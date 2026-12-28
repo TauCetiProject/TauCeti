@@ -202,6 +202,15 @@ theorem mem_range_integralGL_iff {g : GL ι 𝔸ᶠ[R, K]} :
         ∀ i j, (↑g⁻¹ : Matrix ι ι 𝔸ᶠ[R, K]) i j ∈ integralAdeles R K :=
   Matrix.GeneralLinearGroup.mem_range_map_val_iff (integralAdeles R K) g
 
+/-- If `x'⁻¹ z x ∈ GL_n(Ô)` for `z ∈ GL_n(K)`, then the matrix product `x'⁻¹ z x` has integral
+entries. -/
+theorem inv_mul_map_mul_apply_mem_integralAdeles {x x' : GL ι 𝔸ᶠ[R, K]} {z : GL ι K}
+    (h : x'⁻¹ * Matrix.GeneralLinearGroup.map (algebraMap K 𝔸ᶠ[R, K]) z * x ∈
+      (integralGL K ι).range) (i j : ι) :
+    ((↑x'⁻¹ : Matrix ι ι 𝔸ᶠ[R, K]) * (z : Matrix ι ι K).map (algebraMap K 𝔸ᶠ[R, K]) *
+      (↑x : Matrix ι ι 𝔸ᶠ[R, K])) i j ∈ integralAdeles R K :=
+  (mem_range_integralGL_iff.1 h).1 i j
+
 /-- Cutting a matrix of `GL_n(Ô)` along an idempotent finite adele `e` stays in `GL_n(Ô)`, as `e`
 is integral. -/
 theorem _root_.IsIdempotentElem.cutGL_mem_range_integralGL {e : 𝔸ᶠ[R, K]}

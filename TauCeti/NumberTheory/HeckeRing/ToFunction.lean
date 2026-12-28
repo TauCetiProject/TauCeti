@@ -18,10 +18,12 @@ Let `Δ` be a submonoid of a group `G` and `H₁`, `H₂` subgroups. An element 
 function through which the Hecke ring acts by Hecke operators
 (`HeckeCosetModule.coe_invariantsAction_apply`). This file defines it as a linear map in `f` and
 proves that this map is injective, sends `a [D]` to the indicator of `D` scaled by `a`, and gives
-right `H₂`-invariant functions (`HeckeCosetModule.toFunction_mul_right`). Its values and its
-two-sided invariance are the lemmas `HeckeCosetModule.sum_mul_indicator_doubleCoset_apply_of_mem`,
-`HeckeCosetModule.sum_mul_indicator_doubleCoset_apply_of_notMem` and
-`HeckeCosetModule.sum_mul_indicator_doubleCoset_apply_mul_mul` about the sum `∑_D f(D) 1_D`, after
+functions invariant under `H₁` on the left and `H₂` on the right
+(`HeckeCosetModule.toFunction_mul_mul`), so constant on the cosets of `H₂`
+(`HeckeCosetModule.toFunction_eq_of_mk_eq`), which for a Hecke triple vanish outside `Δ`
+(`HeckeCosetModule.mem_of_toFunction_ne_zero`). Its values are the lemmas
+`HeckeCosetModule.sum_mul_indicator_doubleCoset_apply_of_mem` and
+`HeckeCosetModule.sum_mul_indicator_doubleCoset_apply_of_notMem` about the sum `∑_D f(D) 1_D`, after
 `HeckeCosetModule.toFunction_apply`.
 
 ## Main definitions
@@ -36,7 +38,8 @@ two-sided invariance are the lemmas `HeckeCosetModule.sum_mul_indicator_doubleCo
 * `HeckeCosetModule.mem_of_toFunction_ne_zero`: for a Hecke triple the function vanishes outside
   `Δ`.
 * `HeckeCosetModule.toFunction_mul_mul`, `HeckeCosetModule.toFunction_mul_right`: invariance
-  under `H₁` on the left and `H₂` on the right.
+  under `H₁` on the left and `H₂` on the right; `HeckeCosetModule.toFunction_eq_of_mk_eq`: the
+  value at `g` depends only on the coset `g H₂`.
 * `HeckeCosetModule.coe_smul_invariants_coind_apply`: the action of the Hecke ring on the
   invariants of a coinduced representation, as a sum over cosets.
 
@@ -116,6 +119,11 @@ theorem toFunction_mul_mul (f : HeckeCosetModule Δ H₁ H₂ R) {l r : G} (hl :
 theorem toFunction_mul_right (f : HeckeCosetModule Δ H₁ H₂ R) (g : G) {r : G} (hr : r ∈ H₂) :
     toFunction f (g * r) = toFunction f g := by
   simpa using toFunction_mul_mul f (one_mem H₁) hr g
+
+/-- `toFunction f` is constant on the cosets of `H₂`. -/
+theorem toFunction_eq_of_mk_eq (f : HeckeCosetModule Δ H₁ H₂ R) {g g' : G}
+    (h : (g : G ⧸ H₂) = g') : toFunction f g = toFunction f g' := by
+  rw [← toFunction_mul_right f g (QuotientGroup.eq.1 h), mul_inv_cancel_left]
 
 end Semiring
 

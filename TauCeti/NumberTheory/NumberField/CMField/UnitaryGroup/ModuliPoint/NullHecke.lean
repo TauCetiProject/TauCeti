@@ -11,9 +11,10 @@ public import TauCeti.NumberTheory.HeckeRing.ToFunction
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ModuliPoint.CountTerm
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ModuliPoint.KugaSatoModel
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ModuliPoint.Neat
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Similitude.Hecke.Commute
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Similitude.Hecke.DoubleCoset
 public import Mathlib.Algebra.FreeAlgebra
 import TauCeti.Algebra.BigOperators.Finprod
+import TauCeti.GroupTheory.GroupAction.ConjAct
 import TauCeti.NumberTheory.HeckeRing.CosetSystem.Basic
 import TauCeti.NumberTheory.NumberField.Global.Adeles.FrameLatticeIndex
 import TauCeti.NumberTheory.NumberField.CMType.SolutionLattice
@@ -62,6 +63,9 @@ marked count terms.
 
 ## Main results
 
+* `TauCeti.isNullHecke_zero`: `0` is `h`-null.
+* `TauCeti.OccursInWeight.eq_zero_of_lt`: if `θ` occurs in weight `h`, then `θ(w, j) = 0` for
+  `j > n`, as `τ_{w,j} = 0`.
 * `TauCeti.KugaSatoModel.isNullHecke_of_isNullFamily`: the Lefschetz count over marked pairs.
 
 ## References
@@ -123,6 +127,14 @@ theorem isNullHecke_iff {h : ℕ}
         (fun P μ ↦ (localTerm Φ φ₀ (2 * α) P μ).coeff h) c = 0) :=
   Iff.rfl
 
+variable (Φ φ₀ ι) in
+/-- The element `0` of the Hecke ring is `h`-null. -/
+@[simp]
+theorem isNullHecke_zero (h : ℕ) :
+    IsNullHecke Φ φ₀ ι h
+      (0 : 𝕋 (unitarySimilitudesPlus E n) (similitudePrincipalLevel E n 𝔑) ℂ) := by
+  simp [isNullHecke_iff]
+
 variable (Φ φ₀ ι) {K₀ : Type*} [Field K₀] [NumberField K₀] [IsCMField K₀] [Algebra K₀ E]
   [Algebra.IsQuadraticExtension ℚ K₀] (β₀ : 𝓞 K₀) (𝔑) (n : ℕ) in
 /-- A system `θ(w, j)` of complex numbers, indexed by the safe places `w`
@@ -147,6 +159,17 @@ theorem occursInWeight_iff {K₀ : Type*} [Field K₀] [NumberField K₀] [IsCMF
           (b * FreeAlgebra.lift ℂ
             (fun x ↦ tauHeckeRing K₀ 𝔑 ℂ n x.1.property.conjPlace_ne x.2) p) :=
   Iff.rfl
+
+/-- **A system occurring in weight `h` vanishes at `j > n`**: there `τ_{w,j} = 0`, so if
+`θ(w, j) ≠ 0`, the multiple `p` of the word `(w, j)` with `p(θ) = 1` has `b p(τ) = 0` for every `b`,
+which is `h`-null. -/
+theorem OccursInWeight.eq_zero_of_lt {K₀ : Type*} [Field K₀] [NumberField K₀] [IsCMField K₀]
+    [Algebra K₀ E] [Algebra.IsQuadraticExtension ℚ K₀] {β₀ : 𝓞 K₀} {n : ℕ}
+    {θ : {w // IsSafePlace β₀ 𝔑 w} → ℕ → ℂ} {h : ℕ} (hθ : OccursInWeight Φ φ₀ ι 𝔑 β₀ n θ h)
+    (w : {w // IsSafePlace β₀ 𝔑 w}) {j : ℕ} (hj : n < j) : θ w j = 0 := by
+  by_contra hne
+  obtain ⟨b, hb⟩ := occursInWeight_iff.1 hθ ((θ w j)⁻¹ • FreeAlgebra.ι ℂ (w, j)) (by simp [hne])
+  exact hb (by simp [hj])
 
 end Definition
 
@@ -181,14 +204,9 @@ private theorem integral_of_mem_level {x x' : GL n 𝔸ᶠ[E]} {w : GL n E}
       similitudePrincipalLevel E n 𝔑) (i j : n) :
     ((↑x'⁻¹ : Matrix n n 𝔸ᶠ[E]) * (w : Matrix n n E).map (algebraMap E 𝔸ᶠ[E]) *
       (↑x : Matrix n n 𝔸ᶠ[E])) i j ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E := by
-  obtain ⟨-, hg, -⟩ := mem_similitudePrincipalLevel_iff_forall.1 h
-  simpa using hg i j
-
-/-- The function of `b` is constant on the cosets of `K(𝔑)`. -/
-private theorem toFunction_eq_of_mk_eq {g g' : GL n 𝔸ᶠ[E]}
-    (h : (g : GL n 𝔸ᶠ[E] ⧸ similitudePrincipalLevel E n 𝔑) = g') :
-    toFunction b g = toFunction b g' := by
-  rw [← HeckeCosetModule.toFunction_mul_right b g (QuotientGroup.eq.1 h), mul_inv_cancel_left]
+  obtain ⟨-, hg, hg', -⟩ := mem_similitudePrincipalLevel_iff_forall.1 h
+  exact FiniteAdeleRing.inv_mul_map_mul_apply_mem_integralAdeles
+    (FiniteAdeleRing.mem_range_integralGL_iff.2 ⟨hg, hg'⟩) i j
 
 /-- If `b` is regular and does not vanish at `x⁻¹ z⁻¹ x`, then `z` has separable characteristic
 polynomial. -/
@@ -198,18 +216,6 @@ private theorem separable_of_toFunction_ne_zero (hb : IsRegularHecke b) {x : GL 
     (z : Matrix n n E).charpoly.Separable := by
   obtain ⟨D, hD, hx⟩ := HeckeCosetModule.exists_mem_toSet_of_toFunction_ne_zero h
   exact isRegularHecke_iff.1 hb hD hx
-
-omit [NumberField E] [IsCMField E] in
-/-- `z` conjugates `J` to itself exactly when `φ₀(z)` commutes with `J`. -/
-private theorem smul_eq_iff_commute {z : GL n E} {J : Matrix n n ℂ} :
-    ConjAct.toConjAct (GeneralLinearGroup.map (φ₀ : E →+* ℂ) z) • J = J ↔
-      Commute ((z : Matrix n n E).map (φ₀ : E →+* ℂ)) J := by
-  have e : (↑(GeneralLinearGroup.map (φ₀ : E →+* ℂ) z) : Matrix n n ℂ) =
-      (z : Matrix n n E).map (φ₀ : E →+* ℂ) := by
-    ext i j
-    exact GeneralLinearGroup.map_apply _ i j z
-  rw [ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct, Units.mul_inv_eq_iff_eq_mul,
-    commute_iff_eq, e]
 
 variable (b) in
 /-- A **fixed pair** `(z, μ)` of a moduli point `a = (x, J, P)` for `b` and multipliers `2α`:
@@ -237,16 +243,22 @@ private theorem isLevelIso_act_iff (g : unitarySimilitudesPlus E n) (α : ι →
   rw [ModuliPoint.isLevelIso_iff, QuotientGroup.eq, ModuliPoint.act_reflection,
     ModuliPoint.act_frame]
   refine and_congr (by simp [mul_assoc]) (and_congr Iff.rfl (forall_congr' fun j ↦ ?_))
-  have hsub (A B : Matrix n n E) : Φ.matrixAction (A - B) = Φ.matrixAction A - Φ.matrixAction B :=
-    eq_sub_of_add_eq (by rw [← CMType.matrixAction_add, sub_add_cancel])
-  have hz : (z : Matrix n n E) * scalar n (algebraMap (𝓞 E) E ((2 * α) j)) =
+  have hz : (z : Matrix n n E) * scalar n ((2 * α) j : E) =
       (2 * (α j : E)) • (z : Matrix n n E) := by
-    rw [← (scalar_commute _ (fun _ ↦ Commute.all _ _) _).eq, scalar_apply,
-      ← smul_eq_diagonal_mul, Pi.mul_apply, Pi.ofNat_apply, map_mul, map_ofNat]
+    rw [coe_two_mul_apply]
+    simp [smul_eq_mul_diagonal]
   -- `z (2 α_j P) - P = -(1 - 2 α_j z) P`
   rw [CMType.mem_solutionLattice_iff, ← neg_mem_iff, ModuliPoint.act_markedPoint,
-    ← CMType.matrixAction_mul_apply, hz, hsub, CMType.matrixAction_one, LinearMap.sub_apply,
-    LinearMap.id_apply, neg_sub]
+    ← CMType.matrixAction_mul_apply, hz]
+  simp [CMType.matrixAction_sub]
+
+/-- For a fixed pair `(z, μ)`, `z` fixes `J` under conjugation: it commutes with its marked
+reflections. -/
+private theorem IsFixedPair.smul_reflection {α : ι → 𝓞 E} {a : ModuliPoint Φ φ₀ n ι} {z : GL n E}
+    {μ : n} (h : IsFixedPair b α a z μ) :
+    ConjAct.toConjAct (GeneralLinearGroup.map (φ₀ : E →+* ℂ) z) • a.reflection = a.reflection :=
+  (ConjAct.units_smul_eq_self_iff _ _).2
+    (h.reflection_eq ▸ GeneralLinearGroup.commute_markedReflection z φ₀ μ)
 
 /-- A fixed pair whose coset is `g K(𝔑)` is an isomorphism `a (g, 2α) ≅ a`. -/
 private theorem IsFixedPair.isLevelIso {α : ι → 𝓞 E} {a : ModuliPoint Φ φ₀ n ι} {z : GL n E}
@@ -254,8 +266,7 @@ private theorem IsFixedPair.isLevelIso {α : ι → 𝓞 E} {a : ModuliPoint Φ 
     (hg : ((a.frame⁻¹ * (GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) z)⁻¹ * a.frame :
       GL n 𝔸ᶠ[E]) : GL n 𝔸ᶠ[E] ⧸ similitudePrincipalLevel E n 𝔑) = (g : GL n 𝔸ᶠ[E])) :
     ModuliPoint.IsLevelIso (similitudePrincipalLevel E n 𝔑) z (a.act g (2 * α)) a :=
-  (isLevelIso_act_iff g α a z).2 ⟨hg, smul_eq_iff_commute.2
-    (h.reflection_eq ▸ GeneralLinearGroup.commute_markedReflection z φ₀ μ), h.mem_solutionLattice⟩
+  (isLevelIso_act_iff g α a z).2 ⟨hg, h.smul_reflection, h.mem_solutionLattice⟩
 
 /-- An isomorphism `a (g, 2α) ≅ a` with `b(g) ≠ 0`, for regular `b`, is a fixed pair, with the mark
 given by the reflection of `a`. -/
@@ -268,10 +279,10 @@ private theorem exists_isFixedPair (hb : IsRegularHecke b) {g : unitarySimilitud
   obtain ⟨hq, hJ, hP⟩ := (isLevelIso_act_iff g α a z).1 hz
   have hne : toFunction b
       (a.frame⁻¹ * (GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) z)⁻¹ * a.frame) ≠ 0 := by
-    rwa [toFunction_eq_of_mk_eq hq]
+    rwa [HeckeCosetModule.toFunction_eq_of_mk_eq b hq]
   obtain ⟨μ, -, hμ⟩ := GeneralLinearGroup.exists_eq_markedReflection_of_commute
     ((separable_of_toFunction_ne_zero hb hne).map (f := (φ₀ : E →+* ℂ))) a.isNegReflection
-    (smul_eq_iff_commute.1 hJ)
+    ((ConjAct.units_smul_eq_self_iff _ _).1 hJ)
   exact ⟨μ, ⟨hne, (hμ μ).2 rfl, hP⟩, hq⟩
 
 /-- **Isomorphisms carry fixed pairs to fixed pairs**: if `w` is an isomorphism `a ≅ a'` at level
@@ -308,27 +319,28 @@ private theorem IsFixedPair.unique (h𝔑 : IsNeatLevel Φ φ₀ n 𝔑) (hb : I
       GL n 𝔸ᶠ[E]) : GL n 𝔸ᶠ[E] ⧸ similitudePrincipalLevel E n 𝔑) =
         (a.frame⁻¹ * (GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) z')⁻¹ * a.frame :
           GL n 𝔸ᶠ[E])) : z = z' ∧ μ = μ' := by
-  have hc := h.reflection_eq ▸ GeneralLinearGroup.commute_markedReflection z φ₀ μ
-  have hJ' := smul_eq_iff_commute.2
-    (h'.reflection_eq ▸ GeneralLinearGroup.commute_markedReflection z' φ₀ μ')
   -- `z z'⁻¹` is an automorphism of the signed frame `(x, J)` at level `K(𝔑)`
   obtain rfl : z = z' := by
     refine mul_inv_eq_one.1 ((isNeatLevel_iff.1 h𝔑).2 a.isSignedFrame ?_ ?_)
     · simpa [mul_assoc] using QuotientGroup.eq.1 hzz'
-    · rw [map_mul, map_inv, map_mul, map_inv, mul_smul, inv_smul_eq_iff.2 hJ'.symm,
-        smul_eq_iff_commute.2 hc]
+    · rw [map_mul, map_inv, map_mul, map_inv, mul_smul,
+        inv_smul_eq_iff.2 h'.smul_reflection.symm, h.smul_reflection]
   obtain ⟨i, -, hi⟩ := GeneralLinearGroup.exists_eq_markedReflection_of_commute
     ((separable_of_toFunction_ne_zero hb h.ne_zero).map (f := (φ₀ : E →+* ℂ)))
-    a.isNegReflection hc
+    a.isNegReflection (h.reflection_eq ▸ GeneralLinearGroup.commute_markedReflection z φ₀ μ)
   exact ⟨rfl, ((hi μ).1 h.reflection_eq).symm.trans ((hi μ').1 h'.reflection_eq)⟩
+
+variable (𝔑) in
+/-- The orbit under `GL_n(E)` of the marked triple `(x K(𝔑), z, μ)`. -/
+private abbrev markedOrbit (x : GL n 𝔸ᶠ[E]) (z : GL n E) (μ : n) :
+    MulAction.orbitRel.Quotient (GL n E)
+      (MarkedTriple n E (GL n 𝔸ᶠ[E] ⧸ similitudePrincipalLevel E n 𝔑) n) :=
+  ⟦⟨(x : GL n 𝔸ᶠ[E] ⧸ similitudePrincipalLevel E n 𝔑), z, μ⟩⟧
 
 /-- Two marked triples `(x K(𝔑), z, μ)` and `(x' K(𝔑), z', μ')` lie in the same orbit of `GL_n(E)`
 if and only if some `w` has `x⁻¹ w x' ∈ K(𝔑)`, `w z' w⁻¹ = z` and `μ' = μ`. -/
 private theorem mk_eq_mk_iff {x x' : GL n 𝔸ᶠ[E]} {z z' : GL n E} {μ μ' : n} :
-    (⟦⟨(x : GL n 𝔸ᶠ[E] ⧸ similitudePrincipalLevel E n 𝔑), z, μ⟩⟧ :
-      MulAction.orbitRel.Quotient (GL n E)
-        (MarkedTriple n E (GL n 𝔸ᶠ[E] ⧸ similitudePrincipalLevel E n 𝔑) n)) =
-        ⟦⟨(x' : GL n 𝔸ᶠ[E] ⧸ similitudePrincipalLevel E n 𝔑), z', μ'⟩⟧ ↔
+    markedOrbit 𝔑 x z μ = markedOrbit 𝔑 x' z' μ' ↔
       ∃ w : GL n E, x⁻¹ * GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) w * x' ∈
         similitudePrincipalLevel E n 𝔑 ∧ w * z' * w⁻¹ = z ∧ μ' = μ := by
   rw [Quotient.eq, MulAction.orbitRel_apply, MulAction.mem_orbit_iff]
@@ -336,6 +348,28 @@ private theorem mk_eq_mk_iff {x x' : GL n 𝔸ᶠ[E]} {z z' : GL n E} {μ μ' : 
   rw [MarkedTriple.ext_iff, MarkedTriple.smul_pt, MarkedTriple.smul_elt, MarkedTriple.smul_mark,
     MulAction.Quotient.smul_coe, smul_eq_mul, QuotientGroup.eq, ← inv_mem_iff]
   simp [mul_assoc]
+
+variable (b) in
+open Classical in
+/-- The marked count term of `b` at the orbit of `(x K(𝔑), z, μ)`: `TauCeti.countTerm_mk` for the
+marked reflection and the function of `b`. -/
+private theorem countTerm_markedOrbit (ω : E[X] → n → ℂ) (x : GL n 𝔸ᶠ[E]) (z : GL n E) (μ : n) :
+    countTerm Φ φ₀ (similitudePrincipalLevel E n 𝔑)
+      (fun y μ ↦ GeneralLinearGroup.markedReflection y φ₀ μ) (toFunction b) ω
+        (markedOrbit 𝔑 x z μ) =
+      if IsSignedFrame Φ φ₀ x (GeneralLinearGroup.markedReflection z φ₀ μ) then
+        toFunction b (x⁻¹ * (GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) z)⁻¹ * x) *
+          ω (z : Matrix n n E).charpoly μ
+      else 0 :=
+  countTerm_mk (similitudePrincipalLevel_le 𝔑)
+    (fun z y μ ↦ GeneralLinearGroup.markedReflection_conj z y φ₀ μ)
+    (fun _ hk g ↦ HeckeCosetModule.toFunction_mul_mul b (inv_mem hk) hk g) ω x z μ
+
+variable (Φ) in
+/-- The solutions `P` of `P ≡ 2 β z P` modulo the lattice `Eⁿ ∩ x Ôⁿ`, as a quotient by it. -/
+private abbrev SolutionQuotient (x : GL n 𝔸ᶠ[E]) (z : GL n E) (β : 𝓞 E) : Type _ :=
+  Φ.solutionLattice x z β ⧸
+    (x.frameLattice.toAddSubgroup.map Φ.vecEmbedding).addSubgroupOf (Φ.solutionLattice x z β)
 
 end FixedPair
 
@@ -439,7 +473,7 @@ private theorem mem_coincidences_iff (hb : IsRegularHecke b)
     exact (T.app_leg_eq_iff_exists_isFixedPair hb hg (hleg _ hq) α _).1 hy
   · rintro ⟨z, μ, hf, hc⟩
     have hq : toFunction b q.out ≠ 0 := by
-      rw [← toFunction_eq_of_mk_eq (hc.trans (QuotientGroup.out_eq' q).symm)]
+      rw [← HeckeCosetModule.toFunction_eq_of_mk_eq b (hc.trans (QuotientGroup.out_eq' q).symm)]
       exact hf.ne_zero
     obtain ⟨g, hg, rfl⟩ := exists_eq_mk_of_toFunction_ne_zero hq
     refine ⟨hq, ?_⟩
@@ -494,10 +528,7 @@ private theorem exists_mem_coincidences (hzμ : T.IsPairChoice b i α lift zf μ
       ((pointsAlong ((φ₀ : E →+* ℂ).comp (algebraMap R E))).map
         (T.leg i ((1 : GL n 𝔸ᶠ[E]) : GL n 𝔸ᶠ[E] ⧸ _))).app _ (T.point i a)) :
     ∃ s ∈ T.coincidences b i α, s.2 = y ∧
-      (⟦⟨((lift s.2).frame : GL n 𝔸ᶠ[E] ⧸ similitudePrincipalLevel E n 𝔑), zf s, μf s⟩⟧ :
-        MulAction.orbitRel.Quotient (GL n E)
-          (MarkedTriple n E (GL n 𝔸ᶠ[E] ⧸ similitudePrincipalLevel E n 𝔑) n)) =
-        ⟦⟨(a.frame : GL n 𝔸ᶠ[E] ⧸ similitudePrincipalLevel E n 𝔑), z, μ⟩⟧ := by
+      markedOrbit 𝔑 (lift s.2).frame (zf s) (μf s) = markedOrbit 𝔑 a.frame z μ := by
   obtain ⟨w, hw⟩ := (T.app_leg_one_point_eq_iff i a (lift y)).1 (by rw [hlift]; exact hy.symm)
   have hf := h.conj hw
   have hs : ((((lift y).frame⁻¹ * (GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) (w * z * w⁻¹))⁻¹ *
@@ -517,13 +548,9 @@ solutions modulo the lattice. -/
 private theorem mem_range_of_mk_eq (hzμ : T.IsPairChoice b i α lift zf μf) {t s}
     (ht : t ∈ T.coincidences b i α)
     (hs : s ∈ T.coincidences b i α)
-    (hψ : (⟦⟨((lift s.2).frame : GL n 𝔸ᶠ[E] ⧸ similitudePrincipalLevel E n 𝔑), zf s, μf s⟩⟧ :
-      MulAction.orbitRel.Quotient (GL n E)
-        (MarkedTriple n E (GL n 𝔸ᶠ[E] ⧸ similitudePrincipalLevel E n 𝔑) n)) =
-      ⟦⟨((lift t.2).frame : GL n 𝔸ᶠ[E] ⧸ similitudePrincipalLevel E n 𝔑), zf t, μf t⟩⟧) :
-    s.2 ∈ Set.range fun u : (∀ j, Φ.solutionLattice (lift t.2).frame (zf t : Matrix n n E) (α j) ⧸
-        ((lift t.2).frame.frameLattice.toAddSubgroup.map Φ.vecEmbedding).addSubgroupOf
-          (Φ.solutionLattice (lift t.2).frame (zf t : Matrix n n E) (α j))) ×
+    (hψ : markedOrbit 𝔑 (lift s.2).frame (zf s) (μf s) =
+      markedOrbit 𝔑 (lift t.2).frame (zf t) (μf t)) :
+    s.2 ∈ Set.range fun u : (∀ j, SolutionQuotient Φ (lift t.2).frame (zf t) (α j)) ×
         T.deckGroup i ↦
       ((pointsAlong ((φ₀ : E →+* ℂ).comp (algebraMap R E))).map (T.deck i u.2).asIso.hom).app _
         (T.point i {lift t.2 with markedPoint := fun j ↦ ((u.1 j).out : Φ → n → ℂ)}) := by
@@ -543,9 +570,7 @@ private theorem mem_range_of_mk_eq (hzμ : T.IsPairChoice b i α lift zf μf) {t
       Φ.solutionLattice (lift t.2).frame (zf t : Matrix n n E) (α j) := by
     simpa only [hwz] using (hfs.conj hiso).mem_solutionLattice j
   -- replace the vectors by the chosen representatives of their classes
-  set u : ∀ j, Φ.solutionLattice (lift t.2).frame (zf t : Matrix n n E) (α j) ⧸
-      ((lift t.2).frame.frameLattice.toAddSubgroup.map Φ.vecEmbedding).addSubgroupOf
-        (Φ.solutionLattice (lift t.2).frame (zf t : Matrix n n E) (α j)) :=
+  set u : ∀ j, SolutionQuotient Φ (lift t.2).frame (zf t) (α j) :=
     fun j ↦ (⟨a''.markedPoint j, hP j⟩ :
       Φ.solutionLattice (lift t.2).frame (zf t : Matrix n n E) (α j))
   have hiso₁ : ModuliPoint.IsLevelIso (similitudePrincipalLevel E n 𝔑) 1 a''
@@ -565,10 +590,8 @@ omit hb hleg hlift in
 private theorem eq_of_mk_eq (hzμ : T.IsPairChoice b i α lift zf μf) {s s'}
     (hs : s ∈ T.coincidences b i α)
     (hs' : s' ∈ T.coincidences b i α)
-    (hψ : (⟦⟨((lift s.2).frame : GL n 𝔸ᶠ[E] ⧸ similitudePrincipalLevel E n 𝔑), zf s, μf s⟩⟧ :
-      MulAction.orbitRel.Quotient (GL n E)
-        (MarkedTriple n E (GL n 𝔸ᶠ[E] ⧸ similitudePrincipalLevel E n 𝔑) n)) =
-      ⟦⟨((lift s'.2).frame : GL n 𝔸ᶠ[E] ⧸ similitudePrincipalLevel E n 𝔑), zf s', μf s'⟩⟧)
+    (hψ : markedOrbit 𝔑 (lift s.2).frame (zf s) (μf s) =
+      markedOrbit 𝔑 (lift s'.2).frame (zf s') (μf s'))
     (hss' : s.2 = s'.2) : s = s' := by
   obtain ⟨hfs, hcs⟩ := hzμ s hs
   obtain ⟨hfs', hcs'⟩ := hzμ s' hs'
@@ -588,13 +611,9 @@ representatives of the solutions modulo the lattice. -/
 private theorem card_fibre (hzμ : T.IsPairChoice b i α lift zf μf) {t}
     (ht : t ∈ T.coincidences b i α) :
     Nat.card {s ∈ T.coincidences b i α |
-      (⟦⟨((lift s.2).frame : GL n 𝔸ᶠ[E] ⧸ similitudePrincipalLevel E n 𝔑), zf s, μf s⟩⟧ :
-        MulAction.orbitRel.Quotient (GL n E)
-          (MarkedTriple n E (GL n 𝔸ᶠ[E] ⧸ similitudePrincipalLevel E n 𝔑) n)) =
-        ⟦⟨((lift t.2).frame : GL n 𝔸ᶠ[E] ⧸ similitudePrincipalLevel E n 𝔑), zf t, μf t⟩⟧} =
-      (∏ j, Nat.card (Φ.solutionLattice (lift t.2).frame (zf t : Matrix n n E) (α j) ⧸
-        ((lift t.2).frame.frameLattice.toAddSubgroup.map Φ.vecEmbedding).addSubgroupOf
-          (Φ.solutionLattice (lift t.2).frame (zf t : Matrix n n E) (α j)))) *
+      markedOrbit 𝔑 (lift s.2).frame (zf s) (μf s) =
+        markedOrbit 𝔑 (lift t.2).frame (zf t) (μf t)} =
+      (∏ j, Nat.card (SolutionQuotient Φ (lift t.2).frame (zf t) (α j))) *
         Nat.card (T.deckGroup i) := by
   obtain ⟨hft, -⟩ := hzμ t ht
   rw [← Nat.card_pi, ← Nat.card_prod, ← Nat.card_range_of_injective
@@ -619,15 +638,10 @@ private theorem mem_image_of_countTerm_ne_zero (hzμ : T.IsPairChoice b i α lif
       (MarkedTriple n E (GL n 𝔸ᶠ[E] ⧸ similitudePrincipalLevel E n 𝔑) n)}
     (hc : countTerm Φ φ₀ (similitudePrincipalLevel E n 𝔑)
       (fun y μ ↦ GeneralLinearGroup.markedReflection y φ₀ μ) (toFunction b) ω c ≠ 0) :
-    c ∈ (fun s ↦ (⟦⟨((lift s.2).frame : GL n 𝔸ᶠ[E] ⧸ similitudePrincipalLevel E n 𝔑), zf s,
-      μf s⟩⟧ : MulAction.orbitRel.Quotient (GL n E)
-        (MarkedTriple n E (GL n 𝔸ᶠ[E] ⧸ similitudePrincipalLevel E n 𝔑) n))) ''
-      T.coincidences b i α := by
+    c ∈ (fun s ↦ markedOrbit 𝔑 (lift s.2).frame (zf s) (μf s)) '' T.coincidences b i α := by
   classical
   obtain ⟨⟨q, y, μ⟩, rfl⟩ := Quotient.exists_rep c
-  rw [← QuotientGroup.out_eq' q, countTerm_mk (similitudePrincipalLevel_le 𝔑)
-    (fun z y μ ↦ GeneralLinearGroup.markedReflection_conj z y φ₀ μ)
-    (fun k hk g ↦ HeckeCosetModule.toFunction_mul_mul b (inv_mem hk) hk g)] at hc
+  rw [← QuotientGroup.out_eq' q, countTerm_markedOrbit] at hc
   obtain ⟨hsig, hne⟩ := ite_ne_right_iff.1 hc
   have hne' := left_ne_zero_of_mul hne
   obtain ⟨s, hs, -, hψ⟩ := T.exists_mem_coincidences h𝔑 hb hleg hlift hzμ
@@ -670,36 +684,30 @@ marked count term of the orbit. -/
 private theorem card_fibre_smul (hzμ : T.IsPairChoice b i α lift zf μf) {t}
     (ht : t ∈ T.coincidences b i α) (h : ℕ) :
     Nat.card {s ∈ T.coincidences b i α |
-      (⟦⟨((lift s.2).frame : GL n 𝔸ᶠ[E] ⧸ similitudePrincipalLevel E n 𝔑), zf s, μf s⟩⟧ :
-        MulAction.orbitRel.Quotient (GL n E)
-          (MarkedTriple n E (GL n 𝔸ᶠ[E] ⧸ similitudePrincipalLevel E n 𝔑) n)) =
-        ⟦⟨((lift t.2).frame : GL n 𝔸ᶠ[E] ⧸ similitudePrincipalLevel E n 𝔑), zf t, μf t⟩⟧} •
+      markedOrbit 𝔑 (lift s.2).frame (zf s) (μf s) =
+        markedOrbit 𝔑 (lift t.2).frame (zf t) (μf t)} •
       (toFunction b t.1.out *
         (localTerm Φ φ₀ (2 * α) (zf t : Matrix n n E).charpoly (μf t)).coeff h /
         (localTerm Φ φ₀ (2 * α) (zf t : Matrix n n E).charpoly (μf t)).eval 1) =
       (Nat.card (T.deckGroup i) : ℂ) * countTerm Φ φ₀ (similitudePrincipalLevel E n 𝔑)
         (fun y μ ↦ GeneralLinearGroup.markedReflection y φ₀ μ) (toFunction b)
         (fun P μ ↦ (localTerm Φ φ₀ (2 * α) P μ).coeff h)
-        ⟦⟨((lift t.2).frame : GL n 𝔸ᶠ[E] ⧸ similitudePrincipalLevel E n 𝔑), zf t, μf t⟩⟧ := by
+        (markedOrbit 𝔑 (lift t.2).frame (zf t) (μf t)) := by
   classical
   obtain ⟨hf, hc⟩ := hzμ t ht
   have hsep := separable_of_toFunction_ne_zero hb hf.ne_zero
   have hev := (T.isTangentPoly_localTerm hb hleg hlift hzμ ht).2
   -- the number of solutions modulo the lattice is the value at `1` of the local term
-  have hN : ((∏ j, Nat.card (Φ.solutionLattice (lift t.2).frame (zf t : Matrix n n E) (α j) ⧸
-      ((lift t.2).frame.frameLattice.toAddSubgroup.map Φ.vecEmbedding).addSubgroupOf
-        (Φ.solutionLattice (lift t.2).frame (zf t : Matrix n n E) (α j))) : ℕ) : ℂ) =
+  have hN : ((∏ j, Nat.card (SolutionQuotient Φ (lift t.2).frame (zf t) (α j)) : ℕ) : ℂ) =
       (localTerm Φ φ₀ (2 * α) (zf t : Matrix n n E).charpoly (μf t)).eval 1 := by
     rw [eval_one_localTerm_charpoly (2 * α) hsep, Nat.cast_prod]
     refine Finset.prod_congr rfl fun j _ ↦ ?_
     rw [CMType.card_solutionLattice_quotient (integral_of_toFunction_ne_zero hf.ne_zero) Φ (α j),
       coe_two_mul_apply]
-  rw [T.card_fibre h𝔑 hb hleg hlift hzμ ht, countTerm_mk (similitudePrincipalLevel_le 𝔑)
-    (fun z y μ ↦ GeneralLinearGroup.markedReflection_conj z y φ₀ μ)
-    (fun k hk g ↦ HeckeCosetModule.toFunction_mul_mul b (inv_mem hk) hk g),
+  rw [T.card_fibre h𝔑 hb hleg hlift hzμ ht, countTerm_markedOrbit,
     ite_eq_left (hf.reflection_eq ▸ (lift t.2).isSignedFrame),
-    toFunction_eq_of_mk_eq (hc.trans (QuotientGroup.out_eq' t.1).symm), nsmul_eq_mul,
-    Nat.cast_mul, hN]
+    HeckeCosetModule.toFunction_eq_of_mk_eq b (hc.trans (QuotientGroup.out_eq' t.1).symm),
+    nsmul_eq_mul, Nat.cast_mul, hN]
   field_simp
 
 /-- **The count on one level**: if the maps `m_{2α} ∘ p_q` with weights `b(q)` form a null family,
@@ -732,9 +740,7 @@ private theorem finite_support_and_finsum_countTerm_eq_zero [Nonempty n] {h : �
     (F := fun c ↦ (Nat.card (T.deckGroup i) : ℂ) * countTerm Φ φ₀ (similitudePrincipalLevel E n 𝔑)
       (fun y μ ↦ GeneralLinearGroup.markedReflection y φ₀ μ) (toFunction b)
       (fun P μ ↦ (localTerm Φ φ₀ (2 * α) P μ).coeff h) c)
-    (fun s ↦ (⟦⟨((lift s.2).frame : GL n 𝔸ᶠ[E] ⧸ similitudePrincipalLevel E n 𝔑), zf s, μf s⟩⟧ :
-      MulAction.orbitRel.Quotient (GL n E)
-        (MarkedTriple n E (GL n 𝔸ᶠ[E] ⧸ similitudePrincipalLevel E n 𝔑) n)))
+    (fun s ↦ markedOrbit 𝔑 (lift s.2).frame (zf s) (μf s))
     fun t ht ↦ T.card_fibre_smul h𝔑 hb hleg hlift hzμ ht h
   replace h₁ := h₁.trans hsum
   rw [← mul_finsum_mem] at h₁
