@@ -30,9 +30,11 @@ quadratic exponent, `H = A + diag (x / (1 - x))`, `χ` is the Dedekind phase of 
 remaining exponential `TauCeti.nahmSaddleRemainder`. The constant `κ_n` and the function `R_n`
 depend only on the residue class of `n` modulo `m`.
 
-Every term of the sum is covered, and nothing is neglected. As `R_n` has an asymptotic expansion in
-`√ε`, and the last factor is `1 + O(ε ^ K)` for every `K`, the formula reduces the asymptotics of
-the Nahm sum at a root of unity to sums of polynomial Gaussians over lattice points.
+Every term of the sum is covered, and nothing is neglected. The formula needs only `ζ ^ m = 1`. If
+`ζ` is a primitive `m`-th root of unity, then `R_n` has an asymptotic expansion in `√ε`, and the
+last factor is `1 + O(ε ^ K)` for every `K`
+(`IsPrimitiveRoot.isBigO_dedekindPhase_mul_tprod_sub_one`). In that case the formula reduces the
+asymptotics of the Nahm sum at `θ` to sums of polynomial Gaussians over lattice points.
 
 ## Main definitions
 

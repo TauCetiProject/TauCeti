@@ -74,7 +74,7 @@ theorem isBigO_exp_neg_mul_analyticNahmSum_sub [DecidableEq ι] (D : NahmDatum �
     (fun t : ℝ ↦ (Real.exp (-(nahmRogersValue D.A / t)) : ℂ) *
       analyticNahmSum D (Complex.I * ((t / (2 * π) : ℝ) : ℂ)) -
         (nahmLeadingConstant D.A D.B : ℂ)) =O[𝓝[>] 0] fun t ↦ t := by
-  simpa [- Complex.ofReal_div, - coeff_nahmSaddleGaussianSeries] using
+  simpa [- Complex.ofReal_div] using
     isBigO_exp_neg_mul_analyticNahmSum_sub_sum D 1
 
 /-- The leading asymptotics of `f_{A,B,C}(i ε / (2π))`, as a real sum. -/

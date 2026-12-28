@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NahmSeries.AnalyticSum.Saddle.Summand
 import Mathlib.RingTheory.RootsOfUnity.Complex
 import TauCeti.Algebra.BigOperators.Finset.Range
+import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.SpecialFunctions.Gaussian.PolynomialLatticeSum
 import TauCeti.Logic.Equiv.Fin.Basic
 import TauCeti.Probability.Distributions.Gaussian.FormalGaussian
@@ -20,8 +21,8 @@ Nahm equations of `A` and Rogers value `Λ`. Let `θ` be a real number for which
 primitive `m`-th root of unity. This file proves asymptotic expansions to all orders of the Nahm sum
 `f_{A,B,C}(θ + i ε / (2π m))` as `ε → 0⁺`.
 
-For a residue class `r` modulo a multiple `M` of `m` on which the phase `e(Q(n) θ)` is constant, the
-sum of the terms with index `n ≡ r` satisfies
+For a residue class `r` modulo a multiple `M ≠ 0` of `m` on which the phase `e(Q(n) θ)` is
+constant, the sum of the terms with index `n ≡ r` satisfies
 
 `exp (-Λ / (m ε)) ∑_{n ≡ r} e(Q(n) τ) / ∏ i, (q; q)_{n i} ∼ M ^ (-N) S_r(ε)`,
 
@@ -30,11 +31,12 @@ with the power series
 `S_r(ε) = χ ^ N e(Q(r) θ) κ_r det (H / m) ^ (-1/2) I_r(ε)`, `H = A + diag (x / (1 - x))`,
 
 where `χ` is the Dedekind phase of `ζ`, `κ_r` is the constant `TauCeti.nahmSaddleConstant`, and
-`I_r` is the integral of the saddle series `TauCeti.nahmSaddleSeries` against the normalised
-Gaussian with quadratic matrix `H / m`. The coefficients of the odd powers of `√ε` integrate to
-zero. If `M` is a period of the phase, the Nahm sum itself is the sum over all classes. For rational
-data and `θ = a / m` there is always such an `M`. For `θ = 0` there is one class and no condition on
-the datum, and the expansion begins with the positive constant `K_{A,B}`.
+`I_r` is `TauCeti.nahmSaddleGaussianSeries`, the integral of the saddle series
+`TauCeti.nahmSaddleSeries` against the normalised Gaussian with quadratic matrix `H / m`. The
+coefficients of the odd powers of `√ε` integrate to zero. If `M` is a period of the phase, the Nahm
+sum itself is the sum over all classes. For rational data and `θ = a / m` there is always such
+an `M`. For `θ = 0` there is one class and no condition on the datum, and the expansion begins with
+the positive constant `K_{A,B}`.
 
 The expansions are additive: the error of the truncation below `ε ^ K` is `O(ε ^ K)`. Nothing is
 divided by the sum over the classes, whose terms may cancel. This happens for `A = 1`, `B = 0`,
@@ -42,11 +44,12 @@ divided by the sum over the classes, whose terms may cancel. This happens for `A
 
 ## Main definitions
 
-* `TauCeti.nahmSaddleGaussianSeries D m ζ k`: the series `I_k`.
 * `TauCeti.nahmRadialClassSeries D m θ r`: the series `S_r`.
 
 ## Main results
 
+* `TauCeti.nahmRadialClassSeries_congr`: `S_r` depends only on `r` modulo `m` and the phase
+  `e(Q(r) θ)`.
 * `TauCeti.isBigO_exp_neg_mul_tsum_nahmSummand_sub`: the expansion for a residue class.
 * `TauCeti.isBigO_exp_neg_mul_analyticNahmSum_add_sub`: the expansion of the Nahm sum at a root of
   unity, for real data and a period `M` of the phase.
@@ -72,42 +75,14 @@ namespace TauCeti
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {m : ℕ} {ζ : ℂ}
 
-/-! ### The coefficient series -/
-
-/-- The power series `I_k(ε) = ∑ p, ⟨P_{k,2p}⟩ ε ^ p`, where `∑ p, P_{k,p}(v) t ^ p` is the saddle
-series `TauCeti.nahmSaddleSeries` and `⟨P⟩` is the mean of `P(v)` for the Gaussian weight
-`exp (-vᵀHv / (2m))`, with `H` the Hessian at the positive solution. The mean is taken as a value of
-the formal Gaussian functional, whose covariance matrix is `(H / m)⁻¹`. -/
-noncomputable def nahmSaddleGaussianSeries (D : NahmDatum ℝ ι) (m : ℕ) (ζ : ℂ) (k : ι → ℕ) : ℂ⟦X⟧ :=
-  .mk fun p ↦ (((m : ℝ)⁻¹ • nahmHessian D.A (nahmSolution D.A))⁻¹.map ofReal).formalGaussian
-    (PowerSeries.coeff (2 * p) (nahmSaddleSeries D m ζ k))
-
-@[simp]
-theorem coeff_nahmSaddleGaussianSeries (D : NahmDatum ℝ ι) (m : ℕ) (ζ : ℂ) (k : ι → ℕ) (p : ℕ) :
-    PowerSeries.coeff p (nahmSaddleGaussianSeries D m ζ k) =
-      (((m : ℝ)⁻¹ • nahmHessian D.A (nahmSolution D.A))⁻¹.map ofReal).formalGaussian
-        (PowerSeries.coeff (2 * p) (nahmSaddleSeries D m ζ k)) :=
-  PowerSeries.coeff_mk ..
-
-/-- The series `I_k` has constant term `1`. -/
-@[simp]
-theorem constantCoeff_nahmSaddleGaussianSeries (D : NahmDatum ℝ ι) (m : ℕ) (ζ : ℂ) (k : ι → ℕ) :
-    PowerSeries.constantCoeff (nahmSaddleGaussianSeries D m ζ k) = 1 := by
-  rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, coeff_nahmSaddleGaussianSeries, mul_zero,
-    PowerSeries.coeff_zero_eq_constantCoeff_apply, constantCoeff_nahmSaddleSeries,
-    formalGaussian_one]
-
-/-- The series `I_k` depends only on `k` modulo `m`. -/
-theorem nahmSaddleGaussianSeries_mod (D : NahmDatum ℝ ι) (hζ : ζ ^ m = 1) (k : ι → ℕ) :
-    nahmSaddleGaussianSeries D m ζ (fun i ↦ k i % m) = nahmSaddleGaussianSeries D m ζ k := by
-  ext p
-  simp only [coeff_nahmSaddleGaussianSeries, nahmSaddleSeries_mod D k hζ]
+/-! ### The series of a residue class -/
 
 /-- The power series `S_r(ε) = χ ^ N e(Q(r) θ) κ_r det (H / m) ^ (-1/2) I_r(ε)`, where `χ` is the
 Dedekind phase of `ζ = e(θ)`, `Q` is the quadratic exponent, `κ_r` is `TauCeti.nahmSaddleConstant`
-and `I_r` is `TauCeti.nahmSaddleGaussianSeries`. If `M` is a multiple of `m` and `e(Q(n) θ)` is
-constant for `n ≡ r` modulo `M`, then `M ^ (-N) S_r(ε)` is the asymptotic expansion of
-`exp (-Λ / (m ε))` times the sum of the terms of the Nahm sum in this class
+and `I_r` is `TauCeti.nahmSaddleGaussianSeries`. If `ζ` is a primitive `m`-th root of unity, `M ≠ 0`
+is a multiple of `m`, and `e(Q(n) θ)` is constant for `n ≡ r` modulo `M`, then `M ^ (-N) S_r(ε)` is
+the asymptotic expansion of `exp (-Λ / (m ε))` times the sum of the terms of the Nahm sum in this
+class at `θ + i ε / (2π m)`
 (`TauCeti.isBigO_exp_neg_mul_tsum_nahmSummand_sub`). -/
 noncomputable def nahmRadialClassSeries (D : NahmDatum ℝ ι) (m : ℕ) (θ : ℝ) (r : ι → ℕ) : ℂ⟦X⟧ :=
   PowerSeries.C (dedekindPhase m (cexp (2 * π * I * θ)) ^ Fintype.card ι *
@@ -124,6 +99,29 @@ theorem nahmRadialClassSeries_def (D : NahmDatum ℝ ι) (m : ℕ) (θ : ℝ) (r
             (((m : ℝ)⁻¹ • nahmHessian D.A (nahmSolution D.A)).det ^ (-(1 / 2) : ℝ) : ℝ)) *
         nahmSaddleGaussianSeries D m (cexp (2 * π * I * θ)) r :=
   (rfl)
+
+/-- The constant term of `S_r` is `χ ^ N e(Q(r) θ) κ_r det (H / m) ^ (-1/2)`. -/
+@[simp]
+theorem constantCoeff_nahmRadialClassSeries (D : NahmDatum ℝ ι) (m : ℕ) (θ : ℝ) (r : ι → ℕ) :
+    PowerSeries.constantCoeff (nahmRadialClassSeries D m θ r) =
+      dedekindPhase m (cexp (2 * π * I * θ)) ^ Fintype.card ι *
+        cexp (2 * π * I * (quadraticExponent D.A D.B D.C (fun i ↦ (r i : ℝ)) : ℝ) * θ) *
+          nahmSaddleConstant D m (cexp (2 * π * I * θ)) r *
+            (((m : ℝ)⁻¹ • nahmHessian D.A (nahmSolution D.A)).det ^ (-(1 / 2) : ℝ) : ℝ) := by
+  rw [nahmRadialClassSeries_def, map_mul, PowerSeries.constantCoeff_C,
+    constantCoeff_nahmSaddleGaussianSeries, mul_one]
+
+/-- If `e(θ) ^ m = 1`, then the series `S_r` depends only on `r` modulo `m` and on the phase
+`e(Q(r) θ)`. -/
+theorem nahmRadialClassSeries_congr (D : NahmDatum ℝ ι) {θ : ℝ}
+    (hθ : cexp (2 * π * I * θ) ^ m = 1) {r r' : ι → ℕ} (hr : ∀ i, r i ≡ r' i [MOD m])
+    (hQ : cexp (2 * π * I * (quadraticExponent D.A D.B D.C (fun i ↦ (r i : ℝ)) : ℝ) * θ) =
+      cexp (2 * π * I * (quadraticExponent D.A D.B D.C (fun i ↦ (r' i : ℝ)) : ℝ) * θ)) :
+    nahmRadialClassSeries D m θ r = nahmRadialClassSeries D m θ r' := by
+  have hmod : (fun i ↦ r i % m) = fun i ↦ r' i % m := funext hr
+  rw [nahmRadialClassSeries_def, nahmRadialClassSeries_def, hQ, ← nahmSaddleConstant_mod D hθ r,
+    ← nahmSaddleGaussianSeries_mod D r hθ, hmod, nahmSaddleConstant_mod D hθ,
+    nahmSaddleGaussianSeries_mod D r' hθ]
 
 /-! ### Sums over the window -/
 
@@ -265,28 +263,6 @@ private theorem isBigO_sum_nahmSaddleRemainder_mul_exp_sub (D : NahmDatum ℝ ι
 
 /-! ### The expansion for a residue class -/
 
-/-- An expansion of `x F ^ N` with bounded main term is an expansion of `x` if `F` is `1` up to
-`O(ε ^ (K + 1))`. -/
-private theorem isBigO_sub_of_mul_pow {x F A : ℝ → ℂ} {K N : ℕ}
-    (hF : (fun ε ↦ F ε - 1) =O[𝓝[>] 0] fun ε : ℝ ↦ ε ^ (K + 1))
-    (hA : A =O[𝓝[>] 0] fun _ ↦ (1 : ℝ))
-    (h : (fun ε ↦ x ε * F ε ^ N - A ε) =O[𝓝[>] 0] fun ε : ℝ ↦ ε ^ K) :
-    (fun ε ↦ x ε - A ε) =O[𝓝[>] 0] fun ε : ℝ ↦ ε ^ K := by
-  have hid : Tendsto (fun ε : ℝ ↦ ε) (𝓝[>] 0) (𝓝 0) := tendsto_id.mono_left nhdsWithin_le_nhds
-  have hlim : Tendsto F (𝓝[>] 0) (𝓝 1) :=
-    tendsto_sub_nhds_zero_iff.1 (hF.trans_tendsto (by simpa using hid.pow (K + 1)))
-  have hpow : (fun ε ↦ F ε ^ N - 1) =O[𝓝[>] 0] fun ε : ℝ ↦ ε ^ K := by
-    have h₁ := (differentiableAt_pow (𝕜 := ℂ) (x := 1) N).isBigO_sub.comp_tendsto hlim
-    simp only [Function.comp_def, one_pow] at h₁
-    refine (h₁.trans hF).trans ?_
-    simpa [pow_succ] using (isBigO_refl (fun ε : ℝ ↦ ε ^ K) _).mul (hid.isBigO_one ℝ)
-  -- `x - A = ((x F ^ N - A) - A (F ^ N - 1)) (F ^ N)⁻¹`
-  refine (((h.sub ((hA.mul hpow).congr_right fun _ ↦ one_mul _)).mul
-    (((hlim.pow N).inv₀ (by simp)).isBigO_one ℝ)).congr_right fun _ ↦ mul_one _).congr' ?_ .rfl
-  filter_upwards [hlim.eventually_ne one_ne_zero] with ε hε
-  field_simp
-  ring
-
 /-- The terms of a residue class on which the phase of the numerator is constant, multiplied by a
 power of the normalised Euler product, in terms of the remaining exponential. -/
 private theorem exp_neg_mul_sum_nahmSummand_mul_pow (D : NahmDatum ℝ ι)
@@ -364,13 +340,19 @@ private theorem isBigO_sum_nahmSummand_sub (D : NahmDatum ℝ ι) {θ : ℝ}
   have : ((√(2 * π) : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (by positivity)
   have hpow : (2 * π) ^ ((Fintype.card ι : ℝ) / 2) = √(2 * π) ^ Fintype.card ι := by
     rw [Real.rpow_div_two_eq_sqrt _ (by positivity), Real.rpow_natCast]
-  refine isBigO_sub_of_mul_pow (hζ.isBigO_dedekindPhase_mul_tprod_sub_one hm (K + 1))
-    (N := Fintype.card ι) ?_ (((isBigO_sum_nahmSaddleRemainder_mul_exp_sub D hζ hm hG hM r hS
-      K).const_mul_left (c / ((M : ℂ) * √(2 * π)) ^ Fintype.card ι)).congr' ?_ .rfl)
+  have hF := hζ.isBigO_dedekindPhase_mul_tprod_sub_one hm
+  have hlim := tendsto_sub_nhds_zero_iff.1 ((hF 1).trans_tendsto <| by
+    simpa [Function.id_def] using
+      (tendsto_id (x := 𝓝 (0 : ℝ))).mono_left (nhdsWithin_le_nhds (s := Set.Ioi 0)))
+  refine .sub_of_pow_smul_sub (n := Fintype.card ι) (((isBigO_sum_nahmSaddleRemainder_mul_exp_sub D
+    hζ hm hG hM r hS K).const_mul_left (c / ((M : ℂ) * √(2 * π)) ^ Fintype.card ι)).congr' ?_ .rfl)
+      hlim (hF K) ?_
+  swap
   · exact ((by fun_prop : Continuous fun ε : ℝ ↦ ((M : ℂ) ^ Fintype.card ι)⁻¹ *
       ∑ p ∈ range K, PowerSeries.coeff p (nahmRadialClassSeries D m θ r) * (ε : ℂ) ^ p).tendsto
         0).isBigO_one ℝ |>.mono nhdsWithin_le_nhds
   filter_upwards [self_mem_nhdsWithin] with ε hε
+  rw [smul_eq_mul, mul_comm (_ ^ Fintype.card ι) (_ * ∑ l ∈ S ε, nahmSummand _ _ _)]
   rw [exp_neg_mul_sum_nahmSummand_mul_pow D hm rfl hζ.pow_eq_one hG hmM r hr hε, mul_sub, ← hc,
     Real.sqrt_div (le_of_lt hε), hpow]
   simp only [nahmRadialClassSeries_def, PowerSeries.coeff_C_mul, ← hG, ← hc]
@@ -570,6 +552,6 @@ theorem isBigO_exp_neg_mul_analyticNahmSum_sub_sum (D : NahmDatum ℝ ι) (K : �
   have h := isBigO_exp_neg_mul_tsum_nahmSummand_sub D (m := 1) (θ := 0) (by simp) one_ne_zero
     (dvd_refl 1) 0 (by simp) K
   simpa [nahmRadialClassSeries_one_zero_zero, PowerSeries.coeff_C_mul, analyticNahmSum_def,
-    mul_sum, mul_assoc, - Complex.ofReal_div, - coeff_nahmSaddleGaussianSeries] using h
+    mul_sum, mul_assoc, - Complex.ofReal_div] using h
 
 end TauCeti

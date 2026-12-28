@@ -75,10 +75,10 @@ variable {ι : Type*} [Fintype ι] {m : ℕ} {ζ : ℂ}
 
 `R_k(v, t) = exp (∑ i, ψ_{w i,ζ}(v i / t, t ^ 2) - (B ⬝ v) t / m - (C + N / 24) t ^ 2 / m)`
 
-with `w = TauCeti.nahmSaddleRoot D.A m ζ k` and `N` the number of variables. It is the
-factor that is left of a term of the Nahm sum of `D`, for an index in the residue class `k` modulo
-`m`, after a constant and the Gaussian about the saddle point have been split off
-(`TauCeti.nahmSummand_mul_pow_eq`). -/
+with `w = TauCeti.nahmSaddleRoot D.A m ζ k` and `N` the number of variables. If `ζ ^ m = 1`
+and `m ≠ 0`, it is the factor that is left of a term of the Nahm sum of `D`, for an index in the
+residue class `k` modulo `m`, after a constant and the Gaussian about the saddle point have been
+split off (`TauCeti.nahmSummand_mul_pow_eq`). -/
 noncomputable def nahmSaddleRemainder (D : NahmDatum ℝ ι) (m : ℕ) (ζ : ℂ) (k : ι → ℕ) (v : ι → ℂ)
     (t : ℝ) : ℂ :=
   Complex.exp (∑ i, pochhammerRadialPsi m ζ (nahmSaddleRoot D.A m ζ k i) (v i / t) (t ^ 2) -
