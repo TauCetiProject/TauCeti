@@ -10,11 +10,11 @@ public import Mathlib.Algebra.CharP.Two
 public import Mathlib.LinearAlgebra.Matrix.Notation
 public import Mathlib.RingTheory.TwoSidedIdeal.Operations
 public import Mathlib.SetTheory.Cardinal.Finite
+public import TauCeti.LinearAlgebra.Matrix.Triangular
 public import TauCeti.RingTheory.Commutativity.CentralPower
 import Mathlib.Data.Matrix.Basis
 import Mathlib.Data.ZMod.Basic
 import TauCeti.Algebra.Algebra.Hom
-import TauCeti.LinearAlgebra.Matrix.Triangular
 import TauCeti.RingTheory.Jacobson.Basic
 
 /-!
@@ -108,27 +108,31 @@ theorem not_forall_mul_comm [Nontrivial k] : ¬ ∀ x y : T, x * y = y * x := fu
   have := congrFun₂ congr(Subtype.val $(h e₀₁ e₁₂)) 0 2
   simp at this
 
+/-- The elements of `T` are upper triangular matrices. -/
+private theorem upperTriangularEqualDiag_le_blockTriangularSubalgebra :
+    T ≤ blockTriangularSubalgebra k k (id : Fin 3 → Fin 3) := by
+  rintro M ⟨h₁, h₂, h₃, -, -⟩ i j hji
+  fin_cases i <;> fin_cases j <;> simp_all
+
 variable (k) in
 /-- The common diagonal entry of an element of `T`, as a `k`-algebra homomorphism `T → k`. -/
-def diagEntry : T →ₐ[k] k where
-  toFun x := x.val 0 0
-  map_one' := by simp
-  map_mul' x y := by simp [Matrix.mul_apply, Fin.sum_univ_three, y.property.1, y.property.2.1]
-  map_zero' := rfl
-  map_add' _ _ := rfl
-  commutes' c := by simp [Algebra.algebraMap_eq_smul_one]
+def diagEntry : T →ₐ[k] k :=
+  (upperTriangularDiagAlgHom k k (Fin 3) 0).comp
+    (Subalgebra.inclusion upperTriangularEqualDiag_le_blockTriangularSubalgebra)
 
 @[simp]
-theorem diagEntry_apply (x : T) : diagEntry k x = x.val 0 0 := (rfl)
+theorem diagEntry_apply (x : T) : diagEntry k x = x.val 0 0 := by
+  simp [diagEntry]
 
-/-- An element of `T` with zero diagonal is nilpotent: its cube vanishes, by
-`Matrix.pow_card_eq_zero_of_isUpperTriangular_of_diag_eq_zero`. -/
+/-- An element of `T` with zero diagonal is nilpotent: its cube vanishes. -/
 theorem pow_three_eq_zero_of_diagEntry_eq_zero {x : T} (hx : diagEntry k x = 0) : x ^ 3 = 0 := by
-  obtain ⟨M, h₁, h₂, h₃, h₄, h₅⟩ := x
-  replace hx : M 0 0 = 0 := hx
+  rw [diagEntry_apply] at hx
+  obtain ⟨-, -, -, h₁, h₂⟩ := x.property
   apply Subtype.ext
-  simpa using Matrix.pow_card_eq_zero_of_isUpperTriangular_of_diag_eq_zero (M := M)
-    (fun i j hji ↦ by fin_cases i <;> fin_cases j <;> simp_all) (by simp [Fin.forall_fin_succ, *])
+  simpa using Matrix.pow_card_eq_zero_of_isUpperTriangular_of_diag_eq_zero
+    (mem_blockTriangularSubalgebra.mp
+      (upperTriangularEqualDiag_le_blockTriangularSubalgebra x.property))
+    (by simp [Fin.forall_fin_succ, *])
 
 /-- The number of elements of `T` is the fourth power of that of `k`: an element is determined by
 its diagonal entry and its three entries above the diagonal. -/
