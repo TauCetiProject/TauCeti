@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Polynomial.FieldDivision
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
 public import Mathlib.SetTheory.Cardinal.Finite
 public import Mathlib.Combinatorics.Enumerative.Partition.Basic
+import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.RingTheory.AdjoinRoot.Card
 import TauCeti.RingTheory.DedekindDomain.HallIdentity
 
@@ -47,7 +48,8 @@ theorem Irreducible.sum_inv_natCard_linearEquiv_polynomial {F : Type*} [Field F]
       (Nat.card F : ℚ) ^ (f.natDegree * n.choose 2) /
         ∏ i ∈ range n, ((Nat.card F : ℚ) ^ (f.natDegree * (i + 1)) - 1) := by
   have hcard : Nat.card (F[X] ⧸ Ideal.span {f}) = Nat.card F ^ f.natDegree :=
-    AdjoinRoot.natCard_eq_pow_natDegree (leadingCoeff_ne_zero.mpr hf.ne_zero).isUnit
+    (Nat.card_congr (quotientSpanAlgEquivAdjoinRoot f).toEquiv).trans
+      (AdjoinRoot.natCard_eq_pow_natDegree (leadingCoeff_ne_zero.mpr hf.ne_zero).isUnit)
   have : Finite (F[X] ⧸ Ideal.span {f}) :=
     Nat.finite_of_card_ne_zero (hcard ▸ pow_ne_zero _ Nat.card_pos.ne')
   rw [hf.sum_inv_natCard_linearEquiv, hcard]

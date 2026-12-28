@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Ring.GeomSum
 public import Mathlib.Data.Nat.Factorial.BigOperators
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.BigOperators.Field
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Data.Int.MulPred
 
@@ -477,8 +478,8 @@ theorem prod_pow_succ_sub_one_eq {x : K} (hx : x ≠ 0) (d : ℕ) :
     ∏ j ∈ range d, (x ^ (j + 1) - 1) = x ^ (d.choose 2 + d) * qPochhammer x⁻¹ x⁻¹ d := by
   have hsum : ∑ j ∈ range d, (j + 1) = d.choose 2 + d := by
     simp [sum_add_distrib, sum_range_id, Nat.choose_two_right]
-  rw [qPochhammer_self, ← hsum, ← prod_pow_eq_pow_sum, ← prod_mul_distrib]
-  exact prod_congr rfl fun j _ ↦ by rw [mul_sub, mul_one, ← mul_pow, mul_inv_cancel₀ hx, one_pow]
+  rw [prod_pow_sub_one hx (range d) (· + 1), hsum]
+  simp only [qPochhammer_self, inv_pow]
 
 /-- Reversing a shifted finite quotient removes negative powers of the base. In particular,
 this identity does not divide by either parameter. -/
