@@ -31,6 +31,8 @@ computes F- and R-symbols in the degenerate cases.
   symmetric braiding, is one for a commutative monoid, while for any F-symbols of the group fusion
   rules `TauCeti.RSymbols.mul_comm` shows that R-symbols force commutativity. In `S₃`, with
   `a = (12)` and `b = (23)`, the R-matrix `R^{ab}_{ab}` would be an invertible `1 × 0` matrix.
+  In general, for F-symbols with unit entries `w` over a commutative monoid, unit scalars `r`
+  satisfying the two scalar hexagon identities give R-symbols (`TauCeti.RSymbols.ofMulOfCocycle`).
 * **One simple object.** If `ι` is a subsingleton, every fusion multiplicity is `1`, and over any
   commutative semiring there are exactly one F-symbols and, for it, exactly one R-symbols, all of
   whose entries are `1` (`TauCeti.FSymbols.F_apply_of_subsingleton`,
@@ -111,6 +113,12 @@ theorem sum_sum_ofMul [Fintype M] {β : Type*} [AddCommMonoid β] (g h : M)
   Fintype.sum_eq_single (g * h) fun _ hf ↦
     have := isEmpty_fin_ofMul_N (Ne.symm hf); Fintype.sum_empty _
 
+/-- If `g * h = l`, a constant sum over the fusion channels `g ⊗ h → l` of the group fusion rules
+has exactly one term. -/
+theorem sum_const_ofMul {β : Type*} [AddCommMonoid β] {g h l : M} (hl : g * h = l) (x : β) :
+    ∑ _ : Fin ((ofMul M).N g h l), x = x := by
+  simp [hl]
+
 instance (g h l : M) : Subsingleton (Fin ((ofMul M).N g h l)) :=
   Fin.subsingleton_iff_le_one.mpr <| by rw [ofMul_N]; split_ifs <;> simp
 
@@ -167,6 +175,14 @@ needed to recover equality of ranks from a matrix isomorphism. -/
 theorem fuse_assoc [Nontrivial R] (P : PreFSymbols R N) (A B C : Set ι) :
     N.fuse (N.fuse A B) C = N.fuse A (N.fuse B C) :=
   N.fuse_assoc_of_sum_eq P.N_assoc A B C
+
+/-- If the F-matrix `F^{abc}_d` has only one column, its entries are inverse to those of the inverse
+F-matrix. -/
+theorem F_mul_Finv_apply_of_subsingleton (P : PreFSymbols R N) {a b c d : ι}
+    [Subsingleton (N.Right a b c d)] (x : N.Left a b c d) (y : N.Right a b c d) :
+    P.F a b c d x y * P.Finv a b c d y x = 1 := by
+  simpa only [Matrix.mul_apply, Fintype.sum_subsingleton _ y, Matrix.one_apply_eq] using
+    congr_fun₂ (P.F_mul_Finv a b c d) x x
 
 end PreFSymbols
 
@@ -395,14 +411,22 @@ instance [Subsingleton K] : Nonempty (RSymbols P) :=
 
 section ofMul
 
-variable (K) (M : Type u) [CommMonoid M] [Fintype M] [DecidableEq M]
+section ofMulOfCocycle
 
-/-- The R-symbols with all entries `1` for the F-symbols `TauCeti.FSymbols.ofMul` of a
-commutative monoid. For an abelian group `G`, these describe the symmetric braiding of the
-category of `G`-graded modules that exchanges the tensor factors without signs. -/
-def ofMul : RSymbols (FSymbols.ofMul K M) where
-  R _ _ _ := Matrix.of fun _ _ ↦ 1
-  Rinv _ _ _ := Matrix.of fun _ _ ↦ 1
+variable {M : Type u} [CommMonoid M] [Fintype M] [DecidableEq M]
+  {P : FSymbols K (FusionRules.ofMul M)}
+
+/-- The R-symbols of the group fusion rules of a commutative monoid `M` given by a unit-valued
+function `r`, for F-symbols whose only entry of `F^{ghl}_{ghl}` is the unit `w g h l`: the only
+entry of `R^{gh}_{gh}` is `r g h`. The hypotheses `hforward` and `hreverse` are the two hexagon
+equations. -/
+def ofMulOfCocycle (w : M → M → M → Kˣ) (r : M → M → Kˣ)
+    (hF : ∀ g h l d x y, P.F g h l d x y = w g h l)
+    (hforward : ∀ a b d, w a b d * r a (b * d) * w b d a = r a b * w b a d * r a d)
+    (hreverse : ∀ a b d,
+      (w a b d)⁻¹ * r (a * b) d * (w d a b)⁻¹ = r b d * (w a d b)⁻¹ * r a d) : RSymbols P where
+  R g h _ := Matrix.of fun _ _ ↦ r g h
+  Rinv g h _ := Matrix.of fun _ _ ↦ ((r g h)⁻¹ : Kˣ)
   R_mul_Rinv a b c := by
     ext i j
     obtain rfl := FusionRules.mul_eq_of_ofMul i
@@ -420,15 +444,50 @@ def ofMul : RSymbols (FSymbols.ofMul K M) where
     obtain rfl := FusionRules.mul_eq_of_ofMul j
     obtain rfl := FusionRules.mul_eq_of_ofMul n
     rw [FusionRules.sum_sum_ofMul]
-    simp [FusionRules.ofMul_N, mul_comm, mul_left_comm]
+    have h : b * c * a = a * b * c := by rw [mul_comm, mul_assoc]
+    simp only [hF, Matrix.of_apply, FusionRules.sum_const_ofMul (rfl : b * c = _),
+      FusionRules.sum_const_ofMul (mul_assoc a b c).symm, FusionRules.sum_const_ofMul h,
+      FusionRules.sum_const_ofMul (mul_comm b a), FusionRules.sum_const_ofMul (mul_comm a c)]
+    simpa only [Units.val_mul] using congrArg Units.val (hforward a b c)
   hexagon_reverse a b c := by
+    have hFinv (g h l d x y) : P.Finv g h l d y x = ((w g h l)⁻¹ : Kˣ) :=
+      Units.eq_inv_of_mul_eq_one_left <| by
+        rw [← hF g h l d x y, P.F_mul_Finv_apply_of_subsingleton]
     rw [PreRSymbols.hexagonReverseAt_iff]
     intro d f g k l n o
     obtain rfl := FusionRules.mul_eq_of_ofMul k
     obtain rfl := FusionRules.mul_eq_of_ofMul l
     obtain rfl := FusionRules.mul_eq_of_ofMul n
     rw [FusionRules.sum_sum_ofMul]
-    simp [FusionRules.ofMul_N, mul_comm, mul_left_comm]
+    have h : c * (a * b) = a * (b * c) := by rw [mul_comm, mul_assoc]
+    simp only [hFinv, Matrix.of_apply, FusionRules.sum_const_ofMul (rfl : a * b = _),
+      FusionRules.sum_const_ofMul (mul_assoc a b c), FusionRules.sum_const_ofMul h,
+      FusionRules.sum_const_ofMul (mul_comm c b), FusionRules.sum_const_ofMul (mul_comm a c)]
+    simpa only [Units.val_mul] using congrArg Units.val (hreverse a b c)
+
+/-- The entry of the R-matrix `R^{gh}_l` of `TauCeti.RSymbols.ofMulOfCocycle` is `r g h`. -/
+@[simp]
+theorem ofMulOfCocycle_R (w : M → M → M → Kˣ) (r : M → M → Kˣ)
+    (hF : ∀ g h l d x y, P.F g h l d x y = w g h l) (hforward hreverse) {g h l : M}
+    (i : Fin ((FusionRules.ofMul M).N g h l)) (j : Fin ((FusionRules.ofMul M).N h g l)) :
+    (ofMulOfCocycle w r hF hforward hreverse).R g h l i j = r g h := (rfl)
+
+/-- The entry of the inverse R-matrix of `TauCeti.RSymbols.ofMulOfCocycle` is `(r g h)⁻¹`. -/
+@[simp]
+theorem ofMulOfCocycle_Rinv (w : M → M → M → Kˣ) (r : M → M → Kˣ)
+    (hF : ∀ g h l d x y, P.F g h l d x y = w g h l) (hforward hreverse) {g h l : M}
+    (j : Fin ((FusionRules.ofMul M).N h g l)) (i : Fin ((FusionRules.ofMul M).N g h l)) :
+    (ofMulOfCocycle w r hF hforward hreverse).Rinv g h l j i = ((r g h)⁻¹ : Kˣ) := (rfl)
+
+end ofMulOfCocycle
+
+variable (K) (M : Type u) [CommMonoid M] [Fintype M] [DecidableEq M]
+
+/-- The R-symbols with all entries `1` for the F-symbols `TauCeti.FSymbols.ofMul` of a
+commutative monoid. For an abelian group `G`, these describe the symmetric braiding of the
+category of `G`-graded modules that exchanges the tensor factors without signs. -/
+def ofMul : RSymbols (FSymbols.ofMul K M) :=
+  ofMulOfCocycle (fun _ _ _ ↦ 1) (fun _ _ ↦ 1) (by simp) (by simp) (by simp)
 
 @[simp]
 theorem ofMul_R {a b c : M} (i : Fin ((FusionRules.ofMul M).N a b c))

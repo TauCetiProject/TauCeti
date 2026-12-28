@@ -16,8 +16,8 @@ Let `M` be a finite commutative monoid and `(ω, c)` an abelian `3`-cocycle on `
 units of a commutative semiring `R` (`TauCeti.GradedObject.AbelianCocycle`, indexed by
 `Additive M`). The F-symbols `F^{ghl}_{ghl} = ω(g, h, l)⁻¹` of the group fusion rules
 (`TauCeti.FSymbols.ofTwistingCocycle`) have the R-symbols `R^{gh}_{gh} = c(g, h)⁻¹`
-(`TauCeti.RSymbols.ofAbelianCocycle`): the two hexagon equations of R-symbols are the inverses of
-the two hexagon equations of the abelian cocycle.
+(`TauCeti.RSymbols.ofAbelianCocycle`), an instance of `TauCeti.RSymbols.ofMulOfCocycle`: the two
+hexagon equations of R-symbols are the inverses of the two hexagon equations of the abelian cocycle.
 
 For any F-symbols of the group fusion rules and an element `g` with a fusion channel `g ⊗ g → 1`,
 that is `g * g = 1`, the hexagon equation at `g, g, g` says that `R^{gg}_1` is a square root of
@@ -54,55 +54,16 @@ variable {M : Type u} [CommMonoid M] [Fintype M] [DecidableEq M] {R : Type v} [C
 /-- The **R-symbols of an abelian 3-cocycle** `(ω, c)` on a finite commutative monoid, for the
 F-symbols of `ω`: the only entry of `R^{gh}_{gh}` is `c(g, h)⁻¹`. -/
 def ofAbelianCocycle (σ : AbelianCocycle (Additive M) R) :
-    RSymbols (FSymbols.ofTwistingCocycle σ.toTwistingCocycle) where
-  R g h _ := Matrix.of fun _ _ ↦ ((σ.c (.ofMul g) (.ofMul h))⁻¹ : Rˣ)
-  Rinv g h _ := Matrix.of fun _ _ ↦ σ.c (.ofMul g) (.ofMul h)
-  R_mul_Rinv a b c := by
-    ext i j
-    obtain rfl := FusionRules.mul_eq_of_ofMul i
-    simp [Matrix.mul_apply, Matrix.one_apply, Subsingleton.elim i j, FusionRules.ofMul_N,
-      mul_comm b a]
-  Rinv_mul_R a b c := by
-    ext i j
-    obtain rfl := FusionRules.mul_eq_of_ofMul i
-    simp [Matrix.mul_apply, Matrix.one_apply, Subsingleton.elim i j, FusionRules.ofMul_N,
-      mul_comm b a]
-  hexagon_forward a b c := by
-    rw [PreRSymbols.hexagonForwardAt_iff]
-    intro d e g i j n o
-    obtain rfl := FusionRules.mul_eq_of_ofMul i
-    obtain rfl := FusionRules.mul_eq_of_ofMul j
-    obtain rfl := FusionRules.mul_eq_of_ofMul n
-    rw [FusionRules.sum_sum_ofMul]
-    -- All fusion spaces in the two sums have rank one.
-    have h₁ : (FusionRules.ofMul M).N b c (b * c) = 1 := by simp
-    have h₂ : (FusionRules.ofMul M).N a (b * c) (a * b * c) = 1 := by simp [mul_assoc]
-    have h₃ : (FusionRules.ofMul M).N (b * c) a (a * b * c) = 1 := by
-      simp [mul_comm (b * c) a, mul_assoc]
-    have h₄ : (FusionRules.ofMul M).N b a (a * b) = 1 := by simp [mul_comm b a]
-    have h₅ : (FusionRules.ofMul M).N a c (c * a) = 1 := by simp [mul_comm a c]
-    simp only [FSymbols.ofTwistingCocycle_F, Matrix.of_apply, Finset.sum_const, Finset.card_univ,
-      Fintype.card_fin, h₁, h₂, h₃, h₄, h₅, one_smul]
-    simpa only [mul_inv, Units.val_mul, ofMul_mul] using
-      congrArg (fun u : Rˣ ↦ ((u⁻¹ : Rˣ) : R)) (σ.hexagon_forward (.ofMul a) (.ofMul b) (.ofMul c))
-  hexagon_reverse a b c := by
-    rw [PreRSymbols.hexagonReverseAt_iff]
-    intro d f g k l n o
-    obtain rfl := FusionRules.mul_eq_of_ofMul k
-    obtain rfl := FusionRules.mul_eq_of_ofMul l
-    obtain rfl := FusionRules.mul_eq_of_ofMul n
-    rw [FusionRules.sum_sum_ofMul]
-    -- All fusion spaces in the two sums have rank one.
-    have h₁ : (FusionRules.ofMul M).N a b (a * b) = 1 := by simp
-    have h₂ : (FusionRules.ofMul M).N (a * b) c (a * (b * c)) = 1 := by simp [mul_assoc]
-    have h₃ : (FusionRules.ofMul M).N c (a * b) (a * (b * c)) = 1 := by
-      simp [mul_comm c (a * b), mul_assoc]
-    have h₄ : (FusionRules.ofMul M).N c b (b * c) = 1 := by simp [mul_comm c b]
-    have h₅ : (FusionRules.ofMul M).N a c (c * a) = 1 := by simp [mul_comm a c]
-    simp only [FSymbols.ofTwistingCocycle_Finv, Matrix.of_apply, Finset.sum_const,
-      Finset.card_univ, Fintype.card_fin, h₁, h₂, h₃, h₄, h₅, one_smul]
-    simpa only [mul_inv, inv_inv, Units.val_mul, ofMul_mul] using
-      congrArg (fun u : Rˣ ↦ ((u⁻¹ : Rˣ) : R)) (σ.hexagon_reverse (.ofMul a) (.ofMul b) (.ofMul c))
+    RSymbols (FSymbols.ofTwistingCocycle σ.toTwistingCocycle) :=
+  ofMulOfCocycle (fun g h l ↦ (σ.ω (.ofMul g) (.ofMul h) (.ofMul l))⁻¹)
+    (fun g h ↦ (σ.c (.ofMul g) (.ofMul h))⁻¹)
+    (fun _ _ _ _ ↦ FSymbols.ofTwistingCocycle_F σ.toTwistingCocycle)
+    (fun g h l ↦ by
+      simpa only [mul_inv, ofMul_mul] using
+        congrArg (·⁻¹) (σ.hexagon_forward (.ofMul g) (.ofMul h) (.ofMul l)))
+    fun g h l ↦ by
+      simpa only [mul_inv, inv_inv, ofMul_mul] using
+        congrArg (·⁻¹) (σ.hexagon_reverse (.ofMul g) (.ofMul h) (.ofMul l))
 
 variable (σ : AbelianCocycle (Additive M) R)
 
@@ -110,13 +71,15 @@ variable (σ : AbelianCocycle (Additive M) R)
 @[simp]
 theorem ofAbelianCocycle_R {g h l : M} (i : Fin ((FusionRules.ofMul M).N g h l))
     (j : Fin ((FusionRules.ofMul M).N h g l)) :
-    (ofAbelianCocycle σ).R g h l i j = ((σ.c (.ofMul g) (.ofMul h))⁻¹ : Rˣ) := (rfl)
+    (ofAbelianCocycle σ).R g h l i j = ((σ.c (.ofMul g) (.ofMul h))⁻¹ : Rˣ) :=
+  ofMulOfCocycle_R _ _ _ _ _ i j
 
 /-- The entry of the inverse R-matrix of an abelian `3`-cocycle is `c(g, h)`. -/
 @[simp]
 theorem ofAbelianCocycle_Rinv {g h l : M} (j : Fin ((FusionRules.ofMul M).N h g l))
     (i : Fin ((FusionRules.ofMul M).N g h l)) :
-    (ofAbelianCocycle σ).Rinv g h l j i = σ.c (.ofMul g) (.ofMul h) := (rfl)
+    (ofAbelianCocycle σ).Rinv g h l j i = σ.c (.ofMul g) (.ofMul h) :=
+  (ofMulOfCocycle_Rinv _ _ _ _ _ j i).trans (by rw [inv_inv])
 
 end AbelianCocycle
 
@@ -151,8 +114,7 @@ theorem R_mul_self_eq_F (Q : RSymbols P) {g : M}
     simpa only [Fintype.sum_subsingleton _ i, Fintype.sum_subsingleton _ l,
       Fintype.sum_subsingleton _ m, hz, hr, hunit FusionRules.ofMul_unit.symm, mul_one] using h
   have hinv : z * P.Finv g g g g y x = 1 := by
-    simpa only [Matrix.mul_apply, Fintype.sum_subsingleton _ y, hz, Matrix.one_apply_eq] using
-      congr_fun₂ (P.F_mul_Finv g g g g) x x
+    rw [← hz x y, P.F_mul_Finv_apply_of_subsingleton]
   rw [hr, hz]
   calc r * r = r * z * r * P.Finv g g g g y x := by
         rw [mul_right_comm r z r, mul_assoc, hinv, mul_one]
