@@ -471,20 +471,6 @@ section Frobenius
 
 variable [FaithfulSMul (WittVector p A) (Localization.Away (p : WittVector p A))]
 
-omit [Fintype ι] [DecidableEq ι] in
-/-- For a ring map `ψ` to a ring `K` of characteristic `p`, base change along the power `φ ^ r` of
-the Frobenius of `W(A)` followed by `W(ψ)` is base change along `W(φ_K ^ r ∘ ψ)`, for the Frobenius
-`φ_K` of `K`. -/
-theorem awayNatCastBaseChange_frobenius_pow_map [Finite ι] {K : Type*} [CommRing K] [CharP K p]
-    [FaithfulSMul (𝕎 K) (Localization.Away (p : 𝕎 K))] (r : ℕ) (ψ : A →+* K)
-    (Λ : ProjectiveLattice (𝕎 A) (Localization.Away (p : 𝕎 A))
-      (ι → Localization.Away (p : 𝕎 A))) :
-    (Λ.awayNatCastBaseChange ((WittVector.frobenius : 𝕎 A →+* 𝕎 A) ^ r)).awayNatCastBaseChange
-        (WittVector.map ψ) =
-      Λ.awayNatCastBaseChange (WittVector.map ((iterateFrobenius K p r).comp ψ)) := by
-  rw [← awayNatCastBaseChange_comp, WittVector.map_comp,
-    ← WittVector.frobenius_pow_eq_map_iterateFrobenius, WittVector.map_comp_frobenius_pow]
-
 /-- Base change along a power `φ ^ r` of the Witt vector Frobenius neither creates nor destroys a
 bound on the relative position: perfect fields have bijective Frobenius. -/
 @[simp]
@@ -496,7 +482,9 @@ theorem hasWittRelativePositionLE_awayNatCastBaseChange_frobenius_pow_iff (r : �
   rw [hasWittRelativePositionLE_iff, hasWittRelativePositionLE_iff]
   refine forall₄_congr fun K _ _ _ ↦
     .trans ?_ (iterateFrobenius_comp_surjective A K p r).forall.symm
-  simp only [awayNatCastBaseChange_frobenius_pow_map]
+  -- `W(φ_K ^ r ∘ ψ) = W(ψ) ∘ φ ^ r`, for the Frobenius `φ_K` of `K` and every `ψ : A → K`.
+  simp only [← awayNatCastBaseChange_comp, WittVector.map_comp, WittVector.map_comp_frobenius_pow,
+    ← WittVector.frobenius_pow_eq_map_iterateFrobenius]
 
 /-- Base change along a power `φ ^ r` of the Witt vector Frobenius does not change the relative
 position. -/
@@ -509,7 +497,9 @@ theorem hasWittRelativePosition_awayNatCastBaseChange_frobenius_pow_iff (r : ℕ
   rw [hasWittRelativePosition_iff, hasWittRelativePosition_iff]
   refine forall₄_congr fun K _ _ _ ↦
     .trans ?_ (iterateFrobenius_comp_surjective A K p r).forall.symm
-  simp only [awayNatCastBaseChange_frobenius_pow_map]
+  -- `W(φ_K ^ r ∘ ψ) = W(ψ) ∘ φ ^ r`, for the Frobenius `φ_K` of `K` and every `ψ : A → K`.
+  simp only [← awayNatCastBaseChange_comp, WittVector.map_comp, WittVector.map_comp_frobenius_pow,
+    ← WittVector.frobenius_pow_eq_map_iterateFrobenius]
 
 end Frobenius
 
