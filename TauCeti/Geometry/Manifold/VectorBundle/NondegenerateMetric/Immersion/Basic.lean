@@ -49,8 +49,8 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 
 * `eq_tangentialPart_iff`: the characterization of the tangential part.
 * `isCompl_range_orthogonalNormalSpace`: the splitting.
-* `isInvertible_inducedFormL_of_apply_eq`: for a finite-dimensional ambient space, an induced form
-  given by a nondegenerate metric on `M` is strong.
+* `isInvertible_inducedFormL_of_nondegenerate`: for a finite-dimensional ambient space, a
+  nondegenerate induced form is strong.
 * `nondegenerate_restrict_orthogonalNormalSpace`: the normal space is nondegenerate.
 * `contMDiffAt_tangentialPart_apply`, `contMDiffAt_normalPart_apply`: regularity of the two parts of
   a field along `f`.
@@ -123,7 +123,7 @@ variable {I g f} {x : M}
 /-- A vector is normal when it is orthogonal to the image of every tangent vector. -/
 theorem mem_orthogonalNormalSpace_iff {w : TangentSpace J (f x)} :
     w ∈ g.orthogonalNormalSpace I f x ↔ ∀ v, g (f x) w (mfderiv I J f x v) = 0 := by
-  rw [orthogonalNormalSpace_def, ContinuousLinearMap.mem_orthogonal_range_iff (g.apply_comm (f x))]
+  rw [orthogonalNormalSpace_def, ContinuousLinearMap.mem_orthogonal_range_iff (g.symm (f x)).isRefl]
 
 variable (I g f) in
 /-- An ambient tangent vector is the sum of its tangential and normal parts. -/
@@ -196,7 +196,8 @@ theorem injective_mfderiv_of_isInvertible_inducedFormL :
 differential and the normal space are complementary. -/
 theorem isCompl_range_orthogonalNormalSpace :
     IsCompl (mfderiv I J f x).range (g.orthogonalNormalSpace I f x) :=
-  ContinuousLinearMap.isCompl_range_orthogonal (g.apply_comm (f x)) (inducedFormL_def I g f x ▸ hx)
+  ContinuousLinearMap.isCompl_range_orthogonal (g.symm (f x)).isRefl
+    (inducedFormL_def I g f x ▸ hx)
 
 /-- Where the induced form is strong, the metric is nondegenerate on the normal space. -/
 theorem nondegenerate_restrict_orthogonalNormalSpace :
@@ -211,7 +212,7 @@ theorem apply_eq_inducedFormL_add_apply_normalPart (w w' : TangentSpace J (f x))
         g (f x) (g.normalPart I f x w) (g.normalPart I f x w') := by
   rw [inducedFormL_apply]
   exact ContinuousLinearMap.apply_eq_apply_rangeCoord_add_apply_orthogonalComplementProjection
-    (g.apply_comm (f x)) (inducedFormL_def I g f x ▸ hx) w w'
+    (g.symm (f x)).isRefl (inducedFormL_def I g f x ▸ hx) w w'
 
 end Strong
 
@@ -219,20 +220,25 @@ end Strong
 theorem apply_normalPart_of_mem {u : TangentSpace J (f x)}
     (hu : u ∈ g.orthogonalNormalSpace I f x) (w : TangentSpace J (f x)) :
     g (f x) (g.normalPart I f x w) u = g (f x) w u :=
-  ContinuousLinearMap.apply_orthogonalComplementProjection_of_orthogonal (g.apply_comm (f x))
+  ContinuousLinearMap.apply_orthogonalComplementProjection_of_orthogonal (g.symm (f x)).isRefl
     (mem_orthogonalNormalSpace_iff.1 hu) w
+
+/-- If the ambient model space has finite dimension, a nondegenerate induced form is strong. The
+model space of the source then has finite dimension as well, since the differential is injective. -/
+theorem isInvertible_inducedFormL_of_nondegenerate [FiniteDimensional ℝ F]
+    (h : (g.inducedForm I f x).Nondegenerate) : (g.inducedFormL I f x).IsInvertible :=
+  have : FiniteDimensional ℝ E :=
+    finiteDimensional_of_injective_mfderiv (injective_mfderiv_of_nondegenerate_inducedForm h)
+  isInvertible_inducedFormL_iff.2 h
 
 /-- If the ambient model space has finite dimension, an induced form which is the value at `x` of a
 nondegenerate metric on the source is strong. -/
 theorem isInvertible_inducedFormL_of_apply_eq [FiniteDimensional ℝ F] [IsManifold I ∞ M] {l : ℕ∞ω}
     {gM : ContMDiffNondegenerateMetric (I := I) (M := M) l} (h : gM x = g.inducedFormL I f x) :
-    (g.inducedFormL I f x).IsInvertible := by
-  have hnd : (g.inducedForm I f x).Nondegenerate := by
+    (g.inducedFormL I f x).IsInvertible :=
+  isInvertible_inducedFormL_of_nondegenerate <| by
     rw [← toBilinForm_inducedFormL, ← h]
     exact gM.nondegenerate x
-  have : FiniteDimensional ℝ E :=
-    finiteDimensional_of_injective_mfderiv (injective_mfderiv_of_nondegenerate_inducedForm hnd)
-  exact isInvertible_inducedFormL_iff.2 hnd
 
 /-! ### Regularity -/
 
@@ -320,9 +326,7 @@ theorem signature_eq_signature_inducedMetric_add [IsManifold I ∞ M]
       (sigPos ((g (f x)).toBilinForm.restrict (g.orthogonalNormalSpace I f x)).toQuadraticMap,
         sigNeg ((g (f x)).toBilinForm.restrict
           (g.orthogonalNormalSpace I f x)).toQuadraticMap) := by
-  have : FiniteDimensional ℝ E :=
-    finiteDimensional_of_injective_mfderiv (injective_mfderiv_of_nondegenerate_inducedForm (hnd x))
-  rw [signature_eq_add (isInvertible_inducedFormL_iff.2 (hnd x))]
+  rw [signature_eq_add (isInvertible_inducedFormL_of_nondegenerate (hnd x))]
   exact congrArg (· + _) (Prod.ext (by simp) (by simp))
 
 end Signature

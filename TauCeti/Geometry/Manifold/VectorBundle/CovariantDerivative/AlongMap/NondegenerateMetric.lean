@@ -39,6 +39,8 @@ null hypersurface.
 In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 
 * `IsMetricCompatible.mvfderiv_apply_alongMap`: the product rule along a map.
+* `IsMetricCompatible.apply_alongMap_eq_neg`: `g(∇_v V, W) = -g(V, ∇_v W)` if `g(V, W)` is locally
+  constant.
 * `IsMetricCompatible.apply_alongMap_self_eq_zero`: `g(∇_v L, L) = 0` if `g(L, L)` is locally
   constant.
 * `IsMetricCompatible.apply_alongMap_mfderiv_eq_neg`: `g(∇_v L, df Y) = -g(L, ∇_v (df Y))` if
@@ -87,6 +89,19 @@ theorem IsMetricCompatible.mvfderiv_apply_alongMap (h : g.IsMetricCompatible cov
     (fun _ _ hY hZ ↦ g.mdifferentiableAt_apply hk hY hZ)
     (fun _ _ hY hZ v ↦ h.mvfderiv_eq hY hZ v) hf hV hW v
 
+/-- If `g(V, W)` is constant near `x` for tangent fields `V`, `W` along `f`, then
+`g(∇_v V, W) = -g(V, ∇_v W)` at `x`. -/
+theorem IsMetricCompatible.apply_alongMap_eq_neg (h : g.IsMetricCompatible cov) (hk : k ≠ 0)
+    (hf : MDifferentiableAt J I f x) {V W : ∀ y, TangentSpace I (f y)}
+    (hV : MDifferentiableAt J 𝓘(ℝ, E) (sectionCoord ℝ (F := E) f V (f x)) x)
+    (hW : MDifferentiableAt J 𝓘(ℝ, E) (sectionCoord ℝ (F := E) f W (f x)) x) {c : ℝ}
+    (hc : ∀ᶠ y in 𝓝 x, g (f y) (V y) (W y) = c) (v : TangentSpace J x) :
+    g (f x) (cov.alongMap J f V x v) (W x) = -g (f x) (V x) (cov.alongMap J f W x v) := by
+  have h1 := h.mvfderiv_apply_alongMap hk hf hV hW v
+  have h2 : (fun y ↦ g (f y) (V y) (W y)) =ᶠ[𝓝 x] fun _ ↦ c := hc
+  rw [h2.mvfderiv_eq, mvfderiv_const, zero_apply] at h1
+  exact eq_neg_of_add_eq_zero_left h1.symm
+
 /-- If `g(L, L)` is constant near `x` for a tangent field `L` along `f`, then `∇_v L` is orthogonal
 to `L` at `x`. -/
 theorem IsMetricCompatible.apply_alongMap_self_eq_zero (h : g.IsMetricCompatible cov) (hk : k ≠ 0)
@@ -94,10 +109,9 @@ theorem IsMetricCompatible.apply_alongMap_self_eq_zero (h : g.IsMetricCompatible
     (hL : MDifferentiableAt J 𝓘(ℝ, E) (sectionCoord ℝ (F := E) f L (f x)) x) {c : ℝ}
     (hc : ∀ᶠ y in 𝓝 x, g (f y) (L y) (L y) = c) (v : TangentSpace J x) :
     g (f x) (cov.alongMap J f L x v) (L x) = 0 := by
-  have h1 := h.mvfderiv_apply_alongMap hk hf hL hL v
-  have h2 : (fun y ↦ g (f y) (L y) (L y)) =ᶠ[𝓝 x] fun _ ↦ c := hc
-  rw [h2.mvfderiv_eq, mvfderiv_const, zero_apply, g.apply_comm (f x) (L x)] at h1
-  linarith
+  have h1 := h.apply_alongMap_eq_neg hk hf hL hL hc v
+  rw [g.apply_comm (f x) (L x)] at h1
+  exact self_eq_neg.1 h1
 
 /-- Let `f` be a map which is `C²` at `x`, let `L` be a tangent field along `f` and `Y` a vector
 field on the source, both differentiable at `x`, such that `g(L, df Y) = 0` near `x`. Then, for a
@@ -110,12 +124,9 @@ theorem IsMetricCompatible.apply_alongMap_mfderiv_eq_neg [IsManifold J 1 N]
     {Y : Π y : N, TangentSpace J y} (hY : MDiffAt (T% Y) x)
     (horth : ∀ᶠ y in 𝓝 x, g (f y) (L y) (mfderiv J I f y (Y y)) = 0) (v : TangentSpace J x) :
     g (f x) (cov.alongMap J f L x v) (mfderiv J I f x (Y x)) =
-      -g (f x) (L x) (cov.alongMap J f (fun y ↦ mfderiv J I f y (Y y)) x v) := by
-  have h1 := h.mvfderiv_apply_alongMap hk (hf.mdifferentiableAt two_ne_zero) hL
-    (hf.mdifferentiableAt_sectionCoord_mfderiv_of_mdifferentiableAt le_rfl hY) v
-  have h2 : (fun y ↦ g (f y) (L y) (mfderiv J I f y (Y y))) =ᶠ[𝓝 x] fun _ ↦ (0 : ℝ) := horth
-  rw [h2.mvfderiv_eq, mvfderiv_const, zero_apply] at h1
-  linarith
+      -g (f x) (L x) (cov.alongMap J f (fun y ↦ mfderiv J I f y (Y y)) x v) :=
+  h.apply_alongMap_eq_neg hk (hf.mdifferentiableAt two_ne_zero) hL
+    (hf.mdifferentiableAt_sectionCoord_mfderiv_of_mdifferentiableAt le_rfl hY) horth v
 
 /-- **Symmetry of the second fundamental form in a normal direction.** Let `f` be a map which is
 `C²` at `x`, and let `L` be a tangent field along `f`, differentiable at `x`, which is orthogonal to

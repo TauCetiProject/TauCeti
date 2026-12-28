@@ -22,12 +22,13 @@ Let `b` be a continuous bilinear form on `W` and `A : V → W` a continuous line
 
 `b (A (T w)) (A v) = b w (A v)` for all `v`,
 
-and `w = A (T w) + N w`, where `N w` is orthogonal to the range of `A`. If `b` is symmetric this is
-the orthogonal decomposition `W = range A ⊕ (range A)^⊥`. Neither positivity nor any nondegeneracy
-of `b` itself is needed, and the spaces may be infinite-dimensional.
+and `w = A (T w) + N w`, where `N w` is orthogonal to the range of `A`. If `b` is reflexive, that is
+if `b w w' = 0` implies `b w' w = 0`, this is the orthogonal decomposition
+`W = range A ⊕ (range A)^⊥`. Symmetric and alternating forms are reflexive. Neither positivity nor
+any nondegeneracy of `b` itself is needed, and the spaces may be infinite-dimensional.
 
 The map `T` is the left inverse `ContinuousLinearMap.leftInverseAlong` of `A` along the kernel of
-`w ↦ b w (A ·)`, and for a symmetric `b` this kernel is the orthogonal complement of the range.
+`w ↦ b w (A ·)`, and for a reflexive `b` this kernel is the orthogonal complement of the range.
 
 The maps `T` and `N` are used for the splitting of the ambient tangent bundle along an immersion,
 with `A` its differential. Their regularity in the base point is proved in that setting, where the
@@ -84,12 +85,12 @@ variable {b A}
 theorem rangeCoord_eq_zero {w : W} (hw : ∀ v, b w (A v) = 0) : b.rangeCoord A w = 0 := by
   rw [rangeCoord_apply, show (b w).comp A = 0 from ContinuousLinearMap.ext hw, map_zero]
 
-/-- For a symmetric form, a vector lies in the orthogonal complement of the range of `A` when it
+/-- For a reflexive form, a vector lies in the orthogonal complement of the range of `A` when it
 is orthogonal to every `A v`. -/
-theorem mem_orthogonal_range_iff (hb : ∀ w w', b w w' = b w' w) {w : W} :
+theorem mem_orthogonal_range_iff (hb : b.toBilinForm.IsRefl) {w : W} :
     w ∈ b.toBilinForm.orthogonal A.range ↔ ∀ v, b w (A v) = 0 :=
   (Submodule.mem_orthogonalBilin_range (B := b.toBilinForm) (f := A.toLinearMap)).trans
-    (forall_congr' fun v ↦ by rw [toBilinForm_apply, coe_coe, hb])
+    (forall_congr' fun _ ↦ hb.eq_iff)
 
 section Strong
 
@@ -141,7 +142,7 @@ variable [IsTopologicalAddGroup W]
 
 variable (b A) in
 /-- The projection `N w = w - A (T w)` for a form `b` and a map `A`, with `T` the range coordinate.
-If the pullback of `b` along `A` is strong and `b` is symmetric, this is the projection onto the
+If the pullback of `b` along `A` is strong and `b` is reflexive, this is the projection onto the
 **orthogonal complement** of the range of `A`, along the range. -/
 def orthogonalComplementProjection : W →L[𝕜] W :=
   .id 𝕜 W - A ∘L b.rangeCoord A
@@ -183,15 +184,16 @@ theorem orthogonalComplementProjection_eq_self {w : W} (hw : ∀ v, b w (A v) = 
   rw [orthogonalComplementProjection_apply, rangeCoord_eq_zero hw, map_zero, sub_zero]
 
 /-- The projection does not change pairings with vectors orthogonal to the range. -/
-theorem apply_orthogonalComplementProjection_of_orthogonal (hb : ∀ w w', b w w' = b w' w) {u : W}
+theorem apply_orthogonalComplementProjection_of_orthogonal (hb : b.toBilinForm.IsRefl) {u : W}
     (hu : ∀ v, b u (A v) = 0) (w : W) :
     b (b.orthogonalComplementProjection A w) u = b w u := by
-  rw [orthogonalComplementProjection_apply, map_sub, sub_apply, hb (A _) u, hu, sub_zero]
+  rw [orthogonalComplementProjection_apply, map_sub, sub_apply,
+    show b (A _) u = 0 from hb _ _ (hu _), sub_zero]
 
-/-- If `b` is symmetric and its pullback along `A` is strong, the pairing of two vectors is the sum
+/-- If `b` is reflexive and its pullback along `A` is strong, the pairing of two vectors is the sum
 of the pairings of their parts in the range and of their orthogonal parts. -/
 theorem apply_eq_apply_rangeCoord_add_apply_orthogonalComplementProjection
-    (hb : ∀ w w', b w w' = b w' w) (h : ((precomp 𝕜 A).comp (b.comp A)).IsInvertible) (w w' : W) :
+    (hb : b.toBilinForm.IsRefl) (h : ((precomp 𝕜 A).comp (b.comp A)).IsInvertible) (w w' : W) :
     b w w' = b (A (b.rangeCoord A w)) (A (b.rangeCoord A w')) +
       b (b.orthogonalComplementProjection A w) (b.orthogonalComplementProjection A w') := by
   rw [apply_orthogonalComplementProjection_of_orthogonal hb
@@ -200,9 +202,9 @@ theorem apply_eq_apply_rangeCoord_add_apply_orthogonalComplementProjection
 
 end Projection
 
-/-- **The orthogonal decomposition.** If the pullback of a symmetric form `b` along `A` is strong,
+/-- **The orthogonal decomposition.** If the pullback of a reflexive form `b` along `A` is strong,
 the range of `A` and its orthogonal complement for `b` are complementary. -/
-theorem isCompl_range_orthogonal (hb : ∀ w w', b w w' = b w' w)
+theorem isCompl_range_orthogonal (hb : b.toBilinForm.IsRefl)
     (h : ((precomp 𝕜 A).comp (b.comp A)).IsInvertible) :
     IsCompl A.range (b.toBilinForm.orthogonal A.range) := by
   have hker : b.toBilinForm.orthogonal A.range = (precomp 𝕜 A ∘L b).ker :=
