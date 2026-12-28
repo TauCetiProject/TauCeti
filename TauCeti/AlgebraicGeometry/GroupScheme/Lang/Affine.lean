@@ -9,6 +9,8 @@ public import TauCeti.Algebra.AlgebraicGroup.Connected.CommHopfAlgCat
 public import TauCeti.Algebra.AlgebraicGroup.Frobenius.FiniteField
 public import Mathlib.FieldTheory.IsSepClosed
 import Mathlib.CategoryTheory.CofilteredSystem
+import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Naturality
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.FiniteType
 import TauCeti.Algebra.AlgebraicGroup.Frobenius.TwistedStabilizer
 import TauCeti.Algebra.HopfAlgebra.Subalgebra.Adjoin
@@ -33,7 +35,9 @@ sets, which are nonempty by the finite type case and finite because the Lang map
 So the inverse limit is nonempty.
 
 As in the finite type case, it follows that a coset of a geometrically connected closed subgroup
-which is stable under `F` contains a rational point: the torsor of such a coset is trivial.
+which is stable under `F` contains a rational point: the torsor of such a coset is trivial. This
+holds for points over any domain, since the coset can be compared with its extension to an
+algebraically closed field.
 
 ## Main results
 
@@ -215,14 +219,11 @@ end System
 
 section Cosets
 
-variable {H : CommHopfAlgCat.{u} k} {K : Type u} [Field K] [IsSepClosed K] [Algebra k K]
+variable {H : CommHopfAlgCat.{u} k}
 
-/-- **Rational points of the cosets of a connected subgroup.** Let `S`, cut out by the Hopf ideal
-`I`, be a geometrically connected closed subgroup of an affine group `G` over a finite field `k`,
-let `K` be a separably closed extension of `k` and `F` the Frobenius. If the coset `g S(K)` of
-`g ∈ G(K)` is stable under `F`, that is, `g⁻¹ F(g) ∈ S(K)`, then it contains a `k`-rational point
-of `G`. -/
-theorem exists_inv_mul_mapValue_ofId_mem_of_inv_mul_frobeniusPoints_mem (I : HopfIdeal k H)
+/-- The case of a separably closed extension `K` of `k`. -/
+private theorem exists_inv_mul_mapValue_ofId_mem_of_isSepClosed {K : Type u} [Field K]
+    [IsSepClosed K] [Algebra k K] (I : HopfIdeal k H)
     (hI : geometricallyConnectedCommHopfAlgProperty k (CommHopfAlgCat.quotient H I))
     {g : WithConv (H →ₐ[k] K)}
     (hg : g⁻¹ * frobeniusPoints k 1 g ∈ CommHopfAlgCat.quotientPointsSubgroup H I (.of k K)) :
@@ -245,6 +246,32 @@ theorem exists_inv_mul_mapValue_ofId_mem_of_inv_mul_frobeniusPoints_mem (I : Hop
   rw [← mem_fixedSubgroup, ← range_mapValue_ofId] at hfix
   obtain ⟨g₀, hg₀⟩ := hfix
   exact ⟨g₀, by rwa [hg₀, inv_mul_cancel_left]⟩
+
+/-- **Rational points of the cosets of a connected subgroup.** Let `S`, cut out by the Hopf ideal
+`I`, be a geometrically connected closed subgroup of an affine group `G` over a finite field `k`,
+let `A` be a domain over `k` and `F` the Frobenius. If the coset `g S(A)` of `g ∈ G(A)` is stable
+under `F`, that is, `g⁻¹ F(g) ∈ S(A)`, then it contains a `k`-rational point of `G`. -/
+theorem exists_inv_mul_mapValue_ofId_mem_of_inv_mul_frobeniusPoints_mem (I : HopfIdeal k H)
+    (hI : geometricallyConnectedCommHopfAlgProperty k (CommHopfAlgCat.quotient H I))
+    {A : Type u} [CommRing A] [IsDomain A] [Algebra k A] {g : WithConv (H →ₐ[k] A)}
+    (hg : g⁻¹ * frobeniusPoints k 1 g ∈ CommHopfAlgCat.quotientPointsSubgroup H I (.of k A)) :
+    ∃ g₀ : WithConv (H →ₐ[k] k),
+      g⁻¹ * AlgHom.mapValue (Algebra.ofId k A) g₀ ∈
+        CommHopfAlgCat.quotientPointsSubgroup H I (.of k A) := by
+  -- Compare with the points over an algebraic closure of the fraction field of `A`.
+  let φ : A →ₐ[k] AlgebraicClosure (FractionRing A) :=
+    (IsScalarTower.toAlgHom k (FractionRing A) _).comp (IsScalarTower.toAlgHom k A _)
+  have hφ : Function.Injective φ :=
+    (algebraMap (FractionRing A) _).injective.comp (IsFractionRing.injective A (FractionRing A))
+  have hF : AlgHom.mapValue φ (frobeniusPoints k 1 g) =
+      frobeniusPoints k 1 (AlgHom.mapValue φ g) :=
+    DFunLike.congr_fun (mapValue_comp_frobeniusPoints φ 1) g
+  obtain ⟨g₀, hg₀⟩ := exists_inv_mul_mapValue_ofId_mem_of_isSepClosed I hI
+    (g := AlgHom.mapValue φ g) (by
+      rw [← hF, ← map_inv, ← map_mul]
+      exact CommHopfAlgCat.mapValue_mem_quotientPointsSubgroup H I φ hg)
+  refine ⟨g₀, (CommHopfAlgCat.mapValue_mem_quotientPointsSubgroup_iff H I hφ _).mp ?_⟩
+  rwa [map_mul, map_inv, AlgHom.mapValue_mapValue, Algebra.comp_ofId]
 
 end Cosets
 

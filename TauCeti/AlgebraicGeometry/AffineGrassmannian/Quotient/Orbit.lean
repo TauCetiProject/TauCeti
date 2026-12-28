@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Finite.Basic
-public import Mathlib.FieldTheory.IsSepClosed
 public import Mathlib.CategoryTheory.Sites.Subsheaf
 public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Coweight.Stabilizer
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Basic
@@ -22,9 +21,9 @@ locally of the form `g x` for a positive loop `g`.
 
 Over a finite field no covering is needed for the sections over `k` if the stabilizer
 `L⁺G ∩ x L⁺G x⁻¹` is geometrically connected: every point over `k` of the orbit is of the form `g x`
-with `g ∈ L⁺G(k) = G(k⟦t⟧)`. For the proof, write the point as `g x` with `g` over an algebraically
-closed extension of `k`. The point and `x` are fixed by the Frobenius `F`, so `g⁻¹ F(g)` lies in the
-stabilizer. By Lang's theorem for the stabilizer, `g` can be changed to a rational positive loop.
+with `g ∈ L⁺G(k) = G(k⟦t⟧)`. For the proof, write the point as `g x` with `g` over a field extension
+of `k`. The point and `x` are fixed by the Frobenius `F`, so `g⁻¹ F(g)` lies in the stabilizer. By
+Lang's theorem for the stabilizer, `g` can be changed to a rational positive loop.
 The stabilizer is an affine group which is not of finite type in general.
 
 This applies to `x = t^λ` for a cocharacter `λ` of a smooth connected group. Here `t^λ` is usually
@@ -223,13 +222,13 @@ section Rational
 variable {k : Type u} [Field k] {H : Type u} [CommRing H] [_root_.HopfAlgebra k H]
 
 /-- The rational points of a Frobenius-stable coset of a connected closed subgroup, for a
-description `e`, `e₀` of the points of the group over `K` and over `k`: if `F` and `i` are the
-Frobenius and the inclusion of the rational points in this description, and `S` is the subgroup of
-the points of the closed subgroup, then every `g` with `g⁻¹ F(g) ∈ S` satisfies `g S = i(g₀) S` for
-a rational point `g₀`. The groups of points are abstract here, so that applying this to the positive
-loop group does not make Lean unfold its coordinate ring. -/
+description `e`, `e₀` of the points of the group over a domain `K` and over `k`: if `F` and `i` are
+the Frobenius and the inclusion of the rational points in this description, and `S` is the subgroup
+of the points of the closed subgroup, then every `g` with `g⁻¹ F(g) ∈ S` satisfies `g S = i(g₀) S`
+for a rational point `g₀`. The groups of points are abstract here, so that applying this to the
+positive loop group does not make Lean unfold its coordinate ring. -/
 private theorem exists_inv_mul_mem_of_pointsMulEquiv [Fintype k] {H : CommHopfAlgCat.{u} k}
-    {K : Type u} [Field K] [IsSepClosed K] [Algebra k K] (I : HopfIdeal k H)
+    {K : Type u} [CommRing K] [IsDomain K] [Algebra k K] (I : HopfIdeal k H)
     (hI : geometricallyConnectedCommHopfAlgProperty k (CommHopfAlgCat.quotient H I))
     {M₀ M : Type*} [Group M₀] [Group M]
     (e₀ : WithConv (H →ₐ[k] k) ≃* M₀) (e : WithConv (H →ₐ[k] K) ≃* M) {F : M → M} {i : M₀ → M}
@@ -245,32 +244,32 @@ private theorem exists_inv_mul_mem_of_pointsMulEquiv [Fintype k] {H : CommHopfAl
   exact ⟨e₀ q₀, by rw [← hi, ← map_inv, ← map_mul]; exact (hS _).mp hq₀⟩
 
 /-- **Lang's theorem for the stabilizer of a loop**: over a finite field `k` and for a loop
-`x ∈ LG(k)` with geometrically connected stabilizer, a coset of the stabilizer over a separably
-closed extension `K` of `k` which is stable under the Frobenius of `K` contains the image of a
-positive loop over `k`. -/
+`x ∈ LG(k)` with geometrically connected stabilizer, a coset of the stabilizer over a domain `A`
+over `k` which is stable under the Frobenius of `A` contains the image of a positive loop
+over `k`. -/
 theorem exists_inv_mul_mapValue_ofId_mem_positiveLoopStabilizer [Fintype k]
     {x : WithConv (H →ₐ[k] k⸨X⸩)}
     (hx : geometricallyConnectedCommHopfAlgProperty k
       (CommHopfAlgCat.quotient (.of k _) (positiveLoopStabilizerHopfIdeal x)))
-    {K : Type u} [Field K] [IsSepClosed K] [Algebra k K] {g : WithConv (H →ₐ[k] K⟦X⟧)}
-    (hg : g⁻¹ * AlgHom.mapValue (PowerSeries.mapAlgHom (_root_.FiniteField.frobeniusAlgHom k K)) g ∈
-        positiveLoopStabilizer x K) :
+    {A : Type u} [CommRing A] [IsDomain A] [Algebra k A] {g : WithConv (H →ₐ[k] A⟦X⟧)}
+    (hg : g⁻¹ * AlgHom.mapValue (PowerSeries.mapAlgHom (_root_.FiniteField.frobeniusAlgHom k A)) g ∈
+        positiveLoopStabilizer x A) :
     ∃ g₀ : WithConv (H →ₐ[k] k⟦X⟧),
-      g⁻¹ * AlgHom.mapValue (PowerSeries.mapAlgHom (Algebra.ofId k K)) g₀ ∈
-        positiveLoopStabilizer x K :=
+      g⁻¹ * AlgHom.mapValue (PowerSeries.mapAlgHom (Algebra.ofId k A)) g₀ ∈
+        positiveLoopStabilizer x A :=
   exists_inv_mul_mem_of_pointsMulEquiv
     (H := .of k (positiveLoopHopfAlgebra k H)) (positiveLoopStabilizerHopfIdeal x) hx
-    (positiveLoopPointsMulEquiv k H k) (positiveLoopPointsMulEquiv k H K)
+    (positiveLoopPointsMulEquiv k H k) (positiveLoopPointsMulEquiv k H A)
     (positiveLoopPointsMulEquiv_naturality _) (positiveLoopPointsMulEquiv_naturality _)
     (mem_quotientPointsSubgroup_positiveLoopStabilizerHopfIdeal_iff x) hg
 
-/-- The case of a point given over a separably closed extension of `k`. -/
-private theorem exists_eq_positiveLoopPerm_of_isSepClosed [Finite k]
+/-- The case of a point given over a field extension of `k`. -/
+private theorem exists_eq_positiveLoopPerm_of_field [Finite k]
     {x : WithConv (H →ₐ[k] k⸨X⸩)}
     (hx : geometricallyConnectedCommHopfAlgProperty k
       (CommHopfAlgCat.quotient (.of k _) (positiveLoopStabilizerHopfIdeal x)))
     {z : (loopGrassmannian k H).obj.obj (op (op (.of k k)))}
-    (K : Type u) [Field K] [IsSepClosed K] [Algebra k K] {g : WithConv (H →ₐ[k] K⟦X⟧)}
+    (K : Type u) [Field K] [Algebra k K] {g : WithConv (H →ₐ[k] K⟦X⟧)}
     (hg : constPt z (.of k K) = positiveLoopPerm k H (op (op (.of k K))) g
       (constPt (loopGrassmannianClass x) (.of k K))) :
     ∃ g₀ : WithConv (H →ₐ[k] k⟦X⟧),
@@ -301,13 +300,11 @@ theorem exists_eq_positiveLoopPerm_of_constPt_eq [Finite k] {x : WithConv (H →
     (hg : constPt z A = positiveLoopPerm k H (op (op A)) g (constPt (loopGrassmannianClass x) A)) :
     ∃ g₀ : WithConv (H →ₐ[k] k⟦X⟧),
       z = positiveLoopPerm k H (op (op (.of k k))) g₀ (loopGrassmannianClass x) := by
-  -- Pass to a point over an algebraically closed extension of `k`.
+  -- Pass to a point over a residue field of `A`.
   obtain ⟨m, hm⟩ := Ideal.exists_maximal A
   let := Ideal.Quotient.field m
-  let φ : A →ₐ[k] AlgebraicClosure (A ⧸ m) :=
-    (IsScalarTower.toAlgHom k (A ⧸ m) _).comp (Ideal.Quotient.mkₐ k m)
-  exact exists_eq_positiveLoopPerm_of_isSepClosed hx _
-    (constPt_eq_positiveLoopPerm_map (CommAlgCat.ofHom φ) hg)
+  exact exists_eq_positiveLoopPerm_of_field hx (A ⧸ m)
+    (constPt_eq_positiveLoopPerm_map (CommAlgCat.ofHom (Ideal.Quotient.mkₐ k m)) hg)
 
 /-- **Rational points of an orbit lift to positive loops.** Let `x ∈ LG(k)` be a loop over a finite
 field `k` whose stabilizer in `L⁺G` is geometrically connected. Then the points over `k` of the
