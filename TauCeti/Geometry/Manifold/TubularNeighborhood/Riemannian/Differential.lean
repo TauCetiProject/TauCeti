@@ -133,10 +133,15 @@ theorem fiberDeriv_riemannianExp_fiberwise_zero {b : B → N}
     (L : ∀ x, V x →L[ℝ] TangentSpace K (b x)) (x : B) (v : V x) :
     fiberDeriv K (fun p : TotalSpace F V ↦ Manifold.riemannianExp K N (b p.proj) (L p.proj p.snd))
       x 0 v = (L x v : W) := by
-  -- the derivative of `exp` at `0 = L x 0` is the identity of the tangent space at `b x`
+  -- The derivative of `exp` at `0 = L x 0` is the wrapper `fromTangentSpace`, which identifies
+  -- the tangent space of the tangent space at `b x` with that tangent space.
   have hexp := Manifold.hasMFDerivAt_riemannianExp_zero (I := K) (b x)
   rw [← map_zero (L x)] at hexp
-  exact DFunLike.congr_fun (hexp.comp (0 : V x) (L x).hasMFDerivAt).fiberDeriv_eq v
+  have hd := hexp.comp (0 : V x) (L x).hasMFDerivAt
+  -- `fromTangentSpace` unfolds, by definition, to `fun v ↦ v`, so composing with it is `L x`.
+  have hid : ((NormedSpace.fromTangentSpace (L x 0)).toContinuousLinearMap ∘L L x) v = L x v :=
+    rfl
+  exact (DFunLike.congr_fun hd.fiberDeriv_eq v).trans hid
 
 end FiberDeriv
 
