@@ -79,14 +79,17 @@ radii about a point is locally uniform convergence on `s`
 
 On an open set on which the limit is continuous, locally uniform convergence is the same as
 continuous convergence at every point of the set
-(`IsOpen.tendstoLocallyUniformlyOn_iff_forall_tendsto_of_continuousOn`). In a topological additive
+(`IsOpen.tendstoLocallyUniformlyOn_iff_forall_tendsto_of_continuousOn`), and with values in a
+uniform additive group it is joint convergence of the differences to zero, for any limit
+(`IsOpen.tendstoLocallyUniformlyOn_iff_forall_tendsto_sub`). In a topological additive
 group it therefore survives translations of the domain that converge, to the translated limit on the
 translated set (`TendstoLocallyUniformlyOn.comp_sub_of_tendsto`, and
-`TendstoLocallyUniformly.comp_add_of_tendsto` on the whole group), and more generally
-reparametrizations `gᵢ` converging jointly in the point to `g` carry it to `Fᵢ ∘ gᵢ → f ∘ g`
-(`TendstoLocallyUniformlyOn.comp_of_tendsto`). Rescaling at centres `cᵢ → z₀` by scales
-`εᵢ → 0`, the maps `w ↦ Fᵢ (cᵢ + εᵢ • w)` converge to the constant `f z₀`, uniformly on bounded
-sets, when `Fᵢ → f` locally uniformly near `z₀` and `f` is continuous at `z₀`
+`TendstoLocallyUniformly.comp_add_of_tendsto` on the whole group), so translations differing by
+a vanishing amount give the same limit (`TendstoLocallyUniformly.comp_add_of_tendsto_sub`), and
+more generally reparametrizations `gᵢ` converging jointly in the point to `g` carry it to
+`Fᵢ ∘ gᵢ → f ∘ g` (`TendstoLocallyUniformlyOn.comp_of_tendsto`). Rescaling at centres `cᵢ → z₀`
+by scales `εᵢ → 0`, the maps `w ↦ Fᵢ (cᵢ + εᵢ • w)` converge to the constant `f z₀`, uniformly
+on bounded sets, when `Fᵢ → f` locally uniformly near `z₀` and `f` is continuous at `z₀`
 (`TendstoLocallyUniformlyOn.tendstoUniformlyOn_comp_add_smul`,
 `TendstoLocallyUniformlyOn.tendstoLocallyUniformly_comp_add_smul`). Convergence of
 `Fᵢ ∘ g` on an open set `s`, for an open map `g` injective on `s`, is convergence of `Fᵢ` on
@@ -96,6 +99,12 @@ each `Zᵢ ∩ Uᵢ` (`TauCeti.exists_tendstoLocallyUniformlyOn_iUnion_sdiff`). 
 gluing on open sets: if `F` converges locally uniformly on each open set `Gᵢ`, with values in a
 Hausdorff space, the limits agree on the overlaps and `F` converges locally uniformly on the union
 to the glued limit (`TauCeti.exists_tendstoLocallyUniformlyOn_iUnion`).
+
+If `Fᵢ → f` locally uniformly, `iₖ` tends along the filter of the convergence, `xₖ → a` and
+`f (xₖ) → b`, then `F_{iₖ} (xₖ) → b`, even if `f` is not continuous at `a`
+(`TendstoLocallyUniformly.tendsto_apply_of_tendsto`). If the convergence is only locally uniform on
+a set `s`, the same holds when `a ∈ s` and `xₖ → a` within `s`
+(`TendstoLocallyUniformlyOn.tendsto_apply_of_tendsto`).
 
 If maps into a topological space converge locally uniformly after composition with an inducing map
 into a uniform space, for instance an embedding, they converge continuously at every point where the
@@ -169,6 +178,17 @@ theorem IsOpen.tendstoLocallyUniformlyOn_iff_forall_tendsto_of_continuousOn {ι 
   refine ⟨fun h ↦ hfx.congr_uniformity h, fun h ↦ ?_⟩
   exact (hfx.prodMk_nhds h).mono_right (nhds_le_uniformity (f x))
 
+/-- On an open set, locally uniform convergence in a uniform additive group is convergence of the
+differences to zero as the index and the point tend jointly to the limit and to a point of the set.
+No continuity of the limit is needed. -/
+theorem IsOpen.tendstoLocallyUniformlyOn_iff_forall_tendsto_sub {ι α β : Type*}
+    [TopologicalSpace α] [AddGroup β] [UniformSpace β] [IsUniformAddGroup β] {F : ι → α → β}
+    {f : α → β} {l : Filter ι} {s : Set α} (hs : IsOpen s) :
+    TendstoLocallyUniformlyOn F f l s ↔
+      ∀ x ∈ s, Tendsto (fun p : ι × α ↦ F p.1 p.2 - f p.2) (l ×ˢ 𝓝 x) (𝓝 0) := by
+  simp only [hs.tendstoLocallyUniformlyOn_iff_forall_tendsto, uniformity_eq_comap_nhds_zero β,
+    tendsto_comap_iff, Function.comp_def]
+
 /-- **Locally uniform convergence along converging reparametrizations.** If `Fᵢ → f` locally
 uniformly on an open set `s`, with `f` continuous on `s`, and maps `gᵢ` converge to `g` jointly in
 the index and the point at every point of an open set `t`, with `g` continuous on `t` and mapping
@@ -212,6 +232,16 @@ theorem TendstoLocallyUniformly.comp_add_of_tendsto {ι α β : Type*} [AddGroup
   refine tendstoLocallyUniformlyOn_univ.1 ?_
   simpa only [sub_neg_eq_add, image_univ_of_surjective (add_right_surjective (-o₀))] using
     (tendstoLocallyUniformlyOn_univ.2 h).comp_sub_of_tendsto isOpen_univ hf.continuousOn ho.neg
+
+/-- **Translations differing by a vanishing amount give the same locally uniform limit.** If
+`y ↦ Fᵢ (y + oᵢ)` converges locally uniformly to a continuous `f` on a topological additive group
+and `o'ᵢ - oᵢ → 0`, then `y ↦ Fᵢ (y + o'ᵢ)` converges to `f` locally uniformly as well. -/
+theorem TendstoLocallyUniformly.comp_add_of_tendsto_sub {ι α β : Type*} [AddGroup α]
+    [TopologicalSpace α] [IsTopologicalAddGroup α] [UniformSpace β] {F : ι → α → β} {f : α → β}
+    {l : Filter ι} {o o' : ι → α} (h : TendstoLocallyUniformly (fun i y ↦ F i (y + o i)) f l)
+    (hf : Continuous f) (ho : Tendsto (fun i ↦ o' i - o i) l (𝓝 0)) :
+    TendstoLocallyUniformly (fun i y ↦ F i (y + o' i)) f l := by
+  simpa only [add_assoc, sub_add_cancel, add_zero] using h.comp_add_of_tendsto hf ho
 
 /-- Points `c i + ε i • w` with `c i → z₀`, `ε i → 0` and `w` in a bounded set `B` converge to
 `z₀`, uniformly in `w ∈ B`. -/
@@ -287,6 +317,28 @@ theorem TendstoLocallyUniformly.comp_tendsto {ι ι' α β : Type*} [Topological
     (h : TendstoLocallyUniformly F f p) (hψ : Tendsto ψ q p) :
     TendstoLocallyUniformly (fun i ↦ F (ψ i)) f q :=
   tendstoLocallyUniformlyOn_univ.1 ((tendstoLocallyUniformlyOn_univ.2 h).comp_tendsto hψ)
+
+/-- Let `F → f` locally uniformly on `s`, and let `a ∈ s`. If `x k → a` within `s` and
+`f (x k) → b`, then `F (i k) (x k) → b` whenever `i k` tends along the filter of the convergence.
+The function `f` need not be continuous at `a` within `s`. -/
+theorem TendstoLocallyUniformlyOn.tendsto_apply_of_tendsto {ι κ α β : Type*} [TopologicalSpace α]
+    [UniformSpace β] {F : ι → α → β} {f : α → β} {p : Filter ι} {q : Filter κ} {s : Set α}
+    {i : κ → ι} {x : κ → α} {a : α} {b : β} (h : TendstoLocallyUniformlyOn F f p s)
+    (hi : Tendsto i q p) (ha : a ∈ s) (hx : Tendsto x q (𝓝[s] a))
+    (hf : Tendsto (fun k ↦ f (x k)) q (𝓝 b)) : Tendsto (fun k ↦ F (i k) (x k)) q (𝓝 b) :=
+  hf.congr_uniformity
+    ((tendstoLocallyUniformlyOn_iff_forall_tendsto.1 h a ha).comp (hi.prodMk hx))
+
+/-- Let `F → f` locally uniformly. If `x k → a` and `f (x k) → b`, then `F (i k) (x k) → b` whenever
+`i k` tends along the filter of the convergence. The function `f` need not be continuous at `a`: the
+points `x k` may approach `a` from one side only, where `f` has the limit `b`. -/
+theorem TendstoLocallyUniformly.tendsto_apply_of_tendsto {ι κ α β : Type*} [TopologicalSpace α]
+    [UniformSpace β] {F : ι → α → β} {f : α → β} {p : Filter ι} {q : Filter κ} {i : κ → ι}
+    {x : κ → α} {a : α} {b : β} (h : TendstoLocallyUniformly F f p) (hi : Tendsto i q p)
+    (hx : Tendsto x q (𝓝 a)) (hf : Tendsto (fun k ↦ f (x k)) q (𝓝 b)) :
+    Tendsto (fun k ↦ F (i k) (x k)) q (𝓝 b) :=
+  (tendstoLocallyUniformlyOn_univ.2 h).tendsto_apply_of_tendsto hi (mem_univ a)
+    (by rwa [nhdsWithin_univ]) hf
 
 /-- Let `e` be an inducing map into a uniform space, for instance an embedding. If the maps
 `e ∘ F (i, ·)` converge to `e ∘ f` locally uniformly, then `F (i, y) → f x` as `i → l` and `y → x`

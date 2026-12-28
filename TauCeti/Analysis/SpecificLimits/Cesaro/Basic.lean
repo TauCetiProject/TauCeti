@@ -124,6 +124,21 @@ theorem tendsto_inv_smul_of_cesaro {E : Type*} [NormedAddCommGroup E] [NormedSpa
   simp only [Function.comp_apply, smul_smul, hinv, sum_range_succ, smul_add,
     add_sub_cancel_left]
 
+/-- **Sublinearity survives a shift by one.** If `n⁻¹ • u n → 0`, then `n⁻¹ • u (n - 1) → 0`. -/
+theorem tendsto_inv_smul_sub_one {E : Type*} [AddCommMonoid E] [Module ℝ E] [TopologicalSpace E]
+    [ContinuousSMul ℝ E] {u : ℕ → E} (hu : Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ • u n) atTop (𝓝 0)) :
+    Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ • u (n - 1)) atTop (𝓝 0) := by
+  -- `(n + 1)⁻¹ • u n = (n / (n + 1)) • n⁻¹ • u n` for `n ≠ 0`, and `n / (n + 1) → 1`.
+  refine (tendsto_add_atTop_iff_nat 1).1 ?_
+  have h := (tendsto_natCast_div_add_atTop (1 : ℝ)).smul hu
+  rw [smul_zero] at h
+  refine h.congr' ((eventually_ne_atTop 0).mono fun n hn ↦ ?_)
+  have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn
+  have hinv : (n : ℝ) / (n + 1) * (n : ℝ)⁻¹ = ((n + 1 : ℕ) : ℝ)⁻¹ := by
+    push_cast
+    field_simp
+  simp only [smul_smul, hinv, Nat.add_sub_cancel]
+
 /-- Weighted Cesàro means: if a scale `b` is monotone and tends to infinity and `u` tends to `l`,
 then so do the averages of `u` weighted by the increments of `b`:
 `(b n)⁻¹ • ∑ i < n, (b (i + 1) - b i) • u i → l`. For `b n = n` these are the Cesàro means of

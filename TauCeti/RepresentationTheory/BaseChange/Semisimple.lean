@@ -12,13 +12,15 @@ public import TauCeti.RepresentationTheory.Irreducible.Absolute
 -- `L ⊗[k] B` on `L ⊗[k] V`, are used only inside the proof, as is induction on tensors.
 import TauCeti.Algebra.TensorProduct.Module
 import TauCeti.LinearAlgebra.TensorProduct.Basic
+import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.Submodule
 import TauCeti.RepresentationTheory.Semisimple.Range
 import TauCeti.RingTheory.TensorProduct.MonoidAlgebra
 import TauCeti.RingTheory.Semisimple.BaseChange
 import TauCeti.RingTheory.SimpleModule.Basic
 -- Non-public: absolute irreducibility and its invariance under base change, and the splitting of a
 -- representation along complementary subrepresentations or equivariant projections, are used only
--- inside the proofs.
+-- inside the proofs, as is the descent of projections along extension of scalars.
+import TauCeti.LinearAlgebra.Projection.BaseChange
 import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.Irreducible.Absolute.BaseChange
 import TauCeti.RepresentationTheory.Irreducible.Absolute.RankOne
@@ -186,29 +188,17 @@ theorem isSemisimpleRepresentation_of_baseChange (ρ : Representation k G V)
     [(ρ.baseChange L).IsSemisimpleRepresentation] : ρ.IsSemisimpleRepresentation := by
   rw [isSemisimpleRepresentation_iff_forall_exists_equivariant_projection]
   intro S
-  -- An equivariant projection `Q` of `L ⊗[k] V` onto `L ⊗[k] S`, followed by a functional
-  -- `l : L → k` with `l 1 = 1` on the first factor, is an equivariant projection onto `S`.
+  -- An equivariant projection of `L ⊗[k] V` onto `L ⊗[k] S` descends to one of `V` onto `S`.
+  let R : Subrepresentation (ρ.baseChange L) := ⟨S.toSubmodule.baseChange L, fun g x hx ↦ by
+    rw [baseChange_apply]
+    exact Submodule.baseChange_apply_mem_baseChange (fun _ hv ↦ S.apply_mem_toSubmodule g hv) hx⟩
+  obtain ⟨Q, hQ, hQG⟩ := Subrepresentation.exists_equivariant_projection R
+  have hproj : LinearMap.IsProj (S.toSubmodule.baseChange L) (R.toSubmodule.subtype ∘ₗ Q) :=
+    ⟨fun x ↦ (Q x).property, fun x hx ↦ congr(($(hQ ⟨x, hx⟩) : L ⊗[k] V))⟩
   obtain ⟨l, hl⟩ := Module.Projective.exists_dual_eq_one k (one_ne_zero : (1 : L) ≠ 0)
-  let π : L ⊗[k] V →ₗ[k] V := _root_.TensorProduct.lid k V ∘ₗ LinearMap.rTensor V l
-  have hπ (a : L) (v : V) : π (a ⊗ₜ v) = l a • v := by simp [π]
-  have hπG (g : G) (x : L ⊗[k] V) : π (ρ.baseChange L g x) = ρ g (π x) := by
-    induction x using TensorProduct.inductionOn with
-    | tmul a v => simp [hπ]
-    | add x y hx hy => simp only [map_add, hx, hy]
-  let R := (S.subtype.baseChange L).range
-  obtain ⟨Q, hQid, hQG⟩ := Subrepresentation.exists_equivariant_projection R
-  have hπS (y : L ⊗[k] S.toSubmodule) : π (S.subtype.baseChange L y) ∈ S.toSubmodule := by
-    induction y using TensorProduct.inductionOn with
-    | tmul a s => simpa [hπ] using S.toSubmodule.smul_mem (l a) s.property
-    | add y z hy hz => simpa using S.toSubmodule.add_mem hy hz
-  refine S.exists_equivariant_projection_of_retract (fun g ↦ ρ.baseChange L g)
-    (TensorProduct.mk k L V 1) π
-    ((R.toSubmodule.subtype.restrictScalars k) ∘ₗ (Q.restrictScalars k)) (by simp [hπ, hl])
-    (fun g v ↦ by simp) hπG (fun g x ↦ by simpa using hQG g x)
-    (fun s hs ↦ by simpa using congrArg Subtype.val (hQid ⟨1 ⊗ₜ s, 1 ⊗ₜ ⟨s, hs⟩, by simp⟩))
-    fun v ↦ ?_
-  obtain ⟨y, hy⟩ := (Q (1 ⊗ₜ v)).property
-  rw [IntertwiningMap.toLinearMap_apply] at hy
-  simpa [← hy] using hπS y
+  obtain ⟨P, hP, hPρ⟩ := hproj.exists_isProj_of_baseChange l hl
+  have hc (g : G) : Commute P (ρ g) :=
+    hPρ (ρ g) ((commute_iff_eq _ _).mpr (LinearMap.ext fun x ↦ by simpa using hQG g x))
+  exact ⟨hP.codRestrict, hP.codRestrict_apply_cod, fun g v ↦ by simpa using congr($((hc g).eq) v)⟩
 
 end Representation

@@ -27,9 +27,10 @@ deformed to.
   chains of `X`.
 * The homotopy of `c`, with time as the first coordinate, sweeps out the cube `D.sweep c` of one
   dimension more. Its first two faces are `c` and `D.endCube c`, and its other faces are the swept
-  faces of `c`. The negative swept-cube operator `D.prismChain R` therefore satisfies
-  `∂ P + P ∂ = ε - id` for the end `ε` of the deformation, so the swept-cube operator
-  `-D.prismChain R` is a chain homotopy `D.endHomotopy R` from the identity to `D.endChainMap R`.
+  faces of `c`. The swept-cube operator `D.prismChain R` therefore satisfies
+  `∂ P + P ∂ = ε - id` for the end `ε` of the deformation, so the negative
+  `-D.prismChain R` of the swept-cube operator is a chain homotopy `D.endHomotopy R` from the
+  identity to `D.endChainMap R`.
 
 In particular the end of a deformation induces the identity on normalized cubical homology.
 Applied to the deformations of the singular cubes into based cubes and into a compressible
@@ -196,9 +197,9 @@ def endChain (m : ℕ) : NormalizedCubicalChain X R m →ₗ[R] NormalizedCubica
   Submodule.mapQ _ _ (lmapDomain R R D.endCube) fun _ hg ↦
     CubicalChain.lmapDomain_mem_degenerate R (fun _ ↦ D.isDegenerate_endCube) hg
 
-/-- The negative swept-cube operator on normalized cubical chains. -/
+/-- The swept-cube operator on normalized cubical chains. -/
 def prismChain (m : ℕ) : NormalizedCubicalChain X R m →ₗ[R] NormalizedCubicalChain X R (m + 1) :=
-  -Submodule.mapQ _ _ (lmapDomain R R D.sweep) fun _ hg ↦
+  Submodule.mapQ _ _ (lmapDomain R R D.sweep) fun _ hg ↦
     CubicalChain.lmapDomain_mem_degenerate R (fun _ ↦ D.isDegenerate_sweep) hg
 
 @[simp]
@@ -210,7 +211,7 @@ theorem endChain_ofCube {m : ℕ} (c : SingularCube X m) :
 @[simp]
 theorem prismChain_ofCube {m : ℕ} (c : SingularCube X m) :
     D.prismChain R m (NormalizedCubicalChain.ofCube X R c) =
-      -NormalizedCubicalChain.ofCube X R (D.sweep c) := by
+      NormalizedCubicalChain.ofCube X R (D.sweep c) := by
   simp [prismChain, NormalizedCubicalChain.ofCube_def, lmapDomain_apply]
 
 /-- The end of the deformation commutes with the boundary. -/
@@ -238,12 +239,12 @@ theorem boundary_prismChain_add_prismChain_boundary (m : ℕ)
     abel
   | smul r a ha => simp only [map_smul, ← smul_add, ha, smul_sub]
   | ofCube c =>
-    simp only [prismChain_ofCube, endChain_ofCube, map_neg,
+    simp only [prismChain_ofCube, endChain_ofCube,
       NormalizedCubicalChain.boundary_ofCube, map_sum, map_smul, map_sub]
     rw [Fin.sum_univ_succ]
     simp only [face_zero_zero_sweep, face_zero_one_sweep, D.face_succ_sweep c _ (Or.inl rfl),
       D.face_succ_sweep c _ (Or.inr rfl), Fin.val_zero, pow_zero, one_smul, Fin.val_succ, pow_succ,
-      mul_neg_one, neg_smul, smul_neg, smul_sub]
+      mul_neg_one, neg_smul, Finset.sum_neg_distrib]
     abel
 
 /-- The prism identity `∂ P = ε - id` in degree zero. -/
@@ -298,7 +299,7 @@ theorem normalizedCubicalChainComplexXEquiv_endChainMap_f_apply (m : ℕ)
       congrArg e (D.endChainMap_f_apply R m (e g))
     _ = D.endChain R m (e g) := normalizedCubicalChainComplexXEquiv_apply X m _
 
-/-- The negative swept-cube operator, as a morphism between the terms of the normalized cubical
+/-- The swept-cube operator, as a morphism between the terms of the normalized cubical
 chain complex. -/
 private def prismHom (m : ℕ) :
     ((normalizedCubicalChainComplex R).obj X).X m ⟶
@@ -306,7 +307,7 @@ private def prismHom (m : ℕ) :
   ModuleCat.ofHom (D.prismChain R m)
 
 /-- **The chain homotopy from the identity to the end of the deformation**, given in degree `m` by
-the swept-cube operator `-D.prismChain R m`. -/
+the negative `-D.prismChain R m` of the swept-cube operator. -/
 def endHomotopy : Homotopy (𝟙 _) (D.endChainMap R) :=
   (Homotopy.equivSubZero.symm
     (Homotopy.mkChainComplex (D.endChainMap R - 𝟙 _)

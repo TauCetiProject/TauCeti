@@ -18,8 +18,9 @@ are valuation rings and `Y` is proper, so the morphism through the generic point
 `RegularProperCurveCat.homOfAlgHom` constructs this morphism for arbitrary regular proper curves,
 as `AlgebraicGeometry.Scheme.homOfFunctionFieldAlgHom`.
 The lemmas `functionFieldAlgHom_homOfAlgHom` and `homOfAlgHom_functionFieldAlgHom` show that this
-construction and pullback of rational functions are inverse. The two-chart model construction and
-anti-equivalence are in `TauCeti.AlgebraicGeometry.Curves.TwoChartModel.AntiEquivalence`.
+construction and pullback of rational functions are inverse. An isomorphism of function fields gives
+an isomorphism of curves, `RegularProperCurveCat.isoOfAlgEquiv`. The two-chart model construction
+and anti-equivalence are in `TauCeti.AlgebraicGeometry.Curves.TwoChartModel.AntiEquivalence`.
 
 ## References
 
@@ -71,6 +72,37 @@ theorem functionFieldAlgHom_injective :
     Function.Injective fun f : X ⟶ Y ↦ f.hom.functionFieldAlgHom k := fun f g h ↦ by
   rw [← homOfAlgHom_functionFieldAlgHom f, ← homOfAlgHom_functionFieldAlgHom g]
   exact congrArg homOfAlgHom h
+
+/-- The identity of `k(X)` induces the identity of `X`. -/
+@[simp]
+theorem homOfAlgHom_id : homOfAlgHom (AlgHom.id k X.toScheme.functionField) = 𝟙 X :=
+  hom_ext (Scheme.homOfFunctionFieldAlgHom_id _)
+
+/-- `k`-embeddings `k(Z) → k(Y) → k(X)` induce the composite `X ⟶ Y ⟶ Z`. -/
+@[reassoc]
+theorem homOfAlgHom_comp (φ : Y.toScheme.functionField →ₐ[k] X.toScheme.functionField)
+    (ψ : Z.toScheme.functionField →ₐ[k] Y.toScheme.functionField) :
+    homOfAlgHom φ ≫ homOfAlgHom ψ = homOfAlgHom (φ.comp ψ) :=
+  hom_ext (Scheme.homOfFunctionFieldAlgHom_comp ..)
+
+/-- **The isomorphism of regular proper curves induced by a `k`-isomorphism** `k(Y) ≃ k(X)` of
+function fields. -/
+noncomputable def isoOfAlgEquiv (e : Y.toScheme.functionField ≃ₐ[k] X.toScheme.functionField) :
+    X ≅ Y :=
+  isoMk <| Scheme.isoOfFunctionFieldAlgEquiv (Scheme.IsCurveOver.valuationRing_stalk k X.toScheme)
+    (Scheme.IsCurveOver.valuationRing_stalk k Y.toScheme) e
+
+/-- The isomorphism induced by `e` is the morphism induced by `e`. -/
+@[simp]
+theorem isoOfAlgEquiv_hom (e : Y.toScheme.functionField ≃ₐ[k] X.toScheme.functionField) :
+    (isoOfAlgEquiv e).hom = homOfAlgHom e :=
+  hom_ext (Scheme.isoOfFunctionFieldAlgEquiv_hom ..)
+
+/-- The inverse of the isomorphism induced by `e` is the morphism induced by `e.symm`. -/
+@[simp]
+theorem isoOfAlgEquiv_inv (e : Y.toScheme.functionField ≃ₐ[k] X.toScheme.functionField) :
+    (isoOfAlgEquiv e).inv = homOfAlgHom e.symm :=
+  hom_ext (Scheme.isoOfFunctionFieldAlgEquiv_inv ..)
 
 end RegularProperCurveCat
 

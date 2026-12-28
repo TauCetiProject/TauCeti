@@ -17,23 +17,29 @@ An integral matrix `δ ∈ GL(2, ℚ)` acts on `Div⁰(ℙ¹(ℚ)) ⊗_R Sym^w(R
 the Möbius action on the cusps tensored with the adjugate action `TauCeti.binaryFormAdjugateRep`
 on binary forms (`TauCeti.ModularSymbols.symbolIntRep`). On `SL(2, ℤ)` the adjugate is the
 inverse, so this extends the action `TauCeti.ModularSymbols.symbolRep` through which the module
-of modular symbols `𝕄_w(Γ; R)` is defined as coinvariants. It is the action adjoint to Mathlib's
-weight-`w + 2` slash action under the period pairing
-`∫_β^α f(z) P(z, 1) dz`: substituting `z ↦ δz` gives
-`⟪f ∣[k] δ, {α, β} ⊗ P⟫ = ⟪f, δ · ({α, β} ⊗ P)⟫` with no determinant factor.
+of modular symbols `𝕄_w(Γ; R)` is defined as coinvariants. When `R` has an algebra map to `ℂ`
+(`[Algebra R ℂ]`, which gives `P(z, 1)` a value) and `det δ > 0`, the action is adjoint to Mathlib's
+weight-`k` slash action, `k = w + 2`, under the period pairing `∫_β^α f(z) P(z, 1) dz`:
+substituting `z ↦ δz` gives `⟪f ∣[k] δ, {α, β} ⊗ P⟫ = ⟪f, δ · ({α, β} ⊗ P)⟫` with no determinant
+factor (`TauCeti.ModularSymbols.cuspIntegral_periodIntegrand_slash`). For `det δ < 0` this identity
+fails in general, because the slash action then involves a complex conjugation; see
+`TauCeti.ModularSymbols.cuspIntegral_periodIntegrand_slash_ratJ` for `δ = diag(-1, 1)`.
 
 For a double coset `D = Γ₁' δ Γ₂'` of a Hecke triple in `GL(2, ℚ)` whose flanks are the images
-`Γᵢ' = Γᵢ.map (mapGL ℚ)` of subgroups `Γ₁, Γ₂ ≤ SL(2, ℤ)`, decomposed into right cosets
-`Γ₁' δ Γ₂' = ⊔ᵥ Γ₁' aᵥ`, the **Hecke operator** on modular symbols is
+`Γᵢ' = Γᵢ.map (mapGL ℚ)` of subgroups `Γ₁, Γ₂ ≤ SL(2, ℤ)`, with `δ` integral, decomposed into
+finitely many right cosets `Γ₁' δ Γ₂' = ⊔ᵥ Γ₁' aᵥ`, the **Hecke operator** on modular symbols is
 `T_D : 𝕄_w(Γ₂; R) → 𝕄_w(Γ₁; R)`, `{α, β} ⊗ P ↦ ∑ᵥ {aᵥα, aᵥβ} ⊗ (P ∣ adj aᵥ)`
-(`TauCeti.ModularSymbols.heckeSymbol`). It is well defined because right multiplication by
-`Γ₂'` permutes the right cosets (`HeckeCoset.heckeSum_comp_of_mem`), and it is independent of
-the representatives chosen (`heckeSymbol_symbol_eq_sum_of_rightCosets`). Taking `Γ₁ = Γ₂ = Γ₁(N)`
-and the double coset of `diag(1, n)` gives the Hecke operator `T_n` on `𝕄_w(Γ₁(N); R)`
-(`TauCeti.ModularSymbols.heckeTSymbol`), the operator of the same double coset as `T_n` on
-modular forms. Over `R = ℤ` these are endomorphisms of a finitely generated abelian group, which
-is the integrality of the Hecke action that makes the Hecke eigenvalues of cusp forms algebraic
-integers once the period pairing is shown to be Hecke-equivariant and injective.
+(`TauCeti.ModularSymbols.heckeSymbol`). It is well defined because right multiplication by `Γ₂'`
+permutes the right cosets (`HeckeCoset.heckeSum_comp_of_mem`), and it is independent of the
+representatives chosen (`heckeSymbol_symbol_eq_sum_of_rightCosets`). Taking `Γ₁ = Γ₂ = Γ₁(N)` and
+the double coset of `diag(1, n)` gives the Hecke operator `T_n` on `𝕄_w(Γ₁(N); R)`
+(`TauCeti.ModularSymbols.heckeTSymbol`), the operator of the same double coset as `T_n` on modular
+forms. This is the classical `T_n` unless `p ^ 2 ∣ n` for some prime `p ∤ N`, as explained in
+`TauCeti.NumberTheory.ModularForms.HeckeSlash.Operators`. Over `R = ℤ` these are endomorphisms of a
+finitely generated abelian group, which is the integrality of the Hecke action that makes the
+eigenvalues of `T_n` on cusp forms algebraic integers, because the period map is Hecke-equivariant
+(`TauCeti.ModularSymbols.periodMap_heckeTCuspNat`) and injective
+(`TauCeti.ModularSymbols.periodMap_injective`).
 
 ## Main definitions
 
@@ -182,11 +188,12 @@ noncomputable local instance :
     Fintype (DecompQuotient (Γ₂.map (mapGL ℚ)) (Γ₁.map (mapGL ℚ)) (D.out : GL (Fin 2) ℚ)⁻¹) :=
   Fintype.ofFinite _
 
-/-- **The Hecke operator of a double coset on modular symbols.** For `D = Γ₁' δ Γ₂' = ⊔ᵥ Γ₁' aᵥ`
-with `Γᵢ' = Γᵢ.map (mapGL ℚ)`, this is the `R`-linear map `𝕄_w(Γ₂; R) → 𝕄_w(Γ₁; R)` sending
-`{α, β} ⊗ P` to `∑ᵥ {aᵥα, aᵥβ} ⊗ (P ∣ adj aᵥ)` (`heckeSymbol_symbol`). It is the descent to the
-`Γ₂`-coinvariants of the Hecke sum `HeckeCoset.heckeSum` of `D` on `symbolIntRep`, and it depends
-on the double coset alone, not on the representatives (`heckeSymbol_symbol_eq_sum_of_rightCosets`).
+/-- **The Hecke operator of a double coset on modular symbols.** For `D = Γ₁' δ Γ₂' = ⊔ᵥ Γ₁' aᵥ`,
+a finite union, with `Γᵢ' = Γᵢ.map (mapGL ℚ)`, this is the `R`-linear map `𝕄_w(Γ₂; R) → 𝕄_w(Γ₁; R)`
+sending `{α, β} ⊗ P` to `∑ᵥ {aᵥα, aᵥβ} ⊗ (P ∣ adj aᵥ)` (`heckeSymbol_symbol`). It is the descent to
+the `Γ₂`-coinvariants of the Hecke sum `HeckeCoset.heckeSum` of `D` on `symbolIntRep`, and it
+depends on the double coset alone, not on the representatives
+(`heckeSymbol_symbol_eq_sum_of_rightCosets`).
 
 The hypothesis `hD` is what lets the representatives act integrally: the chosen `D.out` is an
 integral matrix, and `Γ₂` consists of them, so every representative does
@@ -235,8 +242,8 @@ theorem heckeSymbol_symbol (α β : OnePoint ℚ) (P : homogeneousSubmodule (Fin
   exact Finset.sum_congr rfl fun v _ ↦ mk_symbolIntRep_tmul Γ₁ _ α β P
 
 /-- **The Hecke operator on the class of `x`, over any family of representatives of the right
-cosets.** If the right cosets `Γ₁' aᵢ` are pairwise distinct and cover `Γ₁' D.out Γ₂'`, and each
-`aᵢ` is the cast of the integral matrix `Aᵢ`, then `T_D [x] = ∑ᵢ [aᵢ · x]`. -/
+cosets.** If the right cosets `Γ₁' aᵢ`, for `i` in a finite type, are pairwise distinct and cover
+`Γ₁' D.out Γ₂'`, and each `aᵢ` is an integral matrix, then `T_D [x] = ∑ᵢ [aᵢ · x]`. -/
 theorem heckeSymbol_mk_eq_sum_of_rightCosets {ι : Type*} [Fintype ι] (a : ι → GL (Fin 2) ℚ)
     (ha : ∀ i, a i ∈ intEntries 2)
     (hcover : doubleCoset (D.out : GL (Fin 2) ℚ) (Γ₁.map (mapGL ℚ)) (Γ₂.map (mapGL ℚ)) =
@@ -252,8 +259,8 @@ theorem heckeSymbol_mk_eq_sum_of_rightCosets {ι : Type*} [Fintype ι] (a : ι �
   rfl
 
 /-- **The Hecke operator on a modular symbol, over any family of representatives of the right
-cosets.** If the right cosets `Γ₁' aᵢ` are pairwise distinct and cover `Γ₁' D.out Γ₂'`, and
-`aᵢ` is the cast of the integral matrix `Aᵢ`, then
+cosets.** If the right cosets `Γ₁' aᵢ`, for `i` in a finite type, are pairwise distinct and cover
+`Γ₁' D.out Γ₂'`, and `aᵢ` is the cast of the integral matrix `Aᵢ`, then
 `T_D ({α, β} ⊗ P) = ∑ᵢ {aᵢα, aᵢβ} ⊗ (P ∣ adj Aᵢ)`. This is the form in which explicit coset
 representatives — say the matrices `!![1, j; 0, p]` and `!![p, 0; 0, 1]` for `T_p` — are read
 off. -/
@@ -301,7 +308,13 @@ variable (N : ℕ) [NeZero N]
 variable (R w) in
 /-- **The Hecke operator `T_n` on `𝕄_w(Γ₁(N); R)`**: the operator of the double coset
 `Γ₁(N) · diag(1, n) · Γ₁(N)`, the same double coset that defines `T_n` on modular forms of level
-`Γ₁(N)` (`HeckeRing.GL2.heckeTNat`). The `NeZero n` binder records that Hecke operators are indexed
+`Γ₁(N)` (`HeckeRing.GL2.heckeTNat`).
+
+As for `heckeTNat`, this is the classical `T_n` unless `p ^ 2 ∣ n` for some prime `p ∤ N`. In that
+case the classical `T_n` is a sum over several double cosets: at level one, the classical `T_4` also
+contains the double coset of the scalar matrix `2`.
+
+The `NeZero n` binder records that Hecke operators are indexed
 by positive integers; at `n = 0` the double coset would degenerate to `Γ₁(N)` itself. As for
 `heckeTNat`, the binder is `_`-named because only the *statements* use it: the body is the same
 operator either way, and it is the index that is being constrained. -/
