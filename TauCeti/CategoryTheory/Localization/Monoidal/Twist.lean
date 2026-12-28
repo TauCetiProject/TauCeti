@@ -36,8 +36,8 @@ with itself is a scalar.
 
 ## Main results
 
-* `CategoryTheory.MorphismProperty.twists_le_iff_le`: `S.twists` is the smallest class of morphisms
-  that contains `S` and is closed under isomorphisms, composition and tensor products with objects.
+* `CategoryTheory.MorphismProperty.twists_le_iff_le`: a monoidal class of morphisms that respects
+  isomorphisms contains `S.twists` exactly when it contains `S`.
 * `S.twists` has a left and a right calculus of fractions, and it is monoidal (instances).
 * `CategoryTheory.MorphismProperty.exists_comp_map_eq_map` and
   `CategoryTheory.MorphismProperty.map_eq_map_iff_exists_twist`: the morphisms of the localization
@@ -144,8 +144,9 @@ variable [BraidedCategory C]
 instance : S.twists.IsMonoidal := .of_whiskerLeft fun Z _ _ _ hf ↦ twists_whiskerLeft Z hf
 
 omit [BraidedCategory C] in
-/-- The twists form the smallest class of morphisms that contains `S`, respects isomorphisms and is
-closed under composition and tensor products with objects. -/
+/-- A monoidal class of morphisms that respects isomorphisms contains the twists of `S` exactly when
+it contains `S`. In a braided category `S.twists` is itself monoidal, so it is the smallest such
+class. -/
 theorem twists_le_iff_le {W : MorphismProperty C} [W.IsMonoidal] [W.RespectsIso] :
     S.twists ≤ W ↔ S ≤ W :=
   ⟨IsTwistMultiplicative.le_twists.trans, fun h ↦

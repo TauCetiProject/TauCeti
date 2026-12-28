@@ -19,12 +19,12 @@ perfect complexes of abelian groups gives a category with central ring `ℤ_(p)`
 
 ## Main definitions
 
-* `TauCeti.scalarMorphisms S`: the scalars in `S`, as a class of morphisms of `C`.
+* `Set.scalarMorphisms S`: the scalars in `S`, as a class of morphisms of `C`.
 
 ## Main results
 
-* `TauCeti.scalarMorphisms S` is twist multiplicative for a submonoid `S` (an instance).
-* `TauCeti.isLocalization_end_tensorUnit`: the central ring of the localization.
+* `Set.scalarMorphisms S` is twist multiplicative for a submonoid `S` (an instance).
+* `CategoryTheory.Functor.isLocalization_end_tensorUnit`: the central ring of the localization.
 
 ## References
 
@@ -36,7 +36,7 @@ public section
 
 open CategoryTheory MonoidalCategory Functor.LaxMonoidal Functor.OplaxMonoidal
 
-namespace TauCeti
+namespace Set
 
 variable {C : Type*} [Category* C] [MonoidalCategory C]
 
@@ -44,16 +44,16 @@ variable {C : Type*} [Category* C] [MonoidalCategory C]
 def scalarMorphisms (S : Set (End (𝟙_ C))) : MorphismProperty C :=
   .ofHoms fun r : S ↦ r.val.asHom
 
-/-- The definition of `TauCeti.scalarMorphisms` as the class of members of a family. -/
+/-- The definition of `Set.scalarMorphisms` as the class of members of a family. -/
 lemma scalarMorphisms_def (S : Set (End (𝟙_ C))) :
-    scalarMorphisms S = .ofHoms fun r : S ↦ r.val.asHom := (rfl)
+    S.scalarMorphisms = .ofHoms fun r : S ↦ r.val.asHom := (rfl)
 
-/-- The morphism given by a scalar in `S` lies in `TauCeti.scalarMorphisms S`. -/
+/-- The morphism given by a scalar in `S` lies in `Set.scalarMorphisms S`. -/
 lemma scalarMorphisms_of_mem {S : Set (End (𝟙_ C))} {r : End (𝟙_ C)} (hr : r ∈ S) :
     scalarMorphisms S r.asHom :=
   .mk (f := fun r : S ↦ r.val.asHom) ⟨r, hr⟩
 
-/-- A morphism from the unit in `TauCeti.scalarMorphisms S` is a scalar in `S`. -/
+/-- A morphism from the unit in `Set.scalarMorphisms S` is a scalar in `S`. -/
 lemma exists_of_scalarMorphisms {S : Set (End (𝟙_ C))} {U : C} {s : 𝟙_ C ⟶ U}
     (hs : scalarMorphisms S s) : ∃ (e : 𝟙_ C = U), ∃ r ∈ S, r.asHom ≫ eqToHom e = s := by
   obtain ⟨⟨r, hr⟩, h⟩ := (MorphismProperty.ofHoms_iff _ _).1 hs
@@ -75,10 +75,15 @@ instance (S : Submonoid (End (𝟙_ C))) :
   le_twists := (MorphismProperty.ofHoms_le_iff _ _).2 fun r ↦
     MorphismProperty.twists_of_unit (scalarMorphisms_of_mem r.property)
 
-section CentralRing
+end Set
 
-variable [Preadditive C] [BraidedCategory C] {D : Type*} [Category* D] [MonoidalCategory D]
-  [Preadditive D] (L : C ⥤ D) [L.Monoidal] [L.Additive] (S : Submonoid (End (𝟙_ C)))
+namespace CategoryTheory.Functor
+
+open TauCeti Set
+
+variable {C : Type*} [Category* C] [MonoidalCategory C] [Preadditive C] [BraidedCategory C]
+  {D : Type*} [Category* D] [MonoidalCategory D] [Preadditive D] (L : C ⥤ D)
+  [L.Monoidal] [L.Additive] (S : Submonoid (End (𝟙_ C)))
   [L.IsLocalization (scalarMorphisms (S : Set (End (𝟙_ C)))).twists]
 
 /-- **The central ring of a central localization.** If `L : C ⥤ D` is a monoidal localization
@@ -86,7 +91,7 @@ functor for the twists of the scalars in a submonoid `S`, then `End (𝟙_ D)` i
 `End (𝟙_ C)` at `S`. -/
 theorem isLocalization_end_tensorUnit :
     letI := L.mapEndTensorUnitRingHom.toAlgebra
-    IsLocalization S (End (𝟙_ D)) := by
+    _root_.IsLocalization S (End (𝟙_ D)) := by
   let := L.mapEndTensorUnitRingHom.toAlgebra
   have hL (r : End (𝟙_ C)) : (algebraMap (End (𝟙_ C)) (End (𝟙_ D)) r).asHom =
       ε L ≫ L.map r.asHom ≫ η L :=
@@ -117,6 +122,4 @@ theorem isLocalization_end_tensorUnit :
     simp only [Category.assoc, eqToHom_refl, Category.comp_id, hρ] at h
     exact ⟨⟨r, hr⟩, End.ext (by simpa using h)⟩
 
-end CentralRing
-
-end TauCeti
+end CategoryTheory.Functor

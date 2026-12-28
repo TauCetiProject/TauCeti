@@ -237,25 +237,11 @@ variable {C : Type*} [Category* C] [HasZeroObject C] [Preadditive C] [HasShift C
 
 /-- The central localization ideal of a set of scalars is their cone ideal. -/
 theorem centralLocalizationIdeal_eq_coneIdeal :
-    S.centralLocalizationIdeal = (scalarMorphisms S).coneIdeal := by
+    S.centralLocalizationIdeal = S.scalarMorphisms.coneIdeal := by
   rw [scalarMorphisms_def, MorphismProperty.coneIdeal_ofHoms]
 
 variable [(curriedTensor C).CommShift₂Int] [∀ X : C, (tensorLeft X).IsTriangulated]
-
-/-- A set of scalars and the submonoid that it generates have the same central localization
-ideal. -/
-theorem centralLocalizationIdeal_closure :
-    (Submonoid.closure S : Set (End (𝟙_ C))).centralLocalizationIdeal =
-      S.centralLocalizationIdeal := by
-  refine le_antisymm ((centralLocalizationIdeal_le_iff _).2 fun r hr ↦ ?_)
-    ((centralLocalizationIdeal_le_iff _).2 fun r hr ↦
-      (centralLocalizationIdeal_le_iff _).1 le_rfl r (Submonoid.subset_closure hr))
-  induction hr using Submonoid.closure_induction with
-  | mem r hr => exact (centralLocalizationIdeal_le_iff _).1 le_rfl r hr
-  | one => exact S.centralLocalizationIdeal.trW.id_mem _
-  | mul r t _ _ hr ht => exact trW_mul_iff.2 ⟨hr, ht⟩
-
-variable [BraidedCategory C]
+  [BraidedCategory C]
 
 /-- An object lies in the central localization ideal of `S` exactly when some product of elements of
 `S` acts on it as zero (Balmer 2010, Proposition 3.7). -/
