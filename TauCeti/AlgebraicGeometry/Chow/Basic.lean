@@ -239,8 +239,9 @@ lemma cycle_eq_sum [Fintype F.ι] : F.cycle = ∑ j, F.component j :=
 
 /-- The family with the single member `(W, r)`, for an integral closed subscheme `i : W ⟶ X` of
 dimension `k + 1` and a nonzero rational function `r` on it. Its cycle is `i_* div r`
-(`RatEquivFamily.cycle_single`). -/
-def single {W : Scheme.{u}} [IsIntegral W] (i : W ⟶ X) [IsClosedImmersion i]
+(`RatEquivFamily.cycle_single`). It is exposed because its index type is `PUnit`: a hypothesis on
+the members of a family is checked for it at the single member `(W, r)`. -/
+@[expose] def single {W : Scheme.{u}} [IsIntegral W] (i : W ⟶ X) [IsClosedImmersion i]
     (hW : genericPoint W ∈ pointsOfDimension W (k + 1)) (r : W.functionFieldˣ) :
     RatEquivFamily X k where
   ι := PUnit
