@@ -14,6 +14,8 @@ import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Heights
 import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.JointConvergence
 import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
+import TauCeti.Topology.MetricSpace.Infsep
+import TauCeti.Topology.MetricSpace.SeparatedBalls
 
 /-!
 # No energy is lost on the necks of breaking Floer cylinders
@@ -161,12 +163,12 @@ private theorem exists_pos_forall_setLIntegral_floerEnergyDensity_le_of_dist_lt
 variable [T2Space M]
 
 /-- **A neck without concentrated energy is narrow, with close end loops.** For every width `ε₁`
-there are `C`, `δ > 0` and `ℓ > 0` such that for every bound `B` for the energy and every `η > 0`
-there is a length `S > 0` with the following property. Let `u` be a Floer cylinder of energy at most
-`B` on a band `(a, b) × ℝ` with `a + S ≤ b - S`, on which every window of length `ℓ` carries energy
-less than `δ`. Then there are heights `s₁ ≤ a + S` and `s₂ ≥ b - S` in `(a, b)` such that the loops
-between `s₁` and `s₂` are `ε₁`-close to that at `s₁`, the loops at `s₁` and `s₂` are `η`-close, and
-the derivative is at most `C` along these two. -/
+there are `C`, `δ₀ > 0` and `ℓ₀ > 0` such that for all `δ ≤ δ₀` and `ℓ ≥ ℓ₀`, every bound `B` for
+the energy and every `η > 0` there is a length `S > 0` with the following property. Let `u` be a
+Floer cylinder of energy at most `B` on a band `(a, b) × ℝ` with `a + S ≤ b - S`, on which every
+window of length `ℓ` carries energy less than `δ`. Then there are heights `s₁ ≤ a + S` and
+`s₂ ≥ b - S` in `(a, b)` such that the loops between `s₁` and `s₂` are `ε₁`-close to that at `s₁`,
+the loops at `s₁` and `s₂` are `η`-close, and the derivative is at most `C` along these two. -/
 private theorem exists_pos_forall_exists_narrow_of_window (hω : ω.IsNondegenerate)
     (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 2 (uncurry H)) (hHper : Periodic H 1)
     (hJ : ∀ α, ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α fun z : ℝ × ℝ ↦ J z.2)
@@ -179,7 +181,8 @@ private theorem exists_pos_forall_exists_narrow_of_window (hω : ω.IsNondegener
     (hiso : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
       ∀ᶠ y in 𝓝 (x 0), ∀ x' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
         x' 0 = y → x' = x) {ε₁ : ℝ} (hε₁ : 0 < ε₁) :
-    ∃ C, ∃ δ > 0, ∃ ℓ > 0, ∀ ⦃B : ℝ≥0∞⦄, B ≠ ∞ → ∀ ⦃η : ℝ⦄, 0 < η → ∃ S > 0,
+    ∃ C, ∃ δ₀ > 0, ∃ ℓ₀ > 0, ∀ ⦃δ ℓ : ℝ⦄, δ ≤ δ₀ → ℓ₀ ≤ ℓ → ∀ ⦃B : ℝ≥0∞⦄, B ≠ ∞ →
+      ∀ ⦃η : ℝ⦄, 0 < η → ∃ S > 0,
       ∀ ⦃u : ℝ × ℝ → M⦄ ⦃a b : ℝ⦄, a + S ≤ b - S →
       ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u (Ioo a b ×ˢ univ) →
       (∀ s ∈ Ioo a b, Periodic (fun t ↦ u (s, t)) 1) →
@@ -197,16 +200,18 @@ private theorem exists_pos_forall_exists_narrow_of_window (hω : ω.IsNondegener
   -- The orbits are finitely many, with separation `ρ`, and light windows keep a neck within
   -- `min (ε₁ / 2) (ρ / 2)` of one orbit.
   have hfin := hω.finite_periodicSolutions_hamiltonianVectorField_of_eventually_eq hH hiso
-  obtain ⟨ρ, hρ, hsep⟩ := exists_pos_forall_eq_of_dist_lt_of_injective he_inj hiso hfin
-  obtain ⟨δ, hδ, ℓ, hℓ, hwin⟩ :=
+  obtain ⟨ρ, hρ, hsep⟩ := hfin.exists_pos_forall_eq_of_dist_lt (f := fun x ↦ e (x 0))
+    fun x hx x' hx' h ↦ (hiso x' hx').self_of_nhds x hx (he_inj h)
+  obtain ⟨δ₀, hδ₀, ℓ₀, hℓ₀, hwin⟩ :=
     hω.exists_pos_forall_exists_mem_periodicSolutions_forall_dist_lt_of_floer_of_window hH hHper hJ
       hX he he_inj hde hc hJc hiso (ε := min (ε₁ / 2) (ρ / 2)) (by positivity)
   obtain ⟨C, hC⟩ := hω.exists_forall_exists_loop_near_orbit hH hHper hJ hX he he_inj hde hc hJc hiso
-  refine ⟨C, δ, hδ, ℓ, hℓ, fun B hB η hη ↦ ?_⟩
+  refine ⟨C, δ₀, hδ₀, ℓ₀, hℓ₀, fun δ ℓ hδ hℓ B hB η hη ↦ ?_⟩
+  have hℓ' : 0 < ℓ := hℓ₀.trans_le hℓ
   obtain ⟨R₁, hR₁, hloop⟩ := hC hB (ε := min (η / 2) (ρ / 2)) (by positivity)
   refine ⟨ℓ + R₁, by positivity, fun u a b hab hu hper hfl hE hlight ↦ ?_⟩
   -- The neck stays near one orbit `x`, and `s₁`, `s₂` are good heights near its two ends.
-  obtain ⟨x, hx, hxu⟩ := hwin (by linarith) hu hper hfl hlight
+  obtain ⟨x, hx, hxu⟩ := hwin hδ hℓ (by linarith) hu hper hfl hlight
   obtain ⟨s₁, hs₁, ⟨x₁, hx₁, hxu₁⟩, hd₁⟩ := hloop hu hper hfl hE (a' := a + ℓ) (by linarith)
     (by linarith)
   obtain ⟨s₂, hs₂, ⟨x₂, hx₂, hxu₂⟩, hd₂⟩ := hloop hu hper hfl hE (a' := b - ℓ - R₁) (by linarith)
@@ -219,7 +224,7 @@ private theorem exists_pos_forall_exists_narrow_of_window (hω : ω.IsNondegener
       (hy : y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1)
       (hyu : ∀ t, dist (e (u (s, t))) (e (y t)) < min (η / 2) (ρ / 2)) (t : ℝ) :
       dist (e (u (s, t))) (e (x t)) < η / 2 := by
-    obtain rfl : y = x := eq_of_dist_lt_of_dist_lt hsep hy hx (p := e (u (s, 0)))
+    obtain rfl : y = x := eq_of_mem_of_dist_lt_of_dist_lt hsep hy hx (p := e (u (s, 0)))
       (dist_comm (e (u (s, 0))) _ ▸ (hyu 0).trans_le (min_le_right _ _))
       ((hxu s (hsI h) 0).trans_le (min_le_right _ _)) (by linarith)
     exact (hyu t).trans_le (min_le_left _ _)
@@ -230,10 +235,9 @@ private theorem exists_pos_forall_exists_narrow_of_window (hω : ω.IsNondegener
   · linarith [dist_triangle_right (e (u (s₁, t))) (e (u (s₂, t))) (e (x t)),
       horb (left_mem_Icc.2 hs) hx₁ hxu₁ t, horb (right_mem_Icc.2 hs) hx₂ hxu₂ t]
 
-/-- **A neck without concentrated energy carries little energy, for a fixed window.** The estimate
-of `exists_pos_forall_lintegral_floerEnergyDensity_necks_le_of_floer_Ioo` without heights, for one
-energy `δ` and one length `ℓ` and with sizes in `M` measured through a retract `e`, `R` of an open
-subset `V` of a normed space. -/
+/-- **A neck without concentrated energy carries little energy.** The estimate of
+`exists_pos_forall_lintegral_floerEnergyDensity_necks_le_of_floer_Ioo` without heights, with sizes
+in `M` measured through a retract `e`, `R` of an open subset `V` of a normed space. -/
 private theorem exists_pos_forall_lintegral_floerEnergyDensity_Icc_le_of_retraction
     (hω : ω.IsNondegenerate) (hdω : mextDeriv ω.val = 0)
     (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 2 (uncurry H)) (hHper : Periodic H 1)
@@ -247,7 +251,8 @@ private theorem exists_pos_forall_lintegral_floerEnergyDensity_Icc_le_of_retract
     (hiso : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
       ∀ᶠ y in 𝓝 (x 0), ∀ x' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
         x' 0 = y → x' = x) :
-    ∃ δ > 0, ∃ ℓ > 0, ∀ ⦃B : ℝ≥0∞⦄, B ≠ ∞ → ∀ ⦃ε : ℝ⦄, 0 < ε → ∃ S > 0,
+    ∃ δ₀ > 0, ∃ ℓ₀ > 0, ∀ ⦃δ ℓ : ℝ⦄, δ ≤ δ₀ → ℓ₀ ≤ ℓ → ∀ ⦃B : ℝ≥0∞⦄, B ≠ ∞ →
+      ∀ ⦃ε : ℝ⦄, 0 < ε → ∃ S > 0,
       ∀ ⦃u : ℝ × ℝ → M⦄ ⦃a b : ℝ⦄,
       ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u (Ioo a b ×ˢ univ) →
       (∀ s ∈ Ioo a b, Periodic (fun t ↦ u (s, t)) 1) →
@@ -269,11 +274,11 @@ private theorem exists_pos_forall_lintegral_floerEnergyDensity_Icc_le_of_retract
   obtain ⟨ε₁, hε₁, hnarrow⟩ := hω.exists_pos_forall_setLIntegral_floerEnergyDensity_le_of_dist_lt
     hdω (hH.of_le one_le_two) he hV heV hR hRe fun t x ↦
       hω.tames_of_mul_norm_sq_le (hde x) hc (hJc t x)
-  obtain ⟨C, δ, hδ, ℓ, hℓ, hneck⟩ := hω.exists_pos_forall_exists_narrow_of_window hH hHper hJ hX he₁
-    hRe.injective hde hc hJc hiso hε₁
-  refine ⟨δ, hδ, ℓ, hℓ, fun B hB ε hε ↦ ?_⟩
+  obtain ⟨C, δ₀, hδ₀, ℓ₀, hℓ₀, hneck⟩ := hω.exists_pos_forall_exists_narrow_of_window hH hHper hJ
+    hX he₁ hRe.injective hde hc hJc hiso hε₁
+  refine ⟨δ₀, hδ₀, ℓ₀, hℓ₀, fun δ ℓ hδ hℓ B hB ε hε ↦ ?_⟩
   obtain ⟨η, hη, hsmall⟩ := hnarrow C hε
-  obtain ⟨S, hS, h⟩ := hneck hB hη
+  obtain ⟨S, hS, h⟩ := hneck hδ hℓ hB hη
   refine ⟨S, hS, fun u a b hu hper hfl hE hlight ↦ ?_⟩
   rcases lt_or_ge (b - S) (a + S) with hab | hab
   · simp [Icc_eq_empty_of_lt hab]
@@ -341,7 +346,7 @@ theorem exists_pos_forall_lintegral_floerEnergyDensity_necks_le_of_floer_Ioo
       (hR.of_le (by simp)) (fun x ↦ hRe x (hKW (mem_univ x))) hc
       (fun t x ↦ hJc t x (mem_univ x)) hiso
   refine ⟨δ₀, hδ₀, ℓ₀, hℓ₀, fun δ ℓ hδ hℓ B hB m D ε hε ↦ ?_⟩
-  obtain ⟨S₀, hS₀, hS⟩ := h hB (ε := ε / (m + 1)) (by positivity)
+  obtain ⟨S₀, hS₀, hS⟩ := h hδ hℓ hB (ε := ε / (m + 1)) (by positivity)
   -- Between consecutive heights `p < q` the windows of `(p + D', q - D')` are light.
   set D' := |D| + 1
   have hD' : D < D' := (le_abs_self D).trans_lt (lt_add_one _)
@@ -349,16 +354,14 @@ theorem exists_pos_forall_lintegral_floerEnergyDensity_necks_le_of_floer_Ioo
   refine ⟨D' + ℓ + S₀, by linarith, fun u a b σ hu hper hfl hE hlight ↦ ?_⟩
   refine (setLIntegral_prod_le_of_forall_consecutive (κ := ENNReal.ofReal (ε / (m + 1)))
     (by linarith) fun p _ q _ hap _ hqb hσ ↦ ?_).trans_eq ?_
-  · rcases lt_or_ge (q - (D' + ℓ + S₀)) (p + (D' + ℓ + S₀)) with hlt | hge
+  · rcases lt_or_ge (q - (D' + ℓ + S₀)) (p + (D' + ℓ + S₀)) with hlt | _
     · simp [Icc_eq_empty_of_lt hlt]
     have hsub : Ioo (p + D') (q - D') ⊆ Ioo a b := Ioo_subset_Ioo (by linarith) (by linarith)
     refine (lintegral_mono_set (prod_mono (Icc_subset_Icc (by linarith) (by linarith))
       subset_rfl)).trans (hS (hu.mono (prod_mono hsub subset_rfl)) (fun s hs ↦ hper s (hsub hs))
         (fun z hz ↦ hfl z ⟨hsub hz.1, hz.2⟩)
         ((lintegral_mono_set (prod_mono hsub subset_rfl)).trans hE) fun s hs hs' ↦
-          setLIntegral_Ioo_add_prod_lt_of_le (ENNReal.ofReal_le_ofReal hδ) hℓ (by linarith)
-            (fun s hs hs' ↦ hlight s (by linarith) (by linarith) (by linarith) (by linarith)
-              fun i ↦ ?_) hs hs')
+          hlight s (by linarith) (by linarith) (by linarith) (by linarith) fun i ↦ ?_)
     exact lt_abs.2 ((hσ i).imp (fun h ↦ by linarith) fun h ↦ by linarith)
   · rw [← Nat.cast_add_one, ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (by positivity)]
     congr 1

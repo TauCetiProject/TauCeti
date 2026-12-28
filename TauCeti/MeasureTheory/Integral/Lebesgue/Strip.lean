@@ -19,6 +19,7 @@ import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.MeasureTheory.Integral.Lebesgue.BiUnion
 import TauCeti.MeasureTheory.Integral.Lebesgue.Exhaustion
+import TauCeti.Order.Interval.Finite
 
 /-!
 # Lebesgue integrals over a strip by exhaustion
@@ -102,10 +103,10 @@ Call `p < q` in `[a, b]` consecutive when `p` is `a` or a height, `q` is `b` or 
 height lies strictly between them; this includes the gaps adjacent to either end. If each part
 `[p + R, q - R] × T` between consecutive `p < q` carries at most `κ`, then the part of
 `[a + R, b - R] × T` at distance at least `R` from all `m` heights carries at most `(m + 1) κ`
-(`TauCeti.setLIntegral_prod_le_of_forall_consecutive`), since every point of it lies above a last
-such `p` (`TauCeti.exists_mem_insert_add_le_of_forall_le_abs_sub`). For parts `A × T` of an
-infinite strip, a common bound for the integrals over `(A ∩ [-n, n]) × T` bounds the integral over
-`A × T` (`TauCeti.setLIntegral_prod_le_of_forall_inter_Icc_neg`).
+(`TauCeti.setLIntegral_prod_le_of_forall_consecutive`), since every point of it lies between two
+consecutive ones (`Finset.exists_consecutive_of_notMem_Ioo`). For parts `A × T` of an infinite
+strip, a common bound for the integrals over `(A ∩ [-n, n]) × T` bounds the integral over `A × T`
+(`TauCeti.setLIntegral_prod_le_of_forall_inter_Icc_neg`).
 -/
 
 public section
@@ -614,24 +615,6 @@ theorem setLIntegral_Ioo_add_prod_lt_of_le {a b ℓ₀ ℓ : ℝ} {δ₀ δ : �
     exact le_min (by linarith) (by linarith)
   · linarith [min_le_right s (b - ℓ)]
 
-/-- **The last point of a finite set below a point.** If `s ≥ a + R`, for `R ≥ 0`, is at distance at
-least `R` from every point of a finite set `P` of reals, then `p + R ≤ s` for some `p ≥ a` which is
-`a` or a point of `P`, with no point of `P` in `(p, s]`. -/
-theorem exists_mem_insert_add_le_of_forall_le_abs_sub {a R s : ℝ} (hR : 0 ≤ R) {P : Finset ℝ}
-    (hs : a + R ≤ s) (hP : ∀ q ∈ P, R ≤ |s - q|) :
-    ∃ p ∈ insert a P, a ≤ p ∧ p + R ≤ s ∧ ∀ q ∈ P, q ≤ p ∨ s < q := by
-  obtain ⟨p, hp, hmax⟩ := ((insert a P).filter (· ≤ s)).exists_max_image id
-    ⟨a, Finset.mem_filter.2 ⟨Finset.mem_insert_self _ _, by linarith⟩⟩
-  obtain ⟨hpP, hps⟩ := Finset.mem_filter.1 hp
-  refine ⟨p, hpP, hmax a (Finset.mem_filter.2 ⟨Finset.mem_insert_self _ _, by linarith⟩), ?_,
-    fun q hq ↦ (le_or_gt q s).imp_left fun hqs ↦ hmax q (Finset.mem_filter.2
-      ⟨Finset.mem_insert_of_mem hq, hqs⟩)⟩
-  obtain rfl | hpP' := Finset.mem_insert.1 hpP
-  · exact hs
-  · have := hP p hpP'
-    rw [abs_of_nonneg (sub_nonneg.2 hps)] at this
-    linarith
-
 /-- **The part of a strip away from finitely many heights.** Let `σ i`, `i < m`, be heights and
 `R > 0`. Suppose that `f` carries at most `κ` over `[p + R, q - R] × T` whenever `a ≤ p < q ≤ b`,
 `p` is `a` or a height, `q` is `b` or a height, and no height lies strictly between `p` and `q`;
@@ -643,37 +626,44 @@ theorem setLIntegral_prod_le_of_forall_consecutive {a b R : ℝ} (hR : 0 < R) {m
     (h : ∀ p ∈ insert a (Finset.univ.image σ), ∀ q ∈ insert b (Finset.univ.image σ), a ≤ p →
       p < q → q ≤ b → (∀ i, σ i ≤ p ∨ q ≤ σ i) → ∫⁻ z in Icc (p + R) (q - R) ×ˢ T, f z ∂μ ≤ κ) :
     ∫⁻ z in {s | s ∈ Icc (a + R) (b - R) ∧ ∀ i, R ≤ |s - σ i|} ×ˢ T, f z ∂μ ≤ (m + 1) * κ := by
-  -- The part of the region whose last height, or `a` if there is none below, is `p`.
   set P : Finset ℝ := insert a (Finset.univ.image σ)
-  set A : ℝ → Set ℝ := fun p ↦ {s | s ∈ Icc (a + R) (b - R) ∧ (∀ i, R ≤ |s - σ i|) ∧ a ≤ p ∧
-    p + R ≤ s ∧ ∀ i, σ i ≤ p ∨ s < σ i}
+  -- The end points and heights in `[a, b]`, and the part of the region just above `p`, which is
+  -- cut off by the next point `q` of `Q`.
+  set Q : Finset ℝ := (insert b P).filter (· ∈ Icc a b)
+  set A : ℝ → Set ℝ := fun p ↦ {s | a ≤ p ∧ ∃ q ∈ Q, p < q ∧ p + R ≤ s ∧ s + R ≤ q ∧
+    ∀ x ∈ Q, x ∉ Ioo p q}
   have hcover : {s | s ∈ Icc (a + R) (b - R) ∧ ∀ i, R ≤ |s - σ i|} ×ˢ T ⊆ ⋃ p ∈ P, A p ×ˢ T := by
     rintro ⟨s, t⟩ ⟨⟨hs, hsσ⟩, ht⟩
-    obtain ⟨p, hpP, hap, hps, hp⟩ := exists_mem_insert_add_le_of_forall_le_abs_sub hR.le hs.1
-      (P := Finset.univ.image σ) (by simpa using hsσ)
-    exact mem_iUnion₂.2 ⟨p, hpP, ⟨hs, hsσ, hap, hps,
-      fun i ↦ hp _ (Finset.mem_image_of_mem _ (Finset.mem_univ i))⟩, ht⟩
-  -- Such a part lies below the next height, or `b` if there is none above.
+    have hab : a ≤ b := by linarith [hs.1, hs.2]
+    have hgap : ∀ x ∈ Q, id x ∉ Ioo (s - R) (s + R) := by
+      rintro x hx ⟨h₁, h₂⟩
+      obtain rfl | hx := Finset.mem_insert.1 (Finset.mem_filter.1 hx).1
+      · exact h₂.not_ge (by simpa using le_sub_iff_add_le.1 hs.2)
+      obtain rfl | hx := Finset.mem_insert.1 hx
+      · exact h₁.not_ge (by simpa using le_sub_iff_add_le.2 hs.1)
+      obtain ⟨i, -, rfl⟩ := Finset.mem_image.1 hx
+      exact (hsσ i).not_gt (abs_sub_lt_iff.2 ⟨sub_lt_comm.1 h₁, sub_lt_iff_lt_add'.2 h₂⟩)
+    obtain ⟨p, hp, q, hq, hpq, hps, hsq, hcons⟩ := Finset.exists_consecutive_of_notMem_Ioo
+      (Q := Q) (θ := id) (a := a) (b := b) (by simp [Q, P, hab]) (by simp [Q, hab])
+      (fun x hx ↦ (Finset.mem_filter.1 hx).2.1) (by linarith) (le_sub_iff_add_le.2 hs.1)
+      (le_sub_iff_add_le.1 hs.2) hgap
+    obtain ⟨hpP, hap, -⟩ := Finset.mem_filter.1 hp
+    exact mem_iUnion₂.2 ⟨p, (Finset.mem_insert.1 hpP).resolve_left
+      (hpq.trans_le (Finset.mem_filter.1 hq).2.2).ne,
+      ⟨hap, q, hq, hpq, le_sub_iff_add_le.1 hps, hsq, hcons⟩, ht⟩
+  -- The next point `q` is determined by `p`, so such a part lies in `[p + R, q - R]`.
   have hpart {p : ℝ} (hpP : p ∈ P) : ∫⁻ z in A p ×ˢ T, f z ∂μ ≤ κ := by
-    rcases (A p).eq_empty_or_nonempty with hA | ⟨s₀, hs₀, -, hap, hps₀, -⟩
+    rcases (A p).eq_empty_or_nonempty with hA | ⟨-, hap, q, hq, hpq, -, -, hcons⟩
     · simp [hA]
-    obtain ⟨q, hq, hmin⟩ := ((insert b (Finset.univ.image σ)).filter (p < ·)).exists_min_image id
-      ⟨b, Finset.mem_filter.2 ⟨Finset.mem_insert_self _ _, by linarith [hs₀.2]⟩⟩
-    obtain ⟨hqP, hpq⟩ := Finset.mem_filter.1 hq
-    have hsub : A p ⊆ Icc (p + R) (q - R) := by
-      rintro s ⟨hs, hsσ, -, hps, hσs⟩
-      refine ⟨hps, ?_⟩
-      obtain rfl | hqσ := Finset.mem_insert.1 hqP
-      · exact hs.2
-      · obtain ⟨i, -, rfl⟩ := Finset.mem_image.1 hqσ
-        have hsi := (hσs i).resolve_left hpq.not_ge
-        have := hsσ i
-        rw [abs_sub_comm, abs_of_pos (sub_pos.2 hsi)] at this
-        linarith
-    exact (lintegral_mono_set (prod_mono hsub subset_rfl)).trans (h p hpP q hqP hap hpq
-      (hmin b (Finset.mem_filter.2 ⟨Finset.mem_insert_self _ _, by linarith [hs₀.2]⟩))
-      fun i ↦ (le_or_gt (σ i) p).imp_right fun hi ↦ hmin (σ i) (Finset.mem_filter.2
-        ⟨Finset.mem_insert_of_mem (Finset.mem_image_of_mem _ (Finset.mem_univ i)), hi⟩))
+    obtain ⟨hqP, -, hqb⟩ := Finset.mem_filter.1 hq
+    refine (lintegral_mono_set (prod_mono ?_ subset_rfl)).trans
+      (h p hpP q ?_ hap hpq hqb fun i ↦ ?_)
+    · rintro s ⟨-, q', -, -, hps, hsq', hcons'⟩
+      exact ⟨hps, by linarith [not_lt.1 fun hlt ↦ hcons' q hq ⟨hpq, hlt⟩]⟩
+    · rw [Finset.insert_comm] at hqP
+      exact (Finset.mem_insert.1 hqP).resolve_left (hap.trans_lt hpq).ne'
+    · by_contra! hi
+      exact hcons (σ i) (by simp [Q, P, hap.trans hi.1.le, hi.2.le.trans hqb]) hi
   calc ∫⁻ z in {s | s ∈ Icc (a + R) (b - R) ∧ ∀ i, R ≤ |s - σ i|} ×ˢ T, f z ∂μ
       ≤ ∫⁻ z in (⋃ p ∈ P, A p ×ˢ T), f z ∂μ := lintegral_mono_set hcover
     _ ≤ ∑ p ∈ P, ∫⁻ z in A p ×ˢ T, f z ∂μ := lintegral_biUnion_finset_le P (fun p ↦ A p ×ˢ T) f
