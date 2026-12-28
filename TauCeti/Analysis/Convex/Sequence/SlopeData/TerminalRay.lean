@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Convex.Sequence.SlopeData.Compressed
-public import Mathlib.Order.Filter.EventuallyConst
+public import TauCeti.Analysis.Convex.Sequence.TerminalRay
 
 /-!
 # Normalized slope data with a terminal ray
@@ -112,6 +112,21 @@ theorem expand_truncate_length :
   simpa only [InfiniteSlopeData.truncate_slope, Fin.val_cast] using
     (d.expand_slope_of_lt i.isLt).symm
 
+/-- Once a truncation reaches the ray, deleting the ray slope from its compressed lengths
+recovers the finite prefix. The truncation length is measured from the anchor. -/
+theorem erase_compress_truncate_lengths {n : ℕ}
+    (hn : d.prefix.expand.length ≤ n) :
+    (d.expand.truncate n).compress.lengths.erase d.raySlope = d.prefix.lengths := by
+  induction n, hn using Nat.le_induction with
+  | base =>
+    rw [expand_truncate_length, FiniteCompressedSlopeData.compress_expand]
+    exact Finsupp.erase_of_notMem_support fun h => (d.lt_raySlope _ h).false
+  | succ n hn ih =>
+    rw [FiniteSlopeData.compress_lengths_eq_toFinsupp] at ih ⊢
+    simp only [InfiniteSlopeData.slopeMultiset_truncate_succ, d.expand_slope_of_le hn,
+      Multiset.toFinsupp_add, Multiset.toFinsupp_singleton, Finsupp.erase_add,
+      Finsupp.erase_single, add_zero, ih]
+
 /-- Normalized terminal-ray data is determined by its expanded unit slopes and anchor. -/
 theorem expand_injective : Function.Injective (expand : TerminalRaySlopeData Γ → _) := by
   intro d e h
@@ -203,6 +218,23 @@ theorem isConvexSeq_heights (d : TerminalRaySlopeData ℝ) : IsConvexSeq d.heigh
 theorem unitSlope_heights (d : TerminalRaySlopeData ℝ) (i : ℕ) :
     unitSlope d.heights (d.prefix.start + i) = d.expand.slope i := by
   rw [heights_def, ← expand_start, InfiniteSlopeData.unitSlope_heights]
+
+/-- The terminal ray of the real polygon starts exactly at the end of the prefix. -/
+theorem isTerminalRay_heights (r : TerminalRaySlopeData ℝ) :
+    IsTerminalRay r.heights (r.prefix.start + r.prefix.expand.length) r.raySlope := by
+  rw [isTerminalRay_iff]
+  constructor
+  · refine eqAffineFrom_iff_finite_and_unitSlope_eq.mpr ⟨fun n hn =>
+      r.heights_ne_top_iff.mpr (by omega), fun n hn => ?_⟩
+    obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le (show r.prefix.start ≤ n by omega)
+    rw [unitSlope_heights, expand_slope_of_le _ (by omega)]
+  · intro p hp
+    obtain ⟨hfin, hs⟩ := eqAffineFrom_iff_finite_and_unitSlope_eq.mp hp
+    obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le (r.heights_ne_top_iff.mp (hfin p le_rfl))
+    have hi := hs _ le_rfl
+    rw [unitSlope_heights] at hi
+    exact Nat.add_le_add_left (le_of_not_gt fun h =>
+      ((r.expand_slope_lt_raySlope_iff i).mpr h).ne hi) _
 
 end TerminalRaySlopeData
 

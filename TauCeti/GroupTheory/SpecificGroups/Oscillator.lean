@@ -44,6 +44,19 @@ structure Oscillator where
 
 namespace Oscillator
 
+/-- The coordinates `(w, α, δ)` of the oscillator group. -/
+def equivProd : Oscillator ≃ ℂ × ℝ × ℝ where
+  toFun g := (g.w, g.angle, g.delta)
+  invFun p := ⟨p.1, p.2.1, p.2.2⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+@[simp]
+theorem equivProd_apply (g : Oscillator) : equivProd g = (g.w, g.angle, g.delta) := (rfl)
+
+@[simp]
+theorem equivProd_symm_apply (p : ℂ × ℝ × ℝ) : equivProd.symm p = ⟨p.1, p.2.1, p.2.2⟩ := (rfl)
+
 attribute [local instance] trivialMulDistribMulAction Complex.finrank_real_complex_fact
 
 /-- The area form in the normalization of the oscillator group. -/

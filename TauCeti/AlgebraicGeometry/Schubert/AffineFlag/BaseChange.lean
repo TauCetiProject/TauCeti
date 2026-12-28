@@ -28,8 +28,10 @@ pullback of the flag scheme of `M` along `Spec S ⟶ Spec R`
 `IsBaseChange.grassmannianSchemeHom`.
 
 For sections of a quasi-coherent sheaf on nested affine opens, restriction is such a
-map `f`. The comparison maps compose (`IsBaseChange.flagSchemeHom_comp`), so one can
-compare flags on overlaps without choosing coordinates on the modules of sections.
+map `f`. The comparison maps compose (`IsBaseChange.flagSchemeHom_comp`), and a commutative square
+of base changes induces a commutative square of comparison maps
+(`IsBaseChange.flagSchemeHom_comp_comm`), so one can compare flags on overlaps without choosing
+coordinates on the modules of sections.
 The point equivalence `IsBaseChange.flagEquiv` commutes with restriction to a monotone
 list of steps in both directions.
 
@@ -413,6 +415,28 @@ theorem IsBaseChange.flagSchemeHom_comp {R S T : Type u} [CommRing R] [CommRing 
     rw [Category.assoc, ha.flagSchemeHom_π, hb.flagSchemeHom_π_assoc, hc.flagSchemeHom_π,
       ha.grassmannianSchemeHom_comp hb]
     exact congrArg (_ ≫ ·) ((ha.comp hb).grassmannianSchemeHom_congr _ hc (LinearMap.ext h))
+
+/-- A commutative square of base changes `M → N → P` and `M → N' → P`, over ring maps `R → S → T`
+and `R → S' → T` with the same composite, induces a commutative square of flag schemes. -/
+@[reassoc]
+theorem IsBaseChange.flagSchemeHom_comp_comm {R S S' T : Type u} [CommRing R] [CommRing S]
+    [CommRing S'] [CommRing T] [Algebra R S] [Algebra R S'] [Algebra S T] [Algebra S' T]
+    [Algebra R T] [IsScalarTower R S T] [IsScalarTower R S' T]
+    {M N N' P : Type u} [AddCommGroup M] [Module R M]
+    [AddCommGroup N] [Module S N] [Module R N] [IsScalarTower R S N]
+    [AddCommGroup N'] [Module S' N'] [Module R N'] [IsScalarTower R S' N']
+    [AddCommGroup P] [Module T P] [Module S P] [Module S' P]
+    [IsScalarTower S T P] [IsScalarTower S' T P]
+    {a : M →ₗ[R] N} {b : N →ₗ[S] P} {a' : M →ₗ[R] N'} {b' : N' →ₗ[S'] P}
+    (ha : IsBaseChange S a) (hb : IsBaseChange T b) (ha' : IsBaseChange S' a')
+    (hb' : IsBaseChange T b') {n : ℕ} (q : Fin n → ℕ) (h : ∀ x, b (a x) = b' (a' x)) :
+    hb.flagSchemeHom q ≫ ha.flagSchemeHom q = hb'.flagSchemeHom q ≫ ha'.flagSchemeHom q := by
+  -- Let `R` act on `P` through `T`, so that the composites `M → P` are `R`-linear.
+  let := Module.compHom P (algebraMap R T)
+  have : IsScalarTower R T P := .of_compHom R T P
+  have : IsScalarTower R S' P := .to₁₂₄ R S' T P
+  rw [ha.flagSchemeHom_comp hb (ha'.comp hb') q fun x ↦ by simp [h],
+    ha'.flagSchemeHom_comp hb' (ha'.comp hb') q fun x ↦ by simp]
 
 namespace IsBaseChange
 

@@ -184,8 +184,7 @@ private theorem sq_energyFormH1_sub_le_sum_mul_sum (M : SimplicialMesh (n + 1))
   have hcell (i : Fin M.numCells)
       (g : Lp ℝ 2 (volume.restrict (M.domainOpens : Set (EuclideanSpace ℝ (Fin (n + 1)))))) :
       MemLp g 2 (volume.restrict (M.cell i).closedInterior) :=
-    (Lp.memLp g).mono_measure (Measure.restrict_mono
-      (M.closedInterior_subset_domain i) le_rfl |>.trans_eq M.restrict_domainOpens.symm)
+    (Lp.memLp g).mono_measure (M.restrict_closedInterior_le i)
   -- The Cauchy–Schwarz inequality over all cells `i` and all oriented facets `(i, a)`.
   have h := sq_sum_integral_mul_le_sum_mul_sum
     (Finset.univ : Finset (Fin M.numCells ⊕ Fin M.numCells × Fin (n + 2)))
