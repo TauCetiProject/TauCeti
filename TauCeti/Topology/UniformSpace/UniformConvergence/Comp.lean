@@ -56,6 +56,10 @@ continuous on `s` (`TendstoUniformlyOn.eventually_mapsTo_of_isOpen`). For such a
 with a map continuous on an open set `W` containing the values of the limit on the compact set `s`
 preserves uniform convergence on `s` (`IsCompact.comp_tendstoUniformlyOn_of_continuousOn`).
 
+Uniform convergence `F i → f` can also be read at moving points `u i`: `F i (u i) → b` if and only
+if `f (u i) → b` (`TendstoUniformly.tendsto_apply_iff`). For instance, if the inverses of bijections
+`e i` of a uniform space tend uniformly to the identity, then `e i a → a` for every point `a`.
+
 The file also records that a constant family converges uniformly
 (`TauCeti.tendstoUniformlyOn_const`), that on a finite set uniform convergence is pointwise
 convergence (`Set.Finite.tendstoUniformlyOn_iff`), that uniform convergence along a mapped filter
@@ -195,6 +199,15 @@ theorem Set.Finite.tendstoUniformlyOn_iff (hs : s.Finite) :
     TendstoUniformlyOn F f p s ↔ ∀ x ∈ s, Tendsto (F · x) p (𝓝 (f x)) :=
   ⟨fun h _ hx ↦ h.tendsto_at hx, fun h _ hu ↦
     hs.eventually_all.2 fun x hx ↦ (Uniform.tendsto_nhds_right.1 (h x hx)).eventually hu⟩
+
+/-- If `F i → f` uniformly, then `F i (u i)` and `f (u i)` have the same limits, for any points
+`u i`; neither `f` nor the `F i` need be continuous, and the `u i` need not converge. For instance,
+if the inverses of bijections `e i` of a uniform space tend uniformly to the identity, then
+`e i a → a` for every point `a`: take `u i = e i a`, so that `F i (u i) = a`. -/
+theorem TendstoUniformly.tendsto_apply_iff (hF : TendstoUniformly F f p) {u : ι → α} {b : β} :
+    Tendsto (fun i ↦ F i (u i)) p (𝓝 b) ↔ Tendsto (fun i ↦ f (u i)) p (𝓝 b) :=
+  (Uniform.tendsto_congr ((tendstoUniformly_iff_tendsto.1 hF).comp
+    (tendsto_id.prodMk tendsto_top))).symm
 
 /-- Two families converging uniformly on `s` along the same filter converge jointly. Mathlib's
 `TendstoUniformlyOn.prodMk` gives the joint convergence along the product filter `p ×ˢ p`. -/

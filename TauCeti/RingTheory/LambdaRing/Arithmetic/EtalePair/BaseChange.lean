@@ -37,6 +37,8 @@ object of the same category.
   change along the identity and along a composite.
 * `TauCeti.EtaleLambdaPair.adamsTwist`, `TauCeti.EtaleLambdaPair.toAdamsTwist`: the functor
   `(A, R) ↦ (A, R^(n))`, and the natural transformation to it from the identity.
+* `TauCeti.EtaleLambdaPair.Twist`, `TauCeti.EtaleLambdaPair.twistMap`: the ring `R^(n)`, and the
+  ring homomorphism `R^(n) → R'^(n)` of a morphism of pairs.
 * `TauCeti.EtaleLambdaPair.adamsTwistOne`, `TauCeti.EtaleLambdaPair.adamsTwistMul`: the
   isomorphisms `R^(1) ≅ R` and `(R^(m))^(n) ≅ R^(mn)`.
 
@@ -267,6 +269,47 @@ theorem adamsTwist_map_alg_tmul (n : ℕ+) {P Q : EtaleLambdaPair.{u, u}} (φ : 
   dsimp only [adamsTwist]
   rw [baseChangeDesc_alg_tmul, comp_alg, RingHom.comp_apply, toBaseChange_alg_apply]
   simp only [TensorAlong.algebraMap_apply, TensorAlong.tmul_mul_tmul, mul_one, one_mul]
+
+section Twist
+
+variable {P Q Q' : EtaleLambdaPair.{u, u}}
+
+/-- The ring `R^(n) = A ⊗_{A,ψ_n} R`, the étale algebra of the Adams twist
+`(TauCeti.EtaleLambdaPair.adamsTwist n).obj P`. -/
+abbrev Twist (P : EtaleLambdaPair.{u, u}) (n : ℕ+) : Type u :=
+  TensorAlong ((P.base.adams n).hom : P.base →+* P.base) P.alg
+
+/-- The ring homomorphism `R^(n) → R'^(n)` induced by a morphism of pairs `(A, R) ⟶ (A', R')`: the
+map of étale algebras of `(TauCeti.EtaleLambdaPair.adamsTwist n).map φ`. -/
+def twistMap (φ : P ⟶ Q) (n : ℕ+) : P.Twist n →+* Q.Twist n :=
+  ((adamsTwist n).map φ).alg
+
+theorem twistMap_eq_adamsTwist_map_alg (φ : P ⟶ Q) (n : ℕ+) :
+    twistMap φ n = ((adamsTwist n).map φ).alg :=
+  (rfl)
+
+@[simp]
+theorem twistMap_tmul (φ : P ⟶ Q) (n : ℕ+) (a : P.base) (r : P.alg) :
+    twistMap φ n (TensorAlong.tmul a r) = TensorAlong.tmul (φ.base.hom a) (φ.alg r) :=
+  adamsTwist_map_alg_tmul n φ a r
+
+/-- The map of twists restricts to the map of the bases. -/
+theorem twistMap_algebraMap (φ : P ⟶ Q) (n : ℕ+) (a : P.base) :
+    twistMap φ n (algebraMap P.base _ a) = algebraMap Q.base _ (φ.base.hom a) := by
+  simp
+
+@[simp]
+theorem twistMap_id (P : EtaleLambdaPair.{u, u}) (n : ℕ+) :
+    twistMap (𝟙 P) n = RingHom.id (P.Twist n) :=
+  -- By definition, `twistMap φ n` is the map of algebras of `(adamsTwist n).map φ`.
+  (congrArg Hom.alg ((adamsTwist n).map_id P)).trans (id_alg _)
+
+theorem twistMap_comp (φ : P ⟶ Q) (ψ : Q ⟶ Q') (n : ℕ+) :
+    twistMap (φ ≫ ψ) n = (twistMap ψ n).comp (twistMap φ n) :=
+  -- By definition, `twistMap φ n` is the map of algebras of `(adamsTwist n).map φ`.
+  (congrArg Hom.alg ((adamsTwist n).map_comp φ ψ)).trans (comp_alg _ _)
+
+end Twist
 
 /-- The natural morphism `(A, R) ⟶ (A, R^(n))`, consisting of `ψ_n` and `r ↦ 1 ⊗ r`. -/
 def toAdamsTwist (n : ℕ+) : 𝟭 EtaleLambdaPair.{u, u} ⟶ adamsTwist n where

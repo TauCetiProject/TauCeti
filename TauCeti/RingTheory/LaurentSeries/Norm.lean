@@ -137,6 +137,14 @@ theorem xAdicNormedField_norm_unitX_lt_one :
     ‖((unitX : K⸨X⸩ˣ) : K⸨X⸩)‖ < 1 := by
   simpa using xAdicNormedField_norm_X_lt_one (K := K)
 
+/-- For `M ≥ 1` the unit `X ^ M` lies in the open unit ball of the `X`-adic norm. -/
+theorem xAdicNormedField_norm_unitX_pow_lt_one (M : ℕ) [NeZero M] :
+    letI := xAdicNormedField K
+    ‖((unitX ^ M : K⸨X⸩ˣ) : K⸨X⸩)‖ < 1 := by
+  let _ := xAdicNormedField K
+  rw [Units.val_pow_eq_pow_val, norm_pow]
+  exact pow_lt_one₀ (norm_nonneg _) xAdicNormedField_norm_unitX_lt_one (NeZero.ne M)
+
 /-- Evaluating an integral power series at `X`, for the `X`-adic norm, gives back the series
 with its coefficients cast into `K`. -/
 theorem xAdicNormedField_evalIntSeries_coe_X :

@@ -183,6 +183,16 @@ theorem evalIntSeries_X {K : Type*} [NormedCommRing K]
     evalIntSeries q hq (PowerSeries.X : ℤ⟦X⟧) = q := by
   exact RingHom.evalBoundedSeries_X _ _ q hq
 
+/-- Evaluation of integral series commutes with a continuous ring homomorphism which maps the
+parameter into the open unit ball. -/
+theorem map_evalIntSeries {K L : Type*} [NormedCommRing K] [CompleteSpace K] [IsUltrametricDist K]
+    [NormedCommRing L] [CompleteSpace L] [IsUltrametricDist L] (f : K →+* L) (hf : Continuous f)
+    (q : K) (hq : ‖q‖ < 1) (hq' : ‖f q‖ < 1) (F : ℤ⟦X⟧) :
+    f (evalIntSeries q hq F) = evalIntSeries (f q) hq' F := by
+  rw [evalIntSeries_apply, evalIntSeries_apply,
+    (summable_intCast_mul_pow (fun n ↦ coeff n F) hq).map_tsum f hf]
+  simp
+
 /-- Evaluation of an integral series inside the open unit ball has norm at most that of one. -/
 theorem norm_evalIntSeries_le_norm_one {K : Type*} [NormedCommRing K] [CompleteSpace K]
     [IsUltrametricDist K] (q : K) (hq : ‖q‖ < 1) (f : ℤ⟦X⟧) :
