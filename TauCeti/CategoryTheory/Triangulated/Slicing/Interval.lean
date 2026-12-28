@@ -20,8 +20,7 @@ bounds the phases of the outer vertices of a distinguished triangle (Bridgeland'
 Cutting the phases along an upper set gives a distinguished triangle whose first term has
 phases in the upper set and whose last term has phases outside it. Cutting at `a`, with
 phases above `a` and at most `a`, is the decomposition needed for the t-structure at `a`.
-Only this decomposition uses the octahedral axiom, through associativity of the extension
-product.
+Only this decomposition uses the octahedral axiom.
 
 For two slicings `s` and `t` with bounds on the phases of `s` against those of `t`, a nonzero object
 `E` of `s.P φ` whose largest `t`-phase exceeds `a` gives a nonzero object `A` with `t`-phases above
