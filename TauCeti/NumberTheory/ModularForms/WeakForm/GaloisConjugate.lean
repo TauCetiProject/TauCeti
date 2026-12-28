@@ -151,8 +151,8 @@ private theorem SplitsOverJ.map_mapRingHom (hs : SplitsOverJ P) (σ : ℂ ≃+* 
   have hσ : (σ : ℂ →+* ℂ) (j z) = j w := by simp [hz]
   exact meromorphicGerms.splits_map_mapRingHom_of_dvd (σ : ℂ →+* ℂ) (analyticAt_j_comp_ofComplex z)
     (analyticAt_j_comp_ofComplex w) (by simpa using hσ)
-    (localMultiplicity_j_dvd_of_map_eq _ hσ) (ModularForm.analyticOrderAt_j_comp_ofComplex_sub z)
-    (ModularForm.analyticOrderAt_j_comp_ofComplex_sub w) (hs z)
+    (localMultiplicity_j_dvd_of_map_eq _ hσ) (ModularGroup.analyticOrderAt_j_comp_ofComplex_sub z)
+    (ModularGroup.analyticOrderAt_j_comp_ofComplex_sub w) (hs z)
 
 /-- The conjugate of a weak form of weight `0`. -/
 private theorem IsWeakForm.exists_of_weight_zero {Γ : Subgroup SL(2, ℤ)} [Γ.FiniteIndex]

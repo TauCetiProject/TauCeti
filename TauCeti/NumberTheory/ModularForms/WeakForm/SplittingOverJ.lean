@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.RiemannSurface.LocalMultiplicity
 public import TauCeti.Analysis.Meromorphic.BivariatePolynomial
 public import TauCeti.NumberTheory.ModularForms.LevelOne.WeaklyHolomorphic
+import TauCeti.Algebra.Polynomial.Bivariate.Evaluation
 import TauCeti.Analysis.Complex.Fuchsian.LevelOne.Sphere
 import TauCeti.NumberTheory.ModularForms.QExpansion.PolynomialRelation
 
@@ -51,19 +51,7 @@ open scoped LaurentSeries Manifold Polynomial.Bivariate
 
 namespace TauCeti.ModularForm
 
-/-- The order of `j - j z` at `z` is the ramification index of `j` at `z`. -/
-theorem analyticOrderAt_j_comp_ofComplex_sub (z : ℍ) :
-    analyticOrderAt (fun w ↦ (j ∘ ofComplex) w - (j ∘ ofComplex) z) z = localMultiplicity j z := by
-  simpa using UpperHalfPlane.analyticOrderAt_comp_ofComplex_sub
-    (ModularGroup.localMultiplicity_j_ne_zero z)
-
 variable {P : ℂ[X][Y]} {S : Finset (ℍ → ℂ)}
-
-/-- After specializing the first variable at a constant, a polynomial splits. -/
-private theorem splits_map_aeval_algebraMap {K : Type*} [Field K] [Algebra ℂ K] (P : ℂ[X][Y])
-    (c : ℂ) : (P.map (aeval (algebraMap ℂ K c)).toRingHom).Splits := by
-  have h := map_map_aeval_algHom (Algebra.ofId ℂ K) c P
-  exact h ▸ (IsAlgClosed.splits _).map _
 
 /-- If `P (j, Y)` is a product of linear factors `Y - g` over the functions on `ℍ`, then
 `P (j τ, Y)` is the product of the factors `Y - g τ`. -/
@@ -122,7 +110,7 @@ theorem splits_map_aeval_mk_of_dvd (hS : ∀ g ∈ S, MDiff g)
       exact one_dvd _
     simpa using meromorphicGerms.splits_map_mapRingHom_of_dvd (.id ℂ)
       (analyticAt_j_comp_ofComplex z) hF (by simpa using hz) hm
-      (analyticOrderAt_j_comp_ofComplex_sub z) hord (splits_map_aeval_mk_j hS hP z)
+      (ModularGroup.analyticOrderAt_j_comp_ofComplex_sub z) hord (splits_map_aeval_mk_j hS hP z)
 
 /-- If `P (j, Y)` is a product of linear factors `Y - g` over functions `g` that are meromorphic
 at `i∞` in `exp (2 π i τ / n)`, for an integral period `n`, then it splits over the Laurent series
@@ -135,7 +123,7 @@ theorem splits_map_aeval_laurentQExpansion_j {n : ℕ}
   · -- at period `0` the expansion of `j` is a constant, and `ℂ` is algebraically closed
     rw [UpperHalfPlane.laurentQExpansion_of_nonpos Nat.cast_zero.le]
     simpa only [LaurentSeries.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply] using
-      splits_map_aeval_algebraMap (K := ℂ⸨X⸩) P (j (Classical.choice inferInstance))
+      splits_map_aeval_algebraMap (A := ℂ⸨X⸩) P (j (Classical.choice inferInstance))
   have hj : MeromorphicAt (cuspFunction n j) 0 :=
     isWeakForm_j.meromorphicAt_cuspFunction (isWeakForm_j.periodic_of_strictLevel_dvd (by simp))
   have hsplit := meromorphicGerms.splits_map_aeval_mk_of_eventually (P := P)

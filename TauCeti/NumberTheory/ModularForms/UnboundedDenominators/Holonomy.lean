@@ -42,7 +42,7 @@ translates `h` of `g` under `SL₂(ℤ)`. In the coordinate `u`, `λ = 16 u ^ N`
   square. Its ramification is therefore divisible by that of `j` on the upper half-plane, and the
   splitting is transported from there (`TauCeti.ModularForm.splits_map_aeval_mk_of_dvd`).
 * If `α = 0`, then the substitution `u = x_N (t)` reduces the splitting to one over the Laurent
-  series in `t`. It holds because the cusp widths divide `2 N`, so that all the translates of `g`
+  series in `t`. It holds because the strict level divides `2 N`, so that all the translates of `g`
   are meromorphic at `i∞` in the variable `t`.
 
 The subgroup of `g` need not be contained in `Γ(2)`: the translates are taken under `SL₂(ℤ)`, and
@@ -86,25 +86,6 @@ private theorem eval_jDen_ne_zero {N : ℕ} {α : ℂ} (h₀ : α ≠ 0) (h₁ :
     (jDen N).eval α ≠ 0 := by
   simp [jDen, h₀, sub_eq_zero, h₁.symm]
 
-/-- Clearing the denominators of the polynomial `P (A / B, Y)`. -/
-private theorem exists_map_eq_C_mul_map_aeval (P : ℂ[X][Y]) (A B : ℂ[X]) :
-    ∃ (b : ℂ[X]) (Q : ℂ[X][Y]), b ≠ 0 ∧ ∀ {F : Type} [Field F] [Algebra ℂ F] (φ : ℂ[X] →ₐ[ℂ] F),
-      Function.Injective φ →
-        Q.map (φ : ℂ[X] →+* F) = C (φ b) * P.map (aeval (φ A / φ B)).toRingHom := by
-  let J : RatFunc ℂ := algebraMap ℂ[X] (RatFunc ℂ) A / algebraMap ℂ[X] (RatFunc ℂ) B
-  obtain ⟨b, hb, hQ⟩ := IsLocalization.integerNormalization_spec (nonZeroDivisors ℂ[X])
-    (P.map (aeval J).toRingHom)
-  refine ⟨b, IsLocalization.integerNormalization (nonZeroDivisors ℂ[X])
-    (P.map (aeval J).toRingHom), nonZeroDivisors.ne_zero hb, fun {F} _ _ φ hφ ↦ ?_⟩
-  let ψ : RatFunc ℂ →ₐ[ℂ] F := IsFractionRing.liftAlgHom (g := φ) hφ
-  have hψ (p : ℂ[X]) : ψ (algebraMap ℂ[X] (RatFunc ℂ) p) = φ p :=
-    IsFractionRing.lift_algebraMap hφ p
-  have hcomp : (φ : ℂ[X] →+* F) = (ψ : RatFunc ℂ →+* F).comp (algebraMap ℂ[X] (RatFunc ℂ)) :=
-    RingHom.ext fun p ↦ (hψ p).symm
-  rw [hcomp, ← Polynomial.map_map, hQ, Algebra.smul_def, Polynomial.algebraMap_apply,
-    Polynomial.map_mul, map_C, map_map_aeval_algHom]
-  simp [J, hψ]
-
 variable {N : ℕ+}
 
 /-- **The ramification of `j` in the Kummer coordinate.** Away from the branch points of the Kummer
@@ -143,34 +124,19 @@ private theorem dvd_analyticOrderAt_jNum_div_jDen {α : ℂ} (h₀ : α ≠ 0) (
     analyticOrderAt_pow hs, hv.analyticOrderAt_eq_zero.mpr (by simp [v, hvd]), add_zero]
   exact ⟨(hc.pow 3).mul hv, ⟨_, nsmul_eq_mul _ _⟩, ⟨_, nsmul_eq_mul _ _⟩⟩
 
-/-! ### The Kummer coordinate as a formal coordinate -/
-
-/-- The Kummer coordinate `x_N(t) = t + ⋯` as a formal coordinate over `ℚ`. -/
-private noncomputable def kummerFormalCoordinate (N : ℕ+) : FormalCoordinate ℚ where
-  toPowerSeries := modularLambdaKummerCoordinate N
-  constantCoeff_toPowerSeries := constantCoeff_modularLambdaKummerCoordinate N
-  isUnit_coeff_one := by simp
+/-! ### Substitution of the Kummer coordinate -/
 
 /-- Substitution of the Kummer coordinate in the Laurent series over `ℂ`. -/
 private noncomputable def kummerSubst (N : ℕ+) : ℂ⸨X⸩ ≃+* ℂ⸨X⸩ :=
-  (LaurentSeries.substAlgEquiv ((kummerFormalCoordinate N).map (algebraMap ℚ ℂ))).toRingEquiv
+  (LaurentSeries.substAlgEquiv
+    ((modularLambdaKummerFormalCoordinate N).map (algebraMap ℚ ℂ))).toRingEquiv
 
 private theorem kummerSubst_coe_map (F : PowerSeries ℚ) :
     kummerSubst N (PowerSeries.map (algebraMap ℚ ℂ) F : ℂ⸨X⸩) =
       (PowerSeries.map (algebraMap ℚ ℂ) (F.subst (modularLambdaKummerCoordinate N)) : ℂ⸨X⸩) := by
   rw [kummerSubst, AlgEquiv.coe_toRingEquiv, LaurentSeries.substAlgEquiv_coe,
     ← FormalCoordinate.map_substAlgEquiv, FormalCoordinate.substAlgEquiv_apply,
-    kummerFormalCoordinate]
-
-/-- `λ = 16 x_N ^ N` on expansions. -/
-private theorem laurentQExpansion_modularLambda_eq :
-    TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℕ)) (fun τ : ℍ ↦ modularLambda τ) =
-      16 * (PowerSeries.map (algebraMap ℚ ℂ) (modularLambdaKummerCoordinate N) : ℂ⸨X⸩) ^
-        (N : ℕ) := by
-  rw [laurentQExpansion_modularLambda, LaurentSeries.expand_coe, ← PowerSeries.coe_pow, ← map_pow,
-    modularLambdaKummerCoordinate_pow, PowerSeries.map_expand, ← RingHom.comp_apply,
-    ← PowerSeries.map_comp]
-  congr
+    toPowerSeries_modularLambdaKummerFormalCoordinate]
 
 /-- Substitution of the Kummer coordinate in polynomials. -/
 private noncomputable def kummerEval (N : ℕ+) : ℂ[X] →ₐ[ℂ] ℂ⸨X⸩ :=
@@ -191,7 +157,7 @@ private theorem sixteen_mul_kummerEval_X_pow :
       TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℕ)) fun τ : ℍ ↦ modularLambda τ := by
   have h := kummerSubst_coe_map (N := N) PowerSeries.X
   rw [PowerSeries.map_X, PowerSeries.subst_X (hasSubst_modularLambdaKummerCoordinate N)] at h
-  rw [laurentQExpansion_modularLambda_eq, ← h, kummerEval_apply]
+  rw [laurentQExpansion_modularLambda_eq_sixteen_mul_pow, ← h, kummerEval_apply]
   simp
 
 private theorem kummerEval_jNum_div_jDen :
@@ -235,9 +201,10 @@ private theorem splits_map_ofPolynomial_zero {Q : ℂ[X][Y]}
   exact h.map _
 
 /-- **Weak forms are holonomic in the Kummer coordinate.** Let `g` be a weak form of weight `0` on a
-finite-index subgroup whose cusp widths divide `2 N`, and suppose that its expansion in
-`t = exp (2 π i τ / (2 N))` is `F (x_N (t))` for a power series `F` over `ℚ`. Then `F` is holonomic
-on `U_N = {u | 16 u ^ N ≠ 1}`. -/
+finite-index subgroup whose strict level divides `2 N`, that is, which contains every conjugate of
+`T ^ (2 N)` in `SL₂(ℤ)`. Suppose that the expansion of `g` in `t = exp (2 π i τ / (2 N))` is
+`F (x_N (t))` for a power series `F` over `ℚ`. Then `F` is holonomic on
+`U_N = {u | 16 u ^ N ≠ 1}`. -/
 theorem _root_.TauCeti.IsWeakForm.isHolonomicOn_of_coe_subst_eq {H : Subgroup SL(2, ℤ)}
     [H.FiniteIndex] {g : ℍ → ℂ} (hg : IsWeakForm H 0 g) (hH : H.strictLevel ∣ 2 * N)
     {F : PowerSeries ℚ}
@@ -249,7 +216,7 @@ theorem _root_.TauCeti.IsWeakForm.isHolonomicOn_of_coe_subst_eq {H : Subgroup SL
       (hf : IsWeakForm K 0 f) : MeromorphicAt (cuspFunction (2 * (N : ℕ)) f) 0 :=
     hf.meromorphicAt_cuspFunction (mod_cast hf.periodic_of_strictLevel_dvd hK)
   obtain ⟨b, Q, hb, hQ⟩ := exists_map_eq_C_mul_map_aeval P (jNum N) (jDen N)
-  have hQt := hQ (kummerEval N) kummerEval_injective
+  have hQt := hQ (kummerEval N)
   rw [kummerEval_jNum_div_jDen] at hQt
   have hQ₀ : Q ≠ 0 := by
     rintro rfl
@@ -270,9 +237,8 @@ theorem _root_.TauCeti.IsWeakForm.isHolonomicOn_of_coe_subst_eq {H : Subgroup SL
     have hφ : φ (jNum N) / φ (jDen N) = meromorphicGerms.mk _ hJ.meromorphicAt := by
       simp only [φ, AlgHom.coe_mk, meromorphicGerms.ofPolynomial_eq_mk, coe_aeval_eq_eval]
       rw [div_eq_mul_inv, ← meromorphicGerms.mk_inv, ← meromorphicGerms.mk_mul]
-      -- both sides are the germ of the pointwise quotient
-      rfl
-    exact (hφ ▸ hQ φ (meromorphicGerms.ofPolynomial_injective α)) ▸ (Splits.C _).mul
+      exact meromorphicGerms.mk_eq_mk_iff.mpr (.of_forall fun u ↦ by simp [div_eq_mul_inv])
+    exact (hφ ▸ hQ φ) ▸ (Splits.C _).mul
       (splits_map_aeval_mk_of_dvd (fun f hf ↦ (hSH f hf).mdifferentiable) hPS hJ (fun _ ↦ hJ₀)
         fun _ ↦ hJ₁)
 
@@ -294,17 +260,18 @@ theorem IsBoundedDenominatorGenerator.exists_mem_integralHolonomicSeries {f : �
       16 ^ m * (PowerSeries.map (algebraMap ℚ ℂ) (modularLambdaKummerCoordinate N) : ℂ⸨X⸩) ^
         ((N : ℕ) * m) * TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℝ)) f := by
     have := hf.laurentQExpansion_aeval_modularLambda_mul (X ^ m)
-    rw [map_pow, map_pow, aeval_X, aeval_X, laurentQExpansion_modularLambda_eq, mul_pow,
-      ← pow_mul] at this
+    rw [map_pow, map_pow, aeval_X, aeval_X, laurentQExpansion_modularLambda_eq_sixteen_mul_pow,
+      mul_pow, ← pow_mul] at this
     exact this
   obtain ⟨H, hHfin, hH, hHN, hgH, hbd⟩ := isBoundedDenominatorGenerator_iff.mp hg
   obtain ⟨d, hd, hint⟩ := HahnSeries.hasBoundedDenominators_iff.mp hbd
   choose a ha using hint
   -- the integral series `d g`, as a series in the Kummer coordinate
   let G : PowerSeries ℚ := PowerSeries.mk fun n ↦ (a n : ℚ)
-  let F : PowerSeries ℚ := (kummerFormalCoordinate N).substAlgEquiv.symm G
-  have hF : F.subst (modularLambdaKummerCoordinate N) = G :=
-    ((kummerFormalCoordinate N).substAlgEquiv_apply F).symm.trans (AlgEquiv.apply_symm_apply _ G)
+  let F : PowerSeries ℚ := (modularLambdaKummerFormalCoordinate N).substAlgEquiv.symm G
+  have hF : F.subst (modularLambdaKummerCoordinate N) = G := by
+    rw [← toPowerSeries_modularLambdaKummerFormalCoordinate, ← FormalCoordinate.substAlgEquiv_apply,
+      AlgEquiv.apply_symm_apply]
   have hG : (PowerSeries.map (algebraMap ℚ ℂ) G : ℂ⸨X⸩) =
       d * TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℕ)) g := by
     rw [← zsmul_eq_mul]
@@ -350,7 +317,7 @@ theorem boundedDenominatorSpan_le_span_integralHolonomicSeries (N : ℕ+) :
     charZero_of_injective_algebraMap (algebraMap ℂ ℂ⸨X⸩).injective
   have hχ : χ ^ (N : ℕ) ∈ lambdaField N := by
     have h := laurentQExpansion_modularLambda_mem_lambdaField N
-    rw [laurentQExpansion_modularLambda_eq] at h
+    rw [laurentQExpansion_modularLambda_eq_sixteen_mul_pow] at h
     simpa only [inv_mul_cancel_left₀ (OfNat.ofNat_ne_zero 16 : (16 : ℂ⸨X⸩) ≠ 0)] using
       mul_mem (inv_mem (ofNat_mem (lambdaField N) 16)) h
   have hχ₀ : χ ≠ 0 := by
