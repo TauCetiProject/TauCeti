@@ -7,9 +7,9 @@ module
 
 public import Mathlib.GroupTheory.DoubleCoset
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.ExtendedAffine
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Monomial
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Basic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Valuation
 public import TauCeti.RingTheory.Valuation.Discrete.Order
+import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 
 /-!
 # The Iwahori–Weyl group of split `GL_n`
@@ -34,86 +34,11 @@ public section
 open Equiv Matrix
 open scoped WithZero
 
-namespace TauCeti
+namespace Valuation
 
-/-- A diagonal times permutation matrix lies in the Iwahori subgroup over a valuation ring
-exactly when its permutation is trivial and its diagonal entries are valuation-ring units. -/
-theorem diagGL_mul_permutationGL_mem_map_iwahori_iff
-    {K ι : Type*} [Field K] [Fintype ι] [LinearOrder ι] {A : ValuationSubring K}
-    {d : ι → Kˣ} {σ : Perm ι} :
-    GeneralLinearGroup.diagonal d * permutationGL σ ∈
-        (iwahori ι A).map (GeneralLinearGroup.map (algebraMap A K)) ↔
-      σ = 1 ∧ ∀ i, d i ∈ A.unitGroup := by
-  constructor
-  · rintro ⟨g, hg, heq⟩
-    have hunit (i : ι) := isUnit_diag_of_mem_upperTriangularCongruenceSubgroup
-      (IsLocalRing.ringJacobson_eq_maximalIdeal A).ge hg i
-    have hentry (i : ι) :
-        ((g : Matrix ι ι A) i i : K) = if i = σ i then (d i : K) else 0 := by
-      simpa [GeneralLinearGroup.map_apply, GeneralLinearGroup.coe_diagonal_apply,
-        Matrix.diagonal_apply] using congrArg (fun M : GL ι K ↦ (M : Matrix ι ι K) i i) heq
-    have hσ (i : ι) : i = σ i := by
-      by_contra hi
-      exact (hunit i).ne_zero (Subtype.ext (by simpa [hi] using hentry i))
-    refine ⟨Equiv.ext fun i ↦ (hσ i).symm, fun i ↦ ?_⟩
-    have hd : (d i : K) = ((g : Matrix ι ι A) i i : K) := by
-      have hi := hentry i
-      rw [ite_eq_left (hσ i)] at hi
-      exact hi.symm
-    rw [A.mem_unitGroup_iff, hd, ← (hunit i).unit_spec]
-    exact A.valuation_unit (hunit i).unit
-  · rintro ⟨rfl, hd⟩
-    let e (i : ι) : Aˣ := A.unitGroupMulEquiv ⟨d i, hd i⟩
-    refine ⟨GeneralLinearGroup.diagonal e, diagGL_mem_upperTriangularCongruenceSubgroup e, ?_⟩
-    ext i j
-    by_cases hij : i = j <;> simp [hij, e]
-
-end TauCeti
-
-namespace TauCeti.GeneralLinear
+open TauCeti TauCeti.GeneralLinear
 
 variable {K : Type*} [Field K] {n : ℕ}
-
-private def monomialFactorsToGL :
-    PermutationWreathProduct Kˣ (Perm (Fin n)) (Fin n) →* GL (Fin n) K :=
-  SemidirectProduct.lift GeneralLinearGroup.diagonal permutationGL fun σ ↦ MonoidHom.ext fun d ↦ by
-    simp [permutationGL_mul_diagGL, funext_iff, Equiv.Perm.smul_def]
-
-private theorem monomialFactorsToGL_apply
-    (g : PermutationWreathProduct Kˣ (Perm (Fin n)) (Fin n)) :
-    monomialFactorsToGL g = GeneralLinearGroup.diagonal g.left * permutationGL g.right := by
-  conv_lhs => rw [← SemidirectProduct.inl_left_mul_inr_right g]
-  rw [map_mul, monomialFactorsToGL, SemidirectProduct.lift_inl, SemidirectProduct.lift_inr]
-
-private def monomialFactorsToMonomial :
-    PermutationWreathProduct Kˣ (Perm (Fin n)) (Fin n) →* monomialGL K n :=
-  monomialFactorsToGL.codRestrict (monomialGL K n) fun g ↦ by
-    rw [monomialFactorsToGL_apply]
-    exact diagGL_mul_permutationGL_mem_monomialGL g.left g.right
-
-private theorem monomialFactorsToMonomial_apply
-    (g : PermutationWreathProduct Kˣ (Perm (Fin n)) (Fin n)) :
-    monomialFactorsToMonomial g =
-      ⟨GeneralLinearGroup.diagonal g.left * permutationGL g.right,
-        diagGL_mul_permutationGL_mem_monomialGL g.left g.right⟩ :=
-  Subtype.ext (monomialFactorsToGL_apply g)
-
-private noncomputable def monomialFactors :
-    PermutationWreathProduct Kˣ (Perm (Fin n)) (Fin n) ≃* monomialGL K n :=
-  MulEquiv.ofBijective monomialFactorsToMonomial
-    ⟨fun g h heq ↦ by
-      rw [monomialFactorsToMonomial_apply, monomialFactorsToMonomial_apply] at heq
-      obtain ⟨hl, hr⟩ := diagGL_mul_permutationGL_inj.mp (congrArg Subtype.val heq)
-      exact SemidirectProduct.ext hl hr,
-    fun ⟨g, hg⟩ ↦ by
-      obtain ⟨d, σ, rfl⟩ := mem_monomialGL_iff.mp hg
-      exact ⟨⟨d, σ⟩, monomialFactorsToMonomial_apply _⟩⟩
-
-private theorem monomialFactors_apply (d : Fin n → Kˣ) (σ : Perm (Fin n)) :
-    monomialFactors (⟨d, σ⟩ : PermutationWreathProduct Kˣ (Perm (Fin n)) (Fin n)) =
-      ⟨GeneralLinearGroup.diagonal d * permutationGL σ,
-        diagGL_mul_permutationGL_mem_monomialGL d σ⟩ :=
-  monomialFactorsToMonomial_apply _
 
 variable (v : Valuation K ℤᵐ⁰)
 
@@ -121,8 +46,8 @@ variable (v : Valuation K ℤᵐ⁰)
 coordinatewise negative orders and the permutation factor contributes its permutation. -/
 noncomputable def monomialToIwahoriWeyl :
     monomialGL K n →* PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin n)) (Fin n) :=
-  (SemidirectProduct.map ((v.powChar (Multiplicative.ofAdd 1)).compLeft (Fin n))
-    (MonoidHom.id _) fun _ ↦ rfl).comp monomialFactors.symm.toMonoidHom
+  (WreathProduct.map (v.powChar (Multiplicative.ofAdd 1))).comp
+    wreathProductMulEquivMonomialGL.symm.toMonoidHom
 
 /-- The Iwahori–Weyl coordinates on a diagonal times a permutation matrix. -/
 @[simp]
@@ -131,13 +56,43 @@ theorem monomialToIwahoriWeyl_apply (d : Fin n → Kˣ) (σ : Perm (Fin n)) :
         ⟨GeneralLinearGroup.diagonal d * permutationGL σ,
           diagGL_mul_permutationGL_mem_monomialGL d σ⟩ =
       ⟨fun i ↦ Multiplicative.ofAdd (-v.ord (d i : K)), σ⟩ := by
-  rw [← monomialFactors_apply d σ, monomialToIwahoriWeyl, MonoidHom.comp_apply,
+  rw [← wreathProductMulEquivMonomialGL_apply d σ, monomialToIwahoriWeyl, MonoidHom.comp_apply,
     MulEquiv.coe_toMonoidHom, MulEquiv.symm_apply_apply]
   apply SemidirectProduct.ext
   · funext i
     apply Multiplicative.toAdd.injective
-    simp [MonoidHom.compLeft, Valuation.ord_def]
-  · rfl
+    simp [WreathProduct.map_left, Valuation.ord_def]
+  · exact WreathProduct.map_right _ _
+
+/-- The Iwahori–Weyl coordinates of a diagonal matrix are a pure translation. -/
+@[simp]
+theorem monomialToIwahoriWeyl_diagGL (d : Fin n → Kˣ) :
+    monomialToIwahoriWeyl v ⟨GeneralLinearGroup.diagonal d, diagGL_mem_monomialGL d⟩ =
+      SemidirectProduct.inl (fun i ↦ Multiplicative.ofAdd (-v.ord (d i : K))) := by
+  have h : (⟨GeneralLinearGroup.diagonal d * permutationGL 1,
+      diagGL_mul_permutationGL_mem_monomialGL d 1⟩ : monomialGL K n) =
+      ⟨GeneralLinearGroup.diagonal d, diagGL_mem_monomialGL d⟩ := by
+    apply Subtype.ext
+    change GeneralLinearGroup.diagonal d * permutationGL 1 = GeneralLinearGroup.diagonal d
+    rw [map_one, mul_one]
+  rw [← h, monomialToIwahoriWeyl_apply]
+  rfl
+
+/-- The Iwahori–Weyl coordinates of a permutation matrix are a pure permutation. -/
+@[simp]
+theorem monomialToIwahoriWeyl_permutationMonomialGL (σ : Perm (Fin n)) :
+    monomialToIwahoriWeyl v (permutationMonomialGL K n σ) = SemidirectProduct.inr σ := by
+  have h : (⟨GeneralLinearGroup.diagonal (1 : Fin n → Kˣ) * permutationGL σ,
+      diagGL_mul_permutationGL_mem_monomialGL 1 σ⟩ : monomialGL K n) =
+      permutationMonomialGL K n σ := by
+    apply Subtype.ext
+    change GeneralLinearGroup.diagonal (1 : Fin n → Kˣ) * permutationGL σ =
+      (permutationMonomialGL K n σ : GL (Fin n) K)
+    rw [coe_permutationMonomialGL, map_one, one_mul]
+  rw [← h, monomialToIwahoriWeyl_apply]
+  refine SemidirectProduct.ext (funext fun i ↦ ?_) rfl
+  change Multiplicative.ofAdd (-v.ord (1 : K)) = 1
+  simp
 
 /-- A monomial matrix lies in the kernel exactly when it is diagonal and all its diagonal
 entries lie in the units of the valuation ring. -/
@@ -158,13 +113,6 @@ theorem mem_ker_monomialToIwahoriWeyl_iff (g : monomialGL K n) :
         GeneralLinearGroup.diagonal e * permutationGL 1 := by simpa using h
     obtain ⟨rfl, rfl⟩ := diagGL_mul_permutationGL_inj.mp h'
     exact ⟨funext fun i ↦ by simp [(v.mem_unitGroup_iff_ord_eq_zero (d i)).mp (he i)], rfl⟩
-
-/-- The standard lift of an Iwahori–Weyl element is a monomial matrix. -/
-theorem iwahoriWeylLift_mem_monomialGL (u : Kˣ)
-    (w : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin n)) (Fin n)) :
-    iwahoriWeylLift u w ∈ monomialGL K n := by
-  rw [iwahoriWeylLift_apply]
-  exact diagGL_mul_permutationGL_mem_monomialGL _ _
 
 /-- For a uniformizer of order one, the standard monomial lift has the prescribed
 Iwahori–Weyl coordinates. -/
@@ -218,7 +166,7 @@ theorem monomialQuotientMulEquivIwahoriWeyl_mk (hv : Function.Surjective v)
     (g : monomialGL K n) :
     monomialQuotientMulEquivIwahoriWeyl v n hv (QuotientGroup.mk g) =
       monomialToIwahoriWeyl v g :=
-  (rfl)
+  TauCeti.QuotientGroup.quotientKerEquivOfSurjective_apply_mk _ _ g
 
 /-- Monomial representatives of the same Iwahori–Weyl element define the same Iwahori
 double coset. -/
@@ -260,4 +208,4 @@ theorem iwahoriWeylToDoubleCoset_monomialToIwahoriWeyl (hv : Function.Surjective
     doubleCoset_eq_of_monomialToIwahoriWeyl_eq v
       (monomialToIwahoriWeyl_surjective v hv (monomialToIwahoriWeyl v g)).choose_spec
 
-end TauCeti.GeneralLinear
+end Valuation
