@@ -66,7 +66,7 @@ collapse maps followed by the continuation map along `φ`, therefore does not de
 
 The parametrized chain system is an input here, as the continuation chain systems are for the
 continuation maps: this file does not construct fundamental chains of the parametrized spaces. With
-coefficients in a ring whose only unit is `1`, such as `ZMod 2`, and along smooth Morse–Smale
+coefficients in a ring whose only unit is `1`, such as `ZMod 2`, and along `C¹` Morse–Smale
 homotopies with Morse–Smale ends, they are constructed in
 `TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Parametrized.Representing`.
 

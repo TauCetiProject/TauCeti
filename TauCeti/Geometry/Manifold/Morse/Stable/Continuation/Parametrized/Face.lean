@@ -80,15 +80,15 @@ faces at the source and at the target are the closures of their unbroken configu
 configuration is a composite at its first or last break whose second or first factor is then a
 limit of unbroken configurations, and a configuration at an end with both half-trajectories unbroken
 lies in the interior of that end. That the parametrized spaces are the closures of their unbroken
-configurations is a gluing theorem for the parametrized continuation trajectories, proved along a
-smooth Morse–Smale homotopy with Morse–Smale ends in
-`TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Parametrized.Dense`.
+configurations is proved along Morse–Smale homotopies with Morse–Smale ends in
+`TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Parametrized.Dense`: by gluing along a smooth
+homotopy, and from the collars of the boundaries along a homotopy of class `C¹`.
 
 With the unbroken trajectories, the unbroken continuation configurations and the unbroken
 parametrized configurations as interiors, these facts supply the face hypotheses `hj₀j`, `hj₁j`,
 `hκHj`, `hκH'j`, the disjointness hypotheses `hV₀κH`, `hV₀κH'`, `hV₁κH`, `hV₁κH'`, `hUj₀`, `hUj₁`,
 `hUκH`, `hUκH'`, `hU'j₀`, `hU'j₁`, `hU'κH`, `hU'κH'`, and the density hypothesis `hU` up to that
-gluing theorem, of `TauCeti.ParametrizedChainSystem.exists_isRepresenting_of_subsingleton_units` for
+density, of `TauCeti.ParametrizedChainSystem.exists_isRepresenting_of_subsingleton_units` for
 the parametrized spaces; the disjointness hypotheses `hV₀j₁` and `hV₁j₀` are
 `TauCeti.IsAdaptedPseudoGradient.disjoint_range_morseParametrizedSpaceIncl_zero_one`. The charts
 and collars of the boundaries are in

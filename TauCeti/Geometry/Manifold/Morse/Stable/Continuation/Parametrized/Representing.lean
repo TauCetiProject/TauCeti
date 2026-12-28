@@ -18,7 +18,7 @@ import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Rigid
 
 Let `X₀` and `X₁` be Morse–Smale pseudo-gradients adapted to Morse functions `f₀` on `M` and `f₁`
 on `M'`, compact boundaryless manifolds, and let `Φ : [0, 1] × M → M'` be a homotopy agreeing on
-`[0, 1] × M` with a smooth family `Ψ : ℝ → M → M'` which is Morse–Smale as a homotopy
+`[0, 1] × M` with a `C¹` family `Ψ : ℝ → M → M'` which is Morse–Smale as a homotopy
 (`TauCeti.IsAdaptedPseudoGradient.IsParametrizedMorseSmaleMap`) and whose ends `Ψ 0` and `Ψ 1` are
 Morse–Smale maps. Record broken half-trajectories on countably many levels `c₀` of `f₀` and `c₁` of
 `f₁` that avoid the critical values and are dense between them. For a critical point `x` of `f₀`
@@ -356,7 +356,6 @@ variable
   (hdense₀ : ∀ x y : criticalPoints 𝓘(ℝ, E) f₀, Ioo (f₀ y) (f₀ x) ⊆ closure (range c₀))
   (hdense₁ : ∀ x y : criticalPoints 𝓘(ℝ, E') f₁, Ioo (f₁ y) (f₁ x) ⊆ closure (range c₁))
 
-omit [Countable ι] in
 include h hΨΦ h0 h1 h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ in
 /-- The interiors of the faces, the unbroken continuation configurations at the two ends and the
 configurations broken exactly once, are dense in the boundary of a parametrized space, written as
@@ -364,7 +363,7 @@ the complement of the unbroken configurations, in the form of the hypothesis `hU
 `TauCeti.ParametrizedChainSystem.exists_isRepresenting_of_subsingleton_units`, with the indices of
 the critical points at which the faces break. -/
 private theorem dense_setOf_mem_range
-    (hΨ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') ∞ (uncurry Ψ))
+    (hΨ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') 1 (uncurry Ψ))
     (x : criticalPoints 𝓘(ℝ, E) f₀) (r : criticalPoints 𝓘(ℝ, E') f₁) :
     Dense {a : ↥(range (Subtype.val :
         ↥(hX₀.morseParametrizedSpaceBoundary Φ hX₁ hf₁ c₀ c₁ x r)ᶜ →
@@ -414,7 +413,7 @@ private theorem dense_setOf_mem_range
 
 section Representing
 
-variable (hΨ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') ∞ (uncurry Ψ))
+variable (hΨ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') 1 (uncurry Ψ))
   [Fintype (criticalPoints 𝓘(ℝ, E) f₀)] [Fintype (criticalPoints 𝓘(ℝ, E') f₁)] (k : Type)
   [CommRing k] [Subsingleton kˣ]
 
@@ -625,8 +624,8 @@ private theorem exists_isRepresenting_of_isFundamentalClassRel
   · exact fun _ _ _ ↦ finrank_euclideanSpace_fin
   -- `hcol`
   · exact fun x r _ ↦ (hjB x r).symm ▸
-      h.isCollared_morseParametrizedSpaceBoundary hΨΦ h0 h1 h₀ h₁ hf₀ (hΨ.of_le (by simp)) hc₀ hc₁
-        (hdense₀ x) fun w ↦ hdense₁ w r
+      h.isCollared_morseParametrizedSpaceBoundary hΨΦ h0 h1 h₀ h₁ hf₀ hΨ hc₀ hc₁ (hdense₀ x)
+        fun w ↦ hdense₁ w r
   -- `hθ`
   · exact fun x r _ ↦ (isFundamentalClassRel_compl_range_iff _).1 (hθ x r)
   -- `hκH`
@@ -776,7 +775,6 @@ private theorem exists_isRepresenting_compl_range :
           (fun (x : criticalPoints 𝓘(ℝ, E) f₀) (r : criticalPoints 𝓘(ℝ, E') f₁) ↦
             hX₀.morseParametrizedSpaceIncl Φ hX₁ hf₁ c₀ c₁ 1 x r) T₀ T₁,
         η.IsRepresenting A θ := by
-  have hΨ₁ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') 1 (uncurry Ψ) := hΨ.of_le (by simp)
   -- The charts on the unbroken trajectories of `X₀`, on the unbroken configurations and on the
   -- boundaries of the parametrized spaces.
   let (x y : criticalPoints 𝓘(ℝ, E) f₀) : ChartedSpace (EuclideanSpace ℝ
@@ -788,7 +786,7 @@ private theorem exists_isRepresenting_compl_range :
       (EuclideanSpace ℝ (Fin ((manifoldMorseIndex 𝓘(ℝ, E) f₀ x : ℤ) -
         manifoldMorseIndex 𝓘(ℝ, E') f₁ r + 1).toNat))
       ↥(hX₀.morseParametrizedSpaceBoundary Φ hX₁ hf₁ c₀ c₁ x r)ᶜ :=
-    (h.nonempty_chartedSpace_compl_morseParametrizedSpaceBoundary hΨΦ hf₀ hΨ₁ hf₁ c₀ c₁
+    (h.nonempty_chartedSpace_compl_morseParametrizedSpaceBoundary hΨΦ hf₀ hΨ hf₁ c₀ c₁
       (p := x) (r := r) fun _ ↦ by omega).some
   let (x : criticalPoints 𝓘(ℝ, E) f₀) (r : criticalPoints 𝓘(ℝ, E') f₁) : ChartedSpace
       (EuclideanSpace ℝ (Fin ((manifoldMorseIndex 𝓘(ℝ, E) f₀ x : ℤ) -
@@ -796,11 +794,11 @@ private theorem exists_isRepresenting_compl_range :
       ↥(range (Subtype.val : ↥(hX₀.morseParametrizedSpaceBoundary Φ hX₁ hf₁ c₀ c₁ x r)ᶜ →
         TopCat.of (hX₀.morseParametrizedSpace Φ hX₁ hf₁ c₀ c₁ x r)))ᶜ := by
     rw [compl_range_subtypeVal_compl]
-    exact (h.nonempty_chartedSpace_morseParametrizedSpaceBoundary hΨΦ h0 h1 h₀ h₁ hf₀ hΨ₁ hc₀ hc₁
+    exact (h.nonempty_chartedSpace_morseParametrizedSpaceBoundary hΨΦ h0 h1 h₀ h₁ hf₀ hΨ hc₀ hc₁
       (hdense₀ x) (fun w ↦ hdense₁ w r) fun _ ↦ by omega).some
   -- The fundamental classes relative to the boundaries.
   choose θ hθ using fun x r ↦ (existsUnique_isFundamentalClassRel_of_compl_range_eq h hΨΦ h0 h1 h₀
-    h₁ hf₀ hc₀ hc₁ hΨ₁ k (hdense₀ x) (fun w ↦ hdense₁ w r) (hA x r)).exists
+    h₁ hf₀ hc₀ hc₁ hΨ k (hdense₀ x) (fun w ↦ hdense₁ w r) (hA x r)).exists
   exact ⟨θ, hθ, exists_isRepresenting_of_isFundamentalClassRel h hΨΦ h0 h1 h₀ h₁ hf₀ hc₀ hc₁ hdense₀
     hdense₁ hΨ k hB₀ hμ₀ hS₀ hB₁ hμ₁ hS₁ hC₀ hν₀ hT₀ hC₁ hν₁ hT₁ hA hθ⟩
 
@@ -883,8 +881,8 @@ include h hΨΦ h0 h1 h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ hΨ hμ₀
   hT₁ in
 /-- **Representing parametrized chain systems of the Morse parametrized spaces.** Let `X₀` and `X₁`
 be Morse–Smale pseudo-gradients adapted to Morse functions `f₀` on `M` and `f₁` on `M'`, and let
-`Φ : [0, 1] × M → M'` agree on `[0, 1] × M` with a smooth Morse–Smale homotopy `Ψ` whose ends
-`Ψ 0` and `Ψ 1` are Morse–Smale maps. Record broken half-trajectories on countably many levels
+`Φ : [0, 1] × M → M'` agree on `[0, 1] × M` with a Morse–Smale homotopy `Ψ` of class `C¹` whose
+ends `Ψ 0` and `Ψ 1` are Morse–Smale maps. Record broken half-trajectories on countably many levels
 `c₀` and `c₁` that avoid the critical values and are dense between them. Let `k` be a commutative
 ring whose only unit is `1`, such as `ZMod 2`, let `S₀` and `S₁` be twisting chain systems on the
 trajectory spaces of `X₀` and of `X₁`, and `T₀` and `T₁` continuation chain systems from `S₀` to
