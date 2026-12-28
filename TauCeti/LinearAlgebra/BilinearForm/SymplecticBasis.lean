@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 public import Mathlib.LinearAlgebra.SymplecticGroup
 import TauCeti.LinearAlgebra.BilinearForm.LinearIndependent
+import TauCeti.LinearAlgebra.BilinearForm.Modular
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.BilinearForm.Restrict
 import TauCeti.LinearAlgebra.Dimension.Basis
@@ -284,25 +285,9 @@ theorem isCompl_span_range_orthogonal_of_apply_eq_J [Finite κ] (B : BilinForm R
     (hv : ∀ x y, B (v x) (v y) = Matrix.J κ R x y) :
     IsCompl (span R (Set.range v)) (B.orthogonal (span R (Set.range v))) := by
   have := Fintype.ofFinite κ
-  -- Pairing `v y` with `∑ x, c x • v x` gives the `y`-entry of `J *ᵥ c`.
-  have hpair (c : κ ⊕ κ → R) (y : κ ⊕ κ) : B (v y) (∑ x, c x • v x) = (Matrix.J κ R *ᵥ c) y := by
-    simp [hv, Matrix.mulVec, dotProduct, mul_comm]
-  refine ⟨disjoint_iff_inf_le.2 fun u ⟨hu, hu'⟩ => ?_,
-    codisjoint_iff.2 (eq_top_iff.2 fun u _ => ?_)⟩
-  · obtain ⟨c, rfl⟩ := (mem_span_range_iff_exists_fun R).1 hu
-    have h0 : Matrix.J κ R *ᵥ c = 0 := funext fun y => by
-      rw [← hpair]
-      exact mem_orthogonal_span_range_iff.1 hu' y
-    have hc : c = 0 := by
-      simpa [Matrix.mulVec_mulVec, Matrix.J_squared, Matrix.neg_mulVec] using
-        congrArg (Matrix.J κ R *ᵥ ·) h0
-    simp [hc]
-  · -- The component of `u` in the span of `v` is `∑ x, c x • v x` with `J *ᵥ c = (B (v y) u)_y`.
-    set c : κ ⊕ κ → R := -(Matrix.J κ R *ᵥ fun y => B (v y) u)
-    refine mem_sup.2 ⟨∑ x, c x • v x, (mem_span_range_iff_exists_fun R).2 ⟨c, rfl⟩,
-      u - ∑ x, c x • v x, mem_orthogonal_span_range_iff.2 fun y => ?_, add_sub_cancel _ _⟩
-    rw [map_sub, hpair]
-    simp [c, Matrix.mulVec_neg, Matrix.mulVec_mulVec, Matrix.J_squared, Matrix.neg_mulVec]
+  -- The span of `v` is unimodular, since `J` has unit determinant, so it splits off.
+  exact (isModular_restrict_span_range (one_mem _) (fun x y => by rw [one_mul, hv])
+    (Matrix.isUnit_det_J κ R)).isCompl_orthogonal (one_mem _) fun _ _ => one_dvd _
 
 /-- **Adjoining a symplectic family to a symplectic basis of its orthogonal complement gives a
 symplectic basis.** Let `B` be reflexive. If the Gram matrix of `v` is `Matrix.J` and `c` is a
@@ -324,25 +309,14 @@ theorem IsRefl.exists_basis_toMatrix_eq_J_of_basis_orthogonal_span_range [Fintyp
   have hdd (x y) : B (d x) (d y) = Matrix.J (κ ⊕ ι) R x y := by
     rcases x with (x | x) | (x | x) <;> rcases y with (y | y) | (y | y) <;>
       simp [hd, hv, hc, hvc, hcv, Matrix.J, Matrix.one_apply]
-  -- The family `d` spans: the span of `v` and its orthogonal complement, which is spanned by
-  -- `c`, are complementary.
-  have hsp : ⊤ ≤ span R (Set.range d) := by
-    rw [← (B.isCompl_span_range_orthogonal_of_apply_eq_J hv).sup_eq_top, sup_le_iff]
-    constructor
-    · refine span_le.2 ?_
-      rintro _ ⟨x | x, rfl⟩
-      · exact subset_span ⟨.inl (.inl x), rfl⟩
-      · exact subset_span ⟨.inr (.inl x), rfl⟩
-    · have h := congrArg (map (B.orthogonal (span R (Set.range v))).subtype) c.span_eq
-      rw [map_span, Submodule.map_top, range_subtype, ← Set.range_comp] at h
-      rw [← h]
-      refine span_le.2 ?_
-      rintro _ ⟨x | x, rfl⟩
-      · exact subset_span ⟨.inl (.inr x), rfl⟩
-      · exact subset_span ⟨.inr (.inr x), rfl⟩
-  have hli : LinearIndependent R d := B.linearIndependent_of_apply_eq_J hdd
-  refine ⟨Basis.mk hli hsp, Matrix.ext fun x y => ?_, Basis.coe_mk hli hsp⟩
-  rw [toMatrix_apply, Basis.coe_mk, hdd]
+  -- Combine a basis of the span of `v` with `c` along the splitting `span v ⊕ (span v)ᗮ`.
+  set b := (((Basis.span (B.linearIndependent_of_apply_eq_J hv)).prod c).map
+    (prodEquivOfIsCompl _ _ (B.isCompl_span_range_orthogonal_of_apply_eq_J hv))).reindex
+      (Equiv.sumSumSumComm κ κ ι ι)
+  have hb : ⇑b = d := by
+    ext ((x | x) | (x | x)) <;> simp [b, hd, Basis.span_apply, Equiv.sumSumSumComm]
+  refine ⟨b, Matrix.ext fun x y => ?_, hb⟩
+  rw [toMatrix_apply, hb, hdd]
 
 /-- **Adjoining a hyperbolic pair to a symplectic basis of the orthogonal complement of its span
 gives a symplectic basis.** The new basis puts `e` and `f` in the positions `inl 0` and `inr 0`
@@ -363,7 +337,8 @@ theorem IsAlt.exists_basis_apply_eq_J_of_basis_orthogonal_span_pair (hB : B.IsAl
   have hspan : span R (Set.range w) = span R {e, f} := by
     rw [Set.Sum.elim_range, Set.range_const, Set.range_const, Set.singleton_union]
   obtain ⟨b, hb, hbd⟩ := hB.isRefl.exists_basis_toMatrix_eq_J_of_basis_orthogonal_span_range hw
-    (c.map (LinearEquiv.ofEq _ _ (by rw [hspan]))) hc
+    (c.map (LinearEquiv.ofEq _ _ (by rw [hspan])))
+    (fun x y => by simp only [Basis.map_apply, LinearEquiv.coe_ofEq_apply, hc])
   -- Reindex along `Unit ⊕ Fin m ≃ Fin (m + 1)`, sending `inl ()` to `0` and `inr a` to `a.succ`.
   set σ : Unit ⊕ Fin m ≃ Fin (m + 1) :=
     ((Equiv.sumComm _ _).trans (Equiv.optionEquivSumPUnit (Fin m)).symm).trans
