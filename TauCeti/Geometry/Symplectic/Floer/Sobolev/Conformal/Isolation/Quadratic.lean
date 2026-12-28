@@ -126,20 +126,12 @@ theorem eventually_eqOn_of_injective_floerConformalSobolevOperator (hρ : IsWeig
       A * ‖(w k - u) z‖ * ‖jet ρ (w k - u) z‖) :
     ∀ᶠ k in l, EqOn (w k) u U := by
   -- This is the isolation of `((), u)` for the constant family of data over a point.
-  have hop : (ω.floerConformalSobolevOperator U ρ J Ks Kt u).coprod
-      (ω.floerParameterOperator U (fun _ : Unit ↦ J) (fun _ ↦ Ks) (fun _ ↦ Kt) u ()) =
-        (ω.floerConformalSobolevOperator U ρ J Ks Kt u).comp
-          (ContinuousLinearMap.fst ℝ _ Unit) := by
-    ext x <;> simp
   refine (ω.eventually_eq_and_eqOn_of_injective_floerConformalSobolevOperator_coprod
     (J := fun _ : Unit ↦ J) (Ks := fun _ ↦ Ks) (Kt := fun _ ↦ Kt) (p := ()) (q := fun _ ↦ ())
     (L := ∅) hρ hmem hu hM (ω.memLp_floerParameterDeriv_const J Ks Kt u () 2 _)
-    ?_ ?_ hw hwj .empty (by simp) fun ε hε ↦ ?_).mono fun _ h ↦ h.2
-  · rw [hop]
-    exact hinj.comp Prod.fst_injective
-  · rw [hop, ContinuousLinearMap.coe_comp, ContinuousLinearMap.coe_fst',
-      Prod.fst_surjective.range_comp]
-    exact hclosed
+    (ω.injective_coprod_floerParameterOperator_const J Ks Kt u () hinj)
+    (by rw [range_coprod_floerParameterOperator_const]; exact hclosed) hw hwj .empty (by simp)
+    fun ε hε ↦ ?_).mono fun _ h ↦ h.2
   -- Uniform closeness makes the quadratic estimate a small multiple of the jet.
   filter_upwards [hquad, Metric.tendstoUniformlyOn_iff.1 hwu (ε / (|A| + 1)) (by positivity)]
     with k hq hk z hz

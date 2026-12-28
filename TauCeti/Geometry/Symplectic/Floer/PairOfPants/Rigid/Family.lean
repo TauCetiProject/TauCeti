@@ -141,8 +141,25 @@ theorem floerPairOfPantsExtendedOperator_def (ω : SymplecticForm V)
         (fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x Complex.I) u p) :=
   (rfl)
 
+/-- The extended operator sends `(ξ, μ)` to `D_{p,u} ξ + S μ`. -/
+@[simp]
+theorem floerPairOfPantsExtendedOperator_apply (ω : SymplecticForm V)
+    (K : P → ℂ → V → ℂ →L[ℝ] ℝ) (J : P → ℝ × ℝ → V → AlmostComplexStructure V) (p : P)
+    (u : ℝ × ℝ → V) (x : H1 V thricePuncturedSphereReal cylindricalWeight × P) :
+    ω.floerPairOfPantsExtendedOperator K J p u x =
+      ω.floerConformalSobolevOperator thricePuncturedSphereReal cylindricalWeight
+          (fun z y ↦ (J p z y).toLinearMap.toContinuousLinearMap)
+          (fun z x ↦ K p (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ K p (Complex.equivRealProdCLM.symm z) x Complex.I) u x.1 +
+        ω.floerParameterOperator thricePuncturedSphereReal
+          (fun p z y ↦ (J p z y).toLinearMap.toContinuousLinearMap)
+          (fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x 1)
+          (fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x Complex.I) u p x.2 :=
+  (rfl)
+
 /-- The extended operator of a constant family of data is the linearized operator of the datum,
 applied to the first component. -/
+@[simp]
 theorem floerPairOfPantsExtendedOperator_const (ω : SymplecticForm V) (K : ℂ → V → ℂ →L[ℝ] ℝ)
     (J : ℝ × ℝ → V → AlmostComplexStructure V) (p : P) (u : ℝ × ℝ → V) :
     ω.floerPairOfPantsExtendedOperator (fun _ ↦ K) (fun _ ↦ J) p u =
@@ -151,8 +168,7 @@ theorem floerPairOfPantsExtendedOperator_const (ω : SymplecticForm V) (K : ℂ 
         (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u).comp
           (ContinuousLinearMap.fst ℝ _ P) := by
-  rw [floerPairOfPantsExtendedOperator_def, floerParameterOperator_const]
-  exact ContinuousLinearMap.ext fun x ↦ by simp
+  rw [floerPairOfPantsExtendedOperator_def, coprod_floerParameterOperator_const]
 
 omit [NormedAddCommGroup P] [NormedSpace ℝ P] in
 /-- The slice of `O × S` at a parameter `p ∈ O` contains `S`. -/
@@ -188,6 +204,21 @@ private theorem data_eq_of_notMem_truncation
   have hzζ := positiveEndChart_positiveEndCoord r
     (Puncture.ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz) r)
   rw [← hzζ, hJeq p hp r _ hζ, hJeq p' hp' r _ hζ]
+
+/-- Off the compact core the parameter derivative of the family vanishes, since there the data do
+not depend on the parameter. -/
+private theorem floerParameterDeriv_eq_zero_of_notMem_truncation (hO : IsOpen O)
+    (hKH : ∀ p ∈ O, ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+      K p w x = H q (q.endCoord w).im x • q.endAngularForm w)
+    (hJeq : ∀ p ∈ O, ∀ r, ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J p (positiveEndChart r ζ) = Je r ζ.2)
+    {p₀ : P} (hp₀ : p₀ ∈ O) (u : ℝ × ℝ → V) {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal)
+    (hzT : z ∉ Complex.equivRealProdCLM.symm ⁻¹' truncation (max T₀ 2)) :
+    ω.floerParameterDeriv (fun p z y ↦ (J p z y).toLinearMap.toContinuousLinearMap)
+      (fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x 1)
+      (fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x Complex.I) u p₀ z = 0 :=
+  ω.floerParameterDeriv_eq_zero u (Filter.mem_of_superset (hO.mem_nhds hp₀) fun q hq ↦ by
+    obtain ⟨hJq, hKq⟩ := data_eq_of_notMem_truncation hKH hJeq hq hp₀ hz hzT
+    exact ⟨by simp only [hJq], by simp only [hKq], by simp only [hKq]⟩)
 
 /-- **The linearized equation of the family, globally on `S`.** Let `w_k` be Floer pairs of pants at
 parameters `p_k → p₀` that converge to a Floer pair of pants `v` at `p₀` uniformly on `S`, with
@@ -266,17 +297,15 @@ private theorem forall_pos_eventually_norm_floerLinearization_add_le (hO : IsOpe
       (hξ.trans (min_le_left _ _)) ?_
     rw [fderiv_sub hdw (differentiableAt_of_mem_floerPairsOfPants hv hz), ← dist_eq_norm, dist_comm]
     exact (hdk z hzT).le
-  · rw [ω.floerParameterDeriv_eq_zero v (Filter.mem_of_superset (hO.mem_nhds hp₀) fun q hq ↦ ?_),
-      zero_apply, add_zero, indicator_of_notMem hzT, add_zero]
-    · refine (h₂ ⟨p k, hp k⟩ E a (w k) (hw k) z hz hzT
-        (hξ.trans ((min_le_right _ _).trans (min_le_left _ _)))).trans ?_
-      have hA : A * ‖(w k - v) z‖ ≤ ε := by
-        have h := hξ.trans ((min_le_right _ _).trans (min_le_right _ _))
-        rw [le_div_iff₀ (by positivity)] at h
-        nlinarith [le_abs_self A, norm_nonneg ((w k - v) z)]
-      gcongr
-    · obtain ⟨hJq, hKq⟩ := data_eq_of_notMem_truncation hKH hJeq hq hp₀ hz hzT
-      exact ⟨by simp only [hJq], by simp only [hKq], by simp only [hKq]⟩
+  · rw [floerParameterDeriv_eq_zero_of_notMem_truncation hO hKH hJeq hp₀ v hz hzT, zero_apply,
+      add_zero, indicator_of_notMem hzT, add_zero]
+    refine (h₂ ⟨p k, hp k⟩ E a (w k) (hw k) z hz hzT
+      (hξ.trans ((min_le_right _ _).trans (min_le_left _ _)))).trans ?_
+    have hA : A * ‖(w k - v) z‖ ≤ ε := by
+      have h := hξ.trans ((min_le_right _ _).trans (min_le_right _ _))
+      rw [le_div_iff₀ (by positivity)] at h
+      nlinarith [le_abs_self A, norm_nonneg ((w k - v) z)]
+    gcongr
 
 /-- **Regular rigid solutions of a family are isolated.** Let `O` be an open set of parameters in a
 Banach space `P`. For every `p ∈ O` let `K_p` be equal to `H_q(t) dt` beyond `T₀` on each end `q`,
@@ -366,13 +395,11 @@ theorem eventually_eq_and_eqOn_of_injective_floerPairOfPantsExtendedOperator
       (fun z hz ↦ contDiffAt_family hO hJ hp₀ (hcore hz) _)
       (fun z hz ↦ contDiffAt_family hO hKs hp₀ (hcore hz) _)
       (fun z hz ↦ contDiffAt_family hO hKt hp₀ (hcore hz) _)
-      (contDiffOn_one_of_mem_floerPairsOfPants hv) (fun z hz hzT ↦
-        ω.floerParameterDeriv_eq_zero v (Filter.mem_of_superset (hO.mem_nhds hp₀) fun q hq ↦ ?_)) 2)
+      (contDiffOn_one_of_mem_floerPairsOfPants hv)
+      (fun z hz hzT ↦ floerParameterDeriv_eq_zero_of_notMem_truncation hO hKH hJeq hp₀ v hz hzT) 2)
     hinj hclosed (fun k ↦ hs (hp k) (hw k)) hjet hL₀.measurableSet hL₀.measure_lt_top.ne
     fun ε hε ↦ forall_pos_eventually_norm_floerLinearization_add_le hO hKH hH hB hJeq hKs hKt hJ
       hp₀ hv hC hp hpp₀ hw hunif hdwv hε
-  obtain ⟨hJq, hKq⟩ := data_eq_of_notMem_truncation hKH hJeq hq hp₀ hz hzT
-  exact ⟨by simp only [hJq], by simp only [hKq], by simp only [hKq]⟩
 
 end Isolation
 

@@ -309,21 +309,6 @@ theorem exists_forall_norm_fderiv_le_of_isCompact_of_setLIntegral_floerEnergyDen
     tendsto_natCast_atTop_atTop
 
 omit [FiniteDimensional ℝ P] in
-/-- The Hamiltonian one-form of a family of perturbations is smooth in all variables. -/
-private theorem contDiffOn_hamiltonianOneForm_family (ω : SymplecticForm V) (hW : IsOpen W)
-    {n : WithTop ℕ∞} (hKs : ContDiffOn ℝ (n + 1) (uncurry (uncurry Ks)) (W ×ˢ univ))
-    (hKt : ContDiffOn ℝ (n + 1) (uncurry (uncurry Kt)) (W ×ˢ univ)) :
-    ContDiffOn ℝ n (fun q : (P × (ℝ × ℝ)) × V ↦
-      ω.hamiltonianOneForm (Ks q.1.1) (Kt q.1.1) q.1.2 q.2) (W ×ˢ univ) := by
-  have ha {m : WithTop ℕ∞} : ContDiff ℝ m fun q : P × ((ℝ × ℝ) × V) ↦ ((q.1, q.2.1), q.2.2) := by
-    fun_prop
-  exact (ω.contDiffOn_hamiltonianOneForm (Ks := Ks) (Kt := Kt)
-    ((hW.prod isOpen_univ).preimage (ha (m := 0)).continuous)
-    (hKs.comp ha.contDiffOn (mapsTo_preimage _ _))
-    (hKt.comp ha.contDiffOn (mapsTo_preimage _ _))).comp
-    (contDiff_fst.fst.prodMk (contDiff_fst.snd.prodMk contDiff_snd)).contDiffOn fun q hq ↦ hq
-
-omit [FiniteDimensional ℝ P] in
 /-- **Elliptic regularity at one parameter.** For a smooth family of data, `C¹` solutions of the
 Floer equation at a parameter are smooth. -/
 private theorem contDiffOn_of_isComplexLinearMap_perturbedFDeriv_family (ω : SymplecticForm V)
@@ -339,44 +324,6 @@ private theorem contDiffOn_of_isComplexLinearMap_perturbedFDeriv_family (ω : Sy
   exact ω.contDiffOn_of_isComplexLinearMap_perturbedFDeriv (J := J p) hU (hU.prod isOpen_univ)
     (hJ.comp_prodMap_prodMk_right hm) ((hKs.comp_prodMap_prodMk_right hm).of_le (by simp))
     ((hKt.comp_prodMap_prodMk_right hm).of_le (by simp)) (fun _ hz ↦ ⟨hz, mem_univ _⟩) hf hfl
-
-omit [FiniteDimensional ℝ P] in
-/-- **Lower semicontinuity of the energy for a family of data.** If parameters `p_n → p₀` and `C¹`
-maps `u_n → v` in `C¹`, locally uniformly on `U`, then the energy of `v` at `p₀` over a measurable
-`S ⊆ U` is at most the `liminf` of the energies of `u_n` at `p_n`. -/
-private theorem setLIntegral_floerEnergyDensity_le_liminf_family (ω : SymplecticForm V)
-    (hW : IsOpen W) {C : Set P} {U : Set (ℝ × ℝ)} (hU : IsOpen U) (hCU : C ×ˢ U ⊆ W)
-    (hKs : ContDiffOn ℝ 2 (uncurry (uncurry Ks)) (W ×ˢ univ))
-    (hKt : ContDiffOn ℝ 2 (uncurry (uncurry Kt)) (W ×ˢ univ)) {p : ℕ → P} (hp : ∀ n, p n ∈ C)
-    {p₀ : P} (hp₀ : p₀ ∈ C) (hpp₀ : Tendsto p atTop (𝓝 p₀)) {u : ℕ → ℝ × ℝ → V}
-    (hu : ∀ n, ContDiffOn ℝ 1 (u n) U) {v : ℝ × ℝ → V}
-    (hconv : TendstoLocallyUniformlyOn u v atTop U)
-    (hdconv : TendstoLocallyUniformlyOn (fun n ↦ fderiv ℝ (u n)) (fderiv ℝ v) atTop U)
-    {S : Set (ℝ × ℝ)} (hSU : S ⊆ U) (hS : MeasurableSet S) :
-    ∫⁻ z in S, ENNReal.ofReal (ω.floerEnergyDensity (Ks p₀) (Kt p₀) v z) ≤
-      liminf (fun n ↦ ∫⁻ z in S, ENNReal.ofReal
-        (ω.floerEnergyDensity (Ks (p n)) (Kt (p n)) (u n) z)) atTop := by
-  have hX := ω.contDiffOn_hamiltonianOneForm_family (Ks := Ks) (Kt := Kt) (n := 1) hW hKs hKt
-  have hm (n : ℕ) : MapsTo (Prod.mk (p n)) U W := fun _ hz ↦ hCU ⟨hp n, hz⟩
-  -- The energy densities converge pointwise.
-  have hlim (z : ℝ × ℝ) (hz : z ∈ S) : Tendsto (fun n ↦ ENNReal.ofReal
-      (ω.floerEnergyDensity (Ks (p n)) (Kt (p n)) (u n) z)) atTop
-        (𝓝 (ENNReal.ofReal (ω.floerEnergyDensity (Ks p₀) (Kt p₀) v z))) := by
-    refine ENNReal.tendsto_ofReal ?_
-    have hc := ω.continuousAt_apply_sub_stdComplexLine (y := (((p₀, z), v z), fderiv ℝ v z))
-      (L := fun q : ((P × (ℝ × ℝ)) × V) × (ℝ × ℝ →L[ℝ] V) ↦ q.2)
-      (X := (fun q : (P × (ℝ × ℝ)) × V ↦
-        ω.hamiltonianOneForm (Ks q.1.1) (Kt q.1.1) q.1.2 q.2) ∘ Prod.fst) continuousAt_snd
-      ((hX.continuousOn.continuousAt ((hW.prod isOpen_univ).mem_nhds
-        ⟨hCU ⟨hp₀, hSU hz⟩, mem_univ _⟩)).comp_of_eq continuousAt_fst rfl)
-    simpa only [floerEnergyDensity_def, perturbedFDeriv_eq_sub, Function.comp_def] using
-      hc.tendsto.comp (((hpp₀.prodMk_nhds tendsto_const_nhds).prodMk_nhds
-        (hconv.tendsto_at (hSU hz))).prodMk_nhds (hdconv.tendsto_at (hSU hz)))
-  rw [setLIntegral_congr_fun hS fun z hz ↦ ((hlim z hz).liminf_eq).symm]
-  exact lintegral_liminf_le' fun n ↦ (((ω.continuousOn_floerEnergyDensity hU (hu n)
-    ((hKs.of_le one_le_two).comp_prodMap_prodMk_right (hm n))
-    ((hKt.of_le one_le_two).comp_prodMap_prodMk_right (hm n))).aemeasurable
-      hU.measurableSet).ennreal_ofReal).mono_set hSU
 
 /-- **Compactness of Floer solutions for a family of data.** Let the perturbation
 `K_s ds + K_t dt` and `J(p, z, x)` be smooth on `W × V`, for an open set `W` of pairs `(p, z)` of a

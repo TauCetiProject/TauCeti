@@ -122,16 +122,14 @@ theorem eventually_eqOn_of_mem_floerPairsOfPants_of_injective_floerConformalSobo
       thricePuncturedSphereReal) :
     ∀ᶠ k in l, EqOn (w k) v thricePuncturedSphereReal := by
   -- This is the isolation of `((), v)` for the constant family of data over a point.
-  have hop := ω.floerPairOfPantsExtendedOperator_const K J () v
   refine (eventually_eq_and_eqOn_of_injective_floerPairOfPantsExtendedOperator
     (P := Unit) (K := fun _ ↦ K) (J := fun _ ↦ J) isOpen_univ (fun _ _ ↦ hKH) hH hB hJet
     (fun _ _ ↦ hJeq) hL hnd (hKs.comp_prodMap_snd univ) (hKt.comp_prodMap_snd univ)
     (hJ.comp_prodMap_snd univ) (mem_univ ()) hv ?_ ?_ (fun _ ↦ mem_univ _) tendsto_const_nhds hw hwv
     hdwv).mono fun _ h ↦ h.2
-  · rw [hop]
-    exact hinj.comp Prod.fst_injective
-  · rw [hop, ContinuousLinearMap.coe_comp, ContinuousLinearMap.coe_fst',
-      Prod.fst_surjective.range_comp]
+  · rw [floerPairOfPantsExtendedOperator_def]
+    exact ω.injective_coprod_floerParameterOperator_const _ _ _ v () hinj
+  · rw [floerPairOfPantsExtendedOperator_def, range_coprod_floerParameterOperator_const]
     exact hclosed
 
 end TauCeti.SymplecticForm

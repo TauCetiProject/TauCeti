@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Energy.Rigidity
 import TauCeti.Analysis.Complex.CauchyRiemann.Weak.Bootstrap
 import TauCeti.Geometry.Symplectic.Complex.Line
-import TauCeti.Topology.Algebra.Module.BilinearForm
+import TauCeti.Geometry.Symplectic.AlmostComplex.Topology
 
 /-!
 # Regularity of `C¹` pseudoholomorphic maps from the plane into a vector space
@@ -165,11 +165,8 @@ theorem exists_eq_const_of_isComplexLinearMap_of_lintegral_ne_top (ω : Symplect
       (ω (fderiv ℝ v w stdComplexLineReal) (fderiv ℝ v w stdComplexLineImag)) ≠ ⊤) :
     ∃ a, v = fun _ ↦ a := by
   -- Tameness on `K` bounds `‖dv‖²` by a multiple of the area density, so `‖dv‖²` is integrable.
-  obtain ⟨c, hc, hJc⟩ := hK.exists_pos_forall_mul_norm_sq_le
-    (b := fun x ↦ ((ContinuousLinearMap.compL ℝ V V ℝ).flip
-      (J₀ x).toLinearMap.toContinuousLinearMap).comp ω.toBilinForm.toContinuousBilinearMap)
-    (((ContinuousLinearMap.compL ℝ V V ℝ).flip.continuous.comp hJ₀.continuous).clm_comp
-      continuous_const).continuousOn (fun x hx v hv ↦ by simpa using htame x hx v hv)
+  obtain ⟨c, hc, _, -, hJc⟩ := ω.exists_pos_forall_mul_norm_sq_le_associatedBilinForm hK
+    hJ₀.continuous.continuousOn htame
   obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn hJ₀.continuous.continuousOn
   have hpt (w : ℝ × ℝ) : ENNReal.ofReal (‖fderiv ℝ v w‖ ^ 2) ≤ ENNReal.ofReal ((1 + M) ^ 2 / c) *
       ENNReal.ofReal (ω (fderiv ℝ v w stdComplexLineReal) (fderiv ℝ v w stdComplexLineImag)) := by
@@ -177,7 +174,7 @@ theorem exists_eq_const_of_isComplexLinearMap_of_lintegral_ne_top (ω : Symplect
     refine ENNReal.ofReal_le_ofReal ?_
     rw [div_mul_eq_mul_div, le_div_iff₀ hc, mul_comm]
     exact ω.mul_opNorm_sq_le_of_isComplexLinearMap hc
-      (fun a ↦ by simpa using hJc _ (hvK w) a)
+      (fun a ↦ by simpa using (hJc _ (hvK w) a).1)
       (fun a ↦ ContinuousLinearMap.le_of_opNorm_le _ (hM _ (hvK w)) a) (hCR w)
   have hint : Integrable fun w ↦ ‖fderiv ℝ v w‖ ^ 2 := by
     refine ⟨((hv.continuous_fderiv one_ne_zero).norm.pow 2).aestronglyMeasurable,
