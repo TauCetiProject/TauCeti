@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
-import Mathlib.Analysis.Complex.RealDeriv
 import Mathlib.Analysis.Complex.TaylorSeries
 import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Basic

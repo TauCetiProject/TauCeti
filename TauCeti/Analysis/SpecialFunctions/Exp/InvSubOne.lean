@@ -9,13 +9,11 @@ public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.Topology.Algebra.InfiniteSum.Defs
-import Mathlib.Analysis.Calculus.Deriv.Inv
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Order.Monotone.Union
 import TauCeti.Analysis.SpecialFunctions.Log.InvLog
+import TauCeti.Topology.ContinuousOn.PuncturedNhds
 
 /-!
 # The function `(exp t - 1)⁻¹`
@@ -104,10 +102,8 @@ theorem hasSum_mul_exp_neg_nat_succ_mul (a : ℝ) {t : ℝ} (ht : 0 < t) :
 theorem tendsto_one_div_sub_one_div_exp_sub_one_nhdsNE_zero :
     Tendsto (fun u => 1 / u - 1 / (exp u - 1)) (𝓝[≠] 0) (𝓝 (1 / 2)) := by
   -- substitute `t = e^u` in `1/log t - 1/(t - 1) → 1/2` as `t → 1`
-  have h : Tendsto exp (𝓝[≠] 0) (𝓝[≠] 1) :=
-    tendsto_nhdsWithin_iff.2 ⟨by
-      simpa using (continuous_exp.tendsto 0).mono_left nhdsWithin_le_nhds,
-      eventually_mem_nhdsWithin.mono fun u hu => (exp_eq_one_iff u).not.2 hu⟩
+  have h : Tendsto exp (𝓝[≠] 0) (𝓝[≠] 1) := by
+    simpa using continuous_exp.continuousAt.tendsto_nhdsNE (x := 0) exp_injective
   simpa [Function.comp_def] using TauCeti.tendsto_inv_log_sub_inv_sub_one_nhdsNE_one.comp h
 
 /-- For `u ≠ 0` the function `1/u - 1/(e^u - 1)` has a negative derivative, namely
@@ -136,9 +132,11 @@ private theorem exists_neg_hasDerivAt_one_div_sub_one_div_exp_sub_one {u : ℝ} 
   have h5 : (exp u - 1)⁻¹ + (exp u - 1)⁻¹ ^ 2 = exp u / (exp u - 1) ^ 2 := by
     field_simp
     ring
-  rw [h5, sub_neg_eq_add, neg_add_lt_iff_lt_add, add_zero, div_lt_iff₀ (by positivity),
-    inv_mul_eq_div, lt_div_iff₀ (by positivity), mul_comm]
-  exact h3
+  have h6 : exp u / (exp u - 1) ^ 2 < (u ^ 2)⁻¹ := by
+    rw [inv_eq_one_div, div_lt_div_iff₀ (by positivity) (by positivity)]
+    linarith
+  rw [h5]
+  linarith
 
 /-- The function `1/u - 1/(e^u - 1)`, extended by its limit `1/2` at `u = 0`, is strictly decreasing
 on `ℝ`. -/

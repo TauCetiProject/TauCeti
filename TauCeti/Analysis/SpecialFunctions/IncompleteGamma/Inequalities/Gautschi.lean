@@ -222,8 +222,10 @@ private theorem upperIncompleteGamma_lt_gautschi (ha : 0 < a) (ha1 : a < 1) (hc 
       rw [ofReal_zero, upperIncompleteGamma_zero_right (by simpa using ha), Gamma_ofReal,
         ofReal_re]
     have hc0 : c ≠ 0 := by linarith
-    rw [h0, neg_zero, Real.exp_zero, one_mul, zero_add, Real.zero_rpow ha.ne', sub_zero,
-      ← sub_add_cancel a 1, Real.rpow_add_one hc0, sub_add_cancel, hca]
+    have hcpow : c ^ a = a * Real.Gamma a * c := by
+      simpa [hca] using Real.rpow_add_one hc0 (a - 1)
+    simp only [h0, neg_zero, Real.exp_zero, one_mul, zero_add, Real.zero_rpow ha.ne', sub_zero,
+      hcpow]
     field_simp
     simp
   · have h1 : 0 ≤ gautschiLog a c y := by

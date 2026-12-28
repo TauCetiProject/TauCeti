@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
-public import Mathlib.Analysis.Convex.Function
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Extend
 import Mathlib.Analysis.Convex.Deriv
@@ -14,6 +13,7 @@ import Mathlib.Analysis.Convex.Slope
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Order.Monotone.Union
 import TauCeti.Analysis.SpecialFunctions.Exp.InvSubOne
+import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 
 /-!
 # The function `log (u / (1 - exp (-u)))`
@@ -60,10 +60,9 @@ theorem hasDerivAt_log_div_one_sub_exp_neg {u : ℝ} (hu : u ≠ 0) :
 theorem continuous_log_div_one_sub_exp_neg : Continuous fun u => log (u / (1 - exp (-u))) := by
   refine continuous_iff_continuousAt.2 fun u => ?_
   rcases eq_or_ne u 0 with rfl | hu
-  · -- `(1 - e^{-u}) / u → 1` as `u → 0`, a derivative
+  · -- `(1 - e^{-u}) / u → 1` as `u → 0`
     have h : Tendsto (fun u => (1 - exp (-u)) / u) (𝓝[≠] 0) (𝓝 1) := by
-      have := hasDerivAt_iff_tendsto_slope_zero.1 ((hasDerivAt_neg (0 : ℝ)).exp.const_sub 1)
-      simpa [div_eq_inv_mul] using this
+      simpa [← neg_div, neg_sub] using (tendsto_exp_mul_sub_one_div (-1)).neg
     have h2 := (h.inv₀ one_ne_zero).log (by simp)
     simp only [inv_div, inv_one, log_one] at h2
     exact continuousAt_iff_punctured_nhds.2 (by simpa using h2)
