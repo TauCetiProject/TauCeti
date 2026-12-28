@@ -45,6 +45,8 @@ the sphere of radius `10` and one of the sphere of radius `80`, each at scale `1
 
 ## Main results
 
+* `MeasureTheory.Measure.tendsto_radiusTail_atTop`: the tail moment tends to `0` when the moment is
+  finite.
 * `TauCeti.Probability.IsPoissonRandomMeasure.measure_renormEvent`: the renormalisation event has
   probability `π(α)` at every point, for every Poisson random measure with the given intensity.
 * `MeasureTheory.Measure.renormProb_ten_mul_le`: the renormalisation inequality.
@@ -65,9 +67,9 @@ the sphere of radius `10` and one of the sphere of radius `80`, each at scale `1
 
 public section
 
-open MeasureTheory Metric Module ProbabilityTheory Set TauCeti.Probability
+open Filter MeasureTheory Metric Module ProbabilityTheory Set TauCeti.Probability
 
-open scoped ENNReal NNReal
+open scoped ENNReal NNReal Topology
 
 namespace MeasureTheory.Measure
 
@@ -83,6 +85,19 @@ theorem radiusTail_def (ν : Measure ℝ) (d : ℕ) (α : ℝ) :
 /-- The tail moment decreases with the threshold. -/
 theorem radiusTail_antitone (ν : Measure ℝ) (d : ℕ) : Antitone (ν.radiusTail d) :=
   fun _ _ h ↦ lintegral_mono_set (Ici_subset_Ici.2 h)
+
+/-- The tail moment tends to `0` as the threshold grows, when the whole moment is finite. -/
+theorem tendsto_radiusTail_atTop {ν : Measure ℝ} {d : ℕ}
+    (h : ∫⁻ ρ, ENNReal.ofReal ρ ^ d ∂ν ≠ ∞) : Tendsto (ν.radiusTail d) atTop (𝓝 0) := by
+  have := isFiniteMeasure_withDensity h
+  have ht (α : ℝ) : ν.radiusTail d α = ν.withDensity (fun ρ ↦ ENNReal.ofReal ρ ^ d) (Ici α) := by
+    rw [radiusTail_def, withDensity_apply _ measurableSet_Ici]
+  simp_rw [funext ht]
+  have hI := tendsto_measure_iInter_atTop
+    (μ := ν.withDensity fun ρ ↦ ENNReal.ofReal ρ ^ d) (s := Ici)
+    (fun _ ↦ measurableSet_Ici.nullMeasurableSet) antitone_Ici ⟨0, measure_ne_top _ _⟩
+  rwa [eq_empty_of_forall_notMem fun x hx ↦ (lt_add_one x).not_ge (mem_iInter.1 hx (x + 1)),
+    measure_empty] at hI
 
 /-! ### The probability of the renormalisation event -/
 
@@ -110,6 +125,12 @@ theorem renormProb_le_one (m : Measure E) [SigmaFinite m] (γ : ℝ≥0) (ν : M
 theorem renormProb_ne_top (m : Measure E) [SigmaFinite m] (γ : ℝ≥0) (ν : Measure ℝ) [SigmaFinite ν]
     (α : ℝ) : m.renormProb γ ν α ≠ ∞ :=
   ne_top_of_le_ne_top ENNReal.one_ne_top (renormProb_le_one m γ ν α)
+
+/-- The renormalisation event does not occur at a scale `α ≤ 0`. -/
+theorem renormProb_of_nonpos (m : Measure E) [SigmaFinite m] (γ : ℝ≥0) (ν : Measure ℝ)
+    [SigmaFinite ν] {α : ℝ} (hα : α ≤ 0) : m.renormProb γ ν α = 0 := by
+  rw [renormProb_def]
+  exact measure_mono_null (t := ∅) (fun μ hμ ↦ hα.not_gt (RenormEvent.pos hμ)) measure_empty
 
 /-- **The bound at a fixed scale.** The probability `π(α)` is at most the mean number of balls of
 positive radius centred in `ball 0 (10 * α)`. For a probability measure `ν` this is at most
@@ -288,8 +309,7 @@ theorem renormProb_ten_mul_le (m : Measure E) [m.IsAddHaarMeasure] (γ : ℝ≥0
     m.renormProb γ ν (10 * α) ≤ 3381 ^ finrank ℝ E * m.renormProb γ ν α ^ 2 +
       γ * m (ball 0 100) * ν.radiusTail (finrank ℝ E) α := by
   rcases le_or_gt α 0 with hα | hα
-  · rw [renormProb_def, measure_mono_null (t := ∅)
-      (fun μ hμ ↦ by linarith [RenormEvent.pos hμ]) measure_empty]
+  · rw [renormProb_of_nonpos m γ ν (by linarith)]
     exact zero_le
   obtain ⟨K₁, hK₁s, hcard₁, hK₁⟩ := TauCeti.exists_finset_subset_sphere_forall_dist_le
     (y := (0 : E)) (R := 10 * α) (by positivity) hα

@@ -379,6 +379,13 @@ theorem originCluster_eq_univ [PreconnectedSpace E] (h : μ.ballUnion = univ) :
     μ.originCluster = univ := by
   rw [originCluster_def, h, connectedComponentIn_univ, PreconnectedSpace.connectedComponent_eq_univ]
 
+/-- When the balls cover a nontrivial real normed space, the configuration percolates. -/
+theorem percolates_of_ballUnion_eq_univ {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [Nontrivial E] [MeasurableSpace E] {μ : Measure (E × ℝ)} (h : μ.ballUnion = univ) :
+    μ.Percolates := by
+  rw [percolates_iff, originCluster_eq_univ h]
+  exact NormedSpace.unbounded_univ ℝ E
+
 section Measurability
 
 variable [LocallyConnectedSpace E] [SecondCountableTopology E] [OpensMeasurableSpace E]
