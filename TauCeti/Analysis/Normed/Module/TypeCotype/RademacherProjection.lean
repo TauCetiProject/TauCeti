@@ -37,7 +37,7 @@ at the cost of the factor `exp (π L)`.
 
 A real space embeds isometrically into its Gaussian complexification, which has the same type
 constant. The bound therefore holds with the same constant over the reals
-(`cubeNorm_norm_rademacherProjection_le`), and it is at most `10 L exp (2 π L)`
+(`cubeNorm_norm_rademacherProjection_le`). The projection norm is also at most `10 L exp (2 π L)`
 (`cubeNorm_norm_rademacherProjection_le_mul_exp`). The qualitative statement for all exponents in
 `(1, ∞)` is `exists_uniform_rademacherProjection_bound_of_tau_lt_top`. The space `E` need not be
 complete.
