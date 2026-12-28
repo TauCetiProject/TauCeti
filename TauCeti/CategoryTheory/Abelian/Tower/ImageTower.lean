@@ -32,8 +32,9 @@ cokernel of the product–difference maps (`CategoryTheory.Functor.towerLim`,
 `0 ⟶ lim¹_s Q^s ⟶ lim¹_s A^s ⟶ lim_s RQ^s ⟶ 0`
 (Helle–Rognes, the sequence (3.1)), proved short exact in
 `TauCeti.CategoryTheory.Abelian.Tower.Boardman`; its first map is induced by the inclusion
-`Q ⟶ A` (`CategoryTheory.Functor.boardmanQι`), a monomorphism assembled from the inclusions of the
-image towers into the constant towers (`CategoryTheory.Functor.imageTowerι`).
+`Q ⟶ A` (`CategoryTheory.Functor.boardmanQι`), the monomorphism obtained by applying `lim` to the
+inclusions of the image towers into the constant towers (`CategoryTheory.Functor.imageTowerι`,
+assembled into `CategoryTheory.Functor.imageBitowerι`).
 
 We prove:
 
@@ -189,6 +190,24 @@ lemma imageBitower_map_succ (s : ℕ) :
     A.imageBitower.map (homOfLE (Nat.le_succ s)).op = A.imageTowerMap s :=
   ofOpSequence_map_homOfLE_succ _ _
 
+/-- The inclusions `imageTowerι` of the image towers `r ↦ Im^r A^s` into the constant towers
+`r ↦ A^s`, as a morphism of towers of towers. -/
+def imageBitowerι : A.imageBitower ⟶ A ⋙ Functor.const ℕᵒᵖ :=
+  NatTrans.ofOpSequence (fun s ↦ A.imageTowerι s) fun s ↦ by
+    rw [imageBitower_map_succ]
+    exact A.imageTowerMap_comp_imageTowerι s
+
+/-- The components of `imageBitowerι` are the inclusions `imageTowerι`. -/
+@[simp]
+lemma imageBitowerι_app (s : ℕ) : A.imageBitowerι.app (op s) = A.imageTowerι s :=
+  NatTrans.ofOpSequence_app _ _ _
+
+instance mono_imageBitowerι : Mono A.imageBitowerι :=
+  have (s : ℕᵒᵖ) : Mono (A.imageBitowerι.app s) := by
+    rw [← op_unop s, imageBitowerι_app]
+    exact A.mono_imageTowerι s.unop
+  NatTrans.mono_of_mono_app _
+
 variable [HasCountableProducts C]
 
 /-- Boardman's tower `s ↦ Q^s = lim_r Im^r A^s`, with the transitions induced by those of `A`. -/
@@ -226,25 +245,23 @@ lemma boardmanRQ_map_succ (s : ℕ) :
   -- As in `boardmanQ_map_succ`, the two sides differ only in their implicit source tower.
   rfl
 
-/-- The inclusion `Q ⟶ A` of Boardman's tower `Q^s = lim_r Im^r A^s` into `A`: at `s` it is `lim_r`
-of the inclusions `Im^r A^s ⟶ A^s`, followed by `lim_r A^s ≅ A^s`. -/
+/-- The inclusion `Q ⟶ A` of Boardman's tower `Q^s = lim_r Im^r A^s` into `A`: it is `lim_r` of
+the inclusions `imageBitowerι` of the image towers into the constant towers, followed by the
+isomorphisms `lim_r A^s ≅ A^s`. -/
 def boardmanQι : A.boardmanQ ⟶ A :=
-  NatTrans.ofOpSequence (fun s ↦ towerLimMap (A.imageTowerι s) ≫ (towerLimConstIso _).hom)
-    fun s ↦ by
-      have h := congrArg (· ≫ (towerLimConstIso (A.obj (op s))).hom)
-        (congrArg towerLimMap (A.imageTowerMap_comp_imageTowerι s))
-      simp only [towerLimMap_comp, Category.assoc,
-        towerLimMap_const_map_comp_towerLimConstIso_hom] at h
-      rw [boardmanQ_map_succ]
-      -- The objects `Q^s` of `boardmanQ` are the `lim_r Im^r A^s` only after unfolding
-      -- `boardmanQ`, so `rw` with `Category.assoc` fails on the goal, which is ill-typed at
-      -- reducible transparency; `h` and the goal agree up to that unfolding.
-      exact h.trans (Category.assoc _ _ _).symm
+  whiskerRight A.imageBitowerι (towerLimFunctor C) ≫ (compConstCompTowerLimFunctorIso A).hom
+
+/-- The inclusion `Q ⟶ A` is `lim_r` of the inclusion `imageBitowerι`, followed by the
+isomorphisms `lim_r A^s ≅ A^s`. -/
+lemma boardmanQι_def :
+    A.boardmanQι =
+      whiskerRight A.imageBitowerι (towerLimFunctor C) ≫ (compConstCompTowerLimFunctorIso A).hom :=
+  (rfl)
 
 @[simp]
 lemma boardmanQι_app (s : ℕ) :
-    A.boardmanQι.app (op s) = towerLimMap (A.imageTowerι s) ≫ (towerLimConstIso _).hom :=
-  (rfl)
+    A.boardmanQι.app (op s) = towerLimMap (A.imageTowerι s) ≫ (towerLimConstIso _).hom := by
+  simp [boardmanQι_def]
 
 /-- The component `Q^s ⟶ A^s` of the inclusion `Q ⟶ A` is the projection of `Q^s = lim_r Im^r A^s`
 to any term `Im^n A^s`, followed by the inclusion `Im^n A^s ⟶ A^s`. -/
@@ -384,14 +401,6 @@ lemma boardmanQObjIsoOfEpi_hom_eq_boardmanQι_app
     (boardmanQObjIsoOfEpi hA s).hom = A.boardmanQι.app (op s) := by
   rw [boardmanQObjIsoOfEpi, asIso_hom]
 
-/-- The isomorphism `Q^s ≅ A^s` is the projection `Q^s = lim_r Im^r A^s ⟶ Im^n A^s` to any term,
-followed by the inclusion `Im^n A^s ⟶ A^s`. -/
-@[reassoc]
-lemma boardmanQObjIsoOfEpi_hom (hA : ∀ n, Epi (A.map (homOfLE (Nat.le_succ n)).op)) (s n : ℕ) :
-    (boardmanQObjIsoOfEpi hA s).hom =
-      kernel.ι (A.imageTower s).towerDifference ≫ Pi.π _ n ≫ (A.towerImage s n).arrow := by
-  rw [boardmanQObjIsoOfEpi_hom_eq_boardmanQι_app, boardmanQι_app_eq]
-
 /-- If the transitions of `A` are epimorphisms, Boardman's tower `Q` is isomorphic to `A`, by the
 inclusion `Q ⟶ A`. -/
 def boardmanQIsoOfEpi (hA : ∀ n, Epi (A.map (homOfLE (Nat.le_succ n)).op)) : A.boardmanQ ≅ A :=
@@ -404,11 +413,6 @@ lemma boardmanQIsoOfEpi_hom (hA : ∀ n, Epi (A.map (homOfLE (Nat.le_succ n)).op
     (boardmanQIsoOfEpi hA).hom = A.boardmanQι := by
   ext s
   exact boardmanQObjIsoOfEpi_hom_eq_boardmanQι_app hA s.unop
-
-/-- The components of `boardmanQIsoOfEpi` are the isomorphisms `boardmanQObjIsoOfEpi`. -/
-lemma boardmanQIsoOfEpi_hom_app (hA : ∀ n, Epi (A.map (homOfLE (Nat.le_succ n)).op)) (s : ℕᵒᵖ) :
-    (boardmanQIsoOfEpi hA).hom.app s = (boardmanQObjIsoOfEpi hA s.unop).hom := by
-  rfl
 
 /-- The inverse components of `boardmanQIsoOfEpi` are the inverses of `boardmanQObjIsoOfEpi`. -/
 @[simp]

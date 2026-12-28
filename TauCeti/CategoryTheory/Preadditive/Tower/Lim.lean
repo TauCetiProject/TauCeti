@@ -51,7 +51,8 @@ eventually isomorphisms. None of this uses exactness of products.
   the constant tower on `A` has `lim ≅ A` and `lim¹ = 0`.
 * `CategoryTheory.Functor.towerLimFunctor`, `CategoryTheory.Functor.towerLimOneFunctor`: `lim`
   and `lim¹` as functors `(ℕᵒᵖ ⥤ C) ⥤ C`; `CategoryTheory.Functor.constCompTowerLimFunctorIso`:
-  `lim` of constant towers is the identity functor.
+  `lim` of constant towers is the identity functor, and
+  `CategoryTheory.Functor.compConstCompTowerLimFunctorIso` is its whiskering by a functor.
 * `CategoryTheory.Functor.isIso_towerDifference_comp_towerLimFunctor`: for a tower of towers
   `𝒯 : ℕᵒᵖ ⥤ ℕᵒᵖ ⥤ C`, if every tower `s ↦ 𝒯ₛᵣ` has invertible product–difference map, so does
   `s ↦ lim_r 𝒯ₛᵣ`.
@@ -393,6 +394,27 @@ lemma constCompTowerLimFunctorIso_inv_app [HasKernels C] (A : C) :
     (constCompTowerLimFunctorIso C).inv.app A = (towerLimConstIso A).inv :=
   (rfl)
 
+variable {C} in
+/-- For a functor `F : D ⥤ C`, the functor `d ↦ lim_r F(d)` of limits of the constant towers is
+isomorphic to `F`, by the isomorphisms `towerLimConstIso`. -/
+def compConstCompTowerLimFunctorIso [HasKernels C] {D : Type*} [Category* D] (F : D ⥤ C) :
+    (F ⋙ Functor.const ℕᵒᵖ) ⋙ towerLimFunctor C ≅ F :=
+  Functor.associator _ _ _ ≪≫ isoWhiskerLeft F (constCompTowerLimFunctorIso C) ≪≫ F.rightUnitor
+
+variable {C} in
+@[simp]
+lemma compConstCompTowerLimFunctorIso_hom_app [HasKernels C] {D : Type*} [Category* D]
+    (F : D ⥤ C) (d : D) :
+    (compConstCompTowerLimFunctorIso F).hom.app d = (towerLimConstIso (F.obj d)).hom := by
+  simp [compConstCompTowerLimFunctorIso]
+
+variable {C} in
+@[simp]
+lemma compConstCompTowerLimFunctorIso_inv_app [HasKernels C] {D : Type*} [Category* D]
+    (F : D ⥤ C) (d : D) :
+    (compConstCompTowerLimFunctorIso F).inv.app d = (towerLimConstIso (F.obj d)).inv := by
+  simp [compConstCompTowerLimFunctorIso]
+
 end Functor
 
 section Iterated
@@ -494,7 +516,8 @@ private lemma towerLimProdInv_comp_towerLimProdProj (r : ℕ) :
   Pi.hom_ext _ _ fun s ↦ by simp [towerLimProdInv]
 
 /-- **Towers of towers.** If for every `r` the tower `s ↦ 𝒯ₛᵣ` has invertible product–difference
-map, so does the tower `s ↦ lim_r 𝒯ₛᵣ`. In particular both its `lim` and its `lim¹` vanish. -/
+map, so does the tower `s ↦ lim_r 𝒯ₛᵣ`. In particular both its `lim` and its `lim¹` vanish
+(`CategoryTheory.Limits.isZero_kernel_of_mono`, `CategoryTheory.Limits.isZero_cokernel_of_epi`). -/
 theorem isIso_towerDifference_comp_towerLimFunctor :
     IsIso (𝒯 ⋙ towerLimFunctor C).towerDifference :=
   ⟨towerLimProdInv h,
