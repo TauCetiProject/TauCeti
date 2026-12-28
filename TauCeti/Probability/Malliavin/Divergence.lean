@@ -79,6 +79,17 @@ theorem isDivergence_iff :
     IsDivergence W P u G ↔ ∀ F ∈ sobolev12 W P, ⟪F, G⟫ = ⟪malliavinDeriv W P F, u⟫ :=
   Iff.rfl
 
+/-- To prove the divergence identity, it suffices to test it on smooth cylinder functionals. -/
+theorem isDivergence_of_forall_mem_smoothGraph
+    (h : ∀ x ∈ smoothGraph W P, ⟪x.1, G⟫ = ⟪x.2, u⟫) : IsDivergence W P u G := by
+  have heq : Set.EqOn (fun x ↦ ⟪x.1, G⟫) (fun x ↦ ⟪x.2, u⟫) (smoothGraph W P) :=
+    fun x hx ↦ h x hx
+  intro F hF
+  apply heq.closure (continuous_fst.inner continuous_const) (continuous_snd.inner continuous_const)
+    (x := (F, malliavinDeriv W P F))
+  rw [← coe_malliavinGraph]
+  exact mk_malliavinDeriv_mem_malliavinGraph hF
+
 namespace IsDivergence
 
 /-- `0` is a divergence of `0`. -/
@@ -117,6 +128,14 @@ theorem sub_mem_orthogonal (hW : IsIsonormal W P) (hG : IsDivergence W P u G)
   rw [← hW.topologicalClosure_sobolev12, Submodule.orthogonal_closure]
   exact Submodule.sub_mem_orthogonal_of_inner_right fun F ↦
     (hG F F.property).trans (hG' F F.property).symm
+
+/-- Given a divergence `G` of `u`, the other divergences are exactly the translates of `G` by
+vectors orthogonal to the square-integrable functionals of `W`. -/
+theorem iff_sub_mem_orthogonal (hW : IsIsonormal W P) (hG : IsDivergence W P u G) :
+    IsDivergence W P u G' ↔ G' - G ∈ (gaussianL2 W P)ᗮ := by
+  refine ⟨fun hG' ↦ hG'.sub_mem_orthogonal hW hG, fun h F hF ↦ ?_⟩
+  have heq := (Submodule.mem_orthogonal _ _).mp h F (hW.sobolev12_le_gaussianL2 hF)
+  rwa [inner_sub_right, sub_eq_zero, hG F hF] at heq
 
 /-- If every element of `L²(P)` is a functional of `W`, divergences are unique. -/
 theorem unique (hW : IsIsonormal W P) (hgen : gaussianL2 W P = ⊤) (hG : IsDivergence W P u G)
