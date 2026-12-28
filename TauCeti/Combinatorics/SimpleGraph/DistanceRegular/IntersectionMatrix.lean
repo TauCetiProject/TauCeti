@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.SimpleGraph.DistanceRegular.AssociationScheme
+public import TauCeti.RingTheory.Polynomial.ThreeTermRecurrence
 import TauCeti.Algebra.Regular.NatCast
 import TauCeti.LinearAlgebra.Matrix.Hessenberg.LeftEigenvector
 
@@ -38,6 +39,8 @@ spectrum of a distance-regular graph to the eigenvalues of `T`.
   `SimpleGraph.intersectionMatrix_apply_of_add_one_eq`,
   `SimpleGraph.intersectionMatrix_apply_eq_zero`: `T` has diagonal `a_i`,
   superdiagonal `b_i` and subdiagonal `c_i`, and vanishes elsewhere.
+* `SimpleGraph.intersectionMatrix_eq_jacobiMatrix`: `T` is the Jacobi matrix with superdiagonal
+  `b_i`, diagonal `a_i` and subdiagonal `c_i`.
 * `SimpleGraph.eq_zero_of_vecMul_intersectionMatrix_eq_smul`: a vector `v` with `v T = θ v` and
   `v_0 = 0` vanishes, over an additively torsion-free semiring.
 * `SimpleGraph.IsDistanceRegular.intersectionMatrix_apply_eq_intersectionNumber`: on a
@@ -100,6 +103,19 @@ theorem intersectionMatrix_apply_of_add_one_eq [NatCast R] {i j : Fin (G.diam + 
 theorem intersectionMatrix_apply_eq_zero [AddMonoidWithOne R] {i j : Fin (G.diam + 1)}
     (h : (i : ℕ) + 1 < j ∨ (j : ℕ) + 1 < i) : G.intersectionMatrix R i j = 0 := by
   rw [intersectionMatrix_apply, intersectionCount_eq_zero h, Nat.cast_zero]
+
+/-- The intersection matrix is the Jacobi matrix of order `diam + 1` with the entries `b_i`
+above the diagonal, the diagonal `a_i` and the entries `c_i` below the diagonal. -/
+theorem intersectionMatrix_eq_jacobiMatrix [AddMonoidWithOne R] :
+    G.intersectionMatrix R = jacobiMatrix (fun k ↦ (G.intersectionB k : R))
+      (fun k ↦ (G.intersectionA k : R)) (fun k ↦ (G.intersectionC k : R)) (G.diam + 1) := by
+  ext i j
+  obtain h | h | h | h : (i : ℕ) = j ∨ (j : ℕ) = i + 1 ∨ (i : ℕ) = j + 1 ∨
+      ((i : ℕ) + 1 < j ∨ (j : ℕ) + 1 < i) := by omega
+  · rw [Fin.ext h, intersectionMatrix_apply_self, jacobiMatrix_apply_self]
+  · rw [intersectionMatrix_apply_of_eq_add_one h, jacobiMatrix_apply_superdiag _ _ _ h]
+  · rw [intersectionMatrix_apply_of_add_one_eq h.symm, jacobiMatrix_apply_subdiag _ _ _ h]
+  · rw [intersectionMatrix_apply_eq_zero h, jacobiMatrix_apply_eq_zero _ _ _ h]
 
 /-- On every finite graph over an additively torsion-free semiring, a vector `v` satisfying
 `v T = θ v` and `v_0 = 0` vanishes. The intersection matrix `T` is upper Hessenberg with positive

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.SimpleGraph.DistanceRegular.Spectrum
-public import TauCeti.RingTheory.Polynomial.ThreeTermRecurrence
 import TauCeti.LinearAlgebra.Trace.Idempotent
 
 /-!
@@ -36,8 +35,6 @@ The proof works with the matrix `M = ∑_j u_j A_j`, which satisfies `A M = θ M
 
 ## Main results
 
-* `SimpleGraph.intersectionMatrix_eq_jacobiMatrix`: `T` is the Jacobi matrix with superdiagonal
-  `b_i`, diagonal `a_i` and subdiagonal `c_i`.
 * `SimpleGraph.IsDistanceRegular.count_adjSpectrum`: **Biggs's formula** `m(θ) = n / ∑_i k_i u_i²`.
 
 ## References
@@ -51,24 +48,11 @@ The proof works with the matrix `M = ∑_j u_j A_j`, which satisfies `A M = θ M
 
 public section
 
-open Finset Matrix TauCeti
+open Finset Matrix
 
 namespace SimpleGraph
 
 variable {V : Type*} [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj] {R : Type*}
-
-/-- The intersection matrix is the Jacobi matrix of order `diam + 1` with the entries `b_i`
-above the diagonal, the diagonal `a_i` and the entries `c_i` below the diagonal. -/
-theorem intersectionMatrix_eq_jacobiMatrix [AddMonoidWithOne R] :
-    G.intersectionMatrix R = jacobiMatrix (fun k ↦ (G.intersectionB k : R))
-      (fun k ↦ (G.intersectionA k : R)) (fun k ↦ (G.intersectionC k : R)) (G.diam + 1) := by
-  ext i j
-  obtain h | h | h | h : (i : ℕ) = j ∨ (j : ℕ) = i + 1 ∨ (i : ℕ) = j + 1 ∨
-      ((i : ℕ) + 1 < j ∨ (j : ℕ) + 1 < i) := by omega
-  · rw [Fin.ext h, intersectionMatrix_apply_self, jacobiMatrix_apply_self]
-  · rw [intersectionMatrix_apply_of_eq_add_one h, jacobiMatrix_apply_superdiag _ _ _ h]
-  · rw [intersectionMatrix_apply_of_add_one_eq h.symm, jacobiMatrix_apply_subdiag _ _ _ h]
-  · rw [intersectionMatrix_apply_eq_zero h, jacobiMatrix_apply_eq_zero _ _ _ h]
 
 namespace IsDistanceRegular
 
