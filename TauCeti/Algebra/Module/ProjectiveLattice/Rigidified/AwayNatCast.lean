@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Module.ProjectiveLattice.AwayNatCast
 public import TauCeti.Algebra.Module.ProjectiveLattice.Rigidified.BaseChange
 
 import TauCeti.Algebra.Group.Pi.Lemmas
+import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 
 /-!
 # Base change of rigidified lattices over `B[1/n]` along ring maps
@@ -115,20 +116,14 @@ theorem lattice_awayNatCastBaseChange (x : RigidifiedLattice B (Localization.Awa
 
 variable (f φ h) in
 /-- The map from the reduction over `C` of the lattice of `x` to the reduction over `C'` of the
-lattice of its base change, induced by `φ` and by the coordinatewise map `B[1/n]^ι → B'[1/n]^ι`. -/
+lattice of its base change, induced by `φ` and by the coordinatewise map `B[1/n]^ι → B'[1/n]^ι`. It
+is semilinear over `φ`. -/
 noncomputable def awayNatCastReductionMap
     (x : RigidifiedLattice B (Localization.Away (n : B)) C ι) :
-    C ⊗[B] x.lattice.toSubmodule →ₛₗ[f]
+    C ⊗[B] x.lattice.toSubmodule →ₛₗ[φ]
       C' ⊗[B'] (x.awayNatCastBaseChange f φ h).lattice.toSubmodule :=
-  TensorProduct.map
-    { toFun := φ
-      map_add' := map_add φ
-      map_smul' := fun b c ↦ by
-        simpa [Algebra.smul_def] using congrArg (· * φ c) (RingHom.congr_fun h b) }
-    (((Localization.awayNatCastSemilinearMap n f).compLeftSemilinear ι).restrict fun v hv ↦ by
-      rw [lattice_awayNatCastBaseChange,
-        Localization.coe_compLeftSemilinear_awayNatCastSemilinearMap]
-      exact compLeft_mem_awayNatCastBaseChange f hv)
+  (awayNatCastBaseChangeMap f (lattice_awayNatCastBaseChange x).symm).baseChangeₛₗ
+    (RingHom.congr_fun h)
 
 /-- `awayNatCastReductionMap` sends `c ⊗ v` to `φ c ⊗ v'`, where `v'` is the coordinatewise image of
 `v`. -/
@@ -137,11 +132,8 @@ theorem awayNatCastReductionMap_tmul
     {v' : (x.awayNatCastBaseChange f φ h).lattice.toSubmodule}
     (hv : (v' : ι → Localization.Away (n : B')) = Localization.awayNatCastMap n f ∘ v) :
     awayNatCastReductionMap f φ h x (c ⊗ₜ v) = φ c ⊗ₜ v' := by
-  rw [awayNatCastReductionMap, TensorProduct.map_tmul]
-  refine congrArg (φ c ⊗ₜ ·) (Subtype.ext ?_)
-  rw [hv]
-  ext i
-  simp
+  rw [awayNatCastReductionMap, LinearMap.baseChangeₛₗ_tmul]
+  exact congrArg (φ c ⊗ₜ ·) (Subtype.ext ((coe_awayNatCastBaseChangeMap f _ v).trans hv.symm))
 
 /-- The trivialization of the base change of `x` sends the image under `φ` of a vector `w` to the
 image of `x.triv w`. -/
@@ -153,7 +145,7 @@ theorem triv_awayNatCastBaseChange (x : RigidifiedLattice B (Localization.Away (
   -- all semilinear maps `F` into the reduction of `(T x).lattice` with the values on pure tensors
   -- given by `awayNatCastReductionMap_tmul`, which determine `F`.
   refine awayNatCastBaseChange_induction (f := f) (φ := φ) (h := h)
-    (P := fun T ↦ ∀ F : C ⊗[B] x.lattice.toSubmodule →ₛₗ[f] C' ⊗[B'] (T x).lattice.toSubmodule,
+    (P := fun T ↦ ∀ F : C ⊗[B] x.lattice.toSubmodule →ₛₗ[φ] C' ⊗[B'] (T x).lattice.toSubmodule,
       (∀ (c : C) (v : x.lattice.toSubmodule) (v' : (T x).lattice.toSubmodule),
         (v' : ι → Localization.Away (n : B')) = Localization.awayNatCastMap n f ∘ v →
           F (c ⊗ₜ v) = φ c ⊗ₜ v') → (T x).triv (φ ∘ w) = F (x.triv w))
