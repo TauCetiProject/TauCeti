@@ -9,7 +9,6 @@ public import TauCeti.GroupTheory.AlmostConjugate
 public import TauCeti.RepresentationTheory.CharacterTable.Determined
 public import TauCeti.RepresentationTheory.Induction.Permutation
 import TauCeti.LinearAlgebra.Matrix.DotProduct
-import TauCeti.RepresentationTheory.Invariants
 import TauCeti.RepresentationTheory.OfMulAction.Prod
 
 /-!
