@@ -85,7 +85,8 @@ vanishes identically near `z₀`, of order `⊤`, is its own `n`-th root.
 
 * `Complex.logBranch` — the public logarithm branch based at a prescribed exponential lift,
   with analyticity on the rotated slit plane and a normalized inverse on the centred strip.
-  `Complex.logBranch_zero` recovers the principal logarithm, and
+  `Complex.logBranch_zero` recovers the principal logarithm, `Complex.logBranch_log_eventuallyEq`
+  identifies the branch based at `log z` with it near any slit-plane point `z`, and
   `Complex.continuousAt_logBranch_prod` gives joint continuity on the rotated slit plane.
 
 * `TauCeti.exists_differentiableOn_eqOn_exp_comp` — a holomorphic branch of `log ∘ g`.
@@ -180,6 +181,16 @@ theorem logBranch_ofReal_add (x : ℝ) (a : ℂ) {v : ℂ} (hv : v ≠ 0) :
   rw [logBranch_def, logBranch_def, hrel, log_ofReal_mul (Real.exp_pos x)
     (div_ne_zero hv (exp_ne_zero _)), Real.log_exp]
   ring
+
+/-- Near a slit-plane point `z`, the branch based at `log z` is the principal logarithm. -/
+theorem logBranch_log_eventuallyEq {z : ℂ} (h : z ∈ slitPlane) :
+    logBranch (log z) =ᶠ[nhds z] log := by
+  filter_upwards [(continuousAt_clog h).eventually (Metric.ball_mem_nhds (log z) Real.pi_pos),
+    eventually_ne_nhds (slitPlane_ne_zero h)] with q hq hq0
+  have him : |(log q - log z).im| < Real.pi :=
+    (abs_im_le_norm _).trans_lt (by rwa [dist_eq_norm] at hq)
+  conv_lhs => rw [← exp_log hq0]
+  exact logBranch_exp (abs_lt.mp him).1 (abs_lt.mp him).2.le
 
 /-- Changing the prescribed logarithm by an integral period translates the whole branch. -/
 theorem logBranch_add_int_mul_two_pi_mul_I (a v : ℂ) (n : ℤ) :

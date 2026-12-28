@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Distribution.WaveFrontSet.Pullback.Basic
 import TauCeti.Algebra.Module.ZLattice.Scaling
 import TauCeti.Analysis.Distribution.WaveFrontSet.NormalTopology.LatticeSeries
 import TauCeti.Analysis.Normed.Lp.ProdLp
-import TauCeti.Analysis.Normed.Module.Cone
+import TauCeti.Topology.Algebra.Module.Conic
 
 /-!
 # Continuity of the pullback to `E × {0}` in the normal topology
@@ -30,7 +30,7 @@ This file proves that the pullback is continuous for the normal topologies of H�
 `ι^* : 𝓓'_Γ(W) →L[ℂ] 𝓓'_{ιᵀ Γ}(U)`.
 
 This is the restriction step of the pullback along a smooth map, which composes it with a pullback
-along a submersion (Brouder, Dang and Hélein, Theorem 6.3, in the case of a linear injection).
+along a submersion (Brouder, Dang and Hélein, Proposition 5.1, in the case of a linear injection).
 
 ## The estimates
 
@@ -65,7 +65,7 @@ needs these estimates only on compact sets of test functions supported in one co
   Springer, 1990, Theorem 8.2.4 (the pullback and its sequential continuity on `𝓓'_Γ`).
 * C. Brouder, N. V. Dang, F. Hélein, *Continuity of the fundamental operations on distributions
   having a specified wave front set (with a counterexample by Semyon Alesker)*, Studia Math. 232
-  (2016), arXiv:1409.7662v2, Theorem 6.3 (continuity of the pullback in the normal topology).
+  (2016), arXiv:1409.7662v2, Proposition 5.1 (continuity of the pullback in the normal topology).
 -/
 
 public section
@@ -169,7 +169,7 @@ private theorem exists_seminorm_localFourier_pullbackInl_le
           p u := by
   rcases j.cone.eq_empty_or_nonempty with hV | ⟨ξ₀, hξ₀⟩
   · exact ⟨0, continuous_const, fun u ξ hξ ↦ by simp [hV] at hξ⟩
-  have hV0 := j.isClosed_cone.zero_mem_of_smul_mem j.smul_mem_cone hξ₀
+  have hV0 := (TauCeti.isConic_iff.2 j.smul_mem_cone).zero_mem j.isClosed_cone ⟨_, hξ₀⟩
   obtain ⟨ε, hε, δ, hδ, χ, hχ1, hχΓ⟩ := exists_cutoff_forall_notMem hU hΓ hcone hΓ0
     j.cutoff.hasCompactSupport.isCompact j.cutoff.tsupport_subset j.isClosed_cone hV0
     j.smul_mem_cone j.disjoint
@@ -213,7 +213,7 @@ private theorem exists_seminorm_localFourier_zero_pullbackInl_le
     ∃ p : Seminorm ℂ (WaveFrontSpace W Γ), Continuous p ∧ ∀ u : WaveFrontSpace W Γ, ∀ ψ ∈ Q,
       ‖(u.toDistribution.pullbackInl hU (notMem_waveFrontSet hN u)).localFourier ψ 0‖ ≤ p u := by
   obtain ⟨ε, hε, δ, hδ, χ, hχ1, hχΓ⟩ := exists_cutoff_forall_notMem hU hΓ hcone hΓ0 K.isCompact
-    hKU isClosed_singleton (mem_singleton 0) forall_smul_mem_singleton_zero
+    hKU isClosed_singleton (mem_singleton 0) (isConic_iff.1 isConic_singleton_zero)
     (disjoint_prod_zero_pullbackInlCone hΓ0 hN hKU)
   obtain ⟨L, _, _, hL⟩ :=
     ZLattice.exists_forall_add_mem_eq_zero_of_isBounded χ.hasCompactSupport.isCompact.isBounded
@@ -257,7 +257,7 @@ private theorem toDistribution_pullbackInlₗ
 nonzero covectors over `W`, closed in `W × ((E × D) \ {0})`, containing no conormal covector
 `((x, 0), (0, η))` of `E × {0}` over `U`. Then the pullback `ι^* T` along `ι : x ↦ (x, 0)`
 (`Distribution.pullbackInl`) is a continuous linear map from `𝓓'_Γ(W)` to `𝓓'_{ιᵀ Γ}(U)`, where
-`ιᵀ Γ = {(x, ξ) | ∃ η, ((x, 0), (ξ, η)) ∈ Γ}` (Brouder, Dang and Hélein, Theorem 6.3, for the
+`ιᵀ Γ = {(x, ξ) | ∃ η, ((x, 0), (ξ, η)) ∈ Γ}` (Brouder, Dang and Hélein, Proposition 5.1, for the
 linear injection `ι`). -/
 def pullbackInlCLM (hU : MapsTo (fun x ↦ toLp 2 (x, (0 : D))) (U : Set E) W)
     (hΓ : IsOpen (((W : Set (WithLp 2 (E × D))) ×ˢ {0}ᶜ) \ Γ))

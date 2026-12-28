@@ -33,6 +33,8 @@ triangulated functors: `L` is right t-exact if and only if `R` is left t-exact.
 * `CategoryTheory.Functor.RightTExact.comp`, `CategoryTheory.Functor.LeftTExact.comp`,
   `CategoryTheory.Functor.TExact.comp`: composites of t-exact functors.
 * `CategoryTheory.Adjunction.rightTExact_iff_leftTExact`: the criterion for an adjunction.
+* `CategoryTheory.Adjunction.exists_triangle_isLE_isGE`: for a reflection `L ⊣ R`, each object `X`
+  is in a distinguished triangle `A ⟶ X ⟶ R V` with `L A ≤ n` and `V ≥ n + 1`.
 * `CategoryTheory.Triangulated.TStructure.rightTExact_shiftFunctor`,
   `CategoryTheory.Triangulated.TStructure.leftTExact_shiftFunctor`: the shift `⟦n⟧` is
   right t-exact for `0 ≤ n` and left t-exact for `n ≤ 0`.
@@ -139,6 +141,15 @@ lemma truncLECompIso_hom_app_truncLEι_app (X : C) :
       F.map ((t₁.truncLEι n).app X) := by
   simp [truncLECompIso]
 
+/-- The inverse comparison sends the image of the truncation inclusion to the inclusion
+at the image object. -/
+@[reassoc (attr := simp)]
+lemma truncLECompIso_inv_app_map_truncLEι_app (X : C) :
+    (F.truncLECompIso t₁ t₂ n).inv.app X ≫ F.map ((t₁.truncLEι n).app X) =
+      (t₂.truncLEι n).app (F.obj X) := by
+  exact (Iso.inv_comp_eq ((F.truncLECompIso t₁ t₂ n).app X)).2
+    (truncLECompIso_hom_app_truncLEι_app F t₁ t₂ n X).symm
+
 /-- **t-exact functors commute with `τ^{≥ n}`.** The isomorphism is characterised by
 `map_truncGEπ_app_truncGECompIso_hom_app`. -/
 noncomputable def truncGECompIso : t₁.truncGE n ⋙ F ≅ F ⋙ t₂.truncGE n :=
@@ -158,6 +169,14 @@ lemma map_truncGEπ_app_truncGECompIso_hom_app (X : C) :
       (t₂.truncGEπ n).app (F.obj X) := by
   rw [← cancel_mono ((F.truncGECompIso t₁ t₂ n).inv.app X)]
   simp [truncGECompIso]
+
+/-- The inverse comparison carries the truncation projection to its image under the functor. -/
+@[reassoc (attr := simp)]
+lemma truncGEπ_app_truncGECompIso_inv_app (X : C) :
+    (t₂.truncGEπ n).app (F.obj X) ≫ (F.truncGECompIso t₁ t₂ n).inv.app X =
+      F.map ((t₁.truncGEπ n).app X) := by
+  exact (Iso.comp_inv_eq ((F.truncGECompIso t₁ t₂ n).app X)).2
+    (map_truncGEπ_app_truncGECompIso_hom_app F t₁ t₂ n X).symm
 
 section Comp
 
@@ -216,6 +235,14 @@ lemma forall_isLE_obj_iff_forall_isGE_obj {a a' b b' : ℤ} (ha : a + 1 = a') (h
     exact (adj.homEquiv X Y).injective
       ((t₁.zero _ a a' (by lia)).trans (t₁.zero _ a a' (by lia)).symm)
 
+include adj in
+/-- The left adjoint of a left t-exact functor sends `t₁.le n` to `t₂.le n`. The left adjoint
+need not carry a commutation with the shifts. -/
+lemma isLE_obj_of_leftTExact [R.CommShift ℤ] [R.IsTriangulated] [R.LeftTExact t₂ t₁] (X : C)
+    (n : ℤ) [t₁.IsLE X n] : t₂.IsLE (L.obj X) n :=
+  (adj.forall_isLE_obj_iff_forall_isGE_obj t₁ t₂ rfl rfl).2
+    (fun Y _ ↦ R.isGE_obj t₂ t₁ Y (n + 1)) X ‹_›
+
 variable [L.CommShift ℤ] [L.IsTriangulated]
 
 include adj in
@@ -232,8 +259,28 @@ is left t-exact** ([BBD][bbd-1982], 1.3.17 (iii)). -/
 lemma rightTExact_iff_leftTExact [R.CommShift ℤ] [R.IsTriangulated] :
     L.RightTExact t₁ t₂ ↔ R.LeftTExact t₂ t₁ :=
   ⟨fun _ ↦ .mk _ _ _ fun Y _ ↦ adj.isGE_obj_of_rightTExact t₁ t₂ Y 0,
-    fun _ ↦ .mk _ _ _ <| (adj.forall_isLE_obj_iff_forall_isGE_obj t₁ t₂ (zero_add 1)
-      (zero_add 1)).2 fun Y _ ↦ R.isGE_obj t₂ t₁ Y 1⟩
+    fun _ ↦ .mk _ _ _ fun X _ ↦ adj.isLE_obj_of_leftTExact t₁ t₂ X 0⟩
+
+include adj in
+/-- For a reflection `L ⊣ R` onto a category with a t-structure, each object `X` has a map to some
+`R V` with `V ≥ n₁` whose fibre `A` satisfies `L A ≤ n₀`, where `n₀ + 1 = n₁`. -/
+lemma exists_triangle_isLE_isGE [R.Full] [R.Faithful] (X : C) (n₀ n₁ : ℤ) (h : n₀ + 1 = n₁) :
+    ∃ (A : C) (V : D) (f : A ⟶ X) (g : X ⟶ R.obj V) (δ : R.obj V ⟶ A⟦(1 : ℤ)⟧),
+      Triangle.mk f g δ ∈ distTriang C ∧ t₂.IsLE (L.obj A) n₀ ∧ t₂.IsGE V n₁ := by
+  obtain ⟨E₀, E₁, h₀, h₁, a, b, c, hT⟩ := t₂.exists_triangle (L.obj X) n₀ n₁ h
+  obtain ⟨A, f, δ, hA⟩ := distinguished_cocone_triangle₁ (adj.homEquiv X E₁ b)
+  refine ⟨A, E₁, f, _, δ, hA, ?_, ⟨h₁⟩⟩
+  have hb : L.map (adj.homEquiv X E₁ b) ≫ adj.counit.app E₁ = b := by
+    simp [adj.homEquiv_unit]
+  -- The counit at `E₁` is an isomorphism, so `L A` is the first term `E₀` of the truncation
+  -- triangle of `L X`, up to isomorphism.
+  let e := isoTriangleOfIso₁₂ _ _ (rot_of_distTriang _ (L.map_distinguished _ hA))
+    (rot_of_distTriang _ hT) (Iso.refl _) (asIso (adj.counit.app E₁)) (by simpa using hb)
+  have : t₂.IsLE E₀ n₀ := ⟨h₀⟩
+  have : t₂.IsLE (E₀⟦(1 : ℤ)⟧) (n₀ - 1) := t₂.isLE_shift E₀ n₀ 1 (n₀ - 1)
+  let e₃ : E₀⟦(1 : ℤ)⟧ ≅ (L.obj A)⟦(1 : ℤ)⟧ := (Triangle.π₃.mapIso e).symm
+  have : t₂.IsLE ((L.obj A)⟦(1 : ℤ)⟧) (n₀ - 1) := t₂.isLE_of_iso e₃ (n₀ - 1)
+  exact t₂.isLE_of_shift (L.obj A) n₀ 1 (n₀ - 1)
 
 end CategoryTheory.Adjunction
 

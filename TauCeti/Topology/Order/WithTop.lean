@@ -14,13 +14,15 @@ import Mathlib.Topology.Order.CountableSeparating
 # Points isolated from the right, approximations of `⊤` and countable cuts in `WithTop`
 
 Random times take values in `WithTop ι` for a linearly ordered time set `ι` with the order
-topology. This file collects four order-topological facts about `WithTop ι` that are used to
+topology. This file collects five order-topological facts about `WithTop ι` that are used to
 handle time sets which are not densely ordered or have a greatest element, such as `ℕ` or a
 closed interval.
 
-* `WithTop.biInf_le_coe_iff_of_nhdsGT_eq_bot`: if `i : ι` is isolated from the right, that is
-  `𝓝[>] i = ⊥` (equivalently, `i` is a top element or has a successor), then an infimum in
-  `WithTop ι` is at most `i` if and only if one of its terms is.
+* `WithTop.exists_coe_covBy_of_nhdsGT_eq_bot`: if `i : ι` is isolated from the right, that is
+  `𝓝[>] i = ⊥` (equivalently, `i` is a top element or has a successor), then some `b : WithTop ι`
+  covers `i`. So `x ≤ i` is the same as `x < b` for `x : WithTop ι`.
+* `WithTop.biInf_le_coe_iff_of_nhdsGT_eq_bot`: if `i : ι` is isolated from the right, then an
+  infimum in `WithTop ι` is at most `i` if and only if one of its terms is.
 * `WithTop.exists_seq_tendsto_top_eventually_le`: if `atTop` on `ι` is countably generated, there
   is a sequence `T` tending to `⊤` in `WithTop ι` such that, for each `n`, every point close
   enough to `⊤` is at least `T n`. When `ι` is nonempty without a greatest element, `T` is the
@@ -43,15 +45,20 @@ namespace WithTop
 
 variable {ι : Type*}
 
+/-- If `i` is isolated from the right in `ι`, then `i` is covered by some element of `WithTop ι`,
+which is `⊤` if `i` is a greatest element. -/
+theorem exists_coe_covBy_of_nhdsGT_eq_bot [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι]
+    {i : ι} (hi : 𝓝[>] i = ⊥) : ∃ b : WithTop ι, (i : WithTop ι) ⋖ b := by
+  rcases nhdsGT_eq_bot_iff.1 hi with h | ⟨j, hj⟩
+  · exact ⟨⊤, coe_covBy_top.2 h.isMax⟩
+  · exact ⟨j, coe_covBy_coe.2 hj⟩
+
 /-- If `i` is isolated from the right in `ι` (a top element, or a time with a successor), then an
 infimum of elements of `WithTop ι` is at most `i` if and only if one of its terms is. -/
 theorem biInf_le_coe_iff_of_nhdsGT_eq_bot [ConditionallyCompleteLinearOrderBot ι]
     [TopologicalSpace ι] [OrderTopology ι] {κ : Type*} {s : Set κ} {f : κ → WithTop ι} {i : ι}
     (hi : 𝓝[>] i = ⊥) : ⨅ n ∈ s, f n ≤ i ↔ ∃ n ∈ s, f n ≤ i := by
-  obtain ⟨b, hb⟩ : ∃ b : WithTop ι, (i : WithTop ι) ⋖ b := by
-    rcases nhdsGT_eq_bot_iff.1 hi with h | ⟨j, hj⟩
-    · exact ⟨⊤, covBy_top_iff.2 ⟨i, rfl, h.isMax⟩⟩
-    · exact ⟨j, coe_covBy_coe.2 hj⟩
+  obtain ⟨b, hb⟩ := exists_coe_covBy_of_nhdsGT_eq_bot hi
   simp only [hb.le_iff_lt_left, lt_biInf_iff]
 
 /-- If `atTop` on `ι` is countably generated, there is a sequence `T` tending to `⊤` in

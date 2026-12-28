@@ -50,7 +50,7 @@ Composing the cubical Künneth map of a product of pairs with the comparison iso
 
 which is natural in both pairs. For an excisive couple it is an isomorphism over a commutative
 semisimple ring such as a field, and over any commutative ring when the relative homology of
-`(X, A)` is projective. For instance, for points `x` and `y` of T₁ spaces `X` and `Y`, the subsets
+`(X, A)` is flat. For instance, for points `x` and `y` of T₁ spaces `X` and `Y`, the subsets
 `X ∖ {x}` and `Y ∖ {y}` are open and `(X ∖ {x}) × Y ∪ X × (Y ∖ {y})` is the complement of
 `(x, y)`, so the local homology of `X × Y` at `(x, y)` is computed from the local homology of the
 factors.
@@ -89,7 +89,7 @@ absolute cubical and simplicial cross products agree on homology
 * `TauCeti.ι_singularHomologyKunnethPair_singularHomologyπ_tmul`: on the images of absolute
   classes the Künneth map is the singular cross product.
 * `TauCeti.isIso_singularHomologyKunnethPair_of_isSemisimpleRing`,
-  `TauCeti.isIso_singularHomologyKunnethPair_of_projective`: the Künneth theorem for a product of
+  `TauCeti.isIso_singularHomologyKunnethPair_of_flat`: the Künneth theorem for a product of
   pairs `(X, A)` and `(Y, B)` such that `A × Y` and `X × B` are an excisive couple.
 
 ## References
@@ -133,9 +133,7 @@ triple, with `A × Y ∪ X × B` and `X × B` realized as preimages of `A` and `
 private def prodExcisionPairToInnerPair :
     (ofSubset A).prodExcisionPair (ofSubset B) ⟶
       TopTriple.innerPair.obj (prodUnionTripleSnd A B) :=
-  TopPair.ofHom (TopCat.isoOfHomeo (Homeomorph.setCongr (by
-      -- The ambient space `(ofSubset A).fst ⊗ (ofSubset B).fst` of `prodSubspace` is `X ⊗ Y`.
-      rw [prodSubspace, range_ofSubset_map, range_ofSubset_map]; rfl))).hom
+  TopPair.ofHom (TopCat.isoOfHomeo (Homeomorph.setCongr (prodSubspace_ofSubset A B))).hom
     (TopCat.ofHom ⟨fun x ↦ ⟨(x.1, x.2.val), x.2.property⟩, by fun_prop⟩)
     (by ext x; exact Subtype.ext ((ofSubset A).coe_prodSubspaceInr_apply (ofSubset B) x).symm)
 
@@ -358,8 +356,8 @@ isomorphisms of the factors and the comparison of the cubical chains of the prod
 singular chains. When `A × Y` and `X × B` are an excisive couple, as for open `A` and `B`, it is an
 isomorphism over a field
 (`TauCeti.isIso_singularHomologyKunnethPair_of_isSemisimpleRing`), and over any commutative ring
-when the relative homology of `(X, A)` is projective
-(`TauCeti.isIso_singularHomologyKunnethPair_of_projective`). -/
+when the relative homology of `(X, A)` is flat
+(`TauCeti.isIso_singularHomologyKunnethPair_of_flat`). -/
 def singularHomologyKunnethPair (n : ℕ) :
     GradedObject.Monoidal.tensorObj
         (fun p ↦ (ofSubset A).singularHomology (ModuleCat.of k k) p)
@@ -587,21 +585,21 @@ theorem isIso_singularHomologyKunnethPair_of_isSemisimpleRing [IsSemisimpleRing 
     IsIso (singularHomologyKunnethPair k A B n) :=
   isIso_singularHomologyKunnethPair k h n
 
-/-- **The Künneth theorem for a product of pairs with an excisive couple and projective
-homology**: for `A ⊆ X` and `B ⊆ Y` such that the excision map
-`(A × Y, A × B) ⟶ (A × Y ∪ X × B, X × B)` induces isomorphisms on relative singular homology, if the
-modules `Hₚ(X, A; k)` are all projective, then
+/-- **The Künneth theorem for a product of pairs with an excisive couple and flat homology**: for
+`A ⊆ X` and `B ⊆ Y` such that the excision map `(A × Y, A × B) ⟶ (A × Y ∪ X × B, X × B)` induces
+isomorphisms on relative singular homology, if the modules `Hₚ(X, A; k)` are all flat, then
 `⨁_{p + q = n} Hₚ(X, A; k) ⊗ H_q(Y, B; k) ≅ Hₙ(X × Y, A × Y ∪ X × B; k)`. No condition is placed on
 the homology of `(Y, B)`. This applies over `ℤ` to the local homology of manifolds, which is free.
 -/
-theorem isIso_singularHomologyKunnethPair_of_projective
+theorem isIso_singularHomologyKunnethPair_of_flat
     (h : ∀ n, IsIso (TopPair.singularHomologyMap ((ofSubset A).prodExcisionMap (ofSubset B))
       (ModuleCat.of k k) n))
-    [hA' : ∀ p, Projective ((ofSubset A).singularHomology (ModuleCat.of k k) p)] (n : ℕ) :
+    [∀ p, Module.Flat k ((ofSubset A).singularHomology (ModuleCat.of k k) p : ModuleCat.{u} k)]
+    (n : ℕ) :
     IsIso (singularHomologyKunnethPair k A B n) := by
-  have (p : ℕ) : Projective (((ofSubset A).cubicalChainComplex k).homology p) :=
-    Projective.of_iso (TopPair.singularCubicalHomologyIso k _ p) (hA' p)
-  have := isIso_cubicalHomologyKunnethPair_of_projective k (ofSubset A) (ofSubset B) n
+  have (p : ℕ) : Module.Flat k (((ofSubset A).cubicalChainComplex k).homology p) :=
+    .of_linearEquiv (TopPair.singularCubicalHomologyIso k _ p).symm.toLinearEquiv
+  have := isIso_cubicalHomologyKunnethPair_of_flat k (ofSubset A) (ofSubset B) n
   exact isIso_singularHomologyKunnethPair k h n
 
 end Kunneth

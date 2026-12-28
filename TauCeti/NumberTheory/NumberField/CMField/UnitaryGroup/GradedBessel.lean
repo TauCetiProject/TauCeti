@@ -42,7 +42,9 @@ Bessel group** `R(𝔸) ⊆ G(s)`: the `g` whose rational coordinates `x g x⁻�
 * `TauCeti.FramedHermitianSpace.besselGroup_eq_top_of_eq_zero`: for a grading with an empty string,
   `R(𝔸)` is all of `G(s)`.
 * `TauCeti.FramedHermitianSpace.besselGroup_congr`: `R(𝔸)` depends on the grading only through its
-  identification `indexEquiv`, so in particular it is independent of the constant `c`.
+  identification `indexEquiv`, so in particular it is independent of the constant `c`;
+  `TauCeti.FramedHermitianSpace.besselGroup_eq_of_indexEquiv_eq_trans`: it does not see a
+  relabelling of the block `X` either.
 * `TauCeti.FramedHermitianSpace.rationalEmbedding_mem_besselGroup_iff`,
   `TauCeti.FramedHermitianSpace.mem_besselRationalPoints_iff`: `x⁻¹ γ x ∈ R(𝔸)` exactly when
   `γ`, read in `Y`, lies in the Bessel group over `E`; so `R(E)` is the image of that group.
@@ -221,18 +223,53 @@ theorem besselGroup_eq_top_of_eq_zero (hm : m = 0) : V.besselGroup Y = ⊤ :=
     simp only [mem_besselGroup_iff, gradedBesselGroup_eq_top_of_eq_zero hm, Subgroup.mem_top,
       and_self]
 
+section Relabel
+
+variable {X' : Type*} [Fintype X'] [DecidableEq X'] {c' : E} (Y' : V.gram.Grading X' m N c')
+  {e : X ≃ X'}
+
+/-- Relabelling the block `X` of a grading along `e : X ≃ X'` relabels the infinite graded
+coordinates. -/
+theorem coe_infiniteGradedCoords_of_indexEquiv_eq_trans
+    (h : Y'.indexEquiv = Y.indexEquiv.trans (e.sumCongr (Equiv.refl _)))
+    (g : adelicUnitaryGroup E s) :
+    (V.infiniteGradedCoords Y' g).val.val = (V.infiniteGradedCoords Y g).val.val.submatrix
+      (e.sumCongr (Equiv.refl _)).symm (e.sumCongr (Equiv.refl _)).symm := by
+  rw [coe_infiniteGradedCoords, coe_infiniteGradedCoords, h, submatrix_submatrix]
+  rfl
+
+/-- Relabelling the block `X` of a grading along `e : X ≃ X'` relabels the finite graded
+coordinates. -/
+theorem coe_finiteGradedCoords_of_indexEquiv_eq_trans
+    (h : Y'.indexEquiv = Y.indexEquiv.trans (e.sumCongr (Equiv.refl _)))
+    (g : adelicUnitaryGroup E s) :
+    (V.finiteGradedCoords Y' g).val.val = (V.finiteGradedCoords Y g).val.val.submatrix
+      (e.sumCongr (Equiv.refl _)).symm (e.sumCongr (Equiv.refl _)).symm := by
+  rw [coe_finiteGradedCoords, coe_finiteGradedCoords, h, submatrix_submatrix]
+  rfl
+
+/-- **The adelic Bessel group does not depend on the labelling of the definite block**, nor on the
+constant `c`: two gradings of the same Gram matrix whose identifications differ by a bijection
+`e : X ≃ X'` of the blocks have the same Bessel group. -/
+theorem besselGroup_eq_of_indexEquiv_eq_trans
+    (h : Y'.indexEquiv = Y.indexEquiv.trans (e.sumCongr (Equiv.refl _))) :
+    V.besselGroup Y' = V.besselGroup Y := by
+  ext g
+  rw [mem_besselGroup_iff, mem_besselGroup_iff,
+    mem_gradedBesselGroup_iff_of_eq_submatrix
+      (V.coe_infiniteGradedCoords_of_indexEquiv_eq_trans Y Y' h g),
+    mem_gradedBesselGroup_iff_of_eq_submatrix
+      (V.coe_finiteGradedCoords_of_indexEquiv_eq_trans Y Y' h g)]
+
+end Relabel
+
 /-- **The adelic Bessel group depends on the grading only through its identification
 `indexEquiv`.** Two gradings of the same Gram matrix with the same `indexEquiv` — in particular
 two gradings differing only in the constant `c` — have the same Bessel group, because the graded
 coordinates and the graded Bessel group of the matrix do not see `c`. -/
 theorem besselGroup_congr {c' : E} (Y' : V.gram.Grading X m N c')
-    (h : Y.indexEquiv = Y'.indexEquiv) : V.besselGroup Y = V.besselGroup Y' := by
-  refine Subgroup.ext fun g ↦ ?_
-  have e₁ : V.infiniteGradedCoords Y g = V.infiniteGradedCoords Y' g :=
-    unitaryGroupOf.ext (by ext i j; simp only [coe_infiniteGradedCoords, h])
-  have e₂ : V.finiteGradedCoords Y g = V.finiteGradedCoords Y' g :=
-    unitaryGroupOf.ext (by ext i j; simp only [coe_finiteGradedCoords, h])
-  rw [mem_besselGroup_iff, mem_besselGroup_iff, e₁, e₂]
+    (h : Y.indexEquiv = Y'.indexEquiv) : V.besselGroup Y = V.besselGroup Y' :=
+  V.besselGroup_eq_of_indexEquiv_eq_trans Y' Y (e := Equiv.refl X) (by simp [h])
 
 /-- The rational points of `R(𝔸)` are rational points of `G(s)`. -/
 theorem besselRationalPoints_le_rationalPoints : V.besselRationalPoints Y ≤ V.rationalPoints :=

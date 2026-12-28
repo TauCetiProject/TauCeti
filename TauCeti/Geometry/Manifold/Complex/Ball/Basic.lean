@@ -6,11 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
+public import Mathlib.Geometry.Manifold.VectorField.LieBracket
+public import Mathlib.Topology.Homotopy.Contractible
 public import TauCeti.Analysis.Normed.Module.Ball.Opens
 public import TauCeti.Geometry.Manifold.Complex.LeviForm
 public import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
+import Mathlib.Analysis.Normed.Module.Connected
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
+import TauCeti.Geometry.Manifold.VectorField.LieBracket
+import TauCeti.Geometry.Manifold.VectorField.Opens
 
 /-!
 # The open unit ball as a complex manifold
@@ -38,9 +43,16 @@ vectors are vectors of `E`, and the Levi form of a function `u ∘ coe` is that 
   σ-finite measures on `E` pull back to σ-finite measures on the ball.
 * `TauCeti.ComplexUnitBall.contMDiff_coe` and `TauCeti.ComplexUnitBall.contMDiff_coe_comp_iff`:
   the inclusion is smooth, and smoothness of maps into the ball is tested in `E`.
+* `TauCeti.ComplexUnitBall.homeomorphBall`: the homeomorphism with the subtype `Metric.ball 0 1`.
 * `TauCeti.ComplexUnitBall.mfderiv_apply`: the differential of a map of balls
   `ComplexUnitBall E → ComplexUnitBall F` which is the restriction of a map `A : E → F` is the
-  derivative of `A`.
+  derivative of `A`. `TauCeti.ComplexUnitBall.mfderiv_apply_of_hasFDerivAt_coe` and
+  `TauCeti.ComplexUnitBall.mfderiv_comp_coe_apply` are the versions for maps from a normed space
+  into the ball and from the ball into a normed space. In particular the differential of the
+  inclusion is the identity (`TauCeti.ComplexUnitBall.mfderiv_coe_apply`).
+* `TauCeti.ComplexUnitBall.contMDiff_vectorField_comp_coe`,
+  `TauCeti.ComplexUnitBall.mlieBracket_vectorField_comp_coe`: the restriction of a vector field on
+  `E` to the ball is smooth, and restriction commutes with the Lie bracket.
 * `TauCeti.ComplexUnitBall.contMDiff_map`, `TauCeti.ComplexUnitBall.mfderiv_map_apply`: the map of
   balls induced by a linear isometry `L` is analytic, with differential `L`.
 * `TauCeti.ComplexUnitBall.manifoldLeviForm_comp_coe`: the Levi form of `u ∘ coe` is that of `u`.
@@ -188,6 +200,25 @@ theorem isOpenEmbedding_coe : Topology.IsOpenEmbedding (coe : ComplexUnitBall E 
 theorem continuous_coe : Continuous (coe : ComplexUnitBall E → E) :=
   isOpenEmbedding_coe.continuous
 
+variable (E) in
+/-- The manifold `ComplexUnitBall E` is homeomorphic to the subtype `Metric.ball 0 1` of `E`. -/
+def homeomorphBall : ComplexUnitBall E ≃ₜ Metric.ball (0 : E) 1 where
+  toFun x := ⟨x, mem_ball_zero_iff.2 x.norm_coe_lt_one⟩
+  invFun w := mk w (mem_ball_zero_iff.1 w.property)
+  left_inv := mk_coe
+  right_inv w := Subtype.ext (coe_mk _ (mem_ball_zero_iff.1 w.property))
+  continuous_toFun := continuous_coe.subtype_mk _
+  continuous_invFun := isOpenEmbedding_coe.isInducing.continuous_iff.2 <|
+    continuous_subtypeVal.congr fun w ↦ (coe_mk _ (mem_ball_zero_iff.1 w.property)).symm
+
+@[simp]
+theorem coe_homeomorphBall (x : ComplexUnitBall E) : (homeomorphBall E x : E) = x :=
+  (rfl)
+
+@[simp]
+theorem coe_homeomorphBall_symm (w : Metric.ball (0 : E) 1) : ((homeomorphBall E).symm w : E) = w :=
+  coe_mk _ (mem_ball_zero_iff.1 w.property)
+
 /-- The inclusion of the ball into `E` is a measurable embedding. -/
 theorem measurableEmbedding_coe [MeasurableSpace E] [BorelSpace E] :
     MeasurableEmbedding (coe : ComplexUnitBall E → E) :=
@@ -198,6 +229,11 @@ instance instSigmaFiniteComapCoe [MeasurableSpace E] [BorelSpace E]
     (μ : MeasureTheory.Measure E) [MeasureTheory.SigmaFinite μ] :
     MeasureTheory.SigmaFinite (μ.comap (coe : ComplexUnitBall E → E)) :=
   .comap μ measurableEmbedding_coe.measurable.nullMeasurable
+
+/-- The open unit ball is contractible, being convex. In particular it is simply connected. -/
+instance instContractibleSpace [NormedSpace ℝ E] : ContractibleSpace (ComplexUnitBall E) :=
+  have : ContractibleSpace (Metric.ball (0 : E) 1) := Metric.contractibleSpace_ball one_pos
+  (homeomorphBall E).contractibleSpace
 
 section Manifold
 
@@ -244,6 +280,37 @@ theorem mfderiv_apply {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
   rw [hA'.hasMFDerivAt.mfderiv] at h
   exact h
 
+/-- If a map `f` from a normed space into the ball has, read in `E`, the derivative `L` at `y`, then
+its differential at `y` is `L`. -/
+theorem mfderiv_apply_of_hasFDerivAt_coe {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {f : F → ComplexUnitBall E} {L : F →L[𝕜] E} {y : F} (hf : HasFDerivAt (fun z ↦ (f z : E)) L y)
+    (v : F) : mfderiv 𝓘(𝕜, F) 𝓘(𝕜, E) f y v = L v := by
+  -- the tangent spaces of `F` and `E` are `F` and `E` by definition
+  exact (mfderiv_coe_comp_apply (𝕜 := 𝕜) (f := f) v).symm.trans
+    (DFunLike.congr_fun hf.hasMFDerivAt.mfderiv v)
+
+/-- The differential at `x` of the restriction to the ball of a map `f` on `E` is the derivative
+of `f` at `x`. -/
+theorem mfderiv_comp_coe_apply {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {f : E → F} {L : E →L[𝕜] F} {x : ComplexUnitBall E} (hf : HasFDerivAt f L (x : E)) (v : E) :
+    mfderiv 𝓘(𝕜, E) 𝓘(𝕜, F) (fun y : ComplexUnitBall E ↦ f y) x v = L v := by
+  -- `coe` is the inclusion of the open subset `unitBallOpens E`, and the tangent spaces of the ball
+  -- and of `E` are `E`, by definition.
+  exact (TauCeti.Manifold.mfderiv_comp_subtype_val_apply (U := unitBallOpens E) (f := f) (x := x)
+    v).trans (DFunLike.congr_fun hf.hasMFDerivAt.mfderiv v)
+
+/-- The differential of the inclusion of the ball in `E` is the identity. -/
+@[simp]
+theorem mfderiv_coe_apply (x : ComplexUnitBall E) (v : E) :
+    mfderiv 𝓘(𝕜, E) 𝓘(𝕜, E) (coe : ComplexUnitBall E → E) x v = v :=
+  mfderiv_comp_coe_apply (hasFDerivAt_id (𝕜 := 𝕜) (x : E)) v
+
+/-- The restriction to the ball of a map on `E` is differentiable where the map is. -/
+theorem mdifferentiableAt_comp_coe {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {f : E → F} {x : ComplexUnitBall E} (hf : DifferentiableAt 𝕜 f (x : E)) :
+    MDifferentiableAt 𝓘(𝕜, E) 𝓘(𝕜, F) (fun y : ComplexUnitBall E ↦ f y) x :=
+  hf.mdifferentiableAt.comp x ((contMDiff_coe (n := 1) x).mdifferentiableAt one_ne_zero)
+
 /-- The differential of the inverse of every chart of the ball is the identity. -/
 @[simp]
 theorem mfderiv_chartAt_symm_apply (x : ComplexUnitBall E) {y : E} (hy : ‖y‖ < 1) (v : E) :
@@ -258,6 +325,41 @@ theorem contMDiff_comp_coe {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 
     {f : E → F} (hf : ∀ x : E, ‖x‖ < 1 → ContDiffAt 𝕜 n f x) :
     ContMDiff 𝓘(𝕜, E) 𝓘(𝕜, F) n fun x : ComplexUnitBall E ↦ f x := fun x ↦
   (hf x x.norm_coe_lt_one).contMDiffAt.comp x (contMDiff_coe x)
+
+/-- A vector field on `E`, restricted to the open subset `unitBallOpens E`. -/
+private theorem tangentSpaceOpenEquiv_symm_comp (X : E → E) :
+    (fun y : unitBallOpens E ↦ (TauCeti.Manifold.tangentSpaceOpenEquiv (I := 𝓘(𝕜, E)) y).symm
+      (X y : TangentSpace 𝓘(𝕜, E) (y : E))) = fun y : unitBallOpens E ↦ X y :=
+  funext fun y ↦ TauCeti.Manifold.tangentSpaceOpenEquiv_symm_apply (I := 𝓘(𝕜, E)) y _
+
+/-- The restriction to the ball of a vector field on `E` which is `C^n` at the points of the ball is
+`C^n`. -/
+theorem contMDiff_vectorField_comp_coe {n : ℕ∞ω} {X : E → E}
+    (hX : ∀ x : E, ‖x‖ < 1 → ContDiffAt 𝕜 n X x) :
+    ContMDiff 𝓘(𝕜, E) 𝓘(𝕜, E).tangent n fun x : ComplexUnitBall E ↦
+      (⟨x, X x⟩ : TangentBundle 𝓘(𝕜, E) (ComplexUnitBall E)) := fun x ↦
+  -- the ball is the open subset `unitBallOpens E` by definition
+  (TauCeti.Manifold.contMDiffAt_restrictOpen_vectorField (U := unitBallOpens E) (x := x)
+    (X := fun y ↦ (X y : TangentSpace 𝓘(𝕜, E) y))
+    (contMDiffAt_vectorSpace_iff_contDiffAt.2 (hX x x.norm_coe_lt_one))).congr_of_eventuallyEq
+      (.of_forall fun y ↦ congrArg (Bundle.TotalSpace.mk' E y)
+        (congrFun (tangentSpaceOpenEquiv_symm_comp (𝕜 := 𝕜) X) y).symm)
+
+/-- The Lie bracket of the restrictions to the ball of two vector fields on `E` is the restriction
+of their Lie bracket. -/
+theorem mlieBracket_vectorField_comp_coe [CompleteSpace E] {X Y : E → E} {x : ComplexUnitBall E}
+    (hX : ContDiffAt 𝕜 1 X (x : E)) (hY : ContDiffAt 𝕜 1 Y (x : E)) :
+    VectorField.mlieBracket 𝓘(𝕜, E) (fun y : ComplexUnitBall E ↦ X y)
+      (fun y : ComplexUnitBall E ↦ Y y) x = VectorField.lieBracket 𝕜 X Y x := by
+  have h := TauCeti.Manifold.mlieBracket_restrictOpen_vectorField (U := unitBallOpens E) (x := x)
+    (X := fun y ↦ (X y : TangentSpace 𝓘(𝕜, E) y)) (Y := fun y ↦ (Y y : TangentSpace 𝓘(𝕜, E) y))
+    (contMDiffAt_vectorSpace_iff_contDiffAt.2 hX) (contMDiffAt_vectorSpace_iff_contDiffAt.2 hY)
+  -- by definition the ball is the open subset `unitBallOpens E`, and its tangent spaces are `E`
+  exact (congrArg₂ (fun V W ↦ VectorField.mlieBracket 𝓘(𝕜, E) V W x)
+    (tangentSpaceOpenEquiv_symm_comp (𝕜 := 𝕜) X)
+    (tangentSpaceOpenEquiv_symm_comp (𝕜 := 𝕜) Y)).symm.trans
+      ((h.trans (TauCeti.Manifold.tangentSpaceOpenEquiv_symm_apply (I := 𝓘(𝕜, E)) _ _)).trans
+        (congrFun VectorField.mlieBracket_eq_lieBracket (x : E)))
 
 end Manifold
 

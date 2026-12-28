@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Probability.BrownianMotion.Basic
 public import Mathlib.Probability.Process.HittingTime
-import Mathlib.Algebra.Order.Group.Pointwise.Interval
 import TauCeti.Order.Filter.AtTopBot
 import TauCeti.Order.WithBot
 import TauCeti.Probability.BrownianMotion.Level.Hit
@@ -15,8 +14,7 @@ import TauCeti.Probability.BrownianMotion.Martingale
 import TauCeti.Probability.BrownianMotion.Version
 import TauCeti.Probability.Martingale.ContinuousStopping
 import TauCeti.Probability.Process.HittingTime
-import TauCeti.Probability.Process.StoppedValue
-import TauCeti.Probability.Process.Stopping
+import TauCeti.Probability.Process.HittingTime.Exit
 
 /-!
 # One-dimensional Brownian exit from bounded open intervals
@@ -225,13 +223,11 @@ everywhere measurable, without assuming completeness of the ambient measurable s
 theorem aemeasurable_eval_hittingAfter_compl_Ioo (hB : IsBrownianReal B P) (x a b : ℝ) :
     AEMeasurable (fun ω ↦ B (Function.hittingAfter (fun t ↦ x + B t ω) (Ioo a b)ᶜ 0).untopA ω)
       P := by
-  obtain ⟨W, hWm, hWc, _, _, hWB⟩ := hB.exists_stronglyMeasurable_continuous_indist
-  have hτ_meas : Measurable (fun ω ↦ Function.hittingAfter (fun t ↦ x + W t ω) (Ioo a b)ᶜ 0) :=
-    measurable_hittingAfter_of_isClosed (fun t ↦ (measurable_const_add x).comp (hWm t).measurable)
-      (fun ω ↦ (continuous_const_add x).comp (hWc ω)) isOpen_Ioo.isClosed_compl 0
-  exact (stronglyMeasurable_stoppedValue_of_continuous hWm hWc hτ_meas).measurable.aemeasurable
-    |>.congr ((hWB.and ((hWB.fun_comp (x + ·)).hittingAfter_ae_eq (Ioo a b)ᶜ 0)).mono
-      fun _ ⟨hω, _⟩ ↦ by simp only [stoppedValue, hω])
+  have := (hB.hasLaw_eval 0).isProbabilityMeasure
+  simpa [stoppedValue] using (measurableSet_Ioo.compl.aemeasurable_stoppedValue_hittingAfter
+    (X := fun t ω ↦ x + B t ω)
+    (fun t ↦ (hB.aemeasurable t).aestronglyMeasurable.const_add x)
+    (hB.cont.mono fun ω h ↦ continuous_const.add h) 0).const_add (-x)
 
 /-- Starting from `x ∈ [a, b]`, the position of `x + B` at its first exit from `(a, b)` equals
 either `a` or `b` almost surely. -/

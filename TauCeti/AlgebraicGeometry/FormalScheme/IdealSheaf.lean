@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.FormalScheme.Basic
 public import TauCeti.AlgebraicGeometry.FormalScheme.Spf.Stalk
 public import TauCeti.AlgebraicGeometry.FormalScheme.Spf.ThickeningIdeal
 public import TauCeti.RingTheory.AdicRing.Quotient
+import TauCeti.AlgebraicGeometry.FormalScheme.Morphism
 import TauCeti.AlgebraicGeometry.FormalScheme.Spf.Morphism.Stalk
 
 /-!
@@ -47,7 +48,10 @@ ideal of definition `J` of `A`, that is, the kernel of the projection onto the s
 `Spec (A ⧸ J)` (`TauCeti.FormalScheme.Spf.idealSheaf`). On `Spf A` every such `J^Δ` is an ideal of
 definition (`isIdealOfDefinition_idealSheaf`), the zero ideal sheaf is an ideal of definition of
 every ordinary scheme (`AlgebraicGeometry.Scheme.isIdealOfDefinition_bot_toFormalScheme`), and the
-unit ideal sheaf is never one on a nonempty formal scheme (`not_isIdealOfDefinition_top`).
+unit ideal sheaf is never one on a nonempty formal scheme (`not_isIdealOfDefinition_top`). If `𝒥`
+extends along `Spf A ⟶ X` to `J^Δ`, then `𝒥 ^ n` extends to `(J ^ n)^Δ` for `0 < n`
+(`extension_pow_eq_idealSheaf_of_extension_eq`), so positive powers of an ideal of definition are
+ideals of definition (`IsIdealOfDefinition.pow`).
 Ideals of definition are the input for the thickenings `(X, O_X / 𝒥 ^ (n + 1))` of a formal
 scheme.
 
@@ -435,6 +439,25 @@ theorem stalkIdeal_extension (𝒥 : Y.IdealSheafData) (f : X ⟶ Y) (x : X) :
     exact Ideal.mem_comap.mpr <| (LocallyRingedSpace.stalkMap_germ_apply f.hom U x hxU s).symm ▸
       germ_mem_stalkIdeal (R := X.sheaf) (map_mem_extension_sections 𝒥 f hs) hxU
 
+/-- **Extensions along open immersions.** For an open immersion `f : X ⟶ Y` and an open set `W` of
+`Y` inside the image of `f`, a section of `O_Y` over `W` lies in `𝒥` exactly when its image in `X`
+lies in the extension `𝒥 · O_X`. -/
+theorem map_mem_extension_sections_iff (𝒥 : Y.IdealSheafData) (f : X ⟶ Y)
+    [LocallyRingedSpace.IsOpenImmersion (forgetToLocallyRingedSpace.map f)] {W : Opens Y}
+    (hW : (W : Set Y) ⊆ Set.range f.hom.base) {s : Y.presheaf.obj (op W)} :
+    f.hom.c.app (op W) s ∈ (𝒥.extension f).sections (op ((Opens.map f.hom.base).obj W)) ↔
+      s ∈ 𝒥.sections (op W) := by
+  refine ⟨fun hs ↦ (mem_sections_iff_forall_germ_mem (R := Y.sheaf)).mpr fun y hy ↦ ?_,
+    map_mem_extension_sections 𝒥 f⟩
+  obtain ⟨x, rfl⟩ := hW hy
+  -- the germ of the image of `s` at `x` is the image of the germ of `s` under the bijective
+  -- stalk map of the open immersion
+  have hx := germ_mem_stalkIdeal (R := X.sheaf) hs (show x ∈ (Opens.map f.hom.base).obj W from hy)
+  rw [stalkIdeal_extension] at hx
+  exact (Ideal.comap_map_of_bijective _ (stalkMap_bijective_of_isOpenImmersion f x)).le
+    (Ideal.mem_comap.mpr (Eq.subst (motive := (· ∈ _))
+      (LocallyRingedSpace.stalkMap_germ_apply f.hom W x hy s).symm hx))
+
 /-- The stalk at `f z` of the kernel of a morphism `f : Z ⟶ X` is contained in the kernel of the map
 of local rings `O_{X,f(z)} → O_{Z,z}`. -/
 theorem stalkIdeal_ker_le (f : Z ⟶ X) (z : Z) :
@@ -485,7 +508,21 @@ theorem stalkIdeal_ker_eq_top (f : Z ⟶ X) {x : X} (hx : x ∉ closure (Set.ran
 section Spf
 
 variable {A : Type u} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsAdicRing A]
-  [IsNoetherianRing A]
+
+/-- A global function lies in the kernel sheaf of `Spf φ` exactly when `φ` kills it. -/
+@[simp]
+theorem topSectionsIso_inv_mem_ker_ofSpfMap_iff {B : Type u} [CommRing B] [TopologicalSpace B]
+    [IsTopologicalRing B] [IsAdicRing B] (φ : A →+* B) (hφ : Continuous φ) (a : A) :
+    (Spf.topSectionsIso A).inv a ∈ (ker (ofSpfMap φ hφ)).sections (op ⊤) ↔ φ a = 0 := by
+  refine (mem_ker_sections_iff (ofSpfMap φ hφ) (U := ⊤)
+    (s := (Spf.topSectionsIso A).inv a)).trans ?_
+  have h := sectionsHom_ofSpfMap_apply φ hφ a
+  rw [sectionsHom_apply, forgetToLocallyRingedSpace_map] at h
+  refine (Iff.of_eq (congrArg (· = 0) h)).trans ?_
+  exact map_eq_zero_iff (Spf.topSectionsIso B).inv.hom
+    (ConcreteCategory.bijective_of_isIso (Spf.topSectionsIso B).inv).1
+
+variable [IsNoetherianRing A]
 
 /-- **Stalks of the ideal sheaf of `Spf (A ⧸ 𝔞)`.** For a noetherian adic ring `A` and an ideal `𝔞`,
 the stalk at an open prime `𝔭` of the ideal sheaf of the closed formal subscheme
@@ -518,6 +555,37 @@ theorem stalkIdeal_ker_ofSpfMap_quotientMk (𝔞 : Ideal A) (p : Spf.carrier A) 
     refine (stalkIdeal_ker_eq_top f hp').trans (Eq.symm ?_)
     exact (Ideal.map_map _ _).symm.trans
       ((congrArg (Ideal.map (Spf.localizationToStalk p)) h𝔞).trans (Ideal.map_top _))
+
+/-- Passing from ideals to the kernel sheaves cutting out their formal spectra preserves
+and reflects inclusion. -/
+@[simp]
+theorem ker_ofSpfMap_quotientMk_le_ker_iff (I J : Ideal A) :
+    ker (ofSpfMap (Ideal.Quotient.mk I) (QuotientRing.isOpenQuotientMap_mk I).continuous) ≤
+      ker (ofSpfMap (Ideal.Quotient.mk J) (QuotientRing.isOpenQuotientMap_mk J).continuous) ↔
+    I ≤ J := by
+  constructor
+  · intro h a ha
+    rw [← Ideal.Quotient.eq_zero_iff_mem, ← topSectionsIso_inv_mem_ker_ofSpfMap_iff _
+      (QuotientRing.isOpenQuotientMap_mk J).continuous]
+    apply (le_iff_sections (R := (ofSpf A).sheaf)).mp h
+    exact (topSectionsIso_inv_mem_ker_ofSpfMap_iff (Ideal.Quotient.mk I)
+      (QuotientRing.isOpenQuotientMap_mk I).continuous a).mpr
+        (Ideal.Quotient.eq_zero_iff_mem.mpr ha)
+  · intro h
+    refine (le_iff_forall_stalkIdeal_le (R := (ofSpf A).sheaf)).mpr fun p ↦ ?_
+    exact (stalkIdeal_ker_ofSpfMap_quotientMk I p).trans_le
+      ((Ideal.map_mono h).trans_eq (stalkIdeal_ker_ofSpfMap_quotientMk J p).symm)
+
+/-- The ideal sheaf cutting out the thickening by `J ^ n` is the `n`th power of the ideal
+sheaf cutting out `Spf (A ⧸ J)`. -/
+theorem ker_ofSpfMap_quotientMk_pow (J : Ideal A) (n : ℕ) :
+    ker (ofSpfMap (Ideal.Quotient.mk (J ^ n))
+      (QuotientRing.isOpenQuotientMap_mk (J ^ n)).continuous) =
+    ker (ofSpfMap (Ideal.Quotient.mk J) (QuotientRing.isOpenQuotientMap_mk J).continuous) ^ n := by
+  refine ext_stalkIdeal (R := (ofSpf A).sheaf) fun p ↦ ?_
+  rw [stalkIdeal_pow]
+  exact (stalkIdeal_ker_ofSpfMap_quotientMk (J ^ n) p).trans
+    ((Ideal.map_pow _ _ _).trans (congrArg (· ^ n) (stalkIdeal_ker_ofSpfMap_quotientMk J p).symm))
 
 end Spf
 
@@ -554,6 +622,17 @@ theorem isIdealOfDefinition_idealSheaf {A : Type u} [CommRing A] [TopologicalSpa
     inferInstanceAs (LocallyRingedSpace.IsOpenImmersion (𝟙 (Spf A))), ⟨x, rfl⟩, J, hJ,
     extension_id _⟩
 
+/-- If an ideal sheaf `𝒥` extends along `f : Spf A ⟶ X` to the ideal sheaf `J^Δ` of an ideal of
+definition `J` of `A`, then each positive power `𝒥 ^ n` extends to `(J ^ n)^Δ`. -/
+theorem extension_pow_eq_idealSheaf_of_extension_eq {𝒥 : X.IdealSheafData} {A : Type u}
+    [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsAdicRing A] {f : ofSpf A ⟶ X}
+    {J : Ideal A} {hJ : IsAdic J}
+    (he : 𝒥.extension f = Spf.idealSheaf (IsAdicRing.ideal_spec A).2.1 hJ) {n : ℕ} (hn : 0 < n) :
+    (𝒥 ^ n).extension f =
+      Spf.idealSheaf (IsAdicRing.ideal_spec A).2.1 (is_ideal_adic_pow hJ hn) := by
+  rw [extension_pow, he]
+  exact (Spf.idealSheaf_pow _ (IsAdicRing.ideal_spec A).1 hJ hn).symm
+
 /-- Positive powers of an ideal of definition are ideals of definition. -/
 theorem IsIdealOfDefinition.pow {𝒥 : X.IdealSheafData} (h : 𝒥.IsIdealOfDefinition)
     {n : ℕ} (hn : 0 < n) :
@@ -561,10 +640,8 @@ theorem IsIdealOfDefinition.pow {𝒥 : X.IdealSheafData} (h : 𝒥.IsIdealOfDef
   apply isIdealOfDefinition_iff.mpr
   intro x
   obtain ⟨A, _, _, _, _, f, hf, hx, J, hJ, e⟩ := isIdealOfDefinition_iff.mp h x
-  refine ⟨A, inferInstance, inferInstance, inferInstance, inferInstance, f, hf, hx,
-    J ^ n, is_ideal_adic_pow hJ hn, ?_⟩
-  rw [extension_pow, e]
-  exact (Spf.idealSheaf_pow _ (IsAdicRing.ideal_spec A).1 hJ hn).symm
+  exact ⟨A, inferInstance, inferInstance, inferInstance, inferInstance, f, hf, hx,
+    J ^ n, is_ideal_adic_pow hJ hn, extension_pow_eq_idealSheaf_of_extension_eq e hn⟩
 
 /-- The unit ideal sheaf is not an ideal of definition of a nonempty formal scheme: an ideal of
 definition `J` of an adic ring with an open prime ideal is a proper ideal. -/

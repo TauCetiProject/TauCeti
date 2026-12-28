@@ -19,17 +19,19 @@ Continuing the principal complex logarithm `Complex.log` around the circle
 the origin (counterclockwise for `n > 0`), yields an analytic continuation whose terminal germ at
 `r` is shifted by `2 * π * I * n`.
 
-Along any path `exp ∘ L` with `L` continuous, the local branches `Complex.logBranch (L t)`
-form a continuation. The circle theorem is the special case of a linear lift.
+Along any path `exp ∘ L` with `L` continuous on a parameter set `s`, the local branches
+`Complex.logBranch (L t)` form a continuation over `s`. The circle theorem is the special case
+of a linear lift.
 The endpoint formulas hold for every `z`, including `z = 0`; the identity `exp (f t z) = z`
 is asserted only for `z ≠ 0`.
 
 * `TauCeti.IsAnalyticContinuationAlong.ne_zero_of_log`: a path carrying a continuation
   of the logarithm avoids zero.
-* `TauCeti.isAnalyticContinuationAlong_logBranch`: continuation along any continuous exponential
-  lift.
+* `TauCeti.isAnalyticContinuationAlong_logBranch`: continuation over any parameter set on which
+  the exponential lift is continuous.
 * `TauCeti.exists_isAnalyticContinuationAlong_log_circleMap`: continuation of the principal
-  logarithm around a circle with every integer winding number.
+  logarithm around a circle with every integer winding number; every carried function is a
+  logarithm off the origin.
 
 ## References
 
@@ -63,45 +65,46 @@ theorem IsAnalyticContinuationAlong.ne_zero_of_log {X : Type*} [TopologicalSpace
     rw [hz, Complex.exp_log hnz, id_eq]
   exact (he.eq_of_eventuallyEq hi hs ha hb h₀).symm.trans_ne (Complex.exp_ne_zero _)
 
-/-- **The local logarithms form a continuation.** Along `t ↦ exp (L t)` with `L` continuous, the
-functions `q ↦ L t + log (q / exp (L t))` form an analytic continuation. -/
-theorem isAnalyticContinuationAlong_logBranch {X : Type*} [TopologicalSpace X]
-    {L : X → ℂ} (hL : Continuous L) :
-    IsAnalyticContinuationAlong (fun t q ↦ Complex.logBranch (L t) q)
-      (fun t ↦ Complex.exp (L t)) univ := by
-  have hslit (t : X) : Complex.exp (L t) / Complex.exp (L t) ∈ Complex.slitPlane := by
+/-- The based branches form a continuation along `exp` itself, over all base points. -/
+private theorem isAnalyticContinuationAlong_logBranch_exp :
+    IsAnalyticContinuationAlong (fun a q ↦ Complex.logBranch a q) Complex.exp univ := by
+  have hslit (a : ℂ) : Complex.exp a / Complex.exp a ∈ Complex.slitPlane := by
     simpa only [div_self (Complex.exp_ne_zero _)] using Complex.one_mem_slitPlane
-  have hcpt (t : X) : ContinuousAt (fun p : X × ℂ ↦ Complex.logBranch (L p.1) p.2)
-      (t, Complex.exp (L t)) :=
-    (Complex.continuousAt_logBranch_prod (hslit t)).comp₂_of_eq
-      (hL.comp continuous_fst).continuousAt continuous_snd.continuousAt rfl
-  refine ⟨(Complex.continuous_exp.comp hL).continuousOn, fun t _ ↦ ?_, fun t _ ↦ ?_⟩
-  · exact Complex.analyticAt_logBranch (hslit t)
-  · have hcont2 : ContinuousAt (fun p : X × ℂ ↦ Complex.logBranch (L t) p.2)
-        (t, Complex.exp (L t)) :=
-      (Complex.analyticAt_logBranch (hslit t)).continuousAt.comp_of_eq
-        continuous_snd.continuousAt rfl
-    have hlt : ∀ᶠ p : X × ℂ in 𝓝 (t, Complex.exp (L t)),
-        ‖Complex.logBranch (L p.1) p.2 - Complex.logBranch (L t) p.2‖ < 1 := by
-      have := Metric.tendsto_nhds.mp ((hcpt t).sub hcont2) 1 zero_lt_one
-      simpa using this
-    have hmem : {p : X × ℂ |
-        ‖Complex.logBranch (L p.1) p.2 - Complex.logBranch (L t) p.2‖ < 1 ∧ p.2 ≠ 0} ∈
-        𝓝 t ×ˢ 𝓝 (Complex.exp (L t)) := by
-      rw [← nhds_prod_eq]
-      exact hlt.and (continuous_snd.continuousAt.eventually
-        (eventually_ne_nhds (Complex.exp_ne_zero _)))
-    obtain ⟨V, hV, W', hW', hVW'⟩ := Filter.mem_prod_iff.mp hmem
-    obtain ⟨ε, hε, hεW⟩ := Metric.mem_nhds_iff.mp hW'
-    have hcont_c : Continuous fun t : X ↦ Complex.exp (L t) := Complex.continuous_exp.comp hL
-    filter_upwards [nhdsWithin_le_nhds (Filter.inter_mem hV
-      (hcont_c.continuousAt.preimage_mem_nhds (isOpen_ball.mem_nhds (mem_ball_self hε))))]
-      with u ⟨huV, huW⟩
-    filter_upwards [isOpen_ball.mem_nhds huW] with z hzW
-    obtain ⟨hnorm, hz0⟩ := hVW' (mk_mem_prod huV (hεW hzW))
-    exact Complex.eq_of_exp_eq_of_norm_sub_lt
-      ((Complex.exp_logBranch _ hz0).trans (Complex.exp_logBranch _ hz0).symm)
-      (hnorm.trans (by linarith [Real.two_le_pi]))
+  refine ⟨Complex.continuous_exp.continuousOn, fun a _ ↦ Complex.analyticAt_logBranch (hslit a),
+    fun a _ ↦ ?_⟩
+  have hcont2 : ContinuousAt (fun p : ℂ × ℂ ↦ Complex.logBranch a p.2) (a, Complex.exp a) :=
+    (Complex.analyticAt_logBranch (hslit a)).continuousAt.comp_of_eq
+      continuous_snd.continuousAt rfl
+  have hlt : ∀ᶠ p : ℂ × ℂ in 𝓝 (a, Complex.exp a),
+      ‖Complex.logBranch p.1 p.2 - Complex.logBranch a p.2‖ < 1 := by
+    have := Metric.tendsto_nhds.mp
+      ((Complex.continuousAt_logBranch_prod (hslit a)).sub hcont2) 1 zero_lt_one
+    simpa using this
+  have hmem : {p : ℂ × ℂ |
+      ‖Complex.logBranch p.1 p.2 - Complex.logBranch a p.2‖ < 1 ∧ p.2 ≠ 0} ∈
+      𝓝 a ×ˢ 𝓝 (Complex.exp a) := by
+    rw [← nhds_prod_eq]
+    exact hlt.and (continuous_snd.continuousAt.eventually
+      (eventually_ne_nhds (Complex.exp_ne_zero _)))
+  obtain ⟨V, hV, W', hW', hVW'⟩ := Filter.mem_prod_iff.mp hmem
+  obtain ⟨ε, hε, hεW⟩ := Metric.mem_nhds_iff.mp hW'
+  filter_upwards [nhdsWithin_le_nhds (Filter.inter_mem hV
+    (Complex.continuous_exp.continuousAt.preimage_mem_nhds
+      (isOpen_ball.mem_nhds (mem_ball_self hε))))] with u ⟨huV, huW⟩
+  filter_upwards [isOpen_ball.mem_nhds huW] with z hzW
+  obtain ⟨hnorm, hz0⟩ := hVW' (mk_mem_prod huV (hεW hzW))
+  exact Complex.eq_of_exp_eq_of_norm_sub_lt
+    ((Complex.exp_logBranch _ hz0).trans (Complex.exp_logBranch _ hz0).symm)
+    (hnorm.trans (by linarith [Real.two_le_pi]))
+
+/-- **The local logarithms form a continuation.** Along `t ↦ exp (L t)` with `L` continuous on
+`s`, the based branches `Complex.logBranch (L t)`, that is `q ↦ L t + log (q / exp (L t))`, form
+an analytic continuation over `s`. -/
+theorem isAnalyticContinuationAlong_logBranch {X : Type*} [TopologicalSpace X]
+    {L : X → ℂ} {s : Set X} (hL : ContinuousOn L s) :
+    IsAnalyticContinuationAlong (fun t q ↦ Complex.logBranch (L t) q)
+      (fun t ↦ Complex.exp (L t)) s :=
+  isAnalyticContinuationAlong_logBranch_exp.reparam hL (mapsTo_univ _ _)
 
 /-- **Analytic continuation of `Complex.log` around a circle of positive radius.** Continuing
 `Complex.log` around `t ↦ circleMap 0 r (2 * π * n * t)` (`0 < r`, `n ∈ ℤ`), which winds `n` times
@@ -121,7 +124,7 @@ theorem exists_isAnalyticContinuationAlong_log_circleMap {r : ℝ} (hr : 0 < r) 
     congr 2
     push_cast
     ring
-  have hf := (isAnalyticContinuationAlong_logBranch hL).congr_path
+  have hf := (isAnalyticContinuationAlong_logBranch (s := univ) hL.continuousOn).congr_path
     (γ' := fun t ↦ circleMap 0 r (2 * Real.pi * n * t)) fun t _ ↦ (hpath t).symm
   refine ⟨fun t ↦ Complex.logBranch (2 * Real.pi * Complex.I * n * (t : ℂ)),
     hf.congr (fun t _ ↦ ?_), ?_, ?_, fun t z hz ↦ Complex.exp_logBranch _ hz⟩

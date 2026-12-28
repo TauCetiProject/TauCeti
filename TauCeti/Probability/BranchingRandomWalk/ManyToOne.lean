@@ -7,13 +7,13 @@ module
 
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Probability.HasLaw
+public import TauCeti.Probability.BranchingRandomWalk.BranchingProperty
 public import TauCeti.Probability.BranchingRandomWalk.Intensity
 public import TauCeti.Probability.IndependentSeries.PartialSum
 import TauCeti.Data.Fin.PartialProd
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Constructions.Pi.PartialProd
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
-import TauCeti.Probability.BranchingRandomWalk.BranchingProperty
 
 /-!
 # The many-to-one formula for a branching random walk
@@ -48,6 +48,10 @@ probability measure.
 ## Main statements
 
 * `TauCeti.BranchingRandomWalk.lintegral_lintegral_pathMeasure_succ`: the one-step recursion.
+* `TauCeti.BranchingRandomWalk.setLIntegral_lintegral_pathMeasure_succ`,
+  `TauCeti.BranchingRandomWalk.setLIntegral_lintegral_population_succ`: the same recursion on an
+  event of the families below generation `n`, as used for conditional expectations given the
+  first `n` generations.
 * `TauCeti.BranchingRandomWalk.lintegral_lintegral_weight_mul_pathMeasure`: the many-to-one
   formula, with the walk realised as the partial sums of a tuple of law `νₜ^{⊗n}`.
 * `TauCeti.BranchingRandomWalk.lintegral_lintegral_weight_mul_pathMeasure_of_iIndepFun`: the same
@@ -80,13 +84,15 @@ namespace TauCeti.BranchingRandomWalk
 
 variable {L : Measure Family}
 
-/-- **One step of the first-moment recursion.** The expected integral against the path measure of
-generation `n + 1` is obtained by appending to each path of generation `n` one more displacement,
-integrated against the offspring intensity. The intensity need not be σ-finite. -/
-theorem lintegral_lintegral_pathMeasure_succ (n : ℕ) {F : (Fin (n + 2) → ℝ) → ℝ≥0∞}
+/-- **One step of the conditional first-moment recursion.** On an event `A` of the families
+strictly below depth `n`, the expected integral against the path measure of generation `n + 1` is
+obtained by appending to each path of generation `n` one more displacement, integrated against the
+offspring intensity. The intensity need not be σ-finite. -/
+theorem setLIntegral_lintegral_pathMeasure_succ {n : ℕ} {A : Set Environment}
+    (hA : MeasurableSet[familyFiltration n] A) {F : (Fin (n + 2) → ℝ) → ℝ≥0∞}
     (hF : Measurable F) :
-    ∫⁻ ω, ∫⁻ x, F x ∂pathMeasure (n + 1) ω ∂fieldLaw L =
-      ∫⁻ ω, ∫⁻ x, ∫⁻ y, F (Fin.snoc x (x (Fin.last n) + y)) ∂intensity L ∂pathMeasure n ω
+    ∫⁻ ω in A, ∫⁻ x, F x ∂pathMeasure (n + 1) ω ∂fieldLaw L =
+      ∫⁻ ω in A, ∫⁻ x, ∫⁻ y, F (Fin.snoc x (x (Fin.last n) + y)) ∂intensity L ∂pathMeasure n ω
         ∂fieldLaw L := by
   by_cases hL : IsProbabilityMeasure L
   swap
@@ -112,16 +118,37 @@ theorem lintegral_lintegral_pathMeasure_succ (n : ℕ) {F : (Fin (n + 2) → ℝ
     rw [← lintegral_lintegral_population_one
       (g := fun y ↦ F (Fin.snoc x (x (Fin.last n) + y))) (by fun_prop)]
     refine lintegral_congr fun ω ↦ ?_
-    rw [population_one, lintegral_sum_measure]
-    refine tsum_congr fun i ↦ ?_
-    cases ω [] i <;> simp
-  have h := setLIntegral_tsum_generation_subtree L MeasurableSet.univ hH
-  simp only [Measure.restrict_univ, hinner, subtree_apply, List.append_nil] at h
+    rw [population_one, lintegral_childMeasure]
+  have h := setLIntegral_tsum_generation_subtree L hA hH
+  simp only [hinner, subtree_apply, List.append_nil] at h
   simp_rw [lintegral_pathMeasure_succ, lintegral_pathMeasure, ← h]
   refine lintegral_congr fun ω ↦ tsum_congr fun u ↦ ?_
   by_cases hu : u ∈ generation n ω
   · simp only [indicator_of_mem hu, path_apply_last ω (mem_generation.1 hu).1]
   · simp only [indicator_of_notMem hu]
+
+/-- **One step of the first-moment recursion.** The expected integral against the path measure of
+generation `n + 1` is obtained by appending to each path of generation `n` one more displacement,
+integrated against the offspring intensity. The intensity need not be σ-finite. -/
+theorem lintegral_lintegral_pathMeasure_succ (n : ℕ) {F : (Fin (n + 2) → ℝ) → ℝ≥0∞}
+    (hF : Measurable F) :
+    ∫⁻ ω, ∫⁻ x, F x ∂pathMeasure (n + 1) ω ∂fieldLaw L =
+      ∫⁻ ω, ∫⁻ x, ∫⁻ y, F (Fin.snoc x (x (Fin.last n) + y)) ∂intensity L ∂pathMeasure n ω
+        ∂fieldLaw L := by
+  simpa using setLIntegral_lintegral_pathMeasure_succ (L := L)
+    (MeasurableSet.univ : MeasurableSet[familyFiltration n] univ) hF
+
+/-- **One step of the conditional first-moment recursion at the endpoint.** On an event `A` of the
+families strictly below depth `n`, the expected integral against the population of generation
+`n + 1` is obtained by displacing each member of generation `n` once more and integrating the
+displacement against the offspring intensity. -/
+theorem setLIntegral_lintegral_population_succ {n : ℕ} {A : Set Environment}
+    (hA : MeasurableSet[familyFiltration n] A) {g : ℝ → ℝ≥0∞} (hg : Measurable g) :
+    ∫⁻ ω in A, ∫⁻ x, g x ∂population (n + 1) ω ∂fieldLaw L =
+      ∫⁻ ω in A, ∫⁻ x, ∫⁻ y, g (x + y) ∂intensity L ∂population n ω ∂fieldLaw L := by
+  simp_rw [lintegral_population_eq_lintegral_pathMeasure]
+  simpa using setLIntegral_lintegral_pathMeasure_succ hA
+    (hg.comp (measurable_pi_apply (Fin.last (n + 1))))
 
 /-! ### The many-to-one formula -/
 

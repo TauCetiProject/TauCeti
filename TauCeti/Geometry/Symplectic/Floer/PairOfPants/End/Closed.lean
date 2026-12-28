@@ -365,10 +365,8 @@ private theorem floer_comp_positiveEndChart_of_cylindrical (q : Puncture)
   have haU' (ζ : ℝ × ℝ) (hζ : max T₀ a < ζ.1) : positiveEndChart q ζ ∈ U :=
     haU ζ ((le_max_right _ _).trans_lt hζ)
   -- The orbits of `H'_q` are those of `H_q` read with the time `±t`, so they are isolated too.
-  have hiso' := forall_mem_periodicSolutions_positiveEndHamiltonian_eventually_eq (B := univ)
-    fun y hy _ ↦ (hiso y hy).mono fun _ hp y' hy' _ ↦ hp y' hy'
-  refine ⟨fun k ↦ ?_, fun x hx ↦ (hiso' x hx fun _ ↦ mem_univ _).mono fun _ hp x' hx' ↦
-      hp x' hx' fun _ ↦ mem_univ _,
+  refine ⟨fun k ↦ ?_,
+    fun _ ↦ eventually_forall_mem_periodicSolutions_positiveEndHamiltonian_eq hiso,
     exists_eventually_setLIntegral_comp_positiveEndChart_lt q hKH hH hHd hU
       (fun k ↦ (hu k).mdifferentiableOn (by norm_num)) haU hE⟩
   obtain ⟨h₁, h₂, h₃⟩ := positiveEndChart_halfCylinder_of_cylindrical q hKH hH

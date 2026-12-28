@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Algebra.Algebra.NatCast
+import TauCeti.Algebra.Group.Hom.Lift
 import TauCeti.Algebra.Group.NodupMultiples
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Torsion.Equalizer
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Torsion.Etale.Locus
 import TauCeti.AlgebraicGeometry.GroupScheme.Constant.Sections
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
+import TauCeti.AlgebraicGeometry.ResidueField
 import TauCeti.Data.ZMod.MonoidHomEquiv
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.FieldPoints.Basic
@@ -114,6 +117,9 @@ The group law on points of `E` is written multiplicatively, following `EllipticC
   `E[N](K)`.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.IsFiberwiseInjective.existsUnique_eq_comp`:
   there, `GL₂(ℤ/Nℤ)` acts simply transitively on the naive `[Γ(N)]`-structures.
+* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.IsFiberwiseInjective.exists_opens_ι_comp_eq`: over
+  any base and for `N ≠ 0`, a homomorphism from a finite group with values killed by `N` is locally
+  a combination of a naive `[Γ(N)]`-structure.
 
 ## References
 
@@ -320,6 +326,22 @@ theorem IsFiberwiseInjective.injective_pointsPullback (h : E.IsFiberwiseInjectiv
     (h0 : E'.zero ≫ g = t ≫ E.zero) :
     Function.Injective ((EllipticCurveGeom.pointsPullback hg h0).comp φ) :=
   (E'.isFiberwiseInjective_iff_injective _).mp (h.pointsPullback hg h0)
+
+/-- **Groups killed by a nonzero integer which embed fibrewise are finite.** If `φ : A →* E(S)` is
+injective on every fibre, `S` is nonempty and `A` is killed by `n ≠ 0`, then `A` is finite. -/
+theorem IsFiberwiseInjective.finite_of_forall_pow_eq_one [Nonempty S]
+    (h : E.IsFiberwiseInjective φ) {n : ℕ} (hn : n ≠ 0) (hA : ∀ a : A, a ^ n = 1) : Finite A := by
+  -- `A` embeds in the `n`-torsion of a geometric fibre
+  obtain ⟨s⟩ := ‹Nonempty S›
+  let t : Spec (.of (AlgebraicClosure (S.residueField s))) ⟶ S := S.fromSpecAlgebraicClosure s
+  let E' := E.baseChange t
+  let π := EllipticCurveGeom.pointsPullback (E.isPullback_baseChange t) (by simp)
+  have hinj : Function.Injective (π.comp φ) :=
+    h.injective_pointsPullback (E.isPullback_baseChange t) (by simp)
+  have := E'.finite_comp_mulBy_eq_one (n := n) (by exact_mod_cast hn)
+  refine .of_injective (fun a ↦ (⟨π.comp φ a, ?_⟩ : {x // x ≫ E'.mulBy n = 1}))
+    fun a b hab ↦ hinj (congrArg Subtype.val hab)
+  rw [comp_mulBy, zpow_natCast, ← map_pow, hA, map_one]
 
 /-- **Points of a fibrewise injective homomorphism are distinguished on field points.** If
 `φ : A →* E(S)` is injective on every fibre and `φ c₁`, `φ c₂` agree after composition with a
@@ -594,5 +616,47 @@ theorem IsFiberwiseInjective.existsUnique_eq_comp (hN : (N : K) ≠ 0)
   simpa using (DFunLike.congr_fun hg a).symm.trans (DFunLike.congr_fun hσ a)
 
 end SepClosed
+
+/-- **A naive `[Γ(N)]`-structure is locally a basis of the points killed by `N`.** Let
+`φ : (ℤ/Nℤ)² →* E(S)` be injective on every fibre, for `N ≠ 0`, and let `ψ : A →* E(S)` be a
+homomorphism from a finite group with values killed by `N`. Near every point of `S`, the points
+`ψ a` are combinations of the basis `φ` with constant coefficients: `ψ = φ ∘ χ` for a homomorphism
+`χ : A →* (ℤ/Nℤ)²`. For `N = 0` this fails: over a field, two independent points of infinite order
+define `φ : ℤ² →* E(S)`, and a point of order `2` is not a combination of them. -/
+theorem IsFiberwiseInjective.exists_opens_ι_comp_eq {N : ℕ} [NeZero N]
+    {φ : Multiplicative (ZMod N × ZMod N) →* (𝟙_ (Over S) ⟶ Over.mk E.structureMap)}
+    (hφ : E.IsFiberwiseInjective φ) {A : Type*} [Group A] [Finite A]
+    {ψ : A →* (𝟙_ (Over S) ⟶ Over.mk E.structureMap)} (hψ : ∀ a, ψ a ^ N = 1) (s : S) :
+    ∃ (U : S.Opens) (χ : A →* Multiplicative (ZMod N × ZMod N)), s ∈ U ∧
+      ∀ a, U.ι ≫ (ψ a).left = U.ι ≫ (φ (χ a)).left := by
+  have hN := hφ.natCast_residueField_ne_zero
+  -- over a geometric point above `s`, the image of `φ` is the whole `N`-torsion
+  let L := AlgebraicClosure (S.residueField s)
+  let t : Spec (.of L) ⟶ S := S.fromSpecAlgebraicClosure s
+  have hNL : (N : L) ≠ 0 := (hN s).isUnit.natCast_ne_zero_of_algebra
+  let π : (𝟙_ (Over S) ⟶ Over.mk E.structureMap) →*
+      (𝟙_ (Over (Spec (.of L))) ⟶ Over.mk (E.baseChange t).structureMap) :=
+    EllipticCurveGeom.pointsPullback (E.isPullback_baseChange t) (by simp)
+  have hφt := hφ.pointsPullback (E.isPullback_baseChange t) (by simp)
+  have hφi : Function.Injective (π.comp φ) := (isFiberwiseInjective_iff_injective _ _).mp hφt
+  have hmem (a : A) : (π.comp ψ) a ∈ Set.range (π.comp φ) := by
+    rw [← MonoidHom.coe_range, SetLike.mem_coe,
+      (isFiberwiseInjective_iff_range_eq_ker _ hNL _).mp hφt]
+    simp [MonoidHom.mem_ker, ← map_pow, hψ]
+  let χ : A →* Multiplicative (ZMod N × ZMod N) := (π.comp ψ).codLift (π.comp φ) hφi hmem
+  have hχ (a : A) : π (φ (χ a)) = π (ψ a) := by
+    simpa only [MonoidHom.comp_apply] using MonoidHom.comp_codLift_apply _ _ hφi hmem a
+  -- so `ψ a` and `φ (χ a)`, which are killed by `N`, agree near `s`
+  have hU (a : A) : ∃ U : S.Opens, s ∈ U ∧ U.ι ≫ (ψ a).left = U.ι ≫ (φ (χ a)).left :=
+    E.exists_opens_ι_comp_left_eq_of_mulBy_eq_one (n := N) (by exact_mod_cast hN)
+      (by rw [comp_mulBy, zpow_natCast, hψ])
+      (by simpa [MonoidHom.mem_ker] using range_le_ker_mulBy φ ⟨χ a, rfl⟩)
+      (E.isPullback_baseChange t) (by simp) (hχ a).symm
+      (S.fromSpecAlgebraicClosure_apply s default)
+  choose U hs hU using hU
+  refine ⟨⨅ a, U a, χ, by
+    rw [← SetLike.mem_coe, TopologicalSpace.Opens.coe_iInf]
+    simpa using hs, fun a ↦ ?_⟩
+  rw [← Scheme.homOfLE_ι _ (iInf_le U a), Category.assoc, Category.assoc, hU]
 
 end TauCeti.AlgebraicGeometry.EllipticCurveGeom

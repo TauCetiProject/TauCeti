@@ -16,7 +16,9 @@ public import TauCeti.Topology.VectorBundle.Associated.Bilinear
 public import TauCeti.Topology.VectorBundle.Associated.Equiv
 public import TauCeti.Topology.VectorBundle.Associated.Metric
 public import TauCeti.Topology.VectorBundle.Associated.Pullback
+public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Lift.VectorBilinearMap
 public import TauCeti.Topology.VectorBundle.SpinStructure.Basic
+import Mathlib.Analysis.Normed.Affine.MazurUlam
 import Mathlib.Topology.Algebra.Module.Star
 import TauCeti.Algebra.Lie.ExteriorPower
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
@@ -57,7 +59,7 @@ structure and of its charge conjugate.
 
 **Clifford multiplication.** A point `p` of `P` over `x` also gives an orthonormal frame of
 `E x` (`TauCeti.OrthonormalFrameLift.frameAt`), hence a linear isometry `κ_p : E x ≃ V` through
-`b` (`TauCeti.SpinCStructure.vectorFrame`). Clifford multiplication `c(v) : W^ε_x → W^{ε'}_x`
+`b` (`TauCeti.OrthonormalFrameLift.vectorFrame`). Clifford multiplication `c(v) : W^ε_x → W^{ε'}_x`
 by `v ∈ E x`, for `ε' = -ε` (`TauCeti.SpinCStructure.cliffordMul`), is `c(κ_p v)` in the frame
 `p`. It does not depend on `p`,
 because the half-spin representations intertwine Clifford multiplication with the rotation action
@@ -100,13 +102,13 @@ with the determinant pairing.
 half-spinors and determinant line at `y` are identified with those of `s` at `f y` by
 `[p, ψ] ↦ [p, ψ]`, a linear isometry (`TauCeti.AssociatedBundle.pullbackLinearIsometryEquiv`). A
 point of the pulled-back principal bundle has the vector frame of the same point over `f y`
-(`TauCeti.SpinCStructure.vectorFrame_pullback`), so these isometries intertwine Clifford
+(`TauCeti.OrthonormalFrameLift.vectorFrame_pullback`), so these isometries intertwine Clifford
 multiplication by `v ∈ (f *ᵖ E) y = E (f y)`
 (`TauCeti.SpinCStructure.cliffordMul_pullbackLinearIsometryEquiv`) and carry the determinant
 pairing and the isomorphism `⋀² W^ε ≃ L` of `f^* s` to those of `s`. The transport `s.map Φ hΦ`
 of `s` along fibrewise isometries `Φ x : E x ≃ E' x` (`TauCeti.OrthonormalFrameLift.map`) keeps
 the principal bundle and precomposes the vector frames with `(Φ x)⁻¹`
-(`TauCeti.SpinCStructure.vectorFrame_map`), so on the common half-spinor bundles its Clifford
+(`TauCeti.OrthonormalFrameLift.vectorFrame_map`), so on the common half-spinor bundles its Clifford
 multiplication by `Φ x v` is that of `s` by `v` (`TauCeti.SpinCStructure.cliffordMul_map`).
 Together with the equivalences above, this is the naturality of the spinor bundles and of Clifford
 multiplication under bundle isometries covered by an equivalence of `Spinᶜ` structures, and under
@@ -122,7 +124,6 @@ pullback, as for a product `S¹ × Y` with a `Spinᶜ` structure pulled back fro
 * `TauCeti.SpinCStructure.determinantLine`: the determinant line `L` of a `Spinᶜ` structure.
 * `TauCeti.SpinCStructure.halfSpinorBundle`: the half-spinor bundle `W^ε` of a `Spinᶜ` structure
   of rank four.
-* `TauCeti.SpinCStructure.vectorFrame`: the linear isometry `κ_p : E x ≃ V` of a frame `p`.
 * `TauCeti.SpinCStructure.cliffordMul`: Clifford multiplication `E x → Hom(W^ε_x, W^{ε'}_x)`.
 * `TauCeti.SpinCStructure.halfSpinorDetPairing`: an alternating form on `S^ε` as a bilinear map to
   the determinant model.
@@ -138,6 +139,7 @@ pullback, as for a product `S¹ × Y` with a `Spinᶜ` structure pulled back fro
   `conj (det (χ g) w) = det g (conj w)`.
 * `Orientation.HalfSpinModel.conjEquiv_smul`, `Orientation.HalfSpinModel.cliffordMul_conjEquiv`:
   `j (g • ψ) = χ(g) • j ψ` and `c(v) (j ψ) = j (c(v) ψ)` on the model half-spinors.
+* `Orientation.HalfSpinModel.contDiff_conjEquiv`: `ψ ↦ j ψ` is smooth on the model half-spinors.
 * `Orientation.HalfSpinModel.conjEquiv_conjEquiv`: if `j' ∘ j = -1` (for instance `j² = -1`), so
   is the composite of their restrictions.
 * `TauCeti.SpinCStructure.finrank_determinantLine`: `L` is a line bundle.
@@ -148,11 +150,13 @@ pullback, as for a product `S¹ × Y` with a `Spinᶜ` structure pulled back fro
 * `TauCeti.SpinCStructure.cliffordMul_cliffordMul`: the Clifford relation `c(v) c(v) = -‖v‖²`.
 * `TauCeti.SpinCStructure.inner_cliffordMul_left`: `c(v)` is skew-adjoint.
 * `TauCeti.SpinCStructure.norm_cliffordMul`: `‖c(v) ψ‖ = ‖v‖ ‖ψ‖`.
+* `TauCeti.SpinCStructure.bijective_cliffordMul_apply`: for a nonzero `ψ ∈ W^ε_x`, `v ↦ c(v) ψ` is a
+  bijection from `E x` onto `W^{-ε}_x`.
 * `TauCeti.SpinCStructure.halfSpinorFrame_cliffordMul`: read in a frame `p` as vectors of the
   model Clifford module (`TauCeti.SpinCStructure.halfSpinorFrame`), `c(v)` is model Clifford
   multiplication by `κ_p v`.
 * `TauCeti.SpinCStructure.fundamentalLinearMap_determinantModel_apply`: the infinitesimal action of
-  `Spinᶜ(4)` on the determinant model.
+  `Spinᶜ(n)` on the determinant model.
 * `TauCeti.SpinCStructure.trace_fundamentalEnd_halfSpinModel`: the trace of the infinitesimal
   action of `Spinᶜ(4)` on the half-spinors.
 * `TauCeti.SpinCStructure.exteriorPowerHalfSpinorEquiv_ιMulti`: the isomorphism `⋀² W^ε_x ≃ L_x`
@@ -352,6 +356,21 @@ theorem smul_cliffordMul {ε' : ℂ} (hε : ε' = -ε) (x : SpinC) (v : Fin (4 +
   simpa [toEigenspace_cliffordMul] using LinearMap.congr_fun
     (realSpinCHalfSpinSmoothHom_comp_halfSpinCliffordMul o hQ b ρ ε x v) (toEigenspace ψ)
 
+/-- Clifford equivariance of the model half-spinors, with the rotation of `v ∈ V` by `x` read in the
+coordinates of `b`: the equivariance which descends Clifford multiplication to the half-spinor
+bundles (`TauCeti.OrthonormalFrameLift.vectorBilinearMap_mk`). -/
+theorem smul_cliffordMul_eq_repr_symm {ε' : ℂ} (hε : ε' = -ε) (x : SpinC) (v : V)
+    (ψ : HalfSpinModel o hQ b ρ hρ ε) :
+    x • cliffordMul hε v ψ =
+      cliffordMul hε (b.repr.symm (WithLp.toLp 2
+        (((QuadraticMap.specialOrthogonalGroup (realCliffordForm 4 0)).subtype.comp
+          (spinCGroup.toSpecialOrthogonal (realCliffordForm 4 0) hpos)) x (b.repr v).ofLp)))
+        (x • ψ) := by
+  have h := smul_cliffordMul hε x (b.repr v).ofLp ψ
+  rwa [b.negRealCliffordFormIsometryEquiv_apply_eq_repr_symm,
+    b.negRealCliffordFormIsometryEquiv_apply_eq_repr_symm, WithLp.toLp_ofLp,
+    LinearIsometryEquiv.symm_apply_apply] at h
+
 /-- **The Clifford relation** on the model half-spinors: `c(v) c(v) = -‖v‖²`. -/
 theorem cliffordMul_cliffordMul {ε' : ℂ} (hε : ε' = -ε) (v : V)
     (ψ : HalfSpinModel o hQ b ρ hρ ε) :
@@ -480,6 +499,23 @@ theorem conjEquiv_conjEquiv (j : W ≃ₗᵢ⋆[ℂ] W') (hj : ∀ v w, j (ρ (�
     (hjj : ∀ w, j' (j w) = -w) (ψ : HalfSpinModel o hQ b ρ hρ ε) :
     conjEquiv hρ' hρ j' hj' hε' (conjEquiv hρ hρ' j hj hε ψ) = -ψ :=
   toEigenspace.injective <| Subtype.ext <| by simp [hjj]
+
+/-- Charge conjugation of the model half-spinors is `C^n` over the reals for every `n`. -/
+theorem contDiff_conjEquiv (j : W ≃ₗᵢ⋆[ℂ] W')
+    (hj : ∀ v w, j (ρ (ι Q v) w) = ρ' (ι Q v) (j w)) (hε : starRingEnd ℂ ε = ε') {n : WithTop ℕ∞} :
+    ContDiff ℝ n (conjEquiv (o := o) (hQ := hQ) (b := b) hρ hρ' j hj hε) := by
+  -- By Mazur–Ulam, the isometry `j` is real-linear, with the same underlying function.
+  exact ((conjEquiv hρ hρ' j hj hε).toIsometryEquiv.toRealLinearIsometryEquivOfMapZero
+    (map_zero (conjEquiv hρ hρ' j hj hε))).contDiff
+
+/-- The inverse of charge conjugation of the model half-spinors is `C^n` over the reals for every
+`n`. -/
+theorem contDiff_conjEquiv_symm (j : W ≃ₗᵢ⋆[ℂ] W')
+    (hj : ∀ v w, j (ρ (ι Q v) w) = ρ' (ι Q v) (j w)) (hε : starRingEnd ℂ ε = ε') {n : WithTop ℕ∞} :
+    ContDiff ℝ n (conjEquiv (o := o) (hQ := hQ) (b := b) hρ hρ' j hj hε).symm := by
+  -- By Mazur–Ulam, the isometry `j` is real-linear, with the same underlying function.
+  exact ((conjEquiv hρ hρ' j hj hε).toIsometryEquiv.toRealLinearIsometryEquivOfMapZero
+    (map_zero (conjEquiv hρ hρ' j hj hε))).symm.contDiff
 
 end ChargeConjugation
 
@@ -696,59 +732,6 @@ theorem mk_ofCircle_smul_halfSpinorBundle (s : SpinCStructure F E 4) {x : X} (p 
 
 variable {o hQ b ρ hρ ε}
 
-/-- The linear isometry `κ_p : E x ≃ V` given by a point `p` of the principal bundle over `x`:
-the inverse of the frame of `E x` at `p` (`TauCeti.OrthonormalFrameLift.frameAt`), followed by the
-coordinates of the orthonormal basis `b`. -/
-def vectorFrame (s : SpinCStructure F E 4) (b : OrthonormalBasis (Fin 4) ℝ V) {x : X}
-    (p : s.P x) : E x ≃ₗᵢ[ℝ] V :=
-  (s.frameAt p).symm.trans b.repr.symm
-
-omit [Fact (finrank ℝ V = 4)] in
-/-- `κ_p⁻¹` sends `v` to the frame of `E x` at `p` applied to the coordinates of `v` in `b`. -/
-@[simp]
-theorem vectorFrame_symm_apply (s : SpinCStructure F E 4) (b : OrthonormalBasis (Fin 4) ℝ V)
-    {x : X} (p : s.P x) (v : V) : (s.vectorFrame b p).symm v = s.frameAt p (b.repr v) :=
-  (rfl)
-
-omit [Fact (finrank ℝ V = 4)] in
-/-- `κ_p` is `b.repr.symm` applied to the coordinates of `v` in the frame `p`. -/
-theorem vectorFrame_apply_eq_repr_symm (s : SpinCStructure F E 4)
-    (b : OrthonormalBasis (Fin 4) ℝ V) {x : X} (p : s.P x) (v : E x) :
-    s.vectorFrame b p v = b.repr.symm ((s.frameAt p).symm v) := by
-  rw [vectorFrame, LinearIsometryEquiv.trans_apply]
-
-omit [Fact (finrank ℝ V = 4)] in
-/-- `κ_p` is `b` applied to the coordinates of `v` in the frame `p`. -/
-theorem vectorFrame_apply (s : SpinCStructure F E 4) (b : OrthonormalBasis (Fin 4) ℝ V)
-    {x : X} (p : s.P x) (v : E x) :
-    s.vectorFrame b p v = b.negRealCliffordFormIsometryEquiv hQ ((s.frameAt p).symm v).ofLp := by
-  rw [OrthonormalBasis.negRealCliffordFormIsometryEquiv_apply, vectorFrame,
-    LinearIsometryEquiv.trans_apply, ← b.sum_repr_symm]
-
-omit [Fact (finrank ℝ V = 4)] in
-/-- The vector frame `κ_p` depends only on the frame of `E x` at `p`: points of the principal
-bundles of two `Spinᶜ` structures on `E` with the same frame have the same vector frame. -/
-theorem vectorFrame_eq_of_frameAt_eq {s t : SpinCStructure F E 4} {x : X} {p : s.P x}
-    {q : t.P x} (h : s.frameAt p = t.frameAt q) : s.vectorFrame b p = t.vectorFrame b q := by
-  rw [vectorFrame, vectorFrame, h]
-
-omit [Fact (finrank ℝ V = 4)] in
-/-- **The vector frames are equivariant**: `κ_{p • g} = π(g)⁻¹ κ_p`, read through `b`. -/
-theorem vectorFrame_smul (s : SpinCStructure F E 4) {x : X} (p : s.P x) (g : SpinC) (v : E x) :
-    b.negRealCliffordFormIsometryEquiv hQ
-        ((spinCGroup.toSpecialOrthogonal _ hpos g : (Fin (4 + 0) → ℝ) ≃ₗ[ℝ] (Fin (4 + 0) → ℝ))
-          ((s.frameAt (op g • p)).symm v).ofLp) =
-      s.vectorFrame b p v := by
-  rw [vectorFrame_apply (hQ := hQ)]
-  congr 2
-  set u := ((s.frameAt (op g • p)).symm v).ofLp
-  -- The frame of `p • g` is the frame of `p` precomposed with the rotation of `g`, so the
-  -- coordinates of `v` in the frame `p` are the rotated coordinates `u` in the frame `p • g`.
-  have h := s.frameAt_smul p g u
-  rw [WithLp.toLp_ofLp, LinearIsometryEquiv.apply_symm_apply] at h
-  rw [h, LinearIsometryEquiv.symm_apply_apply, WithLp.ofLp_toLp, MonoidHom.comp_apply,
-    Subgroup.coe_subtype]
-
 omit [Fact (finrank ℝ V = 4)] in
 /-- **Changing the frame rotates the vector frame**: `κ_p = π(g) κ_{p • g}`, where `π(g)` is the
 rotation of `V` by `g`, read through `b`. -/
@@ -758,23 +741,24 @@ theorem vectorFrame_eq_toSpecialOrthogonal_vectorFrame_smul (s : SpinCStructure 
       (spinCGroup.toSpecialOrthogonal Q (b.ne_zero_of_neg_norm_sq hQ)
         (b.realSpinCGroupHom hQ hpos (b.ne_zero_of_neg_norm_sq hQ) g) : V ≃ₗ[ℝ] V)
         (s.vectorFrame b (op g • p) v) := by
-  rw [vectorFrame_apply (hQ := hQ) s b (op g • p),
-    OrthonormalBasis.toSpecialOrthogonal_realSpinCGroupHom_apply, vectorFrame_smul]
+  have h := b.toSpecialOrthogonal_realSpinCGroupHom_apply hQ hpos (b.ne_zero_of_neg_norm_sq hQ) g
+    (b.repr (s.vectorFrame b (op g • p) v)).ofLp
+  rw [b.negRealCliffordFormIsometryEquiv_apply_eq_repr_symm,
+    b.negRealCliffordFormIsometryEquiv_apply_eq_repr_symm, WithLp.toLp_ofLp,
+    LinearIsometryEquiv.symm_apply_apply] at h
+  exact (s.vectorFrame_smul p g v).symm.trans h.symm
 
 /-- **Clifford multiplication** `c(v) : W^ε_x → W^{ε'}_x` on the half-spinor bundles of a `Spinᶜ`
 structure of rank four, for `v ∈ E x` and `ε' = -ε`: in a frame `p` it is model Clifford
 multiplication by `κ_p v` (`TauCeti.SpinCStructure.cliffordMul_mk`), which does not depend on `p`.
-It is defined in a chosen frame. -/
+It is the multiplication by vectors `TauCeti.OrthonormalFrameLift.vectorBilinearMap` induced by
+model Clifford multiplication. -/
 def cliffordMul (s : SpinCStructure F E 4) (o : Orientation ℝ V (Fin 4))
     (hQ : ∀ v, Q v = -‖v‖ ^ 2) (b : OrthonormalBasis (Fin 4) ℝ V)
     (ρ : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W)
     (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v)) {ε' : ℂ} (hε : ε' = -ε) (x : X) :
     E x →ₗ[ℝ] s.halfSpinorBundle o hQ b ρ hρ ε x →ₗ[ℂ] s.halfSpinorBundle o hQ b ρ hρ ε' x :=
-  let p : s.P x := Classical.arbitrary _
-  ((LinearEquiv.arrowCongr (AssociatedBundle.mkLinearIsometryEquiv ℂ SpinC p).toLinearEquiv
-      (AssociatedBundle.mkLinearIsometryEquiv ℂ SpinC p).toLinearEquiv).toLinearMap.restrictScalars
-      ℝ) ∘ₗ Orientation.HalfSpinModel.cliffordMul hε ∘ₗ
-    (s.vectorFrame b p).toLinearEquiv.toLinearMap
+  s.vectorBilinearMap b (Orientation.HalfSpinModel.cliffordMul hε) x
 
 /-- **Clifford multiplication in a frame**: `c(v) [p, ψ] = [p, c(κ_p v) ψ]` for every point `p` of
 the principal bundle over `x`. -/
@@ -783,18 +767,8 @@ theorem cliffordMul_mk (s : SpinCStructure F E 4) {ε' : ℂ} (hε : ε' = -ε) 
     (v : E x) (ψ : o.HalfSpinModel hQ b ρ hρ ε) :
     s.cliffordMul o hQ b ρ hρ hε x v (AssociatedBundle.mk SpinC p ψ) =
       AssociatedBundle.mk SpinC p
-        (Orientation.HalfSpinModel.cliffordMul hε (s.vectorFrame b p v) ψ) := by
-  simp only [cliffordMul, LinearMap.comp_apply, LinearMap.coe_restrictScalars,
-    LinearEquiv.coe_toLinearMap, LinearEquiv.arrowCongr_apply,
-        LinearIsometryEquiv.coe_toLinearEquiv,
-    AssociatedBundle.mkLinearIsometryEquiv_apply]
-  -- Compare the chosen frame `p₀` with `p = p₀ • g`.
-  generalize (Classical.arbitrary (s.P x)) = p₀
-  set g := PrincipalBundle.division SpinC p₀ p
-  have hp : op g • p₀ = p := PrincipalBundle.smul_division p₀ p
-  conv_rhs => rw [← hp, AssociatedBundle.mk_smul, vectorFrame_apply (hQ := hQ),
-    Orientation.HalfSpinModel.smul_cliffordMul, vectorFrame_smul]
-  exact congrArg _ (congrArg _ (AssociatedBundle.mkLinearIsometryEquiv_symm_apply_mk p₀ p ψ))
+        (Orientation.HalfSpinModel.cliffordMul hε (s.vectorFrame b p v) ψ) :=
+  s.vectorBilinearMap_mk (Orientation.HalfSpinModel.smul_cliffordMul_eq_repr_symm hε) p v ψ
 
 /-- **The Clifford relation** `c(v) c(v) = -‖v‖²` on the half-spinor bundles. -/
 theorem cliffordMul_cliffordMul (s : SpinCStructure F E 4) {ε' : ℂ} (hε : ε' = -ε) {x : X}
@@ -824,6 +798,38 @@ theorem norm_cliffordMul (s : SpinCStructure F E 4) {ε' : ℂ} (hε : ε' = -ε
   obtain ⟨p, ψ, rfl⟩ := AssociatedBundle.exists_mk ψ
   rw [cliffordMul_mk, AssociatedBundle.norm_mk, AssociatedBundle.norm_mk,
     Orientation.HalfSpinModel.norm_cliffordMul, LinearIsometryEquiv.norm_map]
+
+/-- **Clifford multiplication on a fixed half-spinor is conformal**:
+`Re⟪c(v) ψ, c(w) ψ⟫ = ⟪v, w⟫ ‖ψ‖²`. -/
+theorem re_inner_cliffordMul_cliffordMul (s : SpinCStructure F E 4) {ε' : ℂ} (hε : ε' = -ε) {x : X}
+    (v w : E x) (ψ : s.halfSpinorBundle o hQ b ρ hρ ε x) :
+    (⟪s.cliffordMul o hQ b ρ hρ hε x v ψ, s.cliffordMul o hQ b ρ hρ hε x w ψ⟫_ℂ).re =
+      ⟪v, w⟫_ℝ * ‖ψ‖ ^ 2 := by
+  have h := re_inner_eq_norm_add_mul_self_sub_norm_mul_self_sub_norm_mul_self_div_two (𝕜 := ℂ)
+    (s.cliffordMul o hQ b ρ hρ hε x v ψ) (s.cliffordMul o hQ b ρ hρ hε x w ψ)
+  rw [← LinearMap.add_apply, ← map_add, norm_cliffordMul, norm_cliffordMul, norm_cliffordMul,
+    RCLike.re_to_complex] at h
+  rw [h, real_inner_eq_norm_add_mul_self_sub_norm_mul_self_sub_norm_mul_self_div_two]
+  ring
+
+/-- **Clifford multiplication on a nonzero half-spinor is bijective**: if `W^ε` has complex rank two
+and `ψ ∈ W^ε_x` is nonzero, then `v ↦ c(v) ψ` is a bijection from `E x` onto `W^{ε'}_x`,
+`ε' = -ε`. -/
+theorem bijective_cliffordMul_apply (s : SpinCStructure F E 4) {ε' : ℂ} (hε : ε' = -ε)
+    (h₂ : finrank ℂ (eigenspace (ρ (chirality Q o)) ε) = 2) {x : X}
+    {ψ : s.halfSpinorBundle o hQ b ρ hρ ε x} (hψ : ψ ≠ 0) :
+    Function.Bijective fun v ↦ s.cliffordMul o hQ b ρ hρ hε x v ψ := by
+  subst hε
+  let κ := (s.vectorFrame b (Classical.arbitrary (s.P x))).toLinearEquiv
+  let f := (s.cliffordMul o hQ b ρ hρ rfl x).flip ψ
+  have hinj : Function.Injective f := (injective_iff_map_eq_zero f).2 fun v hv ↦ by
+    simpa [f, norm_cliffordMul, hψ] using congrArg norm hv
+  have : FiniteDimensional ℝ V := .of_fact_finrank_eq_succ 3
+  have : FiniteDimensional ℝ (E x) := κ.symm.finiteDimensional
+  have : FiniteDimensional ℝ (s.halfSpinorBundle o hQ b ρ hρ (-ε) x) := .trans ℝ ℂ _
+  refine ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank ?_).1 hinj⟩
+  rw [κ.finrank_eq, (Fact.out : finrank ℝ V = 4), ← finrank_mul_finrank ℝ ℂ,
+    Complex.finrank_real_complex, finrank_halfSpinorBundle, finrank_eigenspace_chirality_neg, h₂]
 
 /-! ### Half-spinors read in a frame -/
 
@@ -911,11 +917,21 @@ local notation "IC" => ModelWithCorners.prod 𝓘(ℝ, realSpinLieModel 4) (𝓡
 local notation "detWeight" => ContinuousMonoidHom.groupLieAlgebraWeight IC
   (spinCGroup.detContinuousMonoidHom (realCliffordForm 4 0) hpos)
 
-/-- **The infinitesimal action on the determinant model**: `ξ` acts by multiplication by `i` times
-the real weight `Im (ι_* (d det ξ))` of the determinant character. -/
-theorem fundamentalLinearMap_determinantModel_apply (ξ : GroupLieAlgebra IC SpinC)
-    (z : DeterminantModel 4) :
-    fundamentalLinearMap IC SpinC (DeterminantModel 4) ξ z = detWeight ξ • Complex.I • z :=
+/-- **The infinitesimal action on the determinant model**: `ξ` in the Lie algebra of `Spinᶜ(n)` acts
+by multiplication by `i` times the real weight `Im (ι_* (d det ξ))` of the determinant character. -/
+theorem fundamentalLinearMap_determinantModel_apply {n : ℕ} [NeZero n]
+    (ξ : GroupLieAlgebra (ModelWithCorners.prod 𝓘(ℝ, realSpinLieModel n) (𝓡 1))
+      (spinCGroup (realCliffordForm n 0)
+        (QuadraticMap.Nondegenerate.ne_zero (nondegenerate_realCliffordForm n 0))))
+    (z : DeterminantModel n) :
+    fundamentalLinearMap (ModelWithCorners.prod 𝓘(ℝ, realSpinLieModel n) (𝓡 1))
+        (spinCGroup (realCliffordForm n 0)
+          (QuadraticMap.Nondegenerate.ne_zero (nondegenerate_realCliffordForm n 0)))
+        (DeterminantModel n) ξ z =
+      (spinCGroup.detContinuousMonoidHom (realCliffordForm n 0)
+        (QuadraticMap.Nondegenerate.ne_zero
+          (nondegenerate_realCliffordForm n 0))).groupLieAlgebraWeight
+        (ModelWithCorners.prod 𝓘(ℝ, realSpinLieModel n) (𝓡 1)) ξ • Complex.I • z :=
   ContinuousMonoidHom.fundamentalLinearMap_apply_eq_groupLieAlgebraWeight_smul _
     (fun g w ↦ by
       rw [DeterminantModel.smul_eq_det_smul, spinCGroup.detContinuousMonoidHom_apply]) ξ z
@@ -1098,13 +1114,6 @@ variable {X : Type*} [TopologicalSpace X] {F : Type*} {E : X → Type w}
   {hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v)} {ε : ℂ}
   {s t : SpinCStructure F E 4}
 
-omit [Fact (finrank ℝ V = 4)] in
-/-- An equivalence of `Spinᶜ` structures keeps the vector frames: `κ_{φ p} = κ_p`. -/
-@[simp]
-theorem vectorFrame_toEquiv (φ : s.Equiv t) {x : X} (p : s.P x) :
-    t.vectorFrame b (φ.toEquiv x p) = s.vectorFrame b p :=
-  SpinCStructure.vectorFrame_eq_of_frameAt_eq (φ.frameAt_toEquiv p)
-
 /-- **Equivalences of `Spinᶜ` structures intertwine Clifford multiplication.** The isomorphism
 `[p, ψ] ↦ [φ p, ψ]` of half-spinor bundles induced by an equivalence `φ : s ≃ t`
 (`TauCeti.PrincipalBundle.Equiv.associatedContinuousLinearEquiv`) satisfies
@@ -1115,11 +1124,9 @@ theorem cliffordMul_associatedContinuousLinearEquiv (φ : s.Equiv t) {ε' : ℂ}
     t.cliffordMul o hQ b ρ hρ hε x v
         (φ.associatedContinuousLinearEquiv ℂ (o.HalfSpinModel hQ b ρ hρ ε) x ψ) =
       φ.associatedContinuousLinearEquiv ℂ (o.HalfSpinModel hQ b ρ hρ ε') x
-        (s.cliffordMul o hQ b ρ hρ hε x v ψ) := by
-  obtain ⟨p, ψ, rfl⟩ := AssociatedBundle.exists_mk ψ
-  rw [PrincipalBundle.Equiv.associatedContinuousLinearEquiv_mk, SpinCStructure.cliffordMul_mk,
-    SpinCStructure.cliffordMul_mk, PrincipalBundle.Equiv.associatedContinuousLinearEquiv_mk,
-    vectorFrame_toEquiv]
+        (s.cliffordMul o hQ b ρ hρ hε x v ψ) :=
+  φ.vectorBilinearMap_associatedContinuousLinearEquiv
+    (Orientation.HalfSpinModel.smul_cliffordMul_eq_repr_symm hε) v ψ
 
 /-- **Equivalences of `Spinᶜ` structures preserve the determinant pairing of the half-spinors**:
 the isomorphisms `[p, ψ] ↦ [φ p, ψ]` of half-spinor bundles and of determinant lines induced by
@@ -1170,30 +1177,6 @@ end OrthonormalFrameLift.Equiv
 
 /-! ### Pullback and transport of the half-spinor bundles -/
 
-namespace OrthonormalFrameLift
-
-variable {X : Type*} [TopologicalSpace X] {F : Type*} {E : X → Type w}
-  [TopologicalSpace (TotalSpace F E)]
-  [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℝ (E x)] {n : ℕ}
-  {G : Type*} [Group G] [TopologicalSpace G] {ρ : G →* (Fin n → ℝ) ≃ₗ[ℝ] (Fin n → ℝ)}
-  {Y : Type*} [TopologicalSpace Y] {K : Type*} [FunLike K Y X] [ContinuousMapClass K Y X]
-  {𝕜 : Type*} [NontriviallyNormedField 𝕜] {M : Type*} [NormedAddCommGroup M] [NormedSpace 𝕜 M]
-  [DistribMulAction G M] [SMulCommClass G 𝕜 M] [ContinuousSMul G M] [IsIsometricSMul G M]
-
-/-- The isometric pullback comparison sends `[p, v]` to `[p, v]` on the classes of the principal
-bundle of the pullback `f^* s` of a lift. That bundle is `f *ᵖ s.P` only after unfolding
-`TauCeti.OrthonormalFrameLift.pullback`, so
-`TauCeti.AssociatedBundle.pullbackLinearIsometryEquiv_mk` does not rewrite these classes. -/
-@[simp]
-theorem pullbackLinearIsometryEquiv_mk_pullback (s : OrthonormalFrameLift F E n G ρ) (f : K)
-    {y : Y} (p : s.P (f y)) (v : M) :
-    AssociatedBundle.pullbackLinearIsometryEquiv 𝕜 f y
-        (AssociatedBundle.mk G (P := (s.pullback f).P) p v) =
-      AssociatedBundle.mk G (P := s.P) p v :=
-  AssociatedBundle.pullbackLinearIsometryEquiv_mk f y p v
-
-end OrthonormalFrameLift
-
 namespace SpinCStructure
 
 variable {X : Type*} [TopologicalSpace X] {F : Type*} {E : X → Type w}
@@ -1215,17 +1198,6 @@ section Pullback
 
 variable {Y : Type*} [TopologicalSpace Y] {K : Type*} [FunLike K Y X] [ContinuousMapClass K Y X]
 
-omit [Fact (finrank ℝ V = 4)] in
-/-- **The vector frames of a pullback**: the vector frame of a point `p` of the pulled-back
-principal bundle over `y` is the vector frame of `p` as a point over `f y`, on the fibre
-`(f *ᵖ E) y = E (f y)`. -/
-@[simp]
-theorem vectorFrame_pullback (s : SpinCStructure F E 4) (f : K) {y : Y} (p : s.P (f y)) :
-    vectorFrame (s.pullback f) b (x := y) p = s.vectorFrame b p := by
-  simp only [vectorFrame, OrthonormalFrameLift.frameAt_pullback]
-  -- The two sides differ only in the instances of the pullback fibre `(f *ᵖ E) y`.
-  rfl
-
 /-- **Clifford multiplication is natural under pullback.** The isometric comparison
 `[p, ψ] ↦ [p, ψ]` from the half-spinors of the pullback `f^* s` at `y` to those of `s` at `f y`
 (`TauCeti.AssociatedBundle.pullbackLinearIsometryEquiv`) intertwines Clifford multiplication by
@@ -1236,15 +1208,9 @@ theorem cliffordMul_pullbackLinearIsometryEquiv (s : SpinCStructure F E 4) (f : 
     (ψ : halfSpinorBundle o hQ b ρ hρ ε (s.pullback f) y) :
     s.cliffordMul o hQ b ρ hρ hε (f y) v (AssociatedBundle.pullbackLinearIsometryEquiv ℂ f y ψ) =
       AssociatedBundle.pullbackLinearIsometryEquiv ℂ f y
-        (cliffordMul (s.pullback f) o hQ b ρ hρ hε y v ψ) := by
-  obtain ⟨p⟩ := s.nonempty_P (f y)
-  obtain ⟨ψ, rfl⟩ := (AssociatedBundle.mk_bijective (G := SpinC) (P := (s.pullback f).P)
-    (F := o.HalfSpinModel hQ b ρ hρ ε) p).2 ψ
-  rw [OrthonormalFrameLift.pullbackLinearIsometryEquiv_mk_pullback, cliffordMul_mk,
-    cliffordMul_mk (s.pullback f) hε (x := y) p v ψ,
-    OrthonormalFrameLift.pullbackLinearIsometryEquiv_mk_pullback, vectorFrame_pullback]
-  -- The two sides differ only in the instances of the pullback fibre `(f *ᵖ E) y`.
-  rfl
+        (cliffordMul (s.pullback f) o hQ b ρ hρ hε y v ψ) :=
+  s.vectorBilinearMap_pullbackLinearIsometryEquiv f
+    (Orientation.HalfSpinModel.smul_cliffordMul_eq_repr_symm hε) v ψ
 
 /-- **The determinant pairing of the half-spinors is natural under pullback**: the isometric
 comparisons `[p, ψ] ↦ [p, ψ]` of half-spinors and of determinant lines from the pullback `f^* s`
@@ -1315,31 +1281,14 @@ variable {F' : Type*} {E' : X → Type w} [TopologicalSpace (TotalSpace F' E')]
   {Φ : ∀ x, E x ≃ₗᵢ[ℝ] E' x}
   {hΦ : Continuous fun v : TotalSpace F E ↦ (⟨v.proj, Φ v.proj v.snd⟩ : TotalSpace F' E')}
 
-omit [Fact (finrank ℝ V = 4)] in
-/-- **The vector frames of a transport**: transporting `s` along fibrewise isometries
-`Φ x : E x ≃ E' x` (`TauCeti.OrthonormalFrameLift.map`) keeps its principal bundle and precomposes
-each vector frame `κ_p` with `(Φ x)⁻¹`. -/
-@[simp]
-theorem vectorFrame_map (s : SpinCStructure F E 4) {x : X} (p : s.P x) :
-    vectorFrame (s.map Φ hΦ) b p = (Φ x).symm.trans (s.vectorFrame b p) := by
-  simp only [vectorFrame, OrthonormalFrameLift.frameAt_map, LinearIsometryEquiv.symm_trans]
-  exact (LinearIsometryEquiv.trans_assoc _ _ _).symm
-
 /-- **Clifford multiplication is natural under isometries.** The transport `s.map Φ hΦ` of `s`
 along fibrewise isometries `Φ x : E x ≃ E' x` has the half-spinor bundles of `s`, and on them
 Clifford multiplication by `Φ x v` is Clifford multiplication of `s` by `v`. -/
 @[simp]
 theorem cliffordMul_map (s : SpinCStructure F E 4) {ε' : ℂ} (hε : ε' = -ε) {x : X} (v : E x)
     (ψ : s.halfSpinorBundle o hQ b ρ hρ ε x) :
-    cliffordMul (s.map Φ hΦ) o hQ b ρ hρ hε x (Φ x v) ψ = s.cliffordMul o hQ b ρ hρ hε x v ψ := by
-  obtain ⟨p, ψ, rfl⟩ := AssociatedBundle.exists_mk ψ
-  -- The principal bundle of `s.map Φ hΦ` is `s.P` only after unfolding `map`, so its frame
-  -- formula is applied by unification rather than by `rw`.
-  refine (cliffordMul_mk (s.map Φ hΦ) hε (x := x) p (Φ x v) ψ).trans ?_
-  rw [vectorFrame_map, LinearIsometryEquiv.trans_apply, LinearIsometryEquiv.symm_apply_apply,
-    cliffordMul_mk]
-  -- The two sides are the same class, read in `(s.map Φ hΦ).P` and in `s.P`.
-  rfl
+    cliffordMul (s.map Φ hΦ) o hQ b ρ hρ hε x (Φ x v) ψ = s.cliffordMul o hQ b ρ hρ hε x v ψ :=
+  s.vectorBilinearMap_map (Orientation.HalfSpinModel.smul_cliffordMul_eq_repr_symm hε) v ψ
 
 end Map
 

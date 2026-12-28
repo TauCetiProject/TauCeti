@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import Mathlib.AlgebraicTopology.AlternatingFaceMapComplex
 public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
 public import TauCeti.Algebra.Category.ModuleCat.ReducedFree
+public import TauCeti.AlgebraicTopology.DoldKan.Degenerate
 import TauCeti.Algebra.Homology.HomologicalComplex.Colimits
 
 /-!
@@ -27,6 +28,11 @@ of its underlying simplicial pointed set.
 
 Reduced homology preserves the colimits of every shape whose colimits of `k`-modules are exact, such
 as coproducts and filtered colimits.
+
+## Main results
+
+* `CategoryTheory.SimplicialObject.degenerateChains_comp_reducedFree`: the degenerate reduced chains
+  are spanned by the degenerate simplices.
 -/
 
 public section
@@ -59,5 +65,28 @@ instance {J : Type*} [Category* J] [HasColimitsOfShape J Pointed.{u}]
       inferInstanceAs (PreservesColimitsOfShape _
         ((evaluation _ Pointed.{u}).obj (op ⦋m⦌) ⋙ ModuleCat.reducedFree k))
   comp_preservesColimitsOfShape _ _
+
+/-! ### Degenerate reduced chains -/
+
+open ModuleCat in
+/-- The degenerate chains of the reduced free simplicial module on a simplicial pointed set are
+spanned by the degenerate simplices. -/
+lemma degenerateChains_comp_reducedFree (X : SimplicialObject Pointed.{u}) (m : ℕ) :
+    SimplicialObject.degenerateChains (X ⋙ reducedFree k) (m + 1) =
+      Submodule.span k (M := (reducedFree k).obj (X _⦋m + 1⦌))
+        (reducedFreeMk '' ⋃ i, Set.range (X.σ i).toFun) := by
+  rw [Set.image_iUnion, Submodule.span_iUnion]
+  -- The degeneracies of `X ⋙ reducedFree k` are the images of those of `X` by definition.
+  exact (degenerateChains_succ _ m).trans (iSup_congr fun i ↦ range_reducedFree_map k (X.σ i))
+
+/-- If every simplex of degree `m + 1` of a simplicial pointed set is degenerate, then so is every
+reduced chain. -/
+lemma degenerateChains_comp_reducedFree_eq_top (X : SimplicialObject Pointed.{u}) {m : ℕ}
+    (h : ∀ z, ∃ i y, (X.σ (n := m) i).toFun y = z) :
+    SimplicialObject.degenerateChains (X ⋙ ModuleCat.reducedFree k) (m + 1) = ⊤ := by
+  have : (⋃ i, Set.range (X.σ (n := m) i).toFun) = Set.univ :=
+    Set.eq_univ_of_forall fun z ↦ Set.mem_iUnion.2 (h z)
+  rw [degenerateChains_comp_reducedFree, this, Set.image_univ]
+  exact ModuleCat.span_range_reducedFreeMk k _
 
 end CategoryTheory.SimplicialObject
