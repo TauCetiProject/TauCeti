@@ -268,7 +268,8 @@ lemma IsGenusOneMinimalShape.of_affineE8
   rw [isGenusOneMinimalShape_iff]
   itauto
 
-/-- An exhaustive chain of four or five components has one of the genus-one path shapes. -/
+/-- A numerical type of rational `(-2)`-components exhausted by a chordless chain of four or
+five components satisfies `IsGenusOneMinimalShape`. -/
 private lemma IsGenusOneMinimalShape.of_exhaustive_chain_four_five {t : ℕ} {c : ℕ → T.Component}
     (hindices : ∀ i, T.genus i = 0 ∧ T.intersection i i = -(2 * (T.weight i : ℤ)))
     (ht4 : 4 ≤ t) (ht6 : t < 6) (hcard : Fintype.card T.Component = t)
@@ -304,15 +305,16 @@ private lemma IsGenusOneMinimalShape.of_exhaustive_chain_four_five {t : ℕ} {c 
         ⟨hcard, fun i ↦ c (5 - 1 - i), hc.reverse,
           intersection_reverse_eq_zero_of_nonconsecutive hzero, h5⟩
 
-/-- An exhaustive chain of at least two components has one of the genus-one path shapes.
-The chain length selects the finite classifications up to five components and the long-path
-classification thereafter; reversing the chain preserves its nonconsecutive zero intersections. -/
+/-- A numerical type of rational `(-2)`-components exhausted by a chordless chain of at least
+two components satisfies `IsGenusOneMinimalShape`. -/
 lemma IsGenusOneMinimalShape.of_exhaustive_chain {t : ℕ} {c : ℕ → T.Component}
     (hindices : ∀ i, T.genus i = 0 ∧ T.intersection i i = -(2 * (T.weight i : ℤ)))
     (ht2 : 2 ≤ t) (hcard : Fintype.card T.Component = t)
     (hc : T.IsSelfIntersectionMinusTwoChain t c)
     (hzero : ∀ i < t, ∀ j < t, i ≠ j → i + 1 ≠ j → j + 1 ≠ i →
       T.intersection (c i) (c j) = 0) : T.IsGenusOneMinimalShape := by
+  -- Up to five components the finite classifications apply, and the long-path one thereafter;
+  -- reversing the chain preserves its nonconsecutive zero intersections.
   have hself (i : T.Component) := (hindices i).2
   rcases lt_or_ge t 6 with ht6 | ht6
   · rcases lt_or_ge t 4 with ht4 | ht4
@@ -348,14 +350,15 @@ lemma IsGenusOneMinimalShape.of_exhaustive_chain {t : ℕ} {c : ℕ → T.Compon
         ⟨t, fun i ↦ c (t - 1 - i), ht6, hcard, hc.reverse,
           intersection_reverse_eq_zero_of_nonconsecutive hzero, hlong⟩
 
-/-- An exhaustive fork has one of the genus-one fork shapes. Chain lengths three and four
-use the four-component star and five-component fork classifications; longer forks use the
-long-fork classification. The five-component equivalence is constructed only in its case. -/
+/-- A numerical type of rational `(-2)`-components exhausted by a fork satisfies
+`IsGenusOneMinimalShape`. -/
 lemma IsGenusOneMinimalShape.of_exhaustive_fork {t : ℕ} {c : ℕ → T.Component}
     {b : T.Component}
     (hindices : ∀ i, T.genus i = 0 ∧ T.intersection i i = -(2 * (T.weight i : ℤ)))
     (hcard : Fintype.card T.Component = t + 1)
     (hf : T.IsSelfIntersectionMinusTwoFork t c b) : T.IsGenusOneMinimalShape := by
+  -- Chain lengths three and four use the four-component star and five-component fork
+  -- classifications; longer forks use the long-fork classification.
   classical
   have hself (i : T.Component) := (hindices i).2
   have ht3 := hf.two_lt
