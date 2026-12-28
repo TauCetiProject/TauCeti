@@ -85,7 +85,6 @@ theorem Excellence.IsQuasiExcellentRing.isNagata [IsQuasiExcellentRing R] : IsNa
   apply Ring.isNagata_iff_localization_maximal_of_isJ2.mpr
   intro m _
   let A := Localization.AtPrime m
-  have : IsNagata (AdicCompletion (maximalIdeal A) A) := .of_isAdicComplete _
   exact IsNagata.of_faithfullyFlat (AdicCompletion (maximalIdeal A) A)
 
 end TauCeti

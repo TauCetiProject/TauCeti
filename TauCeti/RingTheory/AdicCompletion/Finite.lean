@@ -12,13 +12,13 @@ public import Mathlib.RingTheory.AdicCompletion.Noetherian
 public import TauCeti.RingTheory.AdicCompletion.Pi
 import Mathlib.LinearAlgebra.TensorProduct.Projective
 import Mathlib.RingTheory.Finiteness.Projective
+import Mathlib.RingTheory.Ideal.Quotient.Noetherian
 import Mathlib.RingTheory.TensorProduct.Finite
 import TauCeti.LinearAlgebra.Dimension.Localization
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Pow
-import TauCeti.RingTheory.Artinian.Finite
-import TauCeti.RingTheory.Artinian.Quotient
 import TauCeti.RingTheory.Ideal.GoingUp
+import TauCeti.RingTheory.Ideal.Quotient.Radical
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Finite
 
 /-!
@@ -244,13 +244,11 @@ theorem Module.Finite.of_radical_map_maximalIdeal_eq (R S : Type*) [CommRing R] 
   let J := (IsLocalRing.maximalIdeal R).map (algebraMap R S)
   have : IsLocalHom (algebraMap R S) :=
     ((IsLocalRing.local_hom_tfae _).out 3 1).mp (Ideal.le_radical.trans h.le)
-  -- `S ⧸ 𝔪 S` is Artinian, since `S` modulo its maximal ideal is.
-  have : IsArtinianRing (S ⧸ IsLocalRing.maximalIdeal S) :=
-    inferInstanceAs (IsArtinianRing (IsLocalRing.ResidueField S))
-  have : IsArtinianRing (S ⧸ J) := (Ideal.isArtinianRing_quotient_iff_of_radical_eq
-    (h.trans (IsLocalRing.maximalIdeal.isMaximal S).isPrime.radical.symm)).mpr this
+  have : Module.Finite R (S ⧸ J.radical) := by
+    rw [h]
+    exact inferInstanceAs (Module.Finite R (IsLocalRing.ResidueField S))
   have hJ : Module.Finite R (S ⧸ J) :=
-    .of_isArtinianRing_of_surjective (Ideal.Quotient.mkₐ R J) Ideal.Quotient.mk_surjective
+    J.moduleFinite_quotient_of_radical (IsNoetherian.noetherian _)
   have : Module.Finite R (S ⧸ (IsLocalRing.maximalIdeal R • ⊤ : Submodule R S)) := by
     rwa [Ideal.smul_top_eq_map]
   exact .of_finite_quotient_maximalIdeal_smul_top (S := S) S

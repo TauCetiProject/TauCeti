@@ -11,7 +11,6 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.MvPowerSeries.Basic
 
 import TauCeti.RingTheory.AdicCompletion.Finite
-import TauCeti.RingTheory.KrullDimension.Basic
 import TauCeti.RingTheory.KrullDimension.Integral
 import TauCeti.RingTheory.KrullDimension.PowerSeries
 import TauCeti.RingTheory.MvPowerSeries.Evaluation.Basic
@@ -27,7 +26,8 @@ which is surjective onto the residue field of `R`. If elements `x₁, …, xₙ`
 together with the maximal ideal of `Λ`, an ideal whose radical is the maximal ideal of `R`, and if
 `dim Λ + n ≤ dim R`, then the map `Λ⟦X₁, …, Xₙ⟧ → R` sending `Xᵢ` to `xᵢ` is injective and finite.
 This is the analogue for complete local rings of Noether normalization for algebras of finite type
-over a field. It reduces finiteness questions about `R` to the regular ring `Λ⟦X₁, …, Xₙ⟧`.
+over a field. It reduces finiteness questions about `R` to the ring `Λ⟦X₁, …, Xₙ⟧`, which is regular
+when `Λ` is, for instance when `Λ` is a field or a discrete valuation ring.
 
 ## Main results
 
@@ -70,14 +70,7 @@ theorem exists_injective_finite_mvPowerSeries [IsDomain Λ] [IsNoetherianRing Λ
     rw [← hrad, maximalIdeal_eq_map_C_sup_span_range_X, Ideal.map_sup, Ideal.map_map,
       Ideal.map_span, ← Set.range_comp]
     exact congrArg (fun y ↦ (Ideal.map (φ.comp C) _ ⊔ span (Set.range y)).radical) (funext hφX)
-  refine ⟨φ, rfl, hφX, ?_, hfin⟩
-  -- The image of `φ` has the dimension of `R`, so `φ` cannot have a nonzero kernel.
-  have : Module.Finite φ.range R :=
-    RingHom.Finite.of_comp_finite (f := φ.rangeRestrict) (g := φ.range.subtype) hfin
-  have hrange : Function.Injective φ.rangeRestrict :=
-    (RingHom.injective_iff_ringKrullDim_le_of_surjective _ φ.rangeRestrict_surjective).mpr <| by
-      rwa [MvPowerSeries.ringKrullDim_of_isNoetherianRing_of_finite,
-        ← ringKrullDim_eq_of_isIntegral_of_faithfulSMul (R := φ.range) (S := R)]
-  exact Subtype.val_injective.comp hrange
+  refine ⟨φ, rfl, hφX, φ.injective_of_isIntegral_of_ringKrullDim_le hfin.to_isIntegral ?_, hfin⟩
+  rwa [MvPowerSeries.ringKrullDim_of_isNoetherianRing_of_finite]
 
 end TauCeti

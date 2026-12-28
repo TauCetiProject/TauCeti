@@ -81,8 +81,7 @@ example (k : Type*) [Field k] : IsNagata (MvPowerSeries (Fin 2) k) :=
   have : IsAdicComplete (IsLocalRing.maximalIdeal k) k := by
     rw [IsLocalRing.maximalIdeal_eq_bot]
     infer_instance
-  .of_isAdicComplete _
+  inferInstance
 example (p : ℕ) [Fact p.Prime] (I : Ideal (MvPowerSeries (Fin 2) ℤ_[p])) :
     IsNagata (MvPowerSeries (Fin 2) ℤ_[p] ⧸ I) :=
-  have : IsNagata (MvPowerSeries (Fin 2) ℤ_[p]) := .of_isAdicComplete _
   inferInstance

@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Defs
 public import TauCeti.RingTheory.Nagata
 
 import Mathlib.Algebra.Algebra.ZMod
+import TauCeti.Algebra.CharP.LocalRing
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.LocalRing.CoefficientField
 import TauCeti.RingTheory.LocalRing.CohenRing
@@ -17,6 +18,7 @@ import TauCeti.RingTheory.LocalRing.SystemOfParameters.Basic
 import TauCeti.RingTheory.Localization.Rat
 import TauCeti.RingTheory.MvPowerSeries.Japanese
 import TauCeti.RingTheory.NoetherNormalization.CompleteLocal
+import TauCeti.RingTheory.Regular.RegularSequence
 import TauCeti.RingTheory.RegularLocalRing.MvPowerSeries
 import TauCeti.RingTheory.RegularLocalRing.UniqueFactorization
 
@@ -57,11 +59,6 @@ namespace TauCeti.Ring
 variable {R : Type*} [CommRing R] [IsLocalRing R] [IsNoetherianRing R]
   [IsAdicComplete (maximalIdeal R) R]
 
-/-- The entries of a list generate the ideal of the list. -/
-private theorem span_range_get {A : Type*} [CommRing A] (xs : List A) :
-    span (Set.range xs.get) = ofList xs := by
-  simp [ofList, Set.range_list_get]
-
 /-- A complete Noetherian local domain containing a field is Japanese, being a finite extension of
 a power series ring over its residue field. -/
 private theorem IsJapanese.of_isAdicComplete_of_field [IsDomain R] (k : Type*) [Field k]
@@ -71,8 +68,10 @@ private theorem IsJapanese.of_isAdicComplete_of_field [IsDomain R] (k : Type*) [
   have : IsAdicComplete (maximalIdeal (ResidueField R)) (ResidueField R) := by
     rw [maximalIdeal_eq_bot]
     infer_instance
-  obtain ⟨φ, -, -, hinj, hfin⟩ := exists_injective_finite_mvPowerSeries s (fun a ↦ ⟨a, hs a⟩) xs.get
-    (by rw [maximalIdeal_eq_bot, Ideal.map_bot, bot_sup_eq, span_range_get, hxs.radical_ofList_eq])
+  obtain ⟨φ, -, -, hinj, hfin⟩ := exists_injective_finite_mvPowerSeries s (fun a ↦ ⟨a, hs a⟩)
+    (fun i : Fin xs.length ↦ xs[i])
+    (by rw [maximalIdeal_eq_bot, Ideal.map_bot, bot_sup_eq, ← ofList_eq_span_range_getElem,
+      hxs.radical_ofList_eq])
     (by simp [← hxs.length_eq])
   let := φ.toAlgebra
   have : Module.Finite (MvPowerSeries (Fin xs.length) (ResidueField R)) R := hfin
@@ -93,9 +92,9 @@ private theorem IsJapanese.of_isAdicComplete_of_charZero [IsDomain R] [CharZero 
       (IsLocalRing.isRegular_iff_isWeaklyRegular_of_subset_maximalIdeal (by simpa using hp)).mpr <|
         (isWeaklyRegular_singleton_iff R _).mpr hreg.left.isSMulRegular
   obtain ⟨φ, -, -, hinj, hfin⟩ := exists_injective_finite_mvPowerSeries Λ.subtype
-    (fun a ↦ hres a) zs.get
+    (fun a ↦ hres a) (fun i : Fin zs.length ↦ zs[i])
     (by
-      rw [span_range_get, hmax, map_span, Set.image_singleton, map_natCast,
+      rw [← ofList_eq_span_range_getElem, hmax, map_span, Set.image_singleton, map_natCast,
         ← hzs.radical_ofList_eq, List.singleton_append, ofList_cons])
     (by
       rw [IsDiscreteValuationRing.ringKrullDim_eq_one, ← hzs.length_eq]
@@ -111,22 +110,17 @@ variable (R) in
 /-- **A complete Noetherian local domain is Japanese**: its integral closure in every finite
 extension of its fraction field, inseparable extensions included, is a finite module. Stacks,
 Lemma 10.162.8 (032W). -/
-theorem IsJapanese.of_isAdicComplete [IsDomain R] : IsJapanese R := by
-  obtain ⟨p, hp⟩ := CharP.exists R
-  rcases CharP.char_is_prime_or_zero R p with hprime | rfl
+instance IsJapanese.of_isAdicComplete [IsDomain R] : IsJapanese R := by
+  obtain _ | ⟨p, _, _⟩ := CharP.exists' R
+  swap
   · -- `R` contains `𝔽_p`.
-    have : Fact p.Prime := ⟨hprime⟩
     let : Algebra (ZMod p) R := ZMod.algebra R p
     exact .of_isAdicComplete_of_field (ZMod p)
-  have := CharP.charP_to_charZero R
-  obtain ⟨q, hq⟩ := CharP.exists (ResidueField R)
-  rcases CharP.char_is_prime_or_zero (ResidueField R) q with hprime | rfl
+  obtain _ | ⟨q, _, hq⟩ := CharP.exists' (ResidueField R)
+  swap
   · -- Mixed characteristic.
-    have : Fact q.Prime := ⟨hprime⟩
-    refine .of_isAdicComplete_of_charZero (p := q) ((residue_eq_zero_iff _).mp ?_)
-    rw [map_natCast, CharP.cast_eq_zero]
+    exact .of_isAdicComplete_of_charZero ((charP_residueField_iff Fact.out).mp hq)
   · -- The residue field has characteristic zero, so `R` contains `ℚ`.
-    have := CharP.charP_to_charZero (ResidueField R)
     obtain ⟨_⟩ := nonempty_algebra_of_isUnit_natCast_succ (R := R) fun n ↦ by
       rw [← notMem_maximalIdeal, ← residue_eq_zero_iff, map_add, map_natCast, map_one]
       exact n.cast_add_one_ne_zero
@@ -134,7 +128,7 @@ theorem IsJapanese.of_isAdicComplete [IsDomain R] : IsJapanese R := by
 
 variable (R) in
 /-- **A complete Noetherian local ring is Nagata.** Stacks, Lemma 10.162.8 (032W). -/
-theorem IsNagata.of_isAdicComplete : IsNagata R where
+instance IsNagata.of_isAdicComplete : IsNagata R where
   isJapanese_quotient P _ := by
     have : IsLocalRing (R ⧸ P) := .of_surjective' _ Ideal.Quotient.mk_surjective
     have := IsAdicComplete.of_finite_of_isLocalRing R (R ⧸ P)
