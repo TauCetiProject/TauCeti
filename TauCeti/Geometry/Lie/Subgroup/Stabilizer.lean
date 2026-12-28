@@ -11,8 +11,10 @@ public import TauCeti.Geometry.Lie.Subgroup.Embedded
 public import TauCeti.Geometry.Lie.Subgroup.OneParameter
 public import TauCeti.Geometry.Lie.Tangent.LieEquiv
 
+import TauCeti.Algebra.GroupAction.TypeTags
 import TauCeti.Geometry.Lie.FundamentalVectorField.OrbitMap
 import TauCeti.Geometry.Lie.Subgroup.Differential
+import TauCeti.Geometry.Manifold.Algebra.TypeTags
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.LocalInjectivity
 import TauCeti.Topology.Algebra.ConstMulAction
@@ -82,6 +84,11 @@ with discrete stabilizer, at which the form is nondegenerate, a regular point of
   translation at the given point. For finite-dimensional targets this yields `dim G ≤ dim M`
   (`ModelWithCorners.finrank_le_of_totallyDisconnectedSpace_stabilizer`,
   `ModelWithCorners.finrank_le_of_stabilizer_eq_bot`).
+
+* `ModelWithCorners.finrank_le_of_isCancelSMul`: a free `C¹` action on a nonempty finite-dimensional
+  manifold gives the same dimension bound. The additive forms are
+  `ModelWithCorners.finrank_le_of_addAction_stabilizer_eq_bot` and
+  `ModelWithCorners.finrank_le_of_isCancelVAdd`.
 
 ## References
 
@@ -336,25 +343,40 @@ theorem range_groupLieAlgebraMap_subtype_stabilizer [CompleteSpace E'] {x : M} {
 
 end SmoothAction
 
-variable [LieGroup I (minSmoothness ℝ 3) G] [CompleteSpace E] [IsManifold I' 1 M]
+end TauCeti.Lie
+
+namespace ModelWithCorners
+
+open TauCeti TauCeti.Lie
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+
+section Multiplicative
+
+variable {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G]
+  [LieGroup I (minSmoothness ℝ 3) G]
+  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
+  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' 1 M] [MulAction G M]
   [ContMDiffSMul I I' 1 G M]
 
-include I I' in
+include I I'
+
 variable (I G I') in
 /-- A `C¹` action of a Banach Lie group `G` on a finite-dimensional manifold `M` with totally
 disconnected stabilizer at `x` satisfies the finrank inequality `dim G ≤ dim M`. -/
-theorem _root_.ModelWithCorners.finrank_le_of_totallyDisconnectedSpace_stabilizer
-    [FiniteDimensional ℝ E'] (x : M) [TotallyDisconnectedSpace (MulAction.stabilizer G x)] :
+theorem finrank_le_of_totallyDisconnectedSpace_stabilizer
+    (x : M) [TotallyDisconnectedSpace (MulAction.stabilizer G x)] :
     Module.finrank ℝ E ≤ Module.finrank ℝ E' := by
   simpa only [finrank_tangentSpace] using LinearMap.finrank_le_finrank_of_injective
     (f := (mfderiv I I' (fun g : G ↦ g • x) 1).toLinearMap)
     (injective_mfderiv_smul_const_one_of_totallyDisconnectedSpace_stabilizer x)
 
-include I I' in
 variable (I I') in
 /-- At a point `x` with trivial stabilizer of a `C¹` action of a Banach Lie group `G` on a
 finite-dimensional manifold `M`, the model finranks satisfy `dim G ≤ dim M`. -/
-theorem _root_.ModelWithCorners.finrank_le_of_stabilizer_eq_bot [FiniteDimensional ℝ E'] {x : M}
+theorem finrank_le_of_stabilizer_eq_bot {x : M}
     (hx : MulAction.stabilizer G x = ⊥) :
     Module.finrank ℝ E ≤ Module.finrank ℝ E' := by
   have : Subsingleton (MulAction.stabilizer G x) := by
@@ -362,4 +384,45 @@ theorem _root_.ModelWithCorners.finrank_le_of_stabilizer_eq_bot [FiniteDimension
     infer_instance
   exact I.finrank_le_of_totallyDisconnectedSpace_stabilizer G I' x
 
-end TauCeti.Lie
+include G M in
+variable (I G I' M) in
+/-- A free `C¹` action of a Banach Lie group `G` on a nonempty finite-dimensional manifold `M`
+gives the finrank inequality `dim G ≤ dim M`. -/
+theorem finrank_le_of_isCancelSMul [IsCancelSMul G M] [Nonempty M] :
+    Module.finrank ℝ E ≤ Module.finrank ℝ E' :=
+  let ⟨x⟩ := ‹Nonempty M›
+  I.finrank_le_of_stabilizer_eq_bot I' (IsCancelSMul.stabilizer_eq_bot (G := G) x)
+
+end Multiplicative
+
+section Additive
+
+variable {A : Type*} [TopologicalSpace A] [ChartedSpace H A] [AddGroup A]
+  [LieAddGroup I (minSmoothness ℝ 3) A]
+  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
+  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
+  {N : Type*} [TopologicalSpace N] [ChartedSpace H' N] [IsManifold I' 1 N] [AddAction A N]
+  [ContMDiffVAdd I I' 1 A N]
+
+include I I'
+
+variable (I I') in
+/-- For a `C¹` action of an additive Banach Lie group `A` on a finite-dimensional manifold `N`,
+a point with trivial stabilizer gives the finrank inequality `dim A ≤ dim N`. -/
+theorem finrank_le_of_addAction_stabilizer_eq_bot {x : N}
+    (hx : AddAction.stabilizer A x = ⊥) :
+    Module.finrank ℝ E ≤ Module.finrank ℝ E' :=
+  I.finrank_le_of_stabilizer_eq_bot (G := Multiplicative A) I' (x := x)
+    (by simp [hx])
+
+include A N in
+variable (I A I' N) in
+/-- A free `C¹` action of an additive Banach Lie group `A` on a nonempty finite-dimensional
+manifold `N` gives the finrank inequality `dim A ≤ dim N`. -/
+theorem finrank_le_of_isCancelVAdd [IsCancelVAdd A N] [Nonempty N] :
+    Module.finrank ℝ E ≤ Module.finrank ℝ E' :=
+  I.finrank_le_of_isCancelSMul (Multiplicative A) I' N
+
+end Additive
+
+end ModelWithCorners

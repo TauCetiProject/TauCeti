@@ -128,13 +128,6 @@ private theorem differentiableAt_mpullbackWithin_fundamentalVectorField
     ((isOpen_extChartAt_target p).mem_nhds (mem_extChartAt_target p))).differentiableAt
     one_ne_zero
 
-omit [I'.Boundaryless] in
-/-- The fundamental vector field of an element of the isotropy algebra of `p` vanishes at `p`. -/
-private theorem fundamentalVectorField_isotropy_eq_zero
-    (ξ : (InfinitesimalAction.fundamental I G I' M).isotropy p) :
-    fundamentalVectorField I' (ξ : GroupLieAlgebra I G) p = 0 := by
-  simpa using (InfinitesimalAction.mem_isotropy_iff _ p).1 ξ.property
-
 variable (I') in
 /-- The **linearized isotropy action** of the isotropy algebra `𝔥 = 𝔤_p` on `T_p M`: an element
 `ξ ∈ 𝔥` acts by the linearization `A_ξ` of its fundamental vector field `ξ_M` at the zero `p`,

@@ -95,6 +95,8 @@ constructions, such as the defining equation `d⟨μ, ξ⟩ = ι_{ξ_M} ω` of a
 * `MDifferentiableAt.mulInvariantExp_smul_smul_eq_iff` and its `C¹` specialization
   `TauCeti.mulInvariantExp_smul_smul_eq_iff`: `exp (t ξ) • x = x` for every `t` exactly when
   `ξ_M(x) = 0`.
+* `TauCeti.fundamentalVectorField_isotropy_eq_zero`: the fundamental field of a vector in the
+  isotropy algebra at `p` vanishes at `p`.
 * `TauCeti.mulInvariantExp_smul_mem_stabilizer`, `TauCeti.mulInvariantExp_mem_stabilizer`: for
   `ξ` in the isotropy algebra of `p`, every `exp (t ξ)` fixes `p`.
 * `TauCeti.mlieBracket_fundamentalVectorField`: `[ξ_M, η_M] = -⁅ξ, η⁆_M`, so `ξ ↦ ξ_M` is an
@@ -1160,6 +1162,13 @@ theorem tangentRepresentation_mem_orbitTangent_fundamental {x : M}
   rw [InfinitesimalAction.fundamental_apply] at h ⊢
   rwa [tangentRepresentation_fundamentalVectorField]
 
+/-- The fundamental vector field of an element of the isotropy algebra of `p` vanishes at `p`. -/
+@[simp]
+theorem fundamentalVectorField_isotropy_eq_zero {p : M}
+    (ξ : (InfinitesimalAction.fundamental I G I' M).isotropy p) :
+    fundamentalVectorField I' (ξ : GroupLieAlgebra I G) p = 0 :=
+  (InfinitesimalAction.mem_isotropy_iff _ p).1 ξ.property
+
 section Exponential
 
 variable [T2Space G] [BoundarylessManifold I G]
@@ -1167,9 +1176,8 @@ variable [T2Space G] [BoundarylessManifold I G]
 /-- For `ξ` in the isotropy algebra of `p`, every `exp (t ξ)` fixes `p`. -/
 theorem mulInvariantExp_smul_mem_stabilizer {p : M}
     (ξ : (InfinitesimalAction.fundamental I G I' M).isotropy p) (t : ℝ) :
-    mulInvariantExp (t • (ξ : GroupLieAlgebra I G)) ∈ MulAction.stabilizer G p := by
-  refine (mulInvariantExp_smul_smul_eq_iff (I' := I')).2 ?_ t
-  simpa using (InfinitesimalAction.mem_isotropy_iff _ p).1 ξ.property
+    mulInvariantExp (t • (ξ : GroupLieAlgebra I G)) ∈ MulAction.stabilizer G p :=
+  mulInvariantExp_smul_smul_eq_iff.mpr (fundamentalVectorField_isotropy_eq_zero ξ) t
 
 /-- For `ξ` in the isotropy algebra of `p`, `exp ξ` fixes `p`. -/
 theorem mulInvariantExp_mem_stabilizer {p : M}

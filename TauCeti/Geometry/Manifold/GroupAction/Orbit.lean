@@ -8,9 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.SmoothEmbedding
 public import Mathlib.Topology.Algebra.ProperAction.Basic
 public import TauCeti.Geometry.Lie.Subgroup.Stabilizer
-import TauCeti.Algebra.GroupAction.TypeTags
 import TauCeti.Geometry.Lie.FundamentalVectorField.OrbitMap
-import TauCeti.Geometry.Manifold.Algebra.TypeTags
 import TauCeti.Geometry.Manifold.Immersion.Differential
 import TauCeti.Geometry.Manifold.Immersion.Interior
 import TauCeti.Geometry.Manifold.ModelWithCorners.Boundaryless
@@ -128,58 +126,5 @@ theorem isSmoothEmbedding_smul_const [ProperSMul G M] {x : M}
     (ProperSMul.isClosedEmbedding_smul_const hx).isEmbedding⟩
 
 end Immersion
-
-section Free
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I (minSmoothness ℝ 3) G]
-  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
-  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' 1 M] [MulAction G M]
-  [ContMDiffSMul I I' 1 G M]
-
-include I G I' M in
-variable (I G I' M) in
-/-- A free `C¹` action of a Banach Lie group `G` on a nonempty finite-dimensional manifold `M`
-gives the finrank inequality `dim G ≤ dim M`. -/
-theorem _root_.ModelWithCorners.finrank_le_of_isCancelSMul [FiniteDimensional ℝ E']
-    [IsCancelSMul G M] [Nonempty M] :
-    Module.finrank ℝ E ≤ Module.finrank ℝ E' :=
-  let ⟨x⟩ := ‹Nonempty M›
-  I.finrank_le_of_stabilizer_eq_bot I' (IsCancelSMul.stabilizer_eq_bot (G := G) x)
-
-end Free
-
-section Additive
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {A : Type*} [TopologicalSpace A] [ChartedSpace H A] [AddGroup A]
-  [LieAddGroup I (minSmoothness ℝ 3) A]
-  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
-  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
-  {N : Type*} [TopologicalSpace N] [ChartedSpace H' N] [IsManifold I' 1 N] [AddAction A N]
-  [ContMDiffVAdd I I' 1 A N]
-
-include I I' in
-variable (I I') in
-/-- For a `C¹` action of an additive Banach Lie group `A` on a finite-dimensional manifold `N`,
-a point with trivial stabilizer gives the finrank inequality `dim A ≤ dim N`. -/
-theorem _root_.ModelWithCorners.finrank_le_of_addAction_stabilizer_eq_bot {x : N}
-    (hx : AddAction.stabilizer A x = ⊥) :
-    Module.finrank ℝ E ≤ Module.finrank ℝ E' :=
-  I.finrank_le_of_stabilizer_eq_bot (G := Multiplicative A) I' (x := x)
-    (by simp [hx])
-
-include I A I' N in
-variable (I A I' N) in
-/-- A free `C¹` action of an additive Banach Lie group `A` on a nonempty finite-dimensional
-manifold `N` gives the finrank inequality `dim A ≤ dim N`. -/
-theorem _root_.ModelWithCorners.finrank_le_of_isCancelVAdd [IsCancelVAdd A N] [Nonempty N] :
-    Module.finrank ℝ E ≤ Module.finrank ℝ E' :=
-  I.finrank_le_of_isCancelSMul (Multiplicative A) I' N
-
-end Additive
 
 end TauCeti

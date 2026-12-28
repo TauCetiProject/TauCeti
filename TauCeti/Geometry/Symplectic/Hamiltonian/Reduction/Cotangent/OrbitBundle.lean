@@ -11,7 +11,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ReducedSpace
 public import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 import TauCeti.Geometry.Lie.Subgroup.Differential
-import TauCeti.Geometry.Manifold.GroupAction.Orbit
+import TauCeti.Geometry.Lie.Subgroup.Stabilizer
 import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.Naturality
 
 /-!

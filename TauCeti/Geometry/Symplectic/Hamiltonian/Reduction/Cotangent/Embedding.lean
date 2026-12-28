@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.Cotangent.OrbitBundle
 
 import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Stabilizer
-import TauCeti.Geometry.Manifold.GroupAction.Orbit
+import TauCeti.Geometry.Lie.Subgroup.Stabilizer
 import TauCeti.Geometry.Symplectic.Manifold.SymplecticMap
 
 /-!
