@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.BaseChange
 import Mathlib.LinearAlgebra.TensorProduct.Decomposition
 import TauCeti.Algebra.DirectSum.Internal
+import TauCeti.Algebra.Polynomial.Laurent.Basic
+import TauCeti.Algebra.Polynomial.Laurent.Coeff
 import TauCeti.LinearAlgebra.End.DiagonalAction
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 
@@ -28,7 +30,8 @@ by weight spaces, and it need not come from a cocharacter over `R`.
 For a morphism of value algebras `f : A →ₐ[R] B`, a unit `t` of `B` acts on `B ⊗[R] M` by `tⁿ` on
 the image of the piece of degree `n`. This is a tensor automorphism of scalar extension to `B`, and
 a homomorphism in `t` (`TauCeti.TensorGrading.torusAut`): the multiplicative group acts on `ω_A` by
-tensor automorphisms.
+tensor automorphisms. For `B = A[T;T⁻¹]` and the unit `T`, this action determines the degree of a
+vector, and it is trivial on the tensor unit, which is therefore homogeneous of degree `0`.
 
 ## Main declarations
 
@@ -39,6 +42,8 @@ tensor automorphisms.
 * `TauCeti.TensorGrading.torusAut`: the action of the units of `B` by tensor automorphisms, with its
   values on homogeneous vectors (`TauCeti.TensorGrading.scalarExtensionComponent_torusAut_rTensor`)
   and its naturality in `B` (`TauCeti.TensorGrading.tensorAutMapValue_torusAut`).
+* `TauCeti.TensorGrading.piece_tensorUnit_zero` and
+  `TauCeti.TensorGrading.piece_tensorUnit_eq_bot`: the tensor unit is homogeneous of degree `0`.
 
 ## References
 
@@ -50,7 +55,7 @@ tensor automorphisms.
 public section
 
 open CategoryTheory MonoidalCategory
-open scoped TensorProduct
+open scoped TensorProduct LaurentPolynomial
 open TensorProduct
 
 namespace TauCeti
@@ -120,8 +125,8 @@ private theorem scale_rTensor_of_mem (f : A →ₐ[R] B) (t : Bˣ) {M : FGComodu
   exact (AlgebraTensorModule.cancelBaseChange_tmul_eq_smul_rTensor (1 : B) x).trans
     (by rw [one_smul, hf])
 
-/-- Two endomorphisms of `B ⊗[R] M` agree if they agree on the images of the pieces of a tensor
-grading. -/
+/-- Two `B`-linear maps from `B ⊗[R] M` to a `B`-module agree if they agree on the images of the
+pieces of a tensor grading. -/
 theorem linearMap_ext (f : A →ₐ[R] B) {M : FGComoduleCat.{u, v, u} R H} {P : Type*}
     [AddCommMonoid P] [Module B P] {φ ψ : B ⊗[R] M →ₗ[B] P}
     (h : ∀ n, ∀ x ∈ G.piece M n,
@@ -200,11 +205,37 @@ theorem tensorAutMapValue_torusAut {C : Type u} [CommSemiring C] [Algebra R C] (
       G.torusAut C (g.comp f) (Units.map (g : B →* C) t) :=
   Tannaka.scalarExtensionComponent_ext _ _ _ _ _ fun M ↦
     G.linearMap_ext (g.comp f) fun n x hx ↦ by
-      rw [G.scalarExtensionComponent_torusAut_rTensor _ _ hx,
-        Tannaka.scalarExtensionComponent_tensorAutMapValue, AlgHom.comp_toLinearMap,
+      have hg : ((Units.map (g : B →* C) t ^ n : Cˣ) : C) = g ((t ^ n : Bˣ) : B) := by
+        rw [← map_zpow, Units.coe_map, MonoidHom.coe_ofClass]
+      rw [G.scalarExtensionComponent_torusAut_rTensor _ _ hx, hg]
+      simp only [Tannaka.scalarExtensionComponent_tensorAutMapValue, AlgHom.comp_toLinearMap,
         LinearMap.rTensor_comp_apply, Module.End.mapValue_rTensor_apply,
-        G.scalarExtensionComponent_torusAut_rTensor _ _ hx, AlgHom.rTensor_toLinearMap_apply_smul,
-        ← map_zpow, Units.coe_map, MonoidHom.coe_ofClass]
+        G.scalarExtensionComponent_torusAut_rTensor _ _ hx, AlgHom.rTensor_toLinearMap_apply_smul]
+
+/-- The tensor unit has no vectors of nonzero degree. -/
+@[simp]
+theorem piece_tensorUnit_eq_bot {n : ℤ} (hn : n ≠ 0) :
+    G.piece (𝟙_ (FGComoduleCat.{u, v, u} R H)) n = ⊥ := by
+  refine eq_bot_iff.2 fun x hx ↦ ?_
+  have h := G.scalarExtensionComponent_torusAut_rTensor
+    (IsScalarTower.toAlgHom R A A[T;T⁻¹]) (LaurentPolynomial.genericUnit A) hx
+  rw [Tannaka.scalarExtensionComponent_tensorUnit, LinearMap.id_apply,
+    LaurentPolynomial.genericUnit_zpow_val] at h
+  -- Read in `A[T;T⁻¹]`, this says `C a = T n * C a` for the scalar `a` corresponding to `x`.
+  obtain ⟨a, rfl⟩ := (TensorProduct.rid R A).symm.surjective x
+  have ha : LaurentPolynomial.C a = LaurentPolynomial.C a * LaurentPolynomial.T n := by
+    simpa [TensorProduct.smul_tmul', LaurentPolynomial.T_mul] using
+      congrArg (TensorProduct.rid R A[T;T⁻¹]) h
+  have ha0 : a = 0 := by
+    simpa [LaurentPolynomial.coeff_C_mul_T, hn.symm] using
+      congrArg (fun p : A[T;T⁻¹] ↦ p.coeff 0) ha
+  simp [ha0]
+
+/-- The tensor unit is homogeneous of degree `0`. -/
+@[simp]
+theorem piece_tensorUnit_zero :
+    G.piece (𝟙_ (FGComoduleCat.{u, v, u} R H)) 0 = ⊤ :=
+  (G.isInternal _).submodule_eq_top_of_forall_ne fun _ hn ↦ G.piece_tensorUnit_eq_bot hn
 
 end TensorGrading
 

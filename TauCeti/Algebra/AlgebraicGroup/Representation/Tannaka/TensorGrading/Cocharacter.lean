@@ -11,7 +11,6 @@ public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.Equivalence
-import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.Algebra.Polynomial.Laurent.Basic
 
 /-!
@@ -22,7 +21,7 @@ file a **cocharacter** over `A` is a morphism of bialgebras `μ : A ⊗[R] H →
 is commutative, this is the coordinate map of a homomorphism from the multiplicative group to the
 base change of `Spec H` to `A`; the statements below do not need `H` to be commutative. A
 cocharacter decomposes every scalar extension `A ⊗[R] M` of a finite comodule into weight spaces.
-These form a tensor grading, `TauCeti.TensorGrading.ofCocharacter μ`.
+These form a tensor grading, `BialgHom.toTensorGrading μ`.
 
 If `H` is a flat Hopf algebra over a noetherian ring, every tensor grading arises in this way from a
 unique cocharacter (`TauCeti.TensorGrading.cocharacterEquiv`). The unit `T` of `A[T;T⁻¹]` acts on
@@ -33,11 +32,9 @@ action of units attached to a tensor grading is multiplicative and natural.
 
 ## Main declarations
 
-* `TauCeti.TensorGrading.piece_tensorUnit_zero` and
-  `TauCeti.TensorGrading.piece_tensorUnit_eq_bot`: the tensor unit is homogeneous of degree `0`.
-* `TauCeti.TensorGrading.ofCocharacter`: the tensor grading by the weight spaces of a cocharacter,
-  with `TauCeti.TensorGrading.mem_piece_ofCocharacter_iff`: a vector has degree `n` exactly when the
-  cocharacter acts on it by `Tⁿ`.
+* `BialgHom.toTensorGrading`: the tensor grading by the weight spaces of a cocharacter, with
+  `BialgHom.mem_piece_toTensorGrading_iff`: a vector has degree `n` exactly when the cocharacter
+  acts on it by `Tⁿ`.
 * `TauCeti.TensorGrading.toCocharacter`: the cocharacter of a tensor grading, whose weight spaces
   are the pieces (`TauCeti.TensorGrading.cocharacterWeightSpace_toCocharacter`).
 * `TauCeti.TensorGrading.cocharacterEquiv`: tensor gradings correspond to cocharacters.
@@ -62,37 +59,6 @@ namespace TensorGrading
 
 universe u v
 
-section Unit
-
-variable {A : Type u} [CommSemiring A]
-
-variable {R : Type u} [CommSemiring R] {H : Type v} [Semiring H] [Bialgebra R H] [Algebra R A]
-
-/-- The tensor unit has no vectors of nonzero degree. -/
-theorem piece_tensorUnit_eq_bot (G : TensorGrading.{u, v} R H A) {n : ℤ} (hn : n ≠ 0) :
-    G.piece (𝟙_ (FGComoduleCat.{u, v, u} R H)) n = ⊥ := by
-  refine eq_bot_iff.2 fun x hx ↦ ?_
-  have h := G.scalarExtensionComponent_torusAut_rTensor
-    (IsScalarTower.toAlgHom R A A[T;T⁻¹]) (LaurentPolynomial.genericUnit A) hx
-  rw [Tannaka.scalarExtensionComponent_tensorUnit, LinearMap.id_apply,
-    LaurentPolynomial.genericUnit_zpow_val] at h
-  -- Read in `A[T;T⁻¹]`, this says `C a = T n * C a` for the scalar `a` corresponding to `x`.
-  obtain ⟨a, rfl⟩ := (TensorProduct.rid R A).symm.surjective x
-  have ha : LaurentPolynomial.C a = LaurentPolynomial.C a * LaurentPolynomial.T n := by
-    simpa [TensorProduct.smul_tmul', LaurentPolynomial.T_mul] using
-      congrArg (TensorProduct.rid R A[T;T⁻¹]) h
-  have ha0 : a = 0 := by
-    simpa [← LaurentPolynomial.single_eq_C_mul_T, Finsupp.single_apply, hn] using
-      congrArg (fun p : A[T;T⁻¹] ↦ p.coeff 0) ha
-  simp [ha0]
-
-/-- The tensor unit is homogeneous of degree `0`. -/
-theorem piece_tensorUnit_zero (G : TensorGrading.{u, v} R H A) :
-    G.piece (𝟙_ (FGComoduleCat.{u, v, u} R H)) 0 = ⊤ :=
-  (G.isInternal _).submodule_eq_top_of_forall_ne fun _ hn ↦ G.piece_tensorUnit_eq_bot hn
-
-end Unit
-
 section OfCocharacter
 
 variable {R : Type u} [CommSemiring R] {H : Type v} [Semiring H] [Bialgebra R H]
@@ -114,7 +80,8 @@ private theorem mem_weightSpace_iff (μ : A ⊗[R] H →ₐc[A] A[T;T⁻¹])
 
 /-- The tensor grading of scalar extension to `A` by the weight spaces of a cocharacter
 `μ : A ⊗[R] H →ₐc[A] A[T;T⁻¹]`. -/
-noncomputable def ofCocharacter (μ : A ⊗[R] H →ₐc[A] A[T;T⁻¹]) : TensorGrading.{u, v} R H A where
+noncomputable def _root_.BialgHom.toTensorGrading (μ : A ⊗[R] H →ₐc[A] A[T;T⁻¹]) :
+    TensorGrading.{u, v} R H A where
   piece M n :=
     letI := Comodule.baseChange (R := R) (H := H) (M := M) A
     μ.cocharacterWeightSpace (A ⊗[R] M) n
@@ -140,9 +107,9 @@ noncomputable def ofCocharacter (μ : A ⊗[R] H →ₐc[A] A[T;T⁻¹]) : Tenso
 
 /-- A vector has degree `n` for the tensor grading of `μ` exactly when the morphism of algebras
 `H →ₐ[R] A[T;T⁻¹]` given by `μ` acts on its image in `A[T;T⁻¹] ⊗[R] M` as multiplication by `Tⁿ`. -/
-theorem mem_piece_ofCocharacter_iff (μ : A ⊗[R] H →ₐc[A] A[T;T⁻¹])
+theorem _root_.BialgHom.mem_piece_toTensorGrading_iff (μ : A ⊗[R] H →ₐc[A] A[T;T⁻¹])
     {M : FGComoduleCat.{u, v, u} R H} {n : ℤ} {x : A ⊗[R] M} :
-    x ∈ (ofCocharacter μ).piece M n ↔
+    x ∈ μ.toTensorGrading.piece M n ↔
       Comodule.endOfPoint M ((AlgHom.liftEquiv R A H A[T;T⁻¹]).symm μ.toAlgHom)
           ((IsScalarTower.toAlgHom R A A[T;T⁻¹]).toLinearMap.rTensor M x) =
         LaurentPolynomial.T (R := A) n •
@@ -151,10 +118,11 @@ theorem mem_piece_ofCocharacter_iff (μ : A ⊗[R] H →ₐc[A] A[T;T⁻¹])
 
 /-- The pieces of the tensor grading of `μ` are the weight spaces of `μ` on the base-changed
 comodules. -/
-theorem piece_ofCocharacter (μ : A ⊗[R] H →ₐc[A] A[T;T⁻¹])
+@[simp]
+theorem _root_.BialgHom.piece_toTensorGrading (μ : A ⊗[R] H →ₐc[A] A[T;T⁻¹])
     (M : FGComoduleCat.{u, v, u} R H) (n : ℤ) :
     letI := Comodule.baseChange (R := R) (H := H) (M := M) A
-    (ofCocharacter μ).piece M n = μ.cocharacterWeightSpace (A ⊗[R] M) n :=
+    μ.toTensorGrading.piece M n = μ.cocharacterWeightSpace (A ⊗[R] M) n :=
   (rfl)
 
 end OfCocharacter
@@ -198,8 +166,9 @@ private theorem mapValue_comul_point (G : TensorGrading.{u, u} k H A) :
       (g.restrictScalars k).comp (IsScalarTower.toAlgHom k A A[T;T⁻¹]) =
         IsScalarTower.toAlgHom k A (A[T;T⁻¹] ⊗[A] A[T;T⁻¹]) :=
     AlgHom.ext fun a ↦ g.commutes a
-  rw [map_mul, fgPointTensorIso_mapValue_point, fgPointTensorIso_mapValue_point,
-    fgPointTensorIso_mapValue_point, hc, hc, hc, ← map_mul]
+  rw [map_mul]
+  simp only [fgPointTensorIso_mapValue_point, hc]
+  rw [← map_mul]
   congr 1
   ext
   simp
@@ -214,11 +183,10 @@ noncomputable def toCocharacter (G : TensorGrading.{u, u} k H A) : A ⊗[k] H �
         Bialgebra.toConv_counitAlgHom])
     (WithConv.toConv_injective <| by
       rw [AlgHom.toConv_comp_comulAlgHom, Algebra.TensorProduct.map_comp_includeLeft,
-        Algebra.TensorProduct.map_comp_includeRight,
-        ← AlgHom.baseChangePointsMulEquiv_apply_ofConv, ← AlgHom.mapValue_apply,
-        ← AlgHom.mapValue_apply, ← AlgHom.mapValue_apply,
-        AlgHom.mapValue_baseChangePointsMulEquiv, AlgHom.mapValue_baseChangePointsMulEquiv,
-        AlgHom.mapValue_baseChangePointsMulEquiv, mapValue_comul_point, map_mul])
+        Algebra.TensorProduct.map_comp_includeRight]
+      simp only [← AlgHom.baseChangePointsMulEquiv_apply_ofConv, ← AlgHom.mapValue_apply,
+        AlgHom.mapValue_baseChangePointsMulEquiv]
+      rw [mapValue_comul_point, map_mul])
 
 private theorem liftEquiv_symm_toCocharacter (G : TensorGrading.{u, u} k H A) :
     (AlgHom.liftEquiv k A H A[T;T⁻¹]).symm G.toCocharacter.toAlgHom = G.point.ofConv :=
@@ -226,29 +194,29 @@ private theorem liftEquiv_symm_toCocharacter (G : TensorGrading.{u, u} k H A) :
 
 /-- A tensor grading is the grading by the weight spaces of its cocharacter. -/
 @[simp]
-theorem ofCocharacter_toCocharacter (G : TensorGrading.{u, u} k H A) :
-    ofCocharacter G.toCocharacter = G := by
+theorem toTensorGrading_toCocharacter (G : TensorGrading.{u, u} k H A) :
+    G.toCocharacter.toTensorGrading = G := by
   refine (ext_of_le fun M n x hx ↦ ?_).symm
-  rw [mem_piece_ofCocharacter_iff, liftEquiv_symm_toCocharacter, point,
+  rw [BialgHom.mem_piece_toTensorGrading_iff, liftEquiv_symm_toCocharacter, point,
     Tannaka.endOfPoint_reconstructedPoint, G.scalarExtensionComponent_torusAut_rTensor _ _ hx,
     LaurentPolynomial.genericUnit_zpow_val]
 
 /-- A cocharacter is recovered from the tensor grading by its weight spaces. -/
 @[simp]
-theorem toCocharacter_ofCocharacter (μ : A ⊗[k] H →ₐc[A] A[T;T⁻¹]) :
-    (ofCocharacter μ).toCocharacter = μ := by
+theorem _root_.BialgHom.toCocharacter_toTensorGrading (μ : A ⊗[k] H →ₐc[A] A[T;T⁻¹]) :
+    μ.toTensorGrading.toCocharacter = μ := by
   suffices h : toConv ((AlgHom.liftEquiv k A H A[T;T⁻¹]).symm μ.toAlgHom) =
-      (ofCocharacter μ).point from
+      μ.toTensorGrading.point from
     BialgHom.coe_toAlgHom_injective <| (AlgHom.liftEquiv k A H A[T;T⁻¹]).symm.injective <| by
       rw [liftEquiv_symm_toCocharacter, ← h, ofConv_toConv]
   apply (Tannaka.fgPointTensorIsoEquiv k H _).injective
   rw [point, ← Tannaka.fgPointTensorIsoEquiv_symm_apply, MulEquiv.apply_symm_apply]
   refine Tannaka.scalarExtensionComponent_ext _ _ _ _ _ fun M ↦
-    (ofCocharacter μ).linearMap_ext (IsScalarTower.toAlgHom k A A[T;T⁻¹]) fun n x hx ↦ ?_
+    μ.toTensorGrading.linearMap_ext (IsScalarTower.toAlgHom k A A[T;T⁻¹]) fun n x hx ↦ ?_
   rw [scalarExtensionComponent_torusAut_rTensor _ _ _ hx, LaurentPolynomial.genericUnit_zpow_val,
     Tannaka.fgPointTensorIsoEquiv_apply, Tannaka.scalarExtensionComponent_fgPointTensorIso,
     Comodule.pointsAction_toLinearMap, ofConv_toConv]
-  exact (mem_piece_ofCocharacter_iff μ).1 hx
+  exact μ.mem_piece_toTensorGrading_iff.1 hx
 
 /-- **Tensor gradings are cocharacters.** For a flat Hopf algebra `H` over a noetherian ring `k`
 and a commutative `k`-algebra `A`, the tensor gradings of scalar extension to `A` on the finite
@@ -257,9 +225,9 @@ these are the cocharacters of the base change of `Spec H` to `A`. -/
 noncomputable def cocharacterEquiv :
     TensorGrading.{u, u} k H A ≃ (A ⊗[k] H →ₐc[A] A[T;T⁻¹]) where
   toFun := toCocharacter
-  invFun := ofCocharacter
-  left_inv := ofCocharacter_toCocharacter
-  right_inv := toCocharacter_ofCocharacter
+  invFun := BialgHom.toTensorGrading
+  left_inv := toTensorGrading_toCocharacter
+  right_inv := BialgHom.toCocharacter_toTensorGrading
 
 /-- The correspondence sends a tensor grading to its cocharacter. -/
 @[simp]
@@ -270,15 +238,16 @@ theorem cocharacterEquiv_apply (G : TensorGrading.{u, u} k H A) :
 /-- The inverse correspondence sends a cocharacter to the grading by its weight spaces. -/
 @[simp]
 theorem cocharacterEquiv_symm_apply (μ : A ⊗[k] H →ₐc[A] A[T;T⁻¹]) :
-    cocharacterEquiv.symm μ = ofCocharacter μ :=
+    cocharacterEquiv.symm μ = μ.toTensorGrading :=
   (rfl)
 
 /-- The weight spaces of the cocharacter of a tensor grading are the pieces of the grading. -/
+@[simp]
 theorem cocharacterWeightSpace_toCocharacter (G : TensorGrading.{u, u} k H A)
     (M : FGComoduleCat.{u, u, u} k H) (n : ℤ) :
     letI := Comodule.baseChange (R := k) (H := H) (M := M) A
     G.toCocharacter.cocharacterWeightSpace (A ⊗[k] M) n = G.piece M n := by
-  rw [← piece_ofCocharacter, ofCocharacter_toCocharacter]
+  rw [← BialgHom.piece_toTensorGrading, toTensorGrading_toCocharacter]
 
 end Equivalence
 
