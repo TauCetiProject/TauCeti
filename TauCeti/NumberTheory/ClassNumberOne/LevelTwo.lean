@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ClassNumberOne.ConjugateProduct
 import TauCeti.NumberTheory.ModularForms.SiegelFunction.ClassNumberOne
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 import TauCeti.NumberTheory.QuadraticOrder.LevelMatrix.Two.Basic
 
 /-!
@@ -215,6 +216,9 @@ theorem neg_thirty_one_lt_discr_of_classNumber_eq_one_of_discr_emod_eight_ne_fiv
   by_contra! hD
   have : IsTotallyComplex K := .of_discr_lt_zero (by omega) hK
   obtain ⟨φ⟩ := (inferInstance : Nonempty (K →+* ℂ))
+  have hcard : Fintype.card (InfinitePlace K) = 1 := by
+    have := IsTotallyComplex.finrank_eq_two_mul_card_infinitePlace K
+    omega
   have hτ : √31 / 2 ≤ (cmPoint (discr K) (IsTotallyComplex.discr_lt_zero hK) : ℂ).im := by
     rw [UpperHalfPlane.coe_im, im_cmPoint]
     gcongr
@@ -223,14 +227,14 @@ theorem neg_thirty_one_lt_discr_of_classNumber_eq_one_of_discr_emod_eight_ne_fiv
   rcases (by omega : discr K % 8 = 1 ∨ discr K % 8 = 0 ∨ discr K % 8 = 4) with h8 | h8 | h8
   · obtain ⟨x, hx⟩ :=
       exists_map_eq_siegelFunction_zero_half_pow_twelve_of_classNumber_eq_one hK h h8 φ
-    exact (norm_siegelFunction_zero_half_lt_one hτ).not_ge <| one_le_norm_of_map_eq_pow hK hx
+    exact (norm_siegelFunction_zero_half_lt_one hτ).not_ge <| one_le_norm_of_map_eq_pow hcard hx
       (siegelFunction_ne_zero_of_apply_eq_half (i := 1) (by simp) (UpperHalfPlane.im_pos _))
       (by norm_num)
   · obtain ⟨x, hx⟩ :=
       exists_map_eq_siegelFunction_zero_half_mul_half_half_pow_twelve_of_classNumber_eq_one
         hK h h8 φ
     exact (norm_siegelFunction_zero_half_mul_lt_one hτ (by simp)).not_ge <|
-      one_le_norm_of_map_eq_pow hK hx (mul_ne_zero
+      one_le_norm_of_map_eq_pow hcard hx (mul_ne_zero
         (siegelFunction_ne_zero_of_apply_eq_half (i := 1) (by simp) (UpperHalfPlane.im_pos _))
         (siegelFunction_ne_zero_of_apply_eq_half (i := 0) (by simp) (UpperHalfPlane.im_pos _)))
         (by norm_num)
@@ -238,7 +242,7 @@ theorem neg_thirty_one_lt_discr_of_classNumber_eq_one_of_discr_emod_eight_ne_fiv
       exists_map_eq_siegelFunction_zero_half_mul_half_zero_pow_twelve_of_classNumber_eq_one
         hK h h8 φ
     exact (norm_siegelFunction_zero_half_mul_lt_one hτ (by simp)).not_ge <|
-      one_le_norm_of_map_eq_pow hK hx (mul_ne_zero
+      one_le_norm_of_map_eq_pow hcard hx (mul_ne_zero
         (siegelFunction_ne_zero_of_apply_eq_half (i := 1) (by simp) (UpperHalfPlane.im_pos _))
         (siegelFunction_ne_zero_of_apply_eq_half (i := 0) (by simp) (UpperHalfPlane.im_pos _)))
         (by norm_num)

@@ -149,7 +149,7 @@ theorem finprod_periodMatrixGroup_zmod_three_of_eq_zero {α : Type*} [CommMonoid
       · funext j
         fin_cases j <;> simp
   rw [← finprod_mem_range (f := f) hinj, hrange, finprod_mem_coe_finset,
-    show (Finset.univ : Finset (ZMod 3)) = {0, 1, 2} from rfl]
+    show (Finset.univ : Finset (ZMod 3)) = {0, 1, 2} by decide]
   simp (config := { decide := true }) only [Finset.prod_insert, Finset.mem_insert,
     Finset.mem_singleton, Finset.prod_singleton]
   ac_rfl

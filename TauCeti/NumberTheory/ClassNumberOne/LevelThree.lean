@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ClassNumberOne.ConjugateProduct
 import TauCeti.NumberTheory.ClassNumberOne.SmallDiscriminant
 import TauCeti.NumberTheory.ModularForms.SiegelFunction.ClassNumberOne
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 import TauCeti.NumberTheory.QuadraticOrder.LevelMatrix.Three
 
 /-!
@@ -48,8 +49,7 @@ that is `D ≡ 21 (mod 24)`.
 ## References
 
 * D. H. Shin, *Generation of class fields by Siegel–Ramachandra invariants*, Theorem 5.2.
-* H. M. Stark, *A complete determination of the complex quadratic fields of class number one*,
-  Michigan Math. J. 14 (1967), 1–27.
+* H. M. Stark, *On the “gap” in a theorem of Heegner*, J. Number Theory 1 (1969), 16–27.
 -/
 
 public section
@@ -93,11 +93,11 @@ private theorem finprod_siegelFunction_pow_twelve_of_three_dvd_discr (hD : 3 ∣
     fin_cases j <;> rfl
   rw [finprod_periodMatrixGroup_zmod_three_of_eq_zero ha hb
       (fun r ↦ siegelFunction (fun j ↦ ((r j).val : ℝ) / 3) _ ^ 12),
-    show (Finset.univ : Finset (ZMod 3)) = {0, 1, 2} from rfl]
+    show (Finset.univ : Finset (ZMod 3)) = {0, 1, 2} by decide]
   simp (config := { decide := true }) only [Finset.prod_insert, Finset.mem_insert,
     Finset.mem_singleton, Finset.prod_singleton, hrow]
-  rw [show (0 : ZMod 3).val = 0 from rfl, show (1 : ZMod 3).val = 1 from rfl,
-    show (2 : ZMod 3).val = 2 from rfl, show (-1 : ZMod 3).val = 2 from rfl]
+  rw [show (0 : ZMod 3).val = 0 by decide, show (1 : ZMod 3).val = 1 by decide,
+    show (2 : ZMod 3).val = 2 by decide, show (-1 : ZMod 3).val = 2 by decide]
   norm_num
   ring
 
@@ -149,6 +149,9 @@ theorem neg_fifty_one_lt_discr_of_classNumber_eq_one_of_three_dvd_discr
   by_contra! hD
   have : IsTotallyComplex K := .of_discr_lt_zero (by omega) hK
   obtain ⟨φ⟩ := (inferInstance : Nonempty (K →+* ℂ))
+  have hcard : Fintype.card (InfinitePlace K) = 1 := by
+    have := IsTotallyComplex.finrank_eq_two_mul_card_infinitePlace K
+    omega
   set τ := cmPoint (discr K) (IsTotallyComplex.discr_lt_zero hK)
   have hτ : √51 / 2 ≤ (τ : ℂ).im := by
     rw [UpperHalfPlane.coe_im, im_cmPoint]
@@ -166,7 +169,7 @@ theorem neg_fifty_one_lt_discr_of_classNumber_eq_one_of_three_dvd_discr
       omega) (UpperHalfPlane.im_pos τ)
   obtain ⟨x, hx⟩ :=
     exists_map_eq_prod_siegelFunction_third_pow_twelve_of_classNumber_eq_one hK h h3 φ
-  refine (one_le_norm_of_map_eq_pow hK hx ?_ (by norm_num)).not_gt ?_
+  refine (one_le_norm_of_map_eq_pow hcard hx ?_ (by norm_num)).not_gt ?_
   · exact mul_ne_zero
       (mul_ne_zero (mul_ne_zero (hne (by simp)) (hne (by simp))) (hne (by simp)))
       (mul_ne_zero (mul_ne_zero (hne (by norm_num)) (hne (by norm_num))) (hne (by norm_num)))

@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionFiel
 public import TauCeti.NumberTheory.ModularForms.SiegelFunction.Basic
 import TauCeti.NumberTheory.ModularForms.SiegelFunction.GeneralLinear
 import TauCeti.NumberTheory.ModularForms.SiegelFunction.Integral
-import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 
 /-!
 # Products of conjugate values at `τ_D` when the class number is one
@@ -38,8 +37,8 @@ conjugate by `M` is `g_{r/N}^m` for `r` the bottom row of `M`. So the product of
 (`TauCeti.NumberField.exists_map_eq_finprod_siegelFunction_pow_of_classNumber_eq_one`). The image
 of a nonzero algebraic integer of `K` has absolute value at least one, so it is not the `n`-th
 power of a complex number of absolute value less than one
-(`TauCeti.NumberField.one_le_norm_of_map_eq_pow`); this is how small products of Siegel values
-exclude class number one.
+(`NumberField.one_le_norm_of_map_eq_pow`); this is how small products of Siegel values exclude
+class number one.
 
 ## References
 
@@ -95,22 +94,6 @@ theorem exists_map_eq_finprod_of_classNumber_eq_one (h : classNumber K = 1) (φ 
     (fun _ hτk hjk ↦ finprod_mem_of_unop_modularFunctionFieldGLAction_apply_ofQuotient_eq
       (cmPoint_quadratic _ (discr_emod_four_eq_zero_or_one K)) hτk hjk hv)
     (finprod_induction _ isIntegral_one (fun _ _ ↦ IsIntegral.mul) hint)
-
-/-- **Powers of images of algebraic integers.** Let `K` be an imaginary quadratic field, `φ` a
-complex embedding and `n ≠ 0`. If the image of an algebraic integer of `K` is `z ^ n` with
-`z ≠ 0`, then `1 ≤ ‖z‖`, since a nonzero algebraic integer of `K` has image of absolute value at
-least one. -/
-theorem one_le_norm_of_map_eq_pow {φ : K →+* ℂ} {x : 𝓞 K} {z : ℂ} {n : ℕ} (hx : φ x = z ^ n)
-    (hz : z ≠ 0) (hn : n ≠ 0) : 1 ≤ ‖z‖ := by
-  have hx0 : x ≠ 0 := by
-    rintro rfl
-    exact pow_ne_zero n hz (by simp [← hx])
-  have h1 := one_le_norm_of_card_infinitePlace_eq_one (by
-    have := IsTotallyComplex.finrank_eq_two_mul_card_infinitePlace K
-    omega) φ hx0
-  rw [hx, norm_pow] at h1
-  by_contra! hz1
-  exact h1.not_gt (pow_lt_one₀ (norm_nonneg _) hz1 hn)
 
 /-! ### Products of conjugate Siegel values -/
 
