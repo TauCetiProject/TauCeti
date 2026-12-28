@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Exact.QConstruction.Devissage
 public import TauCeti.CategoryTheory.Exact.QConstruction.KGroup.SmallModel
+public import TauCeti.CategoryTheory.ObjectProperty.Small
 import Mathlib.CategoryTheory.Abelian.Transfer
 import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence.MappingSpace
 import TauCeti.CategoryTheory.Filtration.FiniteFlag.Functor
@@ -202,7 +203,6 @@ section FullSubcategory
 
 variable (Q : ObjectProperty A) [Q.ContainsZero] [Q.IsClosedUnderKernels]
   [Q.IsClosedUnderCokernels] [Q.IsClosedUnderFiniteProducts]
-  [EssentiallySmall.{w} Q.FullSubcategory]
 
 /-- Dévissage for a full subcategory: if `Q` contains zero and is closed under kernels, cokernels
 and finite products, and every object of `A` has a finite filtration with factors in `Q`, then the
@@ -213,7 +213,7 @@ theorem map_ι_bijective_of_hasFiniteFlag [EssentiallySmall.{w} A]
   map_bijective_of_hasFiniteFlag _ (by rwa [Q.essImage_ι, Q.isoClosure_eq_self]) n
 
 variable (F) [PreservesFiniteLimits F] [PreservesFiniteColimits F] [F.Full] [F.Faithful]
-  [EssentiallySmall.{w} B] (hF : ∀ Y, Q (F.obj Y))
+  [EssentiallySmall.{w} B] [EssentiallySmall.{w} Q.FullSubcategory] (hF : ∀ Y, Q (F.obj Y))
   (hQ : ∀ X, Q X → (abelian A).hasFiniteFlag F.essImage X)
 
 include hQ in

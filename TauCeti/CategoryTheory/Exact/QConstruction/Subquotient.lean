@@ -156,9 +156,11 @@ theorem subquotientPresentationEquiv_symm_ofSubquotientPresentation
 /-- The presentation attached to the Q-morphism of a span `N ↞ L ↣ M` is the one by the image of `L`
 in `M` and the image of the kernel of `L ↠ N`. -/
 @[simp]
-theorem subquotientPresentationEquiv_symm_homMk {L : A} (p : L ⟶ N) [Epi p]
-    (hp : (abelian A).IsDeflation p) (i : L ⟶ M) [Mono i] (hi : (abelian A).IsInflation i) :
+theorem subquotientPresentationEquiv_symm_homMk {L : A} (p : L ⟶ N)
+    (hp : (abelian A).IsDeflation p) (i : L ⟶ M) (hi : (abelian A).IsInflation i) :
     (subquotientPresentationEquiv M N).symm (homMk p hp i hi) =
+      haveI := (abelian_isDeflation_iff p).1 hp
+      haveI := (abelian_isInflation_iff i).1 hi
       (SubquotientPresentation.ofMono i).trans (.ofEpiTop p) :=
   (Equiv.symm_apply_eq _).2 (by simp)
 
