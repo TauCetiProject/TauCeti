@@ -32,10 +32,11 @@ while it still agrees with `h` on the zero set of `β`. For a source with bounda
 hypotheses at the zeros of `β` are required on each stratum separately. This is the relative
 transversality theorem with an abstract retraction.
 
-The half-space and quadrant versions follow the stratum-by-stratum reduction of
-`ContMDiff.isNullSet_setOf_exists_not_transverse_halfSpace`,
-`ContMDiff.isNullSet_setOf_exists_not_transverse_quadrant` and their density forms in
-`TauCeti.Geometry.Manifold.Sard.Transversality.Strata`, which serve as templates.
+The half-space versions follow the stratum-by-stratum reduction of
+`ContMDiff.isNullSet_setOf_exists_not_transverse_halfSpace`, and the region versions that of
+`ContMDiff.isNullSet_setOf_exists_not_transverse_of_range_eq`, in
+`TauCeti.Geometry.Manifold.Sard.Transversality.Strata`. The quadrant versions are the case
+`T = univ` of the region versions.
 
 ## Main results
 
