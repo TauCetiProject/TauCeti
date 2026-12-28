@@ -59,7 +59,7 @@ only tuples of fewer than `K` lengths, with total less than `K * J`, contribute.
 bounded, say `δ^L` of `N` vanishes, only tuples with total less than `L` contribute; such a tuple of
 `k ≥ L * K` lengths has `K` consecutive ones equal to zero, where `P` acts by the iterate of length
 `K` of `δ¹₁`, which vanishes for some `K` if `P` is left bounded. The same count shows that `P ⊠ N`
-is bounded (`TauCeti.TypeDAStructure.IsLeftBounded.isNilpotent_sum_pathCoeff`).
+is bounded (`TauCeti.TypeDAStructure.IsLeftBounded.isNilpotent_map_ι_sum_pathCoeff`).
 
 Nothing in this argument uses the structure equation of `N`: it is an identity of twisted
 differentials of matrix modules, valid for any matrix `Γ` over `A` in place of the coefficient
@@ -67,8 +67,10 @@ matrix of `N`, with boundedness of `N` replaced by nilpotence of `Γ` over the t
 (`TauCeti.TypeDStructure.isBounded_iff_isNilpotent`), once the evaluations
 `TauCeti.TypeDAStructure.pathCoeff` of the operations of `P` along the paths of `Γ` vanish from some
 length on
-(`TauCeti.TypeDAStructure.twistedDifferential_matrix_typeABoxModule_apply`). The block matrix of a
-type `DA` bimodule, which fails the structure equation, is such a matrix; this is how the
+(`TauCeti.TypeDAStructure.twistedDifferential_matrix_typeABoxModule_apply`); nilpotence is not
+needed when the operations of `M` vanish from some arity on. The block matrix of a left bounded
+type `DA` bimodule, which fails the structure equation, is such a nilpotent matrix
+(`TauCeti.TypeDAStructure.IsLeftBounded.isNilpotent_map_ι_blockMatrix`); this is how the
 associativity of box tensor products of type `DA` bimodules reduces to this file.
 
 ## Main definitions
@@ -80,10 +82,13 @@ associativity of box tensor products of type `DA` bimodules reduces to this file
 
 * `TauCeti.TypeDAStructure.boxCoeff_eq_sum_pathCoeff`: the coefficient matrix of `P ⊠ N` as a sum
   of these evaluations.
-* `TauCeti.TypeDAStructure.IsLeftBounded.isNilpotent_sum_pathCoeff`: for a left bounded `P` and a
-  matrix nilpotent over the tensor algebra, the sum of these evaluations is nilpotent too.
+* `TauCeti.TypeDAStructure.IsLeftBounded.isNilpotent_map_ι_sum_pathCoeff`: for a left bounded `P`
+  and a matrix nilpotent over the tensor algebra, the truncated sums of these evaluations are
+  nilpotent too.
 * `TauCeti.TypeDAStructure.twistedDifferential_matrix_typeABoxModule_apply`: associativity for the
-  matrix module of `M ⊠ P` twisted by any matrix over `A`.
+  matrix module of `M ⊠ P` twisted by a matrix over `A` that is nilpotent over the tensor algebra,
+  or by any matrix over `A` when the operations of `M` vanish from some arity on, once the
+  evaluations of the operations of `P` along its paths vanish from some length on.
 * `TauCeti.TypeDAStructure.typeABoxDifferential_typeABoxModule_apply`: associativity on row
   vectors, for the coefficient matrix of `P ⊠ N`.
 * `TauCeti.TypeDAStructure.typeABoxDifferential_typeABoxModule`: associativity,
@@ -310,12 +315,6 @@ private theorem sum_pathBlock {W : Type*} [AddCommGroup W] [Module R W] (k : ℕ
     rw [sum_pathCoeff_snoc P Γ j f a z,
       Finset.sum_congr rfl fun m _ => (ih (Fin.init j) _ m _ rfl).symm, sum_pathCoeff_last]
 
-/-- A cut point sequence from partial sums. -/
-private def cutOfPartialSum {k n : ℕ} (j : Fin k → ℕ) (hn : Fin.partialSum j (Fin.last k) = n)
-    (t : Fin (k + 1)) : Fin (n + 1) :=
-  ⟨Fin.partialSum j t,
-    Nat.lt_succ_of_le (hn ▸ Fin.monotone_partialSum (fun _ => Nat.zero_le _) (Fin.le_last t))⟩
-
 /-- **Long paths of a nilpotent matrix contribute nothing.** If the power of `Γ` of exponent
 `j₀ + ⋯ + j_{k-1}` over the tensor algebra vanishes, so do the evaluations of a multilinear map on
 the matrices `pathCoeff Γ (j t)`, summed over the paths between two points: together with the
@@ -355,38 +354,20 @@ private theorem sum_pathCoeff_eq_zero_of_mul_le [DecidableEq Y] {M M' : Type*} [
       0 := by
   rw [← P.sum_pathBlock Γ k j (ungradedMatrixAct Y k f) a z _ rfl]
   refine Finset.sum_eq_zero fun x _ => ite_eq_right_iff.mpr fun _ => ?_
-  have hmono : Monotone (cutOfPartialSum j rfl) :=
-    fun _ _ h => Fin.monotone_partialSum (fun _ => Nat.zero_le _) h
-  obtain ⟨s, hs, hconst⟩ := hmono.exists_forall_apply_add_eq (by rwa [Fintype.card_fin])
+  obtain ⟨s, hs, hconst⟩ :=
+    (Fin.monotone_partialSumFin j rfl).exists_forall_apply_add_eq (by rwa [Fintype.card_fin])
   refine ungradedMatrixAct_eq_zero_of_window hs (fun g => ?_) f
   refine P.toTypeD.ungradedMatrixAct_eq_zero_of_iteratedCoeff_eq_zero g hK fun l => Or.inl ?_
   have hj : j ⟨s + l, by omega⟩ = 0 := by
     have h₀ := congrArg Fin.val (hconst l l.isLt.le)
     have h₁ := congrArg Fin.val (hconst (l + 1) l.isLt)
     have h₂ := Fin.partialSum_succ j ⟨s + l, by omega⟩
-    simp only [cutOfPartialSum] at h₀ h₁
+    simp only [Fin.val_partialSumFin] at h₀ h₁
     have h₃ : Fin.partialSum j (Fin.succ ⟨s + l, by omega⟩) =
       Fin.partialSum j (Fin.castSucc ⟨s + l, by omega⟩) := h₁.trans h₀.symm
     omega
   rw [toTypeD_coeff]
   exact P.coeff_congr hj fun i => absurd i.isLt (by omega)
-
-/-- A path sum evaluated on a row vector, sorted by the starting points of the paths. -/
-private theorem ungradedMatrixAct_apply_eq_sum_apply {C M M' : Type*} [Ring C] [Algebra R C]
-    [AddCommGroup M] [Module R M] [AddCommGroup M'] [Module R M'] {k : ℕ}
-    (f : MultilinearMap (RingHom.id R) (fun _ : Fin k => C) (M →ₗ[R] M'))
-    (F : Fin k → Matrix X X C) (φ : X → M) (z : X) :
-    ungradedMatrixAct X k f F φ z = ∑ a, (∑ w : Fin (k + 1) → X,
-      if w 0 = a ∧ w (Fin.last k) = z then f (fun t => F t (w t.castSucc) (w t.succ)) else 0)
-        (φ a) := by
-  rw [ungradedMatrixAct_apply]
-  simp only [LinearMap.sum_apply]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun w _ => ?_
-  rw [Fintype.sum_eq_single (w 0) fun a ha => by
-    rw [ite_eq_right fun h => ha h.1.symm, LinearMap.zero_apply]]
-  simp only [true_and]
-  split_ifs <;> rfl
 
 /-- **A left bounded bimodule along a nilpotent matrix.** If `P` is left bounded and `Γ` is
 nilpotent over the tensor algebra, the path sums, over `X` and over the generators of `P`, of a
@@ -411,14 +392,16 @@ private theorem IsLeftBounded.exists_ungradedMatrixAct_pathCoeff_eq_zero [Decida
   · rw [P.sum_pathCoeff_eq_zero_of_mul_le Γ (hK K le_rfl) j
       ((Nat.mul_le_mul_right K hj).trans hk), LinearMap.zero_apply]
 
-/-- **`P ⊠ Γ` is nilpotent over the tensor algebra** when `P` is left bounded and `Γ` is nilpotent
-over the tensor algebra. Here `P ⊠ Γ` is the matrix over `B` on `Y × X` whose entry from `(y, x)` to
-`(y', x')` is the sum over `len < J` of the entry from `y` to `y'` of `pathCoeff Γ len x x'`. For
-the coefficient matrix of a type `D` structure `N` it is that of `P ⊠ N`
-(`TauCeti.TypeDAStructure.boxCoeff_eq_sum_pathCoeff`), and nilpotence is boundedness
+/-- **The truncation at `J` of `P ⊠ Γ` is nilpotent over the tensor algebra** when `P` is left
+bounded and `Γ` is nilpotent over the tensor algebra, whatever `J` is. Here the truncation is the
+matrix over `B` on `Y × X` whose entry from `(y, x)` to `(y', x')` is the sum over `len < J` of the
+entry from `y` to `y'` of `pathCoeff Γ len x x'`. For the coefficient matrix of a type `D`
+structure `N` whose `pathCoeff N.coeff` vanishes from length `J` on, it is the coefficient matrix
+of `P ⊠ N` (`TauCeti.TypeDAStructure.boxCoeff_eq_sum_pathCoeff`), and nilpotence is boundedness
 (`TauCeti.TypeDStructure.isBounded_iff_isNilpotent`). -/
-theorem IsLeftBounded.isNilpotent_sum_pathCoeff [DecidableEq Y] {P : TypeDAStructure dA dB ιB Y}
-    (hP : P.IsLeftBounded) (hΓ : IsNilpotent (Γ.map (TensorAlgebra.ι R))) (J : ℕ) :
+theorem IsLeftBounded.isNilpotent_map_ι_sum_pathCoeff [DecidableEq Y]
+    {P : TypeDAStructure dA dB ιB Y} (hP : P.IsLeftBounded)
+    (hΓ : IsNilpotent (Γ.map (TensorAlgebra.ι R))) (J : ℕ) :
     IsNilpotent ((Matrix.of fun (p q : Y × X) =>
       ∑ len ∈ range J, P.pathCoeff Γ len p.2 q.2 p.1 q.1).map (TensorAlgebra.ι R)) := by
   obtain ⟨K, hK⟩ := hP.exists_ungradedMatrixAct_pathCoeff_eq_zero Γ hΓ
@@ -473,9 +456,9 @@ private theorem cutTerm_eq_zero {k n : ℕ} (φ : X → Y → M) (z : X) (y' : Y
 
 /-- The contribution of the cut at the partial sums of `j` is the operation of the matrix module
 of the matrix module of `M` along the matrices `pathCoeff Γ (j t)`. -/
-private theorem cutTerm_cutOfPartialSum {k n : ℕ} (j : Fin k → ℕ)
+private theorem cutTerm_partialSumFin {k n : ℕ} (j : Fin k → ℕ)
     (hn : Fin.partialSum j (Fin.last k) = n) (φ : X → Y → M) (z : X) (y' : Y) :
-    P.cutTerm Γ Mm φ z y' (cutOfPartialSum j hn) =
+    P.cutTerm Γ Mm φ z y' (Fin.partialSumFin j hn) =
       (Mm.matrix Y).matrixAct X k (fun t => P.pathCoeff Γ (j t)) φ z y' := by
   rw [UngradedAInfinityRightModule.matrixAct_apply, Finset.sum_apply, cutTerm,
     Finset.sum_filter]
@@ -493,10 +476,11 @@ private theorem cutTerm_cutOfPartialSum {k n : ℕ} (j : Fin k → ℕ)
     fun w _ => ?_))
   · split_ifs with h
     · have hblock : (fun t => P.blockMatrix (fun l => Γ (x l.castSucc) (x l.succ))
-          (cutOfPartialSum j hn t.castSucc) (cutOfPartialSum j hn t.succ)) =
+          (Fin.partialSumFin j hn t.castSucc) (Fin.partialSumFin j hn t.succ)) =
           fun t => P.coeff (j t) (pathBlock Γ x (Fin.partialSum j t.castSucc) (j t)
             (hn ▸ Fin.partialSum_castSucc_add_le (fun _ => Nat.zero_le _) t)) :=
-        funext fun t => P.blockMatrix_eq_pathBlock Γ x rfl (Fin.partialSum_succ j t) _
+        funext fun t => P.blockMatrix_eq_pathBlock Γ x (Fin.val_partialSumFin j hn _)
+          ((Fin.val_partialSumFin j hn _).trans (Fin.partialSum_succ j t)) _
       rw [h.1, hblock]
     · rfl
   · split_ifs with h
@@ -513,13 +497,13 @@ private theorem sum_cutTerm (k n J : ℕ) (hJ : ∀ len, J ≤ len → P.pathCoe
     ∑ j ∈ Fintype.piFinset (fun _ : Fin k => range J) with Fin.partialSum j (Fin.last k) = n,
       (Mm.matrix Y).matrixAct X k (fun t => P.pathCoeff Γ (j t)) φ z y' := by
   symm
-  refine Finset.sum_bij_ne_zero (fun j hj _ => cutOfPartialSum j (Finset.mem_filter.mp hj).2)
+  refine Finset.sum_bij_ne_zero (fun j hj _ => Fin.partialSumFin j (Finset.mem_filter.mp hj).2)
     (fun j hj _ => ?_) (fun j₁ _ _ j₂ _ _ h => funext fun t => ?_) (fun c hc hT => ?_)
-    (fun j hj _ => (P.cutTerm_cutOfPartialSum Γ Mm j _ φ z y').symm)
-  · simp only [Finset.mem_filter, Finset.mem_univ, Fin.ext_iff, cutOfPartialSum,
+    (fun j hj _ => (P.cutTerm_partialSumFin Γ Mm j _ φ z y').symm)
+  · simp only [Finset.mem_filter, Finset.mem_univ, Fin.ext_iff, Fin.val_partialSumFin,
       Fin.partialSum_zero, Fin.val_zero, Fin.val_last, (Finset.mem_filter.mp hj).2, and_self]
   · have := congrArg (fun c : Fin (k + 1) → Fin (n + 1) => (c t.succ : ℕ) - c t.castSucc) h
-    simpa [cutOfPartialSum, Fin.partialSum_succ] using this
+    simpa [Fin.partialSum_succ] using this
   · obtain ⟨hc0, hcl⟩ := (Finset.mem_filter.mp hc).2
     have hmono : Monotone c := by
       by_contra hm
@@ -534,9 +518,10 @@ private theorem sum_cutTerm (k n J : ℕ) (hJ : ∀ len, J ≤ len → P.pathCoe
         simp only [hj]
         omega
     have hjn : Fin.partialSum j (Fin.last k) = n := by rw [hps, hcl, Fin.val_last]
-    have hcj : cutOfPartialSum j hjn = c := funext fun t => Fin.ext (hps t)
+    have hcj : Fin.partialSumFin j hjn = c := funext fun t =>
+      Fin.ext ((Fin.val_partialSumFin j hjn t).trans (hps t))
     have hH : (Mm.matrix Y).matrixAct X k (fun t => P.pathCoeff Γ (j t)) φ z y' ≠ 0 := by
-      rwa [← P.cutTerm_cutOfPartialSum Γ Mm j hjn, hcj]
+      rwa [← P.cutTerm_partialSumFin Γ Mm j hjn, hcj]
     refine ⟨j, Finset.mem_filter.mpr ⟨Fintype.mem_piFinset.mpr fun t => Finset.mem_range.mpr ?_,
       hjn⟩, hH, hcj⟩
     by_contra hJt

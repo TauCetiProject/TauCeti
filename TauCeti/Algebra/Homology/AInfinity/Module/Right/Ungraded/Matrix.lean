@@ -77,6 +77,8 @@ product of bordered Heegaard Floer homology; see `TauCeti.LowDimTopology.Bordere
 
 ## Main results
 
+* `TauCeti.ungradedMatrixAct_apply_eq_sum_apply`: the components of a path sum, sorted by the
+  starting points of the paths.
 * `TauCeti.UngradedAInfinityRightModule.matrixAct_apply`: the components of the matrix operations
   are sums over paths.
 * `TauCeti.UngradedAInfinityRightModule.matrixAct_eq_zero_of_act_eq_zero` and
@@ -158,6 +160,24 @@ theorem ungradedMatrixAct_apply (n : ℕ)
     MultilinearMap.compLinearMap_apply, LinearMap.coe_comp, Function.comp_apply,
     LinearMap.lcomp_apply, LinearMap.llcomp_apply, LinearMap.coe_single, LinearMap.coe_proj,
     Function.eval, Matrix.entryLinearMap_apply, Pi.single_apply, eq_comm]
+
+/-- The `z`-component of the path sum of `f` at `F₁, …, Fₙ` and `φ`, sorted by the starting points
+`a` of the paths: the sum over `a` of the sum over the paths `a = x₀ → ⋯ → xₙ = z` of
+`f(F₁ x₀ x₁, …, Fₙ xₙ₋₁ xₙ)`, applied to `φ a`. -/
+theorem ungradedMatrixAct_apply_eq_sum_apply (n : ℕ)
+    (f : MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M'))
+    (F : Fin n → Matrix X X A) (φ : X → M) (z : X) :
+    ungradedMatrixAct X n f F φ z = ∑ a, (∑ x : Fin (n + 1) → X,
+      if x 0 = a ∧ x (Fin.last n) = z then f (fun l => F l (x l.castSucc) (x l.succ)) else 0)
+        (φ a) := by
+  rw [ungradedMatrixAct_apply]
+  simp only [LinearMap.sum_apply]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun x _ => ?_
+  rw [Fintype.sum_eq_single (x 0) fun a ha => by
+    rw [ite_eq_right fun h => ha h.1.symm, LinearMap.zero_apply]]
+  simp only [true_and]
+  split_ifs <;> rfl
 
 /-- **Composing path sums.** The `z`-component of the path sum of `g` at `G₁, …, Gⱼ` applied to
 the path sum of `f` at `F₁, …, Fᵢ` and `φ` is the sum over the paths `w₀ → ⋯ → wᵢ₊ⱼ = z` of

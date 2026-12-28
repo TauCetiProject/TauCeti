@@ -21,8 +21,9 @@ path to `k` operations of `P` in turn. If `δᴸ` of `N` vanishes, only paths of
 contribute, so fewer than `L` of the `k` operations have an input. If the iterate `δ^K` of the
 operation `δ¹₁` of `P` with no input vanishes and `k ≥ L * K`, then some `K` consecutive operations
 have none, and the term vanishes. This is
-`TauCeti.TypeDAStructure.IsLeftBounded.isNilpotent_sum_pathCoeff`, for any matrix over `A` that is
-nilpotent over the tensor algebra of `A`, in `TauCeti.LowDimTopology.Bordered.TypeA.Associativity`.
+`TauCeti.TypeDAStructure.IsLeftBounded.isNilpotent_map_ι_sum_pathCoeff`, for any matrix over `A`
+that is nilpotent over the tensor algebra of `A`, in
+`TauCeti.LowDimTopology.Bordered.TypeA.Associativity`.
 
 The type `D` structure underlying `P ⊠ Q`, for a type `DA` bimodule `Q = ^A Q_C`, is the box tensor
 product of `P` with the one underlying `Q`
@@ -38,11 +39,8 @@ generators, boundedness also follows from a height on the pairs of generators
 * `TauCeti.TypeDAStructure.IsLeftBounded.isBounded_boxTypeD` and
   `TauCeti.TypeDAStructure.IsLeftBounded.isBounded_boxTensorTypeD`: `P ⊠ N` and `P ⊠_I N` are
   bounded.
-* `TauCeti.TypeDAStructure.toTypeD_boxTypeDA`: the type `D` structure underlying `P ⊠ Q`.
 * `TauCeti.TypeDAStructure.IsLeftBounded.boxTypeDA` and
   `TauCeti.TypeDAStructure.IsLeftBounded.boxTensorTypeDA`: `P ⊠ Q` and `P ⊠_I Q` are left bounded.
-* `TauCeti.TypeDAStructure.IsLeftBounded.isNilpotent_blockMatrix`: the block matrix of a left
-  bounded bimodule is nilpotent over the tensor algebra.
 
 ## References
 
@@ -63,22 +61,6 @@ variable {R A B : Type*} [CommRing R] [Ring A] [Algebra R A] [Ring B] [Algebra R
   {dA : A →ₗ[R] A} {dB : B →ₗ[R] B} {S T : Type*} {ιB : S → B} {ιA : T → A} {Y : Type*} [Fintype Y]
   [DecidableEq Y] {P : TypeDAStructure dA dB ιB Y}
 
-/-- **The block matrix of a left bounded bimodule is nilpotent over the tensor algebra**, read as a
-matrix on `Y × {0, …, n}`: long iterated operations of `P` on `a₁, …, aₙ` vanish. -/
-theorem IsLeftBounded.isNilpotent_blockMatrix (hP : P.IsLeftBounded) {n : ℕ} (a : Fin n → A) :
-    IsNilpotent ((Matrix.of fun (p q : Y × Fin (n + 1)) =>
-      P.blockMatrix a p.2 q.2 p.1 q.1).map (TensorAlgebra.ι R)) := by
-  obtain ⟨K, hK⟩ := hP.exists_ungradedMatrixAct_blockMatrix_eq_zero n
-  refine ⟨K, map_ι_pow_eq_zero_of_ungradedMatrixAct_eq_zero fun f =>
-    LinearMap.ext fun φ => funext fun ⟨y, x⟩ => ?_⟩
-  -- Re-currying the uncurried block matrix gives it back.
-  have h : (Matrix.of fun x x' => (Matrix.of fun (p q : Y × Fin (n + 1)) =>
-      P.blockMatrix a p.2 q.2 p.1 q.1).submatrix (·, x) (·, x')) = P.blockMatrix a := by
-    ext x x' y y'
-    simp
-  rw [ungradedMatrixAct_prod_apply, h, hK f le_rfl a]
-  rfl
-
 variable [CharP R 2]
 
 section TypeD
@@ -90,7 +72,7 @@ with every type `A` module. -/
 theorem IsLeftBounded.isBounded_boxTypeD (hP : P.IsLeftBounded) (hN : N.IsBounded)
     (hdB : IsUngradedDGAlgebra dB) : (P.boxTypeD N hdB (Or.inl hN)).IsBounded := by
   obtain ⟨J, hJ⟩ := N.isBounded_iff.mp hN
-  have h := hP.isNilpotent_sum_pathCoeff N.coeff (N.isBounded_iff_isNilpotent.mp hN) J
+  have h := hP.isNilpotent_map_ι_sum_pathCoeff N.coeff (N.isBounded_iff_isNilpotent.mp hN) J
   rw [TypeDStructure.isBounded_iff_isNilpotent, boxTypeD_coeff]
   convert h using 3
   ext p q
@@ -111,23 +93,6 @@ section TypeDA
 
 variable {C : Type*} [Ring C] [Algebra R C] {dC : C →ₗ[R] C} {Z : Type*} [Fintype Z]
   [DecidableEq Z] {Q : TypeDAStructure dC dA ιA Z}
-
-variable (P Q) in
-/-- **The type `D` structure underlying `P ⊠ Q`** is the box tensor product of `P` with the type `D`
-structure underlying `Q`: with no input over `C`, every block of a cut is empty. -/
-theorem toTypeD_boxTypeDA (hdB : IsUngradedDGAlgebra dB) (hK : ∃ K, ∀ k, K ≤ k → P.coeff k = 0) :
-    (P.boxTypeDA Q hdB hK).toTypeD = P.boxTypeD Q.toTypeD hdB (Or.inr hK) := by
-  refine TypeDStructure.ext (by ext; simp) (Matrix.ext fun p q => ?_)
-  obtain ⟨K, hK'⟩ := id hK
-  rw [toTypeD_coeff, boxTypeDA_coeff, boxTypeD_coeff, P.boxTypeDACoeff_eq_sum Q hdB hK',
-    P.boxCoeff_eq_sum_pathCoeff Q.toTypeD fun len hlen => P.pathCoeff_eq_zero _ (hK' len hlen)]
-  refine Finset.sum_congr rfl fun k _ => ?_
-  rw [pathCoeff_apply, Matrix.sum_apply, Finset.sum_filter,
-    Fintype.sum_eq_single (fun _ => 0) fun x hx =>
-      absurd (funext fun t => Subsingleton.elim (α := Fin 1) (x t) 0) hx]
-  refine Finset.sum_congr rfl fun w _ => if_congr (by simp) ?_ rfl
-  exact congrArg (fun F : Fin k → A => P.coeff k F p.1 q.1) (funext fun t =>
-    congrFun (congrFun (Q.blockMatrix_self Fin.elim0 0) _) _)
 
 /-- **`P ⊠ Q` is left bounded** when `P` and `Q` are. -/
 theorem IsLeftBounded.boxTypeDA (hP : P.IsLeftBounded) (hQ : Q.IsLeftBounded)

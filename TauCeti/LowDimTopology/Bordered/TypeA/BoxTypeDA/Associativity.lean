@@ -107,7 +107,8 @@ include hPu in
 idempotents: a row vector `φ` of the left side, with components `φ x y` vanishing unless
 `idemA y = idem x` (`TauCeti.TypeDAStructure.mem_typeABoxTensor_typeABoxTensorModule_iff`), is
 sent to its restriction `y ⊗ x ↦ φ x y` to the generators of `P ⊠_I N`; the inverse extends by
-zero. It intertwines the box tensor differentials
+zero. When moreover `N` is bounded or the operations of `M` vanish from some arity on, and the
+idempotents of `A` are cycles, it intertwines the box tensor differentials
 (`TauCeti.TypeDAStructure.typeABoxTensorAssoc_typeABoxTensorDifferential`). -/
 noncomputable def typeABoxTensorAssoc :
     N.typeABoxTensor (P.typeABoxTensorModule hMm hιB hMP) ≃ₗ[R]

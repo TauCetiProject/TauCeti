@@ -89,6 +89,8 @@ generators, such as a mapping cone, are studied in
 
 * `TauCeti.TypeDAStructure.IsLeftBounded.exists_ungradedMatrixAct_blockMatrix_eq_zero`: for a left
   bounded `P` and each number of inputs, the iterated operations of `P` vanish from some length on.
+* `TauCeti.TypeDAStructure.IsLeftBounded.isNilpotent_map_ι_blockMatrix`: the block matrix of a
+  left bounded bimodule is nilpotent over the tensor algebra.
 * `TauCeti.TypeDAStructure.typeABoxAct_apply` and
   `TauCeti.TypeDAStructure.exists_forall_ge_typeABoxAct_apply`: the operations of `M ⊠ P` as sums
   over cuts, for a bounded `M` and under either hypothesis.
@@ -398,6 +400,23 @@ theorem IsLeftBounded.exists_ungradedMatrixAct_blockMatrix_eq_zero {P : TypeDASt
   let ⟨K, hK⟩ := P.toTypeD.isBounded_iff.mp (P.isLeftBounded_iff.mp hP)
   ⟨(n + 1) * K, fun f hk a => P.ungradedMatrixAct_eq_zero_of_mem_twistMatrices (hK K le_rfl) hk f
     fun _ => P.blockMatrix_mem_twistMatrices a⟩
+
+/-- **The block matrix of a left bounded bimodule is nilpotent over the tensor algebra**, read as a
+matrix on `Y × {0, …, n}`: long iterated operations of `P` on `a₁, …, aₙ` vanish. -/
+theorem IsLeftBounded.isNilpotent_map_ι_blockMatrix {P : TypeDAStructure dA dB ιB Y}
+    (hP : P.IsLeftBounded) {n : ℕ} (a : Fin n → A) :
+    IsNilpotent ((Matrix.of fun (p q : Y × Fin (n + 1)) =>
+      P.blockMatrix a p.2 q.2 p.1 q.1).map (TensorAlgebra.ι R)) := by
+  obtain ⟨K, hK⟩ := hP.exists_ungradedMatrixAct_blockMatrix_eq_zero n
+  refine ⟨K, map_ι_pow_eq_zero_of_ungradedMatrixAct_eq_zero fun f =>
+    LinearMap.ext fun φ => funext fun ⟨y, x⟩ => ?_⟩
+  -- Re-currying the uncurried block matrix gives it back.
+  have h : (Matrix.of fun x x' => (Matrix.of fun (p q : Y × Fin (n + 1)) =>
+      P.blockMatrix a p.2 q.2 p.1 q.1).submatrix (·, x) (·, x')) = P.blockMatrix a := by
+    ext x x' y y'
+    simp
+  rw [ungradedMatrixAct_prod_apply, h, hK f le_rfl a]
+  rfl
 
 variable {M : Type*} [AddCommGroup M] [Module R M] (Mm : UngradedAInfinityRightModule dB M)
 

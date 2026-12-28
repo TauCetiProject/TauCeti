@@ -27,9 +27,13 @@ component at `n` of the differential of the matrix module of `M ⊠ Q` over `W �
 by the block matrix of `U` on `d₁, …, dₙ`
 (`TauCeti.TypeDAStructure.typeABoxAct_apply_eq_twistedDifferential` and
 `TauCeti.UngradedAInfinityRightModule.twistedDifferential_matrix_matrix_apply`). The associativity
-of `TauCeti.LowDimTopology.Bordered.TypeA.Associativity` holds for any twisting matrix, not only for
-the coefficient matrix of a type `D` structure
-(`TauCeti.TypeDAStructure.twistedDifferential_matrix_typeABoxModule_apply`), so this twisted
+of `TauCeti.LowDimTopology.Bordered.TypeA.Associativity` holds for twisting matrices that need not
+satisfy a structure equation, not only for the coefficient matrix of a type `D` structure
+(`TauCeti.TypeDAStructure.twistedDifferential_matrix_typeABoxModule_apply`); unless the operations
+of `M` vanish from some arity on, the twisting matrix must be nilpotent over the tensor algebra.
+This is where left boundedness of `U` enters: the block matrix of a left bounded `U` is nilpotent
+over the tensor algebra
+(`TauCeti.TypeDAStructure.IsLeftBounded.isNilpotent_map_ι_blockMatrix`). So this twisted
 differential is that of the matrix module of `M` over `Z × W × {0, …, n}`, twisted by the
 evaluations of the operations of `Q` along the paths of the block matrix of `U`. Those evaluations
 are the block matrix of `Q ⊠ U`: a path from `(w, x)` to `(w', x')` along the block matrix of `U`
@@ -254,7 +258,7 @@ theorem typeABoxAct_typeABoxModule_apply (hdA : IsUngradedDGAlgebra dA)
   rw [UngradedAInfinityRightModule.twistedDifferential_matrix_matrix_apply,
     UngradedAInfinityRightModule.twistedDifferential_matrix_matrix_apply,
     Q.twistedDifferential_matrix_typeABoxModule_apply _ Mm hMQ
-      (hMU.imp_left fun hU => hU.isNilpotent_blockMatrix d) (J := L)
+      (hMU.imp_left fun hU => hU.isNilpotent_map_ι_blockMatrix d) (J := L)
       fun len hlen => Q.pathCoeff_eq_zero _ (hL len hlen),
     ← UngradedAInfinityRightModule.twistedDifferential_reindex_apply _
       (Equiv.prodAssoc Z W (Fin (n + 1)))]

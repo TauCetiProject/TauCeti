@@ -37,6 +37,7 @@ of the operations of `P` from some arity on does not make `P` left bounded.
 
 * `TauCeti.TypeDAStructure.isLeftBounded_of_lt`: a bimodule whose operation `δ¹₁` strictly
   increases a height is left bounded.
+* `TauCeti.TypeDAStructure.toTypeD_restrict`: the type `D` structure underlying a restriction.
 * `TauCeti.TypeDAStructure.IsLeftBounded.restrict`: restrictions to generators closed under the
   operations are left bounded.
 * `TauCeti.TypeDAStructure.isLeftBounded_identity`: the identity bimodule is left bounded.
@@ -82,6 +83,18 @@ theorem toTypeD_idem : P.toTypeD.idem = P.idem :=
 theorem toTypeD_coeff : P.toTypeD.coeff = P.coeff 0 Fin.elim0 :=
   (rfl)
 
+/-- The type `D` structure underlying the restriction of `P` to generators closed under its
+operations is the restriction of the one underlying `P`. -/
+@[simp]
+theorem toTypeD_restrict {p : Y → Prop} [DecidablePred p]
+    (hp : ∀ n a y y', p y → ¬p y' → P.coeff n a y y' = 0) :
+    (P.restrict p hp).toTypeD = P.toTypeD.restrict p fun y y' hy hy' => by
+      rw [toTypeD_coeff]
+      exact hp 0 _ y y' hy hy' := by
+  refine TypeDStructure.ext (funext fun y => ?_) (Matrix.ext fun y y' => ?_)
+  · rw [toTypeD_idem, restrict_idem, TypeDStructure.restrict_idem, toTypeD_idem]
+  · rw [toTypeD_coeff, restrict_coeff, TypeDStructure.restrict_coeff, toTypeD_coeff]
+
 variable [DecidableEq Y]
 
 /-- A type `DA` bimodule is **left bounded** when its underlying type `D` structure is bounded:
@@ -103,14 +116,7 @@ variable {P} in
 is left bounded. -/
 theorem IsLeftBounded.restrict (hP : P.IsLeftBounded) {p : Y → Prop} [DecidablePred p]
     (hp : ∀ n a y y', p y → ¬p y' → P.coeff n a y y' = 0) : (P.restrict p hp).IsLeftBounded := by
-  have hp₀ (y y' : Y) (hy : p y) (hy' : ¬p y') : P.toTypeD.coeff y y' = 0 := by
-    rw [toTypeD_coeff]
-    exact hp 0 _ y y' hy hy'
-  have h : (P.restrict p hp).toTypeD = P.toTypeD.restrict p hp₀ := by
-    refine TypeDStructure.ext (funext fun y => ?_) (Matrix.ext fun y y' => ?_)
-    · rw [toTypeD_idem, restrict_idem, TypeDStructure.restrict_idem, toTypeD_idem]
-    · rw [toTypeD_coeff, restrict_coeff, TypeDStructure.restrict_coeff, toTypeD_coeff]
-  rw [isLeftBounded_iff, h]
+  rw [isLeftBounded_iff, toTypeD_restrict]
   exact TypeDStructure.IsBounded.restrict hP _
 
 /-- A type `DA` bimodule with `δ¹₁ = 0` is left bounded. -/
