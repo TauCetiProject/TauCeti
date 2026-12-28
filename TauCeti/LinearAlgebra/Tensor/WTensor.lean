@@ -24,8 +24,8 @@ It is the standard example of a tensor whose best approximation of low rank does
 three parties, with `a p, b p` linearly independent at each party, it has tensor rank three:
 matrices sending `a p, b p` to the first two standard basis vectors, exchanged at the last party,
 restrict it to the tensor `TauCeti.CoordTensor.wTensor` of multiplication in the dual numbers,
-of tensor rank three, and it is a sum of three products by definition. On the other hand, for any
-number of parties, `∏ p, (a p + X b p) - ∏ p, a p` is `X` times `wTensorOf a b` up to `X²`: an
+of tensor rank three, and it is a sum of three products by definition. On the other hand, for at
+least one party, `∏ p, (a p + X b p) - ∏ p, a p` is `X` times `wTensorOf a b` up to `X²`: an
 approximate decomposition of degree one with two terms. Hence its border rank is two, and over a
 topological field in which `0` is not isolated, such as `ℝ` or `ℂ`, it is a limit of tensors of
 rank at most two. As the tensors of rank at most one form a closed set, its topological border
@@ -78,6 +78,7 @@ def wTensorOf (a b : ∀ p, Fin (n p) → F) : (∀ p, Fin (n p)) → F :=
   fun x ↦ ∑ q, ∏ p, if p = q then b p (x p) else a p (x p)
 
 /-- Unfolding `wTensorOf`. -/
+@[simp]
 theorem wTensorOf_apply (a b : ∀ p, Fin (n p) → F) (x : ∀ p, Fin (n p)) :
     wTensorOf a b x = ∑ q, ∏ p, if p = q then b p (x p) else a p (x p) :=
   (rfl)
@@ -117,6 +118,16 @@ theorem kroneckerPi_mulVec_wTensorOf {m : ι → ℕ} (M : ∀ p, Matrix (Fin (m
   exact sum_congr rfl fun q _ ↦ prod_congr rfl fun p _ ↦
     apply_ite (fun f : Fin (m p) → F ↦ f (x p)) _ _ _
 
+/-- The coefficient of `X` in a product of linear polynomials `a p + X b p` is the sum over `q`
+of `b q` times the product of the other `a p`. -/
+private theorem coeff_one_prod_C_add_X_mul_C {κ : Type*} [DecidableEq κ] (s : Finset κ)
+    (a b : κ → F) :
+    (∏ p ∈ s, (C (a p) + X * C (b p))).coeff 1 = ∑ q ∈ s, b q * ∏ p ∈ s.erase q, a p := by
+  have hd (f : F[X]) : f.coeff 1 = (derivative f).eval 0 := by
+    simp [← coeff_zero_eq_eval_zero, coeff_derivative]
+  rw [hd, derivative_prod_finset]
+  simp [eval_finsetSum, eval_prod, mul_comm (b _)]
+
 end CommSemiring
 
 section CommRing
@@ -140,18 +151,8 @@ theorem hasBorderDecomposition_wTensorOf [Nonempty ι] (a b : ∀ p, Fin (n p) �
       prod_congr rfl fun p hp ↦ ite_eq_right (ne_of_mem_erase hp)]
   simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, h₂, ← sub_eq_add_neg]
   refine ⟨?_, fun j hj ↦ ?_⟩
-  · -- The coefficient of `X` is the value at `0` of the derivative.
-    have hd : (∏ p, (C (a p (x p)) + X * C (b p (x p)))).coeff 1 =
-        (derivative (∏ p, (C (a p (x p)) + X * C (b p (x p))))).coeff 0 := by
-      rw [coeff_derivative]
-      simp
-    rw [coeff_sub, hd, derivative_prod_finset, ← map_prod, coeff_C, ite_eq_right one_ne_zero,
-      sub_zero, finsetSum_coeff]
-    simp only [derivative_add, derivative_C, derivative_mul, derivative_X, one_mul, mul_zero,
-      coeff_zero_eq_eval_zero, eval_prod, eval_add, eval_C, eval_mul, eval_X, zero_mul,
-      zero_add, add_zero]
-    rw [wTensorOf_apply_eq_sum_mul_prod_erase]
-    exact sum_congr rfl fun q _ ↦ mul_comm _ _
+  · rw [coeff_sub, coeff_one_prod_C_add_X_mul_C, wTensorOf_apply_eq_sum_mul_prod_erase,
+      ← map_prod, coeff_C_succ, sub_zero]
   · rw [Nat.lt_one_iff.1 hj, coeff_sub, coeff_zero_eq_eval_zero, coeff_zero_eq_eval_zero,
       eval_prod, eval_prod]
     simp
@@ -160,11 +161,11 @@ theorem hasBorderDecomposition_wTensorOf [Nonempty ι] (a b : ∀ p, Fin (n p) �
 theorem borderRank_wTensorOf_le (a b : ∀ p, Fin (n p) → F) :
     (⟨n, wTensorOf a b⟩ : CoordTensor F ι).borderRank ≤ 2 := by
   cases isEmpty_or_nonempty ι
-  · -- With no party, the tensor is the empty sum `0`, a sum of no products.
-    have h : IsRankLE 0 (wTensorOf a b) := by simpa using isRankLE_wTensorOf a b
-    refine (CoordTensor.borderRank_le_tensorRank _).trans ?_
-    rw [CoordTensor.tensorRank_def]
-    exact (Nat.sInf_le (isRankLE_iff_hasDecomposition.1 h)).trans (Nat.zero_le 2)
+  · -- With no party, the tensor is a sum of no products.
+    exact (CoordTensor.borderRank_le_tensorRank _).trans <|
+      (CoordTensor.tensorRank_le_card (t := ⟨n, wTensorOf a b⟩)
+        (fun p y q ↦ if p = q then b p y else a p y)
+        (funext fun x ↦ wTensorOf_apply a b x)).trans (by simp)
   · exact (hasBorderDecomposition_wTensorOf a b).borderRank_le
 
 end CommRing
@@ -271,15 +272,8 @@ on three parties with `a p, b p` linearly independent at every party, no tensor 
 two is nearest to the `W`-type tensor for the squared Frobenius distance. -/
 theorem not_exists_isMinOn_sqDist_wTensorOf {𝕜 : Type*} [NontriviallyNormedField 𝕜]
     {n : Fin 3 → ℕ} (a b : ∀ p, Fin (n p) → 𝕜) (hab : ∀ p, LinearIndependent 𝕜 ![a p, b p]) :
-    ¬ ∃ u ∈ {S | IsRankLE 2 S}, IsMinOn (sqDist (wTensorOf a b)) {S | IsRankLE 2 S} u := by
-  rintro ⟨u, hu, hmin⟩
-  -- The distance to `u` is at most the distance to every limit of tensors of rank two.
-  have hcl : closure {S | IsRankLE 2 S} ⊆
-      {S | sqDist (wTensorOf a b) u ≤ sqDist (wTensorOf a b) S} :=
-    closure_minimal (fun S hS ↦ hmin hS) (isClosed_le continuous_const (continuous_sqDist _))
-  have h0 := hcl (wTensorOf_mem_closure_setOf_isRankLE_two a b)
-  rw [Set.mem_ofPred_eq, sqDist_self] at h0
-  have hu' := sqDist_eq_zero_iff.1 (h0.antisymm (sqDist_nonneg _ _))
-  exact not_isRankLE_two_wTensorOf a b hab (hu' ▸ hu)
+    ¬ ∃ u ∈ {S | IsRankLE 2 S}, IsMinOn (sqDist (wTensorOf a b)) {S | IsRankLE 2 S} u :=
+  not_exists_isMinOn_sqDist_of_mem_closure (wTensorOf_mem_closure_setOf_isRankLE_two a b)
+    (not_isRankLE_two_wTensorOf a b hab)
 
 end TauCeti
