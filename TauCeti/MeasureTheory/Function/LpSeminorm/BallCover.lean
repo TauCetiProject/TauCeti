@@ -13,8 +13,8 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 /-!
 # `Lᵖ` seminorms on a ball from those on smaller balls
 
-In a finite-dimensional real seminormed space of dimension `d`, the closed ball `B̄(x₀, R)` is
-covered by at most `(1 + 4 R / ρ) ^ d` balls `B(y, ρ)` with centres `y ∈ B̄(x₀, R)`
+In a finite-dimensional real seminormed space of dimension `d`, the closed ball of radius `R`
+about `x₀` is covered by at most `(1 + 4 R / ρ) ^ d` balls `B(y, ρ)` with centres `y` in it
 (`TauCeti.exists_finset_subset_closedBall_forall_dist_le`). Since the `Lᵖ` seminorm, `1 ≤ p`, is
 subadditive over finite unions (`TauCeti.eLpNorm_restrict_biUnion_finset_le`), a bound
 `‖g‖_{Lᵖ(B(y, ρ))} ≤ M` at every such centre gives `‖g‖_{Lᵖ(B(x₀, R))} ≤ (1 + 4 R / ρ) ^ d M`,
@@ -38,7 +38,7 @@ variable {E ε : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDi
   [TopologicalSpace.PseudoMetrizableSpace ε] {μ : Measure E} {p : ℝ≥0∞}
 
 /-- **An `Lᵖ` bound on a ball from bounds on smaller balls.** Let `1 ≤ p`, `R ≥ 0` and `ρ > 0`.
-If `‖g‖_{Lᵖ(B(y, ρ))} ≤ M` at every `y` in the closed ball `B̄(x₀, R)`, then
+If `‖g‖_{Lᵖ(B(y, ρ))} ≤ M` at every `y` in the closed ball of radius `R` about `x₀`, then
 `‖g‖_{Lᵖ(B(x₀, R))} ≤ (1 + 4 R / ρ) ^ d M`, where `d` is the dimension of the space. -/
 theorem eLpNorm_restrict_ball_le_of_forall_eLpNorm_restrict_ball_le (hp : 1 ≤ p) {g : E → ε}
     {x₀ : E} {R ρ : ℝ} (hR : 0 ≤ R) (hρ : 0 < ρ) {M : ℝ≥0∞}
