@@ -57,7 +57,8 @@ namespace TauCeti.Perfectoid.ACris
 variable {p : ℕ} [Fact p.Prime] {R : Type*} [CommRing R] [Fact ¬IsUnit (p : R)]
   [IsAdicComplete (span {(p : R)}) R] {ξ : _root_.WittVector p (PreTilt R p)}
 
-private theorem algebraMap_mem_ker (hξ : fontaineTheta R p ξ = 0) :
+/-- An element killed by Fontaine's `θ` stays in its kernel after inverting `p`. -/
+theorem algebraMap_mem_ker (hξ : fontaineTheta R p ξ = 0) :
     algebraMap _ (Localization.Away (p : _root_.WittVector p (PreTilt R p))) ξ ∈
       RingHom.ker (fontaineThetaInvertP R p) := by
   rw [RingHom.mem_ker, fontaineThetaInvertP_algebraMap, hξ, map_zero]
@@ -79,9 +80,7 @@ variable (hξ : fontaineTheta R p ξ = 0)
 This identifies its values with those of the general completed-envelope map. -/
 theorem toBDeRhamPlus_eq_toAdicCompletion (x : ACris p ξ) :
     toBDeRhamPlus hξ hreg x =
-      periodPDEnvelopeCompletion.toAdicCompletion hreg
-        (J := RingHom.ker (fontaineThetaInvertP R p)) (by
-          rw [RingHom.mem_ker, fontaineThetaInvertP_algebraMap, hξ, map_zero]) x :=
+      periodPDEnvelopeCompletion.toAdicCompletion hreg (algebraMap_mem_ker hξ) x :=
   (rfl)
 
 /-- On the divided-power envelope of `ξ` (for instance on `ξ ^ n / n!`), the map

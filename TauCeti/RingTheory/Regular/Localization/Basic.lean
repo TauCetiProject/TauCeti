@@ -18,6 +18,7 @@ import TauCeti.Algebra.Regular.SMul
 import TauCeti.RingTheory.Localization.Colon
 import TauCeti.RingTheory.Localization.Ideal
 import TauCeti.RingTheory.Regular.Generators
+import TauCeti.RingTheory.Regular.Pair
 import TauCeti.RingTheory.Regular.RegularSequence
 
 /-!
@@ -154,6 +155,15 @@ theorem IsWeaklyRegular.append_singleton_of_isLocalization_away {x : R} {rs : Li
     hx.isSMulRegular_quotient_ofList_take i, ?_⟩
   have h := hx.isSMulRegular_quotient_ofList_take rs.length
   rwa [List.take_length] at h
+
+/-- Divisibility by powers of `t` descends from `R[1/p]` for a weakly regular pair `[t,p]`. -/
+theorem IsWeaklyRegular.algebraMap_pow_dvd_algebraMap_iff {t p : R} (S : Type*) [CommRing S]
+    [Algebra R S] [IsLocalization.Away p S] (h : IsWeaklyRegular R [t, p]) {n : ℕ} {x : R} :
+    algebraMap R S t ^ n ∣ algebraMap R S x ↔ t ^ n ∣ x := by
+  rw [← map_pow, IsLocalization.Away.algebraMap_dvd_algebraMap_iff p]
+  simp only [← mem_span_singleton, ← span_singleton_pow]
+  exact ⟨fun ⟨k, hk⟩ ↦ h.mem_span_singleton_pow_of_pow_mul_mem k n hk,
+    fun hx ↦ ⟨0, by simpa using hx⟩⟩
 
 /-- A sequence of a Noetherian ring whose image is weakly regular in a localization `M⁻¹R` stays
 weakly regular in every localization in which a suitable element of `M` becomes a unit. -/

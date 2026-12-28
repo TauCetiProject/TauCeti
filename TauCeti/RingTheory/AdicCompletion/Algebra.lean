@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Jacobson.Ideal
 public import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
 public import TauCeti.RingTheory.AdicCompletion.AlgHom
 public import TauCeti.RingTheory.Ideal.Extended
+import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.RingHom
 import TauCeti.RingTheory.Coprime.Lemmas
 import TauCeti.RingTheory.Ideal.Maps
@@ -376,6 +377,30 @@ theorem ringHom_ext {T : Type*} [CommRing T] {J : Ideal T} [IsHausdorff J T] (fg
     g = h :=
   IsHausdorff.ringHom_ext_of_forall_exists_sub_mem_pow
     (fun n z ↦ by simpa only [Ideal.map_pow] using exists_sub_algebraMap_mem_map_pow fg n z) hg hh H
+
+/-- Maps on a `p`-adic completion that agree on the base ring coincide if a fixed nonzero
+divisor `c` clears all their differences into the `p`-adically separated image `S ⧸ ker u`. -/
+theorem ringHom_ext_of_bounded_difference {D S E : Type*} [CommRing D] [CommRing S] [CommRing E]
+    (p : ℕ) (u : S →+* E)
+    [IsHausdorff (Ideal.span {(p : S ⧸ RingHom.ker u)}) (S ⧸ RingHom.ker u)]
+    {f g : AdicCompletion (Ideal.span {(p : D)}) D →+* E}
+    (he : ∀ d : D, f (algebraMap D _ d) = g (algebraMap D _ d))
+    {c : E} (hc : IsLeftRegular c) (hb : ∀ x, ∃ b, c * (f x - g x) = u b) :
+    f = g := by
+  refine RingHom.ext fun x ↦ ?_
+  obtain ⟨b, h⟩ := hb x
+  have hzero : Ideal.Quotient.mk (RingHom.ker u) b = 0 := by
+    refine IsHausdorff.eq_zero_of_forall_pow_dvd (p : S ⧸ RingHom.ker u) fun k ↦ ?_
+    obtain ⟨d, y, hy⟩ := exists_algebraMap_pow_dvd_sub x k
+    obtain ⟨b', h'⟩ := hb y
+    refine ⟨Ideal.Quotient.mk _ b', ?_⟩
+    apply (RingHom.kerLift_injective u)
+    simp only [map_mul, map_pow, map_natCast, RingHom.kerLift_mk, ← h, ← h']
+    rw [map_natCast] at hy
+    simp only [sub_eq_iff_eq_add.mp hy, map_add, he, map_mul, map_pow, map_natCast]
+    ring
+  rw [Ideal.Quotient.eq_zero_iff_mem, RingHom.mem_ker, ← h] at hzero
+  exact sub_eq_zero.mp (hc (hzero.trans (mul_zero c).symm))
 
 /-- **Algebra homomorphisms out of a completed polynomial ring are determined on the variables.**
 For a finitely generated ideal `I` of `R`, two `R`-algebra homomorphisms out of the completion of

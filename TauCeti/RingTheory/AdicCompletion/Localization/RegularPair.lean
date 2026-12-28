@@ -9,8 +9,7 @@ public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.Regular.RegularSequence
 public import Mathlib.RingTheory.Localization.Away.Basic
 import TauCeti.RingTheory.AdicCompletion.Basic
-import TauCeti.RingTheory.Localization.Ideal
-import TauCeti.RingTheory.Regular.Pair
+import TauCeti.RingTheory.Regular.Localization.Basic
 
 /-!
 # Separation after inverting the second member of a regular pair
@@ -28,14 +27,6 @@ namespace RingTheory.Sequence.IsWeaklyRegular
 
 variable {R : Type*} [CommRing R] {t p : R} (S : Type*) [CommRing S] [Algebra R S]
   [IsLocalization.Away p S]
-
-/-- Divisibility by powers of `t` descends from `R[1/p]` for a weakly regular pair `[t,p]`. -/
-theorem algebraMap_pow_dvd_algebraMap_iff (h : IsWeaklyRegular R [t, p]) {n : ℕ} {x : R} :
-    algebraMap R S t ^ n ∣ algebraMap R S x ↔ t ^ n ∣ x := by
-  rw [← map_pow, IsLocalization.Away.algebraMap_dvd_algebraMap_iff p]
-  simp only [← mem_span_singleton, ← span_singleton_pow]
-  exact ⟨fun ⟨k, hk⟩ ↦ h.mem_span_singleton_pow_of_pow_mul_mem k n hk,
-    fun hx ↦ ⟨0, by simpa using hx⟩⟩
 
 /-- For a weakly regular pair `[t,p]`, inverting `p` preserves `t`-adic separation. -/
 theorem isHausdorff_localizationAway [IsHausdorff (span {t}) R] (h : IsWeaklyRegular R [t, p]) :
