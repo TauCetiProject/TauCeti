@@ -78,8 +78,9 @@ theorem principalArthurParameter_apply (x : (W × SL(2, k)) × SL(2, k)) :
   rw [principalArthurParameter, AdmissibleParameter.coprodSL2_apply,
     AdmissibleParameter.standard_apply]
 
-/-- The `GL_{d+1}`-coordinate of the associated Langlands parameter of the principal Arthur parameter
-is trivial on `SL₂(k)`, and at `w` it is the diagonal matrix with entries `χ w ^ (d - 2 * i)`. -/
+/-- The `GL_{d+1}`-coordinate of the associated Langlands parameter of the principal Arthur
+parameter is trivial on `SL₂(k)`, and at `w` it is the diagonal matrix with entries
+`χ w ^ (d - 2 * i)`. -/
 theorem pointsMulEquiv_left_admissibleParameter_principalArthurParameter (χ : W →ₜ* kˣ)
     (hχ : ∀ w ∈ I, χ w = 1) (x : W × SL(2, k)) :
     GeneralLinear.pointsMulEquiv (d + 1)
