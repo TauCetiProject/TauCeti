@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Group.WordMetric.Space
 public import TauCeti.Topology.MetricSpace.Coarse.Embedding
+import TauCeti.Algebra.Group.Subgroup.Closure
 
 /-!
 # Word metrics on products of groups
@@ -45,18 +46,10 @@ def prod (Q : Generators H κ) : Generators (G × H) (ι ⊕ κ) where
   val := Sum.elim (fun i ↦ (P.val i, 1)) fun k ↦ (1, Q.val k)
   closure_eq_top := by
     have hS : range (Sum.elim (fun i ↦ (P.val i, 1)) fun k ↦ ((1 : G), Q.val k)) =
-        MonoidHom.inl G H '' range P.val ∪ MonoidHom.inr G H '' range Q.val := by
-      ext; simp
-    rw [eq_top_iff]
-    rintro ⟨g, h⟩ -
-    rw [← Prod.fst_mul_snd (g, h), hS]
-    refine Subgroup.mul_mem _ ?_ ?_
-    · refine Subgroup.closure_mono subset_union_left ?_
-      rw [← MonoidHom.map_closure, P.closure_eq_top]
-      exact ⟨g, Subgroup.mem_top g, rfl⟩
-    · refine Subgroup.closure_mono subset_union_right ?_
-      rw [← MonoidHom.map_closure, Q.closure_eq_top]
-      exact ⟨h, Subgroup.mem_top h, rfl⟩
+        range P.val ×ˢ {1} ∪ {1} ×ˢ range Q.val := by
+      ext; simp [Prod.ext_iff, eq_comm]
+    rw [hS, Subgroup.closure_prod_one_union_one_prod, P.closure_eq_top, Q.closure_eq_top,
+      Subgroup.top_prod_top]
 
 variable (Q : Generators H κ)
 
