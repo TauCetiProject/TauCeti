@@ -362,6 +362,30 @@ theorem meromorphicAt_cuspFunction_exponentGauge_mixedComponent
       UpperHalfPlane.mdifferentiable_exponentGauge hF.mdifferentiable τ)
     (isBigO_exponentGauge_mixedComponent_exp w r C P F j hmix)
 
+private theorem periodic_exponentGauge_mixedComponent_of_slash_T_pow
+    {ι : Type*} [Fintype ι] [DecidableEq ι] {k : ℤ}
+    (R : GL ι ℂ) (w : ℕ+) (P : GL ι ℂ) (r : ι → ℝ)
+    (hdiag : (P : Matrix ι ι ℂ) * R.val * (P⁻¹ : GL ι ℂ).val =
+      Matrix.diagonal (fun j ↦ Complex.exp (2 * Real.pi * Complex.I * r j)))
+    (F : ℍ → ι → ℂ)
+    (haut : ∀ (τ : ℍ) (j : ι),
+      (((fun z ↦ F z j) ∣[k] (ModularGroup.T ^ (w : ℕ))) τ) = (R.val *ᵥ F τ) j) :
+    ∀ j, Periodic
+      (UpperHalfPlane.exponentGauge (w : ℝ) (r j : ℂ) (mixedComponent P F j) ∘ ofComplex)
+        (w : ℝ) := by
+  have hdiag' :
+      ((P⁻¹)⁻¹ : GL ι ℂ).val * R.val * (P⁻¹ : GL ι ℂ).val =
+        Matrix.diagonal (fun j ↦ Complex.exp (2 * Real.pi * Complex.I * (r j : ℂ))) := by
+    simpa using hdiag
+  apply (TauCeti.VectorValuedModularForm.forall_vadd_eq_mulVec_iff_periodic_exponentGauge
+    (h := (w : ℝ)) (M := R.val) (E := P⁻¹) (r := fun j ↦ (r j : ℂ))
+    (F := F) (by exact_mod_cast w.ne_zero) hdiag').mp
+  intro τ
+  funext j
+  have hj := haut τ j
+  rw [← zpow_natCast, TauCeti.ModularForm.slash_T_zpow_apply, Int.cast_natCast] at hj
+  exact hj
+
 /-- Let the mixed components of `F` and `G` be weak forms on `Γ(N)` with the supplied
 residue-class Laurent expansions. If each difference of mixed components has all-cusp Laurent
 pole bounds at most `m * N` and the supplied coefficients agree throughout the explicit shifted
@@ -469,88 +493,47 @@ theorem eq_of_exponentGaugeCoeff_eq
   have : NeZero N := ⟨by rw [hN]; exact Nat.mul_ne_zero t.ne_zero w.ne_zero⟩
   have hTwPow : ((Tw : SL(2, ℤ)) ^ (t : ℕ)) = ModularGroup.T ^ N := by
     calc
-      (Tw : SL(2, ℤ)) ^ (t : ℕ) =
-          (ModularGroup.T ^ (w : ℕ)) ^ (t : ℕ) := by rw [hTw]
+      (Tw : SL(2, ℤ)) ^ (t : ℕ) = (ModularGroup.T ^ (w : ℕ)) ^ (t : ℕ) := by rw [hTw]
       _ = ModularGroup.T ^ ((w : ℕ) * (t : ℕ)) := by rw [← pow_mul]
       _ = ModularGroup.T ^ N := by rw [hN, Nat.mul_comm]
   have hu : ∀ j, ((t : ℕ) : ℝ) * r j = normalizedShift t (r j) := fun j ↦
     mul_eq_normalizedShift_of_kernel ρ hker t Tw hTwPow P r hdiag j
-  have hFw : ∀ i, IsWeakForm (Gamma N) k (fun τ ↦ F τ i) :=
-    fun i ↦ TauCeti.VectorValuedModularForm.isWeakForm_apply ρ hΓ hker hFhol hFaut hFgrowth i
-  have hGw : ∀ i, IsWeakForm (Gamma N) k (fun τ ↦ G τ i) :=
-    fun i ↦ TauCeti.VectorValuedModularForm.isWeakForm_apply ρ hΓ hker hGhol hGaut hGgrowth i
-  have hFmixed : ∀ j, IsWeakForm (Gamma N) k (mixedComponent P F j) :=
-    isWeakForm_mixedComponent P F hFw
-  have hGmixed : ∀ j, IsWeakForm (Gamma N) k (mixedComponent P G j) :=
-    isWeakForm_mixedComponent P G hGw
-  have hw : (w : ℝ) ≠ 0 := by exact_mod_cast w.ne_zero
-  have hdiag' :
-      ((P⁻¹)⁻¹ : GL ι ℂ).val * (ρ Tw).val * (P⁻¹ : GL ι ℂ).val =
-        Matrix.diagonal (fun j ↦ Complex.exp (2 * Real.pi * Complex.I * (r j : ℂ))) := by
-    simpa using hdiag
-  have hFtrans : ∀ τ, F ((w : ℝ) +ᵥ τ) = (ρ Tw).val *ᵥ F τ := by
-    intro τ
-    funext j
-    have hj : (((fun z ↦ F z j) ∣[k] (ModularGroup.T ^ (w : ℕ))) τ) =
-        ((ρ Tw).val *ᵥ F τ) j := by
-      simpa only [hTw] using hFaut Tw τ j
-    rw [← zpow_natCast, TauCeti.ModularForm.slash_T_zpow_apply, Int.cast_natCast] at hj
-    exact hj
-  have hGtrans : ∀ τ, G ((w : ℝ) +ᵥ τ) = (ρ Tw).val *ᵥ G τ := by
-    intro τ
-    funext j
-    have hj : (((fun z ↦ G z j) ∣[k] (ModularGroup.T ^ (w : ℕ))) τ) =
-        ((ρ Tw).val *ᵥ G τ) j := by
-      simpa only [hTw] using hGaut Tw τ j
-    rw [← zpow_natCast, TauCeti.ModularForm.slash_T_zpow_apply, Int.cast_natCast] at hj
-    exact hj
-  have hFper : ∀ j, Periodic
-      (UpperHalfPlane.exponentGauge (w : ℝ) (r j : ℂ) (mixedComponent P F j) ∘ ofComplex)
-        (w : ℝ) :=
-    (TauCeti.VectorValuedModularForm.forall_vadd_eq_mulVec_iff_periodic_exponentGauge
-      (h := (w : ℝ)) (M := (ρ Tw).val) (E := P⁻¹) (r := fun j ↦ (r j : ℂ))
-      (F := F) hw hdiag').mp hFtrans
-  have hGper : ∀ j, Periodic
-      (UpperHalfPlane.exponentGauge (w : ℝ) (r j : ℂ) (mixedComponent P G j) ∘ ofComplex)
-        (w : ℝ) :=
-    (TauCeti.VectorValuedModularForm.forall_vadd_eq_mulVec_iff_periodic_exponentGauge
-      (h := (w : ℝ)) (M := (ρ Tw).val) (E := P⁻¹) (r := fun j ↦ (r j : ℂ))
-      (F := G) hw hdiag').mp hGtrans
-  have hFmer : ∀ j, MeromorphicAt
-      (cuspFunction (w : ℝ)
-        (UpperHalfPlane.exponentGauge (w : ℝ) (r j : ℂ) (mixedComponent P F j))) 0 :=
-    fun j ↦ meromorphicAt_cuspFunction_exponentGauge_mixedComponent
-      w (r j) P F j (hFmixed j) (hFper j)
-  have hGmer : ∀ j, MeromorphicAt
-      (cuspFunction (w : ℝ)
-        (UpperHalfPlane.exponentGauge (w : ℝ) (r j : ℂ) (mixedComponent P G j))) 0 :=
-    fun j ↦ meromorphicAt_cuspFunction_exponentGauge_mixedComponent
-      w (r j) P G j (hGmixed j) (hGper j)
+  have hFw := fun i ↦
+    TauCeti.VectorValuedModularForm.isWeakForm_apply ρ hΓ hker hFhol hFaut hFgrowth i
+  have hGw := fun i ↦
+    TauCeti.VectorValuedModularForm.isWeakForm_apply ρ hΓ hker hGhol hGaut hGgrowth i
+  have hFmixed := isWeakForm_mixedComponent P F hFw
+  have hGmixed := isWeakForm_mixedComponent P G hGw
+  have hFper := periodic_exponentGauge_mixedComponent_of_slash_T_pow
+    (ρ Tw) w P r hdiag F (fun τ j ↦ by simpa only [hTw] using hFaut Tw τ j)
+  have hGper := periodic_exponentGauge_mixedComponent_of_slash_T_pow
+    (ρ Tw) w P r hdiag G (fun τ j ↦ by simpa only [hTw] using hGaut Tw τ j)
+  have hFmer := fun j ↦ meromorphicAt_cuspFunction_exponentGauge_mixedComponent
+    w (r j) P F j (hFmixed j) (hFper j)
+  have hGmer := fun j ↦ meromorphicAt_cuspFunction_exponentGauge_mixedComponent
+    w (r j) P G j (hGmixed j) (hGper j)
+  let aF := fun j ↦ UpperHalfPlane.laurentQExpansion (w : ℝ)
+    (UpperHalfPlane.exponentGauge (w : ℝ) (r j : ℂ) (mixedComponent P F j))
+  let aG := fun j ↦ UpperHalfPlane.laurentQExpansion (w : ℝ)
+    (UpperHalfPlane.exponentGauge (w : ℝ) (r j : ℂ) (mixedComponent P G j))
   refine eq_of_isWeakForm_of_coeff_eq k m B hB t
-    (fun j ↦ normalizedShift t (r j)) P F G
-    (fun j ↦ UpperHalfPlane.laurentQExpansion (w : ℝ)
-      (UpperHalfPlane.exponentGauge (w : ℝ) (r j : ℂ) (mixedComponent P F j)))
-    (fun j ↦ UpperHalfPlane.laurentQExpansion (w : ℝ)
-      (UpperHalfPlane.exponentGauge (w : ℝ) (r j : ℂ) (mixedComponent P G j)))
-    hFmixed hGmixed ?_ ?_ p hpole hclear ?_
+    (fun j ↦ normalizedShift t (r j)) P F G aF aG hFmixed hGmixed ?_ ?_ p hpole hclear ?_
   · intro j
-    rw [hN]
-    push_cast
+    rw [hN]; push_cast
     have hd : (t : ℂ) * (r j : ℂ) - 0 = (normalizedShift t (r j) : ℤ) := by
       rw [sub_zero]
       exact_mod_cast hu j
-    simpa only [UpperHalfPlane.exponentGauge_zero_exponent] using
+    simpa only [aF, UpperHalfPlane.exponentGauge_zero_exponent] using
       (UpperHalfPlane.laurentQExpansion_pnat_mul_exponentGauge
         (t := t) (h := (w : ℝ)) (r := (r j : ℂ)) (s := 0)
         (d := normalizedShift t (r j)) (f := mixedComponent P F j)
         (by exact_mod_cast w.pos) (hFper j) (hFmer j) hd)
   · intro j
-    rw [hN]
-    push_cast
+    rw [hN]; push_cast
     have hd : (t : ℂ) * (r j : ℂ) - 0 = (normalizedShift t (r j) : ℤ) := by
       rw [sub_zero]
       exact_mod_cast hu j
-    simpa only [UpperHalfPlane.exponentGauge_zero_exponent] using
+    simpa only [aG, UpperHalfPlane.exponentGauge_zero_exponent] using
       (UpperHalfPlane.laurentQExpansion_pnat_mul_exponentGauge
         (t := t) (h := (w : ℝ)) (r := (r j : ℂ)) (s := 0)
         (d := normalizedShift t (r j)) (f := mixedComponent P G j)
