@@ -76,7 +76,8 @@ theorem dyadicWhitneyProjectionSymbol_apply_eq_indicator
   simp only [dyadicWhitneyProjectionSymbol_apply, indicator_apply, mem_preimage]
   split <;> simp
 
-/-- The boundary of a Whitney cube is negligible for the rectangle multiplier estimate. -/
+/-- The half-open Whitney cube symbol agrees almost everywhere with the projection symbol
+of the open rectangle with the same corners. -/
 theorem dyadicWhitneyProjectionSymbol_ae_eq_rectangleProjectionSymbol
     (q : ℤ × ↥(dyadicWhitneyShapes (ι := d))) :
     dyadicWhitneyProjectionSymbol X q =ᵐ[volume]
@@ -92,7 +93,8 @@ theorem isFourierSymbol_dyadicWhitneyProjectionSymbol
   (isFourierSymbol_rectangleProjectionSymbol _ _).congr
     (dyadicWhitneyProjectionSymbol_ae_eq_rectangleProjectionSymbol q).symm
 
-/-- The half-open convention makes the projection identities exact even on cube faces. -/
+/-- Whitney symbols are idempotent, and symbols of distinct cubes annihilate each other
+at every frequency, including on cube faces. -/
 theorem dyadicWhitneyProjectionSymbol_comp (q r : ℤ × ↥(dyadicWhitneyShapes (ι := d)))
     (ξ : EuclideanSpace ℝ d) :
     (dyadicWhitneyProjectionSymbol X q ξ).comp (dyadicWhitneyProjectionSymbol X r ξ) =
