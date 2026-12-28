@@ -12,6 +12,7 @@ import TauCeti.Geometry.Manifold.Flow.NormedSpace
 import TauCeti.Geometry.Manifold.Flow.Reverse
 import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.Geometry.Manifold.VectorField.Chart.PartialDiffeomorph
@@ -99,6 +100,39 @@ theorem isMIntegralCurveOn_parallelVectorField_iff {w : E} {γ : ℝ → M} {s :
   -- The two derivatives differ only in the types of their codomains, `E` and the tangent space.
   exact Iff.rfl
 
+/-- A function that near `y` differs from the preferred chart by a constant is differentiable at
+`y`, and its derivative along the parallel vector field of `w` is `w`. -/
+theorem mdifferentiableAt_and_mvfderiv_parallelVectorField_of_eventuallyEq {f : M → E} {y : M}
+    {c : E} (h : f =ᶠ[𝓝 y] fun z ↦ c + chartAt E y z) (w : E) :
+    MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, E) f y ∧
+      mvfderiv 𝓘(ℝ, E) f y (parallelVectorField w y) = w := by
+  have h₁ : HasMFDerivAt 𝓘(ℝ, E) 𝓘(ℝ, E) (chartAt E y) y (ContinuousLinearMap.id ℝ E) :=
+    (hasMFDerivAt_extChartAt_self (I := 𝓘(ℝ, E)) y).congr_of_eventuallyEq
+      (.of_forall fun z ↦ (extChartAt_model_apply_eq_chartAt_apply z).symm)
+  have h₂ : HasMFDerivAt 𝓘(ℝ, E) 𝓘(ℝ, E) f y (ContinuousLinearMap.id ℝ E) := by
+    have h₃ := (((hasFDerivAt_id (𝕜 := ℝ) (chartAt E y y)).const_add c).hasMFDerivAt).comp y h₁
+    exact (h₃.congr_mfderiv (ContinuousLinearMap.id_comp _)).congr_of_eventuallyEq h
+  refine ⟨h₂.mdifferentiableAt, ?_⟩
+  rw [mvfderiv, h₂.mfderiv, parallelVectorField_def]
+  -- What remains is the identification `NormedSpace.fromTangentSpace` of the tangent space of `E`
+  -- with `E`, applied to the identity at `w`.
+  rfl
+
+/-- Let `f` be a function that, near each point of an integral curve `γ` of the parallel vector
+field of `w`, differs from the preferred chart by a constant. Then `f ∘ γ` is a straight line of
+velocity `w`. -/
+theorem _root_.IsMIntegralCurveOn.apply_eq_add_smul_of_parallelVectorField_of_eventuallyEq
+    {w : E} {γ : ℝ → M} {s : Set ℝ}
+    (hγ : IsMIntegralCurveOn γ (parallelVectorField w : (x : M) → TangentSpace 𝓘(ℝ, E) x) s)
+    (hs : IsPreconnected s) {f : M → E}
+    (hf : ∀ t ∈ s, ∃ c : E, f =ᶠ[𝓝 (γ t)] fun z ↦ c + chartAt E (γ t) z) {t₀ t : ℝ}
+    (ht₀ : t₀ ∈ s) (ht : t ∈ s) : f (γ t) = f (γ t₀) + (t - t₀) • w := by
+  refine hγ.apply_eq_add_smul_of_mvfderiv_apply_eq hs (fun u hu ↦ ?_) (fun u hu ↦ ?_) ht₀ ht
+  · obtain ⟨c, hc⟩ := hf u hu
+    exact (mdifferentiableAt_and_mvfderiv_parallelVectorField_of_eventuallyEq hc w).1
+  · obtain ⟨c, hc⟩ := hf u hu
+    exact (mdifferentiableAt_and_mvfderiv_parallelVectorField_of_eventuallyEq hc w).2
+
 variable [HasGroupoid M (translationGroupoid E)]
 
 variable (M) in
@@ -113,45 +147,9 @@ theorem contMDiff_parallelVectorField (w : E) (n : ℕ∞ω) :
     tangentCoordChange_eq_id_of_hasGroupoid_translationGroupoid (mem_chart_source E y) hy]
   exact ContinuousLinearMap.id_apply w
 
-/-- A function that near `y` differs from the preferred chart by a constant is differentiable at
-`y`, and its derivative along the parallel vector field of `w` is `w`. -/
-theorem mdifferentiableAt_and_mvfderiv_parallelVectorField_of_eventuallyEq {f : M → E} {y : M}
-    {c : E} (h : f =ᶠ[𝓝 y] fun z ↦ c + chartAt E y z) (w : E) :
-    MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, E) f y ∧
-      mvfderiv 𝓘(ℝ, E) f y (parallelVectorField w y) = w := by
-  have h₁ : HasMFDerivAt 𝓘(ℝ, E) 𝓘(ℝ, E) (chartAt E y) y (ContinuousLinearMap.id ℝ E) := by
-    have := (mdifferentiableAt_atlas (I := 𝓘(ℝ, E)) (chart_mem_atlas E y)
-      (mem_chart_source E y)).hasMFDerivAt
-    rwa [mfderiv_chartAt_eq_tangentCoordChange (mem_chart_source E y),
-      tangentCoordChange_eq_id_of_hasGroupoid_translationGroupoid (mem_chart_source E y)
-        (mem_chart_source E y)] at this
-  have h₂ : HasMFDerivAt 𝓘(ℝ, E) 𝓘(ℝ, E) f y (ContinuousLinearMap.id ℝ E) := by
-    have h₃ := (((hasFDerivAt_id (𝕜 := ℝ) (chartAt E y y)).const_add c).hasMFDerivAt).comp y h₁
-    exact (h₃.congr_mfderiv (ContinuousLinearMap.id_comp _)).congr_of_eventuallyEq h
-  refine ⟨h₂.mdifferentiableAt, ?_⟩
-  rw [mvfderiv, h₂.mfderiv, parallelVectorField_def]
-  -- What remains is the identification `NormedSpace.fromTangentSpace` of the tangent space of `E`
-  -- with `E`, applied to the identity at `w`.
-  rfl
-
 section Chart
 
 variable {e : OpenPartialHomeomorph M E} {w : E}
-
-/-- Let `f` be a function that, near each point of an integral curve `γ` of the parallel vector
-field of `w`, differs from the preferred chart by a constant. Then `f ∘ γ` is a straight line of
-velocity `w`. -/
-theorem _root_.IsMIntegralCurveOn.apply_eq_add_smul_of_parallelVectorField_of_eventuallyEq
-    {γ : ℝ → M} {s : Set ℝ}
-    (hγ : IsMIntegralCurveOn γ (parallelVectorField w : (x : M) → TangentSpace 𝓘(ℝ, E) x) s)
-    (hs : IsPreconnected s) {f : M → E}
-    (hf : ∀ t ∈ s, ∃ c : E, f =ᶠ[𝓝 (γ t)] fun z ↦ c + chartAt E (γ t) z) {t₀ t : ℝ}
-    (ht₀ : t₀ ∈ s) (ht : t ∈ s) : f (γ t) = f (γ t₀) + (t - t₀) • w := by
-  refine hγ.apply_eq_add_smul_of_mvfderiv_apply_eq hs (fun u hu ↦ ?_) (fun u hu ↦ ?_) ht₀ ht
-  · obtain ⟨c, hc⟩ := hf u hu
-    exact (mdifferentiableAt_and_mvfderiv_parallelVectorField_of_eventuallyEq hc w).1
-  · obtain ⟨c, hc⟩ := hf u hu
-    exact (mdifferentiableAt_and_mvfderiv_parallelVectorField_of_eventuallyEq hc w).2
 
 /-- An integral curve of the parallel vector field of `w` that stays in the source of a chart of
 the maximal translation atlas is, in the chart, a straight line of velocity `w`. -/

@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.Translation.DirectionalFlow.Basic
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Calculus.Sard.LowDimension
 import TauCeti.MeasureTheory.Measure.Glue
+import TauCeti.MeasureTheory.Measure.LocallyNull
 
 /-!
 # The directional flows preserve the flat area
@@ -89,14 +90,10 @@ theorem area_leaf (x : ↥T.conePointsᶜ) : T.area (T.leaf θ x) = 0 := by
     exact (hγ'.apply_eq_add_smul_of_parallelVectorField_of_mem_maximalAtlas
       (convex_ball t ε).isPreconnected he (fun s hs ↦ (hball s hs).2) (Metric.mem_ball_self hε)
       hs).symm
-  choose! J hJ hnull using key
-  obtain ⟨C, hC, hCD, hcover⟩ := (HereditarilyLindelofSpace.isLindelof D).elim_nhds_subcover J hJ
-  refine measure_mono_null (t := ⋃ t ∈ C, f '' J t) ?_
-    ((measure_biUnion_null_iff hC).2 fun t ht ↦ hnull t (hCD t ht))
-  rw [← image_iUnion₂]
-  intro y hy
-  obtain ⟨t, ht, rfl⟩ := mem_leaf_iff.1 hy
-  exact mem_image_of_mem f (hcover ht)
+  have hleaf : T.leaf θ x = f '' D := ext fun _ ↦ mem_leaf_iff
+  rw [hleaf]
+  exact measure_image_null_of_locally_null (HereditarilyLindelofSpace.isLindelof D) fun t ht ↦
+    (key t ht).imp fun _ h ↦ ⟨mem_nhdsWithin_of_mem_nhds h.1, h.2⟩
 
 /-- **The singular leaves have area zero.** -/
 @[simp]

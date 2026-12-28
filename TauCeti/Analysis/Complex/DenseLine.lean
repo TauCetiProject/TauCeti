@@ -14,28 +14,19 @@ import TauCeti.Topology.Algebra.Module.DenseLine
 /-!
 # Lines of irrational slope in the complex plane
 
-Let `w` be a complex number of irrational slope `im w / re w`. The translates of a line of
-direction `w` by the points of `ℤ + iℤ` are dense in `ℂ`. Hence, for an additive subgroup `L` of `ℂ`
-that contains `ℤ + iℤ`, the image of the line in `ℂ / L` is dense. These are the cases `e₁ = 1` and
-`e₂ = i` of the results of `TauCeti.Topology.Algebra.Module.DenseLine`, which cover every lattice
-`L` in `ℂ`.
+Let `w` be a complex number of irrational slope `im w / re w`, and let `L` be an additive subgroup
+of `ℂ` that contains `ℤ + iℤ`. Then the image in `ℂ / L` of each line of direction `w` is dense.
+This is the case `e₁ = 1` and `e₂ = i` of the result of `TauCeti.Topology.Algebra.Module.DenseLine`,
+which covers every lattice `L` in `ℂ`.
 
 ## Main results
 
-* `Complex.dense_setOf_add_mul_add_intCast`: the translates of the line are dense in `ℂ`.
 * `Submodule.dense_range_quotientMk_add_mul`: the image of the line is dense in `ℂ / L`.
 -/
 
 public section
 
 open Set
-
-/-- If the slope of `w` is irrational, then the translates of each line of direction `w` by the
-points of `ℤ + iℤ` are dense in the plane. -/
-theorem Complex.dense_setOf_add_mul_add_intCast {w : ℂ} (hw : Irrational (w.im / w.re)) (z : ℂ) :
-    Dense {u : ℂ | ∃ (t : ℝ) (m n : ℤ), u = z + t * w + (m + n * Complex.I)} := by
-  simpa [Complex.re_add_im] using
-    TauCeti.dense_setOf_add_smul_add_zsmul (RCLike.span_one_I (K := ℂ)) hw z
 
 /-- If `L` contains `ℤ + iℤ` and the slope of `w` is irrational, then the images in `ℂ / L` of the
 lines of direction `w` are dense. -/
