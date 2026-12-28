@@ -28,9 +28,12 @@ only at the clock values of pairs of distinct vertices
 (`TauCeti.RandomGraph.eventually_atTime_eq`).
 
 For a countable vertex type `V` and each fixed `t`, `TauCeti.RandomGraph.law_atTime` gives
-the law `SimpleGraph.binomialRandom V t`. At time `0` the graph is then almost surely edgeless
-(`TauCeti.RandomGraph.ae_atTime_zero_eq_bot`). The strict and closed thresholds give the same
-graph almost surely for each fixed time. At an edge's own arrival time, only the closed
+the law `SimpleGraph.binomialRandom V t`. Since the graph grows with time, the probability of an
+event preserved by adding edges increases with the edge probability
+(`TauCeti.RandomGraph.binomialRandom_apply_mono`), and that of an event preserved by deleting edges
+decreases (`TauCeti.RandomGraph.binomialRandom_apply_anti`). At time `0` the graph is almost surely
+edgeless (`TauCeti.RandomGraph.ae_atTime_zero_eq_bot`). The strict and closed thresholds give the
+same graph almost surely for each fixed time. At an edge's own arrival time, only the closed
 threshold includes that edge.
 
 On a countable vertex type, almost surely all clocks lie strictly between zero and one and are
@@ -137,6 +140,21 @@ theorem law_atTime [Countable V] (t : I) :
   filter_upwards [ae_ne_clocks t] with U hU
   ext e
   simp [(hU e).le_iff_lt, and_comm]
+
+/-- The probability that `G(V, p)` has a property preserved by adding edges increases with `p`. -/
+theorem binomialRandom_apply_mono [Countable V] {A : Set (SimpleGraph V)} (hA : IsUpperSet A)
+    (hAm : MeasurableSet A) {p q : I} (hpq : p ≤ q) : G(V, p) A ≤ G(V, q) A := by
+  rw [← law_atTime p, ← law_atTime q, Measure.map_apply (measurable_atTime p) hAm,
+    Measure.map_apply (measurable_atTime q) hAm]
+  exact measure_mono fun U hU => hA (atTime_le_atTime hpq) hU
+
+/-- The probability that `G(V, p)` has a property preserved by deleting edges decreases with
+`p`. -/
+theorem binomialRandom_apply_anti [Countable V] {A : Set (SimpleGraph V)} (hA : IsLowerSet A)
+    (hAm : MeasurableSet A) {p q : I} (hpq : p ≤ q) : G(V, q) A ≤ G(V, p) A := by
+  rw [← law_atTime p, ← law_atTime q, Measure.map_apply (measurable_atTime p) hAm,
+    Measure.map_apply (measurable_atTime q) hAm]
+  exact measure_mono fun U hU => hA (atTime_le_atTime hpq) hU
 
 /-- The graph process is jointly measurable in the clocks and the time. -/
 @[fun_prop]

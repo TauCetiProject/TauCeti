@@ -21,6 +21,8 @@ import Mathlib.Analysis.Complex.ExponentialBounds
   divided by `log n`, to `1 / (c - 1 - log c)`: at `c = 0` that number is `-1`, as `log 0 = 0`.
 * If `n p_n → 1/2`, then the largest component of `G(n, p_n)` has at least `10 log n` vertices with
   probability `O(n ^ (-9/10))`. Here the edge probabilities need not be at most `1/(2n)`.
+* If `n p_n ≥ 1` for large `n`, then for every `a` and every `δ < 1` the largest component of
+  `G(n, p_n)` has fewer than `a log n` vertices with probability `O(n ^ (-δ))`.
 * The largest component of the edgeless graph on two vertices has one vertex, and that of the
   complete graph has two.
 -/
@@ -120,6 +122,12 @@ example {p : ℕ → I} (hp : Tendsto (fun n : ℕ ↦ n * (p n : ℝ)) atTop (�
   refine measureReal_mono fun G hG ↦ Set.mem_ofPred.2 (lt_of_lt_of_le ?_ (le_abs_self _))
   rw [rate_half]
   linarith [Set.mem_ofPred.1 hG]
+
+-- The lower tail needs neither `c < 1` nor convergence of `n p_n`: at `c = 1` the rate is `0`.
+example {a δ : ℝ} (hδ : δ < 1) {p : ℕ → I} (hp : ∀ᶠ n : ℕ in atTop, 1 ≤ n * (p n : ℝ)) :
+    (fun n : ℕ ↦ G(Fin n, p n).real {G | G.maxComponentSize / log n < a}) =O[atTop]
+      fun n : ℕ ↦ (n : ℝ) ^ (-δ) :=
+  isBigO_binomialRandom_real_maxComponentSize_div_log_lt one_pos hp (by simpa using hδ)
 
 -- The edgeless and the complete graph on two vertices.
 example : (⊥ : SimpleGraph (Fin 2)).maxComponentSize = 1 :=
