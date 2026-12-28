@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.ModelTheory.Substructures
+public import Mathlib.ModelTheory.FinitelyGenerated
 import Mathlib.Data.Fintype.Order
 
 /-!
@@ -24,6 +24,8 @@ Additions to Mathlib's `Mathlib.ModelTheory.Substructures`.
   range (`FirstOrder.Language.Embedding.equivRange`).
 * `FirstOrder.Language.Embedding.eq_of_range_eq`: so embeddings of a rigid structure are
   determined by their ranges.
+* `FirstOrder.Language.Embedding.exists_fg_forall_mem`: finitely many embeddings of a finitely
+  generated structure have their ranges in a common finitely generated substructure.
 -/
 
 public section
@@ -88,6 +90,15 @@ theorem eq_of_range_eq [Subsingleton (M ≃[L] M)] {f g : M ↪[L] N}
     (h : Set.range f = Set.range g) : f = g := by
   obtain ⟨α, rfl⟩ := exists_equiv_comp_eq_of_range_eq h
   rw [Subsingleton.elim α (Equiv.refl L M), Equiv.refl_toEmbedding, comp_refl]
+
+/-- **Finitely many embeddings of a finitely generated structure** into `N` have their ranges in a
+common finitely generated substructure of `N`. -/
+theorem exists_fg_forall_mem (hM : Structure.FG L M) (s : Finset (M ↪[L] N)) :
+    ∃ S : L.Substructure N, S.FG ∧ ∀ f ∈ s, ∀ x, f x ∈ S :=
+  ⟨s.sup fun f => f.toHom.range,
+    Finset.sup_induction Substructure.fg_bot (fun _ h _ h' => h.sup h') fun f _ => hM.range f.toHom,
+    fun f hf x => Finset.le_sup (f := fun f : M ↪[L] N => f.toHom.range) hf
+      (f.toHom.mem_range_self x)⟩
 
 end Embedding
 
