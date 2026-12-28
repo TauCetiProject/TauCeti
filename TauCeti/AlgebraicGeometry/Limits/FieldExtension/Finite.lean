@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Limits.FieldExtension.DirectedUnion
 public import TauCeti.AlgebraicGeometry.Limits.Finite.Descent
 import Mathlib.AlgebraicGeometry.Morphisms.LocalFlatDescent
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
 import TauCeti.CategoryTheory.MorphismProperty.Limits
 import TauCeti.FieldTheory.IntermediateField.FG
 
@@ -102,38 +103,20 @@ theorem Scheme.Hom.exists_fg_isPullback_isFinite_etale_pullback_snd {E₀ : Inte
   let f' : X ⟶ pullback (c.π.app i₀) q' := f
   let : IsFinite f' := ‹IsFinite f›
   let : LocallyOfFinitePresentation f' := ‹LocallyOfFinitePresentation f›
-  -- Descend `f` as a finite morphism to the diagram `Y_E` with limit `Y_L`.
-  have hc := isLimitIntermediateFieldSpecCone F hF
-  have : CompactSpace ((Functor.pullbackOver _ q').obj (Over.mk (𝟙 i₀))) :=
-    QuasiCompact.compactSpace_of_compactSpace (pullback.snd _ q')
-  have : QuasiSeparatedSpace ((Functor.pullbackOver _ q').obj (Over.mk (𝟙 i₀))) :=
-    quasiSeparatedSpace_of_quasiSeparated (pullback.snd _ q')
-  obtain ⟨j, _, X', g, _, _, b, sq⟩ :=
-    (hc.pullbackOver q').exists_isPullback_isFinite (Over.mk (𝟙 i₀)) f'
+  -- Descend `f` to a finite model `g` over `Y_E` whose restriction to `U_E` is étale after base
+  -- change to `U_L`.
+  obtain ⟨j, X', g, _, _, b, sq, hp⟩ := (isLimitIntermediateFieldSpecCone F hF
+    ).exists_isPullback_isFinite_etale_pullback_snd_pullback_snd q' u f' hf
   -- Étaleness over `U_E` descends along `U_L ⟶ U_E`, a base change of `Spec L ⟶ Spec E`.
-  let ψ := (c.pullbackOver (u ≫ q')).π.app j
-  have hψ : IsPullback (pullback.fst _ _) ψ (c.π.app j.left) (pullback.fst _ _) := by
-    refine IsPullback.flip (.of_right ?_ (Cone.pullbackOver_π_app_fst _ _ _)
-      (IsPullback.of_hasPullback _ (u ≫ q')).flip)
-    rw [Cone.pullbackOver_π_app_snd, c.w]
-    exact (IsPullback.of_hasPullback (c.π.app i₀) (u ≫ q')).flip
+  have hψ : IsPullback (pullback.fst _ _) ((c.pullbackOver (u ≫ q')).π.app j)
+      (c.π.app j.left) (pullback.fst _ _) :=
+    (IsPullback.pullback_map_fst (by rw [Category.comp_id, c.w]) (.id_vert (u ≫ q'))).flip
   have hL : (@Surjective ⊓ @Flat ⊓ @QuasiCompact : MorphismProperty Scheme.{u})
       (Spec.algebraMap j.left.unop.val L) := ⟨⟨inferInstance, inferInstance⟩, inferInstance⟩
-  have hg : Etale (pullback.snd g (pullback.mapSnd _ q' (u ≫ q') u rfl)) := by
-    refine MorphismProperty.of_pullback_snd_of_descendsAlong (g := ψ)
-      (Q := @Surjective ⊓ @Flat ⊓ @QuasiCompact) ⟨⟨MorphismProperty.of_isPullback hψ hL.1.1,
-        MorphismProperty.of_isPullback hψ hL.1.2⟩, MorphismProperty.of_isPullback hψ hL.2⟩ ?_
-    have : Etale (pullback.snd f' (pullback.mapSnd _ q' (u ≫ q') u rfl)) := hf
-    -- Both are base changes of `g` along the same morphism `U_L ⟶ Y_E`.
-    have h₁ := (IsPullback.of_hasPullback (pullback.snd g (pullback.mapSnd _ q' (u ≫ q') u rfl))
-      ψ).paste_horiz (IsPullback.of_hasPullback g _)
-    have hm : ψ ≫ pullback.mapSnd _ q' (u ≫ q') u rfl =
-        pullback.mapSnd _ q' (u ≫ q') u rfl ≫ (c.pullbackOver q').π.app j := by
-      simp only [ψ, pullback.mapSnd_def, Cone.pullbackOver, pullback.map_comp, Category.comp_id,
-        Category.id_comp]
-    rw [hm] at h₁
-    rw [← h₁.isoIsPullback_hom_snd _ _ ((IsPullback.of_hasPullback f' _).paste_horiz sq)]
-    infer_instance
+  have hg : Etale (pullback.snd g (pullback.mapSnd _ q' (u ≫ q') u rfl)) :=
+    MorphismProperty.of_pullback_snd_of_descendsAlong (Q := @Surjective ⊓ @Flat ⊓ @QuasiCompact)
+      ⟨⟨MorphismProperty.of_isPullback hψ hL.1.1, MorphismProperty.of_isPullback hψ hL.1.2⟩,
+        MorphismProperty.of_isPullback hψ hL.2⟩ hp
   exact ⟨j.left.unop.val, j.hom.unop.le, j.left.unop.property, X', g, ‹_›, ‹_›, hg, b, sq⟩
 
 /-- Let `E₀ ≤ E₁ ≤ E₂` be intermediate fields of `L / K`. If `X ⟶ Y_L` is the base change of a
