@@ -12,7 +12,7 @@ public import TauCeti.Analysis.InnerProductSpace.HalfSpace
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.Analysis.Calculus.TaylorIntegral
-import TauCeti.Analysis.Convex.Strip
+import TauCeti.Analysis.Convex.Separation
 import TauCeti.Analysis.Inequalities.Hardy.Integral
 import TauCeti.Analysis.Inequalities.Hardy.Interval
 import TauCeti.Analysis.Normed.Module.InfDist
