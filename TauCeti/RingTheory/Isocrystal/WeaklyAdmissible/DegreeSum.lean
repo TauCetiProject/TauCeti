@@ -27,11 +27,13 @@ separated filtration of `K ⊗ N`, for a field extension `K / L`. Write `deg x` 
 
 Suppose that `Fil` is weakly admissible and that a nonzero vector `x` satisfies `Φ ^ s x = c • x`
 for a nonzero scalar `c` of additive valuation `k`. The main result is that the degree sum over a
-period is at most `k`, `∑_{i < s} deg (Φ ^ i x) ≤ k`. For `s = 0` the equation forces `c = 1`, and
-both sides are `0`. For `s > 0` the proof applies weak admissibility to the span `W` of the orbit of
-`x`: if `x, Φ x, …, Φⁿ x` is a basis of `W`, so is each shift `Φʲ x, …, Φʲ⁺ⁿ x`, and averaging the
-inequalities `∑_{t ≤ n} deg (Φʲ⁺ᵗ x) ≤ t_H(W) ≤ t_N(W)` over one period gives the claim, since
-`s * t_N(W) = (n + 1) * k`. For an element `π` of additive valuation `1` and `c = π ^ k`, the
+period is at most `k`, `∑_{i < s} deg (Φ ^ i x) ≤ k`. More generally, `∑_{i < s} w i ≤ k` for all
+integers `w i` such that `1 ⊗ Φ ^ i x` lies in the step `w i` of `Fil`; this does not need `Fil` to
+be exhaustive. For `s = 0` the equation forces `c = 1`, and both sides are `0`. For `s > 0` extend
+`w` to a function on `ℕ` of period `s`. The proof applies weak admissibility to the span `W` of the
+orbit of `x`: if `x, Φ x, …, Φⁿ x` is a basis of `W`, so is each shift `Φʲ x, …, Φʲ⁺ⁿ x`, and
+averaging the inequalities `∑_{t ≤ n} w (j + t) ≤ t_H(W) ≤ t_N(W)` over one period gives the claim,
+since `s * t_N(W) = (n + 1) * k`. For an element `π` of additive valuation `1` and `c = π ^ k`, the
 integer `k` is the exponent in the Newton equation `Φ ^ s x = π ^ k • x`.
 
 Consequently the vectors satisfying the Newton and Hodge equations
@@ -43,6 +45,8 @@ admissibility, since a morphism can increase the jump of a vector; there is an e
 
 ## Main results
 
+* `LinearMap.IsWeaklyAdmissible.sum_range_le_of_iterate_eq_smul`: the sum of the weights of the
+  orbit over a period is at most the additive valuation of the eigenvalue.
 * `LinearMap.IsWeaklyAdmissible.birkhoffSum_filtrationJump_le`: the degree sum over a period is at
   most the additive valuation of the eigenvalue.
 * `LinearMap.IsWeaklyAdmissible.apply_mem_newtonHodgeVectors`: morphisms to a weakly admissible
@@ -70,17 +74,17 @@ variable {L N N' : Type*} [Field L] [AddCommGroup N] [Module L N] [AddCommGroup 
   {Φ : N →ₛₗ[σ] N} {Ψ : N' →ₛₗ[σ] N'} {Fil : ℤ → Submodule K (K ⊗[L] N)}
   {Fil' : ℤ → Submodule K (K ⊗[L] N')} {s : ℕ} {k : ℤ} {x : N}
 
-/-- Weak admissibility bounds the degrees of a linearly independent family of eigenvectors of
-`Φ ^ s` with nonzero eigenvalues `c t` and `Φ`-stable span: `s` times the sum of the degrees is at
-most the sum of the additive valuations of the `c t`. -/
-private theorem IsWeaklyAdmissible.mul_sum_filtrationJump_le [FiniteDimensional L N]
-    (hv : ∀ x, v (σ x) = v x)
-    (h : Φ.IsWeaklyAdmissible v Fil) (hFil : Antitone Fil) (htop : ⨆ i, Fil i = ⊤)
-    (hbot : ⨅ i, Fil i = ⊥) {κ : Type*} [Fintype κ] {b : κ → N} {c : κ → L}
+/-- Weak admissibility bounds the weights of a linearly independent family of eigenvectors `b t` of
+`Φ ^ s` with nonzero eigenvalues `c t` and `Φ`-stable span: if `1 ⊗ b t` lies in the step `w t` of
+the filtration, then `s` times the sum of the `w t` is at most the sum of the additive valuations of
+the `c t`. -/
+private theorem IsWeaklyAdmissible.mul_sum_le [FiniteDimensional L N]
+    (hv : ∀ x, v (σ x) = v x) (h : Φ.IsWeaklyAdmissible v Fil) (hFil : Antitone Fil)
+    (hbot : ⨅ i, Fil i = ⊥) {κ : Type*} [Fintype κ] {b : κ → N} {c : κ → L} {w : κ → ℤ}
     (hb : LinearIndependent L b) (hW : ∀ y ∈ Submodule.span L (Set.range b),
       Φ y ∈ Submodule.span L (Set.range b)) (hc : ∀ t, c t ≠ 0)
-    (hbs : ∀ t, Φ^[s] (b t) = c t • b t) :
-    s * ∑ t, filtrationJump Fil ((1 : K) ⊗ₜ[L] b t) ≤ ∑ t, -WithZero.log (v (c t)) := by
+    (hbs : ∀ t, Φ^[s] (b t) = c t • b t) (hw : ∀ t, 1 ⊗ₜ b t ∈ Fil (w t)) :
+    s * ∑ t, w t ≤ ∑ t, -WithZero.log (v (c t)) := by
   let B := Basis.span hb
   have hB (t : κ) : (B t : N) = b t := Basis.coe_span_apply hb t
   -- `s` times the Newton number of the span is the sum of the additive valuations of the `c t`.
@@ -88,21 +92,67 @@ private theorem IsWeaklyAdmissible.mul_sum_filtrationJump_le [FiniteDimensional 
     fun t ↦ Subtype.ext <| by
       rw [Submodule.coe_smul, hB, ← hbs, ← hB]
       exact (semiconj_subtype_restrict hW).iterate_right s (B t)
-  -- Its Hodge number is at least the sum of the degrees.
+  -- Its Hodge number is at least the sum of the weights.
   have hinj : Injective ((Submodule.span L (Set.range b)).subtype.baseChange K) :=
     (baseChange_injective_iff L _).2 (Submodule.injective_subtype _)
-  have hH := (B.baseChange K).sum_le_hodgeNumber
-    (w := fun t ↦ filtrationJump Fil ((1 : K) ⊗ₜ[L] b t))
+  have hH := (B.baseChange K).sum_le_hodgeNumber (w := w)
     (Fil := fun i ↦ (Fil i).comap ((Submodule.span L (Set.range b)).subtype.baseChange K))
     (fun _ _ hij ↦ Submodule.comap_mono (hFil hij))
     (by rw [← Submodule.comap_iInf, hbot, Submodule.comap_bot, LinearMap.ker_eq_bot.2 hinj])
-    fun t ↦ by
-      simp only [Basis.baseChange_apply, Submodule.mem_comap, baseChange_tmul,
-        Submodule.subtype_apply, hB]
-      exact (hasFiltrationJump_filtrationJump hFil htop hbot
-        (by simpa using hb.ne_zero t)).mem
+    fun t ↦ by simpa [hB] using hw t
   rw [← hN]
   exact mul_le_mul_of_nonneg_left (hH.trans (h.hodgeNumber_comap_le _ hW)) (by positivity)
+
+/-- **Weights along an orbit are bounded by the valuation of the eigenvalue.** Let `σ` preserve the
+valuation `v`, let `Fil` be a weakly admissible filtration which is decreasing and separated, and
+let `x` be a nonzero vector with `Φ ^ s x = c • x`, where `c ≠ 0`. If `1 ⊗ Φ ^ i x` lies in the step
+`w i` of `Fil` for every `i < s`, then the sum of the `w i` for `i < s` is at most the additive
+valuation of `c`. The vectors `Φ ^ i x` with `i < s` may be linearly dependent. -/
+theorem IsWeaklyAdmissible.sum_range_le_of_iterate_eq_smul [FiniteDimensional L N]
+    (hv : ∀ x, v (σ x) = v x) (h : Φ.IsWeaklyAdmissible v Fil) (hFil : Antitone Fil)
+    (hbot : ⨅ i, Fil i = ⊥) (hx : x ≠ 0) {c : L} (hc : c ≠ 0) (hΦ : Φ^[s] x = c • x)
+    {w : ℕ → ℤ} (hw : ∀ i < s, 1 ⊗ₜ Φ^[i] x ∈ Fil (w i)) :
+    ∑ i ∈ Finset.range s, w i ≤ -WithZero.log (v c) := by
+  have hvc (i : ℕ) : v (σ^[i] c) = v c := congrFun (iterate_invariant (funext hv) i) c
+  have hσc (i : ℕ) : σ^[i] c ≠ 0 := v.ne_zero_iff.1 (hvc i ▸ v.ne_zero_iff.2 hc)
+  have hΦs (i : ℕ) : Φ^[i + s] x = σ^[i] c • Φ^[i] x := by
+    rw [iterate_add_apply, hΦ, iterate_map_smulₛₗ]
+  rcases s.eq_zero_or_pos with rfl | hs
+  · -- For the period zero, `c = 1`.
+    have h1 : c = 1 := smul_left_injective L hx (by simpa using hΦ.symm)
+    simp [h1]
+  obtain ⟨n, hn⟩ := Φ.exists_linearIndependent_iterate_add hs hc hx hΦ
+  -- Extend the weights periodically to the whole orbit.
+  let f (i : ℕ) : ℤ := w (i % s)
+  have hf : Function.Periodic f s := fun i ↦ by simp [f]
+  have hfw (i : ℕ) : 1 ⊗ₜ Φ^[i] x ∈ Fil (f i) := by
+    induction i using Nat.strong_induction_on with
+    | _ i ih =>
+      obtain hi | hi := lt_or_ge i s
+      · simpa only [f, Nat.mod_eq_of_lt hi] using hw i hi
+      · obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le' hi
+        rw [hf, hΦs, TensorProduct.tmul_smul]
+        exact (Fil (f j)).smul_of_tower_mem _ (ih j (by omega))
+  -- Average the inequalities for the shifted bases over one period.
+  have hj (j : ℕ) : (s : ℤ) * ∑ t : Fin (n + 1), f (t + j) ≤
+      (n + 1 : ℕ) * -WithZero.log (v c) := by
+    have := h.mul_sum_le hv hFil hbot (hn j).1 (hn j).2 (fun t ↦ hσc (t + j))
+      (fun t ↦ by rw [← iterate_add_apply, add_comm, hΦs]) fun t ↦ hfw (t + j)
+    simpa [hvc] using this
+  have hsum : ∑ j ∈ Finset.range s, ∑ t : Fin (n + 1), f (t + j) =
+      (n + 1 : ℕ) * ∑ i ∈ Finset.range s, f i := by
+    rw [sum_comm]
+    have (t : Fin (n + 1)) : ∑ j ∈ Finset.range s, f (t + j) = ∑ i ∈ Finset.range s, f i := by
+      simpa using sum_range_mul_eq_nsmul_of_periodic hf t 1
+    simp [this]
+  have hle := sum_le_sum fun j (_ : j ∈ Finset.range s) ↦ hj j
+  rw [← mul_sum, hsum, sum_const, Finset.card_range, nsmul_eq_mul, mul_left_comm] at hle
+  have hpos : (0 : ℤ) < (s : ℤ) * (n + 1 : ℕ) := by positivity
+  have hfs : ∑ i ∈ Finset.range s, w i = ∑ i ∈ Finset.range s, f i :=
+    sum_congr rfl fun i hi ↦ by simp only [f, Nat.mod_eq_of_lt (Finset.mem_range.1 hi)]
+  refine le_of_mul_le_mul_left ?_ hpos
+  rw [hfs]
+  linarith
 
 /-- **The degree sum is at most the valuation of the eigenvalue.** Let `σ` preserve the valuation
 `v`, let `Fil` be a weakly admissible filtration which is decreasing, exhaustive and separated, and
@@ -113,36 +163,11 @@ theorem IsWeaklyAdmissible.birkhoffSum_filtrationJump_le [FiniteDimensional L N]
     (htop : ⨆ i, Fil i = ⊤) (hbot : ⨅ i, Fil i = ⊥) (hx : x ≠ 0) {c : L} (hc : c ≠ 0)
     (hΦ : Φ^[s] x = c • x) :
     birkhoffSum Φ (filtrationJump (tensorTraceFiltration L Fil)) s x ≤ -WithZero.log (v c) := by
-  have hvc (i : ℕ) : v (σ^[i] c) = v c := congrFun (iterate_invariant (funext hv) i) c
-  have hσc (i : ℕ) : σ^[i] c ≠ 0 := v.ne_zero_iff.1 (hvc i ▸ v.ne_zero_iff.2 hc)
-  rcases s.eq_zero_or_pos with rfl | hs
-  · -- For the period zero, `c = 1`.
-    have h1 : c = 1 := smul_left_injective L hx (by simpa using hΦ.symm)
-    simp [h1]
-  obtain ⟨n, hn⟩ := Φ.exists_linearIndependent_iterate_add hs hc hx hΦ
-  let f (i : ℕ) : ℤ := filtrationJump (tensorTraceFiltration L Fil) (Φ^[i] x)
-  have hf : Function.Periodic f s := fun i ↦ by
-    simp only [f]
-    rw [iterate_add_apply, hΦ, iterate_map_smulₛₗ, filtrationJump_smul (hσc i)]
-  -- Average the inequalities for the shifted bases over one period.
-  have hj (j : ℕ) : (s : ℤ) * ∑ t : Fin (n + 1), f (t + j) ≤
-      (n + 1 : ℕ) * -WithZero.log (v c) := by
-    have := h.mul_sum_filtrationJump_le hv hFil htop hbot (hn j).1 (hn j).2
-      (fun t ↦ hσc (t + j)) fun t ↦ by
-        rw [← iterate_add_apply, add_comm, iterate_add_apply, hΦ, iterate_map_smulₛₗ]
-    simpa [f, hvc] using this
-  have hsum : ∑ j ∈ Finset.range s, ∑ t : Fin (n + 1), f (t + j) =
-      (n + 1 : ℕ) * ∑ i ∈ Finset.range s, f i := by
-    rw [sum_comm]
-    have (t : Fin (n + 1)) : ∑ j ∈ Finset.range s, f (t + j) = ∑ i ∈ Finset.range s, f i := by
-      simpa using sum_range_mul_eq_nsmul_of_periodic hf t 1
-    simp [this]
-  have hle := sum_le_sum fun j (_ : j ∈ Finset.range s) ↦ hj j
-  rw [← mul_sum, hsum, sum_const, Finset.card_range, nsmul_eq_mul, mul_left_comm] at hle
-  have hpos : (0 : ℤ) < (s : ℤ) * (n + 1 : ℕ) := by positivity
-  refine le_of_mul_le_mul_left ?_ hpos
-  rw [birkhoffSum]
-  linarith
+  refine h.sum_range_le_of_iterate_eq_smul hv hFil hbot hx hc hΦ fun i hi ↦ ?_
+  have hne : Φ^[i] x ≠ 0 := fun h0 ↦
+    smul_ne_zero hc hx (hΦ ▸ iterate_map_eq_zero_of_le Φ h0 hi.le)
+  rw [filtrationJump_tensorTraceFiltration]
+  exact (hasFiltrationJump_filtrationJump hFil htop hbot (by simpa using hne)).mem
 
 section Morphisms
 
