@@ -90,6 +90,8 @@ rather than restricting scalars, so that no algebra diamond arises.
   `Matrix.sum_norm_sq_le_l2_opNorm_sq`: a bound on the squared norm of each row, with
   `Matrix.norm_toLp_row_le_l2_opNorm` its Euclidean-norm form; conversely
   `Matrix.l2_opNorm_sq_le_sum_sum_norm_sq`: the operator norm is at most the Frobenius norm.
+* `Matrix.norm_apply_mul_apply_le_of_le`: the product of an entry of `A` and an entry of `B` is at
+  most the product of bounds of the operator norms of `A` and `B`.
 * `Matrix.l2_opNorm_vecMulVec`: the rank-one matrix `u vᵀ` has operator norm `‖u‖₂ ‖v‖₂`. So
   `Matrix.l2_opNorm_replicateRow` and `Matrix.l2_opNorm_replicateCol`: a matrix with a single row
   or a single column `v` has operator norm the Euclidean norm of `v`.
@@ -549,6 +551,14 @@ theorem sum_norm_sq_le_card_mul_l2_opNorm_sq {m : Type*} [Fintype m]
       Finset.sum_le_sum_of_subset_of_nonneg (fun _ _ ↦ by simp) (fun _ _ _ ↦ sq_nonneg _)
     _ = ∑ i, ∑ j, ‖A i j‖ ^ 2 := Finset.sum_product _ _ _
     _ ≤ _ := A.sum_sum_norm_sq_le_card_mul_l2_opNorm_sq
+
+/-- The product of an entry of `A` and an entry of `B`, for rectangular matrices of any sizes, is at
+most the product of bounds of their Euclidean operator norms. -/
+theorem norm_apply_mul_apply_le_of_le {m p q : Type*} [Fintype m] [Fintype p] [Fintype q]
+    [DecidableEq q] {A : Matrix m n 𝕜} {B : Matrix p q 𝕜} {a b : ℝ} (hA : ‖A‖ ≤ a) (hB : ‖B‖ ≤ b)
+    (i : m) (j : n) (k : p) (l : q) : ‖A i j * B k l‖ ≤ a * b :=
+  norm_mul_le_of_le ((norm_apply_le_l2_opNorm A i j).trans hA)
+    ((norm_apply_le_l2_opNorm B k l).trans hB)
 
 /-- The squared norm of a row is at most the squared Euclidean operator norm. -/
 theorem sum_norm_sq_le_l2_opNorm_sq {m : Type*} [Fintype m] (A : Matrix m n 𝕜) (i : m) :
