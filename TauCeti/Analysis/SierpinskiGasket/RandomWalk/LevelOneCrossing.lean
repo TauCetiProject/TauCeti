@@ -14,6 +14,9 @@ public import TauCeti.Combinatorics.ElectricalNetwork.RandomWalk
 public import TauCeti.Probability.Process.Markov.Chain
 public import TauCeti.Topology.UnitInterval.Quarter
 import TauCeti.Analysis.SierpinskiGasket.Renormalisation
+import TauCeti.Data.Set.Image
+import TauCeti.MeasureTheory.MeasurableSpace.Eval
+import TauCeti.MeasureTheory.Measure.Domination
 import TauCeti.Probability.Distributions.Geometric.Basic
 import TauCeti.Probability.MarkovChain.HitBefore
 
@@ -35,11 +38,11 @@ the crossing (`map_hittingAfter_prodMk_exit_levelNetwork_one_walk`):
 The mean `5` is the time scaling factor of the random walks on the level graphs: the walk on the
 level-`(n+1)` graph, watched on the vertices of level `n`, crosses copies of the level-`1` graph.
 
-Write `qᵢ` for the midpoint of the side opposite `pᵢ`. From `p₀` the walk moves to `q₁` or `q₂`,
-from which it moves to a corner or to one of the two other midpoints. So the probabilities of a
-first hit of `{p₁, p₂}` at time `d` and at a given one of its two points, from the starting points
-`p₀`, `q₀` and, added up, `q₁` and `q₂`, satisfy a linear recursion in `d` with an explicit
-solution.
+Write `qᵢ` for the midpoint of the side opposite `pᵢ` (`sideMidpoint`). From `p₀` the walk moves to
+`q₁` or `q₂`, from which it moves to a corner or to one of the two other midpoints. So the
+probabilities of a first hit of `{p₁, p₂}` at time `d` and at a given one of its two points, from
+the starting points `p₀`, `q₀` and, added up, `q₁` and `q₂`, satisfy a linear recursion in `d` with
+an explicit solution.
 
 ## References
 
@@ -81,27 +84,19 @@ private theorem integral_levelNetwork_walk {n : ℕ} (f : Plane → ℝ) (x : �
 /-! ### Sums over neighbours at level one -/
 
 private theorem sum_neighbors_one_corner_zero (g : Plane → ℝ) :
-    ∑ y ∈ neighbors 1 (corner 0), g y =
-      g (midpoint ℝ (corner 0) (corner 1)) + g (midpoint ℝ (corner 2) (corner 0)) := by
+    ∑ y ∈ neighbors 1 (corner 0), g y = g (sideMidpoint 2) + g (sideMidpoint 1) := by
   classical
   have h : neighbors 1 (corner 0) = {cellMap 0 (corner 1), cellMap 0 (corner 2)} := by
     simpa using neighbors_corner 1 0
   rw [h, Finset.sum_pair ((cellMap_injective 0).ne (corner_injective.ne (by decide))),
     cellMap_apply, cellMap_apply, midpoint_comm (corner 0) (corner 2)]
-
-private theorem midpoint_mem_vertices_one (i : Fin 3) :
-    midpoint ℝ (corner (i + 1)) (corner (i + 2)) ∈ vertices 1 := by
-  simpa using wordMap_midpoint_mem_vertices_succ (m := 0) Fin.elim0 i
-
-private theorem midpoint_notMem_vertices_zero (i : Fin 3) :
-    midpoint ℝ (corner (i + 1)) (corner (i + 2)) ∉ vertices 0 := by
-  simpa using wordMap_midpoint_notMem_vertices (m := 0) Fin.elim0 i
+  rfl
 
 private theorem sum_neighbors_one_midpoint (i : Fin 3) (g : Plane → ℝ) :
-    ∑ y ∈ neighbors 1 (midpoint ℝ (corner (i + 1)) (corner (i + 2))), g y =
-      g (corner (i + 1)) + (g (corner (i + 2)) + (g (midpoint ℝ (corner (i + 2)) (corner i)) +
-        g (midpoint ℝ (corner i) (corner (i + 1))))) := by
-  simpa using sum_neighbors_succ_wordMap_midpoint (m := 0) Fin.elim0 i g
+    ∑ y ∈ neighbors 1 (sideMidpoint i), g y =
+      g (corner (i + 1)) + (g (corner (i + 2)) + (g (sideMidpoint (i + 1)) +
+        g (sideMidpoint (i + 2)))) := by
+  simpa [sideMidpoint, add_assoc] using sum_neighbors_succ_wordMap_midpoint (m := 0) Fin.elim0 i g
 
 /-! ### The recursion for the exit probabilities -/
 
@@ -161,34 +156,29 @@ private theorem exitProb_succ_of_mem (z : ↥(vertices 1)) (d : ℕ) {i : Fin 3}
   rw [hω] at h0
   rcases hi with rfl | rfl <;> simp at h0
 
-private theorem fin_three_add :
-    (1 + 1 : Fin 3) = 2 ∧ (1 + 2 : Fin 3) = 0 ∧ (2 + 1 : Fin 3) = 0 ∧ (2 + 2 : Fin 3) = 1 := by
-  decide
-
 /-- One step of the walk from `p₀`. -/
 private theorem exitProb_succ_corner_zero (z : ↥(vertices 1)) (d : ℕ) :
-    exitProb z (d + 1) (corner 0) = (exitProb z d (midpoint ℝ (corner 0) (corner 1)) +
-      exitProb z d (midpoint ℝ (corner 2) (corner 0))) / 2 := by
+    exitProb z (d + 1) (corner 0) =
+      (exitProb z d (sideMidpoint 2) + exitProb z d (sideMidpoint 1)) / 2 := by
   rw [exitProb_succ z d (corner_mem_vertices 1 0) (corner_injective.ne (by decide))
     (corner_injective.ne (by decide)), sum_neighbors_one_corner_zero, card_neighbors_corner,
     Nat.cast_ofNat]
 
 /-- One step of the walk from the midpoint `qᵢ`. -/
 private theorem exitProb_succ_midpoint (z : ↥(vertices 1)) (d : ℕ) (i : Fin 3) :
-    exitProb z (d + 1) (midpoint ℝ (corner (i + 1)) (corner (i + 2))) =
+    exitProb z (d + 1) (sideMidpoint i) =
       (exitProb z d (corner (i + 1)) + (exitProb z d (corner (i + 2)) +
-        (exitProb z d (midpoint ℝ (corner (i + 2)) (corner i)) +
-          exitProb z d (midpoint ℝ (corner i) (corner (i + 1)))))) / 4 := by
-  have hne (j : Fin 3) : midpoint ℝ (corner (i + 1)) (corner (i + 2)) ≠ corner j :=
-    fun h ↦ midpoint_notMem_vertices_zero i (h ▸ corner_mem_vertices 0 j)
-  rw [exitProb_succ z d (midpoint_mem_vertices_one i) (hne 1) (hne 2),
+        (exitProb z d (sideMidpoint (i + 1)) + exitProb z d (sideMidpoint (i + 2))))) / 4 := by
+  have hne (j : Fin 3) : sideMidpoint i ≠ corner j :=
+    fun h ↦ sideMidpoint_notMem_vertices_zero i (h ▸ corner_mem_vertices 0 j)
+  rw [exitProb_succ z d (sideMidpoint_mem_vertices i) (hne 1) (hne 2),
     sum_neighbors_one_midpoint, card_neighbors_of_notMem_vertices_zero
-      (midpoint_mem_vertices_one i) (midpoint_notMem_vertices_zero i), Nat.cast_ofNat]
+      (sideMidpoint_mem_vertices i) (sideMidpoint_notMem_vertices_zero i), Nat.cast_ofNat]
 
 private theorem exitProb_zero_midpoint {z : ↥(vertices 1)}
     (hz : z = cornerVertex 1 1 ∨ z = cornerVertex 1 2) (i : Fin 3) :
-    exitProb z 0 (midpoint ℝ (corner (i + 1)) (corner (i + 2))) = 0 := by
-  refine exitProb_zero_of_ne fun h ↦ midpoint_notMem_vertices_zero i ?_
+    exitProb z 0 (sideMidpoint i) = 0 := by
+  refine exitProb_zero_of_ne fun h ↦ sideMidpoint_notMem_vertices_zero i ?_
   rcases hz with rfl | rfl <;> simp [h]
 
 private theorem exitProb_zero_corner {z : ↥(vertices 1)}
@@ -210,24 +200,20 @@ first hit at time `d + 1` and at a given one of the points `p₁`, `p₂` is `(1
 statement, on the starting points `p₀` and `q₀`, closes the induction. -/
 private theorem exitProb_add_exitProb {z : ↥(vertices 1)}
     (hz : z = cornerVertex 1 1 ∨ z = cornerVertex 1 2) (d : ℕ) :
-    exitProb z (d + 1) (midpoint ℝ (corner 2) (corner 0)) +
-        exitProb z (d + 1) (midpoint ℝ (corner 0) (corner 1)) = 1 / 4 * (3 / 4) ^ d ∧
-      exitProb z (d + 1) (corner 0) + exitProb z (d + 1) (midpoint ℝ (corner 1) (corner 2)) =
+    exitProb z (d + 1) (sideMidpoint 1) + exitProb z (d + 1) (sideMidpoint 2) =
+        1 / 4 * (3 / 4) ^ d ∧
+      exitProb z (d + 1) (corner 0) + exitProb z (d + 1) (sideMidpoint 0) =
         1 / 4 * (3 / 4) ^ d := by
   have hp (d : ℕ) := exitProb_succ_corner_zero z d
   have h₀ (d : ℕ) := exitProb_succ_midpoint z d 0
   have h₁ (d : ℕ) := exitProb_succ_midpoint z d 1
   have h₂ (d : ℕ) := exitProb_succ_midpoint z d 2
-  simp only [Fin.isValue, zero_add, fin_three_add] at h₀ h₁ h₂
+  simp only [Fin.isValue, zero_add, Fin.reduceAdd] at h₀ h₁ h₂
   induction d with
   | zero =>
-    have hq (i : Fin 3) := exitProb_zero_midpoint hz i
-    have hq₀ := hq 0
-    have hq₁ := hq 1
-    have hq₂ := hq 2
-    simp only [Fin.isValue, zero_add, fin_three_add] at hq₀ hq₁ hq₂
+    have hq := exitProb_zero_midpoint hz
     have hc := exitProb_zero_corner hz
-    rw [h₁, h₂, h₀, hp, hq₀, hq₁, hq₂, hc.1]
+    rw [h₁, h₂, h₀, hp, hq 0, hq 1, hq 2, hc.1]
     constructor <;> linarith [hc.2]
   | succ d ih =>
     have t₁ := exitProb_succ_of_mem z d (Or.inl rfl : (1 : Fin 3) = 1 ∨ (1 : Fin 3) = 2)
@@ -249,10 +235,8 @@ private theorem quarter_ne_zero : unitInterval.quarter ≠ 0 := by
 private theorem map_geometricMeasure_singleton (k : ℕ) :
     ((geometricMeasure unitInterval.quarter).map fun j ↦ ((j + 2 : ℕ) : WithTop ℕ))
       {((k + 2 : ℕ) : WithTop ℕ)} = ENNReal.ofReal (1 / 4 * (3 / 4) ^ k) := by
-  have hk : (fun j : ℕ ↦ ((j + 2 : ℕ) : WithTop ℕ)) ⁻¹' {((k + 2 : ℕ) : WithTop ℕ)} = {k} := by
-    ext j
-    simp only [Set.mem_preimage, Set.mem_singleton_iff, Nat.cast_inj]
-    omega
+  have hk : (fun j : ℕ ↦ ((j + 2 : ℕ) : WithTop ℕ)) ⁻¹' {((k + 2 : ℕ) : WithTop ℕ)} = {k} :=
+    ((Nat.cast_injective (R := WithTop ℕ)).comp (add_left_injective 2)).preimage_singleton k
   rw [Measure.map_apply (measurable_of_countable _) (measurableSet_singleton _), hk]
   refine (geometricMeasure_singleton quarter_ne_zero k).trans ?_
   norm_num [mul_comm]
@@ -264,11 +248,8 @@ private theorem measurable_crossing :
 
 private theorem measurable_exit :
     Measurable fun ω : ℕ → ↥(vertices 1) ↦
-      ω ((Function.hittingAfter ω {cornerVertex 1 1, cornerVertex 1 2} 0).untopD 0) := by
-  have h : Measurable fun p : (ℕ → ↥(vertices 1)) × ℕ ↦ p.1 p.2 :=
-    measurable_from_prod_countable_left fun k ↦ measurable_pi_apply k
-  exact h.comp (measurable_id.prodMk
-    ((measurable_of_countable (WithTop.untopD 0)).comp measurable_crossing))
+      ω ((Function.hittingAfter ω {cornerVertex 1 1, cornerVertex 1 2} 0).untopD 0) :=
+  measurable_id.eval_index ((measurable_of_countable (WithTop.untopD 0)).comp measurable_crossing)
 
 private theorem isProbabilityMeasure_uniformOn_exit :
     IsProbabilityMeasure (uniformOn {cornerVertex 1 1, cornerVertex 1 2}) :=
@@ -322,10 +303,7 @@ theorem map_hittingAfter_prodMk_exit_levelNetwork_one_walk :
   -- Two probability measures are equal as soon as one is bounded by the other. The space is
   -- countable, so it is enough to compare them at points, and the right-hand side has all its mass
   -- at the points `(k + 2, z)` with `z = p₁` or `z = p₂`.
-  refine (Measure.eq_of_le_of_isProbabilityMeasure (Measure.le_iff.2 fun s _ ↦ ?_)).symm
-  rw [← Measure.tsum_indicator_apply_singleton _ s .of_discrete,
-    ← Measure.tsum_indicator_apply_singleton _ s .of_discrete]
-  refine tsum_le_tsum fun p ↦ Set.indicator_le_indicator ?_
+  refine (Measure.eq_of_le_of_isProbabilityMeasure (Measure.le_iff_singleton.2 fun p ↦ ?_)).symm
   obtain ⟨t, z⟩ := p
   rw [← Set.singleton_prod_singleton, Measure.prod_prod]
   by_cases hz : z = cornerVertex 1 1 ∨ z = cornerVertex 1 2
@@ -336,7 +314,7 @@ theorem map_hittingAfter_prodMk_exit_levelNetwork_one_walk :
         markovChainLaw_levelNetwork_one_real_hittingAfter_eq_and_eq hz k,
         ENNReal.ofReal_div_of_pos two_pos, ENNReal.ofReal_ofNat, ← div_eq_mul_inv]
     · have h0 : (fun k : ℕ ↦ ((k + 2 : ℕ) : WithTop ℕ)) ⁻¹' {t} = ∅ :=
-        Set.eq_empty_of_forall_notMem fun k hk ↦ ht ⟨k, hk⟩
+        Set.preimage_singleton_eq_empty.2 ht
       rw [Measure.map_apply (measurable_of_countable _) (measurableSet_singleton t), h0,
         measure_empty, zero_mul]
       exact zero_le
