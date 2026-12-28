@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.PathSpace.Moore
+public import TauCeti.Topology.PathSpace.Moore.Metrizable
 public import Mathlib.Analysis.Normed.Lp.ProdLp
 public import Mathlib.Topology.ContinuousMap.Bounded.Basic
-public import Mathlib.Topology.ContinuousMap.SecondCountableSpace
 public import Mathlib.Topology.MetricSpace.Polish
 
 /-!
@@ -28,10 +27,12 @@ stay bounded is constant past a common time, so uniform convergence on that comp
 suffices (`TauCeti.MoorePath.continuous_toBoundedContinuousFunction`).
 
 For a Hausdorff target the stopping condition cuts out a closed subspace of the product of the
-length and the path (`TauCeti.MoorePath.isClosedEmbedding_length_toContinuousMap`), and the same
-holds with bounded continuous functions and the uniform topology. Consequently the stopped-path
-metric is complete when `X` is complete, Moore paths in a completely metrizable space are
-completely metrizable, and Moore paths in a Polish space form a Polish space. This is the state
+length and the compact-open path
+(`TauCeti.MoorePath.isClosedEmbedding_length_toContinuousMap`), and the same holds with bounded
+continuous functions and the uniform topology
+(`TauCeti.MoorePath.isClosedEmbedding_length_toBoundedContinuousFunction`). Consequently the
+stopped-path metric is complete when `X` is complete, Moore paths in a completely metrizable space
+are completely metrizable, and Moore paths in a Polish space form a Polish space. This is the state
 space of path-valued processes such as the Brownian snake, where a path of variable length is
 erased and regrown along a lifetime process.
 
@@ -39,8 +40,8 @@ erased and regrown along a lifetime process.
 
 * `TauCeti.MoorePath.toBoundedContinuousFunction`: a Moore path as a bounded continuous function.
 * `TauCeti.MoorePath.dist_eq`: the stopped-path distance.
-* `TauCeti.MoorePath.isClosedEmbedding_length_toContinuousMap`: the stopped paths form a closed
-  subspace of `[0, ∞) × C([0, ∞), X)`.
+* `TauCeti.MoorePath.isClosedEmbedding_length_toBoundedContinuousFunction`: in a metric space,
+  the stopped paths form a closed subspace of `[0, ∞) × (ℝ≥0 →ᵇ X)`.
 * `TauCeti.MoorePath.instCompleteSpace`, `TauCeti.MoorePath.instPolishSpace`: completeness and
   Polishness.
 
@@ -61,51 +62,6 @@ namespace MoorePath
 
 variable {X : Type*}
 
-section Topological
-
-variable [TopologicalSpace X]
-
-/-- The range of a Moore path is the image of the compact interval up to its length. -/
-theorem image_Icc_length (γ : MoorePath X) : γ '' Icc 0 γ.length = range γ :=
-  (image_subset_range _ _).antisymm <| range_subset_iff.2 fun t ↦
-    ⟨min t γ.length, ⟨zero_le, min_le_right _ _⟩, γ.apply_min_length t⟩
-
-/-- A Moore path has compact range, since it is stopped at its length. -/
-theorem isCompact_range (γ : MoorePath X) : IsCompact (range γ) :=
-  γ.image_Icc_length ▸ isCompact_Icc.image γ.continuous
-
-/-- A Moore path of length at most `T` is constant from time `T` on. -/
-theorem apply_min_of_length_le (γ : MoorePath X) {T : ℝ≥0} (hT : γ.length ≤ T) (t : ℝ≥0) :
-    γ (min t T) = γ t := by
-  rcases le_total t T with ht | ht
-  · rw [min_eq_left ht]
-  · rw [min_eq_right ht, γ.apply_of_length_le hT, γ.apply_of_length_le (hT.trans ht)]
-
-/-- The pairs of a length and a path on `[0, ∞)` that come from Moore paths are those whose path
-is stopped at the length. -/
-theorem range_length_toContinuousMap :
-    range (fun γ : MoorePath X ↦ (γ.length, γ.toContinuousMap)) =
-      {p : ℝ≥0 × C(ℝ≥0, X) | ∀ t, p.2 t = p.2 (min t p.1)} := by
-  ext ⟨L, f⟩
-  refine ⟨?_, fun h ↦ ⟨⟨f, L, fun t ht ↦ by simpa [min_eq_right ht] using h t⟩, rfl⟩⟩
-  rintro ⟨γ, hγ⟩ t
-  obtain ⟨rfl, rfl⟩ := Prod.ext_iff.1 hγ
-  exact (γ.apply_min_length t).symm
-
-/-- For a Hausdorff target, the Moore paths form a closed subspace of the product of the length
-and the compact-open space of paths on `[0, ∞)`. -/
-theorem isClosedEmbedding_length_toContinuousMap [T2Space X] :
-    IsClosedEmbedding fun γ : MoorePath X ↦ (γ.length, γ.toContinuousMap) := by
-  refine ⟨isEmbedding_length_toContinuousMap, ?_⟩
-  rw [range_length_toContinuousMap, ofPred_forall]
-  exact isClosed_iInter fun t ↦ isClosed_eq (by fun_prop) (by fun_prop)
-
-/-- Moore paths in a second-countable space form a second-countable space. -/
-instance [SecondCountableTopology X] : SecondCountableTopology (MoorePath X) :=
-  isEmbedding_length_toContinuousMap.secondCountableTopology
-
-end Topological
-
 /-! ### The stopped-path distance -/
 
 section PseudoMetric
@@ -119,8 +75,16 @@ def toBoundedContinuousFunction (γ : MoorePath X) : ℝ≥0 →ᵇ X :=
     (Metric.isBounded_range_iff.1 γ.isCompact_range.isBounded).choose_spec
 
 @[simp]
+theorem coe_toBoundedContinuousFunction (γ : MoorePath X) : ⇑γ.toBoundedContinuousFunction = ⇑γ :=
+  (rfl)
+
 theorem toBoundedContinuousFunction_apply (γ : MoorePath X) (t : ℝ≥0) :
     γ.toBoundedContinuousFunction t = γ t :=
+  (rfl)
+
+@[simp]
+theorem toContinuousMap_toBoundedContinuousFunction (γ : MoorePath X) :
+    γ.toBoundedContinuousFunction.toContinuousMap = γ.toContinuousMap :=
   (rfl)
 
 /-- A Moore path, as a bounded continuous function, depends continuously on the Moore path for
@@ -142,14 +106,32 @@ theorem continuous_toBoundedContinuousFunction :
       zero_le_one), dist_comm]
   exact (hδ _ ⟨zero_le, min_le_right _ _⟩).le
 
+/-- Forgetting boundedness, from the uniform to the compact-open topology, is continuous on pairs
+of a length and a path. -/
+private theorem continuous_prodMap_toContinuousMap :
+    Continuous fun p : ℝ≥0 × (ℝ≥0 →ᵇ X) ↦ (p.1, p.2.toContinuousMap) :=
+  continuous_fst.prodMk ((ContinuousMap.continuous_of_continuous_uncurry _
+    ContinuousEval.continuous_eval).comp continuous_snd)
+
+/-- Forgetting boundedness is injective on pairs of a length and a path. -/
+private theorem injective_prodMap_toContinuousMap :
+    Function.Injective fun p : ℝ≥0 × (ℝ≥0 →ᵇ X) ↦ (p.1, p.2.toContinuousMap) :=
+  Function.injective_id.prodMap fun _ _ h ↦ BoundedContinuousFunction.ext fun t ↦ congr($h t)
+
+/-- The compact-open path of a Moore path factors through its bounded continuous path. -/
+private theorem comp_length_toBoundedContinuousFunction :
+    ((fun p : ℝ≥0 × (ℝ≥0 →ᵇ X) ↦ (p.1, p.2.toContinuousMap)) ∘
+      fun γ : MoorePath X ↦ (γ.length, γ.toBoundedContinuousFunction)) =
+      fun γ ↦ (γ.length, γ.toContinuousMap) := by
+  ext γ <;> simp
+
 /-- The length and the bounded continuous path induce the topology of Moore paths. -/
 theorem isEmbedding_length_toBoundedContinuousFunction :
     IsEmbedding fun γ : MoorePath X ↦ (γ.length, γ.toBoundedContinuousFunction) := by
-  have hg : Continuous fun p : ℝ≥0 × (ℝ≥0 →ᵇ X) ↦ (p.1, p.2.toContinuousMap) :=
-    continuous_fst.prodMk ((ContinuousMap.continuous_of_continuous_uncurry _
-      ContinuousEval.continuous_eval).comp continuous_snd)
-  exact .of_comp (continuous_length.prodMk continuous_toBoundedContinuousFunction) hg
-    isEmbedding_length_toContinuousMap
+  refine .of_comp (continuous_length.prodMk continuous_toBoundedContinuousFunction)
+    continuous_prodMap_toContinuousMap ?_
+  rw [comp_length_toBoundedContinuousFunction]
+  exact isEmbedding_length_toContinuousMap
 
 /-- The stopped-path pseudometric on Moore paths: the difference of the lengths plus the uniform
 distance on `[0, ∞)` (`TauCeti.MoorePath.dist_eq`). Its topology is the existing topology of Moore
@@ -206,17 +188,10 @@ bounded continuous functions on `[0, ∞)` with the uniform topology. -/
 theorem isClosedEmbedding_length_toBoundedContinuousFunction :
     IsClosedEmbedding fun γ : MoorePath X ↦ (γ.length, γ.toBoundedContinuousFunction) := by
   refine ⟨isEmbedding_length_toBoundedContinuousFunction, ?_⟩
-  have : range (fun γ : MoorePath X ↦ (γ.length, γ.toBoundedContinuousFunction)) =
-      {p : ℝ≥0 × (ℝ≥0 →ᵇ X) | ∀ t, p.2 t = p.2 (min t p.1)} := by
-    ext ⟨L, f⟩
-    refine ⟨?_, fun h ↦ ⟨⟨f.toContinuousMap, L, fun t ht ↦ ?_⟩, ?_⟩⟩
-    · rintro ⟨γ, hγ⟩ t
-      obtain ⟨rfl, rfl⟩ := Prod.ext_iff.1 hγ
-      simp [γ.apply_min_length t]
-    · simpa [min_eq_right ht] using h t
-    · ext <;> rfl
-  rw [this, ofPred_forall]
-  exact isClosed_iInter fun t ↦ isClosed_eq (by fun_prop) (by fun_prop)
+  rw [← injective_prodMap_toContinuousMap.preimage_image (range _), ← range_comp,
+    comp_length_toBoundedContinuousFunction]
+  exact isClosedEmbedding_length_toContinuousMap.isClosed_range.preimage
+    continuous_prodMap_toContinuousMap
 
 /-- The stopped-path metric is complete for Moore paths in a complete metric space. -/
 instance [CompleteSpace X] : CompleteSpace (MoorePath X) := by
