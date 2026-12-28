@@ -39,10 +39,10 @@ derivative within `s`, so on `s = {0, 1}` any two collision-free states form a s
   `TauCeti.NBody.energy`, `TauCeti.NBody.totalMomentum`, `TauCeti.NBody.angularMomentum`,
   `TauCeti.NBody.inertia`: the acceleration and the classical quantities.
 * `TauCeti.NBody.mul_div_norm_sub_le_forceFunction`: with nonnegative masses the force function
-  bounds the term of each pair; `TauCeti.NBody.tendsto_forceFunction_atTop`: it tends to `∞` when
-  two bodies of positive mass approach each other.
-* `TauCeti.NBody.tendsto_zero_of_inertia_tendsto_zero`: as the moment of inertia tends to `0`, every
-  body of positive mass tends to the origin.
+  bounds the term of each pair; `TauCeti.NBody.tendsto_forceFunction_atTop`: it then tends to `∞`
+  when two bodies of positive mass approach each other without meeting.
+* `TauCeti.NBody.tendsto_zero_of_inertia_tendsto_zero`: with nonnegative masses, as the moment of
+  inertia tends to `0`, every body of positive mass tends to the origin.
 * `TauCeti.NBody.IsSolutionOn`: solutions of Newton's equations on a set of times;
   `TauCeti.NBody.isSolutionOn_fin_one`: a single body moves freely.
 * `TauCeti.NBody.sum_smul_newtonAccel`: the forces sum to zero, `Σ mⱼ aⱼ = 0` with
