@@ -15,8 +15,10 @@ import TauCeti.CategoryTheory.Sites.Limits
 # Exactness of the discrete and underlying functors
 
 Evaluation at a point and the discrete functor are additive for preadditive coefficients
-when weak sheafification exists. With sheafification the discrete functor preserves finite
-limits and colimits. For modules over a ring both functors are exact.
+when weak sheafification exists. The discrete functor is left adjoint to evaluation and preserves
+all colimits.
+Evaluation preserves all limits. With sheafification the discrete functor also preserves finite
+limits. For modules over a ring both functors are exact.
 
 ## References
 
@@ -38,11 +40,10 @@ variable (C : Type w) [Category.{u + 1} C]
 instance additive_underlying [Preadditive C] : (underlying C).Additive where
   map_add := rfl
 
-/-- Evaluation at a point preserves finite limits as a right adjoint. -/
-instance preservesFiniteLimits_underlying [HasWeakSheafify (coherentTopology CompHaus.{u}) C] :
-    PreservesFiniteLimits (underlying C) :=
-  have := (discreteUnderlyingAdj C).rightAdjoint_preservesLimits
-  inferInstance
+/-- Evaluation at a point is right adjoint to the discrete functor. -/
+instance isRightAdjoint_underlying [HasWeakSheafify (coherentTopology CompHaus.{u}) C] :
+    (underlying C).IsRightAdjoint :=
+  ⟨discrete C, ⟨discreteUnderlyingAdj C⟩⟩
 
 /-- The discrete functor is additive for preadditive coefficients. -/
 instance additive_discrete [Preadditive C] [HasWeakSheafify (coherentTopology CompHaus.{u}) C] :
@@ -54,11 +55,10 @@ instance preservesFiniteLimits_discrete [HasSheafify (coherentTopology CompHaus.
     PreservesFiniteLimits (discrete C) :=
   inferInstanceAs (PreservesFiniteLimits (constantSheaf _ _))
 
-/-- The discrete functor preserves finite colimits as a left adjoint. -/
-instance preservesFiniteColimits_discrete [HasWeakSheafify (coherentTopology CompHaus.{u}) C] :
-    PreservesFiniteColimits (discrete C) :=
-  have := (discreteUnderlyingAdj C).leftAdjoint_preservesColimits
-  inferInstance
+/-- The discrete functor is left adjoint to evaluation at a point. -/
+instance isLeftAdjoint_discrete [HasWeakSheafify (coherentTopology CompHaus.{u}) C] :
+    (discrete C).IsLeftAdjoint :=
+  (discreteUnderlyingAdj C).isLeftAdjoint
 
 end Condensed
 

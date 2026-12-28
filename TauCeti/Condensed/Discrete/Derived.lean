@@ -23,7 +23,7 @@ discrete cohomology.
 * `CondensedMod.fullyFaithfulMapDerivedCategoryDiscrete`:
   the functor `D(R) ⥤ D(CondensedMod R)` is fully
   faithful.
-* `CondensedMod.mem_essImage_mapDerivedCategory_discrete_iff`:
+* `DerivedCategory.mem_essImage_mapDerivedCategory_discrete_iff`:
   an object of `D(CondensedMod R)` comes from
   `D(R)` if and only if each of its cohomology modules is discrete.
 
@@ -70,7 +70,8 @@ variable {R}
 
 /-- An object of the derived category of condensed `R`-modules comes from the derived category of
 `R` if and only if each of its cohomology modules is discrete. -/
-theorem mem_essImage_mapDerivedCategory_discrete_iff (K : DerivedCategory (CondensedMod.{u} R)) :
+theorem _root_.DerivedCategory.mem_essImage_mapDerivedCategory_discrete_iff
+    (K : DerivedCategory (CondensedMod.{u} R)) :
     (discrete (ModuleCat.{u + 1} R)).mapDerivedCategory.essImage K ↔
       ∀ n : ℤ, ((homologyFunctor (CondensedMod.{u} R) n).obj K).IsDiscrete := by
   let adj := discreteUnderlyingAdj (ModuleCat.{u + 1} R)
