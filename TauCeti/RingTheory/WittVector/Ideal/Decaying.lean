@@ -210,6 +210,11 @@ theorem map_mem_decayingIdeal (f : R →+* S) {𝔟 : Ideal S} (h : 𝔞 ≤ �
   exact mem_decayingIdeal_iff.2 ⟨fun n ↦ h (hx.1 n), fun m ↦ (hx.2 m).mono fun n hn ↦
     (Ideal.pow_right_mono h m).trans (Ideal.le_comap_pow f m) hn⟩
 
+/-- The coefficient map of a ring homomorphism `f` sends `W^(ker f)` to zero. -/
+theorem map_eq_zero_of_mem_decayingIdeal (f : R →+* S) (hx : x ∈ decayingIdeal p (RingHom.ker f)) :
+    map f x = 0 :=
+  RingHom.mem_ker.1 (ker_map (p := p) f ▸ decayingIdeal_le_ideal hx)
+
 /-- For a nilpotent ideal `𝔞`, `W^(𝔞)` consists of the Witt vectors with coordinates in `𝔞` of
 which only finitely many are nonzero. -/
 theorem mem_decayingIdeal_iff_of_isNilpotent (h𝔞 : IsNilpotent 𝔞) :
