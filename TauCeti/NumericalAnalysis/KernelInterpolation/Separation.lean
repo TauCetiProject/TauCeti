@@ -10,15 +10,17 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
+import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.SpecialFunctions.Gamma.Growth
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # Separation distance and the spectral infimum
 
-For finitely many centres `x : ι → α` in a metric space, the *separation distance*
-`separationDistance x` is half the smallest distance between two distinct centres,
-`q_X = ½ min_{i ≠ j} dist (x i) (x j)` (Wendland, Definition 4.6). It is written as the `sInf` of
-the pairwise distances, so it is the junk value `0` when there are fewer than two centres.
+The *separation distance* `separationDistance x` of a family `x : ι → α` in a pseudometric space
+is half the infimum of the distances between centres at distinct indices. For a finite family
+with at least two indices this gives `q_X = ½ min_{i ≠ j} dist (x i) (x j)` (Wendland,
+Definition 4.6). With fewer than two indices the value is `0`.
 
 For a real function `Φ` on a finite-dimensional real inner product space, `fourierInfOnBall Φ R`
 is the infimum of the real part of the Fourier transform `𝓕Φ` over the closed ball of radius `R`
@@ -32,7 +34,7 @@ bound for the smallest eigenvalue of an interpolation matrix by `6.38 d`, for ev
 
 ## Main definitions
 
-* `TauCeti.separationDistance x`: half the smallest distance between two distinct centres.
+* `TauCeti.separationDistance x`: half the infimum of distances over distinct indices.
 * `TauCeti.fourierInfOnBall Φ R`: the infimum of `Re 𝓕Φ` over the closed ball of radius `R`.
 
 ## Main results
@@ -40,10 +42,11 @@ bound for the smallest eigenvalue of an interpolation matrix by `6.38 d`, for ev
 * `TauCeti.separationDistance_def`, `TauCeti.separationDistance_nonneg`,
   `TauCeti.separationDistance_of_subsingleton`: the defining infimum, nonnegativity, and the junk
   value `0` for at most one centre.
-* `TauCeti.separationDistance_le`, `TauCeti.le_separationDistance_iff`: the separation distance is
-  the largest `q` with `2q ≤ dist (x i) (x j)` for all `i ≠ j`.
+* `TauCeti.separationDistance_le`, `TauCeti.le_separationDistance_iff`: for at least two indices,
+  the separation distance is the largest `q` with `2q ≤ dist (x i) (x j)` for all `i ≠ j`.
 * `TauCeti.exists_dist_eq_two_mul_separationDistance`: for finitely many centres, at least two,
-  the minimum is attained; `TauCeti.separationDistance_pos`: it is positive for distinct centres.
+  the minimum is attained. `Function.Injective.separationDistance_pos` gives positivity for
+  distinct centres in a metric space.
 * `TauCeti.fourierInfOnBall_def`, `TauCeti.fourierInfOnBall_of_neg`: the defining infimum, and the
   junk value `0` for a negative radius.
 * `TauCeti.fourierInfOnBall_le`, `TauCeti.le_fourierInfOnBall_iff`: `fourierInfOnBall Φ R` is the
@@ -68,9 +71,8 @@ section Separation
 
 variable {ι α : Type*} [PseudoMetricSpace α]
 
-/-- The separation distance `q_X = ½ min_{i ≠ j} dist (x i) (x j)` of the centres `x`, written as
-the infimum of the distances between distinct centres; its value is the junk `0` when there are
-fewer than two centres. -/
+/-- Half the infimum of the distances `dist (x i) (x j)` over distinct indices `i ≠ j`.
+With fewer than two indices the separation distance is `0`. -/
 noncomputable def separationDistance (x : ι → α) : ℝ :=
   sInf ((fun p : ι × ι ↦ dist (x p.1) (x p.2)) '' {p | p.1 ≠ p.2}) / 2
 
@@ -86,6 +88,7 @@ private theorem bddBelow_dist_image (x : ι → α) :
   ⟨0, by rintro _ ⟨p, -, rfl⟩; exact dist_nonneg⟩
 
 /-- The separation distance is nonnegative. -/
+@[simp]
 theorem separationDistance_nonneg (x : ι → α) : 0 ≤ separationDistance x := by
   rw [separationDistance_def]
   exact div_nonneg (Real.sInf_nonneg (by rintro _ ⟨p, -, rfl⟩; exact dist_nonneg)) zero_le_two
@@ -112,7 +115,7 @@ theorem le_separationDistance_iff [Nontrivial ι] (x : ι → α) {c : ℝ} :
   obtain ⟨i, j, hij⟩ := exists_pair_ne ι
   rw [separationDistance_def, le_div_iff₀ zero_lt_two, mul_comm,
     le_csInf_iff (bddBelow_dist_image x) ⟨_, (i, j), hij, rfl⟩]
-  exact ⟨fun h a b hab => h _ ⟨(a, b), hab, rfl⟩, by rintro h _ ⟨p, hp, rfl⟩; exact h _ _ hp⟩
+  simp only [Set.forall_mem_image, Prod.forall, Set.mem_ofPred_eq]
 
 /-- For finitely many centres, at least two, the minimum in the separation distance is attained. -/
 theorem exists_dist_eq_two_mul_separationDistance [Finite ι] [Nontrivial ι] (x : ι → α) :
@@ -125,8 +128,9 @@ theorem exists_dist_eq_two_mul_separationDistance [Finite ι] [Nontrivial ι] (x
   ring
 
 /-- Finitely many distinct centres, at least two, have positive separation distance. -/
-theorem separationDistance_pos {β : Type*} [MetricSpace β] [Finite ι] [Nontrivial ι] {x : ι → β}
-    (hx : Function.Injective x) : 0 < separationDistance x := by
+theorem _root_.Function.Injective.separationDistance_pos {β : Type*} [MetricSpace β]
+    [Finite ι] [Nontrivial ι] {x : ι → β} (hx : Function.Injective x) :
+    0 < separationDistance x := by
   obtain ⟨i, j, hij, h⟩ := exists_dist_eq_two_mul_separationDistance x
   have := dist_pos.2 (hx.ne hij)
   linarith
@@ -149,15 +153,8 @@ theorem fourierInfOnBall_def (Φ : V → ℝ) (R : ℝ) :
       sInf ((fun ξ ↦ (𝓕 (fun x ↦ (Φ x : ℂ)) ξ).re) '' Metric.closedBall 0 R) := by
   rw [fourierInfOnBall]
 
-/-- The real part of the Fourier transform is bounded below by `-∫ ‖Φ‖` on any set. -/
-private theorem bddBelow_fourier_re_image (Φ : V → ℝ) (s : Set V) :
-    BddBelow ((fun ξ ↦ (𝓕 (fun x ↦ (Φ x : ℂ)) ξ).re) '' s) := by
-  refine ⟨-∫ v, ‖(Φ v : ℂ)‖, ?_⟩
-  rintro _ ⟨ξ, -, rfl⟩
-  exact neg_le_of_abs_le
-    ((Complex.abs_re_le_norm _).trans (Real.norm_fourier_le_integral_norm _ ξ))
-
 /-- For a negative radius the ball is empty and `fourierInfOnBall` is the junk value `0`. -/
+@[simp]
 theorem fourierInfOnBall_of_neg (Φ : V → ℝ) {R : ℝ} (hR : R < 0) : fourierInfOnBall Φ R = 0 := by
   rw [fourierInfOnBall_def, Metric.closedBall_eq_empty.2 hR, image_empty, Real.sInf_empty]
 
@@ -165,15 +162,15 @@ theorem fourierInfOnBall_of_neg (Φ : V → ℝ) {R : ℝ} (hR : R < 0) : fourie
 theorem fourierInfOnBall_le (Φ : V → ℝ) {R : ℝ} {ξ : V} (hξ : ‖ξ‖ ≤ R) :
     fourierInfOnBall Φ R ≤ (𝓕 (fun x ↦ (Φ x : ℂ)) ξ).re := by
   rw [fourierInfOnBall_def]
-  exact csInf_le (bddBelow_fourier_re_image Φ _) ⟨ξ, mem_closedBall_zero_iff.2 hξ, rfl⟩
+  exact csInf_le (bddBelow_fourier_re_image (fun x ↦ (Φ x : ℂ)) _)
+    ⟨ξ, mem_closedBall_zero_iff.2 hξ, rfl⟩
 
 /-- For `0 ≤ R`, `c ≤ fourierInfOnBall Φ R` exactly when `c ≤ Re 𝓕Φ(ξ)` for every `‖ξ‖ ≤ R`. -/
 theorem le_fourierInfOnBall_iff (Φ : V → ℝ) {R c : ℝ} (hR : 0 ≤ R) :
     c ≤ fourierInfOnBall Φ R ↔ ∀ ξ : V, ‖ξ‖ ≤ R → c ≤ (𝓕 (fun x ↦ (Φ x : ℂ)) ξ).re := by
-  rw [fourierInfOnBall_def, le_csInf_iff (bddBelow_fourier_re_image Φ _)
+  rw [fourierInfOnBall_def, le_csInf_iff (bddBelow_fourier_re_image (fun x ↦ (Φ x : ℂ)) _)
     ⟨_, 0, Metric.mem_closedBall_self hR, rfl⟩]
-  exact ⟨fun h ξ hξ => h _ ⟨ξ, mem_closedBall_zero_iff.2 hξ, rfl⟩,
-    by rintro h _ ⟨ξ, hξ, rfl⟩; exact h ξ (mem_closedBall_zero_iff.1 hξ)⟩
+  simp only [Set.forall_mem_image, mem_closedBall_zero_iff]
 
 /-- `fourierInfOnBall Φ` is antitone on `[0, ∞)`: a larger ball has a smaller infimum. -/
 theorem fourierInfOnBall_anti (Φ : V → ℝ) {R R' : ℝ} (hR : 0 ≤ R) (hRR' : R ≤ R') :
@@ -201,14 +198,10 @@ private theorem pi_mul_Gamma_sq_div_nine_le {d : ℕ} (hd : 1 ≤ d) :
   have hΓ := Real.Gamma_add_one_le_two_mul_rpow_mul_exp_neg (x := (d : ℝ) / 2) (by positivity)
   rw [show 2 * ((d : ℝ) / 2) = d by ring] at hΓ
   have h₁ : ((d : ℝ) ^ ((d : ℝ) / 2)) ^ 2 = (d : ℝ) ^ d := by
-    rw [← Real.rpow_mul_natCast hd0.le, ← Real.rpow_natCast]
-    congr 1
-    push_cast
-    ring
+    rw [Real.rpow_div_two_sq hd0.le, Real.rpow_natCast]
   have h₂ : Real.exp (-((d : ℝ) / 2)) ^ 2 = (Real.exp 1 ^ d)⁻¹ := by
-    rw [Real.exp_one_pow, ← Real.exp_neg, sq, ← Real.exp_add]
-    congr 1
-    ring
+    rw [Real.exp_neg, inv_pow, ← Real.exp_one_rpow, Real.rpow_div_two_sq (Real.exp_pos 1).le,
+      Real.rpow_natCast]
   have hsq : Real.Gamma (d / 2 + 1) ^ 2 ≤ 4 * ((d : ℝ) ^ d / Real.exp 1 ^ d) := by
     calc Real.Gamma (d / 2 + 1) ^ 2
         ≤ (2 * ((d : ℝ) ^ ((d : ℝ) / 2) * Real.exp (-((d : ℝ) / 2)))) ^ 2 :=
