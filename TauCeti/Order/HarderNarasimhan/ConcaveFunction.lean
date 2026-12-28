@@ -46,7 +46,7 @@ monotonicity. The other multiset results only need weak monotonicity.
 * For nonnegative ranks and slopes in decreasing order across the split,
   `Multiset.hnPolygon_add_cons_sum_fst_add`: the polygon is affine of slope `μ` on the segment of a
   piece of slope `μ`; `Multiset.hnPolygon_add_sum_fst` gives the vertices.
-* For nonnegative ranks, `Multiset.hnPolygon_of_nonpos`, `Multiset.hnPolygon_of_sum_fst_le`:
+* For nonnegative ranks, `Multiset.hnPolygon_eq_zero_of_nonpos`, `Multiset.hnPolygon_of_sum_fst_le`:
   the constant values
   before and
   after the two endpoints; `Multiset.hnPolygon_sum_fst` is the value at the total rank.
@@ -178,7 +178,7 @@ theorem hnExcess_of_forall_le {t : 𝕜} (hA : ∀ p ∈ A, t ≤ p.2) :
   rw [max_eq_left (sub_nonneg.2 (hA p hp))]
 
 /-- If every slope is at most `t`, the excess over `t` is `0`. -/
-theorem hnExcess_of_forall_ge {t : 𝕜} (hB : ∀ p ∈ B, p.2 ≤ t) :
+theorem hnExcess_eq_zero_of_forall_le {t : 𝕜} (hB : ∀ p ∈ B, p.2 ≤ t) :
     hnExcess B t = 0 :=
   Multiset.sum_eq_zero fun x hx ↦ by
     obtain ⟨p, hp, rfl⟩ := Multiset.mem_map.1 hx
@@ -195,7 +195,7 @@ private theorem segment_bounds {r μ c : 𝕜} (hA : ∀ p ∈ A, 0 ≤ p.1)
       ((A.map fun p ↦ p.1 * p.2).sum + c * μ) := by
   refine ⟨⟨μ, ?_⟩, ?_⟩
   · simp only [hnExcess_add, hnExcess_cons, hnExcess_of_forall_le hAμ,
-      hnExcess_of_forall_ge hBμ, sub_self, max_self, mul_zero]
+      hnExcess_eq_zero_of_forall_le hBμ, sub_self, max_self, mul_zero]
     ring
   · rintro _ ⟨t, rfl⟩
     have h₁ := sum_mul_sub_le_hnExcess hA t
@@ -213,7 +213,7 @@ private theorem mul_add_hnExcess_add {s : 𝕜} (x : 𝕜) (hA : ∀ a ∈ A, s 
     (hB : ∀ b ∈ B, b.2 ≤ s) :
     s * x + hnExcess (A + B) s =
       (A.map fun p ↦ p.1 * p.2).sum + s * (x - (A.map Prod.fst).sum) := by
-  rw [hnExcess_add, hnExcess_of_forall_le hA, hnExcess_of_forall_ge hB]
+  rw [hnExcess_add, hnExcess_of_forall_le hA, hnExcess_eq_zero_of_forall_le hB]
   ring
 
 /-- Between two neighbouring slopes of `M` the function `t * x + hnExcess M t` is affine in `t`, so
@@ -402,7 +402,7 @@ theorem hnPolygon_sum_fst (hM : ∀ p ∈ M, 0 ≤ p.1) :
   simpa only [add_zero] using hnPolygon_add_sum_fst (A := M) (B := 0) hM (by simp) (by simp)
 
 /-- For nonnegative ranks and `x ≤ 0`, the polygon has value `0`. -/
-theorem hnPolygon_of_nonpos (hM : ∀ p ∈ M, 0 ≤ p.1) {x : 𝕜} (hx : x ≤ 0) :
+theorem hnPolygon_eq_zero_of_nonpos (hM : ∀ p ∈ M, 0 ≤ p.1) {x : 𝕜} (hx : x ≤ 0) :
     hnPolygon M x = 0 := by
   rw [← hnPolygon_max_min, max_eq_left ((min_le_left _ _).trans hx), hnPolygon_apply_zero hM]
 
@@ -443,7 +443,8 @@ theorem hnPolygon_le_hnPolygon_iff (hM : ∀ p ∈ M, 0 ≤ p.1)
     have h₂ := (isLeast_hnPolygon (sum_map_nonneg hA0) hAN).2 ⟨t, rfl⟩
     have h₃ := hle (A.map Prod.fst).sum
     dsimp only at h₂
-    rw [hnExcess_add, hnExcess_of_forall_le fun a ha ↦ (hA a ha).le, hnExcess_of_forall_ge hB]
+    rw [hnExcess_add, hnExcess_of_forall_le fun a ha ↦ (hA a ha).le,
+      hnExcess_eq_zero_of_forall_le hB]
     rw [add_zero, sub_le_iff_le_add', ← h₁]
     exact h₃.trans h₂
   · intro hle x
