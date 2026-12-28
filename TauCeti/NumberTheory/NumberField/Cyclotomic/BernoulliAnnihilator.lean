@@ -110,17 +110,6 @@ theorem generalizedBernoulli_annihilates_cyclotomicClassEigenspace {ω : (ZMod p
   rwa [lift_smoothedStickelberger_eq_natCast_sub_mul hi₀ hχ hB hb, mul_smul,
     hd.smul_eq_zero] at h
 
-/-- If `p` does not divide the numerator of `q : ℚ` and `n ≠ 0`, then `‖q / n‖ ≥ 1` in `ℚ_p`:
-`‖q‖ ≥ 1` as the numerator of `q` has norm `min 1 ‖q‖ = 1`, and `‖n‖ ≤ 1`. -/
-private theorem one_le_norm_div_natCast {q : ℚ} (hq : ¬(p : ℤ) ∣ q.num) {n : ℕ} (hn : n ≠ 0) :
-    1 ≤ ‖((q / n : ℚ) : ℚ_[p])‖ := by
-  have hq1 : 1 ≤ padicNorm p q :=
-    min_eq_left_iff.1 ((padicNorm.num_eq_min_one q).symm.trans ((padicNorm.int_eq_one_iff _).2 hq))
-  have hn0 : 0 < padicNorm p n :=
-    (padicNorm.nonneg _).lt_of_ne' (padicNorm.ne_zero (Nat.cast_ne_zero.2 hn))
-  rw [Padic.eq_padicNorm, padicNorm.div]
-  exact_mod_cast (le_div_iff₀ hn0).2 ((one_mul _).trans_le ((padicNorm.of_nat n).trans hq1))
-
 /-- **Herbrand's theorem**, in contrapositive form. Let `K` be the `p`-th cyclotomic field,
 `ω : (ZMod p)ˣ →* ℤ_pˣ` a character lifting reduction modulo `p` (such as the Teichmüller
 character), and `2 ≤ k ≤ p - 2`. If `p` does not divide the numerator of the Bernoulli number
@@ -143,7 +132,8 @@ theorem cyclotomicClassEigenspace_eq_bot_of_not_dvd_num_bernoulli {ω : (ZMod p)
     generalizedBernoulli_annihilates_cyclotomicClassEigenspace (K := K) hω hi hχ'
   -- `B_k / k` has norm at least `1`, as `p` does not divide the numerator of `B_k`; since
   -- `B ≡ B_k / k` modulo `p`, the annihilator `B` is a unit.
-  have h1 : 1 ≤ ‖((bernoulli k / k : ℚ) : ℚ_[p])‖ := one_le_norm_div_natCast h (by omega)
+  have h1 : 1 ≤ ‖((bernoulli k / k : ℚ) : ℚ_[p])‖ :=
+    Padic.one_le_norm_div_natCast h (by omega)
   have hBu : IsUnit B := by
     have hle : ‖(B : ℚ_[p])‖ ≤ 1 := B.norm_le_one
     rw [hB] at hle
