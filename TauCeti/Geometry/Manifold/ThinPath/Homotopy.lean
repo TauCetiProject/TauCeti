@@ -74,56 +74,50 @@ section Glue
 
 variable [FiniteDimensional ℝ E'] {F G : N × unitInterval → M}
 
-/-- If a thin map on `N × [0, 1]` rests near both ends of the interval, its extension to `N × ℝ` by
-the projection of the real line onto the interval is thin. -/
-theorem IsThin.comp_projIcc_snd (hF : IsThin (J.prod (𝓡∂ 1)) I F)
-    (h₀ : ∀ᶠ t in 𝓝 0, ∀ q, F (q, t) = F (q, 0)) (h₁ : ∀ᶠ t in 𝓝 1, ∀ q, F (q, t) = F (q, 1)) :
-    IsThin (J.prod 𝓘(ℝ)) I fun p : N × ℝ ↦ F (p.1, projIcc 0 1 zero_le_one p.2) := by
-  obtain ⟨ε, hε, hε'⟩ := unitInterval.exists_forall_lt_projIcc h₀
-  obtain ⟨δ, hδ, hδ'⟩ := unitInterval.exists_forall_gt_projIcc h₁
-  have hrest (t : unitInterval) : IsThin (J.prod 𝓘(ℝ)) I fun p : N × ℝ ↦ F (p.1, t) :=
-    hF.comp_contMDiff (f := fun p : N × ℝ ↦ (p.1, t)) (contMDiff_fst.prodMk contMDiff_const)
-  refine isThin_iff_forall_isThinAt.2 fun ⟨q, u⟩ ↦ ?_
-  rcases le_or_gt u 0 with hu | hu
-  · refine ((hrest 0).isThinAt _).congr_of_eventuallyEq ?_
-    filter_upwards [continuous_snd.continuousAt.eventually_lt_const
-      (show (q, u).2 < ε from hu.trans_lt hε)] with p hp using hε' _ hp _
-  rcases le_or_gt 1 u with hu' | hu'
-  · refine ((hrest 1).isThinAt _).congr_of_eventuallyEq ?_
-    filter_upwards [continuous_snd.continuousAt.eventually_const_lt
-      (show 1 - δ < (q, u).2 by dsimp only; linarith)] with p hp using hδ' _ hp _
-  · exact (hF.isThinAt _).comp_contMDiffAt (f := fun p : N × ℝ ↦ (p.1, projIcc 0 1 zero_le_one p.2))
-      (contMDiffAt_fst.prodMk ((contMDiffOn_projIcc.contMDiffAt (Icc_mem_nhds hu hu')).comp
-        (q, u) contMDiffAt_snd))
+private theorem IsThin.isThinAt_projIcc_snd (hF : IsThin (J.prod (𝓡∂ 1)) I F) {a : ℝ → ℝ}
+    (ha : ContDiff ℝ ∞ a) {p : N × unitInterval}
+    (hp : ∀ᶠ r : N × unitInterval in 𝓝 p, a r.2 ∈ Icc (0 : ℝ) 1) :
+    IsThinAt (J.prod (𝓡∂ 1)) I (fun r ↦ F (r.1, projIcc 0 1 zero_le_one (a r.2))) p := by
+  have h : ContMDiffAt (J.prod (𝓡∂ 1)) 𝓘(ℝ) ∞ (fun r : N × unitInterval ↦ a r.2) p :=
+    (ha.contMDiff.comp (contMDiff_subtypeVal_Icc.comp contMDiff_snd)).contMDiffAt
+  exact (hF.isThinAt _).comp_contMDiffAt
+    (f := fun r : N × unitInterval ↦ (r.1, projIcc 0 1 zero_le_one (a r.2)))
+    (contMDiffAt_fst.prodMk (((contMDiffOn_projIcc _ hp.self_of_nhds).comp p
+      h.contMDiffWithinAt fun _ hr ↦ hr).contMDiffAt hp))
 
-/-- **Concatenation of thin families of paths.** Two thin maps on `N × [0, 1]` which rest near both
-ends of the interval, the first ending where the second starts, are glued to a thin map by running
-through each of them at double speed. -/
+/-- **Concatenation of thin families of paths.** Let `F` and `G` be thin maps on `N × [0, 1]`, where
+`F` rests near the end of the interval, `G` rests near its start, and `F` ends where `G` starts.
+Running through each of them at double speed gives a thin map. -/
 theorem IsThin.ite_projIcc_snd (hF : IsThin (J.prod (𝓡∂ 1)) I F)
     (hG : IsThin (J.prod (𝓡∂ 1)) I G)
-    (hF₀ : ∀ᶠ t in 𝓝 0, ∀ q, F (q, t) = F (q, 0)) (hF₁ : ∀ᶠ t in 𝓝 1, ∀ q, F (q, t) = F (q, 1))
-    (hG₀ : ∀ᶠ t in 𝓝 0, ∀ q, G (q, t) = G (q, 0)) (hG₁ : ∀ᶠ t in 𝓝 1, ∀ q, G (q, t) = G (q, 1))
+    (hF₁ : ∀ᶠ t in 𝓝 1, ∀ q, F (q, t) = F (q, 1)) (hG₀ : ∀ᶠ t in 𝓝 0, ∀ q, G (q, t) = G (q, 0))
     (hFG : ∀ q, F (q, 1) = G (q, 0)) :
     IsThin (J.prod (𝓡∂ 1)) I fun p : N × unitInterval ↦
       if (p.2 : ℝ) ≤ 1 / 2 then F (p.1, projIcc 0 1 zero_le_one (2 * p.2))
       else G (p.1, projIcc 0 1 zero_le_one (2 * p.2 - 1)) := by
-  obtain ⟨ε, hε, hε'⟩ := unitInterval.exists_forall_gt_projIcc hF₁
-  obtain ⟨δ, hδ, hδ'⟩ := unitInterval.exists_forall_lt_projIcc hG₀
   have hcoe : Continuous fun p : N × unitInterval ↦ (p.2 : ℝ) :=
     continuous_subtypeVal.comp continuous_snd
-  have hspeed {a : ℝ → ℝ} (ha : ContDiff ℝ ∞ a) : ContMDiff (J.prod (𝓡∂ 1)) (J.prod 𝓘(ℝ)) ∞
-      fun p : N × unitInterval ↦ (p.1, a p.2) :=
-    contMDiff_fst.prodMk (ha.contMDiff.comp (contMDiff_subtypeVal_Icc.comp contMDiff_snd))
-  refine ((hF.comp_projIcc_snd hF₀ hF₁).comp_contMDiff
-    (hspeed (a := fun t ↦ 2 * t) (by fun_prop))).ite_le
-    ((hG.comp_projIcc_snd hG₀ hG₁).comp_contMDiff
-      (hspeed (a := fun t ↦ 2 * t - 1) (by fun_prop))) hcoe fun p hp ↦ ?_
-  -- Near the junction both maps rest at their common value there.
-  filter_upwards [hcoe.continuousAt.eventually_const_lt
-      (show 1 / 2 - ε / 2 < (p.2 : ℝ) by linarith),
-    hcoe.continuousAt.eventually_lt_const
-      (show (p.2 : ℝ) < 1 / 2 + δ / 2 by linarith)] with r hr hr'
-  exact (hε' _ (by linarith) _).trans ((hFG _).trans (hδ' _ (by linarith) _).symm)
+  refine isThin_iff_forall_isThinAt.2 fun p ↦ ?_
+  rcases lt_trichotomy (p.2 : ℝ) (1 / 2) with hp | hp | hp
+  · have hlt := hcoe.continuousAt.eventually_lt_const hp
+    refine (hF.isThinAt_projIcc_snd (a := fun t ↦ 2 * t) (by fun_prop) (hlt.mono fun r hr ↦
+      ⟨by linarith [r.2.property.1], by linarith⟩)).congr_of_eventuallyEq ?_
+    filter_upwards [hlt] with r hr using ite_eq_left hr.le
+  · -- Near the junction both maps rest at their common value there.
+    obtain ⟨ε, hε, hε'⟩ := unitInterval.exists_forall_gt_projIcc hF₁
+    obtain ⟨δ, hδ, hδ'⟩ := unitInterval.exists_forall_lt_projIcc hG₀
+    refine ((hF.isThinAt _).comp_contMDiffAt (f := fun r : N × unitInterval ↦ (r.1, 1))
+      (contMDiffAt_fst.prodMk contMDiffAt_const)).congr_of_eventuallyEq ?_
+    filter_upwards [hcoe.continuousAt.eventually_const_lt
+        (show 1 / 2 - ε / 2 < (p.2 : ℝ) by linarith),
+      hcoe.continuousAt.eventually_lt_const
+        (show (p.2 : ℝ) < 1 / 2 + δ / 2 by linarith)] with r hr hr'
+    rw [hε' _ (by linarith), hδ' _ (by linarith), ← hFG, ite_self]
+    rfl
+  · have hlt := hcoe.continuousAt.eventually_const_lt hp
+    refine (hG.isThinAt_projIcc_snd (a := fun t ↦ 2 * t - 1) (by fun_prop) (hlt.mono fun r hr ↦
+      ⟨by linarith, by linarith [r.2.property.2]⟩)).congr_of_eventuallyEq ?_
+    filter_upwards [hlt] with r hr using ite_eq_right hr.not_ge
 
 end Glue
 
@@ -199,10 +193,8 @@ private theorem eventually_not_le_half : ∀ᶠ t : unitInterval in 𝓝 1, ¬(t
 protected theorem hcomp (hF : IsThinHomotopy I F) {G : p'.Homotopy q'} (hG : IsThinHomotopy I G) :
     IsThinHomotopy I (F.hcomp G) where
   isThin := hF.isThin.ite_projIcc_snd hG.isThin
-    (hF.eventually_eq_source.mono fun _ h s ↦ (h s).trans (F.source s).symm)
     (hF.eventually_eq_target.mono fun _ h s ↦ (h s).trans (F.target s).symm)
     (hG.eventually_eq_source.mono fun _ h s ↦ (h s).trans (G.source s).symm)
-    (hG.eventually_eq_target.mono fun _ h s ↦ (h s).trans (G.target s).symm)
     fun s ↦ (F.target s).trans (G.source s).symm
   eventually_eq_source := by
     filter_upwards [eventually_le_half, tendsto_projIcc_two_mul.eventually hF.eventually_eq_source]
@@ -224,10 +216,8 @@ protected theorem trans (hF : IsThinHomotopy I F) {G : q.Homotopy r} (hG : IsThi
   isThin := ((hF.isThin.comp_contMDiff
       (f := Prod.swap) (contMDiff_snd.prodMk contMDiff_fst)).ite_projIcc_snd
     (hG.isThin.comp_contMDiff (f := Prod.swap) (contMDiff_snd.prodMk contMDiff_fst))
-    (hF.eventually_eq_left.mono fun _ h t ↦ (h t).trans (F.apply_zero t).symm)
     (hF.eventually_eq_right.mono fun _ h t ↦ (h t).trans (F.apply_one t).symm)
     (hG.eventually_eq_left.mono fun _ h t ↦ (h t).trans (G.apply_zero t).symm)
-    (hG.eventually_eq_right.mono fun _ h t ↦ (h t).trans (G.apply_one t).symm)
     fun t ↦ (F.apply_one t).trans (G.apply_zero t).symm).comp_contMDiff
       (f := Prod.swap) (contMDiff_snd.prodMk contMDiff_fst)
   eventually_eq_source := by
