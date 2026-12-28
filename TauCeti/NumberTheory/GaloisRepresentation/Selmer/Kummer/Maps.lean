@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.GaloisRepresentation.Selmer.RelationSetting
 import TauCeti.Algebra.Group.Subgroup.MapMul
 import TauCeti.Algebra.Module.CharacterModule
 import TauCeti.FieldTheory.KrullTopology
+import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
 /-!
 # Kummer maps
@@ -92,16 +93,6 @@ theorem isKummerMap_def {D : RelationSetting (K := K) (Ω := Ω) (ZMod (ℓ ^ ν
       y (AlgEquiv.restrictScalarsHom K g) a = ZMod.toRatAddCircle (ℓ ^ ν) (a * ψ g) :=
   (Iff.rfl)
 
-omit [NumberField K] in
-/-- Restricting to `K` the conjugate of `a ∈ Gal(Ω/E)` along `c ∈ Gal(Ω/K)`, which maps `E` to
-itself through `τ`, gives `c a c⁻¹`. -/
-private theorem restrictScalarsHom_algAutCongr (c : Gal(Ω/K)) {τ : E ≃+* E}
-    (hc : ∀ x, c (algebraMap E Ω x) = algebraMap E Ω (τ x)) (a : Gal(Ω/E)) :
-    AlgEquiv.restrictScalarsHom K (τ.algAutCongr c.toRingEquiv hc a) =
-      c * AlgEquiv.restrictScalarsHom K a * c⁻¹ := by
-  ext x
-  simp [RingEquiv.algAutCongr_apply]
-
 namespace IsKummerMap
 
 variable {D : RelationSetting (K := K) (Ω := Ω) (ZMod (ℓ ^ ν)) (ℓ ^ ν)}
@@ -143,14 +134,15 @@ theorem hasKummerType [Fact ℓ.Prime] (hψ : IsKummerMap D T ψ) (e : ℕ)
     rw [Function.comp_def, funext h_val]
     exact ((hy.isLocallyConstant.comp_continuous
       (AlgEquiv.continuous_restrictScalarsHom K E Ω)).comp fun f ↦ f 1 :)
-  · -- `c` inverts `ζ`, so it acts on the values by `ℓ ^ ν - 1`, which is `-1` modulo `ℓ ^ ν`.
-    have h_pos : 1 ≤ ℓ ^ ν := Nat.one_le_iff_ne_zero.2 (NeZero.ne _)
-    have hk : c D.root = D.root ^ (ℓ ^ ν - 1) := by
-      rw [hcζ, eq_comm, ← mul_eq_one_iff_eq_inv₀ (D.isPrimitiveRoot_root.ne_zero (NeZero.ne _)),
-        pow_sub_one_mul (NeZero.ne _), D.isPrimitiveRoot_root.pow_eq_one]
+  · -- `c` inverts `ζ`, so its cyclotomic character is `-1`, and it acts on the values by `-1`.
+    have hk := (D.isPrimitiveRoot_root.autToPow_spec K c).symm
+    -- `AlgEquiv.restrictScalarsHom_algAutCongr` needs `E/K` normal; here `c` acts on `E` by `τ`.
+    have h_restr : AlgEquiv.restrictScalarsHom K (τ.algAutCongr c.toRingEquiv hc a) =
+        c * AlgEquiv.restrictScalarsHom K a * c⁻¹ :=
+      AlgEquiv.ext fun x ↦ by simp [RingEquiv.algAutCongr_apply]
     apply ZMod.toRatAddCircle_injective
-    rw [h_val, restrictScalarsHom_algAutCongr c hc, h_conj c _ hk ha,
-      inv_smul_eq_iff.2 (hcM 1).symm, Nat.cast_sub h_pos, ZMod.natCast_self]
+    rw [h_val, h_restr, h_conj c _ hk ha, inv_smul_eq_iff.2 (hcM 1).symm, ZMod.natCast_zmod_val,
+      (D.isPrimitiveRoot_root.autToPow_eq_neg_one_iff c).2 hcζ]
     simp
   by_cases H : ∀ i, ∃ ζ : Ω, IsPrimitiveRoot ζ (ℓ ^ i)
   · -- `g` acts on `ζ` by `χ(g)` and on the module by `χ(g) ^ (-e)`.
@@ -161,8 +153,7 @@ theorem hasKummerType [Fact ℓ.Prime] (hψ : IsKummerMap D T ψ) (e : ℕ)
     -- `g⁻¹` acts on the module by `χ(g) ^ e`.
     have h_inv_smul : (AlgEquiv.restrictScalarsHom K g)⁻¹ • (1 : ZMod (ℓ ^ ν)) =
         (cyclotomicCharacterModPow ℓ E Ω ν g : ZMod (ℓ ^ ν)) ^ e := by
-      rw [← map_inv, hM]
-      simp
+      rw [← map_inv, hM, map_inv, inv_inv, mul_one, Units.val_pow_eq_pow_val]
     apply ZMod.toRatAddCircle_injective
     rw [h_val, map_mul, map_mul, map_inv, h_conj _ _ hk ha, h_inv_smul]
     simp [pow_succ', mul_assoc]
