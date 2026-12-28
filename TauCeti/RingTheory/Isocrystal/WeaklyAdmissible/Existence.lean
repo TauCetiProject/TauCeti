@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Order.BigOperators.Majorization
 public import TauCeti.RingTheory.Isocrystal.NewtonVector
 public import TauCeti.RingTheory.Isocrystal.WeaklyAdmissible.Basic
 public import TauCeti.RingTheory.WittVector.FractionRing
@@ -53,7 +54,8 @@ filtration of type `(1, -1)` over `K = ℚ_p` is weakly admissible, although `(0
   stable subspace of dimension `r` is at least the sum of the `r` smallest slopes.
 * `LinearMap.HasNewtonSlopes.exists_submodule_newtonNumber_restrict_eq`: the stable subspace of the
   smallest slopes, for every length at which the slopes drop strictly.
-* `LinearMap.IsWeaklyAdmissible.dominates`: necessity.
+* `LinearMap.IsWeaklyAdmissible.dominates`, `LinearMap.IsWeaklyAdmissible.majorizes`: necessity, for
+  decreasing and for unordered tuples.
 * `LinearMap.HasNewtonSlopes.exists_isWeaklyAdmissible_iff_dominates`: the criterion.
 * `WittVector.exists_isWeaklyAdmissible_iff_mem_admissibleNewtonVectors`: the criterion for
   isocrystals over the fraction field of the Witt vectors.
@@ -169,6 +171,20 @@ theorem IsWeaklyAdmissible.dominates (hv : ∀ x, v (σ x) = v x)
       (Φ.restrict hW).newtonNumber v := by
     exact_mod_cast hle
   linarith
+
+/-- **Necessity, for unordered tuples.** Let `σ` preserve the valuation `v` and let `Φ` have Newton
+slopes `s` with respect to an element `π` of additive valuation `1`. If a filtration of type `w` is
+weakly admissible, then `w` majorizes `s`. -/
+theorem IsWeaklyAdmissible.majorizes {ι : Type*} [Fintype ι] (hv : ∀ x, v (σ x) = v x)
+    (hvπ : v π = WithZero.exp (-1)) {s : ι → ℚ} (h : Φ.HasNewtonSlopes π s) {w : ι → ℤ}
+    {Fil : ℤ → Submodule K (K ⊗[L] N)} (hFil : HasFiltrationType Fil w)
+    (hadm : Φ.IsWeaklyAdmissible v Fil) : Majorizes s fun i ↦ (w i : ℚ) := by
+  -- List both tuples in decreasing order.
+  let ε := (Fintype.equivFin ι).symm
+  rw [← majorizes_comp_equiv_iff ε, majorizes_iff_dominates]
+  exact hadm.dominates hv hvπ ((h.comp_equiv ε).comp_equiv _) (Tuple.antitone_sortDesc _)
+    (fun _ _ hij ↦ Int.cast_le.1 (Tuple.antitone_sortDesc (fun i ↦ (w (ε i) : ℚ)) hij))
+    ((hFil.comp_equiv ε).comp_equiv _)
 
 /-- **Sufficiency.** Let `σ` preserve the valuation `v`, let for every `m` some element of `L` have
 `m` distinct iterates under `σ`, and let `Φ` have Newton slopes `ν₀ ≥ ⋯ ≥ νₙ₋₁` with respect to an

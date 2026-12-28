@@ -41,7 +41,7 @@ private instance : ConnectedSpace (PrimeSpectrum S) :=
 A regular function vanishing on all of them is zero. -/
 theorem eq_zero_of_forall_realPoint_eq_zero (x : ℂ ⊗[ℝ] S)
     (h : ∀ f : WithConv (S →ₐ[ℝ] ℝ),
-      AlgHom.liftEquiv ℝ ℂ S ℂ (AlgHom.mapValue (Algebra.ofId ℝ ℂ) f).ofConv x = 0) :
+      (AlgHom.pointsBaseChange ℂ f).ofConv x = 0) :
     x = 0 :=
   eq_zero_of_forall_eval_eq_zero_of_isOpen (U := ⊤) isOpen_univ x fun g _ ↦ h g
 
@@ -51,8 +51,8 @@ affine morphism to `Spec A` by its restriction to the real points. -/
 theorem algHom_ext_realPoint {A : Type*} [Semiring A] [Algebra ℂ A]
     {φ ψ : A →ₐ[ℂ] ℂ ⊗[ℝ] S}
     (h : ∀ f : WithConv (S →ₐ[ℝ] ℝ),
-      (AlgHom.liftEquiv ℝ ℂ S ℂ (AlgHom.mapValue (Algebra.ofId ℝ ℂ) f).ofConv).comp φ =
-      (AlgHom.liftEquiv ℝ ℂ S ℂ (AlgHom.mapValue (Algebra.ofId ℝ ℂ) f).ofConv).comp ψ) :
+      (AlgHom.pointsBaseChange ℂ f).ofConv.comp φ =
+      (AlgHom.pointsBaseChange ℂ f).ofConv.comp ψ) :
     φ = ψ :=
   algHom_ext_of_isOpen (U := ⊤) isOpen_univ fun g _ ↦ h g
 
@@ -67,7 +67,9 @@ theorem eq_zero_of_forall_eval_conj_eq_zero (a : B)
   rw [map_zero]
   apply eq_zero_of_forall_realPoint_eq_zero
   intro f
-  rw [← productMap_comp_laurentSplitting, complexSplitting_real, AlgHom.comp_apply,
+  rw [AlgHom.pointsBaseChange_def, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    AlgHom.baseChangePointsMulEquiv_apply_ofConv, ← productMap_comp_laurentSplitting,
+    complexSplitting_real, AlgHom.comp_apply,
     BialgHom.coe_toAlgHom, BialgEquiv.coe_toBialgHom, BialgEquiv.apply_symm_apply]
   exact h (realPointsMulEquiv f)
 

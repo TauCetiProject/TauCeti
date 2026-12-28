@@ -197,7 +197,7 @@ theorem toEquiv_inl_mk_eq_self_iff (hinj : Function.Injective fun h ↦ μ (1, h
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ φ.toEquiv_inl_mk_twistSection hμ₁ hker p⟩
   have hd := φ.toEquiv_inl_mk_smul_right p (φ.twistSection x)
     (division H (φ.twistSection x) q)
-  rw [smul_division, h, φ.toEquiv_inl_mk_twistSection hμ₁ hker, eq_comm, smul_eq_self_iff] at hd
+  rw [smul_division, h, φ.toEquiv_inl_mk_twistSection hμ₁ hker, eq_comm, op_smul_eq_self_iff] at hd
   have h1 : μ (1, division H (φ.twistSection x) q) = μ (1, 1) :=
     hd.trans (by rw [Prod.mk_one_one, map_one])
   rw [← smul_division (G := H) (φ.twistSection x) q, hinj h1, op_one, one_smul]

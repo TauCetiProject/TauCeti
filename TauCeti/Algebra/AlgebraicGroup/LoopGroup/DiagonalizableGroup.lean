@@ -15,10 +15,11 @@ Let `D(M)` be the diagonalizable group with character group `M`, and let `R` be 
 A loop `g` in `D(M)(R⸨t⸩)` gives a Laurent unit `g(m)` for each character `m`. The order of this
 unit is additive in `m`, so it defines a cocharacter `M →* ℤ`, the order of the loop.
 
-The loops of order zero are the positive loops, and each cocharacter is the order of a loop. Hence
-`LD(M)(R) / L⁺D(M)(R)` is the group of cocharacters of `D(M)`. This is the Cartan decomposition for
-`D(M)`: the group is commutative, so the double cosets of the positive loops are the cosets. A split
-torus of rank `n` is the case `M = ℤⁿ`. No finiteness or freeness condition on `M` is necessary.
+The loops of order zero are the positive loops; this holds for each commutative semiring `R` without
+zero divisors. Each cocharacter is the order of a loop. Hence `LD(M)(R) / L⁺D(M)(R)` is the group of
+cocharacters of `D(M)`. This is the Cartan decomposition for `D(M)`: the group is commutative, so
+the double cosets of the positive loops are the cosets. A split torus of rank `n` is the case
+`M = ℤⁿ`. No finiteness or freeness condition on `M` is necessary.
 
 Some condition on `R` is necessary: over a nonreduced ring existence fails. For a nonzero nilpotent
 `ε`, the loop `1 + ε t⁻¹` of `𝔾ₘ` is not a power of `t` times a positive loop
@@ -80,6 +81,21 @@ theorem loopOrder_apply (g : WithConv (MonoidAlgebra k M →ₐ[k] R⸨X⸩)) (m
       Multiplicative.ofAdd (pointsMulEquiv (R := k) g m : R⸨X⸩).order :=
   LaurentSeries.unitOrderHom_apply _
 
+/-- A loop has order zero exactly when it extends to the formal disc. -/
+theorem ker_loopOrder :
+    (loopOrder k M R).ker =
+      (AlgHom.mapValue (H := MonoidAlgebra k M)
+        (HahnSeries.ofPowerSeriesAlg ℤ k : R⟦X⟧ →ₐ[k] R⸨X⸩)).range := by
+  ext g
+  rw [MonoidHom.mem_range, ← MonoidHom.mem_mrange,
+    mem_mrange_mapValue_iff_forall_pointsMulEquiv HahnSeries.ofPowerSeries_injective,
+    MonoidHom.mem_ker, MonoidHom.ext_iff]
+  refine forall_congr' fun m ↦ ?_
+  rw [loopOrder_apply, ← LaurentSeries.unitOrderHom_apply, one_apply, ← MonoidHom.mem_ker,
+    LaurentSeries.ker_unitOrderHom, MonoidHom.mem_range]
+  exact exists_congr fun a ↦ by
+    rw [Units.ext_iff, Units.coe_map, MonoidHom.coe_ofClass, HahnSeries.coe_ofPowerSeriesAlg]
+
 end Order
 
 variable {k : Type u} {M : Type v} [CommGroup M]
@@ -88,31 +104,6 @@ section Points
 
 variable {R : Type w} [CommRing R] [IsDomain R]
 
-/-- A loop has order zero exactly when it extends to the formal disc. -/
-theorem ker_loopOrder [CommSemiring k] [Algebra k R] :
-    (loopOrder k M R).ker =
-      (AlgHom.mapValue (H := MonoidAlgebra k M)
-        (HahnSeries.ofPowerSeriesAlg ℤ k : R⟦X⟧ →ₐ[k] R⸨X⸩)).range := by
-  ext g
-  rw [MonoidHom.mem_ker]
-  constructor
-  · intro h
-    rw [MonoidHom.mem_range, ← MonoidHom.mem_mrange,
-      AlgHom.mem_mrange_mapValue_iff HahnSeries.ofPowerSeries_injective]
-    intro x
-    rw [MonoidAlgebra.lift_unique g.ofConv x, Finsupp.sum]
-    refine Subalgebra.sum_mem _ fun m _ ↦ Subalgebra.smul_mem _ ?_ _
-    have hg : (g.ofConv (MonoidAlgebra.single m 1)).order = 0 := by
-      simpa using DFunLike.congr_fun h m
-    exact LaurentSeries.mem_range_ofPowerSeries_iff_zero_le_order.2 hg.ge
-  · rintro ⟨p, rfl⟩
-    ext m
-    have h : (pointsMulEquiv (R := k) p m : R⟦X⟧).order = 0 :=
-      PowerSeries.order_zero_of_isUnit (Units.isUnit _)
-    rw [loopOrder_apply, pointsMulEquiv_mapValue_ofPowerSeriesAlg, Units.coe_map]
-    rw [MonoidHom.coe_ofClass, PowerSeries.order_coe, h]
-    simp
-
 variable [CommRing k] [Algebra k R]
 
 /-- The order of the loop `t^ψ` of a cocharacter `ψ` is `ψ`. -/
@@ -120,8 +111,8 @@ variable [CommRing k] [Algebra k R]
 theorem loopOrder_loopPoint (ψ : M →* Multiplicative ℤ) :
     loopOrder k M R (loopPoint R ((BialgHom.id k (MonoidAlgebra k M)).cocharacter ψ)) = ψ := by
   ext1 m
-  rw [loopOrder_apply, pointsMulEquiv_loopPoint, LaurentSeries.val_unitX_zpow, pairing_def]
-  rw [HahnSeries.order_single one_ne_zero, ofAdd_toAdd]
+  rw [loopOrder_apply, ← LaurentSeries.unitOrderHom_apply, pointsMulEquiv_loopPoint,
+    LaurentSeries.unitOrderHom_unitX_zpow, pairing_def, ofAdd_toAdd]
 
 /-- Each cocharacter is the order of a loop. -/
 theorem loopOrder_surjective : Function.Surjective (loopOrder k M R) :=
@@ -144,15 +135,15 @@ end Points
 
 variable (k M) [CommRing k] (R : CommAlgCat.{w} k)
 
-variable [IsDomain R]
-
 /-- A loop has order zero exactly when it is a positive loop. -/
-theorem ker_loopOrder_eq_range_positiveLoopToLoop :
+theorem ker_loopOrder_eq_range_positiveLoopToLoop [NoZeroDivisors R] :
     (loopOrder k M R).ker =
       ((positiveLoopToLoop k (MonoidAlgebra k M)).app R).hom.range := by
   rw [ker_loopOrder, positiveLoopToLoop_app_hom]
   -- The two sides differ only in the bundling of the coefficient algebra `R`.
   rfl
+
+variable [IsDomain R]
 
 /-- **The Cartan decomposition for diagonalizable groups.** Over an integral domain, the loops
 modulo the positive loops are the cocharacters. -/

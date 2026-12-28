@@ -168,7 +168,7 @@ private theorem two_mul_integral_norm_covariantDerivative_sq_eq (hA' : IsConnect
   have := AssociatedBundle.contMDiffCovariantDerivative_covariantDerivative
     (F := o.HalfSpinModel hQ b ρ hρ (-(1 : ℂ))) hω ⊤
   have hcomp := s.isCliffordCompatible_spinorCovariantDerivative (o := o) (hQ := hQ) (b := b)
-    (ρ := ρ) (hρ := hρ) hs A' (leviCivitaConnection IB B) hLC hA'
+    (ρ := ρ) (hρ := hρ) hs A' (leviCivitaConnection IB B) hLC
   rw [spinorCovariantDerivative_def] at hcomp
   rw [hcomp.two_mul_integral_norm_covariantDerivative_sq_eq_neg_integral_curvatureTensor_of_prod
     (c₁ := s.cliffordMulL o hQ b ρ hρ (neg_neg (1 : ℂ)).symm) (c₂ := s.cliffordMulL o hQ b ρ hρ rfl)
