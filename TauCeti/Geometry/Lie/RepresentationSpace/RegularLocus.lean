@@ -28,7 +28,8 @@ a flat connection `A` this is the condition `H⁰_A([𝔤, 𝔤]) = 0`. If `𝔤
 homomorphism is in the locus (`TauCeti.Lie.homRegularLocus_eq_univ`).
 
 The locus is invariant under conjugation by `G`
-(`TauCeti.Lie.conjAct_smul_mem_homRegularLocus_iff`), and depends only on the image of `ρ`
+(`TauCeti.Lie.conjAct_smul_mem_homRegularLocus_iff`), so `G` acts on it
+(`TauCeti.Lie.instMulActionConjActHomRegularLocus`). It depends only on the image of `ρ`
 (`TauCeti.Lie.comp_mem_homRegularLocus_iff`).
 
 ## Main definitions
@@ -104,6 +105,25 @@ theorem conjAct_smul_mem_homRegularLocus_iff (k : ConjAct G) :
       congrArg (adjointContinuousLinearMap (I := I) (ConjAct.ofConjAct k)⁻¹) h
   rw [← tangentAd_apply] at hY
   exact (LieEquiv.apply_mem_center_iff _).1 hY
+
+/-- `G` acts on the regular locus by conjugation. -/
+instance instMulActionConjActHomRegularLocus :
+    MulAction (ConjAct G) (homRegularLocus I G Γ) where
+  smul k ρ := ⟨k • ρ.val, (conjAct_smul_mem_homRegularLocus_iff k).2 ρ.property⟩
+  one_smul ρ := Subtype.ext (one_smul _ ρ.val)
+  mul_smul k l ρ := Subtype.ext (mul_smul k l ρ.val)
+
+@[simp]
+theorem coe_conjAct_smul_homRegularLocus (k : ConjAct G) (ρ : homRegularLocus I G Γ) :
+    ((k • ρ : homRegularLocus I G Γ) : Γ →* G) = k • (ρ : Γ →* G) :=
+  (rfl)
+
+/-- The stabilizer of a point of the regular locus is its stabilizer in `Hom(Γ, G)`. -/
+theorem stabilizer_conjAct_homRegularLocus (ρ : homRegularLocus I G Γ) :
+    MulAction.stabilizer (ConjAct G) ρ = MulAction.stabilizer (ConjAct G) (ρ : Γ →* G) := by
+  ext k
+  rw [MulAction.mem_stabilizer_iff, MulAction.mem_stabilizer_iff, Subtype.ext_iff,
+    coe_conjAct_smul_homRegularLocus]
 
 /-- **If the Lie algebra is abelian, every homomorphism is in the regular locus.** -/
 theorem homRegularLocus_eq_univ [IsLieAbelian (GroupLieAlgebra I G)] :
