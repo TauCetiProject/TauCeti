@@ -251,11 +251,10 @@ theorem koszulTwist_mem_range_homInclusion (q : ℤ) {X Y : C} {u : TotalHom R C
   rw [koszulTwist_homInclusion]
   exact LinearMap.mem_range_self _ _
 
-open scoped Classical in
 /-- Expand a total morphism into its finitely many nonzero components. -/
-theorem eq_sum_support_homInclusion (x : TotalHom R C) :
+theorem eq_sum_support_homInclusion [DecidableEq C]
+    [∀ (p : C × C) (x : homModule (R := R) p.1 p.2), Decidable (x ≠ 0)] (x : TotalHom R C) :
     x = ∑ p ∈ x.support, homInclusion p.1 p.2 (homProjection p.1 p.2 x) := by
-  classical
   simp only [homProjection_apply, homInclusion_eq_lof, DirectSum.lof_eq_of,
     DirectSum.sum_support_of]
 
