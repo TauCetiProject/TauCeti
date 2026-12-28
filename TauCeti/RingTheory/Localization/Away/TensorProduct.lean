@@ -6,57 +6,41 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Basic
-public import Mathlib.RingTheory.Localization.Away.Basic
 public import TauCeti.Algebra.Module.Torsion.Localization
-import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Zero
-import TauCeti.Algebra.Module.Torsion.Basic
+import Mathlib.CategoryTheory.Functor.ReflectsIso.Exact
 
 /-!
-# Tensoring with a principal localization
+# Failure of conservativity after inverting a nonunit
 
-For a nonunit `f`, the module `R ⧸ (f)` is nonzero and vanishes after tensoring
-with the localization away from `f`. Thus tensoring with the localization does
-not reflect isomorphisms. This is the module obstruction for a proper principal
-open in the h-descent check of EnhancedDerivedSheaves E2.8.
+If an algebra inverts a nonunit `f`, the nonzero module `R ⧸ (f)` vanishes after tensoring
+with that algebra. In particular, restriction to a proper principal open does not reflect
+isomorphisms of modules.
 -/
 
 public section
 
-open CategoryTheory Limits MonoidalCategory TensorProduct
-open scoped ZeroObject
+open CategoryTheory Limits MonoidalCategory
 
 namespace IsLocalization.Away
 
-universe u v
+universe u
 
-variable {R : Type u} [CommRing R] {f : R}
-  (S : Type v) [CommRing S] [Algebra R S] [IsLocalization.Away f S]
-
-/-- The quotient by a nonunit is a nonzero module killed by localization away from it. -/
-theorem nontrivial_quotient_and_subsingleton_tensorProduct (hf : ¬ IsUnit f) :
-    Nontrivial (R ⧸ Ideal.span {f}) ∧ Subsingleton (S ⊗[R] (R ⧸ Ideal.span {f})) := by
-  refine ⟨Ideal.Quotient.nontrivial_iff.mpr (mt Ideal.span_singleton_eq_top.mp hf), ?_⟩
-  apply ((Submonoid.powers f).isTorsion'_iff_subsingleton_tensorProduct S).mp
-  have h : Module.IsTorsionBy R (R ⧸ Ideal.span {f}) f :=
-    Module.isTorsionBy_quotient_span_singleton f
-  exact Module.isTorsion'_iff.mpr fun x ↦ ⟨f, Submonoid.mem_powers f, h (x := x)⟩
-
-/-- Tensoring with a localization away from a nonunit sends the map from the
-zero module to the quotient by that nonunit to an isomorphism. -/
-theorem not_reflectsIsomorphisms_tensorLeft (A : Type u) [CommRing A] [Algebra R A]
-    [IsLocalization.Away f A] (hf : ¬ IsUnit f) :
+/-- Tensoring with an algebra inverting a nonunit does not reflect isomorphisms of modules.
+In particular this applies to localization away from that nonunit. -/
+theorem not_reflectsIsomorphisms_tensorLeft {R : Type u} [CommRing R] {f : R}
+    (A : Type u) [CommRing A] [Algebra R A] (hu : IsUnit (algebraMap R A f)) (hf : ¬ IsUnit f) :
     ¬ (tensorLeft (ModuleCat.of R A)).ReflectsIsomorphisms := by
   intro h
   let X := ModuleCat.of R (R ⧸ Ideal.span {f})
   let F := tensorLeft (ModuleCat.of R A)
   have : F.ReflectsIsomorphisms := h
-  obtain ⟨hX, hFX⟩ := nontrivial_quotient_and_subsingleton_tensorProduct A hf
-  have hz : IsZero (F.obj X) := ModuleCat.isZero_iff_subsingleton.mpr hFX
-  let g : (0 : ModuleCat.{u} R) ⟶ X := 0
-  have : IsIso (F.map g) := (F.map_isZero (isZero_zero _)).isIso hz _
-  have : IsIso g := isIso_of_reflects_iso g F
-  have : Nontrivial (R ⧸ Ideal.span {f}) := hX
-  exact not_subsingleton _ (ModuleCat.isZero_iff_subsingleton.mp
-    ((isZero_zero _).of_iso (asIso g).symm))
+  have hF : JointlyReflectIsomorphisms (fun _ : Unit ↦ F) :=
+    ⟨fun f hf ↦ (isIso_iff_of_reflects_iso f F).mp (hf ())⟩
+  have hz : IsZero (F.obj X) := ModuleCat.isZero_iff_subsingleton.mpr
+    (subsingleton_tensorProduct_quotient_span_singleton hu)
+  have hX : IsZero X := hF.isZero_iff.mpr (fun _ ↦ hz)
+  have : Nontrivial (R ⧸ Ideal.span {f}) :=
+    Ideal.Quotient.nontrivial_iff.mpr (Ideal.span_singleton_ne_top hf)
+  exact not_subsingleton (R ⧸ Ideal.span {f}) (ModuleCat.isZero_iff_subsingleton.mp hX)
 
 end IsLocalization.Away
