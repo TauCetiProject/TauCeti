@@ -11,6 +11,7 @@ import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.RealCo
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmoothDensity
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 import TauCeti.Geometry.Manifold.VectorBundle.Section.FormInner
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CovariantDerivative.BesselPotential
 
 /-!
 # The Hodge decomposition of vector-valued one-forms
@@ -130,23 +131,12 @@ theorem exists_sub_smoothCovariantDerivative_mem_harmonicOneForms (hcov : cov.Is
     (hα : cov.smoothExteriorCovDeriv α = 0) :
     ∃ σ, α - cov.smoothCovariantDerivative σ ∈
       cov.harmonicOneForms (leviCivitaConnection I₀ M) := by
-  obtain ⟨_, ⟨β, rfl⟩, h, hh, hsum⟩ := Submodule.mem_sup.1
-    (hcov.isCompl_range_ker_smoothOneFormLaplacian.sup_eq_top ▸ Submodule.mem_top (x := α))
-  rw [hcov.ker_smoothOneFormLaplacian] at hh
-  rw [smoothOneFormLaplacian_def, LinearMap.add_apply, LinearMap.comp_apply,
-    LinearMap.comp_apply] at hsum
-  set σ := cov.smoothFormalAdjoint (leviCivitaConnection I₀ M) β
-  set γ := cov.smoothExteriorCodifferential (leviCivitaConnection I₀ M)
-    (cov.smoothExteriorCovDeriv β) with hγ
-  -- The coexact part `γ` of `α` is closed, hence zero.
+  obtain ⟨_, ⟨σ, rfl⟩, b, hb, rfl⟩ := Submodule.mem_sup.1
+    (hcov.isCompl_range_ker_smoothCovariantDerivative.sup_eq_top ▸ Submodule.mem_top (x := α))
   have hdσ : cov.smoothExteriorCovDeriv (cov.smoothCovariantDerivative σ) = 0 :=
     LinearMap.congr_fun (cov.smoothExteriorCovDeriv_comp_smoothCovariantDerivative_eq_zero hflat) σ
-  have hdγ : cov.smoothExteriorCovDeriv γ = 0 := by
-    rwa [← hsum, map_add, map_add, hdσ, (mem_harmonicOneForms.1 hh).2, add_zero, add_zero] at hα
-  have hγ0 : γ = 0 := Submodule.disjoint_def.1
-    hcov.disjoint_range_smoothExteriorCodifferential_ker_smoothExteriorCovDeriv γ ⟨_, hγ.symm⟩ hdγ
-  refine ⟨σ, ?_⟩
-  rwa [← hsum, hγ0, zero_add, add_sub_cancel_left]
+  rw [map_add, hdσ, zero_add] at hα
+  exact ⟨σ, by rw [add_sub_cancel_left]; exact mem_harmonicOneForms.2 ⟨hb, hα⟩⟩
 
 /-- **The coexact one-forms `d_∇* η` are of the form `(d_∇* d_∇ + ∇ ∇*) β`**, for a metric
 connection on a compact Riemannian manifold. Indeed the harmonic part of `d_∇* η` is

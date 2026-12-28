@@ -10,6 +10,8 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Exterior
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.Metric
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Exterior.Hodge
+import TauCeti.Geometry.Lie.Tangent.Bracket
+import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.AdjointSection
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Curvature
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Gauge.FormalAdjoint
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Metric
@@ -35,8 +37,10 @@ harmonic representative: `ℋ¹_Θ ≃ H¹_Θ`.
 ## Main results
 
 * `TauCeti.AssociatedBundle.mem_adHarmonicOneForms_iff`: `d_Θ^* η = 0` and `d_Θ η = 0`.
-* `TauCeti.AssociatedBundle.gaugePullback_mem_adHarmonicOneForms`: the stabilizer of `Θ` preserves
-  `ℋ¹_Θ`.
+* `TauCeti.AssociatedBundle.gaugePullback_mem_adHarmonicOneForms_iff`: a gauge transformation `u`
+  maps `ℋ¹_Θ` to the space of harmonic one-forms of `Φ_u^* Θ`.
+* `TauCeti.AssociatedBundle.gaugePullback_mem_adHarmonicOneForms_iff_of_mem_gaugeStabilizer`: the
+  stabilizer of `Θ` preserves `ℋ¹_Θ`.
 
 ## References
 
@@ -87,6 +91,16 @@ def adHarmonicOneForms : Submodule ℝ (adTensorialForms G P IB IG 1) :=
   ((covariantDerivative (F := AdjointModule IG G) Θ).harmonicOneForms covT).comap
     adTensorialOneFormsEquivSection.toLinearMap
 
+/-- A tensorial one-form is harmonic if and only if its section of `Hom(TM, ad(P))` is harmonic for
+the connection induced by `Θ`. -/
+theorem adTensorialOneFormsEquivSection_mem_harmonicOneForms_iff
+    {η : adTensorialForms G P IB IG 1} :
+    haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+    adTensorialOneFormsEquivSection η ∈
+        (covariantDerivative (F := AdjointModule IG G) Θ).harmonicOneForms covT ↔
+      η ∈ adHarmonicOneForms hΘ covT :=
+  .rfl
+
 variable [IB.Boundaryless] [IG.Boundaryless]
   {β : EG →L[ℝ] EG →L[ℝ] EG} (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
 
@@ -98,26 +112,36 @@ theorem mem_adHarmonicOneForms_iff {η : adTensorialForms G P IB IG 1} :
           (adTensorialOneFormsEquivSection η) = 0 ∧
         adCovariantExtDeriv hβ hΘ η = 0 := by
   have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
-  rw [adHarmonicOneForms, Submodule.mem_comap, LinearEquiv.coe_toLinearMap, mem_harmonicOneForms,
+  rw [← adTensorialOneFormsEquivSection_mem_harmonicOneForms_iff, mem_harmonicOneForms,
     smoothExteriorCovDeriv_adTensorialOneFormsEquivSection hβ hΘ, ← zero_toContMDiffSection,
     toContMDiffSection_injective.eq_iff, LinearEquiv.map_eq_zero_iff]
 
-include hβ in
-/-- **The stabilizer preserves the harmonic one-forms**: if `Φ_u^* Θ = Θ` and `η` is harmonic, then
-so is `Φ_u^* η`. -/
-theorem gaugePullback_mem_adHarmonicOneForms {u : gaugeGroup G P IB IG}
-    (hu : u ∈ gaugeStabilizer Θ) {η : adTensorialForms G P IB IG 1}
-    (hη : η ∈ adHarmonicOneForms hΘ covT) : gaugePullback u η ∈ adHarmonicOneForms hΘ covT := by
+attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+
+/-- **Gauge transformations preserve the harmonic one-forms.** For a gauge transformation `u`, the
+form `Φ_u^* η` is harmonic for `Φ_u^* Θ` if and only if `η` is harmonic for `Θ`. -/
+theorem gaugePullback_mem_adHarmonicOneForms_iff (u : gaugeGroup G P IB IG)
+    {η : adTensorialForms G P IB IG 1} :
+    gaugePullback u η ∈ adHarmonicOneForms (hΘ.mpullback_gaugeMap u.property) covT ↔
+      η ∈ adHarmonicOneForms hΘ covT := by
   have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
-  rw [mem_adHarmonicOneForms_iff hΘ covT hβ] at hη ⊢
-  constructor
-  · ext x
-    have h := smoothFormalAdjoint_gaugePullback_apply covT hΘ u η x
-    simp only [mem_gaugeStabilizer_iff.1 hu, hη.1] at h
-    simpa using h
-  · have h := gaugePullback_adCovariantExtDeriv hβ hΘ u η
-    simp only [mem_gaugeStabilizer_iff.1 hu, hη.2, map_zero] at h
-    exact h.symm
+  have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G)
+    (hΘ.mpullback_gaugeMap u.property) ⊤
+  have hβ := GroupLieAlgebra.bracketCLM_apply IG G
+  rw [mem_adHarmonicOneForms_iff _ covT hβ, mem_adHarmonicOneForms_iff hΘ covT hβ,
+    ← gaugePullback_adCovariantExtDeriv hβ hΘ, ← gaugePullbackEquiv_apply,
+    ← gaugePullbackEquiv_apply, LinearEquiv.map_eq_zero_iff, gaugePullbackEquiv_apply]
+  refine and_congr_left fun _ ↦ ?_
+  simp only [ContMDiffSection.ext_iff, smoothFormalAdjoint_gaugePullback_apply covT hΘ u η,
+    ContMDiffSection.coe_zero, Pi.zero_apply, EmbeddingLike.map_eq_zero_iff]
+
+/-- **The stabilizer preserves the harmonic one-forms**: if `Φ_u^* Θ = Θ`, then `Φ_u^* η` is
+harmonic if and only if `η` is. -/
+theorem gaugePullback_mem_adHarmonicOneForms_iff_of_mem_gaugeStabilizer {u : gaugeGroup G P IB IG}
+    (hu : u ∈ gaugeStabilizer Θ) {η : adTensorialForms G P IB IG 1} :
+    gaugePullback u η ∈ adHarmonicOneForms hΘ covT ↔ η ∈ adHarmonicOneForms hΘ covT := by
+  have h := gaugePullback_mem_adHarmonicOneForms_iff hΘ covT u (η := η)
+  simpa only [mem_gaugeStabilizer_iff.1 hu] using h
 
 end Definition
 
@@ -182,8 +206,8 @@ private theorem surjective_adHarmonicOneFormsToCohomology
   obtain ⟨ξ, rfl⟩ := adTensorialZeroFormsEquivSection.surjective σ
   rw [smoothCovariantDerivative_adTensorialZeroFormsEquivSection hβ hΘ] at hσ
   have hmem : b - adCovariantDeriv hβ hΘ ξ ∈ adHarmonicOneForms hΘ (leviCivitaConnection I₀ M) := by
-    rw [adHarmonicOneForms, Submodule.mem_comap, LinearMap.map_sub]
-    exact hσ
+    rwa [← adTensorialOneFormsEquivSection_mem_harmonicOneForms_iff, ← LinearEquiv.coe_toLinearMap,
+      LinearMap.map_sub]
   refine ⟨⟨b - adCovariantDeriv hβ hΘ ξ, hmem⟩, (adCohomologyOne.mk_eq_mk_iff hβ hΘ _ _).2 ⟨-ξ, ?_⟩⟩
   rw [Submodule.coe_inclusion, map_neg, sub_sub_cancel_left]
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 public import TauCeti.Topology.VectorBundle.Associated.Equiv
 
 /-!
@@ -59,6 +60,7 @@ gauge theory.
   transformation fixing a connection form and a nonzero vector of `P ×_G F` is `1`.
 * `MDifferentiableAt.associatedBundleGaugeAction`, `ContMDiffAt.associatedBundleGaugeAction`,
   `ContMDiff.associatedBundleGaugeAction`: the action preserves differentiable and `C^n` sections.
+* `TauCeti.AssociatedBundle.contMDiff_gaugeAction`: `ρ(u)` is a smooth bundle endomorphism.
 
 ## References
 
@@ -260,6 +262,17 @@ theorem _root_.ContMDiff.associatedBundleGaugeAction {n : ℕ∞} [ContMDiffSMul
     ContMDiff IB (IB.prod 𝓘(ℝ, F)) n
       (fun y ↦ TotalSpace.mk' F y (gaugeAction ℝ F y u (σ y))) :=
   fun x ↦ (hσ x).associatedBundleGaugeAction u
+
+/-- The gauge action `ρ(u)` of a gauge transformation `u` on an associated bundle is a smooth bundle
+endomorphism. -/
+theorem contMDiff_gaugeAction [IsManifold IB ∞ B] [FiniteDimensional ℝ F]
+    [ContMDiffSMul IG 𝓘(ℝ, F) ∞ G F] [FiniteDimensional ℝ EB] [T2Space B]
+    [ContMDiffVectorBundle ∞ F (AssociatedBundle G P F) IB]
+    (u : gaugeGroup G P IB IG) :
+    ContMDiff IB (IB.prod 𝓘(ℝ, F →L[ℝ] F)) ∞ (fun x ↦ TotalSpace.mk' (F →L[ℝ] F)
+      (E := fun x ↦ AssociatedBundle G P F x →L[ℝ] AssociatedBundle G P F x) x
+        (gaugeAction ℝ F x u : AssociatedBundle G P F x →L[ℝ] AssociatedBundle G P F x)) :=
+  (Manifold.contMDiff_hom_iff _).2 fun _ hs ↦ hs.associatedBundleGaugeAction u
 
 end Smooth
 

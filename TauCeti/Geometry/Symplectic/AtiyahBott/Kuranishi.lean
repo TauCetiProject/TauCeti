@@ -37,8 +37,8 @@ stabilizer (`TauCeti.PrincipalBundle.stabilizerMoment`) to the thickening.
 
 ## Main results
 
-* `TauCeti.AssociatedBundle.gaugeCurvature_add_eq_iff_stabilizerMoment_eq_zero`: the zero level of
-  the moment map in the thickening.
+* `smoothFormalAdjoint_eq_zero_and_gaugeCurvature_add_eq_iff_stabilizerMoment`, in the namespace
+  `TauCeti.AssociatedBundle`: the zero level of the moment map in the thickening.
 * `TauCeti.AssociatedBundle.atiyahBottForm_adHarmonicOneFormsEquiv`: the form on `ℋ¹_Θ` is the
   pairing on `H¹_Θ`.
 * `TauCeti.AssociatedBundle.nondegenerate_restrict_atiyahBottForm_adHarmonicOneForms`: it is
@@ -99,7 +99,7 @@ with central curvature on a principal bundle over a closed oriented surface. A c
 in Coulomb gauge relative to `Θ` and has the curvature `F_{Θ + η} = F_Θ` if and only if `η` lies in
 the thickening and the moment map of the stabilizer of `Θ` vanishes at `η`. If `Θ` is flat, these
 are the flat connections in the slice. -/
-theorem gaugeCurvature_add_eq_iff_stabilizerMoment_eq_zero
+theorem smoothFormalAdjoint_eq_zero_and_gaugeCurvature_add_eq_iff_stabilizerMoment
     (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0)
     (hF : ∀ p v z, β ((gaugeCurvature β Θ).val p v) z = 0) (η : adTensorialForms G P IB IG 1) :
     haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
@@ -122,9 +122,8 @@ theorem gaugeCurvature_add_eq_iff_stabilizerMoment_eq_zero
     have h0 := Submodule.disjoint_def.1 (isMetricCompatible_covariantDerivative
       hΘ).disjoint_range_smoothExteriorCovDeriv_ker_smoothExteriorCodifferential _
         ⟨adTensorialOneFormsEquivSection b, by
-          rw [smoothExteriorCovDeriv_adTensorialOneFormsEquivSection hβ hΘ, hb]
-          exact (congrArg toContMDiffSection ((adTensorialFormsEquivAdjointBundleForms G P IB IG
-            2).toLinearMap.map_sub _ _)).trans (sub_toContMDiffSection _ _)⟩ hd
+          rw [smoothExteriorCovDeriv_adTensorialOneFormsEquivSection hβ hΘ, hb,
+            toContMDiffSection_adTensorialFormsEquivAdjointBundleForms_sub]⟩ hd
     have h := EmbeddingLike.injective _ (toContMDiffSection_injective (sub_eq_zero.1 h0))
     simpa using congrArg Subtype.val h
 

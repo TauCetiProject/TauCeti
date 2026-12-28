@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivat
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.Metric
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CovariantDerivative.Coulomb.Kuranishi
+import TauCeti.Geometry.Lie.Tangent.Bracket
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Curvature
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Gauge.FormalAdjoint
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Metric
@@ -76,6 +77,8 @@ attribute [local instance] SmoothBundleForm.normedAddCommGroupOneFormToTwoForm
 
 section Curvature
 
+attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+
 variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [FiniteDimensional ℝ EB]
   {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB}
   {M : Type*} [TopologicalSpace M] [ChartedSpace HB M] [IsManifold IB ∞ M] [T2Space M]
@@ -116,7 +119,6 @@ theorem adTensorialOneFormsEquivSection_mem_kuranishiThickening_iff
   rw [CovariantDerivative.mem_kuranishiThickening,
     smoothExteriorCovDeriv_add_wedgeOneSection_eq hβ hΘ]
 
-include hβ in
 /-- **Gauge transformations preserve the thickenings.** For a gauge transformation `u`, the form
 `Φ_u^* η` lies in the thickening at `Φ_u^* Θ` if and only if `η` lies in the thickening at `Θ`. -/
 theorem gaugePullback_mem_kuranishiThickening_iff
@@ -134,6 +136,7 @@ theorem gaugePullback_mem_kuranishiThickening_iff
   have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
   have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G)
     (hΘ.mpullback_gaugeMap u.property) ⊤
+  have hβ := GroupLieAlgebra.bracketCLM_apply IG G
   -- The residual curvature `F_{Θ + η} - F_Θ` is gauge covariant.
   have hF : adCurvature hβ ((hΘ.mpullback_gaugeMap u.property).add_isAdTensorialForm
         (mem_adTensorialForms.1 (gaugePullback u η).property)) -
@@ -142,14 +145,11 @@ theorem gaugePullback_mem_kuranishiThickening_iff
         (mem_adTensorialForms.1 η.property)) - adCurvature hβ hΘ) := by
     rw [map_sub, ← adCurvature_mpullback_gaugeMap, ← adCurvature_mpullback_gaugeMap]
     simp only [coe_gaugePullback, map_add]
-  -- Instance search for the generic `map_sub` times out here.
-  have hsub (ζ ζ' : adTensorialForms G P IB IG 2) :=
-    (adTensorialFormsEquivAdjointBundleForms G P IB IG 2).toLinearMap.map_sub ζ ζ'
-  simp only [LinearEquiv.coe_toLinearMap] at hsub
   rw [adTensorialOneFormsEquivSection_mem_kuranishiThickening_iff hβ
       (hΘ.mpullback_gaugeMap u.property),
-    adTensorialOneFormsEquivSection_mem_kuranishiThickening_iff hβ hΘ, ← sub_toContMDiffSection,
-    ← sub_toContMDiffSection, ← hsub, ← hsub, hF]
+    adTensorialOneFormsEquivSection_mem_kuranishiThickening_iff hβ hΘ,
+    ← toContMDiffSection_adTensorialFormsEquivAdjointBundleForms_sub,
+    ← toContMDiffSection_adTensorialFormsEquivAdjointBundleForms_sub, hF]
   refine and_congr ?_ ?_
   · simp only [ContMDiffSection.ext_iff, smoothFormalAdjoint_gaugePullback_apply covT hΘ u η,
       ContMDiffSection.coe_zero, Pi.zero_apply, EmbeddingLike.map_eq_zero_iff]
@@ -158,7 +158,6 @@ theorem gaugePullback_mem_kuranishiThickening_iff
       Pi.zero_apply, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, zero_apply,
       EmbeddingLike.map_eq_zero_iff]
 
-include hβ in
 /-- **The thickening is invariant under the stabilizer.** The gauge transformations `u` with
 `Φ_u^* Θ = Θ` preserve the thickening at `Θ`. -/
 theorem gaugePullback_mem_kuranishiThickening_iff_of_mem_gaugeStabilizer
@@ -170,7 +169,7 @@ theorem gaugePullback_mem_kuranishiThickening_iff_of_mem_gaugeStabilizer
       adTensorialOneFormsEquivSection η ∈
         (covariantDerivative (F := AdjointModule IG G) Θ).kuranishiThickening
           (wedgeOneSection ((2⁻¹ : ℝ) • AdjointBundle.lieSection IG G P IB)) covT := by
-  have h := gaugePullback_mem_kuranishiThickening_iff hβ hΘ covT u η
+  have h := gaugePullback_mem_kuranishiThickening_iff hΘ covT u η
   simpa only [mem_gaugeStabilizer_iff.1 hu] using h
 
 end Curvature

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.AtiyahBott.SecondCohomology
-public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer.LieAlgebra
 import TauCeti.Geometry.Symplectic.AtiyahBott.SecondCohomology.Duality
 
 /-!
@@ -36,9 +36,9 @@ when the residual curvature is exact, `F_{Θ + η} - F_Θ = d_Θ b` for some `b`
 * `TauCeti.PrincipalBundle.stabilizerMoment_apply_eq_sub`: `m` is the shifted curvature moment map.
 * `TauCeti.PrincipalBundle.stabilizerMoment_apply_eq_adBracket`:
   `⟨m(η), ξ⟩ = ½ ∫_Σ κ([η ∧ η], ξ)`.
-* `TauCeti.PrincipalBundle.stabilizerMoment_gaugePullback`: equivariance under the stabilizer.
-* `TauCeti.PrincipalBundle.hasDerivAt_gaugePullback_inv_mulInvariantExp_smul`: the infinitesimal
-  action of `ξ ∈ H⁰_Θ` on `η` is `-d_{Θ + η} ξ`.
+* `TauCeti.PrincipalBundle.stabilizerMoment_gaugePullback`,
+  `TauCeti.PrincipalBundle.stabilizerMoment_gaugePullback_of_mem_gaugeStabilizer`: covariance under
+  gauge transformations, and equivariance under the stabilizer.
 * `TauCeti.PrincipalBundle.hasDerivAt_stabilizerMoment_add_smul`: the moment map equation.
 * `TauCeti.PrincipalBundle.stabilizerMoment_eq_zero_iff`: the zero level.
 
@@ -74,46 +74,6 @@ variable {B G : Type*}
   [IB.Boundaryless] [IG.Boundaryless] [FiniteDimensional ℝ EG]
   {β : EG →L[ℝ] EG →L[ℝ] EG} (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
   {Θ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} (hΘ : IsConnectionForm Θ)
-
-/-! ### The infinitesimal action of the stabilizer -/
-
-omit [IB.Boundaryless] in
-/-- **The infinitesimal action of the stabilizer on one-forms.** Let `ξ` be a parallel section of
-`ad P`, so that the gauge transformations `g_t = exp(t ξ)` fix the connection form `Θ`. With the
-left convention `g · η = Φ_(g⁻¹)^* η`, they move a tensorial one-form `η` with velocity
-`-d_{Θ + η} ξ` at `t = 0`, the infinitesimal gauge action of `ξ` at the connection `Θ + η`. -/
-theorem hasDerivAt_gaugePullback_inv_mulInvariantExp_smul [T2Space G]
-    (η : adTensorialForms G P IB IG 1) (ξ : LinearMap.ker (adCovariantDeriv hβ hΘ))
-    (x : ManifoldTotalSpace G P) (v : TangentSpace (IB.prod IG) x) :
-    HasDerivAt (fun t : ℝ ↦ (SmoothForm.mpullback
-        (gaugeMap fun y ↦ (mulInvariantExp (I := IG) (G := G)
-          (t • (ξ : adTensorialForms G P IB IG 0).val.val y 0 : GroupLieAlgebra IG G))⁻¹)
-        (contMDiff_gaugeMap (t • (ξ : adTensorialForms G P IB IG
-          0).val).contMDiff_apply_zero.mulInvariantExp.inv) (η : SmoothForm _ _ EG 1)).val x ![v])
-      (-(adCovariantDeriv hβ (hΘ.add_isAdTensorialForm (mem_adTensorialForms.1 η.property))
-        (ξ : adTensorialForms G P IB IG 0)).val.val x ![v]) 0 := by
-  have h₁ := hasDerivAt_mpullback_gaugeMap_inv_mulInvariantExp_smul hβ
-    (hΘ.add_isAdTensorialForm (mem_adTensorialForms.1 η.property))
-    (ξ : adTensorialForms G P IB IG 0).val x v
-  have h₀ := hasDerivAt_mpullback_gaugeMap_inv_mulInvariantExp_smul hβ hΘ
-    (ξ : adTensorialForms G P IB IG 0).val x v
-  have hξ := (mem_ker_adCovariantDeriv_iff hβ hΘ).1 ξ.property
-  convert h₁.sub h₀ using 1
-  · funext t
-    simp
-  · rw [hξ]
-    simp
-
-omit [IB.Boundaryless] in
-/-- The stabilizer of a connection form `Θ` preserves the space `H⁰_Θ` of parallel sections of
-`ad P`. -/
-theorem gaugePullback_mem_ker_adCovariantDeriv_of_mem_gaugeStabilizer {u : gaugeGroup G P IB IG}
-    (hu : u ∈ gaugeStabilizer Θ) {ξ : adTensorialForms G P IB IG 0}
-    (hξ : ξ ∈ LinearMap.ker (adCovariantDeriv hβ hΘ)) :
-    gaugePullback u ξ ∈ LinearMap.ker (adCovariantDeriv hβ hΘ) := by
-  have h := gaugePullback_mem_ker_adCovariantDeriv hβ hΘ u hξ
-  rw [mem_ker_adCovariantDeriv_iff] at h ⊢
-  rwa [mem_gaugeStabilizer_iff.1 hu] at h
 
 section Surface
 
@@ -179,13 +139,14 @@ theorem stabilizerMoment_smul (t : ℝ) (η : adTensorialForms G P IB IG 1) :
 theorem stabilizerMoment_zero : stabilizerMoment hβ hΘ hκ o hκs 0 = 0 := by
   simpa using stabilizerMoment_smul hβ hΘ hκ o hκs 0 0
 
-/-- **Equivariance.** For a gauge transformation `u` in the stabilizer of `Θ`,
-`⟨m(Φ_u^* η), Φ_u^* ξ⟩ = ⟨m(η), ξ⟩`. -/
-theorem stabilizerMoment_gaugePullback {u : gaugeGroup G P IB IG} (hu : u ∈ gaugeStabilizer Θ)
+/-- **Gauge covariance.** For a gauge transformation `u`, the moment map of the stabilizer of
+`Φ_u^* Θ` satisfies `⟨m(Φ_u^* η), Φ_u^* ξ⟩ = ⟨m(η), ξ⟩`, with `m(η)` that of the stabilizer of
+`Θ`. -/
+theorem stabilizerMoment_gaugePullback (u : gaugeGroup G P IB IG)
     (η : adTensorialForms G P IB IG 1) (ξ : LinearMap.ker (adCovariantDeriv hβ hΘ)) :
-    stabilizerMoment hβ hΘ hκ o hκs (gaugePullback u η)
+    stabilizerMoment hβ (hΘ.mpullback_gaugeMap u.property) hκ o hκs (gaugePullback u η)
         ⟨gaugePullback u (ξ : adTensorialForms G P IB IG 0),
-          gaugePullback_mem_ker_adCovariantDeriv_of_mem_gaugeStabilizer hβ hΘ hu ξ.property⟩ =
+          gaugePullback_mem_ker_adCovariantDeriv hβ hΘ u ξ.property⟩ =
       stabilizerMoment hβ hΘ hκ o hκs η ξ := by
   have h : adBracket hβ (gaugePullback u η) (gaugePullback u η) =
       gaugePullback u (adBracket hβ η η) :=
@@ -194,12 +155,35 @@ theorem stabilizerMoment_gaugePullback {u : gaugeGroup G P IB IG} (hu : u ∈ ga
   rw [stabilizerMoment_apply_eq_adBracket, stabilizerMoment_apply_eq_adBracket, h,
     adPairing_gaugePullback]
 
+/-- **Equivariance.** For a gauge transformation `u` in the stabilizer of `Θ`,
+`⟨m(Φ_u^* η), Φ_u^* ξ⟩ = ⟨m(η), ξ⟩`. -/
+theorem stabilizerMoment_gaugePullback_of_mem_gaugeStabilizer {u : gaugeGroup G P IB IG}
+    (hu : u ∈ gaugeStabilizer Θ) (η : adTensorialForms G P IB IG 1)
+    (ξ : LinearMap.ker (adCovariantDeriv hβ hΘ)) :
+    stabilizerMoment hβ hΘ hκ o hκs (gaugePullback u η)
+        ⟨gaugePullback u (ξ : adTensorialForms G P IB IG 0),
+          gaugePullback_mem_ker_adCovariantDeriv_of_mem_gaugeStabilizer hβ hΘ hu ξ.property⟩ =
+      stabilizerMoment hβ hΘ hκ o hκs η ξ := by
+  -- Replace the connection form `Φ_u^* Θ` of the general statement by the equal form `Θ`.
+  have key : ∀ (Θ' : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1)
+      (_ : SmoothForm.mpullback (gaugeMap u)
+        (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup u.property)) Θ = Θ')
+      (hΘ' : IsConnectionForm Θ')
+      (hξ : gaugePullback u (ξ : adTensorialForms G P IB IG 0) ∈
+        LinearMap.ker (adCovariantDeriv hβ hΘ')),
+      stabilizerMoment hβ hΘ' hκ o hκs (gaugePullback u η) ⟨_, hξ⟩ =
+        stabilizerMoment hβ hΘ hκ o hκs η ξ := by
+    rintro _ rfl _ _
+    exact stabilizerMoment_gaugePullback hβ hΘ hκ o hκs u η ξ
+  exact key Θ (mem_gaugeStabilizer_iff.1 hu) hΘ _
+
 /-! ### The moment map equation -/
 
 /-- **The moment map equation** `ι_(ξ_η) Ω = d⟨m, ξ⟩`, in directional form: at a tensorial one-form
 `η` and in the direction `b`, the derivative of `⟨m, ξ⟩` is `Ω(ξ_η, b)`, where `ξ_η = -d_{Θ + η} ξ`
 is the infinitesimal action of the parallel section `ξ` at `η`
-(`TauCeti.PrincipalBundle.hasDerivAt_gaugePullback_inv_mulInvariantExp_smul`). -/
+(`hasDerivAt_mpullback_gaugeMap_inv_mulInvariantExp_smul_of_mem_ker_adCovariantDeriv`, in the
+namespace `TauCeti.PrincipalBundle`). -/
 theorem hasDerivAt_stabilizerMoment_add_smul (η b : adTensorialForms G P IB IG 1)
     (ξ : LinearMap.ker (adCovariantDeriv hβ hΘ)) :
     HasDerivAt (fun t : ℝ ↦ stabilizerMoment hβ hΘ hκ o hκs (η + t • b) ξ)
