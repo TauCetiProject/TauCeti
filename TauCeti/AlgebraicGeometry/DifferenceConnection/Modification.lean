@@ -155,7 +155,7 @@ variable {A} {B C : RationalDifferenceConnection σ}
 
 /-- The rational comparison extends to a unique regular horizontal
 map exactly when the first lattice lies in the second at every point. -/
-theorem existsUnique_map_eq_symm_trans_iff_forall_modifiedLattice_le :
+theorem existsUnique_toWithRationalHom_map_eq_symm_trans_iff_forall_modifiedLattice_le :
     (∃! φ : B ⟶ C, (toWithRationalHom σ).map φ = (e.symm ≪≫ f).hom) ↔
       ∀ p : X, modifiedLattice (fiberIso e) p ≤
         modifiedLattice (fiberIso f) p := by
@@ -166,7 +166,7 @@ theorem existsUnique_map_eq_symm_trans_iff_forall_modifiedLattice_le :
 
 /-- The rational comparison extends to a unique regular horizontal
 isomorphism exactly when the lattices agree at every point. -/
-theorem existsUnique_mapIso_eq_symm_trans_iff_forall_modifiedLattice_eq :
+theorem existsUnique_toWithRationalHom_mapIso_eq_symm_trans_iff_forall_modifiedLattice_eq :
     (∃! φ : B ≅ C, (toWithRationalHom σ).mapIso φ = e.symm ≪≫ f) ↔
       ∀ p : X, modifiedLattice (fiberIso e) p =
         modifiedLattice (fiberIso f) p := by
@@ -177,7 +177,8 @@ theorem existsUnique_mapIso_eq_symm_trans_iff_forall_modifiedLattice_eq :
 
 /-- In dimension at most one, the rational comparison extends to a unique regular horizontal
 map exactly when the first lattice lies in the second at every codimension-one point. -/
-theorem existsUnique_map_eq_symm_trans_iff_forall_codimensionOnePoint_modifiedLattice_le
+theorem
+  existsUnique_toWithRationalHom_map_eq_trans_iff_forall_codimensionOnePoint_modifiedLattice_le
     (hX : ∀ y : X, Order.coheight y ≤ 1) :
     (∃! φ : B ⟶ C, (toWithRationalHom σ).map φ = (e.symm ≪≫ f).hom) ↔
       ∀ p : CodimensionOnePoint X, modifiedLattice (fiberIso e) p ≤
@@ -189,7 +190,8 @@ theorem existsUnique_map_eq_symm_trans_iff_forall_codimensionOnePoint_modifiedLa
 
 /-- In dimension at most one, the rational comparison extends to a unique regular horizontal
 isomorphism exactly when the lattices agree at every codimension-one point. -/
-theorem existsUnique_mapIso_eq_symm_trans_iff_forall_codimensionOnePoint_modifiedLattice_eq
+theorem
+  existsUnique_toWithRationalHom_mapIso_eq_trans_iff_forall_codimensionOnePoint_modifiedLattice_eq
     (hX : ∀ y : X, Order.coheight y ≤ 1) :
     (∃! φ : B ≅ C, (toWithRationalHom σ).mapIso φ = e.symm ≪≫ f) ↔
       ∀ p : CodimensionOnePoint X, modifiedLattice (fiberIso e) p =
@@ -208,7 +210,7 @@ theorem existsUnique_toWithRationalHom_mapIso_eq_iff_forall_modifiedLattice_eq
     (∃! φ : E.modify g ≅ E.modify h,
       (toWithRationalHom σ).mapIso φ = (E.modifyIso g).symm ≪≫ E.modifyIso h) ↔
       ∀ x : X, modifiedLattice g x = modifiedLattice h x := by
-  rw [existsUnique_mapIso_eq_symm_trans_iff_forall_modifiedLattice_eq,
+  rw [existsUnique_toWithRationalHom_mapIso_eq_symm_trans_iff_forall_modifiedLattice_eq,
     fiberIso_modifyIso, fiberIso_modifyIso]
   -- The underlying bundles of the two modifications reduce to F and H.
   rfl
@@ -221,7 +223,9 @@ theorem existsUnique_toWithRationalHom_mapIso_eq_iff_forall_codimensionOnePoint_
     (∃! φ : E.modify g ≅ E.modify h,
       (toWithRationalHom σ).mapIso φ = (E.modifyIso g).symm ≪≫ E.modifyIso h) ↔
       ∀ p : CodimensionOnePoint X, modifiedLattice g p = modifiedLattice h p := by
-  rw [existsUnique_mapIso_eq_symm_trans_iff_forall_codimensionOnePoint_modifiedLattice_eq _ _ hX,
+  rw [
+    existsUnique_toWithRationalHom_mapIso_eq_trans_iff_forall_codimensionOnePoint_modifiedLattice_eq
+      _ _ hX,
     fiberIso_modifyIso, fiberIso_modifyIso]
   -- The underlying bundles of the two modifications reduce to F and H.
   rfl

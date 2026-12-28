@@ -380,11 +380,12 @@ theorem exists_forall_codimensionOnePoint_modifiedLattice_eq_iff [NoetherianSpac
   classical
   let M (x : X) := if hx : Order.coheight x = 1 then L ⟨x, hx⟩ else E.localLattice x
   have hm (p : CodimensionOnePoint X) : M p = L p := dite_eq_left p.property
+  have hm' (x : X) (hx : Order.coheight x ≠ 1) : M x = E.localLattice x := dite_eq_right hx
   have hM (x : X) : Module.Free (X.stalkSubring x) (M x) ∧ (M x).IsFullLattice X.functionField := by
-    by_cases hx : Order.coheight x = 1
-    · rw [hm ⟨x, hx⟩]
-      exact ⟨hf ⟨x, hx⟩, hl ⟨x, hx⟩⟩
-    · rw [show M x = _ from dite_eq_right hx]
+    by_cases hcod : Order.coheight x = 1
+    · rw [hm ⟨x, hcod⟩]
+      exact ⟨hf ⟨x, hcod⟩, hl ⟨x, hcod⟩⟩
+    · rw [hm' x hcod]
       exact ⟨inferInstance, inferInstance⟩
   have : ∀ x : X, Module.Free (X.stalkSubring x) (M x) := fun x ↦ (hM x).1
   have : ∀ x : X, (M x).IsFullLattice X.functionField := fun x ↦ (hM x).2
@@ -393,11 +394,10 @@ theorem exists_forall_codimensionOnePoint_modifiedLattice_eq_iff [NoetherianSpac
     (LinearEquiv.refl _ _) hX (by
       filter_upwards [hs.compl_mem_cofinite] with x hx
       rw [modelLattice_refl]
-      unfold M
-      split
-      · rename_i hcod
+      by_cases hcod : Order.coheight x = 1
+      · rw [hm ⟨x, hcod⟩]
         exact of_not_not fun hn ↦ hx ⟨⟨x, hcod⟩, hn, rfl⟩
-      · rfl)
+      · rw [hm' x hcod])
   refine ⟨F, ((finiteProjectiveModules _).isoMk f.toModuleIso).symm, fun p ↦ ?_⟩
   rw [modifiedLattice_def, Iso.symm_inv, ModuleCat.fullSubcategory_isoMk_restrictScalars,
     ← modelLattice_def, hF, hm]
