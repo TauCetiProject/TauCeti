@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.ExpIntegral.SinCosIntegral.Basic
-public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Continuation
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 import TauCeti.Analysis.Complex.PoleSeries
-import TauCeti.Analysis.SpecialFunctions.Complex.Log.QuarterTurn
+import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.ExpIntegral.SinCosIntegral.Series
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
 # Generalized sine and cosine integrals
@@ -168,12 +168,15 @@ theorem generalizedCosIntegralTail_add_I_mul_generalizedSinIntegralTail_of_neg_p
     (a : ℂ) {z : ℂ} (hz : z ≠ 0) (harg : -(π / 2) < arg z) :
     generalizedCosIntegralTail a z + I * generalizedSinIntegralTail a z =
       cexp (π * I * a / 2) * upperIncompleteGamma a (-I * z) := by
-  have him : (Complex.log z - π / 2 * I).im = arg z - π / 2 := by simp [log_im]
-  have hw : |(Complex.log z - π / 2 * I).im| < π := by
-    rw [him, abs_lt]
-    constructor <;> linarith [arg_le_pi z, Real.pi_pos]
+  have hlog := log_neg_I_mul hz harg
+  have hw : -I * z ∈ slitPlane := by
+    refine mem_slitPlane_iff_arg.mpr ⟨?_, mul_ne_zero (neg_ne_zero.2 I_ne_zero) hz⟩
+    have him := congrArg Complex.im hlog
+    simp [log_im] at him
+    rw [neg_mul]
+    linarith [arg_le_pi z, Real.pi_pos]
   rw [generalizedCosIntegralTail_add_I_mul_generalizedSinIntegralTail, pi_mul_I_div_two,
-    upperIncompleteGammaLog_eq_upperIncompleteGamma_exp a hw, exp_log_sub_pi_div_two_mul_I hz]
+    ← hlog, upperIncompleteGammaLog_log hw]
 
 /-- **DLMF 8.21.1** with the principal `Γ(a, iz)`, lower sign:
 `ci(a, z) − i si(a, z) = e^{−πia/2} Γ(a, iz)` for `z ≠ 0` with `arg z < π/2`. -/
@@ -181,12 +184,14 @@ theorem generalizedCosIntegralTail_sub_I_mul_generalizedSinIntegralTail_of_arg_l
     (a : ℂ) {z : ℂ} (hz : z ≠ 0) (harg : arg z < π / 2) :
     generalizedCosIntegralTail a z - I * generalizedSinIntegralTail a z =
       cexp (-(π * I * a / 2)) * upperIncompleteGamma a (I * z) := by
-  have him : (Complex.log z + π / 2 * I).im = arg z + π / 2 := by simp [log_im]
-  have hw : |(Complex.log z + π / 2 * I).im| < π := by
-    rw [him, abs_lt]
-    constructor <;> linarith [neg_pi_lt_arg z, Real.pi_pos]
+  have hlog := log_I_mul hz harg.le
+  have hw : I * z ∈ slitPlane := by
+    refine mem_slitPlane_iff_arg.mpr ⟨?_, mul_ne_zero I_ne_zero hz⟩
+    have him := congrArg Complex.im hlog
+    simp [log_im] at him
+    linarith [neg_pi_lt_arg z, Real.pi_pos]
   rw [generalizedCosIntegralTail_sub_I_mul_generalizedSinIntegralTail, pi_mul_I_div_two,
-    upperIncompleteGammaLog_eq_upperIncompleteGamma_exp a hw, exp_log_add_pi_div_two_mul_I hz]
+    ← hlog, upperIncompleteGammaLog_log hw]
 
 /-! ### The power series as series of simple poles in the order -/
 
@@ -231,13 +236,15 @@ private theorem cos_term_eq (a z : ℂ) (k : ℕ) :
   push_cast
   ring
 
-private theorem summable_sin_series (a z : ℂ) :
+/-- The series defining the generalized sine integral (DLMF 8.21.14) converges. -/
+theorem summable_generalizedSinIntegral_series (a z : ℂ) :
     Summable fun k : ℕ ↦
       (-1 : ℂ) ^ k * z ^ (2 * k + 1) / ((2 * k + a + 1) * ((2 * k + 1)! : ℂ)) := by
   obtain ⟨hc, hp⟩ := summable_coeff_and_tendsto inj_two_mul_add_one z
   simpa only [sin_term_eq] using (summable_div_add_iff hp a).2 hc
 
-private theorem summable_cos_series (a z : ℂ) :
+/-- The series defining the generalized cosine integral (DLMF 8.21.15) converges. -/
+theorem summable_generalizedCosIntegral_series (a z : ℂ) :
     Summable fun k : ℕ ↦ (-1 : ℂ) ^ k * z ^ (2 * k) / ((2 * k + a) * ((2 * k)! : ℂ)) := by
   obtain ⟨hc, hp⟩ := summable_coeff_and_tendsto inj_two_mul z
   simpa only [cos_term_eq] using (summable_div_add_iff hp a).2 hc
@@ -249,8 +256,8 @@ private theorem tendsto_mul_cpow_mul_tsum {f : ℕ → ℕ} (hf : Function.Injec
     Tendsto (fun a ↦ (a + f n) * (z ^ a * ∑' k, (-1 : ℂ) ^ k * z ^ f k / ((f k)! : ℂ) / (a + f k)))
       (𝓝[≠] (-(f n : ℂ))) (𝓝 ((-1) ^ n / (f n)!)) := by
   obtain ⟨hc, hp⟩ := summable_coeff_and_tendsto hf z
-  have hres := tendsto_mul_tsum_div_add hc hp (k₀ := n) fun k hk ↦
-    hf (Nat.cast_injective hk)
+  have hres := tendsto_mul_tsum_div_add hc hp (k₀ := n) fun _ hk hne ↦
+    absurd (hf (Nat.cast_injective hk)) hne
   have hpow := ((differentiable_fun_id.const_cpow (.inl hz)).continuous.tendsto
     (-(f n : ℂ))).mono_left (nhdsWithin_le_nhds (s := {-(f n : ℂ)}ᶜ))
   have hval : ((-1) ^ n / (f n)! : ℂ) = z ^ (-(f n : ℂ)) * ((-1) ^ n * z ^ f n / (f n)!) := by
@@ -270,12 +277,13 @@ private theorem generalizedCosIntegral_add_mul_generalizedSinIntegral {s : ℂ} 
   let f : ℕ → ℂ := fun k ↦ (s * z) ^ k / ((k ! : ℂ) * (a + k))
   have h := (hasSum_tricomiIncompleteGamma_of_ne_neg_natCast ha (-(s * z))).mul_left (Gamma a)
   simp only [← mul_assoc, mul_inv_cancel₀ (Gamma_ne_zero ha), one_mul, neg_neg] at h
-  have he : HasSum (fun k ↦ f (2 * k)) _ := (summable_cos_series a z).hasSum.congr_fun fun k ↦ by
-    simp only [f, mul_pow, pow_mul, hs]
-    push_cast
-    ring
+  have he : HasSum (fun k ↦ f (2 * k)) _ :=
+    (summable_generalizedCosIntegral_series a z).hasSum.congr_fun fun k ↦ by
+      simp only [f, mul_pow, pow_mul, hs]
+      push_cast
+      ring
   have ho : HasSum (fun k ↦ f (2 * k + 1)) _ :=
-    ((summable_sin_series a z).hasSum.mul_left s).congr_fun fun k ↦ by
+    ((summable_generalizedSinIntegral_series a z).hasSum.mul_left s).congr_fun fun k ↦ by
       simp only [f, mul_pow, pow_succ, pow_mul, hs]
       push_cast
       ring
@@ -300,13 +308,23 @@ theorem generalizedCosIntegral_sub_I_mul_generalizedSinIntegral {a : ℂ} (ha : 
   rw [sub_eq_add_neg, ← neg_mul, generalizedCosIntegral_add_mul_generalizedSinIntegral
     (by rw [neg_sq, I_sq]) ha, neg_mul, neg_neg]
 
-/-- At `z = 0` both sides of DLMF 8.21.2 vanish. -/
-private theorem generalizedCosIntegral_add_mul_generalizedSinIntegral_zero_right {a s c w : ℂ} :
-    generalizedCosIntegral a 0 + s * generalizedSinIntegral a 0 =
-      c * lowerIncompleteGamma a (w * 0) := by
+/-- The generalized sine integral vanishes at zero for every order. -/
+@[simp]
+theorem generalizedSinIntegral_zero_right (a : ℂ) : generalizedSinIntegral a 0 = 0 := by
+  simp [generalizedSinIntegral_def]
+
+/-- The generalized cosine integral vanishes at zero, including at order zero. -/
+@[simp]
+theorem generalizedCosIntegral_zero_right (a : ℂ) : generalizedCosIntegral a 0 = 0 := by
   rw [generalizedCosIntegral_def, tsum_eq_single 0 fun k hk ↦ by simp [hk]]
-  rcases eq_or_ne a 0 with rfl | ha <;>
-    simp [*, generalizedSinIntegral_def, lowerIncompleteGamma_zero_right]
+  rcases eq_or_ne a 0 with rfl | ha <;> simp [*]
+
+private theorem lowerIncompleteGamma_mul_of_arg {a w z t : ℂ}
+    (harg : arg w + arg z ∈ Set.Ioc (-π) π) (hw : w ^ a = cexp (-t)) :
+    Gamma a * z ^ a * tricomiIncompleteGamma a (w * z) =
+      cexp t * lowerIncompleteGamma a (w * z) := by
+  rw [lowerIncompleteGamma_def, regularizedGamma_def, Complex.mul_cpow harg, hw, Complex.exp_neg]
+  field_simp
 
 /-- **DLMF 8.21.2** with the principal `γ(a, −iz)`, upper sign:
 `Ci(a, z) + i Si(a, z) = e^{πia/2} γ(a, −iz)` for `a ∉ −ℕ` and `−π/2 < arg z`. -/
@@ -314,17 +332,12 @@ theorem generalizedCosIntegral_add_I_mul_generalizedSinIntegral_of_neg_pi_div_tw
     (ha : ∀ n : ℕ, a ≠ -n) {z : ℂ} (harg : -(π / 2) < arg z) :
     generalizedCosIntegral a z + I * generalizedSinIntegral a z =
       cexp (π * I * a / 2) * lowerIncompleteGamma a (-I * z) := by
-  rcases eq_or_ne z 0 with rfl | hz
-  · exact generalizedCosIntegral_add_mul_generalizedSinIntegral_zero_right
-  have h := cpow_eq_exp_mul_cpow_of_log_eq (t := -(π / 2 * I))
-    (mul_ne_zero (neg_ne_zero.2 I_ne_zero) hz) hz
-    (by rw [log_neg_I_mul hz harg, sub_eq_add_neg]) a
-  have he : cexp (π * I * a / 2) * cexp (-(π / 2 * I) * a) = 1 := by
-    rw [← Complex.exp_add, ← Complex.exp_zero]
+  rw [generalizedCosIntegral_add_I_mul_generalizedSinIntegral ha]
+  apply lowerIncompleteGamma_mul_of_arg
+  · rw [arg_neg_I]
+    constructor <;> linarith [neg_pi_lt_arg z, arg_le_pi z, Real.pi_pos]
+  · rw [neg_I_cpow]
     ring_nf
-  rw [generalizedCosIntegral_add_I_mul_generalizedSinIntegral ha, lowerIncompleteGamma_def,
-    regularizedGamma_def, h]
-  linear_combination (-(Gamma a * z ^ a * tricomiIncompleteGamma a (-I * z))) * he
 
 /-- **DLMF 8.21.2** with the principal `γ(a, iz)`, lower sign:
 `Ci(a, z) − i Si(a, z) = e^{−πia/2} γ(a, iz)` for `a ∉ −ℕ` and `arg z ≤ π/2`. -/
@@ -332,17 +345,12 @@ theorem generalizedCosIntegral_sub_I_mul_generalizedSinIntegral_of_arg_le_pi_div
     (ha : ∀ n : ℕ, a ≠ -n) {z : ℂ} (harg : arg z ≤ π / 2) :
     generalizedCosIntegral a z - I * generalizedSinIntegral a z =
       cexp (-(π * I * a / 2)) * lowerIncompleteGamma a (I * z) := by
-  rcases eq_or_ne z 0 with rfl | hz
-  · rw [sub_eq_add_neg, ← neg_mul]
-    exact generalizedCosIntegral_add_mul_generalizedSinIntegral_zero_right
-  have h := cpow_eq_exp_mul_cpow_of_log_eq (t := π / 2 * I) (mul_ne_zero I_ne_zero hz) hz
-    (log_I_mul hz harg) a
-  have he : cexp (-(π * I * a / 2)) * cexp (π / 2 * I * a) = 1 := by
-    rw [← Complex.exp_add, ← Complex.exp_zero]
+  rw [generalizedCosIntegral_sub_I_mul_generalizedSinIntegral ha]
+  apply lowerIncompleteGamma_mul_of_arg
+  · rw [arg_I]
+    constructor <;> linarith [neg_pi_lt_arg z, arg_le_pi z, Real.pi_pos]
+  · rw [I_cpow]
     ring_nf
-  rw [generalizedCosIntegral_sub_I_mul_generalizedSinIntegral ha, lowerIncompleteGamma_def,
-    regularizedGamma_def, h]
-  linear_combination (-(Gamma a * z ^ a * tricomiIncompleteGamma a (I * z))) * he
 
 /-! ### Analyticity in the order -/
 
@@ -367,8 +375,8 @@ theorem analyticAt_generalizedSinIntegral_left (z : ℂ) {a : ℂ}
     (ha : ∀ n : ℕ, a ≠ -(2 * n + 1)) :
     AnalyticAt ℂ (fun b ↦ generalizedSinIntegral b z) a := by
   rcases eq_or_ne z 0 with rfl | hz
-  · -- `Si(·, 0)` vanishes identically
-    simpa [generalizedSinIntegral_def] using analyticAt_const (v := (0 : ℂ))
+  · simp only [generalizedSinIntegral_zero_right]
+    exact analyticAt_const
   simp only [generalizedSinIntegral_def, sin_term_eq]
   exact ((differentiable_fun_id.const_cpow (.inl hz)).analyticAt a).mul
     (analyticAt_tsum_div_add (summable_coeff_and_tendsto inj_two_mul_add_one z).2
@@ -378,11 +386,8 @@ theorem analyticAt_generalizedSinIntegral_left (z : ℂ) {a : ℂ}
 theorem analyticAt_generalizedCosIntegral_left (z : ℂ) {a : ℂ} (ha : ∀ n : ℕ, a ≠ -(2 * n)) :
     AnalyticAt ℂ (fun b ↦ generalizedCosIntegral b z) a := by
   rcases eq_or_ne z 0 with rfl | hz
-  · -- `Ci(·, 0)` vanishes identically: only the term `k = 0` of the series survives
-    have h (b : ℂ) : generalizedCosIntegral b 0 = 0 := by
-      rw [generalizedCosIntegral_def, tsum_eq_single 0 fun k hk ↦ by simp [hk]]
-      rcases eq_or_ne b 0 with rfl | hb <;> simp [*]
-    simpa [h] using analyticAt_const (v := (0 : ℂ))
+  · simp only [generalizedCosIntegral_zero_right]
+    exact analyticAt_const
   simp only [generalizedCosIntegral_def, cos_term_eq]
   exact ((differentiable_fun_id.const_cpow (.inl hz)).analyticAt a).mul
     (analyticAt_tsum_div_add (summable_coeff_and_tendsto inj_two_mul z).2
@@ -435,45 +440,56 @@ theorem generalizedCosIntegral_one_left (z : ℂ) : generalizedCosIntegral 1 z =
   field_simp
   ring
 
+private theorem rotatedGamma_one {z : ℂ} (hz : z ≠ 0) :
+    upperIncompleteGammaLog 1 (Complex.log z - π / 2 * I) = cexp (I * z) ∧
+    upperIncompleteGammaLog 1 (Complex.log z + π / 2 * I) = cexp (-(I * z)) := by
+  simp only [upperIncompleteGammaLog_one_left, exp_log_sub_pi_div_two_mul_I hz,
+    exp_log_add_pi_div_two_mul_I hz, neg_mul, neg_neg, and_self]
+
 /-- `si(1, z) = cos z` for `z ≠ 0`. -/
+@[simp]
 theorem generalizedSinIntegralTail_one_left {z : ℂ} (hz : z ≠ 0) :
     generalizedSinIntegralTail 1 z = Complex.cos z := by
-  rw [generalizedSinIntegralTail_def, upperIncompleteGammaLog_one_left,
-    upperIncompleteGammaLog_one_left, mul_one, pi_mul_I_div_two, exp_log_sub_pi_div_two_mul_I hz,
-    exp_log_add_pi_div_two_mul_I hz, Complex.exp_neg (π / 2 * I), exp_pi_div_two_mul_I, inv_I,
-    Complex.cos, div_eq_div_iff (mul_ne_zero two_ne_zero I_ne_zero) two_ne_zero]
+  obtain ⟨hm, hp⟩ := rotatedGamma_one hz
+  simp only [generalizedSinIntegralTail_def, mul_one, pi_mul_I_div_two, hm, hp,
+    Complex.exp_neg (π / 2 * I), exp_pi_div_two_mul_I, inv_I, Complex.cos]
+  rw [div_eq_div_iff (mul_ne_zero two_ne_zero I_ne_zero) two_ne_zero]
   ring_nf
 
 /-- `ci(1, z) = −sin z` for `z ≠ 0`. -/
+@[simp]
 theorem generalizedCosIntegralTail_one_left {z : ℂ} (hz : z ≠ 0) :
     generalizedCosIntegralTail 1 z = -Complex.sin z := by
-  rw [generalizedCosIntegralTail_def, upperIncompleteGammaLog_one_left,
-    upperIncompleteGammaLog_one_left, mul_one, pi_mul_I_div_two, exp_log_sub_pi_div_two_mul_I hz,
-    exp_log_add_pi_div_two_mul_I hz, Complex.exp_neg (π / 2 * I), exp_pi_div_two_mul_I, inv_I,
-    Complex.sin]
+  obtain ⟨hm, hp⟩ := rotatedGamma_one hz
+  simp only [generalizedCosIntegralTail_def, mul_one, pi_mul_I_div_two, hm, hp,
+    Complex.exp_neg (π / 2 * I), exp_pi_div_two_mul_I, inv_I, Complex.sin]
   ring_nf
 
+private theorem rotatedGamma_zero {z : ℂ} (hz : z ≠ 0) :
+    upperIncompleteGammaLog 0 (Complex.log z - π / 2 * I) =
+      expIntegralEin (-I * z) - (Complex.log z - π / 2 * I) - Real.eulerMascheroniConstant ∧
+    upperIncompleteGammaLog 0 (Complex.log z + π / 2 * I) =
+      expIntegralEin (I * z) - (Complex.log z + π / 2 * I) - Real.eulerMascheroniConstant := by
+  simp only [← expIntegralELog_one_left, expIntegralELog_one, exp_log_sub_pi_div_two_mul_I hz,
+    exp_log_add_pi_div_two_mul_I hz, and_self]
+
 /-- `si(0, z) = −si(z)` for `z ≠ 0`, where `si(z) = Si(z) − π/2` is `TauCeti.sinIntegralTail`. -/
+@[simp]
 theorem generalizedSinIntegralTail_zero_left {z : ℂ} (hz : z ≠ 0) :
     generalizedSinIntegralTail 0 z = -sinIntegralTail z := by
-  -- `Γ(0, e^w) = Ein(e^w) − w − γ` on the logarithmic plane (DLMF 6.4.1)
-  rw [generalizedSinIntegralTail_def, sinIntegralTail_def, sinIntegral_eq_expIntegralEin,
-    ← expIntegralELog_one_left, ← expIntegralELog_one_left, expIntegralELog_one,
-    expIntegralELog_one, pi_mul_I_div_two, exp_log_sub_pi_div_two_mul_I hz,
-    exp_log_add_pi_div_two_mul_I hz]
-  simp only [mul_zero, zero_div, neg_zero, Complex.exp_zero, one_mul]
+  obtain ⟨hm, hp⟩ := rotatedGamma_zero hz
+  simp only [generalizedSinIntegralTail_def, sinIntegralTail_def, sinIntegral_eq_expIntegralEin,
+    pi_mul_I_div_two, hm, hp, mul_zero, zero_div, neg_zero, Complex.exp_zero, one_mul]
   field_simp
   ring
 
 /-- `ci(0, z) = −Ci(z)` for `z ≠ 0`. -/
+@[simp]
 theorem generalizedCosIntegralTail_zero_left {z : ℂ} (hz : z ≠ 0) :
     generalizedCosIntegralTail 0 z = -cosIntegral z := by
-  -- `Γ(0, e^w) = Ein(e^w) − w − γ` on the logarithmic plane (DLMF 6.4.1)
-  rw [generalizedCosIntegralTail_def, cosIntegral_def, cosIntegralCin_eq_expIntegralEin,
-    ← expIntegralELog_one_left, ← expIntegralELog_one_left, expIntegralELog_one,
-    expIntegralELog_one, pi_mul_I_div_two, exp_log_sub_pi_div_two_mul_I hz,
-    exp_log_add_pi_div_two_mul_I hz]
-  simp only [mul_zero, zero_div, neg_zero, Complex.exp_zero, one_mul]
+  obtain ⟨hm, hp⟩ := rotatedGamma_zero hz
+  simp only [generalizedCosIntegralTail_def, cosIntegral_def, cosIntegralCin_eq_expIntegralEin,
+    pi_mul_I_div_two, hm, hp, mul_zero, zero_div, neg_zero, Complex.exp_zero, one_mul]
   ring
 
 end TauCeti
