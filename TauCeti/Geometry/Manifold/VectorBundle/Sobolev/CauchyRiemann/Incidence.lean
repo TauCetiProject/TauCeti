@@ -49,7 +49,9 @@ theory of operators extended by finitely many constraints
   and it is injective exactly when no nonzero smooth solution vanishes at all the points
   (`TauCeti.IsRealCauchyRiemannOperator.sobolevLIncidence_injective_iff`). Surjectivity of `D_p^x`
   is the linearized transversality of the point constraints, which these criteria reduce to the
-  values of the smooth solutions of `D ξ = 0` at the points.
+  values of the smooth solutions of `D ξ = 0` at the points. The dimension of the kernel depends
+  neither on the exponent nor on the atlas
+  (`TauCeti.IsRealCauchyRiemannOperator.finrank_ker_sobolevLIncidence_eq`).
 * **Line bundles.** For a line bundle `L` of degree `d = c₁(L)[M]` with
   `2 (d + 1) ≤ ind D_p`, the index given by the Riemann–Roch theorem on the sphere, the incidence
   operator at `k ≤ d + 1` distinct points is onto
@@ -174,6 +176,10 @@ theory of operators extended by finitely many constraints
   `ind D_p^x = ind D_p - 2 n · #ι`.
 * `TauCeti.IsRealCauchyRiemannOperator.sobolevLIncidence_surjective_iff`: regularity of the
   constrained problem through the evaluation of smooth kernel elements.
+* `TauCeti.IsRealCauchyRiemannOperator.finrank_ker_sobolevLIncidence_eq`: the nullity of the
+  incidence operator depends neither on the exponent nor on the bundle atlas.
+* `TauCeti.IsRealCauchyRiemannOperator.sobolevLIncidence_bijective_of_index_eq`: at index zero, an
+  incidence operator of maximal rank is bijective.
 * `TauCeti.IsRealCauchyRiemannOperator.sobolevLIncidence_bijective_of_le_index`: on a line bundle
   of degree `d` with `2 (d + 1) ≤ ind D_p`, the incidence operator at `d + 1` distinct points is
   bijective.
@@ -368,6 +374,60 @@ theorem eq_zero_of_sobolevLIncidence_injective
     SobolevSection.ofContMDiffSection_injective A volume p 1 (hσ.trans (map_zero _).symm)
   exact congrArg (⇑) h0
 
+/-- **Smooth solutions behind a non-injective incidence operator.** If the incidence operator of `D`
+at points `x i` is not injective, there is a smooth solution of `D s = 0`, not identically zero,
+vanishing at all the points. -/
+theorem exists_contMDiffSection_of_not_injective_sobolevLIncidence
+    (hp : 1 < p) (hc : SobolevSection.HasContinuousRepresentatives A volume p 1) {ι : Type*}
+    {x : ι → M} (hinj : ¬Injective (sobolevLIncidence A hD hDs hc x)) :
+    ∃ s : Cₛ^∞⟮𝓘(ℝ, ℂ); F, V⟯, D s = 0 ∧ (∀ i, s (x i) = 0) ∧ ∃ y, s y ≠ 0 := by
+  obtain ⟨w, hw, hw0⟩ : ∃ w, sobolevLIncidence A hD hDs hc x w = 0 ∧ w ≠ 0 := by
+    by_contra! h
+    exact hinj ((injective_iff_map_eq_zero _).2 h)
+  obtain ⟨hDw, hwx⟩ := (mem_ker_sobolevLIncidence_iff A hD hDs hc x).1 hw
+  obtain ⟨s, hs, rfl, hDs0⟩ := exists_contMDiff_of_sobolevL_eq_zero A hD hDs hp hDw
+  refine ⟨⟨s, hs⟩, funext hDs0, fun i ↦ ?_, ?_⟩
+  · simpa [SobolevSection.toSection_ofContMDiffSection] using hwx i
+  · by_contra! h
+    refine hw0 ((congrArg _ ?_).trans (map_zero _))
+    exact ContMDiffSection.ext h
+
+/-- **The nullity of an incidence operator does not depend on its realization.** The kernel of the
+incidence operator of `D` at points `x i` consists of the smooth solutions of `D s = 0` vanishing at
+the points. So its dimension is the same for any two finite bundle atlases and exponents above `1`
+for which the elements of `W^{1,p}(M, V)` have continuous representatives. The proof extends that of
+`TauCeti.IsRealCauchyRiemannOperator.kerSobolevLEquivComap` and
+`TauCeti.IsRealCauchyRiemannOperator.kerSobolevLEquiv`, the case without points and with one
+atlas. -/
+theorem finrank_ker_sobolevLIncidence_eq (hp : 1 < p)
+    (hc : SobolevSection.HasContinuousRepresentatives A volume p 1)
+    (A' : FiniteBundleAtlas ℂ M F V) {p' : ℝ≥0∞} [Fact (1 ≤ p')] (hp' : 1 < p')
+    (hc' : SobolevSection.HasContinuousRepresentatives A' volume p' 1) {ι : Type*} (x : ι → M) :
+    finrank ℝ (sobolevLIncidence A hD hDs hc x).ker =
+      finrank ℝ (sobolevLIncidence A' hD hDs hc' x).ker := by
+  -- Pull the kernel back to the space of `C¹` sections.
+  have key {B : FiniteBundleAtlas ℂ M F V} {q : ℝ≥0∞} [Fact (1 ≤ q)] (hq : 1 < q)
+      (hB : SobolevSection.HasContinuousRepresentatives B volume q 1) :
+      finrank ℝ ((sobolevLIncidence B hD hDs hB x).ker.comap
+          (SobolevSection.ofContMDiffSection B volume q 1)) =
+        finrank ℝ (sobolevLIncidence B hD hDs hB x).ker :=
+    (Submodule.comap_equiv_self_of_inj_of_le
+      (SobolevSection.ofContMDiffSection_injective B volume q 1) fun w hw ↦ by
+        obtain ⟨s, hs, rfl, -⟩ := exists_contMDiff_of_sobolevL_eq_zero B hD hDs hq
+          ((mem_ker_sobolevLIncidence_iff B hD hDs hB x).1 hw).1
+        exact ⟨_, rfl⟩).finrank_eq
+  have hmem {B : FiniteBundleAtlas ℂ M F V} {q : ℝ≥0∞} [Fact (1 ≤ q)] (hq : 1 < q)
+      (hB : SobolevSection.HasContinuousRepresentatives B volume q 1)
+      (s : Cₛ^((1 : ℕ) : WithTop ℕ∞)⟮𝓘(ℝ, ℂ); F, V⟯) :
+      s ∈ (sobolevLIncidence B hD hDs hB x).ker.comap
+          (SobolevSection.ofContMDiffSection B volume q 1) ↔
+        (∀ y, D s y = 0) ∧ ∀ i, s (x i) = 0 := by
+    rw [Submodule.mem_comap, mem_ker_sobolevLIncidence_iff,
+      ← ofContMDiffSection_mem_ker_sobolevL_iff B hD hDs hq,
+      SobolevSection.toSection_ofContMDiffSection]
+    rfl
+  rw [← key hp hc, ← key hp' hc', Submodule.ext fun s ↦ (hmem hp hc s).trans (hmem hp' hc' s).symm]
+
 /-- **The incidence operator is Fredholm.** For `1 < p < ∞` and finitely many points, the
 incidence operator differs from `D_p` by the finite-rank evaluation, so it is Fredholm. -/
 theorem isFredholm_sobolevLIncidence (hp : 1 < p) (hp_top : p ≠ ⊤)
@@ -394,6 +454,22 @@ theorem index_sobolevLIncidence (hp : 1 < p) (hp_top : p ≠ ⊤)
     push_cast
     ring
   rw [sobolevLIncidence_def, ContinuousLinearMap.index_prod, VectorBundle.finrank_pi ℝ F V, hfin]
+
+/-- **Maximal rank and index zero give bijectivity.** If the index of `D_p` is the real dimension
+`2 n · #ι` of the space of values at the points, where `n` is the complex rank of `V`, an incidence
+operator that is injective or onto is bijective. -/
+theorem sobolevLIncidence_bijective_of_index_eq (hp : 1 < p) (hp_top : p ≠ ⊤)
+    (hc : SobolevSection.HasContinuousRepresentatives A volume p 1) {ι : Type*} [Finite ι]
+    {x : ι → M} (hind : (hD.sobolevL A hDs volume p).index = 2 * finrank ℂ F * Nat.card ι)
+    (h : Injective (sobolevLIncidence A hD hDs hc x) ∨
+      Surjective (sobolevLIncidence A hD hDs hc x)) :
+    Bijective (sobolevLIncidence A hD hDs hc x) := by
+  have hF := isFredholm_sobolevLIncidence A hD hDs hp hp_top hc x
+  have h0 : (sobolevLIncidence A hD hDs hc x).index = 0 := by
+    rw [index_sobolevLIncidence A hD hDs hp hp_top hc x, hind, sub_self]
+  have := hF.finite_coker
+  exact h.elim (ContinuousLinearMap.bijective_of_injective_of_index_eq_zero _ · h0)
+    (ContinuousLinearMap.bijective_of_surjective_of_index_eq_zero _ hF.finite_ker · h0)
 
 /-- **Relabelling the points does not change bijectivity of the incidence operator.** -/
 theorem sobolevLIncidence_comp_equiv_bijective_iff

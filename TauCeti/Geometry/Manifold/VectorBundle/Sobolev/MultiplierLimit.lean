@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Measure
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ContMDiffSection
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Lp
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
@@ -12,17 +13,17 @@ import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 /-!
 # Bounded multipliers tending to one on `Lᵖ` sections
 
-Let `V → M` be a real vector bundle over a compact manifold of positive dimension, with a finite
-bundle atlas `A`, and let `1 ≤ p < ∞`. If continuous functions `φ n : M → ℝ` are uniformly bounded
-and converge to `1` off a countable subset of `M`, then `φ n • s → s` in the space `W^{0,p}(V)` of
-`Lᵖ` sections, for every continuous section `s`
+Let `V → M` be a real vector bundle over a compact manifold, with a finite bundle atlas `A`, and let
+`1 ≤ p < ∞`. If continuous functions `φ n : M → ℝ` are uniformly bounded and converge to `1` off a
+null set of `M` (`TauCeti.IsNullSet`), then `φ n • s → s` in the space `W^{0,p}(V)` of `Lᵖ`
+sections, for every continuous section `s`
 (`TauCeti.SobolevSection.tendsto_ofContMDiffSection_zero_of_eq_smul`). In every chart this is the
 dominated convergence theorem.
 
 ## Main results
 
 * `TauCeti.SobolevSection.tendsto_ofContMDiffSection_zero_of_eq_smul`: bounded multipliers tending
-  to `1` off a countable set tend to the identity on continuous sections in `Lᵖ`.
+  to `1` off a null set tend to the identity on continuous sections in `Lᵖ`.
 -/
 
 public section
@@ -37,7 +38,7 @@ namespace TauCeti
 universe u
 
 variable {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [Nontrivial E] [MeasurableSpace E] [BorelSpace E]
+  [MeasurableSpace E] [BorelSpace E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace E M]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, AddCommGroup (V x)]
@@ -46,10 +47,11 @@ variable {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDi
   [IsManifold 𝓘(ℝ, E) (0 : ℕ) M] [ContMDiffVectorBundle (0 : ℕ) F V 𝓘(ℝ, E)]
 
 /-- **Multipliers tending to one.** Let `φ n` be continuous functions on `M`, uniformly bounded, and
-converging to `1` off a countable set `Z`. For a continuous section `s` and `1 ≤ p < ∞`, the
-sections `t n = φ n • s` converge to `s` in the space of `Lᵖ` sections. -/
+converging to `1` off a null set `Z`. For a continuous section `s` and `1 ≤ p < ∞`, the sections
+`t n = φ n • s` converge to `s` in the space of `Lᵖ` sections. -/
 theorem SobolevSection.tendsto_ofContMDiffSection_zero_of_eq_smul (hp : p ≠ ⊤) {φ : ℕ → M → ℝ}
-    (hφ : ∀ n, Continuous (φ n)) {C : ℝ} (hC : ∀ n x, ‖φ n x‖ ≤ C) {Z : Set M} (hZ : Z.Countable)
+    (hφ : ∀ n, Continuous (φ n)) {C : ℝ} (hC : ∀ n x, ‖φ n x‖ ≤ C) {Z : Set M}
+    (hZ : IsNullSet 𝓘(ℝ, E) Z)
     (hlim : ∀ x ∉ Z, Tendsto (fun n ↦ φ n x) atTop (𝓝 1)) {s : Cₛ^(0 : ℕ)⟮𝓘(ℝ, E); F, V⟯}
     {t : ℕ → Cₛ^(0 : ℕ)⟮𝓘(ℝ, E); F, V⟯} (ht : ∀ n x, t n x = φ n x • s x) :
     Tendsto (fun n ↦ ofContMDiffSection A μ p 0 (t n)) atTop
@@ -72,7 +74,8 @@ theorem SobolevSection.tendsto_ofContMDiffSection_zero_of_eq_smul (hp : p ≠ �
   have hg : MemLp g p (μ.restrict (A.image i)) :=
     (LinearMap.toContinuousLinearMap ((finBasis ℝ F).coord j)).comp_memLp' hG
   -- The multipliers, read in chart `i`, tend to `1` almost everywhere.
-  have hnull : μ ((A.chart i) '' Z) = 0 := (hZ.image _).measure_zero μ
+  have hnull : μ ((A.chart i) '' (Z ∩ (A.chart i).source)) = 0 := by
+    simpa using hZ.chartwise (A.center i) μ
   have key := tendsto_eLpNorm_smul_sub_of_ae_tendsto_one hp hg
     (c := fun n y ↦ φ n ((A.chart i).symm y)) (l := atTop) (C := C)
     (.of_forall fun n ↦ ((hφ n).comp_continuousOn (A.continuousOn_chart_symm i)
@@ -80,9 +83,10 @@ theorem SobolevSection.tendsto_ofContMDiffSection_zero_of_eq_smul (hp : p ≠ �
     (.of_forall fun n ↦ .of_forall fun y ↦ hC n _) (by
       filter_upwards [ae_restrict_mem (A.image i).isOpen.measurableSet,
         ae_restrict_of_ae (measure_eq_zero_iff_ae_notMem.1 hnull)] with y hy hyZ
-      refine hlim _ fun h ↦ hyZ ⟨_, h, ?_⟩
       obtain ⟨x, hx, rfl⟩ := A.mem_image.1 hy
-      rw [(A.chart i).left_inv (A.dom_subset_chart_source i hx)])
+      have hxs := A.dom_subset_chart_source i hx
+      rw [(A.chart i).left_inv hxs]
+      exact hlim _ fun h ↦ hyZ ⟨x, ⟨h, hxs⟩, rfl⟩)
   have h0 := (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp key
   rw [ENNReal.toReal_zero] at h0
   refine squeeze_zero (fun _ ↦ lpNorm_nonneg) (fun n ↦ le_of_eq_of_le ?_ le_rfl) h0

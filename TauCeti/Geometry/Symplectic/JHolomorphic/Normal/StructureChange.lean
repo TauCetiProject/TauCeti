@@ -102,24 +102,6 @@ theorem normalChartLinearization_sub_normalChartLinearization (x : M)
 
 variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ P]
 
-omit [I.Boundaryless] [I'.Boundaryless] [RiemannianBundle (fun y : X ↦ TangentSpace I' y)] in
-/-- **The complex normal bundle depends only on `J` along the submanifold.** If `J'` agrees with `J`
-at the points of `f`, the two structures induce the same complex structure on the normal bundle. -/
-theorem normalComplexStructure_congr (hdim : finrank ℝ P = finrank ℝ V - finrank ℝ E)
-    (h : ∀ x, J'.toEndomorphism (f x) = J.toEndomorphism (f x))
-    (hJ' : ∀ x, MapsTo (J' (f x)) (f.isImmersion.tangentRange x hn)
-      (f.isImmersion.tangentRange x hn))
-    (hJ : ∀ x, MapsTo (J (f x)) (f.isImmersion.tangentRange x hn)
-      (f.isImmersion.tangentRange x hn)) :
-    letI := f.normalSpaceFiberBundle hn hdim
-    letI := f.normalSpaceVectorBundle hn hdim
-    f.normalComplexStructure hn J' hdim hJ' = f.normalComplexStructure hn J hdim hJ := by
-  let := f.normalSpaceFiberBundle hn hdim
-  let := f.normalSpaceVectorBundle hn hdim
-  exact Bundle.ContinuousComplexStructure.ext fun x v ↦ by
-    rw [normalComplexStructure_apply, normalComplexStructure_apply,
-      normalComplexStructureAt_congr (h x) (hJ' x) (hJ x)]
-
 /-- **The normal operator under a change of the almost complex structure.** If `J'` agrees with `J`
 at `f x`, the normal Cauchy–Riemann operators at `x` satisfy
 `D_N' ν (v) = D_N ν (v) - ½ J_N [(∂_ν (J' - J)) (df v)]`. -/

@@ -7,10 +7,8 @@ module
 
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Index
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Topology
-import TauCeti.Geometry.Manifold.VectorBundle.ComplexStructure
-import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.ZeroCount
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Incidence.ComplexStructure
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Incidence.Perturbation
-import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.StructureChange
 import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.ZerothOrder.ZeroOneForm
 
 /-!
@@ -67,46 +65,6 @@ open scoped Manifold ContDiff ENNReal Topology TauCeti.ComplexManifold
 namespace TauCeti.SmoothEmbedding
 
 open IsRealCauchyRiemannOperator
-
-section Transfer
-
-variable {P S : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
-  [TopologicalSpace S] [ChartedSpace ℂ S] [IsManifold 𝓘(ℂ) ∞ S] [T2Space S]
-  {W : S → Type*} [∀ x, AddCommGroup (W x)] [∀ x, Module ℝ (W x)] [∀ x, TopologicalSpace (W x)]
-  [∀ x, IsTopologicalAddGroup (W x)] [∀ x, ContinuousSMul ℝ (W x)]
-  [TopologicalSpace (TotalSpace P W)] [FiberBundle P W] [VectorBundle ℝ P W]
-  {G : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimensional ℂ G]
-  [Fact (finrank ℝ P = 2 * finrank ℂ G)]
-
-/-- Equal complex structures on a real vector bundle have the same Cauchy–Riemann operators, and the
-nullities of their incidence operators do not depend on the realization. -/
-private theorem exists_operator_of_complexStructure_eq
-    {C C' : TauCeti.Bundle.ContinuousComplexStructure P W} (h : C' = C) :
-    letI := VectorBundle.restrictScalars ℝ ℂ G C.Fiber
-    letI := VectorBundle.restrictScalars ℝ ℂ G C'.Fiber
-    ∀ [ContMDiffVectorBundle ∞ G C.Fiber 𝓘(ℝ, ℂ)] [ContMDiffVectorBundle ∞ G C'.Fiber 𝓘(ℝ, ℂ)]
-      {D' : (Π x : S, C'.Fiber x) → Π x : S, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] C'.Fiber x}
-      (hD' : IsRealCauchyRiemannOperator G (ofComplexManifold ℂ S) D')
-      (hD's : ContMDiffCovariantDerivativeOn G ∞ D' univ),
-      ∃ (D : (Π x : S, C.Fiber x) → Π x : S, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] C.Fiber x)
-        (hD : IsRealCauchyRiemannOperator G (ofComplexManifold ℂ S) D)
-        (hDs : ContMDiffCovariantDerivativeOn G ∞ D univ),
-        (∀ (n : Π x, W x) (x : S) (v : TangentSpace 𝓘(ℝ, ℂ) x),
-          C.fiberEquiv x (D (fun y ↦ (C.fiberEquiv y).symm (n y)) x v) =
-            C'.fiberEquiv x (D' (fun y ↦ (C'.fiberEquiv y).symm (n y)) x v)) ∧
-        ∀ (A : FiniteBundleAtlas ℂ S G C.Fiber) {p : ℝ≥0∞} [Fact (1 ≤ p)] (_ : 1 < p)
-          (hc : SobolevSection.HasContinuousRepresentatives A volume p 1)
-          (A' : FiniteBundleAtlas ℂ S G C'.Fiber) {p' : ℝ≥0∞} [Fact (1 ≤ p')] (_ : 1 < p')
-          (hc' : SobolevSection.HasContinuousRepresentatives A' volume p' 1) {ι : Type*}
-          (x : ι → S),
-          finrank ℝ (sobolevLIncidence A' hD' hD's hc' x).ker =
-            finrank ℝ (sobolevLIncidence A hD hDs hc x).ker := by
-  subst h
-  intro _ _ D' hD' hD's
-  exact ⟨D', hD', hD's, fun _ _ _ ↦ rfl, fun A _ _ hp hc A' _ _ hp' hc' _ x ↦
-    finrank_ker_sobolevLIncidence_eq A' hD' hD's hp' hc' A hp hc x⟩
-
-end Transfer
 
 section Step
 
@@ -177,7 +135,7 @@ private theorem exists_operator_eq_add {J' : SmoothAlmostComplexStructure I' X}
   let := VectorBundle.restrictScalars ℝ ℂ G (f.normalComplexStructure hn J' hdim hJ').Fiber
   have := f.contMDiffVectorBundle_normalComplexStructure hn J G (m := ∞) (by simp) hdim hJ
   have := f.contMDiffVectorBundle_normalComplexStructure hn J' G (m := ∞) (by simp) hdim hJ'
-  obtain ⟨D, hD, hDs, hDD, hker⟩ := exists_operator_of_complexStructure_eq (G := G)
+  obtain ⟨D, hD, hDs, hDD, hker⟩ := exists_of_complexStructure_eq (G := G)
     (normalComplexStructure_congr hdim hval hJ' hJ)
     (isRealCauchyRiemannOperator_normalCauchyRiemannOperator (f := f) (hn := hn) P G
       (by simp) hdim hf')
@@ -198,9 +156,10 @@ variable {κ : Type*}
 include hcover
 
 /-- **Lowering the nullity by moving `J`.** Suppose that the incidence operator of `f` at distinct
-points `x i` is not onto, and that a smooth solution `s` of `D_N s = 0` with countably many zeros
-vanishes at the points. In every `C^∞` neighbourhood of `J` there is a compatible structure, equal
-to `J` along `f` and off `O`, for which the nullity of the incidence operator is smaller. -/
+points `x i` is not onto, and that a smooth solution `s` of `D_N s = 0` vanishes at the points
+and that its zeros form a null set. In every `C^∞` neighbourhood of `J` there is a compatible
+structure, equal to `J` along `f` and off `O`, for which the nullity of the incidence operator is
+smaller. -/
 private theorem exists_compatible_mem_nhds_finrank_ker_lt
     (h₀ : σ.Compatible J) (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) J f)
     {O : Set X} (hO : IsOpen O) (hfO : range f ⊆ O) {ι : Type*} [Finite ι] {x : ι → S}
@@ -218,7 +177,7 @@ private theorem exists_compatible_mem_nhds_finrank_ker_lt
         (f.contMDiffCovariantDerivativeOn_normalCauchyRiemannOperator J hn hdim hJ hf) hc x) →
       ∀ (s : Cₛ^∞⟮𝓘(ℝ, ℂ); G, (JN).Fiber⟯),
         f.normalCauchyRiemannOperator P hn (ofComplexManifold ℂ S) J hdim hJ s = 0 →
-        (∀ i, s (x i) = 0) → {y | s y = 0}.Countable →
+        (∀ i, s (x i) = 0) → IsNullSet 𝓘(ℝ, ℂ) {y | s y = 0} →
       ∀ 𝒰 ∈ 𝓝 J, ∃ J' ∈ 𝒰, σ.Compatible J' ∧
         (∀ y ∉ O, J'.toEndomorphism y = J.toEndomorphism y) ∧
         (∀ y, J'.toEndomorphism (f y) = J.toEndomorphism (f y)) ∧
@@ -257,7 +216,7 @@ private theorem exists_compatible_mem_nhds_finrank_ker_lt
   -- The function `|r|²` has the zeros of `s`.
   have hrr : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ) ∞ fun y ↦ (inner ℝ (r y) (r y) : ℝ) :=
     ContMDiff.inner_bundle (E := fun y : X ↦ TangentSpace I' y) (b := f) hr hr
-  have hrZ : {y | (inner ℝ (r y) (r y) : ℝ) = 0}.Countable := hZ.mono fun y hy ↦ by
+  have hrZ : IsNullSet 𝓘(ℝ, ℂ) {y | (inner ℝ (r y) (r y) : ℝ) = 0} := hZ.mono fun y hy ↦ by
     have h0 := congrArg (f.isImmersion.normalClass y hn) (inner_self_eq_zero.1 hy)
     simpa [r] using h0
   obtain ⟨α, β, hβ, hmem⟩ := exists_smul_notMem_range_sobolevLIncidence A _ _ hp hp_top hc hx hsurj
@@ -389,7 +348,7 @@ private theorem exists_compatible_mem_isOpen_sobolevLIncidence_injective_or_surj
         (s.contMDiff.of_le (by simp)) hs hs0
     obtain ⟨J₁, hJ₁𝒰, hσ₁, hJ₁O, hJ₁f, hJ₁, hf₁, hker⟩ :=
       f.exists_compatible_mem_nhds_finrank_ker_lt J hn hdim hJ E U hU hcover h₀ hf hO hfO hx
-        A hp hp_top hc hsurj s hs hsx hZ.countable 𝒰 (h𝒰.mem_nhds hJ𝒰)
+        A hp hp_top hc hsurj s hs hsx hZ.countable.isNullSet 𝒰 (h𝒰.mem_nhds hJ𝒰)
     obtain ⟨J₂, hJ₂𝒰, hσ₂, hJ₂O, hJ₂f, h⟩ := ih J₁ hJ₁𝒰 hσ₁ hJ₁ hf₁ fun A' p' _ hp' hc' ↦
       (hker A' hp' hc').trans_le (Nat.lt_succ_iff.1 (hlt A hp hc))
     exact ⟨J₂, hJ₂𝒰, hσ₂, fun y hy ↦ (hJ₂O y hy).trans (hJ₁O y hy),

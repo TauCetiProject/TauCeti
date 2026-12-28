@@ -36,7 +36,7 @@ If `u` may have zeros, the same holds with `S (f x) (u x) = c(x)² w x`, for the
 `z = 4 c w - 2 σ(w, u) J u + 2 σ(w, J u) u` makes this `c² w`. Extend `σ(J u, ·) z` from the
 submanifold to a section of `End(TM)` and take its compatible part. Where `u ≠ 0`, the function `c`
 is negative, because `σ` tames `J`
-(`TauCeti.SmoothTwoForm.Compatible.flat_toEndomorphism_apply_neg`), so `w` can be divided by `c²`.
+(`TauCeti.SmoothTwoForm.Tames.flat_toEndomorphism_apply_neg`), so `w` can be divided by `c²`.
 
 ## References
 
@@ -135,17 +135,6 @@ theorem Compatible.exists_contMDiffSection_compatibleTangentSpace_apply_eq_sq_sm
       simp
     rw [ContMDiffSection.coeFn_mk, hTf x (mem_univ x), h0, compatiblePart_zero]
 
-omit [FiniteDimensional ℝ E] in
-/-- If `J` is compatible with `σ`, then `σ(J u, u)` is negative for `u ≠ 0`. -/
-theorem Compatible.flat_toEndomorphism_apply_neg (h₀ : σ.Compatible J) {x : M}
-    {u : TangentSpace I x} (hu : u ≠ 0) : σ.flat x (J.toEndomorphism x u) u < 0 := by
-  have hσ := h₀.isNondegenerate
-  have h := (hσ.compatible_iff.mp h₀ x).tames u hu
-  simp only [IsNondegenerate.symplecticFormAt_apply, ← flat_apply,
-    SmoothAlmostComplexStructure.almostComplexStructureAt_apply] at h
-  rw [σ.flat_apply_swap] at h
-  exact neg_pos.1 h
-
 /-- **Compatible variations with prescribed values along a submanifold.** Let `J` be compatible with
 `σ`, let `f : N → M` be a smooth embedding with closed image, and let `u` and `w` be smooth vector
 fields along `f` with `u` nowhere zero. Then there is a smooth section `S` of the endomorphisms of
@@ -160,7 +149,7 @@ theorem Compatible.exists_contMDiffSection_compatibleTangentSpace_apply_eq
       (∀ y, (S y).toLinearMap ∈ (h₀.isNondegenerate.symplecticFormAt y).compatibleTangentSpace
         (J.almostComplexStructureAt y)) ∧ ∀ x, S (f x) (u x) = w x := by
   have hfs : ContMDiff I₀ I ∞ f := fun x ↦ (contMDiffAt_totalSpace_iff.1 (hu x)).1
-  have hc0 (x : N) := (h₀.flat_toEndomorphism_apply_neg (hu0 x)).ne
+  have hc0 (x : N) := (h₀.tames.flat_toEndomorphism_apply_neg (hu0 x)).ne
   have hc : ContMDiff I₀ 𝓘(ℝ) ∞ fun x ↦
       σ.flat (f x) (J.toEndomorphism (f x) (u x)) (u x) := fun x ↦ by
     simpa [flat_apply] using (contMDiffAt_totalSpace_iff.1 (σ.contMDiffAt_eval₂
