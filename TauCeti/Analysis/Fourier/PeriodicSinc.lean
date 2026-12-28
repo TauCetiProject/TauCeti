@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Fourier.AddCircle
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
 import Mathlib.Algebra.Order.Round
 import Mathlib.Analysis.PSeries
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.Analysis.SpecialFunctions.Integrals.FourierCharacter.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
@@ -68,26 +68,6 @@ open Complex Real Set Filter Function
 open scoped Real
 
 namespace Real
-
-/-- The integral of `x ↦ exp (2 θ i x)` over `[0, 1]` is `exp (θ i) sinc θ`. -/
-theorem integral_exp_two_mul_mul_I_eq_exp_mul_sinc (θ : ℝ) :
-    ∫ x in (0 : ℝ)..1, Complex.exp (2 * θ * I * x) = Complex.exp (θ * I) * sinc θ := by
-  rcases eq_or_ne θ 0 with rfl | hθ
-  · simp
-  have hsplit (x : ℝ) : Complex.exp (2 * θ * I * x) =
-      Complex.exp (θ * I) * Complex.exp (((2 * θ * x - θ : ℝ) : ℂ) * I) := by
-    rw [← Complex.exp_add]
-    congr 1
-    push_cast
-    ring
-  simp_rw [hsplit]
-  rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_comp_mul_sub
-      (fun x : ℝ ↦ Complex.exp (x * I)) (mul_ne_zero two_ne_zero hθ) θ]
-  have hθ' : (θ : ℂ) ≠ 0 := by exact_mod_cast hθ
-  simp only [mul_zero, zero_sub, mul_one, two_mul, add_sub_cancel_right,
-    integral_exp_mul_I_eq_sinc, Complex.real_smul]
-  push_cast
-  field_simp
 
 /-- The Fourier coefficients on `[0, 1]` of `s ↦ exp (2π i t s)`: the `m`-th one is
 `exp (π i (t - m)) sinc (π (t - m))`. -/

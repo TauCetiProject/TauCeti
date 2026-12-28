@@ -24,9 +24,10 @@ need not form an action. Its crossed product is the finite-support algebra with 
 We construct its left coefficient-module basis, scalar inclusion, and universal property. We give
 the coefficients of the elements and of their products with `d[1]`, `Module.finrank` of the crossed
 product, and, over a group, the coefficients of products with `d[g]` and that `[g]` is a unit. The
-coefficient algebra need not be commutative, and its inclusion need not be central. Only the base
-semiring acts centrally. This is the algebraic setting for Clifford theory over nonsplitting
-fields, where equivariant endomorphisms form a nonscalar division algebra.
+coefficient algebra need not be commutative, and its inclusion need not be central. The scalars of
+the base semiring always act centrally; some coefficients may do so as well. This is the algebraic
+setting for Clifford theory over nonsplitting fields, where equivariant endomorphisms form a
+nonscalar division algebra.
 
 The coordinate construction follows the existing `TauCeti.CrossedProduct` construction for
 Galois cocycles, retaining the order of all noncommuting factors.

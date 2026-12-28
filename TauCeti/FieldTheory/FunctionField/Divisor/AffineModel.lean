@@ -406,6 +406,24 @@ noncomputable def degreeZeroClassGroupEquiv :
 theorem degreeZeroClassGroupEquiv_apply (c : (degreeClass hF).ker) :
     degreeZeroClassGroupEquiv R hF hP hdeg c = classGroupHom R hF c := (rfl)
 
+/-- The inverse sends the class of a prime to the class of its place minus as many
+copies of the unique rational place at infinity as its residue degree. -/
+@[simp]
+theorem coe_degreeZeroClassGroupEquiv_symm_classGroupMk (v : HeightOneSpectrum R) :
+    ((degreeZeroClassGroupEquiv R hF hP hdeg).symm (Additive.ofMul v.classGroupMk)).val =
+      (Place.orderSystem hF).divisorClass
+        (ofPoint (Place.ofPrime k F v) - (Place.ofPrime k F v).degree • ofPoint P) := by
+  have hzero : degreeClass hF
+      ((Place.orderSystem hF).divisorClass
+        (ofPoint (Place.ofPrime k F v) - (Place.ofPrime k F v).degree • ofPoint P)) = 0 := by
+    simp [hdeg]
+  suffices (degreeZeroClassGroupEquiv R hF hP hdeg).symm (Additive.ofMul v.classGroupMk) =
+      ⟨_, AddMonoidHom.mem_ker.mpr hzero⟩ from congrArg Subtype.val this
+  rw [AddEquiv.symm_apply_eq, degreeZeroClassGroupEquiv_apply, Subtype.coe_mk]
+  simp only [map_sub, map_nsmul, classGroupHom_divisorClass_ofPoint_ofPrime,
+    classGroupHom_divisorClass_ofPoint_of_eq_singleton R hF hP, smul_zero,
+    sub_zero]
+
 end UniqueInfinitePlace
 
 end Divisor

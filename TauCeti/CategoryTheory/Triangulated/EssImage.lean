@@ -40,7 +40,9 @@ classifying stack. The criteria here concern the step from generation to essenti
   triangulated functor that preserves them maps localizing closures to localizing closures.
 * `CategoryTheory.Functor.essImage_eq_localizingClosure_map`: under the same hypotheses, the
   essential image is the localizing closure of the image of a class that generates `C`.
-* `CategoryTheory.Functor.essImage_eq_localizingClosure`: compare two families of generators.
+* `CategoryTheory.Functor.essImage_eq_localizingClosure`: compare two families of generators
+  for a triangulated functor preserving coproducts whose essential image is triangulated and
+  closed under coproducts.
 * `CategoryTheory.Functor.exists_triangulatedEquivalence_of_essImage_eq`: restrict a fully faithful
   triangulated functor to a triangulated subcategory equal to its essential image.
 * `CategoryTheory.Functor.exists_triangulatedEquivalence_localizingClosure`: combine these results
@@ -136,13 +138,15 @@ theorem essImage_eq_localizingClosure_map [HasCoproducts.{w} C] [F.Full]
     F.essImage = (P.map F).localizingClosure := by
   rw [← F.map_localizingClosure, h, ObjectProperty.map_top]
 
-variable [F.Full] [∀ J : Type w, F.essImage.IsClosedUnderColimitsOfShape (Discrete J)]
+variable [∀ J : Type w, F.essImage.IsClosedUnderColimitsOfShape (Discrete J)]
   {B : ObjectProperty C} {G : ObjectProperty D}
 
-/-- Let `F` be a full triangulated functor preserving coproducts, with essential image closed
-under coproducts. If `B` generates `C`, its image lies in the localizing closure of `G`, and
+/-- Let `F` be a triangulated functor preserving coproducts, with triangulated essential
+image closed under coproducts. If `B` generates `C`, its image lies in the localizing closure
+of `G`, and
 `G` lies in the essential image of `F`, then that closure is the essential image. -/
-theorem essImage_eq_localizingClosure (hB : B.localizingClosure = ⊤) (hG : G ≤ F.essImage)
+theorem essImage_eq_localizingClosure [F.essImage.IsTriangulated]
+    (hB : B.localizingClosure = ⊤) (hG : G ≤ F.essImage)
     (hBG : ∀ X, B X → G.localizingClosure (F.obj X)) :
     F.essImage = G.localizingClosure := by
   apply le_antisymm
@@ -157,7 +161,7 @@ that closure. The comparison with `F` commutes with shifts.
 
 In Fargues–Scholze, Proposition VII.6.6, the two families on the atlas are the étale
 generators and the smooth lisse generators. The geometric inputs remain hypotheses here. -/
-theorem exists_triangulatedEquivalence_localizingClosure [F.Faithful]
+theorem exists_triangulatedEquivalence_localizingClosure [F.Full] [F.Faithful]
     (hB : B.localizingClosure = ⊤) (hG : G ≤ F.essImage)
     (hBG : ∀ X, B X → G.localizingClosure (F.obj X)) :
     ∃ (e : C ≌ G.localizingClosure.FullSubcategory) (i : e.functor ⋙ G.localizingClosure.ι ≅ F)
