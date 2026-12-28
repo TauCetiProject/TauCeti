@@ -176,13 +176,15 @@ namespace AlgEquiv
 
 open AlgebraicGeometry FiniteField
 
+attribute [local instance low] Fintype.ofFinite
+
 /-- **Frobenius descent commutes with a change of algebraic closure.**
 Transporting a point over the fixed field by the restriction of `e` and then extending scalars
 gives the same morphism as extending scalars first and transporting by `e`. Both associated
 points are fixed by the `r`-th power of arithmetic Frobenius on their respective fields.
 This holds for any two algebraic extensions of the finite field `k`, including at `r = 0`. -/
 theorem fromSpecFixedFieldEquiv_frobeniusFixedFieldCongr
-    {k L M : Type u} [Field k] [Fintype k] [Field L] [Field M]
+    {k L M : Type u} [Field k] [Finite k] [Field L] [Field M]
     [Algebra k L] [Algebra k M] [Algebra.IsAlgebraic k L] [Algebra.IsAlgebraic k M]
     (e : L ≃ₐ[k] M) (r : ℕ) {X : Scheme.{u}} (a : X ⟶ Spec (.of k))
     (g : {g :
@@ -197,6 +199,6 @@ theorem fromSpecFixedFieldEquiv_frobeniusFixedFieldCongr
         (fromSpecFixedFieldEquiv (frobeniusAlgEquivOfAlgebraic k L ^ r) a g).val := by
   simp only [frobeniusFixedFieldCongr_def]
   exact e.fromSpecFixedFieldEquiv_fixedFieldZpowersCongr
-    (e.semiconj_frobeniusAlgEquivOfAlgebraic_pow r) a g
+    (e.toAlgHom.semiconj_frobeniusAlgEquivOfAlgebraic_pow r) a g
 
 end AlgEquiv

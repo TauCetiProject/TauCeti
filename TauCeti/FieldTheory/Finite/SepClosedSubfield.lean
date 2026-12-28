@@ -267,20 +267,25 @@ end Algebraic
 
 end TauCeti
 
-namespace AlgEquiv
+section
 
 open IntermediateField FiniteField
 
-variable {k L M : Type*} [Field k] [Fintype k] [Field L] [Field M]
+variable {k L M : Type*} [Field k] [_root_.Finite k] [Field L] [Field M]
   [Algebra k L] [Algebra k M] [Algebra.IsAlgebraic k L] [Algebra.IsAlgebraic k M]
-  (e : L ≃ₐ[k] M) (r : ℕ)
 
-/-- An equivalence over a finite field intertwines the arithmetic Frobenius powers. -/
-theorem semiconj_frobeniusAlgEquivOfAlgebraic_pow :
-    Function.Semiconj e (frobeniusAlgEquivOfAlgebraic k L ^ r : L ≃ₐ[k] L)
+attribute [local instance low] Fintype.ofFinite
+
+/-- An embedding over a finite field intertwines the arithmetic Frobenius powers. -/
+theorem AlgHom.semiconj_frobeniusAlgEquivOfAlgebraic_pow (f : L →ₐ[k] M) (r : ℕ) :
+    Function.Semiconj f (frobeniusAlgEquivOfAlgebraic k L ^ r : L ≃ₐ[k] L)
       (frobeniusAlgEquivOfAlgebraic k M ^ r : M ≃ₐ[k] M) := by
   intro x
   simp only [AlgEquiv.coe_pow, coe_frobeniusAlgEquivOfAlgebraic_iterate, map_pow]
+
+namespace AlgEquiv
+
+variable (e : L ≃ₐ[k] M) (r : ℕ)
 
 /-- An isomorphism of algebraic extensions of a finite field restricts to an isomorphism
 of the fixed fields of the `r`-th powers of arithmetic Frobenius. For two algebraic closures
@@ -288,24 +293,30 @@ and positive `r`, this identifies their degree-`r` subextensions. -/
 noncomputable def frobeniusFixedFieldCongr :
     fixedField (Subgroup.zpowers (frobeniusAlgEquivOfAlgebraic k L ^ r)) ≃ₐ[k]
       fixedField (Subgroup.zpowers (frobeniusAlgEquivOfAlgebraic k M ^ r)) :=
-  e.fixedFieldZpowersCongr (e.semiconj_frobeniusAlgEquivOfAlgebraic_pow r)
+  e.fixedFieldZpowersCongr (e.toAlgHom.semiconj_frobeniusAlgEquivOfAlgebraic_pow r)
 
 /-- Frobenius transport is the restriction along the intertwining of Frobenius powers. -/
 theorem frobeniusFixedFieldCongr_def :
     e.frobeniusFixedFieldCongr r =
-      e.fixedFieldZpowersCongr (e.semiconj_frobeniusAlgEquivOfAlgebraic_pow r) :=
+      e.fixedFieldZpowersCongr (e.toAlgHom.semiconj_frobeniusAlgEquivOfAlgebraic_pow r) :=
   (rfl)
 
 @[simp]
 theorem coe_frobeniusFixedFieldCongr_apply
     (x : fixedField (Subgroup.zpowers (frobeniusAlgEquivOfAlgebraic k L ^ r))) :
     (e.frobeniusFixedFieldCongr r x : M) = e x := by
-  rw [frobeniusFixedFieldCongr_def, coe_fixedFieldZpowersCongr_apply]
+  rw [frobeniusFixedFieldCongr_def]
+  exact e.coe_fixedFieldZpowersCongr_apply
+    (e.toAlgHom.semiconj_frobeniusAlgEquivOfAlgebraic_pow r) x
 
 @[simp]
 theorem frobeniusFixedFieldCongr_symm :
     (e.frobeniusFixedFieldCongr r).symm = e.symm.frobeniusFixedFieldCongr r := by
   ext x
-  simp [frobeniusFixedFieldCongr_def]
+  apply e.injective
+  rw [← coe_frobeniusFixedFieldCongr_apply e r, apply_symm_apply,
+    coe_frobeniusFixedFieldCongr_apply, apply_symm_apply]
 
 end AlgEquiv
+
+end
