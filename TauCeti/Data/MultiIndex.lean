@@ -20,6 +20,8 @@ coefficients of a Kostlan random polynomial.
 
 * `TauCeti.MultiIndex m k`: the exponent vectors `α : Fin m → ℕ` with `|α| ≤ k`.
 * `TauCeti.MultiIndex.exponent α`: the exponent vector in `ℕ` of an index.
+* the instance `Zero (TauCeti.MultiIndex m k)`: the zero exponent vector, the index of the constant
+  monomial.
 * `TauCeti.MultiIndex.equivDegreeLE m k`: the equivalence with the finitely supported exponent
   vectors `s : Fin m →₀ ℕ` with `s.degree ≤ k`.
 
@@ -53,6 +55,15 @@ theorem MultiIndex.exponent_apply {k : ℕ} (α : MultiIndex m k) (i : Fin m) :
 theorem MultiIndex.exponent_injective {k : ℕ} :
     Function.Injective (MultiIndex.exponent (m := m) (k := k)) := fun _ _ h ↦
   Subtype.ext (funext fun i ↦ Fin.ext (congrFun h i))
+
+/-- The zero exponent vector, which indexes the constant monomial. -/
+instance {k : ℕ} : Zero (MultiIndex m k) :=
+  ⟨⟨0, by simp⟩⟩
+
+/-- The entries of the zero exponent vector are `0`. -/
+@[simp]
+theorem MultiIndex.val_zero {k : ℕ} : (0 : MultiIndex m k).val = 0 :=
+  (rfl)
 
 /-- The indices in `MultiIndex m k` correspond to the finitely supported exponent vectors
 `s : Fin m →₀ ℕ` of degree at most `k`, with the same entries. -/

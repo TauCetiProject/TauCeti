@@ -173,6 +173,13 @@ theorem smoothCommHopfAlgProperty_quotient_conjugate_weylPoint :
   (HopfIdeal.prop_quotient_conjugate_iff (smoothCommHopfAlgProperty R) _ _).mpr
     (smoothCommHopfAlgProperty_coordinateHopfAlgebra R 2)
 
+/-- The coordinate algebra of the lower-triangular subgroup `w B w⁻¹` of `SL₂` over a reduced
+commutative ring is reduced, since it is smooth. -/
+instance instIsReducedQuotientConjugateWeylPoint [IsReduced R] :
+    IsReduced (CommHopfAlgCat.quotient (SpecialLinear.coordinateHopfAlgebra R 2)
+      ((definingHopfIdeal R 2).conjugate (weylPoint R))) :=
+  isReduced_of_smoothCommHopfAlgProperty (smoothCommHopfAlgProperty_quotient_conjugate_weylPoint R)
+
 /-- The lower-triangular subgroup `w B w⁻¹` of `SL₂` is geometrically connected over every
 field. -/
 theorem geometricallyConnectedCommHopfAlgProperty_quotient_conjugate_weylPoint

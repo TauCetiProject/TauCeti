@@ -17,8 +17,7 @@ import Mathlib.Tactic
 /-!
 # Literal triangulation on native singular chains
 
-The positive staircase sum reverses the native cubical boundary sign. Multiplication by
-`(-1)^n` in degree `n` gives a chain map on the original raw cubical chains. Coefficient
+The staircase sum gives a chain map on the original raw cubical chains. Coefficient
 naturality uses the native coproduct inclusions and applies to arbitrary modules over a ring.
 The ring universe is independent of the space and coefficient-module universe.
 
@@ -28,8 +27,6 @@ The ring universe is independent of the space and coefficient-module universe.
   coefficients; it has the positive interval orientation `[1] - [0]`.
 * `TauCeti.SingularCube.orderedChain_boundary`: the all-degree face-cancellation identity.
 * `TauCeti.CubicalChain.orderedTriangulation`: the R-linear map on the original raw cubes.
-* `TauCeti.CubicalChain.nativeOrderedTriangulation`: the correction by `(-1)^n` for the
-  native cubical convention `[0] - [1]`.
 * `TauCeti.CubicalChain.orderedTriangulationChainMap`: the actual bundled native chain map.
 * `TauCeti.singularAugment_orderedTriangulation`: the native augmentation square.
 
@@ -176,7 +173,7 @@ lemma orderedChain_eq_sum {n : ℕ} (c : SingularCube X n) (M : C) :
   unfold orderedChain
   rfl
 
-/-- The literal positive sum has the positive cubical boundary, opposite to the native one. -/
+/-- The literal positive sum has the cubical boundary. -/
 lemma orderedChain_boundary {n : ℕ} (c : SingularCube X (n + 1)) (M : C) :
     orderedChain c M ≫ ((TopCat.toSSet.obj X).chainComplex M).d (n + 1) n =
       ∑ j : Fin (n + 1), ((-1 : ℤ) ^ (j : ℕ)) •
@@ -299,35 +296,6 @@ lemma orderedTriangulation_boundary_single (M : ModuleCat.{max u w} R) {n : ℕ}
     LinearMap.sum_apply, ModuleCat.hom_zsmul, LinearMap.smul_apply, ModuleCat.hom_sub,
     LinearMap.sub_apply] using h
 
-/-- The degree-corrected map on the original raw cubes with arbitrary module coefficients. -/
-def nativeOrderedTriangulation (X : TopCat.{w}) (M : ModuleCat.{max u w} R) (n : ℕ) :
-    (SingularCube X n →₀ M) →ₗ[R] ((TopCat.toSSet.obj X).chainComplex M).X n :=
-  ((-1 : ℤ) ^ n) • orderedTriangulation X M n
-
-/-- Evaluation of the native sign correction. -/
-@[simp]
-lemma nativeOrderedTriangulation_apply (M : ModuleCat.{max u w} R) (n : ℕ) (c : SingularCube X n
-  →₀ M) :
-    nativeOrderedTriangulation X M n c = ((-1 : ℤ) ^ n) • orderedTriangulation X M n c := by
-  unfold nativeOrderedTriangulation
-  rfl
-
-/-- The sign-corrected maps retain coefficient naturality over arbitrary rings. -/
-lemma nativeOrderedTriangulation_coefficient_naturality {M N : ModuleCat.{max u w} R}
-    (f : M ⟶ N) (n : ℕ) :
-    ((((SSet.chainComplexFunctor.{w} (ModuleCat.{max u w} R)).map f).app
-        (TopCat.toSSet.obj X)).f n).hom ∘ₗ nativeOrderedTriangulation X M n =
-      nativeOrderedTriangulation X N n ∘ₗ Finsupp.mapRange.linearMap f.hom := by
-  simp only [nativeOrderedTriangulation, LinearMap.comp_smul, LinearMap.smul_comp,
-    orderedTriangulation_coefficient_naturality]
-
-/-- The sign-corrected maps retain naturality in spaces. -/
-lemma nativeOrderedTriangulation_naturality (M : ModuleCat.{max u w} R) (f : X ⟶ Y) (n : ℕ) :
-    ((SSet.chainComplexMap (TopCat.toSSet.map f) M).f n).hom ∘ₗ nativeOrderedTriangulation X M n =
-      nativeOrderedTriangulation Y M n ∘ₗ Finsupp.lmapDomain M R f.hom.comp := by
-  simp only [nativeOrderedTriangulation, LinearMap.comp_smul, LinearMap.smul_comp,
-    orderedTriangulation_naturality]
-
 /-- The positive degree-zero map sends each raw point coefficient to that same singular point. -/
 lemma orderedTriangulation_single_zero (M : ModuleCat.{max u w} R) (c : SingularCube X 0) (a : M) :
     orderedTriangulation X M 0 (Finsupp.single c a) =
@@ -335,44 +303,20 @@ lemma orderedTriangulation_single_zero (M : ModuleCat.{max u w} R) (c : Singular
         (TopCat.toSSetObj₀Equiv.symm (c (fun i ↦ i.elim0)))).hom a := by
   rw [orderedTriangulation_single, orderedChain_zero]
 
-/-- The native degree-zero sign is one, so the original point coefficient is preserved. -/
-lemma nativeOrderedTriangulation_single_zero (M : ModuleCat.{max u w} R) (c : SingularCube X 0) (a
-  : M) :
-    nativeOrderedTriangulation X M 0 (Finsupp.single c a) =
-      ((TopCat.toSSet.obj X).ιChainComplex (R := M)
-        (TopCat.toSSetObj₀Equiv.symm (c (fun i ↦ i.elim0)))).hom a := by
-  simp only [nativeOrderedTriangulation_apply, pow_zero, one_smul, orderedTriangulation_single_zero]
-
-/-- The positive permutation sum reverses the raw module boundary. -/
+/-- The positive permutation sum commutes with the raw module boundary. -/
 lemma orderedTriangulation_boundary (M : ModuleCat.{max u w} R) (n : ℕ) :
     (((TopCat.toSSet.obj X).chainComplex M).d (n + 1) n).hom ∘ₗ orderedTriangulation X M (n + 1) =
-      -(orderedTriangulation X M n ∘ₗ CubicalChain.boundary X R M n) := by
+      orderedTriangulation X M n ∘ₗ CubicalChain.boundary X R M n := by
   apply Finsupp.lhom_ext
   intro c a
-  simp only [LinearMap.comp_apply, LinearMap.neg_apply]
+  simp only [LinearMap.comp_apply]
   rw [orderedTriangulation_boundary_single, CubicalChain.boundary_single]
   simp only [map_sum, map_zsmul, map_sub]
-  rw [← Finset.sum_neg_distrib]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [← smul_neg, neg_sub]
-
-/-- The degree sign gives the native chain-map law for arbitrary module coefficients. -/
-lemma nativeOrderedTriangulation_boundary (M : ModuleCat.{max u w} R) (n : ℕ) :
-    (((TopCat.toSSet.obj X).chainComplex M).d (n + 1) n).hom ∘ₗ
-        nativeOrderedTriangulation X M (n + 1) = nativeOrderedTriangulation X M n ∘ₗ
-          CubicalChain.boundary X R M n := by
-  apply LinearMap.ext
-  intro c
-  have h := LinearMap.congr_fun (orderedTriangulation_boundary (X := X) M n) c
-  simp only [LinearMap.comp_apply, LinearMap.neg_apply] at h
-  simp only [LinearMap.comp_apply]
-  rw [nativeOrderedTriangulation_apply, map_zsmul, h, nativeOrderedTriangulation_apply]
-  simp [pow_succ]
 
 /-- The actual bundled all-degree chain map from raw cubes to native simplicial singular chains. -/
 def orderedTriangulationChainMap (X : TopCat.{w}) (M : ModuleCat.{max u w} R) :
     rawCubicalChainComplexObj X M ⟶ (TopCat.toSSet.obj X).chainComplex M where
-  f n := ModuleCat.ofHom (nativeOrderedTriangulation X M n)
+  f n := ModuleCat.ofHom (orderedTriangulation X M n)
   comm' := by
     rintro _ n rfl
     apply ModuleCat.hom_ext
@@ -382,17 +326,17 @@ def orderedTriangulationChainMap (X : TopCat.{w}) (M : ModuleCat.{max u w} R) :
     -- keeps ModuleCat composition rewrites from selecting an opaque source object.
     change SingularCube X (n + 1) →₀ M at c
     change ((TopCat.toSSet.obj X).chainComplex M).d (n + 1) n
-      (nativeOrderedTriangulation X M (n + 1) c) =
-      nativeOrderedTriangulation X M n (((rawCubicalChainComplexObj X M).d (n + 1) n).hom c)
+      (orderedTriangulation X M (n + 1) c) =
+      orderedTriangulation X M n (((rawCubicalChainComplexObj X M).d (n + 1) n).hom c)
     rw [rawCubicalChainComplexObj_d_apply]
-    exact LinearMap.congr_fun (nativeOrderedTriangulation_boundary (X := X) M n) c
+    exact LinearMap.congr_fun (orderedTriangulation_boundary (X := X) M n) c
 
 
-/-- The component of the native chain map is the literal degree-corrected permutation sum. -/
+/-- The component of the native chain map is the literal permutation sum. -/
 @[simp]
 lemma orderedTriangulationChainMap_f (X : TopCat.{w}) (M : ModuleCat.{max u w} R) (n : ℕ) :
     (orderedTriangulationChainMap X M).f n =
-      ModuleCat.ofHom (nativeOrderedTriangulation X M n) := by
+      ModuleCat.ofHom (orderedTriangulation X M n) := by
   rfl
 
 
@@ -416,13 +360,6 @@ lemma singularAugment_orderedTriangulation :
   intro c a
   rw [CubicalChain.augment_single]
   exact singularAugment_orderedTriangulation_single c a
-
-/-- The native sign-corrected chain map also preserves the original augmentation. -/
-lemma singularAugment_nativeOrderedTriangulation :
-    TauCeti.singularAugment R X ∘ₗ nativeOrderedTriangulation X (ModuleCat.of R R) 0 =
-      CubicalChain.augment X R := by
-  simpa only [nativeOrderedTriangulation, pow_zero, one_smul] using
-    (singularAugment_orderedTriangulation (R := R) (X := X))
 
 end ScalarAugmentation
 

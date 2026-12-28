@@ -12,7 +12,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.DivisorPu
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.TorsionDivisor
 -- Proof-only: `F` is integrally closed in `F(W)`, so functions with equal divisors differ by a
 -- constant.
-import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Genus
+import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.PointPlace
 -- Proof-only: the functions fixed by the `N`-torsion translations are the pullbacks along `[N]`.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.Galois
 -- Proof-only: `τ_P^*` moves the place of `Q` to that of `Q - P`, and `div (τ_P^* g) = τ_P • div g`.

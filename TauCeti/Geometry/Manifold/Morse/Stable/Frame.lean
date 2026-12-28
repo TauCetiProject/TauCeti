@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.PseudoGradient.Local.Derivative
 public import TauCeti.Geometry.Manifold.Morse.Stable.Manifold
 public import TauCeti.Geometry.Manifold.TangentCone.Basic
+import TauCeti.Analysis.SpecialFunctions.Log.ScaledExp
 import TauCeti.Geometry.Manifold.ContMDiff.Atlas
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.PullbackGroupoid
@@ -84,7 +85,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `eventually_span_mtangentConeAt_stableSet_eq_comap`: for all large times `T`, the tangent space
   of the stable manifold is read off the derivative of `φ ∘ Φ_T`.
 * `stableNormal_eq_comp_mvfderiv`: at a time `T` of linear forward flow, the normal coordinates are
-  read off the derivative of `φ ∘ Φ_T`, which is smooth (`contMDiffAt_toChart_comp_flow`).
+  read off the derivative of `φ ∘ Φ_T`, which is smooth (`contMDiffAt_toChart_comp_flow`). Its Morse
+  coordinates are `C¹` (`contMDiffAt_one_coord_toChart_flow`).
 * `stableNormal_eq_zero_iff`, `surjective_stableNormal`: the normal coordinates vanish exactly on
   the tangent space of the stable manifold, and are onto.
 * `stableNormal_add_of_mem_span`: adding a tangent vector of the stable manifold does not change
@@ -520,6 +522,15 @@ omit hφ in
 theorem contMDiffAt_one_toChart_comp_flow {y : M} {T : ℝ} (hy : hX.flow T y ∈ φ.toChart.source) :
     ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ, E) 1 (φ.toChart ∘ hX.flow T) y :=
   (hX.contMDiffAt_toChart_comp_flow hy).of_le (by norm_cast)
+
+omit hφ in
+/-- If the orbit of `y` lies in the Morse chart `φ` at time `T`, the Morse coordinates of the point
+at time `T` on an orbit are `C¹` at `y`. -/
+theorem contMDiffAt_one_coord_toChart_flow {y : M} {T : ℝ} (hy : hX.flow T y ∈ φ.toChart.source) :
+    ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ, Fin (Module.finrank ℝ E) → ℝ) 1
+      (fun y ↦ φ.coord (φ.toChart (hX.flow T y))) y :=
+  φ.coord.toLinearMap.toContinuousLinearMap.contMDiff.contMDiffAt.comp _
+    (hX.contMDiffAt_one_toChart_comp_flow hy)
 
 omit hφ in
 /-- At a time `T` of linear forward flow of `y` in the Morse chart `φ`, the function `φ ∘ Φ_T` is
@@ -973,8 +984,7 @@ theorem flow_log_eq_of_exp_smul_negativeCoord_eq (hf : IsMorse 𝓘(ℝ, E) f) {
   rw [add_sub_cancel] at h₁ he₁
   rw [add_sub_cancel] at h₂ he₂
   have hk : Real.exp (-(S + Real.log μ)) * μ = Real.exp (-S) := by
-    rw [neg_add, Real.exp_add, Real.exp_neg (Real.log μ), Real.exp_log hμ,
-      inv_mul_cancel_right₀ hμ.ne']
+    rw [add_comm, Real.exp_neg_log_add hμ, div_mul_cancel₀ _ hμ.ne']
   -- Both points are in the chart, with the same image, so they agree.
   have heq : hX.flow (-S) y₁ = hX.flow (-(S + Real.log μ)) y₂ := by
     refine φ.toChart.injOn h₁.1 h₂.1 ?_

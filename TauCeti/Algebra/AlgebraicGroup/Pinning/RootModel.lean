@@ -123,13 +123,14 @@ theorem finite_index : Finite ι := by
       exact M.range_root_eq.le)
 
 include M in
-/-- The base and finiteness of the roots imply that the root datum is reduced. -/
+/-- A root datum with a root model is reduced. -/
 theorem isReduced : P.IsReduced := by
   have := M.finite_index
   exact b.isReduced
 
 include M in
-/-- The rank of the character lattice is the rank of the torus, even for an empty root set. -/
+/-- The weight lattice of a root datum with a root model has the same rank as the torus,
+even when there are no roots. -/
 theorem finrank_eq : Module.finrank ℤ X = r := by
   rw [M.characterEquiv.finrank_eq]
   simp
