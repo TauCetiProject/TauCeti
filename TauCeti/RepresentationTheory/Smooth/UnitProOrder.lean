@@ -46,6 +46,8 @@ by unipotent matrices.
   is smooth. For compact `P` the converse holds (`Representation.isSmooth_iff_forall_fgContinuous`).
 * `MonoidHom.isOpen_ker_of_fgContinuous`: an FG-continuous homomorphism from `P` to an `R`-algebra
   has open kernel.
+* `MonoidHom.exists_isUnit_pow_eq_one_of_fgContinuous`: the image of each element under such a
+  homomorphism has finite order, dividing an integer which is invertible in `R`.
 
 ## References
 
@@ -180,3 +182,17 @@ theorem MonoidHom.isOpen_ker_of_fgContinuous {R P A : Type*} [CommRing R] [Topol
   convert Representation.IsSmooth.isOpen_stabilizer (ρ := ρ) 1 using 1
   ext x
   simp [ρ, MonoidHom.mem_ker]
+
+/-- Let `R` be a noetherian `I`-adic ring with `I` in the Jacobson radical, and let `P` be a group
+whose pro-order is invertible in `R`. Under an FG-continuous homomorphism from `P` to the
+multiplicative monoid of an `R`-algebra, the image of each element has finite order dividing an
+integer which is invertible in `R`. -/
+theorem MonoidHom.exists_isUnit_pow_eq_one_of_fgContinuous {R P A : Type*} [CommRing R]
+    [TopologicalSpace R] [IsNoetherianRing R] [Group P] [TopologicalSpace P] [Ring A] [Algebra R A]
+    {I : Ideal R} {φ : P →* A} (hI : IsAdic I) (hIj : I ≤ Ring.jacobson R)
+    (hP : HasUnitProOrder R P) (hφ : FGContinuous R φ) (x : P) :
+    ∃ n : ℕ, IsUnit (n : R) ∧ φ x ^ n = 1 :=
+  ⟨φ.ker.index, hP.isUnit_index_openNormalSubgroup
+    ⟨⟨φ.ker, φ.isOpen_ker_of_fgContinuous hI hIj hP hφ⟩, inferInstance⟩, by
+      rw [← map_pow]
+      exact MonoidHom.mem_ker.1 (φ.ker.pow_index_mem x)⟩

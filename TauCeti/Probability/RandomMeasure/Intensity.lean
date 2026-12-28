@@ -23,9 +23,15 @@ A random measure on `X` is a map `N : Ω → Measure X` on a measure space `(Ω,
 
 ## Main results
 
+* `AEMeasurable.intensity_apply_eq_zero_iff`: a null-measurable set has zero intensity if and
+  only if almost every `N ω` gives it mass `0`.
 * `MeasureTheory.Measure.lintegral_intensity`: Campbell's formula
   `∫ f d(intensity) = 𝔼 ∫ f dN`.
+* `MeasureTheory.Measure.integrable_intensity_iff`: `f` is integrable against the intensity if and
+  only if `𝔼 ∫ ‖f‖ dN` is finite.
 * `MeasureTheory.Measure.integral_intensity`: Campbell's formula for Bochner integrals.
+* `MeasureTheory.Measure.integral_integral_eq_lintegral_pos_part_sub_lintegral_neg_part`: for real
+  `f`, `𝔼 ∫ f dN` is the difference of `𝔼 ∫ f⁺ dN` and `𝔼 ∫ f⁻ dN`.
 * `MeasureTheory.Measure.integrable_integral_intensity`: `ω ↦ ∫ f d(N ω)` is integrable for `f`
   integrable against the intensity.
 * `MeasureTheory.Measure.intensity_sum_ite_dirac`: the intensity of an enumerated point measure
@@ -65,12 +71,29 @@ theorem intensity_apply (hN : AEMeasurable N P) {B : Set X} (hB : MeasurableSet 
     intensity P N B = ∫⁻ ω, N ω B ∂P :=
   bind_apply hB hN
 
+/-- For an a.e. measurable random measure `N`, a null-measurable set has zero intensity if and only
+if almost every `N ω` gives it mass `0`. -/
+theorem _root_.AEMeasurable.intensity_apply_eq_zero_iff (hN : AEMeasurable N P) {B : Set X}
+    (hB : NullMeasurableSet B (intensity P N)) :
+    intensity P N B = 0 ↔ ∀ᵐ ω ∂P, N ω B = 0 := by
+  refine ⟨fun h ↦ (ae_ae_of_ae_bind hN (measure_eq_zero_iff_ae_notMem.1 h)).mono
+    fun _ ↦ measure_eq_zero_iff_ae_notMem.2, fun h ↦ ?_⟩
+  exact (bind_apply₀ hB hN).trans (lintegral_eq_zero_of_ae_eq_zero h)
+
 /-- **Campbell's formula**: `∫ f d(intensity P N) = 𝔼 ∫ f dN` for `f ≥ 0`, an identity in
 `ℝ≥0∞` with no integrability assumption. -/
 theorem lintegral_intensity (hN : AEMeasurable N P) {f : X → ℝ≥0∞}
     (hf : AEMeasurable f (intensity P N)) :
     ∫⁻ x, f x ∂intensity P N = ∫⁻ ω, ∫⁻ x, f x ∂N ω ∂P :=
   lintegral_bind hN hf
+
+/-- A function is integrable against the intensity of a random measure `N` if and only if the
+expected integral `𝔼 ∫ ‖f‖ dN` of its norm is finite. -/
+theorem integrable_intensity_iff {ε : Type*} [TopologicalSpace ε] [ContinuousENorm ε]
+    (hN : AEMeasurable N P) {f : X → ε} (hf : AEStronglyMeasurable f (intensity P N)) :
+    Integrable f (intensity P N) ↔ ∫⁻ ω, ∫⁻ x, ‖f x‖ₑ ∂N ω ∂P ≠ ∞ := by
+  rw [← lintegral_intensity hN hf.eNorm, ← lt_top_iff_ne_top, ← hasFiniteIntegral_def]
+  exact ⟨fun h ↦ h.2, fun h ↦ ⟨hf, h⟩⟩
 
 section Integral
 
@@ -88,6 +111,19 @@ theorem integral_intensity (hN : AEMeasurable N P) {f : X → E}
 theorem integrable_integral_intensity (hN : AEMeasurable N P) {f : X → E}
     (hf : Integrable f (intensity P N)) : Integrable (fun ω ↦ ∫ x, f x ∂N ω) P :=
   integrable_integral_bind hN hf
+
+/-- For a real function `f` integrable against the intensity of a random measure `N`, the expected
+integral `𝔼 ∫ f dN` is the difference of the expected integrals of the positive and negative parts
+of `f`. -/
+theorem integral_integral_eq_lintegral_pos_part_sub_lintegral_neg_part (hN : AEMeasurable N P)
+    {f : X → ℝ} (hf : Integrable f (intensity P N)) :
+    ∫ ω, ∫ x, f x ∂N ω ∂P =
+      (∫⁻ ω, ∫⁻ x, ENNReal.ofReal (f x) ∂N ω ∂P).toReal -
+        (∫⁻ ω, ∫⁻ x, ENNReal.ofReal (-f x) ∂N ω ∂P).toReal := by
+  rw [← integral_intensity hN hf, integral_eq_lintegral_pos_part_sub_lintegral_neg_part hf,
+    lintegral_intensity hN hf.aemeasurable.ennreal_ofReal,
+    lintegral_intensity (f := fun x ↦ ENNReal.ofReal (-f x)) hN
+      hf.aemeasurable.neg.ennreal_ofReal]
 
 end Integral
 

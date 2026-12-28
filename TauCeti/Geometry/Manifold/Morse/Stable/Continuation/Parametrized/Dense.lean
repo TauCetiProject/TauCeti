@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.Gluing.Homotopy
 public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Parametrized.Face
 import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Dense
+import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Parametrized.Corner
 
 /-!
 # The unbroken configurations along a homotopy are dense
@@ -40,12 +41,15 @@ homotopy of the density of the unbroken configurations of the continuation space
 Morse–Smale map
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap.dense_compl_morseContinuationSpaceBoundary`).
 
-Applied to the parametrized spaces of the faces at the source and at the target, it makes the
-interiors of the faces dense in the boundary of `H(x, r)`
-(`TauCeti.IsAdaptedPseudoGradient.IsParametrizedMorseSmaleMap.dense_morseParametrizedSpaceFaceInterior`),
-which `TauCeti.IsAdaptedPseudoGradient.dense_morseParametrizedSpaceFaceInterior` reduces to this
-density. That is the density hypothesis `hU` of the existence theorem for representing
-parametrized chain systems
+The interiors of the faces are dense in the boundary of `H(x, r)`
+(`TauCeti.IsAdaptedPseudoGradient.IsParametrizedMorseSmaleMap.dense_morseParametrizedSpaceFaceInterior`).
+`TauCeti.IsAdaptedPseudoGradient.dense_morseParametrizedSpaceFaceInterior` reduces this to the
+density of the unbroken configurations in the parametrized spaces of the faces at the source and at
+the target. For countably many levels, dense between the critical values, the boundaries of these
+spaces are collared
+(`TauCeti.IsAdaptedPseudoGradient.IsParametrizedMorseSmaleMap.isCollared_morseParametrizedSpaceBoundary`),
+and the complement of a collared boundary is dense, so here a family `Ψ` of class `C¹` is enough.
+This is the density hypothesis `hU` of the existence theorem for parametrized chain systems
 (`TauCeti.ParametrizedChainSystem.exists_isRepresenting_of_subsingleton_units`) for the
 parametrized spaces, whose parametrized cocycles are the chain homotopies between the continuation
 maps of DG Morse complexes along `Φ 0` and along `Φ 1`.
@@ -57,7 +61,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsParametrizedMorseSmaleMap`:
 * `dense_compl_morseParametrizedSpaceBoundary`: the unbroken configurations are dense in the
   parametrized spaces along a smooth Morse–Smale homotopy with Morse–Smale ends.
 * `dense_morseParametrizedSpaceFaceInterior`: the interiors of the faces are dense in the boundary
-  of each parametrized space.
+  of each parametrized space, along a Morse–Smale homotopy of class `C¹` with Morse–Smale ends.
 
 ## References
 
@@ -151,27 +155,36 @@ theorem dense_compl_morseParametrizedSpaceBoundary (h : IsParametrizedMorseSmale
       hxne' hz' hy' hw₁ hv (fun n ↦ (hq n).1.2) hw₁' hwy hΦwy hs fun j ↦
         by simpa only [hΦq] using hs' j))
 
-/-- **The interiors of the faces along a Morse–Smale homotopy are dense in the boundary.** Under
-the hypotheses of `IsParametrizedMorseSmaleMap.dense_compl_morseParametrizedSpaceBoundary`, for
-levels containing no critical value and dense between the critical values, the interiors of the
-faces of the boundary of the parametrized space `H(x, r)` along `Φ` are dense in it: the
-parametrized spaces of the faces are the closures of their unbroken configurations. -/
-theorem dense_morseParametrizedSpaceFaceInterior (h : IsParametrizedMorseSmaleMap hX₀ hX₁ Ψ)
+/-- **The interiors of the faces along a Morse–Smale homotopy are dense in the boundary.** Let `Φ`
+agree on `[0, 1] × M` with a Morse–Smale homotopy `Ψ` of class `C¹` whose ends `Ψ 0` and `Ψ 1` are
+Morse–Smale maps, for Morse–Smale pseudo-gradients of Morse functions `f₀` and `f₁`. For countably
+many levels that avoid the critical values, dense between `f₀ x` and the critical values of `f₀`
+below it and between `f₁ r` and those of `f₁` above it, the interiors of the faces of the boundary
+of the parametrized space `H(x, r)` along `Φ` are dense in it: the boundaries of the parametrized
+spaces of the faces are collared, so these spaces are the closures of their unbroken
+configurations. -/
+theorem dense_morseParametrizedSpaceFaceInterior [Countable ι]
+    (h : IsParametrizedMorseSmaleMap hX₀ hX₁ Ψ)
     (hΨΦ : ∀ (t : I) (y : M), Ψ t y = Φ (t, y)) (h0 : IsMorseSmaleMap hX₀ hX₁ (Ψ 0))
     (h1 : IsMorseSmaleMap hX₀ hX₁ (Ψ 1)) (h₀ : hX₀.IsMorseSmale) (h₁ : hX₁.IsMorseSmale)
     (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E') f₁)
-    (hΨ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') ∞ (uncurry Ψ)) {c₀ c₁ : ι → ℝ}
+    (hΨ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') 1 (uncurry Ψ)) {c₀ c₁ : ι → ℝ}
     (hc₀ : ∀ i (x : criticalPoints 𝓘(ℝ, E) f₀), c₀ i ≠ f₀ x)
     (hc₁ : ∀ i (x : criticalPoints 𝓘(ℝ, E') f₁), c₁ i ≠ f₁ x)
     {x : criticalPoints 𝓘(ℝ, E) f₀} {r : criticalPoints 𝓘(ℝ, E') f₁}
     (hdense₀ : ∀ z : criticalPoints 𝓘(ℝ, E) f₀, Ioo (f₀ z) (f₀ x) ⊆ closure (range c₀))
     (hdense₁ : ∀ w : criticalPoints 𝓘(ℝ, E') f₁, Ioo (f₁ r) (f₁ w) ⊆ closure (range c₁)) :
-    Dense (hX₀.morseParametrizedSpaceFaceInterior Φ hX₁ hf₁ c₀ c₁ hc₀ hc₁ x r) :=
-  IsAdaptedPseudoGradient.dense_morseParametrizedSpaceFaceInterior hc₀ hc₁ hdense₀ hdense₁
-    (fun z _ ↦ h.dense_compl_morseParametrizedSpaceBoundary hΨΦ h0 h1 h₀ h₁ hf₀ hf₁ hΨ
-      (mfderiv_ne_zero_of_apply_eq hc₀) (mfderiv_ne_zero_of_apply_eq hc₁) z r)
-    (fun w _ ↦ h.dense_compl_morseParametrizedSpaceBoundary hΨΦ h0 h1 h₀ h₁ hf₀ hf₁ hΨ
-      (mfderiv_ne_zero_of_apply_eq hc₀) (mfderiv_ne_zero_of_apply_eq hc₁) x w)
+    Dense (hX₀.morseParametrizedSpaceFaceInterior Φ hX₁ hf₁ c₀ c₁ hc₀ hc₁ x r) := by
+  -- The complement of a collared boundary is dense.
+  have hu {p : criticalPoints 𝓘(ℝ, E) f₀} {q : criticalPoints 𝓘(ℝ, E') f₁}
+      (hp : ∀ z : criticalPoints 𝓘(ℝ, E) f₀, Ioo (f₀ z) (f₀ p) ⊆ closure (range c₀))
+      (hq : ∀ w : criticalPoints 𝓘(ℝ, E') f₁, Ioo (f₁ q) (f₁ w) ⊆ closure (range c₁)) :
+      Dense (hX₀.morseParametrizedSpaceBoundary Φ hX₁ hf₁ c₀ c₁ p q)ᶜ := by
+    simpa only [Subtype.range_coe] using (h.isCollared_morseParametrizedSpaceBoundary hΨΦ h0 h1 h₀
+      h₁ hf₀ hΨ hc₀ hc₁ hp hq).dense_compl_range
+  exact IsAdaptedPseudoGradient.dense_morseParametrizedSpaceFaceInterior hc₀ hc₁ hdense₀ hdense₁
+    (fun _ hz ↦ hu (fun z ↦ (Ioo_subset_Ioo_right hz.le).trans (hdense₀ z)) hdense₁)
+    fun _ hw ↦ hu hdense₀ fun w ↦ (Ioo_subset_Ioo_left hw.le).trans (hdense₁ w)
 
 end IsParametrizedMorseSmaleMap
 

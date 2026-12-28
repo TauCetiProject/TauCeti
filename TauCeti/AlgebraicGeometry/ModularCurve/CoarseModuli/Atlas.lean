@@ -36,6 +36,8 @@ The classifying morphism of a level structure `α` on `X` is obtained by descend
 
 * `TauCeti.AlgebraicGeometry.ModuliProblem.IsCoarseAtlas.isZariskiLocal_coarseModuliData`: these
   data satisfy the universal property over every open subscheme of `M`.
+* `TauCeti.AlgebraicGeometry.CoarseModuliData.epi_classify`: for any coarse moduli scheme, a level
+  structure of which every other is fppf locally a pullback is classified by an epimorphism.
 
 ## References
 
@@ -259,3 +261,19 @@ theorem isZariskiLocal_coarseModuliData : h.coarseModuliData.IsZariskiLocal :=
 end IsCoarseAtlas
 
 end TauCeti.AlgebraicGeometry.ModuliProblem
+
+namespace TauCeti.AlgebraicGeometry.CoarseModuliData
+
+/-- Suppose that every level structure is fppf locally a pullback of the level structure `s` on `V`.
+Then the morphism from the base of `V` to the coarse moduli scheme which classifies `s` is an
+epimorphism of schemes. -/
+theorem epi_classify {B : Scheme.{u}} {P : ModuliProblem B} (C : CoarseModuliData P) {V : EllObj B}
+    {s : P.obj (op V)}
+    (cover : ∀ (X : EllObj B) (a : P.obj (op X)), ModuliProblem.IsFppfLocallyPullback s a) :
+    Epi (C.classify V s) where
+  left_cancellation φ ψ h := C.hom_ext fun X a ↦ congrFun₂
+    (ModuliProblem.invariant_ext_of_isFppfLocallyPullback cover
+      (t := fun X a ↦ C.classify X a ≫ φ) (u := fun X a ↦ C.classify X a ≫ ψ)
+      (by simp) (by simp) h) X a
+
+end TauCeti.AlgebraicGeometry.CoarseModuliData

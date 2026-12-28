@@ -58,6 +58,8 @@ unitary group `{g | g* g = 1}` and its Lie algebra `{X | X* = -X}`.
 * `TauCeti.signedHermitianHomAdjoint_signedHermitianHomAdjoint`,
   `TauCeti.signedHermitianAdjoint_involutive`: `X^τ^τ = X`;
 * `TauCeti.signedHermitianAdjoint_id`: the adjoint of the identity is the identity;
+* `TauCeti.signedHermitianAdjoint_mem_centralizer`: the adjoint preserves the centralizer of a set
+  of endomorphisms that is closed under adjoints;
 * `TauCeti.signedHermitianHomAdjoint_apply_signedHermitianHomAdjoint_symm_apply` and
   `TauCeti.signedHermitianHomAdjoint_symm_apply_signedHermitianHomAdjoint_apply`: the adjoint of
   the inverse of a linear equivalence is the inverse of its adjoint;
@@ -437,6 +439,16 @@ theorem signedHermitianAdjoint_signedHermitianAdjoint (a : Module.End K V) :
 /-- Taking adjoints is an involution. -/
 theorem signedHermitianAdjoint_involutive : Function.Involutive (signedHermitianAdjoint H) :=
   signedHermitianAdjoint_signedHermitianAdjoint H
+
+/-- **The adjoint preserves centralizers of adjoint-closed sets.** If `S` contains the adjoint of
+each of its elements, the adjoint of an endomorphism commuting with `S` commutes with `S`. -/
+theorem signedHermitianAdjoint_mem_centralizer {S : Set (Module.End K V)}
+    (hS : ∀ a ∈ S, signedHermitianAdjoint H a ∈ S) {f : Module.End K V}
+    (hf : f ∈ S.centralizer) : signedHermitianAdjoint H f ∈ S.centralizer := fun a ha ↦
+  (signedHermitianAdjoint_involutive H).injective <| by
+    rw [signedHermitianAdjoint_mul, signedHermitianAdjoint_mul,
+      signedHermitianAdjoint_signedHermitianAdjoint]
+    exact (hf _ (hS a ha)).symm
 
 /-- The inverse of a self-adjoint automorphism is self-adjoint: `a* = a` gives `(a⁻¹)* = a⁻¹`. -/
 theorem signedHermitianAdjoint_symm_of_signedHermitianAdjoint_eq {a : V ≃ₗ[K] V}

@@ -10,6 +10,7 @@ public import TauCeti.Algebra.QuadraticAlgebra.Basic
 import Mathlib.Tactic.NormNum
 import TauCeti.Algebra.QuadraticAlgebra.Discriminant
 import TauCeti.RingTheory.RootsOfUnity.Basic
+import TauCeti.RingTheory.RootsOfUnity.FourthAndSixth
 
 /-!
 # Units in quadratic algebras
@@ -53,18 +54,8 @@ theorem omegaUnit_coe_inv (b : R) : (↑((omegaUnit b)⁻¹) : QuadraticAlgebra 
 /-- If `2 ≠ 0` in the base ring, the unit `ω` with `ω² = -1` has order four. -/
 theorem isPrimitiveRoot_omegaUnit_zero [NeZero (2 : R)] :
     IsPrimitiveRoot (omegaUnit (0 : R)) 4 := by
-  rw [← IsPrimitiveRoot.coe_units_iff, val_omegaUnit, IsPrimitiveRoot.iff_orderOf]
-  let w : QuadraticAlgebra R (-1) 0 := ω
-  have hsq : w ^ 2 = -1 := by simp [w, omega_pow_two_eq_add]
-  have hfour : w ^ 4 = 1 := by
-    calc
-      w ^ 4 = (w ^ 2) ^ 2 := pow_mul w 2 2
-      _ = 1 := by simp [hsq]
-  have hnot : ¬w ^ 2 = 1 := by
-    rw [hsq]
-    exact (IsPrimitiveRoot.neg_one_iff.2
-      (NeZero.ne (2 : QuadraticAlgebra R (-1) 0))).ne_one (by decide)
-  exact orderOf_eq_prime_pow (p := 2) (n := 1) hnot hfour
+  rw [← IsPrimitiveRoot.coe_units_iff, val_omegaUnit]
+  exact isPrimitiveRoot_four_of_sq_eq_neg_one omega_sq_eq_neg_one_neg_one_zero
 
 /-- If `2 ≠ 0` in the base ring, the unit `ω` with `ω² = ω - 1` has order six. -/
 theorem isPrimitiveRoot_omegaUnit_one [NeZero (2 : R)] : IsPrimitiveRoot (omegaUnit (1 : R)) 6 := by
