@@ -32,7 +32,7 @@ open scoped Topology unitInterval
 namespace TauCeti.Examples.GaltonWatsonKestenStigum
 
 /-- For `a > 1 / 2`, binary splitting dies out with probability `(1 - a) / a`. -/
-private theorem extinctionProb_binarySplitting {a : I} (ha : 1 / 2 < (a : ℝ)) :
+private theorem extinctionProb_bernoulliMeasure_two_zero {a : I} (ha : 1 / 2 < (a : ℝ)) :
     (bernoulliMeasure 2 0 a).extinctionProb = (1 - a) / a := by
   have ha0 : (0 : ℝ) < a := by linarith
   refine (eq_extinctionProb_of_pgf_eq_self ?_
@@ -46,7 +46,7 @@ private theorem extinctionProb_binarySplitting {a : I} (ha : 1 / 2 < (a : ℝ)) 
 probability `a > 1 / 2` and none otherwise, then `Z n / (2 a) ^ n` converges almost surely to a
 limit `W` which has mean `1` and vanishes with probability `(1 - a) / a`, the probability of
 extinction. -/
-theorem exists_limit_binarySplitting {Ω : Type*} [MeasurableSpace Ω] {Z : ℕ → Ω → ℕ}
+theorem kestenStigum_bernoulliMeasure_two_zero {Ω : Type*} [MeasurableSpace Ω] {Z : ℕ → Ω → ℕ}
     {μ : Measure Ω} {a : I} (h : IsGaltonWatson (bernoulliMeasure 2 0 a) Z μ)
     (ha : 1 / 2 < (a : ℝ)) :
     ∃ W : Ω → ℝ, Measurable W ∧
@@ -60,6 +60,7 @@ theorem exists_limit_binarySplitting {Ω : Type*} [MeasurableSpace Ω] {Z : ℕ 
   obtain ⟨W, hWm, hW, hmean, hzero, -⟩ := h.kestenStigum
     (by rw [hm, ENNReal.one_lt_ofReal]; linarith) (by rw [hm]; exact ENNReal.ofReal_ne_top)
   rw [hm, ENNReal.toReal_ofReal (by linarith)] at hW
-  exact ⟨W, hWm, hW, hmean.1 (hint _), (hzero.1 (hint _)).trans (extinctionProb_binarySplitting ha)⟩
+  exact ⟨W, hWm, hW, hmean.1 (hint _),
+    (hzero.1 (hint _)).trans (extinctionProb_bernoulliMeasure_two_zero ha)⟩
 
 end TauCeti.Examples.GaltonWatsonKestenStigum
