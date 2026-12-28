@@ -41,7 +41,8 @@ primitive `n`-th root of unity is conjugate over `F` to its inverse.
 ## Main results
 
 * `IsCyclotomicExtension.card_aut_eq_totient`: `#Gal(L / K) = φ n` when `Φ_n` is irreducible.
-* `IsCyclotomicExtension.finrank_dvd_totient`: `[L : K]` divides `φ n` over any base.
+* `IsCyclotomicExtension.finrank_dvd_totient`: `[L : K]` divides `φ n` over any base, and
+  `IsCyclotomicExtension.not_dvd_finrank`: it is not divisible by `n` if `n > 1`.
 * `IsCyclotomicExtension.isCyclic_aut`: the group is cyclic when `(ZMod n)ˣ` is.
 * `IsCyclotomicExtension.autEquivPow_symm_inv_unitOfCoprime_apply`: the inverse of the
   arithmetic Frobenius `x ↦ x ^ ℓ` raises `n`-th roots of unity to the power `(ℓ⁻¹ : ZMod n).val`.
@@ -142,6 +143,13 @@ theorem finrank_dvd_totient (L : Type*) [Field L] [Algebra K L] [IsCyclotomicExt
   have : FiniteDimensional K L := finiteDimensional {n} K L
   rw [← IsGalois.card_aut_eq_finrank, ← ZMod.card_units_eq_totient, ← Nat.card_eq_fintype_card]
   exact Subgroup.card_dvd_of_injective _ ((zeta_spec n K L).autToPow_injective K)
+
+/-- **The degree of an `n`-th cyclotomic extension is not divisible by `n`** for `n > 1`, over any
+base, as it divides `φ n < n`. In particular, for a prime `n` the degree is prime to `n`. -/
+theorem not_dvd_finrank (hn : 1 < n) (L : Type*) [Field L] [Algebra K L]
+    [IsCyclotomicExtension {n} K L] : ¬ n ∣ Module.finrank K L := fun h ↦
+  Nat.not_dvd_of_pos_of_lt (Nat.totient_pos.2 (one_pos.trans hn)) (Nat.totient_lt n hn)
+    (h.trans (finrank_dvd_totient K L))
 
 /-- The inverse of the arithmetic Frobenius `σ_ℓ : x ↦ x ^ ℓ`, the image of
 `(ZMod.unitOfCoprime ℓ hcop)⁻¹` under `(autEquivPow L h).symm`, raises `n`-th roots of

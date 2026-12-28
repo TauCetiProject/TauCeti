@@ -13,6 +13,7 @@ public import TauCeti.Algebra.Category.CommAlgCat.RestrictScalars
 public import TauCeti.RingTheory.Ideal.Maps
 public import TauCeti.RingTheory.Ideal.Quotient.Defs
 public import TauCeti.RingTheory.Perfect.Colimit
+import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 import TauCeti.Algebra.Category.Ring.Perfect
 import TauCeti.RingTheory.Ideal.Quotient.Operations
 import TauCeti.RingTheory.Perfect.Basic
@@ -54,6 +55,10 @@ along `x ↦ x ^ p`; neither `R` nor `A` has to have characteristic `p`.
 * `CommAlgCat.isPerfectFpAlgebra.localizationAway`, `CommAlgCat.isPerfectFpAlgebra.quotient`,
   `CommAlgCat.isPerfectFpAlgebra.tensorProduct`: closure under principal localizations, quotients by
   radical ideals and tensor products over a perfect algebra of characteristic `p`.
+* `TauCeti.CommAlgCat.PerfectFpAlgCat.exists_eq_mk_of_isField`: an object whose ring is a field
+  comes from a type with a `Field` instance.
+* `TauCeti.CommAlgCat.PerfectFpAlgCat.exists_isField_comp_eq_comp`: two perfect extension fields of
+  a perfect field have a common perfect extension field.
 * `TauCeti.CommAlgCat.PerfectFpAlgCat.existsUnique_toAway_comp_eq_iff`: a map out of a perfect
   algebra `A` factors through its localization at `a`, uniquely, exactly when it inverts `a`.
 * `TauCeti.CommAlgCat.exists_iso_perfectRestrictScalars_obj`,
@@ -120,6 +125,11 @@ theorem isPerfectFpAlgebra.natCast_eq_zero {A : CommAlgCat.{w} R} (hA : isPerfec
     (p : A) = 0 :=
   (isPerfectFpAlgebra_iff.1 hA).2
 
+/-- A nonzero perfect algebra in which `p = 0` has characteristic `p`. -/
+theorem isPerfectFpAlgebra.charP_of_nontrivial [Fact p.Prime] {A : CommAlgCat.{w} R} [Nontrivial A]
+    (hA : isPerfectFpAlgebra p A) : CharP A p :=
+  (CharP.charP_iff_prime_eq_zero Fact.out).2 hA.natCast_eq_zero
+
 /-- Being perfect of characteristic `p` depends only on the underlying ring. -/
 @[simp]
 theorem isPerfectFpAlgebra_restrictScalarsObj_iff {S : Type v} [CommRing S] (f : R →+* S)
@@ -141,7 +151,7 @@ theorem isPerfectFpAlgebra.localizationAway (hA : isPerfectFpAlgebra p A) (a : A
   rcases subsingleton_or_nontrivial A with _ | _
   · have := (algebraMap A (Localization.Away a)).codomain_trivial
     exact .of_subsingleton _ p
-  · have : CharP A p := (CharP.charP_iff_prime_eq_zero Fact.out).2 hA.natCast_eq_zero
+  · have : CharP A p := hA.charP_of_nontrivial
     exact IsLocalization.perfectRing p (Submonoid.powers a) (Localization.Away a)
 
 /-- The quotient of a perfect `R`-algebra of characteristic `p` by a radical ideal is perfect. -/
@@ -209,6 +219,44 @@ theorem map_toResidueField_eq_top_iff {I : Ideal A.obj} :
   have hmk : ((A.toResidueField m).hom.hom : A.obj →+* A.obj ⧸ m) = Ideal.Quotient.mk m :=
     congrArg (AlgHom.toRingHom (R := R)) (hom_quotientMk (R := R) m)
   rw [hmk, Ideal.map_mk_eq_top_iff_not_le]
+
+/-- Every object of `PerfectFpAlgCat p R` whose underlying ring is a field in the sense of `IsField`
+is the object defined by a type `F` with a `Field` instance, which is a perfect field of
+characteristic `p` and an `R`-algebra. This makes results about such types `F` available for `K`. -/
+theorem exists_eq_mk_of_isField {K : PerfectFpAlgCat.{w} p R} (hK : IsField K.obj) :
+    ∃ (F : Type w) (_ : Field F) (_ : CharP F p) (_ : PerfectRing F p) (_ : Algebra R F)
+      (hF : isPerfectFpAlgebra p (of R F)), K = ⟨of R F, hF⟩ := by
+  have := hK.nontrivial
+  -- The ring underlying `hK.toField` is the given one, so both sides have the same components.
+  exact ⟨K.obj, hK.toField, K.property.charP_of_nontrivial, K.property.perfectRing,
+    inferInstanceAs (Algebra R K.obj), K.property, rfl⟩
+
+/-- **Amalgamation of perfect fields.** Two perfect extension fields `L` and `M` of a perfect field
+`K` have a common perfect extension field in which the two embeddings of `K` agree. -/
+theorem exists_isField_comp_eq_comp {K L M : PerfectFpAlgCat.{w} p R}
+    (hK : IsField K.obj) (hL : IsField L.obj) (hM : IsField M.obj) (f : K ⟶ L) (g : K ⟶ M) :
+    ∃ (E : PerfectFpAlgCat.{w} p R) (_ : IsField E.obj) (f' : L ⟶ E) (g' : M ⟶ E),
+      f ≫ f' = g ≫ g' := by
+  -- Take a residue field of the tensor product, which is a perfect ring.
+  let := hK.toField
+  let := (f.hom.hom : K.obj →+* L.obj).toAlgebra
+  let := (g.hom.hom : K.obj →+* M.obj).toAlgebra
+  have : IsScalarTower R K.obj L.obj := .of_algebraMap_eq' f.hom.hom.comp_algebraMap.symm
+  have : IsScalarTower R K.obj M.obj := .of_algebraMap_eq' g.hom.hom.comp_algebraMap.symm
+  have := hL.nontrivial
+  have := hM.nontrivial
+  let T : PerfectFpAlgCat.{w} p R := ⟨of R (L.obj ⊗[K.obj] M.obj),
+    K.property.tensorProduct L.obj M.obj L.property.perfectRing M.property.perfectRing⟩
+  have : Nontrivial T.obj := inferInstanceAs (Nontrivial (L.obj ⊗[K.obj] M.obj))
+  obtain ⟨m, _⟩ := Ideal.exists_maximal T.obj
+  let i : L ⟶ T := ObjectProperty.homMk (ofHom Algebra.TensorProduct.includeLeft)
+  let j : M ⟶ T := ObjectProperty.homMk
+    (ofHom ((Algebra.TensorProduct.includeRight (R := K.obj)).restrictScalars R))
+  have hij : f ≫ i = g ≫ j := by
+    ext x
+    exact Algebra.TensorProduct.tmul_one_eq_one_tmul x
+  exact ⟨T.residueField m, T.isField_residueField m, i ≫ T.toResidueField m,
+    j ≫ T.toResidueField m, by rw [← Category.assoc, hij, Category.assoc]⟩
 
 end PerfectFpAlgCat
 
