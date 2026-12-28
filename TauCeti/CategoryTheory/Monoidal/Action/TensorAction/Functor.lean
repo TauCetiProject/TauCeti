@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Monoidal.Action.LinearFunctor
-public import TauCeti.CategoryTheory.Monoidal.Action.TensorAction
-
-import Mathlib.CategoryTheory.CommSq
+public import TauCeti.CategoryTheory.Monoidal.Action.TensorAction.Basic
 
 /-!
 # Monoidal functors that commute with tensor actions
@@ -56,7 +54,50 @@ attribute [instance] IsTensorLinear.isMonoidal_lineator
 
 namespace IsTensorLinear
 
-variable (F : C ⥤ D) [F.LaxMonoidal] [F.LaxLeftLinear S] [IsTensorLinear S F] (s : S)
+variable (F : C ⥤ D) [F.LaxMonoidal] [F.LaxLeftLinear S] (s : S)
+
+/-- The tensor axiom for the lineator expressed using the action isomorphisms. -/
+private theorem tensor_iff (X Y : C) :
+    (LaxMonoidal.μ (F ⋙ actionLeft D s) X Y ≫
+      (LaxLeftLinear.lineator F s).app (X ⊗ Y) =
+        ((LaxLeftLinear.lineator F s).app X ⊗ₘ (LaxLeftLinear.lineator F s).app Y) ≫
+          LaxMonoidal.μ (actionLeft C s ⋙ F) X Y) ↔
+    s ⊴ₗ LaxMonoidal.μ F X Y ≫ LaxLeftLinear.μₗ F s (X ⊗ Y) ≫
+        F.map (actionTensorObjIso s X Y).hom =
+      (actionTensorObjIso s (F.obj X) (F.obj Y)).hom ≫
+        (LaxLeftLinear.μₗ F s X ⊗ₘ LaxLeftLinear.μₗ F s Y) ≫ LaxMonoidal.μ F (s ⊙ₗ X) (s ⊙ₗ Y) := by
+  -- The object and map of actionLeft are the action on objects and morphisms.
+  rw [LaxMonoidal.comp_μ, LaxMonoidal.comp_μ]
+  simp only [LaxLeftLinear.lineator_app, ← actionTensorObjIso_inv]
+  let a := actionTensorObjIso s (F.obj X) (F.obj Y)
+  let b := F.mapIso (actionTensorObjIso s X Y)
+  let p := s ⊴ₗ LaxMonoidal.μ F X Y
+  let q := LaxLeftLinear.μₗ F s (X ⊗ Y)
+  let r := LaxLeftLinear.μₗ F s X ⊗ₘ LaxLeftLinear.μₗ F s Y
+  let t := LaxMonoidal.μ F (s ⊙ₗ X) (s ⊙ₗ Y)
+  change ((a.inv ≫ p) ≫ q = r ≫ t ≫ b.inv) ↔ p ≫ q ≫ b.hom = a.hom ≫ r ≫ t
+  rw [Category.assoc a.inv p q, ← Category.assoc r t b.inv, a.inv_comp_eq]
+  rw [← Category.assoc a.hom (r ≫ t) b.inv, b.eq_comp_inv, Category.assoc p q b.hom]
+
+/-- The unit axiom for the lineator expressed using the action isomorphisms. -/
+private theorem unit_iff :
+    (LaxMonoidal.ε (F ⋙ actionLeft D s) ≫ (LaxLeftLinear.lineator F s).app (𝟙_ C) =
+      LaxMonoidal.ε (actionLeft C s ⋙ F)) ↔
+    s ⊴ₗ LaxMonoidal.ε F ≫ LaxLeftLinear.μₗ F s (𝟙_ C) ≫ F.map (actionTensorUnitIso C s).hom =
+      (actionTensorUnitIso D s).hom ≫ LaxMonoidal.ε F := by
+  -- The object and map of actionLeft are the action on objects and morphisms.
+  rw [LaxMonoidal.comp_ε, LaxMonoidal.comp_ε, LaxLeftLinear.lineator_app, ← actionTensorUnitIso_inv,
+    ← actionTensorUnitIso_inv]
+  let a := actionTensorUnitIso D s
+  let b := F.mapIso (actionTensorUnitIso C s)
+  let p := s ⊴ₗ LaxMonoidal.ε F
+  let q := LaxLeftLinear.μₗ F s (𝟙_ C)
+  let r := LaxMonoidal.ε F
+  change ((a.inv ≫ p) ≫ q = r ≫ b.inv) ↔ p ≫ q ≫ b.hom = a.hom ≫ r
+  rw [Category.assoc a.inv p q, a.inv_comp_eq, ← Category.assoc a.hom r b.inv]
+  rw [b.eq_comp_inv, Category.assoc p q b.hom]
+
+variable [IsTensorLinear S F]
 
 /-- The lineators are compatible with the tensor comparisons of the actions. -/
 @[reassoc]
@@ -64,34 +105,15 @@ theorem actionHomRight_μ_comp_μₗ (X Y : C) :
     s ⊴ₗ LaxMonoidal.μ F X Y ≫ LaxLeftLinear.μₗ F s (X ⊗ Y) ≫
         F.map (actionTensorObjIso s X Y).hom =
       (actionTensorObjIso s (F.obj X) (F.obj Y)).hom ≫
-        (LaxLeftLinear.μₗ F s X ⊗ₘ LaxLeftLinear.μₗ F s Y) ≫ LaxMonoidal.μ F (s ⊙ₗ X) (s ⊙ₗ Y) := by
-  have h := NatTrans.IsMonoidal.tensor (τ := LaxLeftLinear.lineator F s) X Y
-  rw [LaxLeftLinear.lineator_app, LaxLeftLinear.lineator_app, LaxLeftLinear.lineator_app] at h
-  have p : CommSq (actionTensorObjIso s (F.obj X) (F.obj Y)).inv
-      ((LaxLeftLinear.μₗ F s X ⊗ₘ LaxLeftLinear.μₗ F s Y) ≫ LaxMonoidal.μ F (s ⊙ₗ X) (s ⊙ₗ Y))
-      (s ⊴ₗ LaxMonoidal.μ F X Y ≫ LaxLeftLinear.μₗ F s (X ⊗ Y))
-      (F.map (actionTensorObjIso s X Y).inv) := ⟨by
-    rw [← Category.assoc, Category.assoc (_ ⊗ₘ _), actionTensorObjIso_inv, actionTensorObjIso_inv]
-    exact h⟩
-  rw [← Category.assoc]
-  exact (CommSq.horiz_inv (f := (actionTensorObjIso s (F.obj X) (F.obj Y)).symm)
-    (i := (F.mapIso (actionTensorObjIso s X Y)).symm) p).w.symm
+        (LaxLeftLinear.μₗ F s X ⊗ₘ LaxLeftLinear.μₗ F s Y) ≫ LaxMonoidal.μ F (s ⊙ₗ X) (s ⊙ₗ Y) :=
+  (tensor_iff F s X Y).mp (NatTrans.IsMonoidal.tensor (τ := LaxLeftLinear.lineator F s) X Y)
 
 /-- The lineators are compatible with the unit comparisons of the actions. -/
 @[reassoc]
 theorem actionHomRight_ε_comp_μₗ :
     s ⊴ₗ LaxMonoidal.ε F ≫ LaxLeftLinear.μₗ F s (𝟙_ C) ≫ F.map (actionTensorUnitIso C s).hom =
-      (actionTensorUnitIso D s).hom ≫ LaxMonoidal.ε F := by
-  have h := NatTrans.IsMonoidal.unit (τ := LaxLeftLinear.lineator F s)
-  rw [LaxLeftLinear.lineator_app] at h
-  have p : CommSq (actionTensorUnitIso D s).inv
-      (LaxMonoidal.ε F) (s ⊴ₗ LaxMonoidal.ε F ≫ LaxLeftLinear.μₗ F s (𝟙_ C))
-      (F.map (actionTensorUnitIso C s).inv) := ⟨by
-    rw [← Category.assoc, actionTensorUnitIso_inv, actionTensorUnitIso_inv]
-    exact h⟩
-  rw [← Category.assoc]
-  exact (CommSq.horiz_inv (f := (actionTensorUnitIso D s).symm)
-    (i := (F.mapIso (actionTensorUnitIso C s)).symm) p).w.symm
+      (actionTensorUnitIso D s).hom ≫ LaxMonoidal.ε F :=
+  (unit_iff F s).mp (NatTrans.IsMonoidal.unit (τ := LaxLeftLinear.lineator F s))
 
 end IsTensorLinear
 
@@ -108,20 +130,7 @@ theorem IsTensorLinear.of_comp_μₗ (F : C ⥤ D) [F.LaxMonoidal] [F.LaxLeftLin
         (actionTensorUnitIso D s).hom ≫ LaxMonoidal.ε F) :
     IsTensorLinear S F where
   isMonoidal_lineator s :=
-    { unit := by
-        have h := (CommSq.horiz_inv (f := actionTensorUnitIso D s)
-          (i := F.mapIso (actionTensorUnitIso C s))
-          ⟨(unit s).symm.trans (Category.assoc _ _ _).symm⟩).w
-        rw [← Category.assoc, F.mapIso_inv, actionTensorUnitIso_inv, actionTensorUnitIso_inv] at h
-        rw [LaxLeftLinear.lineator_app]
-        exact h
-      tensor X Y := by
-        have h := (CommSq.horiz_inv (f := actionTensorObjIso s (F.obj X) (F.obj Y))
-          (i := F.mapIso (actionTensorObjIso s X Y))
-          ⟨(tensor s X Y).symm.trans (Category.assoc _ _ _).symm⟩).w
-        rw [← Category.assoc, Category.assoc (_ ⊗ₘ _), F.mapIso_inv, actionTensorObjIso_inv,
-          actionTensorObjIso_inv] at h
-        rw [LaxLeftLinear.lineator_app, LaxLeftLinear.lineator_app, LaxLeftLinear.lineator_app]
-        exact h }
+    { unit := (IsTensorLinear.unit_iff F s).mpr (unit s)
+      tensor X Y := (IsTensorLinear.tensor_iff F s X Y).mpr (tensor s X Y) }
 
 end TauCeti.TensorAction
