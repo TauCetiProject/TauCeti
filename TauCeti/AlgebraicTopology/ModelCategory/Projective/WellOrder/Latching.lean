@@ -148,6 +148,7 @@ lemma latchingDiagramIioIso_hom_app (X : J ⥤ C) (j : J) (s : Set.Iio j) :
 lemma latchingDiagramIioIso_inv_app (X : J ⥤ C) (j : J) (s : Set.Iio j) :
     (latchingDiagramIioIso X j).inv.app s = 𝟙 _ := rfl
 
+/-- The strict-interval and upstream latching objects are isomorphic. -/
 noncomputable def latchingObjIioIso (X : J ⥤ C) (j : J)
     [HasColimit (restriction X j)]
     [HasColimit (latchingDiagram (⊤ : MorphismProperty J) j ⋙ X)] :
@@ -225,7 +226,7 @@ lemma inl_relativeLatchingObjIioIso {S T : J ⥤ C} (φ : S ⟶ T) (j : J) :
           (MorphismProperty.latchingObjMap ⊤ j φ) :=
   (relativeLatchingIioIsPushout φ j).inl_isoIsPushout_hom _ _ _
 
-@[reassoc (attr := simp)]
+@[reassoc]
 lemma inr_relativeLatchingObjIioIso {S T : J ⥤ C} (φ : S ⟶ T) (j : J) :
     ((latchingObjIioIso T j).inv ≫
       pushout.inr (latchingMap S j) (colimMap (restrictionMap φ j))) ≫
@@ -234,7 +235,7 @@ lemma inr_relativeLatchingObjIioIso {S T : J ⥤ C} (φ : S ⟶ T) (j : J) :
         (MorphismProperty.latchingObjMap ⊤ j φ) :=
   (relativeLatchingIioIsPushout φ j).inr_isoIsPushout_hom _ _ _
 
-/-- The old and upstream relative-latching maps are isomorphic arrows. -/
+/-- The strict-interval and upstream relative-latching maps are isomorphic arrows. -/
 noncomputable def arrowIsoIioRelativeLatchingMap {S T : J ⥤ C} (φ : S ⟶ T) (j : J) :
     Arrow.mk (relativeLatchingMap φ j) ≅
       Arrow.mk (MorphismProperty.relativeLatchingMap (⊤ : MorphismProperty J) j φ) :=

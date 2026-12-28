@@ -127,7 +127,7 @@ noncomputable def initial [OrderBot J] [HasColimitsOfSize.{w, w} C] [HasPushouts
   empty.extend (factorizationData I J' (corner (empty (φ := φ))))
 
 /-- Successor and limit data for constructing a factorization by transfinite recursion. -/
-noncomputable def inductionData [OrderBot J] [SuccOrder J]
+noncomputable def inductionData [SuccOrder J]
     [HasColimitsOfSize.{w, w} C] [HasPushouts C] [HasFactorization I J'] :
     (factorizationPresheaf φ).WellOrderInductionData where
   succ j hj d := by

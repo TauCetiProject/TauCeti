@@ -42,6 +42,7 @@ lemma colimMap_comp_of_hasColimit {K : Type*} [Category* K]
 @[ext]
 structure LiftOn {S T X Y : J ⥤ C} (φ : S ⟶ T) (π : X ⟶ Y) (a : S ⟶ X) (b : T ⟶ Y)
     (sq : a ≫ π = φ ≫ b) (s : Set J) where
+  /-- The diagonal lift on this subset. -/
   l : subsetDiagram T s ⟶ subsetDiagram X s
   fac_left : subsetMap φ s ≫ l = subsetMap a s
   fac_right : l ≫ subsetMap π s = subsetMap b s
@@ -62,8 +63,8 @@ variable {S T X Y : J ⥤ C} {φ : S ⟶ T} {π : X ⟶ Y} {a : S ⟶ X} {b : T 
 /-- The upper map of the corner lifting square at the new stage. -/
 noncomputable def upper (d : LiftOn φ π a b sq (Set.Iio j))
     [HasColimit (restriction S j)] [HasColimit (restriction T j)]
-    [HasColimit (restriction X j)] [HasColimit (restriction Y j)]
-    : pushout (latchingMap S j) (colimMap (restrictionMap φ j)) ⟶ X.obj j :=
+    [HasColimit (restriction X j)] :
+    pushout (latchingMap S j) (colimMap (restrictionMap φ j)) ⟶ X.obj j :=
   pushout.desc (a.app j) (colimMap d.l ≫ latchingMap X j) (by
     rw [latchingMap_naturality a j]
     simpa only [restrictionMap_eq_subsetMap, ← Category.assoc,
@@ -73,14 +74,14 @@ noncomputable def upper (d : LiftOn φ π a b sq (Set.Iio j))
 @[simp, reassoc]
 lemma inl_upper (d : LiftOn φ π a b sq (Set.Iio j))
     [HasColimit (restriction S j)] [HasColimit (restriction T j)]
-    [HasColimit (restriction X j)] [HasColimit (restriction Y j)]
+    [HasColimit (restriction X j)]
     : pushout.inl (latchingMap S j) (colimMap (restrictionMap φ j)) ≫ upper d = a.app j := by
   exact pushout.inl_desc _ _ _
 
 @[simp, reassoc]
 lemma inr_upper (d : LiftOn φ π a b sq (Set.Iio j))
     [HasColimit (restriction S j)] [HasColimit (restriction T j)]
-    [HasColimit (restriction X j)] [HasColimit (restriction Y j)]
+    [HasColimit (restriction X j)]
     :
     pushout.inr (latchingMap S j) (colimMap (restrictionMap φ j)) ≫ upper d =
       colimMap d.l ≫ latchingMap X j := by
