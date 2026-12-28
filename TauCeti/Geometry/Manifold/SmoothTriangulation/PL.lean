@@ -151,11 +151,11 @@ private theorem eventually_isClosedEmbedding_secantMap_chartComplex [Finite ι]
       f ((chartMap I f x₀).realizationMap y) ∈ (extChartAt I x₀).source :=
     apply_realizationMap_chartMap_mem_extChartAt_source y
   have hstar := (hf.comp_realizationMap_of_injective (chartMap I f x₀)
-    injective_chartMap).isStarImmersion_extChartAt_comp (x₀ := x₀)
+    chartMap_injective).isStarImmersion_extChartAt_comp (x₀ := x₀)
       (by rintro _ ⟨y, rfl⟩; exact hsrc y)
   refine hstar.eventually_isClosedEmbedding_secantMap_edgewiseSubdivision hn fun a b hab => ?_
   refine ((_root_.PreAbstractSimplicialComplex.SimplicialMap.realizationMap_injective_iff _).mpr
-    injective_chartMap) (hfi ?_)
+    chartMap_injective) (hfi ?_)
   exact (extChartAt I x₀).injOn (hsrc a) (hsrc b) hab
 
 end Subdivision

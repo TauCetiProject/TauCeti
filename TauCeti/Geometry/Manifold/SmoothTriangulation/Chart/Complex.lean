@@ -47,8 +47,8 @@ over the chart, read in the chart. This file supplies that part.
   vertices.
 * `TauCeti.apply_realizationMap_chartComplex_mem_extChartAt_source`: `f` maps the realization of
   `chartComplex I f x₀` into the chart source.
-* `TauCeti.injective_chartMap`: the relabelling `chartMap I f x₀` is injective on vertices.
-* `TauCeti.injective_realizationMap_edgewiseChartMap`,
+* `TauCeti.chartMap_injective`: the relabelling `chartMap I f x₀` is injective on vertices.
+* `TauCeti.realizationMap_edgewiseChartMap_injective`,
   `TauCeti.mem_range_realizationMap_edgewiseChartMap_iff`,
   `TauCeti.edgewiseSubdivisionRealizationMap_realizationMap_edgewiseChartMap`: the relabelling
   `edgewiseChartMap I f x₀ k` is injective on realizations, its image is described by supports,
@@ -174,7 +174,7 @@ theorem coe_chartMap [LinearOrder ι] : ⇑(chartMap I f x₀) = Subtype.val := 
 
 /-- The relabelling `chartMap I f x₀` of `chartComplex I f x₀` into `K` is injective on
 vertices. -/
-theorem injective_chartMap [LinearOrder ι] : Injective (chartMap I f x₀) := by
+theorem chartMap_injective [LinearOrder ι] : Injective (chartMap I f x₀) := by
   rw [coe_chartMap]
   exact Subtype.val_injective
 
@@ -210,7 +210,7 @@ theorem coe_edgewiseChartMap :
   rw [edgewiseChartMap, PreAbstractSimplicialComplex.SimplicialMap.coe_ofMapLE]
 
 /-- The relabelling `edgewiseChartMap I f x₀ k` is injective on realizations. -/
-theorem injective_realizationMap_edgewiseChartMap :
+theorem realizationMap_edgewiseChartMap_injective :
     Injective (edgewiseChartMap I f x₀ k).realizationMap :=
   TauCeti.PreAbstractSimplicialComplex.SimplicialMap.realizationMap_ofMapLE_injective
     (PreAbstractSimplicialComplex.EdgewiseVertex.map _).injective _

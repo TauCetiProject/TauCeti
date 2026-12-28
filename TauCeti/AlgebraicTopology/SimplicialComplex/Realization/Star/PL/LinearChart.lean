@@ -89,8 +89,9 @@ theorem exists_isPiecewiseAffineOn_inverse_linearExtension_closedStar [FiniteDim
   set St := PreAbstractSimplicialComplex.closedStar K.toPreAbstractSimplicialComplex {v}
   let F : (ι → ℝ) →ᴬ[ℝ] E :=
     (LinearMap.toContinuousLinearMap (Fintype.linearCombination ℝ p)).toContinuousAffineMap
-  have hF (x : Realization K) : F (x.val : ι → ℝ) = K.linearExtension p x :=
-    (linearExtension_eq_fintype_linearCombination p x).symm
+  have hF (x : Realization K) : F (x.val : ι → ℝ) = K.linearExtension p x := by
+    rw [linearExtension_eq_sum]
+    rfl
   let s (σ : {σ : Finset ι // σ ∈ St}) : Set (ι → ℝ) :=
     (fun w => (Pi.single w 1 : ι → ℝ)) '' (σ.val : Set ι)
   let g : E → ι → ℝ := invFunOn F ((fun x : Realization K => (x.val : ι → ℝ)) '' S)
@@ -236,7 +237,7 @@ theorem exists_chartedSpace_hasGroupoid_PLGroupoid_of_injOn_linearExtension {H :
       exact image_mono (K.openStarRealization_subset_closedStarRealization v) hy
     · rw [hcs' v] at hx
       simp only [LinearMap.coe_toContinuousLinearMap']
-      rw [hIc, hc v hx, linearExtension_eq_fintype_linearCombination]
+      rw [hIc, hc v hx, linearExtension_eq_sum, Fintype.linearCombination_apply]
     · have hy : I y ∈ (c v).target := by simpa [c'] using hy
       have hx : (c v).symm (I y) ∈ K.openStarRealization v := hcs v ▸ (c v).map_target hy
       have hy' : I y = K.linearExtension (p v) ((c v).symm (I y)) := by

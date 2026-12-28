@@ -271,11 +271,11 @@ theorem IsStarMImmersion.eventually_exists_isStarMImmersion_and_injective_and_eq
     exact apply_realizationMap_chartMap_mem_extChartAt_source y
   set F₀ := φ ∘ f ∘ j₀
   have hF₀s : IsStarImmersion n F₀ :=
-    (h.comp_realizationMap_of_injective _ injective_chartMap).isStarImmersion_extChartAt_comp
+    (h.comp_realizationMap_of_injective _ chartMap_injective).isStarImmersion_extChartAt_comp
       hsrc
   have hj₀ : Injective j₀ :=
     (_root_.PreAbstractSimplicialComplex.SimplicialMap.realizationMap_injective_iff _).mpr
-      injective_chartMap
+      chartMap_injective
   have hF₀i : Injective F₀ := fun y y' hyy' =>
     hj₀ (hf (φ.injOn (hsrc ⟨y, rfl⟩) (hsrc ⟨y', rfl⟩) hyy'))
   -- The Euclidean perturbation moves only points within `δ / 2` of `A`, by less than `δ / 2`.
@@ -300,7 +300,7 @@ theorem IsStarMImmersion.eventually_exists_isStarMImmersion_and_injective_and_eq
   have hψ : PreAbstractSimplicialComplex.SimplicialMap.ofMapLE _ hle = ψ :=
     DFunLike.coe_injective (by
       rw [PreAbstractSimplicialComplex.SimplicialMap.coe_ofMapLE, coe_edgewiseChartMap])
-  have hψj : Injective ψ.realizationMap := injective_realizationMap_edgewiseChartMap
+  have hψj : Injective ψ.realizationMap := realizationMap_edgewiseChartMap_injective
   have hπψ (y) : π (ψ.realizationMap y) = j₀ (π₀ y) :=
     edgewiseSubdivisionRealizationMap_realizationMap_edgewiseChartMap y
   have hfψ (y) : f (π (ψ.realizationMap y)) ∈ φ.source := hπψ y ▸ hsrc ⟨π₀ y, rfl⟩
