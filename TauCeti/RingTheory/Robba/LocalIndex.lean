@@ -24,10 +24,10 @@ The **alternating local index** of two such functions is
 `B(f + a L, g + b L) = Res(f dg) + b Res(f dt / t) - a Res(g dt / t)`, where `Res(f dt / t)` is the
 constant coefficient `f₀`. When the first function has no logarithmic term it is the residue
 `Res(f dG)` of `f` against the differential of the second. The index is alternating: `B(F, F) = 0`
-because `f df` is exact, so `B(F, G) = -B(G, F)`. These two properties determine it: the residue
-rule fixes every term except `B(L, L)`, which alternation forces to vanish. In particular
-`B(1, L) = 1`, `B(L, 1) = -1` and `B(t, t⁻¹) = -1`. Adding constants `c` and `d` to the two
-functions changes the index by `c Res(dG) - d Res(dF)`.
+because the residue of `f df` vanishes, so `B(F, G) = -B(G, F)`. These two properties determine
+it: the residue rule fixes every term except `B(L, L)`, which alternation forces to vanish. In
+particular `B(1, L) = 1`, `B(L, 1) = -1` and `B(t, t⁻¹) = -1`. Adding constants `c` and `d` to the
+two functions changes the index by `c Res(dG) - d Res(dF)`.
 
 The index commutes with isometric extension of coefficients and with restriction to a smaller
 annulus. It is invariant under the change of coordinate `t ↦ c t`, which sends `L` to `L + δ` for
@@ -174,8 +174,8 @@ theorem logIndex_mk_zero_left (f : LaurentOn R I) (G : LaurentOn R I × R) :
 /-- The index of the logarithmic function `a L` against `G` is `-a Res(g dt / t)`. -/
 @[simp]
 theorem logIndex_zero_mk_left (a : R) (G : LaurentOn R I × R) :
-    logIndex R I (0, a) G = -(a * (G.1 : ℤ → R) 0) := by
-  simp [logIndex_apply]
+    logIndex R I (0, a) G = -((G.1 : ℤ → R) 0 * a) := by
+  simp [logIndex_apply, mul_comm]
 
 /-- **The local index is alternating**: `B(F, F) = 0` for every `F`, over every complete
 ultrametric coefficient ring. -/
@@ -195,7 +195,6 @@ theorem logIndex_eq_neg_swap (F G : LaurentOn R I × R) :
 
 /-- **The residue rule in the second variable**: if the second function has no logarithmic term,
 the local index is `-Res(g dF)`. -/
-@[simp]
 theorem logIndex_mk_zero_right (F : LaurentOn R I × R) (g : LaurentOn R I) :
     logIndex R I F (g, 0) = -residue R I (g * logDerivative R I F) := by
   rw [logIndex_eq_neg_swap, logIndex_mk_zero_left]
@@ -203,8 +202,8 @@ theorem logIndex_mk_zero_right (F : LaurentOn R I × R) (g : LaurentOn R I) :
 /-- The index of `F` against the logarithmic function `b L` is `b Res(f dt / t)`. -/
 @[simp]
 theorem logIndex_zero_mk_right (F : LaurentOn R I × R) (b : R) :
-    logIndex R I F (0, b) = b * (F.1 : ℤ → R) 0 := by
-  simp [logIndex_apply]
+    logIndex R I F (0, b) = (F.1 : ℤ → R) 0 * b := by
+  simp [logIndex_apply, mul_comm]
 
 /-- The index of a constant `c` against `G` is `c Res(dG)`. -/
 theorem logIndex_algebraMap_left (c : R) (G : LaurentOn R I × R) :
@@ -302,9 +301,8 @@ theorem logIndex_invert (f g : LaurentOn R I) (a b : R) :
     logIndex R J (invert h f, -a) (invert h g, -b) = -logIndex R I (f, a) (g, b) := by
   have hres : residue R J (invert h f * derivative R J (invert h g)) =
       -residue R I (f * derivative R I g) := by
-    rw [derivative_invert, mul_left_comm, ← map_mul, residue_apply, residue_apply,
-      IsConvolutionRing.coe_monomial_mul_apply, coe_invert_apply]
-    norm_num
+    rw [derivative_invert, mul_left_comm, ← map_mul, residue_monomial_neg_two_mul_invert,
+      neg_one_mul]
   simp only [logIndex_apply, hres, coe_invert_apply, neg_zero]
   ring
 

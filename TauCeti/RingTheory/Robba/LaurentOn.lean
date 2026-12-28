@@ -22,7 +22,7 @@ The ring structure requires `R` to be a complete ultrametric normed ring, and `I
 positive radius; the latter is recorded by a `Fact`. When `R` is commutative, `LaurentOn R I` is a
 commutative `R`-algebra. The file constructs restriction to smaller sets of radii, extension of the
 coefficients along an isometric ring homomorphism, the changes of coordinate `t ↦ c t` and
-`t ↦ t⁻¹`, the derivation `d / dt` and the residue. The differential `f df` is exact, and inverting
+`t ↦ t⁻¹`, the derivation `d / dt` and the residue. The residue of `f df` vanishes, and inverting
 the coordinate, which reverses the orientation of an annulus, negates residues. Over a field of
 characteristic zero and an open set of radii, every series is its residue times `t⁻¹` plus a
 derivative.
@@ -46,9 +46,10 @@ derivative.
 * `TauCeti.LaurentOn.restrict_derivative`, `TauCeti.LaurentOn.map_derivative`,
   `TauCeti.LaurentOn.derivative_rescale`: compatibility of `d / dt` with these operations.
 * `TauCeti.LaurentOn.derivative_ne_monomial_neg_one`: `c dt / t` is not exact for `c ≠ 0`.
-* `TauCeti.LaurentOn.residue_mul_derivative_self`: `f df` is exact, over every coefficient ring.
-* `TauCeti.LaurentOn.derivative_invert`, `TauCeti.LaurentOn.residue_invert_mul_derivative_invert`:
-  the chain rule for `t ↦ t⁻¹`, and the sign change of residues under it.
+* `TauCeti.LaurentOn.residue_mul_derivative_self`: `Res(f df) = 0`, over every coefficient ring.
+* `TauCeti.LaurentOn.derivative_invert`, `TauCeti.LaurentOn.residue_monomial_neg_two_mul_invert`,
+  `TauCeti.LaurentOn.residue_invert_mul_derivative_invert`: the chain rule for `t ↦ t⁻¹`, and the
+  sign change of residues under it.
 * `TauCeti.LaurentOn.exists_derivative_eq_iff`: a series on an open set of radii is a derivative
   exactly when its residue vanishes.
 * `TauCeti.LaurentOn.exists_eq_residue_smul_add_derivative`: every series on an open set of radii
@@ -305,8 +306,9 @@ theorem residue_restrict (h : J ⊆ I) (f : LaurentOn R I) :
     residue R J (restrict h f) = residue R I f :=
   (rfl)
 
-/-- **The differential `f df` is exact**: the residue of `f f' dt` vanishes, over every complete
-ultrametric coefficient ring. Its terms `f₋ₖ (k fₖ)` and `fₖ (-k f₋ₖ)` cancel in pairs. -/
+/-- **The residue of `f df` vanishes**: `Res(f f' dt) = 0`, over every complete ultrametric
+coefficient ring. In the setting of `TauCeti.LaurentOn.exists_derivative_eq_iff` this makes `f df`
+exact. -/
 @[simp]
 theorem residue_mul_derivative_self (f : LaurentOn R I) :
     residue R I (f * derivative R I f) = 0 := by
@@ -372,10 +374,10 @@ theorem invert_monomial (n : ℤ) (c : R) :
 @[simp]
 theorem invert_invert {I' : Set ℝ} [Fact (I' ∩ Set.Ioi 0).Nonempty] (h' : ∀ ρ ∈ I', ρ⁻¹ ∈ J)
     (f : LaurentOn R I) :
-    invert h' (invert h f) = restrict (fun ρ hρ ↦ by simpa using h _ (h' ρ hρ)) f :=
+    invert h' (invert h f) =
+      restrict (show I' ⊆ I from fun ρ hρ ↦ by simpa using h _ (h' ρ hρ)) f :=
   IsConvolutionRing.ext fun n ↦ by
-    rw [coe_invert_apply, coe_invert_apply, neg_neg]
-    rfl
+    rw [coe_invert_apply, coe_invert_apply, neg_neg, coe_restrict]
 
 /-- The substitution `t ↦ t⁻¹` commutes with restriction after it. -/
 @[simp]
@@ -403,13 +405,21 @@ theorem derivative_invert (f : LaurentOn R I) :
     simp only [coe_derivative, laurentDerivative_apply, coe_invert_apply, coe_monomial_mul_apply]
     rw [show -(n - -2) + 1 = -(n + 1) by ring, neg_one_mul, ← neg_smul, neg_neg]
 
+/-- **The residue under `t ↦ t⁻¹`**: the coefficient of `t⁻¹` in `c t⁻² w(t⁻¹)` is `c` times the
+residue of `w`. With `c = -1` this says that the differential `w(t⁻¹) d(t⁻¹)` obtained from
+`w dt` by the substitution `t ↦ t⁻¹` has residue `-Res(w dt)`. -/
+theorem residue_monomial_neg_two_mul_invert (c : R) (w : LaurentOn R I) :
+    residue R J (monomial (-2) c * invert h w) = c * residue R I w := by
+  rw [residue_apply, IsConvolutionRing.coe_monomial_mul_apply, coe_invert_apply, residue_apply]
+  norm_num
+
 /-- **Inverting the coordinate negates residues**: the differential `f(t⁻¹) d(t⁻¹)` obtained from
 `f dt` by the substitution `t ↦ t⁻¹` has residue `-Res(f dt)`. -/
 theorem residue_invert_mul_derivative_invert (f : LaurentOn R I) :
     residue R J (invert h f * derivative R J (invert h (monomial 1 1))) = -residue R I f := by
-  rw [invert_monomial, IsConvolutionRing.derivative_monomial, residue_apply, mul_comm,
-    coe_monomial_mul_apply]
-  simp [residue_apply]
+  rw [derivative_invert, IsConvolutionRing.derivative_monomial, mul_left_comm, ← map_mul,
+    residue_monomial_neg_two_mul_invert]
+  simp
 
 end Invert
 
