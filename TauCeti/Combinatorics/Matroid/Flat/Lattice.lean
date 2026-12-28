@@ -78,6 +78,7 @@ its lattice of flats.
   join exactly when finite bases of the two are disjoint with independent union.
 * `Matroid.Flat.eRk_eq_zero_iff`, `Matroid.Flat.eRk_sup_le_eRk_add_eRk`: the flat of loops is the
   only flat of rank zero, and the rank is subadditive on joins.
+* `Matroid.Flat.bot_eq_top_iff`: the lattice of flats is trivial exactly in rank zero.
 * `Matroid.Flat.toNat_eRk_eq_zero_iff`, `Matroid.Flat.toNat_eRk_sup_of_eRk_add_eq`: for flats
   of finite rank, the rank read as a natural number still vanishes exactly on the flat of loops,
   and the ranks read as natural numbers add up on a join whenever the extended ranks do.
@@ -385,6 +386,10 @@ lemma covBy_iff_le_and_eRk_eq {F G : M.Flat} (hF : M.IsRkFinite F) :
 @[simp]
 lemma eRk_eq_zero_iff {F : M.Flat} : M.eRk F = 0 ↔ F = ⊥ := by
   rw [M.eRk_eq_zero_iff F.coe_subset_ground, ← coe_bot, SetLike.coe_subset_coe, le_bot_iff]
+
+/-- The flat of loops is the whole ground set exactly when the matroid has rank zero. -/
+lemma bot_eq_top_iff : (⊥ : M.Flat) = ⊤ ↔ M.eRank = 0 := by
+  rw [eq_comm, ← eRk_eq_zero_iff, coe_top, eRk_ground]
 
 /-- The rank of the join of two flats is at most the sum of their ranks. -/
 lemma eRk_sup_le_eRk_add_eRk (F G : M.Flat) : M.eRk (F ⊔ G : M.Flat) ≤ M.eRk F + M.eRk G := by

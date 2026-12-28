@@ -10,15 +10,17 @@ public import Mathlib.Order.Hom.Basic
 public import Mathlib.Order.Interval.Set.Basic
 
 /-!
-# Principal ideals and filters of a closed interval
+# Principal ideals, principal filters and subintervals of a closed interval
 
 For `u ∈ [a, b]`, the elements of the order `[a, b]` below `u` form the interval `[a, u]`, and those
-above `u` form the interval `[u, b]`.
+above `u` form the interval `[u, b]`. For `u` and `v` in `[a, b]`, the interval from `u` to `v` in
+the order `[a, b]` is the interval `[u, v]`.
 
 ## Main definitions
 
 * `Set.Icc.iicOrderIso u : Iic u ≃o Icc a u` and `Set.Icc.iciOrderIso u : Ici u ≃o Icc u b`,
-  for `u : Icc a b`.
+  for `u : Icc a b`;
+* `Set.Icc.iccOrderIso u v : Icc u v ≃o Icc (u : α) v`, for `u v : Icc a b`.
 -/
 
 public section
@@ -54,5 +56,20 @@ theorem iciOrderIso_apply (u : Icc a b) (x : Ici u) :
 @[simp]
 theorem coe_iciOrderIso_symm_apply (u : Icc a b) (x : Icc (u : α) b) :
     ((iciOrderIso u).symm x : Icc a b) = inclusion (Icc_subset_Icc_left u.property.1) x := (rfl)
+
+/-- The interval from `u` to `v` in the order `[a, b]` is the interval `[u, v]`. -/
+def iccOrderIso (u v : Icc a b) : Icc u v ≃o Icc (u : α) v where
+  toFun x := ⟨x, x.property⟩
+  invFun x := ⟨⟨x, u.property.1.trans x.property.1, x.property.2.trans v.property.2⟩, x.property⟩
+  map_rel_iff' := Iff.rfl
+
+@[simp]
+theorem coe_iccOrderIso_apply (u v : Icc a b) (x : Icc u v) :
+    (iccOrderIso u v x : α) = (x : Icc a b) := (rfl)
+
+@[simp]
+theorem coe_iccOrderIso_symm_apply (u v : Icc a b) (x : Icc (u : α) v) :
+    ((iccOrderIso u v).symm x : Icc a b) =
+      inclusion (Icc_subset_Icc u.property.1 v.property.2) x := (rfl)
 
 end Set.Icc
