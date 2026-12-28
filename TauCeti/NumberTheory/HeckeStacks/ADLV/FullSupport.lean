@@ -13,10 +13,10 @@ public import TauCeti.NumberTheory.HeckeStacks.ADLV.Basic
 public import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.LocalField
 public import TauCeti.RingTheory.WittVector.FractionRing
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.CoxeterReduction
+import TauCeti.GroupTheory.Perm.WreathProduct.CycleProduct
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.DoubleCoset.SimpleReflection
 import TauCeti.NumberTheory.HeckeStacks.ADLV.Lang
 import TauCeti.NumberTheory.HeckeStacks.ADLV.ReductionPath
-import TauCeti.RingTheory.WittVector.Complete
 
 /-!
 # Nonemptiness for basic classes and Weyl group elements of full support, for `GL_n`
@@ -162,36 +162,6 @@ theorem isBasic_mk_iwahoriWeylLift {ι : Type*} [Fintype ι] [DecidableEq ι] (h
   simp only [Units.coeHom_apply, GeneralLinearGroup.coe_diagonal_apply, toAdd_ofAdd,
     Units.val_zpow_eq_zpow_val, hu]
 
-/-- If the cycles of `c` act transitively and `c ^ m = 1`, the `m`-th power of `t_x c` is a
-translation by a constant vector. -/
-private theorem exists_inl_mul_inr_pow_eq_inl {ι : Type*} [Nonempty ι] (x : ι → Multiplicative ℤ)
-    {c : Perm ι} (hc : ∀ i j, c.SameCycle i j) {m : ℕ} (hm : c ^ m = 1) :
-    ∃ d : ℤ, (inl x * inr c : PermutationWreathProduct (Multiplicative ℤ) (Perm ι) ι) ^ m =
-      inl fun _ ↦ .ofAdd d := by
-  have hright : ((inl x * inr c :
-      PermutationWreathProduct (Multiplicative ℤ) (Perm ι) ι) ^ m).right = 1 := by
-    rw [← hm, ← rightHom_eq_right, map_pow]
-    simp
-  have hcomm := pow_mul_comm' (inl x * inr c :
-    PermutationWreathProduct (Multiplicative ℤ) (Perm ι) ι) m
-  generalize (inl x * inr c : PermutationWreathProduct (Multiplicative ℤ) (Perm ι) ι) ^ m = y
-    at hright hcomm ⊢
-  -- `t_x c` commutes with `y`, so `c` fixes the translation `y`.
-  have hfix (i : ι) : y.left (c⁻¹ i) = y.left i := by
-    have h := congrFun (congrArg SemidirectProduct.left hcomm) i
-    simpa [hright, mul_comm] using h.symm
-  obtain ⟨i₀⟩ := ‹Nonempty ι›
-  refine ⟨(y.left i₀).toAdd, SemidirectProduct.ext (funext fun i ↦ ?_) hright⟩
-  rw [left_inl, ofAdd_toAdd]
-  obtain ⟨z, rfl⟩ := hc i₀ i
-  have hfix' (i : ι) : y.left (c i) = y.left i := by simpa using (hfix (c i)).symm
-  have hzpow (i : ι) : y.left ((c ^ z) i) = y.left i := by
-    induction z generalizing i with
-    | zero => simp
-    | succ z ih => rw [_root_.zpow_add_one, Perm.mul_apply, ih, hfix']
-    | pred z ih => rw [_root_.zpow_sub_one, Perm.mul_apply, ih, hfix]
-  exact hzpow i₀
-
 /-- For nonincreasing `λ` and `a` of full support there is a reduction path from `a t_λ` to an
 element `w` with a power which is a translation by a constant vector. The translation parts of `w`
 and `t_λ` have the same sum. -/
@@ -209,9 +179,12 @@ private theorem exists_hasReductionPath_pow_eq_inl
   · obtain ⟨c, l, hc, hpath⟩ := exists_hasReductionPath_isTwistedCoxeterElement hlam hne ha
     obtain ⟨ω, hω, hω', rfl⟩ := CoxeterSystem.isTwistedCoxeterElement_one_iff.1 hc
     have hperm := (List.perm_ext_iff_of_nodup hω (List.nodup_finRange _)).2 (by simp [hω'])
-    obtain ⟨d, hd⟩ := exists_inl_mul_inr_pow_eq_inl (fun i ↦ .ofAdd (lam i))
-      (sameCycle_wordProd_permCoxeterSystem hperm) (pow_orderOf_eq_one _)
-    exact ⟨_, _, d, l, hpath, (orderOf_pos _).ne', hd, by simp⟩
+    obtain ⟨d, hd⟩ := WreathProduct.exists_pow_eq_inl_const (ι := Fin (n + 1))
+      (w := inl (fun i ↦ Multiplicative.ofAdd (lam i)) *
+        inr ((permCoxeterSystem (n + 1)).wordProd ω))
+      (by simpa using sameCycle_wordProd_permCoxeterSystem hperm)
+      (m := orderOf ((permCoxeterSystem (n + 1)).wordProd ω)) (by simp [pow_orderOf_eq_one])
+    exact ⟨_, _, d.toAdd, l, hpath, (orderOf_pos _).ne', hd, by simp⟩
   · push Not at hne
     refine ⟨_, orderOf a, orderOf a * lam 0, 0, .refl _, (orderOf_pos a).ne', ?_, ?_⟩
     · have hcomm : Commute (inr a : PermutationWreathProduct (Multiplicative ℤ)
@@ -226,6 +199,32 @@ private theorem exists_hasReductionPath_pow_eq_inl
 
 end Basic
 
+section Kottwitz
+
+variable {ι L : Type*} [Fintype ι] [DecidableEq ι] [CommRing L] {σ : L →+* L} {v : Valuation L ℤᵐ⁰}
+  {u : Lˣ} {b : GL ι L}
+
+/-- **The Kottwitz obstruction.** Let `I` be a subgroup of `GL_n(L)` which consists of images of
+invertible matrices over a ring `O` on which `v ≤ 1`. If `X_w(b)` is nonempty at level `I` for
+`w = (x, r)`, the Kottwitz invariant of `b` is `-∑ x i`. -/
+theorem kottwitzInvariant_eq_of_affineDeligneLusztigPoints_nonempty {O : Type*} [CommRing O]
+    [Algebra O L] (hv : ∀ x, v (σ x) = v x) (hvO : ∀ x, v (algebraMap O L x) ≤ 1)
+    (hvu : v u = WithZero.exp (-1)) {I : Subgroup (GL ι L)}
+    (hI : I ≤ (GeneralLinearGroup.map (algebraMap O L)).range)
+    {w : PermutationWreathProduct (Multiplicative ℤ) (Perm ι) ι}
+    (h : (affineDeligneLusztigPoints (GeneralLinearGroup.map σ) I b
+      (iwahoriWeylLift u w)).Nonempty) :
+    TwistedConjClasses.kottwitzInvariant hv (.mk _ b) = -∑ i, (w.left i).toAdd := by
+  obtain ⟨x, hx⟩ := exists_twistedConjugate_eq_of_nonempty (κ := GeneralLinearGroup.kottwitzHom v)
+    (τ := .id _) (MonoidHom.ext fun x ↦ GeneralLinearGroup.kottwitzHom_map hv x)
+    (hI.trans (GeneralLinearGroup.range_map_le_ker_kottwitzHom hvO)) h
+  rw [twistedConjugate_apply, MonoidHom.id_apply, mul_right_comm, inv_mul_cancel, one_mul] at hx
+  rw [TwistedConjClasses.kottwitzInvariant_mk, ← GeneralLinearGroup.toAdd_kottwitzHom_apply, hx,
+    GeneralLinearGroup.toAdd_kottwitzHom_apply, ord_det_iwahoriWeylLift, Valuation.ord_def, hvu]
+  simp
+
+end Kottwitz
+
 section FullSupport
 
 variable {O : Type*} [CommRing O] [IsLocalRing O] {φ : O →+* O} {π : O} {L : Type*} [Field L]
@@ -234,22 +233,6 @@ variable {O : Type*} [CommRing O] [IsLocalRing O] {φ : O →+* O} {π : O} {L :
 /-- The Iwahori subgroup of `GL_(n+1)(L)`. -/
 local notation "I" =>
   Subgroup.map (GeneralLinearGroup.map (algebraMap O L)) (iwahori (Fin (n + 1)) O)
-
-/-- **The Kottwitz obstruction.** If `X_w(b)` is nonempty for `w = (x, r)`, the Kottwitz invariant
-of `b` is `-∑ x i`. -/
-theorem kottwitzInvariant_eq_of_affineDeligneLusztigPoints_nonempty (hv : ∀ x, v (σ x) = v x)
-    (hvO : ∀ x, v (algebraMap O L x) ≤ 1) (hvu : v u = WithZero.exp (-1))
-    {w : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1))}
-    (h : (affineDeligneLusztigPoints (GeneralLinearGroup.map σ) I b
-      (iwahoriWeylLift u w)).Nonempty) :
-    TwistedConjClasses.kottwitzInvariant hv (.mk _ b) = -∑ i, (w.left i).toAdd := by
-  obtain ⟨x, hx⟩ := exists_twistedConjugate_eq_of_nonempty (κ := GeneralLinearGroup.kottwitzHom v)
-    (τ := .id _) (MonoidHom.ext fun x ↦ GeneralLinearGroup.kottwitzHom_map hv x)
-    (((iwahori _ O).map_le_range _).trans (GeneralLinearGroup.range_map_le_ker_kottwitzHom hvO)) h
-  rw [twistedConjugate_apply, MonoidHom.id_apply, mul_right_comm, inv_mul_cancel, one_mul] at hx
-  rw [TwistedConjClasses.kottwitzInvariant_mk, ← GeneralLinearGroup.toAdd_kottwitzHom_apply, hx,
-    GeneralLinearGroup.toAdd_kottwitzHom_apply, ord_det_iwahoriWeylLift, Valuation.ord_def, hvu]
-  simp
 
 /-- **Nonemptiness for basic `b`.** Let `O` be a local ring with a surjective endomorphism `φ` that
 fixes `π`, let `σ` be an endomorphism of a field `L` over `O` that extends `φ` and has elements of
@@ -276,17 +259,16 @@ theorem affineDeligneLusztigPoints_nonempty_iff_kottwitzInvariant_eq_of_isBasic
         i).toAdd = ∑ i, lam i := by
     simpa using Equiv.sum_comp c⁻¹ lam
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · rw [kottwitzInvariant_eq_of_affineDeligneLusztigPoints_nonempty hv hvO (hu ▸ hvπ) h, hsum]
+  · rw [kottwitzInvariant_eq_of_affineDeligneLusztigPoints_nonempty hv hvO (hu ▸ hvπ)
+      ((iwahori _ O).map_le_range _) h, hsum]
   obtain ⟨w, m, d, l, hw, hm, hwm, hl⟩ := exists_hasReductionPath_pow_eq_inl.{0} hlam ha
   refine affineDeligneLusztigPoints_iwahoriWeylLift_nonempty_of_hasReductionPath
     (map_map_algebraMap_iwahori_of_surjective hσ hφ) ?_ hu (hu ▸ hσπ) hw
     (affineDeligneLusztigPoints_nonempty_of_mk_eq_mk ?_)
   · -- `v π < 1`, so `π` is not a unit of `O`.
-    refine (mem_maximalIdeal _).2 fun ⟨e, he⟩ ↦ ?_
-    have h1 : v (algebraMap O L π) * v (algebraMap O L ↑e⁻¹) = 1 := by
-      rw [← map_mul, ← map_mul, ← he, Units.mul_inv, map_one, map_one]
-    have h2 : v (algebraMap O L π) < 1 := by rw [hvπ]; exact WithZero.exp_lt_one_iff.2 (by simp)
-    exact (mul_lt_one_of_lt_of_le h2 (hvO _)).ne h1
+    refine (mem_maximalIdeal _).2 fun h ↦ ?_
+    have hone := Valuation.Integers.one_of_isUnit' h hvO
+    exact (WithZero.exp_lt_one_iff.2 (by simp)).ne (hvπ.symm.trans hone)
   · refine hb.eq_of_kottwitzInvariant_eq hv hvπ hσπ hper
       (isBasic_mk_iwahoriWeylLift hu hσπ hm hwm) ?_
     rw [h, TwistedConjClasses.kottwitzInvariant_mk, ord_det_iwahoriWeylLift, hl,
@@ -357,7 +339,8 @@ theorem affineDeligneLusztigPoints_nonempty_iff_kottwitzInvariant_eq_breve_of_is
     (O := 𝒪[Breve E]) (φ := (integerFrobenius E : 𝒪[Breve E] →+* 𝒪[Breve E]))
     (by simp [Algebra.algebraMap_ofSubsemiring_apply]) (integerFrobenius E).surjective (by simp)
     (discreteNormalization_frobenius E)
-    (fun x ↦ (Valuation.discreteNormalization_le_one_iff _).2 x.property) h
+    (fun x ↦ (Valuation.discreteNormalization_le_one_iff _).2
+      ((Valuation.integer.integers _).map_le_one x)) h
     (fun _ ↦ exists_minimalPeriod_frobenius_eq E) hu hlam ha hb
 
 end LocalField

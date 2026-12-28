@@ -213,6 +213,15 @@ theorem root'_baseChange_apply_mem_Ioo [Module.Free ℤ N] [Module.Finite ℤ N]
     push_cast
     constructor <;> linarith [h'.1, h'.2]
 
+/-- The shift of `sᵢ f` along `αⱼ`, for the reflection `sᵢ` in the root `αᵢ`, is the shift of `sᵢ`
+along `αⱼ` plus the shift of `f` along `sᵢ αⱼ`. -/
+theorem alcoveShift_ofIdx_mul (i : ι) (f : P.extendedAffineWeylGroup) (j : ι) :
+    b.alcoveShift (P.weylGroupToExtendedAffine (weylGroup.ofIdx P i) * f) j =
+      b.alcoveShift (P.weylGroupToExtendedAffine (weylGroup.ofIdx P i)) j +
+        b.alcoveShift f (P.reflectionPerm i j) := by
+  rw [alcoveShift_mul, extendedAffineWeylGroupToWeylGroup_weylGroupToExtendedAffine,
+    ← Equiv.Perm.inv_def, ← map_inv, weylGroup.ofIdx_inv_eq, weylGroupToPerm_ofIdx_apply]
+
 /-- Left multiplication by the reflection in a positive root changes the shift along that root from
 `s` to `-s - 1`. -/
 theorem alcoveShift_ofIdx_mul_self {i : ι} (hi : b.IsPos i) (f : P.extendedAffineWeylGroup) :
@@ -221,11 +230,12 @@ theorem alcoveShift_ofIdx_mul_self {i : ι} (hi : b.IsPos i) (f : P.extendedAffi
   classical
   let := P.indexNeg
   have hi' : ¬ b.IsPos (P.reflectionPerm i i) := (IsPos.neg_iff_not b i).not.mpr (not_not.mpr hi)
-  have h0 : (P.weylGroupToExtendedAffine (weylGroup.ofIdx P i)).val 0 = 0 := by simp
-  rw [alcoveShift_mul, alcoveShift_def, h0,
-    extendedAffineWeylGroupToWeylGroup_weylGroupToExtendedAffine, ← Equiv.Perm.inv_def, ← map_inv,
-    weylGroup.ofIdx_inv_eq, weylGroupToPerm_ofIdx_apply, alcoveShift_reflectionPerm_self]
-  simp [hi, hi']
+  have hs : b.alcoveShift (P.weylGroupToExtendedAffine (weylGroup.ofIdx P i)) i = -1 := by
+    have h0 : (P.weylGroupToExtendedAffine (weylGroup.ofIdx P i)).val 0 = 0 := by simp
+    rw [alcoveShift_def, h0, extendedAffineWeylGroupToWeylGroup_weylGroupToExtendedAffine,
+      ← Equiv.Perm.inv_def, ← map_inv, weylGroup.ofIdx_inv_eq, weylGroupToPerm_ofIdx_apply]
+    simp [hi, hi']
+  rw [alcoveShift_ofIdx_mul, hs, alcoveShift_reflectionPerm_self]
   ring
 
 /-! ### The length -/
@@ -356,9 +366,7 @@ theorem iwahoriWeylLength_ofIdx_mul {i : ι} (hi : i ∈ b.support) (f : P.exten
           (P.reflectionPerm i j)
         rw [weylGroupToPerm_ofIdx_apply, P.reflectionPerm_self] at h
         exact h.2 (iff_of_true hj' (hj'.reflectionPerm hi hji))
-      rw [alcoveShift_mul, hs, zero_add,
-        extendedAffineWeylGroupToWeylGroup_weylGroupToExtendedAffine, ← Equiv.Perm.inv_def,
-        ← map_inv, weylGroup.ofIdx_inv_eq, weylGroupToPerm_ofIdx_apply]
+      rw [alcoveShift_ofIdx_mul, hs, zero_add]
   rw [iwahoriWeylLength_eq_sum_natAbs_alcoveShift, iwahoriWeylLength_eq_sum_natAbs_alcoveShift,
     ← Finset.add_sum_erase _ _ hi', ← Finset.add_sum_erase _ _ hi', key,
     alcoveShift_ofIdx_mul_self b (b.isPos_of_mem_support hi)]

@@ -50,6 +50,10 @@ The exponents of degree `d + 1` in an ideal contain the upper shadow of those of
 * `Ideal.IsMonomial.mem_iff`, `Ideal.IsMonomial.le_iff`, `Ideal.IsMonomial.ext`,
   `Ideal.IsMonomial.eq_span`: a monomial ideal is determined by its monomials.
 * `Ideal.isMonomial_span_monomial`: an ideal spanned by monomials is monomial.
+* `Ideal.IsMonomial.mul`, `Ideal.IsMonomial.pow`: products and powers of monomial ideals are
+  monomial.
+* `Ideal.IsMonomial.smul_mem_iff`: coefficients that are not zero divisors can be cancelled from
+  membership in a monomial ideal.
 * `Ideal.isLowerSet_setOf_monomial_notMem`: the monomials outside any ideal form a lower set.
 * `Ideal.IsMonomial.exists_eq_span_degree_le`: in finitely many variables, monomials of bounded
   degree suffice to generate a monomial ideal.
@@ -157,6 +161,39 @@ theorem isMonomial_bot : (⊥ : Ideal (MvPolynomial σ R)).IsMonomial := by
 @[simp]
 theorem isMonomial_top : (⊤ : Ideal (MvPolynomial σ R)).IsMonomial :=
   isMonomial_iff.mpr fun _ _ _ _ ↦ Submodule.mem_top
+
+/-- An ideal spanned by variables is monomial. -/
+theorem isMonomial_span_X_image (s : Set σ) :
+    (span (X '' s) : Ideal (MvPolynomial σ R)).IsMonomial := by
+  have h := isMonomial_span_monomial (R := R) ((fun i ↦ Finsupp.single i 1) '' s)
+  rwa [Set.image_image] at h
+
+/-- The product of two monomial ideals is monomial. -/
+theorem IsMonomial.mul (hI : I.IsMonomial) (hJ : J.IsMonomial) : (I * J).IsMonomial := by
+  -- `I * J` is spanned by the monomials whose exponent is a sum of exponents from `I` and `J`
+  have h : I * J = span ((fun s ↦ monomial s (1 : R)) ''
+      {s | ∃ a, monomial a 1 ∈ I ∧ ∃ b, monomial b 1 ∈ J ∧ a + b = s}) := by
+    conv_lhs => rw [hI.eq_span, hJ.eq_span, span_mul_span]
+    congr 1
+    ext p
+    simp [Set.mem_mul, monomial_mul_monomial]
+  exact h ▸ isMonomial_span_monomial _
+
+/-- The powers of a monomial ideal are monomial. -/
+theorem IsMonomial.pow (hI : I.IsMonomial) (n : ℕ) : (I ^ n).IsMonomial := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [pow_succ]; exact ih.mul hI
+
+/-- A coefficient that is not a zero divisor can be cancelled from membership in a monomial
+ideal. -/
+theorem IsMonomial.smul_mem_iff (hI : I.IsMonomial) {c : R} (hc : IsSMulRegular R c)
+    {p : MvPolynomial σ R} : c • p ∈ I ↔ p ∈ I := by
+  have hsupp : (c • p).support = p.support := by
+    ext s
+    simp only [mem_support_iff, AddMonoidAlgebra.coeff_smul, smul_apply]
+    exact not_congr ⟨fun h ↦ hc (h.trans (smul_zero c).symm), fun h ↦ by rw [h, smul_zero]⟩
+  rw [hI.mem_iff, hI.mem_iff, hsupp]
 
 /-- A monomial ideal is homogeneous for the grading by every weight. -/
 theorem IsMonomial.isHomogeneous_weightedHomogeneousSubmodule {M : Type*} [AddCommMonoid M]

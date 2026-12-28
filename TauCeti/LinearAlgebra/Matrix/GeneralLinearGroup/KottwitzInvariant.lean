@@ -76,15 +76,12 @@ in the kernel of the Kottwitz homomorphism. -/
 theorem range_map_le_ker_kottwitzHom {S : Type*} [CommRing S] {f : S →+* R}
     (hf : ∀ x, v (f x) ≤ 1) : (map (n := ι) f).range ≤ (kottwitzHom v).ker := by
   rintro _ ⟨g, rfl⟩
-  have h (g : GeneralLinearGroup ι S) : v (map f g : Matrix ι ι R).det ≤ 1 := by
-    rw [← val_det_apply, GeneralLinearGroup.map_det]
-    exact hf _
-  have hmul : v (map f g : Matrix ι ι R).det * v (map f g⁻¹ : Matrix ι ι R).det = 1 := by
-    rw [← map_mul, ← det_mul, ← Units.val_mul, ← map_mul, mul_inv_cancel, map_one, Units.val_one,
-      det_one, map_one]
-  have hone := le_antisymm (h g) (hmul ▸ mul_le_of_le_one_right' (h g⁻¹))
-  rw [MonoidHom.mem_ker, ← toAdd_eq_zero, toAdd_kottwitzHom_apply, Valuation.ord_def, hone,
-    WithZero.log_one, neg_zero]
+  let := f.toAlgebra
+  have hone : v (f (g : Matrix ι ι S).det) = 1 :=
+    Valuation.Integers.one_of_isUnit' (det g).isUnit hf
+  rw [MonoidHom.mem_ker, ← toAdd_eq_zero, toAdd_kottwitzHom_apply, ← val_det_apply,
+    GeneralLinearGroup.map_det]
+  simp [Valuation.ord_def, hone]
 
 end Matrix.GeneralLinearGroup
 

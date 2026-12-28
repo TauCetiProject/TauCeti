@@ -84,11 +84,12 @@ uniform additive group it is joint convergence of the differences to zero, for a
 (`IsOpen.tendstoLocallyUniformlyOn_iff_forall_tendsto_sub`). In a topological additive
 group it therefore survives translations of the domain that converge, to the translated limit on the
 translated set (`TendstoLocallyUniformlyOn.comp_sub_of_tendsto`, and
-`TendstoLocallyUniformly.comp_add_of_tendsto` on the whole group), and more generally
-reparametrizations `gᵢ` converging jointly in the point to `g` carry it to `Fᵢ ∘ gᵢ → f ∘ g`
-(`TendstoLocallyUniformlyOn.comp_of_tendsto`). Rescaling at centres `cᵢ → z₀` by scales
-`εᵢ → 0`, the maps `w ↦ Fᵢ (cᵢ + εᵢ • w)` converge to the constant `f z₀`, uniformly on bounded
-sets, when `Fᵢ → f` locally uniformly near `z₀` and `f` is continuous at `z₀`
+`TendstoLocallyUniformly.comp_add_of_tendsto` on the whole group), so translations differing by
+a vanishing amount give the same limit (`TendstoLocallyUniformly.comp_add_of_tendsto_sub`), and
+more generally reparametrizations `gᵢ` converging jointly in the point to `g` carry it to
+`Fᵢ ∘ gᵢ → f ∘ g` (`TendstoLocallyUniformlyOn.comp_of_tendsto`). Rescaling at centres `cᵢ → z₀`
+by scales `εᵢ → 0`, the maps `w ↦ Fᵢ (cᵢ + εᵢ • w)` converge to the constant `f z₀`, uniformly
+on bounded sets, when `Fᵢ → f` locally uniformly near `z₀` and `f` is continuous at `z₀`
 (`TendstoLocallyUniformlyOn.tendstoUniformlyOn_comp_add_smul`,
 `TendstoLocallyUniformlyOn.tendstoLocallyUniformly_comp_add_smul`). Convergence of
 `Fᵢ ∘ g` on an open set `s`, for an open map `g` injective on `s`, is convergence of `Fᵢ` on
@@ -231,6 +232,16 @@ theorem TendstoLocallyUniformly.comp_add_of_tendsto {ι α β : Type*} [AddGroup
   refine tendstoLocallyUniformlyOn_univ.1 ?_
   simpa only [sub_neg_eq_add, image_univ_of_surjective (add_right_surjective (-o₀))] using
     (tendstoLocallyUniformlyOn_univ.2 h).comp_sub_of_tendsto isOpen_univ hf.continuousOn ho.neg
+
+/-- **Translations differing by a vanishing amount give the same locally uniform limit.** If
+`y ↦ Fᵢ (y + oᵢ)` converges locally uniformly to a continuous `f` on a topological additive group
+and `o'ᵢ - oᵢ → 0`, then `y ↦ Fᵢ (y + o'ᵢ)` converges to `f` locally uniformly as well. -/
+theorem TendstoLocallyUniformly.comp_add_of_tendsto_sub {ι α β : Type*} [AddGroup α]
+    [TopologicalSpace α] [IsTopologicalAddGroup α] [UniformSpace β] {F : ι → α → β} {f : α → β}
+    {l : Filter ι} {o o' : ι → α} (h : TendstoLocallyUniformly (fun i y ↦ F i (y + o i)) f l)
+    (hf : Continuous f) (ho : Tendsto (fun i ↦ o' i - o i) l (𝓝 0)) :
+    TendstoLocallyUniformly (fun i y ↦ F i (y + o' i)) f l := by
+  simpa only [add_assoc, sub_add_cancel, add_zero] using h.comp_add_of_tendsto hf ho
 
 /-- Points `c i + ε i • w` with `c i → z₀`, `ε i → 0` and `w` in a bounded set `B` converge to
 `z₀`, uniformly in `w ∈ B`. -/
