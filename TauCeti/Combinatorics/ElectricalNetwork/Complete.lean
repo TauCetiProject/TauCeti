@@ -34,12 +34,14 @@ variable {V : Type*} [Fintype V] [DecidableEq V]
 
 /-- On `n` vertices, every vertex of the complete graph with unit conductances has weight
 `n - 1`. -/
+@[simp high]
 theorem weight_unitNetwork_top (x : V) :
     (⊤ : SimpleGraph V).unitNetwork.weight x = Fintype.card V - 1 := by
   have : Nonempty V := ⟨x⟩
   rw [weight_unitNetwork, complete_graph_degree, Nat.cast_pred Fintype.card_pos]
 
 /-- On `n` vertices, the complete graph with unit conductances has total weight `n (n - 1)`. -/
+@[simp high]
 theorem totalWeight_unitNetwork_top :
     (⊤ : SimpleGraph V).unitNetwork.totalWeight = Fintype.card V * (Fintype.card V - 1) := by
   rw [TauCeti.ElectricalNetwork.totalWeight_def, sum_congr rfl fun x _ => weight_unitNetwork_top x]
