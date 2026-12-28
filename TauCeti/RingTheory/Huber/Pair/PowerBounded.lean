@@ -33,16 +33,21 @@ section
 variable {A : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
 
 /-- The identity on `A` gives a morphism `(A, A⁺) → (A, A°)` because `A⁺ ⊆ A°`. -/
-def toPowerBounded (S : Pair A) : S.Hom (powerBounded A) where
-  toRingHom := RingHom.id A
-  continuous_toRingHom := continuous_id
-  map_mem_plus _ ha := by
-    rw [powerBounded_plus]
-    exact S.isRingOfIntegralElements.le_powerBoundedSubring ha
+def toPowerBounded (S : Pair A) : S.Hom (powerBounded A) :=
+  Hom.ofLE (by rw [powerBounded_plus]; exact S.isRingOfIntegralElements.le_powerBoundedSubring)
 
+/-- The canonical morphism has identity underlying ring map. -/
 @[simp]
 theorem Hom.toRingHom_toPowerBounded (S : Pair A) :
-    S.toPowerBounded.toRingHom = RingHom.id A := (rfl)
+    S.toPowerBounded.toRingHom = RingHom.id A :=
+  Hom.toRingHom_ofLE _
+
+/-- The morphism from the maximal pair to itself is the identity. -/
+@[simp]
+theorem toPowerBounded_powerBounded :
+    (powerBounded A).toPowerBounded = Hom.id (powerBounded A) := by
+  apply Hom.ext
+  simp
 
 end
 
@@ -64,5 +69,12 @@ noncomputable def powerBoundedHom (φ : A →+* B) (hφ : Continuous φ) :
 @[simp]
 theorem Hom.toRingHom_powerBoundedHom (φ : A →+* B) (hφ : Continuous φ) :
     (powerBoundedHom φ hφ).toRingHom = φ := (rfl)
+
+/-- The canonical morphisms to the power-bounded pairs are natural out of a Tate ring. -/
+theorem Hom.toPowerBounded_naturality {S : Pair A} {T : Pair B} (f : Hom S T) :
+    T.toPowerBounded.comp f =
+      (powerBoundedHom f.toRingHom f.continuous_toRingHom).comp S.toPowerBounded := by
+  ext
+  simp
 
 end TauCeti.Huber.Pair

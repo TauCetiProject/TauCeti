@@ -105,6 +105,14 @@ theorem spaComap_comp (g : Hom T U) (f : Hom S T) :
   simp only [spaComap_val, Hom.toRingHom_comp, Function.comp_apply]
   exact congr_fun (ValuationSpectrum.comap_comp f.toRingHom g.toRingHom) v.val
 
+/-- Inclusion of the rings of integral elements induces an embedding on adic spectra. -/
+theorem _root_.TauCeti.Huber.Pair.isEmbedding_spaComap_ofLE {S T : Pair A}
+    (h : S.plus ≤ T.plus) : Topology.IsEmbedding (Hom.ofLE h).spaComap := by
+  rw [spaComap_def]
+  apply ValuationSpectrum.isEmbedding_spaComap
+  rw [toRingHom_ofLE, ValuationSpectrum.comap_id]
+  exact Topology.IsEmbedding.id
+
 /-- The canonical map `Spa(A, A°) → Spa(A, A⁺)` is a topological embedding. -/
 theorem _root_.TauCeti.Huber.Pair.isEmbedding_spaComap_toPowerBounded (S : Pair A) :
     Topology.IsEmbedding S.toPowerBounded.spaComap := by
@@ -191,9 +199,6 @@ theorem spaComap_toPowerBounded_naturality (f : Hom S T) :
     f.spaComap ∘ T.toPowerBounded.spaComap =
       S.toPowerBounded.spaComap ∘
         (powerBoundedHom f.toRingHom f.continuous_toRingHom).spaComap := by
-  rw [← spaComap_comp, ← spaComap_comp]
-  congr 1
-  apply Hom.ext
-  simp
+  rw [← spaComap_comp, ← spaComap_comp, f.toPowerBounded_naturality]
 
 end TauCeti.Huber.Pair.Hom
