@@ -15,6 +15,7 @@ import TauCeti.Dynamics.BirkhoffSum.Integrable
 import TauCeti.Dynamics.Cocycle.Measure
 import TauCeti.Dynamics.Cocycle.NormedRing
 import TauCeti.LinearAlgebra.Basis.Basic
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.FiniteDimensional
 import TauCeti.Probability.Ergodic.IterateGrowth
 import TauCeti.Probability.Ergodic.Kingman
 
@@ -170,28 +171,24 @@ private theorem integrable_sumAbsLogRepr [Fintype ι] {Ω : Type*} [MeasurableSp
 
 /-- A map `A` whose matrix entries in `b` are almost everywhere positive, with almost everywhere
 strongly measurable logarithms, is almost everywhere strongly measurable: each entry is almost
-everywhere the exponential of its logarithm, and `A` is the sum of its entries times the matrix
-units. -/
+everywhere the exponential of its logarithm, and each `A(x) v` is a combination of the basis vectors
+with coefficients linear in the entries. -/
 private theorem aestronglyMeasurable_of_repr_pos [Finite ι] {Ω : Type*} [MeasurableSpace Ω]
     {μ : Measure Ω} {A : Ω → E →L[ℝ] E} (hpos : ∀ᵐ x ∂μ, ∀ k l, 0 < b.repr (A x (b l)) k)
     (hlog : ∀ k l, AEStronglyMeasurable (fun x ↦ Real.log (b.repr (A x (b l)) k)) μ) :
     AEStronglyMeasurable A μ := by
-  classical
   have := Fintype.ofFinite ι
   have : FiniteDimensional ℝ E := Module.Finite.of_basis b
   have hentry (k l : ι) : AEStronglyMeasurable (fun x ↦ b.repr (A x (b l)) k) μ :=
     (Real.continuous_exp.comp_aestronglyMeasurable (hlog k l)).congr <| by
       filter_upwards [hpos] with x hx
       exact Real.exp_log (hx k l)
-  have hsum : A = fun x ↦ ∑ k, ∑ l, b.repr (A x (b l)) k •
-      (LinearMap.toContinuousLinearMap (b.coord l)).smulRight (b k) := by
-    funext x
-    refine ContinuousLinearMap.coe_injective (b.ext fun j ↦ ?_)
-    simp [Finsupp.single_apply, b.sum_repr]
-  rw [hsum]
-  exact Finset.aestronglyMeasurable_fun_sum _ fun k _ ↦ Finset.aestronglyMeasurable_fun_sum _
-    fun l _ ↦ (hentry k l).smul_const
-      ((LinearMap.toContinuousLinearMap (b.coord l)).smulRight (b k))
+  refine aestronglyMeasurable_clm_apply_iff.2 fun v ↦ ?_
+  have hv : (fun x ↦ A x v) = fun x ↦ ∑ l, b.repr v l • ∑ k, b.repr (A x (b l)) k • b k := by
+    simp_rw [b.sum_repr, ← map_smul, ← map_sum, b.sum_repr]
+  rw [hv]
+  exact Finset.aestronglyMeasurable_fun_sum _ fun l _ ↦
+    (Finset.aestronglyMeasurable_fun_sum _ fun k _ ↦ (hentry k l).smul_const (b k)).const_smul _
 
 /-- **Lower bound for the entries of a cocycle.** If the factors `A(T^m x)`, `m < n`, have positive
 entries and `n ≥ 1`, then `log (A_n(x))_{ij} ≥ -∑_{m < n} ∑_{k,l} |log A(T^m x)_{kl}|`. -/

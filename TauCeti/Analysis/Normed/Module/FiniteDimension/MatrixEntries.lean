@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
+import TauCeti.Analysis.Normed.Module.Bases.NormBounds
 import TauCeti.Analysis.Normed.Module.FiniteDimension
 
 /-!
@@ -63,20 +64,17 @@ theorem exists_opNorm_le_mul_sum_norm_repr [Fintype ι] [Fintype κ] (b : Basis 
   refine ⟨C * (β + 1), mul_pos hC (by linarith), fun u ↦ ?_⟩
   set S := ∑ i, ∑ k, ‖c.repr (u (b i)) k‖
   have hS : 0 ≤ S := Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
-  -- Each column `u (b i) = ∑ k, c.repr (u (b i)) k • c k` has norm at most `(β + 1) * S`.
+  -- Each column `u (b i)` has norm at most `β` times the sum of the norms of its coordinates.
   refine (hu (M := (β + 1) * S) (mul_nonneg (by linarith) hS) fun i ↦ ?_).trans_eq
     (mul_assoc _ _ _).symm
-  calc ‖u (b i)‖ = ‖∑ k, c.repr (u (b i)) k • c k‖ := by rw [c.sum_repr]
-    _ ≤ ∑ k, ‖c.repr (u (b i)) k‖ * ‖c k‖ :=
-        (norm_sum_le _ _).trans_eq (Finset.sum_congr rfl fun _ _ ↦ norm_smul _ _)
-    _ ≤ ∑ k, S * ‖c k‖ := by
-        gcongr with k
-        exact (Finset.single_le_sum (fun k _ ↦ norm_nonneg (c.repr (u (b i)) k))
-          (Finset.mem_univ k)).trans (Finset.single_le_sum
-            (f := fun i ↦ ∑ k, ‖c.repr (u (b i)) k‖)
-            (fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ norm_nonneg _)
-            (Finset.mem_univ i))
-    _ = β * S := by rw [← Finset.mul_sum, mul_comm]
-    _ ≤ (β + 1) * S := by nlinarith
+  have hcol : ‖u (b i)‖ ≤ β * ∑ k, ‖c.repr (u (b i)) k‖ := by
+    simpa [Finsupp.sum_fintype] using c.norm_apply_le_mul_sum_norm_repr LinearMap.id (C := β)
+      (fun k ↦ Finset.single_le_sum (f := fun k ↦ ‖c k‖) (fun _ _ ↦ norm_nonneg _)
+        (Finset.mem_univ k)) (u (b i))
+  have hiS : ∑ k, ‖c.repr (u (b i)) k‖ ≤ S :=
+    Finset.single_le_sum (f := fun i ↦ ∑ k, ‖c.repr (u (b i)) k‖)
+      (fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ norm_nonneg _) (Finset.mem_univ i)
+  calc ‖u (b i)‖ ≤ β * S := hcol.trans (by gcongr)
+    _ ≤ (β + 1) * S := by linarith
 
 end Module.Basis
