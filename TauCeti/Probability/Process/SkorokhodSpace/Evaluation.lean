@@ -40,6 +40,7 @@ unless `a` and `b` are inseparable.
 * `TauCeti.Cadlag.continuousAt_eval₂_iff`: the characterization of joint continuity of evaluation
   in the path and the time.
 * `TauCeti.Cadlag.continuousAt_eval_iff`: the characterization of continuity of an evaluation.
+* `TauCeti.Cadlag.isGδ_setOf_continuousAt`: the paths continuous at a given time form a `Gδ` set.
 * `TauCeti.Cadlag.continuous_eval_zero`: continuity of evaluation at the initial time.
 * `TauCeti.Cadlag.eventually_nhds_edist_apply_lt`: near any time `t`, paths close to `x`
   differ from `x` by less than any bound exceeding the jump of `x` at `t`.
@@ -141,6 +142,10 @@ private theorem continuousAt_of_continuousAt_eval
 @[simp] theorem continuousAt_eval_iff :
     ContinuousAt (fun y : Cadlag E ↦ y t) x ↔ ContinuousAt x t :=
   ⟨continuousAt_of_continuousAt_eval, continuousAt_eval_of_continuousAt⟩
+
+/-- The paths continuous at `t` form a `Gδ` set for the J1 topology. -/
+theorem isGδ_setOf_continuousAt (t : ℝ≥0) : IsGδ {x : Cadlag E | ContinuousAt x t} := by
+  simpa only [continuousAt_eval_iff] using IsGδ.setOfPred_continuousAt fun x : Cadlag E ↦ x t
 
 /-- Evaluation at time `0` is J1-continuous. -/
 theorem continuous_eval_zero : Continuous fun y : Cadlag E ↦ y 0 := by

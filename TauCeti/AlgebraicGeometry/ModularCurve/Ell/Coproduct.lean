@@ -7,6 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Coproduct
 public import TauCeti.AlgebraicGeometry.ModularCurve.Ell
+public import TauCeti.AlgebraicGeometry.Sites.Big.DisjointCover
+import TauCeti.AlgebraicGeometry.Limits.Coproduct.Basic
 
 /-!
 # Coproducts in the category `Ell/B`
@@ -26,6 +28,13 @@ The point is that arrows of `Ell/B` are *cartesian* squares: a family of cartesi
 * `TauCeti.AlgebraicGeometry.EllObj.sigmaDesc`: the arrow out of the coproduct given by a family of
   arrows.
 * `TauCeti.AlgebraicGeometry.EllObj.isColimitSigmaCofan`: `sigma X` is the coproduct in `Ell/B`.
+
+## Main results
+
+* `TauCeti.AlgebraicGeometry.EllObj.isIso_sigmaDesc_baseChangeFunctor_map_sigmaOverι`: base change
+  of a fixed object of `Ell/B` takes disjoint unions of schemes to coproducts.
+* `TauCeti.AlgebraicGeometry.EllObj.exists_iso_sigma_comp_eq`: an arrow into a coproduct decomposes
+  its source as a coproduct.
 -/
 
 public section
@@ -102,6 +111,16 @@ theorem sigmaDesc_total (f : ∀ i, X i ⟶ Y) :
     (sigmaDesc f).total = Sigma.desc fun i ↦ (f i).total :=
   (rfl)
 
+/-- **Base change of a fixed object takes disjoint unions to coproducts**: the base change of `Y` to
+the disjoint union of a family of schemes `T i` over the base of `Y` is the coproduct in `Ell/B` of
+the base changes of `Y` to the `T i`. -/
+theorem isIso_sigmaDesc_baseChangeFunctor_map_sigmaOverι (T : ι → Over Y.base) :
+    IsIso (sigmaDesc fun i ↦ Y.baseChangeFunctor.map (Scheme.sigmaOverι T i)) := by
+  rw [isIso_iff_isIso_base, sigmaDesc_base]
+  simp only [baseChangeFunctor_map_base, Over.homMk_left]
+  -- the base of `Y.baseChangeFunctor.obj T` is `T.left` by definition of `baseChangeFunctor`
+  exact inferInstanceAs (IsIso (Sigma.desc (Sigma.ι fun i ↦ (T i).left)))
+
 /-- An arrow out of the coproduct restricts to the given arrows. -/
 @[reassoc (attr := simp)]
 theorem sigmaι_sigmaDesc (f : ∀ i, X i ⟶ Y) (i : ι) : sigmaι X i ≫ sigmaDesc f = f i :=
@@ -116,6 +135,38 @@ variable (X) in
 noncomputable def isColimitSigmaCofan : IsColimit (Cofan.mk (sigma X) (sigmaι X)) :=
   Cofan.IsColimit.mk _ (fun c ↦ sigmaDesc c.inj) (fun _ _ ↦ sigmaι_sigmaDesc _ _)
     fun _ _ hm ↦ sigma_hom_ext fun i ↦ (hm i).trans (sigmaι_sigmaDesc _ _).symm
+
+/-- The inclusions into a coproduct in `Ell/B` are monomorphisms. -/
+instance mono_sigmaι (i : ι) : Mono (sigmaι X i) where
+  right_cancellation f g h := hom_ext_of_comp (sigmaι X i) h <| by
+    have h' := congrArg Hom.base h
+    rw [comp_base, comp_base, sigmaι_base] at h'
+    exact (cancel_mono _).mp h'
+
+/-- **An arrow into a coproduct in `Ell/B` decomposes its source.** Every arrow `a : Y ⟶ sigma X` is
+isomorphic to the coproduct of a family of arrows `b i : Z i ⟶ X i`. -/
+-- `Z i` is the restriction of `Y` to the open and closed subscheme of its base over that of `X i`.
+theorem exists_iso_sigma_comp_eq (a : Y ⟶ sigma X) :
+    ∃ (Z : ι → EllObj B) (e : sigma Z ≅ Y) (b : ∀ i, Z i ⟶ X i),
+      ∀ i, sigmaι Z i ≫ e.hom ≫ a = b i ≫ sigmaι X i := by
+  let f (i : ι) := pullback.fst a.base (Sigma.ι (fun i ↦ (X i).base) i)
+  let p (i : ι) : Y.baseChangeFunctor.obj (Over.mk (f i)) ⟶ Y :=
+    Y.baseChangeFunctorHom (Over.mk (f i))
+  have hf : IsIso (Sigma.desc f) :=
+    (Cofan.nonempty_isColimit_iff_isIso_sigmaDesc (Cofan.mk Y.base f)).mp
+      (nonempty_isColimit_cofanMk_of_isPullback fun i ↦ .of_hasPullback a.base (Sigma.ι _ i))
+  have : IsIso (sigmaDesc p) := by
+    rw [isIso_iff_isIso_base, sigmaDesc_base]
+    simp only [p, baseChangeFunctorHom_base]
+    -- the base of `Y.baseChangeFunctor.obj T` is `T.left` by definition
+    exact hf
+  have hb (i : ι) : pullback.snd a.base (Sigma.ι (fun i ↦ (X i).base) i) ≫ (sigmaι X i).base =
+      (p i ≫ a).base := by
+    rw [comp_base, sigmaι_base, baseChangeFunctorHom_base]
+    exact pullback.condition.symm
+  refine ⟨_, asIso (sigmaDesc p), fun i ↦ Hom.lift (sigmaι X i) (p i ≫ a) _ (hb i), fun i ↦ ?_⟩
+  rw [asIso_hom, sigmaι_sigmaDesc_assoc]
+  exact (Hom.lift_comp _ _ _ _).symm
 
 /-- `Ell/B` has all small coproducts. -/
 instance : HasCoproducts.{u} (EllObj B) :=

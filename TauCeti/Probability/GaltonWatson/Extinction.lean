@@ -49,8 +49,11 @@ individuals, the chain dies out with probability `q ^ j`, where `q` is the extin
   points `s` of `[q, 1]` with `s ≤ f s` are `q` and `1`.
 * `MeasureTheory.Measure.deriv_pgf_extinctionProb_lt_one`: unless `ν {1} = 1`, if `q < 1` then
   `f' q < 1`.
-* `MeasureTheory.Measure.extinctionProb_eq_one_iff`: `q = 1` if and only if `m ≤ 1` and
-  `ν {1} ≠ 1`.
+* `MeasureTheory.Measure.extinctionProb_eq_one_iff`,
+  `MeasureTheory.Measure.extinctionProb_lt_one_iff`: `q = 1` if and only if `m ≤ 1` and
+  `ν {1} ≠ 1`, and `q < 1` if and only if `m > 1` or `ν {1} = 1`.
+* `MeasureTheory.Measure.mem_Ioc_and_pgf_one_sub_eq_iff`: unless `ν {1} = 1`, a real `ζ ∈ (0, 1]`
+  solves `f (1 - ζ) = 1 - ζ` if and only if `m > 1` and `ζ = 1 - q`.
 * `MeasureTheory.Measure.apply_singleton_zero_ne_zero_of_offspringMean_le_one`: if `m ≤ 1`
   and `ν` is not the point mass at `1`, then `ν` charges `0`.
 * `TauCeti.Probability.tendsto_iterate_pgf_zero_nhdsLT_one`: if `0 < m ≤ 1` and `ν` is not the
@@ -217,6 +220,30 @@ infinite mean has `m > 1`. -/
 theorem extinctionProb_eq_one_iff : ν.extinctionProb = 1 ↔ ν.offspringMean ≤ 1 ∧ ν {1} ≠ 1 := by
   rw [← isLeast_pgf_eq_self_one_iff]
   exact ⟨fun h => h ▸ isLeast_extinctionProb, fun h => isLeast_extinctionProb.unique h⟩
+
+/-- **Criterion for survival.** The extinction probability is less than `1` if and only if the
+mean offspring number is greater than `1` or `ν` is the point mass at `1`. -/
+theorem extinctionProb_lt_one_iff : ν.extinctionProb < 1 ↔ 1 < ν.offspringMean ∨ ν {1} = 1 := by
+  rw [extinctionProb_le_one.lt_iff_ne, ne_eq, extinctionProb_eq_one_iff, not_and_or, not_le,
+    not_not]
+
+/-- **The survival probability as a root.** Unless `ν` is the point mass at `1`, a real
+`ζ ∈ (0, 1]` solves `f (1 - ζ) = 1 - ζ`, where `f` is the offspring generating function, if and
+only if the mean offspring number is greater than `1` and `ζ` is the survival probability `1 - q`.
+The root `ζ = 0`, which exists for every `ν`, is excluded. -/
+theorem mem_Ioc_and_pgf_one_sub_eq_iff (h1 : ν {1} ≠ 1) {ζ : ℝ} :
+    ζ ∈ Ioc 0 1 ∧ pgf id ν (1 - ζ) = 1 - ζ ↔
+      1 < ν.offspringMean ∧ ζ = 1 - ν.extinctionProb := by
+  have hlt := (extinctionProb_lt_one_iff (ν := ν)).trans (or_iff_left h1)
+  constructor
+  · rintro ⟨⟨hζ0, hζ1⟩, hζ⟩
+    -- `1 - ζ` is a fixed point of the generating function in `[0, 1)`, hence equal to `q`
+    have hs1 : 1 - ζ < 1 := sub_lt_self 1 hζ0
+    have hq := eq_extinctionProb_of_pgf_eq_self h1 (sub_nonneg.2 hζ1) hs1 hζ
+    exact ⟨hlt.1 (hq ▸ hs1), by rw [← hq, sub_sub_cancel]⟩
+  · rintro ⟨hm, rfl⟩
+    refine ⟨⟨sub_pos.2 (hlt.2 hm), sub_le_self _ extinctionProb_nonneg⟩, ?_⟩
+    rw [sub_sub_cancel, pgf_extinctionProb]
 
 /-- A critical or subcritical offspring law other than the point mass at `1` charges `0`: its
 population dies out, so some individual has no child. -/

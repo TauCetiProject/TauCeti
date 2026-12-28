@@ -16,6 +16,7 @@ import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 import Mathlib.Topology.Separation.Connected
 import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.Analysis.Normed.Group.Ultra.Action
+import TauCeti.Analysis.Normed.Field.Ultra
 import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.Topology.Algebra.Group.Profinite.Sylow.Existence
 import TauCeti.Topology.Algebra.Group.Profinite.Sylow.Order
