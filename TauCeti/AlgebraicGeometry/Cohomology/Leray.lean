@@ -29,6 +29,8 @@ injective presentation `0 ⟶ N ⟶ I ⟶ I / N ⟶ 0` of the underlying abelian
 transported along the identification of the underlying abelian sheaf of `R¹ g_* N` with the
 higher direct image of abelian sheaves along `Opens.map g.base`
 (`AlgebraicGeometry.Scheme.Hom.toSheafHigherDirectImageObjIsoSheafHigherDirectImage`).
+The middle two maps are thus constructed from an injective presentation, and the sequence is
+proved exact; their agreement with the maps of the spectral sequence is not proved here.
 
 In particular, when `H²(X, g_* N) = 0` the map `H¹(Y, N) ⟶ H⁰(X, R¹ g_* N)` is surjective
 (`AlgebraicGeometry.Scheme.Hom.lerayFiveTermMap_surjective`). For an isomorphism `M ≅ g_* N`, the
@@ -97,11 +99,12 @@ lemma lerayEdge_eq (n : ℕ) :
       ((SheafOfModules.toSheaf Y.ringCatSheaf).obj N) n :=
   (rfl)
 
-/-- **The map `H¹(Y, N) ⟶ H⁰(X, R¹ g_* N)` of the five-term exact sequence** of the Leray spectral
-sequence of a morphism of schemes `g : Y ⟶ X`, for the underlying abelian sheaf of a sheaf of
-modules `N` on `Y`. It is defined using the chosen injective presentation of that abelian sheaf
-and the identification of the underlying abelian sheaf of `R¹ g_* N` with the higher direct image
-of abelian sheaves. -/
+/-- **A map `H¹(Y, N) ⟶ H⁰(X, R¹ g_* N)` for the five-term exact sequence** of a morphism of
+schemes `g : Y ⟶ X` and a sheaf of modules `N` on `Y`. It is defined using the chosen injective
+presentation of the underlying abelian sheaf of `N` and the identification of the underlying
+abelian sheaf of `R¹ g_* N` with the higher direct image of abelian sheaves, and it fits into the
+exact sequence of this file. Its agreement with the map of the Leray spectral sequence is not
+proved here. -/
 def lerayFiveTermMap : Cohomology N 1 →+ Cohomology ((g.higherDirectImage 1).obj N) 0 :=
   (CategoryTheory.Sheaf.H.map (g.toSheafHigherDirectImageObjIsoSheafHigherDirectImage N 1).inv
     0).comp <| CategoryTheory.Sheaf.H.lerayFiveTermMap
@@ -125,9 +128,12 @@ lemma lerayFiveTermMap_eq :
             (Injective.ι ((SheafOfModules.toSheaf Y.ringCatSheaf).obj N)))) :=
   (rfl)
 
-/-- **The transgression `H⁰(X, R¹ g_* N) ⟶ H²(X, g_* N)`** of the five-term exact sequence of the
-Leray spectral sequence of a morphism of schemes `g : Y ⟶ X`, for the underlying abelian sheaf of
-a sheaf of modules `N` on `Y`. -/
+/-- **A transgression `H⁰(X, R¹ g_* N) ⟶ H²(X, g_* N)`** for the five-term exact sequence of a
+morphism of schemes `g : Y ⟶ X` and a sheaf of modules `N` on `Y`: a composite of connecting
+homomorphisms built from the chosen injective presentation of the underlying abelian sheaf of `N`,
+after identifying the underlying abelian sheaf of `R¹ g_* N` with the higher direct image of
+abelian sheaves. Its agreement with the transgression of the Leray spectral sequence is not proved
+here. -/
 def lerayTransgression :
     Cohomology ((g.higherDirectImage 1).obj N) 0 →+
       Cohomology ((Scheme.Modules.pushforward g).obj N) 2 :=

@@ -32,8 +32,9 @@ dimension two, the closed fibre has dimension at most one, so when `X` is projec
 more generally has an affine morphism to a projective spectrum, quasi-coherent cohomology on `X`
 vanishes in degrees at least two
 (`IsModification.subsingleton_cohomology_of_ringKrullDim_le_of_isAffineHom_to_proj`).
-The map `H¹(X', N) ⟶ H⁰(X, R¹ g_* N)` of the five-term exact sequence of the Leray spectral
-sequence of a morphism `g : X' ⟶ X` is surjective once `H²(X, g_* N) = 0`. For `X` as above
+The map `H¹(X', N) ⟶ H⁰(X, R¹ g_* N)` of the five-term exact sequence of a morphism
+`g : X' ⟶ X` (`AlgebraicGeometry.Scheme.Hom.lerayFiveTermMap`) is surjective once
+`H²(X, g_* N) = 0`. For `X` as above
 (reduced, with an affine morphism to a projective spectrum), `g` quasi-compact and
 quasi-separated and `N` quasi-coherent, `g_* N` is quasi-coherent, so this holds
 (`IsModification.lerayFiveTermMap_surjective_of_isAffineHom_to_proj`). When moreover `X` is
@@ -117,8 +118,8 @@ local surface.** Let `A` be a Noetherian local domain of dimension at most two a
 `p : X ⟶ Spec A` a modification from a reduced scheme with an affine morphism to a projective
 spectrum, as for a scheme projective over `A`. Then for every quasi-compact quasi-separated
 morphism `g : Y ⟶ X` and every quasi-coherent `N` on `Y`, the map `H¹(Y, N) ⟶ H⁰(X, R¹ g_* N)`
-of the five-term exact sequence of the Leray spectral sequence is surjective: `g_* N` is
-quasi-coherent, so `H²(X, g_* N) = 0`.
+of the five-term exact sequence (`AlgebraicGeometry.Scheme.Hom.lerayFiveTermMap`) is surjective:
+`g_* N` is quasi-coherent, so `H²(X, g_* N) = 0`.
 
 For `X` normal and integral, `g` a modification from a reduced scheme and `N = 𝒪_Y`, the
 structure map `𝒪_X ⟶ g_* 𝒪_Y` is an isomorphism (`isContraction`), and together with
