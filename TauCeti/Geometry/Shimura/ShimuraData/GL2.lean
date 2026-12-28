@@ -9,11 +9,12 @@ public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.MumfordTate.Comodule
 public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.StandardHom
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Reductive.Basic
 public import TauCeti.Geometry.Shimura.ShimuraData.Pure
-import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Adjoint.Points
-import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.PointSeparation
+import Mathlib.Analysis.Complex.Polynomial.Basic
+import TauCeti.Algebra.AlgebraicGroup.Hopf.PointSeparation
 import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.CartanInvolution
 import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Center.Quotient
+import TauCeti.Geometry.Shimura.ShimuraData.GeneralLinearHodge
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normal
 
 /-!
@@ -26,8 +27,8 @@ The conjugacy class of the standard homomorphism `h : S → GL₂` over `ℝ`,
 
 The three axioms are checked on `h`.
 
-* **SV1.** Over `ℂ` the homomorphism `h` is conjugate to `(z₁, z₂) ↦ diag(z₁, z₂)`, which acts on
-  the matrix entries of `𝔤𝔩₂` through the characters `1`, `z₁ / z₂` and `z₂ / z₁`.
+* **SV1.** Over `ℂ` the homomorphism `h` is `(z₁, z₂) ↦ z₁ P + z₂ Q` for complementary projections
+  `P` and `Q`, so it acts on `𝔤𝔩₂` through the characters `1`, `z₁ / z₂` and `z₂ / z₁`.
 * **SV2.** The quotient of `GL₂` by its center is `PGL₂`, on which conjugation by
   `h(i) = [[0, 1], [-1, 0]]` is a Cartan involution
   (`TauCeti.ProjectiveGeneralLinear.isCartanInvolution_innerConjugationIso_S_inv`).
@@ -48,6 +49,8 @@ The three axioms are checked on `h`.
   conjugacy class of the datum.
 * `TauCeti.DeligneTorus.hasShimuraAdjointHodgeTypes_standardHom`: SV1 for the standard
   homomorphism.
+* `TauCeti.Shimura.eq_unit_comp_counit_of_comp_standardHomRat`: a rational homomorphism from `GL₂`
+  which is trivial on the standard homomorphism is trivial.
 * `TauCeti.Shimura.PureDatum.gl2.pointEquiv_smul`: the identification of the points with `ℍ^±` is
   equivariant.
 
@@ -69,145 +72,11 @@ namespace TauCeti
 
 namespace DeligneTorus
 
-private theorem two_zpow_injective {a b : ℤ} (h : (2 : ℂ) ^ a = 2 ^ b) : a = b :=
-  zpow_right_injective₀ (a := (2 : ℝ)) two_pos (by norm_num)
-    (Complex.ofReal_injective (by push_cast; exact h))
-
-/-- The matrix `[[i, 1], [-i, 1]]`, which diagonalizes the standard homomorphism. -/
-private def diagonalizer : GL (Fin 2) ℂ :=
-  Matrix.GeneralLinearGroup.mkOfDetNeZero !![Complex.I, 1; -Complex.I, 1]
-    (by simp [Matrix.det_fin_two, ← two_mul])
-
-/-- `mkOfDetNeZero` has the given matrix as its value by definition. -/
-private theorem coe_diagonalizer :
-    (diagonalizer : Matrix (Fin 2) (Fin 2) ℂ) = !![Complex.I, 1; -Complex.I, 1] :=
-  rfl
-
-/-- Conjugation by `diagonalizer` carries `h(s)` to the diagonal matrix of the coordinates of
-`s`. -/
-private theorem diagonal_eq_conj_standardMatrix (s : WithConv (S →ₐ[ℝ] ℂ)) :
-    Matrix.GeneralLinearGroup.diagonal ![(complexSplitting ℂ s).1, (complexSplitting ℂ s).2] =
-      diagonalizer * standardMatrix ℂ s * diagonalizer⁻¹ := by
-  rw [eq_mul_inv_iff_mul_eq]
-  refine Units.ext ?_
-  rw [Units.val_mul, Units.val_mul, coe_diagonalizer, Matrix.GeneralLinearGroup.coe_diagonal_apply]
-  refine Eq.trans ?_ (mul_standardMatrix s).symm
-  congr 2
-  ext i
-  fin_cases i <;> simp
-
-/-- On the component of type `(p, q)` a point `s` of `S` acts by conjugation by `h(s)` and by the
-scalar `z₁ ^ (-p) z₂ ^ (-q)`. -/
-private theorem standardMatrix_mul_tangentMatrix_mul_inv {p q : ℤ}
-    (s : WithConv (S →ₐ[ℝ] ℂ)) {v} (hv : v ∈ adjointHodgeComponent standardHom p q) :
-    (standardMatrix ℂ s : Matrix (Fin 2) (Fin 2) ℂ) *
-        tangentMatrix 2 (Derivation.tangentScalarExtensionEquiv (R := ℝ)
-          (A := GeneralLinear.coordinateHopfAlgebra ℝ 2) (B := ℂ) v) *
-          ((standardMatrix ℂ s)⁻¹ : GL (Fin 2) ℂ) =
-      (((complexSplitting ℂ s).1 : ℂ) ^ (-p) * ((complexSplitting ℂ s).2 : ℂ) ^ (-q)) •
-        tangentMatrix 2 (Derivation.tangentScalarExtensionEquiv v) := by
-  let e := Derivation.tangentScalarExtensionEquiv (R := ℝ)
-    (A := GeneralLinear.coordinateHopfAlgebra ℝ 2) (B := ℂ)
-  have hs := adjointActionHom_of_mem_adjointHodgeComponent standardHom s hv
-  have hid : LinearMap.rTensor _ (IsScalarTower.toAlgHom ℝ ℂ ℂ).toLinearMap v = v := by
-    have h : (IsScalarTower.toAlgHom ℝ ℂ ℂ).toLinearMap = LinearMap.id := by
-      ext
-      simp
-    rw [h, LinearMap.rTensor_id, LinearMap.id_apply]
-  rw [hid] at hs
-  -- The point `h(s)` acts on the matrix of `v` by conjugation.
-  have hg : counitPointsMulEquiv 2 (Derivation.pointInCounitAlgebra (CommAlgCat.of ℝ ℂ)
-      (standardHom.mapPointsFunctor.app (CommAlgCat.of ℝ ℂ) s)) = standardMatrix ℂ s :=
-    (counitPointsMulEquiv_pointInCounitAlgebra 2 _).trans (standardMatrix_apply s).symm
-  have hAd := (congrArg (tangentMatrix 2) (Derivation.tangentScalarExtensionEquiv_adjointActionHom
-    (CommAlgCat.of ℝ ℂ) (standardHom.mapPointsFunctor.app (CommAlgCat.of ℝ ℂ) s) v)).trans
-      ((tangentMatrix_adDerivation ..).trans
-        (congrArg (fun g : GL (Fin 2) ℂ ↦
-          (g : Matrix (Fin 2) (Fin 2) ℂ) * tangentMatrix 2 (e v) * (g⁻¹ : GL (Fin 2) ℂ)) hg))
-  refine hAd.symm.trans ((congrArg (fun w ↦ tangentMatrix 2 (e w)) hs).trans ?_)
-  simp [e, characterGroup_apply]
-
-/-- The Hodge types `(p, q)` which occur among the characters `z₁`, `z₂` of the diagonal entries:
-if the points `(2, 2)` and `(2, 1)` act on the entry in position `(i, j)` through the type `(p, q)`,
-then `p + q = 0` and `|p| ≤ 1`. -/
-private theorem add_eq_zero_and_mem_of_two_eq {p q : ℤ} (i j : Fin 2)
-    (h₁ : (2 : ℂ) = 2 ^ (-p) * 2 ^ (-q) * 2)
-    (h₂ : ![(2 : ℂ), 1] i = 2 ^ (-p) * ![(2 : ℂ), 1] j) :
-    p + q = 0 ∧ (p = 0 ∨ p = 1 ∨ p = -1) := by
-  have hsum : 0 = -p + -q := two_zpow_injective <| by
-    rw [zpow_add₀ two_ne_zero, zpow_zero]
-    exact mul_right_cancel₀ two_ne_zero ((one_mul _).trans h₁)
-  have hp : p = 0 ∨ p = 1 ∨ p = -1 := by
-    fin_cases i <;> fin_cases j
-    · refine Or.inl ?_
-      have := two_zpow_injective (a := 0) (b := -p)
-        (mul_right_cancel₀ (two_ne_zero (α := ℂ)) (by simpa using h₂))
-      omega
-    · refine Or.inr (Or.inr ?_)
-      have := two_zpow_injective (a := 1) (b := -p) (by simpa using h₂)
-      omega
-    · refine Or.inr (Or.inl ?_)
-      have := two_zpow_injective (a := 0) (b := -p + 1) (by
-        rw [zpow_add_one₀ two_ne_zero]
-        simpa using h₂)
-      omega
-    · refine Or.inl ?_
-      have := two_zpow_injective (a := 0) (b := -p) (by simpa using h₂)
-      omega
-  exact ⟨by omega, hp⟩
-
 /-- **Axiom SV1 for the standard homomorphism** `S → GL₂`: only the Hodge types `(-1, 1)`,
 `(0, 0)` and `(1, -1)` occur in `𝔤𝔩₂`. -/
-theorem hasShimuraAdjointHodgeTypes_standardHom : HasShimuraAdjointHodgeTypes standardHom := by
-  rw [hasShimuraAdjointHodgeTypes_iff]
-  intro p q hpq
-  refine (Submodule.eq_bot_iff _).2 fun v hv ↦ ?_
-  let e := Derivation.tangentScalarExtensionEquiv (R := ℝ)
-    (A := GeneralLinear.coordinateHopfAlgebra ℝ 2) (B := ℂ)
-  let X := tangentMatrix 2 (e v)
-  let Y := (diagonalizer : Matrix (Fin 2) (Fin 2) ℂ) * X * (diagonalizer⁻¹ : GL (Fin 2) ℂ)
-  -- After conjugation by `diagonalizer`, the point with coordinates `(a, b)` acts diagonally.
-  have key (a b : ℂˣ) (i j : Fin 2) (hne : Y i j ≠ 0) :
-      (![a, b] i : ℂ) = (a : ℂ) ^ (-p) * (b : ℂ) ^ (-q) * (![a, b] j : ℂ) := by
-    let s := (complexSplitting ℂ).symm (a, b)
-    have hs := standardMatrix_mul_tangentMatrix_mul_inv s hv
-    have hd := diagonal_eq_conj_standardMatrix s
-    rw [MulEquiv.apply_symm_apply] at hs hd
-    have h : ((Matrix.GeneralLinearGroup.diagonal ![a, b] : GL (Fin 2) ℂ) :
-          Matrix (Fin 2) (Fin 2) ℂ) * Y =
-        ((a : ℂ) ^ (-p) * (b : ℂ) ^ (-q)) • (Y * (Matrix.GeneralLinearGroup.diagonal ![a, b] :
-          GL (Fin 2) ℂ)) := by
-      have hs' : (standardMatrix ℂ s : Matrix (Fin 2) (Fin 2) ℂ) * X =
-          ((a : ℂ) ^ (-p) * (b : ℂ) ^ (-q)) • (X * (standardMatrix ℂ s : GL (Fin 2) ℂ)) := by
-        rw [← Matrix.smul_mul, ← hs, mul_assoc _ _ (standardMatrix ℂ s : Matrix (Fin 2) (Fin 2) ℂ),
-          Units.inv_mul, mul_one]
-      simp only [Y, hd, Units.val_mul, mul_assoc, Units.inv_mul_cancel_left]
-      rw [← mul_assoc _ X, hs', Matrix.smul_mul, Matrix.mul_smul, mul_assoc]
-    have hij := congrFun (congrFun h i) j
-    rw [Matrix.GeneralLinearGroup.coe_diagonal_apply, Matrix.diagonal_mul, Matrix.smul_apply,
-      Matrix.mul_diagonal, smul_eq_mul] at hij
-    exact mul_right_cancel₀ hne (hij.trans (by ring))
-  let two : ℂˣ := Units.mk0 2 two_ne_zero
-  have hzero : Y = 0 := by
-    ext i j
-    by_contra hne
-    have htwo (k : Fin 2) : ![two, two] k = two := by fin_cases k <;> rfl
-    have hone (k : Fin 2) : ((![two, 1] k : ℂˣ) : ℂ) = ![(2 : ℂ), 1] k := by
-      fin_cases k <;> rfl
-    have h₁ := key two two i j hne
-    have h₂ := key two 1 i j hne
-    rw [htwo, htwo] at h₁
-    rw [hone, hone, Units.val_one, one_zpow, mul_one] at h₂
-    have h := add_eq_zero_and_mem_of_two_eq (p := p) (q := q) i j h₁ h₂
-    omega
-  have hX : X = 0 := by
-    have h : (diagonalizer⁻¹ : GL (Fin 2) ℂ) * Y * (diagonalizer : Matrix (Fin 2) (Fin 2) ℂ) =
-        X := by
-      simp only [Y, mul_assoc, Units.inv_mul_cancel_left, Units.inv_mul, mul_one]
-    rw [← h, hzero, mul_zero, zero_mul]
-  refine e.injective ((tangentLinearEquivMatrix 2).injective ?_)
-  rw [tangentLinearEquivMatrix_apply, map_zero, map_zero]
-  exact hX
+theorem hasShimuraAdjointHodgeTypes_standardHom : HasShimuraAdjointHodgeTypes standardHom :=
+  hasShimuraAdjointHodgeTypes_of_eq_smul_add_smul _ _ fun s ↦
+    (congrArg Units.val (standardMatrix_apply s)).symm.trans (coe_standardMatrix_complex s)
 
 end DeligneTorus
 
@@ -241,6 +110,19 @@ theorem standardHomRat_eq_comp_standardHom :
   rw [standardHomRat_def, comoduleDeligneHom_hom, _root_.CommHopfAlgCat.hom_comp, standardHom_def,
     _root_.CommHopfAlgCat.hom_ofHom]
 
+/-- **The matrix of a point of `standardHomRat` is that of the standard homomorphism**, when its
+point of the rational group `GL₂` is read through restriction of scalars. -/
+-- Simplify before `BialgHom.mapDomain` is unfolded.
+@[simp↓]
+theorem pointsMulEquiv_baseChangePointsMulEquiv_symm_standardHomRat {A : Type*} [CommRing A]
+    [Algebra ℝ A] [Algebra ℚ A] (s : WithConv (S →ₐ[ℝ] A)) :
+    GeneralLinear.pointsMulEquiv (R := ℚ) 2 ((AlgHom.baseChangePointsMulEquiv (k := ℚ) (K := ℝ)
+      (A := GeneralLinear.coordinateHopfAlgebra ℚ 2) (R := A)).symm
+        (BialgHom.mapDomain standardHomRat.hom s)) = standardMatrix A s := by
+  rw [GeneralLinear.pointsMulEquiv_baseChangePointsMulEquiv_symm, standardMatrix_apply,
+    ← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp, ← _root_.CommHopfAlgCat.hom_comp,
+    standardHomRat_eq_comp_standardHom, Iso.inv_hom_id_assoc]
+
 /-! ### Axiom SV2 -/
 
 /-- The point `h(i)` of `GL₂(ℝ)` is the image of the point `[[0, 1], [-1, 0]]` of `SL₂(ℝ)`. -/
@@ -273,6 +155,29 @@ private theorem isCartanInvolutionAtI_conjugationMap :
 
 /-! ### Axiom SV3 -/
 
+/-- The matrix `[[i, 1], [-i, 1]]`, which diagonalizes the standard homomorphism. -/
+private def diagonalizer : GL (Fin 2) ℂ :=
+  Matrix.GeneralLinearGroup.mkOfDetNeZero !![Complex.I, 1; -Complex.I, 1]
+    (by simp [Matrix.det_fin_two, ← two_mul])
+
+/-- The matrix of `diagonalizer`. -/
+private theorem coe_diagonalizer :
+    (diagonalizer : Matrix (Fin 2) (Fin 2) ℂ) = !![Complex.I, 1; -Complex.I, 1] :=
+  Matrix.GeneralLinearGroup.val_mkOfDetNeZero _ _
+
+/-- Conjugation by `diagonalizer` carries `h(s)` to the diagonal matrix of the coordinates of
+`s`. -/
+private theorem diagonal_eq_conj_standardMatrix (s : WithConv (S →ₐ[ℝ] ℂ)) :
+    Matrix.GeneralLinearGroup.diagonal ![(complexSplitting ℂ s).1, (complexSplitting ℂ s).2] =
+      diagonalizer * standardMatrix ℂ s * diagonalizer⁻¹ := by
+  rw [eq_mul_inv_iff_mul_eq]
+  refine Units.ext ?_
+  rw [Units.val_mul, Units.val_mul, coe_diagonalizer, Matrix.GeneralLinearGroup.coe_diagonal_apply]
+  refine Eq.trans ?_ (mul_standardMatrix s).symm
+  congr 2
+  ext i
+  fin_cases i <;> simp
+
 /-- A normal subgroup of `GL₂(ℂ)` containing the image of the standard homomorphism contains all
 diagonal matrices, and so is `GL₂(ℂ)`. -/
 private theorem eq_top_of_forall_standardMatrix_mem {N : Subgroup (GL (Fin 2) ℂ)} [N.Normal]
@@ -286,70 +191,34 @@ private theorem eq_top_of_forall_standardMatrix_mem {N : Subgroup (GL (Fin 2) �
   rw [MulEquiv.apply_symm_apply, ht'] at ht
   exact ht ▸ ‹N.Normal›.conj_mem _ (hN _) diagonalizer
 
-/-- The homomorphism `GL₂(ℂ) → Q(ℂ)` given by a rational homomorphism `GL₂ → Q`. -/
-private def complexPointsMap {Q : _root_.CommHopfAlgCat.{0} ℚ}
-    (f : Q ⟶ GeneralLinear.coordinateHopfAlgebra ℚ 2) :
-    GL (Fin 2) ℂ →* WithConv (CommHopfAlgCat.baseChange (K := ℝ) Q →ₐ[ℝ] ℂ) :=
-  (BialgHom.mapDomain (CommHopfAlgCat.baseChangeMap f ≫
-    (coordinateHopfAlgebraBaseChangeIso ℚ ℝ 2).hom).hom).comp
-      (GeneralLinear.pointsMulEquiv 2).symm.toMonoidHom
-
-/-- The value of `complexPointsMap f g` at a rational function on `Q` is the value at `g` of its
-pullback to `GL₂`. -/
-private theorem complexPointsMap_apply_one_tmul {Q : _root_.CommHopfAlgCat.{0} ℚ}
-    (f : Q ⟶ GeneralLinear.coordinateHopfAlgebra ℚ 2) (g : GL (Fin 2) ℂ) (x : Q) :
-    (complexPointsMap f g).ofConv ((1 : ℝ) ⊗ₜ[ℚ] x) =
-      (generalLinearToPoint (R := ℚ) 2 g).ofConv (f.hom x) := by
-  rw [complexPointsMap, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-    GeneralLinear.pointsMulEquiv_symm_apply, BialgHom.mapDomain_apply_apply,
-    _root_.CommHopfAlgCat.hom_comp, BialgHom.comp_apply, CommHopfAlgCat.baseChangeMap_apply_tmul,
-    generalLinearToPoint_coordinateHopfAlgebraBaseChangeIso_hom_one_tmul]
-
-/-- On the image of `h`, the map `complexPointsMap f` is the composite of `f` with `h`. -/
-private theorem complexPointsMap_standardMatrix {Q : _root_.CommHopfAlgCat.{0} ℚ}
-    (f : Q ⟶ GeneralLinear.coordinateHopfAlgebra ℚ 2) (s : WithConv (S →ₐ[ℝ] ℂ)) :
-    complexPointsMap f (standardMatrix ℂ s) =
-      BialgHom.mapDomain (CommHopfAlgCat.baseChangeMap f ≫ standardHomRat).hom s := by
-  refine ofConv_injective (AlgHom.ext fun x ↦ ?_)
-  rw [complexPointsMap, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, standardMatrix_apply,
-    MulEquiv.symm_apply_apply, standardHomRat_eq_comp_standardHom]
-  simp only [BialgHom.mapDomain_apply_apply, _root_.CommHopfAlgCat.hom_comp, BialgHom.comp_apply]
-
-/-- If `GL₂ → Q` is trivial on complex points, then every function on `Q` vanishing at the identity
-pulls back to zero, since it vanishes on `GL₂(ℚ)`. -/
-private theorem hom_eq_zero_of_ker_complexPointsMap_eq_top {Q : _root_.CommHopfAlgCat.{0} ℚ}
-    (f : Q ⟶ GeneralLinear.coordinateHopfAlgebra ℚ 2) (htop : (complexPointsMap f).ker = ⊤) {x : Q}
-    (hx₀ : Coalgebra.counit (R := ℚ) x = 0) : f.hom x = 0 :=
-  eq_of_forall_generalLinearToPoint_apply_eq fun g ↦ by
-    have hg : complexPointsMap f (g.map (algebraMap ℚ ℂ)) = 1 := by
-      rw [← MonoidHom.mem_ker, htop]
-      exact Subgroup.mem_top _
-    have hgx := DFunLike.congr_fun (congrArg ofConv hg) ((1 : ℝ) ⊗ₜ[ℚ] x)
-    have hr : (generalLinearToPoint (R := ℚ) 2 (g.map (algebraMap ℚ ℂ))).ofConv (f.hom x) =
-        algebraMap ℚ ℂ ((generalLinearToPoint (R := ℚ) 2 g).ofConv (f.hom x)) :=
-      (DFunLike.congr_fun (congrArg ofConv
-        (toConv_comp_generalLinearToPoint_ofConv (R := ℚ) 2 (Algebra.ofId ℚ ℂ) g)) (f.hom x)).symm
-    refine (algebraMap ℚ ℂ).injective ?_
-    rw [← hr, ← complexPointsMap_apply_one_tmul, hgx, map_zero, map_zero]
-    simp [AlgHom.convOne_apply, hx₀]
-
-/-- **Axiom SV3 for the standard homomorphism**: it is nontrivial on every nontrivial rational
-quotient of `PGL₂`, in the form that a rational homomorphism from `GL₂` with injective coordinate
-map which kills `h` is trivial. -/
-private theorem augmentation_eq_bot_of_comp_standardHomRat {Q : _root_.CommHopfAlgCat.{0} ℚ}
-    (f : Q ⟶ GeneralLinear.coordinateHopfAlgebra ℚ 2) (hf : Function.Injective f.hom)
+/-- **The standard homomorphism detects rational homomorphisms from `GL₂`**: a rational homomorphism
+which becomes trivial after composition with the standard homomorphism is trivial. -/
+theorem eq_unit_comp_counit_of_comp_standardHomRat {Q : _root_.CommHopfAlgCat.{0} ℚ}
+    (f : Q ⟶ GeneralLinear.coordinateHopfAlgebra ℚ 2)
     (h : CommHopfAlgCat.baseChangeMap f ≫ standardHomRat =
       _root_.CommHopfAlgCat.ofHom ((Bialgebra.unitBialgHom ℝ S).comp
         (Bialgebra.counitBialgHom ℝ (CommHopfAlgCat.baseChange (K := ℝ) Q)))) :
-    HopfIdeal.augmentation ℚ Q = ⊥ := by
-  -- The kernel on complex points contains `h(S(ℂ))`.
-  have hstd (s : WithConv (S →ₐ[ℝ] ℂ)) : standardMatrix ℂ s ∈ (complexPointsMap f).ker := by
-    rw [MonoidHom.mem_ker, complexPointsMap_standardMatrix, h]
-    refine ofConv_injective (AlgHom.ext fun x ↦ ?_)
-    simp [AlgHom.convOne_apply]
-  refine (eq_bot_iff).2 fun x hx ↦ hf (Eq.trans ?_ (map_zero _).symm)
-  exact hom_eq_zero_of_ker_complexPointsMap_eq_top f (eq_top_of_forall_standardMatrix_mem hstd)
-    ((HopfIdeal.mem_augmentation ..).1 hx)
+    f = _root_.CommHopfAlgCat.ofHom
+      ((Bialgebra.unitBialgHom ℚ _).comp (Bialgebra.counitBialgHom ℚ Q)) := by
+  let F : GL (Fin 2) ℂ →* WithConv (Q →ₐ[ℚ] ℂ) :=
+    (BialgHom.mapDomain f.hom).comp (GeneralLinear.pointsMulEquiv 2).symm.toMonoidHom
+  -- The kernel on complex points contains `h(S(ℂ))`, so it is everything.
+  have hF : F.ker = ⊤ := eq_top_of_forall_standardMatrix_mem fun s ↦ by
+    rw [MonoidHom.mem_ker, ← pointsMulEquiv_baseChangePointsMulEquiv_symm_standardHomRat,
+      MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulEquiv.symm_apply_apply,
+      ← CommHopfAlgCat.baseChangePointsMulEquiv_symm_mapDomain_baseChangeMap_comp, h,
+      _root_.CommHopfAlgCat.hom_ofHom, BialgHom.mapDomain_unitBialgHom_comp_counitBialgHom, map_one]
+  -- A homomorphism from `GL₂` is determined by its effect on the complex points.
+  refine _root_.CommHopfAlgCat.hom_ext
+    (BialgHom.eq_unit_comp_counit_of_forall_mapDomain_eq_one ℂ fun p ↦ ?_)
+  have hp : F (GeneralLinear.pointsMulEquiv 2 p) = 1 :=
+    MonoidHom.mem_ker.1 (hF ▸ Subgroup.mem_top _)
+  rwa [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulEquiv.symm_apply_apply] at hp
+
+/-- The rational nontriviality condition for the standard homomorphism. -/
+theorem isNontrivialOnRationalQuotients_standardHomRat :
+    IsNontrivialOnRationalQuotients standardHomRat :=
+  .of_forall_eq_unit_comp_counit fun _ f h ↦ eq_unit_comp_counit_of_comp_standardHomRat f h
 
 namespace PureDatum
 
@@ -378,14 +247,8 @@ def gl2 : PureDatum :=
     (by
       rw [baseChangeMap_centerQuotientι_comp, IsCartanInvolutionAtI.iso_hom_comp_iff]
       exact isCartanInvolutionAtI_conjugationMap)
-    (by
-      refine ⟨fun Q f hf hQ h ↦ hQ <| augmentation_eq_bot_of_comp_standardHomRat
-        (f ≫ (GeneralLinear.reductiveCoordinateHopfAlgebra ℚ 2).obj.centerQuotientι)
-        ((GeneralLinear.reductiveCoordinateHopfAlgebra ℚ
-          2).obj.faithfullyFlat_centerQuotientι.injective.comp hf.injective) ?_⟩
-      refine Eq.trans (Eq.trans ?_ (Category.assoc _ _ _)) h
-      exact congrArg (· ≫ standardHomRat)
-        ((CommHopfAlgCat.baseChangeFunctor (k := ℚ) (K := ℝ)).map_comp _ _))
+    (isNontrivialOnRationalQuotients_standardHomRat.baseChangeMap_comp_of_faithfullyFlat _
+      (GeneralLinear.reductiveCoordinateHopfAlgebra ℚ 2).obj.faithfullyFlat_centerQuotientι)
 
 /-- The group of the datum `gl2` is `GL₂`. -/
 theorem gl2_G : gl2.G = GeneralLinear.reductiveCoordinateHopfAlgebra ℚ 2 :=
@@ -425,20 +288,6 @@ theorem realPointsMulEquiv_apply
     ((pointToGeneralLinear_apply ..).trans ?_)
   exact AlgHom.baseChangePointsMulEquiv_symm_apply ..
 
-/-- Read in `O(GL₂, ℝ)`, a real point of the group of `gl2` has the same matrix. -/
-private theorem pointsMulEquiv_mapDomain_inv
-    (g : HopfAlgebra.points (R := ℝ) (H := CommHopfAlgCat.baseChange (K := ℝ) gl2.G.obj.obj)
-      (CommAlgCat.of ℝ ℝ)) :
-    GeneralLinear.pointsMulEquiv 2
-        (BialgHom.mapDomain (coordinateHopfAlgebraBaseChangeIso ℚ ℝ 2).inv.hom g) =
-      realPointsMulEquiv g := by
-  refine Units.ext (Matrix.ext fun i j ↦ ?_)
-  refine (congrArg (fun M : GL (Fin 2) ℝ ↦ M i j) (GeneralLinear.pointsMulEquiv_apply 2 _)).trans
-    ((pointToGeneralLinear_apply ..).trans (Eq.trans ?_ (realPointsMulEquiv_apply g i j).symm))
-  rw [genericMatrix_apply]
-  exact (BialgHom.mapDomain_apply_apply _ _ _).trans
-    (congrArg g.ofConv (coordinateHopfAlgebraBaseChangeIso_inv_X ℚ ℝ 2 i j))
-
 /-- The points of `gl2`, read as conjugates of the standard homomorphism over `ℝ`. -/
 private def pointEquivOrbit : gl2.Point ≃ MulAction.orbit
     (HopfAlgebra.points (R := ℝ) (H := GeneralLinear.coordinateHopfAlgebra ℝ 2)
@@ -471,8 +320,11 @@ theorem pointEquiv_smul
       (coordinateHopfAlgebraBaseChangeIso ℚ ℝ 2).inv.hom g • pointEquivOrbit x :=
     Subtype.ext <| (coe_pointEquivOrbit _).trans <| (CommHopfAlgCat.Hom.comp_smul _ g x.val).trans
       (congrArg (_ • ·) (coe_pointEquivOrbit x).symm)
-  rw [pointEquiv, Equiv.trans_apply, Equiv.trans_apply, h, orbitStandardHomEquiv_smul,
-    pointsMulEquiv_mapDomain_inv]
+  rw [pointEquiv, Equiv.trans_apply, Equiv.trans_apply, h, orbitStandardHomEquiv_smul]
+  -- `realPointsMulEquiv` is by definition `baseChangePointsMulEquiv.symm` followed by
+  -- `pointsMulEquiv 2`. `rw` cannot unfold the composite here, because the group of `gl2` is `GL₂`
+  -- only by definition (`gl2_G`).
+  exact congrArg (· • _) (GeneralLinear.pointsMulEquiv_baseChangePointsMulEquiv_symm ℚ ℝ 2 g).symm
 
 /-- The inverse of `pointEquiv` sends `z = x + i y` to the conjugate of the standard homomorphism
 by `[[y, x], [0, 1]]`, read on the real scalar extension of the rational group. -/
