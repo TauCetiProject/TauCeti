@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.Huber.RingOfDefinition
 public import Mathlib.RingTheory.Nilpotent.Defs
 public import Mathlib.Topology.Algebra.Ring.Ideal
 public import Mathlib.Topology.Category.TopCommRingCat
+import TauCeti.RingTheory.Huber.ZeroSequenceOfUnits
 
 /-!
 # Uniform Huber rings
@@ -145,18 +146,9 @@ theorem isInducing_of_isBounded_preimage_powerBoundedSubring {A D : Type*} [Comm
     [TopologicalSpace A] [IsTopologicalRing A] [CommRing D] [TopologicalSpace D]
     [IsTopologicalRing D] [IsHuberRing D] {ϖ : A} (hϖ : IsPseudoUniformizer ϖ) {ψ : A →+* D}
     (hψ : Continuous ψ) (hb : IsBounded (ψ ⁻¹' powerBoundedSubring D)) : IsInducing ψ := by
-  obtain ⟨ϖ', h⟩ := hϖ.isUnit.exists_right_inv
-  refine IsTopologicalAddGroup.isInducing_iff_nhds_zero.mpr
-    (le_antisymm (by simpa using hψ.tendsto 0 |>.le_comap) fun U hU ↦ ?_)
-  obtain ⟨n, hn⟩ := hb.exists_pow_mul_subset hϖ.isTopologicallyNilpotent hU
-  have hV : (fun d ↦ ψ ϖ' ^ n * d) ⁻¹' (powerBoundedSubring D : Set D) ∈ 𝓝 0 :=
-    (continuous_const_mul _).tendsto' 0 0 (mul_zero _)
-      ((isOpen_powerBoundedSubring D).mem_nhds (zero_mem _))
-  refine Filter.mem_comap.mpr ⟨_, hV, fun s hs ↦ ?_⟩
-  have hs' : ϖ' ^ n * s ∈ ψ ⁻¹' (powerBoundedSubring D : Set D) := by
-    rwa [Set.mem_preimage, map_mul, map_pow]
-  have h' := hn (Set.mul_mem_mul rfl hs')
-  rwa [← mul_assoc, ← mul_pow, h, one_pow, one_mul] at h'
+  have := hϖ.hasZeroSequenceOfUnits
+  exact isInducing_of_isBounded_preimage hψ
+    ((isOpen_powerBoundedSubring D).mem_nhds (zero_mem _)) hb
 
 section ReducedQuotient
 

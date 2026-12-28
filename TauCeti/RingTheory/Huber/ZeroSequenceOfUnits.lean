@@ -27,6 +27,8 @@ admit such a sequence, `ℤ_[p]` being the example.
 * `TauCeti.Huber.IsPseudoUniformizer.hasZeroSequenceOfUnits` and
   `TauCeti.Huber.IsTateRing.hasZeroSequenceOfUnits`: a pseudouniformiser — hence a Tate ring, by
   instance search — satisfies the hypothesis.
+* `TauCeti.Huber.isInducing_of_isBounded_preimage`: a continuous ring map from such a ring
+  induces the topology if some neighbourhood of zero has bounded preimage.
 
 ## References
 
@@ -72,6 +74,23 @@ instance IsTateRing.hasZeroSequenceOfUnits {A : Type*} [CommRing A] [Topological
     [IsTopologicalRing A] [IsTateRing A] : HasZeroSequenceOfUnits A :=
   let ⟨_, ha⟩ := IsTateRing.exists_isPseudoUniformizer (A := A)
   ha.hasZeroSequenceOfUnits
+
+/-- A continuous ring map out of a ring with a zero sequence of units induces the source
+topology if the preimage of some neighbourhood of zero is bounded. -/
+theorem isInducing_of_isBounded_preimage {R S : Type*} [Ring R] [TopologicalSpace R]
+    [IsTopologicalRing R] [HasZeroSequenceOfUnits R] [Ring S] [TopologicalSpace S]
+    [IsTopologicalRing S] {f : R →+* S} (hf : Continuous f) {W : Set S} (hW : W ∈ 𝓝 0)
+    (hb : IsBounded (f ⁻¹' W)) : IsInducing f := by
+  refine IsTopologicalAddGroup.isInducing_iff_nhds_zero.mpr <| le_antisymm
+    (hf.tendsto' 0 0 (map_zero f)).le_comap ?_
+  intro U hU
+  obtain ⟨V, hV, hsub⟩ := isBounded_iff.mp hb U hU
+  obtain ⟨u, hu⟩ := HasZeroSequenceOfUnits.exists_tendsto (A := R)
+  obtain ⟨n, hn⟩ := (hu.eventually_mem hV).exists
+  refine Filter.mem_comap.mpr ⟨(f ↑(u n)⁻¹ * ·) ⁻¹' W,
+    (continuous_const_mul _).tendsto' 0 0 (mul_zero _) hW, fun x hx ↦ ?_⟩
+  refine hsub ⟨_, hn, ↑(u n)⁻¹ * x, ?_, (u n).mul_inv_cancel_left x⟩
+  rwa [Set.mem_preimage, map_mul]
 
 end TauCeti.Huber
 

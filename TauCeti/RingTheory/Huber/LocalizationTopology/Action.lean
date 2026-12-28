@@ -28,7 +28,7 @@ public noncomputable section
 
 namespace TauCeti.Huber
 
-open PairOfDefinition
+open TauCeti.Localization PairOfDefinition
 
 variable {A : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
   {P : PairOfDefinition A} {T : Finset A} {s : A}
@@ -80,6 +80,17 @@ theorem ratLocAction_algebraMap (g : M) (a : A) :
   exact DFunLike.congr_fun (P.completionLocMap_comp_toCompletionLoc T s _ hden P
     (MulSemiringAction.toRingHom M A g) (continuous_const_smul g).continuousAt T s _ hden
     (hs g) (hT g)) a
+
+/-- The extended action sends `a/s` to `(g • a)/s` for every numerator `a`. -/
+@[simp]
+theorem ratLocAction_divBy (g : M) (a : A) :
+    ratLocAction hden hs hT g ((divBy a s : Localization.Away s) : ratLoc P T s hden) =
+      ((divBy (g • a) s : Localization.Away s) : ratLoc P T s hden) := by
+  rw [ratLocAction_apply]
+  refine (P.completionLocMap_coe T s _ hden P _ _ T s _ hden _ _ _).trans ?_
+  rw [divBy_def, IsLocalization.map_mk', divBy_def, MulSemiringAction.toRingHom_apply]
+  congr 2
+  exact Subtype.ext (hs g)
 
 /-- The induced monoid action on the completed rational localization. -/
 abbrev ratLocMulSemiringAction : MulSemiringAction M (ratLoc P T s hden) :=

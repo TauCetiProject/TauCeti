@@ -177,10 +177,8 @@ theorem smul_divBy_ratLoc (g : G) (t : FixedPoints.subring A G) :
         ratLoc P (T.map (Function.Embedding.subtype _)) s hden)) =
       ((divBy (t : A) (s : A) : Localization.Away (s : A)) :
         ratLoc P (T.map (Function.Embedding.subtype _)) s hden) := by
-  rw [smul_ratLoc_eq_completionLocMap]
-  exact (P.completionLocMap_coe _ (s : A) _ hden P _ _ _ (s : A) _ hden _ _ _).trans
-    (congrArg (fun z : Localization.Away (s : A) ↦
-      (z : ratLoc P (T.map (Function.Embedding.subtype _)) s hden)) (awaySMul_divBy s g t))
+  rw [ratLocAction_smul hden s.property T.smul_mem_map_subtype_fixedPoints,
+    ratLocAction_divBy hden s.property T.smul_mem_map_subtype_fixedPoints g (t : A), t.property g]
 
 /-- The fraction `t/s` lies in the invariants of `A⟨T/s⟩` for every invariant `t`. -/
 theorem divBy_mem_fixedPoints_ratLoc (t : FixedPoints.subring A G) :

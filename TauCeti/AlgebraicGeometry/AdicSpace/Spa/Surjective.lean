@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.HuberPair
 public import TauCeti.RingTheory.Huber.Pair.Uniform
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Integral
+import TauCeti.RingTheory.Huber.ZeroSequenceOfUnits
 
 /-!
 # Morphisms of Huber pairs surjective on adic spectra
@@ -43,19 +44,9 @@ theorem comap_plus_of_surjective_spaComap [IsHuberRing A] {U : Pair A} (f : U.Ho
 the topology induced by the underlying ring map. -/
 theorem isInducing_of_surjective_spaComap [IsTateRing A] [IsUniform A] {U : Pair A}
     (f : U.Hom V) (hf : Function.Surjective f.spaComap) : IsInducing f.toRingHom := by
-  refine IsTopologicalAddGroup.isInducing_iff_nhds_zero.mpr <| le_antisymm
-    (map_zero f.toRingHom ▸ f.continuous_toRingHom.tendsto 0).le_comap ?_
-  intro W hW
-  obtain ⟨ϖ, hϖ⟩ := IsTateRing.exists_isPseudoUniformizer (A := A)
-  obtain ⟨n, hn⟩ := U.isRingOfIntegralElements.isBounded.exists_pow_mul_subset
-    hϖ.isTopologicallyNilpotent hW
-  let u := (hϖ.isUnit.pow n).unit
-  refine Filter.mem_comap.mpr ⟨(fun y ↦ f.toRingHom (↑u⁻¹ : A) * y) ⁻¹' (V.plus : Set B),
-    (V.isRingOfIntegralElements.isOpen.preimage
-      (continuous_const.mul continuous_id)).mem_nhds (by simp), fun x hx ↦ ?_⟩
-  have hx' : (↑u⁻¹ : A) * x ∈ U.plus := by
-    rw [← f.comap_plus_of_surjective_spaComap hf, Subring.mem_comap, map_mul]
-    exact hx
-  exact hn ⟨(u : A), rfl, _, hx', Units.mul_inv_cancel_left u x⟩
+  refine isInducing_of_isBounded_preimage f.continuous_toRingHom
+    (V.isRingOfIntegralElements.isOpen.mem_nhds (zero_mem _)) ?_
+  rw [← Subring.coe_comap, f.comap_plus_of_surjective_spaComap hf]
+  exact U.isRingOfIntegralElements.isBounded
 
 end TauCeti.Huber.Pair.Hom
