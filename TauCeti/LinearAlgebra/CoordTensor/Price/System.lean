@@ -77,8 +77,8 @@ structure PriceSystem (K : Type*) [CommSemiring K] (X : Type*) [PseudoMetricSpac
   /-- It vanishes at zero tensors. -/
   price_eq_zero_of_coeff_eq_zero : ∀ (S : Finset X) (T : CoordTensor K S), T.coeff = 0 →
     price S T = 0
-  /-- Padding does not change the price of a nonzero tensor; `PriceSystem.price_pad` has no condition
-  on `T`. -/
+  /-- Padding does not change the price of a nonzero tensor; `PriceSystem.price_pad` has no
+  condition on `T`. -/
   price_pad_of_coeff_ne_zero : ∀ {S S' : Finset X} (h : S ⊆ S') (T : CoordTensor K S),
     T.coeff ≠ 0 → price S' (pad h T) = price S T
   /-- The binary wire between distinct sites costs their distance. -/

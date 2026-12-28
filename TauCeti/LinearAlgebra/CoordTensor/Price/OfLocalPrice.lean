@@ -51,10 +51,14 @@ tensors
 
 ## References
 
+* OpenAI, *Euclidean geometry in the asymptotic spectrum of tensors*, preprint dated November 24,
+  2026, in the repository [openai/math](https://github.com/openai/math); not peer reviewed. Prices
+  as logarithms of spectral points are in Section 2.1, p. 7, and price systems are the spectral
+  spaces of Section 2.2, p. 8.
 * OpenAI, *Adelic comparison for tensors and Hodge filtrations*, December 11, 2026 edition, in the
-  repository [openai/math](https://github.com/openai/math); not peer reviewed. The rules of the
-  geometric functional are in Theorem A.1 (1), p. 6, and the geometric value of a matrix in the
-  paragraph before it. The general width function and the price system are not treated there.
+  same repository; not peer reviewed. The rules of the geometric functional, of which the laws of a
+  local price used here are the general form, are in Theorem A.1 (1), p. 6. The general width
+  function and the price system are not treated there.
 -/
 
 public section
