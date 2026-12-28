@@ -570,13 +570,9 @@ theorem normalizedZetaFunctional_mul_normalizedAbsCpowCharacter (ω : Kˣ →ₜ
   -- `ω_t` is trivial on `𝒪[K]ˣ`, so `ω ω_t` is unramified exactly when `ω` is.
   have hker : unitFiltration K 0 ≤ (ω * normalizedAbsCpowCharacter K t).ker ↔
       unitFiltration K 0 ≤ ω.ker := by
-    have h (u : Kˣ) (hu : u ∈ unitFiltration K 0) :
-        (ω * normalizedAbsCpowCharacter K t) u = ω u := by
-      ext
-      simp [normalizedAbsoluteValue_of_mem_unitFiltration_zero hu]
-    exact forall₂_congr fun u hu ↦ by
-      simp only [MonoidHom.mem_ker, ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass,
-        h u hu]
+    rw [← ClassFieldTheory.characterConductorExp_eq_zero_iff,
+      characterConductorExp_mul_normalizedAbsCpowCharacter,
+      ClassFieldTheory.characterConductorExp_eq_zero_iff]
   simp only [normalizedZetaFunctional, hR]
   open Classical in exact if_congr hker rfl rfl
 

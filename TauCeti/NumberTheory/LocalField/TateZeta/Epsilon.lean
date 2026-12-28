@@ -60,9 +60,10 @@ factor. This file defines `ε(s, ω, ψ)` and proves its basic laws:
   `TauCeti.TateZeta`: `z₀(1 - s, ω⁻¹) ∘ 𝓕 = ε(s, ω, ψ) z₀(s, ω)`, for every Haar measure on `Kˣ`.
 * `TauCeti.TateZeta.eq_epsilonFactor_of_dualMap_eq_smul`: uniqueness of `ε(s, ω, ψ)`.
 * `TauCeti.TateZeta.epsilonFactor_ne_zero`: `ε(s, ω, ψ) ≠ 0`.
-* `TauCeti.TateZeta.epsilonFactor_eq_div`,
-  `TauCeti.TateZeta.epsilonFactor_eq_normalizedZetaFunctional_indicatorInteger`,
-  `TauCeti.TateZeta.epsilonFactor_eq_normalizedZetaFunctional_gammaTestVector_div`: Kudla's (3.27).
+* `epsilonFactor_eq_div`,
+  `epsilonFactor_eq_normalizedZetaFunctional_fourier_indicatorInteger_of_unramified`,
+  `epsilonFactor_eq_normalizedZetaFunctional_fourier_gammaTestVector_div_of_ramified`, in
+  `TauCeti.TateZeta`: Kudla's (3.27).
 * `TauCeti.TateZeta.differentiable_epsilonFactor`: `ε(s, ω, ψ)` is entire in `s`.
 * `TauCeti.TateZeta.epsilonFactor_mul_normalizedAbsCpowCharacter`: Kudla's (3.28).
 * `TauCeti.TateZeta.epsilonFactor_mulShift`: Kudla's (3.29).
@@ -162,8 +163,8 @@ theorem epsilonFactor_eq_div (ν : Measure Kˣ) [ν.IsHaarMeasure] {ω : Kˣ →
 
 /-- **Kudla's (3.27) for unramified `ω`.** With the Haar measure `TauCeti.unitsHaar K` giving
 `𝒪[K]ˣ` volume `1`, `z₀(s, ω)(1_𝒪) = 1`, so `ε(s, ω, ψ) = z₀(1 - s, ω⁻¹)(𝓕 1_𝒪)`. -/
-theorem epsilonFactor_eq_normalizedZetaFunctional_indicatorInteger {ω : Kˣ →ₜ* ℂˣ}
-    (hω : unitFiltration K 0 ≤ ω.ker) (s : ℂ) :
+theorem epsilonFactor_eq_normalizedZetaFunctional_fourier_indicatorInteger_of_unramified
+    {ω : Kˣ →ₜ* ℂˣ} (hω : unitFiltration K 0 ≤ ω.ker) (s : ℂ) :
     epsilonFactor ψ ω s = normalizedZetaFunctional (unitsHaar K) ω⁻¹ (1 - s)
       (fourierCompactlySupported ψ⁻¹ (AddChar.continuous_inv hψ) (inv_ne_one.2 h1)
         (indicatorInteger K)) := by
@@ -175,8 +176,9 @@ theorem epsilonFactor_eq_normalizedZetaFunctional_indicatorInteger {ω : Kˣ →
 /-- **Kudla's (3.27) for ramified `ω`.** At Tate's test vector `f₀ = 1_{U(K, c(ω))}`,
 `z₀(s, ω)(f₀) = ν(U(K, c(ω)))` for every `s`, so
 `ε(s, ω, ψ) = z₀(1 - s, ω⁻¹)(𝓕 f₀) / ν(U(K, c(ω)))`. -/
-theorem epsilonFactor_eq_normalizedZetaFunctional_gammaTestVector_div (ν : Measure Kˣ)
-    [ν.IsHaarMeasure] {ω : Kˣ →ₜ* ℂˣ} (hω : ¬ unitFiltration K 0 ≤ ω.ker) (s : ℂ) :
+theorem epsilonFactor_eq_normalizedZetaFunctional_fourier_gammaTestVector_div_of_ramified
+    (ν : Measure Kˣ) [ν.IsHaarMeasure] {ω : Kˣ →ₜ* ℂˣ} (hω : ¬ unitFiltration K 0 ≤ ω.ker)
+    (s : ℂ) :
     epsilonFactor ψ ω s = normalizedZetaFunctional ν ω⁻¹ (1 - s)
         (fourierCompactlySupported ψ⁻¹ (AddChar.continuous_inv hψ) (inv_ne_one.2 h1)
           (gammaTestVector ω)) /
@@ -201,10 +203,11 @@ theorem differentiable_epsilonFactor (ψ : AddChar K Circle) (ω : Kˣ →ₜ* �
       (differentiable_normalizedZetaFunctional_apply _ ω⁻¹ f).comp
         ((differentiable_const 1).sub differentiable_id)
     by_cases hω : unitFiltration K 0 ≤ ω.ker
-    · rw [funext (epsilonFactor_eq_normalizedZetaFunctional_indicatorInteger hψ h1 hω)]
+    · rw [funext (epsilonFactor_eq_normalizedZetaFunctional_fourier_indicatorInteger_of_unramified
+        hψ h1 hω)]
       exact hd _
-    · rw [funext (epsilonFactor_eq_normalizedZetaFunctional_gammaTestVector_div hψ h1
-        (unitsHaar K) hω)]
+    · rw [funext (epsilonFactor_eq_normalizedZetaFunctional_fourier_gammaTestVector_div_of_ramified
+        hψ h1 (unitsHaar K) hω)]
       exact (hd _).div_const _
   · rw [funext (epsilonFactor_eq_zero_of_not_continuous_or_eq_one (by tauto) ω)]
     exact differentiable_const 0
@@ -258,7 +261,7 @@ theorem epsilonFactor_eq_one_of_unramified (hψ0 : ψ.conductorExponent = 0) {ω
         (by rw [conductorExponent_inv, hψ0])]
     simp [hψ0]
   have hω' : unitFiltration K 0 ≤ (ω⁻¹).ker := by rwa [ContinuousMonoidHom.ker_inv]
-  rw [epsilonFactor_eq_normalizedZetaFunctional_indicatorInteger hψ h1 hω, hF,
+  rw [epsilonFactor_eq_normalizedZetaFunctional_fourier_indicatorInteger_of_unramified hψ h1 hω, hF,
     normalizedZetaFunctional_indicatorInteger_of_unramified _ _ hω', measureReal_def,
     unitsHaar_unitFiltration_zero, ENNReal.toReal_one, Complex.ofReal_one]
 
@@ -306,14 +309,8 @@ theorem epsilonFactor_mulShift (ω : Kˣ →ₜ* ℂˣ) (s : ℂ) (β : Kˣ) :
       have hinv : (ψ.mulShift (β : K))⁻¹ = ψ⁻¹.mulShift (β : K) := by
         ext x
         simp
-      have key : ∀ (χ : AddChar K Circle) (hχ : Continuous χ) (h1χ : χ ≠ 1),
-          χ = ψ⁻¹.mulShift (β : K) → fourierCompactlySupported χ hχ h1χ f =
-            ((NNReal.sqrt (normalizedAbsoluteValue K (β : K)) : ℝ) : ℂ) •
-              compactlySupportedRep ℂ Kˣ K ℂ β⁻¹ (fourierCompactlySupported ψ⁻¹
-                (AddChar.continuous_inv hψ) (inv_ne_one.2 h1) f) := by
-        rintro χ hχ h1χ rfl
-        exact fourierCompactlySupported_mulShift _ _ β hχ h1χ f
-      exact key _ _ _ hinv
+      convert fourierCompactlySupported_mulShift (AddChar.continuous_inv hψ) (inv_ne_one.2 h1) β
+        (hinv ▸ AddChar.continuous_inv hψb) (hinv ▸ inv_ne_one.2 h1b) f using 3
     ext f
     have hT := mem_eigendistributions_iff.1
       (normalizedZetaFunctional_mem_eigendistributions (unitsHaar K) (1 - s) ω⁻¹) β⁻¹
@@ -353,7 +350,10 @@ private theorem mul_localZetaIntegral_fourierIntegral_eq {ω : Kˣ →ₜ* ℂˣ
     (dualMap_fourierCompactlySupported_normalizedZetaFunctional_eq_epsilonFactor_smul hψ h1
       (unitsHaar K) ω s) F
   rw [← ha, ← hb] at hε
-  simpa [F, localZetaFunctional_apply] using hε
+  simp only [F, LinearEquiv.dualMap_apply, LinearMap.smul_apply, smul_eq_mul,
+    localZetaFunctional_apply, coe_fourierCompactlySupported_apply, selfDualMeasure_inv,
+    LocallyConstant.coe_mk] at hε
+  exact hε
 
 include hψ h1 in
 /-- Kudla's (3.26) for ramified `ω`, on the strip `0 < re s + r < 1`. -/

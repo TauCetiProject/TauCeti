@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.LocalField.AddChar.DualLattice
 public import TauCeti.NumberTheory.LocalField.Haar.Character
 public import TauCeti.RepresentationTheory.Smooth.CompactSupport
 public import TauCeti.Topology.LocallyConstant.CompactSupport
+import TauCeti.Analysis.Fourier.Dilation
 import TauCeti.NumberTheory.LocalField.AddChar.Fourier
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.Topology.Algebra.Group.LocallyConstant
@@ -502,15 +503,14 @@ theorem fourierCompactlySupported_mulShift (hψ : Continuous ψ) (h1 : ψ ≠ 1)
       ((NNReal.sqrt (normalizedAbsoluteValue K (b : K)) : ℝ) : ℂ) •
         compactlySupportedRep ℂ Kˣ K E b⁻¹ (fourierCompactlySupported ψ hψ h1 f) := by
   refine compactlySupported.ext fun y ↦ ?_
-  rw [coe_fourierCompactlySupported_apply, selfDualMeasure_mulShift_eq_sqrt_smul
-      (setOf_eq_one_mem_nhds_zero hψ) h1 b, Submodule.coe_smul, FunLike.coe_smul, Pi.smul_apply,
-    compactlySupportedRep_apply_coe, coe_fourierCompactlySupported_apply,
-    Fourier.fourierIntegral_def, Fourier.fourierIntegral_def, integral_smul_nnreal_measure,
-    NNReal.smul_def, ← Complex.coe_smul]
-  congr 2
-  ext x
-  simp only [mulShift_apply, inv_inv, Units.smul_def, smul_eq_mul]
-  ring_nf
+  rw [coe_fourierCompactlySupported_apply,
+    selfDualMeasure_mulShift_eq_sqrt_smul (setOf_eq_one_mem_nhds_zero hψ) h1 b,
+    Fourier.fourierIntegral_eq_vectorFourierIntegral,
+    VectorFourier.fourierIntegral_smul_nnreal_measure, Pi.smul_apply,
+    VectorFourier.fourierIntegral_mulShift]
+  simp only [Submodule.coe_smul, FunLike.coe_smul, Pi.smul_apply, compactlySupportedRep_apply_coe,
+    coe_fourierCompactlySupported_apply, Fourier.fourierIntegral_eq_vectorFourierIntegral, inv_inv,
+    Units.smul_def, Complex.coe_smul]
 
 /-- **The Fourier transform of `S(K)` is onto, for every Haar measure.** For a nontrivial
 continuous additive character `ψ` and any additive Haar measure `μ` on `K`, every locally constant
