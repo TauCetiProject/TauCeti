@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.ModuleCat.KFlat.ExtendScalarsComp
+public import TauCeti.Algebra.Homology.ModuleCat.KFlat.ExtendScalars.Comp
 public import TauCeti.CategoryTheory.ObjectProperty.Reflective
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.RestrictScalars
 import Mathlib.RingTheory.Flat.Localization
@@ -15,14 +15,15 @@ import TauCeti.Algebra.Homology.ModuleCat.DerivedCategory.Localization
 /-!
 # Completed base change of derived complete objects
 
-Let `f : A → B` be a homomorphism of commutative rings, `S` a multiplicative subset of `A` and
-`T ⊆ f(S)` a multiplicative subset of `B`, for instance `T = f(S)`. The derived base
+Let `f : A → B` be a homomorphism of commutative rings, `S` a multiplicative subset of `A` and `T` a
+multiplicative subset of `B`. The derived base
 change `M ⊗^L_A B` of a derived `S`-complete object `M` of `D(A)` is usually not derived complete at
 `T`, even if `f` is flat. The *completed base change* (`TauCeti.completedBaseChangeAt`) is its
 derived completion at `T`, a functor from the derived `S`-complete objects of `D(A)` to the derived
 `T`-complete objects of `D(B)`.
 
-Restriction of scalars sends derived `T`-complete objects to derived `S`-complete objects
+Suppose that `T` is contained in the saturation of `f(S)`, for instance `T = f(S)`. Then restriction
+of scalars sends derived `T`-complete objects to derived `S`-complete objects
 (`TauCeti.restrictScalarsDerivedCompleteAt`), and completed base change is its left adjoint
 (`TauCeti.completedBaseChangeAtAdj`). Consequently completing before base change makes no
 difference: for every `M` in `D(A)`, the completion of `M ⊗^L_A B` at `T` is the completed base
@@ -33,7 +34,8 @@ we deduce that completed base change
   (`TauCeti.completedBaseChangeAtReflectorSelfIso`);
 * along the identity is the identity (`TauCeti.completedBaseChangeAtId`);
 * along a composite `A → B → C` is the composite of the completed base changes, for a multiplicative
-  subset of `C` contained in the image of `T` (`TauCeti.completedBaseChangeAtComp`).
+  subset of `C` contained in the saturation of the image of `T`
+  (`TauCeti.completedBaseChangeAtComp`).
 
 If `T = f(S)` and `B` is the localization of `A` at a multiplicative subset `U` whose elements act
 invertibly on every derived `S`-complete object, then completed base change and restriction of
@@ -71,11 +73,11 @@ abbrev completedBaseChangeAt :
     (derivedCompleteAt.{w} S).FullSubcategory ⥤ (derivedCompleteAt.{w'} T).FullSubcategory :=
   (derivedCompleteAt S).ι ⋙ derivedExtendScalars f ⋙ reflector (derivedCompleteAt T).ι
 
-variable {S T} (h : T ≤ S.map f)
+variable {S T} (h : T ≤ (S.map f).saturation.toSubmonoid)
 
 /-- Restriction of scalars along `f : A → B`, as a functor from the derived `T`-complete objects of
-`D(B)` to the derived `S`-complete objects of `D(A)`, where `T` is contained in the image of
-`S`. -/
+`D(B)` to the derived `S`-complete objects of `D(A)`, where `T` is contained in the saturation
+of the image of `S`. -/
 abbrev restrictScalarsDerivedCompleteAt :
     (derivedCompleteAt.{w'} T).FullSubcategory ⥤ (derivedCompleteAt.{w} S).FullSubcategory :=
   (derivedCompleteAt S).lift
@@ -109,8 +111,8 @@ theorem completedBaseChangeAtAdj_counit_app (M : (derivedCompleteAt.{w'} T).Full
   Adjunction.restrictReflective_counit_app ..
 
 /-- **Base change of a completion is completed base change.** For `M` in `D(A)`, the derived
-completion of `M ⊗^L_A B` at `T`, contained in the image of `S`, is the completed base change of the
-derived completion of `M` at `S`, naturally in `M`. -/
+completion of `M ⊗^L_A B` at `T`, contained in the saturation of the image of `S`, is the completed
+base change of the derived completion of `M` at `S`, naturally in `M`. -/
 def reflectorCompCompletedBaseChangeAtIso :
     derivedExtendScalars f ⋙ reflector (derivedCompleteAt.{w'} T).ι ≅
       reflector (derivedCompleteAt.{w} S).ι ⋙ completedBaseChangeAt f S T :=
@@ -127,7 +129,8 @@ theorem reflectorCompCompletedBaseChangeAtIso_hom_app (M : DerivedCategory (Modu
   Adjunction.reflectorCompIso_hom_app ..
 
 /-- **Completed base change preserves the unit object**: it sends the derived completion of `A` at
-`S` to the derived completion of `B` at `T`, contained in the image of `S`. -/
+`S` to the derived completion of `B` at `T`, contained in the saturation of the image
+of `S`. -/
 def completedBaseChangeAtReflectorSelfIso :
     (completedBaseChangeAt.{w, w'} f S T).obj ((reflector (derivedCompleteAt S).ι).obj
         ((singleFunctor (ModuleCat.{u} A) 0).obj (.of A A))) ≅
@@ -170,13 +173,13 @@ theorem completedBaseChangeAtId_hom_app (S : Submonoid A)
   simp [completedBaseChangeAtId]
 
 variable (f : A →+* B) (g : B →+* C) (S : Submonoid A) {T : Submonoid B} {W : Submonoid C}
-  (h : W ≤ T.map g)
+  (h : W ≤ (T.map g).saturation.toSubmonoid)
 
 /-- **Completed base changes compose.** Let `S`, `T` and `W` be multiplicative subsets of `A`, `B`
-and `C`, with `W` contained in the image of `T` under `g`. Completed base change along `A → B → C`
-from `S` to `W` is completed base change along `f : A → B` from `S` to `T` followed by completed
-base change along `g : B → C` from `T` to `W`: completing `M ⊗^L_A B` at `T` before the second base
-change makes no difference. -/
+and `C`, with `W` contained in the saturation of the image of `T` under `g`. Completed base change
+along `A → B → C` from `S` to `W` is completed base change along `f : A → B` from `S` to `T`
+followed by completed base change along `g : B → C` from `T` to `W`: completing `M ⊗^L_A B` at `T`
+before the second base change makes no difference. -/
 def completedBaseChangeAtComp :
     completedBaseChangeAt.{w, w''} (g.comp f) S W ≅
       completedBaseChangeAt.{w, w'} f S T ⋙ completedBaseChangeAt.{w', w''} g T W :=
@@ -210,10 +213,12 @@ include U hU in
 the derived `T`-complete objects of `D(B)` to the derived `S`-complete objects of `D(A)` is an
 equivalence. -/
 theorem isEquivalence_restrictScalarsDerivedCompleteAt :
-    (restrictScalarsDerivedCompleteAt.{w, w'} (algebraMap A B) h.ge).IsEquivalence := by
+    (restrictScalarsDerivedCompleteAt.{w, w'} (algebraMap A B)
+      (h.ge.trans Submonoid.le_toSubmonoid_saturation)).IsEquivalence := by
   have := IsLocalization.flat B U
   have := IsLocalization.isEpi U B
-  have : (restrictScalarsDerivedCompleteAt.{w, w'} (algebraMap A B) h.ge).EssSurj := ⟨fun M ↦ by
+  have : (restrictScalarsDerivedCompleteAt.{w, w'} (algebraMap A B)
+      (h.ge.trans Submonoid.le_toSubmonoid_saturation)).EssSurj := ⟨fun M ↦ by
     obtain ⟨N, ⟨e⟩⟩ := (essImage_mapDerivedCategory_restrictScalars_iff.{w, w'} (B := B) U M.obj).2
       (hU M.obj M.property)
     exact ⟨⟨N, (derivedCompleteAt_restrictScalars_iff _ h N).1
@@ -230,7 +235,8 @@ expected types only after unfolding it. -/
 def derivedCompleteAtEquivalence :
     (derivedCompleteAt.{w} S).FullSubcategory ≌ (derivedCompleteAt.{w'} T).FullSubcategory :=
   haveI := isEquivalence_restrictScalarsDerivedCompleteAt.{w, w'} U h hU
-  let adj := completedBaseChangeAtAdj.{w, w'} (algebraMap A B) h.ge
+  let adj := completedBaseChangeAtAdj.{w, w'} (algebraMap A B)
+    (h.ge.trans Submonoid.le_toSubmonoid_saturation)
   haveI := adj.isEquivalence_left_of_isEquivalence_right
   adj.toEquivalence
 
@@ -245,7 +251,8 @@ theorem derivedCompleteAtEquivalence_functor :
 @[simp]
 theorem derivedCompleteAtEquivalence_inverse :
     (derivedCompleteAtEquivalence.{w, w'} U h hU).inverse =
-      restrictScalarsDerivedCompleteAt (algebraMap A B) h.ge :=
+      restrictScalarsDerivedCompleteAt (algebraMap A B)
+        (h.ge.trans Submonoid.le_toSubmonoid_saturation) :=
   (rfl)
 
 /-- The unit of `derivedCompleteAtEquivalence` is the unit of the completed base change
@@ -254,7 +261,8 @@ adjunction. -/
 theorem derivedCompleteAtEquivalence_unitIso_hom_app
     (M : (derivedCompleteAt.{w} S).FullSubcategory) :
     (derivedCompleteAtEquivalence.{w, w'} U h hU).unitIso.hom.app M =
-      (completedBaseChangeAtAdj (algebraMap A B) h.ge).unit.app M :=
+      (completedBaseChangeAtAdj (algebraMap A B)
+        (h.ge.trans Submonoid.le_toSubmonoid_saturation)).unit.app M :=
   (rfl)
 
 /-- The counit of `derivedCompleteAtEquivalence` is the counit of the completed base change
@@ -263,7 +271,8 @@ adjunction. -/
 theorem derivedCompleteAtEquivalence_counitIso_hom_app
     (N : (derivedCompleteAt.{w'} T).FullSubcategory) :
     (derivedCompleteAtEquivalence.{w, w'} U h hU).counitIso.hom.app N =
-      (completedBaseChangeAtAdj (algebraMap A B) h.ge).counit.app N :=
+      (completedBaseChangeAtAdj (algebraMap A B)
+        (h.ge.trans Submonoid.le_toSubmonoid_saturation)).counit.app N :=
   (rfl)
 
 end IsLocalization
