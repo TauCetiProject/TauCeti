@@ -35,7 +35,8 @@ if `L / F` is Galois with group `Γ`.
 * `TauCeti.AdelicPoints.mem_mrange_finiteAdelicPointsExtension_iff`: for `L / F` Galois, a point of
   `G(𝔸_{L,f})` comes from `G(𝔸_{F,f})` if and only if it is fixed by the Galois group.
 * `TauCeti.AdelicPoints.mrange_finiteDiagonal_eq_comap`: a point of `G(𝔸_{F,f})` is rational if and
-  only if it is rational over `L`.
+  only if it is rational over `L`. `TauCeti.AdelicPoints.range_finiteDiagonal_eq_comap` is the form
+  for subgroups, if `G` is a group scheme.
 -/
 
 public section
@@ -128,6 +129,16 @@ theorem mrange_finiteDiagonal_eq_comap :
         ⟨y.ofConv h, by simpa using (DFunLike.congr_fun (congrArg ofConv hz) h).symm⟩
   exact ⟨g, (isClosedEmbedding_finiteAdelicPointsExtension (𝓞 F) F (𝓞 L) L H).injective
     ((finiteAdelicPointsExtension_finiteDiagonal g).trans hz)⟩
+
+/-- For a group scheme, a point of `G(𝔸_{F,f})` is rational if and only if it is rational over `L`:
+the form of `mrange_finiteDiagonal_eq_comap` for subgroups. -/
+theorem range_finiteDiagonal_eq_comap {H : Type*} [Semiring H] [HopfAlgebra F H] :
+    (finiteDiagonal (𝓞 F) F H).range =
+      (finiteDiagonalOver F (𝓞 L) L H).range.comap
+        (finiteAdelicPointsExtension (𝓞 F) F (𝓞 L) L H) := by
+  ext x
+  simpa only [MonoidHom.mem_range, Subgroup.mem_comap, MonoidHom.mem_mrange,
+    Submonoid.mem_comap] using SetLike.ext_iff.1 (mrange_finiteDiagonal_eq_comap (L := L)) x
 
 variable [IsGalois F L]
 

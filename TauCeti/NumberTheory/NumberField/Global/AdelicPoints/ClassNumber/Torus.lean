@@ -203,12 +203,7 @@ private theorem finiteIndex_range_finiteDiagonal_sup_comap_integralPoints
   -- This is the definition of `MulDistribMulAction.compHom`.
   have hsmul (s : L ≃ₐ[F] L) (x : FiniteAdelicPointsOver F (𝓞 L) L H) :
       s • x = finiteAdelicPointsGaloisAction F L H s x := rfl
-  have hrange : (finiteDiagonal (𝓞 F) F H).range = (finiteDiagonalOver F (𝓞 L) L H).range.comap
-      (finiteAdelicPointsExtension (𝓞 F) F (𝓞 L) L H) := by
-    ext x
-    simpa only [MonoidHom.mem_range, Subgroup.mem_comap, MonoidHom.mem_mrange,
-      Submonoid.mem_comap] using SetLike.ext_iff.1 (mrange_finiteDiagonal_eq_comap (L := L)) x
-  rw [hrange]
+  rw [range_finiteDiagonal_eq_comap (L := L)]
   refine Subgroup.finiteIndex_comap_sup_comap_of_range_eq_fixedPoints (G := L ≃ₐ[F] L)
     ?_ (fun s x hx ↦ ?_) hfg ?_
   · rintro s _ ⟨g, rfl⟩
