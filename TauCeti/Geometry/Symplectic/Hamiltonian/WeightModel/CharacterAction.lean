@@ -210,7 +210,8 @@ section Exponential
 
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {G : Type*} [TopologicalSpace G]
-  [ChartedSpace H G] [Group G] [LieGroup I ∞ G] [T2Space G] [I.Boundaryless]
+  [ChartedSpace H G] [Group G] [LieGroup I (minSmoothness ℝ 3) G] [T2Space G]
+  [BoundarylessManifold I G]
   [MulAction G (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)] {F : Type*} [FunLike F G Circle]
   {χ : ι → F} {α : ι → StrongDual ℝ E}
 
@@ -234,7 +235,8 @@ section Hamiltonian
 
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {G : Type*} [TopologicalSpace G]
-  [ChartedSpace H G] [Group G] [LieGroup I ∞ G] [T2Space G] [I.Boundaryless]
+  [ChartedSpace H G] [Group G] [LieGroup I (minSmoothness ℝ 3) G] [T2Space G]
+  [BoundarylessManifold I G]
   [DistribMulAction G (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)]
   [SMulCommClass G ℝ (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)]
   [ContMDiffSMul I 𝓘(ℝ, EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) 1 G

@@ -56,6 +56,9 @@ with discrete stabilizer, at which the form is nondegenerate, a regular point of
   when the closed one-parameter subgroup `T_ξ`, the closure of `{exp (t ξ) | t ∈ ℝ}`, fixes `x`.
 * `TauCeti.Lie.isEmbeddedLieSubgroup_stabilizer`: the stabilizer of a point of a `T₁` space under a
   continuous action of a finite-dimensional real Lie group is an embedded Lie subgroup.
+* `TauCeti.Lie.exists_isOfFinOrder_ne_one_smul_eq_of_stabilizer_ne_bot`: for a continuous
+  action of a compact Lie group on a `T₁` space, each point with nontrivial stabilizer is fixed by
+  a nonidentity element of finite order.
 * `TauCeti.Lie.isotropy_fundamental_eq_of_stabilizer_eq`: the isotropy algebra depends only on the
   stabilizer.
 * `TauCeti.Lie.lieSubalgebraOfSubgroup_stabilizer`: **the Lie algebra of `G_x` is the isotropy
@@ -101,41 +104,64 @@ attribute [local instance] ContMDiffMul.boundarylessManifold
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G]
   {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
   {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [MulAction G M]
+  {M : Type*} [TopologicalSpace M] [MulAction G M]
+
+section Continuous
+
+variable [LieGroup I ∞ G] [ContinuousSMul G M] [T1Space M]
 
 variable [FiniteDimensional ℝ E] in
 variable (I) in
 /-- **The stabilizer is a Lie group.** For a continuous action of a finite-dimensional real Lie
 group on a `T₁` space, the stabilizer of a point is closed, hence an embedded Lie subgroup by the
 closed-subgroup theorem. -/
-theorem isEmbeddedLieSubgroup_stabilizer [ContinuousSMul G M] [T1Space M] (x : M) :
+theorem isEmbeddedLieSubgroup_stabilizer (x : M) :
     IsEmbeddedLieSubgroup (I := I) (MulAction.stabilizer G x) :=
   isEmbeddedLieSubgroup_of_isClosed (isClosed_stabilizer (continuous_id.smul continuous_const))
+
+include I in
+variable (I) in
+/-- For a continuous action of a compact Lie group on a `T₁` space, any point with nontrivial
+stabilizer is fixed by a nonidentity element of finite order. -/
+theorem exists_isOfFinOrder_ne_one_smul_eq_of_stabilizer_ne_bot [CompactSpace G]
+    {x : M} (hx : MulAction.stabilizer G x ≠ ⊥) :
+    ∃ g : G, IsOfFinOrder g ∧ g ≠ 1 ∧ g • x = x := by
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  have := FiniteDimensional.of_locallyCompact_manifold G I
+  obtain ⟨g, hg, hfin, hne⟩ := exists_isOfFinOrder_ne_one_mem_of_isCompact I
+    (isClosed_stabilizer (continuous_id.smul continuous_const)).isCompact hx
+  exact ⟨g, hfin, hne, hg⟩
+
+end Continuous
+
+variable [ChartedSpace H' M]
 
 /-- For a `C¹` action on a `C¹` manifold, the orbit differential at the identity is injective
 when the stabilizer is totally disconnected. Indeed, if the orbit velocity vanishes, the entire
 exponential line lies in the stabilizer and must be constant. -/
 theorem injective_mfderiv_smul_const_one_of_totallyDisconnectedSpace_stabilizer
-    [CompleteSpace E] [IsManifold I' 1 M] [ContMDiffSMul I I' 1 G M] (x : M)
+    [LieGroup I (minSmoothness ℝ 3) G] [CompleteSpace E] [IsManifold I' 1 M]
+    [ContMDiffSMul I I' 1 G M] (x : M)
     [TotallyDisconnectedSpace (MulAction.stabilizer G x)] :
     Function.Injective (mfderiv I I' (fun g : G ↦ g • x) 1) := by
-  have : T2Space G := I.t2Space_of_lieGroup ∞
+  have : T2Space G := I.t2Space_of_lieGroup (minSmoothness ℝ 3)
+  have : ContMDiffMul I 1 G := ContMDiffMul.of_le (n := minSmoothness ℝ 3) (by simp)
   rw [injective_iff_map_eq_zero]
   intro ξ hξ
   have hfix := (mulInvariantExp_smul_smul_eq_iff (I := I) (I' := I') (x := x) (ξ := ξ)).2
     (by rw [fundamentalVectorField_apply]; exact hξ)
   let c : ℝ → MulAction.stabilizer G x := fun t ↦ ⟨mulInvariantExp (t • ξ), hfix t⟩
-  have hc : Continuous c := (contMDiff_mulInvariantExp_smul ξ).continuous.subtype_mk hfix
+  have hc : Continuous c := (continuous_mulInvariantExp_smul ξ).subtype_mk hfix
   exact forall_mulInvariantExp_smul_eq_one_iff.1 fun t ↦
     (congrArg Subtype.val (TotallyDisconnectedSpace.eq_of_continuous c hc t 0)).trans
       (by simp [c])
 
 section Smooth
 
-variable [T2Space G] [IsManifold I' ∞ M] [ContMDiffSMul I I' ∞ G M]
+variable [LieGroup I ∞ G] [T2Space G] [IsManifold I' ∞ M] [ContMDiffSMul I I' ∞ G M]
 
 section Complete
 
@@ -177,10 +203,11 @@ omit [T2Space G] in
 theorem isotropy_eq_bot_of_totallyDisconnectedSpace_stabilizer [CompleteSpace E'] (x : M)
     [TotallyDisconnectedSpace (MulAction.stabilizer G x)] :
     (InfinitesimalAction.fundamental I G I' M).isotropy x = ⊥ := by
-  simp only [LieSubalgebra.eq_bot_iff, InfinitesimalAction.mem_isotropy_iff,
-    InfinitesimalAction.fundamental_apply, fundamentalVectorField_apply]
-  exact (injective_iff_map_eq_zero _).1
-    (injective_mfderiv_smul_const_one_of_totallyDisconnectedSpace_stabilizer x)
+  simp only [InfinitesimalAction.isotropy_eq_bot_iff, Function.Injective,
+    InfinitesimalAction.eval_apply, InfinitesimalAction.fundamental_apply,
+    fundamentalVectorField_apply]
+  exact injective_mfderiv_smul_const_one_of_totallyDisconnectedSpace_stabilizer
+    (I := I) (I' := I') (G := G) x
 
 omit [T2Space G] in
 /-- Where the stabilizer of `x` is trivial, so is the isotropy algebra `𝔤_x`. -/
@@ -311,7 +338,8 @@ theorem discreteTopology_stabilizer_iff_isotropy_eq_bot [CompleteSpace E'] {x : 
 
 end Smooth
 
-variable [CompleteSpace E] [IsManifold I' 1 M] [ContMDiffSMul I I' 1 G M]
+variable [LieGroup I (minSmoothness ℝ 3) G] [CompleteSpace E] [IsManifold I' 1 M]
+  [ContMDiffSMul I I' 1 G M]
 
 include I I' in
 variable (I G I') in

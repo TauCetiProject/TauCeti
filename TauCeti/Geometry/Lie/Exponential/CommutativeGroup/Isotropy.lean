@@ -35,9 +35,10 @@ open scoped ContDiff Manifold
 namespace TauCeti.Lie
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+attribute [local instance] ContMDiffMul.boundarylessManifold
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [CommGroup G] [LieGroup I ∞ G]
   [CompactSpace G]
   {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [CompleteSpace E']
@@ -55,6 +56,7 @@ theorem isotropy_fundamental_le_span_image [T2Space G] (hi : Toric.IsIntegralLat
     ((InfinitesimalAction.fundamental I G I' M).isotropy x).toSubmodule ≤
       Submodule.span ℝ
         (i '' {n | i n ∈ (InfinitesimalAction.fundamental I G I' M).isotropy x}) := by
+  have := FiniteDimensional.of_locallyCompact_manifold G I
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
   have : IsMulCommutative G := ⟨⟨mul_comm⟩⟩
   have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := I') ∞

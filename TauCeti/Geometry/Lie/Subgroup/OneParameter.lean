@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Lie.Exponential.Basic
 public import TauCeti.Geometry.Lie.Subgroup.Torus
 
 import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Kronecker
+import TauCeti.Geometry.Lie.Exponential.Derivative.Basic
 
 /-!
 # Closed one-parameter subgroups
@@ -24,7 +25,7 @@ one-parameter subgroup.
 A closed subgroup contains `T_ξ` exactly when it contains every `exp (t ξ)`
 (`TauCeti.Lie.closedOneParameterSubgroup_le`). This is how `T_ξ` enters the fixed-point sets of
 group actions: a point fixed by every `exp (t ξ)` is fixed by `T_ξ`, because stabilizers of
-continuous actions are closed.
+continuous actions on `T₁` spaces are closed.
 
 In a compact connected commutative Lie group, `exp (ξ)` is a topological generator for a dense set
 of `ξ` by Kronecker's theorem (`TauCeti.closedZpowers_lieExp_eq_top_iff`), and the cyclic
@@ -53,6 +54,9 @@ of a Lie group is the closed one-parameter subgroup of an element of its Lie alg
   commutative.
 * `TauCeti.Lie.isTorus_closedOneParameterSubgroup`: in a compact group, `T_ξ` is a torus.
 * `TauCeti.Lie.closedOneParameterSubgroup_smul`: `T_{c ξ} = T_ξ` for `c ≠ 0`.
+* `TauCeti.Lie.exists_isOfFinOrder_ne_one_mem_of_isCompact`: a nontrivial compact subgroup of
+  a finite-dimensional Lie group contains a nonidentity element of finite order. If it is
+  nondiscrete, one may choose an involution.
 * `TauCeti.Lie.dense_setOf_closedOneParameterSubgroup_eq_top`: in a compact connected commutative
   Lie group, the `ξ` with `T_ξ = G` are dense.
 * `TauCeti.Lie.IsTorus.dense_setOf_closedOneParameterSubgroup_eq`: for a torus `T`, the `X ∈ 𝔱`
@@ -159,8 +163,7 @@ theorem closedOneParameterSubgroup_zero :
 theorem isConnected_closedOneParameterSubgroup (ξ : GroupLieAlgebra I G) :
     IsConnected (closedOneParameterSubgroup ξ : Set G) := by
   rw [coe_closedOneParameterSubgroup]
-  exact (isConnected_range (((mulInvariantOneParameterSubgroup ξ).continuous.comp
-    continuous_ofAdd).congr (mulInvariantOneParameterSubgroup_eq_mulInvariantExp_smul ξ))).closure
+  exact (isConnected_range (continuous_mulInvariantExp_smul ξ)).closure
 
 /-- The closed one-parameter subgroup is commutative, as the closure of the image of the
 commutative group `ℝ`. -/
@@ -181,15 +184,60 @@ theorem isTorus_closedOneParameterSubgroup [CompactSpace G] (ξ : GroupLieAlgebr
 
 end Definition
 
-section Kronecker
+section FiniteDimensional
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G] [T2Space G]
-  [IsTopologicalGroup G]
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 attribute [local instance] ContMDiffMul.boundarylessManifold
+
+include I in
+variable (I) in
+/-- A nondiscrete compact subgroup of a finite-dimensional Lie group contains an involution.
+A nonzero vector in its Lie algebra generates a nontrivial torus inside the subgroup. -/
+theorem exists_sq_eq_one_ne_one_mem_of_not_discreteTopology {K : Subgroup G}
+    (hc : IsCompact (K : Set G)) (hd : ¬ DiscreteTopology K) :
+    ∃ g ∈ K, g ^ 2 = 1 ∧ g ≠ 1 := by
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
+  rw [discreteTopology_iff_lieSubalgebraOfSubgroup_eq_bot (I := I) hc.isClosed,
+    LieSubalgebra.eq_bot_iff] at hd
+  push Not at hd
+  obtain ⟨X, hX, hX0⟩ := hd
+  let e := leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
+    BoundarylessManifold.isInteriorPoint
+  have hle : closedOneParameterSubgroup (e X) ≤ K := by
+    rw [closedOneParameterSubgroup_le hc.isClosed]
+    simpa only [lieExp_eq_mulInvariantExp, map_smul] using
+      (mem_lieSubalgebraOfSubgroup hc.isClosed).1 hX
+  have hne : closedOneParameterSubgroup (e X) ≠ ⊥ := by
+    intro he
+    apply hX0
+    refine (map_eq_zero_iff e e.injective).1 (forall_mulInvariantExp_smul_eq_one_iff.1 fun t ↦ ?_)
+    exact Subgroup.mem_bot.1 (he ▸ mulInvariantExp_smul_mem_closedOneParameterSubgroup (e X) t)
+  have hT : IsTorus (closedOneParameterSubgroup (e X)) :=
+    ⟨hc.of_isClosed_subset (isClosed_closedOneParameterSubgroup _) hle,
+      isConnected_closedOneParameterSubgroup _, inferInstance⟩
+  obtain ⟨g, hg, hg2, hg1⟩ := hT.exists_sq_eq_one_ne_one I hne
+  exact ⟨g, hle hg, hg2, hg1⟩
+
+include I in
+variable (I) in
+/-- Every nontrivial compact subgroup of a finite-dimensional Lie group contains a nonidentity
+element of finite order. In particular this holds for closed subgroups of compact Lie groups. -/
+theorem exists_isOfFinOrder_ne_one_mem_of_isCompact {K : Subgroup G}
+    (hc : IsCompact (K : Set G)) (hne : K ≠ ⊥) : ∃ g ∈ K, IsOfFinOrder g ∧ g ≠ 1 := by
+  by_cases hd : DiscreteTopology K
+  · have : Finite K := (hc.finite (SetLike.isDiscrete_iff_discreteTopology.2 hd)).to_subtype
+    obtain ⟨g, hg⟩ := Subgroup.ne_bot_iff_exists_ne_one.1 hne
+    exact ⟨g, g.property, K.subtype.isOfFinOrder (isOfFinOrder_of_finite g),
+      fun h ↦ hg (Subtype.ext h)⟩
+  obtain ⟨g, hg, hg2, hg1⟩ := exists_sq_eq_one_ne_one_mem_of_not_discreteTopology I hc hd
+  exact ⟨g, hg, isOfFinOrder_iff_pow_eq_one.2 ⟨2, two_pos, hg2⟩, hg1⟩
+
+variable [T2Space G] [IsTopologicalGroup G]
 
 variable (I G) in
 /-- **Generic one-parameter subgroups of a torus are dense.** In a compact connected commutative
@@ -209,7 +257,7 @@ theorem dense_setOf_closedOneParameterSubgroup_eq_top [IsMulCommutative G] [Comp
   rw [Set.mem_ofPred_eq, lieExp_eq_mulInvariantExp] at hX
   exact top_le_iff.1 (hX ▸ closedZpowers_mulInvariantExp_le (e X))
 
-end Kronecker
+end FiniteDimensional
 
 section Torus
 

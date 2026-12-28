@@ -155,7 +155,7 @@ theorem eq_one_of_eventually_smul_eq_of_ker_mfderiv_le_range [LieGroup I ∞ G]
 
 attribute [local instance] ContMDiffMul.boundarylessManifold
 
-variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ EZ]
+variable [FiniteDimensional ℝ EZ]
   [MeasurableSpace EZ] [BorelSpace EZ] [IZ.Boundaryless]
   [IsManifold IZ ∞ Z] [T2Space Z] [SigmaCompactSpace Z] [MulAction G Z]
 
@@ -182,8 +182,8 @@ theorem isNullSet_setOf_stabilizer_ne_bot_of_ker_mfderiv_le_range [IsMulCommutat
     filter_upwards [mem_interior_iff_mem_nhds.1 hz] with z' hz'
     rw [← hiG, hz']
   · -- A nontrivial stabilizer contains an element of finite order other than `1`.
-    obtain ⟨g, hg, hg1, hgz⟩ :=
-      exists_isOfFinOrder_ne_one_smul_eq_of_stabilizer_ne_bot I (I' := IZ) hz
+    have : ContinuousSMul G Z := ContMDiffSMul.continuousSMul (I := I) (I' := IZ) ∞
+    obtain ⟨g, hg, hg1, hgz⟩ := exists_isOfFinOrder_ne_one_smul_eq_of_stabilizer_ne_bot I hz
     exact mem_iUnion₂.2 ⟨g, ⟨hg, hg1⟩, hgz⟩
 
 end Lie
