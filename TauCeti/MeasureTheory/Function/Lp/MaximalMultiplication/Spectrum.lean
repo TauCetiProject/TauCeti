@@ -136,11 +136,11 @@ theorem resolvent_maximalMultiplication_ae {f : α → 𝕜} {z : 𝕜}
   set T := maximalMultiplication (E := E) p μ f
   set r : Lp E p μ := T.resolvent z y
   have hr_eq : ∀ᵐ x ∂μ, (z - f x) • r x = y x := by
-    have hres : z • r - T ⟨r, LinearPMap.resolvent_mem_domain hz y⟩ = y :=
+    have hres : z • r - T ⟨r, T.resolvent_mem_domain z y⟩ = y :=
       LinearPMap.smul_sub_apply_resolvent hz y
-    filter_upwards [hres ▸ Lp.coeFn_sub (z • r) (T ⟨r, LinearPMap.resolvent_mem_domain hz y⟩),
+    filter_upwards [hres ▸ Lp.coeFn_sub (z • r) (T ⟨r, T.resolvent_mem_domain z y⟩),
       Lp.coeFn_smul z r,
-      coeFn_maximalMultiplication ⟨r, LinearPMap.resolvent_mem_domain hz y⟩]
+      coeFn_maximalMultiplication ⟨r, T.resolvent_mem_domain z y⟩]
       with x hsub hsmul hTr
     rw [hsub, Pi.sub_apply, hsmul, Pi.smul_apply, hTr, ← sub_smul]
   let r_mk := (Lp.aestronglyMeasurable r).mk r

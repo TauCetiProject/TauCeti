@@ -178,8 +178,8 @@ theorem continuousOn_one_sub_div_sub_I_sub_add_I_mul (h : -I ∈ A.continuousRes
 /-- The Cayley transform is surjective when both `i` and `-i` are resolvent points. -/
 theorem cayley_surjective (hp : I ∈ A.continuousResolventSet) (hm : -I ∈ A.continuousResolventSet) :
     Function.Surjective A.cayley := fun y =>
-  ⟨-I • A.resolvent I y - A ⟨A.resolvent I y, resolvent_mem_domain hp y⟩,
-    (cayley_neg_I_smul_sub_apply hm ⟨A.resolvent I y, resolvent_mem_domain hp y⟩).trans
+  ⟨-I • A.resolvent I y - A ⟨A.resolvent I y, A.resolvent_mem_domain I y⟩,
+    (cayley_neg_I_smul_sub_apply hm ⟨A.resolvent I y, A.resolvent_mem_domain I y⟩).trans
       (smul_sub_apply_resolvent hp y)⟩
 
 section Intertwining

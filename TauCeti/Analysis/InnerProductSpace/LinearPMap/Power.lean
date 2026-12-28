@@ -802,7 +802,7 @@ theorem posPow_apply_eq_integral_resolvent {σ : ℝ≥0} (hσ : 0 < σ) (hσ1 :
   refine setIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) ↦ ?_
   -- `-(-t - A)⁻¹ A u = -A (-t - A)⁻¹ u = u + t (-t - A)⁻¹ u`.
   have hmem := neg_ofReal_mem_continuousResolventSet hA h hpos hker ht.le
-  rw [_root_.smul_apply, _root_.neg_apply, resolvent_apply_comm hmem, apply_resolvent hmem,
+  rw [_root_.smul_apply, _root_.neg_apply, A.resolvent_apply_comm (-(t : ℂ)), apply_resolvent hmem,
     neg_sub]
   congr 1
   module
@@ -1091,9 +1091,9 @@ private theorem apply_add_smul_eq_of_forall_gt (s : ℝ≥0) {T : ℝ} {B R : �
   · simpa only [htT, ↓reduceIte, indicator_of_mem (show t ∈ Ioi T from htT)] using hBR t htT f
   have hmem := neg_ofReal_mem_continuousResolventSet hA h hpos hker ht.le
   simp only [htT, ↓reduceIte, _root_.neg_apply]
-  refine ⟨A.domain.neg_mem (resolvent_mem_domain hmem f), ?_⟩
-  have hA' : A ⟨-A.resolvent (-(t : ℂ)) f, A.domain.neg_mem (resolvent_mem_domain hmem f)⟩ =
-      -A ⟨A.resolvent (-(t : ℂ)) f, resolvent_mem_domain hmem f⟩ := by
+  refine ⟨A.domain.neg_mem (A.resolvent_mem_domain (-(t : ℂ)) f), ?_⟩
+  have hA' : A ⟨-A.resolvent (-(t : ℂ)) f, A.domain.neg_mem (A.resolvent_mem_domain (-(t : ℂ)) f)⟩ =
+      -A ⟨A.resolvent (-(t : ℂ)) f, A.resolvent_mem_domain (-(t : ℂ)) f⟩ := by
     rw [← A.map_neg]
     congr 1
   rw [hA', apply_resolvent hmem, indicator_of_notMem (show t ∉ Ioi T from htT), _root_.zero_apply,

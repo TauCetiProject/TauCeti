@@ -90,6 +90,17 @@ variable {A}
 @[simp] theorem symmetricYosidaApproximation_zero : A.symmetricYosidaApproximation 0 = 0 := by
   simp [symmetricYosidaApproximation_def]
 
+/-- Symmetric Yosida approximations commute pairwise. -/
+theorem commute_symmetricYosidaApproximation (A : H →ₗ.[ℂ] H) (r s : ℝ) :
+    Commute (A.symmetricYosidaApproximation r) (A.symmetricYosidaApproximation s) := by
+  rw [symmetricYosidaApproximation_eq_avg, symmetricYosidaApproximation_eq_avg]
+  refine Commute.smul_left ?_ _ |>.smul_right _
+  have hcomm (u v : ℝ) :
+      Commute (A.imaginaryYosidaApproximation u) (A.imaginaryYosidaApproximation v) :=
+    LinearPMap.yosidaApproximation_comm A _ _
+  exact (hcomm r s).add_left (hcomm (-r) s) |>.add_right
+    ((hcomm r (-s)).add_left (hcomm (-r) (-s)))
+
 end NormedSpace
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
@@ -136,24 +147,6 @@ theorem _root_.IsSelfAdjoint.isSelfAdjoint_symmetricYosidaApproximation
   simp only [ContinuousLinearMap.star_eq_adjoint, hA.adjoint_imaginaryYosidaApproximation,
     neg_neg]
   simp [add_comm]
-
-/-- Symmetric Yosida approximations commute pairwise. -/
-theorem _root_.IsSelfAdjoint.commute_symmetricYosidaApproximation
-    (hA : IsSelfAdjoint A) (r s : ℝ) :
-    Commute (A.symmetricYosidaApproximation r) (A.symmetricYosidaApproximation s) := by
-  by_cases hr : r = 0
-  · simp [hr]
-  by_cases hs : s = 0
-  · simp [hs]
-  rw [symmetricYosidaApproximation_eq_avg, symmetricYosidaApproximation_eq_avg]
-  refine Commute.smul_left ?_ _ |>.smul_right _
-  have hcomm (u v : ℝ) (hu : u ≠ 0) (hv : v ≠ 0) :
-      Commute (A.imaginaryYosidaApproximation u) (A.imaginaryYosidaApproximation v) :=
-    LinearPMap.yosidaApproximation_comm
-      (hA.mem_continuousResolventSet_I_mul hu) (hA.mem_continuousResolventSet_I_mul hv)
-  exact (hcomm r s hr hs).add_left (hcomm (-r) s (neg_ne_zero.mpr hr) hs) |>.add_right
-    ((hcomm r (-s) hr (neg_ne_zero.mpr hs)).add_left
-      (hcomm (-r) (-s) (neg_ne_zero.mpr hr) (neg_ne_zero.mpr hs)))
 
 /-- The normalized imaginary resolvents converge strongly to the identity as `|r| → ∞`. -/
 theorem _root_.IsSelfAdjoint.tendsto_smul_resolvent_I_mul_apply

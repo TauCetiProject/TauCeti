@@ -53,7 +53,7 @@ variable {𝕜 X : Type*} [CommRing 𝕜] [AddCommGroup X] [TopologicalSpace X] 
 /-- **The shift on the range of the resolvent.** For `z` in the resolvent set of `A` and every
 scalar `w`, `(w I - A) R_A(z) y = y - (z - w) R_A(z) y`. -/
 theorem smulSub_resolvent (hz : z ∈ A.continuousResolventSet) (w : 𝕜) (y : X) :
-    A.smulSub w ⟨A.resolvent z y, resolvent_mem_domain hz y⟩ =
+    A.smulSub w ⟨A.resolvent z y, A.resolvent_mem_domain z y⟩ =
       y - (z - w) • A.resolvent z y := by
   rw [smulSub_apply, apply_resolvent hz, sub_smul]
   abel
@@ -62,7 +62,7 @@ theorem smulSub_resolvent (hz : z ∈ A.continuousResolventSet) (w : 𝕜) (y : 
 domain of `A`; its inverse is the shift `z I - A`. -/
 noncomputable def resolventEquivDomain (hz : z ∈ A.continuousResolventSet) :
     X ≃ₗ[𝕜] A.domain :=
-  .ofLinearMap ((A.resolvent z : X →ₗ[𝕜] X).codRestrict A.domain (resolvent_mem_domain hz))
+  .ofLinearMap ((A.resolvent z : X →ₗ[𝕜] X).codRestrict A.domain (A.resolvent_mem_domain z))
     (A.smulSub z)
     (LinearMap.ext fun x ↦ Subtype.ext (by simp [resolvent_smul_sub_apply hz x]))
     (LinearMap.ext fun y ↦ by
@@ -88,7 +88,7 @@ private theorem smulSub_comp_resolventEquivDomain (hz : z ∈ A.continuousResolv
     (A.smulSub w).comp (resolventEquivDomain hz : X →ₗ[𝕜] A.domain) =
       ((1 - (z - w) • A.resolvent z : X →L[𝕜] X) : X →ₗ[𝕜] X) :=
   LinearMap.ext fun y ↦ by
-    have hy : resolventEquivDomain hz y = ⟨A.resolvent z y, resolvent_mem_domain hz y⟩ :=
+    have hy : resolventEquivDomain hz y = ⟨A.resolvent z y, A.resolvent_mem_domain z y⟩ :=
       Subtype.ext (coe_resolventEquivDomain_apply hz y)
     rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hy, smulSub_resolvent hz]
     simp

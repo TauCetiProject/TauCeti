@@ -104,8 +104,8 @@ theorem resolvent_le_resolvent_friedrichsExtension (hS : S.IsSymmetricBoundedBel
   rw [ContinuousLinearMap.reApplyInnerSelf_apply, _root_.sub_apply, inner_sub_left,
     _root_.map_sub, sub_nonneg]
   -- The solutions `y_T`, `y_F` of `(T - t) y = -h` and `(S_F - t) y = -h`.
-  set yT : T.domain := ⟨T.resolvent t h, resolvent_mem_domain hTt h⟩
-  set yF : F.domain := ⟨F.resolvent t h, resolvent_mem_domain hFt h⟩
+  set yT : T.domain := ⟨T.resolvent t h, T.resolvent_mem_domain t h⟩
+  set yF : F.domain := ⟨F.resolvent t h, F.resolvent_mem_domain t h⟩
   have hyT : T yT - (t : 𝕜) • (yT : E) = -h := by
     rw [apply_resolvent hTt]
     abel

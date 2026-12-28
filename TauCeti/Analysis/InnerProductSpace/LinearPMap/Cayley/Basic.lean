@@ -63,7 +63,7 @@ point: `‖-i y - A y‖² = ‖y‖² + ‖A y‖² = ‖i y - A y‖²` for `y
 theorem IsFormalAdjoint.norm_cayley_apply (hA : A.IsFormalAdjoint A)
     (h : -I ∈ A.continuousResolventSet) (x : E) : ‖A.cayley x‖ = ‖x‖ := by
   obtain ⟨y, rfl⟩ : ∃ y : A.domain, -I • (y : E) - A y = x :=
-    ⟨⟨A.resolvent (-I) x, resolvent_mem_domain h x⟩, smul_sub_apply_resolvent h x⟩
+    ⟨⟨A.resolvent (-I) x, A.resolvent_mem_domain (-I) x⟩, smul_sub_apply_resolvent h x⟩
   rw [cayley_neg_I_smul_sub_apply h, ← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _),
     hA.norm_smul_sub_sq I, hA.norm_smul_sub_sq (-I)]
   simp

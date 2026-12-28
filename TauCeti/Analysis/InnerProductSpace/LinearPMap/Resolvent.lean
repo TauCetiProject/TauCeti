@@ -141,8 +141,8 @@ theorem _root_.LinearPMap.IsFormalAdjoint.adjoint_resolvent_eq
   apply ext_inner_left 𝕜
   intro x
   rw [ContinuousLinearMap.adjoint_inner_right]
-  have h := hpair ⟨A.resolvent z x, resolvent_mem_domain hz x⟩
-    ⟨B.resolvent ((starRingEnd 𝕜) z) y, resolvent_mem_domain hconj y⟩
+  have h := hpair ⟨A.resolvent z x, A.resolvent_mem_domain z x⟩
+    ⟨B.resolvent ((starRingEnd 𝕜) z) y, B.resolvent_mem_domain ((starRingEnd 𝕜) z) y⟩
   simpa only [smul_sub_apply_resolvent hz, smul_sub_apply_resolvent hconj] using h.symm
 
 /-- The resolvent set of a self-adjoint partial linear map is stable under conjugation. -/

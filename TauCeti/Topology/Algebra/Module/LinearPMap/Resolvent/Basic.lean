@@ -15,8 +15,10 @@ import TauCeti.LinearAlgebra.LinearPMap.Basic
 For a partial linear map `A` on a module over a ring, `LinearPMap.IsResolventAt`
 says that a continuous linear map inverts `lambda • I - A` on the domain of `A`. The inverse
 is unique, and its existence defines `LinearPMap.continuousResolventSet` and the chosen map
-`LinearPMap.resolvent`. Its complement is `LinearPMap.spectrum`. These notions require only a
-topology on the module, with no norm or continuity assumptions on addition or scalar multiplication.
+`LinearPMap.resolvent` (defined to be `0` off the resolvent set, matching Mathlib's
+`LinearPMap.resolventLM` and `resolvent`). Its complement is `LinearPMap.spectrum`. These notions
+require only a topology on the module, with no norm or continuity assumptions on addition or scalar
+multiplication.
 
 Mathlib's `LinearPMap.resolventSet` asks only that `lambda • I - A` be bijective, and its
 `LinearPMap.resolventLM` is the algebraic inverse. Without further structure on `X`, such an
@@ -33,17 +35,18 @@ This file gives the graph characterization, the two inverse identities, the fact
 resolvent set is not an eigenvalue, and the fact that an operator has no proper extension sharing a
 resolvent point. An approximate solution of `(lambda • I - A) x = y` determines the resolvent up to
 the resolvent of its error (`LinearPMap.resolvent_apply_eq_sub_of_smul_sub_apply_eq`). The pointwise
-resolvent identity holds over rings, as do the commutation of resolvents
-(`LinearPMap.resolvent_comm`) and the second resolvent
-identity `R_{A+V}(z) - R_A(z) = R_{A+V}(z) V R_A(z)` for a perturbation `V` defined on `dom A`
-(`LinearPMap.resolvent_add_sub_apply`). Over commutative rings the first resolvent identity for
-continuous linear maps follows from Mathlib's `LinearPMap.resolventLM_sub_resolventLM`. Over
-division rings the resolvent at
-`lambda` acts on an eigenvector for the eigenvalue `c` as multiplication by `(lambda - c)⁻¹`. For
-topological additive groups, an invertible continuous linear perturbation gives another resolvent.
-Over commutative rings with continuous scalar multiplication by constants, the resolvent of an
-everywhere defined continuous linear operator agrees with Mathlib's algebraic resolvent, and their
-spectra agree.
+first resolvent identity holds over rings, as do the unconditional commutation of resolvents
+(`LinearPMap.resolvent_comm`) and the second resolvent identity
+`R_B(z) - R_A(z) = R_B(z) (B - A) R_A(z)` whenever `dom A ⊆ dom B`
+(`LinearPMap.resolvent_sub_apply_of_domain_le`), with the perturbation form
+`R_{A+V}(z) - R_A(z) = R_{A+V}(z) V R_A(z)` (`LinearPMap.resolvent_add_sub_apply`). The bundled
+first resolvent identity for continuous linear maps (`LinearPMap.resolvent_sub_resolvent`) holds
+over any ring with `[SMulCommClass 𝕜 𝕜 X]`, `[IsTopologicalAddGroup X]`, and
+`[ContinuousConstSMul 𝕜 X]`. Over division rings the resolvent at `lambda` acts on an eigenvector
+for the eigenvalue `c` as multiplication by `(lambda - c)⁻¹`. For topological additive groups, an
+invertible continuous linear perturbation gives another resolvent. Over commutative rings with
+continuous scalar multiplication by constants, the resolvent set, spectrum, and resolvent of an
+everywhere defined continuous linear operator agree with Mathlib's algebraic ones.
 
 On normed spaces over nontrivially normed fields the continuous linear inverse is bounded;
 Neumann perturbations and openness of the resolvent set are developed in
@@ -65,7 +68,7 @@ namespace LinearPMap
 section Basic
 
 variable {𝕜 X : Type*} [Ring 𝕜] [AddCommGroup X] [TopologicalSpace X] [Module 𝕜 X]
-variable {A : X →ₗ.[𝕜] X} {lambda : 𝕜} {R : X →L[𝕜] X}
+variable {A : X →ₗ.[𝕜] X} {lambda mu z : 𝕜} {R : X →L[𝕜] X}
 
 /-! ## Inverting `lambda • I - A` -/
 
@@ -77,7 +80,7 @@ For an unbounded `A` this replaces the algebraic condition
 `IsUnit (algebraMap 𝕜 (X →L[𝕜] X) lambda - A)` behind Mathlib's `resolventSet`, which cannot be
 formed because `A` is not an element of `X →L[𝕜] X`. The two conditions agree when `A` is a
 continuous linear operator read as an everywhere defined `LinearPMap`; see
-`ContinuousLinearMap.mem_continuousResolventSet_toPMap_top_iff`. -/
+`ContinuousLinearMap.continuousResolventSet_toPMap_top`. -/
 structure IsResolventAt (A : X →ₗ.[𝕜] X) (lambda : 𝕜) (R : X →L[𝕜] X) : Prop where
   /-- The inverse takes its values in the domain of `A`. -/
   mem_domain (y : X) : R y ∈ A.domain
@@ -120,7 +123,7 @@ theorem IsResolventAt.smul_sub_bijective (h : IsResolventAt A lambda R) :
 /-- The right-inverse identity solved for `A`: `A (R y) = lambda • R y - y`. -/
 theorem IsResolventAt.apply_eq_smul_sub (h : IsResolventAt A lambda R) (y : X) :
     A ⟨R y, h.mem_domain y⟩ = lambda • R y - y :=
-  eq_sub_of_add_eq (sub_eq_iff_eq_add'.mp (h.smul_sub_apply y)).symm
+  (sub_eq_iff_comm.mp (h.smul_sub_apply y)).symm
 
 /-- The graph form of `IsResolventAt`: `R` inverts `lambda • I - A` exactly when every
 `(R y, lambda • R y - y)` lies on the graph of `A`, and `R (lambda • x - w) = x` for every point
@@ -131,22 +134,15 @@ theorem isResolventAt_iff_forall_mem_graph :
         ∀ p ∈ A.graph, R (lambda • p.1 - p.2) = p.1 := by
   constructor
   · intro h
-    refine ⟨fun y => (A.mem_graph_iff).mpr ⟨⟨R y, h.mem_domain y⟩, rfl, ?_⟩, fun p hp => ?_⟩
-    · exact h.apply_eq_smul_sub y
-    · obtain ⟨u, hu, hAu⟩ := (A.mem_graph_iff).mp hp
-      rw [← hu, ← hAu]
-      exact h.apply_smul_sub u
+    refine ⟨fun y => (A.exists_apply_eq_iff_mem_graph).mp ⟨h.mem_domain y, h.apply_eq_smul_sub y⟩,
+      fun p hp => ?_⟩
+    obtain ⟨u, hu, hAu⟩ := (A.mem_graph_iff).mp hp
+    rw [← hu, ← hAu]
+    exact h.apply_smul_sub u
   · rintro ⟨hgraph, hleft⟩
-    have hmem (y : X) : R y ∈ A.domain := by
-      obtain ⟨⟨v, hv⟩, hu, -⟩ := (A.mem_graph_iff).mp (hgraph y)
-      simp only at hu
-      exact hu ▸ hv
-    refine ⟨hmem, fun y => ?_, fun x => hleft _ (A.mem_graph x)⟩
-    obtain ⟨u, hu, hAu⟩ := (A.mem_graph_iff).mp (hgraph y)
-    have huR : u = ⟨R y, hmem y⟩ := Subtype.ext hu
-    subst huR
-    simp only at hAu
-    rw [hAu, sub_sub_cancel]
+    have hgraph' (y : X) := (A.exists_apply_eq_iff_mem_graph).mpr (hgraph y)
+    refine ⟨fun y => (hgraph' y).1, fun y => ?_, fun x => hleft _ (A.mem_graph x)⟩
+    rw [(hgraph' y).2, sub_sub_cancel]
 
 /-! ## The resolvent set and the resolvent -/
 
@@ -161,7 +157,7 @@ def continuousResolventSet (A : X →ₗ.[𝕜] X) : Set 𝕜 :=
 `lambda • I - A`. -/
 theorem mem_continuousResolventSet_iff :
     lambda ∈ continuousResolventSet A ↔ ∃ R : X →L[𝕜] X, IsResolventAt A lambda R :=
-  Iff.rfl
+  (Iff.rfl)
 
 /-- The spectrum of a partial linear map consists of the scalars whose shifts do not admit
 continuous linear two-sided inverses. -/
@@ -177,30 +173,30 @@ theorem IsResolventAt.mem_continuousResolventSet (h : IsResolventAt A lambda R) 
     lambda ∈ continuousResolventSet A :=
   ⟨R, h⟩
 
-/-- An inverse of `lambda • I - A` exists conditionally on `lambda` lying in the resolvent set;
-this is what lets `LinearPMap.resolvent` be defined by `Classical.choose`
-without a decidability side-condition. -/
-private theorem exists_isResolventAt_of_mem (A : X →ₗ.[𝕜] X) (lambda : 𝕜) :
-    ∃ R : X →L[𝕜] X, lambda ∈ continuousResolventSet A → IsResolventAt A lambda R := by
-  by_cases h : lambda ∈ continuousResolventSet A
-  · exact ⟨h.choose, fun _ => h.choose_spec⟩
-  · exact ⟨0, fun h' => absurd h' h⟩
-
+open Classical in
 /-- The **resolvent** `R(lambda, A) = (lambda • I - A)⁻¹` of an unbounded operator, as a
 continuous linear operator on `X`.
 
-Off the resolvent set the value is an unspecified junk value; every lemma below carries the
-hypothesis `lambda ∈ continuousResolventSet A`. Uniqueness of the inverse
-(`LinearPMap.IsResolventAt.unique`) makes the choice immaterial on the
-resolvent set: `LinearPMap.resolvent_eq_of_isResolventAt` identifies it with
-any inverse one can exhibit. -/
+Off the resolvent set the value is `0` (`LinearPMap.resolvent_of_notMem_continuousResolventSet`),
+matching Mathlib's `LinearPMap.resolventLM` and `resolvent`. Uniqueness of the inverse
+(`LinearPMap.IsResolventAt.unique`) makes the choice immaterial on the resolvent set:
+`LinearPMap.resolvent_eq_of_isResolventAt` identifies it with any inverse one can exhibit. -/
 noncomputable def resolvent (A : X →ₗ.[𝕜] X) (lambda : 𝕜) : X →L[𝕜] X :=
-  (exists_isResolventAt_of_mem A lambda).choose
+  if h : lambda ∈ continuousResolventSet A then h.choose else 0
 
 /-- On the resolvent set, `resolvent A lambda` really does invert `lambda • I - A`. -/
 theorem isResolventAt_resolvent (h : lambda ∈ continuousResolventSet A) :
-    IsResolventAt A lambda (resolvent A lambda) :=
-  (exists_isResolventAt_of_mem A lambda).choose_spec h
+    IsResolventAt A lambda (resolvent A lambda) := by
+  classical
+  rw [resolvent, dite_eq_left h]
+  exact h.choose_spec
+
+/-- Off the resolvent set, the resolvent takes the value `0`. -/
+@[simp]
+theorem resolvent_of_notMem_continuousResolventSet (h : lambda ∉ A.continuousResolventSet) :
+    A.resolvent lambda = 0 := by
+  classical
+  rw [resolvent, dite_eq_right h]
 
 /-- Any exhibited inverse of `lambda • I - A` *is* the resolvent. -/
 theorem resolvent_eq_of_isResolventAt (h : IsResolventAt A lambda R) :
@@ -208,13 +204,16 @@ theorem resolvent_eq_of_isResolventAt (h : IsResolventAt A lambda R) :
   (isResolventAt_resolvent h.mem_continuousResolventSet).unique h
 
 /-- The resolvent takes its values in `D(A)`. -/
-theorem resolvent_mem_domain (h : lambda ∈ continuousResolventSet A) (y : X) :
-    resolvent A lambda y ∈ A.domain :=
-  (isResolventAt_resolvent h).mem_domain y
+theorem resolvent_mem_domain (A : X →ₗ.[𝕜] X) (lambda : 𝕜) (y : X) :
+    A.resolvent lambda y ∈ A.domain := by
+  by_cases h : lambda ∈ A.continuousResolventSet
+  · exact (isResolventAt_resolvent h).mem_domain y
+  · rw [resolvent_of_notMem_continuousResolventSet h, _root_.zero_apply]
+    exact zero_mem _
 
 /-- The right-inverse identity `(lambda • I - A) R(lambda) y = y`. -/
 theorem smul_sub_apply_resolvent (h : lambda ∈ continuousResolventSet A) (y : X) :
-    lambda • resolvent A lambda y - A ⟨resolvent A lambda y, resolvent_mem_domain h y⟩ = y :=
+    lambda • A.resolvent lambda y - A ⟨A.resolvent lambda y, A.resolvent_mem_domain lambda y⟩ = y :=
   (isResolventAt_resolvent h).smul_sub_apply y
 
 /-- The left-inverse identity `R(lambda) (lambda • x - A x) = x` on `D(A)`. -/
@@ -224,23 +223,22 @@ theorem smul_sub_apply_resolvent (h : lambda ∈ continuousResolventSet A) (y : 
 
 /-- The right-inverse identity solved for `A`: `A R(lambda) y = lambda • R(lambda) y - y`. -/
 @[simp] theorem apply_resolvent (h : lambda ∈ continuousResolventSet A) (y : X) :
-    A ⟨resolvent A lambda y, resolvent_mem_domain h y⟩ = lambda • resolvent A lambda y - y :=
+    A ⟨A.resolvent lambda y, A.resolvent_mem_domain lambda y⟩ = lambda • A.resolvent lambda y - y :=
   (isResolventAt_resolvent h).apply_eq_smul_sub y
 
 /-- The composite `y ↦ V (R(lambda, A) y)` of the resolvent with a partial semilinear map `V`
 whose domain contains that of `A`, as a semilinear map. -/
 def compResolvent {𝕜₂ G : Type*} [Ring 𝕜₂] {σ : 𝕜 →+* 𝕜₂} [AddCommGroup G] [Module 𝕜₂ G]
-    {V : X →ₛₗ.[σ] G} (hV : A.domain ≤ V.domain) (h : lambda ∈ continuousResolventSet A) :
+    {V : X →ₛₗ.[σ] G} (hV : A.domain ≤ V.domain) (lambda : 𝕜) :
     X →ₛₗ[σ] G :=
-  V.toFun.comp ((Submodule.inclusion hV).comp
-    ((resolvent A lambda : X →ₗ[𝕜] X).codRestrict A.domain (resolvent_mem_domain h)))
+  V.toFun.comp ((A.resolvent lambda : X →ₗ[𝕜] X).codRestrict V.domain
+    fun y => hV (A.resolvent_mem_domain lambda y))
 
 /-- `compResolvent` evaluates `V` at the resolvent. -/
 @[simp]
 theorem compResolvent_apply {𝕜₂ G : Type*} [Ring 𝕜₂] {σ : 𝕜 →+* 𝕜₂} [AddCommGroup G]
-    [Module 𝕜₂ G] {V : X →ₛₗ.[σ] G} (hV : A.domain ≤ V.domain)
-    (h : lambda ∈ continuousResolventSet A) (y : X) :
-    compResolvent hV h y = V ⟨resolvent A lambda y, hV (resolvent_mem_domain h y)⟩ :=
+    [Module 𝕜₂ G] {V : X →ₛₗ.[σ] G} (hV : A.domain ≤ V.domain) (lambda : 𝕜) (y : X) :
+    compResolvent hV lambda y = V ⟨A.resolvent lambda y, hV (A.resolvent_mem_domain lambda y)⟩ :=
   (rfl)
 
 /-- At a point of the resolvent set, `lambda • I - A : D(A) → X` is a bijection. -/
@@ -284,45 +282,44 @@ theorem resolvent_apply_eq_sub_of_smul_sub_apply_eq (h : lambda ∈ continuousRe
   exact eq_sub_of_add_eq hR
 
 /-- The resolvent commutes with `A` on `D(A)`: `R(lambda) (A x) = A (R(lambda) x)`. -/
-theorem resolvent_apply_comm (h : lambda ∈ continuousResolventSet A) (x : A.domain) :
-    resolvent A lambda (A x) =
-      A ⟨resolvent A lambda (x : X), resolvent_mem_domain h (x : X)⟩ := by
-  rw [apply_resolvent h (x : X)]
-  have hx := resolvent_smul_sub_apply h x
-  rw [ContinuousLinearMap.map_sub, ContinuousLinearMap.map_smul] at hx
-  exact eq_sub_of_add_eq (sub_eq_iff_eq_add'.mp hx).symm
+theorem resolvent_apply_comm (A : X →ₗ.[𝕜] X) (lambda : 𝕜) (x : A.domain) :
+    A.resolvent lambda (A x) =
+      A ⟨A.resolvent lambda (x : X), A.resolvent_mem_domain lambda (x : X)⟩ := by
+  by_cases h : lambda ∈ A.continuousResolventSet
+  · rw [apply_resolvent h (x : X)]
+    have hx := resolvent_smul_sub_apply h x
+    rw [ContinuousLinearMap.map_sub, ContinuousLinearMap.map_smul] at hx
+    exact (sub_eq_iff_comm.mp hx).symm
+  · have h0 :
+        (⟨A.resolvent lambda (x : X), A.resolvent_mem_domain lambda (x : X)⟩ : A.domain) = 0 :=
+      Subtype.ext (by simp [h])
+    rw [h0, A.map_zero, resolvent_of_notMem_continuousResolventSet h, _root_.zero_apply]
 
-end Basic
+/-! ## The resolvent identities -/
 
-/-! ## The resolvent identity -/
-
-section SecondResolvent
-
-variable {𝕜 X : Type*} [Ring 𝕜] [AddCommGroup X] [TopologicalSpace X] [Module 𝕜 X]
-variable {A : X →ₗ.[𝕜] X} {z : 𝕜}
-
-/-- **The second resolvent identity.** If `dom A ⊆ dom V` and `z` lies in the resolvent sets of
-both `A` and `A + V`, then `R_{A+V}(z) - R_A(z) = R_{A+V}(z) V R_A(z)`. -/
-theorem resolvent_add_sub_apply {V : X →ₗ.[𝕜] X} (h : A.domain ≤ V.domain)
-    (hz : z ∈ A.continuousResolventSet) (hz' : z ∈ (A + V).continuousResolventSet) (y : X) :
-    (A + V).resolvent z y - A.resolvent z y = (A + V).resolvent z (compResolvent h hz y) := by
+/-- **The second resolvent identity.** If `dom A ⊆ dom B` and `z` lies in the resolvent sets of
+both `A` and `B`, then `R_B(z) - R_A(z) = R_B(z) (B - A) R_A(z)`. -/
+theorem resolvent_sub_apply_of_domain_le {A B : X →ₗ.[𝕜] X} (h : A.domain ≤ B.domain)
+    (hzA : z ∈ A.continuousResolventSet) (hzB : z ∈ B.continuousResolventSet) (y : X) :
+    B.resolvent z y - A.resolvent z y =
+      B.resolvent z (B ⟨A.resolvent z y, h (A.resolvent_mem_domain z y)⟩ -
+        A ⟨A.resolvent z y, A.resolvent_mem_domain z y⟩) := by
   set x := A.resolvent z y
-  have hx : x ∈ (A + V).domain := ⟨resolvent_mem_domain hz y, h (resolvent_mem_domain hz y)⟩
-  have hsolve := resolvent_smul_sub_apply hz' ⟨x, hx⟩
-  have hAx : A ⟨x, resolvent_mem_domain hz y⟩ = z • x - y := apply_resolvent hz y
-  have hsplit : z • x - (A + V) ⟨x, hx⟩ = y - V ⟨x, h (resolvent_mem_domain hz y)⟩ := by
-    rw [add_apply, hAx]
+  have hsolve := resolvent_smul_sub_apply hzB ⟨x, h (A.resolvent_mem_domain z y)⟩
+  have hsplit : z • x - B ⟨x, h (A.resolvent_mem_domain z y)⟩ =
+      y - (B ⟨x, h (A.resolvent_mem_domain z y)⟩ - A ⟨x, A.resolvent_mem_domain z y⟩) := by
+    rw [apply_resolvent hzA]
     abel
   rw [hsplit, ContinuousLinearMap.map_sub] at hsolve
-  rw [compResolvent_apply]
   exact sub_eq_iff_comm.mp hsolve
 
-end SecondResolvent
-
-section Ring
-
-variable {𝕜 X : Type*} [Ring 𝕜] [AddCommGroup X] [TopologicalSpace X] [Module 𝕜 X]
-variable {A : X →ₗ.[𝕜] X} {lambda mu : 𝕜}
+/-- **The second resolvent identity for a perturbation.** If `dom A ⊆ dom V` and `z` lies in the
+resolvent sets of both `A` and `A + V`, then `R_{A+V}(z) - R_A(z) = R_{A+V}(z) V R_A(z)`. -/
+theorem resolvent_add_sub_apply {V : X →ₗ.[𝕜] X} (h : A.domain ≤ V.domain)
+    (hz : z ∈ A.continuousResolventSet) (hz' : z ∈ (A + V).continuousResolventSet) (y : X) :
+    (A + V).resolvent z y - A.resolvent z y = (A + V).resolvent z (compResolvent h z y) := by
+  rw [resolvent_sub_apply_of_domain_le (le_inf le_rfl h) hz hz' y, compResolvent_apply,
+    add_apply, add_sub_cancel_left]
 
 /-- Pointwise form of the **resolvent identity**
 `R(lambda) - R(mu) = (mu - lambda) R(lambda) R(mu)`. -/
@@ -330,89 +327,81 @@ theorem resolvent_sub_resolvent_apply (hl : lambda ∈ A.continuousResolventSet)
     (hm : mu ∈ A.continuousResolventSet) (y : X) :
     A.resolvent lambda y - A.resolvent mu y
       = (mu - lambda) • A.resolvent lambda (A.resolvent mu y) := by
-  have hmem := resolvent_mem_domain hm y
-  have hy : mu • A.resolvent mu y - A ⟨A.resolvent mu y, hmem⟩ = y :=
-    smul_sub_apply_resolvent hm y
-  have hleft : A.resolvent lambda
-      (lambda • A.resolvent mu y - A ⟨A.resolvent mu y, hmem⟩) = A.resolvent mu y :=
-    resolvent_smul_sub_apply hl ⟨A.resolvent mu y, hmem⟩
-  have hkey : A.resolvent lambda (mu • A.resolvent mu y - A ⟨A.resolvent mu y, hmem⟩)
-      = A.resolvent mu y + (mu - lambda) • A.resolvent lambda (A.resolvent mu y) := by
-    have hsplit : mu • A.resolvent mu y - A ⟨A.resolvent mu y, hmem⟩
-        = (lambda • A.resolvent mu y - A ⟨A.resolvent mu y, hmem⟩)
-          + (mu - lambda) • A.resolvent mu y := by
-            rw [sub_smul]
-            abel
-    rw [hsplit, ContinuousLinearMap.map_add, ContinuousLinearMap.map_smul, hleft]
-  rw [hy] at hkey
+  have hsplit : y = (lambda • A.resolvent mu y - A ⟨A.resolvent mu y, A.resolvent_mem_domain mu y⟩)
+      + (mu - lambda) • A.resolvent mu y := by
+    rw [apply_resolvent hm, sub_smul]
+    abel
+  have hkey := congrArg (A.resolvent lambda) hsplit
+  rw [ContinuousLinearMap.map_add, ContinuousLinearMap.map_smul,
+    resolvent_smul_sub_apply hl ⟨A.resolvent mu y, A.resolvent_mem_domain mu y⟩] at hkey
   rw [hkey]
   abel
 
-/-- Resolvents at two points of the resolvent set commute. -/
-theorem resolvent_comm (hl : lambda ∈ A.continuousResolventSet)
-    (hm : mu ∈ A.continuousResolventSet) :
-    A.resolvent lambda ∘L A.resolvent mu = A.resolvent mu ∘L A.resolvent lambda := by
-  ext y
-  have hv := resolvent_mem_domain hl (A.resolvent mu y)
-  have hkey : mu • A.resolvent lambda (A.resolvent mu y) -
-      A ⟨A.resolvent lambda (A.resolvent mu y), hv⟩ = A.resolvent lambda y := by
-    calc mu • A.resolvent lambda (A.resolvent mu y) -
-          A ⟨A.resolvent lambda (A.resolvent mu y), hv⟩
-        = (mu - lambda) • A.resolvent lambda (A.resolvent mu y) +
-          (lambda • A.resolvent lambda (A.resolvent mu y) -
-            A ⟨A.resolvent lambda (A.resolvent mu y), hv⟩) := by
-          rw [sub_smul]
-          abel
-      _ = A.resolvent lambda y := by
-          rw [smul_sub_apply_resolvent hl, ← resolvent_sub_resolvent_apply hl hm y]
-          abel
-  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, ← hkey]
-  exact (resolvent_smul_sub_apply hm ⟨_, hv⟩).symm
+/-- The **resolvent identity** `R(lambda) - R(mu) = (mu - lambda) R(lambda) R(mu)`, as an
+equality of continuous linear maps. -/
+theorem resolvent_sub_resolvent [IsTopologicalAddGroup X] [SMulCommClass 𝕜 𝕜 X]
+    [ContinuousConstSMul 𝕜 X]
+    (hl : lambda ∈ A.continuousResolventSet) (hm : mu ∈ A.continuousResolventSet) :
+    A.resolvent lambda - A.resolvent mu
+      = (mu - lambda) • (A.resolvent lambda ∘L A.resolvent mu) :=
+  ContinuousLinearMap.ext (resolvent_sub_resolvent_apply hl hm)
 
-end Ring
+/-- Resolvents at any two scalars commute. -/
+theorem resolvent_comm (A : X →ₗ.[𝕜] X) (lambda mu : 𝕜) :
+    A.resolvent lambda ∘L A.resolvent mu = A.resolvent mu ∘L A.resolvent lambda := by
+  by_cases hl : lambda ∈ A.continuousResolventSet
+  · by_cases hm : mu ∈ A.continuousResolventSet
+    · ext y
+      have hv := A.resolvent_mem_domain lambda (A.resolvent mu y)
+      have hkey : mu • A.resolvent lambda (A.resolvent mu y) -
+          A ⟨A.resolvent lambda (A.resolvent mu y), hv⟩ = A.resolvent lambda y := by
+        calc mu • A.resolvent lambda (A.resolvent mu y) -
+              A ⟨A.resolvent lambda (A.resolvent mu y), hv⟩
+            = (mu - lambda) • A.resolvent lambda (A.resolvent mu y) +
+              (lambda • A.resolvent lambda (A.resolvent mu y) -
+                A ⟨A.resolvent lambda (A.resolvent mu y), hv⟩) := by
+              rw [sub_smul]
+              abel
+          _ = A.resolvent lambda y := by
+              rw [smul_sub_apply_resolvent hl, ← resolvent_sub_resolvent_apply hl hm y]
+              abel
+      rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, ← hkey]
+      exact (resolvent_smul_sub_apply hm ⟨_, hv⟩).symm
+    · simp [hm]
+  · simp [hl]
+
+end Basic
 
 /-! ## Mathlib's algebraic resolvent -/
 
 section CommRing
 
 variable {𝕜 X : Type*} [CommRing 𝕜] [AddCommGroup X] [TopologicalSpace X] [Module 𝕜 X]
-variable {A : X →ₗ.[𝕜] X} {lambda mu : 𝕜}
+variable {A : X →ₗ.[𝕜] X} {lambda : 𝕜}
 
 /-- A point of the continuous resolvent set lies in Mathlib's algebraic resolvent set: a
 continuous linear inverse makes `lambda • I - A` bijective. -/
 theorem continuousResolventSet_subset_resolventSet (A : X →ₗ.[𝕜] X) :
     A.continuousResolventSet ⊆ A.resolventSet := by
-  rintro lambda ⟨R, hR⟩
+  intro lambda h
   rw [mem_resolventSet_iff]
-  convert hR.smul_sub_bijective using 1
+  convert smul_sub_bijective h using 1
   ext x
   simp [sub_eq_add_neg]
 
-/-- At a point of the continuous resolvent set, the continuous resolvent is Mathlib's algebraic
-resolvent `LinearPMap.resolventLM`, since both invert `lambda • I - A`. -/
+/-- At a point of the continuous resolvent set, the continuous resolvent agrees with Mathlib's
+algebraic resolvent `LinearPMap.resolventLM`. -/
 theorem toLinearMap_resolvent (h : lambda ∈ A.continuousResolventSet) :
     (A.resolvent lambda : X →ₗ[𝕜] X) = A.resolventLM lambda :=
   LinearMap.ext fun y => (resolventLM_apply_eq (continuousResolventSet_subset_resolventSet A h)
-    (resolvent_mem_domain h y) (smul_sub_apply_resolvent h y)).symm
-
-/-- The **resolvent identity** `R(lambda) - R(mu) = (mu - lambda) R(lambda) R(mu)`, as an
-equality of continuous linear maps. -/
-theorem resolvent_sub_resolvent [IsTopologicalAddGroup X] [ContinuousConstSMul 𝕜 X]
-    (hl : lambda ∈ A.continuousResolventSet) (hm : mu ∈ A.continuousResolventSet) :
-    A.resolvent lambda - A.resolvent mu
-      = (mu - lambda) • (A.resolvent lambda ∘L A.resolvent mu) :=
-  ContinuousLinearMap.coe_injective <| by
-    simpa only [ContinuousLinearMap.toLinearMap_sub, ContinuousLinearMap.toLinearMap_smul,
-      ContinuousLinearMap.toLinearMap_comp, toLinearMap_resolvent hl, toLinearMap_resolvent hm]
-      using resolventLM_sub_resolventLM (continuousResolventSet_subset_resolventSet A hl)
-        (continuousResolventSet_subset_resolventSet A hm)
+    (A.resolvent_mem_domain lambda y) (smul_sub_apply_resolvent h y)).symm
 
 end CommRing
 
 section DivisionRing
 
 variable {𝕜 X : Type*} [DivisionRing 𝕜] [AddCommGroup X] [TopologicalSpace X] [Module 𝕜 X]
-variable {A : X →ₗ.[𝕜] X} {lambda mu : 𝕜}
+variable {A : X →ₗ.[𝕜] X} {lambda : 𝕜}
 
 /-- The resolvent acts on an eigenvector of `A` for the eigenvalue `c` as multiplication by
 `(lambda - c)⁻¹`. For `c = lambda` both sides vanish: a point of the resolvent set is not an
@@ -450,24 +439,17 @@ theorem _root_.ContinuousLinearMap.isResolventAt_vadd_of_isUnit_one_sub_mul_reso
     (h : lambda ∈ A.continuousResolventSet) (hB : IsUnit (1 - B * A.resolvent lambda)) :
     IsResolventAt ((B : X →ₗ[𝕜] X) +ᵥ A) lambda
       (A.resolvent lambda * Ring.inverse (1 - B * A.resolvent lambda)) := by
-  set R := A.resolvent lambda with hRdef
-  have hunit : IsUnit (1 - B * R) := by simpa only [hRdef] using hB
+  set R := A.resolvent lambda
   rw [ContinuousLinearMap.mul_def]
-  set U : X →L[𝕜] X := Ring.inverse (1 - B * R) with hUdef
-  have hcancel : ∀ y : X, U y - B (R (U y)) = y := by
-    intro y
-    have h1 : (1 - B * R) * U = 1 := by
-      rw [hUdef, Ring.mul_inverse_cancel _ hunit]
-    simpa using congrArg (fun S : X →L[𝕜] X => S y) h1
-  have hsolve : ∀ y : X, U (y - B (R y)) = y := by
-    intro y
-    have h1 : U * (1 - B * R) = 1 := by
-      rw [hUdef, Ring.inverse_mul_cancel _ hunit]
-    simpa using congrArg (fun S : X →L[𝕜] X => S y) h1
-  refine ⟨fun y => resolvent_mem_domain h (U y), fun y => ?_, fun x => ?_⟩
+  set U : X →L[𝕜] X := Ring.inverse (1 - B * R)
+  have hcancel : ∀ y : X, U y - B (R (U y)) = y := fun y => by
+    simpa using congrArg (fun S : X →L[𝕜] X => S y) (Ring.mul_inverse_cancel _ hB)
+  have hsolve : ∀ y : X, U (y - B (R y)) = y := fun y => by
+    simpa using congrArg (fun S : X →L[𝕜] X => S y) (Ring.inverse_mul_cancel _ hB)
+  refine ⟨fun y => A.resolvent_mem_domain lambda (U y), fun y => ?_, fun x => ?_⟩
   · have hstep : lambda • (R ∘L U) y -
-        ((B : X →ₗ[𝕜] X) +ᵥ A) ⟨(R ∘L U) y, resolvent_mem_domain h (U y)⟩
-        = (lambda • R (U y) - A ⟨R (U y), resolvent_mem_domain h (U y)⟩) - B (R (U y)) := by
+        ((B : X →ₗ[𝕜] X) +ᵥ A) ⟨(R ∘L U) y, A.resolvent_mem_domain lambda (U y)⟩
+        = (lambda • R (U y) - A ⟨R (U y), A.resolvent_mem_domain lambda (U y)⟩) - B (R (U y)) := by
       rw [LinearPMap.vadd_apply]
       simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_coe]
       abel
@@ -486,8 +468,8 @@ end Perturbation
 /-! ## The bridge to Mathlib's algebraic resolvent
 
 A continuous linear operator `T : X →L[𝕜] X` becomes an everywhere defined partial linear map
-`(T : X →ₗ[𝕜] X).toPMap ⊤`. Its resolvent set and resolvent agree with Mathlib's
-`resolventSet 𝕜 T` and `resolvent T`, computed in the algebra `X →L[𝕜] X`. -/
+`T.toLinearMap.toPMap ⊤`. Its resolvent set, spectrum, and resolvent agree with Mathlib's
+`resolventSet 𝕜 T`, `spectrum 𝕜 T`, and `resolvent T`, computed in the algebra `X →L[𝕜] X`. -/
 
 section ContinuousOperator
 
@@ -498,23 +480,17 @@ variable {T R : X →L[𝕜] X} {lambda : 𝕜}
 /-- An inverse of `lambda • I - T` in the partial-map sense is a two-sided inverse in the algebra
 `X →L[𝕜] X`, so `lambda • I - T` is a unit there. -/
 theorem IsResolventAt.isUnit_toPMap_top
-    (h : IsResolventAt ((T : X →ₗ[𝕜] X).toPMap ⊤) lambda R) :
-    IsUnit (algebraMap 𝕜 (X →L[𝕜] X) lambda - T) := by
-  have hright : (algebraMap 𝕜 (X →L[𝕜] X) lambda - T) * R = 1 := by
-    ext y
-    have h1 : lambda • R y - T (R y) = y := h.smul_sub_apply y
-    simpa using h1
-  have hleft : R * (algebraMap 𝕜 (X →L[𝕜] X) lambda - T) = 1 := by
-    ext y
-    have h1 : R (lambda • y - T y) = y := h.apply_smul_sub ⟨y, Submodule.mem_top⟩
-    simpa using h1
-  exact spectrum.mem_resolventSet_of_left_right_inverse hright hleft
+    (h : IsResolventAt (T.toLinearMap.toPMap ⊤) lambda R) :
+    IsUnit (algebraMap 𝕜 (X →L[𝕜] X) lambda - T) :=
+  spectrum.mem_resolventSet_of_left_right_inverse
+    (ContinuousLinearMap.ext fun y => by simpa using h.smul_sub_apply y)
+    (ContinuousLinearMap.ext fun y => by simpa using h.apply_smul_sub ⟨y, Submodule.mem_top⟩)
 
 /-- A unit `lambda • I - T` of the algebra `X →L[𝕜] X` inverts `lambda • I - T` in the
 partial-map sense, with the algebra inverse as the resolvent. -/
 theorem _root_.IsUnit.isResolventAt_toPMap_top
     (h : IsUnit (algebraMap 𝕜 (X →L[𝕜] X) lambda - T)) :
-    IsResolventAt ((T : X →ₗ[𝕜] X).toPMap ⊤) lambda
+    IsResolventAt (T.toLinearMap.toPMap ⊤) lambda
       ((h.unit⁻¹ : (X →L[𝕜] X)ˣ) : X →L[𝕜] X) where
   mem_domain _ := Submodule.mem_top
   smul_sub_apply y := by
@@ -528,16 +504,14 @@ theorem _root_.IsUnit.isResolventAt_toPMap_top
       rw [← mul_apply_eq_comp, h.val_inv_mul, one_apply_eq_self]
     rwa [_root_.sub_apply, ContinuousLinearMap.algebraMap_apply] at h1
 
-/-- **The continuous-operator bridge, membership half.** For a continuous linear operator `T`,
+/-- **The continuous-operator bridge, resolvent set.** For a continuous linear operator `T`,
 the partial-map resolvent set and Mathlib's algebraic resolvent set agree. -/
 @[simp]
-theorem _root_.ContinuousLinearMap.mem_continuousResolventSet_toPMap_top_iff
-    (T : X →L[𝕜] X) (lambda : 𝕜) :
-    lambda ∈ ((T : X →ₗ[𝕜] X).toPMap ⊤).continuousResolventSet ↔
-      lambda ∈ _root_.resolventSet 𝕜 T :=
-  (_root_.LinearPMap.mem_continuousResolventSet_iff).trans
-    ⟨fun ⟨_, hR⟩ => hR.isUnit_toPMap_top,
-      fun h => ⟨_, h.isResolventAt_toPMap_top⟩⟩
+theorem _root_.ContinuousLinearMap.continuousResolventSet_toPMap_top (T : X →L[𝕜] X) :
+    (T.toLinearMap.toPMap ⊤).continuousResolventSet = _root_.resolventSet 𝕜 T :=
+  Set.ext fun _ =>
+    (_root_.LinearPMap.mem_continuousResolventSet_iff).trans
+      ⟨fun ⟨_, hR⟩ => hR.isUnit_toPMap_top, fun h => ⟨_, h.isResolventAt_toPMap_top⟩⟩
 
 /-- For a continuous linear operator on the full domain, the partial-operator spectrum agrees
 with Mathlib's algebraic spectrum in `X →L[𝕜] X`. -/
@@ -545,18 +519,20 @@ with Mathlib's algebraic spectrum in `X →L[𝕜] X`. -/
 theorem _root_.ContinuousLinearMap.spectrum_toPMap_top (T : X →L[𝕜] X) :
     (T.toLinearMap.toPMap ⊤).spectrum = _root_.spectrum 𝕜 T := by
   ext z
-  simp only [mem_spectrum_iff, ContinuousLinearMap.mem_continuousResolventSet_toPMap_top_iff,
+  simp only [mem_spectrum_iff, ContinuousLinearMap.continuousResolventSet_toPMap_top,
     _root_.spectrum.mem_iff, _root_.spectrum.mem_resolventSet_iff]
 
-/-- **The continuous-operator bridge, value half.** For a continuous linear operator, the
+/-- **The continuous-operator bridge, resolvent.** For a continuous linear operator, the
 partial-map resolvent is Mathlib's algebraic resolvent. -/
 @[simp]
-theorem _root_.ContinuousLinearMap.resolvent_toPMap_top
-    (T : X →L[𝕜] X) {lambda : 𝕜}
-    (h : lambda ∈ _root_.resolventSet 𝕜 T) :
-    ((T : X →ₗ[𝕜] X).toPMap ⊤).resolvent lambda = _root_.resolvent T lambda := by
-  rw [resolvent_eq_of_isResolventAt (h.isResolventAt_toPMap_top),
-    spectrum.resolvent_eq h]
+theorem _root_.ContinuousLinearMap.resolvent_toPMap_top (T : X →L[𝕜] X) :
+    (T.toLinearMap.toPMap ⊤).resolvent = _root_.resolvent T := by
+  ext lambda : 1
+  by_cases h : lambda ∈ _root_.resolventSet 𝕜 T
+  · rw [resolvent_eq_of_isResolventAt h.isResolventAt_toPMap_top, spectrum.resolvent_eq h]
+  · rw [resolvent_of_notMem_continuousResolventSet
+        (by rwa [ContinuousLinearMap.continuousResolventSet_toPMap_top]),
+      spectrum.resolvent_zero_of_mem_spectrum h]
 
 end ContinuousOperator
 

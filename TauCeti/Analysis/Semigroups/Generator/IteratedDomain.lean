@@ -80,7 +80,7 @@ private theorem smul_resolventFun_sub_self (hb : S.HasGrowthBound omega M) {lamb
     S.mem_continuousResolventSet_generator hb hlt
   have heq : LinearPMap.resolvent S.generator lambda = S.resolventFun hb lambda := by
     rw [S.generator_resolvent_eq hb hlt, S.resolventFun_of_lt hb hlt]
-  rw [← heq, LinearPMap.resolvent_apply_comm hres ⟨x, hxd⟩, LinearPMap.apply_resolvent hres x]
+  rw [← heq, S.generator.resolvent_apply_comm lambda ⟨x, hxd⟩, LinearPMap.apply_resolvent hres x]
 
 omit [CompleteSpace X] in
 /-- Beyond `2 |omega| + 1` the scaled resolvent `lambda R(lambda)` is bounded by `2 M`. The

@@ -44,7 +44,7 @@ theorem DimensionCondition.of_mapsTo_domain (h : S.DimensionCondition p)
   have hr : (u ∘L T.operator.resolvent Complex.I).range ≤
       (S.operator.resolvent Complex.I).range := by
     rintro _ ⟨x, rfl⟩
-    have hx := resolvent_mem_domain T.isSelfAdjoint_operator.I_mem_continuousResolventSet x
+    have hx := T.operator.resolvent_mem_domain Complex.I x
     exact ⟨_, resolvent_smul_sub_apply S.isSelfAdjoint_operator.I_mem_continuousResolventSet
       ⟨_, hu hx⟩⟩
   obtain ⟨w, hw⟩ := range_le_range_iff_exists_eq_comp.mp hr

@@ -199,7 +199,7 @@ theorem norm_smul_resolvent_apply_sub_self_le {A : X →ₗ.[ℝ] X} {lambda M :
   have hresolvent :
       lambda • LinearPMap.resolvent A lambda (x : X) - (x : X) =
         LinearPMap.resolvent A lambda (A x) := by
-    exact ((LinearPMap.resolvent_apply_comm hlambda x).trans
+    exact ((A.resolvent_apply_comm lambda x).trans
       (LinearPMap.apply_resolvent hlambda (x : X))).symm
   rw [hresolvent]
   calc
@@ -284,10 +284,8 @@ theorem exp_yosidaApproximation_uniformCauchySeqOn_compact_of_mem {A : X →ₗ.
   simpa only [RCLike.ofReal_real_eq_id, id_eq] using
     uniformCauchySeqOn_exp_smul_apply_of_tendsto
       (𝕜 := ℝ) (S := Set.Icc 0 T) (M := M) (R := max T 0)
-      (by
-        filter_upwards [(Filter.eventually_gt_atTop (0 : ℝ)).prod_mk
-            (Filter.eventually_gt_atTop (0 : ℝ))] with p hp
-        exact LinearPMap.yosidaApproximation_comm (hres p.1 hp.1) (hres p.2 hp.2))
+      (Filter.Eventually.of_forall fun p =>
+        LinearPMap.yosidaApproximation_comm A p.1 p.2)
       (tendsto_yosidaApproximation_apply_atTop hres hbound hdense x)
       (by
         filter_upwards [Filter.eventually_gt_atTop (0 : ℝ)] with lambda hlambda t ht s hs

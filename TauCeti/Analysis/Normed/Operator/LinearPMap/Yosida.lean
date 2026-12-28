@@ -63,20 +63,18 @@ pointwise. -/
 theorem yosidaApproximation_apply_eq_smul_apply_resolvent {A : X →ₗ.[𝕜] X} {lambda : 𝕜}
     (hlambda : lambda ∈ LinearPMap.continuousResolventSet A) (x : X) :
     yosidaApproximation A lambda x = lambda • A ⟨LinearPMap.resolvent A lambda x,
-      LinearPMap.resolvent_mem_domain hlambda x⟩ := by
+      A.resolvent_mem_domain lambda x⟩ := by
   rw [yosidaApproximation_apply, LinearPMap.apply_resolvent hlambda]
   module
 
-/-- Yosida approximations at two resolvent points commute. -/
-theorem yosidaApproximation_comm {A : X →ₗ.[𝕜] X} {lambda mu : 𝕜}
-    (hlambda : lambda ∈ LinearPMap.continuousResolventSet A)
-    (hmu : mu ∈ LinearPMap.continuousResolventSet A) :
+/-- Yosida approximations at any two scalars commute. -/
+theorem yosidaApproximation_comm (A : X →ₗ.[𝕜] X) (lambda mu : 𝕜) :
     Commute (yosidaApproximation A lambda) (yosidaApproximation A mu) := by
   have hRR : Commute
       (lambda ^ 2 • LinearPMap.resolvent A lambda)
       (mu ^ 2 • LinearPMap.resolvent A mu) :=
     let h : Commute (LinearPMap.resolvent A lambda) (LinearPMap.resolvent A mu) :=
-      _root_.LinearPMap.resolvent_comm hlambda hmu
+      A.resolvent_comm lambda mu
     h.smul_left (lambda ^ 2) |>.smul_right (mu ^ 2)
   have hR_one : Commute
       (lambda ^ 2 • LinearPMap.resolvent A lambda)
@@ -100,7 +98,7 @@ theorem yosidaApproximation_apply_eq_smul_resolvent_apply {A : X →ₗ.[𝕜] X
     yosidaApproximation A lambda (x : X) =
       lambda • LinearPMap.resolvent A lambda (A x) := by
   rw [yosidaApproximation_apply_eq_smul_apply_resolvent hlambda]
-  exact congrArg (lambda • ·) (LinearPMap.resolvent_apply_comm hlambda x).symm
+  exact congrArg (lambda • ·) (A.resolvent_apply_comm lambda x).symm
 
 /-- On the domain, normalized resolvents converge to the identity whenever the resolvent
 norm tends to zero along a family of resolvent points. -/
@@ -117,7 +115,7 @@ theorem tendsto_smul_resolvent_apply_of_mem {ι : Type*} {l : Filter ι} {z : ι
   have heq : (fun i => (x : X) + A.resolvent (z i) (A x)) =ᶠ[l]
       (fun i => z i • A.resolvent (z i) (x : X)) := by
     filter_upwards [hres] with i hi
-    rw [(LinearPMap.resolvent_apply_comm hi x).trans
+    rw [(A.resolvent_apply_comm (z i) x).trans
       (LinearPMap.apply_resolvent hi (x : X))]
     abel
   simpa only [add_zero] using (tendsto_const_nhds.add hRzero).congr' heq

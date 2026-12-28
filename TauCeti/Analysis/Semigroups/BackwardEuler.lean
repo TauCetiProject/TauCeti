@@ -117,7 +117,7 @@ theorem isConsistentScheme_smul_resolvent (T : ℝ≥0) :
         (1 / τ) • (S.realOperator τ x - x) =
           τ⁻¹ • (τ⁻¹ • S.generator.resolvent τ⁻¹ x - S.realOperator τ x) := by
       rw [S.resolventFun_of_lt hb hτω, ← S.generator_resolvent_eq hb hτω,
-        LinearPMap.resolvent_apply_comm hres ⟨x, hx'⟩, LinearPMap.apply_resolvent hres x]
+        S.generator.resolvent_apply_comm τ⁻¹ ⟨x, hx'⟩, LinearPMap.apply_resolvent hres x]
       module
     rw [Function.comp_apply, hquot, norm_smul, Real.norm_of_nonneg (by positivity),
       inv_mul_le_iff₀ hτ0'] at hτ

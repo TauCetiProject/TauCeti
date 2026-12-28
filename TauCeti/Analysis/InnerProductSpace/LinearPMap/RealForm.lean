@@ -126,5 +126,5 @@ theorem IsSelfAdjoint.hasCompactResolvent_of_intertwines {𝕜 H K : Type*} [RCL
   refine .of_isCompactOperator_resolvent hcT (IsCompactOperator.of_norm_le_mul_norm
     (T₀ := S.toLinearMap) (T := (T.resolvent c).toLinearMap) (C := |C| * B)
     (hR.comp_clm j) fun y ↦ ?_)
-  have h := hS ⟨T.resolvent c y, LinearPMap.resolvent_mem_domain hcT y⟩
+  have h := hS ⟨T.resolvent c y, T.resolvent_mem_domain c y⟩
   rwa [LinearPMap.smul_sub_apply_resolvent hcT] at h

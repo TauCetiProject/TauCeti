@@ -100,7 +100,7 @@ theorem star_resolvent_generator (α : CStarAction (Multiplicative ℝ) A)
   rw [star_sub, star_smul, ← α.generator_star] at hstar
   have hleft := LinearPMap.resolvent_smul_sub_apply hc
     ⟨star (LinearPMap.resolvent α.generator z a),
-      α.star_mem_generator_domain (LinearPMap.resolvent_mem_domain hmem a)⟩
+      α.star_mem_generator_domain (α.generator.resolvent_mem_domain z a)⟩
   rw [hstar] at hleft
   exact hleft.symm
 

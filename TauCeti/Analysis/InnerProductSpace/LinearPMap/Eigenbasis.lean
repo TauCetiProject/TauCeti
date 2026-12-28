@@ -159,7 +159,7 @@ theorem IsSelfAdjoint.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactReso
     · exact h.finiteDimensional_eigenspace_invOneAddSq hp hμ
   refine hA.isFormalAdjoint.exists_hilbertBasis_forall_apply_eq_smul_of_orthogonalFamily _
     hK.orthogonalFamily_eigenspaces (fun μ ↦ ?_)
-    (fun _ ↦ isInvariant_iff.2 fun x hx ↦ apply_mem_eigenspace_invOneAddSq hp hm x hx)
+    (fun _ ↦ isInvariant_iff.2 fun x hx ↦ apply_mem_eigenspace_invOneAddSq x hx)
     (ContinuousLinearMap.orthogonalComplement_iSup_eigenspaces_eq_bot
       (h.isCompactOperator_invOneAddSq hp) hK)
   rcases eq_or_ne μ 0 with rfl | hμ
@@ -200,7 +200,7 @@ theorem IsSelfAdjoint.exists_hilbertBasis_forall_apply_eq_smul_of_isCompactOpera
   have hker : LinearMap.ker (A.resolvent z : E →ₗ[𝕜] E) = ⊥ := by
     refine LinearMap.ker_eq_bot'.2 fun y hy ↦ ?_
     have h := smul_sub_apply_resolvent hz y
-    have hw : (⟨A.resolvent z y, resolvent_mem_domain hz y⟩ : A.domain) = 0 := Subtype.ext hy
+    have hw : (⟨A.resolvent z y, A.resolvent_mem_domain z y⟩ : A.domain) = 0 := Subtype.ext hy
     rw [hw] at h
     -- Expose the continuous linear map application so `simp` can use the kernel equation.
     change A.resolvent z y = 0 at hy
@@ -216,7 +216,7 @@ theorem IsSelfAdjoint.exists_hilbertBasis_forall_apply_eq_smul_of_isCompactOpera
     rw [_root_.map_sub, map_inv₀,
       hs.conj_eigenvalue_eq_self (Module.End.hasEigenvalue_of_hasEigenvector (hev x)),
       RCLike.conj_eq_iff_im.2 him]
-  set w : A.domain := (nu x)⁻¹ • ⟨A.resolvent z x, resolvent_mem_domain hz x⟩ with hw
+  set w : A.domain := (nu x)⁻¹ • ⟨A.resolvent z x, A.resolvent_mem_domain z x⟩ with hw
   have hwx : (w : E) = b x := by
     rw [hw, Submodule.coe_smul, Submodule.coe_mk, hRx, inv_smul_smul₀ (hnu x), hb]
   refine ⟨hwx ▸ w.property, ?_⟩

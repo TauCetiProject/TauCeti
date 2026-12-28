@@ -45,9 +45,9 @@ theorem resolvent_mem_domainPow_succ (h : lambda ∈ LinearPMap.continuousResolv
   induction n generalizing x with
   | zero =>
       rw [zero_add, LinearPMap.domainPow_one]
-      exact LinearPMap.resolvent_mem_domain h x
+      exact A.resolvent_mem_domain lambda x
   | succ n ih =>
-      refine LinearPMap.mem_domainPow_succ.mpr ⟨LinearPMap.resolvent_mem_domain h x, ?_⟩
+      refine LinearPMap.mem_domainPow_succ.mpr ⟨A.resolvent_mem_domain lambda x, ?_⟩
       rw [LinearPMap.apply_resolvent h x]
       exact sub_mem (Submodule.smul_mem _ lambda (ih (LinearPMap.domainPow_succ_le A n hx))) hx
 

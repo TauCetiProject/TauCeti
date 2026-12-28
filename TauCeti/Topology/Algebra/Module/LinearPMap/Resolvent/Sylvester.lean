@@ -40,7 +40,7 @@ theorem SylvesterEquation.resolvent_comp_sub_comp_resolvent
     A.resolvent z ∘L X - X ∘L B.resolvent z = A.resolvent z ∘L C ∘L B.resolvent z := by
   ext y
   simp only [_root_.sub_apply, ContinuousLinearMap.comp_apply]
-  have hmem : B.resolvent z y ∈ B.domain := resolvent_mem_domain hzB y
+  have hmem : B.resolvent z y ∈ B.domain := B.resolvent_mem_domain z y
   have hXmem : X (B.resolvent z y) ∈ A.domain := hXC.mapsTo_domain ⟨B.resolvent z y, hmem⟩
   have hstep : z • X (B.resolvent z y) - A ⟨X (B.resolvent z y), hXmem⟩ =
       X y - C (B.resolvent z y) := by

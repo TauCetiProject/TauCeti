@@ -394,7 +394,7 @@ theorem CompactProperty.hasCompactResolvent_hodgeLaplacian [CompleteSpace G]
   refine ((compactProperty_id_iff d₀ d₁).1 h).of_isClosed_subset isClosed_closure
     (closure_mono ?_)
   rintro _ ⟨y, hy, rfl⟩
-  let x : (hodgeLaplacian d₀ d₁).domain := ⟨_, resolvent_mem_domain hmem y⟩
+  let x : (hodgeLaplacian d₀ d₁).domain := ⟨_, (hodgeLaplacian d₀ d₁).resolvent_mem_domain (-1) y⟩
   have hx : (x : F) + hodgeLaplacian d₀ d₁ x = -y := by
     have := smul_sub_apply_resolvent hmem y
     rw [neg_one_smul] at this

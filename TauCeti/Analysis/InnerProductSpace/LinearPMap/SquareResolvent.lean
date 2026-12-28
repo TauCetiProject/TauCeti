@@ -63,25 +63,24 @@ variable {𝕜 H : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpac
 
 /-- The resolvent of `A²` at `t ^ 2` takes values in the domain of `A²`. -/
 private theorem resolvent_mem_domainPow_two (hQ : A.domainPow 2 = Q.domain)
-    (hz : t ^ 2 ∈ Q.continuousResolventSet) (y : H) : Q.resolvent (t ^ 2) y ∈ A.domainPow 2 :=
-  hQ.ge (resolvent_mem_domain hz y)
+    (t : 𝕜) (y : H) : Q.resolvent (t ^ 2) y ∈ A.domainPow 2 :=
+  hQ.ge (Q.resolvent_mem_domain (t ^ 2) y)
 
 /-- The linear map `y ↦ A (R(t ^ 2, A²) y)`. -/
-private def applyResolvent (hQ : A.domainPow 2 = Q.domain) (hz : t ^ 2 ∈ Q.continuousResolventSet) :
+private def applyResolvent (hQ : A.domainPow 2 = Q.domain) (t : 𝕜) :
     H →ₗ[𝕜] H :=
   A.toFun.comp ((Q.resolvent (t ^ 2) : H →ₗ[𝕜] H).codRestrict A.domain
-    fun y ↦ A.domainPow_succ_le_domain 1 (resolvent_mem_domainPow_two hQ hz y))
+    fun y ↦ A.domainPow_succ_le_domain 1 (resolvent_mem_domainPow_two hQ t y))
 
-private theorem applyResolvent_apply (hQ : A.domainPow 2 = Q.domain)
-    (hz : t ^ 2 ∈ Q.continuousResolventSet) (y : H) :
-    applyResolvent hQ hz y = A ⟨Q.resolvent (t ^ 2) y,
-      A.domainPow_succ_le_domain 1 (resolvent_mem_domainPow_two hQ hz y)⟩ :=
+private theorem applyResolvent_apply (hQ : A.domainPow 2 = Q.domain) (t : 𝕜) (y : H) :
+    applyResolvent hQ t y = A ⟨Q.resolvent (t ^ 2) y,
+      A.domainPow_succ_le_domain 1 (resolvent_mem_domainPow_two hQ t y)⟩ :=
   (rfl)
 
 /-- `A (R(t ^ 2, A²) y)` lies in the domain of `A`. -/
-private theorem applyResolvent_mem_domain (hQ : A.domainPow 2 = Q.domain)
-    (hz : t ^ 2 ∈ Q.continuousResolventSet) (y : H) : applyResolvent hQ hz y ∈ A.domain :=
-  A.domainPow_succ_le_domain 0 (apply_mem_domainPow (resolvent_mem_domainPow_two hQ hz y))
+private theorem applyResolvent_mem_domain (hQ : A.domainPow 2 = Q.domain) (t : 𝕜) (y : H) :
+    applyResolvent hQ t y ∈ A.domain :=
+  A.domainPow_succ_le_domain 0 (apply_mem_domainPow (resolvent_mem_domainPow_two hQ t y))
 
 variable (hA : A.IsFormalAdjoint A) (hQ : A.domainPow 2 = Q.domain)
   (hAQ : ∀ x (hx : x ∈ A.domainPow 2),
@@ -89,36 +88,36 @@ variable (hA : A.IsFormalAdjoint A) (hQ : A.domainPow 2 = Q.domain)
       A.domainPow_succ_le_domain 0 (apply_mem_domainPow hx)⟩ = Q ⟨x, hQ.le hx⟩)
   (hz : t ^ 2 ∈ Q.continuousResolventSet)
 
-include hAQ in
+include hAQ hz in
 /-- `A (A (R(t ^ 2, A²) y)) = t ^ 2 • R(t ^ 2, A²) y - y`. -/
 private theorem apply_applyResolvent (y : H) :
-    A ⟨applyResolvent hQ hz y, applyResolvent_mem_domain hQ hz y⟩ =
+    A ⟨applyResolvent hQ t y, applyResolvent_mem_domain hQ t y⟩ =
       t ^ 2 • Q.resolvent (t ^ 2) y - y := by
   rw [← apply_resolvent hz y]
-  exact hAQ _ (resolvent_mem_domainPow_two hQ hz y)
+  exact hAQ _ (resolvent_mem_domainPow_two hQ t y)
 
-include hA hAQ in
+include hA hAQ hz in
 /-- The interpolation inequality at `v = R(t ^ 2, A²) y`:
 `‖A v‖ ^ 2 = re ⟪v, A (A v)⟫ ≤ ‖v‖ ‖t ^ 2 • v - y‖`. -/
 private theorem norm_applyResolvent_sq_le (y : H) :
-    ‖applyResolvent hQ hz y‖ ^ 2 ≤
+    ‖applyResolvent hQ t y‖ ^ 2 ≤
       ‖Q.resolvent (t ^ 2) y‖ * ‖t ^ 2 • Q.resolvent (t ^ 2) y - y‖ := by
-  simpa only [← applyResolvent_apply hQ hz y, apply_applyResolvent hQ hAQ hz] using
-    hA.norm_apply_sq_le ⟨_, A.domainPow_succ_le_domain 1 (resolvent_mem_domainPow_two hQ hz y)⟩
-      (applyResolvent_mem_domain hQ hz y)
+  simpa only [← applyResolvent_apply hQ t y, apply_applyResolvent hQ hAQ hz] using
+    hA.norm_apply_sq_le ⟨_, A.domainPow_succ_le_domain 1 (resolvent_mem_domainPow_two hQ t y)⟩
+      (applyResolvent_mem_domain hQ t y)
 
-include hA hAQ in
+include hA hAQ hz in
 /-- The interpolation inequality in square-root form:
 `‖A v‖ ≤ √(‖v‖ ‖t ^ 2 • v - y‖)` for `v = R(t ^ 2, A²) y`. -/
 private theorem norm_applyResolvent_le_sqrt (y : H) :
-    ‖applyResolvent hQ hz y‖ ≤
+    ‖applyResolvent hQ t y‖ ≤
       √(‖Q.resolvent (t ^ 2) y‖ * ‖t ^ 2 • Q.resolvent (t ^ 2) y - y‖) :=
   (Real.le_sqrt (norm_nonneg _) (by positivity)).2 (norm_applyResolvent_sq_le hA hQ hAQ hz y)
 
-include hA hAQ in
+include hA hAQ hz in
 /-- The bound `‖A (R(t ^ 2, A²) y)‖ ≤ C ‖y‖`. -/
 private theorem exists_norm_applyResolvent_le :
-    ∃ C, ∀ y, ‖applyResolvent hQ hz y‖ ≤ C * ‖y‖ := by
+    ∃ C, ∀ y, ‖applyResolvent hQ t y‖ ≤ C * ‖y‖ := by
   set R := Q.resolvent (t ^ 2)
   refine ⟨√(‖R‖ * ‖t ^ 2 • R - 1‖), fun y ↦ ?_⟩
   have hR := R.le_opNorm y
@@ -131,10 +130,10 @@ private theorem exists_norm_applyResolvent_le :
 
 /-- `y ↦ A (R(t ^ 2, A²) y)` as a continuous linear map. -/
 private def applyResolventCLM : H →L[𝕜] H :=
-  (applyResolvent hQ hz).mkContinuousOfExistsBound (exists_norm_applyResolvent_le hA hQ hAQ hz)
+  (applyResolvent hQ t).mkContinuousOfExistsBound (exists_norm_applyResolvent_le hA hQ hAQ hz)
 
 private theorem applyResolventCLM_apply (y : H) :
-    applyResolventCLM hA hQ hAQ hz y = applyResolvent hQ hz y :=
+    applyResolventCLM hA hQ hAQ hz y = applyResolvent hQ t y :=
   LinearMap.mkContinuousOfExistsBound_apply _ _ y
 
 include hAQ hz in
@@ -163,15 +162,15 @@ private theorem isResolventAt :
   set R := Q.resolvent (t ^ 2)
   have hmem (y : H) : (t • R + applyResolventCLM hA hQ hAQ hz) y ∈ A.domain :=
     A.domain.add_mem (A.domain.smul_mem t
-      (A.domainPow_succ_le_domain 1 (resolvent_mem_domainPow_two hQ hz y)))
-      (applyResolvent_mem_domain hQ hz y)
+      (A.domainPow_succ_le_domain 1 (resolvent_mem_domainPow_two hQ t y)))
+      (applyResolvent_mem_domain hQ t y)
   have hright (y : H) :
       t • (t • R + applyResolventCLM hA hQ hAQ hz) y - A ⟨_, hmem y⟩ = y := by
     have hsplit : (⟨_, hmem y⟩ : A.domain) =
-        t • ⟨R y, A.domainPow_succ_le_domain 1 (resolvent_mem_domainPow_two hQ hz y)⟩ +
-          ⟨applyResolvent hQ hz y, applyResolvent_mem_domain hQ hz y⟩ :=
+        t • ⟨R y, A.domainPow_succ_le_domain 1 (resolvent_mem_domainPow_two hQ t y)⟩ +
+          ⟨applyResolvent hQ t y, applyResolvent_mem_domain hQ t y⟩ :=
       Subtype.ext <| by simp [applyResolventCLM_apply]
-    rw [hsplit, LinearPMap.map_add, LinearPMap.map_smul, ← applyResolvent_apply hQ hz,
+    rw [hsplit, LinearPMap.map_add, LinearPMap.map_smul, ← applyResolvent_apply hQ t,
       apply_applyResolvent hQ hAQ hz]
     simp only [FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply,
       applyResolventCLM_apply]
@@ -194,13 +193,13 @@ theorem mem_continuousResolventSet_of_sq_mem_continuousResolventSet :
     t ∈ A.continuousResolventSet :=
   (isResolventAt hA hQ hAQ hz).mem_continuousResolventSet
 
-include hA hAQ in
+include hA hAQ hz in
 /-- **`R(t, A) = (t + A) R(t ^ 2, A²)`.** For a symmetric `A` and a resolvent point `t ^ 2` of its
 square `A²`, `R(t, A) y = t • R(t ^ 2, A²) y + A (R(t ^ 2, A²) y)`. -/
 theorem resolvent_apply_of_sq_mem_continuousResolventSet (y : H) :
     A.resolvent t y = t • Q.resolvent (t ^ 2) y +
       A ⟨Q.resolvent (t ^ 2) y,
-        A.domainPow_succ_le_domain 1 (hQ.ge (resolvent_mem_domain hz y))⟩ := by
+        A.domainPow_succ_le_domain 1 (hQ.ge (Q.resolvent_mem_domain (t ^ 2) y))⟩ := by
   rw [resolvent_eq_of_isResolventAt (isResolventAt hA hQ hAQ hz), FunLike.coe_add,
     FunLike.coe_smul, Pi.add_apply, Pi.smul_apply, applyResolventCLM_apply, applyResolvent_apply]
 
@@ -213,7 +212,7 @@ private theorem isCompactOperator_resolvent [CompleteSpace H] (hQc : Q.HasCompac
     IsCompactOperator (A.resolvent t) := by
   set R := Q.resolvent (t ^ 2)
   have hRc : IsCompactOperator R := hQc.isCompactOperator_resolvent hz
-  have hK : IsCompactOperator (applyResolvent hQ hz) := by
+  have hK : IsCompactOperator (applyResolvent hQ t) := by
     refine hRc.of_norm_le_mul_rpow_mul_rpow (T₀ := (R : H →ₗ[𝕜] H)) (t ^ 2 • R - 1)
       (C := 1) (θ := 1 / 2) (by norm_num) (by norm_num) fun y ↦ ?_
     have h := norm_applyResolvent_le_sqrt hA hQ hAQ hz y

@@ -186,7 +186,7 @@ theorem HasCompactResolvent.isClosed_range (h : A.HasCompactResolvent) :
       rw [← neg_sub, _root_.map_neg, resolvent_smul_sub_apply hl]
     simp [hx]
   · rintro ⟨z, rfl⟩
-    refine ⟨-⟨_, resolvent_mem_domain hl z⟩, ?_⟩
+    refine ⟨-⟨_, A.resolvent_mem_domain lambda z⟩, ?_⟩
     rw [toFun_eq_coe, map_neg, apply_resolvent hl, neg_sub]
     simp
 

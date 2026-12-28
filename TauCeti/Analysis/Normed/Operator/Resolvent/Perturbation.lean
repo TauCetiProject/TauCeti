@@ -101,7 +101,7 @@ theorem _root_.ContinuousLinearMap.norm_resolvent_vadd_le
   have hp := B.mem_continuousResolventSet_vadd h hr hB
   refine ContinuousLinearMap.opNorm_le_bound _ (div_nonneg hrnonneg hden.le) fun y => ?_
   set x : X := ((B : X →ₗ[𝕜] X) +ᵥ A).resolvent lambda y
-  have hmem : x ∈ A.domain := resolvent_mem_domain hp y
+  have hmem : x ∈ A.domain := ((B : X →ₗ[𝕜] X) +ᵥ A).resolvent_mem_domain lambda y
   have hy : lambda • x - (B x + A ⟨x, hmem⟩) = y := by
     have := smul_sub_apply_resolvent hp y
     rwa [LinearPMap.vadd_apply] at this
