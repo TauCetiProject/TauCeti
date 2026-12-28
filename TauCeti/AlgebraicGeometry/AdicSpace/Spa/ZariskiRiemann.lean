@@ -11,6 +11,8 @@ public import TauCeti.RingTheory.Huber.Pair
 public import TauCeti.Topology.Algebra.Valued.Extension
 import TauCeti.AlgebraicGeometry.AdicSpace.Cont.NormedField
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Integral
+import TauCeti.Topology.Homeomorph.IsEmbedding
+import TauCeti.Topology.Homeomorph.SetCongr
 
 /-!
 # Adic spectra of valued fields as Zariski–Riemann spaces
@@ -97,8 +99,9 @@ norm. -/
 @[simp]
 theorem coe_zariskiRiemannHomeomorphSpa
     (u : zariskiRiemann R (ResidueField (NormedField.valuation (K := K)).valuationSubring)) :
-    (zariskiRiemannHomeomorphSpa R u : Spv K) = composite _ u.val :=
-  (rfl)
+    (zariskiRiemannHomeomorphSpa R u : Spv K) = composite _ u.val := by
+  rw [zariskiRiemannHomeomorphSpa, Homeomorph.trans_apply, Homeomorph.setCongr_apply,
+    IsEmbedding.homeomorphImage_apply_coe]
 
 end NormedField
 
@@ -129,8 +132,9 @@ of `L`. -/
 theorem coe_zariskiRiemannHomeomorphSpaOfNormedAlgebra
     (u : zariskiRiemann (ResidueField (NormedField.valuation (K := K)).valuationSubring)
       (ResidueField (NormedField.valuation (K := L)).valuationSubring)) :
-    (zariskiRiemannHomeomorphSpaOfNormedAlgebra K L u : Spv L) = composite _ u.val :=
-  (rfl)
+    (zariskiRiemannHomeomorphSpaOfNormedAlgebra K L u : Spv L) = composite _ u.val := by
+  rw [zariskiRiemannHomeomorphSpaOfNormedAlgebra, Homeomorph.trans_apply, Homeomorph.trans_apply,
+    Homeomorph.setCongr_apply, coe_zariskiRiemannHomeomorphSpa, Homeomorph.setCongr_apply]
 
 /-- **The canonical compactification of a valued field extension is a Jacobson space**: every
 nonempty locally closed subset of `Spa(L, L⁺)` contains a closed point. -/
