@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Basic
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.ParameterScheme.Basic
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.OpenSubgroup
-import TauCeti.FieldTheory.KrullTopology
 import TauCeti.GroupTheory.Index.Map
 import TauCeti.NumberTheory.ClassFieldTheory.Local.Units
 import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Dual

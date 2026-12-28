@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.CommHopfAlgCat
-public import Mathlib.GroupTheory.QuotientGroup.Defs
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 
 /-!
