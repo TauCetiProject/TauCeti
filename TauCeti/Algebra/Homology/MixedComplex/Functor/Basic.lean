@@ -141,6 +141,7 @@ noncomputable def mapExtendNatIso (φ : (F.mapHomologicalComplex _).obj K ≅ L)
     exact mapExtendIso_hom_comp_extendMap_f_comp F φ.hom comm a b
 
 /-- The isomorphism of `b`-complexes underlying `mapExtendNatIso`. -/
+@[simp]
 lemma mapExtendNatIso_hom_hom (φ : (F.mapHomologicalComplex _).obj K ≅ L)
     (comm : ∀ a b, φ.hom.f a ≫ BL a b = F.map (BK a b) ≫ φ.hom.f b) :
     (F.mapExtendNatIso shape_BK BK_BK d_BK_add_BK_d BK_d_zero shape_BL BL_BL d_BL_add_BL_d

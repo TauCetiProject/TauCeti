@@ -80,6 +80,14 @@ def homologyBaseChange (n : ℕ) :
   (HomologicalComplex.homologyMap (chainComplexBaseChangeIso R S A).hom n).hom ∘ₗ
     (chainComplex R A).homologyBaseChange rfl rfl S
 
+/-- `homologyBaseChange` is the canonical base change map on the homology of the normalized
+Hochschild complex, followed by the map induced by `chainComplexBaseChangeIso`. -/
+theorem homologyBaseChange_def (n : ℕ) :
+    homologyBaseChange R S A n =
+      (HomologicalComplex.homologyMap (chainComplexBaseChangeIso R S A).hom n).hom ∘ₗ
+        (chainComplex R A).homologyBaseChange rfl rfl S :=
+  (rfl)
+
 /-- The image of the class of a cycle `z` under the base change map is the class of a cycle whose
 underlying chain is the base change of that of `z`. -/
 private theorem exists_homologyBaseChange_tmul_homologyπ {n : ℕ} (s : S)
@@ -97,7 +105,7 @@ private theorem exists_homologyBaseChange_tmul_homologyπ {n : ℕ} (s : S)
   refine ⟨(chainComplex S (S ⊗[R] A)).moduleCatCyclesMk _ _ rfl
       ((chainComplexBaseChangeIso R S A).hom.d_apply_eq_zero_of_d_apply_eq_zero n _ _
         ((chainComplex R A).extendScalarsTmulCycle S s y).property), ?_, ?_⟩
-  · rw [hz, homologyBaseChange, LinearMap.comp_apply,
+  · rw [hz, homologyBaseChange_def, LinearMap.comp_apply,
       HomologicalComplex.homologyBaseChange_tmul_moduleCatKerHomologyClass]
     exact (HomologicalComplex.homologyMap_moduleCatKerHomologyClass rfl _ _).trans
       (HomologicalComplex.moduleCatKerHomologyClass_apply ..)
@@ -139,7 +147,8 @@ theorem homologyBaseChange_comp_baseChange_homologyMap {A' : Type w} [Ring A'] [
     homologyBaseChange R S A' n ∘ₗ (homologyMap f n).baseChange S =
       homologyMap (Algebra.TensorProduct.map (AlgHom.id S S) f) n ∘ₗ
         homologyBaseChange R S A n := by
-  rw [← hom_homologyMap_chainMap, ← hom_homologyMap_chainMap]
+  rw [homologyBaseChange_def, homologyBaseChange_def, ← hom_homologyMap_chainMap,
+    ← hom_homologyMap_chainMap]
   exact (chainComplex R A).homologyMap_comp_homologyBaseChange_naturality rfl rfl S
     (chainComplexBaseChangeIso_hom_naturality S f)
 
@@ -186,8 +195,8 @@ theorem homologyMap_mixedComplexBaseChangeIso_comp_homologyBaseChange (n : ℕ) 
     (HomologicalComplex.mapExtendIso (ModuleCat.extendScalars (algebraMap R S))
       (chainComplex R A) embeddingDownNatDownInt).hom
     (HomologicalComplex.extendMap (chainComplexBaseChangeIso R S A).hom embeddingDownNatDownInt) i
-  rw [mixedComplexBaseChangeIso_hom_hom, mixedComplexHomologyIso_eq_extendHomologyIso,
-    mixedComplexHomologyIso_eq_extendHomologyIso]
+  rw [homologyBaseChange_def, mixedComplexBaseChangeIso_hom_hom,
+    mixedComplexHomologyIso_eq_extendHomologyIso, mixedComplexHomologyIso_eq_extendHomologyIso]
   -- `(mixedComplex R A).complex` is the extension by zero by definition (`mixedComplex_complex`)
   exact LinearMap.ext fun x ↦ (ConcreteCategory.congr_hom h₃ _).trans <|
     (congrArg _ (LinearMap.congr_fun h₁ x)).trans (ConcreteCategory.congr_hom h₂ _)
@@ -228,7 +237,7 @@ def cyclicHomologyBaseChange (n : ℤ) :
 
 /-- `cyclicHomologyBaseChange` is the canonical base change map on the homology of the cyclic
 complex, followed by the map induced by `cyclicBaseChangeIso`. -/
-theorem cyclicHomologyBaseChange_eq (n : ℤ) :
+theorem cyclicHomologyBaseChange_def (n : ℤ) :
     cyclicHomologyBaseChange R S A n =
       (HomologicalComplex.homologyMap (cyclicBaseChangeIso R S A).hom n).hom ∘ₗ
         (mixedComplex R A).cyclic.homologyBaseChange rfl rfl S :=
@@ -267,8 +276,9 @@ theorem cyclicHomologyBaseChange_comp_baseChange_homologyMap {A' : Type max v w}
         (MixedComplex.cyclicMap (mixedComplexMap f)) n).hom.baseChange S =
       (HomologicalComplex.homologyMap (MixedComplex.cyclicMap
         (mixedComplexMap (Algebra.TensorProduct.map (AlgHom.id S S) f))) n).hom ∘ₗ
-        cyclicHomologyBaseChange R S A n :=
-  (mixedComplex R A).cyclic.homologyMap_comp_homologyBaseChange_naturality rfl rfl S
+        cyclicHomologyBaseChange R S A n := by
+  rw [cyclicHomologyBaseChange_def, cyclicHomologyBaseChange_def]
+  exact (mixedComplex R A).cyclic.homologyMap_comp_homologyBaseChange_naturality rfl rfl S
     (cyclicBaseChangeIso_hom_naturality S f)
 
 /-- The base change maps on normalized Hochschild homology and on cyclic homology are compatible
@@ -282,7 +292,7 @@ theorem cyclicHomologyBaseChange_comp_baseChange_toCyclic (n : ℕ) {i : ℤ} (h
   have h₁ := (mixedComplex R A).complex.homologyMap_comp_homologyBaseChange_naturality (i := i)
     rfl rfl S (map_toCyclic_comp_cyclicBaseChangeIso_hom R S A)
   have h₂ := homologyMap_mixedComplexBaseChangeIso_comp_homologyBaseChange R S A n h
-  rw [cyclicHomologyBaseChange_eq, ModuleCat.hom_comp, ModuleCat.hom_comp,
+  rw [cyclicHomologyBaseChange_def, ModuleCat.hom_comp, ModuleCat.hom_comp,
     LinearMap.baseChange_comp]
   -- the complex underlying `F.mapMixedComplex.obj M` is the image of that of `M` by definition
   -- (`Functor.mapMixedComplex_obj_complex`), so `h₁` and `h₂` compose on elements
