@@ -545,17 +545,9 @@ end RelativeHomology
 
 end CategoryTheory.Functor
 
-/-! ### Isomorphisms on twisted homology and changes of coefficients -/
+/-! ### Isomorphisms on twisted homology and restriction of scalars -/
 
 namespace TauCeti.LocalCoefficientSystem
-
-/-- Whether a map induces an isomorphism on homology with coefficients in `L` depends on `L` only up
-to isomorphism. The form for pairs is `TopPair.isIso_twistedHomologyMap_iff_of_iso`. -/
-theorem isIso_twistedHomologyMap_iff_of_iso {R : Type u} [Ring R] {X Y : TopCat.{v}} (f : X ⟶ Y)
-    {L K : LocalCoefficientSystem.{u, v, max v w} R Y} (e : L ≅ K) (n : ℕ) :
-    IsIso (twistedHomologyMap f L n) ↔ IsIso (twistedHomologyMap f K n) := by
-  rw [← isIso_comp_right_iff _ (twistedHomologyCoefficientMap e.hom n),
-    twistedHomologyMap_naturality f e.hom n, isIso_comp_left_iff]
 
 /-- Whether a map induces an isomorphism on homology with coefficients in a local system of
 `R`-modules can be checked after restricting scalars along a ring homomorphism `S →+* R`, for

@@ -158,16 +158,24 @@ noncomputable def coinvariantsTensorLeftRegularIso :
       refine Eq.trans ?_ (congrArg φ.hom
         (Representation.ofCoinvariantsTprodLeftRegular_mk_tmul_single A.ρ a g 1)).symm
       rw [map_smul, hom_comm_apply]
-    simp only [Iso.trans_hom, Functor.mapIso_hom, Category.assoc, ← h]
-    -- Move `φ` across the braiding.
-    rw [← Functor.map_comp_assoc, ← BraidedCategory.braiding_naturality_right,
+    -- Evaluate `coinvariantsTensor` on `φ`, and move `φ` across the braiding.
+    simp only [Functor.postcompose₂_obj_obj_obj_map, MonoidalCategory.curriedTensor_obj_map,
+      Iso.trans_hom, Functor.mapIso_hom, Category.assoc, ← h]
+    rw [← Functor.map_comp_assoc, BraidedCategory.braiding_naturality_right,
       Functor.map_comp_assoc]
-    rfl
 
 /-- `Rep.coinvariantsTensorLeftRegularIso` sends the class of `r g ⊗ a` to `r g⁻¹ a`. -/
+@[simp]
 theorem coinvariantsTensorLeftRegularIso_hom_app_mk_single_tmul (g : G) (r : k) (a : A) :
     ((coinvariantsTensorLeftRegularIso k G).hom.app A).hom
-      (Representation.Coinvariants.mk _ (MonoidAlgebra.single g r ⊗ₜ[k] a)) = r • A.ρ g⁻¹ a :=
-  Representation.ofCoinvariantsTprodLeftRegular_mk_tmul_single A.ρ a g r
+      (Representation.Coinvariants.mk _ (MonoidAlgebra.single g r ⊗ₜ[k] a)) = r • A.ρ g⁻¹ a := by
+  simp [coinvariantsTensorLeftRegularIso]
+
+/-- The inverse of `Rep.coinvariantsTensorLeftRegularIso` sends `a` to the class of `1 ⊗ a`. -/
+@[simp]
+theorem coinvariantsTensorLeftRegularIso_inv_app_apply (a : A) :
+    ((coinvariantsTensorLeftRegularIso k G).inv.app A).hom a =
+      Representation.Coinvariants.mk _ (MonoidAlgebra.single (1 : G) (1 : k) ⊗ₜ[k] a) := by
+  simp [coinvariantsTensorLeftRegularIso, ← SymmetricCategory.braiding_swap_eq_inv_braiding]
 
 end Rep

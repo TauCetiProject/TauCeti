@@ -68,16 +68,6 @@ namespace TauCeti.TopCat
 
 variable {E E' B : _root_.TopCat.{u}} {p : E ⟶ B} {p' : E' ⟶ B} {f : E ⟶ E'}
 
-/-- The inclusion of a fibre in the part over a subset is natural in maps over the base. -/
-private theorem preimageInclusion_comp_preimageMap (hf : f ≫ p' = p) {S : Set B} {b : B}
-    (hb : b ∈ S) : p.hom.preimageInclusion hb ≫ f.preimageMap hf S =
-      f.preimageMap hf {b} ≫ p'.hom.preimageInclusion hb := by
-  refine ConcreteCategory.hom_ext _ _ fun x ↦ Subtype.ext ?_
-  rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, TopCat.Hom.coe_preimageMap_apply]
-  exact (congrArg f (p.hom.coe_preimageInclusion_apply hb x)).trans
-    ((p'.hom.coe_preimageInclusion_apply hb _).trans
-      (TopCat.Hom.coe_preimageMap_apply f hf {b} x)).symm
-
 /-! ### Base change to a contractible space -/
 
 section Contractible
@@ -158,7 +148,7 @@ theorem isIso_singularHomologyMap_preimageMap_singleton_of_comp_eq (hf : f ≫ p
   have := hil p hp
   have := hil p' hp'
   exact (MorphismProperty.isomorphisms _).of_isIso_comp
-    ((CommSq.mk (preimageInclusion_comp_preimageMap hf hb)).map H).w
+    ((CommSq.mk (f.preimageInclusion_comp_preimageMap hf hb)).map H).w
     ((CommSq.mk hl).map H).w h
 
 end Contractible
@@ -302,7 +292,8 @@ private theorem isIso_singularHomologyMap_preimageMap_singleton_of_cwComplex
   have hnull : ((ContinuousMap.id B).comp ι).Homotopic (.const S b) := by
     refine homotopic_const_of_subsingleton_homotopyGroup (C := S) b ?_ _
     rintro n ⟨j, hj⟩
-    have hn : n + 1 < 2 := by simpa [skeletonLT, Subcomplex.mk'] using hj
+    have hn : n + 1 < 2 := by
+      simpa only [skeletonLT_I, mem_ofPred_eq, Nat.cast_lt] using hj
     exact subsingleton_homotopyGroup_of_lt_two b hn
   obtain ⟨l⟩ := MappingPathFiber.nonempty_lift_iff.2 hnull
   let g : _root_.TopCat.of (MappingPathFiber (ContinuousMap.id B) b) ⟶ B :=
@@ -336,19 +327,17 @@ theorem isIso_singularHomologyMap_preimageMap_singleton [SimplyConnectedSpace B]
   have hg : g.hom.IsWeakHomotopyEquivalence := isWeakHomotopyEquivalence_sigmaCWApproximationMap B
   have : SimplyConnectedSpace (sigmaCWApproximation B) :=
     ((hg.isNConnected 2).simplyConnectedSpace_iff le_rfl).2 inferInstance
-  have e (m : ℕ) := (Arrow.isoMk
-    (@asIso _ _ _ _ _ ((isWeakHomotopyEquivalence_pullbackSnd hp hg).isIso_singularHomologyMap
-      (ModuleCat.of R R) m))
-    (@asIso _ _ _ _ _ ((isWeakHomotopyEquivalence_pullbackSnd hp' hg).isIso_singularHomologyMap
-      (ModuleCat.of R R) m)) (by
-        have := congrArg ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) m).obj
-          (ModuleCat.of R R)).map (_root_.TopCat.pullbackMapOfCompEq_comp_pullbackSnd g hf)
-        rw [Functor.map_comp, Functor.map_comp] at this
-        exact this.symm) :
-    Arrow.mk (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) m).obj
-      (ModuleCat.of R R)).map (_root_.TopCat.pullbackMapOfCompEq g hf)) ≅
-    Arrow.mk (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) m).obj
-      (ModuleCat.of R R)).map f))
+  let H (m : ℕ) := (AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) m).obj
+    (ModuleCat.of R R)
+  have e (m : ℕ) : Arrow.mk ((H m).map (_root_.TopCat.pullbackMapOfCompEq g hf)) ≅
+      Arrow.mk ((H m).map f) :=
+    have h : IsIso ((H m).map (_root_.TopCat.pullbackSnd g p)) :=
+      (isWeakHomotopyEquivalence_pullbackSnd hp hg).isIso_singularHomologyMap _ m
+    have h' : IsIso ((H m).map (_root_.TopCat.pullbackSnd g p')) :=
+      (isWeakHomotopyEquivalence_pullbackSnd hp' hg).isIso_singularHomologyMap _ m
+    Arrow.isoMk (asIso ((H m).map (_root_.TopCat.pullbackSnd g p)))
+      (asIso ((H m).map (_root_.TopCat.pullbackSnd g p')))
+      ((CommSq.mk (_root_.TopCat.pullbackMapOfCompEq_comp_pullbackSnd g hf)).map (H m)).w.symm
   have := isIso_singularHomologyMap_preimageMap_singleton_of_cwComplex
     (mem_serreFibrations_pullbackFst hp g) (mem_serreFibrations_pullbackFst hp' g) R
     (_root_.TopCat.pullbackMapOfCompEq_comp_pullbackFst g hf) k

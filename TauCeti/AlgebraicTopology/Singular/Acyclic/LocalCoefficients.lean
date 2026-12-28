@@ -101,15 +101,6 @@ theorem isAcyclicMap_iff_isIso_singularHomologyMap [SimplyConnectedSpace Y] (f :
   exact (MappingPathFiber.endpointHomeomorph f y).toHomotopyEquiv.isAcyclicSpace_iff.2
     ((ContinuousMap.isAcyclicSpace_iff_of_isIso_singularHomologyMap _ key).2 inferInstance)
 
-/-- A map is an integral homology isomorphism exactly when it induces a quasi-isomorphism of
-singular chains. -/
-private theorem isIso_singularHomologyMap_iff_quasiIso {X Y : TopCat.{u}} (f : X ⟶ Y) :
-    (∀ n, IsIso (((singularHomologyFunctor (ModuleCat.{u} (ULift.{u} ℤ)) n).obj
-      (ModuleCat.of (ULift.{u} ℤ) (ULift.{u} ℤ))).map f)) ↔
-      QuasiIso ((singularChains (ULift.{u} ℤ)).map f) :=
-  -- Singular homology is by definition the homology of the singular chain complex.
-  (quasiIso_iff _).trans (forall_congr' fun n ↦ quasiIsoAt_iff_isIso_homologyMap _ n) |>.symm
-
 /-- The characterization of acyclic maps by local coefficients over a path-connected CW complex, by
 passage to the universal cover. -/
 private theorem isAcyclicMap_iff_isIso_twistedHomologyMap_of_cwComplex {X Y : TopCat.{u}}
@@ -133,7 +124,9 @@ private theorem isAcyclicMap_iff_isIso_twistedHomologyMap_of_cwComplex {X Y : To
       ((CommSq.isHomotopyCartesian_iff _).1 (hsq.flip.isHomotopyCartesian_of_bot
         (IsCoveringMap.mem_serreFibrations hq.isCoveringMap)))
       fun y ↦ let ⟨z, hz⟩ := hq.surjective y; ⟨z, by rw [← hz]⟩
-  rw [← hac, isAcyclicMap_iff_isIso_singularHomologyMap, isIso_singularHomologyMap_iff_quasiIso]
+  rw [← hac, isAcyclicMap_iff_isIso_singularHomologyMap]
+  -- In terms of singular chains, `f'` is a homology isomorphism when it is a quasi-isomorphism.
+  refine (quasiIso_singularChains_map_iff (ULift.{u} ℤ) f').symm.trans ?_
   refine ⟨fun h L n ↦ ?_, fun h ↦ ?_⟩
   · have := hp.quasiIso_twistedChainComplexMap hq (ULift.{u} ℤ) f' hf' f hsq.w.symm
       ((monodromyFunctor (ULift.{u} ℤ) Y y₀).obj L) h
