@@ -51,6 +51,7 @@ theorem Dominates.randomTranspositionEigenvalue_le (h : μ.Dominates ν) :
   · exact (strictlyDominates_iff.mpr ⟨h, hne⟩).randomTranspositionEigenvalue_lt.le
 
 /-- Conjugating the partition reflects the eigenvalue about the holding probability. -/
+@[simp]
 theorem randomTranspositionEigenvalue_conjugate (μ : n.Partition) :
     randomTranspositionEigenvalue μ.conjugate = 2 / n - randomTranspositionEigenvalue μ := by
   rw [randomTranspositionEigenvalue_def,
@@ -58,6 +59,10 @@ theorem randomTranspositionEigenvalue_conjugate (μ : n.Partition) :
   simp only [cellContent_swap, Finset.sum_neg_distrib, Int.cast_neg]
   simp only [div_eq_mul_inv]
   ring
+
+end Nat.Partition
+
+namespace TauCeti.Probability
 
 /-- The eigenvalue of the standard representation of the symmetric group. -/
 @[simp]
@@ -70,6 +75,12 @@ theorem randomTranspositionEigenvalue_singletonSecondRow (m : ℕ) :
   simp [List.getD, Nat.cast_choose_two]
   field_simp
   ring
+
+end TauCeti.Probability
+
+namespace Nat.Partition
+
+variable {n : ℕ} {μ : n.Partition}
 
 /-- The lower bound attained by the sign representation for a nonempty deck. -/
 theorem le_randomTranspositionEigenvalue (μ : n.Partition) :
