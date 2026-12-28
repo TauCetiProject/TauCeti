@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.MvPolynomial.Quotient.Polystable
 public import Mathlib.RingTheory.Spectrum.Prime.Basic
-import TauCeti.RingTheory.Localization.AtPrime.Hypersurface
+import TauCeti.RingTheory.Localization.AtPrime.Quotient
 import TauCeti.RingTheory.MvPolynomial.OrderAt
 import TauCeti.RingTheory.MvPolynomial.Quotient.Basic
 
