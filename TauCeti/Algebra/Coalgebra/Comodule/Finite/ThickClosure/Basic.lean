@@ -28,8 +28,8 @@ under tensor products and contains `U` and the unit. It contains the class
 `TauCeti.tensorPowRetractHull U` of the direct summands of finite sums of tensor powers, and it can
 be larger when representations are not completely reducible. The duals of `U` are not used.
 
-The criterion `CategoryTheory.ObjectProperty.IsLinearlySplitThick.prop_of_exact_diagonals` applies to
-a family of comodules which is connected by long exact sequences, such as the products of the
+The criterion `CategoryTheory.ObjectProperty.IsLinearlySplitThick.prop_of_exact_diagonals` applies
+to a family of comodules which is connected by long exact sequences, such as the products of the
 symmetric and exterior powers of a comodule in the Koszul complex.
 
 ## Main definitions

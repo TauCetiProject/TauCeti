@@ -60,18 +60,29 @@ private theorem range_incl (m k : ℕ) : LinearMap.range (incl R V m k) =
 private theorem rTensor_proj_incl {m k : ℕ} (y : homogeneousSubmodule R V m ⊗[R] ⋀[R]^k V) :
     (GradedAlgebra.proj (homogeneousSubmodule R V) m).rTensor _ (incl R V m k y) =
       incl R V m k y := by
-  rw [GradedAlgebra.proj_eq_homogeneousComponent,
-    ← DirectSum.mem_decomposeTensor_iff_rTensor_homogeneousComponent, ← range_incl]
-  exact LinearMap.mem_range_self _ y
+  have h : GradedAlgebra.proj (homogeneousSubmodule R V) m ∘ₗ (homogeneousSubmodule R V m).subtype =
+      (homogeneousSubmodule R V m).subtype := by
+    ext
+    simp
+  rw [← LinearMap.rTensor_comp_apply, h]
+
+private theorem rTensor_proj_mem_range_incl (m k : ℕ) (z : SymmetricAlgebra R V ⊗[R] ⋀[R]^k V) :
+    (GradedAlgebra.proj (homogeneousSubmodule R V) m).rTensor _ z ∈
+      LinearMap.range (incl R V m k) := by
+  have h : GradedAlgebra.proj (homogeneousSubmodule R V) m =
+      homogeneousComponent (homogeneousSubmodule R V) m := by
+    ext
+    simp
+  rw [h, range_incl]
+  exact DirectSum.rTensor_homogeneousComponent_mem_decomposeTensor _ z
 
 private theorem koszulDifferential_incl_mem (m k : ℕ)
     (y : homogeneousSubmodule R V m ⊗[R] ⋀[R]^(k + 1) V) :
     (SymmetricAlgebra.ι R V).baseChangeKoszulDifferential k (incl R V m (k + 1) y) ∈
       LinearMap.range (incl R V (m + 1) k) := by
-  rw [range_incl, DirectSum.mem_decomposeTensor_iff_rTensor_homogeneousComponent,
-    ← GradedAlgebra.proj_eq_homogeneousComponent,
-    LinearMap.rTensor_proj_baseChangeKoszulDifferential (𝒜 := homogeneousSubmodule R V) (d := 1) _
-      (ι_mem_homogeneousSubmodule R V), rTensor_proj_incl]
+  rw [← rTensor_proj_incl, ← LinearMap.rTensor_proj_baseChangeKoszulDifferential (d := 1) _
+    (ι_mem_homogeneousSubmodule R V)]
+  exact rTensor_proj_mem_range_incl (m + 1) k _
 
 variable (R V) in
 /-- The component `Symᵐ V ⊗ ⋀ᵏ⁺¹ V → Symᵐ⁺¹ V ⊗ ⋀ᵏ V` of the Koszul differential of `Sym V`. -/
@@ -127,11 +138,9 @@ theorem exact_symmetricPowerKoszulDifferential (m k : ℕ) :
     exact_baseChangeKoszulDifferential_symmetricAlgebra k] at hy
   obtain ⟨x, hx⟩ := hy
   -- The component of degree `m` of a primitive is again a primitive.
-  obtain ⟨z, hz⟩ := (range_incl (R := R) (V := V) m (k + 2)).ge
-    (DirectSum.rTensor_homogeneousComponent_mem_decomposeTensor _ x)
+  obtain ⟨z, hz⟩ := rTensor_proj_mem_range_incl m (k + 2) x
   refine ⟨z, incl_injective _ _ ?_⟩
   rw [subtype_rTensor_symmetricPowerKoszulDifferential, hz,
-    ← GradedAlgebra.proj_eq_homogeneousComponent,
     ← LinearMap.rTensor_proj_baseChangeKoszulDifferential (d := 1) _
       (ι_mem_homogeneousSubmodule R V), hx, rTensor_proj_incl]
 

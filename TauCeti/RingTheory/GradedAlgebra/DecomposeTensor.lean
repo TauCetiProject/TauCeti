@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.DirectSum.Internal
+public import Mathlib.Algebra.GradedMonoid
 public import Mathlib.LinearAlgebra.TensorProduct.Decomposition
-public import Mathlib.RingTheory.GradedAlgebra.Basic
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import TauCeti.Algebra.DirectSum.Component
 
@@ -31,8 +32,6 @@ generators of degree one into the degree-one piece preserves every degree.
 * `TauCeti.DirectSum.mem_decomposeTensor_iff_rTensor_homogeneousComponent`: for a decomposition `𝒜`
   of `A`, the `i`-th piece consists of the elements fixed by the projection of `A` to `𝒜 i`,
   tensored with `H`.
-* `TauCeti.GradedAlgebra.proj_eq_homogeneousComponent`: for a graded algebra, this projection is
-  `GradedAlgebra.proj`.
 * `TauCeti.DirectSum.decomposeTensor.gradedOne` and
   `TauCeti.DirectSum.decomposeTensor.gradedMul`: tensoring preserves the unit and multiplication
   grading separately, without requiring a decomposition into a direct sum; the multiplicative
@@ -50,14 +49,6 @@ public section
 open scoped TensorProduct
 
 open DirectSum
-
-/-- The projection of a graded algebra to one of its pieces is the projection for the underlying
-decomposition of the module. -/
-theorem TauCeti.GradedAlgebra.proj_eq_homogeneousComponent {ι R A : Type*} [DecidableEq ι]
-    [AddMonoid ι] [CommSemiring R] [Semiring A] [Algebra R A] (𝒜 : ι → Submodule R A)
-    [GradedAlgebra 𝒜] (i : ι) : GradedAlgebra.proj 𝒜 i = homogeneousComponent 𝒜 i := by
-  ext
-  simp
 
 namespace TauCeti.DirectSum
 

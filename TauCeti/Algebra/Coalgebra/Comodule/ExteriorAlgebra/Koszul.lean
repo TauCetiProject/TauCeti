@@ -149,6 +149,23 @@ private theorem rTensor_coact_of_recurrence (hA : IsRightComoduleAlgebra ρ) (�
       _ = coact (R := R) (C := H) (E (a ⊗ₜ ExteriorAlgebra.wedgeLeft (w 0) n x)) := by
         simp only [hE, map_sub, tensor_coact, tensorCoact_tmul]
 
+/-- If `D : A ⊗ ⋀ⁿ⁺¹ V → A ⊗ ⋀ⁿ V` is equivariant, then so is `v ⊗ y ↦ v ∧ D y`. -/
+private theorem rTensor_wedgeRight_comp_lTensor {n : ℕ}
+    {D : A ⊗[R] ⋀[R]^(n + 1) V →ₗ[R] A ⊗[R] ⋀[R]^n V}
+    (hD : ∀ y, D.rTensor H (coact (R := R) (C := H) y) = coact (R := R) (C := H) (D y))
+    (v : V) (y : A ⊗[R] ⋀[R]^(n + 1) V) :
+    (wedgeRight R V A n ∘ₗ D.lTensor V).rTensor H
+        (tensorCombine (coact (R := R) (C := H) v ⊗ₜ coact (R := R) (C := H) y)) =
+      coact (R := R) (C := H) ((wedgeRight R V A n ∘ₗ D.lTensor V) (v ⊗ₜ y)) := by
+  have h : (D.lTensor V).rTensor H
+        (tensorCombine (coact (R := R) (C := H) v ⊗ₜ coact (R := R) (C := H) y)) =
+      tensorCombine (coact (R := R) (C := H) v ⊗ₜ D.rTensor H (coact (R := R) (C := H) y)) := by
+    simpa [LinearMap.lTensor_def, LinearMap.rTensor_def] using LinearMap.congr_fun
+      (tensorCombine_natural (C := H) (LinearMap.id (R := R) (M := V)) D)
+      (coact (R := R) (C := H) v ⊗ₜ coact (R := R) (C := H) y)
+  rw [LinearMap.rTensor_comp_apply, h, hD, ← coact_wedgeRight, LinearMap.comp_apply,
+    LinearMap.lTensor_tmul]
+
 /-- The Koszul differential `A ⊗ ⋀ᵏ⁺¹ V → A ⊗ ⋀ᵏ V` of a comodule morphism `ℓ : V → A` to a
 commutative comodule algebra, as a comodule morphism. -/
 noncomputable def Hom.koszulDifferential (hA : IsRightComoduleAlgebra ρ) (ℓ : Hom R H V A) (k : ℕ) :
@@ -164,19 +181,8 @@ noncomputable def Hom.koszulDifferential (hA : IsRightComoduleAlgebra ρ) (ℓ :
     | succ k ih =>
       refine rTensor_coact_of_recurrence hA ℓ (F := wedgeRight R V A k ∘ₗ
           ((ℓ.toLinearMap.baseChangeKoszulDifferential k).restrictScalars R).lTensor V)
-        (fun a v x ↦ ?_) (fun v y ↦ ?_)
-      · simp [LinearMap.baseChangeKoszulDifferential_succ_tmul_wedgeLeft, wedgeRight]
-      · have h := LinearMap.congr_fun (tensorCombine_natural (C := H)
-          (LinearMap.id (R := R) (M := V))
-          ((ℓ.toLinearMap.baseChangeKoszulDifferential k).restrictScalars R))
-          (coact (R := R) (C := H) v ⊗ₜ coact (R := R) (C := H) y)
-        have hy := ih y
-        simp only [LinearMap.comp_apply, TensorProduct.map_tmul, TensorProduct.map_id,
-          LinearMap.id_apply] at h hy
-        rw [LinearMap.rTensor_comp_apply, LinearMap.comp_apply, LinearMap.lTensor_tmul,
-          coact_wedgeRight, LinearMap.lTensor_def]
-        simp only [LinearMap.rTensor_def]
-        rw [h, hy]
+        (fun a v x ↦ ?_) (rTensor_wedgeRight_comp_lTensor ih)
+      simp [LinearMap.baseChangeKoszulDifferential_succ_tmul_wedgeLeft, wedgeRight]
 
 @[simp]
 theorem Hom.koszulDifferential_toLinearMap (hA : IsRightComoduleAlgebra ρ) (ℓ : Hom R H V A)
@@ -216,17 +222,20 @@ noncomputable def Hom.symmetricPowerKoszulDifferential (m k : ℕ) :
   toLinearMap := SymmetricAlgebra.symmetricPowerKoszulDifferential R V m k
   map_coact := by
     let i (m k : ℕ) := tensorMap (symmetricPowerSubtype R H V m) (Hom.id R H (⋀[R]^k V))
-    let D := koszulDifferential (isRightComoduleAlgebra_symmetricAlgebra R H V)
-      (symmetricAlgebraι R H V) k
-    refine map_coact_of_comp_eq (D.comp (i m (k + 1))) (i (m + 1) k) ?_ ?_
+    have hi (m k : ℕ) : (i m k).toLinearMap =
+        (SymmetricAlgebra.homogeneousSubmodule R V m).subtype.rTensor (⋀[R]^k V) := by
+      rw [tensorMap_toLinearMap, symmetricPowerSubtype_toLinearMap, id_toLinearMap,
+        LinearMap.rTensor_def]
+    refine map_coact_of_comp_eq ((koszulDifferential (isRightComoduleAlgebra_symmetricAlgebra R H V)
+      (symmetricAlgebraι R H V) k).comp (i m (k + 1))) (i (m + 1) k) ?_ ?_
     · -- The projection to the degree `m + 1` of `Sym V` is a retraction.
-      exact LinearMap.injective_of_comp_eq_id _
-        (((homogeneousProj (SymmetricAlgebra.homogeneousSubmodule R V) (m + 1)).rTensor
-          (⋀[R]^k V)).rTensor H)
-        (by ext; simp [i])
-    · exact LinearMap.ext fun y ↦ by
-        simpa [D, i, LinearMap.rTensor_def] using
-          SymmetricAlgebra.subtype_rTensor_symmetricPowerKoszulDifferential m k y
+      refine LinearMap.injective_of_comp_eq_id _ (((homogeneousProj
+        (SymmetricAlgebra.homogeneousSubmodule R V) (m + 1)).rTensor (⋀[R]^k V)).rTensor H) ?_
+      rw [hi, ← LinearMap.rTensor_comp, ← LinearMap.rTensor_comp, homogeneousProj_comp_subtype,
+        LinearMap.rTensor_id, LinearMap.rTensor_id]
+    · rw [comp_toLinearMap, hi, hi, koszulDifferential_toLinearMap, symmetricAlgebraι_toLinearMap]
+      exact LinearMap.ext
+        (SymmetricAlgebra.subtype_rTensor_symmetricPowerKoszulDifferential m k)
 
 @[simp]
 theorem Hom.symmetricPowerKoszulDifferential_toLinearMap (m k : ℕ) :

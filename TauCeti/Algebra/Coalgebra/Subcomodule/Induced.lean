@@ -60,6 +60,9 @@ variable (N : Subcomodule R C M)
 
 It is the unique lift of the ambient coaction along `N ⊗ C → M ⊗ C`. -/
 noncomputable def inducedCoact : N →ₗ[R] N ⊗[R] C :=
+  -- Here and below, `N` and `N.toSubmodule` have by definition the same elements, the same module
+  -- structure and the same inclusion into `M`. Also by definition, `N.coact_mem` is stated with
+  -- `TensorProduct.map _ id`, which is `LinearMap.rTensor` (`LinearMap.rTensor_def`).
   Comodule.ofSubmoduleCoact N.toSubmodule
     (Module.Flat.rTensor_preserves_injective_linearMap _ Subtype.val_injective)
     fun _ ↦ N.coact_mem
