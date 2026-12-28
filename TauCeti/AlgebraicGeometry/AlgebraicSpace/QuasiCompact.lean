@@ -226,7 +226,8 @@ theorem of_comp {f : F ⟶ G} {g : G ⟶ H} (hfg : QuasiCompactSpace (f ≫ g))
     hH.exists_etaleAtlas_pullback hF ⟨T, 𝟙 _, .of_isIso _⟩ _ t
 
 /-- Let `F` have an étale atlas, for instance be an algebraic space, and let its space of points
-`|F|` be quasi-compact. Then every morphism from `F` to a quasi-separated scheme is quasi-compact. -/
+`|F|` be quasi-compact. Then every morphism from `F` to a quasi-separated scheme is
+quasi-compact. -/
 theorem of_compactSpace [CompactSpace (pointSet F)]
     (hF : ∃ (U : Scheme.{u}) (a : yoneda.obj U ⟶ F), EtaleAtlas a) {S : Scheme.{u}}
     [QuasiSeparatedSpace S] (f : F ⟶ yoneda.obj S) : QuasiCompactSpace f := by
