@@ -55,7 +55,7 @@ moment separation, the interpolation property determines `ζ_p` among pseudo-mea
   every unit `u` of infinite order.
 * `AbstractMeasure.eq_kubotaLeopoldtPseudomeasure_of_dirac_sub_one_smul`: a pseudo-measure
   satisfying the clearing equation at one unit of infinite order is `ζ_p`.
-* `AbstractMeasure.extendedPseudoCharacterEval_kubotaLeopoldtPseudomeasure`: the value at a
+* `ContinuousMonoidHom.extendedPseudoCharacterEval_kubotaLeopoldtPseudomeasure`: the value at a
   nontrivial character `χ` with values in a complete ultrametric field is `λ_u(χ) / (χ u - 1)`.
 * `AbstractMeasure.unitCharacterEval_unitsPowCharacter_kubotaLeopoldtPseudomeasure`,
   `AbstractMeasure.kubotaLeopoldtPseudomeasure_interpolation`: the positive moments, as rational
@@ -63,7 +63,7 @@ moment separation, the interpolation property determines `ζ_p` among pseudo-mea
 * `AbstractMeasure.eq_kubotaLeopoldtPseudomeasure_of_moments`: uniqueness from the positive
   moments.
 * `AbstractMeasure.dirac_neg_one_smul_kubotaLeopoldtPseudomeasure`: `δ_(-1) ζ_p = ζ_p`.
-* `AbstractMeasure.extendedPseudoCharacterEval_kubotaLeopoldtPseudomeasure_eq_zero`: `ζ_p`
+* `ContinuousMonoidHom.extendedPseudoCharacterEval_kubotaLeopoldtPseudomeasure_eq_zero`: `ζ_p`
   vanishes at every character with `χ (-1) ≠ 1`.
 
 ## References
@@ -170,25 +170,6 @@ theorem eq_kubotaLeopoldtPseudomeasure_of_dirac_sub_one_smul {z : unitsPseudomea
   refine Subtype.ext ?_
   rw [coe_kubotaLeopoldtPseudomeasure_eq_mk' hu, IsLocalization.eq_mk'_iff_mul_eq, mul_comm, hz]
 
-/-- **Evaluation at a nontrivial character**: for a nontrivial continuous character `χ` of `ℤ_pˣ`
-with values in a complete ultrametric field `K` (for example a finite extension of `ℚ_p`), a
-coefficient map `j : ℤ_p → K` into the unit ball, and a unit `u` with `χ u ≠ 1`, the value of
-`ζ_p` at `χ` is `λ_u(χ) / (χ u - 1)`. -/
-theorem extendedPseudoCharacterEval_kubotaLeopoldtPseudomeasure {K : Type*} [NormedField K]
-    [CompleteSpace K] [IsUltrametricDist K] (χ : ℤ_[p]ˣ →ₜ* K) (j : ℤ_[p] →+* K)
-    (hj : ∀ a, ‖j a‖ ≤ 1) (hχ : χ ≠ 1) {u : ℤ_[p]ˣ} (hu : χ u ≠ 1) :
-    χ.extendedPseudoCharacterEval j hj _ hχ (kubotaLeopoldtPseudomeasure p) =
-      χ.extendedCharacterRingHom j hj (padicIntrinsicNumerator u) / (χ u - 1) := by
-  rw [extendedPseudoCharacterEval_eq_div χ j hj _ hχ hu, numerator_kubotaLeopoldtPseudomeasure]
-
-/-- The cleared form of the evaluation, valid at every unit `u`: `(χ u - 1) ζ_p(χ) = λ_u(χ)`. -/
-theorem sub_one_mul_extendedPseudoCharacterEval_kubotaLeopoldtPseudomeasure {K : Type*}
-    [NormedField K] [CompleteSpace K] [IsUltrametricDist K] (χ : ℤ_[p]ˣ →ₜ* K)
-    (j : ℤ_[p] →+* K) (hj : ∀ a, ‖j a‖ ≤ 1) (hχ : χ ≠ 1) (u : ℤ_[p]ˣ) :
-    (χ u - 1) * χ.extendedPseudoCharacterEval j hj _ hχ (kubotaLeopoldtPseudomeasure p) =
-      χ.extendedCharacterRingHom j hj (padicIntrinsicNumerator u) := by
-  rw [extendedPseudoCharacterEval_spec, numerator_kubotaLeopoldtPseudomeasure]
-
 /-- **The positive moments of the zeta pseudo-measure**: in `ℚ_p`,
 `∫ x ^ (k + 1) dζ_p = (1 - p ^ k) (-B_(k+1) / (k + 1))`, the value at `-k` of the Riemann zeta
 function with its Euler factor at `p` removed
@@ -198,13 +179,11 @@ theorem unitCharacterEval_unitsPowCharacter_kubotaLeopoldtPseudomeasure (k : ℕ
     (unitsPowCharacter p (k + 1)).unitCharacterEval (unitsPowCharacter_ne_one k.succ_pos)
         (kubotaLeopoldtPseudomeasure p) =
       (1 - (p : ℚ_[p]) ^ k) * ((-(bernoulli (k + 1) / (k + 1)) : ℚ) : ℚ_[p]) := by
-  -- Clear the denominator with the unit `a = 1 + p`, whose smoothing factor
-  -- `(1 + p) ^ (k + 1) - 1` is nonzero.
-  obtain ⟨a, ha, -⟩ := exists_val_eq_one_add_dirac_sub_one_mem_nonZeroDivisors (p := p)
+  -- Clear the denominator with a unit `a` such that `a ^ (k + 1) ≠ 1`.
+  obtain ⟨a, ha⟩ := DFunLike.ne_iff.1 (unitsPowCharacter_ne_one (p := p) k.succ_pos)
   have hne : ((a : ℤ_[p]) : ℚ_[p]) ^ (k + 1) - 1 ≠ 0 := by
-    rw [show ((a : ℤ_[p]) : ℚ_[p]) = ((1 + p : ℕ) : ℚ_[p]) by simp [ha], ← Nat.cast_pow,
-      sub_ne_zero, Nat.cast_ne_one]
-    exact (Nat.one_lt_pow k.succ_ne_zero (by have := (Fact.out : p.Prime).pos; omega)).ne'
+    rw [unitsPowCharacter_apply, FunLike.coe_one, Pi.one_apply] at ha
+    exact sub_ne_zero.2 fun h ↦ ha (PadicInt.ext (by simpa using h))
   have h := unitCharacterEval_spec _ (unitsPowCharacter_ne_one k.succ_pos) a
     (kubotaLeopoldtPseudomeasure p)
   rw [numerator_kubotaLeopoldtPseudomeasure, ordinaryMoment_padicIntrinsicNumerator,
@@ -254,6 +233,31 @@ theorem dirac_neg_one_smul_kubotaLeopoldtPseudomeasure :
   rwa [padicIntrinsicNumerator_neg_one, map_zero, sub_smul (M := unitsPseudomeasures p), one_smul,
     sub_eq_zero] at h
 
+end AbstractMeasure
+
+open AbstractMeasure
+
+namespace ContinuousMonoidHom
+
+/-- **Evaluation at a nontrivial character**: for a nontrivial continuous character `χ` of `ℤ_pˣ`
+with values in a complete ultrametric field `K` (for example a finite extension of `ℚ_p`), a
+coefficient map `j : ℤ_p → K` into the unit ball, and a unit `u` with `χ u ≠ 1`, the value of
+`ζ_p` at `χ` is `λ_u(χ) / (χ u - 1)`. -/
+theorem extendedPseudoCharacterEval_kubotaLeopoldtPseudomeasure {K : Type*} [NormedField K]
+    [CompleteSpace K] [IsUltrametricDist K] (χ : ℤ_[p]ˣ →ₜ* K) (j : ℤ_[p] →+* K)
+    (hj : ∀ a, ‖j a‖ ≤ 1) (hχ : χ ≠ 1) {u : ℤ_[p]ˣ} (hu : χ u ≠ 1) :
+    χ.extendedPseudoCharacterEval j hj _ hχ (kubotaLeopoldtPseudomeasure p) =
+      χ.extendedCharacterRingHom j hj (padicIntrinsicNumerator u) / (χ u - 1) := by
+  rw [extendedPseudoCharacterEval_eq_div χ j hj _ hχ hu, numerator_kubotaLeopoldtPseudomeasure]
+
+/-- The cleared form of the evaluation, valid at every unit `u`: `(χ u - 1) ζ_p(χ) = λ_u(χ)`. -/
+theorem sub_one_mul_extendedPseudoCharacterEval_kubotaLeopoldtPseudomeasure {K : Type*}
+    [NormedField K] [CompleteSpace K] [IsUltrametricDist K] (χ : ℤ_[p]ˣ →ₜ* K)
+    (j : ℤ_[p] →+* K) (hj : ∀ a, ‖j a‖ ≤ 1) (hχ : χ ≠ 1) (u : ℤ_[p]ˣ) :
+    (χ u - 1) * χ.extendedPseudoCharacterEval j hj _ hχ (kubotaLeopoldtPseudomeasure p) =
+      χ.extendedCharacterRingHom j hj (padicIntrinsicNumerator u) := by
+  rw [extendedPseudoCharacterEval_spec, numerator_kubotaLeopoldtPseudomeasure]
+
 /-- **Vanishing at odd characters**: if a continuous character `χ` of `ℤ_pˣ` with values in a
 complete ultrametric field `K` has `χ (-1) ≠ 1`, that is `χ (-1) = -1`, then `ζ_p(χ) = 0`. -/
 theorem extendedPseudoCharacterEval_kubotaLeopoldtPseudomeasure_eq_zero {K : Type*}
@@ -263,11 +267,9 @@ theorem extendedPseudoCharacterEval_kubotaLeopoldtPseudomeasure_eq_zero {K : Typ
   rw [extendedPseudoCharacterEval_kubotaLeopoldtPseudomeasure χ j hj hχ h,
     padicIntrinsicNumerator_neg_one, map_zero, zero_div]
 
-end AbstractMeasure
+end ContinuousMonoidHom
 
 /-! ### Examples -/
-
-open AbstractMeasure
 
 /-- At `p = 3` the second moment of `ζ_3` is `(1 - 3) ζ(-1) = 1/6`; it is `λ_2(x²) = 1/2` divided by
 the smoothing factor `2² - 1 = 3`. -/
@@ -305,6 +307,6 @@ example : (unitsPowCharacter p 3).unitCharacterEval (unitsPowCharacter_ne_one (b
 example (χ : ℤ_[2]ˣ →ₜ* ℚ_[2]) (hχ : χ ≠ 1) (hneg : χ (-1) = -1) :
     χ.extendedPseudoCharacterEval PadicInt.Coe.ringHom PadicInt.norm_coe_ringHom_le_one _ hχ
       (kubotaLeopoldtPseudomeasure 2) = 0 :=
-  extendedPseudoCharacterEval_kubotaLeopoldtPseudomeasure_eq_zero χ _ _ hχ <| by
+  χ.extendedPseudoCharacterEval_kubotaLeopoldtPseudomeasure_eq_zero _ _ hχ <| by
     rw [hneg]
     norm_num
