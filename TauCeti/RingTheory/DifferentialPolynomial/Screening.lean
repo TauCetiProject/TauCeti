@@ -54,6 +54,8 @@ elements generate all differential polynomials.
 * `TauCeti.DifferentialPolynomial.kerSubalgebra_screening`: the kernel of the screening derivation.
 * `TauCeti.DifferentialPolynomial.lift_screeningKerGen_injective`: the generators of the kernel and
   their derivatives are algebraically independent.
+* `TauCeti.DifferentialPolynomial.lift_sq_sub_deriv_injective`: so are the elements `yⱼ² - yⱼ'` and
+  their derivatives, without any assumption on `k`.
 
 ## References
 
@@ -169,11 +171,9 @@ variable {A i} in
 values `A j i` on the indeterminates. -/
 theorem eq_screening {S : Derivation k (DifferentialPolynomial k ι) (DifferentialPolynomial k ι)}
     (hX : ∀ j, S (X (j, 0)) = C (A j i))
-    (hS : ∀ P, S (deriv k ι P) = chargeDeriv k i (S P)) : S = screening A i := by
-  refine MvPolynomial.derivation_ext fun ⟨j, n⟩ ↦ ?_
-  induction n with
-  | zero => rw [hX, screening_X_zero]
-  | succ n ih => rw [← deriv_X (j, n), hS, ih, screening_deriv]
+    (hS : ∀ P, S (deriv k ι P) = chargeDeriv k i (S P)) : S = screening A i :=
+  derivation_ext_of_deriv (chargeDeriv k i) hS (screening_deriv A i) fun j ↦ by
+    rw [hX, screening_X_zero]
 
 variable {A i} in
 /-- **Screening is the infinitesimal change under a simple gauge transformation.** If `D t = yᵢ t`
@@ -267,6 +267,19 @@ theorem lie_screening_deriv :
 end Ring
 
 /-! ### The kernel of the screening derivation -/
+
+/-- **The Miura substitution is injective.** The elements `yⱼ² - yⱼ'` and their derivatives are
+algebraically independent. -/
+theorem lift_sq_sub_deriv_injective {k : Type u} [CommRing k] :
+    Function.Injective (lift (deriv k ι) fun j ↦ X (j, 0) ^ 2 - X (j, 1)) := by
+  -- Adjoin solutions `Tⱼ` of the Riccati equations `δ Tⱼ = Tⱼ² - yⱼ`; then `yⱼ ↦ Tⱼ` is a left
+  -- inverse with values in this extension.
+  let E := MvPolynomial (ι ⊕ ι × ℕ) k
+  let δ : Derivation k E E := mkDerivation k <|
+    Sum.elim (fun j ↦ X (.inl j) ^ 2 - X (.inr (j, 0))) fun p ↦ X (.inr (p.1, p.2 + 1))
+  have hδ (j : ι) : δ (X (.inl j)) = X (.inl j) ^ 2 - X (.inr (j, 0)) := mkDerivation_X _ _ _
+  exact lift_injective_of_forall_eq_X Sum.inr_injective (fun p ↦ mkDerivation_X _ _ _)
+    (lift δ fun j ↦ X (.inl j)) (lift_deriv δ _) fun j ↦ by simp [hδ]
 
 section Kernel
 

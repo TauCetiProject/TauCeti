@@ -121,7 +121,7 @@ theorem lambdaBracket_sq_sub_deriv {c : k} {u : DifferentialPolynomial k ι}
   have h (f : DifferentialPolynomial k ι) (P : (deriv k ι).OperatorRing) :
       OreExtension.X * (OreExtension.C f * P) =
         OreExtension.C f * (OreExtension.X * P) + OreExtension.C (deriv k ι f) * P := by
-    rw [← mul_assoc, X_mul_C, add_mul, mul_assoc]
+    simpa only [smul_eq_C_mul] using X_mul_smul (deriv k ι) f P
   simp only [pow_succ, pow_zero, one_mul, map_sub, sub_apply, lambdaBracket_mul_left, hu,
     smul_eq_C_mul, lambdaBracket_deriv_left, lambdaBracket_deriv_right, smul_mul_assoc,
     mul_smul_comm, X_mul_C, mul_add, mul_assoc, h, Derivation.leibniz, map_add, smul_eq_mul,

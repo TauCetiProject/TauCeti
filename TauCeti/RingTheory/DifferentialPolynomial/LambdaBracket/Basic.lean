@@ -76,7 +76,7 @@ noncomputable section
 namespace TauCeti.DifferentialPolynomial
 
 open Derivation.OperatorRing
-open MvPolynomial (C X mkDerivationEquiv mkDerivation_X derivation_ext C_eq_smul_one)
+open MvPolynomial (C X mkDerivationEquiv mkDerivation_X C_eq_smul_one)
 open OreExtension (smul_eq_C_mul)
 
 variable {k ι : Type*} [CommRing k]
@@ -120,11 +120,8 @@ and `E (∂ b) = X * E b` is determined by its values at the indeterminates. -/
 theorem eq_linearization
     {E : Derivation k (DifferentialPolynomial k ι) (deriv k ι).OperatorRing}
     (hE : ∀ b, E (deriv k ι b) = OreExtension.X * E b) :
-    E = linearization fun j ↦ E (X (j, 0)) := by
-  refine derivation_ext fun ⟨j, n⟩ ↦ ?_
-  induction n with
-  | zero => simp
-  | succ n ih => rw [← deriv_X (j, n), hE, ih, linearization_deriv]
+    E = linearization fun j ↦ E (X (j, 0)) :=
+  derivation_ext_of_deriv (OreExtension.X * ·) hE (linearization_deriv _) (by simp)
 
 /-- The linearization commutes with multiplication by a differential operator on the right. -/
 theorem linearization_mul_right (v : ι → (deriv k ι).OperatorRing) (P : (deriv k ι).OperatorRing)

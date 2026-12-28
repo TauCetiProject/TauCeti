@@ -33,11 +33,11 @@ also differentiate the base coordinates.
 * `TauCeti.DifferentialPolynomial.lift_deriv`, `TauCeti.DifferentialPolynomial.eq_lift`: the
   universal property.
 * `TauCeti.DifferentialPolynomial.induction_on_deriv`: induction on differential polynomials.
+* `TauCeti.DifferentialPolynomial.derivation_ext_of_deriv`: derivations with the same rule for
+  `E (∂ b)` are determined by their values at the indeterminates.
 * `TauCeti.DifferentialPolynomial.map_lift`: substitution is natural in the differential algebra.
 * `TauCeti.DifferentialPolynomial.lift_injective_of_forall_eq_X`: a criterion for injectivity of
   substitution.
-* `TauCeti.DifferentialPolynomial.lift_sq_sub_deriv_injective`: the elements `yⱼ² - yⱼ'` and their
-  derivatives are algebraically independent.
 -/
 
 public section
@@ -76,9 +76,11 @@ theorem iterate_deriv_X (n : ℕ) (p : ι × ℕ) : (deriv k ι)^[n] (X p) = X (
 indeterminates `yⱼ` and is stable under sums, products and translation holds for all differential
 polynomials. -/
 @[elab_as_elim]
-theorem induction_on_deriv {M : DifferentialPolynomial k ι → Prop} (P : DifferentialPolynomial k ι)
-    (C : ∀ a, M (C a)) (X : ∀ j, M (X (j, 0))) (add : ∀ P Q, M P → M Q → M (P + Q))
-    (mul : ∀ P Q, M P → M Q → M (P * Q)) (deriv : ∀ P, M P → M (deriv k ι P)) : M P := by
+theorem induction_on_deriv {motive : DifferentialPolynomial k ι → Prop}
+    (P : DifferentialPolynomial k ι) (C : ∀ a, motive (C a)) (X : ∀ j, motive (X (j, 0)))
+    (add : ∀ P Q, motive P → motive Q → motive (P + Q))
+    (mul : ∀ P Q, motive P → motive Q → motive (P * Q))
+    (deriv : ∀ P, motive P → motive (deriv k ι P)) : motive P := by
   induction P using MvPolynomial.induction_on with
   | C a => exact C a
   | add P Q hP hQ => exact add P Q hP hQ
@@ -88,6 +90,17 @@ theorem induction_on_deriv {M : DifferentialPolynomial k ι → Prop} (P : Diffe
     induction n with
     | zero => exact X j
     | succ n ih => simpa using deriv _ ih
+
+/-- Two derivations on differential polynomials are equal if they agree on the indeterminates `yⱼ`
+and satisfy the same rule `E (∂ b) = T (E b)`. -/
+theorem derivation_ext_of_deriv {M : Type*} [AddCommMonoid M] [Module k M]
+    [Module (DifferentialPolynomial k ι) M] {E E' : Derivation k (DifferentialPolynomial k ι) M}
+    (T : M → M) (hE : ∀ b, E (deriv k ι b) = T (E b)) (hE' : ∀ b, E' (deriv k ι b) = T (E' b))
+    (h : ∀ j, E (X (j, 0)) = E' (X (j, 0))) : E = E' := by
+  refine derivation_ext fun ⟨j, n⟩ ↦ ?_
+  induction n with
+  | zero => exact h j
+  | succ n ih => rw [← deriv_X (j, n), hE, hE', ih]
 
 /-- A change of the ring of constants commutes with translation. -/
 @[simp]
@@ -159,19 +172,6 @@ theorem lift_injective_of_forall_eq_X {σ : Type*}
   refine .of_comp (f := φ) ?_
   rw [← AlgHom.coe_comp, ← h]
   exact rename_injective e he
-
-/-- **The Miura substitution is injective.** The elements `yⱼ² - yⱼ'` and their derivatives are
-algebraically independent. -/
-theorem lift_sq_sub_deriv_injective {k ι : Type*} [CommRing k] :
-    Function.Injective (lift (deriv k ι) fun j ↦ X (j, 0) ^ 2 - X (j, 1)) := by
-  -- Adjoin solutions `Tⱼ` of the Riccati equations `δ Tⱼ = Tⱼ² - yⱼ`; then `yⱼ ↦ Tⱼ` is a left
-  -- inverse with values in this extension.
-  let E := MvPolynomial (ι ⊕ ι × ℕ) k
-  let δ : Derivation k E E := mkDerivation k <|
-    Sum.elim (fun j ↦ X (.inl j) ^ 2 - X (.inr (j, 0))) fun p ↦ X (.inr (p.1, p.2 + 1))
-  have hδ (j : ι) : δ (X (.inl j)) = X (.inl j) ^ 2 - X (.inr (j, 0)) := mkDerivation_X _ _ _
-  exact lift_injective_of_forall_eq_X Sum.inr_injective (fun p ↦ mkDerivation_X _ _ _)
-    (lift δ fun j ↦ X (.inl j)) (lift_deriv δ _) fun j ↦ by simp [hδ]
 
 /-- Substituting the indeterminates themselves changes nothing. -/
 @[simp]

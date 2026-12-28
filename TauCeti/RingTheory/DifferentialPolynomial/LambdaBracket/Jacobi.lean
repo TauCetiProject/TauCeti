@@ -65,7 +65,7 @@ namespace TauCeti.DifferentialPolynomial
 
 open Derivation.OperatorRing
 open Derivation (shiftedOperatorRingEnd_X shiftedOperatorRingEnd_C)
-open MvPolynomial (C X derivation_ext)
+open MvPolynomial (C X)
 open OreExtension (smul_eq_C_mul)
 
 variable {k ι : Type*} [CommRing k] (H : Matrix ι ι (deriv k ι).OperatorRing)
@@ -248,17 +248,14 @@ theorem lie_lambdaBracketAt (hH : ∀ i j, H i j ∈ Algebra.adjoin k {OreExtens
     (hH' : ∀ i j, formalAdjoint (H i j) = -H j i) (l m : k) (a b : DifferentialPolynomial k ι) :
     ⁅lambdaBracketAt H l a, lambdaBracketAt H m b⁆ =
       lambdaBracketAt H (l + m) (lambdaBracketAt H l a b) := by
-  refine derivation_ext fun ⟨j, n⟩ ↦ ?_
-  induction n with
-  | zero =>
-    have h := jacobi_X hH hH' l m j a b 1
+  refine derivation_ext_of_deriv (fun q ↦ deriv k ι q + (l + m) • q) (fun c ↦ ?_)
+    (lambdaBracketAt_deriv_right H (l + m) _) fun j ↦ ?_
+  · simp only [Derivation.commutator_apply, lambdaBracketAt_deriv_right, map_add,
+      Derivation.map_smul, smul_sub, add_smul, map_sub]
+    abel
+  · have h := jacobi_X hH hH' l m j a b 1
     simp only [← lambdaBracketAt_apply, Derivation.map_one_eq_zero, map_zero, sub_zero] at h
     rw [h, Derivation.commutator_apply]
-  | succ n ih =>
-    rw [Derivation.commutator_apply] at ih ⊢
-    simp only [← deriv_X (j, n), lambdaBracketAt_deriv_right, map_add, Derivation.map_smul, ← ih,
-      smul_sub, add_smul, map_sub]
-    abel
 
 /-! ### The Jacobi identity for the coefficients -/
 
@@ -294,8 +291,8 @@ private theorem lambdaBracketAt_map (g : k[X][X]) (a b : DifferentialPolynomial 
 private theorem coeff_coeff_X_pow (i j m n : ℕ) (r : k) :
     ((Polynomial.X ^ j * (Polynomial.C Polynomial.X ^ i * ψ r) : k[X][X]).coeff n).coeff m =
       if (j, i) ∈ ({(n, m)} : Finset (ℕ × ℕ)) then r else 0 := by
-  rw [ψ, RingHom.comp_apply, ← Polynomial.C_pow, ← Polynomial.C_mul, mul_comm,
-    Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, mul_ite, mul_one, mul_zero]
+  simp only [ψ, RingHom.comp_apply, ← Polynomial.C_pow, ← Polynomial.C_mul,
+    Polynomial.coeff_mul_C, Polynomial.coeff_X_pow]
   split_ifs <;> simp_all [Polynomial.coeff_X_pow, eq_comm]
 
 /-- The coefficient of `λᵐ μⁿ` in `λⁱ μʲ r`. -/
@@ -310,14 +307,15 @@ private theorem coeff_coeff_add_pow (i j m n : ℕ) (r : k) :
     ((Polynomial.C Polynomial.X ^ i * ((Polynomial.C Polynomial.X + Polynomial.X) ^ j * ψ r) :
       k[X][X]).coeff n).coeff m =
         if (i, j) ∈ Finset.antidiagonal (m + n) then j.choose n * r else 0 := by
-  rw [ψ, RingHom.comp_apply, ← Polynomial.C_pow, Polynomial.coeff_C_mul, Polynomial.coeff_mul_C,
-    add_comm (Polynomial.C _), Polynomial.coeff_X_add_C_pow, ← mul_assoc, ← mul_assoc, ← pow_add,
-    Polynomial.coeff_mul_C, ← Polynomial.C_eq_natCast, Polynomial.coeff_mul_C,
-    Polynomial.coeff_X_pow]
-  rcases lt_or_ge j n with h | h
-  · simp [Nat.choose_eq_zero_of_lt h]
-  · have : m = i + (j - n) ↔ i + j = m + n := by lia
-    simp [this]
+  have h : ((Polynomial.C Polynomial.X + Polynomial.X : k[X][X]) ^ j).coeff n =
+      Polynomial.C (j.choose n : k) * Polynomial.X ^ (j - n) := by
+    rw [add_comm, Polynomial.coeff_X_add_C_pow, mul_comm, Polynomial.C_eq_natCast]
+  simp only [ψ, RingHom.comp_apply, ← Polynomial.C_pow, Polynomial.coeff_C_mul,
+    Polynomial.coeff_mul_C, h, Polynomial.coeff_X_pow_mul', Polynomial.coeff_X_pow,
+    Finset.mem_antidiagonal]
+  rcases lt_or_ge j n with hj | hj
+  · simp [Nat.choose_eq_zero_of_lt hj]
+  · split_ifs <;> first | lia | simp
 
 /-- A sum over the supports of `P` and of the `Q i`, restricted to a finite set of pairs. -/
 private theorem sum_support_sum_support {M : Type*} [Zero M] (P : ℕ →₀ M) (Q : ℕ → ℕ →₀ M)
