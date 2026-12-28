@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Basic.ENNReal.Real
+public import TauCeti.Analysis.Asymptotics.RapidDecay
 import Mathlib.Basic.ENNReal.Operations
 import Mathlib.Topology.Instances.ENNReal.Lemmas
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
@@ -40,22 +41,19 @@ are proved once for it; the lattice-translated strips of
 * `TauCeti.eWeightedSupSeminorm S r μ`: the extended weighted sup seminorm `p_{S,r}(μ)` over a set
   `S`, with its extended-seminorm, monotonicity, lower semicontinuity and submultiplicativity API.
 * `TauCeti.exists_eWeightedSupSeminorm_ne_top_iff_exists_norm_le`,
-  `TauCeti.exists_eWeightedSupSeminorm_add_ne_top`,
-  `TauCeti.exists_eWeightedSupSeminorm_mul_ne_top`: finiteness for some exponent is a polynomial
-  bound on `S`, and is stable under sums and products.
-* `TauCeti.eWeightedSupSeminorm_mul_ne_top`: if `p_{S,s}(μ)` and `p_{S,r-s}(ν)` are finite, so is
-  `p_{S,r}(μ ν)`.
+  `TauCeti.exists_eWeightedSupSeminorm_ne_top_iff_hasModerateGrowth`: finiteness for some exponent
+  is a polynomial bound on `S`, that is, moderate growth on `S` for the height `1 + ‖z‖`.
+* `TauCeti.forall_eWeightedSupSeminorm_ne_top_iff_hasRapidDecay`: finiteness for every exponent is
+  rapid decay on `S` for the height `1 + ‖z‖`.
 * `TauCeti.eVerticalStripSeminorm M r μ`: the extended seminorm `p_{M,r}(μ)`, the weighted sup
   seminorm over the vertical strip.
 * `TauCeti.eVerticalStripSeminorm_le_iff`, `TauCeti.eVerticalStripSeminorm_le_ofReal_iff`: a bound
-  on `p_{M,r}(μ)` is a pointwise bound on the strip; for the exponent `-k`, `k : ℕ`, it is a
-  polynomial bound (`TauCeti.eVerticalStripSeminorm_neg_natCast_le_ofReal_iff`).
+  on `p_{M,r}(μ)` is a pointwise bound on the strip.
 * `TauCeti.eVerticalStripSeminorm_mono`: `p_{M,r}` increases with the width and the exponent.
 * `TauCeti.eVerticalStripSeminorm_le_of_tendsto`: `p_{M,r}` is lower semicontinuous for pointwise
   convergence.
 * `TauCeti.eVerticalStripSeminorm_add_le`, `TauCeti.eVerticalStripSeminorm_const_mul`: `p_{M,r}`
   is an extended seminorm.
-* `TauCeti.eVerticalStripSeminorm_mul_le`: `p_{M,r+s}(μν) ≤ p_{M,r}(μ) p_{M,s}(ν)`.
 * `TauCeti.norm_re_add_le_and_rpow_le_mul`, `TauCeti.eVerticalStripSeminorm_comp_add_le`:
   translating by `a` widens the strip by `‖Re a‖` and costs the factor `(1 + ‖a‖) ^ |r|`.
 * `TauCeti.eVerticalStripSeminorm_comp_le`: pulling back along a map that sends strips into
@@ -151,15 +149,31 @@ theorem exists_eWeightedSupSeminorm_ne_top_iff_exists_norm_le :
       ((eWeightedSupSeminorm_neg_natCast_le_ofReal_iff (le_max_right C 0)).2 fun z hz ↦
         (hC z hz).trans (by gcongr; exact le_max_left C 0))⟩
 
-/-- A constant function has seminorm at most `‖c‖` for every nonpositive exponent. -/
-theorem eWeightedSupSeminorm_const_le (S : Set E) {r : ℝ} (hr : r ≤ 0) (c : F) :
-    eWeightedSupSeminorm S r (fun _ ↦ c) ≤ ENNReal.ofReal ‖c‖ := by
-  refine eWeightedSupSeminorm_le_iff.2 fun z _ ↦ ?_
-  rcases le_total 0 ‖c‖ with h | h
-  · exact ENNReal.ofReal_le_ofReal (mul_le_of_le_one_right h
-      (Real.rpow_le_one_of_one_le_of_nonpos (le_add_of_nonneg_right (norm_nonneg z)) hr))
-  · rw [ENNReal.ofReal_of_nonpos (mul_nonpos_of_nonpos_of_nonneg h (by positivity))]
-    exact zero_le
+/-- A function has a finite seminorm on `S` for some exponent if and only if its restriction to `S`
+has moderate growth with respect to the height `1 + ‖z‖`. -/
+theorem exists_eWeightedSupSeminorm_ne_top_iff_hasModerateGrowth :
+    (∃ r : ℝ, eWeightedSupSeminorm S r μ ≠ ∞) ↔
+      HasModerateGrowth (fun z : S ↦ 1 + ‖(z : E)‖) (S.domRestrict μ) := by
+  rw [exists_eWeightedSupSeminorm_ne_top_iff_exists_norm_le,
+    HasModerateGrowth.iff_nat fun z ↦ le_add_of_nonneg_right (norm_nonneg _)]
+  simp only [Subtype.forall, Set.domRestrict_apply]
+
+/-- A function has a finite seminorm on `S` for every exponent if and only if its restriction to
+`S` has rapid decay with respect to the height `1 + ‖z‖`. -/
+theorem forall_eWeightedSupSeminorm_ne_top_iff_hasRapidDecay :
+    (∀ r : ℝ, eWeightedSupSeminorm S r μ ≠ ∞) ↔
+      HasRapidDecay (fun z : S ↦ 1 + ‖(z : E)‖) (S.domRestrict μ) := by
+  rw [hasRapidDecay_iff]
+  refine ⟨fun h k ↦ ⟨(eWeightedSupSeminorm S k μ).toReal, fun z ↦ ?_⟩, fun h r ↦ ?_⟩
+  · rw [mul_comm, ← Real.rpow_natCast]
+    exact norm_mul_rpow_le_toReal_eWeightedSupSeminorm (h k) z.property
+  · -- The real exponent `r` is dominated by the natural exponent `⌈r⌉₊`.
+    obtain ⟨C, hC⟩ := h ⌈r⌉₊
+    refine ne_top_of_le_ne_top (ENNReal.ofReal_ne_top (r := C))
+      ((eWeightedSupSeminorm_mono subset_rfl (Nat.le_ceil r)).trans
+        (eWeightedSupSeminorm_le_iff.2 fun z hz ↦ ENNReal.ofReal_le_ofReal ?_))
+    rw [mul_comm, Real.rpow_natCast]
+    exact hC ⟨z, hz⟩
 
 theorem eWeightedSupSeminorm_smul {𝕜 : Type*} [SeminormedAddGroup 𝕜] [SMul 𝕜 F]
     [NormSMulClass 𝕜 F] (S : Set E) (r : ℝ) (c : 𝕜) (μ : E → F) :
@@ -172,7 +186,7 @@ end Norm
 
 section AddGroup
 
-variable [SeminormedAddGroup F] {μ ν : E → F}
+variable [SeminormedAddGroup F] {ν : E → F}
 
 /-- **Lower semicontinuity.** If `μ n` converges pointwise to `ν` on `S` and eventually
 `p_{S,r}(μ n) ≤ C`, then `p_{S,r}(ν) ≤ C`. -/
@@ -204,22 +218,11 @@ theorem eWeightedSupSeminorm_add_le (S : Set E) (r : ℝ) (μ ν : E → F) :
           rw [ENNReal.ofReal_add (by positivity) (by positivity)]
           exact add_le_add (ofReal_le_eWeightedSupSeminorm hz) (ofReal_le_eWeightedSupSeminorm hz)
 
-/-- If `μ` and `ν` both have a finite seminorm on `S` for some exponent, so does `μ + ν`. -/
-theorem exists_eWeightedSupSeminorm_add_ne_top (hμ : ∃ r : ℝ, eWeightedSupSeminorm S r μ ≠ ∞)
-    (hν : ∃ r : ℝ, eWeightedSupSeminorm S r ν ≠ ∞) :
-    ∃ r : ℝ, eWeightedSupSeminorm S r (μ + ν) ≠ ∞ := by
-  obtain ⟨r, hr⟩ := hμ
-  obtain ⟨s, hs⟩ := hν
-  refine ⟨min r s, ne_top_of_le_ne_top (ENNReal.add_ne_top.2 ⟨hr, hs⟩) ?_⟩
-  exact (eWeightedSupSeminorm_add_le S _ μ ν).trans (add_le_add
-    (eWeightedSupSeminorm_mono subset_rfl (min_le_left r s))
-    (eWeightedSupSeminorm_mono subset_rfl (min_le_right r s)))
-
 end AddGroup
 
 section Ring
 
-variable [NonUnitalSeminormedRing F] {μ ν : E → F}
+variable [NonUnitalSeminormedRing F]
 
 /-- **Submultiplicativity.** `p_{S,r+s}(μν) ≤ p_{S,r}(μ) p_{S,s}(ν)`. -/
 theorem eWeightedSupSeminorm_mul_le (S : Set E) (r s : ℝ) (μ ν : E → F) :
@@ -234,23 +237,6 @@ theorem eWeightedSupSeminorm_mul_le (S : Set E) (r s : ℝ) (μ ν : E → F) :
     refine (ENNReal.ofReal_le_ofReal h).trans ?_
     rw [ENNReal.ofReal_mul (by positivity)]
     exact mul_le_mul' (ofReal_le_eWeightedSupSeminorm hz) (ofReal_le_eWeightedSupSeminorm hz)
-
-/-- If `μ` and `ν` both have a finite seminorm on `S` for some exponent, so does `μ ν`. -/
-theorem exists_eWeightedSupSeminorm_mul_ne_top (hμ : ∃ r : ℝ, eWeightedSupSeminorm S r μ ≠ ∞)
-    (hν : ∃ r : ℝ, eWeightedSupSeminorm S r ν ≠ ∞) :
-    ∃ r : ℝ, eWeightedSupSeminorm S r (μ * ν) ≠ ∞ := by
-  obtain ⟨r, hr⟩ := hμ
-  obtain ⟨s, hs⟩ := hν
-  exact ⟨r + s, ne_top_of_le_ne_top (ENNReal.mul_ne_top hr hs)
-    (eWeightedSupSeminorm_mul_le S r s μ ν)⟩
-
-/-- If `p_{S,s}(μ)` and `p_{S,r-s}(ν)` are finite, so is `p_{S,r}(μ ν)`. This is the estimate
-making rapid symbols an ideal of the moderate ones. -/
-theorem eWeightedSupSeminorm_mul_ne_top {s : ℝ} (hμ : eWeightedSupSeminorm S s μ ≠ ∞)
-    (hν : eWeightedSupSeminorm S (r - s) ν ≠ ∞) : eWeightedSupSeminorm S r (μ * ν) ≠ ∞ := by
-  have h := eWeightedSupSeminorm_mul_le S s (r - s) μ ν
-  rw [add_sub_cancel] at h
-  exact ne_top_of_le_ne_top (ENNReal.mul_ne_top hμ hν) h
 
 end Ring
 
@@ -281,23 +267,14 @@ theorem ofReal_le_eVerticalStripSeminorm {z : ι → ℂ} (hz : ‖fun i ↦ (z 
 theorem eVerticalStripSeminorm_le_iff {C : ℝ≥0∞} :
     eVerticalStripSeminorm M r μ ≤ C ↔
       ∀ z : ι → ℂ, ‖fun i ↦ (z i).re‖ ≤ M → ENNReal.ofReal (‖μ z‖ * (1 + ‖z‖) ^ r) ≤ C := by
-  rw [eVerticalStripSeminorm_def, eWeightedSupSeminorm_le_iff]
-  rfl
+  simp only [eVerticalStripSeminorm_def, eWeightedSupSeminorm_le_iff, Set.mem_ofPred_eq]
 
 /-- For a real bound `C ≥ 0`, `p_{M,r}(μ) ≤ C` means `‖μ z‖ (1 + ‖z‖) ^ r ≤ C` on the strip. -/
 theorem eVerticalStripSeminorm_le_ofReal_iff {C : ℝ} (hC : 0 ≤ C) :
     eVerticalStripSeminorm M r μ ≤ ENNReal.ofReal C ↔
       ∀ z : ι → ℂ, ‖fun i ↦ (z i).re‖ ≤ M → ‖μ z‖ * (1 + ‖z‖) ^ r ≤ C := by
-  rw [eVerticalStripSeminorm_def, eWeightedSupSeminorm_le_ofReal_iff hC]
-  rfl
-
-/-- For a real bound `C ≥ 0` and a natural number `k`, `p_{M,-k}(μ) ≤ C` means the polynomial
-bound `‖μ z‖ ≤ C (1 + ‖z‖) ^ k` on the strip. -/
-theorem eVerticalStripSeminorm_neg_natCast_le_ofReal_iff {C : ℝ} (hC : 0 ≤ C) {k : ℕ} :
-    eVerticalStripSeminorm M (-k) μ ≤ ENNReal.ofReal C ↔
-      ∀ z : ι → ℂ, ‖fun i ↦ (z i).re‖ ≤ M → ‖μ z‖ ≤ C * (1 + ‖z‖) ^ k := by
-  rw [eVerticalStripSeminorm_def, eWeightedSupSeminorm_neg_natCast_le_ofReal_iff hC]
-  rfl
+  simp only [eVerticalStripSeminorm_def, eWeightedSupSeminorm_le_ofReal_iff hC,
+    Set.mem_ofPred_eq]
 
 /-- A finite seminorm bounds the weighted function pointwise on the strip. -/
 theorem norm_mul_rpow_le_toReal_eVerticalStripSeminorm (h : eVerticalStripSeminorm M r μ ≠ ∞)
@@ -338,14 +315,8 @@ theorem eVerticalStripSeminorm_add_le (M r : ℝ) (μ ν : (ι → ℂ) → ℂ)
 
 theorem eVerticalStripSeminorm_const_mul (M r : ℝ) (c : ℂ) (μ : (ι → ℂ) → ℂ) :
     eVerticalStripSeminorm M r (fun z ↦ c * μ z) = ‖c‖ₑ * eVerticalStripSeminorm M r μ := by
-  rw [eVerticalStripSeminorm_def, eVerticalStripSeminorm_def, ← eWeightedSupSeminorm_smul]
-  rfl
-
-/-- **Submultiplicativity.** `p_{M,r+s}(μν) ≤ p_{M,r}(μ) p_{M,s}(ν)`. -/
-theorem eVerticalStripSeminorm_mul_le (M r s : ℝ) (μ ν : (ι → ℂ) → ℂ) :
-    eVerticalStripSeminorm M (r + s) (μ * ν) ≤
-      eVerticalStripSeminorm M r μ * eVerticalStripSeminorm M s ν := by
-  simpa only [eVerticalStripSeminorm_def] using eWeightedSupSeminorm_mul_le _ r s μ ν
+  have hc : (fun z ↦ c * μ z) = c • μ := funext fun _ ↦ (smul_eq_mul ..).symm
+  rw [hc, eVerticalStripSeminorm_def, eVerticalStripSeminorm_def, eWeightedSupSeminorm_smul]
 
 /-- Translating a point `z` of the strip of width `M` by `a` lands in the strip of width
 `M + ‖Re a‖`, and changes the weight `(1 + ‖z‖) ^ r` by at most the factor `(1 + ‖a‖) ^ |r|`. -/

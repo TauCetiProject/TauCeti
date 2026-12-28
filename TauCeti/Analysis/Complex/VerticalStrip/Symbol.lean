@@ -87,16 +87,18 @@ each vertical strip `‖Re z‖ ≤ M`. They form a unital subalgebra of the fun
 def moderateSymbols (ι : Type*) [Fintype ι] : Subalgebra ℂ ((ι → ℂ) → ℂ) where
   carrier := {μ | Differentiable ℂ μ ∧ ∀ M : ℝ, ∃ r : ℝ, eVerticalStripSeminorm M r μ ≠ ∞}
   mul_mem' {μ ν} hμ hν := by
-    simp only [Set.mem_ofPred_eq, eVerticalStripSeminorm_def] at hμ hν ⊢
-    exact ⟨hμ.1.mul hν.1, fun M ↦ exists_eWeightedSupSeminorm_mul_ne_top (hμ.2 M) (hν.2 M)⟩
+    simp only [Set.mem_ofPred_eq, eVerticalStripSeminorm_def,
+      exists_eWeightedSupSeminorm_ne_top_iff_hasModerateGrowth] at hμ hν ⊢
+    exact ⟨hμ.1.mul hν.1, fun M ↦ (hμ.2 M).mul (hν.2 M) fun _ ↦ by positivity⟩
   add_mem' {μ ν} hμ hν := by
-    simp only [Set.mem_ofPred_eq, eVerticalStripSeminorm_def] at hμ hν ⊢
-    exact ⟨hμ.1.add hν.1, fun M ↦ exists_eWeightedSupSeminorm_add_ne_top (hμ.2 M) (hν.2 M)⟩
+    simp only [Set.mem_ofPred_eq, eVerticalStripSeminorm_def,
+      exists_eWeightedSupSeminorm_ne_top_iff_hasModerateGrowth] at hμ hν ⊢
+    exact ⟨hμ.1.add hν.1, fun M ↦ (hμ.2 M).add (hν.2 M) fun _ ↦
+      le_add_of_nonneg_right (norm_nonneg _)⟩
   algebraMap_mem' c := by
-    refine ⟨differentiable_const c, fun M ↦
-      ⟨0, ne_top_of_le_ne_top (ENNReal.ofReal_ne_top (r := ‖c‖)) ?_⟩⟩
-    rw [eVerticalStripSeminorm_def]
-    exact eWeightedSupSeminorm_const_le _ le_rfl c
+    simp only [Set.mem_ofPred_eq, eVerticalStripSeminorm_def,
+      exists_eWeightedSupSeminorm_ne_top_iff_hasModerateGrowth]
+    exact ⟨differentiable_const c, fun _ ↦ .const c⟩
 
 theorem mem_moderateSymbols_iff :
     μ ∈ moderateSymbols ι ↔
@@ -228,15 +230,13 @@ theorem rapidSymbols_le_moderateSymbols :
   fun _ hμ ↦ ⟨hμ.1, fun M ↦ ⟨0, hμ.2 M 0⟩⟩
 
 /-- **Rapid symbols are an ideal of the moderate symbols.** The product of a moderate symbol and
-a rapid symbol is a rapid symbol: if `p_{M,s}(μ)` is finite, then
-`p_{M,r}(μ ν) ≤ p_{M,s}(μ) p_{M,r-s}(ν)`. -/
+a rapid symbol is a rapid symbol. -/
 theorem mul_mem_rapidSymbols (hμ : μ ∈ moderateSymbols ι) (hν : ν ∈ rapidSymbols ι) :
     μ * ν ∈ rapidSymbols ι := by
-  refine ⟨hμ.1.mul hν.1, fun M r ↦ ?_⟩
-  obtain ⟨s, hs⟩ := hμ.2 M
-  have ht := hν.2 M (r - s)
-  rw [eVerticalStripSeminorm_def] at hs ht ⊢
-  exact eWeightedSupSeminorm_mul_ne_top hs ht
+  simp only [mem_moderateSymbols_iff, mem_rapidSymbols_iff, eVerticalStripSeminorm_def,
+    exists_eWeightedSupSeminorm_ne_top_iff_hasModerateGrowth,
+    forall_eWeightedSupSeminorm_ne_top_iff_hasRapidDecay] at hμ hν ⊢
+  exact ⟨hμ.1.mul hν.1, fun M ↦ (hμ.2 M).mul_hasRapidDecay (hν.2 M)⟩
 
 /-- **Translation.** Translating a rapid symbol gives a rapid symbol. -/
 theorem comp_add_mem_rapidSymbols (hμ : μ ∈ rapidSymbols ι) (a : ι → ℂ) :

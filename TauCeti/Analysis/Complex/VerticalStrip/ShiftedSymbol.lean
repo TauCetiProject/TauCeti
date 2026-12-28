@@ -136,12 +136,19 @@ def shiftedModerateSymbols (Θ : Set (Submodule ℝ (ι → ℝ) × Set (ι → 
     Subalgebra ℂ ((ι → ℂ) → ℂ) where
   carrier := {μ | Differentiable ℂ μ ∧
     ∀ VY ∈ Θ, ∀ M : ℝ, ∃ r : ℝ, eWeightedSupSeminorm (shiftedStrip VY.1 VY.2 M) r μ ≠ ∞}
-  mul_mem' hμ hν := ⟨hμ.1.mul hν.1, fun VY hVY M ↦
-    exists_eWeightedSupSeminorm_mul_ne_top (hμ.2 VY hVY M) (hν.2 VY hVY M)⟩
-  add_mem' hμ hν := ⟨hμ.1.add hν.1, fun VY hVY M ↦
-    exists_eWeightedSupSeminorm_add_ne_top (hμ.2 VY hVY M) (hν.2 VY hVY M)⟩
-  algebraMap_mem' c := ⟨differentiable_const c, fun _ _ _ ↦ ⟨0, ne_top_of_le_ne_top
-    ENNReal.ofReal_ne_top (eWeightedSupSeminorm_const_le _ le_rfl c)⟩⟩
+  mul_mem' {μ ν} hμ hν := by
+    simp only [Set.mem_ofPred_eq,
+      exists_eWeightedSupSeminorm_ne_top_iff_hasModerateGrowth] at hμ hν ⊢
+    exact ⟨hμ.1.mul hν.1, fun VY hVY M ↦
+      (hμ.2 VY hVY M).mul (hν.2 VY hVY M) fun _ ↦ by positivity⟩
+  add_mem' {μ ν} hμ hν := by
+    simp only [Set.mem_ofPred_eq,
+      exists_eWeightedSupSeminorm_ne_top_iff_hasModerateGrowth] at hμ hν ⊢
+    exact ⟨hμ.1.add hν.1, fun VY hVY M ↦ (hμ.2 VY hVY M).add (hν.2 VY hVY M) fun _ ↦
+      le_add_of_nonneg_right (norm_nonneg _)⟩
+  algebraMap_mem' c := by
+    simp only [Set.mem_ofPred_eq, exists_eWeightedSupSeminorm_ne_top_iff_hasModerateGrowth]
+    exact ⟨differentiable_const c, fun _ _ _ ↦ .const c⟩
 
 theorem mem_shiftedModerateSymbols_iff :
     μ ∈ shiftedModerateSymbols Θ ↔ Differentiable ℂ μ ∧
@@ -224,12 +231,13 @@ def shiftedRapidSymbols (Θ : Set (Submodule ℝ (ι → ℝ) × Set (ι → ℝ
     Submodule ℂ ((ι → ℂ) → ℂ) where
   carrier := {μ | Differentiable ℂ μ ∧
     ∀ VY ∈ Θ, ∀ M r : ℝ, eWeightedSupSeminorm (shiftedStrip VY.1 VY.2 M) r μ ≠ ∞}
-  add_mem' {μ ν} hμ hν := ⟨hμ.1.add hν.1, fun VY hVY M r ↦ ne_top_of_le_ne_top
-    (ENNReal.add_ne_top.2 ⟨hμ.2 VY hVY M r, hν.2 VY hVY M r⟩) (eWeightedSupSeminorm_add_le _ r μ ν)⟩
+  add_mem' {μ ν} hμ hν := by
+    simp only [Set.mem_ofPred_eq, forall_eWeightedSupSeminorm_ne_top_iff_hasRapidDecay] at hμ hν ⊢
+    exact ⟨hμ.1.add hν.1, fun VY hVY M ↦ (hμ.2 VY hVY M).add (hν.2 VY hVY M)⟩
   zero_mem' := ⟨differentiable_const 0, fun _ _ M r ↦ by simp⟩
-  smul_mem' c μ hμ := ⟨hμ.1.const_smul c, fun VY hVY M r ↦ by
-    rw [eWeightedSupSeminorm_smul]
-    exact ENNReal.mul_ne_top ENNReal.coe_ne_top (hμ.2 VY hVY M r)⟩
+  smul_mem' c μ hμ := by
+    simp only [Set.mem_ofPred_eq, forall_eWeightedSupSeminorm_ne_top_iff_hasRapidDecay] at hμ ⊢
+    exact ⟨hμ.1.const_smul c, fun VY hVY M ↦ (hμ.2 VY hVY M).const_smul c⟩
 
 theorem mem_shiftedRapidSymbols_iff :
     μ ∈ shiftedRapidSymbols Θ ↔ Differentiable ℂ μ ∧
@@ -253,14 +261,14 @@ theorem shiftedRapidSymbols_le_shiftedModerateSymbols :
   fun _ hμ ↦ ⟨hμ.1, fun VY hVY M ↦ ⟨0, hμ.2 VY hVY M 0⟩⟩
 
 /-- **Rapid symbols are an ideal of the moderate symbols.** The product of a moderate symbol and a
-rapid symbol is a rapid symbol: if `p_{V,Y,M,s}(μ)` is finite, then
-`p_{V,Y,M,r}(μ ν) ≤ p_{V,Y,M,s}(μ) p_{V,Y,M,r-s}(ν)`. -/
+rapid symbol is a rapid symbol. -/
 theorem mul_mem_shiftedRapidSymbols (hμ : μ ∈ shiftedModerateSymbols Θ)
     (hν : ν ∈ shiftedRapidSymbols Θ) :
     μ * ν ∈ shiftedRapidSymbols Θ := by
-  refine ⟨hμ.1.mul hν.1, fun VY hVY M r ↦ ?_⟩
-  obtain ⟨s, hs⟩ := hμ.2 VY hVY M
-  exact eWeightedSupSeminorm_mul_ne_top hs (hν.2 VY hVY M (r - s))
+  simp only [mem_shiftedModerateSymbols_iff, mem_shiftedRapidSymbols_iff,
+    exists_eWeightedSupSeminorm_ne_top_iff_hasModerateGrowth,
+    forall_eWeightedSupSeminorm_ne_top_iff_hasRapidDecay] at hμ hν ⊢
+  exact ⟨hμ.1.mul hν.1, fun VY hVY M ↦ (hμ.2 VY hVY M).mul_hasRapidDecay (hν.2 VY hVY M)⟩
 
 /-- Enlarging `Θ` shrinks the rapid symbols. -/
 theorem shiftedRapidSymbols_anti (h : Θ ⊆ Θ') :
