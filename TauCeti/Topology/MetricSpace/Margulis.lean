@@ -12,6 +12,7 @@ import Mathlib.Algebra.Group.Pointwise.Set.Basic
 import Mathlib.Algebra.Order.Field.Basic
 import Mathlib.Data.Set.Card
 import TauCeti.GroupTheory.Index.GeneratingPow
+import TauCeti.Topology.Algebra.Group.SmallElements
 
 /-!
 # The Margulis lemma for isometric actions
@@ -135,31 +136,6 @@ private theorem exists_isNilpotent_index_le_of_subset_iUnion {Δ : Subgroup G} {
 
 variable [TopologicalSpace G] [IsTopologicalGroup G]
 
-/-- The property of a Zassenhaus neighbourhood passes to its conjugates: if the elements of
-every discrete subgroup lying in `U` generate a nilpotent group, so do those lying in `h U h⁻¹`. -/
-private theorem isNilpotent_closure_inter_image_conj {U : Set G}
-    (hZ : ∀ Δ : Subgroup G, DiscreteTopology Δ →
-      Group.IsNilpotent (Subgroup.closure ((Δ : Set G) ∩ U)))
-    (h : G) (Δ : Subgroup G) [DiscreteTopology Δ] :
-    Group.IsNilpotent (Subgroup.closure ((Δ : Set G) ∩ MulAut.conj h '' U)) := by
-  set c := MulAut.conj h
-  -- The conjugate `h⁻¹ Δ h` is discrete, and conjugation by `h` maps its part in `U` onto the
-  -- part of `Δ` in `h U h⁻¹`.
-  set Δ' := Δ.comap c.toMonoidHom
-  have hΔ' : DiscreteTopology Δ' := by
-    refine DiscreteTopology.of_continuous_injective
-      (f := fun γ : Δ' ↦ (⟨c γ, γ.property⟩ : Δ)) ?_ fun γ γ' e ↦ ?_
-    · simp only [c, MulAut.conj_apply]
-      fun_prop
-    · exact Subtype.ext (c.injective (congrArg Subtype.val e))
-  have := hZ Δ' hΔ'
-  have e : Subgroup.closure ((Δ : Set G) ∩ c '' U) =
-      (Subgroup.closure ((Δ' : Set G) ∩ U)).map c.toMonoidHom := by
-    rw [MonoidHom.map_closure, Subgroup.coe_comap]
-    exact congrArg Subgroup.closure (image_preimage_inter _ _ _).symm
-  rw [e]
-  exact Group.nilpotent_of_surjective _ (c.toMonoidHom.subgroupMap_surjective _)
-
 /-- **The Margulis lemma.** Let a topological group `G` act transitively by isometries on `X`, so
 that the elements moving some point `x₀` a distance at most `1` form a compact set. Suppose `G` has
 a Zassenhaus neighbourhood `U` of `1`: for every discrete subgroup `Δ`, the elements of `Δ` in `U`
@@ -186,7 +162,7 @@ theorem margulis_lemma_of_isCompact [IsPretransitive G X] {U : Set G} (hU : U �
   obtain ⟨h, rfl⟩ := exists_smul_eq G x₀ x
   -- Conjugate by `h` to move the data at `x₀` to `h • x₀`.
   set c := MulAut.conj h
-  have hZ' := isNilpotent_closure_inter_image_conj hZ h Δ
+  have hZ' := Subgroup.isNilpotent_closure_inter_image_conj hZ h Δ
   have hW' : ∀ a ∈ c '' (V ∩ V⁻¹), ∀ b ∈ c '' (V ∩ V⁻¹), a⁻¹ * b ∈ c '' U := by
     rintro _ ⟨a, ha, rfl⟩ _ ⟨b, hb, rfl⟩
     exact ⟨a⁻¹ * b, hW a ha b hb, by simp⟩

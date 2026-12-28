@@ -32,8 +32,12 @@ discrete group moving a point a small distance and `H` is a nilpotent subgroup o
 
 * `Subgroup.image_mk_pow_eq_univ_of_ncard_le`: if `Fⁿ` meets at most `n` cosets of `H`, it meets
   all of them.
-* `Subgroup.index_le_of_ncard_image_mk_pow_le`, `Subgroup.finiteIndex_of_ncard_image_mk_pow_le`:
-  then `H` has finite index at most `n`.
+* `Subgroup.index_le_of_ncard_image_mk_pow_le`: if the set of cosets of `H` met by `Fⁿ` has
+  `Set.ncard` at most `n`, then `H.index ≤ n`. As `Set.ncard` is `0` for an infinite set and
+  `Subgroup.index` is `0` for a subgroup of infinite index, this does not say that the index is
+  finite.
+* `Subgroup.finiteIndex_of_ncard_image_mk_pow_le`: if moreover `Fⁿ` meets only finitely many
+  cosets of `H`, then `H` has finite index.
 -/
 
 public section
@@ -93,8 +97,10 @@ theorem image_mk_pow_eq_univ_of_ncard_le (hF : closure F = ⊤) (h1 : 1 ∈ F)
     rw [← htop g]
     simpa using smul_mem_smul_set (a := g) (hmono (Nat.zero_le j) hone)
 
-/-- If `F` generates `G`, contains `1`, and the products of `n` elements of `F` meet at most `n`
-left cosets of `H`, then `H` has index at most `n`. -/
+/-- If `F` generates `G`, contains `1`, and the set of left cosets of `H` met by the products of `n`
+elements of `F` has `Set.ncard` at most `n`, then `H.index ≤ n`. The hypothesis also holds when
+that set is infinite, since its `Set.ncard` is then `0`; in that case `H` has infinite index and
+`H.index = 0`. For finiteness of the index see `finiteIndex_of_ncard_image_mk_pow_le`. -/
 theorem index_le_of_ncard_image_mk_pow_le (hF : closure F = ⊤) (h1 : 1 ∈ F)
     (hn : ((↑) '' (F ^ n) : Set (G ⧸ H)).ncard ≤ n) : H.index ≤ n := by
   by_cases hfin : ((↑) '' (F ^ n) : Set (G ⧸ H)).Finite

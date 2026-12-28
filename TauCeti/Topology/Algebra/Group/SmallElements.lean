@@ -30,7 +30,8 @@ The same contraction of iterated commutators proves **Zassenhaus's theorem**
 group `G` with such a representation `ρ` inducing its topology has a *Zassenhaus neighbourhood*
 `U` of `1`: for every discrete subgroup `Δ` of `G`, the elements of `Δ` in `U` generate a
 nilpotent group (`MonoidHom.exists_mem_nhds_one_isNilpotent_closure`). This is the first step of
-the Margulis lemma.
+the Margulis lemma. Conjugates of Zassenhaus neighbourhoods have the same property
+(`Subgroup.isNilpotent_closure_inter_image_conj`).
 
 ## References
 
@@ -53,6 +54,16 @@ namespace MonoidHom
 variable {G R : Type*} [Group G] [SeminormedRing R] (ρ : G →* R)
 variable {Γ : Subgroup G}
 
+/-- If `‖ρ g - 1‖ < 1 / 16` and `‖ρ h - 1‖ < 1 / 2`, then the commutator `⁅g, h⁆` satisfies
+`‖ρ ⁅g, h⁆ - 1‖ ≤ ‖ρ h - 1‖ / 2`. This is `Units.norm_commutator_sub_one_le_half` for the
+units `ρ g` and `ρ h`. -/
+theorem norm_map_commutatorElement_sub_one_le_half {g h : G}
+    (hg : ‖ρ g - 1‖ < 1 / 16) (hh : ‖ρ h - 1‖ < 2⁻¹) :
+    ‖ρ ⁅g, h⁆ - 1‖ ≤ ‖ρ h - 1‖ / 2 := by
+  simpa only [← map_commutatorElement, coe_toHomUnits] using
+    Units.norm_commutator_sub_one_le_half (g := ρ.toHomUnits g) (h := ρ.toHomUnits h)
+      (by rwa [coe_toHomUnits]) (by rwa [coe_toHomUnits])
+
 /-- Suppose only the identity of `Γ` maps into some ball about `1`.
 If `g ∈ Γ`, `g ≠ 1` and `‖ρ g - 1‖ < 1 / 16`, there is a nonidentity `k ∈ Γ`
 with `‖ρ k - 1‖ ≤ ‖ρ g - 1‖` that commutes with every `h ∈ Γ` with `‖ρ h - 1‖ < 1 / 16`. -/
@@ -70,12 +81,9 @@ theorem exists_commute_of_isolated_one
     | succ n ih =>
       obtain ⟨k, hk, hk1, hkg, hkn⟩ := ih
       obtain ⟨h, hh, hs, hnc⟩ := hn k hk hk1 hkg
-      have hc : ‖ρ ⁅h, k⁆ - 1‖ ≤ ‖ρ k - 1‖ / 2 := by
-        have hs' : ‖ρ k - 1‖ < 2⁻¹ := (hkg.trans_lt hsmall).trans (by norm_num)
-        simpa only [← map_commutatorElement, MonoidHom.coe_toHomUnits] using
-          (Units.norm_commutator_sub_one_le_half (g := ρ.toHomUnits h) (h := ρ.toHomUnits k)
-            (by rw [MonoidHom.coe_toHomUnits]; exact hs)
-            (by rw [MonoidHom.coe_toHomUnits]; exact hs'))
+      have hc : ‖ρ ⁅h, k⁆ - 1‖ ≤ ‖ρ k - 1‖ / 2 :=
+        ρ.norm_map_commutatorElement_sub_one_le_half hs
+          ((hkg.trans_lt hsmall).trans (by norm_num))
       refine ⟨⁅h, k⁆, Γ.commutator_le_self (Subgroup.commutator_mem_commutator hh hk),
         fun e ↦ hnc (commutatorElement_eq_one_iff_commute.mp e), hc.trans ?_, hc.trans ?_⟩
       · exact (half_le_self (norm_nonneg _)).trans hkg
@@ -119,8 +127,8 @@ theorem isNilpotent_closure_of_isolated_one {δ : ℝ} (hδ : 0 < δ)
     Group.IsNilpotent
       (Subgroup.closure {g | g ∈ Γ ∧ ‖ρ g - 1‖ < 1 / 16 ∧ ‖ρ g⁻¹ - 1‖ < 1 / 16}) := by
   -- A commutator with a generator at least halves the distance to `1`
-  -- (`Units.norm_commutator_sub_one_le_half`), so the iterated commutators of `K + 1` generators
-  -- lie in the ball of radius `2⁻ᴷ / 16 < δ`, where only the identity lies.
+  -- (`norm_map_commutatorElement_sub_one_le_half`), so the iterated commutators of `K + 1`
+  -- generators lie in the ball of radius `2⁻ᴷ / 16 < δ`, where only the identity lies.
   obtain ⟨K, hK⟩ := exists_pow_lt_of_lt_one hδ one_half_lt_one
   refine Subgroup.isNilpotent_closure_of_commutatorElement_mem
     (V := fun k ↦ {g | g ∈ Γ ∧ ‖ρ g - 1‖ < (1 / 2 : ℝ) ^ k / 16}) (K := K)
@@ -129,11 +137,8 @@ theorem isNilpotent_closure_of_isolated_one {δ : ℝ} (hδ : 0 < δ)
     (fun v ⟨hv, hv₁⟩ ↦ hi v hv (hv₁.trans_le ?_))
   · refine ⟨Γ.commutator_le_self (Subgroup.commutator_mem_commutator ht hv), ?_⟩
     have hpow : (1 / 2 : ℝ) ^ k ≤ 1 := pow_le_one₀ (by norm_num) (by norm_num)
-    have hc : ‖ρ ⁅t, v⁆ - 1‖ ≤ ‖ρ v - 1‖ / 2 := by
-      simpa only [← map_commutatorElement, MonoidHom.coe_toHomUnits] using
-        (Units.norm_commutator_sub_one_le_half (g := ρ.toHomUnits t) (h := ρ.toHomUnits v)
-          (by rw [MonoidHom.coe_toHomUnits]; exact ht₁)
-          (by rw [MonoidHom.coe_toHomUnits]; linarith))
+    have hc : ‖ρ ⁅t, v⁆ - 1‖ ≤ ‖ρ v - 1‖ / 2 :=
+      ρ.norm_map_commutatorElement_sub_one_le_half ht₁ (by linarith)
     rw [pow_succ]
     linarith
   · have : (0 : ℝ) ≤ (1 / 2) ^ K := by positivity
@@ -142,8 +147,7 @@ theorem isNilpotent_closure_of_isolated_one {δ : ℝ} (hδ : 0 < δ)
 /-- **Zassenhaus neighbourhoods.** Let `ρ` be a homomorphism from a topological group `G` to a
 seminormed ring which induces the topology of `G`, such as a faithful finite-dimensional
 representation of a closed linear group. Then `1` has a neighbourhood `U` such that for every
-discrete subgroup `Δ` of `G`, the elements of `Δ` lying in `U` generate a nilpotent group. One can
-take `U = {g | ‖ρ g - 1‖ < 1 / 32}`. -/
+discrete subgroup `Δ` of `G`, the elements of `Δ` lying in `U` generate a nilpotent group. -/
 theorem exists_mem_nhds_one_isNilpotent_closure [TopologicalSpace G] (hρ : IsInducing ρ) :
     ∃ U ∈ 𝓝 (1 : G), ∀ Δ : Subgroup G, DiscreteTopology Δ →
       Group.IsNilpotent (Subgroup.closure ((Δ : Set G) ∩ U)) := by
@@ -170,3 +174,31 @@ theorem exists_mem_nhds_one_isNilpotent_closure [TopologicalSpace G] (hρ : IsIn
   exact (Group.isNilpotent_congr (Subgroup.subgroupOfEquivOfLe hle)).1 inferInstance
 
 end MonoidHom
+
+namespace Subgroup
+
+variable {G : Type*} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
+
+/-- The property of a Zassenhaus neighbourhood passes to its conjugates: if the elements of
+every discrete subgroup lying in `U` generate a nilpotent group, so do those lying in `h U h⁻¹`. -/
+theorem isNilpotent_closure_inter_image_conj {U : Set G}
+    (hZ : ∀ Δ : Subgroup G, DiscreteTopology Δ →
+      Group.IsNilpotent (Subgroup.closure ((Δ : Set G) ∩ U)))
+    (h : G) (Δ : Subgroup G) [DiscreteTopology Δ] :
+    Group.IsNilpotent (Subgroup.closure ((Δ : Set G) ∩ MulAut.conj h '' U)) := by
+  set c := MulAut.conj h
+  -- The conjugate `h⁻¹ Δ h` is discrete, and conjugation by `h` maps its part in `U` onto the
+  -- part of `Δ` in `h U h⁻¹`.
+  set Δ' := Δ.comap c.toMonoidHom
+  have hc : Continuous c := (continuous_mul_const h⁻¹).comp (continuous_const_mul h)
+  have hΔ' : DiscreteTopology Δ' :=
+    DiscreteTopology.preimage_of_continuous_injective (Δ : Set G) hc c.injective
+  have := hZ Δ' hΔ'
+  have e : Subgroup.closure ((Δ : Set G) ∩ c '' U) =
+      (Subgroup.closure ((Δ' : Set G) ∩ U)).map c.toMonoidHom := by
+    rw [MonoidHom.map_closure, Subgroup.coe_comap]
+    exact congrArg Subgroup.closure (image_preimage_inter _ _ _).symm
+  rw [e]
+  exact Group.nilpotent_of_surjective _ (c.toMonoidHom.subgroupMap_surjective _)
+
+end Subgroup
