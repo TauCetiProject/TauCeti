@@ -23,9 +23,10 @@ coordinate tensors on `ι` that, on nonzero tensors (some coordinate nonzero), i
 
 The ordinary sum is the sum of coordinates in a fixed format, not the direct sum `+` of
 `TauCeti.CoordTensor`; so the sum constant is stated on coordinate functions
-(`TauCeti.HasSumConst`). The values at zero tensors are not constrained, as the ranks of tensors
-have junk values there. Over a field, with at least two parties, prices are the logarithms of the
-spectral points of tensors, up to a nonnegative factor; that correspondence is not proved here.
+(`TauCeti.HasSumConst`). The values at zero tensors are not constrained: the logarithm of a rank
+is `-∞` there, which is no real number. Over a field, with at least two parties, prices are the
+logarithms of the spectral points of tensors, up to a nonnegative factor; that correspondence is not
+proved here.
 Local prices of tensors over a valued field, for the trivial absolute value, give prices on every
 finite set of sites.
 
