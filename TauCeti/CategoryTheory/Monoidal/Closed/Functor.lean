@@ -143,7 +143,9 @@ theorem uncurry_ihomComparison (A B : C) [Closed A] [Closed (F.obj A)] :
   rw [uncurry_eq, ihomComparison_ev]
 
 open LaxMonoidal in
-private theorem uncurry_map_comp_ihomComparison (A B X : C) [Closed A] [Closed (F.obj A)]
+/-- The uncurrying of the image of a morphism followed by the internal Hom comparison is the
+tensorator followed by the image of the uncurried morphism. -/
+theorem uncurry_map_comp_ihomComparison (A B X : C) [Closed A] [Closed (F.obj A)]
     (g : X ⟶ (ihom A).obj B) :
     MonoidalClosed.uncurry (F.map g ≫ (F.ihomComparison A).app B) =
       μ F A X ≫ F.map (MonoidalClosed.uncurry g) := by
