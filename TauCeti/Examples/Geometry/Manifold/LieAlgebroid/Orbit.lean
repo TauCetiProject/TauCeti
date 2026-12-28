@@ -11,8 +11,12 @@ public import TauCeti.Geometry.Lie.Subgroup.Immersed.IrrationalLine
 public import TauCeti.Geometry.Manifold.Algebra.TypeTags
 public import TauCeti.Geometry.Manifold.LieAlgebroid.AnchorDistribution
 public import TauCeti.Geometry.Manifold.LieAlgebroid.Orbit.Transformation
+import TauCeti.Geometry.Lie.FundamentalVectorField.OrbitMap
+import TauCeti.Geometry.Manifold.Algebra.SMul.IntUnitsReal
+import TauCeti.GroupTheory.GroupAction.Orbit.IntUnits
 import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.SpecialOrthogonal.WeightedSumSquares
+import TauCeti.Topology.Algebra.Group.Strict
 import TauCeti.Topology.Algebra.OrthogonalGroup
 import TauCeti.Topology.Connected.TypeTags
 
@@ -36,16 +40,17 @@ on `M` are the orbits of the identity component of `G`
   (`TauCeti.Examples.IrrationalFlow.orbit_ofMulAction`). For irrational `θ` it is injectively
   parametrized (`TauCeti.Examples.IrrationalFlow.injective_smul_const`), and it is dense
   (`TauCeti.Examples.IrrationalFlow.dense_orbit_ofMulAction`) but not closed
-  (`TauCeti.Examples.IrrationalFlow.not_isClosed_orbit_ofMulAction`), so the parametrization is not
-  an embedding (`TauCeti.Examples.IrrationalFlow.not_isEmbedding_smul_const_of_irrational`): the
-  subspace topology of `T²` is not the topology of the line. (For rational `θ` the line closes
-  up, so no slope gives an embedding: `TauCeti.Examples.IrrationalFlow.not_isEmbedding_smul_const`.)
+  (`TauCeti.Examples.IrrationalFlow.not_isClosed_orbit_ofMulAction`). The parametrization is not an
+  embedding, for this or any other slope
+  (`TauCeti.Examples.IrrationalFlow.not_isEmbedding_smul_const`): the subspace topology of `T²` is
+  not the topology of the line.
   The intrinsic topology of the orbits, which is that of the line, is not treated here.
 * **The rotations of `ℝ³`.** The orbits of the transformation algebroid of `SO(3)` acting on `ℝ³`
   are the spheres about the origin (`TauCeti.Examples.Rotation.orbit_ofMulAction`). The kernel of
   the anchor is the isotropy algebra of the rotations
-  (`TauCeti.Examples.Rotation.isotropy_ofMulAction`). So the anchor has rank `2` away from the
-  origin (`TauCeti.Examples.Rotation.finrank_anchorDistribution`) and rank `0` at it
+  (`TauCeti.Examples.Rotation.isotropy_ofMulAction`), and its image is the orbit tangent space
+  (`TauCeti.Examples.Rotation.anchorDistribution_ofMulAction`). So the anchor has rank `2` away from
+  the origin (`TauCeti.Examples.Rotation.finrank_anchorDistribution`) and rank `0` at it
   (`TauCeti.Examples.Rotation.finrank_anchorDistribution_zero`), and its rank is constant on no
   neighbourhood of the origin (`TauCeti.Examples.Rotation.exists_finrank_anchorDistribution_ne`):
   the Frobenius theorem for distributions of constant rank does not describe these orbits near
@@ -76,17 +81,6 @@ namespace SignAction
 
 attribute [local instance] ChartedSpace.ofDiscreteTopology lieGroup_of_discreteTopology
 
-/-- `ℤˣ = {±1}` acts on `ℝ` by `ℝ`-linear maps, which are smooth. -/
-theorem contMDiffConstSMul : ContMDiffConstSMul 𝓘(ℝ, ℝ) ∞ ℤˣ ℝ :=
-  ⟨fun u ↦ by
-    have h : (fun x : ℝ ↦ u • x) = fun x ↦ ((u : ℤ) : ℝ) * x := by
-      funext x
-      rw [Units.smul_def, zsmul_eq_mul]
-    rw [h]
-    exact (contDiff_const.mul contDiff_id).contMDiff⟩
-
-attribute [local instance] contMDiffConstSMul
-
 /-- **`ℤˣ` acts smoothly on `ℝ`**, as a discrete group acting by smooth maps, for the constant
 charts of `ℤˣ` over the zero space `Fin 0 → ℝ`. -/
 theorem contMDiffSMul : ContMDiffSMul 𝓘(ℝ, Fin 0 → ℝ) 𝓘(ℝ, ℝ) ∞ ℤˣ ℝ :=
@@ -110,13 +104,8 @@ theorem orbit_ofMulAction (x : ℝ) :
 /-- **The orbit of `x` under `ℤˣ` acting on `ℝ` is `{x, -x}`.** -/
 theorem orbit_units (x : ℝ) : MulAction.orbit ℤˣ x = {x, -x} := by
   ext y
-  simp only [MulAction.mem_orbit_iff, mem_insert_iff, mem_singleton_iff, Units.smul_def]
-  constructor
-  · rintro ⟨u, rfl⟩
-    rcases Int.units_eq_one_or u with rfl | rfl <;> simp
-  · rintro (rfl | rfl)
-    · exact ⟨1, by simp⟩
-    · exact ⟨-1, by simp⟩
+  rw [← MulAction.orbitRel_apply, MulAction.orbitRel_intUnits_iff, mem_insert_iff,
+    mem_singleton_iff]
 
 /-- **An orbit of the group is not an orbit of its transformation algebroid**: for `x ≠ 0` the
 orbit `{x, -x}` of `x` under `ℤˣ` is strictly larger than its orbit `{x}` under the algebroid. -/
@@ -188,17 +177,10 @@ theorem time_smul (t : ℝ) (p : T²) : time θ t • p = hom θ t + p := by
   rw [smul_def, toTime_time]
 
 /-- **The flow along the lines of slope `θ` is smooth.** -/
-instance : ContMDiffSMul 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ)) ∞ (Flow θ) T² where
-  contMDiff_smul := by
-    have h : (fun q : Flow θ × T² ↦ q.1 • q.2) =
-        (fun q : T² × T² ↦ q.1 + q.2) ∘ fun q ↦ (hom θ (toTime q.1), q.2) := by
-      funext q
-      rw [comp_apply, smul_def]
-    -- The real time is the identity map of `ℝ`, read through the type tag.
-    have ht : ContMDiff 𝓘(ℝ) 𝓘(ℝ) ∞ (toTime : Flow θ → ℝ) := contMDiff_id
-    rw [h]
-    exact (contMDiff_add (I := 𝓘(ℝ).prod 𝓘(ℝ)) (n := ∞) (G := T²)).comp
-      (((isImmersion_hom θ).contMDiff.comp (ht.comp contMDiff_fst)).prodMk contMDiff_snd)
+instance : ContMDiffSMul 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ)) ∞ (Flow θ) T² :=
+  -- `lineHom θ` is `hom θ`, read through the type tags.
+  MulAction.contMDiffSMul_compHom (I := 𝓘(ℝ).prod 𝓘(ℝ)) (f := lineHom θ)
+    (isImmersion_hom θ).contMDiff
 
 /-- **The orbits of the irrational flow are lines.** The orbit of `p` under the transformation
 algebroid of the flow is the line `{(t, θ t) + p | t ∈ ℝ}`. -/
@@ -232,42 +214,16 @@ theorem not_isClosed_orbit_ofMulAction (hθ : Irrational θ) (p : T²) :
   rw [orbit_ofMulAction, range_add_const, Homeomorph.isClosed_image]
   exact not_isClosed_range_hom hθ
 
-/-- **The orbits of the irrational flow are not embedded.** For irrational `θ`, the injective
-parametrization `t ↦ (t, θ t) + p` of an orbit is not an embedding: the subspace topology of the
-torus on the orbit is not the topology of the real line. Otherwise the subgroup `{(t, θ t)}` of the
-torus would be locally compact, hence closed. -/
-theorem not_isEmbedding_smul_const_of_irrational (hθ : Irrational θ) (p : T²) :
-    ¬ IsEmbedding fun t ↦ hom θ t + p := by
-  intro h
-  have he : IsEmbedding (hom θ) := by
-    have h' := (Homeomorph.addRight (-p)).isEmbedding.comp h
-    convert h' using 1
-    funext t
-    simp only [comp_apply, Homeomorph.coe_addRight, add_neg_cancel_right]
-  -- The range of `hom θ` is homeomorphic to `ℝ`, hence locally compact, hence closed.
-  have : WeaklyLocallyCompactSpace (hom θ).range :=
-    (he.toHomeomorph.trans (Homeomorph.setCongr (AddMonoidHom.coe_range _).symm)).symm
-      |>.isClosedEmbedding.weaklyLocallyCompactSpace
-  apply not_isClosed_range_hom hθ
-  rw [← AddMonoidHom.coe_range]
-  exact (hom θ).range.isClosed_of_weaklyLocallyCompactSpace
-
 /-- **No parametrized line in the torus is embedded.** The map `t ↦ (t, θ t) + p` is not an
-embedding for any slope `θ`: for irrational `θ` by
-`TauCeti.Examples.IrrationalFlow.not_isEmbedding_smul_const_of_irrational`, and for rational
-`θ = a / b` because the line closes up, `(b, θ b) = (b, a) = 0` in the torus, so the map is not
-injective. -/
+embedding for any slope `θ`: otherwise the subgroup `{(t, θ t)}` of the torus would be locally
+compact, hence closed, and `ℝ` would be compact. For irrational `θ`, where the map is injective, it
+says that the subspace topology of the torus on the orbit is not the topology of the real line. -/
 theorem not_isEmbedding_smul_const (p : T²) : ¬ IsEmbedding fun t ↦ hom θ t + p := by
-  by_cases hθ : Irrational θ
-  · exact not_isEmbedding_smul_const_of_irrational hθ p
   intro h
-  obtain ⟨q, rfl⟩ : θ ∈ range ((↑) : ℚ → ℝ) := not_not.1 hθ
-  have hq : (q : ℝ) * q.den = q.num := by exact_mod_cast Rat.mul_den_eq_num q
-  have h0 : hom (q : ℝ) q.den = 0 := by
-    rw [hom_apply, hq, Prod.mk_eq_zero, AddCircle.coe_eq_zero_iff, AddCircle.coe_eq_zero_iff]
-    exact ⟨⟨q.den, by simp⟩, ⟨q.num, by simp⟩⟩
-  have hden : (q.den : ℝ) = 0 := h.injective (by rw [h0, map_zero])
-  exact q.den_ne_zero (by exact_mod_cast hden)
+  have he : IsEmbedding (hom θ) := (Homeomorph.addRight p).comp_isEmbedding_iff.1 h
+  have hc : IsClosedEmbedding (hom θ) :=
+    ⟨he, AddMonoidHom.isClosed_range_of_isStrictMap he.isStrictMap⟩
+  exact not_compactSpace_iff.2 inferInstance hc.compactSpace
 
 end IrrationalFlow
 
@@ -306,37 +262,39 @@ of the rotations at `m`, the Lie algebra of the rotations about the axis through
 theorem isotropy_ofMulAction (m : Fin 3 → ℝ) :
     (𝒜).isotropy m = ((InfinitesimalAction.fundamental I₃ SO₃ 𝓘(ℝ, Fin 3 → ℝ)
       (Fin 3 → ℝ)).isotropy m).toSubmodule := by
-  ext ξ
-  rw [LieAlgebroid.mem_isotropy_iff, LieAlgebroid.ofMulAction_anchor_apply, neg_eq_zero,
-    LieSubalgebra.mem_toSubmodule, InfinitesimalAction.mem_isotropy_iff,
-    InfinitesimalAction.fundamental_apply]
+  rw [LieAlgebroid.ofMulAction_eq, InfinitesimalAction.isotropy_lieAlgebroid]
+
+/-- **The image of the anchor of the rotations at `m` is the orbit tangent space at `m`**, spanned
+by the values of the fundamental vector fields, of which the anchor is the negative. -/
+theorem anchorDistribution_ofMulAction (m : Fin 3 → ℝ) :
+    (𝒜).anchorDistribution m =
+      (InfinitesimalAction.fundamental I₃ SO₃ 𝓘(ℝ, Fin 3 → ℝ) (Fin 3 → ℝ)).orbitTangent m := by
+  ext v
+  simp only [LieAlgebroid.mem_anchorDistribution, LieAlgebroid.ofMulAction_anchor_apply,
+    InfinitesimalAction.mem_orbitTangent_iff, InfinitesimalAction.fundamental_apply]
+  exact (Equiv.neg _).exists_congr fun ξ ↦ by
+    rw [Equiv.neg_apply, fundamentalVectorField_neg, Pi.neg_apply]
 
 /-- The ranks of the anchor and of the isotropy of the rotations at `m` add up to `3`, the
 dimension of `SO(3)`. -/
 theorem finrank_anchorDistribution_add_finrank_isotropy (m : Fin 3 → ℝ) :
     finrank ℝ ((𝒜).anchorDistribution m) + finrank ℝ ((InfinitesimalAction.fundamental I₃ SO₃
       𝓘(ℝ, Fin 3 → ℝ) (Fin 3 → ℝ)).isotropy m) = 3 := by
-  have h := LinearMap.finrank_range_add_finrank_ker ((𝒜).anchor m).toLinearMap
-  rw [← LieAlgebroid.anchorDistribution_def, ← LieAlgebroid.isotropy_def,
-    isotropy_ofMulAction] at h
-  exact h.trans finrank_groupLieAlgebra_specialOrthogonalGroup_fin_three
+  rw [anchorDistribution_ofMulAction, ← finrank_range_mfderiv_smul_const m 1,
+    finrank_range_mfderiv_smul_const_add_finrank_isotropy,
+    finrank_groupLieAlgebra_specialOrthogonalGroup_fin_three]
 
 /-- **Away from the origin the anchor of the rotations has rank `2`**, the dimension of the
 spheres. -/
 theorem finrank_anchorDistribution {m : Fin 3 → ℝ} (hm : m ≠ 0) :
     finrank ℝ ((𝒜).anchorDistribution m) = 2 := by
-  have h := finrank_anchorDistribution_add_finrank_isotropy m
-  rw [finrank_isotropy_fundamental_specialOrthogonalGroup_fin_three hm] at h
-  omega
+  rw [anchorDistribution_ofMulAction, ← finrank_range_mfderiv_smul_const m 1,
+    finrank_range_mfderiv_smul_specialOrthogonalGroup_fin_three hm]
 
 /-- **At the origin the anchor of the rotations has rank `0`.** -/
 theorem finrank_anchorDistribution_zero : finrank ℝ ((𝒜).anchorDistribution 0) = 0 := by
-  -- Every infinitesimal rotation vanishes at the origin.
-  rw [Submodule.finrank_eq_zero, LieAlgebroid.anchorDistribution_def, LinearMap.range_eq_bot]
-  ext ξ
-  rw [ContinuousLinearMap.coe_coe, LieAlgebroid.ofMulAction_anchor_apply,
-    fundamentalVectorField_specialOrthogonalGroup, Matrix.mulVec_zero, LinearMap.zero_apply]
-  exact neg_zero
+  rw [anchorDistribution_ofMulAction, ← finrank_range_mfderiv_smul_const 0 1,
+    finrank_range_mfderiv_smul_specialOrthogonalGroup_zero]
 
 /-- **The rank of the anchor of the rotations is constant on no neighbourhood of the origin.** -/
 theorem exists_finrank_anchorDistribution_ne {U : Set (Fin 3 → ℝ)} (hU : U ∈ 𝓝 0) :
