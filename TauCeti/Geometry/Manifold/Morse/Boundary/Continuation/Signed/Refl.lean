@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.Morse.Boundary.Pair.SameFunction
 import TauCeti.LinearAlgebra.Finsupp.TriangularIntMatrix
 
 /-!
-# The continuation isomorphism between two pseudo-gradients of one Morse function
+# The continuation map along the identity and the Morse cohomology comparison map
 
 Let `f` be a Morse function on a compact boundaryless manifold `M`, and `X₀`, `X₁` two Morse–Smale
 pseudo-gradients adapted to `f` forming a Morse–Smale pair
@@ -24,6 +24,14 @@ chain complexes of `(f, X₀)` and of `(f, X₁)`
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmalePair.signedMorseComplexIso`), not merely a homotopy
 equivalence, and so induces isomorphisms on Morse homology through
 `HomologicalComplex.homologyMapIso`.
+
+More generally, for two Morse functions `f₀` and `f₁` which may differ, with a Morse–Smale pair
+`(X₀, X₁)` of Morse–Smale pseudo-gradients adapted to them, the continuation map along the
+identity still commutes with the integral Morse boundaries, and so induces a comparison map
+`H^n(f₁, X₁; R) → H^n(f₀, X₀; R)` on integral Morse cohomology with coefficients in any ring `R`
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmalePair.signedMorseCohomologyComparison`). For a single
+Morse datum it is the identity
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.signedMorseCohomologyComparison_self`).
 
 ## Main results
 

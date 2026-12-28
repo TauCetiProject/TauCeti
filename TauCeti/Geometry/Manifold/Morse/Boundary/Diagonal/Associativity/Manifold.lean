@@ -35,9 +35,11 @@ and `B` at `v` and with `dΦ (τ, w)` tangent to `C` and `C'` at `Φ x`. When th
 `(t, v) ↦ (v, v, Φ (t, v), Φ (t, v))` is transverse to `A × B × C × C'` with a moving length
 (`TauCeti.IsTreeTransverseAt`), then
 
-* `A` and `B` are transverse at `v`, and `C` and `C'` at `Φ x`
-  (`TauCeti.IsTreeTransverseAt.span_mtangentConeAt_sup_eq_top_root`,
-  `TauCeti.IsTreeTransverseAt.span_mtangentConeAt_sup_eq_top_inner`), and the derivative of `Φ`
+* `C` and `C'` are transverse at `Φ x`
+  (`TauCeti.IsTreeTransverseAt.span_mtangentConeAt_sup_eq_top_inner`), as `A` and `B` are at `v` by
+  `TauCeti.IsTreeTransverseAt.span_mtangentConeAt_sup_eq_top_root` of
+  `TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.Transverse`, and the derivative
+  of `Φ`
   carries `ℝ × (T A ∩ T B)` onto a subspace transverse to `T C ∩ T C'`
   (`TauCeti.IsTreeTransverseAt.map_sup_inf_eq_top`);
 * the tree tangent space has dimension `1 + n` minus the codimensions of the four tangent spaces

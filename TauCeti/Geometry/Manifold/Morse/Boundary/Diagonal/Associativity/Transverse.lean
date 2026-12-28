@@ -113,8 +113,8 @@ family of maps.
   transversality at a four-valent vertex.
 * `TauCeti.IsTreeTransverseAt.span_mtangentConeAt_sup_eq_top_root`: the root sets of a transverse
   tree map are transverse.
-* `TauCeti.IsTreeTransverseAt.inf_sup_eq_top_of_snd_bot`: four tangent spaces in general position
-  stay so when the third is omitted.
+* `TauCeti.IsTreeTransverseAt.inf_sup_eq_top_of_snd_bot`: at a tree of fixed length, the tangent
+  spaces `U`, `S` of `A`, `B` and `S'` of `C'` satisfy `(U ∩ S) + S' = E`.
 * `TauCeti.IsTreeTransverseAt.swap_root`, `TauCeti.IsTreeTransverseAt.swap_inner`: exchanging
   the two sets at the root vertex or at the inner vertex.
 * `TauCeti.IsTreeTransverseAt.of_leftInverse`: reading a tree from its inner vertex, with the
