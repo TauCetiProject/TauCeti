@@ -21,9 +21,6 @@ entries.
 
 ## Main results
 
-* `Module.Basis.repr_apply_eq_sum_repr_mul`: the coordinates of `g v` are the product of the
-  matrix of `g` with the coordinates of `v`; in particular, the matrix of a composite is the
-  product of the matrices.
 * `Module.Basis.exists_norm_repr_apply_le_mul_opNorm`: the entries are bounded by a constant
   multiple of the operator norm.
 * `Module.Basis.exists_opNorm_le_mul_sum_norm_repr`: the operator norm is bounded by a constant
@@ -33,17 +30,6 @@ entries.
 public section
 
 namespace Module.Basis
-
-/-- The coordinates of `g v` in a basis `d` are the product of the matrix of `g` in the bases `c`
-and `d` with the coordinates of `v` in `c`: `(g v)_m = ∑_k g_{mk} v_k`. For `v = f (b i)` this
-says that the matrix of a composite `g ∘ f` is the product of the matrices; it is the entrywise
-form of `LinearMap.toMatrix_mulVec_repr` and `LinearMap.toMatrix_comp`. -/
-theorem repr_apply_eq_sum_repr_mul {R M N κ μ L : Type*} [CommSemiring R] [AddCommMonoid M]
-    [Module R M] [AddCommMonoid N] [Module R N] [Fintype κ] [FunLike L M N]
-    [LinearMapClass L R M N] (c : Basis κ R M) (d : Basis μ R N) (g : L) (v : M) (m : μ) :
-    d.repr (g v) m = ∑ k, d.repr (g (c k)) m * c.repr v k := by
-  conv_lhs => rw [← c.sum_repr v, map_sum, map_sum, sum_apply]
-  simp only [map_smul, smul_apply, smul_eq_mul, mul_comm]
 
 variable {𝕜 F G ι κ : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedAddCommGroup G] [NormedSpace 𝕜 G]

@@ -12,6 +12,7 @@ import TauCeti.Analysis.SpecificLimits.Cesaro.Basic
 import TauCeti.Dynamics.BirkhoffSum.Integrable
 import TauCeti.Dynamics.Cocycle.Measure
 import TauCeti.Dynamics.Cocycle.NormedRing
+import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.Probability.Ergodic.IterateGrowth
 import TauCeti.Probability.Ergodic.Kingman
 
@@ -66,11 +67,11 @@ variable {Ω E ι : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (b : Basis
 /-! ### Entries of products -/
 
 /-- The entries of a product of operators in a basis are given by matrix multiplication: the case
-of `Module.Basis.repr_apply_eq_sum_repr_mul` for a product in `E →L[ℝ] E` and a single basis. -/
+of `Module.Basis.repr_apply_eq_sum` for a product in `E →L[ℝ] E` and a single basis. -/
 private theorem repr_mul_apply [Fintype ι] (G H : E →L[ℝ] E) (i j : ι) :
     b.repr ((G * H) (b j)) i = ∑ k, b.repr (G (b k)) i * b.repr (H (b j)) k := by
-  rw [ContinuousLinearMap.mul_def, ContinuousLinearMap.comp_apply,
-    b.repr_apply_eq_sum_repr_mul b]
+  rw [ContinuousLinearMap.mul_def, ContinuousLinearMap.comp_apply, b.repr_apply_eq_sum b]
+  exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
 
 /-- A product of two operators with positive entries has positive entries. -/
 private theorem repr_mul_pos [Finite ι] {G H : E →L[ℝ] E} (hG : ∀ k l, 0 < b.repr (G (b l)) k)
