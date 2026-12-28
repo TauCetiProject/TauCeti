@@ -121,12 +121,6 @@ theorem eval₂_sphereAreaForm (x : S²) (v w : TangentSpace (𝓡 2) x) :
   ext i : 1
   fin_cases i <;> rfl
 
-/-- Tangent vectors of `S²` at `x`, read in `ℝ³`, are orthogonal to `x`. -/
-theorem dotProduct_mvfderiv_eq_zero (x : S²) (v : TangentSpace (𝓡 2) x) :
-    ofLp (mvfderiv (𝓡 2) ι x v) ⬝ᵥ ofLp (x : ℝ³) = 0 := by
-  have h := inner_coe_mvfderiv_subtypeVal_sphere x v
-  rwa [EuclideanSpace.inner_eq_star_dotProduct, star_trivial] at h
-
 /-- A tangent vector of `S²`, read in `ℝ³`. -/
 local notation "dι" => mvfderiv (𝓡 2) ι
 

@@ -492,6 +492,13 @@ variable (p) in
 abbrev rangeInnerProductSpace (x : B) : InnerProductSpace ℝ (p x).range :=
   inferInstanceAs (InnerProductSpace ℝ ((p x).range.restrictScalars ℝ))
 
+omit [TopologicalSpace B] [CompleteSpace F] in
+/-- The range inner product is the ambient inner product of the two coerced vectors. -/
+theorem rangeInnerProductSpace_inner (p : B → F →L[𝕜'] F) (x : B) (a b : (p x).range) :
+    let _ := rangeInnerProductSpace p x
+    ⟪a, b⟫_ℝ = ⟪(a : F), (b : F)⟫_ℝ :=
+  (rfl)
+
 /-- The metric that the range bundle inherits from the ambient space is smooth. -/
 theorem isContMDiffRiemannianBundle_range
     (hp : ContMDiff I 𝓘(ℝ, F →L[𝕜'] F) n p) (hidem : ∀ x, IsIdempotentElem (p x))
@@ -510,7 +517,9 @@ theorem isContMDiffRiemannianBundle_range
   exact ⟨⟨fun x ↦ innerSL ℝ, fun x ↦ Manifold.contMDiffAt_bilinearField_of_apply₂ fun U W hU hW ↦
     (contDiff_inner (𝕜 := ℝ)).comp_contMDiffAt
       (((contMDiffAt_range_section_iff hp hidem hF').1 hU).prodMk_space
-        ((contMDiffAt_range_section_iff hp hidem hF').1 hW)), fun _ _ _ ↦ rfl⟩⟩
+        ((contMDiffAt_range_section_iff hp hidem hF').1 hW)), fun x a b ↦
+          (rangeInnerProductSpace_inner p x a b).trans
+            (by rw [innerSL_apply_apply, rangeInnerProductSpace_inner])⟩⟩
 
 end Metric
 

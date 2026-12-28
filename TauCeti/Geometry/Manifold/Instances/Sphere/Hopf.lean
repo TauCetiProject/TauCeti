@@ -11,6 +11,7 @@ public import TauCeti.Analysis.InnerProductSpace.Euclidean.Space
 public import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.Analysis.Calculus.FDeriv.WithLp
+import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Riemannian.Sphere.Basic
 
@@ -223,13 +224,6 @@ theorem dotProduct_cross_mvfderiv_coe_mfderiv_hopfMap (z : S³) (v w : TangentSp
     ← EuclideanSpace.real_inner_eq_re_inner, inner_coe_mvfderiv_subtypeVal_sphere,
     inner_coe_mvfderiv_subtypeVal_sphere, norm_eq_of_mem_sphere z]
   ring
-
-/-- On `S³`, `|z₀|² + |z₁|² = 1`. -/
-theorem normSq_add_normSq_sphere (z : S³) :
-    Complex.normSq ((z : ℂ²) 0) + Complex.normSq ((z : ℂ²) 1) = 1 := by
-  have h2 : ‖(z : ℂ²)‖ ^ 2 = 1 := by rw [norm_eq_of_mem_sphere z, one_pow]
-  rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_two] at h2
-  simpa [Complex.normSq_eq_norm_sq] using h2
 
 /-- Points of `S³` with the same image under the Hopf map differ by the phase `⟪z, w⟫_ℂ`. -/
 private theorem exists_coe_eq_smul_of_hopfMap_eq {z w : S³} (h : hopfMap z = hopfMap w) :

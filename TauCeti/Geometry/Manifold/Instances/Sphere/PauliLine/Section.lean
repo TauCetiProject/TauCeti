@@ -13,7 +13,6 @@ import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 import TauCeti.Analysis.InnerProductSpace.Normalize
 import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.Normed.Module.Normalize
-import TauCeti.Analysis.InnerProductSpace.SkewSymmetric.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
@@ -180,16 +179,21 @@ theorem coe_pauliSection (ε : ℤˣ) (k : Fin 2) (x : S²) :
       pauliProjection ε x (EuclideanSpace.single k 1) := by
   rw [pauliSection, Submodule.coe_smul_of_tower, coe_rangeRetraction_apply]
 
+private theorem coe_pauliSection_eq_normalize (ε : ℤˣ) (k : Fin 2) (x : S²) :
+    (pauliSection ε k x : ℂ²) =
+      NormedSpace.normalize (pauliProjection ε x (EuclideanSpace.single k 1)) := by
+  rw [coe_pauliSection, NormedSpace.normalize]
+
 /-- The section `s_k` has length one where `P_ε e_k` does not vanish. -/
 theorem norm_pauliSection {ε : ℤˣ} {k : Fin 2} {x : S²}
     (h : pauliProjection ε x (EuclideanSpace.single k 1) ≠ 0) : ‖pauliSection ε k x‖ = 1 := by
-  rw [← Submodule.norm_coe, coe_pauliSection]
+  rw [← Submodule.norm_coe, coe_pauliSection_eq_normalize]
   exact NormedSpace.norm_normalize h
 
 private theorem contMDiffAt_coe_pauliSection {ε : ℤˣ} {k : Fin 2} {x : S²}
     (h : pauliProjection ε x (EuclideanSpace.single k 1) ≠ 0) :
     ContMDiffAt (𝓡 2) 𝓘(ℝ, ℂ²) ∞ (fun y ↦ (pauliSection ε k y : ℂ²)) x := by
-  simp only [coe_pauliSection]
+  simp only [coe_pauliSection_eq_normalize]
   exact ContMDiffAt.comp (g := (NormedSpace.normalize : ℂ² → ℂ²))
     (f := fun y ↦ pauliProjection ε y (EuclideanSpace.single k 1)) x
     (NormedSpace.contDiffAt_normalize h).contMDiffAt (contMDiff_pauliProjection_const ε _ x)
@@ -272,10 +276,8 @@ theorem pauliPhaseForm_apply (ε : ℤˣ) (s : Π x, PauliLine ε x) (x : S²)
     (v : TangentSpace (𝓡 2) x) :
     pauliPhaseForm ε s x v =
       (⟪(s x : ℂ²), mvfderiv (𝓡 2) (fun y ↦ (s y : ℂ²)) x v⟫_ℂ).im := by
-  have hJ (y : S²) (ψ : PauliLine ε y) : pauliComplexStructure ε y ψ = I • ψ := by
-    apply Subtype.ext
-    rw [coe_pauliComplexStructure_apply, Submodule.coe_smul]
-  rw [pauliPhaseForm, CovariantDerivative.phaseForm_apply_eq_im_inner _ _ _ hJ,
+  rw [pauliPhaseForm,
+    CovariantDerivative.phaseForm_apply_eq_im_inner _ _ _ (pauliComplexStructure_apply ε),
     Submodule.coe_inner, coe_pauliConnection_apply, ← inner_pauliProjection, pauliProjection_coe]
 
 /-- **The connection in a unit section**: `∇ s_k = θ_k ⊗ i s_k`. -/
@@ -358,26 +360,49 @@ theorem pauliPhaseForm_pauliSection_one {ε : ℤˣ} {x : S²}
     div_mul_div_comm, div_eq_div_iff (mul_ne_zero h four_ne_zero) (mul_ne_zero two_ne_zero h)]
   ring
 
-/-- The transition phase is differentiable where both sections are unit vectors. -/
-theorem mdifferentiableAt_pauliTransition {ε : ℤˣ} {x : S²}
+/-- The transition phase is smooth where both sections are unit vectors. -/
+theorem contMDiffAt_pauliTransition {ε : ℤˣ} {x : S²}
     (h₀ : pauliProjection ε x (EuclideanSpace.single 0 1) ≠ 0)
     (h₁ : pauliProjection ε x (EuclideanSpace.single 1 1) ≠ 0) :
-    MDifferentiableAt (𝓡 2) 𝓘(ℝ, ℂ) (pauliTransition ε) x := by
-  have hs₀ := (contMDiffAt_coe_pauliSection h₀).mdifferentiableAt (by simp)
-  have hs₁ := (contMDiffAt_coe_pauliSection h₁).mdifferentiableAt (by simp)
-  have hin : MDifferentiableAt (𝓡 2) 𝓘(ℝ, ℂ)
+    ContMDiffAt (𝓡 2) 𝓘(ℝ, ℂ) ∞ (pauliTransition ε) x := by
+  have hs₀ := contMDiffAt_coe_pauliSection h₀
+  have hs₁ := contMDiffAt_coe_pauliSection h₁
+  have hin : ContMDiffAt (𝓡 2) 𝓘(ℝ, ℂ) ∞
       (fun y ↦ ⟪(pauliSection ε 0 y : ℂ²), (pauliSection ε 1 y : ℂ²)⟫_ℂ) x :=
-    MDifferentiableAt.comp (g := fun p : ℂ² × ℂ² ↦ ⟪p.1, p.2⟫_ℂ)
+    ContMDiffAt.comp (g := fun p : ℂ² × ℂ² ↦ ⟪p.1, p.2⟫_ℂ)
       (f := fun y ↦ ((pauliSection ε 0 y : ℂ²), (pauliSection ε 1 y : ℂ²))) x
-      ((contDiff_inner (𝕜 := ℂ) (n := 1)).differentiable one_ne_zero _).mdifferentiableAt
+      (ContDiffAt.contMDiffAt (contDiffAt_inner (𝕜 := ℂ) (n := ∞)
+        (p := ((pauliSection ε 0 x : ℂ²), (pauliSection ε 1 x : ℂ²)))))
       (hs₀.prodMk_space hs₁)
   -- Near `x`, `g = ⟪s₀, s₁⟫`.
   refine hin.congr_of_eventuallyEq ((eventually_pauliProjection_ne_zero h₀).mono fun y hy ↦ ?_)
-  -- Evaluate the two functions in the eventual equality at `y`.
+  -- Evaluate the eventual equality at the point `y`.
   change pauliTransition ε y = ⟪(pauliSection ε 0 y : ℂ²), (pauliSection ε 1 y : ℂ²)⟫_ℂ
-  rw [coe_pauliSection_one_eq_smul hy, inner_smul_right, inner_self_eq_norm_sq_to_K,
-    Submodule.norm_coe, norm_pauliSection hy]
-  simp
+  have hss : ⟪(pauliSection ε 0 y : ℂ²), (pauliSection ε 0 y : ℂ²)⟫_ℂ = 1 :=
+    inner_self_eq_one_of_norm_eq_one ((Submodule.norm_coe _).trans (norm_pauliSection hy))
+  rw [coe_pauliSection_one_eq_smul hy, inner_smul_right, hss, mul_one]
+
+/-- Under a change of unit section, the phase form changes by the logarithmic derivative
+of the phase, provided the two sections agree with that rescaling near the point. -/
+theorem pauliPhaseForm_sub_eq_logDeriv {ε : ℤˣ} {x : S²} {s s' : Π y, PauliLine ε y}
+    {g : S² → ℂ}
+    (hs : MDifferentiableAt (𝓡 2) 𝓘(ℝ, ℂ²) (fun y ↦ (s y : ℂ²)) x)
+    (hg : MDifferentiableAt (𝓡 2) 𝓘(ℝ, ℂ) g x)
+    (hev : (fun y ↦ (s' y : ℂ²)) =ᶠ[𝓝 x] g • fun y ↦ (s y : ℂ²))
+    (hg₁ : ‖g x‖ = 1) (hs₁ : ‖s x‖ = 1) (v : TangentSpace (𝓡 2) x) :
+    pauliPhaseForm ε s' x v - pauliPhaseForm ε s x v =
+      ((g x)⁻¹ * mvfderiv (𝓡 2) g x v).im := by
+  have hd : mvfderiv (𝓡 2) (fun y ↦ (s' y : ℂ²)) x v =
+      g x • mvfderiv (𝓡 2) (fun y ↦ (s y : ℂ²)) x v +
+        mvfderiv (𝓡 2) g x v • (s x : ℂ²) := by
+    rw [hev.mvfderiv_eq, mvfderiv_smul_algebra hg hs]
+    simp only [_root_.add_apply, _root_.smul_apply, ContinuousLinearMap.smulRight_apply]
+  have hx : (s' x : ℂ²) = g x • (s x : ℂ²) := hev.self_of_nhds
+  have hss : ⟪(s x : ℂ²), (s x : ℂ²)⟫_ℂ = 1 :=
+    inner_self_eq_one_of_norm_eq_one ((Submodule.norm_coe _).trans hs₁)
+  rw [pauliPhaseForm_apply, pauliPhaseForm_apply, hd, hx,
+    inner_add_right, inner_smul_smul_of_norm_eq_one hg₁, inner_smul_left, inner_smul_right, hss,
+    mul_one, Complex.inv_eq_conj hg₁, Complex.add_im, add_sub_cancel_left]
 
 /-- **The gauge law.** The connection forms of the two unit sections differ by the logarithmic
 derivative of their transition phase: `θ₁ - θ₀ = Im (g⁻¹ dg)` where `s₁ = g s₀`. Since `|g| = 1`
@@ -387,22 +412,11 @@ theorem pauliPhaseForm_pauliSection_one_sub_zero {ε : ℤˣ} {x : S²}
     (h₁ : pauliProjection ε x (EuclideanSpace.single 1 1) ≠ 0) (v : TangentSpace (𝓡 2) x) :
     pauliPhaseForm ε (pauliSection ε 1) x v - pauliPhaseForm ε (pauliSection ε 0) x v =
       ((pauliTransition ε x)⁻¹ * mvfderiv (𝓡 2) (pauliTransition ε) x v).im := by
-  have hs₀ := (contMDiffAt_coe_pauliSection h₀).mdifferentiableAt (by simp)
-  have hg₁ := norm_pauliTransition h₀ h₁
-  have hev : (fun y ↦ (pauliSection ε 1 y : ℂ²)) =ᶠ[𝓝 x]
-      pauliTransition ε • fun y ↦ (pauliSection ε 0 y : ℂ²) :=
-    (eventually_pauliProjection_ne_zero h₀).mono fun y hy ↦ coe_pauliSection_one_eq_smul hy
-  have hd : mvfderiv (𝓡 2) (fun y ↦ (pauliSection ε 1 y : ℂ²)) x v =
-      pauliTransition ε x • mvfderiv (𝓡 2) (fun y ↦ (pauliSection ε 0 y : ℂ²)) x v +
-        mvfderiv (𝓡 2) (pauliTransition ε) x v • (pauliSection ε 0 x : ℂ²) := by
-    rw [hev.mvfderiv_eq, mvfderiv_smul_algebra (mdifferentiableAt_pauliTransition h₀ h₁) hs₀]
-    simp only [_root_.add_apply, _root_.smul_apply, ContinuousLinearMap.smulRight_apply]
-  have hss : ⟪(pauliSection ε 0 x : ℂ²), (pauliSection ε 0 x : ℂ²)⟫_ℂ = 1 := by
-    rw [inner_self_eq_norm_sq_to_K, Submodule.norm_coe, norm_pauliSection h₀]
-    simp
-  rw [pauliPhaseForm_apply, pauliPhaseForm_apply, hd, coe_pauliSection_one_eq_smul h₀,
-    inner_add_right, inner_smul_smul_of_norm_eq_one hg₁, inner_smul_left, inner_smul_right, hss,
-    mul_one, Complex.inv_eq_conj hg₁, Complex.add_im, add_sub_cancel_left]
+  exact pauliPhaseForm_sub_eq_logDeriv
+    ((contMDiffAt_coe_pauliSection h₀).mdifferentiableAt (by simp))
+    ((contMDiffAt_pauliTransition h₀ h₁).mdifferentiableAt (by simp))
+    ((eventually_pauliProjection_ne_zero h₀).mono fun y hy ↦ coe_pauliSection_one_eq_smul hy)
+    (norm_pauliTransition h₀ h₁) (norm_pauliSection h₀) v
 
 /-! ### Comparison with the Hopf bundle -/
 
@@ -413,9 +427,7 @@ theorem coe_pauliSection_hopfMap {z : S³} {k : Fin 2} {r : ℝ} (hr : 0 < r)
   have hP : pauliProjection 1 (hopfMap z) (EuclideanSpace.single k 1) = r • (z : ℂ²) := by
     rw [pauliProjection_eq_inner_smul (z := z) (one_smul ℤˣ (hopfMap z)).symm,
       EuclideanSpace.inner_single_right, one_mul, hz, Complex.conj_ofReal, Complex.coe_smul]
-  rw [coe_pauliSection, hP]
-  change NormedSpace.normalize (r • (z : ℂ²)) = z
-  rw [NormedSpace.normalize_smul_of_pos hr,
+  rw [coe_pauliSection_eq_normalize, hP, NormedSpace.normalize_smul_of_pos hr,
     NormedSpace.normalize_eq_self_of_norm_eq_one (by rw [norm_eq_of_mem_sphere])]
 
 /-- **The unit sections of the upper eigenline are the Hopf sections**: over the image in `S²` of a

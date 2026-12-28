@@ -125,29 +125,30 @@ variable {𝕜' : Type*} [NontriviallyNormedField 𝕜'] [NormedAlgebra ℝ 𝕜
 
 /-- **The connection of the range bundle is metric** when the projections are self-adjoint. -/
 theorem isMetricCompatible_rangeConnection
-    (hp : ContMDiff I 𝓘(ℝ, F →L[𝕜'] F) 1 p) (hidem : ∀ x, IsIdempotentElem (p x))
-    (hF' : ∀ x, Nonempty (F' ≃L[𝕜'] (p x).range))
+    {n : ℕ∞ω} (hp : ContMDiff I 𝓘(ℝ, F →L[𝕜'] F) n p)
+    (hidem : ∀ x, IsIdempotentElem (p x))
+    (hF' : ∀ x, Nonempty (F' ≃L[𝕜'] (p x).range)) (hn : n ≠ 0)
     (hsymm : ∀ x v w, ⟪p x v, w⟫_ℝ = ⟪v, p x w⟫_ℝ) :
     let _ := rangeFiberBundle hp.continuous hidem hF'
     let _ := rangeVectorBundle hp.continuous hidem hF'
     let _ := VectorBundle.restrictScalars ℝ 𝕜' F' (fun x ↦ (p x).range)
     let _ := rangeInnerProductSpace p
-    let _ := rangeContMDiffVectorBundle hp hidem hF'
-    let _ := isContMDiffRiemannianBundle_range hp hidem hF'
-    CovariantDerivative.IsMetricCompatible (rangeConnection hp hidem hF' one_ne_zero) := by
+    let hp1 := hp.of_le (ENat.one_le_iff_ne_zero_withTop.2 hn)
+    let _ := rangeContMDiffVectorBundle hp1 hidem hF'
+    let _ := isContMDiffRiemannianBundle_range hp1 hidem hF'
+    CovariantDerivative.IsMetricCompatible (rangeConnection hp hidem hF' hn) := by
   let _ := rangeFiberBundle hp.continuous hidem hF'
   let _ := rangeVectorBundle hp.continuous hidem hF'
   let _ := VectorBundle.restrictScalars ℝ 𝕜' F' (fun x ↦ (p x).range)
-  let _ := rangeContMDiffVectorBundle hp hidem hF'
+  let hp1 := hp.of_le (ENat.one_le_iff_ne_zero_withTop.2 hn)
+  let _ := rangeContMDiffVectorBundle hp1 hidem hF'
   let _ := rangeInnerProductSpace p
-  let _ := isContMDiffRiemannianBundle_range hp hidem hF'
+  let _ := isContMDiffRiemannianBundle_range hp1 hidem hF'
   dsimp only
   rw [rangeConnection_eq_summand]
   refine CovariantDerivative.isMetricCompatible_trivial.summand _ _ fun x a b ↦ ?_
   have h : p x (a : F) = a := ContinuousLinearMap.IsIdempotentElem.apply_coe_range (hidem x) a
-  rw [rangeInclusion_apply]
-  change ⟪(a : F), b⟫_ℝ = ⟪(a : F), (rangeRetraction ℝ p x b : F)⟫_ℝ
-  rw [coe_rangeRetraction_apply]
+  rw [rangeInclusion_apply, rangeInnerProductSpace_inner, coe_rangeRetraction_apply]
   exact (congrArg (fun w : F ↦ ⟪w, b⟫_ℝ) h).symm.trans (hsymm x a b)
 
 end Metric

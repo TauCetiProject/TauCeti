@@ -14,6 +14,7 @@ public import TauCeti.Geometry.Symplectic.Manifold.Sphere
 
 import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.ChangeOfVariables
+import TauCeti.Geometry.Manifold.Riemannian.Sphere.Basic
 import TauCeti.Geometry.Symplectic.Manifold.Surface
 
 /-!

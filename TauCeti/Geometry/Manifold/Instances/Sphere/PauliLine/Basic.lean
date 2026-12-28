@@ -118,8 +118,9 @@ theorem isIdempotentElem_pauliProjection (ε : ℤˣ) (x : S²) :
   apply isIdempotentElem_halfOneAdd ℝ
   apply ContinuousLinearMap.ext
   intro w
-  change ((ε : ℤ) : ℝ) • pauliCLM x (((ε : ℤ) : ℝ) • pauliCLM x w) = w
-  rw [ContinuousLinearMap.map_smul_of_tower, pauliCLM_self_apply, smul_smul,
+  rw [mul_apply_eq_comp, _root_.smul_apply, _root_.smul_apply,
+    ContinuousLinearMap.one_def, ContinuousLinearMap.id_apply,
+    ContinuousLinearMap.map_smul_of_tower, pauliCLM_self_apply, smul_smul,
     Int.cast_units_mul_self, one_smul]
 
 /-- `P_ε(x)` is a projection, on vectors. -/
@@ -127,6 +128,23 @@ theorem isIdempotentElem_pauliProjection (ε : ℤˣ) (x : S²) :
 theorem pauliProjection_apply_apply (ε : ℤˣ) (x : S²) (w : ℂ²) :
     pauliProjection ε x (pauliProjection ε x w) = pauliProjection ε x w :=
   congrArg (fun f : ℂ² →L[ℂ] ℂ² ↦ f w) (isIdempotentElem_pauliProjection ε x).eq
+
+/-- The opposite-sign projection is the complementary projection. -/
+theorem pauliProjection_neg (ε : ℤˣ) (x : S²) :
+    pauliProjection (-ε) x = 1 - pauliProjection ε x := by
+  let := invertibleOfNonzero (two_ne_zero : (2 : ℝ) ≠ 0)
+  have hneg : ((((-ε : ℤˣ) : ℤ) : ℝ)) • pauliCLM x =
+      -(((ε : ℤ) : ℝ) • pauliCLM x) := by
+    simpa only [Units.val_neg, Int.cast_neg] using
+      (_root_.neg_smul ((ε : ℤ) : ℝ) (pauliCLM x))
+  rw [pauliProjection_eq_halfOneAdd, pauliProjection_eq_halfOneAdd, hneg,
+    halfOneAdd_neg_eq_one_sub]
+
+/-- Opposite-sign projections have vanishing product. -/
+theorem pauliProjection_apply_neg_apply (ε : ℤˣ) (x : S²) (w : ℂ²) :
+    pauliProjection ε x (pauliProjection (-ε) x w) = 0 := by
+  rw [pauliProjection_neg, _root_.sub_apply, ContinuousLinearMap.one_def,
+    ContinuousLinearMap.id_apply, map_sub, pauliProjection_apply_apply, sub_self]
 
 /-- The projections `P_ε(x)` are self-adjoint. -/
 theorem inner_pauliProjection (ε : ℤˣ) (x : S²) (v w : ℂ²) :
@@ -206,17 +224,11 @@ theorem pauliProjection_coe {ε : ℤˣ} {x : S²} (a : PauliLine ε x) :
     pauliProjection ε x (a : ℂ²) = a :=
   ContinuousLinearMap.IsIdempotentElem.apply_coe_range (isIdempotentElem_pauliProjection ε x) a
 
-/-- Retraction onto the eigenline fixes each of its vectors. -/
-@[simp]
-theorem pauliRetraction_coe {ε : ℤˣ} {x : S²} (a : PauliLine ε x) :
-    rangeRetraction ℝ (pauliProjection ε) x (a : ℂ²) = a :=
-  rangeRetraction_coe ℝ (isIdempotentElem_pauliProjection ε x) a
-
 /-- A unit vector `z` with `h(z) = ε x` is a frame of `L_ε` at `x`. -/
 def pauliLineEquiv {ε : ℤˣ} {x : S²} {z : S³} (hz : hopfMap z = ε • x) :
     ℂ ≃L[ℂ] PauliLine ε x :=
-  have hzz : ⟪(z : ℂ²), (z : ℂ²)⟫_ℂ = 1 := by
-    rw [inner_self_eq_norm_sq_to_K, norm_eq_of_mem_sphere z]; norm_num
+  have hzz : ⟪(z : ℂ²), (z : ℂ²)⟫_ℂ = 1 :=
+    inner_self_eq_one_of_norm_eq_one (norm_eq_of_mem_sphere z)
   LinearEquiv.toContinuousLinearEquiv
     { toFun c := ⟨c • (z : ℂ²), mem_range_pauliProjection_iff.2 <| pauliProjection_eq_iff.1 <| by
         rw [pauliProjection_eq_inner_smul hz, inner_smul_right, hzz, mul_one]⟩
@@ -274,7 +286,8 @@ instance (ε : ℤˣ) (x : S²) : InnerProductSpace ℝ (PauliLine ε x) :=
 
 /-- The real inner product of `L_ε` is that of `ℂ²`. -/
 theorem real_inner_pauliLine {ε : ℤˣ} {x : S²} (a b : PauliLine ε x) :
-    ⟪a, b⟫_ℝ = ⟪(a : ℂ²), (b : ℂ²)⟫_ℝ := (rfl)
+    ⟪a, b⟫_ℝ = ⟪(a : ℂ²), (b : ℂ²)⟫_ℝ :=
+  rangeInnerProductSpace_inner (pauliProjection ε) x a b
 
 /-- The metric that `L_ε` inherits from `ℂ²` is smooth. -/
 instance (ε : ℤˣ) : IsContMDiffRiemannianBundle (𝓡 2) ∞ ℂ (PauliLine ε) :=
@@ -353,6 +366,11 @@ instance (ε : ℤˣ) : CovariantDerivative.ContMDiffCovariantDerivative (I := �
 def pauliComplexStructure (ε : ℤˣ) (x : S²) : PauliLine ε x →L[ℝ] PauliLine ε x :=
   (I • ContinuousLinearMap.id ℂ (PauliLine ε x)).restrictScalars ℝ
 
+/-- Multiplication by `i` acts intrinsically on the eigenline fibre. -/
+theorem pauliComplexStructure_apply (ε : ℤˣ) (x : S²) (a : PauliLine ε x) :
+    pauliComplexStructure ε x a = I • a :=
+  (rfl)
+
 /-- Multiplication by `i` on `L_ε` is that of `ℂ²`. -/
 @[simp]
 theorem coe_pauliComplexStructure_apply (ε : ℤˣ) (x : S²) (a : PauliLine ε x) :
@@ -371,14 +389,10 @@ theorem contMDiff_pauliComplexStructure (ε : ℤˣ) :
 /-- The Pauli connection is metric. -/
 theorem isMetricCompatible_pauliConnection (ε : ℤˣ) :
     CovariantDerivative.IsMetricCompatible (I := 𝓡 2) (F := ℂ) (V := PauliLine ε)
-      (pauliConnection ε) := by
-  have h := isMetricCompatible_rangeConnection ((contMDiff_pauliProjection ε).of_le (by simp))
-    (isIdempotentElem_pauliProjection ε) (nonempty_pauliLineEquiv ε) fun x v w ↦ by
+      (pauliConnection ε) :=
+  isMetricCompatible_rangeConnection (contMDiff_pauliProjection ε)
+    (isIdempotentElem_pauliProjection ε) (nonempty_pauliLineEquiv ε) (by simp) fun x v w ↦ by
       rw [inner_real_eq_re_inner ℂ, inner_real_eq_re_inner ℂ, inner_pauliProjection]
-  rw [pauliConnection_eq_summand]
-  dsimp only at h
-  rw [rangeConnection_eq_summand] at h
-  exact h
 
 /-- The Pauli connection is a unitary connection on the Hermitian line `L_ε`. -/
 theorem isHermitianLine_pauliConnection (ε : ℤˣ) :

@@ -17,14 +17,14 @@ The Hopf connection on `S³` is the one-form `A = 2 λ|S³`, `A_z(v) = Im ⟪z, 
 `dA = h^* (σ / 2)` for the Hopf map `h` and the area form `σ` of `S²`
 (`TauCeti.mextDerivₗ_sphereContactForm_eq_mpullback_hopfMap`). This file relates it to the Pauli
 eigenlines `L_ε`: the connection form of a unit section of `L_ε` is the pullback of `A` along the
-section, read as a map to `S³`; the curvature form of the upper line pulls back along `h` to
-`dA`; and the trace formula for the curvature becomes `i tr (P [dP, dP]) = -dA` on `S³`.
+section, read as a map to `S³`; the curvature form of the sign-`ε` line pulls back along `h` to
+`ε dA`; and the trace formula becomes `i tr (P [dP, dP]) = -ε dA` on `S³`.
 
 ## Main results
 
 * `TauCeti.pauliPhaseForm_eq_mpullback_sphereContactForm`: connection forms are pullbacks of `A`.
-* `TauCeti.mpullback_hopfMap_pauliCurvatureForm_one`: `h^* f_1 = dA`.
-* `TauCeti.I_mul_trace_pauli_commutator_hopfMap`: `i tr (P [dP, dP]) = -dA`.
+* `TauCeti.mpullback_hopfMap_pauliCurvatureForm`: `h^* f_ε = ε dA`.
+* `TauCeti.I_mul_trace_pauli_commutator_hopfMap`: `i tr (P [dP, dP]) = -ε dA`.
 -/
 
 public section
@@ -68,30 +68,30 @@ theorem pauliPhaseForm_eq_mpullback_sphereContactForm (hΩ : ∀ v w, Ω v w = (
     SymplecticForm.sphereContactForm_apply, hΩ]
   ring
 
-/-- **The curvature of the upper Pauli eigenline is that of the Hopf connection**: the Hopf map
-pulls the curvature form `f_1` back to `dA`, for `A = 2 λ|S³`. -/
-theorem mpullback_hopfMap_pauliCurvatureForm_one (hΩ : ∀ v w, Ω v w = (⟪v, w⟫_ℂ).im) :
-    mpullback (F := ℝ) (𝓡 3) (𝓡 2) hopfMap (pauliCurvatureForm 1) =
-      (mextDerivₗ (𝓡 3) 1 ((2 : ℝ) • Ω.sphereContactForm 3)).val := by
-  have h := (mpullback_hopfMap_eq_mextDerivₗ_iff hΩ 1 (β := ((1 : ℝ) / 2) • sphereAreaForm)).2 rfl
-  have h1 : (((1 : ℤˣ) : ℤ) : ℝ) / 2 = 1 / 2 := by norm_num
-  rw [mul_one] at h
-  rw [pauliCurvatureForm_eq, h1, ← h, SmoothForm.coe_mpullback]
+/-- **The Pauli curvature pulls back to the signed Hopf curvature.** The map pulls back
+`f_ε` to the exterior derivative of `2 ε λ|S³`, for either band sign. -/
+theorem mpullback_hopfMap_pauliCurvatureForm (hΩ : ∀ v w, Ω v w = (⟪v, w⟫_ℂ).im) (ε : ℤˣ) :
+    mpullback (F := ℝ) (𝓡 3) (𝓡 2) hopfMap (pauliCurvatureForm ε) =
+      (mextDerivₗ (𝓡 3) 1 ((2 * ((ε : ℤ) : ℝ)) • Ω.sphereContactForm 3)).val := by
+  have h := (mpullback_hopfMap_eq_mextDerivₗ_iff hΩ ((ε : ℤ) : ℝ)
+    (β := (((ε : ℤ) : ℝ) / 2) • sphereAreaForm)).2 rfl
+  rw [pauliCurvatureForm_eq, ← h, SmoothForm.coe_mpullback]
 
-/-- **The trace formula on `S³`.** At `x = h(z)`, for `P = (1 + x ⬝ σ) / 2` and its derivatives
-`dP(u) = u ⬝ σ / 2` along the images `dh(v)`, `dh(w)` of tangent vectors of `S³`, the trace
-`i tr (P [dP, dP])` is `-dA(v, w)`, minus the curvature of the Hopf connection `A = 2 λ|S³`. -/
-theorem I_mul_trace_pauli_commutator_hopfMap (hΩ : ∀ v w, Ω v w = (⟪v, w⟫_ℂ).im) (z : S³)
-    (v w : TangentSpace (𝓡 3) z) :
-    I * trace (((2 : ℂ)⁻¹ • (1 + pauli (ofLp (hopfMap z : ℝ³)))) *
-      (((2 : ℂ)⁻¹ • pauli (ofLp (dι (hopfMap z) (mfderiv (𝓡 3) (𝓡 2) hopfMap z v)))) *
-          ((2 : ℂ)⁻¹ • pauli (ofLp (dι (hopfMap z) (mfderiv (𝓡 3) (𝓡 2) hopfMap z w)))) -
-        ((2 : ℂ)⁻¹ • pauli (ofLp (dι (hopfMap z) (mfderiv (𝓡 3) (𝓡 2) hopfMap z w)))) *
-          ((2 : ℂ)⁻¹ • pauli (ofLp (dι (hopfMap z) (mfderiv (𝓡 3) (𝓡 2) hopfMap z v)))))) =
-      -(((mextDerivₗ (𝓡 3) 1 ((2 : ℝ) • Ω.sphereContactForm 3)).val z ![v, w] : ℝ) : ℂ) := by
-  have h := I_mul_trace_pauli_commutator 1 (hopfMap z) (mfderiv (𝓡 3) (𝓡 2) hopfMap z v)
-    (mfderiv (𝓡 3) (𝓡 2) hopfMap z w)
-  simp only [Units.val_one, Int.cast_one, one_smul, one_div] at h
-  rw [h, ← mpullback_hopfMap_pauliCurvatureForm_one hΩ, mpullback_apply_pair]
+/-- **The trace formula on `S³`.** At `x = h(z)`, for `P = (1 + ε x ⬝ σ) / 2` and its derivatives
+`dP(u) = ε u ⬝ σ / 2` along the images of tangent vectors of `S³`, the trace
+`i tr (P [dP, dP])` is minus the curvature of the signed Hopf connection `2 ε λ|S³`. -/
+theorem I_mul_trace_pauli_commutator_hopfMap (hΩ : ∀ v w, Ω v w = (⟪v, w⟫_ℂ).im)
+    (ε : ℤˣ) (z : S³) (v w : TangentSpace (𝓡 3) z) :
+    I * trace (((2 : ℂ)⁻¹ • (1 + ((ε : ℤ) : ℂ) • pauli (ofLp (hopfMap z : ℝ³)))) *
+      ((((ε : ℤ) : ℂ) / 2) • pauli (ofLp (dι (hopfMap z) (mfderiv (𝓡 3) (𝓡 2) hopfMap z v))) *
+          (((ε : ℤ) : ℂ) / 2) •
+            pauli (ofLp (dι (hopfMap z) (mfderiv (𝓡 3) (𝓡 2) hopfMap z w))) -
+        (((ε : ℤ) : ℂ) / 2) • pauli (ofLp (dι (hopfMap z) (mfderiv (𝓡 3) (𝓡 2) hopfMap z w))) *
+          (((ε : ℤ) : ℂ) / 2) •
+            pauli (ofLp (dι (hopfMap z) (mfderiv (𝓡 3) (𝓡 2) hopfMap z v))))) =
+      -(((mextDerivₗ (𝓡 3) 1
+        ((2 * ((ε : ℤ) : ℝ)) • Ω.sphereContactForm 3)).val z ![v, w] : ℝ) : ℂ) := by
+  rw [I_mul_trace_pauli_commutator ε, ← mpullback_hopfMap_pauliCurvatureForm hΩ ε,
+    mpullback_apply_pair]
 
 end TauCeti

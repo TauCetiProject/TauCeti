@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.Normed.Lp.MeasurableSpace
@@ -356,6 +357,16 @@ theorem sq_add_sq_add_sq_of_mem_sphere {x : EuclideanSpace ℝ (Fin 3)}
     x 0 ^ 2 + x 1 ^ 2 + x 2 ^ 2 = 1 := by
   have h : ‖x‖ ^ 2 = 1 := by rw [mem_sphere_zero_iff_norm.1 hx, one_pow]
   rwa [EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_three] at h
+
+/-- On the unit sphere in `ℂ²`, the squared moduli of the two coordinates sum to one. -/
+theorem _root_.TauCeti.normSq_add_normSq_sphere
+    (z : Metric.sphere (0 : EuclideanSpace ℂ (Fin 2)) 1) :
+    Complex.normSq ((z : EuclideanSpace ℂ (Fin 2)) 0) +
+      Complex.normSq ((z : EuclideanSpace ℂ (Fin 2)) 1) = 1 := by
+  have h2 : ‖(z : EuclideanSpace ℂ (Fin 2))‖ ^ 2 = 1 := by
+    rw [mem_sphere_zero_iff_norm.1 z.property, one_pow]
+  rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_two] at h2
+  simpa [Complex.normSq_eq_norm_sq] using h2
 
 /-- A point of the unit sphere of `ℝ³` lies on the first coordinate axis, `x₁ = x₂ = 0`, exactly
 when its first coordinate is `±1`. -/
@@ -800,7 +811,6 @@ theorem sumEquivProd_apply_snd (x : EuclideanSpace 𝕜 (ι ⊕ κ)) (k : κ) :
   rfl
 
 end sumEquivProd
-
 section finAddEquivProd
 
 /-- Pairing `ζ ∈ 𝕜ⁿ⁺ᵐ` with a vector of the first block `𝕜ⁿ` only sees the first block of `ζ`. -/
@@ -819,7 +829,6 @@ theorem inner_finAddEquivProd_symm_zero_mk (ζ : EuclideanSpace 𝕜 (Fin (n + m
   simp [inner_eq_star_dotProduct, dotProduct, Fin.sum_univ_add]
 
 end finAddEquivProd
-
 section sumCompl
 
 variable (𝕜) (p : ι → Prop) [DecidablePred p]
@@ -928,7 +937,6 @@ theorem inner_fst_sumComplEquivProd (x : EuclideanSpace 𝕜 ι) (u : EuclideanS
   simp [hpos, hneg]
 
 end sumCompl
-
 section finCastLE
 
 variable {m n : ℕ}
@@ -991,7 +999,6 @@ theorem finrank_subtype_not_val_lt (hm : m ≤ n) :
     ← finrank_euclideanSpace (𝕜 := 𝕜), finrank_subtype_val_lt 𝕜 hm]
 
 end finCastLE
-
 section finsetCompl
 
 open scoped Finset
@@ -1078,7 +1085,6 @@ theorem basisFun_toBasis_constrL_apply {Y : Type*} [NormedAddCommGroup Y] [Norme
   simp [Module.Basis.constrL_apply, EuclideanSpace.basisFun_toBasis]
 
 end EuclideanSpace
-
 namespace TauCeti
 
 /-- The coordinates `(y₀, y₁)` of a point of the Euclidean plane, as a continuous linear equivalence
@@ -1201,7 +1207,6 @@ theorem euclideanLinearEquivHom_apply
   (rfl)
 
 end TauCeti
-
 namespace LinearEquiv
 
 variable {ι 𝕜 : Type*} [Fintype ι] [RCLike 𝕜]
@@ -1222,7 +1227,6 @@ theorem toEuclideanIsometry_toLp (A : (ι → 𝕜) ≃ₗ[𝕜] (ι → 𝕜))
   (rfl)
 
 end LinearEquiv
-
 namespace PiLp
 
 open scoped InnerProductSpace
@@ -1271,7 +1275,6 @@ theorem adjoint_proj (i : ι) :
 end Adjoint
 
 end PiLp
-
 namespace LinearIsometry
 
 variable {ι κ 𝕜 H : Type*} [Fintype ι] [Fintype κ] [RCLike 𝕜] [NormedAddCommGroup H]
