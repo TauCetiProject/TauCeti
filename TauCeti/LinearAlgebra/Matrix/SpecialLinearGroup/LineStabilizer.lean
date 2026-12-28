@@ -239,7 +239,8 @@ private theorem isIntegral_of_vecRep_apply {w : Fin 2 → K} (hw : w ≠ 0) {g :
     (h : vecRep A K g w = c • w) : IsIntegral A c := by
   refine isIntegral_of_hasEigenvalue_map (M := g.val)
     (Module.End.hasEigenvalue_of_hasEigenvector ⟨Module.End.mem_eigenspace_iff.2 ?_, hw⟩)
-  rwa [vecRep_apply, SpecialLinearGroup.smul_def, map_apply_coe, smul_eq_mulVec] at h
+  rwa [vecRep_apply, SpecialLinearGroup.smul_def, map_apply_coe, smul_eq_mulVec,
+    ← mulVecLin_apply] at h
 
 variable {R : Type*} [CommRing R] [IsAddFG R] [Algebra R A] (s : R) [IsLocalization.Away s A]
 
@@ -266,7 +267,8 @@ private theorem isMulFG_comap_stabilizer_mk {v : Fin 2 → A} (h0 : v 0 ≠ 0)
   have hχ (g : P) : (χ g : K) • (algebraMap A K ∘ v) = vecRep A K g (algebraMap A K ∘ v) :=
     Representation.eigenCharacter_apply_smul _ _ g
   have hint (g : P) : (χ g : K) ∈ (integralClosure A K).toSubmonoid :=
-    isIntegral_of_vecRep_apply hv (hχ g).symm
+    Subsemiring.mem_toSubmonoid.2 <| Subalgebra.mem_toSubsemiring.2 <|
+      (mem_integralClosure_iff A K).2 (isIntegral_of_vecRep_apply hv (hχ g).symm)
   let U : Subgroup Kˣ := (integralClosure A K).toSubmonoid.units
   have : IsMulFG (integralClosure A K)ˣ := IsLocalization.Away.isMulFG_units_integralClosure s
   have : IsMulFG U := .of_surjective

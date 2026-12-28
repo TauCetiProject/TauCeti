@@ -66,7 +66,7 @@ theorem isMulFG_units_integralClosure (s : R) [IsLocalization.Away s A] :
     let S : Set (HeightOneSpectrum (𝓞 K)) := {v | t ∈ v.asIdeal}
     have : Finite S := (TauCeti.finite_setOf_mem_asIdeal ht0).to_subtype
     have hS (c : integralClosure A K) : (c : K) ∈ S.integer K :=
-      (isIntegral_away_iff_mem_integer K A s ht).1 c.property
+      (isIntegral_away_iff_mem_integer K A s ht).1 ((mem_integralClosure_iff A K).1 c.property)
     have : IsMulFG (S.integer K)ˣ :=
       .of_surjective (S.unitEquivUnitsInteger K) (MulEquiv.surjective _)
     let j : integralClosure A K →+* S.integer K :=
