@@ -32,9 +32,10 @@ for every `C²` map `U` from `E` to a real normed space, at every point `x` wher
 functions are finite (everywhere if `U` and `D²U` are bounded), with a constant `C` depending only
 on `μ` and the target space (`TauCeti.exists_enorm_fderiv_sq_le_maximalFunction`). Since `M` is
 bounded on `Lᵖ` only for `1 < p ≤ ∞`, Hölder's inequality turns it into
-`‖DU‖_q ^ 2 ≤ C ‖U‖_a ‖D²U‖_b`, `2 / q = 1 / a + 1 / b`, for `1 < a, b ≤ ∞`. The integrated
-inequality holds for all `1 ≤ a, b ≤ ∞`; see `TauCeti.exists_eLpNorm_fderiv_sq_le`, whose proof
-does not use maximal functions.
+`‖DU‖_q ^ 2 ≤ C ‖U‖_a ‖D²U‖_b`, `2 / q = 1 / a + 1 / b`, for compactly supported `C²` maps `U` and
+`1 < a, b ≤ ∞`. For compactly supported `C²` maps the integrated inequality holds for all
+`1 ≤ a, b ≤ ∞`; see `TauCeti.exists_eLpNorm_fderiv_sq_le`, whose proof does not use maximal
+functions.
 
 ## The argument
 

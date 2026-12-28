@@ -15,17 +15,21 @@ import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Calculus.TaylorIntegral
 import Mathlib.Analysis.Normed.Module.FiniteDimension
-import Mathlib.MeasureTheory.Function.Holder
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.ContDiff
-import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.Calculus.ContDiff.FDeriv.Apply
-import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
+import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.MeanInequalities
+import TauCeti.Analysis.Normed.Group.NearbyNorm
 import TauCeti.Analysis.Sobolev.Wkp.Interpolation
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Data.ENNReal.Holder
+import TauCeti.Data.ENNReal.Inv
+import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
-import TauCeti.MeasureTheory.Function.LpSeminorm.Norm
+import TauCeti.MeasureTheory.Function.LpSeminorm.FDeriv
+import TauCeti.MeasureTheory.Group.Integral
+import TauCeti.Topology.Order.IntermediateValue
 
 /-!
 # The one-step interpolation inequality for derivatives
@@ -41,9 +45,10 @@ for every `C²` map `U : E → F` with compact support (`TauCeti.exists_eLpNorm_
 
 `‖∂ᵥU‖_q ^ 2 ≤ 2 ^ (2 q + 9) ‖U‖_a ‖∂ᵥ²U‖_b`,
 
-has a constant that depends on `q` only (`ContDiff.eLpNorm_fderiv_apply_sq_le_of_one_le`). Both
-exponents may be `1`. This is the step of the Gagliardo–Nirenberg inequality with an `L^∞` endpoint
-(`TauCeti.exists_eLpNorm_iteratedFDeriv_le`).
+has a constant that depends on `q` only (`ContDiff.eLpNorm_fderiv_apply_sq_le_of_one_le`). For
+`a = b = q = ∞` the constant `4` suffices if `‖∂ᵥ²U‖_∞` is replaced by `‖v‖ ^ 2 ‖D²U‖_∞`
+(`ContDiff.eLpNorm_top_fderiv_apply_sq_le`). Both exponents may be `1`. This is the step of the
+Gagliardo–Nirenberg inequality with an `L^∞` endpoint (`TauCeti.exists_eLpNorm_iteratedFDeriv_le`).
 
 ## The argument
 
@@ -94,30 +99,20 @@ private theorem ofReal_norm_deriv_zero_mul_sq_le {φ : ℝ → F} (hφ : Differe
   -- Two points of `[0, r]` at distance `r / 2` have values at distance at least `m r / 4`.
   have hsep (s : ℝ) (hs : s ∈ Icc 0 (r / 2)) :
       ENNReal.ofReal (m * r / 4) ≤ ‖φ s‖ₑ + ‖φ (s + r / 2)‖ₑ := by
-    have hderiv (t : ℝ) : HasDerivAt (fun t ↦ φ t - t • deriv φ 0) (deriv φ t - deriv φ 0) t := by
-      simpa using (hφ t).hasDerivAt.fun_sub ((hasDerivAt_id' t).smul_const (deriv φ 0))
-    have hmv := (convex_Icc 0 r).norm_image_sub_le_of_norm_hasDerivWithin_le
-      (fun t _ ↦ (hderiv t).hasDerivWithinAt) h (x := s) (y := s + r / 2)
+    have hmv := (convex_Icc 0 r).norm_image_sub_le_of_norm_hasDerivWithin_le'
+      (fun t _ ↦ (hφ t).hasDerivAt.hasDerivWithinAt) h (x := s) (y := s + r / 2)
       ⟨hs.1, by linarith [hs.2]⟩ ⟨by linarith [hs.1], by linarith [hs.2]⟩
     rw [add_sub_cancel_left, Real.norm_of_nonneg (by positivity)] at hmv
     have hsmul : ‖(r / 2) • deriv φ 0‖ = r / 2 * m := by
       rw [norm_smul, Real.norm_of_nonneg (by positivity)]
-    have htri : ‖(r / 2) • deriv φ 0‖ ≤ ‖φ (s + r / 2) - φ s‖ + m / 2 * (r / 2) :=
-      calc ‖(r / 2) • deriv φ 0‖ = ‖(φ (s + r / 2) - φ s) - (φ (s + r / 2) -
-            (s + r / 2) • deriv φ 0 - (φ s - s • deriv φ 0))‖ := by
-            congr 1
-            module
-        _ ≤ _ := (norm_sub_le _ _).trans (by gcongr)
+    have htri := norm_le_norm_add_norm_sub (φ (s + r / 2) - φ s) ((r / 2) • deriv φ 0)
     rw [← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_add (norm_nonneg _) (norm_nonneg _)]
     refine ENNReal.ofReal_le_ofReal ?_
     linarith [norm_sub_le (φ (s + r / 2)) (φ s)]
   have hshift : ∫⁻ s in Icc 0 (r / 2), ‖φ (s + r / 2)‖ₑ ≤ ∫⁻ s in Icc 0 r, ‖φ s‖ₑ := by
-    rw [← lintegral_indicator measurableSet_Icc, ← lintegral_indicator measurableSet_Icc,
-      ← lintegral_add_right_eq_self ((Icc 0 r).indicator fun s ↦ ‖φ s‖ₑ) (r / 2)]
-    refine lintegral_mono fun s ↦ indicator_le (g := fun s ↦ (Icc 0 r).indicator
-      (fun s ↦ ‖φ s‖ₑ) (s + r / 2)) (fun t ht ↦ ?_) s
-    rw [indicator_of_mem (show t + r / 2 ∈ Icc 0 r from
-      ⟨by linarith [ht.1], by linarith [ht.2]⟩)]
+    rw [← (measurePreserving_add_right volume (r / 2)).setLIntegral_comp_preimage
+      measurableSet_Icc hmeas]
+    exact lintegral_mono_set fun t ht ↦ ⟨by linarith [ht.1], by linarith [ht.2]⟩
   have hle : ENNReal.ofReal (m * r / 4) * ENNReal.ofReal (r / 2) ≤
       2 * ∫⁻ s in Icc 0 r, ‖φ s‖ₑ :=
     calc ENNReal.ofReal (m * r / 4) * ENNReal.ofReal (r / 2)
@@ -142,6 +137,12 @@ private theorem ofReal_norm_deriv_zero_mul_sq_le {φ : ℝ → F} (hφ : Differe
 private def comparableSet (φ : ℝ → F) (r : ℝ) : Set ℝ :=
   Icc 0 r ∩ {s | ‖deriv φ 0‖ ≤ 2 * ‖deriv φ s‖ ∧ ‖deriv φ s‖ ≤ 2 * ‖deriv φ 0‖}
 
+/-- A parameter at which `φ'` is within `‖φ' 0‖ / 2` of `φ' 0` lies in `comparableSet`. -/
+private theorem mem_comparableSet {φ : ℝ → F} {r t : ℝ} (ht : t ∈ Icc 0 r)
+    (h : ‖deriv φ t - deriv φ 0‖ ≤ ‖deriv φ 0‖ / 2) : t ∈ comparableSet φ r :=
+  ⟨ht, by linarith [half_norm_le_norm_of_norm_sub_le_half h],
+    norm_le_two_mul_norm_of_norm_sub_le_half h⟩
+
 /-- If the derivative of `φ` moves by more than `‖φ' 0‖ / 2` on `[0, r]`, then it does so while
 its norm is within a factor `2` of `‖φ' 0‖`, so `‖φ' 0‖ ≤ 2 ∫ ‖φ''‖` over these parameters. -/
 private theorem ofReal_norm_deriv_zero_le {φ : ℝ → F} (hφ : ContDiff ℝ 2 φ) {r : ℝ}
@@ -154,25 +155,11 @@ private theorem ofReal_norm_deriv_zero_le {φ : ℝ → F} (hφ : ContDiff ℝ 2
   have hk : Continuous k := (hφ'.continuous.sub continuous_const).norm
   have hk0 : k 0 ≤ m / 2 := by simpa [k] using div_nonneg (norm_nonneg _) zero_le_two
   -- The first parameter at which `φ'` is at distance `m / 2` from `φ' 0`.
-  have hivt (t : ℝ) (ht : 0 ≤ t) (hkt : m / 2 ≤ k t) : ∃ s ∈ Icc 0 t, k s = m / 2 :=
-    intermediate_value_Icc ht hk.continuousOn ⟨hk0, hkt⟩
-  obtain ⟨s₀, ⟨hs₀, hs₀m⟩, hleast⟩ :=
-    (isCompact_Icc.inter_right (isClosed_eq hk continuous_const)).exists_isLeast
-      (show (Icc 0 r ∩ {s | k s = m / 2}).Nonempty by
-        obtain ⟨s, hs, hsm⟩ := hivt s₁ hs₁.1 hs₁m.le
-        exact ⟨s, Icc_subset_Icc_right hs₁.2 hs, hsm⟩)
-  have hbefore (t : ℝ) (ht : t ∈ Icc 0 s₀) : k t ≤ m / 2 := by
-    by_contra! hkt
-    obtain ⟨s, hs, hsm⟩ := hivt t ht.1 hkt.le
-    have hs₀s : s₀ ≤ s := hleast ⟨⟨hs.1, hs.2.trans (ht.2.trans hs₀.2)⟩, hsm⟩
-    obtain rfl : t = s := le_antisymm (ht.2.trans hs₀s) hs.2
-    exact hkt.ne' hsm
-  have hsub : Icc 0 s₀ ⊆ comparableSet φ r := fun t ht ↦ by
-    have h₁ : m ≤ ‖deriv φ t‖ + k t := by
-      simpa [k, norm_sub_rev, add_comm] using norm_le_norm_add_norm_sub' (deriv φ 0) (deriv φ t)
-    have h₂ : ‖deriv φ t‖ ≤ m + k t := norm_le_norm_add_norm_sub' (deriv φ t) (deriv φ 0)
-    have h₃ := hbefore t ht
-    exact ⟨⟨ht.1, ht.2.trans hs₀.2⟩, by linarith, by linarith [norm_nonneg (deriv φ 0)]⟩
+  obtain ⟨s₀, hs₀, hs₀m, hbefore⟩ := hk.continuousOn.neg.exists_first_eq_of_le_of_le
+    (c := -(m / 2)) hs₁.1 (neg_le_neg hk0) (neg_le_neg hs₁m.le)
+  replace hs₀m : k s₀ = m / 2 := neg_inj.1 hs₀m
+  have hsub : Icc 0 s₀ ⊆ comparableSet φ r := fun t ht ↦
+    mem_comparableSet ⟨ht.1, ht.2.trans (hs₀.2.trans hs₁.2)⟩ (neg_le_neg_iff.1 (hbefore t ht))
   calc ENNReal.ofReal m = 2 * ‖deriv φ s₀ - deriv φ 0‖ₑ := by
         rw [← ofReal_norm, show ‖deriv φ s₀ - deriv φ 0‖ = m / 2 from hs₀m,
           ← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_mul (by positivity)]
@@ -196,12 +183,7 @@ private theorem ofReal_norm_deriv_zero_le_setLIntegral {φ : ℝ → F} (hφ : C
     rw [← lintegral_const_mul' _ _ ENNReal.ofNat_ne_top]
     exact lintegral_mono fun s ↦ le_self_add
   push Not at h
-  have hsub : Icc 0 r ⊆ comparableSet φ r := fun t ht ↦ by
-    have h₁ : ‖deriv φ 0‖ ≤ ‖deriv φ t‖ + ‖deriv φ t - deriv φ 0‖ := by
-      simpa [norm_sub_rev, add_comm] using norm_le_norm_add_norm_sub' (deriv φ 0) (deriv φ t)
-    have h₂ := norm_le_norm_add_norm_sub' (deriv φ t) (deriv φ 0)
-    have h₃ := h t ht
-    exact ⟨ht, by linarith, by linarith [norm_nonneg (deriv φ 0)]⟩
+  have hsub : Icc 0 r ⊆ comparableSet φ r := fun t ht ↦ mem_comparableSet ht (h t ht)
   calc ENNReal.ofReal ‖deriv φ 0‖
       = ENNReal.ofReal (1 / r ^ 2) * ENNReal.ofReal (‖deriv φ 0‖ * r ^ 2) := by
         rw [← ENNReal.ofReal_mul (by positivity)]
@@ -224,30 +206,6 @@ end Line
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-
-/-- If two positive numbers are within a factor `2` of each other, their `t`-th powers are within
-a factor `2 ^ T` for `|t| ≤ T`. -/
-private theorem rpow_le_two_rpow_mul_rpow {m n t T : ℝ} (hm : 0 < m) (hn : 0 < n)
-    (hmn : m ≤ 2 * n) (hnm : n ≤ 2 * m) (ht : |t| ≤ T) : m ^ t ≤ 2 ^ T * n ^ t := by
-  obtain ⟨ht₁, ht₂⟩ := abs_le.1 ht
-  rcases le_total 0 t with h0 | h0
-  · calc m ^ t ≤ (2 * n) ^ t := Real.rpow_le_rpow hm.le hmn h0
-      _ = 2 ^ t * n ^ t := Real.mul_rpow zero_le_two hn.le
-      _ ≤ 2 ^ T * n ^ t := by gcongr; exact one_le_two
-  · calc m ^ t ≤ (n / 2) ^ t :=
-          Real.rpow_le_rpow_of_nonpos (by positivity) (by linarith) h0
-      _ = 2 ^ (-t) * n ^ t := by
-          rw [Real.div_rpow hn.le zero_le_two, Real.rpow_neg zero_le_two, div_eq_inv_mul]
-      _ ≤ 2 ^ T * n ^ t := by gcongr; exacts [one_le_two, by linarith]
-
-/-- Integrating a function of `x + s v` and `s` over `x` and `s` does not see the shift. -/
-private theorem lintegral_lintegral_add_smul {K : E × ℝ → ℝ≥0∞} (hK : Measurable K) (v : E) :
-    ∫⁻ x, (∫⁻ s : ℝ, K (x + s • v, s)) ∂μ = ∫⁻ y, (∫⁻ s : ℝ, K (y, s)) ∂μ := by
-  have hK' : Measurable fun p : E × ℝ ↦ K (p.1 + p.2 • v, p.2) :=
-    hK.comp (by fun_prop : Continuous fun p : E × ℝ ↦ (p.1 + p.2 • v, p.2)).measurable
-  rw [lintegral_lintegral_swap (f := fun x s ↦ K (x + s • v, s)) hK'.aemeasurable,
-    lintegral_lintegral_swap (f := fun y s ↦ K (y, s)) hK.aemeasurable]
-  exact lintegral_congr fun s ↦ lintegral_add_right_eq_self (fun y ↦ K (y, s)) (s • v)
 
 /-- The integrand of the Tonelli argument at the point `y`, for `n = ‖∂ᵥU y‖`, with `W` and `V`
 the norms of `∂ᵥ²U y` and `U y`. -/
@@ -307,13 +265,15 @@ private theorem ofReal_rpow_mul_le_stepWeight {q θ κ m n : ℝ} (hq : 1 ≤ q)
     ENNReal.ofReal (m ^ (q - 1)) * (2 * W + ENNReal.ofReal (16 / (κ * m ^ θ) ^ 2) * V) ≤
       stepWeight q θ κ n W V := by
   -- Replace the powers of `m` by powers of the comparable number `n`.
-  have h₁ : m ^ (q - 1) ≤ 2 ^ (q - 1) * n ^ (q - 1) :=
-    rpow_le_two_rpow_mul_rpow hm hn hmn hnm (abs_of_nonneg (by linarith)).le
+  have h₁ : m ^ (q - 1) ≤ 2 ^ (q - 1) * n ^ (q - 1) := by
+    simpa only [abs_of_nonneg (sub_nonneg.2 hq)] using
+      Real.rpow_le_rpow_abs_mul_rpow hm hn hmn hnm (q - 1)
   have h₃ : m ^ (-(2 * θ)) ≤ 4 * n ^ (-(2 * θ)) := by
-    have := rpow_le_two_rpow_mul_rpow (T := 2) hm hn hmn hnm (t := -(2 * θ))
-      (by rw [abs_neg, abs_mul, abs_two]; linarith)
-    norm_num at this
-    exact this
+    refine (Real.rpow_le_rpow_abs_mul_rpow hm hn hmn hnm _).trans ?_
+    gcongr
+    calc (2 : ℝ) ^ |-(2 * θ)| ≤ 2 ^ (2 : ℝ) :=
+          Real.rpow_le_rpow_of_exponent_le one_le_two (by rw [abs_neg, abs_mul, abs_two]; linarith)
+      _ = 4 := by norm_num
   simp only [stepWeight, mul_add]
   rw [← mul_assoc, ← mul_assoc, ← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_mul (by positivity),
     ← ENNReal.ofReal_mul (by positivity)]
@@ -388,7 +348,9 @@ private theorem ofReal_rpow_le_lintegral_stepKernel {U : E → F} (hU : ContDiff
   have hn : ‖fderiv ℝ U (x + t • v) v‖ = ‖deriv φ t‖ := by rw [hφ']
   have hn0 : 0 < ‖deriv φ t‖ := by linarith
   have h₂ : m ^ θ ≤ 2 * ‖deriv φ t‖ ^ θ := by
-    simpa using rpow_le_two_rpow_mul_rpow h0 hn0 hmn hnm hθ
+    refine (Real.rpow_le_rpow_abs_mul_rpow h0 hn0 hmn hnm θ).trans ?_
+    gcongr
+    simpa using Real.rpow_le_rpow_of_exponent_le one_le_two hθ
   rw [stepKernel, indicator_of_mem (by
     refine ⟨by simpa only [hn] using hn0.ne', ht0, htr.trans ?_⟩
     simp only [hn]
@@ -411,32 +373,11 @@ private theorem lintegral_rpow_norm_fderiv_apply_le {U : E → F} (hU : ContDiff
     (hg.continuous_fderiv_apply_const one_ne_zero v).eNorm.measurable
   have hV : Measurable fun y ↦ ‖U y‖ₑ := hU.continuous.eNorm.measurable
   refine (lintegral_mono fun x ↦ ofReal_rpow_le_lintegral_stepKernel hU v hq hθ hκ x).trans ?_
-  rw [lintegral_lintegral_add_smul (measurable_stepKernel q θ κ hh hW hV) v]
+  rw [lintegral_lintegral_add_right_kernel (measurable_stepKernel q θ κ hh hW hV)
+    (g := fun s : ℝ ↦ s • v) (by fun_prop)]
   refine (lintegral_mono fun y ↦ lintegral_stepKernel_le hκ (fun _ ↦ norm_nonneg _) _ _ y).trans ?_
   rw [lintegral_add_left (by fun_prop), lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
     lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-
-omit [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E]
-  [μ.IsAddHaarMeasure] [NormedSpace ℝ F] in
-/-- Hölder's inequality for `‖g‖ ^ t ‖W‖`, where `t / q + 1 / b = 1`. For `t = 0` the first factor
-is the constant `1` in `L^∞`. -/
-private theorem lintegral_ofReal_rpow_norm_mul_enorm_le {g W : E → F}
-    (hg : AEStronglyMeasurable g μ) (hW : AEStronglyMeasurable W μ) {q t : ℝ} (hq : 0 < q)
-    (ht : 0 ≤ t) {b : ℝ≥0∞} [ENNReal.HolderTriple (ENNReal.ofReal (t / q))⁻¹ b 1] :
-    ∫⁻ x, ENNReal.ofReal (‖g x‖ ^ t) * ‖W x‖ₑ ∂μ ≤
-      eLpNorm g (ENNReal.ofReal q) μ ^ t * eLpNorm W b μ := by
-  calc ∫⁻ x, ENNReal.ofReal (‖g x‖ ^ t) * ‖W x‖ₑ ∂μ
-      = eLpNorm (fun x ↦ ‖g x‖ ^ t * ‖W x‖) 1 μ := by
-        rw [eLpNorm_one_eq_lintegral_eNorm (f := fun x ↦ ‖g x‖ ^ t * ‖W x‖)
-          ((hg.norm.aemeasurable.pow_const t).aestronglyMeasurable.mul hW.norm)]
-        refine lintegral_congr fun x ↦ ?_
-        rw [eNorm_mul, eNorm_norm, Real.eNorm_of_nonneg (by positivity)]
-    _ ≤ eLpNorm (fun x ↦ ‖g x‖ ^ t) (ENNReal.ofReal (t / q))⁻¹ μ * eLpNorm (fun x ↦ ‖W x‖) b μ :=
-        eLpNorm_smul_le_mul_eLpNorm (hg.norm.aemeasurable.pow_const t).aestronglyMeasurable hW.norm
-    _ ≤ eLpNorm g (ENNReal.ofReal q) μ ^ t * eLpNorm W b μ := by
-        rw [eLpNorm_norm W hW]
-        gcongr
-        exact eLpNorm_norm_rpow_le hg hq ht
 
 /-- Optimizing the integrated step over the scale `κ`. -/
 private theorem sq_le_of_forall_rpow_le {q s t : ℝ} {Y A B : ℝ≥0∞} (hY : Y ≠ ∞) (hA : A ≠ ∞)
@@ -481,44 +422,49 @@ private theorem sq_le_of_forall_rpow_le {q s t : ℝ} {Y A B : ℝ≥0∞} (hY :
     ← ENNReal.ofReal_mul (by positivity)]
   exact ENNReal.ofReal_le_ofReal hreal
 
-/-- The relation `1 / a + 1 / b = 2 / q` with `1 ≤ a, b` in terms of real numbers. -/
-private theorem exponent_bounds {q : ℝ} {a b : ℝ≥0∞} (ha : 1 ≤ a) (hb : 1 ≤ b)
-    [ENNReal.HolderTriple a b (ENNReal.ofReal (q / 2))] :
-    1 ≤ q ∧ (0 ≤ q * a⁻¹.toReal ∧ q * a⁻¹.toReal ≤ q) ∧
-      (0 ≤ q * b⁻¹.toReal ∧ q * b⁻¹.toReal ≤ q) ∧ q * a⁻¹.toReal + q * b⁻¹.toReal = 2 := by
-  have ha' : a⁻¹ ≤ 1 := ENNReal.inv_le_one.2 ha
-  have hb' : b⁻¹ ≤ 1 := ENNReal.inv_le_one.2 hb
-  have hat : a⁻¹ ≠ ∞ := (ha'.trans_lt ENNReal.one_lt_top).ne
-  have hbt : b⁻¹ ≠ ∞ := (hb'.trans_lt ENNReal.one_lt_top).ne
-  have ha1 : a⁻¹.toReal ≤ 1 := ENNReal.toReal_le_of_le_ofReal zero_le_one (by simpa using ha')
-  have hb1 : b⁻¹.toReal ≤ 1 := ENNReal.toReal_le_of_le_ofReal zero_le_one (by simpa using hb')
-  have hsum : a⁻¹ + b⁻¹ = (ENNReal.ofReal (q / 2))⁻¹ :=
-    ENNReal.HolderTriple.inv_add_inv_eq_inv a b _
-  have hq0 : 0 < q := by
-    by_contra! hq
-    rw [ENNReal.ofReal_of_nonpos (by linarith), ENNReal.inv_zero] at hsum
-    exact ENNReal.add_ne_top.2 ⟨hat, hbt⟩ hsum
-  have hab : q * a⁻¹.toReal + q * b⁻¹.toReal = 2 := by
-    have h := congrArg ENNReal.toReal hsum
-    rw [ENNReal.toReal_add hat hbt, ENNReal.toReal_inv (ENNReal.ofReal _),
-      ENNReal.toReal_ofReal (by positivity), inv_div] at h
-    rw [← mul_add, h]
-    field_simp
-  have ha2 := mul_le_of_le_one_right hq0.le ha1
-  have hb2 := mul_le_of_le_one_right hq0.le hb1
-  exact ⟨by linarith, ⟨by positivity, ha2⟩, ⟨by positivity, hb2⟩, hab⟩
-
-/-- The exponent `q / (q - q / c)` is conjugate to `c`. -/
-private theorem holderTriple_inv_ofReal_sub_div {q : ℝ} (hq : 0 < q) {c : ℝ≥0∞} (hc : 1 ≤ c) :
-    ENNReal.HolderTriple (ENNReal.ofReal ((q - q * c⁻¹.toReal) / q))⁻¹ c 1 := by
-  have hct : c⁻¹ ≠ ∞ := ((ENNReal.inv_le_one.2 hc).trans_lt ENNReal.one_lt_top).ne
-  have h : ENNReal.ofReal ((q - q * c⁻¹.toReal) / q) = 1⁻¹ - c⁻¹ := by
-    rw [sub_div, div_self hq.ne', mul_div_cancel_left₀ _ hq.ne',
-      ENNReal.ofReal_sub _ ENNReal.toReal_nonneg, ENNReal.ofReal_one, ENNReal.ofReal_toReal hct,
-      inv_one]
-  rw [h]
-  have := ENNReal.HolderTriple.of_le hc
-  exact ENNReal.HolderTriple.symm
+/-- The integrated step with Hölder's inequality applied to both integrals, for the exponents
+`1 / a + 1 / b = 2 / q` and every scale `κ > 0`. -/
+private theorem eLpNorm_fderiv_apply_rpow_le {U : E → F} (hU : ContDiff ℝ 2 U) (v : E) {q : ℝ}
+    {a b : ℝ≥0∞} (ha : 1 ≤ a) (hb : 1 ≤ b) [ENNReal.HolderTriple a b (ENNReal.ofReal (q / 2))]
+    {κ : ℝ} (hκ : 0 < κ) :
+    eLpNorm (fun x ↦ fderiv ℝ U x v) (ENNReal.ofReal q) μ ^ q ≤
+      ENNReal.ofReal (2 ^ (q + 1) * κ) *
+          (eLpNorm (fun x ↦ fderiv ℝ U x v) (ENNReal.ofReal q) μ ^ (q - q * b.toReal⁻¹) *
+            eLpNorm (fun x ↦ fderiv ℝ (fun y ↦ fderiv ℝ U y v) x v) b μ) +
+        ENNReal.ofReal (2 ^ (q + 6) * κ⁻¹) *
+          (eLpNorm (fun x ↦ fderiv ℝ U x v) (ENNReal.ofReal q) μ ^ (q - q * a.toReal⁻¹) *
+            eLpNorm U a μ) := by
+  have hq : 1 ≤ q := ENNReal.HolderTriple.one_le_of_ofReal_div_two ha hb
+  have hq0 : 0 < q := by linarith
+  have hab : q * a.toReal⁻¹ + q * b.toReal⁻¹ = 2 :=
+    ENNReal.HolderTriple.mul_toReal_inv_add_mul_toReal_inv_eq_two hq0
+  -- For `c = a, b`, the exponents `q / (q - q / c)` and `c` are conjugate, and `q / c ≤ q`.
+  have hconj {c : ℝ≥0∞} (hc : 1 ≤ c) :
+      ENNReal.HolderTriple (ENNReal.ofReal ((q - q * c.toReal⁻¹) / q))⁻¹ c 1 := by
+    rw [sub_div, div_self hq0.ne', mul_div_cancel_left₀ _ hq0.ne']
+    exact ENNReal.HolderConjugate.inv_ofReal_one_sub_toReal_inv hc
+  have hle {c : ℝ≥0∞} (hc : 1 ≤ c) : q * c.toReal⁻¹ ≤ q :=
+    mul_le_of_le_one_right hq0.le (by simpa using ENNReal.one_sub_one_div_toReal_nonneg hc)
+  have := hconj ha
+  have := hconj hb
+  have hα := hle ha
+  have hβ := hle hb
+  have hα0 : 0 ≤ q * a.toReal⁻¹ := by positivity
+  have hβ0 : 0 ≤ q * b.toReal⁻¹ := by positivity
+  have hw : ContDiff ℝ 1 fun x ↦ fderiv ℝ U x v := hU.fderiv_apply_const one_add_one_eq_two.le v
+  rw [← eLpNorm_eNorm _ hw.continuous.aestronglyMeasurable,
+    ← lintegral_rpow_eq_eLpNorm_ofReal_rpow hw.continuous.eNorm.measurable.aemeasurable hq0,
+    eLpNorm_eNorm _ hw.continuous.aestronglyMeasurable]
+  simp_rw [← ofReal_norm (fderiv ℝ U _ v), ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hq0.le]
+  refine (lintegral_rpow_norm_fderiv_apply_le hU v hq (θ := 1 - q * b.toReal⁻¹)
+    (abs_le.2 ⟨by linarith, by linarith⟩) hκ).trans ?_
+  rw [show q - 1 + (1 - q * b.toReal⁻¹) = q - q * b.toReal⁻¹ by ring,
+    show q - 1 - (1 - q * b.toReal⁻¹) = q - q * a.toReal⁻¹ by linarith]
+  gcongr
+  · exact lintegral_ofReal_rpow_norm_mul_enorm_le hw.continuous.aestronglyMeasurable
+      (hw.continuous_fderiv_apply_const one_ne_zero v).aestronglyMeasurable hq0 (by linarith)
+  · exact lintegral_ofReal_rpow_norm_mul_enorm_le hw.continuous.aestronglyMeasurable
+      hU.continuous.aestronglyMeasurable hq0 (by linarith)
 
 /-- **The one-step interpolation inequality along a direction.** Let `1 ≤ a, b ≤ ∞` and
 `1 ≤ q < ∞` with `1 / a + 1 / b = 2 / q`. For a `C²` function `U` with compact support and a
@@ -534,67 +480,28 @@ theorem _root_.ContDiff.eLpNorm_fderiv_apply_sq_le_of_one_le {U : E → F} (hU :
     eLpNorm (fun x ↦ fderiv ℝ U x v) (ENNReal.ofReal q) μ ^ 2 ≤
       ENNReal.ofReal (2 ^ (2 * q + 9)) * eLpNorm U a μ *
         eLpNorm (fun x ↦ fderiv ℝ (fun y ↦ fderiv ℝ U y v) x v) b μ := by
-  obtain ⟨hq, ⟨hqα, hqα'⟩, ⟨hqβ, hqβ'⟩, hαβ⟩ := exponent_bounds (q := q) ha hb
-  have hq0 : 0 < q := by linarith
-  have := holderTriple_inv_ofReal_sub_div hq0 ha
-  have := holderTriple_inv_ofReal_sub_div hq0 hb
-  set α := a⁻¹.toReal
-  set β := b⁻¹.toReal
-  set w : E → F := fun x ↦ fderiv ℝ U x v
-  set w' : E → F := fun x ↦ fderiv ℝ (fun y ↦ fderiv ℝ U y v) x v
-  have hw : ContDiff ℝ 1 w := hU.fderiv_apply_const one_add_one_eq_two.le v
-  have hw' : Continuous w' := hw.continuous_fderiv_apply_const one_ne_zero v
-  have hwc : HasCompactSupport w := hc.fderiv_apply (𝕜 := ℝ) v
-  have hYt : eLpNorm w (ENNReal.ofReal q) μ ≠ ∞ :=
+  have hw : ContDiff ℝ 1 fun x ↦ fderiv ℝ U x v := hU.fderiv_apply_const one_add_one_eq_two.le v
+  have hwc : HasCompactSupport fun x ↦ fderiv ℝ U x v := hc.fderiv_apply (𝕜 := ℝ) v
+  exact sq_le_of_forall_rpow_le
     (hw.continuous.memLp_of_hasCompactSupport hwc).eLpNorm_ne_top
-  have hAt : eLpNorm U a μ ≠ ∞ := (hU.continuous.memLp_of_hasCompactSupport hc).eLpNorm_ne_top
-  have hBt : eLpNorm w' b μ ≠ ∞ :=
-    (hw'.memLp_of_hasCompactSupport (hwc.fderiv_apply (𝕜 := ℝ) v)).eLpNorm_ne_top
-  set Y := eLpNorm w (ENNReal.ofReal q) μ with hY
-  set A := eLpNorm U a μ
-  set B := eLpNorm w' b μ
-  have hYq : Y ^ q = ∫⁻ x, ENNReal.ofReal (‖w x‖ ^ q) ∂μ := by
-    rw [hY, ← eLpNorm_eNorm w hw.continuous.aestronglyMeasurable,
-      ← lintegral_rpow_eq_eLpNorm_ofReal_rpow hw.continuous.eNorm.measurable.aemeasurable hq0]
-    exact lintegral_congr fun x ↦ by
-      rw [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hq0.le]
-  -- The integrated step and Hölder's inequality, for every scale `κ`.
-  have key (κ : ℝ) (hκ : 0 < κ) :
-      Y ^ q ≤ ENNReal.ofReal (2 ^ (q + 1) * κ) * (Y ^ (q - q * β) * B) +
-        ENNReal.ofReal (2 ^ (q + 6) * κ⁻¹) * (Y ^ (q - q * α) * A) := by
-    rw [hYq]
-    refine (lintegral_rpow_norm_fderiv_apply_le hU v hq (θ := 1 - q * β)
-      (abs_le.2 ⟨by linarith, by linarith⟩) hκ).trans ?_
-    rw [show q - 1 + (1 - q * β) = q - q * β by ring,
-      show q - 1 - (1 - q * β) = q - q * α by linarith]
-    gcongr
-    · exact lintegral_ofReal_rpow_norm_mul_enorm_le hw.continuous.aestronglyMeasurable
-        hw'.aestronglyMeasurable hq0 (by linarith)
-    · exact lintegral_ofReal_rpow_norm_mul_enorm_le hw.continuous.aestronglyMeasurable
-        hU.continuous.aestronglyMeasurable hq0 (by linarith)
-  exact sq_le_of_forall_rpow_le hYt hAt hBt hαβ key
+    (hU.continuous.memLp_of_hasCompactSupport hc).eLpNorm_ne_top
+    ((hw.continuous_fderiv_apply_const one_ne_zero v).memLp_of_hasCompactSupport
+      (hwc.fderiv_apply (𝕜 := ℝ) v)).eLpNorm_ne_top
+    (ENNReal.HolderTriple.mul_toReal_inv_add_mul_toReal_inv_eq_two
+      (one_pos.trans_le (ENNReal.HolderTriple.one_le_of_ofReal_div_two ha hb)))
+    fun _ hκ ↦ eLpNorm_fderiv_apply_rpow_le hU v ha hb hκ
 
-omit [FiniteDimensional ℝ E] [μ.IsAddHaarMeasure] in
-/-- The second derivative along a direction is controlled by the full second derivative. -/
-private theorem eLpNorm_fderiv_apply_apply_le [SecondCountableTopology E] {U : E → F}
-    (hU : ContDiff ℝ 2 U) (v : E) (b : ℝ≥0∞) :
-    eLpNorm (fun x ↦ fderiv ℝ (fun y ↦ fderiv ℝ U y v) x v) b μ ≤
-      (‖v‖₊ ^ 2 : ℝ≥0) * eLpNorm (iteratedFDeriv ℝ 2 U) b μ := by
-  have hU' : ContDiff ℝ 1 (fderiv ℝ U) := hU.fderiv_right (by norm_num)
-  refine eLpNorm_le_nnreal_smul_eLpNorm_of_ae_le_mul
-    ((hU.fderiv_apply_const one_add_one_eq_two.le v).continuous_fderiv_apply_const one_ne_zero
-      v).aestronglyMeasurable (.of_forall fun x ↦ ?_) _
-  rw [fderiv_clm_apply_const_apply (hU'.differentiable one_ne_zero x), ← NNReal.coe_le_coe]
-  push_cast
-  rw [← norm_fderiv_fderiv]
-  exact (ContinuousLinearMap.le_opNorm₂ _ v v).trans_eq (by ring)
+/-- **The one-step interpolation inequality along a direction for `L^∞` norms.** For a `C²` function
+`U` with compact support and a direction `v`,
 
-/-- The one-step inequality along a direction with `L^∞` norms throughout. This is the additive
-inequality `ContDiff.eLpNorm_fderiv_apply_le` with the optimal parameter. -/
-private theorem eLpNorm_top_fderiv_apply_sq_le {U : E → F} (hU : ContDiff ℝ 2 U)
+`‖∂ᵥU‖_∞ ^ 2 ≤ 4 ‖U‖_∞ ‖v‖ ^ 2 ‖D²U‖_∞`.
+
+This is the case `a = b = q = ∞` that `ContDiff.eLpNorm_fderiv_apply_sq_le_of_one_le` leaves out. It
+is the additive inequality `ContDiff.eLpNorm_fderiv_apply_le` with the optimal parameter. -/
+theorem _root_.ContDiff.eLpNorm_top_fderiv_apply_sq_le {U : E → F} (hU : ContDiff ℝ 2 U)
     (hc : HasCompactSupport U) (v : E) :
     eLpNorm (fun x ↦ fderiv ℝ U x v) ∞ μ ^ 2 ≤
-      4 * eLpNorm U ∞ μ * ((‖v‖₊ ^ 2 : ℝ≥0) * eLpNorm (iteratedFDeriv ℝ 2 U) ∞ μ) := by
+      4 * eLpNorm U ∞ μ * (‖v‖ₑ ^ 2 * eLpNorm (iteratedFDeriv ℝ 2 U) ∞ μ) := by
   have hU' : ContDiff ℝ 1 (fderiv ℝ U) := hU.fderiv_right (by norm_num)
   have hD : eLpNorm (fderiv ℝ (fderiv ℝ U)) ∞ μ = eLpNorm (iteratedFDeriv ℝ 2 U) ∞ μ :=
     eLpNorm_congr_norm_ae (hU'.continuous_fderiv one_ne_zero).aestronglyMeasurable
@@ -622,6 +529,7 @@ private theorem eLpNorm_top_fderiv_apply_sq_le {U : E → F} (hU : ContDiff ℝ 
       toReal_eNorm, ENNReal.coe_toReal, ENNReal.toReal_ofReal hε.le,
       ENNReal.toReal_ofReal (inv_nonneg.2 hε.le)] at h'
     exact h'.trans_eq (by ring)
+  rw [eNorm_eq_nnNorm]
   exact_mod_cast hreal
 
 /-- The one-step inequality along a direction, for all exponents `1 ≤ a, b ≤ ∞`, with a constant
@@ -630,31 +538,22 @@ private theorem exists_eLpNorm_fderiv_apply_sq_le (μ : Measure E) [μ.IsAddHaar
     {a b s : ℝ≥0∞} (ha : 1 ≤ a) (hb : 1 ≤ b) [ENNReal.HolderTriple a b s] :
     ∃ C : ℝ≥0, ∀ U : E → F, ContDiff ℝ 2 U → HasCompactSupport U → ∀ v : E,
       eLpNorm (fun x ↦ fderiv ℝ U x v) (s * 2) μ ^ 2 ≤ C * eLpNorm U a μ *
-        ((‖v‖₊ ^ 2 : ℝ≥0) * eLpNorm (iteratedFDeriv ℝ 2 U) b μ) := by
+        (‖v‖ₑ ^ 2 * eLpNorm (iteratedFDeriv ℝ 2 U) b μ) := by
   rcases eq_or_ne s ∞ with rfl | hs
   · have hab : a⁻¹ + b⁻¹ = 0 := by simpa using ENNReal.HolderTriple.inv_add_inv_eq_inv a b ∞
     obtain ⟨rfl, rfl⟩ : a = ∞ ∧ b = ∞ := by simpa using hab
-    exact ⟨4, fun U hU hc v ↦ by simpa using eLpNorm_top_fderiv_apply_sq_le hU hc v⟩
+    exact ⟨4, fun U hU hc v ↦ by simpa using hU.eLpNorm_top_fderiv_apply_sq_le hc v⟩
   · obtain ⟨q, hq, rfl⟩ : ∃ q : ℝ, 0 ≤ q ∧ s = ENNReal.ofReal (q / 2) :=
       ⟨s.toReal * 2, by positivity, by simp [ENNReal.ofReal_toReal hs]⟩
     refine ⟨(2 ^ (2 * q + 9) : ℝ).toNNReal, fun U hU hc v ↦ ?_⟩
     rw [← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_mul (by positivity),
       div_mul_cancel₀ _ two_ne_zero]
     refine (hU.eLpNorm_fderiv_apply_sq_le_of_one_le hc v ha hb).trans ?_
+    rw [ENNReal.ofNNReal_toNNReal, sq ‖v‖ₑ]
+    have hU' : ContDiff ℝ 1 (fderiv ℝ U) := hU.fderiv_right (by norm_num)
     gcongr
-    · exact le_rfl
-    · exact eLpNorm_fderiv_apply_apply_le hU v b
-
-/-- If `1 / s = 1 / a + 1 / b` with `1 ≤ a, b`, then `1 ≤ 2 s`. -/
-private theorem one_le_mul_two_of_holderTriple {a b s : ℝ≥0∞} (ha : 1 ≤ a) (hb : 1 ≤ b)
-    [ENNReal.HolderTriple a b s] : 1 ≤ s * 2 := by
-  have hs : s⁻¹ ≤ 2 := by
-    rw [← ENNReal.HolderTriple.inv_add_inv_eq_inv a b s, ← one_add_one_eq_two]
-    exact add_le_add (ENNReal.inv_le_one.2 ha) (ENNReal.inv_le_one.2 hb)
-  calc (1 : ℝ≥0∞) = 2⁻¹ * 2 := (ENNReal.inv_mul_cancel two_ne_zero ENNReal.ofNat_ne_top).symm
-    _ ≤ s * 2 := by
-      gcongr
-      exact ENNReal.inv_le_iff_inv_le.1 hs
+    exact eLpNorm_fderiv_fderiv_apply_le (.of_forall (hU'.differentiable one_ne_zero))
+      (hU'.continuous_fderiv one_ne_zero).aestronglyMeasurable v v b
 
 /-- **The one-step interpolation inequality.** Let `1 ≤ a, b ≤ ∞` and `1 / s = 1 / a + 1 / b`.
 There is a constant `C`, depending only on `μ`, `a`, `b` and the target space `F`, such that every
@@ -681,8 +580,9 @@ theorem exists_eLpNorm_fderiv_sq_le (μ : Measure E) [μ.IsAddHaarMeasure] {a b 
       eLpNorm (fun x ↦ fderiv ℝ U x (e i)) (s * 2) μ ≤ Z ^ (2⁻¹ : ℝ) := by
     rw [ENNReal.le_rpow_inv_iff two_pos, ENNReal.rpow_two]
     refine (hC₀ U hU hc (e i)).trans ?_
-    calc C₀ * eLpNorm U a μ * ((‖e i‖₊ ^ 2 : ℝ≥0) * eLpNorm (iteratedFDeriv ℝ 2 U) b μ)
+    calc C₀ * eLpNorm U a μ * (‖e i‖ₑ ^ 2 * eLpNorm (iteratedFDeriv ℝ 2 U) b μ)
         = (C₀ * ‖e i‖₊ ^ 2 : ℝ≥0) * eLpNorm U a μ * eLpNorm (iteratedFDeriv ℝ 2 U) b μ := by
+          rw [eNorm_eq_nnNorm]
           push_cast
           ring
       _ ≤ Z := by
@@ -700,7 +600,7 @@ theorem exists_eLpNorm_fderiv_sq_le (μ : Measure E) [μ.IsAddHaarMeasure] {a b 
           (f := fun i ↦ ‖fderiv ℝ U x (e i)‖) (fun _ _ ↦ norm_nonneg _) (Finset.mem_univ i)
     _ ≤ (ENNReal.ofReal K * ∑ _i : Fin (Module.finrank ℝ E), Z ^ (2⁻¹ : ℝ)) ^ 2 := by
         gcongr
-        refine (eLpNorm_sum_le (one_le_mul_two_of_holderTriple ha hb)).trans
+        refine (eLpNorm_sum_le (ENNReal.HolderTriple.one_le_mul_two ha hb)).trans
           (Finset.sum_le_sum fun i _ ↦ ?_)
         exact (eLpNorm_norm _ (hD i).aestronglyMeasurable).trans_le (hdir i)
     _ = ((K.toNNReal * Module.finrank ℝ E) ^ 2 * M : ℝ≥0) * eLpNorm U a μ *
