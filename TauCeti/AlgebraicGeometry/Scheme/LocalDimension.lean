@@ -90,7 +90,8 @@ The morphism lemmas in `AlgebraicGeometry.Scheme.Hom` are listed by their full n
   a point with finite residue field extension.
 * `coheight_apply_eq_coheight_of_residueDegree_ne_zero`: between irreducible schemes of the same
   dimension, it also preserves the codimension of such a point.
-* `height_apply_of_isOpenImmersion`: an open immersion into `X` preserves the height of points.
+* `height_apply_of_surjectiveOnStalks`: a morphism to `X` that is locally of finite type and
+  surjective on stalks, such as an immersion, preserves the height of points.
 * `trdeg_residueField_lt_aleph0`: every residue field `κ(x)` has finite transcendence degree
   over `k`.
 * `isAlgebraic_residueField_of_isClosed`: the residue field at a closed point is algebraic over
@@ -396,15 +397,14 @@ theorem topologicalKrullDimAt_eq_of_isPureDimensional {d : ℕ} (h : IsPureDimen
       (irreducibleComponent_mem_irreducibleComponents x)).ge)
 
 include k in
-/-- Over a field, an open immersion preserves the dimension of points: its residue degrees are
-one, so a point and its image have residue fields of the same transcendence degree over `k`. No
-structure over `k` is needed on the source, which is given the one induced from the target. -/
-theorem height_apply_of_isOpenImmersion {U : Scheme.{u}} (j : U ⟶ X) [IsOpenImmersion j]
-    (u : U) : Order.height (j u) = Order.height u := by
-  let : U.Over (Spec (.of k)) := ⟨j ≫ X ↘ Spec (.of k)⟩
-  have : LocallyOfFiniteType (U ↘ Spec (.of k)) :=
-    inferInstanceAs (LocallyOfFiniteType (j ≫ X ↘ Spec (.of k)))
-  have : j.IsOver (Spec (.of k)) := ⟨rfl⟩
+/-- Over a field, a morphism `j` locally of finite type and surjective on stalks, such as an
+immersion, preserves the dimension of points: its residue degrees are one, so a point and its image
+have residue fields of the same transcendence degree over `k`. No structure over `k` is needed on
+the source, which is given the one induced from the target. -/
+theorem height_apply_of_surjectiveOnStalks {U : Scheme.{u}} (j : U ⟶ X) [SurjectiveOnStalks j]
+    [LocallyOfFiniteType j] (u : U) : Order.height (j u) = Order.height u := by
+  refine j.induced_over (Spec (.of k)) ?_
+  intro _ _ _
   exact height_apply_eq_height_of_residueDegree_ne_zero k j
     (by rw [Scheme.Hom.residueDegree_eq_one_of_surjectiveOnStalks]; exact one_ne_zero)
 
