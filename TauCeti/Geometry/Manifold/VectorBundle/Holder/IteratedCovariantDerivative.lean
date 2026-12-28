@@ -383,8 +383,10 @@ theorem toSection_iteratedCovariantDerivativeHolderL (hα : α ≤ 1) {m : ℕ} 
       iteratedCovariantDerivative covT cov j (HolderSection.toSection w) :=
   (exists_forall_toSection_eq_iteratedCovariantDerivative covT cov hα hm).choose_spec w
 
+-- High priority: otherwise `Submodule.norm_coe` first rewrites the norm to that of the coercion.
 /-- The zeroth covariant derivative preserves the norm: it only reads a section as the rank-`0`
 tensor field of its values. -/
+@[simp high]
 theorem norm_iteratedCovariantDerivativeHolderL_zero (hα : α ≤ 1) {m : ℕ} (hm : m = k + 0)
     (w : HolderSection A m α) : ‖iteratedCovariantDerivativeHolderL covT cov hα hm w‖ = ‖w‖ := by
   cases hm
