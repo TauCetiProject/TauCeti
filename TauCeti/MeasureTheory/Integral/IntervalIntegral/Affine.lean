@@ -25,7 +25,8 @@ real normed space) `intervalIntegral.integral_comp_two_mul_sub_one` record the s
 `x = 2t - 1` from `[0, 1]` to `[-1, 1]` for interval integrability and for the interval integral,
 used to relate beta integrals and Jacobi weights.
 
-`MeasureTheory.LocallyIntegrable.intervalIntegrable_comp_mul_add`: the composite of a locally
+`IntervalIntegrable.comp_mul_add` pulls interval integrability back along an affine map.
+In `MeasureTheory.LocallyIntegrable.intervalIntegrable_comp_mul_add`, the composite of a locally
 integrable function with an affine map `s ↦ c * s + d` is interval integrable on every interval,
 also for `c = 0`.
 
@@ -79,17 +80,22 @@ theorem IntervalIntegrable.comp_two_mul_sub_one_iff {E : Type*} [NormedAddCommGr
     (IntervalIntegrable.comp_sub_right_iff (f := f) (a := -1) (b := 1) (c := 1))
   rwa [show (-1 + 1 : ℝ) / 2 = 0 by norm_num, show (1 + 1 : ℝ) / 2 = 1 by norm_num] at h
 
+/-- An affine map pulls integrability on the image interval back to the original interval. -/
+theorem IntervalIntegrable.comp_mul_add {E : Type*} [NormedAddCommGroup E] {u : ℝ → E}
+    {c d a b : ℝ} (hu : IntervalIntegrable u volume (c * a + d) (c * b + d)) :
+    IntervalIntegrable (fun s ↦ u (c * s + d)) volume a b := by
+  rcases eq_or_ne c 0 with hc | hc
+  · simp [hc]
+  simpa only [add_sub_cancel_right, mul_div_cancel_left₀ _ hc] using
+    (hu.comp_add_right d).comp_mul_left (c := c)
+
 /-- The composite of a locally integrable function with an affine map `s ↦ c * s + d` is interval
 integrable on every interval. For `c = 0` the composite is constant. -/
 theorem MeasureTheory.LocallyIntegrable.intervalIntegrable_comp_mul_add {E : Type*}
     [NormedAddCommGroup E] {u : ℝ → E} (hu : LocallyIntegrable u volume) (c d a b : ℝ) :
     IntervalIntegrable (fun s ↦ u (c * s + d)) volume a b := by
-  rcases eq_or_ne c 0 with hc | hc
-  · simp [hc]
-  have h : LocallyIntegrable (fun s ↦ u (c • s + d)) volume :=
-    (locallyIntegrableOn_univ.1 ((hu.locallyIntegrableOn univ).comp_add_right_of_mapsTo
-      (h := d) (mapsTo_univ _ _))).comp_smul hc
-  exact (h.integrableOn_isCompact isCompact_uIcc).intervalIntegrable
+  exact IntervalIntegrable.comp_mul_add
+    (hu.integrableOn_isCompact isCompact_uIcc).intervalIntegrable
 
 namespace intervalIntegral
 

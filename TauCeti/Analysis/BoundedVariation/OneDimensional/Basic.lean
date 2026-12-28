@@ -26,7 +26,8 @@ finite distributional variation, without requiring integrability on the whole re
 We use Mathlib's construction of the vector measure associated to a bounded-variation
 function and the cumulative-measure integration-by-parts identity.
 
-`TauCeti.essVar u` denotes the essential variation of a real-valued function on the whole line.
+`TauCeti.essVar u` is the supremum defining `totalVariationOn volume ⊤ u`. For locally
+integrable `u` it gives the essential variation on the whole line.
 
 ## References
 
@@ -41,8 +42,9 @@ open scoped ENNReal Distributions
 
 namespace TauCeti
 
-/-- The essential variation of `u : ℝ → ℝ`: the total variation of its distributional derivative
-on the whole line, possibly infinite. It depends only on the almost everywhere class of `u`. -/
+/-- The supremum defining `totalVariationOn volume ⊤ u`, which depends only on the almost
+everywhere class of `u`. For locally integrable `u` this is the total variation of its
+distributional derivative on the whole line, possibly infinite. -/
 noncomputable abbrev essVar (u : ℝ → ℝ) : ℝ≥0∞ := totalVariationOn volume ⊤ u
 
 end TauCeti

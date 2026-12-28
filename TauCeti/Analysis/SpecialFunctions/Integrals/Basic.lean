@@ -149,26 +149,6 @@ open scoped Nat
 namespace TauCeti
 
 open MeasureTheory Set in
-open scoped ENNReal in
-/-- The lower integral of `|h|` over `(-c, c)` is `c ^ 2`. -/
-theorem lintegral_Ioo_neg_enorm {c : ℝ} (hc : 0 ≤ c) :
-    ∫⁻ h in Ioo (-c) c, ‖h‖ₑ = ENNReal.ofReal (c ^ 2) := by
-  -- `|h|` is even, so its integral over `(-c, c)` is twice that of `h` over `(0, c)`
-  have hsym : ∫ h in (-c)..0, |h| = ∫ h in (0 : ℝ)..c, |h| := by
-    simpa using (intervalIntegral.integral_comp_neg (a := 0) (b := c) (fun h : ℝ ↦ |h|)).symm
-  have hpos : ∫ h in (0 : ℝ)..c, |h| = ∫ h in (0 : ℝ)..c, h :=
-    intervalIntegral.integral_congr fun h hh ↦ abs_of_nonneg (uIcc_of_le hc ▸ hh).1
-  rw [← ofReal_integral_norm_eq_lintegral_eNorm (f := fun h : ℝ ↦ h)
-      (continuous_id'.integrableOn_Icc.mono_set Ioo_subset_Icc_self),
-    ← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le (by linarith)]
-  simp only [Real.norm_eq_abs]
-  rw [← intervalIntegral.integral_add_adjacent_intervals (b := 0)
-      (continuous_abs.intervalIntegrable _ _) (continuous_abs.intervalIntegrable _ _),
-    hsym, hpos, integral_id]
-  congr 1
-  ring
-
-open MeasureTheory Set in
 /-- The moments `∫₀ˣ t ^ (a - 1) tⁿ dt = x ^ a xⁿ / (a + n)` for `0 < a + n`, where the
 integral converges. -/
 theorem integral_rpow_sub_one_mul_pow {a x : ℝ} (n : ℕ) (ha : 0 < a + n) :
@@ -311,6 +291,19 @@ theorem integral_abs_sub_rpow_of_le {r c a b : ℝ}
     intervalIntegral.integral_congr hl,
     intervalIntegral.integral_congr hh,
     TauCeti.integral_sub_rpow hr a c, TauCeti.integral_sub_const_rpow hr c b, add_div]
+
+open MeasureTheory Set in
+open scoped ENNReal in
+/-- The lower integral of `|h|` over `(-c, c)` is `c ^ 2`. -/
+theorem lintegral_Ioo_neg_enorm {c : ℝ} (hc : 0 ≤ c) :
+    ∫⁻ h in Ioo (-c) c, ‖h‖ₑ = ENNReal.ofReal (c ^ 2) := by
+  rw [← ofReal_integral_norm_eq_lintegral_eNorm (f := fun h : ℝ ↦ h)
+      (continuous_id'.integrableOn_Icc.mono_set Ioo_subset_Icc_self),
+    ← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le (by linarith)]
+  simp only [Real.norm_eq_abs]
+  have h := integral_abs_sub_rpow_of_le (r := 1) (by norm_num) (neg_nonpos.mpr hc) hc
+  norm_num [Real.rpow_two] at h
+  rw [h]
 
 open MeasureTheory Set intervalIntegral in
 /-- For `0 ≤ a < 1`, `h ≥ 0` and `L ≥ 0`,

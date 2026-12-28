@@ -31,7 +31,8 @@ For every function, not only those of bounded variation, the distributional vari
 open set is at most the classical variation on the same set
 (`TauCeti.Real.totalVariationOn_le_eVariationOn`). Conversely, the classical variation of the
 Lebesgue values of a locally integrable function along a monotone family of points is at most
-its distributional variation (`TauCeti.Real.eVariationOn_le_totalVariationOn`).
+its distributional variation on `Ω` provided every closed interval between sampled points
+lies in `Ω` (`TauCeti.Real.eVariationOn_le_totalVariationOn`).
 
 ## References
 

@@ -27,14 +27,15 @@ import TauCeti.Order.Interval.Set.RealGrid
 For a mesh width `Δx > 0` the real line is cut into the cells `[j Δx, (j + 1) Δx)` with
 `j : ℤ`. A finite volume scheme starts from the cell averages `TauCeti.cellAverage Δx u₀ j` of a
 datum `u₀` and represents a grid function `v : ℤ → ℝ` by its piecewise constant reconstruction
-`TauCeti.finiteVolumeReconstruction Δx v`, with value `v j` on cell `j`. Variations are measured
-by the essential variation `TauCeti.essVar u`, the variation of the distributional derivative of
-`u` on the whole line; it may be infinite.
+`TauCeti.finiteVolumeReconstruction Δx v`, with value `v j` on cell `j`. For locally integrable
+`u`, `TauCeti.essVar u` is the total variation of its distributional derivative on the whole
+line, possibly infinite.
 
 The essential variation of a reconstruction is the grid variation: it is at most the pointwise
 variation of the reconstruction, which is that of the grid function, and the values at the cell
-midpoints, which are Lebesgue points, recover it. Cell averages do not increase the variation:
-the averages are the integrals over `s ∈ (0, 1]` of the samples `u₀ (j Δx + s Δx)`, and for almost
+midpoints, which are Lebesgue points, recover it. For locally integrable
+`u₀`, cell averages do not increase the variation. The averages are the integrals over
+`s ∈ (0, 1]` of the samples `u₀ (j Δx + s Δx)`, and for almost
 every `s` all these samples are Lebesgue values of `u₀`, so their grid variation is at most the
 essential variation. Finally the Poincaré inequality on each cell bounds the `L¹` distance of
 `u₀` to the reconstruction of its cell averages by `Δx` times the essential variation.
@@ -114,12 +115,9 @@ theorem locallyIntegrable_finiteVolumeReconstruction (Δx : ℝ) (v : ℤ → �
     measure_Icc_lt_top.ne (measurable_finiteVolumeReconstruction Δx v).aestronglyMeasurable
     ((ae_restrict_iff' measurableSet_Icc).2 (ae_of_all _ fun x hx ↦ ?_))
   refine Finset.single_le_sum (f := fun j ↦ ‖v j‖) (fun _ _ ↦ norm_nonneg _) ?_
-  have hle : min (a / Δx) (b / Δx) ≤ x / Δx ∧ x / Δx ≤ max (a / Δx) (b / Δx) := by
-    rcases le_total 0 Δx with h | h
-    · exact ⟨min_le_of_left_le (div_le_div_of_nonneg_right hx.1 h),
-        le_max_of_le_right (div_le_div_of_nonneg_right hx.2 h)⟩
-    · exact ⟨min_le_of_right_le (div_le_div_of_nonpos_of_le h hx.2),
-        le_max_of_le_left (div_le_div_of_nonpos_of_le h hx.1)⟩
+  have hle : x / Δx ∈ uIcc (a / Δx) (b / Δx) := by
+    rw [← Set.image_div_const_uIcc]
+    exact ⟨x, Set.Icc_subset_uIcc hx, rfl⟩
   exact Finset.mem_Icc.2 ⟨Int.floor_mono hle.1, Int.floor_mono hle.2⟩
 
 /-- The `L¹` distance between two reconstructions is the mesh width times the `ℓ¹` distance
@@ -205,11 +203,11 @@ theorem cellAverage_mem_Icc (hΔx : Δx ≠ 0) {u₀ : ℝ → ℝ} {j : ℤ}
   exact (ENNReal.ofReal_pos.mpr (abs_pos.mpr hΔx)).ne'
 
 /-- A cell average is the average over the open cell. -/
-theorem cellAverage_eq_setAverage (hΔx : 0 < Δx) (u₀ : ℝ → ℝ) (j : ℤ) :
+theorem cellAverage_eq_setAverage (hΔx : 0 ≤ Δx) (u₀ : ℝ → ℝ) (j : ℤ) :
     cellAverage Δx u₀ j = ⨍ x in Ioo (j * Δx) ((j + 1) * Δx), u₀ x := by
   have hlen : (j + 1) * Δx - j * Δx = Δx := by ring
   rw [cellAverage_def, intervalIntegral.integral_of_le (by linarith), integral_Ioc_eq_integral_Ioo]
-  simp [setAverage_eq, hlen, hΔx.le, div_eq_inv_mul]
+  simp [setAverage_eq, hlen, hΔx, div_eq_inv_mul]
 
 /-- **Cell averages invert the reconstruction.** The cell averages of the piecewise constant
 reconstruction of `v` are the values of `v`, for a mesh width `Δx` of either sign. -/
@@ -298,7 +296,7 @@ theorem lintegral_finiteVolumeReconstruction_sub_le (hΔx : 0 < Δx) {u₀ : ℝ
         rw [hI, ← setLIntegral_congr Ioo_ae_eq_Ico]
         refine setLIntegral_congr_fun measurableSet_Ioo fun x hx ↦ ?_
         rw [finiteVolumeReconstruction_of_mem _ (Ioo_subset_Ico_self hx),
-          cellAverage_eq_setAverage hΔx, eNorm_sub_rev]
+          cellAverage_eq_setAverage hΔx.le, eNorm_sub_rev]
     _ ≤ ∑' j : ℤ, ENNReal.ofReal Δx * totalVariationOn volume (I j) u₀ := by
         gcongr with j
         have h := setLIntegral_Ioo_enorm_sub_setAverage_le_mul_totalVariationOn
