@@ -12,9 +12,8 @@ import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.NormOneSub
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.LambertSeries
-import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
+import TauCeti.Analysis.SpecialFunctions.QPochhammer
 import TauCeti.Combinatorics.Enumerative.Pentagonal.EulerFunction
-import TauCeti.RingTheory.QCalculus.RootOfUnity
 
 /-!
 # The generating function of partitions into distinct parts on the unit disc
@@ -26,7 +25,8 @@ Lambert-type series `∑_{k ≥ 1} qᵏ / (k (1 - q²ᵏ))`.
 
 The formal identity `∏ (1 + Xᵏ) ∏ (1 - Xᵏ) = ∏ (1 - X²ᵏ)` turns into the analytic one because
 the Euler function `φ(q) = ∏ (1 - qᵏ)` has no zero on the disc, so the quotient
-`φ(q²) / φ(q) = P(q) / P(q²)` is holomorphic there and equal to its Taylor series.
+`φ(q²) / φ(q) = P(q) / P(q²)` is holomorphic there and equal to its Taylor series. Splitting the
+Euler product into odd and even exponents gives `P(q) / P(q²) = ∏_{m odd} (1 - qᵐ)⁻¹`.
 
 Comparing the series of the logarithm at `q` and at `‖q‖` term by term, and keeping the first
 term, bounds `‖P(q) / P(q²)‖` by its value at `‖q‖` times
@@ -37,6 +37,7 @@ the estimate on the minor arcs in the circle method for `Q(n)`.
 ## Main results
 
 * `TauCeti.hasSum_card_distincts_mul_pow`: `∑ Q(n) qⁿ = P(q) / P(q²)` for `‖q‖ < 1`.
+* `TauCeti.hasProd_inv_one_sub_pow_two_mul_add_one`: `P(q) / P(q²) = ∏_{k ≥ 0} (1 - q²ᵏ⁺¹)⁻¹`.
 * `TauCeti.partitionGenFun_div_eq_exp_tsum`: `P(q) / P(q²) = exp (∑_{k ≥ 1} qᵏ / (k (1 - q²ᵏ)))`.
 * `TauCeti.norm_partitionGenFun_div_le`: `‖P(q) / P(q²)‖` is at most its value at `‖q‖`.
 * `TauCeti.norm_partitionGenFun_div_le_mul_exp`: the comparison with the real axis.
@@ -66,13 +67,8 @@ theorem hasSum_card_distincts_mul_pow {q : ℂ} (hq : ‖q‖ < 1) :
   -- Formally, `(∑ Q(n) Xⁿ) ∏ (1 - Xᵏ) = ∏ (1 - X²ᵏ)`.
   have hF : Nat.Partition.distinctPartGenFun (1 : ℂ) * taylorSeries (eulerFunction : ℂ → ℂ) 0 =
       taylorSeries (fun w : ℂ ↦ eulerFunction (w ^ 2)) 0 := by
-    have h := (IsPrimitiveRoot.neg_one 0 (by norm_num) : IsPrimitiveRoot (-1 : ℂ) 2)
-      |>.prod_formalQPochhammerTail_pow_mul two_pos 1
-    simp only [prod_range_succ, range_zero, prod_empty, pow_zero, pow_one, one_mul, one_pow,
-      mul_one] at h
-    rw [taylorSeries_eulerFunction, taylorSeries_eulerFunction_comp_pow 2 two_ne_zero,
-      Nat.Partition.distinctPartGenFun_eq_formalQPochhammerTail, ← formalQPochhammerTail_one,
-      mul_comm, h]
+    rw [taylorSeries_eulerFunction, taylorSeries_eulerFunction_comp_pow 2 two_ne_zero]
+    exact Nat.Partition.distinctPartGenFun_one_mul_pentagonalSeries ℂ
   have hdiff : DifferentiableOn ℂ (fun w : ℂ ↦ eulerFunction (w ^ 2)) (ball 0 1) :=
     differentiableOn_eulerFunction.comp (differentiable_pow 2).differentiableOn fun w hw ↦
       mem_ball_zero_iff.2 (norm_pow_lt_one (mem_ball_zero_iff.1 hw) two_ne_zero)
@@ -96,6 +92,19 @@ theorem norm_partitionGenFun_div_le (q : ℂ) :
     simp [← ofReal_pow]
   · rw [partitionGenFun_eq_zero_of_one_le_norm hq, zero_div, norm_zero]
     positivity
+
+/-- **Euler's product over odd exponents** (DLMF 26.10.2): on the open unit disc,
+`P(q) / P(q²) = ∏_{k ≥ 0} (1 - q^{2k+1})⁻¹`. -/
+theorem hasProd_inv_one_sub_pow_two_mul_add_one {q : ℂ} (hq : ‖q‖ < 1) :
+    HasProd (fun k : ℕ ↦ (1 - q ^ (2 * k + 1))⁻¹)
+      (partitionGenFun q / partitionGenFun (q ^ 2)) := by
+  have hq2 : ‖q ^ 2‖ < 1 := norm_pow_lt_one hq two_ne_zero
+  have h := tprod_one_sub_pow_eq_tprod_one_sub_pow_odd_mul hq
+  rw [← eulerFunction_eq_tprod hq, ← eulerFunction_eq_tprod hq2] at h
+  rw [eq_inv_of_mul_eq_one_left (partitionGenFun_mul_eulerFunction hq),
+    eq_inv_of_mul_eq_one_left (partitionGenFun_mul_eulerFunction hq2), inv_div_inv, h,
+    div_mul_cancel_right₀ (eulerFunction_ne_zero hq2)]
+  exact (multipliable_one_sub_pow_odd hq).hasProd.inv₀ (tprod_one_sub_pow_odd_ne_zero hq)
 
 /-! ### The logarithm of `P(q) / P(q²)` -/
 
@@ -154,11 +163,7 @@ theorem norm_partitionGenFun_div_exp_neg_le_of_le_abs {t θ : ℝ} (hθ1 : t ≤
   refine norm_partitionGenFun_div_le_mul_exp.trans ?_
   rw [hq]
   refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) (norm_nonneg _)
-  have hA := re_exp_div_one_sub_exp_sq_le ht0 (by linarith [h.2]) hθ1 hθ2
-  have hB := one_div_sub_one_div_two_le_exp_neg_div_one_sub_exp_neg_sq t
-  have : 5 / (11 * t) - (1 / t - 1) / 2 = 1 / 2 - 1 / (22 * t) := by
-    field_simp
-    ring
+  have hbound := re_exp_div_one_sub_exp_sq_sub_le ht0 (by linarith [h.2]) hθ1 hθ2
   linarith
 
 end TauCeti
