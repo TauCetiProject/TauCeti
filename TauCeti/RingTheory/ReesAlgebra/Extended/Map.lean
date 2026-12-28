@@ -100,12 +100,13 @@ parameter. -/
 theorem map_aevalTInv (f : R →+* S) (h : I ≤ J.comap f) :
     (map f h).comp (aevalTInv I) =
       (aevalTInv J).toRingHom.comp (Polynomial.mapRingHom f) := by
-  refine Polynomial.ringHom_ext (fun r ↦ ?_) ?_
-  · simp only [RingHom.comp_apply, Polynomial.coe_mapRingHom, Polynomial.map_C]
-    rw [← DFunLike.congr_fun Polynomial.algebraMap_eq r,
-      ← DFunLike.congr_fun Polynomial.algebraMap_eq (f r)]
-    simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, AlgHom.commutes, map_algebraMap]
-  · simp [aevalTInv_X, map_tInv]
+  refine RingHom.ext fun p ↦ ?_
+  have he := Polynomial.map_aeval_eq_aeval_map (φ := f) (ψ := map f h)
+    (RingHom.ext fun r ↦ (map_algebraMap f h r).symm) p (tInv I)
+  rw [map_tInv, ← aevalTInv_X I, ← aevalTInv_X J, Polynomial.aeval_algHom_apply,
+    Polynomial.aeval_algHom_apply (aevalTInv J), Polynomial.aeval_X_left_apply,
+    Polynomial.aeval_X_left_apply] at he
+  exact he
 
 /-- An extended Rees element belongs to the kernel precisely when all of its
 coefficients belong to the kernel of the underlying ring map. -/

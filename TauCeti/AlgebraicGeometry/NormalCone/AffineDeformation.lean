@@ -16,10 +16,9 @@ A coefficient homomorphism that carries `I` into `J` therefore induces a scheme 
 opposite direction. When the coefficient map is surjective and `J` is the image of `I`, this
 scheme map is a closed immersion.
 
-This adapts the affine quotient-deformation comparison in
+This adapts the affine quotient-deformation comparison by the GromovWitten contributors in
 `GromovWitten/AlgebraicGeometry/Cones/DeformationSpecialization.lean` at commit
 `f27f369076556f42df6f09bb02cdd802fc0bfa2f` (Apache-2.0).
-It advances `SchemeAndStackFoundations/README.md`, §5.5.
 -/
 
 public section
@@ -38,26 +37,36 @@ noncomputable def specMap (f : R →+* S) (h : I ≤ J.comap f) :
     Spec (.of J.extendedReesAlgebra) ⟶ Spec (.of I.extendedReesAlgebra) :=
   Spec.map (CommRingCat.ofHom (map f h))
 
+/-- The affine comparison is induced by the extended Rees coefficient map. -/
+theorem specMap_def (f : R →+* S) (h : I ≤ J.comap f) :
+    specMap f h = Spec.map (CommRingCat.ofHom (map f h)) := (rfl)
+
 /-- The map from an affine deformation space to the affine parameter line. -/
 noncomputable def parameterMap (I : Ideal R) :
     Spec (.of I.extendedReesAlgebra) ⟶ Spec (.of (Polynomial R)) :=
   Spec.map (CommRingCat.ofHom (aevalTInv I))
 
+/-- The parameter projection is induced by evaluation at the inverse Rees variable. -/
+theorem parameterMap_def (I : Ideal R) :
+    parameterMap I = Spec.map (CommRingCat.ofHom (aevalTInv I)) := (rfl)
+
 /-- Coefficient comparison of extended Rees algebras is a map over the corresponding affine-line
 map: both deformation parameters are the image of `X`. -/
+@[reassoc (attr := simp)]
 theorem specMap_comp_parameterMap (f : R →+* S) (h : I ≤ J.comap f) :
     specMap f h ≫ parameterMap I = parameterMap J ≫
       Spec.map (CommRingCat.ofHom (Polynomial.mapRingHom f)) := by
-  unfold specMap parameterMap
+  rw [specMap_def, parameterMap_def, parameterMap_def]
   rw [← Spec.map_comp, ← Spec.map_comp, ← CommRingCat.ofHom_comp, ← CommRingCat.ofHom_comp]
   congr 1
   exact congrArg CommRingCat.ofHom (map_aevalTInv f h)
 
 /-- A surjective coefficient map whose target ideal is the image of the source ideal induces a
 closed immersion of affine deformation spaces. -/
-theorem specMap_isClosedImmersion (f : R →+* S) (h : I ≤ J.comap f)
+theorem isClosedImmersion_specMap (f : R →+* S) (h : I ≤ J.comap f)
     (hf : Function.Surjective f) (hJ : J ≤ I.map f) :
     IsClosedImmersion (specMap f h) := by
+  rw [specMap_def]
   apply IsClosedImmersion.spec_of_surjective
   exact map_surjective f h hf hJ
 
