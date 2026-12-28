@@ -15,6 +15,7 @@ public import TauCeti.CategoryTheory.Linear.Endomorphism
 public import TauCeti.CategoryTheory.Preadditive.IdentityDecomposition
 public import TauCeti.LinearAlgebra.PerfectPairing.Basis
 import TauCeti.Algebra.Order.BigOperators.Group.Finset
+import TauCeti.CategoryTheory.Linear.EndScalars
 
 /-!
 # Split simple families and dual bases of morphisms over a commutative semiring
@@ -524,9 +525,7 @@ theorem sum_sum_comp_eq_id (X : C) (s : Finset ι) (hs : ∀ j ∉ s, ∀ g : S 
 /-- The endomorphisms of a member of a split simple family form a free module of rank one. -/
 theorem finrank_hom_self [StrongRankCondition R] (i : ι) :
     Module.finrank R (S i ⟶ S i) = 1 := by
-  rw [← (End.linearEquiv (R := R)).finrank_eq,
-    ← (LinearEquiv.ofBijective (Algebra.linearMap R (End (S i)))
-      (hS.bijective_algebraMap i)).finrank_eq, Module.finrank_self]
+  rw [← (End.scalarEquiv (hS.bijective_algebraMap i)).finrank_eq, Module.finrank_self]
 
 /-- Over a nontrivial semiring, morphisms between distinct members of a split simple family form
 the zero module. -/

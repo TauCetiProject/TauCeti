@@ -6,20 +6,22 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Extraction
--- Supplies `CommSemiring.strongRankCondition_of_nontrivial` for `finrank`.
-import Mathlib.LinearAlgebra.Matrix.Nonsingular
 import Mathlib.CategoryTheory.Monoidal.CoherenceLemmas
+import TauCeti.CategoryTheory.Linear.Conj
+import TauCeti.CategoryTheory.Linear.EndScalars
+import TauCeti.CategoryTheory.Monoidal.HomUnit
+import TauCeti.LinearAlgebra.Basis.Fin
 
 /-!
 # Existence of a normalized fusion basis
 
-Let `C` be a monoidal category that is linear over a nontrivial commutative semiring `R`, and let
-`S : ι → C` be a family of objects. A normalized fusion basis (`TauCeti.FusionBasis`) needs an
+Let `C` be a monoidal category that is linear over a commutative semiring `R`, and let `S : ι → C`
+be a family of objects. A normalized fusion basis (`TauCeti.FusionBasis`) needs an
 isomorphism of the tensor unit with a member of the family. If the endomorphisms of every `S a` are
 the scalars, there are no nonzero morphisms between distinct members, and the fusion spaces
-`S a ⊗ S b ⟶ S c` are free of finite rank, this is enough: there is a fusion basis for the fusion
-rules `N_{ab}^c = finrank R (S a ⊗ S b ⟶ S c)`. All these conditions are also necessary, and the
-fusion rules are the only possible ones.
+`S a ⊗ S b ⟶ S c` are free of finite rank, this is enough, and all these conditions are also
+necessary. If `R` is nontrivial, there is a fusion basis for the fusion rules
+`N_{ab}^c = finrank R (S a ⊗ S b ⟶ S c)`, and these are the only possible ones.
 
 The proof chooses the unitors as the basis vectors of `S u ⊗ S a ⟶ S a` and `S a ⊗ S u ⟶ S a`,
 which are free of rank one, and any basis of the other fusion spaces. On `S u ⊗ S u ⟶ S u` the two
@@ -63,25 +65,7 @@ namespace TauCeti
 
 variable {R : Type w} [CommSemiring R] {C : Type u} [Category.{v} C] [Preadditive C] [Linear R C]
 
-/-- If the endomorphisms of `X` are the scalars, they are free of rank one on the identity. -/
-private def scalarEquiv {X : C} (h : Function.Bijective (algebraMap R (End X))) :
-    R ≃ₗ[R] (X ⟶ X) :=
-  (LinearEquiv.ofBijective (Algebra.linearMap R (End X)) h).trans End.linearEquiv
-
-private theorem scalarEquiv_one {X : C} (h : Function.Bijective (algebraMap R (End X))) :
-    scalarEquiv h 1 = 𝟙 X :=
-  -- `scalarEquiv h` is the algebra map, read as a map to `X ⟶ X`.
-  congrArg End.asHom (map_one (algebraMap R (End X)))
-
 variable [MonoidalCategory C] {ι : Type u'} {S : ι → C} {i₀ : ι}
-
-/-- Morphisms out of `S i₀ ⊗ X` are the morphisms out of `X`, if `S i₀` is the tensor unit. -/
-private def unitLeftEquiv (e : 𝟙_ C ≅ S i₀) (X Y : C) : (X ⟶ Y) ≃ₗ[R] (S i₀ ⊗ X ⟶ Y) :=
-  Linear.homCongr R ((λ_ X).symm ≪≫ whiskerRightIso e X) (Iso.refl Y)
-
-/-- Morphisms out of `X ⊗ S i₀` are the morphisms out of `X`, if `S i₀` is the tensor unit. -/
-private def unitRightEquiv (e : 𝟙_ C ≅ S i₀) (X Y : C) : (X ⟶ Y) ≃ₗ[R] (X ⊗ S i₀ ⟶ Y) :=
-  Linear.homCongr R ((ρ_ X).symm ≪≫ whiskerLeftIso X e) (Iso.refl Y)
 
 namespace FusionRules
 
@@ -99,15 +83,15 @@ def ofHomFinrank (e : 𝟙_ C ≅ S i₀) (hS : ∀ a, Function.Bijective (algeb
   unit := i₀
   N a b c := finrank R (S a ⊗ S b ⟶ S c)
   N_unit_left_self a := by
-    rw [← ((scalarEquiv (hS a)).trans (unitLeftEquiv e _ _)).finrank_eq, finrank_self]
+    rw [← ((End.scalarEquiv (hS a)).trans (unitTensorHomEquiv R e _ _)).finrank_eq, finrank_self]
   N_unit_left_of_ne a b h := by
     have := hS' h
-    rw [← (unitLeftEquiv (R := R) e _ _).finrank_eq, finrank_zero_of_subsingleton]
+    rw [← (unitTensorHomEquiv R e _ _).finrank_eq, finrank_zero_of_subsingleton]
   N_unit_right_self a := by
-    rw [← ((scalarEquiv (hS a)).trans (unitRightEquiv e _ _)).finrank_eq, finrank_self]
+    rw [← ((End.scalarEquiv (hS a)).trans (tensorUnitHomEquiv R e _ _)).finrank_eq, finrank_self]
   N_unit_right_of_ne a b h := by
     have := hS' h
-    rw [← (unitRightEquiv (R := R) e _ _).finrank_eq, finrank_zero_of_subsingleton]
+    rw [← (tensorUnitHomEquiv R e _ _).finrank_eq, finrank_zero_of_subsingleton]
 
 variable (e : 𝟙_ C ≅ S i₀) (hS : ∀ a, Function.Bijective (algebraMap R (End (S a))))
   (hS' : HomOrthogonal S)
@@ -133,7 +117,7 @@ theorem homOrthogonal : HomOrthogonal S := fun a b hab ↦
   -- `S u ⊗ S a ⟶ S b` has an empty basis.
   have : IsEmpty (Fin (N.N N.unit a b)) := ⟨fun i ↦ hab (N.eq_of_unit_left i)⟩
   have := (φ.basis N.unit a b).repr.subsingleton
-  (unitLeftEquiv (R := R) φ.unitIso (S a) (S b)).subsingleton
+  (unitTensorHomEquiv R φ.unitIso (S a) (S b)).subsingleton
 
 variable [Nontrivial R]
 
@@ -144,8 +128,8 @@ theorem eq_unit_of_iso {a : ι} (e : 𝟙_ C ≅ S a) : a = N.unit := by
   -- Otherwise the identity of `S a` would be zero.
   have h : 𝟙 (S a) = 0 := by
     rw [← e.inv_hom_id, φ.tensorUnit_hom_eq_zero ha e.hom, comp_zero]
-  refine one_ne_zero (α := R) ((scalarEquiv (φ.bijective_algebraMap a)).injective ?_)
-  rw [scalarEquiv_one, h, map_zero]
+  refine one_ne_zero (α := R) ((End.scalarEquiv (φ.bijective_algebraMap a)).injective ?_)
+  simp [h]
 
 /-- **The fusion rules of a fusion basis are the ranks of the fusion spaces.** -/
 theorem eq_ofHomFinrank (e : 𝟙_ C ≅ S i₀) :
@@ -159,6 +143,8 @@ theorem fusionRules_eq {N' : FusionRules ι} (ψ : FusionBasis R S N') : N = N' 
   (φ.eq_ofHomFinrank φ.unitIso).trans (ψ.eq_ofHomFinrank φ.unitIso).symm
 
 end Necessary
+
+section Existence
 
 variable [Nontrivial R]
 
@@ -174,31 +160,25 @@ private theorem exists_basis (e : 𝟙_ C ≅ S i₀)
   -- A fusion space that is free of rank one has a basis that consists of a given generator.
   have hB (l : R ≃ₗ[R] (S a ⊗ S b ⟶ S c)) :
       ∃ B : Basis (Fin (finrank R (S a ⊗ S b ⟶ S c))) R (S a ⊗ S b ⟶ S c), ∀ i, B i = l 1 :=
-    ⟨((Basis.singleton (Fin 1) R).map l).reindex
-      (finCongr ((finrank_self R).symm.trans l.finrank_eq)), fun i ↦ by simp⟩
+    ⟨((Basis.singleton (Fin 1) R).map l).reindexFinrank, fun i ↦ by simp⟩
   by_cases hl : a = i₀ ∧ b = c
   · obtain ⟨rfl, rfl⟩ := hl
-    obtain ⟨B, hB⟩ := hB ((scalarEquiv (hS b)).trans (unitLeftEquiv e (S b) (S b)))
+    obtain ⟨B, hB⟩ := hB ((End.scalarEquiv (hS b)).trans (unitTensorHomEquiv R e (S b) (S b)))
     have hB' (i) : B i = (e.inv ▷ S b) ≫ (λ_ (S b)).hom := by
-      rw [hB, LinearEquiv.trans_apply, scalarEquiv_one]
-      simp [unitLeftEquiv, Linear.homCongr_apply]
+      simp [hB]
     refine ⟨B, fun _ _ i ↦ by simp [hB'], fun hb _ i ↦ ?_⟩
     -- On `S i₀ ⊗ S i₀` the two unitors agree.
     subst hb
     have hu : (e.inv ▷ S b) ≫ (λ_ (S b)).hom = (S b ◁ e.inv) ≫ (ρ_ (S b)).hom := by
-      rw [← cancel_epi (e.hom ▷ S b), hom_inv_whiskerRight_assoc, ← whisker_exchange_assoc,
-        rightUnitor_naturality, ← unitors_equal, leftUnitor_naturality_assoc, e.inv_hom_id,
-        Category.comp_id]
+      rw [← cancel_epi (e.hom ▷ S b), ← whisker_exchange_assoc e.hom e.inv]
+      simp [← unitors_equal]
     simp [hB', hu]
   by_cases hr : b = i₀ ∧ a = c
   · obtain ⟨rfl, rfl⟩ := hr
-    obtain ⟨B, hB⟩ := hB ((scalarEquiv (hS a)).trans (unitRightEquiv e (S a) (S a)))
+    obtain ⟨B, hB⟩ := hB ((End.scalarEquiv (hS a)).trans (tensorUnitHomEquiv R e (S a) (S a)))
     refine ⟨B, fun ha hb ↦ (hl ⟨ha, hb⟩).elim, fun _ _ i ↦ ?_⟩
-    rw [hB, LinearEquiv.trans_apply, scalarEquiv_one]
-    simp [unitRightEquiv, Linear.homCongr_apply]
+    simp [hB]
   exact ⟨finBasis R _, fun ha hb ↦ (hl ⟨ha, hb⟩).elim, fun hb ha ↦ (hr ⟨hb, ha⟩).elim⟩
-
-section Existence
 
 variable (e : 𝟙_ C ≅ S i₀) (hS : ∀ a, Function.Bijective (algebraMap R (End (S a))))
   (hS' : HomOrthogonal S) [∀ a b c, Module.Free R (S a ⊗ S b ⟶ S c)]
@@ -223,6 +203,25 @@ theorem ofHomFinrank_unitIso : (ofHomFinrank R e hS hS').unitIso = e := (rfl)
 
 end Existence
 
+/-- Over the zero ring all morphism spaces are zero, so a fusion basis only needs a member
+isomorphic to the tensor unit. -/
+private theorem exists_of_subsingleton [Subsingleton R] (e : 𝟙_ C ≅ S i₀) :
+    ∃ N : FusionRules ι, Nonempty (FusionBasis R S N) := by
+  classical
+  let N : FusionRules ι :=
+    { unit := i₀
+      N a b c := if (a = i₀ ∧ b = c) ∨ (b = i₀ ∧ a = c) then 1 else 0
+      N_unit_left_self := by simp
+      N_unit_left_of_ne := by grind
+      N_unit_right_self := by simp
+      N_unit_right_of_ne := by grind }
+  have (X Y : C) : Subsingleton (X ⟶ Y) := Module.subsingleton R _
+  exact ⟨N, ⟨{
+    unitIso := e
+    basis a b c := .ofRepr (Module.subsingletonEquiv R _ _)
+    basis_unitLeft _ := Subsingleton.elim _ _
+    basis_unitRight _ := Subsingleton.elim _ _ }⟩⟩
+
 variable (R S) in
 /-- **The families that have a fusion basis.** A family has a normalized fusion basis, for some
 fusion rules, if and only if a member is isomorphic to the tensor unit, the endomorphisms of every
@@ -238,6 +237,8 @@ theorem exists_iff :
     exact ⟨⟨N.unit, ⟨φ.unitIso⟩⟩, φ.bijective_algebraMap, φ.homOrthogonal,
       fun a b c ↦ ⟨.of_basis (φ.basis a b c), .of_basis (φ.basis a b c)⟩⟩
   · rintro ⟨⟨a, ⟨e⟩⟩, hS, hS', h⟩
+    obtain _ | _ := subsingleton_or_nontrivial R
+    · exact exists_of_subsingleton e
     have (a b c : ι) := (h a b c).1
     have (a b c : ι) := (h a b c).2
     exact ⟨_, ⟨ofHomFinrank R e hS hS'⟩⟩
@@ -261,15 +262,16 @@ theorem fusionBasis_unitIso (e : 𝟙_ C ≅ S i₀) : (hS.fusionBasis e).unitIs
 
 include hS in
 /-- A split simple family has a normalized fusion basis, for some fusion rules, if and only if the
-endomorphisms of the tensor unit are the scalars. -/
+endomorphisms of the tensor unit are the scalars. This fails over the zero ring, where the empty
+family of the zero category is split simple but has no unit label. -/
 theorem exists_fusionBasis_iff :
     (∃ N : FusionRules ι, Nonempty (FusionBasis R S N)) ↔
       Function.Bijective (algebraMap R (End (𝟙_ C))) := by
   constructor
   · rintro ⟨N, ⟨φ⟩⟩
-    exact bijective_algebraMap_of_linearEquiv <|
-      (scalarEquiv (hS.bijective_algebraMap N.unit)).trans <|
-        (Linear.homCongr R φ.unitIso.symm φ.unitIso.symm).trans End.linearEquiv.symm
+    let f := φ.unitIso.symm.conjAlgEquiv R
+    rw [← f.toAlgHom.comp_algebraMap]
+    exact f.bijective.comp (hS.bijective_algebraMap N.unit)
   · intro h
     obtain ⟨a, ⟨e⟩, -⟩ := hS.existsUnique_nonempty_iso h
     exact ⟨_, ⟨hS.fusionBasis e⟩⟩

@@ -12,6 +12,7 @@ public import TauCeti.CategoryTheory.Linear.Endomorphism
 public import TauCeti.CategoryTheory.Linear.Mat
 public import TauCeti.CategoryTheory.Linear.SplitSimpleFamily
 public import TauCeti.CategoryTheory.Preadditive.Mat
+import TauCeti.CategoryTheory.Linear.EndScalars
 
 /-!
 # The Deligne tensor product of linear categories
@@ -276,27 +277,10 @@ instance {P Q : LinearTensor k C D} [Subsingleton (P.snd ⟶ Q.snd)] : Subsingle
 theorem bijective_algebraMap_mk {X : C} {Y : D} (hX : Function.Bijective (algebraMap k (End X)))
     (hY : Function.Bijective (algebraMap k (End Y))) :
     Function.Bijective (algebraMap k (End (⟨X, Y⟩ : LinearTensor k C D))) := by
-  let eX : k ≃ₗ[k] (X ⟶ X) := LinearEquiv.ofBijective
-    ((End.linearEquiv (R := k)).toLinearMap ∘ₗ Algebra.linearMap k (End X))
-      ((End.linearEquiv (R := k)).bijective.comp hX)
-  let eY : k ≃ₗ[k] (Y ⟶ Y) := LinearEquiv.ofBijective
-    ((End.linearEquiv (R := k)).toLinearMap ∘ₗ Algebra.linearMap k (End Y))
-      ((End.linearEquiv (R := k)).bijective.comp hY)
   let e : k ≃ₗ[k] End (⟨X, Y⟩ : LinearTensor k C D) := (TensorProduct.lid k k).symm ≪≫ₗ
-    TensorProduct.congr eX eY ≪≫ₗ (homEquiv (⟨X, Y⟩ : LinearTensor k C D) ⟨X, Y⟩).symm ≪≫ₗ
-      (End.linearEquiv (R := k)).symm
-  convert e.bijective
-  ext r : 2
-  -- Both sides reduce to `r • 𝟙 (X, Y)`: the right-hand side to `r` times the identity written
-  -- through `homEquiv`, which `homEquiv_symm_tmul` and `tmul_id_id` turn into `𝟙 (X, Y)`.
-  simp only [e, eX, eY, End.algebraMap_asHom, LinearEquiv.trans_apply, lid_symm_apply, congr_tmul,
-    LinearEquiv.ofBijective_apply, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
-        Function.comp_apply,
-    Algebra.linearMap_apply, map_one, End.linearEquiv_apply, AddEquiv.toEquiv_eq_coe,
-    Equiv.toFun_as_coe, EquivLike.coe_coe, End.addEquiv_apply, End.one_asHom,
-    TensorProduct.tmul_smul, map_smul, End.linearEquiv_symm_apply, Equiv.invFun_as_coe,
-    AddEquiv.coe_toEquiv_symm, End.smul_asHom, End.addEquiv_symm_apply_asHom]
-  rw [homEquiv_symm_tmul, tmul_id_id]
+    TensorProduct.congr (End.scalarEquiv hX) (End.scalarEquiv hY) ≪≫ₗ
+      (homEquiv (⟨X, Y⟩ : LinearTensor k C D) ⟨X, Y⟩).symm ≪≫ₗ (End.linearEquiv (R := k)).symm
+  exact bijective_algebraMap_of_linearEquiv e
 
 end Category
 
