@@ -102,7 +102,7 @@ variable (f : R →ₐ[k] S)
 
 /-- A homomorphism `f` sends the class of a loop `g` to the class of the image of `g`. -/
 @[simp]
-theorem loopGrassmannianMapValue_class (g : WithConv (H →ₐ[k] R⸨X⸩)) :
+theorem loopGrassmannianMapValue_loopGrassmannianClass (g : WithConv (H →ₐ[k] R⸨X⸩)) :
     loopGrassmannianMapValue f (loopGrassmannianClass g) =
       loopGrassmannianClass (AlgHom.mapValue (HahnSeries.mapAlgHom f) g) := by
   rw [loopGrassmannianClass_def, loopGrassmannianClass_def]

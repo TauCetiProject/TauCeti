@@ -25,8 +25,9 @@ Grassmannian uses.
 
 The factorization is explicit. Let `I` be the ideal and `g` the loop, let `g₋` be the part of `g`
 with negative exponents, and let `δ` be the part with negative exponents of the convolution product
-`g₋ * g⁻¹`. Taking the part with negative exponents is a derivation modulo `I⟦t⟧`, so `δ` is a
-tangent vector with values in `I⸨t⸩`. The strictly negative loop is `1 + δ`.
+`g₋ * g⁻¹`. On the series that are positive modulo `I`, taking the part with negative exponents is a
+derivation modulo `I⟦t⟧`, so `δ` is a tangent vector with values in `I⸨t⸩`. The strictly
+negative loop is `1 + δ`.
 
 ## Main definitions
 
@@ -37,8 +38,8 @@ tangent vector with values in `I⸨t⸩`. The strictly negative loop is `1 + δ`
 * `TauCeti.HopfAlgebra.negativeLoopSubgroup_le_comap_mapValue`,
   `TauCeti.HopfAlgebra.negativeLoopSubgroup_le_comap_mapDomain`: naturality in `R` and in `G`.
 * `TauCeti.HopfAlgebra.eq_one_of_mem_negativeLoopSubgroup`: `L⁻⁻G(R) ∩ L⁺G(R) = 1`.
-* `TauCeti.HopfAlgebra.exists_negativeLoop_inv_mul_mem_range`: the factorization of loops that are
-  positive modulo an ideal of square zero.
+* `TauCeti.HopfAlgebra.exists_mem_negativeLoopSubgroup_inv_mul_mem_range`: the factorization
+  of loops that are positive modulo an ideal of square zero.
 * `TauCeti.HopfAlgebra.derivationMulEquivLoopTangentKer_mem_negativeLoopSubgroup_iff`: the Lie
   algebra of `L⁻⁻G` consists of the tangent vectors with values in `t⁻¹R[t⁻¹]`.
 
@@ -198,7 +199,10 @@ private theorem negativePartMulInv_mul_sub_mem (hI : I * I = ⊥) {g : WithConv 
   have hΨ (h : H) : Ψ (comul h) = algebraMap k R⸨X⸩ (counit h) := by
     have h1 : toConv g.ofConv.toLinearMap * toConv g⁻¹.ofConv.toLinearMap = 1 := by
       rw [← AlgHom.toLinearMap_convMul, mul_inv_cancel, AlgHom.toLinearMap_convOne]
-    exact congrArg (fun f : WithConv (H →ₗ[k] R⸨X⸩) ↦ f.ofConv h) h1
+    simpa only [LinearMap.convMul_apply, LinearMap.convOne_apply, Ψ, LinearMap.comp_apply,
+      ofConv_toConv] using congrArg (fun f : WithConv (H →ₗ[k] R⸨X⸩) ↦ f.ofConv h) h1
+  have hΦ (h : H) : (negativePartMulInv g).ofConv h = Φ (comul h) := by
+    simp only [negativePartMulInv, LinearMap.convMul_apply, Φ, N, LinearMap.comp_apply]
   have key (s t : H ⊗[k] H) :
       Φ (s * t) - (Ψ s * Φ t + Φ s * Ψ t) ∈
         (HahnSeries.coeffIdeal I).restrictScalars k ⊓ lattice k R 0 := by
@@ -223,7 +227,8 @@ private theorem negativePartMulInv_mul_sub_mem (hI : I * I = ⊥) {g : WithConv 
           HahnSeries.coe_truncLTLinearMap]
         ring
   have h := key (comul a) (comul b)
-  rwa [hΨ, hΨ, ← Bialgebra.comul_mul, mul_comm (Φ _), ← Algebra.smul_def, ← Algebra.smul_def] at h
+  rwa [hΨ, hΨ, ← Bialgebra.comul_mul, mul_comm (Φ _), ← Algebra.smul_def, ← Algebra.smul_def,
+    ← hΦ, ← hΦ, ← hΦ] at h
 
 /-- The product of the negative part of `g` with `g⁻¹` has values in `I⸨t⸩`. -/
 private theorem negativePartMulInv_mem {g : WithConv (H →ₐ[k] R⸨X⸩)}
@@ -247,7 +252,7 @@ private theorem truncLT_negativePartMulInv_mul (hI : I * I = ⊥) {g : WithConv 
 
 /-- Let `I` be an ideal of square zero. A loop `g` over `R` such that `g` and `g⁻¹` are positive
 modulo `I` becomes positive after multiplication by a strictly negative loop. -/
-private theorem exists_negativeLoop_mul_mem_lattice (hI : I * I = ⊥)
+private theorem exists_mem_negativeLoopSubgroup_mul_mem_lattice (hI : I * I = ⊥)
     {g : WithConv (H →ₐ[k] R⸨X⸩)}
     (hg : ∀ h, HahnSeries.truncLT 0 (g.ofConv h) ∈ HahnSeries.coeffIdeal I)
     (hg' : ∀ h, HahnSeries.truncLT 0 (g⁻¹.ofConv h) ∈ HahnSeries.coeffIdeal I) :
@@ -279,7 +284,7 @@ private theorem exists_negativeLoop_mul_mem_lattice (hI : I * I = ⊥)
   have hDG : D * G = toConv (T ∘ₗ g.ofConv.toLinearMap) := by
     have h1 : toConv g⁻¹.ofConv.toLinearMap * G = 1 := by
       rw [← AlgHom.toLinearMap_convMul, inv_mul_cancel, AlgHom.toLinearMap_convOne]
-    exact (mul_assoc _ _ _).trans ((congrArg _ h1).trans (mul_one _))
+    simp only [D, negativePartMulInv, mul_assoc, h1, mul_one, T]
   have hs : toConv (toConv s * g).ofConv.toLinearMap =
       G - toConv (T ∘ₗ g.ofConv.toLinearMap) + (D - toConv δ) * G := by
     have h1 : toConv s.toLinearMap = 1 - toConv δ :=
@@ -301,7 +306,7 @@ end Construction
 
 /-- **First-order factorization.** Let `I` be an ideal of square zero of `R`. A loop `g` over `R`
 that is positive modulo `I` is the product of a strictly negative loop and a positive loop. -/
-theorem exists_negativeLoop_inv_mul_mem_range {R : CommAlgCat.{w} k} {I : Ideal R}
+theorem exists_mem_negativeLoopSubgroup_inv_mul_mem_range {R : CommAlgCat.{w} k} {I : Ideal R}
     (hI : I * I = ⊥) {g : WithConv (H →ₐ[k] R⸨X⸩)}
     (hg : AlgHom.mapValue (HahnSeries.mapAlgHom (Ideal.Quotient.mkₐ k I)) g ∈
       ((positiveLoopToLoop k H).app (CommAlgCat.of k (R ⧸ I))).hom.range) :
@@ -314,7 +319,7 @@ theorem exists_negativeLoop_inv_mul_mem_range {R : CommAlgCat.{w} k} {I : Ideal 
       have h1 := mem_range_positiveLoopToLoop_app_iff.1 hf h n hn
       rw [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply, HahnSeries.coeff_mapAlgHom] at h1
       exact Ideal.Quotient.eq_zero_iff_mem.1 h1
-  obtain ⟨s, hs, hsg⟩ := exists_negativeLoop_mul_mem_lattice hI (hT hg)
+  obtain ⟨s, hs, hsg⟩ := exists_mem_negativeLoopSubgroup_mul_mem_lattice hI (hT hg)
     (hT (map_inv (AlgHom.mapValue (H := H) (HahnSeries.mapAlgHom
       (Γ := ℤ) (Ideal.Quotient.mkₐ k I))) g ▸ inv_mem hg))
   refine ⟨s⁻¹, inv_mem hs, ?_⟩

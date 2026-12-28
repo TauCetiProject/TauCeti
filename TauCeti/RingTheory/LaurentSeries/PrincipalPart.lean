@@ -41,8 +41,9 @@ of `GL_ι` are those complementary to `P_0(R)^ι`.
 * `TauCeti.LaurentSeries.mul_mem_principalPartSubmodule`: `P_a P_b ⊆ P_{a + b - 1}`.
 * `TauCeti.LaurentSeries.mul_single_one_mem_principalPartSubmodule_iff`: multiplication by `Xⁿ`
   carries `P_a` onto `P_{a + n}`.
-* `TauCeti.LaurentSeries.truncLT_mul`: truncation satisfies the Leibniz rule on series whose
-  truncations have product zero.
+* `TauCeti.LaurentSeries.truncLT_mul_of_truncLT_mul_truncLT_eq_zero`: `f g` and `f g₋ + f₋ g` have
+  the same part below `a + b` when the truncations `f₋` below `a` and `g₋` below `b` have product
+  zero.
 * `TauCeti.LaurentSeries.truncLT_mul_sub_mem_coeffIdeal_inf_lattice`: for an ideal `I` of square
   zero, truncation is a derivation up to `I⟦X⟧` on the series that are positive modulo `I`.
 * `TauCeti.LaurentSeries.mulVec_mem_piPrincipalPartSubmodule`: a matrix with entries in
@@ -164,10 +165,10 @@ end Ring
 
 section Truncation
 
-/-- **Truncation is a derivation to first order.** If the parts of `f` below `a` and of `g` below
-`b` have product zero, then `f g` and `f g₋ + f₋ g` have the same part below `a + b`, where `f₋` and
-`g₋` are these parts. -/
-theorem truncLT_mul {R : Type*} [Ring R] {a b : ℤ} {f g : R⸨X⸩}
+/-- **Truncation is a derivation modulo `U_{a+b}`.** If the part `f₋` of `f` below `a` and the part
+`g₋` of `g` below `b` have product zero, then `f g` and `f g₋ + f₋ g` have the same part below
+`a + b`. -/
+theorem truncLT_mul_of_truncLT_mul_truncLT_eq_zero {R : Type*} [Ring R] {a b : ℤ} {f g : R⸨X⸩}
     (h : truncLT a f * truncLT b g = 0) :
     truncLT (a + b) (f * g) = truncLT (a + b) (f * truncLT b g + truncLT a f * g) := by
   have hfg : f * g = (f - truncLT a f) * (g - truncLT b g) +
@@ -200,7 +201,8 @@ theorem truncLT_mul_sub_mem_coeffIdeal_inf_lattice (hI : I * I = ⊥)
     truncLT (a + b) (f * g) - (f * truncLT b g + truncLT a f * g) ∈
       (coeffIdeal I).restrictScalars k ⊓ lattice k R (a + b) := by
   have hz := add_mem (Ideal.mul_mem_left _ f hg) (Ideal.mul_mem_right g _ hf)
-  rw [truncLT_mul (mul_eq_zero_of_mem_coeffIdeal hI hf hg), ← neg_sub]
+  rw [truncLT_mul_of_truncLT_mul_truncLT_eq_zero (mul_eq_zero_of_mem_coeffIdeal hI hf hg),
+    ← neg_sub]
   exact ⟨(Submodule.restrictScalars_mem k _ _).2
       (neg_mem (sub_mem hz (truncLT_mem_coeffIdeal _ hz))),
     mem_lattice_iff.2 (mem_lattice_iff.1 (neg_mem (sub_truncLT_mem_lattice (R := R) _ _)))⟩

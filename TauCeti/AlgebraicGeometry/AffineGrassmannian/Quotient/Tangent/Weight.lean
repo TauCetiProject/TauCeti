@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Tangent.Basic
 public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Coweight.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Values
 
 /-!
 # Weights of the tangent space of the loop Grassmannian at `t^λ`
@@ -53,13 +54,6 @@ universe u v w x
 variable {k : Type u} [CommRing k] {H : Type v} [CommRing H] [_root_.HopfAlgebra k H]
   {M : Type w} [CommGroup M] (π : H →ₐc[k] MonoidAlgebra k M) (ψ : M →* Multiplicative ℤ)
 
-/-- The loop `t^λ` of a cocharacter `λ` of `D(M)` is the image of a loop of `D(M)`. -/
-private theorem mapDomain_loopPoint_id (R : Type x) [CommRing R] [Algebra k R] :
-    BialgHom.mapDomain π
-      (Cocharacter.loopPoint R ((BialgHom.id k (MonoidAlgebra k M)).cocharacter ψ)) =
-    Cocharacter.loopPoint R (π.cocharacter ψ) := by
-  rw [Cocharacter.mapDomain_loopPoint, BialgHom.cocharacter_id_comp]
-
 /-- **The group `D(M)` fixes the class of `t^λ`**: a point `s` of `D(M)` over `R`, regarded as a
 constant loop, commutes with `t^λ` and is positive. -/
 theorem HopfAlgebra.smul_loopGrassmannianClass_loopPoint {R : Type u} [CommRing R] [Algebra k R]
@@ -68,8 +62,8 @@ theorem HopfAlgebra.smul_loopGrassmannianClass_loopPoint {R : Type u} [CommRing 
         HopfAlgebra.loopGrassmannianClass (Cocharacter.loopPoint R (π.cocharacter ψ)) =
       HopfAlgebra.loopGrassmannianClass (Cocharacter.loopPoint R (π.cocharacter ψ)) := by
   rw [HopfAlgebra.smul_loopGrassmannianClass, eq_comm, HopfAlgebra.loopGrassmannianClass_eq_iff,
-    ← mapDomain_loopPoint_id, ← BialgHom.mapDomain_mapValue_apply, ← map_mul, mul_comm, map_mul,
-    inv_mul_cancel_left]
+    ← BialgHom.mapDomain_loopPoint_cocharacter_id, ← BialgHom.mapDomain_mapValue_apply,
+    ← map_mul, mul_comm, map_mul, inv_mul_cancel_left]
   intro h n hn
   simp [HahnSeries.algebraMap_apply, HahnSeries.C_apply, HahnSeries.coeff_single_of_ne hn.ne]
 
@@ -86,7 +80,7 @@ theorem Bialgebra.adTangentValuedIn_loopPoint_principalPartSubmodule_eq_iSup (R 
         (principalPartSubmodule k R 0) =
       ⨆ α, Bialgebra.tangentTensor (principalPartSubmodule k R (DiagonalizableGroup.pairing α ψ))
         (adjointWeightSpace π α) := by
-  rw [← mapDomain_loopPoint_id, Bialgebra.adTangentValuedIn_mapDomain_eq_iSup]
+  rw [← BialgHom.mapDomain_loopPoint_cocharacter_id, Bialgebra.adTangentValuedIn_mapDomain_eq_iSup]
   refine iSup_congr fun α ↦ congrArg (Bialgebra.tangentTensor · _) ?_
   have h := congrArg Units.val (DiagonalizableGroup.pointsMulEquiv_loopPoint (k := k) R ψ α)
   rw [DiagonalizableGroup.pointsMulEquiv_apply, DiagonalizableGroup.charOfPoint_apply_coe,

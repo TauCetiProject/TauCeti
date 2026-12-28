@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Adjoint
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Congruence
-public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.CounitPoints
 import TauCeti.Algebra.Module.Submodule.RestrictScalars
+import Mathlib.LinearAlgebra.TensorProduct.Decomposition
 
 /-!
 # Tangent vectors with values in a submodule
@@ -30,9 +33,8 @@ gives independent submodules `V i ⊗ U i`, for any `V i`
 (`TauCeti.Bialgebra.iSupIndep_tangentTensor`).
 
 For a point `g` of `G(B)`, `TauCeti.Bialgebra.adTangentValuedIn g V` is the conjugate of the tangent
-vectors with values in `V` by the adjoint action of `g`. If `g` comes from a point `p` of a
-diagonalizable group `D(M)`, it is the sum of the submodules `p(α) V ⊗ 𝔤_α` over the weights `α` of
-`D(M)` on `𝔤` (`TauCeti.Bialgebra.adTangentValuedIn_mapDomain_eq_iSup`).
+vectors with values in `V` by the adjoint action of `g`. Its weight decomposition, for a point `g`
+of a diagonalizable group, is in `TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Values`.
 
 ## Main definitions
 
@@ -150,6 +152,13 @@ noncomputable def adTangentValuedIn (g : WithConv (H →ₐ[k] B)) (V : Submodul
   (tangentValuedIn k H V).map
     ((adRepresentation B ((CounitAlgebra.pointsMulEquiv k H B).symm g)).restrictScalars k)
 
+/-- The submodule `Ad(g) Lie(G)(V)` is the image of the tangent vectors with values in `V` under the
+adjoint action of `g`. -/
+theorem adTangentValuedIn_def (g : WithConv (H →ₐ[k] B)) (V : Submodule k B) :
+    adTangentValuedIn g V = (tangentValuedIn k H V).map
+      ((adRepresentation B ((CounitAlgebra.pointsMulEquiv k H B).symm g)).restrictScalars k) :=
+  (rfl)
+
 variable {g : WithConv (H →ₐ[k] B)} {V W : Submodule k B}
 
 /-- The tangent vector `Ad(g) d` lies in `Ad(g) Lie(G)(V)` exactly when `d` has values in `V`. -/
@@ -174,11 +183,12 @@ theorem adTangentValuedIn_one (V : Submodule k B) :
     adTangentValuedIn (1 : WithConv (H →ₐ[k] B)) V = tangentValuedIn k H V := by
   ext d
   rw [adTangentValuedIn, map_one, map_one]
-  exact ⟨fun ⟨_, hd, h⟩ ↦ h ▸ hd, fun hd ↦ ⟨d, hd, rfl⟩⟩
+  simp
 
 /-- Complementary submodules of the coefficients give complementary conjugates by a point. -/
 theorem isCompl_adTangentValuedIn (g : WithConv (H →ₐ[k] B)) (h : IsCompl V W) :
     IsCompl (adTangentValuedIn g V) (adTangentValuedIn g W) :=
+  -- Both `adTangentValuedIn` and this order isomorphism are `Submodule.map` by definition.
   (Submodule.orderIsoMapComapOfBijective
     ((adRepresentation B ((CounitAlgebra.pointsMulEquiv k H B).symm g)).restrictScalars k)
       ((adRepresentation B).apply_bijective _)).isCompl (isCompl_tangentValuedIn h)
@@ -242,8 +252,8 @@ theorem tangentTensor_top (V : Submodule k B) : tangentTensor V ⊤ = tangentVal
     | tmul ξ b =>
       convert tangentScalarExtensionEquiv_tmul_mem_tangentTensor b.property (U := ⊤) (ξ := ξ)
         Submodule.mem_top using 1
-      rw [tangentScalarExtensionEquiv_eq_dualTensorHom]
-      congr 1
+      rw [tangentScalarExtensionEquiv_eq_dualTensorHom, TensorProduct.comm_tmul]
+      exact congrArg cotangentLinearEquiv (LinearMap.ext fun c ↦ by simp)
 
 /-- **Independence.** If `𝔤` is the internal direct sum of the submodules `U i`, then the submodules
 `V i ⊗ U i` of `Lie(G)(B)` are independent, for all submodules `V i` of `B`. -/
@@ -253,45 +263,11 @@ theorem iSupIndep_tangentTensor {ι : Type*} [DecidableEq ι]
   have h := (Submodule.iSupIndep_restrictScalars_iff k).2 <|
     (hU.baseChange (S := B)).submodule_iSupIndep.map_orderIso (Submodule.orderIsoMapComap
       (tangentScalarExtensionEquiv (R := k) (A := H) (B := B)))
-  exact h.mono fun i ↦ tangentTensor_le_iff.2 fun b _ ξ hξ ↦
-    Submodule.mem_map_of_mem (Submodule.tmul_mem_baseChange_of_mem b hξ)
+  refine h.mono fun i ↦ tangentTensor_le_iff.2 fun b _ ξ hξ ↦ ?_
+  simp only [Function.comp_apply, Submodule.restrictScalars_mem, Submodule.orderIsoMapComap_apply]
+  exact Submodule.mem_map_of_mem (Submodule.tmul_mem_baseChange_of_mem b hξ)
 
 end Tensor
-
-section Weight
-
-open Derivation
-
-/-- **Weight decomposition of the conjugate by a point of `D(M)`.** For a homomorphism `D(M) → G`
-presented by `π` and a point `p` of `D(M)` with values in `B`, the submodule `Ad(p) Lie(G)(V)` is
-the sum of the submodules `p(α) V ⊗ 𝔤_α` over the characters `α`. -/
-theorem adTangentValuedIn_mapDomain_eq_iSup {k H B M : Type*} [CommRing k] [CommRing H]
-    [_root_.HopfAlgebra k H] [Module.Finite k (CotangentSpace k H)]
-    [Module.Projective k (CotangentSpace k H)] [CommRing B] [Algebra k B] [CommGroup M]
-    (π : H →ₐc[k] MonoidAlgebra k M) (p : WithConv (MonoidAlgebra k M →ₐ[k] B))
-    (V : Submodule k B) :
-    adTangentValuedIn (BialgHom.mapDomain π p) V = ⨆ α, tangentTensor
-      (V.map (LinearMap.mulRight k (p.ofConv (MonoidAlgebra.single α 1))))
-      (adjointWeightSpace π α) := by
-  classical
-  rw [adTangentValuedIn, ← tangentTensor_top,
-    ← (isInternal_adjointWeightSpace π).submodule_iSup_eq_top, tangentTensor_iSup,
-    Submodule.map_iSup]
-  have h {α : M} (b : B) {ξ : Module.Dual k (CotangentSpace k H)}
-      (hξ : ξ ∈ adjointWeightSpace π α) :
-      (adRepresentation B ((CounitAlgebra.pointsMulEquiv k H B).symm
-          (BialgHom.mapDomain π p))).restrictScalars k (tangentScalarExtensionEquiv (b ⊗ₜ[k] ξ)) =
-        tangentScalarExtensionEquiv ((b * p.ofConv (MonoidAlgebra.single α 1)) ⊗ₜ[k] ξ) := by
-    rw [LinearMap.restrictScalars_apply, adRepresentation_apply]
-    exact adDerivation_tmul_of_mem_adjointWeightSpace π p b hξ
-  refine iSup_congr fun α ↦ le_antisymm (Submodule.map_le_iff_le_comap.2 <|
-    tangentTensor_le_iff.2 fun b hb ξ hξ ↦ ?_) (tangentTensor_le_iff.2 ?_)
-  · rw [Submodule.mem_comap, h b hξ]
-    exact tangentScalarExtensionEquiv_tmul_mem_tangentTensor (Submodule.mem_map_of_mem hb) hξ
-  · rintro _ ⟨b, hb, rfl⟩ ξ hξ
-    exact ⟨_, tangentScalarExtensionEquiv_tmul_mem_tangentTensor hb hξ, h b hξ⟩
-
-end Weight
 
 end Bialgebra
 
