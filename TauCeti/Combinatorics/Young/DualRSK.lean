@@ -28,23 +28,22 @@ The properties of the recording tableau are deduced from those of the ordinary c
 letters that strictly decrease in the order of their insertion. So if a list of pairs is obtained by
 applying a monotone map to bottom letters, and letters with equal images strictly decrease along the
 list, then its tableaux under dual RSK are the images of the tableaux of the original list under RSK
-(`TauCeti.dualRSK_map_eq_map_robinsonSchenstedKnuth`). Every list of pairs is of this form.
+(`List.dualRSK_map_eq_map_robinsonSchenstedKnuth`). Every list of pairs is of this form.
 
 ## Main definitions
 
-* `TauCeti.dualRSK`: the insertion and recording tableaux of a list of pairs under dual RSK.
+* `List.dualRSK`: the insertion and recording tableaux of a list of pairs under dual RSK.
 
 ## Main statements
 
-* `TauCeti.isTableauRows_transpose_dualRSK_fst`: the transpose of the insertion tableau is a
-  tableau.
-* `TauCeti.isTableauRows_dualRSK_snd`: the recording tableau is a tableau, for a list of pairs that
-  strictly increases in the lexicographic order.
-* `TauCeti.length_getD_dualRSK_fst`: the two tableaux have the same shape.
-* `TauCeti.flatten_dualRSK_fst_perm` and `TauCeti.flatten_dualRSK_snd_perm`: the entries of the
+* `List.isTableauRows_transpose_dualRSK_fst`: the transpose of the insertion tableau is a tableau.
+* `List.SortedLT.isTableauRows_dualRSK_snd`: the recording tableau is a tableau, for a list of pairs
+  that strictly increases in the lexicographic order.
+* `List.length_getD_dualRSK_fst`: the two tableaux have the same shape.
+* `List.flatten_dualRSK_fst_perm` and `List.flatten_dualRSK_snd_perm`: the entries of the
   insertion and recording tableaux are the bottom and the top letters.
-* `TauCeti.dualRSK_map_eq_map_robinsonSchenstedKnuth`: dual RSK as RSK before a relabelling.
-* `TauCeti.dualRSK_map`: dual RSK commutes with relabelling the top letters, and the bottom letters
+* `List.dualRSK_map_eq_map_robinsonSchenstedKnuth`: dual RSK as RSK before a relabelling.
+* `List.dualRSK_map`: dual RSK commutes with relabelling the top letters, and the bottom letters
   by a monotone map, provided that bottom letters with the same image occur in weakly decreasing
   order.
 
@@ -56,11 +55,11 @@ list, then its tableaux under dual RSK are the images of the tableaux of the ori
   Section 7.14, Theorem 7.14.2.
 * C. Defant, AxiomMath/EnumerativeCombinatorics,
   https://github.com/AxiomMath/EnumerativeCombinatorics, commit
-  21382f1a5df31de0b713e59fd2bd0f8318cd6bfa, Apache-2.0. For natural letters, `TauCeti.dualRSK` is
+  21382f1a5df31de0b713e59fd2bd0f8318cd6bfa, Apache-2.0. For natural letters, `List.dualRSK` is
   its `EnumerativeCombinatorics.rskStarList` in `EnumerativeCombinatorics/Definitions.lean`,
-  `TauCeti.isDualTableauRows_dualRSK_fst` is its `EnumerativeCombinatorics.isDualRows_rskListBy` and
-  `TauCeti.isTableauRows_dualRSK_snd` and, for strictly increasing lists,
-  `TauCeti.length_getD_dualRSK_fst` are contained in its `EnumerativeCombinatorics.forward_all`,
+  `List.isDualTableauRows_dualRSK_fst` is its `EnumerativeCombinatorics.isDualRows_rskListBy` and
+  `List.SortedLT.isTableauRows_dualRSK_snd` and, for strictly increasing lists,
+  `List.length_getD_dualRSK_fst` are contained in its `EnumerativeCombinatorics.forward_all`,
   both in `EnumerativeCombinatorics/YoungTableau/DualRSK/Bijection.lean`, and the statements about
   the entries are its `EnumerativeCombinatorics.flatten_rskListBy_perm` in
   `EnumerativeCombinatorics/YoungTableau/DualRSK/Content.lean`. There the recording tableau is
@@ -70,9 +69,9 @@ list, then its tableaux under dual RSK are the images of the tableaux of the ori
 
 public section
 
-namespace TauCeti
+namespace List
 
-open List
+open TauCeti
 
 variable {α β : Type*} [LinearOrder β]
 
@@ -220,7 +219,7 @@ theorem dualRSK_map {γ δ : Type*} [LinearOrder δ] (g : α → γ) {f : β →
 
 /-- **The recording tableau of dual RSK is a tableau**, for a list of pairs that is strictly
 increasing in the lexicographic order. Such lists are the two-line arrays of `0`-`1` matrices. -/
-theorem isTableauRows_dualRSK_snd [LinearOrder α] {ws : List (α × β)}
+theorem SortedLT.isTableauRows_dualRSK_snd [LinearOrder α] {ws : List (α × β)}
     (h : (ws.map toLex).SortedLT) : (dualRSK ws).2.IsTableauRows := by
   obtain ⟨vs, rfl, -, hvs⟩ := exists_dualRSK_eq_map_robinsonSchenstedKnuth ws
   rw [hvs]
@@ -233,4 +232,4 @@ theorem isTableauRows_dualRSK_snd [LinearOrder α] {ws : List (α × β)}
   exact Prod.Lex.toLex_le_toLex.mpr ((Prod.Lex.toLex_lt_toLex.mp hlt).imp_right fun h =>
     ⟨h.1, (Prod.Lex.lt_iff.mpr (.inl h.2)).le⟩)
 
-end TauCeti
+end List
