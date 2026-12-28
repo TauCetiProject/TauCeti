@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Measure.LikelihoodRatioLaw
 public import TauCeti.MeasureTheory.Integral.PositiveTruncation
 public import TauCeti.Probability.Distributions.LogNormal.Basic
 import Mathlib.MeasureTheory.Measure.Decomposition.IntegralRNDeriv
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
 import TauCeti.Order.Filter.Cofinite.Basic
 import TauCeti.Topology.Compactness.Compact
@@ -149,7 +150,8 @@ theorem isContiguous_of_forall_mapClusterPt_integral_eq_one {ι : Type*} {Ω : �
     .of_integral_ne_zero (by rw [hmean]; exact one_ne_zero)
   have hmax : 1 ≤ ∫ x, max 0 x ∂(V : Measure ℝ) := by
     rw [← hmean]
-    exact integral_mono hint ((integrable_const (0 : ℝ)).sup hint) fun x ↦ le_max_right 0 x
+    simpa only [max_comm] using
+      TauCeti.MeasureTheory.integral_le_integral_max hint (integrable_const (0 : ℝ))
   refine tendsto_order.2 ⟨fun a ha ↦ .of_forall fun i ↦ ha.trans_le measureReal_nonneg,
     fun ε hε ↦ ?_⟩
   -- Choose a truncation level whose defect is small for `V`, hence for the laws along `U`.
@@ -181,10 +183,10 @@ theorem isContiguous_of_tendsto_likelihoodRatioLaw_logNormalMeasure {ι : Type*}
     [∀ i, MeasurableSpace (Ω i)] {l : Filter ι} {P Q : ∀ i, Measure (Ω i)}
     [∀ i, IsProbabilityMeasure (P i)] [∀ i, IsProbabilityMeasure (Q i)] {v : ℝ≥0}
     (hV : Tendsto (fun i ↦ (P i).likelihoodRatioLaw (Q i)) l
-      (𝓝 ⟨Probability.logNormalMeasure (-(v / 2)) v, inferInstance⟩)) : IsContiguous l P Q :=
+      (𝓝 (Probability.logNormalMeasure (-(v / 2)) v).toProbabilityMeasure)) : IsContiguous l P Q :=
   isContiguous_of_tendsto_likelihoodRatioLaw hV <| by
-    rw [ProbabilityMeasure.coe_mk, Probability.integral_id_logNormalMeasure, neg_add_cancel,
-      Real.exp_zero]
+    rw [Measure.coe_toProbabilityMeasure, Probability.integral_id_logNormalMeasure,
+      neg_add_cancel, Real.exp_zero]
 
 /-- If `Q` is contiguous with respect to `P`, then for every `c < 1` there is a truncation level `k`
 such that the truncated means `E_{P n} (dQ n / dP n ∧ k)` exceed `c` for all large `n`. -/

@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.BoundedContinuousFunction
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.Bochner.Fatou
+import TauCeti.Topology.Order.ProjIcc
 
 /-!
 # Bounded continuous truncations of the positive part
@@ -42,9 +43,8 @@ theorem positiveTruncation_of_nonneg {x : ℝ} (hx : 0 ≤ x) (k : ℕ) :
 /-- The truncations converge pointwise to the positive part. -/
 theorem tendsto_positiveTruncation (x : ℝ) :
     Tendsto (fun k ↦ positiveTruncation k x) atTop (𝓝 (max 0 x)) := by
-  refine tendsto_const_nhds.congr' ?_
-  filter_upwards [eventually_ge_atTop ⌈x⌉₊] with k hk
-  rw [positiveTruncation_apply, min_eq_left ((Nat.le_ceil x).trans (by exact_mod_cast hk))]
+  simpa only [positiveTruncation_apply, Function.comp_def, min_comm] using
+    (tendsto_comp_min_atTop (g := fun y ↦ max 0 y) x).comp tendsto_natCast_atTop_atTop
 
 /-- For a law with a mean, the truncated means converge to the mean of the positive part. -/
 theorem _root_.MeasureTheory.Integrable.tendsto_integral_positiveTruncation

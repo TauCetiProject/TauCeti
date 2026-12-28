@@ -57,8 +57,7 @@ Infinite derivative values map to zero. For finite `Q` the derivative is finite 
 everywhere under `P`, so this is the usual law of the likelihood ratio. -/
 noncomputable def likelihoodRatioLaw (P Q : Measure Ω) [IsProbabilityMeasure P] :
     ProbabilityMeasure ℝ :=
-  ⟨P.map fun ω ↦ (Q.rnDeriv P ω).toReal,
-    inferInstance⟩
+  P.toProbabilityMeasure.map fun ω ↦ (Q.rnDeriv P ω).toReal
 
 /-- The law of the likelihood ratio, as a measure. -/
 theorem coe_likelihoodRatioLaw (P Q : Measure Ω) [IsProbabilityMeasure P] :
