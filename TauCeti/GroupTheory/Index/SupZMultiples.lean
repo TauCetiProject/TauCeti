@@ -1,0 +1,124 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Order.Field.Basic
+public import Mathlib.GroupTheory.Index
+public import Mathlib.LinearAlgebra.Span.Defs
+import Mathlib.GroupTheory.SpecificGroups.Cyclic
+import Mathlib.Tactic.Abel
+import TauCeti.GroupTheory.Index.SupDisjoint
+
+/-!
+# The index of a subgroup with one vector adjoined
+
+Let `H ≤ D` be additive subgroups of a vector space `E` over an ordered field, and let `V` be a
+linear subspace containing `H`. For a vector `w ∈ D` outside `V`, the index of `H + ℤ w` in `D`
+measures how far `w` is from `V`: if `w` is `r` times `w₀` modulo `V`, then
+`[D : H + ℤ w] = |r| · [D : H + ℤ w₀]`. For lattices this says that replacing the last vector of a
+basis multiplies the determinant by its last coordinate, but here neither `H` nor `D` has to be a
+lattice, and the indices may be infinite.
+
+## Main statements
+
+* `AddSubgroup.relIndex_sup_zmultiples_zsmul`: if no nonzero multiple of `w` lies in `H`, then
+  `H + ℤ (k w)` has index `|k|` in `H + ℤ w`.
+* `AddSubgroup.relIndex_sup_zmultiples_eq_abs_mul`: the displayed formula.
+-/
+
+public section
+
+namespace AddSubgroup
+
+/-- If no nonzero multiple of `w` lies in `H`, the index of `H + ℤ (k w)` in `H + ℤ w` is `|k|`. -/
+theorem relIndex_sup_zmultiples_zsmul {G : Type*} [AddCommGroup G] {H : AddSubgroup G} {w : G}
+    (hw : ∀ n : ℤ, n • w ∈ H → n = 0) (k : ℤ) :
+    (H ⊔ zmultiples (k • w)).relIndex (H ⊔ zmultiples w) = k.natAbs := by
+  have hdisj : Disjoint (zmultiples w) H := by
+    rw [disjoint_def]
+    rintro _ ⟨n, rfl⟩ hn
+    simp [hw n hn]
+  have horder : addOrderOf w = 0 := by
+    rw [addOrderOf_eq_zero_iff']
+    intro n hn h0
+    have := hw n (by simp [h0])
+    omega
+  rw [sup_comm H, sup_comm H, relIndex_sup_sup_of_disjoint
+    (zmultiples_le_of_mem (zsmul_mem_zmultiples w k)) hdisj, relIndex_zmultiples_zsmul, horder]
+  simp
+
+variable {𝕜 E : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [AddCommGroup E]
+  [Module 𝕜 E] {H D : AddSubgroup E} {V : Submodule 𝕜 E} {w w₀ : E}
+
+/-- The case of `relIndex_sup_zmultiples_eq_abs_mul` in which the index on the right is finite. -/
+private theorem relIndex_sup_zmultiples_eq_abs_mul_of_ne_zero
+    (hHV : H ≤ V.toAddSubgroup) (hHD : H ≤ D) (hw : w ∈ D) (hw₀ : w₀ ∈ D)
+    (hwV : w ∉ V) {r : 𝕜} (hr : w - r • w₀ ∈ V) (h0 : (H ⊔ zmultiples w₀).relIndex D ≠ 0) :
+    ((H ⊔ zmultiples w).relIndex D : 𝕜) = |r| * (H ⊔ zmultiples w₀).relIndex D := by
+  have hw₀V : w₀ ∉ V := fun h ↦ hwV ((V.sub_mem_iff_left (V.smul_mem r h)).1 hr)
+  have hfree {a : E} (ha : a ∉ V) (n : ℤ) (hn : n • a ∈ H) : n = 0 := by
+    by_contra h0
+    rw [← Int.cast_smul_eq_zsmul 𝕜] at hn
+    exact ha ((V.smul_mem_iff (Int.cast_ne_zero.2 h0)).1 (hHV hn))
+  obtain ⟨m, hm0, -, hm⟩ := exists_nsmul_mem_of_relIndex_ne_zero h0 hw
+  obtain ⟨h, hh, _, ⟨k, rfl⟩, hk⟩ := mem_sup.1 hm.1
+  -- Compare both subgroups with `H ⊔ ⟨m • w⟩ = H ⊔ ⟨k • w₀⟩`.
+  simp only at hk
+  have hsup : H ⊔ zmultiples ((m : ℤ) • w) = H ⊔ zmultiples (k • w₀) := by
+    have hle {a b : E} (hab : a - b ∈ H) : H ⊔ zmultiples a ≤ H ⊔ zmultiples b := by
+      refine sup_le le_sup_left (zmultiples_le_of_mem ?_)
+      rw [← sub_add_cancel a b]
+      exact add_mem (mem_sup_left hab) (mem_sup_right (mem_zmultiples b))
+    have hmem : (m : ℤ) • w - k • w₀ ∈ H := by
+      rw [natCast_zsmul, ← hk, add_sub_cancel_right]
+      exact hh
+    exact (hle hmem).antisymm (hle (by rw [← neg_sub]; exact neg_mem hmem))
+  have hzD (a : E) (ha : a ∈ D) (n : ℤ) : H ⊔ zmultiples (n • a) ≤ H ⊔ zmultiples a ∧
+      H ⊔ zmultiples a ≤ D :=
+    ⟨sup_le_sup_left (zmultiples_le_of_mem (zsmul_mem_zmultiples a n)) _,
+      sup_le hHD (zmultiples_le_of_mem ha)⟩
+  have h₁ := relIndex_mul_relIndex _ _ _ (hzD w hw m).1 (hzD w hw m).2
+  have h₂ := relIndex_mul_relIndex _ _ _ (hzD w₀ hw₀ k).1 (hzD w₀ hw₀ k).2
+  rw [relIndex_sup_zmultiples_zsmul (hfree hwV), Int.natAbs_natCast] at h₁
+  rw [relIndex_sup_zmultiples_zsmul (hfree hw₀V), ← hsup, ← h₁] at h₂
+  -- The coefficient `r` is `k / m`.
+  have hrk : (m : 𝕜) * r = k := by
+    by_contra hne
+    refine hw₀V ((V.smul_mem_iff (sub_ne_zero.2 hne)).1 ?_)
+    have : ((m : 𝕜) * r - k) • w₀ = h - (m : 𝕜) • (w - r • w₀) := by
+      rw [Nat.cast_smul_eq_nsmul, smul_sub, ← hk, sub_smul, mul_smul, Int.cast_smul_eq_zsmul,
+        Nat.cast_smul_eq_nsmul]
+      abel
+    rw [this]
+    exact V.sub_mem (hHV hh) (V.smul_mem _ hr)
+  have hm' : (0 : 𝕜) < m := Nat.cast_pos.2 (Nat.pos_of_ne_zero (by omega))
+  have h₂' : (|(k : 𝕜)|) * (H ⊔ zmultiples w₀).relIndex D = m * (H ⊔ zmultiples w).relIndex D := by
+    have := congrArg (Nat.cast : ℕ → 𝕜) h₂
+    simpa [Nat.cast_natAbs] using this
+  rw [← hrk, abs_mul, abs_of_pos hm', mul_assoc] at h₂'
+  exact (mul_left_cancel₀ hm'.ne' h₂').symm
+
+/-- **The index after adjoining a vector.** Let `H ≤ D` be additive subgroups of a vector space,
+`V` a linear subspace containing `H`, and `w, w₀ ∈ D` with `w ∉ V` and `w - r • w₀ ∈ V`. Then
+`[D : H + ℤ w] = |r| · [D : H + ℤ w₀]`. If one index is infinite, so is the other, and both sides
+are `0`. -/
+theorem relIndex_sup_zmultiples_eq_abs_mul (hHV : H ≤ V.toAddSubgroup) (hHD : H ≤ D)
+    (hw : w ∈ D) (hw₀ : w₀ ∈ D) (hwV : w ∉ V) {r : 𝕜} (hr : w - r • w₀ ∈ V) :
+    ((H ⊔ zmultiples w).relIndex D : 𝕜) = |r| * (H ⊔ zmultiples w₀).relIndex D := by
+  by_cases h0 : (H ⊔ zmultiples w₀).relIndex D = 0
+  · rw [h0, Nat.cast_zero, mul_zero, Nat.cast_eq_zero]
+    by_contra h1
+    have hr0 : r ≠ 0 := by
+      rintro rfl
+      exact hwV (by simpa using hr)
+    have hw₀V : w₀ ∉ V := fun h ↦ hwV ((V.sub_mem_iff_left (V.smul_mem r h)).1 hr)
+    have := relIndex_sup_zmultiples_eq_abs_mul_of_ne_zero hHV hHD hw₀ hw hw₀V (r := r⁻¹)
+      (by simpa [smul_sub, smul_smul, hr0, neg_add_eq_sub] using V.smul_mem (-r⁻¹) hr) h1
+    rw [h0, Nat.cast_zero, eq_comm, mul_eq_zero] at this
+    simp [hr0, h1] at this
+  · exact relIndex_sup_zmultiples_eq_abs_mul_of_ne_zero hHV hHD hw hw₀ hwV hr h0
+
+end AddSubgroup
