@@ -135,8 +135,9 @@ theorem _root_.IsLocalDiffeomorphAt.of_comp_diffeomorph_eq
 
 /-- **Pulling an embedded ball back along a diffeomorphism.** Let `h` be a `C^n` diffeomorphism of
 `M` fixing every point outside a set `C ⊆ U`, and let `f` be an injective `C^m` local
-diffeomorphism (`m ≤ n`) with range in `U`. If `h` maps `A` into `f '' S`, then `h.symm ∘ f` is an
-injective `C^m` local diffeomorphism with range in `U` whose image of `S` contains `A`. -/
+diffeomorphism (`m ≤ n`) with range in `U`. If `h` maps `A` into `f '' S`, then some injective
+`C^m` local diffeomorphism (for instance `h.symm ∘ f`) has range in `U` and image of `S`
+containing `A`. -/
 theorem exists_isLocalDiffeomorph_injective_subset_image_of_image_subset (h : M ≃ₘ^n⟮I, I⟯ M)
     {f : P → M} (hm : m ≤ n) (hf : IsLocalDiffeomorph K I m f) (hfi : Function.Injective f)
     {C U : Set M} (hCU : C ⊆ U) (hC : ∀ x ∉ C, h x = x) (hfU : range f ⊆ U) {A : Set M}
