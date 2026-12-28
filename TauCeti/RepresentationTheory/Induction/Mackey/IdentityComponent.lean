@@ -7,9 +7,7 @@ module
 
 public import TauCeti.GroupTheory.DoubleCoset.Identity
 public import TauCeti.RepresentationTheory.Induction.Mackey.Hom
-import TauCeti.CategoryTheory.Linear.FullyFaithful
 import TauCeti.RepresentationTheory.Coinduced
-import TauCeti.RepresentationTheory.FiniteIndex
 
 /-!
 # The identity component of the Mackey Hom decomposition
@@ -104,18 +102,18 @@ theorem indHomMackeyLinearEquiv_indMap_apply (A B : Rep.{u} k H) (f : A ⟶ B)
     (indHomMackeyLinearEquiv A B (indMap H.subtype f) D).hom a =
       B.ρ (⟨D.out, hs⟩ : H)⁻¹ (f.hom a) := by
   classical
-  rw [indHomMackeyLinearEquiv_apply]
-  rw [resCoindHomEquiv_symm_hom_apply, hom_comp,
-    IntertwiningMap.comp_apply, homDirectSumLinearEquiv_apply,
-    hom_comp, IntertwiningMap.comp_apply, indResHomEquiv_hom_apply]
-  rw [indMap_hom_mk]
   have hdecomp := mackeyDecomposition_hom_hom_apply_mk B D (⟨D.out, hs⟩ : H) 1
     (f.hom a)
   simp only [Subgroup.coe_one, mul_inv_cancel, one_mul] at hdecomp
-  rw [hdecomp]
-  rw [DirectSum.lof_apply]
-  rw [indCoindIso_hom_hom_apply]
-  exact congrFun (indToCoind_mk 1 _) 1 |>.trans (indToCoindAux_self 1 _)
+  calc
+    _ = indToCoindAux (res (mackeyToH D.out H H) B) 1
+        (B.ρ (⟨D.out, hs⟩ : H)⁻¹ (f.hom a)) 1 := by
+      simp only [indHomMackeyLinearEquiv_apply, resCoindHomEquiv_symm_hom_apply, hom_comp,
+        IntertwiningMap.comp_apply, homDirectSumLinearEquiv_apply, indResHomEquiv_hom_apply,
+        indMap_hom_mk]
+      rw [hdecomp, DirectSum.lof_apply, indCoindIso_hom_hom_apply]
+      exact congrFun (indToCoind_mk 1 _) 1
+    _ = _ := indToCoindAux_self 1 _
 
 /-- Removing the inner conjugation identifies the actual identity component of an induced
 morphism with the original morphism. This works for the chosen representative, even when it

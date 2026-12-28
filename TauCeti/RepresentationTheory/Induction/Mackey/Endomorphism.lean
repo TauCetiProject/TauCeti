@@ -53,7 +53,7 @@ theorem indEndAlgHom_bijective (A : FDRep k H)
   have hdim : Module.finrank k (End A) = Module.finrank k (End (indFDRep A)) := by
     rw [(End.linearEquiv (R := k) (X := A)).finrank_eq,
       (End.linearEquiv (R := k) (X := indFDRep A)).finrank_eq,
-      finrank_hom_indFDRep_mackey_erase]
+      finrank_hom_indFDRep_mackey_erase A A]
     simp only [mackeyDisjoint_iff_finrank_eq_zero] at h
     rw [Finset.sum_eq_zero (fun D hD ↦ h D (Finset.mem_erase.mp hD).1), add_zero]
   exact ⟨A.indEndAlgHom_injective,

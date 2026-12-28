@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Induction.Mackey.Decomposition
-public import TauCeti.RepresentationTheory.Induction.FiniteDimensional.Basic
-public import TauCeti.RepresentationTheory.Rep.DirectSum.Basic
 
 /-!
 # The Mackey decomposition of intertwining spaces
@@ -17,9 +15,12 @@ identify the intertwining space between two induced representations with a produ
 intertwining spaces over the double-coset intersections. This holds over a commutative ring,
 without semisimplicity or a restriction on the characteristic.
 
-For `Rep`, only the target subgroup `K` needs finite index in `G`: `H \ G / K` is a quotient
-of the finite set `G ⧸ K`, and `H ∩ sKs⁻¹` has finite index in `H` as the stabilizer of `sK`.
-Thus the direct sum has finitely many summands and induction agrees with coinduction in each.
+For `Rep`, only the target subgroup `K` needs finite index in `G`. The double cosets
+`H \ G / K` form a quotient of the finite set `G ⧸ K` (`TauCeti.finite_doubleCosetQuotient`).
+The stabilizer `H ∩ sKs⁻¹` of `sK` has finite index in `H`
+(`TauCeti.instIsFiniteRelIndexMackeySubgroup`), so induction agrees with coinduction in
+each of the finitely many summands.
+
 For `FDRep` over a field, both subgroups have finite index so both inductions are
 finite-dimensional. This gives an equality of natural-number dimensions, rather than an
 equality of their casts into the field.

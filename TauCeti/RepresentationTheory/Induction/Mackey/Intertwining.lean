@@ -25,8 +25,9 @@ Frobenius reciprocity once more, inside `H`, to each summand gives
 where `{}^s h` is the conjugate `y ↦ h (s⁻¹ y s)` of `h` on the Mackey subgroup and `f` is
 restricted to that same subgroup.
 
-For finite-index subgroups `H` and `K` of an arbitrary group `G`, the decomposition of
-intertwining spaces gives the **intertwining-number formula**, over every field,
+Now let `H` and `K` be finite-index subgroups of an arbitrary group `G`, and let `A` and `B`
+be finite-dimensional representations of `H` and `K`, respectively, over any field.
+The decomposition of intertwining spaces gives the **intertwining-number formula**
 
 `dim Hom_G(Ind_H^G A, Ind_K^G B) = ∑_{HsK} dim Hom_{H ⊓ sKs⁻¹}(Res A, {}^s B)`,
 
@@ -34,10 +35,9 @@ the quantitative core of the Mackey irreducibility criterion.
 
 When `K = H`, the double coset of `1` is the class of every element of `H` and its Mackey
 subgroup is all of `H`. In the class function formula with `h = f`, its term is the self-pairing
-`⟨f, f⟩_H`. Splitting that term off is `TauCeti.characterPairing_ind_ind_mackey_erase`, and
-`TauCeti.finrank_hom_indFDRep_mackey_erase` is the same split for dimensions, where the term
-becomes `dim End_H A`: this is the shape in which the Mackey irreducibility criterion reads the
-formula.
+`⟨f, f⟩_H` (`TauCeti.characterPairing_ind_ind_mackey_erase`). In the dimension formula the
+identity term is `dim Hom_H(A, B)` (`TauCeti.finrank_hom_indFDRep_mackey_erase`). For `B = A`
+it becomes `dim End_H A`, the form used by the Mackey irreducibility criterion.
 
 A term of the sum is read at a representative `s` of its double coset, but does not depend on that
 choice: replacing `s` by `h₁ s h₂` with `h₁ ∈ H` and `h₂ ∈ K` leaves the dimension unchanged
@@ -53,7 +53,7 @@ choice: replacing `s` by `h₁ s h₂` with `h₁ ∈ H` and `h₂ ∈ K` leaves
 * `TauCeti.characterPairing_ind_ind_mackey_erase`: the formula for `K = H`, with the term of the
   identity double coset split off.
 * `TauCeti.finrank_hom_indFDRep_mackey_erase`: the same split for intertwining-space dimensions,
-  whose identity-coset term is `dim End_H A`.
+  whose identity-coset term is `dim Hom_H(A, B)`.
 * `TauCeti.finrank_hom_res_mackeyToH_one`: the Mackey term at the identity representative has
   the same dimension as the ordinary intertwining space over `H`.
 * `TauCeti.finrank_hom_res_mackeyToH_of_normal`: for normal `H`, a Mackey term has the same
@@ -313,25 +313,26 @@ theorem finrank_hom_res_mackeyToH_mul_left_mul_right (A : FDRep k H) (B : FDRep 
   exact (Action.mackeyHomCongr k A B hh₁ hh₂ s).finrank_eq
 
 open scoped Classical in
-/-- **The intertwining-number formula for a single induced representation**, over every field
-and with the identity double coset split off:
+/-- **The intertwining-number formula for two representations of the same finite-index subgroup**,
+with the identity double coset split off:
 
-`dim End_G(Ind_H^G A) = dim End_H A + ∑_{HsH ≠ H} dim Hom_{H ⊓ sHs⁻¹}(Res A, {}^s A)`.
+`dim Hom_G(Ind A, Ind B) = dim Hom_H(A, B) + ∑_{HsH ≠ H} dim Hom_{H ⊓ sHs⁻¹}(Res A, {}^s B)`.
 
-All the summands are natural numbers, so `Ind_H^G A` has a one-dimensional endomorphism algebra
-exactly when `A` does and every non-identity double coset contributes nothing. -/
-theorem finrank_hom_indFDRep_mackey_erase [H.FiniteIndex] (A : FDRep k H) :
-    Module.finrank k (indFDRep A ⟶ indFDRep A) =
-      Module.finrank k (A ⟶ A) +
+For `B = A`, all summands are natural numbers, so `Ind_H^G A` has a one-dimensional
+endomorphism algebra exactly when `A` does and every nonidentity double coset contributes
+nothing. -/
+theorem finrank_hom_indFDRep_mackey_erase [H.FiniteIndex] (A B : FDRep k H) :
+    Module.finrank k (indFDRep A ⟶ indFDRep B) =
+      Module.finrank k (A ⟶ B) +
         letI := Fintype.ofFinite (DoubleCoset.Quotient (H : Set G) (H : Set G))
         ∑ D ∈ Finset.univ.erase (DoubleCoset.mk H H 1),
           Module.finrank k (Subgroup.resFDRep ((mackeySubgroup D.out H H).subgroupOf H) A ⟶
-            (Action.res (FGModuleCat k) (mackeyToH D.out H H)).obj A) := by
+            (Action.res (FGModuleCat k) (mackeyToH D.out H H)).obj B) := by
   let := Fintype.ofFinite (DoubleCoset.Quotient (H : Set G) (H : Set G))
-  rw [finrank_hom_indFDRep_mackey A A,
+  rw [finrank_hom_indFDRep_mackey A B,
     ← Finset.add_sum_erase _ _ (Finset.mem_univ (DoubleCoset.mk H H 1))]
   congr 1
-  exact (FDRep.mackeyHomSelfLinearEquiv H.doubleCoset_out_mk_one_mem A A).finrank_eq
+  exact (FDRep.mackeyHomSelfLinearEquiv H.doubleCoset_out_mk_one_mem A B).finrank_eq
 
 end Representations
 
