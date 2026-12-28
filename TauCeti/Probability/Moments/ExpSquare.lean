@@ -11,9 +11,8 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.MeasureTheory.Integral.IntegrableOn
 import TauCeti.Analysis.Real.Sqrt
-import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Exp.ENNReal.Series
-import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
+import TauCeti.MeasureTheory.Function.LpSeminorm.MomentGrowth
 import TauCeti.MeasureTheory.Function.LpSeminorm.MomentTransfer
 import TauCeti.Probability.Moments.IntegrableExpMul
 
@@ -26,8 +25,9 @@ of the even moments bounds it by the geometric series `(1 - δ c)⁻¹` for `0 �
 
 The main application is to random vectors whose moments grow like `‖Z‖_{2k} ≤ K √k ‖Z‖₂`, such as
 finite sums with independent uniform phases or standard circular Gaussian coefficients (with
-`K = 1`). Since `k ^ k ≤ e ^ k k!`, the even moments of such a vector grow factorially with
-`c = e K² ‖Z‖₂²`. Therefore `exp (δ ‖Z‖²)` is integrable for every real `δ` with
+`K = 1`). The even moments of such a vector grow factorially with `c = e K² ‖Z‖₂²`, by
+`MeasureTheory.MemLp.lintegral_enorm_pow_le_factorial_mul_pow_of_eLpNorm_le_sqrt_natCast_mul`.
+Therefore `exp (δ ‖Z‖²)` is integrable for every real `δ` with
 `e K² δ ‖Z‖₂² < 1` (for `δ ≤ 0` because the integrand is at most `1`), and
 `𝔼 exp (δ ‖Z‖²) ≤ (1 - e K² δ ‖Z‖₂²)⁻¹` when in addition `0 ≤ δ`. The hypercontractive growth
 `‖Z‖_{2k} ≤ K √(2k - 1) ‖Z‖₂` of sums with independent real Rademacher or standard Gaussian
@@ -112,33 +112,6 @@ end AEMeasurable
 
 namespace MeasureTheory.MemLp
 
-/-- Moments `‖Z‖_{2k} ≤ K √k ‖Z‖₂` give factorial growth
-`𝔼 ‖Z‖ ^ (2k) ≤ k! (e K² ‖Z‖₂²) ^ k` of the even moments. -/
-private theorem lintegral_pow_le_of_eLpNorm_le_sqrt_natCast_mul (hZ : MemLp Z 2 μ)
-    (hμ : μ Set.univ ≤ 1) (K : ℝ≥0)
-    (hmom : ∀ k : ℕ, 1 ≤ k →
-      eLpNorm Z (2 * k) μ ≤ K * ENNReal.ofReal √k * eLpNorm Z 2 μ) (k : ℕ) :
-    ∫⁻ ω, ‖Z ω‖ₑ ^ (2 * k) ∂μ ≤
-      ENNReal.ofReal (k ! * (exp 1 * K ^ 2 * (eLpNorm Z 2 μ).toReal ^ 2) ^ k) := by
-  rcases Nat.eq_zero_or_pos k with rfl | hk
-  · simpa using hμ
-  set v := (eLpNorm Z 2 μ).toReal
-  rw [TauCeti.lintegral_enorm_pow_eq_eLpNorm_pow (n := 2 * k) (by omega)
-    hZ.aestronglyMeasurable, Nat.cast_mul, Nat.cast_ofNat]
-  calc (eLpNorm Z (2 * k) μ) ^ (2 * k)
-      ≤ (ENNReal.ofReal (K * √k) * ENNReal.ofReal v) ^ (2 * k) := by
-        rw [ENNReal.ofReal_toReal hZ.eLpNorm_ne_top, ENNReal.ofReal_mul K.coe_nonneg,
-          ENNReal.ofReal_coe_nnreal]
-        gcongr
-        exact hmom k hk
-    _ = ENNReal.ofReal (((K : ℝ) ^ 2 * v ^ 2) ^ k * (k : ℝ) ^ k) := by
-        rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_pow (by positivity), pow_mul,
-          mul_pow _ v, mul_pow _ √_, sq_sqrt k.cast_nonneg, mul_right_comm, mul_pow _ (k : ℝ)]
-    _ ≤ ENNReal.ofReal (k ! * (exp 1 * K ^ 2 * v ^ 2) ^ k) := by
-        refine ENNReal.ofReal_le_ofReal ?_
-        grw [TauCeti.pow_le_factorial_mul_exp_one_pow k]
-        exact le_of_eq (by ring)
-
 /-- The exponential square moment of a random vector with `‖Z‖_{2k} ≤ K √k ‖Z‖₂`, in `ℝ≥0∞`. -/
 private theorem lintegral_ofReal_exp_mul_norm_sq_le_of_eLpNorm_le_sqrt_natCast_mul
     (hZ : MemLp Z 2 μ) (hμ : μ Set.univ ≤ 1) (K : ℝ≥0)
@@ -149,8 +122,14 @@ private theorem lintegral_ofReal_exp_mul_norm_sq_le_of_eLpNorm_le_sqrt_natCast_m
       ENNReal.ofReal (1 - exp 1 * K ^ 2 * δ * (eLpNorm Z 2 μ).toReal ^ 2)⁻¹ := by
   have hc : δ * (exp 1 * K ^ 2 * (eLpNorm Z 2 μ).toReal ^ 2) =
       exp 1 * K ^ 2 * δ * (eLpNorm Z 2 μ).toReal ^ 2 := by ring
+  have hfac (k : ℕ) : ∫⁻ ω, ‖Z ω‖ₑ ^ (2 * k) ∂μ ≤
+      ENNReal.ofReal (k ! * (exp 1 * K ^ 2 * (eLpNorm Z 2 μ).toReal ^ 2) ^ k) := by
+    rcases Nat.eq_zero_or_pos k with rfl | hk
+    · simpa using hμ
+    · exact hZ.lintegral_enorm_pow_le_factorial_mul_pow_of_eLpNorm_le_sqrt_natCast_mul hk.ne' K
+        (hmom k hk)
   have h := hZ.aestronglyMeasurable.eNorm.lintegral_ofReal_exp_mul_norm_sq_le_of_lintegral_pow_le
-    hδ (by positivity) (hc ▸ hsmall) (lintegral_pow_le_of_eLpNorm_le_sqrt_natCast_mul hZ hμ K hmom)
+    hδ (by positivity) (hc ▸ hsmall) hfac
   rwa [hc] at h
 
 /-- **Exponential square integrability from square-root moment growth.** Let `μ` have total mass
