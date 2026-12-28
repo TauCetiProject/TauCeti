@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.IndepNum
 public import TauCeti.Combinatorics.SimpleGraph.StronglyRegular.Moore
 public import TauCeti.Combinatorics.SimpleGraph.StronglyRegular.Multiplicity
 import TauCeti.Combinatorics.SimpleGraph.Kneser.ErdosKoRado
@@ -25,7 +24,7 @@ the spectrum of the Kneser graphs, `TauCeti.adjSpectrum_kneserGraph`.
 With `n = 10`, `d = 3` and `λₙ = -2`, Hoffman's ratio bound
 `α (d - λₙ) ≤ n (-λₙ)` (`SimpleGraph.indepNum_mul_le`) reads `5 α ≤ 20`, that is `α ≤ 4`, and the
 star of the `2`-subsets through a fixed point is an independent set with `4` vertices: the
-Petersen graph attains the ratio bound, as every Kneser graph does
+Petersen graph attains the ratio bound, as every Kneser graph `KG(n, k)` with `1 ≤ k ≤ n` does
 (`TauCeti.indepNum_mul_sub_smallestEigenvalue_kneserGraph`). Consequently every vertex outside an
 independent set of size `4` has exactly `-λₙ = 2` neighbours in it
 (`SimpleGraph.card_neighbor_inter_eq_of_eq`, `TauCeti.card_neighborFinset_inter_kneserGraph`).
@@ -123,8 +122,8 @@ eigenvalue; compare `SimpleGraph.indepNum_mul_le`. -/
 theorem indepNum_mul_sub_smallestEigenvalue_petersenGraph :
     (petersenGraph.indepNum : ℝ) * (3 - petersenGraph.smallestEigenvalue) =
       Fintype.card {s : Finset (Fin 5) | s.card = 2} * -petersenGraph.smallestEigenvalue := by
-  rw [indepNum_petersenGraph, smallestEigenvalue_petersenGraph, petersenGraph_card.1]
-  norm_num
+  simpa [Nat.choose] using indepNum_mul_sub_smallestEigenvalue_kneserGraph (α := Fin 5) (k := 2)
+    (by norm_num)
 
 /-- Every vertex of the Petersen graph outside an independent set `S` of size `4` has exactly
 `2 = -λₙ` neighbours in `S`. This is the equality case of Hoffman's ratio bound
