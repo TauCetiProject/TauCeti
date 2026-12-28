@@ -119,6 +119,19 @@ private theorem exists_countable_eLpNorm_iSupAbs_Iic_eq
     filter_upwards [hnorm] with ω hωn
     exact hωn ⟨n, mem_Iic.2 le_rfl⟩
 
+omit [Countable ι] in
+/-- If the coordinatewise running maximum satisfies Doob's inequality for every real exponent
+`q > 1`, then it lies in `Lᵖ(Ω; ℓ^∞(T))` whenever `f n` does, `1 < p < ∞`. -/
+private theorem memLp_iSupAbs_Iic_of_eLpNorm_le {p : ℝ≥0∞} (hp : 1 < p) (hp_top : p ≠ ∞)
+    (hle : ∀ q : ℝ, 1 < q → eLpNorm (fun ω ↦ iSupAbs fun j : Iic n ↦ f j ω) (ENNReal.ofReal q) μ ≤
+      ENNReal.ofReal (q / (q - 1)) * eLpNorm (f n) (ENNReal.ofReal q) μ)
+    (hfn : MemLp (f n) p μ) : MemLp (fun ω ↦ iSupAbs fun j : Iic n ↦ f j ω) p μ := by
+  rw [memLp_iff_eLpNorm_of_pos (zero_lt_one.trans hp)] at hfn ⊢
+  have hp' : 1 < p.toReal := by
+    rwa [← ENNReal.ofReal_lt_iff_lt_toReal zero_le_one hp_top, ENNReal.ofReal_one]
+  rw [← ENNReal.ofReal_toReal hp_top] at hfn ⊢
+  exact (hle _ hp').trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hfn)
+
 variable [SigmaFiniteFiltration μ ℱ]
 
 /-- **Doob's `Lᵖ` inequality in `Lᵖ(Ω; ℓ^∞)`.** On a σ-finite filtration indexed by a countable
@@ -166,14 +179,11 @@ theorem memLp_iSupAbs_Iic (hf : ∀ j ≤ n, AEStronglyMeasurable (f j) μ)
       ∫⁻ ω in s, ‖f j ω t‖ₑ ∂μ ≤ ∫⁻ ω in s, ‖f n ω t‖ₑ ∂μ)
     (htb : ∀ᵐ ω ∂μ, TotallyBounded (range fun j : Iic n ↦ f j ω)) {p : ℝ≥0∞} (hp : 1 < p)
     (hfn : MemLp (f n) p μ) : MemLp (fun ω ↦ iSupAbs fun j : Iic n ↦ f j ω) p μ := by
-  rw [memLp_iff_eLpNorm_of_pos (zero_lt_one.trans hp)] at hfn ⊢
   rcases eq_or_ne p ∞ with rfl | hp_top
-  · exact (eLpNorm_top_iSupAbs_Iic_le hf hmeas hsub htb).trans_lt hfn
-  · have hp' : 1 < p.toReal := by
-      rwa [← ENNReal.ofReal_lt_iff_lt_toReal zero_le_one hp_top, ENNReal.ofReal_one]
-    rw [← ENNReal.ofReal_toReal hp_top] at hfn ⊢
-    exact (eLpNorm_iSupAbs_Iic_le hf hmeas hsub htb hp').trans_lt
-      (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hfn)
+  · rw [memLp_iff_eLpNorm_of_pos (zero_lt_one.trans hp)] at hfn ⊢
+    exact (eLpNorm_top_iSupAbs_Iic_le hf hmeas hsub htb).trans_lt hfn
+  · exact memLp_iSupAbs_Iic_of_eLpNorm_le hp hp_top
+      (fun _ ↦ eLpNorm_iSupAbs_Iic_le hf hmeas hsub htb) hfn
 
 /-- **Doob's `Lᵖ` inequality in `Lᵖ(Ω; ℓ^∞)` for submartingale coordinates.** On a σ-finite
 filtration indexed by a countable linear order, let `f` be a process with values in `ℓ^∞(T)`
@@ -278,12 +288,8 @@ theorem eLpNorm_top_iSupAbs_Iic_le_of_martingaleOnCover (hf : MartingaleOnCover 
 `ω ↦ (t ↦ ⨆ j ≤ n, |f j ω t|)`. -/
 theorem memLp_iSupAbs_Iic_of_martingaleOnCover (hf : MartingaleOnCover f ℱ μ) {p : ℝ≥0∞}
     (hp : 1 < p) (hp_top : p ≠ ∞) (hfn : MemLp (f n) p μ) :
-    MemLp (fun ω ↦ iSupAbs fun j : Iic n ↦ f j ω) p μ := by
-  rw [memLp_iff_eLpNorm_of_pos (zero_lt_one.trans hp)] at hfn ⊢
-  have hp' : 1 < p.toReal := by
-    rwa [← ENNReal.ofReal_lt_iff_lt_toReal zero_le_one hp_top, ENNReal.ofReal_one]
-  rw [← ENNReal.ofReal_toReal hp_top] at hfn ⊢
-  exact (eLpNorm_iSupAbs_Iic_le_of_martingaleOnCover hf hp').trans_lt
-    (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hfn)
+    MemLp (fun ω ↦ iSupAbs fun j : Iic n ↦ f j ω) p μ :=
+  memLp_iSupAbs_Iic_of_eLpNorm_le hp hp_top
+    (fun _ ↦ eLpNorm_iSupAbs_Iic_le_of_martingaleOnCover hf) hfn
 
 end TauCeti.BoundedFn

@@ -7,10 +7,11 @@ module
 
 public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.Analysis.Normed.Lp.Infty
-import Mathlib.Probability.Independence.InfinitePi
 import Mathlib.Probability.Independence.Integration
 import Mathlib.Probability.UniformOn
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
+import TauCeti.Probability.Independence.DisjointBlocks
+import TauCeti.Probability.Independence.InfinitePi
 
 /-!
 # Nonnegative submartingales with a nonmeasurable maximum in `ℓ^∞`
@@ -93,18 +94,12 @@ private instance : NullSingletonClass pathMeasure where
     · rw [← pathMeasure_eval_eq k (ω k)]
       exact measure_mono (by simp)
 
-private theorem iIndep_eval :
-    iIndep (fun k : ℕ ↦ MeasurableSpace.comap (fun ω : Path ↦ ω k) inferInstance) pathMeasure :=
-  iIndepFun_infinitePi (X := fun _ ↦ id) fun _ ↦ measurable_id
-
 /-- At time `j` the letters at depths `k ≥ (-j).toNat` are known: time runs from the far end of the
 path to its root. -/
 private def pastFiltration : Filtration ℤ (inferInstance : MeasurableSpace Path) where
-  seq j := ⨆ k ∈ Ici (-j).toNat, MeasurableSpace.comap (fun ω : Path ↦ ω k) inferInstance
-  mono' i j hij := biSup_mono fun k hk ↦ by
-    simp only [mem_Ici] at hk ⊢
-    omega
-  le' j := iSup₂_le fun k _ ↦ (measurable_pi_apply k).comap_le
+  seq j := Probability.blockSigma (fun k (ω : Path) ↦ ω k) (Ici (-j).toNat)
+  mono' _ _ hij := Probability.blockSigma_mono (Ici_subset_Ici.2 (by omega))
+  le' _ := Probability.blockSigma_le _ fun k _ ↦ measurable_pi_apply k
 
 /-- The heights `1 + 2⁻ᵏ`, which increase towards the root slowly enough to absorb the event that a
 uniform letter at depth `k` takes a prescribed value (`height_succ_le`). -/
@@ -173,8 +168,7 @@ private noncomputable def branch (j : ℤ) (ω : Path) : BoundedFn ℕ :=
 private theorem stronglyMeasurable_branch (j : ℤ) :
     StronglyMeasurable[pastFiltration j] (branch j) := by
   have h : Measurable[pastFiltration j] fun ω : Path ↦ ω (-j).toNat :=
-    Measurable.of_comap_le (le_biSup (fun k ↦ MeasurableSpace.comap (fun ω : Path ↦ ω k) _)
-      (mem_Ici.2 le_rfl))
+    Probability.measurable_blockSigma_of_mem (Z := fun k (ω : Path) ↦ ω k) (mem_Ici.2 le_rfl)
   exact (StronglyMeasurable.of_discrete
     (f := fun z : Fin (2 ^ ((-j).toNat + 2)) ↦ level (-j).toNat z)).comp_measurable h
 
@@ -210,9 +204,10 @@ private theorem height_succ_le_integral_entry {k : ℕ} {w : List ℕ} (hk : k <
 private theorem indep_pastFiltration {i j : ℤ} (hij : (-j).toNat < (-i).toNat) :
     Indep (pastFiltration i)
       (MeasurableSpace.comap (fun ω : Path ↦ ω (-j).toNat) inferInstance) pathMeasure := by
-  have h := indep_iSup_of_disjoint (fun k ↦ (measurable_pi_apply k).comap_le) iIndep_eval
-    (S := Ici (-i).toNat) (T := {(-j).toNat}) (by simpa using hij)
-  rw [iSup_singleton] at h
+  have h := Probability.indep_blockSigma_of_disjoint
+    (Probability.iIndepFun_eval_infinitePi fun k : ℕ ↦ uniformOn (univ : Set (Fin (2 ^ (k + 2)))))
+    measurable_pi_apply (S := Ici (-i).toNat) (T := {(-j).toNat}) (by simpa using hij)
+  rw [Probability.blockSigma_def _ {(-j).toNat}, iSup_singleton] at h
   exact h
 
 /-- Every coordinate is a submartingale. The value at a later time `j` is independent of the past,
