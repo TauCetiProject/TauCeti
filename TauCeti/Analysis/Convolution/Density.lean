@@ -112,20 +112,21 @@ theorem conv_withDensity_eq_withDensity_lintegral (ν : Measure G) [SFinite ν] 
 
 /-- **The continuous density of a weighted sum with an independent variable.** Let `μ` be a
 σ-finite translation-invariant measure that is positive on nonempty open sets. Let `ξ` have the
-bounded continuous density `p` with respect to `μ`, let `y` have law `ν` and be independent of `ξ`,
-let `g` be measurable, and let the weight `w` be measurable, nonnegative and `ν`-integrable. The
-function `u ↦ ∫⁻ y, w y * p (u - g y) ∂ν` is a continuous density with respect to `μ` of the law of
-`ξ + g y` weighted by `w y`. So it equals at every point any other continuous density `K` of this
-weighted law. -/
+bounded continuous density `p` with respect to `μ`, let `y` have law `ν`, which may be any measure,
+and be independent of `ξ`, let `g` be measurable, and let the weight `w` be measurable, nonnegative
+and `ν`-integrable. The function `u ↦ ∫⁻ y, w y * p (u - g y) ∂ν` is a continuous density with
+respect to `μ` of the law of `ξ + g y` weighted by `w y`. So it equals at every point any other
+continuous density `K` of this weighted law. -/
 theorem lintegral_mul_sub_eq_of_continuous {𝓧 E : Type*} [MeasurableSpace 𝓧] [AddCommGroup E]
     [TopologicalSpace E] [IsTopologicalAddGroup E] [SecondCountableTopology E] [MeasurableSpace E]
     [BorelSpace E] {μ : Measure E} [SigmaFinite μ] [μ.IsAddLeftInvariant] [μ.IsOpenPosMeasure]
-    {ν : Measure 𝓧} [SFinite ν] {w : 𝓧 → ℝ≥0∞} (hw : Measurable w) (hwi : ∫⁻ y, w y ∂ν ≠ ∞)
+    {ν : Measure 𝓧} {w : 𝓧 → ℝ≥0∞} (hw : Measurable w) (hwi : ∫⁻ y, w y ∂ν ≠ ∞)
     {g : 𝓧 → E} (hg : Measurable g) {p K : E → ℝ≥0∞} (hp : Continuous p) {C : ℝ≥0∞} (hC : C ≠ ∞)
     (hpC : ∀ x, p x ≤ C) (hK : Continuous K)
     (h : ∀ s, MeasurableSet s →
       ∫⁻ z, s.indicator 1 (z.2 + g z.1) * w z.1 ∂ν.prod (μ.withDensity p) = ∫⁻ u in s, K u ∂μ)
     (u : E) : ∫⁻ y, w y * p (u - g y) ∂ν = K u := by
+  have := isFiniteMeasure_withDensity hwi
   have hm : Measurable (uncurry fun (u : E) y ↦ w y * p (u - g y)) :=
     (hw.comp measurable_snd).mul
       (hp.measurable.comp (measurable_fst.sub (hg.comp measurable_snd)))

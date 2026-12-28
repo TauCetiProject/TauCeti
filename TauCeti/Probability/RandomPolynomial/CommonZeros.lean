@@ -47,8 +47,9 @@ degrees, such as those in the theorem of Shub and Smale.
 * `TauCeti.lintegral_encard_commonZeros_eq_setLIntegral_kacRiceKernel`: the formula for independent
   rows that need not be identically distributed.
 * `Matrix.PosSemidef.lintegral_encard_commonZeros_eq`: the Edelman–Kostlan formula for systems.
-* `TauCeti.aemeasurable_encard_commonZeros`: the number of common zeros is an almost everywhere
-  measurable function of the outcome, for random coefficients of any law.
+* `TauCeti.aemeasurable_encard_commonZeros`: the number of common zeros of countably many such
+  functions is an almost everywhere measurable function of the outcome, for random coefficients of
+  any law.
 
 ## Implementation notes
 
@@ -86,10 +87,11 @@ namespace TauCeti
 
 variable {m : ℕ} {ι : Fin m → Type*} [∀ i, Fintype (ι i)]
 
-/-- **Measurability of the number of common zeros.** Let the coefficient vectors `A i` be almost
-everywhere measurable, and let the functions `φ i k` be measurable on the measurable subset `C` of a
+/-- **Measurability of the number of common zeros.** Let `A i` be a countable family of coefficient
+vectors, each with finitely many entries, that are almost everywhere measurable functions on an
+s-finite measure space. Let the functions `φ i k` be measurable on the measurable subset `C` of a
 standard Borel space, for example continuous on `C`. Then the number of common zeros in `C` of the
-functions `t ↦ ∑ k, A i k * φ i k t` is almost everywhere measurable. -/
+countably many functions `t ↦ ∑ k, A i k * φ i k t` is almost everywhere measurable. -/
 theorem aemeasurable_encard_commonZeros {Ω X κ : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     [SFinite P] [MeasurableSpace X] [StandardBorelSpace X] [Countable κ] {ι : κ → Type*}
     [∀ i, Fintype (ι i)] {A : ∀ i, Ω → EuclideanSpace ℝ (ι i)} (hA : ∀ i, AEMeasurable (A i) P)
