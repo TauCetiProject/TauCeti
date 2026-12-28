@@ -132,6 +132,9 @@ the chart `D₊(X₀)`, the function `X₁ / X₀` on that chart going to `X`.
   coordinate corresponds to `RatFunc.X`.
 * `TauCeti.AlgebraicGeometry.projectiveLine.algHom_ext`: an `R`-algebra homomorphism from the
   function field is determined by the image of the rational coordinate.
+* `TauCeti.AlgebraicGeometry.projectiveLine.hom_ext_of_functionFieldMap_coordinateFunction`: a
+  dominant `R`-morphism from an integral scheme to `ℙ¹_R` is determined by its pullback of the
+  rational coordinate.
 * `TauCeti.AlgebraicGeometry.projectiveLine.germToFunctionField_affineCoordinate_zero` and
   `TauCeti.AlgebraicGeometry.projectiveLine.germToFunctionField_affineCoordinate_one`: the
   generic germs of the two affine coordinates are `t` and `t⁻¹`, where `t = X₁ / X₀`.
@@ -1056,6 +1059,17 @@ theorem algHom_ext {L : Type*} [Semiring L] [Algebra R L]
   apply TauCeti.RatFunc.algHom_ext
   simpa only [AlgHom.comp_apply, AlgEquiv.toAlgHom_apply,
     functionFieldEquiv_symm_X_eq_coordinateFunction] using h
+
+/-- A dominant `R`-morphism from an integral scheme to `ℙ¹_R` is determined by its pullback of
+the rational coordinate `X₁ / X₀`. -/
+theorem hom_ext_of_functionFieldMap_coordinateFunction {X : Scheme.{u}} [X.Over (Spec (.of R))]
+    [IsIntegral X] {f g : X ⟶ projectiveLine R} [f.IsOver (Spec (.of R))]
+    [g.IsOver (Spec (.of R))] [IsDominant f] [IsDominant g]
+    (h : f.functionFieldMap (coordinateFunction R) = g.functionFieldMap (coordinateFunction R)) :
+    f = g := by
+  have hmaps : f.functionFieldAlgHom R = g.functionFieldAlgHom R := algHom_ext R (by simpa using h)
+  refine Scheme.Hom.ext_of_functionFieldMap_eq (Spec (.of R)) (CommRingCat.hom_ext ?_)
+  exact RingHom.ext fun a ↦ by simpa using DFunLike.congr_fun hmaps a
 
 local notation "U(" i ")" =>
   (Proj.basicOpen (SymmetricAlgebra.homogeneousSubmodule R (Fin 2 → R)) (coord R i) :

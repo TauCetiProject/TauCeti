@@ -408,10 +408,7 @@ theorem eq_coordinatePower_iff (n : ℕ) [NeZero n] (f : projectiveLine R ⟶ pr
     f = coordinatePower R n ↔
       f.functionFieldMap (coordinateFunction R) = coordinateFunction R ^ n := by
   refine ⟨fun h ↦ h ▸ functionFieldMap_coordinatePower_coordinateFunction R n, fun h ↦ ?_⟩
-  have hmaps : f.functionFieldAlgHom R = (coordinatePower R n).functionFieldAlgHom R :=
-    algHom_ext R (by simpa using h)
-  refine Scheme.Hom.ext_of_functionFieldMap_eq (Spec (.of R)) (CommRingCat.hom_ext ?_)
-  exact RingHom.ext fun a ↦ by simpa using DFunLike.congr_fun hmaps a
+  exact hom_ext_of_functionFieldMap_coordinateFunction R (by simpa using h)
 
 end FunctionField
 
