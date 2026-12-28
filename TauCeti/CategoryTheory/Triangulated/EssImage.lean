@@ -9,7 +9,6 @@ public import Mathlib.CategoryTheory.Limits.FullSubcategory
 public import Mathlib.CategoryTheory.ObjectProperty.Equivalence
 public import TauCeti.CategoryTheory.ObjectProperty.ColimitsOfShape
 public import TauCeti.CategoryTheory.ObjectProperty.Retract
-public import TauCeti.CategoryTheory.Triangulated.Equivalence
 public import TauCeti.CategoryTheory.Triangulated.LocalizingClosure
 
 /-!
@@ -43,9 +42,9 @@ classifying stack. The criteria here concern the step from generation to essenti
 * `CategoryTheory.Functor.essImage_eq_localizingClosure`: compare two families of generators
   for a triangulated functor preserving coproducts whose essential image is triangulated and
   closed under coproducts.
-* `CategoryTheory.Functor.exists_triangulatedEquivalence_of_essImage_eq`: restrict a fully faithful
+* `CategoryTheory.Functor.isEquivalence_lift_of_essImage_eq`: restrict a fully faithful
   triangulated functor to a triangulated subcategory equal to its essential image.
-* `CategoryTheory.Functor.exists_triangulatedEquivalence_localizingClosure`: combine these results
+* `CategoryTheory.Functor.isEquivalence_lift_localizingClosure`: combine these results
   to obtain a shift-compatible comparison for two families of generators.
 
 ## References
@@ -83,30 +82,19 @@ theorem isEquivalence_of_triangEnvelope_eq_top [G.Full] [G.Faithful]
     G.IsEquivalence where
   essSurj := ⟨fun Y ↦ P.triangEnvelope_le_iff.2 hP Y (h ▸ trivial)⟩
 
-/-- A fully faithful triangulated functor with essential image `P` induces a triangulated
-equivalence onto `P`. The comparison with the original functor commutes with shifts. -/
-theorem exists_triangulatedEquivalence_of_essImage_eq
+/-- The canonical lift of a fully faithful triangulated functor to its essential image `P`
+is a triangulated equivalence. The comparison with the original functor commutes with shifts. -/
+theorem isEquivalence_lift_of_essImage_eq
     {C D : Type*} [Category* C] [Category* D] [HasZeroObject C] [HasZeroObject D]
     [HasShift C ℤ] [HasShift D ℤ] [Preadditive C] [Preadditive D]
     [∀ n : ℤ, (shiftFunctor C n).Additive] [∀ n : ℤ, (shiftFunctor D n).Additive]
     [Pretriangulated C] [Pretriangulated D] (F : C ⥤ D) [F.CommShift ℤ] [F.IsTriangulated]
     [F.Full] [F.Faithful] {P : ObjectProperty D} [P.IsTriangulated] (heq : F.essImage = P) :
-    ∃ (e : C ≌ P.FullSubcategory) (i : e.functor ⋙ P.ι ≅ F)
-      (s : e.functor.CommShift ℤ) (t : e.inverse.CommShift ℤ),
-      letI := s
-      letI := t
-      e.IsTriangulated ∧ NatTrans.CommShift i.hom ℤ := by
-  have hF (X : C) : P (F.obj X) := heq ▸ F.obj_mem_essImage X
-  have : (P.lift F hF).IsEquivalence := by
-    rw [ObjectProperty.isEquivalence_lift_iff, ← heq, ObjectProperty.isoClosure_eq_self]
-  let j := eqToIso (Functor.asEquivalence_functor (P.lift F hF)).symm
-  let _ := Functor.CommShift.ofIso j ℤ
-  let _ := (P.lift F hF).asEquivalence.commShiftInverse ℤ
-  have : NatTrans.CommShift j.hom ℤ := Functor.CommShift.ofIso_compatibility j ℤ
-  refine ⟨(P.lift F hF).asEquivalence, isoWhiskerRight j.symm P.ι ≪≫ P.liftCompιIso F hF,
-    inferInstance, inferInstance, (P.lift F hF).asEquivalence_isTriangulated, ?_⟩
-  rw [Iso.trans_hom, isoWhiskerRight_hom, Iso.symm_hom]
-  infer_instance
+    let hF : ∀ X, P (F.obj X) := fun X ↦ heq ▸ F.obj_mem_essImage X
+    (P.lift F hF).IsEquivalence ∧ (P.lift F hF).IsTriangulated ∧
+      NatTrans.CommShift (P.liftCompιIso F hF).hom ℤ := by
+  refine ⟨?_, inferInstance, inferInstance⟩
+  rw [ObjectProperty.isEquivalence_lift_iff, ← heq, ObjectProperty.isoClosure_eq_self]
 
 section Map
 
@@ -143,8 +131,7 @@ variable [∀ J : Type w, F.essImage.IsClosedUnderColimitsOfShape (Discrete J)]
 
 /-- Let `F` be a triangulated functor preserving coproducts, with triangulated essential
 image closed under coproducts. If `B` generates `C`, its image lies in the localizing closure
-of `G`, and
-`G` lies in the essential image of `F`, then that closure is the essential image. -/
+of `G`, and `G` lies in the essential image of `F`, then that closure is the essential image. -/
 theorem essImage_eq_localizingClosure [F.essImage.IsTriangulated]
     (hB : B.localizingClosure = ⊤) (hG : G ≤ F.essImage)
     (hBG : ∀ X, B X → G.localizingClosure (F.obj X)) :
@@ -156,20 +143,20 @@ theorem essImage_eq_localizingClosure [F.essImage.IsTriangulated]
 
 /-- Let `F` be a fully faithful triangulated functor preserving coproducts, with essential
 image closed under coproducts. If `B` generates `C`, its image lies in the localizing closure
-of `G`, and `G` lies in the essential image, then `F` induces a triangulated equivalence onto
-that closure. The comparison with `F` commutes with shifts.
+of `G`, and `G` lies in the essential image, then the canonical lift of `F` to that
+closure is a triangulated equivalence. The comparison with `F` commutes with shifts.
 
 In Fargues–Scholze, Proposition VII.6.6, the two families on the atlas are the étale
 generators and the smooth lisse generators. The geometric inputs remain hypotheses here. -/
-theorem exists_triangulatedEquivalence_localizingClosure [F.Full] [F.Faithful]
+theorem isEquivalence_lift_localizingClosure [F.Full] [F.Faithful]
     (hB : B.localizingClosure = ⊤) (hG : G ≤ F.essImage)
     (hBG : ∀ X, B X → G.localizingClosure (F.obj X)) :
-    ∃ (e : C ≌ G.localizingClosure.FullSubcategory) (i : e.functor ⋙ G.localizingClosure.ι ≅ F)
-      (s : e.functor.CommShift ℤ) (t : e.inverse.CommShift ℤ),
-      letI := s
-      letI := t
-      e.IsTriangulated ∧ NatTrans.CommShift i.hom ℤ :=
-  F.exists_triangulatedEquivalence_of_essImage_eq (F.essImage_eq_localizingClosure hB hG hBG)
+    let hF : ∀ X, G.localizingClosure (F.obj X) := fun X ↦
+      (F.essImage_eq_localizingClosure hB hG hBG) ▸ F.obj_mem_essImage X
+    (G.localizingClosure.lift F hF).IsEquivalence ∧
+      (G.localizingClosure.lift F hF).IsTriangulated ∧
+      NatTrans.CommShift (G.localizingClosure.liftCompιIso F hF).hom ℤ :=
+  F.isEquivalence_lift_of_essImage_eq (F.essImage_eq_localizingClosure hB hG hBG)
 
 end Map
 
