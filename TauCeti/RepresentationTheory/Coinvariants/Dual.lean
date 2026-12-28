@@ -8,7 +8,6 @@ module
 public import TauCeti.RepresentationTheory.Dual
 public import TauCeti.RepresentationTheory.Rep.Dual
 public import TauCeti.Algebra.Module.Injective.Bidual
-import Mathlib.LinearAlgebra.PerfectPairing.Basic
 import TauCeti.RepresentationTheory.Coinvariants
 
 /-!
@@ -28,36 +27,15 @@ coinvariants occurring in the costalk, retaining the action of Frobenius. The or
 inertia need not be invertible in the coefficient ring. See SGA 4½, *Dualité*, §1.3,
 and Deligne, *La conjecture de Weil I*, (2.14) E.
 
-We use `Representation.coinvariantsPairing` and its right-hand bijectivity from
-`TauCeti.RepresentationTheory.Dual`. The converse direction uses Mathlib's
+We use `Representation.coinvariantsPairing_flip_bijective` for descent and
+`Representation.coinvariantsPairing_bijective_iff` for restriction, both from
+`TauCeti.RepresentationTheory.Dual`. The latter uses Mathlib's
 `LinearMap.IsPerfPair.of_bijective`.
 -/
 
 public section
 
 open CategoryTheory Representation
-
-namespace Representation
-
-variable {R G X Y : Type*} [CommRing R] [Group G] [AddCommGroup X] [Module R X]
-  [AddCommGroup Y] [Module R Y]
-
-/-- Suppose an invariant pairing identifies `Y` with the dual of `X`. The induced map from
-the coinvariants of `X` to the dual of the invariants of `Y` is bijective exactly when the
-coinvariants are reflexive. -/
-theorem coinvariantsPairing_bijective_iff (σ : Representation R G Y) (ρ : Representation R G X)
-    {B : Y →ₗ[R] X →ₗ[R] R} (hB : ∀ g y x, B (σ g y) (ρ g x) = B y x)
-    (hb : Function.Bijective B) :
-    Function.Bijective (coinvariantsPairing σ ρ B hB) ↔ Module.IsReflexive R ρ.Coinvariants := by
-  have h := coinvariantsPairing_flip_bijective σ ρ hB hb
-  constructor
-  · intro h'
-    let : (coinvariantsPairing σ ρ B hB).IsPerfPair := ⟨h', h⟩
-    exact Module.IsReflexive.of_isPerfPair (coinvariantsPairing σ ρ B hB)
-  · intro h'
-    exact (LinearMap.IsPerfPair.of_bijective _ h).bijective_right
-
-end Representation
 
 namespace Rep
 
@@ -126,17 +104,26 @@ theorem invariantsTwistedDualIsoTwistedDualCoinvariants_hom_naturality
 noncomputable def coinvariantsTwistedDualToTwistedDualInvariants (V : Rep.{w} R G) :
     (twistedDual (χ.comp (QuotientGroup.mk' S)) V).quotientToCoinvariants S ⟶
       twistedDual χ (V.quotientToInvariants S) :=
-  Rep.ofHom ⟨coinvariantsPairing (V.ρ.comp S.subtype)
+  let p := coinvariantsPairing (V.ρ.comp S.subtype)
     ((twistedDual (χ.comp (QuotientGroup.mk' S)) V).ρ.comp S.subtype)
-    (Module.Dual.eval R V) (fun s x φ ↦ twistedDual_apply_subgroup S χ V s φ x), fun g ↦ by
-      induction g using QuotientGroup.induction_on with | H g => ?_
-      refine LinearMap.ext fun c ↦ LinearMap.ext fun x ↦ ?_
-      obtain ⟨φ, rfl⟩ := Coinvariants.mk_surjective
-        ((twistedDual (χ.comp (QuotientGroup.mk' S)) V).ρ.comp S.subtype) c
-      simp only [LinearMap.comp_apply, ofQuotient_coe_apply,
-        toCoinvariants_mk, charTwist_apply_apply, LinearMap.smul_apply, dual_apply_apply]
-      erw [coinvariantsPairing_mk_apply, coinvariantsPairing_mk_apply]
-      simp [Module.Dual.transpose_apply, ← QuotientGroup.mk_inv]⟩
+    (Module.Dual.eval R V) (fun s x φ ↦ twistedDual_apply_subgroup S χ V s φ x)
+  Rep.ofHom ⟨p, fun g ↦ by
+    induction g using QuotientGroup.induction_on with | H g => ?_
+    refine LinearMap.ext fun c ↦ ?_
+    obtain ⟨φ, rfl⟩ := Coinvariants.mk_surjective
+      ((twistedDual (χ.comp (QuotientGroup.mk' S)) V).ρ.comp S.subtype) c
+    simp only [LinearMap.comp_apply, ofQuotient_coe_apply, toCoinvariants_mk]
+    -- On representatives, restriction is the twisted transpose of the inclusion.
+    let i := Rep.ofHom (V.ρ.quotientToInvariants_lift S)
+    have hp (ψ : Module.Dual R V) :
+        p (Coinvariants.mk _ ψ) = (twistedDualMap (χ.comp (QuotientGroup.mk' S)) i).hom ψ :=
+      LinearMap.ext fun x ↦ (coinvariantsPairing_mk_apply _ _ _ _ ψ x).trans
+        (twistedDualMap_hom_apply _ i ψ x).symm
+    erw [hp, hp]
+    -- Inflating the twisted dual along the quotient commutes with both operations.
+    simpa only [twistedDual, of_ρ, dual_comp, ← charTwist_comp, MonoidHom.comp_apply,
+      QuotientGroup.mk'_apply] using
+      Rep.hom_comm_apply (twistedDualMap (χ.comp (QuotientGroup.mk' S)) i) g φ⟩
 
 /-- A representative of a coinvariant class restricts to its image on the fixed submodule. -/
 @[simp↓]
@@ -159,12 +146,18 @@ theorem coinvariantsTwistedDualToTwistedDualInvariants_naturality
   obtain ⟨φ, rfl⟩ := Coinvariants.mk_surjective
     ((twistedDual (χ.comp (QuotientGroup.mk' S)) W).ρ.comp S.subtype) c
   simp only [hom_comp_toLinearMap, LinearMap.comp_apply]
-  -- The functor on invariants restricts f, so both sides evaluate φ on f x.
   erw [quotientToCoinvariantsFunctor_map_hom_mk,
-    coinvariantsTwistedDualToTwistedDualInvariants_mk, twistedDualMap_hom_apply χ,
-    coinvariantsTwistedDualToTwistedDualInvariants_mk, Submodule.dualRestrict_apply,
-    Submodule.dualRestrict_apply]
-  exact twistedDualMap_hom_apply _ f φ x.val
+    coinvariantsTwistedDualToTwistedDualInvariants_mk,
+    coinvariantsTwistedDualToTwistedDualInvariants_mk]
+  -- Identify the two bundled pullbacks with the dual maps in the restriction lemma.
+  have h := (f.hom.res S.subtype).dualRestrict_dualMap_invariants φ
+  rw [IntertwiningMap.toLinearMap_res] at h
+  have hφ : (twistedDualMap (χ.comp (QuotientGroup.mk' S)) f).hom φ =
+      f.hom.toLinearMap.dualMap φ := LinearMap.ext (twistedDualMap_hom_apply _ f φ)
+  erw [hφ, h, twistedDualMap_hom_apply χ]
+  exact congrArg ((invariants (W.ρ.comp S.subtype)).dualRestrict φ)
+    (Subtype.ext ((IntertwiningMap.coe_invariantsMap_apply _ x).trans
+      (congrFun (IntertwiningMap.coe_res f.hom S.subtype) x.val)))
 
 /-- For a reflexive representation the restriction map is an isomorphism precisely when
 the coinvariants of its twisted dual are reflexive. -/
