@@ -27,10 +27,13 @@ category, this turns a natural isomorphism `F ≅ G` into an isomorphism between
 * `CategoryTheory.Iso.toNerveHomotopyCategory`: an isomorphism `a ≅ b` in `E` gives an
   isomorphism between the corresponding objects of the homotopy category of `nerve E`.
 * `TauCeti.nerveFunctorCategoryToIhom`: the comparison map `N(C ⥤ D) ⟶ Fun(N C, N D)`.
+* `TauCeti.nerveFunctorCategoryToIhom_app_app_apply`: the formula on arbitrary simplices.
 * `TauCeti.nerveFunctorCategoryToIhom_app_nerveEquiv_symm`: it sends the vertex `F` to the vertex
   classifying `nerveMap F`.
 * `TauCeti.nerveFunctorCategoryToIhom_app_mk₁`: a natural transformation gives the
   edge of its nerve homotopy.
+* `TauCeti.nerveEvaluationAt`: the nerve of evaluation at an object, with its component formula
+  `nerveEvaluationAt_app` and its comparison with `nerveMap` when all universes agree.
 * `TauCeti.nerveFunctorCategoryToIhom_evalAt`: evaluation at a vertex is the nerve of
   evaluation at the corresponding object.
 * `TauCeti.evalAt_app_nerveFunctorCategoryToIhom_app_mk₁`: evaluation at an object gives
@@ -82,7 +85,8 @@ noncomputable def nerveFunctorCategoryToIhom : nerve (C ⥤ D) ⟶ (ihom (nerve 
     { app _ Φ := ↾fun c ↦ c.prod' Φ ⋙ evaluationUncurried C D
       naturality _ _ := rfl }
 
-private lemma comparison_app {m n : SimplexCategoryᵒᵖ} (Φ : (nerve (C ⥤ D)).obj m)
+/-- On a simplex `Φ`, the comparison evaluates the pullback of `Φ` along `f` at `c`. -/
+lemma nerveFunctorCategoryToIhom_app_app_apply {m n : SimplexCategoryᵒᵖ} (Φ : (nerve (C ⥤ D)).obj m)
     (f : m ⟶ n) (c : (nerve C).obj n) :
     ((nerveFunctorCategoryToIhom C D).app m Φ).app n f c =
       c.prod' ((nerve (C ⥤ D)).map f Φ) ⋙ evaluationUncurried C D :=
@@ -95,7 +99,7 @@ lemma nerveFunctorCategoryToIhom_app_nerveEquiv_symm (F : C ⥤ D) :
     (nerveFunctorCategoryToIhom C D).app (Opposite.op ⦋0⦌) (nerveEquiv.symm F) =
       unitHomEquiv _ (Functor.natTransEquiv.symm (nerveMap F)) := by
   refine Functor.functorHom_ext fun n f ↦ ConcreteCategory.hom_ext _ _ fun c ↦
-    (comparison_app _ f c).trans <| CategoryTheory.Functor.ext
+    (nerveFunctorCategoryToIhom_app_app_apply _ f c).trans <| CategoryTheory.Functor.ext
       (F := c.prod' ((nerve (C ⥤ D)).map f (nerveEquiv.symm F)) ⋙ evaluationUncurried C D)
       (G := c ⋙ F) (fun _ ↦ rfl) (fun i j g ↦ ?_)
   -- The simplex of `N(C ⥤ D)` is constant at `F`, so its edges are identities.
@@ -110,7 +114,7 @@ lemma nerveFunctorCategoryToIhom_app_mk₁ {F G : C ⥤ D} (η : F ⟶ G) :
   rw [ihomEdgeEquiv_symm_apply_edge]
   refine Functor.functorHom_ext fun n f ↦ ConcreteCategory.hom_ext _ _ fun c ↦ ?_
   let a := (Δ[1] : SSet.{max u v}).map f (SSet.yonedaEquiv (𝟙 Δ[1]))
-  refine (comparison_app (C := C) (D := D) (m := Opposite.op ⦋1⦌)
+  refine (nerveFunctorCategoryToIhom_app_app_apply (C := C) (D := D) (m := Opposite.op ⦋1⦌)
     (ComposableArrows.mk₁ η) f c).trans ?_
   -- The Yoneda image of the curried homotopy evaluates at f by applying the
   -- cylinder map to c and the pullback a of the identity simplex.
@@ -125,15 +129,31 @@ lemma nerveFunctorCategoryToIhom_app_mk₁ {F G : C ⥤ D} (η : F ⟶ G) :
       simp only [eqToHom_refl, Category.id_comp, Category.comp_id]
       exact (t.map g).naturality (c.map g))
 
+/-- The nerve of evaluation at `x`, defined degreewise so that the object universes of
+`C ⥤ D` and `D` may differ. -/
+def nerveEvaluationAt (x : C) : nerve (C ⥤ D) ⟶ nerve D where
+  app n := ↾fun Φ ↦ (((evaluation C D).obj x).mapComposableArrows n.unop.len).obj Φ
+  naturality _ _ _ := rfl
+
+/-- Evaluation at `x` applies the evaluation functor to the string of composable arrows. -/
+lemma nerveEvaluationAt_app (x : C) {n : SimplexCategoryᵒᵖ} (Φ : (nerve (C ⥤ D)).obj n) :
+    (nerveEvaluationAt (D := D) x).app n Φ =
+      (((evaluation C D).obj x).mapComposableArrows n.unop.len).obj Φ :=
+  (rfl)
+
+/-- When the object and morphism universes agree, evaluation on nerves is Mathlib's
+`nerveMap`. -/
+lemma nerveEvaluationAt_eq_nerveMap {C' D' : Type u} [Category.{u} C'] [Category.{u} D']
+    (x : C') :
+    nerveEvaluationAt (D := D') x = nerveMap ((evaluation C' D').obj x) :=
+  (rfl)
+
 /-- Evaluation at the vertex corresponding to `x` agrees in every degree with the nerve
 of the evaluation functor at `x`. -/
 @[reassoc (attr := simp)]
 lemma nerveFunctorCategoryToIhom_evalAt (x : C) :
     nerveFunctorCategoryToIhom C D ≫ evalAt (nerveEquiv.symm x) (nerve D) =
-      { app n := ↾fun Φ ↦ (((evaluation C D).obj x).mapComposableArrows n.unop.len).obj Φ
-        naturality _ _ _ := rfl } := by
-  -- The object types of C ⥤ D and D can live in different universes.
-  -- Use the component formula of nerveMap directly to retain this generality.
+      nerveEvaluationAt x := by
   refine (congrArg (fun k : (ihom (nerve C)).obj (nerve D) ⟶ nerve D ↦
     nerveFunctorCategoryToIhom C D ≫ k)
     (evalAt_eq (K := nerve C) (nerveEquiv.symm x) (nerve D))).trans ?_
@@ -141,6 +161,7 @@ lemma nerveFunctorCategoryToIhom_evalAt (x : C) :
   funext n
   apply ConcreteCategory.hom_ext
   intro Φ
+  rw [nerveEvaluationAt_app]
   -- Evaluation uses the identity of n and the constant simplex at x.
   refine CategoryTheory.Functor.ext (fun _ ↦ rfl) (fun i j g ↦ ?_)
   -- The first factor sends g to the identity of x.
@@ -167,14 +188,8 @@ lemma evalAt_app_nerveFunctorCategoryToIhom_app_mk₁ {F G : C ⥤ D} (η : F �
   have happ := congrArg (fun k ↦ k a) (NatTrans.comp_app f g n)
   have heval := congrArg (fun (k : nerve (C ⥤ D) ⟶ nerve D) ↦ k.app n a)
     (nerveFunctorCategoryToIhom_evalAt (D := D) x)
-  refine hcomp.symm.trans (happ.symm.trans (heval.trans ?_))
-  -- The displayed natural transformation applies the evaluation functor to the string.
-  -- Its endpoints are definitionally F.obj x and G.obj x, so both transports are reflexive.
-  refine ComposableArrows.ext₁ ?_ ?_ ?_
-  · rfl
-  · rfl
-  -- The arrow of the evaluated mk₁ string reduces to η.app x. The arrow of edgeMk
-  -- is η.app x followed by the identity. Both eqToHom terms are identities.
-  exact ((Category.id_comp (η.app x ≫ 𝟙 _)).trans (Category.comp_id _)).symm
+  have hmap := nerveEvaluationAt_app (D := D) (n := n) x a
+  exact hcomp.symm.trans (happ.symm.trans (heval.trans
+    (hmap.trans (((evaluation C D).obj x).mapComposableArrows_obj_mk₁ η))))
 
 end TauCeti
