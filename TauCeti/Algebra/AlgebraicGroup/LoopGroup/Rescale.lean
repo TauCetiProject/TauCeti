@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Basic
 public import Mathlib.RingTheory.PowerSeries.Substitution
 import TauCeti.Algebra.AlgebraicGroup.Connected.BaseChange
 import TauCeti.RingTheory.Idempotents.Connected.Polynomial
+import TauCeti.RingTheory.PowerSeries.Rescale
 
 /-!
 # Rescaling positive loops
@@ -97,16 +98,15 @@ theorem positiveLoopRescale_mul (c d : R) :
 theorem positiveLoopRescale_constantPositiveLoop (c : R) (g : WithConv (H →ₐ[k] R)) :
     positiveLoopRescale k H R c (constantPositiveLoop k H R g) =
       constantPositiveLoop k H R g := by
-  ext h n
-  rw [ofConv_positiveLoopRescale_apply, ofConv_constantPositiveLoop_apply, coeff_rescale, coeff_C]
-  split_ifs with hn <;> simp [hn]
+  ext h : 2
+  rw [ofConv_positiveLoopRescale_apply, ofConv_constantPositiveLoop_apply, rescale_C]
 
 /-- Rescaling does not change the value of a loop at `t = 0`. -/
 @[simp]
 theorem positiveLoopEvalZero_positiveLoopRescale (c : R) (g : WithConv (H →ₐ[k] R⟦X⟧)) :
     positiveLoopEvalZero k H R (positiveLoopRescale k H R c g) = positiveLoopEvalZero k H R g := by
   ext h
-  simp [← coeff_zero_eq_constantCoeff_apply, -coeff_zero_eq_constantCoeff]
+  simp
 
 /-- **Naturality of rescaling in `R`.** A map `φ : R →ₐ[k] S` takes `g(c t)` to the rescaling by
 `φ c` of the image of `g`. -/

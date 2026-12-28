@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Subfunctor.OfSection
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.ConstantPoint
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Subfunctor
 public import TauCeti.Algebra.Category.CommAlgCat.CutsOutLocus
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Separated
@@ -30,9 +31,8 @@ open (`TauCeti.FunctorOfPoints.IsClosedSubfunctor.isOpenSubfunctor_of_mem_iff`).
 
 ## Main definitions
 
-* `TauCeti.FunctorOfPoints.constPt z A`: the image in `F(A)` of `z ∈ F(k)` under `k → A`.
-* `TauCeti.FunctorOfPoints.ComesFromPoints s A x`: the point `x ∈ F(A)` is the image of a point
-  of `s`.
+* `TauCeti.FunctorOfPoints.ComesFromPoints s A x`: the point `x ∈ F(A)` is the image
+  `TauCeti.FunctorOfPoints.constPt z A` of a point `z` of `s`.
 * `TauCeti.FunctorOfPoints.offPoints s`: the points none of whose values in fields comes from `s`.
 
 ## Main results
@@ -68,38 +68,6 @@ open _root_.CommAlgCat
 
 variable {k : Type u} [CommRing k] {F : (CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type u}
 
-/-- The *constant point* of `F` with values in a `k`-algebra `A` given by `z ∈ F(k)`: the image of
-`z` under the structure map `k → A`. -/
-def constPt (z : F.obj (op (op (of k k)))) (A : CommAlgCat.{u} k) : F.obj (op (op A)) :=
-  F.map (ofHom (Algebra.ofId k A)).op.op z
-
-/-- The defining formula of `TauCeti.FunctorOfPoints.constPt`. -/
-lemma constPt_def (z : F.obj (op (op (of k k)))) (A : CommAlgCat.{u} k) :
-    constPt z A = F.map (ofHom (Algebra.ofId k A)).op.op z :=
-  (rfl)
-
-/-- Maps of `k`-algebras carry constant points to constant points. -/
-@[simp]
-lemma map_constPt (z : F.obj (op (op (of k k)))) {A B : CommAlgCat.{u} k} (φ : A ⟶ B) :
-    F.map φ.op.op (constPt z A) = constPt z B := by
-  rw [constPt, constPt, ← Functor.map_comp_apply, ← op_comp, ← op_comp]
-  have h : ofHom (Algebra.ofId k A) ≫ φ = ofHom (Algebra.ofId k B) :=
-    CommAlgCat.hom_ext (Algebra.comp_ofId _ _ φ.hom)
-  rw [h]
-
-/-- The constant point with values in `k` given by `z` is `z`. -/
-@[simp]
-lemma constPt_self (z : F.obj (op (op (of k k)))) : constPt z (of k k) = z := by
-  have h : ofHom (Algebra.ofId k k) = 𝟙 (of k k) := CommAlgCat.hom_ext Algebra.ofId_self
-  rw [constPt, h, op_id, op_id, Functor.map_id_apply]
-
-/-- Morphisms of presheaves carry constant points to constant points. -/
-@[simp]
-lemma app_constPt {G : (CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type u} (p : F ⟶ G)
-    (z : F.obj (op (op (of k k)))) (A : CommAlgCat.{u} k) :
-    p.app _ (constPt z A) = constPt (p.app _ z) A :=
-  NatTrans.naturality_apply p _ z
-
 /-- A point `x ∈ F(A)` *comes from* a set `s` of rational points if it is the image of a point of
 `s` under `k → A`. -/
 def ComesFromPoints (s : Set (F.obj (op (op (of k k))))) (A : CommAlgCat.{u} k)
@@ -129,7 +97,7 @@ lemma comesFromPoints_singleton_iff {z : F.obj (op (op (of k k)))} {A : CommAlgC
 lemma mem_ofSection_obj_iff {z : F.obj (op (op (of k k)))} {A : CommAlgCat.{u} k}
     {x : F.obj (op (op A))} :
     x ∈ (Subfunctor.ofSection z).obj (op (op A)) ↔ constPt z A = x := by
-  refine ⟨?_, fun h ↦ ⟨_, h⟩⟩
+  refine ⟨?_, fun h ↦ ⟨_, (constPt_def z A).symm.trans h⟩⟩
   rintro ⟨f, rfl⟩
   simpa using (map_constPt z f.unop.unop).symm
 
