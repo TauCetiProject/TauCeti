@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.SimplicialObject.ReducedHomology
 public import TauCeti.AlgebraicTopology.SimplicialSet.WeaklyContractible
 import Mathlib.AlgebraicTopology.SimplicialObject.ChainHomotopy
+import TauCeti.Algebra.Category.ModuleCat.Adjunctions
 import TauCeti.AlgebraicTopology.SimplicialObject.Homotopy
 import TauCeti.AlgebraicTopology.SimplicialSet.KanComplex.SimplicialGroup.Basic
 
@@ -48,19 +49,29 @@ theorem isZero_reducedHomology_of_isWeaklyContractible (X : SimplicialObject Poi
   obtain ⟨z, ⟨H⟩⟩ := SSet.IsWeaklyContractible.exists_homotopy_const f
   let H' := ((H.toSimplicialObjectHomotopy.whiskerRight (free k)).postcomp
     (Functor.whiskerLeft M (adj k).counit)).precomp (Functor.whiskerLeft X (reducedFreeToFree k))
-  have hcounit {m : SimplexCategoryᵒᵖ}
-      (φ : (forget Pointed).obj (X.obj m) ⟶ (forget (ModuleCat k)).obj (M.obj m)) (x : X.obj m) :
-      ((reducedFreeToFree k).app (X.obj m) ≫ (free k).map φ ≫ (adj k).counit.app (M.obj m)).hom
-        (reducedFreeMk x) = (φ x - φ (X.obj m).point : M.obj m) := by
-    rw [free_map_comp_adj_counit_app, reducedFreeToFree_app_comp_freeDesc_mk]
+  have key (g : X ⋙ forget Pointed ⟶ M ⋙ forget (ModuleCat k)) {m : SimplexCategoryᵒᵖ}
+      (x : X.obj m) :
+      ((Functor.whiskerLeft X (reducedFreeToFree k) ≫
+        ((whiskering _ _).obj (free k)).map g ≫ Functor.whiskerLeft M (adj k).counit).app m).hom
+          (reducedFreeMk x) = (g.app m x - g.app m (X.obj m).point : M.obj m) := by
+    rw [NatTrans.comp_app, NatTrans.comp_app, Functor.whiskerLeft_app, Functor.whiskerLeft_app]
+    -- The components of `((whiskering _ _).obj (free k)).map g` are the maps `(free k).map (g.app m)`
+    -- by definition.
+    exact (congrArg (fun q ↦ ((reducedFreeToFree k).app (X.obj m) ≫ q).hom (reducedFreeMk x))
+      (free_map_comp_adj_counit_app (g.app m))).trans
+        (reducedFreeToFree_app_comp_freeDesc_mk (g.app m) x)
+  have hconst {m : SimplexCategoryᵒᵖ} (x y : X.obj m) :
+      (SSet.const z : X ⋙ forget Pointed ⟶ M ⋙ forget (ModuleCat k)).app m x =
+        (SSet.const z : X ⋙ forget Pointed ⟶ M ⋙ forget (ModuleCat k)).app m y := rfl
+  have hf {m : SimplexCategoryᵒᵖ} (x : X.obj m) : f.app m x = reducedFreeMk x := rfl
   have h := ((H'.congrLeft (f' := 0) ?_).congrRight (g' := 𝟙 M) ?_).map_homology_eq n
   · rw [Functor.map_zero, Functor.map_zero, Functor.map_id, Functor.map_id] at h
     exact (IsZero.iff_id_eq_zero _).2 h.symm
-  · refine NatTrans.ext (funext fun m ↦ ?_)
-    refine reducedFree_hom_ext fun x ↦ (hcounit _ x).trans ?_
-    exact sub_self _
-  · refine NatTrans.ext (funext fun m ↦ ?_)
-    refine reducedFree_hom_ext fun x ↦ (hcounit _ x).trans ?_
-    exact (congrArg _ (reducedFreeMk_point (R := k))).trans (sub_zero _)
+  · refine NatTrans.ext (funext fun m ↦ reducedFree_hom_ext fun x ↦ (key _ x).trans ?_)
+    rw [hconst x (X.obj m).point, sub_self, NatTrans.app_zero, ModuleCat.hom_zero,
+      LinearMap.zero_apply]
+  · refine NatTrans.ext (funext fun m ↦ reducedFree_hom_ext fun x ↦ (key _ x).trans ?_)
+    rw [hf, hf, reducedFreeMk_point, sub_zero, NatTrans.id_app]
+    exact (ModuleCat.id_apply _ _).symm
 
 end CategoryTheory.SimplicialObject

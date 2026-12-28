@@ -182,6 +182,11 @@ lemma exists_eq_map_X {L : List (CoordinateAxesMonoid ι)} (h : ∀ u ∈ L, IsS
     exact fun u hu ↦ ((h u hu).resolve_left (h₁ u hu)).imp fun _ ↦ Eq.symm
   exact this.imp fun _ ↦ Eq.symm
 
+/-- The word of the list of entries of a tuple is the word of the tuple. -/
+lemma entriesWord_ofFn {n : ℕ} (x : Fin n → CoordinateAxesMonoid ι) :
+    entriesWord (List.ofFn x) = tupleWord x := by
+  rw [tupleWord_def, entriesWord, List.flatMap_def, List.map_ofFn, Function.comp_def]
+
 /-- An entry `1` does not contribute to the word. -/
 lemma entriesWord_one_cons (L : List (CoordinateAxesMonoid ι)) :
     entriesWord (1 :: L) = entriesWord L := by
@@ -783,7 +788,7 @@ lemma exists_isEntries_of_notMem {z : (wordSSet ω) _⦋n⦌} (hz : z ∉ (point
   obtain ⟨x, hx, hω, hzx⟩ := exists_isTuple_tupleWord_eq_of_ne_point
     (SimplicialObject.mem_ofSimplex_point_obj_iff.not.1 hz)
   refine ⟨_, List.forall_mem_ofFn_iff.2 hx, ?_, x, hzx, rfl⟩
-  rw [← hω, tupleWord_def, entriesWord, List.flatMap_def, List.map_ofFn, Function.comp_def]
+  rw [← hω, entriesWord_ofFn]
 
 /-- A simplex given by a list of nonzero elements is not the basepoint. -/
 lemma IsEntries.notMem {z : (wordSSet ω) _⦋n⦌} {L : List (CoordinateAxesMonoid ι)}
@@ -812,7 +817,7 @@ lemma exists_isEntries_full : ∃ z : (wordSSet ω) _⦋c.dim + 1⦌, IsEntries 
     rw [← List.ofFn_congr hl, List.ofFn_get]
   obtain ⟨z, hz⟩ := exists_isTuple_of_coe_tupleWord_eq (ω := ω)
     (x := fun i : Fin (c.dim + 2) ↦ c.full.get (i.cast hl.symm)) (by
-      rw [tupleWord_def, ← Function.comp_def (fun u ↦ (word u).toList), ← List.map_ofFn, hx]
+      rw [← entriesWord_ofFn, hx]
       exact c.word_eq)
   exact ⟨z, _, hz, hx⟩
 

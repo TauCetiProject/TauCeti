@@ -17,7 +17,9 @@ monoid of the coordinate axes (`TauCeti.CoordinateAxesMonoid.wordPart`) consists
 and the tuples of nonzero elements with cyclic word `ω`. This file gives `B(ω)` in the operator
 presentation and describes its simplices by the words of tuples. The operators on tuples are
 described in `TauCeti/AlgebraicTopology/CyclicObject/Bar/Simplices.lean`, by the relation
-`TauCeti.reducedCyclicBar.IsTuple z x` that the simplex `z` is given by the tuple `x`.
+`TauCeti.reducedCyclicBar.IsTuple z x` that the simplex `z` is given by the tuple `x`. As explained
+there, the simplices of `wordPartCyclic ω` are those of `wordPart ω` up to unfolding, and the lemmas
+below pass from the second to the first.
 
 ## Main definitions
 
@@ -66,15 +68,16 @@ variable {ω : Cycle ι} {n : ℕ}
 lemma exists_isTuple_of_coe_tupleWord_eq {x : Fin (n + 1) → CoordinateAxesMonoid ι}
     (hx : (tupleWord x : Cycle ι) = ω) :
     ∃ z : (wordPartCyclic ω).toSimplicial _⦋n⦌, IsTuple z x :=
-  exists_isTuple_of_sum_eq _ (by rw [toList_sum_ofFn_word, hx])
+  ((mk_mem_range_wordPartι_iff (a := .mk n)).2 (.inr hx)).imp fun _ ↦ isTuple_iff.2
 
 /-- Every simplex of `B(ω)` other than the basepoint is given by a tuple of nonzero elements with
 cyclic word `ω`. -/
 lemma exists_isTuple_tupleWord_eq_of_ne_point {z : (wordPartCyclic ω).toSimplicial _⦋n⦌}
     (hz : z ≠ ((wordPartCyclic ω).toSimplicial _⦋n⦌).point) :
     ∃ x : Fin (n + 1) → CoordinateAxesMonoid ι,
-      (∀ i, x i ≠ 0) ∧ (tupleWord x : Cycle ι) = ω ∧ IsTuple z x := by
-  simpa only [toList_sum_ofFn_word] using exists_isTuple_of_ne_point hz
+      (∀ i, x i ≠ 0) ∧ (tupleWord x : Cycle ι) = ω ∧ IsTuple z x :=
+  (exists_wordPartι_app_eq_mk_of_ne_point (a := .mk n) hz).imp fun _ ↦
+    And.imp_right (And.imp_right isTuple_iff.2)
 
 /-- If `ω` has length `n + 1` and no cyclic repetitions, then every simplex of `B(ω)` of degree `n`
 other than the basepoint is given by a tuple of coordinates. -/

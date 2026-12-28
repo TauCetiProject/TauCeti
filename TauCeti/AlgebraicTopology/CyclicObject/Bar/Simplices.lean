@@ -18,8 +18,11 @@ Let `P` be a monoid with zero. The part of trace weight `l` of the reduced cycli
 nonzero elements of trace weight `l`. This file gives it in the operator presentation and describes
 the faces, the degeneracies, the cyclic operator and the nondegenerate simplices on tuples.
 
-The lemmas on the relation `IsTuple` pass from the functor on the cyclic category to its operator
-presentation, by the formulas `ConnesCyclicObject.toCyclicObject_obj_t_asHom`,
+The simplices and the basepoints of the operator presentation are those of the functor
+`traceWeightPart` on the cyclic category, up to unfolding. The relation `IsTuple` is stated with
+this, and the existence lemmas for `IsTuple` are proved from the results on `traceWeightPart` in the
+same way. For the operators, the lemmas pass from the functor to its operator presentation by the
+formulas `ConnesCyclicObject.toCyclicObject_obj_t_asHom`,
 `ConnesCyclicObject.toCyclicObject_obj_toSimplicial_δ` and
 `ConnesCyclicObject.toCyclicObject_obj_toSimplicial_σ` for the operators.
 
