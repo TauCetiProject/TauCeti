@@ -18,8 +18,8 @@ For each linear retraction onto a subspace `D` of the matrix algebra,
 take the projected determinant of scaled conjugation. The points where
 all these tests converge along the backward orbit form an algebraic set.
 If `ρ s` preserves `D`, this set is stable under right multiplication by
-elements that preserve `D`. On the forward contraction group the test
-detects exactly those elements.
+elements whose images preserve `D`. If `ρ` is also continuous, the test
+detects exactly those elements on the forward contraction group.
 
 The construction uses the degree bound for `LinearMap.blockDet` applied to
 `detConjLinear`. It gives the algebraic set used in the opposite subgroup
@@ -30,66 +30,51 @@ unipotent groups over local fields on homogeneous spaces*, Invent. Math. 116
 
 public section
 
-open Filter LinearMap Matrix Set Topology
+open Filter LinearMap Matrix Set TauCeti Topology
 open ContinuousMulEquiv (contractingSubgroup)
 open TauCeti.ContinuousAut (conj)
 
-namespace TauCeti
-
-variable {G ι K : Type*} [Fintype ι] [DecidableEq ι]
+variable {G ι K : Type*} [Group G] [Fintype ι] [DecidableEq ι]
 
 section Ring
 
-variable [CommRing K]
-
-private theorem blockDet_mem_matrixCoordinates [MulOne G] (ρ : G →* GeneralLinearGroup ι K)
-    {D : Submodule K (Matrix ι ι K)} (π : Matrix ι ι K →ₗ[K] D) :
-    (fun g ↦ blockDet π (detConjLinear (ρ g))) ∈
-      polynomialsDegLEVia (matrixCoordinates ρ) (determinantTestDegree ι) := by
-  rw [← Nat.mul_one (determinantTestDegree ι)]
-  refine comp_mem_polynomialsDegLEVia
-    (InvariantDeterminants.blockDet_detConjLinear_mem_polynomialsDegLEVia π) ρ ?_
-  intro i
-  simpa only [matrixCoordinates_def] using
-    coord_mem_polynomialsDegLEVia (c := matrixCoordinates ρ) i
-
-variable [Group G] [TopologicalSpace K] {ρ : G →* GeneralLinearGroup ι K}
+variable [CommRing K] [TopologicalSpace K] {ρ : G →* GeneralLinearGroup ι K}
   {s x : G} {D : Submodule K (Matrix ι ι K)}
 
 /-- The points where all projected determinants converge along backward conjugation. -/
-noncomputable def determinantLimits (ρ : G →* GeneralLinearGroup ι K) (s : G)
+noncomputable def MonoidHom.determinantLimits (ρ : G →* GeneralLinearGroup ι K) (s : G)
     (D : Submodule K (Matrix ι ι K)) : Set G :=
   ⋂ π : Matrix ι ι K →ₗ[K] D, ⋂ (_ : π.comp D.subtype = LinearMap.id),
     backwardLimits s (fun g ↦ blockDet π (detConjLinear (ρ g)))
 
-theorem determinantLimits_def (ρ : G →* GeneralLinearGroup ι K) (s : G)
+theorem MonoidHom.determinantLimits_def (ρ : G →* GeneralLinearGroup ι K) (s : G)
     (D : Submodule K (Matrix ι ι K)) :
-    determinantLimits ρ s D =
+    ρ.determinantLimits s D =
       ⋂ π : Matrix ι ι K →ₗ[K] D, ⋂ (_ : π.comp D.subtype = LinearMap.id),
         backwardLimits s (fun g ↦ blockDet π (detConjLinear (ρ g))) := (rfl)
 
-theorem mem_determinantLimits_iff :
-    x ∈ determinantLimits ρ s D ↔ ∀ π : Matrix ι ι K →ₗ[K] D, π.comp D.subtype = LinearMap.id →
+theorem TauCeti.mem_determinantLimits_iff :
+    x ∈ ρ.determinantLimits s D ↔ ∀ π : Matrix ι ι K →ₗ[K] D, π.comp D.subtype = LinearMap.id →
       x ∈ backwardLimits s (fun g ↦ blockDet π (detConjLinear (ρ g))) := by
-  simp only [determinantLimits_def, mem_iInter]
+  simp only [MonoidHom.determinantLimits_def, mem_iInter]
 
-@[simp] theorem one_mem_determinantLimits (ρ : G →* GeneralLinearGroup ι K) (s : G)
-    (D : Submodule K (Matrix ι ι K)) : 1 ∈ determinantLimits ρ s D :=
+@[simp] theorem MonoidHom.one_mem_determinantLimits (ρ : G →* GeneralLinearGroup ι K) (s : G)
+    (D : Submodule K (Matrix ι ι K)) : 1 ∈ ρ.determinantLimits s D :=
   mem_determinantLimits_iff.mpr fun _ _ ↦ one_mem_backwardLimits _ _
 
 /-- A matrix limit of the backward orbit suffices for every projected determinant test. -/
-theorem mem_determinantLimits_of_tendsto [IsTopologicalRing K] {z : Matrix ι ι K}
+theorem Filter.Tendsto.mem_determinantLimits [IsTopologicalRing K] {z : Matrix ι ι K}
     (hz : Tendsto (fun n : ℕ ↦ (ρ ((s ^ n)⁻¹ * x * s ^ n)).val) atTop (𝓝 z)) :
-    x ∈ determinantLimits ρ s D :=
+    x ∈ ρ.determinantLimits s D :=
   mem_determinantLimits_iff.mpr fun π _ ↦
-    mem_backwardLimits_of_tendsto (blockDet_mem_matrixCoordinates ρ π) hz
+    mem_backwardLimits_of_tendsto (ρ.blockDet_mem_matrixCoordinates π) hz
 
 /-- Right multiplication by a stabilizer element preserves the limit tests
 when the conjugating element also stabilizes the subspace. -/
-theorem mul_mem_determinantLimits [SeparatelyContinuousMul K]
+theorem TauCeti.mul_mem_determinantLimits [SeparatelyContinuousMul K]
     (hs : ρ s ∈ D.conjStabilizer) {b k : G}
-    (hb : b ∈ determinantLimits ρ s D) (hk : ρ k ∈ D.conjStabilizer) :
-    b * k ∈ determinantLimits ρ s D := by
+    (hb : b ∈ ρ.determinantLimits s D) (hk : ρ k ∈ D.conjStabilizer) :
+    b * k ∈ ρ.determinantLimits s D := by
   refine mem_determinantLimits_iff.mpr fun π hπ ↦ mem_backwardLimits_iff.mpr ?_
   have hm {g : GeneralLinearGroup ι K} (hg : g ∈ D.conjStabilizer) :
       ∀ x ∈ D, detConjLinear g x ∈ D :=
@@ -104,28 +89,28 @@ theorem mul_mem_determinantLimits [SeparatelyContinuousMul K]
 
 end Ring
 
-variable [Group G] [Field K] [TopologicalSpace K] {ρ : G →* GeneralLinearGroup ι K}
+variable [Field K] [TopologicalSpace K] {ρ : G →* GeneralLinearGroup ι K}
   {s : G} {D : Submodule K (Matrix ι ι K)}
 
 /-- The simultaneous determinant test is algebraic in matrix coordinates. -/
-theorem isAlgebraicSet_determinantLimits [ContinuousAdd K] [ContinuousConstSMul K K]
+theorem MonoidHom.isAlgebraicSet_determinantLimits [ContinuousAdd K] [ContinuousConstSMul K K]
     (ρ : G →* GeneralLinearGroup ι K) (s : G) (D : Submodule K (Matrix ι ι K)) :
-    IsAlgebraicSet (matrixCoordinates ρ) (determinantLimits ρ s D) := by
-  rw [determinantLimits_def]
+    IsAlgebraicSet (matrixCoordinates ρ) (ρ.determinantLimits s D) := by
+  rw [ρ.determinantLimits_def]
   exact isAlgebraicSet_iInter fun π ↦ isAlgebraicSet_iInter fun _ ↦
-    isAlgebraicSet_backwardLimits (blockDet_mem_matrixCoordinates ρ π) s
+    isAlgebraicSet_backwardLimits (ρ.blockDet_mem_matrixCoordinates π) s
 
 variable [IsTopologicalRing K] [T2Space K] [TopologicalSpace G] [IsTopologicalGroup G]
 
-/-- A contracting element that passes the tests preserves the subspace.
-The conjugating element need not preserve it. -/
-theorem mem_conjStabilizer_of_mem_determinantLimits (hρ : Continuous ρ) {w : G}
-    (hw : w ∈ contractingSubgroup (conj s)) (h : w ∈ determinantLimits ρ s D) :
+/-- For a continuous representation `ρ`, the image of a contracting element
+that passes the tests preserves `D`. The matrix `ρ s` need not preserve `D`. -/
+theorem Continuous.mem_conjStabilizer_of_mem_determinantLimits (hρ : Continuous ρ) {w : G}
+    (hw : w ∈ contractingSubgroup (conj s)) (h : w ∈ ρ.determinantLimits s D) :
     ρ w ∈ D.conjStabilizer := by
   have hm : ∀ x ∈ D, detConjLinear (ρ w) x ∈ D := by
     apply mapsTo_of_forall_blockDet_ne_zero
     intro π hπ
-    have hf := blockDet_mem_matrixCoordinates ρ π
+    have hf := ρ.blockDet_mem_matrixCoordinates π
     obtain ⟨p, _, hp⟩ := mem_polynomialsDegLEVia_iff.mp hf
     have hc : Continuous (fun g ↦ blockDet π (detConjLinear (ρ g))) :=
       ((MvPolynomial.continuous_eval p).comp (continuous_matrixCoordinates hρ)).congr fun x ↦ hp x
@@ -138,18 +123,17 @@ theorem mem_conjStabilizer_of_mem_determinantLimits (hρ : Continuous ρ) {w : G
   rw [← Units.conjLinear_eq_smul K]
   exact detConjLinear_mem_iff.mp (hm x hx)
 
-/-- On the contraction group, convergence of all projected determinants
-is equivalent to preservation of the subspace by conjugation. -/
-theorem contracting_inter_determinantLimits (hρ : Continuous ρ) (hs : ρ s ∈ D.conjStabilizer) :
-    (contractingSubgroup (conj s) : Set G) ∩ determinantLimits ρ s D =
+/-- Suppose `ρ` is continuous and `ρ s` preserves `D`. On the contraction group,
+all projected determinants converge exactly when the image preserves `D` by conjugation. -/
+theorem Continuous.contracting_inter_determinantLimits (hρ : Continuous ρ)
+    (hs : ρ s ∈ D.conjStabilizer) :
+    (contractingSubgroup (conj s) : Set G) ∩ ρ.determinantLimits s D =
       (contractingSubgroup (conj s) : Set G) ∩ ρ ⁻¹' (D.conjStabilizer : Set _) := by
   ext w
   constructor
   · rintro ⟨hw, h⟩
-    exact ⟨hw, mem_conjStabilizer_of_mem_determinantLimits hρ hw h⟩
+    exact ⟨hw, hρ.mem_conjStabilizer_of_mem_determinantLimits hw h⟩
   · rintro ⟨hw, hk⟩
     refine ⟨hw, ?_⟩
     simpa only [one_mul] using
-      mul_mem_determinantLimits hs (one_mem_determinantLimits ρ s D) (k := w) hk
-
-end TauCeti
+      mul_mem_determinantLimits hs (ρ.one_mem_determinantLimits s D) (k := w) hk

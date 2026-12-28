@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Topology.Algebra.Group.BackwardLimits
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.ContractingSubgroup
 public import TauCeti.Topology.Algebra.Group.MatrixCoordinates
 import TauCeti.Dynamics.OrbitLimits
@@ -34,26 +35,8 @@ open TauCeti.ContinuousAut (conj)
 
 namespace TauCeti
 
-variable {G K ι : Type*} [Group G] [TopologicalSpace K] {s x : G} {f : G → K}
-
-/-- The points where `f` converges along the backward conjugation orbit of `s`. -/
-def backwardLimits (s : G) (f : G → K) : Set G :=
-  {x | ∃ a, Tendsto (fun n : ℕ ↦ f ((s ^ n)⁻¹ * x * s ^ n)) atTop (𝓝 a)}
-
-theorem backwardLimits_def (s : G) (f : G → K) :
-    backwardLimits s f =
-      {x | ∃ a, Tendsto (fun n : ℕ ↦ f ((s ^ n)⁻¹ * x * s ^ n)) atTop (𝓝 a)} := (rfl)
-
-theorem mem_backwardLimits_iff :
-    x ∈ backwardLimits s f ↔
-      ∃ a, Tendsto (fun n : ℕ ↦ f ((s ^ n)⁻¹ * x * s ^ n)) atTop (𝓝 a) := Iff.rfl
-
-@[simp] theorem one_mem_backwardLimits (s : G) (f : G → K) : 1 ∈ backwardLimits s f := by
-  refine mem_backwardLimits_iff.mpr ⟨f 1, ?_⟩
-  simp only [mul_one, inv_mul_cancel]
-  exact tendsto_const_nhds
-
-variable [Fintype ι] [DecidableEq ι] {d : ℕ}
+variable {G K ι : Type*} [Group G] [TopologicalSpace K] [Fintype ι] [DecidableEq ι]
+  {s x : G} {f : G → K} {d : ℕ}
 
 /-- Convergence of the matrix entries along the backward orbit implies
 convergence of every polynomial test. The proof does not need an inverse of the limit. -/
@@ -63,10 +46,8 @@ theorem mem_backwardLimits_of_tendsto [CommSemiring K] [IsTopologicalSemiring K]
     x ∈ backwardLimits s f := by
   let u (n : ℕ) := (s ^ n)⁻¹ * x * s ^ n
   have ht : Tendsto (matrixCoordinates ρ ∘ u) atTop (𝓝 (Function.uncurry z)) := by
-    rw [tendsto_pi_nhds]
-    rintro ⟨i, j⟩
-    simp only [Function.comp_apply, matrixCoordinates_apply]
-    exact (continuous_id.matrix_elem i j).continuousAt.tendsto.comp hz
+    simp only [Function.comp_def, matrixCoordinates_def]
+    exact ((Homeomorph.piCurry.symm : Matrix ι ι K ≃ₜ (ι × ι → K)).continuous.tendsto z).comp hz
   obtain ⟨p, _, hp⟩ := mem_polynomialsDegLEVia_iff.mp hf
   exact mem_backwardLimits_iff.mpr ⟨_, ((MvPolynomial.continuous_eval p).continuousAt.tendsto.comp
     ht).congr' (Eventually.of_forall fun n ↦ hp (u n))⟩
@@ -82,17 +63,18 @@ theorem isAlgebraicSet_backwardLimits [ContinuousAdd K] [ContinuousConstSMul K K
   apply mem_backwardLimits_iff.mpr
   apply (Filter.tendsto_iff_forall_eval_eq_zero_of_mem_polynomialsDegLEVia atTop
     (fun n : ℕ ↦ translate_mem_polynomialsDegLEVia hf (s ^ n)⁻¹ (s ^ n)) x).mpr
-  exact fun p _ hp ↦ hx p hp
+  exact fun p _ hp ↦ hx p fun y hy ↦ hp y (mem_backwardLimits_iff.mp hy)
 
-/-- A polynomial test that converges on the backward orbit of a contracting
-element takes the same value there as at the identity. -/
+/-- Suppose a polynomial test is continuous at the identity and converges on the
+backward orbit of a contracting element. Its value at that element equals its
+value at the identity. -/
 theorem eq_apply_one_of_mem_backwardLimits [IsTopologicalRing K] [T2Space K]
     [TopologicalSpace G] [IsTopologicalGroup G]
     (hf : f ∈ polynomialsDegLEVia (matrixCoordinates ρ) d) (hc : ContinuousAt f 1)
     (hx : x ∈ contractingSubgroup (conj s)) (hl : x ∈ backwardLimits s f) : f x = f 1 := by
   have hi : Function.LeftInverse (conj s⁻¹) (conj s) := by
-    intro g
-    simp [ContinuousAut.conj_apply, mul_assoc]
+    rw [map_inv]
+    exact (conj s).symm_apply_apply
   have he (n : ℕ) (y : G) : (conj s⁻¹)^[n] y = (s ^ n)⁻¹ * y * s ^ n := by
     rw [ContinuousAut.iterate_conj, inv_pow, inv_inv]
   obtain ⟨a, ha⟩ := mem_backwardLimits_iff.mp hl
