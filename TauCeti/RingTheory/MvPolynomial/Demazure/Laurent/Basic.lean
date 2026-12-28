@@ -52,6 +52,8 @@ the group algebra of `ℤ^n ⋊ S_n`, acting through the lattice-permutation rep
   the Laurent operators extend the polynomial ones.
 * `TauCeti.LaurentRing.demazure_eq_iff`, `TauCeti.LaurentRing.demazureLusztig_eq_iff`: the
   cleared-denominator characterizations.
+* `TauCeti.LaurentRing.sub_mul_aeval_demazureLusztig`: the value of a Demazure–Lusztig image at a
+  point, in terms of the values at that point and at its transpose.
 * `TauCeti.LaurentRing.demazure_mul`: the twisted Leibniz rule.
 * `TauCeti.LaurentRing.demazureLusztig_sq`, `TauCeti.LaurentRing.demazureLusztig_braid`,
   `TauCeti.LaurentRing.demazureLusztig_comm`: the finite Hecke relations, and their adjacent
@@ -267,6 +269,17 @@ theorem X_sub_X_mul_demazureLusztig (t : R) (h : i ≠ j) (f : LaurentRing R σ)
       (algebraMap R (LaurentRing R σ) t * X i - X j) * (rename (Equiv.swap i j) f - f) := by
   linear_combination (X i - X j) * demazureLusztig_apply t h f -
     (algebraMap R (LaurentRing R σ) t * X i - X j) * X_sub_X_mul_demazure h f
+
+/-- The value of a Demazure–Lusztig image at a point `x`, in terms of the values at `x` and at `x`
+with the coordinates `i` and `j` exchanged, multiplied through by `x_i - x_j`. -/
+theorem sub_mul_aeval_demazureLusztig {A : Type*} [CommRing A] [Algebra R A] (t : R) (h : i ≠ j)
+    (x : σ → Aˣ) (f : LaurentRing R σ) :
+    ((x i : A) - x j) * aeval x (demazureLusztig t h f) =
+      (1 - algebraMap R A t) * x j * aeval x f +
+        (algebraMap R A t * x i - x j) * aeval (x ∘ Equiv.swap i j) f := by
+  have hf := congrArg (aeval x) (X_sub_X_mul_demazureLusztig t h f)
+  simp only [map_mul, map_add, map_sub, aeval_X, AlgHom.commutes, aeval_rename] at hf
+  linear_combination hf
 
 /-- A Laurent polynomial is the Demazure–Lusztig image of `f` exactly when it satisfies the
 cleared-denominator identity. -/

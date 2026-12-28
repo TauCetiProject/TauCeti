@@ -57,6 +57,9 @@ group. The additive presentation used here is the one of `MvPolynomial` and
   agree on the variables. The target need not be commutative.
 * `TauCeti.LaurentRing.aeval_unique`: `aeval x` is the only algebra map with values `x` on the
   variables.
+* `TauCeti.LaurentRing.algHom_smul_eq_aeval_smul`: a joint eigenvector of the variables is an
+  eigenvector of every Laurent polynomial, with eigenvalue its value at the eigenvalues of the
+  variables.
 * `TauCeti.LaurentRing.aeval_rename`: evaluation after renaming is evaluation at the pulled back
   family.
 * `TauCeti.LaurentRing.mapRingHom_rename`: coefficient maps commute with renaming.
@@ -258,6 +261,36 @@ theorem map_aeval_unitX (x : K → Aˣ) (i : K) :
 theorem aeval_unique (f : LaurentRing R K →ₐ[R] A) (x : K → Aˣ) (h : ∀ i, f (X i) = x i) :
     f = aeval x :=
   algHom_ext fun i ↦ by rw [h, aeval_X]
+
+/-- Let the Laurent ring act on a module through an algebra map `φ`. A vector on which every
+variable acts by a unit scalar `x i` is a simultaneous eigenvector: every Laurent polynomial acts
+on it by its value at `x`. -/
+theorem algHom_smul_eq_aeval_smul {B M : Type*} [Semiring B] [Algebra R B] [AddCommMonoid M]
+    [Module R M] [Module B M] [IsScalarTower R B M] (φ : LaurentRing R K →ₐ[R] B) {x : K → Rˣ}
+    {v : M} (hv : ∀ i, φ (X i) • v = (x i : R) • v) (p : LaurentRing R K) :
+    φ p • v = aeval x p • v := by
+  -- The units acting by their value at `x` form a subgroup.
+  let S : Subgroup (LaurentRing R K)ˣ :=
+    { carrier := {u | φ u • v = aeval x (u : LaurentRing R K) • v}
+      one_mem' := by simp
+      mul_mem' {a b} ha hb := by
+        rw [Set.mem_ofPred_eq] at ha hb ⊢
+        rw [Units.val_mul, map_mul, map_mul, mul_smul, hb, smul_algebra_smul_comm, ha, smul_smul,
+          mul_comm]
+      inv_mem' {a} ha := by
+        rw [Set.mem_ofPred_eq] at ha ⊢
+        have h := congrArg (fun w ↦ aeval x (↑a⁻¹ : LaurentRing R K) • φ ↑a⁻¹ • w) ha
+        rw [smul_algebra_smul_comm, smul_smul, smul_smul, ← map_mul, ← map_mul, Units.inv_mul,
+          map_one, map_one, one_smul, one_smul] at h
+        exact h.symm }
+  induction p using AddMonoidAlgebra.induction_linear with
+  | zero => simp
+  | add p p' hp hp' => rw [map_add, map_add, add_smul, add_smul, hp, hp']
+  | single m r =>
+    have hm : (m.prod fun i k ↦ unitX i ^ k : (LaurentRing R K)ˣ) ∈ S :=
+      S.prod_mem fun i _ ↦ S.zpow_mem (by simpa [S] using hv i) _
+    rw [single_eq_smul_prod, map_smul, map_smul, smul_assoc, smul_assoc]
+    exact congrArg (r • ·) hm
 
 /-- Evaluating at the variables themselves is the identity. -/
 @[simp]
