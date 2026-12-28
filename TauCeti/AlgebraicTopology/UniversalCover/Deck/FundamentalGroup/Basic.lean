@@ -21,11 +21,13 @@ fundamental group of the base is anti-isomorphic to the deck transformation grou
 The theorem is stated for an arbitrary regular cover with simply connected total space rather
 than only for the universal cover `UniversalCover.proj x₀`.
 
-The `ᵐᵒᵖ` is genuine. The deck group acts on the total space on the *left*
-(`deck.smul_eq_apply : φ • e = φ.1 e`), while the monodromy of
-`π₁(X, x)` acts on each fibre on the *right* (`monodromy (γ.trans γ') = monodromy γ' ∘
-monodromy γ`); choosing a basepoint lift `e` in the fibre and matching the deck element that
-realises a monodromy therefore reverses multiplication, so the natural isomorphism lands in
+The `ᵐᵒᵖ` is genuine. The deck group acts on the total space on the left
+(`deck.smul_eq_apply : φ • e = φ.1 e`). The product `γ * γ'` of `FundamentalGroup X x` runs through
+`γ'` first and then through `γ`, so by `monodromy (γ.trans γ') = monodromy γ' ∘ monodromy γ` the
+monodromy of `π₁(X, x)` also acts on each fibre on the left. The two left actions commute. If `φ`
+and `φ'` are the deck transformations with `φ e = monodromy γ e` and `φ' e = monodromy γ' e` for a
+chosen lift `e` of the basepoint, then the monodromy of `γ * γ'` sends `e` to `φ' (φ e)`. Matching
+the two groups at `e` therefore reverses multiplication, so the natural isomorphism lands in
 `(deck p)ᵐᵒᵖ`.
 
 The isomorphism is Mathlib's `IsQuotientCoveringMap.fundamentalGroupEquiv`, instantiated at
@@ -67,8 +69,8 @@ variable {E X : Type*} [TopologicalSpace E] [TopologicalSpace X] {p : E → X} {
 
 /-- For a regular covering map `p : E → X` with simply connected total space, the fundamental
 group of the base is anti-isomorphic to the deck transformation group:
-`FundamentalGroup X x ≃* (deck p)ᵐᵒᵖ`. The `ᵐᵒᵖ` reflects that the deck group acts on the
-left while the monodromy of `π₁` acts on the right; see the module docstring. -/
+`FundamentalGroup X x ≃* (deck p)ᵐᵒᵖ`. The `ᵐᵒᵖ` reflects that the action of the deck group on a
+fibre and the monodromy action of `π₁` are two commuting left actions; see the module docstring. -/
 noncomputable def IsRegular.fundamentalGroupEquiv [SimplyConnectedSpace E]
     (hreg : IsRegular p) (hp : IsCoveringMap p) (e : p ⁻¹' {x}) :
     FundamentalGroup X x ≃* (deck p)ᵐᵒᵖ :=
