@@ -39,6 +39,8 @@ Every point `[x : y : 1]` with values in `R` factors through it, by evaluation o
 
 * `WeierstrassCurve.tautologicalPoint_eq_SpecMap_chartι`: the tautological point is the chart
   `D₊(Z)` after the canonical affine coordinate-ring comparison.
+* `WeierstrassCurve.asIdeal_projModelOver_tautologicalPoint`: the structure morphism sends the point
+  given by a prime ideal `P` of `R[W]` to `P ∩ R`.
 * `WeierstrassCurve.opensRange_tautologicalPoint`: its image is exactly `D₊(Z)`.
 * `WeierstrassCurve.SpecMap_evalAlgHom_tautologicalPoint`: the point `[x : y : 1]` with values in
   `R` is the tautological point composed with evaluation at `(x, y)`.
@@ -99,6 +101,14 @@ theorem tautologicalPoint_projModelOver : W.tautologicalPoint ≫ W.projModelOve
     Spec.map (CommRingCat.ofHom (algebraMap R W.toAffine.CoordinateRing)) := by
   rw [tautologicalPoint_def, projModelPoint_projModelOver]
 
+/-- The structure morphism sends the point of the affine chart given by a prime ideal `P` of the
+coordinate ring to `P ∩ R`. -/
+theorem asIdeal_projModelOver_tautologicalPoint (P : Spec (.of W.toAffine.CoordinateRing)) :
+    (W.projModelOver (W.tautologicalPoint P)).asIdeal = P.asIdeal.under R := by
+  rw [← Scheme.Hom.comp_apply, tautologicalPoint_projModelOver]
+  -- `Spec` of a ring homomorphism is the contraction of prime ideals, by definition
+  rfl
+
 /-- The canonical inverse coordinate-ring comparison sends the tautological point to the
 universal point of the third projective chart. -/
 theorem SpecMap_chartRingTwoEquivCoordinateRing_symm_tautologicalPoint :
@@ -155,6 +165,7 @@ theorem SpecMap_evalAlgHom_tautologicalPoint {x y : R} (h : W.toAffine.Equation 
 /-- **The tautological point at the generic point.** Over a domain, the tautological
 point composed with `Spec` of the inclusion of `R[W]` in its fraction field `R(W)` is the generic
 point of the projective model, read through `projModelFunctionFieldEquiv`. -/
+@[reassoc]
 theorem SpecMap_algebraMap_tautologicalPoint [IsDomain R] :
     Spec.map (CommRingCat.ofHom
         (algebraMap W.toAffine.CoordinateRing W.toAffine.FunctionField)) ≫ W.tautologicalPoint =
@@ -188,6 +199,7 @@ theorem SpecMap_laurentExpansion_tautologicalPoint :
 /-- **The tautological point under base change.** Along `f : R →+* R'`, the base change morphism of
 projective models restricts on the charts `D₊(Z)` to `Spec` of the map `R[W] → R'[W]` applying `f`
 to the coefficients. -/
+@[reassoc]
 theorem tautologicalPoint_projModelBaseChange {R' : Type u} [CommRing R'] (f : R →+* R') :
     (W.map f).tautologicalPoint ≫ W.projModelBaseChange f =
       Spec.map (CommRingCat.ofHom (Affine.CoordinateRing.map W.toAffine f)) ≫
@@ -231,11 +243,11 @@ theorem SpecMap_fromSpecStalk_eq_SpecMap_tautologicalPoint_iff {A : Type u} [Com
           (algebraMap W.toAffine.CoordinateRing W.toAffine.FunctionField))) ≫
         W.tautologicalPoint := by
     rw [CommRingCat.ofHom_comp, Spec.map_comp, Category.assoc, SpecMap_algebraMap_tautologicalPoint,
-      ← Category.assoc, ← Spec.map_comp, ← CommRingCat.ofHom_comp]
+      ← Spec.map_comp_assoc, ← CommRingCat.ofHom_comp]
     simp
-  rw [h, ← Category.assoc, ← Spec.map_comp, ← CommRingCat.ofHom_comp, cancel_mono, Spec.map_inj,
-    ← CommRingCat.hom_ext_iff.symm, RingHom.ext_iff]
-  rfl
+  rw [h, ← Spec.map_comp_assoc, ← CommRingCat.ofHom_comp, cancel_mono, Spec.map_inj,
+    CommRingCat.hom_ext_iff, CommRingCat.hom_ofHom, CommRingCat.hom_ofHom, RingHom.ext_iff]
+  simp only [RingHom.comp_apply, RingHom.coe_coe]
 
 /-- **Elements of the coordinate ring as rational functions on the projective model.** For a
 dominant morphism `Spec A ⟶ projModel W` that factors through the tautological point by `Spec φ`,
@@ -251,6 +263,7 @@ theorem functionFieldMap_projModelFunctionFieldEquiv_symm_algebraMap {A : Type u
     (Scheme.Hom.functionFieldMap _).hom ((algebraMap A _).comp φ)).mp ?_ r
   rw [CommRingCat.ofHom_hom, Scheme.Hom.SpecMap_functionFieldMap_fromSpecStalk,
     Spec.fromSpecStalk_eq', CommRingCat.ofHom_comp, Spec.map_comp, Category.assoc]
+  -- the algebra structure of `K(Spec A)` over `A` is by definition the map to the generic stalk
   rfl
 
 variable {R' : Type u} [CommRing R'] {f : R →+* R'}
@@ -270,9 +283,9 @@ theorem functionFieldMap_projModelBaseChange [IsDomain R'] [IsDominant (W.projMo
     ((algebraMap _ (W.map f).toAffine.FunctionField).comp
       (Affine.CoordinateRing.map W.toAffine f))).mp ?_ r
   rw [CommRingCat.ofHom_comp, CommRingCat.ofHom_hom, Spec.map_comp, Category.assoc,
-    Scheme.Hom.SpecMap_functionFieldMap_fromSpecStalk, ← Category.assoc,
-    ← SpecMap_algebraMap_tautologicalPoint, Category.assoc, tautologicalPoint_projModelBaseChange,
-    ← Category.assoc, ← Spec.map_comp, ← CommRingCat.ofHom_comp]
+    Scheme.Hom.SpecMap_functionFieldMap_fromSpecStalk,
+    ← SpecMap_algebraMap_tautologicalPoint_assoc, tautologicalPoint_projModelBaseChange,
+    ← Spec.map_comp_assoc, ← CommRingCat.ofHom_comp]
 
 end FunctionField
 

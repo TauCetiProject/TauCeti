@@ -17,6 +17,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
 public import TauCeti.AlgebraicGeometry.Scheme.DiscreteValuationStalk
 public import TauCeti.RingTheory.Smooth.Jacobian
 
+import Mathlib.RingTheory.MvPolynomial.EulerIdentity
 import TauCeti.Algebra.MvPolynomial.Eval
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.CoordinateRing.FormallySmooth
 import TauCeti.AlgebraicGeometry.EllipticCurve.Projective.Chart.Affine
@@ -48,6 +49,8 @@ point over an algebraic closure of `R ⧸ m`, which obstructs formal smoothness
 * `WeierstrassCurve.Projective.isStandardSmoothOfRelativeDimension_localizationAway_pderiv`: the
   chart `Xᵢ ≠ 0` is standard smooth of relative dimension one where `∂W/∂Xⱼ` is invertible,
   `j ≠ i`; no ellipticity is needed.
+* `WeierstrassCurve.Projective.mk_pderiv_mem_of_forall_ne`: Euler's relation on the chart `Xᵢ ≠ 0`:
+  an ideal containing `∂W/∂Xⱼ` for `j ≠ i` contains `∂W/∂Xᵢ`; no ellipticity is needed.
 * `WeierstrassCurve.Projective.span_range_mk_pderiv_eq_top`: for an elliptic curve, these partial
   derivatives generate the unit ideal of the chart.
 * `WeierstrassCurve.smoothOfRelativeDimension_one_projModelOver`: the projective model of an
@@ -124,6 +127,27 @@ theorem isStandardSmoothOfRelativeDimension_localizationAway_pderiv (hji : j ≠
   simpa [Algebra.Presentation.dimension] using
     (W'.chartPresentation hji).isStandardSmoothOfRelativeDimension_localizationAway _
 
+/-- **Euler's relation on a chart.** On the chart `D₊(Xᵢ)`, an ideal containing the partial
+derivatives `∂W/∂Xⱼ` with `j ≠ i` contains `∂W/∂Xᵢ` as well. -/
+theorem mk_pderiv_mem_of_forall_ne {P : Ideal (W'.ChartRing i)}
+    (h : ∀ j ≠ i, Ideal.Quotient.mk (Ideal.span (Set.range (W'.chartRelation i)))
+      (pderiv j W'.polynomial) ∈ P) (j : Fin 3) :
+    Ideal.Quotient.mk (Ideal.span (Set.range (W'.chartRelation i))) (pderiv j W'.polynomial) ∈
+      P := by
+  obtain rfl | hj := eq_or_ne j i
+  swap
+  · exact h j hj
+  let π := Ideal.Quotient.mk (Ideal.span (Set.range (W'.chartRelation j)))
+  have hW : π W'.polynomial = 0 :=
+    Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span ⟨0, W'.chartRelation_zero j⟩)
+  have hX : π (X j) = 1 := (W'.chartPoint_apply j j).symm.trans (W'.chartPoint_self j)
+  have := congrArg π W'.isHomogeneous_polynomial.sum_X_mul_pderiv
+  rw [map_sum, map_nsmul, hW, smul_zero, ← Finset.add_sum_erase _ _ (Finset.mem_univ j), map_mul,
+    hX, one_mul, add_eq_zero_iff_eq_neg] at this
+  rw [this]
+  exact neg_mem (sum_mem fun k hk ↦ map_mul π _ _ ▸
+    P.mul_mem_left _ (h k (Finset.ne_of_mem_erase hk)))
+
 variable (i)
 
 /-- On the standard affine chart `Xᵢ ≠ 0` of an elliptic Weierstrass cubic, the partial derivatives
@@ -149,8 +173,10 @@ theorem span_range_mk_pderiv_eq_top [W'.IsElliptic] :
   have hPi : P i = 1 := by
     have h1 := hrel 1
     rwa [chartRelation_one, map_sub, map_one, sub_eq_zero] at h1
-  have hpd (j : Fin 3) (hj : j ≠ i) : π (pderiv j W'.polynomial) = 0 :=
-    Ideal.algebraMap_residueField_eq_zero.mpr (hle (Ideal.subset_span ⟨⟨j, hj⟩, rfl⟩))
+  -- by Euler's relation all three partial derivatives vanish at the point
+  have hpd (k : Fin 3) : π (pderiv k W'.polynomial) = 0 :=
+    Ideal.algebraMap_residueField_eq_zero.mpr
+      (W'.mk_pderiv_mem_of_forall_ne (fun j hj ↦ hle (Ideal.subset_span ⟨⟨j, hj⟩, rfl⟩)) k)
   -- the point lies on the base change of `W'` to the residue field, so it is nonsingular there
   let Wk : Projective m.ResidueField := W'.map (π.comp C)
   have heq : Wk.Equation P := by
@@ -164,19 +190,8 @@ theorem span_range_mk_pderiv_eq_top [W'.IsElliptic] :
     rw [map_polynomialY, ← hπ, polynomialY]
   have hZ : eval P Wk.polynomialZ = π (pderiv 2 W'.polynomial) := by
     rw [map_polynomialZ, ← hπ, polynomialZ]
-  -- Euler's relation at the point, where `Xᵢ = 1`, forces `∂W/∂Xᵢ` to vanish as well
-  have heuler := Wk.polynomial_relation P
-  rw [heq, hX, hY, hZ] at heuler
   rw [hX, hY, hZ] at hns
-  have hi : π (pderiv i W'.polynomial) = 0 := by
-    fin_cases i
-    all_goals
-      simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk] at hPi hpd ⊢
-      simpa [hpd, hPi] using heuler.symm
-  have hall (k : Fin 3) : π (pderiv k W'.polynomial) = 0 := by
-    obtain rfl | hk := eq_or_ne k i
-    exacts [hi, hpd k hk]
-  rcases hns with h | h | h <;> exact h (hall _)
+  rcases hns with h | h | h <;> exact h (hpd _)
 
 /-- The standard affine chart `Xᵢ ≠ 0` of an elliptic Weierstrass cubic is, locally on the chart,
 standard smooth of relative dimension one over the base. -/

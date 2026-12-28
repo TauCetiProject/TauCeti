@@ -12,9 +12,8 @@ public import TauCeti.AlgebraicGeometry.MarkedModel.RegularProper
 
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.CoordinateRing.Regular
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Integral
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Basic
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
 import TauCeti.AlgebraicGeometry.Scheme.Regular.LocalRing
+import TauCeti.AlgebraicGeometry.Scheme.Regular.Locus
 
 /-!
 # Weierstrass equations with regular projective model
@@ -44,9 +43,9 @@ A Weierstrass equation with regular projective model gives a regular proper mode
 * `WeierstrassCurve.isRegularLocalRing_stalk_tautologicalPoint_of_evalEval_notMem_sq`: regularity at
   a point `(x, y)` of the fibre over `p`, over any regular ring, if `F(x, y)` is not in the square
   of the maximal ideal of the localization at `p`.
-* `WeierstrassCurve.isRegularLocalRing_stalk_projModel_of_forall_exists_isSingular`: the projective
-  model is regular if every fibre over a prime dividing the discriminant has a singular point
-  `(x, y)` with `F(x, y) ∉ p²`.
+* `WeierstrassCurve.isRegularLocalRing_stalk_projModel_of_forall_exists_evalEval_notMem_sq`: the
+  projective model is regular if every fibre over a prime dividing the discriminant has a singular
+  point `(x, y)` with `F(x, y) ∉ p²`.
 * `WeierstrassCurve.isRegularLocalRing_stalk_projModel_of_forall_Δ_notMem_sq`: the projective model
   is regular if the discriminant is not divisible by the square of any prime.
 
@@ -67,13 +66,6 @@ namespace WeierstrassCurve
 section Regular
 
 variable {R : Type u} [CommRing R] (W : WeierstrassCurve R)
-
-/-- Over a regular base ring, the projective model is regular at every point where it is smooth. -/
-theorem isRegularLocalRing_stalk_projModel_of_mem_smoothLocus [IsRegularRing R] {x : W.projModel}
-    (hx : x ∈ W.projModelOver.smoothLocus) : IsRegularLocalRing (W.projModel.presheaf.stalk x) :=
-  (isRegularLocalRing_stalk_iff_of_isOpenImmersion W.projModelOver.smoothLocus.ι ⟨x, hx⟩).mpr
-    (isRegularLocalRing_stalk_of_smooth
-      (W.projModelOver.smoothLocus.ι ≫ W.projModelOver) ⟨x, hx⟩)
 
 /-- **Regularity at a point of a fibre.** Let `P` be a point of the affine chart of the projective
 model over a regular ring `R` at which the functions `X - x` and `Y - y` vanish, for some
@@ -98,13 +90,14 @@ nonzero discriminant over a Dedekind domain. Suppose that for every prime `p` di
 discriminant there are `x, y ∈ R` reducing to a singular point of the fibre over `p` such that the
 value `F(x, y)` of the Weierstrass polynomial does not lie in `p²`. Then the projective model of `W`
 is regular. -/
-theorem isRegularLocalRing_stalk_projModel_of_forall_exists_isSingular (hΔ : W.Δ ≠ 0)
+theorem isRegularLocalRing_stalk_projModel_of_forall_exists_evalEval_notMem_sq (hΔ : W.Δ ≠ 0)
     (h : ∀ p : HeightOneSpectrum R, W.Δ ∈ p.asIdeal → ∃ x y : R,
       (W.map (Ideal.Quotient.mk p.asIdeal)).toAffine.IsSingular (Ideal.Quotient.mk _ x)
         (Ideal.Quotient.mk _ y) ∧ W.toAffine.polynomial.evalEval x y ∉ p.asIdeal ^ 2)
     (x : W.projModel) : IsRegularLocalRing (W.projModel.presheaf.stalk x) := by
   by_cases hx : x ∈ W.projModelOver.smoothLocus
-  · exact W.isRegularLocalRing_stalk_projModel_of_mem_smoothLocus hx
+  · exact Scheme.mem_regularLocus.mp (W.projModelOver.mem_regularLocus_of_mem_smoothLocus hx
+      (Scheme.mem_regularLocus.mpr (isRegularLocalRing_stalk_Spec _ _)))
   obtain ⟨P, rfl, hX, hY⟩ := W.exists_tautologicalPoint_eq_of_notMem_smoothLocus hx
   have := P.isPrime
   have hΔP : W.Δ ∈ P.asIdeal.under R := Affine.CoordinateRing.Δ_mem_under hX hY
@@ -123,7 +116,8 @@ fields need not be perfect. -/
 theorem isRegularLocalRing_stalk_projModel_of_forall_Δ_notMem_sq (hΔ : W.Δ ≠ 0)
     (h : ∀ p : HeightOneSpectrum R, W.Δ ∉ p.asIdeal ^ 2) (x : W.projModel) :
     IsRegularLocalRing (W.projModel.presheaf.stalk x) := by
-  refine isRegularLocalRing_stalk_projModel_of_forall_exists_isSingular hΔ (fun p hpΔ ↦ ?_) x
+  refine isRegularLocalRing_stalk_projModel_of_forall_exists_evalEval_notMem_sq hΔ
+    (fun p hpΔ ↦ ?_) x
   obtain ⟨a, b, hab⟩ := Affine.exists_isSingular_of_Δ_notMem_sq (W := W.toAffine) hpΔ (h p)
   exact ⟨a, b, hab, Affine.evalEval_notMem_sq_of_Δ_notMem_sq hab (h p)⟩
 

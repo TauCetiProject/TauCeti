@@ -33,8 +33,8 @@ of rational functions on the curve.
   outside `p R[W]` has order zero at the generic point of the fibre over `p`.
 * `WeierstrassCurve.ord_functionFieldEquiv_regularProperModel_eq_zero`: the corresponding statement
   for rational functions on the generic fibre of the regular proper model.
-* `WeierstrassCurve.ord_functionFieldEquiv_regularProperModel_genericX` and
-  `WeierstrassCurve.ord_functionFieldEquiv_regularProperModel_genericY`: the coordinate functions
+* `WeierstrassCurve.ord_functionFieldEquiv_regularProperModel_genericX_eq_zero` and
+  `WeierstrassCurve.ord_functionFieldEquiv_regularProperModel_genericY_eq_zero`: the coordinate functions
   `x` and `y` have order zero along every fibre.
 -/
 
@@ -74,7 +74,7 @@ variable [IsDomain R] [IsNoetherianRing R]
 
 /-- A function `r ∈ R[W]` that does not vanish at a point of the affine chart has order zero there.
 -/
-theorem ord_projModelFunctionFieldEquiv_symm_algebraMap_tautologicalPoint
+theorem ord_projModelFunctionFieldEquiv_symm_algebraMap_tautologicalPoint_eq_zero
     {P : Spec (.of W.toAffine.CoordinateRing)} {r : W.toAffine.CoordinateRing}
     (hr : r ∉ P.asIdeal) :
     W.projModel.ord (W.projModelFunctionFieldEquiv.symm (algebraMap _ _ r))
@@ -99,7 +99,7 @@ theorem ord_projModelFunctionFieldEquiv_symm_algebraMap_eq_zero {y : W.projModel
     (hr : r ∉ (W.projModelOver y).asIdeal.map (algebraMap R W.toAffine.CoordinateRing)) :
     W.projModel.ord (W.projModelFunctionFieldEquiv.symm (algebraMap _ _ r)) y = 0 := by
   obtain ⟨P, rfl, hP⟩ := W.exists_tautologicalPoint_eq_of_isFiberGenericPoint hy
-  exact W.ord_projModelFunctionFieldEquiv_symm_algebraMap_tautologicalPoint (hP ▸ hr)
+  exact W.ord_projModelFunctionFieldEquiv_symm_algebraMap_tautologicalPoint_eq_zero (hP ▸ hr)
 
 end Fiber
 
@@ -137,11 +137,12 @@ theorem ord_functionFieldEquiv_regularProperModel_eq_zero {r : W.toAffine.Coordi
         ((W.map (algebraMap O F)).projModelFunctionFieldEquiv.symm (algebraMap _ _
           (Affine.CoordinateRing.map W.toAffine (algebraMap O F) r)))) y = 0 := by
   rw [functionFieldEquiv_regularProperModel]
+  -- the model is `projModel W` with its structure morphism, by definition
   exact W.ord_projModelFunctionFieldEquiv_symm_algebraMap_eq_zero hy hr
 
 /-- **The coordinate function `x` has order zero along every fibre** of the regular proper model of
 a Weierstrass equation. -/
-theorem ord_functionFieldEquiv_regularProperModel_genericX :
+theorem ord_functionFieldEquiv_regularProperModel_genericX_eq_zero :
     (W.regularProperModel F).X.ord ((W.regularProperModel F).functionFieldEquiv
       ((W.map (algebraMap O F)).projModelFunctionFieldEquiv.symm (Affine.genericX _))) y = 0 := by
   have h := W.ord_functionFieldEquiv_regularProperModel_eq_zero hy
@@ -151,7 +152,7 @@ theorem ord_functionFieldEquiv_regularProperModel_genericX :
 
 /-- **The coordinate function `y` has order zero along every fibre** of the regular proper model of
 a Weierstrass equation. -/
-theorem ord_functionFieldEquiv_regularProperModel_genericY :
+theorem ord_functionFieldEquiv_regularProperModel_genericY_eq_zero :
     (W.regularProperModel F).X.ord ((W.regularProperModel F).functionFieldEquiv
       ((W.map (algebraMap O F)).projModelFunctionFieldEquiv.symm (Affine.genericY _))) y = 0 := by
   have h := W.ord_functionFieldEquiv_regularProperModel_eq_zero hy

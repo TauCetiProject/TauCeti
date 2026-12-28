@@ -43,7 +43,7 @@ divisor `5(Q) - 5(O)` and `c_Q` the tame value of `{x, y}` at `Q`, the candidate
   `TauCeti.WorkedExamples.tameValue_neg_curve11a3Point`: the tame values of `{x, y}`.
 * `TauCeti.WorkedExamples.isEmpty_symbolCertificate_curve11a3`: no odd multiple of `{x, y}` has a
   certificate.
-* `TauCeti.WorkedExamples.tame_curve11a3Candidate` and
+* `TauCeti.WorkedExamples.tame_curve11a3Candidate_eq_one` and
   `TauCeti.WorkedExamples.curve11a3Certificate`: the candidate `{x, y} + {-1, x}` has tame value one
   at every place, and its certificate.
 * `TauCeti.WorkedExamples.exists_symbolCertificate_blochCorrection_curve11a3`: Bloch's correction of
@@ -271,7 +271,8 @@ theorem curve11a3Candidate_def :
 /-- **The candidate `{x, y} + {-1, x}` on 11.a3 has tame value one at every place.** At the affine
 torsion points the two symbols have the same tame value `±1`, and at the origin the value follows
 by reciprocity. -/
-theorem tame_curve11a3Candidate (Q : Place ℚ (curve11a3.baseChange ℚ).toAffine.FunctionField) :
+theorem tame_curve11a3Candidate_eq_one
+    (Q : Place ℚ (curve11a3.baseChange ℚ).toAffine.FunctionField) :
     SymbolCandidate.tame Q curve11a3Candidate = 1 := by
   have key (Q : Place ℚ (curve11a3.baseChange ℚ).toAffine.FunctionField) :
       SymbolCandidate.tame Q curve11a3Candidate = Q.tameValue curve11a3X curve11a3Y *
@@ -308,7 +309,7 @@ theorem tame_curve11a3Candidate (Q : Place ℚ (curve11a3.baseChange ℚ).toAffi
 /-- **The certificate of `{x, y} + {-1, x}` on 11.a3**, supported on the zeros and poles of `x` and
 `y`. -/
 noncomputable def curve11a3Certificate : SymbolCertificate ℚ curve11a3Candidate :=
-  .ofForallTameEqOne (isFunctionField _) tame_curve11a3Candidate
+  .ofForallTameEqOne (isFunctionField _) tame_curve11a3Candidate_eq_one
 
 /-- **Bloch's correction of `5 {x, y}` on 11.a3**: there are functions `z_Q` with divisor
 `5(Q) - 5(O)` at the four nonzero rational torsion points `Q`, such that

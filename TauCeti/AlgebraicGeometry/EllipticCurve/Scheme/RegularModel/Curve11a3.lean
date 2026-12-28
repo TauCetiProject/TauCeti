@@ -20,8 +20,8 @@ which is squarefree. So its projective model over `ℤ` is regular, although its
 singular. It is a regular proper model of the curve over `ℚ` with irreducible fibres, smooth outside
 `11`, and the coordinate functions `x` and `y` have order zero along every fibre. Since the
 candidate `{x, y} + {-1, x}` has tame value one at every place of the function field over `ℚ`
-(`TauCeti.WorkedExamples.tame_curve11a3Candidate`), it has an integral certificate whose only prime
-is `11`, and its class lies in the tame kernel of the model over `ℤ`.
+(`TauCeti.WorkedExamples.tame_curve11a3Candidate_eq_one`), it has an integral certificate whose only
+prime is `11`, and its class lies in the tame kernel of the model over `ℤ`.
 
 ## Main definitions
 
@@ -113,11 +113,11 @@ theorem ord_functionFieldEquiv_curve11a3Model_eq_zero {p : HeightOneSpectrum ℤ
   -- `curve11a3.baseChange ℚ` is `curve11a3.map (algebraMap ℤ ℚ)` by definition
   have hX : curve11a3Model.X.ord (curve11a3Model.functionFieldEquiv
       ((curve11a3.baseChange ℚ).projModelFunctionFieldEquiv.symm (genericX _))) y = 0 :=
-    curve11a3.ord_functionFieldEquiv_regularProperModel_genericX
+    curve11a3.ord_functionFieldEquiv_regularProperModel_genericX_eq_zero
       ((curve11a3Model.coheight_eq_one_iff_isFiberGenericPoint hy).1 y.property)
   have hY : curve11a3Model.X.ord (curve11a3Model.functionFieldEquiv
       ((curve11a3.baseChange ℚ).projModelFunctionFieldEquiv.symm (genericY _))) y = 0 :=
-    curve11a3.ord_functionFieldEquiv_regularProperModel_genericY
+    curve11a3.ord_functionFieldEquiv_regularProperModel_genericY_eq_zero
       ((curve11a3Model.coheight_eq_one_iff_isFiberGenericPoint hy).1 y.property)
   obtain h | h := Finset.mem_union.1 (Finsupp.support_add (curve11a3ProjCandidate_eq ▸ hfg))
   · obtain rfl := Finset.mem_singleton.1 (Finsupp.support_single_subset h)
@@ -135,6 +135,7 @@ noncomputable def curve11a3IntegralCertificate :
   toSymbolCertificate := curve11a3Certificate.mapEquiv
     (curve11a3.baseChange ℚ).projModelFunctionFieldBaseAlgEquiv.symm
   primes := {curve11a3BadPrime}
+  -- the structure morphism of `curve11a3Model` is `curve11a3.projModelOver` by definition
   smooth_fiber p hp := curve11a3.smooth_fiberToSpecResidueField_projModelOver
     (s := ⟨p.asIdeal, p.isPrime⟩) (by simpa [Δ_curve11a3_mem_iff] using hp)
   irreducibleSpace_fiber _ _ := curve11a3.irreducibleSpace_fiber_regularProperModel ℚ _

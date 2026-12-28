@@ -10,7 +10,6 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Smooth.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.TautologicalPoint
 
-import Mathlib.RingTheory.MvPolynomial.EulerIdentity
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.CoordinateRing.Regular
 import TauCeti.AlgebraicGeometry.EllipticCurve.Projective.Chart.Affine
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.ZeroSection
@@ -100,27 +99,6 @@ theorem mk_pderiv_two_notMem_of_chartPoint_two_mem {P : Ideal (W'.ChartRing 1)} 
     (1 - u * x + (u * x) ^ 2) * v * z - u ^ 3 * x ^ 3 by ring]
   exact sub_mem (sub_mem (P.mul_mem_left _ hmem) (P.mul_mem_left _ hz)) (P.mul_mem_left _ hx)
 
-/-- **Euler's relation on a chart.** On the chart `D₊(Xᵢ)`, an ideal containing the partial
-derivatives `∂W/∂Xⱼ` with `j ≠ i` contains `∂W/∂Xᵢ` as well. -/
-theorem mk_pderiv_mem_of_forall_ne {i : Fin 3} {P : Ideal (W'.ChartRing i)}
-    (h : ∀ j ≠ i, Ideal.Quotient.mk (Ideal.span (Set.range (W'.chartRelation i)))
-      (pderiv j W'.polynomial) ∈ P) (j : Fin 3) :
-    Ideal.Quotient.mk (Ideal.span (Set.range (W'.chartRelation i))) (pderiv j W'.polynomial) ∈
-      P := by
-  obtain rfl | hj := eq_or_ne j i
-  swap
-  · exact h j hj
-  let π := Ideal.Quotient.mk (Ideal.span (Set.range (W'.chartRelation j)))
-  have hW : π W'.polynomial = 0 :=
-    Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span ⟨0, W'.chartRelation_zero j⟩)
-  have hX : π (X j) = 1 := (W'.chartPoint_apply j j).symm.trans (W'.chartPoint_self j)
-  have := congrArg π W'.isHomogeneous_polynomial.sum_X_mul_pderiv
-  rw [map_sum, map_nsmul, hW, smul_zero, ← Finset.add_sum_erase _ _ (Finset.mem_univ j), map_mul,
-    hX, one_mul, add_eq_zero_iff_eq_neg] at this
-  rw [this]
-  exact neg_mem (sum_mem fun k hk ↦ map_mul π _ _ ▸
-    P.mul_mem_left _ (h k (Finset.ne_of_mem_erase hk)))
-
 end WeierstrassCurve.Projective
 
 namespace WeierstrassCurve
@@ -161,10 +139,9 @@ theorem chartι_mem_smoothLocus {i j : Fin 3}
     infer_instance
   obtain ⟨q, rfl⟩ : p ∈ Set.range g :=
     (PrimeSpectrum.localization_away_comap_range (Localization.Away d) d).ge hp
-  have hq : q ∈ (g ≫ W.chartι i) ⁻¹ᵁ W.projModelOver.smoothLocus := by
-    rw [Scheme.Hom.preimage_smoothLocus_eq, Scheme.Hom.smoothLocus_eq_top]
-    trivial
-  exact hq
+  rw [← Scheme.Hom.comp_apply, ← Scheme.Hom.mem_preimage, Scheme.Hom.preimage_smoothLocus_eq,
+    Scheme.Hom.smoothLocus_eq_top]
+  exact TopologicalSpace.Opens.mem_top q
 
 /-- **The projective model is smooth at infinity**: it is smooth over the base at every point
 outside the affine chart `D₊(Z)`. -/
@@ -175,6 +152,7 @@ theorem mem_smoothLocus_of_notMem_range_tautologicalPoint {x : W.projModel}
   fin_cases i
   · refine W.chartι_mem_smoothLocus (i := 1) (j := 2)
       (W.toProjective.mk_pderiv_two_notMem_of_chartPoint_two_mem p.isPrime.ne_top ?_)
+    -- the index `1` of the chart is `Fin.succ 0`, by evaluation
     have h : W.chartι 1 p ∉ (W.chartι 2).opensRange := hx
     rw [opensRange_chartι, chartι_eq_projModelPoint, projModelPoint_mem_basicOpen_iff] at h
     exact not_not.mp h
@@ -197,14 +175,6 @@ theorem exists_tautologicalPoint_eq_of_notMem_smoothLocus {x : W.projModel}
     exact hx (W.chartι_mem_smoothLocus h)
   exact ⟨W.toProjective.chartRingTwoEquivCoordinateRing_mk_pderiv_zero ▸ key 0,
     W.toProjective.chartRingTwoEquivCoordinateRing_mk_pderiv_one ▸ key 1⟩
-
-/-- The structure morphism sends the point of the affine chart given by a prime ideal `P` of the
-coordinate ring to `P ∩ R`. -/
-theorem asIdeal_projModelOver_tautologicalPoint (P : Spec (.of W.toAffine.CoordinateRing)) :
-    (W.projModelOver (W.tautologicalPoint P)).asIdeal = P.asIdeal.under R := by
-  rw [← Scheme.Hom.comp_apply, tautologicalPoint_projModelOver]
-  -- `Spec` of a ring homomorphism is the contraction of prime ideals, by definition
-  rfl
 
 /-- **The projective model is smooth where the discriminant does not vanish**: it is smooth over the
 base at every point over a prime ideal not containing the discriminant. -/

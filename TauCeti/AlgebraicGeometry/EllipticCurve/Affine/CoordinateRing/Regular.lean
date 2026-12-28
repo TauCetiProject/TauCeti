@@ -73,10 +73,9 @@ theorem isSingular_mk_iff (I : Ideal W.CoordinateRing) :
       mk W W.polynomialX ∈ I ∧ mk W W.polynomialY ∈ I := by
   have h (p : R[X][Y]) := algHom_mk_eq_evalEval (Ideal.Quotient.mkₐ R I) p
   simp only [Ideal.Quotient.mkₐ_eq_mk] at h
-  rw [isSingular_iff', ← evalEval_polynomialX, ← evalEval_polynomialY, Equation, map_polynomial,
-    map_polynomialX, map_polynomialY, ← h, ← h, ← h, AdjoinRoot.mk_self, map_zero,
-    Ideal.Quotient.eq_zero_iff_mem, Ideal.Quotient.eq_zero_iff_mem]
-  simp
+  rw [isSingular_iff', ← evalEval_polynomialX, ← evalEval_polynomialY]
+  simp only [Equation, map_polynomial, map_polynomialX, map_polynomialY, ← h,
+    Ideal.Quotient.eq_zero_iff_mem, AdjoinRoot.mk_self, zero_mem, true_and]
 
 variable {W} {P : Ideal W.CoordinateRing}
 
@@ -128,6 +127,8 @@ theorem isRegularLocalRing_atPrime_of_evalEval_notMem_sq [IsRegularRing R] [P.Is
     have h := P.add_mem_iff_right (b := algebraMap R W.CoordinateRing (q.evalEval x y))
       (hP (mk_sub_algebraMap_evalEval_mem_XYIdeal x y q))
     rw [sub_add_cancel] at h
+    rw [Ideal.mem_comap, Ideal.under_def, Ideal.mem_comap, Ideal.mem_comap, coe_evalEvalRingHom]
+    -- `CoordinateRing.mk W` is by definition the quotient map `R[X, Y] → R[X, Y] ⧸ (F)`
     exact h
   -- so evaluation induces a local homomorphism of the local rings, which sends `F` to `F(x, y)`
   let φ := Localization.localRingHom _ _ (evalEvalRingHom x y) hQ
