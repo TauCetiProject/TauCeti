@@ -24,6 +24,10 @@ almost surely finite stopping time `τ`, the process `t ↦ X (τ + t) - X τ` i
 law, with the path law of `X`, and its path is independent of the σ-algebra `ℱ_τ` of the past.
 Neither completeness nor right continuity of `ℱ` is assumed.
 
+The same holds at stopping times of the right-continuous hull `ℱ.rightCont`, since the increments
+are also independent of the past for this larger filtration. First entrance times into open sets
+are stopping times of the hull, but in general not of `ℱ`.
+
 At a fixed time `s`, the restarted process is a Lévy process in law without any path regularity
 (`TauCeti.IsLevyProcessInLaw.shift`), with the path law of `X`
 (`TauCeti.IsLevyProcessInLaw.hasLaw_shift`), and independent of `ℱ s`
@@ -37,6 +41,8 @@ definition of a Lévy process in law.
 ## Main results
 
 * `TauCeti.IsLevyProcessInLaw.strongMarkov`: the strong Markov property.
+* `TauCeti.IsLevyProcessInLaw.strongMarkov_rightCont`: the strong Markov property at stopping times
+  of the right-continuous hull of the filtration.
 
 ## References
 
@@ -92,5 +98,22 @@ theorem strongMarkov (hX : IsLevyProcessInLaw X P) (hrc : ∀ ω, IsRightContinu
   exact ⟨hX.of_identDistrib hm (hpath.identDistrib hlaw), hlaw.map_eq,
     (hτ.indep_stoppedValue_add_const_sub_stoppedValue hfin hrc' hX.hasLaw_shift
       hshift).comap_congr_left hae⟩
+
+/-- **The strong Markov property for the right-continuous hull.** Under the hypotheses of
+`TauCeti.IsLevyProcessInLaw.strongMarkov` on `X` and `ℱ`, the conclusion also holds at the almost
+surely finite stopping times of `ℱ.rightCont`, with the σ-algebra of `τ` for `ℱ.rightCont`. -/
+theorem strongMarkov_rightCont (hX : IsLevyProcessInLaw X P)
+    (hrc : ∀ ω, IsRightContinuous (X · ω)) (hℱ : StronglyAdapted ℱ X)
+    (hindep : ∀ ⦃s t : ℝ≥0⦄, s ≤ t → Indep (.comap (X t - X s) inferInstance) (ℱ s) P)
+    (hτ : IsStoppingTime ℱ.rightCont τ) (hfin : ∀ᵐ ω ∂P, τ ω ≠ ⊤) :
+    IsLevyProcessInLaw (fun t ω ↦ X ((τ ω).untopA + t) ω - X (τ ω).untopA ω) P ∧
+      P.map (fun ω t ↦ X ((τ ω).untopA + t) ω - X (τ ω).untopA ω) = P.map (fun ω t ↦ X t ω) ∧
+      Indep (.comap (fun ω t ↦ X ((τ ω).untopA + t) ω - X (τ ω).untopA ω) inferInstance)
+        hτ.measurableSpace P := by
+  have := hX.isProbabilityMeasure
+  refine hX.strongMarkov hrc (fun t ↦ (hℱ t).mono (ℱ.le_rightCont t)) (fun s t hst ↦ ?_) hτ hfin
+  obtain ⟨u, -, hu, hlim⟩ := exists_seq_strictAnti_tendsto s
+  exact hℱ.adapted.indep_comap_sub_rightCont hindep hst ⟨u, hu, hlim, .of_forall fun ω ↦
+    (hrc ω s).tendsto.comp <| tendsto_nhdsWithin_iff.2 ⟨hlim, .of_forall hu⟩⟩
 
 end TauCeti.IsLevyProcessInLaw

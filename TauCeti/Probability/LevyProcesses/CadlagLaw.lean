@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.InfinitelyDivisible.Basic
-public import TauCeti.Probability.LevyProcesses.Basic
+public import TauCeti.Probability.LevyProcesses.StrongMarkov
 public import TauCeti.Probability.Process.SkorokhodSpace.Topology
 import TauCeti.Probability.InfinitelyDivisible.Representation
 import TauCeti.Probability.LevyProcesses.Existence
@@ -33,6 +33,8 @@ process is a Lévy process with this law at time `1`.
   the coordinate process is one under its law.
 * `TauCeti.IsLevyProcessInLaw.map_cadlag_eq`: the law of a random càdlàg path which is a Lévy
   process is determined by the law of its value at time `1`.
+* `TauCeti.IsLevyProcessInLaw.identDistrib_cadlag_strongMarkov`: restarted at an almost surely
+  finite stopping time, a random càdlàg path which is a Lévy process keeps its law.
 * `TauCeti.IsLevyProcess.eq_map_cadlag_iff`: the law of a random càdlàg path `Y` which is a Lévy
   process is the only one under which the coordinate process is a Lévy process with the law of `Y 1`
   at time `1`.
@@ -112,6 +114,26 @@ theorem IsLevyProcessInLaw.map_cadlag_eq {Y : Ω → Cadlag ℝ} {Y' : Ω' → C
     Measure.map_map hr (Measurable.of_eval hY.measurable),
     Measure.map_map hr (Measurable.of_eval hY'.measurable), comp_def] using
     congrArg (Measure.map fun (x : ℝ≥0 → ℝ) (t : J) ↦ x t) (hY.map_path_eq hY' h1)
+
+/-- **The strong Markov property on the Skorokhod space.** Let the random càdlàg path `Y`, adapted
+to `ℱ`, be a Lévy process in law with every increment `Y t - Y s`, `s ≤ t`, independent of `ℱ s`,
+and let `τ` be an almost surely finite stopping time of the right-continuous hull of `ℱ`. A random
+càdlàg path `Z` with `Z t = Y (τ + t) - Y τ` for all `t` has the law of `Y` on `D([0, ∞); ℝ)`. Where
+`τ = ⊤`, the fixed time `(⊤ : WithTop ℝ≥0).untopA` replaces `τ`. -/
+theorem IsLevyProcessInLaw.identDistrib_cadlag_strongMarkov {Y Z : Ω → Cadlag ℝ}
+    (hY : IsLevyProcessInLaw (fun t ω ↦ Y ω t) P) {ℱ : Filtration ℝ≥0 mΩ}
+    (hℱ : StronglyAdapted ℱ fun t ω ↦ Y ω t)
+    (hindep : ∀ ⦃s t : ℝ≥0⦄, s ≤ t →
+      Indep (.comap ((fun ω ↦ Y ω t) - fun ω ↦ Y ω s) inferInstance) (ℱ s) P)
+    {τ : Ω → WithTop ℝ≥0} (hτ : IsStoppingTime ℱ.rightCont τ) (hfin : ∀ᵐ ω ∂P, τ ω ≠ ⊤)
+    (hZ : ∀ ω t, Z ω t = Y ω ((τ ω).untopA + t) - Y ω (τ ω).untopA) : IdentDistrib Z Y P P := by
+  obtain ⟨hL, hlaw, -⟩ := hY.strongMarkov_rightCont (fun ω ↦ (Y ω).isCadlag.isRightContinuous)
+    hℱ hindep hτ hfin
+  simp only [← hZ] at hL hlaw
+  have h1 := (IdentDistrib.mk (Measurable.of_eval hL.measurable).aemeasurable
+    (Measurable.of_eval hY.measurable).aemeasurable hlaw).comp (measurable_pi_apply 1)
+  exact ⟨(Cadlag.measurable_iff_eval.2 hL.measurable).aemeasurable,
+    (Cadlag.measurable_iff_eval.2 hY.measurable).aemeasurable, hL.map_cadlag_eq hY h1.map_eq⟩
 
 /-- If the random càdlàg path `Y` is a Lévy process, then its law is the only measure on
 `D([0, ∞); ℝ)` under which the coordinate process is a Lévy process with the law of `Y 1` at time

@@ -69,13 +69,19 @@ As a function of the level, the passage time is nondecreasing and right-continuo
   times.
 * `TauCeti.Cadlag.monotone_firstPassage`, `TauCeti.Cadlag.isRightContinuous_firstPassage`:
   monotonicity and right continuity in the level.
+* `TauCeti.Cadlag.firstPassage_add_le_add`: a bound for the passage time above `b + a` by the
+  passage time above `a` of the path restarted at a time where it is at least `b`.
 * `TauCeti.Cadlag.measurable_firstPassage`: Borel measurability on the Skorokhod space.
-* `TauCeti.Cadlag.isStoppingTime_firstPassage`: the stopping-time property.
+* `MeasureTheory.Adapted.isStoppingTime_cadlag_firstPassage`,
+  `TauCeti.Cadlag.isStoppingTime_firstPassage`: the stopping-time property, for random càdlàg paths
+  and for the coordinate process.
 * `TauCeti.Cadlag.upperSemicontinuous_hittingAfter`: upper semicontinuity of the hitting time of
   an open set, for càdlàg paths in any pseudo-extended-metric space.
 * `TauCeti.Cadlag.upperSemicontinuous_firstPassage`,
   `TauCeti.Cadlag.continuousAt_firstPassage`: semicontinuity and continuity for the J1 topology.
 * `TauCeti.Cadlag.continuousAt_firstPassage_iff`: the paths at which it is J1-continuous.
+* `TauCeti.Cadlag.continuousAt_firstPassage_apply_zero_iff`: the first-passage time above the
+  starting point of a path is J1-continuous there exactly when it is zero.
 * `TauCeti.Cadlag.continuousAt_firstPassage_iff_eq_hittingAfter_Ici`: the paths without negative
   jumps among them are those that pass strictly above the level as soon as they reach it.
 * `MeasureTheory.TendstoInDistribution.firstPassage`: convergence in law of first-passage times.
@@ -180,6 +186,15 @@ theorem runningSup_le_of_lt_firstPassage (h : (t : ℝ≥0∞) < firstPassage a 
   (x.runningSup_le_iff).2 fun _ hs ↦
     apply_le_of_lt_firstPassage ((ENNReal.coe_le_coe.2 hs).trans_lt h)
 
+/-- Let `s` be a time at which the path `x` is at least `b`, and let `z t = x (s + t) - x s` be the
+path restarted at time `s`. Then `x` passes above `b + a` at most `firstPassage a z` after time `s`.
+The path can also pass above `b + a` before time `s`, and `z` need not pass above `a`. -/
+theorem firstPassage_add_le_add {b : ℝ} {s : ℝ≥0} {z : Cadlag ℝ} (hb : b ≤ x s)
+    (hz : ∀ t, z t = x (s + t) - x s) : firstPassage (b + a) x ≤ s + firstPassage a z := by
+  refine tsub_le_iff_left.1 <| le_firstPassage_iff.2 fun t ht ↦ tsub_le_iff_left.2 ?_
+  rw [hz] at ht
+  exact (firstPassage_le_of_lt_apply (by linarith)).trans_eq (ENNReal.coe_add s t)
+
 /-- At its first-passage time above a level, every path equals its running supremum. If the passage
 time is infinite, this is the equality of the two at time `0`, the junk value of
 `ENNReal.toNNReal`. -/
@@ -248,6 +263,17 @@ theorem measurable_firstPassage₂ :
 theorem measurable_firstPassage (a : ℝ) : Measurable (firstPassage a) :=
   measurable_firstPassage₂.comp (measurable_const.prodMk measurable_id)
 
+/-- The first-passage time of a random càdlàg path `Y` above a level is a stopping time for the
+right-continuous hull `ℱ.rightCont` of every filtration `ℱ` to which `Y` is adapted. -/
+theorem _root_.MeasureTheory.Adapted.isStoppingTime_cadlag_firstPassage {Ω : Type*}
+    {mΩ : MeasurableSpace Ω} {ℱ : Filtration ℝ≥0 mΩ} {Y : Ω → Cadlag ℝ}
+    (hY : Adapted ℱ fun t ω ↦ Y ω t) (a : ℝ) :
+    IsStoppingTime ℱ.rightCont fun ω ↦ (Y ω).firstPassage a := by
+  simp_rw [firstPassage_def]
+  exact Adapted.isStoppingTime_hittingAfter_of_isOpen_of_isRightContinuous
+    (fun t ↦ (hY t).mono (ℱ.le_rightCont t) le_rfl) (fun ω ↦ (Y ω).isCadlag.isRightContinuous)
+    isOpen_Ioi 0
+
 /-- The first-passage time is a stopping time for the right-continuous hull `ℱ.rightCont` of
 every filtration `ℱ` to which the coordinate process is adapted, for instance the canonical
 filtration. It need not be a stopping time for `ℱ` itself: `t ↦ t` and `t ↦ min t 1` agree on
@@ -255,11 +281,8 @@ filtration. It need not be a stopping time for `ℱ` itself: `t ↦ t` and `t �
 theorem isStoppingTime_firstPassage
     {ℱ : Filtration ℝ≥0 (inferInstance : MeasurableSpace (Cadlag ℝ))}
     (hℱ : Adapted ℱ fun t (w : Cadlag ℝ) ↦ w t) (a : ℝ) :
-    IsStoppingTime ℱ.rightCont (firstPassage a) := by
-  simp_rw [funext (firstPassage_def a)]
-  exact Adapted.isStoppingTime_hittingAfter_of_isOpen_of_isRightContinuous
-    (fun t ↦ (hℱ t).mono (ℱ.le_rightCont t) le_rfl) (fun w ↦ w.isCadlag.isRightContinuous)
-    isOpen_Ioi 0
+    IsStoppingTime ℱ.rightCont (firstPassage a) :=
+  hℱ.isStoppingTime_cadlag_firstPassage a
 
 /-! ### Continuity on the Skorokhod space -/
 
@@ -324,6 +347,15 @@ theorem continuousAt_firstPassage_iff :
   obtain ⟨u, hus, hu⟩ := x.lt_runningSup_iff.1 ((sub_lt_self a hc).trans_eq heq.symm)
   have hpass : firstPassage a (y c) ≤ u := firstPassage_le_of_lt_apply (sub_lt_iff_lt_add.1 hu)
   exact hpass.trans (ENNReal.coe_le_coe.2 hus)
+
+/-- The first-passage time above the starting point `x 0` of a path is J1-continuous at `x` exactly
+when it is zero, that is, when `x` exceeds `x 0` at arbitrarily small times. -/
+theorem continuousAt_firstPassage_apply_zero_iff :
+    ContinuousAt (firstPassage (x 0)) x ↔ firstPassage (x 0) x = 0 := by
+  rw [continuousAt_firstPassage_iff]
+  refine ⟨fun h ↦ ?_, fun h ↦ by simp [h]⟩
+  by_contra hne
+  simpa using h 0 (by simpa [pos_iff_ne_zero] using hne)
 
 /-- At a path without negative jumps, for instance a continuous path, the first-passage time above
 `a` is J1-continuous exactly when the hitting times of `(a, ∞)` and `[a, ∞)` agree: the path exceeds
