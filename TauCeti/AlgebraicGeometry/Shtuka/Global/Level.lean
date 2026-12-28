@@ -1,0 +1,441 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.AlgebraicGeometry.Morphisms.Finite
+public import TauCeti.AlgebraicGeometry.Shtuka.Global.NoLeg
+public import TauCeti.CategoryTheory.Aut.Torsor
+import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Semilocal
+
+/-!
+# Level structures on global shtukas
+
+Let `X` be a scheme over a finite field `k`, in the applications a smooth projective curve, and let
+`i : N ⟶ X` be a morphism, in the applications the inclusion of a finite subscheme, the _level_. Let
+`E = (E₀ ⤳ E₁ ⤳ ⋯ ⤳ E_m)` be a global shtuka of rank `n` over `S` whose legs avoid `N`. Then the
+modifications are isomorphisms on `S × N`, and `E` restricts to a shtuka without legs on `N`. A
+_full level structure_ on `E` along `N` is an isomorphism of this restriction with the trivial
+shtuka. Equivalently, it is a family of trivializations `E_j|_{S × N} ≅ 𝒪^n`, for `0 ≤ j ≤ m`, that
+are carried to each other by the modifications and are compatible with the isomorphism
+`(Frob_S × id_X)^* E₀ ≅ E_m`. For a single bundle without Frobenius the corresponding notion is
+`TauCeti.AlgebraicGeometry.vectorBundleLevelStack`.
+
+Because of the Frobenius the group acting on level structures is small: over a connected `Spec Ω` it
+is `GL_n(Γ(N, 𝒪_N))` and not `GL_n(Γ(Spec Ω × N, 𝒪))`. We prove that it acts simply transitively
+on the level structures of a shtuka, and that level structures exist if `N` is finite over `k` and
+`Ω` is a separably closed field. This is the statement on geometric points that forgetting the level
+structure is a torsor under the finite group `GL_n(Γ(N, 𝒪_N))`.
+
+## Main declarations
+
+* `TauCeti.AlgebraicGeometry.LegsAvoid`: the condition that the legs avoid `N`, and
+  `TauCeti.AlgebraicGeometry.legsAvoid_iff_disjoint`: for separated `X` it says that the images of
+  the legs in `X` do not meet the image of `N`;
+* `TauCeti.AlgebraicGeometry.GlobalShtuka.restrictLevel`: restriction of shtukas to `N`;
+* `TauCeti.AlgebraicGeometry.GlobalShtuka.LevelStructure`: level structures, with
+  `TauCeti.AlgebraicGeometry.GlobalShtuka.LevelStructure.trivialization` and
+  `TauCeti.AlgebraicGeometry.GlobalShtuka.LevelStructure.ofTrivialization` to pass to compatible
+  trivializations and back;
+* `TauCeti.AlgebraicGeometry.GlobalShtuka.LevelStructure.restrict`,
+  `TauCeti.AlgebraicGeometry.GlobalShtuka.LevelStructure.baseChange`: restriction to a smaller level
+  and base change in `S`;
+* `TauCeti.AlgebraicGeometry.GlobalShtuka.LevelStructure.existsUnique_smul_eq`: the action of
+  `GL_n(Γ(N, 𝒪_N))` is simply transitive, and
+  `TauCeti.AlgebraicGeometry.GlobalShtuka.LevelStructure.restrict_smul`: it is compatible with
+  restriction to a smaller level;
+* `TauCeti.AlgebraicGeometry.GlobalShtuka.LevelStructure.nonempty`,
+  `TauCeti.AlgebraicGeometry.GlobalShtuka.LevelStructure.card_eq`: existence and number of level
+  structures over a separably closed field.
+
+## References
+
+* V. Lafforgue, *Chtoucas pour les groupes réductifs et paramétrisation de Langlands globale*,
+  J. Amer. Math. Soc. 31 (2018), Definition 2.1.
+-/
+
+public section
+
+open CategoryTheory Limits Matrix
+
+universe w w' u
+
+namespace TauCeti.AlgebraicGeometry
+
+open _root_.AlgebraicGeometry _root_.AlgebraicGeometry.Scheme
+open FiniteLocallyFreeSheaf (FixedRank pullbackFreeIso)
+
+noncomputable section
+
+variable {p : ℕ} [Fact p.Prime] {k : Type u} [Field k] [CharP k p] {a : ℕ}
+  {X : Scheme.{u}} {f : X ⟶ Spec (.of k)} {S S' : Over (Spec (.of k))}
+  {I : Type w} {I' : Type w'} [Fintype I] [Fintype I'] {m : ℕ}
+  {ha : Nat.card k = p ^ a} {c : I → Fin m} {n : ℕ} {x : I → (S ⟶ Over.mk f)}
+  {c' : I' → Fin m} {x' : I' → (S' ⟶ Over.mk f)} {N N' : Over (Spec (.of k))}
+
+section LegsAvoid
+
+/-- The morphism `id_S × i : S × N ⟶ S × X` of a morphism `i : N ⟶ X` over `k`. -/
+abbrev levelMap (S : Over (Spec (.of k))) (i : N ⟶ Over.mk f) :
+    pullback S.hom N.hom ⟶ pullback S.hom f :=
+  pullback.mapSnd S.hom f N.hom i.left (Over.w i)
+
+/-- The legs `x` **avoid** `i : N ⟶ X` if all the modifications of a shtuka with legs `x` are
+defined on the image of `S × N` in `S × X`. For separated `X` this says that the images of the legs
+in `X` do not meet the image of `N`, see `legsAvoid_iff_disjoint`. -/
+def LegsAvoid (c : I → Fin m) (x : I → (S ⟶ Over.mk f)) (i : N ⟶ Over.mk f) : Prop :=
+  ∀ j, levelMap S i ⁻¹ᵁ legsCompl c x j = ⊤
+
+/-- The legs avoid `N` if and only if `S × N` is mapped into the open `legsCompl c x j` for every
+block `j`. -/
+lemma legsAvoid_iff {i : N ⟶ Over.mk f} :
+    LegsAvoid c x i ↔ ∀ j, levelMap S i ⁻¹ᵁ legsCompl c x j = ⊤ := Iff.rfl
+
+/-- Let `X` be separated over `k`. The legs avoid `N` if and only if the image of no leg in `X`
+meets the image of `N`. In particular this does not depend on the partition of the legs. -/
+theorem legsAvoid_iff_disjoint [IsSeparated f] {i : N ⟶ Over.mk f} :
+    LegsAvoid c x i ↔ ∀ b, Disjoint (Set.range (x b).left) (Set.range i.left) := by
+  simp only [legsAvoid_iff, Set.disjoint_left, ← top_le_iff, le_iff_mem_imp_mem]
+  constructor
+  · rintro h b _ ⟨s, rfl⟩ ⟨t, ht⟩
+    -- The point `(s, t)` of `S ×_X N`, seen in `S × N`, is mapped to the graph of the leg `x b`.
+    obtain ⟨w, -, -⟩ := Scheme.Pullback.exists_preimage_pullback s t ht.symm
+    let l : pullback (x b).left i.left ⟶ pullback S.hom N.hom :=
+      pullback.lift (pullback.fst _ _) (pullback.snd _ _) (by
+        rw [← Over.w (x b), ← Over.w i, ← pullback.condition_assoc])
+    have hl : l ≫ levelMap S i = pullback.fst _ _ ≫ graphSection (x b) :=
+      pullback.hom_ext (by simp [l]) (by simp [l, pullback.condition])
+    refine mem_legsCompl_iff.mp (h (c b) (x := l w) trivial) b rfl
+      ⟨pullback.fst (x b).left i.left w, ?_⟩
+    exact congr($hl.symm w)
+  · rintro h j z -
+    refine mem_legsCompl_iff.mpr fun b _ ⟨s, hs⟩ ↦ h b ⟨s, rfl⟩ ⟨pullback.snd S.hom N.hom z, ?_⟩
+    have h₁ : pullback.snd S.hom f (levelMap S i z) = i.left (pullback.snd S.hom N.hom z) :=
+      congr($(pullback.mapSnd_snd S.hom f N.hom i.left (Over.w i)) z)
+    rw [← h₁, ← hs]
+    exact congr($(graphSection_snd (x b)) s)
+
+/-- The morphisms `id_S × i` are compatible with composition. -/
+lemma levelMap_comp {i : N ⟶ Over.mk f} {i' : N' ⟶ Over.mk f} {u : N' ⟶ N} (hu : u ≫ i = i') :
+    levelMap S u ≫ levelMap S i = levelMap S i' := by
+  subst hu
+  exact pullback.mapSnd_comp S.hom f N.hom N'.hom i.left (Over.w i) u.left (Over.w u)
+
+/-- The morphisms `id × i` commute with base change along `ψ : S' ⟶ S`. -/
+lemma levelMap_comp_baseChangeMap (i : N ⟶ Over.mk f) (ψ : S' ⟶ S) :
+    levelMap S' i ≫ baseChangeMap f ψ = baseChangeMap N.hom ψ ≫ levelMap S i := by
+  apply pullback.hom_ext <;> simp
+
+/-- If the legs avoid `N`, they avoid every `N'` over `N`. -/
+theorem LegsAvoid.comp {i : N ⟶ Over.mk f} (h : LegsAvoid c x i) (u : N' ⟶ N) :
+    LegsAvoid c x (u ≫ i) := fun j ↦ by
+  rw [← levelMap_comp rfl, Scheme.Hom.comp_preimage, legsAvoid_iff.mp h j,
+    Scheme.Hom.preimage_top]
+
+/-- If there are no legs, they avoid every `N`. -/
+theorem LegsAvoid.of_isEmpty [IsEmpty I] (c : I → Fin m) (x : I → (S ⟶ Over.mk f))
+    (i : N ⟶ Over.mk f) : LegsAvoid c x i := fun j ↦ by
+  rw [legsCompl_eq_top x isEmptyElim, Scheme.Hom.preimage_top]
+
+/-- If the legs `x` over `S` avoid `N`, so do their base changes along `ψ : S' ⟶ S`. -/
+theorem LegsAvoid.baseChange {i : N ⟶ Over.mk f} (h : LegsAvoid c x i) (ψ : S' ⟶ S) :
+    LegsAvoid c (fun b ↦ ψ ≫ x b) i := fun j ↦ by
+  refine top_le_iff.mp (le_trans ?_
+    ((levelMap S' i).preimage_mono (preimage_legsCompl_le_comp c ψ x j)))
+  rw [← Scheme.Hom.comp_preimage, levelMap_comp_baseChangeMap, Scheme.Hom.comp_preimage,
+    legsAvoid_iff.mp h j, Scheme.Hom.preimage_top]
+
+end LegsAvoid
+
+namespace GlobalShtuka
+
+variable {i : N ⟶ Over.mk f}
+
+variable (i) in
+/-- **Restriction of a global shtuka to `N`.** If the legs avoid `i : N ⟶ X`, restricting the
+bundles, the modifications and the Frobenius isomorphism to `S × N` gives a shtuka on `N` without
+legs. -/
+-- Exposed, since the types of the trivializations of a level structure are computed from the
+-- bundles of the restriction.
+@[expose]
+def restrictLevel (h : LegsAvoid c x i) :
+    GlobalShtuka ha c n x ⥤
+      GlobalShtuka ha (PEmpty.elim : PEmpty.{1} → Fin m) n
+        (PEmpty.elim : PEmpty.{1} → (S ⟶ Over.mk N.hom)) :=
+  GlobalShtuka.pullback (levelMap S i) (partialFrobenius_comp_mapSnd ha S.hom i.left (Over.w i))
+    fun j ↦ le_top.trans (legsAvoid_iff.mp h j).ge
+
+-- In the declarations below `N` is also read as `Over.mk N.hom`, which is definitionally equal to
+-- it, so that `u : N' ⟶ N` can take the place of `i : N ⟶ Over.mk f`.
+/-- Restricting a shtuka to `N` and then to `N'`, for a morphism `u : N' ⟶ N` over `X`, is
+restricting it to `N'`. -/
+def restrictLevelComp (h : LegsAvoid c x i) (u : N' ⟶ N) {i' : N' ⟶ Over.mk f} (hu : u ≫ i = i')
+    (h' : LegsAvoid c x i') :
+    restrictLevel (ha := ha) (n := n) i h ⋙ restrictLevel (f := N.hom) u (.of_isEmpty _ _ _) ≅
+      restrictLevel i' h' :=
+  pullbackCompIsoOfEq _ (levelMap_comp hu) _
+
+/-! On bundles, `restrictLevelComp` is the comparison of the pullback along `id_S × i'` with the
+successive pullbacks along `id_S × i` and `id_S × u`. -/
+
+@[simp] theorem restrictLevelComp_hom_app_hom_hom_app (h : LegsAvoid c x i) (u : N' ⟶ N)
+    {i' : N' ⟶ Over.mk f} (hu : u ≫ i = i') (h' : LegsAvoid c x i') (E : GlobalShtuka ha c n x)
+    (j : Fin (m + 1)) : ((restrictLevelComp h u hu h').hom.app E).hom.hom.app j =
+      (FiniteLocallyFreeSheaf.pullbackCompIsoOfEq (levelMap_comp hu)).hom.app
+        (E.chain.bundle j).obj :=
+  (congrArg (ModificationChain.Hom.app · j) (pullbackCompIsoOfEq_hom_app_hom_hom _ _ _ E)).trans
+    (ModificationChain.pullbackCompIsoOfEq_hom_app_app _ _ _ _ j)
+
+@[simp] theorem restrictLevelComp_inv_app_hom_hom_app (h : LegsAvoid c x i) (u : N' ⟶ N)
+    {i' : N' ⟶ Over.mk f} (hu : u ≫ i = i') (h' : LegsAvoid c x i') (E : GlobalShtuka ha c n x)
+    (j : Fin (m + 1)) : ((restrictLevelComp h u hu h').inv.app E).hom.hom.app j =
+      (FiniteLocallyFreeSheaf.pullbackCompIsoOfEq (levelMap_comp hu)).inv.app
+        (E.chain.bundle j).obj :=
+  (congrArg (ModificationChain.Hom.app · j) (pullbackCompIsoOfEq_inv_app_hom_hom _ _ _ E)).trans
+    (ModificationChain.pullbackCompIsoOfEq_inv_app_app _ _ _ _ j)
+
+/-- Restriction of shtukas to `N` commutes with base change along `ψ : S' ⟶ S`. -/
+def baseChangeRestrictLevel (h : LegsAvoid c x i) (ψ : S' ⟶ S)
+    (hx : ∀ j, legsCompl c' x' j ≤ baseChangeMap f ψ ⁻¹ᵁ legsCompl c x j)
+    (h' : LegsAvoid c' x' i) :
+    baseChange (ha := ha) (n := n) ψ hx ⋙ restrictLevel i h' ≅
+      restrictLevel i h ⋙ baseChange (f := N.hom) ψ fun j ↦ le_top.trans_eq (by
+        rw [legsCompl_eq_top _ isEmptyElim, Scheme.Hom.preimage_top]) :=
+  pullbackCompIsoOfEq _ (levelMap_comp_baseChangeMap i ψ) _ ≪≫ (pullbackCompIsoOfEq _ rfl _).symm
+
+/-! On bundles, `baseChangeRestrictLevel` is the comparison of pullbacks around the square
+`levelMap_comp_baseChangeMap`. -/
+
+@[simp] theorem baseChangeRestrictLevel_hom_app_hom_hom_app (h : LegsAvoid c x i) (ψ : S' ⟶ S)
+    (hx : ∀ j, legsCompl c' x' j ≤ baseChangeMap f ψ ⁻¹ᵁ legsCompl c x j)
+    (h' : LegsAvoid c' x' i) (E : GlobalShtuka ha c n x) (j : Fin (m + 1)) :
+    ((baseChangeRestrictLevel h ψ hx h').hom.app E).hom.hom.app j =
+      (FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq ⟨levelMap_comp_baseChangeMap i ψ⟩).hom.app
+        (E.chain.bundle j).obj := by
+  rw [FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq_eq]
+  exact congrArg₂ (· ≫ ·)
+    ((congrArg (ModificationChain.Hom.app · j) (pullbackCompIsoOfEq_hom_app_hom_hom _ _ _ E)).trans
+      (ModificationChain.pullbackCompIsoOfEq_hom_app_app _ _ _ _ j))
+    ((congrArg (ModificationChain.Hom.app · j) (pullbackCompIsoOfEq_inv_app_hom_hom _ _ _ E)).trans
+      (ModificationChain.pullbackCompIsoOfEq_inv_app_app _ _ _ _ j))
+
+@[simp] theorem baseChangeRestrictLevel_inv_app_hom_hom_app (h : LegsAvoid c x i) (ψ : S' ⟶ S)
+    (hx : ∀ j, legsCompl c' x' j ≤ baseChangeMap f ψ ⁻¹ᵁ legsCompl c x j)
+    (h' : LegsAvoid c' x' i) (E : GlobalShtuka ha c n x) (j : Fin (m + 1)) :
+    ((baseChangeRestrictLevel h ψ hx h').inv.app E).hom.hom.app j =
+      (FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq ⟨levelMap_comp_baseChangeMap i ψ⟩).inv.app
+        (E.chain.bundle j).obj := by
+  rw [FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq_eq]
+  exact congrArg₂ (· ≫ ·)
+    ((congrArg (ModificationChain.Hom.app · j) (pullbackCompIsoOfEq_hom_app_hom_hom _ _ _ E)).trans
+      (ModificationChain.pullbackCompIsoOfEq_hom_app_app _ _ _ _ j))
+    ((congrArg (ModificationChain.Hom.app · j) (pullbackCompIsoOfEq_inv_app_hom_hom _ _ _ E)).trans
+      (ModificationChain.pullbackCompIsoOfEq_inv_app_app _ _ _ _ j))
+
+/-- A **full level structure** along `i : N ⟶ X` on a global shtuka `E` whose legs avoid `N`: an
+isomorphism of the restriction of `E` to `S × N` with the trivial shtuka. An isomorphism `e : E ≅ F`
+carries the level structure `φ` of `F` to `(restrictLevel i h).mapIso e ≪≫ φ`. -/
+abbrev LevelStructure (h : LegsAvoid c x i) (E : GlobalShtuka ha c n x) :=
+  (restrictLevel i h).obj E ≅ trivial ha (PEmpty.elim : PEmpty.{1} → Fin m) n
+    (PEmpty.elim : PEmpty.{1} → (S ⟶ Over.mk N.hom))
+
+namespace LevelStructure
+
+variable {h : LegsAvoid c x i} {E : GlobalShtuka ha c n x}
+
+/-- The trivialization of the restriction to `S × N` of the `j`-th bundle of a shtuka with a level
+structure. -/
+def trivialization (φ : LevelStructure h E) (j : Fin (m + 1)) :
+    (FiniteLocallyFreeSheaf.pullback (levelMap S i)).obj (E.chain.bundle j).obj ≅
+      FiniteLocallyFreeSheaf.free (pullback S.hom N.hom) (ULift.{u} (Fin n)) :=
+  (forget _ _ _ _ ⋙ ModificationChain.bundleFunctor n _ j ⋙
+    FixedRank.toFiniteLocallyFree _ n).mapIso φ
+
+@[simp] theorem trivialization_hom (φ : LevelStructure h E) (j : Fin (m + 1)) :
+    (trivialization φ j).hom = φ.hom.hom.hom.app j := (rfl)
+
+@[simp] theorem trivialization_inv (φ : LevelStructure h E) (j : Fin (m + 1)) :
+    (trivialization φ j).inv = φ.inv.hom.hom.app j := (rfl)
+
+/-- The trivializations of a level structure are carried to each other by the modifications, which
+are defined on all of `S × N`. -/
+theorem modification_hom_comp_trivialization (φ : LevelStructure h E) (j : Fin m) :
+    (((restrictLevel i h).obj E).chain.modification j).hom ≫
+        (FiniteLocallyFreeSheaf.pullback (legsCompl _ _ j).ι).map (trivialization φ j.succ).hom =
+      (FiniteLocallyFreeSheaf.pullback (legsCompl _ _ j).ι).map
+        (trivialization φ j.castSucc).hom :=
+  (φ.hom.hom.hom.comm j).trans (Category.comp_id _)
+
+/-- The trivializations of a level structure are compatible with the Frobenius isomorphism. On the
+left the Frobenius isomorphism of `E` is restricted to `S × N`; on the right the trivialization of
+the first bundle is pulled back along `Frob_S × id_N`. -/
+theorem frobeniusIso_hom_comp_trivialization (φ : LevelStructure h E) :
+    ((restrictLevel i h).obj E).frobeniusIso.hom ≫ (trivialization φ (Fin.last m)).hom =
+      (FiniteLocallyFreeSheaf.pullback
+        (partialFrobenius (IsPullback.of_hasPullback S.hom N.hom).flip ha)).map
+          (trivialization φ 0).hom ≫ (pullbackFreeIso _ _).hom := by
+  have := frobeniusIso_hom_app_last φ.hom
+  rwa [trivial_frobeniusIso] at this
+
+/-- **A level structure is a compatible family of trivializations.** Trivializations of the
+restrictions to `S × N` of all the bundles of a shtuka that are carried to each other by the
+modifications and are compatible with the Frobenius isomorphism define a level structure. -/
+def ofTrivialization
+    (e : ∀ j, (FiniteLocallyFreeSheaf.pullback (levelMap S i)).obj (E.chain.bundle j).obj ≅
+      FiniteLocallyFreeSheaf.free (pullback S.hom N.hom) (ULift.{u} (Fin n)))
+    (he : ∀ j, (((restrictLevel i h).obj E).chain.modification j).hom ≫
+        (FiniteLocallyFreeSheaf.pullback (legsCompl _ _ j).ι).map (e j.succ).hom =
+      (FiniteLocallyFreeSheaf.pullback (legsCompl _ _ j).ι).map (e j.castSucc).hom)
+    (hF : ((restrictLevel i h).obj E).frobeniusIso.hom ≫ (e (Fin.last m)).hom =
+      (FiniteLocallyFreeSheaf.pullback
+        (partialFrobenius (IsPullback.of_hasPullback S.hom N.hom).flip ha)).map (e 0).hom ≫
+          (pullbackFreeIso _ _).hom) : LevelStructure h E :=
+  isoTrivialMk e he hF
+
+@[simp] theorem trivialization_ofTrivialization (e) (he) (hF) (j : Fin (m + 1)) :
+    trivialization (ofTrivialization (h := h) (E := E) e he hF) j = e j :=
+  Iso.ext (isoTrivialMk_hom_hom_hom_app (E := (restrictLevel i h).obj E) e he hF j)
+
+/-- A level structure is determined by the trivialization of any one of the bundles. -/
+theorem ext_of_trivialization {φ ψ : LevelStructure h E} (j : Fin (m + 1))
+    (hj : trivialization φ j = trivialization ψ j) : φ = ψ :=
+  Iso.ext <| (forget _ _ _ _).map_injective <| ModificationChain.hom_ext_of_app
+    (fun _ ↦ inferInstance) j congr(($hj).hom)
+
+/-- The restriction of a level structure along `N` to `N'`, for a morphism `u : N' ⟶ N` over `X`,
+for instance for closed subschemes `N' ⊆ N` of `X`. -/
+def restrict (φ : LevelStructure h E) (u : N' ⟶ N) {i' : N' ⟶ Over.mk f} (hu : u ≫ i = i')
+    (h' : LegsAvoid c x i') : LevelStructure h' E :=
+  ((restrictLevelComp h u hu h').app E).symm ≪≫
+    (restrictLevel (f := N.hom) u (.of_isEmpty _ _ _)).mapIso φ ≪≫ pullbackTrivialIso _ _ _
+
+/-- The trivializations of the restriction of a level structure to `N'` are the pullbacks of its
+trivializations. -/
+theorem trivialization_restrict_hom (φ : LevelStructure h E) (u : N' ⟶ N) {i' : N' ⟶ Over.mk f}
+    (hu : u ≫ i = i') (h' : LegsAvoid c x i') (j : Fin (m + 1)) :
+    (trivialization (φ.restrict u hu h') j).hom =
+      (FiniteLocallyFreeSheaf.pullbackCompIsoOfEq (levelMap_comp hu)).inv.app
+          (E.chain.bundle j).obj ≫
+        (FiniteLocallyFreeSheaf.pullback (levelMap S u)).map (trivialization φ j).hom ≫
+          (pullbackFreeIso (levelMap S u) _).hom :=
+  -- Components of a composite of morphisms of shtukas are composites of components, by definition.
+  congrArg₂ (· ≫ ·) (restrictLevelComp_inv_app_hom_hom_app h u hu h' E j)
+    (congrArg (_ ≫ ·) (pullbackTrivialIso_hom_hom_hom_app _ _ _ j))
+
+/-- The base change along `ψ : S' ⟶ S` of a level structure. -/
+def baseChange (φ : LevelStructure h E) (ψ : S' ⟶ S)
+    (hx : ∀ j, legsCompl c' x' j ≤ baseChangeMap f ψ ⁻¹ᵁ legsCompl c x j)
+    (h' : LegsAvoid c' x' i) : LevelStructure h' ((GlobalShtuka.baseChange ψ hx).obj E) :=
+  ((baseChangeRestrictLevel h ψ hx h').app E) ≪≫
+    (GlobalShtuka.baseChange (f := N.hom) ψ _).mapIso φ ≪≫ pullbackTrivialIso _ _ _
+
+/-- The trivializations of the base change of a level structure are the pullbacks of its
+trivializations. -/
+theorem trivialization_baseChange_hom (φ : LevelStructure h E) (ψ : S' ⟶ S)
+    (hx : ∀ j, legsCompl c' x' j ≤ baseChangeMap f ψ ⁻¹ᵁ legsCompl c x j)
+    (h' : LegsAvoid c' x' i) (j : Fin (m + 1)) :
+    (trivialization (φ.baseChange ψ hx h') j).hom =
+      (FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq ⟨levelMap_comp_baseChangeMap i ψ⟩).hom.app
+          (E.chain.bundle j).obj ≫
+        (FiniteLocallyFreeSheaf.pullback (baseChangeMap N.hom ψ)).map (trivialization φ j).hom ≫
+          (pullbackFreeIso (baseChangeMap N.hom ψ) _).hom :=
+  -- As in `trivialization_restrict_hom`, components are compared factor by factor.
+  congrArg₂ (· ≫ ·) (baseChangeRestrictLevel_hom_app_hom_hom_app h ψ hx h' E j)
+    (congrArg (_ ≫ ·) (pullbackTrivialIso_hom_hom_hom_app _ _ _ j))
+
+section Spec
+
+variable {Ω : Type u} [CommRing Ω] [Algebra k Ω]
+  {y : I → (Over.mk (Spec.algebraMap k Ω) ⟶ Over.mk f)} {h : LegsAvoid c y i}
+  {E : GlobalShtuka ha c n y}
+
+section Connected
+
+variable [ConnectedSpace (PrimeSpectrum Ω)]
+
+variable (m ha n N Ω) in
+/-- For a `k`-algebra `Ω` with connected spectrum, the group acting on level structures along `N`
+over `Spec Ω` is `GL_n(Γ(N, 𝒪_N))`. -/
+abbrev levelGroupMulEquiv : GL (Fin n) Γ(N.left, ⊤) ≃* Aut (trivial ha
+    (PEmpty.elim : PEmpty.{1} → Fin m) n
+      (PEmpty.elim : PEmpty.{1} → (Over.mk (Spec.algebraMap k Ω) ⟶ Over.mk N.hom))) :=
+  generalLinearGroupMulEquivAutTrivial (f := N.hom) fun _ ↦ inferInstance
+
+/-- **Simple transitivity.** Let `Ω` be a `k`-algebra with connected spectrum. The group
+`GL_n(Γ(N, 𝒪_N))` acts simply transitively on the level structures along `N` of a shtuka over
+`Spec Ω`. -/
+theorem existsUnique_smul_eq (φ ψ : LevelStructure h E) :
+    ∃! A : GL (Fin n) Γ(N.left, ⊤), levelGroupMulEquiv m ha n N Ω A • φ = ψ :=
+  ((levelGroupMulEquiv m ha n N Ω).bijective.existsUnique_iff (p := fun σ ↦ σ • φ = ψ)).mp
+    (Iso.existsUnique_smul_eq φ ψ)
+
+/-- A matrix `A` of functions on `N` acts on the trivializations of a level structure by composition
+with the pullback of `A` to `Spec Ω × N`. -/
+theorem trivialization_smul_hom (A : GL (Fin n) Γ(N.left, ⊤)) (φ : LevelStructure h E)
+    (j : Fin (m + 1)) :
+    (trivialization (levelGroupMulEquiv m ha n N Ω A • φ) j).hom = (trivialization φ j).hom ≫
+      FiniteLocallyFreeSheaf.freeMatrixHom
+        ((A.val.map (pullback.snd (Over.mk (Spec.algebraMap k Ω)).hom N.hom).appTop).submatrix
+          ULift.down ULift.down) :=
+  congrArg (_ ≫ ·) (generalLinearGroupMulEquivAutTrivial_apply_asIso_hom_hom_hom_app _ A j)
+
+/-- Restriction of level structures along `u : N' ⟶ N` is equivariant for the map
+`GL_n(Γ(N, 𝒪_N)) → GL_n(Γ(N', 𝒪_{N'}))`. -/
+theorem restrict_smul (A : GL (Fin n) Γ(N.left, ⊤)) (φ : LevelStructure h E) (u : N' ⟶ N)
+    {i' : N' ⟶ Over.mk f} (hu : u ≫ i = i') (h' : LegsAvoid c y i') :
+    restrict (levelGroupMulEquiv m ha n N Ω A • φ) u hu h' =
+      levelGroupMulEquiv m ha n N' Ω (A.map u.left.appTop.hom) • φ.restrict u hu h' := by
+  refine ext_of_trivialization 0 (Iso.ext ?_)
+  rw [trivialization_restrict_hom, trivialization_smul_hom, trivialization_smul_hom,
+    trivialization_restrict_hom, Functor.map_comp]
+  simp only [Category.assoc,
+    FiniteLocallyFreeSheaf.pullback_map_freeMatrixHom_comp_pullbackFreeIso_hom]
+  have hsnd := congrArg Scheme.Hom.appTop
+    (pullback.mapSnd_snd (Over.mk (Spec.algebraMap k Ω)).hom N.hom N'.hom u.left (Over.w u))
+  rw [Scheme.Hom.comp_appTop, Scheme.Hom.comp_appTop] at hsnd
+  congr 4
+  ext a b
+  exact congr($hsnd (A.val a.down b.down))
+
+end Connected
+
+end Spec
+
+section SepClosed
+
+variable {Ω : Type u} [Field Ω] [IsSepClosed Ω] [Algebra k Ω] [IsFinite N.hom]
+  {y : I → (Over.mk (Spec.algebraMap k Ω) ⟶ Over.mk f)}
+
+/-- **Existence.** Let `N` be finite over `k` and let `Ω` be a separably closed extension of `k`.
+Every global shtuka over `Spec Ω` whose legs avoid `N` has a level structure along `N`. -/
+theorem nonempty (h : LegsAvoid c y i) (E : GlobalShtuka ha c n y) :
+    Nonempty (LevelStructure h E) := by
+  have := essSurj_ofBundle (ha := ha) (n := n) (f := N.hom)
+    (c := (PEmpty.elim : PEmpty.{1} → Fin m))
+    (y := (PEmpty.elim : PEmpty.{1} → (Over.mk (Spec.algebraMap k Ω) ⟶ Over.mk N.hom)))
+    fun _ ↦ legsCompl_eq_top _ isEmptyElim
+  let : N.left.Over (Spec (.of k)) := ⟨N.hom⟩
+  have : IsFinite (N.left ↘ Spec (.of k)) := ‹IsFinite N.hom›
+  let E' := (restrictLevel i h).obj E
+  obtain ⟨e⟩ := FixedRank.nonempty_iso_free_of_isFinite k ((ofBundle ha _ n _).objPreimage E')
+  exact ⟨((ofBundle ha _ n _).objObjPreimageIso E').symm ≪≫ (ofBundle ha _ n _).mapIso e ≪≫
+    ofBundleFreeIso _ _ _ _⟩
+
+/-- Let `N` be finite over `k` and let `Ω` be a separably closed extension of `k`. A global shtuka
+over `Spec Ω` whose legs avoid `N` has as many level structures along `N` as there are elements of
+`GL_n(Γ(N, 𝒪_N))`. -/
+theorem card_eq (h : LegsAvoid c y i) (E : GlobalShtuka ha c n y) :
+    Nat.card (LevelStructure h E) = Nat.card (GL (Fin n) Γ(N.left, ⊤)) := by
+  obtain ⟨φ⟩ := nonempty h E
+  exact (Nat.card_congr (.ofBijective _
+    ((Function.bijective_iff_existsUnique _).mpr (existsUnique_smul_eq φ)))).symm
+
+end SepClosed
+
+end LevelStructure
+
+end GlobalShtuka
+end
+end TauCeti.AlgebraicGeometry

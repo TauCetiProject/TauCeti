@@ -19,8 +19,16 @@ legs `φ ≫ x_i` by `TauCeti.AlgebraicGeometry.legsCompl_eq_preimage_of_comp_eq
 over `S'` away from which the pulled-back modifications are defined, so that base change can be
 composed with a change of legs.
 
+Base change is a case of pullback along a morphism `Φ : S' × X' ⟶ S × X` that commutes with the
+partial Frobenius maps (`TauCeti.AlgebraicGeometry.GlobalShtuka.pullback`). The other case of
+interest is `Φ = id_S × i` for a morphism `i : X' ⟶ X`, for instance the inclusion of a finite
+subscheme of `X` which the legs avoid; see `TauCeti/AlgebraicGeometry/Shtuka/Global/Level.lean`.
+
 ## Main declarations
 
+* `TauCeti.AlgebraicGeometry.GlobalShtuka.pullback`,
+  `TauCeti.AlgebraicGeometry.GlobalShtuka.pullbackCompIsoOfEq`: pullback of global shtukas along a
+  morphism that commutes with the partial Frobenius maps, and along a composite;
 * `TauCeti.AlgebraicGeometry.GlobalShtuka.baseChange`: base change of global shtukas, as a functor;
 * `TauCeti.AlgebraicGeometry.GlobalShtuka.baseChangeId`,
   `TauCeti.AlgebraicGeometry.GlobalShtuka.baseChangeComp`: base change along the identity and along
@@ -44,17 +52,94 @@ universe w w' u
 namespace TauCeti.AlgebraicGeometry.GlobalShtuka
 
 open _root_.AlgebraicGeometry _root_.AlgebraicGeometry.Scheme
-open FiniteLocallyFreeSheaf (frobeniusBaseChangeIso frobeniusBaseChangeIso_id_hom_app_comp_map
-  frobeniusBaseChangeIso_comp_hom_app_comp_map pullbackCompIsoOfEq pullbackIsoIdOfEq)
+open FiniteLocallyFreeSheaf (frobeniusBaseChangeIso frobeniusBaseChangeIso_def
+  frobeniusBaseChangeIso_id_hom_app_comp_map pullbackCompIsoOfCommSq pullbackIsoIdOfEq)
 
 noncomputable section
 
 variable {p : ℕ} [Fact p.Prime] {k : Type u} [Field k] [CharP k p] {a : ℕ}
-  {X : Scheme.{u}} {f : X ⟶ Spec (.of k)} {S S' S'' : Over (Spec (.of k))}
+  {X X' X'' : Scheme.{u}} {f : X ⟶ Spec (.of k)} {f' : X' ⟶ Spec (.of k)}
+  {f'' : X'' ⟶ Spec (.of k)} {S S' S'' : Over (Spec (.of k))}
   {I I' I'' : Type*} [Fintype I] [Fintype I'] [Fintype I''] {m : ℕ}
   {ha : Nat.card k = p ^ a} {n : ℕ}
-  {c : I → Fin m} {x : I → (S ⟶ Over.mk f)} {c' : I' → Fin m} {x' : I' → (S' ⟶ Over.mk f)}
-  {c'' : I'' → Fin m} {x'' : I'' → (S'' ⟶ Over.mk f)}
+  {c : I → Fin m} {x : I → (S ⟶ Over.mk f)} {c' : I' → Fin m} {c'' : I'' → Fin m}
+
+section Pullback
+
+variable {x' : I' → (S' ⟶ Over.mk f')} {x'' : I'' → (S'' ⟶ Over.mk f'')}
+
+/-- **Pullback of global shtukas.** Let `Φ : S' × X' ⟶ S × X` be a morphism that commutes with the
+partial Frobenius maps `Frob_{S'} × id_{X'}` and `Frob_S × id_X`, for instance the product of a
+morphism of the bases and a morphism of the curves. Pulling back the bundles, the modifications and
+the Frobenius isomorphism along `Φ` takes global shtukas on `X` over `S` to global shtukas on `X'`
+over `S'`. The legs `x'` of the result are any legs such that `Φ` maps `legsCompl c' x' j` into
+`legsCompl c x j`. -/
+@[expose]
+protected def pullback (Φ : Limits.pullback S'.hom f' ⟶ Limits.pullback S.hom f)
+    (hΦ : partialFrobenius (IsPullback.of_hasPullback S'.hom f').flip ha ≫ Φ =
+      Φ ≫ partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha)
+    (h : ∀ j, legsCompl c' x' j ≤ Φ ⁻¹ᵁ legsCompl c x j) :
+    GlobalShtuka ha c n x ⥤ GlobalShtuka ha c' n x' :=
+  lift (forget ha c n x ⋙ ModificationChain.pullback Φ h)
+    (NatIso.ofComponents (fun E ↦ (pullbackCompIsoOfCommSq ⟨hΦ⟩).app (E.chain.bundle 0).obj ≪≫
+        (FiniteLocallyFreeSheaf.pullback Φ).mapIso E.frobeniusIso)
+      fun g ↦ (FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq_hom_app_comp_map_naturality ⟨hΦ⟩
+        (frobeniusIso_hom_app_last g)).symm)
+
+variable (Φ : Limits.pullback S'.hom f' ⟶ Limits.pullback S.hom f)
+  (hΦ : partialFrobenius (IsPullback.of_hasPullback S'.hom f').flip ha ≫ Φ =
+    Φ ≫ partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha)
+  (h : ∀ j, legsCompl c' x' j ≤ Φ ⁻¹ᵁ legsCompl c x j)
+
+@[simp] theorem pullback_obj_chain (E : GlobalShtuka ha c n x) :
+    ((GlobalShtuka.pullback Φ hΦ h).obj E).chain =
+      (ModificationChain.pullback Φ h).obj E.chain := (rfl)
+
+@[simp] theorem pullback_obj_frobeniusIso (E : GlobalShtuka ha c n x) :
+    ((GlobalShtuka.pullback Φ hΦ h).obj E).frobeniusIso =
+      (pullbackCompIsoOfCommSq ⟨hΦ⟩).app (E.chain.bundle 0).obj ≪≫
+        (FiniteLocallyFreeSheaf.pullback Φ).mapIso E.frobeniusIso :=
+  lift_obj_frobeniusIso _ _ E
+
+@[simp] theorem pullback_map_hom_hom {E F : GlobalShtuka ha c n x} (g : E ⟶ F) :
+    ((GlobalShtuka.pullback Φ hΦ h).map g).hom.hom =
+      (ModificationChain.pullback Φ h).map g.hom.hom := (rfl)
+
+variable {Φ hΦ} {Ψ : Limits.pullback S''.hom f'' ⟶ Limits.pullback S'.hom f'}
+  {hΨ : partialFrobenius (IsPullback.of_hasPullback S''.hom f'').flip ha ≫ Ψ =
+    Ψ ≫ partialFrobenius (IsPullback.of_hasPullback S'.hom f').flip ha}
+  {Θ : Limits.pullback S''.hom f'' ⟶ Limits.pullback S.hom f}
+
+/-- Pullback along `Φ` and then along `Ψ` is pullback along a morphism equal to `Ψ ≫ Φ`. -/
+def pullbackCompIsoOfEq (hΘ : Ψ ≫ Φ = Θ) (h' : ∀ j, legsCompl c'' x'' j ≤ Ψ ⁻¹ᵁ legsCompl c' x' j) :
+    GlobalShtuka.pullback (n := n) Φ hΦ h ⋙ GlobalShtuka.pullback Ψ hΨ h' ≅
+      GlobalShtuka.pullback Θ (by rw [← hΘ, reassoc_of% hΨ, hΦ, Category.assoc])
+        fun j ↦ ((h' j).trans (Ψ.preimage_mono (h j))).trans (by rw [← hΘ]; rfl) :=
+  natIsoMk (Functor.isoWhiskerLeft (forget ha c n x)
+    (ModificationChain.pullbackCompIsoOfEq hΘ h h')) fun E ↦ by
+    simp only [Functor.comp_obj, pullback_obj_frobeniusIso, Functor.isoWhiskerLeft_hom,
+      Functor.whiskerLeft_app, ModificationChain.pullbackCompIsoOfEq_hom_app_app]
+    exact FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq_hom_app_comp_map_of_comp_eq hΘ hΘ
+      ⟨hΨ⟩ ⟨hΦ⟩ _ E.frobeniusIso.hom
+
+/-! The components of `pullbackCompIsoOfEq` are those of
+`ModificationChain.pullbackCompIsoOfEq`. -/
+
+@[simp] theorem pullbackCompIsoOfEq_hom_app_hom_hom (hΘ : Ψ ≫ Φ = Θ)
+    (h' : ∀ j, legsCompl c'' x'' j ≤ Ψ ⁻¹ᵁ legsCompl c' x' j) (E : GlobalShtuka ha c n x) :
+    ((pullbackCompIsoOfEq (hΦ := hΦ) (hΨ := hΨ) h hΘ h').hom.app E).hom.hom =
+      (ModificationChain.pullbackCompIsoOfEq hΘ h h').hom.app E.chain :=
+  natIsoMk_hom_app_hom_hom _ _ E
+
+@[simp] theorem pullbackCompIsoOfEq_inv_app_hom_hom (hΘ : Ψ ≫ Φ = Θ)
+    (h' : ∀ j, legsCompl c'' x'' j ≤ Ψ ⁻¹ᵁ legsCompl c' x' j) (E : GlobalShtuka ha c n x) :
+    ((pullbackCompIsoOfEq (hΦ := hΦ) (hΨ := hΨ) h hΘ h').inv.app E).hom.hom =
+      (ModificationChain.pullbackCompIsoOfEq hΘ h h').inv.app E.chain :=
+  natIsoMk_inv_app_hom_hom _ _ E
+
+end Pullback
+
+variable {x' : I' → (S' ⟶ Over.mk f)} {x'' : I'' → (S'' ⟶ Over.mk f)}
 
 /-- **Base change of global shtukas** along `φ : S' ⟶ S`: pull the bundles, the modifications and
 the Frobenius isomorphism back along `φ × id_X`. The legs `x'` of the result are any legs such that
@@ -65,11 +150,7 @@ the Frobenius isomorphism back along `φ × id_X`. The legs `x'` of the result a
 def baseChange (φ : S' ⟶ S)
     (h : ∀ j, legsCompl c' x' j ≤ baseChangeMap f φ ⁻¹ᵁ legsCompl c x j) :
     GlobalShtuka ha c n x ⥤ GlobalShtuka ha c' n x' :=
-  lift (forget ha c n x ⋙ ModificationChain.pullback (baseChangeMap f φ) h)
-    (NatIso.ofComponents (fun E ↦ (frobeniusBaseChangeIso f ha φ).app (E.chain.bundle 0).obj ≪≫
-        (FiniteLocallyFreeSheaf.pullback (baseChangeMap f φ)).mapIso E.frobeniusIso)
-      fun g ↦ (FiniteLocallyFreeSheaf.frobeniusBaseChangeIso_hom_app_comp_map_naturality φ
-        (frobeniusIso_hom_app_last g)).symm)
+  GlobalShtuka.pullback (baseChangeMap f φ) (partialFrobenius_comp_baseChangeMap ha φ) h
 
 section
 
@@ -82,8 +163,9 @@ variable (φ : S' ⟶ S) (h : ∀ j, legsCompl c' x' j ≤ baseChangeMap f φ �
 @[simp] theorem baseChange_obj_frobeniusIso (E : GlobalShtuka ha c n x) :
     ((baseChange φ h).obj E).frobeniusIso =
       (frobeniusBaseChangeIso f ha φ).app (E.chain.bundle 0).obj ≪≫
-        (FiniteLocallyFreeSheaf.pullback (baseChangeMap f φ)).mapIso E.frobeniusIso :=
-  lift_obj_frobeniusIso _ _ E
+        (FiniteLocallyFreeSheaf.pullback (baseChangeMap f φ)).mapIso E.frobeniusIso := by
+  rw [frobeniusBaseChangeIso_def]
+  exact pullback_obj_frobeniusIso _ _ h E
 
 @[simp] theorem baseChange_map_hom_hom {E F : GlobalShtuka ha c n x} (g : E ⟶ F) :
     ((baseChange φ h).map g).hom.hom =
@@ -123,11 +205,7 @@ def baseChangeComp (ψ : S'' ⟶ S') (φ : S' ⟶ S)
     baseChange (ha := ha) (n := n) φ h ⋙ baseChange ψ h' ≅ baseChange (ψ ≫ φ) fun j ↦
       ((h' j).trans ((baseChangeMap f ψ).preimage_mono (h j))).trans
         (by rw [baseChangeMap_comp]; rfl) :=
-  natIsoMk (Functor.isoWhiskerLeft (forget ha c n x)
-    (ModificationChain.pullbackCompIsoOfEq (baseChangeMap_comp f ψ φ).symm h h')) fun E ↦ by
-    simp only [Functor.comp_obj, baseChange_obj_frobeniusIso, Functor.isoWhiskerLeft_hom,
-      Functor.whiskerLeft_app, ModificationChain.pullbackCompIsoOfEq_hom_app_app]
-    exact frobeniusBaseChangeIso_comp_hom_app_comp_map ψ φ E.frobeniusIso.hom
+  pullbackCompIsoOfEq h (baseChangeMap_comp f ψ φ).symm h'
 
 section
 
@@ -142,13 +220,13 @@ variable (ψ : S'' ⟶ S') (φ : S' ⟶ S)
     ((baseChangeComp ψ φ h h').hom.app E).hom.hom =
       (ModificationChain.pullbackCompIsoOfEq (baseChangeMap_comp f ψ φ).symm h h').hom.app
         E.chain :=
-  natIsoMk_hom_app_hom_hom _ _ E
+  pullbackCompIsoOfEq_hom_app_hom_hom h (baseChangeMap_comp f ψ φ).symm h' E
 
 @[simp] theorem baseChangeComp_inv_app_hom_hom (E : GlobalShtuka ha c n x) :
     ((baseChangeComp ψ φ h h').inv.app E).hom.hom =
       (ModificationChain.pullbackCompIsoOfEq (baseChangeMap_comp f ψ φ).symm h h').inv.app
         E.chain :=
-  natIsoMk_inv_app_hom_hom _ _ E
+  pullbackCompIsoOfEq_inv_app_hom_hom h (baseChangeMap_comp f ψ φ).symm h' E
 
 end
 
