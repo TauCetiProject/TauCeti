@@ -14,6 +14,7 @@ import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.TangentLattice
 import TauCeti.Geometry.Lie.Subgroup.Stabilizer
 import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ToricOrbifold.Convexity
 import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Corner
+import TauCeti.Geometry.Toric.Delzant.VertexCone
 
 /-!
 # The moment polytope of a toric orbifold presentation
@@ -115,18 +116,20 @@ theorem exists_mem_isotropy_eq_of_mem_extremePoints (h : σ.IsToricOrbifoldPrese
   obtain ⟨α, -, hmap⟩ := h.exists_map_nhds_eq x
   let S : Submodule ℝ ET := ((InfinitesimalAction.fundamental I G IP P).isotropy x).toSubmodule.map
     (π.groupLieAlgebraMap I IT).toLinearMap
+  -- `GroupLieAlgebra IT T` is `ET` by definition, and `LinearMap.toContinuousLinearMap` does not
+  -- change values.
   suffices hS : S = ⊤ from hS.ge (Submodule.mem_top (x := (τ : ET)))
   by_contra hS
   obtain ⟨c, hc, hcS⟩ := S.exists_le_ker_of_lt_top (lt_top_iff_ne_top.2 hS)
   -- The local cone contains the line through the nonzero covector `c` annihilating `S`.
   have hc₀ : (LinearMap.toContinuousLinearMap c : StrongDual ℝ ET) = 0 := by
+    -- `hmap` is elaborated last, after the instances on `StrongDual ℝ ET`; it determines the cone.
     refine eq_zero_of_mem_extremePoints_range_of_map_nhds_eq
-      (f := fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ ET)) (x := x)
-      (C := ?_) ?_ hx fun t ↦ ?_
-    rotate_left
-    · exact hmap
+      (f := fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ ET)) (by exact hmap) hx
+      fun t ↦ ?_
     refine ⟨_, fun ξ hξ ↦ ?_, 0, ⟨0, by simp⟩, add_zero _⟩
-    exact (congrArg (t * ·) (hcS (Submodule.mem_map_of_mem hξ))).trans (mul_zero t)
+    exact (smul_apply (LinearMap.toContinuousLinearMap c : StrongDual ℝ ET) t _).trans
+      (smul_eq_zero_of_right t (hcS (Submodule.mem_map_of_mem hξ)))
   exact hc (LinearMap.toContinuousLinearMap.map_eq_zero_iff.1 hc₀)
 
 /-- If `T` is connected and `dπ` maps the isotropy algebra `𝔤_x` onto `𝔱`, then `π` maps the
@@ -190,18 +193,16 @@ theorem finite_extremePoints_range (h : σ.IsToricOrbifoldPresentation I π μ) 
     (fun q ↦ ?_) fun q ↦ ?_
   · -- The projection to the orbit space is open, so `f'` has the germ of `μ` at `x q`.
     have hq := hα (x q)
-    rw [hf', ← Filter.map_map, MulAction.isOpenQuotientMap_quotientMk.map_nhds_eq] at hq
-    rw [← hx q]
-    have hq' : f' (Quotient.mk _ (x q)) = LinearMap.toContinuousLinearMap (μ (x q)) :=
-      (congrFun hf' (x q)).symm
-    rw [hx q] at hq' hq ⊢
+    rw [hf', ← Filter.map_map, MulAction.isOpenQuotientMap_quotientMk.map_nhds_eq, hx q] at hq
+    have hq' : f' q = LinearMap.toContinuousLinearMap (μ (x q)) :=
+      (congrArg f' (hx q)).symm.trans (congrFun hf' (x q)).symm
     rw [hq']
     exact hq
   · rintro _ ⟨ν, hν, η, hη, rfl⟩ t ht
     rw [range_weightMomentMap] at hη ⊢
     rw [smul_add]
     refine add_mem_add (fun ξ hξ ↦ ?_) (Submodule.smul_mem _ (⟨t, ht.le⟩ : ℝ≥0) hη)
-    exact (congrArg (t * ·) (hν ξ hξ)).trans (mul_zero t)
+    exact (smul_apply ν t _).trans (smul_eq_zero_of_right t (hν ξ hξ))
 
 variable [PreconnectedSpace (Quotient (orbitRel π.ker P))] {N : Type*} [AddCommGroup N]
   {i : N →+ ET}
@@ -233,11 +234,16 @@ theorem exists_corner [T2Space T] (h : σ.IsToricOrbifoldPresentation I π μ)
   have hann : {ν : StrongDual ℝ ET | ∀ ξ ∈ (InfinitesimalAction.fundamental I G IP P).isotropy x,
       ν (π.groupLieAlgebraMap I IT ξ) = 0} = 0 := by
     refine Subset.antisymm (fun ν hν ↦ ContinuousLinearMap.ext fun τ ↦ ?_) ?_
-    · obtain ⟨ξ, hξ, hξτ⟩ := hx τ
-      exact (congrArg ν hξτ).symm.trans (hν ξ hξ)
-    · rintro _ rfl ξ -
-      rfl
+    · -- `GroupLieAlgebra IT T` is `ET` by definition.
+      obtain ⟨ξ, hξ, hξτ⟩ := hx τ
+      rw [zero_apply, ← hξτ]
+      exact hν ξ hξ
+    · rintro ν hν ξ -
+      rw [Set.mem_zero.1 hν]
+      exact zero_apply (F := StrongDual ℝ ET) _
   rw [hann, zero_add] at hmap
+  -- `GroupLieAlgebra IT T` is `ET` by definition, and `LinearMap.toContinuousLinearMap` does not
+  -- change values, so the components of `μ` are those of the map to `StrongDual ℝ ET`.
   refine hi.exists_corner_of_map_nhds_eq (fun n ↦ ?_) hmap
     (fun ζ hζ y ↦ h.isMinOn_of_isLocalMin hζ (mem_univ y))
     fun ξ hξ ↦ h.eq_zero_of_forall_apply_eq fun y z ↦ (hξ y).trans (hξ z).symm
@@ -288,6 +294,7 @@ theorem extremePoints_range_eq (h : σ.IsToricOrbifoldPresentation I π μ) :
       exact IsOfFinOrder.one) hx
   refine Toric.mem_extremePoints_of_span_eq_top (mem_range_self x) hspan ?_
   rintro _ ⟨y, rfl⟩
+  -- `LinearMap.toContinuousLinearMap` does not change values.
   exact hle y
 
 /-! ### The moment polytope -/
@@ -317,6 +324,7 @@ theorem existsUnique_isRationalSimple_facetPolyhedron_eq_range [Nonempty P] [T2S
   rw [h.extremePoints_range_eq] at hv
   obtain ⟨x, hx, rfl⟩ := hv
   obtain ⟨s, hs, hli, hspan, -, hloc⟩ := h.exists_corner hi hint hx
+  -- `LinearMap.toContinuousLinearMap` does not change values.
   exact ⟨s, hs, hli, hspan, hloc⟩
 
 /-- **The moment image of a toric orbifold is a rational simple polytope for the period lattice**

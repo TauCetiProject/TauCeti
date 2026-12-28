@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Basic
-public import TauCeti.Geometry.Toric.Delzant.VertexCone
+public import TauCeti.Geometry.Toric.Algebraic.Lattice.Basic
 import TauCeti.Analysis.Convex.LocalToGlobal.ExtremePoints
 
 /-!
