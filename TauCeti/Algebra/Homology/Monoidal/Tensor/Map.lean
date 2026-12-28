@@ -29,7 +29,7 @@ If `F` is monoidal, so that the unit comparison is invertible too, then the comp
 unit complexes makes it compatible with the unitors. It is compatible with the associators, so `F`
 induces a monoidal functor on unbounded cochain complexes
 (`Functor.mapHomologicalComplexMonoidal`), and a monoidal natural transformation induces a monoidal
-one (`Functor.isMonoidal_mapHomologicalComplex`), compatibly with identities and composites
+one (`NatTrans.isMonoidal_mapHomologicalComplex`), compatibly with identities and composites
 (`Functor.isMonoidal_mapHomologicalComplexIdIso_hom`,
 `Functor.isMonoidal_mapHomologicalComplexCompIso_hom`). If `F` is lax braided, then the comparison
 is compatible with the Koszul braidings (`Functor.mapCochainTensorIso_hom_tensorBraiding`); if `F`
@@ -444,8 +444,9 @@ lemma mapHomologicalComplex_δ (K L : CochainComplex C ℤ) :
 
 /-- A monoidal natural transformation of additive monoidal functors induces a monoidal natural
 transformation of the functors on cochain complexes. -/
-instance isMonoidal_mapHomologicalComplex {F G : C ⥤ D} [F.Additive] [G.Additive] [F.Monoidal]
-    [G.Monoidal] [∀ n : ℤ, PreservesColimitsOfShape (Discrete {pq : ℤ × ℤ // pq.1 + pq.2 = n}) F]
+instance _root_.CategoryTheory.NatTrans.isMonoidal_mapHomologicalComplex {F G : C ⥤ D}
+    [F.Additive] [G.Additive] [F.Monoidal] [G.Monoidal]
+    [∀ n : ℤ, PreservesColimitsOfShape (Discrete {pq : ℤ × ℤ // pq.1 + pq.2 = n}) F]
     [∀ n : ℤ, PreservesColimitsOfShape (Discrete {pq : ℤ × ℤ // pq.1 + pq.2 = n}) G]
     (τ : F ⟶ G) [NatTrans.IsMonoidal τ] :
     NatTrans.IsMonoidal (NatTrans.mapHomologicalComplex τ (.up ℤ)) where

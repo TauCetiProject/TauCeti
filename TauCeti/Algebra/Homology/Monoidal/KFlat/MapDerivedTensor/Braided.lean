@@ -320,9 +320,9 @@ theorem isMonoidal_leftDerivedBraided_toId (e : I ⟶ 𝟭 C) [NatTrans.IsMonoid
     ((rightUnitor (KFlat.ι C)).hom ≫ (leftUnitor _).inv)
     (NatTrans.mapHomologicalComplex e (.up ℤ) ≫ (mapHomologicalComplexIdIso C (.up ℤ)).hom)
   have := Localization.essSurj (KFlat.toDerivedCategory C) (KFlat.quasiIso C)
-  refine NatTrans.isMonoidal_of_app_comp_eq_of_retractClosure_eq_top
+  refine NatTrans.isMonoidal_of_retractClosure_eq_top_of_app_comp_eq
     (KFlat.toDerivedCategory C).retractClosure_essImage_eq_top (LI.leftDerivedKFlatIso α hα hI).hom
-    (rightUnitor _ ≪≫ (leftUnitor _).symm) c τ fun K ↦ ?_
+    (rightUnitor _ ≪≫ (leftUnitor _).symm).hom c τ fun K ↦ ?_
   have hK : (c.app K).hom = (NatTrans.mapHomologicalComplex e (.up ℤ)).app K.obj ≫
       (mapHomologicalComplexIdIso C (.up ℤ)).hom.app K.obj := by
     simpa using hc K
@@ -387,9 +387,9 @@ theorem isMonoidal_leftDerivedBraided_comp (e : F ⋙ G ≅ H) [NatTrans.IsMonoi
   have := CatCommSq.isMonoidal_vComp_iso_hom (LF.leftDerivedKFlatIso α hα hF)
     (LG.leftDerivedKFlatIso β hβ hG)
   have := Localization.essSurj (KFlat.toDerivedCategory C) (KFlat.quasiIso C)
-  refine NatTrans.isMonoidal_of_app_comp_eq_of_retractClosure_eq_top
+  refine NatTrans.isMonoidal_of_retractClosure_eq_top_of_app_comp_eq
     (KFlat.toDerivedCategory C).retractClosure_essImage_eq_top (LH.leftDerivedKFlatIso γ hγ hH).hom
-    (CatCommSq.vComp' ⟨LF.leftDerivedKFlatIso α hα hF⟩ ⟨LG.leftDerivedKFlatIso β hβ hG⟩).iso c τ
+    (CatCommSq.vComp' ⟨LF.leftDerivedKFlatIso α hα hF⟩ ⟨LG.leftDerivedKFlatIso β hβ hG⟩).iso.hom c τ
     fun K ↦ ?_
   have hK : (c.app K).hom = (mapHomologicalComplexCompIso e (.up ℤ)).inv.app K.obj := by
     simpa using hc K

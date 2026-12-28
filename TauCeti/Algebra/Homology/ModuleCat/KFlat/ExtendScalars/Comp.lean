@@ -271,7 +271,8 @@ theorem derivedExtendScalarsId_hom_app_Q (K : CochainComplex (ModuleCat.{u} R) �
         (.up ℤ)).map ((NatTrans.mapHomologicalComplex (ModuleCat.extendScalarsId R).hom
           (.up ℤ)).app K) := by
     ext n : 1
-    rw [HomologicalComplex.comp_f, Adjunction.mapHomologicalComplex_unit_app_f]
+    simp only [HomologicalComplex.comp_f, Adjunction.mapHomologicalComplex_unit_app_f,
+      Functor.mapHomologicalComplex_map_f, NatTrans.mapHomologicalComplex_app_f]
     exact (ModuleCat.homEquiv_extendScalarsId (K.X n)).symm.trans (Adjunction.homEquiv_unit _ _ _ _)
   let y := (NatTrans.mapHomologicalComplex (ModuleCat.extendScalarsId R).hom (.up ℤ)).app K ≫
     (Functor.mapHomologicalComplexIdIso _ (.up ℤ)).hom.app K

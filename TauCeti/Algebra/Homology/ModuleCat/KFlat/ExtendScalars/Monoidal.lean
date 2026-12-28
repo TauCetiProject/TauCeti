@@ -113,9 +113,6 @@ instance isMonoidal_derivedExtendScalarsComp_hom :
 /-- The isomorphism `M ⊗ᴸ_R R ≅ M` is monoidal. -/
 instance isMonoidal_derivedExtendScalarsId_hom :
     NatTrans.IsMonoidal (derivedExtendScalarsId.{w₁} R).hom :=
-  have : NatTrans.IsMonoidal (ModuleCat.extendScalarsId R).hom := by
-    rw [← ModuleCat.extendScalarsId'_rfl]
-    infer_instance
   isMonoidal_leftDerivedBraided_toId _ _ _ _ (ModuleCat.extendScalarsId R).hom _
     fun P _ ↦ derivedExtendScalarsId_hom_app_Q R P
 
