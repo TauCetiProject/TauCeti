@@ -109,8 +109,9 @@ noncomputable def limit (f : ∀ n, AInfinityHom (𝒜 n) ℬ) (hG : ∀ n, (�
     (hf : ∀ n, ∀ z ∈ filtration R A n, (f (n + 1)).taylor z = (f n).taylor z) :
     AInfinityHom ℋ ℬ :=
   ofTaylor (filtrationLimit fun k ↦ (f k).taylor)
-    (isHomogeneous_filtrationLimit fun n ↦ by
-      simpa only [hG n] using (f n).isHomogeneous_taylor)
+    (isHomogeneous_filtrationLimit fun n _ _ hx ↦ by
+      rw [← hG n.val] at hx
+      exact (f n.val).isHomogeneous_taylor.map_mem hx)
     (taylor_comp_coalgHom_filtrationLimit_taylor hf hG h𝒜)
 
 section Limit

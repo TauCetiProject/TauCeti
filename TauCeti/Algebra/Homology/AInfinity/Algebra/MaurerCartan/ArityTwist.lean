@@ -78,7 +78,8 @@ variable {𝒜} {α : A} {T : ℕ → ℕ}
 theorem isHomogeneous_arityTwistTaylor (hα : α ∈ 𝒜.grading.piece 1) (T : ℕ → ℕ) :
     LinearMap.IsHomogeneous (𝒜.arityTwistTaylor α T)
       (ReducedTensorWords.gradedPiece (𝒜.grading.shift 1)) (𝒜.grading.shift 1).piece 1 :=
-  ReducedTensorWords.isHomogeneous_filtrationLimit fun n ↦ isHomogeneous_twistTaylor hα (T n)
+  ReducedTensorWords.isHomogeneous_filtrationLimit fun n _ _ hx ↦
+    (isHomogeneous_twistTaylor hα (T n.val)).map_mem hx
 
 /-- A uniform bound supplies the constant family of cutoffs. -/
 theorem IsInsertionBound.isArityInsertionBound {K : ℕ} (h : 𝒜.IsInsertionBound α K) :
@@ -93,8 +94,10 @@ theorem IsArityInsertionBound.mono {U : ℕ → ℕ} (h : 𝒜.IsArityInsertionB
 
 /-- Agreement with a single truncation on a step of the reduced length filtration.
 Only cutoffs at positive lengths matter. -/
-theorem IsArityInsertionBound.arityTwistTaylor_eq_of_mem_filtration
-    (h : 𝒜.IsArityInsertionBound α T) {n K : ℕ} (hK : ∀ k, 0 < k → k ≤ n → T k ≤ K)
+theorem arityTwistTaylor_eq_of_mem_filtration {n K : ℕ}
+    (h : ∀ k, 0 < k → k ≤ n → ∀ t ≥ T k, ∀ x : TensorPower R k A,
+      𝒜.insertionTaylor α t (of R A k x) = 0)
+    (hK : ∀ k, 0 < k → k ≤ n → T k ≤ K)
     {z : ReducedTensorWords R A} (hz : z ∈ ReducedTensorWords.filtration R A n) :
     𝒜.arityTwistTaylor α T z = 𝒜.twistTaylor α K z := by
   have he : ReducedTensorWords.filtration R A n ≤
@@ -102,26 +105,31 @@ theorem IsArityInsertionBound.arityTwistTaylor_eq_of_mem_filtration
     rw [ReducedTensorWords.filtration_le_iff]
     rintro k hk _ ⟨x, rfl⟩
     rw [LinearMap.mem_eqLocus, arityTwistTaylor_of, twistTaylor_apply, reducedInclusion_of]
-    exact (Finset.eventually_constant_sum (fun t ht ↦ h k.val t ht x) (hK k.val k.property hk)).symm
+    exact (Finset.eventually_constant_sum (fun t ht ↦ h k.val k.property hk t ht x)
+      (hK k.val k.property hk)).symm
   exact he hz
 
-/-- Admissible cutoff families give the same Taylor map, even before imposing
-the Maurer–Cartan equation. -/
-theorem IsArityInsertionBound.arityTwistTaylor_eq {U : ℕ → ℕ}
-    (h : 𝒜.IsArityInsertionBound α T) (g : 𝒜.IsArityInsertionBound α U) :
+/-- Two families bounding insertions at every positive length give the same reduced Taylor
+map. No condition on the empty word or Maurer–Cartan equation is needed. -/
+theorem arityTwistTaylor_eq {U : ℕ → ℕ}
+    (h : ∀ k, 0 < k → ∀ t ≥ T k, ∀ x : TensorPower R k A,
+      𝒜.insertionTaylor α t (of R A k x) = 0)
+    (g : ∀ k, 0 < k → ∀ t ≥ U k, ∀ x : TensorPower R k A,
+      𝒜.insertionTaylor α t (of R A k x) = 0) :
     𝒜.arityTwistTaylor α T = 𝒜.arityTwistTaylor α U := by
   refine LinearMap.ext fun z ↦ ?_
   obtain ⟨n, hz⟩ := ReducedTensorWords.exists_mem_filtration R A z
   let K := max (partialSups T n) (partialSups U n)
-  rw [h.arityTwistTaylor_eq_of_mem_filtration (K := K)
+  rw [arityTwistTaylor_eq_of_mem_filtration (K := K) (fun k hk _ ↦ h k hk)
     (fun _ _ hk ↦ (le_partialSups_of_le T hk).trans (le_max_left _ _)) hz,
-    g.arityTwistTaylor_eq_of_mem_filtration (K := K)
+    arityTwistTaylor_eq_of_mem_filtration (K := K) (fun k hk _ ↦ g k hk)
       (fun _ _ hk ↦ (le_partialSups_of_le U hk).trans (le_max_right _ _)) hz]
 
 /-! ### Finite support of the two insertion indices -/
 
-private theorem vanish_reduced (h : 𝒜.IsArityInsertionBound α T)
-    {n t : ℕ} (ht : ∀ k, 0 < k → k ≤ n → T k ≤ t) {z : ReducedTensorWords R A}
+private theorem vanish_reduced {n t : ℕ}
+    (h : ∀ k, 0 < k → k ≤ n → ∀ x : TensorPower R k A, 𝒜.insertionTaylor α t (of R A k x) = 0)
+    {z : ReducedTensorWords R A}
     (hz : z ∈ ReducedTensorWords.filtration R A n) :
     𝒜.insertionTaylor α t (reducedInclusion R A z) = 0 := by
   have he : ReducedTensorWords.filtration R A n ≤
@@ -129,13 +137,14 @@ private theorem vanish_reduced (h : 𝒜.IsArityInsertionBound α T)
     rw [ReducedTensorWords.filtration_le_iff]
     rintro k hk _ ⟨x, rfl⟩
     rw [LinearMap.mem_ker, LinearMap.comp_apply, reducedInclusion_of]
-    exact h k.val t (ht k.val k.property hk) x
+    exact h k.val k.property hk x
   exact he hz
 
-private theorem vanish_one (h : 𝒜.IsArityInsertionBound α T)
-    {t : ℕ} (ht : T 0 ≤ t) : 𝒜.insertionTaylor α t 1 = 0 := by
+private theorem vanish_one {t : ℕ}
+    (h : ∀ x : TensorPower R 0 A, 𝒜.insertionTaylor α t (of R A 0 x) = 0) :
+    𝒜.insertionTaylor α t 1 = 0 := by
   rw [one_eq_of_zero]
-  exact h 0 t ht _
+  exact h _
 
 /-- For each tensor word, all sufficiently high insertion counts give zero.
 The cutoff may depend on the word. -/
@@ -145,26 +154,27 @@ theorem IsArityInsertionBound.exists_word_cutoff (h : 𝒜.IsArityInsertionBound
   refine ⟨partialSups T n, fun t ht ↦ ?_⟩
   have hT (k : ℕ) (hk : k ≤ n) : T k ≤ t := (le_partialSups_of_le T hk).trans ht
   rw [← reducedInclusion_reducedProjection_add_algebraMap_counit R A w, map_add,
-    vanish_reduced h (fun k _ hk ↦ hT k hk) hn,
-    Algebra.algebraMap_eq_smul_one, map_smul, vanish_one h (hT 0 (Nat.zero_le n)),
+    vanish_reduced (fun k _ hk ↦ h k t (hT k hk)) hn,
+    Algebra.algebraMap_eq_smul_one, map_smul, vanish_one (h 0 t (hT 0 (Nat.zero_le n))),
     smul_zero, add_zero]
 
 -- The constant coefficient matters here: the coderivation of one summand can increase length.
-private theorem vanish_inner (h : 𝒜.IsArityInsertionBound α T)
-    {n t : ℕ} (ht : ∀ k ≤ n, T k ≤ t) {z : ReducedTensorWords R A}
+private theorem vanish_inner {n t : ℕ}
+    (h : ∀ k ≤ n, ∀ x : TensorPower R k A, 𝒜.insertionTaylor α t (of R A k x) = 0)
+    {z : ReducedTensorWords R A}
     (hz : z ∈ ReducedTensorWords.filtration R A n) :
     gradedCoderiv (𝒜.grading.shift 1) (𝒜.insertionTaylor α t) 1
       (reducedInclusion R A z) = 0 := by
-  rw [gradedCoderiv_of_map_one_eq_zero _ (vanish_one h (ht 0 (Nat.zero_le n))),
+  rw [gradedCoderiv_of_map_one_eq_zero _ (vanish_one (h 0 (Nat.zero_le n))),
     extendReduced_reducedInclusion,
     ReducedTensorWords.gradedCoderiv_apply_eq_of_mem_filtration _ 1 (F' := 0)
-      (fun _ hw ↦ vanish_reduced h (fun k _ ↦ ht k) hw) hz,
+      (fun _ hw ↦ vanish_reduced (fun k _ ↦ h k) hw) hz,
     ReducedTensorWords.gradedCoderiv_zero_left, LinearMap.zero_apply, map_zero]
 
 -- Fix the inner cutoff first. The outer cutoff must also cover the finitely many
 -- intermediate words, whose lengths need not be bounded by the original input length.
 private theorem exists_outer_cutoff (h : 𝒜.IsArityInsertionBound α T)
-    (hα : α ∈ 𝒜.grading.piece 1) {n K : ℕ} (hK : ∀ k ≤ n, T k ≤ K)
+    (ha : (𝒜.grading.shift 1).koszulTwist 1 α = α) {n K : ℕ} (hK : ∀ k ≤ n, T k ≤ K)
     {z : ReducedTensorWords R A} (hz : z ∈ ReducedTensorWords.filtration R A n) :
     ∃ L, K ≤ L ∧ (∑ u ∈ Finset.range L, 𝒜.insertionTaylor α u)
       (gradedCoderiv (𝒜.grading.shift 1) (∑ v ∈ Finset.range K, 𝒜.insertionTaylor α v) 1
@@ -175,13 +185,10 @@ private theorem exists_outer_cutoff (h : 𝒜.IsArityInsertionBound α T)
   let L := max K (partialSups B K)
   have hs (u v : ℕ) (huv : L ≤ u ∨ K ≤ v) : 𝒜.insertionTaylor α u (E v) = 0 := by
     by_cases hv : K ≤ v
-    · have he : E v = 0 := vanish_inner h (fun k hk ↦ (hK k hk).trans hv) hz
+    · have he : E v = 0 := vanish_inner (fun k hk ↦ h k v ((hK k hk).trans hv)) hz
       rw [he, map_zero]
     · have hb := le_partialSups_of_le B (le_of_lt (lt_of_not_ge hv))
       exact hB v u (hb.trans ((le_max_right _ _).trans (huv.resolve_right hv)))
-  have ha : (𝒜.grading.shift 1).koszulTwist 1 α = α :=
-    (𝒜.grading.shift 1).koszulTwist_apply_of_mem_zero
-      (by rw [InternalGrading.shift_piece, zero_add]; exact hα) 1
   refine ⟨L, le_max_left _ _, ?_⟩
   have hcomp (t : ℕ) : 𝒜.insertionTaylor α t =
       (𝒜.taylor ∘ₗ reducedProjection R A) ∘ₗ insertions R α t :=
@@ -210,16 +217,21 @@ theorem IsArityInsertionBound.arityTwistTaylor_comp_gradedCoderiv
     fun k hk ↦ (le_partialSups_of_le T hk).trans ((le_max_left B M).trans (Nat.le_succ K))
   have hc := hα.sum_insertionTaylor_one_of_m_eq_zero (K := K) fun m hm ↦
     hM m ((le_max_right B M).trans ((Nat.le_succ K).trans hm))
-  obtain ⟨L, hL, he⟩ := exists_outer_cutoff h hα.mem_piece_one hK hz
+  have ha : (𝒜.grading.shift 1).koszulTwist 1 α = α :=
+    (𝒜.grading.shift 1).koszulTwist_apply_of_mem_zero
+      (by rw [InternalGrading.shift_piece, zero_add]; exact hα.mem_piece_one) 1
+  obtain ⟨L, hL, he⟩ := exists_outer_cutoff h ha hK hz
   rw [gradedCoderiv_of_map_one_eq_zero _ hc, sum_insertionTaylor_comp_reducedInclusion,
     extendReduced_reducedInclusion, ← LinearMap.comp_apply
       (∑ v ∈ Finset.range L, 𝒜.insertionTaylor α v) (reducedInclusion R A),
     sum_insertionTaylor_comp_reducedInclusion] at he
   have hi := ReducedTensorWords.gradedCoderiv_apply_eq_of_mem_filtration
     (𝒜.grading.shift 1) 1 (F := 𝒜.arityTwistTaylor α T) (F' := 𝒜.twistTaylor α (K + 1))
-    (fun _ hw ↦ h.arityTwistTaylor_eq_of_mem_filtration (fun k _ ↦ hK k) hw) hz
+    (fun _ hw ↦ arityTwistTaylor_eq_of_mem_filtration (fun k _ _ ↦ h k)
+      (fun k _ ↦ hK k) hw) hz
   rw [LinearMap.comp_apply, LinearMap.zero_apply, hi,
-    h.arityTwistTaylor_eq_of_mem_filtration (fun k _ hk ↦ (hK k hk).trans hL)
+    arityTwistTaylor_eq_of_mem_filtration (fun k _ _ ↦ h k)
+      (fun k _ hk ↦ (hK k hk).trans hL)
       (ReducedTensorWords.gradedCoderiv_mem_filtration _ _ _ hz)]
   exact he
 
@@ -249,7 +261,8 @@ theorem arityTwist_eq_arityTwist (hα : 𝒜.IsMaurerCartan α) {U : ℕ → ℕ
     (h : 𝒜.IsArityInsertionBound α T) (g : 𝒜.IsArityInsertionBound α U) :
     𝒜.arityTwist α hα T h = 𝒜.arityTwist α hα U g := by
   refine ext_of_taylor (by simp) ?_
-  rw [arityTwist_taylor, arityTwist_taylor, h.arityTwistTaylor_eq g]
+  rw [arityTwist_taylor, arityTwist_taylor,
+    arityTwistTaylor_eq (fun k _ ↦ h k) (fun k _ ↦ g k)]
 
 /-- Constant cutoffs recover the uniform Maurer–Cartan twist. -/
 theorem arityTwist_eq_twist (hα : 𝒜.IsMaurerCartan α) {K : ℕ}
@@ -262,12 +275,7 @@ theorem arityTwist_eq_twist (hα : 𝒜.IsMaurerCartan α) {K : ℕ}
 @[simp]
 theorem arityTwist_zero (h : 𝒜.IsArityInsertionBound 0 T) :
     𝒜.arityTwist 0 𝒜.isMaurerCartan_zero T h = 𝒜 := by
-  have h₁ : 𝒜.IsInsertionBound 0 1 := by
-    rw [isInsertionBound_iff]
-    intro t ht
-    refine LinearMap.ext fun w ↦ ?_
-    rw [insertionTaylor_apply, zero_insertions (Nat.ne_of_gt ht), LinearMap.zero_apply,
-      map_zero, map_zero, LinearMap.zero_apply]
+  have h₁ := 𝒜.isInsertionBound_zero
   rw [arityTwist_eq_arityTwist _ h h₁.isArityInsertionBound, arityTwist_eq_twist _ h₁,
     twist_zero]
 

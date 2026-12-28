@@ -59,6 +59,7 @@ For a DG algebra the twist is the familiar one: the twisted differential is
 * `TauCeti.AInfinityAlgebra.twistTaylor_comp_gradedCoderiv_twistTaylor`: the twisted Taylor map
   satisfies the bar equation.
 * `TauCeti.AInfinityAlgebra.twist_taylor`: the Taylor map of the twisted algebra.
+* `TauCeti.AInfinityAlgebra.isInsertionBound_zero`: one is an insertion bound for zero.
 * `TauCeti.AInfinityAlgebra.twist_zero`: twisting by zero gives back the algebra.
 * `TauCeti.AInfinityAlgebra.isInsertionBound_of_m_eq_zero`: insertion bounds for algebras with
   bounded arity.
@@ -114,6 +115,12 @@ def IsInsertionBound (α : A) (T : ℕ) : Prop :=
 theorem isInsertionBound_iff (α : A) (T : ℕ) :
     𝒜.IsInsertionBound α T ↔ ∀ t, T ≤ t → 𝒜.insertionTaylor α t = 0 :=
   Iff.rfl
+
+/-- A single insertion of the zero letter already vanishes in every arity. -/
+@[simp]
+theorem isInsertionBound_zero : 𝒜.IsInsertionBound 0 1 := by
+  intro t ht
+  simp [insertionTaylor, zero_insertions (Nat.ne_of_gt ht)]
 
 /-- The **twisted Taylor map**: the suspended Taylor map with fewer than `T` copies of `α` inserted
 in all possible ways. -/

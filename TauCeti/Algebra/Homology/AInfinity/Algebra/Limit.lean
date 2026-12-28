@@ -92,8 +92,9 @@ noncomputable def limit {G : InternalGrading R A ℤ} (𝒜 : ℕ → AInfinityA
     (h𝒜 : ∀ n, ∀ z ∈ filtration R A n, (𝒜 (n + 1)).taylor z = (𝒜 n).taylor z) :
     AInfinityAlgebra R A :=
   ofTaylor G (filtrationLimit fun k ↦ (𝒜 k).taylor)
-    (isHomogeneous_filtrationLimit fun n ↦ by
-      simpa only [hG n] using (𝒜 n).taylor_isSuspension.isHomogeneous (𝒜 n).m_degree)
+    (isHomogeneous_filtrationLimit fun n _ _ hx ↦ by
+      rw [← hG n.val] at hx ⊢
+      exact ((𝒜 n.val).taylor_isSuspension.isHomogeneous (𝒜 n.val).m_degree).map_mem hx)
     (gradedCoderiv_filtrationLimit_taylor_comp_self hG h𝒜)
 
 section Limit

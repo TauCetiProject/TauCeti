@@ -40,19 +40,20 @@ namespace TauCeti.ReducedTensorWords
 
 variable {R : Type uR} {M : Type uM} [CommRing R] [AddCommMonoid M] [Module R M]
 
-/-- Assembling maps arity by arity preserves a common degree. The maps need not agree
-on smaller filtration steps. -/
+/-- The filtration limit has degree `q` if, for each positive `n`, the map `F n` has degree
+`q` on words of length `n`. Its values on the other components are unrestricted. -/
 theorem isHomogeneous_filtrationLimit {N : Type*} [AddCommMonoid N] [Module R N]
     {G : InternalGrading R M ℤ} {𝒩 : ℤ → Submodule R N} {q : ℤ}
     {F : ℕ → ReducedTensorWords R M →ₗ[R] N}
-    (hF : ∀ n, LinearMap.IsHomogeneous (F n) (gradedPiece G) 𝒩 q) :
+    (hF : ∀ (n : {n : ℕ // 0 < n}) (p : ℤ) (x : TensorPower R n.val M),
+      of R M n x ∈ gradedPiece G p → F n.val (of R M n x) ∈ 𝒩 (p + q)) :
     LinearMap.IsHomogeneous (filtrationLimit F) (gradedPiece G) 𝒩 q := by
   rw [LinearMap.isHomogeneous_def]
   intro p z hz
   refine gradedPiece_induction (motive := fun w ↦ filtrationLimit F w ∈ 𝒩 (p + q)) hz ?_ ?_ ?_
   · intro n hn d x hx hd
     rw [filtrationLimit_of, ← hd]
-    exact (hF n).map_mem (mem_gradedPiece_of_tprod _ hn x d hx)
+    exact hF ⟨n, hn⟩ _ _ (mem_gradedPiece_of_tprod _ hn x d hx)
   · intro u v _ _ hu hv
     rw [map_add]
     exact add_mem hu hv
