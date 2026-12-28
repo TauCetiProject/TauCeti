@@ -28,10 +28,11 @@ through the embedding at the split places `Σ_N`, conjugated by the base point
 `L₀ = δ₀ 𝒪^{n₀}` at `Σ_N`. On this representation the operator `Up` is the operator
 `TauCeti.ThetaLift.upOperator` for `diag(1, …, 1, N⁻¹)` at the marked row, a chosen `Up`-family and
 the additive character `ψ_N(c) = ψ₀(-c/N)` of `(ℤ/N)^{Σ_N}`, where `ψ₀` is the self-dual character
-of the finite adeles of a Weil datum. Finally `𝒜′` is the `𝒪_ι`-module of the forms `φ` such that
-`Up^{m/2} φ` is a source form of gauge at most `1` at `δ₀`, where `m = 2 ^ D.e` is the length of
-the chain and `𝒪_ι = {z : ℂ | ‖ι z‖ ≤ 1}` (`RingHom.integralScalarSubring ι`) is the preimage
-under `ι` of the valuation ring of `F`.
+of the finite adeles of a Weil datum. The representation and `Up` live on all coinduced functions,
+of which the forms, the algebraic modular forms, are the smooth vectors. Finally `𝒜′` is the
+`𝒪_ι`-module of the forms `φ` such that `Up^{m/2} φ` is a source form of gauge at most `1` at `δ₀`,
+where `m = 2 ^ D.e` is the length of the chain and `𝒪_ι = {z : ℂ | ‖ι z‖ ≤ 1}`
+(`RingHom.integralScalarSubring ι`) is the preimage under `ι` of the valuation ring of `F`.
 
 ## Main definitions
 
@@ -48,7 +49,8 @@ under `ι` of the valuation ring of `F`.
 
 * `TauCeti.OneSidedBound.AdmissibleData.levelPrimeEmbed_injective`: the embedding is injective.
 * `TauCeti.OneSidedBound.AdmissibleData.isUpFamily_levelPrimeUpFamily`: the chosen family is an
-  `Up`-family.
+  `Up`-family; it is the identity off the vectors with unit marked entry
+  (`TauCeti.OneSidedBound.AdmissibleData.levelPrimeUpFamily_of_not_isUnit`).
 * `TauCeti.OneSidedBound.AdmissibleData.mem_upIntegralForms`: membership in `𝒜′`.
 
 ## References
@@ -152,18 +154,29 @@ theorem levelPrimeChar_apply (W : WeilData (P.hostCMType (22 * D.e))) (c : Σ_N 
         fun w ↦ -(((c w).val : w.val.adicCompletion E) / D.N)) :=
   (rfl)
 
+open Classical in
 /-- A chosen `Up`-family at the marked row for the reduction at `Σ_N`: integral matrices `g y`
 whose reductions have `y` as marked column and marked row, whenever the marked entry of `y` is a
-unit. -/
-def levelPrimeUpFamily : (Fin n₀ → Σ_N → ZMod D.N) → GL (Fin n₀) (piIntegers E Σ_N) :=
-  (ThetaLift.exists_isUpFamily (D.levelPrimeReduction ι) (D.levelPrimeReduction_surjective ι)
-    D.sourceRow).choose
+unit, and the identity on the other vectors, which `Up` does not use. -/
+def levelPrimeUpFamily (y : Fin n₀ → Σ_N → ZMod D.N) : GL (Fin n₀) (piIntegers E Σ_N) :=
+  if IsUnit (y D.sourceRow) then
+    (ThetaLift.exists_isUpFamily (D.levelPrimeReduction ι) (D.levelPrimeReduction_surjective ι)
+      D.sourceRow).choose y
+  else 1
+
+/-- On a vector whose marked entry is not a unit, the chosen family is the identity. -/
+@[simp]
+theorem levelPrimeUpFamily_of_not_isUnit {y : Fin n₀ → Σ_N → ZMod D.N}
+    (h : ¬IsUnit (y D.sourceRow)) : D.levelPrimeUpFamily ι y = 1 := by
+  rw [levelPrimeUpFamily, ite_eq_right h]
 
 /-- The chosen family is an `Up`-family at the marked row. -/
 theorem isUpFamily_levelPrimeUpFamily :
-    ThetaLift.IsUpFamily (D.levelPrimeReduction ι) D.sourceRow (D.levelPrimeUpFamily ι) :=
-  (ThetaLift.exists_isUpFamily (D.levelPrimeReduction ι) (D.levelPrimeReduction_surjective ι)
-    D.sourceRow).choose_spec
+    ThetaLift.IsUpFamily (D.levelPrimeReduction ι) D.sourceRow (D.levelPrimeUpFamily ι) := by
+  have h := (ThetaLift.exists_isUpFamily (D.levelPrimeReduction ι)
+    (D.levelPrimeReduction_surjective ι) D.sourceRow).choose_spec
+  exact ⟨fun y hy ↦ by rw [levelPrimeUpFamily, ite_eq_left hy]; exact h.col_eq y hy,
+    fun y hy ↦ by rw [levelPrimeUpFamily, ite_eq_left hy]; exact h.row_eq y hy⟩
 
 variable [DecidableEq (InfinitePlace (P.hostField (22 * D.e)))]
   [∀ τ : InfinitePlace (P.hostField (22 * D.e)),
@@ -228,43 +241,51 @@ variable {F : Type*} [NormedField F] [IsUltrametricDist F] [Fact D.N.Prime]
     DecidableEq (BoundedSSYT ((3 : ℕ) ^ D.e' + 1 - 2 ^ D.e) (D.sourceWeightDiagram τ))]
 
 open Classical in
-/-- **The module `𝒜′`**: the forms `φ` on `X₀` such that `Up^{m/2} φ`, `m = 2 ^ D.e` the length of
-the chain, is a source form of gauge at most `1` at the base point
-`δ₀ = levelLatticeShift Σ_N l`, that is, integral for `L₀`. It is a module over the ring
+/-- **The module `𝒜′`**: the forms `φ` on `X₀`, that is, the algebraic modular forms, such that
+`Up^{m/2} φ`, `m = 2 ^ D.e` the length of the chain, is a source form of gauge at most `1` at the
+base point `δ₀ = levelLatticeShift Σ_N l`, that is, integral for `L₀`. It is a module over the ring
 `𝒪_ι = {z : ℂ | ‖ι z‖ ≤ 1}` (`RingHom.integralScalarSubring ι`), the preimage under `ι` of the
 valuation ring of `F`. -/
 def upIntegralForms (W : WeilData (P.hostCMType (22 * D.e))) :
     Submodule (RingHom.integralScalarSubring ι) (Representation.coindV
       (X₀).finiteRationalEmbedding ((X₀).coefficientRep D.sourceWeightRep)) :=
-  ((P.hostCMType (22 * D.e)).integralFormsAt D.sourceWeightDiagram 0 D.N ι
-      (D.levelLatticeShift (D.conjInducedLevelPlaces ι) D.sourceRow) ⊓
-    D.sourceForms.restrictScalars (RingHom.integralScalarSubring ι)).comap
-    ((D.levelPrimeUp ι W ^ (2 ^ D.e / 2)).restrictScalars (RingHom.integralScalarSubring ι))
+  ((X₀).algebraicModularForms D.sourceWeightRep).toSubmodule.restrictScalars
+      (RingHom.integralScalarSubring ι) ⊓
+    ((P.hostCMType (22 * D.e)).integralFormsAt D.sourceWeightDiagram 0 D.N ι
+        (D.levelLatticeShift (D.conjInducedLevelPlaces ι) D.sourceRow) ⊓
+      D.sourceForms.restrictScalars (RingHom.integralScalarSubring ι)).comap
+      ((D.levelPrimeUp ι W ^ (2 ^ D.e / 2)).restrictScalars (RingHom.integralScalarSubring ι))
 
 open Classical in
-/-- `𝒜′` is the preimage under `Up^{m/2}` of the source forms integral at `δ₀`. -/
+/-- `𝒜′` is the set of forms in the preimage under `Up^{m/2}` of the source forms integral at
+`δ₀`. -/
 theorem upIntegralForms_def (W : WeilData (P.hostCMType (22 * D.e))) :
     D.upIntegralForms ι W =
-      ((P.hostCMType (22 * D.e)).integralFormsAt D.sourceWeightDiagram 0 D.N ι
-          (D.levelLatticeShift (D.conjInducedLevelPlaces ι) D.sourceRow) ⊓
-        D.sourceForms.restrictScalars (RingHom.integralScalarSubring ι)).comap
-        ((D.levelPrimeUp ι W ^ (2 ^ D.e / 2)).restrictScalars (RingHom.integralScalarSubring ι)) :=
+      ((X₀).algebraicModularForms D.sourceWeightRep).toSubmodule.restrictScalars
+          (RingHom.integralScalarSubring ι) ⊓
+        ((P.hostCMType (22 * D.e)).integralFormsAt D.sourceWeightDiagram 0 D.N ι
+            (D.levelLatticeShift (D.conjInducedLevelPlaces ι) D.sourceRow) ⊓
+          D.sourceForms.restrictScalars (RingHom.integralScalarSubring ι)).comap
+          ((D.levelPrimeUp ι W ^ (2 ^ D.e / 2)).restrictScalars
+            (RingHom.integralScalarSubring ι)) :=
   (rfl)
 
 open Classical in
-/-- A form lies in `𝒜′` exactly when `Up^{m/2}` sends it to a form that is integral at the base
-point `δ₀` and is a source form. -/
+/-- A coinduced function lies in `𝒜′` exactly when it is a form and `Up^{m/2}` sends it to a
+function that is integral at the base point `δ₀` and is a source form. -/
 @[simp]
 theorem mem_upIntegralForms (W : WeilData (P.hostCMType (22 * D.e)))
     {φ : Representation.coindV (X₀).finiteRationalEmbedding
       ((X₀).coefficientRep D.sourceWeightRep)} :
     φ ∈ D.upIntegralForms ι W ↔
-      (D.levelPrimeUp ι W ^ (2 ^ D.e / 2)) φ ∈
-          (P.hostCMType (22 * D.e)).integralFormsAt D.sourceWeightDiagram 0 D.N ι
-            (D.levelLatticeShift (D.conjInducedLevelPlaces ι) D.sourceRow) ∧
-        (D.levelPrimeUp ι W ^ (2 ^ D.e / 2)) φ ∈ D.sourceForms := by
-  simp only [upIntegralForms, Submodule.mem_comap, Submodule.mem_inf,
-    Submodule.restrictScalars_mem, LinearMap.restrictScalars_apply]
+      φ ∈ (X₀).algebraicModularForms D.sourceWeightRep ∧
+        (D.levelPrimeUp ι W ^ (2 ^ D.e / 2)) φ ∈
+            (P.hostCMType (22 * D.e)).integralFormsAt D.sourceWeightDiagram 0 D.N ι
+              (D.levelLatticeShift (D.conjInducedLevelPlaces ι) D.sourceRow) ∧
+          (D.levelPrimeUp ι W ^ (2 ^ D.e / 2)) φ ∈ D.sourceForms := by
+  simp only [upIntegralForms, Submodule.mem_inf, Submodule.mem_comap,
+    Submodule.restrictScalars_mem, Subrepresentation.mem_toSubmodule,
+    LinearMap.restrictScalars_apply]
 
 end Integral
 
