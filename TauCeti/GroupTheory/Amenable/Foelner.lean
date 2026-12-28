@@ -61,8 +61,9 @@ and `Additive`.
 * `IsFoelner.tendsto_card_smul_symmDiff_div_card` and
   `IsAddFoelner.tendsto_card_vadd_symmDiff_div_card`: the real cardinality ratios of a
   counting-measure Følner family of finite sets tend to zero.
-* `isFoelner_count_iff` and `isAddFoelner_count_iff`: finite sets form a counting-measure Følner
-  family exactly when they are eventually nonempty and these ratios tend to zero.
+* `TauCeti.isFoelner_count_iff` and `TauCeti.isAddFoelner_count_iff`: finite sets form a
+  counting-measure Følner family exactly when they are eventually nonempty and these ratios tend to
+  zero.
 * `IsFoelner.exists_finset_card_smul_symmDiff_lt` and
   `IsAddFoelner.exists_finset_card_vadd_symmDiff_lt`: a nontrivial counting-measure Følner family
   passes every finite test.
@@ -157,27 +158,6 @@ theorem IsFoelner.tendsto_card_smul_symmDiff_div_card [MulAction G X] {ι : Type
   have := ENNReal.toReal_mono hlt.ne_top hle
   simpa [ENNReal.toReal_div, Function.comp_def] using this
 
-/-- **Følner families of finite sets through cardinalities.** Finite sets `F i` form a Følner family
-for counting measure exactly when they are eventually nonempty and `|gF i △ F i| / |F i| → 0` for
-every `g`. -/
-@[to_additive isAddFoelner_count_iff /-- **Additive Følner families of finite sets through
-cardinalities.** Finite sets `F i` form an additive Følner family for counting measure exactly when
-they are eventually nonempty and `|(g +ᵥ F i) △ F i| / |F i| → 0` for every `g`. -/]
-theorem isFoelner_count_iff [MulAction G X] {ι : Type*} {l : Filter ι} {F : ι → Finset X} :
-    IsFoelner G Measure.count l (fun i => (F i : Set X)) ↔
-      (∀ᶠ i in l, (F i).Nonempty) ∧
-        ∀ g : G, Tendsto (fun i => (#((g • F i) ∆ F i) : ℝ) / #(F i)) l (𝓝 0) := by
-  refine ⟨fun hF => ⟨hF.eventually_nonempty.mono fun _ h => coe_nonempty.1 h,
-    hF.tendsto_card_smul_symmDiff_div_card⟩, fun ⟨hne, hF⟩ => ⟨.of_forall fun i =>
-      (F i).measurableSet, hne.mono fun i hi => ?_, .of_forall fun i => ?_, fun g => ?_⟩⟩
-  · simpa [Measure.count_apply_finset] using hi.ne_empty
-  · simp [Measure.count_apply_finset]
-  · refine (ENNReal.ofReal_zero ▸ ENNReal.tendsto_ofReal (hF g)).congr' (hne.mono fun i hi => ?_)
-    beta_reduce
-    rw [← coe_smul_finset, ← coe_symmDiff, Measure.count_apply_finset, Measure.count_apply_finset,
-      ENNReal.ofReal_div_of_pos (by exact_mod_cast hi.card_pos), ENNReal.ofReal_natCast,
-      ENNReal.ofReal_natCast]
-
 omit [MeasurableSingletonClass X] in
 /-- A Følner family for counting measure along a nontrivial filter passes every finite test: for
 each finite `K ⊆ G` and `ε > 0` there is a finite nonempty `F ⊆ X` with `|gF △ F| < ε · |F|` for
@@ -206,6 +186,27 @@ theorem IsFoelner.exists_finset_card_smul_symmDiff_lt [MulAction G X] {ι : Type
   exact (ENNReal.natCast_div_natCast_lt_ofReal_iff (Finset.card_pos.2 hne)).1 hlt
 
 namespace TauCeti
+
+/-- **Følner families of finite sets through cardinalities.** Finite sets `F i` form a Følner family
+for counting measure exactly when they are eventually nonempty and `|gF i △ F i| / |F i| → 0` for
+every `g`. -/
+@[to_additive isAddFoelner_count_iff /-- **Additive Følner families of finite sets through
+cardinalities.** Finite sets `F i` form an additive Følner family for counting measure exactly when
+they are eventually nonempty and `|(g +ᵥ F i) △ F i| / |F i| → 0` for every `g`. -/]
+theorem isFoelner_count_iff [MulAction G X] {ι : Type*} {l : Filter ι} {F : ι → Finset X} :
+    IsFoelner G Measure.count l (fun i => (F i : Set X)) ↔
+      (∀ᶠ i in l, (F i).Nonempty) ∧
+        ∀ g : G, Tendsto (fun i => (#((g • F i) ∆ F i) : ℝ) / #(F i)) l (𝓝 0) := by
+  refine ⟨fun hF => ⟨hF.eventually_nonempty.mono fun _ h => coe_nonempty.1 h,
+    hF.tendsto_card_smul_symmDiff_div_card⟩, fun ⟨hne, hF⟩ => ⟨.of_forall fun i =>
+      (F i).measurableSet, hne.mono fun i hi => ?_, .of_forall fun i => ?_, fun g => ?_⟩⟩
+  · simpa [Measure.count_apply_finset] using hi.ne_empty
+  · simp [Measure.count_apply_finset]
+  · refine (ENNReal.ofReal_zero ▸ ENNReal.tendsto_ofReal (hF g)).congr' (hne.mono fun i hi => ?_)
+    beta_reduce
+    rw [← coe_smul_finset, ← coe_symmDiff, Measure.count_apply_finset, Measure.count_apply_finset,
+      ENNReal.ofReal_div_of_pos (by exact_mod_cast hi.card_pos), ENNReal.ofReal_natCast,
+      ENNReal.ofReal_natCast]
 
 /-- If every finite test has a witness, then there is a Følner family of finite nonempty sets for
 counting measure, indexed by `Finset G × ℕ` along `atTop`. -/

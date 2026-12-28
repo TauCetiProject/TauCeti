@@ -164,8 +164,8 @@ theorem tendsto_eLpNorm_average_vadd_sub_condExp {A : Type*} [AddMonoid A] [IsLe
   have h := tendsto_eLpNorm_average_smul_sub_condExp (M := Multiplicative A)
     (F := fun i ↦ (F i).map Multiplicative.ofAdd.toEmbedding) (by simpa using hne)
     (fun m ↦ (hF m.toAdd).congr fun i ↦ by
-      rw [card_map, smul_finset_def, card_image_map_symmDiff (f := (m.toAdd +ᵥ ·)) _ fun _ ↦ rfl]
-      rfl) hf hfi
+      rw [card_map, card_smul_finset_map_symmDiff (a := m.toAdd)]
+      simp [ofAdd_add]) hf hfi
   simpa [hinv] using h
 
 attribute [to_additive existing] tendsto_eLpNorm_average_smul_sub_condExp
@@ -232,22 +232,26 @@ theorem tendsto_eLpNorm_average_iterate_sub_condExp (hT : MeasurePreserving T μ
     Tendsto (fun i ↦ eLpNorm (fun x ↦ (#(F i) : ℝ)⁻¹ • ∑ n ∈ F i, f (T^[n] x) -
       (μ[f | MeasurableSpace.invariants T]) x) 2 μ) l (𝓝 0) := by
   classical
+  -- Mathlib has no lemma for the value of a product, which is the sum of the values by definition.
+  have hval (a b : IterateMulAct T) : (a * b).val = a.val + b.val := rfl
   have : IsLeftCancelMul (IterateMulAct T) :=
-    ⟨fun a b c h ↦ IterateMulAct.ext (Nat.add_left_cancel (congrArg IterateMulAct.val h))⟩
+    ⟨fun a b c h ↦ IterateMulAct.ext <| Nat.add_left_cancel (n := a.val) <| by
+      rw [← hval, ← hval]
+      exact congrArg _ h⟩
   have := hT.measurable.measurableSMul₂_iterateMulAct
   have := hT.smulInvariantMeasure_iterateMulAct
   have : SigmaFinite (μ.trim (TauCeti.aeSMulInvariants_le (M := IterateMulAct T) (μ := μ))) :=
     sigmaFiniteTrim_mono _ (TauCeti.invariants_le_aeSMulInvariants_iterateMulAct T)
   let e : ℕ ↪ IterateMulAct T := ⟨.mk, fun _ _ h ↦ congrArg IterateMulAct.val h⟩
+  have he (n : ℕ) : e n = .mk n := rfl
   have h := TauCeti.tendsto_eLpNorm_average_smul_sub_condExp (F := fun i ↦ (F i).map e)
     (by simpa using hne) (fun m ↦ (hF m.val).congr fun i ↦ by
-      rw [card_map, smul_finset_def, card_image_map_symmDiff (f := (m.val +ᵥ ·)) _ fun _ ↦ rfl]
-      rfl) hf hfi
+      rw [card_map, card_smul_finset_map_symmDiff e (a := m.val) fun n ↦ IterateMulAct.ext ?_]
+      simp [he, hval]) hf hfi
   refine h.congr fun i ↦ eLpNorm_congr_ae ?_
-  filter_upwards [TauCeti.condExp_aeSMulInvariants_iterateMulAct hT.measurable
-    hT.quasiMeasurePreserving f] with x hx
-  simp only [hx, card_map, sum_map]
-  rfl
+  filter_upwards [TauCeti.condExp_aeSMulInvariants_iterateMulAct_ae_eq_condExp_invariants
+    hT.measurable hT.quasiMeasurePreserving f] with x hx
+  simp only [hx, card_map, sum_map, he, IterateMulAct.mk_smul]
 
 /-- **Mean ergodic theorem along windows of iterates.** For a measure-preserving map `T`, arbitrary
 starting times `a i` and lengths `n i → ∞`, the averages

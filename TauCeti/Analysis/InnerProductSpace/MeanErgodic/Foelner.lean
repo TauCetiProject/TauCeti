@@ -11,9 +11,10 @@ public import Mathlib.MeasureTheory.Group.FoelnerFilter
 public import Mathlib.MeasureTheory.Measure.Count
 public import TauCeti.RepresentationTheory.Continuous.Invariants
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
-import Mathlib.Analysis.InnerProductSpace.Adjoint
 import Mathlib.Topology.MetricSpace.UniformConvergence
 import TauCeti.Algebra.Group.Action.Pointwise.Finset
+import TauCeti.Analysis.InnerProductSpace.Adjoint.Contraction
+import TauCeti.Analysis.Normed.Group.FiniteSum
 import TauCeti.GroupTheory.Amenable.Foelner
 import TauCeti.MeasureTheory.Group.Foelner.Basic
 
@@ -41,10 +42,14 @@ complement of the invariant vectors is the closed span of the vectors `ρ(m) v -
 over `F i` has norm at most `‖v‖ |mF i ∆ F i| / |F i|`. The averages are contractions, so the set of
 vectors whose averages tend to `0` is closed.
 
+The argument adapts Mathlib's proof for the averages over `{0, …, N - 1}` of the powers of a single
+contraction (`LinearMap.tendsto_birkhoffAverage_of_ker_subset_closure` and
+`ContinuousLinearMap.tendsto_birkhoffAverage_orthogonalProjection`) to Følner families.
+`ContinuousLinearMap.tendsto_average_pow` generalises the latter theorem to other finite sets of
+times.
+
 ## Main results
 
-* `ContinuousLinearMap.orthogonal_range_sub_one`: for a contraction `T`, the orthogonal complement
-  of the range of `T - 1` is the fixed space of `T`.
 * `ContRepresentation.orthogonal_invariants_eq_topologicalClosure`: for a representation by
   contractions, the orthogonal complement of the invariant vectors is the closed span of the ranges
   of the operators `ρ(m) - 1`.
@@ -58,6 +63,8 @@ vectors whose averages tend to `0` is closed.
 
 ## References
 
+* Mathlib, `Mathlib/Analysis/InnerProductSpace/MeanErgodic.lean` (von Neumann's mean ergodic theorem
+  for a single contraction).
 * D. Creutz, [*Ergodic Theory of Group
   Actions*](https://www.dcreutz.com/publications/Ergodic_Theory_of_Group_Actions.pdf), Theorem 12.2
   (for the Koopman representation of an ergodic action and a Følner sequence).
@@ -68,47 +75,9 @@ public section
 open Filter Finset MeasureTheory MulOpposite Topology
 open scoped Pointwise symmDiff InnerProductSpace
 
-/-! ## Boundary estimate -/
-
-/-- If `‖f n‖ ≤ C` for all `n`, then translating the summation set `F` by `m` changes
-`∑ n ∈ F, f n` by at most `|mF ∆ F| C`. -/
-@[to_additive /-- If `‖f n‖ ≤ C` for all `n`, then translating the
-summation set `F` by `m` changes `∑ n ∈ F, f n` by at most `|(m + F) ∆ F| C`. -/]
-theorem Finset.norm_sum_mul_left_sub_sum_le {M V : Type*} [Mul M] [IsLeftCancelMul M]
-    [DecidableEq M] [SeminormedAddCommGroup V] {f : M → V} {C : ℝ} (hf : ∀ n, ‖f n‖ ≤ C)
-    (F : Finset M) (m : M) :
-    ‖∑ n ∈ F, f (m * n) - ∑ n ∈ F, f n‖ ≤ #((m • F) ∆ F) * C := by
-  have hsum : ∑ n ∈ F, f (m * n) = ∑ n ∈ m • F, f n := by
-    simp only [smul_finset_def, smul_eq_mul]
-    rw [sum_image fun _ _ _ _ h ↦ mul_left_cancel h]
-  have hdisj : Disjoint ((m • F) \ F) (F \ (m • F)) := disjoint_sdiff_sdiff
-  rw [hsum, ← sum_sdiff_sub_sum_sdiff, Finset.symmDiff_def, card_union_of_disjoint hdisj,
-    Nat.cast_add, add_mul, ← nsmul_eq_mul, ← nsmul_eq_mul]
-  refine (norm_sub_le _ _).trans (add_le_add ?_ ?_) <;>
-    exact (norm_sum_le_of_le _ fun n _ ↦ hf n).trans_eq (sum_const C)
-
-/-! ## The orthogonal complement of the fixed vectors -/
+/-! ## The orthogonal complement of the invariant vectors -/
 
 variable {𝕜 H : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H]
-
-/-- A vector fixed by a contraction of a Hilbert space is fixed by its adjoint. -/
-private theorem ContinuousLinearMap.adjoint_apply_eq_self_of_apply_eq_self {T : H →L[𝕜] H}
-    (hT : ‖T‖ ≤ 1) {x : H} (hx : T x = x) : adjoint T x = x := by
-  refine eq_of_norm_le_re_inner_eq_norm_sq (𝕜 := 𝕜) ?_ ?_
-  · simpa using (adjoint T).le_of_opNorm_le ((adjoint.norm_map T).trans_le hT) x
-  · rw [adjoint_inner_left, hx, inner_self_eq_norm_sq]
-
-/-- **Fixed vectors of a contraction.** For a contraction `T` of a Hilbert space, the orthogonal
-complement of the range of `T - 1` is the space of vectors fixed by `T`. -/
-theorem ContinuousLinearMap.orthogonal_range_sub_one {T : H →L[𝕜] H} (hT : ‖T‖ ≤ 1) :
-    (T - 1).rangeᗮ = T.eqLocus (1 : H →L[𝕜] H) := by
-  have key (x : H) : x ∈ (T - 1).rangeᗮ ↔ adjoint T x = x := by
-    rw [ContinuousLinearMap.orthogonal_range, LinearMap.mem_ker]
-    simp [sub_eq_zero]
-  ext x
-  rw [key, LinearMap.mem_eqLocus]
-  refine ⟨fun h ↦ ?_, adjoint_apply_eq_self_of_apply_eq_self hT⟩
-  simpa using adjoint_apply_eq_self_of_apply_eq_self ((adjoint.norm_map T).trans_le hT) h
 
 namespace ContRepresentation
 
@@ -205,8 +174,8 @@ theorem tendsto_average_op_ofAdd {A ι : Type*} [AddMonoid A] [IsLeftCancelAdd A
   classical
   have h := ρ.tendsto_average_op (F := fun i ↦ (F i).map Multiplicative.ofAdd.toEmbedding) hρ
     (by simpa using hne) (fun m ↦ (hF m.toAdd).congr fun i ↦ by
-      rw [card_map, smul_finset_def, card_image_map_symmDiff (f := (m.toAdd +ᵥ ·)) _ fun _ ↦ rfl]
-      rfl) v
+      rw [card_map, card_smul_finset_map_symmDiff (a := m.toAdd)]
+      simp [ofAdd_add]) v
   simpa using h
 
 section Group
@@ -263,7 +232,8 @@ theorem ContinuousLinearMap.tendsto_average_pow {ι : Type*} {l : Filter ι} {F 
       (𝓝 ((T.eqLocus (1 : H →L[𝕜] H)).starProjection v)) := by
   let ρ : ContRepresentation 𝕜 (Multiplicative ℕ)ᵐᵒᵖ H :=
     .ofMonoidHom ((powersHom _ T).comp MulOpposite.opMulEquiv.symm.toMonoidHom)
-  have hρ (m) : ρ m = T ^ m.unop.toAdd := rfl
+  have hρ (m) : ρ m = T ^ m.unop.toAdd := by
+    simp [ρ, ← ContRepresentation.toMonoidHom_apply]
   have hinv : ρ.invariants = T.eqLocus (1 : H →L[𝕜] H) := by
     ext w
     rw [ContRepresentation.mem_invariants, LinearMap.mem_eqLocus]

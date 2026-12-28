@@ -29,8 +29,8 @@ on the invariant σ-algebra of the action is conditioning on Mathlib's
   `TauCeti.condExp_aeSMulInvariants_ae_eq_integral`: for an ergodic action, conditional expectation
   onto the invariant σ-algebra is the space average, respectively the integral for a probability
   measure.
-* `TauCeti.condExp_aeSMulInvariants_iterateMulAct`: for the iterates of `T` it is conditional
-  expectation onto `MeasurableSpace.invariants T`.
+* `TauCeti.condExp_aeSMulInvariants_iterateMulAct_ae_eq_condExp_invariants`: for the iterates of `T`
+  it is conditional expectation onto `MeasurableSpace.invariants T`.
 -/
 
 public section
@@ -80,8 +80,8 @@ is conditioning on `MeasurableSpace.invariants T`. -/
 @[to_additive /-- Up to null sets, the sets invariant under the iterates of a nonsingular map `T`
 are the strictly `T`-invariant ones: conditioning on the invariant σ-algebra of the additive
 `ℕ`-action of the iterates of `T` is conditioning on `MeasurableSpace.invariants T`. -/]
-theorem condExp_aeSMulInvariants_iterateMulAct {T : X → X} (hT : Measurable T)
-    (hTμ : QuasiMeasurePreserving T μ μ) (f : X → E) :
+theorem condExp_aeSMulInvariants_iterateMulAct_ae_eq_condExp_invariants {T : X → X}
+    (hT : Measurable T) (hTμ : QuasiMeasurePreserving T μ μ) (f : X → E) :
     μ[f | aeSMulInvariants (IterateMulAct T) μ] =ᵐ[μ] μ[f | MeasurableSpace.invariants T] := by
   refine TauCeti.MeasureTheory.condExp_ae_eq_of_forall_exists_ae_eq
     (invariants_le_aeSMulInvariants_iterateMulAct T) aeSMulInvariants_le fun s hs ↦ ?_
