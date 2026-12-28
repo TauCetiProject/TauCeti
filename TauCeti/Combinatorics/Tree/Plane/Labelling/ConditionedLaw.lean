@@ -193,8 +193,9 @@ theorem positiveLaw_real_exists_hasFringe
   · have hne : (positiveLabelCount b m : ℝ) ≠ 0 := by
       rw [← ncard_positive, Nat.cast_ne_zero]
       exact ((Set.ncard_pos (Set.toFinite _)).2 (positive_nonempty_iff.2 hpos)).ne'
-    rw [div_mul_div_comm, mul_comm (positiveLabelCount i n : ℝ), ← div_div, ← Nat.cast_mul, ← key,
-      Nat.cast_mul, mul_div_cancel_right₀ _ hne]
+    field_simp
+    congr 1
+    exact_mod_cast key
 
 /-- **The Markov property at incomparable addresses.** Let `U` be a finite set of pairwise
 incomparable addresses, and `E` an event that, for every `u ∈ U`, does not depend on the strict

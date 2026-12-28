@@ -102,14 +102,21 @@ theorem eq_of_prefix (hu : IsFirstHit i b x u) (hv : IsFirstHit i b x v) (h : u 
   by_contra hne
   exact (hv.add_apply_lt h hne).ne hu.add_apply_eq
 
+/-- Being a first hit only depends on the vertices and labels at the prefixes of the address. -/
+theorem of_forall_prefix (h : IsFirstHit i b x u)
+    (hx : ∀ v, v <+: u →
+      (v ∈ x.val.1.vertices ↔ v ∈ x'.val.1.vertices) ∧ x.val.2 v = x'.val.2 v) :
+    IsFirstHit i b x' u := by
+  have hu := hx u (List.prefix_refl u)
+  refine ⟨hu.1.1 h.mem_vertices, hu.2 ▸ h.add_apply_eq, fun v hv hne ↦ ?_⟩
+  rw [← (hx v hv).2]
+  exact h.add_apply_lt hv hne
+
 /-- If two trees agree off the strict descendants of `u`, and `u` is a first hit in one of them,
 then it is a first hit in the other. -/
-theorem of_agreeOff (h : IsFirstHit i b x u) (hx : AgreeOff {u} x x') : IsFirstHit i b x' u := by
-  rw [agreeOff_def] at hx
-  have hu := hx u (by simp)
-  refine ⟨hu.1.1 h.mem_vertices, hu.2 ▸ h.add_apply_eq, fun v hv hne ↦ ?_⟩
-  rw [← (hx v (by simpa using fun h' ↦ hv.eq_of_length_le h'.length_le)).2]
-  exact h.add_apply_lt hv hne
+theorem of_agreeOff (h : IsFirstHit i b x u) (hx : AgreeOff {u} x x') : IsFirstHit i b x' u :=
+  h.of_forall_prefix fun v hv ↦
+    agreeOff_def.1 hx v (by simpa using fun h' ↦ hv.eq_of_length_le h'.length_le)
 
 end IsFirstHit
 
@@ -184,12 +191,8 @@ theorem firstHits_eq_of_agreeOff (h : AgreeOff (firstHits i b x : Set (List ℕ)
       have := hv.add_apply_lt huv (Ne.symm hne)
       rw [← (hanc (hself hu) (List.prefix_refl u)).2, hu.add_apply_eq] at this
       exact this.false
-    have hvv := hanc hoff (List.prefix_refl v)
-    exact ⟨hvv.1.2 hv.mem_vertices, hvv.2 ▸ hv.add_apply_eq, fun w hw hne ↦
-      (hanc hoff hw).2 ▸ hv.add_apply_lt hw hne⟩
-  · have hvv := hanc (hself hv) (List.prefix_refl v)
-    exact ⟨hvv.1.1 hv.mem_vertices, hvv.2 ▸ hv.add_apply_eq, fun w hw hne ↦
-      (hanc (hself hv) hw).2 ▸ hv.add_apply_lt hw hne⟩
+    exact hv.of_forall_prefix fun w hw ↦ ⟨(hanc hoff hw).1.symm, (hanc hoff hw).2.symm⟩
+  · exact hv.of_forall_prefix fun w hw ↦ hanc (hself hv) hw
 
 /-- **The fringe subtree at a first hit.** Take a uniform labelled tree with `n` edges started at
 the label `i` and conditioned to have positive labels. Given that the address `u` is a first hit of
