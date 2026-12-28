@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Abelian.SubquotientPresentation
-public import TauCeti.CategoryTheory.Exact.QConstruction.Functor
+public import TauCeti.CategoryTheory.Exact.Abelian
+public import TauCeti.CategoryTheory.Exact.QConstruction
 
 /-!
 # Subquotients and the Q-construction of an abelian category
@@ -18,11 +19,6 @@ are the presentations of `N` as a subquotient of `M`, in the sense of
 `TauCeti.SubquotientPresentation`, and their composition is the composition of presentations. A
 Q-morphism into `M` factors through another one exactly when its two subobjects lie between those
 of the other one, and then the factorization is unique.
-
-Let `F : B ⥤ A` be a fully faithful exact functor of abelian categories whose essential image is
-closed under subobjects. Then the middle term of a Q-morphism `F X ⟶ F Y` lies in the essential
-image, so the functor `Q(B) ⥤ Q(A)` induced by `F` is full. It is faithful by
-`TauCeti.ExactStructure.QConstruction.faithful_map`.
 
 ## Main definitions
 
@@ -38,8 +34,6 @@ image, so the functor `Q(B) ⥤ Q(A)` induced by `F` is full. It is faithful by
 * `TauCeti.ExactStructure.QConstruction.existsUnique_comp_ofSubquotientPresentation_eq` and
   `TauCeti.ExactStructure.QConstruction.exists_comp_ofSubquotientPresentation_eq_iff`:
   factorizations of Q-morphisms correspond to inclusions of subobjects.
-* `TauCeti.ExactStructure.QConstruction.full_map_of_isClosedUnderSubobjects`: the functor
-  `Q(B) ⥤ Q(A)` induced by `F` is full.
 
 ## References
 
@@ -51,13 +45,11 @@ image, so the functor `Q(B) ⥤ Q(A)` induced by `F` is full. It is faithful by
 
 public section
 
-open CategoryTheory Limits ObjectProperty
+open CategoryTheory Limits
 
-universe v v' u u'
+universe v u
 
 namespace TauCeti.ExactStructure.QConstruction
-
-section Hom
 
 variable {A : Type u} [Category.{v} A] [Abelian A] {K M N N' : A}
 
@@ -115,9 +107,8 @@ theorem ofSubquotientPresentation_trans (P : SubquotientPresentation M N)
       ofSubquotientPresentation Q ≫ ofSubquotientPresentation P := by
   rw [ofSubquotientPresentation_def Q, ofSubquotientPresentation_def P,
     homMk_comp_homMk _ _ _ _ (P.isPullback_preimageπ Q.Z)]
-  exact homMk_eq_homMk_iff.2 ⟨Iso.refl _,
-    (Category.id_comp _).trans (SubquotientPresentation.π_trans P Q).symm,
-    (Category.id_comp _).trans (Subobject.ofLE_arrow _)⟩
+  rw [ofSubquotientPresentation_def, homMk_eq_homMk_iff]
+  exact ⟨Subobject.isoOfEq _ _ (P.trans_Z Q), (P.π_trans' Q).symm, by simp⟩
 
 /-- Transporting a presentation of `N` along an isomorphism `e : N ≅ N'` precomposes its Q-morphism
 with that of the inverse of `e`. -/
@@ -126,14 +117,15 @@ theorem ofSubquotientPresentation_mapIso (S : SubquotientPresentation M N) (e : 
     ofSubquotientPresentation (S.mapIso e) = (ofIso e).inv ≫ ofSubquotientPresentation S := by
   rw [← ofDeflation_hom, ofSubquotientPresentation_def S, ofDeflation_comp_homMk,
     ofSubquotientPresentation_def, homMk_eq_homMk_iff]
-  exact ⟨Subobject.isoOfEq _ _ (S.mapIso_Z e), (S.π_mapIso' e).symm, Subobject.ofLE_arrow _⟩
+  exact ⟨Subobject.isoOfEq _ _ (S.mapIso_Z e), (S.π_mapIso' e).symm, by simp⟩
 
 /-- **The morphisms of the Q-construction of an abelian category.** The Q-morphisms `N ⟶ M` are the
 presentations of `N` as a subquotient of `M`. -/
 theorem ofSubquotientPresentation_bijective :
     Function.Bijective (ofSubquotientPresentation (M := M) (N := N)) := by
   refine ⟨fun S S' h ↦ ?_, fun f ↦ ?_⟩
-  · obtain ⟨e, hπ, hZ⟩ := homMk_eq_homMk_iff.1 h
+  · rw [ofSubquotientPresentation_def, ofSubquotientPresentation_def, homMk_eq_homMk_iff] at h
+    obtain ⟨e, hπ, hZ⟩ := h
     have hZ' : S.Z = S'.Z := Subobject.eq_of_comm e hZ
     refine SubquotientPresentation.ext hZ' ?_
     rw [← hπ, (cancel_mono S'.Z.arrow).1 (hZ.trans (Subobject.ofLE_arrow hZ'.le).symm)]
@@ -201,31 +193,5 @@ theorem exists_comp_ofSubquotientPresentation_eq_iff {S : SubquotientPresentatio
   obtain rfl := ofSubquotientPresentation_bijective.1
     ((ofSubquotientPresentation_trans S' Q).trans hh)
   exact ⟨S'.B_le_preimage Q.B, S'.trans_Z_le Q⟩
-
-end Hom
-
-section Map
-
-variable {A : Type u} [Category.{v} A] [Abelian A] {B : Type u'} [Category.{v'} B] [Abelian B]
-  {F : B ⥤ A} [F.Additive]
-
-/-- A fully faithful exact functor between abelian categories whose essential image is closed under
-subobjects induces a full functor on Q-constructions. -/
-instance full_map_of_isClosedUnderSubobjects (hF : (abelian B).IsConflationExact (abelian A) F)
-    [F.Full] [F.Faithful] [F.essImage.IsClosedUnderSubobjects] : (map hF).Full where
-  map_surjective {X Y} f := by
-    obtain ⟨X, rfl⟩ := mk_surjective _ X
-    obtain ⟨Y, rfl⟩ := mk_surjective _ Y
-    obtain ⟨L, p, hp, i, hi, rfl⟩ := homMk_surjective (X := F.obj X) (Y := F.obj Y) f
-    have := (abelian_isDeflation_iff p).1 hp
-    have := (abelian_isInflation_iff i).1 hi
-    obtain ⟨Z, ⟨e⟩⟩ := F.essImage.prop_of_mono i (F.obj_mem_essImage Y)
-    have hp : Epi (F.preimage (e.hom ≫ p)) := F.epi_of_epi_map (by simpa using epi_comp e.hom p)
-    have hi : Mono (F.preimage (e.hom ≫ i)) := F.mono_of_mono_map (by simpa using mono_comp e.hom i)
-    refine ⟨homMk _ ((abelian_isDeflation_iff _).2 hp) _ ((abelian_isInflation_iff _).2 hi), ?_⟩
-    rw [map_map_homMk]
-    exact homMk_eq_homMk_iff.2 ⟨e, by simp, by simp⟩
-
-end Map
 
 end TauCeti.ExactStructure.QConstruction

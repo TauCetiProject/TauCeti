@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.ObjectProperty.EpiMono
 public import TauCeti.CategoryTheory.Exact.AdmissibleBaseChange
 public import TauCeti.CategoryTheory.Exact.QConstruction
 
@@ -61,6 +62,9 @@ conflation-exact functors induces a natural isomorphism of the induced functors.
   `TauCeti.ExactStructure.QConstruction.map_comp`: the induced functors are strictly functorial.
 * `TauCeti.ExactStructure.QConstruction.faithful_map`: a faithful conflation-exact functor induces
   a faithful functor.
+* `TauCeti.ExactStructure.QConstruction.full_map_of_isClosedUnderSubobjects`: a fully faithful exact
+  functor between abelian categories whose essential image is closed under subobjects induces a full
+  functor.
 
 ## Implementation notes
 
@@ -396,6 +400,25 @@ instance faithful_map [F.Faithful] : (map hF).Faithful where
     have := hj.mono
     exact homMk_eq_homMk_iff.2 ⟨⟨u, v, (cancel_mono i).1 (by simp [hvj, hui]),
       (cancel_mono j).1 (by simp [hvj, hui])⟩, F.map_injective (by simp [hu, h₁]), hui⟩
+
+/-- A fully faithful exact functor between abelian categories whose essential image is closed under
+subobjects induces a full functor on Q-constructions. -/
+instance full_map_of_isClosedUnderSubobjects {A : Type u} [Category.{v} A] [Abelian A]
+    {B : Type u'} [Category.{v'} B] [Abelian B] {F : B ⥤ A} [F.Additive]
+    (hF : (abelian B).IsConflationExact (abelian A) F)
+    [F.Full] [F.Faithful] [F.essImage.IsClosedUnderSubobjects] : (map hF).Full where
+  map_surjective {X Y} f := by
+    obtain ⟨X, rfl⟩ := mk_surjective _ X
+    obtain ⟨Y, rfl⟩ := mk_surjective _ Y
+    obtain ⟨L, p, hp, i, hi, rfl⟩ := homMk_surjective (X := F.obj X) (Y := F.obj Y) f
+    have := (abelian_isDeflation_iff p).1 hp
+    have := (abelian_isInflation_iff i).1 hi
+    obtain ⟨Z, ⟨e⟩⟩ := F.essImage.prop_of_mono i (F.obj_mem_essImage Y)
+    have hp : Epi (F.preimage (e.hom ≫ p)) := F.epi_of_epi_map (by simpa using epi_comp e.hom p)
+    have hi : Mono (F.preimage (e.hom ≫ i)) := F.mono_of_mono_map (by simpa using mono_comp e.hom i)
+    refine ⟨homMk _ ((abelian_isDeflation_iff _).2 hp) _ ((abelian_isInflation_iff _).2 hi), ?_⟩
+    rw [map_map_homMk]
+    exact homMk_eq_homMk_iff.2 ⟨e, by simp, by simp⟩
 
 variable {G : C ⥤ D} [G.Additive] (hG : E.IsConflationExact E' G) (e : F ≅ G)
 

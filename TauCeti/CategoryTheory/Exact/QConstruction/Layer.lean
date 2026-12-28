@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Abelian.Subobject.Layer
+public import TauCeti.CategoryTheory.Exact.QConstruction.Functor
 public import TauCeti.CategoryTheory.Exact.QConstruction.Subquotient
 
 /-!
@@ -49,7 +50,11 @@ namespace TauCeti.ExactStructure.QConstruction
 variable {A : Type u} [Category.{v} A] [Abelian A] {B : Type u'} [Category.{v'} B] [Abelian B]
   {F : B ⥤ A} [F.Additive] (hF : (abelian B).IsConflationExact (abelian A) F)
 
-/-- The presentation of `F Y` as a subquotient of `M` given by a Q-morphism `F Y ⟶ M`. -/
+/-- The presentation of `F Y` as a subquotient of `M` given by a Q-morphism `F Y ⟶ M`.
+
+The source of `Y.hom` is `(map hF).obj Y.left`, which is `mk (abelian A) (F.obj Y.left.obj)` only by
+unfolding definitions. So the lemmas on `subquotientPresentationEquiv` cannot rewrite expressions in
+`Y.hom`, and this definition and its lemmas confine the unfolding to one place. -/
 noncomputable def costructuredArrowMapPresentation {M : A}
     (Y : CostructuredArrow (map hF) (mk (abelian A) M)) :
     SubquotientPresentation M (F.obj Y.left.obj) :=
@@ -127,10 +132,15 @@ instance [F.Full] [F.Faithful] [F.essImage.IsClosedUnderSubobjects] (M : A) :
   essSurj := ⟨fun I ↦ by
     obtain ⟨Z, ⟨e⟩⟩ := I.property
     let S := (SubquotientPresentation.quotient _ _ I.val.fst_le_snd).mapIso e.symm
-    have hS := (costructuredArrowMapPresentation_mk hF _).trans
-      (subquotientPresentationEquiv_symm_ofSubquotientPresentation S)
-    exact ⟨.mk (Y := mk (abelian B) Z) (ofSubquotientPresentation S),
-      ⟨eqToIso (Layer.ext (congrArg SubquotientPresentation.B hS)
-        (congrArg SubquotientPresentation.Z hS))⟩⟩⟩
+    let Y : CostructuredArrow (map hF) (mk (abelian A) M) :=
+      .mk (Y := mk (abelian B) Z) (ofSubquotientPresentation S)
+    have hS : costructuredArrowMapPresentation hF Y = S :=
+      (costructuredArrowMapPresentation_mk hF _).trans
+        (subquotientPresentationEquiv_symm_ofSubquotientPresentation S)
+    refine ⟨Y, ⟨eqToIso (Layer.ext ?_ ?_)⟩⟩
+    · rw [costructuredArrowMapToLayer_obj_fst, hS, SubquotientPresentation.mapIso_B,
+        SubquotientPresentation.quotient_B]
+    · rw [costructuredArrowMapToLayer_obj_snd, hS, SubquotientPresentation.mapIso_Z,
+        SubquotientPresentation.quotient_Z]⟩
 
 end TauCeti.ExactStructure.QConstruction
