@@ -8,7 +8,10 @@ module
 public import TauCeti.RingTheory.LambdaRing.Gamma.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Plethysm.Degree
 
+import TauCeti.Algebra.DirectSum.DegreeTail
 import TauCeti.Combinatorics.Enumerative.Inversion
+import TauCeti.RingTheory.FilteredAlgebra.Basic
+import TauCeti.RingTheory.GradedAlgebra.Degree.Filtration
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Plethysm.PowerSum
 
 /-!
@@ -32,6 +35,8 @@ The plethysm of the γ-structure is the one adapted to the γ-filtration `Fⁿ` 
 ## Main definitions
 
 * `TauCeti.SymmetricFunction.gammaEquiv`: the automorphism `eₙ₊₁ ↦ ∑ j ≤ n, (n choose j) eⱼ₊₁`.
+* `TauCeti.SymmetricFunction.gammaWeightIdeal`: the polynomials in the `γʲ e₁` whose monomials have
+  weight at least `n`.
 
 ## Main results
 
@@ -42,6 +47,10 @@ The plethysm of the γ-structure is the one adapted to the γ-filtration `Fⁿ` 
 * `TauCeti.SymmetricFunction.plethysm_gamma_mem_gammaFiltration`: the plethysm in the γ-structure of
   a symmetric function without components of degree less than `n` with an element of `I` lies in
   `Fⁿ`.
+* `TauCeti.SymmetricFunction.plethysm_mem_gammaFiltration`: the plethysm with an element of `I`
+  sends the polynomials in the `γʲ e₁` of weight at least `n` into `Fⁿ`.
+* `TauCeti.SymmetricFunction.mem_gammaWeightIdeal_of_natCast_mul_mem`: the quotients by the
+  filtration by weight are torsion-free.
 
 ## References
 
@@ -140,6 +149,63 @@ theorem plethysm_gamma_mem_gammaFiltration {I : Ideal B} {x : B} (hx : x ∈ I) 
   simpa using plethysm_mem_graded (Λ.gammaFiltration I) (i := 1)
     (fun k _ => by simpa using gamma_lambda_mem_gammaFiltration hx k)
     (of_mem_summand (M := fun k => stableSymmetricSubmodule R k) i (f i))
+
+/-! ### The filtration by weight -/
+
+variable (R) in
+/-- The **filtration by weight in the γ-operations**: the ideal of the polynomials in the `γʲ e₁`
+whose monomials have weight at least `n`, where `γʲ e₁` has weight `j`. It is the image under
+`TauCeti.SymmetricFunction.gammaEquiv`, which sends `eⱼ` to `γʲ e₁`, of the symmetric functions
+without components of degree less than `n`. -/
+def gammaWeightIdeal (n : ℕ) : Ideal (SymmetricFunction R) :=
+  ((GradedAlgebra.degreeFiltration (DirectSum.summand R fun k => stableSymmetricSubmodule R k)
+    (Nat.castAddMonoidHom ℤ) (fun i hi => absurd hi (Int.natCast_nonneg i).not_gt)).ideal n).comap
+      (gammaEquiv R).symm
+
+variable {n : ℕ} {f : SymmetricFunction R}
+
+theorem mem_gammaWeightIdeal : f ∈ gammaWeightIdeal R n ↔ ∀ j < n, (gammaEquiv R).symm f j = 0 := by
+  simp [gammaWeightIdeal, TauCeti.DirectSum.mem_degreeTail_summand_iff]
+
+@[simp]
+theorem gammaWeightIdeal_zero : gammaWeightIdeal R 0 = ⊤ :=
+  eq_top_iff.2 fun _ _ => mem_gammaWeightIdeal.2 fun _ hj => absurd hj (Nat.not_lt_zero _)
+
+theorem gammaWeightIdeal_antitone : Antitone (gammaWeightIdeal R) := fun _ _ h _ hf =>
+  mem_gammaWeightIdeal.2 fun j hj => mem_gammaWeightIdeal.1 hf j (hj.trans_le h)
+
+/-- The weight of a product is at least the sum of the weights. -/
+instance gammaWeightIdeal_gradedMonoid : SetLike.GradedMonoid (gammaWeightIdeal R) where
+  one_mem := by simp
+  mul_mem _ _ _ _ ha hb := by
+    rw [gammaWeightIdeal, Ideal.mem_comap] at ha hb ⊢
+    rw [map_mul]
+    exact SetLike.mul_mem_graded ha hb
+
+/-- `γⁿ e₁` has weight `n`, if `1` is a line element of the coefficients. -/
+theorem gamma_lambda_mem_gammaWeightIdeal {Λ : PreLambdaStructure R} (h : Λ.IsLine 1) (n : ℕ) :
+    (symmetricFunction Λ).gamma.lambda n (of _ 1 (stableEsymm R 1)) ∈ gammaWeightIdeal R n := by
+  rw [mem_gammaWeightIdeal, gammaEquiv_symm_gamma_lambda_of_stableEsymm_one h]
+  exact fun j hj => DirectSum.of_eq_of_ne _ _ _ hj.ne
+
+/-- The quotients by the ideals of the filtration by weight are torsion-free, over
+coefficients without additive torsion. -/
+theorem mem_gammaWeightIdeal_of_natCast_mul_mem [IsAddTorsionFree R] {i : ℕ} (hi : i ≠ 0)
+    (h : (i : SymmetricFunction R) * f ∈ gammaWeightIdeal R n) : f ∈ gammaWeightIdeal R n := by
+  rw [mem_gammaWeightIdeal] at h ⊢
+  intro j hj
+  have h := h j hj
+  rw [← nsmul_eq_mul, map_nsmul, DirectSum.smul_apply] at h
+  ext d m
+  have h := congrArg (fun g => (g.val d : MvPolynomial (Fin d) R).coeff m) h
+  exact (nsmul_eq_zero_iff_right hi).1 (by simpa using h)
+
+/-- For `x ∈ I`, the plethysm with `x` sends the symmetric functions of weight at least `n` in the
+`γʲ e₁` into `Fⁿ`. -/
+theorem plethysm_mem_gammaFiltration {I : Ideal B} {x : B} (hx : x ∈ I)
+    (hf : f ∈ gammaWeightIdeal R n) : plethysm R Λ x f ∈ Λ.gammaFiltration I n := by
+  rw [← plethysm_gamma_gammaEquiv_symm]
+  exact plethysm_gamma_mem_gammaFiltration hx (mem_gammaWeightIdeal.1 hf)
 
 end SymmetricFunction
 

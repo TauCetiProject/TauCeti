@@ -60,13 +60,6 @@ namespace PreLambdaStructure
 
 variable {R : Type*} [CommRing R] (Λ : PreLambdaStructure R) {I : Ideal R} {x : R}
 
-/-- An element congruent modulo `F²` to a multiple of an element of `I` lies in `F¹`. -/
-private theorem mem_gammaFiltration_one_of_sub_mul_mem {y c : R} (hx : x ∈ I)
-    (h : y - c * x ∈ Λ.gammaFiltration I 2) : y ∈ Λ.gammaFiltration I 1 := by
-  rw [← sub_add_cancel y (c * x)]
-  exact Ideal.add_mem _ (gammaFiltration_antitone one_le_two h)
-    (Ideal.mul_mem_left _ _ (le_gammaFiltration_one hx))
-
 /-- **The λ-operations on the first γ-graded quotient**: `λᵏ x ≡ (-1)^(k-1) x` modulo `F²` for
 `x ∈ I` and `k ≥ 1`. -/
 theorem lambda_sub_neg_one_pow_mul_mem_gammaFiltration_two (hx : x ∈ I) {k : ℕ} (hk : k ≠ 0) :
@@ -103,7 +96,7 @@ theorem lambda_sub_neg_one_pow_mul_mem_gammaFiltration_two (hx : x ∈ I) {k : �
 /-- `λᵏ x ∈ F¹` for `x ∈ I` and `k ≥ 1`. -/
 theorem lambda_mem_gammaFiltration_one (hx : x ∈ I) {k : ℕ} (hk : k ≠ 0) :
     Λ.lambda k x ∈ Λ.gammaFiltration I 1 :=
-  Λ.mem_gammaFiltration_one_of_sub_mul_mem hx
+  mem_gammaFiltration_of_sub_mul_mem (le_gammaFiltration_one hx)
     (Λ.lambda_sub_neg_one_pow_mul_mem_gammaFiltration_two hx hk)
 
 /-- **The λ-operations on translates of `I`, modulo `F²`**: if `1` is a line element, then
@@ -122,24 +115,26 @@ theorem lambda_add_natCast_sub_mem_gammaFiltration_two (h : Λ.IsLine 1) (hx : x
     ← sum_sub_distrib]
   exact sum_congr rfl fun i _ ↦ by rw [Nat.succ_eq_add_one]; ring
 
+/-- `ψᵏ x ∈ F¹` for `x ∈ I`. -/
+theorem adams_mem_gammaFiltration_one (hx : x ∈ I) (k : ℕ) :
+    Λ.adams k x ∈ Λ.gammaFiltration I 1 :=
+  adams_mem (fun _ hj ↦ Λ.lambda_mem_gammaFiltration_one hx hj) k
+
 /-- **The Adams operations on the first γ-graded quotient**: `ψᵏ x ≡ k x` modulo `F²` for
 `x ∈ I`. -/
 theorem adams_sub_natCast_mul_mem_gammaFiltration_two (hx : x ∈ I) (k : ℕ) :
     Λ.adams k x - k * x ∈ Λ.gammaFiltration I 2 := by
-  induction k using Nat.strong_induction_on with
-  | _ k ih =>
   rcases eq_or_ne k 0 with rfl | hk
   · simp
   -- In Newton's recurrence `ψᵏ x = ∑_{0 < i < k} (-1)^(i+1) λⁱ x ψᵏ⁻ⁱ x + (-1)^(k+1) k λᵏ x`, the
-  -- products lie in `F¹ F¹ ⊆ F²` (by induction `ψᵏ⁻ⁱ x ∈ F¹`), and the last term is congruent
-  -- to `k x`.
+  -- products lie in `F¹ F¹ ⊆ F²`, and the last term is congruent to `k x`.
   have hsum : ∑ i ∈ Ico 1 k, (-1) ^ (i + 1) * Λ.lambda i x * Λ.adams (k - i) x ∈
       Λ.gammaFiltration I 2 :=
     Ideal.sum_mem _ fun i hi ↦ by
       rw [mem_Ico] at hi
       exact gammaFiltration_mul_le 1 1 (Ideal.mul_mem_mul
         (Ideal.mul_mem_left _ _ (Λ.lambda_mem_gammaFiltration_one hx (by omega)))
-        (Λ.mem_gammaFiltration_one_of_sub_mul_mem hx (ih (k - i) (by omega))))
+        (Λ.adams_mem_gammaFiltration_one hx (k - i)))
   have hlast := Ideal.mul_mem_left _ ((-1 : R) ^ (k + 1) * k)
     (Λ.lambda_sub_neg_one_pow_mul_mem_gammaFiltration_two hx hk)
   have hsq : (-1 : R) ^ (k + 1) * (-1) ^ (k + 1) = 1 :=
@@ -147,11 +142,6 @@ theorem adams_sub_natCast_mul_mem_gammaFiltration_two (hx : x ∈ I) (k : ℕ) :
   rw [adams_eq_sum]
   convert Ideal.add_mem _ hsum hlast using 1
   linear_combination ((k : R) * x) * hsq
-
-/-- `ψᵏ x ∈ F¹` for `x ∈ I`. -/
-theorem adams_mem_gammaFiltration_one (hx : x ∈ I) (k : ℕ) :
-    Λ.adams k x ∈ Λ.gammaFiltration I 1 :=
-  Λ.mem_gammaFiltration_one_of_sub_mul_mem hx (Λ.adams_sub_natCast_mul_mem_gammaFiltration_two hx k)
 
 end PreLambdaStructure
 
