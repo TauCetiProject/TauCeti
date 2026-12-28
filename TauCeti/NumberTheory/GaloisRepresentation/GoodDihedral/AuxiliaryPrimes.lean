@@ -15,6 +15,7 @@ import TauCeti.NumberTheory.Chebotarev.Density.NormCongruence
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Chebotarev
 import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 import TauCeti.NumberTheory.Primorial
+import TauCeti.RingTheory.Ideal.GoingUp
 
 /-!
 # Khare and Wintenberger's auxiliary primes
@@ -28,12 +29,13 @@ Let `ρ : G_ℚ →* GL_n(k)` be a representation, `c ∈ G_ℚ` and `p` a natur
   projective image of `ρ`, to the image of `c`;
 * `q ≡ 1` modulo `8` and modulo every prime `ℓ ≤ p - 1`, and `q ≡ -1` modulo `p`.
 
-For a mod `p` representation `ρ : G_ℚ → GL₂(𝔽_p)` and a complex conjugation `c`, these are the
-primes of Khare and Wintenberger's Lemma 8.2. At such a prime `ρ(Frob_q)` is projectively an
-involution and `p ∣ q + 1`; when `p ≡ 1 (mod 4)` the congruences also make `q` split in every
-quadratic field unramified outside the primes `ℓ ≤ p` and infinity. Khare and Wintenberger use
-these primes to introduce a good-dihedral prime (`MonoidHom.IsGoodDihedralAt`) into their
-argument.
+For a prime `p ≡ 1 (mod 4)`, a continuous odd representation `ρ : G_ℚ → GL₂(𝔽_p)` with
+non-solvable image and a complex conjugation `c`, these are the primes of Khare and Wintenberger's
+Lemma 8.2. At such a prime `ρ(Frob_q)` is projectively an involution, because `ρ(c)` has order two
+and determinant `-1 ≠ 1` and so is not scalar, and `p ∣ q + 1`; the congruences also make `q` split
+in every quadratic field unramified outside the primes `ℓ ≤ p` and infinity. Khare and
+Wintenberger use these primes to introduce a good-dihedral prime (`MonoidHom.IsGoodDihedralAt`)
+into their argument.
 
 The main result is that the auxiliary primes have positive Dirichlet density as soon as `p` is a
 prime with `p ≡ 1 (mod 4)`, `ρ` has open kernel, and the projective image `P` of `ρ` satisfies two
@@ -66,6 +68,8 @@ modulo `p`. These are the two conditions above.
   Frobenius condition can be tested on a single Frobenius.
 * `MonoidHom.auxiliaryPrimes_conj`, `MonoidHom.auxiliaryPrimes_eq_of_ker_eq`: the auxiliary primes
   depend only on the conjugacy class of `c` and on the kernels of `ρ` and of its projectivisation.
+* `MonoidHom.auxiliaryPrimes_conj_comp`: conjugating `ρ` by a matrix does not change the auxiliary
+  primes.
 * `MonoidHom.dvd_absNorm_add_one_of_mem_auxiliaryPrimes`: the norm `q` of an auxiliary prime
   satisfies `p ∣ q + 1`.
 * `MonoidHom.exists_pos_hasDirichletDensity_auxiliaryPrimes_of_mem_commutator`: the auxiliary
@@ -121,25 +125,13 @@ theorem mem_auxiliaryPrimes_iff : v ∈ ρ.auxiliaryPrimes p c ↔
     Ideal.absNorm v.asIdeal % 8 = 1 ∧ Ideal.absNorm v.asIdeal % p = p - 1 :=
   Iff.rfl
 
-/-- An ideal above `v` of the integral closure `O` of `𝓞 ℚ` in `ℚ^alg` lies in a maximal ideal of
-`O` above `v`. -/
-private theorem exists_isMaximal_le_of_under_eq
-    {Q : Ideal (integralClosure (𝓞 ℚ) (AlgebraicClosure ℚ))} (hQv : Q.under (𝓞 ℚ) = v.asIdeal) :
-    ∃ M : Ideal (integralClosure (𝓞 ℚ) (AlgebraicClosure ℚ)), M.IsMaximal ∧ Q ≤ M ∧
-      M.under (𝓞 ℚ) = v.asIdeal := by
-  obtain ⟨M, hM, hQM⟩ := Ideal.exists_le_maximal Q fun h ↦
-    v.isPrime.ne_top (by rw [← hQv, h, Ideal.under, Ideal.comap_top])
-  exact ⟨M, hM, hQM,
-    (v.isMaximal.eq_of_le (Ideal.comap_ne_top _ hM.ne_top) (hQv ▸ Ideal.comap_mono hQM)).symm⟩
-
 /-- `ρ` is unramified at an auxiliary prime: the inertia group at every ideal above it of the
 integral closure of `𝓞 ℚ` in `ℚ^alg` lies in the kernel. -/
 theorem inertiaGroup_le_ker_of_mem_auxiliaryPrimes (hv : v ∈ ρ.auxiliaryPrimes p c)
     {Q : Ideal (integralClosure (𝓞 ℚ) (AlgebraicClosure ℚ))} (hQv : Q.under (𝓞 ℚ) = v.asIdeal) :
     inertiaGroup ℚ Q ≤ ρ.ker := by
-  -- the inertia group grows with the ideal
-  obtain ⟨M, hM, hQM, hMv⟩ := exists_isMaximal_le_of_under_eq hQv
-  exact fun g hg ↦ hv.1 M hM hMv fun x ↦ hQM (hg x)
+  obtain ⟨M, hM, hQM, hMv⟩ := Ideal.exists_isMaximal_le_and_under_eq (hP := v.isMaximal) hQv
+  exact (AddSubgroup.inertia_mono _ (Submodule.toAddSubgroup_mono hQM)).trans (hv.1 M hM hMv)
 
 /-- The norm `q` of an auxiliary prime satisfies `q ≡ 1 (mod ℓ)` for every prime `ℓ ≤ p - 1`. -/
 theorem absNorm_mod_eq_one_of_mem_auxiliaryPrimes (hv : v ∈ ρ.auxiliaryPrimes p c) {ℓ : ℕ}
@@ -170,7 +162,7 @@ theorem mem_auxiliaryPrimes_iff_of_isArithFrobAtIntegralPrime
     (∀ ℓ : ℕ, ℓ.Prime → ℓ ≤ p - 1 → Ideal.absNorm v.asIdeal % ℓ = 1) ∧
     Ideal.absNorm v.asIdeal % 8 = 1 ∧ Ideal.absNorm v.asIdeal % p = p - 1 := by
   -- `σ` is also a Frobenius at a maximal ideal `M ⊇ Q`, which still lies over `v`.
-  obtain ⟨M, hM, hQM, hMv⟩ := exists_isMaximal_le_of_under_eq hQv
+  obtain ⟨M, hM, hQM, hMv⟩ := Ideal.exists_isMaximal_le_and_under_eq (hP := v.isMaximal) hQv
   have hσM : IsArithFrobAtIntegralPrime σ M := hσ.of_le hQM (hMv.trans hQv.symm)
   refine ⟨fun ⟨hur, hfr, hcong⟩ ↦ ⟨hur, hfr M hM hMv σ hσM, hcong⟩,
     fun ⟨hur, ⟨τ, hτ⟩, hcong⟩ ↦ ⟨hur, fun Q' hQ' hQ'v σ' hσ' ↦ ?_, hcong⟩⟩
@@ -200,9 +192,8 @@ theorem exists_isArithFrobAtIntegralPrime_of_mem_auxiliaryPrimes
     ∃ (Q : Ideal (integralClosure (𝓞 ℚ) (AlgebraicClosure ℚ))) (σ : Field.absoluteGaloisGroup ℚ),
       Q.IsMaximal ∧ Q.under (𝓞 ℚ) = v.asIdeal ∧ IsArithFrobAtIntegralPrime σ Q ∧
         ∃ τ, ProjGenLinGroup.mk (ρ σ) = ProjGenLinGroup.mk (ρ (τ * c * τ⁻¹)) := by
-  obtain ⟨Q, _, hQv, σ, hσ⟩ :=
-    TauCeti.GaloisRep.exists_prime_and_isArithFrobAtIntegralPrime v.asIdeal
-  have hQ := Ideal.isMaximal_of_isIntegral_of_isMaximal_under Q (hQv ▸ v.isMaximal)
+  obtain ⟨σ, hσv⟩ := TauCeti.GaloisRep.exists_mem_frobeniusSet_singleton v
+  obtain ⟨_, rfl, Q, hQ, hQv, hσ⟩ := TauCeti.GaloisRep.mem_frobeniusSet.1 hσv
   exact ⟨Q, σ, hQ, hQv, hσ, exists_conj_of_mem_auxiliaryPrimes hv hQv hσ⟩
 
 /-- **The norm `q` of an auxiliary prime satisfies `p ∣ q + 1`.** -/
@@ -227,6 +218,7 @@ theorem natCast_absNorm_eq_neg_one_of_mem_auxiliaryPrimes (hv : v ∈ ρ.auxilia
   exact dvd_absNorm_add_one_of_mem_auxiliaryPrimes hv
 
 /-- **The auxiliary primes depend only on the conjugacy class of `c`.** -/
+@[simp]
 theorem auxiliaryPrimes_conj (γ : Field.absoluteGaloisGroup ℚ) :
     ρ.auxiliaryPrimes p (γ * c * γ⁻¹) = ρ.auxiliaryPrimes p c := by
   -- reindex the conjugating element `τ` by `τ γ`
@@ -252,6 +244,13 @@ theorem auxiliaryPrimes_eq_of_ker_eq {n' : Type*} [Fintype n'] [DecidableEq n'] 
       ← eq_iff, comp_apply, comp_apply]
   ext v
   simp only [mem_auxiliaryPrimes_iff, hker, key]
+
+/-- **The auxiliary primes depend only on the isomorphism class of `ρ`**: conjugating `ρ` by a
+matrix `B` does not change them. -/
+@[simp]
+theorem auxiliaryPrimes_conj_comp (B : GL n k) :
+    ((MulAut.conj B : GL n k →* GL n k).comp ρ).auxiliaryPrimes p c = ρ.auxiliaryPrimes p c := by
+  apply auxiliaryPrimes_eq_of_ker_eq <;> ext σ <;> simp [mem_ker]
 
 /-- The congruences defining the auxiliary primes, as a single congruence: for a prime `p`
 and `m₀ = lcm(8, primorial (p - 1))`, a positive integer `q` satisfies `q ≡ 1` modulo `8` and every
@@ -313,58 +312,68 @@ Let `L` be a normal subextension of `ℚ^alg / ℚ` whose fixing subgroup is the
 
 variable (L : IntermediateField ℚ (AlgebraicClosure ℚ)) [Normal ℚ L]
 
+/-- Restriction to `L`, as a homomorphism out of `G_ℚ`. The type `Field.absoluteGaloisGroup ℚ` is
+`Gal(ℚ^alg/ℚ)` only up to unfolding a definition, which `rw` and `simp` do not do. This definition
+and the two lemmas after it translate between the two types, so that the `map_*` lemmas apply
+directly to `galRestrictHom L`. -/
+private noncomputable def galRestrictHom : Field.absoluteGaloisGroup ℚ →* (L ≃ₐ[ℚ] L) :=
+  AlgEquiv.restrictNormalHom L
+
+/-- `galRestrictHom L` is Mathlib's restriction homomorphism, by definition. -/
+private theorem galRestrictHom_apply (σ : Field.absoluteGaloisGroup ℚ) :
+    galRestrictHom L σ = AlgEquiv.restrictNormalHom L σ :=
+  rfl
+
+/-- Every automorphism of `L` extends to an element of `G_ℚ`. -/
+private theorem galRestrictHom_surjective : Function.Surjective (galRestrictHom L) :=
+  AlgEquiv.restrictNormalHom_surjective (AlgebraicClosure ℚ)
+
 /-- Restriction to `L` detects equality in `PGL_n(k)`. -/
-private theorem restrictNormalHom_eq_iff
-    (hL : (AlgEquiv.restrictNormalHom L).ker = (ProjGenLinGroup.mk.comp ρ).ker)
-    (σ τ : Field.absoluteGaloisGroup ℚ) : AlgEquiv.restrictNormalHom L σ =
-      AlgEquiv.restrictNormalHom L τ ↔ ProjGenLinGroup.mk (ρ σ) = ProjGenLinGroup.mk (ρ τ) := by
-  rw [← comp_apply ProjGenLinGroup.mk ρ σ, ← comp_apply ProjGenLinGroup.mk ρ τ, eq_iff, ← hL]
-  exact (AlgEquiv.restrictNormalHom L).eq_iff
+private theorem galRestrictHom_eq_iff
+    (hL : (galRestrictHom L).ker = (ProjGenLinGroup.mk.comp ρ).ker)
+    (σ τ : Field.absoluteGaloisGroup ℚ) :
+    galRestrictHom L σ = galRestrictHom L τ ↔
+      ProjGenLinGroup.mk (ρ σ) = ProjGenLinGroup.mk (ρ τ) := by
+  rw [← comp_apply ProjGenLinGroup.mk ρ σ, ← comp_apply ProjGenLinGroup.mk ρ τ, eq_iff, eq_iff, hL]
 
 /-- The restriction to `L` of `σ` is conjugate to that of `c` exactly when the images of `σ` and of
 a conjugate of `c` in `PGL_n(k)` agree. -/
-private theorem isConj_restrictNormalHom_iff
-    (hL : (AlgEquiv.restrictNormalHom L).ker = (ProjGenLinGroup.mk.comp ρ).ker)
+private theorem isConj_galRestrictHom_iff
+    (hL : (galRestrictHom L).ker = (ProjGenLinGroup.mk.comp ρ).ker)
     (σ : Field.absoluteGaloisGroup ℚ) :
-    IsConj (AlgEquiv.restrictNormalHom L σ) (AlgEquiv.restrictNormalHom L c) ↔
+    IsConj (galRestrictHom L σ) (galRestrictHom L c) ↔
       ∃ τ, ProjGenLinGroup.mk (ρ σ) = ProjGenLinGroup.mk (ρ (τ * c * τ⁻¹)) := by
-  have hconj (τ : Field.absoluteGaloisGroup ℚ) : AlgEquiv.restrictNormalHom L (τ * c * τ⁻¹) =
-      AlgEquiv.restrictNormalHom L τ * AlgEquiv.restrictNormalHom L c *
-        (AlgEquiv.restrictNormalHom L τ)⁻¹ :=
-    -- `rw [map_mul]` fails: `G_ℚ` is `Gal(ℚ^alg/ℚ)` only up to unfolding a definition
-    (map_mul _ _ _).trans (congrArg₂ (· * ·) (map_mul _ _ _) (map_inv _ _))
   refine ⟨fun h ↦ ?_, fun ⟨τ, hτ⟩ ↦ ?_⟩
   · obtain ⟨γ, hγ⟩ := isConj_iff.1 h.symm
-    obtain ⟨τ, rfl⟩ : ∃ τ : Field.absoluteGaloisGroup ℚ, AlgEquiv.restrictNormalHom L τ = γ :=
-      AlgEquiv.restrictNormalHom_surjective (AlgebraicClosure ℚ) γ
-    exact ⟨τ, (restrictNormalHom_eq_iff L hL _ _).1 (by rw [hconj, hγ])⟩
-  · rw [(restrictNormalHom_eq_iff L hL σ _).2 hτ, hconj]
+    obtain ⟨τ, rfl⟩ := galRestrictHom_surjective L γ
+    exact ⟨τ, (galRestrictHom_eq_iff L hL _ _).1 (by rw [map_mul, map_mul, map_inv, hγ])⟩
+  · rw [(galRestrictHom_eq_iff L hL σ _).2 hτ, map_mul, map_mul, map_inv]
     exact (isConj_iff.2 ⟨_, rfl⟩).symm
 
 /-- An element whose image in `PGL_n(k)` lies in the commutator subgroup of the projective image
 restricts into the commutator subgroup of `Gal(L/ℚ)`. -/
-private theorem restrictNormalHom_mem_commutator
-    (hL : (AlgEquiv.restrictNormalHom L).ker = (ProjGenLinGroup.mk.comp ρ).ker)
+private theorem galRestrictHom_mem_commutator
+    (hL : (galRestrictHom L).ker = (ProjGenLinGroup.mk.comp ρ).ker)
     {σ : Field.absoluteGaloisGroup ℚ}
     (hσ : ProjGenLinGroup.mk (ρ σ) ∈ ⁅ρ.projectiveImage, ρ.projectiveImage⁆) :
-    AlgEquiv.restrictNormalHom L σ ∈ commutator (L ≃ₐ[ℚ] L) := by
+    galRestrictHom L σ ∈ commutator (L ≃ₐ[ℚ] L) := by
   rw [projectiveImage_def, ← map_commutator_eq] at hσ
   obtain ⟨x, hx, hxσ⟩ := hσ
-  rw [← (restrictNormalHom_eq_iff L hL x σ).2 hxσ,
-    ← map_commutator_of_surjective (AlgEquiv.restrictNormalHom_surjective (AlgebraicClosure ℚ))]
-  exact ⟨x, hx, rfl⟩
+  rw [← (galRestrictHom_eq_iff L hL x σ).2 hxσ,
+    ← map_commutator_of_surjective (galRestrictHom_surjective L)]
+  exact Subgroup.mem_map_of_mem _ hx
 
 /-- **The auxiliary primes up to finitely many places.** If the congruences defining the auxiliary
 primes are `q ≡ b ² (mod m)`, then away from finitely many places the auxiliary primes are the
 places whose Frobenius class in `L` is that of `c|_L` and whose norm is `b ²` modulo `m`. -/
 private theorem finite_symmDiff_auxiliaryPrimes [NumberField L] [IsGalois ℚ L]
     (hρ : IsOpen (ρ.ker : Set (Field.absoluteGaloisGroup ℚ)))
-    (hL : (AlgEquiv.restrictNormalHom L).ker = (ProjGenLinGroup.mk.comp ρ).ker) {m : ℕ}
+    (hL : (galRestrictHom L).ker = (ProjGenLinGroup.mk.comp ρ).ker) {m : ℕ}
     {b : (ZMod m)ˣ} (hb : ∀ q : ℕ, 1 ≤ q →
       (((∀ ℓ : ℕ, ℓ.Prime → ℓ ≤ p - 1 → q % ℓ = 1) ∧ q % 8 = 1 ∧ q % p = p - 1) ↔
         (q : ZMod m) = ((b ^ 2 : (ZMod m)ˣ) : ZMod m))) :
     (ρ.auxiliaryPrimes p c ∆ (Chebotarev.frobeniusPrimeSet ℚ L
-      (ConjClasses.mk (AlgEquiv.restrictNormalHom L c)) ∩
+      (ConjClasses.mk (galRestrictHom L c)) ∩
         {𝔭 | (Ideal.absNorm 𝔭.asIdeal : ZMod m) = ((b ^ 2 : (ZMod m)ˣ) : ZMod m)})).Finite := by
   -- Away from the places where `ρ` or `L` ramifies, the two sets agree.
   have hfin :=
@@ -375,11 +384,11 @@ private theorem finite_symmDiff_auxiliaryPrimes [NumberField L] [IsGalois ℚ L]
   obtain ⟨hur, hram⟩ := hS
   have hq : 1 ≤ Ideal.absNorm v.asIdeal := (Rat.HeightOneSpectrum.prime_absNorm_asIdeal v).one_le
   have hmem : v ∈ ρ.auxiliaryPrimes p c ↔
-      v ∈ Chebotarev.frobeniusPrimeSet ℚ L (ConjClasses.mk (AlgEquiv.restrictNormalHom L c)) ∧
+      v ∈ Chebotarev.frobeniusPrimeSet ℚ L (ConjClasses.mk (galRestrictHom L c)) ∧
         (Ideal.absNorm v.asIdeal : ZMod m) = ((b ^ 2 : (ZMod m)ˣ) : ZMod m) := by
-    simp only [mem_auxiliaryPrimes_iff, ← hb _ hq,
-      TauCeti.GaloisRep.mem_frobeniusPrimeSet_restrictNormalHom_iff_forall_isConj L c hram,
-      isConj_restrictNormalHom_iff L hL]
+    simp only [mem_auxiliaryPrimes_iff, ← hb _ hq, galRestrictHom_apply,
+      TauCeti.GaloisRep.mem_frobeniusPrimeSet_restrictNormalHom_iff_forall_isConj L c hram]
+    simp only [← galRestrictHom_apply, isConj_galRestrictHom_iff L hL]
     exact ⟨fun h ↦ ⟨h.2.1, h.2.2⟩, fun h ↦ ⟨fun Q hQ hQv ↦ hur Q hQ.isPrime hQv, h⟩⟩
   rw [Set.mem_symmDiff, hmem] at hv
   exact hv.elim (fun h ↦ h.2 h.1) fun h ↦ h.2 h.1
@@ -407,22 +416,16 @@ theorem exists_pos_hasDirichletDensity_auxiliaryPrimes_of_mem_commutator [hp : F
     Subgroup.isOpen_mono (fun g hg ↦ by rw [mem_ker, comp_apply, mem_ker.1 hg, map_one]) hρ
   set L := IntermediateField.fixedField (ProjGenLinGroup.mk.comp ρ).ker
   have : IsGalois ℚ (AlgebraicClosure ℚ) := {}
-  have : FiniteDimensional ℚ L := IntermediateField.finiteDimensional_fixedField_of_isOpen hopen
-  have : Normal ℚ L :=
-    IntermediateField.normal_fixedField (hH := (ProjGenLinGroup.mk.comp ρ).normal_ker) _
-  have : IsGalois ℚ L := IsGalois.mk
+  obtain ⟨_, _, hker⟩ := IntermediateField.exists_isGalois_fixedField_of_isOpen
+    (ProjGenLinGroup.mk.comp ρ).normal_ker hopen
   have : NumberField L := NumberField.of_module_finite ℚ L
-  have hL : (AlgEquiv.restrictNormalHom L).ker = (ProjGenLinGroup.mk.comp ρ).ker :=
-    (IntermediateField.restrictNormalHom_ker L).trans
-      (IntermediateField.fixingSubgroup_fixedField_of_isOpen hopen)
+  -- `galRestrictHom L` is `AlgEquiv.restrictNormalHom L` by definition
+  have hL : (galRestrictHom L).ker = (ProjGenLinGroup.mk.comp ρ).ker := hker
   -- In `Gal(L/ℚ) ≅ P`, `c|_L` and every square lie in the commutator subgroup.
   have hsqL (g : L ≃ₐ[ℚ] L) : g ^ 2 ∈ commutator (L ≃ₐ[ℚ] L) := by
-    obtain ⟨σ, rfl⟩ : ∃ σ : Field.absoluteGaloisGroup ℚ, AlgEquiv.restrictNormalHom L σ = g :=
-      AlgEquiv.restrictNormalHom_surjective (AlgebraicClosure ℚ) g
-    -- `rw [map_pow]` fails: `G_ℚ` is `Gal(ℚ^alg/ℚ)` only up to unfolding a definition
-    convert restrictNormalHom_mem_commutator L hL (σ := σ ^ 2) (by rw [map_pow]; exact hsq σ)
-      using 1
-    exact (map_pow _ _ _).symm
+    obtain ⟨σ, rfl⟩ := galRestrictHom_surjective L g
+    rw [← map_pow]
+    exact galRestrictHom_mem_commutator L hL (by rw [map_pow, map_pow]; exact hsq σ)
   -- The congruences are `q ≡ b ² (mod m)`, and Chebotarev for `L(μ_m)` gives positive density.
   obtain ⟨b, hb⟩ := exists_units_forall_congruences_iff hp4
   have hm : 0 < Nat.lcm 8 (primorial (p - 1)) * p :=
@@ -430,7 +433,7 @@ theorem exists_pos_hasDirichletDensity_auxiliaryPrimes_of_mem_commutator [hp : F
   have : NeZero (Nat.lcm 8 (primorial (p - 1)) * p) := ⟨hm.ne'⟩
   obtain ⟨δ, hδ, hT⟩ :=
     Chebotarev.exists_pos_hasDirichletDensity_frobeniusPrimeSet_inter_setOf_natCast_absNorm_eq_pow
-      ℚ L (Polynomial.cyclotomic.irreducible_rat hm) (restrictNormalHom_mem_commutator L hL hc)
+      ℚ L (Polynomial.cyclotomic.irreducible_rat hm) (galRestrictHom_mem_commutator L hL hc)
       hsqL b
   exact ⟨δ, hδ, hT.of_finite_symmDiff (finite_symmDiff_auxiliaryPrimes L hρ hL hb)⟩
 

@@ -119,8 +119,8 @@ theorem mem_frobeniusPrimeSet_restrictNormalHom_iff_forall_isConj
     exact Set.disjoint_left.1 (Chebotarev.disjoint_frobeniusPrimeSet hne)
       (mem_frobeniusPrimeSet_restrictNormalHom E hQv hv hσ) hg
   · -- test the condition at one Frobenius lift above `v`
-    obtain ⟨Q, _, hQv, σ, hσ⟩ := exists_prime_and_isArithFrobAtIntegralPrime v.asIdeal
-    have hQ := Ideal.isMaximal_of_isIntegral_of_isMaximal_under Q (hQv ▸ v.isMaximal)
+    obtain ⟨σ, hσv⟩ := exists_mem_frobeniusSet_singleton v
+    obtain ⟨_, rfl, Q, hQ, hQv, hσ⟩ := mem_frobeniusSet.1 hσv
     rw [← ConjClasses.mk_eq_mk_iff_isConj.2 (h Q hQ hQv σ hσ)]
     exact mem_frobeniusPrimeSet_restrictNormalHom E hQv hv hσ
 
@@ -143,8 +143,8 @@ theorem mem_frobeniusPrimeSet_restrictNormalHom_iff
       Chebotarev.frobeniusPrimeSet_subset_compl_ramifiedPrimes _ hg (Finset.mem_coe.2 h)
     refine ⟨hv, ?_⟩
     -- a Frobenius lift `σ₀` at any `Q₀` above `v` restricts to a conjugate of `g|_E`
-    obtain ⟨Q₀, _, hQ₀v, σ₀, hσ₀⟩ := exists_prime_and_isArithFrobAtIntegralPrime v.asIdeal
-    have hQ₀ := Ideal.isMaximal_of_isIntegral_of_isMaximal_under Q₀ (hQ₀v ▸ v.isMaximal)
+    obtain ⟨σ₀, hσ₀v⟩ := exists_mem_frobeniusSet_singleton v
+    obtain ⟨_, rfl, Q₀, hQ₀, hQ₀v, hσ₀⟩ := mem_frobeniusSet.1 hσ₀v
     -- conjugating by a lift `γ` of the conjugating element moves `Q₀` to the required `Q`
     obtain ⟨c, hc⟩ := isConj_iff.1
       ((mem_frobeniusPrimeSet_restrictNormalHom_iff_forall_isConj E g hv).1 hg Q₀ hQ₀ hQ₀v σ₀ hσ₀)
