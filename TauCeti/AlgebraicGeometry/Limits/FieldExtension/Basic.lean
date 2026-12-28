@@ -225,6 +225,7 @@ theorem finiteSubextensionSpecOverDiagram_obj_hom (E : (FiniteSubextension K L)�
 /-- Each finite stage over `S` has affine underlying scheme. -/
 instance (i : (FiniteSubextension K L)ᵒᵖ) :
     IsAffine ((finiteSubextensionSpecOverDiagram K L g).obj i).left :=
+  -- `Over.lift` leaves the underlying object of the diagram of spectra unchanged by definition.
   inferInstanceAs (IsAffine (Spec _))
 
 variable {X : Scheme.{u}} (f : X ⟶ S)
