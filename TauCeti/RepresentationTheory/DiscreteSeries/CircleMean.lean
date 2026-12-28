@@ -15,6 +15,7 @@ import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.Complex.Circle.BigOperators
 import TauCeti.Analysis.Matrix.PrincipalMinorProd
 import TauCeti.MeasureTheory.Integral.Circle.Haar
+import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.RepresentationTheory.DiscreteSeries.Unitary.Exp
 
@@ -75,6 +76,9 @@ All declarations below live in the `TauCeti.DiscreteSeries` namespace.
   `TauCeti.DiscreteSeries.IsHolOfWeight.eq_holMinorsPi_mul_of_diagTorus_mul`,
   `TauCeti.DiscreteSeries.IsHolOfWeight.eq_holMinorsPi_mul`: model-function circle mean,
   reproducing formula, and uniqueness from left-torus equivariance or Hermitian symmetry.
+* `TauCeti.DiscreteSeries.integral_prod_maxCompact_eq_of_circle_mean`: averaging the second
+  factor of a continuous function on `K_ε × K_ε` over the circle subgroup `diagTorusK ε (θ ^ o)`
+  preserves its product Haar integral.
 
 ## Provenance
 
@@ -766,5 +770,37 @@ theorem IsHolOfWeight.eq_holMinorsPi_mul {ε : n → ℤˣ} {o : n → ℤ} {u :
           rw [hd_inv, hF.apply_mul_diagTorus (fun _ ↦ by simp)]
     _ = (∏ τ : Φ, ∏ i : n, (t τ i : ℂ) ^ u τ i) * F h := by
           rw [map_mul, hconj_chi, hF_inv, Complex.conj_conj]
+
+omit [Fintype Φ] in
+/-- Averaging the second factor of a continuous function on `K_ε × K_ε` along the one-parameter
+circle subgroup `θ ↦ diagTorusK ε (fun i ↦ θ ^ o i)` preserves the product Haar integral. -/
+theorem integral_prod_maxCompact_eq_of_circle_mean {ε : n → ℤˣ} (o : n → ℤ)
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {H : TauCeti.Fock.maxCompact ε → TauCeti.Fock.maxCompact ε → E}
+    {g : TauCeti.Fock.maxCompact ε × TauCeti.Fock.maxCompact ε → E}
+    (hH : Continuous H.uncurry)
+    (hmean : ∀ j k : TauCeti.Fock.maxCompact ε,
+      ∫ θ : UnitAddCircle, H j (k * TauCeti.Fock.diagTorusK ε fun i ↦ θ.toCircle ^ o i)
+          ∂AddCircle.haarAddCircle = g (j, k)) :
+    ∫ p, H.uncurry p ∂(TauCeti.haarProb (TauCeti.Fock.maxCompact ε)).prod
+        (TauCeti.haarProb (TauCeti.Fock.maxCompact ε)) =
+      ∫ p, g p ∂(TauCeti.haarProb (TauCeti.Fock.maxCompact ε)).prod
+        (TauCeti.haarProb (TauCeti.Fock.maxCompact ε)) := by
+  let τ (θ : UnitAddCircle) : TauCeti.Fock.maxCompact ε :=
+    TauCeti.Fock.diagTorusK ε fun i ↦ θ.toCircle ^ o i
+  have hτ_cont : Continuous τ := Continuous.subtype_mk
+    ((continuous_subtypeVal.comp ((TauCeti.Fock.continuous_diagTorus ε).comp
+      (continuous_pi fun i ↦ (continuous_zpow (o i)).comp AddCircle.continuous_toCircle))).congr
+      fun θ ↦ Units.ext (by simp [TauCeti.Fock.diagTorusK_val, TauCeti.Fock.val_diagTorus])) _
+  exact MeasureTheory.integral_eq_of_probability_mean (ν := AddCircle.haarAddCircle)
+    (T := fun θ (p : TauCeti.Fock.maxCompact ε × TauCeti.Fock.maxCompact ε) ↦ p * (1, τ θ))
+    (continuous_snd.mul (continuous_const.prodMk (hτ_cont.comp continuous_fst))).measurable
+    (ae_of_all _ fun θ ↦
+      (measurePreserving_mul_right
+        ((TauCeti.haarProb (TauCeti.Fock.maxCompact ε)).prod
+          (TauCeti.haarProb (TauCeti.Fock.maxCompact ε)))
+        (1, τ θ)).map_eq)
+    hH.integrable_of_compactSpace
+    (ae_of_all _ fun ⟨j, k⟩ ↦ by simpa [τ] using hmean j k)
 
 end TauCeti.DiscreteSeries

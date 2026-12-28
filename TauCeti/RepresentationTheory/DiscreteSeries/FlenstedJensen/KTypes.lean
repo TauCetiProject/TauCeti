@@ -8,23 +8,18 @@ module
 public import TauCeti.Algebra.Lie.GeneralLinear.Root.Cone
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.KDominant
 public import TauCeti.RepresentationTheory.DiscreteSeries.FlenstedJensen.Splitting
-import Mathlib.Analysis.Analytic.Uniqueness
-import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
+import TauCeti.Analysis.Calculus.ContDiff.Matrix
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.Complex.Circle.BigOperators
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Polar
 import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Analysis.Matrix.PrincipalMinorProd
-import TauCeti.Analysis.Matrix.UnitaryGroup.PrincipalMinor.ParametricIntegral
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
-import TauCeti.MeasureTheory.Integral.Prod.Basic
+import TauCeti.MeasureTheory.Integral.ContinuousMap
+import TauCeti.Order.Preorder.Finite
 import TauCeti.RepresentationTheory.DiscreteSeries.CircleMean
-import TauCeti.RepresentationTheory.DiscreteSeries.FlenstedJensen.Analytic
-import TauCeti.RepresentationTheory.DiscreteSeries.HolomorphicWeight
-import TauCeti.RepresentationTheory.DiscreteSeries.LowerLiePart
 import TauCeti.RepresentationTheory.DiscreteSeries.LowestKType.Order
 import TauCeti.RepresentationTheory.DiscreteSeries.Unitary.Exp
-import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
 
 /-!
 # First properties of Flensted-Jensen's function and its `K`-type projections
@@ -37,7 +32,7 @@ evaluation properties of Flensted-Jensen's function `c_λ` (`TauCeti.DiscreteSer
 and computes its projections onto the `K`-types `m_ν` (`Matrix.principalMinorProd`):
 
 * `TauCeti.DiscreteSeries.flenstedJensen_polar`: the polar integral formula for `c_λ(p z q⁻¹)`
-  with `p, q ∈ K` and `z ∈ G` positive definite;
+  with `p, q ∈ K` and `z ∈ G` strictly accretive;
 * `TauCeti.DiscreteSeries.flenstedJensen_inv`: `c_λ(g⁻¹) = conj (c_λ(g))` for `g ∈ G`;
 * `TauCeti.DiscreteSeries.flenstedJensen_of_mem_blockDiagonalSubalgebra` and
   `TauCeti.DiscreteSeries.flenstedJensen_of_mem_maxCompact`: `c_λ(a) = m_Λ(a)` for invertible
@@ -81,54 +76,12 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {ε : ι → ℤˣ} {l : ι 
 
 /-! ### Polar formula, inversion, and block-diagonal evaluation -/
 
-private theorem star_maxCompact_eq_inv (k : maxCompact ε) :
-    star ((k : GL ι ℂ) : Matrix ι ι ℂ) = (((k : GL ι ℂ)⁻¹ : GL ι ℂ) : Matrix ι ι ℂ) := by
-  have hkU := (mem_maxCompact_iff_mem_unitaryGroup_and_mem_blockDiagonalSubalgebra.1 k.property).1
-  rw [Matrix.coe_units_inv]
-  exact (inv_eq_left_inv (mem_unitaryGroup_iff'.1 hkU)).symm
-
-private theorem principalMinorProd_inv_unitaryGroup (g : unitaryGroup ε) (w : ι → ℤ) :
-    ((g⁻¹ : GL ι ℂ) : Matrix ι ι ℂ).principalMinorProd w =
-      conj (((g : GL ι ℂ) : Matrix ι ι ℂ).principalMinorProd w) := by
-  have hval : ((g⁻¹ : GL ι ℂ) : Matrix ι ι ℂ) =
-      diagonal (fun i ↦ ((ε i : ℤ) : ℂ)) * ((g : GL ι ℂ) : Matrix ι ι ℂ)ᴴ *
-        diagonal (fun i ↦ ((ε i : ℤ) : ℂ)) := by
-    rw [← signMatrix_eq_diagonal]
-    exact val_inv_unitaryGroup g
-  have hdet : ((g⁻¹ : GL ι ℂ) : Matrix ι ι ℂ).det =
-      conj (((g : GL ι ℂ) : Matrix ι ι ℂ).det) := by
-    rw [hval, det_mul, det_mul, det_conjTranspose, mul_right_comm, ← det_mul, diagonal_mul_diagonal]
-    have h1 : (fun i ↦ ((ε i : ℤ) : ℂ) * ((ε i : ℤ) : ℂ)) = fun _ ↦ 1 := funext fun i ↦ by
-      rw [← Int.cast_mul, Int.isUnit_mul_self (ε i).isUnit, Int.cast_one]
-    rw [h1, Matrix.diagonal_one, det_one, one_mul, Complex.star_def]
-  rw [← Complex.star_def, ← principalMinorProd_conjTranspose, principalMinorProd_def,
-    principalMinorProd_def]
-  refine Finset.prod_congr rfl fun t _ ↦ ?_
-  rw [hval, principalMinor_diagonal_mul_mul_diagonal, ← hval, hdet, det_conjTranspose,
-    Complex.star_def]
-
-private theorem principalMinorProd_star_mul_inv_mul (u : maxCompact ε) (z : unitaryGroup ε)
-    (w : ι → ℤ) :
-    (star ((u : GL ι ℂ) : Matrix ι ι ℂ) * (((z⁻¹ : unitaryGroup ε) : GL ι ℂ) : Matrix ι ι ℂ) *
-      ((u : GL ι ℂ) : Matrix ι ι ℂ)).principalMinorProd w =
-      conj ((star ((u : GL ι ℂ) : Matrix ι ι ℂ) * ((z : GL ι ℂ) : Matrix ι ι ℂ) *
-        ((u : GL ι ℂ) : Matrix ι ι ℂ)).principalMinorProd w) := by
-  let uG : unitaryGroup ε := ⟨u.val, maxCompact_le_unitaryGroup ε u.property⟩
-  have h1 : ((((uG⁻¹ * z * uG)⁻¹ : unitaryGroup ε) : GL ι ℂ) : Matrix ι ι ℂ) =
-      (((uG⁻¹ * z⁻¹ * uG : unitaryGroup ε) : GL ι ℂ) : Matrix ι ι ℂ) := by
-    congr 2
-    simp [_root_.mul_inv_rev, mul_assoc]
-  have h2 : ((((uG⁻¹ * z * uG)⁻¹ : unitaryGroup ε) : GL ι ℂ) : Matrix ι ι ℂ).principalMinorProd w =
-      conj ((((uG⁻¹ * z * uG : unitaryGroup ε) : GL ι ℂ) : Matrix ι ι ℂ).principalMinorProd w) := by
-    simpa [Subgroup.coe_inv] using principalMinorProd_inv_unitaryGroup (uG⁻¹ * z * uG) w
-  rw [h1] at h2
-  simpa [star_maxCompact_eq_inv u, uG, Subgroup.coe_inv, Subgroup.coe_mul, Units.val_mul] using h2
-
 /-- **Polar integral formula for Flensted-Jensen's function.** Let `l = 2λ` be injective with
-entries of one parity, `p, q ∈ K = U(p) × U(q)`, and `z ∈ U(ε)` positive definite. Then
+entries of one parity, `p, q ∈ K = U(p) × U(q)`, and `z ∈ U(ε)` strictly accretive. Then
 `c_λ(p z q⁻¹) = (∫_K m_Λ(p u) · conj (m_Λ(q u)) / m_{-(λ+ρ)}(u* z u) du) / ‖m_Λ‖²_K`. -/
 theorem flenstedJensen_polar (hl : l.Injective) (hpar : ∀ a b, Even (l a - l b))
-    (p q : maxCompact ε) {z : unitaryGroup ε} (hz : ((z : GL ι ℂ) : Matrix ι ι ℂ).PosDef) :
+    (p q : maxCompact ε) {z : unitaryGroup ε}
+    (hz : ((z : GL ι ℂ) : Matrix ι ι ℂ).IsStrictlyAccretive) :
     flenstedJensen ε l
         (((⟨p.val, maxCompact_le_unitaryGroup ε p.property⟩ * z *
           (⟨q.val, maxCompact_le_unitaryGroup ε q.property⟩ : unitaryGroup ε)⁻¹ :
@@ -155,7 +108,7 @@ theorem flenstedJensen_polar (hl : l.Injective) (hpar : ∀ a b, Even (l a - l b
     rw [← star_eq_conjTranspose, star_maxCompact_eq_inv q]
     simp [Subgroup.coe_mul, Units.val_mul]
   rw [hprod]
-  exact flenstedJensen_mul_mul_conjTranspose hl hpar hp hq hz.isStrictlyAccretive
+  exact flenstedJensen_mul_mul_conjTranspose hl hpar hp hq hz
     (hprod ▸ isStrictlyAccretive_inv_compactPart_mul_coe _)
 
 /-- **Inversion symmetry of Flensted-Jensen's function.** Let `l = 2λ` be injective with entries of
@@ -181,7 +134,7 @@ theorem flenstedJensen_inv (hl : l.Injective) (hpar : ∀ a b, Even (l a - l b))
         ((u : GL ι ℂ) : Matrix ι ι ℂ)).principalMinorProd (-paramAddRho l)
   have hself : flenstedJensen ε l ((g : GL ι ℂ) : Matrix ι ι ℂ) =
       (∫ u : maxCompact ε, F u ∂haarProb (maxCompact ε)) / kTypeNormSq ε (lowestKType ε l) := by
-    simpa [F, hg] using flenstedJensen_polar hl hpar k 1 hz_pos
+    simpa [F, hg] using flenstedJensen_polar hl hpar k 1 hz_pos.isStrictlyAccretive
   have hinv_eq : g⁻¹ =
       ⟨(1 : maxCompact ε).val, maxCompact_le_unitaryGroup ε (1 : maxCompact ε).property⟩ *
         z⁻¹ * (⟨k.val, maxCompact_le_unitaryGroup ε k.property⟩ : unitaryGroup ε)⁻¹ := by
@@ -191,7 +144,7 @@ theorem flenstedJensen_inv (hl : l.Injective) (hpar : ∀ a b, Even (l a - l b))
   have hinv : flenstedJensen ε l ((g⁻¹ : GL ι ℂ) : Matrix ι ι ℂ) =
       (∫ u : maxCompact ε, conj (F u) ∂haarProb (maxCompact ε)) /
         kTypeNormSq ε (lowestKType ε l) := by
-    have hpol := flenstedJensen_polar hl hpar 1 k hz_inv_pos
+    have hpol := flenstedJensen_polar hl hpar 1 k hz_inv_pos.isStrictlyAccretive
     rw [← hinv_eq] at hpol
     refine hpol.trans (congrArg (· / _) (integral_congr_ae (ae_of_all _ fun u ↦ ?_)))
     dsimp only [F]
@@ -200,25 +153,28 @@ theorem flenstedJensen_inv (hl : l.Injective) (hpar : ∀ a b, Even (l a - l b))
       Complex.conj_conj, mul_comm]
   rw [hinv, hself, integral_conj, map_div₀, Complex.conj_ofReal]
 
-/-- **Evaluation on invertible block-diagonal matrices.** Let `l = 2λ` be injective with entries of
-one parity. For every invertible `a ∈ blockDiagonalSubalgebra ε`, `c_λ(a) = m_Λ(a)`. -/
-theorem flenstedJensen_of_mem_blockDiagonalSubalgebra (hl : l.Injective)
-    (hpar : ∀ a b, Even (l a - l b)) {a : Matrix ι ι ℂ} (ha : a ∈ blockDiagonalSubalgebra ε)
-    (ha_det : a.det ≠ 0) :
+/-- **Evaluation on invertible block-diagonal matrices.** For every invertible
+`a ∈ blockDiagonalSubalgebra ε`, `c_λ(a) = m_Λ(a)`. -/
+theorem flenstedJensen_of_mem_blockDiagonalSubalgebra {a : Matrix ι ι ℂ}
+    (ha : a ∈ blockDiagonalSubalgebra ε) (ha_det : a.det ≠ 0) :
     flenstedJensen ε l a = a.principalMinorProd (lowestKType ε l) := by
-  have hhol : IsHolOfWeight ε (-l) (fun _ : Unit ↦ lowestKType ε l)
+  obtain ⟨o₀, ho₀, hlt⟩ := TauCeti.exists_injective_nat_lt_of_apply_lt (-lowestKType ε l)
+  let o : ι → ℤ := fun i ↦ (o₀ i : ℤ)
+  have ho : o.Injective := Nat.cast_injective.comp ho₀
+  have hdom : IsKDominant ε o (lowestKType ε l) := isKDominant_iff.2 fun i j _ hij ↦ by
+    by_contra! hgt
+    exact (Nat.cast_lt.1 hij).not_gt (hlt j i (neg_lt_neg hgt))
+  have hhol : IsHolOfWeight ε o (fun _ : Unit ↦ lowestKType ε l)
       (fun h ↦ ∏ _ : Unit, (a * ((h () : GL ι ℂ) : Matrix ι ι ℂ)).principalMinorProd
         (lowestKType ε l)) ε :=
-    isHolOfWeight_principalMinorProd (neg_injective.comp hl)
-      (fun _ ↦ isKDominant_lowestKType ε hl hpar) ((isUnit_iff_isUnit_det a).2 ha_det.isUnit)
+    isHolOfWeight_principalMinorProd ho (fun _ ↦ hdom) ((isUnit_iff_isUnit_det a).2 ha_det.isUnit)
   have hint :
       ∫ u : maxCompact ε,
           (a * ((u : GL ι ℂ) : Matrix ι ι ℂ)).principalMinorProd (lowestKType ε l) *
             conj (((u : GL ι ℂ) : Matrix ι ι ℂ).principalMinorProd (lowestKType ε l))
           ∂haarProb (maxCompact ε) =
         (kTypeNormSq ε (lowestKType ε l) : ℂ) * a.principalMinorProd (lowestKType ε l) := by
-    simpa using hhol.integral_mul_conj_principalMinorProd (neg_injective.comp hl)
-      (isKDominant_lowestKType ε hl hpar)
+    simpa using hhol.integral_mul_conj_principalMinorProd ho hdom
   have hk_one (k : maxCompact ε) :
       star ((k : GL ι ℂ) : Matrix ι ι ℂ) * 1 * ((k : GL ι ℂ) : Matrix ι ι ℂ) = 1 := by
     rw [Matrix.mul_one, ← mem_unitaryGroup_iff']
@@ -228,13 +184,11 @@ theorem flenstedJensen_of_mem_blockDiagonalSubalgebra (hl : l.Injective)
   simp only [hk_one, principalMinorProd_one, div_one, hint]
   exact mul_div_cancel_left₀ _ (by exact_mod_cast (kTypeNormSq_pos ε _).ne')
 
-/-- **Evaluation on `K = U(p) × U(q)`.** Let `l = 2λ` be injective with entries of one parity. For
-every `k ∈ K`, `c_λ(k) = m_Λ(k)`. -/
-theorem flenstedJensen_of_mem_maxCompact (hl : l.Injective) (hpar : ∀ a b, Even (l a - l b))
-    (k : maxCompact ε) :
+/-- **Evaluation on `K = U(p) × U(q)`.** For every `k ∈ K`, `c_λ(k) = m_Λ(k)`. -/
+theorem flenstedJensen_of_mem_maxCompact (k : maxCompact ε) :
     flenstedJensen ε l ((k : GL ι ℂ) : Matrix ι ι ℂ) =
       ((k : GL ι ℂ) : Matrix ι ι ℂ).principalMinorProd (lowestKType ε l) :=
-  flenstedJensen_of_mem_blockDiagonalSubalgebra hl hpar
+  flenstedJensen_of_mem_blockDiagonalSubalgebra
     (mem_maxCompact_iff_mem_unitaryGroup_and_mem_blockDiagonalSubalgebra.1 k.property).2
     (isUnit_iff_isUnit_det _ |>.1 (k : GL ι ℂ).isUnit).ne_zero
 
@@ -269,9 +223,8 @@ theorem analyticAt_integral_conj_principalMinorProd_mul_flenstedJensen (ν : ι 
     exact (analyticAt_flenstedJensen_coe (ε := ε) (l := l) g).comp_of_eq hmul hg.symm
   have hg_int : Integrable (fun k : maxCompact ε ↦
       conj (((k : GL ι ℂ) : Matrix ι ι ℂ).principalMinorProd ν)) (haarProb (maxCompact ε)) :=
-    Continuous.integrable_of_hasCompactSupport
-      (Complex.continuous_conj.comp (continuous_principalMinorProd_maxCompact ε ν))
-      (HasCompactSupport.of_compactSpace _)
+    (Complex.continuous_conj.comp
+      (continuous_principalMinorProd_maxCompact ε ν)).integrable_of_compactSpace
   simpa only [smul_eq_mul, φ] using
     TauCeti.analyticAt_integral_smul (V := Matrix ι ι ℂ) (E := ℂ) hK hφ
       (fun k ↦ Set.mem_image_of_mem φ (Set.mem_univ k)) hf hg_int
@@ -351,28 +304,8 @@ private theorem principalMinorProd_mul_circle_conj {o μ : ι → ℤ} (ho : o.I
   exact hμ.principalMinorProd_mul_right (neg_injective.comp ho) (fun _ _ h ↦ absurd rfl h)
     htri hdiag_ne (w * A s)
 
-private theorem conj_principalMinorProd_mul_diagTorusK (k : maxCompact ε) (o Λ : ι → ℤ)
-    (s : Circle) :
-    conj (Matrix.principalMinorProd
-        (((k * diagTorusK ε (fun i ↦ s ^ o i) : maxCompact ε) : GL ι ℂ) : Matrix ι ι ℂ) Λ) =
-      conj (((k : GL ι ℂ) : Matrix ι ι ℂ).principalMinorProd Λ) /
-        ∏ i : ι, ((s : ℂ) ^ o i) ^ Λ i := by
-  have hkt : (((k * diagTorusK ε (fun i ↦ s ^ o i) : maxCompact ε) : GL ι ℂ) : Matrix ι ι ℂ) =
-      ((k : GL ι ℂ) : Matrix ι ι ℂ) * diagonal fun i ↦ (s : ℂ) ^ o i := by
-    simp [diagTorusK_val, Circle.coe_zpow, Subgroup.coe_mul, Units.val_mul]
-  have hmul : Matrix.principalMinorProd
-      (((k * diagTorusK ε (fun i ↦ s ^ o i) : maxCompact ε) : GL ι ℂ) : Matrix ι ι ℂ) Λ =
-      ((k : GL ι ℂ) : Matrix ι ι ℂ).principalMinorProd Λ *
-        ∏ i : ι, ((s : ℂ) ^ o i) ^ Λ i := by
-    rw [hkt, (blockTriangular_diagonal _).principalMinorProd_mul_right,
-      principalMinorProd_diagonal (fun i ↦ zpow_ne_zero _ (Circle.coe_ne_zero s))]
-  have hconj : conj (∏ i : ι, ((s : ℂ) ^ o i) ^ Λ i) = (∏ i : ι, ((s : ℂ) ^ o i) ^ Λ i)⁻¹ := by
-    simpa only [Circle.coe_zpow] using
-      Circle.starRingEnd_prod_coe Finset.univ fun i : ι ↦ (s ^ o i) ^ Λ i
-  rw [hmul, map_mul, hconj, div_eq_mul_inv]
-
 private theorem diffContOnCl_circleFactorization_quotient {o μ : ι → ℤ} {N : ℕ}
-    (ho : o.Injective) (c : ℂ) {w y : Matrix ι ι ℂ} {A : ℂ → Matrix ι ι ℂ} {C : GL ι ℂ}
+    (c : ℂ) {w y : Matrix ι ι ℂ} {A : ℂ → Matrix ι ι ℂ} {C : GL ι ℂ}
     (hy : IsCircleFactorization 1 (-o) μ y A C)
     (hA_acc : ∀ s : ℂ, ‖s‖ ≤ 1 → (w * A s).IsStrictlyAccretive) :
     DiffContOnCl ℂ (fun s : ℂ ↦ s ^ N * (c / (w * A s).principalMinorProd μ) /
@@ -380,27 +313,13 @@ private theorem diffContOnCl_circleFactorization_quotient {o μ : ι → ℤ} {N
   have hq_an : AnalyticOnNhd ℂ (fun s : ℂ ↦ s ^ N * (c / (w * A s).principalMinorProd μ) /
       diagChar μ (C : Matrix ι ι ℂ)) (Metric.closedBall 0 1) := fun s hs ↦ by
     have hacc := hA_acc s (by simpa using hs)
-    have hwA (a b : ι) : AnalyticAt ℂ (fun z ↦ (w * A z) a b) s := by
-      simp only [Matrix.mul_apply]
-      exact Finset.analyticAt_fun_sum _ fun c _ ↦ analyticAt_const.mul (hy.analyticAt c b s)
     exact ((analyticAt_id.pow N).mul (analyticAt_const.div
-      (Matrix.analyticAt_principalMinorProd hwA hacc.det_ne_zero μ)
-      (hacc.principalMinorProd_ne_zero μ))).div analyticAt_const (by
-        simp only [diagChar_def, Finset.prod_ne_zero_iff]
-        exact fun i _ ↦ zpow_ne_zero _ (apply_self_ne_zero_of_mem_blockTriangularGroup ℂ
-          hy.mem_blockTriangularGroup (neg_injective.comp ho) i))
+      (Matrix.analyticAt_principalMinorProd
+        (AnalyticAt.matrix_mul_apply (M := fun _ ↦ w) (fun _ _ ↦ analyticAt_const)
+          fun a b ↦ hy.analyticAt a b s)
+        hacc.det_ne_zero μ)
+      (hacc.principalMinorProd_ne_zero μ))).div_const
   exact hq_an.differentiableOn.diffContOnCl_ball subset_rfl
-
-omit [DecidableEq ι] in
-private theorem circle_pow_eq_prod_div_prod {o ν Λ : ι → ℤ} {N : ℕ}
-    (hN : (N : ℤ) = o ⬝ᵥ (ν - Λ)) (s : Circle) :
-    (s : ℂ) ^ N = (∏ i : ι, ((s : ℂ) ^ o i) ^ ν i) / (∏ i : ι, ((s : ℂ) ^ o i) ^ Λ i) := by
-  classical
-  have hp (v : ι → ℤ) : ∏ i : ι, ((s : ℂ) ^ o i) ^ v i = (s : ℂ) ^ (o ⬝ᵥ v) := by
-    simp only [← _root_.zpow_mul, dotProduct]
-    refine Finset.induction_on (Finset.univ : Finset ι) (by simp) fun a S ha ih ↦ ?_
-    rw [Finset.prod_insert ha, Finset.sum_insert ha, zpow_add₀ (Circle.coe_ne_zero s), ih]
-  rw [hp, hp, ← zpow_natCast, hN, dotProduct_sub, zpow_sub₀ (Circle.coe_ne_zero s)]
 
 /-- Averaging over the circle `diag (θ ^ o)` splits the double integrand of the `K`-type
 projection. -/
@@ -433,7 +352,7 @@ private theorem integral_circle_principalMinorProd_div {o ν Λ μ : ι → ℤ}
   have hcircle := hhol.integral_haarAddCircle_eq_mul_prod_principalMinorProd_mul ho (fun _ ↦ hν)
     (g := fun _ ↦ ⟨(j⁻¹ : maxCompact ε).val, maxCompact_le_unitaryGroup ε j⁻¹.property⟩)
     (fun _ ↦ hj_mem) (q := q)
-    (diffContOnCl_circleFactorization_quotient (N := N) ho
+    (diffContOnCl_circleFactorization_quotient (N := N)
       (u * conj (((k : GL ι ℂ) : Matrix ι ι ℂ).principalMinorProd Λ)) hy hA_acc)
   simp only [Fintype.prod_unique, Pi.one_apply, Subgroup.coe_one, Units.val_one,
     Matrix.mul_one] at hcircle
@@ -451,8 +370,15 @@ private theorem integral_circle_principalMinorProd_div {o ν Λ μ : ι → ℤ}
     rw [h_mat]
     congr 1
     dsimp only [q]
+    have hpow : (s : ℂ) ^ N =
+        (∏ i : ι, ((s : ℂ) ^ o i) ^ ν i) / (∏ i : ι, ((s : ℂ) ^ o i) ^ Λ i) := by
+      rw [Circle.prod_zpow_zpow_coe, Circle.prod_zpow_zpow_coe,
+        ← zpow_sub₀ (Circle.coe_ne_zero s)]
+      change (s : ℂ) ^ N = (s : ℂ) ^ (o ⬝ᵥ ν - o ⬝ᵥ Λ)
+      rw [← dotProduct_sub, ← hN, zpow_natCast]
     rw [conj_principalMinorProd_mul_diagTorusK,
-      principalMinorProd_mul_circle_conj (ε := ε) ho hμ hy, circle_pow_eq_prod_div_prod hN]
+      principalMinorProd_mul_circle_conj (ε := ε) ho hμ hy, hpow]
+    simp only [Circle.coe_zpow]
     have hne1 := hne ν
     have hne2 := hne Λ
     field_simp
@@ -641,56 +567,6 @@ private theorem conj_principalMinorProd_mul_flenstedJensen_eq_integral (hl : l.I
   rw [hk_inv, ha_conj, h_inv_mul, hS_mul]
   simp only [Subgroup.coe_mul, Units.val_mul, Matrix.mul_assoc]
 
-private theorem integral_mul_right_prod_maxCompact {H : maxCompact ε → maxCompact ε → ℂ}
-    (hH : Continuous H.uncurry) :
-    ∫ a : maxCompact ε, (∫ k : maxCompact ε, H (a * k) k ∂haarProb (maxCompact ε))
-        ∂haarProb (maxCompact ε) =
-      ∫ p, H.uncurry p ∂(haarProb (maxCompact ε)).prod (haarProb (maxCompact ε)) := by
-  have : SecondCountableTopology (Matrix ι ι ℂ)ᵐᵒᵖ :=
-    MulOpposite.opHomeomorph.symm.isInducing.secondCountableTopology
-  have : SecondCountableTopology (maxCompact ε) :=
-    Topology.IsInducing.secondCountableTopology
-      (Units.isInducing_embedProduct.comp Topology.IsInducing.subtypeVal)
-  have hH_int : Integrable H.uncurry
-      ((haarProb (maxCompact ε)).prod (haarProb (maxCompact ε))) :=
-    hH.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
-  have hcomp : Continuous fun p : maxCompact ε × maxCompact ε ↦ H (p.1 * p.2) p.2 :=
-    hH.comp ((continuous_fst.mul continuous_snd).prodMk continuous_snd)
-  rw [integral_prod _ hH_int, integral_integral_swap
-    (hcomp.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _))]
-  calc ∫ k, (∫ a, H (a * k) k ∂haarProb (maxCompact ε)) ∂haarProb (maxCompact ε)
-    _ = ∫ k, (∫ a, H a k ∂haarProb (maxCompact ε)) ∂haarProb (maxCompact ε) :=
-      integral_congr_ae (ae_of_all _ fun k ↦ integral_mul_right_eq_self (fun a ↦ H a k) k)
-    _ = ∫ a, (∫ k, H a k ∂haarProb (maxCompact ε)) ∂haarProb (maxCompact ε) :=
-      integral_integral_swap hH_int.swap
-
-private theorem integral_prod_maxCompact_eq_of_circle_mean (o : ι → ℤ)
-    {H : maxCompact ε → maxCompact ε → ℂ} {g : maxCompact ε × maxCompact ε → ℂ}
-    (hH : Continuous H.uncurry)
-    (hmean : ∀ j k : maxCompact ε,
-      ∫ θ : UnitAddCircle, H j (k * diagTorusK ε fun i ↦ θ.toCircle ^ o i)
-          ∂AddCircle.haarAddCircle = g (j, k)) :
-    ∫ p, H.uncurry p ∂(haarProb (maxCompact ε)).prod (haarProb (maxCompact ε)) =
-      ∫ p, g p ∂(haarProb (maxCompact ε)).prod (haarProb (maxCompact ε)) := by
-  have : SecondCountableTopology (Matrix ι ι ℂ)ᵐᵒᵖ :=
-    MulOpposite.opHomeomorph.symm.isInducing.secondCountableTopology
-  have : SecondCountableTopology (maxCompact ε) :=
-    Topology.IsInducing.secondCountableTopology
-      (Units.isInducing_embedProduct.comp Topology.IsInducing.subtypeVal)
-  let τ (θ : UnitAddCircle) : maxCompact ε := diagTorusK ε fun i ↦ θ.toCircle ^ o i
-  have hτ_cont : Continuous τ := Continuous.subtype_mk
-    ((continuous_subtypeVal.comp ((continuous_diagTorus ε).comp
-      (continuous_pi fun i ↦ (continuous_zpow (o i)).comp AddCircle.continuous_toCircle))).congr
-      fun θ ↦ Units.ext (by simp [diagTorusK_val, val_diagTorus])) _
-  exact MeasureTheory.integral_eq_of_probability_mean (ν := AddCircle.haarAddCircle)
-    (T := fun θ (p : maxCompact ε × maxCompact ε) ↦ p * (1, τ θ))
-    (continuous_snd.mul (continuous_const.prodMk (hτ_cont.comp continuous_fst))).measurable
-    (ae_of_all _ fun θ ↦
-      (measurePreserving_mul_right ((haarProb (maxCompact ε)).prod (haarProb (maxCompact ε)))
-        (1, τ θ)).map_eq)
-    (hH.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _))
-    (ae_of_all _ fun ⟨j, k⟩ ↦ by simpa [τ] using hmean j k)
-
 private theorem eventually_integral_conj_principalMinorProd_mul_flenstedJensen (hl : l.Injective)
     (hpar : ∀ a b, Even (l a - l b)) (x : unitaryGroup ε) {ν : ι → ℤ}
     (hν : IsKDominant ε (-l) ν)
@@ -744,7 +620,7 @@ private theorem eventually_integral_conj_principalMinorProd_mul_flenstedJensen (
   rw [← integral_mul_const, integral_congr_ae (ae_of_all _ fun a ↦
       conj_principalMinorProd_mul_flenstedJensen_eq_integral hl hpar x b ν a
         (by simpa [S] using h_acc 1 a)),
-    integral_mul_right_prod_maxCompact hH_cont, h_average, integral_mul_const,
+    integral_integral_mul_right_haarProb hH_cont, h_average, integral_mul_const,
     integral_prod_mul (fun j ↦ G j j 1) F, h_x, h_b]
   dsimp only [c] at hc ⊢
   field_simp
@@ -763,48 +639,34 @@ private theorem integral_conj_principalMinorProd_mul_flenstedJensen_eq_mul_ite (
         (flenstedJensen ε l ((x : GL ι ℂ) : Matrix ι ι ℂ) *
           flenstedJensen ε l ((b : GL ι ℂ) : Matrix ι ι ℂ)) *
         if ν = lowestKType ε l then 1 else 0 := by
-  obtain ⟨c, hc0, rfl, hcan_entry, -⟩ := exists_entrywise_analytic_path (ε' := 1) b (by simp)
   let e : (ι → ι → ℂ) ≃L[ℝ] Matrix ι ι ℂ := ofContinuousLinearEquiv ℝ
-  have hcan (t : ℝ) : AnalyticAt ℝ (fun s : ℝ ↦ ((c s : GL ι ℂ) : Matrix ι ι ℂ)) t :=
-    ((e.toContinuousLinearMap.analyticAt _).comp
-      (analyticAt_pi_iff.2 fun i ↦ analyticAt_pi_iff.2 fun j ↦ hcan_entry i j t)).congr
-        (.of_forall fun s ↦ congrFun (coe_ofContinuousLinearEquiv ℝ) _)
-  let P (s : ℝ) : ℂ :=
+  have he (g : unitaryGroup ε) :
+      e (fun i j ↦ ((g : GL ι ℂ) : Matrix ι ι ℂ) i j) = ((g : GL ι ℂ) : Matrix ι ι ℂ) :=
+    congrFun (coe_ofContinuousLinearEquiv ℝ) _
+  let P (m : ι → ι → ℂ) : ℂ :=
     ∫ k : maxCompact ε,
       conj (((k : GL ι ℂ) : Matrix ι ι ℂ).principalMinorProd ν) *
-        flenstedJensen ε l (((x : GL ι ℂ) : Matrix ι ι ℂ) * ((k : GL ι ℂ) : Matrix ι ι ℂ) *
-          ((c s : GL ι ℂ) : Matrix ι ι ℂ))
+        flenstedJensen ε l
+          (((x : GL ι ℂ) : Matrix ι ι ℂ) * ((k : GL ι ℂ) : Matrix ι ι ℂ) * e m)
       ∂haarProb (maxCompact ε)
-  let Q (s : ℝ) : ℂ :=
+  let Q (m : ι → ι → ℂ) : ℂ :=
     (kTypeNormSq ε (lowestKType ε l) : ℂ) *
-      (flenstedJensen ε l ((x : GL ι ℂ) : Matrix ι ι ℂ) *
-        flenstedJensen ε l ((c s : GL ι ℂ) : Matrix ι ι ℂ)) *
+      (flenstedJensen ε l ((x : GL ι ℂ) : Matrix ι ι ℂ) * flenstedJensen ε l (e m)) *
       if ν = lowestKType ε l then 1 else 0
-  have hP (t : ℝ) : AnalyticAt ℝ P t :=
-    (analyticAt_integral_conj_principalMinorProd_mul_flenstedJensen ν x (c t)).restrictScalars
-      |>.comp_of_eq (hcan t) rfl
-  have hQ (t : ℝ) : AnalyticAt ℝ Q t :=
+  have hP (g : unitaryGroup ε) : AnalyticAt ℝ P fun i j ↦ ((g : GL ι ℂ) : Matrix ι ι ℂ) i j :=
+    (analyticAt_integral_conj_principalMinorProd_mul_flenstedJensen ν x g).restrictScalars
+      |>.comp_of_eq (e.toContinuousLinearMap.analyticAt _) (he g)
+  have hQ (g : unitaryGroup ε) : AnalyticAt ℝ Q fun i j ↦ ((g : GL ι ℂ) : Matrix ι ι ℂ) i j :=
     (analyticAt_const.mul (analyticAt_const.mul
-      ((analyticAt_flenstedJensen_coe (ε := ε) (l := l) (c t)).restrictScalars.comp_of_eq
-        (hcan t) rfl))).mul analyticAt_const
-  have hc_val : Continuous fun t ↦ ((c t : GL ι ℂ) : Matrix ι ι ℂ) :=
-    continuous_matrix fun i j ↦
-      continuous_iff_continuousAt.2 fun t ↦ (hcan_entry i j t).continuousAt
-  have hc_cont : Continuous c :=
-    continuous_induced_rng.2 (Units.isInducing_embedProduct.continuous_iff.2
-      (Continuous.prodMk hc_val
-        (MulOpposite.continuous_op.comp (by
-          have hinv : Continuous fun t ↦ ((c t : GL ι ℂ) : Matrix ι ι ℂ)⁻¹ :=
-            Continuous.matrix_inv hc_val
-              fun t ↦ (isUnit_iff_isUnit_det _ |>.1 (c t : GL ι ℂ).isUnit).ne_zero
-          simpa [Matrix.coe_units_inv] using hinv))))
-  have h_near : ∀ᶠ s : ℝ in 𝓝 0, P s = Q s := by
-    filter_upwards [(hc_cont.tendsto' 0 1 hc0).eventually
-      (eventually_integral_conj_principalMinorProd_mul_flenstedJensen hl hpar x hν h_cone)]
-      with s hs
-    simpa [P, Q, Subgroup.coe_mul, Units.val_mul] using hs
-  simpa [P, Q, Subgroup.coe_mul, Units.val_mul] using
-    congrFun (AnalyticOnNhd.eq_of_eventuallyEq (fun t _ ↦ hP t) (fun t _ ↦ hQ t) h_near) 1
+      ((analyticAt_flenstedJensen_coe (ε := ε) (l := l) g).restrictScalars.comp_of_eq
+        (e.toContinuousLinearMap.analyticAt _) (he g)))).mul analyticAt_const
+  have h_near : ∀ᶠ g : unitaryGroup ε in 𝓝 1,
+      P (fun i j ↦ ((g : GL ι ℂ) : Matrix ι ι ℂ) i j) =
+        Q fun i j ↦ ((g : GL ι ℂ) : Matrix ι ι ℂ) i j :=
+    (eventually_integral_conj_principalMinorProd_mul_flenstedJensen hl hpar x hν h_cone).mono
+      fun g hg ↦ by simpa [P, Q, he, Subgroup.coe_mul, Units.val_mul] using hg
+  simpa [P, Q, he, Subgroup.coe_mul, Units.val_mul] using
+    eq_of_analyticAt_of_eventually_eq hP hQ h_near b
 
 /-- **Projection of Flensted-Jensen's function onto its lowest `K`-type.** Let `l = 2λ` be
 injective with entries of one parity. For all `x, b ∈ U(ε)`,

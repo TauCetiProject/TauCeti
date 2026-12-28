@@ -7,6 +7,8 @@ module
 
 public import TauCeti.MeasureTheory.Group.Measure
 public import TauCeti.MeasureTheory.Measure.Haar.Unique
+import Mathlib.MeasureTheory.Group.Prod
+import TauCeti.MeasureTheory.Integral.ContinuousMap
 
 /-!
 # Normalized Haar measure on compact groups
@@ -23,7 +25,9 @@ Every left-invariant probability measure equals `haarProb`
 `MeasureTheory.Measure.isMulLeftInvariant_eq_of_measure_univ_eq` since both measures have mass
 one. Mathlib's `MeasureTheory.integral_mul_left_eq_self`,
 `MeasureTheory.integral_mul_right_eq_self` and `MeasureTheory.integral_inv_eq_self` give the
-translation and inversion identities used for averaging representations.
+translation and inversion identities used for averaging representations, and
+`TauCeti.integral_integral_mul_right_haarProb` records shear invariance of iterated integrals over
+a second-countable compact group.
 
 Normalized Haar measure is also compatible with passing to a closed subgroup of finite index.
 A measurable subgroup of finite index `n` has mass `n⁻¹` for every left-invariant probability
@@ -86,6 +90,22 @@ theorem eq_haarProb_of_isMulLeftInvariant_of_isProbabilityMeasure (μ : Measure 
   Measure.isMulLeftInvariant_eq_of_measure_univ_eq μ (haarProb G) (by simp)
 
 end CompactGroup
+
+/-- Shear invariance of an iterated integral over a compact group:
+`∫ a, ∫ k, H (a * k) k = ∫ p, H p.1 p.2` for the Haar probability measure `haarProb G`. -/
+theorem integral_integral_mul_right_haarProb {G : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [CompactSpace G] [MeasurableSpace G] [BorelSpace G]
+    [SecondCountableTopology G] {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {H : G → G → E} (hH : Continuous H.uncurry) :
+    ∫ a : G, (∫ k : G, H (a * k) k ∂haarProb G) ∂haarProb G =
+      ∫ p : G × G, H.uncurry p ∂(haarProb G).prod (haarProb G) := by
+  have hcomp : Continuous fun p : G × G ↦ H (p.1 * p.2) p.2 :=
+    hH.comp ((continuous_fst.mul continuous_snd).prodMk continuous_snd)
+  rw [← integral_prod _ hcomp.integrable_of_compactSpace]
+  conv_rhs => rw [← (measurePreserving_mul_prod (haarProb G) (haarProb G)).map_eq]
+  exact (integral_map
+    ((continuous_fst.mul continuous_snd).prodMk continuous_snd).aemeasurable
+    hH.aestronglyMeasurable).symm
 
 section FiniteIndex
 
