@@ -39,8 +39,9 @@ variable {ι : ∀ i, D.L i ⟶ E i} (hι : ∀ i, IsEssentialMono (ι i))
 
 variable [Preorder I]
 
-/-- A map into an essential extension of the simple at a maximal label vanishes
-after composition with any map into an essential extension at an excluded label. -/
+/-- For an adapted preorder, suppose no label in the projective support of `M` is strictly
+above `i`. A map from `M` to an essential extension of the simple at `i` then vanishes after
+composition with any map to an essential extension of the simple at `j` whenever `¬ j ≤ i`. -/
 theorem IsAdapted.comp_eq_zero_of_maximal (h : IsAdapted D)
     {X Y : ModuleCat.{v} R} {u : D.L i ⟶ X} (hu : IsEssentialMono u)
     (hmax : ∀ k, (∃ g : D.P k ⟶ M, g ≠ 0) → ¬ i < k)
@@ -58,7 +59,9 @@ theorem IsAdapted.comp_eq_zero_of_maximal (h : IsAdapted D)
   exact hmax l ⟨c, fun e ↦ hc (by rw [e, zero_comp])⟩
     (lt_of_le_not_ge hil fun hli ↦ hj (hjl.trans hli))
 
-/-- At a maximal label every map into the envelope lands in the costandard. -/
+/-- For an adapted preorder, suppose no label in the projective support of `M` is strictly
+above `i`. If the ambient modules at `i` and at every `j` with `¬ j ≤ i` are essential extensions
+of their labelled simples, every map from `M` into `E i` factors through the costandard. -/
 theorem IsAdapted.exists_comp_costandardι_eq_of_maximal (h : IsAdapted D)
     {u : D.L i ⟶ E i} (hu : IsEssentialMono u)
     (hmax : ∀ k, (∃ g : D.P k ⟶ M, g ≠ 0) → ¬ i < k)

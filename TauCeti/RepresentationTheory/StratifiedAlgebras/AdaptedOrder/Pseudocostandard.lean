@@ -100,9 +100,10 @@ variable (h : IsAdapted D) (i : I) {u : D.L i ⟶ E i} (hu : IsEssentialMono u)
   (s : Preorder I) (hle : r.le ≤ s.le) (hlt : r.lt ≤ s.lt)
 
 include h hu hess hmono hE hle hlt in
-/-- Refinement of an adapted preorder preserves the costandard at `i` inside `E i`
-provided every strict comparison remains strict. Only the ambient modules at strictly
-higher labels need to be injective. -/
+/-- Suppose the ambient modules at `i` and at labels incomparable with `i` are essential
+extensions of the corresponding simples. At labels strictly above `i`, suppose the ambient
+modules are injective and contain their labelled simples. Refining an adapted preorder while
+preserving strict comparisons then preserves the costandard at `i` inside `E i`. -/
 theorem exists_costandard_iso_of_le_of_lt_le :
     ∃ e : @costandard R _ I r.toLE E i ≅ @costandard R _ I s.toLE E i,
       e.hom ≫ @costandardι R _ I s.toLE E i = @costandardι R _ I r.toLE E i := by
@@ -111,8 +112,8 @@ theorem exists_costandard_iso_of_le_of_lt_le :
   exact exists_costandard_iso_of_isIso_pseudocostandardComparison E i s.le
     (fun j ↦ hle j i) (fun j hij ↦ ((s.lt_iff_le_not_ge i j).mp (hlt i j hij)).2)
 
-/-- The canonical identification inside the common ambient module under strictness-preserving
-refinement of an adapted preorder. -/
+/-- The canonical identification of the two costandards inside `E i` under the hypotheses
+of `IsAdapted.exists_costandard_iso_of_le_of_lt_le`. -/
 noncomputable def costandardPreorderRefinementIso :
     @costandard R _ I r.toLE E i ≅ @costandard R _ I s.toLE E i :=
   (h.exists_costandard_iso_of_le_of_lt_le (r := r) i hu hess hmono hE s hle hlt).choose

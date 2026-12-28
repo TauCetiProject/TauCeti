@@ -64,7 +64,8 @@ theorem supportedOn_costandard_of_mono [LE I] (i : I)
   exact hg (costandard_hom_eq_zero E i j hj g)
 
 include hι in
-/-- The projective support of a costandard is contained in the lower set of its label. -/
+/-- For a family of injective envelopes the projective support of a costandard is contained
+in the lower set of its label. -/
 theorem supportedOn_costandard [r : LE I] [∀ i, Injective (E i)] (i : I) :
     D.supportedOn {j | r.le j i} (costandard E i) :=
   supportedOn_costandard_of_mono i (fun j _ ↦ ⟨ι j, (hι j).mono⟩) (fun _ _ ↦ inferInstance)

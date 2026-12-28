@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Abelian.Injective.Envelope
-public import TauCeti.CategoryTheory.Abelian.Projective.Cover
+public import TauCeti.CategoryTheory.Projective.Cover
 import TauCeti.CategoryTheory.Projective.Opposite
 import TauCeti.CategoryTheory.Simple.Opposite
 
