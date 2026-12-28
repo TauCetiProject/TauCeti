@@ -153,14 +153,6 @@ section IsDomain
 
 variable {K : Type*} [CommRing K] [IsDomain K]
 
-/-- The shift of an affine form as a rational function:
-`ℓ(n + s, k + t) = ℓ(n, k) + (a s + b t)`. -/
-theorem shift_algebraMap_linearForm (s t : ℤ) (abc : ℤ × ℤ × K) :
-    RatFunc₂.shift s t (algebraMap _ (RatFunc₂ K) (linearForm abc)) =
-      algebraMap _ (RatFunc₂ K) (linearForm abc) +
-        ((abc.1 * s + abc.2.1 * t : ℤ) : RatFunc₂ K) := by
-  rw [RatFunc₂.shift_algebraMap, polyShift_linearForm, map_add, map_intCast]
-
 /-- The ratio `ℓ(n + s, k + t)! / ℓ(n, k)!` for `ℓ = a n + b k + c`: the factorial ratio
 `(ℓ + a s + b t)! / ℓ!` in the field of rational functions of `n` and `k`. -/
 noncomputable def factorialShiftRatio (abc : ℤ × ℤ × K) (s t : ℤ) : RatFunc₂ K :=
@@ -183,7 +175,7 @@ theorem shift_factorialShiftRatio (s t : ℤ) (abc : ℤ × ℤ × K) (s' t' : �
       factorialRatio (algebraMap _ (RatFunc₂ K) (linearForm abc) + (abc.1 * s + abc.2.1 * t : ℤ))
         (abc.1 * s' + abc.2.1 * t') := by
   rw [factorialShiftRatio_def, ← AlgHom.coe_toRingHom, map_factorialRatio, AlgHom.coe_toRingHom,
-    shift_algebraMap_linearForm]
+    RatFunc₂.shift_algebraMap, polyShift_linearForm, map_add, map_intCast]
 
 /-- Reversing a shift inverts the forward factorial ratio evaluated at the shifted point. -/
 theorem factorialShiftRatio_neg (abc : ℤ × ℤ × K) (s t : ℤ) :
