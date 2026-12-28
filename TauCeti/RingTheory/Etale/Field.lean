@@ -25,8 +25,7 @@ is separable (`Algebra.FormallyUnramified.isSeparable'`). Mathlib's
 algebra is a finite product of finite separable field extensions
 (`Algebra.FormallyEtale.iff_exists_algEquiv_prod`), and an element of such a product is separable
 because its components are (`IsSeparable.pi`). Together, an algebra of essentially finite type over
-a field is formally unramified, or equivalently étale, exactly when it is separable
-(`Algebra.FormallyUnramified.iff_isSeparable'`, `Algebra.Etale.iff_isSeparable`).
+a field is étale exactly when it is separable (`Algebra.Etale.iff_isSeparable`).
 -/
 
 public section
@@ -39,13 +38,6 @@ theorem Algebra.FormallyUnramified.isSeparable' (K L : Type*) [Field K] [CommRin
   obtain ⟨I, _, A, _, _, e, _⟩ := (FormallyEtale.iff_exists_algEquiv_prod K L).mp
     (.of_formallyUnramified_of_field K L)
   exact AlgEquiv.Algebra.isSeparable e.symm
-
-/-- An algebra `L` of essentially finite type over a field `K` is formally unramified exactly when
-every element of `L` is separable over `K`. Here `L` is any commutative `K`-algebra, not necessarily
-a field as in Mathlib's `Algebra.FormallyUnramified.iff_isSeparable`. -/
-theorem Algebra.FormallyUnramified.iff_isSeparable' (K L : Type*) [Field K] [CommRing L]
-    [Algebra K L] [EssFiniteType K L] : FormallyUnramified K L ↔ Algebra.IsSeparable K L :=
-  ⟨fun _ ↦ isSeparable' K L, fun _ ↦ of_isSeparable' K L⟩
 
 namespace Algebra.Etale
 
