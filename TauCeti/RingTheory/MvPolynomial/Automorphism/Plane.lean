@@ -440,8 +440,10 @@ theorem mem_affineSubgroup_fin_two_iff_of_mem_triangularSubgroup [Nontrivial R]
 /-- The degree of a triangular automorphism `x ↦ a x + b`, `y ↦ c y + h(x)` is the degree of the
 image of `y`. -/
 theorem _root_.AlgEquiv.totalDegree_eq_totalDegree_apply_X_one_of_mem_triangularSubgroup
-    [Nontrivial R] {α : MvPolynomial (Fin 2) R ≃ₐ[R] MvPolynomial (Fin 2) R}
+    {α : MvPolynomial (Fin 2) R ≃ₐ[R] MvPolynomial (Fin 2) R}
     (hα : α ∈ triangularSubgroup (Fin 2) R) : α.totalDegree = (α (X 1)).totalDegree := by
+  cases subsingleton_or_nontrivial R
+  · rw [AlgEquiv.totalDegree_fin_two, Subsingleton.elim (α (X 0)) (α (X 1)), max_self]
   rw [AlgEquiv.totalDegree_fin_two, totalDegree_apply_X_zero_of_mem_triangularSubgroup hα]
   exact max_eq_right (α.totalDegree_apply_X_pos 1)
 
@@ -455,9 +457,11 @@ theorem _root_.AlgEquiv.totalDegree_shearAutHom [Nontrivial R] (h : Multiplicati
     (Fin.zero_ne_one (n := 0)).symm one_ne_zero h.toAdd
 
 /-- A triangular automorphism of the plane and its inverse have the same degree. -/
-theorem _root_.AlgEquiv.totalDegree_inv_of_mem_triangularSubgroup [Nontrivial R]
+theorem _root_.AlgEquiv.totalDegree_inv_of_mem_triangularSubgroup
     {α : MvPolynomial (Fin 2) R ≃ₐ[R] MvPolynomial (Fin 2) R}
     (hα : α ∈ triangularSubgroup (Fin 2) R) : α⁻¹.totalDegree = α.totalDegree := by
+  cases subsingleton_or_nontrivial R
+  · rw [show α⁻¹ = α from AlgEquiv.ext fun _ ↦ Subsingleton.elim _ _]
   obtain ⟨x, hx⟩ := (triangularSubgroupFinTwoEquiv R).surjective ⟨α, hα⟩
   obtain rfl : _ = α := congrArg Subtype.val hx
   have hq := affineProdUnitsAutHom_mem_affineSubgroup x.right

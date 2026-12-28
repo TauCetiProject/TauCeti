@@ -210,8 +210,9 @@ theorem totalDegree_aeval_le {σ τ R S : Type*} [CommSemiring R] [CommSemiring 
 
 /-- Evaluating a univariate polynomial `h` at a multivariate polynomial `f` gives total degree at
 most the product of the degrees. -/
-theorem totalDegree_polynomial_aeval_le {σ R : Type*} [CommSemiring R] (f : MvPolynomial σ R)
-    (h : Polynomial R) : (Polynomial.aeval f h).totalDegree ≤ h.natDegree * f.totalDegree := by
+theorem totalDegree_polynomial_aeval_le {σ R S : Type*} [CommSemiring R] [CommSemiring S]
+    [Algebra R S] (f : MvPolynomial σ S) (h : Polynomial R) :
+    (Polynomial.aeval f h).totalDegree ≤ h.natDegree * f.totalDegree := by
   rw [Polynomial.aeval_eq_sum_range]
   refine totalDegree_finsetSum_le fun n hn ↦ (totalDegree_smul_le _ _).trans <|
     (totalDegree_pow _ _).trans <| Nat.mul_le_mul_right _ (by simpa [Nat.lt_succ_iff] using hn)
