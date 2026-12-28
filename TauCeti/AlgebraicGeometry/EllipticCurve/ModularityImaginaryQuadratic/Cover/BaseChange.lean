@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Map.ConstantExtension
 public import TauCeti.AlgebraicGeometry.EllipticCurve.ModularityImaginaryQuadratic.Cover.Symmetry
 public import TauCeti.FieldTheory.FunctionField.ConstantExtension.FixedField
-import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Map.ConstantExtension
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 
 /-!
@@ -22,7 +22,8 @@ is generated over `K(W)` by the image of `y`.
 
 This file takes an extension `E` of both `K(W)` and `L`, compatible with the embedding
 `F(W) → K(W)` and generated over `K(W)` by the image of `y`. Then `E` is the function field of the
-cover over `K`, and it is obtained from `L` by extending constants: `E = L · K`. Suppose that `m` is
+cover over `K`, and it is obtained from `L` by extending constants: `E = L · K`
+(`WeierstrassCurve.constantCompositum_eq_top_of_adjoin_algebraMap_eq_top`). Suppose that `m` is
 invertible in `F`. For `K / F` algebraic, the reflection of `E` is the `K`-linear extension of the
 reflection of `L`. So for `K / F` separable the quotient of the cover by its reflection has the same
 genus over `K` as over `F`.
@@ -31,7 +32,6 @@ genus over `K` as over `F`.
 
 * `WeierstrassCurve.Affine.algebraMap_pow_eq_coverFunction`: the image of `y` is an `m`-th root of
   the cover function over `K`.
-* `WeierstrassCurve.Affine.constantCompositum_eq_top_of_adjoin_algebraMap_eq_top`: `E = L · K`.
 * `WeierstrassCurve.Affine.constantExtension_coverReflection`: the reflection is compatible with
   extension of the base field.
 * `WeierstrassCurve.Affine.genus_fixedField_zpowers_coverReflection_baseChange`: so is the genus of
@@ -72,37 +72,6 @@ theorem algebraMap_pow_eq_coverFunction
   rw [← map_pow, hy, hLE, map_coe_coverFunction]
 
 variable [Algebra K E] [IsScalarTower K (W.map (algebraMap F K)).FunctionField E]
-
-omit [W.IsElliptic] [DecidableEq F] [DecidableEq K] in
-include hLE in
-/-- **The function field of the cover over `K` is obtained from `L` by extending constants**: if `E`
-is generated over `K(W)` by the image of the generator `y` of `L`, then `E = L · K`. -/
-theorem constantCompositum_eq_top_of_adjoin_algebraMap_eq_top
-    (hgen' : (W.map (algebraMap F K)).FunctionField⟮algebraMap L E y⟯ = ⊤) :
-    constantCompositum L K E = ⊤ := by
-  rw [constantCompositum_eq_top_iff_adjoin_range_eq_top]
-  set M := IntermediateField.adjoin K (Set.range (algebraMap L E))
-  have hLM (x : L) : algebraMap L E x ∈ M := subset_adjoin _ _ ⟨x, rfl⟩
-  -- `M` contains `K(W)`, which is generated over `K` by `F(W)`.
-  have hW : IntermediateField.adjoin K (Set.range (FunctionField.map W (algebraMap F K))) = ⊤ := by
-    let := functionFieldBaseChangeAlgebra K W
-    have h := constantCompositum_functionField_eq_top K W
-    rwa [constantCompositum_eq_top_iff_adjoin_range_eq_top,
-      algebraMap_functionFieldBaseChangeAlgebra] at h
-  have hK : (⊤ : IntermediateField K (W.map (algebraMap F K)).FunctionField) ≤
-      M.comap (IsScalarTower.toAlgHom K (W.map (algebraMap F K)).FunctionField E) := by
-    refine hW.ge.trans (adjoin_le_iff.2 ?_)
-    rintro _ ⟨g, rfl⟩
-    simpa [hLE] using hLM (algebraMap W.FunctionField L g)
-  rw [eq_top_iff]
-  rintro z -
-  have hz : z ∈ (W.map (algebraMap F K)).FunctionField⟮algebraMap L E y⟯ := hgen' ▸ mem_top
-  induction hz using adjoin_induction with
-  | mem x hx => exact Set.mem_singleton_iff.1 hx ▸ hLM y
-  | algebraMap x => exact hK mem_top
-  | add _ _ _ _ hx hy => exact add_mem hx hy
-  | inv _ _ hx => exact inv_mem hx
-  | mul _ _ _ _ hx hy => exact mul_mem hx hy
 
 variable [Algebra F L] [IsScalarTower F W.FunctionField L] [Algebra F E] [IsScalarTower F L E]
   [IsScalarTower F K E]

@@ -101,8 +101,8 @@ theorem comp_fixedFieldQuotientMap {f : X ⟶ X} {σ : L ≃ₐ[k] L} (hσ : σ 
   have h := (mem_fixedField_iff H _).1 (fixedFieldQuotientFunctionFieldEquiv e H a).property σ hσ
   simpa [Scheme.Hom.functionFieldMap_comp, hf] using h
 
-/-- **The universal property of `X / H`**: a dominant `k`-morphism from `X` to a regular proper curve
-that pulls functions back to `H`-invariant functions factors uniquely through the quotient
+/-- **The universal property of `X / H`**: a dominant `k`-morphism from `X` to a regular proper
+curve that pulls functions back to `H`-invariant functions factors uniquely through the quotient
 morphism, by a dominant `k`-morphism. -/
 theorem existsUnique_fixedFieldQuotientMap_comp_eq {Z : RegularProperCurveCat k} (g : X ⟶ Z)
     (hg : ∀ σ ∈ H, ∀ a, σ (e (g.hom.functionFieldMap a)) = e (g.hom.functionFieldMap a)) :
