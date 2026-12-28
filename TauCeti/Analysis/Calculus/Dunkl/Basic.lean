@@ -28,6 +28,8 @@ iterated without deleting the hyperplanes from the domain.
   domains. Neither result requires the segment between a point and its reflection to stay
   inside the domain.
 * `TauCeti.dunklFun_mul_of_invariant` gives the product rule with a symmetric factor.
+* `TauCeti.sum_dunklFun` identifies `∑ᵢ Dᵢ` with the derivative along the diagonal.
+* `TauCeti.hasSum_dunklFun` applies a Dunkl operator to a series term by term.
 
 For the operator and its normalization see M. Rösler, *Dunkl operators: theory and
 applications*, §2. We use `ContDiff.contDiff_hadamardFactor_uncurry_of_succ` locally
@@ -313,5 +315,42 @@ theorem dunklFun_mul_of_invariant (k : 𝕜) (i : ι) (hf : DifferentiableAt �
   simp [dunklFun_apply, (hf.hasFDerivAt.mul_of_tvs hg.hasFDerivAt).fderiv,
     fun j ↦ swapDividedDiff_mul_of_invariant hf hg (hs j), ← Finset.mul_sum, mul_add,
     mul_left_comm, add_right_comm]
+
+/-- The reflection terms cancel in the sum of all Dunkl operators, which is therefore the
+derivative along the diagonal direction. -/
+theorem sum_dunklFun (k : 𝕜) (f : (ι → 𝕜) → 𝕜) (x : ι → 𝕜) :
+    ∑ i, dunklFun k i f x = fderiv 𝕜 f x 1 := by
+  have h : ∑ i, ∑ j, swapDividedDiff i j f x = 0 := by
+    rw [← Finset.sum_product']
+    refine Finset.sum_involution (fun p _ ↦ p.swap) (fun p _ ↦ ?_) (fun p _ hp hswap ↦ hp ?_)
+      (fun _ _ ↦ Finset.mem_univ _) fun p _ ↦ p.swap_swap
+    · rw [Prod.fst_swap, Prod.snd_swap, swapDividedDiff_anticomm, neg_add_cancel]
+    · rw [← congrArg Prod.fst hswap, Prod.fst_swap, swapDividedDiff_self, Pi.zero_apply]
+  simp_rw [dunklFun_apply, Finset.sum_add_distrib, ← Finset.mul_sum, h, mul_zero, add_zero]
+  rw [← map_sum]
+  exact congrArg _ (Finset.univ_sum_single (1 : ι → 𝕜))
+
+omit [Fintype ι] in
+/-- A series may be differentiated by a divided difference term by term if its values and its
+derivatives at `x` can be summed. -/
+theorem hasSum_swapDividedDiff [Finite ι] {α : Type*} {F : α → (ι → 𝕜) → 𝕜} (i j : ι)
+    (h : ∀ y, HasSum (fun a ↦ F a y) (f y))
+    (hd : HasSum (fun a ↦ fderiv 𝕜 (F a) x) (fderiv 𝕜 f x)) :
+    HasSum (fun a ↦ swapDividedDiff i j (F a) x) (swapDividedDiff i j f x) := by
+  have := Fintype.ofFinite ι
+  by_cases hx : x i = x j
+  · simpa only [swapDividedDiff_of_eq hx, ContinuousLinearMap.apply_apply] using
+      hd.mapL (ContinuousLinearMap.apply 𝕜 𝕜 (Pi.single i 1 - Pi.single j 1))
+  · simpa only [swapDividedDiff_of_ne hx] using ((h x).sub (h _)).div_const (x i - x j)
+
+/-- A Dunkl operator may be applied to a series term by term if the values of the series and its
+derivatives at `x` can be summed. -/
+theorem hasSum_dunklFun {α : Type*} {F : α → (ι → 𝕜) → 𝕜} (k : 𝕜) (i : ι)
+    (h : ∀ y, HasSum (fun a ↦ F a y) (f y))
+    (hd : HasSum (fun a ↦ fderiv 𝕜 (F a) x) (fderiv 𝕜 f x)) :
+    HasSum (fun a ↦ dunklFun k i (F a) x) (dunklFun k i f x) := by
+  simp only [dunklFun_apply]
+  exact (hd.mapL (ContinuousLinearMap.apply 𝕜 𝕜 (Pi.single i 1))).add
+    ((hasSum_sum fun j _ ↦ hasSum_swapDividedDiff i j h hd).mul_left k)
 
 end TauCeti
