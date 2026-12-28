@@ -149,11 +149,11 @@ theorem sum_prod_edgeCond_pos_iff :
     fun h => sum_pos (fun _ hT => N.prod_edgeCond_pos (mem_spanningTrees.1 hT).1)
       (spanningTrees_nonempty_iff.2 h)⟩
 
-omit [DecidableEq V] in
+omit [DecidableEq V] [DecidableRel N.graph.Adj] [Fintype V] in
 /-- If every edge of a network has conductance `1`, the total weight of the spanning trees is their
 number. -/
 theorem sum_prod_edgeCond_eq_numSpanningTrees_of_cond_eq_one
-    (h : ∀ ⦃x y⦄, N.graph.Adj x y → N.cond x y = 1) :
+    [Fintype N.graph.edgeSet] (h : ∀ ⦃x y⦄, N.graph.Adj x y → N.cond x y = 1) :
     ∑ T ∈ N.graph.spanningTrees, ∏ e ∈ T, N.edgeCond e = N.graph.numSpanningTrees := by
   rw [numSpanningTrees_def, ← nsmul_one, ← sum_const]
   refine sum_congr rfl fun T hT => prod_eq_one fun e he => ?_

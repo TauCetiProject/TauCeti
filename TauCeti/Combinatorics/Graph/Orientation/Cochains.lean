@@ -167,14 +167,14 @@ def signedIncMatrix (R : Type*) [AddGroupWithOne R] [DecidableEq V]
   fun e ↦ Pi.single (tail e) 1 - Pi.single (head e) 1
 
 /-- The entry of the signed incidence matrix at an edge and a vertex. -/
-theorem signedIncMatrix_apply (R : Type*) [AddGroupWithOne R] [DecidableEq V]
+@[simp] theorem signedIncMatrix_apply (R : Type*) [AddGroupWithOne R] [DecidableEq V]
     (tail head : E → V) (e : E) (v : V) :
     signedIncMatrix R tail head e v =
       (if tail e = v then 1 else 0) - (if head e = v then 1 else 0) := by
   simp only [signedIncMatrix, Pi.sub_apply, Pi.single_apply, eq_comm]
 
 /-- Changing the coefficient ring preserves the signed incidence matrix. -/
-theorem signedIncMatrix_map {R S : Type*} [NonAssocRing R] [NonAssocRing S]
+@[simp] theorem signedIncMatrix_map {R S : Type*} [NonAssocRing R] [NonAssocRing S]
     [DecidableEq V] (φ : R →+* S) (tail head : E → V) :
     (signedIncMatrix R tail head).map φ = signedIncMatrix S tail head := by
   ext e v

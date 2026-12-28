@@ -21,9 +21,10 @@ classes of sides linked by chains of such meetings.
 By `TauCeti.RectTiling.existsUnique_apply_segment_eq`, any function on sides that agrees on meeting
 sides descends uniquely to segments. For a finite tiling given by explicit coordinates,
 `TauCeti.RectTiling.smithVertexEquiv` numbers the segments in this way, and
-`TauCeti.RectTiling.smithVertexEquivOfSideHeight` does so by their heights if these differ. Meeting
-sides have equal heights, so each segment has a well-defined level. A tile's top and bottom segments
-are distinct because their levels differ by the tile's positive height.
+`TauCeti.RectTiling.smithVertexEquivOfSideHeight` does so by their heights if these differ and each
+segment has a representative side that meets every side of the segment. Meeting sides have equal
+heights, so each segment has a well-defined level. A tile's top and bottom segments are distinct
+because their levels differ by the tile's positive height.
 
 Every tile lies inside the rectangle (`TauCeti.RectTiling.tile_subset`), so every level lies
 in `[0, H]`. Every point of the rectangle lies in exactly one tile

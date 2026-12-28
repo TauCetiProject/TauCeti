@@ -11,6 +11,8 @@ public import TauCeti.Combinatorics.Tiling.Rectangle.SmithNetwork
 import TauCeti.Combinatorics.Tiling.Rectangle.Connected
 import TauCeti.Combinatorics.Tiling.Rectangle.Kirchhoff
 import TauCeti.Combinatorics.Tiling.Rectangle.Resistance
+import TauCeti.LinearAlgebra.Matrix.Minor
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
 # Counting spanning trees of a Smith network tile by tile
@@ -127,20 +129,11 @@ theorem sum_prod_edgeCond_smithNetwork_eq_det [DecidableEq ι] (e : D.SmithVerte
     ∑ T ∈ D.smithNetwork.graph.spanningTrees, ∏ e ∈ T, D.smithNetwork.edgeCond e =
       (((D.tileIncMatrix ℝ).submatrix id (e.symm ∘ g))ᵀ * diagonal D.aspectRatio *
         (D.tileIncMatrix ℝ).submatrix id (e.symm ∘ g)).det := by
-  have hmem (l : κ) : l ∈ Set.range g ↔ l ≠ k := by simp [hk]
-  let e' : μ ≃ {p // p ≠ e.symm k} := ((Equiv.ofInjective g hg).trans
-    (Equiv.subtypeEquivRight hmem)).trans
-      (e.symm.subtypeEquiv fun _ => e.symm.injective.ne_iff.symm)
-  have he' : Subtype.val ∘ e' = e.symm ∘ g := by
-    ext j
-    simp [e']
-  -- Number the rows and the columns of the grounded Laplacian by `μ`.
-  have hgrounded : (D.smithNetwork.groundedLaplacian (e.symm k)).submatrix e' e' =
-      D.smithNetwork.laplacian.submatrix (e.symm ∘ g) (e.symm ∘ g) := by
-    rw [ElectricalNetwork.groundedLaplacian_def, submatrix_submatrix, he']
-  rw [← D.smithNetwork.det_groundedLaplacian (e.symm k), ← det_submatrix_equiv_self e', hgrounded,
-    laplacian_smithNetwork, submatrix_mul _ _ _ id _ Function.bijective_id,
-    submatrix_mul _ _ _ id _ Function.bijective_id, submatrix_id_id, transpose_submatrix]
+  have hs : Set.range (e.symm ∘ g) = {p | p ≠ e.symm k} := by
+    rw [Set.range_comp, hk, e.symm.image_compl, Set.image_singleton, Set.compl_singleton_eq]
+  rw [← D.smithNetwork.det_groundedLaplacian (e.symm k), ElectricalNetwork.groundedLaplacian_def,
+    transpose_submatrix, submatrix_mul_mul_submatrix, ← laplacian_smithNetwork]
+  exact (det_submatrix_eq_of_range_eq (e.symm.injective.comp hg) hs _).symm
 
 /-- **Spanning trees of a squared rectangle.** For a tiling by squares, the total weight of the
 spanning trees of the Smith network is the integer `det (Aᵀ A)`, where `A` is the incidence
@@ -154,9 +147,9 @@ theorem sum_prod_edgeCond_smithNetwork_eq_intCast_det (hD : ∀ i, D.a i = D.b i
   classical
   have h1 : D.aspectRatio = fun _ => 1 := funext fun i => by
     rw [aspectRatio_apply, hD, div_self (D.b_pos i).ne']
-  rw [D.sum_prod_edgeCond_smithNetwork_eq_det e hg hk, h1, diagonal_one, Matrix.mul_one,
-    ← D.tileIncMatrix_map (Int.castRingHom ℝ), submatrix_map, ← transpose_map, ← Matrix.map_mul,
-    ← Int.coe_castRingHom, RingHom.map_det, RingHom.mapMatrix_apply]
+  rw [D.sum_prod_edgeCond_smithNetwork_eq_det e hg hk, ← Int.coe_castRingHom, RingHom.map_det]
+  simp only [h1, diagonal_one, Matrix.mul_one, RingHom.mapMatrix_apply, Matrix.map_mul,
+    transpose_map, ← submatrix_map, tileIncMatrix_map]
 
 end Determinant
 
@@ -182,7 +175,7 @@ end SpanningTrees
 /-- In a perfect squared rectangle, the total weight of the spanning trees of the Smith network is
 their number. -/
 theorem sum_prod_edgeCond_smithNetwork_eq_numSpanningTrees
-    [DecidableRel D.smithNetwork.graph.Adj] (hD : ∀ i, D.a i = D.b i)
+    [Fintype D.smithNetwork.graph.edgeSet] (hD : ∀ i, D.a i = D.b i)
     (hinj : Function.Injective D.a) :
     ∑ T ∈ D.smithNetwork.graph.spanningTrees, ∏ e ∈ T, D.smithNetwork.edgeCond e =
       D.smithNetwork.graph.numSpanningTrees :=
