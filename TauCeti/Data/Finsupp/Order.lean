@@ -105,13 +105,10 @@ theorem apply_le_mapDomain_apply {α β M : Type*} [AddCommMonoid M] [Preorder M
     [IsOrderedAddMonoid M] {x : α →₀ M} (hx : 0 ≤ x) (f : α → β) (a : α) :
     x a ≤ mapDomain f x (f a) := by
   classical
-  conv_rhs => rw [← single_add_erase a x]
-  rw [mapDomain_add, mapDomain_single, add_apply, single_eq_same]
-  refine le_add_of_nonneg_right (mapDomain_nonneg (fun b ↦ ?_) (f a))
-  rw [erase_apply]
-  split_ifs
-  · exact le_rfl
-  · exact hx b
+  by_cases ha : x a = 0
+  · exact ha ▸ mapDomain_nonneg hx (f a)
+  rw [mapDomain_apply_eq_sum]
+  exact Finset.single_le_sum (fun i _ ↦ hx i) (Finset.mem_filter.2 ⟨mem_support_iff.2 ha, rfl⟩)
 
 /-- A nonnegative finitely supported function has total mass zero if and only if it vanishes. -/
 theorem sum_eq_zero_iff_of_nonneg {ι M : Type*} [AddCommMonoid M] [PartialOrder M]

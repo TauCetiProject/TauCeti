@@ -59,10 +59,10 @@ return probabilities, so the image walk has spectral radius at least `√(2k - 1
 * `TauCeti.returnProb_freeGroupStep_le`: `p_n ≤ (√(2k - 1)/k)ⁿ`.
 * `TauCeti.walkSpectralRadius_freeGroupStep`: the spectral radius of the simple random walk on the
   free group of rank `k` is `√(2k - 1)/k`.
-* `TauCeti.walkSpectralRadius_freeGroupStep_le_map`: the image of the simple random walk under any
-  homomorphism has spectral radius at least `√(2k - 1)/k`.
-* `TauCeti.sqrt_two_mul_card_sub_one_lt_card`: `√(2k - 1) < k` for `k ≥ 2`, so this spectral radius
-  is less than `1`.
+* `TauCeti.sqrt_two_mul_card_sub_one_lt_card`: `√(2k - 1) < k` for `k ≥ 2`, so the spectral
+  radius of the simple random walk on the free group itself is less than `1`.
+* `MonoidHom.walkSpectralRadius_freeGroupStep_le_map`: the image of the simple random walk under
+  any homomorphism has spectral radius at least `√(2k - 1)/k`.
 
 ## References
 
@@ -103,15 +103,20 @@ theorem coeff_freeGroupStep (g : FreeGroup α) :
   split_ifs <;> simp
 
 omit [DecidableEq α] in
+/-- The step law of the simple random walk is nonnegative. -/
+theorem coeff_freeGroupStep_nonneg (g : FreeGroup α) : 0 ≤ (freeGroupStep α).coeff g := by
+  classical
+  rw [coeff_freeGroupStep]
+  split_ifs <;> positivity
+
+omit [DecidableEq α] in
 /-- **The simple random walk is symmetric.** For nonempty `α`, the coefficient function of
 `freeGroupStep α` is a symmetric step measure: nonnegative, of total mass one, and invariant
 under `g ↦ g⁻¹`. -/
 theorem isSymmetricStep_freeGroupStep [Nonempty α] :
     IsSymmetricStep ⇑(freeGroupStep α).coeff := by
   classical
-  refine ⟨fun g ↦ ?_, ?_, fun g ↦ by simp⟩
-  · rw [coeff_freeGroupStep]
-    split_ifs <;> positivity
+  refine ⟨coeff_freeGroupStep_nonneg, ?_, fun g ↦ by simp⟩
   · have hd : (2 * Fintype.card α : ℝ) ≠ 0 := by
       have := Fintype.card_pos (α := α)
       positivity
@@ -404,9 +409,7 @@ theorem walkSpectralRadius_freeGroupStep :
     walkSpectralRadius ⇑(freeGroupStep α).coeff =
       √(2 * Fintype.card α - 1) / Fintype.card α := by
   classical
-  have h0 (g : FreeGroup α) : 0 ≤ (freeGroupStep α).coeff g := by
-    rw [coeff_freeGroupStep]
-    split_ifs <;> positivity
+  have h0 := coeff_freeGroupStep_nonneg (α := α)
   refine le_antisymm (walkSpectralRadius_le_of_returnProb_le_mul_pow (K := 1) h0 (by positivity)
     (.of_forall fun n ↦ by rw [one_mul]; exact returnProb_freeGroupStep_le n)) ?_
   rcases isEmpty_or_nonempty α with hα | hα
@@ -418,15 +421,14 @@ omit [DecidableEq α] in
 homomorphism `φ` from the free group of rank `k = |α|` to a group, or any monoid, `Γ`, the image
 of the simple random walk under `φ` has spectral radius at least `√(2k - 1)/k`, the spectral radius
 of the walk on the free group itself. -/
-theorem walkSpectralRadius_freeGroupStep_le_map {Γ : Type*} [Monoid Γ] (φ : FreeGroup α →* Γ) :
+theorem _root_.MonoidHom.walkSpectralRadius_freeGroupStep_le_map {Γ : Type*} [Monoid Γ]
+    (φ : FreeGroup α →* Γ) :
     √(2 * Fintype.card α - 1) / Fintype.card α ≤
       walkSpectralRadius ⇑(MonoidAlgebra.mapDomain φ (freeGroupStep α)).coeff := by
   classical
   rw [← walkSpectralRadius_freeGroupStep]
-  refine MonoidAlgebra.walkSpectralRadius_coeff_le_walkSpectralRadius_coeff_mapDomain
-    (fun g ↦ ?_) φ
-  rw [coeff_freeGroupStep]
-  split_ifs <;> positivity
+  exact MonoidAlgebra.walkSpectralRadius_coeff_le_walkSpectralRadius_coeff_mapDomain
+    coeff_freeGroupStep_nonneg φ
 
 omit [DecidableEq α] in
 /-- For `k = |α| ≥ 2`, `√(2k - 1) < k`, since `k² - (2k - 1) = (k - 1)² > 0`. That is, Kesten's

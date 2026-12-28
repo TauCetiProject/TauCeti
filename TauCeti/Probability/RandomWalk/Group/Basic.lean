@@ -60,7 +60,7 @@ supported steps can be computed with ring powers. For nonnegative `x` and a mono
 the image walk with step `MonoidAlgebra.mapDomain φ x` is back at `1` whenever the original walk
 is, so its return probabilities are at least those of `x`
 (`MonoidAlgebra.returnProb_coeff_le_returnProb_coeff_mapDomain`) and, since return probabilities
-that are eventually larger give a larger spectral radius
+that are eventually greater or equal give a greater or equal spectral radius
 (`TauCeti.walkSpectralRadius_le_walkSpectralRadius_of_returnProb_le`), so is its spectral radius
 (`MonoidAlgebra.walkSpectralRadius_coeff_le_walkSpectralRadius_coeff_mapDomain`). The image of a
 symmetric step measure under a group homomorphism is again one
@@ -494,8 +494,7 @@ theorem walkSpectralRadius_coeff_le_walkSpectralRadius_coeff_mapDomain {x : Mono
     walkSpectralRadius ⇑x.coeff ≤ walkSpectralRadius ⇑(mapDomain φ x).coeff :=
   walkSpectralRadius_le_walkSpectralRadius_of_returnProb_le hx
     (fun g ↦ by rw [coeff_mapDomain]; exact Finsupp.mapDomain_nonneg (fun g ↦ hx g) g)
-    (summable_of_ne_finset_zero (s := (mapDomain φ x).coeff.support) fun _ hg ↦
-      Finsupp.notMem_support_iff.1 hg)
+    (summable_of_hasFiniteSupport (mapDomain φ x).coeff.hasFiniteSupport)
     (.of_forall (returnProb_coeff_le_returnProb_coeff_mapDomain hx φ))
 
 end MonoidAlgebra
