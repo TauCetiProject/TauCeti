@@ -54,12 +54,8 @@ integrable module, has crystal bases for the operators defined by its own string
 * `TauCeti.IsCrystalBasis.list_prod_F_mem_or_exists`,
   `TauCeti.IsCrystalBasis.list_prod_E_mem_or_exists`: a word in the `Fₖ`, or in the `Eₖ`, maps a
   member of `B` into `𝔪 L` or to a member of `B` modulo `𝔪 L`.
-* `TauCeti.IsCrystalBasis.mem_maximalIdeal_of_E_sum_mem`,
-  `TauCeti.IsCrystalBasis.mem_maximalIdeal_of_F_sum_mem`: if an operator maps a linear combination
-  of members of `B` into `𝔪 L`, then the members that it does not map into `𝔪 L` have coefficients
-  in `𝔪`.
-* `TauCeti.IsCrystalBasis.subset_of_le_span_sup`: no proper subset of `B` generates `L` modulo
-  `𝔪 L`.
+* `TauCeti.IsCrystalBasis.linearMap_eq_of_eqOn`: two `O`-linear maps from `L` to a module killed by
+  `𝔪` are equal if they agree on `B`.
 * `TauCeti.IsCrystalBasis.index_eq_of_sub_mem`: if the `P_μ` are independent, then members of `P_μ`
   and `P_ν` that agree modulo `𝔪 L` and are nonzero modulo `𝔪 L` have `μ = ν`.
 * `TauCeti.IsCrystalBasis.of_congr`: the set `B` can be replaced by other representatives in the
@@ -172,6 +168,22 @@ theorem eq_of_sub_mem_smul (h : IsCrystalBasis F E P L B) {b b' : V} (hb : b ∈
   congrArg Subtype.val <| h.residueBasis.injective (a₁ := ⟨b, hb⟩) (a₂ := ⟨b', hb'⟩) <| by
     rwa [residueBasis_apply, residueBasis_apply, Submodule.Quotient.eq, Submodule.mem_smul_top_iff]
 
+/-- Let `(L, B)` be a crystal basis over a local ring `O` with maximal ideal `𝔪`. Two
+`O`-linear maps from `L` to an `O`-module that is killed by `𝔪` are equal if they agree on `B`. -/
+theorem linearMap_eq_of_eqOn (h : IsCrystalBasis F E P L B) {N : Type*} [AddCommGroup N]
+    [Module O N] (hN : ∀ a ∈ maximalIdeal O, ∀ n : N, a • n = 0) {φ ψ : L →ₗ[O] N}
+    (hφ : ∀ b (hb : b ∈ B), φ ⟨b, h.subset hb⟩ = ψ ⟨b, h.subset hb⟩) : φ = ψ := by
+  have hle : L ≤ (LinearMap.eqLocus φ ψ).map L.subtype :=
+    h.le_span_sup.trans <| sup_le
+      (Submodule.span_le.mpr fun b hb => ⟨⟨b, h.subset hb⟩, hφ b hb, rfl⟩) <|
+      Submodule.smul_le.mpr fun a ha x hx =>
+        ⟨a • ⟨x, hx⟩, by rw [SetLike.mem_coe, LinearMap.mem_eqLocus, map_smul, map_smul, hN a ha,
+          hN a ha], rfl⟩
+  ext x
+  obtain ⟨y, hy, hyx⟩ := hle x.property
+  obtain rfl : y = x := Subtype.ext hyx
+  exact hy
+
 /-- A local ring over which there is a crystal basis is a domain, as it lies in its fraction
 field. -/
 theorem isDomain (h : IsCrystalBasis F E P L B) : IsDomain O :=
@@ -262,63 +274,6 @@ theorem list_prod_E_mem_or_exists (h : IsCrystalBasis F E P L B) {u : V} (hu : u
       ∃ b ∈ B, (w.map E).prod u - b ∈ maximalIdeal O • L :=
   h.symm.list_prod_F_mem_or_exists hu w
 
-/-- For a crystal basis `(L, B)` over a local ring with maximal ideal `𝔪`, the submodule `𝔪 L` is
-stable under words in the lowering operators `Fₖ`. -/
-theorem list_prod_F_mem_smul (h : IsCrystalBasis F E P L B) (w : List κ) {x : V}
-    (hx : x ∈ maximalIdeal O • L) : (w.map F).prod x ∈ maximalIdeal O • L := by
-  induction w with
-  | nil => simpa using hx
-  | cons k w ih =>
-    rw [List.map_cons, List.prod_cons, mul_apply_eq_comp]
-    exact h.F_mem_smul k ih
-
-/-- For a crystal basis `(L, B)` over a local ring with maximal ideal `𝔪`, the submodule `𝔪 L` is
-stable under words in the raising operators `Eₖ`. -/
-theorem list_prod_E_mem_smul (h : IsCrystalBasis F E P L B) (w : List κ) {x : V}
-    (hx : x ∈ maximalIdeal O • L) : (w.map E).prod x ∈ maximalIdeal O • L :=
-  h.symm.list_prod_F_mem_smul w hx
-
-/-- Let `(L, B)` be a crystal basis over a local ring with maximal ideal `𝔪`. If the raising
-operator `Eₖ` maps a linear combination of members of `B` into `𝔪 L`, then the coefficients of the
-members that `Eₖ` does not map into `𝔪 L` lie in `𝔪`. -/
-theorem mem_maximalIdeal_of_E_sum_mem (h : IsCrystalBasis F E P L B) (k : κ) {c : B →₀ O}
-    (hc : E k (c.sum fun b a => a • (b : V)) ∈ maximalIdeal O • L) {b : B}
-    (hb : E k b ∉ maximalIdeal O • L) : c b ∈ maximalIdeal O := by
-  classical
-  let p (d : B) : Prop := E k d ∉ maximalIdeal O • L
-  -- `Fₖ Eₖ` fixes the members `d` with `p d` modulo `𝔪 L`, and maps the others into `𝔪 L`.
-  have hFE (d : B) : c d • F k (E k d) - c.filter p d • (d : V) ∈ maximalIdeal O • L := by
-    by_cases hd : p d
-    · obtain ⟨d', hd', hdd'⟩ := (h.E_mem_or_exists k d d.property).resolve_left hd
-      rw [Finsupp.filter_apply_pos p c hd, ← smul_sub]
-      exact Submodule.smul_mem _ _ <| (h.F_sub_mem_iff_of_sub_mem k hdd' (y' := d) (by simp)).mpr <|
-        (h.F_sub_mem_iff k d' hd' d d.property).mpr hdd'
-    · rw [Finsupp.filter_apply_neg p c hd, zero_smul, sub_zero]
-      exact Submodule.smul_mem _ _ (h.F_mem_smul k (not_not.mp hd))
-  have hsum : ((c.filter p).sum fun b a => a • (b : V)) ∈ maximalIdeal O • L := by
-    have h1 := h.F_mem_smul k hc
-    rw [← LinearMap.restrictScalars_apply O (E k), map_finsuppSum,
-      ← LinearMap.restrictScalars_apply O (F k), map_finsuppSum] at h1
-    simp only [map_smul, LinearMap.restrictScalars_apply] at h1
-    have h2 : ∑ d ∈ c.support, (c d • F k (E k d) - c.filter p d • (d : V)) ∈
-        maximalIdeal O • L := sum_mem fun d _ => hFE d
-    rw [Finset.sum_sub_distrib] at h2
-    have h3 : (c.filter p).support ⊆ c.support := by
-      rw [Finsupp.support_filter]
-      exact Finset.filter_subset _ _
-    rw [Finsupp.sum_of_support_subset (c.filter p) h3 (fun b a => a • (b : V))
-      fun d _ => zero_smul O _]
-    simpa [Finsupp.sum] using sub_mem h1 h2
-  simpa [Finsupp.filter_apply_pos p c hb] using h.mem_maximalIdeal_of_sum_mem _ hsum b
-
-/-- Let `(L, B)` be a crystal basis over a local ring with maximal ideal `𝔪`. If the lowering
-operator `Fₖ` maps a linear combination of members of `B` into `𝔪 L`, then the coefficients of the
-members that `Fₖ` does not map into `𝔪 L` lie in `𝔪`. -/
-theorem mem_maximalIdeal_of_F_sum_mem (h : IsCrystalBasis F E P L B) (k : κ) {c : B →₀ O}
-    (hc : F k (c.sum fun b a => a • (b : V)) ∈ maximalIdeal O • L) {b : B}
-    (hb : F k b ∉ maximalIdeal O • L) : c b ∈ maximalIdeal O :=
-  h.symm.mem_maximalIdeal_of_E_sum_mem k hc hb
-
 /-- `𝔪 L` is the sum of its intersections with the `P_μ`. -/
 theorem smul_le_iSup (h : IsCrystalBasis F E P L B) :
     maximalIdeal O • L ≤ ⨆ μ, maximalIdeal O • L ⊓ (P μ).restrictScalars O := by
@@ -342,19 +297,6 @@ theorem index_eq_of_sub_mem (h : IsCrystalBasis F E P L B) (hP : iSupIndep P) {�
     (Submodule.mem_map_of_mem ((Submodule.restrictScalars_mem O _ _).mpr hx))
     (hmk ▸ Submodule.mem_map_of_mem ((Submodule.restrictScalars_mem O _ _).mpr hy))
   exact hxL (by simpa only [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero] using h0)
-
-/-- Let `(L, B)` be a crystal basis over a local ring with maximal ideal `𝔪`. A subset of `B` that
-generates `L` modulo `𝔪 L` is all of `B`. -/
-theorem subset_of_le_span_sup (h : IsCrystalBasis F E P L B) {A : Set V} (hA : A ⊆ B)
-    (hle : L ≤ Submodule.span O A ⊔ maximalIdeal O • L) : B ⊆ A := by
-  intro b hb
-  by_contra hbA
-  refine h.residueBasis.linearIndependent.notMem_span_image (s := {c : B | (c : V) ∈ A})
-    (x := ⟨b, hb⟩) hbA (Submodule.span_mono ?_
-      ((Submodule.top_le_span_mk_smul_top_iff fun a : A => h.subset (hA a.property)).mpr
-        (by simpa only [Subtype.range_coe] using hle) Submodule.mem_top))
-  rintro _ ⟨a, rfl⟩
-  exact ⟨⟨a, hA a.property⟩, a.property, h.residueBasis_apply _⟩
 
 /-! ### Change of representatives -/
 

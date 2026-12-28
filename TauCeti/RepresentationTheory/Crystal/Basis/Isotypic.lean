@@ -14,7 +14,6 @@ import TauCeti.LinearAlgebra.Basis.ExtendedIdeal
 import TauCeti.LinearAlgebra.FreeModule.PID
 import TauCeti.LinearAlgebra.LinearIndependent.Quotient.SMul
 import TauCeti.RingTheory.Finiteness.Projective
-import TauCeti.RingTheory.Ideal.Operations.LinearMap
 import TauCeti.RingTheory.Localization.Module.Basis
 
 /-!
@@ -31,10 +30,15 @@ We show that `(L, B)` is a direct sum of copies of the pairs `(L_λ, β_λ)`, wh
 these members whose `O`-span is `T_λ = {h ∈ H_λ | u_λ ⊗ h ∈ L}` (`TauCeti.multiplicityLattice`), so
 that `L = ⨁ L_λ ⊗ T_λ`, and modulo `𝔪 L` the set `B` consists of the `c ⊗ t_b` with `c ∈ β_λ`.
 
-For this we assume that every member of `β_λ` is a word in the `Fₖ` applied to `u_λ`, modulo
-`𝔪 L_λ`. We also assume that the `H_λ` are finite-dimensional, or that `O` is a principal ideal ring
-and the quotient map from `O` to its residue field has a ring homomorphism as a section. An example
-of the latter is the localization of `k[v]` at `v`.
+For this we assume that the `H_λ` are finite-dimensional, or that `O` is a principal ideal ring and
+the quotient map from `O` to its residue field has a ring homomorphism as a section. An example of
+the latter is the localization of `k[v]` at `v`.
+
+For the statement on `B` we show that every coordinate of `L / 𝔪 L` for the basis of the `c ⊗ t_b`
+is a coordinate for the basis given by `B`. For `c = u_λ` this is the description of the highest
+members. For another `c`, some `Eₖ` detects `c` by its coefficient at some `c'`, so the coordinate
+at `c ⊗ t_b` is that at `c' ⊗ t_b` after `Eₖ`, on elements of the weight of `c`. The transpose of
+`Eₖ` maps the coordinate at a member of `B` to `0` or to the coordinate at another member.
 
 ## Main definitions
 
@@ -156,46 +160,47 @@ private theorem mem_maximalIdeal_of_sum_coord_mem {l : Λ}
   simp only [map_smul, LinearMap.restrictScalars_apply] at h1
   simpa only [Set.coe_inclusion, smul_sub, Finsupp.sum_sub, sub_add_cancel] using add_mem h2 h1
 
+/-- The coefficients at `u_λ` of the members of `B` that are not highest lie in `𝔪 T_λ`. -/
+private theorem isotypicCoord_mem_smul_of_notMem {l : Λ} {d : ⨁ l, V l ⊗[K] H l} (hd : d ∈ B)
+    (hdl : d ∉ isotypicHighest E β wt u L B l) :
+    isotypicCoord β l (u l) d ∈ maximalIdeal O • multiplicityLattice β u L l := by
+  obtain ⟨μ, hμ⟩ := h.exists_mem d hd
+  rcases ne_or_eq (wt l (u l)) μ with hne | rfl
+  · rw [mem_isotypicWeightSpace_iff.mp hμ l (u l) hne]
+    exact zero_mem _
+  obtain ⟨k, hk⟩ : ∃ k, isotypicMap H (fun l => E l k) d ∉ maximalIdeal O • L := by
+    by_contra! hall
+    exact hdl (mem_isotypicHighest_iff.mpr ⟨hd, hμ, hall⟩)
+  -- `d` is `Fₖ Eₖ d` modulo `𝔪 L`, and `Eₖ` kills the part of `d` at `V_λ`.
+  obtain ⟨c, hc, hdc⟩ := (h.E_mem_or_exists k d hd).resolve_left hk
+  have hFE := (h.F_sub_mem_iff_of_sub_mem k hdc (y := d) (y' := d) (by simp)).mpr
+    ((h.F_sub_mem_iff k c hc d hd).mpr hdc)
+  have hE (j : ι l) : isotypicCoord β l j (isotypicMap H (fun l => E l k) d) = 0 := by
+    rw [isotypicCoord_isotypicMap (s := {u l}) _ l j fun m hm => mem_isotypicWeightSpace_iff.mp hμ l
+      m (mt ((hβ l).eq_of_wt_eq m) (by simpa using hm)), Finset.sum_singleton,
+      (hβ l).raising_apply_eq_zero, map_zero, _root_.zero_apply, zero_smul]
+  have hF := (mem_smul_iff_coord_mem hβ hwt h).mp hFE l (u l)
+  rw [map_sub, isotypicCoord_isotypicMap (s := ∅) _ l (u l) fun m _ => hE m, Finset.sum_empty,
+    zero_sub] at hF
+  exact neg_mem_iff.mp hF
+
 /-- The coefficients at `u_λ` of the highest members generate `T_λ` modulo `𝔪 T_λ`. -/
 private theorem multiplicityLattice_le_span_sup (l : Λ) :
     multiplicityLattice β u L l ≤
       Submodule.span O (Set.range fun b : isotypicHighest E β wt u L B l =>
         isotypicCoord β l (u l) (b : ⨁ l, V l ⊗[K] H l)) ⊔
         maximalIdeal O • multiplicityLattice β u L l := by
+  have hle : L ≤ (Submodule.span O (Set.range fun b : isotypicHighest E β wt u L B l =>
+      isotypicCoord β l (u l) (b : ⨁ l, V l ⊗[K] H l)) ⊔
+        maximalIdeal O • multiplicityLattice β u L l).comap
+          ((isotypicCoord β l (u l)).restrictScalars O) := by
+    refine h.le_span_sup.trans (sup_le (Submodule.span_le.mpr fun d hd => ?_) fun x hx => ?_)
+    · by_cases hdl : d ∈ isotypicHighest E β wt u L B l
+      · exact Submodule.mem_sup_left (Submodule.subset_span ⟨⟨d, hdl⟩, rfl⟩)
+      · exact Submodule.mem_sup_right (isotypicCoord_mem_smul_of_notMem hβ hwt h hd hdl)
+    · exact Submodule.mem_sup_right ((mem_smul_iff_coord_mem hβ hwt h).mp hx l (u l))
   intro t ht
-  obtain ⟨y, hy, z, hz, hyz⟩ := Submodule.mem_sup.mp
-    (h.le_span_sup (isotypicIncl_mem (hβ l).mem_span h.F_mem (u l) ht))
-  obtain ⟨c, rfl⟩ := (Finsupp.mem_span_iff_linearCombination O B y).mp hy
-  rw [Finsupp.linearCombination_apply] at hyz
-  -- The raising operators kill `u_λ ⊗ t`, so they map the combination `y` into `𝔪 L`.
-  have hE (k : κ) : isotypicMap H (fun l => E l k)
-      (c.sum fun b a => a • (b : ⨁ l, V l ⊗[K] H l)) ∈ maximalIdeal O • L := by
-    rw [eq_sub_of_add_eq hyz, map_sub, isotypicIncl_apply, isotypicMap_lof_tmul,
-      (hβ l).raising_apply_eq_zero, TensorProduct.zero_tmul, map_zero, zero_sub]
-    exact neg_mem (h.E_mem_smul k hz)
-  have ht' : (c.sum fun b a => a • isotypicCoord β l (u l) (b : ⨁ l, V l ⊗[K] H l)) +
-      isotypicCoord β l (u l) z = t := by
-    have h1 := congrArg ((isotypicCoord β l (u l)).restrictScalars O) hyz
-    rw [map_add, map_finsuppSum] at h1
-    simpa only [map_smul, LinearMap.restrictScalars_apply, isotypicCoord_isotypicIncl_self] using h1
-  rw [← ht']
-  refine add_mem (sum_mem fun b _ => ?_) (Submodule.mem_sup_right
-    ((mem_smul_iff_coord_mem hβ hwt h).mp hz l (u l)))
-  -- A member of `B` is highest, or its coefficient at `u_λ` is `0`, or `c` at it lies in `𝔪`.
-  beta_reduce
-  by_cases hbh : (b : ⨁ l, V l ⊗[K] H l) ∈ isotypicHighest E β wt u L B l
-  · exact Submodule.mem_sup_left (Submodule.smul_mem _ _ (Submodule.subset_span ⟨⟨b, hbh⟩, rfl⟩))
-  obtain ⟨μ, hμ⟩ := h.exists_mem b b.property
-  rcases ne_or_eq (wt l (u l)) μ with hne | rfl
-  · rw [mem_isotypicWeightSpace_iff.mp hμ l (u l) hne, smul_zero]
-    exact zero_mem _
-  · obtain ⟨k, hk⟩ : ∃ k, isotypicMap H (fun l => E l k) (b : ⨁ l, V l ⊗[K] H l) ∉
-        maximalIdeal O • L := by
-      by_contra! hall
-      exact hbh (mem_isotypicHighest_iff.mpr ⟨b.property, hμ, hall⟩)
-    exact Submodule.mem_sup_right (Submodule.smul_mem_smul
-      (h.mem_maximalIdeal_of_E_sum_mem k (hE k) hk)
-      (h.isotypicCoord_mem_multiplicityLattice hβ hwt b.property l (u l)))
+  simpa using hle (isotypicIncl_mem (hβ l).mem_span h.F_mem (u l) ht)
 
 /-- **The residue basis of a multiplicity lattice.** Let `(L, B)` be a crystal basis of
 `⨁ V_λ ⊗ H_λ` over a local ring `O` with maximal ideal `𝔪`, where each `V_λ` has a raising basis
@@ -334,61 +339,245 @@ private theorem isotypicIncl_sub_mem {l : Λ} {b : ⨁ l, V l ⊗[K] H l}
   rw [map_sub] at h1
   simpa using sub_mem h1 (sub_isotypicIncl_mem hβ hwt h hb)
 
-/-- If `t` is congruent modulo `𝔪 T_λ` to the coefficient at `u_λ` of a highest member, and `c` is a
-member of `β_λ` that is a word in the `Fₖ` applied to `u_λ` modulo `𝔪 L_λ`, where `L_λ` is the
-`O`-span of `β_λ`, then `c ⊗ t` is congruent to a member of `B` modulo `𝔪 L`. -/
-private theorem exists_isotypicIncl_sub_mem {l : Λ} {b : ⨁ l, V l ⊗[K] H l}
-    (hb : b ∈ isotypicHighest E β wt u L B l) {t : H l}
-    (ht : t - isotypicCoord β l (u l) b ∈ maximalIdeal O • multiplicityLattice β u L l) {j : ι l}
-    (hgen : ∃ w : List κ, (w.map (F l)).prod (β l (u l)) - β l j ∈
-      maximalIdeal O • Submodule.span O (Set.range (β l))) :
-    ∃ b' ∈ B, isotypicIncl β l j t - b' ∈ maximalIdeal O • L := by
-  have hbB := isotypicHighest_subset l hb
-  have htT : t ∈ multiplicityLattice β u L l := by
-    simpa only [sub_add_cancel] using add_mem (Submodule.smul_le_right ht)
-      (h.isotypicCoord_mem_multiplicityLattice hβ hwt hbB l (u l))
-  have hu := isotypicIncl_sub_mem hβ hwt h hb ht
-  obtain ⟨w, hw⟩ := hgen
-  -- `c ⊗ t` is the word `w` applied to `b`.
-  have hc : isotypicIncl β l j t - (w.map fun k => isotypicMap H fun l => F l k).prod b ∈
-      maximalIdeal O • L := by
-    let φ : V l →ₗ[K] ⨁ l, V l ⊗[K] H l :=
-      lof K Λ (fun l => V l ⊗[K] H l) l ∘ₗ (TensorProduct.mk K (V l) (H l)).flip t
-    have hφ (v : V l) : φ v = lof K Λ (fun l => V l ⊗[K] H l) l (v ⊗ₜ t) := by
-      rw [LinearMap.comp_apply, LinearMap.flip_apply, TensorProduct.mk_apply]
-    have hφL : Submodule.span O (Set.range (β l)) ≤ L.comap (φ.restrictScalars O) :=
-      Submodule.span_le.mpr <| Set.range_subset_iff.mpr fun i => by
-        simpa [hφ, isotypicIncl_apply] using isotypicIncl_mem (hβ l).mem_span h.F_mem i htT
-    have h1 := Submodule.map_mem_smul (g := φ) (fun v hv => by simpa using hφL hv) hw
-    have h2 := h.list_prod_F_mem_smul w hu
-    rw [map_sub, isotypicIncl_apply, prod_isotypicMap_lof_tmul] at h2
-    rw [map_sub, hφ, hφ] at h1
-    simpa [isotypicIncl_apply] using sub_mem h2 h1
-  obtain h0 | ⟨b', hb', hbb'⟩ := h.list_prod_F_mem_or_exists hbB w
-  · -- Otherwise `t`, and with it `b`, would vanish modulo `𝔪`.
-    refine absurd ?_ (h.notMem_smul hbB)
-    have h1 : isotypicIncl β l j t ∈ maximalIdeal O • L := by simpa using add_mem hc h0
-    have h2 := (mem_smul_iff_coord_mem hβ hwt h).mp h1 l j
-    rw [isotypicCoord_isotypicIncl_self] at h2
-    simpa using sub_mem (isotypicIncl_mem_smul (hβ l).mem_span h.F_mem (u l) h2) hu
-  · exact ⟨b', hb', by simpa using add_mem hc hbb'⟩
+/-! ### Coordinates modulo `𝔪` -/
+
+/-- The coordinate of the class of an element of `L` at `c ⊗ t_b`, where `c` is a member of `β_λ`
+and `t_b ∈ T_λ` is the coefficient at `u_λ` of the highest member `b`. -/
+private noncomputable def residueCoord (l : Λ) (j : ι l) (b : isotypicHighest E β wt u L B l) :
+    L →ₗ[O] O ⧸ maximalIdeal O :=
+  ((h.multiplicityResidueBasis hβ hwt l).coord b).restrictScalars O ∘ₗ
+    (maximalIdeal O • ⊤ : Submodule O (multiplicityLattice β u L l)).mkQ ∘ₗ
+      ((isotypicCoord β l j).restrictScalars O).restrict
+        fun _ hx => (mem_iff_coord_mem hβ hwt h).mp hx l j
+
+/-- `residueCoord` at `c ⊗ t_b` depends only on the coefficient at `c` modulo `𝔪 T_λ`. -/
+private theorem residueCoord_eq_of_sub_mem {l : Λ} {j j' : ι l}
+    (b : isotypicHighest E β wt u L B l) {x y : L}
+    (hxy : isotypicCoord β l j x - isotypicCoord β l j' y ∈
+      maximalIdeal O • multiplicityLattice β u L l) :
+    residueCoord hβ hwt h l j b x = residueCoord hβ hwt h l j' b y :=
+  congrArg ((h.multiplicityResidueBasis hβ hwt l).coord b) <|
+    (Submodule.Quotient.eq _).mpr ((Submodule.mem_smul_top_iff _ _ _).mpr hxy)
+
+private theorem residueCoord_eq_zero {l : Λ} {j : ι l} (b : isotypicHighest E β wt u L B l) {x : L}
+    (hx : isotypicCoord β l j x ∈ maximalIdeal O • multiplicityLattice β u L l) :
+    residueCoord hβ hwt h l j b x = 0 :=
+  (residueCoord_eq_of_sub_mem hβ hwt h (j' := j) b (y := 0) (by simpa using hx)).trans (map_zero _)
+
+/-- If the coefficient of `x` at a member `c` of `β_λ` is `t_b'` modulo `𝔪 T_λ`, then the coordinate
+of `x` at `c ⊗ t_b` is `1` for `b = b'` and `0` otherwise. -/
+private theorem residueCoord_eq_single {l : Λ} {j : ι l} (b b' : isotypicHighest E β wt u L B l)
+    {x : L} (hx : isotypicCoord β l j x - isotypicCoord β l (u l) (b' : ⨁ l, V l ⊗[K] H l) ∈
+      maximalIdeal O • multiplicityLattice β u L l) :
+    residueCoord hβ hwt h l j b x = Finsupp.single b' 1 b := by
+  rw [← (h.multiplicityResidueBasis hβ hwt l).repr_self b', h.multiplicityResidueBasis_apply]
+  exact congrArg ((h.multiplicityResidueBasis hβ hwt l).coord b) <|
+    (Submodule.Quotient.eq _).mpr ((Submodule.mem_smul_top_iff _ _ _).mpr hx)
+
+/-- Elements of `L` with the same coordinates are congruent modulo `𝔪 L`. -/
+private theorem sub_mem_smul_of_residueCoord_eq {x y : L}
+    (hxy : ∀ l j b, residueCoord hβ hwt h l j b x = residueCoord hβ hwt h l j b y) :
+    (x : ⨁ l, V l ⊗[K] H l) - y ∈ maximalIdeal O • L := by
+  refine (mem_smul_iff_coord_mem hβ hwt h).mpr fun l j => ?_
+  rw [map_sub]
+  have h0 : (Submodule.Quotient.mk ⟨_, (mem_iff_coord_mem hβ hwt h).mp x.property l j⟩ :
+      multiplicityLattice β u L l ⧸
+        (maximalIdeal O • ⊤ : Submodule O (multiplicityLattice β u L l))) =
+      Submodule.Quotient.mk ⟨_, (mem_iff_coord_mem hβ hwt h).mp y.property l j⟩ :=
+    (h.multiplicityResidueBasis hβ hwt l).ext_elem fun b => hxy l j b
+  exact (Submodule.mem_smul_top_iff _ _ _).mp ((Submodule.Quotient.eq _).mp h0)
+
+/-- An element of `L` all of whose coordinates vanish lies in `𝔪 L`. -/
+private theorem mem_smul_of_residueCoord_eq_zero {x : L}
+    (hx : ∀ l j b, residueCoord hβ hwt h l j b x = 0) :
+    (x : ⨁ l, V l ⊗[K] H l) ∈ maximalIdeal O • L := by
+  simpa using sub_mem_smul_of_residueCoord_eq hβ hwt h (y := 0)
+    fun l j b => (hx l j b).trans (map_zero _).symm
+
+/-- `residueCoord` at `u_λ ⊗ t_b` is the coordinate at the member `b` of `B`. -/
+private theorem residueCoord_highest {l : Λ} (b : isotypicHighest E β wt u L B l) (d : B) :
+    residueCoord hβ hwt h l (u l) b ⟨d, h.subset d.property⟩ =
+      Finsupp.single (⟨b, isotypicHighest_subset l b.property⟩ : B) 1 d := by
+  classical
+  by_cases hd : (d : ⨁ l, V l ⊗[K] H l) ∈ isotypicHighest E β wt u L B l
+  · rw [residueCoord_eq_single hβ hwt h b ⟨d, hd⟩ (by simp), Finsupp.single_apply,
+      Finsupp.single_apply]
+    simp only [Subtype.ext_iff, eq_comm]
+  · rw [residueCoord_eq_zero hβ hwt h b (isotypicCoord_mem_smul_of_notMem hβ hwt h d.property hd),
+      Finsupp.single_eq_of_ne]
+    rintro rfl
+    exact hd b.property
+
+/-- Let `Eₖ` detect the member `c` of `β_λ` by its coefficient at `c'`. If the coordinate at
+`c' ⊗ t_b` is the coordinate at a member of `B`, then so is the coordinate at `c ⊗ t_b`. -/
+private theorem exists_residueCoord_eq_single_of_raising {l : Λ} {k : κ} {j j' : ι l}
+    (hdet : ∀ m, wt l m = wt l j → ∃ a ∈ maximalIdeal O,
+      (β l).repr (E l k (β l m)) j' = Finsupp.single j (1 : K) m + algebraMap O K a)
+    (b : isotypicHighest E β wt u L B l) {c' : B}
+    (hc' : ∀ d : B, residueCoord hβ hwt h l j' b ⟨d, h.subset d.property⟩ =
+      Finsupp.single c' 1 d) :
+    ∃ c : B, ∀ d : B, residueCoord hβ hwt h l j b ⟨d, h.subset d.property⟩ =
+      Finsupp.single c 1 d := by
+  -- If the coordinate does not vanish at `d`, then it is `1`, and `Eₖ d` is `c'` modulo `𝔪 L`.
+  have hB (d : B) (hd : residueCoord hβ hwt h l j b ⟨d, h.subset d.property⟩ ≠ 0) :
+      residueCoord hβ hwt h l j b ⟨d, h.subset d.property⟩ = 1 ∧
+        isotypicMap H (fun l => E l k) (d : ⨁ l, V l ⊗[K] H l) - c' ∈ maximalIdeal O • L := by
+    obtain ⟨μ, hμ⟩ := h.exists_mem d d.property
+    obtain rfl : wt l j = μ := by
+      by_contra hne
+      refine hd (residueCoord_eq_zero hβ hwt h b ?_)
+      rw [mem_isotypicWeightSpace_iff.mp hμ l j hne]
+      exact zero_mem _
+    have hE := residueCoord_eq_of_sub_mem hβ hwt h b
+      (x := ⟨_, h.E_mem k d (h.subset d.property)⟩) (y := ⟨d, h.subset d.property⟩)
+      (isotypicCoord_isotypicMap_sub_mem hdet hμ
+        ((mem_iff_coord_mem hβ hwt h).mp (h.subset d.property) l))
+    obtain h0 | ⟨d', hd', hdd'⟩ := h.E_mem_or_exists k d d.property
+    · exact absurd (hE.symm.trans <| residueCoord_eq_zero hβ hwt h b <|
+        (mem_smul_iff_coord_mem hβ hwt h).mp h0 l j') hd
+    · have h1 := residueCoord_eq_of_sub_mem hβ hwt h (j := j') (j' := j') b
+        (x := ⟨_, h.E_mem k d (h.subset d.property)⟩) (y := ⟨d', h.subset hd'⟩)
+        (by simpa only [map_sub] using (mem_smul_iff_coord_mem hβ hwt h).mp hdd' l j')
+      have h2 := (hE.symm.trans h1).trans (hc' ⟨d', hd'⟩)
+      obtain rfl : (⟨d', hd'⟩ : B) = c' := by
+        by_contra hne
+        exact hd (h2.trans (Finsupp.single_eq_of_ne hne))
+      exact ⟨h2.trans Finsupp.single_eq_same, hdd'⟩
+  -- The coordinate does not vanish on `B`, as it is `1` at `c ⊗ t_b`.
+  obtain ⟨c, hc⟩ : ∃ c : B, residueCoord hβ hwt h l j b ⟨c, h.subset c.property⟩ ≠ 0 := by
+    by_contra! hall
+    have h0 : residueCoord hβ hwt h l j b = 0 :=
+      h.linearMap_eq_of_eqOn (fun a ha n => by
+        rw [Algebra.smul_def, Ideal.Quotient.algebraMap_eq, Ideal.Quotient.eq_zero_iff_mem.mpr ha,
+          zero_mul]) fun d hd => hall ⟨d, hd⟩
+    have h1 := residueCoord_eq_single hβ hwt h (j := j) b b (x := ⟨_, isotypicIncl_mem
+      (hβ l).mem_span h.F_mem j (h.isotypicCoord_mem_multiplicityLattice hβ hwt
+        (isotypicHighest_subset l b.property) l (u l))⟩) (by simp)
+    rw [h0, LinearMap.zero_apply, Finsupp.single_eq_same] at h1
+    exact zero_ne_one h1
+  refine ⟨c, fun d => ?_⟩
+  by_cases hd : residueCoord hβ hwt h l j b ⟨d, h.subset d.property⟩ = 0
+  · rw [hd, Finsupp.single_eq_of_ne]
+    rintro rfl
+    exact hc hd
+  · -- `c` and `d` are both `Fₖ c'` modulo `𝔪 L`.
+    have hF (d : B) (hd : residueCoord hβ hwt h l j b ⟨d, h.subset d.property⟩ ≠ 0) :=
+      (h.F_sub_mem_iff k c' c'.property d d.property).mpr (hB d hd).right
+    obtain rfl : d = c := Subtype.ext <| h.eq_of_sub_mem_smul d.property c.property <| by
+      simpa using sub_mem (hF c hc) (hF d hd)
+    rw [(hB d hd).left, Finsupp.single_eq_same]
+
+/-- Every coordinate at `c ⊗ t_b` is the coordinate at a member of `B`. The proof is by induction on
+the length `n` of the words in the raising operators that kill some `x ∈ L` of the weight of `c`
+whose coefficient at `c` does not vanish modulo `𝔪 T_λ`. -/
+private theorem exists_residueCoord_eq_single {l : Λ} (b : isotypicHighest E β wt u L B l) (n : ℕ) :
+    ∀ j, ∀ x ∈ L, x ∈ isotypicWeightSpace H β wt (wt l j) →
+      x ∈ End.wordKer (fun k => isotypicMap H fun l => E l k) n →
+      isotypicCoord β l j x ∉ maximalIdeal O • multiplicityLattice β u L l →
+      ∃ c : B, ∀ d : B, residueCoord hβ hwt h l j b ⟨d, h.subset d.property⟩ =
+        Finsupp.single c 1 d := by
+  induction n with
+  | zero =>
+    intro j x _ _ h0 hx
+    rw [show x = 0 by simpa using h0, map_zero] at hx
+    exact absurd (zero_mem _) hx
+  | succ n ih =>
+    intro j x hxL hxw h0 hx
+    by_cases hj : j = u l
+    · subst hj
+      exact ⟨_, residueCoord_highest hβ hwt h b⟩
+    obtain ⟨k, j', hdet⟩ := (hβ l).exists_repr_eq_single_add j hj
+    have hE : isotypicCoord β l j' (isotypicMap H (fun l => E l k) x) ∉
+        maximalIdeal O • multiplicityLattice β u L l := fun hE => hx <| by
+      simpa using sub_mem hE (isotypicCoord_isotypicMap_sub_mem (g := fun l => E l k) hdet hxw
+        ((mem_iff_coord_mem hβ hwt h).mp hxL l))
+    have hEw := isotypicMap_mem_isotypicWeightSpace (fun l => (hβ l).wt_eq_shift k) hxw
+    have hj' : wt l j' = shift k (wt l j) := by
+      by_contra hne
+      rw [mem_isotypicWeightSpace_iff.mp hEw l j' hne] at hE
+      exact hE (zero_mem _)
+    obtain ⟨c', hc'⟩ := ih j' _ (h.E_mem k x hxL) (hj' ▸ hEw) ((End.mem_wordKer_succ _).mp h0 k) hE
+    exact exists_residueCoord_eq_single_of_raising hβ hwt h hdet b hc'
+
+/-- For every member `c` of `β_λ` and every highest member `b` there is a member `c_b` of `B` such
+that the coordinate at `c ⊗ t_b` is the coordinate at `c_b`. -/
+private theorem exists_forall_residueCoord_eq_single (l : Λ) (j : ι l)
+    (b : isotypicHighest E β wt u L B l) :
+    ∃ c : B, ∀ d : B, residueCoord hβ hwt h l j b ⟨d, h.subset d.property⟩ =
+      Finsupp.single c 1 d := by
+  have hbT := h.isotypicCoord_mem_multiplicityLattice hβ hwt (isotypicHighest_subset l b.property) l
+    (u l)
+  obtain ⟨n, hn⟩ := (End.iSup_wordKer_eq_top_iff _).mp
+    (iSup_wordKer_isotypicMap_eq_top fun l => (hβ l).iSup_wordKer_eq_top)
+    (isotypicIncl β l j (isotypicCoord β l (u l) (b : ⨁ l, V l ⊗[K] H l)))
+  refine exists_residueCoord_eq_single hβ hwt h b n j _
+    (isotypicIncl_mem (hβ l).mem_span h.F_mem j hbT)
+    (mem_isotypicWeightSpace_iff.mpr fun l' j' hj' => ?_) hn fun h0 => ?_
+  · rcases eq_or_ne l l' with rfl | hl
+    · exact isotypicCoord_isotypicIncl_of_ne β (fun hjj => hj' (congrArg (wt l) hjj)) _
+    · exact isotypicCoord_isotypicIncl_of_index_ne β hl j j' _
+  · rw [isotypicCoord_isotypicIncl_self] at h0
+    refine (h.multiplicityResidueBasis hβ hwt l).ne_zero b ?_
+    rwa [h.multiplicityResidueBasis_apply, Submodule.Quotient.mk_eq_zero,
+      Submodule.mem_smul_top_iff]
+
+/-- Let `t_b ∈ T_λ` be congruent modulo `𝔪 T_λ` to the coefficients at `u_λ` of the highest members
+`b`. Then the `c ⊗ t_b` for `c` in `β_λ` are the members of `B`, modulo `𝔪 L`. -/
+private theorem exists_isotypicIncl_sub_mem {t : ∀ l, isotypicHighest E β wt u L B l → H l}
+    (ht : ∀ l b, t l b - isotypicCoord β l (u l) (b : ⨁ l, V l ⊗[K] H l) ∈
+      maximalIdeal O • multiplicityLattice β u L l) :
+    (∀ l j b, ∃ b' ∈ B, isotypicIncl β l j (t l b) - b' ∈ maximalIdeal O • L) ∧
+      ∀ b' ∈ B, ∃ l j b, isotypicIncl β l j (t l b) - b' ∈ maximalIdeal O • L := by
+  choose c hc using exists_forall_residueCoord_eq_single hβ hwt h
+  have htT (l b) : t l b ∈ multiplicityLattice β u L l := by
+    simpa only [sub_add_cancel] using add_mem (Submodule.smul_le_right (ht l b))
+      (h.isotypicCoord_mem_multiplicityLattice hβ hwt (isotypicHighest_subset l b.property) l (u l))
+  have hL (l j b) := isotypicIncl_mem (hβ l).mem_span h.F_mem j (htT l b)
+  have hself (l) (j : ι l) (b b') :
+      residueCoord hβ hwt h l j b' ⟨_, hL l j b⟩ = Finsupp.single b 1 b' :=
+    residueCoord_eq_single hβ hwt h b' b (by simpa using ht l b)
+  have hmem (l j b) : isotypicIncl β l j (t l b) - c l j b ∈ maximalIdeal O • L := by
+    refine sub_mem_smul_of_residueCoord_eq hβ hwt h (x := ⟨_, hL l j b⟩)
+      (y := ⟨_, h.subset (c l j b).property⟩) fun l' j' b' => ?_
+    refine Eq.trans ?_ (hc l' j' b' (c l j b)).symm
+    by_cases hcc : c l j b = c l' j' b'
+    · -- The two coordinates agree on `B`, so they are equal.
+      have heq : residueCoord hβ hwt h l' j' b' = residueCoord hβ hwt h l j b :=
+        h.linearMap_eq_of_eqOn (fun a ha n => by
+          rw [Algebra.smul_def, Ideal.Quotient.algebraMap_eq, Ideal.Quotient.eq_zero_iff_mem.mpr ha,
+            zero_mul]) fun d hd => (hc l' j' b' ⟨d, hd⟩).trans (hcc ▸ (hc l j b ⟨d, hd⟩).symm)
+      rw [heq, hself, hcc, Finsupp.single_eq_same, Finsupp.single_eq_same]
+    · rw [Finsupp.single_eq_of_ne hcc]
+      rcases eq_or_ne l l' with rfl | hl
+      · rcases eq_or_ne j' j with rfl | hj
+        · rw [hself, Finsupp.single_eq_of_ne]
+          rintro rfl
+          exact hcc rfl
+        · exact residueCoord_eq_zero hβ hwt h b' (by simp [hj])
+      · exact residueCoord_eq_zero hβ hwt h b' (by simp [hl])
+  refine ⟨fun l j b => ⟨_, (c l j b).property, hmem l j b⟩, fun d hd => ?_⟩
+  by_contra! hno
+  refine h.notMem_smul hd (mem_smul_of_residueCoord_eq_zero hβ hwt h (x := ⟨d, h.subset hd⟩)
+    fun l j b => ?_)
+  rw [hc l j b ⟨d, hd⟩, Finsupp.single_eq_of_ne]
+  intro hdc
+  have hd' := hmem l j b
+  rw [← hdc] at hd'
+  exact hno l j b hd'
 
 /-- **Uniqueness of crystal bases.** Let `(L, B)` be a crystal basis of `⨁ V_λ ⊗ H_λ` over a local
 ring `O` with maximal ideal `𝔪` and fraction field `K`, for lowering operators `Fₖ` and raising
 operators `Eₖ`, where each `V_λ` has a raising basis `β_λ` with distinguished member `u_λ` and the
-weights of the `u_λ` are different. Suppose that every member of `β_λ` is a word in the `Fₖ` applied
-to `u_λ` modulo `𝔪 L_λ`, where `L_λ` is the `O`-span of `β_λ`. Suppose also that `O` is a principal
-ideal ring and the quotient map from `O` to its residue field has a ring homomorphism as a section,
-or that all `H_λ` are finite-dimensional. Then the `H_λ` have bases `t`, indexed by the members of
-`B` of the weight of `u_λ` that all `Eₖ` map into `𝔪 L`, such that
+weights of the `u_λ` are different. Suppose that `O` is a principal ideal ring and the quotient map
+from `O` to its residue field has a ring homomorphism as a section, or that all `H_λ` are
+finite-dimensional. Then the `H_λ` have bases `t`, indexed by the members of `B` of the weight of
+`u_λ` that all `Eₖ` map into `𝔪 L`, such that
 
 * the `O`-span of `t` is `T_λ = {h ∈ H_λ | u_λ ⊗ h ∈ L}` (`TauCeti.multiplicityLattice`), so `L` is
-  the direct sum of the `L_λ ⊗ T_λ`;
+  the direct sum of the `L_λ ⊗ T_λ`, where `L_λ` is the `O`-span of `β_λ`;
 * `u_λ ⊗ t_b` is `b` modulo `𝔪 L`;
 * modulo `𝔪 L`, the `c ⊗ t_b` for `c` in `β_λ` are the members of `B`. -/
 theorem IsCrystalBasis.exists_basis_of_isotypic
-    (hgen : ∀ l j, ∃ w : List κ, (w.map (F l)).prod (β l (u l)) - β l j ∈
-      maximalIdeal O • Submodule.span O (Set.range (β l)))
     (hO : (IsPrincipalIdealRing O ∧
         ∃ σ : O ⧸ maximalIdeal O →+* O, ∀ a, Ideal.Quotient.mk (maximalIdeal O) (σ a) = a) ∨
       ∀ l, FiniteDimensional K (H l)) :
@@ -402,22 +591,7 @@ theorem IsCrystalBasis.exists_basis_of_isotypic
         maximalIdeal O • L := by
   choose t hspan ht using fun l => exists_basis_sub_mem hβ hwt h (hO.imp_right fun hO => hO l)
   simp only [← isotypicIncl_apply]
-  have hmem (l j b) := exists_isotypicIncl_sub_mem hβ hwt h (Subtype.property b) (ht l b) (hgen l j)
-  refine ⟨t, hspan, fun l b => isotypicIncl_sub_mem hβ hwt h b.property (ht l b), hmem, ?_⟩
-  -- The members of `B` that are congruent to some `c ⊗ t_b` generate `L` modulo `𝔪 L`.
-  let A := {b' ∈ B | ∃ l j b, isotypicIncl β l j (t l b) - b' ∈ maximalIdeal O • L}
-  suffices hA : L ≤ Submodule.span O A ⊔ maximalIdeal O • L from
-    fun b' hb' => (h.subset_of_le_span_sup (Set.sep_subset B _) hA hb').right
-  intro x hx
-  refine mem_of_forall_lof_tmul_isotypicCoord_mem β
-    (A := (Submodule.span O A ⊔ maximalIdeal O • L).toAddSubmonoid) fun l j => ?_
-  have hle : multiplicityLattice β u L l ≤
-      (Submodule.span O A ⊔ maximalIdeal O • L).comap ((isotypicIncl β l j).restrictScalars O) := by
-    rw [← hspan l]
-    refine Submodule.span_le.mpr (Set.range_subset_iff.mpr fun b => ?_)
-    obtain ⟨c, hc, hcb⟩ := hmem l j b
-    simpa using add_mem (Submodule.mem_sup_right (S := Submodule.span O A) hcb)
-      (Submodule.mem_sup_left (Submodule.subset_span ⟨hc, l, j, b, hcb⟩))
-  simpa [isotypicIncl_apply] using hle ((mem_iff_coord_mem hβ hwt h).mp hx l j)
+  exact ⟨t, hspan, fun l b => isotypicIncl_sub_mem hβ hwt h b.property (ht l b),
+    exists_isotypicIncl_sub_mem hβ hwt h ht⟩
 
 end TauCeti

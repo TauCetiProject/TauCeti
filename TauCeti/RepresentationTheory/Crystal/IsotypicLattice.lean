@@ -59,6 +59,8 @@ uniqueness of crystal bases.
   submodule, so do those of `x` at members that the `Eₖ` detect modulo `𝔪`.
 * `TauCeti.IsRaisingBasis.isotypicCoord_mem_of_wt_ne`: if `x` has a weight other than that of `u_λ`
   and the coefficients of all `Eₖ x` at `V_λ` lie in a submodule, so do those of `x`.
+* `TauCeti.isotypicCoord_isotypicMap_sub_mem`: a coefficient of `Eₖ x` that detects a member of
+  `β_λ` modulo `𝔪` is the coefficient of `x` at this member modulo `𝔪`.
 * `TauCeti.mem_of_forall_isotypicCoord_mem_multiplicityLattice`: an element whose coefficients lie
   in the `T_λ` lies in `L`.
 * `TauCeti.IsRaisingBasis.raising_apply_eq_zero`: if `K` has no zero divisors, then the
@@ -415,6 +417,34 @@ theorem isotypicCoord_sub_isotypicIncl_mem [DecidableEq Λ] {T : ∀ l, Submodul
       exact zero_mem _
   · rw [isotypicCoord_isotypicIncl_of_index_ne β hl, sub_zero]
     exact hT l' hl j'
+
+omit [∀ l, Module O (V l)] [∀ l, IsScalarTower O K (V l)] in
+/-- Let `𝔪` be the maximal ideal of `O`, and let `x` be an element of weight `μ` whose coefficients
+at `V_λ` lie in an `O`-submodule `T` of `H_λ`. Suppose that, among the members of `β_λ` of weight
+`μ`, the coefficient at `c'` of the image under an operator is `1` modulo `𝔪` for the member `c` and
+`0` modulo `𝔪` for the others. Then the coefficient at `c'` of the image of `x` is the coefficient
+of `x` at `c`, modulo `𝔪 T`. -/
+theorem isotypicCoord_isotypicMap_sub_mem {l : Λ} {T : Submodule O (H l)} {μ : X}
+    {g : ∀ l, End K (V l)} {i j' : ι l}
+    (hdet : ∀ m, wt l m = μ → ∃ a ∈ maximalIdeal O,
+      (β l).repr (g l (β l m)) j' = Finsupp.single i (1 : K) m + algebraMap O K a)
+    {x : ⨁ l, V l ⊗[K] H l} (hx : x ∈ isotypicWeightSpace H β wt μ)
+    (hT : ∀ j, isotypicCoord β l j x ∈ T) :
+    isotypicCoord β l j' (isotypicMap H g x) - isotypicCoord β l i x ∈ maximalIdeal O • T := by
+  let s := (finite_setOf_isotypicCoord_ne_zero β l x).toFinset
+  have hs (m) (hm : m ∉ s) : isotypicCoord β l m x = 0 := by simpa [s] using hm
+  have hi : isotypicCoord β l i x =
+      ∑ m ∈ s, Finsupp.single i (1 : K) m • isotypicCoord β l m x := by
+    rw [Finset.sum_eq_single i (fun m _ hm => by rw [Finsupp.single_eq_of_ne hm, zero_smul])
+      (fun hi => by rw [hs i hi, smul_zero]), Finsupp.single_eq_same, one_smul]
+  rw [isotypicCoord_isotypicMap g l j' hs, hi, ← Finset.sum_sub_distrib]
+  refine sum_mem fun m _ => ?_
+  by_cases hm : wt l m = μ
+  · obtain ⟨a, ha, h⟩ := hdet m hm
+    rw [h, add_smul, add_sub_cancel_left, algebraMap_smul]
+    exact Submodule.smul_mem_smul ha (hT m)
+  · rw [mem_isotypicWeightSpace_iff.mp hx l m hm, smul_zero, smul_zero, sub_zero]
+    exact zero_mem _
 
 omit [∀ l, Module O (V l)] [∀ l, IsScalarTower O K (V l)] in
 /-- Let `x` have weight `μ`, and suppose that every member of `β_λ` of weight `μ` is detected modulo
