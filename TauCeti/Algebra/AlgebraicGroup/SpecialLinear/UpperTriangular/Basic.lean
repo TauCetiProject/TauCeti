@@ -35,8 +35,9 @@ solvable group.
   closed subgroup exactly when its matrix is upper triangular.
 * `TauCeti.SpecialLinear.UpperTriangular.pointsMulEquiv`: the points of the quotient Hopf algebra
   are the upper-triangular determinant-one matrices.
-* `TauCeti.SpecialLinear.UpperTriangular.instSmoothCoordinateHopfAlgebra`: smoothness over every
-  commutative ring.
+* `TauCeti.SpecialLinear.UpperTriangular.instSmoothCoordinateHopfAlgebra` and
+  `TauCeti.SpecialLinear.UpperTriangular.instIsReducedCoordinateHopfAlgebra`: smoothness over every
+  commutative ring, and hence reducedness over a reduced one.
 * `geometricallySolvablePointsCommHopfAlgProperty_coordinateHopfAlgebra`: solvability of the
   geometric points.
 
@@ -242,6 +243,11 @@ instance instSmoothCoordinateHopfAlgebra : Algebra.Smooth R (coordinateHopfAlgeb
   let _ : Algebra.FinitePresentation R (coordinateHopfAlgebra R n) :=
     Algebra.FinitePresentation.quotient (definingHopfIdeal_toIdeal_fg R n)
   exact ⟨inferInstance, inferInstance⟩
+
+/-- The coordinate algebra of the upper-triangular subgroup of `SLₙ` over a reduced commutative ring
+is reduced, since it is smooth. -/
+instance instIsReducedCoordinateHopfAlgebra [IsReduced R] : IsReduced (coordinateHopfAlgebra R n) :=
+  isReduced_of_smooth R _
 
 /-- The upper-triangular coordinate Hopf algebra of `SLₙ` is smooth over every commutative
 ring. -/

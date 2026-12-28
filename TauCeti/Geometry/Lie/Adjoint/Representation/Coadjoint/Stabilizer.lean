@@ -49,9 +49,9 @@ by the Lie algebra of the isotropy group.
 
 The computation of the Lie algebra rests on the derivative of the curve
 `t ↦ ν (Ad_{exp (t ξ)} η)`: it is `ν ⁅ξ, Ad_{exp (t ξ)} η⁆` at every time
-(`TauCeti.Lie.hasDerivAt_tangentAd_mulInvariantExp_smul_apply`). If the one-parameter subgroup of
-`ξ` fixes `ν` the curve is constant, and its derivative at `0` is `ν ⁅ξ, η⁆`; conversely, if
-`ν ⁅ξ, ·⁆ = 0` the derivative vanishes identically and the curve is constant.
+(`TauCeti.Lie.hasDerivAt_linearMap_apply_tangentAd_mulInvariantExp_smul`). If the one-parameter
+subgroup of `ξ` fixes `ν` the curve is constant, and its derivative at `0` is `ν ⁅ξ, η⁆`;
+conversely, if `ν ⁅ξ, ·⁆ = 0` the derivative vanishes identically and the curve is constant.
 
 Covectors given by an invariant form have centralizers as stabilizers. Let `B` be a bilinear form
 on `𝔤` invariant under the adjoint action (`TauCeti.Representation.IsInvariantForm`), with trivial
@@ -108,6 +108,8 @@ of `T`.
 * `TauCeti.Lie.forall_adjointContinuousLinearMap_mem_range_ad`,
   `TauCeti.Lie.finrank_add_finrank_range_ad`: for an invariant form `B` with trivial left radical,
   `G_(B p)` preserves the image `⁅p, 𝔤⁆` of `ad p`, and `dim G_(B p) + dim ⁅p, 𝔤⁆ = dim G`.
+  `TauCeti.Lie.rangeAdSubrepresentation` records `⁅p, 𝔤⁆` as a subrepresentation of the adjoint
+  representation of any subgroup of `G_(B p)`.
 
 ## References
 
@@ -228,35 +230,25 @@ theorem mulInvariantExp_smul_mem_stabilizer_coadjointRepresentation_iff
     {ξ : GroupLieAlgebra I G} :
     (∀ t : ℝ, mulInvariantExp (I := I) (t • ξ) ∈ (coadjointRepresentation ℝ I G).stabilizer ν) ↔
       ξ ∈ lieAnnihilator ℝ (GroupLieAlgebra I G) ν := by
-  -- `ν` as a continuous functional on the model space `E`, to which `GroupLieAlgebra I G` reduces
-  -- definitionally; the normed derivative API below is stated on `E`.
-  let φ : E →L[ℝ] ℝ := LinearMap.toContinuousLinearMap (show E →ₗ[ℝ] ℝ from ν)
-  -- The curve `t ↦ ν (Ad_{exp (t ξ)} η)` read through `φ`.
+  -- The curve `t ↦ ν (Ad_{exp (t ξ)} η)`.
   let f : GroupLieAlgebra I G → ℝ → ℝ := fun η t ↦
-    φ (show E from tangentAd (I := I) (mulInvariantExp (I := I) (G := G) (t • ξ)) η)
+    ν (tangentAd (I := I) (mulInvariantExp (I := I) (G := G) (t • ξ)) η)
   have hf (η : GroupLieAlgebra I G) (t : ℝ) :
       f η t = ν (adjointContinuousLinearMap (I := I) (mulInvariantExp (I := I) (t • ξ)) η) := by
-    simp only [f, φ, tangentAd_apply]
-    -- `φ` is `ν` read on the model space `E`; the two applications agree definitionally.
-    rfl
+    simp only [f, tangentAd_apply]
   simp only [mem_stabilizer_coadjointRepresentation_iff, mem_lieAnnihilator, LinearMap.ext_iff,
     Module.Dual.lie_apply, LinearMap.zero_apply, neg_eq_zero, ← hf]
   constructor
   · -- If the curve is constant, its derivative `ν ⁅ξ, η⁆` at `0` vanishes.
     intro h η
-    have hderiv : HasDerivAt (f η) (ν ⁅ξ, η⁆) 0 :=
-      φ.hasFDerivAt.comp_hasDerivAt 0
-        (hasDerivAt_tangentAd_mulInvariantExp_smul_apply_zero (I := I) (G := G) ξ η)
-    have hconst : f η = fun _ ↦ ν η := funext fun t ↦ h t η
-    rw [hconst] at hderiv
+    have hderiv : HasDerivAt (fun _ : ℝ ↦ ν η) (ν ⁅ξ, η⁆) 0 :=
+      (hasDerivAt_linearMap_apply_tangentAd_mulInvariantExp_smul_zero ν ξ η).congr_of_eventuallyEq
+        (.of_forall fun t ↦ (h t η).symm)
     exact hderiv.unique (hasDerivAt_const 0 (ν η))
   · -- If `ν ⁅ξ, ·⁆ = 0`, the derivative `ν ⁅ξ, Ad_{exp (s ξ)} η⁆` vanishes at every time `s`.
     intro h t η
-    have hderiv (s : ℝ) : HasDerivAt (f η) 0 s := by
-      have hs := φ.hasFDerivAt.comp_hasDerivAt s
-        (hasDerivAt_tangentAd_mulInvariantExp_smul_apply (I := I) (G := G) ξ η s)
-      refine hs.congr_deriv ?_
-      exact h _
+    have hderiv (s : ℝ) : HasDerivAt (f η) 0 s :=
+      (hasDerivAt_linearMap_apply_tangentAd_mulInvariantExp_smul ν ξ η s).congr_deriv (h _)
     have hconst := is_const_of_deriv_eq_zero (fun s ↦ (hderiv s).differentiableAt)
       (fun s ↦ (hderiv s).deriv) t 0
     rw [hconst, hf, zero_smul, mulInvariantExp_zero, adjointContinuousLinearMap_one,
@@ -408,6 +400,39 @@ theorem forall_adjointContinuousLinearMap_mem_range_ad
   rw [stabilizer_coadjointRepresentation_eq_stabilizer_adjointRepresentation hB hsep]
   exact fun _ hg _ hZ ↦ adjointContinuousLinearMap_mem_range_ad hg hZ
 
+/-- For an `Ad`-invariant form `B` with trivial left radical, the image `⁅p, 𝔤⁆` of `ad p` as a
+subrepresentation of the adjoint representation of a subgroup `K` of `G_(B p)`. -/
+def rangeAdSubrepresentation (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B)
+    (hsep : B.SeparatingLeft) (p : GroupLieAlgebra I G) {K : Subgroup G}
+    (hK : K ≤ (coadjointRepresentation ℝ I G).stabilizer (B p)) :
+    Subrepresentation ((adjointRepresentation ℝ I G).comp K.subtype) where
+  toSubmodule := LinearMap.range (LieAlgebra.ad ℝ (GroupLieAlgebra I G) p)
+  apply_mem_toSubmodule g _ hv := by
+    rw [MonoidHom.comp_apply, Subgroup.coe_subtype, adjointRepresentation_apply]
+    exact forall_adjointContinuousLinearMap_mem_range_ad hB hsep p g (hK g.property) _ hv
+
+omit [T2Space G] in
+/-- The underlying submodule of `TauCeti.Lie.rangeAdSubrepresentation` is `⁅p, 𝔤⁆`. -/
+@[simp]
+theorem toSubmodule_rangeAdSubrepresentation
+    (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B)
+    (hsep : B.SeparatingLeft) (p : GroupLieAlgebra I G) {K : Subgroup G}
+    (hK : K ≤ (coadjointRepresentation ℝ I G).stabilizer (B p)) :
+    (rangeAdSubrepresentation hB hsep p hK).toSubmodule =
+      LinearMap.range (LieAlgebra.ad ℝ (GroupLieAlgebra I G) p) :=
+  (rfl)
+
+omit [T2Space G] in
+/-- Membership in `TauCeti.Lie.rangeAdSubrepresentation` is membership in `⁅p, 𝔤⁆`. -/
+@[simp]
+theorem mem_rangeAdSubrepresentation_iff
+    {hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B}
+    {hsep : B.SeparatingLeft} {p : GroupLieAlgebra I G} {K : Subgroup G}
+    {hK : K ≤ (coadjointRepresentation ℝ I G).stabilizer (B p)} {ξ : GroupLieAlgebra I G} :
+    ξ ∈ rangeAdSubrepresentation hB hsep p hK ↔
+      ξ ∈ LinearMap.range (LieAlgebra.ad ℝ (GroupLieAlgebra I G) p) := by
+  rw [← Subrepresentation.mem_toSubmodule, toSubmodule_rangeAdSubrepresentation]
+
 omit [T2Space G] in
 /-- **The dimension of the stabilizer of `B p`.** For an `Ad`-invariant form `B` with trivial left
 radical and `p ∈ 𝔤`, the Lie algebra of the coadjoint stabilizer `G_p` of `B p` is the centralizer
@@ -431,10 +456,8 @@ theorem finrank_add_finrank_range_ad
   have hker : (lieAnnihilator ℝ (GroupLieAlgebra I G) (B p)).toSubmodule =
       LinearMap.ker (LieAlgebra.ad ℝ (GroupLieAlgebra I G) p) := by
     rw [lieAnnihilator_bilinForm_apply_eq_of_lieInvariant
-      (lieInvariant_of_isInvariantForm_adjointRepresentation hB) hsep]
-    ext ξ
-    rw [LieSubalgebra.mem_toSubmodule, mem_lieAnnihilator, LinearMap.mem_ker, LieAlgebra.ad_apply,
-      ← lie_skew, neg_eq_zero]
+      (lieInvariant_of_isInvariantForm_adjointRepresentation hB) hsep,
+      toSubmodule_lieAnnihilator_eq_ker_ad]
   rw [finrank_tangentSpace (I := 𝓘(ℝ, F)) (1 : (coadjointRepresentation ℝ I G).stabilizer (B p)),
     hker] at hF
   rw [← hF, add_comm, LinearMap.finrank_range_add_finrank_ker]

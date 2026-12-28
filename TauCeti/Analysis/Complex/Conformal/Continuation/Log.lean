@@ -22,7 +22,8 @@ whose terminal germ at `r` is shifted by `2 * π * I`.
   of the logarithm avoids zero.
 * `TauCeti.exists_isAnalyticContinuationAlong_log_circleMap`: existence of an analytic continuation
   of `Complex.log` along one positive turn of `circleMap 0 r`, starting at `Complex.log`
-  and ending at `fun z => Complex.log z + 2 * π * I`.
+  and ending at `fun z => Complex.log z + 2 * π * I`, with the local identity
+  `exp ∘ f t = id` along the circle.
 
 ## References
 
@@ -79,7 +80,8 @@ theorem exists_isAnalyticContinuationAlong_log_circleMap {r : ℝ} (hr : 0 < r) 
     ∃ f : I → ℂ → ℂ,
       IsAnalyticContinuationAlong f (fun t => circleMap 0 r (2 * Real.pi * t)) univ ∧
       f 0 = Complex.log ∧
-      ∀ z, f 1 z = Complex.log z + 2 * Real.pi * Complex.I := by
+      (∀ z, f 1 z = Complex.log z + 2 * Real.pi * Complex.I) ∧
+      ∀ t, (Complex.exp ∘ f t) =ᶠ[𝓝 (circleMap 0 r (2 * Real.pi * t))] id := by
   have hrot : ∀ t : I, circleMap 0 r (2 * Real.pi * t) *
       Complex.exp (-(2 * Real.pi * Complex.I * (t : ℂ))) = (r : ℂ) := fun t => by
     rw [circleMap_zero]
@@ -91,7 +93,9 @@ theorem exists_isAnalyticContinuationAlong_log_circleMap {r : ℝ} (hr : 0 < r) 
     Complex.mem_slitPlane_iff.mpr (Or.inl (by simpa using hr))
   refine ⟨logCircleCont, ⟨(by fun_prop : Continuous fun t : I =>
       circleMap 0 r (2 * Real.pi * t)).continuousOn, fun t _ => ?_, fun t _ => ?_⟩,
-    logCircleCont_zero, logCircleCont_one⟩
+    logCircleCont_zero, logCircleCont_one,
+    fun t => (eventually_ne_nhds (circleMap_ne_center hr.ne')).mono fun z hz =>
+      exp_logCircleCont t hz⟩
   · have hval : circleMap 0 r (2 * Real.pi * t) *
         Complex.exp (-(2 * Real.pi * Complex.I * (t : ℂ))) ∈ Complex.slitPlane :=
       (hrot t).symm ▸ hr_slit

@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Order.Ring.Abs
 public import Mathlib.Data.Rat.Lemmas
 public import Mathlib.Data.Set.Insert
+public import Mathlib.Order.Bounds.Defs
+import Mathlib.Algebra.Order.Archimedean.Basic
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.NormNum.IsSquare
 
@@ -20,7 +22,8 @@ counterpart to Mathlib's `Rat.add_intCast_den`), and the height-one characteriza
 `Rat.abs_num_le_one_and_den_le_one_iff`, and the integrality criterion
 `Rat.intCast_div_intCast_mem_range_iff`. It also records that the sum of two denominators is
 positive in `ℚ` (`Rat.den_add_den_pos`), the nonvanishing used when two fractions are combined over
-the sum of their denominators, and that `2` is not a square in `ℚ` (`Rat.not_isSquare_two`).
+the sum of their denominators, that `2` is not a square in `ℚ` (`Rat.not_isSquare_two`), and that
+`{x : ℚ | x ^ 2 < 2}` has no least upper bound (`Rat.not_isLUB_setOf_sq_lt_two`).
 -/
 
 public section
@@ -56,5 +59,17 @@ theorem den_add_den_pos (x y : ℚ) : (0 : ℚ) < (x.den : ℚ) + y.den :=
 
 /-- The rational number `2` is not a square. -/
 theorem not_isSquare_two : ¬ IsSquare (2 : ℚ) := by norm_num
+
+/-- The set of rational numbers `x` with `x ^ 2 < 2` has no least upper bound in `ℚ`. -/
+theorem not_isLUB_setOf_sq_lt_two (s : ℚ) : ¬ IsLUB {x : ℚ | x ^ 2 < 2} s := by
+  intro hs
+  have hs0 : 0 ≤ s := hs.1 (by norm_num : (0 : ℚ) ^ 2 < 2)
+  rcases lt_trichotomy (s ^ 2) 2 with h | h | h
+  · obtain ⟨q, hq, hsq, hq2⟩ := exists_rat_pow_btwn two_ne_zero h two_pos
+    exact (lt_of_pow_lt_pow_left₀ 2 hq.le (by simpa using hsq)).not_ge (hs.1 (by simpa using hq2))
+  · exact not_isSquare_two ⟨s, by rw [← sq, h]⟩
+  · obtain ⟨q, hq, h2q, hqs⟩ := exists_rat_pow_btwn two_ne_zero h (two_pos.trans h)
+    refine (lt_of_pow_lt_pow_left₀ 2 hs0 (by simpa using hqs)).not_ge (hs.2 fun x hx => ?_)
+    exact (lt_of_pow_lt_pow_left₀ 2 hq.le (hx.trans (by simpa using h2q))).le
 
 end Rat

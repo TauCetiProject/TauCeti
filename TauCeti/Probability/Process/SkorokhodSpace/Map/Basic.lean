@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Process.SkorokhodSpace.Topology
 import TauCeti.Probability.Process.SkorokhodSpace.Convergence
+import TauCeti.Probability.Process.SkorokhodSpace.Evaluation
 import TauCeti.Topology.Order.Cadlag
 import TauCeti.Topology.Order.Cadlag.Jumps
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
@@ -16,7 +17,8 @@ import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 
 For a map `f : E → F` of the state spaces, `TauCeti.Cadlag.map f x` is the path `t ↦ f (x t)`. It is
 càdlàg when `f` is continuous; for other `f` the composition may fail to be càdlàg, and `map f x` is
-then the constant path at `f (x 0)`.
+then the constant path at `f (x 0)`. The coordinates of a path in a product are its images under the
+two projections (`TauCeti.Cadlag.prodMk_map_fst_map_snd`).
 
 For the J1 topologies, `TauCeti.Cadlag.map f` inherits the topological properties of `f`: it is
 continuous when `f` is (`Continuous.cadlagMap`), and it is inducing, an embedding or a closed
@@ -69,6 +71,14 @@ theorem map_eq_ofFun (f : E → F) (x : Cadlag E) : map f x = ofFun (f ∘ x) :=
 theorem map_apply (x : Cadlag E) (hf : Continuous f) (t : ℝ≥0) : map f x t = f (x t) := by
   rw [coe_map x hf, comp_apply]
 
+/-- For continuous `g` and `h`, the path `(g * h) ∘ x` is the product of the paths `g ∘ x` and
+`h ∘ x`. -/
+@[to_additive /-- For continuous `g` and `h`, the path `(g + h) ∘ x` is the sum of the paths `g ∘ x`
+and `h ∘ x`. -/]
+theorem coe_map_mul [Mul F] [ContinuousMul F] {g h : E → F} (x : Cadlag E) (hg : Continuous g)
+    (hh : Continuous h) : ⇑(map (g * h) x) = map g x * map h x := by
+  rw [coe_map x (hg.mul hh), coe_map x hg, coe_map x hh, Pi.mul_comp]
+
 /-- Composing with the identity does not change a path. -/
 @[simp] theorem map_id (x : Cadlag E) : map id x = x := by
   rw [map_eq_ofFun, id_comp, ofFun_coe]
@@ -87,6 +97,19 @@ not be continuous. -/
 theorem map_map (x : Cadlag E) (g : F → G) (hf : Continuous f) :
     map g (map f x) = map (g ∘ f) x := by
   rw [map_eq_ofFun, coe_map x hf, map_eq_ofFun, comp_assoc]
+
+/-- The first coordinate of the path `prodMk x y` is `x`. -/
+@[simp] theorem map_fst_prodMk (x : Cadlag E) (y : Cadlag F) : map Prod.fst (prodMk x y) = x :=
+  ext fun t ↦ by rw [map_apply _ continuous_fst, prodMk_apply]
+
+/-- The second coordinate of the path `prodMk x y` is `y`. -/
+@[simp] theorem map_snd_prodMk (x : Cadlag E) (y : Cadlag F) : map Prod.snd (prodMk x y) = y :=
+  ext fun t ↦ by rw [map_apply _ continuous_snd, prodMk_apply]
+
+/-- A path in a product is the pair of its coordinates. -/
+@[simp] theorem prodMk_map_fst_map_snd (z : Cadlag (E × F)) :
+    prodMk (map Prod.fst z) (map Prod.snd z) = z :=
+  ext fun t ↦ by rw [prodMk_apply, map_apply _ continuous_fst, map_apply _ continuous_snd]
 
 /-- Composition with an injective continuous map is injective on paths. -/
 theorem _root_.Function.Injective.cadlagMap (hf : Injective f) (hc : Continuous f) :
@@ -140,15 +163,10 @@ theorem _root_.Topology.IsEmbedding.cadlagMap (hf : IsEmbedding f) : IsEmbedding
 paths with values in a closed set has its values in that set. -/
 theorem _root_.Topology.IsClosedEmbedding.cadlagMap (hf : IsClosedEmbedding f) :
     IsClosedEmbedding (map f) := by
-  refine ⟨hf.isEmbedding.cadlagMap, isClosed_iff_forall_filter.2 fun y l _ hl hy ↦ ?_⟩
-  -- After time changes, the values of the paths converge at every time.
-  obtain ⟨r, -, hr⟩ := tendsto_iff_exists_orderIso_tendstoLocallyUniformly.1 (tendsto_id'.2 hy)
-  have hmem (t : ℝ≥0) : y t ∈ range f := by
-    refine hf.isClosed_range.mem_of_tendsto
-      (hr.tendstoLocallyUniformlyOn.tendsto_at (mem_univ t)) ?_
-    filter_upwards [le_principal_iff.1 hl]
-    rintro _ ⟨x, rfl⟩
-    exact ⟨x (r _ t), (map_apply x hf.continuous _).symm⟩
+  refine ⟨hf.isEmbedding.cadlagMap, isClosed_of_closure_subset fun y hy ↦ ?_⟩
+  have hmem : ∀ t, y t ∈ range f :=
+    closure_minimal (range_subset_iff.2 fun x t ↦ ⟨x t, (map_apply x hf.continuous t).symm⟩)
+      hf.isClosed_range.cadlag_setOf_forall_apply_mem hy
   choose x hx using hmem
   have hfx : f ∘ x = y := funext hx
   have hxc : IsCadlag x := (hf.isInducing.isCadlag_comp_iff hf.isClosed_range).1 (hfx ▸ y.isCadlag)
