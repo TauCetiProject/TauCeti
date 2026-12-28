@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Orthonormal
+import TauCeti.Algebra.Ring.Parity
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Expansion
 import TauCeti.Analysis.InnerProductSpace.Parseval
@@ -46,8 +47,8 @@ variable {𝕜 : Type*} [RCLike 𝕜] {a : ℤ → 𝕜}
 /-- Reflecting the index about an odd number changes the sign of `(-1) ^ n`. -/
 private theorem neg_one_zpow_reflect (k n : ℤ) :
     (-1 : 𝕜) ^ (1 - 2 * k - n) = -(-1) ^ n := by
-  rw [zpow_sub₀ (by simp), zpow_sub₀ (by simp), zpow_mul]
-  rcases Int.even_or_odd n with hn | hn <;> simp [hn.neg_one_zpow]
+  rw [neg_one_zpow_eq_of_even_sub (b := n + 1) ⟨-k - n, by ring⟩, zpow_add_one₀ (by simp),
+    mul_neg_one]
 
 /-- The mirrored filter has the correlations of `a`. -/
 private theorem hasSum_mirror_mul_mirror {k l : ℤ} {s : 𝕜}
@@ -55,15 +56,14 @@ private theorem hasSum_mirror_mul_mirror {k l : ℤ} {s : 𝕜}
     HasSum (fun n : ℤ ↦ conj ((-1) ^ (n - 2 * k) * conj (a (1 - (n - 2 * k)))) *
       ((-1) ^ (n - 2 * l) * conj (a (1 - (n - 2 * l))))) s := by
   refine ((Equiv.subLeft (1 + 2 * k + 2 * l)).hasSum_iff.2 h).congr_fun fun n ↦ ?_
-  have h2 (m : ℤ) : ((-1 : 𝕜) ^ (n - 2 * m)) = (-1) ^ n := by
-    rw [zpow_sub₀ (by simp), zpow_mul]; simp
-  have h3 : ((-1 : 𝕜) ^ n) * (-1) ^ n = 1 := by
-    rw [← mul_zpow]; simp
+  have h2 (m : ℤ) : ((-1 : 𝕜) ^ (n - 2 * m)) = (-1) ^ n :=
+    neg_one_zpow_eq_of_even_sub ⟨-m, by ring⟩
   simp only [Function.comp_apply, Equiv.subLeft_apply, h2, map_mul, map_zpow₀, map_neg, map_one,
     RCLike.conj_conj]
   rw [show 1 + 2 * k + 2 * l - n - 2 * k = 1 - (n - 2 * l) by ring,
     show 1 + 2 * k + 2 * l - n - 2 * l = 1 - (n - 2 * k) by ring]
-  linear_combination (conj (a (1 - (n - 2 * l))) * a (1 - (n - 2 * k))) * h3
+  linear_combination (conj (a (1 - (n - 2 * l))) * a (1 - (n - 2 * k))) *
+    neg_one_zpow_mul_neg_one_zpow (β := 𝕜) n
 
 /-- The even shifts of `a` and of the mirrored filter are orthogonal: the reflection
 `n ↦ 1 + 2k + 2l - n` changes the sign of the terms. -/
