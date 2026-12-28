@@ -24,7 +24,8 @@ real inner product space of finite dimension `d`, where `d ≤ p < ∞`; the cri
 be continuous, so this is how identities proved for smooth gauge transformations pass to the
 critical class. In this way the right Maurer–Cartan form `O;v = (∂ᵥO) O⁻¹` is shown to take values
 in the Lie algebra of `G` almost everywhere, for every `p ≥ d`
-(`ClosedSubgroup.MemWkpLoc.ae_rightMaurerCartan_mem_matrixLieAlgebra`).
+(`ClosedSubgroup.MemWkpLoc.ae_rightMaurerCartan_mem_matrixLieAlgebra`), and so does the left form
+`O⁻¹ ∂ᵥO` (`ClosedSubgroup.MemWkpLoc.ae_leftMaurerCartan_mem_matrixLieAlgebra`).
 
 The approximations are `π_G ∘ (φ_δ ⋆ O)`, with `π_G` the nearest-point retraction onto `G`
 (`ClosedSubgroup.matrixNearestPoint`), which is smooth on a neighbourhood of `G`
@@ -86,7 +87,8 @@ theorem MemWkpLoc.exists_seq_contDiffOn_tendsto (h : G.MemWkpLoc 1 p Ω O μ)
 
 /-- **The Maurer–Cartan form is `𝔤`-valued.** For `p ≥ d`, let `O ∈ G^{1,p}_loc(Ω)` have weak
 derivative `D`. For almost every `x ∈ Ω`, the matrices `O;v = (D x v) (O x)⁻¹` lie in the Lie
-algebra of `G`. -/
+algebra of `G`. For `O ∈ G^{k,d/k}_loc(Ω)` with `1 ≤ k ≤ d`, apply this with `p = d` to
+`ClosedSubgroup.MemWkpLoc.memWkpLoc_one_finrank`. -/
 theorem MemWkpLoc.ae_rightMaurerCartan_mem_matrixLieAlgebra (h : G.MemWkpLoc 1 p Ω O μ)
     (hdp : (finrank ℝ E : ℝ≥0∞) ≤ p) {D} (hD : TauCeti.HasWeakFDerivOn μ Ω O D) :
     ∀ᵐ x ∂μ.restrict Ω, ∀ v, D x v * (O x)⁻¹ ∈ G.matrixLieAlgebra := by
@@ -126,5 +128,20 @@ theorem MemWkpLoc.ae_rightMaurerCartan_mem_matrixLieAlgebra (h : G.MemWkpLoc 1 p
       (eventually_of_mem ((U y).isOpen.mem_nhds hxy) (hG (a (b j)))) v
     rwa [TauCeti.rightMaurerCartan_apply, ← hgx, Unitary.ringInverse_coe, hgx] at h
   rwa [hfx]
+
+/-- **The left Maurer–Cartan form is `𝔤`-valued.** For `p ≥ d`, let `O ∈ G^{1,p}_loc(Ω)` have weak
+derivative `D`. For almost every `x ∈ Ω`, the matrices `(O x)⁻¹ (D x v)` lie in the Lie algebra of
+`G`. For `O ∈ G^{k,d/k}_loc(Ω)` with `1 ≤ k ≤ d`, apply this with `p = d` to
+`ClosedSubgroup.MemWkpLoc.memWkpLoc_one_finrank`. -/
+theorem MemWkpLoc.ae_leftMaurerCartan_mem_matrixLieAlgebra (h : G.MemWkpLoc 1 p Ω O μ)
+    (hdp : (finrank ℝ E : ℝ≥0∞) ≤ p) {D} (hD : TauCeti.HasWeakFDerivOn μ Ω O D) :
+    ∀ᵐ x ∂μ.restrict Ω, ∀ v, (O x)⁻¹ * D x v ∈ G.matrixLieAlgebra := by
+  filter_upwards [h.ae_rightMaurerCartan_mem_matrixLieAlgebra hdp hD, h.ae_mem]
+    with x hx ⟨g, hg, hgx⟩ v
+  -- `O⁻¹ ∂ᵥO = Ad(O⁻¹) ((∂ᵥO) O⁻¹)`.
+  have hv := G.mul_mul_star_mem_matrixLieAlgebra (inv_mem hg) (hx v)
+  rw [← hgx, Matrix.UnitaryGroup.coe_nonsing_inv] at hv ⊢
+  simpa only [Matrix.UnitaryGroup.inv_val, star_star, Matrix.mul_assoc,
+    Matrix.UnitaryGroup.star_mul_self, Matrix.mul_one] using hv
 
 end ClosedSubgroup

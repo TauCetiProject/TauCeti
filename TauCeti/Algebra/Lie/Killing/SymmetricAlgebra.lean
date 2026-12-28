@@ -37,6 +37,7 @@ assumed here is alternating, so the sum vanishes in `S²(L)`.
 
 * `TauCeti.killingSymmetricEquiv`: the algebra equivalence `S(L) ≃ S(L*)` induced by the Killing
   duality `TauCeti.killingDuality : L ≃ L*` of `TauCeti/Algebra/Lie/Killing/Duality.lean`.
+* `TauCeti.killingLieInvariantsEquiv`: its restriction to the invariants, `S(L)^L ≃ S(L*)^L`.
 * `TauCeti.symmetricCasimir`: the quadratic Casimir tensor `∑ᵢ xᵢ yᵢ ∈ S(L)`.
 
 ## Main results
@@ -127,6 +128,29 @@ theorem map_killingSymmetricEquiv_lieInvariants :
         (killingSymmetricEquiv K L : SymmetricAlgebra K L →ₐ[K] SymmetricAlgebra K (Dual K L)) =
       lieInvariants K L (Dual K L) := by
   rw [killingSymmetricEquiv, ← (killingDuality K L).map_lieInvariants, ← mapEquiv_toAlgHom]
+
+/-- **The Killing equivalence on invariants**: the isomorphism from `S(L)^L` to the invariant
+polynomial functions `S(L*)^L`, the restriction of `TauCeti.killingSymmetricEquiv`. -/
+noncomputable def killingLieInvariantsEquiv :
+    lieInvariants K L L ≃ₐ[K] lieInvariants K L (Dual K L) :=
+  (killingDuality K L).lieInvariantsEquiv
+
+/-- `TauCeti.killingLieInvariantsEquiv` is the restriction of `TauCeti.killingSymmetricEquiv`. -/
+@[simp]
+theorem coe_killingLieInvariantsEquiv_apply (p : lieInvariants K L L) :
+    (killingLieInvariantsEquiv K L p : SymmetricAlgebra K (Dual K L)) =
+      killingSymmetricEquiv K L p := by
+  rw [killingLieInvariantsEquiv, LieModuleEquiv.coe_lieInvariantsEquiv_apply,
+    killingSymmetricEquiv, mapEquiv_apply]
+
+/-- The inverse of `TauCeti.killingLieInvariantsEquiv` is the restriction of the inverse of
+`TauCeti.killingSymmetricEquiv`. -/
+@[simp]
+theorem coe_killingLieInvariantsEquiv_symm_apply (q : lieInvariants K L (Dual K L)) :
+    ((killingLieInvariantsEquiv K L).symm q : SymmetricAlgebra K L) =
+      (killingSymmetricEquiv K L).symm q := by
+  rw [killingLieInvariantsEquiv, LieModuleEquiv.coe_lieInvariantsEquiv_symm_apply,
+    killingSymmetricEquiv]
 
 /-! ### The quadratic symmetric Casimir -/
 

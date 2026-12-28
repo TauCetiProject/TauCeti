@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Sites.SheafHom
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Basic
 
 /-!
@@ -56,12 +57,11 @@ homotopies between any two of them, such that the homotopies add up. The map ove
 natural family of maps `P(V) ⟶ Q(V)` for the objects `V` with a map to `U i`. -/
 structure CechLocalHom (U : ι → C) (P Q : Cᵒᵖ ⥤ HomologicalComplex A c) where
   /-- The map over the member `U i`. -/
-  app (i : ι) {V : C} (x : V ⟶ U i) : P.obj (op V) ⟶ Q.obj (op V)
-  /-- The map over `U i` is natural. -/
-  map_app (i : ι) {V W : C} (g : W ⟶ V) (x : V ⟶ U i) :
-    P.map g.op ≫ app i (g ≫ x) = app i x ≫ Q.map g.op
+  localMap (i : ι) : (presheafHom P Q).obj (op (U i))
   /-- The homotopy between the maps over `U j` and over `U i`. -/
-  homotopy (i j : ι) {V : C} (x : V ⟶ U i) (y : V ⟶ U j) : Homotopy (app j y) (app i x)
+  homotopy (i j : ι) {V : C} (x : V ⟶ U i) (y : V ⟶ U j) :
+      Homotopy (C := P.obj (op V)) (D := Q.obj (op V))
+        ((localMap j).app (op (Over.mk y))) ((localMap i).app (op (Over.mk x)))
   /-- The homotopies are natural. -/
   map_homotopy (i j : ι) {V W : C} (g : W ⟶ V) (x : V ⟶ U i) (y : V ⟶ U j) (q q' : I) :
     (P.map g.op).f q ≫ (homotopy i j (g ≫ x) (g ≫ y)).hom q q' =
@@ -73,6 +73,13 @@ structure CechLocalHom (U : ι → C) (P Q : Cᵒᵖ ⥤ HomologicalComplex A c)
 namespace CechLocalHom
 
 variable {U : ι → C} {P Q : Cᵒᵖ ⥤ HomologicalComplex A c}
+
+/-- Local maps commute with restriction to smaller objects over the same member. -/
+theorem map_app (D : CechLocalHom U P Q) (i : ι) {V W : C} (g : W ⟶ V) (x : V ⟶ U i) :
+    P.map g.op ≫ (D.localMap i).app (op (Over.mk (g ≫ x))) =
+      (D.localMap i).app (op (Over.mk x)) ≫ Q.map g.op :=
+  (D.localMap i).naturality (Over.homMk g rfl :
+    Over.mk (g ≫ x) ⟶ Over.mk x).op
 
 /-- The homotopy between a local map and itself is zero. -/
 @[simp]
@@ -88,8 +95,7 @@ theorem homotopy_hom_swap (D : CechLocalHom U P Q) (i j : ι) {V : C} (x : V ⟶
 variable (U) in
 /-- A map of presheaves of complexes, as a family of local maps with zero homotopies. -/
 def ofHom (α : P ⟶ Q) : CechLocalHom U P Q where
-  app _ _ _ := α.app _
-  map_app _ _ _ g _ := α.naturality g.op
+  localMap i := Functor.whiskerLeft (Over.forget (U i)).op α
   homotopy _ _ _ _ _ := Homotopy.refl _
   map_homotopy _ _ _ _ _ _ _ _ _ := by simp
   homotopy_add _ _ _ _ _ _ _ _ _ := by simp
@@ -97,7 +103,7 @@ def ofHom (α : P ⟶ Q) : CechLocalHom U P Q where
 /-- The local maps of `CechLocalHom.ofHom α` are the components of `α`. -/
 @[simp]
 theorem ofHom_app (α : P ⟶ Q) (i : ι) {V : C} (x : V ⟶ U i) :
-    (ofHom U α).app i x = α.app (op V) :=
+    ((ofHom U α).localMap i).app (op (Over.mk x)) = α.app (op V) :=
   (rfl)
 
 /-- The homotopies of `CechLocalHom.ofHom α` are zero. -/
@@ -112,14 +118,16 @@ variable [HasFiniteProducts C] [HasProducts.{w} (HomologicalComplex A c)] (D : C
 first member `U (a 0)`. -/
 def column (n : ℕ) :
     ((cechComplexFunctor U).obj P).X n ⟶ ((cechComplexFunctor U).obj Q).X n :=
-  (cechXIso U P n).hom ≫ Limits.Pi.map (fun a ↦ D.app (a 0) (Pi.π (fun j ↦ U (a j)) 0)) ≫
+  (cechXIso U P n).hom ≫ Limits.Pi.map (fun a ↦
+    (D.localMap (a 0)).app (op (Over.mk (Pi.π (fun j ↦ U (a j)) 0)))) ≫
     (cechXIso U Q n).inv
 
 /-- The factors of `CechLocalHom.column`. -/
 @[reassoc (attr := simp)]
 theorem column_π (n : ℕ) (a : Fin (n + 1) → ι) :
     D.column n ≫ (cechXIso U Q n).hom ≫ Pi.π _ a =
-      (cechXIso U P n).hom ≫ Pi.π _ a ≫ D.app (a 0) (Pi.π (fun j ↦ U (a j)) 0) := by
+      (cechXIso U P n).hom ≫ Pi.π _ a ≫
+        (D.localMap (a 0)).app (op (Over.mk (Pi.π (fun j ↦ U (a j)) 0))) := by
   simp [column]
 
 /-- For a map of presheaves of complexes, the maps of columns are the components of the induced map
@@ -129,7 +137,8 @@ theorem column_ofHom (α : P ⟶ Q) (n : ℕ) :
     (ofHom U α).column n = ((cechComplexFunctor U).map α).f n := by
   rw [← cancel_mono (cechXIso U Q n).hom]
   refine Pi.hom_ext _ _ fun a ↦ ?_
-  simp [cechComplexFunctor_map_f_comp_cechXIso_hom_π]
+  simp only [Category.assoc, column_π, cechComplexFunctor_map_f_comp_cechXIso_hom_π]
+  rfl
 
 end CechLocalHom
 

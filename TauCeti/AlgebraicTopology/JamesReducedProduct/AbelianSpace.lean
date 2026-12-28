@@ -55,7 +55,7 @@ variable {X : Type u} [TopologicalSpace X] {x₀ : X} [PathConnectedSpace X]
 /-- **The James reduced product of a path-connected space is an abelian space.** -/
 instance instIsAbelianSpace : IsAbelianSpace (JamesReducedProduct X x₀) :=
   .of_forall_continuous_map₂ mul_one one_mul fun _ f g ↦
-    JamesReducedProduct.continuous_mul f.continuous g.continuous
+    f.continuous.mul_of_kContinuousMul g.continuous
 
 /-- **The James map is a weak homotopy equivalence exactly when it is an integral homology
 isomorphism**, for a path-connected space `X`. The integers are read through a ring `k ≃+* ℤ` in the
