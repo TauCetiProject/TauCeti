@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.PrescribedAction
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.W1p
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.EnergyBound
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.SobolevConvergence
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
@@ -18,14 +19,16 @@ compact subset `B` of a symplectic vector space, whose loops along the three end
 nondegenerate orbits. Two of them, `u` and `v`, converge exponentially to the same orbits, so their
 difference and its derivative lie in `Lᵖ(S)` for every `1 ≤ p < ∞`
 (`TauCeti.SymplecticForm.memLp_orthonormalJet_sub_of_mem_floerPairsOfPants`). If pairs of pants
-`u_n` with the same energy bound converge to `v` pointwise on `S`, their differences from `v` tend
-to zero in this norm
-(`TauCeti.SymplecticForm.tendsto_eLpNorm_orthonormalJet_sub_of_forall_tendsto`). So for sequences of
-these maps pointwise convergence already implies convergence in the Sobolev space `W^{1,p}`, in
-which the implicit function theorem is applied.
+`u_n` with the same actions at the ends converge to `v` pointwise on `S`, their differences from `v`
+tend to zero in this norm
+(`TauCeti.SymplecticForm.tendsto_eLpNorm_orthonormalJet_sub_of_mem_floerPairsOfPants`). So for
+sequences of these maps pointwise convergence already implies convergence in the Sobolev space
+`W^{1,p}`, in which the implicit function theorem is applied.
 
-The second statement combines Gromov compactness with the fact that no energy is lost at an end when
-the actions at the ends are those of the limit
+The second statement combines the uniform energy bound for given actions at the ends
+(`TauCeti.SymplecticForm.exists_forall_mem_floerPairsOfPants_of_tendsto_hamiltonianAction`) and
+Gromov compactness with the fact that no energy is lost at an end when the actions at the ends are
+those of the limit
 (`TauCeti.SymplecticForm.`
 `exists_forall_norm_le_and_tendsto_eLpNorm_orthonormalJet_sub_of_mem_floerPairsOfPants`).
 
@@ -179,10 +182,10 @@ theorem memLp_orthonormalJet_sub_of_mem_floerPairsOfPants
 /-- **Floer pairs of pants converging pointwise converge in `W^{1,p}`.** Let the data be as in
 `TauCeti.SymplecticForm.exists_add_continuousValue_mem_floerPairsOfPants`, with every `1`-periodic
 orbit in the compact set `B` of the Hamiltonians at the ends nondegenerate. Let `u_n` and `v` be
-Floer pairs of pants in `B` with the same energy bound `E` and the same actions at the ends. If
-`u_n → v` pointwise on `S = ℂ ∖ {0, 1}`, then for `1 ≤ p < ∞` the `Lᵖ` norms over `S` of the
-orthonormal jets of `u_n - v` for the cylindrical weight tend to zero. -/
-theorem tendsto_eLpNorm_orthonormalJet_sub_of_forall_tendsto
+Floer pairs of pants in `B` of finite energy, with the same actions at the ends. If `u_n → v`
+pointwise on `S = ℂ ∖ {0, 1}`, then for `1 ≤ p < ∞` the `Lᵖ` norms over `S` of the orthonormal jets
+of `u_n - v` for the cylindrical weight tend to zero. -/
+theorem tendsto_eLpNorm_orthonormalJet_sub_of_mem_floerPairsOfPants
     (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
       K w x = H q (q.endCoord w).im x • q.endAngularForm w)
     (hH : ∀ q, Periodic (H q) 1) (hB : IsCompact B)
@@ -203,13 +206,25 @@ theorem tendsto_eLpNorm_orthonormalJet_sub_of_forall_tendsto
     (hJ : ContDiffOn ℝ (⊤ : ℕ∞)
       (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
       (thricePuncturedSphereReal ×ˢ univ))
-    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hpt : p ≠ ∞) {E : ℝ} (hE₀ : 0 ≤ E) {a : Puncture → ℝ}
-    {u : ℕ → ℝ × ℝ → V} {v : ℝ × ℝ → V} (hu : ∀ n, u n ∈ ω.floerPairsOfPants K J H B E a)
-    (hv : v ∈ ω.floerPairsOfPants K J H B E a)
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hpt : p ≠ ∞) {a : Puncture → ℝ}
+    {u : ℕ → ℝ × ℝ → V} {v : ℝ × ℝ → V} (hu : ∀ n, ∃ E, u n ∈ ω.floerPairsOfPants K J H B E a)
+    (hv : ∃ E, v ∈ ω.floerPairsOfPants K J H B E a)
     (huv : ∀ z ∈ thricePuncturedSphereReal, Tendsto (fun n ↦ u n z) atTop (𝓝 (v z))) :
     Tendsto (fun n ↦ eLpNorm (orthonormalJet cylindricalWeight (u n - v)) p
       (areaMeasure thricePuncturedSphereReal cylindricalWeight)) atTop (𝓝 0) := by
   have hJet := fun r ↦ forall_apply_of_forall_positiveEndChart_eq ω.Tames hJt (hJeq r)
+  -- All these maps satisfy one energy bound `E`, since they have the same actions at the ends.
+  obtain ⟨E, hE₀, hE⟩ := exists_forall_mem_floerPairsOfPants_of_tendsto_hamiltonianAction (J := J)
+    hKH hH hB hJt (hKs.of_le (by simp)) (hKt.of_le (by simp)) a
+  have hmem {w : ℝ × ℝ → V} (hw : ∃ E', w ∈ ω.floerPairsOfPants K J H B E' a) :
+      w ∈ ω.floerPairsOfPants K J H B E a := by
+    obtain ⟨E', hw⟩ := hw
+    exact hE w ((contDiffOn_of_mem_floerPairsOfPants (hKs.of_le (by simp)) (hKt.of_le (by simp))
+      hJ hw).of_le (by simp)) (mapsTo_of_mem_floerPairsOfPants hw)
+      (fun _ ↦ isComplexLinearMap_of_mem_floerPairsOfPants hw)
+      (tendsto_hamiltonianAction_of_mem_floerPairsOfPants hw)
+  replace hu (n : ℕ) := hmem (hu n)
+  replace hv := hmem hv
   refine tendsto_of_subseq_tendsto fun ns hns ↦ ?_
   -- A subsequence converges in `C¹`, locally uniformly on `S`, and its limit is `v`.
   obtain ⟨φ, b, hφ, -, v', -, -, hlim, hdlim⟩ :=

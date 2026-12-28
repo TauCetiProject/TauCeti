@@ -8,10 +8,8 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.VectorSpace.Basic
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.W1p
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Section
-import Mathlib.Topology.ContinuousMap.SecondCountableSpace
 import TauCeti.Analysis.Sobolev.Conformal.Decay
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.EnergyBound
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.VectorSpace.Convergence
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.SobolevConvergence.SameEnds
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Exhaustion
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Perturbation
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Regularity
@@ -33,8 +31,8 @@ the moduli space.
 The class of `u - w` lies in `W^{1,p}_0(S, V)` because both maps converge exponentially to the same
 orbits, and it depends continuously on `u` because pointwise convergence of pairs of pants with the
 same ends implies convergence in `W^{1,p}`
-(`TauCeti.SymplecticForm.tendsto_eLpNorm_orthonormalJet_sub_of_forall_tendsto`). Conversely, a weak
-solution `w + ξ` is an element of the moduli space
+(`TauCeti.SymplecticForm.tendsto_eLpNorm_orthonormalJet_sub_of_mem_floerPairsOfPants`). Conversely,
+a weak solution `w + ξ` is an element of the moduli space
 (`TauCeti.SymplecticForm.exists_add_continuousValue_mem_floerPairsOfPants`), and depends
 continuously on `x` by the Sobolev embedding `W^{1,p} ⊂ C⁰`.
 
@@ -59,19 +57,6 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
   {ω : SymplecticForm V} {K : ℂ → V → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → V → ℝ} {T₀ : ℝ}
   {J : ℝ × ℝ → V → AlmostComplexStructure V} {Je : Puncture → ℝ → V → AlmostComplexStructure V}
   {B : Set V}
-
-omit [FiniteDimensional ℝ V] in
-/-- The orthonormal jets for the cylindrical weight of two maps which agree on `S = ℂ ∖ {0, 1}`
-agree almost everywhere. -/
-private theorem ae_eq_orthonormalJet_of_eqOn {ξ η : ℝ × ℝ → V}
-    (h : EqOn ξ η thricePuncturedSphereReal) :
-    orthonormalJet cylindricalWeight ξ
-      =ᵐ[areaMeasure thricePuncturedSphereReal cylindricalWeight]
-        orthonormalJet cylindricalWeight η := by
-  have hS := isOpen_thricePuncturedSphereReal
-  filter_upwards [ae_areaMeasure_mem (ρ := cylindricalWeight) hS.measurableSet] with z hz
-  rw [orthonormalJet_apply, orthonormalJet_apply, h hz,
-    (eventuallyEq_of_mem (hS.mem_nhds hz) h).fderiv_eq]
 
 /-- The map `u ↦ u - w` from the moduli space to `W^{1,p}_0(S, V)` is defined and continuous, under
 the hypotheses of `TauCeti.SymplecticForm.exists_isEmbedding_floerPairOfPantsSpace`. -/
@@ -112,27 +97,21 @@ private theorem exists_continuous_ae_eq_orthonormalJet_sub
   have hsm {E : ℝ} {u : ℝ × ℝ → V} (hu : u ∈ ω.floerPairsOfPants K J H B E a) :=
     (contDiffOn_of_mem_floerPairsOfPants (hKs.of_le (by simp)) (hKt.of_le (by simp)) hJ hu).of_le
       (hle (n := 2))
-  -- All these maps satisfy the same energy bound `E`.
-  obtain ⟨E, hE₀, hE⟩ := exists_forall_mem_floerPairsOfPants_of_tendsto_hamiltonianAction (J := J)
-    hKH hH hB hJt (hKs.of_le (hle (n := 1))) (hKt.of_le (hle (n := 1))) a
   obtain ⟨E₁, hw⟩ := hw
   choose u hfu hu huy using fun f : ω.floerPairOfPantsSpace K J H B y ↦
     mem_floerPairOfPantsSpace.1 f.property
   choose E₂ hu using hu
-  have huE (f) : u f ∈ ω.floerPairsOfPants K J H B E a :=
-    hE (u f) (hsm (hu f)) (mapsTo_of_mem_floerPairsOfPants (hu f))
-      (fun _ ↦ isComplexLinearMap_of_mem_floerPairsOfPants (hu f))
-      (tendsto_hamiltonianAction_of_mem_floerPairsOfPants (hu f))
   have hj (f) := memLp_orthonormalJet_sub_of_mem_floerPairsOfPants hKH hH hB hJt hJeq hL hnd hKs hKt
     hJ hpt (hu f) hw (huy f) hwy
   refine ⟨fun f ↦ ⟨(hj f).toLp _, toLp_orthonormalJet_mem_W1p_thricePuncturedSphereReal hpt
     ((hsm (hu f)).sub (hsm hw)) (hj f)⟩, ?_, fun f v hfv ↦ (hj f).coeFn_toLp.trans
-      (ae_eq_orthonormalJet_of_eqOn fun z hz ↦ ?_)⟩
+      (ae_eq_orthonormalJet_of_eqOn hS fun z hz ↦ ?_)⟩
   · -- Pairs of pants converging locally uniformly converge in `W^{1,p}`.
     refine Continuous.subtype_mk (continuous_iff_seqContinuous.2 fun f g hfg ↦ ?_) _
     refine (Lp.tendsto_Lp_iff_tendsto_eLpNorm'' _ (fun n ↦ hj (f n)) _ (hj g)).2 ?_
-    refine (tendsto_eLpNorm_orthonormalJet_sub_of_forall_tendsto hKH hH hB hJt hJeq hL hnd hKs hKt
-      hJ hpt hE₀ (fun n ↦ huE (f n)) (huE g) fun z hz ↦ ?_).congr fun n ↦ eLpNorm_congr_ae ?_
+    refine (tendsto_eLpNorm_orthonormalJet_sub_of_mem_floerPairsOfPants hKH hH hB hJt hJeq hL hnd
+      hKs hKt hJ hpt (fun n ↦ ⟨_, hu (f n)⟩) ⟨_, hu g⟩ fun z hz ↦ ?_).congr fun n ↦
+        eLpNorm_congr_ae ?_
     · have h := ((ContinuousEvalConst.continuous_eval_const (⟨z, hz⟩ :
         thricePuncturedSphereReal)).comp continuous_subtypeVal).tendsto g |>.comp hfg
       rw [← hfu g ⟨z, hz⟩]

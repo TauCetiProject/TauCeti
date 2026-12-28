@@ -67,28 +67,8 @@ theorem exists_eventually_norm_fderiv_le_of_tendsto_setLIntegral_enorm_fderiv_sq
   obtain ⟨r, -, ε, hε, B, hB⟩ :=
     ω.exists_pos_forall_norm_fderiv_le_of_setLIntegral_floerEnergyDensity_le hH hHper hW hJ hJper
       hK hKW hJt
-  obtain ⟨_, -, M, hM⟩ :=
-    exists_pos_forall_mul_norm_sq_le_and_norm_le hK (hJ.continuousOn.mono hKW) hJper hJt
-  set c : ℝ≥0 := ‖ω.toBilinForm.toContinuousBilinearMap‖₊ * M.toNNReal
-  -- The energy density `ω(∂_s u, J ∂_s u)` is at most `c ‖∂_s u‖²`.
-  have hdens (z : ℝ × ℝ) (hz : z ∈ Ioi a ×ˢ Icc (0 : ℝ) 1) :
-      ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) ≤
-        c * ‖fderiv ℝ u z (1, 0)‖ₑ ^ 2 := by
-    set v := fderiv ℝ u z (1, 0)
-    have hv : ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z = ω v (J z.2 (u z) v) := by
-      rw [floerEnergyDensity_eq_of_isComplexLinearMap ω (hfloer z hz),
-        perturbedFDeriv_apply_stdComplexLineReal, hamiltonianVectorField_const, Pi.zero_apply,
-        sub_zero, stdComplexLineReal_eq]
-    have hle : ω v (J z.2 (u z) v) ≤ c * ‖v‖ ^ 2 := by
-      have h₂ : ‖J z.2 (u z) v‖ ≤ M.toNNReal * ‖v‖ := ((hM z.2 _ (huK z.1 hz.1 z.2) v).2).trans
-        (mul_le_mul_of_nonneg_right (Real.le_coe_toNNReal M) (norm_nonneg v))
-      calc _ ≤ ‖ω.toBilinForm.toContinuousBilinearMap‖ * ‖v‖ * (M.toNNReal * ‖v‖) :=
-            ((le_abs_self _).trans (ω.abs_apply_le_opNorm_mul_norm_mul_norm v _)).trans (by gcongr)
-        _ = c * ‖v‖ ^ 2 := by simp only [c, NNReal.coe_mul, coe_nnNorm]; ring
-    rw [hv]
-    refine (ENNReal.ofReal_le_ofReal hle).trans_eq ?_
-    rw [ENNReal.ofReal_mul c.coe_nonneg, ENNReal.ofReal_coe_nnreal,
-      ENNReal.ofReal_pow (norm_nonneg v), ofReal_norm]
+  obtain ⟨c, hc⟩ :=
+    exists_forall_ofReal_floerEnergyDensity_le (ω := ω) hK (hJ.continuousOn.mono hKW) hJper
   have hlim := ENNReal.Tendsto.const_mul (hband r) (.inr (ENNReal.coe_ne_top (r := c)))
   rw [mul_zero] at hlim
   refine ⟨B, ?_⟩
@@ -100,7 +80,7 @@ theorem exists_eventually_norm_fderiv_le_of_tendsto_setLIntegral_enorm_fderiv_sq
   refine hB (p := (s, t)) isOpen_Ioi hsub hu hper huK hfloer (le_trans ?_ hs)
   rw [← lintegral_const_mul' _ _ ENNReal.coe_ne_top]
   exact setLIntegral_mono' (measurableSet_Icc.prod measurableSet_Icc)
-    fun z hz ↦ hdens z ⟨hsub hz.1, hz.2⟩
+    fun z hz ↦ hc H u z (huK z.1 (hsub hz.1) z.2) (hfloer z ⟨hsub hz.1, hz.2⟩)
 
 /-- **The actions converge when the energy on far bands vanishes.** Let `u` be a Floer half-cylinder
 as in

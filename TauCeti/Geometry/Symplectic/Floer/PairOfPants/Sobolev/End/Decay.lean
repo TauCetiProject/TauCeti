@@ -22,9 +22,9 @@ This file reads that in the positive end chart `φ'_q` of an end `q`.
   (`TauCeti.Floer.tendstoUniformly_continuousValue_comp_positiveEndChart`).
 * If `ξ` is `C¹` on `S`, then the energy `∫ ‖d(ξ ∘ φ'_q)‖²` over the bands
   `[s - c, s + c] × [0, 1]` of fixed width tends to zero as `s → ∞`
-  (`TauCeti.Floer.tendsto_setLIntegral_enorm_fderiv_continuousValue_comp_positiveEndChart`). Since
-  `p ≠ 2`, the derivative need not be square integrable over the whole end. On a band, which has
-  finite area, Hölder's inequality bounds its `L²` norm by its `Lᵖ` norm.
+  (`TauCeti.Floer.tendsto_setLIntegral_enorm_fderiv_continuousValue_comp_positiveEndChart_sq`).
+  Since `p ≠ 2`, the derivative need not be square integrable over the whole end. On a band, which
+  has finite area, Hölder's inequality bounds its `L²` norm by its `Lᵖ` norm.
 
 A solution of the Floer equation differing by such a `ξ` from one with exponential convergence at
 the ends has the same limits at the ends, and little energy on bands far out.
@@ -75,9 +75,10 @@ private theorem continuousOn_fderiv_comp_positiveEndChart (q : Puncture) {ξ : �
         (isOpen_Ioi.prod isOpen_univ) le_rfl
 
 omit [CompleteSpace V] in
-/-- The derivative of `ξ ∘ φ'_q` in `Lᵖ` over a part of the end `q` which the end chart maps off a
-measurable set `L`, for `ξ` of class `C¹` on `S`, is bounded by the `Lᵖ` norm of the orthonormal jet
-of `ξ` off `L`. -/
+/-- Let `ξ` be of class `C¹` on `S`, and let `N` be a measurable part of the half-plane `s > 0`
+which the end chart `φ'_q` maps off a measurable set `L`. The `Lᵖ` norm of the derivative of
+`ξ ∘ φ'_q` over `N ∩ (ℝ × [0, 1])` is at most `20π` times the `Lᵖ` norm of the orthonormal jet of
+`ξ` off `L`. -/
 theorem eLpNorm_fderiv_comp_positiveEndChart_le (hp : p ≠ ∞) (q : Puncture) {ξ : ℝ × ℝ → V}
     (hξ : ContDiffOn ℝ 1 ξ thricePuncturedSphereReal) {L : Set (ℝ × ℝ)} (hL : MeasurableSet L)
     {N : Set (ℝ × ℝ)} (hN : MeasurableSet N) (hN0 : ∀ ζ ∈ N, 0 < ζ.1)
@@ -122,7 +123,7 @@ theorem eLpNorm_fderiv_comp_positiveEndChart_le (hp : p ≠ ∞) (q : Puncture) 
 /-- **The energy on far bands tends to zero.** For `2 < p < ∞`, if the continuous representative `ξ`
 of an element of `W^{1,p}_0(S, V)` is `C¹` on `S`, then the integral of `‖d(ξ ∘ φ'_q)‖²` over the
 bands `[s - c, s + c] × [0, 1]` of the end `q` tends to zero as `s → ∞`. -/
-theorem tendsto_setLIntegral_enorm_fderiv_continuousValue_comp_positiveEndChart (hp : 2 < p)
+theorem tendsto_setLIntegral_enorm_fderiv_continuousValue_comp_positiveEndChart_sq (hp : 2 < p)
     (hpt : p ≠ ∞) (x : W1p V thricePuncturedSphereReal cylindricalWeight p)
     (hx : ContDiffOn ℝ 1 (continuousValue p hasBoundedGeometry_cylindricalWeight x)
       thricePuncturedSphereReal) (q : Puncture) (c : ℝ) :

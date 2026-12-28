@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Section
 import TauCeti.Analysis.Calculus.FDeriv.Indicator
 import TauCeti.Analysis.Calculus.FDeriv.Puncture.Finite
 import TauCeti.Analysis.Calculus.MeanValue
-import TauCeti.Analysis.Fredholm.LevelSet.Manifold
+import TauCeti.Analysis.Fredholm.LevelSet.Basic
 import TauCeti.Analysis.Normed.Group.Indicator
 import TauCeti.Topology.UniformSpace.Equicontinuity
 
@@ -197,7 +197,7 @@ derivative the linearized operator `D_u`, whose zeros are the elements `x = (ξ,
 `u + ξ` solves the Floer equation in the orthonormal frame,
 `ρ^(-1/2) ∂s u + ξ_s + J(u + ξ) (ρ^(-1/2) ∂t u + ξ_t) + ρ^(-1/2) G(u + ξ) = 0`, almost everywhere.
 The values of `u` and of the Floer data at the
-punctures do not matter: `F` is the conformal Floer section for the data replaced by zero there. -/
+punctures do not matter. -/
 theorem exists_hasStrictFDerivAt_and_eq_zero_iff_ae_floerConformal
     (hρ : HasBoundedGeometry U ρ) (hU : Uᶜ.Finite) (hp : 2 < p) (hpt : p ≠ ∞)
     (hJc : ContinuousOn (uncurry J) (U ×ˢ univ))
@@ -271,9 +271,11 @@ punctures.** Under the hypotheses of
 linearized operator `D_u : W^{1,p}_0(U, V) → Lᵖ(U, ρ ds dt; V)` be Fredholm and onto, of index `n`.
 Then a neighbourhood of `0` in the set of the `x = (ξ, ξ_s, ξ_t) ∈ W^{1,p}_0(U, V)` for which
 `u + ξ` solves the Floer equation in the orthonormal frame almost everywhere is homeomorphic to an
-open subset of `ℝⁿ`. This is
+open subset of `ℝⁿ`. This is a version of
 `TauCeti.SymplecticForm.exists_openPartialHomeomorph_setOf_ae_floerConformal` with the conditions on
-the data and on `u` required only over `U`. -/
+the data and on `u` required only over `U`. Unlike that theorem, it does not assert that the chart
+sends `0` to `0`, and it needs the Hamiltonian vector fields of `K_s(z)` and `K_t(z)` to be
+differentiable on all of `V` rather than only along `u`. -/
 theorem exists_openPartialHomeomorph_setOf_ae_floerConformal_of_finite_compl
     (hρ : HasBoundedGeometry U ρ) (hU : Uᶜ.Finite) (hp : 2 < p) (hpt : p ≠ ∞)
     (hJc : ContinuousOn (uncurry J) (U ×ˢ univ))

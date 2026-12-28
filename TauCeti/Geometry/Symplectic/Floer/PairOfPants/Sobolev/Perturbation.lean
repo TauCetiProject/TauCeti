@@ -8,11 +8,13 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.PrescribedAction
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.W1p
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Section
+import TauCeti.Analysis.Calculus.FDeriv.Strip
 import TauCeti.Geometry.Symplectic.Floer.CylindricalEnd.BandEnergy
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.EnergyBound
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.End.Decay
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Regularity
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
+import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
 
 /-!
 # Floer pairs of pants from Sobolev perturbations
@@ -51,81 +53,10 @@ open scoped ENNReal NNReal Manifold
 
 namespace TauCeti.SymplecticForm
 
-/-- If `f` tends to zero along the strip, uniformly in `t`, and the integrals of `‖g‖²` over the
-bands `[s - c, s + c] × [0, 1]` tend to zero as `s → ∞`, then so do those of `‖f + g‖²`. -/
-private theorem tendsto_setLIntegral_enorm_add_sq {E : Type*} [NormedAddCommGroup E]
-    {f g : ℝ × ℝ → E} {c : ℝ} (hf : TendstoUniformly (fun s t ↦ f (s, t)) (fun _ ↦ 0) atTop)
-    (hg : Tendsto (fun s ↦ ∫⁻ z in Icc (s - c) (s + c) ×ˢ Icc 0 1, ‖g z‖ₑ ^ 2) atTop (𝓝 0)) :
-    Tendsto (fun s ↦ ∫⁻ z in Icc (s - c) (s + c) ×ˢ Icc 0 1, ‖f z + g z‖ₑ ^ 2) atTop (𝓝 0) := by
-  set A : ℝ≥0∞ := ENNReal.ofReal (2 * c)
-  refine ENNReal.tendsto_nhds_zero.2 fun ε hε ↦ ?_
-  -- Take `f` of norm at most `δ` and the integral of `‖g‖²` at most `δ`, with `4 (δ² A + δ) ≤ ε`.
-  have hlim : Tendsto (fun δ : ℝ ↦ 4 * (ENNReal.ofReal δ ^ 2 * A + ENNReal.ofReal δ)) (𝓝[>] 0)
-      (𝓝 0) := by
-    have h0 := ENNReal.continuous_ofReal.tendsto 0
-    have h := ENNReal.Tendsto.const_mul (a := 4) ((ENNReal.Tendsto.mul_const (b := A)
-      ((ENNReal.continuous_pow 2).tendsto _ |>.comp h0) (.inr ENNReal.ofReal_ne_top)).add h0)
-      (.inr (by norm_num))
-    simp only [ENNReal.ofReal_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
-      zero_mul, add_zero, mul_zero] at h
-    exact h.mono_left nhdsWithin_le_nhds
-  obtain ⟨δ, hδε, hδ⟩ := ((ENNReal.tendsto_nhds_zero.1 hlim ε hε).and self_mem_nhdsWithin).exists
-  obtain ⟨N, hN⟩ := eventually_atTop.1 (Metric.tendstoUniformly_iff.1 hf δ hδ)
-  filter_upwards [ENNReal.tendsto_nhds_zero.1 hg _ (ENNReal.ofReal_pos.2 hδ),
-    eventually_ge_atTop (N + c)] with s hs hsN
-  have hm := (measurableSet_Icc (a := s - c) (b := s + c)).prod (measurableSet_Icc (a := (0 : ℝ))
-    (b := 1))
-  have hpt (z : ℝ × ℝ) (hz : z ∈ Icc (s - c) (s + c) ×ˢ Icc (0 : ℝ) 1) :
-      ‖f z + g z‖ₑ ^ 2 ≤ 4 * (ENNReal.ofReal δ ^ 2 + ‖g z‖ₑ ^ 2) := by
-    have hfz : ‖f z‖ₑ ≤ ENNReal.ofReal δ := by
-      rw [← ofReal_norm]
-      refine ENNReal.ofReal_le_ofReal ?_
-      simpa using (hN z.1 (by linarith [hz.1.1]) z.2).le
-    calc ‖f z + g z‖ₑ ^ 2 ≤ (2 * max (ENNReal.ofReal δ) ‖g z‖ₑ) ^ 2 := by
-          gcongr
-          rw [two_mul]
-          exact (eNorm_add_le _ _).trans (add_le_add (hfz.trans (le_max_left _ _))
-            (le_max_right _ _))
-      _ = 4 * max (ENNReal.ofReal δ) ‖g z‖ₑ ^ 2 := by rw [mul_pow]; norm_num
-      _ ≤ _ := by
-          gcongr
-          rcases max_choice (ENNReal.ofReal δ) ‖g z‖ₑ with h | h <;> rw [h]
-          exacts [le_self_add, le_add_self]
-  refine le_trans ?_ hδε
-  calc _ ≤ ∫⁻ z in Icc (s - c) (s + c) ×ˢ Icc 0 1, 4 * (ENNReal.ofReal δ ^ 2 + ‖g z‖ₑ ^ 2) :=
-        setLIntegral_mono' hm hpt
-    _ = 4 * (ENNReal.ofReal δ ^ 2 * A + ∫⁻ z in Icc (s - c) (s + c) ×ˢ Icc 0 1, ‖g z‖ₑ ^ 2) := by
-        rw [lintegral_const_mul' _ _ (by norm_num), lintegral_add_left measurable_const,
-          setLIntegral_const, Measure.volume_eq_prod, Measure.prod_prod, Real.volume_Icc,
-          Real.volume_Icc, show s + c - (s - c) = 2 * c by ring]
-        simp [A]
-    _ ≤ _ := by gcongr
-
-/-- If a map on the strip and its derivative are exponentially close to a stationary cylinder, whose
-derivative at `(s, t)` is `(σ, τ) ↦ τ X(t)`, then its derivative in `s` tends to zero, uniformly in
-`t`. -/
-private theorem tendstoUniformly_fderiv_apply_one_zero_of_norm_le_exp {V : Type*}
-    [NormedAddCommGroup V] [NormedSpace ℝ V] {v : ℝ × ℝ → V} {y X : ℝ → V} {C κ : ℝ} (hκ : 0 < κ)
-    (h : ∀ᶠ s in atTop, ∀ t, ‖v (s, t) - y t‖ + ‖fderiv ℝ v (s, t) -
-      (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (X t)‖ ≤ C * Real.exp (-(κ * s))) :
-    TendstoUniformly (fun s t ↦ fderiv ℝ v (s, t) (1, 0)) (fun _ ↦ 0) atTop := by
-  have h0 : Tendsto (fun s ↦ C * Real.exp (-(κ * s))) atTop (𝓝 0) := by
-    simpa using (Real.tendsto_exp_neg_atTop_nhds_zero.comp
-      (tendsto_id.const_mul_atTop hκ)).const_mul C
-  refine Metric.tendstoUniformly_iff.2 fun ε hε ↦ ?_
-  filter_upwards [h, h0.eventually_lt_const hε] with s hs hsε t
-  rw [dist_zero_left]
-  refine lt_of_le_of_lt ?_ hsε
-  have h' := (fderiv ℝ v (s, t) - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (X t)).le_opNorm (1, 0)
-  simp only [_root_.sub_apply, ContinuousLinearMap.smulRight_apply, ContinuousLinearMap.coe_snd',
-    zero_smul, sub_zero, Prod.norm_mk, norm_one, norm_zero, zero_le_one, sup_of_le_left,
-    mul_one] at h'
-  exact h'.trans ((le_add_of_nonneg_left (norm_nonneg _)).trans (hs t))
-
 /-- Let `w` and the continuous representative `ξ` of `x ∈ W^{1,p}_0(S, V)`, `2 < p < ∞`, be `C¹`,
 with `∂_s w` tending to zero along the end `r`, read in its positive end chart. Then the integrals
 of `‖∂_s (w + ξ)‖²` over the bands `[s - c, s + c] × [0, 1]` tend to zero as `s → ∞`. -/
-private theorem tendsto_setLIntegral_enorm_fderiv_add_continuousValue_comp_positiveEndChart
+private theorem tendsto_setLIntegral_enorm_fderiv_add_continuousValue_comp_positiveEndChart_sq
     {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [CompleteSpace V] {p : ℝ≥0∞}
     [Fact (1 ≤ p)] (hp : 2 < p) (hpt : p ≠ ∞) {w : ℝ × ℝ → V}
     (hw : ContDiffOn ℝ 1 w thricePuncturedSphereReal)
@@ -141,7 +72,7 @@ private theorem tendsto_setLIntegral_enorm_fderiv_add_continuousValue_comp_posit
   have hξ : Tendsto (fun s ↦ ∫⁻ z in Icc (s - c) (s + c) ×ˢ Icc 0 1,
       ‖fderiv ℝ (ξ ∘ positiveEndChart r) z (1, 0)‖ₑ ^ 2) atTop (𝓝 0) := by
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-      (tendsto_setLIntegral_enorm_fderiv_continuousValue_comp_positiveEndChart hp hpt x hx r c)
+      (tendsto_setLIntegral_enorm_fderiv_continuousValue_comp_positiveEndChart_sq hp hpt x hx r c)
       (fun _ ↦ zero_le) fun s ↦ lintegral_mono fun z ↦ ?_
     gcongr
     rw [← ofReal_norm, ← ofReal_norm]
@@ -267,11 +198,12 @@ theorem exists_add_continuousValue_mem_floerPairsOfPants
     (contDiff_one_of_hasDerivAt_hamiltonianVectorField ω (hHe.of_le (by norm_num)) hy)
     (by simpa using hyper 0) (hends r)
   -- Over far bands `∂_s w` decays exponentially and `dξ` is small in `L²`.
-  refine tendsto_setLIntegral_enorm_fderiv_add_continuousValue_comp_positiveEndChart hp hpt
+  refine tendsto_setLIntegral_enorm_fderiv_add_continuousValue_comp_positiveEndChart_sq hp hpt
     (hws.of_le (hle (n := 1))) (hξs.of_le (hle (n := 1))) r ?_ c
   obtain ⟨κ, hκ, C, hC⟩ :=
     exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_exp_of_mem_floerPairsOfPants
       hKH hH hB hJet hJeq hL hnd hKs hKt hJ hw hwy
-  exact tendstoUniformly_fderiv_apply_one_zero_of_norm_le_exp hκ (hC.mono fun s hs ↦ hs r)
+  exact tendstoUniformly_fderiv_apply_one_zero_of_norm_le_exp hκ
+    (hC.mono fun s hs t ↦ (le_add_of_nonneg_left (norm_nonneg _)).trans (hs r t))
 
 end TauCeti.SymplecticForm

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.ZeroSet
+public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Section
 import TauCeti.Analysis.Fredholm.LevelSet.Basic
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Puncture
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Regularity
@@ -27,9 +27,10 @@ maps: if classical solutions `w_k` converge to `u` in `W^{1,p}`, that is, the or
 The class `ξ_k` of the orthonormal jet of `w_k - u` is a zero of the section around `u`, since `w_k`
 solves the Floer equation, and `ξ_k → 0`. So `ξ_k = 0` for large `k`, that is, `w_k = u` almost
 everywhere on `U`, and everywhere on `U` by continuity. The section reads the derivative of `u` and
-the Floer data at every point of the plane, while both are only controlled on `U`, so the section is
-the one of `TauCeti.SymplecticForm.exists_hasStrictFDerivAt_and_eq_zero_iff_ae_floerConformal`, in
-which `u` and the data are changed at the finitely many punctures.
+the Floer data at every point of the plane, while both are only controlled on `U`. So in place of
+the section the argument uses the map `F` of
+`TauCeti.SymplecticForm.exists_hasStrictFDerivAt_and_eq_zero_iff_ae_floerConformal`, whose zeros
+are the weak solutions and whose derivative at `0` is `D_u`.
 
 ## Main results
 

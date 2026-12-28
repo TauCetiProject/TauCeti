@@ -14,6 +14,7 @@ import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.SobolevConvergence
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.VectorSpace.Sobolev
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Puncture
+import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 import TauCeti.Topology.OpenPartialHomeomorph.Embedding
 
 /-!
@@ -22,10 +23,14 @@ import TauCeti.Topology.OpenPartialHomeomorph.Embedding
 Let `(V, ω)` be a symplectic vector space, `B ⊆ V` a compact set and `y_0`, `y_1`, `y_∞` periodic
 orbits in `B`, and consider the moduli space `TauCeti.SymplecticForm.floerPairOfPantsSpace` of the
 finite-energy Floer pairs of pants in `B` with these ends, with the topology of locally uniform
-convergence on `S = ℂ ∖ {0, 1}`. Suppose that no pair of pants in it comes close to the frontier of
-`B`, and that it is *regular*: for some `2 < p < ∞` the linearized operator
-`D_w : W^{1,p}_0(S, V) → Lᵖ(S, V)` at each of its elements is Fredholm and onto. This file proves
-that the moduli space is then a topological manifold, of dimension the index `d` of these operators:
+convergence on `S = ℂ ∖ {0, 1}`. Suppose that the `1`-periodic orbits in `B` of the Hamiltonians at
+the ends are nondegenerate, that `J`, its derivative `J'` in the target point and the derivative
+`G'` of the zeroth-order term are bounded on `S × V`, with `J'` and `G'` uniformly equicontinuous
+in the target point, that no pair of pants in the moduli space comes close to the frontier of `B`,
+and that the moduli space is *regular*: for some `2 < p < ∞` the linearized operator
+`D_w : W^{1,p}_0(S, V) → Lᵖ(S, V)` at each of its elements is Fredholm and onto. The remaining
+conditions on the data are listed in the theorems. This file proves that the moduli space is then
+a topological manifold, of dimension the index `d` of these operators:
 
 * `TauCeti.SymplecticForm.exists_openPartialHomeomorph_floerPairOfPantsSpace` gives a chart with
   values in `ℝ^d` at a regular element;
@@ -146,23 +151,17 @@ private theorem exists_openPartialHomeomorph_setOf_ae_floerConformal_of_mem_floe
       hJ hw (l := (⊥ : Filter ℕ)) (fun _ ↦ hw)
       (fun _ _ _ _ ↦ ⟨_, self_mem_nhdsWithin, eventually_bot⟩)
       (fun _ _ _ _ ↦ ⟨_, self_mem_nhdsWithin, eventually_bot⟩) p hpt).1
-  -- The zeroth-order term and the derivatives `J'` and `G'` are continuous on `S × V`, and the
-  -- Hamiltonian vector fields are differentiable over `S`.
+  -- The zeroth-order term and the derivatives `J'` and `G'` are continuous on `S × V`.
   obtain ⟨hGc, hJ'c, hG'c⟩ := ω.continuousOn_fderiv_structure_and_floerConformalZerothOrder
     (J := fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) hS
     isWeight_cylindricalWeight.continuousOn isWeight_cylindricalWeight.pos
     (hJ.of_le (hle (n := 1))) (hKs.of_le (hle (n := 2))) (hKt.of_le (hle (n := 2)))
     hJ' hG'
-  have hX {k : ℝ × ℝ → V → ℝ}
-      (hk : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry k) (thricePuncturedSphereReal ×ˢ univ)) (z : ℝ × ℝ)
-      (hz : z ∈ thricePuncturedSphereReal) (y : V) :
-      DifferentiableAt ℝ (ω.hamiltonianVectorField (k z)) y :=
-    ((ω.contDiffAt_hamiltonianVectorField_uncurry (n := 1) ((hk.of_le (hle (n := 2))).contDiffAt
-      ((hS.prod isOpen_univ).mem_nhds ⟨hz, mem_univ y⟩))).differentiableAt one_ne_zero).comp y
-        ((differentiableAt_const z).prodMk differentiableAt_id)
   exact ⟨_, fun _ ↦ .rfl, exists_openPartialHomeomorph_setOf_ae_floerConformal_of_finite_compl
     hasBoundedGeometry_cylindricalWeight finite_compl_thricePuncturedSphereReal hp hpt
-    hJ.continuousOn hGc hJ'c hG'c hJC hJ' hJ'K hJ'u hG' hG'K hG'u (hX hKs) (hX hKt)
+    hJ.continuousOn hGc hJ'c hG'c hJC hJ' hJ'K hJ'u hG' hG'K hG'u
+    (ω.differentiableAt_hamiltonianVectorField_of_contDiffOn_uncurry (hKs.of_le (hle (n := 2))))
+    (ω.differentiableAt_hamiltonianVectorField_of_contDiffOn_uncurry (hKt.of_le (hle (n := 2))))
     (contDiffOn_one_of_mem_floerPairsOfPants hw).continuousOn
     (B := C * ‖((0, 1) : ℝ × ℝ)‖) (fun z hz ↦
       ((((√(cylindricalWeight z))⁻¹ • fderiv ℝ w z).le_opNorm (0, 1)).trans

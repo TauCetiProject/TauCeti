@@ -63,38 +63,6 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
   {ω : SymplecticForm V} {H : ℝ → V → ℝ} {J : ℝ → V → AlmostComplexStructure V}
   {K : Set V} {x₀ x₁ : ℝ → V} {u : ℝ × ℝ → V} {q : ℝ≥0∞}
 
-/-- The energy density of a solution of the Floer equation with values in a compact set on which `ω`
-tames `J` is bounded by a multiple of `‖∂_s u‖²`. -/
-private theorem exists_forall_ofReal_floerEnergyDensity_le
-    (hJ : Continuous (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
-    (hJper : Periodic J 1) (hK : IsCompact K) (hJt : ∀ t, ∀ x ∈ K, ω.Tames (J t x))
-    (huK : ∀ z, u z ∈ K)
-    (hufl : ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (u z))
-      (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z : ℝ × ℝ →ₗ[ℝ] V)) :
-    ∃ c : ℝ≥0, ∀ z, ENNReal.ofReal
-      (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) ≤
-        c * ‖fderiv ℝ u z (1, 0)‖ₑ ^ 2 := by
-  obtain ⟨_, -, C, hC⟩ :=
-    exists_pos_forall_mul_norm_sq_le_and_norm_le hK hJ.continuousOn hJper hJt
-  set c : ℝ≥0 := ‖ω.toBilinForm.toContinuousBilinearMap‖₊ * C.toNNReal
-  refine ⟨c, fun z ↦ ?_⟩
-  set v := fderiv ℝ u z (1, 0)
-  have hv : ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z = ω v (J z.2 (u z) v) := by
-    rw [floerEnergyDensity_eq_of_isComplexLinearMap ω (hufl z),
-      perturbedFDeriv_apply_stdComplexLineReal, hamiltonianVectorField_const, Pi.zero_apply,
-      sub_zero, stdComplexLineReal_eq]
-  have hle : ω v (J z.2 (u z) v) ≤ c * ‖v‖ ^ 2 := by
-    have h₁ := (le_abs_self _).trans (ω.abs_apply_le_opNorm_mul_norm_mul_norm v (J z.2 (u z) v))
-    have h₂ : ‖J z.2 (u z) v‖ ≤ C.toNNReal * ‖v‖ := ((hC z.2 _ (huK z) v).2).trans
-      (mul_le_mul_of_nonneg_right (Real.le_coe_toNNReal C) (norm_nonneg v))
-    calc _ ≤ ‖ω.toBilinForm.toContinuousBilinearMap‖ * ‖v‖ * (C.toNNReal * ‖v‖) :=
-          h₁.trans (by gcongr)
-      _ = c * ‖v‖ ^ 2 := by simp only [c, NNReal.coe_mul, coe_nnNorm]; ring
-  rw [hv]
-  refine (ENNReal.ofReal_le_ofReal hle).trans_eq ?_
-  rw [ENNReal.ofReal_mul c.coe_nonneg, ENNReal.ofReal_coe_nnreal,
-    ENNReal.ofReal_pow (norm_nonneg v), ofReal_norm]
-
 /-- **A bound on the derivative of a Floer solution.** A smooth solution `u` of the Floer equation
 of period one in `t`, with values in a compact set `K` on which `ω` tames `J`, has bounded
 derivative if `∂_s u` differs from a bounded continuous map `g` of period one in `t` by an element
@@ -111,8 +79,9 @@ private theorem exists_forall_norm_fderiv_le_of_memLp_fderiv_sub (hq : 2 ≤ q) 
     (hgM : ∀ z, ‖g z‖ ≤ M) (hug : MemLp (fun z ↦ fderiv ℝ u z (1, 0) - g z) q stripMeasure) :
     ∃ B, ∀ z, ‖fderiv ℝ u z‖ ≤ B := by
   have hu1 : ContDiff ℝ 1 u := hu.of_le (mod_cast le_top)
-  obtain ⟨c, hdens⟩ := exists_forall_ofReal_floerEnergyDensity_le (H := H) hJ.continuous hJper hK
-    hJt huK hufl
+  obtain ⟨c, hc⟩ :=
+    exists_forall_ofReal_floerEnergyDensity_le (ω := ω) hK hJ.continuous.continuousOn hJper
+  have hdens (z : ℝ × ℝ) := hc H u z (huK z) (hufl z)
   have hdu : Continuous fun z ↦ fderiv ℝ u z (1, 0) :=
     (hu1.continuous_fderiv one_ne_zero).clm_apply continuous_const
   obtain ⟨E, hE⟩ := CylinderSobolev.exists_forall_setLIntegral_ball_enorm_add_sq_le hq hqt
