@@ -55,6 +55,7 @@ theorem homologyZeroClass_apply (x : A.X 0) :
 /-- Every homology class in degree zero is the class of a `0`-cube. -/
 theorem homologyZeroClass_surjective : Function.Surjective A.homologyZeroClass :=
   A.normalizedComplex.moduleCatHomologyClass_surjective _ _ _ fun x _ ↦
+    -- `A.normalizedComplex.X 0` is by definition the module of normalized `0`-cubes
     ⟨x.val, (LinearEquiv.ofTop _ A.normalized_zero).symm_apply_apply x⟩
 
 /-- The class of a `0`-cube vanishes exactly when the cube is the difference of the two faces of a
@@ -64,6 +65,7 @@ theorem homologyZeroClass_eq_zero_iff {x : A.X 0} :
   refine (A.normalizedComplex.moduleCatHomologyClass_eq_zero_iff _ _ _
     (ChainComplex.prev ℕ 0) x).trans ?_
   constructor
+  -- the terms of `A.normalizedComplex` are by definition the modules of normalized cubes
   · rintro ⟨(y : A.normalized 1), hy⟩
     refine ⟨y.val, ?_⟩
     rw [← boundary_zero, ← coe_normalizedBoundary_apply]
@@ -80,6 +82,7 @@ theorem homologyZeroClass_eq_zero_iff {x : A.X 0} :
 theorem homologyMap_homologyZeroClass {A B : CubicalModule.{v} R} (φ : A ⟶ B) (x : A.X 0) :
     HomologicalComplex.homologyMap (normalizedComplexFunctor.map φ) 0 (A.homologyZeroClass x) =
       B.homologyZeroClass (φ.f 0 x) :=
+  -- the inverse of `LinearEquiv.ofTop` sends `x` to `⟨x, _⟩` by definition
   HomologicalComplex.homologyMap_moduleCatHomologyClass _ _ _ _ _ _ (φ.f 0)
     (fun x ↦ normalizedComplexFunctor_map_f_apply φ 0 ⟨x, by simp⟩) x
 

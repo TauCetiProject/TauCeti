@@ -215,6 +215,7 @@ private lemma exists_cubicalFace_sub_eq_div (hX : genericPoint X ∈ pointsOfDim
     have h1 := hcoord true
     have hr' := congr($(s.functionFieldMap_imageι_comp_toImage p hsp) r)
     simp only [Bool.false_eq_true, ite_false, ite_true, sub_zero] at h0 h1
+    -- `functionFieldMap.hom` in the goal is `functionFieldMap`, applied as a ring homomorphism
     exact (map_mul _ _ _).trans ((congr($h0 * $hr')).trans (htr.trans h1.symm))
 
 end Graph

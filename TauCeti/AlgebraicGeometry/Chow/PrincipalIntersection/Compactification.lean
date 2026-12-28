@@ -113,6 +113,7 @@ lemma RatEquivFamily.cycle_closure_eq_map_of_isUnit [IsPreimmersion j] [QuasiCom
   have hf := hφ ▸ mul_ne_zero hg (ha.map φ).ne_zero
   have hu : Units.map φ.toMonoidHom ha.unit = r :=
     Units.ext (mul_left_cancel₀ hg (hφ.trans (hfg hf hg).symm))
+  -- `φ` is by definition the composite of the two maps in the goal
   exact congrArg Units.val ((map_zpow (Units.map φ.toMonoidHom) ha.unit m).trans (by rw [hu, hr]))
 
 /-- To prove a statement about an immersion `j : A ⟶ P` into a scheme `P` proper over `X`, one may

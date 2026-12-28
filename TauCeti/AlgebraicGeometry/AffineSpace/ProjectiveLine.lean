@@ -51,14 +51,18 @@ variable (R : Type u) [CommRing R]
 private def lineIso : 𝔸(ULift.{u} (Fin 1); Spec (.of R)) ≅ Spec (.of R[X]) :=
   (Over.forget _).mapIso (affineLineOverSpecIso (Fin 1) R)
 
+/-- The isomorphism `lineIso` is over the base. -/
 private lemma lineIso_hom_over :
     (lineIso R).hom ≫ Spec.map (CommRingCat.ofHom (algebraMap R R[X])) =
       𝔸(ULift.{u} (Fin 1); Spec (.of R)) ↘ Spec (.of R) :=
+  -- `lineIso R` is by definition the underlying isomorphism of `affineLineOverSpecIso (Fin 1) R`
   Over.w (affineLineOverSpecIso (Fin 1) R).hom
 
+/-- The variable `X` pulls back to the coordinate of the affine line. -/
 private lemma lineIso_hom_appTop_X :
     (lineIso R).hom.appTop ((Scheme.ΓSpecIso (.of R[X])).inv (X : R[X])) = coord _ (.up 0) := by
   have h : (lineIso R).inv.appTop (coord _ (.up 0)) = (Scheme.ΓSpecIso (.of R[X])).inv (X : R[X]) :=
+    -- as in `lineIso_hom_over`, by the definition of `lineIso`
     affineLineOverSpecIso_inv_left_appTop_coord (Fin 1) R 0
   rw [← h, ← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop, Iso.hom_inv_id, Scheme.Hom.id_appTop,
     CommRingCat.id_apply]

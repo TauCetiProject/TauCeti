@@ -57,11 +57,14 @@ lemma functionFieldMap_toImage_germToFunctionField (V : Y.Opens) [Nonempty (f.im
     f.toImage.functionFieldMap
         (f.image.germToFunctionField (f.imageι ⁻¹ᵁ V) (f.imageι.app V h)) =
       X.germToFunctionField (f ⁻¹ᵁ V) (f.app V h) := by
+  -- the open `f ⁻¹ᵁ V` occurs in the types of the sections, so `f` cannot be rewritten in place
   have key (g : X ⟶ Y) (hg : f.toImage ≫ f.imageι = g) [Nonempty (g ⁻¹ᵁ V)] :
       f.toImage.functionFieldMap
           (f.image.germToFunctionField (f.imageι ⁻¹ᵁ V) (f.imageι.app V h)) =
         X.germToFunctionField (g ⁻¹ᵁ V) (g.app V h) := by
     subst hg
+    -- for a composite, the preimage of `V` is by definition the iterated preimage, and the action on
+    -- sections is the composite of the actions
     exact congr($(f.toImage.germToFunctionField_functionFieldMap (f.imageι ⁻¹ᵁ V))
       (f.imageι.app V h))
   exact key f f.toImage_imageι
