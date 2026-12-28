@@ -14,6 +14,7 @@ public import Mathlib.RingTheory.Localization.Away.Basic
 import Mathlib.RingTheory.AlgebraicIndependent.TranscendenceBasis
 import Mathlib.RingTheory.AlgebraicIndependent.Transcendental
 import Mathlib.RingTheory.Localization.Integral
+import TauCeti.Algebra.Polynomial.XPow.Span
 import TauCeti.Data.Nat.Choose.Lucas
 
 /-!
@@ -42,6 +43,11 @@ subtracting a multiple of a power of `s` from a multiple of `a`.
 ## Main results
 
 * `TauCeti.ExponentialMap.exists_isLocalSlice`: a nontrivial exponential map has a local slice.
+* `TauCeti.ExponentialMap.isSlice_iff`: a slice is an element `s`, not invariant, for which `φ s` is
+  monic of the least degree possible.
+* `TauCeti.ExponentialMap.isLocalSlice_add_iff`, `TauCeti.ExponentialMap.isLocalSlice_mul_iff`:
+  adding an invariant, or multiplying by an invariant that is not a zero divisor, does not change
+  whether an element is a local slice.
 * `TauCeti.ExponentialMap.IsLocalSlice.exists_apply_eq_C_add_map`: `φ s = s + f(t)` for an additive
   polynomial `f` over the invariants.
 * `TauCeti.ExponentialMap.minDegree_eq_one`, `TauCeti.ExponentialMap.exists_minDegree_eq_pow`: the
@@ -154,6 +160,30 @@ theorem isLocalSlice_iff_forall_natDegree_le {s : A} :
   obtain ⟨a, ha, h'⟩ := exists_natDegree_eq_minDegree (ne_trivial_of_notMem_invariants hs)
   exact le_antisymm (h' ▸ h a ha) (minDegree_le_natDegree hs)
 
+/-- A slice is an element `s`, not invariant, for which `φ s` is monic and has the least degree
+possible for such an element. -/
+theorem isSlice_iff {s : A} :
+    φ.IsSlice s ↔
+      s ∉ φ.invariants ∧ (φ s).Monic ∧ ∀ a ∉ φ.invariants, φ.natDegree s ≤ φ.natDegree a := by
+  rw [and_left_comm, ← isLocalSlice_iff_forall_natDegree_le, Monic, ← leadingCoeff_def]
+  exact ⟨fun h ↦ ⟨h.leadingCoeff_eq_one, h.toIsLocalSlice⟩, fun h ↦ ⟨h.2, h.1⟩⟩
+
+/-- If `s` is a slice then `φ s` is monic. -/
+theorem IsSlice.monic {s : A} (hs : φ.IsSlice s) : (φ s).Monic := (isSlice_iff.1 hs).2.1
+
+/-- Adding an invariant to an element does not change whether it is a local slice. -/
+theorem isLocalSlice_add_iff {s b : A} (hb : b ∈ φ.invariants) :
+    φ.IsLocalSlice (s + b) ↔ φ.IsLocalSlice s := by
+  simp only [isLocalSlice_iff_forall_natDegree_le, ← natDegree_eq_zero_iff,
+    natDegree_add_of_mem_invariants s hb]
+
+/-- Multiplying an element by an invariant that is not a zero divisor does not change whether it is
+a local slice. -/
+theorem isLocalSlice_mul_iff {u s : A} (hu : u ∈ φ.invariants) (hu' : u ∈ A⁰) :
+    φ.IsLocalSlice (u * s) ↔ φ.IsLocalSlice s := by
+  simp only [isLocalSlice_iff_forall_natDegree_le, ← natDegree_eq_zero_iff,
+    natDegree_mul_of_mem_invariants hu hu']
+
 /-- An element of degree one is a local slice. -/
 theorem isLocalSlice_of_natDegree_eq_one {s : A} (h : φ.natDegree s = 1) : φ.IsLocalSlice s := by
   have hs : s ∉ φ.invariants := fun hs ↦
@@ -182,6 +212,10 @@ theorem ne_trivial : φ ≠ trivial R A :=
 theorem minDegree_ne_zero : φ.minDegree ≠ 0 :=
   minDegree_eq_zero_iff.not.2 hs.ne_trivial
 
+/-- The leading coefficient of a local slice is not zero. -/
+theorem leadingCoeff_ne_zero : φ.leadingCoeff s ≠ 0 :=
+  φ.leadingCoeff_eq_zero.not.2 fun h ↦ hs.notMem_invariants (h ▸ zero_mem _)
+
 theorem coeff_minDegree : φ.coeff φ.minDegree s = φ.leadingCoeff s := by
   rw [← hs.natDegree_eq, coeff_natDegree]
 
@@ -195,11 +229,36 @@ theorem coeff_mem_invariants {i : ℕ} (hi : i ≠ 0) : φ.coeff i s ∈ φ.inva
 
 /-- For a local slice `s`, the binomial multiples `(i + j choose i) • D_{i+j} s` with `i, j ≠ 0`
 vanish. -/
-theorem choose_smul_coeff_add {i j : ℕ} (hi : i ≠ 0) (hj : j ≠ 0) :
+theorem choose_smul_coeff_add_eq_zero {i j : ℕ} (hi : i ≠ 0) (hj : j ≠ 0) :
     (i + j).choose i • φ.coeff (i + j) s = 0 := by
   rw [← coeff_coeff, mem_invariants_iff_coeff.1 (hs.coeff_mem_invariants hj) i hi]
 
 end IsLocalSlice
+
+/-! ### Extension of scalars -/
+
+section ExtendScalars
+
+variable (φ) (S : Type*) [CommSemiring S] [Algebra S A]
+  (h : ∀ r, algebraMap S A r ∈ φ.invariants)
+
+@[simp]
+theorem minDegree_extendScalars : (φ.extendScalars S h).minDegree = φ.minDegree := by
+  simp only [minDegree, mem_invariants_extendScalars,
+    funext (φ.natDegree_extendScalars S h)]
+
+@[simp]
+theorem isLocalSlice_extendScalars {s : A} :
+    (φ.extendScalars S h).IsLocalSlice s ↔ φ.IsLocalSlice s := by
+  simp only [isLocalSlice_iff_forall_natDegree_le, mem_invariants_extendScalars,
+    natDegree_extendScalars]
+
+@[simp]
+theorem isSlice_extendScalars {s : A} : (φ.extendScalars S h).IsSlice s ↔ φ.IsSlice s := by
+  simp only [isSlice_iff, mem_invariants_extendScalars, natDegree_extendScalars,
+    extendScalars_apply]
+
+end ExtendScalars
 
 end Defs
 
@@ -216,7 +275,8 @@ an additive polynomial `f` over `A^φ`, whose degree is the minimal degree of `�
 theorem exists_apply_eq_C_add_map : ∃ f : φ.invariants[X],
     aeval (C X + Y : φ.invariants[X][Y]) f = C f + f.map C ∧ f.natDegree = φ.minDegree ∧
       φ s = C s + f.map (algebraMap φ.invariants A) := by
-  have hinj : Function.Injective (algebraMap φ.invariants A) := Subtype.val_injective
+  have hinj : Function.Injective (algebraMap φ.invariants A) :=
+    FaithfulSMul.algebraMap_injective φ.invariants A
   -- The coefficients of `φ s - s` are the components `Dᵢ s` for `i ≠ 0`, which are invariant.
   have hcoeff (i : ℕ) : (φ s - C s).coeff i = if i = 0 then 0 else φ.coeff i s := by
     rcases eq_or_ne i 0 with rfl | hi <;> simp [coeff_apply, coeff_C, *]
@@ -230,7 +290,7 @@ theorem exists_apply_eq_C_add_map : ∃ f : φ.invariants[X],
     rw [← coeff_map, hf, hcoeff]
   refine ⟨f, aeval_C_X_add_Y_eq_iff.2 ⟨hinj (by simp [hfi]), fun i j hi hj ↦ hinj ?_⟩, ?_, ?_⟩
   · rw [map_mul, map_natCast, hfi, ite_eq_right (by omega), map_zero, ← nsmul_eq_mul,
-      hs.choose_smul_coeff_add hi hj]
+      hs.choose_smul_coeff_add_eq_zero hi hj]
   · rw [← natDegree_map_eq_of_injective hinj, hf, natDegree_sub_C, ← natDegree_def, hs.natDegree_eq]
   · rw [hf, add_sub_cancel]
 
@@ -242,14 +302,10 @@ theorem coeff_eq_zero_of_forall_ne_pow {p : ℕ} (hp : p.Prime) (hpA : (p : A) =
   obtain ⟨f, hf, -, hφ⟩ := hs.exists_apply_eq_C_add_map
   have hp0 : (p : φ.invariants) = 0 := Subtype.ext (by simpa using hpA)
   have hfi : f.coeff i = 0 := by
-    refine Submodule.span_induction (p := fun f _ ↦ f.coeff i = 0) ?_ (Polynomial.coeff_zero i)
-      ?_ ?_ ((aeval_C_X_add_Y_eq_iff_mem_span p hp0).1 hf)
-    · rintro _ ⟨j, rfl⟩
-      simp [coeff_X_pow, h j]
-    · intro f g _ _ hf hg
-      rw [coeff_add, hf, hg, add_zero]
-    · intro a f _ hf
-      rw [AddMonoidAlgebra.coeff_smul_apply, hf, smul_zero]
+    by_contra hne
+    obtain ⟨j, hj⟩ := mem_span_range_X_pow_iff.1 ((aeval_C_X_add_Y_eq_iff_mem_span p hp0).1 hf) i
+      (mem_support_iff.2 hne)
+    exact h j hj.symm
   rw [coeff_apply, hφ, coeff_add, coeff_C, ite_eq_right hi, coeff_map, hfi, map_zero, add_zero]
 
 end IsLocalSlice
@@ -260,9 +316,8 @@ theorem exists_minDegree_eq_pow {p : ℕ} (hp : p.Prime) (hpA : (p : A) = 0)
     (hφ : φ ≠ trivial R A) : ∃ e, φ.minDegree = p ^ e := by
   obtain ⟨s, hs⟩ := exists_isLocalSlice hφ
   by_contra! h
-  have := hs.coeff_eq_zero_of_forall_ne_pow hp hpA hs.minDegree_ne_zero h
-  rw [hs.coeff_minDegree, leadingCoeff_eq_zero] at this
-  exact hs.notMem_invariants (this ▸ zero_mem _)
+  exact hs.leadingCoeff_ne_zero <| hs.coeff_minDegree.symm.trans <|
+    hs.coeff_eq_zero_of_forall_ne_pow hp hpA hs.minDegree_ne_zero h
 
 /-! ### Divisibility of degrees -/
 
@@ -307,7 +362,7 @@ theorem minDegree_dvd_natDegree (a : A) : φ.minDegree ∣ φ.natDegree a := by
   have hn := Nat.pos_of_ne_zero hs.minDegree_ne_zero
   -- The binomial coefficients `n.choose i` kill the leading coefficient of `φ s`.
   have hchoose : ∀ i ≠ 0, i < φ.minDegree → (φ.minDegree.choose i : A) = 0 := fun i hi hin ↦ by
-    have := hs.choose_smul_coeff_add hi (Nat.sub_ne_zero_of_lt hin)
+    have := hs.choose_smul_coeff_add_eq_zero hi (Nat.sub_ne_zero_of_lt hin)
     rw [Nat.add_sub_cancel' hin.le, hs.coeff_minDegree, nsmul_eq_mul] at this
     exact (mul_right_mem_nonZeroDivisors_eq_zero_iff hc).1 this
   by_contra hdvd
@@ -349,7 +404,8 @@ theorem exists_aeval_eq_leadingCoeff_pow_mul (a : A) :
 is the minimal degree. -/
 theorem natDegree_aeval (p : φ.invariants[X]) :
     φ.natDegree (aeval s p) = p.natDegree * φ.minDegree := by
-  have hinj : Function.Injective (algebraMap φ.invariants A) := Subtype.val_injective
+  have hinj : Function.Injective (algebraMap φ.invariants A) :=
+    FaithfulSMul.algebraMap_injective φ.invariants A
   rcases eq_or_ne p 0 with rfl | hp
   · simp
   -- `φ` fixes the coefficients of `p`, so `φ (p(s))` is the composition of `p` with `φ s`.
@@ -365,7 +421,8 @@ theorem natDegree_aeval (p : φ.invariants[X]) :
 /-- A local slice whose leading coefficient is not a zero divisor is transcendental over the
 invariants. -/
 theorem transcendental : Transcendental φ.invariants s := by
-  have hinj : Function.Injective (algebraMap φ.invariants A) := Subtype.val_injective
+  have hinj : Function.Injective (algebraMap φ.invariants A) :=
+    FaithfulSMul.algebraMap_injective φ.invariants A
   refine transcendental_iff.2 fun p hp ↦ ?_
   have h := hs.natDegree_aeval hc p
   rw [hp, natDegree_zero, zero_eq_mul, or_iff_left hs.minDegree_ne_zero] at h
@@ -415,7 +472,8 @@ include hs hc
 theorem IsLocalSlice.bijective_aeval_of_isLocalization :
     Function.Bijective (aeval (algebraMap A A' s) : B'[X] →ₐ[B'] A') := by
   let c : φ.invariants := ⟨φ.leadingCoeff s, φ.leadingCoeff_mem_invariants s⟩
-  have hcA : algebraMap φ.invariants A c = φ.leadingCoeff s := rfl
+  have hcA : algebraMap φ.invariants A c = φ.leadingCoeff s :=
+    Subalgebra.algebraMap_apply _ c
   have hA' : Function.Injective (algebraMap A A') :=
     IsLocalization.injective A' (Submonoid.powers_le.2 hc)
   constructor
@@ -454,8 +512,7 @@ variable [NoZeroDivisors A]
 
 theorem IsLocalSlice.leadingCoeff_mem_nonZeroDivisors (hs : φ.IsLocalSlice s) :
     φ.leadingCoeff s ∈ A⁰ :=
-  mem_nonZeroDivisors_of_ne_zero <| φ.leadingCoeff_eq_zero.not.2 fun h ↦
-    hs.notMem_invariants (h ▸ zero_mem _)
+  mem_nonZeroDivisors_of_ne_zero hs.leadingCoeff_ne_zero
 
 variable (φ) in
 /-- **If `A` has no zero divisors, the minimal degree of `φ` divides the degree of every
@@ -503,8 +560,7 @@ theorem IsLocalSlice.adjoin_eq_top (hs : φ.IsLocalSlice s) :
     obtain ⟨N, p, hp⟩ :=
       hs.exists_aeval_eq_leadingCoeff_pow_mul hs.leadingCoeff_mem_nonZeroDivisors a
     have hc0 : algebraMap A K (φ.leadingCoeff s) ^ N ≠ 0 := pow_ne_zero _ <|
-      (map_ne_zero_iff _ hinj).2 (φ.leadingCoeff_eq_zero.not.2 fun h ↦
-        hs.notMem_invariants (h ▸ zero_mem _))
+      (map_ne_zero_iff _ hinj).2 hs.leadingCoeff_ne_zero
     have hmem : algebraMap A K (aeval s p) ∈ L := by
       rw [aeval_eq_sum_range, map_sum]
       refine sum_mem fun i _ ↦ ?_
@@ -525,7 +581,7 @@ variable [IsDomain A]
 
 /-- For a nontrivial exponential map on a domain `A`, the transcendence degree of `A` over the ring
 of invariants is one. -/
-theorem trdeg_invariants_eq_one (hφ : φ ≠ trivial R A) : Algebra.trdeg φ.invariants A = 1 := by
+theorem trdeg_over_invariants_eq_one (hφ : φ ≠ trivial R A) : Algebra.trdeg φ.invariants A = 1 := by
   obtain ⟨s, hs⟩ := exists_isLocalSlice hφ
   have hc := hs.leadingCoeff_mem_nonZeroDivisors
   refine le_antisymm ?_ ?_
@@ -551,7 +607,7 @@ theorem trdeg_invariants_add_one [FaithfulSMul R A] (hφ : φ ≠ trivial R A) :
     .of_comp (f := algebraMap φ.invariants A) <| by
       rw [← RingHom.coe_comp, ← IsScalarTower.algebraMap_eq]
       exact FaithfulSMul.algebraMap_injective R A
-  rw [← trdeg_invariants_eq_one hφ, trdeg_add_eq]
+  rw [← trdeg_over_invariants_eq_one hφ, trdeg_add_eq]
 
 end Trdeg
 
