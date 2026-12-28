@@ -17,9 +17,12 @@ import TauCeti.RingTheory.LocalRing.RingHom.Basic
 # The order of a Mennicke symbol
 
 If `bⁿ ≡ 1` modulo `a`, then `[b/a]ⁿ = 1`
-(`Ideal.IsMennickeSymbol.pow_eq_one_of_dvd_snd_pow_sub_one`). The order of `[b/a]` therefore divides the exponent of `(A ⧸ a)ˣ`. When `A` is a localization of a
-ring `R` with finite quotients and `a` is the image of `c ∈ R`, the units of `R ⧸ c` map onto those
-of `A ⧸ a`, so the order also divides the exponent of `(R ⧸ c)ˣ`.
+(`Ideal.IsMennickeSymbol.pow_eq_one_of_dvd_snd_pow_sub_one`). The order of `[b/a]` therefore
+divides the exponent of `(A ⧸ a)ˣ`.
+
+Let `A` be a localization of a ring `R` with finite quotients, and let `a` be the image of `c ∈ R`.
+Then the order of `[b/a]` also divides the exponent of `(R ⧸ c)ˣ`. For `a ≠ 0` the units of `R ⧸ c`
+map onto those of `A ⧸ a`. For `a = 0` the numerator `b` is a unit, and the symbol is trivial.
 
 ## Main results
 

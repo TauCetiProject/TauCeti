@@ -54,7 +54,8 @@ existential is what keeps the fibres free of them.
   `NumberField.Chebotarev.exists_isArithFrobAt_conj_of_mem_frobeniusPrimeSet_mk`, a conjugate of
   `σ` is one at *every* prime above `𝔭`.
 * `NumberField.Chebotarev.mem_frobeniusPrimeSet_mk_iff_eq_of_isArithFrobAt`: in an abelian
-  extension, a Frobenius `τ` above `𝔭` puts `𝔭` in the fibre of `[σ]` exactly when `τ = σ`.
+  extension, for an unramified `𝔭` with Frobenius `τ` at a prime above it, `𝔭` lies in the fibre
+  of `[σ]` exactly when `τ = σ`.
 * `NumberField.Chebotarev.frobeniusPrimeSet_map_autCongr`: equivariance — an isomorphism
   `e : L ≃ₐ[K] L'` of extensions of `K` matches the fibre of `C` in `L` with the fibre in `L'` of
   the image of `C` under the induced isomorphism `AlgEquiv.autCongr e` of Galois groups.
