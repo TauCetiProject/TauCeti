@@ -37,9 +37,9 @@ exactly one end of the moduli space of connecting trajectories from `x₀` to `x
 
 This is the gluing theorem behind `∂² = 0` for the Floer differential, which counts rigid
 trajectories: the pairs `(u, v)` through all intermediate orbits `x` correspond to ends of the
-one-dimensional moduli space of trajectories from `x₀` to `x₁`. That a one-dimensional moduli space
-is a manifold with finitely many ends, all of this form, uses in addition transversality for the
-trajectories from `x₀` to `x₁` and compactness up to breaking, which are not treated here.
+one-dimensional moduli space of trajectories from `x₀` to `x₁`. That there are no other ends uses in
+addition compactness up to breaking, and is proved in the module
+`TauCeti.Geometry.Symplectic.Floer.Gluing.Ends`.
 
 The trajectories `u` and `v` lie in a compact set `K₀`, and those from `x₀` to `x₁` are considered
 in a compact neighbourhood `K` of `K₀`, since the glued cylinders lie near `u` and `v`, not
@@ -247,11 +247,12 @@ private theorem exists_isOpenEmbedding_of_continuousOn
       Tendsto (fun R : Ioi R₀ ↦ translationFlow ((1, 0) : ℝ × ℝ) R (G R).val) atTop (𝓝 v) ∧
       Tendsto (fun R ↦ (Quotient.mk _ (G R) : ω.ConnectingModuliSpace H J K x₀ x₁)) atTop
         (cocompact _) ∧
-      ∃ U ∈ 𝓝 u, ∃ W ∈ 𝓝 v, ∃ ρ, ∀ w : ω.connectingTrajectorySpace H J K x₀ x₁, ∀ R ≥ ρ,
+      ∀ r : ℝ, ∃ U ∈ 𝓝 u, ∃ W ∈ 𝓝 v, ∃ ρ,
+        ∀ w : ω.connectingTrajectorySpace H J K x₀ x₁, ∀ R ≥ ρ,
         translationFlow ((1, 0) : ℝ × ℝ) (-R) w.val ∈ U →
         translationFlow ((1, 0) : ℝ × ℝ) R w.val ∈ W →
-          (Quotient.mk _ w : ω.ConnectingModuliSpace H J K x₀ x₁) ∈
-            range fun R' ↦ Quotient.mk _ (G R') := by
+          ∃ R' : Ioi R₀, r < R' ∧
+            (Quotient.mk _ (G R') : ω.ConnectingModuliSpace H J K x₀ x₁) = Quotient.mk _ w := by
   let G : Ioi a → ω.connectingTrajectorySpace H J K x₀ x₁ := fun R ↦
     ⟨⟨fun z ↦ preglue x u v R z + continuousValue q (ξ R) z, (hG R R.property).contDiff.continuous⟩,
       mem_connectingTrajectorySpace.2 (hG R R.property)⟩
@@ -289,9 +290,8 @@ private theorem exists_isOpenEmbedding_of_continuousOn
     (continuous_quotient_mk'.comp hGc).isOpenEmbedding_comp_of_isCompact_image_mem_nhds
       (fun R R' h ↦ ?_) hi (fun R ↦ ⟨Subtype.val ⁻¹' Icc (R - 1) (R + 1), ?_, ?_⟩),
     hGu.comp hib, hGv.comp hib,
-    hco.comp hib, U, hU, W, hW, b + 2, fun w R hR hwU hwW ↦ ?_⟩
-  · obtain ⟨c, hc⟩ := ConnectingModuliSpace.mk_eq_mk_iff.1 h
-    exact Subtype.ext (hinj R R.property R' R'.property c hc)
+    hco.comp hib, fun r ↦ ⟨U, hU, W, hW, max b r + 2, fun w R hR hwU hwW ↦ ?_⟩⟩
+  · exact Subtype.ext ((ConnectingModuliSpace.mk_eq_mk_iff.1 h).elim (hinj _ R.property R' R'.prop))
   · refine (IsInducing.subtypeVal.isCompact_preimage_iff ?_).2 isCompact_Icc
     rw [Subtype.range_coe]
     exact fun r hr ↦ show a < r by linarith [hr.1, mem_Ioi.1 R.property]
@@ -300,8 +300,9 @@ private theorem exists_isOpenEmbedding_of_continuousOn
       (inter_mem (preimage_translationFlow_mem_nhds hRU) (preimage_translationFlow_mem_nhds hRW))]
     rintro _ ⟨w, ⟨hwU, hwW⟩, rfl⟩
     exact hnear' w (hρb.trans R.property.le) (hab.trans_lt R.property) hwU hwW
-  · obtain ⟨R', hR', h⟩ := hnear' w (by linarith) (by linarith) hwU hwW
-    exact ⟨⟨R', show b < R' by linarith [hR'.1]⟩, h⟩
+  · obtain ⟨hb, hr⟩ := max_le_iff.1 (le_sub_iff_add_le.2 hR)
+    obtain ⟨R', hR', h⟩ := hnear' w (by linarith) (by linarith) hwU hwW
+    exact ⟨⟨R', show b < R' by linarith [hR'.1]⟩, show r < R' by linarith [hR'.1], h⟩
 
 /-- **A broken trajectory is one end of the moduli space.** Let `H` and `J` be smooth of period one
 in `t`, with a globally Lipschitz suspended Hamiltonian vector field, and let `K` be a compact set
@@ -316,9 +317,9 @@ that
   space `TauCeti.SymplecticForm.ConnectingModuliSpace`;
 * the translates of `G_R` by `-R` and by `R` converge to `u` and to `v`, locally uniformly, as
   `R → ∞`, while the classes of the `G_R` leave every compact set of the moduli space;
-* for some neighbourhoods `U` of `u` and `W` of `v`, every connecting trajectory `w` from `x₀` to
-  `x₁` whose translates by `-R` and `R` lie in `U` and `W`, for some sufficiently large `R`, is a
-  translate of one of the `G_R`. -/
+* for every `r` there are neighbourhoods `U` of `u` and `W` of `v` such that every connecting
+  trajectory `w` from `x₀` to `x₁` whose translates by `-R` and `R` lie in `U` and `W`, for some
+  sufficiently large `R`, is a translate of some `G_{R'}` with `R' > r`. -/
 theorem exists_isOpenEmbedding_connectingModuliSpace (hq : 2 < q) (hqt : q ≠ ∞)
     (hH : ContDiff ℝ (⊤ : ℕ∞) (uncurry H)) (hHper : Periodic H 1)
     (hJ : ContDiff ℝ (⊤ : ℕ∞)
@@ -350,11 +351,12 @@ theorem exists_isOpenEmbedding_connectingModuliSpace (hq : 2 < q) (hqt : q ≠ �
       Tendsto (fun R : Ioi R₀ ↦ translationFlow ((1, 0) : ℝ × ℝ) R (G R).val) atTop (𝓝 v) ∧
       Tendsto (fun R ↦ (Quotient.mk _ (G R) : ω.ConnectingModuliSpace H J K x₀ x₁)) atTop
         (cocompact _) ∧
-      ∃ U ∈ 𝓝 u, ∃ W ∈ 𝓝 v, ∃ ρ, ∀ w : ω.connectingTrajectorySpace H J K x₀ x₁, ∀ R ≥ ρ,
+      ∀ r : ℝ, ∃ U ∈ 𝓝 u, ∃ W ∈ 𝓝 v, ∃ ρ,
+        ∀ w : ω.connectingTrajectorySpace H J K x₀ x₁, ∀ R ≥ ρ,
         translationFlow ((1, 0) : ℝ × ℝ) (-R) w.val ∈ U →
         translationFlow ((1, 0) : ℝ × ℝ) R w.val ∈ W →
-          (Quotient.mk _ w : ω.ConnectingModuliSpace H J K x₀ x₁) ∈
-            range fun R' ↦ Quotient.mk _ (G R') := by
+          ∃ R' : Ioi R₀, r < R' ∧
+            (Quotient.mk _ (G R') : ω.ConnectingModuliSpace H J K x₀ x₁) = Quotient.mk _ w := by
   have hK₀K' : K₀ ⊆ K := subset_of_mem_nhdsSet hK₀K
   have hJt₀ (t : ℝ) (y : V) (hy : y ∈ K₀) : ω.Tames (J t y) := hJt t y (hK₀K' hy)
   have hH3 : ContDiff ℝ 3 (uncurry H) := hH.of_le (WithTop.coe_le_coe.2 le_top)
