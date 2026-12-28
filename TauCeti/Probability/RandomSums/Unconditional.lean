@@ -25,9 +25,9 @@ Finite-subsum contraction makes the norms of finite sums monotone under inclusio
 Consequently, a small ordered tail controls every finite subsum of that tail. This is the
 step that allows ordered random series to be treated as unconditional coefficient expansions.
 
-For independent coordinates, unconditional convergence in `Lᵖ` implies almost sure
-convergence of the ordered sums. For symmetric coordinates and finite `p`, the converse
-holds when the almost sure limit is the specified `Lᵖ` function.
+For independent coordinates, convergence of the ordered sums in `Lᵖ` implies almost sure
+convergence to the same limit. For symmetric coordinates and finite `p`, almost sure
+convergence to a specified `Lᵖ` function implies unconditional convergence in `Lᵖ`.
 
 ## References
 
@@ -74,13 +74,14 @@ theorem hasSum_compLp_toSpanSingleton_iff
 open ContinuousLinearMap
 open TauCeti.Probability (partialSum partialSum_apply aestronglyMeasurable_partialSum)
 
-variable {a : ℕ → Lp 𝕜 p μ}
-
-/-- For independent scalar coordinates, an unconditional expansion in `Lᵖ` gives
-almost sure convergence of the ordered sums, without centering or symmetry. -/
-theorem ae_tendsto_of_hasSum_compLp_toSpanSingleton
+/-- For independent scalar coordinates, convergence of the ordered sums in `Lᵖ` gives
+almost sure convergence to the same limit, without centering or symmetry. -/
+theorem ae_tendsto_of_tendsto_sum_compLp_toSpanSingleton {𝕜 : Type*}
+    [NontriviallyNormedField 𝕜] [MeasurableSpace 𝕜] [OpensMeasurableSpace 𝕜]
+    [NormedSpace 𝕜 E] {a : ℕ → Lp 𝕜 p μ}
     (hi : iIndepFun (fun i ↦ ⇑(a i)) μ) {x : ℕ → E} {F : Lp E p μ}
-    (h : HasSum (fun i ↦ (toSpanSingleton 𝕜 (x i)).compLp (a i)) F) :
+    (h : Tendsto (fun n ↦ ∑ i ∈ Finset.range n, (toSpanSingleton 𝕜 (x i)).compLp (a i))
+      atTop (𝓝 F)) :
     ∀ᵐ ω ∂μ, Tendsto (fun n ↦ ∑ i ∈ Finset.range n, a i ω • x i) atTop (𝓝 (F ω)) := by
   borelize E
   let Z (i : ℕ) (ω : Ω) := a i ω • x i
@@ -89,7 +90,7 @@ theorem ae_tendsto_of_hasSum_compLp_toSpanSingleton
   have hsum (n : ℕ) : partialSum Z n = fun ω ↦ ∑ i ∈ Finset.range n, a i ω • x i :=
     funext (partialSum_apply Z n)
   have hc : TendstoInMeasure μ (partialSum Z) atTop F := by
-    refine (tendstoInMeasure_of_tendsto_Lp h.tendsto_sum_nat).congr_left fun n ↦ ?_
+    refine (tendstoInMeasure_of_tendsto_Lp h).congr_left fun n ↦ ?_
     rw [hsum]
     exact Lp.coeFn_sum_toSpanSingleton_compLp (Finset.range n) a x
   simpa only [hsum] using hiZ.ae_tendsto_partialSum_of_tendstoInMeasure_of_aestronglyMeasurable
@@ -98,12 +99,13 @@ theorem ae_tendsto_of_hasSum_compLp_toSpanSingleton
 /-- For independent symmetric coordinates, an unconditional expansion of an `Lᵖ` function
 is equivalent to almost sure convergence of the ordered sums to that function. -/
 theorem hasSum_compLp_toSpanSingleton_iff_ae_tendsto
-    (hi : iIndepFun (fun i ↦ ⇑(a i)) μ)
+    {a : ℕ → Lp 𝕜 p μ} (hi : iIndepFun (fun i ↦ ⇑(a i)) μ)
     (hs : ∀ i, IdentDistrib (fun ω ↦ -a i ω) (a i) μ μ)
     (hp : p ≠ ∞) (x : ℕ → E) (F : Lp E p μ) :
     HasSum (fun i ↦ (toSpanSingleton 𝕜 (x i)).compLp (a i)) F ↔
       ∀ᵐ ω ∂μ, Tendsto (fun n ↦ ∑ i ∈ Finset.range n, a i ω • x i) atTop (𝓝 (F ω)) := by
-  refine ⟨hi.ae_tendsto_of_hasSum_compLp_toSpanSingleton, fun h ↦ ?_⟩
+  refine ⟨fun h ↦ hi.ae_tendsto_of_tendsto_sum_compLp_toSpanSingleton h.tendsto_sum_nat,
+    fun h ↦ ?_⟩
   have := hi.isProbabilityMeasure
   borelize E
   let : NormedSpace ℝ E := NormedSpace.restrictScalars ℝ 𝕜 E

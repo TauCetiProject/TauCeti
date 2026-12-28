@@ -78,8 +78,8 @@ theorem summable_chaosTerm_iff_ae_exists_tendsto_of_eLpNorm_le_mul
   have := hi.isProbabilityMeasure
   constructor
   · rintro ⟨F, hF⟩
-    have ht := hi.ae_tendsto_of_hasSum_compLp_toSpanSingleton
-      ((firstChaos.hasSum_coe_iff a x F).2 hF)
+    have ht := hi.ae_tendsto_of_tendsto_sum_compLp_toSpanSingleton
+      ((firstChaos.hasSum_coe_iff a x F).2 hF).tendsto_sum_nat
     exact ht.mono fun ω hω ↦ ⟨_, hω⟩
   · intro h
     -- Realize the pointwise limits by a measurable function before applying Vitali.
