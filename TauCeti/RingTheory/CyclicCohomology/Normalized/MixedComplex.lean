@@ -414,7 +414,7 @@ variable {k A : Type u} [CommRing k] [Ring A] [Algebra k A] (ε : A →ₐ[k] k)
 
 /-- The cyclic homology of `k` is a direct summand of that of an augmented `k`-algebra. -/
 @[reassoc (attr := simp)]
-lemma homologyMap_cyclicMap_ofId_comp :
+lemma homologyMap_cyclicMap_ofId_comp_homologyMap_cyclicMap_eq_id :
     HomologicalComplex.homologyMap
         (MixedComplex.cyclicMap (mixedComplexMap (Algebra.ofId k A))) q ≫
       HomologicalComplex.homologyMap (MixedComplex.cyclicMap (mixedComplexMap ε)) q = 𝟙 _ := by
@@ -444,7 +444,7 @@ lemma relativeCyclicHomology_eq_ker : relativeCyclicHomology ε q =
     LinearMap.ker (HomologicalComplex.homologyMap (MixedComplex.cyclicMap (mixedComplexMap
       ((Algebra.ofId k A).comp ε))) q).hom := by
   have h := (ModuleCat.mono_iff_injective _).1
-    (mono_of_mono_fac (homologyMap_cyclicMap_ofId_comp ε q))
+    (mono_of_mono_fac (homologyMap_cyclicMap_ofId_comp_homologyMap_cyclicMap_eq_id ε q))
   rw [homologyMap_cyclicMap_mixedComplexMap_comp, ModuleCat.hom_comp]
   exact (LinearMap.ker_comp_of_ker_eq_bot _ (LinearMap.ker_eq_bot.2 h)).symm
 

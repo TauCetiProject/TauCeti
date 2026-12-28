@@ -125,9 +125,11 @@ lemma cyclicOperator_pow_tprod (j : ℕ) (a : Fin (n + 1) → A) :
   induction j with
   | zero => simp [← Equiv.Perm.inv_def]
   | succ j ih =>
+    have h : (finRotate (n + 1) ^ (j + 1)).symm =
+        (finRotate (n + 1)).symm.trans (finRotate (n + 1) ^ j).symm :=
+      Equiv.ext fun _ ↦ by simp [pow_succ', Equiv.Perm.mul_def]
     rw [pow_succ', mul_apply_eq_comp, ih, map_zsmul, cyclicOperator_tprod, smul_smul, ← pow_add,
-      mul_add_one, pow_succ', Function.comp_assoc, ← Equiv.Perm.inv_def, ← Equiv.Perm.inv_def,
-      ← Equiv.Perm.inv_def, mul_inv_rev, Equiv.Perm.coe_mul]
+      ← mul_add_one, h, Equiv.coe_trans, Function.comp_assoc]
 
 /-- The cyclic norm on pure tensors is the signed sum of the rotations. -/
 lemma cyclicNorm_tprod (a : Fin (n + 1) → A) :

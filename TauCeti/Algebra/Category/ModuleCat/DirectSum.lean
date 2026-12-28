@@ -123,20 +123,11 @@ private theorem toModuleSubtype_lof [DecidableEq ι] (i : {i // p i}) (x : X i) 
 include hc in
 private theorem injective_toModuleSubtype [DecidableEq ι] :
     Function.Injective (toModuleSubtype c p) := by
-  classical
-  refine (injective_iff_map_eq_zero _).2 fun z hz ↦ DFinsupp.ext fun i ↦ ?_
-  by_cases hi : i ∈ z.support
-  · let x (k : ι) : X k := if h : p k then z ⟨k, h⟩ else 0
-    have hx (k : {i // p i}) : x k = z k := dite_eq_left k.property
-    have h : ∑ k ∈ z.support.map (.subtype p), (c.inj k).hom (x k) = 0 := by
-      rw [← hz, Finset.sum_map]
-      conv_rhs => rw [← DirectSum.sum_support_of z, map_sum]
-      refine Finset.sum_congr rfl fun k _ ↦ ?_
-      rw [← DirectSum.lof_eq_of R, toModuleSubtype_lof]
-      exact congrArg _ (hx k)
-    exact (hx i).symm.trans (eq_zero_of_sum_inj_eq_zero_of_isColimit hc h
-      (Finset.mem_map_of_mem _ hi))
-  · exact DFinsupp.notMem_support_iff.1 hi
+  have h := (bijective_toModule_of_isColimit hc).1
+  refine ((DirectSum.iSupIndep_range_of_toModule_injective h).comp
+    Subtype.val_injective).directSum_toModule_injective fun i x y hxy ↦ ?_
+  refine DirectSum.of_injective (β := fun i ↦ X i) i.val (h ?_)
+  simpa only [← DirectSum.lof_eq_of R, DirectSum.toModule_lof] using hxy
 
 include h₁ in
 private theorem toModuleSubtype_mem_ker [DecidableEq ι] (z : ⨁ i : {i // p i}, X i) :

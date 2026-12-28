@@ -501,7 +501,9 @@ lemma barComplexMap_comp_oneSubCyclicOperatorHom :
     barComplexMap f ≫ Y.oneSubCyclicOperatorHom =
       X.oneSubCyclicOperatorHom ≫ hochschildComplexMap f := by
   ext n
-  exact (Hom.comm_one_sub_cyclicOperator n f).symm
+  rw [HomologicalComplex.comp_f, HomologicalComplex.comp_f, barComplexMap_f,
+    oneSubCyclicOperatorHom_f, oneSubCyclicOperatorHom_f, hochschildComplexMap_f,
+    Hom.comm_one_sub_cyclicOperator]
 
 /-- The chain map `N` is natural. -/
 @[reassoc]

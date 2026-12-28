@@ -105,15 +105,13 @@ lemma cyclicNorm_comp_barContraction_comp_one_sub_cyclicOperator_comp_precyclicB
       tensor_eq_zero R A _ 1 one_ne_zero (by
         rw [Function.comp_apply, (Equiv.symm_apply_eq _).2 (finRotate_apply_zero).symm,
           Fin.cons_zero])
-    rw [PrecyclicObject.one_sub_cyclicOperator_asHom_hom, LinearMap.sub_apply, one_apply_eq_self,
-      precyclicBar.cyclicOperator_tprod, map_sub, map_sub, map_zsmul, map_zsmul,
-      precyclicBarπ_tprod, precyclicBarπ_tprod, h₀, zsmul_zero, sub_zero]
+    simp only [PrecyclicObject.one_sub_cyclicOperator_asHom_hom, LinearMap.sub_apply,
+      one_apply_eq_self, precyclicBar.cyclicOperator_tprod, map_sub, map_zsmul]
+    rw [precyclicBarπ_tprod, precyclicBarπ_tprod, h₀, zsmul_zero, sub_zero]
   simp only [ModuleCat.hom_comp, LinearMap.comp_apply]
   rw [precyclicBarπ_tprod, ModuleCat.hom_ofHom, B_tensor, precyclicBar.cyclicNorm_tprod]
   simp only [map_sum, map_zsmul]
-  exact Finset.sum_congr rfl fun j _ ↦ congrArg _ <|
-    (congrArg _ (congrArg _ (congrArg _ (precyclicBar.barContraction_hom_tprod n _)))).trans
-      (h _)
+  exact Finset.sum_congr rfl fun j _ ↦ by rw [precyclicBar.barContraction_hom_tprod, h]
 
 /-- The quotient map from the Hochschild complex of the cyclic bar construction of `A` to the
 normalized Hochschild complex. -/
@@ -128,6 +126,17 @@ def cyclicBarChainMap : ((ConnesCyclicObject.toCyclicObject _).obj
 /-- In degree `n`, the quotient map is that of `A^{⊗(n+1)}`. -/
 lemma cyclicBarChainMap_f (n : ℕ) : (cyclicBarChainMap R A).f n =
     (algebraCyclicBar.toPrecyclicIso R A).hom.app n ≫ precyclicBarπ R A n := (rfl)
+
+/-- On pure tensors, the quotient map is that to the normalized Hochschild chains. -/
+@[simp]
+lemma cyclicBarChainMap_f_mk {n : ℕ} (x : Fin (n + 1) → A) :
+    (chainComplexXIso R A n).hom.hom
+      (((cyclicBarChainMap R A).f n).hom (algebraCyclicBar.mk R (a := .mk n) x)) =
+        tensor R A n x := by
+  rw [cyclicBarChainMap_f, algebraCyclicBar.toPrecyclicIso_hom_app]
+  -- The term of degree `n` of the Hochschild complex is that of the cyclic object by definition.
+  exact (congrArg _ (congrArg _ (algebraCyclicBar.objIso_hom_mk R (a := .mk n) _))).trans
+    (precyclicBarπ_tprod _)
 
 /-- The quotient map from the cyclic bar construction commutes with Connes' operators. -/
 @[reassoc]
@@ -251,17 +260,15 @@ private lemma hochschildChainComplexIsoCyclicBar_hom_comp_cyclicBarChainMap :
   refine HomologicalComplex.hom_ext _ _ fun n ↦ ?_
   rw [← cancel_mono (chainComplexXIso k B n).hom]
   refine ModuleCat.hom_ext (hochschildChains_hom_ext fun a₀ (x : Fin n → B) ↦ ?_)
-  have h : (chainComplexXIso k B n).hom.hom
-      (((cyclicBarChainMap k B).f n).hom (algebraCyclicBar.mk k (a := .mk n) (Fin.cons a₀ x))) =
-        tensor k B n (Fin.cons a₀ x) := by
-    rw [cyclicBarChainMap_f, algebraCyclicBar.toPrecyclicIso_hom_app]
-    exact (congrArg _ (congrArg _ (algebraCyclicBar.objIso_hom_mk k (a := .mk n) _))).trans
-      (precyclicBarπ_tprod _)
-  refine (congrArg _ (congrArg _ (hochschildChainComplexIsoCyclicBar_hom_f a₀ x))).trans
-    (h.trans (Eq.symm ?_))
-  exact (normalizedBimoduleHochschildChainComplexSelfIso_hom_f_apply _).trans <|
-    (congrArg _ (normalizedBimoduleHochschildChainComplexπ_f_apply k B B _)).trans
-      (normalizedBimoduleHochschildChainsSelfEquiv_mk_tmul_tprod a₀ x)
+  -- The components of the composites are the composites of the components by definition, so both
+  -- sides are evaluated at `a₀ ⊗ x` one map at a time.
+  have h₁ := congrArg (fun y ↦ (chainComplexXIso k B n).hom.hom
+    (((cyclicBarChainMap k B).f n).hom y)) (hochschildChainComplexIsoCyclicBar_hom_f a₀ x)
+  have h₂ := congrArg (normalizedBimoduleHochschildChainsSelfEquiv k B n)
+    (normalizedBimoduleHochschildChainComplexπ_f_apply k B B (a₀ ⊗ₜ tprod k x))
+  exact (h₁.trans (cyclicBarChainMap_f_mk k B _)).trans <| Eq.symm <|
+    (normalizedBimoduleHochschildChainComplexSelfIso_hom_f_apply _).trans <|
+      h₂.trans (normalizedBimoduleHochschildChainsSelfEquiv_mk_tmul_tprod a₀ x)
 
 /-- **The normalization theorem** for the Hochschild complex of the cyclic bar construction. -/
 instance quasiIso_cyclicBarChainMap : QuasiIso (cyclicBarChainMap k B) := by

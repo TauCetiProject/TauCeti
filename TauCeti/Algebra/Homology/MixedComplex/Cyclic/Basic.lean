@@ -360,8 +360,8 @@ lemma preservesColimitsOfShape_comp_cyclicFunctor {D J : Type*} [Category* D] [C
             naturality j j' φ :=
               (cyclicι_cyclicMap_f_assoc _ n i _).symm.trans <|
                 ((G.obj (K.obj j)).cyclicι n i ≫= s.w φ).trans (Category.comp_id _).symm } }
-    -- The maps of the functors composed here are the components of `cyclicMap` by definition, so the
-    -- lemmas on `cyclicι` apply to them directly.
+    -- The maps of the functors composed here are the components of `cyclicMap` by definition, so
+    -- the lemmas on `cyclicι` apply to them directly.
     exact ⟨
       { desc s := (G.obj c.pt).cyclicDesc n fun i ↦ (hG i).desc (t s i)
         fac s j := (G.obj (K.obj j)).cyclic_hom_ext fun i ↦

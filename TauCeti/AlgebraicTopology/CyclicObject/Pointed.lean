@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicTopology.CyclicObject.MixedCone
 public import TauCeti.AlgebraicTopology.SimplicialObject.ReducedHomology
 import Mathlib.CategoryTheory.Adjunction.Limits
 import Mathlib.CategoryTheory.Adjunction.Whiskering
+import TauCeti.Algebra.Homology.MixedComplex.SBI
 import TauCeti.Algebra.Homology.HomologicalComplex.Colimits
 
 /-!
@@ -39,6 +40,8 @@ Connes' operator on its reduced homology, and its reduced cyclic homology.
   natural and squares to zero.
 * `TauCeti.CyclicObject.reducedCyclicHomology_map_eq_zero`: a map to the basepoint is zero on
   reduced cyclic homology.
+* `TauCeti.CyclicObject.isZero_reducedCyclicHomology_of_isZero_reducedHomology`: reduced cyclic
+  homology vanishes if reduced homology does.
 -/
 
 public section
@@ -212,6 +215,16 @@ lemma reducedCyclicHomology_map_eq_zero {X Y : CyclicObject Pointed.{u}} {f : X 
   rw [← cancel_mono (reducedCyclicHomologyObjIso k q Y).hom,
     reducedCyclicHomologyObjIso_hom_naturality, hg _ hf, MixedComplex.cyclicMap_zero,
     HomologicalComplex.homologyMap_zero, Limits.comp_zero, Limits.zero_comp]
+
+variable {k} in
+/-- The reduced cyclic homology of a cyclic pointed set vanishes if its reduced homology does. -/
+lemma isZero_reducedCyclicHomology_of_isZero_reducedHomology {X : CyclicObject Pointed.{u}}
+    (h : ∀ j : ℕ, IsZero ((SimplicialObject.reducedHomology k j).obj X.toSimplicial)) :
+    IsZero ((reducedCyclicHomology k q).obj X) :=
+  -- The reduced homology is that of the reduced free cyclic module by definition.
+  (MixedComplex.isZero_cyclic_homology_of_le (fun _ ↦ (X.map (reducedFree k)).isZero_mixedComplex_X)
+    (fun _ _ ↦ isZero_mixedComplex_homology (X := X.map (reducedFree k)) fun j _ ↦ h j)
+      le_rfl).of_iso (reducedCyclicHomologyObjIso k q X)
 
 /-- Reduced cyclic homology preserves the colimits of every shape whose colimits of modules are
 exact, for functors on Connes' cyclic category. -/

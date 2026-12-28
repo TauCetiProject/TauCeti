@@ -223,7 +223,7 @@ theorem mem_axesCyclicWords_iff {ι : Type*} {ω : Cycle ι} :
 instance (ι : Type*) [Finite ι] (m : ℕ) : Finite (axesCyclicWords ι m) :=
   ((List.finite_length_eq ι m).image ((↑) : List ι → Cycle ι)).subset fun ω hω ↦ by
     induction ω using Quotient.inductionOn with
-    | h w => exact ⟨w, hω.1, rfl⟩
+    | h w => exact ⟨w, (Cycle.length_coe w).symm.trans hω.1, rfl⟩
 
 /-- The cyclic word of length `m` which is a power of a Lyndon word without cyclic repetitions, of
 length `s` dividing `m` and of the same parity as `m`. -/

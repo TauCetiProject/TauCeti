@@ -232,7 +232,7 @@ theorem wordPartι_comp_reducedCyclicBarMap_congr (h : ∀ i ∈ ω, φ (X i) = 
 
 /-- If `φ` sends to zero a coordinate which occurs in `ω`, then the map induced by `φ` sends `B(ω)`
 to the basepoint. -/
-theorem reducedCyclicBarMap_app_wordPartι_app {i : ι} (hi : i ∈ ω) (h : φ (X i) = 0)
+theorem reducedCyclicBarMap_app_wordPartι_app_eq_point_of_mem {i : ι} (hi : i ∈ ω) (h : φ (X i) = 0)
     {a : CyclicCategory} (z : (wordPart ω).obj (op a)) :
     ((reducedCyclicBarMap φ).app (op a)).toFun (((wordPartι ω).app (op a)).toFun z) =
       ((reducedCyclicBar Q).obj (op a)).point := by

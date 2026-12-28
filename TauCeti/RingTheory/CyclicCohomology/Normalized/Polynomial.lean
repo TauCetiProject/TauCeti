@@ -160,7 +160,7 @@ theorem isIso_homologyMap_cyclicMap_ofId_polynomial {i : ℤ} (hi : 1 ≤ i) :
       (cyclicMap (mixedComplexMap (Algebra.ofId k k[X]))) i) := by
   have h : HomologicalComplex.homologyMap (cyclicMap (mixedComplexMap (Algebra.ofId k k[X]))) i ≫
       HomologicalComplex.homologyMap (cyclicMap (mixedComplexMap (aeval (0 : k)))) i = 𝟙 _ :=
-    homologyMap_cyclicMap_ofId_comp _ i
+    homologyMap_cyclicMap_ofId_comp_homologyMap_cyclicMap_eq_id _ i
   have : Mono (HomologicalComplex.homologyMap
       (cyclicMap (mixedComplexMap (Algebra.ofId k k[X]))) i) :=
     mono_of_mono_fac h
