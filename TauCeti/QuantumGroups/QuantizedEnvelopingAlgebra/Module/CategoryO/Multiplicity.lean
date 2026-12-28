@@ -31,6 +31,7 @@ in the category `O(U)`. Hence the quantum Casimir operator is defined on `O(U)` 
 
 * `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOneWeightModule.finrank_weightSpace_eq_add_of_exact`:
   `dim M_μ = dim N_μ + dim P_μ` for a short exact sequence `0 → N → M → P → 0`.
+* `LinearEquiv.finrank_weightSpace_eq`: isomorphic modules have the same weight multiplicities.
 * `TauCeti.QuantizedEnvelopingAlgebra.weightSpace_directSum`,
   `TauCeti.QuantizedEnvelopingAlgebra.finrank_weightSpace_directSum`: `(⨁ₐ Qₐ)_μ` is the sum of the
   `(Qₐ)_μ`, and `dim (⨁ₐ Qₐ)_μ = ∑ₐ dim (Qₐ)_μ`.
@@ -65,6 +66,15 @@ variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [Decidab
   [IsScalarTower K (QuantizedEnvelopingAlgebra D q) N]
   {P : Type*} [AddCommGroup P] [Module K P] [Module (QuantizedEnvelopingAlgebra D q) P]
   [IsScalarTower K (QuantizedEnvelopingAlgebra D q) P]
+
+/-! ### Isomorphic modules -/
+
+/-- Isomorphic modules have the same weight multiplicities. -/
+theorem _root_.LinearEquiv.finrank_weightSpace_eq
+    (g : M ≃ₗ[QuantizedEnvelopingAlgebra D q] N) (mu : X) :
+    finrank K (weightSpace D q M mu) = finrank K (weightSpace D q N mu) := by
+  rw [← LinearMap.comap_weightSpace_of_injective g.toLinearMap g.injective mu]
+  exact LinearEquiv.finrank_eq ((g.restrictScalars K).ofSubmodule' _)
 
 /-! ### Direct sums -/
 

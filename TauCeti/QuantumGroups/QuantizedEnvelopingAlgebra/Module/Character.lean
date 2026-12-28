@@ -7,6 +7,7 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.CompleteReducibility
 
+import TauCeti.Algebra.BigOperators.FiberCard
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.CategoryO.Multiplicity
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.IrreducibleIntegrable.Integrable
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.RankOneString
@@ -110,23 +111,6 @@ theorem IsIntegrable.weightSpace_ne_bot_of_irreducibleIntegrable (hN : IsIntegra
 
 /-! ### Multiplicities -/
 
-omit [AddCommGroup X] in
-/-- A sum of values of `f ∘ wt`, over the values `x` of `wt`. -/
-private theorem finsum_comp_eq_sum_natCard_mul {κ : Type*} (wt : κ → X) (f : X → ℕ)
-    (hf : {k | f (wt k) ≠ 0}.Finite) (S : Finset X) (hS : ∀ k, f (wt k) ≠ 0 → wt k ∈ S) :
-    ∑ᶠ k, f (wt k) = ∑ x ∈ S, Nat.card {k // wt k = x} * f x := by
-  classical
-  rw [finsum_eq_sum_of_support_subset (s := hf.toFinset) _ (hf.coe_toFinset.symm ▸ fun _ h => h),
-    ← Finset.sum_fiberwise_of_maps_to (g := wt) (t := S) fun k hk => hS k (hf.mem_toFinset.mp hk)]
-  refine Finset.sum_congr rfl fun x _ => ?_
-  rw [Finset.sum_congr rfl fun k hk => congrArg f (Finset.mem_filter.mp hk).2, Finset.sum_const,
-    smul_eq_mul]
-  rcases eq_or_ne (f x) 0 with h | h
-  · simp [h]
-  · refine congrArg (· * f x) (Nat.subtype_card _ fun k => ?_).symm
-    rw [Finset.mem_filter, hf.mem_toFinset]
-    exact ⟨And.right, fun hk => ⟨by rwa [Set.mem_ofPred_eq, hk], hk⟩⟩
-
 section Multiplicity
 
 variable {κ κ' : Type*} {wt : κ → X} {wt' : κ' → X}
@@ -154,16 +138,17 @@ private theorem exists_natCard_ne_of_natCard_ne (hq : IsGenericQuantumParameter 
   have h2 := (hfin' nu).subset (t := {k | F (wt' k) ≠ 0}) fun k hk => hF hk
   let S : Finset X := insert nu (h1.toFinset.image wt ∪ h2.toFinset.image wt')
   have hsum := hch nu
-  rw [finsum_comp_eq_sum_natCard_mul wt F h1 S fun k hk => Finset.mem_insert_of_mem
+  rw [finsum_comp_eq_sum_natCard_smul wt F h1 S fun k hk => Finset.mem_insert_of_mem
       (Finset.mem_union_left _ (Finset.mem_image_of_mem wt (h1.mem_toFinset.mpr hk))),
-    finsum_comp_eq_sum_natCard_mul wt' F h2 S fun k hk => Finset.mem_insert_of_mem
+    finsum_comp_eq_sum_natCard_smul wt' F h2 S fun k hk => Finset.mem_insert_of_mem
       (Finset.mem_union_right _ (Finset.mem_image_of_mem wt' (h2.mem_toFinset.mpr hk))),
     ← Finset.add_sum_erase S _ (Finset.mem_insert_self nu _),
     ← Finset.add_sum_erase S _ (Finset.mem_insert_self nu _),
-    Finset.sum_congr rfl fun x hx => ?_, Nat.add_right_cancel_iff, hFnu, mul_one, mul_one] at hsum
+    Finset.sum_congr rfl fun x hx => ?_, Nat.add_right_cancel_iff, hFnu, smul_eq_mul, smul_eq_mul,
+    mul_one, mul_one] at hsum
   · exact hne hsum
   · rcases eq_or_ne (F x) 0 with h0 | h0
-    · rw [h0, mul_zero, mul_zero]
+    · rw [h0, smul_zero, smul_zero]
     · rw [hall x (Finset.ne_of_mem_erase hx) (hF h0)]
 
 /-- Two direct sums of modules `V(λ)`, `λ` dominant, with the same character and finite-dimensional
@@ -232,13 +217,6 @@ private theorem nonempty_directSum_linearEquiv (σ : κ ≃ κ') (h : ∀ k, wt'
 end Multiplicity
 
 /-! ### The character determines the module -/
-
-/-- Isomorphic modules have the same character. -/
-theorem _root_.LinearEquiv.finrank_weightSpace_eq
-    (g : M ≃ₗ[QuantizedEnvelopingAlgebra D q] N) (mu : X) :
-    finrank K (weightSpace D q M mu) = finrank K (weightSpace D q N mu) := by
-  rw [← LinearMap.comap_weightSpace_of_injective g.toLinearMap g.injective mu]
-  exact LinearEquiv.finrank_eq ((g.restrictScalars K).ofSubmodule' _)
 
 /-- **The character determines the module**: for generic `q`, two semisimple modules in `O_int` with
 finite-dimensional weight spaces are isomorphic if and only if they have the same weight

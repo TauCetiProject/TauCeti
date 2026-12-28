@@ -772,14 +772,8 @@ theorem weightSpace_sub_root_ne_bot (hgen : IsGenericQuantumParameter (q ^ D.sym
     (hlam : 0 < D.pairing lam (D.coroot i)) {u : M} (hu : u ∈ weightSpace D q M lam) (hu0 : u ≠ 0)
     (hE : ∃ N : ℕ, e D q i ^ N • u = 0) :
     weightSpace D q M (lam - D.root i) ≠ ⊥ := by
-  classical
   -- Let `v = Eᵢᵏ u` be the last nonzero vector. It is a highest vector, and `Fᵢᵏ⁺¹ v ≠ 0`.
-  obtain ⟨k, hk⟩ := Nat.exists_eq_succ_of_ne_zero fun h : Nat.find hE = 0 =>
-    hu0 (by simpa [h] using Nat.find_spec hE)
-  have hv0 : e D q i ^ k • u ≠ 0 := Nat.find_min hE (by omega)
-  have hev : e D q i • e D q i ^ k • u = 0 := by
-    rw [smul_smul, ← pow_succ', ← Nat.succ_eq_add_one, ← hk]
-    exact Nat.find_spec hE
+  obtain ⟨k, hv0, hev⟩ := exists_pow_smul_ne_zero_and_smul_eq_zero hu0 hE
   have hv := e_pow_smul_mem_weightSpace hu i k
   have hp := D.pairing_add_nsmul_root_coroot_self lam i k
   have hmem := f_pow_smul_mem_weightSpace hv i (k + 1)
