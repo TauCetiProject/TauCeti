@@ -349,7 +349,7 @@ theorem integral_eq_zero [SigmaFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T g
     elementaryWalsh.exists_seq_tendsto_lintegral_fieldEnergy_sub W t₀ hI.isPredictableField hfin
   have h := tendsto_integral_of_L1' I
     (.of_forall fun n ↦ (elementaryWalsh.memLp_two_snd_apply hW (hp n) T).integrable one_le_two)
-    (MeasureTheory.tendsto_eLpNorm_one_of_tendsto_eLpNorm one_le_two
+    (MeasureTheory.tendsto_eLpNorm_zero_of_exponent_le one_le_two
       (hI.tendsto_eLpNorm_sub_of_mem hW hp hpg))
   exact tendsto_nhds_unique h (by simp [elementaryWalsh.integral_snd_apply_eq_zero hW (hp _) T])
 

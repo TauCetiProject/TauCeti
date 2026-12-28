@@ -835,7 +835,7 @@ end NumberField
 
 end HermitianMetric
 
-universe u v
+universe u v w
 
 /-- A **hermitian vector bundle** over `Spec 𝓞 K`: a finitely generated projective `𝓞 K`-module
 with a hermitian metric. -/
@@ -866,6 +866,18 @@ theorem rank_def (Ē : HermitianBundle K) : Ē.rank = Module.finrank (𝓞 K) Ē
 theorem rank_eq_finrank_tensorProduct (Ē : HermitianBundle K) :
     Ē.rank = Module.finrank K (K ⊗[𝓞 K] Ē) :=
   (TensorProduct.isBaseChange (𝓞 K) Ē K).finrank_eq.symm
+
+/-- The generic fibre `K ⊗ E` is nonzero exactly when `Ē` has positive rank. -/
+theorem bot_lt_top_iff_rank_ne_zero (Ē : HermitianBundle K) :
+    (⊥ : Submodule K (K ⊗[𝓞 K] Ē)) < ⊤ ↔ Ē.rank ≠ 0 := by
+  rw [bot_lt_iff_ne_bot, ne_eq, ne_eq, ← Submodule.finrank_eq_zero, finrank_top,
+    rank_eq_finrank_tensorProduct]
+
+/-- **Isometric bundles have the same rank**. -/
+theorem _root_.TauCeti.HermitianMetric.IsometryEquiv.rank_eq {Ē : HermitianBundle.{u, v} K}
+    {Ē' : HermitianBundle.{u, w} K} (e : HermitianMetric.IsometryEquiv Ē.metric Ē'.metric) :
+    Ē.rank = Ē'.rank :=
+  e.toLinearEquiv.finrank_eq
 
 /-- The **rescaled bundle** `Ē(c)`: the same module with every norm multiplied by `e^{-c}`
 (`TauCeti.HermitianMetric.rescale`). -/

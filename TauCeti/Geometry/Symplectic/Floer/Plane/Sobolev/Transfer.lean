@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Sobolev.Conformal.BandChart
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev
 import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Algebra.Ring.Periodic
+import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Analysis.Complex.RealChart
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Radial
@@ -43,8 +44,10 @@ plane.
   (`TauCeti.Floer.PSSPlane.contDiffAt_comp_endBandCoord`), as the transfer of `W^{1,2}` requires.
   On the end `s ≥ 0`, where `1 ≤ r √ρ ≤ 2π`, the derivative of a map in the cylindrical metric and
   its derivative in the end lift control each other
-  (`norm_inv_sqrt_smul_fderiv_apply_le_norm_fderiv_comp_realChart_cylindricalEndLift` and
-  `norm_fderiv_comp_realChart_cylindricalEndLift_le`, in the namespace `TauCeti.Floer.PSSPlane`).
+  (`norm_inv_sqrt_smul_fderiv_le_two_mul_norm_fderiv_comp_realChart_cylindricalEndLift` and
+  `norm_fderiv_comp_realChart_cylindricalEndLift_le`, in the namespace `TauCeti.Floer.PSSPlane`),
+  so a derivative bounded in the end lift is bounded in the cylindrical metric
+  (`TauCeti.Floer.PSSPlane.exists_forall_norm_inv_sqrt_cylindricalWeight_smul_fderiv_le`).
   The weighted conformal scale is `r √ρ = 2π / √(1 + exp (-4π s))`
   (`TauCeti.Floer.PSSPlane.endLiftBandChart_scale_mul_sqrt_cylindricalWeight`), so it tends to `2π`
   far out on the end
@@ -415,6 +418,46 @@ theorem norm_fderiv_comp_realChart_cylindricalEndLift_le {w : ℝ × ℝ → V} 
   calc _ ≤ _ := h
     _ ≤ 2 * B * (2 * π) := by gcongr
     _ = 4 * π * B := by ring
+
+/-- **The derivative in the cylindrical metric is bounded by the derivative in the end lift.** At
+the point `φ(ζ)` of the end of the plane, with `ζ.1 ≥ 0`, the derivative of `w`, measured in the
+cylindrical metric `ρ |dw|²` of the plane, is at most twice the derivative of `w ∘ φ` at `ζ`. -/
+theorem norm_inv_sqrt_smul_fderiv_le_two_mul_norm_fderiv_comp_realChart_cylindricalEndLift
+    {w : ℝ × ℝ → V} {ζ : ℝ × ℝ} (hζ : 0 ≤ ζ.1)
+    (hw : DifferentiableAt ℝ w (realChart positive.cylindricalEndLift ζ)) :
+    ‖(√(cylindricalWeight (realChart positive.cylindricalEndLift ζ)))⁻¹ •
+        fderiv ℝ w (realChart positive.cylindricalEndLift ζ)‖ ≤
+      2 * ‖fderiv ℝ (w ∘ realChart positive.cylindricalEndLift) ζ‖ := by
+  have h := endLiftBandChart.norm_inv_smul_fderiv_le_two_mul_norm_fderiv_comp_chart_div (w := w)
+    (ζ := ζ) (by rwa [endLiftBandChart_chart])
+    (Real.sqrt_nonneg (cylindricalWeight (endLiftBandChart.chart ζ)))
+  have hρ := one_le_endLiftBandChart_scale_mul_sqrt_cylindricalWeight hζ
+  rw [endLiftBandChart_chart] at h hρ
+  exact h.trans (div_le_self (by positivity) hρ)
+
+/-- **A bounded derivative on the end is a bounded derivative in the cylindrical metric.** Let `u`
+be a `C¹` map of the plane, with the derivative of its reading `u ∘ φ` in the end lift bounded on
+the band `[b, ∞) × [0, 1]`. Then `ρ^(-1/2) ‖du‖` is bounded on the plane, for the cylindrical weight
+`ρ`. -/
+theorem exists_forall_norm_inv_sqrt_cylindricalWeight_smul_fderiv_le {u : ℝ × ℝ → V}
+    (hu : ContDiff ℝ 1 u) {b C : ℝ} (hub : ∀ ζ : ℝ × ℝ, b ≤ ζ.1 → ζ.2 ∈ Icc (0 : ℝ) 1 →
+      ‖fderiv ℝ (u ∘ realChart positive.cylindricalEndLift) ζ‖ ≤ C) :
+    ∃ C, ∀ z, ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ u z‖ ≤ C := by
+  -- On a compact disc this is continuity; beyond it, the derivative is read in the end lift.
+  obtain ⟨C₀, hC₀⟩ := (isCompact_setOf_norm_equivRealProdCLM_symm_le
+    (Real.exp (2 * π * max b 0))).exists_bound_of_continuousOn
+    (((isWeight_cylindricalWeight.continuousOn.sqrt.inv₀ fun z hz ↦
+      (Real.sqrt_pos.2 (isWeight_cylindricalWeight.pos z hz)).ne').smul
+        (hu.continuous_fderiv one_ne_zero).continuousOn).mono (subset_univ _))
+  refine ⟨max C₀ (2 * C), fun z ↦ ?_⟩
+  rcases le_or_gt ‖Complex.equivRealProdCLM.symm z‖ (Real.exp (2 * π * max b 0)) with hz | hz
+  · exact (hC₀ z hz).trans (le_max_left _ _)
+  obtain ⟨ζ, hζ, hζt, rfl⟩ := positive.exists_realChart_cylindricalEndLift_eq hz
+  rw [endSign_positive, one_mul, max_lt_iff] at hζ
+  refine (norm_inv_sqrt_smul_fderiv_le_two_mul_norm_fderiv_comp_realChart_cylindricalEndLift
+    hζ.2.le (hu.differentiable one_ne_zero _)).trans (le_max_of_le_right ?_)
+  gcongr
+  exact hub ζ hζ.1.le (Ico_subset_Icc_self hζt)
 
 end EndLiftDerivative
 

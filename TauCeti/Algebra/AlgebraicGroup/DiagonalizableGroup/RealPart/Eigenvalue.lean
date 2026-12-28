@@ -197,9 +197,8 @@ theorem count_map_logb_norm_roots_charpoly (h : HasRealPart ι q π s ν) (c : �
   let f : X →* Multiplicative ℝ := AddMonoidHom.toMultiplicativeRight ν
   have hsum := weightSpace_mapDomainBialgHom_comp V π.toCoalgHom f
   have hb' (j) : b j ∈ weightSpace V
-      ((MonoidAlgebra.mapDomainBialgHom k f).toCoalgHom.comp π.toCoalgHom) (f (wt j)) := by
-    rw [hsum]
-    exact Submodule.mem_iSup_of_mem (wt j) (Submodule.mem_iSup_of_mem (by simp) (hb j))
+      ((MonoidAlgebra.mapDomainBialgHom k f).toCoalgHom.comp π.toCoalgHom) (f (wt j)) :=
+    weightSpace_le_weightSpace_mapDomainBialgHom_comp V _ f (wt j) (hb j)
   have hc : f ⁻¹' {.ofAdd c} = {x : X | ν (.ofMul x) = c} := Set.ext fun x ↦ by simp [f]
   have hcard := b.finrank_diagonalizableGroupWeightSpace_eq_card _ hb' (.ofAdd c)
   rw [hsum, hc] at hcard

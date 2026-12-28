@@ -9,6 +9,7 @@ public import TauCeti.Topology.MetricSpace.Coarse.Lipschitz
 import Mathlib.Algebra.Order.Round
 import Mathlib.Analysis.Normed.Group.Uniform
 import Mathlib.Tactic.Linarith
+import TauCeti.Algebra.Order.Floor.Abs
 
 /-!
 # Quasi-isometries
@@ -141,6 +142,13 @@ theorem QuasiIsometricEmbeddingWith.comp {f : X → Y} {g : Y → Z}
     mul_le_mul_of_nonneg_left (hg.dist_le_mul (f x) (f y)) (zero_le_one.trans hL)
   simp only [Function.comp_apply]
   linarith
+
+/-- Restrict a quasi-isometric embedding to the preimage of a target set, with values
+in that set and unchanged constants. -/
+theorem QuasiIsometricEmbeddingWith.restrictPreimage {f : X → Y}
+    (hf : QuasiIsometricEmbeddingWith L C f) (s : Set Y) :
+    QuasiIsometricEmbeddingWith L C (s.restrictPreimage f) :=
+  ⟨⟨hf.one_le, hf.nonneg, fun x y ↦ hf.dist_le x y⟩, fun x y ↦ hf.le_dist x y⟩
 
 /-! ### Quasi-isometries -/
 
@@ -425,6 +433,15 @@ real line, a `(1, 0)`-quasi-isometric embedding by `Real.isometry_intCast`, has 
 image. -/
 theorem exists_dist_intCast_le (x : ℝ) : ∃ n : ℤ, dist (n : ℝ) x ≤ 1 / 2 :=
   ⟨round x, by rw [Real.dist_eq, abs_sub_comm]; exact abs_sub_round x⟩
+
+/-- Rounding down changes distances by at most one. For the lower bound it matters that
+both rounding errors lie on the same side of zero. -/
+theorem quasiIsometricEmbeddingWith_floor :
+    QuasiIsometricEmbeddingWith 1 1 (Int.floor : ℝ → ℤ) := by
+  refine ⟨coarseLipschitzWith_floor, fun x y ↦ ?_⟩
+  rw [inv_one, one_mul, Real.dist_eq, Int.dist_eq, ← Int.cast_sub, sub_le_comm]
+  exact (abs_sub_le_iff.mp ((abs_abs_sub_abs_le_abs_sub _ _).trans
+    (Int.abs_floor_sub_floor_sub_lt y x).le)).2
 
 /-- The inclusion of the integers into the real line and the floor map are `1`-coarse inverse
 to each other. -/

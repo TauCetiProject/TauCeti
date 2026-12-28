@@ -62,6 +62,8 @@ depends only on the divisors of `f` and `g`, since multiplying `f` or `g` by a c
   corrected class depends only on the divisors of `f` and `g`.
 * `TauCeti.tameKernel.mk_eq_mk_of_principal_eq`: two unramified corrections of `n {f, g}` and
   `n {f', g'}`, for functions with the same divisors, have the same class.
+* `TauCeti.tameKernel.mem_constantsSupTorsion_of_coe_eq`: homomorphisms that are compatible with the
+  constants up to torsion preserve `tameKernel.constantsSupTorsion`.
 * `TauCeti.tameKernel.constantsSupTorsion_eq_torsion`: when `K₂ᴹ(k)` is torsion, as for a
   number field `k`, the quotient is by torsion only.
 
@@ -328,6 +330,22 @@ theorem tameKernel.mem_constantsSupTorsion_iff {x : tameKernel k K} :
     let u : tameKernel k K := ⟨_, degreeMap_algebraMap_mem_tameKernel y⟩
     exact ⟨u, AddSubgroup.mem_addSubgroupOf.2 (AddMonoidHom.mem_range.2 ⟨y, rfl⟩), x - u,
       (AddCommGroup.mem_torsion _).2 (AddSubmonoid.isOfFinAddOrder_coe.1 hy), add_sub_cancel _ _⟩
+
+/-- **Compatible maps preserve constants and torsion.** Let `φ : K₂ᴹ(K) → K₂ᴹ(K')` be a homomorphism
+that maps the image of `K₂ᴹ(k)` into the image of `K₂ᴹ(k')` up to torsion. If `x` lies in
+`tameKernel.constantsSupTorsion k K` and `φ x` is unramified, then `φ x` lies in
+`tameKernel.constantsSupTorsion k' K'`. -/
+theorem tameKernel.mem_constantsSupTorsion_of_coe_eq {k' K' : Type*} [Field k'] [Field K']
+    [Algebra k' K'] (φ : MilnorK.degree K 2 →ₗ[ℤ] MilnorK.degree K' 2)
+    (h : ∀ y : MilnorK.degree k 2, ∃ z : MilnorK.degree k' 2, IsOfFinAddOrder
+      (φ (MilnorK.degreeMap (algebraMap k K) 2 y) - MilnorK.degreeMap (algebraMap k' K') 2 z))
+    {x : tameKernel k K} (hx : x ∈ tameKernel.constantsSupTorsion k K) {x' : tameKernel k' K'}
+    (hx' : (x' : MilnorK.degree K' 2) = φ x) : x' ∈ tameKernel.constantsSupTorsion k' K' := by
+  obtain ⟨y, hy⟩ := tameKernel.mem_constantsSupTorsion_iff.1 hx
+  obtain ⟨z, hz⟩ := h y
+  have := (φ.toAddMonoidHom.isOfFinAddOrder hy).add hz
+  rw [LinearMap.toAddMonoidHom_coe, map_sub, sub_add_sub_cancel, ← hx'] at this
+  exact tameKernel.mem_constantsSupTorsion_iff.2 ⟨z, this⟩
 
 /-- **When `K₂ᴹ(k)` is torsion**, for instance when `k` is a number field or algebraic over a finite
 field, `tameKernel.constantsSupTorsion k K` is the torsion subgroup of the tame kernel. -/
