@@ -140,6 +140,14 @@ def sectionEquivariantIndex (m : ℝ)
     (exists_eq_sectionChartSobolevScaleEquivariantIndex hΦ hΨ h.1 h.2.1 h.2.2).choose
   else 0
 
+/-- The equivariant index of a map that is not an equivariant elliptic classical pseudodifferential
+operator of order `m` is `0`. -/
+theorem sectionEquivariantIndex_eq_zero_of_not
+    (h : ¬(P ∈ sectionClassicalPseudodifferentialOperators m ∧ IsSectionClassicalElliptic m P ∧
+      hΦ.sectionRepresentation.IsIntertwiningMap hΨ.sectionRepresentation P)) :
+    sectionEquivariantIndex hΦ hΨ m P = 0 :=
+  dite_eq_right h
+
 /-- **The equivariant index is that on every Sobolev space.** For all chart and frame data and every
 real `s`, the equivariant index of the extension `H^s(M; E) → H^{s - m}(M; F)` of `P` is the
 equivariant index of `P`. -/

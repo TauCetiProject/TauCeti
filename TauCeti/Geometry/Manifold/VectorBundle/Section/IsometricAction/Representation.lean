@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Intertwining
-public import TauCeti.Geometry.Diffeomorphism.Action
 public import TauCeti.Geometry.Manifold.VectorBundle.IsometricAction
 public import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.IsometricAction

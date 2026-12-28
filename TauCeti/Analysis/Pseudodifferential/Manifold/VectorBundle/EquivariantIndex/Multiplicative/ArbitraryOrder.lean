@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.EquivariantIndex.Multiplicative
 import TauCeti.Analysis.Pseudodifferential.Manifold.PrincipalSymbol.InvariantWeight
-import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.EquivariantIndex.ChangeOfOrder
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.EquivariantIndex.RealOrder
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.Equivariant
 import TauCeti.LinearAlgebra.LinearMap.Segment
 
@@ -37,7 +37,7 @@ external product of the principal symbols of `P` and `Q` themselves.
 
 ## The argument
 
-By `exists_symbol_eq_smul_and_sectionChartSobolevEquivariantIndex_eq`, in the namespace
+By `exists_symbol_eq_smul_and_sectionEquivariantIndex_eq`, in the namespace
 `TauCeti.IsSectionClassicalElliptic`, there are equivariant elliptic operators `P₁` and `Q₁` of
 order `1` with the equivariant indices of `P` and `Q`, whose principal symbols are positive
 multiples of those of `P` and `Q`. With invariant smooth homogeneous weights in the cutoffs, the
@@ -79,6 +79,92 @@ namespace TauCeti
 
 attribute [local instance] prodEuclideanChartedSpace isManifold_prodEuclideanChartedSpace
   contMDiffSMul_prodEuclideanChartedSpace
+
+section ChangeOfOrder
+
+variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
+  [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
+  [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M] {μ : Measure M}
+  [IsFiniteMeasure μ] {hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ}
+  {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
+  {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, NormedAddCommGroup (E x)]
+  [∀ x, InnerProductSpace ℂ (E x)] [FiberBundle V E] [VectorBundle ℝ V E] [VectorBundle ℂ V E]
+  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] [ContinuousFiberNorm V E]
+  {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W] [FiniteDimensional ℂ W]
+  {F : M → Type*} [TopologicalSpace (TotalSpace W F)] [∀ x, NormedAddCommGroup (F x)]
+  [∀ x, InnerProductSpace ℂ (F x)] [FiberBundle W F] [VectorBundle ℝ W F] [VectorBundle ℂ W F]
+  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] [ContinuousFiberNorm W F]
+  {ι κ : Type*} [Fintype ι] [Fintype κ] {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
+  {he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M}
+  {ψ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)}
+  {t : ι → Trivialization V (π V E)} [∀ i, MemTrivializationAtlas (t i)]
+  {ρ : ι → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯} {hρ : ∀ i, tsupport (ρ i) ⊆ (t i).baseSet}
+  {b : Module.Basis κ ℂ V}
+  {hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1}
+  {hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1}
+  {ι' κ' : Type*} [Fintype ι'] [Fintype κ'] {e' : ι' → OpenPartialHomeomorph M (CoordinateSpace n)}
+  {he' : ∀ j, e' j ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M}
+  {φ : ∀ j, 𝓓(⟨(e' j).target, (e' j).open_target⟩, ℝ)}
+  {t' : ι' → Trivialization W (π W F)} [∀ j, MemTrivializationAtlas (t' j)]
+  {χ : ι' → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯} {hχ : ∀ j, tsupport (χ j) ⊆ (t' j).baseSet}
+  {b' : Module.Basis κ' ℂ W}
+  {hφ : ∀ x, ∑ j, (e' j).cutoffPullback (he' j) (φ j) 1 x = 1}
+  {hχφ : ∀ j, ∀ y ∈ tsupport (φ j), χ j ((e' j).symm y) = 1}
+  {m k : ℝ}
+  {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+  {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [MulAction G M]
+  {Φ : IsometricBundleAction ℂ V E G} {Ψ : IsometricBundleAction ℂ W F G}
+  {hμG : ∀ g : G, MeasurePreserving (g • ·) μ μ}
+
+variable {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG]
+  {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG} [IG.Boundaryless]
+  [ChartedSpace HG G] [LieGroup IG ∞ G] [CompactSpace G]
+  [ContMDiffSMul IG 𝓘(ℝ, CoordinateSpace n) ∞ G M]
+
+namespace IsSectionClassicalElliptic
+
+/-- `IsSectionClassicalElliptic.exists_symbol_eq_smul_and_sectionEquivariantIndex_eq` for orders
+`m, k ≥ 0`, for the equivariant indices in `L²` formed with an invariant measure and with chart and
+frame data. -/
+private theorem exists_symbol_eq_smul_and_sectionChartSobolevEquivariantIndex_eq
+    (hm : 0 ≤ m) (hk : 0 ≤ k) (hΦ : Φ.IsContMDiff IG 𝓘(ℝ, CoordinateSpace n) ∞)
+    (hΨ : Ψ.IsContMDiff IG 𝓘(ℝ, CoordinateSpace n) ∞)
+    (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hPe : IsSectionClassicalElliptic m P)
+    (hPG : ∀ (g : G) (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
+      (∀ y, v y = Φ g y (u (g⁻¹ • y))) → ∀ y, P v y = Ψ g y (P u (g⁻¹ • y))) :
+    ∃ (N : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)
+      (hN : N ∈ sectionClassicalPseudodifferentialOperators k)
+      (hNe : IsSectionClassicalElliptic k N)
+      (hNG : ∀ (g : G) (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
+        (∀ y, v y = Φ g y (u (g⁻¹ • y))) → ∀ y, N v y = Ψ g y (N u (g⁻¹ • y))),
+      (∃ w : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → ℝ,
+        (∀ x ξ, ξ ≠ 0 → 0 < w x ξ) ∧ ∀ x ξ, ξ ≠ 0 →
+          sectionClassicalPrincipalSymbol k N x ξ =
+            (w x ξ : ℂ) • sectionClassicalPrincipalSymbol m P x ξ) ∧
+      sectionChartSobolevEquivariantIndex hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hk Φ Ψ
+          hμG hN hNe hΦ.exists_contMDiffSection_apply_eq hNG
+          (hΦ.continuous_lpSectionRepresentation_apply hμG ENNReal.ofNat_ne_top)
+          (hΨ.continuous_lpSectionRepresentation_apply hμG ENNReal.ofNat_ne_top) =
+        sectionChartSobolevEquivariantIndex hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ Ψ
+          hμG hP hPe hΦ.exists_contMDiffSection_apply_eq hPG
+          (hΦ.continuous_lpSectionRepresentation_apply hμG ENNReal.ofNat_ne_top)
+          (hΨ.continuous_lpSectionRepresentation_apply hμG ENNReal.ofNat_ne_top) := by
+  obtain ⟨N, hN, hNe, hNG, hσ, hind⟩ :=
+    hPe.exists_symbol_eq_smul_and_sectionEquivariantIndex_eq hΦ hΨ hE hP
+      ((hΦ.isIntertwiningMap_sectionRepresentation_iff hΨ).2 hPG) k
+  rw [hΦ.isIntertwiningMap_sectionRepresentation_iff hΨ] at hNG
+  exact ⟨N, hN, hNe, hNG, hσ,
+    (sectionChartSobolevEquivariantIndex_eq_sectionEquivariantIndex hμ he ψ t ρ hρ b hψ hρψ he' φ t'
+      χ hχ b' hφ hχφ hk hμG hΦ hΨ hN hNe hNG).trans <| hind.trans
+      (sectionChartSobolevEquivariantIndex_eq_sectionEquivariantIndex hμ he ψ t ρ hρ b hψ hρψ he' φ
+        t' χ hχ b' hφ hχφ hm hμG hΦ hΨ hP hPe hPG).symm⟩
+
+end IsSectionClassicalElliptic
+
+end ChangeOfOrder
 
 variable {n₁ n₂ : ℕ} {M₁ M₂ : Type*} [TopologicalSpace M₁] [ChartedSpace (CoordinateSpace n₁) M₁]
   [T2Space M₁] [IsManifold 𝓘(ℝ, CoordinateSpace n₁) ∞ M₁] [CompactSpace M₁]
