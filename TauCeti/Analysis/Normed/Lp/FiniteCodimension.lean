@@ -7,8 +7,9 @@ module
 
 public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
-import Mathlib.Analysis.Normed.Group.Quotient
 import Mathlib.Analysis.Normed.Module.FiniteDimension
+import TauCeti.Analysis.Normed.Module.Quotient
+import TauCeti.Analysis.Normed.Operator.Compact.Basic
 
 /-!
 # Subspaces of `ℓ¹` of finite codimension
@@ -20,13 +21,13 @@ however large the codimension is.
 
 For the proof, the images of the coordinate vectors `eₖ` in the finite-dimensional quotient of `ℓ¹`
 by the closure of `M` are bounded, so two of them, those of `eₖ` and `eₗ`, are as close as we like.
-Correcting `eₖ - eₗ` by a small vector gives a vector of the closure, and a second small correction
-gives a vector of `M`.
+The norm of the image of `eₖ - eₗ` is its distance to the closure of `M`, which is its distance to
+`M`, so a small correction of `eₖ - eₗ` lies in `M`.
 
 ## Main results
 
-* `lp.exists_mem_norm_le_two_add`: for every `ε > 0` there is `x ∈ M` with `‖x‖₁ ≤ 2 + ε` and
-  `1 - ε ≤ ‖x k‖` for some `k`.
+* `lp.exists_mem_norm_le_two_add_and_one_sub_le_norm_apply`: for every `ε > 0` there is
+  `x ∈ M` with `‖x‖₁ ≤ 2 + ε` and `1 - ε ≤ ‖x k‖` for some `k`.
 
 ## References
 
@@ -45,8 +46,9 @@ variable {𝕜 ι : Type*} [NontriviallyNormedField 𝕜] [LocallyCompactSpace �
 /-- A subspace `M` of `ℓ¹` of finite codimension contains, for every `ε > 0`, a vector whose
 `ℓ¹` norm is at most `2 + ε` and one of whose coordinates has norm at least `1 - ε`. The subspace
 need not be closed. -/
-theorem exists_mem_norm_le_two_add (M : Submodule 𝕜 ℓ¹(ι, 𝕜)) [FiniteDimensional 𝕜 (ℓ¹(ι, 𝕜) ⧸ M)]
-    {ε : ℝ} (hε : 0 < ε) : ∃ x ∈ M, ‖x‖ ≤ 2 + ε ∧ ∃ k, 1 - ε ≤ ‖x k‖ := by
+theorem exists_mem_norm_le_two_add_and_one_sub_le_norm_apply (M : Submodule 𝕜 ℓ¹(ι, 𝕜))
+    [FiniteDimensional 𝕜 (ℓ¹(ι, 𝕜) ⧸ M)] {ε : ℝ} (hε : 0 < ε) :
+    ∃ x ∈ M, ‖x‖ ≤ 2 + ε ∧ ∃ k, 1 - ε ≤ ‖x k‖ := by
   classical
   let N := M.topologicalClosure
   have : IsClosed (N : Set ℓ¹(ι, 𝕜)) := M.isClosed_topologicalClosure
@@ -55,29 +57,20 @@ theorem exists_mem_norm_le_two_add (M : Submodule 𝕜 ℓ¹(ι, 𝕜)) [FiniteD
   have : ProperSpace (ℓ¹(ι, 𝕜) ⧸ N) := FiniteDimensional.proper 𝕜 _
   let e (k : ℕ) : ℓ¹(ι, 𝕜) := lp.single 1 (Infinite.natEmbedding ι k) 1
   have he (k : ℕ) : ‖e k‖ = 1 := by simp [e, lp.norm_single]
-  -- Two of the coordinate vectors have images in the quotient at distance less than `ε / 2`.
-  obtain ⟨_, -, φ, hφ, hlim⟩ := (isCompact_closedBall (0 : ℓ¹(ι, 𝕜) ⧸ N) 1).tendsto_subseq
-    (x := fun k ↦ Submodule.Quotient.mk (e k)) fun k ↦ by
-      simpa using (Submodule.Quotient.norm_mk_le N (e k)).trans_eq (he k)
-  obtain ⟨n, hn⟩ := Metric.cauchySeq_iff'.mp hlim.cauchySeq (ε / 2) (half_pos hε)
-  have hdist := hn (n + 1) n.le_succ
-  rw [dist_eq_norm, Function.comp_apply, Function.comp_apply, ← Submodule.Quotient.mk_sub] at hdist
-  set k := φ (n + 1)
-  set l := φ n
-  have hkl : l ≠ k := (hφ n.lt_succ_self).ne
-  -- Lift the difference of the images to a vector `y` of norm less than `ε / 2`.
-  obtain ⟨y, hy, hyε⟩ := (QuotientAddGroup.norm_lt_iff (S := N.toAddSubgroup)).mp hdist
-  have hmem : e k - e l - y ∈ N := (Submodule.Quotient.eq N).mp hy.symm
-  -- Approximate `e k - e l - y`, which lies in the closure of `M`, by a vector `x` of `M`.
-  obtain ⟨x, hxM, hx⟩ := Metric.mem_closure_iff.mp hmem (ε / 2) (half_pos hε)
+  -- Two of the coordinate vectors have images in the quotient at distance less than `ε`.
+  obtain ⟨k, l, hkl, hdist⟩ := (isCompactOperator_of_locallyCompactSpace_dom
+    N.mkQL).exists_dist_lt_of_norm_le (fun k ↦ (he k).le) hε
+  -- So their difference is at distance less than `ε` from `N`, equivalently from `M`.
+  rw [dist_eq_norm, ← map_sub, ContinuousLinearMap.coe_coe, Submodule.norm_mkQL_apply,
+    Submodule.topologicalClosure_coe, Metric.infDist_closure,
+    Metric.infDist_lt_iff ⟨0, M.zero_mem⟩] at hdist
+  obtain ⟨x, hxM, hx⟩ := hdist
   obtain ⟨z, rfl⟩ : ∃ z, x = e k - e l - z := ⟨e k - e l - x, by abel⟩
-  have hz : ‖z‖ ≤ ε := by
-    rw [dist_eq_norm, sub_sub_sub_cancel_left] at hx
-    linarith [norm_le_norm_add_norm_sub' z y]
+  have hz : ‖z‖ ≤ ε := by simpa [dist_eq_norm] using hx.le
   refine ⟨_, hxM, ?_, Infinite.natEmbedding ι k, ?_⟩
   · linarith [norm_sub_le (e k - e l) z, norm_sub_le (e k) (e l), he k, he l]
   · have hk : (e k - e l) (Infinite.natEmbedding ι k) = 1 := by
-      simp [e, hkl.symm]
+      simp [e, hkl.ne]
     have hzk := lp.norm_apply_le_norm one_ne_zero z (Infinite.natEmbedding ι k)
     rw [FunLike.coe_sub, Pi.sub_apply, hk]
     linarith [norm_sub_norm_le (1 : 𝕜) (z (Infinite.natEmbedding ι k)), norm_one (α := 𝕜)]

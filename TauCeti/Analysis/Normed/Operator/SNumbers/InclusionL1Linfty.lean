@@ -28,7 +28,8 @@ Hence `(n + 1) / 2 * hₙ(I) ≤ cₙ(I) ≤ aₙ(I)`. The general upper bound `
 bound `aₙ(T) ≤ φ(n) hₙ(T)` with `φ(n) = o(n)` holds for all operators.
 
 For the Gelfand numbers, every subspace of `ℓ¹` of finite codimension contains a vector with `ℓ¹`
-norm close to `2` and a coordinate of norm close to `1` (`lp.exists_mem_norm_le_two_add`).
+norm close to `2` and a coordinate of norm close to `1`
+(`lp.exists_mem_norm_le_two_add_and_one_sub_le_norm_apply`).
 
 For the Hilbert numbers, a compression `B ∘ I ∘ A` with `A : ℓ² → ℓ¹` and `B : ℓ∞ → ℓ²` factors
 through `ℓ²(ι)` as `(B ∘ (ℓ² → ℓ∞)) ∘ ((ℓ¹ → ℓ²) ∘ A)`, a product of two Hilbert–Schmidt operators
@@ -87,7 +88,8 @@ theorem half_le_gelfandNumber_inclusion (n : ℕ) :
     Module.rank_lt_aleph0_iff.mp (hMr.trans_lt Cardinal.natCast_lt_aleph0)
   set T := lp.inclusionCLM 𝕜 (fun _ : ι ↦ 𝕜) (le_top : 1 ≤ ∞) ∘L M.subtypeL
   have key {ε : ℝ} (hε : 0 < ε) : 1 - ε ≤ ‖T‖ * (2 + ε) := by
-    obtain ⟨x, hxM, hx, k, hk⟩ := lp.exists_mem_norm_le_two_add M hε
+    obtain ⟨x, hxM, hx, k, hk⟩ :=
+      lp.exists_mem_norm_le_two_add_and_one_sub_le_norm_apply M hε
     calc 1 - ε ≤ ‖x k‖ := hk
       _ = ‖T ⟨x, hxM⟩ k‖ := by simp [T]
       _ ≤ ‖T ⟨x, hxM⟩‖ := lp.norm_apply_le_norm ENNReal.top_ne_zero _ k
