@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Category.CommAlgCat.Basic
 public import Mathlib.CategoryTheory.Limits.Preserves.Basic
 public import Mathlib.CategoryTheory.Linear.FunctorCategory
+public import Mathlib.CategoryTheory.Subfunctor.Basic
+public import Mathlib.Algebra.Polynomial.AlgebraMap
 import Mathlib.CategoryTheory.Limits.ConcreteCategory.Basic
 import Mathlib.CategoryTheory.Limits.Types.Limits
 
@@ -36,6 +38,11 @@ reflects limits. The forgetful functor to algebras is full.
 * `TauCeti.CommAlgCat.subsingleton_of_surjective_pi` gives disjointness of distinct factors
   in a product decomposition.
 * `CommAlgCat.forgetSMul`: scaling by `l ∈ k`, a natural endomorphism of `forget (CommAlgCat k)`.
+* `CommAlgCat.constantCurve`: the constant curve in a functor `G` on commutative algebras with a
+  given value. Here a *curve* is a natural transformation from `forget (CommAlgCat k)`, the functor
+  of points of the affine line, to `G`.
+* `CommAlgCat.app_mem_of_app_X_mem`: a curve lies in a subfunctor if its value at the coordinate
+  `X ∈ k[X]` does.
 -/
 
 public section
@@ -117,6 +124,40 @@ noncomputable def forgetSMul (l : k) : forget (CommAlgCat.{v} k) ⟶ forget (Com
 theorem forgetSMul_app (l : k) (A : CommAlgCat.{v} k) :
     (forgetSMul l).app A = TypeCat.ofHom (fun a : A ↦ l • a) := by
   ext a; simp [forgetSMul]
+
+/-! ### Curves in functors on commutative algebras -/
+
+section Curve
+
+variable {G : CommAlgCat.{u} k ⥤ Type u}
+
+/-- A curve lies in the subfunctor `F` as soon as its value at the coordinate `X` of the affine line
+does. -/
+theorem app_mem_of_app_X_mem {F : Subfunctor G} {c : forget (CommAlgCat.{u} k) ⟶ G}
+    (hc : c.app (.of k (Polynomial k)) (Polynomial.X : Polynomial k) ∈ F.obj _)
+    (A : CommAlgCat.{u} k) (a : A) : c.app A a ∈ F.obj A := by
+  let φ : CommAlgCat.of k (Polynomial k) ⟶ A := ofHom (Polynomial.aeval a)
+  have h := NatTrans.naturality_apply c φ (Polynomial.X : Polynomial k)
+  have hX : (forget (CommAlgCat.{u} k)).map φ (Polynomial.X : Polynomial k) = a :=
+    Polynomial.aeval_X a
+  rw [hX] at h
+  exact h ▸ F.map φ hc
+
+/-- The constant curve in `G` with value `x`. -/
+noncomputable def constantCurve (x : G.obj (.of k k)) : forget (CommAlgCat.{u} k) ⟶ G where
+  app A := ↾fun _ ↦ G.map (ofHom (Algebra.ofId k A)) x
+  naturality A B f := by
+    apply ConcreteCategory.hom_ext
+    intro _
+    refine Eq.trans ?_ (Functor.map_comp_apply G (ofHom (Algebra.ofId k A)) f x)
+    exact congrArg (G.map · x) (hom_ext (Subsingleton.elim _ _))
+
+/-- The value of the constant curve on `A`-points is the image of `x` in `G(A)`. -/
+@[simp]
+theorem constantCurve_app (x : G.obj (.of k k)) (A : CommAlgCat.{u} k) (a : A) :
+    dsimp% (constantCurve x).app A a = G.map (ofHom (Algebra.ofId k A)) x := (rfl)
+
+end Curve
 
 end CommAlgCat
 

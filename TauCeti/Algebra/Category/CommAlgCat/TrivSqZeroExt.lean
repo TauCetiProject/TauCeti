@@ -292,7 +292,7 @@ noncomputable def dualNumberFst : dualNumber A ⟶ A :=
 
 variable (R) in
 /-- The dual-number functor `A ↦ dualNumber A` on commutative `R`-algebras. Exposed so that its
-values are `sqZeroExt A A` and `dualNumberBaseChange φ` definitionally. -/
+values are `dualNumber A` and `dualNumberBaseChange φ` definitionally. -/
 @[expose, simps]
 noncomputable def dualNumberFunctor : CommAlgCat.{u} R ⥤ CommAlgCat.{u} R where
   obj A := dualNumber A
@@ -323,8 +323,8 @@ noncomputable def dualNumberInl : A ⟶ dualNumber A :=
 noncomputable def dualNumberEps (A : CommAlgCat.{u} R) : dualNumber A :=
   (dualNumberEquiv A).symm DualNumber.eps
 
--- The next five lemmas are proved from the definitions above. The remaining ones are deduced from
--- these five and from the fact that `dualNumberEquiv A` is an isomorphism of algebras.
+-- The next seven lemmas are proved from the definitions above. The remaining ones are deduced from
+-- these seven and from the fact that `dualNumberEquiv A` is an isomorphism of algebras.
 
 /-- An element of `A` corresponds to a dual number without `ε`-coefficient. -/
 @[simp]
@@ -345,6 +345,18 @@ lemma fst_dualNumberEquiv (z : dualNumber A) :
 @[reassoc (attr := simp)]
 lemma dualNumberInl_comp_dualNumberFst : dualNumberInl A ≫ dualNumberFst A = 𝟙 A :=
   sqZeroExtInl_fst
+
+/-- The inclusions of the algebras in their dual numbers are natural. The naturality of the
+reductions `dualNumberFst` is that of `CommAlgCat.dualNumberFunctorFst`. -/
+@[reassoc]
+lemma dualNumberInl_comp_dualNumberFunctor_map (φ : A ⟶ A') :
+    dualNumberInl A ≫ (dualNumberFunctor R).map φ = φ ≫ dualNumberInl A' :=
+  sqZeroExtInl_dualNumberBaseChange φ
+
+/-- The dual-number functor maps `ε` to `ε`. -/
+lemma dualNumberFunctor_map_dualNumberEps (φ : A ⟶ A') :
+    ((dualNumberFunctor R).map φ).hom (dualNumberEps A) = dualNumberEps A' :=
+  AlgHom.dualNumberMap_eps φ.hom
 
 variable (R) in
 /-- Over the base ring itself, the inclusion in the dual numbers is the structure map. -/
@@ -374,6 +386,7 @@ lemma dualNumberInl_dualNumberFst_add (z : dualNumber A) :
   (dualNumberEquiv A).injective (by ext <;> simp)
 
 /-- The elements `a` and `b` of `A` are determined by the dual number `a + ε b`. -/
+@[simp]
 lemma dualNumberInl_add_dualNumberEps_mul_inj {a b a' b' : A} :
     (dualNumberInl A).hom a + dualNumberEps A * (dualNumberInl A).hom b =
       (dualNumberInl A).hom a' + dualNumberEps A * (dualNumberInl A).hom b' ↔ a = a' ∧ b = b' := by

@@ -220,6 +220,20 @@ noncomputable def latticeTranslation (g : GL (Fin n) R⸨X⸩) :
       GeneralLinearGroup.map (HahnSeries.mapRingHom (algebraMap R A)) g • Λ :=
   (rfl)
 
+/-- Translation by the identity matrix is the identity. -/
+@[simp] theorem latticeTranslation_one : latticeTranslation (1 : GL (Fin n) R⸨X⸩) = 𝟙 _ := by
+  ext A : 2
+  refine ConcreteCategory.hom_ext _ _ fun Λ ↦ ?_
+  rw [latticeTranslation_app, map_one, one_smul, NatTrans.id_app, ConcreteCategory.id_apply]
+
+/-- Translation by `g * h` is translation by `h` followed by translation by `g`. -/
+theorem latticeTranslation_mul (g h : GL (Fin n) R⸨X⸩) :
+    latticeTranslation (g * h) = latticeTranslation h ≫ latticeTranslation g := by
+  ext A : 2
+  refine ConcreteCategory.hom_ext _ _ fun Λ ↦ ?_
+  rw [NatTrans.comp_app_apply, latticeTranslation_app, latticeTranslation_app,
+    latticeTranslation_app, map_mul, mul_smul]
+
 variable (R n)
 
 /-- The standard lattice gives a point of the lattice functor, natural in the coefficient ring. -/

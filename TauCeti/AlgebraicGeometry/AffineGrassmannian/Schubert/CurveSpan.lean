@@ -11,6 +11,7 @@ import TauCeti.AlgebraicGeometry.AffineGrassmannian.Schubert.RootCurve
 import TauCeti.Algebra.Order.BigOperators.Majorization.SubsetSum
 import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
+import TauCeti.LinearAlgebra.ZeroSum
 import TauCeti.RingTheory.AffineGrassmannian.Lattice.Stabilizer
 import TauCeti.RingTheory.HahnSeries.Addition
 
@@ -29,10 +30,11 @@ at `0`.
 
 The main theorem says that the tangent matrices of curves in `Gr_{≤μ}` through `Λ` span the space of
 all tangent matrices at `Λ` of the subfunctor defined by the bound on minors
-(`TauCeti.AffineGrassmannian.minorBoundedLatticeSubfunctor`). Consequently the tangent space at `Λ`
-of any subfunctor which lies in the bound on minors, and has the same points as `Gr_{≤μ}` on reduced
-test rings, is spanned by tangent vectors of curves, and it is the tangent space given by the bound
-on minors. The field `k` is arbitrary; it may be finite, and its characteristic plays no role.
+(`TauCeti.AffineGrassmannian.minorBoundedLatticeSubfunctor`). Consequently, for any subfunctor `F`
+which lies in the bound on minors, and has the same points as `Gr_{≤μ}` on reduced test rings, the
+tangent matrices of `F` at `Λ` have the same span as the tangent matrices of curves in `F`, and this
+span is the space of tangent matrices of the bound on minors. The field `k` is arbitrary; it may be
+finite, and its characteristic plays no role.
 
 ## The proof
 
@@ -60,7 +62,8 @@ Let `s > 0`.
   the tangent matrices of curves in `Gr_{≤μ}` span the tangent matrices of the bound on minors.
 * `TauCeti.AffineGrassmannian.span_curveTangentMatrices_eq_span_tangentMatrices`,
   `TauCeti.AffineGrassmannian.coe_span_tangentMatrices_eq_tangentMatrices_minorBoundedLatticeSubfunctor`:
-  the consequence for subfunctors between the two.
+  the consequence for subfunctors of the bound on minors with the same points as `Gr_{≤μ}` on
+  reduced algebras.
 
 ## References
 
@@ -106,7 +109,7 @@ theorem latticeDeformation_mem_minorBoundedLatticeSubfunctor_iff
       dualSeries_mem_latticeDeformation (N := N) (hv a)
     exact (dualSeries_mem_lattice_iff.mp
       ((det_dualSeries (of fun a b ↦ v a (f b)) fun a b ↦ (N *ᵥ v a) (f b)) ▸ this)).2
-  · refine det_mem_lattice_of_mem_span (fun w hw ↦ ?_) fun a ↦
+  · refine LaurentSeries.det_mem_lattice_of_mem_span (fun w hw ↦ ?_) fun a ↦
       toSubmodule_latticeDeformation (Λ := Λ) (N := N) ▸ mem_toSubmodule.mpr (hv a)
     choose v hv hvw using hw
     obtain rfl : _ = w := funext hvw
@@ -124,7 +127,7 @@ theorem latticeDeformation_mem_minorBoundedLatticeSubfunctor_iff
       dualSeries_mem_lattice_iff.mpr
         ⟨by simpa using LaurentSeries.single_mem_lattice (R := A) (le_refl 0) (1 : A), h0⟩
     obtain ⟨p, hp⟩ := LaurentSeries.mem_lattice_zero_iff.mp h1
-    rw [latticeDeformation_def, mem_detSpan_smul, ← oneAddLoop_neg,
+    rw [latticeDeformation_def, mem_detSpan_GL_smul, ← oneAddLoop_neg,
       GeneralLinearGroup.val_det_apply, det_oneAddLoop, trace_neg]
     have h2 : HahnSeries.single (∑ i, μ i) 1 ∈ detSpan (latticeMap n (dualNumberInl A) Λ) :=
       (mem_minorBoundedLatticeSubfunctor.mp
@@ -394,26 +397,24 @@ private theorem single_sub_single_mem_curveSpan (hij : i ≠ j) (hle : lam j ≤
   rw [hmat]
   exact add_mem (sub_mem key hx) hx'
 
-/-- A decomposition of a vector `c` into differences of adjacent coordinate vectors gives one of the
-diagonal matrix with the entries `X^l c`. -/
+/-- A decomposition of a vector `c` into the simple roots `eᵣ - eᵣ₊₁` gives one of the diagonal
+matrix with the entries `X^l c`. -/
 private theorem diagonal_single_eq_sum {l : ℤ} {c : Fin (n + 1) → k} {d : Fin n → k}
-    (hc : c = ∑ r, (Pi.single r.castSucc (d r) - Pi.single r.succ (d r))) :
+    (hc : ∑ r, d r • zeroSumSimpleRoot n r = c) :
     Matrix.diagonal (fun i ↦ HahnSeries.single l (c i)) = ∑ r, d r •
       (Matrix.single r.castSucc r.castSucc (HahnSeries.single l (1 : k)) -
         Matrix.single r.succ r.succ (HahnSeries.single l 1)) := by
   let L : (Fin (n + 1) → k) →ₗ[k] Matrix (Fin (n + 1)) (Fin (n + 1)) k⸨X⸩ :=
     Matrix.diagonalLinearMap (Fin (n + 1)) k k⸨X⸩ ∘ₗ
       (HahnSeries.single.linearMap (R := k) l).compLeft (Fin (n + 1))
-  have hL (i : Fin (n + 1)) (x : k) :
-      L (Pi.single i x) = x • Matrix.single i i (HahnSeries.single l 1) := by
-    have h : (fun j ↦ HahnSeries.single l ((Pi.single i x : Fin (n + 1) → k) j)) =
-        Pi.single i (HahnSeries.single l x) := by
+  have hL (i : Fin (n + 1)) : L (Pi.single i 1) = Matrix.single i i (HahnSeries.single l 1) := by
+    have h : (fun j ↦ HahnSeries.single l ((Pi.single i 1 : Fin (n + 1) → k) j)) =
+        Pi.single i (HahnSeries.single l 1) := by
       ext1 j
       rcases eq_or_ne j i with rfl | hl <;> simp [*]
-    refine (congrArg Matrix.diagonal h).trans ?_
-    rw [Matrix.diagonal_single, Matrix.smul_single, ← hahnSeries_single_smul, smul_eq_mul, mul_one]
-  refine (congrArg L hc).trans ?_
-  simp only [map_sum, map_sub, hL, smul_sub]
+    exact (congrArg Matrix.diagonal h).trans (Matrix.diagonal_single _ _)
+  refine (congrArg L hc).symm.trans ?_
+  simp only [map_sum, map_smul, zeroSumSimpleRoot_eq, map_sub, hL]
 
 /-- A diagonal matrix with entries `X^(-s) c` lies in the span of the tangent matrices of curves if
 the sum of `c` vanishes on every subset for which the bound on minors requires it. -/
@@ -454,12 +455,9 @@ private theorem diagonal_mem_curveSpan (hlam : Majorizes lam μ) (hmono : Monoto
     refine hc univ fun t ht ↦ ?_
     rw [(card_eq_iff_eq_univ t).mp (by simpa using ht), hlam.sum]
     omega
-  have hdecomp : c = ∑ r : Fin n, (Pi.single r.castSucc (prefixSum (r + 1) c) -
-      Pi.single r.succ (prefixSum (r + 1) c)) := by
-    refine eq_of_sum_eq_of_forall_prefixSum_eq ?_ fun m ↦ ?_
-    · simp [hsum, sum_comm (s := univ (α := Fin (n + 1)))]
-    · rw [prefixSum_sum_single_castSucc_sub_single_succ]
-      simp [Fin.val_inj, filter_eq']
+  have hdecomp : ∑ r : Fin n, prefixSum (r + 1) c • zeroSumSimpleRoot n r = c := by
+    simpa only [← prefixSum_val_add_one_eq_sum_Iic, Fin.val_castSucc] using
+      sum_smul_zeroSumSimpleRoot n ((mem_singleParityCheckCode ..).mpr hsum)
   rw [diagonal_single_eq_sum hdecomp]
   exact sum_mem fun r _ ↦ key r
 
@@ -543,13 +541,12 @@ theorem coe_span_curveTangentMatrices_schubert_eq_tangentMatrices_minorBounded
     let g' := GeneralLinearGroup.map (algebraMap k⟦X⟧ k⸨X⸩) g
     have hN' : N = g'.val * (g'⁻¹.val * N * g'.val) * g'⁻¹.val := by
       simp only [mul_assoc, Units.mul_inv, mul_one, Units.mul_inv_cancel_left]
-    rw [hN', mem_tangentMatrices, latticeDeformation_smul,
-      LaurentSeries.map_mapRingHom_map_algebraMap,
-      map_smul_mem_minorBoundedLatticeSubfunctor_iff] at hN
+    rw [hN', conj_mem_tangentMatrices_smul_iff fun Λ' ↦ by
+      rw [LaurentSeries.map_mapRingHom_map_algebraMap,
+        map_smul_mem_minorBoundedLatticeSubfunctor_iff]] at hN
     rw [hN']
     exact conj_mem_span_curveTangentMatrices_schubertLatticeSubfunctor g <|
-      mem_curveSpan (majorizes_comp_perm_left_iff _ |>.mpr hνμ) (Tuple.monotone_sort ν)
-        (mem_tangentMatrices.mpr hN)
+      mem_curveSpan (majorizes_comp_perm_left_iff _ |>.mpr hνμ) (Tuple.monotone_sort ν) hN
 
 /-- **The curve-spanning theorem for subfunctors.** Let `F` be a subfunctor of the lattice functor
 over a field `k` which lies in the bound on minors given by `μ` and has the same points as `Gr_{≤μ}`
@@ -566,7 +563,7 @@ theorem span_curveTangentMatrices_eq_span_tangentMatrices {F : Subfunctor (latti
   rw [curveTangentMatrices_congr hred,
     coe_span_curveTangentMatrices_schubert_eq_tangentMatrices_minorBounded
       (hred (.of k k) ▸ hΛ)]
-  exact mem_tangentMatrices.mpr (hF _ (mem_tangentMatrices.mp hN))
+  exact tangentMatrices_mono hF Λ hN
 
 /-- Let `F` be a subfunctor of the lattice functor over a field `k` which lies in the bound on
 minors given by `μ` and has the same points as `Gr_{≤μ}` on reduced algebras. At every `k`-point `Λ`

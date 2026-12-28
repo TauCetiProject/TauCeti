@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Flat.EquationalCriterion
-public import TauCeti.Algebra.Module.ProjectiveLattice
+public import TauCeti.Algebra.Module.ProjectiveLattice.Determinant
 public import TauCeti.RingTheory.AffineGrassmannian.Lattice.Cartan
 public import TauCeti.RingTheory.LaurentSeries.Basic
 public import TauCeti.RingTheory.LaurentSeries.Lattice
 public import TauCeti.RingTheory.PowerSeries.TorsionQuotient
+import TauCeti.LinearAlgebra.Determinant.Basic
 
 /-!
 # Lattices of bounded pole order
@@ -54,6 +55,9 @@ form a scalar tower `R → R⟦X⟧ → R⸨X⸩` by an instance of `TauCeti.Rin
 * `TauCeti.LaurentSeries.piLattice R ι a`: the lattice `X ^ a R⟦X⟧^ι`.
 * `TauCeti.ProjectiveLattice.mem_diagonal_X_iff`: membership in the lattice `diag(X ^ a) R⟦X⟧^ι`
   through the orders of the coordinates.
+* `TauCeti.LaurentSeries.det_mem_lattice_of_mem_span`,
+  `TauCeti.ProjectiveLattice.mul_mem_lattice_of_mem_detSpan`: lower bounds for the orders of minors
+  and of the elements of the determinant module follow from those for generators.
 * `TauCeti.ProjectiveLattice.IsBounded N Λ`: `X ^ N R⟦X⟧^ι ⊆ Λ ⊆ X ^ (-N) R⟦X⟧^ι`; this is
   `TauCeti.ProjectiveLattice.IsBoundedBy (X ^ N) Λ`
   (`TauCeti.ProjectiveLattice.isBounded_iff_isBoundedBy`).
@@ -109,6 +113,17 @@ theorem mem_piLattice_iff {a : ℤ} {v : ι → R⸨X⸩} :
       ∀ i, v i ∈ TauCeti.LaurentSeries.lattice R R a :=
   mem_diagonalLattice_X_iff
 
+/-- A lower bound for the orders of the minors of vectors in a set also holds for vectors in its
+span. -/
+theorem det_mem_lattice_of_mem_span {κ : Type*} [Fintype κ] [DecidableEq κ] {m : ℤ}
+    {S : Set (ι → R⸨X⸩)} {f : κ → ι}
+    (h : ∀ w : κ → ι → R⸨X⸩, (∀ a, w a ∈ S) →
+      (Matrix.of fun a b ↦ w a (f b)).det ∈ TauCeti.LaurentSeries.lattice R R m)
+    {v : κ → ι → R⸨X⸩} (hv : ∀ a, v a ∈ Submodule.span R⟦X⟧ S) :
+    (Matrix.of fun a b ↦ v a (f b)).det ∈ TauCeti.LaurentSeries.lattice R R m := by
+  simp only [mem_lattice_iff_mem_span_singleton] at h ⊢
+  exact det_mem_of_mem_span (fun b ↦ LinearMap.proj (f b)) hv h
+
 end TauCeti.LaurentSeries
 
 namespace TauCeti.ProjectiveLattice
@@ -130,6 +145,17 @@ theorem single_mem_diagonal_X (a : ι → ℤ) (i : ι) :
   rcases eq_or_ne j i with rfl | h
   · simp
   · simp [h]
+
+/-- If multiplication by `c` maps the determinant of every family of vectors of `Λ` into
+`X^m R⟦X⟧`, then it maps the determinant module of `Λ` into `X^m R⟦X⟧`. -/
+theorem mul_mem_lattice_of_mem_detSpan {Λ : ProjectiveLattice R⟦X⟧ R⸨X⸩ (ι → R⸨X⸩)} {m : ℤ}
+    {c x : R⸨X⸩} (h : ∀ v : ι → ι → R⸨X⸩, (∀ a, v a ∈ Λ) →
+      c * (Matrix.of v).det ∈ TauCeti.LaurentSeries.lattice R R m)
+    (hx : x ∈ detSpan Λ) : c * x ∈ TauCeti.LaurentSeries.lattice R R m := by
+  simp only [LaurentSeries.mem_lattice_iff_mem_span_singleton] at h ⊢
+  have hle : detSpan Λ ≤ (Submodule.span R⟦X⟧ {HahnSeries.single m 1}).comap
+      (LinearMap.mulLeft R⟦X⟧ c) := detSpan_le.mpr h
+  exact hle hx
 
 end TauCeti.ProjectiveLattice
 

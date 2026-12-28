@@ -7,7 +7,6 @@ module
 
 public import Mathlib.LinearAlgebra.Determinant
 public import TauCeti.LinearAlgebra.BilinearForm.Basic
-public import Mathlib.RingTheory.Ideal.Span
 public import TauCeti.LinearAlgebra.Multilinear.Span
 import TauCeti.LinearAlgebra.BilinearMap.Multilinear
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
@@ -644,11 +643,16 @@ theorem det_mem_of_mem_span {ι S R F : Type*} [Fintype ι] [DecidableEq ι] [Co
     (f : ι → F →ₗ[S] R) {v : ι → F} (hv : ∀ i, v i ∈ Submodule.span S s)
     (h : ∀ w : ι → F, (∀ i, w i ∈ s) → (Matrix.of fun i j ↦ f j (w i)).det ∈ P) :
     (Matrix.of fun i j ↦ f j (v i)).det ∈ P := by
-  refine Submodule.span_le.2 ?_ <| MultilinearMap.map_mem_span_image_pi
-    ((Matrix.detRowAlternating.toMultilinearMap.restrictScalars S).compLinearMap
-      fun _ ↦ LinearMap.pi f) (fun _ ↦ s) hv
+  let φ := (Matrix.detRowAlternating (R := R) (n := ι).toMultilinearMap.restrictScalars S)
+    |>.compLinearMap fun _ ↦ LinearMap.pi f
+  have hφ (w : ι → F) : φ w = (Matrix.of fun i j ↦ f j (w i)).det := by
+    rw [MultilinearMap.compLinearMap_apply, MultilinearMap.coe_restrictScalars,
+      AlternatingMap.coe_multilinearMap, Matrix.detRowAlternating_apply]
+    congr 1
+  rw [← hφ]
+  refine Submodule.span_le.2 ?_ (φ.map_mem_span_image_pi (fun _ ↦ s) hv)
   rintro _ ⟨w, hw, rfl⟩
-  exact h w fun i ↦ hw i trivial
+  exact (hφ w).symm ▸ h w fun i ↦ hw i trivial
 
 end TauCeti
 
@@ -689,9 +693,13 @@ plus `e` times the sum over the rows of the determinants of `P` with that row re
 `Q`. -/
 theorem det_add_smul_of_mul_self_eq_zero {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommRing R]
     {e : R} (he : e * e = 0) (P Q : Matrix ι ι R) :
-    (P + e • Q).det = P.det + e * ∑ i, (P.updateRow i (Q i)).det :=
-  (detRowAlternating.toMultilinearMap.map_add_smul_of_mul_self_eq_zero he P Q).trans
-    <| congrArg (P.det + e * ·) (detRowAlternating.toMultilinearMap.linearDeriv_apply P Q)
+    (P + e • Q).det = P.det + e * ∑ i, (P.updateRow i (Q i)).det := by
+  have h := detRowAlternating.toMultilinearMap.map_add_smul_of_mul_self_eq_zero he P Q
+  rw [detRowAlternating.toMultilinearMap.linearDeriv_apply P Q, smul_eq_mul] at h
+  simp only [AlternatingMap.coe_multilinearMap, detRowAlternating_apply] at h
+  -- Here `P` and `Q` are used as families of rows. Mathlib defines `Matrix.of` as the identity and
+  -- `updateRow` as `Function.update` on the rows.
+  exact h
 
 /-- **The determinant of a scaled integer matrix.** Scaling every row `i` of an integer
 matrix `M` by `d i`, with the entries cast into a commutative ring `R`, multiplies the

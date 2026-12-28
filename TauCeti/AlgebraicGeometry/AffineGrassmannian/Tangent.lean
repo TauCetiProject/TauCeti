@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Deformation
+import TauCeti.Algebra.Category.CommAlgCat.Basic
 import TauCeti.RingTheory.Polynomial.Nilpotent
 
 /-!
@@ -29,7 +30,6 @@ given by conditions on fields.
 * `TauCeti.AffineGrassmannian.tangentMatrices F Λ`: the matrices `N` with `(1 + εN) Λ` in `F`.
 * `TauCeti.AffineGrassmannian.curveTangentMatrices F Λ`: the matrices `N` such that `(1 + εN) Λ` is
   the value at `ε` of a curve in `F` through `Λ`.
-* `TauCeti.AffineGrassmannian.constantCurve Λ`: the constant curve with value `Λ`.
 
 ## Main results
 
@@ -72,6 +72,24 @@ theorem mem_tangentMatrices {F : Subfunctor (latticeFunctor R n)} {A : CommAlgCa
     N ∈ tangentMatrices F Λ ↔ latticeDeformation Λ N ∈ F.obj (dualNumber A) :=
   Iff.rfl
 
+/-- The set of tangent matrices is monotone in the subfunctor. -/
+theorem tangentMatrices_mono {F G : Subfunctor (latticeFunctor R n)} (h : F ≤ G)
+    {A : CommAlgCat.{u} R} (Λ : (latticeFunctor R n).obj A) :
+    tangentMatrices F Λ ⊆ tangentMatrices G Λ :=
+  fun _ hN ↦ mem_tangentMatrices.mpr (h _ (mem_tangentMatrices.mp hN))
+
+/-- If translation by the image of `g` over the dual numbers preserves membership in `F`, then
+conjugation by `g` identifies the tangent matrices of `F` at `Λ` with those at `g Λ`. -/
+theorem conj_mem_tangentMatrices_smul_iff {F : Subfunctor (latticeFunctor R n)}
+    {A : CommAlgCat.{u} R} {g : GL (Fin n) A⸨X⸩}
+    (hF : ∀ Λ' : (latticeFunctor R n).obj (dualNumber A),
+      GeneralLinearGroup.map (HahnSeries.mapRingHom (dualNumberInl A).hom.toRingHom) g • Λ' ∈
+        F.obj (dualNumber A) ↔ Λ' ∈ F.obj (dualNumber A))
+    {Λ : (latticeFunctor R n).obj A} {N : Matrix (Fin n) (Fin n) A⸨X⸩} :
+    g.val * N * (g⁻¹ : GL (Fin n) A⸨X⸩).val ∈ tangentMatrices F (g • Λ) ↔
+      N ∈ tangentMatrices F Λ := by
+  rw [mem_tangentMatrices, latticeDeformation_smul, hF, mem_tangentMatrices]
+
 /-! ### Tangent vectors of curves -/
 
 /-- The matrices `N` for which `(1 + εN) Λ` is the value at `ε` of a curve in `F` through `Λ`. -/
@@ -94,20 +112,14 @@ theorem curveTangentMatrices_subset (F : Subfunctor (latticeFunctor R n))
     (Λ : (latticeFunctor R n).obj (.of R R)) : curveTangentMatrices F Λ ⊆ tangentMatrices F Λ :=
   fun _ ⟨_, hc, _, hN⟩ ↦ mem_tangentMatrices.mpr (hN ▸ hc _ _)
 
-/-- A curve lies in `F` as soon as its value at the coordinate of the affine line does. -/
-theorem curve_app_mem_of_X_mem {F : Subfunctor (latticeFunctor R n)}
-    {c : forget (CommAlgCat.{u} R) ⟶ latticeFunctor R n}
-    (hc : c.app (.of R (Polynomial R)) (Polynomial.X : Polynomial R) ∈ F.obj _)
-    (A : CommAlgCat.{u} R) (a : A) : c.app A a ∈ F.obj A := by
-  let φ : CommAlgCat.of R (Polynomial R) ⟶ A := CommAlgCat.ofHom (Polynomial.aeval a)
-  have h := NatTrans.naturality_apply c φ (Polynomial.X : Polynomial R)
-  have hX : (forget (CommAlgCat.{u} R)).map φ (Polynomial.X : Polynomial R) = a :=
-    Polynomial.aeval_X a
-  rw [hX] at h
-  exact h ▸ F.map φ hc
+/-- The set of tangent matrices of curves is monotone in the subfunctor. -/
+theorem curveTangentMatrices_mono {F G : Subfunctor (latticeFunctor R n)} (h : F ≤ G)
+    (Λ : (latticeFunctor R n).obj (.of R R)) :
+    curveTangentMatrices F Λ ⊆ curveTangentMatrices G Λ :=
+  fun _ ⟨c, hc, h0, hN⟩ ↦ ⟨c, fun A a ↦ h _ (hc A a), h0, hN⟩
 
-/-- On a reduced base, subfunctors with the same points on reduced algebras contain the same
-curves. -/
+/-- On a reduced base, subfunctors with the same points on reduced algebras have the same tangent
+matrices of curves through `Λ`. -/
 theorem curveTangentMatrices_congr [IsReduced R] {F G : Subfunctor (latticeFunctor R n)}
     (h : ∀ (A : CommAlgCat.{u} R) [IsReduced A], F.obj A = G.obj A)
     (Λ : (latticeFunctor R n).obj (.of R R)) :
@@ -115,36 +127,24 @@ theorem curveTangentMatrices_congr [IsReduced R] {F G : Subfunctor (latticeFunct
   have : IsReduced (CommAlgCat.of R (Polynomial R)) := inferInstanceAs (IsReduced (Polynomial R))
   ext N
   refine exists_congr fun c ↦ and_congr_left' ⟨fun hc ↦ ?_, fun hc ↦ ?_⟩
-  · exact curve_app_mem_of_X_mem (h (.of R (Polynomial R)) ▸ hc _ _)
-  · exact curve_app_mem_of_X_mem ((h (.of R (Polynomial R))).symm ▸ hc _ _)
-
-/-- The constant curve in the lattice functor with value `Λ`. -/
-noncomputable def constantCurve (Λ : (latticeFunctor R n).obj (.of R R)) :
-    forget (CommAlgCat.{u} R) ⟶ latticeFunctor R n where
-  app A := ↾fun _ ↦ latticeMap n (CommAlgCat.ofHom (Algebra.ofId R A)) Λ
-  naturality A B f := by
-    apply ConcreteCategory.hom_ext
-    intro _
-    refine Eq.trans ?_ (latticeMap_comp n (CommAlgCat.ofHom (Algebra.ofId R A)) f Λ)
-    exact congrArg (latticeMap n · Λ) (CommAlgCat.hom_ext (Subsingleton.elim _ _))
-
-/-- The value of the constant curve on `A`-points is the base change of `Λ` to `A`. -/
-@[simp]
-theorem constantCurve_app (Λ : (latticeFunctor R n).obj (.of R R)) (A : CommAlgCat.{u} R) (a : A) :
-    dsimp% (constantCurve Λ).app A a = latticeMap n (CommAlgCat.ofHom (Algebra.ofId R A)) Λ := (rfl)
+  · exact app_mem_of_app_X_mem (h (.of R (Polynomial R)) ▸ hc _ _)
+  · exact app_mem_of_app_X_mem ((h (.of R (Polynomial R))).symm ▸ hc _ _)
 
 /-- A matrix which maps `Λ` to itself is the tangent matrix of the constant curve. -/
 theorem mem_curveTangentMatrices_of_forall_mulVec_mem {F : Subfunctor (latticeFunctor R n)}
     {Λ : (latticeFunctor R n).obj (.of R R)} (hΛ : Λ ∈ F.obj _)
     {N : Matrix (Fin n) (Fin n) R⸨X⸩} (hN : ∀ v ∈ Λ, N *ᵥ v ∈ Λ) :
     N ∈ curveTangentMatrices F Λ := by
-  refine ⟨constantCurve Λ, fun A _ ↦ F.map (CommAlgCat.ofHom (Algebra.ofId R A)) hΛ, ?_, ?_⟩
+  refine ⟨constantCurve Λ, fun A _ ↦ ?_, ?_, ?_⟩
+  · rw [constantCurve_app]
+    exact F.map (CommAlgCat.ofHom (Algebra.ofId R A)) hΛ
   · have h : CommAlgCat.ofHom (Algebra.ofId R (CommAlgCat.of R R)) = 𝟙 (CommAlgCat.of R R) :=
       CommAlgCat.hom_ext (Subsingleton.elim _ _)
-    exact (congrArg (latticeMap n · Λ) h).trans (latticeMap_id n Λ)
+    rw [constantCurve_app, h]
+    exact (latticeFunctor R n).map_id_apply _ Λ
   · have h : latticeDeformation Λ N = latticeDeformation Λ 0 :=
       latticeDeformation_eq_latticeDeformation_iff.mpr (by simpa using hN)
-    rw [h, latticeDeformation_zero, constantCurve_app]
+    rw [h, latticeDeformation_zero, constantCurve_app, latticeFunctor_map_apply]
     exact congrArg (latticeMap n · _) (CommAlgCat.hom_ext (Subsingleton.elim _ _))
 
 /-- If translation by `g ∈ GLₙ(R⸨X⸩)` preserves `F`, then conjugation by `g` carries the tangent
