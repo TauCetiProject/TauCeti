@@ -15,6 +15,7 @@ import TauCeti.Combinatorics.Words.Lyndon.Power
 import TauCeti.Combinatorics.Words.Necklace
 import TauCeti.Combinatorics.Words.Lyndon.Count
 import TauCeti.Data.List.PeriodicityLemma
+import TauCeti.Data.Finset.Basic
 import TauCeti.Data.Finset.Sort
 import TauCeti.Data.List.Infix
 import TauCeti.Data.List.Lex
@@ -225,8 +226,8 @@ private theorem fkmTail_eq_append {ℓ ℓ' : List α} (hℓ : ℓ ∈ lyndonDiv
     (hnext : ∀ u ∈ lyndonDivisors α n, ℓ < u → ℓ' ≤ u) :
     fkmTail n ℓ = ℓ ++ fkmTail n ℓ' := by
   unfold fkmTail
-  rw [Finset.sort_filter_le_eq_cons _ hℓ, Finset.filter_lt_eq_filter_le _ hlt hnext,
-    flatten_cons]
+  rw [Finset.sort_filter_le_eq_cons _ hℓ, Finset.filter_congr_decidable,
+    Finset.filter_lt_eq_filter_le _ hlt hnext, flatten_cons]
 
 private theorem prefix_fkmTail {ℓ : List α} (hℓ : ℓ ∈ lyndonDivisors α n) :
     ℓ <+: fkmTail n ℓ := by

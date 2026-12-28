@@ -9,6 +9,7 @@ public import TauCeti.Probability.FreeProbability.Cumulant.Multilinear
 public import TauCeti.Probability.FreeProbability.Cumulant.Product
 public import TauCeti.Probability.FreeProbability.Variables
 import Mathlib.Algebra.BigOperators.Fin
+import TauCeti.Data.Finset.Basic
 
 /-!
 # Freeness is the vanishing of mixed free cumulants
@@ -156,9 +157,9 @@ private theorem freeCumulant_eq_zero_of_isChain (h : IsFreelyIndependent φ B) (
   have hne : X.sort.map (fun z => (ℓ z, b z)) ≠ [] :=
     List.ne_nil_of_mem (List.mem_map_of_mem ((mem_sort _).2 hx))
   have hzero := isFreelyIndependent_iff.1 h _ hne (by
-    rw [List.map_map]
-    refine isChain_map_sort_iff.2 fun u hu v hv huv hadj => isChain_map_sort_iff.1 halt u
-      (hXs hu) v (hXs hv) huv fun z hz => ?_
+    rw [List.map_map, List.isChain_map, isChain_sort_iff]
+    intro u hu v hv huv hadj
+    refine isChain_sort_iff.1 ((List.isChain_map _).1 halt) u (hXs hu) v (hXs hv) huv fun z hz => ?_
     by_contra! hz'
     exact (hadj z (hint u hu v hv z hz hz'.1 hz'.2)).elim hz'.1.not_ge hz'.2.not_ge)
     (by simpa using fun z hz => add_mem (ha z (hXs hz)) (Subalgebra.algebraMap_mem _ _))
@@ -186,7 +187,8 @@ theorem IsFreelyIndependent.freeCumulant_eq_zero (h : IsFreelyIndependent φ B) 
     exact freeCumulant_eq_zero_of_label_eq ih' ha hx hy hxy hi hj hij hadj hℓ
   · push Not at hA
     exact freeCumulant_eq_zero_of_isChain h hφ ha
-      (one_lt_card.2 ⟨x, hx, y, hy, ne_of_apply_ne ℓ hxy⟩) (isChain_map_sort_iff.2 hA)
+      (one_lt_card.2 ⟨x, hx, y, hy, ne_of_apply_ne ℓ hxy⟩)
+      ((List.isChain_map _).2 (isChain_sort_iff.2 hA))
 
 /-- *Free cumulants detect freeness*, the converse direction: if every mixed free cumulant
 `κ_n(a₁, …, aₙ)`, with letters `aₖ ∈ B (ℓ k)` whose labels are not all equal, vanishes, then the
@@ -220,7 +222,7 @@ theorem isFreelyIndependent_of_freeCumulant_eq_zero
   rw [freeCumulant_eq_freeCumulant_comp_orderEmbOfFin φ a X]
   refine h _ (a ∘ e) (ℓ ∘ e) (fun k => hw _ (List.getElem_mem _)) k k' ?_
   simp only [comp_apply, hk, hk']
-  exact isChain_map_sort_iff.1 halt' u (mem_univ u) v (mem_univ v) huv hadj
+  exact isChain_sort_iff.1 ((List.isChain_map _).1 halt') u (mem_univ u) v (mem_univ v) huv hadj
 
 /-- *Free cumulants detect freeness*: for a normalised `φ`, the subalgebras `B i` are freely
 independent exactly when every mixed free cumulant `κ_n(a₁, …, aₙ)`, with letters

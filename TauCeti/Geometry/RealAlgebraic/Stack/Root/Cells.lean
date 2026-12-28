@@ -64,9 +64,9 @@ theorem mem_sectorSet_iff {j : Fin (D.count + 1)} {z : X × ℝ} :
       rw [← D.orderEmbOfFin_roots_toFinset, D.rootOrderEmb_def]
       refine ⟨ne_of_mem_of_not_mem (orderEmbOfFin_mem _ _ b) (h k).1, ?_⟩
       rw [← lt_card_filter_iff_apply_orderEmbOfFin_of_imp _ _ b (· < z.2)
-        (fun _ _ hle hlt ↦ hle.trans_lt hlt), (h k).2]
+        (fun _ _ _ _ hle hlt ↦ hle.trans_lt hlt), (h k).2]
       exact lt_card_filter_iff_apply_orderEmbOfFin_of_imp _ rfl b (fun i ↦ i.castSucc < j)
-        fun _ _ hle hlt ↦ (Fin.castSucc_le_castSucc_iff.2 hle).trans_lt hlt
+        fun _ _ _ _ hle hlt ↦ (Fin.castSucc_le_castSucc_iff.2 hle).trans_lt hlt
     refine mem_sectorSet.2 ⟨fun i hi ↦ (hcmp i).2.2 hi, fun i hi ↦ ?_⟩
     exact lt_of_le_of_ne (le_of_not_gt fun hlt ↦ hi.not_gt ((hcmp i).2.1 hlt)) (hcmp i).1.symm
 

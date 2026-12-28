@@ -207,7 +207,7 @@ theorem orderedProd_swap (f : ι → completedGroup F)
     exact Finset.mem_union_left _ ((hf k).mem_toFinset.mpr hi)
   rw [projection_orderedProd_of_support f hf k s hs,
     projection_orderedProd_of_support _ _ k s]
-  · apply Finset.prod_map_sort_swap s (fun i => projection k (f i)) hab
+  · apply Finset.prod_map_sort_swap s (fun i => projection k (f i)) hab.le
       (by simp [s]) (by simp [s]) ?_ (hcomm k)
     intro i hi ⟨hai, hib⟩
     have hia : i ≠ a := ne_of_gt hai

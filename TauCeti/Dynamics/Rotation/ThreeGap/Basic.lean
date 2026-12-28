@@ -143,8 +143,8 @@ All declarations are in the namespace `TauCeti.Rotation`.
 `mem_gaps_iff_exists` describes the gaps through the points alone: the gap from a point
 `y` is `z - y` for the least point `z` above `y`, and `1 - y` when `y` is the largest point.
 `gaps_eq_coe`, `etaPos_def` and `etaNeg_def` are the defining equations. The gap description
-rests on the general `Finset.coe_zipWith_sub_sort_tail_append_singleton_eq_map` (in
-`TauCeti/Data/Finset/Sort.lean`), stated for any finite set in a linear order with subtraction.
+rests on the general `Finset.coe_zipWith_sort_tail_append_singleton_eq_map` (in
+`TauCeti/Data/Finset/Sort.lean`), stated for any finite set in a linear order.
 `gaps_eq_coe` and `mem_gaps_iff` unfold `gaps` to the list it is built from. The statements
 about lists of consecutive differences that the proofs use are
 `List.sum_zipWith_sub_append_singleton_cons` and
@@ -352,7 +352,7 @@ theorem mem_gaps_iff_exists {g : ℝ} :
       rw [dite_eq_left h, (ht y h).unique hz]
     · exact dite_eq_right fun ⟨x, hx⟩ =>
         not_lt.2 (hy.2 (mem_coe.2 (mem_filter.1 hx).1)) (mem_filter.1 hx).2
-  rw [gaps_eq_coe, coe_zipWith_sub_sort_tail_append_singleton_eq_map _ _ hF, Multiset.mem_map]
+  rw [gaps_eq_coe, coe_zipWith_sort_tail_append_singleton_eq_map _ _ (· - ·) hF, Multiset.mem_map]
   refine exists_congr fun y => and_congr_right fun (hy : y ∈ orbitFract α N) => ⟨?_, ?_⟩
   · rintro rfl
     by_cases h : (t y).Nonempty
@@ -1001,7 +1001,7 @@ private theorem gaps_eq_map_range_of_card_eq (hN : 2 ≤ N) (h : #(orbitFract α
   let F : ℝ → ℝ := fun y => c (Function.invFunOn (fun n : ℕ => Int.fract (n * α)) (Set.Iio N) y)
   have hF : ∀ n < N, F (Int.fract (n * α)) = c n := fun n hn =>
     congrArg c (hinj.leftInvOn_invFunOn (Set.mem_Iio.2 hn))
-  refine (gaps_eq_coe α N |>.trans (coe_zipWith_sub_sort_tail_append_singleton_eq_map _ _
+  refine (gaps_eq_coe α N |>.trans (coe_zipWith_sort_tail_append_singleton_eq_map _ _ (· - ·)
     (F := F) fun y hy => ?_)).trans ?_
   · obtain ⟨n, hn, rfl⟩ := mem_orbitFract.1 hy
     rw [hF n hn]
