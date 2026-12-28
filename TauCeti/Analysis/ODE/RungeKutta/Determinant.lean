@@ -10,7 +10,6 @@ public import Mathlib.LinearAlgebra.Matrix.Trace
 public import TauCeti.Analysis.ODE.RungeKutta.Basic
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
-import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Analysis.Analytic.DilationEquation.Linear
 import TauCeti.Analysis.ODE.RungeKutta.Stability.Polynomial

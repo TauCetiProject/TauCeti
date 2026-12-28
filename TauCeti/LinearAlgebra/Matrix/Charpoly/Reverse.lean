@@ -11,7 +11,6 @@ public import Mathlib.LinearAlgebra.UnitaryGroup
 public import Mathlib.RingTheory.PowerSeries.Inverse
 public import TauCeti.LinearAlgebra.Matrix.Block
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
-import Mathlib.RingTheory.Polynomial.Nilpotent
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Data.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Diagonal
