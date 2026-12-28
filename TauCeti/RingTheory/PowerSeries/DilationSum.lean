@@ -32,6 +32,8 @@ function of the multisets of a class `A` with finite sizes and no object of size
 ## Main results
 
 * `PowerSeries.coeff_dilationSum`: the coefficients of a dilation sum.
+* `PowerSeries.coeff_polyaExponent_eq_inv_smul_sum_divisors`: the coefficient of `xⁿ` in Pólya's
+  exponent is `(1/n) ∑_{d ∣ n} d [xᵈ] f`.
 * `PowerSeries.dilationSum_add`, `PowerSeries.dilationSum_smul`, `PowerSeries.polyaExponent_add`,
   `PowerSeries.polyaExponent_smul`: dilation sums are linear in the series.
 * `PowerSeries.hasSum_dilationSum`: over a commutative ring, the dilation sum is the
@@ -181,6 +183,23 @@ theorem polyaExponent_def (f : R⟦X⟧) :
 theorem coeff_polyaExponent (f : R⟦X⟧) (n : ℕ) :
     coeff n (polyaExponent f) = ∑ k ∈ n.divisors, algebraMap ℚ R (k : ℚ)⁻¹ * coeff (n / k) f := by
   rw [polyaExponent_def, coeff_dilationSum]
+
+/-- The coefficient of `xⁿ` in Pólya's exponent is `(1/n) ∑_{d ∣ n} d [xᵈ] f`, the form of the
+logarithmic derivative of an Euler product. -/
+theorem coeff_polyaExponent_eq_inv_smul_sum_divisors (f : R⟦X⟧) (n : ℕ) :
+    coeff n (polyaExponent f) = (n : ℚ)⁻¹ • ∑ d ∈ n.divisors, (d : R) * coeff d f := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  rw [coeff_polyaExponent, smul_sum]
+  conv_rhs => rw [← Nat.sum_div_divisors]
+  refine sum_congr rfl fun k hk ↦ ?_
+  have hkn := Nat.dvd_of_mem_divisors hk
+  have hk0 : (k : ℚ) ≠ 0 := by exact_mod_cast (Nat.pos_of_mem_divisors hk).ne'
+  have hn0 : (n : ℚ) ≠ 0 := by exact_mod_cast hn
+  rw [Algebra.smul_def, ← mul_assoc, ← map_natCast (algebraMap ℚ R), ← map_mul,
+    Nat.cast_div hkn hk0]
+  congr 2
+  field_simp
 
 /-- Pólya's exponent has constant coefficient `0`. -/
 @[simp]

@@ -12,7 +12,9 @@ public import TauCeti.RingTheory.PowerSeries.DilationSum
 import TauCeti.Combinatorics.Enumerative.Partition.GenFunTerm
 import TauCeti.Data.Finset.Finsupp
 import TauCeti.Data.Finsupp.Weight
+import TauCeti.RingTheory.PowerSeries.ColoredEuler
 import TauCeti.RingTheory.PowerSeries.EulerTransform
+import TauCeti.RingTheory.PowerSeries.Log.Basic
 
 /-!
 # The multiset construction on combinatorial classes
@@ -41,6 +43,8 @@ multisets of size `0`. The product form is the one the series of unlabelled root
 
 * `TauCeti.CombinatorialClass.FiniteSizes.mset`: `MSET(A)` has finite sizes when `A` has finite
   sizes and no object of size `0`.
+* `TauCeti.CombinatorialClass.count_mset`: the number of multisets of size `n` as a sum over the
+  partitions of `n`.
 * `TauCeti.CombinatorialClass.hasProd_ogf_mset`: the product form
   `MSET(A)(x) = ∏_{n ≥ 1} (1 - xⁿ)^{-Aₙ}`.
 * `TauCeti.CombinatorialClass.ogf_mset`: the exponential form
@@ -52,8 +56,9 @@ The proof identifies a multiset with its multiplicity function `A.Carrier →₀
 `MSET(A)` of size `n` is counted by the multiplicity functions of total weight `n`. Over `ℤ`,
 `PowerSeries.hasProd_expand_invOneSubPow_zpow_natCard_fiber` writes their series as the Euler
 product with exponents `Aₙ`, and `PowerSeries.subst_exp_eq_map_of_hasProd` takes the product to
-the exponential form. The product form over a commutative semiring is then Mathlib's
-`Nat.Partition.hasProd_genFun`, whose coefficients agree with the counts because they do over `ℤ`.
+the exponential form. The same Euler product is the image of the colored-partition series
+`TauCeti.coloredEulerSeries`, which gives the counts; the product form over a commutative semiring
+is then Mathlib's `Nat.Partition.hasProd_genFun`.
 
 ## References
 
@@ -143,24 +148,17 @@ private theorem hasProd_ogf_mset_int (hA : A.FiniteSizes) (h0 : A.count 0 = 0) :
   rw [hT] at h
   exact h.congr_fun fun r => by rw [natCard_preimage_psize]
 
-/-- The number of multisets of size `n` is the sum over the partitions `p` of `n` of the products
+/-- **Counting multisets**: if `A` has finite sizes and no object of size `0`, the number of
+multisets of size `n` is the sum over the partitions `p` of `n` of the products
 `∏_i (Aᵢ multichoose (multiplicity of i in p))`. -/
-private theorem sum_partition_prod_multichoose (hA : A.FiniteSizes) (h0 : A.count 0 = 0) (n : ℕ) :
-    ∑ p : n.Partition, p.parts.toFinsupp.prod (fun i c ↦ (A.count i).multichoose c) =
-      A.mset.count n := by
-  let f : ℕ → ℕ → ℤ := fun j k ↦ ((A.count j).multichoose k : ℤ)
-  -- Over `ℤ`, the factors of Mathlib's product are those of `hasProd_ogf_mset_int`.
-  have hfac : HasProd (fun i ↦ 1 + Nat.Partition.genFunTerm f (i + 1)) (A.mset.ogf ℤ) := by
-    refine ((Equiv.pnatEquivNat.symm.hasProd_iff).2 (hasProd_ogf_mset_int hA h0)).congr_fun
-      fun i => ?_
-    rw [Nat.Partition.one_add_genFunTerm f (by simp [f])]
-    ext m
-    rw [Function.comp_apply, Equiv.pnatEquivNat_symm_apply, coeff_mk,
-      coeff_expand_invOneSubPow_zpow_natCast, Nat.succPNat_coe]
-  have h := congrArg (coeff n) ((Nat.Partition.hasProd_genFun f).unique hfac)
-  rw [Nat.Partition.coeff_genFun, coeff_ogf] at h
-  rw [← Nat.cast_inj (R := ℤ), ← h, Nat.cast_sum]
-  exact sum_congr rfl fun p _ => Nat.cast_finsuppProd _ _
+theorem count_mset (hA : A.FiniteSizes) (h0 : A.count 0 = 0) (n : ℕ) :
+    A.mset.count n =
+      ∑ p : n.Partition, p.parts.toFinsupp.prod fun i c ↦ (A.count i).multichoose c := by
+  -- Over `ℤ`, both series are the Euler product with exponents `Aᵣ`.
+  have h := congrArg (coeff n)
+    ((hasProd_map_coloredEulerSeries A.count).unique (hasProd_ogf_mset_int hA h0))
+  rw [coeff_map, coeff_ogf, coeff_coloredEulerSeries, Nat.coe_castRingHom] at h
+  exact_mod_cast h.symm
 
 /-- **The multiset construction, product form** (Flajolet–Sedgewick, Theorem I.1): if `A` has
 finite sizes and no object of size `0`, then `MSET(A)` has finite sizes and
@@ -176,8 +174,7 @@ theorem hasProd_ogf_mset (R : Type*) [CommSemiring R] [TopologicalSpace R] (hA :
   refine ⟨hA.mset h0, ?_⟩
   have hgen : Nat.Partition.genFun (fun j k ↦ ((A.count j).multichoose k : R)) = A.mset.ogf R := by
     ext n
-    rw [Nat.Partition.coeff_genFun, coeff_ogf, ← sum_partition_prod_multichoose hA h0 n,
-      Nat.cast_sum]
+    rw [Nat.Partition.coeff_genFun, coeff_ogf, count_mset hA h0 n, Nat.cast_sum]
     exact sum_congr rfl fun p _ => (Nat.cast_finsuppProd _ _).symm
   have h := Nat.Partition.hasProd_genFun (fun j k ↦ ((A.count j).multichoose k : R))
   rw [hgen] at h
@@ -186,40 +183,23 @@ theorem hasProd_ogf_mset (R : Type*) [CommSemiring R] [TopologicalSpace R] (hA :
 
 /-! ### The exponential form -/
 
-/-- Pólya's exponent of `A(x)` over `ℚ` has the coefficients `(1/n) ∑_{d ∣ n} d Aᵈ` of the
-logarithmic derivative of the Euler product with exponents `Aₙ`. -/
-private theorem mk_inv_smul_sum_divisors_eq_polyaExponent :
-    (PowerSeries.mk fun n : ℕ ↦ (n : ℚ)⁻¹ • ((∑ d ∈ n.divisors, (d : ℤ) * A.count d : ℤ) : ℚ)) =
-      polyaExponent (A.ogf ℚ) := by
-  ext n
-  rcases eq_or_ne n 0 with rfl | hn
-  · simp
-  rw [coeff_mk, coeff_polyaExponent, smul_eq_mul, Int.cast_sum, mul_sum]
-  conv_rhs => rw [← Nat.sum_div_divisors]
-  refine sum_congr rfl fun d hd => ?_
-  have hdn := Nat.dvd_of_mem_divisors hd
-  have hd0 : (d : ℚ) ≠ 0 := by exact_mod_cast (Nat.pos_of_mem_divisors hd).ne'
-  rw [Nat.div_div_self hdn hn, coeff_ogf, Nat.cast_div hdn hd0]
-  simp only [Int.cast_mul, Int.cast_natCast, Algebra.algebraMap_self, RingHom.id_apply]
-  field_simp
-
 /-- **The multiset construction, exponential form** (Flajolet–Sedgewick, Theorem I.1): over a
 commutative `ℚ`-algebra, if `A` has finite sizes and no object of size `0`, then
 `MSET(A)(x) = exp (∑_{k ≥ 1} A(xᵏ)/k)`. -/
 theorem ogf_mset (R : Type*) [CommRing R] [Algebra ℚ R] (hA : A.FiniteSizes)
     (h0 : A.count 0 = 0) :
     A.mset.ogf R = (exp R).subst (polyaExponent (A.ogf R)) := by
+  have hP : (PowerSeries.mk fun n : ℕ ↦ (n : ℚ)⁻¹ •
+      ((∑ d ∈ n.divisors, (d : ℤ) * A.count d : ℤ) : ℚ)) = polyaExponent (A.ogf ℚ) := by
+    ext n
+    rw [coeff_mk, coeff_polyaExponent_eq_inv_smul_sum_divisors]
+    simp [coeff_ogf]
   have hQ : (exp ℚ).subst (polyaExponent (A.ogf ℚ)) = A.mset.ogf ℚ := by
-    rw [← mk_inv_smul_sum_divisors_eq_polyaExponent,
-      subst_exp_eq_map_of_hasProd (e := fun r ↦ (A.count r : ℤ)) (hasProd_ogf_mset_int hA h0)
-        fun _ _ => rfl, map_ogf]
-  -- `PowerSeries.map` is by definition `MvPowerSeries.map` over `Unit`, the form in which
-  -- Mathlib states `PowerSeries.map_subst`.
-  have hmap : map (algebraMap ℚ R) ((exp ℚ).subst (polyaExponent (A.ogf ℚ))) =
-      (map (algebraMap ℚ R) (exp ℚ)).subst (map (algebraMap ℚ R) (polyaExponent (A.ogf ℚ))) :=
-    PowerSeries.map_subst (HasSubst.of_constantCoeff_zero' (constantCoeff_polyaExponent _)) _
-  rw [hQ, map_ogf, map_exp, map_polyaExponent, map_ogf] at hmap
-  exact hmap
+    rw [← hP, subst_exp_eq_map_of_hasProd (e := fun r ↦ (A.count r : ℤ))
+      (hasProd_ogf_mset_int hA h0) fun _ _ => rfl, map_ogf]
+  rw [← map_ogf A.mset (algebraMap ℚ R), ← hQ,
+    map_subst_exp _ (HasSubst.of_constantCoeff_zero' (constantCoeff_polyaExponent _)),
+    map_polyaExponent, map_ogf]
 
 end CombinatorialClass
 
