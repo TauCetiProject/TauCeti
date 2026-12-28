@@ -289,7 +289,7 @@ theorem sigmaComponentHomeomorph_apply (c : ι → ConnectedComponents E) (a : �
     (x : orbitRel.Quotient (stabilizer (stabilizer G (a i)) (c i))
       ((c i).toSubMulAction (stabilizer G (a i)))) :
     sigmaComponentHomeomorph c a h ⟨i, x⟩ = componentMap (c i) (a i) x :=
-  (rfl)
+  IsEmbedding.toHomeomorphOfSurjective_apply _ _ _
 
 /-- The decomposition sends the orbit of `e` in the piece of `i` to `[e, a i]`. -/
 @[simp]

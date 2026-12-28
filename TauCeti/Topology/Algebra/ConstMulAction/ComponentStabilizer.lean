@@ -151,8 +151,9 @@ theorem mem_componentStabilizer_iff {x₀ : X} {g : G} :
 both lie in the connected component of `x₀`, then `g` lies in the component stabilizer of `x₀`. -/
 theorem mem_componentStabilizer_of_mem_connectedComponent {x₀ w : X}
     (hw : w ∈ connectedComponent x₀) {g : G} (hg : op g • w ∈ connectedComponent x₀) :
-    g ∈ componentStabilizer G x₀ :=
-  Subgroup.mem_unop.2 <| ConnectedComponents.mem_stabilizer_of_mk_eq
+    g ∈ componentStabilizer G x₀ := by
+  rw [componentStabilizer, Subgroup.mem_unop]
+  exact ConnectedComponents.mem_stabilizer_of_mk_eq
     (ConnectedComponents.coe_eq_coe'.2 hw) (ConnectedComponents.coe_eq_coe'.2 hg)
 
 /-- **Over a preconnected space the component stabilizer is the whole group.** -/
@@ -183,8 +184,11 @@ action: the orbit map `g ↦ x₀ · g` is continuous, so it carries the connect
 component of `x₀ · 1 = x₀`. -/
 theorem connectedComponent_one_subset_componentStabilizer [TopologicalSpace G]
     [ContinuousSMul Gᵐᵒᵖ X] (x₀ : X) :
-    connectedComponent (1 : G) ⊆ componentStabilizer G x₀ := fun _ hg ↦
-  Subgroup.mem_unop.2 <| ConnectedComponents.connectedComponent_one_subset_stabilizer _ <|
-    continuous_op.image_connectedComponent_subset 1 (mem_image_of_mem _ hg)
+    connectedComponent (1 : G) ⊆ componentStabilizer G x₀ := fun g hg ↦ by
+  have hop : op g ∈ connectedComponent (1 : Gᵐᵒᵖ) := by
+    rw [← op_one]
+    exact continuous_op.image_connectedComponent_subset 1 (mem_image_of_mem _ hg)
+  rw [SetLike.mem_coe, componentStabilizer, Subgroup.mem_unop]
+  exact ConnectedComponents.connectedComponent_one_subset_stabilizer _ hop
 
 end TauCeti
