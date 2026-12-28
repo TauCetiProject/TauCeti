@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.MvPolynomial.Basic
 import Mathlib.Algebra.MvPolynomial.Equiv
 import Mathlib.Algebra.Polynomial.Monic
 import TauCeti.Algebra.MvPolynomial.Coeff
+import TauCeti.Algebra.Regular.SMul
 import TauCeti.Logic.Function.Update
 
 /-!
@@ -32,7 +33,8 @@ and over any nontrivial one the class of `X i` modulo `X i - X j` is neither zer
   `X i` is neither zero nor a unit.
 * `MvPolynomial.X_sub_X_dvd_of_rename_swap`: if `2` is regular in `R`, `X i - X j` divides every
   polynomial that changes sign when `i` and `j` are exchanged.
-* `TauCeti.isRegular_X_sub_X`: the difference of distinct variables is regular.
+* `TauCeti.isRegular_X_sub_C_mul_X`, `TauCeti.isRegular_X_sub_X`: for distinct variables and any
+  scalar `r`, the elements `X i - r X j` and `X i - X j` are regular.
 * `MvPolynomial.prime_X_sub_X`: over a domain, `X i - X j` is prime for `i ≠ j`.
 * `MvPolynomial.prod_X_sub_X_dvd_of_forall_dvd`: such differences with distinct unordered
   endpoint pairs divide a polynomial jointly if they divide it individually.
@@ -116,20 +118,23 @@ theorem prime_X_sub_X [IsDomain R] {i j : σ} (h : i ≠ j) :
     simpa only [X_sub_X_dvd_iff, map_mul, mul_eq_zero] using hab⟩
 
 omit [DecidableEq σ] in
-/-- The difference of two distinct variables is regular over any commutative coefficient ring. -/
-theorem _root_.TauCeti.isRegular_X_sub_X {i j : σ} (h : i ≠ j) :
-    IsRegular (X i - X j : MvPolynomial σ R) := by
+/-- For distinct variables, `X i - r X j` is regular over any commutative coefficient ring,
+even when `r` is a zero divisor. -/
+theorem _root_.TauCeti.isRegular_X_sub_C_mul_X {i j : σ} (h : i ≠ j) (r : R) :
+    IsRegular (X i - C r * X j : MvPolynomial σ R) := by
   classical
   -- Viewed as a univariate polynomial in `X i`, the difference is monic.
   let e := (renameEquiv R (Equiv.optionSubtypeNe i).symm).trans (optionEquivLeft R _)
-  have he : e (X i - X j) = Polynomial.X - Polynomial.C (X ⟨j, h.symm⟩) := by
-    simp [e, optionEquivLeft_X_none, Equiv.optionSubtypeNe_symm_of_ne h.symm]
-  suffices hreg : IsLeftRegular (X i - X j : MvPolynomial σ R) from
-    ⟨hreg, hreg.right_of_commute (Commute.all _)⟩
-  intro a b hab
-  apply e.injective
-  apply (Polynomial.monic_X_sub_C (X ⟨j, h.symm⟩)).isRegular.left
-  simpa only [map_mul, he] using congrArg e hab
+  have he : e (X i - C r * X j) = Polynomial.X - Polynomial.C (C r * X ⟨j, h.symm⟩) := by
+    simp [e, optionEquivLeft_X_none, optionEquivLeft_C, Equiv.optionSubtypeNe_symm_of_ne h.symm]
+  rw [← TauCeti.isRegular_map_iff e, he]
+  exact (Polynomial.monic_X_sub_C _).isRegular
+
+omit [DecidableEq σ] in
+/-- The difference of two distinct variables is regular over any commutative coefficient ring. -/
+theorem _root_.TauCeti.isRegular_X_sub_X {i j : σ} (h : i ≠ j) :
+    IsRegular (X i - X j : MvPolynomial σ R) := by
+  simpa using TauCeti.isRegular_X_sub_C_mul_X h (1 : R)
 
 open Finset in
 omit [DecidableEq σ] in

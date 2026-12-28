@@ -112,7 +112,7 @@ private theorem isClosed_orbit_iff_of_surjective_comapHom {Δ : Type w} [Monoid 
         (c'.comapOfEq_apply f _ δ).trans (hc δ).symm
   let m : 𝐗[k, A'] ⟶ 𝐗[k, A] := (algSpec (CommRingCat.of k)).map t.op
   have hxm : x' ≫ m = x := comp_algSpec_map_eq_of_comp_eq k hct hx hx'
-  have : IsModHom 𝐆[k, H] m := ComoduleAlgebra.specModObj_isModHom t.hom <|
+  have : IsModHom 𝐆[k, H] m := (AlgHom.specModObj_isModHom_iff t.hom).mpr <|
     (congrArg (fun q ↦ q.comp t.hom) (ComoduleAlgebra.NaturalAction.coactAlgHom_toComoduleAlgebra
       (gaugeAction _ φ hφ ν θ' e'))).trans <|
       (gaugeAction_coactAlgHom_comp _ φ hφ e e' (homEquiv_comapHom_apply e e' f _) ν h).trans <|

@@ -83,8 +83,11 @@ universal family over `L(H)`
 image of the universal subgroup over `L(H)`, hence a subgroup scheme
 (`TauCeti.GroupScheme.exists_grpObj_isMonHom_comap`).
 
-The compatibility of `L` and of the universal subgroup with base change on `X` is not treated
-here.
+The compatibility of `L` with base change on `X` is
+`CategoryTheory.Over.isPullback_pullbackGrassmannianHom_grassmannianHopfIdealLocus`, and that of
+the universal family is
+`CategoryTheory.Over.isPullback_pullbackGrassmannianHopfIdealLocusFamilyMap`; the compatibility of
+the universal subgroup, with its group structure, is not treated here.
 
 ## Main definitions
 

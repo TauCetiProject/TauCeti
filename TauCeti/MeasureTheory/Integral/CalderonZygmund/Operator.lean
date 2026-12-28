@@ -63,11 +63,19 @@ about this class.
   a ball `B(x₀, r)` the commutator applied to functions carried by the ball is bounded by the VMO
   modulus `η_b(r)` of `b` at the scale of the ball
   (`TauCeti.HasStandardKernel.exists_eLpNorm_restrict_ball_smul_sub_le_of_vmoModulus_le`), so it
-  is small on small balls when `b` has vanishing mean oscillation. The constant `A` depends only
-  on `p`, `C`, `δ`, a bound for `‖T‖` and the dimension of `V`
-  (`TauCeti.exists_eLpNorm_smul_sub_le_of_hasStandardKernel`,
+  extends uniquely to a bounded complex-linear operator on `Lᵖ(B(x₀, r), F)` of norm at most
+  `A η_b(r)` whenever `η_b(r)` is finite
+  (`TauCeti.HasStandardKernel.exists_continuousLinearMap_restrict_ball_apply_ae_eq_smul_sub`).
+  When `b` has vanishing mean oscillation, this norm is at most any given `ε > 0` on all
+  sufficiently small balls, uniformly in the centre and over the operators with the same kernel
+  constants and the same bound for `‖T‖`
+  (`exists_pos_forall_exists_continuousLinearMap_restrict_ball_apply_ae_eq_smul_sub_of_memVMO`,
+  in the namespace `TauCeti`, and the theorem of the same name in `TauCeti.HasStandardKernel` for
+  one operator). The constant `A` depends only on `p`, `C`, `δ`, a bound for `‖T‖` and the
+  dimension of `V` (`TauCeti.exists_eLpNorm_smul_sub_le_of_hasStandardKernel`,
   `TauCeti.exists_continuousLinearMap_apply_ae_eq_smul_sub_of_hasStandardKernel`,
-  `TauCeti.exists_eLpNorm_restrict_ball_smul_sub_le_of_hasStandardKernel_of_vmoModulus_le`).
+  `TauCeti.exists_eLpNorm_restrict_ball_smul_sub_le_of_hasStandardKernel_of_vmoModulus_le`,
+  `TauCeti.exists_continuousLinearMap_restrict_ball_apply_ae_eq_smul_sub_of_hasStandardKernel`).
   These follow from the commutator theorems on `V`
   (`TauCeti.exists_eLpNorm_smul_sub_le_of_norm_le_mul_rpow`).
 * **Linear combinations.** If `T₁` and `T₂` have the standard kernels `K₁` and `K₂`, then
@@ -752,6 +760,144 @@ theorem exists_eLpNorm_restrict_ball_smul_sub_le_of_vmoModulus_le (h : HasStanda
   let ⟨A, hA⟩ := exists_eLpNorm_restrict_ball_smul_sub_le_of_hasStandardKernel_of_vmoModulus_le
     (V := V) (F := F) C δ ‖T‖ hp hp_top
   ⟨A, hA T K le_rfl h⟩
+
+/-- **The commutator of a Calderón–Zygmund operator on `Lᵖ` of a small ball, uniformly.** Let
+`1 < p < ∞`. Given `C`, `δ` and `M`, there is a constant `A` with the following property. Let `T`
+be a Calderón–Zygmund operator with constant `C`, exponent `δ` and `‖T‖ ≤ M`, let `b : V → ℝ` be
+locally integrable, and let `B = B(x₀, r)` be a ball with `η_b(r) ≤ N < ∞`, where `η_b` is the VMO
+modulus of `b`. Then the commutator `[b, T] f = b T f - T (b f)` extends to a bounded
+complex-linear operator `S` on `Lᵖ(B, F)` with
+
+`‖[b, T]‖_{Lᵖ(B) → Lᵖ(B)} = ‖S‖ ≤ A N`,
+
+in the sense that `S f = b T f - T g` on `B` for all `f, g ∈ L²` with `f` vanishing off `B`,
+`f ∈ Lᵖ(B)` and `g = b f`. These `f` are dense in `Lᵖ(B)`, so `S` is the only bounded operator with
+this property. The function `b` need not have bounded mean oscillation: only the mean oscillation
+of `b` over balls of radius at most `r` must be bounded. -/
+theorem
+  _root_.TauCeti.exists_continuousLinearMap_restrict_ball_apply_ae_eq_smul_sub_of_hasStandardKernel
+    (C : ℝ≥0) (δ M : ℝ) {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 1 < p) (hp_top : p ≠ ∞) :
+    ∃ A : ℝ≥0, ∀ (T : Lp F 2 (volume : Measure V) →L[ℂ] Lp F 2 (volume : Measure V))
+      (K : V → V → ℂ), ‖T‖ ≤ M → HasStandardKernel T K C δ →
+      ∀ {b : V → ℝ} {N : ℝ≥0}, LocallyIntegrable b volume → ∀ (x₀ : V) (r : ℝ),
+      vmoModulus b volume r ≤ N →
+      ∃ S : Lp F p (volume.restrict (ball x₀ r)) →L[ℂ] Lp F p (volume.restrict (ball x₀ r)),
+        ‖S‖ ≤ A * N ∧
+        (∀ (f g : Lp F 2 (volume : Measure V)) (hf : MemLp f p (volume.restrict (ball x₀ r))),
+          (∀ᵐ y, y ∉ ball x₀ r → f y = 0) → g =ᵐ[volume] (fun y ↦ b y • f y) →
+            S (hf.toLp f) =ᵐ[volume.restrict (ball x₀ r)] fun y ↦ b y • T f y - T g y) ∧
+        ∀ S' : Lp F p (volume.restrict (ball x₀ r)) →L[ℂ] Lp F p (volume.restrict (ball x₀ r)),
+          (∀ (f g : Lp F 2 (volume : Measure V)) (hf : MemLp f p (volume.restrict (ball x₀ r))),
+            (∀ᵐ y, y ∉ ball x₀ r → f y = 0) → g =ᵐ[volume] (fun y ↦ b y • f y) →
+              S' (hf.toLp f) =ᵐ[volume.restrict (ball x₀ r)] fun y ↦ b y • T f y - T g y) →
+            S' = S := by
+  obtain ⟨A, hA⟩ := exists_eLpNorm_restrict_ball_smul_sub_le_of_hasStandardKernel_of_vmoModulus_le
+    (V := V) (F := F) C δ M hp hp_top
+  refine ⟨A, fun T K hT h b N hb x₀ r hN ↦ ?_⟩
+  -- As for the operator on `Lᵖ(V, F)`, the multiplier `y ↦ (b y : ℂ)` gives a complex-linear map.
+  simpa only [Complex.coe_smul, NNReal.coe_mul] using
+    T.exists_continuousLinearMap_restrict_apply_ae_eq_smul_sub (p := p) (p' := p)
+      measurableSet_ball.nullMeasurableSet
+      (Complex.continuous_ofReal.comp_aestronglyMeasurable hb.aestronglyMeasurable.restrict)
+      hp_top (B := A * N) fun f g hf _ hg ↦ by
+        simpa only [Complex.coe_smul, ENNReal.coe_mul] using
+          hA T K hT h hb x₀ r hN f g hf (by simpa only [Complex.coe_smul] using hg)
+
+/-- **The commutator of a Calderón–Zygmund operator on `Lᵖ` of a small ball.** Let `1 < p < ∞`.
+There is a constant `A` with the following property. Let `b : V → ℝ` be locally integrable, and
+let `B = B(x₀, r)` be a ball with `η_b(r) ≤ N < ∞`, where `η_b` is the VMO modulus of `b`. Then the
+commutator `[b, T] f = b T f - T (b f)` extends to a bounded complex-linear operator `S` on
+`Lᵖ(B, F)` with `‖S‖ ≤ A N`, in the sense that `S f = b T f - T g` on `B` for all `f, g ∈ L²` with
+`f` vanishing off `B`, `f ∈ Lᵖ(B)` and `g = b f`, and `S` is the only bounded operator with this
+property. The constant depends only on `p`, `C`, `δ`, `‖T‖` and the dimension of `V`
+(`TauCeti.exists_continuousLinearMap_restrict_ball_apply_ae_eq_smul_sub_of_hasStandardKernel`). -/
+theorem exists_continuousLinearMap_restrict_ball_apply_ae_eq_smul_sub
+    (h : HasStandardKernel T K C δ) {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 1 < p) (hp_top : p ≠ ∞) :
+    ∃ A : ℝ≥0, ∀ {b : V → ℝ} {N : ℝ≥0}, LocallyIntegrable b volume → ∀ (x₀ : V) (r : ℝ),
+      vmoModulus b volume r ≤ N →
+      ∃ S : Lp F p (volume.restrict (ball x₀ r)) →L[ℂ] Lp F p (volume.restrict (ball x₀ r)),
+        ‖S‖ ≤ A * N ∧
+        (∀ (f g : Lp F 2 (volume : Measure V)) (hf : MemLp f p (volume.restrict (ball x₀ r))),
+          (∀ᵐ y, y ∉ ball x₀ r → f y = 0) → g =ᵐ[volume] (fun y ↦ b y • f y) →
+            S (hf.toLp f) =ᵐ[volume.restrict (ball x₀ r)] fun y ↦ b y • T f y - T g y) ∧
+        ∀ S' : Lp F p (volume.restrict (ball x₀ r)) →L[ℂ] Lp F p (volume.restrict (ball x₀ r)),
+          (∀ (f g : Lp F 2 (volume : Measure V)) (hf : MemLp f p (volume.restrict (ball x₀ r))),
+            (∀ᵐ y, y ∉ ball x₀ r → f y = 0) → g =ᵐ[volume] (fun y ↦ b y • f y) →
+              S' (hf.toLp f) =ᵐ[volume.restrict (ball x₀ r)] fun y ↦ b y • T f y - T g y) →
+            S' = S :=
+  let ⟨A, hA⟩ :=
+    exists_continuousLinearMap_restrict_ball_apply_ae_eq_smul_sub_of_hasStandardKernel (V := V)
+      (F := F) C δ ‖T‖ hp hp_top
+  ⟨A, hA T K le_rfl h⟩
+
+end HasStandardKernel
+
+/-- **The commutator with a function of vanishing mean oscillation is small on small balls,
+uniformly.** Let `1 < p < ∞`, let `b : V → ℝ` have vanishing mean oscillation, and let `C`, `δ` and
+`M` be given. For every `ε > 0` there is a radius `r₀ > 0` with the following property. For every
+Calderón–Zygmund operator `T` with constant `C`, exponent `δ` and `‖T‖ ≤ M`, and on every ball `B`
+of radius `r ≤ r₀`, whatever its centre, the operator `S` on `Lᵖ(B, F)` extending the commutator
+`[b, T] f = b T f - T (b f)`, as in
+`TauCeti.exists_continuousLinearMap_restrict_ball_apply_ae_eq_smul_sub_of_hasStandardKernel`, has
+norm at most `ε`. For `ε < 1` this makes `1 - S` invertible on `Lᵖ(B, F)`, which is how the
+commutator is absorbed in the local `Lᵖ` theory of elliptic equations with coefficients of
+vanishing mean oscillation; the radius does not depend on the operator, so it serves a whole
+family of frozen-coefficient operators at once. -/
+theorem exists_pos_forall_exists_continuousLinearMap_restrict_ball_apply_ae_eq_smul_sub_of_memVMO
+    [CompleteSpace F] (C : ℝ≥0) (δ M : ℝ) {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 1 < p) (hp_top : p ≠ ∞)
+    {b : V → ℝ} (hb : MemVMO b volume) {ε : ℝ} (hε : 0 < ε) :
+    ∃ r₀ : ℝ, 0 < r₀ ∧ ∀ (T : Lp F 2 (volume : Measure V) →L[ℂ] Lp F 2 (volume : Measure V))
+      (K : V → V → ℂ), ‖T‖ ≤ M → HasStandardKernel T K C δ → ∀ (x₀ : V) (r : ℝ), r ≤ r₀ →
+      ∃ S : Lp F p (volume.restrict (ball x₀ r)) →L[ℂ] Lp F p (volume.restrict (ball x₀ r)),
+        ‖S‖ ≤ ε ∧
+        (∀ (f g : Lp F 2 (volume : Measure V)) (hf : MemLp f p (volume.restrict (ball x₀ r))),
+          (∀ᵐ y, y ∉ ball x₀ r → f y = 0) → g =ᵐ[volume] (fun y ↦ b y • f y) →
+            S (hf.toLp f) =ᵐ[volume.restrict (ball x₀ r)] fun y ↦ b y • T f y - T g y) ∧
+        ∀ S' : Lp F p (volume.restrict (ball x₀ r)) →L[ℂ] Lp F p (volume.restrict (ball x₀ r)),
+          (∀ (f g : Lp F 2 (volume : Measure V)) (hf : MemLp f p (volume.restrict (ball x₀ r))),
+            (∀ᵐ y, y ∉ ball x₀ r → f y = 0) → g =ᵐ[volume] (fun y ↦ b y • f y) →
+              S' (hf.toLp f) =ᵐ[volume.restrict (ball x₀ r)] fun y ↦ b y • T f y - T g y) →
+            S' = S := by
+  obtain ⟨A, hA⟩ :=
+    exists_continuousLinearMap_restrict_ball_apply_ae_eq_smul_sub_of_hasStandardKernel (V := V)
+      (F := F) C δ M hp hp_top
+  -- Choose `η > 0` with `A η < ε`, and a radius at which the VMO modulus is at most `η`.
+  obtain ⟨η, hη, hAη⟩ := exists_pos_mul_lt (Real.toNNReal_pos.2 hε) A
+  obtain ⟨r₀, hr₀, hbr⟩ := (memVMO_iff.1 hb).2 _ (ENNReal.coe_pos.2 hη)
+  refine ⟨r₀, hr₀, fun T K hT h x₀ r hr ↦ ?_⟩
+  obtain ⟨S, hS, hS'⟩ := hA T K hT h hb.memBMO.locallyIntegrable x₀ r
+    ((monotone_vmoModulus b volume hr).trans hbr)
+  refine ⟨S, hS.trans ?_, hS'⟩
+  exact_mod_cast (NNReal.coe_le_coe.2 hAη.le).trans_eq (Real.coe_toNNReal _ hε.le)
+
+namespace HasStandardKernel
+
+variable [CompleteSpace F] {T : Lp F 2 (volume : Measure V) →L[ℂ] Lp F 2 (volume : Measure V)}
+  {K : V → V → ℂ} {C : ℝ≥0} {δ : ℝ}
+
+/-- **The commutator with a function of vanishing mean oscillation is small on small balls.** Let
+`1 < p < ∞` and let `b : V → ℝ` have vanishing mean oscillation. For every `ε > 0` there is a radius
+`r₀ > 0` such that on every ball `B` of radius `r ≤ r₀`, whatever its centre, the operator `S` on
+`Lᵖ(B, F)` extending the commutator `[b, T] f = b T f - T (b f)`, as in
+`TauCeti.HasStandardKernel.exists_continuousLinearMap_restrict_ball_apply_ae_eq_smul_sub`, has norm
+at most `ε`. The radius can be chosen uniformly over the operators with the same kernel constants
+and the same bound for `‖T‖`, by the theorem of the same name in the namespace `TauCeti`. -/
+theorem exists_pos_forall_exists_continuousLinearMap_restrict_ball_apply_ae_eq_smul_sub_of_memVMO
+    (h : HasStandardKernel T K C δ) {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 1 < p) (hp_top : p ≠ ∞)
+    {b : V → ℝ} (hb : MemVMO b volume) {ε : ℝ} (hε : 0 < ε) :
+    ∃ r₀ : ℝ, 0 < r₀ ∧ ∀ (x₀ : V) (r : ℝ), r ≤ r₀ →
+      ∃ S : Lp F p (volume.restrict (ball x₀ r)) →L[ℂ] Lp F p (volume.restrict (ball x₀ r)),
+        ‖S‖ ≤ ε ∧
+        (∀ (f g : Lp F 2 (volume : Measure V)) (hf : MemLp f p (volume.restrict (ball x₀ r))),
+          (∀ᵐ y, y ∉ ball x₀ r → f y = 0) → g =ᵐ[volume] (fun y ↦ b y • f y) →
+            S (hf.toLp f) =ᵐ[volume.restrict (ball x₀ r)] fun y ↦ b y • T f y - T g y) ∧
+        ∀ S' : Lp F p (volume.restrict (ball x₀ r)) →L[ℂ] Lp F p (volume.restrict (ball x₀ r)),
+          (∀ (f g : Lp F 2 (volume : Measure V)) (hf : MemLp f p (volume.restrict (ball x₀ r))),
+            (∀ᵐ y, y ∉ ball x₀ r → f y = 0) → g =ᵐ[volume] (fun y ↦ b y • f y) →
+              S' (hf.toLp f) =ᵐ[volume.restrict (ball x₀ r)] fun y ↦ b y • T f y - T g y) →
+            S' = S :=
+  (TauCeti.exists_pos_forall_exists_continuousLinearMap_restrict_ball_apply_ae_eq_smul_sub_of_memVMO
+    (F := F) C δ ‖T‖ hp hp_top hb hε).imp fun _ ⟨hr₀, h'⟩ ↦ ⟨hr₀, h' T K le_rfl h⟩
 
 end HasStandardKernel
 

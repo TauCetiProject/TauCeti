@@ -88,7 +88,8 @@ through `Subrepresentation.ofSubmodule'`, so that its `A[G]`-submodule is that s
 containing `v` (`Representation.cyclicSubrepresentation_le_iff`), and its vectors are the
 `A`-linear combinations of the translates `ρ g v`
 (`Representation.toSubmodule_cyclicSubrepresentation`), whose span is invariant under `ρ`
-(`Representation.apply_mem_span_range_apply`).
+(`Representation.apply_mem_span_range_apply`). Equivalently, they are the images of `v` under
+the monoid algebra (`Representation.mem_cyclicSubrepresentation_iff_exists_asAlgebraHom`).
 
 Restriction along any monoid homomorphism keeps the underlying submodule of a subrepresentation
 (`Subrepresentation.res`), and the restricted subrepresentation carries the restricted
@@ -120,6 +121,7 @@ coset `g H` (`Subrepresentation.map_eq_map_of_mk_eq`).
 * `Representation.cyclicSubrepresentation_le_iff`
 * `Representation.toSubmodule_cyclicSubrepresentation`
 * `Representation.mem_cyclicSubrepresentation_iff`
+* `Representation.mem_cyclicSubrepresentation_iff_exists_asAlgebraHom`
 * `Representation.mem_of_mem_cyclicSubrepresentation`
 * `Subrepresentation.mem_toSubmodule`
 * `Subrepresentation.toSubmodule_bot`
@@ -843,6 +845,13 @@ theorem toSubmodule_cyclicSubrepresentation (v : W) :
 theorem mem_cyclicSubrepresentation_iff {v w : W} :
     w ∈ cyclicSubrepresentation ρ v ↔ w ∈ Submodule.span A (Set.range fun g ↦ ρ g v) := by
   rw [← Subrepresentation.mem_toSubmodule, toSubmodule_cyclicSubrepresentation]
+
+/-- A vector lies in `A[G] · v` exactly when it is the image of `v` under the action of an element
+of the monoid algebra. -/
+theorem mem_cyclicSubrepresentation_iff_exists_asAlgebraHom {v w : W} :
+    w ∈ cyclicSubrepresentation ρ v ↔ ∃ a : A[G], ρ.asAlgebraHom a v = w := by
+  rw [← Subrepresentation.mem_asSubmodule_iff, asSubmodule_cyclicSubrepresentation]
+  exact Submodule.mem_span_singleton (M := ρ.asModule)
 
 /-- Any submodule containing every translate `ρ g v` contains every vector of
 `cyclicSubrepresentation ρ v`. -/

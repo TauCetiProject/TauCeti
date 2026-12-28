@@ -19,6 +19,7 @@ import TauCeti.FieldTheory.GaloisCohomology.MuTwo.Basic
 import TauCeti.GroupTheory.Index.DomRestrict
 import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Archimedean.ClassFormation
 import TauCeti.RepresentationTheory.Homological.ContCohomology.FiniteCyclic
+import TauCeti.SetTheory.Cardinal.Finite
 import TauCeti.Topology.Algebra.Group.Profinite.ProP.ContinuousDual
 
 /-!
@@ -81,9 +82,7 @@ theorem existsUnique_continuous_ne_zero_hom_zmod_two :
     ∃! χ : KalethaGroup F →+ ZMod 2, Continuous χ ∧ χ ≠ 0 := by
   have hneg := smul_kummerCoeff_eq_neg h2
   have : Finite (AbsoluteGaloisGroup F) := Nat.finite_of_card_ne_zero (h2 ▸ two_ne_zero)
-  have : Nontrivial (AbsoluteGaloisGroup F) :=
-    Finite.one_lt_card_iff_nontrivial.1 (h2 ▸ one_lt_two)
-  obtain ⟨g, hg⟩ := exists_ne (1 : AbsoluteGaloisGroup F)
+  obtain ⟨g, hg, -⟩ := (Nat.card_eq_two_iff' (1 : AbsoluteGaloisGroup F)).mp h2
   have := AbsoluteGaloisGroup.isFormallyReal_of_isOfFinOrder g (isOfFinOrder_of_finite g) hg
   have hF : ((2 : ℕ) : F) ≠ 0 := Nat.cast_ne_zero.2 two_ne_zero
   have : FiniteDimensional F (SeparableClosure F) := IsGalois.finiteDimensional_of_finite F _
@@ -173,22 +172,14 @@ theorem H2EquivZModTwo_mk {σ : AbsoluteGaloisGroup F} (hσ : σ ≠ 1)
         (f : AbsoluteGaloisGroup F × AbsoluteGaloisGroup F → KalethaGroup F) (σ, σ)) := by
   have : Finite (AbsoluteGaloisGroup F) := Nat.finite_of_card_ne_zero (h2 ▸ two_ne_zero)
   let _ : Fintype (AbsoluteGaloisGroup F) := Fintype.ofFinite _
-  classical
-  have huniv : (Finset.univ : Finset (AbsoluteGaloisGroup F)) = {1, σ} :=
-    (Finset.eq_univ_of_card _ (by
-      rw [Finset.card_pair hσ.symm, ← Nat.card_eq_fintype_card, h2])).symm
-  rw [← Finset.sum_pair (f := fun x ↦
-    (f : AbsoluteGaloisGroup F × AbsoluteGaloisGroup F → KalethaGroup F) (x, σ)) hσ.symm, ← huniv,
-    H2EquivZModTwo, AddEquiv.trans_apply, explicitH2CyclicEquivOfSMulEqSelf_mk,
-    QuotientAddGroup.liftEquiv_mk]
+  rw [H2EquivZModTwo, AddEquiv.trans_apply, explicitH2CyclicEquivOfSMulEqSelf_mk,
+    QuotientAddGroup.liftEquiv_mk, Fintype.sum_eq_add_of_natCard_le_two h2.le hσ.symm]
 
 /-- **The second cohomology of `u` is `ℤ/2`** if the absolute Galois group has order two. -/
 theorem nonempty_H2_addEquiv_of_natCard_eq_two :
     Nonempty (H2 (AbsoluteGaloisGroup F) (KalethaGroup F) ≃+ ZMod 2) := by
   have : Finite (AbsoluteGaloisGroup F) := Nat.finite_of_card_ne_zero (h2 ▸ two_ne_zero)
-  have : Nontrivial (AbsoluteGaloisGroup F) :=
-    Finite.one_lt_card_iff_nontrivial.1 (h2 ▸ one_lt_two)
-  obtain ⟨σ, hσ⟩ := exists_ne (1 : AbsoluteGaloisGroup F)
+  obtain ⟨σ, hσ, -⟩ := (Nat.card_eq_two_iff' (1 : AbsoluteGaloisGroup F)).mp h2
   obtain ⟨χ, ⟨-, h0⟩, -⟩ := existsUnique_continuous_ne_zero_hom_zmod_two h2
   exact ⟨H2EquivZModTwo h2 hσ h0⟩
 
