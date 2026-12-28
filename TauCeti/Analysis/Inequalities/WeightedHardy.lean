@@ -69,7 +69,7 @@ every `x` to obtain the constant `A` in place of `4 A`.
 * `TauCeti.muckenhouptConst_le`: necessity for almost everywhere measurable weights,
   `A ≤ C` for every bound `‖T f‖_q ≤ C ‖f‖_p` on almost everywhere measurable inputs.
 * `TauCeti.eLpNorm_weightedHardyOp_le_of_one`: `‖T f‖_q ≤ A ‖f‖₁` for `1 ≤ q`, with the exponent
-  `∞` on `u`.
+  `∞` on `u`, assuming only `u` is almost everywhere measurable.
 * `TauCeti.eLpNorm_weightedHardyOp_le`: sufficiency of the Muckenhoupt condition,
   `‖T f‖_q ≤ 4 A ‖f‖_p` for conjugate `p`, `p'` and `p ≤ q`.
 * `TauCeti.eLpNorm_top_weightedHardyOp_le`: for `q = ∞`, `‖T f‖_∞ ≤ A ‖f‖_p`.
@@ -360,17 +360,14 @@ theorem eLpNorm_top_weightedHardyOp_le {u v f : ℝ → ℝ≥0∞} {p p' : ℝ�
     measurableSet_Ioi.nullMeasurableSet, restrict_Ioi_eq_restrict_Ici]
   exact hx
 
-/-- **The weighted Hardy operator from `L¹`**: for `1 ≤ q`, `‖T f‖_q ≤ A ‖f‖₁` with `A` the
-Muckenhoupt constant with the exponent `∞` on `u`. -/
-theorem eLpNorm_weightedHardyOp_le_of_one {u v f : ℝ → ℝ≥0∞} (hu : AEMeasurable u)
-    (hv : AEMeasurable v) (hf : AEMeasurable f) {q : ℝ≥0∞} (hq : 1 ≤ q) :
+/-- The finite-exponent Minkowski step for almost everywhere measurable weights and input. -/
+private theorem eLpNorm_weightedHardyOp_le_of_one_of_ne_top {u v f : ℝ → ℝ≥0∞}
+    (hu : AEMeasurable u) (hv : AEMeasurable v) (hf : AEMeasurable f)
+    {q : ℝ≥0∞} (hq : 1 ≤ q) (hqtop : q ≠ ⊤) :
     eLpNorm (weightedHardyOp u v f) q ≤ muckenhouptConst u v ⊤ q * eLpNorm f 1 := by
   have hT := (aemeasurable_weightedHardyOp (u := u) (f := f) hv).aestronglyMeasurable
   rw [eLpNorm_one_eq_lintegral_eNorm hf.aestronglyMeasurable]
   simp only [eNorm_eq_self]
-  rcases eq_or_ne q ⊤ with rfl | hqtop
-  · simpa only [eLpNorm_one_eq_lintegral_eNorm hf.aestronglyMeasurable, eNorm_eq_self] using
-      eLpNorm_top_weightedHardyOp_le (u := u) (f := f) (p := 1) (p' := ⊤)
   set r := q.toReal
   have hr : 1 ≤ r := by simpa using ENNReal.toReal_mono hqtop hq
   have hr0 : 0 < r := zero_lt_one.trans_le hr
@@ -539,5 +536,28 @@ theorem eLpNorm_weightedHardyOp_le {u v f : ℝ → ℝ≥0∞} {p p' q : ℝ≥
   refine eLpNorm_le_of_lintegral_rpow_le (hp0.bot_lt.trans_le hpq).ne' hq
     (aemeasurable_weightedHardyOp hw).aestronglyMeasurable ?_
   simpa only [eNorm_eq_self, mul_assoc] using lintegral_weightedHardyOp_rpow_le hpq hq
+
+/-- **The weighted Hardy operator from `L¹`**: for `1 ≤ q`, `‖T f‖_q ≤ A ‖f‖₁` with `A` the
+Muckenhoupt constant with the exponent `∞` on `u`. -/
+theorem eLpNorm_weightedHardyOp_le_of_one {u v f : ℝ → ℝ≥0∞} (hu : AEMeasurable u)
+    {q : ℝ≥0∞} (hq : 1 ≤ q) :
+    eLpNorm (weightedHardyOp u v f) q ≤ muckenhouptConst u v ⊤ q * eLpNorm f 1 := by
+  rcases eq_or_ne q ⊤ with rfl | hqtop
+  · exact eLpNorm_top_weightedHardyOp_le (p := 1) (p' := ⊤)
+  rcases eq_or_ne (muckenhouptConst u v ⊤ q * eLpNorm f 1) ⊤ with hA | hA
+  · rw [hA]
+    exact le_top
+  rcases eq_or_ne (eLpNorm f 1) ⊤ with hf | hf
+  · -- The constant must vanish, so the general bound is already sharp.
+    have hzero : muckenhouptConst u v ⊤ q = 0 := by
+      by_contra h
+      exact hA (by rw [hf, ENNReal.mul_top h])
+    simpa only [hzero, mul_zero] using
+      eLpNorm_weightedHardyOp_le (u := u) (v := v) (f := f) (p' := ⊤) hq
+  obtain ⟨w, hw, hT, hAw⟩ := exists_aemeasurable_weightedHardyOp_eq hA
+  rw [← hT]
+  exact (eLpNorm_weightedHardyOp_le_of_one_of_ne_top hu hw
+    (aestronglyMeasurable_of_eLpNorm_ne_top hf).aemeasurable hq hqtop).trans
+      (mul_le_mul_of_nonneg_right hAw zero_le)
 
 end TauCeti
