@@ -44,13 +44,10 @@ theorem entropyNumber_sobolevMultiplier {d : ℕ} (hd : 1 ≤ d) (s : ℝ≥0) :
     rw [Real.norm_of_nonneg NNReal.zero_le_coe, Real.norm_of_nonneg (by positivity)]
     exact (NNReal.coe_le_coe.mpr (T.kolmogorovNumber_le_singularValue n)).trans
       (singularValue_sobolevMultiplier_le s hn)
-  -- Shift to positive indices so the comparison function never vanishes.
   have he := ContinuousLinearMap.isBigO_entropyNumber_of_isBigO_kolmogorovNumber hK
-  obtain ⟨C, hC⟩ := (isBigO_nat_atTop_iff fun n hn ↦
-    absurd hn (Real.rpow_pos_of_pos (by positivity) _).ne').1
-      (he.comp_tendsto (tendsto_add_atTop_nat 1))
+  obtain ⟨C, hCpos, hC⟩ := bound_of_isBigO_nat_atTop he
   let A := (1 + (d : ℝ)) ^ (-((s : ℝ) / 2))
-  refine ⟨A * 2 ^ (-r) / 2, max C 1, by positivity, by positivity, fun n hn ↦ ⟨?_, ?_⟩⟩
+  refine ⟨A * 2 ^ (-r) / 2, C, by positivity, hCpos, fun n hn ↦ ⟨?_, ?_⟩⟩
   · have hn' : (1 : ℝ) ≤ n := by exact_mod_cast hn
     have hshift : (2 * (n : ℝ)) ^ (-r) ≤ ((n : ℝ) + 1) ^ (-r) :=
       Real.rpow_le_rpow_of_nonpos (by positivity) (by linarith) (neg_nonpos.mpr (by positivity))
@@ -64,10 +61,8 @@ theorem entropyNumber_sobolevMultiplier {d : ℕ} (hd : 1 ≤ d) (s : ℝ≥0) :
         gcongr
       _ ≤ (T.entropyNumber n : ℝ) := (div_le_iff₀' two_pos).2
         ((le_singularValue_sobolevMultiplier hd s n).trans hcomp)
-  · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
-    have h := hC m
-    simp only [Function.comp_apply, Real.norm_of_nonneg NNReal.zero_le_coe,
-      Real.norm_of_nonneg (Real.rpow_nonneg (Nat.cast_nonneg _) _)] at h
-    exact h.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (by positivity))
+  · have hpow : 0 < (n : ℝ) ^ (-r) := by positivity
+    simpa only [Real.norm_of_nonneg NNReal.zero_le_coe, Real.norm_of_nonneg hpow.le] using
+      hC (x := n) hpow.ne'
 
 end TauCeti.UnitAddTorus
