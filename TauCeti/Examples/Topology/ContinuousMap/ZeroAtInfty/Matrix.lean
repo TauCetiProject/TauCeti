@@ -114,37 +114,39 @@ section InputFirst
 
 variable (p : ℕ) [Fact p.Prime]
 
-/-- The map `u : ℚ_p³ → ℚ_p²`, `u(x, y, z) = (x, y)`, given by its output-first matrix. -/
-noncomputable def projCLM : C₀(Fin 3, ℚ_[p]) →L[ℚ_[p]] C₀(Fin 2, ℚ_[p]) :=
-  Matrix.toZeroAtInftyCLM !![1, 0, 0; 0, 1, 0] (fun _ ↦ by simp [Filter.cofinite_eq_bot])
-    ⟨1, fun i j ↦ by fin_cases i <;> fin_cases j <;> simp⟩
+/-- There are continuous linear maps `u : ℚ_p³ → ℚ_p²`, `u(x, y, z) = (x, y)`, and
+`v : ℚ_p² → ℚ_p³`, `v(a, b) = (b, a, 0)`, given by their output-first matrices. -/
+example : (∃ u : C₀(Fin 3, ℚ_[p]) →L[ℚ_[p]] C₀(Fin 2, ℚ_[p]), ∀ f, ⇑(u f) = ![f 0, f 1]) ∧
+    ∃ v : C₀(Fin 2, ℚ_[p]) →L[ℚ_[p]] C₀(Fin 3, ℚ_[p]), ∀ f, ⇑(v f) = ![f 1, f 0, 0] := by
+  refine ⟨⟨Matrix.toZeroAtInftyCLM !![1, 0, 0; 0, 1, 0]
+      (fun _ ↦ by simp [Filter.cofinite_eq_bot])
+      ⟨1, fun i j ↦ by fin_cases i <;> fin_cases j <;> simp⟩, fun f ↦ funext fun i ↦ ?_⟩,
+    ⟨Matrix.toZeroAtInftyCLM !![0, 1; 1, 0; 0, 0]
+      (fun _ ↦ by simp [Filter.cofinite_eq_bot])
+      ⟨1, fun i j ↦ by fin_cases i <;> fin_cases j <;> simp⟩, fun f ↦ funext fun i ↦ ?_⟩⟩
+  all_goals
+    rw [(hasSum_toZeroAtInftyCLM_apply _ _ _ f i).unique (hasSum_fintype _)]
+    fin_cases i <;> simp [Fin.sum_univ_succ]
 
-/-- The map `v : ℚ_p² → ℚ_p³`, `v(a, b) = (b, a, 0)`, given by its output-first matrix. -/
-noncomputable def swapCLM : C₀(Fin 2, ℚ_[p]) →L[ℚ_[p]] C₀(Fin 3, ℚ_[p]) :=
-  Matrix.toZeroAtInftyCLM !![0, 1; 1, 0; 0, 0] (fun _ ↦ by simp [Filter.cofinite_eq_bot])
-    ⟨1, fun i j ↦ by fin_cases i <;> fin_cases j <;> simp⟩
-
-/-- The input-first array of `u ∘ v` is the product `B(v) B(u)`, the `2 × 2` swap matrix, while the
-product `B(u) B(v)` in the other order is `3 × 3`, with the entries `1` at `(0, 1)` and `(1, 0)`
-only. -/
-example : ((projCLM p).comp (swapCLM p)).matrixCoeffInputFirst =
-      (swapCLM p).matrixCoeffInputFirst * (projCLM p).matrixCoeffInputFirst ∧
-    ((projCLM p).comp (swapCLM p)).matrixCoeffInputFirst = !![0, 1; 1, 0] ∧
-    (projCLM p).matrixCoeffInputFirst * (swapCLM p).matrixCoeffInputFirst =
-      !![0, 1, 0; 1, 0, 0; 0, 0, 0] := by
-  have hu : (projCLM p).matrixCoeffInputFirst = !![1, 0; 0, 1; 0, 0] := by
-    rw [matrixCoeffInputFirst_eq_transpose, projCLM, matrixCoeff_toZeroAtInftyCLM]
+/-- For `u(x, y, z) = (x, y)` and `v(a, b) = (b, a, 0)`, the input-first array of `u ∘ v` is the
+product `B(v) B(u)`, the `2 × 2` swap matrix, while the product `B(u) B(v)` in the other order is
+`3 × 3`, with the entries `1` at `(0, 1)` and `(1, 0)` only. -/
+example (u : C₀(Fin 3, ℚ_[p]) →L[ℚ_[p]] C₀(Fin 2, ℚ_[p])) (hu : ∀ f, ⇑(u f) = ![f 0, f 1])
+    (v : C₀(Fin 2, ℚ_[p]) →L[ℚ_[p]] C₀(Fin 3, ℚ_[p])) (hv : ∀ f, ⇑(v f) = ![f 1, f 0, 0]) :
+    (u.comp v).matrixCoeffInputFirst = v.matrixCoeffInputFirst * u.matrixCoeffInputFirst ∧
+    (u.comp v).matrixCoeffInputFirst = !![0, 1; 1, 0] ∧
+    u.matrixCoeffInputFirst * v.matrixCoeffInputFirst = !![0, 1, 0; 1, 0, 0; 0, 0, 0] := by
+  have hu' : u.matrixCoeffInputFirst = !![1, 0; 0, 1; 0, 0] := by
     ext i j
-    fin_cases i <;> fin_cases j <;> rfl
-  have hv : (swapCLM p).matrixCoeffInputFirst = !![0, 1, 0; 1, 0, 0] := by
-    rw [matrixCoeffInputFirst_eq_transpose, swapCLM, matrixCoeff_toZeroAtInftyCLM]
+    fin_cases i <;> fin_cases j <;> simp [matrixCoeff_apply, hu]
+  have hv' : v.matrixCoeffInputFirst = !![0, 1, 0; 1, 0, 0] := by
     ext i j
-    fin_cases i <;> fin_cases j <;> rfl
+    fin_cases i <;> fin_cases j <;> simp [matrixCoeff_apply, hv]
   refine ⟨matrixCoeffInputFirst_comp _ _, ?_, ?_⟩
-  · rw [matrixCoeffInputFirst_comp, hu, hv]
+  · rw [matrixCoeffInputFirst_comp, hu', hv']
     ext i j
     fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_succ]
-  · rw [hu, hv]
+  · rw [hu', hv']
     ext i j
     fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_succ]
 
