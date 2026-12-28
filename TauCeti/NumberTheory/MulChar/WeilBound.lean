@@ -18,6 +18,7 @@ import TauCeti.Algebra.Polynomial.Squarefree.Basic
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.SpecificLimits.PowerSum
 import TauCeti.FieldTheory.Finite.Stepanov.Kummer
+import TauCeti.NumberTheory.MulChar.Cyclic
 import TauCeti.NumberTheory.MulChar.LiftNorm
 import TauCeti.NumberTheory.MulChar.Orthogonality
 import TauCeti.NumberTheory.MulChar.PolynomialPower
@@ -42,6 +43,12 @@ These sums are what character-sum arguments over finite fields reduce to, for in
 of points `x` at which the quadratic character of `x - a` takes prescribed values for every `a`
 in a given finite set.
 
+Let `d ∣ q - 1`. When `f` is not a constant times an `e`-th power for any `e > 1` dividing `d`,
+summing these bounds over the at most `d - 1` nontrivial characters `ψ` with `ψ ^ d = 1` controls
+the number of points of the curve `y ^ d = f(x)`: it differs from `#E` by at most
+`(d - 1)(m - 1) √#E`. The case `d = 2` with `f` squarefree is the point count of a hyperelliptic
+curve.
+
 ## Main results
 
 * `TauCeti.card_filter_pow_eq_eval_map_eq_add_sum_mulChar`: for `d ∣ q - 1`, the number of
@@ -53,6 +60,13 @@ in a given finite set.
 * `MulChar.norm_sum_apply_norm_aeval_le`: the lifted sum over a finite extension `E` is at most
   `(deg(rad f) - 1) √#E` in norm.
 * `MulChar.norm_sum_apply_eval_le`: Weil's bound `‖∑_x χ(f(x))‖ ≤ (m - 1) √q`.
+* `TauCeti.abs_card_filter_pow_eq_eval_map_sub_le_mul_sqrt` and
+  `TauCeti.abs_card_filter_pow_eq_eval_sub_le_mul_sqrt`: for `d ∣ q - 1` and `f` not a constant
+  times an `e`-th power for any `e > 1` dividing `d`, the number `N` of points of `y ^ d = f(x)`
+  over `F`, or over a finite extension `E`, satisfies `|N - #E| ≤ (d - 1)(m - 1) √#E`.
+* `TauCeti.abs_card_filter_sq_eq_eval_sub_le_mul_sqrt`: for squarefree `f` of degree `m ≥ 1`, the
+  number `N` of points of the hyperelliptic curve `y ^ 2 = f(x)` over `F` satisfies
+  `|N - q| ≤ (m - 1) √q`.
 * `MulChar.norm_sum_prod_apply_sub_le`: for nontrivial `χ` and nonempty `T`, the norm of
   `∑_x ∏_{a ∈ T} χ(x - a)` is at most `(#T - 1) √q`.
 * `MulChar.norm_sum_prod_apply_sub_le_of_pow_card_eq_one`: if moreover `χ ^ #T = 1`, the norm is at
@@ -387,5 +401,121 @@ theorem norm_sum_prod_apply_sub_le_of_pow_card_eq_one [Fintype F] (χ : MulChar 
   refine (mul_le_of_le_one_left (norm_nonneg _) (χ.norm_apply_le_one _)).trans (hweil.trans_eq ?_)
   push_cast
   ring
+
+open Classical in
+/-- **The point count of `y ^ d = f(x)` over finite extensions.** Let `d ∣ q - 1` and let
+`f ∈ F[X]` not be a constant times an `e`-th power for any `e > 1` dividing `d`. Over every finite
+extension `E` of `F`, the number `N` of points of `y ^ d = f(x)` in `E²` satisfies
+`|N - #E| ≤ (d - 1)(m - 1) √#E`, where `m = deg(rad f)` is the number of distinct roots of `f` in
+an algebraic closure. For `d = 1` the count is exactly `#E`. -/
+theorem _root_.TauCeti.abs_card_filter_pow_eq_eval_map_sub_le_mul_sqrt {d : ℕ}
+    (hdq : d ∣ Nat.card F - 1) {f : F[X]}
+    (hf : ∀ e : ℕ, e ∣ d → 1 < e → ¬ ∃ b : F, ∃ h : F[X], f = C b * h ^ e)
+    (E : Type*) [Field E] [Fintype E] [DecidableEq E] [Algebra F E] :
+    |(#{z : E × E | z.2 ^ d = (f.map (algebraMap F E)).eval z.1} : ℝ) - Nat.card E| ≤
+      ((d : ℝ) - 1) * (((radical f).natDegree : ℝ) - 1) * √(Nat.card E) := by
+  classical
+  have hd : d ≠ 0 := by
+    rintro rfl
+    have := Finite.one_lt_card (α := F)
+    rw [zero_dvd_iff] at hdq
+    omega
+  let _ : Fintype (MulChar F ℂ) := Fintype.ofFinite _
+  let S : Finset (MulChar F ℂ) := {ψ | ψ ^ d = 1 ∧ ψ ≠ 1}
+  -- The deviation `N - #E` is the sum of the lifted sums of the characters in `S`.
+  have key : (((#{z : E × E | z.2 ^ d = (f.map (algebraMap F E)).eval z.1} : ℝ) -
+      Nat.card E : ℝ) : ℂ) = ∑ ψ ∈ S, ∑ x : E, ψ (Algebra.norm F (aeval x f)) := by
+    push_cast
+    rw [TauCeti.card_filter_pow_eq_eval_map_eq_add_sum_mulChar (K := ℂ) hd hdq f E]
+    ring
+  rw [← Real.norm_eq_abs, ← Complex.norm_real, key]
+  obtain rfl | hd1 := eq_or_ne d 1
+  · -- For `d = 1` no nontrivial character satisfies `ψ ^ d = 1`.
+    have hS : S = ∅ := by
+      ext ψ
+      simp [S, pow_one, and_not_self]
+    simp [hS]
+  -- For `d > 1`, `f` is not constant, so the bound `(m - 1) √#E` of each lifted sum is
+  -- nonnegative and there are at most `d - 1` of them.
+  have hm : 1 ≤ (radical f).natDegree := by
+    by_contra! hm
+    have hf0 := natDegree_radical_eq_zero_iff.1 (Nat.lt_one_iff.1 hm)
+    exact hf d dvd_rfl (by omega)
+      ⟨f.coeff 0, 1, by rw [one_pow, mul_one, ← eq_C_of_natDegree_eq_zero hf0]⟩
+  have hS (ψ : MulChar F ℂ) (hψ : ψ ∈ S) :
+      ‖∑ x : E, ψ (Algebra.norm F (aeval x f))‖ ≤
+        (((radical f).natDegree : ℝ) - 1) * √(Nat.card E) := by
+    obtain ⟨hψd, hψ⟩ := (mem_filter.1 hψ).2
+    exact norm_sum_apply_norm_aeval_le ψ (hf _ (orderOf_dvd_of_pow_eq_one hψd)
+      (lt_of_le_of_ne (orderOf_pos _) (Ne.symm (mt orderOf_eq_one_iff.1 hψ)))) E
+  have hcard : (#S : ℝ) ≤ d - 1 := by
+    rw [← Nat.cast_one, ← Nat.cast_sub (Nat.one_le_iff_ne_zero.2 hd)]
+    exact_mod_cast card_filter_pow_eq_one_and_ne_one_le (M := F) (R := ℂ) hd
+  have hnonneg : 0 ≤ (((radical f).natDegree : ℝ) - 1) * √(Nat.card E) :=
+    mul_nonneg (by rw [sub_nonneg]; exact_mod_cast hm) (Real.sqrt_nonneg _)
+  calc ‖∑ ψ ∈ S, ∑ x : E, ψ (Algebra.norm F (aeval x f))‖
+      ≤ ∑ ψ ∈ S, (((radical f).natDegree : ℝ) - 1) * √(Nat.card E) :=
+        norm_sum_le_of_le S hS
+    _ = #S * ((((radical f).natDegree : ℝ) - 1) * √(Nat.card E)) := by
+        rw [sum_const, nsmul_eq_mul]
+    _ ≤ ((d : ℝ) - 1) * ((((radical f).natDegree : ℝ) - 1) * √(Nat.card E)) :=
+        mul_le_mul_of_nonneg_right hcard hnonneg
+    _ = ((d : ℝ) - 1) * (((radical f).natDegree : ℝ) - 1) * √(Nat.card E) := by ring
+
+omit [Finite F] in
+open Classical in
+/-- **The point count of `y ^ d = f(x)`.** Let `F` be a finite field with `q` elements, let
+`d ∣ q - 1`, and let `f ∈ F[X]` not be a constant times an `e`-th power for any `e > 1` dividing
+`d`. If `f` has `m` distinct roots in an algebraic closure of `F`, the number `N` of points of
+`y ^ d = f(x)` in `F²` satisfies `|N - q| ≤ (d - 1)(m - 1) √q`. -/
+theorem _root_.TauCeti.abs_card_filter_pow_eq_eval_sub_le_mul_sqrt [Fintype F] [DecidableEq F]
+    {d : ℕ} (hdq : d ∣ Nat.card F - 1) {f : F[X]}
+    (hf : ∀ e : ℕ, e ∣ d → 1 < e → ¬ ∃ b : F, ∃ h : F[X], f = C b * h ^ e) :
+    |(#{z : F × F | z.2 ^ d = f.eval z.1} : ℝ) - Nat.card F| ≤
+      ((d : ℝ) - 1) *
+        (((f.map (algebraMap F (AlgebraicClosure F))).roots.toFinset.card : ℝ) - 1) *
+        √(Nat.card F) := by
+  have h := TauCeti.abs_card_filter_pow_eq_eval_map_sub_le_mul_sqrt hdq hf F
+  rw [card_roots_toFinset_map_eq_natDegree_radical f F (AlgebraicClosure F) (IsAlgClosed.splits _)]
+  rw [Algebra.algebraMap_self, Polynomial.map_id] at h
+  -- The two sides differ only in the decidability instance inside `radical`.
+  convert h
+
+omit [Finite F] in
+/-- **The point count of a hyperelliptic curve.** Let `F` be a finite field with `q` elements and
+let `f ∈ F[X]` be squarefree of degree `m ≥ 1`. The number `N` of points of `y ^ 2 = f(x)` in `F²`
+satisfies `|N - q| ≤ (m - 1) √q`. In characteristic two, squaring is a bijection of `F` and
+`N = q`. -/
+theorem _root_.TauCeti.abs_card_filter_sq_eq_eval_sub_le_mul_sqrt [Fintype F] [DecidableEq F]
+    {f : F[X]} (hf : Squarefree f) (hdeg : 0 < f.natDegree) :
+    |(#{z : F × F | z.2 ^ 2 = f.eval z.1} : ℝ) - Nat.card F| ≤
+      ((f.natDegree : ℝ) - 1) * √(Nat.card F) := by
+  by_cases hF : ringChar F = 2
+  · -- Every `f(x)` has exactly one square root, so `N = q`.
+    have : CharP F 2 := ringChar.of_eq hF
+    have hcount : #{z : F × F | z.2 ^ 2 = f.eval z.1} = Nat.card F := by
+      rw [card_filter, Fintype.sum_prod_type, Nat.card_eq_fintype_card, ← card_univ,
+        card_eq_sum_ones]
+      refine sum_congr rfl fun x _ ↦ ?_
+      rw [← card_filter]
+      obtain ⟨y, hy, huniq⟩ :=
+        (PerfectRing.bijective_frobenius (R := F) (p := 2)).existsUnique (f.eval x)
+      exact card_eq_one.2 ⟨y, by ext z; simpa using ⟨huniq z, fun h ↦ h ▸ hy⟩⟩
+    rw [hcount, sub_self, abs_zero]
+    exact mul_nonneg (by rw [sub_nonneg]; exact_mod_cast hdeg) (Real.sqrt_nonneg _)
+  -- In odd characteristic `2 ∣ q - 1`, and `f` is not a constant times a square.
+  have h2 : 2 ∣ Nat.card F - 1 := by
+    have := FiniteField.odd_card_of_char_ne_two hF
+    rw [Nat.card_eq_fintype_card]
+    omega
+  have h := TauCeti.abs_card_filter_pow_eq_eval_map_sub_le_mul_sqrt h2 (f := f)
+    (fun _ _ he ⟨b, g, hfb⟩ ↦ hf.ne_C_mul_pow hdeg b g he hfb) F
+  rw [Algebra.algebraMap_self, Polynomial.map_id] at h
+  refine h.trans ?_
+  rw [Nat.cast_ofNat, show (2 : ℝ) - 1 = 1 by norm_num, one_mul]
+  gcongr
+  -- `h` carries the classical decidability instance inside `radical`; `convert` identifies it
+  -- with the one found for `radical_dvd_self`.
+  exact natDegree_le_of_dvd (by convert (radical_dvd_self : radical f ∣ f)) hf.ne_zero
 
 end MulChar
