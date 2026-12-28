@@ -5,6 +5,7 @@ Authors: Bastiaan J Braams
 -/
 module
 
+public import Mathlib.LinearAlgebra.Lagrange
 public import TauCeti.Analysis.OrthogonalPolynomials.System
 import Mathlib.Data.List.GetD
 import Mathlib.FieldTheory.IsRealClosed.Real
@@ -46,6 +47,10 @@ more than `n` points. Hence `q` cannot have degree less than `n`, and `monic μ 
   `monic_eq_prod_zeros_of_le_encard`, `mem_roots_monic_iff_of_le_encard` and
   `neg_one_pow_mul_eval_derivative_monic_zeros_pos_of_le_encard`: the separate statements about
   the zeros under the same hypotheses, including the alternating sign of the derivative.
+* `monic_divByMonic_eq_nodal_erase_of_le_encard`, `modByMonic_eq_sum_C_mul_divByMonic_of_le_encard`:
+  with `p_n = monic μ n` and `x_i = zeros μ n i`, the quotient `p_n /ₘ (X − x_i)` is the nodal
+  polynomial of the other zeros, and these quotients give the remainder modulo `p_n` as a Lagrange
+  interpolant.
 * `exists_lt_and_exists_gt_of_mem_roots_monic_of_lt_encard`, `zeros_mem_Ioo_of_lt_encard`: if
   the support has more than `n` points, the zeros are separated by the support, and lie inside
   every interval carrying `μ`.
@@ -303,6 +308,47 @@ theorem mem_roots_monic_iff_of_le_encard {n : ℕ} (hn : (n : ℕ∞) ≤ μ.sup
     Finset.mem_univ, true_and, sub_eq_zero]
   exact exists_congr fun _ => eq_comm
 
+/-- If `μ` has finite moments and its support has at least `n` points, `p_n /ₘ (X − x_i)` is the
+nodal polynomial `∏_{j ≠ i} (X − x_j)` of the other zeros. -/
+theorem monic_divByMonic_eq_nodal_erase_of_le_encard {n : ℕ} (hn : (n : ℕ∞) ≤ μ.support.encard)
+    (i : Fin n) :
+    monic μ n /ₘ (X - C (zeros μ n i)) = Lagrange.nodal (Finset.univ.erase i) (zeros μ n) := by
+  rw [monic_eq_prod_zeros_of_le_encard hint hn, ← Lagrange.nodal,
+    divByMonic_eq_div _ (monic_X_sub_C _), Lagrange.nodal_erase_eq_nodal_div (Finset.mem_univ i)]
+
+/-- If `μ` has finite moments and its support has at least `n` points, `p_n /ₘ (X − x_i)` vanishes
+at the other zeros `x_j`, `j ≠ i`. -/
+theorem eval_monic_divByMonic_zeros_of_ne_of_le_encard {n : ℕ}
+    (hn : (n : ℕ∞) ≤ μ.support.encard) {i j : Fin n} (hji : j ≠ i) :
+    (monic μ n /ₘ (X - C (zeros μ n i))).eval (zeros μ n j) = 0 := by
+  rw [monic_divByMonic_eq_nodal_erase_of_le_encard hint hn]
+  exact Lagrange.eval_nodal_at_node (Finset.mem_erase.2 ⟨hji, Finset.mem_univ j⟩)
+
+/-- If `μ` has finite moments and its support has at least `n` points, `p_n /ₘ (X − x_i)` does not
+vanish at `x_i`: the zeros of `p_n` are simple. -/
+theorem eval_monic_divByMonic_zeros_ne_zero_of_le_encard {n : ℕ}
+    (hn : (n : ℕ∞) ≤ μ.support.encard) (i : Fin n) :
+    (monic μ n /ₘ (X - C (zeros μ n i))).eval (zeros μ n i) ≠ 0 := by
+  rw [monic_divByMonic_eq_nodal_erase_of_le_encard hint hn]
+  exact Lagrange.eval_nodal_not_at_node fun j hj =>
+    (zeros_injective_of_le_encard hint hn).ne (Finset.mem_erase.1 hj).1.symm
+
+/-- If `μ` has finite moments and its support has at least `n` points, the remainder of `q` modulo
+`p_n` is the Lagrange interpolant `Σ_i q(x_i) / ℓ_i(x_i) · ℓ_i` for `ℓ_i = p_n /ₘ (X − x_i)`. -/
+theorem modByMonic_eq_sum_C_mul_divByMonic_of_le_encard {n : ℕ}
+    (hn : (n : ℕ∞) ≤ μ.support.encard) (q : ℝ[X]) :
+    q %ₘ monic μ n = ∑ i, C (q.eval (zeros μ n i) /
+      (monic μ n /ₘ (X - C (zeros μ n i))).eval (zeros μ n i)) *
+        (monic μ n /ₘ (X - C (zeros μ n i))) := by
+  conv_lhs => rw [monic_eq_prod_zeros_of_le_encard hint hn, ← Lagrange.nodal,
+    Lagrange.modByMonic_nodal_eq_interpolate (zeros_injective_of_le_encard hint hn).injOn,
+    Lagrange.interpolate_apply]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [Lagrange.basis_eq_prod_sub_inv_mul_nodal_div (Finset.mem_univ i),
+    Lagrange.nodalWeight_eq_eval_nodal_erase_inv,
+    ← Lagrange.nodal_erase_eq_nodal_div (Finset.mem_univ i),
+    ← monic_divByMonic_eq_nodal_erase_of_le_encard hint hn, ← mul_assoc, ← C_mul, div_eq_mul_inv]
+
 /-- **The zeros lie inside an interval carrying the measure.** If `μ` has finite moments, is
 concentrated on `[a, b]`, and its support has more than `n` points, every zero of `monic μ n` lies
 in `(a, b)`. -/
@@ -378,6 +424,18 @@ theorem neg_one_pow_mul_eval_derivative_monic_zeros_pos (n : ℕ) (j : Fin n) :
 theorem mem_roots_monic_iff {n : ℕ} {x : ℝ} :
     x ∈ (monic μ n).roots ↔ ∃ i, zeros μ n i = x :=
   mem_roots_monic_iff_of_le_encard hμ.integrable_pow (hμ.natCast_le_encard_support n)
+
+/-- `p_n /ₘ (X − x_i)` vanishes at the other zeros `x_j`, `j ≠ i`. -/
+theorem eval_monic_divByMonic_zeros_of_ne (n : ℕ) {i j : Fin n} (hji : j ≠ i) :
+    (monic μ n /ₘ (X - C (zeros μ n i))).eval (zeros μ n j) = 0 :=
+  eval_monic_divByMonic_zeros_of_ne_of_le_encard hμ.integrable_pow
+    (hμ.natCast_le_encard_support n) hji
+
+/-- `p_n /ₘ (X − x_i)` does not vanish at `x_i`: the zeros of `p_n` are simple. -/
+theorem eval_monic_divByMonic_zeros_ne_zero (n : ℕ) (i : Fin n) :
+    (monic μ n /ₘ (X - C (zeros μ n i))).eval (zeros μ n i) ≠ 0 :=
+  eval_monic_divByMonic_zeros_ne_zero_of_le_encard hμ.integrable_pow
+    (hμ.natCast_le_encard_support n) i
 
 /-- **The zeros lie inside the interval of orthogonality.** If an orthogonality measure `μ` is
 concentrated on `[a, b]`, every zero of `monic μ n` lies in `(a, b)` (DLMF §18.2(vi)). -/

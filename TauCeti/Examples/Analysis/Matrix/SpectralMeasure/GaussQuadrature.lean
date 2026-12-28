@@ -26,41 +26,36 @@ open Matrix MeasureTheory TauCeti.OrthogonalPolynomials
 
 namespace TauCeti.Examples.SpectralGaussQuadrature
 
-/-- `diag(1, 2, 4)` is Hermitian. -/
-theorem isHermitian_diagonal : (diagonal ![(1 : ℝ), 2, 4]).IsHermitian :=
-  isHermitian_diagonal_iff.2 fun _ ↦ .all _
-
 /-- The scalar spectral measure of `diag(1, 2, 4)` at `(1, 1, 1)`. -/
 noncomputable def specMeasure : Measure ℝ :=
-  isHermitian_diagonal.vectorSpectralMeasure ![1, 1, 1]
+  (isHermitian_diagonal ![(1 : ℝ), 2, 4]).vectorSpectralMeasure ![1, 1, 1]
+
+/-- The defining equation of `specMeasure`. -/
+theorem specMeasure_def :
+    specMeasure = (isHermitian_diagonal ![(1 : ℝ), 2, 4]).vectorSpectralMeasure ![1, 1, 1] :=
+  (rfl)
 
 /-- The `j`-th moment of the spectral measure is `1 + 2ʲ + 4ʲ`. -/
 theorem integral_pow (j : ℕ) : ∫ x, x ^ j ∂specMeasure = 1 + 2 ^ j + 4 ^ j := by
-  have h := isHermitian_diagonal.integral_pow_vectorSpectralMeasure ![1, 1, 1] j
+  have h := (isHermitian_diagonal ![(1 : ℝ), 2, 4]).integral_pow_vectorSpectralMeasure ![1, 1, 1] j
   simpa [specMeasure, diagonal_pow, mulVec_diagonal, dotProduct, Fin.sum_univ_three] using h
 
 /-- The support of the spectral measure is `{1, 2, 4}`. -/
 theorem support_specMeasure : specMeasure.support = {1, 2, 4} := by
-  ext t
-  rw [specMeasure, isHermitian_diagonal.mem_support_vectorSpectralMeasure_iff]
-  constructor
-  · rintro ⟨v, hv, hb⟩
-    by_contra ht
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or] at ht
-    have h (i : Fin 3) := congrFun hv i
-    simp only [mulVec_diagonal, Pi.smul_apply, smul_eq_mul, RCLike.ofReal_real_eq_id, id] at h
-    have hv0 : v = 0 := by
-      ext i
-      have hi := h i
-      fin_cases i
-      · exact (mul_eq_mul_right_iff.1 hi).resolve_left (Ne.symm ht.1)
-      · exact (mul_eq_mul_right_iff.1 hi).resolve_left (Ne.symm ht.2.1)
-      · exact (mul_eq_mul_right_iff.1 hi).resolve_left (Ne.symm ht.2.2)
-    simp [hv0] at hb
-  · rintro (rfl | rfl | rfl)
-    · exact ⟨Pi.single 0 1, by ext i; fin_cases i <;> simp [mulVec_diagonal], by simp⟩
-    · exact ⟨Pi.single 1 1, by ext i; fin_cases i <;> simp [mulVec_diagonal], by simp⟩
-    · exact ⟨Pi.single 2 1, by ext i; fin_cases i <;> simp [mulVec_diagonal], by simp⟩
+  rw [specMeasure_def]
+  refine subset_antisymm (IsHermitian.support_vectorSpectralMeasure_subset _ (fun i ↦ ?_) _) ?_
+  · have h := (isHermitian_diagonal ![(1 : ℝ), 2, 4]).eigenvalues_mem_spectrum_real i
+    rw [spectrum_diagonal] at h
+    obtain ⟨j, hj⟩ := h
+    rw [← hj]
+    fin_cases j <;> simp
+  · have h (i : Fin 3) : ![(1 : ℝ), 2, 4] i ∈
+        ((isHermitian_diagonal ![(1 : ℝ), 2, 4]).vectorSpectralMeasure ![1, 1, 1]).support := by
+      rw [IsHermitian.mem_support_vectorSpectralMeasure_iff]
+      exact ⟨Pi.single i 1, (hasEigenvector_mulVecLin_diagonal _ i).apply_eq_smul,
+        by fin_cases i <;> simp⟩
+    rintro _ (rfl | rfl | rfl)
+    exacts [h 0, h 1, h 2]
 
 /-- The grade of `(1, 1, 1)` is `3`. -/
 theorem ncard_support_specMeasure : specMeasure.support.ncard = 3 := by
@@ -77,9 +72,9 @@ theorem zeros_one_eq : zeros specMeasure 1 0 = 7 / 3 := by
 
 /-- The weight of the one-point rule is the total mass `3`. -/
 theorem christoffelNumber_one_eq : christoffelNumber specMeasure 1 0 = 3 := by
-  have h := isHermitian_diagonal.star_dotProduct_aeval_mulVec_eq_sum_christoffelNumber
-    ![1, 1, 1] (k := 1) (q := 1) (by rw [← specMeasure, ncard_support_specMeasure]; norm_num)
-    (by simp)
+  have h := IsHermitian.star_dotProduct_aeval_mulVec_eq_sum_christoffelNumber
+    (isHermitian_diagonal ![(1 : ℝ), 2, 4]) ![1, 1, 1] (k := 1) (q := 1)
+    (by rw [← specMeasure, ncard_support_specMeasure]; norm_num) (by simp)
   rw [← specMeasure] at h
   simp [dotProduct, Fin.sum_univ_three] at h
   linarith
@@ -94,7 +89,8 @@ theorem one_point_rule_sq :
 /-- The three-point Gauss measure is the spectral measure `δ₁ + δ₂ + δ₄`. -/
 theorem gaussMeasure_three :
     gaussMeasure specMeasure 3 = Measure.dirac 1 + Measure.dirac 2 + Measure.dirac 4 := by
-  have h := isHermitian_diagonal.gaussMeasure_vectorSpectralMeasure_ncard_support ![1, 1, 1]
+  have h := IsHermitian.gaussMeasure_vectorSpectralMeasure_ncard_support
+    (isHermitian_diagonal ![(1 : ℝ), 2, 4]) ![1, 1, 1]
   rw [← specMeasure, ncard_support_specMeasure] at h
   rw [h]
   have : IsFiniteMeasure specMeasure := by rw [specMeasure]; infer_instance

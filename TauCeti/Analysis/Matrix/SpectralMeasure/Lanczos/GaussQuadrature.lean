@@ -47,13 +47,6 @@ namespace Matrix.IsHermitian
 
 variable {ι 𝕜 : Type*} [Fintype ι] [DecidableEq ι] [RCLike 𝕜] {A : Matrix ι ι 𝕜}
 
-/-- A bound by the number of atoms, stated for the extended cardinality. -/
-private theorem natCast_le_encard_support (hA : A.IsHermitian) (b : ι → 𝕜) {k : ℕ}
-    (hk : k ≤ (hA.vectorSpectralMeasure b).support.ncard) :
-    (k : ℕ∞) ≤ (hA.vectorSpectralMeasure b).support.encard := by
-  rw [← (hA.finite_support_vectorSpectralMeasure b).cast_ncard_eq]
-  exact_mod_cast hk
-
 /-- **The Gauss weights of the spectral measure are positive.** For a Hermitian matrix `A`, the
 scalar spectral measure `μ` of `A` at `b` and `k` at most the grade `|supp μ|` of `b`, the
 Christoffel numbers of the `k`-point Gauss rule of `μ` are positive. -/
@@ -61,7 +54,7 @@ theorem christoffelNumber_vectorSpectralMeasure_pos (hA : A.IsHermitian) (b : ι
     (hk : k ≤ (hA.vectorSpectralMeasure b).support.ncard) (i : Fin k) :
     0 < christoffelNumber (hA.vectorSpectralMeasure b) k i :=
   christoffelNumber_pos_of_le_encard (fun _ ↦ hA.integrable_vectorSpectralMeasure b _)
-    (hA.natCast_le_encard_support b hk) i
+    ((Nat.cast_le.2 hk).trans (Set.ncard_le_encard _)) i
 
 /-- **The Gauss rule at the Ritz values.** For a Hermitian matrix `A`, the scalar spectral measure
 `μ` of `A` at `b` and `k` at most the grade `|supp μ|` of `b`, every real polynomial `q` of degree
@@ -74,7 +67,8 @@ theorem star_dotProduct_aeval_mulVec_eq_sum_christoffelNumber (hA : A.IsHermitia
       ((∑ i, christoffelNumber (hA.vectorSpectralMeasure b) k i *
         q.eval (zeros (hA.vectorSpectralMeasure b) k i) : ℝ) : 𝕜) := by
   rw [← hA.integral_eval_vectorSpectralMeasure, integral_eq_sum_christoffelNumber_of_le_encard
-    (fun _ ↦ hA.integrable_vectorSpectralMeasure b _) (hA.natCast_le_encard_support b hk) hq]
+    (fun _ ↦ hA.integrable_vectorSpectralMeasure b _)
+    ((Nat.cast_le.2 hk).trans (Set.ncard_le_encard _)) hq]
 
 /-- **The Gauss rule at the grade is the spectral measure.** For a Hermitian matrix `A` and the
 scalar spectral measure `μ` of `A` at `b`, the Gauss measure of `μ` with as many nodes as `μ` has

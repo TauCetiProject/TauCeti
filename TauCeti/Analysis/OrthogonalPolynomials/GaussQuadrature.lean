@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.OrthogonalPolynomials.ChristoffelDarboux
 public import TauCeti.Analysis.OrthogonalPolynomials.Zeros
 import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
-import TauCeti.Algebra.Polynomial.Derivative
+import TauCeti.Analysis.OrthogonalPolynomials.Hankel
 import TauCeti.Analysis.OrthogonalPolynomials.KernelPolynomial
 import TauCeti.LinearAlgebra.Lagrange
 import TauCeti.MeasureTheory.Function.PolynomialMemLp
@@ -22,13 +22,13 @@ support has at least `n` points, let `x_1 < ⋯ < x_n` be the zeros of `p_n` (`z
 *Christoffel numbers* are `w_i = ∫ p_n(x) / ((x − x_i) p′_n(x_i)) dμ(x)`, the integrand being the
 polynomial `p_n /ₘ (X − x_i)` divided by `p′_n(x_i)` (DLMF 18.2.37). The `n`-point Gauss quadrature
 rule `∫ q dμ ≈ Σ_i w_i q(x_i)` has positive weights and is exact for every polynomial `q` of degree
-at most `2n − 1`, and the weights are the reciprocals of the Christoffel function:
-`w_i = 1 / K_{n−1}(x_i, x_i)`.
+at most `2n − 1`, and the weights are the values at the nodes of the Christoffel function
+`x ↦ 1 / K_{n−1}(x, x)`, the reciprocal of the diagonal of the kernel.
 
 Orthogonality measures, whose support is infinite, satisfy the hypothesis for every `n`. Measures
-with finitely many atoms, such as the spectral measure of a Hermitian matrix at a vector, satisfy
-it up to their number of atoms. There the rule recovers the measure: the nodes are the atoms and
-the weights their masses.
+with finite support, such as the spectral measure of a Hermitian matrix at a vector, satisfy it for
+`n` up to the number of points of the support. For `n` equal to that number the rule recovers the
+measure: the nodes are the points of the support and the weights their masses.
 
 ## Main definitions
 
@@ -46,13 +46,13 @@ For a measure with finite moments whose support has at least `n` points:
 * `integral_sub_sum_christoffelNumber_of_le_encard`: the exact error for `deg q ≤ 2n`. If the
   support has more than `n` points, the rule underestimates the integral of `p_n²`
   (`sum_christoffelNumber_mul_eval_monic_sq_lt_integral_of_lt_encard`).
-* `christoffelNumber_eq_of_le_encard`: `w_i = 1 / K_n(x_i, x_i)` for the zeros `x_i` of `p_{n+1}`
-  and the monic Christoffel–Darboux kernel `K_n`.
+* `christoffelNumber_eq_of_le_encard`: if the support has at least `n + 1` points,
+  `w_i = 1 / K_n(x_i, x_i)` for the zeros `x_i` of `p_{n+1}`, the weights `w_i` of the
+  `(n + 1)`-point rule and the monic Christoffel–Darboux kernel `K_n`.
 * `sum_christoffelNumber_of_le_encard`: `Σ_i w_i = μ(ℝ)` for `n ≥ 1`.
 * `integral_gaussMeasure_of_le_encard`, `integral_eval_gaussMeasure_of_le_encard`: integrals against
   the Gauss measure are the quadrature sums, and agree with `∫ q dμ` for `deg q < 2n`.
-* `modByMonic_eq_sum_C_mul_divByMonic_of_le_encard`: the remainder modulo `p_n` in the basis
-  `p_n /ₘ (X − x_i)`.
+* `gaussMeasure_apply_singleton_of_le_encard`: the `n`-point Gauss measure of `{x_i}` is `w_i`.
 * `gaussMeasure_eq_self_of_encard_eq`, `christoffelNumber_eq_measureReal_singleton_of_encard_eq`: if
   the support has exactly `n` points, the `n`-point Gauss measure is `μ`, and `w_i = μ{x_i}`.
 
@@ -70,12 +70,14 @@ For an orthogonality measure and every `n`:
 
 ## Implementation notes
 
-The exactness is the classical argument: divide `q` by `p_n`, `q = s p_n + r` with `deg s < n`
-and `deg r < n`; then `∫ s p_n dμ = 0` by orthogonality, `q(x_i) = r(x_i)`, and `r` is its
-Lagrange interpolant at the zeros. Positivity applies exactness to `ℓ_i²` for
-`ℓ_i = p_n /ₘ (X − x_i)`, which vanishes at the other zeros and has degree below the number of
-points of the support. The kernel formula, for the zeros of `p_{n+1}`, applies exactness to
-`ℓ_i K_n(·, x_i)`, whose integral is `ℓ_i(x_i)` by the reproducing property.
+The weight `w_i` is the integral of the Lagrange basis polynomial of the zeros of `p_n` at `x_i`, so
+exactness and positivity are those of interpolatory quadrature for a linear functional
+(`Lagrange.apply_eq_sum_apply_basis_mul_eval`, `Lagrange.apply_basis_pos`), applied to the Riesz
+functional of the moments: it annihilates the products of `p_n` with the polynomials of degree less
+than `n`, and is positive on the squares of the nonzero polynomials of degree less than `n`, as the
+support has at least `n` points. The kernel formula, for the zeros `x_i` of `p_{n+1}`, applies
+exactness to `ℓ_i K_n(·, x_i)` with `ℓ_i = p_{n+1} /ₘ (X − x_i)`, which vanishes at the other zeros;
+its integral is `ℓ_i(x_i)` by the reproducing property.
 
 The argument for exactness and positivity follows B. Braams, `lean-DLMF`
 (<https://github.com/bjbraams/lean-DLMF>), `DLMF/OrthogonalPolynomials/QuadratureAndKernels.lean`
@@ -118,73 +120,38 @@ section FiniteMoments
 variable (hint : ∀ k : ℕ, Integrable (fun x : ℝ => x ^ k) μ)
 include hint
 
-/-- If `μ` has finite moments and its support has at least `n` points, `p_n /ₘ (X − x_i)` is the
-nodal polynomial `∏_{j ≠ i} (X − x_j)` of the other zeros. -/
-theorem monic_divByMonic_eq_nodal_erase_of_le_encard {n : ℕ} (hn : (n : ℕ∞) ≤ μ.support.encard)
-    (i : Fin n) :
-    monic μ n /ₘ (X - C (zeros μ n i)) = Lagrange.nodal (univ.erase i) (zeros μ n) := by
-  rw [monic_eq_prod_zeros_of_le_encard hint hn, ← Lagrange.nodal,
-    divByMonic_eq_div _ (monic_X_sub_C _), Lagrange.nodal_erase_eq_nodal_div (mem_univ i)]
-
-/-- If `μ` has finite moments and its support has at least `n` points, `p_n /ₘ (X − x_i)` vanishes
-at the other zeros `x_j`, `j ≠ i`. -/
-theorem eval_monic_divByMonic_zeros_of_ne_of_le_encard {n : ℕ}
-    (hn : (n : ℕ∞) ≤ μ.support.encard) {i j : Fin n} (hji : j ≠ i) :
-    (monic μ n /ₘ (X - C (zeros μ n i))).eval (zeros μ n j) = 0 := by
-  rw [monic_divByMonic_eq_nodal_erase_of_le_encard hint hn]
-  exact Lagrange.eval_nodal_at_node (mem_erase.2 ⟨hji, mem_univ j⟩)
-
-/-- If `μ` has finite moments and its support has at least `n` points, `p_n /ₘ (X − x_i)` does not
-vanish at `x_i`: the zeros of `p_n` are simple. -/
-theorem eval_monic_divByMonic_zeros_ne_zero_of_le_encard {n : ℕ}
+/-- The Christoffel number `w_i` is the integral of the Lagrange basis polynomial of the zeros of
+`p_n` at `x_i`, written with the Riesz functional of the moments. -/
+private theorem christoffelNumber_eq_rieszFunctional_basis {n : ℕ}
     (hn : (n : ℕ∞) ≤ μ.support.encard) (i : Fin n) :
-    (monic μ n /ₘ (X - C (zeros μ n i))).eval (zeros μ n i) ≠ 0 := by
-  rw [monic_divByMonic_eq_nodal_erase_of_le_encard hint hn]
-  exact Lagrange.eval_nodal_not_at_node fun j hj =>
-    (zeros_injective_of_le_encard hint hn).ne (mem_erase.1 hj).1.symm
-
-/-- If `μ` has finite moments and its support has at least `n` points, the remainder of `q` modulo
-`p_n` is the Lagrange interpolant `Σ_i q(x_i) / ℓ_i(x_i) · ℓ_i` for `ℓ_i = p_n /ₘ (X − x_i)`. -/
-theorem modByMonic_eq_sum_C_mul_divByMonic_of_le_encard {n : ℕ}
-    (hn : (n : ℕ∞) ≤ μ.support.encard) (q : ℝ[X]) :
-    q %ₘ monic μ n = ∑ i, C (q.eval (zeros μ n i) /
-      (monic μ n /ₘ (X - C (zeros μ n i))).eval (zeros μ n i)) *
-        (monic μ n /ₘ (X - C (zeros μ n i))) := by
-  conv_lhs => rw [monic_eq_prod_zeros_of_le_encard hint hn, ← Lagrange.nodal,
-    Lagrange.modByMonic_nodal_eq_interpolate (zeros_injective_of_le_encard hint hn).injOn,
-    Lagrange.interpolate_apply]
-  refine sum_congr rfl fun i _ => ?_
+    christoffelNumber μ n i =
+      rieszFunctional (ProbabilityTheory.moment id · μ) (Lagrange.basis univ (zeros μ n) i) := by
+  have hP : Lagrange.nodal univ (zeros μ n) = monic μ n :=
+    (monic_eq_prod_zeros_of_le_encard hint hn).symm
   rw [Lagrange.basis_eq_prod_sub_inv_mul_nodal_div (mem_univ i),
-    Lagrange.nodalWeight_eq_eval_nodal_erase_inv,
-    ← Lagrange.nodal_erase_eq_nodal_div (mem_univ i),
-    ← monic_divByMonic_eq_nodal_erase_of_le_encard hint hn, ← mul_assoc, ← C_mul, div_eq_mul_inv]
+    Lagrange.nodalWeight_eq_eval_derivative_nodal (mem_univ i), hP,
+    ← divByMonic_eq_div _ (monic_X_sub_C _), ← smul_eq_C_mul, map_smul, smul_eq_mul,
+    ← integral_eval_eq_rieszFunctional_moment hint, christoffelNumber_def, div_eq_inv_mul]
+
+/-- The Riesz functional of the moments annihilates the products of the node polynomial of the
+zeros of `p_n` with the polynomials of degree less than `n`. -/
+private theorem rieszFunctional_nodal_zeros_mul_eq_zero {n : ℕ}
+    (hn : (n : ℕ∞) ≤ μ.support.encard) {r : ℝ[X]} (hr : r.natDegree < n) :
+    rieszFunctional (ProbabilityTheory.moment id · μ)
+      (Lagrange.nodal univ (zeros μ n) * r) = 0 := by
+  rw [Lagrange.nodal, ← monic_eq_prod_zeros_of_le_encard hint hn,
+    ← pairing_eq_rieszFunctional_moment hint, pairing_monic_eq_zero hint hr]
 
 /-- **Exactness of Gauss quadrature.** If `μ` has finite moments and its support has at least `n`
 points, then `∫ q dμ = Σ_i w_i q(x_i)` for every polynomial `q` of degree less than `2n`. -/
 theorem integral_eq_sum_christoffelNumber_of_le_encard {n : ℕ}
     (hn : (n : ℕ∞) ≤ μ.support.encard) {q : ℝ[X]} (hq : q.natDegree < 2 * n) :
     ∫ x, q.eval x ∂μ = ∑ i, christoffelNumber μ n i * q.eval (zeros μ n i) := by
-  have hI (r : ℝ[X]) : Integrable (fun x => r.eval x) μ :=
-    TauCeti.integrable_eval_of_forall_integrable_pow (g := id) hint r
-  set P := monic μ n
-  have hdec := modByMonic_add_div q P
-  have hs : (q /ₘ P).natDegree < n := by
-    rw [natDegree_divByMonic _ (monic_monic μ n), natDegree_monic]
-    omega
-  calc ∫ x, q.eval x ∂μ = ∫ x, (q %ₘ P).eval x + P.eval x * (q /ₘ P).eval x ∂μ := by
-        conv_lhs => rw [← hdec]
-        simp only [eval_add, eval_mul]
-    _ = ∫ x, (q %ₘ P).eval x ∂μ + pairing μ P (q /ₘ P) := by
-        rw [integral_add (hI _) (integrable_eval_mul_eval hint _ _), pairing_def]
-    _ = ∫ x, (q %ₘ P).eval x ∂μ := by
-        rw [pairing_monic_eq_zero hint hs, add_zero]
-    _ = ∑ i, christoffelNumber μ n i * q.eval (zeros μ n i) := by
-        rw [modByMonic_eq_sum_C_mul_divByMonic_of_le_encard hint hn q]
-        simp only [eval_finsetSum, eval_mul, eval_C]
-        rw [integral_finsetSum _ fun i _ => (hI _).const_mul _]
-        refine sum_congr rfl fun i _ => ?_
-        rw [integral_const_mul, christoffelNumber_def, ← eval_divByMonic_X_sub_C_self]
-        ring
+  simp_rw [integral_eval_eq_rieszFunctional_moment hint,
+    christoffelNumber_eq_rieszFunctional_basis hint hn]
+  exact Lagrange.apply_eq_sum_apply_basis_mul_eval _ (zeros_injective_of_le_encard hint hn).injOn
+    (k := n) (fun _ hr => rieszFunctional_nodal_zeros_mul_eq_zero hint hn hr)
+    (by rw [card_univ, Fintype.card_fin]; omega)
 
 /-- **The error in degree `2n`.** If `μ` has finite moments and its support has at least `n`
 points, the Gauss quadrature error of a polynomial of degree at most `2n` is its coefficient of
@@ -220,22 +187,13 @@ theorem integral_sub_sum_christoffelNumber_of_le_encard {n : ℕ}
 least `n` points, the Christoffel numbers of the `n`-point rule are positive. -/
 theorem christoffelNumber_pos_of_le_encard {n : ℕ} (hn : (n : ℕ∞) ≤ μ.support.encard)
     (i : Fin n) : 0 < christoffelNumber μ n i := by
-  have hℓ := eval_monic_divByMonic_zeros_ne_zero_of_le_encard hint hn i
-  set ℓ := monic μ n /ₘ (X - C (zeros μ n i))
-  have hℓdeg : ℓ.natDegree < n := by
-    rw [natDegree_divByMonic _ (monic_X_sub_C _), natDegree_monic, natDegree_X_sub_C]
-    have := i.pos
-    omega
-  have h := integral_eq_sum_christoffelNumber_of_le_encard hint hn (q := ℓ * ℓ)
-    (natDegree_mul_le.trans_lt (by omega))
-  rw [sum_eq_single i (fun j _ hji => by
-    rw [eval_mul, eval_monic_divByMonic_zeros_of_ne_of_le_encard hint hn hji, zero_mul, mul_zero])
-    (by simp)] at h
-  have hpos : 0 < ∫ x, (ℓ * ℓ).eval x ∂μ := by
-    simpa only [pairing_def, eval_mul] using pairing_self_pos_of_natDegree_lt hint
-      (fun h0 => hℓ (by rw [h0, eval_zero])) ((Nat.cast_lt.2 hℓdeg).trans_le hn)
-  rw [h, eval_mul] at hpos
-  exact (pos_iff_pos_of_mul_pos hpos).2 (mul_self_pos.2 hℓ)
+  rw [christoffelNumber_eq_rieszFunctional_basis hint hn]
+  refine Lagrange.apply_basis_pos _ (zeros_injective_of_le_encard hint hn).injOn (k := n)
+    (fun _ hr => rieszFunctional_nodal_zeros_mul_eq_zero hint hn hr) (by simp)
+    (fun r hr0 hr => ?_) (mem_univ i)
+  rw [card_univ, Fintype.card_fin] at hr
+  rw [← pairing_eq_rieszFunctional_moment hint]
+  exact pairing_self_pos_of_natDegree_lt hint hr0 ((Nat.cast_lt.2 hr).trans_le hn)
 
 /-- **Gauss quadrature is inexact in degree `2n`.** If `μ` has finite moments and its support has
 more than `n` points, the `n`-point rule strictly underestimates the integral of the squared monic
@@ -252,9 +210,10 @@ theorem sum_christoffelNumber_mul_eval_monic_sq_lt_integral_of_lt_encard {n : �
   rw [← sub_pos, h]
   exact (normSq_monic_pos_iff hint).2 hn
 
-/-- **The Christoffel numbers are the reciprocals of the Christoffel function.** If `μ` has finite
-moments and its support has at least `n + 1` points, then `w_i = 1 / K_n(x_i, x_i)` for the zeros
-`x_i` of `p_{n+1}` and the monic kernel `K_n`. -/
+/-- **The Christoffel numbers are the values of the Christoffel function at the nodes**, that is the
+reciprocals of the diagonal kernel. If `μ` has finite moments and its support has at least `n + 1`
+points, then `w_i = 1 / K_n(x_i, x_i)` for the zeros `x_i` of `p_{n+1}` and the monic kernel
+`K_n`. -/
 theorem christoffelNumber_eq_of_le_encard {n : ℕ} (hn : ((n + 1 : ℕ) : ℕ∞) ≤ μ.support.encard)
     (i : Fin (n + 1)) :
     christoffelNumber μ (n + 1) i = (cdKernel μ (monic μ) n (zeros μ (n + 1) i)
@@ -305,18 +264,6 @@ namespace IsOrthogonalityMeasure
 variable (hμ : IsOrthogonalityMeasure μ)
 include hμ
 
-/-- `p_n /ₘ (X − x_i)` vanishes at the other zeros `x_j`, `j ≠ i`. -/
-theorem eval_monic_divByMonic_zeros_of_ne (n : ℕ) {i j : Fin n} (hji : j ≠ i) :
-    (monic μ n /ₘ (X - C (zeros μ n i))).eval (zeros μ n j) = 0 :=
-  eval_monic_divByMonic_zeros_of_ne_of_le_encard hμ.integrable_pow
-    (hμ.natCast_le_encard_support n) hji
-
-/-- `p_n /ₘ (X − x_i)` does not vanish at `x_i`: the zeros of `p_n` are simple. -/
-theorem eval_monic_divByMonic_zeros_ne_zero (n : ℕ) (i : Fin n) :
-    (monic μ n /ₘ (X - C (zeros μ n i))).eval (zeros μ n i) ≠ 0 :=
-  eval_monic_divByMonic_zeros_ne_zero_of_le_encard hμ.integrable_pow
-    (hμ.natCast_le_encard_support n) i
-
 /-- **Exactness of Gauss quadrature** (DLMF 18.2.37): `∫ q dμ = Σ_i w_i q(x_i)` for every
 polynomial `q` of degree less than `2n`. -/
 theorem integral_eq_sum_christoffelNumber {n : ℕ} {q : ℝ[X]} (hq : q.natDegree < 2 * n) :
@@ -366,9 +313,9 @@ theorem sum_christoffelNumber_mul_eval_monic_sq_lt_integral
   sum_christoffelNumber_mul_eval_monic_sq_lt_integral_of_lt_encard hμ.integrable_pow
     (by simp [hμ.encard_support])
 
-/-- **The Christoffel numbers are the reciprocals of the Christoffel function**
-(Andrews–Askey–Roy, Theorem 5.6.4): for the zeros `x_i` of `p_{n+1}`,
-`w_i = 1 / K_n(x_i, x_i)` with the monic kernel `K_n`. -/
+/-- **The Christoffel numbers are the values of the Christoffel function at the nodes**, that is the
+reciprocals of the diagonal kernel (Andrews–Askey–Roy, Theorem 5.6.4): for the zeros `x_i` of
+`p_{n+1}`, `w_i = 1 / K_n(x_i, x_i)` with the monic kernel `K_n`. -/
 theorem christoffelNumber_eq (hμ : IsOrthogonalityMeasure μ) (n : ℕ) (i : Fin (n + 1)) :
     christoffelNumber μ (n + 1) i = (cdKernel μ (monic μ) n (zeros μ (n + 1) i)
       (zeros μ (n + 1) i))⁻¹ :=
@@ -469,8 +416,7 @@ theorem gaussMeasure_eq_self_of_encard_eq {n : ℕ} (hn : μ.support.encard = n)
   have hfin := Set.finite_of_encard_eq_coe hn
   have hcard : hfin.toFinset.card = n := by
     rw [← Nat.cast_inj (R := ℕ∞), ← hfin.encard_eq_coe_toFinset_card, hn]
-  have : IsFiniteMeasure μ :=
-    (integrable_const_iff_isFiniteMeasure one_ne_zero).1 (by simpa using hint 0)
+  have : IsFiniteMeasure μ := TauCeti.isFiniteMeasure_of_forall_integrable_pow (g := id) hint
   refine Measure.ext_of_forall_lt_card_integral_pow_eq_of_support hfin.toFinset ?_ ?_ fun k hk ↦ ?_
   · rw [hfin.coe_toFinset]
     refine mem_ae_iff.1 ((ae_gaussMeasure_mem_range_zeros μ n).mono ?_)
@@ -481,15 +427,21 @@ theorem gaussMeasure_eq_self_of_encard_eq {n : ℕ} (hn : μ.support.encard = n)
   · simpa using integral_eval_gaussMeasure_of_le_encard hint hn.ge (q := X ^ k)
       (by rw [natDegree_X_pow]; omega)
 
+/-- If `μ` has finite moments and its support has at least `n` points, the `n`-point Gauss measure
+gives the node `x_i` the mass `w_i`. -/
+theorem gaussMeasure_apply_singleton_of_le_encard {n : ℕ} (hn : (n : ℕ∞) ≤ μ.support.encard)
+    (i : Fin n) :
+    gaussMeasure μ n {zeros μ n i} = ENNReal.ofReal (christoffelNumber μ n i) := by
+  rw [gaussMeasure_apply, sum_eq_single i (fun j _ hji => by
+    simp [(zeros_injective_of_le_encard hint hn).ne hji]) (by simp)]
+  simp
+
 /-- If `μ` has finite moments and its support has exactly `n` points, the Christoffel numbers of
 the `n`-point rule are the masses of the points of the support. -/
 theorem christoffelNumber_eq_measureReal_singleton_of_encard_eq {n : ℕ}
     (hn : μ.support.encard = n) (i : Fin n) :
     christoffelNumber μ n i = μ.real {zeros μ n i} := by
-  have h : gaussMeasure μ n {zeros μ n i} = ENNReal.ofReal (christoffelNumber μ n i) := by
-    rw [gaussMeasure_apply, sum_eq_single i (fun j _ hji => by
-      simp [(zeros_injective_of_le_encard hint hn.ge).ne hji]) (by simp)]
-    simp
+  have h := gaussMeasure_apply_singleton_of_le_encard hint hn.ge i
   rw [gaussMeasure_eq_self_of_encard_eq hint hn] at h
   rw [measureReal_def, h,
     ENNReal.toReal_ofReal (christoffelNumber_pos_of_le_encard hint hn.ge i).le]
