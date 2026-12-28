@@ -11,7 +11,7 @@ public import TauCeti.Topology.Homotopy.Isotopy.Basic
 public import TauCeti.Topology.JordanCurve.Basic
 import TauCeti.Analysis.Complex.Conformal.Jordan.Schoenflies
 import TauCeti.Analysis.Complex.Conformal.PrimeEnd.Crosscut.Decomposition
-import TauCeti.Logic.Equiv.Set.Intersection
+import TauCeti.Data.Set.Intersection
 import TauCeti.Topology.ContinuousMap.Glue.ClosedEmbeddings
 import TauCeti.Topology.Homeomorph.SetCongr
 import TauCeti.Topology.Homotopy.AmbientIsotopyConj
@@ -114,7 +114,8 @@ private theorem exists_homeomorph_closedBall_of_crosscuts {x y : ℂ} {α β : P
   let e := Homeomorph.unionOfIsClosed
     hJα₁.isClosed.isClosed_filledHull hJα₂.isClosed.isClosed_filledHull
     hJβ₁.isClosed.isClosed_filledHull hJβ₂.isClosed.isClosed_filledHull e₁ e₂
-    (Set.coe_eq_iff_equiv_apply_coe_eq_of_inter_eq_range hIα hIβ e₁.toEquiv e₂.toEquiv he₁α he₂α)
+    (Set.coe_eq_iff_apply_coe_eq_of_inter_subset_range hIα hIβ.subset e₁ e₂
+      e₁.injective e₂.injective he₁α he₂α)
   let f : closedBall (0 : ℂ) 1 ≃ₜ closedBall (0 : ℂ) 1 :=
     ((Homeomorph.setCongr hUα).symm.trans e).trans (Homeomorph.setCongr hUβ)
   have hf (z : ↥(filledHull (range α ∪ range δ₁) ∪ filledHull (range α ∪ range δ₂))) :
