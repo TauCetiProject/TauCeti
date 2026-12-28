@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.GroupScheme.BaseChange
+public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Comap.Pullback
 public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Pushforward
+public import TauCeti.AlgebraicGeometry.Modules.Algebra.Pushforward.BaseChange
 
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.AlgebraicGeometry.Scheme.HomExt
@@ -27,10 +28,8 @@ Hopf-ideal locus reduces to base change of the closed subscheme of Hopf ideals
 The proof is local. Over affine opens `U` of `X` and `V ≤ f⁻¹ U` of `Y`, pullback of functions
 along `(G ×_X Y) ×_Y Spec Γ(Y, V) ⟶ G ×_X Spec Γ(X, U)` exhibits the coordinate algebra of the
 source as the base change of that of the target along `Γ(X, U) → Γ(Y, V)`
-(`CategoryTheory.Over.isBaseChange_pullbackAffineOpensAlgHom`): through the identifications of
-sections with coordinate algebras it is pullback of sections of `π_* 𝒪_G`, which is a base change
-because `π_* 𝒪_G` is quasi-coherent. On the parts over `V` and `U` the comparison of Grassmannians
-is then the morphism of Grassmannian schemes along this base change
+(`CategoryTheory.Over.isBaseChange_pullbackAffineOpensAlgHom`). On the parts over `V` and `U` the
+comparison of Grassmannians is then the morphism of Grassmannian schemes along this base change
 (`CategoryTheory.Over.grassmannianι_pullbackGrassmannianHom`), and the construction of the
 universal quotient over an affine base commutes with base change
 (`IsBaseChange.comap_grassmannianPullbackHom_schemeUniversalIdeal`). The parts over such `V` cover
@@ -38,17 +37,18 @@ universal quotient over an affine base commutes with base change
 
 ## Main definitions
 
-* `CategoryTheory.Over.pullbackAffineOpensMap G f hU hV h`: for affine opens `U` of `X` and
-  `V ≤ f⁻¹ U` of `Y`, the morphism `(G ×_X Y) ×_Y Spec Γ(Y, V) ⟶ G ×_X Spec Γ(X, U)`.
-* `CategoryTheory.Over.pullbackAffineOpensAlgHom G f hU hV h`: pullback of functions along it, as
-  a `Γ(X, U)`-algebra map.
+* `CategoryTheory.Over.pullbackGrassmannianHom G f k`: the comparison
+  `G(k, π'_* 𝒪_{G ×_X Y}) ⟶ G(k, π_* 𝒪_G)` of relative Grassmannians, induced by
+  `f^* π_* 𝒪_G ≅ π'_* 𝒪_{G ×_X Y}` (`CategoryTheory.Over.pullbackFunctionAlgebraIso`).
 * `CategoryTheory.Over.pullbackGrassmannianPullbackHom G f k`: the comparison
   `G(k, π'_* 𝒪_{G ×_X Y}) ×_Y (G ×_X Y) ⟶ G(k, π_* 𝒪_G) ×_X G`.
+* `CategoryTheory.Over.pullbackGrassmannianUniversalIdealMap G f k`: its restriction to the
+  universal quotient closed subschemes.
 
 ## Main results
 
-* `CategoryTheory.Over.isBaseChange_pullbackAffineOpensAlgHom`: functions on base changes of an
-  affine morphism over affine opens form a base change.
+* `CategoryTheory.Over.isPullback_pullbackGrassmannianHom`: the comparison exhibits the relative
+  Grassmannian of `G ×_X Y` as the base change of that of `G`.
 * `CategoryTheory.Over.grassmannianι_pullbackGrassmannianHom`: the comparison of relative
   Grassmannians over an affine pair of opens.
 * `CategoryTheory.Over.isPullback_pullbackGrassmannianPullbackHom_fst`: the source of the
@@ -56,7 +56,7 @@ universal quotient over an affine base commutes with base change
   Grassmannians.
 * `CategoryTheory.Over.comap_pullbackGrassmannianPullbackHom_grassmannianUniversalIdeal`:
   **base change of the universal quotient closed subscheme**.
-* `CategoryTheory.Over.isPullback_subschemeMap_grassmannianUniversalIdeal`: the same, as a
+* `CategoryTheory.Over.isPullback_pullbackGrassmannianUniversalIdealMap`: the same, as a
   cartesian square of closed subschemes over the Grassmannians.
 
 ## References
@@ -78,168 +78,45 @@ namespace CategoryTheory.Over
 
 variable {X Y : Scheme.{u}} (G : Over X) (f : Y ⟶ X)
 
-section AffinePair
+section Grassmannian
 
-variable {U : X.Opens} (hU : IsAffineOpen U) {V : Y.Opens} (hV : IsAffineOpen V) (h : V ≤ f ⁻¹ᵁ U)
+variable [IsAffineHom G.hom] (k : ℕ)
 
-/-- For affine opens `U` of `X` and `V ≤ f⁻¹ U` of `Y`, the canonical morphism
-`(G ×_X Y) ×_Y Spec Γ(Y, V) ⟶ G ×_X Spec Γ(X, U)` of base changes of `G`, lying over
-`Spec Γ(Y, V) ⟶ Spec Γ(X, U)`. -/
-noncomputable def pullbackAffineOpensMap :
-    Limits.pullback ((Over.pullback f).obj G).hom hV.fromSpec ⟶
-      Limits.pullback G.hom hU.fromSpec :=
-  Limits.pullback.map _ _ _ _ (Limits.pullback.fst G.hom f) (Spec.map (f.appLE U V h)) f
-    Limits.pullback.condition.symm (IsAffineOpen.SpecMap_appLE_fromSpec f hU hV h).symm
+/-- The **comparison of relative Grassmannians along a base change**: for an affine morphism
+`π : G ⟶ X` and a morphism `f : Y ⟶ X`, the morphism `G(k, π'_* 𝒪_{G ×_X Y}) ⟶ G(k, π_* 𝒪_G)`
+over `f` induced by the isomorphism `f^* π_* 𝒪_G ≅ π'_* 𝒪_{G ×_X Y}`
+(`AlgebraicGeometry.Scheme.Modules.Hom.grassmannianPullbackHom`), that is, the closed immersion
+`G(k, π'_* 𝒪_{G ×_X Y}) ⟶ G(k, f^* π_* 𝒪_G)` followed by the base change comparison
+`G(k, f^* π_* 𝒪_G) ⟶ G(k, π_* 𝒪_G)`. It exhibits its source as the base change of its target
+(`CategoryTheory.Over.isPullback_pullbackGrassmannianHom`). -/
+noncomputable def pullbackGrassmannianHom :
+    ((Over.pullback f).obj G).hom.pushforwardStructureAlgebra.X.grassmannian k ⟶
+      G.hom.pushforwardStructureAlgebra.X.grassmannian k :=
+  (pullbackFunctionAlgebraIso G f).hom.grassmannianPullbackHom k
 
-/-- `CategoryTheory.Over.pullbackAffineOpensMap` lies over the projection `G ×_X Y ⟶ G`. -/
-@[reassoc (attr := simp)]
-theorem pullbackAffineOpensMap_fst :
-    pullbackAffineOpensMap G f hU hV h ≫ Limits.pullback.fst G.hom hU.fromSpec =
-      Limits.pullback.fst _ _ ≫ Limits.pullback.fst G.hom f :=
-  Limits.pullback.lift_fst _ _ _
-
-/-- `CategoryTheory.Over.pullbackAffineOpensMap` lies over `Spec Γ(Y, V) ⟶ Spec Γ(X, U)`. -/
-@[reassoc (attr := simp)]
-theorem pullbackAffineOpensMap_snd :
-    pullbackAffineOpensMap G f hU hV h ≫ Limits.pullback.snd G.hom hU.fromSpec =
-      Limits.pullback.snd _ _ ≫ Spec.map (f.appLE U V h) :=
-  Limits.pullback.lift_snd _ _ _
-
-variable [IsAffineHom G.hom]
-
-/-- `Γ((G ×_X Y) ×_Y Spec Γ(Y, V), ⊤)` as a `Γ(X, U)`-algebra through `f^♯ : Γ(X, U) → Γ(Y, V)`. -/
-@[instance_reducible]
-noncomputable def pullbackAffineOpensAlgebra :
-    Algebra Γ(X, U) Γ(Limits.pullback ((Over.pullback f).obj G).hom hV.fromSpec, ⊤) :=
-  Algebra.compHom _ (f.appLE U V h).hom
-
-/-- `f^♯ : Γ(X, U) → Γ(Y, V)` and `CategoryTheory.Over.pullbackAffineOpensAlgebra` form a scalar
-tower. -/
-theorem isScalarTower_pullbackAffineOpensAlgebra :
-    letI := (f.appLE U V h).hom.toAlgebra
-    letI := pullbackAffineOpensAlgebra G f hV h
-    IsScalarTower Γ(X, U) Γ(Y, V)
-      Γ(Limits.pullback ((Over.pullback f).obj G).hom hV.fromSpec, ⊤) :=
-  letI := (f.appLE U V h).hom.toAlgebra
-  letI := pullbackAffineOpensAlgebra G f hV h
-  .of_algebraMap_eq' rfl
-
-/-- The canonical morphism of base changes is compatible on global functions with the algebra
-structures over `Γ(X, U)` and `Γ(Y, V)`. -/
-theorem pullbackAffineOpensMap_appTop_algebraMap (r : Γ(X, U)) :
-    (pullbackAffineOpensMap G f hU hV h).appTop
-        (algebraMap Γ(X, U) Γ(Limits.pullback G.hom hU.fromSpec, ⊤) r) =
-      algebraMap Γ(Y, V) Γ(Limits.pullback ((Over.pullback f).obj G).hom hV.fromSpec, ⊤)
-        (f.appLE U V h r) := by
-  have key := congrArg Scheme.Hom.appTop (pullbackAffineOpensMap_snd G f hU hV h)
-  simp only [Scheme.Hom.comp_appTop] at key
-  rw [Scheme.Hom.algebraMap_pullbackFromSpec G.hom hU,
-    Scheme.Hom.algebraMap_pullbackFromSpec _ hV, ← CommRingCat.comp_apply, key,
-    CommRingCat.comp_apply, ← CommRingCat.comp_apply _ (Spec.map _).appTop,
-    ← Scheme.ΓSpecIso_inv_naturality, CommRingCat.comp_apply]
-
-/-- Pullback of functions along `CategoryTheory.Over.pullbackAffineOpensMap`, as a
-`Γ(X, U)`-algebra map. -/
-noncomputable def pullbackAffineOpensAlgHom :
-    letI := pullbackAffineOpensAlgebra G f hV h
-    Γ(Limits.pullback G.hom hU.fromSpec, ⊤) →ₐ[Γ(X, U)]
-      Γ(Limits.pullback ((Over.pullback f).obj G).hom hV.fromSpec, ⊤) :=
-  letI := pullbackAffineOpensAlgebra G f hV h
-  { (pullbackAffineOpensMap G f hU hV h).appTop.hom with
-    commutes' r := pullbackAffineOpensMap_appTop_algebraMap G f hU hV h r }
-
-/-- The ring map underlying `CategoryTheory.Over.pullbackAffineOpensAlgHom` is the map of global
-functions of `CategoryTheory.Over.pullbackAffineOpensMap`. -/
-@[simp]
-theorem ofHom_pullbackAffineOpensAlgHom :
-    letI := pullbackAffineOpensAlgebra G f hV h
-    CommRingCat.ofHom (pullbackAffineOpensAlgHom G f hU hV h : _ →+* _) =
-      (pullbackAffineOpensMap G f hU hV h).appTop :=
+/-- `CategoryTheory.Over.pullbackGrassmannianHom` is the morphism of relative Grassmannians
+induced by the isomorphism `f^* π_* 𝒪_G ≅ π'_* 𝒪_{G ×_X Y}`. -/
+theorem pullbackGrassmannianHom_def :
+    G.pullbackGrassmannianHom f k =
+      (pullbackFunctionAlgebraIso G f).hom.grassmannianPullbackHom k :=
   (rfl)
 
-/-- `CategoryTheory.Over.pullbackAffineOpensAlgHom` applies the map of global functions of
-`CategoryTheory.Over.pullbackAffineOpensMap`. -/
-theorem pullbackAffineOpensAlgHom_apply (x : Γ(Limits.pullback G.hom hU.fromSpec, ⊤)) :
-    letI := pullbackAffineOpensAlgebra G f hV h
-    pullbackAffineOpensAlgHom G f hU hV h x = (pullbackAffineOpensMap G f hU hV h).appTop x :=
-  (rfl)
+/-- `CategoryTheory.Over.pullbackGrassmannianHom` lies over `f`. -/
+@[reassoc (attr := simp)]
+theorem pullbackGrassmannianHom_toBase :
+    G.pullbackGrassmannianHom f k ≫ Scheme.Modules.grassmannianToBase _ k =
+      Scheme.Modules.grassmannianToBase _ k ≫ f :=
+  Scheme.Modules.Hom.grassmannianPullbackHom_toBase _ k
 
-/-- Through `AlgebraicGeometry.Scheme.Hom.pushforwardSectionsLinearEquiv`, pullback of functions
-along `CategoryTheory.Over.pullbackAffineOpensMap` is pullback of sections of `π_* 𝒪_G` along `f`,
-followed by `f^* π_* 𝒪_G ≅ π'_* 𝒪_{G ×_X Y}`. -/
-theorem pullbackAffineOpensMap_appTop_pushforwardSectionsLinearEquiv
-    (s : Γ(G.hom.pushforwardStructureAlgebra.X, U)) :
-    (pullbackAffineOpensMap G f hU hV h).appTop (G.hom.pushforwardSectionsLinearEquiv hU s) =
-      ((Over.pullback f).obj G).hom.pushforwardSectionsLinearEquiv hV
-        ((pullbackFunctionAlgebraIso G f).hom.app V
-          (f.pullbackSectionsLE G.hom.pushforwardStructureAlgebra.X U V h s)) := by
-  -- the projection `G ×_X Y ⟶ G`
-  let g' := Limits.pullback.fst G.hom f
-  have hV' : (((Over.pullback f).obj G).hom ⁻¹ᵁ V) ≤ g' ⁻¹ᵁ (G.hom ⁻¹ᵁ U) := by
-    rw [← Scheme.Hom.comp_preimage, Limits.pullback.condition, Scheme.Hom.comp_preimage]
-    exact Scheme.Hom.preimage_mono _ h
-  have hα :=
-    (IsPullback.of_hasPullback G.hom f).pullbackPushforwardUnitIso_hom_app_pullbackSectionsLE h s
-  have hc : ⊤ ≤ (Limits.pullback.fst ((Over.pullback f).obj G).hom hV.fromSpec ≫ g') ⁻¹ᵁ
-      (G.hom ⁻¹ᵁ U) := by
-    rw [Scheme.Hom.comp_preimage]
-    refine le_trans ?_ (Scheme.Hom.preimage_mono _ hV')
-    rw [← Scheme.Hom.comp_preimage, Limits.pullback.condition, Scheme.Hom.comp_preimage,
-      hV.fromSpec_preimage_self, Scheme.Hom.preimage_top]
-  refine (Scheme.Hom.pushforwardSectionsLinearEquiv_apply G.hom hU s ▸
-    Scheme.Hom.appTop_appLE_of_comp_eq (pullbackAffineOpensMap_fst G f hU hV h) _ hc s).trans ?_
-  refine Eq.trans ?_ (Scheme.Hom.pushforwardSectionsLinearEquiv_apply
-    ((Over.pullback f).obj G).hom hV _).symm
-  simp only [pullbackFunctionAlgebraIso_hom]
-  refine Eq.trans ?_ (congrArg _ hα).symm
-  exact (Scheme.Hom.appLE_appLE_of_comp_eq rfl _ _ hc s).symm
+/-- **Base change of the relative Grassmannian of the function algebra.** The relative Grassmannian
+of the function algebra of `G ×_X Y` is the fibre product of that of `G` with `Y` over `X`, through
+`CategoryTheory.Over.pullbackGrassmannianHom`. -/
+theorem isPullback_pullbackGrassmannianHom :
+    IsPullback (Scheme.Modules.grassmannianToBase _ k) (G.pullbackGrassmannianHom f k) f
+      (Scheme.Modules.grassmannianToBase G.hom.pushforwardStructureAlgebra.X k) :=
+  (pullbackFunctionAlgebraIso G f).hom.isPullback_grassmannianPullbackHom k
 
-/-- `CategoryTheory.Over.pullbackAffineOpensMap_appTop_pushforwardSectionsLinearEquiv`, with the
-pullback of sections as a `Γ(X, U)`-linear map and the two identifications of sections over `V`
-composed. -/
-private theorem pullbackAffineOpensMap_appTop_eq
-    (s : Γ(G.hom.pushforwardStructureAlgebra.X, U)) :
-    letI := Module.compHom
-      Γ((Scheme.Modules.pullback f).obj G.hom.pushforwardStructureAlgebra.X, V) (f.appLE U V h).hom
-    (pullbackAffineOpensMap G f hU hV h).appTop (G.hom.pushforwardSectionsLinearEquiv hU s) =
-      ((Scheme.Modules.sectionsLinearEquiv (pullbackFunctionAlgebraIso G f) V).trans
-        (((Over.pullback f).obj G).hom.pushforwardSectionsLinearEquiv hV))
-        ((f.pullbackSectionsLE G.hom.pushforwardStructureAlgebra.X U V h).toLinearMapOfCompHom
-          (fun _ _ ↦ rfl) s) := by
-  let := Module.compHom
-    Γ((Scheme.Modules.pullback f).obj G.hom.pushforwardStructureAlgebra.X, V) (f.appLE U V h).hom
-  exact (pullbackAffineOpensMap_appTop_pushforwardSectionsLinearEquiv G f hU hV h s).trans <|
-    (congrArg (((Over.pullback f).obj G).hom.pushforwardSectionsLinearEquiv hV)
-      (Scheme.Modules.sectionsLinearEquiv_apply _ _ _).symm).trans <|
-    congrArg ((Scheme.Modules.sectionsLinearEquiv (pullbackFunctionAlgebraIso G f) V).trans
-      (((Over.pullback f).obj G).hom.pushforwardSectionsLinearEquiv hV))
-      (congrFun (LinearMap.coe_toLinearMapOfCompHom _ _) s).symm
-
-/-- **Functions on base changes of an affine morphism form a base change.** For affine opens `U`
-of `X` and `V ≤ f⁻¹ U` of `Y`, pullback of functions along
-`(G ×_X Y) ×_Y Spec Γ(Y, V) ⟶ G ×_X Spec Γ(X, U)` exhibits its target as the base change of its
-source along `f^♯ : Γ(X, U) → Γ(Y, V)`. -/
-theorem isBaseChange_pullbackAffineOpensAlgHom :
-    letI := (f.appLE U V h).hom.toAlgebra
-    letI := pullbackAffineOpensAlgebra G f hV h
-    haveI := isScalarTower_pullbackAffineOpensAlgebra G f hV h
-    IsBaseChange Γ(Y, V) (pullbackAffineOpensAlgHom G f hU hV h).toLinearMap := by
-  let := (f.appLE U V h).hom.toAlgebra
-  let := pullbackAffineOpensAlgebra G f hV h
-  have := isScalarTower_pullbackAffineOpensAlgebra G f hV h
-  let := Module.compHom
-    Γ((Scheme.Modules.pullback f).obj G.hom.pushforwardStructureAlgebra.X, V)
-    (f.appLE U V h).hom
-  have := IsScalarTower.of_compHom Γ(X, U) Γ(Y, V)
-    Γ((Scheme.Modules.pullback f).obj G.hom.pushforwardStructureAlgebra.X, V)
-  exact (IsBaseChange.iff_of_equiv_comm (G.hom.pushforwardSectionsLinearEquiv hU)
-    ((Scheme.Modules.sectionsLinearEquiv (pullbackFunctionAlgebraIso G f) V).trans
-      (((Over.pullback f).obj G).hom.pushforwardSectionsLinearEquiv hV))
-    (LinearMap.ext fun s ↦ pullbackAffineOpensMap_appTop_eq G f hU hV h s)).mp
-    (f.isBaseChange_pullbackSectionsLE_appLE G.hom.pushforwardStructureAlgebra.X hU
-      hV h)
-
-end AffinePair
+end Grassmannian
 
 section AffineOpens
 
@@ -289,7 +166,8 @@ theorem grassmannianι_pullbackGrassmannianHom (k : ℕ) :
     (isBaseChange_pullbackAffineOpensAlgHom G f U.property V.property h) (k := k)
     (G.hom.pushforwardSectionsLinearEquiv U.property)
     (ε.trans (((Over.pullback f).obj G).hom.pushforwardSectionsLinearEquiv V.property))
-    fun s ↦ pullbackAffineOpensMap_appTop_eq G f U.property V.property h s
+    fun s ↦ (pullbackAffineOpensAlgHom_apply G f U.property V.property h _).trans
+      (pullbackAffineOpensMap_appTop_eq G f U.property V.property h s)
   have key' : hs.grassmannianSchemeHom k =
       (schemeIsoOfLinearEquiv k
           (ε.trans (((Over.pullback f).obj G).hom.pushforwardSectionsLinearEquiv V.property))).hom ≫
@@ -383,6 +261,9 @@ private theorem grassmannianι_pullbackGrassmannianHom_eq :
         G.pullbackGrassmannianHom f k =
       pullbackGrassmannianChartHom G k h ≫
         Scheme.Modules.grassmannianι G.hom.pushforwardStructureAlgebra.X k U :=
+  -- reassociate by explicit steps: `simp only [Category.assoc]` makes no progress, as the target
+  -- is not type-correct at implicit transparency (the module structures on the sections of
+  -- `π_* 𝒪_G` from the sheaf of modules and from the sheaf of algebras agree only up to unfolding)
   (grassmannianι_pullbackGrassmannianHom G f h k).trans
     ((Category.assoc _ _ _).trans (congrArg (_ ≫ ·) (Category.assoc _ _ _))).symm
 
@@ -396,6 +277,9 @@ private theorem pullbackGrassmannianChartHom_toSpec :
   let := (f.appLE U.val V.val h).hom.toAlgebra
   let := pullbackAffineOpensAlgebra G f V.property h
   have := isScalarTower_pullbackAffineOpensAlgebra G f V.property h
+  -- each of the three factors lies over the corresponding morphism of spectra; the steps are
+  -- explicit because `rw [Category.assoc]` fails, the target not being type-correct at implicit
+  -- transparency (see `grassmannianι_pullbackGrassmannianHom_eq`)
   exact (Category.assoc _ _ _).trans <|
     (congrArg (_ ≫ ·) ((Category.assoc _ _ _).trans (congrArg (_ ≫ ·)
       ((Iso.inv_comp_eq _).mpr (schemeIsoOfLinearEquiv_hom_toSpec _).symm)))).trans <|
@@ -415,6 +299,8 @@ private theorem pullbackGrassmannianChartHom_schemeIsoOfLinearEquiv_hom :
           (((Over.pullback f).obj G).hom.pushforwardSectionsLinearEquiv V.property)).hom ≫
         (isBaseChange_pullbackAffineOpensAlgHom G f U.property V.property h).grassmannianSchemeHom
           k :=
+  -- cancel `G(k, e_U)⁻¹ ≫ G(k, e_U)` by explicit steps: `simp` makes no progress, the target not
+  -- being type-correct at implicit transparency (see `grassmannianι_pullbackGrassmannianHom_eq`)
   (Category.assoc _ _ _).trans (congrArg (_ ≫ ·) ((Category.assoc _ _ _).trans
     ((congrArg (_ ≫ ·) (Iso.inv_hom_id _)).trans (Category.comp_id _))))
 
@@ -483,6 +369,8 @@ private theorem pullbackGrassmannianPullbackChartMap_grassmannianPullbackChartHo
   refine Limits.pullback.hom_ext ?_ ?_
   · rw [Category.assoc, Category.assoc, Scheme.Hom.grassmannianPullbackChartHom_fst,
       IsBaseChange.grassmannianPullbackHom_fst, Scheme.Hom.grassmannianPullbackChartHom_fst_assoc]
+    -- explicit steps: `rw` with the `_assoc` forms of these lemmas fails, the target not being
+    -- type-correct at implicit transparency (see `grassmannianι_pullbackGrassmannianHom_eq`)
     exact (Category.assoc _ _ _).symm.trans <|
       (congrArg (· ≫ _) (pullbackGrassmannianPullbackChartMap_snd G k h)).trans <|
       (Category.assoc _ _ _).trans <|
@@ -524,16 +412,35 @@ theorem comap_pullbackGrassmannianPullbackHom_grassmannianUniversalIdeal :
       IsBaseChange.comap_grassmannianPullbackHom_schemeUniversalIdeal,
       Scheme.Hom.comap_pullbackFst_grassmannianUniversalIdeal]
 
+/-- The comparison `Z' ⟶ Z` of the universal quotient closed subschemes of
+`G(k, π'_* 𝒪_{G ×_X Y}) ×_Y (G ×_X Y)` and of `G(k, π_* 𝒪_G) ×_X G`, the restriction of
+`CategoryTheory.Over.pullbackGrassmannianPullbackHom`. It exhibits `Z'` as the base change of `Z`
+along `CategoryTheory.Over.pullbackGrassmannianHom`
+(`CategoryTheory.Over.isPullback_pullbackGrassmannianUniversalIdealMap`). -/
+noncomputable def pullbackGrassmannianUniversalIdealMap :
+    (((Over.pullback f).obj G).hom.grassmannianUniversalIdeal k).subscheme ⟶
+      (G.hom.grassmannianUniversalIdeal k).subscheme :=
+  subschemeMap (((Over.pullback f).obj G).hom.grassmannianUniversalIdeal k)
+    (G.hom.grassmannianUniversalIdeal k) (G.pullbackGrassmannianPullbackHom f k)
+    (le_map_iff_comap_le.2
+      (G.comap_pullbackGrassmannianPullbackHom_grassmannianUniversalIdeal f k).le)
+
+/-- `CategoryTheory.Over.pullbackGrassmannianUniversalIdealMap` is the restriction of
+`CategoryTheory.Over.pullbackGrassmannianPullbackHom`. -/
+@[reassoc (attr := simp)]
+theorem pullbackGrassmannianUniversalIdealMap_subschemeι :
+    G.pullbackGrassmannianUniversalIdealMap f k ≫ (G.hom.grassmannianUniversalIdeal k).subschemeι =
+      (((Over.pullback f).obj G).hom.grassmannianUniversalIdeal k).subschemeι ≫
+        G.pullbackGrassmannianPullbackHom f k :=
+  subschemeMap_subschemeι _ _ _ _
+
 /-- **The universal quotient closed subscheme of a base change.** The universal quotient closed
 subscheme of `G(k, π'_* 𝒪_{G ×_X Y}) ×_Y (G ×_X Y)`, as a scheme over `G(k, π'_* 𝒪_{G ×_X Y})`, is
 the base change along `CategoryTheory.Over.pullbackGrassmannianHom` of the universal quotient closed
-subscheme of `G(k, π_* 𝒪_G) ×_X G`, as a scheme over `G(k, π_* 𝒪_G)`. -/
-theorem isPullback_subschemeMap_grassmannianUniversalIdeal :
-    IsPullback
-      (subschemeMap (((Over.pullback f).obj G).hom.grassmannianUniversalIdeal k)
-        (G.hom.grassmannianUniversalIdeal k) (G.pullbackGrassmannianPullbackHom f k)
-        (le_map_iff_comap_le.2
-          (G.comap_pullbackGrassmannianPullbackHom_grassmannianUniversalIdeal f k).le))
+subscheme of `G(k, π_* 𝒪_G) ×_X G`, as a scheme over `G(k, π_* 𝒪_G)`, through
+`CategoryTheory.Over.pullbackGrassmannianUniversalIdealMap`. -/
+theorem isPullback_pullbackGrassmannianUniversalIdealMap :
+    IsPullback (G.pullbackGrassmannianUniversalIdealMap f k)
       ((((Over.pullback f).obj G).hom.grassmannianUniversalIdeal k).subschemeι ≫
         Limits.pullback.fst _ _)
       ((G.hom.grassmannianUniversalIdeal k).subschemeι ≫ Limits.pullback.fst _ _)
