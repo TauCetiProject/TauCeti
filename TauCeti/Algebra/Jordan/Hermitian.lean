@@ -27,6 +27,7 @@ import Mathlib.Analysis.Matrix.Hermitian
 import Mathlib.Analysis.RCLike.Lemmas
 import Mathlib.Data.Fintype.Card
 import Mathlib.LinearAlgebra.Dimension.Finite
+import TauCeti.Algebra.Group.Action.Basic
 import TauCeti.Algebra.Star.Basic
 import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.LinearAlgebra.Matrix.Trace.Positive
@@ -327,13 +328,10 @@ instance instSMulCommClass {R : Type*} [Semiring R] [Star R] [TrivialStar R]
 
 instance instIsScalarTower {R : Type*} [Semiring R] [Star R] [TrivialStar R]
     [Module R K] [StarModule R K] [IsScalarTower R K K] :
-    IsScalarTower R (HermitianMatrix n K) (HermitianMatrix n K) where
-  smul_assoc r A B := by
-    have : SMulCommClass R K K :=
-      ⟨fun s a b ↦ (TauCeti.mul_smul_comm_of_starModule s a b).symm⟩
-    ext i j
-    simp only [smul_eq_mul, val_smul, val_mul, Matrix.smul_mul, ← smul_add,
-      diagonal_mul, Matrix.smul_apply, mul_smul_comm]
+    IsScalarTower R (HermitianMatrix n K) (HermitianMatrix n K) := by
+  have : SMulCommClass R K K :=
+    ⟨fun s a b ↦ (TauCeti.mul_smul_comm_of_starModule s a b).symm⟩
+  exact IsScalarTower.of_commMagma R (HermitianMatrix n K)
 
 end RingStructure
 
