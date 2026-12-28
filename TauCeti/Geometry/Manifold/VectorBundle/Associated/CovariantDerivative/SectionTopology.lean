@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne.WeakWhitney
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Exterior
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Topology
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleDistribution.FrameTopology
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Comp
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.OperatorBasis
 import TauCeti.Geometry.Manifold.VectorBundle.Section.FrameCover
@@ -28,6 +29,8 @@ connection form.
 
 * `TauCeti.AssociatedBundle.continuous_adTensorialOneFormsEquivSection`: descent of tensorial
   one-forms to sections is continuous.
+* `TauCeti.AssociatedBundle.continuous_ofContMDiffSection_adTensorialOneFormsEquivSection`: over a
+  compact base, tensorial one-forms map continuously into every Sobolev space `H^s(T*B ⊗ ad P)`.
 
 ## Implementation notes
 
@@ -152,5 +155,37 @@ theorem continuous_adTensorialOneFormsEquivSection
   rw [Trivialization.frameCoordinates_apply]
   exact hom_trivializationAt_adTensorialOneFormsEquivSection η (hU' y.property).2
     (Module.finBasis ℝ EB i)
+
+section Sobolev
+
+variable {κ : Type*} [Fintype κ]
+  {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {M : Type*} [TopologicalSpace M] [ChartedSpace E M]
+  [IsManifold 𝓘(ℝ, E) ∞ M] [T2Space M] [CompactSpace M]
+  {Q : M → Type*} [TopologicalSpace (TotalSpace G Q)] [∀ x, TopologicalSpace (Q x)]
+  [FiberBundle G Q] [∀ x, MulAction Gᵐᵒᵖ (Q x)] [PrincipalBundle G Q]
+  [ContMDiffFiberBundle ∞ G Q 𝓘(ℝ, E) IG]
+  [ContMDiffVectorBundle ∞ (AdjointModule IG G) (AdjointBundle IG G Q) 𝓘(ℝ, E)]
+  (S : SquareChartPartition κ 𝓘(ℝ, E) ((E →L[ℝ] AdjointModule IG G) →L[ℝ] ℝ)
+    (fun x : M ↦ (TangentSpace 𝓘(ℝ, E) x →L[ℝ] AdjointBundle IG G Q x) →L[ℝ]
+      DensityBundle 𝓘(ℝ, E) M x))
+
+/-- **Smooth tensorial one-forms map continuously into the Sobolev spaces.** Over a compact base
+`M`, the map sending a tensorial one-form on `Q`, with the weak Whitney topology, to the class in
+`H^s(T*M ⊗ ad Q)` of the section of `Hom(TM, ad Q)` it descends to is continuous, for every real
+order `s`. -/
+theorem continuous_ofContMDiffSection_adTensorialOneFormsEquivSection (s : ℝ) :
+    Continuous fun η : adTensorialForms G Q 𝓘(ℝ, E) IG 1 ↦
+      S.ofContMDiffSection s (adTensorialOneFormsEquivSection η) := by
+  let F := E →L[ℝ] AdjointModule IG G
+  let V := fun x : M ↦ TangentSpace 𝓘(ℝ, E) x →L[ℝ] AdjointBundle IG G Q x
+  let e (x : M) := trivializationAt F V x
+  let U (x : M) : Opens M := ⟨(e x).baseSet, (e x).open_baseSet⟩
+  let _ := ContMDiffSection.frameTopology (I := 𝓘(ℝ, E)) (n := ∞) e U fun _ ↦ subset_rfl
+  exact (S.continuous_ofContMDiffSection e U (fun _ ↦ subset_rfl)
+    (fun x ↦ ⟨x, mem_baseSet_trivializationAt F V x⟩) s).comp
+      (continuous_adTensorialOneFormsEquivSection e U fun _ ↦ subset_rfl)
+
+end Sobolev
 
 end TauCeti.AssociatedBundle

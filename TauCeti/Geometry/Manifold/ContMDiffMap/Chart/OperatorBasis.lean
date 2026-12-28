@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.WithSeminorms
+import TauCeti.Geometry.Manifold.Algebra.SmoothFunctions
+import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.CLMApply
 
 /-!
@@ -48,14 +50,9 @@ theorem continuous_manifoldWeakWhitney_of_forall_apply_basis {ι : Type*} [Finit
   refine (continuous_finsetSum Finset.univ fun i _ ↦
     (continuous_clmApplyLinearMap (I := I) (M := M) (n := n) (const (L i))).comp (hg i)).congr
       fun x ↦ ContMDiffMap.ext fun y ↦ ContinuousLinearMap.ext fun v ↦ ?_
-  have hsum : (∑ i, clmApplyLinearMap (const (L i)) (g i x) :
-      C^n⟮I, M; 𝓘(𝕜, F →L[𝕜] G), F →L[𝕜] G⟯) y = ∑ i, L i (g i x y) := by
-    induction (Finset.univ : Finset ι) using Finset.cons_induction with
-    | empty => simp
-    | cons i s hi ih =>
-      rw [Finset.sum_cons, Finset.sum_cons, coe_add, Pi.add_apply, ih, clmApplyLinearMap_apply]
-      rfl
-  calc _ = ∑ i, L i (g i x y) v := by simp only [Function.comp_apply, hsum, sum_apply]
+  calc _ = ∑ i, L i (g i x y) v := by
+        simp only [Function.comp_apply, coe_sum, Finset.sum_apply, clmApplyLinearMap_apply,
+          const_apply, sum_apply]
     _ = ∑ i, b.repr v i • f x y (b i) := by simp [L, h]
     _ = f x y v := by simpa only [map_sum, map_smul] using congrArg (f x y) (b.sum_repr v)
 
