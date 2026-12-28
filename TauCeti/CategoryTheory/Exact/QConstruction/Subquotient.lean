@@ -78,9 +78,8 @@ theorem ofSubquotientPresentation_def (S : SubquotientPresentation M N) :
 @[simp]
 theorem ofSubquotientPresentation_refl :
     ofSubquotientPresentation (.refl M) = 𝟙 (mk (abelian A) M) := by
-  have : IsIso (SubquotientPresentation.refl M).Z.arrow := by
-    rw [SubquotientPresentation.refl_Z]
-    infer_instance
+  have : IsIso (SubquotientPresentation.refl M).Z.arrow :=
+    (Subobject.isIso_arrow_iff_eq_top _).2 SubquotientPresentation.refl_Z
   simp [ofSubquotientPresentation_def]
 
 /-- The presentation of the source of a monomorphism `i` gives the Q-morphism of the inflation
@@ -102,9 +101,8 @@ deflation `p`. -/
 theorem ofSubquotientPresentation_ofEpiTop (p : M ⟶ N) [Epi p] :
     ofSubquotientPresentation (.ofEpiTop p) =
       ofDeflation p ((abelian_isDeflation_iff p).2 inferInstance) := by
-  have : IsIso (SubquotientPresentation.ofEpiTop p).Z.arrow := by
-    rw [SubquotientPresentation.ofEpiTop_Z]
-    infer_instance
+  have : IsIso (SubquotientPresentation.ofEpiTop p).Z.arrow :=
+    (Subobject.isIso_arrow_iff_eq_top _).2 (SubquotientPresentation.ofEpiTop_Z p)
   rw [ofSubquotientPresentation_def, ← homMk_id_right p _ ((abelian A).isInflation_id M),
     homMk_eq_homMk_iff]
   exact ⟨asIso (SubquotientPresentation.ofEpiTop p).Z.arrow, by simp, by simp⟩
@@ -126,13 +124,8 @@ with that of the inverse of `e`. -/
 @[simp]
 theorem ofSubquotientPresentation_mapIso (S : SubquotientPresentation M N) (e : N ≅ N') :
     ofSubquotientPresentation (S.mapIso e) = (ofIso e).inv ≫ ofSubquotientPresentation S := by
-  have he : (ofIso e : mk (abelian A) N ≅ mk (abelian A) N').inv =
-      ofDeflation e.hom ((abelian A).isDeflation_of_isIso _) := by
-    rw [ofIso_inv, ← homMk_id_left ((abelian A).isDeflation_id N'),
-      ← homMk_id_right _ _ ((abelian A).isInflation_id N), homMk_eq_homMk_iff]
-    exact ⟨e.symm, by simp, by simp⟩
-  rw [he, ofSubquotientPresentation_def S, ofDeflation_comp_homMk, ofSubquotientPresentation_def,
-    homMk_eq_homMk_iff]
+  rw [← ofDeflation_hom, ofSubquotientPresentation_def S, ofDeflation_comp_homMk,
+    ofSubquotientPresentation_def, homMk_eq_homMk_iff]
   exact ⟨Subobject.isoOfEq _ _ (S.mapIso_Z e), (S.π_mapIso' e).symm, Subobject.ofLE_arrow _⟩
 
 /-- **The morphisms of the Q-construction of an abelian category.** The Q-morphisms `N ⟶ M` are the
@@ -141,8 +134,7 @@ theorem ofSubquotientPresentation_bijective :
     Function.Bijective (ofSubquotientPresentation (M := M) (N := N)) := by
   refine ⟨fun S S' h ↦ ?_, fun f ↦ ?_⟩
   · obtain ⟨e, hπ, hZ⟩ := homMk_eq_homMk_iff.1 h
-    have hZ' : S.Z = S'.Z := le_antisymm (Subobject.le_of_comm e.hom hZ)
-      (Subobject.le_of_comm e.inv (by rw [← hZ, e.inv_hom_id_assoc]))
+    have hZ' : S.Z = S'.Z := Subobject.eq_of_comm e hZ
     refine SubquotientPresentation.ext hZ' ?_
     rw [← hπ, (cancel_mono S'.Z.arrow).1 (hZ.trans (Subobject.ofLE_arrow hZ'.le).symm)]
   · obtain ⟨L, p, hp, i, hi, rfl⟩ := homMk_surjective f
