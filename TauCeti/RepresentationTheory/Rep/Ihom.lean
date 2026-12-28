@@ -41,9 +41,10 @@ if the first map has a `k`-linear retraction
 the evaluation `M ⊗ Homₖ(M, N) ⟶ N` is additive in the sequence
 (`CategoryTheory.ShortComplex.Exact.rep_comp_ihom_ev_app_add_comp_ihom_ev_app`).
 
-For a group homomorphism `f : G →* H`, an equivariant map `φ : A ⟶ Rep.res f B`,
-and a module `N` with trivial action, precomposition with `φ` gives an equivariant map
-`Res(f)(Homₖ(B, N)) ⟶ Homₖ(A, N)`.
+For a group homomorphism `f : G →* H`, an equivariant map `φ : A ⟶ Rep.res f B` and a
+representation `M` of `H`, precomposition with `φ` gives an equivariant map
+`Res(f)(Homₖ(B, M)) ⟶ Homₖ(A, Res(f)(M))` (`MonoidHom.ihomPrecomp`). For a module `N` with trivial
+action it is a map `Res(f)(Homₖ(B, N)) ⟶ Homₖ(A, N)` (`MonoidHom.ihomTrivialPrecomp`).
 This is the coefficient map on dual representations used in contravariant change of group
 for cohomology. Its underlying linear map sends `ℓ` to `ℓ ∘ φ`.
 
@@ -304,19 +305,40 @@ universe u v w t
 
 variable {k : Type u} [CommRing k] {G : Type v} {H : Type w} [Group G] [Group H]
   (f : G →* H) {A : Rep.{t} k G} {B : Rep.{t} k H}
-  (N : Type t) [AddCommGroup N] [Module k N]
+
+/-- Precomposition with an equivariant map `φ : A ⟶ Res(f)(B)` along `f : G →* H`, as a morphism
+`Res(f)(Homₖ(B, M)) ⟶ Homₖ(A, Res(f)(M))` of `G`-representations, for a representation `M` of
+`H`. -/
+def ihomPrecomp (φ : A ⟶ res f B) (M : Rep.{t} k H) :
+    res f ((Rep.ihom B).obj M) ⟶ (Rep.ihom A).obj (res f M) :=
+  Rep.ofHom ⟨LinearMap.lcomp k M φ.hom.toLinearMap, fun g ↦ by
+    ext (ℓ : B →ₗ[k] M) a
+    -- The internal homs are stored as bundled representations; expose their linear-map
+    -- carriers to express the intertwining identity pointwise.
+    change M.ρ (f g) (ℓ (B.ρ (f g)⁻¹ (φ.hom a))) = M.ρ (f g) (ℓ (φ.hom (A.ρ g⁻¹ a)))
+    simpa using congrArg (fun b ↦ M.ρ (f g) (ℓ b)) (Rep.hom_comm_apply φ g⁻¹ a).symm⟩
+
+/-- `MonoidHom.ihomPrecomp` sends `ℓ` to `ℓ ∘ φ`. -/
+-- Match before simplification changes the presentation of the internal-hom carrier.
+@[simp↓]
+theorem ihomPrecomp_hom_apply (φ : A ⟶ res f B) (M : Rep.{t} k H) (ℓ : B →ₗ[k] M) (a : A) :
+    DFunLike.coe (F := A →ₗ[k] M) ((f.ihomPrecomp φ M).hom ℓ) a = ℓ (φ.hom a) :=
+  (rfl)
+
+/-- Precomposition with a bijective equivariant map is bijective. -/
+theorem ihomPrecomp_bijective {φ : A ⟶ res f B} (hφ : Function.Bijective φ.hom)
+    (M : Rep.{t} k H) : Function.Bijective (f.ihomPrecomp φ M).hom :=
+  (LinearEquiv.congrLeft M k (LinearEquiv.ofBijective φ.hom.toLinearMap hφ).symm).bijective
+
+variable (N : Type t) [AddCommGroup N] [Module k N]
 
 /-- Precomposition with an equivariant map along `f`, as a morphism between the internal hom
-representations. -/
+representations into a module `N` with trivial action: `MonoidHom.ihomPrecomp` for the trivial
+representation, whose restriction is again trivial. -/
 def ihomTrivialPrecomp (φ : A ⟶ res f B) :
     res f ((Rep.ihom B).obj (Rep.trivial k H N)) ⟶
       (Rep.ihom A).obj (Rep.trivial k G N) :=
-  Rep.ofHom ⟨LinearMap.lcomp k N φ.hom.toLinearMap, fun g ↦ by
-    ext (ℓ : B →ₗ[k] N) a
-    -- The internal homs are stored as bundled representations; expose their linear-map
-    -- carriers to express the intertwining identity pointwise.
-    change ℓ (B.ρ (f g)⁻¹ (φ.hom a)) = ℓ (φ.hom (A.ρ g⁻¹ a))
-    simpa using congrArg ℓ (Rep.hom_comm_apply φ g⁻¹ a).symm⟩
+  f.ihomPrecomp φ (Rep.trivial k H N)
 
 /-- The internal-hom map along `f` acts by precomposition. -/
 -- Match before simplification changes the presentation of the internal-hom carrier.

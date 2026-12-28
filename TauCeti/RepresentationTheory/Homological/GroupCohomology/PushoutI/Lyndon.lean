@@ -42,6 +42,8 @@ edge `H` are the images of the factors.
 ## Main definitions
 
 * `Rep.amalgamRes`, `Rep.amalgamDiff`, `Rep.amalgamδ`: the three maps of the sequence.
+* `Rep.amalgamEvalBase`: evaluation at the base edge, from the `M`-valued cochains on the edges of
+  the graph of the amalgam to `M`.
 
 ## Main results
 
@@ -55,6 +57,11 @@ edge `H` are the images of the factors.
   that `H⁰(G, M)` is the kernel of the difference.
 * `Rep.amalgamRes_naturality`, `Rep.amalgamDiff_naturality`, `Rep.amalgamδ_naturality`: naturality
   in `M`.
+* `Rep.amalgamRes_map`, `Rep.amalgamDiff_map`, `Rep.amalgamδ_map`: the three maps are functorial for
+  morphisms of amalgams with compatible coefficient maps.
+* `Rep.amalgamδ_map_amalgamEvalBase`, `Rep.map_amalgamEvalBase_surjective`: every class on `H` is
+  the evaluation at the base edge of a class of `G` with coefficients in the cochains on the edges,
+  and on such an evaluation the connecting map is that of the coefficient sequence of the graph.
 
 ## References
 
@@ -110,7 +117,58 @@ theorem _root_.Rep.amalgamDiff_apply (hj : (j false).comp (φ false) = (j true).
       map (φ true) (Rep.isIntertwiningMap_res_res M hj).toRes n z.2 :=
   (rfl)
 
-/-! ### Naturality of the restrictions -/
+/-! ### Functoriality of the restrictions -/
+
+section Functoriality
+
+variable {G' H' : Type u} {K' : Bool → Type u} [Group G'] [Group H'] [∀ b, Group (K' b)]
+  {φ' : ∀ b, H' →* K' b} {j' : ∀ b, K' b →* G'} {M} {M' : Rep.{u} k G'} {f : G' →* G}
+  {fK : ∀ b, K' b →* K b} {fH : H' →* H}
+
+/-- **`Rep.amalgamRes` is functorial.** Let `f : G' →* G` and `fK b : K' b →* K b` be compatible
+with `j b : K b →* G` and `j' b : K' b →* G'`, let `ψ : Res_f M ⟶ M'` be a coefficient map, and let
+`ψK b` be the same linear map, seen as a coefficient map for `fK b`. Then the restrictions to the
+factors commute with the maps of the pairs `(f, ψ)` and `(fK b, ψK b)`. -/
+theorem _root_.Rep.amalgamRes_map (hjf : ∀ b, (j b).comp (fK b) = f.comp (j' b))
+    (ψ : res f M ⟶ M') (ψK : ∀ b, res (fK b) (res (j b) M) ⟶ res (j' b) M')
+    (hψK : ∀ b, (ψK b).hom.toLinearMap = ψ.hom.toLinearMap) (z : groupCohomology M n) :
+    M'.amalgamRes n j' (map f ψ n z) =
+      (map (fK false) (ψK false) n (M.amalgamRes n j z).1,
+        map (fK true) (ψK true) n (M.amalgamRes n j z).2) := by
+  have h (b : Bool) : map f ψ n ≫ map (j' b) (𝟙 (res (j' b) M')) n =
+      map (j b) (𝟙 (res (j b) M)) n ≫ map (fK b) (ψK b) n := by
+    rw [← map_comp, ← map_comp]
+    exact map_congr (hjf b).symm (hψK b).symm n
+  exact Prod.ext congr(($(h false)).hom z) congr(($(h true)).hom z)
+
+/-- **`Rep.amalgamDiff` is functorial.** Let `fK b : K' b →* K b` and `fH : H' →* H` be compatible
+with `φ b : H →* K b` and `φ' b : H' →* K' b`, and let the coefficient maps `ψK b` and `ψH` have the
+same underlying linear map. Then the difference of the restrictions to `H` commutes with the maps of
+the pairs `(fK b, ψK b)` and `(fH, ψH)`. -/
+theorem _root_.Rep.amalgamDiff_map (hj : (j false).comp (φ false) = (j true).comp (φ true))
+    (hj' : (j' false).comp (φ' false) = (j' true).comp (φ' true))
+    (hφf : ∀ b, (φ b).comp fH = (fK b).comp (φ' b))
+    (ψK : ∀ b, res (fK b) (res (j b) M) ⟶ res (j' b) M')
+    (ψH : res fH (res (φ false) (res (j false) M)) ⟶ res (φ' false) (res (j' false) M'))
+    (hψH : ∀ b, (ψK b).hom.toLinearMap = ψH.hom.toLinearMap)
+    (z : groupCohomology (res (j false) M) n × groupCohomology (res (j true) M) n) :
+    map fH ψH n (M.amalgamDiff n hj z) =
+      M'.amalgamDiff n hj'
+        (map (fK false) (ψK false) n z.1, map (fK true) (ψK true) n z.2) := by
+  have h₀ : map (φ false) (𝟙 (res (φ false) (res (j false) M))) n ≫ map fH ψH n =
+      map (fK false) (ψK false) n ≫ map (φ' false) (𝟙 _) n := by
+    rw [← map_comp, ← map_comp]
+    exact map_congr (hφf false) (hψH false).symm n
+  have h₁ : map (φ true) (Rep.isIntertwiningMap_res_res M hj).toRes n ≫ map fH ψH n =
+      map (fK true) (ψK true) n ≫ map (φ' true) (Rep.isIntertwiningMap_res_res M' hj').toRes n := by
+    rw [← map_comp, ← map_comp]
+    refine map_congr (hφf true) ?_ n
+    ext m
+    simpa using (LinearMap.congr_fun (hψH true) m).symm
+  rw [M.amalgamDiff_apply, M'.amalgamDiff_apply, map_sub]
+  exact congrArg₂ (· - ·) congr(($h₀).hom z.1) congr(($h₁).hom z.2)
+
+end Functoriality
 
 /-- `Rep.amalgamRes` is natural in the representation. -/
 theorem _root_.Rep.amalgamRes_naturality {M' : Rep.{u} k G} (f : M ⟶ M') (z : groupCohomology M n) :
@@ -350,6 +408,94 @@ private def vertexEquiv (hj : ∀ b, Function.Injective (j b)) :
       groupCohomology (res (j false) M) n × groupCohomology (res (j true) M) n :=
   LinearEquiv.ofBijective _ (vertexMap_bijective M n hj)
 
+/-- Evaluation of the `M`-valued cochains on the edges `G ⧸ c.range` of the graph of an amalgam at
+the base edge, `ℓ ↦ ℓ [H]`, as a morphism of representations of `H`. -/
+def _root_.Rep.amalgamEvalBase :
+    res ((j false).comp (φ false)) ((Rep.ihom (Rep.ofMulAction k G (G ⧸ c.range))).obj M) ⟶
+      res (φ false) (res (j false) M) :=
+  (resFunctor (toStab ((j false).comp (φ false)) (stabilizer_edgeRep hjc PUnit.unit))).map
+    (stabilizerEvalHom (edgeRep c PUnit.unit) M)
+
+theorem _root_.Rep.amalgamEvalBase_hom_apply (ℓ : MonoidAlgebra k (G ⧸ c.range) →ₗ[k] M) :
+    (M.amalgamEvalBase hjc).hom ℓ = ℓ (MonoidAlgebra.single ((1 : G) : G ⧸ c.range) 1) :=
+  stabilizerEvalHom_hom_apply (edgeRep c PUnit.unit) M ℓ
+
+/-- Evaluation at the base edge is natural in the representation. -/
+theorem _root_.Rep.amalgamEvalBase_hom_ihom_map {M' : Rep.{u} k G} (ψ : M ⟶ M')
+    (ℓ : MonoidAlgebra k (G ⧸ c.range) →ₗ[k] M) :
+    (M'.amalgamEvalBase hjc).hom (((Rep.ihom (Rep.ofMulAction k G (G ⧸ c.range))).map ψ).hom ℓ) =
+      ψ.hom ((M.amalgamEvalBase hjc).hom ℓ) := by
+  refine (M'.amalgamEvalBase_hom_apply hjc _).trans ?_
+  refine (LinearMap.congr_fun
+    (Rep.ihom_map_hom_apply (Rep.ofMulAction k G (G ⧸ c.range)) ψ ℓ) _).trans ?_
+  exact congrArg ψ.hom (M.amalgamEvalBase_hom_apply hjc ℓ).symm
+
+section Pullback
+
+variable {G' H' : Type u} {K' : Bool → Type u} [Group G'] [Group H'] [∀ b, Group (K' b)]
+  {φ' : ∀ b, H' →* K' b} {j' : ∀ b, K' b →* G'} {c' : H' →* G'}
+  (hjc' : ∀ b, (j' b).comp (φ' b) = c') {f : G' →* G} (a : (G' ⧸ c'.range) →ₑ[f] G ⧸ c.range)
+
+/-- Evaluation at the base edge is compatible with pullback along a map of edges that is equivariant
+along `f : G' →* G` and preserves the base edges. -/
+theorem _root_.Rep.amalgamEvalBase_hom_ihomPrecomp
+    (ha : a ((1 : G') : G' ⧸ c'.range) = ((1 : G) : G ⧸ c.range))
+    (ℓ : MonoidAlgebra k (G ⧸ c.range) →ₗ[k] M) :
+    ((res f M).amalgamEvalBase hjc').hom ((f.ihomPrecomp a.toRepRes M).hom ℓ) =
+      (M.amalgamEvalBase hjc).hom ℓ :=
+  ((res f M).amalgamEvalBase_hom_apply hjc' _).trans <|
+    (f.ihomPrecomp_hom_apply a.toRepRes M ℓ _).trans <|
+      (congrArg ℓ ((a.toRepRes_hom_single _ 1).trans
+        (congrArg (fun x ↦ MonoidAlgebra.single x 1) ha))).trans
+          (M.amalgamEvalBase_hom_apply hjc ℓ).symm
+
+private theorem map_comp_map_amalgamEvalBase {M' : Rep.{u} k G'} {fH : H' →* H}
+    (hcf : c.comp fH = f.comp c')
+    (ha : a ((1 : G') : G' ⧸ c'.range) = ((1 : G) : G ⧸ c.range)) (ψ : res f M ⟶ M')
+    (ψH : res fH (res (φ false) (res (j false) M)) ⟶ res (φ' false) (res (j' false) M'))
+    (hψH : ψH.hom.toLinearMap = ψ.hom.toLinearMap) :
+    map f (f.ihomPrecomp a.toRepRes M ≫
+        (Rep.ihom (Rep.ofMulAction k G' (G' ⧸ c'.range))).map ψ) n ≫
+        map ((j' false).comp (φ' false)) (M'.amalgamEvalBase hjc') n =
+      map ((j false).comp (φ false)) (M.amalgamEvalBase hjc) n ≫ map fH ψH n := by
+  have hf : f.comp ((j' false).comp (φ' false)) = ((j false).comp (φ false)).comp fH := by
+    rw [hjc, hjc', hcf]
+  have hℓ (ℓ : MonoidAlgebra k (G ⧸ c.range) →ₗ[k] M) :
+      (M'.amalgamEvalBase hjc').hom (((Rep.ihom (Rep.ofMulAction k G' (G' ⧸ c'.range))).map ψ).hom
+        ((f.ihomPrecomp a.toRepRes M).hom ℓ)) = ψH.hom ((M.amalgamEvalBase hjc).hom ℓ) :=
+    ((res f M).amalgamEvalBase_hom_ihom_map hjc' ψ _).trans <|
+      (congrArg ψ.hom (M.amalgamEvalBase_hom_ihomPrecomp hjc hjc' a ha ℓ)).trans
+        (LinearMap.congr_fun hψH _).symm
+  rw [← map_comp, ← map_comp]
+  exact map_congr hf (LinearMap.ext hℓ) n
+
+end Pullback
+
+private theorem map_stabilizerEvalHom_comp_stabRes :
+    map (stabilizer G (edgeRep c PUnit.unit)).subtype
+        (stabilizerEvalHom (edgeRep c PUnit.unit) M) n ≫
+      stabRes M n ((j false).comp (φ false)) (stabilizer_edgeRep hjc PUnit.unit) =
+        map ((j false).comp (φ false)) (M.amalgamEvalBase hjc) n := by
+  refine (map_comp (A := (Rep.ihom (Rep.ofMulAction k G (G ⧸ c.range))).obj M)
+    (B := res (stabilizer G (edgeRep c PUnit.unit)).subtype M)
+    (C := res ((j false).comp (φ false)) M) (stabilizer G (edgeRep c PUnit.unit)).subtype
+    (toStab ((j false).comp (φ false)) (stabilizer_edgeRep hjc PUnit.unit))
+    (stabilizerEvalHom (edgeRep c PUnit.unit) M) (𝟙 _) n).symm.trans ?_
+  -- `stabRes` has the identity as its coefficient map, so both sides have the linear map of the
+  -- evaluation at the base edge.
+  refine map_congr (subtype_comp_toStab _) ?_ n
+  rfl
+
+/-- Shapiro's lemma for the edges, followed by the pullback from the stabilizer of the base edge to
+`H`, is the map induced by the evaluation at the base edge. -/
+private theorem edgeMap_groupCohomologyIhomOfMulActionEquiv
+    (w : groupCohomology ((Rep.ihom (Rep.ofMulAction k G (G ⧸ c.range))).obj M) n) :
+    edgeMap M n hjc (M.groupCohomologyIhomOfMulActionEquiv (edgeRep_bijective (c := c)) n w) =
+      map ((j false).comp (φ false)) (M.amalgamEvalBase hjc) n w :=
+  (congrArg (stabRes M n ((j false).comp (φ false)) (stabilizer_edgeRep hjc PUnit.unit))
+    (M.groupCohomologyIhomOfMulActionEquiv_apply (edgeRep_bijective (c := c)) n w
+      PUnit.unit)).trans congr(($(map_stabilizerEvalHom_comp_stabRes M n hjc)).hom w)
+
 end Transport
 
 section Sequence
@@ -401,6 +547,76 @@ theorem _root_.Rep.amalgamδ_naturality {M' : Rep.{u} k G} (f : M ⟶ M')
   refine (congrArg _ (congrArg _ (LinearEquiv.symm_apply_apply _ z))).trans ?_
   refine (M.treeδ_naturality n _ _ f z).trans (congrArg (M'.treeδ n _ _) ?_)
   exact (LinearEquiv.eq_symm_apply _).2 (edgeMap_naturality M n hjc f z).symm
+
+/-- The connecting map of an amalgam, on the evaluation at the base edge of a class `w` of `G` with
+coefficients in the cochains on the edges, is the connecting map of the coefficient sequence
+`0 ⟶ M ⟶ Homₖ(k[V], M) ⟶ Homₖ(k[E], M) ⟶ 0` of the graph of the amalgam. Every class on `H` is
+such an evaluation, by `Rep.map_amalgamEvalBase_surjective`. -/
+theorem _root_.Rep.amalgamδ_map_amalgamEvalBase
+    (w : groupCohomology ((Rep.ihom (Rep.ofMulAction k G (G ⧸ c.range))).obj M) n) :
+    M.amalgamδ n hφ h (map ((j false).comp (φ false)) (M.amalgamEvalBase hjc) n w) =
+      δ (graphCoefficientSequence_shortExact k
+        (graphChainSequence_amalgamEndpoint_shortExact hjc k h) M) n (n + 1) rfl w := by
+  refine (congrArg (M.treeδ n _ _) ((LinearEquiv.symm_apply_eq _).2
+    (edgeMap_groupCohomologyIhomOfMulActionEquiv M n hjc w).symm)).trans ?_
+  exact (M.treeδ_apply n _ _ _).trans (congrArg _ (LinearEquiv.symm_apply_apply _ w))
+
+omit hφ h in
+/-- Every class on `H` is the evaluation at the base edge of a class of `G` with coefficients in
+the cochains on the edges: Shapiro's lemma for the transitive action on the edges. -/
+theorem _root_.Rep.map_amalgamEvalBase_surjective (hc : Function.Injective c) : Function.Surjective
+    (map ((j false).comp (φ false)) (M.amalgamEvalBase hjc) n) := fun z ↦ by
+  obtain ⟨w, hw⟩ := ((M.groupCohomologyIhomOfMulActionEquiv (edgeRep_bijective (c := c)) n).trans
+    (edgeEquiv M n hjc hc)).surjective z
+  exact ⟨w, (edgeMap_groupCohomologyIhomOfMulActionEquiv M n hjc w).symm.trans hw⟩
+
+section Functoriality
+
+variable {G' H' : Type u} {K' : Bool → Type u} [Group G'] [Group H'] [∀ b, Group (K' b)]
+  {φ' : ∀ b, H' →* K' b} {j' : ∀ b, K' b →* G'} {c' : H' →* G'}
+  {hjc' : ∀ b, (j' b).comp (φ' b) = c'} (hφ' : ∀ b, Function.Injective (φ' b))
+  (h' : Function.Bijective (PushoutI.lift j' c' hjc')) {M} {M' : Rep.{u} k G'} {f : G' →* G}
+  {fK : ∀ b, K' b →* K b} {fH : H' →* H}
+
+/-- **The connecting map `Rep.amalgamδ` is functorial.** Let `f : G' →* G`, `fK b : K' b →* K b` and
+`fH : H' →* H` form a morphism of amalgams, let `ψ : Res_f M ⟶ M'` be a coefficient map and let `ψH`
+be the same linear map, seen as a coefficient map for `fH`. Then the connecting maps commute with
+the maps of the pairs `(fH, ψH)` and `(f, ψ)`. -/
+theorem _root_.Rep.amalgamδ_map (hjf : ∀ b, (j b).comp (fK b) = f.comp (j' b))
+    (hcf : c.comp fH = f.comp c') (ψ : res f M ⟶ M')
+    (ψH : res fH (res (φ false) (res (j false) M)) ⟶ res (φ' false) (res (j' false) M'))
+    (hψH : ψH.hom.toLinearMap = ψ.hom.toLinearMap)
+    (z : groupCohomology (res (φ false) (res (j false) M)) n) :
+    map f ψ (n + 1) (M.amalgamδ n hφ h z) = M'.amalgamδ n hφ' h' (map fH ψH n z) := by
+  obtain ⟨w, rfl⟩ := M.map_amalgamEvalBase_surjective (hjc := hjc) n
+    (PushoutI.base_injective_of_injective_lift hφ h.injective) z
+  -- The morphism of trees, and the morphism of coefficient sequences that it and `ψ` induce.
+  let a : (G' ⧸ c'.range) →ₑ[f] G ⧸ c.range := c.range.quotientMapₑ f <| by
+    rintro _ ⟨x, rfl⟩
+    exact ⟨fH x, DFunLike.congr_fun hcf x⟩
+  have hab (b : Bool) (e : G' ⧸ c'.range) :
+      amalgamEndpoint hjc b (a e) = amalgamVertexMap f hjf (amalgamEndpoint hjc' b e) := by
+    induction e using QuotientGroup.induction_on with | H g => simp [a]
+  let Φ := graphCoefficientSequenceRes f a (amalgamVertexMap f hjf) (hab true) (hab false) M ≫
+    graphCoefficientSequenceMap k _ _ ψ
+  have hτ₁ : Φ.τ₁ = ψ := (congrArg₂ (· ≫ ·) (graphCoefficientSequenceRes_τ₁ ..)
+    (graphCoefficientSequenceMap_τ₁ ..)).trans (Category.id_comp ψ)
+  have hτ₃ : Φ.τ₃ = f.ihomPrecomp a.toRepRes M ≫
+      (Rep.ihom (Rep.ofMulAction k G' (G' ⧸ c'.range))).map ψ :=
+    congrArg₂ (· ≫ ·) (graphCoefficientSequenceRes_τ₃ ..) (graphCoefficientSequenceMap_τ₃ ..)
+  have hev := map_comp_map_amalgamEvalBase M n hjc hjc' a hcf (by simp [a]) ψ ψH hψH
+  have hδ := δ_naturality f
+    (graphCoefficientSequence_shortExact k
+      (graphChainSequence_amalgamEndpoint_shortExact hjc k h) M)
+    (graphCoefficientSequence_shortExact k
+      (graphChainSequence_amalgamEndpoint_shortExact hjc' k h') M') Φ n (n + 1) rfl
+  rw [hτ₁, hτ₃] at hδ
+  rw [M.amalgamδ_map_amalgamEvalBase]
+  refine Eq.trans ?_ (congrArg (M'.amalgamδ n hφ' h') congr(($hev).hom w))
+  refine Eq.trans ?_ (M'.amalgamδ_map_amalgamEvalBase n hφ' h' _).symm
+  exact congr(($hδ).hom w)
+
+end Functoriality
 
 /-- **The Lyndon sequence is exact at the factors.** A pair of classes on the two factors comes from
 `Hⁿ(G, M)` exactly when its two restrictions to `H` agree. -/

@@ -20,6 +20,8 @@ computes the effect of a change of base point between two coset spaces.
 
 * `Subgroup.quotientLift`: the equivariant map `G ⧸ H →[G] S` sending the coset of `x` to `x • s`,
   for a point `s` fixed by `H`.
+* `Subgroup.quotientMapₑ`: the map `G' ⧸ H' → G ⧸ H` induced by a homomorphism `f : G' →* G` with
+  `f H' ≤ H`, as a map equivariant along `f`.
 * `Subgroup.quotientHomEquivFixedPoints`: evaluation at the base coset is a bijection between
   `G ⧸ H →[G] S` and the fixed points of `H` in `S`.
 
@@ -64,6 +66,26 @@ variable {H} {s : S} {hs : s ∈ MulAction.fixedPoints H S}
 @[simp]
 theorem quotientLift_mk (x : G) : H.quotientLift s hs (QuotientGroup.mk x) = x • s :=
   (rfl)
+
+/-- The map `G' ⧸ H' → G ⧸ H` of coset spaces induced by a homomorphism `f : G' →* G` that sends
+`H'` into `H`. It is equivariant along `f`. -/
+def quotientMapₑ {G' : Type*} [Group G'] {H' : Subgroup G'} (f : G' →* G) (h : H' ≤ H.comap f) :
+    G' ⧸ H' →ₑ[f] G ⧸ H where
+  toFun := Quotient.map' f fun a b hab ↦ QuotientGroup.leftRel_apply.2 <| by
+    simpa using h (QuotientGroup.leftRel_apply.1 hab)
+  map_smul' g q := Quotient.inductionOn q fun x ↦ congrArg _ (map_mul f g x)
+
+@[simp]
+theorem quotientMapₑ_mk {G' : Type*} [Group G'] {H' : Subgroup G'} (f : G' →* G)
+    (h : H' ≤ H.comap f) (x : G') : H.quotientMapₑ f h (x : G' ⧸ H') = (f x : G ⧸ H) :=
+  (rfl)
+
+/-- The induced map of coset spaces is injective when `H'` is the whole preimage of `H`. -/
+theorem quotientMapₑ_injective {G' : Type*} [Group G'] {H' : Subgroup G'} {f : G' →* G}
+    (h : H' = H.comap f) : Function.Injective (H.quotientMapₑ f h.le) := by
+  subst h
+  refine Quotient.ind₂ fun x y hxy ↦ QuotientGroup.eq.2 ?_
+  simpa using QuotientGroup.eq.1 hxy
 
 /-- Two equivariant maps out of `G ⧸ H` are equal if they agree at the base coset. -/
 @[ext high]

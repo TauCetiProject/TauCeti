@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Algebra.Group.Action.Sigma
 public import Mathlib.GroupTheory.PushoutI
+public import TauCeti.GroupTheory.GroupAction.Quotient.Hom
 public import TauCeti.RepresentationTheory.Rep.Permutation.Graph
-import TauCeti.GroupTheory.GroupAction.Quotient.Hom
 import TauCeti.GroupTheory.PushoutI.Basic
 
 /-!
@@ -31,6 +31,7 @@ invariant under the two factors (`Monoid.PushoutI.exists_sub_eq_of_injective_lif
 ## Main definitions
 
 * `TauCeti.amalgamEndpoint`: the two endpoint maps of the graph of an amalgam.
+* `TauCeti.amalgamVertexMap`: the map of vertices induced by a morphism of amalgams.
 
 ## Main results
 
@@ -69,6 +70,25 @@ theorem amalgamEndpoint_mk (b : Bool) (g : G) :
     amalgamEndpoint hjc b (g : G ⧸ c.range) = ⟨b, (g : G ⧸ (j b).range)⟩ :=
   (Subgroup.quotientLift_mk g).trans <|
     congrArg (Sigma.mk b) (congrArg _ (mul_one g) : ((g * 1 : G) : G ⧸ (j b).range) = g)
+
+/-- The map `G'/K' false ⊔ G'/K' true → G/K false ⊔ G/K true` between the vertices of the graphs of
+two amalgams that is induced by homomorphisms `f : G' →* G` and `fK b : K' b →* K b` compatible with
+the maps `j b : K b →* G` and `j' b : K' b →* G'`. It is equivariant along `f`. -/
+def amalgamVertexMap {G' : Type*} [Group G'] {K' : Bool → Type*} [∀ b, Group (K' b)]
+    {j' : ∀ b, K' b →* G'} (f : G' →* G) {fK : ∀ b, K' b →* K b}
+    (hjf : ∀ b, (j b).comp (fK b) = f.comp (j' b)) :
+    (Σ b, G' ⧸ (j' b).range) →ₑ[f] Σ b, G ⧸ (j b).range where
+  toFun := Sigma.map id fun b ↦ (j b).range.quotientMapₑ f <| by
+    rintro _ ⟨x, rfl⟩
+    exact ⟨fK b x, DFunLike.congr_fun (hjf b) x⟩
+  map_smul' g x := congrArg (Sigma.mk x.1) (map_smulₛₗ _ g x.2)
+
+@[simp]
+theorem amalgamVertexMap_mk {G' : Type*} [Group G'] {K' : Bool → Type*} [∀ b, Group (K' b)]
+    {j' : ∀ b, K' b →* G'} (f : G' →* G) {fK : ∀ b, K' b →* K b}
+    (hjf : ∀ b, (j b).comp (fK b) = f.comp (j' b)) (b : Bool) (g : G') :
+    amalgamVertexMap f hjf ⟨b, (g : G' ⧸ (j' b).range)⟩ = ⟨b, (f g : G ⧸ (j b).range)⟩ :=
+  congrArg (Sigma.mk b) (Subgroup.quotientMapₑ_mk f _ g)
 
 end Endpoint
 
