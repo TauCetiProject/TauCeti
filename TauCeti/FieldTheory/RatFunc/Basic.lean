@@ -6,14 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.RatFunc.AsPolynomial
+import Mathlib.RingTheory.Localization.Algebra
+import TauCeti.RingTheory.Localization.FractionRing
 
 /-!
-# Elementary nonvanishing in the rational function field
+# Elementary facts about the rational function field
 
 This file records, for an integral domain `K`, that `X - a` and the radicands
 `c X ^ a (X - 1) ^ b` with `c ≠ 0` are nonzero elements of `K(X)`, independently of the place
 theory of `K(X)`, and that a linear polynomial `c X + d` in `K(X)` vanishes exactly when both
-coefficients do. It also packages a nonzero polynomial over `K` as a unit of `K(X)`.
+coefficients do. It also packages a nonzero polynomial over `K` as a unit of `K(X)`, and shows that
+`K(X)` is the fraction field of `R[X]` when `K` is the fraction field of `R`.
 
 ## Main results
 
@@ -36,6 +39,8 @@ coefficients do. It also packages a nonzero polynomial over `K` as a unit of `K(
   `1 - X/u` is nonzero for every `u : K`.
 * `TauCeti.RatFunc.isUnit_X_zpow_sub_X_zpow_neg`: `X ^ j - X ^ (-j)` is a unit of `K(X)` for
   `j > 0`.
+* `TauCeti.isFractionRing_polynomial_ratFunc`: if `K` is a fraction field of `R`, then `K(X)` is a
+  fraction field of `R[X]`.
 -/
 
 public section
@@ -154,3 +159,20 @@ theorem isUnit_X_zpow_sub_X_zpow_neg {j : ℕ} (hj : 0 < j) :
   omega
 
 end TauCeti.RatFunc
+
+namespace TauCeti
+
+open scoped Polynomial
+
+attribute [local instance] Polynomial.algebra in
+/-- If `K` is a fraction field of `R`, then `K(X)` is a fraction field of `R[X]`. -/
+theorem isFractionRing_polynomial_ratFunc (R K : Type*) [CommRing R] [Field K] [Algebra R K]
+    [IsFractionRing R K] : IsFractionRing R[X] (RatFunc K) := by
+  have := (IsFractionRing.injective R K).isDomain (algebraMap R K)
+  -- `K[X]` is the localization of `R[X]` at the nonzero constants.
+  have := Polynomial.isLocalization (nonZeroDivisors R) K
+  exact TauCeti.IsFractionRing.of_isLocalization_of_isFractionRing
+    ((nonZeroDivisors R).map Polynomial.C) K[X] _
+    (map_le_nonZeroDivisors_of_injective Polynomial.C Polynomial.C_injective le_rfl)
+
+end TauCeti

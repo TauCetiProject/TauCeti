@@ -11,7 +11,7 @@ import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.RingTheory.Derivation.Basic
 import TauCeti.RingTheory.Derivation.LogDeriv
 import TauCeti.RingTheory.Derivation.PCurvature.RankOne
-import TauCeti.RingTheory.Kaehler.DeRham.LieDerivative
+import TauCeti.RingTheory.Kaehler.DeRham.LieDerivative.Basic
 
 /-!
 # Logarithmic forms of degree one

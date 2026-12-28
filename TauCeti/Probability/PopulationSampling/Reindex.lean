@@ -29,6 +29,10 @@ entries rather than their ordering:
   population along a uniform permutation as `sampleWithoutReplacement`.
 * `sampleWithReplacement_sampleWithoutReplacement_self`: uniformly reordering a random finite
   population preserves subsequent sampling with replacement.
+* `integral_eval_sampleWithoutReplacement` and `integral_sum_sampleWithoutReplacement` compute
+  the means of a draw and the sample sum for a feasible sample in a real Banach space with
+  measurable singletons. A uniform permutation sends each fixed index to a uniform index
+  (`map_smul_uniformOn_univ`).
 -/
 
 public section
@@ -92,5 +96,37 @@ theorem sampleWithReplacement_sampleWithoutReplacement_self {ι κ : Type*}
     simp [e]
   rw [samplePopulation_eq_bind_population, Measure.bind_congr_right hmap, Measure.bind_const]
   simp
+
+open Finset
+
+variable {ι κ : Type*} [Fintype κ] [MeasurableSpace κ] [MeasurableSingletonClass κ]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  [MeasurableSpace E] [MeasurableSingletonClass E]
+
+/-- If the sample index type `ι` embeds in the population index type `κ`, each draw without
+replacement has the population mean. -/
+theorem integral_eval_sampleWithoutReplacement (x : κ → E) (e : ι ↪ κ) (i : ι) :
+    (∫ y, y i ∂sampleWithoutReplacement (ι := ι) (Measure.dirac x)) =
+      (Fintype.card κ : ℝ)⁻¹ • ∑ k, x k := by
+  classical
+  have : Finite ι := Finite.of_injective e e.injective
+  let _ : MeasurableSpace (Equiv.Perm κ) := ⊤
+  have : MeasurableSingletonClass (Equiv.Perm κ) := ⟨fun _ ↦ trivial⟩
+  calc
+    _ = ∫ k, x k ∂uniformOn (Set.univ : Set κ) := by
+      rw [← map_readPopulation_comp_uniformOn_perm x e,
+        ← map_smul_uniformOn_univ (G := Equiv.Perm κ) (e i)]
+      simp only [← coe_univ, integral_map_uniformOn_finset, Equiv.Perm.smul_def]
+    _ = _ := integral_uniformOn_univ x
+
+/-- If the sample index type `ι` embeds in the population index type `κ`, the mean of the
+sample sum without replacement is the sample size times the population mean. This includes
+the empty sample and the empty population. -/
+theorem integral_sum_sampleWithoutReplacement [Fintype ι] (x : κ → E) (e : ι ↪ κ) :
+    (∫ y, ∑ i, y i ∂sampleWithoutReplacement (ι := ι) (Measure.dirac x)) =
+      ((Fintype.card ι : ℝ) / Fintype.card κ) • ∑ k, x k := by
+  rw [integral_finsetSum _ fun i _ ↦ by simp]
+  simp only [integral_eval_sampleWithoutReplacement x e, sum_const, card_univ, div_eq_mul_inv,
+    mul_smul, Nat.cast_smul_eq_nsmul]
 
 end TauCeti.Probability

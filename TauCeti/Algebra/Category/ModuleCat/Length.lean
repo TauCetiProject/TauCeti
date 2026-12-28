@@ -24,7 +24,7 @@ statements about lengths of objects of abelian categories, such as the Harada–
 * `ModuleCat.length_eq`: `CategoryTheory.length M = Module.length A M`.
 * `ModuleCat.length_eq_finrank`: over a division ring, the length of a finite-dimensional space is
   its dimension.
-* `ModuleCat.length_ne_top`: a finite-dimensional space has finite length.
+* `ModuleCat.length_ne_top`: an Artinian and Noetherian module has finite length.
 
 ## Implementation notes
 
@@ -57,8 +57,10 @@ dimension. -/
 theorem ModuleCat.length_eq_finrank : length M = Module.finrank K M := by
   rw [length_eq, Module.length_eq_finrank]
 
-/-- A finite-dimensional vector space has finite length as an object of `ModuleCat K`. -/
-theorem ModuleCat.length_ne_top : length M ≠ ⊤ :=
-  length_eq_finrank M ▸ ENat.natCast_ne_top _
-
 end DivisionRing
+
+/-- An Artinian and Noetherian module has finite length in `ModuleCat A`. -/
+theorem ModuleCat.length_ne_top {A : Type u} [Ring A] (M : ModuleCat.{v} A)
+    [IsArtinian A M] [IsNoetherian A M] : length M ≠ ⊤ := by
+  rw [length_eq]
+  exact Module.length_ne_top

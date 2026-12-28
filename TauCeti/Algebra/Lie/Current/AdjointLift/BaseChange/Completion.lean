@@ -366,6 +366,17 @@ theorem baseChangeLoopCompletedEnvelopingRingAut_apply
       baseChangeLoopCompletedEnvelopingAut S hΦ hΦs a g z :=
   (rfl)
 
+/-- For `S = R`, loops over `R` act on `R ⊗[R] Û` through the second factor. -/
+theorem baseChangeLoopCompletedEnvelopingRingAut_self_tmul
+    (g : Derivation.adjointFormStabilizer R⸨X⸩ Φ) (s : R) (x : Û) :
+    baseChangeLoopCompletedEnvelopingRingAut R hΦ hΦs a g (s ⊗ₜ x) =
+      s ⊗ₜ (loopMaurerCartanAction R H Φ).completedEnvelopingAut hΦ hΦs a g x := by
+  have h : HahnSeries.mapAlgHom (Algebra.ofId R R) = AlgHom.id R R⸨X⸩ := by
+    rw [Algebra.ofId_self, HahnSeries.mapAlgHom_id]
+  rw [baseChangeLoopCompletedEnvelopingRingAut_apply,
+    ← baseChangeLoopCompletedEnvelopingAut_adjointFormStabilizerMap_tmul, h,
+    Derivation.adjointFormStabilizerMap_id, MonoidHom.id_apply]
+
 /-- The inverse of the automorphism given by a loop is the action of the inverse loop. -/
 @[simp]
 theorem baseChangeLoopCompletedEnvelopingRingAut_symm_apply

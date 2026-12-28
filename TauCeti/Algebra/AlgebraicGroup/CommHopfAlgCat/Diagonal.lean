@@ -53,11 +53,20 @@ the diagonal `G → G^I`. -/
 noncomputable def diagonalHom : tensorPower R H I ⟶ D :=
   iteratedTensorProductDesc R _ fun _ ↦ p
 
+/-- The restriction to the diagonal is the map out of the power given by the constant family `p`. -/
+theorem diagonalHom_def : diagonalHom p I = iteratedTensorProductDesc R _ fun _ ↦ p :=
+  (rfl)
+
 /-- On the functions of one coordinate, the restriction to the diagonal is `p`. -/
 @[reassoc (attr := simp)]
 theorem includeFactor_diagonalHom (i : I) :
     includeFactor R (fun _ : I ↦ H) i ≫ diagonalHom p I = p :=
   includeFactor_iteratedTensorProductDesc R _ _ i
+
+/-- On elements, the restriction to the diagonal is `p` on each factor. -/
+theorem diagonalHom_includeFactor_apply (i : I) (x : H) :
+    (diagonalHom p I).hom ((includeFactor R (fun _ : I ↦ H) i).hom x) = p.hom x :=
+  iteratedTensorProductDesc_includeFactor_apply R (fun _ ↦ H) (fun _ ↦ p) i x
 
 /-- The pullback of functions along `G^J → G^I` does not change the restriction to the diagonal. -/
 @[reassoc (attr := simp)]

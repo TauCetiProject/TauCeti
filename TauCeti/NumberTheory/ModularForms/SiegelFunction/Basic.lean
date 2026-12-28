@@ -55,6 +55,8 @@ up to roots of unity.
   on the upper half-plane when a coordinate of `r` is `1/2`.
 * `TauCeti.ModularForm.siegelFunction_add_intCast`: for `s ∈ ℤ²`,
   `g_{r + s} = (-1)^{s₁ s₂ + s₁ + s₂} e^{-π i (s₁ r₂ - s₂ r₁)} g_r`.
+* `TauCeti.ModularForm.siegelFunction_eq_zero_iff`: on the upper half-plane, `g_r` has a zero
+  exactly when `r ∈ ℤ²`.
 * `TauCeti.ModularForm.siegelFunction_apply_add_one`:
   `g_r(τ + 1) = e^{π i / 6} g_{(r₁, r₁ + r₂)}(τ)`, the transformation under the translation
   `T = [[1, 1], [0, 1]]` acting on the row vector `r` on the right.
@@ -346,6 +348,16 @@ theorem siegelFunction_add_intCast (r : Fin 2 → ℝ) (s : Fin 2 → ℤ) {τ :
     ring
   rw [hpow]
   linear_combination ((-1) ^ s 0 * (-1) ^ s 1 * siegelFunction r τ) * hexp
+
+/-- **The zeros of the Siegel functions**: `g_r` vanishes at a given point of the upper half-plane
+exactly when `r ∈ ℤ²`, and it is then identically zero there. -/
+theorem siegelFunction_eq_zero_iff {r : Fin 2 → ℝ} {τ : ℂ} (hτ : 0 < τ.im) :
+    siegelFunction r τ = 0 ↔ ∃ s : Fin 2 → ℤ, r = fun i ↦ (s i : ℝ) := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · by_contra! hr
+    exact siegelFunction_ne_zero hr hτ h
+  · rintro ⟨s, rfl⟩
+    simpa using siegelFunction_add_intCast 0 s hτ
 
 /-- **The translation `τ ↦ τ + 1`**: `g_r(τ + 1) = e^{π i / 6} g_{r T}(τ)`, where
 `r T = (r₁, r₁ + r₂)` is the row vector `r` multiplied on the right by `T = [[1, 1], [0, 1]]`. -/

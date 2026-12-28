@@ -42,6 +42,9 @@ result needs the algebraicity hypothesis. It is the step used in the tower law f
 * `IntermediateField.extendScalars_sup_right_eq_adjoin`: `D(A)` is `A ⊔ D` viewed over `D`.
 * `IntermediateField.relfinrank_sup_le_finrank`: `[C(M) : C] ≤ [M : K]` for any intermediate
   field `C` and finite `M`.
+* `IntermediateField.relfinrank_restrictScalars`: `[F : E]` as a relative degree over `K`.
+* `IntermediateField.finrank_adjoin_insert`: the tower law
+  `[K(S, b) : K] = [K(S) : K] [K(S)(b) : K(S)]`.
 * `IntermediateField.relfinrank_sup_le_of_le`: if `A ≤ B` with `[B : A]` finite, then
   `[B(M) : B] ≤ [A(M) : A]`.
 * `IntermediateField.exists_finrank_sup_eq_mul_finrank`: along a nested sequence `Eₙ`, eventually
@@ -115,6 +118,28 @@ theorem relfinrank_sup_le_finrank (C M : IntermediateField K L) [FiniteDimension
   rw [sup_comm, relfinrank_eq_finrank_of_le le_sup_right, extendScalars_sup_right_eq_adjoin]
   exact Cardinal.toNat_le_toNat (adjoin_rank_le_of_isAlgebraic_right C M)
     (Module.rank_lt_aleph0 K M)
+
+/-- For an intermediate field `F` of `L` over `E`, the degree of `F` over `E` computed in the
+lattice of intermediate fields of `L / K` is `[F : E]`. -/
+@[simp]
+theorem relfinrank_restrictScalars (E : IntermediateField K L) (F : IntermediateField E L) :
+    relfinrank E (F.restrictScalars K) = finrank E F := by
+  have h : E ≤ F.restrictScalars K := fun y hy ↦ by
+    simpa using F.algebraMap_mem ⟨y, hy⟩
+  rw [relfinrank_eq_finrank_of_le h,
+    restrictScalars_injective K (extendScalars_restrictScalars h : _ = F.restrictScalars K)]
+
+/-- **The tower law for adjoining one more element**: `[K(S, b) : K] = [K(S) : K] [K(S)(b) : K(S)]`
+for any set `S` and element `b`. -/
+theorem finrank_adjoin_insert (S : Set L) (b : L) :
+    finrank K (adjoin K (insert b S)) =
+      finrank K (adjoin K S) * finrank (adjoin K S) (adjoin K S)⟮b⟯ := by
+  have hbig : adjoin K (insert b S) = ((adjoin K S)⟮b⟯).restrictScalars K := by
+    rw [restrictScalars_adjoin_eq_sup, Set.insert_eq, adjoin_union, sup_comm]
+  have hle : adjoin K S ≤ ((adjoin K S)⟮b⟯).restrictScalars K := by
+    rw [restrictScalars_adjoin_eq_sup]
+    exact le_sup_left
+  rw [hbig, ← finrank_bot_mul_relfinrank hle, relfinrank_restrictScalars]
 
 /-- A finite enlargement of the base cannot increase the relative degree of a compositum. -/
 theorem relfinrank_sup_le_of_le {A B M : IntermediateField K L} (hAB : A ≤ B)
