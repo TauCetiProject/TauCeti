@@ -83,11 +83,11 @@ theorem exists_forall_eventually_mem_Ioc (hr : r ∈ J) (hSJ : S ⊆ J ∩ Ioi r
     his'.trans (hu k hi' self_mem_Iic hi')⟩
 
 omit [TopologicalSpace X] [OrderTopology X] in
-/-- If the grids eventually have a point in `[c, d)` for all `c < d` in `J`, the left endpoint of the
-cell containing a time `s` tends to `atTop` in `Set.Iio s`: it is before `s`, and eventually at least
-any given time before `s`. If `s` has an immediate predecessor, the left endpoint is therefore
-eventually equal to it. For grids which become fine in an order topology, the hypothesis on the grids
-is `TauCeti.eventually_exists_mem_Ico`. -/
+/-- If the grids eventually have a point in `[c, d)` for all `c < d` in `J`, the left endpoint of
+the cell containing a time `s` tends to `atTop` in `Set.Iio s`: it is before `s`, and eventually at
+least any given time before `s`. If `s` has an immediate predecessor, the left endpoint is therefore
+eventually equal to it. For grids which become fine in an order topology, the hypothesis on the
+grids is `TauCeti.eventually_exists_mem_Ico`. -/
 theorem tendsto_map_coe_Iio_atTop_of_mem_Ioc [J.OrdConnected] (hr : r ∈ J)
     (hu : ∀ k, MonotoneOn (u k) (Iic (N k)))
     (hfine : ∀ c ∈ J, ∀ d ∈ J, c < d → ∀ᶠ k in l, ∃ i ≤ N k, u k i ∈ Ico c d)
