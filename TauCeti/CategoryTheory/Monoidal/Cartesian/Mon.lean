@@ -34,8 +34,6 @@ homomorphism.
 * `CategoryTheory.isMonHom_iff_forall_one_comp_mul_comp`: `IsMonHom f` holds exactly when
   postcomposition with `f` preserves the unit and multiplication of all point monoids. Its
   additive form is `CategoryTheory.isAddMonHom_iff_forall_zero_comp_add_comp`.
-* `CategoryTheory.isMonHom_mul` and `CategoryTheory.isMonHom_pow`: products and powers of
-  homomorphisms into a commutative monoid object are homomorphisms.
 * `CategoryTheory.isMonHom_iff_mul_hom`: a morphism into a group object is a monoid homomorphism
   exactly when it is compatible with the multiplications.
 * `CategoryTheory.homMulEquivToProd`: the points of a product `M ⊗ N` of monoid objects are the
@@ -74,8 +72,6 @@ theorem yonedaMonObj_map_hom_apply (M : C) [MonObj M] {X Y : Cᵒᵖ} (φ : X �
   rfl
 
 /-- The unit-valued point from a monoid object to a monoid object is a monoid homomorphism. -/
-@[to_additive /-- The zero-valued point from an additive monoid object to an additive monoid object
-is an additive monoid homomorphism. -/]
 instance instIsMonHomOne (X Y : C) [MonObj X] [MonObj Y] : IsMonHom (1 : X ⟶ Y) := by
   rw [Hom.one_def]
   infer_instance
@@ -95,23 +91,6 @@ theorem isMonHom_iff_forall_one_comp_mul_comp {M N : C} [MonObj M] [MonObj N] (f
   · -- The multiplication is the product of the two universal points `fst` and `snd`.
     simpa [Hom.mul_def, lift_fst_snd, lift_fst_comp_snd_comp] using
       (h (M ⊗ M)).2 (fst M M) (snd M M)
-
-/-- The product of two homomorphisms into a commutative monoid object is a homomorphism. -/
-@[to_additive /-- The sum of two homomorphisms into a commutative additive monoid object is a
-homomorphism. -/]
-instance isMonHom_mul [BraidedCategory C] {M N : C} [MonObj M] [MonObj N] [IsCommMonObj N]
-    (f g : M ⟶ N) [IsMonHom f] [IsMonHom g] : IsMonHom (f * g) := by
-  rw [Hom.mul_def]
-  infer_instance
-
-/-- A power of a homomorphism into a commutative monoid object is a homomorphism. -/
-@[to_additive /-- A natural multiple of a homomorphism into a commutative additive monoid object is
-a homomorphism. -/]
-instance isMonHom_pow [BraidedCategory C] {M N : C} [MonObj M] [MonObj N] [IsCommMonObj N]
-    (f : M ⟶ N) [IsMonHom f] (n : ℕ) : IsMonHom (f ^ n) := by
-  induction n with
-  | zero => rw [pow_zero]; infer_instance
-  | succ n ih => rw [pow_succ]; infer_instance
 
 /-- A morphism from a monoid object to a group object is a monoid homomorphism as soon as it is
 compatible with the multiplications: compatibility with the units follows, since the image of the

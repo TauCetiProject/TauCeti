@@ -23,8 +23,6 @@ commutativity.
   the morphism of monoid objects.
 * `CategoryTheory.Mon.mono_of_mono_left`: the corresponding reflection for monoid objects in a
   slice category.
-* `CategoryTheory.isMonHom_of_comp_mono`: a morphism is a homomorphism if its composite with a
-  monomorphic homomorphism is one.
 * `CategoryTheory.Mon.eqToHom_hom`: the underlying morphism of an `eqToHom` between monoid objects
   is an `eqToHom`; `TauCeti.commMon_eqToHom_hom_hom` is the version for commutative monoid objects.
 * `TauCeti.isCommMonObj_of_grp_iso`: commutativity of a group object is preserved by isomorphism.
@@ -60,26 +58,6 @@ public section
 
 open CategoryTheory
 open scoped CategoryTheory.MonObj
-
-namespace CategoryTheory
-
-open MonoidalCategory
-
-universe u v
-
-/-- A morphism whose composite with a monomorphic homomorphism is a homomorphism is itself a
-homomorphism. -/
-@[to_additive /-- A morphism whose composite with a monomorphic homomorphism of additive monoid
-objects is a homomorphism is itself a homomorphism. -/]
-theorem isMonHom_of_comp_mono {C : Type u} [Category.{v} C] [MonoidalCategory C] {M N P : C}
-    [MonObj M] [MonObj N] [MonObj P] (f : M ⟶ N) (g : N ⟶ P) [IsMonHom g] [Mono g]
-    [IsMonHom (f ≫ g)] : IsMonHom f where
-  one_hom := by rw [← cancel_mono g, Category.assoc, IsMonHom.one_hom, IsMonHom.one_hom]
-  mul_hom := by
-    rw [← cancel_mono g, Category.assoc, Category.assoc, IsMonHom.mul_hom, IsMonHom.mul_hom,
-      tensorHom_comp_tensorHom_assoc]
-
-end CategoryTheory
 
 namespace CategoryTheory.Mon
 

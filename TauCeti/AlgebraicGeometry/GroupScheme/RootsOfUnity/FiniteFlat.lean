@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.GroupScheme.Diagonalizable.FiniteFlat
 public import TauCeti.AlgebraicGeometry.GroupScheme.RootsOfUnity
+public import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Basic
 import TauCeti.AlgebraicGeometry.GroupScheme.Diagonalizable.Exact
 import TauCeti.AlgebraicGeometry.GroupScheme.Diagonalizable.Rank
 import TauCeti.Data.ZMod.MulCastHom
@@ -30,6 +31,8 @@ These are the levels and transitions of the `p`-divisible group `μ_{p^∞} = (�
 * `TauCeti.GroupScheme.mono_muInclusion`: the inclusion `μ_d ⟶ μ_N` is a monomorphism.
 * `TauCeti.GroupScheme.exists_comp_muInclusion_iff`: a point of `μ_N` lies in `μ_d` exactly when it
   is killed by `d`.
+* `TauCeti.GroupScheme.muIsoTorsion`: the isomorphism of `μ_d` with the kernel `μ_N[d]` of
+  multiplication by `d` on `μ_N`, compatible with the inclusions into `μ_N`.
 * `TauCeti.AlgebraicGeometry.FiniteFlatCommGroupScheme.mu`: the case `μ_N = D_S(ℤ/Nℤ)`.
 
 ## References
@@ -81,6 +84,45 @@ theorem exists_comp_muInclusion_iff {d N : ℕ} [NeZero d] [NeZero N] (h : d ∣
   · rintro ⟨y, rfl⟩
     exact mu_comp_pow_eq_one y _
   · rw [MonObj.comp_pow, Category.comp_id, hx, Hom.one_def]
+
+/-- For `d ∣ N`, the group scheme `μ_d` is isomorphic to the `d`-torsion subgroup scheme of the
+commutative group scheme `μ_N`. -/
+noncomputable def muIsoTorsion {d N : ℕ} [NeZero d] [NeZero N] (h : d ∣ N) :
+    mu S d ≅ torsion (CommGrp.mk (mu S N).X) d :=
+  have hd : torsionι (CommGrp.mk (mu S N).X) d ^ d = 1 := by
+    simpa using torsionι_zpow (CommGrp.mk (mu S N).X) d
+  have hi := (exists_comp_muInclusion_iff h (torsionι (CommGrp.mk (mu S N).X) d)).mpr hd
+  let f : (mu S d).X ⟶ (torsion (CommGrp.mk (mu S N).X) d).X :=
+    torsionLift (G := CommGrp.mk (mu S N).X) (muInclusion S h).hom.hom (by simp)
+  have hf : f ≫ torsionι (CommGrp.mk (mu S N).X) d = (muInclusion S h).hom.hom :=
+    torsionLift_ι _ _
+  have : IsMonHom f := isMonHom_torsionLift _ _
+  Grp.mkIso'
+    { hom := f
+      inv := hi.choose
+      hom_inv_id := by
+        rw [← cancel_mono (muInclusion S h).hom.hom, Category.assoc, hi.choose_spec, hf,
+          Category.id_comp]
+      inv_hom_id := by
+        rw [← cancel_mono (torsionι (CommGrp.mk (mu S N).X) d), Category.assoc, hf,
+          hi.choose_spec, Category.id_comp] }
+
+/-- The isomorphism of `μ_d` with the `d`-torsion of `μ_N` is compatible with the inclusions into
+`μ_N`. -/
+@[reassoc (attr := simp)]
+theorem muIsoTorsion_hom_torsionι {d N : ℕ} [NeZero d] [NeZero N] (h : d ∣ N) :
+    (muIsoTorsion S h).hom.hom.hom ≫ torsionι (CommGrp.mk (mu S N).X) d =
+      (muInclusion S h).hom.hom :=
+  torsionLift_ι (G := CommGrp.mk (mu S N).X) _ _
+
+/-- The inverse of the isomorphism of `μ_d` with the `d`-torsion of `μ_N` is compatible with the
+inclusions into `μ_N`. -/
+@[reassoc (attr := simp)]
+theorem muIsoTorsion_inv_muInclusion {d N : ℕ} [NeZero d] [NeZero N] (h : d ∣ N) :
+    (muIsoTorsion S h).inv.hom.hom ≫ (muInclusion S h).hom.hom =
+      torsionι (CommGrp.mk (mu S N).X) d := by
+  rw [← muIsoTorsion_hom_torsionι, ← Category.assoc]
+  simp [← Grp.comp_hom_hom]
 
 end TauCeti.GroupScheme
 

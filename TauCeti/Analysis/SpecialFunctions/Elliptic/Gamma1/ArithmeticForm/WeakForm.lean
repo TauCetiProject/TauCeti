@@ -167,6 +167,7 @@ theorem IsWeakForm.exists_analyticAvatar_eq {F : ℍ → ℂ} (hF : IsWeakForm (
   rw [← analyticAvatar_restrict hdvd]
   exact congrArg _ (funext fun A ↦ funext (hfg A))
 
+variable (N) in
 /-- **The analytic comparison.** For every `N ≥ 1` and every integer `k`, the analytic avatar is an
 isomorphism from the weak arithmetic modular forms of weight `k` on `Γ₁(N)` over `ℂ` to the weak
 forms of weight `k` for `Γ₁(N)`. -/
@@ -183,13 +184,13 @@ noncomputable def analyticAvatarEquiv (k : ℤ) :
 /-- The weak form attached to a weak arithmetic modular form `f` is the avatar of `f`. -/
 @[simp]
 theorem coe_analyticAvatarEquiv_apply (f : weakArithmeticForms ℂ N k) :
-    (analyticAvatarEquiv k f : ℍ → ℂ) = analyticAvatar k f.val :=
+    (analyticAvatarEquiv N k f : ℍ → ℂ) = analyticAvatar k f.val :=
   coe_analyticAvatarHom_apply f
 
 /-- The avatar of the weak arithmetic modular form attached to a weak form `F` is `F`. -/
 @[simp]
 theorem analyticAvatar_analyticAvatarEquiv_symm (F : weakFormCarrier (Gamma1 N) k) :
-    analyticAvatar k ((analyticAvatarEquiv k).symm F).val = F := by
+    analyticAvatar k ((analyticAvatarEquiv N k).symm F).val = F := by
   rw [← coe_analyticAvatarEquiv_apply, LinearEquiv.apply_symm_apply]
 
 /-- **Modular forms are weak arithmetic modular forms.** For every `N ≥ 1` and every integer `k`, a
