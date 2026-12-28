@@ -59,10 +59,12 @@ theorem hasFiniteMoment_gaussianReal {p : ℝ≥0∞} (hp : p ≠ ∞) (m : ℝ)
 absolute deviation: `W₁(δ_m, N(m, v)) = E|X - m| = √(2v/π)`. -/
 theorem wassersteinEDist_dirac_gaussianReal (m : ℝ) (v : ℝ≥0) :
     wassersteinEDist 1 (Measure.dirac m) (gaussianReal m v) = ENNReal.ofReal √(2 * v / π) := by
-  have hint : Integrable (fun x : ℝ => dist x m) (gaussianReal m v) :=
-    ((memLp_one_iff_integrable.mp (memLp_id_gaussianReal 1)).sub (integrable_const m)).abs
-  rw [wassersteinEDist_comm measurable_edist,
-    wassersteinEDist_one_dirac_right measurable_edist hint]
+  have hdist (x : ℝ) : dist m x = |x - m| := by rw [dist_comm, Real.dist_eq]
+  have hint : Integrable (fun x : ℝ => dist m x) (gaussianReal m v) := by
+    simp_rw [hdist]
+    exact ((memLp_one_iff_integrable.mp (memLp_id_gaussianReal 1)).sub (integrable_const m)).abs
+  rw [wassersteinEDist_one_dirac_left measurable_edist hint]
+  simp_rw [hdist]
   exact congrArg _ HasLaw.id.integral_abs_sub_gaussianReal
 
 /-- The Rademacher law, with masses `1/2` at `±1`, is at `1`-Wasserstein distance

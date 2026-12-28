@@ -14,6 +14,7 @@ import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 import TauCeti.Data.Finset.Sym
 import TauCeti.Data.Nat.Choose.Basic
 import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Clique
+import TauCeti.Probability.Distributions.Bernoulli.Basic
 
 /-!
 # Normal approximation of the triangle count of `G(n, p)`
@@ -77,28 +78,27 @@ private abbrev pairs [DecidableEq V] (s : Finset V) : Finset (Sym2 V) :=
 private noncomputable def centredTriangle (α : Triple V) (G : SimpleGraph V) : ℝ :=
   {H : SimpleGraph V | H.IsClique (α.val : Set V)}.indicator 1 G - (p : ℝ) ^ 3
 
-/-- The expectation of a function of a centred triangle indicator: it takes the value `1 - q`
-with probability `q = p³` and the value `-q` otherwise. -/
+/-- The expectation of a function of a centred triangle indicator: the indicator has the Bernoulli
+law with success probability `p³`. -/
 private theorem integral_comp_centredTriangle (α : Triple V) (g : ℝ → ℝ) :
     ∫ G, g (centredTriangle p α G) ∂G(V, p) =
-      (p : ℝ) ^ 3 * g (1 - (p : ℝ) ^ 3) + (1 - (p : ℝ) ^ 3) * g (-(p : ℝ) ^ 3) := by
+      ∫ x, g (x - ((p ^ 3 : I) : ℝ)) ∂bernoulliMeasure (1 : ℝ) 0 (p ^ 3) := by
   set A := {H : SimpleGraph V | H.IsClique (α.val : Set V)}
-  have hA : G(V, p).real A = (p : ℝ) ^ 3 := by
-    rw [binomialRandom_real_setOf_isClique, (mem_powersetCard.1 α.property).2]
-    rfl
-  -- the indicator of `A` has the Bernoulli law with parameter `P(A) = q`
+  have hA : (⟨G(V, p).real A, measureReal_nonneg, measureReal_le_one⟩ : I) = p ^ 3 := by
+    refine Subtype.ext ((binomialRandom_real_setOf_isClique p _).trans ?_)
+    rw [(mem_powersetCard.1 α.property).2, Set.Icc.coe_pow, Nat.choose_succ_self_right]
+  -- the indicator of `A` has the Bernoulli law with parameter `P(A) = p³`
   have hlaw := hasLaw_indicator_one_bernoulliMeasure (M := ℝ) (P := G(V, p))
     (MeasurableSet.of_discrete (s := A)).nullMeasurableSet
-  have h := hlaw.integral_comp (f := fun x ↦ g (x - (p : ℝ) ^ 3))
+  rw [hA] at hlaw
+  exact hlaw.integral_comp (f := fun x ↦ g (x - ((p ^ 3 : I) : ℝ)))
     (integrable_bernoulliMeasure _ _ _ _).aestronglyMeasurable
-  simp only [Function.comp_def, integral_bernoulliMeasure, hA, smul_eq_mul, zero_sub] at h
-  exact h
 
 /-- The triangle indicators are centred. -/
 private theorem integral_centredTriangle (α : Triple V) :
     ∫ G, centredTriangle p α G ∂G(V, p) = 0 := by
   have h := integral_comp_centredTriangle p α id
-  simp only [id_eq] at h
+  simp only [id_eq, integral_bernoulliMeasure, smul_eq_mul] at h
   rw [h]
   ring
 
@@ -198,14 +198,14 @@ theorem wassersteinEDist_triangleCount_le {s : ℝ} (hs : 0 < s)
     ring
   have hcard : (Fintype.card (Triple V) : ℝ) = (Fintype.card V).choose 3 := by
     rw [Fintype.card_coe, card_powersetCard, card_univ]
-  have h3 (α : Triple V) := integral_comp_centredTriangle p α fun x ↦ |x| ^ 3
-  have h4 (α : Triple V) := integral_comp_centredTriangle p α fun x ↦ x ^ 4
+  have h3 (α : Triple V) := (integral_comp_centredTriangle p α fun x ↦ |x| ^ 3).trans
+    (integral_abs_sub_pow_three_bernoulliMeasure _)
+  have h4 (α : Triple V) := (integral_comp_centredTriangle p α fun x ↦ x ^ 4).trans
+    (integral_sub_pow_four_bernoulliMeasure _)
   simp only [sum_centredTriangle, hD, h3, h4, sum_const, card_univ, nsmul_eq_mul, hcard] at key
   refine key.trans_eq ?_
   congr 1
-  have hq₀ : 0 ≤ (p : ℝ) ^ 3 := pow_nonneg (unitInterval.nonneg p) 3
-  have hq₁ : (p : ℝ) ^ 3 ≤ 1 := pow_le_one₀ (unitInterval.nonneg p) (unitInterval.le_one p)
-  rw [abs_of_nonneg (sub_nonneg.2 hq₁), abs_neg, abs_of_nonneg hq₀]
+  simp only [Set.Icc.coe_pow]
   ring_nf
 
 /-- The largest neighbourhood of the triangle indicators is small compared with their number:

@@ -12,6 +12,7 @@ public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Basic
 public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Basic
 import Mathlib.Analysis.Real.Pi.Bounds
 import TauCeti.Analysis.Real.Sqrt.DecimalBounds
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Combinatorics.SetFamily.ConstantWeight
 import TauCeti.Probability.Combinatorics.BinomialRandomGraph.TriangleCount
 import TauCeti.Probability.Distributions.Bernoulli.Basic
@@ -111,15 +112,12 @@ theorem wassersteinEDist_le_triangleCountBound (hn : 3 ≤ Fintype.card V) (hp�
 
 /-- At `n = 6`, `p = 1/2` the bound is about `32.6`. -/
 theorem triangleCountBound_six_mem_Ioo : triangleCountBound 6 (1 / 2) ∈ Set.Ioo 32.5 32.6 := by
-  have h10 : (10 : ℝ) ^ (3 / 2 : ℝ) = 10 * √10 := by
-    rw [show (3 / 2 : ℝ) = 1 + 1 / 2 by norm_num, rpow_add (by norm_num), rpow_one,
-      ← sqrt_eq_rpow]
   have heq : triangleCountBound 6 (1 / 2) =
       4375 / (128 * √5) + 8 * √10 / √π * √(1505 / 1024) := by
     have h5 : √5 ^ 2 = (5 : ℝ) := sq_sqrt (by norm_num)
     simp only [triangleCountBound, show Nat.choose 6 3 = 20 by decide]
     norm_num
-    rw [h10, pow_succ √5 2, h5]
+    rw [rpow_three_div_two_eq_mul_sqrt, pow_succ √5 2, h5]
     ring
   have h5₁ := sqrt_five_gt_d7
   have h5₂ := sqrt_five_lt_d6

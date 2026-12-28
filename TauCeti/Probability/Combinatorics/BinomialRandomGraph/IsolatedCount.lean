@@ -192,12 +192,8 @@ theorem mul_binomialRandom_real_setOf_isolatedCount_deleteIncidenceSet_eq (v : V
       ({k} : Set ℕ).indicator (1 : ℕ → ℝ) G.isolatedCount =
         k * {G : SimpleGraph V | G.isolatedCount = k}.indicator (1 : SimpleGraph V → ℝ) G := by
     by_cases hG : G.isolatedCount = k <;> simp [hG]
-  have hWs (G : SimpleGraph V) :
-      ({k} : Set ℕ).indicator (1 : ℕ → ℝ) (G.deleteIncidenceSet v).isolatedCount =
-        {G : SimpleGraph V | (G.deleteIncidenceSet v).isolatedCount = k}.indicator
-          (1 : SimpleGraph V → ℝ) G := by
-    simp [Set.indicator_apply]
-  simp_rw [hW, hWs] at h
+  simp only [hW, ← Set.indicator_comp_right
+    (fun G : SimpleGraph V ↦ (G.deleteIncidenceSet v).isolatedCount), Pi.one_comp] at h
   rw [integral_const_mul, integral_indicator_one .of_discrete,
     integral_indicator_one .of_discrete] at h
   exact h.symm

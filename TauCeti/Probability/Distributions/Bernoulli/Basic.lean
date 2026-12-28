@@ -464,6 +464,7 @@ theorem variance_id_bernoulliMeasure (p : I) :
 
 /-- The third absolute central moment of the real-valued Bernoulli law with success probability `p`
 is `p (1 - p) ((1 - p)² + p²)`. -/
+@[simp]
 theorem integral_abs_sub_pow_three_bernoulliMeasure (p : I) :
     ∫ x, |x - (p : ℝ)| ^ 3 ∂Ber((1 : ℝ), 0, p) =
       p * (1 - p) * ((1 - p : ℝ) ^ 2 + (p : ℝ) ^ 2) := by
@@ -473,6 +474,7 @@ theorem integral_abs_sub_pow_three_bernoulliMeasure (p : I) :
 
 /-- The fourth central moment of the real-valued Bernoulli law with success probability `p` is
 `p (1 - p) ((1 - p)³ + p³)`. -/
+@[simp]
 theorem integral_sub_pow_four_bernoulliMeasure (p : I) :
     ∫ x, (x - (p : ℝ)) ^ 4 ∂Ber((1 : ℝ), 0, p) =
       p * (1 - p) * ((1 - p : ℝ) ^ 3 + (p : ℝ) ^ 3) := by
