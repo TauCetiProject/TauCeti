@@ -65,6 +65,8 @@ multiset of their slopes is unique.
   of blocks acts on a finite-dimensional space, and it is injective if `π ≠ 0`.
 * `LinearMap.hasBlockSlopes_map_div_iff`: the blocks may be given by any finite family of coprime
   pairs `(s i, r i)` with `r i > 0`.
+* `LinearMap.hasBlockSlopes_sum_of_basis`: the blocks may be given by a finite family of multisets
+  of slopes.
 * `LinearMap.HasBlockSlopes.piMap`, `LinearMap.HasBlockSlopes.of_isInternal`: the block slopes of a
   finite direct sum are the sum of the multisets of block slopes.
 * `LinearMap.HasBlockSlopes.exists_basis_fin`: a block diagonal matrix, with one part for each
@@ -86,6 +88,8 @@ multiset of their slopes is unique.
   `q.den`, is a direct sum of blocks.
 * `LinearMap.existsUnique_hasBlockSlopes`: the Dieudonné–Manin classification over a complete
   discrete valuation ring.
+* `LinearMap.HasBlockSlopes.ncard_ne_bot_le_card`: over such a ring, a decomposition into stable
+  subspaces has at most as many nonzero summands as there are blocks.
 
 The cases of the fraction field of the Witt vectors, of `k((X))`, and of the completed maximal
 unramified extension of a nonarchimedean local field are in
@@ -232,14 +236,13 @@ theorem hasBlockSlopes_zero_iff : Φ.HasBlockSlopes π 0 ↔ Subsingleton V := b
   refine ⟨fun ⟨e, _⟩ => e.repr.toEquiv.subsingleton, fun _ => ⟨Basis.empty V, fun q => ?_⟩⟩
   exact isEmptyElim q
 
-/-- **Block slopes of a direct sum.** If `Ψ` acts on a finite product `∏ j, V j` coordinatewise by
-maps `Φ j` with block slopes `S j`, then `Ψ` has block slopes `∑ j, S j`. -/
-theorem HasBlockSlopes.piMap {J : Type*} [Fintype J] {V : J → Type*} [∀ j, AddCommGroup (V j)]
-    [∀ j, Module L (V j)] {Φ : ∀ j, V j →ₛₗ[σ] V j} {Ψ : (∀ j, V j) →ₛₗ[σ] (∀ j, V j)}
-    (hΨ : ∀ x j, Ψ x j = Φ j (x j)) {S : J → Multiset ℚ}
-    (h : ∀ j, (Φ j).HasBlockSlopes π (S j)) : Ψ.HasBlockSlopes π (∑ j, S j) := by
-  classical
-  choose e he using h
+/-- **Blocks indexed by a finite family of multisets.** If the space has a basis which consists of
+a cycle for each `j` and each element of the multiset `S j`, then `Φ` has block slopes
+`∑ j, S j`. -/
+theorem hasBlockSlopes_sum_of_basis {J : Type*} [Fintype J] {S : J → Multiset ℚ}
+    (e : Basis (Σ j, Σ q : S j, Fin (q : ℚ).den) L V) (he : ∀ j q i, Φ (e ⟨j, q, i⟩) =
+      (if (i : ℕ) + 1 = (q : ℚ).den then π ^ (q : ℚ).num else 1) • e ⟨j, q, finRotate _ i⟩) :
+    Φ.HasBlockSlopes π (∑ j, S j) := by
   have hsum (T : Multiset ℚ) : ∑ q : T, ({(q : ℚ)} : Multiset ℚ) = T := by
     rw [Finset.sum_multiset_map_singleton, Multiset.map_univ_coe]
   have hS : univ.val.map (fun x : Σ j, S j => ((x.2 : ℚ).num : ℚ) / (x.2 : ℚ).den) =
@@ -252,8 +255,19 @@ theorem HasBlockSlopes.piMap {J : Type*} [Fintype J] {V : J → Type*} [∀ j, A
   rw [← hS]
   refine (hasBlockSlopes_map_div_iff (s := fun x : Σ j, S j => (x.2 : ℚ).num)
     (r := fun x => (x.2 : ℚ).den) (fun x => (x.2 : ℚ).den_pos) fun x => (x.2 : ℚ).reduced).2
-      ⟨(Pi.basis e).reindex E, fun ⟨j, q⟩ i => ?_⟩
-  rw [Basis.reindex_apply, Basis.reindex_apply, hE, hE, Pi.basis_apply, Pi.basis_apply]
+      ⟨e.reindex E, fun ⟨j, q⟩ i => ?_⟩
+  rw [Basis.reindex_apply, Basis.reindex_apply, hE, hE, he]
+
+/-- **Block slopes of a direct sum.** If `Ψ` acts on a finite product `∏ j, V j` coordinatewise by
+maps `Φ j` with block slopes `S j`, then `Ψ` has block slopes `∑ j, S j`. -/
+theorem HasBlockSlopes.piMap {J : Type*} [Fintype J] {V : J → Type*} [∀ j, AddCommGroup (V j)]
+    [∀ j, Module L (V j)] {Φ : ∀ j, V j →ₛₗ[σ] V j} {Ψ : (∀ j, V j) →ₛₗ[σ] (∀ j, V j)}
+    (hΨ : ∀ x j, Ψ x j = Φ j (x j)) {S : J → Multiset ℚ}
+    (h : ∀ j, (Φ j).HasBlockSlopes π (S j)) : Ψ.HasBlockSlopes π (∑ j, S j) := by
+  classical
+  choose e he using h
+  refine hasBlockSlopes_sum_of_basis (Pi.basis e) fun j q i => ?_
+  rw [Pi.basis_apply, Pi.basis_apply]
   ext1 k
   rw [hΨ, Pi.apply_single (fun j => Φ j) fun j => map_zero _, he, ← Pi.single_smul]
 
@@ -262,22 +276,9 @@ multisets of block slopes of the summands. -/
 theorem HasBlockSlopes.of_isInternal {J : Type*} [Fintype J] [DecidableEq J] {W : J → Submodule L V}
     (hW : DirectSum.IsInternal W) (hΦ : ∀ j, ∀ v ∈ W j, Φ v ∈ W j) {S : J → Multiset ℚ}
     (h : ∀ j, (Φ.restrict (hΦ j)).HasBlockSlopes π (S j)) : Φ.HasBlockSlopes π (∑ j, S j) := by
-  let Ψ : (∀ j, W j) →ₛₗ[σ] (∀ j, W j) :=
-    { toFun x j := Φ.restrict (hΦ j) (x j)
-      map_add' x y := funext fun j ↦ map_add _ _ _
-      map_smul' c x := funext fun j ↦ (Φ.restrict (hΦ j)).map_smulₛₗ c (x j) }
-  have hΨ : Ψ.HasBlockSlopes π (∑ j, S j) := .piMap (fun _ _ ↦ rfl) h
-  let e : (∀ j, W j) ≃ₗ[L] V := (DirectSum.linearEquivFunOnFintype L J (fun j ↦ W j)).symm.trans
-    (LinearEquiv.ofBijective (DirectSum.coeLinearMap W) hW)
-  have he (x : ∀ j, W j) : e x = ∑ j, (x j : V) := by
-    have h1 (j : J) (w : W j) : e (Pi.single j w) = w := by
-      rw [LinearEquiv.trans_apply, DirectSum.linearEquivFunOnFintype_symm_single]
-      exact DirectSum.coeLinearMap_lof W j w
-    rw [← Finset.univ_sum_single x, map_sum, Finset.univ_sum_single]
-    exact Finset.sum_congr rfl fun j _ ↦ h1 j (x j)
-  refine hΨ.of_linearEquiv e fun x ↦ ?_
-  rw [he, he, map_sum]
-  exact Finset.sum_congr rfl fun j _ ↦ (LinearMap.coe_restrict_apply (hΦ j) (x j)).symm
+  choose e he using h
+  refine hasBlockSlopes_sum_of_basis (hW.collectedBasis e) fun j q i ↦ ?_
+  rw [hW.collectedBasis_coe, ← LinearMap.coe_restrict_apply (hΦ j), he, Submodule.coe_smul]
 
 /-- **The block diagonal form.** If `Φ` has the multiset `S` of block slopes, then in a suitable
 basis indexed by `Fin n` the matrix of `Φ` is block diagonal, for a partition of `Fin n` into
@@ -436,6 +437,30 @@ theorem existsUnique_hasBlockSlopes [FiniteDimensional L V]
     (fun _ => TauCeti.IsLocalRing.exists_minimalPeriod_eq_of_injective
       (IsFractionRing.injective O L) hσ hf hφ) (hs.den_dvd_card_filter hv hϖv)
   exact ⟨S, hS, fun T hT => hT.unique hv hϖv.ne_zero hϖv.val_lt_one.ne hσϖ hS⟩
+
+/-- **Bound for the number of summands.** In the situation of the Dieudonné–Manin classification
+(`LinearMap.existsUnique_hasBlockSlopes`), let `Φ` be a direct sum of blocks. If the space is a
+direct sum of `Φ`-stable subspaces, then the number of nonzero summands is at most the number of
+blocks. -/
+theorem HasBlockSlopes.ncard_ne_bot_le_card
+    (hσ : ∀ x, σ (algebraMap O L x) = algebraMap O L (φ x)) (hf : f ≠ 0)
+    (hφ : ∀ x, residue O (φ x) = residue O x ^ p ^ f) (hϖ : Irreducible ϖ) (hφϖ : φ ϖ = ϖ)
+    (hS : Φ.HasBlockSlopes (algebraMap O L ϖ) S) {J : Type*} [DecidableEq J]
+    {W : J → Submodule L V} (hW : DirectSum.IsInternal W) (hstable : ∀ j, ∀ v ∈ W j, Φ v ∈ W j) :
+    {j | W j ≠ ⊥}.ncard ≤ S.card := by
+  classical
+  have := hS.finiteDimensional
+  have hΦ := hS.injective
+    (TauCeti.IsDiscreteValuationRing.isUniformizer_algebraMap_of_irreducible L hϖ).ne_zero
+  have := hW.submodule_iSupIndep.fintypeNeBotOfFiniteDimensional
+  have hinj (j) : Injective (Φ.restrict (hstable j)) := fun x y hxy ↦
+    Subtype.ext (hΦ (by simpa only [LinearMap.coe_restrict_apply] using congrArg Subtype.val hxy))
+  choose T hT using fun j ↦ (existsUnique_hasBlockSlopes hσ hf hφ hϖ hφϖ (hinj j)).exists
+  rw [(existsUnique_hasBlockSlopes hσ hf hφ hϖ hφϖ hΦ).unique hS (.of_isInternal
+    (DirectSum.isInternal_ne_bot_iff.2 hW) (fun j ↦ hstable j) fun j ↦ hT j), Multiset.card_sum,
+    ← Nat.card_coe_set_eq, Nat.card_eq_fintype_card, ← Finset.card_univ, Finset.card_eq_sum_ones]
+  exact Finset.sum_le_sum fun j _ ↦ Multiset.card_pos.2 fun h ↦ j.property
+    ((Submodule.subsingleton_iff_eq_bot).1 (hasBlockSlopes_zero_iff.1 (h ▸ hT j)))
 
 end IsDiscreteValuationRing
 

@@ -17,6 +17,7 @@ import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.BaseChange
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Product
 import TauCeti.Algebra.Group.FreeAbelianCharacter
+import TauCeti.Algebra.Group.TypeTags.Hom
 import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.Algebra.MonoidAlgebra.Finite
 
@@ -151,8 +152,11 @@ theorem finrank_le_splitRank [Nontrivial k] {X : Type*} [CommGroup X]
   let e := (finBasis ℤ Q).repr.toLinearMap ∘ₗ Submodule.mkQ _
   have he : Function.Surjective e :=
     (finBasis ℤ Q).repr.surjective.comp (Submodule.mkQ_surjective _)
+  have he' : Function.Surjective e.toAddMonoidHom.toMultiplicativeRight := by
+    rw [AddMonoidHom.coe_toMultiplicativeRight, LinearMap.toAddMonoidHom_coe]
+    exact Multiplicative.ofAdd.surjective.comp (he.comp Additive.ofMul.surjective)
   exact ⟨(MonoidAlgebra.mapDomainBialgHom k e.toAddMonoidHom.toMultiplicativeRight).comp f,
-    (MonoidAlgebra.mapDomainBialgHom_surjective_of_surjective k he).comp hf⟩
+    (MonoidAlgebra.mapDomainBialgHom_surjective_of_surjective k he').comp hf⟩
 
 /-- **The split rank is attained.** For an affine group `G` of finite type over a nontrivial
 commutative ring, `r` is at most the split rank if and only if `𝔾ₘ^r` is a closed subgroup of
@@ -169,9 +173,13 @@ theorem le_splitRank_iff [Nontrivial k] {r : ℕ} : r ≤ splitRank k H ↔
         simpa using (MonoidAlgebra.eq_single_of_subsingleton p 1).symm⟩⟩
   obtain ⟨f, hf⟩ := Nat.sSup_mem ⟨0, h0⟩ (bddAbove_setOf_exists_surjective k H)
   let q := Finsupp.comapDomain.addMonoidHom (M := ℤ) (Fin.castLE_injective h)
+  -- As a function, `q` is `Finsupp.comapDomain` by definition. Mathlib has no lemma for this.
+  have hq : Function.Surjective q := Finsupp.comapDomain_surjective (Fin.castLE_injective h)
+  have hq' : Function.Surjective q.toMultiplicative := by
+    rw [AddMonoidHom.coe_toMultiplicative]
+    exact Multiplicative.ofAdd.surjective.comp (hq.comp Multiplicative.toAdd.surjective)
   exact ⟨(MonoidAlgebra.mapDomainBialgHom k q.toMultiplicative).comp f,
-      (MonoidAlgebra.mapDomainBialgHom_surjective_of_surjective k
-        (Finsupp.comapDomain_surjective (Fin.castLE_injective h))).comp hf⟩
+    (MonoidAlgebra.mapDomainBialgHom_surjective_of_surjective k hq').comp hf⟩
 
 /-- The split rank of a closed subgroup of an affine group of finite type is at most the split rank
 of the group. -/
@@ -217,10 +225,11 @@ theorem splitRank_tensorProduct {k H K : Type u} [Field k] [CommRing H] [HopfAlg
       (f := (g' : K →ₐ[k] MonoidAlgebra k N)) hg'
     refine le_trans ?_ (add_le_add (finrank_le_splitRank hg) (finrank_le_splitRank hg'))
     rw [← finrank_prod, ← (AddEquiv.prodAdditive M N).toIntLinearEquiv.finrank_eq]
+    have hsurj' : Function.Surjective (M.subtype.coprod N.subtype).toAdditive.toIntLinearMap := by
+      rw [AddMonoidHom.coe_toIntLinearMap, MonoidHom.toAdditive_surjective_iff]
+      exact MonoidAlgebra.surjective_of_mapDomainBialgHom_surjective hsurj
     simpa only [finrank_additive_multiplicative_finsupp, Fintype.card_fin] using
-      LinearMap.finrank_le_finrank_of_surjective
-        (f := (M.subtype.coprod N.subtype).toAdditive.toIntLinearMap)
-        (MonoidAlgebra.surjective_of_mapDomainBialgHom_surjective hsurj)
+      LinearMap.finrank_le_finrank_of_surjective hsurj'
   · obtain ⟨f, hf⟩ := le_splitRank_iff.1 (le_refl (splitRank k H))
     obtain ⟨g, hg⟩ := le_splitRank_iff.1 (le_refl (splitRank k K))
     let e := MonoidAlgebra.prodTensorBialgEquiv k (G := Multiplicative (Fin (splitRank k H) →₀ ℤ))

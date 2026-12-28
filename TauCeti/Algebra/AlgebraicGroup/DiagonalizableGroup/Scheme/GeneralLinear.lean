@@ -156,11 +156,11 @@ theorem commute_diagonalCoordinateMap (e : Module.Basis (Fin n) R M) {wt : Fin n
         b) := by
   have hD := pointToGeneralLinear_comp_diagonalCoordinateMap e wt
     (toConv (Algebra.TensorProduct.includeLeft : MonoidAlgebra R G →ₐ[R] MonoidAlgebra R G ⊗[R] L))
+  rw [ofConv_toConv] at hD
   refine .of_map (f := GeneralLinear.pointsMulEquiv n) (GeneralLinear.pointsMulEquiv n).injective
     (Units.ext ?_)
   rw [Units.val_mul, Units.val_mul, AlgHom.mapValue_apply, GeneralLinear.pointsMulEquiv_mapValue,
-    GeneralLinear.pointsMulEquiv_apply, GeneralLinear.pointsMulEquiv_apply]
-  refine (congrArg (· * _) hD).trans (Eq.trans ?_ (congrArg (_ * ·) hD).symm)
+    GeneralLinear.pointsMulEquiv_apply, GeneralLinear.pointsMulEquiv_apply, hD]
   refine commute_diagonal_of_apply_eq_zero fun i j hij ↦ ?_
   rw [Matrix.GeneralLinearGroup.map_apply, hb i j fun h ↦ hij (by rw [h]), map_zero]
 
