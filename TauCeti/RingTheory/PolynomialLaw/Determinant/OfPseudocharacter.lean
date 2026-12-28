@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.TensorPower.PolynomialLaw
 public import TauCeti.RingTheory.PolynomialLaw.Determinant.BaseChange
 public import TauCeti.RingTheory.PolynomialLaw.Determinant.Pseudocharacter
 public import TauCeti.RingTheory.Pseudocharacter.BaseChange
 import TauCeti.LinearAlgebra.Multilinear.Polynomial
-import TauCeti.LinearAlgebra.TensorPower.PolynomialLaw
 import TauCeti.RingTheory.PolynomialLaw.Determinant.Newton
 import TauCeti.RingTheory.PolynomialLaw.Determinant.Reconstruction
 import TauCeti.RingTheory.Pseudocharacter.ProductFormula
@@ -30,9 +30,9 @@ dimension over a `ℚ`-algebra. For `d = 2` the law is `D(x) = (T(x)² - T(x²))
 
 ## Main declarations
 
-* `TauCeti.IsPseudocharacter.toDeterminant`: the determinant of a pseudocharacter, with its values
-  in `toDeterminant_apply` and `factorial_mul_rid_toFun_toDeterminant` and its trace in
-  `trace_toDeterminant`.
+* `TauCeti.IsPseudocharacter.toDeterminant`: the determinant of a pseudocharacter, with its law in
+  `toLaw_toDeterminant`, its values in `toDeterminant_apply` and
+  `factorial_mul_rid_toFun_toDeterminant` and its trace in `trace_toDeterminant`.
 * `TauCeti.IsPseudocharacter.comap_toDeterminant`,
   `TauCeti.IsPseudocharacter.baseChange_toDeterminant`: compatibility with restriction and scalar
   extension.
@@ -133,6 +133,13 @@ def toDeterminant (hT : IsPseudocharacter T d) (hd : IsUnit (d.factorial : A)) :
   isMultiplicative := isMultiplicative_law hT hd
 
 variable (hT : IsPseudocharacter T d) (hd : IsUnit (d.factorial : A))
+
+/-- The law of the determinant of `T` is the law `x ↦ ∑_σ sgn(σ) T^σ(x, …, x)` of the alternating
+cycle sum, divided by `d!`. -/
+theorem toLaw_toDeterminant :
+    (hT.toDeterminant hd).toLaw =
+      (↑hd.unit⁻¹ : A) • (T.cycleSumMultilinear d).toPolynomialLaw :=
+  (rfl)
 
 /-- After scalar extension to `S`, `d!` times the determinant of `T` at `x` is the alternating cycle
 sum of the scalar extension of `T` at `(x, …, x)`. -/

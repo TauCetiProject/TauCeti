@@ -11,6 +11,7 @@ public import TauCeti.GroupTheory.Perm.Cycle.Product
 public import TauCeti.RingTheory.TraceFunctional.Radical
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Data.Fin.VecNotation
+import Mathlib.Data.Nat.Factorial.BigOperators
 import Mathlib.GroupTheory.Perm.Option
 import Mathlib.Tactic.LinearCombination
 
@@ -39,6 +40,8 @@ points included, is the cycle term `TauCeti.cycleTerm` of
 * `TauCeti.cycleSum_comp_perm`, `TauCeti.cycleSum_cons`: for such `T`, the alternating sum is
   symmetric, and satisfies the same recursion in the first entry.
 * `TauCeti.cycleSum_one`: the alternating sum at `(1, …, 1)` is a falling factorial of `T(1)`.
+* `TauCeti.IsPseudocharacter.cycleSum_one`: for a `d`-dimensional pseudocharacter and `d` entries,
+  this value is `d!`.
 * `TauCeti.IsPseudocharacter.comp`, `TauCeti.isPseudocharacter_comp_iff`: pseudocharacters restrict
   along algebra homomorphisms, and descend along surjective ones; in particular
   `TauCeti.IsPseudocharacter.quotientTrace`, to the quotient by the radical of the trace pairing.
@@ -221,9 +224,8 @@ theorem cycleSum_one [Monoid R] (T : R → A) (n : ℕ) :
   induction n with
   | zero => simp
   | succ n ih =>
-    have h : (1 : Fin (n + 1) → R) = Fin.cons 1 1 := by
-      ext i
-      cases i using Fin.cases <;> simp
+    have h : (1 : Fin (n + 1) → R) = Fin.cons 1 1 :=
+      (Fin.cons_self_tail (1 : Fin (n + 1) → R)).symm
     have h' (k : Fin n) : Function.update (1 : Fin n → R) k (1 * (1 : Fin n → R) k) = 1 := by simp
     rw [h, cycleSum_cons hT, Finset.prod_range_succ, ← ih]
     simp only [h', Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
@@ -241,6 +243,14 @@ structure IsPseudocharacter (T : R →ₗ[A] A) (d : ℕ) : Prop where
   map_one : T 1 = d
   /-- The pseudocharacter identity in `d + 1` variables. -/
   cycleSum_eq_zero : ∀ x : Fin (d + 1) → R, cycleSum T x = 0
+
+/-- The alternating cycle sum of a `d`-dimensional pseudocharacter at `(1, …, 1) ∈ R^d` is `d!`. -/
+@[simp]
+theorem IsPseudocharacter.cycleSum_one {T : R →ₗ[A] A} {d : ℕ} (hT : IsPseudocharacter T d) :
+    cycleSum T (1 : Fin d → R) = d.factorial := by
+  rw [TauCeti.cycleSum_one, hT.map_one, ← Nat.descFactorial_self,
+    Nat.descFactorial_eq_prod_range, Nat.cast_prod]
+  exact Finset.prod_congr rfl fun i hi ↦ (Nat.cast_sub (Finset.mem_range.mp hi).le).symm
 
 /-- The `1`-dimensional pseudocharacters are the linear maps preserving `1` and products. -/
 theorem isPseudocharacter_one_iff (T : R →ₗ[A] A) :

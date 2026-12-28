@@ -36,19 +36,6 @@ open TensorProduct
 
 namespace TauCeti
 
-/-- The scalar extension of a linear map `T` with `T(xy) = T(yx)` has the same property. -/
-theorem _root_.LinearMap.liftBaseChange_mul_comm {A R : Type*} [CommSemiring A] [Semiring R]
-    [Algebra A R] (S : Type*) [CommSemiring S] [Algebra A S] {T : R →ₗ[A] A}
-    (hT : ∀ x y, T (x * y) = T (y * x)) (x y : S ⊗[A] R) :
-    (Algebra.linearMap A S ∘ₗ T).liftBaseChange S (x * y) =
-      (Algebra.linearMap A S ∘ₗ T).liftBaseChange S (y * x) := by
-  induction x using TensorProduct.inductionOn with
-  | add x x' hx hx' => simp only [add_mul, mul_add, map_add, hx, hx']
-  | tmul s r =>
-    induction y using TensorProduct.inductionOn with
-    | add y y' hy hy' => simp only [add_mul, mul_add, map_add, hy, hy']
-    | tmul s' r' => simp [hT r r', mul_comm s s']
-
 variable {A R : Type*} [CommRing A] [Semiring R] [Algebra A R] (S : Type*) [CommRing S]
   [Algebra A S]
 
@@ -72,7 +59,7 @@ theorem _root_.LinearMap.cycleSumMultilinear_liftBaseChange (T : R →ₗ[A] A) 
 pseudocharacter on `S ⊗[A] R`. -/
 theorem IsPseudocharacter.liftBaseChange {T : R →ₗ[A] A} {d : ℕ} (hT : IsPseudocharacter T d) :
     IsPseudocharacter ((Algebra.linearMap A S ∘ₗ T).liftBaseChange S) d where
-  map_mul_comm := LinearMap.liftBaseChange_mul_comm S hT.map_mul_comm
+  map_mul_comm := LinearMap.liftBaseChange_mul_comm S fun x y ↦ by simp [hT.map_mul_comm x y]
   map_one := by simp [Algebra.TensorProduct.one_def, hT.map_one]
   cycleSum_eq_zero x := by
     have h : ((Algebra.linearMap A S ∘ₗ T).liftBaseChange S).cycleSumMultilinear (d + 1) = 0 := by

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.RingTheory.PolynomialLaw.Determinant.OfPseudocharacter
-import TauCeti.RingTheory.PolynomialLaw.Determinant.Pseudocharacter
 import Mathlib.LinearAlgebra.Matrix.Trace
 
 /-!

@@ -350,11 +350,8 @@ theorem coeff_rid_toFun_one_add_sum_X_tmul {n : ℕ} (r : Fin n → R) :
 `d! D(x)`. -/
 theorem factorial_mul_charCoeff (k : ℕ) (x : R) :
     k.factorial * D.charCoeff k x = cycleSum D.trace fun _ : Fin k ↦ x := by
-  have hsum : ∑ i, (Finsupp.single i 1 : Fin k →₀ ℕ) = Finsupp.equivFunOnFinite.symm 1 := by
-    ext i
-    simp [Finsupp.single_apply]
-  rw [← coeff_rid_toFun_one_add_sum_X_tmul, ← sum_tmul, add_comm, D.rid_toFun_tmul_add_one,
-    hsum]
+  rw [← D.coeff_genericPoly_eq_cycleSum, genericPoly, ← sum_tmul, add_comm,
+    D.rid_toFun_tmul_add_one]
   have hdeg : ∑ i, (Finsupp.equivFunOnFinite.symm 1 : Fin k →₀ ℕ) i = k := by simp
   have hmul : Nat.multinomial Finset.univ (Finsupp.equivFunOnFinite.symm 1 : Fin k →₀ ℕ) =
       k.factorial := by simp [Nat.multinomial]

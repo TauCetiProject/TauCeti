@@ -162,6 +162,13 @@ variable {R : Type u} [CommSemiring R] {M : Type*} {N : Type*} [AddCommMonoid M]
 def toPolynomialLaw (f : (Fin d → M) →ₘₗ[R] N) : M →ₚₗ[R] N :=
   (PiTensorProduct.lift f).toPolynomialLaw.comp (TensorPower.diagonalLaw R M d)
 
+/-- The law of `f` is the diagonal tensor law followed by the linear map on tensor powers given by
+`f`. -/
+theorem toPolynomialLaw_def (f : (Fin d → M) →ₘₗ[R] N) :
+    f.toPolynomialLaw =
+      (PiTensorProduct.lift f).toPolynomialLaw.comp (TensorPower.diagonalLaw R M d) :=
+  (rfl)
+
 /-- After scalar extension to `S`, the law `m ↦ f (m, …, m)` is the diagonal value of the
 `S`-multilinear extension of `f`, with values in `S ⊗[R] N`. -/
 theorem toPolynomialLaw_toFun (f : (Fin d → M) →ₘₗ[R] N) (S : Type*) [CommSemiring S]
@@ -189,15 +196,6 @@ theorem isHomogeneousOfDegree_toPolynomialLaw (f : (Fin d → M) →ₘₗ[R] N)
     (LinearMap.isHomogeneousOfDegree_toPolynomialLaw (PiTensorProduct.lift f)).comp
       (TensorPower.isHomogeneousOfDegree_diagonalLaw d)
 
-/-- The law of `f` followed by a linear map `g` is the law of `g ∘ f`. -/
-theorem toPolynomialLaw_compMultilinearMap {P : Type*} [AddCommMonoid P] [Module R P]
-    (g : N →ₗ[R] P) (f : (Fin d → M) →ₘₗ[R] N) :
-    (g.compMultilinearMap f).toPolynomialLaw = g.toPolynomialLaw.comp f.toPolynomialLaw := by
-  rw [toPolynomialLaw, toPolynomialLaw, PolynomialLaw.comp_assoc, ← LinearMap.toPolynomialLaw_comp]
-  congr 2
-  ext
-  simp
-
 /-- The law of a multilinear map `f` precomposed with a linear map `g` in every variable is the law
 of `f` precomposed with `g`. -/
 theorem toPolynomialLaw_compLinearMap {M' : Type*} [AddCommMonoid M'] [Module R M']
@@ -205,7 +203,13 @@ theorem toPolynomialLaw_compLinearMap {M' : Type*} [AddCommMonoid M'] [Module R 
     (f.compLinearMap fun _ ↦ g).toPolynomialLaw = f.toPolynomialLaw.comp g.toPolynomialLaw := by
   rw [toPolynomialLaw, toPolynomialLaw, ← PolynomialLaw.comp_assoc,
     TensorPower.diagonalLaw_comp_toPolynomialLaw, PolynomialLaw.comp_assoc,
-    ← LinearMap.toPolynomialLaw_comp]
+    ← LinearMap.toPolynomialLaw_comp, PiTensorProduct.lift_comp_map]
+
+/-- The law of `f` followed by a linear map `g` is the law of `g ∘ f`. -/
+theorem _root_.LinearMap.toPolynomialLaw_compMultilinearMap {P : Type*} [AddCommMonoid P]
+    [Module R P] (g : N →ₗ[R] P) (f : (Fin d → M) →ₘₗ[R] N) :
+    (g.compMultilinearMap f).toPolynomialLaw = g.toPolynomialLaw.comp f.toPolynomialLaw := by
+  rw [toPolynomialLaw, toPolynomialLaw, PolynomialLaw.comp_assoc, ← LinearMap.toPolynomialLaw_comp]
   congr 2
   ext
   simp
