@@ -50,12 +50,14 @@ theorem IsConnectingTrajectory.comp_neg (h : ω.IsConnectingTrajectory H J K x�
   contDiff := h.contDiff.comp contDiff_neg
   periodic s := Periodic.comp_neg (h.periodic (-s))
   mem _ := h.mem _
-  isComplexLinearMap z := (ω.isComplexLinearMap_perturbedFDeriv_comp_neg_iff u z _
-    (fun _ _ ↦ neg_zero.symm) fun _ _ ↦ rfl).2 (h.isComplexLinearMap (-z))
-  lintegral_floerEnergyDensity_ne_top := by
-    exact (ω.setLIntegral_floerEnergyDensity_comp_neg_univ_prod_Icc (Ks := fun _ _ ↦ 0)
-      (Kt := fun w ↦ H w.2) u (fun _ _ ↦ neg_zero.symm) (fun _ _ ↦ rfl) (fun s t ↦ h.periodic s t)
-      (fun _ _ ↦ rfl) fun _ t ↦ hH t).trans_ne h.lintegral_floerEnergyDensity_ne_top
+  isComplexLinearMap z := (ω.isComplexLinearMap_perturbedFDeriv_comp_neg_iff
+    (Ks := fun _ _ ↦ 0) (Kt := fun w ↦ H w.2) u z _ (fun _ _ ↦ neg_zero.symm)
+    fun w _ ↦ by rw [Prod.snd_neg]).2 (by simpa only [Prod.snd_neg] using h.isComplexLinearMap (-z))
+  lintegral_floerEnergyDensity_ne_top :=
+    (ω.setLIntegral_floerEnergyDensity_comp_neg_univ_prod_Icc (Ks := fun _ _ ↦ 0)
+      (Kt := fun w ↦ H w.2) u (fun _ _ ↦ neg_zero.symm)
+      (fun w _ ↦ by rw [Prod.snd_neg]) (fun s t ↦ h.periodic s t) (fun _ _ ↦ rfl)
+      fun _ t ↦ hH t).trans_ne h.lintegral_floerEnergyDensity_ne_top
   tendstoUniformly_atBot := fun U hU ↦ (tendsto_neg_atBot_atTop.eventually
     (h.tendstoUniformly_atTop U hU)).mono fun _ hs t ↦ hs (-t)
   tendstoUniformly_atTop := fun U hU ↦ (tendsto_neg_atTop_atBot.eventually

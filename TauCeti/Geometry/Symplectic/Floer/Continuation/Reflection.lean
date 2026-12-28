@@ -49,19 +49,18 @@ theorem Floer.IsCylindricalNearEnds.comp_neg {Jm Jp : ℝ → V → AlmostComple
     contDiff_fst.neg.prodMk contDiff_snd
   exact
   { almostComplex_eq_of_le_neg := fun z hz ↦
-      hcyl.almostComplex_eq_of_le (-z) (by simpa using le_neg_of_le_neg hz)
+      (hcyl.almostComplex_eq_of_le (-z) (by simpa using le_neg_of_le_neg hz)).trans
+        (by rw [Prod.snd_neg])
     almostComplex_eq_of_le := fun z hz ↦
-      hcyl.almostComplex_eq_of_le_neg (-z) (by simpa using hz)
+      (hcyl.almostComplex_eq_of_le_neg (-z) (by simpa using hz)).trans (by rw [Prod.snd_neg])
     hamiltonianS_eq_zero := fun z hz ↦ by
       rw [hcyl.hamiltonianS_eq_zero (-z) fun h ↦ hz
         ⟨by simpa using neg_lt_neg h.2, by simpa using neg_lt_neg h.1⟩]
       exact funext fun _ ↦ neg_zero
     hamiltonianT_eq_of_le_neg := fun z hz ↦ by
-      rw [hcyl.hamiltonianT_eq_of_le (-z) (by simpa using le_neg_of_le_neg hz)]
-      rfl
+      rw [hcyl.hamiltonianT_eq_of_le (-z) (by simpa using le_neg_of_le_neg hz), Prod.snd_neg]
     hamiltonianT_eq_of_le := fun z hz ↦ by
-      rw [hcyl.hamiltonianT_eq_of_le_neg (-z) (by simpa using hz)]
-      rfl
+      rw [hcyl.hamiltonianT_eq_of_le_neg (-z) (by simpa using hz), Prod.snd_neg]
     contDiffAt_almostComplex := fun z ↦
       ContDiffAt.comp (g := fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
         (z, u (-z)) (hcyl.contDiffAt_almostComplex (-z)) (hneg.of_le one_le_two).contDiffAt
