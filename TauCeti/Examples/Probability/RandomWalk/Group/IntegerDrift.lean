@@ -11,6 +11,7 @@ public import TauCeti.Probability.MarkovChain.RandomWalk
 public import TauCeti.Probability.RandomWalk.Group.AvezEntropy
 public import TauCeti.Probability.RandomWalk.Group.Speed
 import TauCeti.Algebra.Group.TypeTags.Countable
+import TauCeti.Algebra.Order.Monoid.Submonoid
 import TauCeti.Examples.Probability.RandomWalk.Group.FundamentalInequality
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
 import TauCeti.Probability.RandomWalk.Group.Commutative
@@ -101,17 +102,15 @@ theorem hasLiouvilleProperty_and_not_isIrreducible_dirac_ofAdd_one :
       ¬ (multiplicativeWalk (dirac (Multiplicative.ofAdd (1 : ℤ)))).IsIrreducible count := by
   refine ⟨by simpa using hasLiouvilleProperty_bernoulliMeasure_ofAdd_one 1, fun h ↦ ?_⟩
   rw [isIrreducible_count_multiplicativeWalk_iff] at h
-  -- The points charged by the step law lie in the submonoid of nonnegative integers.
-  have hle : Submonoid.closure {g | dirac (Multiplicative.ofAdd (1 : ℤ)) {g} ≠ 0} ≤
-      Submonoid.oneLE (Multiplicative ℤ) := by
-    refine (Submonoid.closure_le).2 fun g hg ↦ ?_
+  -- The step law charges only `1`, so the submonoid it generates has no negative element.
+  have hneg : (1 : Multiplicative ℤ) ≤ Multiplicative.ofAdd (-1) := by
+    refine Submonoid.one_le_of_mem_closure (fun g hg ↦ ?_) (h ▸ Submonoid.mem_top _)
     obtain rfl : Multiplicative.ofAdd (1 : ℤ) = g := by
       by_contra hne
       exact hg (by simp [hne])
-    rw [SetLike.mem_coe, Submonoid.mem_oneLE, ← ofAdd_zero, Multiplicative.ofAdd_le]
+    rw [← ofAdd_zero, Multiplicative.ofAdd_le]
     exact zero_le_one
-  have hneg := hle (h ▸ Submonoid.mem_top (Multiplicative.ofAdd (-1 : ℤ)))
-  rw [Submonoid.mem_oneLE, ← ofAdd_zero, Multiplicative.ofAdd_le] at hneg
+  rw [← ofAdd_zero, Multiplicative.ofAdd_le] at hneg
   omega
 
 /-- The walk on `ℤ` that never moves has Avez entropy `0` but not the Liouville property. -/
