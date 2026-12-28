@@ -35,34 +35,24 @@ The density is set to zero when the denominator vanishes. -/
 noncomputable def density (Z : α → α → ℝ≥0) (x : Fin (n + 1) → α) : ℝ≥0 :=
   (∏ j : Fin n, Z (x j.castSucc) (x j.succ)) / Z (x 0) (x (Fin.last n))
 
+/-- Express the density in terms of the edge weights and the endpoint weight. -/
+theorem density_def (Z : α → α → ℝ≥0) (x : Fin (n + 1) → α) :
+    density Z x = (∏ j : Fin n, Z (x j.castSucc) (x j.succ)) / Z (x 0) (x (Fin.last n)) :=
+  (rfl)
+
 /-- Splitting the edge indexed by `k` only changes its own factor in the density. -/
 theorem density_insertNth (Z : α → α → ℝ≥0) (x : Fin (n + 1) → α) (k : Fin n) (a : α) :
     density Z (k.castSucc.succ.insertNth a x) =
       Z (x k.castSucc) a * Z a (x k.succ) *
         ((∏ j ∈ Finset.univ.erase k, Z (x j.castSucc) (x j.succ)) / Z (x 0) (x (Fin.last n))) := by
-  let i := k.castSucc.succ
-  let y := i.insertNth (α := fun _ ↦ α) a x
-  have left : y k.castSucc.castSucc = x k.castSucc := by
-    simpa [i] using Fin.insertNth_apply_succAbove (α := fun _ ↦ α) i a x k.castSucc
-  have right : y k.succ.succ = x k.succ := by
-    simpa [i, Fin.succ_succAbove_succ] using
-      Fin.insertNth_apply_succAbove (α := fun _ ↦ α) i a x k.succ
-  have first : y 0 = x 0 := by
-    simpa [i] using Fin.insertNth_apply_succAbove (α := fun _ ↦ α) i a x 0
-  have last : y (Fin.last (n + 1)) = x (Fin.last n) := by
-    have hi : i ≠ Fin.last (n + 1) := by
-      unfold i
-      rw [Fin.succ_castSucc]
-      exact (Fin.castSucc_lt_last _).ne
-    simpa only [Fin.succAbove_ne_last_last hi] using
-      Fin.insertNth_apply_succAbove (α := fun _ ↦ α) i a x (Fin.last n)
-  change density Z y = _
-  rw [density, Fin.prod_castSucc_succ_eq_mul_prod_erase (fun b c ↦ Z (y b) (y c)) k,
-    left, right, first, last, mul_div_assoc]
-  simp only [y, i, Fin.insertNth_apply_same, Fin.insertNth_apply_succAbove]
+  set y := k.castSucc.succ.insertNth (α := fun _ ↦ α) a x with hy
+  obtain ⟨hprev, hnext, hzero, hlast⟩ := Fin.succAbove_castSucc_succ_indices k
+  rw [density_def, Fin.prod_castSucc_succ_eq_mul_prod_erase (fun b c ↦ Z (y b) (y c)) k,
+    hprev, hnext, hzero, hlast, mul_div_assoc]
+  simp only [hy, Fin.insertNth_apply_same, Fin.insertNth_apply_succAbove]
 
-/-- Integrating any one interior position recovers the density at the remaining times,
-including when no observations remain. -/
+/-- If the Chapman–Kolmogorov identity holds on edge `k`, integrating out the inserted
+position recovers the density at the remaining times, including when no observations remain. -/
 theorem lintegral_density_insertNth [MeasurableSpace β] {μ : Measure β}
     {Z : α → α → ℝ≥0} (x : Fin (n + 1) → α) (k : Fin n) (v : β → α)
     (hcomp : (∫⁻ z, ↑(Z (x k.castSucc) (v z) * Z (v z) (x k.succ)) ∂μ) =
@@ -70,7 +60,7 @@ theorem lintegral_density_insertNth [MeasurableSpace β] {μ : Measure β}
     (∫⁻ z, ↑(density Z (k.castSucc.succ.insertNth (v z) x)) ∂μ) = ↑(density Z x) := by
   simp_rw [density_insertNth, ENNReal.coe_mul]
   simp only [ENNReal.coe_mul] at hcomp
-  rw [lintegral_mul_const' _ _ ENNReal.coe_ne_top, hcomp, density,
+  rw [lintegral_mul_const' _ _ ENNReal.coe_ne_top, hcomp, density_def,
     ← Finset.mul_prod_erase _ _ (Finset.mem_univ k), mul_div_assoc, ENNReal.coe_mul]
 
 end TauCeti.DirectedPolymer
