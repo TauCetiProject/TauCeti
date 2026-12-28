@@ -18,7 +18,9 @@ bounds the phases of the outer vertices of a distinguished triangle (Bridgeland'
 
 Cutting the phases along an upper set gives a distinguished triangle whose first term has
 phases in the upper set and whose last term has phases outside it. Cutting at `a`, with
-phases above `a` and at most `a`, is the decomposition needed for the t-structure at `a`.
+phases above `a` and at most `a`, is the decomposition needed for the t-structure at `a`;
+cutting the phases in `(x, z]` at `y` writes `P((x, z])` as the extension product of `P((y, z])`
+and `P((x, y])` (`TauCeti.Slicing.interval_Ioc_eq_extensionProduct`).
 Only this decomposition uses the octahedral axiom, through associativity of the extension
 product.
 
@@ -379,5 +381,15 @@ and at most `a` on the right. -/
 theorem extensionProduct_interval_Ioi_Iic [IsTriangulated C] (a : ℝ) :
     extensionProduct (s.interval (Ioi a)) (s.interval (Iic a)) = ⊤ := by
   simpa only [compl_Ioi] using s.extensionProduct_interval_compl (IsUpperSet.Ioi a)
+
+/-- Cutting the phases in `(x, z]` at `y`, for `x ≤ y ≤ z`: an object has phases in `(x, z]`
+exactly when it is an extension of an object with phases in `(x, y]` by an object with phases in
+`(y, z]`, that is, it sits in a distinguished triangle `A ⟶ E ⟶ B ⟶ A⟦1⟧` with `A` in
+`P((y, z])` and `B` in `P((x, y])`. -/
+theorem interval_Ioc_eq_extensionProduct [IsTriangulated C] {x y z : ℝ} (hxy : x ≤ y)
+    (hyz : y ≤ z) :
+    s.interval (Ioc x z) = extensionProduct (s.interval (Ioc y z)) (s.interval (Ioc x y)) := by
+  rw [s.interval_eq_extensionProduct _ (IsUpperSet.Ioi y), compl_Ioi, Ioc_inter_Ioi,
+    Ioc_inter_Iic, max_eq_right hxy, min_eq_right hyz]
 
 end TauCeti.Slicing
