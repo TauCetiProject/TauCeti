@@ -70,24 +70,18 @@ theorem rank_firstJetMatrix_add_finrank_range_le [Finite ι] [Finite κ] [Finite
         finrank k (LinearMap.range ((firstJetValueMap P d).prod (firstJetMap Q d))) ≤
       (firstJetMatrix (Sum.elim P Q) (d + 1)).rank := by
   have : Finite τ := Finite.of_injective f hf
-  set I := ⨅ z, RingHom.ker (eval (Sum.elim P Q z)) ^ 2
   have hres : finrank k (LinearMap.range ((firstJetValueMap P d).prod (firstJetMap Q d))) =
       finrank k ((restrictTotalDegree σ k d).map
-        (Ideal.Quotient.mkₐ k (I.colon {X a})).toLinearMap) := by
+        (Ideal.Quotient.mkₐ k ((⨅ i, RingHom.ker (eval (P i))) ⊓ doubleIdeal Q)).toLinearMap) := by
     refine Ideal.finrank_range_eq_finrank_map_mk _ _ fun p ↦ ?_
     rw [← LinearMap.mem_ker, LinearMap.ker_prod, Submodule.mem_inf, mem_ker_firstJetValueMap,
-      mem_ker_firstJetMap_iff,
-      colon_X_iInf_ker_eval_sq (fun i ↦ hP i a ha) fun j ↦ (hQ j).isUnit]
-    simp [mem_ker_eval_sq_iff]
-  have htr : I.map (killCompl (R := k) hf) ≤ ⨅ i, RingHom.ker (eval (P i ∘ f)) ^ 2 := by
-    refine le_iInf fun i ↦ ?_
-    rw [← map_killCompl_ker_eval hf (hP i), ← Ideal.map_pow]
-    exact Ideal.map_mono (iInf_le _ (Sum.inl i))
-  rw [hres, rank_firstJetMatrix_eq_finrank_map_mk, rank_firstJetMatrix_eq_finrank_map_mk]
-  refine le_trans (Nat.add_le_add_right ?_ _)
-    (finrank_map_mk_map_killCompl_add_finrank_map_mk_colon_le hf I d ha)
-  rw [← Ideal.Quotient.factorₐ_comp_mk k htr, AlgHom.comp_toLinearMap, Submodule.map_comp]
-  exact Submodule.finrank_map_le _ _
+      mem_ker_firstJetMap_iff, Ideal.mem_inf, mem_doubleIdeal_iff]
+    simp
+  rw [hres, rank_firstJetMatrix_eq_finrank_map_mk, rank_firstJetMatrix_eq_finrank_map_mk,
+    ← doubleIdeal_eq_iInf, ← doubleIdeal_eq_iInf,
+    ← map_killCompl_doubleIdeal_sumElim hf hP fun j ↦ ⟨a, ha, (hQ j).isUnit⟩,
+    ← colon_X_doubleIdeal_sumElim (fun i ↦ hP i a ha) hQ]
+  exact finrank_map_mk_map_killCompl_add_finrank_map_mk_colon_le hf _ d ha
 
 include hf in
 /-- **Ordinary Horace criterion.** Let `P i` be points of the hyperplane `X a = 0` and `Q j` points

@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.RingTheory.MvPolynomial.FirstJet
 public import TauCeti.RingTheory.TrivSqZeroExt
+import TauCeti.RingTheory.Ideal.Operations
 
 /-!
 # Double points in affine space
@@ -85,12 +86,8 @@ theorem doubleIdeal_eq_iInf [Finite ι] :
   -- Repeated points change neither side, so the points may be indexed by their set.
   rw [doubleIdeal_def, ← iInf_range' (fun x ↦ RingHom.ker (eval x)) P,
     ← iInf_range' (fun x ↦ RingHom.ker (eval x) ^ 2) P]
-  cases nonempty_fintype (Set.range P)
-  have hcop {f : Set.range P → Ideal (MvPolynomial σ k)} (hf : Pairwise (IsCoprime on f)) :
-      ∏ i, f i = ⨅ i, f i := by
-    simpa using Ideal.prod_eq_iInf_of_pairwise_isCoprime (s := Finset.univ) fun i _ j _ h ↦ hf h
-  rw [← hcop fun x y h ↦ isCoprime_ker_eval (Subtype.coe_injective.ne h),
-    ← hcop fun x y h ↦ isCoprime_ker_eval_sq (Subtype.coe_injective.ne h), Finset.prod_pow]
+  exact Ideal.iInf_pow_eq_iInf_of_pairwise_isCoprime _
+    (fun _ _ h ↦ isCoprime_ker_eval (Subtype.coe_injective.ne h)) 2
 
 section JetAlgebra
 

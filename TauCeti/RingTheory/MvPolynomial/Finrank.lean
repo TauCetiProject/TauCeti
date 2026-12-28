@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.InvariantBasisNumber
-public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.RingTheory.MvPolynomial.RestrictSupport
 import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
 import Mathlib.LinearAlgebra.Dimension.Constructions
@@ -29,10 +28,7 @@ semilinear and sends this basis to the monomial basis over the new ring.
 Summing over the degrees, there are `(m + d choose d)` exponent vectors of degree at most `m` in
 `d` variables, so the polynomials of total degree at most `m` have dimension `(m + d choose d)`,
 the number of rows of an interpolation matrix built from them. Splitting off one variable gives
-Pascal's rule for these dimensions (`MvPolynomial.finrank_restrictTotalDegree_succ`). Over a field,
-the number of conditions that an ideal imposes on these polynomials, the dimension of their image in
-the quotient, is the codimension of the space of those lying in the ideal
-(`Ideal.finrank_map_mk_restrictTotalDegree_add_finrank_inf`).
+Pascal's rule for these dimensions (`MvPolynomial.finrank_restrictTotalDegree_succ`).
 
 For relatively prime `P` and `Q` of total degrees `D` and `E`, the intersection of the multiples
 `P V_{n + E}` and `Q V_{n + D}` of the spaces `V_m` of polynomials of total degree at most `m` is
@@ -320,23 +316,3 @@ theorem finrank_map_restrictTotalDegree_add_le [Finite σ] {M : Type*} [AddCommG
 end HilbertFunction
 
 end MvPolynomial
-
-namespace Ideal
-
-open Module MvPolynomial
-
-/-- Over a field `k` and in finitely many variables, the number of conditions that an ideal `I`
-imposes on the polynomials of total degree at most `d`, that is, the dimension of their image in
-`k[σ] ⧸ I`, plus the dimension of the space of those lying in `I`, is the dimension of the space of
-all polynomials of total degree at most `d`. -/
-theorem finrank_map_mk_restrictTotalDegree_add_finrank_inf {σ k : Type*} [Field k] [Finite σ]
-    (I : Ideal (MvPolynomial σ k)) (d : ℕ) :
-    finrank k ((restrictTotalDegree σ k d).map (Ideal.Quotient.mkₐ k I).toLinearMap) +
-      finrank k ↥(restrictTotalDegree σ k d ⊓ I.restrictScalars k) =
-        finrank k (restrictTotalDegree σ k d) := by
-  have hker : LinearMap.ker (Ideal.Quotient.mkₐ k I).toLinearMap = I.restrictScalars k := by
-    ext p; simp [Ideal.Quotient.eq_zero_iff_mem]
-  rw [← hker]
-  exact LinearMap.finrank_map_add_finrank_inf_ker _ _
-
-end Ideal

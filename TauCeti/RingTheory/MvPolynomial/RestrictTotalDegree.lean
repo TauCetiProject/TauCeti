@@ -605,6 +605,7 @@ theorem aeval_mem_restrictTotalDegree {τ S : Type*} [CommSemiring S] [Algebra R
 
 /-- Setting the variables outside the range of an injective renaming `f : σ → τ` to zero maps the
 polynomials of total degree at most `m` in the variables `τ` onto those in the variables `σ`. -/
+@[simp]
 theorem map_killCompl_restrictTotalDegree {τ : Type*} {f : σ → τ} (hf : Function.Injective f)
     (m : ℕ) :
     (restrictTotalDegree τ R m).map (killCompl hf).toLinearMap = restrictTotalDegree σ R m := by

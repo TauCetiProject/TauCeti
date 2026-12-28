@@ -12,7 +12,7 @@ public import Mathlib.RingTheory.Ideal.Colon
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.RingTheory.Regular.IsSMulRegular
-import TauCeti.LinearAlgebra.Dimension.RankNullity
+import TauCeti.RingTheory.Ideal.Quotient.Finrank
 
 /-!
 # Colon ideals and residue classes
@@ -129,17 +129,6 @@ open Module
 variable {K A : Type*} [Field K] [CommRing A] [Algebra K A] {I : Ideal A} {b : A}
   {F F' : Submodule K A}
 
-/-- Rank–nullity for the quotient map `A ⧸ I → A ⧸ (I + (b))` on the image of `F` in `A ⧸ I`. -/
-private theorem finrank_map_sup_span_singleton_add_finrank_inf_ker
-    [FiniteDimensional K (F.map (mkₐ K I).toLinearMap)] :
-    finrank K (F.map (mkₐ K (I ⊔ Ideal.span {b})).toLinearMap) +
-        finrank K ↥(F.map (mkₐ K I).toLinearMap ⊓
-          LinearMap.ker (factorₐ K (le_sup_left : I ≤ I ⊔ Ideal.span {b})).toLinearMap) =
-      finrank K (F.map (mkₐ K I).toLinearMap) := by
-  rw [← factorₐ_comp_mk K (le_sup_left : I ≤ I ⊔ Ideal.span {b}), AlgHom.comp_toLinearMap,
-    Submodule.map_comp]
-  exact LinearMap.finrank_map_add_finrank_inf_ker _ _
-
 /-- If `b F' ⊆ F`, multiplication by `b` maps the image of `F'` in `A ⧸ (I : b)` into the elements
 of the image of `F` in `A ⧸ I` that vanish modulo `I + (b)`. -/
 private theorem map_mulColon_le_inf_ker (hbF : ∀ x ∈ F', b * x ∈ F) :
@@ -159,7 +148,7 @@ theorem finrank_map_sup_span_singleton_add_finrank_map_colon_le (hbF : ∀ x ∈
     finrank K (F.map (mkₐ K (I ⊔ Ideal.span {b})).toLinearMap) +
         finrank K (F'.map (mkₐ K (I.colon {b})).toLinearMap) ≤
       finrank K (F.map (mkₐ K I).toLinearMap) := by
-  rw [← finrank_map_sup_span_singleton_add_finrank_inf_ker (I := I) (b := b) (F := F),
+  rw [← Ideal.finrank_map_mk_add_finrank_inf_ker_factorₐ (le_sup_left : I ≤ I ⊔ Ideal.span {b}) F,
     (Submodule.equivMapOfInjective _ (mulColon_injective K I b) _).finrank_eq]
   exact Nat.add_le_add_left (Submodule.finrank_mono (map_mulColon_le_inf_ker hbF)) _
 
@@ -180,8 +169,8 @@ theorem finrank_map_sup_span_singleton_add_finrank_map_colon (hbF : ∀ x ∈ F'
     rintro _ ⟨⟨x, hx, rfl⟩, hker⟩
     obtain ⟨y, hy, hxy⟩ := hF x hx (by simpa [Ideal.Quotient.eq_zero_iff_mem] using hker)
     exact ⟨_, ⟨y, hy, rfl⟩, by simpa using (Ideal.Quotient.eq.2 hxy).symm⟩
-  rw [← finrank_map_sup_span_singleton_add_finrank_inf_ker (I := I) (b := b) (F := F), ← h,
-    (Submodule.equivMapOfInjective _ (mulColon_injective K I b) _).finrank_eq]
+  rw [← Ideal.finrank_map_mk_add_finrank_inf_ker_factorₐ (le_sup_left : I ≤ I ⊔ Ideal.span {b}) F,
+    ← h, (Submodule.equivMapOfInjective _ (mulColon_injective K I b) _).finrank_eq]
 
 end Field
 
