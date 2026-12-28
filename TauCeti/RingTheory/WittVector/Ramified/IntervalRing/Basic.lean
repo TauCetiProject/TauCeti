@@ -298,6 +298,20 @@ theorem norm_intervalRingUniformizer_zpow_inv_mul (n : ℤ) (x : B) :
     ‖(((intervalRingUniformizer hpow hπ hc hr hs ^ n)⁻¹ : Bˣ) : B) * x‖ = (c ^ n)⁻¹ * ‖x‖ := by
   simpa only [zpow_neg] using norm_intervalRingUniformizer_zpow_mul hpow hπ hc hr hs (-n) x
 
+/-- Multiplication by the inverse of `π` divides the norm of `B_[r,s]` by `c`. -/
+@[simp]
+theorem norm_intervalRingUniformizer_inv_mul (x : B) :
+    ‖(((intervalRingUniformizer hpow hπ hc hr hs)⁻¹ : Bˣ) : B) * x‖ = c⁻¹ * ‖x‖ := by
+  simpa only [zpow_one] using norm_intervalRingUniformizer_zpow_inv_mul hpow hπ hc hr hs 1 x
+
+/-- Multiplication by a natural power of the inverse of `π`. This is the simp-normal form of
+`norm_intervalRingUniformizer_zpow_mul` for the exponent `-n`, if `n` is a natural number. -/
+@[simp]
+theorem norm_intervalRingUniformizer_inv_pow_mul (n : ℕ) (x : B) :
+    ‖(((intervalRingUniformizer hpow hπ hc hr hs)⁻¹ : Bˣ) : B) ^ n * x‖ = (c ^ n)⁻¹ * ‖x‖ := by
+  simpa only [zpow_natCast, ← inv_pow, Units.val_pow_eq_pow_val] using
+    norm_intervalRingUniformizer_zpow_inv_mul hpow hπ hc hr hs n x
+
 /-- The norm of a Teichmüller representative in `B_[r,s]`. -/
 theorem norm_teichmuller_intervalRing (a : A) :
     ‖algebraMap Wᵇ B (boundedTeichmuller _ _ hπ a)‖ = max (f a ^ r) (f a ^ s) := by
