@@ -81,7 +81,15 @@ theorem riordanArray_eq_zero_of_lt (d : R⟦X⟧) {h : R⟦X⟧} (hh : constantC
 /-- The diagonal entries of `(d, h)` with `h(0) = 0` are `d(0) h'(0)ⁿ`. -/
 theorem riordanArray_self (d : R⟦X⟧) {h : R⟦X⟧} (hh : constantCoeff h = 0) (n : ℕ) :
     riordanArray d h n n = constantCoeff d * coeff 1 h ^ n := by
-  rw [riordanArray_apply, coeff_mul_pow_of_constantCoeff_eq_zero d hh]
+  have hpow : coeff n (h ^ n) = coeff 1 h ^ n := by
+    simpa using coeff_pow_mul_of_le_order (n := 1)
+      (by simpa using one_le_order_iff_constCoeff_eq_zero.mpr hh) n
+  rw [riordanArray_apply, coeff_mul, sum_eq_single (0, n), hpow, coeff_zero_eq_constantCoeff_apply]
+  · intro p hp hne
+    have hadd := mem_antidiagonal.mp hp
+    have hfst : p.1 ≠ 0 := fun h ↦ hne (Prod.ext h (by omega))
+    rw [coeff_pow_eq_zero_of_lt hh (by omega : p.2 < n), mul_zero]
+  · simp
 
 /-- **Pascal's triangle** (Shapiro et al., Example 3.2): the Riordan array
 `(1 / (1 - t), t / (1 - t))`, with `1 / (1 - t)` written as the series `PowerSeries.mk 1` with all

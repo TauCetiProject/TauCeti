@@ -12,7 +12,6 @@ import Mathlib.RingTheory.PowerSeries.Inverse
 import TauCeti.Algebra.Ring.Hom
 import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Dvd
-import TauCeti.RingTheory.PowerSeries.Order
 import TauCeti.RingTheory.PowerSeries.SubringCoeff
 import TauCeti.RingTheory.PowerSeries.Substitution
 import TauCeti.RingTheory.PowerSeries.Trunc
@@ -104,9 +103,10 @@ private theorem algebraMap_mul_map_inv_mul_eq_one (hp₀ : p ≠ 0)
       ring_nf
     _ = 1 := by rw [← hσa, ← map_mul, ← map_mul, Units.inv_mul, map_one, map_one]
 
-/-- **Integral series satisfy Dwork's criterion.** If `f` has coefficients in `A` and a unit
-of `A` as constant coefficient, then `(σ f)(g) = f ^ p h` for some `h ≡ 1` modulo `p`. Here `g` only
-needs to be a series that can be substituted. -/
+/-- **Integral series satisfy Dwork's criterion.** Let `σ` lift the Frobenius of `A ⧸ p` and extend
+to `B`, and let `g` be congruent to `X ^ p` modulo `p`. If `f` has coefficients in `A` and a unit of
+`A` as constant coefficient, then `(σ f)(g) = f ^ p h` for some `h ≡ 1` modulo `p`. The constant
+coefficient of `g` need not vanish; it is enough that `g` can be substituted. -/
 theorem exists_natCast_dvd_sub_one_and_subst_map_eq_pow_mul [Fact p.Prime]
     (hσ : σB.comp (algebraMap A B) = (algebraMap A B).comp σA)
     (hσA : ∀ a, (p : A) ∣ σA a - a ^ p) (hgs : HasSubst g)
@@ -138,14 +138,11 @@ private theorem coeff_subst_map_add_X_pow_mul
       algebraMap A B (coeff n ((map σA F).subst g)) +
         algebraMap A B (coeff 1 g) ^ n * σB (constantCoeff u) := by
   have hG₀ : constantCoeff (map (algebraMap A B) g) = 0 := by simp [hg₀]
-  have hG := HasSubst.of_constantCoeff_zero' hG₀
-  have hsubst : (map σB (map (algebraMap A B) F + X ^ n * u)).subst (map (algebraMap A B) g) =
-      map (algebraMap A B) ((map σA F).subst g) +
-        (map σB u).subst (map (algebraMap A B) g) * map (algebraMap A B) g ^ n := by
-    rw [← subst_map_map hσ (HasSubst.of_constantCoeff_zero' hg₀)]
-    simp [subst_add hG, subst_mul hG, subst_pow hG, subst_X hG, mul_comm]
-  rw [hsubst, map_add, coeff_mul_pow_of_constantCoeff_eq_zero _ hG₀]
-  simp [constantCoeff_subst_of_constantCoeff_zero' hG₀, mul_comm]
+  have hord : n ≤ (map σB (X ^ n * u)).order :=
+    nat_le_order _ n fun i hi ↦ by simp [coeff_X_pow_mul', hi.not_ge]
+  rw [map_add, subst_add (.of_constantCoeff_zero' hG₀), map_add,
+    subst_map_map hσ (.of_constantCoeff_zero' hg₀), coeff_map, coeff_subst_eq_mul_pow hG₀ hord]
+  simp [coeff_X_pow_mul', mul_comm]
 
 /-- The inductive step of Dwork's criterion: for `n ≥ 1` with `p ^ 2 ∣ (coeff 1 g) ^ n`, the
 `n`-th coefficient of `f` lies in `A` once all earlier ones do. -/
@@ -240,10 +237,11 @@ private theorem mem_range_map_of_subst_map_eq_pow_mul_aux [hp : Fact p.Prime]
   simp only [← RingHom.coe_range, SetLike.mem_coe] at key ⊢
   exact (mem_map_range _).2 key
 
-/-- **Series satisfying Dwork's criterion are integral.** Let the constant coefficient of
-`f ∈ B⟦X⟧` be a unit of `A` and its linear coefficient lie in `A`, and let each coefficient lie in
-`A` after multiplication by a power of `p`. If `(σ f)(g) = f ^ p h` with `h ≡ 1` modulo `p`, then
-`f` has coefficients in `A`. -/
+/-- **Series satisfying Dwork's criterion are integral.** Let `σ` lift the Frobenius of `A ⧸ p` and
+extend to `B`, in which `p` is a nonzerodivisor, and let `g` have constant coefficient zero and be
+congruent to `X ^ p` modulo `p`. Let the constant coefficient of `f ∈ B⟦X⟧` be a unit of `A` and its
+linear coefficient lie in `A`, and let each coefficient lie in `A` after multiplication by a power
+of `p`. If `(σ f)(g) = f ^ p h` with `h ≡ 1` modulo `p`, then `f` has coefficients in `A`. -/
 theorem mem_range_map_of_subst_map_eq_pow_mul [Fact p.Prime]
     (hσ : σB.comp (algebraMap A B) = (algebraMap A B).comp σA)
     (hσA : ∀ a, (p : A) ∣ σA a - a ^ p) (hg₀ : constantCoeff g = 0)
@@ -255,11 +253,13 @@ theorem mem_range_map_of_subst_map_eq_pow_mul [Fact p.Prime]
     f ∈ Set.range (map (algebraMap A B)) :=
   mem_range_map_of_subst_map_eq_pow_mul_aux hσ hσA hg₀ hg hpB hf₀ hfp (.inl hf₁) hh heq
 
-/-- **Dwork's criterion without the linear hypothesis.** If the linear coefficient of `g` is
-divisible by `p ^ 2`, as for `g = X ^ p`, then Dwork's criterion needs no hypothesis on the linear
-coefficient of `f`: a series `f ∈ B⟦X⟧` whose constant coefficient is a unit of `A` and whose
-coefficients lie in `A` after multiplication by a power of `p`, with `(σ f)(g) = f ^ p h` and
-`h ≡ 1` modulo `p`, has coefficients in `A`. -/
+/-- **Dwork's criterion without the linear hypothesis.** Let `σ` lift the Frobenius of `A ⧸ p` and
+extend to `B`, in which `p` is a nonzerodivisor, and let `g` have constant coefficient zero and be
+congruent to `X ^ p` modulo `p`. If the linear coefficient of `g` is divisible by `p ^ 2`, as for
+`g = X ^ p`, then Dwork's criterion needs no hypothesis on the linear coefficient of `f`: a series
+`f ∈ B⟦X⟧` whose constant coefficient is a unit of `A` and whose coefficients lie in `A` after
+multiplication by a power of `p`, with `(σ f)(g) = f ^ p h` and `h ≡ 1` modulo `p`, has coefficients
+in `A`. -/
 theorem mem_range_map_of_subst_map_eq_pow_mul_of_sq_dvd [Fact p.Prime]
     (hσ : σB.comp (algebraMap A B) = (algebraMap A B).comp σA)
     (hσA : ∀ a, (p : A) ∣ σA a - a ^ p) (hg₀ : constantCoeff g = 0)
