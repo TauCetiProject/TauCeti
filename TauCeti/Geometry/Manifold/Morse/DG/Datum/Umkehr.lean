@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.DG.Datum
+public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.DirectMap
 public import TauCeti.Geometry.Manifold.Morse.DG.Umkehr.ModTwoDegree
 import TauCeti.Geometry.Manifold.CollapsePoints
 import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Perturbation
-import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Representing
 
 /-!
 # Umkehr maps, direct maps and the degree formula between DG Morse data of closed manifolds
@@ -110,49 +110,20 @@ variable {Y₀ : Type*} [TopologicalSpace Y₀] {p₀ : C(M, Y₀)} {x₀ : Y₀
 
 /-- **A continuation datum** along a map `φ : M → M'`, between DG Morse data `D₀` of `M` and `D₁` of
 `M'`: a proof that `φ` is Morse–Smale for the two pseudo-gradients, a chain system on the spaces of
-continuation trajectories along `φ` which represents their fundamental classes, and a marked
-homotopy for the change of the evaluation map of `D₀`.
+continuation trajectories along `φ` which represents their fundamental classes
+(`TauCeti.DGMorseRegionDatum.RepresentingContinuation`), and a marked homotopy for the change of the
+evaluation map of `D₀`.
 
 The coefficient ring is required to have `1` as its only unit, such as `ZMod 2`: the fundamental
 classes of the continuation spaces are then unique, so no choice of orientations is needed. Over a
 ring with other units they would have to be induced by orientations. -/
 structure ContinuationDatum [Subsingleton kˣ] (D₀ : DGMorseDatum E p₀ x₀ k)
-    (D₁ : DGMorseDatum E' p₁ y₀ k) (φ : C(M, M')) where
-  isMorseSmaleMap : IsAdaptedPseudoGradient.IsMorseSmaleMap D₀.isAdapted D₁.isAdapted φ
+    (D₁ : DGMorseDatum E' p₁ y₀ k) (φ : C(M, M')) extends
+    DGMorseRegionDatum.RepresentingContinuation D₀ D₁ φ where
   /-- The marked homotopy for the change of evaluation map on `M`. -/
   markedHomotopy : D₀.chainSystem.MarkedHomotopy
     (D₀.isAdapted.length_morseLevelPath_comp_inclusion_morseBrokenTrajectorySpaceComp D₀.isMorse
       D₀.subset_closure_range_level D₀.level_ne)
-  /-- The chain system on the continuation spaces along `φ`. -/
-  chainSystem : ContinuationChainSystem
-    (N := fun (x : criticalPoints 𝓘(ℝ, E) D₀.morseFunction)
-        (y : criticalPoints 𝓘(ℝ, E') D₁.morseFunction) ↦
-      TopCat.of (D₀.isAdapted.morseContinuationSpace φ D₁.isAdapted D₁.isMorse D₀.level D₁.level
-        x y))
-    (fun (x y : criticalPoints 𝓘(ℝ, E) D₀.morseFunction)
-        (z : criticalPoints 𝓘(ℝ, E') D₁.morseFunction) ↦
-      D₀.isAdapted.morseContinuationSpaceSourceComp φ D₁.isAdapted D₁.isMorse D₀.level_ne x y z)
-    (fun (x : criticalPoints 𝓘(ℝ, E) D₀.morseFunction)
-        (y z : criticalPoints 𝓘(ℝ, E') D₁.morseFunction) ↦
-      D₀.isAdapted.morseContinuationSpaceTargetComp φ D₁.isAdapted D₁.isMorse D₁.level_ne x y z)
-    D₀.chainSystem D₁.chainSystem
-  exists_isRepresenting : ∃ ν : ∀ (x : criticalPoints 𝓘(ℝ, E) D₀.morseFunction)
-      (y : criticalPoints 𝓘(ℝ, E') D₁.morseFunction),
-      ((TopPair.ofSubset
-        (X := TopCat.of (D₀.isAdapted.morseContinuationSpace φ D₁.isAdapted D₁.isMorse D₀.level
-          D₁.level x y))
-        (D₀.isAdapted.morseContinuationSpaceBoundary φ D₁.isAdapted D₁.isMorse D₀.level D₁.level
-          x y)).cubicalChainComplex k).homology
-        ((manifoldMorseIndex 𝓘(ℝ, E) D₀.morseFunction x : ℤ) -
-          manifoldMorseIndex 𝓘(ℝ, E') D₁.morseFunction y).toNat,
-    (∀ x y, IsFundamentalClassRel (ν x y)) ∧
-      chainSystem.IsRepresenting
-        (N := fun (x : criticalPoints 𝓘(ℝ, E) D₀.morseFunction)
-            (y : criticalPoints 𝓘(ℝ, E') D₁.morseFunction) ↦
-          TopCat.of (D₀.isAdapted.morseContinuationSpace φ D₁.isAdapted D₁.isMorse D₀.level
-            D₁.level x y))
-        (fun x y ↦ D₀.isAdapted.morseContinuationSpaceBoundary φ D₁.isAdapted D₁.isMorse D₀.level
-          D₁.level x y) ν
 
 variable [Subsingleton kˣ] {D₀ : DGMorseDatum E p₀ x₀ k} {D₁ : DGMorseDatum E' p₁ y₀ k}
   {φ : C(M, M')}
@@ -165,14 +136,8 @@ theorem nonempty_continuationDatum
     (D₀.isAdapted.length_morseLevelPath_comp_inclusion_morseBrokenTrajectorySpaceComp D₀.isMorse
       D₀.subset_closure_range_level D₀.level_ne) D₀.chainSystem
     (D₀.isAdapted.morseBrokenTrajectorySpaceComp_assoc D₀.level_ne)
-  obtain ⟨μ₀, hμ₀, hS₀⟩ := (D₀.isAdapted.representsFundamentalClasses_iff D₀.level_ne).1
-    D₀.representsFundamentalClasses
-  obtain ⟨μ₁, hμ₁, hS₁⟩ := (D₁.isAdapted.representsFundamentalClasses_iff D₁.level_ne).1
-    D₁.representsFundamentalClasses
-  obtain ⟨ν, hν, T, hT⟩ := h.exists_continuationChainSystem_isRepresenting D₀.isMorseSmale
-    D₁.isMorseSmale D₀.isMorse hφ D₀.level_ne D₁.level_ne D₀.subset_closure_range_level
-    D₁.subset_closure_range_level k hμ₀ hS₀ hμ₁ hS₁
-  exact ⟨⟨h, Tm, T, ν, hν, hT⟩⟩
+  obtain ⟨T⟩ := DGMorseRegionDatum.nonempty_representingContinuation h hφ
+  exact ⟨⟨T, Tm⟩⟩
 
 namespace ContinuationDatum
 
@@ -185,8 +150,8 @@ variable {Y : Type} [TopologicalSpace Y] {p₁ : C(M', Y)} {y₀ : Y} {D₁ : DG
 /-- **The direct map of a continuation datum** along `φ : M → M'`, for a based map `g : Y₀ → Y` and
 a homotopy `H` between the evaluation maps: a natural transformation `C(M; g^* 𝓕) → C(M'; 𝓕)` of
 functors of the DG local system `𝓕` on `(Y, y₀)`. -/
-def directHom : DGLocalSystem.pullback k g hg ⋙ D₀.closedComplexFunctor ⟶
-    D₁.closedComplexFunctor :=
+def directHom : DGLocalSystem.pullback k g hg ⋙ D₀.dgMorseComplexFunctor ⟶
+    D₁.dgMorseComplexFunctor :=
   D₀.isAdapted.dgMorseComplexFunctorDirectHom φ D₁.isAdapted D₀.isMorseSmale D₁.isMorseSmale
     D₀.isMorse D₁.isMorse D₀.level_ne D₁.level_ne D₀.subset_closure_range_level
     D₁.subset_closure_range_level D₀.evalMap_eq h D₁.evalMap_eq g hg H T.markedHomotopy
@@ -194,6 +159,7 @@ def directHom : DGLocalSystem.pullback k g hg ⋙ D₀.closedComplexFunctor ⟶
 
 /-- The direct map of a continuation datum at a DG local system is the direct map
 `TauCeti.IsAdaptedPseudoGradient.dgMorseComplexDirectHom` of its chain system. -/
+@[simp]
 theorem directHom_app (𝓕 : DGLocalSystem Y y₀ k) :
     (T.directHom g hg h H).app 𝓕 =
       D₀.isAdapted.dgMorseComplexDirectHom φ D₁.isAdapted D₀.isMorseSmale D₁.isMorseSmale
@@ -209,8 +175,8 @@ theorem directHom_app (𝓕 : DGLocalSystem Y y₀ k) :
 a homotopy `H` between the evaluation maps: a natural transformation from the DG Morse complex
 `C(M'; 𝓕)` of the opposite of `D₁` to the DG Morse complex `C(M; g^* 𝓕)` of the opposite of `D₀`,
 shifted by `dim M' - dim M`. -/
-def umkehrHom : D₁.neg.closedComplexFunctor ⟶
-    DGLocalSystem.pullback k g hg ⋙ D₀.neg.closedComplexFunctor ⋙
+def umkehrHom : D₁.neg.dgMorseComplexFunctor ⟶
+    DGLocalSystem.pullback k g hg ⋙ D₀.neg.dgMorseComplexFunctor ⋙
       shiftFunctor _ ((finrank ℝ E' : ℤ) - finrank ℝ E) where
   app 𝓕 := D₀.isAdapted.dgMorseComplexUmkehrHom φ D₁.isAdapted D₀.isMorseSmale D₁.isMorseSmale
     D₀.isMorse D₁.isMorse D₀.level_ne D₁.level_ne D₀.subset_closure_range_level
@@ -223,6 +189,7 @@ def umkehrHom : D₁.neg.closedComplexFunctor ⟶
 
 /-- The Umkehr map of a continuation datum at a DG local system is the Umkehr map
 `TauCeti.IsAdaptedPseudoGradient.dgMorseComplexUmkehrHom` of its chain system. -/
+@[simp]
 theorem umkehrHom_app (𝓕 : DGLocalSystem Y y₀ k) :
     (T.umkehrHom g hg h H).app 𝓕 =
       D₀.isAdapted.dgMorseComplexUmkehrHom φ D₁.isAdapted D₀.isMorseSmale D₁.isMorseSmale
@@ -344,8 +311,8 @@ variable {Y : Type} [TopologicalSpace Y] {p₁ : C(M', Y)} {y₀ : Y} {D₁ : DG
 omit [DecidableEq (criticalPoints 𝓘(ℝ, E) (-D₀.morseFunction))] in
 /-- **The Umkehr map of a map datum**, `j_! : C(M'; 𝓕) → C(M; g^* 𝓕)` shifted by `dim M' - dim M`,
 between the DG Morse complexes of the opposite data and natural in the DG local system. -/
-def umkehrHom : D₁.neg.closedComplexFunctor ⟶
-    DGLocalSystem.pullback k g hg ⋙ D₀.neg.closedComplexFunctor ⋙
+def umkehrHom : D₁.neg.dgMorseComplexFunctor ⟶
+    DGLocalSystem.pullback k g hg ⋙ D₀.neg.dgMorseComplexFunctor ⋙
       shiftFunctor _ ((finrank ℝ E' : ℤ) - finrank ℝ E) :=
   T.continuation.umkehrHom g hg T.evalMap_map_eq T.evalHomotopy
 
@@ -355,11 +322,24 @@ theorem umkehrHom_def :
     T.umkehrHom hg = T.continuation.umkehrHom g hg T.evalMap_map_eq T.evalHomotopy :=
   (rfl)
 
+omit [DecidableEq (criticalPoints 𝓘(ℝ, E) (-D₀.morseFunction))] in
+/-- The Umkehr map of a map datum at a DG local system is the Umkehr map
+`TauCeti.IsAdaptedPseudoGradient.dgMorseComplexUmkehrHom` of its Morse–Smale map and chain
+system. -/
+@[simp]
+theorem umkehrHom_app (𝓕 : DGLocalSystem Y y₀ k) :
+    (T.umkehrHom hg).app 𝓕 =
+      D₀.isAdapted.dgMorseComplexUmkehrHom T.map D₁.isAdapted D₀.isMorseSmale D₁.isMorseSmale
+        D₀.isMorse D₁.isMorse D₀.level_ne D₁.level_ne D₀.subset_closure_range_level
+        D₁.subset_closure_range_level D₀.evalMap_eq T.evalMap_map_eq D₁.evalMap_eq g hg
+        T.evalHomotopy T.continuation.markedHomotopy T.continuation.chainSystem 𝓕 :=
+  T.continuation.umkehrHom_app g hg T.evalMap_map_eq T.evalHomotopy 𝓕
+
 omit [DecidableEq (criticalPoints 𝓘(ℝ, E) D₀.morseFunction)] in
 /-- **The direct map of a map datum**, `j_* : C(M; g^* 𝓕) → C(M'; 𝓕)`, between the DG Morse
 complexes of the opposite data and natural in the DG local system. -/
-def directHom : DGLocalSystem.pullback k g hg ⋙ D₀.neg.closedComplexFunctor ⟶
-    D₁.neg.closedComplexFunctor :=
+def directHom : DGLocalSystem.pullback k g hg ⋙ D₀.neg.dgMorseComplexFunctor ⟶
+    D₁.neg.dgMorseComplexFunctor :=
   T.negContinuation.directHom g hg
     (fun x ↦ T.evalMap_map_eq (Set.equivOfEq criticalPoints_neg x)) T.evalHomotopy
 
@@ -370,6 +350,22 @@ theorem directHom_def :
     T.directHom hg = T.negContinuation.directHom g hg
       (fun x ↦ T.evalMap_map_eq (Set.equivOfEq criticalPoints_neg x)) T.evalHomotopy :=
   (rfl)
+
+omit [DecidableEq (criticalPoints 𝓘(ℝ, E) D₀.morseFunction)] in
+/-- The direct map of a map datum at a DG local system is the direct map
+`TauCeti.IsAdaptedPseudoGradient.dgMorseComplexDirectHom` of its Morse–Smale map and chain system,
+for the negatives of the Morse functions and of the pseudo-gradients. -/
+@[simp]
+theorem directHom_app (𝓕 : DGLocalSystem Y y₀ k) :
+    (T.directHom hg).app 𝓕 =
+      (D₀.isAdapted.neg D₀.isMorse).dgMorseComplexDirectHom T.map (D₁.isAdapted.neg D₁.isMorse)
+        (D₀.isMorseSmale.neg D₀.isMorse) (D₁.isMorseSmale.neg D₁.isMorse) D₀.isMorse.neg
+        D₁.isMorse.neg (neg_apply_ne_of_forall_criticalPoints_ne D₀.level_ne)
+        (neg_apply_ne_of_forall_criticalPoints_ne D₁.level_ne)
+        D₀.neg.subset_closure_range_level D₁.neg.subset_closure_range_level D₀.neg.evalMap_eq
+        (fun x ↦ T.evalMap_map_eq (Set.equivOfEq criticalPoints_neg x)) D₁.neg.evalMap_eq g hg
+        T.evalHomotopy T.negContinuation.markedHomotopy T.negContinuation.chainSystem 𝓕 :=
+  T.negContinuation.directHom_app g hg _ T.evalHomotopy 𝓕
 
 end MapDatum
 
@@ -417,12 +413,14 @@ theorem nonempty_homotopy_umkehrHom_comp_directHom_smul_id (𝓕 : DGLocalSystem
         (CochainComplex.shiftFunctorZero' (ModuleCat k)
           ((finrank ℝ E' : ℤ) - finrank ℝ E) (by rw [hdim, sub_self])).hom.app _ ≫
         (T.directHom hg).app 𝓕)
-      (d • 𝟙 (D₁.neg.closedComplexFunctor.obj 𝓕))) := by
-  obtain ⟨μT, hμT, hT⟩ := T.continuation.exists_isRepresenting
-  obtain ⟨μT', hμT', hT'⟩ := T.negContinuation.exists_isRepresenting
+      (d • 𝟙 (D₁.neg.dgMorseComplexFunctor.obj 𝓕))) := by
+  obtain ⟨μT, hμT, hT⟩ := (D₀.isAdapted.continuationRepresentsFundamentalClasses_iff
+    ..).1 T.continuation.representsFundamentalClasses
+  obtain ⟨μT', hμT', hT'⟩ := (D₀.neg.isAdapted.continuationRepresentsFundamentalClasses_iff
+    ..).1 T.negContinuation.representsFundamentalClasses
   obtain ⟨μΓ, Γ, hμΓ, hΓ, hε⟩ := D₁.neg.exists_cellChainSystem_isRepresenting hp₁ Unit
   rw [ContinuousMap.singularHomologyFunctor_map_eq_of_homotopic _ _ ⟨T.mapHomotopy⟩] at hd
-  rw [umkehrHom_def, directHom_def, ContinuationDatum.umkehrHom_app]
+  rw [umkehrHom_app, directHom_app]
   -- The formula is applied in two steps, so that the opposite chain systems of `D₀` and `D₁` are
   -- known when the data built from them are supplied.
   have key := T.continuation.isMorseSmaleMap
@@ -431,10 +429,8 @@ theorem nonempty_homotopy_umkehrHom_comp_directHom_smul_id (𝓕 : DGLocalSystem
       T.contMDiff_map D₀.level_ne D₁.level_ne D₀.subset_closure_range_level
       D₁.subset_closure_range_level D₀.evalMap_eq T.evalMap_map_eq D₁.evalMap_eq g hg T.evalHomotopy
       T.continuation.markedHomotopy T.continuation.chainSystem
-  -- The complexes of the opposite data unfold to those of `key`, but not at the transparency of
-  -- `rw`.
-  refine (congrArg (fun F ↦ Nonempty (Homotopy (_ ≫ _ ≫ F) _))
-    (T.negContinuation.directHom_app g hg _ T.evalHomotopy 𝓕)).mpr ?_
+  -- `hε` is stated with `D₁.neg.barraudCorneaCocycle`, which `exact` unfolds to the cocycle
+  -- `negBarraudCorneaCocycle` in `key`, as in `barraudCorneaCocycle_neg`.
   exact key T.negContinuation.markedHomotopy T.negContinuation.chainSystem Unit Γ hε
     hT (fun x y _ ↦ hμT x y) hT' (fun x y _ ↦ hμT' x y) (fun x _ ↦ hμΓ x) hΓ hdim hμ hν hd 𝓕
 

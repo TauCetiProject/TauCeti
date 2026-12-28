@@ -37,8 +37,10 @@ be connected.
 
 ## Main results
 
-* `TauCeti.DGMorseDatum.MapDatum.exists_not_ker_constContractibleLoop_le_ker_umkehrHom`:
-  `ker i_* ⊄ ker j_!` in some degree.
+In the namespace `TauCeti.DGMorseDatum.MapDatum`:
+
+* `exists_not_ker_homologyMap_directHom_le_ker_homologyMap_umkehrHom_zmod_two`:
+  `ker i_* ⊄ ker j_!` in some degree, over `ℤ/2`.
 
 ## References
 
@@ -65,7 +67,7 @@ variable {E E' : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   {M' : Type} [TopologicalSpace M'] [ChartedSpace E' M'] [IsManifold 𝓘(ℝ, E') ∞ M']
   [CompactSpace M'] [T2Space M'] [ConnectedSpace M']
   {Y₀ : Type*} [TopologicalSpace Y₀] {p₀ : C(M, Y₀)} {x₀ : Y₀}
-  {Y : Type} [TopologicalSpace Y] [PathConnectedSpace Y] {p₁ : C(M', Y)} {y₀ : Y}
+  {Y : Type} [TopologicalSpace Y] {p₁ : C(M', Y)} {y₀ : Y}
   {D₀ : DGMorseDatum E p₀ x₀ (ZMod 2)} {D₁ : DGMorseDatum E' p₁ y₀ (ZMod 2)}
   {j : C(M, M')} {g : C(Y₀, Y)} {Hj : (g.comp p₀).Homotopy (p₁.comp j)}
 
@@ -81,7 +83,7 @@ of the constant loops, up to the homotopy `κ`, from the Barraud–Cornea cocycl
 `D₁` to the cocycle of a Brown model `N` of `𝓛₀Y`. Then, for the coefficients `i^* C_*(Ω𝓛₀Y)`, in
 some degree `-n` the kernel of the direct map `i_*` along `ψ` is not contained in the kernel of the
 Umkehr map `j_!` of `T`. -/
-theorem exists_not_ker_constContractibleLoop_le_ker_umkehrHom
+theorem exists_not_ker_homologyMap_directHom_le_ker_homologyMap_umkehrHom_zmod_two
     [DecidableEq (criticalPoints 𝓘(ℝ, E) D₀.morseFunction)] (T : D₀.MapDatum D₁ j g Hj)
     (hg : g x₀ = y₀) (hp₁ : p₁.IsWeakHomotopyEquivalence) (hdim : finrank ℝ E = finrank ℝ E')
     {μ : ((TopCat.toSSet.obj (TopCat.of M)).homology (ModuleCat.of (ZMod 2) (ZMod 2))
@@ -93,9 +95,9 @@ theorem exists_not_ker_constContractibleLoop_le_ker_umkehrHom
     {K : Type*} {P : Type} {ind : P → ℤ}
     {B : BrownModel Y y₀ K (ZMod 2) (criticalPoints 𝓘(ℝ, E') (-D₁.morseFunction))
       fun x ↦ (manifoldMorseIndex 𝓘(ℝ, E') (-D₁.morseFunction) x : ℤ)}
-    (hB : B.cocycle = D₁.neg.closedCocycle.toRowFinite)
+    (hB : B.cocycle = D₁.neg.barraudCorneaCocycle.toRowFinite)
     (N : BrownModel (contractibleLoops Y) (constContractibleLoop y₀) K (ZMod 2) P ind)
-    (ψ : RowFiniteContinuationCocycle (D₁.neg.closedCocycle.toRowFinite.map
+    (ψ : RowFiniteContinuationCocycle (D₁.neg.barraudCorneaCocycle.toRowFinite.map
       (loopChainMap (ZMod 2) constContractibleLoop rfl)) N.cocycle)
     {κ : criticalPoints 𝓘(ℝ, E') (-D₁.morseFunction) → cubicalChainModule
       (MoorePathFrom (contractibleLoops Y) (constContractibleLoop y₀)) K (ZMod 2)}
@@ -108,7 +110,7 @@ theorem exists_not_ker_constContractibleLoop_le_ker_umkehrHom
           (A := loopChainAlgebra (contractibleLoops Y) (constContractibleLoop y₀) (ZMod 2))
           (𝒜 := cubicalChainGrading
             (MooreLoopSpace (contractibleLoops Y) (constContractibleLoop y₀)) (ZMod 2)) κ
-          ((D₁.neg.closedCocycle.toRowFinite.map
+          ((D₁.neg.barraudCorneaCocycle.toRowFinite.map
             (loopChainMap (ZMod 2) constContractibleLoop rfl)).m x) =
       cubicalChainModuleLinearMap (ZMod 2) (MoorePathFrom.map constContractibleLoop rfl)
           (B.comparison x) -
@@ -126,15 +128,20 @@ theorem exists_not_ker_constContractibleLoop_le_ker_umkehrHom
             (fibrationLocalSystem (ZMod 2) (ContinuousMap.const Unit (constContractibleLoop y₀))
               (constContractibleLoop y₀)))) (-(n : ℤ))).hom := by
   classical
-  obtain ⟨μT, hμT, hT⟩ := T.continuation.exists_isRepresenting
-  obtain ⟨μT', hμT', hT'⟩ := T.negContinuation.exists_isRepresenting
+  -- `Y` is path connected, since it is weakly equivalent to the connected manifold `M'`.
+  have := ChartedSpace.locallyPathConnectedSpace E' M'
+  have := hp₁.pathConnectedSpace_iff.1 (pathConnectedSpace_iff_connectedSpace.2 ‹_›)
+  obtain ⟨μT, hμT, hT⟩ := (D₀.isAdapted.continuationRepresentsFundamentalClasses_iff
+    ..).1 T.continuation.representsFundamentalClasses
+  obtain ⟨μT', hμT', hT'⟩ := (D₀.neg.isAdapted.continuationRepresentsFundamentalClasses_iff
+    ..).1 T.negContinuation.representsFundamentalClasses
   obtain ⟨μΓ, Γ, hμΓ, hΓ, hε⟩ := D₁.neg.exists_cellChainSystem_isRepresenting hp₁ Unit
   rw [ContinuousMap.singularHomologyFunctor_map_eq_of_homotopic _ _ ⟨T.mapHomotopy⟩] at hj
   -- The degree is the coefficient of the image of `μ` in the fundamental class of `M'`.
   obtain ⟨ν, hν⟩ := exists_isFundamentalClass_of_two_eq_zero (M := M') (Λ := ZMod 2) (by decide)
     hdim.symm
   obtain ⟨d, hd, -⟩ := hν.existsUnique_eq_smul hdim.symm _
-  rw [umkehrHom_def, ContinuationDatum.umkehrHom_app]
+  rw [umkehrHom_app]
   -- The opposite chain systems of `D₀` and `D₁` are known before the data built from them are
   -- supplied.
   have key :=
@@ -143,6 +150,9 @@ theorem exists_not_ker_constContractibleLoop_le_ker_umkehrHom
     T.negContinuation.isMorseSmaleMap D₀.level_ne D₁.level_ne D₀.subset_closure_range_level
     D₁.subset_closure_range_level D₀.evalMap_eq T.evalMap_map_eq D₁.evalMap_eq g hg T.evalHomotopy
     T.continuation.markedHomotopy T.continuation.chainSystem
+  -- `hB`, `ψ` and `hκ` are stated with `D₁.neg.barraudCorneaCocycle`, and `key` expects the cocycle
+  -- `negBarraudCorneaCocycle` of `D₁`. The two agree by `barraudCorneaCocycle_neg`, which holds by
+  -- `rfl`. The type of `ψ` depends on the cocycle, so `rw` cannot replace it; `exact` unfolds it.
   exact key T.negContinuation.markedHomotopy T.negContinuation.chainSystem Unit Γ hε
     hB N ψ hκ_mem hκ T.contMDiff_map hT (fun x y _ ↦ hμT x y) hT' (fun x y _ ↦ hμT' x y)
     (fun x _ ↦ hμΓ x) hΓ hdim hμ hν hd (fun h0 ↦ hj (hd.trans (h0 ▸ zero_smul _ ν))) hY
