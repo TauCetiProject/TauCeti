@@ -31,9 +31,12 @@ complexes applies. The harmonic sections are those killed by `∂bar*` and `∂b
 * If `J` is integrable, that is, if its Nijenhuis tensor vanishes, then `∂bar ∘ ∂bar = 0` and the
   cohomology `ker ∂bar ⧸ range ∂bar` is represented by the harmonic sections, in every positive
   degree including the top one.
-* All of this respects the types. The harmonic forms of type `(p, q + 1)` form a
-  finite-dimensional space, and for integrable `J` they represent the cohomology of
-  `Ω^{p,q} → Ω^{p,q+1} → Ω^{p,q+2}` under `∂bar`, the Dolbeault cohomology in bidegree `(p, q + 1)`.
+* In each bidegree: the harmonic forms of type `(p, q + 1)`, those killed by `∂bar*` and `∂bar`,
+  form a finite-dimensional space, with no integrability of `J`. For integrable `J`, every
+  `∂bar`-closed form of type `(p, q + 1)` is `∂bar` of a form of type `(p,q)` plus a harmonic form
+  of type `(p, q + 1)`, so the harmonic forms of type `(p, q + 1)` represent the cohomology of
+  `Ω^{p,q} → Ω^{p,q+1} → Ω^{p,q+2}` under `∂bar`, the Dolbeault cohomology in bidegree
+  `(p, q + 1)`. The three-term splitting of each bidegree is not proved here.
 
 ## Main definitions
 
