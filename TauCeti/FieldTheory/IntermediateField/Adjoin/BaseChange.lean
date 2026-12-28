@@ -7,6 +7,7 @@ module
 
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 public import Mathlib.FieldTheory.Normal.Defs
+public import Mathlib.FieldTheory.PurelyInseparable.Basic
 public import Mathlib.Algebra.Polynomial.Lifts
 import Mathlib.FieldTheory.Galois.Basic
 import Mathlib.FieldTheory.Normal.Basic
@@ -30,10 +31,12 @@ if a surjective `K₁`-algebra homomorphism `K₁ ⊗[K] L →ₐ[K₁] E` restr
 (`TauCeti.IntermediateField.adjoin_image_eq_top_of_surjective_tensorProduct`).
 
 Any two extensions `K₁` and `L` of `K` have a compositum `E`, generated over `L` by the image of
-`K₁` (`TauCeti.IntermediateField.exists_field_adjoin_image_eq_top`). If `K₁ / K` is normal, then so
-is `E / L` (`TauCeti.IntermediateField.normal_of_adjoin_image_eq_top`). If `K₁ / K` is finite, then
+`K₁` (`TauCeti.IntermediateField.exists_field_adjoin_image_eq_top`). If `K₁ / K` is normal or purely
+inseparable, then so is `E / L` (`TauCeti.IntermediateField.normal_of_adjoin_image_eq_top`,
+`TauCeti.IntermediateField.isPurelyInseparable_of_adjoin_image_eq_top`). If `K₁ / K` is finite, then
 so is `E / L` (`TauCeti.IntermediateField.finiteDimensional_of_adjoin_image_eq_top`), and
-`[E : L] ≤ [K₁ : K]` (`TauCeti.IntermediateField.finrank_le_of_adjoin_image_eq_top`). If `K₁ / K` is
+`[E : L] ≤ [K₁ : K]` (`TauCeti.IntermediateField.rank_le_of_adjoin_image_eq_top`,
+`TauCeti.IntermediateField.finrank_le_of_adjoin_image_eq_top`). If `K₁ / K` is
 normal, then `[E : L]` divides `[K₁ : K]`
 (`TauCeti.IntermediateField.finrank_dvd_of_adjoin_image_eq_top`). When the two degrees agree and are
 prime to `[L : K]`, the image of any set of generators of `K₁ / K` generates `E / L`
@@ -88,9 +91,9 @@ theorem surjective_productLeftAlgHom_of_adjoin_image_eq_top (K : Type*) {K₁ L 
   have hx : x ∈ S := htop ▸ Algebra.mem_top
   exact (AlgHom.mem_range ψ).mp hx
 
-/-- The rank of `E / L` is at most the degree of a finite extension `K₁ / K` whose image generates
-`E` over `L`. -/
-private theorem rank_le_of_adjoin_image_eq_top {K K₁ L E : Type*} [Field K] [Field K₁] [Field L]
+/-- **The rank does not increase under base change.** If `K₁ / K` is finite and `E` is generated
+over `L` by the image of a set `s ⊆ K₁`, then the rank of `E / L` is at most `[K₁ : K]`. -/
+theorem rank_le_of_adjoin_image_eq_top {K K₁ L E : Type*} [Field K] [Field K₁] [Field L]
     [Field E] [Algebra K K₁] [Algebra K L] [Algebra K E] [Algebra K₁ E] [Algebra L E]
     [IsScalarTower K K₁ E] [IsScalarTower K L E] [FiniteDimensional K K₁] {s : Set K₁}
     (hgen : IntermediateField.adjoin L (algebraMap K₁ E '' s) = ⊤) :
@@ -143,6 +146,21 @@ theorem normal_of_adjoin_image_eq_top {K K₁ L E : Type*} [Field K] [Field K₁
   · rw [IsScalarTower.algebraMap_eq K L E, ← Polynomial.map_map, Polynomial.map_dvd_map']
     exact minpoly.dvd _ _ (by simp [Polynomial.aeval_algebraMap_apply])
 
+/-- **Pure inseparability is stable under base change.** If `K₁ / K` is purely inseparable and `E`
+is generated over `L` by the image of a set `s ⊆ K₁`, then `E / L` is purely inseparable. -/
+theorem isPurelyInseparable_of_adjoin_image_eq_top (K : Type*) {K₁ L E : Type*} [Field K]
+    [Field K₁] [Field L] [Field E] [Algebra K K₁] [Algebra K L] [Algebra K E] [Algebra K₁ E]
+    [Algebra L E] [IsScalarTower K K₁ E] [IsScalarTower K L E] [IsPurelyInseparable K K₁]
+    {s : Set K₁} (hgen : IntermediateField.adjoin L (algebraMap K₁ E '' s) = ⊤) :
+    IsPurelyInseparable L E := by
+  obtain ⟨q, _⟩ := ExpChar.exists K
+  have := expChar_of_injective_algebraMap (algebraMap K L).injective q
+  rw [isPurelyInseparable_iff_perfectClosure_eq_top, eq_top_iff, ← hgen, adjoin_le_iff]
+  rintro _ ⟨x, -, rfl⟩
+  obtain ⟨n, y, hy⟩ := IsPurelyInseparable.pow_mem K q x
+  exact (mem_perfectClosure_iff_pow_mem q).2 ⟨n, algebraMap K L y, by
+    rw [← IsScalarTower.algebraMap_apply, IsScalarTower.algebraMap_apply K K₁ E, hy, map_pow]⟩
+
 /-- The case of a Galois extension `K₁ / K`: then `E / L` is Galois, and its Galois group embeds
 into that of `K₁ / K` by restriction. -/
 private theorem finrank_dvd_of_adjoin_image_eq_top_of_isGalois {K K₁ L E : Type*} [Field K]
@@ -173,12 +191,7 @@ private theorem finrank_dvd_of_adjoin_image_eq_top_of_isPurelyInseparable {K K�
   have := finiteDimensional_of_adjoin_image_eq_top K hgen
   obtain ⟨q, _⟩ := ExpChar.exists K
   have := expChar_of_injective_algebraMap (algebraMap K L).injective q
-  have : IsPurelyInseparable L E := by
-    rw [isPurelyInseparable_iff_perfectClosure_eq_top, eq_top_iff, ← hgen, adjoin_le_iff]
-    rintro _ ⟨x, -, rfl⟩
-    obtain ⟨n, y, hy⟩ := IsPurelyInseparable.pow_mem K q x
-    exact (mem_perfectClosure_iff_pow_mem q).2 ⟨n, algebraMap K L y, by
-      rw [← IsScalarTower.algebraMap_apply, IsScalarTower.algebraMap_apply K K₁ E, hy, map_pow]⟩
+  have := isPurelyInseparable_of_adjoin_image_eq_top K hgen
   obtain ⟨m, hm⟩ := IsPurelyInseparable.finrank_eq_pow L E q
   obtain ⟨k, hk⟩ := IsPurelyInseparable.finrank_eq_pow K K₁ q
   have hle := finrank_le_of_adjoin_image_eq_top (K := K) hgen

@@ -40,7 +40,8 @@ and the transfers are taken along any generating lists.
 * `TauCeti.MilnorK.map_ratFuncResidue_towerTransfer_of_finrank_prime` and
   `TauCeti.MilnorK.ratFuncResidue_towerTransfer_eq_zero_of_finrank_prime`: the formula at a monic
   irreducible polynomial over `F`, for the residues `TauCeti.MilnorK.ratFuncResidue` with values in
-  the Milnor K-theory of `F[t]/(π)`, for a class with at most one nonzero residue over `π`.
+  the Milnor K-theory of `F[t]/(π)`, for a class whose residue is nonzero at no more than one,
+  respectively at none, of the monic irreducible factors of `π` over `E`.
 * `TauCeti.MilnorK.degreeRatFuncInftyResidue_towerTransfer_of_finrank_prime`: the formula at
   infinity, for the residue `TauCeti.MilnorK.degreeRatFuncInftyResidue` with values in the Milnor
   K-theory of the constants.
@@ -171,8 +172,9 @@ private theorem degreeMap_degreeMilnorResidue_towerTransfer_eq {P : Place F (Rat
 normal of prime degree, `π` irreducible over `F` and `π'` an irreducible factor of `π` over `E`, and
 let `e : F[t]/(π) ≃ K` and `e' : E[t]/(π') ≃ K'` be isomorphisms with fields `K ⊆ K'`, compatible
 with the map `F[t]/(π) → E[t]/(π')`. If `y ∈ K_{n+1}ᴹ(E(t))` has residue `x ∈ K_nᴹ(K')` at `π'` and
-residue zero at every other monic irreducible polynomial, then the residue of `N_{E(t)/F(t)} y` at
-`π` is `N_{K'/K} x`, the transfer being taken along any generating list. -/
+residue zero at every monic irreducible factor of `π` over `E` that is not associated to `π'`, then
+the residue of `N_{E(t)/F(t)} y` at `π` is `N_{K'/K} x`, the transfer being taken along any
+generating list. -/
 theorem map_ratFuncResidue_towerTransfer_of_finrank_prime
     {K K' : Type u} [Field K] [Field K'] [Algebra K K'] [FiniteDimensional K K']
     {π : F[X]} {π' : E[X]} (hπ : Irreducible π) (hπ' : Irreducible π')
@@ -185,8 +187,9 @@ theorem map_ratFuncResidue_towerTransfer_of_finrank_prime
     {l' : List K'} (h' : IntermediateField.adjoin K {b | b ∈ l'} = ⊤) {n : ℕ}
     {y : degree (RatFunc E) (n + 1)} {x : degree K' n}
     (hx : map (e' : _ →+* K') (ratFuncResidue E hπ' y) = x)
-    (hy : ∀ q' : {q' : E[X] // q'.Monic ∧ Irreducible q'}, (q' : E[X]) ≠ π' →
-      ratFuncResidue E q'.property.2 y = 0) :
+    (hy : ∀ q' : {q' : E[X] // q'.Monic ∧ Irreducible q'},
+      (q' : E[X]) ∣ π.map (algebraMap F E) → ¬Associated (q' : E[X]) π' →
+        ratFuncResidue E q'.property.2 y = 0) :
     map (e : _ →+* K) (ratFuncResidue F hπ (towerTransfer h (n + 1) y)) =
       towerTransfer h' n x := by
   have hQ₀ := (restrict_adicOfIrreducible_eq_iff hX hπ' hπ).2 hdvd
@@ -207,10 +210,8 @@ theorem map_ratFuncResidue_towerTransfer_of_finrank_prime
     (RingHom.ext fun z ↦ congr(e' ($hε z)).trans
       congr($he (adicOfIrreducibleResidueFieldEquivQuotient hπ z))) h' y
     (fun Q hQ hne ↦ degreeMilnorResidue_eq_zero_of_ratFuncResidue_eq_zero hX hπ Q hQ
-      fun q' _ hq' ↦ hy q' fun hq ↦ hne (by
-        obtain ⟨q', hm', hi⟩ := q'
-        obtain rfl : q' = π' := hq
-        exact hq'))
+      fun q' hdvd' hq' ↦ hy q' hdvd' fun ha ↦ hne
+        (hq'.trans ((adicOfIrreducible_eq_adicOfIrreducible_iff q'.property.2 hπ').2 ha)))
   have hx' : degreeMap ((adicOfIrreducibleResidueFieldEquivQuotient hπ').trans e' : _ →+* K') n
       ((adicOfIrreducible hπ').valuation.degreeMilnorResidue _
         (ord_valuation_adicOfIrreducible_polyUnit_self hπ') n y) = x :=

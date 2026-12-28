@@ -91,11 +91,12 @@ theorem exponent_le_of_finrank_le_pow {n : ℕ} (h : Module.finrank K L ≤ p ^ 
 
 omit [FiniteDimensional K L] in
 /-- **A nontrivial purely inseparable extension contains one of degree `p`**, the exponential
-characteristic, which is then prime. For `x ∉ K` of exponent `e + 1`, the element `x ^ p ^ e` has
-exponent `1`, so it generates an extension of degree `p`. The extension `L / K` may be infinite;
-then `Module.finrank K L = 0`. -/
+characteristic, which is then prime. The extension `L / K` may be infinite; then
+`Module.finrank K L = 0`. -/
 theorem exists_prime_finrank_eq_expChar (h : Module.finrank K L ≠ 1) :
     ∃ M : IntermediateField K L, (Module.finrank K M).Prime ∧ Module.finrank K M = p := by
+  -- For `x ∉ K` of exponent `e + 1`, the element `x ^ p ^ e` has exponent `1`, so it generates an
+  -- extension of degree `p`.
   obtain ⟨x, hx⟩ : ∃ x : L, x ∉ (algebraMap K L).range := by
     by_contra! hx
     exact h (Algebra.finrank_eq_one_iff_bijective_algebraMap.2 ⟨(algebraMap K L).injective, hx⟩)

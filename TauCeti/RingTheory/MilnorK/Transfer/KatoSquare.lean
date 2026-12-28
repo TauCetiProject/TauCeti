@@ -7,13 +7,13 @@ module
 
 public import TauCeti.FieldTheory.PrimeToClosure
 public import TauCeti.RingTheory.MilnorK.Transfer.Tower
-import Mathlib.RingTheory.IsAdjoinRoot
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.RatFunc
 import TauCeti.FieldTheory.IntermediateField.Adjoin.BaseChange
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.FieldTheory.IntermediateField.Map
 import TauCeti.FieldTheory.RatFunc.Map
+import TauCeti.RingTheory.AdjoinRoot.Minpoly
 import TauCeti.RingTheory.MilnorK.BassTate
 import TauCeti.RingTheory.MilnorK.Transfer.Residue.ConstantExtension
 import TauCeti.RingTheory.Polynomial.QuotientSpan
@@ -86,17 +86,6 @@ variable {F E K K' : Type u} [Field F] [Field E] [Field K] [Field K'] [Algebra F
 
 /-! ### The square for a simple extension -/
 
-omit [FiniteDimensional F K] in
-/-- If `a` generates `K / F` and has minimal polynomial `π`, then there is an isomorphism
-`F[t]/(π) ≃ K` over `F` sending `t` to `a`. This is Mathlib's
-`IsAdjoinRoot.mkOfPrimitiveElement`, for the quotient itself rather than for `AdjoinRoot π`. -/
-private theorem exists_algEquiv_quotient_minpoly {a : K} (ha : IsIntegral F a)
-    (h : adjoin F {b | b ∈ [a]} = ⊤) :
-    ∃ e : (F[X] ⧸ Ideal.span {minpoly F a}) ≃ₐ[F] K, e (Ideal.Quotient.mk _ X) = a :=
-  -- `AdjoinRoot.root f` is by definition the class of `X`.
-  ⟨(IsAdjoinRoot.mkOfPrimitiveElement ha (by simpa using h)).adjoinRootAlgEquiv,
-    (IsAdjoinRoot.adjoinRootAlgEquiv_apply_root _).trans (IsAdjoinRoot.mkOfAdjoinEqTop_root _ _)⟩
-
 /-- Let `a` generate `K / F`, and let `y ∈ K_{n+1}ᴹ(E(t))` have residue `x ∈ K_nᴹ(K')` at the
 minimal polynomial of `a` over `E` and residue zero at every other monic irreducible polynomial.
 Then `N_[a](N_{K'/K} x) = -∂_∞(N_{E(t)/F(t)} y)`. -/
@@ -121,18 +110,18 @@ private theorem coe_towerTransfer_singleton_towerTransfer_eq [Normal F E]
     rw [aeval_map_algebraMap, aeval_algebraMap_apply]
   have hdvd : minpoly E (algebraMap K K' a) ∣ (minpoly F a).map (algebraMap F E) :=
     minpoly.dvd _ _ (by rw [hroot, minpoly.aeval, map_zero])
-  obtain ⟨e, he⟩ := exists_algEquiv_quotient_minpoly ha h
+  obtain ⟨e, he⟩ := exists_algEquiv_quotient_minpoly ha (by simpa using h)
   have hc : (e'.toRingEquiv : (E[X] ⧸ Ideal.span {minpoly E (algebraMap K K' a)}) →+* K').comp
       (Ideal.quotientMap (Ideal.span {minpoly E (algebraMap K K' a)})
         (mapRingHom (algebraMap F E))
         (Ideal.span_singleton_le_comap_span_singleton_iff.2 hdvd)) =
       (algebraMap K K').comp (e.toRingEquiv : (F[X] ⧸ Ideal.span {minpoly F a}) →+* K) := by
     refine Ideal.Quotient.ringHom_ext (Polynomial.ringHom_ext (fun c ↦ ?_) ?_)
-    · simp [quotient_mk_C, ← IsScalarTower.algebraMap_apply F E K',
-        ← IsScalarTower.algebraMap_apply F K K']
+    · simp [← IsScalarTower.algebraMap_apply F E K', ← IsScalarTower.algebraMap_apply F K K']
     · simp [he, he']
   have key := map_ratFuncResidue_towerTransfer_of_finrank_prime hX hp ht (minpoly.irreducible ha)
-    (minpoly.irreducible (.of_finite E _)) hdvd e.toRingEquiv e'.toRingEquiv hc h' hx hy
+    (minpoly.irreducible (.of_finite E _)) hdvd e.toRingEquiv e'.toRingEquiv hc h' hx
+    fun q _ hq ↦ hy q fun h ↦ hq (h ▸ .refl _)
   refine coe_towerTransfer_singleton_eq_neg_ratFuncInftyResidue h e he key fun q hq ↦ ?_
   -- The minimal polynomial of `a` over `E` divides no other monic irreducible polynomial of `F[t]`.
   refine ratFuncResidue_towerTransfer_eq_zero_of_finrank_prime hX hp ht q.property.2
@@ -151,17 +140,14 @@ private theorem towerTransfer_towerTransfer_singleton [Normal F E] (hp : (finran
     (x : degree K' n) :
     towerTransfer hE n (towerTransfer hK' n x) = towerTransfer h n (towerTransfer h' n x) := by
   have ha' : IsIntegral E (algebraMap K K' a) := .of_finite E _
-  obtain ⟨e', he'⟩ := exists_algEquiv_quotient_minpoly ha' hK'
+  obtain ⟨e', he'⟩ := exists_algEquiv_quotient_minpoly ha' (by simpa using hK')
   -- A class `y` whose only nonzero residue at a finite place is `x`.
   obtain ⟨y, hy, hy₀⟩ := exists_ratFuncResidue_eq_and_eq_zero
     ⟨_, minpoly.monic ha', minpoly.irreducible ha'⟩
     (degreeMap (e'.symm : K' →+* (E[X] ⧸ Ideal.span {minpoly E (algebraMap K K' a)})) n x)
   have hx : map (e' : (E[X] ⧸ Ideal.span {minpoly E (algebraMap K K' a)}) →+* K')
       (ratFuncResidue E (minpoly.irreducible ha') y) = x := by
-    have he : (e' : _ →+* K').comp
-        (e'.symm : K' →+* (E[X] ⧸ Ideal.span {minpoly E (algebraMap K K' a)})) = .id _ :=
-      RingHom.ext e'.apply_symm_apply
-    rw [hy, coe_degreeMap, map_map, he, map_id, RingHom.id_apply]
+    rw [hy, coe_degreeMap, map_map_of_comp_eq_id (RingHom.ext e'.apply_symm_apply)]
   have hy₀' (q : {π : E[X] // π.Monic ∧ Irreducible π})
       (hq : (q : E[X]) ≠ minpoly E (algebraMap K K' a)) : ratFuncResidue E q.property.2 y = 0 :=
     hy₀ q fun h ↦ hq (congrArg Subtype.val h)

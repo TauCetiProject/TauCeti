@@ -320,7 +320,7 @@ theorem prime_of_forall_finrank_eq_pow [FiniteDimensional F E]
     exact ⟨E, _, _, inferInstance, M, hM⟩
   -- The Galois group `G` of the normal closure of the separable part is not trivial. For a prime
   -- divisor `q` of its order, the index of a Sylow `q`-subgroup is a power of `p` prime to `q`,
-  -- hence `1`, so `G` is a `q`-group. As `G` is solvable, `N` contains an extension of prime degree.
+  -- hence `1`. So `G` is a `q`-group, and `N` contains an extension of prime degree.
   let S := separableClosure F E
   let N := normalClosure F S (AlgebraicClosure S)
   have : IsGalois F N := inferInstance

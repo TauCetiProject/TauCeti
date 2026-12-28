@@ -533,9 +533,10 @@ theorem towerTransfer_append {K : Type u} [Field K] [Algebra F K] [Algebra K E]
 /-! ### Residues -/
 
 /-- **The tower transfer of a simple extension through residues.** Let `a` generate `E / F`, with
-minimal polynomial `π`, and let `e : F[t]/(π) ≃ E` be the isomorphism sending `t` to `a`. If
-`y ∈ K_{n+1}ᴹ(F(t))` has residue `e⁻¹(x)` at `π` and residue zero at every other monic irreducible
-polynomial, then `N_[a](x) = -∂_∞(y)`. -/
+minimal polynomial `π`, and let `e : F[t]/(π) ≃ E` be the isomorphism sending `t` to `a`, which
+exists by `IntermediateField.exists_algEquiv_quotient_minpoly`. If `y ∈ K_{n+1}ᴹ(F(t))` has residue
+`e⁻¹(x)` at `π` and residue zero at every other monic irreducible polynomial, then
+`N_[a](x) = -∂_∞(y)`. -/
 theorem coe_towerTransfer_singleton_eq_neg_ratFuncInftyResidue
     (h : adjoin F {b | b ∈ [a]} = ⊤) (e : (F[X] ⧸ Ideal.span {minpoly F a}) ≃ₐ[F] E)
     (he : e (Ideal.Quotient.mk _ X) = a) {n : ℕ} {x : degree E n} {y : degree (RatFunc F) (n + 1)}
@@ -549,7 +550,7 @@ theorem coe_towerTransfer_singleton_eq_neg_ratFuncInftyResidue
   let ψ : (F[X] ⧸ Ideal.span {minpoly F a}) ≃ₐ[F] F⟮a⟯ := adjoinRootEquivAdjoin F ha
   have hψ : (algebraMap F⟮a⟯ E).comp (ψ : (F[X] ⧸ Ideal.span {minpoly F a}) →+* F⟮a⟯) = e := by
     refine Ideal.Quotient.ringHom_ext (Polynomial.ringHom_ext (fun c ↦ ?_) ?_)
-    · simp [quotient_mk_C, ← IsScalarTower.algebraMap_apply]
+    · simp [← IsScalarTower.algebraMap_apply]
     · -- `AdjoinRoot.root f` is by definition the class of `X`.
       have h₁ : ψ (Ideal.Quotient.mk _ X) = AdjoinSimple.gen F a :=
         adjoinRootEquivAdjoin_apply_root F ha
@@ -561,13 +562,8 @@ theorem coe_towerTransfer_singleton_eq_neg_ratFuncInftyResidue
     exact Subtype.ext (hπ.symm.trans (coe_degreeMap _ n r).symm)
   rw [hx, towerTransfer_singleton_degreeMap_algebraMap]
   refine coe_simpleTransfer_eq_neg_ratFuncInftyResidue ha ?_ hp
-  have hψ' : (ψ.symm : F⟮a⟯ →+* (F[X] ⧸ Ideal.span {minpoly F a})).comp (ψ : _ →+* F⟮a⟯) = .id _ :=
-    RingHom.ext ψ.symm_apply_apply
-  have key : map (ψ.symm : F⟮a⟯ →+* (F[X] ⧸ Ideal.span {minpoly F a})) (map (ψ : _ →+* F⟮a⟯)
-      (r : MilnorK (F[X] ⧸ Ideal.span {minpoly F a}))) = r := by
-    rw [map_map, hψ', map_id, RingHom.id_apply]
   rw [coe_degreeMap]
-  exact key.symm
+  exact (map_map_of_comp_eq_id (RingHom.ext ψ.symm_apply_apply) _).symm
 
 /-! ### Restriction to a splitting field, and the comparison of two towers -/
 

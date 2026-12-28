@@ -52,6 +52,7 @@ namespace Polynomial
 
 /-- The class of a constant polynomial `C c` in a quotient of `R[X]` is the image of `c` under the
 structure map from `R`. -/
+@[simp]
 theorem quotient_mk_C {R : Type*} [CommRing R] (I : Ideal R[X]) (c : R) :
     Ideal.Quotient.mk I (C c) = algebraMap R (R[X] ⧸ I) c := by
   rw [← algebraMap_eq, Ideal.Quotient.mk_algebraMap]
