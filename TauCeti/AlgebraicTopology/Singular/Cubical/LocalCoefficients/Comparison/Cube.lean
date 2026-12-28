@@ -17,7 +17,7 @@ Let `L` be a local coefficient system on the cube `Iᵐ⁺¹` and `a` a coeffici
 at the origin of the cube. The identity cube with coefficient `a` is a relative cycle of the
 cubical chains of the cube pair `(Iᵐ⁺¹, ∂Iᵐ⁺¹)` with coefficients in `L`
 (`TopPair.twistedCubicalCycleOfCube`). Read in relative singular homology with local coefficients,
-its class is `(-1) ^ ((m + 1) choose 2)` times the image, under the identification
+its class is `(-1) ^ ((m + 2) choose 2)` times the image, under the identification
 `TauCeti.diskBoundaryPairToCube` of the Euclidean disk pair with the cube pair, of the generator of
 `Hₘ₊₁(Dᵐ⁺¹, Sᵐ; L) ≅ L(0)` (`TauCeti.twistedHomologyDiskBoundaryPairIso`) at the coefficient
 obtained by transporting `a` from the origin of the cube to the point over the centre of the disk
@@ -149,7 +149,7 @@ private lemma twistedHomologyCoefficientMap_singularHomologyDiskBoundaryPairIso_
 /-- **The identity cube with a coefficient is a signed generator.** Let `L` be a local coefficient
 system on the cube `Iᵐ⁺¹` and `a` a coefficient at the origin of the cube. Read in relative
 singular homology with local coefficients, the class of the identity cube with coefficient `a` is
-`(-1) ^ ((m + 1) choose 2)` times the image along `TauCeti.diskBoundaryPairToCube` of the class
+`(-1) ^ ((m + 2) choose 2)` times the image along `TauCeti.diskBoundaryPairToCube` of the class
 that `TauCeti.twistedHomologyDiskBoundaryPairIso` attaches to `a` transported along any path class
 `q` of the cube to the point over the centre of the disk. -/
 theorem twistedCubicalSingularHomologyIso_hom_homologyπ_upCube
@@ -160,7 +160,7 @@ theorem twistedCubicalSingularHomologyIso_hom_homologyπ_upCube
     ((cubeBoundaryPair.{u} (m + 1)).twistedCubicalSingularHomologyIso L (m + 1)).hom
         (((cubeBoundaryPair.{u} (m + 1)).twistedCubicalChainComplex L).homologyπ (m + 1)
           (twistedCubicalCycleOfCube (upCube.{u} (m + 1)) (mapsTo_upCube_boundary (m + 1)) a)) =
-      (-1 : R) ^ (m + 1).choose 2 •
+      (-1 : R) ^ (m + 2).choose 2 •
         twistedHomologyMap (diskBoundaryPairToCube.{u} (m + 1)) L (m + 1)
           ((twistedHomologyDiskBoundaryPairIso (m + 1) _).inv (L.map q a)) := by
   obtain ⟨η, hη⟩ := exists_constantFunctor_hom_app_eq L a
@@ -184,7 +184,7 @@ theorem twistedCubicalSingularHomologyIso_hom_homologyπ_upCube
   rw [Iso.hom_inv_id_apply] at h₂
   rw [h₂, map_smul, map_smul, singularHomologyCubeBoundaryPairIso_inv,
     ConcreteCategory.comp_apply]
-  refine congrArg ((-1 : R) ^ (m + 1).choose 2 • ·) ?_
+  refine congrArg ((-1 : R) ^ (m + 2).choose 2 • ·) ?_
   -- Move the class and the change of coefficients from the cube to the disk.
   rw [elementwise_of% TopPair.twistedHomologyConstantIso_inv_pair_naturality (ModuleCat.of R R)
       (diskBoundaryPairToCube.{u} (m + 1)) (m + 1),

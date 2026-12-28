@@ -32,8 +32,8 @@ By Eilenberg's inequality, for almost every `w` the slice of `S` over `w` is dis
 (`TauCeti.ae_isDiscrete_preimage_prodMk`). When `σ_w⁻¹(Z)` is compact it is therefore finite, and
 the integer of the leaf is the sum of its local charges over it
 (`TauCeti.PositiveCohomologyAssignment.ae_charge_eq_sum_localCharge`). When moreover the leaf is
-`J`-holomorphic and constant near none of the points of `σ_w⁻¹(Z)`, the integer is at least the
-number of these points (`TauCeti.PositiveCohomologyAssignment.ae_card_le_charge`).
+`J`-holomorphic, the integer is at least the number of these points
+(`TauCeti.PositiveCohomologyAssignment.ae_card_le_charge`).
 
 ## Main results
 
@@ -41,8 +41,8 @@ number of these points (`TauCeti.PositiveCohomologyAssignment.ae_card_le_charge`
   `σ_w⁻¹(Z)` compact, `σ_w⁻¹(Z)` is finite and the integer of `σ_w` is the sum of its local
   charges over it.
 * `TauCeti.PositiveCohomologyAssignment.ae_card_le_charge`: for almost every `w` such that
-  `σ_w⁻¹(Z)` is compact and `σ_w` is `J`-holomorphic and constant near no point of `σ_w⁻¹(Z)`,
-  the finite set `σ_w⁻¹(Z)` has at most as many points as the integer of `σ_w`.
+  `σ_w⁻¹(Z)` is compact and `σ_w` is `J`-holomorphic, the finite set `σ_w⁻¹(Z)` has at most as many
+  points as the integer of `σ_w`.
 
 ## References
 
@@ -93,19 +93,17 @@ theorem ae_charge_eq_sum_localCharge (hu : ∀ w (z : 𝔻), u (w, z) = σ w z)
 /-- **Counting bound for almost every leaf.** Let `σ_w = u (w, ·)` on `𝔻` be a family of discs
 parametrized by a finite-dimensional real normed space `P` with an additive Haar measure `ν`, and
 suppose that every point `(w, z)` of `u⁻¹(Z)` with `‖z‖ < 1` has a neighborhood `U` with
-`μH[dim P] (u⁻¹(Z) ∩ U) < ∞`. Then for `ν`-almost every `w` such that `σ_w⁻¹(Z)` is compact,
-`u (w, ·)` is `J`-holomorphic on the unit disc and `σ_w` is constant near no point of
-`σ_w⁻¹(Z)`, the set `σ_w⁻¹(Z)` is finite and has at most as many points as the integer of
-`σ_w`. -/
+`μH[dim P] (u⁻¹(Z) ∩ U) < ∞`. Then for `ν`-almost every `w` such that `σ_w⁻¹(Z)` is compact and
+`u (w, ·)` is `J`-holomorphic on the unit disc, the set `σ_w⁻¹(Z)` is finite and has at most as
+many points as the integer of `σ_w`. -/
 theorem ae_card_le_charge (hu : ∀ w (z : 𝔻), u (w, z) = σ w z)
     (hS : ∀ p ∈ u ⁻¹' Z, ‖p.2‖ < 1 → ∃ U ∈ 𝓝 p, μH[finrank ℝ P] (u ⁻¹' Z ∩ U) ≠ ⊤) :
     ∀ᵐ w ∂ν, ∀ h : IsCompact (σ w ⁻¹' Z),
       IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J
         (fun z ↦ u (w, z)) (ball 0 1) →
-      (∀ z, σ w z ∈ Z → ∀ ε > 0, ∃ z' : 𝔻, dist (z' : ℂ) z < ε ∧ σ w z' ≠ σ w z) →
       ∃ s : Finset 𝔻, (∀ z, σ w z ∈ Z ↔ z ∈ s) ∧ (s.card : ℤ) ≤ A.charge (σ w) h := by
-  filter_upwards [A.ae_charge_eq_sum_localCharge ν hu hS] with w hw h hhol hnc
+  filter_upwards [A.ae_charge_eq_sum_localCharge ν hu hS] with w hw h hhol
   obtain ⟨s, hs, -⟩ := hw h
-  exact ⟨s, hs, A.card_le_charge h _ (hu w) hhol s hs fun z hz ↦ hnc z ((hs z).2 hz)⟩
+  exact ⟨s, hs, A.card_le_charge h _ (hu w) hhol s hs⟩
 
 end TauCeti.PositiveCohomologyAssignment

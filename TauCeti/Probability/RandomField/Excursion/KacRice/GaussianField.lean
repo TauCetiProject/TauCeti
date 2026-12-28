@@ -12,6 +12,7 @@ public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Independence.Basic
 public import TauCeti.Probability.Distributions.Gaussian.Density
 import Mathlib.Analysis.CStarAlgebra.Matrix
+import Mathlib.Analysis.InnerProductSpace.NormDet
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.Analysis.Normed.Module.FiniteDimension
@@ -219,8 +220,8 @@ private theorem lintegral_abs_det_fderiv_mul_eq (hX : IsGaussianProcess X P)
     simp
     abel
   have hdet (L : EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι) : |(-L).det| = |L.det| := by
-    rw [← neg_one_smul ℝ L, ContinuousLinearMap.det, ContinuousLinearMap.toLinearMap_smul,
-      LinearMap.det_smul, abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul]
+    simpa only [LinearMap.normDet_eq_abs_det, ContinuousLinearMap.det,
+      ContinuousLinearMap.toLinearMap_neg] using LinearMap.normDet_neg L.toLinearMap
   simp only [hval, hder, hdet]
   rw [lintegral_mul_const' _ _ (multivariateGaussianPDF_ne_top _ _ _), mul_comm]
 

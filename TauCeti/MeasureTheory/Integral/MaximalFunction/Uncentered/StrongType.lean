@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Integral.UncenteredMaximalFunction
-import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Integral.Marcinkiewicz.Quantitative
 
@@ -20,7 +19,7 @@ If `M_u` is of weak type `(1, 1)` from `μ'` to `ν` with a positive finite cons
 
 `‖M_u f‖_{Lᵖ(ν)} ≤ A ^ (1 / p) p / (p - 1) ‖f‖_{Lᵖ(μ')}`.
 
-We apply the Marcinkiewicz theorem `TauCeti.lintegral_rpow_le_mul_of_le_eLpNormEssSup_of_memLp`
+We apply the Marcinkiewicz theorem `TauCeti.eLpNorm_le_mul_of_le_eLpNormEssSup_of_memLp`
 using `M_u (g + h) ≤ M_u g + M_u h` for `g ∈ L¹(μ')` and `h ∈ L^∞(μ')`. The other endpoint bound
 `M_u f ≤ ‖f‖_{L^∞(μ')}` holds at every point because `μ ≪ μ'`.
 
@@ -48,32 +47,36 @@ open scoped ENNReal NNReal
 variable {X F : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [TopologicalSpace F]
   [ContinuousENorm F] {μ ν μ' : Measure X} {A : ℝ≥0}
 
-/-- The strong type bound for `q`-th powers,
-`∫⁻ (M_u f) ^ q dν ≤ A (q / (q - 1)) ^ q ∫⁻ ‖f‖ₑ ^ q dμ'`, for `f ∈ L^q(μ')`. -/
-private theorem lintegral_rpow_uncenteredMaximalFunction_le_of_weakType (hac : μ ≪ μ')
-    (hweak : ∀ g : X → ℝ, MemLp g 1 μ' → ∀ c : ℝ≥0∞,
+/-- The strong type bound `‖M_u f‖_{L^q(ν)} ≤ q / (q - 1) A ^ (1 / q) ‖f‖_{L^q(μ')}` for
+`f ∈ L^q(μ')`. -/
+private theorem eLpNorm_uncenteredMaximalFunction_le_of_weakType_of_memLp [OpensMeasurableSpace X]
+    (hac : μ ≪ μ') (hweak : ∀ g : X → ℝ, MemLp g 1 μ' → ∀ c : ℝ≥0∞,
       c * ν {y | c < uncenteredMaximalFunction μ g y} ≤ A * ∫⁻ x, ‖g x‖ₑ ∂μ')
     {f : X → F} {q : ℝ} (hq : 1 < q) (hf : MemLp f (ENNReal.ofReal q) μ') :
-    ∫⁻ x, uncenteredMaximalFunction μ f x ^ q ∂ν ≤
-      A * ENNReal.ofReal ((q / (q - 1)) ^ q) * ∫⁻ x, ‖f x‖ₑ ^ q ∂μ' := by
+    eLpNorm (uncenteredMaximalFunction μ f) (ENNReal.ofReal q) ν ≤
+      ENNReal.ofReal (q / (q - 1)) * (A : ℝ≥0∞) ^ q⁻¹ * eLpNorm f (ENNReal.ofReal q) μ' := by
   -- The Marcinkiewicz theorem applies to the real-valued `v = ‖f‖ₑ.toReal`, which agrees with `f`
   -- in norm `μ'`-almost everywhere, hence `μ`-almost everywhere.
   set v : X → ℝ := fun x => (‖f x‖ₑ).toReal
   have hfv : ∀ᵐ x ∂μ', ‖v x‖ₑ = ‖f x‖ₑ :=
     (hf.ae_enorm_lt_top (ENNReal.ofReal_pos.2 (zero_lt_one.trans hq)).ne').mono fun x hx => by
       rw [Real.eNorm_of_nonneg ENNReal.toReal_nonneg, ENNReal.ofReal_toReal hx.ne]
+  have hvm : AEStronglyMeasurable v μ' :=
+    hf.aestronglyMeasurable.eNorm.ennreal_toReal.aestronglyMeasurable
   have hv : MemLp v (ENNReal.ofReal q) μ' :=
-    hf.congr_eNorm hf.aestronglyMeasurable.eNorm.ennreal_toReal.aestronglyMeasurable
-      (hfv.mono fun _ hx => hx.symm)
+    hf.congr_eNorm hvm (hfv.mono fun _ hx => hx.symm)
   have hT : uncenteredMaximalFunction μ v = uncenteredMaximalFunction μ f :=
     funext fun _ => uncenteredMaximalFunction_congr_ae (hac.ae_le hfv)
-  have key := lintegral_rpow_le_mul_of_le_eLpNormEssSup_of_memLp
+  have key := eLpNorm_le_mul_of_le_eLpNormEssSup_of_memLp (B := 1)
     (T := fun g : X → ℝ => uncenteredMaximalFunction μ g)
     (fun g h hg _ => .of_forall fun y =>
       uncenteredMaximalFunction_add_le (hg.aestronglyMeasurable.mono_ac hac).eNorm y)
-    hweak (fun g _ => .of_forall fun y => (uncenteredMaximalFunction_le_eLpNormEssSup μ g y).trans
-      (eLpNormEssSup_mono_measure g hac)) hv hq
-  rwa [hT, lintegral_congr_ae (hfv.mono fun x hx => by rw [hx])] at key
+    hweak (fun g _ => .of_forall fun y => by
+      simpa using (uncenteredMaximalFunction_le_eLpNormEssSup μ g y).trans
+        (eLpNormEssSup_mono_measure g hac)) hv
+    (measurable_uncenteredMaximalFunction μ v).aemeasurable hq (.inr one_ne_zero)
+  rwa [hT, eLpNorm_congr_eNorm_ae hvm hf.aestronglyMeasurable hfv, ENNReal.coe_one,
+    ENNReal.one_rpow, mul_one] at key
 
 /-- **The strong type bound of the uncentred maximal function from its weak type bound.** Let
 `M_u` be the uncentred maximal function of `μ` on a pseudometric space with measurable open sets.
@@ -106,14 +109,8 @@ theorem eLpNorm_uncenteredMaximalFunction_le_of_weakType [OpensMeasurableSpace X
   have hf : MemLp f (ENNReal.ofReal p.toReal) μ' := by
     rw [ENNReal.ofReal_toReal hp_top]
     exact (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans hp).ne').2 (lt_top_iff_ne_top.2 hfin)
-  have hc : ENNReal.ofReal (((A : ℝ) ^ (1 / p.toReal) * (p.toReal / (p.toReal - 1))) ^ p.toReal) =
-      A * ENNReal.ofReal ((p.toReal / (p.toReal - 1)) ^ p.toReal) := by
-    rw [Real.mul_rpow (by positivity) hr.le, ← Real.rpow_mul hA₀.le,
-      div_mul_cancel₀ _ hp₀.ne', Real.rpow_one, ENNReal.ofReal_mul hA₀.le,
-      ENNReal.ofReal_coe_nnreal]
-  refine eLpNorm_le_eLpNorm_of_lintegral_rpow_le (by positivity) hp_top
-    (measurable_uncenteredMaximalFunction μ f).aestronglyMeasurable ?_
-  simpa only [eNorm_eq_self, hc] using
-    lintegral_rpow_uncenteredMaximalFunction_le_of_weakType hac hweak hq hf
+  have key := eLpNorm_uncenteredMaximalFunction_le_of_weakType_of_memLp hac hweak hq hf
+  rwa [ENNReal.ofReal_toReal hp_top, ← ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_rpow_of_pos hA₀,
+    ← ENNReal.ofReal_mul hr.le, mul_comm (_ / _), ← one_div] at key
 
 end TauCeti

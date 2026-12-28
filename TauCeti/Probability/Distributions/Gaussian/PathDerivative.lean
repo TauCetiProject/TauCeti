@@ -27,13 +27,18 @@ of difference quotients, so
   (`ProbabilityTheory.IsGaussianProcess.sumElim_fderiv`);
 * the covariance of `X s` with a random variable `Z` that is jointly Gaussian with `X` is
   differentiable in `s`, and its derivative is the covariance of `Z` with the derivative of `X`
-  (`ProbabilityTheory.IsGaussianProcess.exists_hasFDerivAt_covariance`). If the paths are
-  continuously differentiable on an open set, so is this covariance
-  (`ProbabilityTheory.IsGaussianProcess.contDiffOn_covariance`);
-* the value and the derivative of `X` at a point are jointly Gaussian
-  (`ProbabilityTheory.IsGaussianProcess.hasGaussianLaw_prodMk_fderiv`), and if the paths are
-  continuously differentiable on an open set, the expectation of a continuous function of polynomial
-  growth of this pair is continuous in the point
+  (`ProbabilityTheory.IsGaussianProcess.exists_hasFDerivAt_covariance`).
+
+If moreover `E` is finite-dimensional, then
+
+* the covariance of `X s` with `Z` is continuously differentiable in `s` on an open set where the
+  paths are (`ProbabilityTheory.IsGaussianProcess.contDiffOn_covariance`);
+* the value of `X` at a point and its full derivative there, a random linear map, are jointly
+  Gaussian if the values of `X` lie in a separable normed space
+  (`ProbabilityTheory.IsGaussianProcess.hasGaussianLaw_prodMk_fderiv`);
+* the expectation of a continuous function of polynomial growth of this pair is continuous in the
+  point, on an open set where the paths are continuously differentiable, if the values of `X` lie in
+  a finite-dimensional space
   (`ProbabilityTheory.IsGaussianProcess.continuousOn_integral_comp_fderiv`).
 
 The exceptional null set may depend on the point, no regularity of the derivative is required, and
@@ -187,9 +192,9 @@ theorem hasGaussianLaw_prodMk_fderiv [SecondCountableTopology F] (hX : IsGaussia
   conv_lhs => rw [← b.sum_repr v, map_sum]
   simp [L, f]
 
-/-- **Expectations of the value and the derivative depend continuously on the point.** Let almost
-every path of the Gaussian process `X` be continuously differentiable on an open set `U`, and let
-`c` be a continuously differentiable function on `U`. For a continuous real function `g` of
+/-- **Expectations of the value and the derivative depend continuously on the point.** Let `X`
+be a Gaussian process indexed by a finite-dimensional space, with values in a finite-dimensional
+space, let almost every path of `X` be continuously differentiable on an open set `U`, and let `c` be a continuously differentiable function on `U`. For a continuous real function `g` of
 polynomial growth, the expectation of `g` at the value and the derivative of `c + X` is continuous
 on `U`. -/
 theorem continuousOn_integral_comp_fderiv [FiniteDimensional ℝ F] (hX : IsGaussianProcess X P)

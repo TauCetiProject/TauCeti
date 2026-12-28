@@ -11,6 +11,7 @@ public import Mathlib.Probability.Moments.Covariance
 
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Metrizable
 import Mathlib.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
+import Mathlib.MeasureTheory.Measure.LevyProkhorovMetric
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.CharacterLimit
@@ -18,6 +19,7 @@ import TauCeti.MeasureTheory.Function.Lp.FiniteDimensional
 import TauCeti.MeasureTheory.Function.TendstoInDistribution
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.LocallyUniform
 import TauCeti.Probability.Distributions.Gaussian.CharFun
+import TauCeti.Probability.Distributions.Gaussian.MeanVariance
 import TauCeti.Probability.Distributions.Gaussian.Moments
 
 /-!
@@ -179,7 +181,7 @@ theorem hasGaussianLaw_of_ae_tendsto [l.NeBot] [l.IsCountablyGenerated] {F : Typ
 section TendstoInDistribution
 
 variable {Ω' : ι → Type*} {mΩ' : ∀ i, MeasurableSpace (Ω' i)} {μ : ∀ i, Measure (Ω' i)}
-  [∀ i, IsProbabilityMeasure (μ i)] [IsProbabilityMeasure P] [l.NeBot] [l.IsCountablyGenerated]
+  [∀ i, IsProbabilityMeasure (μ i)] [IsProbabilityMeasure P] [l.NeBot]
 
 /-- If real random variables `X n` with Gaussian laws converge in distribution to `Y`, then their
 means and variances converge to those of `Y`. -/
@@ -187,20 +189,25 @@ private lemma tendsto_integral_and_variance_of_tendstoInDistribution {X : ∀ i,
     (h : TendstoInDistribution X l Y μ P) (hX : ∀ n, HasGaussianLaw (X n) (μ n)) :
     Tendsto (fun n ↦ (μ n)[X n]) l (𝓝 P[Y]) ∧
       Tendsto (fun n ↦ Var[X n; μ n]) l (𝓝 Var[Y; P]) := by
+  -- Convergence of the laws alone matters, so work along the filter that it induces on the indices,
+  -- which is countably generated because the space of probability measures is metrizable.
+  let l' : Filter ι := comap (fun n ↦ ((μ n).map (X n)).toProbabilityMeasure)
+    (𝓝 (P.map Y).toProbabilityMeasure)
+  have hconv : Tendsto (fun n ↦ ((μ n).map (X n)).toProbabilityMeasure) l'
+    (𝓝 (P.map Y).toProbabilityMeasure) := tendsto_comap
+  have hl : l ≤ l' := h.tendsto.le_comap
+  have : l'.NeBot := .mono ‹_› hl
+  have : l'.IsCountablyGenerated := comap.isCountablyGenerated _ _
   obtain ⟨m₀, v₀, hm, hv, hY⟩ := exists_tendsto_and_eq_gaussianReal_of_tendsto_charFun
-    (l := l) (μ := P.map Y) (m := fun n ↦ ((μ n).map (X n))[id])
-    (v := fun n ↦ Var[id; (μ n).map (X n)].toNNReal) fun u ↦ by
-      simp_rw [← (hX _).isGaussian_map.eq_gaussianReal]
+    (l := l') (μ := P.map Y) (m := fun n ↦ (μ n)[X n]) (v := fun n ↦ Var[X n; μ n].toNNReal)
+    fun u ↦ by
+      simp_rw [← (hX _).map_eq_gaussianReal]
       simpa only [Measure.coe_toProbabilityMeasure] using
-        TauCeti.tendsto_charFun_apply_of_tendsto h.tendsto (tendsto_const_nhds (x := u))
-  constructor
-  · have hmean : (P.map Y)[id] = P[Y] := integral_map h.aemeasurable_limit aestronglyMeasurable_id
-    rw [← hmean, hY]
-    simp only [id_eq, integral_id_gaussianReal]
-    exact hm.congr fun n ↦ integral_map (hX n).aemeasurable aestronglyMeasurable_id
-  · rw [← variance_id_map h.aemeasurable_limit, hY, variance_id_gaussianReal]
-    refine (NNReal.tendsto_coe.2 hv).congr fun n ↦ ?_
-    rw [← variance_id_map (hX n).aemeasurable, Real.coe_toNNReal _ (variance_nonneg _ _)]
+        TauCeti.tendsto_charFun_apply_of_tendsto hconv (tendsto_const_nhds (x := u))
+  have hlaw : HasLaw Y (gaussianReal m₀ v₀) P := ⟨h.aemeasurable_limit, hY⟩
+  rw [hlaw.integral_gaussianReal, hlaw.variance_gaussianReal]
+  refine ⟨hm.mono_left hl, ((NNReal.tendsto_coe.2 hv).mono_left hl).congr fun n ↦ ?_⟩
+  rw [Real.coe_toNNReal _ (variance_nonneg _ _)]
 
 /-- **Means of limits in distribution of Gaussian variables.** If real random variables `X n` with
 Gaussian laws, possibly on different probability spaces, converge in distribution to `Y`, then their
@@ -260,8 +267,9 @@ theorem _root_.MeasureTheory.TendstoInDistribution.exists_eventually_eLpNorm_le_
   refine (b.eLpNorm_le_sum_enorm_mul_eLpNorm_coord
     (hX n).aemeasurable.aestronglyMeasurable).trans ?_
   push_cast
+  simp only [eNorm_eq_nnNorm]
   gcongr with i
-  exacts [le_rfl, hn i]
+  simpa only [L, LinearMap.coe_toContinuousLinearMap', Function.comp_def] using hn i
 
 /-- **Expectations of limits in distribution of Gaussian vectors.** If random vectors `X n` with
 Gaussian laws in a finite-dimensional space, possibly on different probability spaces, converge in

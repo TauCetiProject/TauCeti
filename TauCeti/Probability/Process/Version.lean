@@ -99,13 +99,13 @@ theorem exists_stronglyMeasurable_continuous_eval_eq_indist {X : ι → Ω → E
   exact ⟨Y, hYm, hYc, fun ω ↦ (hYq ω).elim (fun h ↦ (h.2 t₀).trans h.1) (· t₀), hYX⟩
 
 /-- **Measurable versions of processes with regular paths on a set.** Let `X` have almost everywhere
-strongly measurable evaluations and paths almost surely continuous on a separable set `U`, and let
-`q` hold almost surely. There is a version `Y` of `X` with strongly measurable evaluations whose
+strongly measurable evaluations and paths almost surely continuous on a set `U` that is a separable
+Fréchet–Urysohn space, and let `q` hold almost surely. There is a version `Y` of `X` with strongly measurable evaluations whose
 paths almost surely agree with those of `X` on all of `U`. On every outcome, either `q` holds and
 the paths of `Y` and `X` agree on `U`, or the path of `Y` is constantly `e₀` on `U`. With a
 regularity property of the path of `X` as `q`, every path of `Y` is regular on `U`. -/
 theorem exists_stronglyMeasurable_eqOn_of_ae_continuousOn {ι : Type*} [TopologicalSpace ι]
-    [FrechetUrysohnSpace ι] {U : Set ι} [SeparableSpace U] {X : ι → Ω → E}
+    {U : Set ι} [SeparableSpace U] [FrechetUrysohnSpace U] {X : ι → Ω → E}
     (hX : ∀ t, AEStronglyMeasurable (X t) P) (hc : ∀ᵐ ω ∂P, ContinuousOn (X · ω) U) (e₀ : E)
     {q : Ω → Prop} (hq : ∀ᵐ ω ∂P, q ω) :
     ∃ Y : ι → Ω → E, (∀ t, StronglyMeasurable (Y t)) ∧ (∀ t, Y t =ᵐ[P] X t) ∧

@@ -27,9 +27,10 @@ locally, such as the Riemannian volume, which is given chart by chart.
   sets with a countable subcover glue to a unique measure.
 * `TauCeti.restrict_eq_restrict_of_forall_nhds`: on a hereditarily Lindelöf space, two measures that
   agree near each point of a set agree on the set.
-* `MeasurableSet.measure_eq_setLIntegral_of_forall_nhds`: a measure that has a continuous density
-  near each point of a measurable set `s` has on `s` the density formed by the values at these
-  points.
+* `MeasurableSet.measure_eq_setLIntegral_of_forall_nhds`: on a hereditarily Lindelöf space whose
+  open sets are measurable, a measure that has a continuous density near each point of a measurable
+  set `s` has on `s` the density formed by the values at these points. The reference measure is
+  σ-finite and positive on nonempty open sets.
 * `TauCeti.measure_image_eq_of_locally_eq`: on a hereditarily Lindelöf space, if a map carries
   `μ` to `ν` on the measurable subsets of a neighbourhood of each point of a measurable set `s`,
   then it does so on `s`.
@@ -84,8 +85,9 @@ theorem restrict_eq_restrict_of_forall_nhds [TopologicalSpace α] [HereditarilyL
   rw [← restrict_restrict_of_subset hst, ← restrict_restrict_of_subset (μ := ν) hst,
     (restrict_biUnion_congr htc).2 fun x hx ↦ huv x (hts x hx)]
 
-/-- **A density read off from local continuous densities.** Let `μ` be a σ-finite measure that is
-positive on nonempty open sets, and let every point `x` of a measurable set `s` have an open
+/-- **A density read off from local continuous densities.** On a hereditarily Lindelöf space whose
+open sets are measurable, let `μ` be a σ-finite measure that is positive on nonempty open sets, let
+`ν` be any measure, and let every point `x` of a measurable set `s` have an open
 neighbourhood on which `ν` has a continuous density `g` with respect to `μ`, with `g x = f x`. Then
 `ν s = ∫⁻ x in s, f x ∂μ`. The value `f x` is prescribed only at the point `x` itself, by a density
 that may change with `x`: two densities of the same measure agree `μ`-almost everywhere, because

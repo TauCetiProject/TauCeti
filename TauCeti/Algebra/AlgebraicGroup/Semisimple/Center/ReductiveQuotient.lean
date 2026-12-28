@@ -57,7 +57,6 @@ private theorem semisimple_of_kernel_eq_center_of_isAlgClosed [IsAlgClosed k]
     (f : Q.obj ⟶ G.obj) (hf : f.hom.toAlgHom.toRingHom.FaithfullyFlat)
     (hker : CommHopfAlgCat.kernelHopfIdeal f = CommHopfAlgCat.centerDefiningIdeal G.obj) :
     semisimpleCommHopfAlgProperty k Q := by
-  let _ : ConnectedSpace (PrimeSpectrum G) := hG.geometricallyConnected.connectedSpace
   let _ := hG.hasCentralRadical_lieAlgebra
   let D := derivationCompLieHom (B := k) f.hom
   have hDker : D.ker =
@@ -65,7 +64,8 @@ private theorem semisimple_of_kernel_eq_center_of_isAlgClosed [IsAlgClosed k]
     ext d
     rw [← LieIdeal.mem_toLieSubalgebra,
       ← CommHopfAlgCat.lieSubalgebra_kernelHopfIdeal, hker,
-      FiniteTypeCommHopfAlgCat.lieSubalgebra_centerDefiningIdeal_eq_center,
+      FiniteTypeCommHopfAlgCat.lieSubalgebra_centerDefiningIdeal_eq_center
+        hG.geometricallyConnected,
       LieAlgebra.radical_eq_center, LieIdeal.mem_toLieSubalgebra]
   have hsurj : Function.Surjective D :=
     derivationCompLieHom_surjective_of_formallySmooth f.hom

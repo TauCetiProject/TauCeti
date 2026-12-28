@@ -52,8 +52,9 @@ level. It uses no modulus of continuity of the derivative of `X`.
   vector `X t₀`, with the operators `R t` above.
 * `ProbabilityTheory.IsGaussianProcess.exists_isOpen_indepFun_apply_sub`: the local decomposition
   `A t (X t) = X t₀ + Y t`.
-* `ProbabilityTheory.IsGaussianProcess.contDiffOn_of_indepFun_apply_sub`: the operators `A t` are
-  continuously differentiable in `t` if the paths of `X` are.
+* `ProbabilityTheory.IsGaussianProcess.contDiffOn_of_indepFun_apply_sub`: if `E` is
+  finite-dimensional, the operators `A t` are continuously differentiable in `t` if the paths of `X`
+  are.
 * `ProbabilityTheory.IsGaussianProcess.fderiv_flip_eq_neg_of_indepFun`: the derivative of `A` at
   `t₀` is, up to the sign and the order of the arguments, the regression operator of the derivative
   of `X` at `t₀` on `X t₀`.
@@ -185,9 +186,9 @@ theorem exists_isOpen_indepFun_apply_sub {X : E → Ω → EuclideanSpace ℝ ι
     DFunLike.congr_fun (Ring.inverse_mul_cancel (R t) (hV t t.property).2) (X t₀ ω)
   simp [hinv]
 
-/-- **The frame is continuously differentiable.** Let the covariance matrix `S` of `X t₀` be
-nonsingular and let the paths of the Gaussian field `X` be almost surely continuously differentiable
-on an open set `V`. If `A t (X t) - X t₀` is independent of `X t₀` for every `t ∈ V`, then `A` is
+/-- **The frame is continuously differentiable.** Let `X` be a Gaussian field on a
+finite-dimensional space, let the covariance matrix `S` of `X t₀` be nonsingular, and let the paths
+of `X` be almost surely continuously differentiable on an open set `V`. If `A t (X t) - X t₀` is independent of `X t₀` for every `t ∈ V`, then `A` is
 continuously differentiable on `V`. Indeed `A t * C t = S`, where `C t` is the cross-covariance
 matrix of `X t` with `X t₀`. This applies to the frame of
 `ProbabilityTheory.IsGaussianProcess.exists_isOpen_indepFun_apply_sub`. -/
