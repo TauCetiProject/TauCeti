@@ -57,6 +57,8 @@ requires reordering the frame and is not done here.
 
 ## Main results
 
+* `TauCeti.SpinCStructure.toFrame_restrict_inl`: the frame of `[p, 1]` in the restriction is the
+  restriction of the frame of `p`.
 * `TauCeti.SpinCStructure.coe_apply_frameAt_restrict_inl`: the frame of `[p, 1]` in the restriction
   sends `v` to the vector `ι⁻¹ (φ (v, 0))`, for the frame `φ` of `p`.
 * `TauCeti.SpinCStructure.firstChernClass_restrict`: restriction preserves the first Chern class.
@@ -162,6 +164,28 @@ over an adapted point `p` with frame `φ` is `v ↦ ι⁻¹ (φ (v, 0))`
   (s.sectionPointsLift hσ hσ₁ hι).extendSpinC (σH n)
     (realCliffordSpinCContinuousMulEquivLastStabilizer n).symm.continuous rfl
 
+/-- The principal bundle of the restriction of a `Spinᶜ` structure is the extension of the points
+adapted to `σ` along `H ≅ Spinᶜ(n)`. -/
+@[simp]
+theorem restrict_P (s : SpinCStructure F' E' (n + 1)) :
+    (s.restrict hσ hσ₁ hι).P =
+      PrincipalBundle.Extend (s.sectionPointsLift hσ hσ₁ hι).P (σH n)
+        (realCliffordSpinCContinuousMulEquivLastStabilizer n).symm.continuous :=
+  (rfl)
+
+/-- **The frame of `[p, 1]`** in the restriction of a `Spinᶜ` structure, for a point `p` adapted
+to `σ`, is the restriction of the frame of `p`. -/
+@[simp]
+theorem toFrame_restrict_inl (s : SpinCStructure F' E' (n + 1)) {x : X} (p : s.P x)
+    (hp : (⟨x, p⟩ : TotalSpace (realCliffordSpinCGroupZero (n + 1)) s.P) ∈ s.sectionPoints σ) :
+    (s.restrict hσ hσ₁ hι).toFrame ⟨x, PrincipalBundle.Extend.inl
+        (P := (s.sectionPointsLift hσ hσ₁ hι).P) (σH n)
+        (realCliffordSpinCContinuousMulEquivLastStabilizer n).symm.continuous
+        (⟨p, hp⟩ : PrincipalBundle.ReductionFiber (s.sectionPoints σ) x)⟩ =
+      OrthonormalFrameBundle.restrict ι ⟨⟨x, s.frameAt p⟩, mk_frameAt_mem_sectionFrames hp⟩ :=
+  (s.sectionPointsLift hσ hσ₁ hι).toFrame_extendSpinC_inl (σH n)
+    (realCliffordSpinCContinuousMulEquivLastStabilizer n).symm.continuous rfl x ⟨p, hp⟩
+
 /-- **The frame of `[p, 1]` in the restriction.** For a point `p` of `s` over `x` adapted to `σ`,
 the frame of the point `[p, 1]` of the restricted structure sends `v ∈ ℝⁿ` to the vector of `E x`
 that `ι x` identifies with `φ (v, 0)`, where `φ` is the frame of `p`. -/
@@ -175,11 +199,8 @@ theorem coe_apply_frameAt_restrict_inl (s : SpinCStructure F' E' (n + 1)) {x : X
         (⟨p, hp⟩ : PrincipalBundle.ReductionFiber (s.sectionPoints σ) x)) v) :
           (ℝ ∙ σ x)ᗮ) : E' x) =
       s.frameAt p (WithLp.toLp 2 (Fin.snoc (WithLp.ofLp v) 0)) := by
-  -- The frame of `[p, 1]` is the restricted frame of `p` (`toFrame_extendSpinC_inl`).
-  have h := ((s.restrict hσ hσ₁ hι).toFrame_mk _).symm.trans
-    ((s.sectionPointsLift hσ hσ₁ hι).toFrame_extendSpinC_inl (σH n)
-      (realCliffordSpinCContinuousMulEquivLastStabilizer n).symm.continuous rfl x ⟨p, hp⟩)
-  rw [toFrame_sectionPointsLift] at h
+  -- The frame of `[p, 1]` is the restricted frame of `p` (`toFrame_restrict_inl`).
+  have h := ((s.restrict hσ hσ₁ hι).toFrame_mk _).symm.trans (s.toFrame_restrict_inl hσ hσ₁ hι p hp)
   rw [OrthonormalFrameBundle.mk_eq_mk_iff.1 h]
   exact OrthonormalFrameBundle.coe_apply_frame_restrict_mk (F := F) ι _
     (mk_frameAt_mem_sectionFrames hp) v
@@ -206,6 +227,7 @@ variable {X : Type} [TopologicalSpace X] {F : Type*} [NormedAddCommGroup F] [Nor
 preserves the determinant character, and the adapted points include equivariantly into the
 principal bundle of `s`, so `c₁` of the restriction of `s` to the orthogonal complements of a unit
 section is `c₁(s)`. -/
+@[simp]
 theorem firstChernClass_restrict (s : SpinCStructure F' E' (n + 1)) :
     (s.restrict hσ hσ₁ hι).firstChernClass = s.firstChernClass := by
   let L := s.sectionPointsLift hσ hσ₁ hι
