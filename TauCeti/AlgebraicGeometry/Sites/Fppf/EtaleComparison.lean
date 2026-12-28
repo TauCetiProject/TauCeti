@@ -60,7 +60,10 @@ The morphism `a_X` is compatible with base change along a morphism `f : Y ⟶ X`
 étale `X`-schemes after the big direct image along `f` (`T ↦ F(T ×_X Y)`) is the small étale
 direct image after restricting to étale `Y`-schemes
 (`AlgebraicGeometry.Scheme.aXPushforwardBaseChangeIso`), and dually for the inverse images
-(`AlgebraicGeometry.Scheme.aXPullbackBaseChangeIso`). Both direct images are restrictions along
+(`AlgebraicGeometry.Scheme.aXPullbackBaseChangeIso`). So the class `A_X` of big fppf sheaves of
+the form `a_X⁻¹ F` is stable under base change
+(`AlgebraicGeometry.Scheme.essImage_aXPullback_overMapPullback`, Cohomology on Sites,
+Lemma 21.30.2 (2)). Both direct images are restrictions along
 the same functor `X.Etale ⥤ Over Y`, `V ↦ V ×_X Y`. The big inverse image along `f` is the
 restriction along `Over.map f`, left adjoint to the big direct image since
 `Over.map f ⊣ Over.pullback f`. The morphism `ε` is compatible with base change in the same way:
@@ -91,6 +94,8 @@ exist without further hypotheses, despite the size of `Over X`.
   (`AlgebraicGeometry.Scheme.final_etaleForget`).
 * `AlgebraicGeometry.Scheme.aXPushforwardBaseChangeIso`,
   `AlgebraicGeometry.Scheme.aXPullbackBaseChangeIso`: compatibility of `a_X` with base change.
+* `AlgebraicGeometry.Scheme.essImage_aXPullback_overMapPullback`: `A_X` is stable under base
+  change.
 * `AlgebraicGeometry.Scheme.epsilonFppfEtalePushforwardBaseChangeIso`,
   `AlgebraicGeometry.Scheme.epsilonFppfEtalePullbackBaseChangeIso`: compatibility of `ε` with base
   change.
@@ -99,6 +104,8 @@ exist without further hypotheses, despite the size of `Over X`.
 
 * [Stacks Project, Section 59.100](https://stacks.math.columbia.edu/tag/0DDK), *Comparing
   fppf and étale topologies*.
+* [Stacks Project, Section 21.30](https://stacks.math.columbia.edu/tag/0EZ1), *Comparing two
+  topologies*, Lemma 21.30.2.
 -/
 
 public section
@@ -329,6 +336,16 @@ theorem unit_aXPullbackBaseChangeIso_hom :
           (aXPushforwardBaseChangeIso A f).hom := by
   rw [aXPullbackBaseChangeIso, Adjunction.unit_leftAdjointUniq_hom]
   simp [Adjunction.ofNatIsoRight]
+
+/-- **`A_X` is stable under base change** (Cohomology on Sites, Lemma 21.30.2 (2)). For
+`f : Y ⟶ X`, the restriction along `f` of a big fppf sheaf `a_X⁻¹ F` on `X`-schemes is
+`a_Y⁻¹ (f⁻¹ F)` on `Y`-schemes. -/
+theorem essImage_aXPullback_overMapPullback {G : Sheaf (fppfTopology.over X) A}
+    (hG : (aXPullback X A).essImage G) :
+    (aXPullback Y A).essImage ((fppfTopology.overMapPullback A f).obj G) := by
+  obtain ⟨F, ⟨e⟩⟩ := hG
+  exact ⟨(f.smallEtalePullback A).obj F, ⟨(aXPullbackBaseChangeIso A f).app F ≪≫
+    (fppfTopology.overMapPullback A f).mapIso e⟩⟩
 
 end Pullback
 

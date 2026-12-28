@@ -206,6 +206,15 @@ instance isClosedUnderExtensions_essImage_piXPullback :
 
 end WeakSerre
 
+/- The exactness of `π_X` and the weak Serre property of `A'_X` apply to abelian sheaves with
+coefficients in `AddCommGrpCat.{u + 1}`, the coefficients of big fppf cohomology. -/
+example : PreservesFiniteLimits (piXPullback X AddCommGrpCat.{u + 1}) ∧
+    PreservesFiniteColimits (piXPushforward X AddCommGrpCat.{u + 1}) ∧
+    (piXPullback X AddCommGrpCat.{u + 1}).essImage.IsClosedUnderKernels ∧
+    (piXPullback X AddCommGrpCat.{u + 1}).essImage.IsClosedUnderCokernels ∧
+    (piXPullback X AddCommGrpCat.{u + 1}).essImage.IsClosedUnderExtensions :=
+  ⟨inferInstance, inferInstance, inferInstance, inferInstance, inferInstance⟩
+
 end Exactness
 
 /-! ### Compatibility of `π` with base change -/
