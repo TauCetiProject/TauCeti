@@ -60,7 +60,7 @@ smooth sections cannot use density, as it does for `W^{k,p}`. Instead every `f` 
 All in the namespace `TauCeti.IsSectionClassicalElliptic`.
 
 * `exists_norm_le_mul_norm_holderSectionPseudodifferentialCLM_add`: the Schauder estimate.
-* `exists_toSection_eq_of_holderSectionPseudodifferentialCLM`,
+* `exists_toSection_eq_of_toSection_holderSectionPseudodifferentialCLM_eq`,
   `holderSectionPseudodifferentialCLM_mem_smoothSections_iff`,
   `holderSectionPseudodifferentialCLM_mem_littleHolder_iff`: elliptic regularity.
 * `isFredholm_holderSectionPseudodifferentialCLM`, `index_holderSectionPseudodifferentialCLM`,
@@ -216,7 +216,7 @@ pseudodifferential operator of order `m` over a compact manifold. If the image `
 `w` of `C^{a,α}(E)` lies in `C^{d,β'}(F)`, that is, it has the same underlying section as some `g`
 in `C^{d,β'}(F)`, and if `d + β' + m = c + β`, then `w` lies in `C^{c,β}(E)`: it has the same
 underlying section as some `v` in `C^{c,β}(E)`, and `P v = g`. -/
-theorem exists_toSection_eq_of_holderSectionPseudodifferentialCLM
+theorem exists_toSection_eq_of_toSection_holderSectionPseudodifferentialCLM_eq
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
     (A' : FiniteBundleAtlas (CoordinateSpace n) M V E)
     (B' : FiniteBundleAtlas (CoordinateSpace n) M W F) (hα0 : 0 < α) (hα1 : α < 1)
@@ -364,7 +364,7 @@ theorem comap_range_holderSectionPseudodifferentialCLM
 /-- **The range and the smooth sections span the Hölder space.** For an elliptic operator `P`, every
 element of `C^{b,α'}(F)` is the sum of an element of the range of `P` and a smooth section, although
 the smooth sections are not dense in `C^{b,α'}(F)`. -/
-theorem range_holderSectionPseudodifferentialCLM_sup_smoothSections
+theorem range_holderSectionPseudodifferentialCLM_sup_smoothSections_eq_top
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
     (hα0 : 0 < α) (hα1 : α < 1) (hα0' : 0 < α') (hα1' : α' < 1) (hm : (b : ℝ) + α' + m = a + α) :
     LinearMap.range
@@ -401,8 +401,8 @@ theorem index_holderSectionPseudodifferentialCLM
     (ofContMDiffSection_injective A _ _) (ofContMDiffSection_injective B _ _)
     (hPe.exists_ofContMDiffSection_eq A B hP hα0 hα1 hα0' hα1' hm) (by
       rw [range_ofContMDiffSection]
-      exact hPe.range_holderSectionPseudodifferentialCLM_sup_smoothSections A B hP hα0 hα1 hα0'
-        hα1' hm)).symm
+      exact hPe.range_holderSectionPseudodifferentialCLM_sup_smoothSections_eq_top A B hP hα0 hα1
+        hα0' hα1' hm)).symm
 
 /-! ### The Fredholm property and the index on the little Hölder spaces -/
 
