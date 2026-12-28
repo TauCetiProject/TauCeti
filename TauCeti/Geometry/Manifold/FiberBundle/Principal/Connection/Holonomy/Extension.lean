@@ -33,7 +33,7 @@ under parallel transport along every `C²` path
 equivariant for a right action `φ` of `G` on `F`, `c (k h) = φ h (c k)`, then so is `s`:
 `s(y · h) = φ h (s y)` (`TauCeti.PrincipalBundle.horizontalExtension_op_smul`).
 
-Over a Banach base without boundary, `s` is `C^n` whenever `c` is, for every `n ≤ ∞`
+Over a finite-dimensional base without boundary, `s` is `C^n` whenever `c` is, for every `n ≤ ∞`
 (`TauCeti.PrincipalBundle.IsConnectionForm.contMDiff_horizontalExtension`); it need not be analytic
 when `c` is, since the connection need not be. Near any point `y₀`,
 transporting `y₀` along smooth paths gives a local section `σ`, smooth at the base point of `y₀`
@@ -79,7 +79,7 @@ Assume `c` is invariant under left multiplication by the based holonomies of `A`
 * `TauCeti.PrincipalBundle.IsConnectionForm.horizontalExtension_horizontalLift`: the horizontal
   extension is invariant under parallel transport along `C²` paths.
 * `TauCeti.PrincipalBundle.IsConnectionForm.contMDiff_horizontalExtension`: over a
-  Banach base without boundary, the extension is `C^n` if `c` is, for `n ≤ ∞`.
+  finite-dimensional base without boundary, the extension is `C^n` if `c` is, for `n ≤ ∞`.
 * `TauCeti.PrincipalBundle.IsConnectionForm.mfderiv_horizontalExtension_apply_eq_zero`: over
   interior points of the base, the derivative annihilates horizontal vectors wherever the
   extension is differentiable. At points of nondifferentiability, `mfderiv` defaults to zero.
@@ -278,18 +278,17 @@ variable {EF : Type*} [NormedAddCommGroup EF] [NormedSpace ℝ EF]
   {HF : Type*} [TopologicalSpace HF] {IF : ModelWithCorners ℝ EF HF}
   [TopologicalSpace F] [ChartedSpace HF F]
 
-/-- **The horizontal extension of a `C^n` map is `C^n`** over a Banach base without
+/-- **The horizontal extension of a `C^n` map is `C^n`** over a finite-dimensional base without
 boundary. Assume `n ≤ ∞` and `c` is invariant under left multiplication by the based holonomies
 of `A` at `x₀`. -/
-theorem contMDiff_horizontalExtension [BoundarylessManifold IB B] [CompleteSpace EB] {n : ℕ∞ω}
+theorem contMDiff_horizontalExtension [IB.Boundaryless] [FiniteDimensional ℝ EB] {n : ℕ∞ω}
     (hn : n ≤ ∞) (hcn : ContMDiff IG IF n c) :
     ContMDiff (IB.prod IG) IF n (horizontalExtension A x₀ c) := by
   -- Near `y₀`, write `y = σ(π y) · h(y)` for a local section `σ` through transport of `y₀` along
   -- smooth paths and a smooth `h`; then `s(y) = s(y₀ · h(y)) = c(k₀ h(y))` for an element `k₀`
   -- with `y₀ = z₀ · k₀`.
   intro y₀
-  obtain ⟨σ, hσ, hev⟩ :=
-    hA.exists_contMDiffAt_section_eq_horizontalLift y₀ BoundarylessManifold.isInteriorPoint
+  obtain ⟨σ, hσ, hev⟩ := hA.exists_contMDiffAt_section_eq_horizontalLift y₀
   let k₀ := horizontalExtension A x₀ id y₀
   set b₁ := proj G P y₀
   set fc := ManifoldTotalSpace.fiberCoord G P b₁

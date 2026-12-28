@@ -154,16 +154,17 @@ theorem mfderiv_op_smul_rightEvolution_mem_horizontalDistribution (hA : IsConnec
     (v : TangentSpace 𝓘(ℝ, ℝ) t) :
     mfderiv 𝓘(ℝ, ℝ) (IB.prod IG) (fun u ↦ op (rightEvolution IG G a s u * g₀) • σ u) t v ∈
       horizontalDistribution A (op (rightEvolution IG G a s t * g₀) • σ t) := by
+  have : T2Space G := IG.t2Space_of_lieGroup ∞
   have : ContMDiffMul IG 2 G := ContMDiffMul.of_le (n := ∞) (by norm_num)
   -- The curve `g u = E u * g₀` solves the group equation `g' = (a u)^R (g)`.
   have hmd : MDifferentiableAt 𝓘(ℝ, ℝ) IG (fun u ↦ rightEvolution IG G a s u * g₀) t :=
-    mdifferentiableAt_mul_right.comp t (ha.hasMFDerivAt_rightEvolution s t).mdifferentiableAt
+    mdifferentiableAt_mul_right.comp t (hasMFDerivAt_rightEvolution ha s t).mdifferentiableAt
   -- Read `a t` in the Lie algebra, where the lemmas on right-invariant fields are stated.
   set w : GroupLieAlgebra IG G := a t
   have hg1 : mfderiv 𝓘(ℝ, ℝ) IG (fun u ↦ rightEvolution IG G a s u * g₀) t 1 =
       mulRightInvariantVectorField w (rightEvolution IG G a s t * g₀) := by
     have h := ((mdifferentiableAt_mul_right (I := IG) (a := g₀)).hasMFDerivAt.comp t
-      (ha.hasMFDerivAt_rightEvolution s t)).mfderiv
+      (hasMFDerivAt_rightEvolution ha s t)).mfderiv
     -- The curve is `(· * g₀) ∘ E`, and the chain rule leaves `d(R_{g₀}) (1 • (a t)^R (E t))`.
     rw [show (fun u ↦ rightEvolution IG G a s u * g₀) = (· * g₀) ∘ rightEvolution IG G a s
       from rfl, h]
@@ -194,6 +195,7 @@ private theorem exists_local_horizontalLift (hA : IsConnectionForm A) {n : ℕ�
         ContMDiffOn 𝓘(ℝ, ℝ) (IB.prod IG) n p U ∧
         (∀ t ∈ U, ∀ v, mfderiv 𝓘(ℝ, ℝ) (IB.prod IG) p t v ∈ horizontalDistribution A (p t)) ∧
         (∀ t ∈ U, proj G P (p t) = γ t) ∧ p u = q := by
+  have : T2Space G := IG.t2Space_of_lieGroup ∞
   have hle : ((n : ℕ∞ω) + 1) ≤ ∞ := by exact_mod_cast le_top
   have : ContMDiffMul IG (n + 1) G := ContMDiffMul.of_le hle
   have : ContMDiffMul IG n G := ContMDiffMul.of_le (le_self_add.trans hle)
@@ -736,6 +738,7 @@ theorem horizontalLift_op_smul_eq_op_rightEvolution_smul (hA : IsConnectionForm 
     (ha : ContDiff ℝ 1 a) (hat : ∀ t, a t = -A.val (σ t) ![mfderiv 𝓘(ℝ, ℝ) (IB.prod IG) σ t 1])
     (s : ℝ) (k : G) :
     horizontalLift A γ s (op k • σ s) = fun t ↦ op (rightEvolution IG G a s t * k) • σ t := by
+  have : T2Space G := IG.t2Space_of_lieGroup ∞
   have : ContMDiffMul IG ((1 : ℕ∞) + 1) G := ContMDiffMul.of_le (n := ∞) (by norm_num)
   have hE : ContMDiff 𝓘(ℝ, ℝ) IG 1 fun t ↦ rightEvolution IG G a s t :=
     (contMDiff_rightEvolution le_rfl ha).comp (contMDiff_const.prodMk contMDiff_id)

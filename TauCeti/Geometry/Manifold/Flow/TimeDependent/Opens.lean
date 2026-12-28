@@ -17,10 +17,6 @@ Let `X` be a time-dependent vector field on a manifold `M` and `U` an open subse
 tangent spaces of `U` are those of `M`, so `X` restricts to a time-dependent vector field on `U`,
 with the same values. This file compares the two flows.
 
-* A time-dependent field jointly `C^n` on `T × U` restricts to a jointly `C^n` field on `U`
-  for those times (`ContMDiffOn.contMDiffOn_timeDependentField_opens`). Conversely, a field
-  which on `U` is a jointly `C^n` field of `U`, for times in an open set, is jointly `C^n` there
-  (`IsOpen.contMDiffAt_timeDependentField_of_opens`); this glues local constructions.
 * Wherever the restricted flow is defined, so is the ambient flow, without any regularity
   assumptions (`TauCeti.mem_timeDependentFlowDomain_of_restrict_opens`).
 * On a Hausdorff `C¹` manifold, both comparisons are on the domain of the restricted flow.

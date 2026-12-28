@@ -189,8 +189,9 @@ theorem mem_timeDependentFlowDomainOn_comp_inclusion_iff {X : K → (x : M) → 
   have hd := ((hΓ _ hu).hasMFDerivAt (Ioo_mem_nhds hu.1 hu.2)).snd_curve
   rwa [timeDependentSuspensionFieldOn_snd, hclock] at hd
 
-/-- **The flow over a smaller time slab is the flow of the field.** This holds even outside
-both domains if the time segment lies in `J`. Only regularity along the segment is needed. -/
+/-- **The flow over a smaller time slab agrees with the original flow.** Suppose the time
+segment between `s` and `t` lies in `J` and `X` is jointly `C¹` at every point of `M` at every time
+on this segment. The two values then agree, including when neither flow is defined. -/
 theorem timeDependentFlowOn_comp_inclusion_of_uIcc_subset
     {X : K → (x : M) → TangentSpace I x} (hJK : J ≤ K)
     (hX : ∀ u : J, (u : ℝ) ∈ uIcc (s : ℝ) t → ∀ z, ContMDiffAt (𝓘(ℝ, ℝ).prod I) I.tangent 1
