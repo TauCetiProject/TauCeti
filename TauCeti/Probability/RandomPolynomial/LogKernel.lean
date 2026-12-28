@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import TauCeti.Probability.RandomPolynomial.FubiniStudy
 import TauCeti.Analysis.SpecialFunctions.Log.Bilinear
 
