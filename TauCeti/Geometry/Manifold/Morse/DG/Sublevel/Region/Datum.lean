@@ -71,9 +71,9 @@ universe uM
 
 /-- **A DG Morse datum** of a region `W` of a closed manifold `M`, for a map `φ : W → Y`, a base
 point `y₀` of `Y`, and coefficients in `k`: a Morse function for whose sublevels `W` is saturated,
-with a Morse–Smale pseudo-gradient and levels recording its broken trajectories, a map homotopic to
-`φ` sending the critical points in `W` to `y₀`, and a twisting chain system representing the
-fundamental classes of the trajectory spaces. -/
+with a Morse–Smale pseudo-gradient and levels recording its broken trajectories, a map `θ` sending
+the critical points in `W` to `y₀`, together with a homotopy from `φ` to `θ`, and a twisting chain
+system representing the fundamental classes of the trajectory spaces. -/
 structure DGMorseRegionDatum (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E]
     [FiniteDimensional ℝ E] {M : Type} [TopologicalSpace M] [ChartedSpace E M]
     [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] {W : Set M} {Y : Type*}
