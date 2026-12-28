@@ -12,7 +12,6 @@ import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
-import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.FDeriv.Add
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Homogeneous
@@ -220,33 +219,15 @@ the unit sphere. -/
 theorem isSymbolAtInfinity_of_homogeneous [ProperSpace E] {k : ℕ} {ℓ : ℝ} {f : E → F}
     (hf : ContDiffOn ℝ k f {0}ᶜ) (hhom : ∀ t : ℝ, 0 < t → ∀ x ≠ 0, f (t • x) = t ^ ℓ • f x) :
     IsSymbolAtInfinity k ℓ f := by
-  classical
-  -- `update f 0 0` agrees with `f` away from `0` and is positively homogeneous everywhere.
-  have hhom' (t : ℝ) (ht : 0 < t) (x : E) :
-      Function.update f 0 0 (t • x) = t ^ ℓ • Function.update f 0 0 x := by
-    rcases eq_or_ne x 0 with rfl | hx
-    · simp
-    · rw [Function.update_of_ne (smul_ne_zero ht.ne' hx), Function.update_of_ne hx,
-        hhom t ht x hx]
-  have hf' : ContDiffOn ℝ k (Function.update f 0 0) {0}ᶜ :=
-    hf.congr fun x hx ↦ Function.update_of_ne hx _ _
   have hne : ∀ᶠ x in cobounded E, x ≠ 0 := by
     filter_upwards [eventually_cobounded_le_norm 1] with x hx
     exact norm_pos_iff.1 (one_pos.trans_le hx)
-  refine IsSymbolAtInfinity.congr (isSymbolAtInfinity_iff.2 ⟨hne.mono fun x hx ↦
-    hf'.contDiffAt (isOpen_compl_singleton.mem_nhds hx), fun j hj ↦ ?_⟩)
-    (hne.mono fun x hx ↦ Function.update_of_ne hx _ _)
-  -- The derivative is bounded on the unit sphere, and homogeneity scales it from there.
-  obtain ⟨M, -, hM⟩ := hf'.exists_nonneg_bound_iteratedFDeriv_of_isOpen isOpen_compl_singleton
-    (isCompact_sphere (0 : E) 1) fun x hx ↦ Metric.ne_of_mem_sphere hx one_ne_zero
-  refine IsBigO.of_bound M (hne.mono fun z hz ↦ ?_)
-  have hρ : 0 < ‖z‖ := norm_pos_iff.2 hz
-  have hu : ‖z‖⁻¹ • z ∈ Metric.sphere (0 : E) 1 := by
-    rw [mem_sphere_zero_iff_norm, norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hρ.ne']
-  have hscale := norm_iteratedFDeriv_smul_of_homogeneous hhom' hρ (x := ‖z‖⁻¹ • z) (j := j)
-  rw [smul_inv_smul₀ hρ.ne'] at hscale
-  rw [hscale, Real.norm_of_nonneg (by positivity), mul_comm M]
-  exact mul_le_mul_of_nonneg_left (hM j hj _ hu) (by positivity)
+  obtain ⟨A, hA⟩ := exists_norm_iteratedFDeriv_le_mul_rpow_of_smul_eq hf hhom
+  refine isSymbolAtInfinity_iff.2 ⟨hne.mono fun x hx ↦
+    hf.contDiffAt (isOpen_compl_singleton.mem_nhds hx), fun j hj ↦ ?_⟩
+  refine IsBigO.of_bound A (hne.mono fun z hz ↦ ?_)
+  rw [Real.norm_of_nonneg (by positivity)]
+  exact hA j hj z hz
 
 /-- On a proper real inner product space, the radial unit vector `x ↦ ‖x‖⁻¹ • x` is homogeneous of
 degree `0`, hence a symbol of order `0` and any regularity at infinity. -/
@@ -255,8 +236,7 @@ theorem isSymbolAtInfinity_norm_inv_smul {E : Type*} [NormedAddCommGroup E]
     IsSymbolAtInfinity k 0 fun x : E ↦ ‖x‖⁻¹ • x :=
   isSymbolAtInfinity_of_homogeneous (fun x hx ↦ (((contDiffAt_norm ℝ hx).inv
     (norm_ne_zero_iff.2 hx)).smul contDiffAt_id).contDiffWithinAt) fun t ht x _ ↦ by
-      rw [norm_smul, Real.norm_of_nonneg ht.le, Real.rpow_zero, one_smul, smul_smul, mul_inv_rev,
-        mul_assoc, inv_mul_cancel₀ ht.ne', mul_one]
+      simp [norm_smul, abs_of_pos ht, smul_smul, ht.ne']
 
 /-! ### Composition with a map smooth at the limit -/
 

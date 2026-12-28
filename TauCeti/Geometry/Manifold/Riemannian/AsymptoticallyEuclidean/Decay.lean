@@ -9,8 +9,6 @@ public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.Analysis.Calculus.ContDiff.SymbolClass.Infinity
 public import TauCeti.Analysis.Calculus.ContDiff.SymbolClass.Matrix
 public import TauCeti.Geometry.Manifold.Riemannian.AsymptoticallyEuclidean.Basic
-import Mathlib.Analysis.SpecialFunctions.Sqrt
-import TauCeti.Analysis.Calculus.ContDiff.Matrix
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
@@ -37,13 +35,9 @@ are again `O₂(‖x‖ ^ (-t))`. These are the estimates by which the inverse m
 volume of an end are compared with the Euclidean ones, for instance when the ADM flux is related
 to the scalar curvature.
 
-Both hold for any matrix-valued coefficients `g` whose entries `g_ij - δ_ij` are symbols of
-negative order (`TauCeti.isSymbolAtInfinity_inv_sub_one`,
-`TauCeti.isSymbolAtInfinity_sqrt_det_sub_one`). The proofs apply the composition rule
-`TauCeti.IsSymbolAtInfinity.comp_sub` to inversion and to `A ↦ √(det A)`, which are smooth at the
-identity matrix; the matrices are normed by the `L^∞`
-operator norm, which only enters the proofs, through the reduction of matrix-valued symbols to
-their entries (`TauCeti.isSymbolAlong_matrix_iff`).
+Both are the specializations to the pulled-back metric coefficients of the corresponding facts
+for any matrix-valued coefficients `g` whose entries `g_ij - δ_ij` are symbols of negative order
+(`TauCeti.isSymbolAtInfinity_inv_sub_one`, `TauCeti.isSymbolAtInfinity_sqrt_det_sub_one`).
 
 ## References
 
@@ -128,40 +122,6 @@ end IsAsymptoticallyEuclideanEnd
 
 /-! ### Inverse metric and volume density -/
 
-section Matrix
-
-open scoped Matrix.Norms.Operator
-
-section Coefficients
-
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {ι : Type*} [Fintype ι]
-  [DecidableEq ι] {k : ℕ} {ℓ : ℝ} {g : V → Matrix ι ι ℝ}
-
-/-- **Inverse of decaying coefficients.** If the entries of `g - 1` are symbols of negative order
-`ℓ` and regularity `k` at infinity, then so are the entries of `g⁻¹ - 1`. -/
-theorem isSymbolAtInfinity_inv_sub_one (hg : ∀ i j, IsSymbolAtInfinity k ℓ fun x ↦ (g x - 1) i j)
-    (hℓ : ℓ < 0) (i j : ι) : IsSymbolAtInfinity k ℓ fun x ↦ ((g x)⁻¹ - 1) i j := by
-  have hg' : IsSymbolAtInfinity k ℓ fun x ↦ g x - 1 := isSymbolAlong_matrix_iff.2 hg
-  simpa only [Matrix.nonsing_inv_eq_ringInverse] using
-    isSymbolAlong_matrix_iff.1 (hg'.ringInverse_sub_one hℓ) i j
-
-/-- **Volume density of decaying coefficients.** If the entries of `g - 1` are symbols of negative
-order `ℓ` and regularity `k` at infinity, then so is `√(det g) - 1`. -/
-theorem isSymbolAtInfinity_sqrt_det_sub_one
-    (hg : ∀ i j, IsSymbolAtInfinity k ℓ fun x ↦ (g x - 1) i j) (hℓ : ℓ < 0) :
-    IsSymbolAtInfinity k ℓ fun x ↦ √(g x).det - 1 := by
-  have hg' : IsSymbolAtInfinity k ℓ fun x ↦ g x - 1 := isSymbolAlong_matrix_iff.2 hg
-  -- `A ↦ √(det A)` is smooth at the identity matrix, where the determinant is `1`.
-  have hG : ContDiffAt ℝ (max k 1 : ℕ) (fun B : Matrix ι ι ℝ ↦ √B.det) 1 :=
-    (Real.contDiffAt_sqrt (by simp)).comp _ (ContDiffAt.matrix_det fun i j ↦
-      ((Matrix.entryLinearMap ℝ ℝ i j).toContinuousLinearMap.contDiff.contDiffAt
-        ).congr_of_eventuallyEq (.of_forall fun B ↦
-          ((congrFun (LinearMap.coe_toContinuousLinearMap' _) B).trans
-            (Matrix.entryLinearMap_apply ..)).symm))
-  simpa using hg'.comp_sub hℓ hG
-
-end Coefficients
-
 namespace IsAsymptoticallyEuclideanEnd
 
 variable {t R : ℝ} {φ : EuclideanSpace ℝ (Fin n) → M}
@@ -185,7 +145,5 @@ theorem isSymbolAtInfinity_sqrt_det_pullbackMetricCoeff_sub_one
     (neg_neg_of_pos ht)
 
 end IsAsymptoticallyEuclideanEnd
-
-end Matrix
 
 end TauCeti

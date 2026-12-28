@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.AsymptoticallyEuclidean.Decay
 import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.LinearAlgebra.Determinant
-import TauCeti.Analysis.InnerProductSpace.UnitVector
+import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
 
 /-!
 # Unit normals and area densities of coordinate spheres
@@ -55,9 +55,10 @@ values (`TauCeti.isSymbolAtInfinity_coordinateSphereNormal_sub`,
 `x / |x|` is homogeneous of degree `0`, hence a symbol of order `0`, and `N` and `σ` are smooth
 functions of `g⁻¹ - 1`, `√(det g) - 1` and `x / |x|`. For an asymptotically Euclidean end of order
 `t > 0`, the unit normals and area densities of its coordinate spheres therefore differ from the
-Euclidean ones by `O₂(|x|^(-t))`
-(`TauCeti.IsAsymptoticallyEuclideanEnd.isSymbolAtInfinity_coordinateSphereNormal_sub`,
-`TauCeti.IsAsymptoticallyEuclideanEnd.isSymbolAtInfinity_coordinateSphereAreaDensity_sub_one`).
+Euclidean ones by `O₂(|x|^(-t))`: these are, in the namespace
+`TauCeti.IsAsymptoticallyEuclideanEnd`,
+`isSymbolAtInfinity_coordinateSphereNormal_pullbackMetricCoeff_sub` and
+`isSymbolAtInfinity_coordinateSphereAreaDensity_pullbackMetricCoeff_sub_one`.
 
 ## References
 
@@ -122,7 +123,7 @@ theorem coordinateSphereNormal_smul (A : Matrix ι ι ℝ) (x : EuclideanSpace �
   simp only [coordinateSphereNormal, map_smul, inner_smul_left, inner_smul_right,
     RCLike.conj_to_real, ← mul_assoc, Real.sqrt_mul (mul_self_nonneg c),
     Real.sqrt_mul_self hc.le, mul_inv, smul_smul]
-  rw [mul_comm c⁻¹, mul_assoc, inv_mul_cancel₀ hc.ne', mul_one]
+  field_simp
 
 /-- The area density of a coordinate sphere for fixed coefficients `A` only depends on the line
 through `x`. -/
@@ -131,7 +132,7 @@ theorem coordinateSphereAreaDensity_smul (A : Matrix ι ι ℝ) (x : EuclideanSp
   simp only [coordinateSphereAreaDensity, map_smul, inner_smul_left, inner_smul_right,
     RCLike.conj_to_real, ← mul_assoc, Real.sqrt_mul (mul_self_nonneg c),
     Real.sqrt_mul_self_eq_abs, norm_smul, Real.norm_eq_abs]
-  rw [mul_comm _ |c|, mul_assoc |c|, mul_div_mul_left _ _ (abs_ne_zero.2 hc)]
+  field_simp [abs_ne_zero.2 hc]
 
 /-! ### Characterizations -/
 
@@ -139,13 +140,13 @@ section Characterization
 
 variable {A : Matrix ι ι ℝ} {x : EuclideanSpace ℝ ι}
 
-/-- The Euclidean component of the unit normal along `x` is `√⟪x, A⁻¹ x⟫`. -/
+/-- The Euclidean inner product of the unit normal with `x` is `√⟪x, A⁻¹ x⟫`. -/
 theorem inner_coordinateSphereNormal_self (A : Matrix ι ι ℝ) (x : EuclideanSpace ℝ ι) :
     ⟪coordinateSphereNormal A x, x⟫ = √⟪x, Matrix.toEuclideanCLM (𝕜 := ℝ) A⁻¹ x⟫ := by
   rw [coordinateSphereNormal, real_inner_smul_left, real_inner_comm, inv_mul_eq_div,
     Real.div_sqrt]
 
-/-- **The unit normal points outwards**: its Euclidean component along `x` is positive. -/
+/-- **The unit normal points outwards**: its Euclidean inner product with `x` is positive. -/
 theorem inner_coordinateSphereNormal_pos (hA : A.PosDef) (hx : x ≠ 0) :
     0 < ⟪coordinateSphereNormal A x, x⟫ := by
   rw [inner_coordinateSphereNormal_self, Real.sqrt_pos, Matrix.inner_toEuclideanCLM]
@@ -206,34 +207,6 @@ theorem eq_coordinateSphereNormal (hA : IsUnit A.det) {w : EuclideanSpace ℝ ι
     exact (pow_eq_one_iff_of_nonneg (by positivity) two_ne_zero).1 h1
   rw [hwc, coordinateSphereNormal, eq_inv_of_mul_eq_one_left hcs]
 
-/-- The determinant of the vectors `v` with `v i` replaced by `w`, when the other `v j` are
-orthogonal to `x ≠ 0`, only sees the component of `w` along `x`. -/
-private theorem det_update_eq_inner_mul_det_update {x : EuclideanSpace ℝ ι} (hx : x ≠ 0)
-    {v : ι → EuclideanSpace ℝ ι} {i : ι} (hv : ∀ j ≠ i, ⟪v j, x⟫ = 0) (w : EuclideanSpace ℝ ι) :
-    (EuclideanSpace.basisFun ι ℝ).toBasis.det (update v i w) =
-      ⟪‖x‖⁻¹ • x, w⟫ * (EuclideanSpace.basisFun ι ℝ).toBasis.det (update v i (‖x‖⁻¹ • x)) := by
-  set e := ‖x‖⁻¹ • x
-  have he : ‖e‖ = 1 := norm_smul_inv_norm hx
-  -- The tangential part `w - ⟪e, w⟫ e` and the `v j`, `j ≠ i`, lie in the hyperplane `e^⊥`, of
-  -- dimension one less than the space, so these vectors are linearly dependent.
-  have hT : (EuclideanSpace.basisFun ι ℝ).toBasis.det (update v i (w - ⟪e, w⟫ • e)) = 0 := by
-    refine AlternatingMap.map_linearDependent _ _ fun hli ↦ ?_
-    have hmem : ∀ j, update v i (w - ⟪e, w⟫ • e) j ∈ (ℝ ∙ e)ᗮ := fun j ↦ by
-      rw [Submodule.mem_orthogonal_singleton_iff_inner_right]
-      rcases eq_or_ne j i with rfl | hj
-      · rw [update_self]
-        exact inner_sub_inner_smul_self_eq_zero he w
-      · rw [update_of_ne hj, real_inner_smul_left, real_inner_comm, hv j hj, mul_zero]
-    have hK := (LinearIndependent.of_comp (ℝ ∙ e)ᗮ.subtype (v := fun j ↦
-      (⟨_, hmem j⟩ : (ℝ ∙ e)ᗮ)) hli).fintype_card_le_finrank
-    have hsum := Submodule.finrank_add_finrank_orthogonal (ℝ ∙ e)
-    rw [finrank_span_singleton (norm_ne_zero_iff.1 (he.trans_ne one_ne_zero)),
-      finrank_euclideanSpace] at hsum
-    omega
-  have hsplit : w = ⟪e, w⟫ • e + (w - ⟪e, w⟫ • e) := by abel
-  conv_lhs => rw [hsplit]
-  rw [AlternatingMap.map_update_add, AlternatingMap.map_update_smul, hT, add_zero, smul_eq_mul]
-
 /-- **The area density is the ratio of the area forms.** On vectors `v j`, `j ≠ i`, tangent to the
 coordinate sphere through `x`, the `g`-area form `ι_N dV_g`, the contraction of the Riemannian
 volume form `√(det A) dx` with the unit normal `N`, is the area density times the Euclidean area
@@ -245,8 +218,11 @@ theorem sqrt_det_mul_det_update_coordinateSphereNormal (A : Matrix ι ι ℝ)
         (EuclideanSpace.basisFun ι ℝ).toBasis.det (update v i (‖x‖⁻¹ • x)) := by
   rcases eq_or_ne x 0 with rfl | hx
   · simp [coordinateSphereNormal, coordinateSphereAreaDensity]
-  rw [det_update_eq_inner_mul_det_update hx hv, real_inner_smul_left, real_inner_comm,
-    inner_coordinateSphereNormal_self, coordinateSphereAreaDensity]
+  rw [AlternatingMap.map_update_eq_inner_smul_map_update _ finrank_euclideanSpace.le
+    (e := ‖x‖⁻¹ • x) (norm_smul_inv_norm hx) (fun j hj ↦ by
+      rw [real_inner_smul_left, real_inner_comm, hv j hj, mul_zero]), smul_eq_mul,
+    real_inner_smul_left, real_inner_comm, inner_coordinateSphereNormal_self,
+    coordinateSphereAreaDensity]
   ring
 
 end Characterization
@@ -291,14 +267,6 @@ end Manifold
 section Decay
 
 variable {k : ℕ} {ℓ : ℝ} {g : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
-
-/-- If the entries of `g - 1` are symbols of negative order `ℓ`, then so is the Euclidean operator
-of `g⁻¹` minus the identity. -/
-private theorem isSymbolAtInfinity_toEuclideanCLM_inv_sub_one
-    (hg : ∀ i j, IsSymbolAtInfinity k ℓ fun x ↦ (g x - 1) i j) (hℓ : ℓ < 0) :
-    IsSymbolAtInfinity k ℓ fun x ↦ Matrix.toEuclideanCLM (𝕜 := ℝ) (g x)⁻¹ - 1 :=
-  isSymbolAlong_toEuclideanCLM_sub_one_iff.2 fun i j ↦ by
-    simpa only [Matrix.sub_apply] using isSymbolAtInfinity_inv_sub_one hg hℓ i j
 
 /-- On the radial unit vector `x / |x|`, the quadratic form of `g⁻¹` differs from `1` by a symbol
 of the order of `g - 1`. -/
@@ -376,21 +344,21 @@ variable {n : ℕ} {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 /-- **The unit normals of the coordinate spheres of an end.** For an end of order `t > 0`, the
 outward unit normal of the coordinate sphere through `x` for the pulled-back metric coefficients
 differs from the Euclidean one `x / |x|` by `O₂(‖x‖ ^ (-t))`. -/
-theorem isSymbolAtInfinity_coordinateSphereNormal_sub (h : IsAsymptoticallyEuclideanEnd I t R φ)
-    (ht : 0 < t) :
+theorem isSymbolAtInfinity_coordinateSphereNormal_pullbackMetricCoeff_sub
+    (h : IsAsymptoticallyEuclideanEnd I t R φ) (ht : 0 < t) :
     IsSymbolAtInfinity 2 (-t) fun x ↦
       coordinateSphereNormal (pullbackMetricCoeff I φ x) x - ‖x‖⁻¹ • x :=
-  TauCeti.isSymbolAtInfinity_coordinateSphereNormal_sub
-    h.isSymbolAtInfinity_pullbackMetricCoeff_sub_one (neg_neg_of_pos ht)
+  isSymbolAtInfinity_coordinateSphereNormal_sub h.isSymbolAtInfinity_pullbackMetricCoeff_sub_one
+    (neg_neg_of_pos ht)
 
 /-- **The area densities of the coordinate spheres of an end.** For an end of order `t > 0`, the
 density of the area of the coordinate sphere through `x` for the pulled-back metric coefficients
 with respect to its Euclidean area differs from `1` by `O₂(‖x‖ ^ (-t))`. -/
-theorem isSymbolAtInfinity_coordinateSphereAreaDensity_sub_one
+theorem isSymbolAtInfinity_coordinateSphereAreaDensity_pullbackMetricCoeff_sub_one
     (h : IsAsymptoticallyEuclideanEnd I t R φ) (ht : 0 < t) :
     IsSymbolAtInfinity 2 (-t) fun x ↦
       coordinateSphereAreaDensity (pullbackMetricCoeff I φ x) x - 1 :=
-  TauCeti.isSymbolAtInfinity_coordinateSphereAreaDensity_sub_one
+  isSymbolAtInfinity_coordinateSphereAreaDensity_sub_one
     h.isSymbolAtInfinity_pullbackMetricCoeff_sub_one (neg_neg_of_pos ht)
 
 end IsAsymptoticallyEuclideanEnd
