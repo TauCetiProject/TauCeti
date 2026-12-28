@@ -967,14 +967,22 @@ private theorem segOp_comp [CharP R 2] (b : ℕ → A) (i n : ℕ) (m : M) :
       ∑ k ∈ range (n + 1), segOp g.map b (i + k) (n - k) (segOp f.map b i k m) :=
   segOp_compMap g.map f.map b i n m
 
+/-- The components of a composite with a strict morphism applied first are the components evaluated
+at the images under the linear map. -/
+@[simp]
+theorem comp_ofLinearMap_map_apply [CharP R 2] (L : M →ₗ[R] M')
+    (hL : ∀ n a m, L (Mm.act n a m) = Mm'.act n a (L m)) (n : ℕ) (a : Fin n → A) (m : M) :
+    (g.comp (ofLinearMap Mm Mm' L hL)).map n a m = g.map n a (L m) := by
+  obtain ⟨b, rfl⟩ := exists_eq_seqBlock a
+  refine (segOp_comp g _ b 0 n m).trans ?_
+  rw [sum_range_succ', sum_eq_zero fun k _ => by simp [segOp], zero_add]
+  simp [segOp]
+
 /-- The composite with the identity on the source is the morphism itself. -/
 @[simp]
 theorem comp_id [CharP R 2] : f.comp (id Mm) = f := by
   ext n a m
-  obtain ⟨b, rfl⟩ := exists_eq_seqBlock a
-  refine (segOp_comp f (id Mm) b 0 n m).trans ?_
-  rw [sum_range_succ', sum_eq_zero fun k _ => by simp [segOp], zero_add]
-  simp [segOp]
+  exact comp_ofLinearMap_map_apply f LinearMap.id (fun _ _ _ => rfl) n a m
 
 /-- The components of a composite with a strict morphism applied last are the images of the
 components under the linear map. -/

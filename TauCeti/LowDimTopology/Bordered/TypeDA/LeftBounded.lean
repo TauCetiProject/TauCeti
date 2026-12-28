@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LowDimTopology.Bordered.TypeDA.Hom
 public import TauCeti.LowDimTopology.Bordered.TypeDA.Identity
 
 /-!
@@ -37,6 +38,8 @@ of the operations of `P` from some arity on does not make `P` left bounded.
 * `TauCeti.TypeDAStructure.isLeftBounded_of_lt`: a bimodule whose operation `δ¹₁` strictly
   increases a height is left bounded.
 * `TauCeti.TypeDAStructure.isLeftBounded_identity`: the identity bimodule is left bounded.
+* `TauCeti.TypeDAHom.isLeftBounded_cone_iff`: the mapping cone of a homomorphism is left bounded
+  exactly when its source and target are.
 
 ## References
 
@@ -47,7 +50,9 @@ of the operations of `P` from some arity on does not make `P` left bounded.
 
 public section
 
-namespace TauCeti.TypeDAStructure
+namespace TauCeti
+
+namespace TypeDAStructure
 
 variable {R A B : Type*} [CommRing R] [Ring A] [Algebra R A] [Ring B] [Algebra R B]
   {dA : A →ₗ[R] A} {dB : B →ₗ[R] B} {S : Type*} {ιB : S → B} {Y : Type*} [Fintype Y]
@@ -101,4 +106,35 @@ theorem isLeftBounded_identity {d : A →ₗ[R] A} {ι : S → A} [Fintype S] [D
     (hsum : ∑ s, ι s = 1) : (identity ι hd hι hιι hsum).IsLeftBounded :=
   isLeftBounded_of_coeff_zero_eq_zero _ (identity_coeff_eq_zero hd hι hιι hsum zero_ne_one)
 
-end TauCeti.TypeDAStructure
+end TypeDAStructure
+
+namespace TypeDAHom
+
+variable {R A B : Type*} [CommRing R] [Ring A] [Algebra R A] [Ring B] [Algebra R B]
+  {dA : A →ₗ[R] A} {dB : B →ₗ[R] B} {S : Type*} {ιB : S → B} {Y Y' : Type*} [Fintype Y]
+  [DecidableEq Y] [Fintype Y'] [DecidableEq Y'] {P : TypeDAStructure dA dB ιB Y}
+  {P' : TypeDAStructure dA dB ιB Y'}
+
+/-- **The mapping cone of a homomorphism of type `DA` bimodules is left bounded exactly when the
+source and the target are.** Its operation `δ¹₁` is block triangular, with the operations `δ¹₁` of
+the source and the target on the diagonal, whatever the coefficients of the homomorphism. -/
+@[simp]
+theorem isLeftBounded_cone_iff (f : TypeDAHom P P') :
+    f.cone.IsLeftBounded ↔ P.IsLeftBounded ∧ P'.IsLeftBounded := by
+  -- The structure equation of `δ¹₁` of the mapping cone says that `f₀` is a cycle.
+  have hf : TypeDStructure.morphismDifferential P.toTypeD P'.toTypeD (f.coeff 0 Fin.elim0) = 0 := by
+    have h := f.cone.toTypeD.map_coeff_add_coeff_mul_coeff
+    rw [TypeDAStructure.toTypeD_coeff, cone_coeff_apply, ← P.toTypeD_coeff, ← P'.toTypeD_coeff,
+      TypeDStructure.map_fromBlocks_add_fromBlocks_mul_fromBlocks, ← Matrix.fromBlocks_zero,
+      Matrix.fromBlocks_inj] at h
+    exact h.2.1
+  have h : f.cone.toTypeD = TypeDStructure.cone P.toTypeD P'.toTypeD (f.coeff 0 Fin.elim0)
+      (TypeDStructure.mem_morphisms_iff.2 fun y y' =>
+        ⟨f.idem_mul_coeff 0 _ y y', f.coeff_mul_idem 0 _ y y'⟩) hf :=
+    TypeDStructure.ext (by simp) (by simp)
+  rw [TypeDAStructure.isLeftBounded_iff, h, TypeDStructure.isBounded_cone_iff,
+    TypeDAStructure.isLeftBounded_iff, TypeDAStructure.isLeftBounded_iff]
+
+end TypeDAHom
+
+end TauCeti
