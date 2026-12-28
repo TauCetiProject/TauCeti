@@ -50,6 +50,8 @@ on a finite-dimensional vector space is the basic example.
   symplectic forms by the differential of a symplectomorphism.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.isSymplectomorphism_mfderivToContinuousLinearEquiv`: the
   differential of a symplectomorphism is a linear symplectomorphism of the tangent-fiber forms.
+* `TauCeti.SmoothTwoForm.IsNondegenerate.isNondegenerate_mpullback_of_bijective`: a smooth map with
+  bijective differentials pulls a nondegenerate form back to a nondegenerate form.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.isNondegenerate_mpullback_of_isLocalDiffeomorph`: a local
   diffeomorphism pulls a nondegenerate form back to a nondegenerate form.
 * `IsLocalDiffeomorph.eq_zero_of_isNondegenerate_mpullback`: a two-form whose pullback along a
@@ -257,13 +259,21 @@ theorem IsNondegenerate.isSymplectomorphism_mfderivToContinuousLinearEquiv (ψ :
   SymplecticForm.isSymplectomorphism_iff_transport_eq.2 (hσ.symplecticFormAt_transport ψ hψ y)
 
 include hσ in
+/-- A smooth map whose differentials are bijective pulls a nondegenerate form back to a
+nondegenerate form. -/
+theorem IsNondegenerate.isNondegenerate_mpullback_of_bijective {f : M₂ → M}
+    (hf : ContMDiff I₂ I ∞ f) (hd : ∀ x, Function.Bijective (mfderiv I₂ I f x)) :
+    SmoothTwoForm.IsNondegenerate (SmoothForm.mpullback f hf σ) := fun x ↦
+  (nondegenerate_bilinFormAt_mpullback_iff hf σ (hd x)).2 (hσ (f x))
+
+include hσ in
 /-- A local diffeomorphism, such as a diffeomorphism, pulls a nondegenerate form back to a
 nondegenerate form. -/
 theorem IsNondegenerate.isNondegenerate_mpullback_of_isLocalDiffeomorph {f : M₂ → M}
     (hf : IsLocalDiffeomorph I₂ I ∞ f) :
-    SmoothTwoForm.IsNondegenerate (SmoothForm.mpullback f hf.contMDiff σ) := fun x ↦
-  have hinv := hf.isInvertible_mfderiv (by simp) x
-  (nondegenerate_bilinFormAt_mpullback_iff _ σ ⟨hinv.injective, hinv.surjective⟩).2 (hσ (f x))
+    SmoothTwoForm.IsNondegenerate (SmoothForm.mpullback f hf.contMDiff σ) :=
+  hσ.isNondegenerate_mpullback_of_bijective _ fun x ↦
+    (hf.isInvertible_mfderiv (by simp) x).bijective
 
 /-- A two-form whose pullback along a local diffeomorphism `f` is nondegenerate is nondegenerate at
 every point `f x`: a tangent vector at `f x` pairing to zero with every vector is zero. -/

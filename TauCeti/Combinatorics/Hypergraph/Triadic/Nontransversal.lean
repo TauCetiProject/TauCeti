@@ -86,6 +86,21 @@ theorem diagonalControl3_def (k : ℕ) (ε : ℝ) : diagonalControl3 k ε = ⌈2
 theorem le_diagonalControl3 (k : ℕ) (ε : ℝ) : 24 * k.choose 2 / ε ≤ diagonalControl3 k ε :=
   Nat.le_ceil _
 
+/-- The diagonal floor is positive exactly when there is a pair of pattern vertices
+and the error budget is positive. -/
+@[simp] theorem diagonalControl3_pos_iff {k : ℕ} {ε : ℝ} :
+    0 < diagonalControl3 k ε ↔ 2 ≤ k ∧ 0 < ε := by
+  have h : ¬ (24 : ℝ) * k.choose 2 < 0 := not_lt.mpr (by positivity)
+  rw [diagonalControl3_def, Nat.ceil_pos, div_pos_iff]
+  simp only [h, false_and, or_false, mul_pos_iff_of_pos_left (by norm_num : (0 : ℝ) < 24),
+    Nat.cast_pos, Nat.pos_iff_ne_zero, Nat.choose_ne_zero_iff]
+
+/-- No diagonal control is required for patterns with at most one vertex.
+For nonpositive errors the natural ceiling also evaluates to zero. -/
+@[simp] theorem diagonalControl3_eq_zero_iff {k : ℕ} {ε : ℝ} :
+    diagonalControl3 k ε = 0 ↔ k < 2 ∨ ε ≤ 0 := by
+  rw [← Nat.le_zero, ← not_lt, diagonalControl3_pos_iff, not_and_or, not_le, not_lt]
+
 /-- If every vertex cell has at most `m` vertices, the injection counts of the nontransversal
 placements of a pattern on `k` vertices add up to at most `k.choose 2 * m * |V| ^ (k - 1)`. -/
 theorem sum_placementInjectionCount_of_not_transversal_le_of_card_le
@@ -220,23 +235,17 @@ theorem nontransversal_actual_and_predicted_mass_le {ε : ℝ} (hε : 0 < ε)
     #{f : Fin F.k ↪ V | ∃ i j, i ≠ j ∧ ∃ A ∈ C.skeleton.vertexPart.parts, f i ∈ A ∧ f j ∈ A} +
         H.nontransversalPredictedMass3 C F ≤
       ε / 6 * (Fintype.card V : ℝ) ^ F.k := by
-  rcases Nat.eq_zero_or_pos (F.k.choose 2) with hk | hk
-  · -- Without two distinct pattern vertices, there is no nontransversal mass.
-    have hA : (#{f : Fin F.k ↪ V | ∃ i j, i ≠ j ∧
-        ∃ A ∈ C.skeleton.vertexPart.parts, f i ∈ A ∧ f j ∈ A} : ℝ) ≤ 0 := by
-      exact_mod_cast by
-        simpa [hk] using C.skeleton.vertexPart.card_embedding_exists_mem_part_le_of_card_le
-          (ι := Fin F.k) (m := Fintype.card V) fun A _ ↦ card_le_univ A
-    have hP := H.nontransversalPredictedMass3_le_of_card_le (C := C) (F := F)
-      (m := Fintype.card V) fun A _ ↦ card_le_univ A
-    rw [hk, Nat.cast_zero, zero_mul, zero_mul] at hP
-    have : 0 ≤ ε / 6 * (Fintype.card V : ℝ) ^ F.k := by positivity
-    linarith
-  -- Otherwise the floor `t₀ = diagonalControl3 k ε` is positive and `24 * k.choose 2 ≤ t₀ * ε`.
-  have hD := le_diagonalControl3 F.k ε
-  rw [div_le_iff₀ hε] at hD
-  have hk' : (0 : ℝ) < 24 * F.k.choose 2 := by exact_mod_cast Nat.mul_pos (by norm_num) hk
-  have hDpos : (0 : ℝ) < diagonalControl3 F.k ε := by nlinarith
+  rcases lt_or_ge F.k 2 with hk | hk
+  · -- There are no distinct pattern vertices to place in the same cell.
+    classical
+    have : Subsingleton (Fin F.k) := Fin.subsingleton_iff_le_one.mpr (by omega)
+    have hne (i j : Fin F.k) : ¬ i ≠ j := not_not.mpr (Subsingleton.elim i j)
+    simpa [hne, nontransversalPredictedMass3_def, PatternPlacement3.transversal_iff,
+      injective_of_subsingleton] using
+      (by positivity : 0 ≤ ε / 6 * (Fintype.card V : ℝ) ^ F.k)
+  have hD := (div_le_iff₀ hε).mp (le_diagonalControl3 F.k ε)
+  have hDpos : (0 : ℝ) < diagonalControl3 F.k ε :=
+    Nat.cast_pos.mpr (diagonalControl3_pos_iff.mpr ⟨hk, hε⟩)
   refine le_of_mul_le_mul_left ?_ hDpos
   calc _ ≤ 4 * F.k.choose 2 * (Fintype.card V : ℝ) ^ F.k :=
         H.nontransversal_actual_and_predicted_mass_mul_le hC

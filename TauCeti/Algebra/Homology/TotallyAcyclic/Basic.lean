@@ -18,7 +18,7 @@ public import Mathlib.Algebra.Homology.HomologicalComplexBiprod
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.LinearAlgebra.BilinearMap
 public import Mathlib.RingTheory.Finiteness.Basic
-public import Mathlib.RingTheory.Finiteness.Prod
+import TauCeti.Algebra.Homology.ModuleCat.Biprod
 
 /-!
 # Totally acyclic complexes and Gorenstein-projective modules
@@ -186,8 +186,7 @@ theorem biprod (hP : P.IsTotallyAcyclic) (hQ : Q.IsTotallyAcyclic) :
   finite n := by
     have := hP.finite n
     have := hQ.finite n
-    exact Module.Finite.equiv
-      (HomologicalComplex.biprodXIso P Q n ≪≫ ModuleCat.biprodIsoProd _ _).symm.toLinearEquiv
+    exact HomologicalComplex.finite_X_biprod P Q n
   projective n := by
     have := hP.projective n
     have := hQ.projective n
@@ -236,6 +235,24 @@ cochain complexes. -/
 instance (A : Type u) [Ring A] : ObjectProperty.IsStableUnderShift
     (fun P : CochainComplex (ModuleCat.{v} A) ℤ ↦ P.IsTotallyAcyclic) ℤ where
   isStableUnderShiftBy n := ⟨fun _ hP ↦ hP.shift n⟩
+
+open ZeroObject in
+/-- The zero complex is totally acyclic, giving zero objects both before and after
+passing to homotopy classes. -/
+instance (A : Type u) [Ring A] : ObjectProperty.ContainsZero
+    (fun P : CochainComplex (ModuleCat.{v} A) ℤ ↦ P.IsTotallyAcyclic) where
+  exists_zero := by
+    let Z : CochainComplex (ModuleCat.{v} A) ℤ := 0
+    have hZ : IsZero Z := isZero_zero _
+    have hX (i : ℤ) : IsZero (Z.X i) := (HomologicalComplex.eval _ _ i).map_isZero hZ
+    refine ⟨Z, hZ, ?_, fun i ↦ (hX i).projective, HomologicalComplex.acyclic_of_isZero _ hZ, ?_⟩
+    · intro i
+      have := ModuleCat.subsingleton_of_isZero (hX i)
+      infer_instance
+    · intro i j k _ _ y
+      have := ModuleCat.subsingleton_of_isZero (hX j)
+      rw [Subsingleton.elim y 0]
+      exact ⟨fun _ ↦ ⟨0, map_zero _⟩, fun _ ↦ map_zero _⟩
 
 variable (A : Type u) [Ring A]
 
