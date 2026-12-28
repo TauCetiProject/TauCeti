@@ -9,7 +9,6 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplit
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.Hom.Action
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom.Stages
-import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.Rational.Basic
 
@@ -255,14 +254,12 @@ theorem zeroTerm_dataHeisenbergRep (hθ : IsLatticeInvariant (V.hom T).rationalV
   -- The columns of `ξ` are combinations `K C` of the columns of the frame `K` of `P`.
   obtain ⟨C, hKC⟩ := exists_mul_eq_of_range_le (L := P.k) (L' := ξ) fun j ↦ by
     rw [← CompleteSplitting.lagrangian_def, hP]; exact hξ j
-  have : IsProbabilityMeasure (Measure.addHaarMeasure ⊤ : Measure (_ ⧸
-      (standard E (n' × Fin (Module.finrank E L))).rationalVectors.range)) :=
-    ⟨Measure.addHaarMeasure_self⟩
   -- The map `Z ξᴴ J x` is the vector `x⁻¹ k b` of the induced splitting at `Z Cᴴ`.
   have hvec := (P.copy rfl gram_standard).homSource_kVec T
     (Z.1 * Cᴴ.map (algebraMap E _), Z.2 * Cᴴ.map (algebraMap E _))
-  simp only [IsotropicSplitting.lCoord_def, IsotropicSplitting.copy_k,
-    mul_conjTranspose_map_mul _ hKC] at hvec
+  rw [← hKC]
+  simp only [IsotropicSplitting.lCoord_def, IsotropicSplitting.copy_k, conjTranspose_mul,
+    Matrix.map_mul, Matrix.mul_assoc] at hvec ⊢
   rw [hL.zeroTerm_def, CompleteSplitting.mixedValue_zero_apply T W _ _ hθ,
     CompleteSplitting.mixedValue_zero_apply T W _ _ hθ, ← IsotropicSplitting.kMean_apply _ W _ hθ,
     ← IsotropicSplitting.kMean_apply _ W _ hθ, ← hvec,

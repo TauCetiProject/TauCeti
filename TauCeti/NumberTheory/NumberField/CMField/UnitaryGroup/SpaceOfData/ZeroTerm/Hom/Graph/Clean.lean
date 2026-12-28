@@ -155,15 +155,17 @@ theorem eq_zero_of_zeroTerm_ne_zero_of_sum_elim_zero_mem
   set M₁ := N.map (algebraMap E (InfiniteAdeleRing E)) *
     (V.frame.1 : Matrix n n (InfiniteAdeleRing E)) * g₁
   set M₂ := N.map (algebraMap E 𝔸ᶠ[E]) * (V.frame.2 : Matrix n n 𝔸ᶠ[E]) * g₂
-  let M : Matrix Unit n 𝔸[E] := of fun i j ↦ (M₁ i j, M₂ i j)
+  let M : Matrix Unit n 𝔸[E] := (prodEquiv Unit n _ _).symm (M₁, M₂)
   refine h_ne (W.map_schrodingerOp_eq_zero_of_mul_mul_invariant hA hΨ (1 : Matrix n' n' 𝔸[E]) M
     (ℓ := ℓ) (fun z φ ↦ ?_) (fun y hy ↦ ?_) f₀)
   · have hvec : ((adelicVectorEquiv (𝓞 E) E (n' × n)).symm
         fun k ↦ ((1 : Matrix n' n' 𝔸[E]) * z * M) k.1 k.2) =
         adelicUncurry E n' n (z.map Prod.fst * M₁, z.map Prod.snd * M₂) := by
       rw [Matrix.one_mul]
-      refine Prod.ext (funext fun k ↦ ?_) (funext fun k ↦ ?_) <;>
-        simp [M, Matrix.mul_apply, vec, mul_comm]
+      trans adelicUncurry E n' n ((z * M).map Prod.fst, (z * M).map Prod.snd)
+      · exact Prod.ext (funext fun k ↦ by simp [vec]) (funext fun k ↦ by simp [vec])
+      rw [← RingHom.coe_fst, ← RingHom.coe_snd, Matrix.map_mul, Matrix.map_mul]
+      rfl
     have h := W.zeroTerm_doubledDatum_dataHeisenbergRep hu T hL hΘ (ξ := replicateCol Unit x)
       (fun _ ↦ by simpa using hx) (z.map Prod.fst, z.map Prod.snd) c f'
       (W.pairWeilRep s s' a b h₄ h₇ (g, 1) φ)

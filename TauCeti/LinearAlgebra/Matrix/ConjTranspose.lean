@@ -41,8 +41,6 @@ a commutative star semiring keeps `F * F.map star` scalar.
 * `Matrix.star_submatrix`: `star (M.submatrix e e) = (star M).submatrix e e`.
 * `Matrix.map_star_eq_map_starRingEnd`: `M.map star = M.map (starRingEnd α)`.
 * `Matrix.conjTranspose_map_mul_mul`: a star-preserving ring map preserves matrix pairings.
-* `Matrix.mul_conjTranspose_map_mul`: if `K * C = ξ`, then `Z Cᴴ ((Kᴴ J) x) = Z ((ξᴴ J) x)`
-  after mapping the entries by a ring homomorphism.
 * `Matrix.transpose_map_starRingEnd`: `(M.map (starRingEnd α))ᵀ = Mᴴ`.
 * `Matrix.star_map_algebraMap_mul_mul_map_algebraMap_apply`: the adjoint of an entry of
   `P * u * Q` over a star algebra, for `P` and `Q` with entries in the scalars, is the entry of
@@ -257,15 +255,6 @@ theorem conjTranspose_map_mul_mul {n q r R S : Type*} [Fintype n] [NonAssocSemir
     (F : Matrix n q R) (G : Matrix n r R) :
     (F.map f)ᴴ * A.map f * G.map f = (Fᴴ * A * G).map f := by
   rw [← conjTranspose_map f hf, ← Matrix.map_mul, ← Matrix.map_mul]
-
-/-- If `K * C = ξ`, then mapping by a ring homomorphism `φ`, the product `Z Cᴴ ((Kᴴ J) x)` is
-`Z ((ξᴴ J) x)`: the factor `C` moves the rows `Kᴴ J` to the rows `ξᴴ J`. -/
-theorem mul_conjTranspose_map_mul {α R n n' p q : Type*} [Fintype n] [Fintype p] [Fintype q]
-    [Semiring α] [StarRing α] [Semiring R] (φ : α →+* R) {J : Matrix n n α} {ξ : Matrix n q α}
-    {K : Matrix n p α} {C : Matrix p q α} (hKC : K * C = ξ) (Z : Matrix n' q R)
-    (x : Matrix n n R) : Z * Cᴴ.map φ * ((Kᴴ * J).map φ * x) = Z * ((ξᴴ * J).map φ * x) := by
-  rw [Matrix.mul_assoc, ← Matrix.mul_assoc (Cᴴ.map φ), ← Matrix.map_mul, ← Matrix.mul_assoc Cᴴ,
-    ← conjTranspose_mul, hKC]
 
 /-- The `σ`-twisted transpose reverses products: `((M N) ^ σ)ᵀ = (N ^ σ)ᵀ (M ^ σ)ᵀ`, where `^ σ`
 applies `σ` to every entry, for `σ : R → T` in any type of non-unital ring homomorphisms into a
