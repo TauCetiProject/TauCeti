@@ -171,15 +171,8 @@ def polynomialIwahoriCosetToIwahoriCoset :
   naturality R S f := by
     ext q
     induction q using cosetPresheaf.induction_on with | h g =>
-    -- Evaluate the two components on a representative.
-    change QuotientGroup.mapComap ((polynomialLoopToLoop k H).app S).hom
-        (iwahoriLoopSubgroup H J S)
-        (polynomialIwahoriCosetComapEquiv H J S
-          ((cosetPresheaf (polynomialIwahoriIncl H J)).map f (cosetPresheaf.mk _ R g))) =
-      (iwahoriCosetPresheaf H J).map ((opOp (CommAlgCat k)).map f)
-        (QuotientGroup.mapComap ((polynomialLoopToLoop k H).app R).hom (iwahoriLoopSubgroup H J R)
-          (polynomialIwahoriCosetComapEquiv H J R (cosetPresheaf.mk _ R g)))
-    simp only [cosetPresheaf.map_mk, polynomialIwahoriCosetComapEquiv_mk,
+    simp only [TypeCat.Fun.toFun_apply, types_comp_apply, Functor.comp_map, TypeCat.ofHom_apply,
+      Function.comp_apply, cosetPresheaf.map_mk, polynomialIwahoriCosetComapEquiv_mk,
       QuotientGroup.mapComap_mk, opOp_map]
     exact congrArg QuotientGroup.mk (NatTrans.naturality_apply (polynomialLoopToLoop k H) f g)
 
@@ -201,14 +194,11 @@ theorem polynomialIwahoriCosetToIwahoriCoset_app_smul (R : CommAlgCat.{u} k)
       SMul.smul (M := (loopGroup k H).obj R) (α := IwahoriCoset H J R)
         ((polynomialLoopToLoop k H).app R g)
         ((polynomialIwahoriCosetToIwahoriCoset H J).app R q) := by
-  have hsmul : polynomialIwahoriCosetComapEquiv H J R (g • q) =
-      g • polynomialIwahoriCosetComapEquiv H J R q := by
-    induction q using cosetPresheaf.induction_on with | h a =>
-    simp only [cosetPresheaf.smul_mk, polynomialIwahoriCosetComapEquiv_mk,
-      MulAction.Quotient.smul_mk, smul_eq_mul]
-  simp only [polynomialIwahoriCosetToIwahoriCoset, TypeCat.ofHom_apply, Function.comp_apply,
-    hsmul, QuotientGroup.mapComap_smul]
-  rfl
+  induction q using cosetPresheaf.induction_on with | h a =>
+  simp only [cosetPresheaf.smul_mk, polynomialIwahoriCosetToIwahoriCoset_app_mk,
+    map_mul]
+  exact (MulAction.Quotient.smul_mk (iwahoriLoopSubgroup H J R)
+    ((polynomialLoopToLoop k H).app R g) ((polynomialLoopToLoop k H).app R a)).symm
 
 /-- Two polynomial loops define the same formal Iwahori coset exactly when they
 define the same polynomial Iwahori coset. -/
