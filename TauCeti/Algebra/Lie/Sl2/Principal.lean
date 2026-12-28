@@ -262,8 +262,9 @@ theorem _root_.LinearMap.BilinForm.lieInvariant.apply_eq_zero_of_mem_eigenspace_
   rw [b.eigenspace_ad_twoWeylVector_flip_two_mul_eq_rootSpaceSpan hk.ne] at hx
   refine hΦ.apply_eq_zero_of_mem_rootSpaceSpan_of_neg_notMem hx
     ((mem_negativeNilradical H b y).1 hy) fun α hα hneg ↦ ?_
+  rw [Set.mem_ofPred_eq] at hα
   have h := one_le_height_of_mem_posRoots (rootSystem H) b (neg_mem_posRoots_of_mem_negRoots b hneg)
-  rw [neg_neg, show b.height α = k from hα] at h
+  rw [neg_neg, hα] at h
   omega
 
 /-- **The dimension of a nonzero principal degree.** For `k ≠ 0`, the eigenspace of `ad (2ρ^∨)` at

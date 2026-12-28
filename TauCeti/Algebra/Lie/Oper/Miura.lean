@@ -10,7 +10,6 @@ public import TauCeti.Algebra.Lie.Oper.Coordinate
 import TauCeti.Algebra.Lie.Weights.BaseChange
 import TauCeti.LinearAlgebra.Eigenspace.Smul
 import TauCeti.LinearAlgebra.TensorProduct.Kernel
-import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.Submodule
 import TauCeti.LinearAlgebra.TensorProduct.Separation
 import TauCeti.RingTheory.Derivation.LogDeriv
 

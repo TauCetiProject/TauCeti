@@ -301,7 +301,7 @@ theorem apply_eq_zero_of_mem_posFittingComp {Φ : LinearMap.BilinForm R L} (hΦ 
     {H : LieSubalgebra R L} [LieRing.IsNilpotent H] (h : H) {x : L}
     (hx : x ∈ LieModule.posFittingComp R H L) : Φ h x = 0 :=
   LieModule.eq_zero_of_mem_genWeightSpace_mem_posFitting R H L (hΦ.lieSubalgebra H)
-    (LieAlgebra.le_zeroRootSubalgebra R L H h.property) hx
+    (LieAlgebra.toLieSubmodule_le_rootSpace_zero R L H (by simp)) hx
 
 /-- **Nondegenerate invariant forms are nondegenerate on a Cartan subalgebra**: if an invariant
 form identifies `L` with its dual, then its restriction identifies `H` with its dual. The Killing

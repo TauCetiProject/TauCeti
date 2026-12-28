@@ -43,6 +43,8 @@ level set has a unique Drinfeld–Sokolov normal form
 ## Main definitions
 
 * `TauCeti.CurrentAlgebra.constraint`: the constraint functions `Φ_x`.
+* `TauCeti.CurrentAlgebra.constraintShift`: the substitution which subtracts from the coordinates
+  the constraint functions given by a linear map `p : L → L`.
 * `TauCeti.CurrentAlgebra.levelSet`, `TauCeti.CurrentAlgebra.levelIdeal`: the level set of the
   moment map through a connection, and its closed ideal.
 * `TauCeti.CurrentAlgebra.evalReduced`: the value of an element of the reduced algebra at a
@@ -55,6 +57,8 @@ level set has a unique Drinfeld–Sokolov normal form
 * `TauCeti.CurrentAlgebra.affinePoisson_constraint_constraint`: the brackets of the constraint
   functions.
 * `TauCeti.CurrentAlgebra.mem_levelSet_iff_sub_mem`: the level set is `A₀ + 𝔫^⊥((t))`.
+* `TauCeti.CurrentAlgebra.sub_constraintShift_mem_levelIdeal`: if `p` takes values in `𝔫`, the
+  substitution is the identity modulo the ideal of the level set.
 * `TauCeti.CurrentAlgebra.levelIdeal_le_ker_evalConnection_iff`: the zeros of the ideal are the
   connections in the level set.
 * `TauCeti.CurrentAlgebra.isCoisotropic_levelIdeal_iff` and
@@ -124,6 +128,40 @@ theorem constraint_one_tmul (f : L) (x : currentAlgebra k L) :
 theorem evalConnection_constraint (A x : currentAlgebra k L) :
     evalConnection b κ A (constraint b κ A₀ x) = residueProductPairing k L κ (A - A₀) x := by
   simp [constraint_apply]
+
+/-- For a linear map `p : L → L`, the functions `q_(i,j) - Φ_x` with `x = t^(-1-j) ⊗ p (b i)` tend
+to zero as `j → -∞`. -/
+private theorem exists_coord_sub_constraint_mem (p : L →ₗ[k] L) :
+    ∀ U ∈ nhds (0 : LaurentCoordinateAlgebra ι k), ∃ N : ℕ, ∀ i, ∀ j < -(N : ℤ),
+      coord i j - constraint b κ A₀ (HahnSeries.single (-1 - j) 1 ⊗ₜ p (b i)) ∈ U := by
+  intro U hU
+  obtain ⟨M, -, hM⟩ := LaurentCoordinateAlgebra.hasBasis_nhds_zero.mem_iff.1 hU
+  obtain ⟨P, hP⟩ := exists_mem_orderSubmodule k L A₀
+  refine ⟨max M (-P).toNat, fun i j hj ↦ hM ?_⟩
+  rw [Set.mem_ofPred_eq, map_sub, proj_coord_of_lt i (by omega), constraint_apply, map_sub,
+    proj_hamiltonian_eq_zero b (single_tmul_mem_orderSubmodule k L (by omega) 1 _),
+    residueProductPairing_single_tmul_right, sub_sub_cancel,
+    coeff_eq_zero_of_mem_orderSubmodule k L hP (by omega)]
+  simp
+
+/-- **The substitution `q_(i,j) ↦ q_(i,j) - Φ_x` with `x = t^(-1-j) ⊗ p (b i)`**, for a linear map
+`p : L → L` and the constraint functions at `d + A₀ dt`, as a continuous homomorphism. If `p` takes
+values in `𝔫`, it is the identity modulo the ideal of the level set of the moment map of `𝔫((t))`
+(`TauCeti.CurrentAlgebra.sub_constraintShift_mem_levelIdeal`). -/
+def constraintShift (p : L →ₗ[k] L) :
+    LaurentCoordinateAlgebra ι k →ₐ[k] LaurentCoordinateAlgebra ι k :=
+  lift _ (exists_coord_sub_constraint_mem b κ A₀ p)
+
+/-- The images of the coordinates under the substitution. -/
+@[simp]
+theorem constraintShift_coord (p : L →ₗ[k] L) (i : ι) (j : ℤ) :
+    constraintShift b κ A₀ p (coord i j) =
+      coord i j - constraint b κ A₀ (HahnSeries.single (-1 - j) 1 ⊗ₜ p (b i)) :=
+  lift_coord _ i j
+
+/-- The substitution is continuous. -/
+theorem continuous_constraintShift (p : L →ₗ[k] L) : Continuous (constraintShift b κ A₀ p) :=
+  continuous_lift _
 
 variable {κ} (hκ : κ.lieInvariant L) (hκs : κ.IsSymm)
 
@@ -237,6 +275,16 @@ theorem constraint_mem_levelIdeal {x : currentAlgebra k L} (hx : x ∈ 𝔫.base
     constraint b κ A₀ x ∈ levelIdeal b κ 𝔫 A₀ := by
   rw [levelIdeal_def]
   exact Ideal.le_closure _ (Ideal.subset_span ⟨x, hx, rfl⟩)
+
+/-- If `p (b i) ∈ 𝔫` for all `i`, subtracting the constraint functions given by `p` from the
+coordinates does not change a function modulo the ideal of the level set. -/
+theorem sub_constraintShift_mem_levelIdeal {p : L →ₗ[k] L} (hp : ∀ i, p (b i) ∈ 𝔫)
+    (g : LaurentCoordinateAlgebra ι k) :
+    g - constraintShift b κ A₀ p g ∈ levelIdeal b κ 𝔫 A₀ :=
+  sub_mem_of_forall_coord_sub_mem (φ := AlgHom.id k _) (isClosed_levelIdeal b κ 𝔫 A₀)
+    continuous_id (continuous_constraintShift ..) (fun i j ↦ by
+      rw [constraintShift_coord, AlgHom.id_apply, sub_sub_cancel]
+      exact constraint_mem_levelIdeal b (LieSubalgebra.tmul_mem_baseChange _ (hp i))) g
 
 /-- The ideal of the level set is the least closed ideal containing the constraint functions of the
 currents in `𝔫`. -/

@@ -99,29 +99,18 @@ theorem exists_mem_closure_adjoin_sub_mem_levelIdeal
           Set (LaurentCoordinateAlgebra ι k)),
       g - g' ∈ levelIdeal c κ 𝔫 (1 ⊗ₜ f) := by
   choose n p hn hp hnp using fun i ↦ Submodule.codisjoint_iff_exists_add_eq.1 h (c i)
-  -- `P` is linear with values in `𝔭`, and `x - P x ∈ 𝔫`.
-  let P : L →ₗ[k] L := c.constr k p
-  have hP (i : ι) : P (c i) = p i := c.constr_basis k p i
-  let σ := hamiltonianMap c c P (κ f ∘ₗ (LinearMap.id - P))
-  -- `H_x` and its image under the substitution differ by the constraint function of `x - P x`.
-  have hσ (x : currentAlgebra k L) : hamiltonian c x - σ (hamiltonian c x) =
-      constraint c κ (1 ⊗ₜ f) ((LinearMap.id - P).baseChange k⸨X⸩ x) := by
-    simp only [σ, hamiltonianMap_hamiltonian, constraint_one_tmul, LinearMap.baseChange_sub,
-      LinearMap.baseChange_id, LinearMap.sub_apply, LinearMap.id_apply, LinearMap.comp_apply,
-      map_sub, coeff_baseChange]
-    abel
-  refine ⟨σ g, map_mem_closure (continuous_hamiltonianMap ..) (dense_adjoin_range_coord g)
-    fun u hu ↦ ?_, sub_mem_of_forall_coord_sub_mem (φ := AlgHom.id k _)
-    (isClosed_levelIdeal c κ 𝔫 _) continuous_id (continuous_hamiltonianMap ..) (fun i j ↦ ?_) g⟩
-  · refine (Algebra.adjoin_le (S := (Algebra.adjoin k _).comap σ) ?_ : _ ≤ _) hu
-    rintro _ ⟨⟨i, j⟩, rfl⟩
-    rw [SetLike.mem_coe, Subalgebra.mem_comap, hamiltonianMap_coord, hP]
-    exact add_mem (Algebra.subset_adjoin (Set.mem_image2_of_mem (Set.mem_univ _) (hp i)))
-      (Subalgebra.algebraMap_mem _ _)
-  · have hni : (LinearMap.id - P : L →ₗ[k] L) (c i) = n i := by
-      rw [LinearMap.sub_apply, LinearMap.id_apply, hP, sub_eq_of_eq_add (hnp i).symm]
-    rw [AlgHom.id_apply, ← hamiltonian_single_tmul c, hσ, LinearMap.baseChange_tmul, hni]
-    exact constraint_mem_levelIdeal c (LieSubalgebra.tmul_mem_baseChange _ (hn i))
+  -- Subtract the constraint functions of the components in `𝔫`. The coordinate `q_(i,j)` becomes
+  -- the linear function of `t^(-1-j) ⊗ p i`, up to a constant.
+  let σ := constraintShift c κ (1 ⊗ₜ f) (c.constr k n)
+  refine ⟨σ g, map_mem_closure (continuous_constraintShift ..) (dense_adjoin_range_coord g)
+    fun u hu ↦ ?_, sub_constraintShift_mem_levelIdeal c (fun i ↦ by simpa using hn i) g⟩
+  refine (Algebra.adjoin_le (S := (Algebra.adjoin k _).comap σ) ?_ : _ ≤ _) hu
+  rintro _ ⟨⟨i, j⟩, rfl⟩
+  rw [SetLike.mem_coe, Subalgebra.mem_comap, constraintShift_coord, Basis.constr_basis,
+    ← hamiltonian_single_tmul c, ← hnp i, TensorProduct.tmul_add, map_add, constraint_one_tmul,
+    add_sub_sub_cancel]
+  exact add_mem (Algebra.subset_adjoin (Set.mem_image2_of_mem (Set.mem_univ _) (hp i)))
+    (Subalgebra.algebraMap_mem _ _)
 
 variable (hκ : κ.lieInvariant L) (hκs : κ.IsSymm) (hκ' : κ'.lieInvariant M) (hκs' : κ'.IsSymm)
 

@@ -129,7 +129,7 @@ theorem evalConnection_miuraHom (A : S⸨X⸩ ⊗[K] H) (u : LaurentCoordinateAl
       eval (t.normalFormCoordinates (relativeLaurentSeriesDerivation K S) p
         (1 ⊗ₜ f + H.incl.toLinearMap.baseChange S⸨X⸩ A)) (exists_isPoleBound _) u := by
   rw [miuraHom_apply, evalConnection_hamiltonianMap c a (u := H.incl.toLinearMap)
-      fun y x ↦ (hκ.apply_killingCartanProjection y x).symm,
+      fun y x ↦ by simp [hκ.apply_killingCartanProjection],
     evalConnection_extendSlice hκb t p (by
       rw [add_sub_cancel_left]
       exact baseChange_incl_mem_ofEigenspaceAd_twoWeylVector_flip_layer_zero b A)]
