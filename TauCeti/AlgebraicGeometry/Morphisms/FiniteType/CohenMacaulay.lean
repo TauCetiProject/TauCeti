@@ -28,14 +28,8 @@ Applied to the fibre `X_y` of a morphism `f : X ⟶ Y` locally of finite type, a
 finite type over the residue field `κ(y)`, this gives a closed point of every nonempty fibre at
 which the local ring of the fibre is Cohen–Macaulay
 (`AlgebraicGeometry.Scheme.Hom.exists_isClosed_singleton_isCohenMacaulay_stalk_fiber`). For `f`
-flat and locally of finite presentation these are points at which `f` is Cohen–Macaulay, and
-Stacks, Lemma 37.23.6 (0571) slices `X` at such a point to a flat, locally finitely presented
-and locally quasi-finite `Y`-scheme `Z ⟶ X` whose image meets the fibre `X_y`. This is the input
-needed to refine an fppf covering by one with locally quasi-finite members (Stacks,
-Lemma 37.23.7 (0572)), which completes the refinement of fppf coverings, étale locally on the
-base, by finite locally free surjections of
-`AlgebraicGeometry.Scheme.exists_etaleCover_isFinite_flat_surjective` (Stacks, Lemma 37.48.1
-(0DET)), used to compare étale and fppf cohomology (Stacks, Lemma 59.100.5 (0F0H)).
+flat and locally of finite presentation these are points at which `f` is Cohen–Macaulay, the
+input to Stacks, Lemma 37.23.6 (0571).
 
 ## Main results
 
@@ -52,7 +46,6 @@ base, by finite locally free surjections of
 * [Stacks Project, Lemma 10.130.5](https://stacks.math.columbia.edu/tag/00RI)
 * [Stacks Project, Lemma 37.22.8](https://stacks.math.columbia.edu/tag/045U)
 * [Stacks Project, Lemma 37.23.6](https://stacks.math.columbia.edu/tag/0571)
-* [Stacks Project, Lemma 37.23.7](https://stacks.math.columbia.edu/tag/0572)
 -/
 
 public section
