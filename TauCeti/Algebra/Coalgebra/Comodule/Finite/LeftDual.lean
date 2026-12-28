@@ -70,6 +70,8 @@ theorem dualTensorHom_map_leftDualEquiv_coact (φ : leftDual hS M) (m : M) :
     rw [TensorProduct.map_id, LinearMap.id_apply,
       Comodule.dualTensorHom_contravariantDual_coact_apply, HopfAlgebra.inverseAntipodeSq_apply,
       HopfAlgebra.inverseAntipode_antipode]
+  -- By definition, leftDualEquiv is the identity and leftDual has the coaction of
+  -- contravariantDual on Module.Dual k M. Thus the goal is h φ.
   exact h φ
 
 /-- The module underlying `leftDual hS M` is projective. -/

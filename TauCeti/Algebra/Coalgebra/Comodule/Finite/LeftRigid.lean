@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.LeftDual
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Rigid
+public import TauCeti.CategoryTheory.Monoidal.Rigid.Braided
 
 /-!
 # Left duals of finite projective comodules over a Hopf algebra with bijective antipode
@@ -158,7 +159,9 @@ theorem whiskerLeft_leftDualIsoDual_evaluation {H : Type v} [CommSemiring H] [Ho
   apply hom_ext_toLinearMap
   apply TensorProduct.ext'
   intro m φ
-  have h : ε_ (ᘁM) M = (β_ M (dual k H M)).hom ≫ dualEvaluation k H M := rfl
+  have h : ε_ (ᘁM) M = (β_ M (dual k H M)).hom ≫ dualEvaluation k H M :=
+    (TauCeti.exactPairing_swap_evaluation M (dual k H M)).trans
+      (congrArg _ (evaluation_dual k H M))
   have h' : (M ◁ (leftDualIsoDual hS M HopfAlgebra.antipode_antipode).hom ≫
       (β_ M (dual k H M)).hom ≫ dualEvaluation k H M) (m ⊗ₜ[k] φ) =
         leftDualEvaluation hS M (m ⊗ₜ[k] φ) := by
@@ -166,7 +169,7 @@ theorem whiskerLeft_leftDualIsoDual_evaluation {H : Type v} [CommSemiring H] [Ho
       braiding_hom_apply, dualEvaluation_apply, leftDualEvaluation_apply]
     exact LinearMap.congr_fun (LinearMap.congr_fun
       (leftDualIsoDual_hom_toLinearMap hS M HopfAlgebra.antipode_antipode) φ) m
-  rw [h]
+  rw [h, hom_toLinearMap_apply, hom_toLinearMap_apply]
   exact h'
 
 end TauCeti.FGComoduleCat
