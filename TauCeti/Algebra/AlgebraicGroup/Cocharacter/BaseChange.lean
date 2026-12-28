@@ -78,6 +78,18 @@ theorem baseChangeCocharacter_comp {H' : Type*} [Semiring H'] [Bialgebra R H']
         (_root_.Bialgebra.TensorProduct.map (BialgHom.id S S) f) :=
   coe_toAlgHom_injective (Algebra.TensorProduct.ext' fun s h ↦ by simp)
 
+/-- Extending a cocharacter along `R → S → K` agrees with extending it directly to `K` after
+identifying the two scalar extensions of the bialgebra by the tower equivalence. -/
+@[simp]
+theorem baseChangeCocharacter_baseChangeCocharacter (K : Type*) [CommSemiring K] [Algebra R K]
+    [Algebra S K] [IsScalarTower R S K] (l : H →ₐc[R] LaurentPolynomial R) :
+    ((l.baseChangeCocharacter S).baseChangeCocharacter K).comp
+      (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R S H K).symm.toBialgHom =
+        l.baseChangeCocharacter K := by
+  refine coe_toAlgHom_injective (Algebra.TensorProduct.ext' fun s h ↦ ?_)
+  ext n
+  simp [IsScalarTower.algebraMap_apply R S K]
+
 variable (R H) in
 /-- The base change of the trivial cocharacter is trivial. -/
 @[simp]

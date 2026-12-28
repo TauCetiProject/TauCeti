@@ -42,9 +42,9 @@ This is the counterpart for coefficients of vanishing mean oscillation of the th
 coefficients continuous up to the boundary,
 `TauCeti.PDE.exists_memLp_gradient_and_eLpNorm_le_of_continuousWithinAt_of_contDiff_graph`, and the
 global counterpart of the interior regularity theorem
-`TauCeti.PDE.exists_memLp_gradient_ball_and_eLpNorm_le_of_vmoModulus_le`. The exponents
-`1 < p ≤ 2` are treated in
-`TauCeti.Analysis.PDE.Regularity.Boundary.Curved.VanishingMeanOscillation.LowerRange`.
+`TauCeti.PDE.exists_memLp_gradient_ball_and_eLpNorm_le_of_vmoModulus_le`. Weak solutions in
+`W^{1,p}_0(Ω)` at every exponent `1 < p < ∞`, including `p < 2`, are treated in
+`TauCeti.Analysis.PDE.Regularity.Boundary.Curved.VanishingMeanOscillation.FullRange`.
 
 ## The argument
 

@@ -130,6 +130,12 @@ theorem differential_comp {W' : Type*} [Monoid W'] (ψ : ArthurHom W H) (f : W' 
     (ψ.comp f).differential = ψ.differential := by
   rw [differential, differential, sl2_comp]
 
+/-- A central twist does not change the differential. -/
+@[simp]
+theorem differential_centralTwist (ψ : ArthurHom W H) (z : W →* HopfAlgebra.center k H k) :
+    (ψ.centralTwist z).differential = ψ.differential := by
+  rw [differential, differential, sl2_centralTwist]
+
 /-- An Arthur homomorphism trivial on `SL₂` has zero differential. -/
 @[simp]
 theorem differential_ofWeil (φ : W →* WithConv (H →ₐ[k] k)) :
@@ -267,6 +273,18 @@ theorem neutral_comp {W' : Type*} [Monoid W'] (ψ : ArthurHom W H) (f : W' →* 
     (ψ.comp f).neutral = ψ.neutral := by
   rw [neutral_def, differential_comp, neutral_def]
 
+/-- A central twist does not change the nilpotent element. -/
+@[simp]
+theorem nilpotent_centralTwist (ψ : ArthurHom W H) (z : W →* HopfAlgebra.center k H k) :
+    (ψ.centralTwist z).nilpotent = ψ.nilpotent := by
+  rw [nilpotent_def, differential_centralTwist, nilpotent_def]
+
+/-- A central twist does not change the neutral element. -/
+@[simp]
+theorem neutral_centralTwist (ψ : ArthurHom W H) (z : W →* HopfAlgebra.center k H k) :
+    (ψ.centralTwist z).neutral = ψ.neutral := by
+  rw [neutral_def, differential_centralTwist, neutral_def]
+
 /-- An Arthur homomorphism trivial on `SL₂` has zero nilpotent element. -/
 @[simp]
 theorem nilpotent_ofWeil (φ : W →* WithConv (H →ₐ[k] k)) : (ofWeil φ).nilpotent = 0 := by
@@ -361,6 +379,12 @@ theorem nilpotent_eq_zero_iff (ψ : ArthurHom W H) : ψ.nilpotent = 0 ↔ ψ = o
   ext1
   · rw [← nilpotent_def, h, zero_apply]
   · rw [t.f_eq_zero_iff.mpr hh, zero_apply]
+
+/-- In characteristic zero, the neutral element of `ψ` vanishes exactly when `N_ψ` does. -/
+theorem neutral_eq_zero_iff (ψ : ArthurHom W H) : ψ.neutral = 0 ↔ ψ.nilpotent = 0 := by
+  have : HasUniqueDiv (Derivation k H (Bialgebra.CounitAlgebra k H k)) :=
+    HasUniqueDiv.of_isTorsionFree k _
+  exact ψ.isSl2TripleOrZero.e_eq_zero_iff.symm
 
 /-- In characteristic zero, an Arthur homomorphism is determined by its restriction to `W`, its
 neutral element and its nilpotent element. -/

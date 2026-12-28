@@ -73,12 +73,7 @@ theorem map_baseChangeTowerIso_inv_baseChange (K : Type u) [CommRing K] [Algebra
   apply congrArg ofHom
   apply CommHopfAlgCat.hom_ext
   rw [CommHopfAlgCat.hom_comp, CommHopfAlgCat.hom_ofHom, CommHopfAlgCat.hom_ofHom,
-    CommHopfAlgCat.hom_ofHom]
-  refine BialgHom.coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext fun x ↦ ?_))
-  simp only [AlgHom.comp_apply, AlgHom.restrictScalars_apply,
-    Algebra.TensorProduct.includeRight_apply, BialgHom.coe_toAlgHom, BialgHom.comp_apply]
-  rw [CommHopfAlgCat.baseChangeTowerIso_inv_apply]
-  ext n
-  simp [IsScalarTower.algebraMap_apply R S K]
+    CommHopfAlgCat.hom_ofHom, CommHopfAlgCat.hom_baseChangeTowerIso_inv,
+    BialgHom.baseChangeCocharacter_baseChangeCocharacter]
 
 end TauCeti.CocharacterClass

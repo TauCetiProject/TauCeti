@@ -34,7 +34,11 @@ has no finite target, and then applies Morrey's embedding
 * For `W^{k,p}(Ω)` with `n < k p`, the choice `q = k p` gives the exponent `1 - n/(k p)`.
 
 Composed with the compact inclusion of Hölder spaces, the embedding into `C^{0,β}(closure Ω)` is a
-compact operator for every `β` below the respective exponent.
+compact operator for every `β` below the respective exponent. The compactness statements include
+the infinite exponents: for `k p ≥ n`, and also for `p = ∞`, the embedding of
+`W^{k+1,p}(Ω)` into `C^{0,β}(closure Ω)` is compact for every `β < 1`. At `p = ∞` the order is
+lowered to `W^{1,∞}(Ω)` by forgetting derivatives, and the first-order theorem
+`TauCeti.W1p.exists_isCompactOperator_holder_of_isLipschitzDomain` applies.
 
 ## Main declarations
 
@@ -99,26 +103,45 @@ theorem Wkp.exists_morreyEmbeddingL_of_isLipschitzDomain (k : ℕ) {q : ℝ≥0}
     with x h₁ h₂ hx
   rw [ContinuousLinearMap.comp_apply, h₁ hx, h₂ hx]
 
-/-- **Higher-order Morrey compactness on bounded Lipschitz domains.** Under the hypotheses of
-`TauCeti.Wkp.exists_morreyEmbeddingL_of_isLipschitzDomain`, for every `β < 1 - n/q` the Hölder
-representative gives a compact operator `W^{k+1,p}(Ω) → C^{0,β}(closure Ω)`. -/
-theorem Wkp.exists_isCompactOperator_morrey_of_isLipschitzDomain (k : ℕ) {q : ℝ≥0}
-    (hq : (finrank ℝ F : ℝ≥0) < q) (hq₁ : p⁻¹ ≤ (q : ℝ≥0∞)⁻¹ + k * (finrank ℝ F : ℝ≥0∞)⁻¹)
-    (hq₂ : (q : ℝ≥0∞)⁻¹ ≤ p⁻¹) (hΩ : (Ω : Set F).IsLipschitzDomain E)
-    (hb : IsBounded (Ω : Set F)) {β : ℝ≥0} (hβ : β < 1 - finrank ℝ F / q) :
+/-- **Higher-order Morrey compactness on bounded Lipschitz domains.** Let `Ω` be a bounded Lipschitz
+domain in a nontrivial finite-dimensional real inner product space `F` of dimension `n`, with an
+additive Haar measure. If `1 ≤ p` and `1/p - k/n ≤ 1/q ≤ 1/p` with `q ≤ ∞`, then for every
+`β < 1 - n/q` the Hölder representative gives a compact operator
+`W^{k+1,p}(Ω) → C^{0,β}(closure Ω)`. The bound on `β` forces `n < q`. When `k p ≥ n`, and also
+when `p = ∞`, the choice `q = ∞` gives every `β < 1`. -/
+theorem Wkp.exists_isCompactOperator_morrey_of_isLipschitzDomain (k : ℕ) {q : ℝ≥0∞}
+    (hq₁ : p⁻¹ ≤ q⁻¹ + k * (finrank ℝ F : ℝ≥0∞)⁻¹) (hq₂ : q⁻¹ ≤ p⁻¹)
+    (hΩ : (Ω : Set F).IsLipschitzDomain E) (hb : IsBounded (Ω : Set F)) {β : ℝ≥0}
+    (hβ : (β : ℝ≥0∞) < 1 - finrank ℝ F / q) :
     ∃ T : Wkp mu Ω p (k + 1) →L[ℝ] HolderSpace β (closure (Ω : Set F)) ℝ,
       IsCompactOperator T ∧
         ∀ u, ∀ᵐ x ∂mu, ∀ hx : x ∈ Ω, T u ⟨x, subset_closure hx⟩ = Wkp.value (k + 1) u x := by
-  have : Fact (1 ≤ (q : ℝ≥0∞)) :=
-    ⟨ENNReal.inv_le_one.1 (hq₂.trans (ENNReal.inv_le_one.2 Fact.out))⟩
-  obtain ⟨T₁, hT₁⟩ :=
-    Wkp.exists_w1pEmbeddingL_of_isLipschitzDomain (mu := mu) k ENNReal.coe_ne_top hq₁ hq₂ hΩ hb
-  obtain ⟨K, hK, hKv⟩ :=
-    W1p.exists_isCompactOperator_holder_of_isLipschitzDomain (mu := mu) hq hΩ hb hβ
-  refine ⟨K.comp T₁, hK.comp_clm T₁, fun u ↦ ?_⟩
-  filter_upwards [hKv (T₁ u), (ae_restrict_iff' Ω.isOpen.measurableSet).1 (hT₁ u)]
-    with x h₁ h₂ hx
-  rw [ContinuousLinearMap.comp_apply, h₁ hx, h₂ hx]
+  have hβ1 : (β : ℝ≥0∞) < 1 := hβ.trans_le tsub_le_self
+  -- It suffices to lower the order to `W^{1,r}(Ω)` for some `r` with `β < 1 - n/r`.
+  suffices h : ∃ (r : ℝ≥0∞) (_ : Fact (1 ≤ r)) (S : Wkp mu Ω p (k + 1) →L[ℝ] W1p mu Ω r),
+      (β : ℝ≥0∞) < 1 - finrank ℝ F / r ∧
+        ∀ u, W1p.value (S u) =ᵐ[mu.restrict (Ω : Set F)] Wkp.value (k + 1) u by
+    obtain ⟨r, _, S, hβr, hS⟩ := h
+    obtain ⟨K, hK, hKv⟩ :=
+      W1p.exists_isCompactOperator_holder_of_isLipschitzDomain (mu := mu) hΩ hb hβr
+    refine ⟨K.comp S, hK.comp_clm S, fun u ↦ ?_⟩
+    filter_upwards [hKv (S u), (ae_restrict_iff' Ω.isOpen.measurableSet).1 (hS u)]
+      with x h₁ h₂ hx
+    rw [ContinuousLinearMap.comp_apply, h₁ hx, h₂ hx]
+  rcases eq_or_ne p ∞ with rfl | hp
+  · exact ⟨∞, inferInstance, Wkp.firstOrderL k, by simpa using hβ1, fun u ↦ by
+      rw [Wkp.firstOrderL_apply, Wkp.value_firstOrder]⟩
+  obtain ⟨r, hr, hr₁, hr₂, hβr⟩ : ∃ r ≠ ∞, p⁻¹ ≤ r⁻¹ + k * (finrank ℝ F : ℝ≥0∞)⁻¹ ∧ r⁻¹ ≤ p⁻¹ ∧
+      (β : ℝ≥0∞) < 1 - finrank ℝ F / r := by
+    rcases eq_or_ne q ∞ with rfl | hq
+    · obtain ⟨r, hr, hpr, hβr⟩ :=
+        ENNReal.exists_ne_top_le_and_lt_one_sub_div (finrank ℝ F) hp hβ1
+      exact ⟨r, hr, hq₁.trans (by gcongr; simp), ENNReal.inv_le_inv.2 hpr, hβr⟩
+    · exact ⟨q, hq, hq₁, hq₂, hβ⟩
+  have : Fact (1 ≤ r) := ⟨ENNReal.inv_le_one.1 (hr₂.trans (ENNReal.inv_le_one.2 Fact.out))⟩
+  obtain ⟨S, hS⟩ :=
+    Wkp.exists_w1pEmbeddingL_of_isLipschitzDomain (mu := mu) k hr hr₁ hr₂ hΩ hb
+  exact ⟨r, inferInstance, S, hβr, hS⟩
 
 /-- **Hölder embedding of `W^{k,p}` with `n < k p` on bounded Lipschitz domains.** Let `Ω` be a
 bounded Lipschitz domain in a nontrivial finite-dimensional real inner product space `F` of
@@ -138,43 +161,58 @@ theorem Wkp.exists_holderEmbeddingL_of_isLipschitzDomain {p : ℝ≥0} [Fact (1 
   obtain ⟨hq₁, hq₂⟩ := ENNReal.inv_le_inv_mul_add_and_inv_mul_le_inv hkp.le
   exact Wkp.exists_morreyEmbeddingL_of_isLipschitzDomain j hkp hq₁ hq₂ hΩ hb
 
-/-- **Hölder compactness of `W^{k,p}` with `n < k p` on bounded Lipschitz domains.** Under the
-hypotheses of `TauCeti.Wkp.exists_holderEmbeddingL_of_isLipschitzDomain`, for every
-`β < 1 - n/(k p)` the Hölder representative gives a compact operator
-`W^{k,p}(Ω) → C^{0,β}(closure Ω)`. -/
-theorem Wkp.exists_isCompactOperator_holder_of_isLipschitzDomain {p : ℝ≥0}
-    [Fact (1 ≤ (p : ℝ≥0∞))] {k : ℕ} (hkp : (finrank ℝ F : ℝ≥0) < k * p)
+/-- **Hölder compactness of `W^{k,p}` with `n < k p` on bounded Lipschitz domains.** Let `Ω` be a
+bounded Lipschitz domain in a nontrivial finite-dimensional real inner product space `F` of
+dimension `n`, with an additive Haar measure, and let `1 ≤ p ≤ ∞`. For every `β < 1 - n/(k p)` the
+Hölder representative gives a compact operator `W^{k,p}(Ω) → C^{0,β}(closure Ω)`. The bound on `β`
+forces `n < k p`, and at `p = ∞` it reads `β < 1`. -/
+theorem Wkp.exists_isCompactOperator_holder_of_isLipschitzDomain {k : ℕ}
     (hΩ : (Ω : Set F).IsLipschitzDomain E) (hb : IsBounded (Ω : Set F)) {β : ℝ≥0}
-    (hβ : β < 1 - finrank ℝ F / (k * p)) :
+    (hβ : (β : ℝ≥0∞) < 1 - finrank ℝ F / (k * p)) :
     ∃ T : Wkp mu Ω p k →L[ℝ] HolderSpace β (closure (Ω : Set F)) ℝ,
       IsCompactOperator T ∧
         ∀ u, ∀ᵐ x ∂mu, ∀ hx : x ∈ Ω, T u ⟨x, subset_closure hx⟩ = Wkp.value k u x := by
+  have hkp : (finrank ℝ F : ℝ≥0∞) < k * p := by
+    have h : (finrank ℝ F : ℝ≥0∞) / (k * p) < 1 := tsub_pos_iff_lt.1 (zero_le.trans_lt hβ)
+    rwa [ENNReal.div_lt_iff (.inr (Nat.cast_ne_zero.2 finrank_pos.ne'))
+      (.inr (ENNReal.natCast_ne_top _)), one_mul] at h
   obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := Nat.exists_eq_succ_of_ne_zero (by
     rintro rfl
     simp at hkp)
-  obtain ⟨hq₁, hq₂⟩ := ENNReal.inv_le_inv_mul_add_and_inv_mul_le_inv hkp.le
-  exact Wkp.exists_isCompactOperator_morrey_of_isLipschitzDomain j hkp hq₁ hq₂ hΩ hb hβ
+  obtain ⟨hq₁, hq₂⟩ : p⁻¹ ≤ (((j + 1 : ℕ) : ℝ≥0∞) * p)⁻¹ + j * (finrank ℝ F : ℝ≥0∞)⁻¹ ∧
+      (((j + 1 : ℕ) : ℝ≥0∞) * p)⁻¹ ≤ p⁻¹ := by
+    rcases eq_or_ne p ∞ with rfl | hp
+    · simp
+    · lift p to ℝ≥0 using hp
+      exact_mod_cast ENNReal.inv_le_inv_mul_add_and_inv_mul_le_inv (by exact_mod_cast hkp.le)
+  exact Wkp.exists_isCompactOperator_morrey_of_isLipschitzDomain j hq₁ hq₂ hΩ hb hβ
 
 /-- **Continuous representatives of `W^{k,p}` up to the boundary.** Let `Ω` be a bounded Lipschitz
 domain in a nontrivial finite-dimensional real inner product space `F` of dimension `n`, with an
-additive Haar measure `μ`. If `1 ≤ p < ∞` and `n < k p`, then every `u ∈ W^{k,p}(Ω)` agrees
+additive Haar measure `μ`. If `1 ≤ p ≤ ∞` and `n < k p`, then every `u ∈ W^{k,p}(Ω)` agrees
 `μ`-almost everywhere on `Ω` with a function continuous on `closure Ω`. -/
-theorem Wkp.exists_continuousOn_closure_ae_eq_of_isLipschitzDomain {p : ℝ≥0}
-    [Fact (1 ≤ (p : ℝ≥0∞))] {k : ℕ} (hkp : (finrank ℝ F : ℝ≥0) < k * p)
-    (hΩ : (Ω : Set F).IsLipschitzDomain E) (hb : IsBounded (Ω : Set F)) (u : Wkp mu Ω p k) :
+theorem Wkp.exists_continuousOn_closure_ae_eq_of_isLipschitzDomain {k : ℕ}
+    (hkp : (finrank ℝ F : ℝ≥0∞) < k * p) (hΩ : (Ω : Set F).IsLipschitzDomain E)
+    (hb : IsBounded (Ω : Set F)) (u : Wkp mu Ω p k) :
     ∃ f : F → ℝ, ContinuousOn f (closure (Ω : Set F)) ∧
       Wkp.value k u =ᵐ[mu.restrict (Ω : Set F)] f := by
   obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := Nat.exists_eq_succ_of_ne_zero (by
     rintro rfl
     simp at hkp)
+  rcases eq_or_ne p ∞ with rfl | hp
+  · obtain ⟨f, hf, huf⟩ := W1p.exists_continuousOn_closure_ae_eq_of_isLipschitzDomain
+      (ENNReal.natCast_lt_top _) hΩ hb (Wkp.firstOrder j u)
+    exact ⟨f, hf, by rwa [Wkp.value_firstOrder] at huf⟩
+  lift p to ℝ≥0 using hp
   -- Lower the order to `W^{1,k p}(Ω)` and use the first-order representative, `n < k p`.
-  obtain ⟨hq₁, hq₂⟩ := ENNReal.inv_le_inv_mul_add_and_inv_mul_le_inv hkp.le
+  obtain ⟨hq₁, hq₂⟩ :=
+    ENNReal.inv_le_inv_mul_add_and_inv_mul_le_inv (j := j) (p := p) (by exact_mod_cast hkp.le)
   have : Fact (1 ≤ ((((j + 1 : ℕ) : ℝ≥0) * p : ℝ≥0) : ℝ≥0∞)) :=
     ⟨ENNReal.inv_le_one.1 (hq₂.trans (ENNReal.inv_le_one.2 Fact.out))⟩
   obtain ⟨T, hT⟩ :=
     Wkp.exists_w1pEmbeddingL_of_isLipschitzDomain (mu := mu) j ENNReal.coe_ne_top hq₁ hq₂ hΩ hb
   obtain ⟨f, hf, hTf⟩ :=
-    W1p.exists_continuousOn_closure_ae_eq_of_isLipschitzDomain hkp hΩ hb (T u)
+    W1p.exists_continuousOn_closure_ae_eq_of_isLipschitzDomain (by exact_mod_cast hkp) hΩ hb (T u)
   exact ⟨f, hf, (hT u).symm.trans hTf⟩
 
 /-- **The Sobolev embedding `W^{2,p} → W^{1,2p}` on a Euclidean Lipschitz domain.** Let `U` be a

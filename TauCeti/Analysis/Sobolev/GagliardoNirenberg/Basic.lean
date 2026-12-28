@@ -469,17 +469,6 @@ private theorem exists_toReal_eLpNorm_iteratedFDeriv_pow_le {p : ℝ} (hp : 1 < 
     ENNReal.toReal_nonneg ENNReal.toReal_nonneg hrec hj
   simpa only [a, gnExponent_zero, eLpNorm_iteratedFDeriv_zero] using h
 
-/-- Taking `k`-th roots in a geometric bound `x ^ k ≤ D ^ k A ^ (k - j) B ^ j`. -/
-private theorem le_mul_rpow_mul_rpow_of_pow_le {j k : ℕ} (hk : k ≠ 0) (hjk : j ≤ k) {x A B D : ℝ}
-    (hx : 0 ≤ x) (hA : 0 ≤ A) (hB : 0 ≤ B) (hD : 0 ≤ D)
-    (h : x ^ k ≤ D ^ k * A ^ (k - j) * B ^ j) :
-    x ≤ D * A ^ (1 - (j : ℝ) / k) * B ^ ((j : ℝ) / k) := by
-  have hk' : (k : ℝ) ≠ 0 := by exact_mod_cast hk
-  refine (pow_le_pow_iff_left₀ hx (by positivity) hk).1 (h.trans_eq ?_)
-  rw [mul_pow, mul_pow, ← Real.rpow_mul_natCast hA, ← Real.rpow_mul_natCast hB,
-    show (1 - (j : ℝ) / k) * k = ((k - j : ℕ) : ℝ) by rw [Nat.cast_sub hjk]; field_simp,
-    show (j : ℝ) / k * k = (j : ℕ) by field_simp, Real.rpow_natCast, Real.rpow_natCast]
-
 /-- Passing from a real bound on `toReal` values back to `ℝ≥0∞`. -/
 private theorem le_ofReal_mul_rpow_mul_rpow {X A B : ℝ≥0∞} {C s t : ℝ} (hX : X ≠ ∞)
     (hA : A ≠ ∞) (hB : B ≠ ∞) (hs : 0 ≤ s) (ht : 0 ≤ t)
@@ -515,7 +504,7 @@ private theorem exists_toReal_eLpNorm_iteratedFDeriv_le {p : ℝ} (hp : 1 < p) {
           (eLpNorm (iteratedFDeriv ℝ k u) (gnExponent k p k) μ).toReal ^ ((j : ℝ) / k) := by
   obtain ⟨c, hc, hlog⟩ := exists_toReal_eLpNorm_iteratedFDeriv_pow_le (μ := μ) (F := F) hp k
   refine ⟨c ^ (j * (k - j)), fun u hu huc ↦ le_mul_rpow_mul_rpow_of_pow_le hk hjk
-    ENNReal.toReal_nonneg ENNReal.toReal_nonneg ENNReal.toReal_nonneg (by positivity) ?_⟩
+    ENNReal.toReal_nonneg ENNReal.toReal_nonneg (by positivity) ?_⟩
   refine (hlog u hu huc j hjk).trans ?_
   rw [← pow_mul]
   gcongr
