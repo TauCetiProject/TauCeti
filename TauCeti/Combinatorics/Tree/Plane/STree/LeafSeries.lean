@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Tree.Plane.STree.Basic
 public import TauCeti.Combinatorics.Tree.Plane.DegreeSeries
-import Mathlib.Algebra.Ring.GeomSum
+import TauCeti.Combinatorics.Enumerative.CombinatorialClass.Basic
 import TauCeti.Combinatorics.Tree.Plane.Enumeration
 import TauCeti.RingTheory.PowerSeries.Substitution
 import TauCeti.SetTheory.Cardinal.Finite
@@ -27,9 +27,10 @@ With `P_S(y) = ∑_{k ∈ S, k ≥ 1} yᵏ`, which is `degreeSeries R (S \ {0})`
   `v_S = t + P_S(v_S)`,
 
 since a plane `S`-tree is either a single leaf or a root with a forest of `k` plane `S`-trees above
-it, `k ≥ 1` in `S`. As `P_S` has no terms of degree below `2`, the coefficient of `tᵐ` in `P_S(f)`
-depends only on the coefficients of `f` below `tᵐ`, so `v_S` is the only series without constant
-term satisfying this equation. The powers `v_Sᵏ` count forests of `k` plane `S`-trees by leaves.
+it, `k ≥ 1` in `S`. The equation says that `v_S` is a right inverse of `t - P_S(t)` for composition.
+As `P_S` has no terms of degree below `2`, this series has linear coefficient `1`, so its right
+inverse without constant term is unique, and `v_S` is the only series without constant term
+satisfying the equation. The powers `v_Sᵏ` count forests of `k` plane `S`-trees by leaves.
 
 For `S = {2, 3, …}` these trees are the bracketings in which every pair of parentheses encloses at
 least two factors, counted by the small Schröder numbers `1, 1, 3, 11, 45, …`; this file does not
@@ -46,8 +47,6 @@ Trees are unlabelled, that is, labelled by `Unit`.
 
 ## Main results
 
-* `TauCeti.PlaneTree.IsSTree.size_lt_two_mul_leafCount`: for `1 ∉ S`, a plane `S`-tree with `m`
-  leaves has fewer than `2 m` vertices.
 * `TauCeti.PlaneTree.finite_leafSTrees`, `TauCeti.PlaneTree.finite_leafSForests`: for `1 ∉ S`
   these sets are finite.
 * `TauCeti.PlaneTree.coeff_pow_sTreeLeafSeries`: the coefficient of `tᵐ` in `v_Sᵏ` is the number
@@ -111,6 +110,23 @@ theorem leafSTrees_eq_iUnion_sTrees (S : Set ℕ) (m : ℕ) :
   ext t
   simp [t.leafCount_pos.ne']
 
+/-- Allowing zero as an outdegree leaves the set of forests unchanged. -/
+@[simp↓] theorem leafSForests_insert_zero (S : Set ℕ) (k m : ℕ) :
+    leafSForests (insert 0 S) k m = leafSForests S k m := by
+  ext f
+  simp
+
+/-- The only forest of `0` trees is the empty one. -/
+theorem leafSForests_zero_left (S : Set ℕ) (m : ℕ) :
+    leafSForests S 0 m = {f | f = [] ∧ m = 0} := by
+  ext f
+  simp only [mem_leafSForests, List.length_eq_zero_iff, Set.mem_ofPred_eq]
+  constructor
+  · rintro ⟨rfl, -, h⟩
+    simpa using h.symm
+  · rintro ⟨rfl, rfl⟩
+    simp
+
 /-- The empty forest is a forest of `k` trees with `m` leaves exactly when `k` and `m` are `0`. -/
 theorem nil_mem_leafSForests_iff :
     ([] : PlaneForest Unit) ∈ leafSForests S k m ↔ k = 0 ∧ m = 0 := by
@@ -150,70 +166,26 @@ theorem node_mem_leafSTrees_iff {a : Unit} {f : PlaneForest Unit} :
 
 /-! ### Finiteness -/
 
-/-- If `1 ∉ S`, so that no vertex of a plane `S`-tree has exactly one child, the tree has fewer
-than twice as many vertices as leaves. -/
-theorem IsSTree.size_lt_two_mul_leafCount (h1 : 1 ∉ S) {t : PlaneTree α} (ht : t.IsSTree S) :
-    t.size < 2 * t.leafCount := by
-  -- The letters of the word other than `0` are at least `2`, and they add up to `size - 1`.
-  have key : ∀ w : List ℕ, (∀ k ∈ w, k = 0 ∨ k ∈ S) → 2 * w.countP (· ≠ 0) ≤ w.sum := by
-    intro w hw
-    induction w with
-    | nil => simp
-    | cons a w ih =>
-      rw [List.forall_mem_cons] at hw
-      have := ih hw.2
-      have ha1 : a ≠ 1 := fun h ↦ hw.1.elim (by omega) fun ha ↦ h1 (h ▸ ha)
-      rcases Nat.eq_zero_or_pos a with rfl | ha
-      · simpa using this
-      · rw [List.countP_cons_of_pos (by simpa using ha.ne'), List.sum_cons]
-        omega
-  have hsum := t.sum_degrees_add_one
-  have hcount := t.countP_ne_zero_degrees_add_leafCount
-  have hkey := key t.degrees (isSTree_iff.1 ht)
-  omega
-
 /-- If `1 ∉ S`, there are finitely many plane `S`-trees with `m` leaves. -/
 theorem finite_leafSTrees (h1 : 1 ∉ S) (m : ℕ) : (leafSTrees S m).Finite := by
-  refine ((Set.finite_Iio (2 * m)).biUnion (t := fun n ↦ {t : PlaneTree Unit | t.size = n})
-    fun n _ ↦ Set.finite_coe_iff.1 (finite_size_eq n)).subset fun t ht ↦ ?_
+  refine (Set.finite_coe_iff.1 (finite_size_le (2 * m)) :
+    {t : PlaneTree Unit | t.size ≤ 2 * m}.Finite).subset fun t ht ↦ ?_
   obtain ⟨hst, rfl⟩ := mem_leafSTrees.1 ht
-  exact Set.mem_biUnion (Set.mem_Iio.2 (hst.size_lt_two_mul_leafCount h1)) rfl
+  exact (hst.size_lt_two_mul_leafCount h1).le
 
-/-- A forest of `k + 1` trees is a tree followed by a forest of `k` trees. -/
-private def leafSForestsSuccEquiv (S : Set ℕ) (k m : ℕ) :
-    leafSForests S (k + 1) m ≃
-      Σ p : Finset.antidiagonal m, leafSTrees S p.val.1 × leafSForests S k p.val.2 where
-  toFun
-    | ⟨[], h⟩ => absurd (nil_mem_leafSForests_iff.1 h).1 k.succ_ne_zero
-    | ⟨t :: f, h⟩ =>
-      have h := cons_mem_leafSForests_succ_iff.1 h
-      ⟨⟨(t.leafCount, (f.map leafCount).sum), Finset.mem_antidiagonal.2 h.1⟩,
-        ⟨t, h.2.1⟩, ⟨f, h.2.2⟩⟩
-  invFun x := ⟨x.2.1.val :: x.2.2.val, by
-    obtain ⟨⟨⟨i, j⟩, h⟩, ⟨t, ht⟩, ⟨f, hf⟩⟩ := x
-    obtain rfl := (mem_leafSTrees.1 ht).2
-    obtain rfl := (mem_leafSForests.1 hf).2.2
-    exact cons_mem_leafSForests_succ_iff.2 ⟨Finset.mem_antidiagonal.1 h, ht, hf⟩⟩
-  left_inv := by
-    rintro ⟨_ | ⟨t, f⟩, h⟩
-    · simp at h
-    · rfl
-  right_inv := by
-    rintro ⟨⟨⟨i, j⟩, h⟩, ⟨t, ht⟩, ⟨f, hf⟩⟩
-    obtain rfl := (mem_leafSTrees.1 ht).2
-    obtain rfl := (mem_leafSForests.1 hf).2.2
-    rfl
+/-- If `1 ∉ S`, the forests of `k` plane `S`-trees with `m` leaves are finitely many, and they are
+counted by the coefficient of `Xᵐ` in the `k`-th power of the series counting the trees by
+leaves. -/
+private theorem finite_and_coeff_pow (h1 : 1 ∉ S) (R : Type*) [Semiring R] (k m : ℕ) :
+    Finite (leafSForests S k m) ∧
+      coeff m ((mk fun i ↦ (Nat.card (leafSTrees S i) : R)) ^ k) =
+        Nat.card (leafSForests S k m) :=
+  CombinatorialClass.finite_and_coeff_pow_powerSeriesMk_natCard (·.IsSTree S) leafCount
+    (fun i ↦ (finite_leafSTrees h1 i).to_subtype) R k m
 
 /-- If `1 ∉ S`, there are finitely many forests of `k` plane `S`-trees with `m` leaves. -/
-theorem finite_leafSForests (h1 : 1 ∉ S) (k m : ℕ) : (leafSForests S k m).Finite := by
-  induction k generalizing m with
-  | zero =>
-    exact (Set.finite_singleton []).subset fun f hf ↦
-      List.length_eq_zero_iff.1 (mem_leafSForests.1 hf).1
-  | succ k ih =>
-    have := fun i ↦ (finite_leafSTrees h1 i).to_subtype
-    have := fun j ↦ (ih j).to_subtype
-    exact Set.finite_coe_iff.1 (.of_equiv _ (leafSForestsSuccEquiv S k m).symm)
+theorem finite_leafSForests (h1 : 1 ∉ S) (k m : ℕ) : (leafSForests S k m).Finite :=
+  Set.finite_coe_iff.1 (finite_and_coeff_pow h1 ℕ k m).1
 
 /-- A plane `S`-tree is a leaf or a root with a forest of `j` trees, `j` a nonzero element
 of `S`. -/
@@ -294,28 +266,8 @@ variable {S} in
 /-- If `1 ∉ S`, the coefficient of `Xᵐ` in the `k`-th power of the leaf series is the number of
 forests of `k` plane `S`-trees with `m` leaves. -/
 theorem coeff_pow_sTreeLeafSeries (h1 : 1 ∉ S) (k m : ℕ) :
-    coeff m (sTreeLeafSeries R S ^ k) = Nat.card (leafSForests S k m) := by
-  have := fun i ↦ (finite_leafSTrees h1 i).to_subtype
-  induction k generalizing m with
-  | zero =>
-    rw [pow_zero, coeff_one]
-    have h : leafSForests S 0 m = {f | f = [] ∧ m = 0} := by
-      ext f
-      simp only [mem_leafSForests, List.length_eq_zero_iff, Set.mem_ofPred_eq]
-      constructor
-      · rintro ⟨rfl, -, h⟩
-        simpa using h.symm
-      · rintro ⟨rfl, rfl⟩
-        simp
-    rw [h]
-    split_ifs with hm <;> simp [hm]
-  | succ k ih =>
-    have := fun j ↦ (finite_leafSForests h1 k j).to_subtype
-    rw [pow_succ', coeff_mul, Nat.card_congr (leafSForestsSuccEquiv S k m), Nat.card_sigma,
-      Nat.cast_sum]
-    simp only [Nat.card_prod, Nat.cast_mul, ih, coeff_sTreeLeafSeries]
-    exact (Finset.sum_coe_sort (Finset.antidiagonal m) fun p ↦
-      (Nat.card (leafSTrees S p.1) : R) * Nat.card (leafSForests S k p.2)).symm
+    coeff m (sTreeLeafSeries R S ^ k) = Nat.card (leafSForests S k m) :=
+  (finite_and_coeff_pow h1 R k m).2
 
 end Series
 
@@ -340,45 +292,6 @@ theorem sTreeLeafSeries_eq (h1 : 1 ∉ S) :
       simp [-Set.mem_sdiff, hj, hjm, coeff_pow_sTreeLeafSeries R h1, leafSForests_eq_empty_of_lt,
         not_le.1]
 
-/-- Two series without constant term that both satisfy `f = X + ∑_{k ∈ S, k ≥ 1} fᵏ` with
-`1 ∉ S` are equal: they agree modulo every power of `X`. -/
-private theorem eq_of_eq_X_add_subst (h1 : 1 ∉ S) {f g : R⟦X⟧}
-    (hf0 : constantCoeff f = 0) (hg0 : constantCoeff g = 0)
-    (hf : f = X + (degreeSeries R (S \ {0})).subst f)
-    (hg : g = X + (degreeSeries R (S \ {0})).subst g) : f = g := by
-  -- If `f ≡ g` modulo `Xᵐ`, then `fʲ ≡ gʲ` modulo `Xᵐ⁺¹` for `j ≥ 2`.
-  have hpow {m j : ℕ} (hj : 2 ≤ j) (h : X ^ m ∣ f - g) : X ^ (m + 1) ∣ f ^ j - g ^ j := by
-    rw [← geom_sum₂_mul, pow_succ']
-    refine mul_dvd_mul (X_dvd_iff.2 ?_) h
-    rw [map_sum]
-    refine Finset.sum_eq_zero fun i _ ↦ ?_
-    rw [map_mul, map_pow, map_pow, hf0, hg0]
-    rcases Nat.eq_zero_or_pos i with rfl | hi
-    · simp [zero_pow (show j - 1 ≠ 0 by omega)]
-    · simp [zero_pow hi.ne']
-  have hdvd (m : ℕ) : X ^ m ∣ f - g := by
-    induction m with
-    | zero => simp
-    | succ m ih =>
-      refine X_pow_dvd_iff.2 fun i hi ↦ ?_
-      rw [map_sub, sub_eq_zero, hf, hg, map_add, map_add,
-        coeff_subst' (.of_constantCoeff_zero' hf0), coeff_subst' (.of_constantCoeff_zero' hg0)]
-      congr 1
-      refine finsum_congr fun j ↦ ?_
-      by_cases hj : j ∈ S \ {0}
-      · have hj2 : 2 ≤ j := by
-          obtain ⟨hjS, hj0⟩ := hj
-          have : j ≠ 1 := fun h ↦ h1 (h ▸ hjS)
-          simp only [Set.mem_singleton_iff] at hj0
-          omega
-        have h := X_pow_dvd_iff.1 (hpow hj2 ih) i hi
-        rw [map_sub, sub_eq_zero] at h
-        rw [h]
-      · simp [-Set.mem_sdiff, hj]
-  ext n
-  have h := X_pow_dvd_iff.1 (hdvd (n + 1)) n n.lt_succ_self
-  rwa [map_sub, sub_eq_zero] at h
-
 /-- If `1 ∈ S`, the equation `f = X + ∑_{k ∈ S, k ≥ 1} fᵏ` has a solution without constant term
 only over the zero ring: comparing the coefficients of `X` gives `1 = 0`. -/
 private theorem subsingleton_of_eq_X_add_subst (h1 : 1 ∈ S) {f : R⟦X⟧}
@@ -398,8 +311,17 @@ theorem eq_sTreeLeafSeries {f : R⟦X⟧} (hf0 : constantCoeff f = 0)
   by_cases h1 : 1 ∈ S
   · have := subsingleton_of_eq_X_add_subst R h1 hf0 hf
     exact Subsingleton.elim _ _
-  · exact eq_of_eq_X_add_subst R h1 hf0 (constantCoeff_sTreeLeafSeries R S) hf
-      (sTreeLeafSeries_eq R h1)
+  · -- Both `f` and the leaf series are right compositional inverses of `X - P_S`.
+    set P : R⟦X⟧ := X - degreeSeries R (S \ {0})
+    have hP : constantCoeff P = 0 := by simp [P]
+    have hP' : IsUnit (coeff 1 P) := by simp [P, coeff_X, h1]
+    have key {g : R⟦X⟧} (hg0 : constantCoeff g = 0)
+        (hg : g = X + (degreeSeries R (S \ {0})).subst g) : g = P.substInvOfIsUnit hP' := by
+      have hg' : HasSubst g := .of_constantCoeff_zero' hg0
+      refine P.eq_substInvOfIsUnit_of_subst_eq_X hP hP' hg' ?_
+      rw [subst_sub hg', subst_X hg', sub_eq_iff_eq_add, ← hg]
+    exact (key hf0 hf).trans
+      (key (constantCoeff_sTreeLeafSeries R S) (sTreeLeafSeries_eq R h1)).symm
 
 end Equation
 

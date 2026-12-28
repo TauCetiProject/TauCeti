@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.Tree.Plane.Lukasiewicz
 public import TauCeti.RingTheory.PowerSeries.Lagrange.Solution
 
+import TauCeti.Combinatorics.Enumerative.CombinatorialClass.Basic
 import TauCeti.Combinatorics.Enumerative.StarsAndBars
 import TauCeti.Combinatorics.Tree.Plane.Enumeration
 import TauCeti.Combinatorics.Tree.Plane.LeafCount
@@ -173,30 +174,6 @@ private def degreeTreesSuccEquiv (D : Set ℕ) (n : ℕ) :
     obtain rfl := (mem_degreeForests.1 hf).1
     rfl
 
-/-- A forest of `k + 1` trees is a tree followed by a forest of `k` trees. -/
-private def degreeForestsSuccEquiv (D : Set ℕ) (k n : ℕ) :
-    degreeForests D (k + 1) n ≃
-      Σ p : Finset.antidiagonal n, degreeTrees D p.val.1 × degreeForests D k p.val.2 where
-  toFun
-    | ⟨[], h⟩ => absurd (nil_mem_degreeForests_iff.1 h).1 k.succ_ne_zero
-    | ⟨t :: f, h⟩ =>
-      have h := cons_mem_degreeForests_succ_iff.1 h
-      ⟨⟨(t.size, PlaneForest.size f), Finset.mem_antidiagonal.2 h.1⟩, ⟨t, h.2.1⟩, ⟨f, h.2.2⟩⟩
-  invFun x := ⟨x.2.1.val :: x.2.2.val, by
-    obtain ⟨⟨⟨i, j⟩, h⟩, ⟨t, ht⟩, ⟨f, hf⟩⟩ := x
-    obtain rfl := (mem_degreeTrees.1 ht).1
-    obtain rfl := (mem_degreeForests.1 hf).2.1
-    exact cons_mem_degreeForests_succ_iff.2 ⟨Finset.mem_antidiagonal.1 h, ht, hf⟩⟩
-  left_inv := by
-    rintro ⟨_ | ⟨t, f⟩, h⟩
-    · simp at h
-    · rfl
-  right_inv := by
-    rintro ⟨⟨⟨i, j⟩, h⟩, ⟨t, ht⟩, ⟨f, hf⟩⟩
-    obtain rfl := (mem_degreeTrees.1 ht).1
-    obtain rfl := (mem_degreeForests.1 hf).2.1
-    rfl
-
 /-! ### The generating functions -/
 
 section Series
@@ -267,16 +244,19 @@ theorem coeff_pow_degreeSeries (D : Set ℕ) (n m : ℕ) :
 of forests of `k` trees with `n` vertices. -/
 theorem coeff_pow_degreeTreeSeries (D : Set ℕ) (k n : ℕ) :
     coeff n (degreeTreeSeries R D ^ k) = Nat.card (degreeForests D k n) := by
-  induction k generalizing n with
-  | zero =>
-    rw [pow_zero, coeff_one, degreeForests_zero_left]
-    split_ifs with h <;> simp [h]
-  | succ k ih =>
-    rw [pow_succ', coeff_mul, Nat.card_congr (degreeForestsSuccEquiv D k n), Nat.card_sigma,
-      Nat.cast_sum]
-    simp only [Nat.card_prod, Nat.cast_mul, ih, coeff_degreeTreeSeries]
-    exact (Finset.sum_coe_sort (Finset.antidiagonal n) fun p ↦
-      (Nat.card (degreeTrees D p.1) : R) * Nat.card (degreeForests D k p.2)).symm
+  -- A forest is a list of trees, and its size is the sum of theirs.
+  have hT : degreeTreeSeries R D =
+      mk fun i ↦ (Nat.card {t : PlaneTree Unit // (∀ d ∈ t.degrees, d ∈ D) ∧ t.size = i} : R) := by
+    ext i
+    rw [coeff_degreeTreeSeries, coeff_mk,
+      Nat.card_congr (Equiv.subtypeEquivRight fun _ ↦ mem_degreeTrees.trans and_comm)]
+  rw [hT, (CombinatorialClass.finite_and_coeff_pow_powerSeriesMk_natCard _ PlaneTree.size
+    (fun i ↦ .of_equiv (degreeTrees D i)
+      (Equiv.subtypeEquivRight fun _ ↦ mem_degreeTrees.trans and_comm)) R k n).2]
+  refine congrArg Nat.cast (Nat.card_congr (Equiv.subtypeEquivRight fun f ↦ ?_))
+  simp only [mem_degreeForests, PlaneForest.size_def, PlaneForest.degrees_eq_flatMap,
+    List.mem_flatMap, forall_exists_index, and_imp]
+  tauto
 
 end Series
 

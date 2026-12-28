@@ -20,7 +20,8 @@ the letters of its word, and the leaves are the letters `0`.
 The trees are counted by two parameters, the number `n` of vertices and the number `m` of leaves;
 the other `n - m` vertices are the internal ones. For `S = {2}` these are the full binary trees.
 There are finitely many of them with `n` vertices. The number of leaves alone does not bound the
-number of vertices: if `1 ∈ S`, every path is a plane `S`-tree with one leaf.
+number of vertices if `1 ∈ S`: every path is a plane `S`-tree with one leaf. If `1 ∉ S`, a plane
+`S`-tree with `m` leaves has fewer than `2 m` vertices.
 
 ## Main definitions
 
@@ -32,6 +33,8 @@ number of vertices: if `1 ∈ S`, every path is a plane `S`-tree with one leaf.
 
 ## Main results
 
+* `TauCeti.PlaneTree.IsSTree.size_lt_two_mul_leafCount`: for `1 ∉ S`, a plane `S`-tree with `m`
+  leaves has fewer than `2 m` vertices.
 * `TauCeti.PlaneTree.finite_sTrees`: there are finitely many unlabelled plane `S`-trees with `n`
   vertices and `m` leaves.
 * `TauCeti.PlaneTree.bijOn_degrees_sTrees`: the depth-first word is a bijection from `sTrees S n m`
@@ -82,6 +85,28 @@ theorem IsSTree.mono {t : PlaneTree α} (h : t.IsSTree S) (hST : S ⊆ T) : t.Is
 /-- It makes no difference whether `0 ∈ S`. -/
 @[simp] theorem isSTree_insert_zero {t : PlaneTree α} : t.IsSTree (insert 0 S) ↔ t.IsSTree S := by
   simp [isSTree_iff]
+
+/-- If `1 ∉ S`, so that no vertex of a plane `S`-tree has exactly one child, the tree has fewer
+than twice as many vertices as leaves. -/
+theorem IsSTree.size_lt_two_mul_leafCount (h1 : 1 ∉ S) {t : PlaneTree α} (ht : t.IsSTree S) :
+    t.size < 2 * t.leafCount := by
+  -- The letters of the word other than `0` are at least `2`, and they add up to `size - 1`.
+  have key : ∀ w : List ℕ, (∀ k ∈ w, k = 0 ∨ k ∈ S) → 2 * w.countP (· ≠ 0) ≤ w.sum := by
+    intro w hw
+    induction w with
+    | nil => simp
+    | cons a w ih =>
+      rw [List.forall_mem_cons] at hw
+      have := ih hw.2
+      have ha1 : a ≠ 1 := fun h ↦ hw.1.elim (by omega) fun ha ↦ h1 (h ▸ ha)
+      rcases Nat.eq_zero_or_pos a with rfl | ha
+      · simpa using this
+      · rw [List.countP_cons_of_pos (by simpa using ha.ne'), List.sum_cons]
+        omega
+  have hsum := t.sum_degrees_add_one
+  have hcount := t.countP_ne_zero_degrees_add_leafCount
+  have hkey := key t.degrees (isSTree_iff.1 ht)
+  omega
 
 /-- The set of unlabelled plane `S`-trees with `n` vertices and `m` leaves. -/
 def sTrees (S : Set ℕ) (n m : ℕ) : Set (PlaneTree Unit) :=
