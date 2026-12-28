@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Map
 
 import TauCeti.Analysis.Normed.Group.ControlledClosure
-import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.RingTheory.Localization.Defs
 import TauCeti.Topology.MetricSpace.Ultra.Completion
 

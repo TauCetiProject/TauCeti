@@ -224,7 +224,7 @@ end ContinuousLinearMap
 
 namespace AddMonoidHom
 
-variable {V W : Type*} [SeminormedAddCommGroup V] [NormedAddCommGroup W] [IsUltrametricDist W]
+variable {V W : Type*} [SeminormedAddCommGroup V] [SeminormedAddCommGroup W] [IsUltrametricDist W]
 
 /-- The error in one approximation step for a cyclic system. If every component `y i` is
 approximately `φ (a i) + ρ (b i)`, then `y` is approximately the image of the vector which has
@@ -343,8 +343,9 @@ multiple of the norm.
 
 For `n > 0` the bounds on `a` and `b` involve the root `w` of the scaling factor `w ^ (n + 1)`, not
 the factor itself. -/
-theorem exists_forall_apply_eq_norm_le_of_cyclic [CompleteSpace V] {n : ℕ} {φ ρ : V →+ W}
-    {μ : V → V} {ν : W →+ W} {T : (Fin (n + 1) → V) →+ (Fin (n + 1) → W)} (hT : Continuous T)
+theorem exists_forall_apply_eq_norm_le_of_cyclic [CompleteSpace V] {W : Type*}
+    [NormedAddCommGroup W] [IsUltrametricDist W] {n : ℕ} {φ ρ : V →+ W} {μ : V → V} {ν : W →+ W}
+    {T : (Fin (n + 1) → V) →+ (Fin (n + 1) → W)} (hT : Continuous T)
     (hT0 : ∀ x, T x 0 = ν (φ (x (Fin.last n))) - ρ (x 0))
     (hTs : ∀ x (i : Fin n), T x i.succ = φ (x i.castSucc) - ρ (x i.succ))
     {w θ D K : ℝ≥0} (hθ : θ < 1) (hφμ : ∀ x, ν (φ (μ x)) = φ x)
