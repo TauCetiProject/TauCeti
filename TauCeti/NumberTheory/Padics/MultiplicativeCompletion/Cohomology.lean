@@ -76,7 +76,7 @@ private theorem classModuleAddEquiv_apply (ι : L →ₐ[K] SeparableClosure K)
       Additive.ofMul ((padicCompletionUnitsEquivAbelianizationProP p K L ι).symm m.toMul) :=
   (rfl)
 
-variable [IsGalois K L] in
+variable [Normal K L] in
 /-- `classModuleAddEquiv` intertwines the action of `G_K ⧸ V` on `V^ab(p)` with the action of
 `Gal(L/K)` on `A(L)`, along `G_K ⧸ V ≃ Gal(L/K)`. -/
 private theorem classModuleAddEquiv_smul (ι : L →ₐ[K] SeparableClosure K)
@@ -100,7 +100,7 @@ end ClassModule
 the class module `V^ab(p)` with `A(L)`, equivariantly along `G_K ⧸ V ≃ Gal(L/K)`. The local-field
 structure of `L` is only used in the proof. -/
 private theorem exists_classModuleAddEquiv (K L : Type) [Field K] [Field L] [Algebra K L]
-    [FiniteDimensional K L] [IsGalois K L] [Algebra ℚ_[p] L] [Module.Finite ℚ_[p] L]
+    [FiniteDimensional K L] [Normal K L] [Algebra ℚ_[p] L] [Module.Finite ℚ_[p] L]
     (ι : L →ₐ[K] SeparableClosure K) :
     ∃ ψ : Additive (abelianizationProP p (AbsoluteGaloisGroup K)
         (galoisSubgroup K L ι).toSubgroup) ≃+ Rep.of (padicCompletionUnitsRepresentation p L K),
@@ -195,7 +195,7 @@ end BaseField
 
 section PadicCompletionUnits
 
-variable (K L : Type) [Field K] [Field L] [Algebra K L] [IsGalois K L]
+variable (K L : Type) [Field K] [Field L] [Algebra K L] [Normal K L]
   [Algebra ℚ_[p] K] [Algebra ℚ_[p] L] [IsScalarTower ℚ_[p] K L] [Module.Finite ℚ_[p] L]
 
 /-- Both statements on a subgroup `S`, through the pair `V ◁ W` with `W` the preimage of `S` in
@@ -211,6 +211,7 @@ private theorem groupCohomology_res_padicCompletionUnits (S : Subgroup (L ≃ₐ
             p ^ padicValNat p (Nat.card S) := by
   have : Module.Finite ℚ_[p] K := .left ℚ_[p] K L
   have : FiniteDimensional K L := .right ℚ_[p] K L
+  have : CharZero K := charZero_of_injective_algebraMap (algebraMap ℚ_[p] K).injective
   let ι : L →ₐ[K] SeparableClosure K := IsSepClosed.lift
   obtain ⟨ψ, hψ⟩ := exists_classModuleAddEquiv p K L ι
   let V := (galoisSubgroup K L ι).toSubgroup
@@ -261,6 +262,7 @@ theorem exists_zmultiples_eq_top_restriction_groupCohomology_two_padicCompletion
             2 u) = ⊤ := by
   have : Module.Finite ℚ_[p] K := .left ℚ_[p] K L
   have : FiniteDimensional K L := .right ℚ_[p] K L
+  have : CharZero K := charZero_of_injective_algebraMap (algebraMap ℚ_[p] K).injective
   let ι : L →ₐ[K] SeparableClosure K := IsSepClosed.lift
   obtain ⟨ψ, hψ⟩ := exists_classModuleAddEquiv p K L ι
   exact exists_restriction_generator p K (galoisSubgroup K L ι).isOpen
@@ -291,6 +293,7 @@ theorem exists_zmultiples_eq_top_groupCohomology_two_padicCompletionUnits :
           p ^ padicValNat p (Nat.card (L ≃ₐ[K] L)) := by
   have : Module.Finite ℚ_[p] K := .left ℚ_[p] K L
   have : FiniteDimensional K L := .right ℚ_[p] K L
+  have : CharZero K := charZero_of_injective_algebraMap (algebraMap ℚ_[p] K).injective
   let ι : L →ₐ[K] SeparableClosure K := IsSepClosed.lift
   obtain ⟨ψ, hψ⟩ := exists_classModuleAddEquiv p K L ι
   let V := (galoisSubgroup K L ι).toSubgroup

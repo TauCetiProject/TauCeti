@@ -64,7 +64,7 @@ variable (p : ℕ) [Fact p.Prime]
 
 section PadicFields
 
-variable {K L : Type} [Field K] [Field L] [Algebra K L] [IsGalois K L]
+variable {K L : Type} [Field K] [Field L] [Algebra K L] [Normal K L]
   [Algebra ℚ_[p] K] [Algebra ℚ_[p] L] [IsScalarTower ℚ_[p] K L] [Module.Finite ℚ_[p] L]
 
 /-- A map from the relation module to `A(L)` which is onto on `H²(G, -)` is bijective on
