@@ -96,15 +96,14 @@ algebras.
 * `TauCeti.evenSpinActionProd_surjective`: the even Clifford action exhausts the paired
   endomorphism algebras of the half-spin summands.
 * `CliffordAlgebra.nonempty_algEquiv_matrix_of_finrank_eq_two_mul`: the matrix-algebra equivalence
-  over a separably closed field.
+  for a nondegenerate form over a separably closed field of characteristic different from two.
 
 ## References
 
 * W. Fulton and J. Harris, *Representation Theory: A First Course* (1991), §20.1, Lemma 20.9 and
-  Proposition 20.15: the
-  Clifford algebra of an even-dimensional space acts on `⋀·W` through the full endomorphism
-  algebra, the dimension count that makes the action an isomorphism, and the product decomposition
-  of the even subalgebra on the two half-spin summands.
+  (20.13): the Clifford algebra of an even-dimensional space acts on `⋀·W` through the full
+  endomorphism algebra, the dimension count that makes the action an isomorphism, and the product
+  decomposition of the even subalgebra on the two half-spin summands.
 * C. Chevalley, *The Algebraic Theory of Spinors* (1954), Chapter II.
 -/
 
@@ -296,10 +295,10 @@ private theorem spinAction_eq_zero_on_of_maps_le
     exact ⟨hM, hN⟩
   simpa using this
 
-/-- **A Clifford element whose action preserves both half-spin summands is even.** Splitting it
-into an even and an odd part, the odd part acts by an operator that both preserves and reverses
-exterior parity, so it acts by zero; in even dimension the Fock action is faithful, so the odd part
-itself vanishes. -/
+/-- **A Clifford element whose action preserves both half-spin summands is even**, when the
+polarization has no remainder. Splitting it into an even and an odd part, the odd part acts by an
+operator that both preserves and reverses exterior parity, so it acts by zero; in even dimension the
+Fock action is faithful, so the odd part itself vanishes. -/
 theorem mem_even_of_map_spinPlus_le_of_map_spinMinus_le (hline : P.line = ⊥)
     {x : CliffordAlgebra Q}
     (hplus : (spinPlus Q P).map (spinAction Q P x) ≤ spinPlus Q P)
@@ -334,7 +333,7 @@ theorem mem_even_of_map_spinPlus_le_of_map_spinMinus_le (hline : P.line = ⊥)
   exact hx₀even
 
 /-- **An endomorphism of the spinor module preserving both half-spin summands is the action of an
-even Clifford element.** -/
+even Clifford element**, when the polarization has no remainder. -/
 theorem exists_mem_even_spinAction_eq (hline : P.line = ⊥)
     (f : Module.End K (ExteriorAlgebra K P.W))
     (hplus : (spinPlus Q P).map f ≤ spinPlus Q P)
@@ -366,9 +365,10 @@ theorem evenSpinActionProd_injective (hline : P.line = ⊥) :
   exact Subtype.ext
     (spinAction_injective P (P.even_finrank_of_line_eq_bot hline) (by simp [hzero]))
 
-/-- **The even subalgebra exhausts the pair of endomorphism algebras.** A pair of endomorphisms of
-the two summands assembles, along the splitting `S = S⁺ ⊕ S⁻`, into a parity-preserving
-endomorphism of `S`, and those are exactly the actions of even Clifford elements. -/
+/-- **The even subalgebra exhausts the pair of endomorphism algebras**, when the polarization has no
+remainder. A pair of endomorphisms of the two summands assembles, along the splitting `S = S⁺ ⊕ S⁻`,
+into a parity-preserving endomorphism of `S`, and those are exactly the actions of even Clifford
+elements. -/
 theorem evenSpinActionProd_surjective (hline : P.line = ⊥) :
     Function.Surjective (evenSpinActionProd Q P hline) := by
   rintro ⟨g₁, g₂⟩
@@ -397,14 +397,16 @@ theorem evenSpinActionProd_surjective (hline : P.line = ⊥) :
   · refine LinearMap.ext fun s => Subtype.ext ?_
     rw [coe_spinMinusAction_apply, hx, hfminus s s.property]
 
-/-- The even Clifford action on `S⁺` is onto its full endomorphism algebra. -/
+/-- When the polarization has no remainder, the even Clifford action on `S⁺` is onto its full
+endomorphism algebra. -/
 theorem spinPlusAction_surjective (hline : P.line = ⊥) :
     Function.Surjective (spinPlusAction Q P hline) := by
   intro g
   obtain ⟨x, hx⟩ := Prod.fst_surjective.comp (evenSpinActionProd_surjective P hline) g
   exact ⟨x, by simpa only [Function.comp_apply, evenSpinActionProd_apply] using hx⟩
 
-/-- The even Clifford action on `S⁻` is onto its full endomorphism algebra. -/
+/-- When the polarization has no remainder, the even Clifford action on `S⁻` is onto its full
+endomorphism algebra. -/
 theorem spinMinusAction_surjective (hline : P.line = ⊥) :
     Function.Surjective (spinMinusAction Q P hline) := by
   intro g
@@ -430,8 +432,8 @@ theorem SpinPolarizationData.evenCliffordEquivProdEnd_apply (hline : P.line = �
   rw [evenCliffordEquivProdEnd]
   exact congrFun (AlgEquiv.coe_ofBijective _ _) x
 
-/-- **The matrix form of the even structure theorem**: in dimension `2 * l`, the even Clifford
-subalgebra is a product of two matrix algebras of size `2 ^ (l - 1)`. -/
+/-- **The matrix form of the even structure theorem**: in dimension `2 * l` with `W ≠ 0`, the even
+Clifford subalgebra is a product of two matrix algebras of size `2 ^ (l - 1)`. -/
 noncomputable def SpinPolarizationData.evenCliffordEquivProdMatrix {l : ℕ}
     (hW : P.W ≠ ⊥) (hV : finrank K V = 2 * l) :
     CliffordAlgebra.even Q ≃ₐ[K]
@@ -480,8 +482,9 @@ universe u v
 variable {F : Type u} [Field F] [NeZero (2 : F)]
   {V : Type v} [AddCommGroup V] [Module F V] [FiniteDimensional F V] {Q : QuadraticForm F V}
 
-/-- **The structure theorem over a separably closed field**: the Clifford algebra of a
-nondegenerate quadratic form on a `2l`-dimensional space is the matrix algebra `M_{2^l}(F)`.
+/-- **The structure theorem over a separably closed field**: in characteristic different from two,
+the Clifford algebra of a nondegenerate quadratic form on a `2l`-dimensional space is the matrix
+algebra `M_{2^l}(F)`.
 
 The isomorphism is not canonical — it is read in a basis of the spinor module of a polarization,
 and neither the polarization nor the basis is unique — so the statement is `Nonempty`. The

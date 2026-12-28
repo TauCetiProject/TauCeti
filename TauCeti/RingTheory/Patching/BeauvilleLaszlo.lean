@@ -7,7 +7,9 @@ module
 
 public import TauCeti.RingTheory.Patching.FiniteProjective.Basic
 public import TauCeti.RingTheory.Patching.Glueable
+public import TauCeti.CategoryTheory.Adjunction.Restrict
 import Mathlib.Algebra.Module.LocalizedModule.Away
+import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
 import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.Tactic.LinearCombination
 
@@ -23,11 +25,11 @@ isomorphism `α : R'_f ⊗[R'] M' ≃ R'_f ⊗[R_f] M₁`. Its module of section
 `R_f ⊗[R] M → M₁` are bijective, and the difference map `M' × M₁ → R'_f ⊗[R_f] M₁` is surjective
 (Stacks, Tag 0BP2). Equivalently, the counit `Can (sections D) ⟶ D` of the adjunction
 `Can ⊣ sections` is an isomorphism. Together with the recovery of glueable modules from their
-canonical data (`TauCeti.ExactSquare.isGlueable_iff_bijective_canUnit`) and the descent of
-morphisms (`TauCeti.ExactSquare.canHomEquiv`), this is the Beauville–Laszlo theorem: extension of
-scalars identifies glueable `R`-modules with patching data over the square. No flatness of
-`R → R'` and no noetherian hypothesis are needed, so it applies to the `f`-adic completion of any
-ring in which `f` is a nonzerodivisor (`IsRegular.glueingPair_adicCompletion`).
+canonical data (`TauCeti.ExactSquare.isGlueable_iff_bijective_canUnit`), this is the
+Beauville–Laszlo theorem: `Can` is an equivalence from glueable `R`-modules to patching data over
+the square, with quasi-inverse the module of sections (`TauCeti.GlueingPair.glueablePatchingEquiv`).
+No flatness of `R → R'` and no noetherian hypothesis are needed, so it applies to the `f`-adic
+completion of any ring in which `f` is a nonzerodivisor (`IsRegular.glueingPair_adicCompletion`).
 
 Some of these statements hold more generally. The second comparison map is bijective, and the
 sections are glueable, for every patching datum over a square `R → R'`, `R_f → R'_f`, glueing
@@ -38,6 +40,15 @@ In particular the hypothesis `TauCeti.UniversalPatching` of Kedlaya–Liu, Lemma
 the square of a glueing pair, and the two corner spectra cover `Spec R`. So the sections of a
 patching datum with finite projective pieces are finite projective over `R`: finite projective
 modules glue along a glueing pair.
+
+## Main definitions
+
+* `TauCeti.PatchingData.glueableCanFunctor`, `TauCeti.PatchingData.glueableSectionsFunctor`: the
+  canonical datum and the sections, as functors between glueable modules and patching data.
+* `TauCeti.PatchingData.glueableCanAdjunction`: the adjunction `Can ⊣ sections` restricted to
+  glueable modules.
+* `TauCeti.GlueingPair.glueablePatchingEquiv`: for a glueing pair, the equivalence between
+  glueable `R`-modules and patching data.
 
 ## Main results
 
@@ -55,6 +66,8 @@ modules glue along a glueing pair.
   glueing pair satisfies the hypotheses of Kedlaya–Liu, Lemma 1.3.9.
 * `TauCeti.GlueingPair.finite_sections`, `TauCeti.GlueingPair.projective_sections`: the sections
   of a patching datum with finite projective pieces are finite projective.
+* `TauCeti.ExactSquare.essImage_sectionsFunctor`: over an exact square `R → R'`, `R_f → L`, the
+  modules isomorphic to the sections of a patching datum are exactly the glueable modules.
 
 ## Implementation notes
 
@@ -320,6 +333,130 @@ projective `R`-module. Together with `TauCeti.GlueingPair.finite_sections` and t
 the comparison maps, this says that finite projective modules glue along a glueing pair. -/
 theorem projective_sections : Module.Projective R D.sections :=
   (h.exactSquare R₂ L).projective_sections h.universalPatching h.coversMaximal D
+
+end GlueingPair
+
+/-! ### Glueable modules and patching data -/
+
+namespace PatchingData
+
+variable (R R' R₂ L f)
+
+/-- The functor from glueable `R`-modules to patching data over the square `R → R'`, `R_f → L`
+that sends a module to its canonical datum `(R' ⊗[R] M, R_f ⊗[R] M, can)`. -/
+-- Exposed: the statements about the restricted adjunction type-check only if this functor unfolds.
+@[expose, simps! obj map]
+def glueableCanFunctor : (glueableModules R' f).FullSubcategory ⥤ PatchingData R R' R₂ L :=
+  (glueableModules R' f).ι ⋙ canFunctor R R' R₂ L
+
+/-- The functor from patching data over the square `R → R'`, `R_f → L` to glueable `R`-modules
+that sends a patching datum to its module of sections, which is glueable by
+`TauCeti.PatchingData.isGlueable_sections`. -/
+-- Exposed: the statements about the restricted adjunction type-check only if this functor unfolds.
+@[expose, simps! obj_obj map_hom]
+def glueableSectionsFunctor : PatchingData R R' R₂ L ⥤ (glueableModules R' f).FullSubcategory :=
+  (glueableModules R' f).lift (sectionsFunctor R R' R₂ L) fun D ↦
+    glueableModules_iff.mpr D.isGlueable_sections
+
+/-- The adjunction `Can ⊣ sections`, restricted to glueable modules. -/
+noncomputable def glueableCanAdjunction :
+    glueableCanFunctor R R' R₂ L f ⊣ glueableSectionsFunctor R R' R₂ L f :=
+  (canAdjunction R R' R₂ L).fullSubcategoryLeft _
+
+variable {R R' R₂ L f}
+
+/-- The unit of the restricted adjunction is `m ↦ (1 ⊗ m, 1 ⊗ m)`. -/
+@[simp]
+theorem glueableCanAdjunction_unit_app_hom (M : (glueableModules R' f).FullSubcategory) :
+    ((glueableCanAdjunction R R' R₂ L f).unit.app M).hom =
+      ModuleCat.ofHom (canUnit R R' R₂ L M.obj) :=
+  (Adjunction.fullSubcategoryLeft_unit_app_hom _ _ M).trans (canAdjunction_unit_app _)
+
+/-- The counit of the restricted adjunction is the comparison morphism of a patching datum. -/
+@[simp]
+theorem glueableCanAdjunction_counit_app (D : PatchingData R R' R₂ L) :
+    (glueableCanAdjunction R R' R₂ L f).counit.app D = D.compareHom :=
+  (Adjunction.fullSubcategoryLeft_counit_app _ _ D).trans (canAdjunction_counit_app D)
+
+end PatchingData
+
+open PatchingData in
+/-- Over an exact square `R → R'`, `R_f → L`, an `R`-module is glueable for `(R → R', f)` exactly
+when it is isomorphic to the module of sections of a patching datum: the sections are always
+glueable, and a glueable module is the module of sections of its canonical datum. -/
+theorem ExactSquare.essImage_sectionsFunctor (h : ExactSquare R R' R₂ L) :
+    (sectionsFunctor R R' R₂ L).essImage = glueableModules R' f := by
+  ext M
+  refine ⟨fun ⟨D, ⟨e⟩⟩ ↦ (glueableModules R' f).prop_of_iso e
+    (glueableModules_iff.mpr D.isGlueable_sections), fun hM ↦ ⟨can R R' R₂ L M, ⟨?_⟩⟩⟩
+  exact (LinearEquiv.ofBijective _
+    ((h.isGlueable_iff_bijective_canUnit R₂ L M).mp (glueableModules_iff.mp hM))).toModuleIso.symm
+
+namespace GlueingPair
+
+open PatchingData
+
+variable (h : GlueingPair R' f) [IsLocalization.Away (algebraMap R R' f) L]
+include h
+
+variable (R₂ L) in
+/-- **The Beauville–Laszlo theorem** (Stacks, Tag 0BP2), as an equivalence of categories. For a
+glueing pair `(R → R', f)`, the canonical datum `M ↦ (R' ⊗[R] M, R_f ⊗[R] M, can)` is an
+equivalence from `R`-modules glueable for `(R → R', f)` to patching data over the square
+`R → R'`, `R_f → R'_f`, with quasi-inverse the module of sections. -/
+-- Exposed: the statements about the unit and counit type-check only if the functors unfold.
+@[expose]
+noncomputable def glueablePatchingEquiv :
+    (glueableModules R' f).FullSubcategory ≌ PatchingData R R' R₂ L :=
+  haveI (M : (glueableModules R' f).FullSubcategory) :
+      IsIso ((glueableCanAdjunction R R' R₂ L f).unit.app M) := by
+    rw [← isIso_iff_of_reflects_iso _ (glueableModules R' f).ι, ObjectProperty.ι_map,
+      glueableCanAdjunction_unit_app_hom]
+    exact (ConcreteCategory.isIso_iff_bijective _).mpr
+      (((h.exactSquare R₂ L).isGlueable_iff_bijective_canUnit R₂ L M.obj).mp
+        (glueableModules_iff.mp M.property))
+  haveI (D : PatchingData R R' R₂ L) :
+      IsIso ((glueableCanAdjunction R R' R₂ L f).counit.app D) := by
+    rw [glueableCanAdjunction_counit_app]
+    exact h.isIso_compareHom D
+  (glueableCanAdjunction R R' R₂ L f).toEquivalence
+
+/-- The equivalence sends a glueable module to its canonical patching datum. -/
+@[simp]
+theorem glueablePatchingEquiv_functor_obj (M : (glueableModules R' f).FullSubcategory) :
+    (h.glueablePatchingEquiv R₂ L).functor.obj M = can R R' R₂ L M.obj :=
+  (rfl)
+
+/-- The equivalence sends a linear map to the morphism of canonical data that it induces. -/
+@[simp]
+theorem glueablePatchingEquiv_functor_map {M N : (glueableModules R' f).FullSubcategory}
+    (g : M ⟶ N) : (h.glueablePatchingEquiv R₂ L).functor.map g = canMap R' R₂ L g.hom.hom :=
+  (rfl)
+
+/-- The quasi-inverse sends a patching datum to its module of sections. -/
+@[simp]
+theorem glueablePatchingEquiv_inverse_obj_obj (D : PatchingData R R' R₂ L) :
+    ((h.glueablePatchingEquiv R₂ L).inverse.obj D).obj = ModuleCat.of R D.sections :=
+  (rfl)
+
+/-- The quasi-inverse sends a morphism of patching data to the induced map of sections. -/
+@[simp]
+theorem glueablePatchingEquiv_inverse_map_hom {D E : PatchingData R R' R₂ L} (g : D ⟶ E) :
+    ((h.glueablePatchingEquiv R₂ L).inverse.map g).hom = ModuleCat.ofHom (sectionsMap g) :=
+  (rfl)
+
+/-- The unit of the equivalence is `m ↦ (1 ⊗ m, 1 ⊗ m)`. -/
+@[simp]
+theorem glueablePatchingEquiv_unitIso_hom_app_hom (M : (glueableModules R' f).FullSubcategory) :
+    ((h.glueablePatchingEquiv R₂ L).unitIso.hom.app M).hom =
+      ModuleCat.ofHom (canUnit R R' R₂ L M.obj) :=
+  glueableCanAdjunction_unit_app_hom M
+
+/-- The counit of the equivalence is the comparison morphism of a patching datum. -/
+@[simp]
+theorem glueablePatchingEquiv_counitIso_hom_app (D : PatchingData R R' R₂ L) :
+    (h.glueablePatchingEquiv R₂ L).counitIso.hom.app D = D.compareHom :=
+  glueableCanAdjunction_counit_app D
 
 end GlueingPair
 

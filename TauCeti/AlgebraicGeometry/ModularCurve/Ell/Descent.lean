@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Sites.Grothendieck
 public import TauCeti.AlgebraicGeometry.ModularCurve.Ell
 public import TauCeti.AlgebraicGeometry.Morphisms.FpqcCover
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Descent
@@ -30,6 +31,10 @@ Descent data are used in this form because they are immediate for a rigid moduli
 structure on `V`, two arrows `X ⟶ V` with the same composite to `M` are related if they pull it back
 to the same structure on `X`, and rigidity gives the uniqueness.
 
+Coverings of bases can be refined locally, for every Grothendieck topology on schemes: a condition
+on the arrows to `X` which holds locally over the members of a covering of the base of `X` holds
+over a single covering (`TauCeti.AlgebraicGeometry.EllObj.exists_mem_of_forall_exists`).
+
 ## References
 
 * N. M. Katz and B. Mazur, *Arithmetic Moduli of Elliptic Curves*, Annals of Mathematics Studies
@@ -46,6 +51,30 @@ universe u
 namespace TauCeti.AlgebraicGeometry.EllObj
 
 variable {B : Scheme.{u}} {X Y Z V : EllObj B}
+
+/-! ### Coverings of the base -/
+
+/-- **Coverings can be refined locally.** Let `J` be a Grothendieck topology on schemes and `p` a
+condition on the arrows of `Ell/B` to `X = (E/S)`. If, for every arrow `f : Y ⟶ X` over a member of
+a covering of `S`, the arrows `g ≫ f` satisfy `p` for all `g` over the members of a covering of the
+base of `Y`, then `p` holds for all arrows over the members of a single covering of `S`. -/
+theorem exists_mem_of_forall_exists {J : GrothendieckTopology Scheme.{u}}
+    {p : ∀ ⦃Y : EllObj B⦄, (Y ⟶ X) → Prop} {R : Sieve X.base} (hR : R ∈ J X.base)
+    (h : ∀ ⦃Y : EllObj B⦄ (f : Y ⟶ X), R f.base → ∃ R' ∈ J Y.base,
+      ∀ ⦃Z : EllObj B⦄ (g : Z ⟶ Y), R' g.base → p (g ≫ f)) :
+    ∃ R' ∈ J X.base, ∀ ⦃Y : EllObj B⦄ (f : Y ⟶ X), R' f.base → p f := by
+  choose R' hR' hp using fun T (k : T ⟶ X.base) (hk : R k) ↦
+    h (X.baseChangeFunctorHom (Over.mk k)) (by rwa [baseChangeFunctorHom_base])
+  refine ⟨Sieve.bind R fun T k hk ↦ R' T k hk, GrothendieckTopology.bind_covering _ hR
+    fun T k hk ↦ hR' T k hk, fun Y f hf ↦ ?_⟩
+  obtain ⟨T, g, k, hk, hg, hgk⟩ := hf
+  -- the base of the base change of `X` along `k` is `T` by definition
+  let g' : Y.base ⟶ (X.baseChangeFunctor.obj (Over.mk k)).base := g
+  have hg' : g' ≫ (X.baseChangeFunctorHom (Over.mk k)).base = f.base := by
+    rw [baseChangeFunctorHom_base]
+    exact hgk
+  rw [← Hom.lift_comp (X.baseChangeFunctorHom (Over.mk k)) f g' hg']
+  exact hp T k hk _ (by rw [Hom.lift_base]; exact hg)
 
 /-! ### Descent of arrows -/
 

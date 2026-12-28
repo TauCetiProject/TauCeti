@@ -198,6 +198,13 @@ theorem apply_lie_cyclic (hΦ : Φ.lieInvariant L) (hΦs : Φ.IsSymm) (a b c : L
     Φ ⁅b, c⁆ a = Φ ⁅a, b⁆ c := by
   rw [hΦ, ← lie_skew a b, map_neg, LinearMap.neg_apply, hΦs.eq]
 
+/-- For an invariant form `Φ`, if `⁅h, x⁆ = c • v` then `Φ h ⁅x, y⁆ = c * Φ v y` for every
+`y`. -/
+theorem apply_lie_of_lie_eq_smul (hΦ : Φ.lieInvariant L) {h x v : L} {c : R}
+    (hx : ⁅h, x⁆ = c • v) (y : L) : Φ h ⁅x, y⁆ = c * Φ v y := by
+  rw [← neg_eq_iff_eq_neg.2 (hΦ x h y), ← lie_skew x h, hx]
+  simp [smul_eq_mul]
+
 /-- For an invariant form on a Lie algebra and commuting `p` and `X`, the form
 `(A, C) ↦ Φ ⁅A, p⁆ ⁅C, X⁆` is symmetric. No symmetry of `Φ` is needed. -/
 theorem apply_lie_lie_comm (hΦ : Φ.lieInvariant L) {p X : L} (hXp : ⁅X, p⁆ = 0) (A C : L) :

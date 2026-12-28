@@ -13,6 +13,7 @@ public import Mathlib.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.Calculus.ContDiff.Differentiable
 import TauCeti.Topology.ContinuousMap.Ascoli
 import TauCeti.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Topology.Compactness.Compact
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 import TauCeti.Topology.UniformSpace.UniformConvergence.Bounded
 
@@ -28,6 +29,11 @@ boundary of a closed convex set `s`, for maps on `s ∩ Ω` with `Ω` open whose
 `s` are bounded on compact subsets of `s ∩ Ω`
 (`TauCeti.equicontinuousOn_inter_of_forall_isCompact_norm_fderivWithin_le`), the form needed for
 estimates up to the boundary of a half-space.
+
+For maps `uₙ` into a compact subset `K` of a topological space, such as a manifold, the derivatives
+are those of `e ∘ uₙ` for a continuous injection `e` of `K` into a normed space. Bounds on them give
+a subsequence converging locally uniformly through `e`, with a limit in `K`
+(`IsCompact.exists_strictMono_tendstoLocallyUniformlyOn_comp_of_norm_fderiv_le`).
 
 Applied to the derivatives themselves, Arzelà–Ascoli gives convergence in `C¹`
 (`TauCeti.exists_strictMono_tendstoLocallyUniformlyOn_fderiv`): if `uₙ → v` pointwise on an open
@@ -172,6 +178,29 @@ theorem equicontinuousOn_of_forall_isCompact_norm_fderiv_le
     EquicontinuousOn u Ω := by
   simpa using equicontinuousOn_inter_of_forall_isCompact_norm_fderivWithin_le convex_univ
     isClosed_univ hΩ (by simpa using hu) (by simpa [fderivWithin_univ] using hb)
+
+/-- **Arzelà–Ascoli for maps into a compact set, read through an injection.** Let `uₙ` map an open
+subset `Ω` of a finite-dimensional space into a compact set `K` of a topological space `M`, and let
+`e : M → F` be a map into a normed space, continuous and injective on `K`, such as an embedding of a
+manifold. If the maps `e ∘ uₙ` are differentiable on `Ω`, with derivatives uniformly bounded on
+every compact subset of `Ω`, then a subsequence converges, locally uniformly on `Ω` after applying
+`e` and pointwise in `M`, to a map `v` continuous on `Ω` with values in `K`. -/
+theorem _root_.IsCompact.exists_strictMono_tendstoLocallyUniformlyOn_comp_of_norm_fderiv_le
+    {M : Type*} [TopologicalSpace M] {K : Set M} (hK : IsCompact K) {e : M → F}
+    (he : ContinuousOn e K) (he_inj : InjOn e K) (hΩ : IsOpen Ω) {u : ℕ → E → M}
+    (hu : ∀ n, DifferentiableOn ℝ (e ∘ u n) Ω) (huK : ∀ n, MapsTo (u n) Ω K)
+    (hb : ∀ C, IsCompact C → C ⊆ Ω → ∃ B, ∀ n, ∀ x ∈ C, ‖fderiv ℝ (e ∘ u n) x‖ ≤ B) :
+    ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ v : E → M, ContinuousOn v Ω ∧ MapsTo v Ω K ∧
+      TendstoLocallyUniformlyOn (fun n ↦ e ∘ u (φ n)) (e ∘ v) atTop Ω ∧
+      ∀ x ∈ Ω, Tendsto (fun n ↦ u (φ n) x) atTop (𝓝 (v x)) := by
+  -- Arzelà–Ascoli for the maps `e ∘ uₙ`, with values in the compact set `e(K)`.
+  obtain ⟨φ, hφ, G, hGc, hconvG⟩ := exists_strictMono_tendstoLocallyUniformlyOn_of_equicontinuousOn
+    hΩ (equicontinuousOn_of_forall_isCompact_norm_fderiv_le hΩ hu hb)
+    fun x hx ↦ ⟨e '' K, hK.image_of_continuousOn he, fun n ↦ mem_image_of_mem e (huK n hx)⟩
+  -- The limit is read back in `K` through `e`.
+  obtain ⟨v, hv, hvK, hev, hpt⟩ := hK.exists_tendsto_of_tendsto_comp he he_inj
+    (fun x hx ↦ .of_forall fun n ↦ huK (φ n) hx) hGc fun x hx ↦ hconvG.tendsto_at hx
+  exact ⟨φ, hφ, v, hv, hvK, hconvG.congr_right hev.symm, hpt⟩
 
 /-- **Arzelà–Ascoli in `C¹`.** Let `uₙ` be differentiable on an open subset `Ω` of a
 finite-dimensional space, with values in a finite-dimensional space, and converge pointwise on

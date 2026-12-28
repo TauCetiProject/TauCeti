@@ -634,6 +634,17 @@ theorem Finsupp.exists_linearCombination_mapRange_algebraMap_eq {α R A M : Type
   obtain ⟨θ, rfl⟩ := mem_span_range_iff_exists_finsupp.mp hx
   exact ⟨θ, by rw [linearCombination_mapRange_algebraMap, linearCombination_apply]⟩
 
+/-- If a multiple of a vector in an `A`-linearly independent family lies in the `R`-span of
+the family, its coefficient comes from `R`. -/
+theorem LinearIndependent.exists_algebraMap_eq_of_smul_mem_span {ι R A M : Type*}
+    [CommSemiring R] [Semiring A] [Algebra R A] [AddCommMonoid M] [Module A M] [Module R M]
+    [IsScalarTower R A M] {v : ι → M} (hv : LinearIndependent A v) {i : ι} {c : A}
+    (h : c • v i ∈ Submodule.span R (Set.range v)) : ∃ r : R, c = algebraMap R A r := by
+  obtain ⟨f, hf⟩ := Finsupp.exists_linearCombination_mapRange_algebraMap_eq (A := A) h
+  refine ⟨f i, ?_⟩
+  have heq := hv (hf.trans (by simp : _ = Finsupp.linearCombination A v (Finsupp.single i c)))
+  simpa using (DFunLike.congr_fun heq i).symm
+
 /-- A linear combination is additive in the family of vectors. -/
 theorem Finsupp.linearCombination_add {ι R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
     (v w : ι → M) :

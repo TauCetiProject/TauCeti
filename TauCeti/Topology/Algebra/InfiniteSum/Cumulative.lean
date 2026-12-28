@@ -30,6 +30,8 @@ jumps assumes that `𝓝[<] t` is nontrivial.
 ## Main results
 
 * `Summable.tsum_Iic_sub_tsum_Iic`: the increment over `(a, b]` is `∑' s : Ioc a b, φ s`.
+* `TauCeti.monotone_tsum_Iic`: a cumulative sum is monotone if `φ t ≥ 0` for every `t` which is not
+  a least element.
 * `Summable.tendsto_tsum_Iic_nhdsGT`, `Summable.tendsto_tsum_Iic_nhdsLT`: a cumulative sum is
   right-continuous, and its limit from the left at `t` is `∑' s : Iio t, φ s`. So it is càdlàg
   (`TauCeti.isCadlag_tsum_Iic`), and its jump at `t` is `φ t` when `𝓝[<] t` is nontrivial
@@ -75,6 +77,17 @@ theorem Multipliable.tprod_Iio_mul_eq_tprod_Iic {ι M : Type*} [PartialOrder ι]
     (∏' s : Iio t, φ s) * φ t = ∏' s : Iic t, φ s := by
   rw [← Iio_union_right, h.tprod_union_of_disjoint (by simp)
     ((Set.finite_singleton t).multipliable φ), tprod_singleton t φ]
+
+/-- The cumulative product of a family which is multipliable on every `Iic t` is monotone if its
+factors are at least one, except possibly at a least element. -/
+@[to_additive /-- The cumulative sum of a family which is summable on every `Iic t` is monotone if
+its terms are nonnegative, except possibly at a least element. -/]
+theorem TauCeti.monotone_tprod_Iic {ι M : Type*} [Preorder ι] [CommMonoid M] [Preorder M]
+    [IsOrderedMonoid M] [TopologicalSpace M] [OrderClosedTopology M] {φ : ι → M}
+    (hφ : ∀ t : ι, Multipliable fun s : Iic t ↦ φ s) (h : ∀ t, ¬IsBot t → 1 ≤ φ t) :
+    Monotone fun t : ι ↦ ∏' s : Iic t, φ s := fun s t hst ↦
+  (hφ s).tprod_le_tprod_of_inj (inclusion (Iic_subset_Iic.2 hst)) (inclusion_injective _)
+    (fun r hr ↦ h r fun hbot ↦ hr ⟨⟨r, hbot s⟩, rfl⟩) (fun _ ↦ le_rfl) (hφ t)
 
 variable {ι M : Type*} [LinearOrder ι] {φ : ι → M} {a b : ι}
 

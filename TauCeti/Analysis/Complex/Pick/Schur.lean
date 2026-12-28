@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Complex.Conformal.SchwarzPick.Basic
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.Complex.RemovableSingularity
 import Mathlib.Analysis.Complex.Schwarz
+import TauCeti.Analysis.Complex.AbsMax
 import TauCeti.Analysis.Complex.Conformal.Moebius
 import TauCeti.Analysis.Complex.Conformal.SchwarzPick.Derivative
 import TauCeti.Analysis.Complex.Taylor.CauchyEstimate
@@ -105,16 +106,10 @@ theorem IsSchurFunction.norm_iteratedDeriv_zero_le_factorial {f : ℂ → ℂ}
 unit disc into itself, by the maximum-modulus principle. -/
 theorem IsSchurFunction.mapsTo_ball_of_norm_apply_zero_lt_one {f : ℂ → ℂ}
     (hf : IsSchurFunction f) (h₀ : ‖f 0‖ < 1) :
-    MapsTo f (ball 0 1) (ball 0 1) := by
-  intro z hz
-  refine mem_ball_zero_iff.mpr (lt_of_le_of_ne (hf.norm_apply_le_one hz) ?_)
-  intro heq
-  have hmax : IsMaxOn (norm ∘ f) (ball 0 1) z := by
-    refine isMaxOn_iff.mpr fun w hw ↦ ?_
-    simpa only [Function.comp_apply, heq] using hf.norm_apply_le_one hw
-  have hconst := Complex.eq_const_of_exists_max hf.differentiableOn hz hmax
-  have hzero : f 0 = f z := hconst (mem_ball_self zero_lt_one)
-  exact h₀.ne (hzero ▸ heq)
+    MapsTo f (ball 0 1) (ball 0 1) :=
+  Complex.mapsTo_ball_of_forall_norm_le (convex_ball 0 1).isPreconnected isOpen_ball
+    hf.differentiableOn (fun _ hz ↦ hf.norm_apply_le_one hz) (mem_ball_self one_pos)
+    (mem_ball_zero_iff.mpr h₀)
 
 /-- The divided difference at zero of a Schur function vanishing at zero is a Schur function. -/
 theorem IsSchurFunction.dslope_zero {f : ℂ → ℂ} (hf : IsSchurFunction f) (h₀ : f 0 = 0) :

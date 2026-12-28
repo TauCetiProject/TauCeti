@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.PoleRelation
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.FromSections
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.FromSections.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Equation
 import TauCeti.AlgebraicGeometry.Scheme.Opens
 

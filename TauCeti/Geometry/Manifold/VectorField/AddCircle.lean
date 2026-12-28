@@ -48,6 +48,8 @@ the time-`(p⁻¹ * q) t` translation of `AddCircle q`.
   `n`, including analytic.
 * `AddCircle.contMDiff_totalSpaceMk_tangentSpaceProdEquiv_symm_one_zero`: on a product
   `AddCircle p × N`, the circle direction `(∂_t, 0)` is a `C^n` vector field.
+* `AddCircle.contMDiff_totalSpaceMk_of_forall_eq_one_zero`: the same for a vector field given to
+  have the value `(1, 0)` at every point.
 * `AddCircle.isCompleteVectorField_timeVectorField`, `AddCircle.globalFlow_timeVectorField`:
   `∂_t` is complete, and its flow is the translation flow.
 * `AddCircle.diffeomorphAddCircle_translationFlow`: the rescalings intertwine the translation
@@ -125,6 +127,19 @@ theorem contMDiff_totalSpaceMk_tangentSpaceProdEquiv_symm_one_zero {n : ℕ∞ω
       congrArg (Bundle.TotalSpace.mk q)
         ((TauCeti.Manifold.tangentSpaceProdEquiv q).symm_apply_eq.2 <| by
           rw [TauCeti.Manifold.tangentSpaceProdEquiv_prodVectorField, timeVectorField_apply])
+
+/-- On a product `AddCircle p × N`, a vector field `T` whose value at every point is the circle
+direction `(1, 0)` is `C^n` for every `n`, including analytic. -/
+theorem contMDiff_totalSpaceMk_of_forall_eq_one_zero {n : ℕ∞ω} {F G N : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace G] {J : ModelWithCorners ℝ F G}
+    [TopologicalSpace N] [ChartedSpace G N] [IsManifold J 1 N]
+    {T : ∀ q : AddCircle p × N, TangentSpace (𝓘(ℝ).prod J) q}
+    (hT : ∀ q, T q = ((1 : ℝ), (0 : F))) :
+    ContMDiff (𝓘(ℝ).prod J) (𝓘(ℝ).prod J).tangent n fun q ↦
+      (⟨q, T q⟩ : TangentBundle (𝓘(ℝ).prod J) (AddCircle p × N)) :=
+  (contMDiff_totalSpaceMk_tangentSpaceProdEquiv_symm_one_zero p).congr fun q ↦
+    congrArg (Bundle.TotalSpace.mk q)
+      ((hT q).trans (TauCeti.Manifold.tangentSpaceProdEquiv_symm_apply q _).symm)
 
 /-- The unit vector field `∂_t` of the circle is complete. -/
 theorem isCompleteVectorField_timeVectorField : TauCeti.IsCompleteVectorField (timeVectorField p) :=

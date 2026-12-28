@@ -12,7 +12,7 @@ public import TauCeti.Algebra.Homology.Monoidal.Homology.Kunneth.Basic
 public import TauCeti.Algebra.Homology.Semisimple
 public import TauCeti.Algebra.Homology.Monoidal.Homology.Kunneth.Sequence.Cochain
 public import TauCeti.Algebra.Homology.PrincipalIdealRing
-import TauCeti.Algebra.Homology.ModuleCat.Tensor
+import TauCeti.Algebra.Homology.ModuleCat.Tensor.Basic
 
 /-!
 # The Künneth theorem for Morse homology with local coefficients

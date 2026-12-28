@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Pi
 public import Mathlib.LinearAlgebra.BilinearMap
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
+import Mathlib.Algebra.BigOperators.Pi
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Module.BigOperators
 import Mathlib.Tactic.Ring
@@ -19,6 +21,9 @@ A bilinear map evaluated on two finite linear combinations `∑ k ∈ s, c k •
 `∑ l ∈ t, d l • ψ l` expands as the double sum `∑ k ∈ s, ∑ l ∈ t, c k • d l • B (φ k) (ψ l)`.
 This is the expansion along arbitrary families of vectors, rather than along a basis as in
 Mathlib's `LinearMap.sum_repr_mul_repr_mul`.
+
+On finite products, `LinearMap.apply_eq_sum_single_of_ne` recovers a bilinear map from its
+diagonal blocks when distinct coordinates pair to zero.
 
 When multiplication by two is injective on `P`, if the symmetrized values
 `B (φ k) (ψ l) + B (φ l) (ψ k)` are `(c k + c l) • p`, then `B` sends the convex combinations of
@@ -75,5 +80,18 @@ theorem apply_sum_smul_sum_smul_of_add_eq (B : M →ₗ[R] N →ₗ[R] P) (h2 : 
     _ = (2 : R) • ((∑ k ∈ s, ρ k * c k) • p) := by
         rw [smul_smul, ← hS, Finset.sum_smul]
         exact Finset.sum_congr rfl fun k _ ↦ by rw [Finset.sum_smul]
+
+/-- A bilinear map on finite products that pairs distinct coordinates to zero is the sum
+of its diagonal blocks. -/
+theorem apply_eq_sum_single_of_ne [Fintype ι] [DecidableEq ι] {U V : ι → Type*}
+    [∀ i, AddCommMonoid (U i)] [∀ i, Module R (U i)]
+    [∀ i, AddCommMonoid (V i)] [∀ i, Module R (V i)]
+    (B : (∀ i, U i) →ₗ[R] (∀ i, V i) →ₗ[R] P)
+    (h : ∀ i j, i ≠ j → ∀ x y, B (Pi.single i x) (Pi.single j y) = 0)
+    (x : ∀ i, U i) (y : ∀ i, V i) :
+    B x y = ∑ i, B (Pi.single i (x i)) (Pi.single i (y i)) := by
+  conv_lhs => rw [← Finset.univ_sum_single x, ← Finset.univ_sum_single y]
+  simp only [map_sum, LinearMap.sum_apply]
+  exact Finset.sum_congr rfl fun i _ ↦ Fintype.sum_eq_single i fun j hji ↦ h j i hji _ _
 
 end LinearMap

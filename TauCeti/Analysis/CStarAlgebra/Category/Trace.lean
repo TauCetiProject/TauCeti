@@ -48,7 +48,10 @@ identity of `X` and using two standard solutions for `X`.
 * `CategoryTheory.ExactPairing.IsStandard.trace_comp_comm`: the trace property for arrows between
   two objects;
 * `CategoryTheory.ExactPairing.IsStandard.trace_tensor_tensorHom`: multiplicativity on tensor
-  products.
+  products;
+* `CategoryTheory.ExactPairing.IsStandard.intrinsicDimension_tensor`: over a tensor unit with
+  scalar endomorphisms, intrinsic dimension is multiplicative on tensor products of objects with
+  standard solutions.
 
 ## References
 
@@ -185,6 +188,25 @@ theorem trace_tensor_eq_partialEvaluationClosure (a : End (X ⊗ Z)) :
 @[simp] theorem trace_tensor_tensorHom (a : End X) (b : End Z) :
     (hP.tensor hQ).trace hC (End.of (a.asHom ⊗ₘ b.asHom)) = hP.trace hC a * hQ.trace hC b := by
   simp only [trace_apply_eq_coevaluationFunctional, coevaluationFunctional_tensor_tensorHom]
+
+include hP hQ in
+/-- Over a tensor unit with scalar endomorphisms, the intrinsic dimension of a tensor product of
+objects with standard solutions of the conjugate equations is the product of their intrinsic
+dimensions. -/
+theorem intrinsicDimension_tensor (hC : Function.Surjective (algebraMap ℂ (End (𝟙_ C)))) :
+    intrinsicDimension (X ⊗ Z) = intrinsicDimension X * intrinsicDimension Z := by
+  by_cases h0 : Limits.IsZero (𝟙_ C)
+  · -- Over a zero unit, every coevaluation is zero, and so is every intrinsic dimension.
+    simp [(hP.tensor hQ).intrinsicDimension_eq_norm_coevaluation_sq,
+      hP.intrinsicDimension_eq_norm_coevaluation_sq, h0.norm_hom_left]
+  · -- Otherwise, evaluate the canonical trace of the tensor product at the identity.
+    have hC' := End.bijective_algebraMap_iff.2 ⟨hC, h0⟩
+    have hone : End.of ((1 : End X).asHom ⊗ₘ (1 : End Z).asHom) = 1 := by
+      ext
+      simp
+    have key := hP.trace_tensor_tensorHom hQ hC' 1 1
+    simp only [hone, trace_one_eq_intrinsicDimension] at key
+    exact_mod_cast key
 
 end IsStandard
 
