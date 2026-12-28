@@ -63,6 +63,8 @@ it vanishes on the level set, and then it lies in the ideal
 
 * `TauCeti.CurrentAlgebra.eval_drinfeldSokolovEquiv`: the value of a class at a connection in the
   level set is the value of the corresponding function at the Drinfeld–Sokolov coordinates.
+* `TauCeti.CurrentAlgebra.evalConnection_normalForm_of_mem_normalizer`: invariant functions have the
+  same value at a connection in the level set and at its normal form.
 * `TauCeti.CurrentAlgebra.drinfeldSokolovOperPoisson_restrictSlice`,
   `TauCeti.CurrentAlgebra.eq_drinfeldSokolovOperPoisson`: the bracket of the restrictions of
   invariant functions is the restriction of their bracket, and this characterizes the
@@ -251,7 +253,9 @@ variable {ι ν K 𝔤 : Type*} [Field K] [CharZero K] [LieRing 𝔤] [LieAlgebr
 
 variable (b) in
 include hκ hκb in
-private theorem mem_levelSet_iff_sub_mem_layer_zero {A₀ A : currentAlgebra K 𝔤} :
+/-- **The Drinfeld–Sokolov level set in terms of weights**: `d + A dt` lies in the level set through
+`d + A₀ dt` exactly when `A - A₀` has nonnegative weight for the principal grading. -/
+theorem mem_levelSet_iff_sub_mem_layer_zero {A₀ A : currentAlgebra K 𝔤} :
     A ∈ levelSet κ (positiveNilradical H b) A₀ ↔
       A - A₀ ∈ ((LieFiltration.ofEigenspaceAd K
         ((twoWeylVector (rootSystem H).flip b.flip : H) : 𝔤)).layer 0).baseChange K⸨X⸩ := by
@@ -296,6 +300,21 @@ theorem extendSlice_mem_normalizer (u : LaurentCoordinateAlgebra ν K) :
         t.f_mem_ofEigenspaceAd_layer_neg_two _ hix).2 hiA
   simpa only [AlgHom.id_apply, TrivSqZeroExt.algebraMap_eq_inl] using key (AlgHom.id K _)
 
+/-- **Invariant functions and normal forms**: at a connection in the level set, a function in the
+normalizer of the ideal of the level set has the same value as at the Drinfeld–Sokolov normal form
+of the connection. -/
+theorem evalConnection_normalForm_of_mem_normalizer {g : LaurentCoordinateAlgebra ι K}
+    (hg : g ∈ (affinePoisson c hκ hκs).normalizer
+      (levelIdeal c κ (positiveNilradical H b) (1 ⊗ₜ f))) {A : currentAlgebra K 𝔤}
+    (hA : A ∈ levelSet κ (positiveNilradical H b) (1 ⊗ₜ f)) :
+    evalConnection c κ (t.normalForm (relativeLaurentSeriesDerivation K K) A) g =
+      evalConnection c κ A g := by
+  rw [t.normalForm_def, ← vectorFieldDerivation_one]
+  exact evalConnection_expGauge_of_mem_normalizer c hκ hκs
+    (isCoisotropic_levelIdeal_positiveNilradical b c hκ hκs t.f_mem_ofEigenspaceAd_layer_neg_two)
+    hg hA (LieSubalgebra.mem_baseChange_iff.2
+      (normalFormGauge_mem_positiveNilradical b t (relativeLaurentSeriesDerivation K K) A))
+
 include t hκb in
 /-- **Invariant functions are determined by their restriction to the slice**: a function in the
 normalizer of the ideal of the level set vanishes on the slice exactly when it lies in the ideal. -/
@@ -307,12 +326,9 @@ theorem restrictSlice_eq_zero_iff {g : LaurentCoordinateAlgebra ι K}
   refine ⟨fun h ↦ ?_, fun h ↦ ext_of_forall_eval_eq fun q hq ↦ ?_⟩
   · refine (mem_levelIdeal_iff_forall_evalConnection_eq_zero c hκb).2 fun A hA ↦ ?_
     have hA' := (mem_levelSet_iff_sub_mem_layer_zero b hκ hκb).1 hA
-    have hx := normalFormGauge_mem_positiveNilradical b t (relativeLaurentSeriesDerivation K K) A
     -- The value at `A` is the value at the normal form of `A`, which lies in the slice.
-    rw [← evalConnection_expGauge_of_mem_normalizer c hκ hκs
-      (isCoisotropic_levelIdeal_positiveNilradical b c hκ hκs t.f_mem_ofEigenspaceAd_layer_neg_two)
-      hg hA (LieSubalgebra.mem_baseChange_iff.2 hx), vectorFieldDerivation_one,
-      ← t.normalForm_def, ← t.sliceConnection_normalFormCoordinates _ p hA',
+    rw [← evalConnection_normalForm_of_mem_normalizer c hκ hκs t hg hA,
+      ← t.sliceConnection_normalFormCoordinates _ p hA',
       ← eval_restrictSlice c κ f _ _ (exists_isPoleBound _), h, map_zero]
   · rw [eval_restrictSlice, map_zero]
     exact evalConnection_eq_zero_of_mem_levelIdeal c

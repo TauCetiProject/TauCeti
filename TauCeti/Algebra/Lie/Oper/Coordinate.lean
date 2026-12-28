@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Lie.Derivation.Gauge.Coordinate
 public import TauCeti.Algebra.Lie.Oper.Slice
 public import TauCeti.RingTheory.LaurentSeries.Substitution.Schwarzian
 
@@ -42,7 +43,7 @@ power series `u X + ⋯` with `u` a unit of `R`, on the elements `q ∈ R((X)) �
 (`IsSl2Triple.operCoordChangeHom`). The action is natural in `R` and preserves the elements `q`
 without a pole. It is the action by pullback of connections: the pullback of `d/dX + f + q` along
 `φ`, rescaled by `(φ')^ρ`, has the normal form `d/dX + f + q^φ`
-(`IsSl2Triple.normalForm_connectionPullback_eq_one_tmul_f_add_operCoordChange`). To first order,
+(`IsSl2Triple.normalForm_connectionCoordChange_eq_one_tmul_f_add_operCoordChange`). To first order,
 along the vector field `a ∂_X`, the action is
 
 `δ_a q = a q' + a' (q + [ρ, q]) - (1/2) a''' e`
@@ -52,7 +53,7 @@ along the vector field `a ∂_X`, the action is
 For `𝔤 = 𝔰𝔩₂` the centralizer of `e` is spanned by `e`, and these are the formulas of
 `TauCeti.ProjectiveGeneralLinear.operCoordChange` and
 `TauCeti.ProjectiveGeneralLinear.operLieDeriv`. The file concerns canonical representatives in the
-Lie algebra. It uses the formula for the pullback of connections in `TauCeti.connectionPullback`,
+Lie algebra. It uses the formula for the pullback of connections in `TauCeti.connectionCoordChange`,
 and does not derive the factor `(φ')^ρ` from an algebraic group.
 
 ## Main definitions
@@ -69,8 +70,10 @@ and does not derive the factor `(φ')^ρ` from an algebraic group.
 * `IsSl2Triple.map_operCoordChange`: naturality in `R`.
 * `IsSl2Triple.operCoordChange_mem_image_iff`: changes of coordinate preserve the representatives
   without a pole.
-* `IsSl2Triple.normalForm_connectionPullback_eq_one_tmul_f_add_operCoordChange` and
-  `IsSl2Triple.exists_expGauge_expGauge_connectionPullback_eq_one_tmul_f_add_operCoordChange`:
+* `IsSl2Triple.normalForm_connectionCoordChange`: the normal form of the pullback of a connection
+  depends only on the normal form of the connection.
+* `IsSl2Triple.normalForm_connectionCoordChange_eq_one_tmul_f_add_operCoordChange` and
+  `IsSl2Triple.exists_expGauge_expGauge_connectionCoordChange_eq_one_tmul_f_add_operCoordChange`:
   comparison with the pullback of connections.
 * `IsSl2Triple.operCoordChange_infinitesimal_apply`: `q ↦ q + ε δ_a q` is the change of coordinate
   along `X + ε a`, `ε² = 0`.
@@ -115,10 +118,9 @@ private theorem operSubst_mul (φ ψ : FormalCoordinate R) (q : R⸨X⸩ ⊗[K] 
     t.operSubst hρ (φ * ψ) q = t.operSubst hρ ψ (t.operSubst hρ φ q) := by
   rw [operSubst, operSubst, operSubst, t.operPullback_operPullback hρ _ _
     fun b ↦ by
-      simpa using ψ.relativeLaurentSeriesDerivation_substAlgEquivRestrictScalars K b]
-  congr 1
-  · ext u; simp
-  · rw [FormalCoordinate.derivativeUnit_mul]; ext1; simp
+      simpa using ψ.relativeLaurentSeriesDerivation_substAlgEquivRestrictScalars K b,
+    FormalCoordinate.map_substAlgEquivRestrictScalars_derivativeUnit_mul,
+    FormalCoordinate.substAlgEquivRestrictScalars_comp]
 
 /-- **The change of coordinate of a canonical representative of an oper**,
 `q ↦ q^φ = φ' (φ')^ρ (q(φ)) - (1/2) {φ, X} e`, where `ρ = h / 2`. This is `IsSl2Triple.operPullback`
@@ -201,22 +203,9 @@ theorem map_operCoordChange {S : Type*} [CommRing S] [Algebra K S] [Invertible (
     ExtendScalars.map (HahnSeries.mapAlgHom g) LieHom.id (t.operCoordChange hρ φ q) =
       t.operCoordChange hρ (FormalCoordinate.map (g : R →+* S) φ)
         (ExtendScalars.map (HahnSeries.mapAlgHom g) LieHom.id q) := by
-  have hmap (u : R⸨X⸩) : HahnSeries.mapAlgHom g u = mapRingHom (g : R →+* S) u := by
-    rw [← coe_mapAlgHom, RingHom.coe_coe]
-  have hu : Units.map ((HahnSeries.mapAlgHom g : R⸨X⸩ →ₐ[K] S⸨X⸩) : R⸨X⸩ →* S⸨X⸩) φ.derivativeUnit =
-      (FormalCoordinate.map (g : R →+* S) φ).derivativeUnit := by
-    rw [← FormalCoordinate.map_derivativeUnit]
-    ext1
-    rw [Units.coe_map, MonoidHom.coe_ofClass, hmap, Units.coe_map, RingHom.coe_toMonoidHom]
-  have hg : (HahnSeries.mapAlgHom g).comp
-        (LaurentSeries.substAlgEquivRestrictScalars K φ).toAlgHom =
-      (LaurentSeries.substAlgEquivRestrictScalars K
-        (FormalCoordinate.map (g : R →+* S) φ)).toAlgHom.comp (HahnSeries.mapAlgHom g) :=
-    AlgHom.ext fun u ↦ by simp [hmap, LaurentSeries.mapRingHom_substAlgEquiv]
   rw [operCoordChange_apply, operCoordChange_apply, t.map_operPullback hρ
-    (g := HahnSeries.mapAlgHom g) (τ := (LaurentSeries.substAlgEquivRestrictScalars K
-      (FormalCoordinate.map (g : R →+* S) φ)).toAlgHom) hg _
-    (relativeLaurentSeriesDerivation_mapAlgHom g), hu]
+    (FormalCoordinate.mapAlgHom_comp_substAlgEquivRestrictScalars g φ) _
+    (relativeLaurentSeriesDerivation_mapAlgHom g), FormalCoordinate.map_mapAlgHom_derivativeUnit]
 
 /-! ### Comparison with the pullback of connections -/
 
@@ -224,33 +213,66 @@ section Connection
 
 variable [CharZero K] [FiniteDimensional K 𝔤]
 
+omit [CharZero K] [FiniteDimensional K 𝔤] [Invertible (2 : R)] in
+include t in
+/-- Changes of coordinate preserve the connections `d/dX + a` such that `a - f` has nonnegative
+weight. -/
+theorem connectionCoordChange_sub_mem_layer_zero (φ : FormalCoordinate R) {a : R⸨X⸩ ⊗[K] 𝔤}
+    (ha : a - 1 ⊗ₜ f ∈ ((LieFiltration.ofEigenspaceAd K h).layer 0).baseChange R⸨X⸩) :
+    connectionCoordChange hρ φ a - 1 ⊗ₜ f ∈
+      ((LieFiltration.ofEigenspaceAd K h).layer 0).baseChange R⸨X⸩ := by
+  rw [connectionCoordChange_apply]
+  exact t.connectionPullback_sub_mem_layer_zero hρ _ _ _ ha
+
+omit [Invertible (2 : R)] in
+/-- **The normal form of a pullback** depends only on the normal form of the connection: a
+connection `d/dX + a` and its normal form have pullbacks along `φ` with the same normal form. If
+`a - f` does not have nonnegative weight, this holds because the normal form of `a` is `a` by
+convention. -/
+theorem normalForm_connectionCoordChange (φ : FormalCoordinate R) (a : R⸨X⸩ ⊗[K] 𝔤) :
+    t.normalForm (relativeLaurentSeriesDerivation K R) (connectionCoordChange hρ φ a) =
+      t.normalForm (relativeLaurentSeriesDerivation K R) (connectionCoordChange hρ φ
+        (t.normalForm (relativeLaurentSeriesDerivation K R) a)) := by
+  by_cases ha : a - 1 ⊗ₜ f ∈ ((LieFiltration.ofEigenspaceAd K h).layer 0).baseChange R⸨X⸩
+  swap
+  · rw [t.normalForm_of_notMem _ ha]
+  let _ : Invertible (2 : R⸨X⸩) :=
+    (Invertible.map (algebraMap K R⸨X⸩) 2).copy _ (map_ofNat _ 2).symm
+  have h := t.normalForm_connectionPullback_one_tmul_f_add hρ
+    (LaurentSeries.substAlgEquivRestrictScalars K φ).toAlgHom φ.derivativeUnit
+    (relativeLaurentSeriesDerivation K R)
+    (t.normalForm_sub_mem_ker_ad_e (relativeLaurentSeriesDerivation K R) ha)
+  rw [add_sub_cancel] at h
+  rw [connectionCoordChange_apply, connectionCoordChange_apply, h]
+  exact t.normalForm_connectionPullback hρ
+    (by simpa using φ.relativeLaurentSeriesDerivation_substAlgEquivRestrictScalars K) ha
+
 /-- **The normal form of the pullback of a canonical representative.** For
 `q ∈ R((X)) ⊗ ker (ad e)`, the pullback of the connection `d/dX + f + q` along the coordinate `φ`,
 rescaled by `(φ')^ρ`, has the Drinfeld–Sokolov normal form `d/dX + f + q^φ`. -/
-theorem normalForm_connectionPullback_eq_one_tmul_f_add_operCoordChange (φ : FormalCoordinate R)
+theorem normalForm_connectionCoordChange_eq_one_tmul_f_add_operCoordChange (φ : FormalCoordinate R)
     {q : R⸨X⸩ ⊗[K] 𝔤} (hq : q ∈ (ad K 𝔤 e).ker.baseChange R⸨X⸩) :
     t.normalForm (relativeLaurentSeriesDerivation K R)
-        (connectionPullback hρ (LaurentSeries.substAlgEquivRestrictScalars K φ).toAlgHom
-          φ.derivativeUnit (relativeLaurentSeriesDerivation K R) (1 ⊗ₜ f + q)) =
+        (connectionCoordChange hρ φ (1 ⊗ₜ f + q)) =
       1 ⊗ₜ f + t.operCoordChange hρ φ q := by
-  rw [operCoordChange_apply, normalForm_connectionPullback_one_tmul_f_add t hρ _ _ _ hq]
+  rw [connectionCoordChange_apply, operCoordChange_apply,
+    normalForm_connectionPullback_one_tmul_f_add t hρ _ _ _ hq]
 
 /-- **The change of coordinate and the pullback of connections.** Let `d/dX + a` be a connection
 with `a - f` of nonnegative weight and normal form `d/dX + f + q`. Its pullback along the coordinate
 `φ`, rescaled by `(φ')^ρ`, is carried to `d/dX + f + q^φ` by two successive gauge transformations by
 exponentials of elements of weight at least `2`. -/
-theorem exists_expGauge_expGauge_connectionPullback_eq_one_tmul_f_add_operCoordChange
+theorem exists_expGauge_expGauge_connectionCoordChange_eq_one_tmul_f_add_operCoordChange
     (φ : FormalCoordinate R) {a : R⸨X⸩ ⊗[K] 𝔤}
     (ha : a - 1 ⊗ₜ f ∈ ((LieFiltration.ofEigenspaceAd K h).layer 0).baseChange R⸨X⸩) :
     ∃ x ∈ ((LieFiltration.ofEigenspaceAd K h).layer 2).baseChange R⸨X⸩,
       ∃ y ∈ ((LieFiltration.ofEigenspaceAd K h).layer 2).baseChange R⸨X⸩,
         (Lie.Derivation.ofDerivation 𝔤 (relativeLaurentSeriesDerivation K R)).expGauge y
           ((Lie.Derivation.ofDerivation 𝔤 (relativeLaurentSeriesDerivation K R)).expGauge x
-            (connectionPullback hρ (LaurentSeries.substAlgEquivRestrictScalars K φ).toAlgHom
-              φ.derivativeUnit (relativeLaurentSeriesDerivation K R) a)) =
+            (connectionCoordChange hρ φ a)) =
           1 ⊗ₜ f + t.operCoordChange hρ φ
             (t.normalForm (relativeLaurentSeriesDerivation K R) a - 1 ⊗ₜ f) := by
-  rw [operCoordChange_apply]
+  rw [connectionCoordChange_apply, operCoordChange_apply]
   exact ⟨_, gradedPullback_mem_baseChange_layer hρ _ _ (t.normalFormGauge_mem_layer_two _ a), _,
     Submodule.smul_mem _ _
       (Submodule.tmul_mem_baseChange_of_mem 1 t.e_mem_ofEigenspaceAd_layer_two),
