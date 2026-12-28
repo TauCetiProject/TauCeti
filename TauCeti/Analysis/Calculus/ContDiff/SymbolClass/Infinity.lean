@@ -49,7 +49,7 @@ order and the regularity by one) are the filter-independent rules of `TauCeti.Is
 * on a proper space, global bounds by powers of `1 + ‖x‖` on the derivatives of a symbol that is
   `Cᵏ` everywhere (`IsSymbolAtInfinity.exists_norm_iteratedFDeriv_le`);
 * on a proper space, maps `Cᵏ` away from `0` and positively homogeneous of degree `ℓ`, such as
-  `x ↦ ‖x‖⁻¹ • x` of degree `0` (`TauCeti.isSymbolAtInfinity_norm_inv_smul`), are symbols of
+  `x ↦ ‖x‖⁻¹ • x` of degree `0` (`TauCeti.isSymbolAtInfinity_inv_norm_smul`), are symbols of
   order `ℓ` (`TauCeti.isSymbolAtInfinity_of_homogeneous`);
 * **composition with a map smooth at the limit**: if `f - c` has negative order `ℓ` and `G` is
   `Cᵏ` at `c`, then `G ∘ f` has order `0` (`IsSymbolAtInfinity.comp_of_contDiffAt`), and if `G`
@@ -219,9 +219,7 @@ the unit sphere. -/
 theorem isSymbolAtInfinity_of_homogeneous [ProperSpace E] {k : ℕ} {ℓ : ℝ} {f : E → F}
     (hf : ContDiffOn ℝ k f {0}ᶜ) (hhom : ∀ t : ℝ, 0 < t → ∀ x ≠ 0, f (t • x) = t ^ ℓ • f x) :
     IsSymbolAtInfinity k ℓ f := by
-  have hne : ∀ᶠ x in cobounded E, x ≠ 0 := by
-    filter_upwards [eventually_cobounded_le_norm 1] with x hx
-    exact norm_pos_iff.1 (one_pos.trans_le hx)
+  have hne : ∀ᶠ x in cobounded E, x ≠ 0 := eventually_ne_cobounded 0
   obtain ⟨A, hA⟩ := exists_norm_iteratedFDeriv_le_mul_rpow_of_smul_eq hf hhom
   refine isSymbolAtInfinity_iff.2 ⟨hne.mono fun x hx ↦
     hf.contDiffAt (isOpen_compl_singleton.mem_nhds hx), fun j hj ↦ ?_⟩
@@ -231,7 +229,7 @@ theorem isSymbolAtInfinity_of_homogeneous [ProperSpace E] {k : ℕ} {ℓ : ℝ} 
 
 /-- On a proper real inner product space, the radial unit vector `x ↦ ‖x‖⁻¹ • x` is homogeneous of
 degree `0`, hence a symbol of order `0` and any regularity at infinity. -/
-theorem isSymbolAtInfinity_norm_inv_smul {E : Type*} [NormedAddCommGroup E]
+theorem isSymbolAtInfinity_inv_norm_smul {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [ProperSpace E] (k : ℕ) :
     IsSymbolAtInfinity k 0 fun x : E ↦ ‖x‖⁻¹ • x :=
   isSymbolAtInfinity_of_homogeneous (fun x hx ↦ (((contDiffAt_norm ℝ hx).inv

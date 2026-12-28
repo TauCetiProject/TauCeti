@@ -274,7 +274,7 @@ private theorem isSymbolAtInfinity_inner_toEuclideanCLM_inv_sub_one
     (hg : ∀ i j, IsSymbolAtInfinity k ℓ fun x ↦ (g x - 1) i j) (hℓ : ℓ < 0) :
     IsSymbolAtInfinity k ℓ fun x ↦
       ⟪‖x‖⁻¹ • x, Matrix.toEuclideanCLM (𝕜 := ℝ) (g x)⁻¹ (‖x‖⁻¹ • x)⟫ - 1 := by
-  have hu := isSymbolAtInfinity_norm_inv_smul (E := EuclideanSpace ℝ ι) k
+  have hu := isSymbolAtInfinity_inv_norm_smul (E := EuclideanSpace ℝ ι) k
   have hBu := (isSymbolAtInfinity_toEuclideanCLM_inv_sub_one hg hℓ).bilinear hu
     (ContinuousLinearMap.id ℝ _)
   refine IsSymbolAtInfinity.congr (IsSymbolAtInfinity.mono (hu.bilinear hBu (innerSL ℝ))
@@ -291,7 +291,7 @@ coordinate sphere through `x` for the coefficients `g x` and the Euclidean one. 
 theorem isSymbolAtInfinity_coordinateSphereNormal_sub
     (hg : ∀ i j, IsSymbolAtInfinity k ℓ fun x ↦ (g x - 1) i j) (hℓ : ℓ < 0) :
     IsSymbolAtInfinity k ℓ fun x ↦ coordinateSphereNormal (g x) x - ‖x‖⁻¹ • x := by
-  have hu := isSymbolAtInfinity_norm_inv_smul (E := EuclideanSpace ℝ ι) k
+  have hu := isSymbolAtInfinity_inv_norm_smul (E := EuclideanSpace ℝ ι) k
   have hBu : IsSymbolAtInfinity k ℓ fun x ↦
       (Matrix.toEuclideanCLM (𝕜 := ℝ) (g x)⁻¹ - 1) (‖x‖⁻¹ • x) :=
     IsSymbolAtInfinity.mono ((isSymbolAtInfinity_toEuclideanCLM_inv_sub_one hg hℓ).bilinear hu
