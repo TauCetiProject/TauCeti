@@ -137,15 +137,15 @@ theorem disjointHits_levelOnePath_add_two (k : ℕ) :
   exact top_le_iff.1 (h2 ▸ monotone_disjointHits _ _ (Nat.le_add_left 2 k))
 
 -- The skeleton starts with `p₀, p₁`, and the first duration is `5`.
-example : skeleton (levelSet 0 1) levelOnePath 0 = cornerVertex 1 0 :=
-  skeleton_of_eq disjointHits_levelOnePath_zero
+example : skeleton (levelSet 0 1) levelOnePath 0 = cornerVertex 1 0 := by
+  rw [skeleton_of_eq disjointHits_levelOnePath_zero, levelOnePath]
 
 example : skeleton (levelSet 0 1) levelOnePath 1 = cornerVertex 1 1 := by
   rw [skeleton_of_eq disjointHits_levelOnePath_one]
   simp [levelOnePath]
 
-example : durations (levelSet 0 1) levelOnePath 0 = 5 :=
-  durations_of_eq disjointHits_levelOnePath_zero disjointHits_levelOnePath_one
+example : durations (levelSet 0 1) levelOnePath 0 = 5 := by
+  rw [durations_of_eq disjointHits_levelOnePath_zero disjointHits_levelOnePath_one, Nat.sub_zero]
 
 -- The path is at a corner at time `2`, which is not a disjoint hit.
 example : levelOnePath 2 ∈ levelSet 0 1 ∧

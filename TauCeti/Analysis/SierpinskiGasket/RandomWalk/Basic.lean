@@ -94,12 +94,14 @@ instance (n : ℕ) (x : ↥(vertices n)) : IsProbabilityMeasure (walkLaw n x) :=
   infer_instance
 
 /-- The walk started at `x` is at `x` at time `0`. -/
-theorem ae_walkLaw_apply_zero (n : ℕ) (x : ↥(vertices n)) : ∀ᵐ ω ∂walkLaw n x, ω 0 = x :=
-  markovChainLaw_dirac_ae_apply_zero _ x
+theorem ae_walkLaw_apply_zero (n : ℕ) (x : ↥(vertices n)) : ∀ᵐ ω ∂walkLaw n x, ω 0 = x := by
+  rw [walkLaw_def]
+  exact markovChainLaw_dirac_ae_apply_zero _ x
 
 /-- Almost surely the walk moves to a neighbour at every step. -/
 theorem ae_walkLaw_mem_neighbors (n : ℕ) (x : ↥(vertices n)) :
     ∀ᵐ ω ∂walkLaw n x, ∀ k, (ω (k + 1) : Plane) ∈ neighbors n (ω k) := by
+  rw [walkLaw_def]
   filter_upwards [(levelNetwork n).walk.ae_forall_apply_singleton_ne_zero (Measure.dirac x)]
     with ω hω k
   by_contra h
@@ -151,8 +153,9 @@ theorem crossingTime_def (n : ℕ) (ω : ℕ → ↥(vertices n)) :
 
 /-- The crossing time is a stopping time of the coordinate filtration. -/
 theorem isStoppingTime_crossingTime (n : ℕ) :
-    IsStoppingTime (Filtration.piLE (X := fun _ : ℕ ↦ ↥(vertices n))) (crossingTime n) :=
-  Filtration.adapted_piLE.isStoppingTime_hittingAfter (toFinite _).measurableSet
+    IsStoppingTime (Filtration.piLE (X := fun _ : ℕ ↦ ↥(vertices n))) (crossingTime n) := by
+  rw [funext (crossingTime_def n)]
+  exact Filtration.adapted_piLE.isStoppingTime_hittingAfter (toFinite _).measurableSet
 
 theorem measurable_crossingTime (n : ℕ) : Measurable (crossingTime n) :=
   (isStoppingTime_crossingTime n).measurable'
@@ -164,8 +167,9 @@ def scaledCrossingTime (n : ℕ) (ω : ℕ → ↥(vertices n)) : ℝ :=
 theorem scaledCrossingTime_def (n : ℕ) (ω : ℕ → ↥(vertices n)) :
     scaledCrossingTime n ω = ((crossingTime n ω).untopD 0 : ℕ) / 5 ^ n := (rfl)
 
-theorem measurable_scaledCrossingTime (n : ℕ) : Measurable (scaledCrossingTime n) :=
-  (measurable_of_countable fun t : WithTop ℕ ↦ ((t.untopD 0 : ℕ) : ℝ) / 5 ^ n).comp
+theorem measurable_scaledCrossingTime (n : ℕ) : Measurable (scaledCrossingTime n) := by
+  rw [funext (scaledCrossingTime_def n)]
+  exact (measurable_of_countable fun t : WithTop ℕ ↦ ((t.untopD 0 : ℕ) : ℝ) / 5 ^ n).comp
     (measurable_crossingTime n)
 
 /-- On the triangle, the graph of level `0`, the walk started at `p₀` is at `p₁` or `p₂` after one
@@ -176,7 +180,8 @@ theorem ae_walkLaw_crossingTime_zero :
     ae_walkLaw_mem_neighbors 0 (cornerVertex 0 0)] with ω h0 hω
   have h1 := hω 0
   rw [h0, coe_cornerVertex, neighbors_zero_corner] at h1
-  refine (Function.hittingAfter_eq_natCast_iff (n := 1)).2 ⟨zero_le_one, ?_, fun j hj ↦ ?_⟩
+  rw [crossingTime_def, ← Nat.cast_one, Function.hittingAfter_eq_natCast_iff]
+  refine ⟨zero_le_one, ?_, fun j hj ↦ ?_⟩
   · simpa [Subtype.ext_iff] using h1
   · obtain rfl : j = 0 := Nat.lt_one_iff.1 hj.2
     simp [h0, Subtype.ext_iff, corner_injective.eq_iff]

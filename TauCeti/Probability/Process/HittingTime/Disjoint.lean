@@ -10,6 +10,7 @@ import TauCeti.Data.Nat.Cast.WithTop
 import TauCeti.Probability.Process.HittingTime.Basic
 import TauCeti.Probability.Process.PathLaw.Filtration
 import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.Stopping
 
 /-!
 # Successive disjoint hits of a set by a path
@@ -167,7 +168,8 @@ theorem exists_disjointHits_le_and_lt (h : hittingAfter ω A 0 ≤ t) :
   have hex : ∃ k, (t : WithTop ℕ) < disjointHits A ω k :=
     ⟨t + 1, (Nat.cast_lt.2 t.lt_succ_self).trans_le (natCast_le_disjointHits A ω (t + 1))⟩
   simpa only [not_lt] using Nat.exists_not_and_succ_of_not_zero_of_exists
-    (p := fun k ↦ (t : WithTop ℕ) < disjointHits A ω k) h.not_gt hex
+    (p := fun k ↦ (t : WithTop ℕ) < disjointHits A ω k)
+    (by rw [disjointHits_zero]; exact h.not_gt) hex
 
 /-! ### The skeleton -/
 
@@ -176,7 +178,9 @@ theorem skeleton_mem (h : disjointHits A ω k ≠ ⊤) : skeleton A ω k ∈ A :
   obtain ⟨t, ht⟩ := WithTop.exists_eq_natCast h
   rw [skeleton_of_eq ht]
   cases k with
-  | zero => exact (hittingAfter_eq_natCast_iff.1 ht).2.1
+  | zero =>
+    rw [disjointHits_zero] at ht
+    exact (hittingAfter_eq_natCast_iff.1 ht).2.1
   | succ k =>
     obtain ⟨_, _, _, htA, _⟩ := disjointHits_succ_eq_natCast_iff.1 ht
     exact htA
@@ -196,7 +200,7 @@ theorem apply_eq_skeleton (hk : disjointHits A ω k ≤ t) (hk' : t < disjointHi
   rw [skeleton_of_eq hs]
   rcases (Nat.cast_le.1 (hs ▸ hk)).eq_or_lt with rfl | hst
   · rfl
-  · rw [disjointHits_succ_of_eq hs] at hk'
+  · rw [disjointHits_succ_of_eq hs, Nat.cast_withTop] at hk'
     by_contra hne
     exact notMem_of_lt_hittingAfter hst hk' ⟨htA, hne⟩
 
@@ -222,7 +226,8 @@ theorem hittingAfter_eq_disjointHits (hBA : B ⊆ A) {N : ℕ}
   obtain ⟨t, ht⟩ := WithTop.exists_eq_natCast hfin
   rw [ht, hittingAfter_eq_natCast_iff]
   refine ⟨t.zero_le, skeleton_of_eq ht ▸ hNB, fun s hs hsB ↦ ?_⟩
-  obtain ⟨k, hk, hk'⟩ := exists_disjointHits_le_and_lt (hittingAfter_le_of_mem s.zero_le (hBA hsB))
+  obtain ⟨k, hk, hk'⟩ := exists_disjointHits_le_and_lt
+    (hittingAfter_le_natCast_iff.2 ⟨s, ⟨s.zero_le, le_rfl⟩, hBA hsB⟩)
   have hkN : k < N := by
     by_contra! hNk
     exact ((ht ▸ monotone_disjointHits A ω hNk).trans hk).not_gt (Nat.cast_lt.2 hs.2)
@@ -233,7 +238,8 @@ theorem hittingAfter_skeleton_eq_top_iff (hBA : B ⊆ A) :
     hittingAfter (skeleton A ω) B 0 = ⊤ ↔ hittingAfter ω B 0 = ⊤ := by
   simp only [hittingAfter_eq_top_iff, Nat.zero_le, true_imp_iff]
   refine ⟨fun h t htB ↦ ?_, fun h k ↦ h _⟩
-  obtain ⟨k, hk, hk'⟩ := exists_disjointHits_le_and_lt (hittingAfter_le_of_mem t.zero_le (hBA htB))
+  obtain ⟨k, hk, hk'⟩ := exists_disjointHits_le_and_lt
+    (hittingAfter_le_natCast_iff.2 ⟨t, ⟨t.zero_le, le_rfl⟩, hBA htB⟩)
   exact h k (apply_eq_skeleton hk hk' (hBA htB) ▸ htB)
 
 /-! ### The durations -/
@@ -279,7 +285,7 @@ theorem disjointHits_eq_natCast (hA : ∀ k, ω k ∈ A) (hω : ∀ k, ω (k + 1
 
 section Measurability
 
-open MeasureTheory
+open _root_.MeasureTheory
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} [MeasurableSpace S] [MeasurableEq S]
 
@@ -289,7 +295,7 @@ theorem _root_.MeasureTheory.Adapted.isStoppingTime_disjointHits {f : Filtration
     {X : ℕ → Ω → S} (hX : Adapted f X) (hA : MeasurableSet A) (k : ℕ) :
     IsStoppingTime f fun x ↦ disjointHits A (X · x) k := by
   induction k with
-  | zero => exact hX.isStoppingTime_hittingAfter hA
+  | zero => simpa only [disjointHits_zero] using hX.isStoppingTime_hittingAfter hA
   | succ k ih =>
     refine isStoppingTime_of_measurableSet_eq fun t ↦ ?_
     -- The event is a countable combination of conditions on the path up to time `t`.
@@ -301,14 +307,14 @@ theorem _root_.MeasureTheory.Adapted.isStoppingTime_disjointHits {f : Filtration
       simp only [mem_ofPred_eq, mem_iUnion, mem_inter_iff, mem_preimage, mem_compl_iff, mem_iInter,
         mem_union, exists_prop, mem_Iio, ← imp_iff_not_or]
       exact disjointHits_succ_eq_natCast_iff
-    have hm {r : ℕ} (hr : r ≤ t) : Measurable[f t] (X r) := (hX r).mono (f.mono hr) le_rfl
     rw [← Nat.cast_withTop, hset]
     refine .biUnion (to_countable _) fun s hs ↦ ?_
     have hst : s ≤ t := (mem_Iio.1 hs).le
-    exact (f.mono hst _ (by simpa using ih.measurableSet_eq s)).inter <| (hm le_rfl hA).inter <|
-      (measurableSet_eq_fun (hm le_rfl) (hm hst)).compl.inter <|
-        .biInter (to_countable _) fun r hr ↦
-          (hm hr.2.le hA).compl.union (measurableSet_eq_fun (hm hr.2.le) (hm hst))
+    exact (f.mono hst _ (ih.measurableSet_eq_natCast s)).inter <|
+      (hX.measurable_le le_rfl hA).inter <|
+        (measurableSet_eq_fun (hX.measurable_le le_rfl) (hX.measurable_le hst)).compl.inter <|
+          .biInter (to_countable _) fun r hr ↦ (hX.measurable_le hr.2.le hA).compl.union
+            (measurableSet_eq_fun (hX.measurable_le hr.2.le) (hX.measurable_le hst))
 
 /-- The successive disjoint hits of a measurable set are measurable functions of the path. -/
 theorem measurable_disjointHits (hA : MeasurableSet A) (k : ℕ) :
