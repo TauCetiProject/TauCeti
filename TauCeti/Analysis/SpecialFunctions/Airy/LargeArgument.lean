@@ -41,7 +41,7 @@ integral of the kernel are `2^k Γ(5/6)` times Hankel's coefficients
 these are `(-1)^k u_k` (`TauCeti.hankelCoeff_one_third`).
 
 The remainders `R_N` and `S_N` of the two expansions, divided by their prefactors as in DLMF 9.7.18
-and 9.7.19, are `TauCeti.airyRemainderAi` and `TauCeti.airyRemainderAiDeriv`. The expansion of `Ai′`
+and 9.7.19, are `Nat.airyRemainderAi` and `Nat.airyRemainderAiDeriv`. The expansion of `Ai′`
 is the derivative of that of `Ai`: by Ritt's theorem
 (`Asymptotics.isBigO_deriv_of_isBigO_sector`) the remainder may be differentiated in a smaller
 sector, and `v_{k+1} = u_{k+1} - (k + 1/6) u_k` (`Nat.airyV_succ`) collects the derivatives of the
@@ -52,7 +52,7 @@ On the positive axis the case `N = 1` for `Ai` gives `Ai(x) ∼ e^{-ζ}/(2√π 
 
 ## Main definitions
 
-* `TauCeti.airyRemainderAi`, `TauCeti.airyRemainderAiDeriv`: the remainders `R_N(z)` and `S_N(z)`
+* `Nat.airyRemainderAi`, `Nat.airyRemainderAiDeriv`: the remainders `R_N(z)` and `S_N(z)`
   after `N` terms.
 
 ## Main results
@@ -190,13 +190,13 @@ theorem hasAsymptoticExpansion_airyAi {δ : ℝ} (hδ : 0 < δ) :
   · exact .inr ⟨by linarith, by linarith⟩
 
 /-- The remainder `R_N(z)` after `N` terms in the expansion of `Ai` (DLMF 9.7.18). -/
-noncomputable def airyRemainderAi (N : ℕ) (z : ℂ) : ℂ :=
+noncomputable def _root_.Nat.airyRemainderAi (N : ℕ) (z : ℂ) : ℂ :=
   airyAi z / (cexp (-((2 / 3 : ℂ) * z ^ (3 / 2 : ℂ))) / (2 * √π * z ^ (1 / 4 : ℂ))) -
     ∑ k ∈ Finset.range N, (-1) ^ k * (airyU k : ℂ) / ((2 / 3 : ℂ) * z ^ (3 / 2 : ℂ)) ^ k
 
 /-- The defining formula for `R_N(z)`. -/
 theorem _root_.Nat.airyRemainderAi_def (N : ℕ) (z : ℂ) :
-    airyRemainderAi N z =
+    N.airyRemainderAi z =
       airyAi z / (cexp (-((2 / 3 : ℂ) * z ^ (3 / 2 : ℂ))) / (2 * √π * z ^ (1 / 4 : ℂ))) -
         ∑ k ∈ Finset.range N, (-1) ^ k * (airyU k : ℂ) / ((2 / 3 : ℂ) * z ^ (3 / 2 : ℂ)) ^ k :=
   (rfl)
@@ -206,7 +206,7 @@ theorem _root_.Nat.airyRemainderAi_def (N : ℕ) (z : ℂ) :
 theorem airyAi_eq_mul_sum_add_airyRemainderAi {z : ℂ} (hz : z ≠ 0) (N : ℕ) :
     airyAi z = cexp (-((2 / 3 : ℂ) * z ^ (3 / 2 : ℂ))) / (2 * √π * z ^ (1 / 4 : ℂ)) *
       (∑ k ∈ Finset.range N, (-1) ^ k * (airyU k : ℂ) / ((2 / 3 : ℂ) * z ^ (3 / 2 : ℂ)) ^ k +
-        airyRemainderAi N z) := by
+        N.airyRemainderAi z) := by
   have hz4 : z ^ (1 / 4 : ℂ) ≠ 0 := (cpow_ne_zero_iff_of_exponent_ne_zero (by norm_num)).2 hz
   have hπ : (√π : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_pos.2 Real.pi_pos).ne'
   rw [Nat.airyRemainderAi_def, add_sub_cancel, mul_div_cancel₀]
@@ -214,7 +214,7 @@ theorem airyAi_eq_mul_sum_add_airyRemainderAi {z : ℂ} (hz : z ≠ 0) (N : ℕ)
 
 /-- `R_N(z)` with the prefactor multiplied out and the sum in powers of `ζ⁻¹`. -/
 private theorem airyRemainderAi_eq_mul_sub (N : ℕ) (z : ℂ) :
-    airyRemainderAi N z = 2 * √π * z ^ (1 / 4 : ℂ) * cexp ζ[z] * airyAi z -
+    N.airyRemainderAi z = 2 * √π * z ^ (1 / 4 : ℂ) * cexp ζ[z] * airyAi z -
       ∑ k ∈ Finset.range N, (-1) ^ k * (airyU k : ℂ) * ζ[z]⁻¹ ^ k := by
   simp only [Nat.airyRemainderAi_def, Complex.exp_neg, div_eq_mul_inv, inv_pow]
   congr 1
@@ -223,7 +223,7 @@ private theorem airyRemainderAi_eq_mul_sub (N : ℕ) (z : ℂ) :
 
 /-- The remainder in the expansion of `Ai` is `O(|ζ|^{-N})` as `z → ∞` in `|arg z| ≤ π - δ`. -/
 theorem isBigO_airyRemainderAi {δ : ℝ} (hδ : 0 < δ) (N : ℕ) :
-    airyRemainderAi N =O[cobounded ℂ ⊓ 𝓟 {z | |arg z| ≤ π - δ}]
+    N.airyRemainderAi =O[cobounded ℂ ⊓ 𝓟 {z | |arg z| ≤ π - δ}]
       fun z ↦ (((2 / 3 : ℂ) * z ^ (3 / 2 : ℂ)) ^ N)⁻¹ := by
   refine ((hasAsymptoticExpansion_airyAi hδ).isBigO N).congr_left fun z ↦ ?_
   simp only [airyRemainderAi_eq_mul_sub, smul_eq_mul, inv_pow, mul_comm]
@@ -246,13 +246,13 @@ theorem isBigO_airyAi_sub_sum {δ : ℝ} (hδ : 0 < δ) (N : ℕ) :
 /-! ### The expansion of `Ai′` -/
 
 /-- The remainder `S_N(z)` after `N` terms in the expansion of `Ai′` (DLMF 9.7.19). -/
-noncomputable def airyRemainderAiDeriv (N : ℕ) (z : ℂ) : ℂ :=
+noncomputable def _root_.Nat.airyRemainderAiDeriv (N : ℕ) (z : ℂ) : ℂ :=
   deriv airyAi z / (-(z ^ (1 / 4 : ℂ) * cexp (-((2 / 3 : ℂ) * z ^ (3 / 2 : ℂ))) / (2 * √π))) -
     ∑ k ∈ Finset.range N, (-1) ^ k * (airyV k : ℂ) / ((2 / 3 : ℂ) * z ^ (3 / 2 : ℂ)) ^ k
 
 /-- The defining formula for `S_N(z)`. -/
 theorem _root_.Nat.airyRemainderAiDeriv_def (N : ℕ) (z : ℂ) :
-    airyRemainderAiDeriv N z =
+    N.airyRemainderAiDeriv z =
       deriv airyAi z /
           (-(z ^ (1 / 4 : ℂ) * cexp (-((2 / 3 : ℂ) * z ^ (3 / 2 : ℂ))) / (2 * √π))) -
         ∑ k ∈ Finset.range N, (-1) ^ k * (airyV k : ℂ) / ((2 / 3 : ℂ) * z ^ (3 / 2 : ℂ)) ^ k :=
@@ -263,7 +263,7 @@ theorem _root_.Nat.airyRemainderAiDeriv_def (N : ℕ) (z : ℂ) :
 theorem deriv_airyAi_eq_mul_sum_add_airyRemainderAiDeriv {z : ℂ} (hz : z ≠ 0) (N : ℕ) :
     deriv airyAi z = -(z ^ (1 / 4 : ℂ) * cexp (-((2 / 3 : ℂ) * z ^ (3 / 2 : ℂ))) / (2 * √π)) *
       (∑ k ∈ Finset.range N, (-1) ^ k * (airyV k : ℂ) / ((2 / 3 : ℂ) * z ^ (3 / 2 : ℂ)) ^ k +
-        airyRemainderAiDeriv N z) := by
+        N.airyRemainderAiDeriv z) := by
   have hz4 : z ^ (1 / 4 : ℂ) ≠ 0 := (cpow_ne_zero_iff_of_exponent_ne_zero (by norm_num)).2 hz
   have hπ : (√π : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_pos.2 Real.pi_pos).ne'
   rw [Nat.airyRemainderAiDeriv_def, add_sub_cancel, mul_div_cancel₀]
@@ -272,7 +272,7 @@ theorem deriv_airyAi_eq_mul_sum_add_airyRemainderAiDeriv {z : ℂ} (hz : z ≠ 0
 
 /-- `S_N(z)` with the prefactor multiplied out and the sum in powers of `ζ⁻¹`. -/
 private theorem airyRemainderAiDeriv_eq_neg_sub (N : ℕ) (z : ℂ) :
-    airyRemainderAiDeriv N z = -(2 * √π * cexp ζ[z] * deriv airyAi z / z ^ (1 / 4 : ℂ)) -
+    N.airyRemainderAiDeriv z = -(2 * √π * cexp ζ[z] * deriv airyAi z / z ^ (1 / 4 : ℂ)) -
       ∑ k ∈ Finset.range N, (-1) ^ k * (airyV k : ℂ) * ζ[z]⁻¹ ^ k := by
   simp only [Nat.airyRemainderAiDeriv_def, Complex.exp_neg, div_eq_mul_inv, inv_pow]
   congr 1
@@ -281,7 +281,7 @@ private theorem airyRemainderAiDeriv_eq_neg_sub (N : ℕ) (z : ℂ) :
 
 /-- The derivative of the remainder on the slit plane. -/
 private theorem hasDerivAt_airyRemainderAi (N : ℕ) {z : ℂ} (hz : z ∈ slitPlane) :
-    HasDerivAt (airyRemainderAi N)
+    HasDerivAt N.airyRemainderAi
       (2 * √π * z ^ (1 / 4 : ℂ) * cexp ζ[z] *
           (deriv airyAi z + (z ^ (1 / 2 : ℂ) + 1 / (4 * z)) * airyAi z) +
         z ^ (1 / 2 : ℂ) *
@@ -310,9 +310,9 @@ private theorem hasDerivAt_airyRemainderAi (N : ℕ) {z : ℂ} (hz : z ∈ slitP
 derivative: `S_N = R_N + ζ⁻¹ R_N / 6 - z^{-1/2} R_N′ - (-1)^N (u_N - v_N) ζ^{-N}` on the slit
 plane. -/
 theorem airyRemainderAiDeriv_eq {z : ℂ} (hz : z ∈ slitPlane) (N : ℕ) :
-    airyRemainderAiDeriv N z =
-      airyRemainderAi N z + 1 / 6 * ((2 / 3 : ℂ) * z ^ (3 / 2 : ℂ))⁻¹ * airyRemainderAi N z -
-        (z ^ (1 / 2 : ℂ))⁻¹ * deriv (airyRemainderAi N) z -
+    N.airyRemainderAiDeriv z =
+      N.airyRemainderAi z + 1 / 6 * ((2 / 3 : ℂ) * z ^ (3 / 2 : ℂ))⁻¹ * N.airyRemainderAi z -
+        (z ^ (1 / 2 : ℂ))⁻¹ * deriv N.airyRemainderAi z -
           (-1) ^ N * ((airyU N : ℂ) - airyV N) * ((2 / 3 : ℂ) * z ^ (3 / 2 : ℂ))⁻¹ ^ N := by
   have hz0 : z ≠ 0 := slitPlane_ne_zero hz
   have hQ0 : z ^ (1 / 2 : ℂ) ≠ 0 := (cpow_ne_zero_iff_of_exponent_ne_zero (by norm_num)).2 hz0
@@ -348,18 +348,18 @@ theorem airyRemainderAiDeriv_eq {z : ℂ} (hz : z ∈ slitPlane) (N : ℕ) :
 /-- By Ritt's theorem, the derivative of the remainder in the expansion of `Ai`, divided by
 `ζ′ = z^{1/2}`, is `O(|ζ|^{-N})` as `z → ∞` in `|arg z| ≤ π - δ`. -/
 theorem isBigO_inv_cpow_mul_deriv_airyRemainderAi {δ : ℝ} (hδ : 0 < δ) (N : ℕ) :
-    (fun z ↦ (z ^ (1 / 2 : ℂ))⁻¹ * deriv (airyRemainderAi N) z)
+    (fun z ↦ (z ^ (1 / 2 : ℂ))⁻¹ * deriv N.airyRemainderAi z)
       =O[cobounded ℂ ⊓ 𝓟 {z | |arg z| ≤ π - δ}]
       fun z ↦ (((2 / 3 : ℂ) * z ^ (3 / 2 : ℂ)) ^ N)⁻¹ := by
   -- `ζ^{-N}` is of the order of `|z|^{-3N/2}`
   have hnorm (z : ℂ) : ‖(ζ[z] ^ N)⁻¹‖ = (3 / 2) ^ N * ‖z‖ ^ (-(3 / 2 * N) : ℝ) := by
     rw [← inv_pow, norm_inv_two_thirds_mul_cpow_three_halves_pow]
-  have hO : airyRemainderAi N =O[cobounded ℂ ⊓ 𝓟 {z | |arg z| < π - δ / 2}]
+  have hO : N.airyRemainderAi =O[cobounded ℂ ⊓ 𝓟 {z | |arg z| < π - δ / 2}]
       fun z ↦ ‖z‖ ^ (-(3 / 2 * N) : ℝ) :=
     (((isBigO_airyRemainderAi (half_pos hδ) N).mono
       (inf_le_inf_left _ (principal_mono.2 (ofPred_subset_ofPred.2 fun _ ↦ le_of_lt)))).norm_right
         ).trans ((isBigO_const_mul_self ((3 / 2) ^ N) _ _).congr_left fun z ↦ (hnorm z).symm)
-  have hD : DifferentiableOn ℂ (airyRemainderAi N) {z | 0 < ‖z‖ ∧ |arg z| < π - δ / 2} :=
+  have hD : DifferentiableOn ℂ N.airyRemainderAi {z | 0 < ‖z‖ ∧ |arg z| < π - δ / 2} :=
     fun z hz ↦ (hasDerivAt_airyRemainderAi N (mem_slitPlane_of_abs_arg_lt (by linarith [hz.2])
       (norm_pos_iff.1 hz.1))).differentiableAt.differentiableWithinAt
   have hR := isBigO_deriv_of_isBigO_sector (θ' := π - δ) (by linarith) hD hO
@@ -376,7 +376,7 @@ theorem isBigO_inv_cpow_mul_deriv_airyRemainderAi {δ : ℝ} (hδ : 0 < δ) (N :
 
 /-- The remainder in the expansion of `Ai′` is `O(|ζ|^{-N})` as `z → ∞` in `|arg z| ≤ π - δ`. -/
 theorem isBigO_airyRemainderAiDeriv {δ : ℝ} (hδ : 0 < δ) (N : ℕ) :
-    airyRemainderAiDeriv N =O[cobounded ℂ ⊓ 𝓟 {z | |arg z| ≤ π - δ}]
+    N.airyRemainderAiDeriv =O[cobounded ℂ ⊓ 𝓟 {z | |arg z| ≤ π - δ}]
       fun z ↦ (((2 / 3 : ℂ) * z ^ (3 / 2 : ℂ)) ^ N)⁻¹ := by
   have hR := isBigO_airyRemainderAi hδ N
   have hζ : (fun z : ℂ ↦ 1 / 6 * ζ[z]⁻¹) =O[cobounded ℂ ⊓ 𝓟 {z | |arg z| ≤ π - δ}]
