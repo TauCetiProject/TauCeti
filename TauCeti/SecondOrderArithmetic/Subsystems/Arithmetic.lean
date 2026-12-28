@@ -335,6 +335,13 @@ theorem zero_lt_one : lt zero (one : N) := by
   have h := lt_add_one hB (zero : N)
   rwa [zero_add hB hI] at h
 
+/-- `1 ≤ x ↔ x ≠ 0`. -/
+theorem one_le_iff_ne_zero {x : N} : le one x ↔ x ≠ zero :=
+  ⟨fun h hx => not_lt_zero hB zero (lt_of_lt_of_le hB hI (zero_lt_one hB hI) (hx ▸ h)),
+    fun h => by
+      have := (add_one_le_iff hB hI).mpr (zero_lt_of_ne_zero hB hI h)
+      rwa [zero_add hB hI] at this⟩
+
 /-- The successor is strictly monotone and reflects `<`: `x + 1 < y + 1 ↔ x < y`. -/
 theorem add_one_lt_add_one_iff {x y : N} : lt (add x one) (add y one) ↔ lt x y := by
   rw [lt_add_one_iff hB, add_one_le_iff hB hI]
@@ -459,6 +466,12 @@ theorem mul_lt_mul_iff_right {x y z : N} (hz : lt zero z) : lt (mul x z) (mul y 
 /-- `z · x < z · y ↔ x < y` for `0 < z`. -/
 theorem mul_lt_mul_iff_left {x y z : N} (hz : lt zero z) : lt (mul z x) (mul z y) ↔ lt x y :=
   lt_iff_of_lt_imp_lt hB hI (fun h => mul_lt_mul_of_pos_left hB hI h hz)
+
+/-- Cancellation of a positive left factor in `≤`: `z · x ≤ z · y → 0 < z → x ≤ y`. -/
+theorem le_of_mul_le_mul_left {x y z : N} (h : le (mul z x) (mul z y)) (hz : lt zero z) :
+    le x y :=
+  (not_lt hB hI).mp fun hlt =>
+    (not_lt hB hI).mpr h (mul_lt_mul_of_pos_left hB hI hlt hz)
 
 /-- Multiplication by a nonzero element is cancellative on the right. -/
 theorem mul_right_cancel₀ {x y z : N} (hz : z ≠ zero) (h : mul x z = mul y z) : x = y :=

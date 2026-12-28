@@ -53,7 +53,7 @@ theorem dvd_def {N : Type w} [L2.Structure N] (m n : N) :
 /-- In a `CompatibleArith` semigroup, `L2.dvd` agrees with `Dvd.dvd`. -/
 @[simp] theorem dvd_iff {M : Type w} [Zero M] [One M] [Add M] [Semigroup M] [LT M]
     [CompatibleArith M] (m n : M) : dvd m n ↔ m ∣ n := by
-  simp only [dvd_def, mul_eq, Dvd.dvd, eq_comm]
+  simp only [dvd_def, _root_.dvd_def, mul_eq, eq_comm]
 
 /-- Bounded `Σ⁰₀` formula expressing `L2.dvd` on open terms. -/
 def dvdFormula {α : Type u'} {β : Type v'} {n s : ℕ} (t₁ t₂ : L2.Term (α ⊕ Fin n)) :
@@ -109,6 +109,16 @@ variable {N : Type w} [L2.Structure N] {M : SecondOrder.Model N}
 variable (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
 include hB hI
 
+/-- Zero divides only zero: `0 ∣ a ↔ a = 0`. -/
+theorem zero_dvd_iff {a : N} : dvd zero a ↔ a = zero :=
+  ⟨fun ⟨q, hq⟩ => hq.symm.trans (zero_mul hB hI q),
+    fun h => ⟨zero, (mul_zero hB zero).trans h.symm⟩⟩
+
+/-- A divisor of a nonzero element is nonzero. -/
+theorem ne_zero_of_dvd_ne_zero {d a : N} (ha : a ≠ zero) (h : dvd d a) : d ≠ zero := by
+  rintro rfl
+  exact ha ((zero_dvd_iff hB hI).mp h)
+
 /-- A divisor of a nonzero element is bounded by it. -/
 theorem le_of_dvd {d a : N} (ha : a ≠ zero) (h : dvd d a) : le d a := by
   obtain ⟨q, rfl⟩ := h
@@ -147,18 +157,13 @@ theorem dvd_add_right {d a b : N} (ha : dvd d a) : dvd d (add a b) ↔ dvd d b :
   refine ⟨fun hab => ?_, fun ⟨q₂, hq₂⟩ => ?_⟩
   · by_cases hd : d = zero
     · subst hd
-      obtain ⟨q₁, hq₁⟩ := ha
-      obtain ⟨q₂, hq₂⟩ := hab
-      rw [zero_mul hB hI] at hq₁ hq₂
-      rw [← hq₁, zero_add hB hI] at hq₂
-      exact ⟨zero, by rw [zero_mul hB hI, hq₂]⟩
+      rw [zero_dvd_iff hB hI] at ha hab ⊢
+      rwa [ha, zero_add hB hI] at hab
     · obtain ⟨q₁, hq₁⟩ := ha
       obtain ⟨q₂, hq₂⟩ := hab
       have hmul : le (mul d q₁) (mul d q₂) := by
         rw [hq₁, hq₂]; exact le_add_right hB hI a b
-      have hqle : le q₁ q₂ := (not_lt hB hI).mp fun hlt =>
-        lt_irrefl hB hI _ (lt_of_le_of_lt hB hI hmul
-          (mul_lt_mul_of_pos_left hB hI hlt (zero_lt_of_ne_zero hB hI hd)))
+      have hqle : le q₁ q₂ := le_of_mul_le_mul_left hB hI hmul (zero_lt_of_ne_zero hB hI hd)
       obtain ⟨k, hk⟩ := (le_iff_exists_add hB hI).mp hqle
       refine ⟨k, add_left_cancel hB hI (z := mul d q₁) ?_⟩
       rw [← mul_add hB hI, ← hk, hq₂, hq₁]
@@ -168,12 +173,9 @@ theorem dvd_add_right {d a b : N} (ha : dvd d a) : dvd d (add a b) ↔ dvd d b :
 /-- The only divisor of `1` is `1`. -/
 theorem dvd_one_iff {d : N} : dvd d one ↔ d = one := by
   refine ⟨fun h => ?_, by rintro rfl; exact dvd_refl hB hI one⟩
-  have hd0 : d ≠ zero := by
-    rintro rfl; obtain ⟨q, hq⟩ := h; rw [zero_mul hB hI] at hq; exact one_ne_zero hB hq.symm
-  have h1d : le one d := by
-    have := (add_one_le_iff hB hI).mpr (zero_lt_of_ne_zero hB hI hd0)
-    rwa [zero_add hB hI] at this
-  exact le_antisymm hB hI (le_of_dvd hB hI (one_ne_zero hB) h) h1d
+  have hd0 : d ≠ zero := ne_zero_of_dvd_ne_zero hB hI (one_ne_zero hB) h
+  exact le_antisymm hB hI (le_of_dvd hB hI (one_ne_zero hB) h)
+    ((one_le_iff_ne_zero hB hI).mpr hd0)
 
 end Divisibility
 
@@ -259,10 +261,8 @@ private theorem bezout_reduce_bounds {u v r x y : N}
   have hmul : add (add (mul v (mul u t)) (mul u x')) r = mul v y := by
     rw [← heq, ht, mul_add hB hI]; congr 1; congr 1
     rw [← mul_assoc hB hI, ← mul_assoc hB hI, mul_comm hB hI u v]
-  have hle : le (mul u t) y := (not_lt hB hI).mp fun hlt =>
-    lt_irrefl hB hI _ (lt_of_le_of_lt hB hI
-      (by rw [← hmul, add_assoc hB hI]; exact le_add_right hB hI _ _)
-      (mul_lt_mul_of_pos_left hB hI hlt hvpos))
+  have hle : le (mul u t) y := le_of_mul_le_mul_left hB hI
+    (by rw [← hmul, add_assoc hB hI]; exact le_add_right hB hI _ _) hvpos
   obtain ⟨y', hy'⟩ := (le_iff_exists_add hB hI).mp hle
   have hrel : mul v y' = add (mul u x') r :=
     (add_left_cancel hB hI (by rwa [hy', mul_add hB hI, add_assoc hB hI] at hmul)).symm
@@ -358,16 +358,12 @@ theorem exists_bezout {m₁ m₂ : N} (h : m₁ ≠ zero ∨ m₂ ≠ zero) :
     simp [φ, P]
   have hw₁ : P m₁ :=
     ⟨zero_lt_of_ne_zero hB hI hm₁, one,
-      (lt_add_one_iff hB).mpr (by
-        have := (add_one_le_iff hB hI).mpr (zero_lt_of_ne_zero hB hI hm₂)
-        rwa [zero_add hB hI] at this),
+      (lt_add_one_iff hB).mpr ((one_le_iff_ne_zero hB hI).mpr hm₂),
       zero, (lt_add_one_iff hB).mpr (zero_le hB hI m₁),
       .inl (by rw [mul_one hB hI, mul_zero hB, zero_add hB hI])⟩
   have hw₂ : P m₂ :=
     ⟨zero_lt_of_ne_zero hB hI hm₂, zero, (lt_add_one_iff hB).mpr (zero_le hB hI m₂),
-      one, (lt_add_one_iff hB).mpr (by
-        have := (add_one_le_iff hB hI).mpr (zero_lt_of_ne_zero hB hI hm₁)
-        rwa [zero_add hB hI] at this),
+      one, (lt_add_one_iff hB).mpr ((one_le_iff_ne_zero hB hI).mpr hm₁),
       .inr (by rw [mul_one hB hI, mul_zero hB, zero_add hB hI])⟩
   obtain ⟨d, ⟨hd0, x, _, y, _, hxy⟩, hmin⟩ :=
     exists_least_of_models_sigma0kInd_zero hB hI φ (by simp [φ]) ![m₁, m₂] Fin.elim0 hP ⟨m₁, hw₁⟩
@@ -518,8 +514,7 @@ theorem relPrime_mul_add_one_of_dvd_range (hB : M ⊨ basicAxioms) (hI : M ⊨ s
     rw [hj', ← add_one_add hB hI, mul_add hB hI, add_one_add hB hI]
   rw [hba] at hdb
   have hdmt : dvd d (mul m t) := (dvd_add_right hB hI hda).mp hdb
-  have hd0 : d ≠ zero := by
-    rintro rfl; obtain ⟨q, hq⟩ := hda; rw [zero_mul hB hI] at hq; exact ha0 hq.symm
+  have hd0 : d ≠ zero := ne_zero_of_dvd_ne_zero hB hI ha0 hda
   have hmd : RelPrime m d := (relPrime_iff_common_dvd hB hI).mpr ⟨hm, hd0, fun c hcm hcd => by
     have hca : dvd c a := dvd_trans hB hI hcd hda
     have hcmi : dvd c (mul m (add i one)) := dvd_trans hB hI hcm ⟨add i one, rfl⟩
