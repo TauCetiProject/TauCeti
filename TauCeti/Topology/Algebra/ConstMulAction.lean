@@ -22,6 +22,7 @@ public import Mathlib.Topology.LocallyFinite
 
 import Mathlib.GroupTheory.GroupAction.Blocks
 import Mathlib.Topology.Connected.Clopen
+import TauCeti.Algebra.Group.Action.Pointwise.Set
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 import TauCeti.Topology.Clopen
 import TauCeti.Topology.Compactness.Compact
@@ -36,7 +37,9 @@ A continuous monoid action on a Hausdorff space has closed fixed sets, both of s
 of the whole monoid, and a group action with continuous orbit maps on a `T₁` space has closed
 point stabilisers. For a monoid acting by continuous maps, the closure of an orbit contains the
 closure of the orbit of each of its points.
-An action of a compact space with continuous orbit maps has compact orbits.
+An action of a compact space with continuous orbit maps has compact orbits, and under a group
+action of a compact space with continuous inverse action every compact set lies in an invariant
+compact set.
 If every orbit of a group action is open, then every orbit is also closed, and if a set meets only
 finitely many orbits, all closed in that set, then every orbit is open and closed in that set.
 Scaling by an element of a group acting by homeomorphisms, or by a nonzero element of a group with
@@ -80,6 +83,8 @@ group, with any topology for which the orbit maps are continuous, to be discrete
   every neighbourhood of a fixed point contains an invariant open neighbourhood.
 * `Continuous.isCompact_orbit`: every orbit of a compact space with continuous orbit map is
   compact.
+* `IsCompact.exists_isCompact_superset_forall_smul_mem_iff`: under a group action of a compact
+  space with continuous inverse action, every compact set lies in an invariant compact set.
 * `Continuous.isSigmaCompact_orbit`: every orbit of a σ-compact space with continuous orbit map is
   σ-compact.
 * `MulAction.closure_orbit_subset_closure_orbit`: if `y` lies in the closure of the orbit of `x`,
@@ -194,6 +199,27 @@ theorem _root_.Continuous.isCompact_orbit {G X : Type*} [SMul G X] [TopologicalS
     [CompactSpace G] [TopologicalSpace X] {x : X} (hx : Continuous fun g : G ↦ g • x) :
     IsCompact (MulAction.orbit G x) :=
   isCompact_range hx
+
+/-- **Compact sets lie in invariant compact sets.** If a compact space `G` with a group structure
+acts on a topological space `X` and the inverse action `(g, x) ↦ g⁻¹ • x` is continuous, then every
+compact set `K` is contained in a compact set invariant under the action, namely its saturation
+`G • K`. -/
+theorem _root_.IsCompact.exists_isCompact_superset_forall_smul_mem_iff {G X : Type*} [Group G]
+    [MulAction G X] [TopologicalSpace G] [CompactSpace G] [TopologicalSpace X] {K : Set X}
+    (hK : IsCompact K) (hc : Continuous fun p : G × X ↦ p.1⁻¹ • p.2) :
+    ∃ K' : Set X, IsCompact K' ∧ K ⊆ K' ∧ ∀ (g : G) x, g • x ∈ K' ↔ x ∈ K' := by
+  refine ⟨(Set.univ : Set G) • K, ?_,
+    fun x hx ↦ Set.mem_univ_smul_iff.2 ⟨1, by rwa [one_smul]⟩,
+    fun g _ ↦ Set.smul_mem_univ_smul_iff g⟩
+  -- The saturation is the image of the compact set `G × K` under the inverse action.
+  convert (isCompact_univ.prod hK).image hc using 1
+  ext x
+  rw [Set.mem_univ_smul_iff]
+  constructor
+  · rintro ⟨g, hg⟩
+    exact ⟨(g, g • x), ⟨Set.mem_univ _, hg⟩, inv_smul_smul g x⟩
+  · rintro ⟨⟨g, y⟩, hy, rfl⟩
+    exact ⟨g, by simpa only [smul_inv_smul] using hy.2⟩
 
 /-- An orbit of a σ-compact space is σ-compact if the orbit map is continuous. -/
 @[to_additive isSigmaCompact_addOrbit

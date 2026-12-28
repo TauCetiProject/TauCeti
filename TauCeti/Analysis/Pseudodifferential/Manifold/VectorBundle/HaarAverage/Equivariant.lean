@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.HaarAverage
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.HaarAverage.Classical
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.HaarAverage.Smoothing
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.HaarAverage
 
 /-!
@@ -29,12 +29,11 @@ with the unitary representations of `G`
 (`TauCeti.IsSectionClassicalElliptic.isEquivariant_sectionChartSobolevRealization`).
 
 The same holds for classical pseudodifferential operators of every order `m`, when `G` is
-boundaryless and acts on `M` through a group homomorphism `g ↦ ρ g` into the diffeomorphisms, as
-a compact Lie group does: the average of an operator of order `m` is an equivariant operator of
-order `m`
-(`exists_mem_sectionClassicalPseudodifferentialOperators_forall_apply_eq_integral_and_apply_eq` in
-`TauCeti`), and here no measure on `M` is needed. This is the form in which averaging makes a
-quantization of an invariant symbol equivariant.
+boundaryless and acts on `M` through a group homomorphism `g ↦ ρ g` into the diffeomorphisms, as a
+compact Lie group does: the average of an operator of order `m` is an equivariant operator of order
+`m` (`exists_mem_sectionClassicalPseudodifferentialOperators_forall_apply_eq_integral_and_apply_eq`
+in `TauCeti`). Here `M` need not be compact, and no measure on `M` is needed. This is the form in
+which averaging makes a quantization of an invariant symbol equivariant.
 
 The averaging theorem moves operators through diffeomorphisms `ρ g` of `M` and fibre maps
 `Φ_g(x) : F_{(ρ g)⁻¹ x} → F_x`, which are asked to be smooth in trivializations jointly in `g` and
@@ -59,7 +58,7 @@ open scoped ContDiff Manifold
 namespace TauCeti
 
 variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
-  [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space M] [CompactSpace M] [NeZero n]
+  [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space M] [NeZero n]
   [MeasurableSpace M] [BorelSpace M] {μ : Measure M} [IsFiniteMeasureOnCompacts μ]
   {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
   {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, NormedAddCommGroup (E x)]
@@ -89,6 +88,7 @@ on `F_x`, and which commutes with the actions: if `v y = Φa h y (u (h⁻¹ • 
 `Q v y = Ψa h y (Q u (h⁻¹ • y))`. -/
 theorem
     exists_mem_sectionSmoothingPseudodifferentialOperators_forall_apply_eq_integral_and_apply_eq
+    [CompactSpace M]
     (hμ : ∀ e : OpenPartialHomeomorph M (CoordinateSpace n),
       e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M →
         ∃ ρ : CoordinateSpace n → ℝ, ContDiffOn ℝ ∞ ρ e.target ∧ (∀ y ∈ e.target, ρ y ≠ 0) ∧
@@ -139,7 +139,7 @@ theorem
 omit [MeasurableSpace M] [BorelSpace M] in
 /-- **The Haar average of a classical pseudodifferential operator between bundles is an
 equivariant classical operator of the same order.** Let a compact boundaryless manifold `G` with a
-group structure act on a compact manifold `M` of positive dimension by diffeomorphisms `ρ g`, with
+group structure act on a manifold `M` of positive dimension by diffeomorphisms `ρ g`, with
 `(g, x) ↦ (ρ g)⁻¹ x` smooth, and on the bundles `E` and `F` by linear isometries `Φa` and `Ψa` of
 the fibres. Read this action through fibre maps `Φ_g(x) : F_{(ρ g)⁻¹ x} → F_x` and
 `Ψ_g(y) : E_y → E_{(ρ g)⁻¹ y}` smooth in trivializations jointly in `g` and the point, with
