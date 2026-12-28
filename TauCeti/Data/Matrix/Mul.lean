@@ -390,8 +390,8 @@ theorem map_vecMulVec {F α β m n : Type*} [Mul α] [Mul β] [FunLike F α β] 
 
 /-- An additive map applied to the entries of the rank-one perturbation `A - vecMulVec 1 b`
 gives `A.map f - vecMulVec 1 (f ∘ b)`. -/
-theorem map_sub_one_vecMulVec {F R S m n : Type*} [AddGroup R] [AddGroup S] [MulOneClass R]
-    [MulOneClass S] [FunLike F R S] [AddMonoidHomClass F R S] (f : F)
+theorem map_sub_one_vecMulVec {F R S m n : Type*} [AddGroup R] [SubtractionMonoid S]
+    [MulOneClass R] [MulOneClass S] [FunLike F R S] [AddMonoidHomClass F R S] (f : F)
     (A : Matrix m n R) (b : n → R) :
     (A - vecMulVec 1 b).map f = A.map f - vecMulVec 1 (f ∘ b) := by
   ext i j
