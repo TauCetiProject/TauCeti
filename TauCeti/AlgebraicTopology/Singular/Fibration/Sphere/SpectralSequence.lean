@@ -103,11 +103,6 @@ theorem isZero_sphereSerreSpectralSequence_page_two_X (pq : ℤ × ℤ) (h₀ : 
   let _ := sphereRelCWComplex h
   rcases le_or_gt pq.2 (-2) with hb | hb
   · exact isZero_serreSpectralSequence_page_two_X_of_snd_le_neg_two (ModuleCat.of R R) _ pq hb
-  rcases lt_or_ge 0 (pq.1 + pq.2) with hpos | hle
-  · exact isZero_filteredSpaceSpectralSequence_page_two_X _ (monotone_preimageSkeleton p) pq hpos
-  obtain ⟨m, hm⟩ := Int.exists_eq_neg_ofNat hle
-  refine IsZero.of_iso ?_ (filteredSpaceSpectralSequenceFirstPageXIso (ModuleCat.of R R)
-    (monotone_preimageSkeleton p) pq pq.2 (pq.2 + 1) rfl rfl _ rfl m hm)
   -- The two stages `E_b ⊆ E_{b+1}` coincide: both are the fibre over the pole, or both are `E`.
   have heq : preimageSkeleton (univ : Set (sphere (0 : EuclideanSpace ℝ ι) 1)) p (pq.2 + 1) =
       preimageSkeleton (univ : Set (sphere (0 : EuclideanSpace ℝ ι) 1)) p pq.2 := by
@@ -116,8 +111,8 @@ theorem isZero_sphereSerreSpectralSequence_page_two_X (pq : ℤ × ℤ) (h₀ : 
         preimageSkeleton_sphereRelCWComplex_of_lt h p (by lia) hbn]
     · rw [preimageSkeleton_sphereRelCWComplex_of_le h p (by lia),
         preimageSkeleton_sphereRelCWComplex_of_le h p hbn]
-  exact (TopPair.isZero_singularHomology_ofInclusion_congr _ _ subset_rfl heq rfl m).2
-    (TopPair.isZero_singularHomology_ofInclusion_self _ _ m)
+  exact isZero_filteredSpaceSpectralSequence_page_X_of_eq (ModuleCat.of R R)
+    (monotone_preimageSkeleton p) 2 le_rfl pq heq
 
 /-- **The column `0` of the first page of the Serre spectral sequence of a map to `Sⁿ`** is the
 homology of the fibre over the pole: `E¹_{0,q} = Hq(p⁻¹(x₀), ∅; R) ≅ Hq(p⁻¹(x₀); R)`. -/

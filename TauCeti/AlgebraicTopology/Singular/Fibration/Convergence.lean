@@ -144,14 +144,9 @@ The object at `pq = (a, b)` on the first page (numbered `2`) vanishes when `b �
 skeleton. -/
 theorem isZero_serreSpectralSequence_page_two_X_of_snd_le_neg_two (pq : ℤ × ℤ)
     (hb : pq.2 ≤ -2) : IsZero (((serreSpectralSequence C p M).page 2).X pq) := by
-  rcases lt_or_ge 0 (pq.1 + pq.2) with h | h
-  · exact isZero_filteredSpaceSpectralSequence_page_two_X _ _ _ h
-  obtain ⟨n, hn⟩ : ∃ n : ℕ, pq.1 + pq.2 = -n := ⟨(-(pq.1 + pq.2)).toNat, by lia⟩
-  refine IsZero.of_iso ?_ (filteredSpaceSpectralSequenceFirstPageXIso M
-    (monotone_preimageSkeleton p) pq pq.2 (pq.2 + 1) rfl rfl _ rfl n hn)
-  exact (TopPair.isZero_singularHomology_ofInclusion_congr _ _ (subset_refl _)
-    (preimageSkeleton_of_neg p (by lia)) (preimageSkeleton_of_neg p (by lia)) n).2
-    (TopPair.isZero_singularHomology_ofInclusion_self _ _ n)
+  refine isZero_filteredSpaceSpectralSequence_page_X_of_eq M
+    (monotone_preimageSkeleton p) 2 le_rfl pq ?_
+  rw [preimageSkeleton_of_neg p (by lia : pq.2 + 1 < 0), preimageSkeleton_of_neg p (by lia)]
 
 end Relative
 
@@ -214,14 +209,6 @@ def serreSpectralSequencePageXIsoGraded (hpK : range p ⊆ K) (r : ℤ) (hr : 2 
         (pq.1 + pq.2)) :=
   preimageSkeletonSpectralSequencePageXIsoGraded M p.hom.continuous hpK
     (fun i n hn ↦ isZero_singularHomology_preimageSkeleton_succ hp M i n hn) r hr pq hra hrb
-
-/-- The Serre comparison is the graded comparison for the skeletal filtration. -/
-lemma serreSpectralSequencePageXIsoGraded_def (hpK : range p ⊆ K) (r : ℤ) (hr : 2 ≤ r)
-    (pq : ℤ × ℤ) (hra : pq.2 + 3 ≤ r) (hrb : 2 - pq.1 - 2 * pq.2 ≤ r) :
-    serreSpectralSequencePageXIsoGraded hp M hpK r hr pq hra hrb =
-      preimageSkeletonSpectralSequencePageXIsoGraded M p.hom.continuous hpK
-        (fun i n hn ↦ isZero_singularHomology_preimageSkeleton_succ hp M i n hn) r hr pq hra hrb :=
-  (rfl)
 
 /-- `TauCeti.TopCat.serreSpectralSequencePageXIsoGraded` is the strong convergence isomorphism
 `TauCeti.filteredSpaceSpectralSequencePageXIsoGradedOfExhaustive` of the filtration of `E` by the
