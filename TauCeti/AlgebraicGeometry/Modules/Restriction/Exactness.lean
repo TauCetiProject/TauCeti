@@ -51,12 +51,14 @@ theorem _root_.CategoryTheory.ShortComplex.exact_of_isBasis_sectionsFunctor
 /-- A morphism of module sheaves that is injective on sections over every member of an open basis is
 a monomorphism. -/
 theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.mono_of_injective_app_of_isBasis
-    {M N : X.Modules} (φ : M ⟶ N) {B : Set X.Opens} (hB : TopologicalSpace.Opens.IsBasis B)
-    (h : ∀ U ∈ B, Function.Injective (φ.app U)) : Mono φ := by
+    {M N : X.Modules} (φ : M ⟶ N) {ι : Type*} {B : ι → X.Opens}
+    (hB : TopologicalSpace.Opens.IsBasis (Set.range B))
+    (h : ∀ i, Function.Injective (φ.app (B i))) : Mono φ := by
   let S : ShortComplex X.Modules := ShortComplex.mk (0 : M ⟶ M) φ zero_comp
-  refine (S.exact_iff_mono rfl).mp (S.exact_of_isBasis_sectionsFunctor hB fun U hU ↦
-    (ShortComplex.moduleCat_exact_iff _).mpr fun x hx ↦ ⟨0, ?_⟩)
-  exact (map_zero _).trans (h U hU (hx.trans (map_zero _).symm)).symm
+  refine (S.exact_iff_mono rfl).mp (S.exact_of_isBasis_sectionsFunctor hB ?_)
+  rintro _ ⟨i, rfl⟩
+  refine (ShortComplex.moduleCat_exact_iff _).mpr fun x hx ↦ ⟨0, ?_⟩
+  exact (map_zero _).trans (h i (hx.trans (map_zero _).symm)).symm
 
 /-- A short complex is exact if its additive groups of sections are exact on all opens
 contained in a member of an open cover. -/

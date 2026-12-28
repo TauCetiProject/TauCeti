@@ -15,7 +15,7 @@ right by an object `E`: for `T ⊗ E ≅ T'` and `K ⊗ E ≅ K'` it gives an is
 This construction commutes with isomorphisms of `L`, and multiplying by `P` and then by `Q` is
 multiplying by `P ⊗ Q`.
 
-If tensoring on the right with `T` is an equivalence, for instance if `T` is invertible, an object
+If tensoring on the right with `T` is fully faithful, for instance if `T` is invertible, an object
 `L` with an isomorphism `L ⊗ T ≅ K` is determined by `T` and `K` up to a canonical isomorphism.
 
 ## Main declarations
@@ -83,9 +83,9 @@ end Extend
 
 section Compare
 
-variable {T K L₁ L₂ L₃ : C} [(tensorRight T).IsEquivalence]
+variable {T K L₁ L₂ L₃ : C} [(tensorRight T).Full] [(tensorRight T).Faithful]
 
-/-- If tensoring on the right with `T` is an equivalence, objects `L₁` and `L₂` with isomorphisms
+/-- If tensoring on the right with `T` is fully faithful, objects `L₁` and `L₂` with isomorphisms
 `L₁ ⊗ T ≅ K` and `L₂ ⊗ T ≅ K` are isomorphic: the isomorphism is the one that intertwines the two
 given ones. -/
 noncomputable def isoOfTensorIso (e₁ : L₁ ⊗ T ≅ K) (e₂ : L₂ ⊗ T ≅ K) : L₁ ≅ L₂ :=

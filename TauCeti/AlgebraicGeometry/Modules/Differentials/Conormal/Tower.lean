@@ -273,18 +273,24 @@ private theorem conormalRelativeDifferential_app_surjective (h : i' ≫ p = i) (
 
 end Affine
 
-/-- The preimages in `X` of the affine opens of `Y` and `Y'` over which the conormal sequence is
-computed. -/
-private def towerBasis (i : X ⟶ Y) [IsImmersion i] (i' : X ⟶ Y') [IsImmersion i'] (p : Y' ⟶ Y) :
-    Set X.Opens :=
-  {V | ∃ (W : Y.Opens) (W' : Y'.Opens), IsAffineOpen W ∧ IsAffineOpen W' ∧ W' ≤ p ⁻¹ᵁ W ∧
-    W ≤ i.coborderRange ∧ W' ≤ i'.coborderRange ∧ V = i ⁻¹ᵁ W ∧ V = i' ⁻¹ᵁ W'}
+/-- The pairs of affine opens of `Y` and `Y'`, with the same preimage in `X`, over which the
+conormal sequence is computed. -/
+private abbrev TowerIndex (i : X ⟶ Y) [IsImmersion i] (i' : X ⟶ Y') [IsImmersion i']
+    (p : Y' ⟶ Y) :=
+  {W : Y.Opens × Y'.Opens // IsAffineOpen W.1 ∧ IsAffineOpen W.2 ∧ W.2 ≤ p ⁻¹ᵁ W.1 ∧
+    W.1 ≤ i.coborderRange ∧ W.2 ≤ i'.coborderRange ∧ i ⁻¹ᵁ W.1 = i' ⁻¹ᵁ W.2}
+
+/-- The preimages in `X` of the pairs in `TowerIndex`; they form a basis. -/
+private abbrev towerBasis (i : X ⟶ Y) [IsImmersion i] (i' : X ⟶ Y') [IsImmersion i']
+    (p : Y' ⟶ Y) (W : TowerIndex i i' p) : X.Opens :=
+  i ⁻¹ᵁ W.val.1
 
 omit [Y.Over (Spec (.of R))] [Y'.Over (Spec (.of R))] [p.IsOver (Spec (.of R))] in
-private theorem isBasis_towerBasis (h : i' ≫ p = i) : Opens.IsBasis (towerBasis i i' p) := by
+private theorem isBasis_towerBasis (h : i' ≫ p = i) :
+    Opens.IsBasis (Set.range (towerBasis i i' p)) := by
   refine Opens.isBasis_iff_nbhd.mpr fun {U x} hx ↦ ?_
   obtain ⟨W, W', hW, hW', h₁, h₂, h₃, h₄, h₅, h₆⟩ := exists_affine_nhds h x U hx
-  exact ⟨_, ⟨W, W', hW, hW', h₁, h₂, h₃, rfl, h₄⟩, h₅, h₆⟩
+  exact ⟨_, ⟨⟨(W, W'), hW, hW', h₁, h₂, h₃, h₄⟩, rfl⟩, h₅, h₆⟩
 
 /-- Let `i : X ⟶ Y` and `i' : X ⟶ Y'` be immersions and let `p : Y' ⟶ Y` be a morphism with
 `i' ≫ p = i`, over `Spec R`. The sequence `I/I² ⟶ I'/I'² ⟶ i'^* Ω_{Y'/Y}` is exact. -/
@@ -292,19 +298,17 @@ theorem exact_conormalHom (h : i' ≫ p = i) :
     (ShortComplex.mk (conormalHom h) (conormalRelativeDifferential R i' p)
       (conormalHom_comp_conormalRelativeDifferential R h)).Exact := by
   refine ShortComplex.exact_of_isBasis_sectionsFunctor _ (isBasis_towerBasis h) ?_
-  rintro V ⟨W, W', hW, hW', hWW', hWc, hWc', hV, hV'⟩
+  rintro _ ⟨⟨⟨W, W'⟩, hW, hW', hWW', hWc, hWc', hV⟩, rfl⟩
   exact (ShortComplex.moduleCat_exact_iff _).mpr
-    (exists_conormalHom_app_eq R h hW hW' hWW' hWc hWc' hV hV')
+    (exists_conormalHom_app_eq R h hW hW' hWW' hWc hWc' rfl hV)
 
 /-- Let `i : X ⟶ Y` and `i' : X ⟶ Y'` be immersions and let `p : Y' ⟶ Y` be a morphism with
 `i' ≫ p = i`, over `Spec R`. The morphism `I'/I'² ⟶ i'^* Ω_{Y'/Y}` is an epimorphism. -/
 theorem epi_conormalRelativeDifferential (h : i' ≫ p = i) :
     Epi (conormalRelativeDifferential R i' p) := by
-  refine Scheme.Modules.Hom.epi_of_surjective_app_of_isBasis _
-    (B := fun V : towerBasis i i' p ↦ V.val)
-    (by rw [Subtype.range_val]; exact isBasis_towerBasis h) ?_
-  rintro ⟨V, W, W', hW, hW', hWW', hWc, -, hV, hV'⟩
-  exact conormalRelativeDifferential_app_surjective R h hW hW' hWW' hWc hV hV'
+  refine Scheme.Modules.Hom.epi_of_surjective_app_of_isBasis _ (isBasis_towerBasis h) ?_
+  rintro ⟨⟨W, W'⟩, hW, hW', hWW', hWc, -, hV⟩
+  exact conormalRelativeDifferential_app_surjective R h hW hW' hWW' hWc rfl hV
 
 /-- **The conormal sequence of a smooth tower.** Let `i : X ⟶ Y` and `i' : X ⟶ Y'` be immersions
 and let `p : Y' ⟶ Y` be a smooth morphism with `i' ≫ p = i`, over `Spec R`. The conormal sheaves of
@@ -316,8 +320,8 @@ theorem shortExact_conormalHom [Smooth p] (h : i' ≫ p = i) :
       (conormalHom_comp_conormalRelativeDifferential R h)).ShortExact := by
   refine .mk' (exact_conormalHom R h) ?_ (epi_conormalRelativeDifferential R h)
   refine Scheme.Modules.Hom.mono_of_injective_app_of_isBasis _ (isBasis_towerBasis h) ?_
-  rintro V ⟨W, W', hW, hW', hWW', hWc, hWc', hV, hV'⟩
-  exact conormalHom_app_injective h hW hW' hWW' hWc hWc' hV hV'
+  rintro ⟨⟨W, W'⟩, hW, hW', hWW', hWc, hWc', hV⟩
+  exact conormalHom_app_injective h hW hW' hWW' hWc hWc' rfl hV
 
 end
 
