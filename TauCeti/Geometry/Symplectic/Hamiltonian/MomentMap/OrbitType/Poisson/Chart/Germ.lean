@@ -289,8 +289,8 @@ private theorem exists_algEquiv (hS : IsInducedBySliceMap χ U S ψ) [ProperSMul
       Germ.coe_eq.1 ((h.coe_toReducedSmoothGerms F).symm.trans
         ((congrArg Subtype.val hF).trans (hS.coe_germPullback_toReducedSmoothGerms hq F')))
     rw [AlgEquiv.coe_toAlgHom, AlgEquiv.coe_ofBijective, ← hF₁, ← hF₂,
-      ← (hN.isPoissonHom_toReducedSmoothGerms d _ hτ hτL).map_apply,
-      ← (h.isPoissonHom_toReducedSmoothGerms c q hσ hσG).map_apply]
+      hN.reducedSmoothGermsPoissonBracket_toReducedSmoothGerms,
+      h.reducedSmoothGermsPoissonBracket_toReducedSmoothGerms]
     refine Subtype.ext ?_
     rw [coe_germPullback_toReducedSmoothGerms,
       SmoothTwoForm.IsEquivariantMomentMap.coe_toReducedSmoothGerms, Germ.coe_eq,

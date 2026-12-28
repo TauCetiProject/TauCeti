@@ -24,8 +24,10 @@ Poisson algebra `C^∞_q(X)` of germs of smooth functions at an orbit `q ∈ X`:
 * **The bracket.** The reduced Poisson bracket is local
   (`reducedPoissonBracket_apply_eq_of_eventuallyEq`), so the functions with zero germ at `q` form a
   Poisson ideal of `C^∞(X)`, and `C^∞_q(X)` is a Poisson algebra with the bracket of the quotient
-  (`reducedSmoothGermsPoissonBracket`). Passing to germs is a homomorphism of Poisson algebras
-  `C^∞(X) → C^∞_q(X)` (`isPoissonHom_toReducedSmoothGerms`), that is, `{[F₁], [F₂]} = [{F₁, F₂}]`.
+  (`reducedSmoothGermsPoissonBracket`). The bracket of germs is the germ of the bracket,
+  `{[F₁], [F₂]} = [{F₁, F₂}]` (`reducedSmoothGermsPoissonBracket_toReducedSmoothGerms`), that is,
+  passing to germs is a homomorphism of Poisson algebras `C^∞(X) → C^∞_q(X)`
+  (`isPoissonHom_toReducedSmoothGerms`).
 * **Local lifts.** For a proper action, smoothness and the bracket are local on `M` as well: a
   function on `X` has a smooth germ at `[x]` as soon as it is induced near `x` by an invariant
   function smooth on an invariant open neighbourhood of `x`
@@ -47,8 +49,9 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMoment
 
 ## Main results
 
-* `isPoissonHom_toReducedSmoothGerms`: passing to germs is a homomorphism of Poisson algebras, so
-  the bracket of the germs of two smooth functions is the germ of their reduced bracket.
+* `reducedSmoothGermsPoissonBracket_toReducedSmoothGerms`: the bracket of the germs of two smooth
+  functions is the germ of their reduced bracket.
+* `isPoissonHom_toReducedSmoothGerms`: passing to germs is a homomorphism of Poisson algebras.
 * `coe_mem_reducedSmoothGerms_iff_exists_contMDiffOn`, `reducedPoissonBracket_mk_of_contMDiffOn`:
   for a proper action, smooth germs and their brackets are computed by local lifts.
 
@@ -158,24 +161,32 @@ variable (c q) in
 /-- **The Poisson algebra of germs of smooth functions** on the singular reduced space
 `X = μ⁻¹(O) / G` at an orbit `q`, for a symplectic form `σ` preserved by `G`: the Poisson bracket on
 `C^∞_q(X)` for which the bracket of the germs of `F₁` and `F₂` is the germ of `{F₁, F₂}`
-(`isPoissonHom_toReducedSmoothGerms`). -/
+(`reducedSmoothGermsPoissonBracket_toReducedSmoothGerms`). -/
 def reducedSmoothGermsPoissonBracket : PoissonBracket ℝ (h.reducedSmoothGerms c q) :=
   PoissonBracket.congr
     (Ideal.quotientKerAlgEquivOfSurjective (h.toReducedSmoothGerms_surjective c q))
     ((h.reducedSmoothFunctionsPoissonBracket c hσ hσG).quotient _
       (h.reducedSmoothFunctionsPoissonBracket_mem_ker_toReducedSmoothGerms hσ hσG))
 
+/-- **The bracket of germs is the germ of the bracket**: for smooth functions `F₁`, `F₂` on the
+reduced space, `{[F₁], [F₂]} = [{F₁, F₂}]`. -/
+@[simp]
+theorem reducedSmoothGermsPoissonBracket_toReducedSmoothGerms (F₁ F₂ : h.reducedSmoothFunctions c) :
+    h.reducedSmoothGermsPoissonBracket c q hσ hσG (h.toReducedSmoothGerms c q F₁)
+        (h.toReducedSmoothGerms c q F₂) =
+      h.toReducedSmoothGerms c q (h.reducedSmoothFunctionsPoissonBracket c hσ hσG F₁ F₂) := by
+  rw [reducedSmoothGermsPoissonBracket, PoissonBracket.congr_apply,
+    Ideal.quotientKerAlgEquivOfSurjective_symm_apply,
+    Ideal.quotientKerAlgEquivOfSurjective_symm_apply, PoissonBracket.quotient_mk_mk,
+    Ideal.quotientKerAlgEquivOfSurjective_mk]
+
 variable (c q) in
-/-- **Passing to germs is a homomorphism of Poisson algebras** `C^∞(X) → C^∞_q(X)`: for smooth
-functions `F₁`, `F₂` on the reduced space, `{[F₁], [F₂]} = [{F₁, F₂}]`. -/
+/-- **Passing to germs is a homomorphism of Poisson algebras** `C^∞(X) → C^∞_q(X)`. -/
 theorem isPoissonHom_toReducedSmoothGerms :
     PoissonBracket.IsPoissonHom (h.reducedSmoothFunctionsPoissonBracket c hσ hσG)
       (h.reducedSmoothGermsPoissonBracket c q hσ hσG) (h.toReducedSmoothGerms c q) :=
-  PoissonBracket.isPoissonHom_iff.2 fun F₁ F₂ ↦ by
-    rw [reducedSmoothGermsPoissonBracket, PoissonBracket.congr_apply,
-      Ideal.quotientKerAlgEquivOfSurjective_symm_apply,
-      Ideal.quotientKerAlgEquivOfSurjective_symm_apply, PoissonBracket.quotient_mk_mk,
-      Ideal.quotientKerAlgEquivOfSurjective_mk]
+  PoissonBracket.isPoissonHom_iff.2 fun F₁ F₂ ↦
+    (h.reducedSmoothGermsPoissonBracket_toReducedSmoothGerms hσ hσG F₁ F₂).symm
 
 end PoissonAlgebra
 
