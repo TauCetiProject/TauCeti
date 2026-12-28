@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.Signature
 public import TauCeti.RingTheory.Polynomial.Resultant.Bezout.Basic
 import TauCeti.Algebra.Polynomial.FieldDivision
 import TauCeti.Algebra.Polynomial.Sturm.CauchyIndex.Sequence
+import TauCeti.Data.SignType.Basic
 import TauCeti.LinearAlgebra.Matrix.Hankel.Signature
 import TauCeti.RingTheory.Polynomial.Resultant.Bezout.Congruence
 
@@ -86,9 +87,6 @@ theorem signature_bezout_eq_add {f g : K[X]} (hfg : g.natDegree ≤ f.natDegree)
   have hdet : IsUnit (sylvester g 1 g.natDegree (f / g).natDegree).det := by
     rw [← resultant, resultant_one_right]
     exact (pow_ne_zero _ (leadingCoeff_ne_zero.2 hg)).isUnit
-  have hsign : (sign g.leadingCoeff : ℤ) * sign g.leadingCoeff = 1 := by
-    rw [← SignType.coe_mul, ← sign_mul, sign_pos (mul_self_pos.2 (leadingCoeff_ne_zero.2 hg)),
-      SignType.coe_one]
   have hodd (m d : ℕ) : Odd (m + d + m) ↔ ¬Even d := by
     rw [Nat.odd_iff, Nat.even_iff]
     omega
@@ -100,7 +98,8 @@ theorem signature_bezout_eq_add {f g : K[X]} (hfg : g.natDegree ≤ f.natDegree)
     rw [hdeg, h, Matrix.signature_congr hdet, Matrix.signature_submatrix_equiv_self,
       Matrix.signature_fromBlocks_zero, signature_hankelMatrix_coeff_succ, bezout_neg_right,
       ← bezout_comm]
-  rw [hblock, add_comm, hlc, hdeg, sign_mul, SignType.coe_mul, mul_assoc, hsign, mul_one]
+  rw [hblock, add_comm, hlc, hdeg, sign_mul, SignType.coe_mul, mul_assoc,
+    TauCeti.coe_sign_mul_coe_sign_of_ne_zero (leadingCoeff_ne_zero.2 hg), mul_one]
   congr 1
   simp only [hodd, ite_not]
 

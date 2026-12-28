@@ -60,15 +60,10 @@ theorem bezout_one_right {R : Type*} [Ring R] (f : R[X]) (d : ℕ) :
 @[simp]
 theorem bezout_one_left {R : Type*} [Ring R] (f : R[X]) (d : ℕ) :
     bezout 1 f d = -hankelMatrix (fun k ↦ f.coeff (k + 1)) d := by
-  -- `bezout_comm` needs a commutative ring; the entrywise computation works over any ring.
+  rw [← bezout_one_right]
   ext i j
-  rw [bezout_apply, Matrix.neg_apply, hankelMatrix_apply, Finset.sum_eq_single 0]
-  · simp [coeff_one]
-  · intro k hk hk0
-    rw [Finset.mem_range] at hk
-    rw [coeff_one, coeff_one, ite_eq_right (by omega), ite_eq_right (by omega)]
-    simp
-  · simp
+  simp only [bezout_apply, Matrix.neg_apply, ← Finset.sum_neg_distrib]
+  exact Finset.sum_congr rfl fun k _ ↦ by simp [coeff_one]
 
 variable {R : Type*} [CommRing R]
 
