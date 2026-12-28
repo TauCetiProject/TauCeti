@@ -21,9 +21,12 @@ the change of variables `MeasureTheory.MeasurePreserving.integral_comp` holds fo
 Functions given by almost-everywhere representatives, such as `L²` classes, are handled by
 `MeasureTheory.integral_congr_ae` at the call site.
 
+For any measure-preserving `g`, not necessarily an embedding, the integral of `f ∘ g` is that of `f`
+when `f` is almost everywhere strongly measurable
+(`MeasureTheory.MeasurePreserving.integral_comp_of_aestronglyMeasurable`).
 Set integrals over preimages are computed by `MeasureTheory.MeasurePreserving.setIntegral_preimage`:
-the integral of `f ∘ g` over `g ⁻¹' t` is that of `f` over `t`, for any measure-preserving `g`,
-not necessarily an embedding.
+the integral of `f ∘ g` over `g ⁻¹' t` is that of `f` over `t`, again for any measure-preserving
+`g`.
 
 For a measure-preserving measurable equivalence `e`, `Function.invFun e` is `e.symm`, so
 precomposing with it preserves integrability and integrals
@@ -51,16 +54,23 @@ theorem MeasurePreserving.integral_inner_comp_comp {g : α → β} (hg : Measure
   simp only [Function.comp_apply, LinearIsometry.inner_map_map]
   exact hg.integral_comp hge fun z ↦ ⟪v z, w z⟫_𝕜
 
+/-- The integral of `f ∘ g` against `μ` is the integral of `f` against `ν`. Unlike Mathlib's
+`MeasureTheory.MeasurePreserving.integral_comp`, the map need not be a measurable embedding, but
+`f` must be almost everywhere strongly measurable. -/
+theorem MeasurePreserving.integral_comp_of_aestronglyMeasurable [NormedAddCommGroup G]
+    [NormedSpace ℝ G] {g : α → β} (hg : MeasurePreserving g μ ν) {f : β → G}
+    (hf : AEStronglyMeasurable f ν) : ∫ x, f (g x) ∂μ = ∫ y, f y ∂ν := by
+  rw [← hg.map_eq] at hf ⊢
+  exact (integral_map hg.measurable.aemeasurable hf).symm
+
 /-- The integral of `f ∘ g` over the preimage `g ⁻¹' t` is the integral of `f` over `t`. Unlike
 Mathlib's `MeasureTheory.MeasurePreserving.setIntegral_preimage_emb`, the map need not be a
 measurable embedding, but `f` must be almost everywhere strongly measurable on `t`. -/
 theorem MeasurePreserving.setIntegral_preimage [NormedAddCommGroup G] [NormedSpace ℝ G]
     {g : α → β} (hg : MeasurePreserving g μ ν) {t : Set β} (ht : MeasurableSet t) {f : β → G}
     (hf : AEStronglyMeasurable f (ν.restrict t)) :
-    ∫ x in g ⁻¹' t, f (g x) ∂μ = ∫ y in t, f y ∂ν := by
-  have hgt := hg.restrict_preimage ht
-  rw [← hgt.map_eq] at hf ⊢
-  exact (integral_map hgt.measurable.aemeasurable hf).symm
+    ∫ x in g ⁻¹' t, f (g x) ∂μ = ∫ y in t, f y ∂ν :=
+  (hg.restrict_preimage ht).integral_comp_of_aestronglyMeasurable hf
 
 /-- Precomposing with `Function.invFun e` of a measure-preserving measurable equivalence `e`, that
 is with `e.symm`, preserves integrals. -/
