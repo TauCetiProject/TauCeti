@@ -243,11 +243,7 @@ theorem bijective_gaugeFixedLinearizationSection (h₂ : finrank ℂ (positiveHa
   refine ⟨s.injective_gaugeFixedLinearizationSection hs h₂ hA' ψ hm hκ hκm, ?_⟩
   rcases isEmpty_or_nonempty X with _ | ⟨⟨x⟩⟩
   · exact fun w ↦ ⟨0, ContMDiffSection.ext isEmptyElim⟩
-  -- A nonzero tangent vector shows that `κ` is nonnegative.
-  have : Nontrivial (TangentSpace I₀ x) := nontrivial_of_finrank_pos (R := ℝ) (by
-    rw [(Fact.out : finrank ℝ (TangentSpace I₀ x) = 4)]; norm_num)
-  obtain ⟨v, hv⟩ := exists_ne (0 : TangentSpace I₀ x)
-  have hκ₀ : 0 ≤ κ := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hκ x v)) (norm_pos_iff.2 hv)
+  have hκ₀ := s.nonneg_of_forall_norm_covariantDerivative_le hs (hκ x)
   exact s.surjective_gaugeFixedLinearizationSection hs h₂ hA' ψ hm hκ (by linarith)
 
 /-- **The gauge-fixed linearization at `√r u` is bijective for large `r`.** Let `u` be a
