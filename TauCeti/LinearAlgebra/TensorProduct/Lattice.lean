@@ -135,9 +135,11 @@ theorem exact_restrict_lTensor (P : Submodule R Y) [P.IsFullLattice K] [Module.F
       ((f.lTensor Y).restrictScalars R |>.restrict (map_mem_map₂_tensorProductMk hi hf))
       ((g.lTensor Y).restrictScalars R |>.restrict (map_mem_map₂_tensorProductMk hi hg)) := by
   intro hi
-  exact Function.Exact.of_ladder_linearEquiv_of_exact
-    (restrict_map_comp_tensorProductEquiv hi hf) (restrict_map_comp_tensorProductEquiv hi hg)
-    (lTensor_exact P h hs)
+  have hid : ((LinearMap.id : Y →ₗ[K] Y).restrictScalars R).restrict hi = LinearMap.id := (rfl)
+  have h₁ := restrict_map_comp_tensorProductEquiv hi hf
+  have h₂ := restrict_map_comp_tensorProductEquiv hi hg
+  simp only [hid, ← LinearMap.lTensor_def] at h₁ h₂
+  exact Function.Exact.of_ladder_linearEquiv_of_exact h₁ h₂ (lTensor_exact P h hs)
 
 /-- Right tensoring a right exact sequence of free full lattices by any submodule
 preserves exactness on the tensor images. -/
@@ -151,9 +153,11 @@ theorem exact_restrict_rTensor (P : Submodule R Y) [L.IsFullLattice K] [Module.F
       ((f.rTensor Y).restrictScalars R |>.restrict (map_mem_map₂_tensorProductMk hf hi))
       ((g.rTensor Y).restrictScalars R |>.restrict (map_mem_map₂_tensorProductMk hg hi)) := by
   intro hi
-  exact Function.Exact.of_ladder_linearEquiv_of_exact
-    (restrict_map_comp_tensorProductEquiv hf hi) (restrict_map_comp_tensorProductEquiv hg hi)
-    (rTensor_exact P h hs)
+  have hid : ((LinearMap.id : Y →ₗ[K] Y).restrictScalars R).restrict hi = LinearMap.id := (rfl)
+  have h₁ := restrict_map_comp_tensorProductEquiv hf hi
+  have h₂ := restrict_map_comp_tensorProductEquiv hg hi
+  simp only [hid, ← LinearMap.rTensor_def] at h₁ h₂
+  exact Function.Exact.of_ladder_linearEquiv_of_exact h₁ h₂ (rTensor_exact P h hs)
 
 end Naturality
 

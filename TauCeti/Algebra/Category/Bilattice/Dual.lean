@@ -114,10 +114,10 @@ variable {X Y Z : Bilattice.{v} R K}
 @[simp]
 theorem hom_rightAdjointMate (f : X ⟶ Y) : (fᘁ).hom = f.hom.dualMap := by
   refine LinearMap.ext fun φ ↦ LinearMap.ext fun x ↦ ?_
-  have h : ((fᘁ ▷ X) ≫ ε_ X X.dual).hom = (Y.dual ◁ f ≫ ε_ Y Y.dual).hom :=
-    congrArg Hom.hom (rightAdjointMate_comp_evaluation f)
-  rw [hom_comp, hom_comp, hom_whiskerLeft, hom_whiskerRight, hom_exactPairing_evaluation,
-    hom_exactPairing_evaluation] at h
+  have h := congrArg Hom.hom (rightAdjointMate_comp_evaluation f)
+  simp only [hom_comp, hom_whiskerLeft, hom_whiskerRight] at h
+  -- The pairing instance depends on Xᘁ, so simp cannot rewrite it to X.dual under ε_.
+  erw [hom_exactPairing_evaluation X, hom_exactPairing_evaluation Y] at h
   have he := LinearMap.congr_fun h (φ ⊗ₜ[K] x)
   rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.rTensor_tmul, LinearMap.lTensor_tmul,
     contractLeft_apply, contractLeft_apply] at he
