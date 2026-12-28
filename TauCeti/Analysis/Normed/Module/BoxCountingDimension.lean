@@ -21,6 +21,8 @@ multiple of `ε ^ (-n)` balls of radius `ε ≤ 1`, by the volumetric bound
 
 * `Bornology.IsBounded.upperBoxDim_le_finrank`: a bounded set has upper box-counting dimension at
   most the dimension of the space.
+* `NNReal.upperBoxDim_le_one_of_isBounded`: a bounded set of nonnegative reals has upper
+  box-counting dimension at most one.
 -/
 
 public section
@@ -46,3 +48,9 @@ theorem Bornology.IsBounded.upperBoxDim_le_finrank {E : Type*} [SeminormedAddCom
     _ ≤ (1 + 2 * r.toNNReal) ^ finrank ℝ E * (ε : ℝ≥0∞)⁻¹ ^ ((finrank ℝ E : ℝ≥0) : ℝ) := by
         rw [NNReal.coe_natCast, ENNReal.rpow_natCast, ← mul_pow, add_mul, one_mul, div_eq_mul_inv]
         gcongr
+
+/-- A bounded set of nonnegative real numbers has upper box-counting dimension at most one. -/
+theorem NNReal.upperBoxDim_le_one_of_isBounded {A : Set ℝ≥0} (hA : Bornology.IsBounded A) :
+    upperBoxDim A ≤ 1 := by
+  rw [← NNReal.isometry_coe.upperBoxDim_image]
+  simpa using (NNReal.isometry_coe.lipschitzWith.isBounded_image hA).upperBoxDim_le_finrank

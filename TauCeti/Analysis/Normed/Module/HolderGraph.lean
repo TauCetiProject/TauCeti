@@ -23,7 +23,9 @@ on a bounded interval this is the classical bound `2 - γ`.
 
 ## Main results
 
-* `HolderOnWith.upperBoxDim_graph_le`: the bound for graphs of Hölder functions. The difference
+* `HolderOnWith.coveringNumber_graphOn_le`: the bound for the covering number of the graph at a
+  fixed radius, by the covering numbers of `A` and of a ball that contains the oscillation of `f`.
+* `HolderOnWith.upperBoxDim_graphOn_le`: the bound for graphs of Hölder functions. The difference
   `1 - γ` is truncated at `0`, and the bound also holds for `γ > 1`.
 
 ## References
@@ -71,20 +73,32 @@ private theorem coveringNumber_closedBall_mul_rpow_le (x : E) (C γ : ℝ≥0) {
         rw [mul_pow, NNReal.coe_mul, mul_comm (_ : ℝ), NNReal.coe_natCast, ENNReal.rpow_mul,
           ENNReal.rpow_natCast]
 
-/-- If `f` is Hölder continuous on `A`, then the graph of `f` over `A` is covered at radius `2 ε` by
-as many points as a net of `A` times a net of the ball that contains the oscillation of `f` at
-scale `ε`. -/
-private theorem coveringNumber_graph_le {X F : Type*} [PseudoEMetricSpace X]
+end TauCeti
+
+open TauCeti
+
+/-- If `f` is Hölder continuous on `A`, then the covering number of its graph over `A` at radius
+`2 ε` is at most the product of the covering numbers at radius `ε` of `A` and of the ball of radius
+`C ε ^ γ`, which contains the oscillation of `f` at scale `ε`. -/
+theorem HolderOnWith.coveringNumber_graphOn_le {X F : Type*} [PseudoEMetricSpace X]
     [SeminormedAddCommGroup F] {f : X → F} {A : Set X} {C γ ε : ℝ≥0}
-    (hf : HolderOnWith C γ f A) (hA : coveringNumber ε A ≠ ⊤)
-    (hball : coveringNumber ε (closedBall (0 : F) (C * ε ^ (γ : ℝ) : ℝ≥0)) ≠ ⊤) :
-    coveringNumber (2 * ε) ((fun x ↦ (x, f x)) '' A) ≤
+    (hf : HolderOnWith C γ f A) :
+    coveringNumber (2 * ε) (A.graphOn f) ≤
       coveringNumber ε A * coveringNumber ε (closedBall (0 : F) (C * ε ^ (γ : ℝ) : ℝ≥0)) := by
   set r : ℝ≥0 := C * ε ^ (γ : ℝ) with hr
+  rcases A.eq_empty_or_nonempty with rfl | hAne
+  · simp
+  -- if one of the factors is infinite, then so is the product, since neither factor is zero
+  by_cases hA : coveringNumber ε A = ⊤
+  · rw [hA, ENat.top_mul (coveringNumber_pos_iff.2 (nonempty_closedBall.2 r.coe_nonneg)).ne']
+    exact le_top
+  by_cases hball : coveringNumber ε (closedBall (0 : F) r) = ⊤
+  · rw [hball, ENat.mul_top (coveringNumber_pos_iff.2 hAne).ne']
+    exact le_top
   have hN := isCover_minimalCover hA
   have hT := isCover_minimalCover hball
   -- the points `(c, f c + y)`, with `c` in the net of `A` and `y` in the net of the ball
-  have hcover : IsCover ε ((fun x ↦ (x, f x)) '' A)
+  have hcover : IsCover ε (A.graphOn f)
       ((fun p : X × F ↦ (p.1, f p.1 + p.2)) ''
         (minimalCover ε A ×ˢ minimalCover ε (closedBall (0 : F) r))) := by
     rintro _ ⟨x, hx, rfl⟩
@@ -102,16 +116,12 @@ private theorem coveringNumber_graph_le {X F : Type*} [PseudoEMetricSpace X]
     (hcover.externalCoveringNumber_le_encard.trans ((encard_image_le _ _).trans ?_))
   rw [encard_prod, encard_minimalCover hA, encard_minimalCover hball]
 
-end TauCeti
-
-open TauCeti
-
 /-- **Box-counting dimension of a Hölder graph.** If `f : X → E` is Hölder continuous of exponent
 `γ` on `A`, then its graph over `A`, in the product metric of `X × E`, has upper box-counting
 dimension at most `upperBoxDim A + finrank ℝ E * (1 - γ)`. The subtraction is truncated at `0`. -/
-theorem HolderOnWith.upperBoxDim_graph_le {X : Type*} [PseudoEMetricSpace X] {f : X → E}
+theorem HolderOnWith.upperBoxDim_graphOn_le {X : Type*} [PseudoEMetricSpace X] {f : X → E}
     {A : Set X} {C γ : ℝ≥0} (hf : HolderOnWith C γ f A) :
-    upperBoxDim ((fun x ↦ (x, f x)) '' A) ≤ upperBoxDim A + finrank ℝ E * (1 - γ) := by
+    upperBoxDim (A.graphOn f) ≤ upperBoxDim A + finrank ℝ E * (1 - γ) := by
   set e : ℝ≥0 := finrank ℝ E * (1 - γ) with he
   have hec : (finrank ℝ E * (1 - γ) : ℝ≥0∞) = e := by simp [he]
   rw [hec, ← tsub_le_iff_right]
@@ -127,14 +137,10 @@ theorem HolderOnWith.upperBoxDim_graph_le {X : Type*} [PseudoEMetricSpace X] {f 
   obtain ⟨ε, rfl⟩ : ∃ ε, δ = 2 * ε := ⟨δ / 2, by rw [mul_div_cancel₀ _ two_ne_zero]⟩
   rw [mul_div_cancel_left₀ _ two_ne_zero] at hN hδ
   have hT := coveringNumber_closedBall_mul_rpow_le (0 : E) C γ hδ.1 hδ.2
-  have hNtop : coveringNumber ε A ≠ ⊤ :=
-    coveringNumber_ne_top_of_le_mul_inv_rpow (C := 1) hδ.1 (by simpa using hN)
-  have hTtop := coveringNumber_ne_top_of_le_mul_inv_rpow (C := (1 + 2 * C) ^ finrank ℝ E) hδ.1
-    (by push_cast; exact hT)
-  calc (coveringNumber (2 * ε) ((fun x ↦ (x, f x)) '' A) : ℝ≥0∞)
+  calc (coveringNumber (2 * ε) (A.graphOn f) : ℝ≥0∞)
       ≤ ((coveringNumber ε A *
           coveringNumber ε (closedBall (0 : E) (C * ε ^ (γ : ℝ) : ℝ≥0)) : ℕ∞) : ℝ≥0∞) :=
-        ENat.toENNReal_le.2 (coveringNumber_graph_le hf hNtop hTtop)
+        ENat.toENNReal_le.2 hf.coveringNumber_graphOn_le
     _ ≤ (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ) *
           ((1 + 2 * C) ^ finrank ℝ E * (ε : ℝ≥0∞)⁻¹ ^ (e : ℝ)) := by
         rw [ENat.toENNReal_mul]

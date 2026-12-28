@@ -8,9 +8,9 @@ module
 public import Mathlib.Probability.BrownianMotion.Basic
 public import TauCeti.MeasureTheory.Measure.RieszCapacity
 public import TauCeti.Topology.MetricSpace.BoxCountingDimension
-import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
 import TauCeti.Analysis.Normed.Module.BoxCountingDimension
 import TauCeti.Analysis.Normed.Module.HolderGraph
+import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.MeasureTheory.Measure.Hausdorff.Capacity
@@ -30,7 +30,7 @@ to the Euclidean one.
 
 *Upper bound.* Almost every path is Hölder continuous of every exponent `γ < 1 / 2` on bounded sets
 of times, and the graph of a `γ`-Hölder real function over a set `A` has upper box-counting
-dimension at most `upperBoxDim A + (1 - γ)` (`HolderOnWith.upperBoxDim_graph_le`).
+dimension at most `upperBoxDim A + (1 - γ)` (`HolderOnWith.upperBoxDim_graphOn_le`).
 
 *Lower bound.* Let `μ` be a probability measure on the times and `1 < α`. The increment
 `B t - B s` has density at most `(2 π |t - s|) ^ (-1 / 2)`, so the mean of the kernel
@@ -68,24 +68,6 @@ open scoped NNReal ENNReal Topology
 
 namespace ProbabilityTheory
 
-/-- For `1 < α`, the kernel `max 1 |x| ^ (-α)` is integrable on the line. -/
-private theorem lintegral_max_one_eNorm_rpow_neg_ne_top {α : ℝ} (hα : 1 < α) :
-    ∫⁻ x : ℝ, max 1 ‖x‖ₑ ^ (-α) ≠ ∞ := by
-  have hle (x : ℝ) : max 1 ‖x‖ₑ ^ (-α) ≤ 2 ^ α * ENNReal.ofReal ((1 + ‖x‖) ^ (-α)) := by
-    have h : (1 + ‖x‖ₑ) / 2 ≤ max 1 ‖x‖ₑ := by
-      refine ENNReal.div_le_of_le_mul ?_
-      rw [mul_two]
-      exact add_le_add (le_max_left _ _) (le_max_right _ _)
-    refine (ENNReal.rpow_le_rpow_of_nonpos h (by linarith)).trans_eq ?_
-    rw [← ENNReal.ofReal_rpow_of_pos (by positivity), ENNReal.ofReal_add zero_le_one
-      (norm_nonneg x), ENNReal.ofReal_one, ofReal_norm, div_eq_mul_inv,
-      ENNReal.mul_rpow_of_ne_top (by finiteness) (by simp), ENNReal.inv_rpow, ENNReal.rpow_neg 2,
-      inv_inv, mul_comm]
-  refine ne_top_of_le_ne_top ?_ (lintegral_mono hle)
-  rw [lintegral_const_mul' _ _ (by finiteness)]
-  exact ENNReal.mul_ne_top (by finiteness)
-    (finite_integral_one_add_norm (μ := volume) (by simpa using hα)).ne
-
 /-- For `1 < α`, the mean of `max v |x| ^ (-α)` under the centred Gaussian law of variance `v` is
 at most a constant multiple of `v ^ (-(α - 1 / 2))`. -/
 private theorem exists_lintegral_max_eNorm_rpow_neg_gaussianReal_le {α : ℝ} (hα : 1 < α) :
@@ -93,7 +75,7 @@ private theorem exists_lintegral_max_eNorm_rpow_neg_gaussianReal_le {α : ℝ} (
       ∫⁻ x, max (v : ℝ≥0∞) ‖x‖ₑ ^ (-α) ∂gaussianReal 0 v ≤
         C * (v : ℝ≥0∞) ^ (-(α - 1 / 2)) := by
   set K := ∫⁻ x : ℝ, max 1 ‖x‖ₑ ^ (-α) with hK
-  have hKtop : K ≠ ∞ := lintegral_max_one_eNorm_rpow_neg_ne_top hα
+  have hKtop : K ≠ ∞ := lintegral_max_one_eNorm_rpow_neg_ne_top volume (by simpa using hα)
   refine ⟨1 + K, by finiteness, fun v ↦ ?_⟩
   rcases eq_or_ne v 0 with rfl | hv
   · -- at variance `0` the right-hand side is infinite
@@ -170,12 +152,6 @@ theorem IsPreBrownianReal.exists_lintegral_energy_map_graph_le (hB : IsPreBrowni
     (measurable_coe_nnreal_real.comp measurable_fst).prodMk hBm
   exact lintegral_energy_map_le hG hC hkernel μ
 
-/-- A bounded set of times has upper box-counting dimension at most one. -/
-private theorem upperBoxDim_le_one_of_isBounded {A : Set ℝ≥0} (hA : Bornology.IsBounded A) :
-    upperBoxDim A ≤ 1 := by
-  rw [← NNReal.isometry_coe.upperBoxDim_image]
-  simpa using (NNReal.isometry_coe.lipschitzWith.isBounded_image hA).upperBoxDim_le_finrank
-
 namespace IsBrownianReal
 
 /-- **Upper bound for the dimension of Brownian graphs.** Almost surely, for every set `A` of
@@ -191,15 +167,15 @@ theorem ae_forall_upperBoxDim_graph_le (hB : IsBrownianReal B P) :
   have hiso : Isometry (Prod.map ((↑) : ℝ≥0 → ℝ) (id : ℝ → ℝ)) :=
     NNReal.isometry_coe.prodMap isometry_id
   have himage : (fun t : ℝ≥0 ↦ ((t : ℝ), B t ω)) '' A =
-      Prod.map (↑) id '' ((fun t : ℝ≥0 ↦ (t, B t ω)) '' A) := by
-    simp only [image_image, Prod.map_apply, id_eq]
+      Prod.map (↑) id '' A.graphOn (B · ω) := by
+    simp only [graphOn, image_image, Prod.map_apply, id_eq]
   rw [himage, hiso.upperBoxDim_image]
   obtain ⟨T, hT⟩ := (isBounded_iff_bddBelow_bddAbove.1 hA).2
   -- the bound at every Hölder exponent `γ < 1 / 2`
   have key (γ : ℝ≥0) (hγ : γ < 1 / 2) :
-      upperBoxDim ((fun t : ℝ≥0 ↦ (t, B t ω)) '' A) ≤ upperBoxDim A + (1 - γ) := by
+      upperBoxDim (A.graphOn (B · ω)) ≤ upperBoxDim A + (1 - γ) := by
     obtain ⟨C, hC⟩ := hω γ (by exact_mod_cast hγ) T
-    simpa using (hC.mono fun t ht ↦ hT ht).upperBoxDim_graph_le
+    simpa using (hC.mono fun t ht ↦ hT ht).upperBoxDim_graphOn_le
   -- let `γ` increase to `1 / 2`
   have hlim : Tendsto (fun γ : ℝ≥0 ↦ upperBoxDim A + (1 - (γ : ℝ≥0∞))) (𝓝[<] (1 / 2))
       (𝓝 (upperBoxDim A + (1 - ((1 / 2 : ℝ≥0) : ℝ≥0∞)))) :=
@@ -279,7 +255,7 @@ theorem ae_dimH_graph_eq (hB : IsBrownianReal B P) :
   have hge := hlow I hI
   have hbdd (J : Set ℝ≥0) (hJ : Bornology.IsBounded J) :
       upperBoxDim ((fun t : ℝ≥0 ↦ ((t : ℝ), B t ω)) '' J) ≤ 3 / 2 :=
-    (hup J).trans (one_add_one_half ▸ add_le_add_left (upperBoxDim_le_one_of_isBounded hJ) _)
+    (hup J).trans (one_add_one_half ▸ add_le_add_left (NNReal.upperBoxDim_le_one_of_isBounded hJ) _)
   have hle : dimH ((fun t : ℝ≥0 ↦ ((t : ℝ), B t ω)) '' I) ≤ 3 / 2 := by
     have hcover : I ⊆ ⋃ n : ℕ, Iic (n : ℝ≥0) := fun t _ ↦ mem_iUnion.2 (exists_nat_ge t)
     refine (dimH_mono (image_mono hcover)).trans ?_
