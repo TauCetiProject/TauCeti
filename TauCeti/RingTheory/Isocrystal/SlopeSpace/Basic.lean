@@ -15,6 +15,7 @@ import TauCeti.LinearAlgebra.Finsupp.SupportMinimal
 import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
 import TauCeti.Order.Monotone.FiberCard
 import TauCeti.Order.SupIndep
+import TauCeti.RingTheory.Valuation.Basic
 import TauCeti.RingTheory.Valuation.ZPow
 
 /-!

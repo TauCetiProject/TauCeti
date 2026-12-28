@@ -19,7 +19,7 @@ import TauCeti.Data.Rat.NumDenDvd
 import TauCeti.GroupTheory.GroupAction.Hom
 import TauCeti.LinearAlgebra.Basis.Semilinear
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
-import TauCeti.RingTheory.Valuation.ZPow
+import TauCeti.RingTheory.Valuation.Basic
 
 /-!
 # Newton slopes of a decent basis

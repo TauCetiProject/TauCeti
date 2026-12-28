@@ -29,6 +29,8 @@ shift of this segment along the orbit is independent as well, and its span is st
   the independent initial segment from a dependent orbit.
 * `Function.exists_linearIndependent_iterate_mem_span`: some initial segment `v, …, Fⁿ v` of the
   orbit is linearly independent and spans `Fⁿ⁺¹ v`.
+* `LinearMap.map_mem_span_range_iterate`: for a semilinear `φ`, the span of `x, …, φⁿ⁻¹ x` is
+  `φ`-stable if it contains `φⁿ x`.
 * `LinearMap.exists_linearIndependent_iterate_add`: for a semilinear `φ` and a nonzero vector `x`
   with `φˢ x = c • x`, where `s > 0` and `c ≠ 0`, all shifts `φʲ x, …, φʲ⁺ⁿ x` of an initial segment
   are linearly independent with `φ`-stable span.
@@ -85,6 +87,20 @@ theorem exists_linearIndependent_iterate_mem_span [FiniteDimensional K V] (F : V
 
 end Function
 
+/-- Let `φ` be a semilinear endomorphism. If the span of the first `n` iterates `x, φ x, …, φⁿ⁻¹ x`
+contains the next iterate `φⁿ x`, then this span is stable under `φ`. -/
+theorem LinearMap.map_mem_span_range_iterate {R M : Type*} [Semiring R] [AddCommMonoid M]
+    [Module R M] {σ : R →+* R} (φ : M →ₛₗ[σ] M) {n : ℕ} {x : M}
+    (h : φ^[n] x ∈ span R (Set.range fun i : Fin n ↦ φ^[i] x)) {y : M}
+    (hy : y ∈ span R (Set.range fun i : Fin n ↦ φ^[i] x)) :
+    φ y ∈ span R (Set.range fun i : Fin n ↦ φ^[i] x) := by
+  refine span_le (p := (span R (Set.range fun i : Fin n ↦ φ^[i] x)).comap φ).2 ?_ hy
+  rintro _ ⟨i, rfl⟩
+  rw [SetLike.mem_coe, mem_comap, ← iterate_succ_apply' φ]
+  obtain hi | hi := (Nat.succ_le_of_lt i.isLt).lt_or_eq
+  · exact subset_span ⟨⟨i + 1, hi⟩, rfl⟩
+  · rwa [hi]
+
 /-- **Shifts of a cyclic basis.** Let `φ` be a semilinear endomorphism with `φ ^ s x = c • x` for a
 nonzero vector `x`, a nonzero scalar `c` and `s > 0`. Then for some `n` all the families
 `φʲ x, …, φʲ⁺ⁿ x` are linearly independent and have `φ`-stable span. The ambient space may be
@@ -101,13 +117,7 @@ theorem LinearMap.exists_linearIndependent_iterate_add {K V : Type*} [DivisionRi
         simpa [hφ] using smul_mem _ c (mem_span_singleton_self x)
   refine ⟨n, fun j ↦ ?_⟩
   let W := span K (Set.range fun t : Fin (n + 1) ↦ φ^[t] x)
-  have hW : ∀ y ∈ W, φ y ∈ W := by
-    refine span_le (p := W.comap φ).2 ?_
-    rintro _ ⟨t, rfl⟩
-    rw [SetLike.mem_coe, mem_comap, ← iterate_succ_apply' φ]
-    obtain ht | ht := (Nat.succ_le_of_lt t.isLt).lt_or_eq
-    · exact subset_span ⟨⟨t + 1, ht⟩, rfl⟩
-    · rwa [ht]
+  have hW : ∀ y ∈ W, φ y ∈ W := fun _ ↦ φ.map_mem_span_range_iterate hmem
   let b : Basis (Fin (n + 1)) K W := Basis.span hli
   have hb (t) : (b t : V) = φ^[t] x := Basis.coe_span_apply hli t
   have hiter (m : ℕ) (y : W) : ((φ.restrict hW)^[m] y : V) = φ^[m] y :=
