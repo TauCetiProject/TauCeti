@@ -7,8 +7,7 @@ module
 
 public import Mathlib.Basic.Real.Basic
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.MoebiusAlgebra
-import Mathlib.Algebra.MonoidAlgebra.Module
-import Mathlib.LinearAlgebra.Finsupp.LinearCombination
+import TauCeti.Algebra.MonoidAlgebra.Basis
 import TauCeti.Algebra.Ring.Idempotent.Basic
 
 /-!
@@ -69,14 +68,14 @@ variable (K : Type*) {L M : Type*} [Semiring K] [AddCommMonoid M] [Module K M]
 
 /-- The linear map on the Möbius algebra that sends the basis element `[a]` to `φ a`. -/
 def liftLinear (φ : L → M) : MoebiusAlgebra K L →ₗ[K] M :=
-  Finsupp.linearCombination K (φ ∘ ofMeet) ∘ₗ (coeffLinearEquiv K).toLinearMap
+  (MonoidAlgebra.basis (MeetMonoid L) K).constr ℕ (φ ∘ ofMeet)
 
 variable {K}
 
 @[simp]
 theorem liftLinear_single (φ : L → M) (a : MeetMonoid L) (r : K) :
     liftLinear K φ (single a r) = r • φ (ofMeet a) := by
-  simp [liftLinear]
+  rw [liftLinear, basis_constr_single, Function.comp_apply]
 
 end LiftLinear
 
