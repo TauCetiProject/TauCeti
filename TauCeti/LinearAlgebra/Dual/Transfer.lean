@@ -36,7 +36,8 @@ contraction `E ⊗[R] F → F`, `e ⊗ x ↦ t e • x`, for every `R`-module `F
 maps from `M` to the scalar extension `A ⊗[R] F` with the `R`-linear maps from `M` to `F`: along a
 perfect trace, scalar extension is right adjoint to restriction of scalars. Its inverse sends `g` to
 `m ↦ ∑ i, x i ⊗ g (y i • m)`, for finite families with `∑ i, t (a * x i) • y i = a`
-(`LinearMap.homTransferEquiv_lift_lsmul_comp_symm_apply`).
+(`LinearMap.homTransferEquiv_lift_lsmul_comp_symm_apply`). The contraction commutes with semilinear
+maps that are compatible with the functionals (`LinearMap.lift_lsmul_comp_apply_of_apply_tmul`).
 
 ## References
 
@@ -167,6 +168,23 @@ theorem bijective_smulPairing_lift_lsmul_comp [Module.Finite R A] [Module.Projec
     simp [TensorProduct.smul_tmul']
   rw [h, coe_comp]
   exact dualTensorHom_bijective.comp ((LinearEquiv.ofBijective _ ht).rTensor F).bijective
+
+/-- **Naturality of the contraction.** Let `t : E → R` and `t' : E' → R'` be linear functionals
+which are intertwined by a map `τ : E → E'` and a ring homomorphism `σ : R → R'`, and let `u` be a
+`σ`-semilinear map `F → F'`. Then an additive map `Φ` which sends `e ⊗ x` to `τ e ⊗ u x`
+intertwines the contractions `e ⊗ x ↦ t e • x` and `e' ⊗ x' ↦ t' e' • x'` with `u`. -/
+theorem lift_lsmul_comp_apply_of_apply_tmul {R E F R' E' F' G : Type*} [CommSemiring R]
+    [AddCommMonoid E] [Module R E] [AddCommMonoid F] [Module R F] [CommSemiring R']
+    [AddCommMonoid E'] [Module R' E'] [AddCommMonoid F'] [Module R' F'] {σ : R →+* R'}
+    (t : E →ₗ[R] R) (t' : E' →ₗ[R'] R') {τ : E → E'} (h : ∀ e, t' (τ e) = σ (t e))
+    (u : F →ₛₗ[σ] F') [FunLike G (E ⊗[R] F) (E' ⊗[R'] F')]
+    [AddMonoidHomClass G (E ⊗[R] F) (E' ⊗[R'] F')] (Φ : G)
+    (hΦ : ∀ e x, Φ (e ⊗ₜ x) = τ e ⊗ₜ u x) (z : E ⊗[R] F) :
+    TensorProduct.lift ((lsmul R' F').comp t') (Φ z) =
+      u (TensorProduct.lift ((lsmul R F).comp t) z) := by
+  induction z with
+  | tmul e x => simp [hΦ, h]
+  | add x y hx hy => simp only [map_add, hx, hy]
 
 /-- The inverse comparison for the contraction `E ⊗[R] F → F` along `t`, in terms of finite
 families with `∑ i, t (a • x i) • y i = a`, such as a basis `y` of `A` over `R` and its dual basis

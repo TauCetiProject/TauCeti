@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.Algebra.Field.IsField
 public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.SetTheory.Cardinal.NatCard
@@ -35,7 +36,8 @@ and `-1` square to one. The rings `𝔽₂` and `𝔽₃` have no such element. 
 ring with an element outside `{0, 1, -1}` has at least four elements
 (`TauCeti.four_le_enatCard_of_ne_zero_of_ne_one_of_ne_neg_one`).
 
-A prime that does not divide `Nat.card R` of a nontrivial ring `R` is nonzero in `R`
+The characteristic of a ring divides its order (`TauCeti.ringChar_dvd_natCard`). Hence a prime that
+does not divide `Nat.card R` of a nontrivial ring `R` is nonzero in `R`
 (`TauCeti.natCast_ne_zero_of_not_dvd_natCard`). In particular, `3 ≠ 0` in a ring whose order is
 two modulo three (`TauCeti.three_ne_zero_of_card_mod_three_eq_two`).
 -/
@@ -126,20 +128,21 @@ theorem exists_ne_zero_sq_ne_one_of_four_le_enatCard {R : Type*} [Ring R] [NoZer
 
 section NatCast
 
+/-- The characteristic of a ring divides its order. For an infinite ring this holds because
+`Nat.card R = 0`. -/
+theorem ringChar_dvd_natCard (R : Type*) [NonAssocRing R] : ringChar R ∣ Nat.card R :=
+  ringChar.dvd (by rw [← nsmul_one, card_nsmul_eq_zero'])
+
 /-- **A prime that does not divide `Nat.card R` of a nontrivial ring `R` is nonzero in it.** The
 hypothesis makes `R` finite, because `Nat.card R = 0` for an infinite `R`. -/
 theorem natCast_ne_zero_of_not_dvd_natCard {R : Type*} [NonAssocRing R] [Nontrivial R]
     {p : ℕ} (hp : p.Prime) (h : ¬p ∣ Nat.card R) : (p : R) ≠ 0 := by
-  have : Finite R := Nat.finite_of_card_ne_zero fun h0 ↦ h (by rw [h0]; exact dvd_zero p)
   intro hp0
   -- The characteristic is a divisor of `p` other than one, so it is `p`. It also divides
   -- `Nat.card R`.
   have hchar : ringChar R = p :=
     ((Nat.dvd_prime hp).mp ((ringChar.spec R p).1 hp0)).resolve_left CharP.ringChar_ne_one
-  let := Fintype.ofFinite R
-  apply h
-  rw [← hchar, Nat.card_eq_fintype_card]
-  exact (ringChar.spec R _).1 (Nat.cast_card_eq_zero R)
+  exact h (hchar ▸ ringChar_dvd_natCard R)
 
 /-- A ring whose order is two modulo three does not have characteristic three. -/
 theorem three_ne_zero_of_card_mod_three_eq_two {R : Type*} [NonAssocRing R]

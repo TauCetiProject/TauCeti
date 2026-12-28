@@ -50,8 +50,8 @@ follow by approximation modulo a power of `π` that `n!` divides.
 * `TauCeti.AdicCompletion.exists_formalTaylor_completedGenericFieldCoordinateDerivation_eq_map`:
   on the generic local ring the generic Taylor map is the image of an integral Taylor map
   `A_(π) → A_(π)⟦u⟧`.
-* `TauCeti.AdicCompletion.valuation_coeff_formalTaylor_completedGenericFieldCoordinateDerivation_le`:
-  the coefficients of `τ (a)` have valuation at most that of `a`.
+* `valuation_coeff_formalTaylor_completedGenericFieldCoordinateDerivation_le`, in
+  `TauCeti.AdicCompletion`: the coefficients of `τ (a)` have valuation at most that of `a`.
 
 ## References
 

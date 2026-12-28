@@ -16,6 +16,7 @@ public import TauCeti.Algebra.Module.Filtration.HodgeNumber
 public import TauCeti.RingTheory.Isocrystal.DecentBasis
 import Mathlib.LinearAlgebra.Dimension.Free
 import TauCeti.LinearAlgebra.Matrix.Valuation.TwistedDet
+import TauCeti.RingTheory.Valuation.Discrete.Order
 
 /-!
 # Weakly admissible filtrations on isocrystals
@@ -41,6 +42,8 @@ number `t_H(W)` is that of the filtration induced on `K ⊗ W`.
 
 * `LinearMap.newtonNumber_eq_neg_log`: the Newton number can be computed in every basis.
 * `LinearMap.newtonNumber_congr`: isomorphic semilinear maps have the same Newton number.
+* `LinearMap.mul_newtonNumber_eq_sum`: the Newton number from a basis on which an iterate is
+  diagonal.
 * `LinearMap.HasNewtonSlopes.newtonNumber_eq_sum`: the Newton number is the sum of the slopes.
 * `LinearMap.IsWeaklyAdmissible.comap_linearEquiv`: weak admissibility is preserved by isomorphisms
   of semilinear maps.
@@ -89,22 +92,31 @@ theorem newtonNumber_congr {Φ : N →ₛₗ[σ] N} {Ψ : N' →ₛₗ[σ] N'} (
     (hg : ∀ x, g (Φ x) = Ψ (g x)) : Φ.newtonNumber v = Ψ.newtonNumber v := by
   rw [newtonNumber, newtonNumber, v.map_det_toMatrix_eq hv _ (finBasis L N') g hg]
 
+/-- Let `σ` preserve the valuation `v`. If an iterate `Φ ^ r` acts on a basis by nonzero scalars
+`d i`, then `r` times the Newton number of `Φ` is the sum of the additive valuations of the `d i`.
+-/
+theorem mul_newtonNumber_eq_sum {ι : Type*} [Fintype ι] {Φ : N →ₛₗ[σ] N} {e : Basis ι L N} {r : ℕ}
+    {d : ι → L} (hd : ∀ i, d i ≠ 0) (he : ∀ i, Φ^[r] (e i) = d i • e i) :
+    r * Φ.newtonNumber v = ∑ i, -WithZero.log (v (d i)) := by
+  classical
+  simp only [newtonNumber_eq_neg_log hv Φ e, ← Valuation.ord_def]
+  rw [← v.ord_prod _ fun i _ ↦ v.ne_zero_iff.2 (hd i), ← v.ord_pow, v.ord_def, v.ord_def, map_pow,
+    v.map_det_toMatrix_pow_eq_prod hv he, map_prod]
+
 /-- **The Newton number is the sum of the Newton slopes.** Here `σ` preserves the valuation `v`, and
 the slopes are taken with respect to an element `π` of `L` with additive valuation `1`. -/
 theorem HasNewtonSlopes.newtonNumber_eq_sum {π : L} (hvπ : v π = WithZero.exp (-1)) {ι : Type*}
     [Fintype ι] {Φ : N →ₛₗ[σ] N} {s : ι → ℚ} (h : Φ.HasNewtonSlopes π s) :
     (Φ.newtonNumber v : ℚ) = ∑ i, s i := by
-  classical
   obtain ⟨e, r, a, hr, ha, he⟩ := hasNewtonSlopes_iff.1 h
   have hπ : π ≠ 0 := v.ne_zero_iff.1 (hvπ ▸ WithZero.exp_ne_zero)
-  have hdet := congrArg WithZero.log (v.map_det_toMatrix_pow_eq_zpow_sum hv hπ he)
-  rw [WithZero.log_pow, WithZero.log_zpow, hvπ, WithZero.log_exp, nsmul_eq_mul, smul_eq_mul,
-    mul_neg_one] at hdet
-  rw [newtonNumber_eq_neg_log hv Φ e]
+  have hsum := mul_newtonNumber_eq_sum hv (fun i ↦ zpow_ne_zero (a i) hπ) he
+  simp only [map_zpow₀, hvπ, WithZero.log_zpow, WithZero.log_exp, smul_eq_mul, mul_neg_one,
+    neg_neg] at hsum
   have hr' : (r : ℚ) ≠ 0 := by positivity
   refine mul_left_cancel₀ hr' ?_
   rw [Finset.mul_sum, ← Finset.sum_congr rfl fun i _ ↦ ha i]
-  exact_mod_cast by linear_combination -hdet
+  exact_mod_cast hsum
 
 end NewtonNumber
 

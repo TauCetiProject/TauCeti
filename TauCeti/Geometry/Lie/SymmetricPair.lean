@@ -12,7 +12,7 @@ public import TauCeti.Geometry.Lie.Subgroup.ReductiveComplement
 public import TauCeti.GroupTheory.FixedSubgroup.Coset
 public import Mathlib.Geometry.Manifold.Diffeomorph
 import TauCeti.Geometry.Lie.Subgroup.Quotient.CosetMap
-import TauCeti.Geometry.Manifold.GroupAction.FixedTangentSubspace
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.Submersion.Basic
 
 /-!
@@ -317,7 +317,8 @@ theorem mfderiv_symmetry_mk_one :
           (mfderiv I 𝓘(ℝ, Subgroup.QuotientModelSpace I K) (QuotientGroup.mk : G → G ⧸ K) 1
             (leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
               BoundarylessManifold.isInteriorPoint X)) :=
-    DFunLike.congr_fun (mfderiv_comp_mfderiv_of_comp_eq hcomp.symm (map_one σ) hσ hs) _
+    DFunLike.congr_fun
+      (Filter.EventuallyEq.mfderiv_comp_mfderiv_of_comp hcomp.symm.eventuallyEq (map_one σ) hσ hs) _
   exact hchain.symm.trans hX
 
 end IsSymmetricPair

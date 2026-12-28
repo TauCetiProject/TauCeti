@@ -120,17 +120,9 @@ theorem restrictOpenTangentSpace_eq_of_apply_eq (U : Opens M)
 at `x ∈ U` the restricted form is the ambient form read through `tangentSpaceOpenEquiv`. -/
 @[simp]
 theorem signature_restrictOpenTangentSpace (g : ContMDiffNondegenerateMetric (I := I) (M := M) k)
-    (U : Opens M) (x : U) : (g.restrictOpenTangentSpace U).signature x = g.signature x := by
-  have hequiv : QuadraticMap.Equivalent
-      (g.restrictOpenTangentSpace U x).toBilinForm.toQuadraticMap
-      (g x).toBilinForm.toQuadraticMap :=
-    ⟨{ toLinearEquiv := (tangentSpaceOpenEquiv (I := I) x).toLinearEquiv
-       map_app' := fun v ↦ by
-        simp only [LinearMap.BilinMap.toQuadraticMap_apply, ContinuousLinearMap.toBilinForm_apply,
-          restrictOpenTangentSpace_apply, LinearEquiv.toFun_eq_coe,
-          ContinuousLinearEquiv.coe_toLinearEquiv] }⟩
-  exact Prod.ext (by rw [signature_fst, signature_fst, hequiv.sigPos_eq])
-    (by rw [signature_snd, signature_snd, hequiv.sigNeg_eq])
+    (U : Opens M) (x : U) : (g.restrictOpenTangentSpace U).signature x = g.signature x :=
+  signature_eq_of_linearEquiv _ _ (tangentSpaceOpenEquiv (I := I) x).toLinearEquiv fun v ↦ by
+    rw [restrictOpenTangentSpace_apply, ContinuousLinearEquiv.coe_toLinearEquiv]
 
 /-- The inclusion of an open submanifold `U` pulls a nondegenerate metric of class `C^k` back to
 its restriction to `U`. -/

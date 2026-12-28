@@ -1,0 +1,234 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.CategoryTheory.Triangulated.StabilityCondition.PreStability
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.CategoryTheory.GrothendieckGroup.Triangulated.Heart
+import TauCeti.CategoryTheory.Triangulated.Slicing.TStructure
+import TauCeti.CategoryTheory.Triangulated.StabilityCondition.LocalInjectivity
+import TauCeti.Data.Fin.PartialProd
+
+/-!
+# The mass is subadditive on distinguished triangles
+
+Let `σ` be a pre-stability condition on an essentially small triangulated category `C`. The mass
+`m_σ(E)` of an object `E` is the sum of the `|Z(v[Aᵢ])|` over the Harder–Narasimhan factors `Aᵢ` of
+`E`. This file proves that it satisfies the triangle inequality: `m_σ(E) ≤ m_σ(X) + m_σ(Y)` for a
+distinguished triangle `X ⟶ E ⟶ Y ⟶ X⟦1⟧` (Ikeda, Proposition 3.3, at parameter `t = 0`). Hence
+`m_σ(E)` is at most the sum of the masses `m_σ(Aᵢ)` of the factors of any filtration of `E` by
+distinguished triangles with nonzero factors, such as its Harder–Narasimhan filtration for another
+slicing.
+
+## Main results
+
+* `TauCeti.PreStabilityCondition.mass_le_add_of_distTriang`: the mass is subadditive on
+  distinguished triangles.
+* `TauCeti.PreStabilityCondition.mass_le_sum_mass_factor`: the mass of an object is at most the sum
+  of the masses of the factors of a filtration with nonzero factors.
+
+## Implementation notes
+
+For `θ : ℝ`, the private `PreStabilityCondition.height θ E`, written `h_θ(E)` in the docstrings, is
+the imaginary part of `exp (-iπθ) · Z(v[H⁰_θ(E)])`, where `H⁰_θ` is the cohomology in degree zero of
+the t-structure of the slicing at `θ`, whose heart is `P((θ, θ + 1])`.
+
+* `h_θ(E) ≤ h_θ(X) + h_θ(Y)` for a distinguished triangle `X ⟶ E ⟶ Y ⟶ X⟦1⟧` (`height_le_add`).
+* `h_θ(E)` is the sum of `|Z(v[Aᵢ])| · sin (π(φᵢ - θ))` over the Harder–Narasimhan factors `Aᵢ` of
+  `E` whose phase `φᵢ` lies in `(θ, θ + 1]` (`height_eq_sum` and `height_of_mem`).
+* `∫ h_θ(E) dθ = (2/π) · m_σ(E)` (`integral_height`).
+
+## References
+
+* Akishi Ikeda, *Mass growth of objects and categorical entropy*, Nagoya Math. J. 244 (2021),
+  Proposition 3.3; arXiv:1612.00995.
+* Tom Bridgeland, *Stability conditions on triangulated categories*, Ann. of Math. 166 (2007),
+  the paragraph after Lemma 5.2, for the mass.
+* `derived-alg-geo-lean`, https://github.com/chris-dare-dev/derived-alg-geo-lean, at commit
+  `0f72cbc2`, folder
+  `DerivedAlgGeo/CategoryTheory/Triangulated/StabilityCondition/Mass/Subadditivity/` (MIT licence),
+  proves the same inequality by another method, with Harder–Narasimhan polygons.
+-/
+
+public section
+
+namespace TauCeti
+
+open CategoryTheory Limits Pretriangulated Triangulated Set MeasureTheory
+
+universe w
+
+variable {C : Type*} [Category* C] [Preadditive C] [HasZeroObject C] [HasShift C ℤ]
+  [∀ n : ℤ, (shiftFunctor C n).Additive] [Pretriangulated C] [IsTriangulated C]
+
+namespace PreStabilityCondition
+
+variable [EssentiallySmall.{w} C] {Λ : Type*} [AddZero Λ]
+  {v : TriangulatedK0.{w} C →+ Λ} (σ : PreStabilityCondition v) {E : C}
+
+/-- The imaginary part of the central charge rotated by `exp (-iπθ)`, as an additive map on `K₀` of
+the heart `P((θ, θ + 1])` of `σ.slicing.tStructure θ`. -/
+private noncomputable def heartHeight (θ : ℝ) :
+    AbelianK0.{w} (σ.slicing.tStructure θ).heart.FullSubcategory →+ ℝ :=
+  Complex.imAddGroupHom.comp ((AddMonoidHom.mulRight
+    (Complex.exp ((-(Real.pi * θ) : ℝ) * Complex.I))).comp
+      ((σ.Z.comp v).comp (σ.slicing.tStructure θ).heartToTriangulatedK0))
+
+private lemma heartHeight_of (θ : ℝ) (X : (σ.slicing.tStructure θ).heart.FullSubcategory) :
+    σ.heartHeight θ (AbelianK0.of X) =
+      (σ.Z (v (TriangulatedK0.of X.obj)) *
+        Complex.exp ((-(Real.pi * θ) : ℝ) * Complex.I)).im := by
+  simp [heartHeight]
+
+/-- An object of `P((θ, θ + 1])` has rotated central charge with nonnegative imaginary part. -/
+private lemma heartHeight_nonneg (θ : ℝ)
+    (X : (σ.slicing.tStructure θ).heart.FullSubcategory) :
+    0 ≤ σ.heartHeight θ (AbelianK0.of X) := by
+  rw [heartHeight_of]
+  exact σ.im_Z_mul_exp_nonneg_of_interval_Icc
+    (σ.slicing.interval_mono Ioc_subset_Icc_self _ (σ.slicing.interval_Ioc_obj X))
+
+/-- The number `h_θ(E)`: the imaginary part of the central charge, rotated by
+`exp (-iπθ)`, of the cohomology of `E` in degree zero for the heart `P((θ, θ + 1])`. -/
+private noncomputable def height (θ : ℝ) (E : C) : ℝ :=
+  σ.heartHeight θ (AbelianK0.of ((σ.slicing.tStructure θ).homologyZero.obj E))
+
+private lemma height_eq_zero {θ : ℝ} (h : IsZero ((σ.slicing.tStructure θ).homologyZero.obj E)) :
+    σ.height θ E = 0 := by
+  rw [height, AbelianK0.of_eq_zero_of_isZero h, map_zero]
+
+private lemma height_congr (θ : ℝ) {E' : C} (e : E ≅ E') : σ.height θ E = σ.height θ E' := by
+  rw [height, height,
+    AbelianK0.of_congr ((σ.slicing.tStructure θ).homologyZero.mapIso e)]
+
+/-- `h_θ` is subadditive on distinguished triangles, as `H⁰_θ` is a homological functor. -/
+private lemma height_le_add (θ : ℝ) (T : Triangle C) (hT : T ∈ distTriang C) :
+    σ.height θ T.obj₂ ≤ σ.height θ T.obj₁ + σ.height θ T.obj₃ :=
+  AbelianK0.map_le_add_of_exact (σ.heartHeight θ) (σ.heartHeight_nonneg θ)
+    ((σ.slicing.tStructure θ).homologyZero.map_distinguished_exact T hT)
+
+/-- The value of `h_θ` on an object `A` of the slice `P(φ)`, as a function of `θ`: it is
+`|Z(v[A])| · sin (π(φ - θ))` when `A` lies in the heart `P((θ, θ + 1])`, and zero otherwise. -/
+private lemma height_of_mem {φ : ℝ} {A : C} (hA : σ.slicing.P φ A) (θ : ℝ) :
+    σ.height θ A = (Ico (φ - 1) φ).indicator
+      (fun θ ↦ ‖σ.Z (v (TriangulatedK0.of A))‖ * Real.sin (Real.pi * (φ - θ))) θ := by
+  have hθ : θ ∈ Ico (φ - 1) φ ↔ φ ∈ Ioc θ (θ + 1) := by
+    rw [mem_Ico, mem_Ioc, sub_le_iff_le_add, and_comm]
+  by_cases hφ : φ ∈ Ioc θ (θ + 1)
+  · -- `A` lies in the heart, so it is its own zeroth cohomology.
+    let X : (σ.slicing.tStructure θ).heart.FullSubcategory :=
+      ⟨A, σ.slicing.P_le_heart_tStructure θ hφ _ hA⟩
+    have e : (σ.slicing.tStructure θ).homologyZero.obj A ≅ X :=
+      (σ.slicing.tStructure θ).heartιCompHomologyZeroIso.app X
+    rw [indicator_of_mem (hθ.2 hφ), height, AbelianK0.of_congr e, heartHeight_of]
+    exact σ.im_Z_mul_exp_of_mem hA θ
+  · -- Otherwise the zeroth cohomology of `A` vanishes.
+    rw [indicator_of_notMem (hθ.not.2 hφ)]
+    refine σ.height_eq_zero ?_
+    rcases le_or_gt φ θ with h | h
+    · exact σ.slicing.isZero_homologyZero_obj_of_interval_Iic θ
+        (σ.slicing.P_le_interval (mem_Iic.2 h) _ hA)
+    · exact σ.slicing.isZero_homologyZero_obj_of_interval_Ioi θ
+        (σ.slicing.P_le_interval (mem_Ioi.2 (lt_of_not_ge fun h' ↦ hφ ⟨h, h'⟩)) _ hA)
+
+/-- `h_θ` is additive on a distinguished triangle whose third object lies in `P(φ)` and whose first
+object has all its phases above `φ`, such as a step of a Harder–Narasimhan filtration. -/
+private lemma height_add {θ φ : ℝ} (T : Triangle C) (hT : T ∈ distTriang C)
+    (h₁ : σ.slicing.interval (Ioi φ) T.obj₁) (h₃ : σ.slicing.P φ T.obj₃) :
+    σ.height θ T.obj₂ = σ.height θ T.obj₁ + σ.height θ T.obj₃ := by
+  let t := σ.slicing.tStructure θ
+  rcases le_or_gt φ (θ + 1) with hφ | hφ
+  · -- `T.obj₃` is `≥ 0`, and it is `≥ 1` or `T.obj₁` is `≤ 0`, so that `H⁰` of the triangle is a
+    -- short exact sequence.
+    have : Mono (t.homologyZero.map T.mor₁) := t.mono_homologyZero_map_mor₁_of_isGE T hT
+      ((σ.slicing.isGE_tStructure_iff θ _ 0).2 (σ.slicing.P_le_interval (by simpa using hφ) _ h₃))
+    have : Epi (t.homologyZero.map T.mor₂) := by
+      rcases le_or_gt φ θ with h | h
+      · exact (σ.slicing.isZero_homologyZero_obj_of_interval_Iic θ
+          (σ.slicing.P_le_interval (mem_Iic.2 h) _ h₃)).epi _
+      · exact t.epi_homologyZero_map_mor₂_of_isLE T hT ((σ.slicing.isLE_tStructure_iff θ _ 0).2
+          (σ.slicing.interval_mono (by simpa using h.le) _ h₁))
+    exact AbelianK0.map_of_shortExact (σ.heartHeight θ)
+      { exact := t.homologyZero.map_distinguished_exact T hT, mono_f := ‹_›, epi_g := ‹_› }
+  · -- All three objects have their phases above `θ + 1`.
+    have h₁' := σ.slicing.interval_mono (Ioi_subset_Ioi hφ.le) _ h₁
+    have h₃' := σ.slicing.P_le_interval (mem_Ioi.2 hφ) _ h₃
+    have h {X : C} (hX : σ.slicing.interval (Ioi (θ + 1)) X) : σ.height θ X = 0 :=
+      σ.height_eq_zero (σ.slicing.isZero_homologyZero_obj_of_interval_Ioi θ hX)
+    rw [h h₁', h h₃', h (ObjectProperty.ext_of_isTriangulatedClosed₂ _ T hT h₁' h₃'), add_zero]
+
+/-- `h_θ(E)` is the sum of the values of `h_θ` on the Harder–Narasimhan factors of `E`. -/
+private lemma height_eq_sum (θ : ℝ) (F : HNFiltration σ.slicing.P E) :
+    σ.height θ E = ∑ i, σ.height θ (F.factor i) := by
+  suffices h : ∀ i, σ.height θ (F.obj i) = Fin.partialSum (fun j ↦ σ.height θ (F.factor j)) i by
+    rw [← σ.height_congr θ F.isoTop, h, Fin.partialSum_last]
+  intro i
+  induction i using Fin.induction with
+  | zero =>
+    rw [Fin.partialSum_zero]
+    exact σ.height_eq_zero (Functor.map_isZero _ F.isZero_obj_zero)
+  | succ i ih =>
+    obtain ⟨g, h, hT⟩ := F.exists_distTriang i
+    rw [Fin.partialSum_succ, ← ih]
+    exact σ.height_add _ hT (F.prop_obj_of_forall_factor _ _ fun j hj ↦
+      σ.slicing.P_le_interval (mem_Ioi.2 (F.phase_strictAnti hj)) _ (F.mem_factor j))
+      (F.mem_factor i)
+
+private lemma integrable_height (E : C) : Integrable fun θ ↦ σ.height θ E := by
+  let F := σ.slicing.hnFiltration E
+  simp_rw [σ.height_eq_sum _ F, σ.height_of_mem (F.mem_factor _)]
+  exact integrable_finsetSum _ fun i _ ↦ ((Continuous.integrableOn_Icc (by fun_prop)).mono_set
+    Ico_subset_Icc_self).integrable_indicator measurableSet_Ico
+
+/-- The integral of `h_θ(A)` over `θ` is `(2/π) · |Z(v[A])|` for an object `A` of a slice. -/
+private lemma integral_height_of_mem {φ : ℝ} {A : C} (hA : σ.slicing.P φ A) :
+    ∫ θ, σ.height θ A = ‖σ.Z (v (TriangulatedK0.of A))‖ * (2 / Real.pi) := by
+  simp_rw [σ.height_of_mem hA]
+  rw [integral_indicator measurableSet_Ico, integral_Ico_eq_integral_Ioc,
+    ← intervalIntegral.integral_of_le (sub_le_self φ zero_le_one)]
+  simp [intervalIntegral.integral_comp_sub_left (fun u ↦ Real.sin (Real.pi * u)),
+    intervalIntegral.integral_comp_mul_left Real.sin Real.pi_ne_zero, one_add_one_eq_two,
+    div_eq_inv_mul]
+
+/-- The integral of `h_θ(E)` over `θ` is `(2/π) · m_σ(E)`. -/
+private lemma integral_height (E : C) : ∫ θ, σ.height θ E = σ.mass E * (2 / Real.pi) := by
+  let F := σ.slicing.hnFiltration E
+  simp_rw [σ.height_eq_sum _ F, σ.mass_eq_sum_factor F, Finset.sum_mul]
+  rw [integral_finsetSum _ fun i _ ↦ σ.integrable_height _]
+  exact Finset.sum_congr rfl fun i _ ↦ σ.integral_height_of_mem (F.mem_factor i)
+
+/-- **The mass is subadditive on distinguished triangles** (Ikeda, Proposition 3.3, at `t = 0`):
+`m_σ(E) ≤ m_σ(X) + m_σ(Y)` for a distinguished triangle `X ⟶ E ⟶ Y ⟶ X⟦1⟧`. -/
+theorem mass_le_add_of_distTriang (T : Triangle C) (hT : T ∈ distTriang C) :
+    σ.mass T.obj₂ ≤ σ.mass T.obj₁ + σ.mass T.obj₃ := by
+  refine le_of_mul_le_mul_right ?_ (div_pos two_pos Real.pi_pos)
+  rw [add_mul, ← integral_height, ← integral_height, ← integral_height,
+    ← integral_add (σ.integrable_height _) (σ.integrable_height _)]
+  exact integral_mono (σ.integrable_height _)
+    ((σ.integrable_height _).add (σ.integrable_height _)) fun θ ↦ σ.height_le_add θ T hT
+
+/-- The mass of an object is at most the sum of the masses of the factors of a filtration
+`F : HNFiltration P E`, for any family `P`. For example, `F` is the Harder–Narasimhan filtration of
+`E` for the slicing of another pre-stability condition, or, with `P φ = ⊤` for all `φ`, any
+filtration of `E` by distinguished triangles with nonzero factors, whose phases are then only
+labels. -/
+theorem mass_le_sum_mass_factor {P : ℝ → ObjectProperty C} (F : HNFiltration P E) :
+    σ.mass E ≤ ∑ i, σ.mass (F.factor i) := by
+  suffices h : ∀ i, σ.mass (F.obj i) ≤ Fin.partialSum (fun j ↦ σ.mass (F.factor j)) i by
+    rw [← σ.mass_congr F.isoTop, ← Fin.partialSum_last]
+    exact h _
+  intro i
+  induction i using Fin.induction with
+  | zero => simp [F.isZero_obj_zero]
+  | succ i ih =>
+    obtain ⟨g, h, hT⟩ := F.exists_distTriang i
+    rw [Fin.partialSum_succ]
+    have := σ.mass_le_add_of_distTriang _ hT
+    exact this.trans (add_le_add_left ih _)
+
+end PreStabilityCondition
+
+end TauCeti

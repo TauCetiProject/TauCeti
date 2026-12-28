@@ -23,6 +23,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Analytic
 import Mathlib.Analysis.Convex.PathConnected
 import Mathlib.Analysis.Normed.Module.Completion
 import Mathlib.Analysis.Normed.Module.Convex
+import TauCeti.Analysis.Analytic.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 
 /-!
@@ -93,6 +94,8 @@ normed field) lives in `TauCeti.Analysis.Analytic.SingularDirection`.
 * `TauCeti.mem_interior_or_exists_eventually_frequently_ne_zero`: over an `RCLike` field, a point
   of an open set `U` either lies in the interior of the common zero set of a family of functions
   analytic on `U`, or one member of the family vanishes identically near none of the nearby points.
+* `TauCeti.eq_zero_of_hasSum_pow_smul_of_eventuallyEq_zero`: over an `RCLike` field, a power series
+  whose sum vanishes on the points of its ball near one point of the closure has zero coefficients.
 
 ## References
 
@@ -291,6 +294,35 @@ theorem TauCeti.mem_interior_or_exists_eventually_frequently_ne_zero {ι : Type*
   · refine Or.inl (mem_interior_iff_mem_nhds.2 (mem_of_superset (ball_mem_nhds x hδ)
       fun z hz i ↦ hδ0 i x (mem_ball_self hδ) ?_ z hz))
     exact by_contra fun h ↦ hex ⟨i, not_eventually.1 h⟩
+
+/-- **The identity theorem for power series, up to the boundary.** Let `f (x + z) = ∑ₙ zⁿ • aₙ` for
+all `z` in the ball of radius `r` about `0`, and let `w` be in the closure of the ball of radius `r`
+about `x`. If `f` vanishes at the points of this ball near `w`, then all `aₙ` vanish. -/
+theorem TauCeti.eq_zero_of_hasSum_pow_smul_of_eventuallyEq_zero {f : 𝕜 → F} {a : ℕ → F} {x w : 𝕜}
+    {r : ℝ≥0∞} (ha : ∀ z ∈ eball (0 : 𝕜) r, HasSum (fun n ↦ z ^ n • a n) (f (x + z)))
+    (hw : w ∈ closure (eball x r)) (hf : f =ᶠ[𝓝[eball x r] w] 0) : a = 0 := by
+  -- Pass to the completion of `F`, where the sum is analytic on the whole ball.
+  let ι := UniformSpace.Completion.toComplₗᵢ (𝕜 := 𝕜) (E := F)
+  have := mem_closure_iff_nhdsWithin_neBot.1 hw
+  obtain ⟨z₀, hz₀, hz₀f⟩ :=
+    (eventually_mem_nhdsWithin.and (eventually_eventually_nhdsWithin.2 hf)).exists
+  rw [isOpen_eball.nhdsWithin_eq hz₀] at hz₀f
+  have hr : 0 < r := pos_of_gt hz₀
+  have h : HasFPowerSeriesOnBall (ι ∘ f) (mkPiRingSeries 𝕜 (ι ∘ a)) x r :=
+    hasFPowerSeriesOnBall_mkPiRingSeries_of_hasSum hr fun z hz ↦ by
+      simpa only [Function.comp_def, map_smul] using (ha z hz).map ι ι.continuous
+  let : NormedSpace ℝ 𝕜 := NormedSpace.restrictScalars ℝ 𝕜 𝕜
+  have hzero : Set.EqOn (ι ∘ f) 0 (eball x r) :=
+    h.analyticOnNhd.eqOn_zero_of_preconnected_of_eventuallyEq_zero
+      (convex_eball x r).isPreconnected hz₀ <| by
+        filter_upwards [hz₀f] with z hz
+        simp only [Function.comp_apply, hz, Pi.zero_apply, map_zero]
+  have hp := (h.hasFPowerSeriesAt.congr
+    (hzero.eventuallyEq_of_mem (eball_mem_nhds x hr))).eq_zero
+  ext n
+  have hn := congrArg (fun p ↦ p.coeff n) hp
+  simp only [coeff_mkPiRingSeries, Function.comp_apply] at hn
+  exact ι.injective (hn.trans (map_zero ι).symm)
 
 end RCLike
 

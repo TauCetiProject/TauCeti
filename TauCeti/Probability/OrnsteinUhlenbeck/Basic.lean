@@ -10,6 +10,7 @@ public import TauCeti.Probability.Kernel.Invariance
 import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 import TauCeti.Analysis.SpecialFunctions.Exp.Half
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
+import TauCeti.Probability.Distributions.Gaussian.Conditional.BayesUpdate
 import TauCeti.Probability.Distributions.Gaussian.Integrable
 import TauCeti.Probability.Distributions.Gaussian.MixedMoments
 import TauCeti.Probability.Distributions.Gaussian.Transforms
@@ -41,10 +42,15 @@ assume `0 ≤ t`.
 * `TauCeti.Probability.ouKernel_comp`: the kernels form a semigroup,
   `ouKernel s ∘ₖ ouKernel t = ouKernel (s + t)` for `s, t ≥ 0`, with `ouKernel 0 = Kernel.id`.
 * `TauCeti.Probability.invariant_ouKernel`: the standard Gaussian law is invariant.
+* `TauCeti.Probability.multivariateGaussian_smul_one_bind_ouKernel`: isotropic Gaussian laws stay
+  isotropic Gaussian laws.
 * `TauCeti.Probability.integral_ouKernel_eq_integral_stdGaussian`: Mehler's form of integrals
   against the kernel, and so of the semigroup.
 * `TauCeti.Probability.continuous_ouSemigroup_apply`: for a continuous `g` of at most polynomial
   growth, `t ↦ P_t g x` is continuous.
+* `TauCeti.Probability.abs_ouSemigroup_le`, `TauCeti.Probability.continuous_ouSemigroup`: the
+  semigroup preserves the bounds of a bounded function, and maps bounded continuous functions to
+  continuous functions.
 * `TauCeti.Probability.ouSemigroup_ouSemigroup`: the semigroup law on functions.
 * `TauCeti.Probability.ouSemigroup_mono`, `TauCeti.Probability.ouSemigroup_const`: the semigroup
   is positive and fixes constants.
@@ -160,6 +166,25 @@ theorem invariant_ouKernel {t : ℝ} (ht : 0 ≤ t) :
     (ouKernel (ι := ι) t).Invariant (stdGaussian (EuclideanSpace ℝ ι)) :=
   stdGaussian_bind_noiseKernel (Real.exp_pos _).le (Real.exp_le_one_iff.2 (by linarith))
 
+/-- The Ornstein–Uhlenbeck kernels keep isotropic Gaussian laws Gaussian: the mean is multiplied by
+`e^(-t)`, and the variance `v` moves to `e^(-2t) v + (1 - e^(-2t))`. -/
+theorem multivariateGaussian_smul_one_bind_ouKernel [DecidableEq ι] {t : ℝ} (ht : 0 ≤ t)
+    (m : EuclideanSpace ℝ ι) {v : ℝ} (hv : 0 ≤ v) :
+    (multivariateGaussian m (v • 1)).bind (ouKernel t) =
+      multivariateGaussian (Real.exp (-t) • m)
+        ((Real.exp (-2 * t) * v + (1 - Real.exp (-2 * t))) • 1) := by
+  have h1 : Real.exp (-2 * t) ≤ 1 := Real.exp_le_one_iff.2 (by linarith)
+  have he : Real.exp (-t) ^ 2 = Real.exp (-2 * t) := by
+    rw [← Real.exp_natCast_mul]
+    push_cast
+    ring_nf
+  have h := congrArg (fun κ ↦ κ m) (gaussianKernel_comp (ι := ι) (c := 1) (v := v)
+    (c' := √(Real.exp (-2 * t))) hv (sub_nonneg.2 h1))
+  simp only [Kernel.comp_apply, gaussianKernel_apply, one_smul, mul_one,
+    Real.sqrt_exp_neg_two_mul, he] at h
+  rw [ouKernel_eq_noiseKernel, noiseKernel_eq_gaussianKernel, Real.sqrt_exp_neg_two_mul]
+  exact h
+
 /-- Integrals against the Ornstein–Uhlenbeck kernel in Mehler's form: as Bochner integrals, the
 integral of `g` against `ouKernel t x` equals that of `z ↦ g (e^(-t) • x + √(1 - e^(-2t)) • z)`
 against the standard Gaussian law, for every `g`. When `F` is complete and `g` is integrable, both
@@ -194,6 +219,17 @@ theorem continuous_ouSemigroup_apply {g : EuclideanSpace ℝ ι → ℝ} (hg : C
   gcongr
   exact one_add_norm_exp_neg_smul_add_sqrt_smul_le
     (Real.exp_le_exp.2 (by linarith [Set.mem_Ioi.1 ht])) x z
+
+/-- **Continuity in space of the Ornstein–Uhlenbeck semigroup.** It maps bounded continuous
+functions to continuous functions. -/
+theorem continuous_ouSemigroup {f : EuclideanSpace ℝ ι → ℝ} (hf : Continuous f) {C : ℝ}
+    (hC : ∀ x, |f x| ≤ C) (t : ℝ) : Continuous (ouSemigroup t f) := by
+  rw [funext (ouSemigroup_def t f)]
+  simp only [integral_ouKernel_eq_integral_stdGaussian]
+  exact continuous_of_dominated (bound := fun _ ↦ C)
+    (fun x ↦ (hf.comp (by fun_prop)).aestronglyMeasurable)
+    (fun x ↦ ae_of_all _ fun z ↦ hC _) (integrable_const _)
+    (ae_of_all _ fun z ↦ hf.comp (by fun_prop))
 
 /-- For `t ≤ 0` the Ornstein–Uhlenbeck semigroup is the rescaling `f ↦ f (e^(-t) • ·)`. -/
 theorem ouSemigroup_of_nonpos {t : ℝ} (ht : t ≤ 0) (f : EuclideanSpace ℝ ι → ℝ)
@@ -260,6 +296,13 @@ theorem ouSemigroup_mono {t : ℝ} {f g : EuclideanSpace ℝ ι → ℝ} {x : Eu
     (hf : Integrable f (ouKernel t x)) (hg : Integrable g (ouKernel t x)) (hfg : f ≤ g) :
     ouSemigroup t f x ≤ ouSemigroup t g x :=
   integral_mono hf hg hfg
+
+/-- The Ornstein–Uhlenbeck semigroup preserves the bounds of a bounded function. -/
+theorem abs_ouSemigroup_le {f : EuclideanSpace ℝ ι → ℝ} {C : ℝ} (hC : ∀ x, |f x| ≤ C) (t : ℝ)
+    (x : EuclideanSpace ℝ ι) : |ouSemigroup t f x| ≤ C := by
+  rw [ouSemigroup_def]
+  simpa using norm_integral_le_of_norm_le_const (μ := ouKernel t x)
+    (ae_of_all _ fun y ↦ (Real.norm_eq_abs (f y)).trans_le (hC y))
 
 /-- For `t ≥ 0` the Ornstein–Uhlenbeck semigroup preserves the mean under the standard Gaussian
 law. -/

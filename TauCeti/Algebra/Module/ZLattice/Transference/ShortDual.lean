@@ -78,7 +78,7 @@ theorem exists_ne_zero_mem_dual_norm_le_of_forall_le_norm (hh : 0 < h)
   set V := volume.real (closedBall (0 : E) 1)
   -- The first minimum of `L` is at least `n / h`, which bounds the covolume from below.
   have hmin : n / h ≤ successiveMin L (ConvexBody.closedUnitBall E) ⟨0, finrank_pos⟩ :=
-    le_firstMinimum_of_forall_le_norm L finrank_pos fun v hv hv0 ↦
+    le_firstMinimum_of_forall_le_norm L (IsZLattice.ne_bot ℝ L) finrank_pos fun v hv hv0 ↦
       (div_le_iff₀' hh).mpr (hL v hv hv0)
   have hcov : (n / h) ^ n * V ≤ 2 ^ n * covolume L := by
     have hmink := successiveMin_pow_mul_measureReal_le_two_pow_mul_covolume L volume
@@ -115,17 +115,15 @@ pairs to one with a vector of `L`. The hypotheses force `h > 0`. -/
 theorem exists_mem_dual_norm_le_inner_eq_one_of_forall_le_norm
     (hspan : span ℝ (L : Set E) = ⊤) (hL : ∀ v ∈ L, v ≠ 0 → finrank ℝ E ≤ h * ‖v‖) :
     ∃ w ∈ dual L, ‖w‖ ≤ h ∧ ∃ z ∈ L, ⟪w, z⟫ = 1 := by
-  -- A spanning subgroup of a nonzero space has a nonzero vector, which forces `h > 0`.
+  have := discreteTopology_of_forall_le_norm hL
+  have : IsZLattice ℝ L := ⟨hspan⟩
+  -- A full lattice in a nonzero space has a nonzero vector, which forces `h > 0`.
   have hh : 0 < h := by
-    obtain ⟨v, hv, hv0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot fun (hbot : L = ⊥) ↦ by
-      rw [hbot, Submodule.bot_coe, span_zero_singleton] at hspan
-      exact bot_ne_top hspan
+    obtain ⟨v, hv, hv0⟩ := L.ne_bot_iff.1 (IsZLattice.ne_bot ℝ L)
     have hn : (0 : ℝ) < finrank ℝ E := by exact_mod_cast finrank_pos (R := ℝ) (M := E)
     by_contra! hh
     nlinarith [hL v hv hv0, mul_nonpos_of_nonpos_of_nonneg hh (norm_nonneg v)]
   obtain ⟨y, hy, hy0, hyh⟩ := exists_ne_zero_mem_dual_norm_le_of_forall_le_norm hh hL
-  have := discreteTopology_of_forall_le_norm hL
-  have : IsZLattice ℝ L := ⟨hspan⟩
   obtain ⟨d, w, hd, hw, hyw⟩ :=
     TauCeti.exists_eq_nsmul_isPrimitive (v := (⟨y, hy⟩ : dual L)) (by simpa using hy0)
   obtain ⟨z, hz, hwz⟩ := (isPrimitive_iff_exists_mem_inner_eq_one w).mp hw

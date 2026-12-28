@@ -20,6 +20,13 @@ Small pieces of product-measure theory with no `L²` or inner-product content.
 
 * `MeasureTheory.lintegral_prod_mul_le` bounds the lower integral of a separated product
   of finite-valued nonnegative factors without assuming measurability.
+* `MeasureTheory.setLIntegral_prod_Icc_ofReal_le` bounds the lower integral over `S × [a, b]` of a
+  function that is integrable and nonnegative on `T × [a, b)`, for `S ⊆ T`, by a bound on its
+  integral there.
+* `MeasureTheory.lintegral_prod_mul_of_ne_top_right` factors the lower integral of a separated
+  product when the right factor is a.e. measurable with finite lower integral.
+* `MeasureTheory.integral_mul_integral_le_integral_mul_integral`: a pointwise bound
+  `f x * f' y ≤ g x * g' y` between separated products gives `(∫ f) * ∫ f' ≤ (∫ g) * ∫ g'`.
 * `TauCeti.ae_of_ae_fst` / `TauCeti.ae_of_ae_snd` transfer an a.e. statement about one factor to the
   product measure, along `Measure.quasiMeasurePreserving_fst` / `_snd`.
 * `MeasureTheory.setLIntegral_eq_mul_lintegral_of_measurePreserving`: averaging an invariant
@@ -164,6 +171,36 @@ theorem lintegral_prod_mul_le {X Y : Type*} [MeasurableSpace X] [MeasurableSpace
       exact lintegral_mono fun x =>
         (lintegral_const_mul' (f x) (fun y => (g y : ℝ≥0∞)) ENNReal.coe_ne_top).le
 
+/-- The lower integral of `f` over a closed band `S × [a, b]` is at most any bound on the integral
+of `f` over `T × [a, b)`, if `S ⊆ T` and `f` is integrable and almost everywhere nonnegative on
+`T × [a, b)`. The second measure must not charge points. -/
+theorem setLIntegral_prod_Icc_ofReal_le {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
+    [PartialOrder Y] {μ : Measure X} {ν : Measure Y} [NullSingletonClass ν] {f : X × Y → ℝ}
+    {S T : Set X} {a b : Y} (hST : S ⊆ T) (hf : IntegrableOn f (T ×ˢ Set.Ico a b) (μ.prod ν))
+    (hf₀ : 0 ≤ᵐ[(μ.prod ν).restrict (T ×ˢ Set.Ico a b)] f) {C : ℝ}
+    (hC : ∫ z in T ×ˢ Set.Ico a b, f z ∂μ.prod ν ≤ C) :
+    ∫⁻ z in S ×ˢ Set.Icc a b, ENNReal.ofReal (f z) ∂μ.prod ν ≤ ENNReal.ofReal C := by
+  rw [setLIntegral_congr (Measure.set_prod_ae_eq Filter.EventuallyEqSet.rfl Ico_ae_eq_Icc.symm)]
+  refine (lintegral_mono_set (Set.prod_mono_left hST)).trans ?_
+  rw [← ofReal_integral_eq_lintegral_ofReal hf hf₀]
+  exact ENNReal.ofReal_le_ofReal hC
+
+/-- The lower integral of a separated product is the product of the lower integrals if the
+right factor is a.e. measurable with finite lower integral. The left factor is arbitrary. -/
+theorem lintegral_prod_mul_of_ne_top_right {X Y : Type*}
+    [MeasurableSpace X] [MeasurableSpace Y] {μ : Measure X} {ν : Measure Y}
+    [SFinite ν] {f : X → ℝ≥0∞} {k : Y → ℝ≥0∞}
+    (hk : AEMeasurable k ν) (hfin : (∫⁻ y, k y ∂ν) ≠ ⊤) :
+    (∫⁻ z, f z.1 * k z.2 ∂μ.prod ν) = (∫⁻ x, f x ∂μ) * ∫⁻ y, k y ∂ν := by
+  refine le_antisymm ((lintegral_prod_le _).trans ?_) ?_
+  · simp_rw [lintegral_const_mul'' _ hk]
+    exact (lintegral_mul_const' _ f hfin).le
+  · obtain ⟨f', hf', hle, heq⟩ := exists_measurable_le_lintegral_eq μ f
+    rw [heq, ← lintegral_prod_mul hf'.aemeasurable hk]
+    refine lintegral_mono fun z ↦ ?_
+    gcongr
+    exact hle z.1
+
 /-- Averaging a nonnegative test over a family of maps leaves its integral unchanged if the maps
 are measure preserving for almost every parameter under the averaging probability measure. -/
 theorem lintegral_eq_lintegral_lintegral_of_measurePreserving {X Y : Type*}
@@ -215,6 +252,18 @@ theorem integral_mul_sub_comp_prod_eq_sub {α : Type*} [MeasurableSpace α]
       (integral_prod_mul (μ := μ) (ν := ν) (fun x ↦ f x * u x) (fun _ ↦ (1 : ℝ)))
   simp_rw [mul_sub]
   rw [integral_sub (hfu.comp_fst ν) (hf.mul_prod hu), hfst, integral_prod_mul]
+
+/-- **Comparing products of integrals.** If `f x * f' y ≤ g x * g' y` for all `x` and `y`, then
+`(∫ f) * ∫ f' ≤ (∫ g) * ∫ g'` for integrable functions. No sign condition is needed. -/
+theorem integral_mul_integral_le_integral_mul_integral {X Y : Type*} [MeasurableSpace X]
+    [MeasurableSpace Y] {μ : Measure X} {ν : Measure Y} {f g : X → ℝ} {f' g' : Y → ℝ}
+    (hf : Integrable f μ) (hf' : Integrable f' ν) (hg : Integrable g μ) (hg' : Integrable g' ν)
+    (h : ∀ x y, f x * f' y ≤ g x * g' y) :
+    (∫ x, f x ∂μ) * ∫ y, f' y ∂ν ≤ (∫ x, g x ∂μ) * ∫ y, g' y ∂ν := by
+  rw [← integral_mul_const, ← integral_mul_const]
+  refine integral_mono (hf.mul_const _) (hg.mul_const _) fun x ↦ ?_
+  simp only [← integral_const_mul]
+  exact integral_mono (hf'.const_mul _) (hg'.const_mul _) (h x)
 
 end MeasureTheory
 

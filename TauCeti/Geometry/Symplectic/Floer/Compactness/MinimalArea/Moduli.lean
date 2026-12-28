@@ -99,8 +99,7 @@ theorem exists_strictMono_tendsto_mem_areaMarkedSphereModuli (hω : ω.IsClosed)
   have ha : 0 < a := by
     obtain ⟨y, y', hy⟩ := (u 0).exists_apply_ne
     rw [← hua 0]
-    exact ((hJt 0).sphereIntegral_nonneg hω (hu 0) (hhol 0)).lt_of_ne fun h ↦
-      hy (((hJt 0).sphereIntegral_eq_zero_iff hω (hu 0) (hhol 0)).1 h.symm y y')
+    exact (hJt 0).sphereIntegral_pos hω (hu 0) (hhol 0) fun h ↦ hy (h y y')
   obtain ⟨φ, g, v, hφ, hconv, hv, hvh, hva⟩ :=
     exists_strictMono_tendsto_comp_smul_of_forall_le_sphereIntegral hω hU hJ hp hp₀ hJt hJt₀ ha
       hmin (u := fun n ↦ (u n).toContinuousMap) hu hhol

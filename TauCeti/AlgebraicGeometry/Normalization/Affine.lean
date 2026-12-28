@@ -18,7 +18,7 @@ An integral scheme of dimension at most one, separated and locally of finite typ
 Artinian universally Japanese ring (in particular over a field), is affine if and only if its
 normalization in its function field is affine
 (`AlgebraicGeometry.Scheme.isAffine_iff_isAffine_normalization`). This reduces affineness
-questions for curves to the normal case, as in the proof of Stacks, Lemma 33.43.4 (0A26).
+questions for curves to the normal case.
 
 The normalization morphism is finite by
 `isFinite_fromNormalization_fromSpecStalk_genericPoint_of_locallyOfFiniteType`
@@ -29,7 +29,8 @@ The equivalence therefore follows from
 
 ## References
 
-* [Stacks Project, Lemma 33.43.4](https://stacks.math.columbia.edu/tag/0A26).
+* [Stacks Project, Lemma 32.11.1](https://stacks.math.columbia.edu/tag/01ZT) (the target of a
+  finite surjective morphism from an affine scheme is affine).
 -/
 
 public section

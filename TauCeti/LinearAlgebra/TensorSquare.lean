@@ -18,7 +18,9 @@ public import TauCeti.LinearAlgebra.Trace.Exact
 import Mathlib.LinearAlgebra.PiTensorProduct.Basis
 import Mathlib.Tactic.FinCases
 import TauCeti.Data.Fin.Basic
+import TauCeti.LinearAlgebra.PiTensorProduct.Trace
 import TauCeti.LinearAlgebra.TensorPower.Symmetric.Comparison
+import TauCeti.LinearAlgebra.Trace.Basic
 
 /-!
 # Decomposing a tensor square
@@ -30,8 +32,9 @@ alternating parts. This file constructs the natural equivalence
 
 using the half-symmetrizer and half-antisymmetrizer. No freeness or finite-generation hypothesis
 is needed. Before that splitting, it proves the characteristic-free exactness of
-`⋀²M → M ⊗ M → Sym²M` and the resulting trace sum and difference identities for finite free
-modules over any commutative ring.
+`⋀²M → M ⊗ M → Sym²M` and the resulting trace sum and difference identities for free modules
+of any rank over a commutative ring. In infinite rank the tensor, symmetric and exterior squares
+also have infinite bases, so all the traces vanish by the convention for `LinearMap.trace`.
 
 It then transfers the decomposition to the **binary** tensor square `M ⊗[R] M`, where the two
 summands are the eigenspaces `TauCeti.symmetricTensors` and `TauCeti.antisymmetricTensors` of the
@@ -72,8 +75,8 @@ without assuming that `2` is invertible.
   `Function.Exact` API.
 * `LinearMap.trace_piTensorProduct_map_two` and
   `LinearMap.trace_symmetricPower_sub_trace_exteriorPower`: the trace sum and difference
-  identities on the symmetric and exterior squares of a finite free module over a
-  commutative ring, valid in every characteristic.
+  identities on the symmetric and exterior squares of a free module over a commutative ring,
+  valid in every characteristic.
 * `LinearMap.trace_piTensorProduct_map_comp_tensorSwap`: the trace of the diagonal action
   composed with the swap is the trace of the square of the endomorphism.
 * `TauCeti.tensorProductEquivTensorSquare_comm` and
@@ -458,14 +461,24 @@ theorem trace_piTensorProduct_map_comp_tensorSwap {R M : Type*}
     TauCeti.tensorSwap_tprod, PiTensorProduct.map_tprod,
     Basis.piTensorProduct_repr_tprod_apply, Fin.prod_univ_two]
 
-/-- The trace of the diagonal tensor-square map of a finite free module over a commutative
+open TauCeti.LinearMap (trace_eq_zero_of_not_finite)
+
+/-- The trace of the diagonal tensor-square map of a free module over a commutative
 ring is the sum of the traces on its symmetric and exterior squares. -/
 theorem trace_piTensorProduct_map_two {R M : Type*}
-    [CommRing R] [AddCommGroup M] [Module R M] [Module.Free R M] [Module.Finite R M]
+    [CommRing R] [AddCommGroup M] [Module R M] [Module.Free R M]
     (f : M →ₗ[R] M) :
     trace R (⨂[R]^2 M) (PiTensorProduct.map fun _ : Fin 2 ↦ f) =
       trace R (Sym[R]^2 M) (SymmetricPower.map (ι := Fin 2) f) +
         trace R (⋀[R]^2 M) (exteriorPower.map 2 f) := by
+  by_cases hM : Module.Finite R M; swap
+  · nontriviality R
+    obtain ⟨ι, b⟩ := Module.Free.exists_basis R M
+    have : Infinite ι := not_finite_iff_infinite.mp fun _ ↦ hM (.of_basis b)
+    have hS := Module.not_finite_of_infinite_basis (b.symmetricPower 2)
+    have hE := exteriorPower.not_finite_of_not_finite (n := 2) hM (by decide)
+    simp [trace_piTensorProduct_map, trace_eq_zero_of_not_finite hM,
+      trace_eq_zero_of_not_finite hS, trace_eq_zero_of_not_finite hE]
   have hq : (SymmetricPower.mk R (Fin 2) M) ∘ₗ (PiTensorProduct.map fun _ : Fin 2 ↦ f)
       = (SymmetricPower.map (ι := Fin 2) f) ∘ₗ (SymmetricPower.mk R (Fin 2) M) :=
     ext fun x ↦ (SymmetricPower.map_mk f x).symm
@@ -476,15 +489,20 @@ theorem trace_piTensorProduct_map_two {R M : Type*}
     (exteriorPower.toTensorPower_comp_map 2 f).symm hq
   simpa only [add_comm] using h
 
-/-- **The trace form of the two square characters.** For a finite free module over a
+/-- **The trace form of the two square characters.** For a free module over a
 commutative ring, the traces of an endomorphism on the symmetric and exterior squares differ
 by the trace of its own square. -/
 theorem trace_symmetricPower_sub_trace_exteriorPower {R M : Type*}
-    [CommRing R] [AddCommGroup M] [Module R M] [Module.Free R M] [Module.Finite R M]
+    [CommRing R] [AddCommGroup M] [Module R M] [Module.Free R M]
     (f : M →ₗ[R] M) :
     trace R (Sym[R]^2 M) (SymmetricPower.map (ι := Fin 2) f)
         - trace R (⋀[R]^2 M) (exteriorPower.map 2 f)
       = trace R M (f.comp f) := by
+  by_cases hM : Module.Finite R M; swap
+  · nontriviality R
+    have hE := exteriorPower.not_finite_of_not_finite (n := 2) hM (by decide)
+    simpa [trace_piTensorProduct_map, trace_eq_zero_of_not_finite hM,
+      trace_eq_zero_of_not_finite hE] using (trace_piTensorProduct_map_two f).symm
   -- Read the exact sequence `⋀²M → M ⊗ M → Sym²M` against `(f ⊗ f) ∘ swap`, which covers
   -- `-⋀²f` on the alternating part and `Sym²f` on the symmetric quotient.
   have hfi :

@@ -9,6 +9,8 @@ public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Data.Nat.Choose.Cast
 import TauCeti.Analysis.Analytic.OfScalars
+import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Analytic
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 import TauCeti.RingTheory.Polynomial.Pochhammer
@@ -38,6 +40,8 @@ statements needs a pole-avoidance hypothesis on the lower parameter.
   unit disk `‖z‖ < 1`.
 * `Complex.Gamma_mul_regularizedGaussHGFun` — `Γ(c) 𝐅(a, b; c; z) = ₂F₁(a, b; c; z)` off the
   poles of `Γ`.
+* `Complex.hasSum_Gamma_mul_regularizedGaussHGFun_self_one_self_add_one` —
+  `Γ(a) 𝐅(a, 1; a + 1; z) = ∑ zⁿ / (a + n)` on `‖z‖ < 1`.
 * `Complex.regularizedGaussHGFun_zero`, `Complex.regularizedGaussHGFun_zero_left`,
   `Complex.regularizedGaussHGFun_zero_right`, `Complex.coeff_regularizedGaussHGFunSeries_zero` —
   origin and zero-parameter values `(Gamma c)⁻¹`.
@@ -80,6 +84,8 @@ statements needs a pole-avoidance hypothesis on the lower parameter.
   `DifferentiableOn.regularizedGaussHGFun`, `Differentiable.regularizedGaussHGFun` — joint
   analyticity of `(a, b, c, z) ↦ regularizedGaussHGFun a b c z` on `‖z‖ < 1` and composition with
   analytic or holomorphic maps on complex normed spaces.
+* `AnalyticAt.ordinaryHypergeometric` — `₂F₁(a, b; c; z)` composed with four analytic maps is
+  analytic where `c` is not a nonpositive integer and `‖z‖ < 1`.
 -/
 
 public section
@@ -180,6 +186,23 @@ by the factor `Γ(c)`: `Γ(c) 𝐅(a, b; c; z) = ₂F₁(a, b; c; z)`. This is M
 theorem Gamma_mul_regularizedGaussHGFun {a b c z : ℂ} (hc : ∀ j : ℕ, c ≠ -j) :
     Gamma c * regularizedGaussHGFun a b c z = ₂F₁ a b c z := by
   rw [← ordinaryHypergeometric_div_Gamma_eq hc, mul_div_cancel₀ _ (Gamma_ne_zero hc)]
+
+/-- `Γ(a) 𝐅(a, 1; a + 1; z) = ∑ₙ zⁿ / (a + n)` on the open unit disk, for `a` not a nonpositive
+integer. -/
+theorem hasSum_Gamma_mul_regularizedGaussHGFun_self_one_self_add_one {a : ℂ}
+    (ha : ∀ k : ℕ, a ≠ -k) {z : ℂ} (hz : ‖z‖ < 1) :
+    HasSum (fun n : ℕ => z ^ n / (a + n)) (Gamma a * regularizedGaussHGFun a 1 (a + 1) z) := by
+  have ha0 : a ≠ 0 := by simpa using ha 0
+  have hc : ∀ k : ℕ, a + 1 ≠ -k := fun k h => ha (k + 1) (by push_cast; linear_combination h)
+  rw [← ordinaryHypergeometric_div_Gamma_eq hc, Gamma_add_one a ha0]
+  have hΓ : Gamma a ≠ 0 := Gamma_ne_zero ha
+  convert (TauCeti.hasSum_ordinaryHypergeometric_self_one_self_add_one (𝕂 := ℂ) ha hz).div_const a
+    using 1
+  · ext n
+    have hn : a + n ≠ 0 := fun h => ha n (by linear_combination h)
+    rw [smul_eq_mul]
+    field_simp
+  · field_simp
 
 /-- On the open unit disk, the power series of `regularizedGaussHGFun a b c` is summable. -/
 theorem summable_coeff_regularizedGaussHGFunSeries_mul_pow (a b c : ℂ) {z : ℂ} (hz : ‖z‖ < 1) :
@@ -525,6 +548,20 @@ theorem _root_.AnalyticAt.regularizedGaussHGFun {E : Type*} [NormedAddCommGroup 
     (hc : AnalyticAt ℂ fc x) (hz : AnalyticAt ℂ fz x) (hz_lt : ‖fz x‖ < 1) :
     AnalyticAt ℂ (fun w => Complex.regularizedGaussHGFun (fa w) (fb w) (fc w) (fz w)) x :=
   (analyticAt_uncurry_regularizedGaussHGFun hz_lt).comp (ha.prod (hb.prod (hc.prod hz)))
+
+/-- The Gauss function `₂F₁(a, b; c; z)` composed with four analytic functions is analytic wherever
+the third takes a value that is not a nonpositive integer and the fourth takes a value in the open
+unit disk. -/
+theorem _root_.AnalyticAt.ordinaryHypergeometric {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] {fa fb fc fz : E → ℂ} {x : E}
+    (ha : AnalyticAt ℂ fa x) (hb : AnalyticAt ℂ fb x)
+    (hc : AnalyticAt ℂ fc x) (hz : AnalyticAt ℂ fz x) (hc_ne : ∀ n : ℕ, fc x ≠ -n)
+    (hz_lt : ‖fz x‖ < 1) :
+    AnalyticAt ℂ (fun w => ₂F₁ (fa w) (fb w) (fc w) (fz w)) x := by
+  refine (((analyticAt_Gamma hc_ne).comp hc).fun_mul
+    (ha.regularizedGaussHGFun hb hc hz hz_lt)).congr ?_
+  filter_upwards [hc.continuousAt.eventually (eventually_ne_neg_natCast hc_ne)] with w hw
+  exact Gamma_mul_regularizedGaussHGFun hw
 
 /-- `Complex.regularizedGaussHGFun` composed with four complex-differentiable functions at `x` is
 complex-differentiable at `x` when `‖fz x‖ < 1`. -/
