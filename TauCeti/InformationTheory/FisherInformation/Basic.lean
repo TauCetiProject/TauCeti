@@ -143,15 +143,14 @@ theorem integrable_norm_gradient_sq_div_of_locationFisherInformation_ne_top
       (lt_top_iff_ne_top.2 hJ)⟩
 
 /-- **A finite Fisher information makes the gradient integrable.** If `p` is nonnegative and
-integrable and `J(p) = ∫⁻ ‖∇p‖² / p` is finite, then `∇p` is integrable, since
-`‖∇p‖ ≤ (p + ‖∇p‖² / p) / 2`: where `p > 0` this is the AM–GM inequality, and at a zero of `p`,
-a minimum, the gradient vanishes. -/
+integrable and `J(p) = ∫⁻ ‖∇p‖² / p` is finite, then `∇p` is integrable. -/
 theorem integrable_gradient_of_locationFisherInformation_ne_top [SecondCountableTopology F]
     [BorelSpace F] {p : F → ℝ} (hp : ∀ y, 0 ≤ p y) (hpi : Integrable p)
     (hJ : locationFisherInformation p ≠ ∞) : Integrable (∇ p) := by
   refine ((hpi.add (integrable_norm_gradient_sq_div_of_locationFisherInformation_ne_top
     (.of_forall hp) hpi.aemeasurable hJ)).div_const 2).mono'
     (measurable_gradient p).aestronglyMeasurable (.of_forall fun y ↦ ?_)
+  -- Pointwise `‖∇p‖ ≤ (p + ‖∇p‖² / p) / 2`, and the right side is integrable.
   rcases (hp y).eq_or_lt with hy | hy
   -- At a zero of `p`, a minimum, the gradient vanishes.
   · simp [← hy, IsLocalMin.gradient_eq_zero (.of_forall fun z ↦ hy ▸ hp z)]

@@ -55,10 +55,7 @@ theorem Integrable.gradient_convolution_mul_eq_integral_right (hp : Integrable p
     ∇ (p ⋆[mul ℝ ℝ, μ] q) z = ∫ y, p y • ∇ q (z - y) ∂μ := by
   -- `D q` is the image of the measurable `∇ q` under the Riesz isometry `toDual`.
   have hq' : StronglyMeasurable (fderiv ℝ q) := by
-    have hfd : fderiv ℝ q = InnerProductSpace.toDual ℝ F ∘ ∇ q := by
-      funext x
-      simp [gradient]
-    rw [hfd]
+    rw [← toDual_comp_gradient]
     exact (InnerProductSpace.toDual ℝ F).continuous.comp_stronglyMeasurable
       (TauCeti.measurable_gradient q).stronglyMeasurable
   have h := hasFDerivAt_convolution_right_of_integrable_of_bounded (mul ℝ ℝ) hp hq hq'

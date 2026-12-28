@@ -36,8 +36,7 @@ volumes is explicit. This comparison is the basic step of stopping-time argument
 * `TauCeti.mul_ofReal_div_pow_le_setLAverage_ball`: if `g ≥ δ` on `B(z, ρ) ⊆ B(c, r)`, the
   average of `g` over `B(c, r)` is at least `δ (ρ / r) ^ dim E`.
 * `LipschitzWith.norm_le_of_integrable`: a `K`-Lipschitz integrable function is bounded by
-  `K + (∫ ‖f‖) / μ(B(0, 1))`, comparing its value at `x` with its integral over the unit ball
-  about `x`.
+  `K + (∫ ‖f‖) / μ(B(0, 1))`.
 -/
 
 public section
@@ -126,8 +125,7 @@ theorem mul_ofReal_div_pow_le_setLAverage_ball {g : E → ℝ≥0∞} {c z : E} 
 
 /-- **An integrable Lipschitz function is bounded.** For an additive Haar measure `μ` on a
 finite-dimensional real normed space, a `K`-Lipschitz function `f` integrable for `μ` satisfies
-`‖f x‖ ≤ K + (∫ ‖f‖) / μ(B(0, 1))` everywhere: on the unit ball about `x`, `‖f‖` is at least
-`‖f x‖ - K`, and its integral there is at most `∫ ‖f‖`. -/
+`‖f x‖ ≤ K + (∫ ‖f‖) / μ(B(0, 1))` everywhere. -/
 theorem _root_.LipschitzWith.norm_le_of_integrable {F : Type*} [NormedAddCommGroup F]
     {K : ℝ≥0} {f : E → F} (hf : LipschitzWith K f) (hfi : Integrable f μ) (x : E) :
     ‖f x‖ ≤ K + (∫ y, ‖f y‖ ∂μ) / μ.real (ball 0 1) := by
@@ -135,6 +133,8 @@ theorem _root_.LipschitzWith.norm_le_of_integrable {F : Type*} [NormedAddCommGro
     ENNReal.toReal_pos (measure_ball_pos μ 0 one_pos).ne' measure_ball_lt_top.ne
   have hBx : μ.real (ball x 1) = μ.real (ball 0 1) := by
     rw [measureReal_def, measureReal_def, μ.addHaar_ball_center]
+  -- On the unit ball about `x`, `‖f‖` is at least `‖f x‖ - K`, and its integral there is at
+  -- most `∫ ‖f‖`.
   have hle : ∀ y ∈ ball x 1, ‖f x‖ - K ≤ ‖f y‖ := fun y hy ↦ by
     have h := (norm_sub_norm_le (f x) (f y)).trans (dist_eq_norm (f x) (f y) ▸ hf.dist_le_mul x y)
     have : dist x y < 1 := by rwa [dist_comm]

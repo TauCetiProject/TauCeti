@@ -10,6 +10,7 @@ public import TauCeti.InformationTheory.FisherInformation.SmoothedDensity
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.Gradient.Convolution
 import TauCeti.Analysis.Calculus.Gradient.LocalExtr
+import TauCeti.Analysis.Calculus.MeanValue.Lipschitz
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 import TauCeti.MeasureTheory.Measure.Haar.Average
@@ -159,10 +160,8 @@ private theorem lintegral_lintegral_norm_smul_add_smul_gradient_sq_div {p q : F 
 (`LipschitzWith.norm_le_of_integrable`). -/
 private theorem exists_abs_le_of_integrable {p : F → ℝ} {C : ℝ} (hpi : Integrable p)
     (hpd : Differentiable ℝ p) (hC : ∀ y, ‖∇ p y‖ ≤ C) : ∃ M, ∀ y, |p y| ≤ M := by
-  have hL : LipschitzWith C.toNNReal p := .of_dist_le' fun x y ↦ by
-    simpa [dist_eq_norm] using convex_univ.norm_image_sub_le_of_norm_fderiv_le
-      (fun z _ ↦ hpd z) (fun z _ ↦ norm_gradient_eq_norm_fderiv p z ▸ hC z) (Set.mem_univ y)
-      (Set.mem_univ x)
+  have hL := lipschitzWith_of_norm_fderiv_le hpd fun y ↦
+    (norm_gradient_eq_norm_fderiv p y).symm.trans_le (hC y)
   exact ⟨_, fun y ↦ (Real.norm_eq_abs _).symm.trans_le (hL.norm_le_of_integrable hpi y)⟩
 
 /-- **Stam's weighted Fisher information inequality.** Let `p` and `q` be differentiable

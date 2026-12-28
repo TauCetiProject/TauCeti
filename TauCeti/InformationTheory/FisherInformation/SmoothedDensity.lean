@@ -204,9 +204,8 @@ theorem integrable_norm_gradient_sq_div_smoothedDensity [IsFiniteMeasure μ₀] 
     (.of_forall (smoothedDensity_nonneg μ₀ c s)) (measurable_smoothedDensity μ₀ c s).aemeasurable
     (locationFisherInformation_smoothedDensity_ne_top hs)
 
-/-- The gradient of the smoothed density of a finite measure is integrable: by the arithmetic and
-geometric mean inequality `‖∇p‖ ≤ ‖∇p‖² / p + p`, whose right side is integrable because the
-Fisher information is finite. -/
+/-- The gradient of the smoothed density of a finite measure is integrable, at every signal and
+noise level. -/
 theorem integrable_gradient_smoothedDensity [IsFiniteMeasure μ₀] :
     Integrable (∇ (smoothedDensity μ₀ c s)) := by
   rcases eq_or_ne s 0 with rfl | hs
