@@ -76,9 +76,7 @@ theorem enorm_eq_fourierMultiplierNorm_of_real_schwartz_smul
     ‖A‖ₑ = fourierMultiplierNorm p
       (fun ξ ↦ m ξ • ContinuousLinearMap.id ℂ (GaussianComplexification p X)) := by
   obtain ⟨C, hC⟩ := fourierMultiplierNorm_ne_top_iff.mp hm
-  obtain ⟨T, -, hT, -⟩ := exists_fourierMultiplier_extension (Fact.out : p ≠ ∞)
-    (fun _ hb _ ↦ hC.isFourierSymbol.integrable_apply hb)
-    (fun _ hb hbp ↦ (hC.memLp_and_eLpNorm_le hb hbp).2)
+  obtain ⟨T, -, hT, -⟩ := hC.exists_continuousLinearMap (Fact.out : p ≠ ∞)
   have hn := T.norm_eq_of_real_schwartz_smul A (by
     simpa only [smul_apply, id_apply] using hT) hs hA
   rw [← eNorm_eq_iff_norm_eq.mpr hn]

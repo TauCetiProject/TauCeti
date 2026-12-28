@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Sets.CompactOpenCovered
-import Mathlib.Data.Fintype.Order
 
 /-!
 # Operations on compact-open covered sets
@@ -25,7 +24,6 @@ from covers of schemes to families of maps of topological spaces.
 
 ## Main results
 
-* `IsCompactOpenCovered.exists_subset_of_directed`: containment in a single directed stage.
 * `IsCompactOpenCovered.of_isOpenMap_comp`: refinement by open maps.
 * `IsCompactOpenCovered.comp`: composition of families.
 * `IsCompactOpenCovered.baseChange`: base change along a map of the target, under the two conditions
@@ -55,18 +53,6 @@ theorem exists_mem_range (hU : IsCompactOpenCovered f U) {x : S} (hx : x ∈ U) 
   obtain ⟨s, -, V, -, rfl⟩ := hU
   obtain ⟨i, _, y, _, rfl⟩ := mem_iUnion₂.1 hx
   exact ⟨i, y, rfl⟩
-
-/-- If each image is contained in a member of a directed family, a compact-open covered
-set is contained in a single member. The members need not be open. -/
-theorem exists_subset_of_directed {κ : Type*} [Nonempty κ] (hU : IsCompactOpenCovered f U)
-    {T : κ → Set S} (hT : Directed (· ⊆ ·) T) (h : ∀ i, ∃ j, range (f i) ⊆ T j) :
-    ∃ j, U ⊆ T j := by
-  obtain ⟨s, hs, V, -, rfl⟩ := hU
-  choose a ha using h
-  obtain ⟨j, hj⟩ := hT.finite_set_le (hs.image a)
-  refine ⟨j, fun x hx ↦ ?_⟩
-  obtain ⟨i, hi, y, -, rfl⟩ := mem_iUnion₂.mp hx
-  exact hj (a i) ⟨i, hi, rfl⟩ (ha i ⟨y, rfl⟩)
 
 /-- If each member of a family `g` factors through a member of `f` by a continuous open map, then a
 set that is compact-open covered by `g` is compact-open covered by `f`. In contrast to

@@ -40,10 +40,10 @@ the nonnegative vectors of sum `1`.
 
 * `TauCeti.sum_sub_eq_sum_mul_regret`: the regret against a mixed comparator `q` is the
   `q`-average of the regrets against the actions.
-* `TauCeti.isGreatest_sum_sub_image_simplex`: so the largest regret against a mixed comparator is
-  the external regret.
-* `TauCeti.regret_le_swapRegret`: the external regret is at most the swap regret, the constant
-  maps `φ` giving the regrets against single actions.
+* `TauCeti.isGreatest_sum_sub_image_simplex`: so, with at least one action, the largest regret
+  against a mixed comparator is the external regret.
+* `TauCeti.regret_le_swapRegret`: for plays of total weight `1`, the external regret is at most the
+  swap regret, the constant maps `φ` giving the regrets against single actions.
 
 Regret here is that of the mixed strategies, measured by expected payoffs, and players maximize
 payoffs.
@@ -66,8 +66,9 @@ variable {ι : Type*}
 
 /-! ### Online algorithms -/
 
-/-- A deterministic online algorithm over the actions `ι`: at time `t` it maps the payoff vectors
-of the rounds `s < t` to the strategy it plays. -/
+/-- A deterministic online algorithm over the actions `ι`: at time `t` it maps the payoff vectors of
+the rounds `s < t` to the strategy it plays. The output is not required to be a mixed strategy, a
+point of `TauCeti.simplex ι`. -/
 abbrev OnlineAlgorithm (ι : Type*) := (t : ℕ) → (Fin t → ι → ℝ) → (ι → ℝ)
 
 namespace OnlineAlgorithm
@@ -183,8 +184,8 @@ theorem sum_sum_sub_dotProduct_sq_le_of_ranges {p u : ℕ → ι → ℝ} {Δ : 
         (hu t (mem_range.1 ht)) a).trans (le_abs_self _))
     _ = _ := by simp [mul_sum]
 
-/-- If a terminal score bounds the regret of an action and the squared scores are bounded by
-the total squared instantaneous regret, the payoff ranges bound that action's regret. -/
+/-- For simplex plays, if a terminal score bounds the regret of an action and the squared scores are
+bounded by the total squared instantaneous regret, the payoff ranges bound that action's regret. -/
 theorem regret_le_sqrt_of_sum_sq_le {p u : ℕ → ι → ℝ} {Δ : ℕ → ℝ} {T : ℕ} {S : ι → ℝ} {a : ι}
     (hp : ∀ t < T, p t ∈ simplex ι) (hu : ∀ t < T, ∀ b c, u t b - u t c ≤ Δ t)
     (ha : regret p u T a ≤ S a)
@@ -209,8 +210,8 @@ theorem sum_sub_eq_sum_mul_regret (p u : ℕ → ι → ℝ) {q : ι → ℝ} (h
   rw [sum_comm]
   exact sum_congr rfl fun t _ ↦ (sum_mul_sub_eq_dotProduct_sub hq (u t) _).symm
 
-/-- The largest regret against a mixed comparator is the external regret, the largest regret
-against a single action. -/
+/-- With at least one action, the largest regret against a mixed comparator is the external regret,
+the largest regret against a single action. -/
 theorem isGreatest_sum_sub_image_simplex [Nonempty ι] (p u : ℕ → ι → ℝ) (T : ℕ) :
     IsGreatest ((fun q ↦ ∑ t ∈ range T, (q ⬝ᵥ u t - p t ⬝ᵥ u t)) '' simplex ι)
       (⨆ a, regret p u T a) := by

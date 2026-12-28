@@ -74,7 +74,7 @@ that it is fully faithful on complete Hausdorff sheafy Huber pairs
 
 * R. Huber, *A generalization of formal schemes and rigid analytic varieties*, Math. Z. 217
   (1994), §2, Proposition 2.1(i).
-* [T. Wedhorn, *Adic Spaces*][wedhorn_adic] (arXiv:1910.05934v1), §8.1–§8.2, Theorem 8.12 and
+* [T. Wedhorn, *Adic Spaces*][wedhorn_adic] (arXiv:1910.05934v1), §8.1–§8.2, Proposition 8.19 and
   Definition 8.22.
 -/
 

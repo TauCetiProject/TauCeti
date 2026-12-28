@@ -25,6 +25,8 @@ is an isometry for each of the forms with `(θᵢ, θⱼ) = δᵢⱼ cᵢ`, in p
 * `halfReverse`: the anti-involution of `Half χ hχ` fixing the generators, as a linear equivalence.
 * `halfReverseOpHom`: the same map as an algebra map to the opposite algebra.
 * `halfReverse_mul`: it reverses products.
+* `halfReverse_conj_conj`, `halfReverse_conj_mulLeft`, `halfReverse_conj_mulRight`: conjugation by
+  it is an involution and exchanges left and right multiplications.
 * `halfRemove_halfReverse`, `halfRemoveRight_halfReverse`: it exchanges the skew derivatives.
 * `halfReverse_mem_halfGradedPiece_iff`, `decompose_halfReverse`: it preserves the multidegree.
 * `halfReverse_quantumDividedPower`: it commutes with quantum divided powers.
@@ -83,6 +85,31 @@ theorem halfReverse_symm : (halfReverse χ hχ).symm = halfReverse χ hχ :=
 theorem halfReverse_mul (x y : Half χ hχ) :
     halfReverse χ hχ (x * y) = halfReverse χ hχ y * halfReverse χ hχ x :=
   HalfQuotient.reverse_mul _ _ x y
+
+/-- Conjugation by the reversal is an involution. -/
+@[simp]
+theorem halfReverse_conj_conj (g : Module.End R (Half χ hχ)) :
+    (halfReverse χ hχ).conj ((halfReverse χ hχ).conj g) = g := by
+  ext x
+  simp [LinearEquiv.conj_apply_apply]
+
+/-- The reversal conjugates left multiplication by `x` into right multiplication by the reversal of
+`x`. -/
+@[simp]
+theorem halfReverse_conj_mulLeft (x : Half χ hχ) :
+    (halfReverse χ hχ).conj (LinearMap.mulLeft R x) =
+      LinearMap.mulRight R (halfReverse χ hχ x) := by
+  ext y
+  simp [LinearEquiv.conj_apply_apply]
+
+/-- The reversal conjugates right multiplication by `x` into left multiplication by the reversal of
+`x`. -/
+@[simp]
+theorem halfReverse_conj_mulRight (x : Half χ hχ) :
+    (halfReverse χ hχ).conj (LinearMap.mulRight R x) =
+      LinearMap.mulLeft R (halfReverse χ hχ x) := by
+  ext y
+  simp [LinearEquiv.conj_apply_apply]
 
 @[simp]
 theorem halfReverse_one : halfReverse χ hχ 1 = 1 :=

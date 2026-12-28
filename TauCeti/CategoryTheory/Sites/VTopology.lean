@@ -30,9 +30,6 @@ the category of perfectoid spaces, this is the v-topology of Scholze. For scheme
 
 * `CategoryTheory.Functor.ofArrows_mem_vPrecoverage_iff`: the condition for an indexed family.
   `CategoryTheory.Functor.singleton_mem_vPrecoverage_iff` is the condition for a single map.
-* `CategoryTheory.Functor.exists_eq_univ_of_ofArrows_mem_vPrecoverage`: on a compact target,
-  if each image of a v-cover lies in a member of a nonempty directed family of subsets, one
-  member is the whole space.
 * `CategoryTheory.Functor.ofArrows_mem_vPrecoverage_of_isOpenMap`,
   `CategoryTheory.Functor.ofArrows_mem_vPrecoverage_of_isSpectralMap`: jointly surjective families
   of open maps from prespectral spaces, and finite jointly surjective families of spectral maps, are
@@ -45,6 +42,11 @@ the category of perfectoid spaces, this is the v-topology of Scholze. For scheme
   locally spectral, v-covers are stable under base change, provided that points lift to pullbacks
   and that pullbacks are quasicompact over spectral opens.
 
+* `CategoryTheory.Functor.instSmallVPrecoverage`: smallness of the compact opens at every object
+  makes the v-precoverage small. With pullbacks of v-covers,
+  `Precoverage.exists_ofArrows_le_of_mem_toGrothendieck` then gives a small covering family
+  inside any covering sieve.
+
 If the pullbacks of v-covers along all morphisms exist and v-covers are stable under base change:
 
 * `CategoryTheory.Functor.mem_vTopology_iff`: a sieve is covering for the v-topology if and only if
@@ -53,12 +55,12 @@ If the pullbacks of v-covers along all morphisms exist and v-covers are stable u
 
 ## References
 
-* P. Scholze, *Étale cohomology of diamonds*, §8, Definition 8.1 and §10, Corollary 10.6.
+* P. Scholze, *Étale cohomology of diamonds*, §8, Definition 8.1.
 -/
 
 public section
 
-universe w
+universe w u
 
 open TopologicalSpace TauCeti
 
@@ -142,18 +144,6 @@ theorem ofArrows_mem_vPrecoverage_iff_univ {ι : Type*} {Y : ι → C} {f : ∀ 
     Presieve.ofArrows Y f ∈ F.vPrecoverage X ↔
       IsCompactOpenCovered (X := fun i ↦ F.obj (Y i)) (fun i ↦ F.map (f i)) Set.univ := by
   rw [ofArrows_mem_vPrecoverage_iff, isCompactOpenCovered_univ_iff_forall hf]
-
-/-- Let `F.obj X` be compact and `f` a v-cover of `X`. If each image of `F.map (f i)` lies in
-some member of a nonempty directed family `U` of subsets of `F.obj X`, then one member is the
-whole space. -/
-theorem exists_eq_univ_of_ofArrows_mem_vPrecoverage {ι κ : Type*} [Nonempty κ]
-    {Y : ι → C} {f : ∀ i, Y i ⟶ X} [CompactSpace (F.obj X)]
-    (h : Presieve.ofArrows Y f ∈ F.vPrecoverage X) {U : κ → Set (F.obj X)}
-    (hU : Directed (· ⊆ ·) U) (hstage : ∀ i, ∃ j, Set.range (F.map (f i)) ⊆ U j) :
-    ∃ j, U j = Set.univ := by
-  obtain ⟨j, hj⟩ := (ofArrows_mem_vPrecoverage_iff.mp h ⊤ isCompact_univ).exists_subset_of_directed
-    hU hstage
-  exact ⟨j, Set.univ_subset_iff.mp hj⟩
 
 /-- A jointly surjective family of open maps is a v-cover, if the sources have bases of quasicompact
 opens. -/
@@ -275,6 +265,38 @@ theorem mem_vTopology_iff [F.vPrecoverage.HasPullbacks] [F.vPrecoverage.IsStable
     {S : Sieve X} : S ∈ F.vTopology X ↔ S.arrows ∈ F.vPrecoverage X := by
   rw [Precoverage.mem_toGrothendieck_iff_of_isStableUnderComposition]
   exact ⟨fun ⟨_, hR, hRS⟩ ↦ mem_vPrecoverage_of_le hRS hR, fun h ↦ ⟨_, h, le_rfl⟩⟩
+
+/-- A v-cover admits a small covering subfamily when the compact opens of its target are small.
+The construction follows Mathlib's `AlgebraicGeometry.QuasiCompactCover.ulift` and its
+quasi-compactness instance. -/
+theorem _root_.CategoryTheory.Precoverage.ZeroHypercover.small_of_small_compactOpens
+    (E : F.vPrecoverage.ZeroHypercover X)
+    [Small.{u} {U : Opens (F.obj X) // IsCompact U.carrier}] :
+    Precoverage.ZeroHypercover.Small.{u} E := by
+  let K := {U : Opens (F.obj X) // IsCompact U.carrier}
+  have h (U : K) := ofArrows_mem_vPrecoverage_iff.1 E.mem₀ U.val U.property
+  choose s hs V hc hcov using h
+  let (U : K) : Finite (s U) := (hs U).to_subtype
+  let e := equivShrink.{u} (Σ U : K, s U)
+  let a (i : Σ U : K, s U) := i.2.val
+  let f (i : Σ U : K, s U) := E.f (a i)
+  refine ⟨⟨_, a ∘ e.symm, ?_⟩⟩
+  -- The restricted hypercover uses the composite index map. Expose its presieve
+  -- in the form needed to apply the surjective reindexing lemma to `f`.
+  change Presieve.ofArrows ((fun i ↦ E.X (a i)) ∘ e.symm) (fun i ↦ f (e.symm i)) ∈ _
+  rw [Presieve.ofArrows_comp_eq_of_surjective f e.symm.surjective]
+  refine ofArrows_mem_vPrecoverage_iff.2 fun U hU ↦ ?_
+  let W : K := ⟨U, hU⟩
+  refine IsCompactOpenCovered.of_finite (Sigma.mk W) (fun j ↦ V W j.val j.property)
+    (fun j ↦ hc W j.val j.property) ?_
+  rw [Set.iUnion_subtype]
+  exact hcov W
+
+/-- The v-precoverage is small if the compact opens of every target form a small type. -/
+instance instSmallVPrecoverage
+    [∀ X, Small.{u} {U : Opens (F.obj X) // IsCompact U.carrier}] :
+    Precoverage.Small.{u} F.vPrecoverage where
+  zeroHypercoverSmall E := E.small_of_small_compactOpens
 
 variable (F) in
 /-- If the pullbacks of v-covers exist and v-covers are stable under base change, then the topology

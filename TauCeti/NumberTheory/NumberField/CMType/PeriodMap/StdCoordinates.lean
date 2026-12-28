@@ -27,6 +27,9 @@ acts by `φ₀(c)`, `conj φ₀(c)` and `φ(c)`.
 ## Main results
 
 * `TauCeti.CMType.IsPeriodMap.exists_std_equiv`: the complex coordinates above.
+* `TauCeti.CMType.IsPeriodMap.exists_eigenline`: the first coordinate axis as a common eigenline
+  `ℂ · Y` for `E` with eigenvalue `φ₀`, into which `c - conj φ₀(c)` maps `V` whenever
+  `φ(c) = conj φ₀(c)` for all `φ ≠ φ₀`.
 
 ## References
 
@@ -89,5 +92,34 @@ theorem IsPeriodMap.exists_std_equiv [DecidableEq n] {V : Type*} [AddCommGroup V
   obtain ⟨y, rfl⟩ := Q.surjective v
   simp only [LinearEquiv.ofBijective_apply, LinearMap.coe_complexOfMapISmul,
     IsPeriodMap.scalarAction_apply, hf, hG, matrixAction_scalar_apply, hFc]
+
+/-- **An eigenline of a period map for a negative reflection.** If `Q` is a period map onto `V`
+for a negative reflection `J`, then there is a nonzero `Y ∈ V` on which every `c ∈ E` acts by
+`φ₀ (c)`, and such that for every `c ∈ E` with `φ (c) = conj φ₀ (c)` for all `φ ≠ φ₀`, the
+operator `w ↦ c · w − conj φ₀ (c) · w` maps `V` into the line `ℂ · Y`. -/
+theorem IsPeriodMap.exists_eigenline [DecidableEq n] {V : Type*} [AddCommGroup V] [Module ℝ V]
+    [Module ℂ V] [IsScalarTower ℝ ℂ V] {J : Matrix n n ℂ} {Q : (Φ → n → ℂ) ≃ₗ[ℝ] V}
+    (hQ : Φ.IsPeriodMap φ₀ J Q) (hJ : J.IsNegReflection) :
+    ∃ Y : V, Y ≠ 0 ∧ (∀ c : E, hQ.scalarAction c Y = (φ₀ : E →+* ℂ) c • Y) ∧
+      ∀ c : E, (∀ φ : Φ, φ ≠ φ₀ → (φ : E →+* ℂ) c = star ((φ₀ : E →+* ℂ) c)) →
+        ∀ w : V, hQ.scalarAction c w - star ((φ₀ : E →+* ℂ) c) • w ∈ Submodule.span ℂ {Y} := by
+  obtain ⟨e, he⟩ := hQ.exists_std_equiv hJ
+  set Y : V := e.symm (((1 : ℂ), 0), 0) with hY
+  have heY : e Y = (((1 : ℂ), 0), 0) := by rw [hY, e.apply_symm_apply]
+  refine ⟨Y, ?_, ?_, ?_⟩
+  · rw [hY, e.symm.map_ne_zero_iff]
+    simp [Prod.mk_eq_zero]
+  · intro c
+    refine e.injective ?_
+    rw [he, map_smul, heY]
+    simp [Prod.ext_iff, funext_iff]
+  · intro c hc w
+    rw [Submodule.mem_span_singleton]
+    refine ⟨((φ₀ : E →+* ℂ) c - star ((φ₀ : E →+* ℂ) c)) * (e w).1.1, e.injective ?_⟩
+    rw [map_smul, map_sub, he, map_smul, heY]
+    refine Prod.ext (Prod.ext ?_ ?_) (funext fun φ ↦ ?_)
+    · simp [sub_mul]
+    · simp
+    · simp [hc φ φ.property]
 
 end TauCeti.CMType

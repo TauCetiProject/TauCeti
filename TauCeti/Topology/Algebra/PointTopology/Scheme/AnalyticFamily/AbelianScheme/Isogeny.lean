@@ -36,9 +36,9 @@ period lattices. -/
 theorem IsIsogeny.exists_periodLatticeMap_comp_eq_deg_zsmul {f : A ⟶ B} (hf : IsIsogeny f) :
     ∃ g : B ⟶ A,
       periodLatticeMap g ∘ₗ periodLatticeMap f =
-        (AbelianVariety.deg (toAbelianVarietyFunctor.map f) : ℤ) • LinearMap.id ∧
+        (AbelianVariety.deg (toAbelianVarietyHom f) : ℤ) • LinearMap.id ∧
       periodLatticeMap f ∘ₗ periodLatticeMap g =
-        (AbelianVariety.deg (toAbelianVarietyFunctor.map f) : ℤ) • LinearMap.id := by
+        (AbelianVariety.deg (toAbelianVarietyHom f) : ℤ) • LinearMap.id := by
   obtain ⟨g, h₁, h₂⟩ := hf.exists_toOverHom_comp_eq_mulBy_deg
   refine ⟨g, ?_, ?_⟩
   · rw [← periodLatticeMap_comp, periodLatticeMap_eq_zsmul_iff, h₁]

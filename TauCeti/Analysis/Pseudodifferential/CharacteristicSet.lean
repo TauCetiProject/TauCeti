@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Distribution.WaveFrontSet.Sobolev.VectorValued
 public import TauCeti.Analysis.Pseudodifferential.Microlocality
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Elliptic
+import TauCeti.Algebra.Module.Conic
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.Distribution.WaveFrontSet.SingularSupport
@@ -725,7 +726,7 @@ theorem exists_notMem_characteristicSet_and_waveFrontSet_toDistribution_quantize
   · by_cases hξ : ξ ∈ F
     · exact hns (hsm x (hδφ (closedBall_subset_ball (half_lt_self hδ) hx)) ξ (hFΓ ξ hξ hξ0))
     · exact notMem_waveFrontSet_toDistribution_quantizeSobolev_of_eq_zero hc t v univ_mem
-        hF.isOpen_compl hξ (forall_smul_mem_compl hFcone) (R := 0)
+        hF.isOpen_compl hξ (isConic_iff.1 (isConic_iff.2 hFcone).compl) (R := 0)
         (fun _ _ _ hξ' _ ↦ hc0 _ fun hq ↦ hξ' (hΓ'F hq.2.1)) hp
   · exact notMem_waveFrontSet_toDistribution_quantizeSobolev_of_eq_zero hc t v
       (isClosed_closedBall.isOpen_compl.mem_nhds hx) isOpen_univ (mem_univ ξ)
