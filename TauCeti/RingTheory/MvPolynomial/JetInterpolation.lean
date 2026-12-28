@@ -71,7 +71,8 @@ when `d + 1 ≤ 2 * card ι` and surjective when `2 * card ι ≤ d + 1`; under 
 * `TauCeti.rank_firstJetMatrix_eq_finrank_range`, `TauCeti.rank_firstJetMatrix_le`: matrix rank
   equals the rank of the range of `firstJetMap P d` and is bounded by the row and column counts.
 * `TauCeti.rank_firstJetMatrix_eq_finrank_map_mk`: over a commutative ring, the rank is the number
-  of conditions that the ideal of the double points imposes on the polynomials of bounded degree.
+  of conditions that the intersection `⋂ᵢ 𝔪_{Pᵢ}²` of the squared ideals of the points imposes on
+  the polynomials of bounded degree.
 * `TauCeti.wellPoised_iff`: the points are well poised iff the first-jet map is surjective.
 * `TauCeti.WellPoised.rank_firstJetMatrix`, `TauCeti.WellPoised.card_mul_le_choose`,
   `TauCeti.wellPoised_iff_rank`: well-poisedness forces full row rank and the dimension bound, and
