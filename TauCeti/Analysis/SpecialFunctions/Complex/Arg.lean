@@ -35,9 +35,9 @@ slit plane whose imaginary parts have opposite signs add up to a value in `(-π,
 right half-plane those of `z - 1` and `z + 1` add up to a value in `(-π, π]`. It also records that
 every complex number is rotated onto the nonnegative real axis by the `n`-th power of a unit
 complex number, for every `n ≠ 0`, and computes the argument of `-e^{2iφ}` when `φ` is not a
-multiple of `π`, and that of `1 - e^{iθ}` for `0 < θ < 2π`. For `z` in the open upper half-plane it
-computes the three angles of the triangle `0, 1, z` as arguments and shows that they are positive
-and add up to `π`.
+multiple of `π`, and that of `1 - e^{iθ}` for `0 < θ < 2π`, or of `1 - e^{2πix}` for `x ∉ ℤ`.
+For `z` in the open upper half-plane it computes the three angles of the triangle `0, 1, z` as
+arguments and shows that they are positive and add up to `π`.
 A sector `{|arg ((z - v) / b)| < α}` of half-opening `α`, cut off by a punctured ball about its
 vertex, is the image of an open rectangle in polar coordinates, and so is a slit annulus
 `slitPlane ∩ {r < ‖z‖ < R}`, which is therefore connected. On the slit plane `|arg z| < π`,
@@ -119,6 +119,8 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
 * `Complex.arg_neg_exp_of_div_pi_ne`: if `φ / π` is not an integer, then
   `arg (-e^{2iφ}) = 2φ - π - 2π⌊φ / π⌋`.
 * `Complex.arg_one_sub_exp_mul_I`: `arg (1 - exp (θ i)) = (θ - π) / 2` for `0 < θ < 2π`.
+* `Complex.arg_one_sub_exp_two_pi_mul_I`: `arg (1 - exp (2 π i x)) = π (⟨x⟩ - 1/2)` when `x` is
+  not an integer.
 * `Complex.toIcoMod_arg_exp_mul_I`: `arg (exp (θ i))` and `θ` have the same representative modulo
   `2π` in `[a, a + 2π)`.
 * `Complex.inv_exp_arg_mul_le_exp_abs_arg_mul_abs`,
@@ -156,6 +158,7 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
   bisecting-ray positivity on `slitPlane`, and angular convexity of `{θ | 0 < (z * e^{iθ}).re}`
   on intervals of length at most `π`.
 * `Complex.exp_mem_slitPlane_of_abs_im_lt`: `exp x` lies in the slit plane when `|im x| < π`.
+* `Complex.re_exp_pos_of_abs_im_lt`: `exp x` has positive real part when `|im x| < π / 2`.
 * `Complex.abs_arg_le_pi_div_two_mul_norm_sub_one`: on the unit circle, `|arg z| ≤ (π / 2) ‖z - 1‖`.
 * `Complex.contDiffAt_arg`: the argument is smooth on the slit plane.
 * `TauCeti.continuousAt_abs_arg`: `|arg z|`, the unoriented angle with `1`, is continuous away
@@ -521,6 +524,22 @@ theorem arg_one_sub_exp_mul_I {θ : ℝ} (hθ : θ ∈ Set.Ioo 0 (2 * π)) :
   rw [hfac, arg_ofReal_mul (by positivity), arg_exp_mul_I, toIocMod_eq_self]
   constructor <;> linarith [hθ.1, hθ.2, Real.pi_pos]
 
+/-- For a real number `x` that is not an integer, the argument of `1 - exp (2 π i x)` is
+`π (⟨x⟩ - 1/2)`, where `⟨x⟩ = Int.fract x` is the fractional part of `x`. -/
+theorem arg_one_sub_exp_two_pi_mul_I {x : ℝ} (hx : Int.fract x ≠ 0) :
+    arg (1 - exp (2 * π * I * x)) = π * (Int.fract x - 1 / 2) := by
+  -- This is `arg_one_sub_exp_mul_I` at the angle `2 π ⟨x⟩ ∈ (0, 2π)`.
+  have hexp : exp (2 * π * I * x) = exp ((2 * π * Int.fract x : ℝ) * I) := by
+    have h : 2 * π * I * x = (2 * π * Int.fract x : ℝ) * I + (⌊x⌋ : ℂ) * (2 * π * I) := by
+      rw [Int.fract]
+      push_cast
+      ring
+    rw [h, exp_add, exp_int_mul_two_pi_mul_I, mul_one]
+  have hpos : 0 < Int.fract x := (Int.fract_nonneg x).lt_of_ne (Ne.symm hx)
+  have hlt := Int.fract_lt_one x
+  rw [hexp, arg_one_sub_exp_mul_I ⟨mul_pos Real.two_pi_pos hpos, by nlinarith [Real.pi_pos]⟩]
+  ring
+
 /-- The inverse of `exp (arg u * r)` is at most `exp (|arg u| * |r|)`. -/
 theorem inv_exp_arg_mul_le_exp_abs_arg_mul_abs (u : ℂ) (r : ℝ) :
     (Real.exp (u.arg * r))⁻¹ ≤ Real.exp (|u.arg| * |r|) := by
@@ -724,6 +743,12 @@ theorem exp_mem_slitPlane_of_abs_im_lt {x : ℂ} (hx : |x.im| < π) : exp x ∈ 
   obtain ⟨h₁, h₂⟩ := abs_lt.1 hx
   rw [exp_mem_slitPlane, (toIocMod_eq_self _).2 ⟨h₁, by linarith [pi_pos]⟩]
   exact h₂.ne
+
+/-- The exponential of a point of the horizontal strip `|im x| < π / 2` lies in the right
+half-plane. -/
+theorem re_exp_pos_of_abs_im_lt {x : ℂ} (hx : |x.im| < π / 2) : 0 < (exp x).re := by
+  rw [exp_re]
+  exact mul_pos (Real.exp_pos _) (Real.cos_pos_of_mem_Ioo (abs_lt.1 hx))
 
 /-- **The argument near one on the unit circle.** A unit complex number `z` has
 `|arg z| ≤ (π / 2) ‖z - 1‖`: writing `z = exp (i θ)` with `θ = arg z`, `‖z - 1‖ = 2 |sin (θ / 2)|`

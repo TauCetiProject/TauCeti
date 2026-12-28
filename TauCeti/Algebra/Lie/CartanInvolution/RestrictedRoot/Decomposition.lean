@@ -40,6 +40,8 @@ sum of the `𝔤_λ` with `λ(H) = c`.
   of `H` and for the sum of the eigenspaces with nonnegative eigenvalue.
 * `Submodule.iSup_restrictedRootSpace_eq_top_of_iSup_eigenspace_eq_top`: the restricted root spaces
   of an abelian subspace whose elements have diagonalizable `ad` span the Lie algebra.
+* `Submodule.iSup_inf_restrictedRootSpace_of_iSup_eq_top`: if the restricted root spaces span the
+  Lie algebra, a subspace stable under `ad 𝔞` is the sum of its intersections with them.
 * `LieEquiv.IsCartanInvolution.iSup_restrictedRootSpace_eq_top`: the restricted root spaces of an
   abelian subspace of `𝔭` span `𝔤₀`;
   `LieEquiv.IsCartanInvolution.iSup_restrictedRootSpace_eq_top_of_isMaximalAbelianInP` is the form
@@ -132,6 +134,17 @@ theorem Submodule.iSup_restrictedRootSpace_eq_top_of_iSup_eigenspace_eq_top {K L
   · exact hχ.le.trans bot_le
   obtain ⟨μ, rfl⟩ := Submodule.exists_dual_eq_of_iInf_eigenspace_ne_bot hχ
   exact le_iSup_of_le μ Submodule.restrictedRootSpace_eq_iInf.ge
+
+/-- **Decomposition of an `ad 𝔞`-stable subspace**: if the restricted root spaces of `𝔞` span the
+Lie algebra, a subspace stable under `ad 𝔞` is the sum of its intersections with them. -/
+theorem Submodule.iSup_inf_restrictedRootSpace_of_iSup_eq_top {K L : Type*} [Field K] [LieRing L]
+    [LieAlgebra K L] {𝔞 : Submodule K L} (hspan : ⨆ μ : Dual K 𝔞, 𝔞.restrictedRootSpace μ = ⊤)
+    (p : Submodule K L) (hp : ∀ H ∈ 𝔞, ∀ x ∈ p, ⁅H, x⁆ ∈ p) :
+    ⨆ μ : Dual K 𝔞, p ⊓ 𝔞.restrictedRootSpace μ = p := by
+  simp only [restrictedRootSpace_eq_iInf] at hspan ⊢
+  have h := inf_iSup_iInf_eigenspace (f := fun H : 𝔞 ↦ ad K L H) p
+    (fun H x hx ↦ hp H H.property x hx) (fun (μ : Dual K 𝔞) H ↦ μ H)
+  rw [← h, hspan, inf_top_eq]
 
 namespace LieEquiv.IsReductiveCartanInvolution
 

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Trace.Basic
 public import TauCeti.RingTheory.LaurentSeries.Level.Basis
+import TauCeti.RingTheory.Trace.PowersBasis
 
 /-!
 # The trace of a ramified Laurent-series level
@@ -63,9 +64,8 @@ variable {K : Type*} [Field K] (d : ℕ+)
 times the residue-zero exponent-congruence component of `f`, in every characteristic. -/
 theorem trace_eq_nsmul_contract (f : Level K d) :
     Algebra.trace K⸨X⸩ (Level K d) f = (d : ℕ) • contract d (ringEquivLaurentSeries K d f) 0 := by
-  classical
-  rw [Algebra.trace_eq_matrix_trace (basis K d), Matrix.trace]
-  simp [Algebra.leftMulMatrix_eq_repr_mul, single_pow, mul_comm _ (single _ _)]
+  rw [(basis K d).trace_eq_mul_repr_zero_of_pow_eq (basis_apply K d) (parameter_pow K d),
+    basis_repr_apply, nsmul_eq_mul]
 
 /-- The coefficient of `t ^ j` in the trace of `f` is `d` times the coefficient of `u ^ (d * j)`
 in `f`. -/

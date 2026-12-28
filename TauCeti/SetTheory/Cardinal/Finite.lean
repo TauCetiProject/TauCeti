@@ -58,6 +58,8 @@ ring.
 * `ENat.card_bool`: the extended cardinality of `Bool` is two.
 * `ENat.card_subtype_natCast_lt`: the naturals strictly below `k : ℕ∞` have extended
   cardinality `k`.
+* `ENat.natCast_le_card_iff`: a lower bound on the extended cardinality of a `Fintype` is one on
+  its `Fintype.card`.
 * `ENat.subsingleton_subtype_of_card_le_two`: excluding one of at most two elements leaves
   at most one element.
 * `ENat.three_le_card_of_ne`: a type with three distinct elements has extended cardinality at
@@ -113,6 +115,12 @@ public section
 
 theorem ENat.card_bool : ENat.card Bool = 2 := by
   simp [ENat.card_eq_coe_fintype_card]
+
+/-- A natural number is at most the extended cardinality of a `Fintype` exactly when it is at most
+its `Fintype.card`. -/
+theorem ENat.natCast_le_card_iff {α : Type*} [Fintype α] {n : ℕ} :
+    (n : ℕ∞) ≤ ENat.card α ↔ n ≤ Fintype.card α := by
+  rw [ENat.card_eq_coe_fintype_card, ENat.natCast_le_natCast]
 
 /-- A bound on extended cardinalities gives an embedding into a finite type. -/
 theorem Function.Embedding.nonempty_of_enatCard_le {α β : Type*} [Finite β]

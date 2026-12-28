@@ -9,14 +9,15 @@ public import TauCeti.CategoryTheory.Monoidal.Action.LinearFunctor
 public import TauCeti.CategoryTheory.Monoidal.Action.TensorAction.Basic
 
 /-!
-# Lax monoidal functors that commute with tensor actions
+# Lax monoidal functors that are lax linear for tensor actions
 
 Let a monoidal category `S` act on monoidal categories `C` and `D` by monoidal functors. Let
 `F : C ⥤ D` be lax monoidal and lax linear, with lineators `s ⊙ₗ F X ⟶ F (s ⊙ₗ X)`. We call `F`
 tensor linear if the lineator of each `s : S` is a monoidal transformation. This condition
 expresses compatibility with the tensor comparisons
 `s ⊙ₗ (X ⊗ Y) ≅ (s ⊙ₗ X) ⊗ (s ⊙ₗ Y)` and the unit comparisons `s ⊙ₗ 𝟙_ ≅ 𝟙_` of the two actions.
-When `F` is monoidal, it commutes with the actions as a monoidal functor.
+If `F` is monoidal and its lineators are invertible (`F.LeftLinear S`), tensor linearity says
+that `F` commutes with the actions as a monoidal functor.
 
 ## Main definitions
 

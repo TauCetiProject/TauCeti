@@ -186,10 +186,7 @@ instance isMonoidal_compToReconstructionComoduleIso_hom :
     Tannaka.fiberIsoCorestrict _ (ω.comoduleFiberIso U α)
   have : NatTrans.IsMonoidal i.hom :=
     Tannaka.isMonoidal_fiberIsoCorestrict_hom _ (ω.comoduleFiberIso U α)
-  have h : NatTrans.IsMonoidal (Iso.isoInverseComp i).hom := by
-    unfold Iso.isoInverseComp
-    infer_instance
-  exact h
+  exact NatTrans.IsMonoidal.isMonoidal_isoInverseComp_hom (H := ω.reconstructionEquivalence.symm) i
 
 /-- On underlying vector spaces, the components of `compToReconstructionComoduleIso` are those of
 `α`. -/

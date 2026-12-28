@@ -153,11 +153,11 @@ theorem isClosed_orientedLagrangianGrassmannian :
       ((continuous_apply j).comp continuous_subtypeVal))) continuous_const
 
 /-- The oriented Lagrangian Grassmannian is compact. -/
-theorem isCompact_orientedLagrangianGrassmannian [NeZero n] :
+theorem isCompact_orientedLagrangianGrassmannian :
     IsCompact (orientedLagrangianGrassmannian n) :=
   isClosed_orientedLagrangianGrassmannian.isCompact
 
-instance [NeZero n] : CompactSpace (orientedLagrangianGrassmannian n) :=
+instance : CompactSpace (orientedLagrangianGrassmannian n) :=
   isCompact_iff_compactSpace.1 isCompact_orientedLagrangianGrassmannian
 
 /-! ### The phase -/
