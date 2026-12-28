@@ -75,8 +75,7 @@ maxima as an upper bound for this rank.
 * `TauCeti.grade_piFin_le`: the grade of a product of finite chains is at most the sum of the
   coordinate maxima.
 * `TauCeti.covBy_piFin_iff`: in a product of finite chains, `y` covers `x` exactly when it is
-  obtained from `x` by increasing one coordinate by one; `TauCeti.covBy_update_piFin` builds such
-  a cover.
+  obtained from `x` by increasing one coordinate by one.
 * `RelSeries.grade_apply_of_covBy`: along a saturated chain `RelSeries {(a, b) | a ⋖ b}`, the
   grade increases by one at each step.
 * `RelSeries.length_eq_grade_last_sub_grade_head`: the length of a saturated chain equals the
@@ -421,12 +420,6 @@ increasing a single coordinate by one. -/
 theorem covBy_piFin_iff {n : ι → ℕ} {x y : (i : ι) → Fin (n i)} :
     x ⋖ y ↔ ∃ i, (x i : ℕ) + 1 = y i ∧ ∀ j ≠ i, x j = y j := by
   simp only [Pi.covBy_iff, Fin.covBy_iff, Nat.covBy_iff_add_one_eq]
-
-/-- In a product of finite chains, increasing a coordinate that is not yet maximal by one gives a
-cover. -/
-theorem covBy_update_piFin [DecidableEq ι] {n : ι → ℕ} (x : (i : ι) → Fin (n i)) {i : ι}
-    (h : (x i : ℕ) + 1 < n i) : x ⋖ Function.update x i ⟨x i + 1, h⟩ :=
-  covBy_piFin_iff.2 ⟨i, by simp, fun j hj ↦ by simp [hj]⟩
 
 end TauCeti
 
