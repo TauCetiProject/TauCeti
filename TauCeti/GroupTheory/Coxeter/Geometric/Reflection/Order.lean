@@ -329,14 +329,12 @@ theorem upperConjRootOrder_lowerConjRootOrder {o : LinearOrder cs.posGeometricRo
 theorem lowerConjRootOrder_upperConjRootOrder {o : LinearOrder cs.posGeometricRoots} {i : I}
     (hmin : ∀ β, o.le (cs.simplePositiveRoot i) β) :
     lowerConjRootOrder (upperConjRootOrder o i) i = o := by
-  refine LinearOrder.ext_lt fun α β ↦ ?_
-  refine (lowerConjRootOrder_lt_iff _ i).trans ?_
-  simp only [upperConjRootOrder_lt_iff, ne_eq, simpleConjRootEquiv_eq_simplePositiveRoot_iff,
-    simpleConjRootEquiv_apply_apply]
-  by_cases hβ : β = cs.simplePositiveRoot i
-  · simpa [hβ] using hmin α
-  · by_cases hα : α = cs.simplePositiveRoot i
-    · simpa [hα, hβ] using @lt_of_le_of_ne _ o.toPartialOrder _ _ (hmin β) (Ne.symm hβ)
-    · simp [hα, hβ]
+  -- Raising is lowering between two reversals, so this is the reverse of the previous law for the
+  -- reversed order, in which the simple root is greatest. By `dual_dual`, reversing twice gives
+  -- back the original order.
+  have hmax : ∀ β, (@OrderDual.instLinearOrder _ o).le β (cs.simplePositiveRoot i) := hmin
+  exact (congrArg (@OrderDual.instLinearOrder _)
+    (upperConjRootOrder_lowerConjRootOrder (o := @OrderDual.instLinearOrder _ o) hmax)).trans
+      (OrderDual.instLinearOrder.dual_dual cs.posGeometricRoots (H := o))
 
 end CoxeterSystem
