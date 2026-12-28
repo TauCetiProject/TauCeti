@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.FiniteType
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.TensorProduct.Maps
+public import TauCeti.Algebra.Subalgebra.Center.Basic
 import Mathlib.RingTheory.Flat.Equalizer
 import TauCeti.Algebra.Subalgebra.Center.Generators
 import TauCeti.Algebra.TensorProduct.BaseChange
@@ -43,6 +44,9 @@ preserves finite intersections of submodules but not infinite ones.
 * `Subalgebra.centerBaseChangeEquiv`: the `B`-algebra isomorphism `B ⊗[R] Z(A) ≃ Z(B ⊗[R] A)`,
   which is the map induced by the inclusion of the centre
   (`Subalgebra.coe_centerBaseChangeEquiv_apply`).
+* `Subalgebra.comp_centerCongr_symm_of_one_tmul`: if `A → B ⊗[R] A` is injective, an automorphism
+  of `A` which extends to a map of `B ⊗[R] A` fixing `1 ⊗ z` for central `z` preserves every algebra
+  homomorphism out of the centre of `A`.
 
 ## References
 
@@ -70,6 +74,18 @@ theorem Subalgebra.mem_center_tensorProduct_iff_forall_commute {s : Set A}
   -- The elements `1 ⊗ c` generate `B ⊗[R] A` as a `B`-algebra.
   (mem_center_iff_forall_commute_of_adjoin_eq_top
     (Algebra.TensorProduct.adjoin_one_tmul_image_eq_top (A := B) s hs)).trans Set.forall_mem_image
+
+/-- Let `A → B ⊗[R] A` be injective. If an automorphism `f` of `A` extends to a map of `B ⊗[R] A`
+which fixes the image of the centre of `A`, then `f` preserves every algebra homomorphism out of the
+centre, in particular every central character. -/
+theorem Subalgebra.comp_centerCongr_symm_of_one_tmul
+    (hB : Function.Injective (Algebra.TensorProduct.includeRight : A →ₐ[R] B ⊗[R] A))
+    {C : Type*} [Semiring C] [Algebra R C] {e : B ⊗[R] A → B ⊗[R] A} {f : A ≃ₐ[R] A}
+    (he : ∀ z : Subalgebra.center R A, e ((1 : B) ⊗ₜ[R] (z : A)) = 1 ⊗ₜ[R] (z : A))
+    (hf : ∀ x, e ((1 : B) ⊗ₜ[R] x) = 1 ⊗ₜ[R] f x) (χ : Subalgebra.center R A →ₐ[R] C) :
+    χ.comp (Subalgebra.centerCongr f.symm).toAlgHom = χ :=
+  Subalgebra.comp_centerCongr_symm_of_forall_apply_eq
+    (fun z ↦ hB ((hf z).symm.trans (he z))) χ
 
 end Semiring
 

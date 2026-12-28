@@ -433,6 +433,17 @@ theorem inner_ambientToLp_left {𝕜 G : Type*} [RCLike 𝕜] [NormedAddCommGrou
   rw [← inner_conj_symm, inner_ambientToLp, ← integral_conj]
   simp_rw [inner_conj_symm]
 
+/-- The `L²(ν|_Ω)` inner product of the class of a test function on `Ω` with an `L²(ν|_Ω)`
+function is the integral of the pointwise inner product over the whole space, since the test
+function vanishes off `Ω`. -/
+theorem inner_ambientToLp_restrict_left {𝕜 G : Type*} [RCLike 𝕜] [NormedAddCommGroup G]
+    [InnerProductSpace 𝕜 G] [NormedSpace ℝ G] [SMulCommClass ℝ 𝕜 G] {ν : Measure E}
+    [IsFiniteMeasureOnCompacts ν] (φ : 𝓓^{n}(Ω, G)) (u : Lp G 2 (ν.restrict Ω)) :
+    ⟪ambientToLp 𝕜 2 (ν.restrict Ω) φ, u⟫_𝕜 = ∫ x, ⟪φ x, u x⟫_𝕜 ∂ν := by
+  rw [inner_ambientToLp_left]
+  refine setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx => ?_
+  rw [φ.zero_on_compl hx, Pi.zero_apply, inner_zero_left]
+
 /-- For a test field `φ` on an inner product space, the pairing `∫ ⟪v, (v·∇)φ⟫` is the quadratic
 form `⟪v, M v⟫` of the bounded operator `M v = (v·∇)φ` on `L²(ν)`, the pointwise application of the
 class of `Dφ` in `L^∞(ν)`. -/

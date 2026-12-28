@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Group.Equiv.Opposite
 
 /-!
-# Unopposing a commutative multiplication
+# Unopposing a commutative multiplication, and maps reversing products
 
 Mathlib's `MulOpposite.opMulEquiv` identifies a commutative monoid with its opposite when
 the commutativity is available as a `CommMonoid` instance. This file provides the
@@ -16,6 +16,9 @@ explicit-hypothesis variant: for any type with a multiplication that commutes, a
 rather than an instance, the unopposite map is a multiplicative isomorphism. This is what makes the
 opposite disappear in comparisons such as `TauCeti.Deck.IsRegular.fundamentalGroupDeckEquiv`,
 where the deck group is commutative by a proof, not by an instance.
+
+A map `σ` between groups that reverses products, `σ (x * y) = σ y * σ x`, is a homomorphism to the
+opposite group, so it commutes with inversion (`TauCeti.map_inv_of_map_mul_rev`).
 -/
 
 public section
@@ -44,5 +47,12 @@ lemma unopMulEquivOfComm_symm_apply (hcomm : ∀ a b : G, a * b = b * a) (a : G)
   (rfl)
 
 end MulOpposite
+
+/-- A map `σ` between groups that reverses products, `σ (x * y) = σ y * σ x`, commutes with
+inversion: it is a homomorphism to the opposite group. -/
+theorem map_inv_of_map_mul_rev {G H : Type*} [Group G] [Group H] {σ : G → H}
+    (hσ : ∀ x y, σ (x * y) = σ y * σ x) (z : G) : σ z⁻¹ = (σ z)⁻¹ := by
+  simpa using congrArg MulOpposite.unop
+    (map_inv (MonoidHom.mk' (fun x ↦ MulOpposite.op (σ x)) fun a b ↦ by simp [hσ]) z)
 
 end TauCeti

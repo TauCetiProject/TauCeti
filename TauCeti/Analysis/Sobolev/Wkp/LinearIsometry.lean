@@ -39,10 +39,10 @@ along `Complex.equivRealProdL2`.
 At first order the transport is `TauCeti.W1p.compMeasurePreservingL`, whose weak gradient is
 `e† (∇u ∘ e) = e⁻¹ (∇u ∘ e)`. Above first order, the highest derivative `D` of `u` is the weak
 derivative of the preceding field `G`; the weak chain rule for linear changes of variables
-(`TauCeti.HasWeakFDerivOn.comp_continuousLinearEquiv`) followed by the pullback in the remaining
-slots (`TauCeti.HasWeakFDerivOn.clm_comp`) shows that the pullback of `D` is the weak derivative of
-the pullback of `G`. Both pullbacks are isometric on `Lᵖ`, so the transport does not increase the
-norm, and the transport along `e⁻¹` inverts it.
+(`TauCeti.HasWeakFDerivOn.comp_continuousLinearEquiv_of_isAddHaarMeasure`) followed by the
+pullback in the remaining slots (`TauCeti.HasWeakFDerivOn.clm_comp`) shows that the pullback of `D`
+is the weak derivative of the pullback of `G`. Both pullbacks are isometric on `Lᵖ`, so the
+transport does not increase the norm, and the transport along `e⁻¹` inverts it.
 
 ## Main declarations
 
@@ -143,8 +143,9 @@ private def compSpec (he : MeasurePreserving e μ ν) (hUW : (U : Set E) = e ⁻
   | k + 1 => ⟨fun u => mk k ((compSpec he hUW k).val (lowerOrder (k + 1) u))
       (pullbackLp he hUW (k + 1) (iteratedGradient (k + 1) u)) (by
         rw [(compSpec he hUW k).property]
-        have h := ((hasWeakFDerivOn_iteratedGradient k u).comp_continuousLinearEquiv
-          e.toContinuousLinearEquiv he (hUW ▸ mapsTo_preimage e W)).clm_comp
+        have h := ((hasWeakFDerivOn_iteratedGradient k u)
+          |>.comp_continuousLinearEquiv_of_isAddHaarMeasure (μ := μ) e.toContinuousLinearEquiv
+            (hUW ▸ mapsTo_preimage e W)).clm_comp
           ((e.iteratedGradientCongr k).symm : IteratedGradient E' k →L[ℝ] IteratedGradient E k)
         refine (h.congr_ae (pullbackLp_ae he hUW k _).symm).congr_ae_deriv ?_
         filter_upwards [pullbackLp_ae he hUW (k + 1) (iteratedGradient (k + 1) u)] with x hx

@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.GKModule.Twist
 public import TauCeti.RepresentationTheory.GL2.CompactWeight.Admissible
 public import TauCeti.RepresentationTheory.PrincipalSeries.GL2
+import TauCeti.RepresentationTheory.GL2.FiniteDimensional.Basic
 
 /-!
 # The principal series of `GL₂(ℝ)` as a `(𝔤𝔩₂(ℂ), O(2))`-module
@@ -28,10 +28,10 @@ that is, when `ν = k - 1` is not a nonzero integer with `ν ≡ ε + 1 mod 2`
 (`TauCeti.isIrreducible_principalSeriesGKModule_iff`). At such an integer `k = m` the coefficient
 of `X_c` vanishes at `v_{-m}` and that of `Y_c` at `v_m`: for `m ≥ 2` the vectors supported on
 `|ℓ| ≥ m` form the discrete series `D_m(μ)`, a proper submodule, and for `m ≤ 0` those supported
-on `|ℓ| ≤ -m` form a proper finite-dimensional submodule. At `m = 1` the two rays `ℓ ≥ 1` and
-`ℓ ≤ -1` are submodules for `𝔤𝔩₂(ℂ)` but the reflection interchanges them, so the principal series
-`D₁(μ)` is irreducible for `GL₂(ℝ)`. Every principal series is admissible, so an irreducible one is
-a Harish-Chandra module.
+on `|ℓ| ≤ -m` form the proper finite-dimensional submodule `TauCeti.gl2FiniteModule (-m) μ`. At
+`m = 1` the two rays `ℓ ≥ 1` and `ℓ ≤ -1` are submodules for `𝔤𝔩₂(ℂ)` but the reflection
+interchanges them, so the principal series `D₁(μ)` is irreducible for `GL₂(ℝ)`. Every principal
+series is admissible, so an irreducible one is a Harish-Chandra module.
 
 ## Main definitions
 
@@ -62,7 +62,7 @@ public section
 
 noncomputable section
 
-open Matrix Representation
+open Matrix
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 
@@ -77,13 +77,9 @@ variable {ε δ : ZMod 2} {k μ : ℂ}
 variable (ε k μ) in
 /-- **The principal series as a `(𝔤𝔩₂(ℂ), O(2))`-submodule** of the module of all compact weights:
 `O(2)` preserves its symmetric set of weights. -/
-def principalSeriesGKSubmodule : GKSubmodule (CompactWeightModule.gkModule k μ) where
-  toLieSubmodule := principalSeries ε k μ
-  apply_mem g v hv := by
-    have h := (weightGKSubmodule k μ (principalSeriesWeights ε) principalSeriesWeights_raise
-      principalSeriesWeights_lower fun _ ↦ neg_mem_principalSeriesWeights_iff).apply_mem g (v := v)
-      (by rwa [toLieSubmodule_weightGKSubmodule, mem_weightLieSubmodule, ← mem_principalSeries_iff])
-    rwa [toLieSubmodule_weightGKSubmodule, mem_weightLieSubmodule, ← mem_principalSeries_iff] at h
+def principalSeriesGKSubmodule : GKSubmodule (CompactWeightModule.gkModule k μ) :=
+  weightGKSubmodule (principalSeries ε k μ) mem_principalSeries_iff
+    neg_mem_principalSeriesWeights_iff
 
 /-- The underlying Lie submodule of `TauCeti.principalSeriesGKSubmodule ε k μ` is the principal
 series. -/
@@ -97,14 +93,6 @@ private abbrev untwisted (ε : ZMod 2) (k μ : ℂ) :
     GKModule (orthogonalAd (Fin 2)) (principalSeries ε k μ) :=
   (CompactWeightModule.gkModule k μ).submodule (principalSeriesGKSubmodule ε k μ)
 
-/-- `O(2)` acts on the untwisted principal series through
-`TauCeti.CompactWeightModule.orthogonalRep`. -/
-private theorem untwisted_ρ_apply_coe (g : orthogonalGroup (Fin 2) ℝ)
-    (v : principalSeries ε k μ) :
-    ((untwisted ε k μ).ρ g v : CompactWeightModule k μ) = orthogonalRep k μ g v :=
-  (GKModule.submodule_ρ_apply_coe (M := CompactWeightModule.gkModule k μ)
-    (N := principalSeriesGKSubmodule ε k μ) g v).trans (by rw [CompactWeightModule.gkModule_ρ])
-
 variable (ε δ k μ) in
 /-- **The principal series of `GL₂(ℝ)` as a `(𝔤𝔩₂(ℂ), O(2))`-module**: the principal series
 `TauCeti.principalSeries ε k μ`, on which `g ∈ O(2)` acts by
@@ -112,7 +100,7 @@ variable (ε δ k μ) in
 from `sgn^{e₁} |·|^{s₁} ⊗ sgn^{e₂} |·|^{s₂}`, `ε = e₁ + e₂`, `δ = e₂`, `k = 1 + s₁ - s₂` and
 `μ = s₁ + s₂`. -/
 def principalSeriesGKModule : GKModule (orthogonalAd (Fin 2)) (principalSeries ε k μ) :=
-  (untwisted ε k μ).charTwist (orthogonalSignChar δ)
+  signTwist (principalSeriesGKSubmodule ε k μ) δ
 
 /-- `g ∈ O(2)` acts on the principal series by `(det g) ^ δ • g`, where `g` acts on the compact
 weights by `TauCeti.CompactWeightModule.orthogonalRep`. -/
@@ -120,9 +108,16 @@ weights by `TauCeti.CompactWeightModule.orthogonalRep`. -/
 theorem principalSeriesGKModule_ρ_apply_coe (g : orthogonalGroup (Fin 2) ℝ)
     (v : principalSeries ε k μ) :
     ((principalSeriesGKModule ε δ k μ).ρ g v : CompactWeightModule k μ) =
-      ((orthogonalSign g : ℂ) ^ δ.val) • orthogonalRep k μ g v := by
-  rw [principalSeriesGKModule, GKModule.charTwist_ρ, charTwist_apply_apply, LieSubmodule.coe_smul,
-    untwisted_ρ_apply_coe, coe_orthogonalSignChar_apply]
+      ((orthogonalSign g : ℂ) ^ δ.val) • orthogonalRep k μ g v :=
+  signTwist_ρ_apply_coe (principalSeriesGKSubmodule ε k μ) δ g v
+
+/-- The reflection `A = diag(1, -1)` acts on the principal series by `(-1) ^ δ` times
+`TauCeti.CompactWeightModule.reflection`. -/
+theorem principalSeriesGKModule_ρ_orthogonalDiagonalReflection_apply_coe
+    (v : principalSeries ε k μ) :
+    ((principalSeriesGKModule ε δ k μ).ρ (orthogonalDiagonalReflection ℝ 1) v :
+      CompactWeightModule k μ) = ((-1 : ℂ) ^ δ.val) • reflection k μ v :=
+  signTwist_ρ_orthogonalDiagonalReflection_apply_coe (principalSeriesGKSubmodule ε k μ) δ v
 
 /-- **The reflection `A = diag(1, -1)` sends `v_ℓ` to `(-1) ^ δ v_{-ℓ}`** in the principal
 series. -/
@@ -131,9 +126,7 @@ theorem principalSeriesGKModule_ρ_orthogonalDiagonalReflection_weightVector {�
     ((principalSeriesGKModule ε δ k μ).ρ (orthogonalDiagonalReflection ℝ 1)
         ⟨weightVector k μ ℓ, weightVector_mem_principalSeries hℓ⟩ : CompactWeightModule k μ) =
       ((-1 : ℂ) ^ δ.val) • weightVector k μ (-ℓ) := by
-  rw [principalSeriesGKModule_ρ_apply_coe, orthogonalSign_orthogonalDiagonalReflection,
-    orthogonalRep_orthogonalDiagonalReflection]
-  simp
+  rw [principalSeriesGKModule_ρ_orthogonalDiagonalReflection_apply_coe, reflection_weightVector]
 
 /-! ### Admissibility -/
 
@@ -141,9 +134,7 @@ theorem principalSeriesGKModule_ρ_orthogonalDiagonalReflection_weightVector {�
 twist of a `(𝔤𝔩₂(ℂ), O(2))`-submodule of the compact weights. -/
 theorem hasFiniteMultiplicities_principalSeriesGKModule (ε δ : ZMod 2) (k μ : ℂ) :
     (principalSeriesGKModule ε δ k μ).ρ.HasFiniteMultiplicities :=
-  (GKModule.hasFiniteMultiplicities_charTwist_iff _ _).2 <|
-    GKModule.hasFiniteMultiplicities_submodule
-      (by rw [CompactWeightModule.gkModule_ρ]; exact hasFiniteMultiplicities_orthogonalRep) _
+  hasFiniteMultiplicities_signTwist (principalSeriesGKSubmodule ε k μ) δ
 
 /-! ### Irreducibility -/
 
@@ -172,7 +163,9 @@ private theorem not_isIrreducible_untwisted (S : Set ℤ)
   let N : GKSubmodule (untwisted ε k μ) :=
     { toLieSubmodule := L.comap P.incl
       apply_mem g v hv := by
-        rw [LieSubmodule.mem_comap, LieSubmodule.incl_apply, untwisted_ρ_apply_coe, hL]
+        have hg : ((untwisted ε k μ).ρ g v : CompactWeightModule k μ) = orthogonalRep k μ g v :=
+          submodule_gkModule_ρ_apply_coe (principalSeriesGKSubmodule ε k μ) g v
+        rw [LieSubmodule.mem_comap, LieSubmodule.incl_apply, hg, hL]
         exact equivFinsupp_orthogonalRep_mem_supported hS g
           ((hL _).1 (LieSubmodule.mem_comap.1 hv)) }
   have hmem {ℓ : ℤ} (hℓ : ℓ ∈ principalSeriesWeights ε) :
@@ -187,30 +180,16 @@ private theorem not_isIrreducible_untwisted (S : Set ℤ)
     exact weightVector_ne_zero a (congrArg Subtype.val this)
   · exact hb ((hmem hbε).1 (h ▸ GKSubmodule.mem_top _))
 
-/-- For an integer `m ≤ 0`, the untwisted principal series of parity `m` at `k = m` is reducible:
-the vectors supported on the weights `m ≤ ℓ ≤ -m` form a proper finite-dimensional submodule, since
-`Y_c v_m = 0` and `X_c v_{-m} = 0`. -/
-private theorem not_isIrreducible_untwisted_of_nonpos {m : ℤ} (hm0 : m ≤ 0) :
-    ¬(untwisted (m : ZMod 2) (m : ℂ) μ).IsIrreducible := by
-  have hmw : m ∈ principalSeriesWeights (m : ZMod 2) := mem_principalSeriesWeights.2 rfl
-  let S := {ℓ | ℓ ∈ principalSeriesWeights (m : ZMod 2) ∧ m ≤ ℓ ∧ ℓ ≤ -m}
-  have hX : ∀ ℓ ∈ S, ℓ + 2 ∉ S → (m : ℂ) + ℓ = 0 := fun ℓ hℓ h ↦ by
-    have := two_dvd_sub_of_mem_principalSeriesWeights hmw hℓ.1
-    have := hℓ.2
-    have : ¬(m ≤ ℓ + 2 ∧ ℓ + 2 ≤ -m) := fun h' ↦
-      h ⟨mem_principalSeriesWeights_of_two_dvd_sub hℓ.1 ⟨1, by ring⟩, h'⟩
-    exact_mod_cast (show m + ℓ = 0 by omega)
-  have hY : ∀ ℓ ∈ S, ℓ - 2 ∉ S → (m : ℂ) - ℓ = 0 := fun ℓ hℓ h ↦ by
-    have := two_dvd_sub_of_mem_principalSeriesWeights hmw hℓ.1
-    have := hℓ.2
-    have : ¬(m ≤ ℓ - 2 ∧ ℓ - 2 ≤ -m) := fun h' ↦
-      h ⟨mem_principalSeriesWeights_of_two_dvd_sub hℓ.1 ⟨-1, by ring⟩, h'⟩
-    exact_mod_cast (show m - ℓ = 0 by omega)
-  exact not_isIrreducible_untwisted S (L := weightLieSubmodule (m : ℂ) μ S hX hY)
-    (fun _ ↦ mem_weightLieSubmodule)
-    (fun ℓ ↦ and_congr neg_mem_principalSeriesWeights_iff (by omega)) (a := m) (b := -m + 2)
-    ⟨hmw, le_rfl, by omega⟩ hmw (fun h ↦ by have := h.2; omega)
-    (mem_principalSeriesWeights_of_two_dvd_sub hmw ⟨-m + 1, by ring⟩)
+/-- For `n : ℕ`, the untwisted principal series of parity `n` at `k = -n` is reducible: the vectors
+supported on the weights `|ℓ| ≤ n` form the proper finite-dimensional submodule
+`TauCeti.gl2FiniteModule n μ`. -/
+private theorem not_isIrreducible_untwisted_neg_natCast (n : ℕ) :
+    ¬(untwisted (n : ZMod 2) (-(n : ℂ)) μ).IsIrreducible := by
+  have hn : (n : ℤ) ∈ principalSeriesWeights (n : ZMod 2) := by simp
+  exact not_isIrreducible_untwisted (gl2FiniteWeights n) (L := gl2FiniteModule n μ)
+    (fun _ ↦ mem_gl2FiniteModule_iff) (fun _ ↦ neg_mem_gl2FiniteWeights_iff) (a := n) (b := n + 2)
+    (by simp) hn (fun h ↦ by have := (abs_le.1 (mem_gl2FiniteWeights.1 h).1).2; omega)
+    (mem_principalSeriesWeights_of_two_dvd_sub hn ⟨1, by ring⟩)
 
 /-- For an integer `m ≥ 2`, the untwisted principal series of parity `m` at `k = m` is reducible:
 the discrete series `D_m(μ)`, supported on the weights `|ℓ| ≥ m`, is a proper submodule. -/
@@ -228,8 +207,10 @@ private theorem not_isIrreducible_untwisted_of_two_le {m : ℕ} (hm2 : 2 ≤ m) 
 private theorem not_isIrreducible_untwisted_of_eq {m : ℤ} (hm : (m : ZMod 2) = ε) (hkm : k = m)
     (hm1 : m ≠ 1) : ¬(untwisted ε k μ).IsIrreducible := by
   rcases le_or_gt m 0 with hm0 | hm0
-  · subst hm hkm
-    exact not_isIrreducible_untwisted_of_nonpos hm0
+  · obtain ⟨n, rfl⟩ : ∃ n : ℕ, m = -n := ⟨(-m).toNat, by omega⟩
+    obtain rfl : ε = (n : ZMod 2) := by simpa [ZMod.neg_eq_self_mod_two] using hm.symm
+    obtain rfl : k = -(n : ℂ) := by simpa using hkm
+    exact not_isIrreducible_untwisted_neg_natCast n
   · obtain ⟨n, rfl⟩ := Int.eq_ofNat_of_zero_le hm0.le
     obtain rfl : ε = (n : ZMod 2) := by simpa using hm.symm
     obtain rfl : k = (n : ℂ) := by simpa using hkm
@@ -242,7 +223,7 @@ with `ν ≡ ε + 1 mod 2`. -/
 theorem isIrreducible_principalSeriesGKModule_iff :
     (principalSeriesGKModule ε δ k μ).IsIrreducible ↔
       ∀ m : ℤ, (m : ZMod 2) = ε → k = m → m = 1 :=
-  (GKModule.isIrreducible_charTwist_iff (untwisted ε k μ) (orthogonalSignChar δ)).trans
+  (isIrreducible_signTwist_iff (P := principalSeriesGKSubmodule ε k μ)).trans
     ⟨fun h _ hm hkm ↦ by_contra fun hm1 ↦ not_isIrreducible_untwisted_of_eq hm hkm hm1 h,
       isIrreducible_untwisted⟩
 

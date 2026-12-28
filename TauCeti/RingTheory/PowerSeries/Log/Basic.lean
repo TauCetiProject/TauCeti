@@ -7,8 +7,10 @@ module
 
 public import Mathlib.RingTheory.PowerSeries.Expand
 public import Mathlib.RingTheory.PowerSeries.Log
+public import TauCeti.RingTheory.MvPowerSeries.Log
 public import TauCeti.RingTheory.PowerSeries.Exp.Subst
 public import TauCeti.RingTheory.PowerSeries.Substitution
+import TauCeti.RingTheory.PowerSeries.Basic
 
 /-!
 # Formal logarithms of power series
@@ -58,15 +60,21 @@ finite field with `q` elements whose point counts are `1 + qⁿ - tₙ`.
   field, the coefficients `1 / n!` of `exp - 1` and `(-1) ^ (n + 1) / n` of the logarithm series.
 * `PowerSeries.coeff_exp_sub_one_mul_pow`: over a field, the `n`-th term `xⁿ / n!` of `exp - 1`
   at `x`, which vanishes in degree zero.
+* `PowerSeries.logOf_eq_mvPowerSeries_logOf`: `logOf` is the case of one variable of
+  `MvPowerSeries.logOf`, from which its algebraic rules follow.
 * `PowerSeries.subst_exp_logOf` and `PowerSeries.logOf_subst_exp`: `exp (log f) = f` and
   `log (exp g) = g`.
+* `PowerSeries.coeff_one_logOf`, `PowerSeries.coeff_two_logOf`: the linear
+  coefficient of `log f` is that of `f`, and the quadratic one is `c₂ - c₁² / 2`, for the
+  coefficients `cₙ` of `f`.
 * `PowerSeries.logDeriv_subst_exp`: the logarithmic derivative of `exp g` is `g'`.
 * `PowerSeries.subst_exp_inj`: substitution into `exp` is injective on series without constant
   term.
 * `PowerSeries.logOf_mul`: `log (f g) = log f + log g`.
 * `PowerSeries.logOf_pow`: `log (f ^ n) = n log f`.
 * `PowerSeries.logOf_rescale`, `PowerSeries.logOf_expand`, `PowerSeries.logOf_subst`: `log`
-  commutes with rescaling, expansion and substitution of a series without constant term.
+  commutes with rescaling, expansion and substitution of a series without constant term;
+  `PowerSeries.mvPowerSeries_logOf_subst` allows a substituted series in several variables.
 * `PowerSeries.map_logOf`, `PowerSeries.map_subst_exp`: the formal logarithm and substitution
   into `exp` commute with ring homomorphisms between `ℚ`-algebras.
 * `PowerSeries.coeff_logOf_sub_mem`: if two series with constant coefficient one are congruent
@@ -83,6 +91,8 @@ finite field with `q` elements whose point counts are `1 + qⁿ - tₙ`.
   `PowerSeries.logOf_one_sub_C_mul_X_add_C_mul_X_sq`: the logarithms of `1 - c X`, `1 - c X ^ j`,
   and `1 - a X + q X²`.
 * `PowerSeries.subst_exp_mul_one_sub_C_mul_X`: `exp (∑ cⁿ Xⁿ / n) (1 - c X) = 1`.
+* `PowerSeries.subst_exp_mul_prod_one_sub_C_mul_X`: the same for finitely many `uₖ`,
+  `exp (∑ₙ (∑ₖ uₖⁿ) Xⁿ / n) ∏ₖ (1 - uₖ X) = 1`.
 * `PowerSeries.subst_exp_mul_one_sub_X_mul_one_sub_C_mul_X`:
   `exp (∑ (1 + qⁿ - tₙ) Xⁿ / n) (1 - X) (1 - q X) = 1 - a X + q X²`.
 
@@ -114,15 +124,19 @@ theorem coeff_logDeriv (f : A⟦X⟧) (n : ℕ) :
     coeff n (logDeriv f) = coeff (n + 1) (logOf f) * (n + 1) := by
   rw [logDeriv, coeff_derivative]
 
+/-- The logarithm of a power series in one variable is the case of one variable of
+`MvPowerSeries.logOf`. -/
+theorem logOf_eq_mvPowerSeries_logOf (f : A⟦X⟧) : logOf f = MvPowerSeries.logOf f := by
+  rw [logOf_eq, MvPowerSeries.logOf_def]
+
 /-- The formal logarithmic derivative of a power series with constant coefficient one satisfies
 `(log f)' * f = f'`. -/
 theorem logDeriv_mul (f : A⟦X⟧) (hf : constantCoeff f = 1) :
     logDeriv f * f = d⁄dX f := by
-  have hsub : HasSubst (f - 1) := HasSubst.sub_one hf
-  have hlog := congrArg (subst (f - 1)) (derivative_log_mul_one_add_X (A := A))
-  rw [subst_mul hsub, subst_add hsub, subst_X hsub, subst_one, add_sub_cancel] at hlog
-  rw [logDeriv, logOf_eq, derivative_subst hsub, map_sub, derivative_one, sub_zero, mul_right_comm,
-    hlog, one_mul]
+  rw [constantCoeff_eq] at hf
+  -- `PowerSeries.derivative` is by definition the partial derivative in the unique variable.
+  rw [logDeriv, logOf_eq_mvPowerSeries_logOf, derivative]
+  exact MvPowerSeries.pderiv_logOf_mul hf _
 
 /-- The derivative of `log (1 / (1 - X))`, the logarithm of the geometric series `mk 1 = ∑ Xⁿ`,
 is the inverse of `1 - X`. -/
@@ -214,20 +228,30 @@ coefficient one. -/
 @[simp]
 theorem subst_exp_logOf {f : A⟦X⟧} (hf : constantCoeff f = 1) :
     (exp A).subst (logOf f) = f := by
-  have hsub : HasSubst (f - 1) := HasSubst.sub_one hf
-  rw [logOf_eq, ← subst_comp_subst_apply HasSubst.log hsub, subst_exp_log, subst_add hsub,
-    subst_X hsub, subst_one, add_sub_cancel]
+  rw [constantCoeff_eq] at hf
+  rw [logOf_eq_mvPowerSeries_logOf, MvPowerSeries.subst_exp_logOf hf]
 
 /-- The formal logarithm undoes the formal exponential: `log (exp g) = g` when `g` has no constant
 term. -/
 @[simp]
 theorem logOf_subst_exp {g : A⟦X⟧} (hg : constantCoeff g = 0) :
     logOf ((exp A).subst g) = g := by
-  have hsub : HasSubst g := HasSubst.of_constantCoeff_zero' hg
-  have hsub_one : (exp A).subst g - 1 = (exp A - 1).subst g := by
-    rw [subst_sub hsub, subst_one]
-  rw [logOf_eq, hsub_one, ← subst_comp_subst_apply HasSubst.exp_sub_one hsub,
-    subst_log_exp_sub_one, subst_X hsub]
+  rw [constantCoeff_eq] at hg
+  rw [logOf_eq_mvPowerSeries_logOf, MvPowerSeries.logOf_subst_exp hg]
+
+/-- The series `log f` has the same linear coefficient as `f`. -/
+theorem coeff_one_logOf {f : A⟦X⟧} (hf : constantCoeff f = 1) :
+    coeff 1 (logOf f) = coeff 1 f := by
+  conv_rhs => rw [← subst_exp_logOf hf]
+  rw [coeff_one_subst (by simp [constantCoeff_logOf hf]), coeff_exp]
+  simp
+
+/-- The quadratic coefficient of `log f` is `c₂ - c₁² / 2`, for the coefficients `cₙ` of `f`. -/
+theorem coeff_two_logOf {f : A⟦X⟧} (hf : constantCoeff f = 1) :
+    coeff 2 (logOf f) = coeff 2 f - (2 : ℚ)⁻¹ • coeff 1 f ^ 2 := by
+  have h := coeff_two_subst (constantCoeff_logOf hf) (exp A)
+  rw [subst_exp_logOf hf, coeff_one_logOf hf] at h
+  simp [h, coeff_exp, Algebra.smul_def]
 
 /-- For any sequence `s`, the series `E = exp (∑ sₙ Xⁿ / n)` satisfies
 `E' = (∑ sₙ₊₁ Xⁿ) * E`. The value `s₀` does not contribute. -/
@@ -286,8 +310,9 @@ theorem logDeriv_subst_exp {g : A⟦X⟧} (hg : constantCoeff g = 0) :
 
 /-- The formal logarithm is injective on power series with constant coefficient one. -/
 theorem logOf_inj {f g : A⟦X⟧} (hf : constantCoeff f = 1) (hg : constantCoeff g = 1) :
-    logOf f = logOf g ↔ f = g :=
-  ⟨fun h ↦ by rw [← subst_exp_logOf hf, h, subst_exp_logOf hg], congrArg logOf⟩
+    logOf f = logOf g ↔ f = g := by
+  rw [constantCoeff_eq] at hf hg
+  rw [logOf_eq_mvPowerSeries_logOf, logOf_eq_mvPowerSeries_logOf, MvPowerSeries.logOf_inj hf hg]
 
 /-- Substitution into the formal exponential is injective on power series without constant
 term. -/
@@ -299,77 +324,64 @@ theorem subst_exp_inj {f g : A⟦X⟧} (hf : constantCoeff f = 0) (hg : constant
 have constant coefficient one. -/
 theorem logOf_mul {f g : A⟦X⟧} (hf : constantCoeff f = 1) (hg : constantCoeff g = 1) :
     logOf (f * g) = logOf f + logOf g := by
-  have : HasUniqueDiv A := .of_module_rat A
-  have hfg : constantCoeff (f * g) = 1 := by rw [map_mul, hf, hg, one_mul]
-  have hunit : IsUnit (f * g) := isUnit_iff_constantCoeff.mpr (hfg ▸ isUnit_one)
-  refine derivative.ext ?_ ?_
-  · simp only [map_add, ← logDeriv_def]
-    refine hunit.mul_right_cancel ?_
-    rw [logDeriv_mul _ hfg, Derivation.leibniz, ← logDeriv_mul f hf, ← logDeriv_mul g hg,
-      smul_eq_mul, smul_eq_mul]
-    ring
-  · rw [map_add, constantCoeff_logOf hf, constantCoeff_logOf hg, constantCoeff_logOf hfg,
-      add_zero]
+  rw [constantCoeff_eq] at hf hg
+  simp only [logOf_eq_mvPowerSeries_logOf, MvPowerSeries.logOf_mul hf hg]
 
 /-- The formal logarithm of `1` is `0`. -/
 @[simp]
 theorem logOf_one : logOf (1 : A⟦X⟧) = 0 := by
-  have h := logOf_mul (A := A) (f := 1) (g := 1) (by simp) (by simp)
-  rwa [mul_one, left_eq_add] at h
+  rw [logOf_eq_mvPowerSeries_logOf, MvPowerSeries.logOf_one]
 
 /-- The formal logarithm turns finite products into sums, when every factor has constant
 coefficient one. -/
 theorem logOf_prod {ι : Type*} {s : Finset ι} {f : ι → A⟦X⟧}
     (hf : ∀ i ∈ s, constantCoeff (f i) = 1) :
     logOf (∏ i ∈ s, f i) = ∑ i ∈ s, logOf (f i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih =>
-    have hs : ∀ i ∈ s, constantCoeff (f i) = 1 := fun i hi ↦ hf i (Finset.mem_insert_of_mem hi)
-    rw [Finset.prod_insert ha, Finset.sum_insert ha,
-      logOf_mul (hf a (Finset.mem_insert_self a s))
-        (by rw [map_prod]; exact Finset.prod_eq_one hs),
-      ih hs]
+  simp only [constantCoeff_eq] at hf
+  simp only [logOf_eq_mvPowerSeries_logOf, MvPowerSeries.logOf_prod hf]
 
 /-- The formal logarithm turns powers into multiples: `log (f ^ n) = n log f` when `f` has
 constant coefficient one. -/
 theorem logOf_pow {f : A⟦X⟧} (hf : constantCoeff f = 1) (n : ℕ) :
     logOf (f ^ n) = n • logOf f := by
-  simpa using logOf_prod (s := Finset.range n) (f := fun _ ↦ f) fun _ _ ↦ hf
+  rw [constantCoeff_eq] at hf
+  rw [logOf_eq_mvPowerSeries_logOf, logOf_eq_mvPowerSeries_logOf, MvPowerSeries.logOf_pow hf]
 
 /-- The formal logarithm commutes with rescaling when the constant coefficient is one. -/
 theorem logOf_rescale (q : A) {f : A⟦X⟧} (hf : constantCoeff f = 1) :
     logOf (rescale q f) = rescale q (logOf f) := by
-  have hsub1 : HasSubst (f - 1) := HasSubst.sub_one hf
-  have hsub2 : HasSubst (q • X : A⟦X⟧) := HasSubst.of_constantCoeff_zero' (by simp)
-  rw [logOf_eq, logOf_eq, rescale_eq_subst, rescale_eq_subst,
-    ← (by rw [subst_sub hsub2, subst_one] :
-      subst (q • X : A⟦X⟧) (f - 1) = subst (q • X : A⟦X⟧) f - 1),
-    subst_comp_subst_apply hsub1 hsub2]
+  rw [constantCoeff_eq] at hf
+  rw [logOf_eq_mvPowerSeries_logOf, logOf_eq_mvPowerSeries_logOf, rescale_eq, rescale_eq,
+    MvPowerSeries.logOf_rescale _ hf]
 
 /-- The formal logarithm commutes with expansion when the constant coefficient is one. -/
 theorem logOf_expand (p : ℕ) (hp : p ≠ 0) {f : A⟦X⟧} (hf : constantCoeff f = 1) :
     logOf (expand p hp f) = expand p hp (logOf f) := by
-  have hsub : HasSubst (f - 1) := HasSubst.sub_one hf
-  rw [logOf_eq, logOf_eq, ← (by rw [map_sub, map_one] : expand p hp (f - 1) = expand p hp f - 1)]
-  exact (PowerSeries.expand_subst p hp hsub (log A)).symm
+  rw [constantCoeff_eq] at hf
+  rw [logOf_eq_mvPowerSeries_logOf, logOf_eq_mvPowerSeries_logOf, expand,
+    MvPowerSeries.logOf_expand p hp hf]
+
+/-- The formal logarithm of a series `f` in one variable with constant coefficient one commutes with
+the substitution of a series `g` in several variables for the variable of `f`. -/
+theorem mvPowerSeries_logOf_subst {τ : Type*} {f : A⟦X⟧} {g : MvPowerSeries τ A}
+    (hf : constantCoeff f = 1) (hg : HasSubst g) :
+    MvPowerSeries.logOf (f.subst g) = (logOf f).subst g := by
+  rw [constantCoeff_eq] at hf
+  rw [logOf_eq_mvPowerSeries_logOf, subst_def, subst_def, MvPowerSeries.logOf_subst hg.const hf]
 
 /-- The formal logarithm commutes with substitution of a substitutable series `g` (for instance
 one without constant term): `log (f (g)) = (log f) (g)` when `f` has constant coefficient one. -/
 theorem logOf_subst {f g : A⟦X⟧} (hf : constantCoeff f = 1) (hg : HasSubst g) :
     logOf (f.subst g) = (logOf f).subst g := by
-  rw [logOf_eq, logOf_eq, subst_comp_subst_apply (HasSubst.sub_one hf) hg, subst_sub hg,
-    subst_one]
+  rw [logOf_eq_mvPowerSeries_logOf, mvPowerSeries_logOf_subst hf hg]
 
 /-- The formal logarithm commutes with ring homomorphisms between `ℚ`-algebras, on power series
 with constant coefficient one. -/
 theorem map_logOf {B : Type*} [CommRing B] [Algebra ℚ B] (φ : A →+* B) {f : A⟦X⟧}
     (hf : constantCoeff f = 1) : map φ (logOf f) = logOf (map φ f) := by
-  have hsub : HasSubst (f - 1) := HasSubst.of_constantCoeff_zero' (by simp [hf])
-  have h : map φ ((log A).subst (f - 1)) = (map φ (log A)).subst (map φ (f - 1)) :=
-    map_subst hsub _
-  rw [logOf_eq, logOf_eq, h, map_log, map_sub, map_one]
+  rw [constantCoeff_eq] at hf
+  rw [logOf_eq_mvPowerSeries_logOf, logOf_eq_mvPowerSeries_logOf, map_eq_mvPowerSeries_map,
+    MvPowerSeries.map_logOf φ hf]
 
 /-- Coefficientwise ring homomorphisms commute with substituting into `PowerSeries.exp`. -/
 theorem map_subst_exp {B : Type*} [CommRing B] [Algebra ℚ B] (φ : A →+* B) {a : A⟦X⟧}
@@ -428,6 +440,18 @@ theorem subst_exp_mul_one_sub_C_mul_X (c : A) :
     (by simp), logOf_subst_exp hL, logOf_one_sub_C_mul_X, logOf_one]
   ext n
   simp
+
+/-- The formal identity `exp (∑ₙ (∑ₖ uₖⁿ) Xⁿ / n) = ∏ₖ (1 - uₖ X)⁻¹` for a finite family `u`, stated
+without inverses. -/
+theorem subst_exp_mul_prod_one_sub_C_mul_X {κ : Type*} (s : Finset κ) (u : κ → A) :
+    (exp A).subst (mk fun n ↦ (n : ℚ)⁻¹ • ∑ k ∈ s, u k ^ n) * ∏ k ∈ s, (1 - C (u k) * X) = 1 := by
+  have h : (mk fun n ↦ (n : ℚ)⁻¹ • ∑ k ∈ s, u k ^ n) =
+      ∑ k ∈ s, mk fun n ↦ (n : ℚ)⁻¹ • u k ^ n := by
+    ext n
+    simp [Finset.smul_sum]
+  rw [h, TauCeti.subst_exp_sum fun k _ ↦ .of_constantCoeff_zero' (by simp),
+    ← Finset.prod_mul_distrib]
+  exact Finset.prod_eq_one fun k _ ↦ subst_exp_mul_one_sub_C_mul_X (u k)
 
 /-- **Rationality of an exponential of power sums.** Let `t` satisfy `t₀ = 2`, `t₁ = a` and
 `tₙ₊₂ = a tₙ₊₁ - q tₙ`. Then

@@ -23,6 +23,8 @@ natural transformations.
 * `CategoryTheory.Functor.mapTensorPowIso`: the comparison `F (X^{⊗n}) ≅ (F X)^{⊗n}`;
 * `CategoryTheory.Functor.mapTensorPowIso_hom_naturality`: its naturality in `X`, and
   `CategoryTheory.Functor.mapTensorPowIso_naturality`: the same for isomorphisms;
+* `CategoryTheory.Functor.μ_comp_map_tensorPowAddIso_hom_comp_mapTensorPowIso_hom`: its
+  compatibility with `X^{⊗m} ⊗ X^{⊗n} ≅ X^{⊗(n + m)}`;
 * `CategoryTheory.Functor.mapTensorPowIso_one_trans_rightUnitor` and
   `CategoryTheory.Functor.mapTensorPowIso_unit_trans_tensorPowUnitIso`: its compatibility with
   `X^{⊗1} ≅ X` and with `(𝟙_ C)^{⊗n} ≅ 𝟙_ C`;
@@ -85,6 +87,43 @@ theorem mapTensorPowIso_succ_inv (X : C) (n : ℕ) :
     (F.mapTensorPowIso X (n + 1)).inv =
       F.obj X ◁ (F.mapTensorPowIso X n).inv ≫ μ F X (TauCeti.tensorPow X n) :=
   (rfl)
+
+/-- **The comparison is compatible with the block decomposition of tensor powers.** The comparisons
+for `X^{⊗m}` and `X^{⊗n}` followed by the block decomposition for `F X` agree with `μ`, the image of
+the block decomposition for `X`, and the comparison for `X^{⊗(n + m)}`. -/
+@[reassoc]
+theorem μ_comp_map_tensorPowAddIso_hom_comp_mapTensorPowIso_hom (X : C) (m n : ℕ) :
+    μ F (TauCeti.tensorPow X m) (TauCeti.tensorPow X n) ≫
+        F.map (TauCeti.tensorPowAddIso X m n).hom ≫ (F.mapTensorPowIso X (n + m)).hom =
+      ((F.mapTensorPowIso X m).hom ⊗ₘ (F.mapTensorPowIso X n).hom) ≫
+        (TauCeti.tensorPowAddIso (F.obj X) m n).hom := by
+  induction m with
+  | zero =>
+    have h : μ F (𝟙_ C) (TauCeti.tensorPow X n) ≫ F.map (λ_ (TauCeti.tensorPow X n)).hom =
+        η F ▷ F.obj (TauCeti.tensorPow X n) ≫ (λ_ (F.obj (TauCeti.tensorPow X n))).hom := by
+      rw [LaxMonoidal.left_unitality F, ← comp_whiskerRight_assoc, Monoidal.η_ε, id_whiskerRight,
+        Category.id_comp]
+    rw [TauCeti.tensorPowAddIso_zero, TauCeti.tensorPowAddIso_zero, mapTensorPowIso_zero,
+      Iso.symm_hom, Monoidal.εIso_inv, tensorHom_def, Category.assoc]
+    -- `X^{⊗0}` is the unit object by definition.
+    exact ((reassoc_of% h) (F.mapTensorPowIso X n).hom).trans
+      (congrArg _ (leftUnitor_naturality _).symm)
+  | succ m ih =>
+    have h : μ F (X ⊗ TauCeti.tensorPow X m) (TauCeti.tensorPow X n) ≫
+          F.map (α_ X (TauCeti.tensorPow X m) (TauCeti.tensorPow X n)).hom ≫ δ F _ _ =
+        δ F X (TauCeti.tensorPow X m) ▷ F.obj (TauCeti.tensorPow X n) ≫ (α_ _ _ _).hom ≫
+          F.obj X ◁ μ F (TauCeti.tensorPow X m) (TauCeti.tensorPow X n) := by
+      rw [Functor.Monoidal.map_associator (F := F)]
+      simp only [Category.assoc, Monoidal.μ_δ, Monoidal.μ_δ_assoc, Category.comp_id]
+    -- `X^{⊗(m + 1)}` is `X ⊗ X^{⊗m}` by definition, and the recursive formulas are typed with it.
+    rw [TauCeti.tensorPowAddIso_succ_hom, TauCeti.tensorPowAddIso_succ_hom, F.map_comp,
+      mapTensorPowIso_succ_hom F X m]
+    -- In the same way `X^{⊗(n + (m + 1))}` is `X ⊗ X^{⊗(n + m)}`.
+    refine (congrArg (fun t => _ ≫ _ ≫ t) (mapTensorPowIso_succ_hom F X (n + m))).trans ?_
+    rw [Category.assoc, ← OplaxMonoidal.δ_natural_right_assoc, reassoc_of% h,
+      ← MonoidalCategory.whiskerLeft_comp, ← MonoidalCategory.whiskerLeft_comp, ih,
+      MonoidalCategory.whiskerLeft_comp]
+    simp [tensorHom_def]
 
 /-- The inverse comparison is natural in the object. -/
 @[reassoc]

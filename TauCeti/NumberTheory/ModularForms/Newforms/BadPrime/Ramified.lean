@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.Newforms.FullEigenform
+public import TauCeti.NumberTheory.ModularForms.Newforms.Newform
 import TauCeti.NumberTheory.ModularForms.HeckeSlash.BadPrime.Fricke
 import TauCeti.NumberTheory.ModularForms.Newforms.Fricke
+import TauCeti.NumberTheory.ModularForms.Newforms.FullEigenform
 
 /-!
 # The bad-prime eigenvalue of a newform when the nebentypus is not defined modulo `N / p`

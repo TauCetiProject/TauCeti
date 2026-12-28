@@ -139,7 +139,6 @@ theorem eulerCharBelow_twistingSheaf_of_le (b : Basis κ k M) (m : ℤ) {n q : �
     (hn : Fintype.card κ = n + 2) (hq : n + 2 ≤ q) :
     eulerCharBelow k (Proj 𝒜) (Proj.twistingSheaf 𝒜 m) q =
       Ring.choose (m + ((n + 1 : ℕ) : ℤ)) (n + 1) := by
-  have : Nonempty κ := Fintype.card_pos_iff.mp (by omega)
   induction q, hq using Nat.le_induction with
   | base => exact b.eulerCharBelow_twistingSheaf m hn
   | succ q hq ih =>

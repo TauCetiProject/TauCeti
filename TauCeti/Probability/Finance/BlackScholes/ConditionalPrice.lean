@@ -104,7 +104,7 @@ theorem condExp_comp_geometricBrownianMotion (hW : IsFilteredPreBrownianReal ℱ
   rw [hS]
   refine (condExp_comp_prodMk_ae_eq_integral_of_indep (ℱ.le u)
     (hW.adapted.stronglyAdapted_geometricBrownianMotion s μ σ u).measurable hY
-    (hW.indep_sub hut) hF (hS ▸ hint)).trans (Eventually.of_forall fun ω ↦ ?_)
+    (hW.indep_sub hut) hF.aestronglyMeasurable (hS ▸ hint)).trans (Eventually.of_forall fun ω ↦ ?_)
   have hFω : AEStronglyMeasurable (fun y ↦ F (geometricBrownianMotion s μ σ W u ω, y))
       ((gaussianReal 0 1).map (√((t - u : ℝ≥0) : ℝ) * ·)) :=
     (hF.comp_measurable measurable_prodMk_left).aestronglyMeasurable

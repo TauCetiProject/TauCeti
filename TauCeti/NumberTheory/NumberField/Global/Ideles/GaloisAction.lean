@@ -60,6 +60,8 @@ from that of the `S`-ideles and the `S`-units.
 
 * `TauCeti.GlobalNumberFields.smul_unitEmbedding`: the action on principal ideles is the action
   on `Lˣ`.
+* `TauCeti.GlobalNumberFields.smul_mem_principalSubgroup_iff`: `σ • x` is a principal idele if
+  and only if `x` is.
 * `IsDedekindDomain.HeightOneSpectrum.ideleFiniteCoord_smul`: the finite coordinates of `σ • x`.
 * `IsDedekindDomain.HeightOneSpectrum.smul_ofAdicCompletion`: `σ` sends an idele concentrated at
   one finite place to an idele concentrated at the image of this place.
@@ -182,6 +184,11 @@ theorem smul_mem_principalSubgroup (σ : L ≃ₐ[K] L) {x : IdeleGroup (𝓞 L)
     σ • x ∈ IdeleGroup.principalSubgroup (𝓞 L) L := by
   obtain ⟨a, rfl⟩ := hx
   exact ⟨σ • a, (smul_unitEmbedding σ a).symm⟩
+
+/-- An idele `σ • x` is principal if and only if `x` is. -/
+theorem smul_mem_principalSubgroup_iff (σ : L ≃ₐ[K] L) {x : IdeleGroup (𝓞 L) L} :
+    σ • x ∈ IdeleGroup.principalSubgroup (𝓞 L) L ↔ x ∈ IdeleGroup.principalSubgroup (𝓞 L) L :=
+  ⟨fun h ↦ by simpa using smul_mem_principalSubgroup σ⁻¹ h, smul_mem_principalSubgroup σ⟩
 
 variable (K L) in
 /-- **The Galois action on idele classes**, induced by the Galois action on ideles, which

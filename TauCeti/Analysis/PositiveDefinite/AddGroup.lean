@@ -53,6 +53,7 @@ This instantiation is the predicate in which Bochner's theorem is stated, in
 * `TauCeti.IsPositiveDefiniteSub.normalize`: normalization to value `1` at the origin.
 * `TauCeti.IsPositiveDefiniteSub.norm_sub_sq_le_two_mul_map_zero_re_mul_re_sub`: the continuity
   estimate.
+* `TauCeti.IsPositiveDefiniteSub.periodic`: a lag `h` with `Re F(h) = Re F(0)` is a period.
 * `TauCeti.IsPositiveDefiniteSub.continuous_of_continuousAt_zero`: on an additive group with
   separately continuous addition, continuity at `0` implies continuity.
 * `TauCeti.IsPositiveDefiniteSub.uniformContinuous_of_continuousAt_zero`: on a seminormed group,
@@ -287,6 +288,14 @@ theorem norm_sub_sq_le_two_mul_map_zero_re_mul_re_sub (hF : IsPositiveDefiniteSu
   simpa [sub_eq_add_neg] using
     hF.isPositiveDefinite.norm_sub_sq_le_two_mul_map_zero_re_mul_re_sub_of_forall_star_eq_neg
       (fun _ => rfl) (WithNegStar.toNegStar x) (WithNegStar.toNegStar y)
+
+/-- **Perfect correlation gives a period.** A positive-definite function is periodic with every
+period `h` at which its real part attains the value `Re F(0)` it has at the origin. -/
+theorem periodic (hF : IsPositiveDefiniteSub F) {h : G} (hh : (F h).re = (F 0).re) :
+    Function.Periodic F h := fun x => by
+  have hle := hF.norm_sub_sq_le_two_mul_map_zero_re_mul_re_sub (x + h) x
+  rw [add_sub_cancel_left, hh, sub_self, mul_zero] at hle
+  simpa [sub_eq_zero] using le_antisymm hle (sq_nonneg _)
 
 /-! ### Closure properties -/
 

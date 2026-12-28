@@ -31,6 +31,10 @@ cohomology comparison theorems over `X`:
   `Extⁿ(ℤ[X], G) → Extⁿ(ℤ[pt], π ⋙ G)` and `Extⁿ(ℤ[X] / ℤ[U], G) → Extⁿ(ℤ[pt] / ℤ[U'], π ⋙ G)`
   in every degree `n`, where `U'` is the preimage of `U` along the tautological section.
 
+* `CategoryTheory.Functor.mk₀_whiskerRight_free_comp_eq_self`: an endomorphism of `X` that moves
+  each point along an endomorphism of its object, natural on `X.Elements`, pulls back to the
+  identity of `Extⁿ(ℤ[X], G)` when `G` sends those endomorphisms to identities.
+
 * `CategoryTheory.Functor.bijective_postcomp_of_isIso_of_nonempty`: pushforward along
   `β : G ⟶ G'` is bijective on `Extⁿ(ℤ[X], -)` when `β.app c` is an isomorphism wherever
   `X.obj c` is nonempty.
@@ -42,6 +46,11 @@ cohomology comparison theorems over `X`:
   `New.Variety.isBijective_relFreeAb_tautologicalSection`, `New.Variety.sliceEquiv`);
   Apache 2.0, Copyright 2026 Anthropic, PBC. The statements are adapted from these declarations and
   proved uniformly via `elementsLeftKan` and `isExtComparisonBijective_of_leftAdjoint_iso`.
+* `riemann-hypothesis`, https://github.com/leanprover-community/riemann-hypothesis at commit
+  `bc0e48a9c6`, file `src/Lib/Shimura/CongruenceRelation/EichlerShimura.lean`, the proof of
+  `New.Variety.ellAdicCohom.ellAdicPull_frobEnd`; Apache 2.0, descended from
+  https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC.
+  `mk₀_whiskerRight_free_comp_eq_self` isolates its argument for any coefficients.
 -/
 
 public section
@@ -153,5 +162,42 @@ theorem bijective_extComparison_relTautologicalSection
     _ = cokernel.π _ ≫ relTautologicalSection X U := by
           rw [unit_comp_whiskerLeft_elementsLeftKanFreeConstIso_hom,
             cokernel_π_comp_relTautologicalSection, Category.assoc]
+
+/-- **Endomorphisms that move points along the base act trivially.** Let `e` be an endomorphism of
+`X : C ⥤ Type w` that moves each point `x ∈ X(c)` along an endomorphism `η_x` of `c`, natural in
+`x` as an endomorphism `η` of the projection `π : X.Elements ⥤ C`. If the coefficient `G` sends
+every `η_x` to the identity, then pulling back along `ℤ[e]` is the identity of
+`Extⁿ(ℤ[X], G)`. -/
+theorem mk₀_whiskerRight_free_comp_eq_self [HasExt.{t} (C ⥤ AddCommGrpCat.{w})]
+    {e : X ⟶ X} (η : Elements.π X ⟶ Elements.π X)
+    (he : ∀ a : X.Elements, e.app a.obj a.val = X.map (η.app a) a.val)
+    {G : C ⥤ AddCommGrpCat.{w}} (hG : whiskerRight η G = 𝟙 _) {n : ℕ}
+    (x : Ext.{t} (X ⋙ AddCommGrpCat.free) G n) :
+    (Ext.mk₀ (whiskerRight e AddCommGrpCat.free)).comp x (zero_add n) = x := by
+  -- `Ext` on the category of points is only used in the proof
+  let := HasExt.standard (X.Elements ⥤ AddCommGrpCat.{w})
+  let α := whiskerRight (tautologicalSection X) AddCommGrpCat.free ≫ (Functor.associator _ _ _).hom
+  refine (bijective_extComparison_tautologicalSection.{t, _} X G n).injective ?_
+  -- moving the tautological point along `e` is moving it along `η`
+  have hα : α ≫ (Elements.π X).whiskerLeft (whiskerRight e AddCommGrpCat.free) =
+      α ≫ whiskerRight η (X ⋙ AddCommGrpCat.free) := by
+    have h0 : tautologicalSection X ≫ (Elements.π X).whiskerLeft e =
+        tautologicalSection X ≫ whiskerRight η X := by
+      ext a p
+      simpa [tautologicalSection_app_apply] using he a
+    ext a : 2
+    have h := congrArg (fun φ ↦ AddCommGrpCat.free.map (NatTrans.app φ a)) h0
+    simp only [NatTrans.comp_app, Functor.map_comp] at h
+    simpa only [α, NatTrans.comp_app, whiskerRight_app, whiskerLeft_app, associator_hom_app,
+      Category.comp_id, Functor.comp_map] using h
+  calc extComparison (Elements.π X) (𝟙 _) α n
+        ((Ext.mk₀ (whiskerRight e AddCommGrpCat.free)).comp x (zero_add n))
+      = extComparison (Elements.π X) (𝟙 _)
+          (α ≫ whiskerRight η (X ⋙ AddCommGrpCat.free)) n x := by
+        rw [← hα, ← mk₀_comp_extComparison (Elements.π X) (𝟙 _) (a' := 𝟙 _)
+          (by rw [Category.id_comp]), Ext.mk₀_id_comp]
+    _ = extComparison (Elements.π X) (whiskerRight η G) α n x :=
+        (NatTrans.extComparison_whiskerRight η α x).symm
+    _ = extComparison (Elements.π X) (𝟙 _) α n x := by rw [hG]
 
 end CategoryTheory.Functor

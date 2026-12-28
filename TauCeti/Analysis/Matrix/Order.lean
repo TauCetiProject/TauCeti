@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.Topology.Order.Compact
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Isometric
@@ -49,6 +50,8 @@ upper set containing `c`, and the least eigenvalue is such a bound.
 * `Matrix.IsHermitian.exists_mem_algebraMap_le`: the least eigenvalue is a scalar lower bound.
 * `Matrix.IsHermitian.spectrum_subset_of_algebraMap_le`: a scalar lower bound `c ≤ B` places the
   spectrum of `B` in every upper set containing `c`.
+* `Matrix.IsHermitian.le_smul_one_of_l2_opNorm_le`: a Hermitian matrix of `ℓ²` operator norm at
+  most `r` is at most `r • 1`.
 -/
 
 public section
@@ -222,6 +225,18 @@ theorem IsHermitian.spectrum_subset_of_algebraMap_le {B : Matrix n n 𝕜} (hB :
     {I : Set ℝ} (hI : IsUpperSet I) {c : ℝ} (hc : c ∈ I)
     (h : algebraMap ℝ (Matrix n n 𝕜) c ≤ B) : spectrum ℝ B ⊆ I := fun x hx ↦
   hI ((algebraMap_le_iff_le_spectrum hB.isSelfAdjoint).1 h x hx) hc
+
+open scoped Matrix.Norms.L2Operator in
+attribute [local instance] Matrix.l2OpNormedAlgebraReal in
+/-- A Hermitian matrix of `ℓ²` operator norm at most `r` is at most `r` times the identity. -/
+theorem IsHermitian.le_smul_one_of_l2_opNorm_le {A : Matrix n n 𝕜} (hA : A.IsHermitian) {r : ℝ}
+    (hr : ‖A‖ ≤ r) : A ≤ r • (1 : Matrix n n 𝕜) := by
+  rcases isEmpty_or_nonempty n
+  · exact (Subsingleton.elim _ _).le
+  rw [← Algebra.algebraMap_eq_smul_one]
+  exact le_algebraMap_of_spectrum_le
+    (fun x hx ↦ (le_abs_self x).trans ((spectrum.norm_le_norm_of_mem hx).trans hr))
+    hA.isSelfAdjoint
 
 end Spectrum
 

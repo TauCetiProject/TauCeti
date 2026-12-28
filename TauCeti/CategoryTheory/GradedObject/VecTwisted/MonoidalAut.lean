@@ -98,16 +98,13 @@ private instance (χ : G →* Rˣ) : NatTrans.IsMonoidal (characterNatIso (c := 
 
 /-- The monoidal natural automorphism of the identity given by a character. -/
 private def monoidalAut (χ : G →* Rˣ) : Aut (LaxMonoidalFunctor.of (𝟭 (VecTwisted R G c))) :=
-  -- The instance argument of `isoMk` is stated for `(LaxMonoidalFunctor.of (𝟭 _)).toFunctor`,
-  -- whose lax monoidal structure is that of `𝟭 _` only up to unfolding, so instance search does
-  -- not find the instance above and it is supplied explicitly.
-  Aut.of (@LaxMonoidalFunctor.isoMk _ _ _ _ _ _ _ _ (characterNatIso χ)
-    (by exact (inferInstance : NatTrans.IsMonoidal (characterNatIso (c := c) χ).hom)))
+  LaxMonoidalFunctor.autOfIsMonoidal (.of (characterNatIso χ))
+    (inferInstanceAs (NatTrans.IsMonoidal (characterNatIso χ).hom))
 
 private theorem forgetAut_monoidalAut_app (χ : G →* Rˣ) (X : VecTwisted R G c) :
     ((LaxMonoidalFunctor.forgetAut _ (monoidalAut χ)).asIso.hom.app X).hom =
       fun n ↦ (χ n.toMul : R) • 𝟙 (X.obj n) := by
-  rw [LaxMonoidalFunctor.forgetAut_apply_asIso_hom]
+  rw [monoidalAut, LaxMonoidalFunctor.forgetAut_autOfIsMonoidal]
   exact characterNatIso_hom_app χ X
 
 /-- The monoidal natural automorphism of the identity functor of `Vec^ω_G` given by a character
@@ -204,49 +201,6 @@ private theorem deltaScalar_one (τ : 𝟭 (VecTwisted R G c) ⟶ 𝟭 (VecTwist
   rw [hτ] at h
   simpa using congr(e.hom.hom $h).symm
 
-/-- The linear functional on the component of `δ_g ⊗ δ_h` in degree `g * h` which is `1` on the
-tensor product of the elements corresponding to `1`. -/
-private def tensorDeltaFunctional (g h : G) :
-    (delta (c := c) g ⊗ delta h).obj (Additive.ofMul (g * h)) ⟶ ModuleCat.of R R :=
-  GradedObject.Monoidal.tensorObjDesc fun a b _ ↦
-    if hab : a = Additive.ofMul g ∧ b = Additive.ofMul h then
-      ((deltaObjIso g a hab.1).hom ⊗ₘ (deltaObjIso h b hab.2).hom) ≫
-        ModuleCat.ofHom (LinearMap.mul' R R)
-    else 0
-
-/-- The tensor product of the elements of `δ_g` and `δ_h` corresponding to `1`, in the
-component of `δ_g ⊗ δ_h` in degree `g * h`. -/
-private def tensorDeltaOne (g h : G) :
-    (delta (c := c) g ⊗ delta h).obj (Additive.ofMul (g * h)) :=
-  (GradedObject.Monoidal.ιTensorObj (delta (c := c) g).obj (delta (c := c) h).obj
-    (Additive.ofMul g) (Additive.ofMul h) (Additive.ofMul (g * h)) rfl).hom
-    ((deltaObjIso (c := c) g (Additive.ofMul g) rfl).inv.hom 1 ⊗ₜ
-      (deltaObjIso (c := c) h (Additive.ofMul h) rfl).inv.hom 1)
-
-private theorem tensorDeltaOne_def (g h : G) :
-    (GradedObject.Monoidal.ιTensorObj (delta (c := c) g).obj (delta (c := c) h).obj
-      (Additive.ofMul g) (Additive.ofMul h) (Additive.ofMul (g * h)) rfl).hom
-      ((deltaObjIso (c := c) g (Additive.ofMul g) rfl).inv.hom 1 ⊗ₜ
-        (deltaObjIso (c := c) h (Additive.ofMul h) rfl).inv.hom 1) = tensorDeltaOne g h :=
-  (rfl)
-
-/-- On the summand `δ_g ⊗ δ_h` of degree `g * h`, the functional `tensorDeltaFunctional` is the
-multiplication of the ring. -/
-private theorem ι_tensorDeltaFunctional (g h : G) :
-    GradedObject.Monoidal.ιTensorObj (delta (c := c) g).obj (delta (c := c) h).obj
-        (Additive.ofMul g) (Additive.ofMul h) (Additive.ofMul (g * h)) rfl ≫
-        tensorDeltaFunctional g h =
-      ((deltaObjIso g (Additive.ofMul g) rfl).hom ⊗ₘ (deltaObjIso h (Additive.ofMul h) rfl).hom) ≫
-        ModuleCat.ofHom (LinearMap.mul' R R) :=
-  (GradedObject.Monoidal.ι_tensorObjDesc _ _ _ _).trans (dite_eq_left ⟨rfl, rfl⟩)
-
-private theorem tensorDeltaFunctional_tensorDeltaOne (g h : G) :
-    (tensorDeltaFunctional (c := c) g h).hom (tensorDeltaOne g h) = 1 := by
-  rw [← tensorDeltaOne_def, ← LinearMap.comp_apply, ← ModuleCat.hom_comp,
-    ι_tensorDeltaFunctional, ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_tensorHom,
-    TensorProduct.map_tmul, Iso.inv_hom_id_apply, Iso.inv_hom_id_apply, ModuleCat.hom_ofHom]
-  exact (LinearMap.mul'_apply (R := R) (a := (1 : R)) (b := (1 : R))).trans (mul_one 1)
-
 /-- A monoidal natural endomorphism of the identity has multiplicative scalars: it acts on the
 summand `δ_g ⊗ δ_h` of degree `g * h` both by its scalar on `δ_{g * h}` and, by monoidality, by
 the product of its scalars on `δ_g` and `δ_h`. -/
@@ -256,20 +210,25 @@ private theorem deltaScalar_mul (τ : 𝟭 (VecTwisted R G c) ⟶ 𝟭 (VecTwist
   have hτ : τ.app (delta g ⊗ delta h) =
       (τ.app (delta g) ⊗ₘ τ.app (delta h) : delta (c := c) g ⊗ delta h ⟶ delta g ⊗ delta h) := by
     simpa using (NatTrans.IsMonoidal.tensor (τ := τ) (delta g) (delta h))
-  have h₁ := app_hom_apply τ (delta g ⊗ delta h) (g * h) (tensorDeltaOne g h)
-  have h₂ := congr(($(ι_tensorHom_hom (τ.app (delta g)) (τ.app (delta h)) (Additive.ofMul g)
-    (Additive.ofMul h) (Additive.ofMul (g * h)) rfl)).hom
-      ((deltaObjIso (c := c) g (Additive.ofMul g) rfl).inv.hom 1 ⊗ₜ
-        (deltaObjIso (c := c) h (Additive.ofMul h) rfl).inv.hom 1))
-  rw [hτ] at h₁
-  simp only [Functor.id_obj, ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_tensorHom]
-    at h₂
-  -- Both sides of `h₂` are multiples of `tensorDeltaOne g h`, on which the functional is `1`.
-  rw [TensorProduct.map_tmul, tensorDeltaOne_def, h₁, app_delta_apply, app_delta_apply,
-    TensorProduct.smul_tmul_smul, map_smul, tensorDeltaOne_def] at h₂
-  have := congr((tensorDeltaFunctional (c := c) g h).hom $h₂)
-  rw [map_smul, map_smul, tensorDeltaFunctional_tensorDeltaOne] at this
-  simpa using this
+  have hn := τ.naturality (deltaTensorIso g h).hom
+  rw [Functor.id_map, hτ] at hn
+  have hi := congr(GradedObject.Monoidal.ιTensorObj (delta (c := c) g).obj
+    (delta (c := c) h).obj (Additive.ofMul g) (Additive.ofMul h)
+    (Additive.ofMul g + Additive.ofMul h) rfl ≫
+      ($hn).hom (Additive.ofMul g + Additive.ofMul h))
+  simp only [ObjectProperty.FullSubcategory.comp_hom, TwistedGradedObject.comp_apply,
+    ι_deltaTensorIso_hom_hom_assoc, ι_tensorHom_hom_assoc, ι_deltaTensorIso_hom_hom] at hi
+  -- Evaluate naturality on the tensor of the two generators in the product degree.
+  have he := congr((deltaObjIso (c := c) (g * h) _ rfl).hom.hom
+    (($hi).hom ((deltaObjIso (c := c) g _ rfl).inv.hom 1 ⊗ₜ
+      (deltaObjIso (c := c) h _ rfl).inv.hom 1)))
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_tensorHom] at he
+  rw [TensorProduct.map_tmul, TensorProduct.map_tmul, TensorProduct.map_tmul,
+    app_delta_apply, app_delta_apply] at he
+  rw [deltaScalar_eq τ (g * h)]
+  simp only [ModuleCat.hom_hom_leftUnitor, LinearEquiv.coe_toLinearMap] at he
+  rw [TensorProduct.lid_tmul, TensorProduct.lid_tmul] at he
+  simpa using he
 
 /-- The scalars of a monoidal natural automorphism of the identity on the objects `δ_g`, as a
 character. -/

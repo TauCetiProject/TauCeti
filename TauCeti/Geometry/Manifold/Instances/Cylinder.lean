@@ -59,7 +59,9 @@ charts of the sphere directly.
 
 ## Main results
 
-* `TauCeti.contMDiff_exp_smul_coe_sphere`: polar coordinates `(u, t) ↦ exp t • u` are smooth.
+* `TauCeti.contMDiff_smul_coe_sphere`: the map `(u, t) ↦ f(t) u` is `C^m` for a `C^m` function
+  `f`; in particular polar coordinates `(u, t) ↦ exp t • u` are smooth
+  (`TauCeti.contMDiff_exp_smul_coe_sphere`).
 * `TauCeti.coe_sphereProdRealDiffeomorphSphereWithoutPoles_neg`: negating both cylinder
   coordinates gives the antipode on the punctured sphere.
 * `TauCeti.isLocalDiffeomorph_polar`: exponential polar coordinates are a local diffeomorphism of
@@ -131,11 +133,17 @@ end SmoothAction
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] {n : ℕ}
   [Fact (finrank ℝ V = n + 1)]
 
+/-- For a `C^m` function `f`, the map `(u, t) ↦ f(t) u` from `Sⁿ × ℝ` to `V` is `C^m`. -/
+theorem contMDiff_smul_coe_sphere {m : ℕ∞ω} {f : ℝ → ℝ} (hf : ContDiff ℝ m f) :
+    ContMDiff ((𝓡 n).prod 𝓘(ℝ)) 𝓘(ℝ, V) m
+      (fun p : sphere (0 : V) 1 × ℝ ↦ f p.2 • (p.1 : V)) :=
+  (hf.contMDiff.comp contMDiff_snd).smul (contMDiff_coe_sphere.comp contMDiff_fst)
+
 /-- Polar coordinates `(u, t) ↦ exp t • u`, read in `V`, are smooth. -/
 theorem contMDiff_exp_smul_coe_sphere {m : ℕ∞ω} :
     ContMDiff ((𝓡 n).prod 𝓘(ℝ)) 𝓘(ℝ, V) m
       (fun p : sphere (0 : V) 1 × ℝ ↦ Real.exp p.2 • (p.1 : V)) :=
-  (Real.contDiff_exp.contMDiff.comp contMDiff_snd).smul (contMDiff_coe_sphere.comp contMDiff_fst)
+  contMDiff_smul_coe_sphere Real.contDiff_exp
 
 /-- **Polar coordinates** on the punctured space: the diffeomorphism `(u, t) ↦ exp t • u` from the
 cylinder `Sⁿ × ℝ` onto `V ∖ {0}`, with inverse `v ↦ (v / ‖v‖, log ‖v‖)`. -/

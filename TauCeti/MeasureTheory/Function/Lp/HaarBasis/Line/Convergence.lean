@@ -58,9 +58,8 @@ theorem CubeBound.norm_sum_smul_gridHaarProjection_le
     intro f
     have he : (∑ i ∈ s, ε i • gridHaarProjection 𝕜 E p b i f) =ᵐ[volume]
         fun x ↦ ∑ i ∈ s, ε i • gridPiece b i f x := by
-      simpa only [Finset.sum_fn, Pi.smul_apply] using (Lp.coeFn_finsetSum s _).trans
-        (eventuallyEq_sum fun i _ ↦
-          (Lp.coeFn_smul (ε i) _).trans ((gridHaarProjection_ae_eq (𝕜 := 𝕜) b i f).const_smul _))
+      simpa only [gridHaarProjectionFamily_component] using
+        gridHaarProjectionFamily_sum_smul_component_ae_eq hb s f ε
     have h := hC.eLpNorm_sum_smul_gridPiece_le Fact.out hp b hb
       ((Lp.memLp f).locallyIntegrable Fact.out) s ε (fun i _ ↦ (hε i).le)
     rw [← eLpNorm_congr_ae he] at h

@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.Comparison
 public import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.Sphere
-public import TauCeti.AlgebraicTopology.Sphere.HomotopyGroup
 public import TauCeti.Topology.Homotopy.HomotopyGroup.Basic
 import TauCeti.Algebra.Group.ZMultiples
+import TauCeti.AlgebraicTopology.Sphere.HomotopyGroup
 
 /-!
 # The absolute Hurewicz theorem
@@ -36,7 +37,7 @@ suffices to compare them on that loop. On `πₘ(Sᵐ)` the cubical Hurewicz map
 loop generates `Hₘ(Sᵐ; ℤ) ≅ ℤ` (`TauCeti.isIso_hurewicz_sphereGenLoop`,
 `TauCeti.isIso_hurewicz_diskBoundaryGenLoop`). An additive map `ℤ → ℤ` whose image contains a
 generator is multiplication by a unit, so the two maps differ by a unit of `ℤ` on `πₘ(Sᵐ)`, and
-hence everywhere. The unit is `(-1)^(n(n+1)/2)` in degree `n + 1`
+hence everywhere. The unit is `(-1)^((n+1)(n+2)/2)` in degree `n + 1`
 (`HomotopyGroup.hurewicz_hom_one_eq_neg_one_pow_smul_cubicalHurewicz`).
 
 ## Main results

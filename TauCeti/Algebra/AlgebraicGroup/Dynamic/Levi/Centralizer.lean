@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Representability
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Basic
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
+import TauCeti.Algebra.Polynomial.Laurent.Detection
 
 /-!
 # Dynamic Levi subgroups are cocharacter centralizers
@@ -20,7 +21,8 @@ The equality retains the full closed subgroup scheme structure, including infini
 The comparison uses all commutative value algebras, including nonreduced ones, and requires
 neither an injective cocharacter nor smoothness or finite type. Centralizer calculations can
 therefore be used for the represented dynamic Levi without comparing their defining equations
-again.
+again. For points with values in a domain it is enough to commute with the values of the cocharacter
+at infinitely many units (`BialgHom.mem_levi_of_infinite_commute_pointsHom`).
 
 The Laurent and group-algebra presentations of the multiplicative group are identified by
 Mathlib's `AddMonoidAlgebra.toMultiplicativeBialgEquiv`. The two central inputs are the
@@ -82,6 +84,24 @@ theorem centralizerHopfIdeal_toMultiplicative_comp_le_ker_iff
       simp [mapDomain_apply]
     rw [hvalue]
     exact commute_pointsHom_of_mem_levi l (levi_le_comap φ hg) _
+
+/-- A point with values in a domain `A` lies in the dynamic Levi of a cocharacter as soon as it
+commutes with the values of the cocharacter at infinitely many units of `A`. -/
+theorem mem_levi_of_infinite_commute_pointsHom [IsDomain A]
+    (l : H →ₐc[R] LaurentPolynomial R) {g : WithConv (H →ₐ[R] A)}
+    (h : {t : Aˣ | Commute g (pointsHom A l t)}.Infinite) : g ∈ levi A l := by
+  refine mem_levi_iff.mpr (WithConv.ext (AlgHom.ext fun a ↦ ?_))
+  -- Both sides are Laurent polynomials over `A`; compare their values at the given units.
+  refine RingHom.laurent_eval₂_family_injective (RingHom.id A) Function.injective_id
+    (Subtype.val : {t : Aˣ | Commute g (pointsHom A l t)} → Aˣ) (by rwa [Subtype.range_coe])
+    (funext fun ⟨t, ht⟩ ↦ ?_)
+  let ψ : LaurentPolynomial A →ₐ[R] A := (laurentEval (R := A) t).restrictScalars R
+  have hc : AlgHom.mapValue (H := H) ψ (conjugate A l g) = g := by
+    rw [l.mapValue_laurentEval_conjugate t g, ht.symm.eq, mul_inv_cancel_right]
+  have ha : laurentEval (R := A) t ((conjugate A l g).ofConv a) = g.ofConv a := by
+    simpa [AlgHom.mapValue_apply, ψ] using DFunLike.congr_fun (congrArg WithConv.ofConv hc) a
+  rw [laurentEval_eq_eval₂] at ha
+  simpa [constPoint_apply] using ha
 
 /-- **Dynamic Levi subgroups are scheme-theoretic centralizers.** The intersection of the
 opposite dynamic parabolics is cut out by the centralizer ideal of the cocharacter.

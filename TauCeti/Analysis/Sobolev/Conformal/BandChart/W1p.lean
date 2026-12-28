@@ -204,6 +204,14 @@ theorem coeFn_areaLpEquiv (hρ : IsWeight U ρ) (hp : p ≠ ∞)
       fun z ↦ (Φ.areaScale p ρ (Φ.bandCoord z))⁻¹ • h (Φ.bandCoord z) :=
   IsLpScale.coeFn_lpEquiv _ h
 
+include Φ in
+/-- `Lᵖ(U, ρ ds dt)` with values in a nontrivial space is nontrivial on a domain with a conformal
+band chart, for `1 ≤ p < ∞`: it is isometric to `Lᵖ` of the strip. -/
+theorem nontrivial_Lp_areaMeasure [Nontrivial W] (hρ : IsWeight U ρ) (hp : p ≠ ∞) :
+    Nontrivial (Lp W p (areaMeasure U ρ)) :=
+  have := StripSobolev.nontrivial_Lp_stripMeasure (E := W) hp
+  (Φ.areaLpEquiv (W := W) hρ hp).injective.nontrivial
+
 end Lp
 
 /-! ### The jet coefficient of the transfer on `W^{1,p}` -/

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 /-!
 # Diagonal matrices in the special linear group
@@ -24,6 +25,8 @@ endomorphism of `SL₂`.
 
 * `Matrix.SpecialLinearGroup.diag2nUnit`: the two-coordinate diagonal matrix attached to a unit.
 * `Matrix.SpecialLinearGroup.diagonalTorus`: the diagonal torus of `SL_n`.
+* `Matrix.SpecialLinearGroup.mem_diagonalTorus_two_iff`: a matrix of `SL₂` is diagonal exactly when
+  its off-diagonal entries vanish.
 * `Matrix.SpecialLinearGroup.apply_self_ne_zero_of_mem_diagonalTorus`: the diagonal entries of an
   element of the diagonal torus are nonzero.
 * `Matrix.SpecialLinearGroup.DiagonalTorusSeparatesCoordinates`: coordinate separation by the torus.
@@ -39,8 +42,12 @@ endomorphism of `SL₂`.
 * `Matrix.GeneralLinearGroup.exists_toGL_mul_eq`: every invertible matrix is a determinant-one
   matrix times a diagonal matrix.
 * `Matrix.GeneralLinearGroup.slFactor`: in rank two, the explicit determinant-one factor `g` of
-  `γ = g diag(1, det γ)` (`Matrix.GeneralLinearGroup.toGL_slFactor_mul_diagGL`).
-* `Matrix.SpecialLinearGroup.diag2nUnit_mul`: multiplicativity in the defining unit.
+  `γ = g diag(1, det γ)` (`Matrix.GeneralLinearGroup.toGL_slFactor_mul_diagGL`, and as a matrix
+  identity `Matrix.GeneralLinearGroup.coe_eq_slFactor_mul_diagonal`).
+* `Matrix.SpecialLinearGroup.diag2nUnit_mul`, `Matrix.SpecialLinearGroup.diag2nUnit_pow`:
+  multiplicativity in the defining unit, and compatibility with powers.
+* `Matrix.SpecialLinearGroup.diag2nUnit_mem_center_iff`: in rank two, `diag(a, a⁻¹)` is central
+  exactly when `a ^ 2 = 1`.
 * `Matrix.SpecialLinearGroup.map_diag2nUnit`: naturality under a ring homomorphism.
 * `TauCeti.diagInvGL`: the homomorphism `μ ↦ diag(μ, μ⁻¹)` from `Rˣ` to `GL₂(R)`, the image of
   `Matrix.SpecialLinearGroup.diag2nUnit` (`Matrix.SpecialLinearGroup.toGL_diag2nUnit_zero_one`).
@@ -127,6 +134,16 @@ theorem _root_.Matrix.SpecialLinearGroup.diag2nUnit_mul {R : Type u} [CommRing R
   congr 1
   funext r
   split_ifs <;> simp [mul_comm]
+
+/-- A power of a two-coordinate unit diagonal matrix is the one attached to that power of its
+defining unit. -/
+@[simp]
+theorem _root_.Matrix.SpecialLinearGroup.diag2nUnit_pow {R : Type u} [CommRing R]
+    {m : Type v} [Fintype m] [DecidableEq m] {i j : m} (hij : i ≠ j) (a : Rˣ) (n : ℕ) :
+    Matrix.SpecialLinearGroup.diag2nUnit hij a ^ n =
+      Matrix.SpecialLinearGroup.diag2nUnit hij (a ^ n) :=
+  (map_pow (MonoidHom.mk' (Matrix.SpecialLinearGroup.diag2nUnit hij)
+    (Matrix.SpecialLinearGroup.diag2nUnit_mul hij)) a n).symm
 
 /-- Mapping the coefficients of a unit diagonal matrix maps its defining unit. -/
 @[simp]
@@ -310,6 +327,16 @@ theorem _root_.Matrix.GeneralLinearGroup.toGL_slFactor_mul_diagGL (γ : GL (Fin 
       γ := by
   rw [Matrix.GeneralLinearGroup.toGL_slFactor, inv_mul_cancel_right]
 
+/-- An invertible `2 × 2` matrix `γ` is, as a matrix, its special linear factor times
+`diag(1, det γ)`: the matrix form of `Matrix.GeneralLinearGroup.toGL_slFactor_mul_diagGL`. -/
+theorem _root_.Matrix.GeneralLinearGroup.coe_eq_slFactor_mul_diagonal (γ : GL (Fin 2) R) :
+    (γ : Matrix (Fin 2) (Fin 2) R) =
+      (γ.slFactor : Matrix (Fin 2) (Fin 2) R) *
+        Matrix.diagonal ![1, (Matrix.GeneralLinearGroup.det γ : R)] := by
+  conv_lhs => rw [← Matrix.GeneralLinearGroup.toGL_slFactor_mul_diagGL γ]
+  rw [Units.val_mul, diagGL_coe_fin_two, Units.val_one,
+    Matrix.SpecialLinearGroup.coe_GL_coe_matrix]
+
 /-- An invertible `2 × 2` matrix of determinant one is its own special linear factor. -/
 theorem _root_.Matrix.GeneralLinearGroup.toGL_slFactor_of_det_eq_one {γ : GL (Fin 2) R}
     (hγ : Matrix.GeneralLinearGroup.det γ = 1) :
@@ -371,6 +398,12 @@ theorem mem_diagonalTorus_iff {g : SpecialLinearGroup (Fin n) R} :
     g ∈ diagonalTorus R n ↔ (g : Matrix (Fin n) (Fin n) R).IsDiag := by
   rw [mem_diagonalTorus_iff_toGL_mem, TauCeti.mem_diagonalTorus_iff, coe_GL_coe_matrix]
 
+/-- A matrix of `SL₂` over a commutative ring is diagonal exactly when its two off-diagonal entries
+vanish. -/
+theorem mem_diagonalTorus_two_iff {g : SpecialLinearGroup (Fin 2) R} :
+    g ∈ diagonalTorus R 2 ↔ g 0 1 = 0 ∧ g 1 0 = 0 :=
+  mem_diagonalTorus_iff.trans isDiag_fin_two_iff
+
 /-- A diagonal entry of an element of the diagonal torus of `SL_n(R)` is nonzero. -/
 theorem apply_self_ne_zero_of_mem_diagonalTorus [Nontrivial R] {g : SpecialLinearGroup (Fin n) R}
     (hg : g ∈ diagonalTorus R n) (i : Fin n) : (g : Matrix (Fin n) (Fin n) R) i i ≠ 0 := by
@@ -420,21 +453,28 @@ theorem diagonalTorusSeparatesCoordinates_two_iff :
   have h01 : t 0 * t 1 = 1 := Units.ext (by simpa [Fin.prod_univ_two] using htprod)
   exact ⟨t 0, fun hsq ↦ htne (mul_left_cancel ((sq (t 0)).symm.trans (hsq.trans h01.symm)))⟩
 
+/-- In rank two, the matrix `diag(a, a⁻¹)` is central exactly when `a ^ 2 = 1`. -/
+theorem diag2nUnit_mem_center_iff (h : (0 : Fin 2) ≠ 1) {a : Rˣ} :
+    diag2nUnit h a ∈ Subgroup.center (SpecialLinearGroup (Fin 2) R) ↔ a ^ 2 = 1 := by
+  rw [mem_center_iff, sq, mul_eq_one_iff_eq_inv]
+  refine ⟨fun ⟨r, _, hr⟩ ↦ ?_, fun ha ↦ ⟨a, ?_, ?_⟩⟩
+  · have h0 : r = a := by simpa [diag2nUnit_coe] using congrFun (congrFun hr 0) 0
+    have h1 : r = (a⁻¹ : Rˣ) := by simpa [diag2nUnit_coe] using congrFun (congrFun hr 1) 1
+    exact Units.ext (h0.symm.trans h1)
+  · simpa [sq, ← ha] using a.mul_inv
+  · ext i j
+    fin_cases i <;> fin_cases j <;> simp [diag2nUnit_coe, ← ha]
+
 /-- **In rank two the diagonal torus is the centre exactly when every unit has square one.** A
 determinant-one diagonal matrix is `diag(a, a⁻¹)`, which is scalar exactly when `a ^ 2 = 1`. Over
 `𝔽₂` and `𝔽₃` every unit has square one, so there the diagonal torus of `SL₂` is the centre. -/
 theorem diagonalTorus_two_eq_center_iff :
     diagonalTorus R 2 = Subgroup.center (SpecialLinearGroup (Fin 2) R) ↔ ∀ a : Rˣ, a ^ 2 = 1 := by
   refine ⟨fun h a ↦ ?_, fun h ↦ le_antisymm (fun g hg ↦ ?_) center_le_diagonalTorus⟩
-  · -- The matrix `diag(a, a⁻¹)` is central, hence scalar.
-    have hmem : diag2nUnit (show (0 : Fin 2) ≠ 1 by decide) a ∈ diagonalTorus R 2 := by
+  · have hmem : diag2nUnit (show (0 : Fin 2) ≠ 1 by decide) a ∈ diagonalTorus R 2 := by
       rw [mem_diagonalTorus_iff, diag2nUnit_coe]
       exact Matrix.isDiag_diagonal _
-    obtain ⟨r, -, hr⟩ := mem_center_iff.mp (h ▸ hmem)
-    have h0 : r = a := by simpa [diag2nUnit_coe] using congrFun (congrFun hr 0) 0
-    have h1 : r = (a⁻¹ : Rˣ) := by simpa [diag2nUnit_coe] using congrFun (congrFun hr 1) 1
-    rw [sq, mul_eq_one_iff_eq_inv]
-    exact Units.ext (h0.symm.trans h1)
+    exact (diag2nUnit_mem_center_iff _).1 (h ▸ hmem)
   · -- A determinant-one diagonal matrix is `diag(a, a⁻¹)`, which is scalar when `a ^ 2 = 1`.
     have hdiag := mem_diagonalTorus_iff.mp hg
     have hdet := g.det_coe

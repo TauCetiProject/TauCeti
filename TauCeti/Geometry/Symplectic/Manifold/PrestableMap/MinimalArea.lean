@@ -8,9 +8,12 @@ module
 public import TauCeti.AlgebraicGeometry.Curves.NodalGluing.Irreducible
 public import TauCeti.Analysis.Complex.RiemannSurface.MappingDegree
 public import TauCeti.Geometry.Manifold.Complex.Analytic
+public import TauCeti.Geometry.Manifold.Instances.OnePoint.SimpleSphere
 public import TauCeti.Geometry.Symplectic.Manifold.Energy.Sphere
 public import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic
 public import TauCeti.Geometry.Symplectic.Manifold.PrestableMap.Area
+import Mathlib.Analysis.Complex.Polynomial.Basic
+import TauCeti.Geometry.Symplectic.JHolomorphic.CurveQuotient.Sphere
 
 /-!
 # Genus-zero pseudoholomorphic maps of minimal area
@@ -41,7 +44,10 @@ involve analysis: they describe the possible limits.
   unless `f` is constant. So if `v` is a nonconstant pseudoholomorphic sphere and `v ∘ f` has area
   less than `2 a`, then `f` has degree one: it is a Möbius transformation
   (`TauCeti.exists_eq_smul_of_sphereIntegral_comp_lt`). A sphere of area less than `2 a` is not a
-  multiple cover.
+  multiple cover: since every nonconstant sphere factors through a simple one by a holomorphic map
+  of the Riemann sphere, a nonconstant sphere of area less than `2 a` is simple
+  (`TauCeti.SmoothTwoForm.isSimpleSphere_of_sphereIntegral_lt`), so the transversality theory
+  applies to the spheres of minimal area.
 * **Genus-zero maps.** Let `u : Σ i, C i → X` be a map from the normalization of a nodal curve whose
   components are Riemann spheres, through biholomorphisms `e i : ℂℙ¹ ≃ C i`, pseudoholomorphic on
   every component, such as a genus-zero prestable map. If its class is the class `v_*[S²]` of a
@@ -127,6 +133,34 @@ theorem exists_eq_smul_of_sphereIntegral_comp_lt (htame : σ.Tames J) (hσ : σ.
   by_contra hd1
   have hd2 : (2 : ℝ) ≤ RiemannSurface.degree f := by exact_mod_cast (show 2 ≤ _ by omega)
   nlinarith
+
+/-- **Pseudoholomorphic spheres of area less than twice the minimal area are simple.** Let `a`
+bound from below the areas of the nonconstant pseudoholomorphic spheres for an almost complex
+structure `J` tamed by a closed two-form `σ`, and let `u` be a nonconstant smooth
+pseudoholomorphic sphere of area less than `2 a`. Then `u` does not factor through a holomorphic
+map of the Riemann sphere to itself of degree greater than one. -/
+theorem SmoothTwoForm.isSimpleSphere_of_sphereIntegral_lt (htame : σ.Tames J) (hσ : σ.IsClosed)
+    (ha : ∀ (w : OnePoint ℂ → X) (hw : ContMDiff 𝓘(ℝ, ℂ) I ∞ w),
+      IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)) J w →
+        (¬ ∀ z z', w z = w z') →
+          a ≤ sphereIntegral σ.val (w OnePoint.infty)
+            (map ⟨w, hw.continuous⟩ rfl ⟦riemannSphereSquare⟧))
+    {u : OnePoint ℂ → X} (hu : ContMDiff 𝓘(ℝ, ℂ) I ∞ u)
+    (hhol : IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ))
+      J u)
+    (hne : ∃ z z', u z ≠ u z')
+    (hlt : sphereIntegral σ.val (u OnePoint.infty)
+      (map ⟨u, hu.continuous⟩ rfl ⟦riemannSphereSquare⟧) < 2 * a) :
+    IsSimpleSphere u := by
+  -- Factor `u = v ∘ φ` through a simple sphere `v`; then `φ` is a Möbius transformation.
+  obtain ⟨φ, v, rfl, hv, hvhol, hvs, -⟩ :=
+    exists_finiteHolomorphicMap_eq_comp_and_isSimpleSphere (hu.of_le (by simp)) hhol hne
+  obtain ⟨z, z', hz⟩ := hne
+  obtain ⟨g, hg⟩ := exists_eq_smul_of_sphereIntegral_comp_lt htame hσ ha hv hvhol φ.holomorphic
+    (fun h ↦ hz (h z z')) hlt
+  obtain ⟨h, hh⟩ := Matrix.GeneralLinearGroup.exists_psl_forall_smul_eq_smul g
+  rw [hg]
+  simpa only [Function.comp_def, hh] using hvs.comp_smul h
 
 end MultipleCover
 

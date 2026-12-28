@@ -169,8 +169,8 @@ theorem IsWeaklyMixing.ergodic_vadd (h : IsWeaklyMixing μ) {t : ℝ} (ht : t �
   refine .of_preimage_eq (measurePreserving_vadd t μ) fun B hB hinv ↦ ?_
   -- The deviation of the correlation of `B` with itself is continuous and has period `t`.
   set g : ℝ → ℝ := fun s ↦ |μ.real ((fun x ↦ s +ᵥ x) ⁻¹' B ∩ B) - μ.real B * μ.real B| with hg
-  have hcont : Continuous g := ((TauCeti.continuous_measureReal_preimage_vadd_inter μ hB hB
-    (measure_ne_top _ _) (measure_ne_top _ _)).sub continuous_const).abs
+  have hcont : Continuous g := ((TauCeti.uniformContinuous_measureReal_preimage_vadd_inter μ hB
+    (measure_ne_top _ _) B).continuous.sub continuous_const).abs
   have hper : Function.Periodic g t := fun s ↦ by
     have hpre : (fun x : X ↦ (s + t) +ᵥ x) ⁻¹' B = (fun x ↦ s +ᵥ x) ⁻¹' B := by
       ext x

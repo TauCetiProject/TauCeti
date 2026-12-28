@@ -9,6 +9,7 @@ public import Mathlib.Combinatorics.Enumerative.Partition.YoungDiagram
 public import TauCeti.Combinatorics.Enumerative.Partition.Basic
 public import TauCeti.Combinatorics.Young.Diagram
 import TauCeti.Algebra.Order.BigOperators.Antitone
+import TauCeti.Data.Multiset.Sort
 
 /-!
 # Partitions and Young diagrams
@@ -46,6 +47,11 @@ than of a number equal to it, whose parts for the diagram of a partition `p` are
 public section
 
 namespace YoungDiagram
+
+/-- The Young diagram of a partition of zero is empty. -/
+@[simp]
+theorem ofPartition_partition_zero (p : Nat.Partition 0) : ofPartition p = ⊥ :=
+  YoungDiagram.ext ((Finset.card_eq_zero.mp (card_ofPartition p)).trans cells_bot.symm)
 
 /-- The parts of the partition of a sized Young diagram are its row lengths. -/
 @[simp]
@@ -213,10 +219,7 @@ theorem sum_antidiagonal_card_filter_eq_one {n : ℕ} (Q : YoungDiagram → Prop
 single cell, and the other rows are empty. -/
 theorem rowLen_ofPartition_ones (n i : ℕ) :
     (ofPartition (TauCeti.Nat.Partition.ones n)).rowLen i = if i < n then 1 else 0 := by
-  have hsort : (Multiset.replicate n 1).sort (· ≥ ·) = List.replicate n 1 :=
-    List.eq_replicate_iff.mpr ⟨by simp, fun b hb =>
-      Multiset.eq_of_mem_replicate ((Multiset.mem_sort (· ≥ ·)).mp hb)⟩
-  rw [rowLen_ofPartition, TauCeti.Nat.Partition.ones_parts, hsort]
+  rw [rowLen_ofPartition, TauCeti.Nat.Partition.ones_parts, Multiset.sort_replicate]
   split_ifs with hi
   · exact List.getD_replicate (x := 1) hi
   · exact List.getD_eq_default _ _ (by simpa using hi)

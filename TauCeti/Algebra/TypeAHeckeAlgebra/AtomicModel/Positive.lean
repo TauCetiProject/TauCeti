@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Order.Ring.Star
 public import TauCeti.Algebra.TypeAHeckeAlgebra.AtomicModel.Basic
 public import TauCeti.Algebra.TypeAHeckeAlgebra.OcneanuTrace.Geometric
-public import TauCeti.Algebra.TypeAHeckeAlgebra.Star
+public import TauCeti.Algebra.TypeAHeckeAlgebra.Star.Basic
 import TauCeti.Algebra.Order.Star.Basic
 import TauCeti.Algebra.Star.SelfAdjoint
 import TauCeti.LinearAlgebra.Finsupp.LSum
@@ -18,7 +18,7 @@ import TauCeti.LinearAlgebra.Finsupp.LSum
 
 Let `R` be a commutative star ring and `q : Rˣ` a self-adjoint parameter, so that the type-A
 Hecke algebras carry the real-parameter involution fixing every generator `T i`
-(`TauCeti.Algebra.TypeAHeckeAlgebra.Star`). Let `ι` be a linearly ordered alphabet of positive
+(`TauCeti.Algebra.TypeAHeckeAlgebra.Star.Basic`). Let `ι` be a linearly ordered alphabet of positive
 and negative letters, finite for the traces, with weights `p : ι → R`. The atomic trace
 `TauCeti.TypeAHeckeAlgebra.atomicTrace pos q p n` is `x ↦ tr (ρ(x) * D)`, where `ρ` is the signed
 checked representation on the word space and `D` is the diagonal product density of the weights.

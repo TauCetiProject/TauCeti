@@ -62,10 +62,11 @@ theorem inner_conormalShearVector (A : Matrix ι ι ℝ) (ν x : EuclideanSpace 
     RCLike.conj_to_real, real_inner_comm, inner_toEuclideanCLM, matrixBilinearForm_apply,
     matrixBilinearForm_apply]
 
-/-- For `ν ≠ 0` and `νᵀ A ν ≠ 0`, the conormal shear vector is orthogonal to `ν`. -/
+/-- For `νᵀ A ν ≠ 0`, the conormal shear vector is orthogonal to `ν`. -/
 theorem inner_conormalShearVector_right_eq_zero {A : Matrix ι ι ℝ} {ν : EuclideanSpace ℝ ι}
-    (hν : ν ≠ 0) (hq : matrixBilinearForm A ν ν ≠ 0) :
+    (hq : matrixBilinearForm A ν ν ≠ 0) :
     ⟪ν, conormalShearVector A ν⟫_ℝ = 0 := by
+  have hν : ν ≠ 0 := by rintro rfl; simp at hq
   rw [real_inner_comm, inner_conormalShearVector, real_inner_self_eq_norm_sq,
     inv_mul_cancel₀ hq, inv_mul_cancel₀ (by positivity), sub_self]
 
@@ -99,7 +100,7 @@ theorem norm_mul_norm_conormalShearVector_le {A : Matrix ι ι ℝ} {ν : Euclid
   have hq0 := matrixBilinearForm_self_pos hlam hν hA
   -- `‖s‖² β(ν, ν) = β(s, ν)`, since `s ⊥ ν`.
   have hss : ‖s‖ ^ 2 * matrixBilinearForm A ν ν = matrixBilinearForm A s ν := by
-    have hsν : ⟪ν, s⟫_ℝ = 0 := inner_conormalShearVector_right_eq_zero hν hq0.ne'
+    have hsν : ⟪ν, s⟫_ℝ = 0 := inner_conormalShearVector_right_eq_zero hq0.ne'
     rw [← real_inner_self_eq_norm_sq]
     conv_lhs => rw [inner_conormalShearVector]
     rw [hsν, mul_zero, sub_zero]
@@ -163,15 +164,16 @@ theorem norm_transvectionL_neg_conormalShearVector_left_le {A : Matrix ι ι ℝ
 and `M x = x - ⟪s, x⟫ ν`, `s` the conormal shear vector, the form `(ξ, η) ↦ ⟪M ξ, A M η⟫` is
 invariant under the reflection `R` in `ν⊥`. -/
 theorem matrixBilinearForm_transvectionL_conormalShearVector_reflection {A : Matrix ι ι ℝ}
-    {ν : EuclideanSpace ℝ ι} (hν : ν ≠ 0) (hq : matrixBilinearForm A ν ν ≠ 0)
+    {ν : EuclideanSpace ℝ ι} (hq : matrixBilinearForm A ν ν ≠ 0)
     (hAs : ∀ η ξ : EuclideanSpace ℝ ι, matrixBilinearForm A η ξ = matrixBilinearForm A ξ η)
     (ξ η : EuclideanSpace ℝ ι) :
     matrixBilinearForm A (transvectionL (conormalShearVector A ν) (-ν) ((ℝ ∙ ν)ᗮ.reflection ξ))
         (transvectionL (conormalShearVector A ν) (-ν) ((ℝ ∙ ν)ᗮ.reflection η)) =
       matrixBilinearForm A (transvectionL (conormalShearVector A ν) (-ν) ξ)
         (transvectionL (conormalShearVector A ν) (-ν) η) := by
+  have hν : ν ≠ 0 := by rintro rfl; simp at hq
   have hsν : ⟪conormalShearVector A ν, ν⟫_ℝ = 0 := by
-    rw [real_inner_comm]; exact inner_conormalShearVector_right_eq_zero hν hq
+    rw [real_inner_comm]; exact inner_conormalShearVector_right_eq_zero hq
   have : ‖ν‖ ^ 2 ≠ 0 := by positivity
   have hM : ∀ x, transvectionL (conormalShearVector A ν) (-ν) x =
       x - ⟪conormalShearVector A ν, x⟫_ℝ • ν := fun x => by

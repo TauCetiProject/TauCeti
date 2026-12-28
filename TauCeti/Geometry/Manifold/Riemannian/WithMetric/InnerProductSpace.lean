@@ -38,6 +38,17 @@ theorem riemannianIsometryVectorSpace_apply {n : ℕ∞ω} (hn : n ≤ ω)
     riemannianIsometryVectorSpace hn x = x.ofWithMetric :=
   riemannianIsometryOfInner_apply _ _ _
 
+/-- The standard metric copy of a finite-dimensional inner product space is complete. -/
+theorem completeSpace_riemannianMetricVectorSpace_ofLE {n : ℕ∞ω} (hn : n ≤ ω) :
+    letI : EMetricSpace (WithMetric ((riemannianMetricVectorSpace E).ofLE hn)) :=
+      .ofRiemannianMetric 𝓘(ℝ, E) _
+    CompleteSpace (WithMetric ((riemannianMetricVectorSpace E).ofLE hn)) := by
+  let _ : EMetricSpace (WithMetric ((riemannianMetricVectorSpace E).ofLE hn)) :=
+    .ofRiemannianMetric 𝓘(ℝ, E) _
+  let e : WithMetric ((riemannianMetricVectorSpace E).ofLE hn) ≃ᵢ E :=
+    riemannianIsometryVectorSpace (E := E) hn
+  exact e.completeSpace_iff.2 inferInstance
+
 /-- The standard metric copy of a Euclidean space has its usual extended distance. -/
 @[simp]
 theorem riemannianEDist_vectorSpace_eq_edist {n : ℕ∞ω} (hn : n ≤ ω) (a b : E) :

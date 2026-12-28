@@ -7,6 +7,9 @@ module
 
 public import Mathlib.RepresentationTheory.FDRep
 public import TauCeti.RepresentationTheory.Intertwining
+public import TauCeti.RepresentationTheory.Irreducible.Absolute
+import TauCeti.RepresentationTheory.FDRep.Endomorphism
+import TauCeti.RepresentationTheory.Simple.Basic
 
 /-!
 # Comparing intertwiners when endomorphisms are scalar
@@ -23,7 +26,9 @@ from the version for a plain `Representation`, with no finiteness assumption,
 `Representation.exists_unit_smul_of_intertwines` in `TauCeti.RepresentationTheory.Intertwining`.
 
 For a simple object over an algebraically closed field, Mathlib's
-`CategoryTheory.endomorphism_simple_eq_smul_id` supplies the hypothesis.
+`CategoryTheory.endomorphism_simple_eq_smul_id` supplies the hypothesis. Over any field, a simple
+object satisfies it exactly when its representation is absolutely irreducible
+(`FDRep.isAbsolutelyIrreducible_iff`).
 
 ## References
 
@@ -70,5 +75,25 @@ theorem exists_unit_smul_of_intertwines (A : FDRep k G) [Nontrivial A]
     ∃ c : kˣ, ∀ x, a x = (c : k) • b x :=
   Representation.exists_unit_smul_of_intertwines (A.exists_eq_algebraMap_of_commute hScalar) a b
     ha hb
+
+/-- **A finite-dimensional representation is absolutely irreducible exactly when it is simple with
+only scalar endomorphisms.** The endomorphisms are the categorical ones, and the field is
+arbitrary. -/
+theorem isAbsolutelyIrreducible_iff (A : FDRep k G) :
+    Representation.IsAbsolutelyIrreducible A.ρ ↔
+      Simple A ∧ ∀ f : A ⟶ A, ∃ c : k, c • 𝟙 A = f := by
+  refine ⟨fun h ↦ ⟨(simple_iff_isIrreducible A).2 h.isIrreducible, fun f ↦ ?_⟩, fun ⟨_, h⟩ ↦
+    (isIrreducible_of_simple A).isAbsolutelyIrreducible_of_algebraMap_intertwiningMap_surjective
+      fun f ↦ ?_⟩
+  · let φ := A.endIntertwiningAlgEquiv (.of f)
+    obtain ⟨c, hc⟩ := Representation.exists_smul_eq_of_commute_of_span_range_eq_top
+      h.span_range_eq_top (f := φ.toLinearMap)
+      fun g ↦ LinearMap.ext fun x ↦ φ.isIntertwining _ _ g x
+    refine ⟨c, ?_⟩
+    ext x
+    exact (LinearMap.congr_fun hc x).trans (A.endIntertwiningAlgEquiv_apply (.of f) x)
+  · obtain ⟨c, hc⟩ := h (A.endIntertwiningAlgEquiv.symm f).asHom
+    refine ⟨c, Representation.IntertwiningMap.ext (LinearMap.ext fun x ↦ ?_)⟩
+    exact congr(($hc).hom.hom.hom x).trans (A.endIntertwiningAlgEquiv_symm_apply f x)
 
 end FDRep
