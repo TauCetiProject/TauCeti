@@ -415,7 +415,7 @@ private theorem ae_tendsto_iSup_eigenvalues_and_norm_sq_apply_zero_sampleCovaria
     (hindep.comp (fun _ ↦ f) fun _ ↦ hf)
     ((integral_comp_norm_map_toComplexStarAlgHom ν (· ^ 2)).trans hvar)
     (fun ij ↦ ((hx ij).isSubgaussianVector_id_iff.1
-      (isSubgaussianVector_iff_hasSubgaussianMGF_re_star_mul.2 hsub)).toComplexStarAlgHom)
+      (isSubgaussianVector_iff_hasSubgaussianMGF_re_star_mul.2 hsub)).toComplexStarAlgHom_comp)
     hy hp hℓ] with ω hω
   have hS (n : ℕ) := sampleCovariance_spikedCorner_toComplexStarAlgHom ℓ (fun ij ↦ x ij ω) (p n) n
   have hlam (n : ℕ) := iSup_eigenvalues_eq_of_eq_map (isHermitian_sampleCovariance _)

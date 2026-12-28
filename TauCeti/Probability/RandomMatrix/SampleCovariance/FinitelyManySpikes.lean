@@ -397,8 +397,7 @@ variable {𝕜 Ω : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜] [BorelSpace 𝕜
   {P : Measure Ω} {K : ℝ≥0} {x : ℕ × ℕ → Ω → 𝕜} {ν : Measure 𝕜}
 
 omit [MeasurableSpace 𝕜] [BorelSpace 𝕜] in
-/-- The canonical embedding into `ℂ` commutes with the formation of the spiked sample
-covariance. -/
+/-- The canonical embedding into `ℂ` commutes with forming the spiked sample covariance. -/
 private lemma sampleCovariance_spikedCorner_toComplexStarAlgHom (τ : ℕ → ℝ) (a : ℕ × ℕ → 𝕜)
     (p n : ℕ) : sampleCovariance (spikedCorner τ (fun ij ↦ toComplexStarAlgHom 𝕜 (a ij)) p n) =
       (sampleCovariance (spikedCorner τ a p n)).map (toComplexStarAlgHom 𝕜) := by
@@ -419,7 +418,8 @@ private lemma ae_isGoodArray_toComplexStarAlgHom (hx : ∀ ij, HasLaw (x ij) ν 
     (hindep.comp (fun _ ↦ _) fun _ ↦ hf)
     ((integral_comp_norm_map_toComplexStarAlgHom ν (· ^ 2)).trans hvar)
     (fun ij ↦ ((hx ij).isSubgaussianVector_id_iff.1
-      (isSubgaussianVector_iff_hasSubgaussianMGF_re_star_mul.2 hsub)).toComplexStarAlgHom) hy hp
+      (isSubgaussianVector_iff_hasSubgaussianMGF_re_star_mul.2 hsub)).toComplexStarAlgHom_comp)
+    hy hp
 
 /-- **The largest eigenvalues of a sample covariance with finitely many spikes** (Baik–Silverstein;
 Benaych-Georges–Nadakuditi). Let the entries of an array indexed by `ℕ × ℕ` be independent real or

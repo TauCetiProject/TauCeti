@@ -17,7 +17,7 @@ complex sub-Gaussian variables to complex ones.
 
 ## Main results
 
-* `TauCeti.IsSubgaussianVector.toComplexStarAlgHom`: the image of a sub-Gaussian variable is
+* `TauCeti.IsSubgaussianVector.toComplexStarAlgHom_comp`: the image of a sub-Gaussian variable is
   sub-Gaussian with the same proxy.
 -/
 
@@ -30,10 +30,10 @@ namespace TauCeti
 
 /-- The image in `ℂ` of a real or complex variable that is sub-Gaussian in every direction is
 sub-Gaussian in every direction, with the same proxy. -/
-theorem IsSubgaussianVector.toComplexStarAlgHom {𝕜 Ω : Type*} [RCLike 𝕜] [MeasurableSpace Ω]
+theorem IsSubgaussianVector.toComplexStarAlgHom_comp {𝕜 Ω : Type*} [RCLike 𝕜] [MeasurableSpace Ω]
     {P : Measure Ω} {K : ℝ≥0} {x : Ω → 𝕜} (hx : IsSubgaussianVector x K P) :
-    IsSubgaussianVector (fun ω ↦ TauCeti.toComplexStarAlgHom 𝕜 (x ω)) K P :=
-  hx.linearIsometry_comp ((TauCeti.toComplexStarAlgHom 𝕜).toAlgHom.toLinearMap.toLinearIsometry
+    IsSubgaussianVector (fun ω ↦ toComplexStarAlgHom 𝕜 (x ω)) K P :=
+  hx.linearIsometry_comp ((toComplexStarAlgHom 𝕜).toAlgHom.toLinearMap.toLinearIsometry
     (isometry_toComplexStarAlgHom 𝕜))
 
 end TauCeti
