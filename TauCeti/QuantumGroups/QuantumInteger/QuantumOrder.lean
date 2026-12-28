@@ -8,7 +8,9 @@ module
 public import TauCeti.QuantumGroups.QuantumInteger.Chebyshev
 public import Mathlib.Algebra.Ring.Periodic
 public import Mathlib.Data.ENat.Lattice
-import Mathlib.Data.Nat.Periodic
+public import TauCeti.NumberTheory.LucasSequence.Basic
+import TauCeti.NumberTheory.LucasSequence.Divisibility
+import TauCeti.NumberTheory.LucasSequence.Specializations
 import TauCeti.QuantumGroups.QuantumInteger.Exchange
 
 /-!
@@ -25,8 +27,9 @@ works over every commutative ring, including positive characteristic, and is pre
 injective ring homomorphisms.
 
 The vanishing indices are governed by the first one. If `[m] = 0`, then `[m + 1]² = 1` and
-`[n + m] = [m + 1] [n]` (`qInt_add_of_qInt_eq_zero`), so the vanishing indices are closed under
-greatest common divisors (`qInt_gcd_eq_zero`), and at finite quantum order they are exactly its
+`[n + m] = [m + 1] [n]` (`qInt_add_of_qInt_eq_zero`). The quantum integers are the Lucas sequence
+`Uₙ(δ, 1)` (`qInt_eq_lucasU`), whose strong divisibility shows that the vanishing indices are closed
+under greatest common divisors (`qInt_gcd_eq_zero`), and at finite quantum order they are exactly its
 multiples (`qInt_eq_zero_iff_of_quantumOrder_eq`). At an index coprime to a vanishing index the
 quantum integer is a unit (`isUnit_qInt_of_coprime`).
 -/
@@ -57,35 +60,26 @@ theorem periodic_qInt_sq_of_qInt_eq_zero {δ : R} {m : ℕ} (h : qInt R δ m = 0
     Function.Periodic (fun n ↦ qInt R δ n ^ 2) m := fun n ↦ by
   simp only [qInt_add_of_qInt_eq_zero h, mul_pow, qInt_add_one_sq_of_qInt_eq_zero h, one_mul]
 
+/-- The quantum integers at `δ` are the Lucas sequence `Uₙ(δ, 1)`. -/
+theorem qInt_eq_lucasU (δ : R) (n : ℕ) : qInt R δ n = lucasU δ 1 n := by
+  cases n with
+  | zero => simp
+  | succ n => rw [qInt_def, lucasU_one_right_succ_eq_chebyshev_S_eval, Nat.cast_add_one,
+      add_sub_cancel_right]
+
 /-- The vanishing indices of the quantum integers are closed under greatest common divisors. -/
 theorem qInt_gcd_eq_zero {δ : R} {m n : ℕ} (hm : qInt R δ m = 0) (hn : qInt R δ n = 0) :
     qInt R δ (m.gcd n) = 0 := by
-  induction m, n using Nat.gcd.induction with
-  | H0 n => simpa using hn
-  | H1 m n _ ih =>
-    rw [Nat.gcd_rec]
-    refine ih ?_ hm
-    -- With `N = m (n / m)` also `[N] = 0`, so `[n] = [n % m + N] = [N + 1] [n % m]`, where
-    -- `[N + 1]² = 1`.
-    have hN : qInt R δ (m * (n / m)) = 0 :=
-      zero_dvd_iff.1 (hm ▸ qInt_dvd_qInt δ (dvd_mul_right m _))
-    rw [← Nat.mod_add_div n m, qInt_add_of_qInt_eq_zero hN] at hn
-    exact (IsUnit.of_pow_eq_one (qInt_add_one_sq_of_qInt_eq_zero hN)
-      two_ne_zero).mul_right_eq_zero.1 hn
+  rw [qInt_eq_lucasU] at hm hn ⊢
+  rw [← Ideal.span_singleton_eq_bot,
+    ← span_pair_lucasU (isCoprime_one_right : IsCoprime δ 1), hm, hn]
+  simp
 
 /-- If `[n] = 0` and `k` is coprime to `n`, then `[k]` is a unit. -/
 theorem isUnit_qInt_of_coprime {δ : R} {k n : ℕ} (hkn : k.Coprime n) (hn : qInt R δ n = 0) :
     IsUnit (qInt R δ k) := by
-  rcases lt_trichotomy n 1 with h | rfl | h
-  · obtain rfl : n = 0 := by omega
-    simp [(Nat.coprime_zero_right k).1 hkn]
-  · have := subsingleton_of_zero_eq_one (M₀ := R) (by simpa [eq_comm] using hn)
-    exact isUnit_of_subsingleton _
-  · obtain ⟨j, hj⟩ := Nat.exists_mul_mod_eq_one_of_coprime hkn h
-    have hsq := (periodic_qInt_sq_of_qInt_eq_zero hn).map_mod_nat (k * j)
-    simp only [hj, qInt_one, one_pow] at hsq
-    exact isUnit_of_dvd_unit (qInt_dvd_qInt δ (dvd_mul_right k j))
-      ((isUnit_pow_iff two_ne_zero).1 (hsq ▸ isUnit_one))
+  rw [qInt_eq_lucasU] at hn ⊢
+  exact isCoprime_zero_right.1 (hn ▸ isCoprime_lucasU_of_coprime isCoprime_one_right hkn)
 
 /-- If `[n] = 0` at `δ` and `k` is coprime to `n`, then `[n] = 0` at `Cₖ(δ)`, for the Chebyshev
 polynomial `Cₖ` with `Cₖ(q + q⁻¹) = qᵏ + q⁻ᵏ`. -/

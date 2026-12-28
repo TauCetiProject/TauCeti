@@ -347,7 +347,7 @@ private theorem orbitSum_add_left (hA : A.det = 1) (hv : (Matrix.of ![A *ᵥ v, 
   have h₃ : ∑ j ∈ Finset.range n, orbitSymbol A v a (a' + a) j (j + b) = orbitSum A v n a' b := by
     rw [← Finset.sum_range_add_of_periodic h₂ a, orbitSum]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    simpa [add_right_comm] using orbitSymbol_add (v := v) hA a 0 a' j (j + b)
+    simpa only [zero_add, add_right_comm j b a] using orbitSymbol_add (v := v) hA a 0 a' j (j + b)
   simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib, Finset.sum_const_zero,
     Finset.sum_range_add_of_periodic h₁, h₃] at hs
   rw [orbitSum, orbitSum, ← sub_eq_zero, ← neg_eq_zero, ← hs]
@@ -373,9 +373,15 @@ private theorem orbitSum_comm (hA : A.det = 1) {n : ℕ} (hn : qInt F A.trace n 
     ← Finset.sum_range_reflect fun j ↦ orbitSymbol A v 0 b (j + 1) (j + 1 + a)]
   refine Finset.sum_congr rfl fun j hj ↦ ?_
   have hjn := Finset.mem_range.1 hj
-  -- Translate by `i = n - 1 - j + 1`, so that `i + j = n`, and exchange the two pairs of points.
-  rw [← orbitSymbol_swap_pairs, ← orbitSymbol_add_right hA hn, ← orbitSymbol_add hA j 0 b]
-  congr 1 <;> omega
+  -- Exchange the two pairs of points, and translate by `j`, where `n - 1 - j + 1 + j = n`.
+  calc orbitSymbol A v 0 a j (j + b)
+      = orbitSymbol A v j (j + b) 0 a := orbitSymbol_swap_pairs j (j + b) 0 a
+    _ = orbitSymbol A v j (j + b) (0 + n) (a + n) :=
+        (orbitSymbol_add_right hA hn j (j + b) 0 a).symm
+    _ = orbitSymbol A v (0 + j) (b + j) (n - 1 - j + 1 + j) (n - 1 - j + 1 + a + j) := by
+        congr 1 <;> omega
+    _ = orbitSymbol A v 0 b (n - 1 - j + 1) (n - 1 - j + 1 + a) :=
+        orbitSymbol_add hA j 0 b (n - 1 - j + 1) (n - 1 - j + 1 + a)
 
 /-- The symbol of the eta sum as an orbit sum. -/
 private theorem mk_cyclotomicEtaSum_eq_orbitSum (hA : A.det = 1)
@@ -400,8 +406,10 @@ private theorem nsmul_orbitSum_one_one (hA : A.det = 1) (hv : (Matrix.of ![A *�
   have hneg : orbitSum A v n k 1 = -orbitSum A v n 1 1 := by
     rw [orbitSum, orbitSum, ← Finset.sum_range_add_of_periodic hper 1, ← Finset.sum_neg_distrib]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [← orbitSymbol_add hA 1, ← zero_add (k + 1), orbitSymbol_add_left hA hmz, zero_add,
-      orbitSymbol, orbitSymbol]
+    have e : orbitSymbol A v 0 k j (j + 1) = orbitSymbol A v 1 0 (j + 1) (j + 1 + 1) := by
+      rw [← orbitSymbol_add hA 1 0 k j (j + 1)]
+      simpa only [zero_add] using orbitSymbol_add_left (v := v) hA hmz 1 0 (j + 1) (j + 1 + 1)
+    rw [e, orbitSymbol, orbitSymbol]
     refine extendedPreBloch.mk_of_projCrossRatio_swap_first_second
       (det_of_mul_det_of_ne_zero_or ?_ ?_)
     · simpa [det_of_swap v] using hv
