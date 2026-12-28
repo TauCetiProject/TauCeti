@@ -70,12 +70,13 @@ theorem _root_.Monotone.exists_dual_bSpline_sub_pow {t : ℕ → ℝ} (ht : Mono
   have ht' : Monotone t' := fun a b h ↦ ht (Nat.sub_le_sub_right h k)
   have hshift (m : ℕ) : t' (m + k) = t m := by simp only [t', Nat.add_sub_cancel]
   have hN (i : ℕ) : bSpline t k i = bSpline t' k (i + k) :=
-    funext fun x ↦ by rw [← bSpline_comp_add_right]; simp only [hshift]
+    (bSpline_comp_sub_right t k k i).symm
   have e2 : t' (j + k + k + 1) = t (j + k + 1) := by rw [← hshift]; congr 1; omega
   obtain ⟨g, hg, hg0, hgb, hgd⟩ :=
     ht'.exists_dual_bSpline k (j := j + k) (by rwa [hshift, e2])
   rw [hshift, e2] at hg0 hgb
-  have hgn (x : ℝ) : ‖g x‖ ≤ (2 * k + 3) * 9 ^ k / (t (j + k + 1) - t j) := hgb x
+  have hgn (x : ℝ) : ‖g x‖ ≤ (2 * k + 3) * 9 ^ k / (t (j + k + 1) - t j) := by
+    simpa only [Real.norm_eq_abs] using hgb x
   have hint (i : ℕ) : Integrable (fun x ↦ g x * bSpline t' k i x) :=
     (integrable_bSpline t' k i).bdd_mul hg.aestronglyMeasurable (.of_forall hgn)
   refine ⟨g, hg, hg0, hgb, fun i ↦ ?_, fun y ↦ ?_⟩
@@ -117,7 +118,8 @@ theorem _root_.Monotone.exists_dual_bSpline_linearMap {t : ℕ → ℝ} (ht : Mo
   obtain ⟨g, hg, hg0, hgb, hgd, hgm⟩ := ht.exists_dual_bSpline_sub_pow k hj
   obtain ⟨Λ, hΛ⟩ := exists_linearMap_eq_integral (𝕜 := ℝ) (volume : Measure ℝ) (E := ℝ)
   set W := Icc (t j) (t (j + k + 1))
-  have hgn (x : ℝ) : ‖g x‖ ≤ (2 * k + 3) * 9 ^ k / (t (j + k + 1) - t j) := hgb x
+  have hgn (x : ℝ) : ‖g x‖ ≤ (2 * k + 3) * 9 ^ k / (t (j + k + 1) - t j) := by
+    simpa only [Real.norm_eq_abs] using hgb x
   have hg0' (x : ℝ) (hx : x ∉ W) : g x = 0 := hg0 x fun h ↦ hx (Ioo_subset_Icc_self h)
   have hgc : HasCompactSupport g := HasCompactSupport.intro isCompact_Icc hg0'
   refine ⟨Λ ∘ₗ LinearMap.mulLeft ℝ g, fun i ↦ ?_, fun y ↦ ?_, fun p hp f ↦ ?_⟩
@@ -147,14 +149,9 @@ theorem _root_.Monotone.exists_dual_bSpline_linearMap {t : ℕ → ℝ} (ht : Mo
   rw [LinearMap.comp_apply, LinearMap.mulLeft_apply, hΛ (g * f) hgf, ← Real.eNorm_eq_ofReal_abs]
   simp only [Pi.mul_apply]
   rw [← setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ by rw [hg0' x hx, zero_mul]]
-  -- Hölder on `W` with the operators `g x • id`; `(g x • id) (f x)` unfolds to `g x * f x`.
-  refine (eNorm_integral_le_lintegral_eNorm _).trans ((lintegral_enorm_apply_le_mul_eLpNorm
-    (A := fun x ↦ g x • ContinuousLinearMap.id ℝ ℝ) (W := Set.univ)
-    (.of_forall fun x _ ↦ (norm_smul_le (g x) _).trans ((mul_le_of_le_one_right (norm_nonneg _)
-      ContinuousLinearMap.norm_id_le).trans (hgn x))) hp (by simp)).trans_eq ?_)
-  rw [Measure.restrict_apply_univ, Real.volume_Icc, ENNReal.ofReal_div_of_pos (sub_pos.2 hj), hC,
-    one_div, sub_eq_add_neg (1 : ℝ), ENNReal.rpow_add _ _ hh ENNReal.ofReal_ne_top,
-    ENNReal.rpow_one, ← mul_assoc, ENNReal.div_mul_cancel hh ENNReal.ofReal_ne_top]
+  simpa only [smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul, hC] using
+    eNorm_integral_smul_apply_le_eLpNorm hj hp hgn (ContinuousLinearMap.norm_id_le (𝕜 := ℝ)
+      (E := ℝ)) f
 
 /-- If the functionals `L j`, `j < n`, map `x ↦ (y - x) ^ k` to the Marsden coefficients of
 `N_j`, then `∑_{j<n} L j (P) N_j(x) = P(x)` on `[t k, t n)` for every polynomial `P` of degree at

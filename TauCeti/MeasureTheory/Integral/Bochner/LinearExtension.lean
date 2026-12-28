@@ -10,9 +10,9 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 /-!
 # The Bochner integral extended to a linear map on all functions
 
-The Bochner integral is linear on integrable functions, but not on all functions: it takes the
-value `0` on every non-integrable function. Over a field, the integral on the submodule of
-integrable functions extends to a linear map on all functions.
+The Bochner integral is linear on integrable functions, but need not be linear on all functions.
+It takes the value `0` on every non-integrable function. Over a normed division ring,
+the integral on the submodule of integrable functions extends linearly to all functions.
 
 ## Main results
 
@@ -27,9 +27,11 @@ namespace MeasureTheory
 /-- Some linear map on all functions `α → E` agrees with the Bochner integral with respect to `μ`
 on every integrable function. Its values on non-integrable functions are not determined. -/
 theorem exists_linearMap_eq_integral {α 𝕜 E : Type*} [MeasurableSpace α] (μ : Measure α)
-    [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace 𝕜 E]
-    [SMulCommClass ℝ 𝕜 E] :
+    [NormedDivisionRing 𝕜] [NormedAddCommGroup E] [NormedSpace ℝ E] [Module 𝕜 E]
+    [NormSMulClass 𝕜 E] :
     ∃ L : (α → E) →ₗ[𝕜] E, ∀ f, Integrable f μ → L f = ∫ x, f x ∂μ := by
+  have : SMulCommClass ℝ 𝕜 E :=
+    ⟨fun r c x ↦ (map_real_smul (smulAddHom 𝕜 E c) (continuous_const.smul continuous_id) r x).symm⟩
   let S : Submodule 𝕜 (α → E) :=
     { carrier := {f | Integrable f μ}
       add_mem' := Integrable.add
