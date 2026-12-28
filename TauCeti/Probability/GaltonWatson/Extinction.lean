@@ -43,6 +43,7 @@ individuals, the chain dies out with probability `q ^ j`, where `q` is the extin
 * `MeasureTheory.Measure.isLeast_extinctionProb`: `q` is the least fixed point of `f` in
   `[0, 1]`; in particular `0 ≤ q ≤ 1` and `f q = q` (`extinctionProb_nonneg`,
   `extinctionProb_le_one`, `pgf_extinctionProb`).
+* `MeasureTheory.Measure.extinctionProb_eq_zero_iff`: `q = 0` if and only if `ν {0} = 0`.
 * `MeasureTheory.Measure.extinctionProb_le_of_pgf_le`: if `f s ≤ s` for some `s ≥ 0`, then `q ≤ s`.
 * `MeasureTheory.Measure.eq_extinctionProb_of_pgf_eq_self`: unless `ν {1} = 1`, any fixed point
   of `f` in `[0, 1)` equals `q`; in particular there is none when `q = 1`.
@@ -170,6 +171,14 @@ theorem extinctionProb_le_one : ν.extinctionProb ≤ 1 :=
 @[simp]
 theorem pgf_extinctionProb : pgf id ν ν.extinctionProb = ν.extinctionProb :=
   isLeast_extinctionProb.1.2.2
+
+/-- The extinction probability is zero if and only if almost surely every individual has a child. -/
+@[simp]
+theorem extinctionProb_eq_zero_iff : ν.extinctionProb = 0 ↔ ν {0} = 0 := by
+  rw [← measureReal_eq_zero_iff, ← pgf_zero]
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · simpa only [h] using pgf_extinctionProb (ν := ν)
+  · exact le_antisymm (isLeast_extinctionProb.2 ⟨le_rfl, zero_le_one, h⟩) extinctionProb_nonneg
 
 /-- If the offspring generating function `f` satisfies `f s ≤ s` at some `s ≥ 0`, then the
 extinction probability is at most `s`. -/
