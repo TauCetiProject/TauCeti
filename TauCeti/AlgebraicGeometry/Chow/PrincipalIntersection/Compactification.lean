@@ -73,6 +73,7 @@ private lemma germToFunctionField_mul_app {W : Scheme.{u}} [IsIntegral W] (i : W
     exact TopCat.Presheaf.germ_res_apply W.presheaf (homOfLE le_top) _ _ _
   rw [← hres, ← hres, ← h, map_mul, map_mul]
   -- `(i ≫ j) ⁻¹ᵁ U` is `i ⁻¹ᵁ j ⁻¹ᵁ U` by definition, and `i ≫ j` acts on sections by composition
+  -- (`Scheme.Hom.comp_app`); as this open occurs in the types of the sections, `rw` does not apply
   rfl
 
 /-- Let `j : A ⟶ P` be a quasi-compact preimmersion that preserves the dimensions of points, and let
@@ -161,6 +162,7 @@ theorem mem_ratEquiv_of_coe_eq_map_principalIntersection_sub {n : ℤ}
   have hv {h : Γ(A, ⊤)} {v : A} :=
     germToFunctionField_vanishingIdeal_closure_singleton_eq_zero_iff (f := h) (v := v)
   let G := RatEquivFamily.ofSupport α r
+  -- by definition, the member of `G` at `v` is the closure of `v`, with the function `r v ^ α(v)`
   have hG := G.cycle_closure_eq_map_of_isUnit hb hd (add_zero n)
     fun (v : (α : AlgebraicCycle A ℤ).support) ↦ ⟨r v, (α : AlgebraicCycle A ℤ) v, rfl,
       fun hf hg ↦ (hr v).1 (not_not.mp (mt hv.mpr hf)) (not_not.mp (mt hv.mpr hg)),
@@ -197,6 +199,7 @@ theorem map_principalIntersection_single_sub [DecidableEq A]
     exact ⟨d - 1, mem_pointsOfDimension.mpr ⟨d, hd.symm, by ring⟩⟩
   let r' : W.functionFieldˣ := Units.map (i ≫ j ≫ π).functionFieldMap.hom.toMonoidHom r
   let G := RatEquivFamily.single i hW r'
+  -- by definition, the only member of `G` is `(W, r')`
   have hG := G.cycle_closure_eq_map_of_isUnit hb hd (add_zero n) fun _ ↦
     ⟨r', 1, (zpow_one _).symm, fun _ _ ↦ hr, fun h ↦ (hf h).elim⟩
   -- the closure `ι : V ⟶ P` of `W` in `P`, and its function field
@@ -219,12 +222,17 @@ theorem map_principalIntersection_single_sub [DecidableEq A]
     refine q.functionFieldMap.hom.injective
       ((G.functionFieldMap_toImage_r_closure j hd (add_zero n) PUnit.unit).trans ?_)
     exact congr($hq r).symm
-  rw [AlgebraicCycle.map_height_comp k, ← map_div_eq_principalIntersection_sub i r' hf hr,
-    ← RatEquivFamily.cycle_single i hW, ← hG, hC,
-    ← AlgebraicCycle.map_height_comp_of_isClosedImmersion,
-    Scheme.Hom.map_height_div_functionFieldMap k, Scheme.Hom.topologicalDegree_toRationalMap,
-    Scheme.Hom.finrank_fieldRange_functionFieldMap_eq_residueDegree]
-  simp only [Scheme.Hom.residueDegree_comp, ι, Scheme.Hom.imageι_genericPoint,
-    Scheme.Hom.residueDegree_eq_one_of_surjectiveOnStalks, Scheme.Hom.comp_apply, mul_one]
+  calc
+    _ = AlgebraicCycle.map π height height (AlgebraicCycle.map j height height G.cycle) := by
+      rw [AlgebraicCycle.map_height_comp k, RatEquivFamily.cycle_single,
+        map_div_eq_principalIntersection_sub i r' hf hr]
+    _ = AlgebraicCycle.map (ι ≫ π) height height
+        (AlgebraicCycle.div (Units.map (ι ≫ π).functionFieldMap.hom.toMonoidHom r)) := by
+      rw [← hG, hC, AlgebraicCycle.map_height_comp_of_isClosedImmersion]
+    _ = (ι ≫ π).residueDegree (genericPoint _) • AlgebraicCycle.div r := by
+      rw [Scheme.Hom.map_height_div_functionFieldMap k, Scheme.Hom.topologicalDegree_toRationalMap,
+        Scheme.Hom.finrank_fieldRange_functionFieldMap_eq_residueDegree]
+    _ = _ := by simp only [Scheme.Hom.residueDegree_comp, ι, Scheme.Hom.imageι_genericPoint,
+        Scheme.Hom.residueDegree_eq_one_of_surjectiveOnStalks, Scheme.Hom.comp_apply, mul_one]
 
 end TauCeti.AlgebraicGeometry.Chow
