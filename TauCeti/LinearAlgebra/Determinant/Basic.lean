@@ -29,8 +29,8 @@ insufficient). This file records that law in three vocabularies: for
 an `AlternatingMap` indexed by a basis' index type, for an alternating bilinear form on a rank-two
 module, and for the standard-basis determinant form under matrix multiplication. It also
 identifies evaluation of the row determinant form on a family of linear functionals with the
-determinant of their evaluation matrix. Ideal membership of these determinants extends from
-a set of rows to its linear span.
+determinant of their evaluation matrix. Membership of these determinants in a submodule extends
+from a set of rows to its linear span.
 
 Mathlib's `Module.Basis.det_comp` is the case `ω = b.det` of the first statement. The step taken
 here is that every top-degree alternating form is a multiple of `b.det`
@@ -38,10 +38,13 @@ here is that every top-degree alternating form is a multiple of `b.det`
 makes the converse available for a form supplied by something other than a basis, such as a
 pairing.
 
-The file also records one identity for the determinant of a matrix with one row replaced,
-alongside Mathlib's `Matrix.det_updateRow_add` and `Matrix.det_updateRow_smul`: Jacobi's formula
-in row form, that rescaling one row entry by entry along a fixed vector of factors and summing the
-results over the rows multiplies the determinant by the total of the factors.
+The file also records identities for the determinants of a matrix with one row replaced, alongside
+Mathlib's `Matrix.det_updateRow_add` and `Matrix.det_updateRow_smul`. Jacobi's formula in trace form
+says that replacing one row `M i` by `N *ᵥ M i` and summing the results over the rows multiplies the
+determinant by the trace of `N`. For diagonal `N` this is the row form: each row is rescaled entry by
+entry along a fixed vector of factors, and the determinant is multiplied by their total. If
+`e * e = 0`, then `det (P + e Q)` is `det P` plus `e` times the sum of the determinants of `P` with
+one row replaced by the row of `Q`.
 
 It also records facts used to compute ideals of maximal minors: the determinant in a product
 basis of a block-diagonal family, and of a family that becomes block diagonal after a permutation,

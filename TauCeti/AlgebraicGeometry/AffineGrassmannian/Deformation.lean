@@ -374,8 +374,8 @@ theorem dualSeries_zero_mem_iff {Λ' : (latticeFunctor R n).obj (dualNumber A)}
   have huw : u = w := funext fun i ↦ (dualSeries_inj.mp (congrFun hz' i)).2
   exact huw ▸ mem_latticeMap_dualNumberFst (v := v) (funext huv ▸ z.property)
 
-/-- Let `u + ε w` lie in a lattice over the dual numbers. Then `u + ε v` lies in this lattice exactly
-when `v - w` lies in its reduction modulo `ε`. -/
+/-- Let `u + ε w` lie in a lattice over the dual numbers. Then `u + ε v` lies in this lattice
+exactly when `v - w` lies in its reduction modulo `ε`. -/
 theorem dualSeries_mem_iff_sub_mem {Λ' : (latticeFunctor R n).obj (dualNumber A)}
     {u v w : Fin n → A⸨X⸩} (hw : (fun i ↦ dualSeries (u i) (w i)) ∈ Λ') :
     (fun i ↦ dualSeries (u i) (v i)) ∈ Λ' ↔ v - w ∈ latticeMap n (dualNumberFst A) Λ' := by
