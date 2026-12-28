@@ -152,7 +152,8 @@ theorem algebraMap_completion_bijective (hI : IsNilpotent I) :
     Function.Bijective (algebraMap L.carrier L.completion) := by
   obtain ⟨k, hk⟩ := hI
   -- The structure map of the completion is the canonical map `AdicCompletion.of`.
-  exact AdicCompletion.of_bijective_of_pow_smul_eq_bot (k := k) (by simp [← Ideal.map_pow, hk])
+  exact AdicCompletion.of_bijective_iff.2 <|
+    TauCeti.isAdicComplete_of_pow_smul_eq_bot (k := k) (by simp [← Ideal.map_pow, hk])
 
 /-- The completed lift of `D` is zero exactly when `D` is. -/
 theorem subsingleton_completion_iff : Subsingleton L.completion ↔ Subsingleton D := by
