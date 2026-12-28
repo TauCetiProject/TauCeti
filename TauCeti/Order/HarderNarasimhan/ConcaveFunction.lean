@@ -117,10 +117,9 @@ theorem hnExcess_add (M N : Multiset (𝕜 × 𝕜)) (t : 𝕜) :
   simp [hnExcess_def]
 
 /-- For nonnegative ranks the excess is nonnegative. -/
-theorem hnExcess_nonneg (hM : ∀ p ∈ M, 0 ≤ p.1) (t : 𝕜) : 0 ≤ hnExcess M t :=
-  Multiset.sum_nonneg fun x hx ↦ by
-    obtain ⟨p, hp, rfl⟩ := Multiset.mem_map.1 hx
-    exact mul_nonneg (hM p hp) (le_max_right _ _)
+theorem hnExcess_nonneg (hM : ∀ p ∈ M, 0 ≤ p.1) (t : 𝕜) : 0 ≤ hnExcess M t := by
+  rw [hnExcess_def]
+  exact sum_map_nonneg fun p hp ↦ mul_nonneg (hM p hp) (le_max_right _ _)
 
 /-- The polygon of the pieces `(rank, slope)` of `M`, evaluated at `x`: the minimum of
 `t * x' + hnExcess M t` over the slopes `t` of `M` and `t = 0`, where `x' = max 0 (min x R)`
