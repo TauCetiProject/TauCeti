@@ -58,14 +58,14 @@ variable (k H) in
 finite-dimensional `H`-modules. The R-matrix `r` corresponds to `braidedCategory r`, and a braiding
 `β` to the flip of `β (1 ⊗ 1)`, computed on the regular module. -/
 def rMatrixEquivBraidedCategory : RMatrix k H ≃ BraidedCategory (FiniteHopfModuleCat k H) :=
-  HopfModuleCat.rMatrixEquivFullSubcategory (P := HopfModuleCat.isFinite k H)
+  HopfModuleCat.rMatrixEquivBraidedCategoryFullSubcategory (P := HopfModuleCat.isFinite k H)
     (A := ofShrink k H H) (ofShrinkEquiv k H H).symm
 
 /-- The braiding of an R-matrix `r` under `rMatrixEquivBraidedCategory` is `braidedCategory r`. -/
 @[simp]
 theorem rMatrixEquivBraidedCategory_apply (r : RMatrix k H) :
     rMatrixEquivBraidedCategory k H r = braidedCategory r :=
-  (HopfModuleCat.rMatrixEquivFullSubcategory_apply _ r).trans
+  (HopfModuleCat.rMatrixEquivBraidedCategoryFullSubcategory_apply _ r).trans
     (braidedCategory_eq_fullBraidedSubcategory r).symm
 
 /-- The R-matrix of a braiding `β` on finite-dimensional modules is the flip of `β (1 ⊗ 1)`,
@@ -73,11 +73,8 @@ computed on any copy of the regular module. -/
 theorem rMatrixEquivBraidedCategory_symm_R (B : BraidedCategory (FiniteHopfModuleCat k H))
     {A : FiniteHopfModuleCat k H} (e : H ≃ₗ[H] A) :
     (((rMatrixEquivBraidedCategory k H).symm B).R : H ⊗[k] H) =
-      flipCoord e ((B.braiding A A).hom.hom.hom (tmul k H (e 1) (e 1))) := by
-  obtain ⟨r, rfl⟩ := (rMatrixEquivBraidedCategory k H).surjective B
-  rw [Equiv.symm_apply_apply, rMatrixEquivBraidedCategory_apply, eq_comm, flipCoord_eq_iff,
-    ← tensorEquiv_tmul k H]
-  exact tensorEquiv_braiding_hom r _
+      flipCoord k e ((B.braiding A A).hom.hom.hom (tmul k H (e 1) (e 1))) :=
+  HopfModuleCat.rMatrixEquivBraidedCategoryFullSubcategory_symm_R _ B e
 
 /-- Every braiding on the category of finite-dimensional modules is the flip after the action of its
 R-matrix. -/
@@ -85,8 +82,7 @@ theorem tensorEquiv_braiding_eq_rMatrix (B : BraidedCategory (FiniteHopfModuleCa
     (M N : FiniteHopfModuleCat k H) (x : Tensor k H M N) :
     tensorEquiv k H N M ((B.braiding M N).hom.hom.hom x) =
       TensorProduct.comm k M N (tensorPairAction k M N
-        (((rMatrixEquivBraidedCategory k H).symm B).R : H ⊗[k] H) (tensorEquiv k H M N x)) := by
-  obtain ⟨r, rfl⟩ := (rMatrixEquivBraidedCategory k H).surjective B
-  rw [Equiv.symm_apply_apply, rMatrixEquivBraidedCategory_apply, tensorEquiv_braiding_hom]
+        (((rMatrixEquivBraidedCategory k H).symm B).R : H ⊗[k] H) (tensorEquiv k H M N x)) :=
+  HopfModuleCat.tensorEquiv_fullSubcategory_braiding_eq_rMatrix _ B M N x
 
 end TauCeti.FiniteHopfModuleCat

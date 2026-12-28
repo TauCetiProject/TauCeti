@@ -33,7 +33,7 @@ then `t` is an R-matrix (`TauCeti.RMatrix.ofFlip`).
 
 * `TauCeti.BialgebraModule.braiding r M N`: the `H`-linear equivalence
   `Tensor k H M N ≃ₗ[H] Tensor k H N M` defined by the R-matrix `r`.
-* `TauCeti.BialgebraModule.flipCoord e`: for a copy `A` of the regular module, the element
+* `TauCeti.BialgebraModule.flipCoord k e`: for a copy `A` of the regular module, the element
   `Σ aᵢ ⊗ bᵢ` of `H ⊗[k] H` attached to `Σ bᵢ • 1 ⊗ aᵢ • 1` in `A ⊗ A`.
 * `TauCeti.RMatrix.ofFlip`: the R-matrix given by an element of `H ⊗[k] H` whose flips on the
   regular module are `H`-linear, invertible and satisfy the hexagon identities.
@@ -192,17 +192,19 @@ theorem hexagon_forward_tmul_iff {t : H ⊗[k] H}
         TensorProduct.comm k M (N ⊗[k] P)
           (TensorProduct.congr (LinearEquiv.refl k M) (tensorEquiv k H N P) z) :=
     TensorProduct.map_comm _ _ z
+  have hx : TensorProduct.congr (tensorEquiv k H M N) (LinearEquiv.refl k P)
+      (tensorEquiv k H (Tensor k H M N) P (tmul k H (tmul k H m n) p)) = (m ⊗ₜ[k] n) ⊗ₜ[k] p := by
+    simp
   rw [← (tensorEquiv k H N (Tensor k H P M)).injective.eq_iff,
     ← (TensorProduct.congr (LinearEquiv.refl k N) (tensorEquiv k H P M)).injective.eq_iff,
     congr_tensorEquiv_assoc, congr_tensorEquiv_tensorMap_lTensor k H _
       ((TensorProduct.comm k M P).toLinearMap ∘ₗ tensorPairAction k M P t) h₂,
     congr_tensorEquiv_assoc, congr_tensorEquiv_tensorMap_rTensor k H _
       ((TensorProduct.comm k M N).toLinearMap ∘ₗ tensorPairAction k M N t) h₃,
-    h₁, assoc_tmul, tensorEquiv_tmul, hc, tensorPairAction_right,
-    ← Bialgebra.toLinearMap_comulAlgHom, AlgHom.lTensor_toLinearMap_apply, tensorEquiv_tmul,
-    TensorProduct.congr_tmul, tensorEquiv_tmul, LinearEquiv.refl_apply, ← assoc_comm_map_mul_map,
-    (TensorProduct.assoc k N P M).injective.eq_iff,
-    (TensorProduct.comm k M (N ⊗[k] P)).injective.eq_iff]
+    h₁, hx, ← assoc_comm_map_mul_map]
+  simp only [assoc_tmul, tensorEquiv_tmul, hc, tensorPairAction_right,
+    EmbeddingLike.apply_eq_iff_eq, ← Bialgebra.toLinearMap_comulAlgHom,
+    AlgHom.lTensor_toLinearMap_apply]
 
 /-- Let `c₁ : (M ⊗ N) ⊗ P → P ⊗ (M ⊗ N)`, `c₂ : M ⊗ P → P ⊗ M` and `c₃ : N ⊗ P → P ⊗ N` be the flips
 after the action of `t : H ⊗[k] H`. The reverse hexagon identity holds for them on `m ⊗ (n ⊗ p)`
@@ -237,6 +239,9 @@ theorem hexagon_reverse_tmul_iff {t : H ⊗[k] H}
         TensorProduct.comm k (M ⊗[k] N) P
           (TensorProduct.congr (tensorEquiv k H M N) (LinearEquiv.refl k P) z) :=
     TensorProduct.map_comm _ _ z
+  have hx : TensorProduct.congr (LinearEquiv.refl k M) (tensorEquiv k H N P)
+      (tensorEquiv k H M (Tensor k H N P) (tmul k H m (tmul k H n p))) = m ⊗ₜ[k] (n ⊗ₜ[k] p) := by
+    simp
   have hl := assoc_tensorPairAction_left k H M N P m n p t
   rw [← LinearEquiv.eq_symm_apply] at hl
   rw [← (tensorEquiv k H (Tensor k H P M) N).injective.eq_iff,
@@ -245,12 +250,10 @@ theorem hexagon_reverse_tmul_iff {t : H ⊗[k] H}
       ((TensorProduct.comm k M P).toLinearMap ∘ₗ tensorPairAction k M P t) h₂,
     congr_tensorEquiv_assoc_symm, congr_tensorEquiv_tensorMap_lTensor k H _
       ((TensorProduct.comm k N P).toLinearMap ∘ₗ tensorPairAction k N P t) h₃,
-    h₁, assoc_symm_tmul, tensorEquiv_tmul, hc, hl, TensorProduct.map_map_assoc,
-    LinearEquiv.symm_apply_apply, ← Bialgebra.toLinearMap_comulAlgHom,
-    AlgHom.rTensor_toLinearMap_apply, tensorEquiv_tmul, TensorProduct.congr_tmul, tensorEquiv_tmul,
-    LinearEquiv.refl_apply, ← assoc_symm_comm_map_mul_map,
-    (TensorProduct.assoc k P M N).symm.injective.eq_iff,
-    (TensorProduct.comm k (M ⊗[k] N) P).injective.eq_iff]
+    h₁, hx, ← assoc_symm_comm_map_mul_map]
+  simp only [assoc_symm_tmul, tensorEquiv_tmul, hc, hl, TensorProduct.map_map_assoc,
+    LinearEquiv.symm_apply_apply, EmbeddingLike.apply_eq_iff_eq,
+    ← Bialgebra.toLinearMap_comulAlgHom, AlgHom.rTensor_toLinearMap_apply]
 
 /-- The forward hexagon identity
 `α_{N,P,M} ∘ c_{M,N⊗P} ∘ α_{M,N,P} = (id_N ⊗ c_{M,P}) ∘ α_{N,M,P} ∘ (c_{M,N} ⊗ id_P)`,
@@ -308,35 +311,36 @@ theorem tensorPairAction_map_one_tmul_map_one (t : H ⊗[k] H) :
   | add s t hs ht => simp only [map_add, LinearMap.add_apply, hs, ht]
   | tmul a b => simp [← map_smul]
 
+variable (k) in
 /-- For `y : A ⊗ A` with `A` a copy of the regular module, the element `t = Σ aᵢ ⊗ bᵢ` of
 `H ⊗[k] H` with `y = Σ bᵢ • e 1 ⊗ aᵢ • e 1`: the flip of `y` in the coordinates given by `e`. -/
 def flipCoord : Tensor k H A A ≃ₗ[k] H ⊗[k] H :=
   (tensorEquiv k H A A).trans <| (TensorProduct.comm k A A).trans <|
     (TensorProduct.congr (e.restrictScalars k) (e.restrictScalars k)).symm
 
-/-- `flipCoord e` sends `e b ⊗ e a` to `a ⊗ b`. -/
+/-- `flipCoord k e` sends `e b ⊗ e a` to `a ⊗ b`. -/
 @[simp]
-theorem flipCoord_tmul (a b : H) : flipCoord (k := k) e (tmul k H (e b) (e a)) = a ⊗ₜ[k] b := by
+theorem flipCoord_tmul (a b : H) : flipCoord k e (tmul k H (e b) (e a)) = a ⊗ₜ[k] b := by
   simp [flipCoord]
 
-/-- `flipCoord e y` is the element `t` for which `y` is the flip after the action of `t` on
+/-- `flipCoord k e y` is the element `t` for which `y` is the flip after the action of `t` on
 `e 1 ⊗ e 1`. -/
 theorem flipCoord_eq_iff {y : Tensor k H A A} {t : H ⊗[k] H} :
-    flipCoord e y = t ↔ tensorEquiv k H A A y =
+    flipCoord k e y = t ↔ tensorEquiv k H A A y =
       TensorProduct.comm k A A (tensorPairAction k A A t (e 1 ⊗ₜ[k] e 1)) := by
   rw [tensorPairAction_map_one_tmul_map_one, flipCoord, LinearEquiv.trans_apply,
     LinearEquiv.trans_apply, LinearEquiv.symm_apply_eq, ← LinearEquiv.eq_symm_apply,
     TensorProduct.comm_symm]
 
 /-- The images of `y : A ⊗ A` under tensor products of maps out of the regular module are flips
-after the action of `flipCoord e y`. -/
+after the action of `flipCoord k e y`. -/
 theorem tensorEquiv_tensorMap_eq_flipCoord {M N : Type*}
     [AddCommMonoid M] [Module k M] [Module H M] [IsScalarTower k H M]
     [AddCommMonoid N] [Module k N] [Module H N] [IsScalarTower k H N]
     (f : A →ₗ[H] M) (g : A →ₗ[H] N) (y : Tensor k H A A) :
     tensorEquiv k H N M (tensorMap k H g f y) =
       TensorProduct.comm k M N
-        (tensorPairAction k M N (flipCoord e y) (f (e 1) ⊗ₜ[k] g (e 1))) := by
+        (tensorPairAction k M N (flipCoord k e y) (f (e 1) ⊗ₜ[k] g (e 1))) := by
   rw [tensorEquiv_tensorMap, (flipCoord_eq_iff e).1 rfl, TensorProduct.map_comm,
     tensorPairAction_natural, TensorProduct.map_tmul, LinearMap.restrictScalars_apply,
     LinearMap.restrictScalars_apply]
@@ -384,21 +388,20 @@ def _root_.TauCeti.RMatrix.ofFlip (t : H ⊗[k] H) (c : Tensor k H A A ≃ₗ[H]
       rw [hc, tensorEquiv_smul, tensorEquiv_smul, hc, tensorAction_apply, tensorAction_apply,
         tensorEquiv_tmul, tensorPairAction_map_one_tmul_map_one,
         tensorPairAction_map_one_tmul_map_one, hE] at key
-      have hcomm := comm_tensorPairAction k A A
-        (Algebra.TensorProduct.comm k H H (Bialgebra.comulAlgHom k H h)) (E t)
-      have hflip : TensorProduct.comm k H H
-          (Algebra.TensorProduct.comm k H H (Bialgebra.comulAlgHom k H h)) =
-            Coalgebra.comul h :=
-        (Algebra.TensorProduct.comm k H H).symm_apply_apply _
-      rw [hflip, hE] at hcomm
+      have hflip (s : H ⊗[k] H) :
+          Algebra.TensorProduct.comm k H H s = TensorProduct.comm k H H s := by
+        rw [← Algebra.TensorProduct.comm_toLinearEquiv, AlgEquiv.toLinearEquiv_apply]
+      have hcomm := comm_tensorPairAction k A A (TensorProduct.comm k H H (Coalgebra.comul h)) (E t)
+      rw [TensorProduct.comm_comm, hE] at hcomm
+      rw [Bialgebra.comulAlgHom_apply, hflip]
       exact E.injective ((TensorProduct.comm k A A).injective (hcomm.trans key.symm))
     comul_left := by
       have key := (hexagon_reverse_tmul_iff hc₂ hc hc (e 1) (e 1) (e 1)).1 (reverse _)
-      rw [he] at key
+      rw [he, ← TensorProduct.toLinearMap_congr, ← TensorProduct.toLinearMap_congr] at key
       exact (TensorProduct.congr E (e.restrictScalars k)).injective key
     comul_right := by
       have key := (hexagon_forward_tmul_iff hc₁ hc hc (e 1) (e 1) (e 1)).1 (forward _)
-      rw [he] at key
+      rw [he, ← TensorProduct.toLinearMap_congr, ← TensorProduct.toLinearMap_congr] at key
       exact (TensorProduct.congr (e.restrictScalars k) E).injective key }
 
 /-- The R-matrix of `RMatrix.ofFlip` is the given element of `H ⊗[k] H`. -/
