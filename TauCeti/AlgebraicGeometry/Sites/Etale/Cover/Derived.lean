@@ -25,10 +25,11 @@ which acts on the cohomology of abelian sheaves.
 
 The action reverses composition, `(a ≫ b)^♮ = a^♮ ∘ b^♮`, and the identity acts trivially, so the
 automorphisms of `Y` over `X` act through the opposite group
-(`AlgebraicGeometry.Scheme.Hom.smallEtaleDerivedCoverActionHom`). For a commutative ring `Λ`, they
-act by `Λ`-linear maps. The action commutes with the image under `p⁻¹` of every shifted morphism
-`M ⟶ M'⟦m⟧` of `D(X_ét, Λ)`, in particular with the connecting morphisms of distinguished
-triangles.
+(`AlgebraicGeometry.Scheme.Hom.smallEtaleDerivedCoverActionHom`), for any ring `Λ`. For a
+commutative ring `Λ`, they act by `Λ`-linear maps
+(`AlgebraicGeometry.Scheme.Hom.smallEtaleDerivedCoverActionLinearHom`). The action commutes with
+the image under `p⁻¹` of every shifted morphism `M ⟶ M'⟦m⟧` of `D(X_ét, Λ)`, in particular with
+the connecting morphisms of distinguished triangles.
 
 ## Main declarations
 
@@ -38,7 +39,9 @@ triangles.
   `(𝟙 Y)^♮ = id`.
 * `AlgebraicGeometry.Scheme.Hom.smallEtaleDerivedCoverAction_naturality`: naturality in `M`.
 * `AlgebraicGeometry.Scheme.Hom.smallEtaleDerivedCoverActionHom`: the action of the automorphisms
-  of `Y` over `X` by `Λ`-linear maps.
+  of `Y` over `X`.
+* `AlgebraicGeometry.Scheme.Hom.smallEtaleDerivedCoverActionLinearHom`: for commutative `Λ`, the
+  same action by `Λ`-linear maps.
 
 ## References
 
@@ -101,31 +104,17 @@ theorem smallEtaleDerivedCoverAction_comp (a b : Y ⟶ Y) (ha : a ≫ p = p) (hb
       (p.smallEtaleDerivedCoverAction Λ a ha M n).comp
         (p.smallEtaleDerivedCoverAction Λ b hb M n) := by
   ext x
-  have hc := Functor.sheafPullbackComp'_assoc (smallEtaleBaseChangeComp b p p hb.symm).symm
-    (smallEtaleBaseChangeComp a b).symm (smallEtaleBaseChangeComp a p p ha.symm).symm
-    (smallEtaleBaseChangeComp (a ≫ b) p p (by rw [Category.assoc, hb, ha])).symm
-    (ModuleCat.{u} Λ) (smallEtaleTopology X) (smallEtaleTopology Y) (smallEtaleTopology Y)
-    (smallEtaleTopology Y) (smallEtaleBaseChangeComp_associativity a b p (a ≫ b) p p rfl hb.symm
-      (by rw [Category.assoc, hb, ha]) ha.symm)
   rw [AddMonoidHom.comp_apply, smallEtaleDerivedCoverAction_eq_derivedCoverAction,
     smallEtaleDerivedCoverAction_eq_derivedCoverAction,
-    smallEtaleDerivedCoverAction_eq_derivedCoverAction,
-    smallEtalePullbackOverIso_eq_sheafPullbackComp',
-    smallEtalePullbackOverIso_eq_sheafPullbackComp',
-    smallEtalePullbackOverIso_eq_sheafPullbackComp',
-    ← Functor.derivedCoverAction_comp_apply, ← hc, Functor.derivedCoverAction_congr]
+    smallEtaleDerivedCoverAction_eq_derivedCoverAction, ← Functor.derivedCoverAction_comp_apply,
+    smallEtalePullbackOverIso_comp, Functor.derivedCoverAction_congr]
 
 /-- The identity of `Y` acts by the identity. -/
 @[simp]
 theorem smallEtaleDerivedCoverAction_id (n : ℤ) :
     p.smallEtaleDerivedCoverAction Λ (𝟙 Y) (Category.id_comp p) M n = AddMonoidHom.id _ := by
-  have hc := Functor.sheafPullbackComp'_eq_isoWhiskerLeft_sheafPullbackId'
-    (smallEtaleBaseChangeComp (𝟙 Y) p p (Category.id_comp p).symm).symm
-    (smallEtaleBaseChangeId Y) (ModuleCat.{u} Λ) (smallEtaleTopology X) (smallEtaleTopology Y)
-    (smallEtaleBaseChangeComp_id_comp p (Category.id_comp p).symm)
-  rw [smallEtaleDerivedCoverAction_eq_derivedCoverAction,
-    smallEtalePullbackOverIso_eq_sheafPullbackComp', hc, Functor.derivedCoverAction_congr,
-    Functor.derivedCoverAction_id]
+  rw [smallEtaleDerivedCoverAction_eq_derivedCoverAction, smallEtalePullbackOverIso_id,
+    Functor.derivedCoverAction_congr, Functor.derivedCoverAction_id]
 
 /-- `(a ≫ b)^♮ x = a^♮ (b^♮ x)`. -/
 theorem smallEtaleDerivedCoverAction_comp_apply (a b : Y ⟶ Y) (ha : a ≫ p = p)
@@ -152,6 +141,30 @@ theorem smallEtaleDerivedCoverAction_naturality (a : Y ⟶ Y) (ha : a ≫ p = p)
         (f.map (p.smallEtalePullback (ModuleCat.{u} Λ)).mapDerivedCategory) h :=
   Functor.derivedCoverAction_naturality _ _ _ _ x f h
 
+/-- **The automorphisms of `Y` over `X` act on `Hⁿ(Y, p⁻¹ M)`**, through the opposite group,
+since `(a ≫ b)^♮ = a^♮ ∘ b^♮`. The automorphism `g` acts by `g.asIso.hom.left^♮`. -/
+def smallEtaleDerivedCoverActionHom (n : ℤ) :
+    (Aut (Over.mk p))ᵐᵒᵖ →* AddMonoid.End (ShiftedHom ((singleFunctor _ 0).obj
+      ((constantSheaf (smallEtaleTopology Y) (ModuleCat.{u} Λ)).obj (ModuleCat.of Λ Λ)))
+      ((p.smallEtalePullback (ModuleCat.{u} Λ)).mapDerivedCategory.obj M) n) where
+  toFun g := p.smallEtaleDerivedCoverAction Λ g.unop.asIso.hom.left (Over.w g.unop.asIso.hom) M n
+  map_one' := by
+    simp only [MulOpposite.unop_one, Aut.one_asIso, Iso.refl_hom, Over.id_left]
+    exact smallEtaleDerivedCoverAction_id p Λ M n
+  map_mul' g h := by
+    simp only [MulOpposite.unop_mul, Aut.mul_asIso, Iso.trans_hom, Over.comp_left]
+    exact smallEtaleDerivedCoverAction_comp p Λ M _ _ _ _ n
+
+/-- An automorphism `g` of `Y` over `X` acts by `g.asIso.hom.left^♮`. -/
+@[simp]
+theorem smallEtaleDerivedCoverActionHom_apply (n : ℤ) (g : (Aut (Over.mk p))ᵐᵒᵖ)
+    (x : ShiftedHom ((singleFunctor _ 0).obj
+      ((constantSheaf (smallEtaleTopology Y) (ModuleCat.{u} Λ)).obj (ModuleCat.of Λ Λ)))
+      ((p.smallEtalePullback (ModuleCat.{u} Λ)).mapDerivedCategory.obj M) n) :
+    p.smallEtaleDerivedCoverActionHom Λ M n g x =
+      p.smallEtaleDerivedCoverAction Λ g.unop.asIso.hom.left (Over.w g.unop.asIso.hom) M n x :=
+  (rfl)
+
 end Ring
 
 section CommRing
@@ -161,6 +174,7 @@ variable [CommRing Λ] [HasDerivedCategory.{w₁} (Sheaf (smallEtaleTopology X) 
   (M : DerivedCategory (Sheaf (smallEtaleTopology X) (ModuleCat.{u} Λ)))
 
 /-- For a commutative ring `Λ`, the action is `Λ`-linear. -/
+@[simp]
 theorem smallEtaleDerivedCoverAction_smul (a : Y ⟶ Y) (ha : a ≫ p = p) {n : ℤ} (r : Λ)
     (x : ShiftedHom ((singleFunctor _ 0).obj
       ((constantSheaf (smallEtaleTopology Y) (ModuleCat.{u} Λ)).obj (ModuleCat.of Λ Λ)))
@@ -169,32 +183,29 @@ theorem smallEtaleDerivedCoverAction_smul (a : Y ⟶ Y) (ha : a ≫ p = p) {n : 
       r • p.smallEtaleDerivedCoverAction Λ a ha M n x :=
   Functor.derivedCoverAction_smul _ _ _ _ M r x
 
-/-- **The automorphisms of `Y` over `X` act `Λ`-linearly on `Hⁿ(Y, p⁻¹ M)`**, through the
-opposite group, since `(a ≫ b)^♮ = a^♮ ∘ b^♮`. The automorphism `g` acts by
-`g.asIso.hom.left^♮`. -/
-def smallEtaleDerivedCoverActionHom (n : ℤ) :
+/-- For a commutative ring `Λ`, the automorphisms of `Y` over `X` act `Λ`-linearly on
+`Hⁿ(Y, p⁻¹ M)`: the action `smallEtaleDerivedCoverActionHom` with values in `Λ`-linear maps. -/
+def smallEtaleDerivedCoverActionLinearHom (n : ℤ) :
     (Aut (Over.mk p))ᵐᵒᵖ →* Module.End Λ (ShiftedHom ((singleFunctor _ 0).obj
       ((constantSheaf (smallEtaleTopology Y) (ModuleCat.{u} Λ)).obj (ModuleCat.of Λ Λ)))
       ((p.smallEtalePullback (ModuleCat.{u} Λ)).mapDerivedCategory.obj M) n) where
   toFun g :=
-    { toAddHom := (p.smallEtaleDerivedCoverAction Λ g.unop.asIso.hom.left
-        (Over.w g.unop.asIso.hom) M n).toAddHom
+    { toAddHom := (p.smallEtaleDerivedCoverActionHom Λ M n g).toAddHom
       map_smul' := smallEtaleDerivedCoverAction_smul p Λ M _ _ }
   map_one' := by
     ext x
-    simp
+    exact congr($(map_one (p.smallEtaleDerivedCoverActionHom Λ M n)) x)
   map_mul' g h := by
     ext x
-    simp only [MulOpposite.unop_mul, Aut.mul_asIso, Iso.trans_hom, Over.comp_left]
-    exact smallEtaleDerivedCoverAction_comp_apply p Λ M _ _ _ _ x
+    exact congr($(map_mul (p.smallEtaleDerivedCoverActionHom Λ M n) g h) x)
 
-/-- An automorphism `g` of `Y` over `X` acts by `g.asIso.hom.left^♮`. -/
+/-- An automorphism `g` of `Y` over `X` acts `Λ`-linearly by `g.asIso.hom.left^♮`. -/
 @[simp]
-theorem smallEtaleDerivedCoverActionHom_apply (n : ℤ) (g : (Aut (Over.mk p))ᵐᵒᵖ)
+theorem smallEtaleDerivedCoverActionLinearHom_apply (n : ℤ) (g : (Aut (Over.mk p))ᵐᵒᵖ)
     (x : ShiftedHom ((singleFunctor _ 0).obj
       ((constantSheaf (smallEtaleTopology Y) (ModuleCat.{u} Λ)).obj (ModuleCat.of Λ Λ)))
       ((p.smallEtalePullback (ModuleCat.{u} Λ)).mapDerivedCategory.obj M) n) :
-    p.smallEtaleDerivedCoverActionHom Λ M n g x =
+    p.smallEtaleDerivedCoverActionLinearHom Λ M n g x =
       p.smallEtaleDerivedCoverAction Λ g.unop.asIso.hom.left (Over.w g.unop.asIso.hom) M n x :=
   (rfl)
 

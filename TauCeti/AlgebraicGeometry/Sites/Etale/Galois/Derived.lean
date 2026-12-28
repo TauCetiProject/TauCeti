@@ -14,12 +14,13 @@ public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 
 Let `X` be a scheme over a commutative ring `R`, `Ω` an `R`-algebra and
 `X_Ω = X ×_{Spec R} Spec Ω` the scalar extension (`TauCeti.genericFiber R Ω`), with projection
-`pr : X_Ω ⟶ X`, and let `Λ` be a commutative ring. For a complex `M` in the derived category
+`pr : X_Ω ⟶ X`, and let `Λ` be a ring. For a complex `M` in the derived category
 `D(X_ét, Λ)` of sheaves of `Λ`-modules on the small étale site of `X`, an `R`-algebra
 automorphism `σ` of `Ω` acts on the hypercohomology `Hⁿ(X_Ω, pr⁻¹ M)` by `ρ(σ) := (σ_X)^♮`,
 where `σ_X = id_X × Spec σ` (`TauCeti.genericFiberAut`) and `a ↦ a^♮` is the action
 `AlgebraicGeometry.Scheme.Hom.smallEtaleDerivedCoverAction` of endomorphisms of the cover `pr`.
-This is a left action by `Λ`-linear automorphisms, natural in `M` for all shifted morphisms
+This is a left action, by `Λ`-linear automorphisms when `Λ` is commutative
+(`TauCeti.smallEtaleDerivedGaloisLinearAction`), natural in `M` for all shifted morphisms
 `M ⟶ M'⟦m⟧` of `D(X_ét, Λ)`, and in particular compatible with the connecting morphisms of
 distinguished triangles. It is the analogue for complexes of `Λ`-modules of
 `TauCeti.smallEtaleGaloisAction`, which acts on the cohomology of abelian sheaves.
@@ -31,10 +32,13 @@ Galois group `G_k = Field.absoluteGaloisGroup k` gives the Galois action of `G_k
 ## Main declarations
 
 * `TauCeti.smallEtaleDerivedGaloisAction R Ω toBase Λ M n`: the left action
-  `Aut_R(Ω) →* Module.End Λ (Hⁿ(X_Ω, pr⁻¹ M))`, `σ ↦ (σ_X)^♮`.
+  `Aut_R(Ω) →* AddMonoid.End (Hⁿ(X_Ω, pr⁻¹ M))`, `σ ↦ (σ_X)^♮`.
+* `TauCeti.smallEtaleDerivedGaloisLinearAction R Ω toBase Λ M n`: for commutative `Λ`, the same
+  action `Aut_R(Ω) →* Module.End Λ (Hⁿ(X_Ω, pr⁻¹ M))`.
 * `TauCeti.smallEtaleDerivedGaloisAction_naturality`: naturality in `M`.
 * `TauCeti.smallEtaleDerivedAbsoluteGaloisAction k toBase Λ M n`: the action of
-  `Field.absoluteGaloisGroup k` on `Hⁿ(X_{k^sep}, pr⁻¹ M)` through restriction to `k^sep`.
+  `Field.absoluteGaloisGroup k` on `Hⁿ(X_{k^sep}, pr⁻¹ M)` through restriction to `k^sep`, and
+  its `Λ`-linear form `TauCeti.smallEtaleDerivedAbsoluteGaloisLinearAction` for commutative `Λ`.
 
 ## References
 
@@ -55,19 +59,22 @@ noncomputable section
 section General
 
 variable (R Ω : Type u) [CommRing R] [CommRing Ω] [Algebra R Ω]
-variable {X : Scheme.{u}} (toBase : X ⟶ Spec (.of R)) (Λ : Type u) [CommRing Λ]
-variable [HasDerivedCategory.{w₁} (Sheaf X.smallEtaleTopology (ModuleCat.{u} Λ))]
+variable {X : Scheme.{u}} (toBase : X ⟶ Spec (.of R)) (Λ : Type u)
+
+section Ring
+
+variable [Ring Λ] [HasDerivedCategory.{w₁} (Sheaf X.smallEtaleTopology (ModuleCat.{u} Λ))]
   [HasDerivedCategory.{w₂}
     (Sheaf (genericFiber R Ω toBase).left.smallEtaleTopology (ModuleCat.{u} Λ))]
 variable (M : DerivedCategory (Sheaf X.smallEtaleTopology (ModuleCat.{u} Λ)))
 
 /-- **The Galois action on the derived étale cohomology of a scalar extension.** For a scheme `X`
-over `R`, an `R`-algebra `Ω` and a complex `M` in `D(X_ét, Λ)`, the left action of the
-`R`-algebra automorphisms of `Ω` on `Hⁿ(X_Ω, pr⁻¹ M)` by `Λ`-linear maps, where `pr : X_Ω ⟶ X`
-is the projection of the scalar extension: `σ` acts by `(σ_X)^♮`, the derived pullback along
+over `R`, an `R`-algebra `Ω`, a ring `Λ` and a complex `M` in `D(X_ét, Λ)`, the left action of
+the `R`-algebra automorphisms of `Ω` on `Hⁿ(X_Ω, pr⁻¹ M)`, where `pr : X_Ω ⟶ X` is the
+projection of the scalar extension: `σ` acts by `(σ_X)^♮`, the derived pullback along
 `σ_X = id_X × Spec σ` followed by the identification `σ_X⁻¹ pr⁻¹ ≅ pr⁻¹`. -/
 def smallEtaleDerivedGaloisAction (n : ℤ) :
-    (Ω ≃ₐ[R] Ω) →* Module.End Λ (ShiftedHom ((singleFunctor _ 0).obj
+    (Ω ≃ₐ[R] Ω) →* AddMonoid.End (ShiftedHom ((singleFunctor _ 0).obj
       ((constantSheaf (genericFiber R Ω toBase).left.smallEtaleTopology (ModuleCat.{u} Λ)).obj
         (ModuleCat.of Λ Λ)))
       (((genericFiberι R Ω toBase).smallEtalePullback (ModuleCat.{u} Λ)).mapDerivedCategory.obj
@@ -108,24 +115,59 @@ theorem smallEtaleDerivedGaloisAction_naturality (σ : Ω ≃ₐ[R] Ω)
   simp only [smallEtaleDerivedGaloisAction_apply]
   exact Scheme.Hom.smallEtaleDerivedCoverAction_naturality _ _ _ _ _ x f h
 
+end Ring
+
+section CommRing
+
+variable [CommRing Λ] [HasDerivedCategory.{w₁} (Sheaf X.smallEtaleTopology (ModuleCat.{u} Λ))]
+  [HasDerivedCategory.{w₂}
+    (Sheaf (genericFiber R Ω toBase).left.smallEtaleTopology (ModuleCat.{u} Λ))]
+variable (M : DerivedCategory (Sheaf X.smallEtaleTopology (ModuleCat.{u} Λ)))
+
+/-- For a commutative ring `Λ`, the Galois action `smallEtaleDerivedGaloisAction` on
+`Hⁿ(X_Ω, pr⁻¹ M)` by `Λ`-linear maps: `σ` acts by `(σ_X)^♮`. -/
+def smallEtaleDerivedGaloisLinearAction (n : ℤ) :
+    (Ω ≃ₐ[R] Ω) →* Module.End Λ (ShiftedHom ((singleFunctor _ 0).obj
+      ((constantSheaf (genericFiber R Ω toBase).left.smallEtaleTopology (ModuleCat.{u} Λ)).obj
+        (ModuleCat.of Λ Λ)))
+      (((genericFiberι R Ω toBase).smallEtalePullback (ModuleCat.{u} Λ)).mapDerivedCategory.obj
+        M) n) :=
+  ((genericFiberι R Ω toBase).smallEtaleDerivedCoverActionLinearHom Λ M n).comp
+    (genericFiberAut R Ω toBase)
+
+/-- The `Λ`-linear Galois action is the Galois action `smallEtaleDerivedGaloisAction`. -/
+lemma smallEtaleDerivedGaloisLinearAction_apply {n : ℤ} (σ : Ω ≃ₐ[R] Ω)
+    (x : ShiftedHom ((singleFunctor _ 0).obj
+      ((constantSheaf (genericFiber R Ω toBase).left.smallEtaleTopology (ModuleCat.{u} Λ)).obj
+        (ModuleCat.of Λ Λ)))
+      (((genericFiberι R Ω toBase).smallEtalePullback (ModuleCat.{u} Λ)).mapDerivedCategory.obj
+        M) n) :
+    smallEtaleDerivedGaloisLinearAction R Ω toBase Λ M n σ x =
+      smallEtaleDerivedGaloisAction R Ω toBase Λ M n σ x := by
+  simp [smallEtaleDerivedGaloisLinearAction, smallEtaleDerivedGaloisAction]
+
+end CommRing
+
 end General
 
 section AbsoluteGaloisGroup
 
 variable (k : Type u) [Field k] {X : Scheme.{u}} (toBase : X ⟶ Spec (.of k)) (Λ : Type u)
-  [CommRing Λ]
-variable [HasDerivedCategory.{w₁} (Sheaf X.smallEtaleTopology (ModuleCat.{u} Λ))]
+
+section Ring
+
+variable [Ring Λ] [HasDerivedCategory.{w₁} (Sheaf X.smallEtaleTopology (ModuleCat.{u} Λ))]
   [HasDerivedCategory.{w₂}
     (Sheaf (genericFiber k (SeparableClosure k) toBase).left.smallEtaleTopology (ModuleCat.{u} Λ))]
 variable (M : DerivedCategory (Sheaf X.smallEtaleTopology (ModuleCat.{u} Λ)))
 
 /-- **The Galois action on the derived étale cohomology of `X_{k^sep}`.** For a scheme `X` over a
-field `k` and a complex `M` in `D(X_ét, Λ)`, the left action of the absolute Galois group
-`G_k = Field.absoluteGaloisGroup k` on `Hⁿ(X_{k^sep}, pr⁻¹ M)` by `Λ`-linear maps, where
+field `k`, a ring `Λ` and a complex `M` in `D(X_ét, Λ)`, the left action of the absolute Galois
+group `G_k = Field.absoluteGaloisGroup k` on `Hⁿ(X_{k^sep}, pr⁻¹ M)`, where
 `X_{k^sep} = X ×_{Spec k} Spec k^sep` for the separable closure `k^sep = SeparableClosure k`:
 `σ` acts through its restriction `σ|_{k^sep}` by `ρ(σ) = (σ|_{k^sep})_X^♮`. -/
 def smallEtaleDerivedAbsoluteGaloisAction (n : ℤ) :
-    Field.absoluteGaloisGroup k →* Module.End Λ (ShiftedHom ((singleFunctor _ 0).obj
+    Field.absoluteGaloisGroup k →* AddMonoid.End (ShiftedHom ((singleFunctor _ 0).obj
       ((constantSheaf (genericFiber k (SeparableClosure k) toBase).left.smallEtaleTopology
         (ModuleCat.{u} Λ)).obj (ModuleCat.of Λ Λ)))
       (((genericFiberι k (SeparableClosure k) toBase).smallEtalePullback
@@ -144,6 +186,39 @@ lemma smallEtaleDerivedAbsoluteGaloisAction_apply {n : ℤ} (σ : Field.absolute
       smallEtaleDerivedGaloisAction k (SeparableClosure k) toBase Λ M n
         (absoluteGaloisGroupRestrictEquiv k σ) x :=
   (rfl)
+
+end Ring
+
+section CommRing
+
+variable [CommRing Λ] [HasDerivedCategory.{w₁} (Sheaf X.smallEtaleTopology (ModuleCat.{u} Λ))]
+  [HasDerivedCategory.{w₂}
+    (Sheaf (genericFiber k (SeparableClosure k) toBase).left.smallEtaleTopology (ModuleCat.{u} Λ))]
+variable (M : DerivedCategory (Sheaf X.smallEtaleTopology (ModuleCat.{u} Λ)))
+
+/-- For a commutative ring `Λ`, the action `smallEtaleDerivedAbsoluteGaloisAction` of `G_k` on
+`Hⁿ(X_{k^sep}, pr⁻¹ M)` by `Λ`-linear maps. -/
+def smallEtaleDerivedAbsoluteGaloisLinearAction (n : ℤ) :
+    Field.absoluteGaloisGroup k →* Module.End Λ (ShiftedHom ((singleFunctor _ 0).obj
+      ((constantSheaf (genericFiber k (SeparableClosure k) toBase).left.smallEtaleTopology
+        (ModuleCat.{u} Λ)).obj (ModuleCat.of Λ Λ)))
+      (((genericFiberι k (SeparableClosure k) toBase).smallEtalePullback
+        (ModuleCat.{u} Λ)).mapDerivedCategory.obj M) n) :=
+  (smallEtaleDerivedGaloisLinearAction k (SeparableClosure k) toBase Λ M n).comp
+    (absoluteGaloisGroupRestrictEquiv k).toMonoidHom
+
+/-- The `Λ`-linear action of `G_k` is the action `smallEtaleDerivedAbsoluteGaloisAction`. -/
+lemma smallEtaleDerivedAbsoluteGaloisLinearAction_apply {n : ℤ}
+    (σ : Field.absoluteGaloisGroup k) (x : ShiftedHom ((singleFunctor _ 0).obj
+      ((constantSheaf (genericFiber k (SeparableClosure k) toBase).left.smallEtaleTopology
+        (ModuleCat.{u} Λ)).obj (ModuleCat.of Λ Λ)))
+      (((genericFiberι k (SeparableClosure k) toBase).smallEtalePullback
+        (ModuleCat.{u} Λ)).mapDerivedCategory.obj M) n) :
+    smallEtaleDerivedAbsoluteGaloisLinearAction k toBase Λ M n σ x =
+      smallEtaleDerivedAbsoluteGaloisAction k toBase Λ M n σ x :=
+  smallEtaleDerivedGaloisLinearAction_apply k (SeparableClosure k) toBase Λ M _ x
+
+end CommRing
 
 end AbsoluteGaloisGroup
 

@@ -282,6 +282,16 @@ variable (F : C₁ ⥤ C₂) (G : C₂ ⥤ C₃) {H : C₁ ⥤ C₃}
   [G.Additive] [PreservesFiniteLimits G] [PreservesFiniteColimits G]
   [H.Additive] [PreservesFiniteLimits H] [PreservesFiniteColimits H]
 
+omit [HasDerivedCategory C₁] [HasDerivedCategory C₂] [HasDerivedCategory C₃]
+  [PreservesFiniteLimits F] [PreservesFiniteColimits F] [PreservesFiniteLimits G]
+  [PreservesFiniteColimits G] in
+/-- On complexes, the comparison `mapHomologicalComplexCompIso` for the identity of `F ⋙ G` is
+the identity. Mathlib builds `mapDerivedCategoryCompIso F G` from this comparison. -/
+private lemma mapHomologicalComplexCompIso_refl_hom_app (K : CochainComplex C₁ ℤ) :
+    (mapHomologicalComplexCompIso (Iso.refl (F ⋙ G)) (.up ℤ)).hom.app K = 𝟙 _ := by
+  ext n
+  simp
+
 /-- On the image of a complex `K`, the comparison `F' ⋙ G' ⟶ H'` of derived functors induced by
 `τ : F ⋙ G ⟶ H` is `Q` applied to `τ` on the terms of `K`, up to the identifications
 `mapDerivedCategoryFactors` of the derived functors on complexes. -/
@@ -294,10 +304,8 @@ lemma mapDerivedCategoryCompIso_hom_app_comp_mapDerivedCategory_app_Q_obj (τ : 
         G.mapDerivedCategoryFactors.hom.app ((F.mapHomologicalComplex _).obj K) ≫
           Q.map ((NatTrans.mapHomologicalComplex τ (.up ℤ)).app K) ≫
             H.mapDerivedCategoryFactors.inv.app K := by
-  -- Mathlib's comparison is induced by the identity of `F ⋙ G` on complexes.
-  have : (mapHomologicalComplexCompIso (Iso.refl (F ⋙ G)) (.up ℤ)).hom.app K = 𝟙 _ :=
-    congr_app (NatTrans.mapHomologicalComplex_id (.up ℤ) (F ⋙ G)) K
-  simp [mapDerivedCategoryCompIso_hom_app_Q_obj, NatTrans.mapDerivedCategory_app_Q_obj, this]
+  simp [mapDerivedCategoryCompIso_hom_app_Q_obj, NatTrans.mapDerivedCategory_app_Q_obj,
+    mapHomologicalComplexCompIso_refl_hom_app]
 
 end Comp
 
@@ -323,14 +331,12 @@ lemma mapDerivedCategoryCompIso_hom_comp_mapDerivedCategory_whiskerLeft (τ : G 
       (NatTrans.mapHomologicalComplex τ (.up ℤ)).app ((F.mapHomologicalComplex _).obj K) := by
     ext n
     simp
-  have h : (mapHomologicalComplexCompIso (Iso.refl (F ⋙ G')) (.up ℤ)).hom.app K = 𝟙 _ :=
-    congr_app (NatTrans.mapHomologicalComplex_id (.up ℤ) (F ⋙ G')) K
   rw [NatTrans.comp_app, mapDerivedCategoryCompIso_hom_app_comp_mapDerivedCategory_app_Q_obj,
     NatTrans.comp_app, whiskerLeft_app, mapDerivedCategoryCompIso_hom_app_Q_obj,
     ← NatTrans.naturality_assoc]
   dsimp only [Functor.comp_obj]
   rw [NatTrans.mapDerivedCategory_app_Q_obj, hK]
-  simp [h]
+  simp [mapHomologicalComplexCompIso_refl_hom_app]
 
 end CompNaturality
 
