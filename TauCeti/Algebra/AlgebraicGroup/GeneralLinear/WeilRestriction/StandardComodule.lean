@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.WeilRestriction.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.WeilRestriction
+import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Hom
 public import TauCeti.LinearAlgebra.TensorProduct.Pi.RightComm
 
 /-!
@@ -93,15 +94,13 @@ theorem mem_range_pointsAction_generalLinear_iff
     induction x with
     | add x y hx hy => simp only [map_add, smul_add, hx, hy]
     | tmul d v => ext i; simp [TensorProduct.smul_tmul']
-  have hc' (b : B) (x : T ⊗[R] (Fin n → B)) := (hc b 1 x).symm.trans (by rw [one_smul])
-  have hp (g : WithConv (WeilRestriction R B (GeneralLinear.coordinateHopfAlgebra B n) →ₐ[R] T))
-      (x) : Comodule.pointsAction (Fin n → B) g x = Comodule.endOfPoint (Fin n → B) g.ofConv x := by
-    rw [← LinearEquiv.coe_toLinearMap, Comodule.pointsAction_toLinearMap]
   constructor
   · rintro ⟨g, rfl⟩ b x
-    refine (TensorProduct.piRightComm R T fun _ ↦ B).injective ?_
-    rw [hp, hp, piRightComm_endOfPoint_generalLinear, ← hc', ← hc',
-      piRightComm_endOfPoint_generalLinear, Matrix.mulVec_smul]
+    let := GeneralLinear.standardComodule B n
+    have h := Comodule.Hom.baseChange_pointsAction
+      (lsmulHom R (GeneralLinear.coordinateHopfAlgebra B n) (Fin n → B) b) g x
+    rw [lsmulHom_toLinearMap] at h
+    exact h.symm
   · intro hf
     let P := TensorProduct.piRightComm R T fun _ : Fin n ↦ B
     let F : (Fin n → B ⊗[R] T) ≃ₗ[B ⊗[R] T] (Fin n → B ⊗[R] T) :=
@@ -114,7 +113,8 @@ theorem mem_range_pointsAction_generalLinear_iff
     refine ⟨(generalLinearPoints R B n T).symm
       (Matrix.GeneralLinearGroup.toLin.symm (.ofLinearEquiv F)), LinearEquiv.ext fun x ↦ ?_⟩
     refine P.injective ?_
-    rw [hp, piRightComm_endOfPoint_generalLinear, MulEquiv.apply_symm_apply,
+    rw [← LinearEquiv.coe_toLinearMap (Comodule.pointsAction _ _), Comodule.pointsAction_toLinearMap,
+      piRightComm_endOfPoint_generalLinear, MulEquiv.apply_symm_apply,
       ← Matrix.mulVecLin_apply, ← Matrix.GeneralLinearGroup.toLin_apply, MulEquiv.apply_symm_apply,
       LinearMap.GeneralLinearGroup.coe_ofLinearEquiv]
     simp [F, P]
