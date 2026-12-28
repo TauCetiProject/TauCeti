@@ -92,6 +92,12 @@ lemma mul_iso_hom (x y : StabilizerPair H X) :
     (x * y).iso.hom = (αₗ x.elt y.elt X).hom ≫ x.elt ⊴ₗ y.iso.hom ≫ x.iso.hom := rfl
 
 @[simp]
+lemma mul_iso_inv (x y : StabilizerPair H X) :
+    (x * y).iso.inv = x.iso.inv ≫ x.elt ⊴ₗ y.iso.inv ≫ (αₗ x.elt y.elt X).inv := by
+  exact Category.assoc _ _ _
+
+
+@[simp]
 lemma one_elt : (1 : StabilizerPair H X).elt = 𝟙_ _ := rfl
 
 @[simp]
@@ -199,6 +205,11 @@ lemma mk_toEquivariantObject_iso (s : H →* StabilizerPair H X)
     (⟨c, (toEquivariantObject s hs).iso c⟩ : StabilizerPair H X) = s c.as :=
   mk_isoAt _ _
 
+/-- The isomorphism at `c` is the one supplied by the section. -/
+lemma toEquivariantObject_iso (s : H →* StabilizerPair H X)
+    (hs : (proj H X).comp s = .id H) (c : Discrete H) :
+    (toEquivariantObject s hs).iso c = (s c.as).isoAt (elt_eq_of_proj_comp_eq_id hs c) := (rfl)
+
 /-- The section of the projection given by the isomorphisms of an equivariant object. -/
 def ofEquivariantObject (Y : EquivariantObject H C) : H →* StabilizerPair H Y.obj where
   toFun h := ⟨⟨h⟩, Y.iso ⟨h⟩⟩
@@ -210,6 +221,7 @@ def ofEquivariantObject (Y : EquivariantObject H C) : H →* StabilizerPair H Y.
 lemma ofEquivariantObject_apply (Y : EquivariantObject H C) (h : H) :
     ofEquivariantObject Y h = ⟨⟨h⟩, Y.iso ⟨h⟩⟩ := (rfl)
 
+@[simp]
 lemma proj_comp_ofEquivariantObject (Y : EquivariantObject H C) :
     (proj H Y.obj).comp (ofEquivariantObject Y) = .id H := by
   ext
@@ -251,6 +263,12 @@ lemma nonempty_toEquivariantObject_iso_iff {s t : H →* StabilizerPair H X}
     fun ⟨a, ha⟩ ↦ ⟨EquivariantObject.isoMk a.asIso fun c ↦ (key a c).1 (ha c.as)⟩⟩
   exact (key _ ⟨h⟩).2 (e.hom.comm ⟨h⟩)
 
+/-- The projection is surjective exactly when every element of `H` twists `X` to an isomorphic
+object. -/
+lemma proj_surjective_iff :
+    Function.Surjective (proj H X) ↔ ∀ g : H, Nonempty (Discrete.mk g ⊙ₗ X ≅ X) :=
+  forall_congr' fun _ ↦ exists_proj_eq_iff
+
 end Monoid
 
 section Group
@@ -273,6 +291,15 @@ lemma inv_iso_hom (x : StabilizerPair G X) :
     x⁻¹.iso.hom = Discrete.mk x.elt.as⁻¹ ⊴ₗ x.iso.inv ≫ (αₗ ⟨x.elt.as⁻¹⟩ x.elt X).inv ≫
       (Discrete.eqToHom (inv_mul_cancel x.elt.as) : ⟨x.elt.as⁻¹⟩ ⊗ x.elt ⟶ 𝟙_ _) ⊵ₗ X ≫
         (λₗ X).hom := rfl
+
+@[simp]
+lemma inv_iso_inv (x : StabilizerPair G X) :
+    x⁻¹.iso.inv = (λₗ X).inv ≫
+      (Discrete.eqToIso (inv_mul_cancel x.elt.as) : ⟨x.elt.as⁻¹⟩ ⊗ x.elt ≅ 𝟙_ _).inv ⊵ₗ X ≫
+      (αₗ ⟨x.elt.as⁻¹⟩ x.elt X).hom ≫ Discrete.mk x.elt.as⁻¹ ⊴ₗ x.iso.hom := by
+  exact (Category.assoc (_ ≫ _) _ _).trans (Category.assoc _ _ _)
+
+
 
 instance : Group (StabilizerPair G X) where
   inv_mul_cancel x := ext_of_hom
@@ -300,18 +327,6 @@ lemma stabilizerExtension_inl : (stabilizerExtension G X).inl = inl G X := (rfl)
 @[simp]
 lemma stabilizerExtension_rightHom :
     (stabilizerExtension G X).rightHom = (proj G X).rangeRestrict := (rfl)
-
-/-- An element of `G` is in the stabilizer of the isomorphism class of `X` exactly when it twists
-`X` to an isomorphic object. -/
-lemma mem_range_proj_iff {g : G} :
-    g ∈ (proj G X).range ↔ Nonempty (Discrete.mk g ⊙ₗ X ≅ X) :=
-  exists_proj_eq_iff
-
-/-- The projection is surjective exactly when every element of `G` twists `X` to an isomorphic
-object. -/
-lemma proj_surjective_iff :
-    Function.Surjective (proj G X) ↔ ∀ g : G, Nonempty (Discrete.mk g ⊙ₗ X ≅ X) :=
-  forall_congr' fun _ ↦ exists_proj_eq_iff
 
 /-- When every element of `G` twists `X` to an isomorphic object, the pairs form an extension of
 `G` by the automorphism group of `X`. -/
@@ -345,6 +360,7 @@ def splittingEquiv :
     (sectionEquiv G X)
 
 /-- The equivariant object of a splitting is that of the underlying homomorphic section. -/
+@[simp]
 lemma splittingEquiv_apply_coe (s : (groupExtension hX).Splitting) :
     (splittingEquiv hX s).val = toEquivariantObject (s : G →* StabilizerPair G X)
       (by rw [← groupExtension_rightHom hX, s.rightHom_comp_splitting]) := (rfl)
