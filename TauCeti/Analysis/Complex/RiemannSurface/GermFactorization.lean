@@ -153,8 +153,7 @@ at no other point is not constant near `z`: the germs of a locally constant map 
 factor through each other by constant changes of coordinate. -/
 theorem frequently_apply_ne_of_forall_germFactorsThrough_imp_eq {u : X → N} {z : X}
     (hd : ∀ ζ, GermFactorsThrough u z u ζ → ζ = z) : ∃ᶠ y in 𝓝 z, u y ≠ u z := by
-  intro h
-  simp only [not_not] at h
+  by_contra! h
   have : PerfectSpace X := ChartedSpace.perfectSpace (H := ℂ)
   obtain ⟨a, ha, haz⟩ := ((h.filter_mono nhdsWithin_le_nhds).and
     (self_mem_nhdsWithin : {z}ᶜ ∈ 𝓝[≠] z)).exists

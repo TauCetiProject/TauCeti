@@ -64,7 +64,8 @@ theorem exists_writtenInExtChartAt_ne_of_frequently_apply_ne {x : M}
     ∃ z ∈ B ∩ (extChartAt I x).target,
       writtenInExtChartAt I I' x u z ≠ extChartAt I' (u x) (u x) := by
   by_contra! h
-  exact hx ((eventually_eq_of_writtenInExtChartAt (mem_extChartAt_source (u x))
-    (mem_extChartAt_source x) hB hBs h).mono fun _ hy ↦ not_not.2 hy)
+  obtain ⟨y, hne, heq⟩ := (hx.and_eventually (eventually_eq_of_writtenInExtChartAt
+    (mem_extChartAt_source (u x)) (mem_extChartAt_source x) hB hBs h)).exists
+  exact hne heq
 
 end TauCeti

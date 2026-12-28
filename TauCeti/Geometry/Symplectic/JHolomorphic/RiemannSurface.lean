@@ -289,8 +289,7 @@ constant. -/
 theorem frequently_apply_ne_of_isPseudoholomorphic [PreconnectedSpace S]
     (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u) (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)
     (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) (x : S) : ∃ᶠ y in 𝓝 x, u y ≠ u x := by
-  intro h
-  simp only [not_not] at h
+  by_contra! h
   obtain ⟨x₁, x₂, h₁₂⟩ := hne
   exact h₁₂ ((eq_of_isPseudoholomorphic_of_eventually_eq hu hJu h x₁).trans
     (eq_of_isPseudoholomorphic_of_eventually_eq hu hJu h x₂).symm)
