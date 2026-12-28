@@ -110,9 +110,10 @@ theorem toSubmodule_spechtFormRadical (μ : n.Partition) :
 /-- The symmetric form on the Specht module is nondegenerate exactly when its radical is zero. -/
 theorem nondegenerate_spechtModuleForm_iff_spechtFormRadical_eq_bot (μ : n.Partition) :
     (spechtModuleForm (R := R) μ).Nondegenerate ↔ spechtFormRadical (R := R) μ = ⊥ := by
-  rw [(isSymm_spechtModuleForm μ).isRefl.nondegenerate_iff_separatingLeft,
-    LinearMap.separatingLeft_iff_ker_eq_bot, ← Subrepresentation.toSubmodule_inj,
-    toSubmodule_spechtFormRadical, Subrepresentation.toSubmodule_bot]
+  rw [← Subrepresentation.toSubmodule_inj, toSubmodule_spechtFormRadical,
+    Subrepresentation.toSubmodule_bot]
+  have hs := LinearMap.BilinForm.isSymm_iff.mp (isSymm_spechtModuleForm (R := R) μ)
+  exact hs.isRefl.nondegenerate_iff_separatingLeft.trans LinearMap.separatingLeft_iff_ker_eq_bot
 
 end CommRing
 
