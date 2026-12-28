@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 public import TauCeti.Analysis.Calculus.WeylFractionalIntegral
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+import TauCeti.Analysis.Calculus.Deriv.Support
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Analysis.SpecialFunctions.Beta.Complex
 import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
@@ -557,9 +558,13 @@ theorem integrableOn_weylIntegrand_of_hasCompactSupport {α : ℂ} (hα : 0 < α
 
 /-- **Integration by parts**: for `0 < Re α` and a `C¹` compactly supported `g`,
 `I^(α + 1)_- g' = -I^α_- g`. -/
-theorem weylIntegral_add_one_deriv [CompleteSpace E] {α : ℂ} (hα : 0 < α.re) {g : ℝ → E}
+theorem weylIntegral_add_one_deriv {α : ℂ} (hα : 0 < α.re) {g : ℝ → E}
     (hg : ContDiff ℝ 1 g) (hgc : HasCompactSupport g) (x : ℝ) :
     weylIntegral (α + 1) (deriv g) x = -weylIntegral α g x := by
+  -- in an incomplete space both sides are the junk value `0`
+  by_cases hE : CompleteSpace E
+  swap
+  · simp only [weylIntegral_def, integral_of_not_completeSpace hE, smul_zero, neg_zero]
   have hα0 : α ≠ 0 := fun h ↦ by simp [h] at hα
   set v : ℝ → E := fun t ↦ g (x + t)
   -- `t ↦ t^α • g(x + t)` vanishes at `0` and near `+∞`, so its derivative integrates to `0`.
@@ -584,12 +589,12 @@ theorem weylIntegral_add_one_deriv [CompleteSpace E] {α : ℂ} (hα : 0 < α.re
   have h := integral_Ioi_of_hasDerivAt_of_tendsto hcont hF (h₁.add h₂) h_infty
   rw [integral_add h₁ h₂, integral_smul] at h
   simp only [ofReal_zero, zero_cpow hα0, zero_smul, sub_zero] at h
-  rw [weylIntegral_def, weylIntegral_def, add_eq_zero_iff_eq_neg.1 h, Gamma_add_one α hα0,
-    smul_neg, smul_smul, mul_inv, mul_comm α⁻¹, mul_assoc, inv_mul_cancel₀ hα0, mul_one]
+  rw [weylIntegral_def, weylIntegral_def, add_eq_zero_iff_eq_neg.1 h, Gamma_add_one α hα0]
+  simp [smul_smul, hα0, v]
 
 /-- **Repeated integration by parts**: for `0 < Re α` and a `C^k` compactly supported `g`,
 `I^(α + k)_- g⁽ᵏ⁾ = (-1)ᵏ I^α_- g`. -/
-theorem weylIntegral_add_natCast_iterate_deriv [CompleteSpace E] {α : ℂ} (hα : 0 < α.re)
+theorem weylIntegral_add_natCast_iterate_deriv {α : ℂ} (hα : 0 < α.re)
     {g : ℝ → E} {k : ℕ} (hg : ContDiff ℝ k g) (hgc : HasCompactSupport g) (x : ℝ) :
     weylIntegral (α + k) (deriv^[k] g) x = (-1 : ℂ) ^ k • weylIntegral α g x := by
   induction k with
@@ -598,15 +603,10 @@ theorem weylIntegral_add_natCast_iterate_deriv [CompleteSpace E] {α : ℂ} (hα
     have hk : 0 < (α + k).re := by
       simp only [add_re, natCast_re]
       positivity
-    have hgk : HasCompactSupport (deriv^[k] g) := by
-      clear ih hk hg
-      induction k with
-      | zero => exact hgc
-      | succ k ihk => simpa only [Function.iterate_succ_apply'] using ihk.deriv
     have hg1 : ContDiff ℝ 1 (deriv^[k] g) :=
       ContDiff.iterate_deriv' 1 k (by simpa [add_comm] using hg)
     rw [Function.iterate_succ_apply', Nat.cast_succ, ← add_assoc,
-      weylIntegral_add_one_deriv hk hg1 hgk, ih (hg.of_le (by simp)), pow_succ, mul_neg_one,
-      neg_smul]
+      weylIntegral_add_one_deriv hk hg1 (hgc.iterate_deriv k), ih (hg.of_le (by simp)), pow_succ,
+      mul_neg_one, neg_smul]
 
 end TauCeti

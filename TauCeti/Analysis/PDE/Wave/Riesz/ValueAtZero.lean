@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Wave.Riesz.Continuation
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
+import TauCeti.Analysis.Calculus.Deriv.Support
 import TauCeti.Analysis.Calculus.Hadamard.CompactSupport
 import TauCeti.Analysis.Calculus.WeylFractionalIntegral.ComplexOrder
 import TauCeti.Analysis.PDE.Wave.Riesz.Laplace
@@ -30,8 +31,12 @@ All declarations are in the namespace `TauCeti.Minkowski`.
 * `rieszPairing_zero_eq_zero_of_apply_zero`: `R(0)[φ] = 0` whenever `φ(0) = 0`, for any Haar
   measure on space; so `R(0)` is a multiple of `δ₀`.
 * `rieszPairing_zero`: `R(0)[φ] = φ(0)`, that is, `R(0) = δ₀`.
+* `exists_entire_rieszPairing`: the same, stated as an entire continuation of `α ↦ ∫ R(α) φ`
+  whose value at `0` is `φ(0)`.
 * `rieszPairing_neg_two_mul`: `R(-2k)[φ] = (□ᵏφ)(0)`, that is, `R(-2k) = □ᵏδ₀`.
 * `rieszPairing_two_dAlembertian`: `R(2)[□φ] = φ(0)`, that is, `□R(2) = δ₀`.
+* `exists_entire_rieszPairing_dAlembertian`: the same, stated as an entire continuation of
+  `α ↦ ∫ R(α) □φ` whose value at `2` is `φ(0)`.
 * `integral_rieszFunction_two_mul_dAlembertian`: for `n ≤ 2`, where `R(2)` is locally
   integrable, `∫ R(2) □φ = φ(0)`.
 
@@ -68,6 +73,15 @@ open Complex Filter MeasureTheory Module Set
 open scoped Topology ContDiff
 
 namespace TauCeti.Minkowski
+
+/-- A product `f(t) g(x)` of compactly supported functions of time and of space has compact
+support on `ℝ × X`. -/
+private theorem hasCompactSupport_mul_prod {X : Type*} [TopologicalSpace X] [T2Space X] {f : ℝ → ℂ}
+    {g : X → ℂ} (hf : HasCompactSupport f) (hg : HasCompactSupport g) :
+    HasCompactSupport fun p : ℝ × X ↦ f p.1 * g p.2 :=
+  HasCompactSupport.intro (hf.isCompact.prod hg.isCompact) fun p hp ↦ by
+    rcases not_and_or.1 (mem_prod.not.1 hp) with h | h <;>
+      simp [image_eq_zero_of_notMem_tsupport h]
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {φ : ℝ × E → ℂ}
@@ -162,21 +176,14 @@ private theorem rieszPairing_zero_mul {f : ℝ → ℂ} (hf : ContDiff ℝ ∞ f
   obtain ⟨m, hm⟩ : ∃ m, n = m + 1 := Nat.exists_eq_add_one.2 Module.finrank_pos
   -- The test functions `f⁽ᵏ⁾ ⊗ χ`, equal to `f⁽ᵏ⁾(t)` on the open future cone.
   set φ : ℕ → ℝ × E → ℂ := fun k p ↦ deriv^[k] f p.1 * χ p.2
-  have hsupp : ∀ k, tsupport (deriv^[k] f) ⊆ tsupport f := fun k ↦ by
-    induction k with
-    | zero => exact subset_rfl
-    | succ k ih => exact (Function.iterate_succ_apply' deriv k f ▸ tsupport_deriv_subset).trans ih
   have hφ : ∀ k, ContDiff ℝ ∞ (φ k) := fun k ↦
     ((hf.iterate_deriv k).comp contDiff_fst).mul (hχ.comp contDiff_snd)
   have hφc : ∀ k, HasCompactSupport (φ k) := fun k ↦
-    HasCompactSupport.intro (hfc.isCompact.prod hχc.isCompact) fun p hp ↦ by
-      rcases not_and_or.1 (mem_prod.not.1 hp) with h | h
-      · simp [φ, image_eq_zero_of_notMem_tsupport fun h' ↦ h (hsupp k h')]
-      · simp [φ, image_eq_zero_of_notMem_tsupport h]
+    hasCompactSupport_mul_prod (hfc.iterate_deriv k) hχc
   have hcone : ∀ k, ∀ p : ℝ × E, ‖p.2‖ < p.1 → φ k p = deriv^[k] f p.1 := fun k p hp ↦ by
     by_cases h : p.1 ∈ tsupport f
     · simp [φ, hχ1 _ h _ hp]
-    · simp [φ, image_eq_zero_of_notMem_tsupport fun h' ↦ h (hsupp k h')]
+    · simp [φ, image_eq_zero_of_notMem_tsupport fun h' ↦ h (tsupport_iterate_deriv_subset k h')]
   -- By `n`-fold integration by parts, `R(α)[f ⊗ χ] = (-1)ⁿ R(α + n)[f⁽ⁿ⁾ ⊗ χ]` for every `α`.
   have hF := eq_rieszPairing_of_differentiable (μ := volume) (hφ 0) (hφc 0)
     (F := fun α ↦ (-1) ^ n * rieszPairing volume (α + n) (φ n))
@@ -192,14 +199,16 @@ private theorem rieszPairing_zero_mul {f : ℝ → ℂ} (hf : ContDiff ℝ ∞ f
     simp
   -- At `α = 0` the right side is an integral again, and `m = n - 1` more integrations by parts
   -- reduce it to `∫₀^∞ f' = -f(0)`.
+  have hweyl : weylIntegral n (deriv^[n] f) 0 = (-1) ^ m * -f 0 := by
+    rw [hm, Function.iterate_succ_apply, show ((m + 1 : ℕ) : ℂ) = 1 + m by push_cast; ring,
+      weylIntegral_add_natCast_iterate_deriv (by simp) ((contDiff_infty_iff_deriv.1 hf).2.of_le
+        (by simp)) hfc.deriv, weylIntegral_one, hfc.integral_Ioi_deriv_eq (hf.of_le (by simp)),
+      smul_eq_mul]
   have hφ0 : (fun p : ℝ × E ↦ f p.1 * χ p.2) = φ 0 := rfl
   have hsq : (-1 : ℂ) ^ m * (-1) ^ m = 1 := by rw [← mul_pow]; simp
   rw [hφ0, ← congrFun hF 0, zero_add, rieszPairing_eq_integral (hφ n) (hφc n) (by simp [n]),
     integral_rieszFunction_mul_of_eq_on_cone (by simp [n]) (hφ n).continuous (hφc n) (hcone n),
-    hm, Function.iterate_succ_apply, show ((m + 1 : ℕ) : ℂ) = 1 + m by push_cast; ring,
-    weylIntegral_add_natCast_iterate_deriv (by simp) ((contDiff_infty_iff_deriv.1 hf).2.of_le
-      (by simp)) hfc.deriv, weylIntegral_one, hfc.integral_Ioi_deriv_eq (hf.of_le (by simp)),
-    smul_eq_mul, pow_succ]
+    hweyl, hm]
   linear_combination f 0 * hsq
 
 /-- **The Riesz distribution at zero is the Dirac measure**: `R(0) = δ₀`, that is, `R(0)[φ] = φ(0)`
@@ -216,11 +225,7 @@ theorem rieszPairing_zero (hφ : ContDiff ℝ ∞ φ) (hc : HasCompactSupport φ
   have hχc : HasCompactSupport fun x : E ↦ (χ x : ℂ) := χ.hasCompactSupport.comp_left ofReal_zero
   set ψ : ℝ × E → ℂ := fun p ↦ (f p.1 : ℂ) * (χ p.2 : ℂ)
   have hψ : ContDiff ℝ ∞ ψ := (hf.comp contDiff_fst).mul (hχ.comp contDiff_snd)
-  have hψc : HasCompactSupport ψ :=
-    HasCompactSupport.intro (hfc.isCompact.prod hχc.isCompact) fun p hp ↦ by
-      rcases not_and_or.1 (mem_prod.not.1 hp) with h | h
-      · simp [ψ, image_eq_zero_of_notMem_tsupport h]
-      · simp [ψ, image_eq_zero_of_notMem_tsupport h]
+  have hψc : HasCompactSupport ψ := hasCompactSupport_mul_prod hfc hχc
   have hf0 : (f 0 : ℂ) = 1 := by
     rw [f.one_of_mem_closedBall (Metric.mem_closedBall_self f.rIn_pos.le), ofReal_one]
   have hψ0 : ψ 0 = 1 := by
@@ -241,6 +246,17 @@ theorem rieszPairing_zero (hφ : ContDiff ℝ ∞ φ) (hc : HasCompactSupport φ
     rieszPairing_const_smul hψ hψc, hRψ]
   simp
 
+/-- **`R(0) = δ₀` as an entire continuation**: for every smooth compactly supported `φ`, the map
+`α ↦ ∫ R(α) φ`, defined for `Re α > n - 1`, extends to an entire function whose value at `0` is
+`φ(0)`, with Lebesgue measure on `E`. -/
+theorem exists_entire_rieszPairing (hφ : ContDiff ℝ ∞ φ) (hc : HasCompactSupport φ) :
+    ∃ F : ℂ → ℂ, Differentiable ℂ F ∧
+      (∀ α : ℂ, (finrank ℝ E : ℝ) - 1 < α.re →
+        F α = ∫ p, rieszFunction α p * φ p ∂(volume.prod volume)) ∧
+      F 0 = φ 0 :=
+  ⟨(rieszPairing volume · φ), differentiable_rieszPairing hφ hc,
+    fun _ hα ↦ rieszPairing_eq_integral hφ hc hα, rieszPairing_zero hφ hc⟩
+
 /-- **`R(-2k) = □ᵏδ₀`**: `R(-2k)[φ] = (□ᵏφ)(0)` for every `k ∈ ℕ` and every smooth compactly
 supported `φ`, with Lebesgue measure on `E`. Since `□` is formally self-adjoint, this is the
 distribution `□ᵏδ₀`. -/
@@ -254,6 +270,19 @@ every smooth compactly supported `φ`, with Lebesgue measure on `E`. -/
 theorem rieszPairing_two_dAlembertian (hφ : ContDiff ℝ ∞ φ) (hc : HasCompactSupport φ) :
     rieszPairing volume 2 (dAlembertian φ) = φ 0 := by
   rw [← zero_add (2 : ℂ), rieszPairing_add_two_dAlembertian hφ hc, rieszPairing_zero hφ hc]
+
+/-- **`□R(2) = δ₀` as an entire continuation**: for every smooth compactly supported `φ`, the map
+`α ↦ ∫ R(α) □φ`, defined for `Re α > n - 1`, extends to an entire function whose value at `2` is
+`φ(0)`, with Lebesgue measure on `E`. -/
+theorem exists_entire_rieszPairing_dAlembertian (hφ : ContDiff ℝ ∞ φ)
+    (hc : HasCompactSupport φ) :
+    ∃ F : ℂ → ℂ, Differentiable ℂ F ∧
+      (∀ α : ℂ, (finrank ℝ E : ℝ) - 1 < α.re →
+        F α = ∫ p, rieszFunction α p * dAlembertian φ p ∂(volume.prod volume)) ∧
+      F 2 = φ 0 :=
+  have hφ' : ContDiff ℝ ∞ (dAlembertian φ) := hφ.iterate_dAlembertian 1
+  ⟨(rieszPairing volume · (dAlembertian φ)), differentiable_rieszPairing hφ' hc.dAlembertian,
+    fun _ hα ↦ rieszPairing_eq_integral hφ' hc.dAlembertian hα, rieszPairing_two_dAlembertian hφ hc⟩
 
 /-- **For `n ≤ 2`, the Riesz function `R(2)` is a fundamental solution of the d'Alembertian**:
 `∫ R(2) □φ = φ(0)` for every smooth compactly supported `φ`, with Lebesgue measure. In these
