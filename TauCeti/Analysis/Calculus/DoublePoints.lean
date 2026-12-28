@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
+import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Topology.Baire.CompleteMetrizable
 import TauCeti.Analysis.Calculus.ContDiff.LocalInjectivity
 import TauCeti.Analysis.Calculus.ContDiff.Prod
@@ -151,7 +152,8 @@ theorem _root_.IsCompact.exists_pos_forall_mem_of_add_eq_add (hK : IsCompact K)
       obtain ⟨t, ht, δ, hδ, H⟩ := ((hu _ hq.1.1).hasStrictFDerivAt_fderiv
         one_ne_zero).exists_mem_nhds_forall_injOn_add (himm _ hq.1.1)
       exact ⟨t ×ˢ t, mem_nhdsWithin_of_mem_nhds (prod_mem_nhds ht (hq' ▸ ht)), δ, hδ,
-        fun h hh _ h₁ p hp ↦ H h hh h₁ hp.1 hp.2⟩
+        fun h hh _ h₁ p hp ↦ H h
+          (lipschitzWith_of_nnNorm_fderiv_le hh fun z ↦ mod_cast h₁ z).lipschitzOnWith hp.1 hp.2⟩
     · -- Elsewhere the two values of `u` are a definite distance apart.
       have hpos : 0 < ‖u q.1 - u q.2‖ := norm_pos_iff.2 (sub_ne_zero.2 hne)
       have hc : ContinuousAt (fun p : E × E ↦ ‖u p.1 - u p.2‖) q :=

@@ -215,9 +215,9 @@ private theorem exists_pos_forall_localIndex_eq_one (hK : IsCompact K)
   have hS₁ : DifferentiableAt ℂ u q.1 := interior_subset hS₁
   have hS₂ : DifferentiableAt ℂ u q.2 := interior_subset hS₂
   have hsum {z : ℂ} (hz : DifferentiableAt ℂ u z) (hz' : fderiv ℝ h z = 0) :
-      HasFDerivAt (fun z ↦ u z + h z) ((fderiv ℂ u z).restrictScalars ℝ) z :=
-    ((hz.hasFDerivAt.restrictScalars ℝ).fun_add (hd z).hasFDerivAt).congr_fderiv (by
-      rw [hz', add_zero])
+      HasFDerivAt (fun z ↦ u z + h z) (fderiv ℂ u z) z :=
+    hasFDerivAt_of_restrictScalars ℝ
+      ((hz.hasFDerivAt.restrictScalars ℝ).fun_add (hd z).hasFDerivAt) (by rw [hz', add_zero])
   rw [hS₁.fderiv_restrictScalars ℝ, hS₂.fderiv_restrictScalars ℝ] at hb
   exact o.localIndex_eq_one_of_apply_eq_sub_of_injective_coprod hn
     (eventually_of_mem (prod_mem_nhds (mem_interior_iff_mem_nhds.1 hK₁)

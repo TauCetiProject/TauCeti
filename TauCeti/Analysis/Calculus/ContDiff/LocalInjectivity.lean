@@ -45,8 +45,8 @@ are diagonal pairs at which `u x₀` is immersed. This is what confines the doub
 perturbed holomorphic curve near a critical point to a small bidisc, where they are counted.
 
 Third, uniformly in a perturbation: a map `u` with injective strict derivative at `a` stays
-injective on a fixed neighbourhood of `a` after adding any map whose derivative is small enough
-everywhere.
+injective on a fixed neighbourhood of `a` after adding any map whose Lipschitz constant on that
+neighbourhood is small enough. This holds over any complete nontrivially normed field.
 
 ## Main results
 
@@ -63,7 +63,7 @@ everywhere.
   pair `z ≠ w` with `u x z = u x w` for `x` near `x₀`.
 * `HasStrictFDerivAt.exists_mem_nhds_forall_injOn_add`: a map with injective strict derivative at
   `a` stays injective on a fixed neighbourhood of `a` after adding any map with small enough
-  derivative.
+  Lipschitz constant there.
 * `HasFDerivAt.antilipschitzWith`: conversely, over any nontrivially normed field and without
   finite dimension, a map that is `K`-antilipschitz on a neighbourhood of `x` has a
   `K`-antilipschitz, in particular injective, derivative at `x`.
@@ -177,27 +177,26 @@ end Family
 
 section Perturbation
 
-variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜]
+variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F] {u : E → F} {a : E} {f' : E →L[𝕜] F}
 
-/-- **An immersion stays locally injective under `C¹`-small perturbations**, on a neighbourhood that
-does not depend on the perturbation. Let `u` have injective strict derivative `f'` at `a`. There
-are a neighbourhood `t` of `a` and `δ > 0` such that `u + h` is injective on `t` for every
+/-- **An immersion stays locally injective under perturbations with small Lipschitz
+constant**, on a neighbourhood that does not depend on the perturbation. Let `u` have injective
+strict derivative `f'` at `a`. There are a neighbourhood `t` of `a` and `δ > 0` such that `u + h` is
+injective on `t` for every `h` that is `δ`-Lipschitz on `t`. Over `ℝ` or `ℂ` this includes every
 differentiable `h` whose derivative has norm at most `δ` everywhere. -/
 theorem HasStrictFDerivAt.exists_mem_nhds_forall_injOn_add (hu : HasStrictFDerivAt u f' a)
     (himm : Injective f') :
-    ∃ t ∈ 𝓝 a, ∃ δ > 0, ∀ h : E → F, Differentiable 𝕜 h → (∀ z, ‖fderiv 𝕜 h z‖ ≤ δ) →
+    ∃ t ∈ 𝓝 a, ∃ δ : ℝ≥0, 0 < δ ∧ ∀ h : E → F, LipschitzOnWith δ h t →
       InjOn (fun z ↦ u z + h z) t := by
-  let := IsRCLikeNormedField.rclike 𝕜
   obtain ⟨C, hC, hL⟩ := (f' : E →ₗ[𝕜] F).injective_iff_antilipschitz.1 himm
   have hc : 0 < (3 * C)⁻¹ := by positivity
   obtain ⟨t, ht, hA⟩ := hu.approximates_deriv_on_nhds (c := (3 * C)⁻¹) (Or.inr hc)
-  refine ⟨t, ht, (3 * C)⁻¹, by exact_mod_cast hc, fun h hh hh' ↦ injOn_iff_injective.2 ?_⟩
+  refine ⟨t, ht, (3 * C)⁻¹, hc, fun h hh ↦ injOn_iff_injective.2 ?_⟩
   have hlip : LipschitzOnWith ((3 * C)⁻¹ + (3 * C)⁻¹)
       ((fun z ↦ u z + h z) - ⇑f') t := by
-    convert (ApproximatesLinearOn.approximatesLinearOn_iff_lipschitzOnWith.1 hA).add
-      (lipschitzWith_of_nnNorm_fderiv_le hh fun z ↦ by exact_mod_cast hh' z).lipschitzOnWith using 1
+    convert (ApproximatesLinearOn.approximatesLinearOn_iff_lipschitzOnWith.1 hA).add hh using 1
     ext z
     simp [sub_add_eq_add_sub]
   refine ((hL.domRestrict t).add_sub_lipschitzWith (g := t.domRestrict fun z ↦ u z + h z)
