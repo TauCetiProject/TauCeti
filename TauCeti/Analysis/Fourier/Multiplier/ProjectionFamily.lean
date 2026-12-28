@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.Multiplier.Basic
 public import TauCeti.Analysis.Fourier.Multiplier.Extension
-public import Mathlib.RingTheory.Idempotents
+public import TauCeti.Analysis.Normed.Module.ProjectionFamily.Basic
 
 /-!
 # Orthogonal projections from Fourier symbols
@@ -17,6 +17,9 @@ symbols, even when the symbol identities hold only almost everywhere. The proof 
 composition on the inverse Fourier core and its density at finite exponents. This gives
 the algebraic projection identities needed for sharp frequency decompositions without
 a uniform bound on the family or any particular geometry of its frequency sets.
+
+For projections that act by frequency restrictions on the core, density of finite sums
+of ranges at a finite exponent gives a dense class of tests with prescribed frequency support.
 
 ## References
 
@@ -79,5 +82,35 @@ theorem orthogonalIdempotents_of_fourier [DecidableEq ι] (hp : p ≠ ∞)
       ext x
       simp [Real.fourierInv_eq]
     simpa only [Function.comp_apply, mul_apply_eq_comp, ite_eq_right hjk, hz] using hDjDk
+
+/-- For `1 ≤ p < ∞`, suppose a projection family acts on the inverse Fourier core by
+restricting frequencies to null-measurable sets. If finite sums of ranges are dense,
+then so are finite sums of inverse transforms of core data supported in the corresponding
+sets. -/
+theorem ProjectionFamily.dense_sum_fourierInv_of_indicator
+    (D : ProjectionFamily ι ℂ (Lp X p (volume : Measure V))) (hp : p ≠ ∞)
+    (hd : Dense D.finiteSumsOfRanges) {Q : ι → Set V}
+    (hQ : ∀ i, NullMeasurableSet (Q i) volume)
+    (hD : ∀ i (a : V → X) (_ha : Integrable a) (hap : MemLp (𝓕⁻ a) p volume),
+      (D.component i (hap.toLp (𝓕⁻ a)) : V → X) =ᵐ[volume] 𝓕⁻ ((Q i).indicator a)) :
+    Dense {f : Lp X p (volume : Measure V) |
+      ∃ (S : Finset ι) (a : S → fourierInvLpDomain V X p),
+        (∀ i : S, Function.support (a i : V → X) ⊆ Q i.val) ∧
+        f = ∑ i, fourierInvLpDomain.toLp (a i)} := by
+  intro f
+  refine closure_minimal ?_ isClosed_closure (hd f)
+  intro x hx
+  obtain ⟨S, y, rfl⟩ := (D.mem_finiteSumsOfRanges_iff x).mp hx
+  refine (fourierInvLpDomain.denseRange_toLp hp).induction_on y
+    (isClosed_closure.preimage (D.partialSum S).continuous) fun a ↦ subset_closure ?_
+  have ha := fourierInvLpDomain.integrable a
+  have he (i : S) := hD i.val a ha (fourierInvLpDomain.memLp a)
+  let b (i : S) : fourierInvLpDomain V X p :=
+    ⟨(Q i.val).indicator (a : V → X), mem_fourierInvLpDomain.mpr
+      ⟨ha.indicator₀ (hQ i.val), (Lp.memLp _).ae_eq (he i)⟩⟩
+  refine ⟨S, b, fun _ ↦ Set.support_indicator_subset, ?_⟩
+  rw [D.partialSum_apply, ← Finset.sum_coe_sort, fourierInvLpDomain.toLp_def a]
+  exact Finset.sum_congr rfl fun i _ ↦
+    Lp.ext ((he i).trans (fourierInvLpDomain.toLp_ae (b i)).symm)
 
 end TauCeti

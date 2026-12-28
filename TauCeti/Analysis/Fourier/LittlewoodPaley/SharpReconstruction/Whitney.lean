@@ -16,9 +16,10 @@ import TauCeti.Analysis.Fourier.Multiplier.ProjectionFamily
 A line Hilbert transform bound `C` gives a projection of norm at most `C^d` for each
 individual Whitney cube in dimension `d`. The projections annihilate one another, and
 summing over the shapes at one scale recovers the sharp shell projection on all of
-`Lᵖ`. In positive dimension and for `1 < p < ∞`, even the finite sums of inverse
-transforms of integrable data supported in distinct Whitney cubes are dense. Thus the
-finite frequency tests for sharp Littlewood–Paley estimates cover a dense set of inputs.
+`Lᵖ`. Under the same Hilbert transform bound, in positive dimension and for `1 < p < ∞`,
+finite sums of inverse transforms of integrable data supported in distinct Whitney cubes
+are dense. Thus the finite frequency tests for sharp Littlewood–Paley estimates cover
+a dense set of inputs.
 
 The separate shape index allows independent randomization of the cubes in a shell.
 Using a common coefficient for all shapes instead gives the shell randomization.
@@ -198,40 +199,10 @@ theorem exists_dyadicWhitneyProjectionFamily [Nonempty d]
   exact mem_closure_of_tendsto (hconv f)
     (.of_forall fun _ ↦ D.partialSum_mem_finiteSumsOfRanges _ f)
 
-/-- If a projection family acts by frequency restrictions on the inverse Fourier core,
-density of finite sums of ranges gives density of finite sums of inverse transforms
-of core data supported in the corresponding sets. -/
-theorem ProjectionFamily.dense_sum_fourierInv_of_indicator
-    {V ι : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
-    [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V]
-    (D : ProjectionFamily ι ℂ (Lp X p (volume : Measure V))) (hp : p ≠ ∞)
-    (hd : Dense D.finiteSumsOfRanges) {Q : ι → Set V}
-    (hQ : ∀ i, NullMeasurableSet (Q i) volume)
-    (hD : ∀ i (a : V → X) (_ha : Integrable a) (hap : MemLp (𝓕⁻ a) p volume),
-      (D.component i (hap.toLp (𝓕⁻ a)) : V → X) =ᵐ[volume] 𝓕⁻ ((Q i).indicator a)) :
-    Dense {f : Lp X p (volume : Measure V) |
-      ∃ (S : Finset ι) (a : S → fourierInvLpDomain V X p),
-        (∀ i : S, Function.support (a i : V → X) ⊆ Q i.val) ∧
-        f = ∑ i, fourierInvLpDomain.toLp (a i)} := by
-  intro f
-  refine closure_minimal ?_ isClosed_closure (hd f)
-  intro x hx
-  obtain ⟨S, y, rfl⟩ := (D.mem_finiteSumsOfRanges_iff x).mp hx
-  refine (fourierInvLpDomain.denseRange_toLp hp).induction_on y
-    (isClosed_closure.preimage (D.partialSum S).continuous) fun a ↦ subset_closure ?_
-  have ha := fourierInvLpDomain.integrable a
-  have he (i : S) := hD i.val a ha (fourierInvLpDomain.memLp a)
-  let b (i : S) : fourierInvLpDomain V X p :=
-    ⟨(Q i.val).indicator (a : V → X), mem_fourierInvLpDomain.mpr
-      ⟨ha.indicator₀ (hQ i.val), (Lp.memLp _).ae_eq (he i)⟩⟩
-  refine ⟨S, b, fun _ ↦ Set.support_indicator_subset, ?_⟩
-  rw [D.partialSum_apply, ← Finset.sum_coe_sort, fourierInvLpDomain.toLp_def a]
-  exact Finset.sum_congr rfl fun i _ ↦
-    Lp.ext ((he i).trans (fourierInvLpDomain.toLp_ae (b i)).symm)
-
-/-- Finite sums of inverse transforms of integrable data supported in distinct Whitney
-cubes are dense in Bochner `Lᵖ`. Each summand separately belongs to `Lᵖ`, as required
-when testing a randomized inequality on the individual pieces. -/
+/-- Suppose the dimension is positive, `1 < p < ∞`, and the line Hilbert transform is
+bounded on `Lᵖ(ℝ; X)`. Then finite sums of inverse transforms of integrable data supported
+in distinct Whitney cubes are dense in Bochner `Lᵖ`. Each summand separately belongs to
+`Lᵖ`, as required when testing a randomized inequality on the individual pieces. -/
 theorem dense_sum_fourierInv_dyadicWhitney [Nonempty d]
     (h : FourierMultiplierBound p
       (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) C)
