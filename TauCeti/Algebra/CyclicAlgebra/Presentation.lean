@@ -18,6 +18,7 @@ import Mathlib.RingTheory.Finiteness.Finsupp
 import TauCeti.Algebra.Group.Semiconj
 import TauCeti.Data.Fin.Basic
 import TauCeti.LinearAlgebra.End.Adjoin
+import TauCeti.NumberTheory.HeckeStacks.ADLV.LeadingIndex
 
 /-!
 # Presentations of cyclic algebras and of their standard orders
@@ -346,17 +347,36 @@ section Existence
 
 variable (σ : B →ₐ[R] B) (π : R) (n : ℕ)
 
-/-- Left multiplication by `Π` on `B ^ n = B ⊕ B Π ⊕ ⋯ ⊕ B Π ^ (n - 1)`. -/
-private def shift [NeZero n] : Module.End R (Fin n → B) :=
-  LinearMap.pi fun j ↦ (if j = 0 then π else 1) • (σ.toLinearMap ∘ₗ LinearMap.proj (j - 1))
+/-- Left multiplication by `Π` on `B ^ n = B ⊕ B Π ⊕ ⋯ ⊕ B Π ^ (n - 1)`: the `σ`-semilinear map
+`TauCeti.ADLV.superbasicFrobenius` of slope `1 / n`, as an `R`-linear map. -/
+private def shift [NeZero n] : Module.End R (Fin n → B) where
+  __ := (ADLV.superbasicFrobenius 1 (σ : B →+* B) (algebraMap R B π)).toAddHom
+  map_smul' r x := by
+    simpa [algebraMap_smul] using
+      (ADLV.superbasicFrobenius 1 (σ : B →+* B) (algebraMap R B π)).map_smulₛₗ (algebraMap R B r) x
+
+private theorem shift_eq_superbasicFrobenius [NeZero n] (x : Fin n → B) :
+    shift σ π n x = ADLV.superbasicFrobenius 1 (σ : B →+* B) (algebraMap R B π) x := rfl
+
+/-- `1 : Fin n` is defined as `Fin.ofNat n 1`. -/
+private theorem ofNat_one [NeZero n] : Fin.ofNat n 1 = 1 := rfl
+
+/-- The factor of `superbasicFrobenius` in slope `1 / n`. -/
+private theorem pow_val_add_one_div [NeZero n] (j : Fin n) :
+    π ^ (((j : ℕ) + 1) / n) = if j + 1 = 0 then π else 1 := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (NeZero.ne n)
+  cases j using Fin.lastCases <;> simp [Fin.succ_ne_zero, Nat.div_eq_of_lt]
 
 private theorem shift_apply [NeZero n] (x : Fin n → B) (j : Fin n) :
-    shift σ π n x j = (if j = 0 then π else 1) • σ (x (j - 1)) := rfl
+    shift σ π n x j = (if j = 0 then π else 1) • σ (x (j - 1)) := by
+  have h := pow_val_add_one_div π n (j - 1)
+  rw [sub_add_cancel] at h
+  rw [shift_eq_superbasicFrobenius, ADLV.superbasicFrobenius_apply, ofNat_one, ← h,
+    Algebra.smul_def, map_pow, RingHom.coe_coe]
 
 private theorem shift_smul [NeZero n] (b : B) (x : Fin n → B) :
-    shift σ π n (b • x) = σ b • shift σ π n x := by
-  ext j
-  simp [shift_apply]
+    shift σ π n (b • x) = σ b • shift σ π n x :=
+  map_smulₛₗ (ADLV.superbasicFrobenius 1 (σ : B →+* B) (algebraMap R B π)) b x
 
 private theorem shift_mul_lsmul [NeZero n] (b : B) :
     shift σ π n * Algebra.lsmul R R (Fin n → B) b =
@@ -371,10 +391,8 @@ private theorem shift_pow_smul [NeZero n] (k : ℕ) (b : B) (x : Fin n → B) :
 
 private theorem shift_single [NeZero n] (j : Fin n) :
     shift σ π n (Pi.single j 1) = (if j + 1 = 0 then π else 1) • Pi.single (j + 1) 1 := by
-  ext k
-  rcases eq_or_ne k (j + 1) with rfl | hk
-  · simp [shift_apply]
-  · simp [shift_apply, hk, mt sub_eq_iff_eq_add.1 hk]
+  rw [shift_eq_superbasicFrobenius, ADLV.superbasicFrobenius_single, ofNat_one,
+    ← pow_val_add_one_div, ← Pi.single_smul, Algebra.smul_def, map_pow, map_one]
 
 private theorem shift_pow_single [NeZero n] (j : Fin n) :
     (shift σ π n ^ (j : ℕ)) (Pi.single 0 1) = Pi.single j 1 := by
