@@ -72,15 +72,7 @@ example {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure
     (hindep : iIndepFun X P) (hlaw : ∀ i, HasLaw (X i) (cauchyMeasure 0 1) P) :
     TendstoInDistribution (fun (n : ℕ) ω ↦ (∑ i ∈ Finset.range n, X i ω - 0) / n) atTop id
       (fun _ ↦ P) (cauchyMeasure 0 1) := by
-  have hX (i : ℕ) : AEMeasurable (X i) P := (hlaw i).aemeasurable
-  refine (tendstoInDistribution_iff_tendsto_charFun (fun _ ↦ by fun_prop) aemeasurable_id).2
-    fun t ↦ tendsto_const_nhds.congr' ((eventually_gt_atTop 0).mono fun n hn ↦ ?_)
-  -- The average of `n ≥ 1` summands has the law of one summand.
-  have : NeZero n := ⟨hn.ne'⟩
-  have h := (hindep.precomp Fin.val_injective).hasLaw_average_cauchyMeasure
-    (fun i : Fin n ↦ hlaw i)
-  simp only [Fintype.card_fin] at h
-  simp only [Measure.map_id, sub_zero, Finset.sum_range, div_eq_inv_mul, h.map_eq]
+  simpa using hindep.tendstoInDistribution_of_hasLaw_cauchyMeasure hlaw
 
 /-- The standard Cauchy density at `0` is `1 / π`. -/
 example : stablePDFReal 1 0 1 0 0 = 1 / Real.pi := by

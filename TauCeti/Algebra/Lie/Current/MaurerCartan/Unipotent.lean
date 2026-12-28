@@ -37,6 +37,8 @@ central, and a loop may translate them by scalars
 
 ## Main results
 
+* `TauCeti.CurrentAlgebra.MaurerCartanAction.congr_toMonoidHom_apply_eq_exp_ad`: unipotent elements
+  stay unipotent under transport along an isomorphism of Lie algebras.
 * `TauCeti.CurrentAlgebra.MaurerCartanAction.lift_eq_expAd`: the affine action of a unipotent
   element is inner.
 * `TauCeti.CurrentAlgebra.MaurerCartanAction.completedEnvelopingAut_apply_eq_self_of_commute`: a
@@ -78,6 +80,23 @@ theorem isNilpotent_ad_of_eq_exp_ad {g : Γ} {x : C}
     (hg : ∀ u, ρ.toMonoidHom g u = IsNilpotent.exp (ad R C x) u) : IsNilpotent (ad R C x) := by
   rw [← IsNilpotent.isUnit_exp_iff, Module.End.isUnit_iff, ← funext hg]
   exact (ρ.toMonoidHom g).bijective
+
+/-- Under transport along an isomorphism `e : L ≃ L'`, an element which acts on currents by the
+exponential of `ad x` acts by the exponential of `ad (e x)`. -/
+theorem congr_toMonoidHom_apply_eq_exp_ad {L' : Type*} [LieRing L'] [LieAlgebra R L']
+    [Module ℚ (currentAlgebra R L')] {Ψ : LinearMap.BilinForm R L'} (e : L ≃ₗ⁅R⁆ L')
+    (h : Ψ.compl₁₂ (e : L →ₗ[R] L') (e : L →ₗ[R] L') = Φ) {g : Γ} {x : C}
+    (hg : ∀ u, ρ.toMonoidHom g u = IsNilpotent.exp (ad R C x) u) (u : currentAlgebra R L') :
+    (ρ.congr e h).toMonoidHom g u =
+      IsNilpotent.exp (ad R (currentAlgebra R L') (e.baseChange R⸨X⸩ x)) u := by
+  let E := ((e.baseChange R⸨X⸩).restrictScalars R).toLinearEquiv.toLinearMap
+  have hE (w : C) : E w = e.baseChange R⸨X⸩ w := LieEquiv.restrictScalars_apply (R := R) _ w
+  have hx := ρ.isNilpotent_ad_of_eq_exp_ad hg
+  have hx' : IsNilpotent (ad R (currentAlgebra R L') (e.baseChange R⸨X⸩ x)) := by
+    rwa [← LieEquiv.restrictScalars_apply (R := R), LieEquiv.isNilpotent_ad_apply_iff]
+  rw [congr_toMonoidHom_apply, hg, ← hE, Module.End.map_exp _ hx hx' E fun w ↦ by
+    rw [hE, hE, ad_apply, ad_apply, LieEquiv.map_lie], hE, ← LieEquiv.baseChange_symm,
+    LieEquiv.apply_symm_apply]
 
 variable (hΦ : Φ.lieInvariant L) (hΦs : Φ.IsSymm)
 
