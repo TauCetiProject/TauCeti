@@ -65,7 +65,7 @@ descends from the limit to a finite stage.
 
 Equality of line-bundle classes on a quasi-compact quasi-separated stage descends because two
 finitely presented modules which are isomorphic on the limit are isomorphic at some stage
-(`CategoryTheory.Limits.IsLimit.exists_nonempty_pullback_iso_of_isFinitePresentation`). Triviality
+(`CategoryTheory.Limits.IsLimit.exists_pullback_mapIso_eq_of_isFinitePresentation`). Triviality
 of a class is the case in which the other class is `1`.
 
 Presenting the local scheme `Spec 𝒪_{S,s}` as the limit of the principal open neighbourhoods of
@@ -407,7 +407,9 @@ theorem exists_lineBundleClass_pullback_eq_pullback (hc : IsLimit c) {i : I}
   simp only [LineBundleClass.pullback_mk, LineBundleClass.mk_eq_mk_iff] at hab ⊢
   -- The modules underlying the pullbacks of `K` and `L` are the pullbacks of `K.obj` and `L.obj`,
   -- by definition (`InvertibleSheaf.pullback_obj_obj`).
-  exact hc.exists_nonempty_pullback_iso_of_isFinitePresentation (M := K.obj) (N := L.obj) hab.some
+  obtain ⟨j, f, e, -⟩ :=
+    hc.exists_pullback_mapIso_eq_of_isFinitePresentation (M := K.obj) (N := L.obj) hab.some
+  exact ⟨j, f, ⟨e⟩⟩
 
 /-- **Triviality of a line bundle descends to a finite stage of a limit.** Let `F` be a cofiltered
 diagram of schemes with affine transition morphisms and limit cone `c`, and let `a` be a

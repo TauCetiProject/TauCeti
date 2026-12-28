@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.Limit.Basic
 import Mathlib.CategoryTheory.Comma.CardinalArrow
+import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Limit.Descent
 
 /-!
 # Finite diagrams of line bundles over inverse limits
@@ -92,40 +93,21 @@ theorem exists_forall_pullback_mapIso_eq_of_invertibleSheaf (hc : IsLimit c) {i 
     ∃ (j : I) (f : j ⟶ i) (b : ∀ x, (PB (F.map f)).obj (L x) ≅ (PB (F.map f)).obj (M x)),
       ∀ x, (PB (c.π.app j)).mapIso (b x) ≪≫ (pullbackCompIsoOfEq (c.w f)).app (M x) =
         (pullbackCompIsoOfEq (c.w f)).app (L x) ≪≫ a x := by
-  -- Index both directions together so that they use the same refinement.
-  let S : A ⊕ A → InvertibleSheaf (F.obj i) := Sum.elim L M
-  let T : A ⊕ A → InvertibleSheaf (F.obj i) := Sum.elim M L
-  let u : ∀ r, (PB (c.π.app i)).obj (S r) ⟶ (PB (c.π.app i)).obj (T r)
-    | .inl x => (a x).hom
-    | .inr x => (a x).inv
-  obtain ⟨j, f, b, hb⟩ := hc.exists_forall_pullback_map_eq_of_invertibleSheaf S T u
-  let d : ∀ r, (PB (F.map f)).obj (T r) ⟶ (PB (F.map f)).obj (S r)
-    | .inl x => b (.inr x)
-    | .inr x => b (.inl x)
-  have h (r : A ⊕ A) : (PB (c.π.app j)).map (b r ≫ d r) =
-      (PB (c.π.app j)).map (𝟙 ((PB (F.map f)).obj (S r))) := by
-    rw [← cancel_mono ((pullbackCompIsoOfEq (c.w f)).hom.app (S r)), Functor.map_comp,
-      Functor.map_id, Category.id_comp, Category.assoc]
-    -- Reduce the source and target of the opposite arrow via the sum eliminators.
-    cases r with
-    | inl x =>
-      erw [hb (.inr x), reassoc_of% hb (.inl x), (a x).hom_inv_id, Category.comp_id]
-    | inr x =>
-      erw [hb (.inl x), reassoc_of% hb (.inr x), (a x).inv_hom_id, Category.comp_id]
-  have : CompactSpace (F.obj j) := QuasiCompact.compactSpace_of_compactSpace (F.map f)
-  obtain ⟨k, g, hg⟩ := exists_forall_pullback_map_eq_of_isLimit hc h
-  simp only [Functor.map_comp, Functor.map_id] at hg
-  let B (x : A) : (PB (F.map g)).obj ((PB (F.map f)).obj (L x)) ≅
-      (PB (F.map g)).obj ((PB (F.map f)).obj (M x)) :=
-    { hom := (PB (F.map g)).map (b (.inl x))
-      inv := (PB (F.map g)).map (b (.inr x))
-      hom_inv_id := hg (.inl x)
-      inv_hom_id := hg (.inr x) }
-  let e := pullbackCompIsoOfEq (F.map_comp g f).symm
-  refine ⟨k, g ≫ f, fun x ↦ (e.app (L x)).symm ≪≫ B x ≪≫ e.app (M x), fun x ↦ ?_⟩
-  apply Iso.ext
-  exact pullback_map_refinement (c.w g) (c.w f) (F.map_comp g f).symm (c.w (g ≫ f))
-    (a x).hom (b (.inl x)) (hb (.inl x))
+  -- The modules underlying the pullbacks of `L x` and `M x` are the pullbacks of the underlying
+  -- modules, by definition (`InvertibleSheaf.pullback_obj_obj`).
+  choose j f b hb using fun x ↦ hc.exists_pullback_mapIso_eq_of_isFinitePresentation
+    (M := (L x).obj) (N := (M x).obj) ((ObjectProperty.ι _).mapIso (a x))
+  let b' (x : A) : (PB (F.map (f x))).obj (L x) ≅ (PB (F.map (f x))).obj (M x) :=
+    ObjectProperty.isoMk _ (b x)
+  obtain ⟨k, g, q, hq⟩ := IsCofiltered.wideCospan f
+  have hs (x : A) : F.map (q x) ≫ F.map (f x) = F.map g := by rw [← F.map_comp, hq]
+  let e (x : A) := pullbackCompIsoOfEq (hs x)
+  refine ⟨k, g, fun x ↦ (e x).symm.app (L x) ≪≫ (PB (F.map (q x))).mapIso (b' x) ≪≫
+    (e x).app (M x), fun x ↦ Iso.ext ?_⟩
+  exact pullback_map_refinement (c.w (q x)) (c.w (f x)) (hs x) (c.w g) (a x).hom (b' x).hom
+    ((Iso.inv_comp_eq ((pullbackCompIsoOfEq (c.w (f x))).app (L x))).1
+      ((pullbackCompIsoOfEq_conj_eq_iff (c.w (f x)) (b' x).hom (a x).hom).2
+        (congrArg Iso.hom (hb x))))
 
 variable {J : Type v} [SmallCategory J] [FinCategory J]
 

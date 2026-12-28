@@ -31,7 +31,8 @@ Grassmannians commute with base change, perfections preserve cartesian squares, 
 becomes an isomorphism on perfections, so `G(k, E)^perf ≅ G(k, M)^perf` over the `n`-th stage.
 The projection to the `n`-th stage differs from `X^perf ⟶ X` by the `n`-fold Frobenius. Composing
 with the `n`-fold Frobenius of `G(k, E)^perf`, which is an isomorphism, gives an isomorphism
-`G(k, E)^perf ≅ G(k, M)^perf` over `X`, although `E` itself does not descend to `X`.
+`G(k, E)^perf ≅ G(k, M)^perf` over `X`, although `E` itself need not be the pullback of a vector
+bundle along `X^perf ⟶ X`.
 
 The Demazure resolutions of Schubert varieties in the Witt vector affine Grassmannian are iterated
 bundles of perfected Grassmannians. This is the step of Bhatt and Scholze which gives them smooth

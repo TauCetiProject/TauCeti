@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.VectorBundle.Rank
 public import Mathlib.AlgebraicGeometry.AffineTransitionLimit
 import TauCeti.AlgebraicGeometry.Limits.Affine.OpensDiagram
+import TauCeti.AlgebraicGeometry.Limits.BaseChange
 import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Limit.Descent
 import TauCeti.AlgebraicGeometry.VectorBundle.Functoriality
 import TauCeti.AlgebraicGeometry.VectorBundle.OpenCover
@@ -23,8 +24,8 @@ locally free sheaf on `D.obj i` whose pullback to the limit has constant rank `n
 (`CategoryTheory.Limits.IsLimit.exists_pullback_obj_iso_of_isFinitePresentation`), every finite
 locally free sheaf on the limit is the pullback of one on a stage, of the same rank if the rank is
 constant, when `D.obj i` is moreover quasi-separated. Morphisms between such sheaves and their
-equalities are descended for quasi-coherent modules in
-`TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Limit.Descent`.
+equalities are descended in `TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Limit.Descent`,
+for quasi-coherent modules whose source is finitely presented, respectively of finite type.
 
 Local freeness is not detected on the stage `i` itself: over `k[ε]/(ε²)` the module `k` is not free,
 but it becomes free on pullback to `Spec k`. So the proof does not use the free locus on `D.obj i`.
@@ -81,12 +82,11 @@ private theorem exists_isFiniteLocallyFree_restrict {i : I} [QuasiSeparatedSpace
   let t : Over i := Over.mk (𝟙 i)
   have := compactSpace_opensDiagram_obj hV t
   have : QuasiSeparatedSpace (D.obj t.left) := ‹_›
-  have := quasiSeparatedSpace_opensDiagram_obj V t
   let p : (opensDiagram D i V).obj t ⟶ D.obj i := (D.map t.hom ⁻¹ᵁ V).ι ≫ D.map t.hom
   let M₀ := (PB p).obj M
   let F₀ : ((opensDiagram D i V).obj t).Modules := SheafOfModules.free J
-  obtain ⟨j, f, ⟨φ⟩⟩ :=
-    (isLimitOpensCone D c hc i V).exists_nonempty_pullback_iso_of_isFinitePresentation
+  obtain ⟨j, f, φ, -⟩ :=
+    (isLimitOpensCone D c hc i V).exists_pullback_mapIso_eq_of_isFinitePresentation
       (M := M₀) (N := F₀) ((Scheme.Modules.pullbackComp _ p).app M ≪≫
       (Scheme.Modules.pullbackCongr (opensCone_π_app_ι_map V t)).app M ≪≫ e ≪≫
       (SheafOfModules.pullbackObjFreeIso
@@ -138,14 +138,8 @@ private theorem exists_isFiniteLocallyFree_pullback_of_quasiSeparatedSpace {i : 
   let M := (PB p).obj N
   -- Restrict to the stages over `i`, which are quasi-compact and quasi-separated as `D.obj i` is.
   let hc' := (Functor.Initial.isLimitWhiskerEquiv (Over.forget i) c).symm hc
-  have (k : Over i) : CompactSpace ((Over.forget i ⋙ D).obj k) :=
-    QuasiCompact.compactSpace_of_compactSpace (D.map k.hom)
-  have hqs (k : Over i) : QuasiSeparatedSpace ((Over.forget i ⋙ D).obj k) :=
-    quasiSeparatedSpace_of_quasiSeparated (D.map k.hom)
-  have {k l : Over i} (f : k ⟶ l) : IsAffineHom ((Over.forget i ⋙ D).map f) :=
-    inferInstanceAs (IsAffineHom (D.map f.left))
   obtain ⟨k, s, _, V, hV, hVaff, hfree⟩ := hc'.exists_isOpenCover_trivialization hN
-  have : QuasiSeparatedSpace (D.obj k.left) := hqs k
+  have : QuasiSeparatedSpace (D.obj k.left) := quasiSeparatedSpace_of_quasiSeparated (D.map k.hom)
   -- Over each member of the cover, `M` becomes finite locally free at a later stage.
   obtain ⟨j, f, hf⟩ := exists_map_of_isOpenCover (fun _ g ↦ Scheme.Modules.isFiniteLocallyFree _
     ((PB g).obj ((PB (D.map k.hom)).obj M)))

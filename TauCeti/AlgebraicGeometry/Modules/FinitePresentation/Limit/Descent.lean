@@ -11,6 +11,7 @@ import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.PullHom
 import TauCeti.AlgebraicGeometry.Limits.Affine.OpensDiagram
 import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Abelian
 import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
+import TauCeti.AlgebraicGeometry.Modules.Pullback.Coherence
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Extension.FinitePresentation
 import TauCeti.CategoryTheory.Functor.Basic
 
@@ -42,8 +43,7 @@ All are in the namespace `CategoryTheory.Limits.IsLimit`.
 * `exists_pullback_map_eq_pullback_map_of_isFiniteType`: morphisms which agree on the limit agree at
   a stage.
 * `exists_isIso_pullback_map`: a morphism which is an isomorphism on the limit is one at a stage.
-* `exists_nonempty_pullback_iso_of_isFinitePresentation`: modules which are isomorphic on the limit
-  are isomorphic at a stage.
+* `exists_pullback_mapIso_eq_of_isFinitePresentation`: isomorphisms come from a stage.
 * `exists_pullback_obj_iso_of_isFinitePresentation`: finitely presented modules come from a stage.
 
 ## References
@@ -211,29 +211,39 @@ theorem exists_isIso_pullback_map {i : I} [CompactSpace (D.obj i)] {M N : (D.obj
     exact ⟨j.left, j.hom, hf⟩
 
 include hc in
-/-- **Isomorphic pullbacks to a limit are isomorphic at a stage.** Two finitely presented modules on
-a quasi-compact quasi-separated stage `D.obj i` whose pullbacks to the limit are isomorphic have
-isomorphic pullbacks along `D.map f` for some `f : j ⟶ i`. -/
-theorem exists_nonempty_pullback_iso_of_isFinitePresentation {i : I}
+/-- **Isomorphisms on a limit come from a stage.** Every isomorphism between the pullbacks to the
+limit of two finitely presented modules on a quasi-compact quasi-separated stage `D.obj i` is the
+pullback of an isomorphism at some stage `D.obj j`, along some `f : j ⟶ i`. The equality uses the
+canonical comparison of the pullback to the limit in one or in two steps. -/
+theorem exists_pullback_mapIso_eq_of_isFinitePresentation {i : I}
     [CompactSpace (D.obj i)] [QuasiSeparatedSpace (D.obj i)] {M N : (D.obj i).Modules}
     [M.IsFinitePresentation] [N.IsFinitePresentation]
-    (e : (PB (c.π.app i)).obj M ≅ (PB (c.π.app i)).obj N) :
-    ∃ (j : I) (f : j ⟶ i), Nonempty ((PB (D.map f)).obj M ≅ (PB (D.map f)).obj N) := by
+    (a : (PB (c.π.app i)).obj M ≅ (PB (c.π.app i)).obj N) :
+    ∃ (j : I) (f : j ⟶ i) (b : (PB (D.map f)).obj M ≅ (PB (D.map f)).obj N),
+      let e := Scheme.Modules.pullbackComp (c.π.app j) (D.map f) ≪≫
+        Scheme.Modules.pullbackCongr (c.w f)
+      e.symm.app M ≪≫ (PB (c.π.app j)).mapIso b ≪≫ e.app N = a := by
   have hM : M.IsQuasicoherent := SheafOfModules.instIsQuasicoherentOfIsFinitePresentation M
   have hN : N.IsQuasicoherent := SheafOfModules.instIsQuasicoherentOfIsFinitePresentation N
-  obtain ⟨j, f, u, hu⟩ := hc.exists_pullback_map_eq_of_isFinitePresentation M N e.hom
+  obtain ⟨j, f, u, hu⟩ := hc.exists_pullback_map_eq_of_isFinitePresentation M N a.hom
   have : CompactSpace (D.obj j) := QuasiCompact.compactSpace_of_compactSpace (D.map f)
   have : QuasiSeparatedSpace (D.obj j) := quasiSeparatedSpace_of_quasiSeparated (D.map f)
+  dsimp only at hu
   have : IsIso ((PB (c.π.app j)).map u) := by
-    dsimp only at hu
-    rw [← IsIso.eq_inv_comp, ← IsIso.eq_comp_inv] at hu
-    rw [hu]
+    have hu' := hu
+    rw [← IsIso.eq_inv_comp, ← IsIso.eq_comp_inv] at hu'
+    rw [hu']
     infer_instance
+  -- The morphism `u` becomes an isomorphism at a later stage `k`.
   obtain ⟨k, g, hg⟩ := hc.exists_isIso_pullback_map u
-  exact ⟨k, g ≫ f, ⟨(Scheme.Modules.pullbackCongr (D.map_comp g f)).app M ≪≫
-    (Scheme.Modules.pullbackComp _ _).symm.app M ≪≫ asIso ((PB (D.map g)).map u) ≪≫
-    (Scheme.Modules.pullbackComp _ _).app N ≪≫
-    (Scheme.Modules.pullbackCongr (D.map_comp g f)).symm.app N⟩⟩
+  let q := Scheme.Modules.pullbackComp (D.map g) (D.map f) ≪≫
+    Scheme.Modules.pullbackCongr (D.map_comp g f).symm
+  refine ⟨k, g ≫ f, q.symm.app M ≪≫ asIso ((PB (D.map g)).map u) ≪≫ q.app N, Iso.ext ?_⟩
+  -- Pulling `u` back to the limit through the stage `k` agrees with pulling it back directly.
+  refine Eq.trans ?_ hu
+  simpa [q, Scheme.Modules.pullbackCongr, eqToHom_app] using
+    Scheme.Modules.pullbackComp_conjugate_comp (D.map f) (D.map (g ≫ f)) (c.π.app i) (D.map g)
+      (c.π.app k) (c.π.app j) (D.map_comp g f).symm (c.w _) (c.w g) (c.w f) u
 
 include hc in
 /-- **Finitely presented modules on a limit come from a stage.** For a cofiltered diagram `D` of

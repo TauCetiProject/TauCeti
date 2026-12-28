@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.AffineTransitionLimit
+public import TauCeti.CategoryTheory.Limits.Constructions.Slice
 
 /-!
 # Functions on opens, and open covers, of a limit of schemes
@@ -24,9 +25,8 @@ a stage whose preimage in the limit is affine has affine preimage at some later 
 Mathlib's `AlgebraicGeometry.Scheme.exists_isQuasiAffine_of_isLimit` gives the same for
 quasi-affine preimages.
 
-The stages over `i₀` are also a diagram of schemes over `F i₀`, `F.sliceDiagram i₀`, with the same
-limit. Its index category is written as the opposite of a filtered category, which is the shape in
-which descent over a fixed base is stated.
+The stages over `i₀` also form the diagram `F.sliceDiagram i₀` of schemes over `F i₀`
+(`CategoryTheory.Functor.sliceDiagram`), whose members are affine over `F i₀`.
 
 Finally, opens of various stages over a quasi-compact `i₀` whose preimages cover the limit already
 cover some stage: finitely many of them suffice, they have preimages in one common stage, and
@@ -38,10 +38,6 @@ Mathlib's `AlgebraicGeometry.exists_map_eq_top` applies to the union of these.
   restricted to the preimages of `A`, the map `(opensCone F c i₀ A).π.app j`.
 * `TauCeti.AlgebraicGeometry.opensDiagramResLE`: a transition map over `i₀`, restricted to the
   preimages of `A`, the map `(opensDiagram F i₀ A).map g`.
-* `CategoryTheory.Functor.sliceDiagram` and `CategoryTheory.Limits.Cone.sliceCone`: the stages
-  over `i₀` as schemes over `F i₀`, and the cone on them given by a cone of `F`.
-* `CategoryTheory.Limits.IsLimit.mapConeForgetSliceCone`: if the cone of `F` is a limit, then so is
-  the image in schemes of the cone on the stages over `i₀`.
 
 ## Main results
 
@@ -149,72 +145,18 @@ lemma compactSpace_opensDiagram_obj [∀ {i j} (f : i ⟶ j), QuasiCompact (F.ma
   isCompact_iff_compactSpace.mp (QuasiCompact.isCompact_preimage _ A.isOpen hA)
 
 /-- The preimages of an open in quasi-separated stages are quasi-separated. -/
-lemma quasiSeparatedSpace_opensDiagram_obj (A : (F.obj i₀).Opens) (j : Over i₀)
+instance quasiSeparatedSpace_opensDiagram_obj (A : (F.obj i₀).Opens) (j : Over i₀)
     [QuasiSeparatedSpace (F.obj j.left)] :
     QuasiSeparatedSpace ((opensDiagram F i₀ A).obj j) :=
   (isQuasiSeparated_iff_quasiSeparatedSpace _ (F.map _ ⁻¹ᵁ A).isOpen).mp
     (.of_quasiSeparatedSpace _)
 
-end TauCeti.AlgebraicGeometry
-
-/-! ### The stages over `i₀` as schemes over `F i₀`
-
-`CategoryTheory.Functor.sliceDiagram` and `CategoryTheory.Limits.Cone.sliceCone` are abbreviations,
-so `simp` unfolds them and proves the lemmas on their components below by itself; the lemmas are for
-`rw` and are not tagged `simp`. -/
-
-namespace CategoryTheory.Functor
-
-variable {I : Type u} [Category.{u} I]
-
-/-- The stages over `i₀`, as an inverse system of schemes over `F.obj i₀` indexed by the opposite of
-a filtered category when `I` is cofiltered. -/
-abbrev sliceDiagram (F : I ⥤ Scheme.{u}) (i₀ : I) : (Over i₀)ᵒᵖᵒᵖ ⥤ Over (F.obj i₀) :=
-  (opOpEquivalence (Over i₀)).functor ⋙ Over.post F
-
-variable {F : I ⥤ Scheme.{u}} {i₀ : I}
-
-/-- The structure morphism of a stage over `i₀` is the transition morphism of `F`. -/
-lemma sliceDiagram_obj_hom (j : (Over i₀)ᵒᵖᵒᵖ) :
-    ((F.sliceDiagram i₀).obj j).hom = F.map j.unop.unop.hom := rfl
-
 /-- If the transition morphisms of `F` are affine, then the stages over `i₀` are affine over
 `F.obj i₀`. -/
 instance isAffineHom_sliceDiagram_obj_hom [∀ {i j} (f : i ⟶ j), IsAffineHom (F.map f)]
     (j : (Over i₀)ᵒᵖᵒᵖ) : IsAffineHom ((F.sliceDiagram i₀).obj j).hom := by
-  rw [sliceDiagram_obj_hom]
+  rw [Functor.sliceDiagram_obj_hom]
   infer_instance
-
-end CategoryTheory.Functor
-
-namespace CategoryTheory.Limits
-
-variable {I : Type u} [Category.{u} I] {F : I ⥤ Scheme.{u}} {c : Cone F}
-
-/-- The cone of `F.sliceDiagram i₀` given by a cone of `F`. -/
-abbrev Cone.sliceCone (c : Cone F) (i₀ : I) : Cone (F.sliceDiagram i₀) :=
-  ((Over.conePost F i₀).obj c).whisker (opOpEquivalence (Over i₀)).functor
-
-/-- The structure morphism of the point of `c.sliceCone i₀` is the projection of `c` to `i₀`. -/
-lemma Cone.sliceCone_pt_hom {i₀ : I} : (c.sliceCone i₀).pt.hom = c.π.app i₀ := rfl
-
-/-- The projections of `c.sliceCone i₀` are those of `c`. -/
-lemma Cone.sliceCone_π_app_left {i₀ : I} (j : (Over i₀)ᵒᵖᵒᵖ) :
-    ((c.sliceCone i₀).π.app j).left = c.π.app j.unop.unop.left := rfl
-
-/-- The point of a limit cone of `F` is also the limit of the schemes underlying the stages over
-`i₀`: the image of `c.sliceCone i₀` under the forgetful functor to schemes is a limit cone. -/
-noncomputable def IsLimit.mapConeForgetSliceCone [IsCofiltered I] (hc : IsLimit c) (i₀ : I) :
-    IsLimit ((Over.forget (F.obj i₀)).mapCone (c.sliceCone i₀)) :=
-  have : IsConnected (Over i₀) := IsCofiltered.isConnected _
-  ((isLimitOfPreserves (Over.forget _) (Over.isLimitConePost i₀ hc)).whiskerEquivalence
-    (opOpEquivalence (Over i₀))).ofIsoLimit (Functor.mapConeWhisker _).symm
-
-end CategoryTheory.Limits
-
-namespace TauCeti.AlgebraicGeometry
-
-variable {I : Type u} [Category.{u} I] {F : I ⥤ Scheme.{u}} {c : Cone F} {i₀ : I}
 
 section Local
 
@@ -283,7 +225,6 @@ theorem exists_forall_appTop_resLE_eq [∀ i, QuasiSeparatedSpace (F.obj i)] (hc
   have key (x : κ) : ∃ (j : Over i₀) (y : Γ((opensDiagram F i₀ (A x)).obj j, ⊤)),
       ((opensCone F c i₀ (A x)).π.app j).appTop y = v x := by
     have := compactSpace_opensDiagram_obj (hA x)
-    have := quasiSeparatedSpace_opensDiagram_obj (F := F) (A x)
     obtain ⟨j, y, hy⟩ := exists_appTop_π_eq_of_isLimit _ _ (isLimitOpensCone F c hc i₀ (A x)) (v x)
     exact ⟨j, y, hy.symm⟩
   choose j y hy using key
@@ -405,7 +346,6 @@ theorem exists_isAffineOpen_map_preimage [∀ i, QuasiSeparatedSpace (F.obj i)] 
     (hA' : IsAffineOpen (c.π.app i₀ ⁻¹ᵁ A)) :
     ∃ (j : I) (f : j ⟶ i₀), IsAffineOpen (F.map f ⁻¹ᵁ A) := by
   have := compactSpace_opensDiagram_obj (F := F) hA
-  have := quasiSeparatedSpace_opensDiagram_obj (F := F) A
   -- The cone point is the open subscheme `c.π.app i₀ ⁻¹ᵁ A`; its affineness is
   -- definitionally `IsAffineOpen` of that open.
   have : IsAffine (opensCone F c i₀ A).pt := hA'
@@ -423,7 +363,6 @@ theorem exists_isQuasiAffine_map_preimage [∀ i, QuasiSeparatedSpace (F.obj i)]
     (hA' : (c.π.app i₀ ⁻¹ᵁ A).toScheme.IsQuasiAffine) :
     ∃ (j : I) (f : j ⟶ i₀), (F.map f ⁻¹ᵁ A).toScheme.IsQuasiAffine := by
   have := compactSpace_opensDiagram_obj (F := F) hA
-  have := quasiSeparatedSpace_opensDiagram_obj (F := F) A
   -- The cone point and the diagram objects are the open subschemes `c.π.app i₀ ⁻¹ᵁ A` and
   -- `F.map j.hom ⁻¹ᵁ A`.
   have : (opensCone F c i₀ A).pt.IsQuasiAffine := hA'
