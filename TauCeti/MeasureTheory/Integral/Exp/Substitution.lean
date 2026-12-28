@@ -21,6 +21,8 @@ turns an integral over `(0, 1)` into one over `(0, ∞)`.
 ## Main results
 
 * `TauCeti.integral_comp_exp_neg_Ioi`: `∫_{(a, ∞)} e^{−t} g(e^{−t}) dt = ∫_{(0, e^{−a})} g`.
+* `TauCeti.integrableOn_comp_exp_neg_Ioi`: `e^{−t} g(e^{−t})` is integrable on `(a, ∞)` if and only
+  if `g` is integrable on `(0, e^{−a})`.
 -/
 
 public section
@@ -36,6 +38,15 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 theorem integral_comp_exp_neg_Ioi (g : ℝ → E) (a : ℝ) :
     ∫ t in Ioi a, exp (-t) • g (exp (-t)) = ∫ r in Ioo 0 (exp (-a)), g r := by
   rw [← image_exp_neg_Ioi, integral_image_eq_integral_abs_deriv_smul measurableSet_Ioi
+    (fun t _ ↦ ((hasDerivAt_neg t).exp).hasDerivWithinAt)
+    (fun s _ t _ h ↦ neg_injective (exp_injective h))]
+  simp [abs_of_pos (exp_pos _)]
+
+/-- The substitution `r = e^{−t}` preserves integrability: `t ↦ e^{−t} g(e^{−t})` is integrable on
+`Ioi a` if and only if `g` is integrable on `Ioo 0 (e^{−a})`. -/
+theorem integrableOn_comp_exp_neg_Ioi (g : ℝ → E) (a : ℝ) :
+    IntegrableOn (fun t ↦ exp (-t) • g (exp (-t))) (Ioi a) ↔ IntegrableOn g (Ioo 0 (exp (-a))) := by
+  rw [← image_exp_neg_Ioi, integrableOn_image_iff_integrableOn_abs_deriv_smul measurableSet_Ioi
     (fun t _ ↦ ((hasDerivAt_neg t).exp).hasDerivWithinAt)
     (fun s _ t _ h ↦ neg_injective (exp_injective h))]
   simp [abs_of_pos (exp_pos _)]
