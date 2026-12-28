@@ -47,7 +47,7 @@ def restrictEquivariantObject :
                 G.obj k ⊴ₗ (X.iso (G.obj k')).hom ≫ (X.iso (G.obj k)).hom := by
             rw [Category.assoc, ← X.iso_tensor, X.iso_naturality]
           rw [restrictMonoidalLeftAction_actionAssocIso_hom]
-          -- The restricted action of k is definitionally the action of φ k.
+          rw [restrictMonoidalLeftAction_actionHomRight]
           exact h }
     map f :=
       { hom := f.hom

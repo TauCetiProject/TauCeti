@@ -20,7 +20,8 @@ A functor that is linear for `C` is linear for `B`, with the same lineators.
 
 ## Main definitions
 
-* `CategoryTheory.Functor.restrictMonoidalLeftAction`: the restricted action.
+* `CategoryTheory.Functor.restrictMonoidalLeftAction`: the restricted action, with formulas for its
+  action on objects and morphisms, associator and unitor.
 * `CategoryTheory.Functor.restrictLeftLinear`: a left-linear functor for `C` as a left-linear
   functor for `B`, with the versions `restrictLaxLeftLinear` and `restrictOplaxLeftLinear`.
 -/
@@ -51,7 +52,21 @@ theorem restrictMonoidalLeftAction_actionLeft (b : B) :
     actionLeft D b = actionLeft D (G.obj b) :=
   rfl
 
+/-- The action of `b` on an object `X` is the action of `G.obj b` on `X`. -/
+-- The generic simp rule for actions through endofunctors already rewrites this side.
+theorem restrictMonoidalLeftAction_actionObj (b : B) (X : D) :
+    letI := G.restrictMonoidalLeftAction D
+    b ⊙ₗ X = G.obj b ⊙ₗ X :=
+  rfl
+
 variable {D}
+
+/-- The action of `b` on a morphism `f` is the action of `G.obj b` on `f`. -/
+-- The generic simp rule for actions through endofunctors already rewrites this side.
+theorem restrictMonoidalLeftAction_actionHomRight (b : B) {X Y : D} (f : X ⟶ Y) :
+    letI := G.restrictMonoidalLeftAction D
+    b ⊴ₗ f = G.obj b ⊴ₗ f :=
+  rfl
 
 /-- A morphism `f` acts as `G f`. -/
 theorem restrictMonoidalLeftAction_actionHomLeft {b b' : B} (f : b ⟶ b') (X : D) :
@@ -111,7 +126,9 @@ def restrictLaxLeftLinear [F.LaxLeftLinear C] :
   letI := G.restrictMonoidalLeftAction E
   { μₗ b X := μₗ F (G.obj b) X
     μₗ_naturality_left f X := μₗ_naturality_left F (G.map f) X
-    μₗ_naturality_right b _ _ f := μₗ_naturality_right F (G.obj b) f
+    μₗ_naturality_right b _ _ f := by
+      simpa only [restrictMonoidalLeftAction_actionHomRight,
+        restrictMonoidalLeftAction_actionObj] using! μₗ_naturality_right F (G.obj b) f
     μₗ_associativity b b' X := by
       have h : μₗ F (G.obj (b ⊗ b')) X ≫
           F.map (OplaxMonoidal.δ G b b' ⊵ₗ X ≫ (αₗ (G.obj b) (G.obj b') X).hom) =
@@ -120,15 +137,14 @@ def restrictLaxLeftLinear [F.LaxLeftLinear C] :
         rw [F.map_comp, ← μₗ_naturality_left_assoc, μₗ_associativity, Category.assoc]
       rw [restrictMonoidalLeftAction_actionAssocIso_hom,
         restrictMonoidalLeftAction_actionAssocIso_hom]
-      -- Rewriting the constraint leaves the action of b, definitionally that of G.obj b.
-      exact h
+      simpa only [restrictMonoidalLeftAction_actionHomRight,
+        restrictMonoidalLeftAction_actionObj] using! h
     μₗ_unitality X := by
       have h : OplaxMonoidal.η G ⊵ₗ F.obj X ≫ (λₗ (F.obj X)).hom =
           μₗ F (G.obj (𝟙_ B)) X ≫ F.map (OplaxMonoidal.η G ⊵ₗ X ≫ (λₗ X).hom) := by
         rw [F.map_comp, ← μₗ_naturality_left_assoc, ← μₗ_unitality]
       rw [restrictMonoidalLeftAction_actionUnitIso_hom,
         restrictMonoidalLeftAction_actionUnitIso_hom]
-      -- Rewriting the constraint leaves the action of b, definitionally that of G.obj b.
       exact h }
 
 /-- An oplax left-linear functor for the action of `C` is oplax left-linear for the restricted
@@ -142,7 +158,9 @@ def restrictOplaxLeftLinear [F.OplaxLeftLinear C] :
   letI := G.restrictMonoidalLeftAction E
   { δₗ b X := δₗ F (G.obj b) X
     δₗ_naturality_left f X := δₗ_naturality_left F (G.map f) X
-    δₗ_naturality_right b _ _ f := δₗ_naturality_right F (G.obj b) f
+    δₗ_naturality_right b _ _ f := by
+      simpa only [restrictMonoidalLeftAction_actionHomRight,
+        restrictMonoidalLeftAction_actionObj] using! δₗ_naturality_right F (G.obj b) f
     δₗ_associativity b b' X := by
       have h : δₗ F (G.obj (b ⊗ b')) X ≫
           OplaxMonoidal.δ G b b' ⊵ₗ F.obj X ≫ (αₗ (G.obj b) (G.obj b') (F.obj X)).hom =
@@ -151,15 +169,14 @@ def restrictOplaxLeftLinear [F.OplaxLeftLinear C] :
         rw [F.map_comp, ← δₗ_naturality_left_assoc, δₗ_associativity, Category.assoc]
       rw [restrictMonoidalLeftAction_actionAssocIso_hom,
         restrictMonoidalLeftAction_actionAssocIso_hom]
-      -- Rewriting the constraint leaves the action of b, definitionally that of G.obj b.
-      exact h
+      simpa only [restrictMonoidalLeftAction_actionHomRight,
+        restrictMonoidalLeftAction_actionObj] using! h
     δₗ_unitality_inv X := by
       have h : (λₗ (F.obj X)).inv ≫ LaxMonoidal.ε G ⊵ₗ F.obj X =
           F.map ((λₗ X).inv ≫ LaxMonoidal.ε G ⊵ₗ X) ≫ δₗ F (G.obj (𝟙_ B)) X := by
         rw [F.map_comp, Category.assoc, δₗ_naturality_left, δₗ_unitality_inv, Category.assoc]
       rw [restrictMonoidalLeftAction_actionUnitIso_inv,
         restrictMonoidalLeftAction_actionUnitIso_inv]
-      -- Rewriting the constraint leaves the action of b, definitionally that of G.obj b.
       exact h }
 
 /-- A left-linear functor for the action of `C` is left-linear for the restricted actions of `B`,
