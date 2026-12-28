@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.TautologicalPoint
 
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.CoordinateRing.Singular
 import TauCeti.AlgebraicGeometry.EllipticCurve.Projective.Chart.Affine
+import TauCeti.AlgebraicGeometry.EllipticCurve.Projective.Chart.Pderiv
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.ZeroSection
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Basic
@@ -56,52 +57,6 @@ public section
 open CategoryTheory AlgebraicGeometry MvPolynomial
 
 universe u
-
-namespace WeierstrassCurve.Projective
-
-variable {R : Type u} [CommRing R] (W' : Projective R)
-
-/-- On the chart `D₊(Y)`, the partial derivative `∂W/∂Z` does not vanish at a point where `Z`
-vanishes. -/
-theorem mk_pderiv_two_notMem_of_chartPoint_two_mem {P : Ideal (W'.ChartRing 1)} (hP : P ≠ ⊤)
-    (hz : W'.chartPoint 1 2 ∈ P) :
-    Ideal.Quotient.mk (Ideal.span (Set.range (W'.chartRelation 1))) (pderiv 2 W'.polynomial) ∉
-      P := by
-  -- the equation gives `X³ = 0` there, and `∂W/∂Z` is `Y² = 1` up to a multiple of `X`
-  let φ := algebraMap R (W'.ChartRing 1)
-  let x := W'.chartPoint 1 0
-  let z := W'.chartPoint 1 2
-  have hy : W'.chartPoint 1 1 = 1 := W'.chartPoint_self 1
-  have h := W'.equation_chartPoint 1
-  rw [equation_iff, hy] at h
-  simp only [WeierstrassCurve.baseChange, map_a₁, map_a₂, map_a₃, map_a₄, map_a₆] at h
-  have hx : x ^ 3 ∈ P := by
-    have hx3 : x ^ 3 = (1 + φ W'.a₁ * x + φ W'.a₃ * z - φ W'.a₂ * x ^ 2 - φ W'.a₄ * x * z -
-        φ W'.a₆ * z ^ 2) * z := by
-      linear_combination -h
-    exact hx3 ▸ P.mul_mem_left _ hz
-  have hd : Ideal.Quotient.mk (Ideal.span (Set.range (W'.chartRelation 1)))
-      (pderiv 2 W'.polynomial) = 1 + ((φ W'.a₁ - φ W'.a₂ * x) * x +
-        (φ (2 * W'.a₃) - φ (2 * W'.a₄) * x - φ (3 * W'.a₆) * z) * z) := by
-    have h2 := W'.polynomialZ_eq
-    rw [polynomialZ] at h2
-    -- the structure map of the chart ring is the quotient map applied to constants, by definition
-    have hC (r : R) : Ideal.Quotient.mk (Ideal.span (Set.range (W'.chartRelation 1))) (C r) = φ r :=
-      rfl
-    rw [h2]
-    simp only [map_add, map_sub, map_mul, map_pow, ← chartPoint_apply, hy, hC]
-    ring
-  rw [hd]
-  -- modulo `P` this is `1 + u x` with `x ^ 3 = 0`, and `1 + (u x) ^ 3` is a multiple of `1 + u x`
-  intro hmem
-  let u := φ W'.a₁ - φ W'.a₂ * x
-  let v := φ (2 * W'.a₃) - φ (2 * W'.a₄) * x - φ (3 * W'.a₆) * z
-  refine hP (P.eq_top_iff_one.mpr ?_)
-  rw [show (1 : W'.ChartRing 1) = (1 - u * x + (u * x) ^ 2) * (1 + (u * x + v * z)) -
-    (1 - u * x + (u * x) ^ 2) * v * z - u ^ 3 * x ^ 3 by ring]
-  exact sub_mem (sub_mem (P.mul_mem_left _ hmem) (P.mul_mem_left _ hz)) (P.mul_mem_left _ hx)
-
-end WeierstrassCurve.Projective
 
 namespace WeierstrassCurve
 
