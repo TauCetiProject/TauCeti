@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Integral.RieszPotential.Basic
-public import TauCeti.MeasureTheory.Integral.Lebesgue.Semicontinuity
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.MeasureTheory.Integral.Average.Tendsto
 import TauCeti.MeasureTheory.Measure.Hausdorff.Energy
@@ -114,7 +113,7 @@ theorem tendsto_setLAverage_rieszPotential {ν : Measure E} [ν.IsAddHaarMeasure
   rw [rieszPotential_def] at hU
   simp only [eNorm_one, mul_one] at hU
   have := sigmaFinite_of_lintegral_enorm_sub_rpow_ne_top (sub_neg.2 hαn).le hU
-  obtain ⟨C, -, hbound⟩ := exists_setLAverage_enorm_sub_rpow_le_ofReal_mul (mu := ν) hα hαn
+  obtain ⟨C, -, hbound⟩ := exists_setLAverage_enorm_sub_rpow_le_ofReal_mul (μ := ν) hα hαn
   have hm : Measurable (Function.uncurry fun z y : E ↦
       ‖y - z‖ₑ ^ (α - Module.finrank ℝ E)) := by fun_prop
   have hmeas : ∀ᶠ r in 𝓝[>] (0 : ℝ), AEMeasurable

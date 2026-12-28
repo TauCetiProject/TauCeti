@@ -99,6 +99,8 @@ Hardy–Littlewood–Sobolev inequality when `p > 1`. The strong-type bound fail
 * `TauCeti.setLIntegral_le_setLIntegral_closedBall_of_antitone`: balls maximise the integrals of
   radially nonincreasing kernels among sets of no larger measure.
 * `TauCeti.setLIntegral_enorm_sub_rpow_le`: the kernel bound.
+* `TauCeti.exists_setLAverage_enorm_sub_rpow_le_ofReal_mul`: for `0 < α < n`, the ball
+  means of the Riesz kernel are bounded by a fixed constant times its value at the centre.
 * `TauCeti.setLIntegral_enorm_sub_rpow_le_finrank`: the same bound for the kernel of exponent
   `1 - n`, in terms of the dimension `n`.
 * `TauCeti.eLpNorm_setLIntegral_enorm_sub_rpow_mul_le`: the `Lᵖ`-`L^q` bound for the potential on
@@ -379,6 +381,111 @@ theorem setLIntegral_enorm_sub_rpow_le_finrank {A : Set E} (hA : MeasurableSet A
   have h := setLIntegral_enorm_sub_rpow_le (μ := μ) (inv_pos.2 hn)
     (inv_le_one_of_one_le₀ (Nat.one_le_cast.2 finrank_pos)) hA y
   rwa [inv_inv, mul_sub, mul_inv_cancel₀ hn.ne', mul_one] at h
+
+/-- For `α < n`, where `n = finrank ℝ E`, and `2 * r ≤ ‖x - z‖`, the mean of the Riesz kernel
+`y ↦ ‖y - z‖ₑ ^ (α - n)` over `ball x r` is at most `2 ^ (n - α)` times its value at `x`. -/
+private lemma setLAverage_enorm_sub_rpow_le_of_two_mul_le_norm {α : ℝ}
+    (hαn : α < Module.finrank ℝ E) {x z : E} {r : ℝ} (hr : 0 < r) (h : 2 * r ≤ ‖x - z‖) :
+    (⨍⁻ y in ball x r, ‖y - z‖ₑ ^ (α - Module.finrank ℝ E) ∂μ) ≤
+      ENNReal.ofReal (2 ^ ((Module.finrank ℝ E : ℝ) - α)) *
+        ‖x - z‖ₑ ^ (α - Module.finrank ℝ E) := by
+  have hs : α - (Module.finrank ℝ E : ℝ) < 0 := sub_neg.2 hαn
+  have hpt : ∀ y ∈ ball x r, ‖y - z‖ₑ ^ (α - Module.finrank ℝ E) ≤
+      ENNReal.ofReal (2 ^ ((Module.finrank ℝ E : ℝ) - α)) *
+        ‖x - z‖ₑ ^ (α - Module.finrank ℝ E) := by
+    intro y hy
+    have hxy : ‖x - y‖ < r := by simpa [mem_ball, dist_eq_norm, norm_sub_rev] using hy
+    have htri := norm_sub_le_norm_sub_add_norm_sub x y z
+    have hb : ‖x - z‖ₑ ≤ 2 * ‖y - z‖ₑ := by
+      rw [← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_ofNat 2,
+        ← ENNReal.ofReal_mul (by norm_num)]
+      exact ENNReal.ofReal_le_ofReal (by linarith)
+    simpa only [neg_sub, ← ENNReal.ofReal_ofNat 2,
+      ENNReal.ofReal_rpow_of_pos two_pos] using
+      ENNReal.rpow_le_rpow_neg_mul_of_le_mul two_ne_zero ENNReal.ofNat_ne_top hb hs.le
+  calc
+    (⨍⁻ y in ball x r, ‖y - z‖ₑ ^ (α - Module.finrank ℝ E) ∂μ) ≤
+        ⨍⁻ _y in ball x r, ENNReal.ofReal (2 ^ ((Module.finrank ℝ E : ℝ) - α)) *
+          ‖x - z‖ₑ ^ (α - Module.finrank ℝ E) ∂μ :=
+      laverage_mono_ae ((ae_restrict_mem measurableSet_ball).mono hpt)
+    _ = _ := setLAverage_const (measure_ball_pos μ x hr).ne' measure_ball_lt_top.ne _
+
+/-- For `0 < α < n`, the ball mean of the Riesz kernel is at most
+`n / α * r ^ (α - n)`, where `n = finrank ℝ E`, uniformly in the pole. -/
+private lemma setLAverage_enorm_sub_rpow_le_ofReal_rpow {α : ℝ} (hα : 0 < α)
+    (hαn : α < Module.finrank ℝ E) (x z : E) {r : ℝ} (hr : 0 < r) :
+    (⨍⁻ y in ball x r, ‖y - z‖ₑ ^ (α - Module.finrank ℝ E) ∂μ) ≤
+      ENNReal.ofReal ((Module.finrank ℝ E : ℝ) / α * r ^ (α - Module.finrank ℝ E)) := by
+  have hn : 0 < (Module.finrank ℝ E : ℝ) := hα.trans hαn
+  have hω : 0 < μ.real (ball (0 : E) 1) :=
+    ENNReal.toReal_pos (measure_ball_pos μ 0 one_pos).ne' measure_ball_lt_top.ne
+  have hvol : μ (ball x r) =
+      ENNReal.ofReal (r ^ Module.finrank ℝ E * μ.real (ball (0 : E) 1)) := by
+    rw [Measure.addHaar_ball_of_pos μ x hr, ENNReal.ofReal_mul (by positivity), measureReal_def,
+      ENNReal.ofReal_toReal measure_ball_lt_top.ne]
+  have he : (Module.finrank ℝ E : ℝ) * (α / Module.finrank ℝ E - 1) =
+      α - Module.finrank ℝ E := by field_simp
+  have hi := setLIntegral_enorm_sub_rpow_le (μ := μ) (Ω := ball x r) (div_pos hα hn)
+    (le_of_lt ((div_lt_one hn).2 hαn)) measurableSet_ball z
+  rw [he] at hi
+  simp_rw [eNorm_sub_rev z] at hi
+  rw [setLAverage_eq, hvol]
+  refine (ENNReal.div_le_div_right hi _).trans_eq ?_
+  rw [hvol, ENNReal.ofReal_rpow_of_pos (by positivity),
+    ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_div_of_pos (by positivity)]
+  congr 1
+  rw [Real.mul_rpow (by positivity) hω.le, ← Real.rpow_natCast,
+    ← Real.rpow_mul hr.le, mul_div_cancel₀ _ hn.ne', Real.rpow_sub hω,
+    Real.rpow_one, Real.rpow_sub hr]
+  field_simp
+
+/-- For `0 < α < n` and `‖x - z‖ ≤ 2 * r`, the mean of the Riesz kernel is at most
+`n / α * 2 ^ (n - α)` times its value at `x`, where `n = finrank ℝ E`. -/
+private lemma setLAverage_enorm_sub_rpow_le_of_norm_le_two_mul {α : ℝ} (hα : 0 < α)
+    (hαn : α < Module.finrank ℝ E) {x z : E} {r : ℝ} (hr : 0 < r) (h : ‖x - z‖ ≤ 2 * r) :
+    (⨍⁻ y in ball x r, ‖y - z‖ₑ ^ (α - Module.finrank ℝ E) ∂μ) ≤
+      ENNReal.ofReal ((Module.finrank ℝ E : ℝ) / α *
+        2 ^ ((Module.finrank ℝ E : ℝ) - α)) * ‖x - z‖ₑ ^ (α - Module.finrank ℝ E) := by
+  have hb : ‖x - z‖ₑ ≤ 2 * ENNReal.ofReal r := by
+    rw [← ofReal_norm, ← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_mul (by norm_num)]
+    exact ENNReal.ofReal_le_ofReal h
+  have hp := ENNReal.rpow_le_rpow_neg_mul_of_le_mul two_ne_zero ENNReal.ofNat_ne_top hb
+    (sub_nonpos.2 hαn.le)
+  rw [neg_sub, ← ENNReal.ofReal_ofNat 2, ENNReal.ofReal_rpow_of_pos two_pos,
+    ENNReal.ofReal_rpow_of_pos hr] at hp
+  calc
+    _ ≤ ENNReal.ofReal ((Module.finrank ℝ E : ℝ) / α * r ^ (α - Module.finrank ℝ E)) :=
+      setLAverage_enorm_sub_rpow_le_ofReal_rpow hα hαn x z hr
+    _ ≤ _ := by
+      rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by positivity), mul_assoc]
+      exact mul_le_mul_right hp _
+
+omit [FiniteDimensional ℝ E] in
+/-- **Uniform mean bound for the Riesz kernel.** For `0 < α < n`, where `n = finrank ℝ E`, there
+is a finite constant `C` such that every mean of `y ↦ ‖y - z‖ₑ ^ (α - n)` over a ball of positive
+radius centred at `x` is at most `C` times the value at `x`. This is the kernel estimate behind
+Frostman's theorem on spatial means of potentials (Landkof, Theorem 1.11 and (1.3.13),
+pp. 72–73). -/
+theorem exists_setLAverage_enorm_sub_rpow_le_ofReal_mul {α : ℝ} (hα : 0 < α)
+    (hαn : α < Module.finrank ℝ E) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (x z : E) {r : ℝ}, 0 < r →
+      (⨍⁻ y in ball x r, ‖y - z‖ₑ ^ (α - Module.finrank ℝ E) ∂μ) ≤
+        ENNReal.ofReal C * ‖x - z‖ₑ ^ (α - Module.finrank ℝ E) := by
+  have : FiniteDimensional ℝ E := Module.finite_of_finrank_pos (by exact_mod_cast hα.trans hαn)
+  let C₀ : ℝ := 2 ^ ((Module.finrank ℝ E : ℝ) - α)
+  let C₁ : ℝ := (Module.finrank ℝ E : ℝ) / α * C₀
+  refine ⟨C₀ + C₁, add_nonneg (by positivity) (by positivity), fun x z r hr ↦ ?_⟩
+  rcases le_or_gt (2 * r) ‖x - z‖ with h | h
+  · calc
+      _ ≤ ENNReal.ofReal C₀ * ‖x - z‖ₑ ^ (α - Module.finrank ℝ E) :=
+        setLAverage_enorm_sub_rpow_le_of_two_mul_le_norm hαn hr h
+      _ ≤ _ := mul_le_mul_left (ENNReal.ofReal_le_ofReal
+        (le_add_of_nonneg_right (by dsimp [C₁, C₀]; positivity))) _
+  · calc
+      _ ≤ ENNReal.ofReal C₁ * ‖x - z‖ₑ ^ (α - Module.finrank ℝ E) :=
+        setLAverage_enorm_sub_rpow_le_of_norm_le_two_mul hα hαn hr h.le
+      _ ≤ _ := mul_le_mul_left (ENNReal.ofReal_le_ofReal
+        (le_add_of_nonneg_left (by dsimp [C₁, C₀]; positivity))) _
 
 end FiniteMeasure
 
