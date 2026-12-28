@@ -80,8 +80,10 @@ open KottwitzSet
 variable {E : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E]
   [IsNonarchimedeanLocalField E]
 
+-- Fire before `nonabelianH1ToKottwitzSet_mk`, which would leave a goal about a Newton morphism.
 /-- **Classes from Galois cohomology have trivial Newton morphism.** The group need not be smooth or
 of finite type. -/
+@[simp↓]
 theorem nonabelianH1ToKottwitzSet_mem_newtonKernel {H : Type*} [Semiring H] [HopfAlgebra E H]
     (x : NonabelianH1 Gal(Unramified E/E) (GaloisPoints E H (Unramified E))) :
     nonabelianH1ToKottwitzSet E H x ∈ newtonKernel E H := by
