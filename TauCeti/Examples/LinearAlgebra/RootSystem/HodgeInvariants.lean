@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Base
 public import TauCeti.LinearAlgebra.RootSystem.HodgeInvariants
 import Mathlib.RingTheory.ZMod
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Dominance
 import TauCeti.Examples.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl
 import TauCeti.LinearAlgebra.LinearMap.Ker
 
@@ -48,12 +49,7 @@ abbrev glTwoCocharacter : ULift (Fin 2) → ℤ := fun a ↦ ![1, 0] a.down
 theorem glTwoCocharacter_mem_dominantChamber :
     glTwoCocharacter ∈
       dominantChamber (diagonalRootDatum.{0} 2).flip (diagonalRootBase.{0} 1).flip := by
-  refine (mem_dominantChamber _ _ _).mpr fun p hp ↦ ?_
-  rw [Base.flip_support, mem_diagonalRootBase_support] at hp
-  obtain ⟨i, rfl⟩ := hp
-  simp only [coroot', flip_toLinearMap, LinearMap.flip_flip, flip_coroot]
-  rw [← root', diagonalRootDatum_root'_apply]
-  fin_cases i
+  rw [mem_dominantChamber_flip_diagonalRootBase_iff, Fin.antitone_iff_succ_le]
   simp [glTwoCocharacter]
 
 /-- For split `GL₂`, `(1, 0)^◇ = (1, 0)`. -/

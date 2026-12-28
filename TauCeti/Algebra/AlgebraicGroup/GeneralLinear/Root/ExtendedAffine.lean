@@ -33,7 +33,10 @@ The coordinates also give:
 
 * the action on roots and on root indices
   (`TauCeti.GeneralLinear.root'_linear_diagonalExtendedAffineWeylGroupMulEquiv`,
-  `TauCeti.GeneralLinear.weylGroupToPerm_diagonalExtendedAffineWeylGroupMulEquiv_symm_apply`);
+  `TauCeti.GeneralLinear.weylGroupToPerm_diagonalExtendedAffineWeylGroupMulEquiv_apply`,
+  `TauCeti.GeneralLinear.weylGroupToPerm_diagonalExtendedAffineWeylGroupMulEquiv_symm_apply`), and
+  the inversions of a permutation
+  (`TauCeti.GeneralLinear.mem_inversions_diagonalExtendedAffineWeylGroupMulEquiv_iff`);
 * the shift of the standard alcove along a root
   (`TauCeti.GeneralLinear.alcoveShift_diagonalExtendedAffineWeylGroupMulEquiv`);
 * the criterion for straight elements
@@ -195,6 +198,35 @@ theorem weylGroupToPerm_diagonalExtendedAffineWeylGroupMulEquiv_symm_apply
       (LinearMap.ext fun x ↦ ?_))
   exact (RootPairing.root'_linear_extendedAffineWeylGroup _ _ _ _).symm.trans
     (root'_linear_diagonalExtendedAffineWeylGroupMulEquiv g p x)
+
+/-- **The action of the finite part on the root indices**: the finite part of `(a, w)` sends the
+index `(i, j)` to `(w i, w j)`. -/
+theorem weylGroupToPerm_diagonalExtendedAffineWeylGroupMulEquiv_apply
+    (g : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin n)) (Fin n))
+    (p : DiagonalRootIndex.{u} n) :
+    (diagonalRootDatum.{u} n).weylGroupToPerm
+      ((diagonalRootDatum.{u} n).extendedAffineWeylGroupToWeylGroup
+        (diagonalExtendedAffineWeylGroupMulEquiv n g)) p =
+      SplitTorus.coordinatePermRootIndex (Equiv.ulift.symm.permCongrHom g.right) p := by
+  rw [← Equiv.eq_symm_apply, weylGroupToPerm_diagonalExtendedAffineWeylGroupMulEquiv_symm_apply]
+  apply Subtype.ext
+  simp [SplitTorus.coordinatePermRootIndex_coe, Equiv.permCongr_apply]
+
+/-- **The inversions of a permutation**, for the standard base of `GL_(n+1)`: the positive root
+`e_i - e_j`, with `i < j`, is an inversion of the finite part of `(a, w)` exactly when
+`w j < w i`. -/
+theorem mem_inversions_diagonalExtendedAffineWeylGroupMulEquiv_iff {n : ℕ}
+    {g : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1))}
+    {p : DiagonalRootIndex.{u} (n + 1)} :
+    p ∈ inversions (diagonalRootDatum.{u} (n + 1)) (diagonalRootBase n)
+      ((diagonalRootDatum.{u} (n + 1)).extendedAffineWeylGroupToWeylGroup
+        (diagonalExtendedAffineWeylGroupMulEquiv _ g)) ↔
+      p.val.1.down < p.val.2.down ∧ g.right p.val.2.down < g.right p.val.1.down := by
+  have hne : g.right p.val.2.down ≠ g.right p.val.1.down :=
+    g.right.injective.ne fun h ↦ p.property (ULift.down_injective h.symm)
+  rw [mem_inversions, diagonalRootBase_isPos_iff, diagonalRootBase_isPos_iff,
+    weylGroupToPerm_diagonalExtendedAffineWeylGroupMulEquiv_apply]
+  simp [SplitTorus.coordinatePermRootIndex_coe, Equiv.permCongr_apply, hne.le_iff_lt]
 
 /-- The Iwahori–Matsumoto length in permutation and translation coordinates. For the ordered
 root `(i, j)`, the two indicators give the integer parts of the root on the standard alcove
@@ -361,6 +393,13 @@ theorem map_iwahoriWeylLift (f : k →+* k') (u : kˣ)
   congr 1
   ext i j
   simp [← map_zpow]
+
+/-- An endomorphism of the ring which fixes `u` fixes every lift for `u`. -/
+theorem map_iwahoriWeylLift_of_apply_eq {f : k →+* k} {u : kˣ} (hu : f u = u)
+    (g : PermutationWreathProduct (Multiplicative ℤ) (Perm ι) ι) :
+    Matrix.GeneralLinearGroup.map f (iwahoriWeylLift u g) = iwahoriWeylLift u g := by
+  have : Units.map (f : k →* k) u = u := Units.ext hu
+  rw [map_iwahoriWeylLift, this]
 
 end Lift
 

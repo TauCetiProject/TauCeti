@@ -39,6 +39,8 @@ X*(T) = ULift (Fin n) →₀ ℤ,    X_*(T) = ULift (Fin n) → ℤ.
   character on the difference of its `i`-th and `j`-th coordinates.
 * `TauCeti.GeneralLinear.diagonalRootDatum_root'_apply`: the root `e_i - e_j` evaluates a
   cocharacter on the difference of its `i`-th and `j`-th coordinates.
+* `TauCeti.GeneralLinear.mem_corootSpan_diagonalRootDatum_iff`: the coroot lattice consists of the
+  cocharacters with coordinate sum `0`.
 * `TauCeti.GeneralLinear.mem_corootKer_flip_diagonalRootDatum_iff`: the cocharacters killed by
   every root are the constant ones, the cocharacters of the centre.
 * `TauCeti.GeneralLinear.diagonalRootDatum_toLinearMap_apply_one`: the pairing of a character with
@@ -201,6 +203,35 @@ theorem diagonalRootDatum_root'_apply {n : ℕ} (p : DiagonalRootIndex.{u} n)
     (diagonalRootDatum n : RootDatum _ (ULift.{u} (Fin n) →₀ ℤ) _).root' p y =
       y p.val.1 - y p.val.2 := by
   rw [diagonalRootDatum, SplitTorus.coordinateRootDatum_root'_apply]
+
+/-- **The coroot lattice of `GL_n`** consists of the cocharacters with coordinate sum `0`. -/
+theorem mem_corootSpan_diagonalRootDatum_iff {n : ℕ} {x : ULift.{u} (Fin n) → ℤ} :
+    x ∈ (diagonalRootDatum n).corootSpan ℤ ↔ ∑ i, x i = 0 := by
+  constructor
+  · intro hx
+    induction hx using Submodule.span_induction with
+    | mem x hx =>
+      obtain ⟨p, rfl⟩ := hx
+      simp [Finset.sum_sub_distrib]
+    | zero => simp
+    | add x y _ _ hx hy => simp [Finset.sum_add_distrib, hx, hy]
+    | smul a x _ hx => simp [← Finset.mul_sum, hx]
+  · intro hx
+    obtain h | ⟨⟨j⟩⟩ := isEmpty_or_nonempty (ULift.{u} (Fin n))
+    · rw [Subsingleton.elim x 0]
+      exact zero_mem _
+    -- `x` is the sum of the multiples `x i • (e i - e j)`
+    have h : x = ∑ i, x i • diagonalCoroot i.down j.down := by
+      ext a
+      simp [Finset.sum_apply, mul_sub, Finset.sum_sub_distrib, hx]
+    rw [h]
+    refine sum_mem fun i _ ↦ Submodule.smul_mem _ _ ?_
+    obtain rfl | hij := eq_or_ne i j
+    · have : diagonalCoroot i.down i.down = (0 : ULift.{u} (Fin n) → ℤ) := by ext; simp
+      rw [this]
+      exact zero_mem _
+    · rw [← diagonalRootDatum_coroot ⟨(i, j), hij⟩]
+      exact Submodule.subset_span (Set.mem_range_self _)
 
 /-- **The cocharacters of `GL_n` killed by every root are the constant ones**, the cocharacters of
 the centre. -/
