@@ -28,10 +28,10 @@ for `q`: for infinite `F` and `n ≠ 0` there are infinitely many functions, and
 
 ## Main results
 
-* `TauCeti.Polynomial.finite_monicIrreducible_partitionFamily`: over a finite field there are
-  finitely many such `Φ`.
-* `TauCeti.Polynomial.infinite_monicIrreducible_partitionFamily`: over an infinite field there are
-  infinitely many such `Φ` when `n ≠ 0`.
+* `TauCeti.Polynomial.finite_monicIrreducible_partitionFamily`: over a finite semiring there
+  are finitely many such `Φ`.
+* `TauCeti.Polynomial.infinite_monicIrreducible_partitionFamily`: over an infinite domain there
+  are infinitely many such `Φ` when `n ≠ 0`.
 * `TauCeti.Polynomial.natCard_monicIrreducible_partitionFamily`: they number `∑ μ, q ^ ℓ(μ)`.
 * `TauCeti.Polynomial.mk_natCard_monicIrreducible_partitionFamily`: their generating function is
   `Nat.Partition.partCountGenFun q`.
@@ -55,26 +55,25 @@ open Polynomial PowerSeries.WithPiTopology
 
 namespace TauCeti.Polynomial
 
-variable (F : Type*) [Field F]
-
-/-- Over a finite field there are finitely many functions `Φ` from the monic irreducible polynomials
-to partitions, nonempty at finitely many `f`, with `∑ f, |Φ f| * deg f = n`. -/
-theorem finite_monicIrreducible_partitionFamily [Finite F] (n : ℕ) :
-    Finite {Φ : MonicIrreducible F → Σ m, Nat.Partition m //
+/-- Over a finite semiring there are finitely many functions `Φ` from the monic irreducible
+polynomials to partitions, nonempty at finitely many `f`, with `∑ f, |Φ f| * deg f = n`. -/
+theorem finite_monicIrreducible_partitionFamily (R : Type*) [Semiring R] [Finite R] (n : ℕ) :
+    Finite {Φ : MonicIrreducible R → Σ m, Nat.Partition m //
       {f | (Φ f).1 ≠ 0}.Finite ∧ ∑ᶠ f, (Φ f).1 * f.val.natDegree = n} :=
-  finite_partitionFamily (fun f ↦ f.property.2.natDegree_pos.ne') n
-    (finite_monicIrreducible_natDegree_le F n)
+  finite_partitionFamily (fun f ↦ f.property.1.natDegree_eq_zero.not.2 f.property.2.ne_one) n
+    (finite_monicIrreducible_natDegree_le R n)
 
-/-- Over an infinite field and for `n ≠ 0`, there are infinitely many functions `Φ` from the monic
+/-- Over an infinite domain and for `n ≠ 0`, there are infinitely many functions `Φ` from the monic
 irreducible polynomials to partitions, nonempty at finitely many `f`, with `∑ f, |Φ f| * deg f = n`:
 those with the partition `(n)` at a single `X - C a` already form an infinite set. -/
-theorem infinite_monicIrreducible_partitionFamily [Infinite F] {n : ℕ} (hn : n ≠ 0) :
-    Infinite {Φ : MonicIrreducible F → Σ m, Nat.Partition m //
+theorem infinite_monicIrreducible_partitionFamily (R : Type*) [CommRing R] [IsDomain R]
+    [Infinite R] {n : ℕ} (hn : n ≠ 0) :
+    Infinite {Φ : MonicIrreducible R → Σ m, Nat.Partition m //
       {f | (Φ f).1 ≠ 0}.Finite ∧ ∑ᶠ f, (Φ f).1 * f.val.natDegree = n} := by
   classical
-  let Φ (a : F) (f : MonicIrreducible F) : Σ m, Nat.Partition m :=
+  let Φ (a : R) (f : MonicIrreducible R) : Σ m, Nat.Partition m :=
     if f = monicIrreducibleXSubC a then ⟨n, .indiscrete n⟩ else ⟨0, .indiscrete 0⟩
-  have hΦ (a : F) (f : MonicIrreducible F) (hf : f ≠ monicIrreducibleXSubC a) :
+  have hΦ (a : R) (f : MonicIrreducible R) (hf : f ≠ monicIrreducibleXSubC a) :
       (Φ a f).1 = 0 := by simp [Φ, hf]
   refine Infinite.of_injective (fun a ↦ ⟨Φ a, (Set.finite_singleton _).subset
     fun f hf ↦ not_not.1 fun h ↦ hf (hΦ a f h), ?_⟩) fun a b hab ↦ ?_
@@ -83,6 +82,8 @@ theorem infinite_monicIrreducible_partitionFamily [Infinite F] {n : ℕ} (hn : n
   · refine monicIrreducibleXSubC_injective (not_not.1 fun h ↦ hn ?_)
     simpa [Φ, h] using
       congrArg Sigma.fst (congrFun (congrArg Subtype.val hab) (monicIrreducibleXSubC a))
+
+variable (F : Type*) [Field F]
 
 /-- **The number of orbit types.** Over a field with `q` elements, the functions `Φ` from the monic
 irreducible polynomials to partitions, nonempty at finitely many `f`, with
