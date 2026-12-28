@@ -644,6 +644,16 @@ theorem descPochhammer_eval_neg [Ring R] (r : R) (n : ℕ) :
   rw [neg_neg] at h
   rw [h, ← mul_assoc, ← pow_add, Even.neg_one_pow ⟨n, rfl⟩, one_mul]
 
+/-- Multiplying the rising factorial by its next factor gives
+`(n + k) (n)ₖ = n k! C(n + k, k)`, including at `n = 0`. -/
+theorem add_mul_ascPochhammer_eval_natCast [Semiring R] (n k : ℕ) :
+    ((n : R) + k) * (ascPochhammer R k).eval (n : R) =
+      (n : R) * k.factorial * (n + k).choose k := by
+  have h := (Nat.succ_ascFactorial n k).symm
+  rw [Nat.ascFactorial_eq_factorial_mul_choose, ← mul_assoc] at h
+  rw [ascPochhammer_nat_eq_natCast_ascFactorial]
+  exact_mod_cast congrArg (Nat.cast : ℕ → R) h
+
 /-- `(−n)ₖ = (−1)ᵏ k! C(n, k)`. -/
 theorem ascPochhammer_eval_neg_natCast [Ring R] (n k : ℕ) :
     (ascPochhammer R k).eval (-(n : R)) = (-1) ^ k * k.factorial * n.choose k := by

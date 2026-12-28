@@ -19,8 +19,8 @@ The transformation law of the measure and the mean value property give the Bergm
 
 * `TauCeti.integral_kernel_mul_bergmanMeasure`: the reproducing property
   `∫ (1 - w conj z) ^ (-k) h(z) dμ(z) = h(w)` for `k ≥ 2` and integrable holomorphic `h`.
-* `TauCeti.kernel_weightedBergmanSpace_unitBall`: the reproducing kernel of the weighted Bergman
-  space of the disc is `(1 - z conj w) ^ (-k)`.
+* `TauCeti.kernel_weightedBergmanSpace_bergmanMeasure`: the reproducing kernel of the weighted
+  Bergman space of the disc is `(1 - z conj w) ^ (-k)`.
 
 ## References
 
@@ -80,8 +80,8 @@ theorem integral_kernel_mul_bergmanMeasure {k : ℕ} (hk : 2 ≤ k) {h : ℂ →
       rw [norm_inv, pow_mul, inv_pow, Complex.sq_norm, ofReal_pow]
       rw [← mul_pow, mul_comm, ← Complex.inv_def, inv_pow]
     simp only [hf, SU11.discreteAction_def, ENNReal.toReal_pow, toReal_eNorm, Complex.real_smul]
-    rw [← mul_assoc (conj g.entryA ^ _), ← mul_zpow, g.one_sub_diskAct_zero_mul_conj_diskAct hz0,
-      ← mul_assoc, hcancel]
+    rw [← mul_assoc (conj g.entryA ^ _), ← mul_zpow,
+      g.conj_entryA_mul_one_sub_diskAct_zero_mul_conj_diskAct hz0, ← mul_assoc, hcancel]
   have hmp := SU11.measurePreserving_diskAct k g
   have hTint : Integrable (SU11.discreteAction k g h) (bergmanMeasure k) :=
     ((integrable_withDensity_iff_integrable_smul' hd hfin).1
@@ -98,9 +98,9 @@ theorem integral_kernel_mul_bergmanMeasure {k : ℕ} (hk : 2 ≤ k) {h : ℂ →
 
 /-- **The Bergman kernel of the unit disc.** When the weighted Bergman measure of exponent `k` is a
 Bergman measure for the disc, that is for `k ≥ 2`
-(`TauCeti.isBergmanMeasure_bergmanMeasure_iff`), the reproducing kernel of the weighted Bergman
+(`TauCeti.isBergmanMeasure_bergmanMeasure_iff`), the reproducing kernel of the Bergman
 space of the disc is `(1 - z conj w) ^ (-k)`. -/
-theorem kernel_weightedBergmanSpace_unitBall (k : ℕ)
+theorem kernel_weightedBergmanSpace_bergmanMeasure (k : ℕ)
     [Fact (2 ≤ k)] (z w : unitBallOpens ℂ) :
     RKHS.kernel (weightedBergmanSpace ℂ (unitBallOpens ℂ) (bergmanMeasure k)) z w 1 =
       (1 - (z : ℂ) * conj (w : ℂ)) ^ (-(k : ℤ)) := by

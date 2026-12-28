@@ -208,7 +208,7 @@ theorem norm_diskAct_lt_one (g : SU11) {z : ℂ} (hz : ‖z‖ < 1) : ‖diskAct
 
 /-- For `w = diskAct g 0`, we have `conj a * (1 - w * conj (diskAct g z)) = (conj (b z + conj a))⁻¹`
 whenever `b z + conj a ≠ 0`. -/
-theorem one_sub_diskAct_zero_mul_conj_diskAct (g : SU11) {z : ℂ}
+theorem conj_entryA_mul_one_sub_diskAct_zero_mul_conj_diskAct (g : SU11) {z : ℂ}
     (hz : g.circleDenominator z ≠ 0) :
     conj (g.entryA) * (1 - g.diskAct 0 * conj (g.diskAct z)) =
       (conj (g.circleDenominator z))⁻¹ := by
@@ -692,13 +692,13 @@ theorem principalAction_mul (τ : ℂ) (e : Fin 2) (g h : SU11) (f : 𝕋 → �
 /-! ### Rotations -/
 
 /-- The denominator of a rotation is constant on the complex plane. -/
-theorem circleDenominator_rotation (α : ℝ) (z : ℂ) :
+@[simp] theorem circleDenominator_rotation (α : ℝ) (z : ℂ) :
     circleDenominator (rotation α) z = Complex.exp (-(α / 2 : ℝ) * Complex.I) := by
   simp only [circleDenominator_def, entryA_rotation, entryB_rotation, zero_mul, zero_add]
   rw [← Circle.coe_inv_eq_conj, ← Circle.exp_neg, Circle.coe_exp, Complex.ofReal_neg]
 
 /-- The disc action of a rotation multiplies by `e^{iα}`. -/
-theorem diskAct_rotation (α : ℝ) (z : ℂ) :
+@[simp] theorem diskAct_rotation (α : ℝ) (z : ℂ) :
     diskAct (rotation α) z = Complex.exp (α * Complex.I) * z := by
   simp only [diskAct_def, circleDenominator_rotation, entryA_rotation, entryB_rotation,
     Circle.coe_exp, map_zero, add_zero]
