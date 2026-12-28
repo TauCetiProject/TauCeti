@@ -43,6 +43,8 @@ gives `√b/k ≤ ρ`. Pairing the identity with the walk's laws `μ^{*j}`, whic
 supported in the ball of radius `j`, gives `⟨μ^{*(j+1)}, W⟩ ≤ (√b/k) ⟨μ^{*j}, W⟩` for `j ≤ N`, so
 taking `N = n` the return probabilities satisfy `p_n ≤ (√b/k)ⁿ`, and `ρ ≤ √b/k`. Hence
 `ρ = √(2k - 1)/k`, the value `2√(d - 1)/d` of the spectral radius of the `d`-regular tree.
+Pushing the walk forward along a homomorphism `φ` out of the free group can only increase its
+return probabilities, so the image walk has spectral radius at least `√(2k - 1)/k`.
 
 ## Main definitions
 
@@ -57,6 +59,8 @@ taking `N = n` the return probabilities satisfy `p_n ≤ (√b/k)ⁿ`, and `ρ �
 * `TauCeti.returnProb_freeGroupStep_le`: `p_n ≤ (√(2k - 1)/k)ⁿ`.
 * `TauCeti.walkSpectralRadius_freeGroupStep`: the spectral radius of the simple random walk on the
   free group of rank `k` is `√(2k - 1)/k`.
+* `TauCeti.walkSpectralRadius_freeGroupStep_le_map`: the image of the simple random walk under any
+  homomorphism has spectral radius at least `√(2k - 1)/k`.
 * `TauCeti.sqrt_two_mul_card_sub_one_lt_card`: `√(2k - 1) < k` for `k ≥ 2`, so this spectral radius
   is less than `1`.
 
@@ -408,6 +412,21 @@ theorem walkSpectralRadius_freeGroupStep :
   rcases isEmpty_or_nonempty α with hα | hα
   · simpa using walkSpectralRadius_nonneg h0
   · exact le_walkSpectralRadius_freeGroupStep
+
+omit [DecidableEq α] in
+/-- **Images of the simple random walk** (Lyons–Peres, proof of Theorem 6.10, p. 190). For every
+homomorphism `φ` from the free group of rank `k = |α|` to a group, or any monoid, `Γ`, the image
+of the simple random walk under `φ` has spectral radius at least `√(2k - 1)/k`, the spectral radius
+of the walk on the free group itself. -/
+theorem walkSpectralRadius_freeGroupStep_le_map {Γ : Type*} [Monoid Γ] (φ : FreeGroup α →* Γ) :
+    √(2 * Fintype.card α - 1) / Fintype.card α ≤
+      walkSpectralRadius ⇑(MonoidAlgebra.mapDomain φ (freeGroupStep α)).coeff := by
+  classical
+  rw [← walkSpectralRadius_freeGroupStep]
+  refine MonoidAlgebra.walkSpectralRadius_coeff_le_walkSpectralRadius_coeff_mapDomain
+    (fun g ↦ ?_) φ
+  rw [coeff_freeGroupStep]
+  split_ifs <;> positivity
 
 omit [DecidableEq α] in
 /-- For `k = |α| ≥ 2`, `√(2k - 1) < k`, since `k² - (2k - 1) = (k - 1)² > 0`. That is, Kesten's

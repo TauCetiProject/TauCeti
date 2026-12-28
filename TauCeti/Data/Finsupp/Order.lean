@@ -17,7 +17,9 @@ A nonnegative finitely supported function into an ordered additive monoid has to
 exactly when it vanishes (`Finsupp.sum_eq_zero_iff_of_nonneg`). If the monoid is moreover
 cancellative, its total sum equals its value at a single index exactly when all off-index values
 vanish (`Finsupp.sum_eq_apply_iff_of_nonneg`). Reindexing along a bijection of indices preserves
-and reflects nonnegativity (`Finsupp.equivMapDomain_nonneg_iff`). A sum of single-coordinate
+and reflects nonnegativity (`Finsupp.equivMapDomain_nonneg_iff`), and pushing a nonnegative
+function forward along any map does not decrease its value at the image of a point
+(`Finsupp.apply_le_mapDomain_apply`). A sum of single-coordinate
 functions at distinct indices is bounded by a nonnegative finitely supported function exactly when
 each summand fits at its own coordinate (`Finsupp.sum_single_le_iff_of_injective`).
 
@@ -95,6 +97,21 @@ theorem equivMapDomain_nonneg_iff {ι κ M : Type*} [Zero M] [LE M] (e : ι ≃ 
     0 ≤ equivMapDomain e f ↔ 0 ≤ f := by
   simp only [le_def, FunLike.coe_zero, Pi.zero_apply, equivMapDomain_apply]
   exact (e.forall_congr_left (p := fun i ↦ 0 ≤ f i)).symm
+
+/-- Pushing a nonnegative finitely supported function forward along `f` does not decrease its
+value at any point: the value of `mapDomain f x` at `f a` is the sum of the values of `x` on the
+fibre of `f` through `a`, one of which is `x a`. -/
+theorem apply_le_mapDomain_apply {α β M : Type*} [AddCommMonoid M] [Preorder M]
+    [IsOrderedAddMonoid M] {x : α →₀ M} (hx : 0 ≤ x) (f : α → β) (a : α) :
+    x a ≤ mapDomain f x (f a) := by
+  classical
+  conv_rhs => rw [← single_add_erase a x]
+  rw [mapDomain_add, mapDomain_single, add_apply, single_eq_same]
+  refine le_add_of_nonneg_right (mapDomain_nonneg (fun b ↦ ?_) (f a))
+  rw [erase_apply]
+  split_ifs
+  · exact le_rfl
+  · exact hx b
 
 /-- A nonnegative finitely supported function has total mass zero if and only if it vanishes. -/
 theorem sum_eq_zero_iff_of_nonneg {ι M : Type*} [AddCommMonoid M] [PartialOrder M]
