@@ -50,6 +50,10 @@ dimension.
   is its own center quotient.
 * `TauCeti.reductiveCommHopfAlgProperty.map_centerDefiningIdeal_eq`: the inverse image of the
   center under a quotient homomorphism with central kernel is the center.
+* `TauCeti.reductiveCommHopfAlgProperty.centerQuotientIsoOfIsCentral`: a quotient homomorphism with
+  central kernel induces an isomorphism of adjoint groups.
+* `TauCeti.reductiveCommHopfAlgProperty.centerQuotientDerivedIso`: a reductive group and its
+  derived subgroup have the same adjoint group.
 
 ## References
 
@@ -136,6 +140,18 @@ theorem map_centerDefiningIdeal_mkQuotient_derivedDefiningIdeal
   · rw [CommHopfAlgCat.centerDefiningIdeal_le_iff]
     exact hcentral.map_of_surjective _ (CommHopfAlgCat.mkQuotient_surjective _ _)
 
+/-- If `G → Q` is a quotient of a reductive group by its center, then the kernel of its restriction
+`G_der → Q` to the derived subgroup is the center of the derived subgroup. -/
+theorem kernelHopfIdeal_comp_mkQuotient_derivedDefiningIdeal
+    (hG : reductiveCommHopfAlgProperty k G) {H : _root_.CommHopfAlgCat.{u} k} (f : H ⟶ G.obj)
+    (hker : CommHopfAlgCat.kernelHopfIdeal f = CommHopfAlgCat.centerDefiningIdeal G.obj) :
+    CommHopfAlgCat.kernelHopfIdeal (f ≫ CommHopfAlgCat.mkQuotient G.obj
+        (CommHopfAlgCat.derivedDefiningIdeal G.obj)) =
+      CommHopfAlgCat.centerDefiningIdeal
+        (_root_.CommHopfAlgCat.quotient G.obj (CommHopfAlgCat.derivedDefiningIdeal G.obj)) := by
+  rw [CommHopfAlgCat.kernelHopfIdeal_comp, hker]
+  exact hG.map_centerDefiningIdeal_mkQuotient_derivedDefiningIdeal
+
 /-- A faithfully flat quotient of a reductive group by its full scheme-theoretic center has
 trivial center in characteristic zero. -/
 theorem centerDefiningIdeal_eq_augmentation_of_kernel_eq_center
@@ -147,9 +163,8 @@ theorem centerDefiningIdeal_eq_augmentation_of_kernel_eq_center
   let D := FiniteTypeCommHopfAlgCat.quotient G (CommHopfAlgCat.derivedDefiningIdeal G.obj)
   let g : Q.obj ⟶ D.obj := f ≫ CommHopfAlgCat.mkQuotient G.obj _
   have hD : semisimpleCommHopfAlgProperty k D := hG.semisimple_derived
-  have hg : CommHopfAlgCat.kernelHopfIdeal g = CommHopfAlgCat.centerDefiningIdeal D.obj := by
-    rw [CommHopfAlgCat.kernelHopfIdeal_comp, hker]
-    exact hG.map_centerDefiningIdeal_mkQuotient_derivedDefiningIdeal
+  have hg : CommHopfAlgCat.kernelHopfIdeal g = CommHopfAlgCat.centerDefiningIdeal D.obj :=
+    hG.kernelHopfIdeal_comp_mkQuotient_derivedDefiningIdeal f hker
   -- `Q` is the quotient of the semisimple derived subgroup by its center.
   have := FiniteTypeCommHopfAlgCat.isIso_liftCenterQuotient_of_faithfullyFlat (H := D) g
     (hG.faithfullyFlat_comp_mkQuotient_derivedDefiningIdeal f hf hker) hg
@@ -196,5 +211,40 @@ theorem map_centerDefiningIdeal_eq (hG : reductiveCommHopfAlgProperty k G)
   rw [← G.kernelHopfIdeal_centerQuotientι_eq]
   apply (CommHopfAlgCat.mapPointsFunctor_app_eq_one_iff _ A x).mp
   rwa [← BialgHom.mapDomain_apply]
+
+/-- If `G → H` is a quotient homomorphism with central kernel from a reductive group, then the
+kernel of `G → H → H/Z(H)` is the center of `G`. -/
+theorem kernelHopfIdeal_centerQuotientι_comp (hG : reductiveCommHopfAlgProperty k G)
+    {H : FiniteTypeCommHopfAlgCat.{u, u} k} (f : H.obj ⟶ G.obj) (hf : Function.Injective f.hom)
+    (hker : (CommHopfAlgCat.kernelHopfIdeal f).IsCentral) :
+    CommHopfAlgCat.kernelHopfIdeal (H.centerQuotientι ≫ f) =
+      CommHopfAlgCat.centerDefiningIdeal G.obj := by
+  rw [CommHopfAlgCat.kernelHopfIdeal_comp, H.kernelHopfIdeal_centerQuotientι_eq,
+    hG.map_centerDefiningIdeal_eq f hf hker]
+
+/-- **Adjoint groups are invariant under central covers.** A quotient homomorphism `G → H` with
+central kernel from a reductive group induces an isomorphism `G/Z(G) ≅ H/Z(H)`. The kernel may have
+positive dimension. The coordinate arrow goes from the functions on `H/Z(H)` to the functions on
+`G/Z(G)`. -/
+noncomputable abbrev centerQuotientIsoOfIsCentral (hG : reductiveCommHopfAlgProperty k G)
+    {H : FiniteTypeCommHopfAlgCat.{u, u} k} (f : H.obj ⟶ G.obj) (hf : Function.Injective f.hom)
+    (hker : (CommHopfAlgCat.kernelHopfIdeal f).IsCentral) :
+    H.centerQuotient.obj ≅ G.centerQuotient.obj :=
+  FiniteTypeCommHopfAlgCat.centerQuotientCongr f (H.faithfullyFlat_centerQuotientι_comp f hf)
+    (hG.kernelHopfIdeal_centerQuotientι_comp f hf hker)
+
+/-- **A reductive group and its derived subgroup have the same adjoint group**: the inclusion
+`G_der → G` induces an isomorphism `G_der/Z(G_der) ≅ G/Z(G)`. The coordinate arrow goes from the
+functions on `G/Z(G)` to the functions on `G_der/Z(G_der)`. -/
+noncomputable abbrev centerQuotientDerivedIso (hG : reductiveCommHopfAlgProperty k G) :
+    G.centerQuotient.obj ≅
+      (G.quotient (CommHopfAlgCat.derivedDefiningIdeal G.obj)).centerQuotient.obj :=
+  FiniteTypeCommHopfAlgCat.centerQuotientCongr
+    (H := G.quotient (CommHopfAlgCat.derivedDefiningIdeal G.obj))
+    (CommHopfAlgCat.mkQuotient G.obj (CommHopfAlgCat.derivedDefiningIdeal G.obj))
+    (hG.faithfullyFlat_comp_mkQuotient_derivedDefiningIdeal _ G.faithfullyFlat_centerQuotientι
+      G.kernelHopfIdeal_centerQuotientι_eq)
+    (hG.kernelHopfIdeal_comp_mkQuotient_derivedDefiningIdeal _
+      G.kernelHopfIdeal_centerQuotientι_eq)
 
 end TauCeti.reductiveCommHopfAlgProperty

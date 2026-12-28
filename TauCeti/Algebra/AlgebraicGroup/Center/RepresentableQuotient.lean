@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Center.Quotient
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Coinvariants
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.ShortExact
 import TauCeti.Algebra.AlgebraicGroup.Center.Functoriality
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Takeuchi.Kernel
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Preimage
@@ -49,6 +50,9 @@ The functor of points of the represented quotient is identified with the fppf ce
   of the quotient by its kernel and faithful flatness.
 * `TauCeti.FiniteTypeCommHopfAlgCat.centerQuotientIsoOfIsCentralIsogeny`: the target of a
   central isogeny onto a group with trivial center is the represented center quotient.
+* `TauCeti.FiniteTypeCommHopfAlgCat.centerQuotientCongr`: a homomorphism `G → H` for which
+  `G → H/Z(H)` is a quotient homomorphism with kernel `Z(G)` induces an isomorphism of center
+  quotients.
 * `TauCeti.FiniteTypeCommHopfAlgCat.isIso_centerQuotientι_iff`: the projection is an
   isomorphism exactly when the center is trivial.
 * `TauCeti.FiniteTypeCommHopfAlgCat.centerQuotientFppfIso`: representability of the fppf
@@ -97,6 +101,14 @@ theorem faithfullyFlat_centerQuotientι :
     H.centerQuotientι.hom.toAlgHom.toRingHom.FaithfullyFlat :=
   CommHopfAlgCat.faithfullyFlat_coinvariantsι
     (CommHopfAlgCat.isCentral_centerDefiningIdeal H.obj).isNormal
+
+/-- The composite `G → H → H/Z(H)` of a quotient homomorphism with the center-quotient projection
+is a quotient homomorphism. -/
+theorem faithfullyFlat_centerQuotientι_comp {K : _root_.CommHopfAlgCat.{u} k} (f : H.obj ⟶ K)
+    (hf : Function.Injective f.hom) :
+    (H.centerQuotientι ≫ f).hom.toAlgHom.toRingHom.FaithfullyFlat :=
+  RingHom.FaithfullyFlat.stableUnderComposition _ _ H.faithfullyFlat_centerQuotientι
+    ((CommHopfAlgCat.Hom.faithfullyFlat_iff_injective f).mpr hf)
 
 /-- The represented center-quotient projection has the full scheme-theoretic center as its
 kernel, including any nonreduced structure. -/
@@ -242,6 +254,67 @@ theorem centerQuotientIsoOfIsCentralIsogeny_hom_unique {K : _root_.CommHopfAlgCa
     liftCenterQuotient_unique f
       (CommHopfAlgCat.kernelHopfIdeal_eq_centerDefiningIdeal_of_injective f hf.injective
         hf.isCentral_kernelHopfIdeal hK).le g hg
+
+/-- A homomorphism `G → H` such that the composite `G → H → H/Z(H)` is a quotient homomorphism with
+kernel `Z(G)` induces an isomorphism `G/Z(G) ≅ H/Z(H)`. The homomorphism itself need not be a
+quotient homomorphism: the inclusion `SL₂ → GL₂` is an example. The coordinate arrow goes from the
+functions on `H/Z(H)` to the functions on `G/Z(G)`. -/
+noncomputable def centerQuotientCongr {K : FiniteTypeCommHopfAlgCat.{u, u} k} (f : K.obj ⟶ H.obj)
+    (hf : (K.centerQuotientι ≫ f).hom.toAlgHom.toRingHom.FaithfullyFlat)
+    (hker : CommHopfAlgCat.kernelHopfIdeal (K.centerQuotientι ≫ f) =
+      CommHopfAlgCat.centerDefiningIdeal H.obj) :
+    K.centerQuotient.obj ≅ H.centerQuotient.obj :=
+  let _ := isIso_liftCenterQuotient_of_faithfullyFlat (K.centerQuotientι ≫ f) hf hker
+  asIso (liftCenterQuotient (K.centerQuotientι ≫ f) hker.le)
+
+section centerQuotientCongr
+
+variable {K : FiniteTypeCommHopfAlgCat.{u, u} k} (f : K.obj ⟶ H.obj)
+  (hf : (K.centerQuotientι ≫ f).hom.toAlgHom.toRingHom.FaithfullyFlat)
+  (hker : CommHopfAlgCat.kernelHopfIdeal (K.centerQuotientι ≫ f) =
+    CommHopfAlgCat.centerDefiningIdeal H.obj)
+
+/-- The induced isomorphism of center quotients commutes with the projections. -/
+@[reassoc (attr := simp)]
+theorem centerQuotientCongr_hom_comp_centerQuotientι :
+    (centerQuotientCongr f hf hker).hom ≫ H.centerQuotientι = K.centerQuotientι ≫ f :=
+  liftCenterQuotient_comp_centerQuotientι _ hker.le
+
+/-- The inverse of the induced isomorphism of center quotients commutes with the projections. -/
+@[reassoc (attr := simp)]
+theorem centerQuotientCongr_inv_comp_centerQuotientι_comp :
+    (centerQuotientCongr f hf hker).inv ≫ K.centerQuotientι ≫ f = H.centerQuotientι :=
+  (Iso.inv_comp_eq _).mpr (centerQuotientCongr_hom_comp_centerQuotientι f hf hker).symm
+
+/-- The induced isomorphism of center quotients is the only homomorphism commuting with the
+projections. -/
+theorem eq_centerQuotientCongr_hom {g : K.centerQuotient.obj ⟶ H.centerQuotient.obj}
+    (hg : g ≫ H.centerQuotientι = K.centerQuotientι ≫ f) :
+    g = (centerQuotientCongr f hf hker).hom :=
+  liftCenterQuotient_unique _ hker.le g hg
+
+/-- The identity induces the identity of the center quotient. -/
+@[simp]
+theorem centerQuotientCongr_id
+    (hf : (H.centerQuotientι ≫ 𝟙 H.obj).hom.toAlgHom.toRingHom.FaithfullyFlat)
+    (hker : CommHopfAlgCat.kernelHopfIdeal (H.centerQuotientι ≫ 𝟙 H.obj) =
+      CommHopfAlgCat.centerDefiningIdeal H.obj) :
+    centerQuotientCongr (𝟙 H.obj) hf hker = Iso.refl _ :=
+  Iso.ext (eq_centerQuotientCongr_hom _ hf hker (by simp)).symm
+
+/-- The isomorphisms of center quotients induced by homomorphisms respect composition. -/
+theorem centerQuotientCongr_comp {L : FiniteTypeCommHopfAlgCat.{u, u} k} (g : L.obj ⟶ K.obj)
+    (hg : (L.centerQuotientι ≫ g).hom.toAlgHom.toRingHom.FaithfullyFlat)
+    (hker' : CommHopfAlgCat.kernelHopfIdeal (L.centerQuotientι ≫ g) =
+      CommHopfAlgCat.centerDefiningIdeal K.obj)
+    (hgf : (L.centerQuotientι ≫ g ≫ f).hom.toAlgHom.toRingHom.FaithfullyFlat)
+    (hker'' : CommHopfAlgCat.kernelHopfIdeal (L.centerQuotientι ≫ g ≫ f) =
+      CommHopfAlgCat.centerDefiningIdeal H.obj) :
+    centerQuotientCongr (g ≫ f) hgf hker'' =
+      centerQuotientCongr g hg hker' ≪≫ centerQuotientCongr f hf hker :=
+  Iso.ext (eq_centerQuotientCongr_hom _ hgf hker'' (by simp)).symm
+
+end centerQuotientCongr
 
 /-- The projection to the represented center quotient is an isomorphism exactly when the
 scheme-theoretic center is trivial. -/

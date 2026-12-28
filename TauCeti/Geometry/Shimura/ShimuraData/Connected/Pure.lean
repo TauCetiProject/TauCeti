@@ -1,0 +1,198 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.Derived.Semisimple
+public import TauCeti.Geometry.Shimura.ShimuraData.CenterQuotient
+public import TauCeti.Geometry.Shimura.ShimuraData.Connected.Basic
+import TauCeti.Topology.Algebra.Group.Connected
+
+/-!
+# Connected Shimura data and pure Shimura data
+
+Let `(G, X)` be a pure Shimura datum and `h` a member of `X`. The composite of `h` with
+`G → G^ad` satisfies SV1–SV3, and the derived group `G_der` has the same adjoint group as `G`. So
+`h` determines a connected Shimura datum on `G_der`, whose class is the `G^ad(ℝ)⁺`-conjugacy class
+of `S → G_ℝ → G^ad_ℝ`. It does not change when `h` is conjugated by `G(ℝ)⁺`. The same construction
+applies to every semisimple group with a chosen isomorphism of its adjoint group with `G^ad`.
+
+Conversely, a connected Shimura datum on `G` gives a pure Shimura datum on `G^ad`, by enlarging the
+class to a full `G^ad(ℝ)`-conjugacy class. Starting from a member of a pure datum, the two
+constructions recover the adjoint datum.
+
+## Main declarations
+
+* `TauCeti.Shimura.PureDatum.toConnected`: the connected Shimura datum of a member of a pure Shimura
+  datum, on a semisimple group with the same adjoint group.
+* `TauCeti.Shimura.PureDatum.toConnectedDerived`: the case of the derived group.
+* `TauCeti.Shimura.ConnectedDatum.toPureDatum`: the pure Shimura datum on the adjoint group.
+* `TauCeti.Shimura.PureDatum.adjointIsoToPureDatum`: the comparison with the adjoint datum.
+
+## References
+
+* J. S. Milne, *Introduction to Shimura varieties*, revision of 16 September 2017, Proposition 5.7
+  and Corollary 5.8.
+-/
+
+public section
+
+open CategoryTheory
+
+open scoped TauCeti.PointTopology
+
+namespace TauCeti.Shimura
+
+noncomputable section
+
+local notation "S₀" => CommHopfAlgCat.of ℝ DeligneTorus.S
+local notation "Fℝ" => CommHopfAlgCat.baseChangeFunctor (k := ℚ) (K := ℝ)
+
+namespace PureDatum
+
+variable (D : PureDatum) {G G' : SemisimpleCommHopfAlgCat.{0} ℚ}
+
+/-- The composite of a member of a pure Shimura datum with the projection to the adjoint group
+satisfies SV1–SV3. -/
+theorem isAdjointShimuraHom_point (h : D.Point) :
+    IsAdjointShimuraHom (A := D.G.obj.centerQuotient)
+      (CommHopfAlgCat.baseChangeMap D.G.obj.centerQuotientι ≫ h.val) where
+  sv1 := (D.sv1 h).comp_of_injective _ (CommHopfAlgCat.baseChangeMap_injective _
+    D.G.obj.faithfullyFlat_centerQuotientι.injective)
+  sv2 := D.sv2 h
+  sv3 := D.sv3 h
+
+section toConnected
+
+variable (e : G.obj.centerQuotient.obj ≅ D.G.obj.centerQuotient.obj)
+
+/-- **The connected Shimura datum of a member of a pure Shimura datum** `(G, X)`, on a semisimple
+group whose adjoint group is identified with `G^ad` by `e`: the class of the composite
+`S → G_ℝ → G^ad_ℝ` under the identity component of the real points. -/
+def toConnected (h : D.Point) : ConnectedDatum G :=
+  .ofHom (CommHopfAlgCat.baseChangeMap e.hom ≫
+      CommHopfAlgCat.baseChangeMap D.G.obj.centerQuotientι ≫ h.val)
+    ((IsAdjointShimuraHom.baseChangeMap_iso_hom_comp_iff e).mpr (D.isAdjointShimuraHom_point h))
+
+/-- The class of the connected Shimura datum of a member `h` is the class of the composite of `h`
+with the projection to the adjoint group. -/
+@[simp]
+theorem toConnected_X (h : D.Point) :
+    (D.toConnected e h).X = ShimuraData.ConnectedConjugacyClass.ofHom
+      (CommHopfAlgCat.baseChangeMap e.hom ≫
+        CommHopfAlgCat.baseChangeMap D.G.obj.centerQuotientι ≫ h.val) :=
+  ConnectedDatum.ofHom_X _ _
+
+/-- The connected Shimura datum of a member of `X` is unchanged under conjugation by the identity
+component of `G(ℝ)`. -/
+theorem toConnected_smul
+    {g : WithConv (CommHopfAlgCat.baseChange (K := ℝ) D.G.obj.obj →ₐ[ℝ] ℝ)}
+    (hg : g ∈ Subgroup.connectedComponentOfOne _) (h : D.Point) :
+    D.toConnected e (g • h) = D.toConnected e h := by
+  let p := CommHopfAlgCat.baseChangeMap (K := ℝ) e.hom ≫
+    CommHopfAlgCat.baseChangeMap D.G.obj.centerQuotientι
+  refine ConnectedDatum.ext ?_
+  rw [toConnected_X, toConnected_X, ShimuraData.ConnectedConjugacyClass.ofHom_eq_ofHom_iff]
+  refine ⟨BialgHom.mapDomain p.hom g, Subgroup.map_connectedComponentOfOne_le
+    p.hom.continuous_mapDomain (Subgroup.mem_map_of_mem _ hg), ?_⟩
+  rw [← Category.assoc, ← Category.assoc]
+  exact (p.comp_smul g h.val).symm
+
+/-- Transport of the connected Shimura datum of a member of a pure Shimura datum. -/
+@[simp]
+theorem adjointCongr_toConnected (e' : G'.obj.centerQuotient.obj ≅ G.obj.centerQuotient.obj)
+    (h : D.Point) :
+    ConnectedDatum.adjointCongr e' (D.toConnected e h) = D.toConnected (e' ≪≫ e) h := by
+  refine ConnectedDatum.ext ?_
+  rw [ConnectedDatum.adjointCongr_X, toConnected_X, toConnected_X,
+    ShimuraData.ConnectedConjugacyClass.map_ofHom]
+  exact congrArg _ ((Fℝ).map_comp_assoc e'.hom e.hom _).symm
+
+end toConnected
+
+/-- The derived group of the group of a pure Shimura datum, a semisimple group. -/
+abbrev derivedGroup : SemisimpleCommHopfAlgCat.{0} ℚ :=
+  ⟨D.G.obj.quotient (CommHopfAlgCat.derivedDefiningIdeal D.G.obj.obj),
+    D.G.property.semisimple_derived⟩
+
+/-- **The connected Shimura datum on the derived group** of a member of a pure Shimura datum
+`(G, X)`. The derived group has the same adjoint group as `G`. -/
+def toConnectedDerived (h : D.Point) : ConnectedDatum D.derivedGroup :=
+  D.toConnected D.G.property.centerQuotientDerivedIso.symm h
+
+/-- The connected Shimura datum on the derived group is defined by the isomorphism of the adjoint
+group of the derived group with `G^ad`. -/
+theorem toConnectedDerived_eq_toConnected (h : D.Point) :
+    D.toConnectedDerived h = D.toConnected D.G.property.centerQuotientDerivedIso.symm h :=
+  (rfl)
+
+end PureDatum
+
+namespace ConnectedDatum
+
+variable {G : SemisimpleCommHopfAlgCat.{0} ℚ} (D : ConnectedDatum G)
+
+/-- The members of the full conjugacy class of a connected Shimura datum satisfy SV1–SV3, also after
+the projection from the adjoint group to its own center quotient. -/
+private theorem isAdjointShimuraHom_of_mem_toConjugacyClass
+    {x : CommHopfAlgCat.baseChange (K := ℝ) G.obj.centerQuotient.obj ⟶ S₀}
+    (hx : ShimuraData.ConjugacyClass.ofHom x = D.X.toConjugacyClass) :
+    IsAdjointShimuraHom x ∧ IsAdjointShimuraHom (A := G.obj.centerQuotient.centerQuotient)
+      (CommHopfAlgCat.baseChangeMap G.obj.centerQuotient.centerQuotientι ≫ x) := by
+  obtain ⟨h⟩ := (inferInstance : Nonempty D.Point)
+  have := G.property.reductive.isIso_centerQuotientι_centerQuotient
+  obtain ⟨g, rfl⟩ := ShimuraData.ConjugacyClass.ofHom_eq_ofHom_iff.mp
+    (hx.trans (ShimuraData.ConjugacyClass.mem_orbit_iff.mp
+      (D.X.orbit_subset_orbit_toConjugacyClass h.property)).symm)
+  have hgh := (IsAdjointShimuraHom.smul_iff g).mpr (D.isAdjointShimuraHom h)
+  exact ⟨hgh, (IsAdjointShimuraHom.baseChangeMap_iso_hom_comp_iff
+    (B := G.obj.centerQuotient.centerQuotient)
+    (asIso G.obj.centerQuotient.centerQuotientι)).mpr hgh⟩
+
+/-- **The pure Shimura datum of a connected Shimura datum** `(G, X⁺)`: the adjoint group `G^ad` with
+the full `G^ad(ℝ)`-conjugacy class containing `X⁺`. -/
+@[expose, simps G X]
+def toPureDatum : PureDatum where
+  G := ⟨G.obj.centerQuotient, G.property.reductive.semisimple_centerQuotient.reductive⟩
+  X := D.X.toConjugacyClass
+  sv1 x := by
+    exact (D.isAdjointShimuraHom_of_mem_toConjugacyClass
+      (ShimuraData.ConjugacyClass.mem_orbit_iff.mp x.property)).1.sv1
+  sv2 x := by
+    exact (D.isAdjointShimuraHom_of_mem_toConjugacyClass
+      (ShimuraData.ConjugacyClass.mem_orbit_iff.mp x.property)).2.sv2
+  sv3 x := by
+    exact (D.isAdjointShimuraHom_of_mem_toConjugacyClass
+      (ShimuraData.ConjugacyClass.mem_orbit_iff.mp x.property)).2.sv3
+
+end ConnectedDatum
+
+/-- **Recovery of the adjoint datum.** Enlarging the class of the connected Shimura datum of a
+member of `(G, X)` to a full conjugacy class gives the adjoint datum `(G^ad, X^ad)`. -/
+def PureDatum.adjointIsoToPureDatum (D : PureDatum) {G : SemisimpleCommHopfAlgCat.{0} ℚ}
+    (e : G.obj.centerQuotient.obj ≅ D.G.obj.centerQuotient.obj) (h : D.Point) :
+    D.adjoint ≅ (D.toConnected e h).toPureDatum :=
+  let f : D.adjoint ⟶ (D.toConnected e h).toPureDatum :=
+    { comap := e.hom
+      map_X := by
+        refine (ShimuraData.ConjugacyClass.map_eq_iff_mem_orbit _ (D.toAdjoint.mapPoint h)).mpr ?_
+        rw [ShimuraData.ConjugacyClass.mem_orbit_iff, ConnectedDatum.toPureDatum_X,
+          PureDatum.toConnected_X, ShimuraData.ConnectedConjugacyClass.toConjugacyClass_ofHom,
+          PureDatum.Hom.coe_mapPoint, PureDatum.toAdjoint_comap]
+        rfl }
+  have : IsIso f := (PureDatum.isIso_iff_isIso_comap f).mpr (inferInstanceAs (IsIso e.hom))
+  asIso f
+
+/-- The isomorphism with the adjoint datum is given by the identification of adjoint groups. -/
+@[simp]
+theorem PureDatum.adjointIsoToPureDatum_hom_comap (D : PureDatum)
+    {G : SemisimpleCommHopfAlgCat.{0} ℚ}
+    (e : G.obj.centerQuotient.obj ≅ D.G.obj.centerQuotient.obj) (h : D.Point) :
+    (D.adjointIsoToPureDatum e h).hom.comap = e.hom :=
+  (rfl)
+
+end
+
+end TauCeti.Shimura

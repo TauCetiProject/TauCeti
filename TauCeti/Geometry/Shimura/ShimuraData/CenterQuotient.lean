@@ -232,12 +232,9 @@ isomorphism of adjoint data. -/
 theorem isIso_adjointMap (f : D ⟶ E) (hf : Function.Injective f.comap.hom)
     (hker : (CommHopfAlgCat.kernelHopfIdeal f.comap).IsCentral) : IsIso (adjointMap f hf) := by
   rw [isIso_iff_isIso_comap]
-  apply FiniteTypeCommHopfAlgCat.isIso_liftCenterQuotient_of_faithfullyFlat
-  · exact RingHom.FaithfullyFlat.stableUnderComposition _ _
-      E.G.obj.faithfullyFlat_centerQuotientι
-      ((CommHopfAlgCat.Hom.faithfullyFlat_iff_injective f.comap).mpr hf)
-  · rw [kernelHopfIdeal_comp_toAdjoint]
-    exact D.G.property.map_centerDefiningIdeal_eq f.comap hf hker
+  exact FiniteTypeCommHopfAlgCat.isIso_liftCenterQuotient_of_faithfullyFlat
+    (E.G.obj.centerQuotientι ≫ f.comap) (E.G.obj.faithfullyFlat_centerQuotientι_comp f.comap hf)
+    (D.G.property.kernelHopfIdeal_centerQuotientι_comp f.comap hf hker)
 
 /-- The adjoint datum of a torus datum has trivial group. -/
 theorem augmentation_adjoint_ofTorus_eq_bot (T : TorusCommHopfAlgCat ℚ)
