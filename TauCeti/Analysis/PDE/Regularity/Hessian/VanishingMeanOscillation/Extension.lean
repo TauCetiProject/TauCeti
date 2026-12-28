@@ -30,7 +30,8 @@ it would in general destroy vanishing mean oscillation, by creating a jump acros
 * `TauCeti.PDE.exists_forall_elliptic_ae_eq_and_vmoModulus_le`: a coefficient bounded by `Λ` and
   elliptic with constant `λ` almost everywhere on a set agrees almost everywhere there with one
   that is elliptic with constant `λ` and bounded by `max Λ λ` everywhere, with VMO modulus at most a
-  constant, depending only on the space of values, times the original one.
+  constant, depending only on the domain and the space of values and not on the measure, the
+  coefficient, the set or the bounds, times the original one.
 * `TauCeti.PDE.exists_memVMO_forall_elliptic_and_ae_eq`: the corresponding statement for
   coefficients of vanishing mean oscillation.
 -/
@@ -45,11 +46,13 @@ namespace TauCeti
 namespace PDE
 
 /-- **Elliptic extension with control of the VMO modulus.** There is a constant `L > 0`, depending
-only on the finite-dimensional real inner product space `V`, with the following property. Let `A` be
-a measurable field of endomorphisms of `V` with `‖A x‖ ≤ Λ` and `λ ‖ξ‖² ≤ ⟪A x ξ, ξ⟫` for all `ξ`,
-`0 ≤ λ`, at almost every point `x` of a set `s`. Then `A` agrees almost everywhere on `s` with a
-measurable field `A'` which is elliptic with constant `λ` and bounded by `max Λ λ` at every point,
-and whose VMO modulus is at most `L` times that of `A` at every radius. -/
+only on `X` and on the finite-dimensional real inner product space `V`, and not on `μ`, `A`, `s`,
+`λ` or `Λ`, with the following property. Let `A` be a measurable field of endomorphisms of `V` with
+`‖A x‖ ≤ Λ` and `λ ‖ξ‖² ≤ ⟪A x ξ, ξ⟫` for all `ξ`, `0 ≤ λ`, at almost every point `x` of a set `s`.
+Then `A` agrees almost everywhere on `s` with a measurable field `A'` which is elliptic with
+constant `λ` and bounded by `max Λ λ` at every point, and whose VMO modulus is at most `L` times
+that of `A` at every radius. The proof takes `L = 2 L_V + 1`, where `L_V` is a Lipschitz constant,
+depending on `V` alone, of retractions onto the elliptic endomorphisms for all `λ` and `Λ`. -/
 theorem exists_forall_elliptic_ae_eq_and_vmoModulus_le (X V : Type*) [PseudoMetricSpace X]
     [MeasurableSpace X] [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] :
     ∃ L : ℝ≥0, 0 < L ∧ ∀ {μ : Measure X} {A : X → V →L[ℝ] V}, AEStronglyMeasurable A μ →

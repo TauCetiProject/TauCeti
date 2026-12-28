@@ -15,7 +15,6 @@ import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
 import TauCeti.Analysis.Normed.Operator.DunfordPettis.Basic
 import TauCeti.Analysis.PDE.Regularity.Hessian.Dirichlet.WeakLimit
 import TauCeti.Analysis.PDE.Regularity.Hessian.VanishingMeanOscillation.Compactness
-import TauCeti.Analysis.PDE.Regularity.Hessian.VanishingMeanOscillation.Extension
 import TauCeti.Analysis.Sobolev.LipschitzDomain.GraphPatch
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Wkp.RellichKondrachov
 import TauCeti.Analysis.Sobolev.Wkp.Exponent
@@ -119,7 +118,9 @@ and in every dimension; for continuous `A` it is Gilbarg–Trudinger's Lemma 9.1
   bounded and elliptic everywhere, with a common VMO modulus, have an almost everywhere convergent
   subsequence whose limit `A₀` is of the same kind
   (`TauCeti.PDE.exists_memVMO_and_subseq_tendsto_ae_of_vmoModulus_le`); fields that are so only on
-  `Ω` agree there with such fields (`TauCeti.PDE.exists_forall_elliptic_ae_eq_and_vmoModulus_le`).
+  `Ω` agree there with such fields (`TauCeti.PDE.exists_forall_elliptic_ae_eq_and_vmoModulus_le`),
+  so they have a subsequence converging almost everywhere on `Ω` to such a field
+  (`TauCeti.PDE.exists_memVMO_and_subseq_tendsto_ae_restrict_of_vmoModulus_le`).
   The bounded `cₖ` and `bₖ` have weak-* limits `c` with `-κ ≤ c ≤ 0` and `b` with `‖b‖ ≤ β`
   (`MeasureTheory.Lp.exists_strictMono_tendsto_integral_mul_of_eLpNorm_le`,
   `MeasureTheory.Lp.exists_strictMono_tendsto_integral_inner_of_eLpNorm_le`), and the `uₖ` have a
@@ -838,36 +839,6 @@ private theorem tendsto_value_and_tendsto_iteratedGradient_of_hasC11GraphBoundar
   simpa only [Function.comp_def, e₂] using
     ((iteratedGradientL (mu := volume) (Omega := Omega) (p := p) 0).continuous.tendsto _).comp hlow
 
-/-- **Compactness of coefficients elliptic only on `Ω`.** Fields `Aₖ` bounded by `Λ` and elliptic
-with constant `λ` almost everywhere on `Ω`, with VMO moduli below a common `η` with `η(r) → 0` as
-`r → 0⁺`, have a subsequence converging almost everywhere on `Ω` to a field of vanishing mean
-oscillation, elliptic with constant `λ` and bounded almost everywhere on `Ω`. -/
-private theorem exists_memVMO_and_subseq_tendsto_ae_restrict_of_vmoModulus_le {Omega : Opens E}
-    {Λ : ℝ≥0} {lam : ℝ} (hlam : 0 ≤ lam) {A : ℕ → E → E →L[ℝ] E}
-    (hAm : ∀ k, AEStronglyMeasurable (A k) volume)
-    (hAΛ : ∀ k, ∀ᵐ x ∂volume.restrict (Omega : Set E), ‖A k x‖ ≤ Λ)
-    (hell : ∀ k, ∀ᵐ x ∂volume.restrict (Omega : Set E), ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A k x ξ, ξ⟫_ℝ)
-    {η : ℝ → ℝ≥0∞} (hη : Tendsto η (𝓝[>] 0) (𝓝 0)) (hAη : ∀ k r, vmoModulus (A k) volume r ≤ η r) :
-    ∃ A₀ : E → E →L[ℝ] E,
-      (∀ᵐ x ∂volume.restrict (Omega : Set E), ‖A₀ x‖ ≤ (max Λ lam.toNNReal : ℝ≥0)) ∧
-      (∀ᵐ x ∂volume.restrict (Omega : Set E), ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A₀ x ξ, ξ⟫_ℝ) ∧
-      MemVMO A₀ volume ∧ ∃ φ : ℕ → ℕ, StrictMono φ ∧
-        ∀ᵐ x ∂volume.restrict (Omega : Set E), Tendsto (fun j => A (φ j) x) atTop (𝓝 (A₀ x)) := by
-  -- Replace the `Aₖ` by fields that are elliptic and bounded everywhere, with moduli below `L η`.
-  obtain ⟨L, -, hext⟩ := exists_forall_elliptic_ae_eq_and_vmoModulus_le E E
-  choose A' hA'm hA'Λ hA'ell hA' hA'η using fun k =>
-    hext (μ := volume) (hAm k) hlam (hAΛ k) (hell k)
-  have hLη : Tendsto (fun r => (L : ℝ≥0∞) * η r) (𝓝[>] 0) (𝓝 0) := by
-    simpa using ENNReal.Tendsto.const_mul hη (Or.inr ENNReal.coe_ne_top)
-  obtain ⟨A₀, hA₀Λ, hA₀ell, hA₀, -, φ, hφ, hlim⟩ :=
-    exists_memVMO_and_subseq_tendsto_ae_of_vmoModulus_le (W := univ) hA'm hA'Λ
-      (fun k y _ => hA'ell k y) hLη
-      fun k r => (hA'η k r).trans (mul_le_mul_right (hAη k r) _)
-  refine ⟨A₀, ae_of_all _ fun y => by simpa [hlam] using hA₀Λ y,
-    ae_of_all _ fun y => hA₀ell y (mem_univ y), hA₀, φ, hφ, ?_⟩
-  filter_upwards [ae_restrict_of_ae hlim, ae_all_iff.2 hA'] with x hx hxA
-  simpa only [hxA] using hx
-
 /-- **Compactness of normalized solutions.** Let `uₖ ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` be bounded and
 solve `tr (Aₖ ∘ D²uₖ) + ⟪bₖ, ∇uₖ⟫ + cₖ uₖ = fₖ` with `fₖ → 0` in `Lᵖ(Ω)`, for coefficients bounded
 by `Λ` and elliptic with constant `λ` almost everywhere on `Ω`, with VMO moduli below `η`,
@@ -896,8 +867,10 @@ private theorem exists_strictMono_tendsto_value_zero (hp : 1 < p) (hp_top : p �
   -- A subsequence of the principal coefficients converges almost everywhere on `Ω` to a field of
   -- the same class, a further one of the solutions weakly in the reflexive space `W^{2,p}(Ω)`, and
   -- further ones of the zero-order and first-order coefficients weak-* in `L^∞(Ω)`.
-  obtain ⟨A₀, hA₀Λ, hA₀ell, hA₀, φ₁, hφ₁, hA₁⟩ :=
-    exists_memVMO_and_subseq_tendsto_ae_restrict_of_vmoModulus_le hlam.le hAm hAΛ hell hη hAη
+  obtain ⟨_, -, hcomp⟩ := exists_memVMO_and_subseq_tendsto_ae_restrict_of_vmoModulus_le E
+  obtain ⟨A₀, hA₀Λ, hA₀ell, hA₀, -, φ₁, hφ₁, hA₁⟩ := hcomp hAm hlam.le hAΛ hell hη hAη
+  replace hA₀Λ : ∀ᵐ x ∂volume.restrict (Omega : Set E), ‖A₀ x‖ ≤ (max Λ lam.toNNReal : ℝ≥0) :=
+    ae_of_all _ fun y => by simpa [hlam.le] using hA₀Λ y
   obtain ⟨u₀, φ₂, hφ₂, hu₂⟩ := tendsto_subseq_toWeakSpace_of_isBounded
     (Wkp.surjective_inclusionInDoubleDual hp hp_top 2) (hbdd.subset (range_comp_subset_range φ₁ u))
   have hcC (k : ℕ) : eLpNorm (c k) ∞ (volume.restrict (Omega : Set E)) ≤ κ.toNNReal := by
@@ -933,8 +906,8 @@ private theorem exists_strictMono_tendsto_value_zero (hp : 1 < p) (hp_top : p �
     hb₄ (fun j => hcC _) (Lp.memLp H) hH₄ hu₄ hval hgrad (hf.comp hσ.tendsto_atTop)
     fun j => heq _
   have hzero : u₀ = 0 := eq_zero_of_traceCLM_comp_add_inner_add_mul_eq_zero_of_memVMO hp hp_top
-    hΩ hbdry hA₀ hA₀Λ hlam hA₀ell hb₀.aestronglyMeasurable (ae_le_lpNorm_exponent_top hb₀)
-    (Lp.aestronglyMeasurable H) hHκ hH0
+    hΩ hbdry hA₀ hA₀Λ hlam (ae_of_all _ hA₀ell) hb₀.aestronglyMeasurable
+    (ae_le_lpNorm_exponent_top hb₀) (Lp.aestronglyMeasurable H) hHκ hH0
     (firstOrder_mem_w1p0Submodule_of_tendsto_toWeakSpace hu₄ (Eventually.of_forall fun _ => hu0 _))
     hlim
   exact ⟨σ, hσ, by simpa [hzero] using hval⟩
