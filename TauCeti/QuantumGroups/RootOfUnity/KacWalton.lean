@@ -82,15 +82,6 @@ theorem Base.one_tmul_mem_rootLevelAlcove_iff [Finite ι] [Module.Free ℤ N] [M
     coroot'_baseChange_one_tmul_add_weylVector, eq_intCast, Int.cast_id]
   norm_cast
 
-/-- The span in `ℚ ⊗ M` of the `ℓ_β β` is the image of the lattice `M_ℓ` of `P`. -/
-private theorem mem_span_rootLevel_smul_root_baseChange_iff [Module.Free ℤ N] [Module.Finite ℤ N]
-    {v : ℚ ⊗[ℤ] M} :
-    v ∈ Submodule.span ℤ (range fun i ↦ (rootLevel d ℓ i : ℚ) • (P.baseChange ℚ).root i) ↔
-      ∃ t ∈ P.levelLattice d ℓ, 1 ⊗ₜ t = v := by
-  rw [← P.mem_levelLattice_baseChange_iff, levelLattice_def,
-    ← Submodule.span_int_eq_addSubgroupClosure, Submodule.mem_toAddSubgroup]
-  simp only [Nat.cast_smul_eq_nsmul]
-
 namespace IsSymmetrizer
 
 variable [Finite ι] [Module.Finite ℤ N] [P.IsReduced] (hd : P.IsSymmetrizer d) [NeZero ℓ]
@@ -104,7 +95,7 @@ private theorem eq_one_and_eq_of_mem_levelWeights [Module.Free ℤ N] {b : P.Bas
   obtain ⟨hw, hxy⟩ := (b.baseChange ℚ).eq_and_eq_of_smul_add_weylVector_add_eq
     ((isSymmetrizer_baseChange_iff P ℚ).mpr hd) (w := weylGroupTensorEquiv P ℚ w) (w' := 1)
     (Base.one_tmul_mem_rootLevelAlcove_iff.mpr hx) (Base.one_tmul_mem_rootLevelAlcove_iff.mpr hy)
-    (mem_span_rootLevel_smul_root_baseChange_iff.mpr ⟨_, neg_mem h, rfl⟩) (by
+    (P.mem_span_rootLevel_smul_root_baseChange_iff.mpr ⟨_, neg_mem h, rfl⟩) (by
       rw [one_smul, weylGroupTensorEquiv_smul_one_tmul_add_weylVector, add_right_comm, ← tmul_add,
         neg_sub, add_sub_cancel])
   exact ⟨(weylGroupTensorEquiv P ℚ).map_eq_one_iff.mp hw, P.tensorProduct_mk_injective ℚ hxy⟩
@@ -133,7 +124,7 @@ theorem isFreeDotTransversal_levelWeights :
       rw [coroot'_baseChange_one_tmul_add_weylVector, eq_intCast] at h
       exact_mod_cast h
   obtain ⟨w, rfl⟩ := (weylGroupTensorEquiv P ℚ).surjective w'
-  obtain ⟨t, ht, rfl⟩ := mem_span_rootLevel_smul_root_baseChange_iff.mp ht'
+  obtain ⟨t, ht, rfl⟩ := P.mem_span_rootLevel_smul_root_baseChange_iff.mp ht'
   -- So `z = w⁻¹ ⬝ x - t`.
   have hzx : z = 1 ⊗ₜ (latticeDotAction P b w⁻¹ x - t) := by
     rw [← inv_smul_eq_iff, ← map_inv, weylGroupTensorEquiv_smul_one_tmul_add_weylVector,
@@ -152,9 +143,7 @@ of the Weyl characters of the weights in the level-`ℓ` alcove. -/
 def levelFusionBasis : Module.Basis (b.levelWeights d ℓ) ℤ
     (FixedPoints.subring (AddMonoidAlgebra ℤ M) P.weylGroup ⧸
       fusionIdeal P b (P.levelLattice d ℓ)) :=
-  (hd.isFreeDotTransversal_levelWeights b).fusionBasis fun w _ ht ↦
-    (weylGroup.smul_mem_iff_of_forall_mapsTo (S := P.levelLattice d ℓ)
-      (fun i _ ↦ P.reflection_mem_levelLattice (hd.rootLevel_reflectionPerm ℓ i)) w).mpr ht
+  (hd.isFreeDotTransversal_levelWeights b).fusionBasis hd.smul_mem_levelLattice
 
 /-- The coordinates of the class of `f` in the level-`ℓ` fusion ring are the coefficients of the
 folded alternatization of `f`. -/

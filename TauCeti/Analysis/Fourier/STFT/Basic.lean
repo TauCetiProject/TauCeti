@@ -206,6 +206,11 @@ theorem stft_shift (g f : H) (z w : E × E) :
   rw [stft, stft, ← h, ← mul_assoc, ← Circle.coe_inv_eq_conj]
   simp [c]
 
+/-- A time-frequency shift of the signal translates the modulus of the coefficient. -/
+@[simp] theorem norm_stft_shift (g f : H) (z w : E × E) :
+    ‖stft g (shift z f) w‖ = ‖stft g f (w - z)‖ := by
+  simp [stft_shift]
+
 /-- The windowed product is integrable at every position. -/
 theorem integrable_mul_conj_comp_sub (g f : H) (x : E) :
     Integrable (fun t ↦ f t * conj (g (t - x))) :=

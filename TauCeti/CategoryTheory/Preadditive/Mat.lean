@@ -75,10 +75,10 @@ corresponding equivalence for contravariant additive functors.
 * `CategoryTheory.Mat_.opFunctor`: transposition gives an equivalence from the opposite
   matrix category to the matrix category of the opposite.
 
-The file also records the entries of the zero matrix (`Mat_.zero_apply`), of finite sums of
-matrices (`Mat_.sum_apply`) and of the one-by-one matrices `(Mat_.embedding C).map f`
-(`Mat_.embedding_map_apply`), with the indices typed as those of the one-term families
-`(Mat_.embedding C).obj X`, whose index types are singletons.
+The file also records the entries of the zero matrix (`Mat_.zero_apply`), of differences
+(`Mat_.sub_apply`) and finite sums (`Mat_.sum_apply`) of matrices, and of the one-by-one matrices
+`(Mat_.embedding C).map f` (`Mat_.embedding_map_apply`), with the indices typed as those of the
+one-term families `(Mat_.embedding C).obj X`, whose index types are singletons.
 
 `CategoryTheory.Mat_.ext_hom_app` gives the components of the isomorphism `Mat_.ext α` of
 additive functors out of `Mat_ C`.
@@ -103,6 +103,11 @@ variable {C : Type u} [Category.{v} C] [Preadditive C]
 
 @[simp]
 theorem zero_apply {M N : Mat_ C} (i : M.ι) (j : N.ι) : (0 : M ⟶ N) i j = 0 := rfl
+
+/-- The entries of a difference of matrices are the differences of the entries. -/
+@[simp]
+theorem sub_apply {M N : Mat_ C} (f g : M ⟶ N) (i : M.ι) (j : N.ι) :
+    (f - g) i j = f i j - g i j := rfl
 
 /-- A one-term family is indexed by a singleton. -/
 instance (X : C) : Unique ((embedding C).obj X).ι := inferInstanceAs (Unique PUnit)
@@ -533,6 +538,16 @@ theorem mapMatrix_map_apply (F : C ⥤ D) [F.Additive] {X Y : Mat_ C} (f : X ⟶
 
 instance (F : C ⥤ D) [F.Additive] : F.mapMatrix.Additive where
   map_add {_ _ f g} := Mat_.hom_ext _ _ fun i j ↦ F.map_add (f := f i j) (g := g i j)
+
+/-- The identity functor acts on matrices as the identity. -/
+@[simp]
+theorem mapMatrix_id_map {X Y : Mat_ C} (f : X ⟶ Y) : (𝟭 C).mapMatrix.map f = f := rfl
+
+/-- A composite of additive functors acts on matrices by the composite of the actions. -/
+@[simp]
+theorem mapMatrix_comp_map {E : Type*} [Category* E] [Preadditive E] (F : C ⥤ D) [F.Additive]
+    (G : D ⥤ E) [G.Additive] {X Y : Mat_ C} (f : X ⟶ Y) :
+    (F ⋙ G).mapMatrix.map f = G.mapMatrix.map (F.mapMatrix.map f) := rfl
 
 /-- The entrywise images of two matrices compose to the identity exactly when the functor kills
 every entry of the difference between their composite and the identity. -/

@@ -639,11 +639,7 @@ theorem isCohomologyEquiv_of_hasDenseImage (Λ : Type (max (u + 1) w)) [AddCommG
     {X Y : CommRingCat.{u} ⥤ Type (max (u + 1) w)} (u : X ⟶ Y)
     (hu : ∀ A : TestRingCat.{u}, Function.Injective (u.app A.obj))
     (h : HasDenseImage.{t} Λ u) : IsCohomologyEquiv.{t} Λ u := by
-  have : Mono (CommRingCat.isTestRing.ι.whiskerLeft u) :=
-    (NatTrans.mono_iff_mono_app _).2 fun A ↦ (mono_iff_injective _).2 (hu A)
   rw [isCohomologyEquiv_iff_isExtEquivFor]
-  exact (isExtEquivFor_map_iff_of_range_eq
-    ((Functor.whiskeringRight _ _ _).obj AddCommGrpCat.free) _ rfl).2
-    ((hasDenseImage_iff Λ u).1 h).isExtEquivFor
+  exact Subfunctor.IsDenseFor.isExtEquivFor_whiskerRight_of_range _ hu ((hasDenseImage_iff Λ u).1 h)
 
 end TauCeti.TestRingCat

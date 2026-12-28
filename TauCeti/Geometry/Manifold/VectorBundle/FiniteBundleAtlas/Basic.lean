@@ -94,6 +94,9 @@ closed upper half-plane are read in `ℂ` in
   (`TauCeti.FiniteBundleAtlas.continuousOn_coord`).
 * `TauCeti.FiniteBundleAtlas.eq_of_forall_eqOn_coord`: a section is determined by its chart
   expressions on the chart images.
+* `TauCeti.FiniteBundleAtlas.coord_eq_continuousLinearMapAt` and
+  `TauCeti.FiniteBundleAtlas.coord_chart_eq_continuousLinearMapAt`: the reading of a section is the
+  trivialization applied to its value.
 * `TauCeti.FiniteBundleAtlas.coord_eq_coordChange`: coordinates in two charts differ by the
   coordinate change of the bundle; `TauCeti.FiniteBundleAtlas.coord_eq_coordChangeL_coord` and
   `TauCeti.FiniteBundleAtlas.coord_chart_eq_coordChangeL_coord_chart` are the same for charts of
@@ -1085,6 +1088,14 @@ theorem coord_eq_continuousLinearMapAt {i : Fin A.n} {y : E}
     A.coord i s y = (A.triv i).continuousLinearMapAt ℝ ((A.chart i).symm y)
       (s ((A.chart i).symm y)) := by
   rw [coord_def, (A.triv i).continuousLinearMapAt_apply_of_mem (R := ℝ) hb]
+
+/-- The reading of a section in chart `i` at the chart point of `x ∈ A.dom i` is its coordinate in
+the trivialization of chart `i`. -/
+theorem coord_chart_eq_continuousLinearMapAt {i : Fin A.n} (s : ∀ x, V x) {x : M}
+    (hx : x ∈ A.dom i) :
+    A.coord i s (A.chart i x) = (A.triv i).continuousLinearMapAt ℝ x (s x) := by
+  rw [A.coord_chart s hx, (A.triv i).continuousLinearMapAt_apply_of_mem
+    (R := ℝ) (A.dom_subset_baseSet i hx)]
 
 /-- At the points read from the base set of bundle chart `i`, the section given by a constant
 vector in the trivialization reads as that vector. -/
