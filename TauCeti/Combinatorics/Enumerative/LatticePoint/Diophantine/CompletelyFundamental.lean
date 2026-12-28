@@ -38,6 +38,8 @@ they generate `E_Φ` up to saturation.
 
 ## Main statements
 
+* `TauCeti.IsCompletelyFundamental.anti`: a completely fundamental element of a set is completely
+  fundamental in every subset that contains it.
 * `TauCeti.isCompletelyFundamental_image_iff`: injective additive homomorphisms preserve and
   reflect completely fundamental elements.
 * `TauCeti.isCompletelyFundamental_addEquiv_apply_iff`: so do additive equivalences between
@@ -76,6 +78,13 @@ structure IsCompletelyFundamental {M : Type*} [AddMonoid M] (F : Set M) (β : M)
   ne_zero : β ≠ 0
   exists_eq_nsmul ⦃n : ℕ⦄ (hn : 0 < n) ⦃a a' : M⦄ (ha : a ∈ F) (ha' : a' ∈ F)
     (h : n • β = a + a') : ∃ i ≤ n, a = i • β ∧ a' = (n - i) • β
+
+/-- A completely fundamental element of a set is completely fundamental in every subset that
+contains it. -/
+theorem IsCompletelyFundamental.anti {M : Type*} [AddMonoid M] {F G : Set M} {β : M}
+    (hβ : IsCompletelyFundamental G β) (hFG : F ⊆ G) (hβF : β ∈ F) :
+    IsCompletelyFundamental F β :=
+  ⟨hβF, hβ.ne_zero, fun _ hn _ _ ha ha' h => hβ.exists_eq_nsmul hn (hFG ha) (hFG ha') h⟩
 
 /-- In a torsion-free additive monoid, a completely fundamental element of a submonoid is not a
 proper multiple of an element of the submonoid. -/
