@@ -145,10 +145,13 @@ theorem tensorToBaseChangeSyzygy_lTensor {N N' : ModuleCat.{v} B} (f : N ⟶ N')
   kerTensorToBaseChangeSyzygy_lTensor E.ιLinearMap E.exact E.π_surjective f.hom t
 
 variable {E} in
-/-- The maps `M ⊗[B] N → B ⊗[E] W(N)` are natural in the extension `E`. -/
-private theorem transition_tensorToBaseChangeSyzygy {M' : Type v} [AddCommGroup M'] [Module B M']
-    {F : SquareZeroExtension.{v} A B M'} [Algebra E.Ring F.Ring] [IsScalarTower A E.Ring F.Ring]
-    [IsScalarTower E.Ring F.Ring B] (N : ModuleCat.{v} B) [IsScalarTower E.Ring F.Ring N]
+/-- The maps `M ⊗[B] N → B ⊗[E] W(N)` are natural in the extension `E`: they are compatible with
+maps `E → F` over `B`, where `F` is an extension of `B` by `M'` and `E → F` restricts to
+`φ : M → M'` on the kernels. -/
+theorem relativeSyzygyTransition_tensorToBaseChangeSyzygy {M' : Type v} [AddCommGroup M']
+    [Module B M'] {F : SquareZeroExtension.{v} A B M'} [Algebra E.Ring F.Ring]
+    [IsScalarTower A E.Ring F.Ring] [IsScalarTower E.Ring F.Ring B]
+    (N : ModuleCat.{v} B) [IsScalarTower E.Ring F.Ring N]
     (φ : M →ₗ[B] M') (hφ : ∀ m, algebraMap E.Ring F.Ring (E.ι m) = F.ι (φ m)) (t : M ⊗[B] N) :
     relativeSyzygyTransition A E.Ring F.Ring B N (E.tensorToBaseChangeSyzygy N t) =
       F.tensorToBaseChangeSyzygy N (φ.rTensor N t) :=
@@ -266,7 +269,7 @@ theorem extOneClass_comp_mk₀ (f : E.Ring →ₐ[A] F.Ring) (hπ : ∀ x, F.π 
       τ₃ := 𝟙 _
       -- As in `syzygyShortComplex`, these are identities of linear maps by definition.
       comm₁₂ := ModuleCat.hom_ext <| LinearMap.ext fun t ↦
-        (transition_tensorToBaseChangeSyzygy N φ hι t).symm
+        (relativeSyzygyTransition_tensorToBaseChangeSyzygy N φ hι t).symm
       comm₂₃ := ModuleCat.hom_ext <| LinearMap.ext <| relativeSyzygyBaseChange_transition }
   rw [extOneClass_def, extOneClass_def]
   -- By definition `τ.τ₁` is `ModuleCat.ofHom φ ▷ N` and `τ.τ₃` is the identity of `Z(N)`, which is
