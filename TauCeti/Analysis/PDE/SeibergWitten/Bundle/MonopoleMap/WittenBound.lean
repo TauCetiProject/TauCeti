@@ -90,8 +90,9 @@ local instance (x : B) : Fact (finrank ℝ (TangentSpace IB x) = 4) :=
     finrank_euclideanSpace_fin⟩
 
 /-- **Witten's bound for the zeros of the Seiberg–Witten map.** Let `(A, ψ)` be a smooth solution of
-`F_A⁺ = q(ψ) + η`, `D_A ψ = 0` on a closed Riemannian four-manifold, for the Levi-Civita connection.
-If `2 √2 |η| - Scal ≤ C` everywhere, then `|ψ|² ≤ max 0 C` everywhere. The norm of `η` is that of
+`F_A⁺ = q(ψ) + η`, `D_A ψ = 0` on a closed Riemannian four-manifold, for the Levi-Civita connection,
+when the positive half-spinors have complex dimension two. If `2 √2 |η| - Scal ≤ C` everywhere, then
+`|ψ|² ≤ max 0 C` everywhere. The norm of `η` is that of
 its image in the bundle of two-forms. -/
 theorem norm_sq_le_max_of_monopoleMap_eq_zero
     (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2) (hA' : IsConnectionForm A')

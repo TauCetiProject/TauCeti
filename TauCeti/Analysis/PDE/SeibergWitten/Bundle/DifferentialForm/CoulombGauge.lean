@@ -14,11 +14,12 @@ public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.DifferentialForm.SelfDua
 Let `s` be a smooth `Spinᶜ` structure on the tangent bundle of an oriented Riemannian four-manifold
 `M`, inducing the orientation. The self-dual two-forms on `M` have two models: the self-dual
 subspaces of the spaces of alternating forms on the tangent spaces
-(`TauCeti.SeibergWitten.selfDualSubspace`), in which the abelian deformation operator
+(`TauCeti.selfDualSubspace`), in which the abelian deformation operator
 `θ ↦ (-2 d*θ, d⁺θ)` is defined, and the bundle `Λ⁺_s` associated with `s`
 (`TauCeti.SpinCStructure.selfDualTwoFormBundle`), in which the curvature equation `F_A⁺ = q(ψ) + η`
-is stated. This file identifies the two models and transports the deformation operator to the second
-one. The result is a first-order elliptic operator
+is stated. These are identified by `TauCeti.SpinCStructure.selfDualFormEquiv`, and this file
+transports the deformation operator to the second model. The result is a first-order elliptic
+operator
 
 `Γ(Λ¹ T*M) → Γ(Λ⁰ T*M ⊕ Λ⁺_s)`, `θ ↦ (-2 d*θ, d⁺θ)`,
 
@@ -26,13 +27,12 @@ the linear part of the curvature equation together with the Coulomb gauge condit
 
 ## Main definitions
 
-* `TauCeti.SpinCStructure.selfDualFormEquiv`: the two models of the self-dual two-forms at a point.
-* `TauCeti.SpinCStructure.coulombSelfDualSection`: the operator `θ ↦ (-2 d*θ, d⁺θ)`.
+* `TauCeti.SpinCStructure.coulombSelfDualDerivSection`: the operator `θ ↦ (-2 d*θ, d⁺θ)`.
 
 ## Main results
 
-* `TauCeti.SpinCStructure.coulombSelfDualSection_apply`: the components of the operator.
-* `TauCeti.SpinCStructure.isSectionElliptic_coulombSelfDualSection`: it is elliptic.
+* `TauCeti.SpinCStructure.coulombSelfDualDerivSection_apply`: the components of the operator.
+* `TauCeti.SpinCStructure.isSectionElliptic_coulombSelfDualDerivSection`: it is elliptic.
 
 ## References
 
@@ -80,51 +80,6 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Fact (fin
 
 local notation "Λ⁺" => TwoFormModel.selfDual o hQ b
 
-/-- **The two models of the self-dual two-forms**: when `s` induces the orientation of `M` at `x`,
-taking the self-dual part in `Λ⁺_s x` (`TauCeti.SpinCStructure.selfDualPartForm`) is an equivalence
-from the self-dual two-forms on `T_x M` to `Λ⁺_s x`. The inverse sends a vector of `Λ⁺_s x` to its
-two-form. -/
-def selfDualFormEquiv {x : M}
-    (hs : OrthonormalFrameLift.fiberOrientation s (Orientation.map (Fin 4) b.repr.toLinearEquiv o) x
-      = om.orientationAt x) :
-    selfDualSubspace om x ≃ₗ[ℝ] s.selfDualTwoFormBundle o hQ b x :=
-  .ofBijective (s.selfDualPartForm o hQ b x ∘ₗ (selfDualSubspace om x).subtype) <| by
-    refine ⟨fun β γ h ↦ Subtype.ext ?_, fun α ↦ ?_⟩
-    · have h' := congrArg (fun α ↦ s.twoFormBundleEquivAlternatingForm hQ b x
-        (s.selfDualTwoFormBundleInclusion o hQ b α)) h
-      simpa only [LinearMap.comp_apply, Submodule.subtype_apply,
-        twoFormBundleEquivAlternatingForm_selfDualPartForm hs,
-        selfDualProjCLM_eq_self_of_mem β.property, selfDualProjCLM_eq_self_of_mem γ.property]
-        using h'
-    · have h :=
-        s.selfDualPartForm_twoFormBundleEquivAlternatingForm_selfDualTwoFormBundleInclusion α
-      refine ⟨⟨s.twoFormBundleEquivAlternatingForm hQ b x
-        (s.selfDualTwoFormBundleInclusion o hQ b α), ?_⟩, h⟩
-      rw [← h, twoFormBundleEquivAlternatingForm_selfDualPartForm hs]
-      exact selfDualProjCLM_mem_selfDualSubspace om even_two x _
-
-omit [IsContMDiffRiemannianBundle I ∞ EM (fun x : M ↦ TangentSpace I x)] in
-/-- The vector of `Λ⁺_s` of a self-dual two-form is its self-dual part. -/
-@[simp]
-theorem selfDualFormEquiv_apply {x : M}
-    (hs : OrthonormalFrameLift.fiberOrientation s (Orientation.map (Fin 4) b.repr.toLinearEquiv o) x
-      = om.orientationAt x) (β : selfDualSubspace om x) :
-    selfDualFormEquiv (hQ := hQ) hs β = s.selfDualPartForm o hQ b x β :=
-  (rfl)
-
-omit [IsContMDiffRiemannianBundle I ∞ EM (fun x : M ↦ TangentSpace I x)] in
-/-- The two-form of a vector of `Λ⁺_s`. -/
-@[simp]
-theorem coe_selfDualFormEquiv_symm_apply {x : M}
-    (hs : OrthonormalFrameLift.fiberOrientation s (Orientation.map (Fin 4) b.repr.toLinearEquiv o) x
-      = om.orientationAt x) (α : s.selfDualTwoFormBundle o hQ b x) :
-    ((selfDualFormEquiv hs).symm α : TangentSpace I x [⋀^Fin 2]→L[ℝ] ℝ) =
-      s.twoFormBundleEquivAlternatingForm hQ b x (s.selfDualTwoFormBundleInclusion o hQ b α) := by
-  obtain ⟨β, rfl⟩ := (selfDualFormEquiv (hQ := hQ) hs).surjective α
-  rw [LinearEquiv.symm_apply_apply, selfDualFormEquiv_apply,
-    twoFormBundleEquivAlternatingForm_selfDualPartForm hs,
-    selfDualProjCLM_eq_self_of_mem β.property]
-
 variable [ContinuousFiberNorm EM (fun x : M ↦ TangentSpace I x)]
   [Fact (finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ EM)]
   (hs : ContMDiff (I.prod IC) (I.prod IO) ∞
@@ -162,8 +117,8 @@ variable (o hQ b om) in
 /-- **The self-dual exterior derivative with the Coulomb gauge condition**: the operator
 `Γ(Λ¹ T*M) → Γ(Λ⁰ T*M ⊕ Λ⁺_s)`, `θ ↦ (-2 d*θ, d⁺θ)`, with values in the self-dual two-form bundle of
 a smooth `Spinᶜ` structure `s` inducing the orientation of `M`
-(`TauCeti.SpinCStructure.coulombSelfDualSection_apply`). -/
-def coulombSelfDualSection :
+(`TauCeti.SpinCStructure.coulombSelfDualDerivSection_apply`). -/
+def coulombSelfDualDerivSection :
     Cₛ^∞⟮I; EM [⋀^Fin 1]→L[ℝ] ℝ, fun x : M ↦ TangentSpace I x [⋀^Fin 1]→L[ℝ] Trivial M ℝ x⟯ →ₗ[ℝ]
       Cₛ^∞⟮I; (EM [⋀^Fin 0]→L[ℝ] ℝ) × Λ⁺, Λ⁰ ×ᵇ Λ⁺_s⟯ :=
   targetSection om hs ∘ₗ abelianDeformationSection om
@@ -172,14 +127,14 @@ variable (hom : ∀ x, OrthonormalFrameLift.fiberOrientation s
     (Orientation.map (Fin 4) b.repr.toLinearEquiv o) x = om.orientationAt x)
 
 include hom in
-/-- The components of `coulombSelfDualSection` are `-2 d*θ` and `d⁺θ`. -/
-theorem coulombSelfDualSection_apply
+/-- The components of `coulombSelfDualDerivSection` are `-2 d*θ` and `d⁺θ`. -/
+theorem coulombSelfDualDerivSection_apply
     (θ : Cₛ^∞⟮I; EM [⋀^Fin 1]→L[ℝ] ℝ, fun x : M ↦ TangentSpace I x [⋀^Fin 1]→L[ℝ] Trivial M ℝ x⟯)
     (x : M) :
-    coulombSelfDualSection o hQ b om hs θ x =
+    coulombSelfDualDerivSection o hQ b om hs θ x =
       (((-2 : ℝ) • SmoothForm.codifferential om (show 0 + 1 + 3 = 2 + 2 from rfl)
         (SmoothBundleForm.ofContMDiffSection θ)).val x, s.selfDualDerivSection o hQ b hs θ x) := by
-  rw [coulombSelfDualSection, LinearMap.comp_apply, targetSection_apply,
+  rw [coulombSelfDualDerivSection, LinearMap.comp_apply, targetSection_apply,
     abelianDeformationSection_apply, deformationTargetSectionEquiv_apply]
   have h : ((abelianDeformationOperator om (SmoothBundleForm.ofContMDiffSection θ)).2 :
       SmoothForm I M ℝ 2).val x = selfDualProjCLM om x (mextDerivSection I M 1 θ x) := by
@@ -192,12 +147,12 @@ theorem coulombSelfDualSection_apply
     ← twoFormBundleEquivAlternatingForm_selfDualPartForm (hom x),
     selfDualPartForm_twoFormBundleEquivAlternatingForm_selfDualTwoFormBundleInclusion]
 
-/-- `coulombSelfDualSection` is a differential operator of order at most one. -/
-theorem coulombSelfDualSection_mem_differentialOperators_one :
-    coulombSelfDualSection o hQ b om hs ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯
+/-- `coulombSelfDualDerivSection` is a differential operator of order at most one. -/
+theorem coulombSelfDualDerivSection_mem_differentialOperators_one :
+    coulombSelfDualDerivSection o hQ b om hs ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯
       Cₛ^∞⟮I; EM [⋀^Fin 1]→L[ℝ] ℝ, fun x : M ↦ TangentSpace I x [⋀^Fin 1]→L[ℝ] Trivial M ℝ x⟯
       Cₛ^∞⟮I; (EM [⋀^Fin 0]→L[ℝ] ℝ) × Λ⁺, Λ⁰ ×ᵇ Λ⁺_s⟯ 1 := by
-  rw [coulombSelfDualSection]
+  rw [coulombSelfDualDerivSection]
   simpa only [zero_add] using comp_mem_differentialOperators
     (targetSection_mem_differentialOperators_zero (o := o) (hQ := hQ) (b := b) hs)
     (abelianDeformationSection_mem_differentialOperators_one om)
@@ -205,15 +160,15 @@ theorem coulombSelfDualSection_mem_differentialOperators_one :
 include hom in
 /-- **The operator `θ ↦ (-2 d*θ, d⁺θ)` is elliptic**: it is the abelian deformation operator
 followed by an operator of order zero acting on each fibre through a bijection. -/
-theorem isSectionElliptic_coulombSelfDualSection [T2Space M] :
-    IsSectionElliptic ⟨coulombSelfDualSection o hQ b om hs,
-      coulombSelfDualSection_mem_differentialOperators_one hs⟩ := by
+theorem isSectionElliptic_coulombSelfDualDerivSection [T2Space M] :
+    IsSectionElliptic ⟨coulombSelfDualDerivSection o hQ b om hs,
+      coulombSelfDualDerivSection_mem_differentialOperators_one hs⟩ := by
   have h₀ : IsSectionElliptic ⟨targetSection om hs,
       targetSection_mem_differentialOperators_zero (o := o) (hQ := hQ) (b := b) hs⟩ :=
     isSectionElliptic_iff.2 fun x ↦ isSectionEllipticAt_of_apply_eq
       ((LinearEquiv.refl ℝ _).prodCongr (selfDualFormEquiv (hQ := hQ) (hom x))).bijective fun β ↦ by
-        rw [targetSection_apply]
-        rfl
+        rw [targetSection_apply, LinearEquiv.prodCongr_apply, LinearEquiv.refl_apply,
+          selfDualFormEquiv_apply]
   exact h₀.comp (isSectionElliptic_abelianDeformationSection om)
 
 end TauCeti.SpinCStructure

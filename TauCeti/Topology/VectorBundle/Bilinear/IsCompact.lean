@@ -68,13 +68,9 @@ theorem exists_isCompact_forall_bilin_mem {Q : ∀ x, V x →L[𝕜] V' x →L[�
   have hπ : Continuous fun z : TotalSpace (F × F') (V ×ᵇ V') ↦ z.proj :=
     FiberBundle.continuous_proj _ _
   have hcont : Continuous fun z : TotalSpace (F × F') (V ×ᵇ V') ↦
-      TotalSpace.mk' G z.proj (Q z.proj z.snd.1 z.snd.2) := by
-    refine continuous_iff_continuousAt.2 fun z ↦ ?_
-    have h₁ : ContinuousAt (fun z : TotalSpace (F × F') (V ×ᵇ V') ↦
-        TotalSpace.mk' F z.proj z.snd.1) z := (continuous_fst.comp hδ.continuous).continuousAt
-    have h₂ : ContinuousAt (fun z : TotalSpace (F × F') (V ×ᵇ V') ↦
-        TotalSpace.mk' F' z.proj z.snd.2) z := (continuous_snd.comp hδ.continuous).continuousAt
-    exact ((hQ.comp hπ).continuousAt.clm_bundle_apply h₁).clm_bundle_apply h₂
+      TotalSpace.mk' G z.proj (Q z.proj z.snd.1 z.snd.2) :=
+    (hQ.comp hπ).clm_bundle_apply₂ (F₁ := F) (F₂ := F') (continuous_fst.comp hδ.continuous)
+      (continuous_snd.comp hδ.continuous)
   exact ⟨_, hS.image hcont, fun x v w hv hw ↦ ⟨⟨x, v, w⟩, ⟨hv, hw⟩, rfl⟩⟩
 
 end TauCeti
