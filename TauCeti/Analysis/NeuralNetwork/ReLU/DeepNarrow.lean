@@ -131,6 +131,7 @@ theorem reluClass_mono_depth {W : ℕ} (hW : 2 ≤ W) {L L' : ℕ} (hL : L ≤ L
       simpa using hW
 
 /-- Constant functions lie in every class `Υ^(W,L)`: every weight vanishes. -/
+@[simp]
 theorem const_mem_reluClass (W L d : ℕ) (c : ℝ) : (fun _ => c) ∈ reluClass W L d :=
   reluNetComputes_iff_reluNetRealizes.2 (reluNetRealizes_const rfl (by simp) _)
 
