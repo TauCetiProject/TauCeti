@@ -132,6 +132,12 @@ theorem polyInner_self_nonneg (μ : Measure Circle) (p : ℂ[X]) : 0 ≤ (polyIn
   rw [polyInner_self_eq_integral_norm_sq, Complex.ofReal_re]
   exact integral_nonneg fun _ ↦ by positivity
 
+/-- The norm of `p` in `L²(μ)` is positive exactly when it is not `0`. -/
+theorem re_polyInner_self_pos_iff {μ : Measure Circle} {p : ℂ[X]} :
+    0 < (polyInner μ p p).re ↔ polyInner μ p p ≠ 0 := by
+  rw [(polyInner_self_nonneg μ p).lt_iff_ne', polyInner_self_eq_integral_norm_sq,
+    Complex.ofReal_re, Complex.ofReal_ne_zero]
+
 @[simp]
 theorem polyInner_one_one (μ : Measure Circle) : polyInner μ 1 1 = μ.real Set.univ := by
   simp [polyInner_def]
@@ -279,10 +285,8 @@ theorem IsNontrivial.polyInner_self_eq_zero_iff (hμ : IsNontrivial μ) {p : ℂ
 
 /-- For a nontrivial finite measure, a nonzero polynomial has positive norm. -/
 theorem IsNontrivial.re_polyInner_self_pos (hμ : IsNontrivial μ) {p : ℂ[X]} (hp : p ≠ 0) :
-    0 < (polyInner μ p p).re := by
-  refine (polyInner_self_nonneg μ p).lt_of_ne fun h ↦ hp (hμ.polyInner_self_eq_zero_iff.1 ?_)
-  rw [polyInner_self_eq_integral_norm_sq, Complex.ofReal_re] at h
-  rw [polyInner_self_eq_integral_norm_sq, ← h, Complex.ofReal_zero]
+    0 < (polyInner μ p p).re :=
+  re_polyInner_self_pos_iff.2 (mt hμ.polyInner_self_eq_zero_iff.1 hp)
 
 end IsNontrivial
 
