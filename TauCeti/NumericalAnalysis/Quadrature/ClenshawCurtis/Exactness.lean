@@ -6,22 +6,22 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.ExtremaInterpolation
-public import TauCeti.NumericalAnalysis.Quadrature.ClenshawCurtis
+public import TauCeti.NumericalAnalysis.Quadrature.ClenshawCurtis.Basic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Integral
 
 /-!
 # Sharp polynomial exactness of Clenshaw–Curtis quadrature
 
-The Clenshaw–Curtis sum on a Chebyshev polynomial integrates its alias on the quadrature nodes.
-For positive order, the aliased index is within the degree of polynomial exactness. Distinct even
+For order `n ≠ 0`, the Clenshaw–Curtis sum on a Chebyshev polynomial integrates its alias on the
+quadrature nodes. The aliased index is within the degree of polynomial exactness. Distinct even
 Chebyshev polynomials have distinct integrals over `[-1, 1]`, and the odd ones integrate to zero.
 Thus the rule fails precisely on even Chebyshev modes above the interpolation degree. The first
 such mode gives the sharp cutoff for exactness on all polynomials.
 
 ## Main results
 
-* `TauCeti.sum_ccWeight_mul_eval_T_eq_integral_chebyshevAlias`: the rule integrates the aliased
-  Chebyshev polynomial.
+* `TauCeti.sum_ccWeight_mul_eval_T_eq_integral_chebyshevAlias`: for `n ≠ 0`, the rule integrates the
+  aliased Chebyshev polynomial.
 * `TauCeti.integral_eq_sum_ccWeight_mul_eval_T_iff`: the characterization of exact Chebyshev modes.
 * `TauCeti.forall_integral_eq_sum_ccWeight_mul_iff`: the sharp polynomial degree of exactness.
 
@@ -37,7 +37,8 @@ open Polynomial Finset
 
 namespace TauCeti
 
-/-- On `T_k`, the Clenshaw–Curtis rule gives the integral of the aliased Chebyshev polynomial. -/
+/-- For `n ≠ 0`, the Clenshaw–Curtis rule on `T_k` gives the integral of the aliased Chebyshev
+polynomial. -/
 theorem sum_ccWeight_mul_eval_T_eq_integral_chebyshevAlias {n : ℕ} (hn : n ≠ 0) (k : ℕ) :
     ∑ j, ccWeight n j * (Chebyshev.T ℝ k).eval (ccNode n j) =
       ∫ x in (-1 : ℝ)..1, (Chebyshev.T ℝ (chebyshevAlias n k : ℕ)).eval x := by
