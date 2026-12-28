@@ -6,25 +6,25 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.HHalf
+public import TauCeti.Analysis.Sobolev.W1p.Harmonic
 
 /-!
 # The weak conormal derivative
 
-Let `Ω` be an open subset of a finite-dimensional real inner product space `F`. The weak conormal
-derivative of `u ∈ H¹(Ω)` is the element of the dual `H^{-1/2}(∂Ω)` of the trace space that
-sends `v ∈ H^{1/2}(∂Ω)` to `∫_Ω ⟪∇u, ∇(lift v)⟫`, where `lift v ∈ H¹(Ω)` is the lifting of minimal
-norm of `v` (`TauCeti.HHalf.subtypeₗᵢ`). It depends continuously and linearly on `u`, with
-operator norm at most one.
+For an open set `Ω`, the abstract trace space `H^{1/2}(∂Ω)` is `TauCeti.HHalf mu Ω`, the
+orthogonal complement of `H¹₀(Ω)` in `H¹(Ω)`. Its dual is `H^{-1/2}(∂Ω)` (`TauCeti.HMinusHalf`).
+A lifting of `v` is any `w` with `TauCeti.HHalf.ofW1p w = v`. On a bounded Lipschitz domain,
+this means precisely that the boundary trace of `w` equals `TauCeti.HHalf.traceL hΩ hb v`.
 
-When `u` is weakly harmonic, that is `∫_Ω ⟪∇u, ∇φ⟫ = 0` for every `φ ∈ H¹₀(Ω)`, the lifting
-of minimal norm may be replaced by any other lifting: the functional sends `v` to `∫_Ω ⟪∇u, ∇w⟫`
-for every `w ∈ H¹(Ω)` whose projection to the trace space is `v`, because two such liftings differ
-by an element of `H¹₀(Ω)`. On a bounded Lipschitz domain these `w` are exactly the functions
-whose trace is the trace of `v`.
+For `u ∈ H¹(Ω)` we pair its gradient with that of the minimal-norm lifting of `v`.
+This represents the weak normal derivative for weakly harmonic `u`, when any lifting gives
+the same value because two liftings differ by an element of `H¹₀(Ω)`. For general `u` the
+pairing can depend on the lifting and omits the term `∫_Ω Δu · lift v` in Green's formula
+when that term is defined.
 
 ## Main declarations
 
-* `TauCeti.conormalDerivative`: the weak conormal derivative, a continuous linear map
+* `TauCeti.conormalDerivative`: the continuous linear map
   `H¹(Ω) → H^{-1/2}(∂Ω)`, with `TauCeti.conormalDerivative_apply` and
   `TauCeti.conormalDerivative_apply_eq_integral`.
 * `TauCeti.norm_conormalDerivative_le` and `TauCeti.opNorm_conormalDerivative_le`: the norm of
@@ -49,20 +49,19 @@ namespace TauCeti
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
   [MeasurableSpace F] [BorelSpace F] {mu : Measure F} [mu.IsAddHaarMeasure] {Ω : Opens F}
 
-/-- **The weak conormal derivative** of `u ∈ H¹(Ω)`: the functional on the trace space
-`H^{1/2}(∂Ω)` that sends `v` to `⟪∇u, ∇(lift v)⟫ = ∫_Ω ⟪∇u, ∇(lift v)⟫`, where `lift v` is the
-lifting of minimal norm `TauCeti.HHalf.subtypeₗᵢ v`. It is linear and continuous in `u`. -/
+/-- Pair `∇u` with the gradient of the minimal-norm lifting through `HHalf.ofW1p` using
+`ContinuousLinearMap.gelfandDual` of the weak gradient composed with `HHalf.subtypeₗᵢ`.
+This gives the weak normal derivative for weakly harmonic `u`. In general the functional
+depends on the chosen lifting and omits Green's term `∫_Ω Δu · lift v` when defined. -/
 def conormalDerivative : W1p mu Ω 2 →L[ℝ] HMinusHalf mu Ω :=
-  (ContinuousLinearMap.compL ℝ (HHalf mu Ω) (Lp F 2 (mu.restrict Ω)) ℝ).flip
-      (W1p.gradient ∘L HHalf.subtypeₗᵢ.toContinuousLinearMap) ∘L innerSL ℝ ∘L W1p.gradient
+  (W1p.gradient ∘L HHalf.subtypeₗᵢ.toContinuousLinearMap).gelfandDual ∘L W1p.gradient
 
 /-- The conormal derivative of `u` pairs the weak gradient of `u` with the weak gradient of the
 lifting of minimal norm. -/
+@[simp]
 theorem conormalDerivative_apply (u : W1p mu Ω 2) (v : HHalf mu Ω) :
     conormalDerivative u v = ⟪W1p.gradient u, W1p.gradient (HHalf.subtypeₗᵢ v)⟫_ℝ := by
-  simp only [conormalDerivative, ContinuousLinearMap.comp_apply, ContinuousLinearMap.flip_apply,
-    ContinuousLinearMap.compL_apply, LinearIsometry.coe_toContinuousLinearMap]
-  exact innerSL_apply_apply (𝕜 := ℝ) _ _
+  simp [conormalDerivative]
 
 /-- The conormal derivative of `u` sends `v` to the integral `∫_Ω ⟪∇u, ∇(lift v)⟫` over `Ω`. -/
 theorem conormalDerivative_apply_eq_integral (u : W1p mu Ω 2) (v : HHalf mu Ω) :
@@ -72,14 +71,14 @@ theorem conormalDerivative_apply_eq_integral (u : W1p mu Ω 2) (v : HHalf mu Ω)
 
 /-- The norm of the conormal derivative of `u` is at most the norm of the weak gradient of `u`. -/
 theorem norm_conormalDerivative_le (u : W1p mu Ω 2) :
-    ‖conormalDerivative u‖ ≤ ‖W1p.gradient u‖ :=
-  ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun v ↦ by
-    rw [conormalDerivative_apply, Real.norm_eq_abs]
-    calc |⟪W1p.gradient u, W1p.gradient (HHalf.subtypeₗᵢ v)⟫_ℝ|
-        ≤ ‖W1p.gradient u‖ * ‖W1p.gradient (HHalf.subtypeₗᵢ v)‖ := abs_real_inner_le_norm _ _
-      _ ≤ ‖W1p.gradient u‖ * ‖v‖ := by
-        gcongr
-        exact (W1p.norm_gradient_le _).trans_eq (HHalf.subtypeₗᵢ.norm_map v)
+    ‖conormalDerivative u‖ ≤ ‖W1p.gradient u‖ := by
+  let ι : HHalf mu Ω →L[ℝ] Lp F 2 (mu.restrict Ω) :=
+    W1p.gradient ∘L HHalf.subtypeₗᵢ.toContinuousLinearMap
+  have hι : ‖ι‖ ≤ 1 := ι.opNorm_le_bound zero_le_one fun v ↦ by
+    rw [one_mul]
+    exact (W1p.norm_gradient_le _).trans_eq (HHalf.subtypeₗᵢ.norm_map v)
+  simpa only [one_mul, conormalDerivative, ContinuousLinearMap.comp_apply, ι] using
+    ι.gelfandDual.le_of_opNorm_le (ι.norm_gelfandDual.trans_le hι) (W1p.gradient u)
 
 /-- The conormal derivative `H¹(Ω) → H^{-1/2}(∂Ω)` has operator norm at most one. -/
 theorem opNorm_conormalDerivative_le : ‖conormalDerivative (mu := mu) (Ω := Ω)‖ ≤ 1 :=
@@ -91,15 +90,23 @@ theorem opNorm_conormalDerivative_le : ‖conormalDerivative (mu := mu) (Ω := �
 `∫_Ω ⟪∇u, ∇φ⟫ = 0` for every `φ ∈ H¹₀(Ω)`, then the conormal derivative of `u` sends the projection
 of `w ∈ H¹(Ω)` to the trace space to `⟪∇u, ∇w⟫`. -/
 theorem conormalDerivative_apply_ofW1p {u : W1p mu Ω 2}
-    (hu : ∀ φ ∈ w1p0Submodule mu Ω 2, ⟪W1p.gradient u, W1p.gradient φ⟫_ℝ = 0)
+    (hu : WeaklyHarmonicOn mu Ω (W1p.value u))
     (w : W1p mu Ω 2) :
     conormalDerivative u (HHalf.ofW1p w) = ⟪W1p.gradient u, W1p.gradient w⟫_ℝ := by
   -- `w` and the lifting of minimal norm of its projection differ by an element of `H¹₀(Ω)`.
   have hmem : w - HHalf.subtypeₗᵢ (HHalf.ofW1p w) ∈ w1p0Submodule mu Ω 2 := by
-    rw [← HHalf.ofW1p_eq_zero_iff, map_sub, HHalf.ofW1p_subtypeₗᵢ, sub_self]
-  have h := hu _ hmem
+    simpa only [HHalf.subtypeₗᵢ_ofW1p, orthogonal_traceSpace, ClosedSubmodule.mem_toSubmodule_iff]
+      using (traceSpace mu Ω).sub_starProjection_mem_orthogonal w
+  have h := (W1p.weaklyHarmonicOn_value_iff u).mp hu _ hmem
   rw [map_sub, inner_sub_right, sub_eq_zero] at h
   rw [conormalDerivative_apply, h]
+
+/-- The Dirichlet pairing on all liftings uniquely determines the boundary functional. -/
+theorem eq_conormalDerivative_of_forall_ofW1p {u : W1p mu Ω 2} {g : HMinusHalf mu Ω}
+    (hg : ∀ w, g (HHalf.ofW1p w) = ⟪W1p.gradient u, W1p.gradient w⟫_ℝ) :
+    g = conormalDerivative u := by
+  ext v
+  simpa only [HHalf.ofW1p_subtypeₗᵢ, conormalDerivative_apply] using hg (HHalf.subtypeₗᵢ v)
 
 variable [Nontrivial F] {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
@@ -108,7 +115,7 @@ variable [Nontrivial F] {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 `⟪∇u, ∇w⟫ = ∫_Ω ⟪∇u, ∇w⟫` for every `w ∈ H¹(Ω)` whose trace is the trace of `v`. -/
 theorem conormalDerivative_apply_of_trace_eq (hΩ : (Ω : Set F).IsLipschitzDomain E)
     (hb : IsBounded (Ω : Set F)) {u : W1p mu Ω 2}
-    (hu : ∀ φ ∈ w1p0Submodule mu Ω 2, ⟪W1p.gradient u, W1p.gradient φ⟫_ℝ = 0)
+    (hu : WeaklyHarmonicOn mu Ω (W1p.value u))
     {v : HHalf mu Ω} {w : W1p mu Ω 2}
     (hw : W1p.frontierTraceOfIsLipschitzDomain (p := 2) ENNReal.ofNat_ne_top hΩ hb w =
       HHalf.traceL hΩ hb v) :
