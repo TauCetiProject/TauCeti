@@ -33,24 +33,17 @@ section CommRing
 
 variable (R : Type u) (Ω : Type v) [CommRing R] [CommRing Ω] [Algebra R Ω]
 
-/-- If the point `R → Ω` factors through the residue field of a prime `p`, then the elements of `R`
-outside `p` are units in the colimit of pointed étale neighbourhoods, which is therefore an algebra
-over the localization of `R` at `p`. -/
-theorem isUnit_algebraMap_of_mem_primeCompl (p : Ideal R) [p.IsPrime] [Algebra p.ResidueField Ω]
-    [IsScalarTower R p.ResidueField Ω] (s : p.primeCompl) :
-    IsUnit (algebraMap R (algebra R Ω) s) := by
-  rw [isUnit_iff_isUnit_toTarget R Ω, AlgHom.commutes,
-    IsScalarTower.algebraMap_apply R p.ResidueField Ω]
-  have hs : algebraMap R p.ResidueField s ≠ 0 :=
-    mt Ideal.algebraMap_residueField_eq_zero.mp s.property
-  exact (isUnit_iff_ne_zero.mpr hs).map (algebraMap p.ResidueField Ω)
-
 private theorem exists_toTarget_eq_algebraMap_residueField
     (p : Ideal R) [p.IsPrime] [Algebra p.ResidueField Ω] [IsScalarTower R p.ResidueField Ω]
     (k : p.ResidueField) : ∃ a : algebra R Ω, toTarget R Ω a = algebraMap p.ResidueField Ω k := by
+  have hu (s : p.primeCompl) : IsUnit (algebraMap R (algebra R Ω) s) := by
+    rw [isUnit_iff_isUnit_toTarget R Ω, AlgHom.commutes,
+      IsScalarTower.algebraMap_apply R p.ResidueField Ω]
+    have hs : algebraMap R p.ResidueField s ≠ 0 :=
+      mt Ideal.algebraMap_residueField_eq_zero.mp s.property
+    exact (isUnit_iff_ne_zero.mpr hs).map (algebraMap p.ResidueField Ω)
   let f : Localization.AtPrime p →ₐ[R] algebra R Ω :=
-    IsLocalization.liftAlgHom (f := Algebra.ofId R (algebra R Ω))
-      (isUnit_algebraMap_of_mem_primeCompl R Ω p)
+    IsLocalization.liftAlgHom (f := Algebra.ofId R (algebra R Ω)) hu
   have hcomp : (toTarget R Ω).comp f = (IsScalarTower.toAlgHom R p.ResidueField Ω).comp
       (IsScalarTower.toAlgHom R (Localization.AtPrime p) p.ResidueField) :=
     (IsLocalization.algHom_subsingleton p.primeCompl).elim _ _

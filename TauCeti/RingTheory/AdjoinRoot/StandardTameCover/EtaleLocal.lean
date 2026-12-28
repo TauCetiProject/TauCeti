@@ -97,7 +97,6 @@ private theorem isFiniteProductOfStandardTameCovers_strictHenselization
   have : IsStrictlyHenselianLocalRing H :=
     StrictHenselization.isStrictlyHenselianLocalRing_algebra_of_residueField R Ω p
   have : IsSepClosed (ResidueField H) := IsStrictlyHenselianLocalRing.isSepClosed_residueField
-  have : IsNoetherianRing H := StrictHenselization.isNoetherianRing_of_residueField R Ω p
   have hf : f ∈ maximalIdeal H := by
     rw [← StrictHenselization.ker_toTarget_eq_maximalIdeal, RingHom.mem_ker,
       AlgHom.toRingHom_eq_coe, RingHom.coe_coe, AlgHom.commutes,

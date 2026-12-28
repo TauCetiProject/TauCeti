@@ -13,9 +13,8 @@ import TauCeti.RingTheory.AdicCompletion.Noetherian
 import TauCeti.RingTheory.Etale.Weakly.Basic
 import TauCeti.RingTheory.Flat.LocalCriterion
 import TauCeti.RingTheory.Flat.Noetherian
-import TauCeti.RingTheory.StrictHenselization.AffineResidueField
+import TauCeti.RingTheory.LocalRing.Localization
 import TauCeti.RingTheory.StrictHenselization.Completion
-import TauCeti.RingTheory.StrictHenselization.Lift
 import TauCeti.RingTheory.StrictHenselization.Map
 
 /-!
@@ -24,8 +23,8 @@ import TauCeti.RingTheory.StrictHenselization.Map
 Let `R` be a local ring with maximal ideal `𝔪`, and let `R^{sh}` be the colimit of the étale
 neighbourhoods of `R` pointed in a field `Ω` through a local map `R → Ω`. For a separable closure
 `Ω` of the residue field this is the strict henselization of `R`. This file shows that `R^{sh}` is
-Noetherian exactly when `R` is. The same colimit at a prime of a Noetherian ring that need not be
-local is also Noetherian.
+Noetherian exactly when `R` is. The same colimit over a Noetherian ring that need not be local,
+pointed in any field, is also Noetherian.
 
 One direction is descent: `R → R^{sh}` is flat and local, hence faithfully flat. For the other,
 let `R` be Noetherian and let `(R^{sh})^∧` be the completion of `R^{sh}` along its maximal ideal
@@ -42,14 +41,17 @@ it is studied directly.
   along the maximal ideal of the local ring `R^{sh}`, it is even faithfully flat, and
   Noetherianity descends to `R^{sh}`.
 
+If `R` is Noetherian but not local, let `A` be its localization at the kernel of `R → Ω`. The
+colimit over `A` is Noetherian by the local case. It is flat over `R`, hence faithfully flat over
+the colimit over `R`, to which Noetherianity descends.
+
 ## Main results
 
-* `TauCeti.StrictHenselization.isNoetherianRing_algebra_iff`: the pointed étale colimit is
-  Noetherian if and only if `R` is.
-* `TauCeti.StrictHenselization.isNoetherianRing`: the strict henselization of a Noetherian local
-  ring is Noetherian.
-* `TauCeti.StrictHenselization.isNoetherianRing_of_residueField`: the strict henselization of a
-  Noetherian ring at a prime, which need not be the maximal ideal of a local ring, is Noetherian.
+* `TauCeti.StrictHenselization.isNoetherianRing_algebra_iff`: for a local ring `R` and a local map
+  `R → Ω`, the pointed étale colimit is Noetherian if and only if `R` is.
+* `TauCeti.StrictHenselization.isNoetherianRing`: the pointed étale colimit of a Noetherian ring,
+  not assumed local, is Noetherian. In particular the strict henselization of a Noetherian ring at
+  a prime is Noetherian.
 
 ## References
 
@@ -117,52 +119,34 @@ theorem isNoetherianRing_algebra_iff : IsNoetherianRing (algebra R Ω) ↔ IsNoe
     have := AdicCompletion.faithfullyFlat_of_le_jacobson (ringJacobson_eq_maximalIdeal S).ge
     exact .of_faithfullyFlat (AdicCompletion J S)
 
-/-- The colimit of the étale neighbourhoods of a Noetherian local ring pointed in a field, through
-a local map, is Noetherian. In particular the strict henselization of a Noetherian local ring is
-Noetherian. -/
-instance isNoetherianRing [IsNoetherianRing R] : IsNoetherianRing (algebra R Ω) :=
-  (isNoetherianRing_algebra_iff R Ω).mpr ‹_›
-
 end Local
 
-/-- **Noetherianity of the strict henselization at a point of an affine scheme.** Let `p` be a prime
-of a Noetherian ring `R`, not assumed local, and `Ω` a separable algebraic field extension of the
-residue field `κ(p)`. Then the colimit of the étale neighbourhoods of `R → Ω` is Noetherian: it is a
-quotient of the corresponding colimit over the local ring `R_p`. -/
-theorem isNoetherianRing_of_residueField (R Ω : Type u) [CommRing R] [IsNoetherianRing R] [Field Ω]
-    [Algebra R Ω] (p : Ideal R) [p.IsPrime] [Algebra p.ResidueField Ω]
-    [IsScalarTower R p.ResidueField Ω] [Algebra.IsSeparable p.ResidueField Ω] :
-    IsNoetherianRing (algebra R Ω) := by
+/-- **Noetherianity of the strict henselization.** The colimit of the étale neighbourhoods of a
+Noetherian ring `R` pointed in a field `Ω` is Noetherian. The ring `R` need not be local, and `Ω`
+may be any field over `R`. In particular the strict henselization of a Noetherian ring at a prime
+is Noetherian. -/
+instance isNoetherianRing (R Ω : Type u) [CommRing R] [IsNoetherianRing R] [Field Ω]
+    [Algebra R Ω] : IsNoetherianRing (algebra R Ω) := by
+  -- The point `R → Ω` extends to a local map from the localization `A` of `R` at its kernel.
+  let p : Ideal R := RingHom.ker (algebraMap R Ω)
+  have : p.IsPrime := RingHom.ker_isPrime _
   let A := Localization.AtPrime p
-  let : Algebra A Ω := ((algebraMap p.ResidueField Ω).comp (algebraMap A p.ResidueField)).toAlgebra
-  have : IsScalarTower A p.ResidueField Ω := .of_algebraMap_eq' (RingHom.algebraMap_toAlgebra _)
-  have : IsScalarTower R A Ω := .to₁₂₄ R A p.ResidueField Ω
-  have : IsLocalHom (algebraMap A Ω) := by
-    rw [IsScalarTower.algebraMap_eq A p.ResidueField Ω]
-    exact RingHom.isLocalHom_comp _ _
-  -- Elements outside `p` are units in the colimit, which is therefore an `R_p`-algebra.
-  have hu := isUnit_algebraMap_of_mem_primeCompl R Ω p
-  let : Algebra A (algebra R Ω) := (IsLocalization.lift hu).toAlgebra
-  have : IsScalarTower R A (algebra R Ω) :=
-    .of_algebraMap_eq fun r ↦ (IsLocalization.lift_eq hu r).symm
-  let e := residueFieldAlgEquivOfSurjective (toTarget_surjective_of_residueField R Ω p)
-  let ψ : algebra A Ω →ₐ[A] algebra R Ω := lift A Ω
-    (e.symm.toAlgHom.extendScalarsOfIsLocalization A p.primeCompl)
-  let φ : algebra R Ω →+* algebra A Ω := map (algebraMap R A) (RingHom.id Ω)
-    (IsScalarTower.algebraMap_eq R A Ω)
-  have h : (ψ : algebra A Ω →+* algebra R Ω).comp φ = RingHom.id _ := by
-    rw [← map_id]
-    refine map_unique _ _ _ _ ?_ ?_
-    · ext r
-      rw [RingHom.comp_apply, RingHom.comp_apply, map_algebraMap, RingHom.coe_coe, ψ.commutes,
-        ← IsScalarTower.algebraMap_apply, RingHom.comp_apply, RingHom.id_apply]
-    · ext x
-      have hx : residue _ (ψ (φ x)) = residue _ x := by
-        rw [residue_lift, toTarget_map, RingHom.id_apply,
-          AlgHom.extendScalarsOfIsLocalization_apply, AlgEquiv.toAlgHom_apply]
-        exact residueFieldAlgEquivOfSurjective_symm_apply _ x
-      simpa [e] using congrArg e hx
-  exact isNoetherianRing_of_surjective _ _ (ψ : algebra A Ω →+* algebra R Ω) fun x ↦
-    ⟨φ x, by rw [← RingHom.comp_apply, h, RingHom.id_apply]⟩
+  obtain ⟨_, _, _⟩ :=
+    IsLocalization.AtPrime.exists_algebra_isScalarTower_isLocalHom (S := A) p Ω rfl
+  -- The colimit over `A` is flat over `R`, hence faithfully flat over the colimit over `R`, so
+  -- Noetherianity descends from it.
+  let φ : algebra R Ω →+* algebra A Ω := map (algebraMap R A) (.id Ω) <| by
+    rw [RingHom.id_comp, IsScalarTower.algebraMap_eq R A Ω]
+  let : Algebra (algebra R Ω) (algebra A Ω) := φ.toAlgebra
+  have : IsLocalHom (algebraMap (algebra R Ω) (algebra A Ω)) := isLocalHom_map _ _ _
+  let : Algebra R (algebra A Ω) := ((algebraMap A (algebra A Ω)).comp (algebraMap R A)).toAlgebra
+  have : IsScalarTower R A (algebra A Ω) := .of_algebraMap_eq' (RingHom.algebraMap_toAlgebra _)
+  have : IsScalarTower R (algebra R Ω) (algebra A Ω) := .of_algebraMap_eq' <| by
+    rw [RingHom.algebraMap_toAlgebra φ, map_comp_algebraMap, ← IsScalarTower.algebraMap_eq]
+  have : Module.Flat R (algebra A Ω) := .trans R A _
+  have : Module.Flat (algebra R Ω) (algebra A Ω) := Algebra.WeaklyEtale.flat_iff.mpr this
+  have : Module.FaithfullyFlat (algebra R Ω) (algebra A Ω) := .of_flat_of_isLocalHom
+  have : IsNoetherianRing (algebra A Ω) := (isNoetherianRing_algebra_iff A Ω).mpr inferInstance
+  exact .of_faithfullyFlat (algebra A Ω)
 
 end TauCeti.StrictHenselization
