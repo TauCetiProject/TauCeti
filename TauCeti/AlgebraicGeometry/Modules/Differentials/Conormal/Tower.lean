@@ -14,22 +14,22 @@ import TauCeti.AlgebraicGeometry.Modules.Differentials.Ramification
 import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
 import TauCeti.AlgebraicGeometry.Modules.Restriction.Exactness
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
-import TauCeti.AlgebraicGeometry.VectorBundle.ShortExact
 import TauCeti.RingTheory.Kaehler.Conormal.Tower
 
 /-!
 # Conormal sheaves of two immersions related by a smooth morphism
 
 Let `i : X ⟶ Y` and `i' : X ⟶ Y'` be immersions over `Spec R`, with ideals `I` and `I'`, and let
-`p : Y' ⟶ Y` be a smooth morphism with `i' ≫ p = i`. This file proves that the sequences
+`p : Y' ⟶ Y` be a smooth morphism with `i' ≫ p = i`. The sequences
 
 `0 ⟶ I/I² ⟶ I'/I'² ⟶ i'^* Ω_{Y'/Y} ⟶ 0` and `0 ⟶ i^* Ω_{Y/R} ⟶ i'^* Ω_{Y'/R} ⟶ i'^* Ω_{Y'/Y} ⟶ 0`
 
-are short exact. No regularity of the immersions is assumed, and the exactness of
-`I/I² ⟶ I'/I'² ⟶ i'^* Ω_{Y'/Y} ⟶ 0` does not need `p` to be smooth. The second sequence is the
-pullback of the cotangent sequence of `p`. The first is checked on affine opens, where it is the
-statement about conormal modules of `A → P → B` with `A → B` surjective proved in
-`TauCeti.RingTheory.Kaehler.Conormal.Tower`.
+are related by the conormal maps. The second one is the pullback of the cotangent sequence of `p`,
+which is short exact by `AlgebraicGeometry.Scheme.Hom.shortExact_pullbackCotangentMap`; this file
+proves that the first one is short exact. No regularity of the immersions is assumed, and the
+exactness of `I/I² ⟶ I'/I'² ⟶ i'^* Ω_{Y'/Y} ⟶ 0` does not need `p` to be smooth. Exactness is
+checked on affine opens, where it is the statement about conormal modules of `A → P → B` with
+`A → B` surjective proved in `TauCeti.RingTheory.Kaehler.Conormal.Tower`.
 
 ## Main declarations
 
@@ -39,8 +39,6 @@ statement about conormal modules of `A → P → B` with `A → B` surjective pr
   `AlgebraicGeometry.Scheme.Hom.epi_conormalRelativeDifferential`: the first sequence is right
   exact, for an arbitrary morphism `p`.
 * `AlgebraicGeometry.Scheme.Hom.shortExact_conormalHom`: the first sequence is short exact.
-* `AlgebraicGeometry.Scheme.Hom.shortExact_pullbackCotangentMap`: the second sequence is short
-  exact.
 
 ## References
 
@@ -152,16 +150,6 @@ theorem conormalRelativeDifferential_app_conormalMk (W : Y'.Opens) (V : X.Opens)
   rw [conormalRelativeDifferential, Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply,
     conormalMap_app_conormalMk]
   exact i'.pullbackSectionsLE_naturality _ W V hV (cokernel.π (cotangentMap R p)) _
-
-omit [IsImmersion i] [IsImmersion i'] in
-/-- The pulled-back cotangent map of `p` is killed by the projection onto the pullback of
-`Ω_{Y'/Y}`. -/
-@[reassoc (attr := simp)]
-theorem pullbackCotangentMap_comp_map_cokernel_π (h : i' ≫ p = i) :
-    pullbackCotangentMap R p h ≫
-      (Scheme.Modules.pullback i').map (cokernel.π (cotangentMap R p)) = 0 := by
-  rw [pullbackCotangentMap_def, Category.assoc, Category.assoc, ← Functor.map_comp,
-    cokernel.condition, Functor.map_zero, comp_zero, comp_zero]
 
 /-- The composite `I/I² ⟶ I'/I'² ⟶ i'^* Ω_{Y'/Y}` vanishes: a function pulled back from `Y` has zero
 differential relative to `Y`. -/
@@ -330,24 +318,6 @@ theorem shortExact_conormalHom [Smooth p] (h : i' ≫ p = i) :
   refine Scheme.Modules.Hom.mono_of_injective_app_of_isBasis _ (isBasis_towerBasis h) ?_
   rintro V ⟨W, W', hW, hW', hWW', hWc, hWc', hV, hV'⟩
   exact conormalHom_app_injective h hW hW' hWW' hWc hWc' hV hV'
-
-omit [IsImmersion i] [IsImmersion i'] in
-/-- For a smooth morphism `p : Y' ⟶ Y` over `Spec R` and morphisms `i : X ⟶ Y`, `i' : X ⟶ Y'` with
-`i' ≫ p = i`, the pullback to `X` of the cotangent sequence of `p` is a short exact sequence
-`0 ⟶ i^* Ω_{Y/R} ⟶ i'^* Ω_{Y'/R} ⟶ i'^* Ω_{Y'/Y} ⟶ 0`. -/
-theorem shortExact_pullbackCotangentMap [Smooth p] (h : i' ≫ p = i) :
-    (ShortComplex.mk (pullbackCotangentMap R p h)
-      ((Scheme.Modules.pullback i').map (cokernel.π (cotangentMap R p)))
-      (pullbackCotangentMap_comp_map_cokernel_π R h)).ShortExact := by
-  have hS := Scheme.Modules.shortExact_map_pullback_of_isFiniteLocallyFree_X₃ i'
-    (shortExact_cotangentMap R p) (isFiniteLocallyFree_cokernel_cotangentMap R p)
-  refine ShortComplex.shortExact_of_iso (ShortComplex.isoMk
-    ((Scheme.Modules.pullbackComp i' p).app (Y.relativeDifferentials R) ≪≫
-      (Scheme.Modules.pullbackCongr h).app (Y.relativeDifferentials R))
-    (Iso.refl ((Scheme.Modules.pullback i').obj (Y'.relativeDifferentials R)))
-    (Iso.refl ((Scheme.Modules.pullback i').obj (cokernel (cotangentMap R p)))) ?_ ?_) hS
-  · simp [pullbackCotangentMap_def]
-  · simp
 
 end
 

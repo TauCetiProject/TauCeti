@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.ShortExact.Basic
 public import TauCeti.CategoryTheory.Monoidal.TensorIso
-import TauCeti.AlgebraicGeometry.LineBundle.Dual
 
 /-!
 # Comparing determinants of two extensions by the same bundle
@@ -20,16 +19,16 @@ tensor with `det E` and use the determinant comparisons
 determinants. The construction commutes with isomorphisms of `L`, and it is transitive for two-step
 filtrations with the same subquotients.
 
-Since `det C` is invertible, two modules `L₁` and `L₂` with isomorphisms `L₁ ⊗ det C ≅ K` and
-`L₂ ⊗ det C ≅ K` are canonically isomorphic, by `TauCeti.isoOfTensorIso`.
+Since tensoring with `det C` is an equivalence
+(`FiniteLocallyFreeSheaf.isEquivalence_tensorRight_exteriorPower`), two modules `L₁` and `L₂` with
+isomorphisms `L₁ ⊗ det C ≅ K` and `L₂ ⊗ det C ≅ K` are canonically isomorphic, by
+`TauCeti.isoOfTensorIso`.
 
 ## Main declarations
 
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.extendDeterminantIso`: the induced isomorphism,
   with its transitivity
   `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.extendDeterminantIso_trans`.
-* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.isEquivalence_tensorRight_exteriorPower`:
-  tensoring with `det C` is an equivalence.
 
 ## References
 
@@ -95,7 +94,7 @@ theorem whiskerLeft_comp_extendDeterminantIso_hom (hC : (ShortComplex.mk a b hab
       (α_ _ _ _).inv ≫ e.hom ▷ D[r,E.obj.obj] ≫ (exteriorPowerShortExactIsoOfEq hW hn).hom :=
   whiskerLeft_comp_extendTensorIso_hom _ _ e
 
-/-- `extendDeterminantIso` commutes with changing the line `L` by an isomorphism. -/
+/-- `extendDeterminantIso` commutes with changing the module `L` by an isomorphism. -/
 theorem extendDeterminantIso_whiskerRightIso {L₂ : X.Modules}
     (hC : (ShortComplex.mk a b hab).ShortExact) (hW : (ShortComplex.mk s t hst).ShortExact)
     (hc : c + r = c') (hn : n + r = n') (θ : L ≅ L₂) (e : L₂ ⊗ D[c,C.obj.obj] ≅ D[n,W.obj.obj]) :
@@ -151,15 +150,6 @@ theorem extendDeterminantIso_trans (hC₁ : (ShortComplex.mk a₁ b₁ hab₁).S
     (associativity_ofEq hW₁ hW₂ hW₃ hG hr hn₁ hn₂ hn₃ hs ht hst) e
 
 end Tower
-
-/-- Tensoring on the right with the determinant `⋀ⁿ M` of a vector bundle `M` of rank `n` is an
-equivalence. Two modules `L₁` and `L₂` with isomorphisms `L₁ ⊗ ⋀ⁿ M ≅ K` and `L₂ ⊗ ⋀ⁿ M ≅ K` are
-therefore canonically isomorphic, by `TauCeti.isoOfTensorIso`. -/
-theorem isEquivalence_tensorRight_exteriorPower {n : ℕ} {M : X.Modules}
-    (h : Scheme.Modules.isVectorBundleOfRank X n M) : (tensorRight D[n,M]).IsEquivalence := by
-  have h' : (tensorRight ((determinant X n).obj (.ofIsVectorBundleOfRank h)).obj).IsEquivalence :=
-    inferInstance
-  rwa [determinant_obj_obj, FixedRank.ofIsVectorBundleOfRank_obj_obj] at h'
 
 end
 

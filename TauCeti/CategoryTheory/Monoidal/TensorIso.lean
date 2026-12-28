@@ -91,13 +91,18 @@ given ones. -/
 noncomputable def isoOfTensorIso (e₁ : L₁ ⊗ T ≅ K) (e₂ : L₂ ⊗ T ≅ K) : L₁ ≅ L₂ :=
   (tensorRight T).preimageIso (e₁ ≪≫ e₂.symm)
 
+/-- Tensoring `isoOfTensorIso e₁ e₂` with `T` gives `L₁ ⊗ T ≅ K ≅ L₂ ⊗ T`. -/
+@[reassoc, simp]
+theorem isoOfTensorIso_hom_whiskerRight (e₁ : L₁ ⊗ T ≅ K) (e₂ : L₂ ⊗ T ≅ K) :
+    (isoOfTensorIso e₁ e₂).hom ▷ T = e₁.hom ≫ e₂.inv :=
+  (tensorRight T).map_preimage _
+
 /-- `isoOfTensorIso` intertwines the two given isomorphisms. -/
 @[simp]
 theorem whiskerRightIso_isoOfTensorIso (e₁ : L₁ ⊗ T ≅ K) (e₂ : L₂ ⊗ T ≅ K) :
     whiskerRightIso (isoOfTensorIso e₁ e₂) T ≪≫ e₂ = e₁ := by
-  have h : (isoOfTensorIso e₁ e₂).hom ▷ T = e₁.hom ≫ e₂.inv := (tensorRight T).map_preimage _
   ext1
-  rw [Iso.trans_hom, whiskerRightIso_hom, h, Category.assoc, Iso.inv_hom_id, Category.comp_id]
+  simp
 
 /-- `isoOfTensorIso` is the only isomorphism that intertwines the two given ones. -/
 theorem eq_isoOfTensorIso {e₁ : L₁ ⊗ T ≅ K} {e₂ : L₂ ⊗ T ≅ K} {θ : L₁ ≅ L₂}
@@ -116,6 +121,24 @@ theorem isoOfTensorIso_trans (e₁ : L₁ ⊗ T ≅ K) (e₂ : L₂ ⊗ T ≅ K)
   have h₂ := whiskerRightIso_isoOfTensorIso e₂ e₃
   conv_rhs => rw [← h₁, ← h₂]
   ext1
+  simp
+
+/-- The comparisons of three objects compose, for the underlying morphisms. -/
+@[reassoc (attr := simp)]
+theorem isoOfTensorIso_hom_comp_hom (e₁ : L₁ ⊗ T ≅ K) (e₂ : L₂ ⊗ T ≅ K) (e₃ : L₃ ⊗ T ≅ K) :
+    (isoOfTensorIso e₁ e₂).hom ≫ (isoOfTensorIso e₂ e₃).hom = (isoOfTensorIso e₁ e₃).hom :=
+  congrArg Iso.hom (isoOfTensorIso_trans e₁ e₂ e₃)
+
+/-- The comparison for an isomorphism and itself is the identity. -/
+@[simp]
+theorem isoOfTensorIso_refl (e : L₁ ⊗ T ≅ K) : isoOfTensorIso e e = Iso.refl L₁ :=
+  (eq_isoOfTensorIso (by ext1; simp)).symm
+
+/-- The inverse of the comparison is the comparison in the other direction. -/
+@[simp]
+theorem isoOfTensorIso_inv (e₁ : L₁ ⊗ T ≅ K) (e₂ : L₂ ⊗ T ≅ K) :
+    (isoOfTensorIso e₁ e₂).inv = (isoOfTensorIso e₂ e₁).hom := by
+  rw [← cancel_epi (isoOfTensorIso e₁ e₂).hom]
   simp
 
 end Compare

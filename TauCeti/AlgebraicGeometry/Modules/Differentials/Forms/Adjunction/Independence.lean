@@ -7,10 +7,10 @@ module
 
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Forms.Adjunction
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Conormal.Rank
+public import TauCeti.AlgebraicGeometry.Modules.Differentials.Cotangent.Sequence
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Rank
 public import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.Pullback
 public import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.ShortExact.Transport
-import TauCeti.AlgebraicGeometry.Modules.Differentials.Cotangent.Sequence
 import TauCeti.AlgebraicGeometry.Modules.Differentials.Forms.Adjunction.BaseChange
 import TauCeti.AlgebraicGeometry.Pullback.Immersion
 import TauCeti.CategoryTheory.Abelian.DiagramLemmas.CokernelComp
@@ -22,8 +22,14 @@ Let `i : X ⟶ P` be a regular immersion of codimension `c` over `Spec R` into a
 smooth over `Spec R`, with ideal `I`. Its adjunction line bundle is
 `ω = i^* det Ω_{P/R} ⊗ det (I/I²)^∨` (`Scheme.Hom.IsRegularImmersion.adjunctionLineBundle`). For two
 such immersions `i₁ : X ⟶ P₁` and `i₂ : X ⟶ P₂` this file constructs a canonical isomorphism
-`ω₁ ≅ ω₂`, and proves that these isomorphisms satisfy the cocycle condition. So `ω` depends only on
-`X` over `Spec R`, which is what is needed to glue it over local embeddings.
+`ω₁ ≅ ω₂`, when `P₁` and `P₂` have constant relative dimension over `Spec R`, and proves that these
+isomorphisms satisfy the cocycle condition. So `ω` does not depend on the embedding, up to canonical
+isomorphism. The cocycle condition is one ingredient of gluing `ω` over local embeddings. The other,
+that the comparison isomorphisms are compatible with restriction to opens, is not proved here, and
+neither is their compatibility with base change.
+
+The class of `ω` in the Picard group is the same for any two embeddings into smooth
+`Spec R`-schemes, without a condition on the relative dimensions.
 
 ## The construction
 
@@ -50,19 +56,22 @@ comparison is the isomorphism of zero modules.
 * `AlgebraicGeometry.Scheme.Hom.IsRegularImmersion.adjunctionLineBundleIso`: the canonical
   isomorphism between the adjunction line bundles of two embeddings.
 * `AlgebraicGeometry.Scheme.Hom.IsRegularImmersion.whiskerRightIso_adjunctionLineBundleIso`: its
-  characterization by the evaluations, in any scheme smooth over the product.
+  characterization by the evaluations, in any scheme smooth over the product. By
+  `AlgebraicGeometry.Scheme.Hom.IsRegularImmersion.eq_adjunctionLineBundleIso` it is the only
+  isomorphism with this property.
 * `AlgebraicGeometry.Scheme.Hom.IsRegularImmersion.adjunctionLineBundleIso_trans`,
   `AlgebraicGeometry.Scheme.Hom.IsRegularImmersion.adjunctionLineBundleIso_refl` and
   `AlgebraicGeometry.Scheme.Hom.IsRegularImmersion.adjunctionLineBundleIso_symm`: the cocycle
   condition, and its consequences for equal and exchanged embeddings; `simp` uses the forms
   `adjunctionLineBundleIso_hom_comp_hom` and `adjunctionLineBundleIso_inv` for morphisms.
-* `AlgebraicGeometry.Scheme.Hom.IsRegularImmersion.mk_adjunctionLineBundle_eq`: the class of the
-  adjunction line bundle in the Picard group does not depend on the embedding into a smooth
-  `Spec R`-scheme of constant relative dimension.
+* `AlgebraicGeometry.Scheme.Hom.IsRegularImmersion.mk_adjunctionLineBundle_eq_of_comp_eq`: the
+  class of the adjunction line bundle in the Picard group, computed in an immersion into a scheme
+  that is smooth over the ambient scheme.
+* `AlgebraicGeometry.Scheme.Hom.IsRegularImmersion.mk_adjunctionLineBundle_eq`: this class does not
+  depend on the embedding into a smooth `Spec R`-scheme.
 * `AlgebraicGeometry.Scheme.Hom.IsRegularImmersion.pullback_mk_adjunctionLineBundle_eq`: when the
   base change of `i` to `Spec S` is regular of the same codimension, the pullback of the class is
-  the class of any regular immersion of the base change of `X` into a smooth `Spec S`-scheme of
-  constant relative dimension.
+  the class of any regular immersion of the base change of `X` into a smooth `Spec S`-scheme.
 
 ## References
 
@@ -249,6 +258,53 @@ theorem adjunctionEvaluation_def :
   (rfl)
 
 end Evaluation
+
+section PicardClass
+
+variable (R : Type u) [CommRing R]
+
+/-- **The class of the adjunction line bundle in a smooth tower.** Let `i : X ⟶ P` be a regular
+immersion into a smooth `Spec R`-scheme, let `p : Q ⟶ P` be smooth and let `j : X ⟶ Q` be an
+immersion with ideal `J` and `j ≫ p = i`. The class of the adjunction line bundle of `i` is
+`[j^* det Ω_{Q/R}] * [det (J/J²)]⁻¹`. -/
+theorem mk_adjunctionLineBundle_eq_of_comp_eq {P Q : Scheme.{u}} {i : X ⟶ P} {j : X ⟶ Q}
+    [IsImmersion i] [IsImmersion j] {c : ℕ} (h : i.IsRegularImmersion c) [P.Over (Spec (.of R))]
+    [Smooth (P ↘ Spec (.of R))] [Q.Over (Spec (.of R))] [Smooth (Q ↘ Spec (.of R))] {p : Q ⟶ P}
+    [p.IsOver (Spec (.of R))] [Smooth p] (hj : j ≫ p = i)
+    (hJ : Scheme.Modules.isFiniteLocallyFree X j.conormalModule) :
+    LineBundleClass.mk (h.adjunctionLineBundle R) =
+      LineBundleClass.pullback j
+          (LineBundleClass.mk (det (FiniteLocallyFreeSheaf.relativeDifferentials R Q))) *
+        (LineBundleClass.mk (det ⟨j.conormalModule, hJ⟩))⁻¹ := by
+  -- The class of the pullback of `det Ω`, as the class of the determinant of the pullback of `Ω`.
+  have key {Y : Scheme.{u}} [Y.Over (Spec (.of R))] [Smooth (Y ↘ Spec (.of R))] (f : X ⟶ Y) :
+      ∃ E : FiniteLocallyFreeSheaf X,
+        E.obj = (Scheme.Modules.pullback f).obj (Y.relativeDifferentials R) ∧
+        LineBundleClass.pullback f
+          (LineBundleClass.mk (det (FiniteLocallyFreeSheaf.relativeDifferentials R Y))) =
+            LineBundleClass.mk (det E) := by
+    refine ⟨(FiniteLocallyFreeSheaf.pullback f).obj
+      (FiniteLocallyFreeSheaf.relativeDifferentials R Y), ?_, ?_⟩
+    · rw [FiniteLocallyFreeSheaf.pullback_obj_obj, FiniteLocallyFreeSheaf.relativeDifferentials_obj]
+    · rw [LineBundleClass.pullback_mk, LineBundleClass.mk_eq_mk_iff]
+      exact ⟨(ObjectProperty.ι _).mapIso (pullbackDetIso f _)⟩
+  obtain ⟨⟨_, hE⟩, rfl, eP⟩ := key i
+  obtain ⟨⟨_, hF⟩, rfl, eQ⟩ := key j
+  let G : FiniteLocallyFreeSheaf X := ⟨_, Scheme.Modules.isFiniteLocallyFree_pullback j
+    (isFiniteLocallyFree_cokernel_cotangentMap R p)⟩
+  let C : FiniteLocallyFreeSheaf X := ⟨i.conormalModule, h.isFiniteLocallyFree_conormal⟩
+  have hC : LineBundleClass.mk ((determinant X c).obj h.conormal) = LineBundleClass.mk (det C) := by
+    have hC' : h.conormal.obj = C := ObjectProperty.FullSubcategory.ext h.conormal_obj_obj
+    rw [← hC', LineBundleClass.mk_eq_mk_iff]
+    exact ⟨(ObjectProperty.ι _).mapIso (detIsoDeterminant h.conormal).symm⟩
+  have h₁ := LineBundleClass.mk_det_of_shortExact (E := C)
+    (F := ⟨j.conormalModule, hJ⟩) (G := G) (shortExact_conormalHom R hj)
+  have h₂ := LineBundleClass.mk_det_of_shortExact (E := ⟨_, hE⟩) (F := ⟨_, hF⟩) (G := G)
+    (shortExact_pullbackCotangentMap R hj)
+  rw [h.mk_adjunctionLineBundle, eP, eQ, hC, h₁, h₂, ← div_eq_mul_inv, ← div_eq_mul_inv,
+    mul_div_mul_right_eq_div]
+
+end PicardClass
 
 section Independence
 
@@ -445,6 +501,29 @@ theorem whiskerRightIso_adjunctionLineBundleIso
   rw [adjunctionLineBundleIso_eq_comparison R h₁ h₂ n₁ n₂ w hj₁ hj₂ hr₁ hr₂ hd₁ hd₂ q hq₁ hq₂ hr]
   exact whiskerRightIso_comparison R h₁ h₂ n₁ n₂ hj₁ hj₂ hr₁ hr₂ hd₁ hd₂
 
+/-- **Uniqueness of the comparison of adjunction line bundles.** Let `j : X ⟶ Q` be as in
+`whiskerRightIso_adjunctionLineBundleIso`. An isomorphism `ω₁ ≅ ω₂` that intertwines the
+evaluations, after both are extended to `j`, is `adjunctionLineBundleIso`. -/
+theorem eq_adjunctionLineBundleIso
+    (w : i₁ ≫ (P₁ ↘ Spec (.of R)) = i₂ ≫ (P₂ ↘ Spec (.of R)))
+    {Q : Scheme.{u}} {j : X ⟶ Q} [IsImmersion j] [Q.Over (Spec (.of R))] {p₁ : Q ⟶ P₁}
+    {p₂ : Q ⟶ P₂} [p₁.IsOver (Spec (.of R))] [p₂.IsOver (Spec (.of R))] [Smooth p₁] [Smooth p₂]
+    {m d r₁ r₂ : ℕ} [SmoothOfRelativeDimension m (Q ↘ Spec (.of R))]
+    (hj₁ : j ≫ p₁ = i₁) (hj₂ : j ≫ p₂ = i₂) (hr₁ : n₁ + r₁ = m) (hr₂ : n₂ + r₂ = m)
+    (hd₁ : c₁ + r₁ = d) (hd₂ : c₂ + r₂ = d)
+    (q : Q ⟶ pullback (P₁ ↘ Spec (.of R)) (P₂ ↘ Spec (.of R))) [Smooth q]
+    (hq₁ : q ≫ pullback.fst _ _ = p₁) (hq₂ : q ≫ pullback.snd _ _ = p₂) {r : ℕ}
+    (hr : n₁ + n₂ + r = m) {θ : (h₁.adjunctionLineBundle R).obj ≅ (h₂.adjunctionLineBundle R).obj}
+    (hθ : whiskerRightIso θ D[d,j.conormalModule] ≪≫
+        extendEvaluation R h₂.isVectorBundleOfRank_conormal hj₂ hr₂ hd₂
+          (h₂.adjunctionEvaluation R n₂) =
+      extendEvaluation R h₁.isVectorBundleOfRank_conormal hj₁ hr₁ hd₁
+        (h₁.adjunctionEvaluation R n₁)) :
+    θ = (ObjectProperty.ι _).mapIso (adjunctionLineBundleIso R h₁ h₂ n₁ n₂ w) :=
+  (eq_comparison R h₁ h₂ n₁ n₂ hj₁ hj₂ hr₁ hr₂ hd₁ hd₂ hθ).trans
+    (adjunctionLineBundleIso_eq_comparison R h₁ h₂ n₁ n₂ w hj₁ hj₂ hr₁ hr₂ hd₁ hd₂ q hq₁ hq₂
+      hr).symm
+
 omit [IsImmersion i₁] [IsImmersion i₂] [Smooth (P₁ ↘ Spec (.of R))] [Smooth (P₂ ↘ Spec (.of R))] in
 private theorem lift_comp_over (w : i₁ ≫ (P₁ ↘ Spec (.of R)) = i₂ ≫ (P₂ ↘ Spec (.of R))) :
     (pullback.lift i₁ i₂ w : X ⟶ product R P₁ P₂) ≫ (product R P₁ P₂ ↘ Spec (.of R)) =
@@ -547,39 +626,43 @@ theorem adjunctionLineBundleIso_inv
       (adjunctionLineBundleIso R h₂ h₁ n₂ n₁ w.symm).hom :=
   congrArg Iso.hom (adjunctionLineBundleIso_symm R h₁ h₂ n₁ n₂ w)
 
-end Product
-
-include R n₁ n₂ in
-/-- The classes in the Picard group of the adjunction line bundles of two regular immersions of `X`
-into smooth `Spec R`-schemes of constant relative dimension, compatible over `Spec R`, are equal. -/
+/-- **The class of the adjunction line bundle does not depend on the embedding.** The classes in the
+Picard group of the adjunction line bundles of two regular immersions of `X` into smooth
+`Spec R`-schemes, compatible over `Spec R`, are equal. -/
 theorem mk_adjunctionLineBundle_eq
     (w : i₁ ≫ (P₁ ↘ Spec (.of R)) = i₂ ≫ (P₂ ↘ Spec (.of R))) :
     LineBundleClass.mk (h₁.adjunctionLineBundle R) =
       LineBundleClass.mk (h₂.adjunctionLineBundle R) := by
-  rw [LineBundleClass.mk_eq_mk_iff]
-  exact ⟨(ObjectProperty.ι _).mapIso (adjunctionLineBundleIso R h₁ h₂ n₁ n₂ w)⟩
+  -- Compute both classes in the immersion `(i₁, i₂)` into the product.
+  have : Smooth (product R P₁ P₂ ↘ Spec (.of R)) :=
+    inferInstanceAs (Smooth (pullback.fst (P₁ ↘ Spec (.of R)) (P₂ ↘ Spec (.of R)) ≫ _))
+  have hJ := isFiniteLocallyFree_conormal_of_comp_eq R h₁.isFiniteLocallyFree_conormal
+    (pullback.lift_fst i₁ i₂ w)
+  rw [h₁.mk_adjunctionLineBundle_eq_of_comp_eq R (pullback.lift_fst i₁ i₂ w) hJ,
+    h₂.mk_adjunctionLineBundle_eq_of_comp_eq R (pullback.lift_snd i₁ i₂ w) hJ]
+
+end Product
 
 /-- **Base change of the class of the adjunction line bundle, in any embedding.** Let `X` be
 regularly immersed by `i` in the smooth `Spec R`-scheme `P`, and suppose that the base change
-`i' : X' ⟶ P'` of `i` along `R → S` is regular of the same codimension, with `P'` of constant
-relative dimension over `Spec S`. The pullback to `X'` of the class of the adjunction line bundle of
-`i` is the class of the adjunction line bundle of every regular immersion `k` of `X'` into a smooth
-`Spec S`-scheme of constant relative dimension, if `k` and `i'` are compatible over `Spec S`. -/
+`i' : X' ⟶ P'` of `i` along `R → S` is regular of the same codimension. The pullback to `X'` of the
+class of the adjunction line bundle of `i` is the class of the adjunction line bundle of every
+regular immersion `k` of `X'` into a smooth `Spec S`-scheme, if `k` and `i'` are compatible over
+`Spec S`. -/
 theorem pullback_mk_adjunctionLineBundle_eq {S : Type u} [CommRing S] [Algebra R S]
     {X' P P' P'' : Scheme.{u}} [P.Over (Spec (.of R))] [Smooth (P ↘ Spec (.of R))]
     [P'.Over (Spec (.of S))] [Smooth (P' ↘ Spec (.of S))] [P''.Over (Spec (.of S))]
     [Smooth (P'' ↘ Spec (.of S))] {i : X ⟶ P} {i' : X' ⟶ P'} {k : X' ⟶ P''} {g : X' ⟶ X}
-    {f : P' ⟶ P} [IsImmersion i] [IsImmersion i'] [IsImmersion k] {c c' n n' : ℕ}
-    [SmoothOfRelativeDimension n (P' ↘ Spec (.of S))]
-    [SmoothOfRelativeDimension n' (P'' ↘ Spec (.of S))] (hi : i.IsRegularImmersion c)
-    (hi' : i'.IsRegularImmersion c) (hk : k.IsRegularImmersion c') (h : IsPullback i' g f i)
+    {f : P' ⟶ P} [IsImmersion i] [IsImmersion i'] [IsImmersion k] {c c' : ℕ}
+    (hi : i.IsRegularImmersion c) (hi' : i'.IsRegularImmersion c) (hk : k.IsRegularImmersion c')
+    (h : IsPullback i' g f i)
     (H : IsPullback f (P' ↘ Spec (.of S)) (P ↘ Spec (.of R))
       (Spec.map (CommRingCat.ofHom (algebraMap R S))))
     (w : i' ≫ (P' ↘ Spec (.of S)) = k ≫ (P'' ↘ Spec (.of S))) :
     LineBundleClass.pullback g (LineBundleClass.mk (hi.adjunctionLineBundle R)) =
       LineBundleClass.mk (hk.adjunctionLineBundle S) :=
   (hi.pullback_mk_adjunctionLineBundle_baseChange hi' h H).trans
-    (mk_adjunctionLineBundle_eq S hi' hk n n' w)
+    (mk_adjunctionLineBundle_eq S hi' hk w)
 
 end Independence
 

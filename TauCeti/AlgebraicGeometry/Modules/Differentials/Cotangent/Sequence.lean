@@ -61,7 +61,11 @@ base canonical line.
   `TauCeti.AlgebraicGeometry.LineBundleClass.mk_determinant_relativeDifferentials`, its
   consequence in the Picard group;
 * `TauCeti.AlgebraicGeometry.detCotangentIso`: the same comparison in locally constant rank,
-  between the determinants `FiniteLocallyFreeSheaf.det` that define the canonical line.
+  between the determinants `FiniteLocallyFreeSheaf.det` that define the canonical line;
+* `AlgebraicGeometry.Scheme.Hom.shortExact_pullbackCotangentMap`: the pullback of the cotangent
+  sequence along any morphism is short exact, and
+  `AlgebraicGeometry.Scheme.Hom.isVectorBundleOfRank_pullback_cokernel_cotangentMap`: the rank of
+  the pullback of `Ω_{X/Y}`.
 
 ## References
 
@@ -325,3 +329,56 @@ end Smooth
 end
 
 end TauCeti.AlgebraicGeometry
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+/-! ### The pullback of the cotangent sequence -/
+
+open TauCeti.AlgebraicGeometry TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
+open AlgebraicGeometry.Scheme.Modules (isVectorBundleOfRank)
+
+universe u
+
+variable (R : Type u) [CommRing R] {X Y Y' : Scheme.{u}} {i : X ⟶ Y} {i' : X ⟶ Y'} {p : Y' ⟶ Y}
+  [Y.Over (Spec (.of R))] [Y'.Over (Spec (.of R))] [p.IsOver (Spec (.of R))]
+
+/-- The pulled-back cotangent map of `p` is killed by the projection onto the pullback of
+`Ω_{Y'/Y}`. -/
+@[reassoc (attr := simp)]
+theorem pullbackCotangentMap_comp_map_cokernel_π (h : i' ≫ p = i) :
+    pullbackCotangentMap R p h ≫
+      (Scheme.Modules.pullback i').map (cokernel.π (cotangentMap R p)) = 0 := by
+  rw [pullbackCotangentMap_def, Category.assoc, Category.assoc, ← Functor.map_comp,
+    cokernel.condition, Functor.map_zero, comp_zero, comp_zero]
+
+/-- For a smooth morphism `p : Y' ⟶ Y` over `Spec R` and morphisms `i : X ⟶ Y`, `i' : X ⟶ Y'` with
+`i' ≫ p = i`, the pullback to `X` of the cotangent sequence of `p` is a short exact sequence
+`0 ⟶ i^* Ω_{Y/R} ⟶ i'^* Ω_{Y'/R} ⟶ i'^* Ω_{Y'/Y} ⟶ 0`. -/
+theorem shortExact_pullbackCotangentMap [Smooth p] (h : i' ≫ p = i) :
+    (ShortComplex.mk (pullbackCotangentMap R p h)
+      ((Scheme.Modules.pullback i').map (cokernel.π (cotangentMap R p)))
+      (pullbackCotangentMap_comp_map_cokernel_π R h)).ShortExact := by
+  have hS := Scheme.Modules.shortExact_map_pullback_of_isFiniteLocallyFree_X₃ i'
+    (shortExact_cotangentMap R p) (isFiniteLocallyFree_cokernel_cotangentMap R p)
+  refine ShortComplex.shortExact_of_iso (ShortComplex.isoMk
+    ((Scheme.Modules.pullbackComp i' p).app (Y.relativeDifferentials R) ≪≫
+      (Scheme.Modules.pullbackCongr h).app (Y.relativeDifferentials R))
+    (Iso.refl ((Scheme.Modules.pullback i').obj (Y'.relativeDifferentials R)))
+    (Iso.refl ((Scheme.Modules.pullback i').obj (cokernel (cotangentMap R p)))) ?_ ?_) hS
+  · simp [pullbackCotangentMap_def]
+  · simp
+
+variable (p) in
+/-- Let `p : Y' ⟶ Y` be a smooth morphism between schemes smooth over `Spec R`, of relative
+dimensions `n + r` and `n`. The pullback of `Ω_{Y'/Y}` to `X` is a vector bundle of rank `r`. -/
+theorem isVectorBundleOfRank_pullback_cokernel_cotangentMap (i' : X ⟶ Y') [Smooth p] {n r m : ℕ}
+    [SmoothOfRelativeDimension n (Y ↘ Spec (.of R))]
+    [SmoothOfRelativeDimension m (Y' ↘ Spec (.of R))] (h : n + r = m) :
+    isVectorBundleOfRank X r
+      ((Scheme.Modules.pullback i').obj (cokernel (cotangentMap R p))) := by
+  subst h
+  rw [← FixedRank.cotangentCokernel_obj_obj R p n r]
+  exact Scheme.Modules.isVectorBundleOfRank_pullback i'
+    (FixedRank.cotangentCokernel R p n r).isVectorBundleOfRank_obj_obj
+
+end AlgebraicGeometry.Scheme.Hom
