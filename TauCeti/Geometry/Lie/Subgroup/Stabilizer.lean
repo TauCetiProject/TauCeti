@@ -240,28 +240,16 @@ so the orbit map has zero differential everywhere and is constant. -/
 theorem mem_fixedPoints_or_isotropy_eq_bot_of_finrank_eq_one [PreconnectedSpace G]
     (hE : Module.finrank ℝ E = 1) (x : M) :
     x ∈ MulAction.fixedPoints G M ∨ (InfinitesimalAction.fundamental I G I' M).isotropy x = ⊥ := by
-  have : FiniteDimensional ℝ E := Module.finite_of_finrank_pos (by omega)
-  have hdim : Module.finrank ℝ (GroupLieAlgebra I G) = 1 := by
-    rw [finrank_tangentSpace]
-    exact hE
-  have : IsSimpleOrder (Submodule ℝ (GroupLieAlgebra I G)) :=
-    is_simple_module_of_finrank_eq_one hdim
-  rcases eq_bot_or_eq_top ((InfinitesimalAction.fundamental I G I' M).isotropy x).toSubmodule
-      with h | h
-  · exact Or.inr ((LieSubalgebra.toSubmodule_eq_bot _).1 h)
-  left
-  have htop := (LieSubalgebra.toSubmodule_eq_top _).1 h
+  refine or_iff_not_imp_right.mpr fun hx ↦ ?_
   have horbit : MDifferentiable I I' (fun g : G ↦ g • x) :=
     (ContMDiffSMul.contMDiff_smul_const (n := 1) x).mdifferentiable one_ne_zero
   intro g
   refine (horbit.apply_eq_of_mfderiv_eq_zero (fun k ↦ ?_) g 1).trans (one_smul G x)
-  ext v
-  obtain ⟨ξ, rfl⟩ := exists_mulInvariantVectorField_eq v
-  have hξ : ξ ∈ (InfinitesimalAction.fundamental I G I' M).isotropy x := by
-    rw [htop]
-    exact LieSubalgebra.mem_top _
-  rw [InfinitesimalAction.mem_isotropy_iff, InfinitesimalAction.fundamental_apply] at hξ
-  rw [mfderiv_smul_mulInvariantVectorField, hξ, map_zero, zero_apply]
+  have : IsSimpleModule ℝ (TangentSpace I k) :=
+    isSimpleModule_iff_finrank_eq_one.mpr (by rwa [finrank_tangentSpace])
+  apply ContinuousLinearMap.coe_injective
+  exact (mfderiv I I' (fun g : G ↦ g • x) k).toLinearMap.injective_or_eq_zero.resolve_left
+    (mt (injective_mfderiv_smul_const_iff x k).1 hx)
 
 variable [LieGroup I ∞ G] [FiniteDimensional ℝ E] [T2Space G]
 
