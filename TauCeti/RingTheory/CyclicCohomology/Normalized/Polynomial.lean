@@ -40,8 +40,8 @@ The hypothesis on `k` is needed: if `k ≠ 0` has characteristic `p > 0`, then `
 
 * `TauCeti.normalizedHochschildChains.isIso_homologyMap_cyclicMap_ofId_polynomial`:
   `HC_n(k) → HC_n(k[X])` is an isomorphism for `n ≥ 1`.
-* `TauCeti.normalizedHochschildChains.homologyMap_cyclicMap_eq_of_polynomial`: in degrees `n ≠ 0`,
-  all homomorphisms `k[X] → A` induce the same map `HC_n(k[X]) → HC_n(A)`.
+* `TauCeti.normalizedHochschildChains.homologyMap_cyclicMap_polynomial_eq_of_ne_zero`: in
+  degrees `n ≠ 0`, all homomorphisms `k[X] → A` induce the same map `HC_n(k[X]) → HC_n(A)`.
 * `TauCeti.normalizedHochschildChains.isZero_cyclic_homology_polynomial_of_odd`:
   `HC_n(k[X]) = 0` for odd `n`.
 
@@ -171,7 +171,7 @@ theorem isIso_homologyMap_cyclicMap_ofId_polynomial {i : ℤ} (hi : 1 ≤ i) :
 
 /-- If `k` contains `ℚ`, then in degrees `i ≠ 0` all homomorphisms from `k[X]` to an algebra induce
 the same map on cyclic homology: it is determined by its restriction to `k`. -/
-theorem homologyMap_cyclicMap_eq_of_polynomial {A : Type u} [Ring A] [Algebra k A]
+theorem homologyMap_cyclicMap_polynomial_eq_of_ne_zero {A : Type u} [Ring A] [Algebra k A]
     (f g : k[X] →ₐ[k] A) {i : ℤ} (hi : i ≠ 0) :
     HomologicalComplex.homologyMap (cyclicMap (mixedComplexMap f)) i =
       HomologicalComplex.homologyMap (cyclicMap (mixedComplexMap g)) i := by

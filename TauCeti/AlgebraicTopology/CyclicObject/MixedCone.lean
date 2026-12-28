@@ -11,7 +11,7 @@ public import TauCeti.Algebra.Homology.MixedComplex.HomologyB
 public import TauCeti.Algebra.Homology.MixedComplex.Cyclic.Basic
 public import TauCeti.AlgebraicTopology.CyclicObject.Precyclic
 import TauCeti.Algebra.Homology.Embedding.MapExtend
-import TauCeti.Algebra.Homology.HomologicalComplex.Colimits
+import TauCeti.AlgebraicTopology.AlternatingFaceMapComplex
 import TauCeti.AlgebraicTopology.CyclicObject.Connes
 public import Mathlib.Algebra.Homology.Embedding.ExtendHomology
 public import Mathlib.Algebra.Homology.Embedding.ExtendHomotopy
@@ -484,12 +484,15 @@ noncomputable def mixedComplexFunctorCompForgetIso :
       forget C ⋙ AlgebraicTopology.alternatingFaceMapComplex C ⋙
         ComplexShape.embeddingDownNatDownInt.extendFunctor C :=
   NatIso.ofComponents (fun X ↦ (ComplexShape.embeddingDownNatDownInt.extendFunctor C).mapIso
-    X.hochschildComplexIso) fun {_ Y} f ↦
-      (congrArg (· ≫ extendMap Y.hochschildComplexIso.hom _) (mixedComplexMap_hom f)).trans <|
-        ((ComplexShape.embeddingDownNatDownInt.extendFunctor C).map_comp _ _).symm.trans <|
-          (congrArg (ComplexShape.embeddingDownNatDownInt.extendFunctor C).map
-            (hochschildComplexIso_hom_naturality f)).trans
-              ((ComplexShape.embeddingDownNatDownInt.extendFunctor C).map_comp _ _)
+    X.hochschildComplexIso) fun {X Y} f ↦ by
+      have h : (mixedComplexMap f).hom ≫ extendMap Y.hochschildComplexIso.hom _ =
+          extendMap X.hochschildComplexIso.hom _ ≫ extendMap
+            ((AlgebraicTopology.alternatingFaceMapComplex C).map f.toSimplicial)
+              ComplexShape.embeddingDownNatDownInt := by
+        rw [mixedComplexMap_hom, ← extendMap_comp, hochschildComplexIso_hom_naturality,
+          extendMap_comp]
+      -- The values of the composite functors are the maps in `h` by definition.
+      exact h
 
 @[simp]
 lemma mixedComplexFunctorCompForgetIso_hom_app (X : CyclicObject C) :

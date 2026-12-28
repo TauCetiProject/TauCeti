@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.CyclicCohomology.Normalized.CyclicBar
 import TauCeti.Algebra.Category.ModuleCat.AB
 import TauCeti.AlgebraicTopology.CyclicObject.Bar.CoordinateAxes.Contractible
 import TauCeti.CategoryTheory.Category.Pointed.Limits
+import TauCeti.Data.List.Cycle
 import TauCeti.RingTheory.CyclicCohomology.Normalized.Polynomial
 
 /-!
@@ -53,9 +54,9 @@ homology is the kernel of `HC_n(A) → HC_n(k)`, and this is how it is defined h
 
 ## Main definitions
 
-* `TauCeti.CoordinateAxesMonoid.wordPartCyclicHomologyEquiv`: the reduced cyclic homology of `B(ω)`
-  in degree `m - 1` is `k`, for a word `ω` of length `m = s i` and period `s` without cyclic
-  repetitions, if `s` is even or `i` is odd.
+* `TauCeti.CoordinateAxesMonoid.wordPartCyclicHomologyEquivOfEvenOrOdd`: the reduced cyclic
+  homology of `B(ω)` in degree `m - 1` is `k`, for a word `ω` of length `m = s i` and period `s`
+  without cyclic repetitions, if `s` is even or `i` is odd.
 * `TauCeti.CoordinateAxesMonoid.wordPartToCyclicHomology`,
   `TauCeti.CoordinateAxesMonoid.isColimitWordPartToCyclicHomology`: the decomposition of the cyclic
   homology of `A` over cyclic words.
@@ -93,7 +94,7 @@ universe u
 
 namespace TauCeti
 
-open CyclicObject (reducedCyclicHomology mixedComplexHomologyIso)
+open CyclicObject (reducedCyclicHomology reducedCyclicHomologyObjIso mixedComplexHomologyIso)
 
 namespace CoordinateAxesMonoid
 
@@ -128,9 +129,10 @@ somewhere two equal cyclically consecutive letters. -/
 theorem isZero_reducedCyclicHomology_wordPartCyclic_of_not_chain {ω : Cycle ι} (hω : ω.Nontrivial)
     (hrep : ¬ ω.Chain (· ≠ ·)) (q : ℤ) :
     IsZero ((reducedCyclicHomology k q).obj (wordPartCyclic ω)) :=
-  (wordPartMixedComplex k ω).isZero_cyclic_homology_of_le (isZero_wordPartMixedComplex_X k ω)
-    (n := q) (fun _ _ ↦ isZero_wordPartMixedComplex_homology k fun j _ ↦
-      isZero_reducedHomology_wordPartCyclic_of_not_chain hω hrep k j) le_rfl
+  (MixedComplex.isZero_cyclic_homology_of_le (isZero_wordPartMixedComplex_X k ω) (n := q)
+    (fun _ _ ↦ isZero_wordPartMixedComplex_homology k fun j _ ↦
+      isZero_reducedHomology_wordPartCyclic_of_not_chain hω hrep k j) le_rfl).of_iso
+        (reducedCyclicHomologyObjIso k q _)
 
 variable (w : List ι) {n s i : ℕ} (hn : w.length = n + 1) (hω : (w : Cycle ι).Chain (· ≠ ·))
   (hs : w.primitiveRoot.length = s) (hi : n + 1 = s * i)
@@ -141,40 +143,58 @@ private lemma isZero_wordPartMixedComplex_homology_of_ne {j : ℤ} (h₀ : j ≠
   isZero_wordPartMixedComplex_homology k fun j hj ↦
     isZero_reducedHomology_wordPartCyclic w hn k hω (by omega) (by omega)
 
+include hn hω in
+/-- The map `I` of Connes' `SBI` sequence is an isomorphism in the bottom degree. -/
+private lemma isIso_homologyMap_toCyclic_wordPartMixedComplex :
+    IsIso (HomologicalComplex.homologyMap (wordPartMixedComplex k (w : Cycle ι)).toCyclic n) :=
+  MixedComplex.isIso_homologyMap_toCyclic_of_isZero (isZero_wordPartMixedComplex_X k _) fun _ _ ↦
+    isZero_wordPartMixedComplex_homology_of_ne k w hn hω (by omega) (by omega)
+
+/-- The reduced cyclic homology of `B(ω)` in the bottom degree is the homology of the mixed complex,
+through the inverse of the map `I` of Connes' `SBI` sequence. -/
+private def wordPartCyclicHomologyIso :
+    (reducedCyclicHomology k n).obj (wordPartCyclic (w : Cycle ι)) ≅
+      (wordPartMixedComplex k (w : Cycle ι)).complex.homology n :=
+  have := isIso_homologyMap_toCyclic_wordPartMixedComplex k w hn hω
+  reducedCyclicHomologyObjIso k n _ ≪≫
+    (asIso (HomologicalComplex.homologyMap (wordPartMixedComplex k (w : Cycle ι)).toCyclic n)).symm
+
+private lemma homologyMap_toCyclic_comp_wordPartCyclicHomologyIso_hom :
+    HomologicalComplex.homologyMap (wordPartMixedComplex k (w : Cycle ι)).toCyclic n ≫
+        (reducedCyclicHomologyObjIso k n _).inv ≫ (wordPartCyclicHomologyIso k w hn hω).hom =
+      𝟙 _ := by
+  simp [wordPartCyclicHomologyIso]
+
 /-- **The cyclic homology of `B(ω)` in the bottom degree.** Let `ω` have length `n + 1 = s i` and
 period `s`, without cyclic repetitions. If `s` is even or `i` is odd, then the reduced cyclic
 homology of `B(ω)` in degree `n` is `k`, over every commutative ring `k`. It is identified with the
 reduced homology in degree `n`, and so with `k` by `wordPartHomologyEquivOfEvenOrOdd`. -/
-def wordPartCyclicHomologyEquiv (h : Even s ∨ Odd i) :
+def wordPartCyclicHomologyEquivOfEvenOrOdd (h : Even s ∨ Odd i) :
     (reducedCyclicHomology k n).obj (wordPartCyclic (w : Cycle ι)) ≃ₗ[k] k :=
-  have := (wordPartMixedComplex k (w : Cycle ι)).isIso_homologyMap_toCyclic_of_isZero
-    (isZero_wordPartMixedComplex_X k _)
-    (n := n) (fun _ h₀ h₁ ↦ isZero_wordPartMixedComplex_homology_of_ne k w hn hω h₀ h₁)
-  ((asIso (HomologicalComplex.homologyMap
-      (wordPartMixedComplex k (w : Cycle ι)).toCyclic n)).symm ≪≫
-    mixedComplexHomologyIso _ n).toLinearEquiv ≪≫ₗ
+  (wordPartCyclicHomologyIso k w hn hω).toLinearEquiv ≪≫ₗ
+    (mixedComplexHomologyIso _ n).toLinearEquiv ≪≫ₗ
       wordPartHomologyEquivOfEvenOrOdd w hn k hω hs hi h
 
 /-- On the image of a class of the reduced homology of `B(ω)` under the map `I` of Connes' `SBI`
-sequence, `wordPartCyclicHomologyEquiv` is `wordPartHomologyEquivOfEvenOrOdd`. -/
+sequence, `wordPartCyclicHomologyEquivOfEvenOrOdd` is `wordPartHomologyEquivOfEvenOrOdd`. -/
 @[simp]
-lemma wordPartCyclicHomologyEquiv_homologyMap_toCyclic (h : Even s ∨ Odd i)
+lemma wordPartCyclicHomologyEquivOfEvenOrOdd_homologyMap_toCyclic (h : Even s ∨ Odd i)
     (x : ((wordPartCyclic (w : Cycle ι)).map
       (ModuleCat.reducedFree k)).mixedComplex.complex.homology n) :
-    wordPartCyclicHomologyEquiv k w hn hω hs hi h ((HomologicalComplex.homologyMap
-        ((wordPartCyclic (w : Cycle ι)).map
-          (ModuleCat.reducedFree k)).mixedComplex.toCyclic n).hom x) =
+    wordPartCyclicHomologyEquivOfEvenOrOdd k w hn hω hs hi h
+        ((reducedCyclicHomologyObjIso k n _).inv.hom ((HomologicalComplex.homologyMap
+          ((wordPartCyclic (w : Cycle ι)).map
+            (ModuleCat.reducedFree k)).mixedComplex.toCyclic n).hom x)) =
       wordPartHomologyEquivOfEvenOrOdd w hn k hω hs hi h
         ((mixedComplexHomologyIso
           ((wordPartCyclic (w : Cycle ι)).map (ModuleCat.reducedFree k)) n).hom.hom x) := by
-  have := (wordPartMixedComplex k (w : Cycle ι)).isIso_homologyMap_toCyclic_of_isZero
-    (isZero_wordPartMixedComplex_X k _)
-    (n := n) (fun _ h₀ h₁ ↦ isZero_wordPartMixedComplex_homology_of_ne k w hn hω h₀ h₁)
-  exact congrArg (fun y ↦ wordPartHomologyEquivOfEvenOrOdd w hn k hω hs hi h
-    ((mixedComplexHomologyIso
-      ((wordPartCyclic (w : Cycle ι)).map (ModuleCat.reducedFree k)) n).hom.hom y))
-        (Iso.hom_inv_id_apply (asIso (HomologicalComplex.homologyMap
-          (wordPartMixedComplex k (w : Cycle ι)).toCyclic n)) x)
+  have h' : (wordPartCyclicHomologyIso k w hn hω).toLinearEquiv
+      ((reducedCyclicHomologyObjIso k n _).inv.hom ((HomologicalComplex.homologyMap
+        (wordPartMixedComplex k (w : Cycle ι)).toCyclic n).hom x)) = x :=
+    ConcreteCategory.congr_hom
+      (homologyMap_toCyclic_comp_wordPartCyclicHomologyIso_hom k w hn hω) x
+  rw [wordPartCyclicHomologyEquivOfEvenOrOdd]
+  exact (LinearEquiv.trans_apply ..).trans ((congrArg _ h').trans (LinearEquiv.trans_apply ..))
 
 include hn hω hs hi in
 /-- **The cyclic homology of `B(ω)`, for `s` odd and `i` even.** Let `ω` have length `n + 1 = s i`
@@ -183,9 +203,9 @@ and period `s`, without cyclic repetitions. If `s` is odd and `i` is even, and i
 theorem isZero_reducedCyclicHomology_wordPartCyclic_of_odd_of_even (hs' : Odd s) (hi' : Even i)
     (hu : IsUnit (2 : k)) (q : ℤ) :
     IsZero ((reducedCyclicHomology k q).obj (wordPartCyclic (w : Cycle ι))) := by
-  refine (wordPartMixedComplex k (w : Cycle ι)).isZero_cyclic_homology_of_le
-    (isZero_wordPartMixedComplex_X k _) (n := q)
-      (fun _ _ ↦ isZero_wordPartMixedComplex_homology k fun j _ ↦ ?_) le_rfl
+  refine (MixedComplex.isZero_cyclic_homology_of_le (isZero_wordPartMixedComplex_X k _) (n := q)
+    (fun _ _ ↦ isZero_wordPartMixedComplex_homology k fun j _ ↦ ?_) le_rfl).of_iso
+      (reducedCyclicHomologyObjIso k q _)
   by_cases h₀ : j = n
   · subst h₀
     have : Subsingleton (k ⧸ Ideal.span {(2 : k)}) :=
@@ -205,7 +225,7 @@ include hn hω hs hi in
 /-- **The cyclic homology of `B(ω)` outside the bottom degree.** Let `ω` have length `n + 1 = s i`
 and period `s`, without cyclic repetitions. If `i` is a unit in `k`, then the reduced cyclic
 homology of `B(ω)` vanishes in the degrees other than `n`. For degree `n` see
-`wordPartCyclicHomologyEquiv` and
+`wordPartCyclicHomologyEquivOfEvenOrOdd` and
 `isZero_reducedCyclicHomology_wordPartCyclic_of_odd_of_even`. -/
 theorem isZero_reducedCyclicHomology_wordPartCyclic_of_ne (hu : IsUnit (i : k)) {q : ℤ}
     (hq : q ≠ n) : IsZero ((reducedCyclicHomology k q).obj (wordPartCyclic (w : Cycle ι))) := by
@@ -231,9 +251,9 @@ theorem isZero_reducedCyclicHomology_wordPartCyclic_of_ne (hu : IsUnit (i : k)) 
     have : IsIso ((wordPartMixedComplex k (w : Cycle ι)).homologyB n (n + 1) ≫
         (mixedComplexHomologyIso _ (n + 1)).hom) := h ▸ inferInstance
     exact IsIso.of_isIso_comp_right _ (mixedComplexHomologyIso _ (n + 1)).hom
-  exact (wordPartMixedComplex k (w : Cycle ι)).isZero_cyclic_homology_of_isIso_homologyB
-    (isZero_wordPartMixedComplex_X k _)
-    (fun j h₀ h₁ ↦ isZero_wordPartMixedComplex_homology_of_ne k w hn hω h₀ h₁) hB' hq
+  exact (MixedComplex.isZero_cyclic_homology_of_isIso_homologyB (isZero_wordPartMixedComplex_X k _)
+    (fun j h₀ h₁ ↦ isZero_wordPartMixedComplex_homology_of_ne k w hn hω h₀ h₁) hB' hq).of_iso
+      (reducedCyclicHomologyObjIso k q _)
 
 end Parts
 
@@ -286,7 +306,7 @@ def isColimitWordPartToCyclicHomology (q : ℤ) :
   have : HasColimitsOfShape (Discrete (Cycle ι)) Pointed.{u} := hasCoproductsOfShape_of_small _ _
   (isColimitCofanMkObjOfIsColimit (ConnesCyclicObject.toCyclicObject _ ⋙ reducedCyclicHomology k q)
     _ _ (isColimitWordPart ι)).ofIsoColimit
-      (Cofan.ext (cyclicHomologyIso ι k q) fun _ ↦ rfl)
+      (Cofan.ext (cyclicHomologyIso ι k q) fun ω ↦ by simp [wordPartToCyclicHomology_def])
 
 variable {k}
 
@@ -361,7 +381,7 @@ lemma wordPartToCyclicHomology_eq_zero_of_not_nontrivial [Algebra ℚ k] {q : �
         split_ifs <;> simp_all) (fun j ↦ by rw [hbr, lift_X]; split_ifs with h <;> simp [h])
       (fun j hj ↦ by simp [hall j hj]),
     mixedComplexMap_comp, cyclicMap_comp, HomologicalComplex.homologyMap_comp,
-    homologyMap_cyclicMap_eq_of_polynomial _ _ (Polynomial.aeval 0) hq,
+    homologyMap_cyclicMap_polynomial_eq_of_ne_zero _ _ (Polynomial.aeval 0) hq,
     ← HomologicalComplex.homologyMap_comp, ← cyclicMap_comp, ← mixedComplexMap_comp]
   exact wordPartToCyclicHomology_comp_homologyMap_eq_zero q (φ := lift 0 (by simp))
     (fun j ↦ by rw [hbr, lift_X]; simp) hi (by simp)
@@ -380,7 +400,7 @@ theorem nonempty_reducedCyclicHomology_wordPartCyclic_equiv {n : ℕ} {ω : Cycl
   | h w =>
     obtain ⟨hn, hω, hp⟩ := mem_axesCyclicWords_iff.1 h
     obtain ⟨i, hi⟩ := w.length_primitiveRoot_dvd
-    exact ⟨wordPartCyclicHomologyEquiv k w hn hω rfl (hn.symm.trans hi)
+    exact ⟨wordPartCyclicHomologyEquivOfEvenOrOdd k w hn hω rfl (hn.symm.trans hi)
       ((even_iff_even_iff (hn.symm.trans hi)).1 (by rwa [← Cycle.period_coe]))⟩
 
 /-- If `k` is a `ℚ`-algebra, then a word with two different letters which is not in
@@ -479,7 +499,7 @@ def relativeCyclicHomologyEquiv {n : ℕ} (hn : n ≠ 0) :
     (f := HomologicalComplex.homologyMap (cyclicMap (mixedComplexMap
       ((Algebra.ofId k (AxesAlgebra ι k)).comp (originValue ι k)))) n)
     (fun ω hω ↦ by
-      obtain ⟨i, hi⟩ := Cycle.exists_mem_of_ne_nil (ω := ω) (by
+      obtain ⟨i, hi⟩ := Cycle.exists_mem_of_ne_nil (s := ω) (by
         rintro rfl
         simpa using (mem_axesCyclicWords_iff.1 hω).1)
       exact wordPartToCyclicHomology_comp_homologyMap_eq_zero n (ofId_comp_originValue_coord ι k)

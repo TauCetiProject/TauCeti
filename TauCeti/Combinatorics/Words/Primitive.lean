@@ -453,11 +453,6 @@ end List
 namespace Cycle
 variable {α : Type*}
 
-/-- A nonempty cyclic word has a letter. -/
-theorem exists_mem_of_ne_nil {ω : Cycle α} (hω : ω ≠ nil) : ∃ a, a ∈ ω := by
-  induction ω using Quotient.inductionOn with
-  | h w => exact List.exists_mem_of_ne_nil w fun h ↦ hω ((coe_eq_nil w).2 h)
-
 /-- The *period* of a cyclic word: the length of the primitive root of any of the words which
 represent it. The period of the empty word is `0`. -/
 noncomputable def period : Cycle α → ℕ :=
@@ -467,24 +462,20 @@ noncomputable def period : Cycle α → ℕ :=
 @[simp]
 theorem period_coe (w : List α) : (w : Cycle α).period = w.primitiveRoot.length := (rfl)
 
+@[simp]
+theorem period_nil : (nil : Cycle α).period = 0 := by
+  rw [← coe_nil, period_coe, List.primitiveRoot_nil, List.length_nil]
+
+/-- Only the empty cyclic word has period `0`. -/
+@[simp]
+theorem period_eq_zero_iff {ω : Cycle α} : ω.period = 0 ↔ ω = nil := by
+  induction ω using Quotient.inductionOn with
+  | h w => simp
+
 /-- The period of a cyclic word divides its length. -/
 theorem period_dvd_length (ω : Cycle α) : ω.period ∣ ω.length := by
   induction ω using Quotient.inductionOn with
   | h w => exact w.length_primitiveRoot_dvd
-
-/-- A bijection of alphabets induces a bijection of cyclic words. -/
-def mapEquiv {β : Type*} (e : α ≃ β) : Cycle α ≃ Cycle β where
-  toFun := map e
-  invFun := map e.symm
-  left_inv ω := by
-    induction ω using Quotient.inductionOn with
-    | h w => simp
-  right_inv ω := by
-    induction ω using Quotient.inductionOn with
-    | h w => simp
-
-@[simp]
-theorem coe_mapEquiv {β : Type*} (e : α ≃ β) : ⇑(mapEquiv e) = map e := (rfl)
 
 /-- The period does not change under injective maps of alphabets. -/
 theorem period_map {β : Type*} {f : α → β} (hf : f.Injective) (ω : Cycle α) :

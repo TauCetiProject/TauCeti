@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Words.Lyndon.Basic
+public import TauCeti.Combinatorics.Words.Primitive
 import TauCeti.Data.List.Commutation
 import TauCeti.Data.List.Rotate
 import Mathlib.Data.Fintype.Lattice
@@ -20,6 +21,7 @@ necklaces, the rotation classes used to enumerate words by their primitive roots
 
 We use the existing power predicate from the list commutation API rather than introduce
 a second notion of primitivity. In particular, the empty word is not primitive.
+`List.IsLyndon.isPrimitive` states the primitivity of Lyndon words with `List.IsPrimitive`.
 
 ## References
 
@@ -43,6 +45,10 @@ theorem IsLyndon.not_exists_eq_flatten_replicate (hw : w.IsLyndon) :
     simpa using (Nat.lt_mul_iff_one_lt_left hu₀).mpr hn
   have h := hw.lt_rotate hu₀ hlen
   simp at h
+
+/-- A Lyndon word is primitive. -/
+theorem IsLyndon.isPrimitive (hw : w.IsLyndon) : w.IsPrimitive :=
+  isPrimitive_iff.2 hw.not_exists_eq_flatten_replicate
 
 /-- Every rotation of a Lyndon word is primitive: it is not a power with exponent at least two. -/
 theorem IsLyndon.not_exists_rotate_eq_flatten_replicate (hw : w.IsLyndon) (i : ℕ) :

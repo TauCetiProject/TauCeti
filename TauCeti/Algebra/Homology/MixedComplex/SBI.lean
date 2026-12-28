@@ -66,9 +66,9 @@ isomorphism in degree `0` and an epimorphism in degree `1`.
   is Connes' operator on homology.
 * `TauCeti.MixedComplex.isIso_homologyMap_toCyclic_of_isZero`,
   `TauCeti.MixedComplex.isZero_cyclic_homology_of_isIso_homologyB`: if `M` vanishes in negative
-  degrees and its homology is concentrated in the degrees `n` and `n + 1`, then
-  `I : HH_n(M) ⟶ HC_n(M)` is an isomorphism. If also `B : HH_n(M) ⟶ HH_{n + 1}(M)` is an
-  isomorphism, then `HC(M)` is concentrated in degree `n`.
+  degrees and its homology vanishes in the degrees below `n`, then `I : HH_n(M) ⟶ HC_n(M)` is an
+  isomorphism. If also the homology vanishes in the degrees above `n + 1` and
+  `B : HH_n(M) ⟶ HH_{n + 1}(M)` is an isomorphism, then `HC(M)` is concentrated in degree `n`.
 
 ## References
 
@@ -560,20 +560,21 @@ lemma isZero_cyclic_homology_of_le (hM : ∀ i < 0, IsZero (M.complex.X i)) {n :
 termination_by (i + 2).toNat
 decreasing_by omega
 
+/-- If `M` vanishes in negative degrees and `HH_i(M)` vanishes for all `i < n`, then
+`I : HH_n(M) ⟶ HC_n(M)` is an isomorphism. -/
+lemma isIso_homologyMap_toCyclic_of_isZero (hM : ∀ i < 0, IsZero (M.complex.X i)) {n : ℤ}
+    (h : ∀ i < n, IsZero (M.complex.homology i)) :
+    IsIso (HomologicalComplex.homologyMap M.toCyclic n) :=
+  have h' (i : ℤ) (hi : i ≤ n - 1) := h i (by omega)
+  M.isIso_homologyMap_toCyclic (isZero_cyclic_homology_of_le hM h' le_rfl)
+    (isZero_cyclic_homology_of_le hM h' (by omega))
+
 section TwoDegrees
 
 variable (hM : ∀ i < 0, IsZero (M.complex.X i)) {n : ℤ}
   (h : ∀ i, i ≠ n → i ≠ n + 1 → IsZero (M.complex.homology i))
 
 include hM h
-
-/-- If `M` vanishes in negative degrees and its homology is concentrated in the degrees `n` and
-`n + 1`, then `I : HH_n(M) ⟶ HC_n(M)` is an isomorphism. -/
-lemma isIso_homologyMap_toCyclic_of_isZero :
-    IsIso (HomologicalComplex.homologyMap M.toCyclic n) :=
-  have h' (i : ℤ) (hi : i ≤ n - 1) := h i (by omega) (by omega)
-  M.isIso_homologyMap_toCyclic (isZero_cyclic_homology_of_le hM h' le_rfl)
-    (isZero_cyclic_homology_of_le hM h' (by omega))
 
 /-- Let `M` vanish in negative degrees, with homology concentrated in the degrees `n` and `n + 1`.
 If Connes' operator `HH_n(M) ⟶ HH_{n + 1}(M)` is an isomorphism, then `HC_i(M)` vanishes for all
@@ -582,7 +583,8 @@ theorem isZero_cyclic_homology_of_isIso_homologyB (hB : IsIso (M.homologyB n (n 
     (hi : i ≠ n) : IsZero (M.cyclic.homology i) := by
   have hlt (i : ℤ) (hi : i < n) : IsZero (M.cyclic.homology i) :=
     isZero_cyclic_homology_of_le hM (n := n - 1) (fun i _ ↦ h i (by omega) (by omega)) (by omega)
-  have hI := isIso_homologyMap_toCyclic_of_isZero hM h
+  have hI := isIso_homologyMap_toCyclic_of_isZero hM (n := n) fun i _ ↦
+    h i (by omega) (by omega)
   obtain ⟨m, hm⟩ : ∃ m, m = n + 2 := ⟨_, rfl⟩
   obtain rfl : n = m - 2 := by omega
   have : IsIso (M.cyclicHomologyB m) := by

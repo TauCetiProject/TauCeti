@@ -27,6 +27,8 @@ Connes' operator on its reduced homology, and its reduced cyclic homology.
   pointed set.
 * `TauCeti.CyclicObject.reducedCyclicHomology k q`: the reduced cyclic homology of cyclic pointed
   sets. It commutes with coproducts and filtered colimits.
+* `TauCeti.CyclicObject.reducedCyclicHomologyObjIso k q X`: it is the cyclic homology of the mixed
+  complex of the reduced free cyclic module on `X`.
 
 ## Main results
 
@@ -166,10 +168,27 @@ variable (k : Type u) [Ring k] (q : ℤ)
 
 /-- The reduced cyclic homology in degree `q`, with coefficients in `k`, of a cyclic pointed set:
 the cyclic homology of the mixed complex of its reduced free cyclic module. -/
-@[expose]
 noncomputable def reducedCyclicHomology : CyclicObject Pointed.{u} ⥤ ModuleCat.{u} k :=
   (whiskering _ _).obj (reducedFree k) ⋙ mixedComplexFunctor _ ⋙ MixedComplex.cyclicFunctor _ ⋙
     HomologicalComplex.homologyFunctor _ _ q
+
+/-- The value of reduced cyclic homology at `X` is the cyclic homology of the mixed complex of the
+reduced free cyclic module on `X`. -/
+noncomputable def reducedCyclicHomologyObjIso (X : CyclicObject Pointed.{u}) :
+    (reducedCyclicHomology k q).obj X ≅
+      (X.map (reducedFree k)).mixedComplex.cyclic.homology q :=
+  Iso.refl _
+
+/-- Reduced cyclic homology sends `f` to the map induced by the map of reduced free cyclic
+modules. -/
+@[reassoc]
+lemma reducedCyclicHomologyObjIso_hom_naturality {X Y : CyclicObject Pointed.{u}} (f : X ⟶ Y) :
+    (reducedCyclicHomology k q).map f ≫ (reducedCyclicHomologyObjIso k q Y).hom =
+      (reducedCyclicHomologyObjIso k q X).hom ≫ HomologicalComplex.homologyMap
+        (MixedComplex.cyclicMap (mixedComplexMap (X := X.map (reducedFree k))
+          (Y := Y.map (reducedFree k)) (((whiskering _ _).obj (reducedFree k)).map f))) q :=
+  -- `reducedCyclicHomologyObjIso` is the identity, and the map is the induced one by definition.
+  (Category.comp_id _).trans (Category.id_comp _).symm
 
 variable {q} in
 /-- A morphism of cyclic pointed sets whose values are basepoints induces zero on reduced cyclic

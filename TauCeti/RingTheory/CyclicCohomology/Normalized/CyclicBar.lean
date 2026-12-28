@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicTopology.CyclicObject.Bar.Algebra.PointedMonoid
 public import TauCeti.AlgebraicTopology.CyclicObject.Pointed
 public import TauCeti.RingTheory.CyclicCohomology.Normalized.MixedComplex
 import TauCeti.Algebra.Category.ModuleCat.AB
-import TauCeti.Algebra.Homology.Embedding.Extend
 import TauCeti.Algebra.Homology.MixedComplex.Cyclic.QuasiIso
 import TauCeti.RingTheory.CyclicCohomology.Normalized.HochschildHomology
 
@@ -83,14 +82,14 @@ lemma hochschildBoundary_comp_precyclicBarπ (n : ℕ) :
   have h : ((precyclicBar R A).hochschildBoundary n).hom (tprod R a) =
       ∑ i : Fin (n + 2), (-1 : ℤ) ^ (i : ℕ) • tprod R (hochschildFace i a) := by
     simp [PrecyclicObject.hochschildBoundary_def]
-  rw [ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.comp_apply, h,
-    ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.comp_apply,
-    precyclicBarπ_tprod, ModuleCat.hom_ofHom, b_tensor, map_sum, map_sum]
-  exact Finset.sum_congr rfl fun i _ ↦ by rw [map_zsmul, map_zsmul, precyclicBarπ_tprod]
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply]
+  rw [h, precyclicBarπ_tprod, ModuleCat.hom_ofHom, b_tensor]
+  simp only [map_sum, map_zsmul]
+  exact Finset.sum_congr rfl fun i _ ↦ congrArg _ (precyclicBarπ_tprod _)
 
 /-- On normalized chains, the operator `(1 - T) s N` of the precyclic bar construction, where `s` is
 the contraction of the bar complex, is Connes' operator. -/
-lemma cyclicNorm_comp_barContraction_comp_precyclicBarπ (n : ℕ) :
+lemma cyclicNorm_comp_barContraction_comp_one_sub_cyclicOperator_comp_precyclicBarπ (n : ℕ) :
     ((precyclicBar R A).cyclicNorm n).asHom ≫ (precyclicBar.barContraction R A).hom n (n + 1) ≫
         (1 - (precyclicBar R A).cyclicOperator (n + 1)).asHom ≫ precyclicBarπ R A (n + 1) =
       precyclicBarπ R A n ≫ BFamily R A n (n + 1) := by
@@ -140,7 +139,7 @@ lemma cyclicBarChainMap_f_comp_BFamily (n : ℕ) :
             (algebraCyclicBar R A)).toPrecyclic.cyclicOperator (n + 1)).asHom) ≫
         (cyclicBarChainMap R A).f (n + 1) := by
   rw [cyclicBarChainMap_f, cyclicBarChainMap_f, Category.assoc,
-    ← cyclicNorm_comp_barContraction_comp_precyclicBarπ]
+    ← cyclicNorm_comp_barContraction_comp_one_sub_cyclicOperator_comp_precyclicBarπ]
   simp only [Category.assoc]
   rw [← PrecyclicObject.Hom.comm_cyclicNorm_assoc,
     ← algebraCyclicBar.extraDegeneracy_comp_toPrecyclicIso_hom_app_assoc]
@@ -214,11 +213,12 @@ lemma cyclicBarToMixedComplex_naturality (f : A →ₐ[R] A') :
         cyclicBarToMixedComplex R A' =
       cyclicBarToMixedComplex R A ≫ mixedComplexMap f := by
   refine MixedComplex.hom_ext ?_
-  rw [MixedComplex.comp_hom, MixedComplex.comp_hom, cyclicBarToMixedComplex_hom,
-    cyclicBarToMixedComplex_hom, CyclicObject.mixedComplexMap_hom, mixedComplexMap_hom]
-  exact (HomologicalComplex.extendMap_comp _ _ _).symm.trans <|
-    (congrArg (HomologicalComplex.extendMap · _) (cyclicBarChainMap_naturality f)).trans <|
-      HomologicalComplex.extendMap_comp _ _ _
+  simp only [MixedComplex.comp_hom, cyclicBarToMixedComplex_hom, CyclicObject.mixedComplexMap_hom,
+    mixedComplexMap_hom]
+  have h := congrArg (HomologicalComplex.extendMap · embeddingDownNatDownInt)
+    (cyclicBarChainMap_naturality f)
+  simp only [HomologicalComplex.extendMap_comp] at h
+  exact h
 
 end Naturality
 
@@ -314,7 +314,8 @@ def reducedCyclicBarCyclicHomologyIso :
       (mixedComplex k (PointedMonoidAlgebra k P)).cyclic.homology q :=
   -- `toCyclicObject` commutes with postcomposition with `reducedFree k` by definition
   -- (`ConnesCyclicObject.toCyclicObject_comp_whiskering`).
-  (ConnesCyclicObject.toCyclicObject _ ⋙ CyclicObject.mixedComplexFunctor _ ⋙
+  CyclicObject.reducedCyclicHomologyObjIso k q _ ≪≫
+    (ConnesCyclicObject.toCyclicObject _ ⋙ CyclicObject.mixedComplexFunctor _ ⋙
       MixedComplex.cyclicFunctor _ ⋙ HomologicalComplex.homologyFunctor _ _ q).mapIso
         (reducedCyclicBarLinearIso k P) ≪≫ cyclicBarCyclicHomologyIso k _ q
 
@@ -346,7 +347,9 @@ lemma reducedCyclicBarCyclicHomologyIso_hom_naturality {Q : Type u} [MonoidWithZ
       HomologicalComplex.homologyMap_comp]
     -- The functor `F` sends a morphism to the induced map by definition.
     rfl
-  -- The morphisms in the statement are images under `F` by definition.
+  refine (CyclicObject.reducedCyclicHomologyObjIso_hom_naturality_assoc k q _ _).trans <|
+    (congrArg _ ?_).trans (Category.assoc _ _ _).symm
+  -- The remaining morphisms are images under `F` by definition.
   exact (Category.assoc _ _ _).symm.trans <| (congrArg (· ≫ _) h₁).trans <|
     (Category.assoc _ _ _).trans <| (congrArg _ h₂).trans (Category.assoc _ _ _).symm
 

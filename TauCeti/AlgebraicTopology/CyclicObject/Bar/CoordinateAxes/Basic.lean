@@ -227,9 +227,8 @@ theorem wordPartι_comp_reducedCyclicBarMap_congr (h : ∀ i ∈ ω, φ (X i) = 
   obtain ⟨x, -, rfl, hzx⟩ := exists_wordPartι_app_eq_mk_of_ne_point hz
   have hx : φ ∘ x = ψ ∘ x := funext fun i ↦ map_congr_of_mem_word fun j hj ↦
     h j (Cycle.mem_coe_iff.2 (mem_tupleWord_iff.2 ⟨i, hj⟩))
-  rw [NatTrans.comp_app, NatTrans.comp_app, Pointed.Hom.comp_toFun', Pointed.Hom.comp_toFun',
-    Function.comp_apply, Function.comp_apply, hzx, reducedCyclicBarMap_app_mk,
-    reducedCyclicBarMap_app_mk, hx]
+  simp only [NatTrans.comp_app, Pointed.Hom.comp_toFun', Function.comp_apply]
+  rw [hzx, reducedCyclicBarMap_app_mk, reducedCyclicBarMap_app_mk, hx]
 
 /-- If `φ` sends to zero a coordinate which occurs in `ω`, then the map induced by `φ` sends `B(ω)`
 to the basepoint. -/
