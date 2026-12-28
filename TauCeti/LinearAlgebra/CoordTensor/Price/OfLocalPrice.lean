@@ -20,8 +20,8 @@ each finite set `S` of sites.
   (`TauCeti.IsLocalPrice.hasSumConst_unbotD`): by the sum bound for local prices,
   `F (T + U) ≤ max (F T) (F U) + W S · log₂ 2`. This holds for every absolute value.
 * *Prices.* For the trivial absolute value, `F` is monotone under all restrictions, so `H_S` is a
-  price on `S` (`TauCeti.IsLocalPrice.isPrice_unbotD`). For nonempty `S` it has the sum constant
-  `W S` and the scale `W S`: the label with one index of dimension `2` at every site has the value
+  price on `S` (`TauCeti.IsLocalPrice.isPrice_unbotD_of_trivial`). For nonempty `S` it has the sum
+  constant `W S`, and the label with one index of dimension `2` at every site has the value
   `W S · log₂ 2 = W S` (`TauCeti.IsLocalPrice.apply_diagonal_one_two`).
 * *The price system.* For any pseudometric on `X` with `dist a b = W {a, b}`, for instance the wire
   pseudometric `TauCeti.IsLocalPrice.pseudoMetricSpace`, the functions `H_S` form a price system
@@ -30,9 +30,10 @@ each finite set `S` of sites.
   is `0` on nonzero tensors with all legs at one site, and padding and the value of wires are those
   of `F`.
 
-For `W S > 0` such a price is `W S · log₂` of a spectral point on `S` by the normalisation lemma
-for prices; that lemma is not proved here. For `W S = 0` it vanishes on nonzero tensors
-(`TauCeti.IsLocalPrice.apply_eq_zero_of_width_eq_zero`).
+For nonempty `S` with `W S > 0` such a price is `W S · log₂` of a spectral point on `S` by the
+normalisation lemma for prices; that lemma is not proved here. For `W S = 0` it vanishes on nonzero
+tensors
+(`TauCeti.IsLocalPrice.apply_eq_zero_of_trivial_of_width_eq_zero`).
 
 ## Main definitions
 
@@ -43,8 +44,8 @@ for prices; that lemma is not proved here. For `W S = 0` it vanishes on nonzero 
 
 * `TauCeti.IsLocalPrice.hasSumConst_unbotD`: on a nonempty set of sites, the width is a sum
   constant.
-* `TauCeti.IsLocalPrice.isPrice_unbotD`: a local price for the trivial absolute value is a price
-  on every finite set of sites.
+* `TauCeti.IsLocalPrice.isPrice_unbotD_of_trivial`: a local price for the trivial absolute value
+  is a price on every finite set of sites.
 * `TauCeti.IsLocalPrice.sharedBitPrice_priceSystem`: on nonempty sets, the shared-bit price of
   its price system is the width function.
 
@@ -95,7 +96,7 @@ include hF
 a local price for the trivial absolute value, read with the value `0` at zero tensors, is a price
 on `S`. Its sum constant is `W S` when `S` is nonempty (`hasSumConst_unbotD`); with no sites it is
 `0` on nonzero tensors. -/
-theorem isPrice_unbotD (S : Finset X) :
+theorem isPrice_unbotD_of_trivial (S : Finset X) :
     IsPrice fun T : CoordTensor K S => (F S T).unbotD 0 where
   mono {U T} hU _ h := WithBot.unbotD_mono ((hF.eq_bot_iff S U).not.2 hU) (hF.mono_of_trivial h)
   map_mul {T U} hT hU := by
@@ -118,7 +119,7 @@ the value `0` at zero tensors, is a price system. -/
 def priceSystem [PseudoMetricSpace X] (hdist : ∀ a b : X, dist a b = W {a, b}) :
     PriceSystem K X where
   price S T := (F S T).unbotD 0
-  isPrice_of_two_le_card S _ := hF.isPrice_unbotD S
+  isPrice_of_two_le_card S _ := hF.isPrice_unbotD_of_trivial S
   price_eq_zero_of_card_le_one S hS T := by
     have : Subsingleton S := Finset.card_le_one_iff_subsingleton_coe.1 hS
     by_cases hT : T.coeff = 0

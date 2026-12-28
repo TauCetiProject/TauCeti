@@ -24,9 +24,10 @@ coordinate tensors on `ι` that, on nonzero tensors (some coordinate nonzero), i
 The ordinary sum is the sum of coordinates in a fixed format, not the direct sum `+` of
 `TauCeti.CoordTensor`; so the sum constant is stated on coordinate functions
 (`TauCeti.HasSumConst`). The values at zero tensors are not constrained, as the ranks of tensors
-have junk values there. With at least one party, prices are the logarithms of the spectral points of
-tensors, up to a nonnegative factor; that correspondence is not proved here. Local prices of tensors over a valued
-field, for the trivial absolute value, give prices on every finite set of sites.
+have junk values there. Over a field, with at least one party, prices are the logarithms of the
+spectral points of tensors, up to a nonnegative factor; that correspondence is not proved here.
+Local prices of tensors over a valued field, for the trivial absolute value, give prices on every
+finite set of sites.
 
 Proved here, from the definition: `H 1 = 0` by additivity; with at least one party, `H T ≥ 0` at a
 tensor `T` with a unit coordinate, hence at every nonzero tensor over a field, because the unit
@@ -43,7 +44,7 @@ restrictions of each other.
 * `TauCeti.IsPrice.apply_one`: a price vanishes at the unit tensor.
 * `TauCeti.IsPrice.nonneg_of_isUnit_coeff`, `TauCeti.IsPrice.nonneg`: with at least one party, a
   price is nonnegative at a tensor with a unit coordinate, so on nonzero tensors over a field.
-* `TauCeti.IsPrice.apply_eq_of_restrictLE`: a price takes one value on nonzero tensors that are
+* `TauCeti.IsPrice.apply_eq_of_antisymmRel`: a price takes one value on nonzero tensors that are
   restrictions of each other.
 * `TauCeti.isPrice_zero`: the zero function is a price.
 
@@ -112,15 +113,15 @@ variable {H : CoordTensor K ι → ℝ}
 /-- A price vanishes at the unit tensor `1`, since `1 * 1 = 1`. -/
 theorem apply_one [Nontrivial K] (hH : IsPrice H) : H 1 = 0 := by
   have := hH.map_mul coeff_one_ne_zero coeff_one_ne_zero
-  rw [one_mul_one] at this
+  rw [mul_one] at this
   linarith
 
 /-- A price takes one value on nonzero tensors that are restrictions of each other. -/
-theorem apply_eq_of_restrictLE (hH : IsPrice H) {U T : CoordTensor K ι} (hUT : U.restrictLE T)
-    (hTU : T.restrictLE U) (hT : T.coeff ≠ 0) : H U = H T := by
+theorem apply_eq_of_antisymmRel (hH : IsPrice H) {U T : CoordTensor K ι}
+    (h : AntisymmRel restrictLE U T) (hT : T.coeff ≠ 0) : H U = H T := by
   have hU : U.coeff ≠ 0 := fun hU =>
-    hT (restrictLE_zero_iff.1 (hTU.trans (restrictLE_zero_iff.2 hU)))
-  exact le_antisymm (hH.mono hU hT hUT) (hH.mono hT hU hTU)
+    hT (restrictLE_zero_iff.1 (h.2.trans (restrictLE_zero_iff.2 hU)))
+  exact le_antisymm (hH.mono hU hT h.1) (hH.mono hT hU h.2)
 
 /-- With at least one party, a price is nonnegative at a tensor with a unit coordinate: the unit
 tensor `1` is a restriction of such a tensor, and `H 1 = 0`. -/

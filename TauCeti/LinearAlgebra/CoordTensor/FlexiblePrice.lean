@@ -118,7 +118,7 @@ theorem apply_one (S : Finset X) : F S 1 = 0 := by
   have hne : F S 1 ≠ ⊥ := (hF.eq_bot_iff S 1).not.2 coeff_one_ne_zero
   obtain ⟨r, hr⟩ := WithBot.ne_bot_iff_exists.mp hne
   have := hF.map_mul S 1 1
-  rw [one_mul_one, ← hr, ← WithBot.coe_add, WithBot.coe_inj] at this
+  rw [mul_one, ← hr, ← WithBot.coe_add, WithBot.coe_inj] at this
   rw [← hr, WithBot.coe_eq_zero]
   linarith
 

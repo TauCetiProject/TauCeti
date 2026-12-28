@@ -83,9 +83,9 @@ theorem apply_diagonal_one (hF : IsLocalPrice v W F) {S : Finset X} (hS : S.None
   rw [softMax_const (hF.width_nonneg S hS), zero_add]
   simp
 
-/-- **The scale.** On a nonempty finite set `S` of sites, a local price gives the label with one
-index of dimension `2` at every site, `Δ_S(2)`, the value `W S`. This is the value that forces the
-width function, and in the price of a finite set of sites it is the scale. -/
+/-- On a nonempty finite set `S` of sites, a local price gives the label with one index of dimension
+`2` at every site, `Δ_S(2)`, the value `W S`. So a local price determines its width function on
+nonempty sets. -/
 theorem apply_diagonal_one_two (hF : IsLocalPrice v W F) {S : Finset X} (hS : S.Nonempty) :
     F S (diagonal (fun _ => 2) (1 : Fin 2 → K)) = (W S : WithBot ℝ) := by
   rw [hF.apply_diagonal_one hS two_ne_zero, Nat.cast_ofNat, Real.logb_self_eq_one one_lt_two,

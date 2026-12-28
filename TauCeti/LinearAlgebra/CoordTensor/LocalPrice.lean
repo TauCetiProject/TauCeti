@@ -68,8 +68,8 @@ at every site of `S`, has entry size `0`, and so do its two terms, which form a 
 * `TauCeti.IsLocalPrice.apply_le_mul_logb_tensorRank`: for the trivial absolute value, a local price
   is at most `W S · log₂` of the tensor rank.
 * `TauCeti.IsLocalPrice.apply_eq_entrySize_of_width_eq_zero`,
-  `TauCeti.IsLocalPrice.apply_eq_zero_of_width_eq_zero`: at width zero a local price is the entry
-  size, so for the trivial absolute value it vanishes on nonzero tensors.
+  `TauCeti.IsLocalPrice.apply_eq_zero_of_trivial_of_width_eq_zero`: at width zero a local price is
+  the entry size, so for the trivial absolute value it vanishes on nonzero tensors.
 * `TauCeti.cutWidth_of_mem_of_notMem`, `TauCeti.cutWidth_of_forall`: the two values of the cut
   width.
 * `TauCeti.cutPrice_of_coeff_eq_zero`, `TauCeti.cutPrice_of_coeff_ne_zero`,
@@ -431,14 +431,13 @@ theorem IsLocalPrice.apply_eq_entrySize_of_width_eq_zero {v : AbsoluteValue K �
   by_cases hx : T.coeff x = 0
   · rw [(hF.eq_bot_iff S _).2 (by simp [hx])]
     exact bot_le
-  · rw [hF.apply_eq_of_coeff_eq_mul_prod S ⟨T.dim, Pi.single x (T.coeff x)⟩ hx
-      (fun s i => if i = x s then 1 else 0) (fun s i => by split_ifs <;> simp)
-      (fun y => by simp [Pi.single_apply, Finset.prod_boole, funext_iff]) (x₀ := x) (by simp)]
+  · rw [hF.apply_of_coeff_eq_ite S ⟨T.dim, Pi.single x (T.coeff x)⟩ hx x fun y => by
+      simp [Pi.single_apply, funext_iff]]
     exact logb_abv_coeff_le_entrySize hx
 
 /-- **Width zero for the trivial absolute value.** Where the width of a finite set `S` of sites is
 `0`, a local price for the trivial absolute value vanishes on the nonzero tensors on `S`. -/
-theorem IsLocalPrice.apply_eq_zero_of_width_eq_zero [DecidableEq K] {W : Finset X → ℝ}
+theorem IsLocalPrice.apply_eq_zero_of_trivial_of_width_eq_zero [DecidableEq K] {W : Finset X → ℝ}
     {F : (S : Finset X) → CoordTensor K S → WithBot ℝ}
     (hF : IsLocalPrice (AbsoluteValue.trivial : AbsoluteValue K ℝ) W F) {S : Finset X}
     (hW : W S = 0) {T : CoordTensor K S} (hT : T.coeff ≠ 0) : F S T = 0 :=
