@@ -19,8 +19,9 @@ the cohomologies of the reduced spaces at any two values of `U`, by means of a l
 
 Such a `Θ` exists when `G` is compact, `U` is contractible and consists of regular values, and `μ`
 is an invariant moment map which is proper over `U`
-(`TauCeti.SmoothTwoForm.IsMomentMap.exists_isLevelTrivialization_of_contractibleSpace`). The results
-below then apply to every pair of values of a contractible chamber `U`.
+(`TauCeti.SmoothTwoForm.IsMomentMap.exists_isLevelTrivialization_of_contractibleSpace`). The
+transport, its independence of `Θ` and the variation of the reduced classes, described below, then
+apply to every pair of values of a contractible chamber `U`.
 
 * **The transport.** Let the levels at `c₀` and `c₁` be the images of `G`-equivariant smooth
   embeddings `i₀ : P₀ → M` and `i₁ : P₁ → M`. The trivialization identifies `P` with `P₀` and with
@@ -30,8 +31,9 @@ below then apply to every pair of values of a contractible chamber `U`.
 * **Independence.** The transport does not depend on `Θ`: any two level trivializations over `U`,
   whatever their fibres, give the same one (`TauCeti.IsLevelTrivialization.transport_eq_transport`).
   Here the connectedness of `U` is used.
-* **Segments.** If the segment from `c₀` to `c₁` lies in `U` and consists of regular values, `T` is
-  the Gauss–Manin transport along it
+* **Segments.** Let `G` be compact and let `μ` be a `G`-invariant moment map which is proper on all
+  of `M`, not only over `U`, when read in the basis `b`. If the segment from `c₀` to `c₁` lies in
+  `U` and consists of regular values, `T` is the Gauss–Manin transport along it
   (`TauCeti.IsLevelTrivialization.transport_eq_gaussManinTransport`).
 * **Variation of the reduced classes.** Let `σ` be closed and invariant with moment map `μ`, let the
   coadjoint action be trivial, as for a torus, and let `A` be a connection form on `P₀`. Then
@@ -145,6 +147,19 @@ theorem transport_def (k : ℕ) :
         (hΘ.basicCohomologyEquiv hu₀ hi₀ hi₀G hi₀μ k).symm :=
   (rfl)
 
+/-- The transport is computed by any equivariant diffeomorphisms `e₀ : P ≃ P₀` and `e₁ : P ≃ P₁`
+with `i₀ (e₀ p) = Θ (p, u₀)` and `i₁ (e₁ p) = Θ (p, u₁)`: it is pullback along `e₁`, followed by the
+inverse of pullback along `e₀`. -/
+theorem transport_eq_equivOfDiffeomorph (e₀ : P ≃ₘ⟮I', I₀⟯ P₀)
+    (he₀ : ∀ (g : G) p, e₀ (g • p) = g • e₀ p) (hie₀ : ∀ p, i₀ (e₀ p) = Θ (p, u₀))
+    (e₁ : P ≃ₘ⟮I', I₁⟯ P₁) (he₁ : ∀ (g : G) p, e₁ (g • p) = g • e₁ p)
+    (hie₁ : ∀ p, i₁ (e₁ p) = Θ (p, u₁)) (k : ℕ) :
+    hΘ.transport hu₀ hu₁ hi₀ hi₁ hi₀G hi₁G hi₀μ hi₁μ k =
+      (basicCohomology.equivOfDiffeomorph (I := I) e₁ he₁ k).trans
+        (basicCohomology.equivOfDiffeomorph (I := I) e₀ he₀ k).symm := by
+  rw [transport_def, hΘ.basicCohomologyEquiv_eq hu₁ hi₁ hi₁G hi₁μ e₁ he₁ hie₁,
+    hΘ.basicCohomologyEquiv_eq hu₀ hi₀ hi₀G hi₀μ e₀ he₀ hie₀]
+
 /-- The transport from a level to itself is the identity. -/
 @[simp]
 theorem transport_self (k : ℕ) :
@@ -195,15 +210,13 @@ theorem transport_eq_transport [PreconnectedSpace U] [FiniteDimensional ℝ E₂
   -- On the level at `u₁`, the trivializations `Θ` and `Θ' ∘ (d × id)` induce the same map.
   have h₁ := hΘ.basicCohomology_equivOfDiffeomorph_eq (hΘ'.comp_diffeomorph d hd) hdΘ e₁ he₁ hie₁
     (d.trans e₁') (fun g p ↦ by simp [hd, he₁']) (fun p ↦ by simp [hie₁']) k
-  rw [transport_def, transport_def, hΘ.basicCohomologyEquiv_eq hu₁ hi₁ hi₁G hi₁μ e₁ he₁ hie₁,
-    hΘ.basicCohomologyEquiv_eq hu₀ hi₀ hi₀G hi₀μ (d.trans e₀) (fun g p ↦ by simp [hd, he₀])
-      (fun p ↦ by simp [hie₀, hdΘ]),
-    hΘ'.basicCohomologyEquiv_eq hu₁ hi₁ hi₁G hi₁μ e₁' he₁' hie₁',
-    hΘ'.basicCohomologyEquiv_eq hu₀ hi₀ hi₀G hi₀μ e₀ he₀ hie₀, h₁,
-    basicCohomology.equivOfDiffeomorph_trans d hd e₁' he₁',
-    basicCohomology.equivOfDiffeomorph_trans d hd e₀ he₀, LinearEquiv.trans_symm,
-    LinearEquiv.trans_assoc, ← LinearEquiv.trans_assoc (basicCohomology.equivOfDiffeomorph d hd k),
-    LinearEquiv.self_trans_symm, LinearEquiv.refl_trans]
+  rw [hΘ.transport_eq_equivOfDiffeomorph hu₀ hu₁ hi₀ hi₁ hi₀G hi₁G hi₀μ hi₁μ (d.trans e₀)
+      (fun g p ↦ by simp [hd, he₀]) (fun p ↦ by simp [hie₀, hdΘ]) e₁ he₁ hie₁,
+    hΘ'.transport_eq_equivOfDiffeomorph hu₀ hu₁ hi₀ hi₁ hi₀G hi₁G hi₀μ hi₁μ e₀ he₀ hie₀ e₁' he₁'
+      hie₁', h₁, basicCohomology.equivOfDiffeomorph_trans d hd e₁' he₁',
+    basicCohomology.equivOfDiffeomorph_trans d hd e₀ he₀]
+  exact LinearEquiv.ext fun x ↦ by
+    simp only [LinearEquiv.trans_symm, LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply]
 
 /-! ### Comparison with the Gauss–Manin transport along a segment -/
 
@@ -224,8 +237,8 @@ theorem transport_eq_gaussManinTransport [FiniteDimensional ℝ E] [CompactSpace
       h.gaussManinTransport hμG b hμp hreg hi₀ hi₁ hi₀G hi₁G hi₀μ hi₁μ k := by
   obtain ⟨e₀, he₀, hie₀⟩ := hΘ.exists_equivariant_diffeomorph hu₀ hi₀ hi₀G hi₀μ
   obtain ⟨e₁, he₁, hie₁⟩ := hΘ.exists_equivariant_diffeomorph hu₁ hi₁ hi₁G hi₁μ
-  rw [transport_def, hΘ.basicCohomologyEquiv_eq hu₁ hi₁ hi₁G hi₁μ e₁ he₁ hie₁,
-    hΘ.basicCohomologyEquiv_eq hu₀ hi₀ hi₀G hi₀μ e₀ he₀ hie₀,
+  rw [hΘ.transport_eq_equivOfDiffeomorph hu₀ hu₁ hi₀ hi₁ hi₀G hi₁G hi₀μ hi₁μ e₀ he₀ hie₀ e₁ he₁
+      hie₁,
     ← h.gaussManinTransport_trans_equivOfDiffeomorph hμG b hμp hΘ hreg hseg hi₀ hi₁ hi₀G hi₁G
       hi₀μ hi₁μ hu₀ hu₁ e₀ he₀ hie₀ e₁ he₁ hie₁,
     LinearEquiv.trans_assoc, LinearEquiv.self_trans_symm, LinearEquiv.trans_refl]
@@ -260,9 +273,8 @@ theorem transport_basicClass [PreconnectedSpace U] [FiniteDimensional ℝ E]
   obtain ⟨e₀, he₀, hie₀⟩ := hΘ.exists_equivariant_diffeomorph hu₀ hi₀ hi₀G hi₀μ
   obtain ⟨e₁, he₁, hie₁⟩ := hΘ.exists_equivariant_diffeomorph hu₁ hi₁ hi₁G hi₁μ
   have : T2Space P := (e₀.toHomeomorph.isEmbedding).t2Space
-  rw [transport_def, LinearEquiv.trans_apply, LinearEquiv.symm_apply_eq,
-    hΘ.basicCohomologyEquiv_eq hu₁ hi₁ hi₁G hi₁μ e₁ he₁ hie₁,
-    hΘ.basicCohomologyEquiv_eq hu₀ hi₀ hi₀G hi₀μ e₀ he₀ hie₀, map_add,
+  rw [hΘ.transport_eq_equivOfDiffeomorph hu₀ hu₁ hi₀ hi₁ hi₀G hi₁G hi₀μ hi₁μ e₀ he₀ hie₀ e₁ he₁
+      hie₁, LinearEquiv.trans_apply, LinearEquiv.symm_apply_eq, map_add,
     basicCohomology.equivOfDiffeomorph_apply, basicCohomology.equivOfDiffeomorph_apply,
     basicCohomology.equivOfDiffeomorph_apply, h.map_basicClass, h.map_basicClass,
     basicCohomology.map_curvaturePairing]
