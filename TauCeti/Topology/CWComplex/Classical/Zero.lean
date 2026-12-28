@@ -119,6 +119,15 @@ def zeroCellEquiv : cell C 0 ≃ ↑(skeletonLT C ((1 : ℕ) : ℕ∞)) :=
 lemma zeroCellEquiv_apply (i : cell C 0) :
     zeroCellEquiv C i = zeroCellCenter C i := (rfl)
 
+variable {C} in
+/-- The points of the zero-skeleton are the images of the zero-cells. -/
+lemma mem_skeletonLT_one_iff {x : X} : x ∈ skeletonLT C 1 ↔ ∃ i : cell C 0, map 0 i 0 = x := by
+  refine ⟨fun hx ↦ ?_, ?_⟩
+  · obtain ⟨i, hi⟩ := (zeroCellEquiv C).surjective ⟨x, by exact_mod_cast hx⟩
+    exact ⟨i, (coe_zeroCellCenter i).symm.trans (congrArg Subtype.val hi)⟩
+  · rintro ⟨i, rfl⟩
+    exact_mod_cast coe_zeroCellCenter i ▸ (zeroCellCenter C i).property
+
 /-- The zero-skeleton has the discrete topology: each of its cells consists of one point. -/
 instance zeroSkeletonDiscreteTopology :
     DiscreteTopology (↑(skeletonLT C ((1 : ℕ) : ℕ∞))) := by

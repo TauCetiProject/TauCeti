@@ -281,6 +281,13 @@ lemma colimit_ι_cwApproximationBasepoint (m : ℕ) :
     -- Both sides evaluate the composite of the stage inclusion and the colimit inclusion.
     rfl
 
+/-- **The base point of the CW approximation is a `0`-cell** of its CW structure. -/
+lemma cwApproximationBasepoint_mem_skeletonLT_one :
+    letI := (cwApproximationCWComplex X x).toCWComplex
+    cwApproximationBasepoint X x ∈
+      Topology.RelCWComplex.skeletonLT (Set.univ : Set (cwApproximation X x)) 1 :=
+  ((cwApproximationCWComplex X x).range_incl_app_eq_toCWComplex_skeletonLT 1).subset ⟨_, rfl⟩
+
 /-- The map `TauCeti.cwApproximationMap X x` sends the base point of the CW approximation to
 `x`. -/
 @[simp]

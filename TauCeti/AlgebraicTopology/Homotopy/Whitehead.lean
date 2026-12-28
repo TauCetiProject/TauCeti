@@ -10,6 +10,8 @@ public import TauCeti.AlgebraicTopology.Homotopy.Relative.Disk
 public import TauCeti.Topology.Homotopy.MappingCylinder
 public import TauCeti.Topology.CWComplex.Classical.CWType
 public import TauCeti.Topology.CWComplex.Classical.Cylinder
+import TauCeti.Topology.Homotopy.Extension.CWComplex
+import TauCeti.Topology.Homotopy.Homotopic.Rel
 
 /-!
 # Whitehead's theorem
@@ -20,10 +22,11 @@ CW type, using Mathlib's classical CW complexes as models, as
 `ContinuousMap.IsWeakHomotopyEquivalence.homotopyEquiv`, whose
 forward map is the given weak homotopy equivalence.
 
-The proof goes through the surjectivity half of Hatcher's Proposition 4.22, i.e. surjectivity of
-`[K, X] → [K, Y]`: if `f : X → Y` is a weak homotopy equivalence, then every map `g : K → Y` out of
-a space `K` of CW type lifts through `f` up to homotopy
-(`ContinuousMap.IsWeakHomotopyEquivalence.exists_comp_homotopic`).
+The proof goes through a relative lifting statement
+(`ContinuousMap.IsWeakHomotopyEquivalence.exists_extension_comp_homotopicRel`): if `f : X → Y` is a
+weak homotopy equivalence and `C` is a CW complex relative to `D`, then a map `g : C → Y` with a
+lift `h : D → X` of its restriction to `D` is homotopic relative to `D` to `f ∘ g'` for an extension
+`g' : C → X` of `h`.
 
 * In the mapping cylinder `M_f`, which contains `X` as the bottom face `incl f` and deformation
   retracts onto `Y`, the relative homotopy groups `π_{n+1}(M_f, X, x)` all vanish
@@ -31,21 +34,19 @@ a space `K` of CW type lifts through `f` up to homotopy
   inclusion `X ↪ M_f` composed with the retraction `M_f → Y` is `f`, so it induces bijections on
   all homotopy groups, and the exact sequence of the pair `(M_f, X)` does the rest
   (`TauCeti.RelHomotopyGroup.subsingleton_of_injective_of_surjective`).
-* The compression lemma (`TauCeti.exists_homotopicRel_range_subset_of_relHomotopyGroup`) then
-  deforms `K → Y ↪ M_f` into `X`, and retracting back to `Y` gives the lift.
-* For a space homotopy equivalent to a CW complex, compose with the inverse of the
-  equivalence, lift on the CW complex, and compose back. The inverse law gives the
-  required homotopy on the original space.
+* The homotopy extension property of `D` in `C` deforms `C → Y ↪ M_f` to a map which is `incl f ∘ h`
+  on `D`. The compression lemma (`TauCeti.exists_homotopicRel_range_subset_of_relHomotopyGroup`)
+  then deforms it into `X` relative to `D`, and retracting back to `Y` gives the lift.
 
-The same compression gives the injectivity half of Proposition 4.22: if `g₀, g₁ : K → X` become
-homotopic after composing with `f`, then they are homotopic
-(`ContinuousMap.IsWeakHomotopyEquivalence.homotopic_of_comp_homotopic`). In `M_f` the inclusion
-of the bottom face `X` is homotopic to `f` followed by the inclusion of `Y`, so a homotopy
-`f ∘ g₀ ≃ f ∘ g₁` gives a homotopy `K × I → M_f` which already maps the two ends `K × {0, 1}` into
-`X`. For a CW complex `K` the cylinder `K × I` is a CW complex relative to its two ends
-(`TauCeti.relCWComplexCylinder`), so the compression lemma deforms this homotopy into `X` relative
-to the ends. Together, the two halves say that composition with `f` is a bijection
-`[K, X] → [K, Y]` of homotopy classes
+Such lifts are unique up to homotopy relative to `D`
+(`ContinuousMap.IsWeakHomotopyEquivalence.homotopicRel_of_comp_homotopicRel`): for two maps
+`g₀, g₁ : C → X` that agree on `D`, a homotopy `f ∘ g₀ ≃ f ∘ g₁` relative to `D` is a map
+`C × I → Y` which lifts to `X` over `C × {0, 1} ∪ D × I`, and `C × I` is a CW complex relative to
+this subspace (`TauCeti.relCWComplexCylinder`), so the lifting statement applies again.
+
+For `D = ∅` the two statements say that composition with `f` is a bijection `[K, X] → [K, Y]` of
+homotopy classes for every CW complex `K` (Hatcher, Proposition 4.22), and hence for every space `K`
+of CW type, by composing with a homotopy equivalence and its inverse
 (`ContinuousMap.IsWeakHomotopyEquivalence.comp_homotopic_comp_iff` and
 `ContinuousMap.IsWeakHomotopyEquivalence.exists_comp_homotopic`).
 
@@ -69,6 +70,10 @@ the skeletal induction inside the compression lemma.
   vanishing, with surjectivity on path components, makes the map `n`-connected.
 * `ContinuousMap.IsWeakHomotopyEquivalence.subsingleton_relHomotopyGroup_mappingCylinder`: the
   relative homotopy groups of the mapping cylinder of a weak homotopy equivalence vanish.
+* `ContinuousMap.IsWeakHomotopyEquivalence.exists_extension_comp_homotopicRel` and
+  `ContinuousMap.IsWeakHomotopyEquivalence.homotopicRel_of_comp_homotopicRel`: relative lifting
+  through a weak homotopy equivalence, for a relative CW complex, and uniqueness of the lifts up to
+  relative homotopy. The variants with suffix `_subcomplex` are for a subcomplex of a CW complex.
 * `ContinuousMap.IsWeakHomotopyEquivalence.exists_comp_homotopic`: maps out of spaces of CW
   type lift through a weak homotopy equivalence up to homotopy.
 * `ContinuousMap.IsWeakHomotopyEquivalence.homotopic_of_comp_homotopic` and
@@ -161,22 +166,37 @@ namespace ContinuousMap.IsWeakHomotopyEquivalence
 
 variable {X : Type*} [TopologicalSpace X] {Y : Type*} [TopologicalSpace Y] {f : C(X, Y)}
 
-variable {X' : Type*} [TopologicalSpace X'] [T2Space X'] {C : Set X'} [CWComplex C]
+variable {X' : Type*} [TopologicalSpace X'] [T2Space X'] {C : Set X'}
 
-/-- **Maps out of a CW complex lift through a weak homotopy equivalence up to homotopy**
-(the surjectivity half of Hatcher, Proposition 4.22). If `f : X → Y` is a weak homotopy
-equivalence and `C` is a CW complex, then every map `g : C → Y` is homotopic to `f ∘ g'` for some
-`g' : C → X`. -/
-private theorem exists_comp_homotopic_cwComplex (hf : f.IsWeakHomotopyEquivalence) (g : C(C, Y)) :
-    ∃ g' : C(C, X), (f.comp g').Homotopic g := by
+/-- **Relative lifting through a weak homotopy equivalence.** Let `f : X → Y` be a weak homotopy
+equivalence and `C` a relative CW complex with base `D`. If `h : D → X` is a lift of the
+restriction of `g : C → Y` to `D`, that is `f ∘ h = g` on `D`, then `h` extends to a map
+`g' : C → X` with `f ∘ g'` homotopic to `g` relative to `D`. -/
+theorem exists_extension_comp_homotopicRel {D : Set X'} [RelCWComplex C D]
+    (hf : f.IsWeakHomotopyEquivalence) (g : C(C, Y)) (h : C({x : C | (x : X') ∈ D}, X))
+    (hh : ∀ a, f (h a) = g a) :
+    ∃ g' : C(C, X), (∀ a : {x : C | (x : X') ∈ D}, g' a = h a) ∧
+      (f.comp g').HomotopicRel g {x : C | (x : X') ∈ D} := by
   open TauCeti TauCeti.MappingCylinder in
-  -- Compress `mkBase f ∘ g : C → M_f` into the bottom face `range (incl f)`, to which every point
-  -- of the mapping cylinder is joined by a path.
+  -- Over `D`, slide `mkBase f ∘ g : C → M_f` down the cylinder to `incl f ∘ h`, and extend this
+  -- homotopy to a homotopy `G` over `C`.
+  have hD : IsClosed {x : C | (x : X') ∈ D} :=
+    (RelCWComplex.isClosedBase C).preimage continuous_subtypeVal
+  let H : (((mkBase f).comp g).restrict {x : C | (x : X') ∈ D}).Homotopy ((incl f).comp h) :=
+    { toFun p := mkCyl f (unitInterval.symm p.1, h p.2)
+      continuous_toFun := by fun_prop
+      map_zero_left a := by simp [hh]
+      map_one_left a := by simp }
+  obtain ⟨g₀, G, hG⟩ := (hasHomotopyExtensionProperty_base (C := C)).exists_homotopy_of_restrict
+    hD ((mkBase f).comp g) H
+  have hg₀ (a : {x : C | (x : X') ∈ D}) : g₀ a = incl f (h a) := by
+    rw [← G.apply_one, hG, H.apply_one, ContinuousMap.comp_apply]
+  -- Compress the end of `G` into the bottom face `range (incl f)`, relative to `D`.
   obtain ⟨g₁, hg₁, hrange⟩ := exists_homotopicRel_range_subset_of_relHomotopyGroup
-    (C := C) (D := ∅) (Y := TopCat.of (MappingCylinder f)) (B := range (incl f))
+    (C := C) (D := D) (Y := TopCat.of (MappingCylinder f)) (B := range (incl f))
     (fun _ ↦ exists_mem_range_incl_joined hf.exists_joined)
-    (fun _ _ b ↦ hf.subsingleton_relHomotopyGroup_mappingCylinder _ b) ((mkBase f).comp g)
-    (fun _ hx ↦ absurd hx (notMem_empty _))
+    (fun _ _ b ↦ hf.subsingleton_relHomotopyGroup_mappingCylinder _ b) g₀
+    (fun a ha ↦ ⟨h ⟨a, ha⟩, (hg₀ ⟨a, ha⟩).symm⟩)
   -- Read the compressed map in `X` through the homeomorphism `X ≃ₜ range (incl f)`.
   let ψ := inclHomeomorph f
   let g' : C(C, X) := ψ.symm.toContinuousMap.comp
@@ -185,50 +205,109 @@ private theorem exists_comp_homotopic_cwComplex (hf : f.IsWeakHomotopyEquivalenc
     ext c
     rw [ContinuousMap.comp_apply, ← inclHomeomorph_apply_coe]
     exact congrArg Subtype.val (ψ.apply_symm_apply ⟨g₁ c, hrange (mem_range_self c)⟩)
-  -- Then `f ∘ g' = proj ∘ incl ∘ g' = proj ∘ g₁ ≃ proj ∘ mkBase ∘ g = g`.
-  refine ⟨g', ?_⟩
-  have h := (ContinuousMap.Homotopic.refl (proj f)).comp hg₁.homotopic.symm
-  rwa [← comp_assoc, proj_comp_mkBase, id_comp, ← hg', ← comp_assoc, proj_comp_incl] at h
+  refine ⟨g', fun a ↦ (isClosedEmbedding_incl (f := f)).injective ?_, ?_⟩
+  · rw [← hg₀, ← ContinuousMap.comp_apply, hg']
+    exact (hg₁.some.fst_eq_snd a.property).symm
+  · -- `f ∘ g' = proj ∘ g₁ ≃ proj ∘ g₀ ≃ proj ∘ mkBase ∘ g = g`, where the projection of `G` is
+    -- stationary on `D`.
+    have hG' (t : I) (a : {x : C | (x : X') ∈ D}) : proj f (G (t, a)) = g a := by
+      rw [hG]
+      exact (proj_mkCyl _).trans (hh a)
+    have hg₀' : ((proj f).comp g₀).HomotopicRel g {x : C | (x : X') ∈ D} :=
+      ⟨{ toHomotopy := (((Homotopy.refl (proj f)).comp G).cast
+            (by rw [← comp_assoc, proj_comp_mkBase, id_comp]) rfl).symm
+         prop' t a ha := by
+          simp [hG' _ ⟨a, ha⟩, hg₀ ⟨a, ha⟩, hh] }⟩
+    have h₁ := hg₁.symm.comp_continuousMap (proj f)
+    rw [← hg', ← comp_assoc, proj_comp_incl] at h₁
+    exact h₁.trans hg₀'
 
-/-- Maps out of a CW complex that become homotopic after composition with a weak homotopy
-equivalence are homotopic (the injectivity half of Hatcher, Proposition 4.22, for a CW complex). -/
-private theorem homotopic_of_comp_homotopic_cwComplex (hf : f.IsWeakHomotopyEquivalence)
-    {g₀ g₁ : C(C, X)} (h : (f.comp g₀).Homotopic (f.comp g₁)) : g₀.Homotopic g₁ := by
-  open TauCeti TauCeti.MappingCylinder in
-  -- In `M_f`, `incl ∘ gᵢ ≃ mkBase ∘ f ∘ gᵢ` by the deformation onto the base.
-  have hM : ((incl f).comp g₀).Homotopic ((incl f).comp g₁) := by
-    have h₀ := (incl_homotopic_mkBase_comp (f := f)).comp (ContinuousMap.Homotopic.refl g₀)
-    have h₁ := (incl_homotopic_mkBase_comp (f := f)).comp (ContinuousMap.Homotopic.refl g₁)
-    rw [comp_assoc] at h₀ h₁
-    exact h₀.trans (((ContinuousMap.Homotopic.refl (mkBase f)).comp h).trans h₁.symm)
-  obtain ⟨F⟩ := hM
-  -- Read `F` on the cylinder `C × I`, a CW complex relative to its two ends `C × {0, 1}`, which
-  -- `F` maps into the bottom face; compress it into the bottom face relative to the ends.
-  let _ := relCWComplexCylinder C (∅ : Set X')
-  let Φ : C(↥(C ×ˢ (univ : Set I)), TopCat.of (MappingCylinder f)) :=
-    ⟨fun p ↦ F (p.val.2, ⟨p.val.1, p.property.1⟩), by fun_prop⟩
-  have hΦ : MapsTo Φ {p | (p : X' × I) ∈ C ×ˢ {0, 1} ∪ ∅ ×ˢ univ} (range (incl f)) := by
-    rintro ⟨⟨x, t⟩, hx, -⟩ (⟨-, (rfl | rfl)⟩ | ⟨⟨⟩, -⟩)
-    · exact ⟨g₀ ⟨x, hx⟩, (F.apply_zero _).symm⟩
-    · exact ⟨g₁ ⟨x, hx⟩, (F.apply_one _).symm⟩
-  obtain ⟨Φ', ⟨H⟩, hrange⟩ := exists_homotopicRel_range_subset_of_relHomotopyGroup
-    (C := C ×ˢ (univ : Set I)) (D := C ×ˢ {0, 1} ∪ ∅ ×ˢ univ)
-    (Y := TopCat.of (MappingCylinder f)) (B := range (incl f)) (fun h ↦ isEmptyElim h.some)
-    (fun _ _ b ↦ hf.subsingleton_relHomotopyGroup_mappingCylinder _ b) Φ hΦ
-  -- The compressed homotopy agrees with `F` on the ends; read it in `X` through
-  -- `X ≃ₜ range (incl f)`.
-  let ψ := inclHomeomorph f
-  let κ : C(I × C, ↥(C ×ˢ (univ : Set I))) :=
-    ⟨fun q ↦ ⟨(q.2, q.1), q.2.property, mem_univ _⟩, by fun_prop⟩
-  have hend (c : C) (t : I) (ht : t ∈ ({0, 1} : Set I)) : Φ' (κ (t, c)) = F (t, c) :=
-    (H.fst_eq_snd (Or.inl ⟨c.property, ht⟩)).symm
-  refine ⟨⟨ψ.symm.toContinuousMap.comp
-    ((⟨fun p ↦ ⟨Φ' p, hrange (mem_range_self p)⟩, Φ'.continuous.subtype_mk _⟩ :
-      C(↥(C ×ˢ (univ : Set I)), range (incl f))).comp κ), fun c ↦ ?_, fun c ↦ ?_⟩⟩
-  · refine ψ.symm_apply_eq.2 (Subtype.ext ?_)
-    exact (hend c 0 (Or.inl rfl)).trans ((F.apply_zero c).trans (inclHomeomorph_apply_coe _).symm)
-  · refine ψ.symm_apply_eq.2 (Subtype.ext ?_)
-    exact (hend c 1 (Or.inr rfl)).trans ((F.apply_one c).trans (inclHomeomorph_apply_coe _).symm)
+/-- **Relative lifts through a weak homotopy equivalence are unique up to homotopy.** Let
+`f : X → Y` be a weak homotopy equivalence and `C` a relative CW complex with base `D`. Two maps
+`g₀, g₁ : C → X` which agree on `D` are homotopic relative to `D` as soon as `f ∘ g₀` and `f ∘ g₁`
+are. -/
+theorem homotopicRel_of_comp_homotopicRel {D : Set X'} [RelCWComplex C D]
+    (hf : f.IsWeakHomotopyEquivalence) {g₀ g₁ : C(C, X)}
+    (hg : ∀ x : C, (x : X') ∈ D → g₀ x = g₁ x)
+    (h : (f.comp g₀).HomotopicRel (f.comp g₁) {x : C | (x : X') ∈ D}) :
+    g₀.HomotopicRel g₁ {x : C | (x : X') ∈ D} := by
+  classical
+  obtain ⟨F⟩ := h
+  -- Read `F` on the cylinder `C × I`, a CW complex relative to `C × {0, 1} ∪ D × I`. There `F`
+  -- lifts to the map `L` which is `g₁` on `C × {1}` and `g₀` on `C × {0} ∪ D × I`.
+  let _ := TauCeti.relCWComplexCylinder C D
+  let B : Set ↥(C ×ˢ (univ : Set I)) := {p | (p : X' × I) ∈ C ×ˢ {0, 1} ∪ D ×ˢ univ}
+  let π : C(↥(C ×ˢ (univ : Set I)), C) := ⟨fun p ↦ ⟨p.val.1, p.property.1⟩, by fun_prop⟩
+  let Φ : C(↥(C ×ˢ (univ : Set I)), Y) := ⟨fun p ↦ F (p.val.2, π p), by fun_prop⟩
+  let l : B → X := fun p ↦ if p.val.val.2 = 1 then g₁ (π p) else g₀ (π p)
+  have hl₀ {p : B} (hp : p.val.val.2 = 0 ∨ p.val.val.1 ∈ D) : l p = g₀ (π p) := by
+    rcases hp with hp | hp
+    · simp [l, hp]
+    · simp only [l, hg (π p) hp, ite_self]
+  have hl₁ {p : B} (hp : p.val.val.2 = 1) : l p = g₁ (π p) := ite_eq_left hp
+  have hB (p : B) : (p.val.val.2 = 0 ∨ p.val.val.1 ∈ D) ∨ p.val.val.2 = 1 := by
+    have := p.property
+    simp only [B, mem_ofPred_eq, mem_union, mem_prod, mem_insert_iff, mem_singleton_iff] at this
+    tauto
+  have hl : Continuous l := continuousOn_univ.1 <| .mono (.union_of_isClosed
+    ((g₀.comp π).continuous.comp continuous_subtypeVal |>.continuousOn.congr fun p hp ↦ hl₀ hp)
+    ((g₁.comp π).continuous.comp continuous_subtypeVal |>.continuousOn.congr fun p hp ↦ hl₁ hp)
+    ((isClosed_singleton.preimage (by fun_prop)).union
+      ((RelCWComplex.isClosedBase C).preimage (by fun_prop)))
+    (isClosed_singleton.preimage (by fun_prop))) fun p _ ↦ hB p
+  obtain ⟨G, hG, -⟩ := hf.exists_extension_comp_homotopicRel Φ ⟨l, hl⟩ fun p ↦ by
+    rcases hB p with hp | hp
+    · refine (congrArg f (hl₀ hp)).trans ?_
+      rcases hp with hp | hp
+      · simp [Φ, hp]
+      · exact (F.eq_fst _ hp).symm
+    · refine (congrArg f (hl₁ hp)).trans ?_
+      simp [Φ, hp]
+  -- The extension of `L` to `C × I` is the homotopy.
+  refine ⟨{ toFun q := G ⟨(q.2, q.1), q.2.property, mem_univ _⟩
+            continuous_toFun := by fun_prop
+            map_zero_left c := ?_
+            map_one_left c := ?_
+            prop' t c hc := ?_ }⟩
+  · exact (hG ⟨⟨(c, 0), c.property, mem_univ _⟩, .inl ⟨c.property, .inl rfl⟩⟩).trans
+      (hl₀ (.inl rfl))
+  · exact (hG ⟨⟨(c, 1), c.property, mem_univ _⟩, .inl ⟨c.property, .inr rfl⟩⟩).trans (hl₁ rfl)
+  · exact (hG ⟨⟨(c, t), c.property, mem_univ _⟩, .inr ⟨hc, mem_univ _⟩⟩).trans (hl₀ (.inr hc))
+
+section Subcomplex
+
+variable {W : Type*} [TopologicalSpace W] [T2Space W] [CWComplex (univ : Set W)]
+  (E : Subcomplex (univ : Set W))
+
+/-- **Lifting through a weak homotopy equivalence relative to a subcomplex.** Let `f : X → Y` be a
+weak homotopy equivalence and `E` a subcomplex of a CW complex `W`. If `h : E → X` is a lift of the
+restriction of `g : W → Y` to `E`, then `h` extends to a map `g' : W → X` with `f ∘ g'` homotopic
+to `g` relative to `E`. -/
+theorem exists_extension_comp_homotopicRel_subcomplex (hf : f.IsWeakHomotopyEquivalence)
+    (g : C(W, Y)) (h : C((E : Set W), X)) (hh : ∀ a, f (h a) = g a) :
+    ∃ g' : C(W, X), (∀ a : (E : Set W), g' a = h a) ∧ (f.comp g').HomotopicRel g E := by
+  let e := Homeomorph.Set.univ W
+  let _ := E.relCWComplex
+  obtain ⟨g', hg', H⟩ := hf.exists_extension_comp_homotopicRel (D := (E : Set W))
+    (g.comp e.toContinuousMap) ⟨fun a ↦ h ⟨a.val, a.property⟩, by fun_prop⟩
+    fun a ↦ hh ⟨a.val, a.property⟩
+  exact ⟨g'.comp e.symm.toContinuousMap, fun a ↦ hg' ⟨⟨a, mem_univ _⟩, a.property⟩,
+    (HomotopicRel.precomp H e.symm.toContinuousMap).mono fun _ hx ↦ hx⟩
+
+/-- **Lifts relative to a subcomplex are unique up to homotopy.** Let `f : X → Y` be a weak homotopy
+equivalence and `E` a subcomplex of a CW complex `W`. Two maps `g₀, g₁ : W → X` which agree on `E`
+are homotopic relative to `E` as soon as `f ∘ g₀` and `f ∘ g₁` are. -/
+theorem homotopicRel_of_comp_homotopicRel_subcomplex (hf : f.IsWeakHomotopyEquivalence)
+    {g₀ g₁ : C(W, X)} (hg : EqOn g₀ g₁ E) (h : (f.comp g₀).HomotopicRel (f.comp g₁) E) :
+    g₀.HomotopicRel g₁ E := by
+  let e := Homeomorph.Set.univ W
+  let _ := E.relCWComplex
+  have H := hf.homotopicRel_of_comp_homotopicRel (D := (E : Set W))
+    (g₀ := g₀.comp e.toContinuousMap) (g₁ := g₁.comp e.toContinuousMap) (fun x hx ↦ hg hx)
+    (HomotopicRel.precomp h e.toContinuousMap)
+  exact (HomotopicRel.precomp H e.symm.toContinuousMap).mono fun _ hx ↦ hx
+
+end Subcomplex
 
 variable {K : Type*} [TopologicalSpace K] [hK : TauCeti.CWType K]
 
@@ -237,9 +316,12 @@ variable {K : Type*} [TopologicalSpace K] [hK : TauCeti.CWType K]
 theorem exists_comp_homotopic (hf : f.IsWeakHomotopyEquivalence) (g : C(K, Y)) :
     ∃ g' : C(K, X), (f.comp g').Homotopic g := by
   obtain ⟨Z, _, _, C, _, ⟨e⟩⟩ := hK.exists_homotopyEquiv
-  obtain ⟨g', hg'⟩ := hf.exists_comp_homotopic_cwComplex (g.comp e.invFun)
+  obtain ⟨g', -, hg'⟩ := hf.exists_extension_comp_homotopicRel (D := ∅)
+    (g.comp e.invFun)
+    ⟨fun a ↦ a.property.elim, continuous_iff_continuousAt.2 fun a ↦ a.property.elim⟩
+    fun a ↦ a.property.elim
   refine ⟨g'.comp e.toFun, ?_⟩
-  have h := hg'.comp (ContinuousMap.Homotopic.refl e.toFun)
+  have h := hg'.homotopic.comp (ContinuousMap.Homotopic.refl e.toFun)
   rw [ContinuousMap.comp_assoc, ContinuousMap.comp_assoc] at h
   exact h.trans (by simpa only [ContinuousMap.comp_id] using
     (ContinuousMap.Homotopic.refl g).comp e.left_inv)
@@ -253,7 +335,8 @@ theorem homotopic_of_comp_homotopic (hf : f.IsWeakHomotopyEquivalence) {g₀ g�
   -- Transport to the CW complex `C` along `e : K ≃ₕ C`, and back.
   have he := h.comp (ContinuousMap.Homotopic.refl e.invFun)
   rw [comp_assoc, comp_assoc] at he
-  have hC := hf.homotopic_of_comp_homotopic_cwComplex he
+  have hC := (hf.homotopicRel_of_comp_homotopicRel (D := ∅) (fun _ hx ↦ hx.elim)
+    (by simpa using he)).homotopic
   have h₀ := (ContinuousMap.Homotopic.refl g₀).comp e.left_inv
   have h₁ := (ContinuousMap.Homotopic.refl g₁).comp e.left_inv
   rw [comp_id, ← comp_assoc] at h₀ h₁

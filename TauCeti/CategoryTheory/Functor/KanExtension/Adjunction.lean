@@ -14,7 +14,7 @@ import Mathlib.CategoryTheory.Adjunction.Whiskering
 import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
 
 /-!
-# Left Kan extensions along adjoints and along fully faithful functors
+# Kan extensions along adjoints and along fully faithful functors
 
 For `G : C ⥤ D` fully faithful, if pointwise left Kan extensions along `G.op` exist, the unit
 of `G.op.lan ⊣ (whiskeringLeft _ _ _).obj G.op` is an isomorphism. Consequently, evaluating the
@@ -28,7 +28,8 @@ initial.
 
 Along a left adjoint `L ⊣ R`, every functor has a left Kan extension, given by precomposition
 with `R`, since precomposition with `R` is left adjoint to precomposition with `L`. In particular
-the left Kan extension along `L` preserves finite limits.
+the left Kan extension along `L` preserves finite limits. Dually, along the right adjoint `R`, every
+functor has a right Kan extension, given by precomposition with `L`.
 
 ## Main declarations
 
@@ -45,6 +46,8 @@ the left Kan extension along `L` preserves finite limits.
   exist and preserve finite limits, with the instances
   `CategoryTheory.Functor.hasLeftKanExtension_of_isLeftAdjoint` and
   `CategoryTheory.Functor.preservesFiniteLimits_lan_of_isLeftAdjoint`.
+* `CategoryTheory.Adjunction.isRightKanExtension`: precomposition with the left adjoint is the right
+  Kan extension along a right adjoint.
 -/
 
 public section
@@ -138,6 +141,17 @@ namespace Adjunction
 `R ⋙ F`: precomposition with `R` is left adjoint to precomposition with `L`. -/
 lemma hasLeftKanExtension (adj : L ⊣ R) (F : C ⥤ H) : L.HasLeftKanExtension F :=
   (mkInitialOfLeftAdjoint _ (adj.whiskerLeft H) F).hasInitial
+
+/-- **Right Kan extension along a right adjoint is precomposition with the left adjoint.** For an
+adjunction `L ⊣ R` and a functor `F` out of the source of `R`, the functor `L ⋙ F`, with the
+natural transformation `R ⋙ L ⋙ F ⟶ F` given by the counit, is the right Kan extension of `F`
+along `R`. -/
+lemma isRightKanExtension (adj : L ⊣ R) (F : D ⥤ H) :
+    (L ⋙ F).IsRightKanExtension
+      ((Functor.associator R L F).inv ≫ Functor.whiskerRight adj.counit F ≫
+        F.leftUnitor.hom) :=
+  ⟨⟨(mkTerminalOfRightAdjoint _ (adj.whiskerLeft H) F).ofIso <|
+    CostructuredArrow.isoMk (Iso.refl _) (by ext; simp)⟩⟩
 
 /-- Left Kan extension along a left adjoint `L ⊣ R` preserves finite limits, since it is
 precomposition with `R`. -/

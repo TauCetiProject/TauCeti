@@ -255,6 +255,22 @@ theorem cellFrontier_sigmaUniv (n : ℕ) (i : ι) (j : cell (univ : Set (X i)) n
     cellFrontier n ((sigmaUnivCellEquiv n).symm ⟨i, j⟩) = Sigma.mk i '' cellFrontier n j :=
   cellFrontier_sigma (fun i ↦ (univ : Set (X i))) n i j
 
+/-- The skeleta of a disjoint union are the disjoint unions of the skeleta: a point of a summand
+lies in the skeleton of the disjoint union below dimension `n` exactly when it lies in that of the
+summand. -/
+@[simp]
+theorem mk_mem_skeletonLT_sigmaUniv [∀ i, T2Space (X i)] {n : ℕ∞} {i : ι} {x : X i} :
+    (⟨i, x⟩ : Σ i, X i) ∈ skeletonLT (univ : Set (Σ i, X i)) n ↔
+      x ∈ skeletonLT (univ : Set (X i)) n := by
+  simp only [CWComplex.mem_skeletonLT_iff]
+  refine exists_congr fun m ↦ exists_congr fun _ ↦ ⟨fun ⟨j, hj⟩ ↦ ?_, fun ⟨j, hj⟩ ↦
+    ⟨(sigmaUnivCellEquiv m).symm ⟨i, j⟩, openCell_sigmaUniv m i j ▸ mem_image_of_mem _ hj⟩⟩
+  obtain ⟨⟨i', j⟩, rfl⟩ := (sigmaUnivCellEquiv m).symm.surjective j
+  rw [openCell_sigmaUniv] at hj
+  obtain ⟨y, hy, hxy⟩ := hj
+  obtain ⟨rfl, rfl⟩ := Sigma.mk.inj_iff.1 hxy
+  exact ⟨j, hy⟩
+
 end
 
 end Topology.CWComplex
