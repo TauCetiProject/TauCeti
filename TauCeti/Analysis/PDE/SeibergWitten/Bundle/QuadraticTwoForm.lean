@@ -85,7 +85,9 @@ smoothness of `C_x` and `q_x` along smooth sections is in
 * `TauCeti.SpinCStructure.norm_quadraticTwoForm_sq`: `‖q_x(ψ)‖² = ‖ψ‖⁴ / 8`.
 * `TauCeti.SpinCStructure.inner_quadraticTwoForm_eq_re_inner`: `⟪q_x(ψ), α⟫ = Re⟪ψ, C_x(α) ψ⟫ / 4`.
 * `TauCeti.SpinCStructure.cliffordRestriction_ιMulti_apply_of_inner_eq_zero`:
-  `C_x(a ∧ b) ψ = i c(a) c(b) ψ` for `⟪a, b⟫ = 0`.
+  `C_x(a ∧ b) ψ = i c(a) c(b) ψ` for `⟪a, b⟫ = 0`, and
+  `TauCeti.SpinCStructure.cliffordRestriction_ιMulti_apply`:
+  `C_x(a ∧ b) ψ = i (c(a) c(b) ψ + ⟪a, b⟫ ψ)` in general.
 * `TauCeti.SpinCStructure.sum_sum_inner_smul_cliffordMul_cliffordMul`:
   `i ∑ⱼ ∑ₖ ⟪α, eⱼ ∧ eₖ⟫ c(eⱼ) c(eₖ) ψ = 2 C_x(α) ψ` for an orthonormal basis `eᵢ` of `E x`.
 * `TauCeti.SpinCStructure.norm_cliffordRestriction_apply_le`: `‖C_x(α) ψ‖ ≤ √2 ‖α‖ ‖ψ‖`, and
@@ -506,6 +508,38 @@ theorem cliffordRestriction_ιMulti_apply_of_inner_eq_zero (s : SpinCStructure F
     LinearIsometryEquiv.coe_toLinearEquiv,
     SeibergWitten.coe_cliffordRestriction_ιMulti_apply_of_inner_eq_zero o ρ hQ h']
   simp [map_mul]
+
+/-- The scalar algebra of `cliffordRestriction_ιMulti_apply`. -/
+private theorem smul_neg_sq_smul_add_add {M : Type*} [AddCommGroup M] [Module ℂ M] (t n : ℝ)
+    (B ψ : M) : (t : ℂ) • ((-n ^ 2 : ℝ) : ℂ) • ψ + B + ((t * n ^ 2 : ℝ) : ℂ) • ψ = B := by
+  push_cast
+  module
+
+/-- **The Clifford map on a wedge**: `C_x(u ∧ w) ψ = i (c(u) c(w) ψ + ⟪u, w⟫ ψ)`. -/
+theorem cliffordRestriction_ιMulti_apply (s : SpinCStructure F E 4) {x : X} (u w : E x)
+    (ψ : s.halfSpinorBundle o hQ b ρ hρ 1 x) :
+    s.cliffordRestriction o hQ b ρ hρ x (exteriorPower.ιMulti ℝ 2 ![u, w]) ψ =
+      Complex.I • (s.cliffordMul o hQ b ρ hρ (ε := (-1 : ℂ)) (neg_neg (1 : ℂ)).symm x u
+        (s.cliffordMul o hQ b ρ hρ (ε := (1 : ℂ)) rfl x w ψ) + ((⟪u, w⟫_ℝ : ℝ) : ℂ) • ψ) := by
+  -- Only the component of `w` orthogonal to `u` contributes to `u ∧ w`.
+  obtain ⟨y, hy, w, hw, rfl⟩ := (ℝ ∙ u).exists_add_mem_mem_orthogonal w
+  obtain ⟨t, rfl⟩ := Submodule.mem_span_singleton.1 hy
+  have h := Submodule.mem_orthogonal_singleton_iff_inner_right.1 hw
+  have hι : exteriorPower.ιMulti ℝ 2 ![u, t • u + w] = exteriorPower.ιMulti ℝ 2 ![u, w] := by
+    rw [exteriorPower.ιMulti_two_add_right, exteriorPower.ιMulti_two_smul_right,
+      exteriorPower.ιMulti_two_self, smul_zero, zero_add]
+  have hc : s.cliffordMul o hQ b ρ hρ (ε := (-1 : ℂ)) (neg_neg (1 : ℂ)).symm x u
+        (s.cliffordMul o hQ b ρ hρ (ε := (1 : ℂ)) rfl x (t • u + w) ψ) =
+      (t : ℂ) • ((-‖u‖ ^ 2 : ℝ) : ℂ) • ψ +
+        s.cliffordMul o hQ b ρ hρ (ε := (-1 : ℂ)) (neg_neg (1 : ℂ)).symm x u
+          (s.cliffordMul o hQ b ρ hρ (ε := (1 : ℂ)) rfl x w ψ) := by
+    rw [map_add, LinearMap.add_apply, map_add, _root_.map_smul, LinearMap.smul_apply,
+      LinearMap.map_smul_of_tower, cliffordMul_cliffordMul]
+    exact congrArg (· + _) (Complex.coe_smul t _).symm
+  have hg : ⟪u, t • u + w⟫_ℝ = t * ‖u‖ ^ 2 := by
+    rw [inner_add_right, h, add_zero, real_inner_smul_right, real_inner_self_eq_norm_sq]
+  rw [hι, cliffordRestriction_ιMulti_apply_of_inner_eq_zero s h, hg, hc]
+  exact congrArg (Complex.I • ·) (smul_neg_sq_smul_add_add t ‖u‖ _ ψ).symm
 
 /-- **The Clifford map as a contraction**: for an orthonormal basis `eᵢ` of `E x`,
 `i ∑ⱼ ∑ₖ ⟪α, eⱼ ∧ eₖ⟫ c(eⱼ) c(eₖ) ψ = 2 C_x(α) ψ`. This is how the curvature term of a Weitzenböck

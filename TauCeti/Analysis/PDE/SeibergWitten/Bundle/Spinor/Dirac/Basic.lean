@@ -88,6 +88,8 @@ The chiral pieces have the first-order calculus of the Dirac operator of a Cliff
 * `TauCeti.SpinCStructure.contMDiff_halfSpinorDiracOperator`: `D_A` preserves smooth sections.
 * `TauCeti.SpinCStructure.halfSpinorDiracOperator_smul`: the Leibniz rule, and
   `TauCeti.SpinCStructure.halfSpinorDiracOperator_const_smul`: `D_A (a ψ) = a D_A ψ` for real `a`.
+* `TauCeti.SpinCStructure.halfSpinorDiracOperator_complex_smul`: `D_A (c ψ) = c D_A ψ` for complex
+  constants `c`.
 * `TauCeti.SpinCStructure.halfSpinorDiracOperator_add_mpullback_proj_mapCoeff`:
   `D_(A + i θ) = D_A + (i / 2) c(θ♯)`.
 * `TauCeti.SpinCStructure.halfSpinorDiracOperator_add_mpullback_proj_circleLogDeriv_smul`:
@@ -254,6 +256,23 @@ theorem halfSpinorDiracOperator_const_smul (hε : ε' = -ε)
       a • s.halfSpinorDiracOperator o hQ b ρ hρ hs A' cov hε hcov ψ x := by
   rw [halfSpinorDiracOperator_def, halfSpinorDiracOperator_def,
     CovariantDerivative.diracOperator_const_smul _ _ a hψ]
+
+/-- **The chiral Dirac operator is complex linear**: it commutes with multiplication of a section,
+differentiable at `x`, by a complex constant. -/
+theorem halfSpinorDiracOperator_complex_smul (hε : ε' = -ε)
+    (hcov : CovariantDerivative.IsMetricCompatible (V := fun x : B ↦ TangentSpace IB x) cov)
+    {ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ ε y} {x : B} (c : ℂ)
+    (hψ : MDifferentiableAt IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ ε))
+      (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ ε) y (ψ y)) x) :
+    s.halfSpinorDiracOperator o hQ b ρ hρ hs A' cov hε hcov (fun y ↦ c • ψ y) x =
+      c • s.halfSpinorDiracOperator o hQ b ρ hρ hs A' cov hε hcov ψ x := by
+  have : FiniteDimensional ℝ (TangentSpace IB x) :=
+    VectorBundle.finiteDimensional ℝ EB (TangentSpace IB) x
+  let e := stdOrthonormalBasis ℝ (TangentSpace IB x)
+  rw [s.halfSpinorDiracOperator_eq_sum hs A' cov hε hcov _ x e,
+    s.halfSpinorDiracOperator_eq_sum hs A' cov hε hcov _ x e, Finset.smul_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [AssociatedBundle.covariantDerivative_const_smul (𝕜 := ℂ) _ hψ c, _root_.map_smul]
 
 /-- **Changing the determinant connection by an imaginary one-form.** For a real one-form `θ` on
 `B`, translate the circle connection `A'` by the pullback of the `u(1)`-valued one-form
