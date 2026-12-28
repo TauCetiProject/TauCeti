@@ -12,7 +12,7 @@ import Mathlib.Algebra.Group.Pointwise.Set.Basic
 import Mathlib.Algebra.Order.Field.Basic
 import Mathlib.Data.Set.Card
 import TauCeti.GroupTheory.Index.GeneratingPow
-import TauCeti.Topology.Algebra.Group.SmallElements
+import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
 import TauCeti.Topology.MetricSpace.IsometricSMul
 
 /-!

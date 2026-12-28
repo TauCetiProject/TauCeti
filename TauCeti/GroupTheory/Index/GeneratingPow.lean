@@ -58,13 +58,8 @@ theorem image_mk_pow_eq_univ_of_ncard_le (hF : closure F = ⊤) (h1 : 1 ∈ F)
   set C : ℕ → Set (G ⧸ H) := fun j ↦ (↑) '' (F ^ j) with hC
   have hmono {i j : ℕ} (hij : i ≤ j) : C i ⊆ C j := image_mono (pow_subset_pow_right h1 hij)
   have hsucc (j : ℕ) : C (j + 1) = F • C j := by
-    ext x
-    simp only [hC, pow_succ', mem_image, mem_smul, mem_mul]
-    constructor
-    · rintro ⟨_, ⟨f, hf, p, hp, rfl⟩, rfl⟩
-      exact ⟨f, hf, _, ⟨p, hp, rfl⟩, rfl⟩
-    · rintro ⟨f, hf, _, ⟨p, hp, rfl⟩, rfl⟩
-      exact ⟨f * p, ⟨f, hf, p, hp, rfl⟩, rfl⟩
+    simp only [hC, pow_succ', ← image2_mul, ← image2_smul]
+    exact image_image2_distrib_right fun f g ↦ (MulAction.Quotient.smul_mk H f g).symm
   have hone : ((1 : G) : G ⧸ H) ∈ C 0 := ⟨1, by simp, rfl⟩
   -- Some step of the chain `C 0 ⊆ C 1 ⊆ ⋯ ⊆ C n` is an equality.
   obtain ⟨j, hj, hstep⟩ : ∃ j ≤ n, C j = C (j + 1) := by

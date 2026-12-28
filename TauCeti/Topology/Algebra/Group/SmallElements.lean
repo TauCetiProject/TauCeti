@@ -30,8 +30,7 @@ The same contraction of iterated commutators proves **Zassenhaus's theorem**
 group `G` with such a representation `ρ` inducing its topology has a *Zassenhaus neighbourhood*
 `U` of `1`: for every discrete subgroup `Δ` of `G`, the elements of `Δ` in `U` generate a
 nilpotent group (`MonoidHom.exists_mem_nhds_one_isNilpotent_closure`). This is the first step of
-the Margulis lemma. Conjugates of Zassenhaus neighbourhoods have the same property
-(`Subgroup.isNilpotent_closure_inter_image_conj`).
+the Margulis lemma.
 
 ## References
 
@@ -176,33 +175,3 @@ theorem exists_mem_nhds_one_isNilpotent_closure [TopologicalSpace G] (hρ : IsIn
   exact (Group.isNilpotent_congr (Subgroup.subgroupOfEquivOfLe hle)).1 inferInstance
 
 end MonoidHom
-
-namespace Subgroup
-
-variable {G : Type*} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
-
-/-- The property of a Zassenhaus neighbourhood passes to its conjugates: if the elements of
-every discrete subgroup lying in `U` generate a nilpotent group, so do those lying in `h U h⁻¹`. -/
-theorem isNilpotent_closure_inter_image_conj {U : Set G}
-    (hZ : ∀ Δ : Subgroup G, DiscreteTopology Δ →
-      Group.IsNilpotent (Subgroup.closure ((Δ : Set G) ∩ U)))
-    (h : G) (Δ : Subgroup G) [DiscreteTopology Δ] :
-    Group.IsNilpotent (Subgroup.closure ((Δ : Set G) ∩ MulAut.conj h '' U)) := by
-  set c := MulAut.conj h
-  -- The conjugate `h⁻¹ Δ h` is discrete, and conjugation by `h` maps its part in `U` onto the
-  -- part of `Δ` in `h U h⁻¹`.
-  set Δ' := Δ.comap c.toMonoidHom
-  have hc : Continuous c := by
-    rw [show ⇑c = fun g ↦ h * g * h⁻¹ from funext (MulAut.conj_apply h)]
-    exact (continuous_mul_const h⁻¹).comp (continuous_const_mul h)
-  have hΔ' : DiscreteTopology Δ' :=
-    DiscreteTopology.preimage_of_continuous_injective (Δ : Set G) hc c.injective
-  have := hZ Δ' hΔ'
-  have e : Subgroup.closure ((Δ : Set G) ∩ c '' U) =
-      (Subgroup.closure ((Δ' : Set G) ∩ U)).map c.toMonoidHom := by
-    rw [MonoidHom.map_closure, Subgroup.coe_comap]
-    exact congrArg Subgroup.closure (image_preimage_inter _ _ _).symm
-  rw [e]
-  exact Group.nilpotent_of_surjective _ (c.toMonoidHom.subgroupMap_surjective _)
-
-end Subgroup
