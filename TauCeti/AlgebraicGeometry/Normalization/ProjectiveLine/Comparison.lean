@@ -195,6 +195,11 @@ theorem isPullback_ιInfinity_toProjectiveLine :
 private abbrev evalAdjoin : R[X] →ₐ[R] adjoin R {(u : B)} :=
   Polynomial.aeval ⟨u, self_mem_adjoin_singleton R (u : B)⟩
 
+private lemma isIntegral_evalAdjoin : (evalAdjoin R u).toRingHom.IsIntegral := by
+  refine RingHom.isIntegral_of_surjective _ ((AlgHom.range_eq_top _).mp ?_)
+  rw [evalAdjoin, ← Algebra.adjoin_singleton_eq_range_aeval]
+  exact Algebra.adjoin_singleton_subtype_mk_eq_top (u : B)
+
 private lemma evalAdjoin_comp_algebraMap :
     (algebraMap (adjoin R {(u : B)}) (finiteChart R u)).comp (evalAdjoin R u).toRingHom =
       Polynomial.eval₂RingHom (algebraMap R _) (u.integralClosureAdjoinGen R) := by
@@ -210,11 +215,7 @@ private lemma evalAdjoin_comp_algebraMap :
 private lemma isIntegral_eval_chart :
     (Polynomial.eval₂RingHom (algebraMap R _) (u.integralClosureAdjoinGen R)).IsIntegral := by
   rw [← evalAdjoin_comp_algebraMap R u]
-  exact RingHom.IsIntegral.trans _ _
-    (RingHom.isIntegral_of_surjective (evalAdjoin R u).toRingHom
-      ((AlgHom.range_eq_top _).mp (by
-        rw [evalAdjoin, ← Algebra.adjoin_singleton_eq_range_aeval]
-        exact Algebra.adjoin_singleton_subtype_mk_eq_top (u : B))))
+  exact RingHom.IsIntegral.trans _ _ (isIntegral_evalAdjoin R u)
     (algebraMap_isIntegral_iff.mpr inferInstance)
 
 private abbrev evalChart :=
@@ -242,14 +243,8 @@ private lemma exists_chartNormalizationIso :
   let := (evalChart R u).toAlgebra
   have : IsScalarTower R[X] A B := .of_algebraMap_eq' (evalAdjoin_comp_algebraMap_base R u).symm
   have : IsScalarTower R[X] A C := .of_algebraMap_eq' (evalAdjoin_comp_algebraMap R u).symm
-  have : IsScalarTower R[X] C B := .of_algebraMap_eq' (by
-    rw [IsScalarTower.algebraMap_eq R[X] A B, IsScalarTower.algebraMap_eq R[X] A C,
-      ← RingHom.comp_assoc, ← IsScalarTower.algebraMap_eq A C B])
-  have : Algebra.IsIntegral R[X] A :=
-    algebraMap_isIntegral_iff.mp (RingHom.isIntegral_of_surjective (evalAdjoin R u).toRingHom
-      ((AlgHom.range_eq_top _).mp (by
-        rw [evalAdjoin, ← Algebra.adjoin_singleton_eq_range_aeval]
-        exact Algebra.adjoin_singleton_subtype_mk_eq_top (u : B))))
+  have : IsScalarTower R[X] C B := IsScalarTower.to₁₃₄ R[X] A C B
+  have : Algebra.IsIntegral R[X] A := algebraMap_isIntegral_iff.mp (isIntegral_evalAdjoin R u)
   have : IsIntegralClosure C R[X] B := TauCeti.IsIntegralClosure.tower_bot (A := A)
   exact ⟨normalizationSpecIso R[X] B C, toNormalization_normalizationSpecIso_hom,
     normalizationSpecIso_hom_algebraMap⟩
