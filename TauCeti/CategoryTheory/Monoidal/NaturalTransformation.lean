@@ -372,6 +372,13 @@ def isoMk {F G : MonoidalFunctor C D} (e : F.toFunctor ≅ G.toFunctor)
   hom_inv_id := hom_ext e.hom_inv_id
   inv_hom_id := hom_ext e.inv_hom_id
 
+/-- A morphism of strong monoidal functors is an isomorphism as soon as its underlying natural
+transformation is one. -/
+theorem isIso_of_isIso_hom_hom {F G : MonoidalFunctor C D} (α : F ⟶ G) [IsIso α.hom.hom] :
+    IsIso α :=
+  have : NatTrans.IsMonoidal (asIso α.hom.hom).hom := α.hom.isMonoidal
+  (isoMk (asIso α.hom.hom)).isIso_hom
+
 variable (C D) in
 /-- The forgetful functor from strong to lax monoidal functors. -/
 @[expose, simps! obj map]

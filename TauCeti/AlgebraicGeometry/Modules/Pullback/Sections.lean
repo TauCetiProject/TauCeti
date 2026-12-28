@@ -530,6 +530,28 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.isIso_unitHomEquivTop_symm_pullb
   rw [pullbackSectionsLE_top, unitHomEquivTop_symm_pullbackSections]
   exact inferInstanceAs (IsIso ((pullbackObjUnitIso g).inv ≫ (pullback g).map p))
 
+/-- The pullback of `1` freely generates the pullback of the structure sheaf. -/
+instance _root_.AlgebraicGeometry.Scheme.Modules.isIso_unitHomEquivTop_symm_pullbackSectionsLE_one :
+    IsIso (C := Y.Modules)
+      (((pullback g).obj (𝟙_ X.Modules)).unitHomEquivTop.symm
+        (g.pullbackSectionsLE (𝟙_ X.Modules) ⊤ ⊤ g.preimage_top.ge (1 : Γ(X, ⊤)))) :=
+  isIso_unitHomEquivTop_symm_pullbackSectionsLE g (M := 𝟙_ X.Modules) (1 : Γ(X, ⊤))
+    (isIso_unitHomEquivTop_symm_one (X := X))
+
+/-- The morphism `g^* 𝒪_X ≅ 𝒪_Y ⟶ N` attached to a global section `t` sends `g^* 1` to `t`. -/
+lemma pullbackObjUnitIso_hom_comp_unitHomEquivTop_symm_app_pullbackSectionsLE_one
+    {N : Y.Modules} (t : Γ(N, ⊤)) :
+    ((pullbackObjUnitIso g).hom ≫ (N.unitHomEquivTop.symm t : unit Y ⟶ N)).app ⊤
+      (g.pullbackSectionsLE (𝟙_ X.Modules) ⊤ ⊤ g.preimage_top.ge (1 : Γ(X, ⊤))) = t := by
+  -- Compose the steps explicitly since `unitHomEquivTop` takes values in `SheafOfModules`,
+  -- whereas `pullbackObjUnitIso` is an isomorphism in `Y.Modules`.
+  refine (Scheme.Modules.Hom.comp_app_apply (pullbackObjUnitIso g).hom
+    (N.unitHomEquivTop.symm t : unit Y ⟶ N) _).trans ?_
+  rw [pullbackObjUnitIso_hom_app_pullbackSectionsLE]
+  -- `g^♯ 1 = 1`, and the morphism attached to `t` sends `1` to `t`.
+  refine (congrArg _ (map_one (g.appLE ⊤ ⊤ g.preimage_top.ge).hom)).trans ?_
+  exact (N.unitHomEquivTop_apply _).symm.trans (N.unitHomEquivTop.apply_symm_apply t)
+
 /-- Evaluating a morphism on a pulled-back global section is the global section of the
 composite with the canonical identification of the pulled-back unit. -/
 lemma _root_.AlgebraicGeometry.Scheme.Modules.app_pullbackSections_eq_unitHomEquivTop_comp

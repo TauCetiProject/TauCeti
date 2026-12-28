@@ -58,6 +58,8 @@ bounded continuous function is approximated from below and above by bounded Lips
   distribution to an almost surely constant limit implies convergence in probability.
 * `MeasureTheory.TendstoInDistribution.isBoundedInProbabilityAlong`: convergence in distribution
   implies boundedness in probability.
+* `MeasureTheory.TendstoInDistribution.sub_div_of_tendsto_sub_div`: if `(Y i - b i) / a i → Z` in
+  distribution and `(b i - b' i) / a i → c`, then `(Y i - b' i) / a i → Z + c` in distribution.
 
 ## References
 
@@ -299,5 +301,24 @@ theorem TendstoInDistribution.isBoundedInProbabilityAlong {E : Type*}
   simp only [Set.mem_ofPred_eq] at hω ⊢
   rw [← NNReal.coe_le_coe, coe_nnNorm]
   linarith
+
+/-- **Change of centering.** Let the random variables `Y i` take values in a normed division ring
+with its Borel `σ`-algebra. If `(Y i - b i) / a i` converges in distribution to `Z` and
+`(b i - b' i) / a i → c`, then `(Y i - b' i) / a i` converges in distribution to `Z + c`, along any
+filter. There is no condition on the constants `a i`. -/
+theorem TendstoInDistribution.sub_div_of_tendsto_sub_div {𝕜 : Type*} [NormedDivisionRing 𝕜]
+    [MeasurableSpace 𝕜] [BorelSpace 𝕜] {Y : ∀ i, Ω i → 𝕜} {Z : Ω' → 𝕜} {a b b' : ι → 𝕜} {c : 𝕜}
+    (h : TendstoInDistribution (fun i ω ↦ (Y i ω - b i) / a i) l Z μ μ')
+    (hc : Tendsto (fun i ↦ (b i - b' i) / a i) l (𝓝 c)) :
+    TendstoInDistribution (fun i ω ↦ (Y i ω - b' i) / a i) l (fun ω ↦ Z ω + c) μ μ' := by
+  have heq (i : ι) (ω : Ω i) : (Y i ω - b' i) / a i = (Y i ω - b i) / a i + (b i - b' i) / a i := by
+    rw [← add_div, sub_add_sub_cancel]
+  -- The translates by `(b i - b' i) / a i` and by `c` are at distance `‖(b i - b' i) / a i - c‖`.
+  refine (h.continuous_comp (continuous_add_const c)).of_tendstoInProbability_dist (fun i ↦ ?_) ?_
+  · simp only [heq]
+    exact (continuous_add_const _).measurable.comp_aemeasurable (h.forall_aemeasurable i)
+  · simp only [heq, Function.comp_apply, dist_add_left]
+    exact ((tendstoInDistribution_const_iff (μ' := μ')).2 (tendsto_iff_dist_tendsto_zero.1
+      hc)).tendstoInProbability_of_ae_eq_const (.of_forall fun _ ↦ rfl)
 
 end MeasureTheory

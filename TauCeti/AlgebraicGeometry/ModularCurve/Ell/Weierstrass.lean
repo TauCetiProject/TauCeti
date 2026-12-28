@@ -21,12 +21,14 @@ its inverse identify their maps on total spaces with the maps on projective mode
 change of variables carrying an equation to itself induces the identity only if it is trivial
 (`eqToHom_comp_toEllObjVariableChangeIso_hom_eq_id_iff`).
 
-An equation `W` over `A` with any morphism `Spec A ⟶ B` gives an object of `Ell/B`. For the
-structure morphism of a `K`-algebra `A` this is the object `toEllObjOver K W` of `Ell/Spec K`. An
-arrow between two such objects over `Spec φ` is a change of variables `C` with `C • W.map φ = V`
-(`EllObj.equationArrow`, `EllObj.Hom.existsUnique_eq_equationArrow`). Every chart of the curve of an
-object `X` of `Ell/B` gives an arrow to `X` from the curve of its equation (`EllObj.chartArrow`), so
-that the objects given by equations cover every object.
+An elliptic Weierstrass equation over a `K`-algebra `A` gives an object of `Ell/Spec K` with base
+`Spec A` (`toEllObjOver`), and base change along a homomorphism of `K`-algebras gives an arrow
+(`toEllObjOverMap`), compatibly with composition. More generally, an equation `W` over `A` with any
+morphism `Spec A ⟶ B` gives an object of `Ell/B`. An arrow between two such objects over `Spec φ` is
+a change of variables `C` with `C • W.map φ = V` (`EllObj.equationArrow`,
+`EllObj.Hom.existsUnique_eq_equationArrow`). Every chart of the curve of an object `X` of `Ell/B`
+gives an arrow to `X` from the curve of its equation (`EllObj.chartArrow`), so that the objects
+given by equations cover every object.
 
 ## References
 
@@ -56,12 +58,6 @@ theorem toEllObj_congr {V W : WeierstrassCurve R} [V.IsElliptic] [W.IsElliptic] 
     V.toEllObj = W.toEllObj := by
   subst h
   rfl
-
-/-- The elliptic curve of a Weierstrass equation over a `K`-algebra `A`, as an object of
-`Ell/Spec K` with base `Spec A`. -/
-noncomputable abbrev toEllObjOver (K : Type u) {A : Type u} [CommRing K] [CommRing A] [Algebra K A]
-    (W : WeierstrassCurve A) [W.IsElliptic] : EllObj (Spec (.of K)) :=
-  ⟨Spec (.of A), Spec.map (CommRingCat.ofHom (algebraMap K A)), W.toEllipticCurveGeom⟩
 
 variable (C : VariableChange R)
 
@@ -111,6 +107,76 @@ theorem toEllObjVariableChangeIso_one :
   rw [toEllObjVariableChangeIso_hom_total, projModelVariableChangeIso_one, eqToIso.hom,
     eqToIso.hom, eqToHom_total_comp_toEllipticCurveGeomIso_hom (one_smul _ W)]
 
+/-! ### Equations over a `K`-algebra -/
+
+section Algebra
+
+variable (K : Type u) [CommRing K] {A B C : Type u} [CommRing A] [Algebra K A] [CommRing B]
+  [Algebra K B] [CommRing C] [Algebra K C]
+
+/-- The elliptic curve of a Weierstrass equation over a `K`-algebra `A`, as an object of
+`Ell/Spec K` with base `Spec A`. -/
+@[simps]
+noncomputable abbrev toEllObjOver (W : WeierstrassCurve A) [W.IsElliptic] : EllObj (Spec (.of K)) :=
+  ⟨Spec (.of A), Spec.map (CommRingCat.ofHom (algebraMap K A)), W.toEllipticCurveGeom⟩
+
+/-- For `A = K` this is the object `toEllObj` over the identity. -/
+@[simp]
+theorem toEllObjOver_self (W : WeierstrassCurve A) [W.IsElliptic] :
+    W.toEllObjOver A = W.toEllObj := by
+  simp [Algebra.algebraMap_self]
+
+variable {K} {W : WeierstrassCurve A} [W.IsElliptic] {W' : WeierstrassCurve B} [W'.IsElliptic]
+  {W'' : WeierstrassCurve C} [W''.IsElliptic]
+
+/-- The arrow of `Ell/Spec K` given by base change of a Weierstrass equation along a homomorphism
+`φ : A → B` of `K`-algebras. The equation `W'` over `B` need only be propositionally equal to
+`W.map φ`. -/
+noncomputable def toEllObjOverMap (φ : A →ₐ[K] B) (h : W' = W.map (φ : A →+* B)) :
+    W'.toEllObjOver K ⟶ W.toEllObjOver K where
+  base := Spec.map (CommRingCat.ofHom (φ : A →+* B))
+  base_structureMap := by rw [← Spec.map_comp, ← CommRingCat.ofHom_comp, φ.comp_algebraMap]
+  total := W'.toEllipticCurveGeomIso.hom ≫ eqToHom (congrArg projModel h) ≫
+    W.projModelBaseChange (φ : A →+* B) ≫ W.toEllipticCurveGeomIso.inv
+  isPullback := by
+    subst h
+    simpa using W.isPullback_toEllipticCurveGeomIso_hom_projModelBaseChange (φ : A →+* B)
+  zero_total := by
+    subst h
+    simpa using W.zero_toEllipticCurveGeomIso_hom_projModelBaseChange (φ : A →+* B)
+
+@[simp]
+theorem toEllObjOverMap_base (φ : A →ₐ[K] B) (h : W' = W.map (φ : A →+* B)) :
+    (toEllObjOverMap φ h).base = Spec.map (CommRingCat.ofHom (φ : A →+* B)) :=
+  (rfl)
+
+@[simp]
+theorem toEllObjOverMap_total (φ : A →ₐ[K] B) (h : W' = W.map (φ : A →+* B)) :
+    (toEllObjOverMap φ h).total = W'.toEllipticCurveGeomIso.hom ≫
+      eqToHom (congrArg projModel h) ≫ W.projModelBaseChange (φ : A →+* B) ≫
+        W.toEllipticCurveGeomIso.inv :=
+  (rfl)
+
+/-- Base change along the identity is the identity. -/
+@[simp]
+theorem toEllObjOverMap_id (h : W = W.map (AlgHom.id K A : A →+* A)) :
+    toEllObjOverMap (AlgHom.id K A) h = 𝟙 (W.toEllObjOver K) := by
+  ext
+  simp
+
+/-- Base change along `φ` and then along `ψ` is base change along `ψ.comp φ`. -/
+@[reassoc (attr := simp)]
+theorem toEllObjOverMap_comp {φ : A →ₐ[K] B} {ψ : B →ₐ[K] C}
+    (h : W' = W.map (φ : A →+* B)) (h' : W'' = W'.map (ψ : B →+* C)) :
+    toEllObjOverMap ψ h' ≫ toEllObjOverMap φ h =
+      toEllObjOverMap (ψ.comp φ) (by rw [h', h, map_map, AlgHom.comp_toRingHom]) := by
+  ext
+  simp only [EllObj.comp_total, toEllObjOverMap_total, Category.assoc, Iso.inv_hom_id_assoc]
+  rw [eqToHom_projModelBaseChange_comp_assoc _ _ h h']
+  simp only [AlgHom.comp_toRingHom]
+
+end Algebra
+
 end WeierstrassCurve
 
 /-! ### Equations over a base and charts -/
@@ -156,6 +222,15 @@ def equationArrow (φ : A →+* A') (C : VariableChange A') (hC : C • W.map φ
     (by simp [Iso.eq_inv_comp]) (by simp)
   zero_total := by simp [reassoc_of% V.zero_toEllipticCurveGeomIso_hom,
     projModelZero_projModelHom_assoc, Iso.comp_inv_eq]
+
+/-- The arrow `toEllObjOverMap` of a base change is the one given by the trivial change of
+variables. -/
+theorem toEllObjOverMap_eq_equationArrow {K : Type u} [CommRing K] [Algebra K A] [Algebra K A']
+    (φ : A →ₐ[K] A') (h : V = W.map (φ : A →+* A')) :
+    toEllObjOverMap φ h = equationArrow (φ : A →+* A') 1 (by rw [one_smul, h])
+      (by rw [← Spec.map_comp, ← CommRingCat.ofHom_comp, φ.comp_algebraMap]) := by
+  subst h
+  exact hom_ext (by simp)
 
 /-- **Composition of arrows between equations.** The composite of the arrows given by `(ψ, C')` and
 `(φ, C)` is the one given by `(ψ.comp φ, C' * C.map ψ)`. -/

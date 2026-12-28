@@ -323,4 +323,19 @@ theorem height_add_trdeg_residueField_le [IsNoetherianRing A] [IsDomain B] [Fait
     exact (s.equivFin.symm i).property
   · rw [← IsScalarTower.algebraMap_apply, ← IsScalarTower.algebraMap_apply]
 
+/-- **The dimension inequality for algebraic extensions.** Let `A ⊆ B` be an extension of domains
+with `A` Noetherian and `B` of finite type and algebraic over `A`, for instance a finitely
+generated `A`-subalgebra of the fraction field of `A`. Then every prime `Q` of `B` has height at
+most that of the prime `Q ∩ A` below it: `trdeg_A B = 0` in the dimension inequality. -/
+theorem height_le_height_under_of_isAlgebraic [IsNoetherianRing A] [IsDomain B]
+    [FaithfulSMul A B] [Algebra.FiniteType A B] [Algebra.IsAlgebraic A B] (Q : Ideal B)
+    [Q.IsPrime] : Q.height ≤ (Q.under A).height := by
+  let : Algebra (Q.under A).ResidueField Q.ResidueField :=
+    (ResidueField.map (Q.under A) Q (algebraMap A B) rfl).toAlgebra
+  have : IsScalarTower A (Q.under A).ResidueField Q.ResidueField :=
+    .of_algebraMap_eq fun a ↦ (ResidueField.map_algebraMap _ _ _ _ a).symm
+  have h := height_add_trdeg_residueField_le (Q.under A) Q
+  rw [trdeg_eq_zero (R := A) (A := B), map_zero, add_zero] at h
+  exact le_self_add.trans h
+
 end Ideal

@@ -9,9 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.CapClass
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Manifold
 import TauCeti.Data.Set.Finite.Range
 import TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.PairOfPants.Finite
-import TauCeti.Geometry.Symplectic.Floer.Cap.Smoothing
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Curvature.Cylindrical
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Asymptotic
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.FormIntegral
 
 /-!
@@ -94,7 +92,7 @@ variable {E HM : Type} {V ι P : Type*} [NormedAddCommGroup E] [NormedSpace ℝ 
   [FiniteDimensional ℝ E] [TopologicalSpace HM] {I : ModelWithCorners ℝ E HM} [I.Boundaryless]
   {M : Type} [TopologicalSpace M] [ChartedSpace HM M]
   [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] [CompactSpace M] [T2Space M]
-  [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+  [NormedAddCommGroup V] [NormedSpace ℝ V]
   [TopologicalSpace P] {A : Set P} {ω : SmoothTwoForm I M} {K : P → ℂ → M → ℂ →L[ℝ] ℝ}
   {H : Puncture → ℝ → M → ℝ} {T₀ : ℝ}
   {J : P → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
@@ -174,8 +172,20 @@ theorem finite_range_pantsGlue_of_floer (hω : ω.IsNondegenerate) (hA : IsCompa
   choose C hC using fun φ : closedForms I M 2 ↦
     hω.exists_forall_norm_setIntegral_truncation_le_of_floer (φ.val.isSmoothForm.of_le (by simp))
       ((mem_closedForms I _).mp φ.property) hA hXs hXt hJc hJq hJt hKH hH hHs hJe hiso E₀
-  exact SphericalCapClass.finite_range_pantsGlue_of_forall_norm_setIntegral_le hu hγ₀ hγ₁ hγ hend
-    hc₀ hc₁ h C (fun φ i ↦ hC φ (p i) (hpA i) ((hu i).of_le (by simp)) (hfloer i) (hE i)) κ₀ κ₁
+  refine SphericalCapClass.finite_range_pantsGlue_of_forall_norm_setIntegral_le hu hγ₀ hγ₁ hγ
+    (fun i q hq ↦ ?_) (fun i ↦ ?_) hc₀ hc₁ h C
+    (fun φ i ↦ .of_forall (hC φ (p i) (hpA i) ((hu i).of_le (by simp)) (hfloer i) (hE i))) κ₀ κ₁
+  -- The ends converge with their derivatives through charts, so their loops converge in `C¹`.
+  · obtain ⟨Φ, ξ, hξ, hp, ht, hs, hv⟩ := hend i q
+    simp only [Puncture.endSign_eq_one hq, one_mul, Prod.mk.eta] at hs hv
+    exact ⟨_, .of_partialDiffeomorph
+      (contMDiffOn_comp_endChart_of_ne_inf ((hu i).of_le (by simp)) hq)
+      hξ hp ht hs hv⟩
+  · obtain ⟨Φ, ξ, hξ, hp, ht, hs, hv⟩ := hend i .inf
+    simp only [Puncture.endSign_inf, neg_one_mul] at hs hv
+    exact ⟨_, .of_partialDiffeomorph
+      (contMDiffOn_comp_endChart_inf_comp_neg ((hu i).of_le (by simp)))
+      hξ hp ht hs hv⟩
 
 /-- **Finitely many classes of Floer pairs of pants below every area level, uniformly over a
 compact family.** Let `ω` be a closed nondegenerate two-form on a closed manifold `M`, and `a` a
@@ -266,33 +276,14 @@ theorem finite_setOf_pantsGlue_vsub_area_lt_of_floer
       SphericalCapClass.action hσ hdσ ha (H .inf) h κ + L + C) (fun i ↦ ?_) (fun i ↦ hγ₀ i.val)
     (fun i ↦ hγ₁ i.val) (fun i ↦ hγ i.val) (fun i ↦ hend i.val) hc₀ hc₁ h κ₀ κ₁
   obtain ⟨i, hi⟩ := i
-  have hJi (z) (hz : z ∈ thricePuncturedSphereReal) := hJt (p i) (hpA i) z hz (u i z)
-  obtain ⟨Φ₀, ξ₀, hξ₀, hp₀, ht₀, hs₀, hv₀⟩ := hend i .zero
-  obtain ⟨Φ₁, ξ₁, hξ₁, hp₁, ht₁, hs₁, hv₁⟩ := hend i .one
-  obtain ⟨Φ, ξ, hξ, hp, ht, hs, hv⟩ := hend i .inf
-  simp only [Puncture.endSign_zero, Puncture.endSign_one, Puncture.endSign_inf, one_mul,
-    neg_one_mul, Prod.mk.eta] at hs₀ hv₀ hs₁ hv₁ hs hv
-  have h₀ := exists_isSmoothBasedCap_pairOfPantsInputLoop (hu i) (q := .zero) (by decide)
-    (hγ₀ i) (exists_isSmoothBasedCap_iff.1 hc₀).1
-  have h₁ := exists_isSmoothBasedCap_pairOfPantsInputLoop (hu i) (q := .one) (by decide)
-    (hγ₁ i) (exists_isSmoothBasedCap_iff.1 hc₁).1
   have hR := hω.integrableOn_hamiltonianCurvature_of_eq_smul_endAngularForm (fun z hz x v ↦
     (contMDiffOn_thricePuncturedSphereReal_prod_univ_of_forall_contMDiffAt (hK _ (hpA i))
       v).contMDiffAt ((isOpen_thricePuncturedSphereReal.prod isOpen_univ).mem_nhds ⟨hz, ⟨⟩⟩))
     (hKH _ (hpA i)) hH (fun q ↦ (hHs q).of_le (by norm_num)) (hu i).continuousOn
-  have hint := hω.integrableOn_floerEnergyDensity_of_isComplexLinearMap (hK _ (hpA i))
-    (hKH _ (hpA i)) hH ((hu i).of_le (by simp))
-    (by simpa only [eval₂_mfderiv_stdComplexLine ω] using harea i) hR
-    (tendsto_intervalIntegral_endChart_puncture_rec (hu i).continuousOn hHc (hγ₀ i) (hγ₁ i)
-      (hγ i)) hJi (hfloer i)
-  have hle := hω.setIntegral_floerEnergyDensity_le_action_add_action_sub_action_add (hK _ (hpA i))
-    (hKH _ (hpA i)) hH hHc (hu i) (harea i) hR (hγ₀ i) (hγ₁ i) (hγ i) hξ₀ hp₀ ht₀ hs₀ hv₀ hξ₁ hp₁
-    ht₁ hs₁ hv₁ hξ hp ht hs hv ha₀ ha₁ ha hc₀ hc₁ (IsSmoothBasedCap.exists_collaredTrans h₀ h₁)
-    h₀ h₁ h κ₀ κ₁ κ (hC i) hJi (hfloer i) subset_rfl
-  rw [← ofReal_integral_eq_lintegral_ofReal hint ((ae_restrict_iff'
-    isOpen_thricePuncturedSphereReal.measurableSet).2 (.of_forall fun z hz ↦
-      floerEnergyDensity_nonneg hω (hJi z hz) (hfloer i z hz)))]
-  exact ENNReal.ofReal_le_ofReal (hle.trans (by gcongr))
+  exact (hω.lintegral_floerEnergyDensity_le_action_add_action_sub_action_add (hK _ (hpA i))
+    (hKH _ (hpA i)) hH hHc (hu i) (harea i) hR (hγ₀ i) (hγ₁ i) (hγ i) (hend i) ha₀ ha₁ ha hc₀ hc₁ h
+    κ₀ κ₁ κ (hC i) (fun z hz ↦ hJt (p i) (hpA i) z hz (u i z)) (hfloer i)).trans
+      (ENNReal.ofReal_le_ofReal (by gcongr))
 
 end Finite
 

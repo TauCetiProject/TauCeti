@@ -40,14 +40,14 @@ theorem invariant_ext_of_isReduced (t t' : ∀ X : EllObj B, X.base ⟶ T)
     t X = t' X := by
   have hmodel {R : Type u} [CommRing R] (b : Spec (.of R) ⟶ B) (W : WeierstrassCurve R)
       [W.IsElliptic] : t ⟨_, b, W.toEllipticCurveGeom⟩ = t' ⟨_, b, W.toEllipticCurveGeom⟩ := by
-    obtain ⟨D, _, _, _, V, _, f, rfl, hf⟩ :=
-      W.exists_isReduced_map_eq (Spec.preimage b).hom
-    have hb : Spec.map (CommRingCat.ofHom f) ≫ Spec.map (CommRingCat.ofHom (algebraMap k D)) =
-        b := by
-      rw [← Spec.map_comp, ← Spec.map_preimage b]
-      exact congrArg Spec.map (CommRingCat.hom_ext hf)
-    let m : (⟨_, b, (V.map f).toEllipticCurveGeom⟩ : EllObj B) ⟶ V.toEllObjOver k :=
-      equationArrow f 1 (one_smul _ _) hb
+    obtain ⟨b, rfl⟩ := Spec.map_surjective b
+    let : Algebra k R := b.hom.toAlgebra
+    have hb : CommRingCat.ofHom (algebraMap k R) = b := by
+      rw [RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom]
+    rw [← hb]
+    obtain ⟨D, _, _, _, V, _, f, hV, hf⟩ := W.exists_isReduced_map_eq (algebraMap k R)
+    let m : W.toEllObjOver k ⟶ V.toEllObjOver k :=
+      toEllObjOverMap { f with commutes' := RingHom.congr_fun hf } hV.symm
     exact (ht m).symm.trans ((congrArg (m.base ≫ ·) (hr (V.toEllObjOver k) (inferInstanceAs
       (IsReduced (Spec (.of D)))))).trans (ht' m))
   obtain ⟨A⟩ := X.curve.localModel

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Etale.FrobeniusLift
+public import TauCeti.RingTheory.Etale.FrobeniusLift.Basic
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Map
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.PadicHabiroRing
 import TauCeti.Algebra.Algebra.Hom
