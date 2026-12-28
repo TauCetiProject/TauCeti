@@ -107,7 +107,8 @@ theorem level_pullback {A' : Type u} [CommRing A'] [Algebra K A'] (X : MuMarkedW
       (multiplicativeLevel (Spec (.of K)) N).map f.op (X.level K) := by
   refine (multiplicativeLevelEquiv (V.toEllObjOver K)).injective (Subtype.ext ?_)
   rw [multiplicativeLevelEquiv_map, multiplicativeLevelEquiv_level]
-  exact multiplicativeLevelEquiv_level (K := K) (X.pullback V f.isPullback f.zero_total)
+  exact (multiplicativeLevelEquiv_level (K := K) (X.pullback V f.isPullback f.zero_total)).trans
+    (X.pullback_marking f.isPullback f.zero_total)
 
 /-- **Pullback of level structures between equations.** The pullback of a level structure `α` on the
 curve of `W` along the arrow given by `φ : A →ₐ[K] A'` and a change of variables `C` is the base

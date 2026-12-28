@@ -109,14 +109,24 @@ private def toWeakArithmeticForms :
   map_smul' a F := Subtype.ext <| funext₂ fun A X ↦
     (X.curve.differentialPowerEquiv K k).symm.map_smul a (F (X.curve.toEllObjOver K) (X.level K))
 
+/-- The value of the function attached to `F` on a marked equation. -/
+private theorem toWeakArithmeticForms_apply
+    (F : (multiplicativeLevel (Spec (.of K)) N).weaklyHolomorphicForms k) (A : CommAlgCat.{u} K)
+    (X : MuMarkedWeierstrassCurve A N) :
+    (toWeakArithmeticForms F).val A X =
+      (X.curve.differentialPowerEquiv K k).symm (F (X.curve.toEllObjOver K) (X.level K)) :=
+  rfl
+
 /-- The value of `F` on an equation, in terms of the function attached to `F`. -/
 private theorem apply_eq_toWeakArithmeticForms
     (F : (multiplicativeLevel (Spec (.of K)) N).weaklyHolomorphicForms k) (A : CommAlgCat.{u} K)
     (W : WeierstrassCurve A) [W.IsElliptic]
     (α : (multiplicativeLevel (Spec (.of K)) N).obj (op (W.toEllObjOver K))) :
     F (W.toEllObjOver K) α =
-      W.differentialPowerEquiv K k ((toWeakArithmeticForms F).val A (ofLevel W α)) :=
-  ((LinearEquiv.apply_symm_apply _ _).trans
+      W.differentialPowerEquiv K k ((toWeakArithmeticForms F).val A (ofLevel W α)) := by
+  rw [toWeakArithmeticForms_apply]
+  -- the curve of `ofLevel W α` is `W` by unfolding, and it occurs in the type of the level structure
+  exact ((LinearEquiv.apply_symm_apply _ _).trans
     (congrArg (F (W.toEllObjOver K)) (level_ofLevel W α))).symm
 
 /-- A function of marked equations with the weight and base change laws is attached to a unique
@@ -131,9 +141,8 @@ private theorem existsUnique_toWeakArithmeticForms_eq (f : weakArithmeticForms K
       fun A A' V W hV hW g α ↦ ?_)
   · rw [apply_eq_toWeakArithmeticForms, h]
   · refine Subtype.ext (funext₂ fun A X ↦ ?_)
-    refine (congrArg (X.curve.differentialPowerEquiv K k).symm
-      (h A X.curve (X.level K))).trans ?_
-    rw [LinearEquiv.symm_apply_apply, ofLevel_level]
+    rw [toWeakArithmeticForms_apply, h A X.curve (X.level K), LinearEquiv.symm_apply_apply,
+      ofLevel_level]
   · -- an arrow between equations is a homomorphism of algebras and a change of variables
     obtain ⟨φ, hφ⟩ := exists_algHom_SpecMap_eq (R := K) g.base g.base_structureMap
     obtain ⟨C, ⟨hC, hb, rfl⟩, -⟩ :=
@@ -153,6 +162,12 @@ def weakArithmeticFormsEquiv :
   .ofBijective toWeakArithmeticForms
     ((Function.bijective_iff_existsUnique _).mpr existsUnique_toWeakArithmeticForms_eq)
 
+/-- The comparison is given by the function attached to a form. -/
+private theorem weakArithmeticFormsEquiv_eq_toWeakArithmeticForms
+    (F : (multiplicativeLevel (Spec (.of K)) N).weaklyHolomorphicForms k) :
+    weakArithmeticFormsEquiv K N k F = toWeakArithmeticForms F :=
+  LinearEquiv.ofBijective_apply _ _
+
 /-- The function attached to a form `F` sends a marked equation `(W, α)` to the coefficient of `F`
 at `α` relative to the invariant differential `ω_W`. -/
 @[simp]
@@ -160,8 +175,9 @@ theorem weakArithmeticFormsEquiv_apply
     (F : (multiplicativeLevel (Spec (.of K)) N).weaklyHolomorphicForms k) (A : CommAlgCat.{u} K)
     (X : MuMarkedWeierstrassCurve A N) :
     (weakArithmeticFormsEquiv K N k F).val A X = (Scheme.ΓSpecIso (.of A)).hom
-      (coefficient F (X.level K) X.curve.nonvanishingLocus_invariantDifferential) :=
-  differentialPowerEquiv_symm_apply_eq_coefficient F X.curve (X.level K)
+      (coefficient F (X.level K) X.curve.nonvanishingLocus_invariantDifferential) := by
+  rw [weakArithmeticFormsEquiv_eq_toWeakArithmeticForms, toWeakArithmeticForms_apply,
+    differentialPowerEquiv_symm_apply_eq_coefficient]
 
 /-- The form attached to a function `f` sends the curve of an equation `W` with a level structure
 `α` to `f(W, α) ω_W^{⊗k}`. -/
@@ -172,7 +188,7 @@ theorem weakArithmeticFormsEquiv_symm_apply (f : weakArithmeticForms K N k) (A :
     (weakArithmeticFormsEquiv K N k).symm f (W.toEllObjOver K) α =
       W.differentialPowerEquiv K k (f.val A (ofLevel W α)) := by
   obtain ⟨F, rfl⟩ := (weakArithmeticFormsEquiv K N k).surjective f
-  rw [LinearEquiv.symm_apply_apply]
+  rw [LinearEquiv.symm_apply_apply, weakArithmeticFormsEquiv_eq_toWeakArithmeticForms]
   exact apply_eq_toWeakArithmeticForms F A W α
 
 /-- The comparison of rules with functions of equations commutes with the diamond operators. -/

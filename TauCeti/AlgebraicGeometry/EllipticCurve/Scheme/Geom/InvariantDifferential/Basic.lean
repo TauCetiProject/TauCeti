@@ -221,6 +221,7 @@ theorem globalChartDifferential_def (c : PointedWeierstrassChart E.structureMap 
 
 /-- The restriction to the base of `c` of the global section of `ω_{E/S}` given by `c` is the
 invariant differential of `c`. -/
+@[simp]
 theorem pullbackSectionsLE_baseMap_globalChartDifferential
     (c : PointedWeierstrassChart E.structureMap E.zero) (j : S ⟶ c.base)
     (hj : j ≫ c.baseMap = 𝟙 S) :
