@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.NilpotentCone.Exponential
 public import TauCeti.Topology.Algebra.Module.FGContinuous.Basic
 public import Mathlib.NumberTheory.Padics.ProperSpace
+import TauCeti.Algebra.AlgebraicGroup.CondensedFamily
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.NilpotentCone.UnipotentCone
 import TauCeti.NumberTheory.Padics.FGContinuous
 import TauCeti.Topology.Algebra.Group.Profinite.ProP.PadicInt.Basic
@@ -110,12 +111,11 @@ theorem exists_openSubgroup_forall_eq_nilpotentConeExp_smul
   -- An element `g` is in `f.eqLocus e` if `f g = e g`, by definition.
   refine ⟨⟨f.eqLocus e, t.isOpen_of_isClosed_of_ker_le_padicInt
     (?_ : IsClosed {g | f g = e g}) (fun g hg ↦ ?_) h hg₀⟩, fun g hg ↦ hg⟩
-  · have hset : {g | f g = e g} = ⋂ h, {g | (f g).ofConv h = (e g).ofConv h} := by
-      ext g
-      simp [WithConv.ext_iff, AlgHom.ext_iff]
-    -- Pass to the compact ring `ℤ_p`, over which FG-continuous functions agree on a closed set.
-    exact hset ▸ isClosed_iInter fun h ↦ (fgContinuous_padicInt_iff_padic.2 (hf h)).isClosed_eq
-      (fgContinuous_padicInt_iff_padic.2 (fgContinuous_nilpotentConeExp_toAdd_smul_apply t hN h))
+  · -- Pass to the compact ring `ℤ_p`, over which FG-continuous functions agree on a closed set.
+    exact isClosed_setOf_eq_of_fgContinuousOnCompacts_apply (R := ℤ_[p])
+      (fun h ↦ (fgContinuous_padicInt_iff_padic.2 (hf h)).fgContinuousOnCompacts)
+      fun h ↦ (fgContinuous_padicInt_iff_padic.2
+        (fgContinuous_nilpotentConeExp_toAdd_smul_apply t hN h)).fgContinuousOnCompacts
   · have htg : t g = 1 := MonoidHom.mem_ker.1 hg
     exact (MonoidHom.mem_ker.1 (hker hg)).trans (by simp [e, htg])
 
