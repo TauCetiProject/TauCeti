@@ -204,20 +204,18 @@ theorem nilpotentStratum_one (q : k) :
 
 variable [CharZero k]
 
-/-- Among the adjoint orbits that meet the `q`-eigenspace of `Ad(s)`, one is the greatest. -/
-theorem exists_isGreatest_image_mk_eigenspace (s : WithConv (H →ₐ[k] k)) (hq : ¬IsOfFinOrder q) :
-    ∃ O : VectorOrbit k H 𝔤, IsGreatest (VectorOrbit.mk ''
-      ((basePointsRepresentation 𝔤 s).eigenspace q : Set 𝔤)) O := by
-  refine VectorOrbit.exists_isGreatest_image_mk (VectorOrbit.finite_setOf_isNilpotentAd.subset ?_)
-  rintro _ ⟨x, hx, rfl⟩
-  exact VectorOrbit.isNilpotentAd_mk_iff.mpr
-    (isNilpotent_ad_of_basePointsRepresentation_eq_smul hq (Module.End.mem_eigenspace_iff.mp hx))
-
 /-- The nilpotent stratum of `s` is the greatest orbit that meets the `q`-eigenspace of `Ad(s)`. -/
 theorem isGreatest_nilpotentStratum (s : WithConv (H →ₐ[k] k)) (hq : ¬IsOfFinOrder q) :
     IsGreatest (VectorOrbit.mk '' ((basePointsRepresentation 𝔤 s).eigenspace q : Set 𝔤))
       (nilpotentStratum s q) := by
-  obtain ⟨O, hO⟩ := exists_isGreatest_image_mk_eigenspace s hq
+  -- The elements of the eigenspace are nilpotent, so they lie in finitely many orbits.
+  have hfin : ((VectorOrbit.mk : 𝔤 → VectorOrbit k H 𝔤) ''
+      ((basePointsRepresentation 𝔤 s).eigenspace q)).Finite := by
+    refine VectorOrbit.finite_setOf_isNilpotentAd.subset ?_
+    rintro _ ⟨x, hx, rfl⟩
+    exact VectorOrbit.isNilpotentAd_mk_iff.mpr
+      (isNilpotent_ad_of_basePointsRepresentation_eq_smul hq (Module.End.mem_eigenspace_iff.mp hx))
+  obtain ⟨O, hO⟩ := VectorOrbit.exists_isGreatest_image_mk hfin
   rwa [nilpotentStratum_eq_of_isGreatest hO]
 
 /-- **Characterization of the nilpotent stratum.** -/
