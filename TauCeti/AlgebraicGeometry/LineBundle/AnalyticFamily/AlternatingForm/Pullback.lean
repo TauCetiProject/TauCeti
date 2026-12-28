@@ -65,23 +65,18 @@ theorem lineBundleForm_pullback (h : IsUniformization e) (h' : IsUniformization 
   have hmem (z : V) (U : B.left.Opens) : (e' (F z)).toMul.val (closedPoint ℂ) ∈ U ↔
       (e z).toMul.val (closedPoint ℂ) ∈ g.left ⁻¹ᵁ U := by
     rw [hF]
-    -- Membership in a preimage is membership of the image, by definition.
-    exact Iff.rfl
+    exact (iff_of_eq (congrArg (· ∈ U) (Scheme.Hom.comp_apply _ g.left _))).trans
+      g.left.mem_preimage.symm
   have hFf (l : L) (z : V) : F (z + l) = F z + f.toAddMonoidHom l := by
     rw [map_add]
     exact congrArg (F z + ·) (hf l).symm
   obtain ⟨T', J, hJ, hT', hE⟩ := h'.exists_lineBundleForm_eq_alternatingForm hL' N
   obtain ⟨T⟩ := nonempty_analyticTrivialization ((Scheme.Modules.pullback g.left).obj N)
     h.isAnalyticFamilyAt_toMul
-  have hKJ (l : L) (z : V) : J.comapTranslation f.toAddMonoidHom F hFf (ofAdd l) z =
-      J (ofAdd (f l)) (F z) := AutomorphyFactor.comapTranslation_apply_ofAdd _ _ _ _ l z
   have hK (a : Multiplicative L) :
       Differentiable ℂ fun z ↦ (J.comapTranslation f.toAddMonoidHom F hFf a z : ℂ) := by
-    have ha : (fun z ↦ (J.comapTranslation f.toAddMonoidHom F hFf a z : ℂ)) =
-        fun z ↦ (J (ofAdd (f (toAdd a))) (F z) : ℂ) :=
-      funext fun z ↦ congrArg Units.val (hKJ (toAdd a) z)
-    rw [ha]
-    exact (hJ _).comp F.differentiable
+    obtain ⟨l, rfl⟩ := ofAdd.surjective a
+    simpa [Function.comp_def] using (hJ (ofAdd (f l))).comp F.differentiable
   rw [hE, ← AutomorphyFactor.alternatingForm_comapTranslation (fun a ↦ (hJ a).continuous)
     F.continuous hFf fun a ↦ (hK a).continuous]
   -- Compute on the pull-backs of all sections of `N`.
@@ -97,8 +92,7 @@ theorem lineBundleForm_pullback (h : IsUniformization e) (h' : IsUniformization 
     exact (hmem z _).1 hσ
   · obtain ⟨c, hc⟩ := T.exists_value_pullbackSections_eq_mul T' (hF z)
     exact ⟨c, fun p hp ↦ hc p.2 ((hmem z p.1).2 hp)⟩
-  · rw [hKJ, hFf]
-    exact hT' (f l) p.2 (F z)
+  · simpa [hFf] using hT' (f l) p.2 (F z)
 
 omit [FiniteDimensional ℂ V] in
 /-- The linear lift of the inversion of a commutative group scheme is multiplication by `-1`. -/

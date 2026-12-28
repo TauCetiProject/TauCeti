@@ -197,17 +197,11 @@ theorem neg (h : J.IsRiemannForm E) : (-J).IsRiemannForm (-E) := by
   · simp [h.invariant]
   · simpa using h.positive x hx
 
-/-- The real extension of a multiple of an integral form is the multiple of its real extension. -/
-private theorem baseChange_nsmul_apply (n : ℕ) (x y : Hodge.Realification V) :
-    (n • E).baseChange ℝ x y = n * E.baseChange ℝ x y := by
-  rw [← Nat.cast_smul_eq_nsmul ℤ, LinearMap.BilinForm.baseChange_smul]
-  simp
-
 /-- **A positive integer multiple of a Riemann form is a Riemann form.** -/
 theorem scale (h : J.IsRiemannForm E) {n : ℕ} (hn : 0 < n) : J.IsRiemannForm (n • E) := by
   refine ⟨h.isAlt.smul n, fun x y ↦ ?_, fun x hx ↦ ?_⟩
-  · simp [baseChange_nsmul_apply, h.invariant]
-  · simpa [baseChange_nsmul_apply] using mul_pos (Nat.cast_pos.mpr hn) (h.positive x hx)
+  · simp [h.invariant]
+  · simpa using mul_pos (Nat.cast_pos.mpr hn) (h.positive x hx)
 
 /-- **An integral form with a positive integer multiple that is a Riemann form is a Riemann
 form.** -/
@@ -217,10 +211,10 @@ theorem of_nsmul {n : ℕ} (hn : 0 < n) (h : J.IsRiemannForm (n • E)) : J.IsRi
     rw [LinearMap.smul_apply, LinearMap.smul_apply, nsmul_eq_mul] at hx
     exact (mul_eq_zero.mp hx).resolve_left (Nat.cast_ne_zero.mpr hn.ne')
   · have hxy := h.invariant x y
-    rw [baseChange_nsmul_apply, baseChange_nsmul_apply] at hxy
+    simp only [LinearMap.BilinForm.baseChange_nsmul, LinearMap.smul_apply, nsmul_eq_mul] at hxy
     exact mul_left_cancel₀ (Nat.cast_ne_zero.mpr hn.ne') hxy
   · have hpos := h.positive x hx
-    rw [baseChange_nsmul_apply] at hpos
+    simp only [LinearMap.BilinForm.baseChange_nsmul, LinearMap.smul_apply, nsmul_eq_mul] at hpos
     exact (mul_pos_iff_of_pos_left (Nat.cast_pos.mpr hn)).1 hpos
 
 variable {W : Type*} [AddCommGroup W] {J' : AlmostComplexStructure (Hodge.Realification W)}

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.AnalyticFamily.AlternatingForm
 public import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
-import Mathlib.Tactic.LinearCombination
 import TauCeti.AlgebraicGeometry.LineBundle.AnalyticFamily.Sections
 
 /-!
@@ -64,22 +63,12 @@ theorem lineBundleForm_eq_alternatingForm_of_family (h : IsUniformization e)
     h.lineBundleForm hL M = K.alternatingForm fun g ↦ (hK g).continuous := by
   have hφ := h.isAnalyticFamilyAt_toMul
   obtain ⟨J, hJ, hT⟩ := T.exists_automorphyFactor hφ (fun _ hl ↦ toMul_add_of_mem hL hl)
-  obtain ⟨u, hu, hTu⟩ := T.exists_differentiable_value_eq_mul_of_family hφ q hw hq hc
+  have hq₀ (z : V) : ∃ i, T.value (q i) z ≠ 0 :=
+    (hq z).imp fun i ↦ T.value_ne_zero_of_mem_nonvanishingLocus (q i)
+  obtain ⟨u, hu, hTu⟩ := T.exists_differentiable_value_eq_mul_of_family hφ q hw hq₀ hc
   -- The factor of `T` is the change of frame of `K` by `u`.
-  have hJu : J = K.changeFrame u := by
-    ext g z
-    obtain ⟨i, hi⟩ := hq z
-    have hU := Scheme.Modules.nonvanishingLocus_le _ hi
-    have hU' : (e (z + (toAdd g : L))).toMul.val (closedPoint ℂ) ∈ U i := by
-      rwa [toMul_add_of_mem hL (toAdd g).property]
-    have hwz : w i z ≠ 0 := fun h0 ↦ T.value_ne_zero_of_mem_nonvanishingLocus (q i) hi <| by
-      rw [hTu i z hU, h0, mul_zero]
-    refine mul_right_cancel₀ (mul_ne_zero (u z).ne_zero hwz) ?_
-    have h₁ := hT (toAdd g) (q i) z
-    rw [hTu i _ hU', hTu i z hU, hwK _ i z hU, ofAdd_toAdd] at h₁
-    rw [← h₁, ← ofAdd_toAdd g, AutomorphyFactor.changeFrame_apply_ofAdd]
-    simp only [Units.val_mul, ofAdd_toAdd]
-    linear_combination -((u (z + (toAdd g : L)) : ℂ) * K g z * w i z) * (u z).inv_mul
+  have hJu : J = K.changeFrame u :=
+    T.eq_changeFrame_of_family q hq₀ hTu (fun l i z ↦ hT l (q i) z) hwK
   rw [h.lineBundleForm_eq_alternatingForm hL T hJ hT]
   subst hJu
   exact AutomorphyFactor.alternatingForm_changeFrame _ hu.continuous _

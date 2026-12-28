@@ -57,6 +57,7 @@ theorem comap_id [Monoid H] (J : AutomorphyFactor G X H) :
   ext; simp
 
 /-- Pulling back twice is pulling back along the composites. -/
+@[simp]
 theorem comap_comap [Monoid H] (J : AutomorphyFactor G'' X'' H) (ρ' : G' →* G'') (F' : X' → X'')
     (hF' : ∀ g x, F' (g • x) = ρ' g • F' x) (ρ : G →* G') (F : X → X')
     (hF : ∀ g x, F (g • x) = ρ g • F x) :
@@ -71,6 +72,7 @@ theorem one_comap [Monoid H] (ρ : G →* G') (F : X → X') (hF : ∀ g x, F (g
   ext; simp
 
 /-- Pull-back is multiplicative in the automorphy factor. -/
+@[simp]
 theorem mul_comap [CommMonoid H] (J J' : AutomorphyFactor G' X' H) (ρ : G →* G') (F : X → X')
     (hF : ∀ g x, F (g • x) = ρ g • F x) :
     (J * J').comap ρ F hF = J.comap ρ F hF * J'.comap ρ F hF := by
@@ -91,11 +93,11 @@ def comapTranslation (J : AutomorphyFactor (Multiplicative L') V' H) (f : L →+
     (hF : ∀ (l : L) (z : V), F (z + l) = F z + f l) : AutomorphyFactor (Multiplicative L) V H :=
   J.comap f.toMultiplicative F fun g z ↦ by
     rw [Submodule.multiplicative_smul_eq_add, Submodule.multiplicative_smul_eq_add,
-      add_comm _ z, hF]
-    -- `toAdd (f.toMultiplicative g)` is `f (toAdd g)` by definition.
-    exact add_comm _ _
+      add_comm _ z, hF, AddMonoidHom.coe_toMultiplicative, Function.comp_apply,
+      Function.comp_apply, toAdd_ofAdd, add_comm]
 
 /-- The values of the pull-back, written additively. -/
+@[simp]
 theorem comapTranslation_apply_ofAdd (J : AutomorphyFactor (Multiplicative L') V' H)
     (f : L →+ L') (F : V → V') (hF : ∀ (l : L) (z : V), F (z + l) = F z + f l) (l : L) (z : V) :
     J.comapTranslation f F hF (ofAdd l) z = J (ofAdd (f l)) (F z) := (rfl)

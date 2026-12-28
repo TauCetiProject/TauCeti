@@ -46,70 +46,40 @@ open AlgebraicGeometry CategoryTheory
 
 namespace TauCeti.AlgebraicGeometry.AbelianScheme
 
-open TauCeti.SchemePointTopology AlmostComplexStructure
-
 variable (A : AbelianScheme (Spec (.of ℂ))) {Λℂ : Type*} [AddCommGroup Λℂ] [Module ℂ Λℂ]
   {ιℂ : A.periodLattice →ₗ[ℤ] Λℂ} (hℂ : IsBaseChange ℂ ιℂ)
 
-/-- The homological Hodge structure is that of the complex torus `ℂᵍ / Λ`. -/
-private theorem homologicalHodgeStructure_eq_homological :
-    A.homologicalHodgeStructure hℂ =
-      RiemannForm.homological (ComplexTorus.almostComplexStructure A.periodLattice) hℂ := by
-  rw [homologicalHodgeStructure_def, IsUniformization.homologicalHodgeStructure_def,
-    IsUniformization.almostComplexStructure_def]
-
-/-- The cohomological Hodge structure is that of the complex torus `ℂᵍ / Λ`. -/
-private theorem cohomologicalHodgeStructure_eq_cohomological :
-    A.cohomologicalHodgeStructure hℂ =
-      RiemannForm.cohomological (ComplexTorus.almostComplexStructure A.periodLattice) hℂ := by
-  rw [cohomologicalHodgeStructure_def, IsUniformization.cohomologicalHodgeStructure_def,
-    IsUniformization.almostComplexStructure_def]
-
 variable {A} {N : InvertibleSheaf A.toOver.left} (hN : (LineBundleClass.mk N).IsAmple)
 
-include hN in
-/-- **An ample line bundle polarizes the homological Hodge structure**: for the form `E` of an ample
-line bundle, `-E` polarizes the Hodge structure of weight `-1` on the period lattice. -/
-theorem isPolarization_homologicalHodgeStructure :
-    Hodge.IsPolarization hℂ (A.homologicalHodgeStructure hℂ) (-A.lineBundleForm N.obj) := by
-  rw [homologicalHodgeStructure_eq_homological]
-  exact (A.isRiemannForm_lineBundleForm hN).isPolarization_homological hℂ
-
-/-- The polarization of the homological Hodge structure of a complex abelian scheme defined by an
-ample line bundle: the negative of its form. -/
+/-- **An ample line bundle polarizes the homological Hodge structure**: the polarization of the
+Hodge structure of weight `-1` on the period lattice by `-E`, for the form `E` of an ample line
+bundle. It is the homological polarization of the Riemann form `E`. -/
 noncomputable def homologicalPolarization :
     Hodge.Polarization hℂ (A.homologicalHodgeStructure hℂ) where
-  Qint := -A.lineBundleForm N.obj
-  isPolarization := isPolarization_homologicalHodgeStructure hℂ hN
+  Qint := ((A.isRiemannForm_lineBundleForm hN).homologicalPolarization hℂ).Qint
+  isPolarization := by
+    rw [homologicalHodgeStructure_eq_homological]
+    exact ((A.isRiemannForm_lineBundleForm hN).homologicalPolarization hℂ).isPolarization
 
 /-- The integral form of the homological polarization of an ample line bundle. -/
 @[simp]
 theorem homologicalPolarization_Qint :
-    (homologicalPolarization hℂ hN).Qint = -A.lineBundleForm N.obj := (rfl)
+    (homologicalPolarization hℂ hN).Qint = -A.lineBundleForm N.obj :=
+  (A.isRiemannForm_lineBundleForm hN).homologicalPolarization_Qint hℂ
 
 /-- **An ample line bundle polarizes the cohomological Hodge structure**: for the form `E` of an
-ample line bundle and a positive integer `a` that kills the cokernel of `Λ → Hom(Λ, ℤ)`, the form
-`a (-E)^∨` polarizes the Hodge structure of weight one on `Hom(Λ, ℤ)`. -/
-theorem isPolarization_cohomologicalHodgeStructure {a : ℤ}
-    (ha : ∀ η : Module.Dual ℤ A.periodLattice,
-      a • η ∈ LinearMap.range (A.lineBundleForm N.obj)) (ha0 : 0 < a) :
-    Hodge.IsPolarization (Hodge.isBaseChange_dualLatticeMap hℂ) (A.cohomologicalHodgeStructure hℂ)
-      ((-A.lineBundleForm N.obj).scaledDualForm (A.isRiemannForm_lineBundleForm hN).injective_neg a
-        ((A.lineBundleForm N.obj).smul_mem_range_neg a ha)) := by
-  rw [cohomologicalHodgeStructure_eq_cohomological]
-  exact (A.isRiemannForm_lineBundleForm hN).isPolarization_cohomological hℂ ha ha0
-
-/-- The polarization of the cohomological Hodge structure of a complex abelian scheme defined by an
-ample line bundle and a positive integer `a` that kills the cokernel of its form. -/
+ample line bundle and a positive integer `a` that kills the cokernel of `Λ → Hom(Λ, ℤ)`, the
+polarization of the Hodge structure of weight one on `Hom(Λ, ℤ)` by `a (-E)^∨`. It is the
+cohomological polarization of the Riemann form `E`. -/
 noncomputable def cohomologicalPolarization {a : ℤ}
     (ha : ∀ η : Module.Dual ℤ A.periodLattice,
       a • η ∈ LinearMap.range (A.lineBundleForm N.obj)) (ha0 : 0 < a) :
     Hodge.Polarization (Hodge.isBaseChange_dualLatticeMap hℂ)
       (A.cohomologicalHodgeStructure hℂ) where
-  Qint := (-A.lineBundleForm N.obj).scaledDualForm
-    (A.isRiemannForm_lineBundleForm hN).injective_neg a
-    ((A.lineBundleForm N.obj).smul_mem_range_neg a ha)
-  isPolarization := isPolarization_cohomologicalHodgeStructure hℂ hN ha ha0
+  Qint := ((A.isRiemannForm_lineBundleForm hN).cohomologicalPolarization hℂ ha ha0).Qint
+  isPolarization := by
+    rw [cohomologicalHodgeStructure_eq_cohomological]
+    exact ((A.isRiemannForm_lineBundleForm hN).cohomologicalPolarization hℂ ha ha0).isPolarization
 
 /-- The integral form of the cohomological polarization of an ample line bundle. -/
 @[simp]
@@ -118,7 +88,8 @@ theorem cohomologicalPolarization_Qint {a : ℤ}
       a • η ∈ LinearMap.range (A.lineBundleForm N.obj)) (ha0 : 0 < a) :
     (cohomologicalPolarization hℂ hN ha ha0).Qint =
       (-A.lineBundleForm N.obj).scaledDualForm (A.isRiemannForm_lineBundleForm hN).injective_neg a
-        ((A.lineBundleForm N.obj).smul_mem_range_neg a ha) := (rfl)
+        ((A.lineBundleForm N.obj).smul_mem_range_neg a ha) :=
+  (A.isRiemannForm_lineBundleForm hN).cohomologicalPolarization_Qint hℂ ha ha0
 
 variable (A)
 
@@ -134,10 +105,8 @@ theorem isPolarizable_homologicalHodgeStructure :
 theorem isPolarizable_cohomologicalHodgeStructure :
     Hodge.IsPolarizable (Hodge.isBaseChange_dualLatticeMap hℂ)
       (A.cohomologicalHodgeStructure hℂ) := by
-  have h := A.isPolarizable_homologicalHodgeStructure hℂ
-  rw [homologicalHodgeStructure_eq_homological] at h
-  rw [cohomologicalHodgeStructure_eq_cohomological, RiemannForm.cohomological_def]
+  rw [cohomologicalHodgeStructure_eq_dual]
   -- The weight of the dual, `-(-1)`, is `1` by evaluation.
-  exact h.dual
+  exact (A.isPolarizable_homologicalHodgeStructure hℂ).dual
 
 end TauCeti.AlgebraicGeometry.AbelianScheme

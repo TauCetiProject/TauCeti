@@ -63,6 +63,7 @@ theorem lineBundleForm_tensorPow (M : A.toOver.left.Modules)
 
 /-- The form of the dual of a line bundle on a complex abelian scheme is the negative of its
 form. -/
+@[simp]
 theorem lineBundleForm_dual (N : InvertibleSheaf A.toOver.left) :
     A.lineBundleForm (InvertibleSheaf.dual N).obj = -A.lineBundleForm N.obj := by
   simp only [lineBundleForm_def]

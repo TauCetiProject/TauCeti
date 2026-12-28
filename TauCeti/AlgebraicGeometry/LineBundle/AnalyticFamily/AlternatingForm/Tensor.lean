@@ -59,6 +59,7 @@ variable {k : Type} [CommRing k] [Algebra k ℂ] {A : Over (Spec (.of k))} [GrpO
   (h : IsUniformization e) (hL : e.ker = L.toAddSubgroup)
 
 /-- **The form of a tensor product of line bundles is the sum of their forms.** -/
+@[simp]
 theorem lineBundleForm_tensorObj (M N : A.left.Modules)
     [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible A.left M]
     [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible A.left N] :
@@ -88,6 +89,7 @@ theorem lineBundleForm_tensorObj (M N : A.left.Modules)
     ring
 
 /-- **The form of a tensor power** of a line bundle is the multiple of the form. -/
+@[simp]
 theorem lineBundleForm_tensorPow (M : A.left.Modules)
     [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible A.left M] (n : ℕ) :
     h.lineBundleForm hL (TauCeti.tensorPow M n) = n • h.lineBundleForm hL M := by
@@ -121,6 +123,7 @@ theorem lineBundleClassForm_ofMul_mk (N : InvertibleSheaf A.left) :
   LineBundleClass.lift_mk N
 
 /-- **The form of the dual line bundle** is the negative of the form. -/
+@[simp]
 theorem lineBundleForm_dual (N : InvertibleSheaf A.left) :
     h.lineBundleForm hL (InvertibleSheaf.dual N).obj = -h.lineBundleForm hL N.obj := by
   rw [← lineBundleClassForm_ofMul_mk, ← LineBundleClass.inv_mk, ofMul_inv, map_neg,

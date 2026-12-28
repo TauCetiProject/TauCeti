@@ -49,13 +49,13 @@ for the complex torus `V / L`: its real extension satisfies `E (i v, i w) = E (v
 
 ## Main results
 
-* `TauCeti.SchemePointTopology.IsUniformization.lineBundleForm_eq_alternatingForm_of_thetaCoords`:
-  the form of a line bundle with theta coordinates.
-* `TauCeti.SchemePointTopology.IsUniformization.isRiemannForm_lineBundleForm_of_parallelogramLaw`:
-  the form of an ample line bundle whose class satisfies the parallelogram law, on any group scheme
-  locally of finite type over a ring.
-* `TauCeti.SchemePointTopology.IsUniformization.isRiemannForm_lineBundleForm_of_isAmple`: the form
-  of an ample line bundle is a Riemann form.
+The declarations below are in the namespace `TauCeti.SchemePointTopology.IsUniformization`.
+
+* `lineBundleForm_eq_alternatingForm_of_hasThetaCoordinates`: the form of a line bundle with theta
+  coordinates.
+* `isRiemannForm_lineBundleForm_of_parallelogramLaw`: the form of an ample line bundle whose class
+  satisfies the parallelogram law, on any group scheme locally of finite type over a ring.
+* `isRiemannForm_lineBundleForm_of_isAmple`: the form of an ample line bundle is a Riemann form.
 
 ## References
 
@@ -80,7 +80,7 @@ variable {k : Type} [CommRing k] [Algebra k ℂ] {A : Over (Spec (.of k))} [GrpO
 /-- **The form of a line bundle with theta coordinates.** If sections of `M` without common zero
 have theta coordinates of type `D` along the uniformisation, then the form of `M` is the alternating
 form of the factor of automorphy of `D`. -/
-theorem lineBundleForm_eq_alternatingForm_of_thetaCoords {M : A.left.Modules}
+theorem lineBundleForm_eq_alternatingForm_of_hasThetaCoordinates {M : A.left.Modules}
     [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible A.left M] {κ : Type*}
     {s : κ → Γ(M, ⊤)} (hs : ⨆ i, M.nonvanishingLocus (s i) = ⊤) {D : AppellHumbertData L}
     {θ : V → κ → ℂ} (hθ : HasThetaCoordinates M s (fun z ↦ (e z).toMul.val) D θ) :
@@ -119,7 +119,7 @@ variable [DiscreteTopology L] [IsZLattice ℝ L]
 
 /-- If sections of a line bundle without common zero have theta coordinates for a positive
 Appell–Humbert datum, then the form of the line bundle is a Riemann form. -/
-theorem isRiemannForm_lineBundleForm_of_thetaCoords {M : A.left.Modules}
+theorem isRiemannForm_lineBundleForm_of_hasThetaCoordinates {M : A.left.Modules}
     [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible A.left M] {κ : Type*}
     {s : κ → Γ(M, ⊤)} (hs : ⨆ i, M.nonvanishingLocus (s i) = ⊤) {D : AppellHumbertData L}
     (hD : D.IsPositive) {θ : V → κ → ℂ}
@@ -127,7 +127,7 @@ theorem isRiemannForm_lineBundleForm_of_thetaCoords {M : A.left.Modules}
     (ComplexTorus.almostComplexStructure L).IsRiemannForm (h.lineBundleForm hL M) := by
   obtain ⟨B, hB, hBD⟩ := ComplexTorus.exists_isRiemannForm_of_isPositive hD
   have hE : h.lineBundleForm hL M = B := by
-    rw [h.lineBundleForm_eq_alternatingForm_of_thetaCoords hL hs hθ]
+    rw [h.lineBundleForm_eq_alternatingForm_of_hasThetaCoordinates hL hs hθ]
     refine LinearMap.ext fun l ↦ LinearMap.ext fun m ↦ ?_
     have hlm := D.riemannForm_coe_eq_alternatingForm l m
     rw [← hBD, ComplexTorus.realForm_coe] at hlm
@@ -151,7 +151,7 @@ theorem isRiemannForm_lineBundleForm_of_parallelogramLaw [LocallyOfFiniteType A.
     (iSup_congr ht).trans ((sSup_eq_iSup' (S : Set A.left.Opens)).symm.trans hS)
   have : LocallyOfFiniteType (A.left.toSpecΓ ≫ Spec.map (CommRingCat.ofHom
       ((Scheme.ΓSpecIso (.of k)).inv ≫ A.hom.appTop).hom)) := by
-    rw [(Scheme.toSpecΓ_SpecMap_eq_iff (g := A.hom)).2 (by ext; rfl)]
+    rw [(Scheme.toSpecΓ_SpecMap_eq_iff (g := A.hom)).2 (CommRingCat.ofHom_hom _)]
     infer_instance
   -- Sections of a further power define an immersion into a projective space over `k`.
   obtain ⟨n, hn, K, -, t', hu, himm⟩ := (N.objTensorPow d).exists_isImmersion_of_isAffineOpen t
@@ -167,7 +167,7 @@ theorem isRiemannForm_lineBundleForm_of_parallelogramLaw [LocallyOfFiniteType A.
       LineBundleClass.mk_objTensorPow, ← pow_mul, ofMul_pow, map_nsmul,
       lineBundleClassForm_ofMul_mk]
   exact .of_nsmul (Nat.mul_pos hd hn)
-    (hE ▸ h.isRiemannForm_lineBundleForm_of_thetaCoords hL hu hD hθ)
+    (hE ▸ h.isRiemannForm_lineBundleForm_of_hasThetaCoordinates hL hu hD hθ)
 
 end Theta
 
