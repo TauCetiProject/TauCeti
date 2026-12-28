@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.Basi
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.DiagonalTorus.Coroot
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Semisimple
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.FiniteQuotient
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Weyl
 
 /-!
 # Arthur homomorphisms with values in an affine group
@@ -55,6 +56,8 @@ field of definition and no boundedness of the image of `W` is imposed.
 * `TauCeti.Langlands.ArthurHom.langlandsHom_smul_apply`,
   `TauCeti.Langlands.ArthurHom.langlandsHom_map`, `TauCeti.Langlands.ArthurHom.langlandsHom_comp`:
   its naturality.
+* `TauCeti.Langlands.ArthurHom.isConj_langlandsHom_inv`: replacing `χ` by `χ⁻¹` replaces its values
+  by conjugates.
 * `TauCeti.Langlands.ArthurHom.isSemisimplePoint_langlandsHom_iff`: its value at `w` is semisimple
   exactly when `ψ(w)` is.
 * `TauCeti.Langlands.ArthurHom.map_langlandsHom_eq_map_weil`: in characteristic zero its value at
@@ -498,6 +501,18 @@ theorem langlandsHom_one (ψ : ArthurHom W H) : ψ.langlandsHom 1 = ψ.weil :=
 theorem langlandsHom_smul_apply (g : WithConv (H →ₐ[k] k)) (ψ : ArthurHom W H) (χ : W →* kˣ)
     (w : W) : (g • ψ).langlandsHom χ w = g * ψ.langlandsHom χ w * g⁻¹ := by
   rw [langlandsHom_apply_eq_toMonoidHom, toMonoidHom_smul_apply, langlandsHom_apply_eq_toMonoidHom]
+
+/-- Replacing `χ` by its inverse replaces the value at `w` of the Langlands homomorphism by a
+conjugate: the Weyl element of `SL₂` exchanges `diag(u, u⁻¹)` and `diag(u⁻¹, u)`. -/
+theorem isConj_langlandsHom_inv (ψ : ArthurHom W H) (χ : W →* kˣ) (w : W) :
+    IsConj (ψ.langlandsHom χ w) (ψ.langlandsHom χ⁻¹ w) := by
+  refine isConj_iff.mpr
+    ⟨ψ.sl2Points (Matrix.SpecialLinearGroup.transvectionWeylUnit zero_ne_one 1), ?_⟩
+  have hc := ψ.commute_weil_sl2Points w
+    (Matrix.SpecialLinearGroup.transvectionWeylUnit zero_ne_one 1)
+  simp only [langlandsHom_apply, pointsHom_cocharacter, inv_apply]
+  rw [← Matrix.SpecialLinearGroup.transvectionWeylUnit_mul_diag2nUnit_mul_inv zero_ne_one 1 (χ w)]
+  simp only [map_mul, map_inv, ← mul_assoc, hc.eq]
 
 /-- The Langlands homomorphism is natural in the affine group. -/
 @[simp]
