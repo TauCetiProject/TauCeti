@@ -477,6 +477,22 @@ theorem coe_toCoeffLinearEquiv {A E F : Type*} [Ring A] [StarRing A] [Module ℂ
     [CStarModule A F] (U : CStarModuleUnitary A E F) : ⇑U.toCoeffLinearEquiv = U :=
   (rfl)
 
+@[simp]
+theorem coe_symm_toCoeffLinearEquiv {A E F : Type*} [Ring A] [StarRing A] [Module ℂ A]
+    [StarModule ℂ A] [PartialOrder A] [Norm A] [NormedAddCommGroup E] [NormedSpace ℂ E]
+    [Module A E] [CStarModule A E] [NormedAddCommGroup F] [NormedSpace ℂ F] [Module A F]
+    [CStarModule A F] (U : CStarModuleUnitary A E F) : ⇑U.toCoeffLinearEquiv.symm = U.symm :=
+  (rfl)
+
+/-- The two ways to view a module unitary as an `A`-linear map agree. -/
+@[simp]
+theorem toLinearMap_toCoeffLinearEquiv {A E F : Type*} [Ring A] [StarRing A] [Module ℂ A]
+    [StarModule ℂ A] [PartialOrder A] [Norm A] [NormedAddCommGroup E] [NormedSpace ℂ E]
+    [Module A E] [CStarModule A E] [NormedAddCommGroup F] [NormedSpace ℂ F] [Module A F]
+    [CStarModule A F] (U : CStarModuleUnitary A E F) :
+    (U.toCoeffLinearEquiv : E →ₗ[A] F) = U.toAdjointableMap.toCoeffLinearMap :=
+  LinearMap.ext fun _ ↦ by simp
+
 theorem toCoeffLinearEquiv_injective {A E F : Type*} [Ring A] [StarRing A] [Module ℂ A]
     [StarModule ℂ A] [PartialOrder A] [Norm A] [NormedAddCommGroup E] [NormedSpace ℂ E]
     [Module A E] [CStarModule A E] [NormedAddCommGroup F] [NormedSpace ℂ F] [Module A F]
@@ -719,7 +735,7 @@ theorem toCoeffLinearEquiv_inv {A E : Type*} [Ring A] [StarRing A] [Module ℂ A
     [PartialOrder A] [Norm A] [NormedAddCommGroup E] [NormedSpace ℂ E] [Module A E]
     [CStarModule A E]
     (U : CStarModuleUnitary A E E) : U⁻¹.toCoeffLinearEquiv = U.toCoeffLinearEquiv⁻¹ :=
-  LinearEquiv.ext fun _ ↦ by simp [← toCoeffLinearEquiv_symm]
+  LinearEquiv.ext fun _ ↦ by simp
 
 @[simp]
 theorem symm_toAdjointableMap_mul_toAdjointableMap (U : CStarModuleUnitary A E E) :

@@ -188,6 +188,21 @@ theorem polarUnitary_toAdjointableMap_comp {hT : DenseRange T} {hT' : DenseRange
   polarUnitary_eq_iff.mpr fun x ↦ by
     simpa using nonneg_iff_forall_inner_nonneg.mp (abs_nonneg T) x
 
+/-- The unitary of an adjointable inverse `S` of `T` is the inverse of the unitary of `T`. -/
+theorem polarUnitary_eq_symm_of_comp_eq_id {S : AdjointableMap A F E} {hS : DenseRange S}
+    {hS' : DenseRange S.adjoint} (hT : DenseRange T) (hT' : DenseRange T.adjoint)
+    (hST : S.comp T = .id A E) : S.polarUnitary hS hS' = (T.polarUnitary hT hT').symm := by
+  have hST' (x : E) : S (T x) = x := by simpa using DFunLike.congr_fun hST x
+  have hTS : T ∘ S = _root_.id :=
+    hT.equalizer ((map_continuous T).comp (map_continuous S)) continuous_id
+      (funext fun x ↦ congrArg T (hST' x))
+  refine polarUnitary_eq_iff.mpr fun y ↦ ?_
+  obtain ⟨x, rfl⟩ : ∃ x, T x = y := ⟨S y, congrFun hTS y⟩
+  rw [CStarModuleUnitary.symm_symm, hST', ← CStarModuleUnitary.inner_symm_left,
+    polarUnitary_symm_apply_apply, ← adjoint_inner_right,
+    isSelfAdjoint_iff_adjoint_eq.mp (isSelfAdjoint_abs T)]
+  exact nonneg_iff_forall_inner_nonneg.mp (abs_nonneg T) x
+
 end Unitary
 
 end AdjointableMap
