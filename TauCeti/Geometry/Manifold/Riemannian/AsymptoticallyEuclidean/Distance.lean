@@ -317,7 +317,8 @@ theorem dist_le_of_norm_mfderiv_le (h : IsAsymptoticallyEuclideanEnd I t R φ)
 
 omit [IsManifold I ∞ M] in
 /-- If the differential stretches lengths by at most a factor of `K` outside radius `a`,
-the radial projection to that sphere costs at most `K` times the radial displacement. -/
+then for each `x` with `a ≤ ‖x‖`, some point `y` on the sphere of radius `a` satisfies
+`dist (φ y) (φ x) ≤ K * (‖x‖ - a)`. -/
 theorem exists_norm_eq_dist_le (h : IsAsymptoticallyEuclideanEnd I t R φ)
     {a K : ℝ} {x : EuclideanSpace ℝ (Fin n)} (ha : R < a) (hx : a ≤ ‖x‖)
     (hK : ∀ z, a ≤ ‖z‖ → ∀ v : EuclideanSpace ℝ (Fin n),
