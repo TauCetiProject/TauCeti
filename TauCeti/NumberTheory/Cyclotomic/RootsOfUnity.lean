@@ -20,7 +20,7 @@ If the order is `np` for a prime `p`, a proper subfield containing a primitive `
 has no roots of unity of order not dividing `n`.
 
 The degree of a number field containing primitive `m`-th and `n`-th roots of unity is at least
-`φ(lcm(m, n))` (`IsPrimitiveRoot.totient_lcm_le_finrank`).
+`φ(lcm(m, n))` (`IsPrimitiveRoot.lcm_totient_le_finrank_rat`).
 
 Over a number field `K`, the degree `[K : ℚ]` bounds the new roots of unity in an `n`-th
 cyclotomic extension `F / K`: a primitive `m`-th root in `F` forces
@@ -42,7 +42,7 @@ namespace IsPrimitiveRoot
 /-- A number field with a primitive `m`-th and a primitive `n`-th root of unity has degree at least
 `φ(lcm(m, n))`. This is `IsPrimitiveRoot.lcm_totient_le_finrank` over `ℚ`, where the cyclotomic
 polynomials are irreducible. -/
-theorem totient_lcm_le_finrank {E : Type*} [Field E] [NumberField E] {m n : ℕ} {ζ ξ : E}
+theorem lcm_totient_le_finrank_rat {E : Type*} [Field E] [NumberField E] {m n : ℕ} {ζ ξ : E}
     (hζ : IsPrimitiveRoot ζ m) (hξ : IsPrimitiveRoot ξ n) :
     (m.lcm n).totient ≤ finrank ℚ E := by
   rcases Nat.eq_zero_or_pos (m.lcm n) with h | h
@@ -100,7 +100,7 @@ theorem dvd_of_finrank_lt_totient_mul_prime {E F : Type*} [Field E] [CharZero E]
   rcases (Nat.dvd_prime hp).mp hkdiv with rfl | rfl
   · exact (dvd_lcm_right n m).trans (by simp [hk])
   · have : NumberField E := ⟨⟩
-    exact False.elim (hdeg.not_ge (hk ▸ hζ.totient_lcm_le_finrank hz))
+    exact False.elim (hdeg.not_ge (hk ▸ hζ.lcm_totient_le_finrank_rat hz))
 
 /-- Let `F / K` be an `n`-th cyclotomic extension of a number field. If `F` contains a primitive
 `m`-th root of unity, then `φ(lcm(n, m)) ≤ φ(n) [K : ℚ]`. -/
@@ -116,7 +116,7 @@ theorem totient_lcm_le_totient_mul_finrank {K F : Type*} [Field K] [NumberField 
   have : NumberField F := ⟨⟩
   -- `F` contains a primitive `lcm(n, m)`-th root of unity, and `[F : K] ≤ φ(n)`.
   calc (n.lcm m).totient ≤ finrank ℚ F :=
-        (IsCyclotomicExtension.zeta_spec n K F).totient_lcm_le_finrank hζ
+        (IsCyclotomicExtension.zeta_spec n K F).lcm_totient_le_finrank_rat hζ
     _ = finrank ℚ K * finrank K F := (finrank_mul_finrank ℚ K F).symm
     _ ≤ finrank ℚ K * n.totient :=
         Nat.mul_le_mul_left _ (IsCyclotomicExtension.finrank_le_totient K F)
