@@ -277,11 +277,9 @@ theorem weight_pos_of_adj {x y : V} (h : N.graph.Adj x y)
 joined to a different vertex by a walk in the graph of the network has positive weight. -/
 theorem weight_pos_of_reachable {x y : V} (h : N.graph.Reachable x y) (hxy : x ≠ y)
     (hfin : (Function.support (N.cond x)).Finite := by exact Set.toFinite _) :
-    0 < N.weight x := by
-  obtain ⟨p⟩ := h
-  cases p with
-  | nil => exact absurd rfl hxy
-  | cons hadj _ => exact N.weight_pos_of_adj hadj hfin
+    0 < N.weight x :=
+  have ⟨_, hadj⟩ := (SimpleGraph.mem_support _).1 (SimpleGraph.mem_support_of_reachable hxy h)
+  N.weight_pos_of_adj hadj hfin
 
 /-- On a preconnected, in particular on a connected, network with at least two vertices, every
 vertex with finitely many nonzero conductances (automatic on a finite vertex type) has positive
