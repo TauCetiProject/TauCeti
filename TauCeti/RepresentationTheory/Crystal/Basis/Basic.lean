@@ -262,7 +262,8 @@ theorem list_prod_E_mem_or_exists (h : IsCrystalBasis F E P L B) {u : V} (hu : u
       ∃ b ∈ B, (w.map E).prod u - b ∈ maximalIdeal O • L :=
   h.symm.list_prod_F_mem_or_exists hu w
 
-/-- `𝔪 L` is stable under words in the `Fₖ`. -/
+/-- For a crystal basis `(L, B)` over a local ring with maximal ideal `𝔪`, the submodule `𝔪 L` is
+stable under words in the lowering operators `Fₖ`. -/
 theorem list_prod_F_mem_smul (h : IsCrystalBasis F E P L B) (w : List κ) {x : V}
     (hx : x ∈ maximalIdeal O • L) : (w.map F).prod x ∈ maximalIdeal O • L := by
   induction w with
@@ -271,13 +272,15 @@ theorem list_prod_F_mem_smul (h : IsCrystalBasis F E P L B) (w : List κ) {x : V
     rw [List.map_cons, List.prod_cons, mul_apply_eq_comp]
     exact h.F_mem_smul k ih
 
-/-- `𝔪 L` is stable under words in the `Eₖ`. -/
+/-- For a crystal basis `(L, B)` over a local ring with maximal ideal `𝔪`, the submodule `𝔪 L` is
+stable under words in the raising operators `Eₖ`. -/
 theorem list_prod_E_mem_smul (h : IsCrystalBasis F E P L B) (w : List κ) {x : V}
     (hx : x ∈ maximalIdeal O • L) : (w.map E).prod x ∈ maximalIdeal O • L :=
   h.symm.list_prod_F_mem_smul w hx
 
-/-- If `Eₖ` maps a linear combination of members of a crystal basis into `𝔪 L`, then the
-coefficients of the members that `Eₖ` does not map into `𝔪 L` lie in `𝔪`. -/
+/-- Let `(L, B)` be a crystal basis over a local ring with maximal ideal `𝔪`. If the raising
+operator `Eₖ` maps a linear combination of members of `B` into `𝔪 L`, then the coefficients of the
+members that `Eₖ` does not map into `𝔪 L` lie in `𝔪`. -/
 theorem mem_maximalIdeal_of_E_sum_mem (h : IsCrystalBasis F E P L B) (k : κ) {c : B →₀ O}
     (hc : E k (c.sum fun b a => a • (b : V)) ∈ maximalIdeal O • L) {b : B}
     (hb : E k b ∉ maximalIdeal O • L) : c b ∈ maximalIdeal O := by
@@ -308,8 +311,9 @@ theorem mem_maximalIdeal_of_E_sum_mem (h : IsCrystalBasis F E P L B) (k : κ) {c
     simpa [Finsupp.sum] using sub_mem h1 h2
   simpa [Finsupp.filter_apply_pos p c hb] using h.mem_maximalIdeal_of_sum_mem _ hsum b
 
-/-- If `Fₖ` maps a linear combination of members of a crystal basis into `𝔪 L`, then the
-coefficients of the members that `Fₖ` does not map into `𝔪 L` lie in `𝔪`. -/
+/-- Let `(L, B)` be a crystal basis over a local ring with maximal ideal `𝔪`. If the lowering
+operator `Fₖ` maps a linear combination of members of `B` into `𝔪 L`, then the coefficients of the
+members that `Fₖ` does not map into `𝔪 L` lie in `𝔪`. -/
 theorem mem_maximalIdeal_of_F_sum_mem (h : IsCrystalBasis F E P L B) (k : κ) {c : B →₀ O}
     (hc : F k (c.sum fun b a => a • (b : V)) ∈ maximalIdeal O • L) {b : B}
     (hb : F k b ∉ maximalIdeal O • L) : c b ∈ maximalIdeal O :=
@@ -339,13 +343,12 @@ theorem index_eq_of_sub_mem (h : IsCrystalBasis F E P L B) (hP : iSupIndep P) {�
     (hmk ▸ Submodule.mem_map_of_mem ((Submodule.restrictScalars_mem O _ _).mpr hy))
   exact hxL (by simpa only [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero] using h0)
 
-/-- A subset of `B` that generates `L` modulo `𝔪 L` is all of `B`. -/
+/-- Let `(L, B)` be a crystal basis over a local ring with maximal ideal `𝔪`. A subset of `B` that
+generates `L` modulo `𝔪 L` is all of `B`. -/
 theorem subset_of_le_span_sup (h : IsCrystalBasis F E P L B) {A : Set V} (hA : A ⊆ B)
     (hle : L ≤ Submodule.span O A ⊔ maximalIdeal O • L) : B ⊆ A := by
   intro b hb
   by_contra hbA
-  have : Nontrivial (O ⧸ maximalIdeal O) :=
-    Ideal.Quotient.nontrivial_iff.mpr (maximalIdeal.isMaximal O).ne_top
   refine h.residueBasis.linearIndependent.notMem_span_image (s := {c : B | (c : V) ∈ A})
     (x := ⟨b, hb⟩) hbA (Submodule.span_mono ?_
       ((Submodule.top_le_span_mk_smul_top_iff fun a : A => h.subset (hA a.property)).mpr
