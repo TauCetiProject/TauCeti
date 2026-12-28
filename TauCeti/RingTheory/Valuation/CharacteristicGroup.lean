@@ -139,12 +139,14 @@ theorem IsEquiv.cofinalValue_iff {v : Valuation A Γ₀}
 
 /-! ### The full-characteristic-group condition -/
 
-/-- A valuation **has full characteristic group** if every positive element of its value
-group is bounded between `(v a)⁻¹` and `v a` for some `a` — the elementwise form of
-"`Γ_v = cΓ_v`", for the characteristic subgroup `cΓ_v` of Wedhorn 4.13. Such a witness
-automatically satisfies `1 ≤ v.restrict a`, since the two bounds force `x⁻¹ ≤ x`. This is
-the second disjunct of Wedhorn Lemma 7.4(ii); it is weaker than the *microbial* condition
-of Wedhorn Definition 5.46 (on a field it holds for every valuation). -/
+/-- A valuation **has full characteristic group** if every positive element of its value group is
+bounded between `(v a)⁻¹` and `v a` for some `a` — the elementwise form of `Γ_v = cΓ_v`, for the
+characteristic subgroup `cΓ_v` of Wedhorn 4.13. Such a witness automatically satisfies
+`1 ≤ v.restrict a`, since the two bounds force `x⁻¹ ≤ x`. This is the second disjunct of Wedhorn
+Lemma 7.4(ii); it is not the *microbial* condition of Wedhorn Definition 5.46, which is about
+valuations on a field. On a field the present condition holds for every valuation. On a ring neither
+rank one nor microbiality of the extension to the fraction field implies it: the `2`-adic valuation
+on `ℤ` takes only values at most `1`, so its characteristic group is trivial. -/
 def HasFullCharacteristicGroup (v : Valuation A Γ₀) : Prop :=
   ∀ γ : v.ValueGroup₀, 0 < γ →
     ∃ a : A, (v.restrict a)⁻¹ ≤ γ ∧ γ ≤ v.restrict a
