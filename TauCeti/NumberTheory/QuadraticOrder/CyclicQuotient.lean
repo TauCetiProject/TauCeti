@@ -177,7 +177,7 @@ theorem card_quotient_span_natCast_omega_sub (hr : (N : ℤ) ∣ r ^ 2 - b * r -
 /-- **Two roots give the same ideal iff they agree modulo `N`.** For a root `r` of
 `X² - b X - a` modulo `N`, the ideals `(N, ω - s)` and `(N, ω - r)` coincide exactly when
 `s ≡ r (mod N)`. When `N` is prime these ideals are the primes above `N`
-(`isMaximal_span_natCast_omega_sub`). -/
+(`isMaximal_span_natCast_omega_sub_iff`). -/
 theorem span_natCast_omega_sub_eq_iff (hr : (N : ℤ) ∣ r ^ 2 - b * r - a) {s : ℤ} :
     Ideal.span {(N : QuadraticAlgebra ℤ a b), ω - (s : QuadraticAlgebra ℤ a b)} =
         Ideal.span {(N : QuadraticAlgebra ℤ a b), ω - (r : QuadraticAlgebra ℤ a b)} ↔

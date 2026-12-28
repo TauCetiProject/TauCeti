@@ -37,7 +37,7 @@ primes are explicit: `(p) = (p, √d) ^ 2` for every prime `p ∣ d`, and
 `(2) = (2, √d - 1) ^ 2` for `d ≡ 3 (mod 4)`. The factorization needs no case distinction at `2`,
 because Dedekind's criterion holds at every `p` in the maximal order. By
 contrast, in the order `ℤ[√d]` of conductor `2` with `d ≡ 1 (mod 4)` the criterion fails at `2`:
-`(2, √d - 1)² ≠ (2)` (`QuadraticAlgebra.span_two_omega_sub_one_sq_ne_span_two`).
+`(2, √d - 1)² ≠ (2)` (`QuadraticAlgebra.span_two_omega_sub_one_sq_eq_span_two_iff`).
 
 ## Main results
 
@@ -157,7 +157,7 @@ theorem isMaximal_span_natCast_integralSqrt_sub (hr : (p : ℤ) ∣ r ^ 2 - d) :
     (Ideal.span {(p : 𝓞 (QuadraticAlgebra ℚ (d : ℚ) 0)),
       integralSqrt (omega_sq_eq_algebraMap_int (d := d)) - r}).IsMaximal := by
   rw [← map_ringOfIntegersEquiv_symm_span hsf hd4, isMaximal_map_symm_iff]
-  exact isMaximal_span_natCast_omega_sub (by simpa using hr)
+  exact isMaximal_span_natCast_omega_sub_iff.mpr (by simpa using hr)
 
 /-- **The factorization of `p` for `d ≢ 1 (mod 4)`.** For a square root `r` of `d` modulo a prime
 `p`, the ideal `p 𝓞 ℚ(√d)` is the product `(p, √d - r) (p, √d + r)` of two maximal ideals of
@@ -284,7 +284,7 @@ theorem isMaximal_span_natCast_halfGen_sub (hr : (p : ℤ) ∣ r ^ 2 - r - (d - 
     (Ideal.span {(p : 𝓞 (QuadraticAlgebra ℚ (d : ℚ) 0)),
       halfGen minpoly_integralSqrt_omega hd4 - r}).IsMaximal := by
   rw [← map_ringOfIntegersEquivHalf_symm_span hsf hd4, isMaximal_map_symm_iff]
-  exact isMaximal_span_natCast_omega_sub (by simpa using hr)
+  exact isMaximal_span_natCast_omega_sub_iff.mpr (by simpa using hr)
 
 /-- **The conjugate prime `(p, η - (1 - r))`.** For `d ≡ 1 (mod 4)` and a root `r` of
 `X² - X - (d - 1)/4` modulo `p`, the ideal `(p, η - (1 - r))` is maximal: `1 - r` is the other

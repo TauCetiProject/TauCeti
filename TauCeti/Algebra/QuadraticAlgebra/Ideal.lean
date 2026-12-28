@@ -7,6 +7,9 @@ module
 
 public import Mathlib.Algebra.QuadraticAlgebra.Basic
 public import Mathlib.RingTheory.Ideal.Maps
+public import Mathlib.RingTheory.Ideal.Quotient.Operations
+import Mathlib.Algebra.Field.Equiv
+import TauCeti.Algebra.QuadraticAlgebra.Basic
 import TauCeti.RingTheory.Ideal.Operations
 
 /-!
@@ -18,7 +21,27 @@ Let `R` be a commutative semiring and `I` an ideal of `R`. The extension of `I` 
 in the basis `1, ω` (`Module.Basis.mem_smul_top_iff`). Consequently the kernel of a change of
 coefficients `mapRingHom f a b` is the extension of the kernel of `f`.
 
-The statements, their order and the proof plan follow Mathlib's polynomial analogues
+Over a commutative ring `R`, this yields the quotient identification
+`QuadraticAlgebra R a b ⧸ I R[ω] ≃+* QuadraticAlgebra (R ⧸ I) a b`
+(`QuadraticAlgebra.quotientMapAlgebraMapEquiv`) and the Dedekind–Kummer description of ideals
+above an ideal `I` of `R`:
+
+* `I R[ω]` is maximal exactly when `I` is maximal and `X² - b X - a` has no root modulo `I`
+  (`QuadraticAlgebra.isMaximal_map_algebraMap_iff`);
+* if `r ∈ R` is a root of `X² - b X - a` modulo `I`, then `I R[ω] + (ω - r)` is the kernel of the
+  evaluation `R[ω] → R ⧸ I` sending `ω ↦ r` (`QuadraticAlgebra.ker_lift_quotientMk_eq`), with
+  quotient `R ⧸ I` (`QuadraticAlgebra.quotientMapSupSpanOmegaSubEquiv`) and membership criterion
+  `x ∈ I R[ω] + (ω - r) ↔ x.re + x.im * r ∈ I` (`QuadraticAlgebra.mem_map_sup_span_omega_sub_iff`);
+* for `r² - b r - a = p m`, the product `(p, ω - r)(p, ω - (b - r))` equals
+  `(p) * ((p, 2r - b, m) R[ω] + (ω - r))`
+  (`QuadraticAlgebra.span_pair_omega_sub_mul_span_pair_omega_sub`),
+  so for a regular element `p` it equals `(p)` exactly when `(p, 2r - b, m) = ⊤`
+  (`QuadraticAlgebra.span_pair_omega_sub_mul_span_pair_omega_sub_eq_iff`);
+* for a maximal ideal `M` of `R`, the prime ideals of `R[ω]` above `M` are `M R[ω]` (when
+  `X² - b X - a` has no root modulo `M`) and `M R[ω] + (ω - r)` for roots `r` modulo `M`
+  (`QuadraticAlgebra.isPrime_and_map_le_iff`).
+
+The first two statements, their order and proof plan follow Mathlib's polynomial analogues
 `Polynomial.mem_map_C_iff` and `Polynomial.ker_mapRingHom`, with the basis `1, ω` of
 `QuadraticAlgebra R a b` in place of the monomial basis of `R[X]`.
 
@@ -28,11 +51,25 @@ The statements, their order and the proof plan follow Mathlib's polynomial analo
   `QuadraticAlgebra R a b` consists of the elements with both coordinates in `I`.
 * `QuadraticAlgebra.ker_mapRingHom`: the kernel of `mapRingHom f a b` is the extension of the
   kernel of `f`.
+* `QuadraticAlgebra.quotientMapAlgebraMapEquiv`:
+  `QuadraticAlgebra R a b ⧸ I R[ω] ≃+* QuadraticAlgebra (R ⧸ I) a b`.
+* `QuadraticAlgebra.isMaximal_map_algebraMap_iff`: `I R[ω]` is maximal iff `I` is maximal and
+  `X² - b X - a` has no root modulo `I`.
+* `QuadraticAlgebra.ker_lift_quotientMk_eq`, `QuadraticAlgebra.quotientMapSupSpanOmegaSubEquiv`,
+  `QuadraticAlgebra.mem_map_sup_span_omega_sub_iff`,
+  `QuadraticAlgebra.map_sup_span_omega_sub_eq_iff`:
+  characterization of the root ideal `I R[ω] + (ω - r)`.
+* `QuadraticAlgebra.span_pair_omega_sub_mul_span_pair_omega_sub_eq_iff`: Dedekind's criterion for
+  a regular element `p` of `R`.
+* `QuadraticAlgebra.eq_or_eq_of_map_le`, `QuadraticAlgebra.isPrime_and_map_le_iff`: classification
+  of prime ideals above a maximal ideal `M` of `R`.
 -/
 
 public section
 
 namespace QuadraticAlgebra
+
+section CommSemiring
 
 variable {R S : Type*} [CommSemiring R] [CommSemiring S] {a b : R}
 
@@ -51,5 +88,388 @@ theorem ker_mapRingHom (f : R →+* S) (a b : R) :
   ext z
   rw [mem_map_algebraMap_iff, RingHom.mem_ker, QuadraticAlgebra.ext_iff]
   simp
+
+end CommSemiring
+
+section CommRing
+
+variable {R : Type*} [CommRing R] {a b : R}
+
+/-- **The quotient by an extended ideal.** Coefficientwise reduction modulo `I` induces a ring
+isomorphism `QuadraticAlgebra R a b ⧸ I R[ω] ≃+* QuadraticAlgebra (R ⧸ I) a b`. -/
+noncomputable def quotientMapAlgebraMapEquiv (I : Ideal R) :
+    QuadraticAlgebra R a b ⧸ I.map (algebraMap R (QuadraticAlgebra R a b)) ≃+*
+      QuadraticAlgebra (R ⧸ I) (Ideal.Quotient.mk I a) (Ideal.Quotient.mk I b) :=
+  (Ideal.quotEquivOfEq
+    ((ker_mapRingHom (Ideal.Quotient.mk I) a b).trans (by rw [Ideal.mk_ker])).symm).trans
+    (RingHom.quotientKerEquivOfSurjective
+      (mapRingHom_surjective (Ideal.Quotient.mk I) a b Ideal.Quotient.mk_surjective))
+
+/-- `quotientMapAlgebraMapEquiv` sends the class of `z` to its coordinatewise reduction modulo
+`I`. -/
+@[simp]
+theorem quotientMapAlgebraMapEquiv_mk (I : Ideal R) (z : QuadraticAlgebra R a b) :
+    quotientMapAlgebraMapEquiv I (Ideal.Quotient.mk _ z) =
+      mapRingHom (Ideal.Quotient.mk I) a b z := by
+  rw [quotientMapAlgebraMapEquiv, RingEquiv.trans_apply, Ideal.quotEquivOfEq_mk,
+    RingHom.quotientKerEquivOfSurjective_apply_mk]
+
+/-- The inverse of `quotientMapAlgebraMapEquiv` lifts a reduced pair of coordinates back to
+`QuadraticAlgebra R a b ⧸ I R[ω]`. -/
+@[simp]
+theorem quotientMapAlgebraMapEquiv_symm_mk (I : Ideal R) (x y : R) :
+    (quotientMapAlgebraMapEquiv (a := a) (b := b) I).symm
+        ⟨Ideal.Quotient.mk I x, Ideal.Quotient.mk I y⟩ =
+      Ideal.Quotient.mk _ ⟨x, y⟩ := by
+  rw [RingEquiv.symm_apply_eq, quotientMapAlgebraMapEquiv_mk]
+  ext <;> simp
+
+/-- **The inert case.** The extended ideal `I R[ω]` is maximal if and only if `I` is maximal in
+`R` and `X² - b X - a` has no root modulo `I`. -/
+theorem isMaximal_map_algebraMap_iff {I : Ideal R} :
+    (I.map (algebraMap R (QuadraticAlgebra R a b))).IsMaximal ↔
+      I.IsMaximal ∧ ∀ r : R, r ^ 2 - b * r - a ∉ I := by
+  rw [Ideal.Quotient.maximal_ideal_iff_isField_quotient,
+    (quotientMapAlgebraMapEquiv I).toMulEquiv.isField_congr, isField_iff,
+    ← Ideal.Quotient.maximal_ideal_iff_isField_quotient, Ideal.Quotient.mk_surjective.forall]
+  refine and_congr_right fun _ ↦ forall_congr' fun r ↦ ?_
+  rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub, map_sub, map_pow, map_mul, sub_eq_zero,
+    sub_eq_iff_eq_add, add_comm]
+
+/-- The image of `r` in `R ⧸ I` satisfies the defining relation of `QuadraticAlgebra R a b`
+exactly when `r² - b r - a ∈ I`. -/
+theorem quotientMk_mul_self_eq_iff {I : Ideal R} {r : R} :
+    Ideal.Quotient.mk I r * Ideal.Quotient.mk I r =
+        a • (1 : R ⧸ I) + b • Ideal.Quotient.mk I r ↔
+      r ^ 2 - b * r - a ∈ I := by
+  rw [← Ideal.Quotient.eq_zero_iff_mem, Algebra.smul_def, Algebra.smul_def, mul_one,
+    Ideal.Quotient.algebraMap_eq, ← sq, map_sub, map_sub, map_pow, map_mul, sub_eq_zero,
+    sub_eq_iff_eq_add, add_comm]
+
+/-- **The kernel of evaluation modulo `I`.** For a root `r` of `X² - b X - a` modulo `I`, the
+kernel of the evaluation `ω ↦ r (mod I)` is `I R[ω] + (ω - r)`. -/
+theorem ker_lift_quotientMk_eq {I : Ideal R} {r : R}
+    (hu : Ideal.Quotient.mk I r * Ideal.Quotient.mk I r =
+      a • (1 : R ⧸ I) + b • Ideal.Quotient.mk I r) :
+    RingHom.ker (lift ⟨Ideal.Quotient.mk I r, hu⟩ : QuadraticAlgebra R a b →+* R ⧸ I) =
+      I.map (algebraMap R (QuadraticAlgebra R a b)) ⊔
+        Ideal.span {ω - algebraMap R (QuadraticAlgebra R a b) r} := by
+  have heval (x : QuadraticAlgebra R a b) :
+      (lift ⟨Ideal.Quotient.mk I r, hu⟩ : QuadraticAlgebra R a b →ₐ[R] R ⧸ I) x =
+        Ideal.Quotient.mk I (x.re + x.im * r) := by
+    simp [Algebra.smul_def, Ideal.Quotient.algebraMap_eq]
+  apply le_antisymm
+  · intro x hx
+    rw [RingHom.mem_ker, RingHom.coe_coe, heval, Ideal.Quotient.eq_zero_iff_mem] at hx
+    have hdecomp : x = algebraMap R (QuadraticAlgebra R a b) (x.re + x.im * r) +
+        algebraMap R (QuadraticAlgebra R a b) x.im *
+          (ω - algebraMap R (QuadraticAlgebra R a b) r) := by
+      ext <;> simp
+    rw [hdecomp]
+    exact Submodule.add_mem_sup (Ideal.mem_map_of_mem _ hx)
+      (Ideal.mul_mem_left _ _ (Ideal.subset_span rfl))
+  · refine sup_le (Ideal.map_le_iff_le_comap.mpr fun k hk ↦ ?_)
+      ((Ideal.span_singleton_le_iff_mem _).mpr ?_)
+    · rw [Ideal.mem_comap, RingHom.mem_ker, RingHom.coe_coe, AlgHom.commutes,
+        Ideal.Quotient.algebraMap_eq, Ideal.Quotient.eq_zero_iff_mem]
+      exact hk
+    · rw [RingHom.mem_ker, RingHom.coe_coe, heval]
+      simp
+
+private theorem lift_quotientMk_surjective {I : Ideal R} {r : R}
+    (hu : Ideal.Quotient.mk I r * Ideal.Quotient.mk I r =
+      a • (1 : R ⧸ I) + b • Ideal.Quotient.mk I r) :
+    Function.Surjective
+      (lift ⟨Ideal.Quotient.mk I r, hu⟩ : QuadraticAlgebra R a b →ₐ[R] R ⧸ I) := fun y ↦ by
+  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective y
+  exact ⟨algebraMap R _ x, by simp [Ideal.Quotient.algebraMap_eq]⟩
+
+/-- **The quotient by `I R[ω] + (ω - r)` is `R ⧸ I`**, for a root `r` of `X² - b X - a` modulo
+`I`: the class of `x` goes to `x.re + x.im * r (mod I)`. -/
+noncomputable def quotientMapSupSpanOmegaSubEquiv {I : Ideal R} {r : R}
+    (hr : r ^ 2 - b * r - a ∈ I) :
+    (QuadraticAlgebra R a b ⧸
+        (I.map (algebraMap R (QuadraticAlgebra R a b)) ⊔
+          Ideal.span {ω - algebraMap R (QuadraticAlgebra R a b) r})) ≃ₐ[R]
+      (R ⧸ I) :=
+  (Ideal.quotientEquivAlgOfEq R
+    (ker_lift_quotientMk_eq (quotientMk_mul_self_eq_iff.mpr hr)).symm).trans
+    (Ideal.quotientKerAlgEquivOfSurjective
+      (lift_quotientMk_surjective (quotientMk_mul_self_eq_iff.mpr hr)))
+
+/-- `quotientMapSupSpanOmegaSubEquiv` sends the class of `x` to `x.re + x.im * r (mod I)`. -/
+@[simp]
+theorem quotientMapSupSpanOmegaSubEquiv_mk {I : Ideal R} {r : R} (hr : r ^ 2 - b * r - a ∈ I)
+    (x : QuadraticAlgebra R a b) :
+    quotientMapSupSpanOmegaSubEquiv hr (Ideal.Quotient.mk _ x) =
+      Ideal.Quotient.mk I (x.re + x.im * r) := by
+  rw [quotientMapSupSpanOmegaSubEquiv, AlgEquiv.trans_apply, Ideal.quotientEquivAlgOfEq_mk,
+    Ideal.quotientKerAlgEquivOfSurjective_mk]
+  simp [Algebra.smul_def, Ideal.Quotient.algebraMap_eq]
+
+/-- The inverse of `quotientMapSupSpanOmegaSubEquiv` sends the class of `x` in `R ⧸ I` to the
+class of `algebraMap R _ x`. -/
+@[simp]
+theorem quotientMapSupSpanOmegaSubEquiv_symm_mk {I : Ideal R} {r : R} (hr : r ^ 2 - b * r - a ∈ I)
+    (x : R) :
+    (quotientMapSupSpanOmegaSubEquiv (a := a) (b := b) hr).symm (Ideal.Quotient.mk I x) =
+      Ideal.Quotient.mk
+        (I.map (algebraMap R (QuadraticAlgebra R a b)) ⊔
+          Ideal.span {ω - algebraMap R (QuadraticAlgebra R a b) r})
+        (algebraMap R (QuadraticAlgebra R a b) x) := by
+  rw [AlgEquiv.symm_apply_eq, quotientMapSupSpanOmegaSubEquiv_mk]
+  simp
+
+/-- **Membership in `I R[ω] + (ω - r)`.** For a root `r` of `X² - b X - a` modulo `I`, an element
+`x` lies in `I R[ω] + (ω - r)` exactly when `x.re + x.im * r ∈ I`. -/
+theorem mem_map_sup_span_omega_sub_iff {I : Ideal R} {r : R} (hr : r ^ 2 - b * r - a ∈ I)
+    {x : QuadraticAlgebra R a b} :
+    x ∈ I.map (algebraMap R (QuadraticAlgebra R a b)) ⊔
+        Ideal.span {ω - algebraMap R (QuadraticAlgebra R a b) r} ↔
+      x.re + x.im * r ∈ I := by
+  rw [← ker_lift_quotientMk_eq (quotientMk_mul_self_eq_iff.mpr hr), RingHom.mem_ker,
+    RingHom.coe_coe]
+  simp only [lift_apply_apply, Algebra.smul_def, Ideal.Quotient.algebraMap_eq, mul_one, ← map_mul,
+    ← map_add, Ideal.Quotient.eq_zero_iff_mem]
+
+/-- **Two roots give the same ideal iff they agree modulo `I`.** For a root `r` of
+`X² - b X - a` modulo `I`, `I R[ω] + (ω - s) = I R[ω] + (ω - r)` iff `r - s ∈ I`. -/
+theorem map_sup_span_omega_sub_eq_iff {I : Ideal R} {r : R} (hr : r ^ 2 - b * r - a ∈ I) {s : R} :
+    I.map (algebraMap R (QuadraticAlgebra R a b)) ⊔
+        Ideal.span {ω - algebraMap R (QuadraticAlgebra R a b) s} =
+      I.map (algebraMap R (QuadraticAlgebra R a b)) ⊔
+        Ideal.span {ω - algebraMap R (QuadraticAlgebra R a b) r} ↔
+      r - s ∈ I := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · have hs : ω - algebraMap R (QuadraticAlgebra R a b) s ∈
+        I.map (algebraMap R (QuadraticAlgebra R a b)) ⊔
+          Ideal.span {ω - algebraMap R (QuadraticAlgebra R a b) r} :=
+      h ▸ Ideal.mem_sup_right (Ideal.subset_span rfl)
+    rw [mem_map_sup_span_omega_sub_iff hr] at hs
+    simpa [sub_eq_add_neg, add_comm] using hs
+  · have hstep {u v : R} (huv : u - v ∈ I) :
+        I.map (algebraMap R (QuadraticAlgebra R a b)) ⊔
+            Ideal.span {ω - algebraMap R (QuadraticAlgebra R a b) v} ≤
+          I.map (algebraMap R (QuadraticAlgebra R a b)) ⊔
+            Ideal.span {ω - algebraMap R (QuadraticAlgebra R a b) u} := by
+      refine sup_le le_sup_left ((Ideal.span_singleton_le_iff_mem _).mpr ?_)
+      have heq : ω - algebraMap R (QuadraticAlgebra R a b) v =
+          algebraMap R (QuadraticAlgebra R a b) (u - v) +
+            (ω - algebraMap R (QuadraticAlgebra R a b) u) := by
+        rw [map_sub]
+        ring
+      rw [heq]
+      exact Submodule.add_mem_sup (Ideal.mem_map_of_mem _ huv) (Ideal.subset_span rfl)
+    exact le_antisymm (hstep h) (hstep (by simpa using neg_mem h))
+
+/-- For a root `r` of `X² - b X - a` modulo `I`, `I R[ω] + (ω - r) = ⊤` iff `I = ⊤`. -/
+theorem map_sup_span_omega_sub_eq_top_iff {I : Ideal R} {r : R} (hr : r ^ 2 - b * r - a ∈ I) :
+    I.map (algebraMap R (QuadraticAlgebra R a b)) ⊔
+        Ideal.span {ω - algebraMap R (QuadraticAlgebra R a b) r} = ⊤ ↔
+      I = ⊤ := by
+  rw [Ideal.eq_top_iff_one, mem_map_sup_span_omega_sub_iff hr, re_one, im_one, zero_mul, add_zero,
+    Ideal.eq_top_iff_one]
+
+/-- For a root `r` of `X² - b X - a` modulo `I`, `I R[ω] + (ω - r)` is maximal iff `I` is
+maximal. -/
+theorem isMaximal_map_sup_span_omega_sub_iff {I : Ideal R} {r : R} (hr : r ^ 2 - b * r - a ∈ I) :
+    (I.map (algebraMap R (QuadraticAlgebra R a b)) ⊔
+        Ideal.span {ω - algebraMap R (QuadraticAlgebra R a b) r}).IsMaximal ↔
+      I.IsMaximal := by
+  rw [Ideal.Quotient.maximal_ideal_iff_isField_quotient,
+    (quotientMapSupSpanOmegaSubEquiv hr).toMulEquiv.isField_congr,
+    ← Ideal.Quotient.maximal_ideal_iff_isField_quotient]
+
+/-- For a root `r` of `X² - b X - a` modulo `I`, `I R[ω] + (ω - r)` is prime iff `I` is prime. -/
+theorem isPrime_map_sup_span_omega_sub_iff {I : Ideal R} {r : R} (hr : r ^ 2 - b * r - a ∈ I) :
+    (I.map (algebraMap R (QuadraticAlgebra R a b)) ⊔
+        Ideal.span {ω - algebraMap R (QuadraticAlgebra R a b) r}).IsPrime ↔
+      I.IsPrime := by
+  refine ⟨fun hP ↦ ⟨fun htop ↦ hP.ne_top ((map_sup_span_omega_sub_eq_top_iff hr).mpr htop),
+    fun {x y} hxy ↦ ?_⟩, fun hI ↦ ?_⟩
+  · have hmem : algebraMap R (QuadraticAlgebra R a b) x *
+        algebraMap R (QuadraticAlgebra R a b) y ∈
+        I.map (algebraMap R (QuadraticAlgebra R a b)) ⊔
+          Ideal.span {ω - algebraMap R (QuadraticAlgebra R a b) r} := by
+      rw [← map_mul, mem_map_sup_span_omega_sub_iff hr]
+      simpa using hxy
+    rcases hP.mem_or_mem hmem with hx | hy
+    · exact Or.inl (by simpa using (mem_map_sup_span_omega_sub_iff hr).mp hx)
+    · exact Or.inr (by simpa using (mem_map_sup_span_omega_sub_iff hr).mp hy)
+  · have := (Ideal.Quotient.isDomain_iff_prime I).mpr hI
+    rw [← ker_lift_quotientMk_eq (quotientMk_mul_self_eq_iff.mpr hr)]
+    exact RingHom.ker_isPrime _
+
+/-- **When the two root ideals coincide.** For a radical ideal `I` of `R` and a root `r` of
+`X² - b X - a` modulo `I`, `I R[ω] + (ω - r)` and `I R[ω] + (ω - (b - r))` coincide iff the
+discriminant `b² + 4a` lies in `I`. -/
+theorem map_sup_span_omega_sub_eq_map_sup_span_omega_sub_iff {I : Ideal R} (hI : I.IsRadical)
+    {r : R} (hr : r ^ 2 - b * r - a ∈ I) :
+    I.map (algebraMap R (QuadraticAlgebra R a b)) ⊔
+        Ideal.span {ω - algebraMap R (QuadraticAlgebra R a b) r} =
+      I.map (algebraMap R (QuadraticAlgebra R a b)) ⊔
+        Ideal.span {ω - algebraMap R (QuadraticAlgebra R a b) (b - r)} ↔
+      b ^ 2 + 4 * a ∈ I := by
+  rw [eq_comm, map_sup_span_omega_sub_eq_iff hr]
+  have hsq : (r - (b - r)) ^ 2 - (b ^ 2 + 4 * a) = 4 * (r ^ 2 - b * r - a) := by ring
+  have hmem : (r - (b - r)) ^ 2 - (b ^ 2 + 4 * a) ∈ I := hsq ▸ I.mul_mem_left 4 hr
+  refine ⟨fun h ↦ ?_, fun h ↦ hI ⟨2, ?_⟩⟩
+  · simpa using I.sub_mem (I.pow_mem_of_mem h 2 two_pos) hmem
+  · simpa using I.add_mem hmem h
+
+/-- **Factorization of the product of the two root ideals.** If `r² - b r - a = p m`, then
+`(p, ω - r)(p, ω - (b - r)) = (p) * ((p, 2r - b, m) R[ω] + (ω - r))`. -/
+theorem span_pair_omega_sub_mul_span_pair_omega_sub {p r m : R}
+    (hm : r ^ 2 - b * r - a = p * m) :
+    Ideal.span {algebraMap R (QuadraticAlgebra R a b) p,
+        ω - algebraMap R (QuadraticAlgebra R a b) r} *
+      Ideal.span {algebraMap R (QuadraticAlgebra R a b) p,
+        ω - algebraMap R (QuadraticAlgebra R a b) (b - r)} =
+      Ideal.span {algebraMap R (QuadraticAlgebra R a b) p} *
+        ((Ideal.span {p, 2 * r - b, m}).map (algebraMap R (QuadraticAlgebra R a b)) ⊔
+          Ideal.span {ω - algebraMap R (QuadraticAlgebra R a b) r}) := by
+  set φ := algebraMap R (QuadraticAlgebra R a b)
+  set I₁ : Ideal (QuadraticAlgebra R a b) := Ideal.span {φ p, ω - φ r}
+  set I₂ : Ideal (QuadraticAlgebra R a b) := Ideal.span {φ p, ω - φ (b - r)}
+  set J : Ideal (QuadraticAlgebra R a b) :=
+    (Ideal.span {p, 2 * r - b, m}).map φ ⊔ Ideal.span {ω - φ r}
+  have hP₁ : φ p ∈ I₁ := Ideal.subset_span (by simp)
+  have hP₂ : φ p ∈ I₂ := Ideal.subset_span (by simp)
+  have hω₁ : ω - φ r ∈ I₁ := Ideal.subset_span (by simp)
+  have hω₂ : ω - φ (b - r) ∈ I₂ := Ideal.subset_span (by simp)
+  have hkey : (ω - φ r) * (ω - φ (b - r)) = -(φ p * φ m) := by
+    rw [omega_sub_algebraMap_mul_omega_sub_algebraMap, hm, map_mul]
+  have hdiff : ω - φ (b - r) = (ω - φ r) + φ (2 * r - b) := by
+    simp only [map_sub, map_mul, map_ofNat]; ring
+  apply le_antisymm
+  · have hmul : ∀ x ∈ J, φ p * x ∈ Ideal.span {φ p} * J :=
+      fun x hx ↦ Ideal.mul_mem_mul (Ideal.mem_span_singleton_self _) hx
+    have hJ {x : R} (hx : x ∈ ({p, 2 * r - b, m} : Set R)) : φ x ∈ J :=
+      Ideal.mem_sup_left (Ideal.mem_map_of_mem _ (Ideal.subset_span hx))
+    have hωJ : ω - φ r ∈ J := Ideal.mem_sup_right (Ideal.subset_span rfl)
+    refine (Ideal.span_pair_mul_span_pair _ _ _ _).le.trans ?_
+    simp only [Ideal.span_le, Set.insert_subset_iff, Set.singleton_subset_iff, SetLike.mem_coe]
+    refine ⟨hmul _ (hJ (by simp)), hdiff ▸ hmul _ (add_mem hωJ (hJ (by simp))),
+      mul_comm (φ p) (ω - φ r) ▸ hmul _ hωJ, ?_⟩
+    rw [hkey, ← mul_neg]
+    exact hmul _ (neg_mem (hJ (by simp)))
+  · rw [Ideal.mul_sup, Ideal.map_span, Ideal.span_mul_span, Ideal.span_mul_span]
+    refine sup_le (Ideal.span_le.mpr ?_) (Ideal.span_le.mpr ?_)
+    · rintro _ ⟨_, rfl, _, ⟨x, hx, rfl⟩, rfl⟩
+      dsimp only
+      rcases hx with rfl | rfl | hx
+      · exact Ideal.mul_mem_mul hP₁ hP₂
+      · rw [show φ p * φ (2 * r - b) = φ p * (ω - φ (b - r)) - (ω - φ r) * φ p by
+          rw [hdiff]; ring]
+        exact sub_mem (Ideal.mul_mem_mul hP₁ hω₂) (Ideal.mul_mem_mul hω₁ hP₂)
+      · rw [Set.mem_singleton_iff.mp hx, show φ p * φ m = -((ω - φ r) * (ω - φ (b - r))) by
+          rw [hkey, neg_neg]]
+        exact neg_mem (Ideal.mul_mem_mul hω₁ hω₂)
+    · rintro _ ⟨_, rfl, _, rfl, rfl⟩
+      dsimp only
+      rw [mul_comm (φ p)]
+      exact Ideal.mul_mem_mul hω₁ hP₂
+
+/-- **Dedekind's criterion for a quadratic algebra.** For a regular element `p ∈ R` and
+`r² - b r - a = p m`, the product `(p, ω - r)(p, ω - (b - r))` equals `(p)` if and only if
+`p`, `2r - b`, and `m` generate the unit ideal of `R`. -/
+theorem span_pair_omega_sub_mul_span_pair_omega_sub_eq_iff {p r m : R}
+    (hp : IsRegular p) (hm : r ^ 2 - b * r - a = p * m) :
+    Ideal.span {algebraMap R (QuadraticAlgebra R a b) p,
+        ω - algebraMap R (QuadraticAlgebra R a b) r} *
+      Ideal.span {algebraMap R (QuadraticAlgebra R a b) p,
+        ω - algebraMap R (QuadraticAlgebra R a b) (b - r)} =
+      Ideal.span {algebraMap R (QuadraticAlgebra R a b) p} ↔
+      Ideal.span {p, 2 * r - b, m} = ⊤ := by
+  rw [span_pair_omega_sub_mul_span_pair_omega_sub hm]
+  have hreg : IsSMulRegular (QuadraticAlgebra R a b) (algebraMap R (QuadraticAlgebra R a b) p) :=
+    fun x y hxy ↦ QuadraticAlgebra.ext
+      (hp.left (by simpa [smul_eq_mul] using congrArg re hxy))
+      (hp.left (by simpa [smul_eq_mul] using congrArg im hxy))
+  have hiff := hreg.span_singleton_mul_right_inj
+    (I := (Ideal.span {p, 2 * r - b, m}).map (algebraMap R (QuadraticAlgebra R a b)) ⊔
+      Ideal.span {ω - algebraMap R (QuadraticAlgebra R a b) r}) (J := ⊤)
+  conv at hiff => lhs; rhs; rw [Ideal.mul_top]
+  exact hiff.trans (map_sup_span_omega_sub_eq_top_iff
+    (hm ▸ Ideal.mul_mem_right m _ (Ideal.subset_span (by simp))))
+
+/-- **Maximality of `M R[ω] + (ω - r)` above a maximal ideal `M`.** For a maximal ideal `M` of
+`R`, the ideal `M R[ω] + (ω - r)` is maximal if and only if `r` is a root of `X² - b X - a`
+modulo `M`. -/
+theorem isMaximal_map_sup_span_omega_sub_iff_mem {M : Ideal R} [M.IsMaximal] {r : R} :
+    (M.map (algebraMap R (QuadraticAlgebra R a b)) ⊔
+        Ideal.span {ω - algebraMap R (QuadraticAlgebra R a b) r}).IsMaximal ↔
+      r ^ 2 - b * r - a ∈ M := by
+  refine ⟨fun hmax ↦ by_contra fun hnot ↦ hmax.ne_top ?_,
+    fun hr ↦ (isMaximal_map_sup_span_omega_sub_iff hr).mpr inferInstance⟩
+  have htop : M ⊔ Ideal.span {r ^ 2 - b * r - a} = ⊤ := by
+    by_contra hne
+    have hle := Ideal.IsMaximal.eq_of_le inferInstance hne le_sup_left
+    exact hnot (hle ▸ Ideal.mem_sup_right (Ideal.subset_span rfl))
+  obtain ⟨m, hm, y, hy, h1⟩ := Submodule.mem_sup.mp (htop.symm ▸ Submodule.mem_top : (1 : R) ∈ _)
+  obtain ⟨c, rfl⟩ := Ideal.mem_span_singleton.mp hy
+  rw [Ideal.eq_top_iff_one]
+  have h1' : (1 : QuadraticAlgebra R a b) =
+      algebraMap R (QuadraticAlgebra R a b) m -
+        algebraMap R (QuadraticAlgebra R a b) c *
+          ((ω - algebraMap R (QuadraticAlgebra R a b) r) *
+            (ω - algebraMap R (QuadraticAlgebra R a b) (b - r))) := by
+    rw [omega_sub_algebraMap_mul_omega_sub_algebraMap, mul_neg, sub_neg_eq_add, ← map_mul,
+      ← map_add, mul_comm c, h1, map_one]
+  rw [h1']
+  exact sub_mem (Ideal.mem_sup_left (Ideal.mem_map_of_mem _ hm))
+    (Ideal.mem_sup_right (Ideal.mul_mem_left _ _
+      (Ideal.mul_mem_right _ _ (Ideal.subset_span rfl))))
+
+/-- **The primes above a split or ramified maximal ideal.** If `M` is maximal in `R` and `r` is a
+root of `X² - b X - a` modulo `M`, every prime ideal of `R[ω]` containing `M R[ω]` is
+`M R[ω] + (ω - r)` or `M R[ω] + (ω - (b - r))`. -/
+theorem eq_or_eq_of_map_le {M : Ideal R} [M.IsMaximal] {r : R} (hr : r ^ 2 - b * r - a ∈ M)
+    {P : Ideal (QuadraticAlgebra R a b)} [P.IsPrime]
+    (hM : M.map (algebraMap R (QuadraticAlgebra R a b)) ≤ P) :
+    P = M.map (algebraMap R (QuadraticAlgebra R a b)) ⊔
+        Ideal.span {ω - algebraMap R (QuadraticAlgebra R a b) r} ∨
+      P = M.map (algebraMap R (QuadraticAlgebra R a b)) ⊔
+        Ideal.span {ω - algebraMap R (QuadraticAlgebra R a b) (b - r)} := by
+  have hr' : (b - r) ^ 2 - b * (b - r) - a ∈ M := by
+    convert hr using 1
+    ring
+  have hprod : (ω - algebraMap R (QuadraticAlgebra R a b) r) *
+      (ω - algebraMap R (QuadraticAlgebra R a b) (b - r)) ∈ P := by
+    rw [omega_sub_algebraMap_mul_omega_sub_algebraMap]
+    exact neg_mem (hM (Ideal.mem_map_of_mem _ hr))
+  rcases Ideal.IsPrime.mem_or_mem inferInstance hprod with h | h
+  · exact Or.inl (((isMaximal_map_sup_span_omega_sub_iff hr).mpr inferInstance).eq_of_le
+      Ideal.IsPrime.ne_top' (sup_le hM ((Ideal.span_singleton_le_iff_mem _).mpr h))).symm
+  · exact Or.inr (((isMaximal_map_sup_span_omega_sub_iff hr').mpr inferInstance).eq_of_le
+      Ideal.IsPrime.ne_top' (sup_le hM ((Ideal.span_singleton_le_iff_mem _).mpr h))).symm
+
+/-- **The primes above a maximal ideal `M`.** A prime ideal `P` of `R[ω]` lies above `M` exactly
+when either `X² - b X - a` has no root modulo `M` and `P = M R[ω]`, or `P = M R[ω] + (ω - r)` for
+a root `r` of `X² - b X - a` modulo `M`. -/
+theorem isPrime_and_map_le_iff {M : Ideal R} [M.IsMaximal]
+    {P : Ideal (QuadraticAlgebra R a b)} :
+    P.IsPrime ∧ M.map (algebraMap R (QuadraticAlgebra R a b)) ≤ P ↔
+      (P = M.map (algebraMap R (QuadraticAlgebra R a b)) ∧
+          ∀ r : R, r ^ 2 - b * r - a ∉ M) ∨
+        ∃ r : R, r ^ 2 - b * r - a ∈ M ∧
+          P = M.map (algebraMap R (QuadraticAlgebra R a b)) ⊔
+            Ideal.span {ω - algebraMap R (QuadraticAlgebra R a b) r} := by
+  constructor
+  · rintro ⟨hP, hM⟩
+    by_cases h : ∃ r : R, r ^ 2 - b * r - a ∈ M
+    · obtain ⟨r, hr⟩ := h
+      refine Or.inr ?_
+      rcases eq_or_eq_of_map_le hr hM with h | h
+      · exact ⟨r, hr, h⟩
+      · exact ⟨b - r, by convert hr using 1; ring, h⟩
+    · rw [not_exists] at h
+      exact Or.inl
+        ⟨((isMaximal_map_algebraMap_iff.mpr ⟨inferInstance, h⟩).eq_of_le hP.ne_top hM).symm, h⟩
+  · rintro (⟨rfl, h⟩ | ⟨r, hr, rfl⟩)
+    · exact ⟨(isMaximal_map_algebraMap_iff.mpr ⟨inferInstance, h⟩).isPrime, le_rfl⟩
+    · exact ⟨((isMaximal_map_sup_span_omega_sub_iff hr).mpr inferInstance).isPrime, le_sup_left⟩
+
+end CommRing
 
 end QuadraticAlgebra

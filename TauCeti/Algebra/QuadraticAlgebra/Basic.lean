@@ -33,6 +33,11 @@ for `QuadraticAlgebra.algebra` by `QuadraticAlgebra.baseChange_apply_eq_algebraM
 
 Over any semiring `R` and arbitrary parameters `a b : R`, `QuadraticAlgebra.famCoords` bundles
 the `R`-linear coordinate equivalence `(κ → QuadraticAlgebra R a b) ≃ₗ[R] (κ × Fin 2 → R)`.
+
+Over any commutative ring `R`, `(ω - r)(ω - (b - r)) = -(r² - b r - a)`
+(`QuadraticAlgebra.omega_sub_algebraMap_mul_omega_sub_algebraMap`), and `QuadraticAlgebra R a b`
+is a field exactly when `R` is a field and `X² - b X - a` has no root in `R`
+(`QuadraticAlgebra.isField_iff`).
 -/
 
 public section
@@ -160,6 +165,45 @@ theorem famCoords_symm_apply {R : Type*} [Semiring R] (a b : R) {κ : Type*}
     (f : κ × Fin 2 → R) (k : κ) :
     (famCoords a b κ).symm f k = ⟨f (k, 0), f (k, 1)⟩ := by
   simp [famCoords, linearEquivTuple_symm_apply]
+
+/-- For any scalar `r`, `(ω - r)(ω - (b - r)) = -(r² - b r - a)`, the negated value of the
+defining polynomial `X² - b X - a` at `r`. -/
+theorem omega_sub_algebraMap_mul_omega_sub_algebraMap {R : Type*} [CommRing R] {a b : R}
+    (r : R) :
+    (ω - algebraMap R (QuadraticAlgebra R a b) r) *
+      (ω - algebraMap R (QuadraticAlgebra R a b) (b - r)) =
+      -algebraMap R (QuadraticAlgebra R a b) (r ^ 2 - b * r - a) := by
+  ext <;> simp [sq] <;> ring
+
+/-- `QuadraticAlgebra R a b` is a field if and only if `R` is a field and the defining polynomial
+`X² - b X - a` has no root in `R`. -/
+theorem isField_iff {R : Type*} [CommRing R] {a b : R} :
+    IsField (QuadraticAlgebra R a b) ↔ IsField R ∧ ∀ r : R, r ^ 2 ≠ a + b * r := by
+  refine ⟨fun h ↦ ?_, fun ⟨hR, hroot⟩ ↦ ?_⟩
+  · have hR : IsField R :=
+      { exists_pair_ne := by
+          obtain ⟨x, y, hxy⟩ := h.exists_pair_ne
+          by_cases hre : x.re = y.re
+          · exact ⟨x.im, y.im, fun him ↦ hxy (QuadraticAlgebra.ext hre him)⟩
+          · exact ⟨x.re, y.re, hre⟩
+        mul_comm := mul_comm
+        mul_inv_cancel := fun {r} hr ↦ by
+          have hne : algebraMap R (QuadraticAlgebra R a b) r ≠ 0 := fun h0 ↦
+            hr (by simpa using congrArg re h0)
+          obtain ⟨z, hz⟩ := h.mul_inv_cancel hne
+          exact ⟨z.re, by simpa using congrArg re hz⟩ }
+    refine ⟨hR, fun r hr ↦ ?_⟩
+    have hmul : (ω - algebraMap R (QuadraticAlgebra R a b) r) *
+        (ω - algebraMap R (QuadraticAlgebra R a b) (b - r)) = 0 := by
+      rw [omega_sub_algebraMap_mul_omega_sub_algebraMap,
+        show r ^ 2 - b * r - a = 0 by linear_combination hr, map_zero, neg_zero]
+    have := h.isDomain
+    have := hR.nontrivial
+    rcases mul_eq_zero.mp hmul with h0 | h0 <;>
+      exact one_ne_zero (α := R) (by simpa using congrArg im h0)
+  · let := hR.toField
+    have : Fact (∀ r : R, r ^ 2 ≠ a + b * r) := ⟨hroot⟩
+    exact Field.toIsField _
 
 end QuadraticAlgebra
 
