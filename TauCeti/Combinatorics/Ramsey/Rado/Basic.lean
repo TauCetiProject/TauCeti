@@ -159,19 +159,10 @@ theorem columnsCondition_mul_left_iff [Fintype ι] {M : Matrix ι' ι ℚ}
 /-- Reindexing the columns along an equivalence does not change partition regularity. -/
 @[simp]
 theorem isPartitionRegular_submatrix_equiv_iff (A : Matrix ι κ ℚ) (e : κ' ≃ κ) :
-    (A.submatrix id e).IsPartitionRegular ↔ A.IsPartitionRegular := by
-  have h (x : κ → ℕ) : A.submatrix id e *ᵥ (fun i ↦ (x (e i) : ℚ)) = A *ᵥ (fun i ↦ (x i : ℚ)) := by
-    rw [submatrix_mulVec_equiv]
-    ext j
-    simp [Function.comp_def]
-  refine ⟨fun hA ↦ isPartitionRegular_iff.2 fun r χ ↦ ?_,
-    fun hA ↦ isPartitionRegular_iff.2 fun r χ ↦ ?_⟩
-  · obtain ⟨y, hy0, hy, hχ⟩ := isPartitionRegular_iff.1 hA r χ
-    refine ⟨y ∘ e.symm, fun i ↦ hy0 _, ?_, fun i j ↦ hχ _ _⟩
-    rw [← h]
-    simpa using hy
-  · obtain ⟨x, hx0, hx, hχ⟩ := isPartitionRegular_iff.1 hA r χ
-    exact ⟨x ∘ e, fun i ↦ hx0 _, (h x).trans hx, fun i j ↦ hχ _ _⟩
+    (A.submatrix id e).IsPartitionRegular ↔ A.IsPartitionRegular :=
+  ⟨fun hA ↦ hA.of_comp e.symm fun x hx ↦ by simpa [submatrix_mulVec_equiv] using hx,
+    fun hA ↦ hA.of_comp e fun x hx ↦ by
+      simp [submatrix_mulVec_equiv, Function.comp_assoc, hx]⟩
 
 /-- Reindexing the columns along an equivalence preserves the columns condition. -/
 theorem ColumnsCondition.submatrix_equiv {A : Matrix ι κ ℚ} (hA : A.ColumnsCondition)

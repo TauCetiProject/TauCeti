@@ -99,7 +99,8 @@ them.
 * `Matrix.mulVec_comp_inl`, `Matrix.mulVec_comp_inr`: the two blocks of a matrix-vector product.
 * `Matrix.sumElim_dotProduct_fromBlocks_zero₁₂_zero₂₁_mulVec`: the pairing of concatenated vectors
   through `fromBlocks A 0 0 D` is the sum of the pairings through `A` and `D`.
-* `Matrix.blockDiagonal'_mulVec_apply`: a block-diagonal matrix acts on a vector block by block.
+* `Matrix.blockDiagonal'_mulVec_apply`, `Matrix.vecMul_blockDiagonal'_apply`: a block-diagonal
+  matrix acts on column and row vectors block by block.
 * `Matrix.dotProduct_blockDiagonal'_mulVec`: the pairing through a block-diagonal matrix is the sum
   of the pairings through its blocks.
 * `Matrix.toBlocks₁₁_mulVec_comp_inl`, `Matrix.vecMul_toBlocks₁₁_comp_inl`: on vectors vanishing
@@ -1163,6 +1164,13 @@ public theorem submatrix_blockDiagonal'_mul (D : ∀ i, Matrix (s i) (r i) R)
     Finset.sum_eq_single_of_mem i (Finset.mem_univ _)
       (fun k _ hk ↦ by simp [blockDiagonal'_apply_ne D _ _ (Ne.symm hk)])]
   simp only [Matrix.mul_apply, submatrix_apply, blockDiagonal'_apply_eq]
+
+/-- The entries of `u ᵥ* blockDiagonal' D` in block `i` are those of the restriction of `u` to
+block `i` multiplied by `D i`. -/
+@[simp]
+public theorem vecMul_blockDiagonal'_apply (D : ∀ i, Matrix (r i) (t i) R) (u : (Σ i, r i) → R)
+    (i : κ) (j : t i) : (u ᵥ* blockDiagonal' D) ⟨i, j⟩ = ((fun k ↦ u ⟨i, k⟩) ᵥ* D i) j :=
+  congrFun₂ (submatrix_mul_blockDiagonal' (replicateRow Unit u) D id i) () j
 
 end BlockDiagonal
 

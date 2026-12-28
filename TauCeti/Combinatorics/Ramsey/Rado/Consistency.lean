@@ -29,7 +29,7 @@ regular rational system.
   consistency theorem** for two systems in disjoint variables.
 * `Matrix.IsPartitionRegular.blockDiagonal'`, `Matrix.isPartitionRegular_blockDiagonal'_iff`: the
   same for finitely many systems.
-* `Matrix.exists_color_forall_isPartitionRegular`: one colour class solves every finite
+* `TauCeti.exists_color_forall_isPartitionRegular`: one colour class solves every finite
   partition regular rational system.
 
 ## References
@@ -133,8 +133,7 @@ theorem ColumnsCondition.blockDiagonal' {A : ∀ c, Matrix (m c) (n c) ℚ}
     have hc : c' ≠ c := fun h ↦ hi (by subst h; exact ⟨i, rfl⟩)
     exact funext fun j ↦ blockDiagonal'_apply_ne A i j hc
   · convert hA c using 1
-    ext i j
-    exact blockDiagonal'_apply_eq A c i j
+    exact congrFun (blockDiag'_blockDiagonal' A) c
 
 /-- **Rado's consistency theorem**: a block diagonal matrix of partition regular matrices is
 partition regular. -/
@@ -156,28 +155,6 @@ theorem columnsCondition_blockDiagonal'_iff {A : ∀ c, Matrix (m c) (n c) ℚ} 
     (blockDiagonal' A).ColumnsCondition ↔ ∀ c, (A c).ColumnsCondition := by
   simp only [← isPartitionRegular_iff_columnsCondition, isPartitionRegular_blockDiagonal'_iff]
 
-/-! ### One colour class for all systems -/
-
-/-- **One colour class solves every finite partition regular rational system**: for every colouring
-with finitely many colours there is a colour `c` such that every finite partition regular rational
-system has a positive solution all of whose entries have colour `c`. -/
-theorem exists_color_forall_isPartitionRegular {C : Type*} [Finite C] (χ : ℕ → C) :
-    ∃ c : C, ∀ (k n : ℕ) (A : Matrix (Fin k) (Fin n) ℚ), A.IsPartitionRegular →
-      ∃ x : Fin n → ℕ, (∀ i, 0 < x i) ∧ A *ᵥ (fun i ↦ (x i : ℚ)) = 0 ∧ ∀ i, χ (x i) = c := by
-  classical
-  have := Fintype.ofFinite C
-  -- Otherwise each colour `c` has a system `A c` without a solution of colour `c`. Combine them.
-  by_contra! h
-  choose k n A hA hno using h
-  obtain ⟨r, ⟨e⟩⟩ := Finite.exists_equiv_fin C
-  obtain ⟨x, hx, hAx, hχ⟩ := isPartitionRegular_iff.1 (.blockDiagonal' hA) r (e ∘ χ)
-  have hbad (c : C) : ∃ i, χ (x ⟨c, i⟩) ≠ c := hno c _ (fun _ ↦ hx _) <| funext fun i ↦
-    (blockDiagonal'_mulVec_apply A (fun k ↦ (x k : ℚ)) c i).symm.trans (congrFun hAx ⟨c, i⟩)
-  -- The solution has some entry; its colour `c` is the colour of all entries.
-  obtain ⟨i₀, -⟩ := hbad (χ 0)
-  obtain ⟨i, hi⟩ := hbad (χ (x ⟨χ 0, i₀⟩))
-  exact hi (e.injective (hχ _ _))
-
 /-- Check: `x + y = z` together with `2 u = v` in disjoint variables is not partition regular,
 because `2 u = v` is not. -/
 theorem not_isPartitionRegular_fromBlocks_schur_two_neg_one :
@@ -187,11 +164,39 @@ theorem not_isPartitionRegular_fromBlocks_schur_two_neg_one :
 
 end Matrix
 
+namespace TauCeti
+
+open Matrix
+
+/-! ### One colour class for all systems -/
+
+/-- **One colour class solves every finite partition regular rational system**: for every colouring
+with finitely many colours there is a colour `c` such that every finite partition regular rational
+system has a positive solution all of whose entries have colour `c`. -/
+theorem exists_color_forall_isPartitionRegular {C : Type*} [Finite C] (χ : ℕ → C) :
+    ∃ c : C, ∀ (ι : Type u) (κ : Type v) [Fintype κ] (A : Matrix ι κ ℚ), A.IsPartitionRegular →
+      ∃ x : κ → ℕ, (∀ i, 0 < x i) ∧ A *ᵥ (fun i ↦ (x i : ℚ)) = 0 ∧ ∀ i, χ (x i) = c := by
+  classical
+  have := Fintype.ofFinite C
+  -- Otherwise each colour `c` has a system `A c` without a solution of colour `c`. Combine them.
+  by_contra! h
+  choose ι κ _ A hA hno using h
+  obtain ⟨r, ⟨e⟩⟩ := Finite.exists_equiv_fin C
+  obtain ⟨x, hx, hAx, hχ⟩ := isPartitionRegular_iff.1 (.blockDiagonal' hA) r (e ∘ χ)
+  have hbad (c : C) : ∃ i, χ (x ⟨c, i⟩) ≠ c := hno c _ (fun _ ↦ hx _) <| funext fun i ↦
+    (blockDiagonal'_mulVec_apply A (fun k ↦ (x k : ℚ)) c i).symm.trans (congrFun hAx ⟨c, i⟩)
+  -- The solution has some entry; its colour `c` is the colour of all entries.
+  obtain ⟨i₀, -⟩ := hbad (χ 0)
+  obtain ⟨i, hi⟩ := hbad (χ (x ⟨χ 0, i₀⟩))
+  exact hi (e.injective (hχ _ _))
+
+end TauCeti
+
 namespace Fin
 
 /-- Check: colour `2` and `3` with `1` and every other number with `0`. Then `x + y = z` has a
 positive solution in colour `c` exactly when `c = 0`, so `0` is the only colour that
-`Matrix.exists_color_forall_isPartitionRegular` can produce. -/
+`TauCeti.exists_color_forall_isPartitionRegular` can produce. -/
 theorem exists_schur_color_iff (c : Fin 2) :
     (∃ x y z : ℕ, 0 < x ∧ 0 < y ∧ 0 < z ∧ x + y = z ∧
       ∀ w ∈ ({x, y, z} : Finset ℕ), (if w = 2 ∨ w = 3 then 1 else 0 : Fin 2) = c) ↔ c = 0 := by
