@@ -98,7 +98,7 @@ private theorem finprod_siegelFunction_pow_twelve_of_three_dvd_discr (hD : 3 ∣
     Finset.mem_singleton, Finset.prod_singleton, hrow]
   rw [show (0 : ZMod 3).val = 0 by decide, show (1 : ZMod 3).val = 1 by decide,
     show (2 : ZMod 3).val = 2 by decide, show (-1 : ZMod 3).val = 2 by decide]
-  norm_num
+  simp only [Nat.cast_zero, Nat.cast_one, Nat.cast_ofNat, zero_div]
   ring
 
 /-- **The level-three product when `3` ramifies.** If `3 ∣ D`, the product

@@ -216,9 +216,8 @@ theorem norm_siegelFunction_zero_third_mul_mul_lt_one {τ : ℂ} (hτ : √51 / 
   have hsin : |2 * Real.sin (π * c)| = √3 := by
     have h3 : Real.sin (π * c) = Real.sin (π / 3) := by
       rcases hc with rfl | rfl
-      · ring_nf
-      · rw [← Real.sin_pi_sub]
-        ring_nf
+      · rw [show π * (1 / 3) = π / 3 by ring]
+      · rw [show π * (2 / 3) = π - π / 3 by ring, Real.sin_pi_sub]
     rw [h3, Real.sin_pi_div_three, show 2 * (√3 / 2) = √3 by ring,
       abs_of_nonneg (Real.sqrt_nonneg 3)]
   have h₀ : ‖siegelFunction ![0, c] τ‖ ≤ √3 * ‖cexp (2 * π * I * τ)‖ ^ (1 / 12 : ℝ) *
