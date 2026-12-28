@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Lie.SemiDirect
 public import TauCeti.Algebra.Lie.Abelian
+public import TauCeti.Algebra.Lie.Derivation.Abelian
 public import TauCeti.Algebra.LieRinehartAlgebra.EnvelopingAlgebra.Module
 
 /-!
@@ -41,9 +42,7 @@ variable {R A L M : Type*} [CommRing R] [CommRing A] [Algebra R A] [LieRing L] [
 /-- The action of `L` on a representation `M`, as derivations of the abelian Lie algebra on `M`. -/
 def toLieDerivation (ρ : Representation R A L M) :
     L →ₗ⁅R⁆ LieDerivation R (AbelianLieAlgebra M) (AbelianLieAlgebra M) where
-  toFun x :=
-    { toLinearMap := (AbelianLieAlgebra.equiv R M).symm.conj (ρ.toLieHom x)
-      leibniz' := by simp }
+  toFun x := .ofIsLieAbelian ((AbelianLieAlgebra.equiv R M).symm.conj (ρ.toLieHom x))
   map_add' x y := by ext; simp
   map_smul' r x := by ext; simp
   map_lie' {x y} := by ext; simp [LieRing.of_associative_ring_bracket]
@@ -51,8 +50,8 @@ def toLieDerivation (ρ : Representation R A L M) :
 @[simp]
 theorem toLieDerivation_apply (ρ : Representation R A L M) (x : L) (m : AbelianLieAlgebra M) :
     ρ.toLieDerivation x m =
-      (AbelianLieAlgebra.equiv R M).symm (ρ.toLieHom x (AbelianLieAlgebra.equiv R M m)) :=
-  (rfl)
+      (AbelianLieAlgebra.equiv R M).symm (ρ.toLieHom x (AbelianLieAlgebra.equiv R M m)) := by
+  simp [toLieDerivation]
 
 /-- The semidirect sum `M ⋊ L` of a Lie–Rinehart algebra `(A, L)` and a representation `M` of it. -/
 abbrev SemiDirectSum (ρ : Representation R A L M) : Type _ :=

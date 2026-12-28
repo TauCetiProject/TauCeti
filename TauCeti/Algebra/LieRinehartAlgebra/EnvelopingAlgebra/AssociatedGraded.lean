@@ -153,7 +153,8 @@ private theorem rees_mul_comm (u v : laurentCoeffSubalgebra.AssociatedGraded (fi
     · exact totalSymbol_ιLie_mul_ιAlg x b
     · exact totalSymbol_ιLie_mul_ιLie x y
   rw [adjoin_symbols_eq_top] at this
-  exact congrArg Subtype.val (mul_comm' (⟨u, trivial⟩ : (⊤ : Subalgebra R _)) ⟨v, trivial⟩)
+  exact congrArg Subtype.val (mul_comm' (⟨u, Algebra.mem_top⟩ : (⊤ : Subalgebra R _))
+    ⟨v, Algebra.mem_top⟩)
 
 end Commute
 
@@ -274,7 +275,9 @@ theorem AssociatedGraded.induction {motive : AssociatedGraded R A L → Prop}
     motive u := by
   induction h : equivRees R A L u using laurentCoeffSubalgebra.AssociatedGraded.induction
     generalizing u with
-  | symbol p v => exact (equivRees R A L).injective h ▸ symbol p v
+  | symbol p v =>
+    rw [← equivRees_symbol] at h
+    exact (equivRees R A L).injective h ▸ symbol p v
   | add v w hv hw =>
     obtain rfl := (equivRees R A L).eq_symm_apply.2 h
     rw [map_add]
@@ -332,7 +335,7 @@ theorem isInternal_gradedPiece : DirectSum.IsInternal (gradedPiece R A L) := by
     exact (laurentCoeffSubalgebra.mem_gradedPiece_iff _).2 ⟨v, by simp [← hv]⟩
   · induction u using AssociatedGraded.induction with
     | symbol p v => exact Submodule.mem_iSup_of_mem p (symbol_mem_gradedPiece p v)
-    | add u v hu hv => exact add_mem (hu trivial) (hv trivial)
+    | add u v hu hv => exact add_mem (hu Submodule.mem_top) (hv Submodule.mem_top)
 
 instance : GradedAlgebra (gradedPiece R A L) :=
   (isInternal_gradedPiece R A L).gradedAlgebra
@@ -454,10 +457,12 @@ theorem map_homogeneousSubmodule_pbwAssociatedGradedMap (n : ℕ) :
     pbwAssociatedGradedMap_mem_gradedPiece hs) fun u hu ↦ ?_
   obtain ⟨⟨v, hv⟩, rfl⟩ := mem_gradedPiece_iff.1 hu
   induction hv using filtration_induction with
-  | zero => exact (map_zero (symbol R A L n)).symm ▸ zero_mem _
+  | zero =>
+    rw [(Submodule.mk_eq_zero _ _).2 rfl, map_zero]
+    exact zero_mem _
   | add v w hv hw ihv ihw =>
-    exact (map_add (symbol R A L n) ⟨v, hv⟩ ⟨w, hw⟩).symm ▸
-      add_mem (ihv (symbol_mem_gradedPiece _ _)) (ihw (symbol_mem_gradedPiece _ _))
+    rw [← AddMemClass.mk_add_mk _ v w hv hw, map_add]
+    exact add_mem (ihv (symbol_mem_gradedPiece _ _)) (ihw (symbol_mem_gradedPiece _ _))
   | mul_prod a l hl =>
     obtain hl' | hl' := hl.lt_or_eq
     · rw [(symbol_eq_zero_iff _).2 (ιAlg_mul_prod_mem_filtration a (by omega))]

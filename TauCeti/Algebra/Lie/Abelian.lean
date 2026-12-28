@@ -17,9 +17,27 @@ directions, to occur as an abelian factor in a product of Lie algebras.
 `TauCeti.isLieAbelian_of_commRing` records that a commutative ring is an abelian Lie algebra
 under the commutator bracket `LieRing.ofAssociativeRing`. A Lie algebra linearly equivalent to
 its scalar ring is abelian by `TauCeti.isLieAbelian_of_linearEquiv_self`.
+
+`LieRingModule.trivial L M` is the zero action of a Lie ring `L` on an additive group `M`. It is not
+an instance, since `L` may act on `M` in another way. Mathlib's `TrivialLieModule` puts the zero
+action on a copy of a module instead, which does not apply when `L` has to act on `M` itself.
 -/
 
 public section
+
+/-- The zero action of a Lie ring `L` on an additive group `M`. -/
+abbrev LieRingModule.trivial (L M : Type*) [LieRing L] [AddCommGroup M] : LieRingModule L M where
+  bracket _ _ := 0
+  add_lie _ _ _ := (add_zero 0).symm
+  lie_add _ _ _ := (add_zero 0).symm
+  leibniz_lie _ _ _ := (add_zero 0).symm
+
+/-- The zero action is trivial. -/
+instance LieRingModule.isTrivial_trivial (L M : Type*) [LieRing L] [AddCommGroup M] :
+    letI := LieRingModule.trivial L M
+    LieModule.IsTrivial L M :=
+  letI := LieRingModule.trivial L M
+  ⟨fun _ _ ↦ rfl⟩
 
 namespace TauCeti
 

@@ -280,7 +280,7 @@ theorem eq_zero_of_ιLie_mem_range_ιAlg {x : L} (hx : ιLie R A L x ∈ (ιAlg 
     x = 0 := by
   have h : pbwAssociatedGradedMap R A L (SymmetricAlgebra.ι A L x) = 0 := by
     rw [pbwAssociatedGradedMap_ι, symbol_eq_zero_iff, sub_self, filtration_zero]
-    exact hx
+    simpa using hx
   rwa [map_eq_zero_iff _ (pbwAssociatedGradedMap_injective R A L),
     map_eq_zero_iff _ (SymmetricAlgebra.ι_injective A L)] at h
 

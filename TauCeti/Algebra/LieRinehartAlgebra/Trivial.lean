@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Lie.Abelian
 public import Mathlib.Algebra.LieRinehartAlgebra.Defs
+public import TauCeti.Algebra.Lie.Abelian
 
 /-!
 # Lie algebras as Lie–Rinehart algebras with zero anchor
@@ -17,26 +17,10 @@ over `A`: the anchor is zero, and the Leibniz rules say that the bracket of `L` 
 makes the results on Lie–Rinehart algebras available for Lie algebras over `R`.
 
 The trivial action is expressed by `LieModule.IsTrivial L A`, as in Mathlib. The zero action itself
-is `LieRingModule.trivial L A`. It is not an instance, since `L` may act on `A` in another way.
-Mathlib's `TrivialLieModule` puts the zero action on a copy of a module instead, which does not
-apply here: `L` has to act on the ring `A` itself.
+is `LieRingModule.trivial L A`, from `TauCeti.Algebra.Lie.Abelian`.
 -/
 
 public section
-
-/-- The zero action of a Lie ring `L` on an additive group `M`. -/
-abbrev LieRingModule.trivial (L M : Type*) [LieRing L] [AddCommGroup M] : LieRingModule L M where
-  bracket _ _ := 0
-  add_lie _ _ _ := (add_zero 0).symm
-  lie_add _ _ _ := (add_zero 0).symm
-  leibniz_lie _ _ _ := (add_zero 0).symm
-
-/-- The zero action is trivial. -/
-instance LieRingModule.isTrivial_trivial (L M : Type*) [LieRing L] [AddCommGroup M] :
-    letI := LieRingModule.trivial L M
-    LieModule.IsTrivial L M :=
-  letI := LieRingModule.trivial L M
-  ⟨fun _ _ ↦ rfl⟩
 
 variable {R A L : Type*} [CommRing A] [LieRing L] [LieAlgebra A L] [LieRingModule L A]
   [LieModule.IsTrivial L A]
