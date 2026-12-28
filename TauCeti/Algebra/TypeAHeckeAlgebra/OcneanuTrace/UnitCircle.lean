@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.Algebra.TypeAHeckeAlgebra.OcneanuTrace.Basic
 public import TauCeti.Algebra.TypeAHeckeAlgebra.UnitaryStar
 public import TauCeti.Algebra.TypeAHeckeAlgebra.WenzlParam.Basic
@@ -54,8 +55,8 @@ Up to a positive scalar the values of the trace on `star x * x`, for `x` the ind
 
 * `UnitCircle.eq_zero_or_eq_one_or_exists_wenzlParam_of_ocneanuTrace_nonneg`: the necessity half
   of Wenzl's classification at unit-circle parameters.
-* `UnitCircle.exists_wenzlParam_of_ocneanuTrace_nonneg`: at `Q = exp (± 2 π i / l)` with `l ≥ 3`,
-  the projection parameter of a positive trace is one of the discrete values `a_k(Q)`.
+* `UnitCircle.exists_wenzlParam_of_ocneanuTrace_nonneg`: when `Q` is a primitive `l`-th root of
+  unity with `l ≥ 3`, the projection parameter of a positive trace is one of the values `a_k(Q)`.
 * `UnitCircle.ocneanuTrace_complement_nonneg_iff`: positivity is equivalent at the two
   complementary parameters for the unit-circle involution.
 * `UnitCircle.ocneanuTrace_star_mul_self_nonneg_of_eq_q_or_eq_neg_inv`: the traces with `z = q` and
@@ -199,20 +200,13 @@ private theorem exists_eq_ofReal_of_ocneanuTrace_nonneg (hQ : 1 + (q : ℂ) ^ 2 
   have h0 : 0 ≤ η := le_of_mul_le_mul_left (by rwa [mul_zero]) hpos
   exact ⟨η.re, Complex.ext rfl (by simpa using (Complex.nonneg_iff.1 h0).2.symm)⟩
 
-/-- A positive Ocneanu trace at `Q = exp (± 2 π i / l)` has projection parameter `a_k(Q)`
-for some `1 ≤ k ≤ l - 1`. -/
+/-- If `Q = q ^ 2` is a primitive `l`-th root of unity with `l ≥ 3`, a positive Ocneanu trace
+has projection parameter `a_k(Q)` for some `1 ≤ k ≤ l - 1`. -/
 theorem exists_wenzlParam_of_ocneanuTrace_nonneg {l : ℕ} (hl : 3 ≤ l)
-    (hQl : (q : ℂ) ^ 2 = Complex.exp (2 * Real.pi * Complex.I / l) ∨
-      (q : ℂ) ^ 2 = Complex.exp (-(2 * Real.pi * Complex.I / l)))
+    (hprim : IsPrimitiveRoot ((q : ℂ) ^ 2) l)
     (h : ∀ x : InfiniteTypeAHeckeAlgebra ℂ q, 0 ≤ ocneanuTrace ℂ q z (star x * x)) :
     ∃ k : ℕ, 1 ≤ k ∧ k ≤ l - 1 ∧
       (z + ↑q⁻¹) / ((q : ℂ) + ↑q⁻¹) = wenzlParam (k : ℤ) ((q : ℂ) ^ 2) := by
-  have hprim : IsPrimitiveRoot ((q : ℂ) ^ 2) l := by
-    have hroot := Complex.isPrimitiveRoot_exp l (by omega)
-    rcases hQl with hQl | hQl
-    · rwa [hQl]
-    · rw [hQl, Complex.exp_neg]
-      exact hroot.inv
   have hQ₁ := hprim.ne_one (by omega : 1 < l)
   have hQ : 1 + (q : ℂ) ^ 2 ≠ 0 := by
     intro hz
@@ -255,12 +249,13 @@ theorem eq_zero_or_eq_one_or_exists_wenzlParam_of_ocneanuTrace_nonneg
     have hQl : (q : ℂ) ^ 2 = Complex.exp (2 * Real.pi * Complex.I / l) ∨
         (q : ℂ) ^ 2 = Complex.exp (-(2 * Real.pi * Complex.I / l)) := by
       rw [hexp]
-      refine hθ.imp ?_ ?_ <;>
-      · rintro rfl
-        congr 1
-        push_cast
-        ring
-    exact ⟨l, hl, hQl, exists_wenzlParam_of_ocneanuTrace_nonneg hl hQl h⟩
+      refine hθ.imp ?_ ?_ <;> rintro rfl <;> congr 1 <;> push_cast <;> ring
+    have hprim : IsPrimitiveRoot ((q : ℂ) ^ 2) l := by
+      have hroot := Complex.isPrimitiveRoot_exp l (by omega)
+      rcases hQl with he | he
+      · simpa only [he] using hroot
+      · simpa only [he, Complex.exp_neg] using hroot.inv
+    exact ⟨l, hl, hQl, exists_wenzlParam_of_ocneanuTrace_nonneg hl hprim h⟩
   · -- `Q` is not one of these roots of unity, and `sin (l φ) < 0`.
     have hneg := sin_neg_of_pi_lt_of_lt_two_pi hlφ (by linarith)
     have hd : (q : ℂ) + ↑q⁻¹ ≠ 0 :=
