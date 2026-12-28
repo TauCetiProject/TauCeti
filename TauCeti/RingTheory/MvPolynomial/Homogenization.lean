@@ -42,6 +42,8 @@ nonzerodivisor.
   dehomogenization lies in `J`.
 * `Ideal.mem_homogenization_iff`: membership in `Jʰ` is tested on homogeneous components.
 * `Ideal.map_dehomogenize_homogenization`: the dehomogenization of `Jʰ` is `J`.
+* `Ideal.exists_isHomogeneous_of_mem_map_dehomogenize`: the dehomogenization of a homogeneous ideal
+  consists of the dehomogenizations of its homogeneous elements.
 * `Ideal.X_mul_mem_homogenization_iff`: `Jʰ` is saturated with respect to `Xᵢ`.
 
 ## References
@@ -108,6 +110,21 @@ theorem map_dehomogenize_homogenization :
   refine le_antisymm (le_homogenization_iff.mp le_rfl) fun p hp ↦ ?_
   obtain ⟨q, hq, rfl⟩ := exists_isHomogeneous_dehomogenize_eq i (le_refl p.totalDegree)
   exact mem_map_of_mem _ ((mem_homogenization_iff_of_isHomogeneous hq).mpr hp)
+
+/-- Every element of the dehomogenization of a homogeneous ideal `K` is the dehomogenization of a
+homogeneous element of `K`. -/
+theorem exists_isHomogeneous_of_mem_map_dehomogenize {K : Ideal (MvPolynomial (Fin (n + 1)) R)}
+    (hK : K.IsHomogeneous (homogeneousSubmodule (Fin (n + 1)) R)) {p : MvPolynomial (Fin n) R}
+    (hp : p ∈ K.map (RingHomClass.toRingHom (dehomogenize (R := R) i))) :
+    ∃ q ∈ K, ∃ d, q.IsHomogeneous d ∧ dehomogenize i q = p := by
+  obtain ⟨g, hg, rfl⟩ := (mem_map_iff_of_surjective _
+    fun p ↦ ⟨_, dehomogenize_rename_succAbove i p⟩).1 hp
+  -- Pad the homogeneous components of `g` with powers of `Xᵢ`.
+  refine ⟨g.homogenizeWith (X i) g.totalDegree, ?_, _,
+    isHomogeneous_homogenizeWith (isHomogeneous_X R i),
+    apply_homogenizeWith_eq_of_map_eq_one _ (by simp) le_rfl⟩
+  rw [homogenizeWith_def]
+  exact K.sum_mem fun d _ ↦ K.mul_mem_left _ (homogeneousComponent_mem_of_mem hK hg d)
 
 /-- **The homogenization is saturated with respect to `Xᵢ`.** -/
 @[simp]
