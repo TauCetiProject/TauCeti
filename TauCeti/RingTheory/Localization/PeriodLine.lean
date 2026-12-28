@@ -165,6 +165,14 @@ theorem injective_nonzeroClosure_iff {K R : Type*} [Semiring K] [CommSemiring R]
   | one => exact isRegular_one
   | mul x y _ _ hx hy => exact hx.mul hy
 
+/-- A nonzero element of a subspace `L` is a unit in every localization of `R` at the nonzero
+elements of `L`. -/
+theorem isUnit_algebraMap_of_mem_of_ne_zero {K R : Type*} [Semiring K] [CommSemiring R] [Module K R]
+    {L : Submodule K R} (B : Type*) [CommSemiring B] [Algebra R B]
+    [IsLocalization L.nonzeroClosure B] {x : R} (hx : x ∈ L) (h0 : x ≠ 0) :
+    IsUnit (algebraMap R B x) :=
+  map_units B (⟨x, Submodule.mem_nonzeroClosure_of_mem hx h0⟩ : L.nonzeroClosure)
+
 variable {K R : Type*} [Field K] [CommRing R] [Algebra K R] {L : Submodule K R}
   (hL : Module.finrank K L = 1) {t : R} (ht : t ∈ L) (h0 : t ≠ 0)
 
