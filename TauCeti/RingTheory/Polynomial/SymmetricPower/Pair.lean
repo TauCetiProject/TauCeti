@@ -28,7 +28,8 @@ variable {K : Type*} [Field K] [IsAlgClosed K]
 /-- The elementary symmetric coordinates of the pair `x ::ₛ y ::ₛ .nil` are `(x y, -(x + y))`. -/
 theorem coeffEquiv_pair (x y : K) :
     coeffEquiv K 2 (x ::ₛ y ::ₛ .nil) = ![x * y, -(x + y)] :=
-  coeffEquiv_two_apply rfl
+  coeffEquiv_two_apply <| by
+    simp only [coe_cons, coe_nil, Multiset.cons_zero, Multiset.insert_eq_cons]
 
 /-- The monic polynomial of an unordered pair, in its elementary symmetric coordinates `w`, is
 `X² + w₁ X + w₀`. -/

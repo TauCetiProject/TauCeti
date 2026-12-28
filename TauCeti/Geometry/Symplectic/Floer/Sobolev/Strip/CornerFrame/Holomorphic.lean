@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip.CornerFrame.Basic
 import Mathlib.Analysis.Complex.CauchyIntegral
-import Mathlib.Analysis.Complex.Liouville
 import Mathlib.Analysis.Complex.OperatorNorm
 import Mathlib.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.Calculus.ContDiff.SmoothClamp
@@ -37,6 +37,10 @@ In the namespace `TauCeti.StripSobolev`:
 
 ## Main results
 
+* `TauCeti.StripSobolev.isHolomorphicCornerFrame_of_det`: holomorphic functions with values in
+  `ι → ℂ` form a corner frame when they are bounded by their weights and the product of the weights
+  is bounded by their determinant.
+
 In the namespace `TauCeti.StripSobolev.IsHolomorphicCornerFrame`:
 
 * `exists_isCornerFrame`: the extension to the plane.
@@ -64,21 +68,78 @@ variable {ι : Type*} [Fintype ι] {E : Type*} [NormedAddCommGroup E] [NormedSpa
 
 /-- A family `a` of functions with values in a complex vector space `E` is a **holomorphic corner
 frame** on the strip `-ε < Im z < 1 + ε`, with rates `α` at `-∞` and `β` at `∞`, when the `a j`
-are holomorphic there, have as many members as the dimension of `E`, and are comparable, uniformly
-on this strip, to a basis whose `j`-th member has size `exp (α_j Re z)` for `Re z ≤ 0` and
-`exp (β_j Re z)` for `Re z ≥ 0`. -/
+are holomorphic there, have as many members as the dimension of `E`, which is therefore finite, and
+are comparable, uniformly on this strip, to a basis whose `j`-th member has size `exp (α_j Re z)`
+for `Re z ≤ 0` and `exp (β_j Re z)` for `Re z ≥ 0`. -/
 structure IsHolomorphicCornerFrame (a : ι → ℂ → E) (α β : ι → ℝ) (ε : ℝ) : Prop where
   /-- The strip contains a neighbourhood of `0 ≤ Im z ≤ 1`. -/
   pos : 0 < ε
   /-- The members of the frame are holomorphic. -/
   differentiableOn (j : ι) : DifferentiableOn ℂ (a j) (Complex.im ⁻¹' Ioo (-ε) (1 + ε))
-  /-- The frame has as many members as the complex dimension of the fibre. -/
-  card_eq : Fintype.card ι = finrank ℂ E
+  /-- The frame has as many members as the complex dimension of the fibre, which is finite. -/
+  rank_eq : Module.rank ℂ E = Fintype.card ι
   /-- The frame is comparable to a basis with the given exponential sizes. -/
   exists_bounds : ∃ c > 0, ∃ C : ℝ, ∀ z ∈ Complex.im ⁻¹' Ioo (-ε) (1 + ε),
     (∀ (x : ι → ℂ) (i : ι), c * rexp (cornerExponent (α i) (β i) z.re) * ‖x i‖ ≤
       ‖∑ j, x j • a j z‖) ∧
     ∀ j, ‖a j z‖ ≤ C * rexp (cornerExponent (α j) (β j) z.re)
+
+/-! ### A determinant criterion -/
+
+/-- A determinant of size `n` is at most `n!` times the product of the sup norms of its rows. -/
+private theorem norm_det_le [DecidableEq ι] (A : Matrix ι ι ℂ) :
+    ‖A.det‖ ≤ (Fintype.card ι).factorial * ∏ i, ‖A i‖ := by
+  rw [Matrix.det_apply']
+  refine (norm_sum_le_of_le _ (n := fun _ ↦ ∏ i, ‖A i‖) fun σ _ ↦ ?_).trans_eq ?_
+  · rw [norm_mul, norm_prod, ← Equiv.prod_comp σ fun i ↦ ‖A i‖, Complex.norm_intCast,
+      ← Int.cast_abs, Int.isUnit_iff_abs_eq.1 (Equiv.Perm.sign σ).isUnit, Int.cast_one, one_mul]
+    gcongr with i
+    exact norm_le_pi_norm (A (σ i)) i
+  · rw [Finset.sum_const, Finset.card_univ, Fintype.card_perm, nsmul_eq_mul]
+
+/-- **A determinant criterion.** Holomorphic functions `a j` on the strip `-ε < Im z < 1 + ε` with
+values in `ι → ℂ`, one for each `j : ι`, form a holomorphic corner frame with rates `α` and `β` when
+each `a j` is at most a multiple of its weight `exp (cornerExponent (α j) (β j) (Re z))`, and the
+product of the weights is at most a multiple of the determinant of the `a j`. -/
+theorem isHolomorphicCornerFrame_of_det [DecidableEq ι] {a : ι → ℂ → ι → ℂ} {α β : ι → ℝ}
+    {ε C C' : ℝ} (hε : 0 < ε) (ha : ∀ j, DifferentiableOn ℂ (a j) (Complex.im ⁻¹' Ioo (-ε) (1 + ε)))
+    (hC : ∀ z ∈ Complex.im ⁻¹' Ioo (-ε) (1 + ε), ∀ j,
+      ‖a j z‖ ≤ C * rexp (cornerExponent (α j) (β j) z.re))
+    (hdet : ∀ z ∈ Complex.im ⁻¹' Ioo (-ε) (1 + ε),
+      ∏ j, rexp (cornerExponent (α j) (β j) z.re) ≤ C' * ‖(Matrix.of fun j ↦ a j z).det‖) :
+    IsHolomorphicCornerFrame a α β ε := by
+  set K := C' * ((Fintype.card ι).factorial * C ^ (Fintype.card ι - 1))
+  refine ⟨hε, ha, rank_fun', (|K| + 1)⁻¹, by positivity, C, fun z hz ↦ ⟨fun x i ↦ ?_, hC z hz⟩⟩
+  set e : ι → ℝ := fun j ↦ rexp (cornerExponent (α j) (β j) z.re)
+  set A : Matrix ι ι ℂ := Matrix.of fun j ↦ a j z
+  set P := ∏ j ∈ Finset.univ.erase i, e j
+  have hP : 0 < P := Finset.prod_pos fun j _ ↦ exp_pos _
+  have hC' : 0 ≤ C' := (pos_of_mul_pos_left
+    ((Finset.prod_pos fun j _ ↦ exp_pos _).trans_le (hdet z hz)) (norm_nonneg _)).le
+  -- Cramer's rule: `x i` times the determinant is the determinant with the sum as `i`-th row.
+  have hcramer : ‖x i‖ * ‖A.det‖ ≤ (Fintype.card ι).factorial *
+      (‖∑ j, x j • a j z‖ * (C ^ (Fintype.card ι - 1) * P)) := by
+    rw [← norm_mul, ← smul_eq_mul, ← Matrix.det_updateRow_sum]
+    refine (norm_det_le _).trans ?_
+    rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ i), Matrix.updateRow_self]
+    refine mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left ?_ (norm_nonneg _))
+      (Nat.cast_nonneg _)
+    rw [← Finset.card_univ, ← Finset.card_erase_of_mem (Finset.mem_univ i), ← Finset.prod_const,
+      ← Finset.prod_mul_distrib]
+    gcongr with j hj
+    rw [Matrix.updateRow_ne (Finset.ne_of_mem_erase hj)]
+    exact hC z hz j
+  have h : e i * ‖x i‖ ≤ K * ‖∑ j, x j • a j z‖ := by
+    refine le_of_mul_le_mul_right ?_ hP
+    calc e i * ‖x i‖ * P = ‖x i‖ * ∏ j, e j := by
+          rw [← Finset.mul_prod_erase Finset.univ e (Finset.mem_univ i)]
+          ring
+      _ ≤ ‖x i‖ * (C' * ‖A.det‖) := by gcongr; exact hdet z hz
+      _ = C' * (‖x i‖ * ‖A.det‖) := by ring
+      _ ≤ C' * _ := mul_le_mul_of_nonneg_left hcramer hC'
+      _ = K * ‖∑ j, x j • a j z‖ * P := by ring
+  rw [mul_assoc, inv_mul_le_iff₀ (by positivity)]
+  exact h.trans (by gcongr; linarith [le_abs_self K])
 
 /-! ### The map from the plane to the strip -/
 
@@ -113,32 +174,6 @@ private theorem norm_planeParamDeriv_le {a B : ℝ} (ha : ‖a‖ ≤ B) :
 
 /-! ### The extension to the plane -/
 
-/-- **Cauchy's estimate.** An exponential bound on `f` on a strip bounds `f'` on a smaller strip. -/
-private theorem norm_deriv_le_cornerExponent {f : ℂ → E} {α β ε C : ℝ}
-    (hε : 0 < ε) (hf : DifferentiableOn ℂ f (Complex.im ⁻¹' Ioo (-ε) (1 + ε)))
-    (hup : ∀ z ∈ Complex.im ⁻¹' Ioo (-ε) (1 + ε), ‖f z‖ ≤ C * rexp (cornerExponent α β z.re))
-    {z : ℂ} (hz : z.im ∈ Icc (-(ε / 2)) (1 + ε / 2)) :
-    ‖deriv f z‖ ≤ C * rexp ((|α| + |β|) * (ε / 4)) / (ε / 4) *
-      rexp (cornerExponent α β z.re) := by
-  have hball : Metric.closedBall z (ε / 4) ⊆ Complex.im ⁻¹' Ioo (-ε) (1 + ε) := fun ζ hζ ↦ by
-    have h := (Complex.abs_im_le_norm (ζ - z)).trans (mem_closedBall_iff_norm.1 hζ)
-    rw [Complex.sub_im, abs_le] at h
-    constructor <;> linarith [hz.1, hz.2, h.1, h.2]
-  have hC : 0 ≤ C := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans
-    (hup z (hball (Metric.mem_closedBall_self (by positivity))))) (exp_pos _)
-  refine (Complex.norm_deriv_le_of_forall_mem_sphere_norm_le (by positivity)
-    (DifferentiableOn.diffContOnCl_ball hf hball) fun ζ hζ ↦ ?_).trans_eq
-    (div_mul_eq_mul_div _ _ _).symm
-  refine (hup ζ (hball (Metric.sphere_subset_closedBall hζ))).trans ?_
-  rw [mul_assoc, ← exp_add]
-  gcongr
-  have h₁ := (abs_le.1 (abs_cornerExponent_sub_le α β ζ.re z.re)).2
-  have h₂ : |ζ.re - z.re| ≤ ε / 4 := by
-    rw [← Complex.sub_re]
-    exact (Complex.abs_re_le_norm _).trans (mem_sphere_iff_norm.1 hζ).le
-  have h₃ : (|α| + |β|) * |ζ.re - z.re| ≤ (|α| + |β|) * (ε / 4) := by gcongr
-  linarith
-
 /-- The composition of a holomorphic function with `(s, t) ↦ s + ψ(t) i`. -/
 private theorem hasFDerivAt_comp_planeParam {f : ℂ → E} {ψ : ℝ → ℝ} (hψ : Differentiable ℝ ψ)
     {z : ℝ × ℝ} (hf : DifferentiableAt ℂ f (z.1 + ψ z.2 * Complex.I)) :
@@ -167,7 +202,14 @@ private theorem norm_fderiv_comp_planeParam_le {f : ℂ → E} {α β ε C B : �
   rw [(hasFDerivAt_comp_planeParam hψ
     (hf.differentiableAt ((isOpen_Ioo.preimage Complex.continuous_im).mem_nhds hmem))).fderiv]
   have hL := norm_planeParamDeriv_le (hB z.2)
-  have hd := norm_deriv_le_cornerExponent hε hf hup (him ▸ hψI z.2)
+  have hball : Metric.closedBall (z.1 + ψ z.2 * Complex.I : ℂ) (ε / 4) ⊆
+      Complex.im ⁻¹' Ioo (-ε) (1 + ε) := fun ζ hζ ↦ by
+    have h := (Complex.abs_im_le_norm _).trans (mem_closedBall_iff_norm.1 hζ)
+    rw [Complex.sub_im, him, abs_le] at h
+    constructor <;> linarith [(hψI z.2).1, (hψI z.2).2, h.1, h.2]
+  have hd := norm_deriv_le_mul_exp_cornerExponent (by positivity : 0 < ε / 4)
+    (DifferentiableOn.diffContOnCl_ball hf hball)
+    fun ζ hζ ↦ hup ζ (hball (Metric.sphere_subset_closedBall hζ))
   rw [hre] at hd
   refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
   rw [ContinuousLinearMap.norm_restrictScalars, ContinuousLinearMap.norm_toSpanSingleton]
@@ -175,14 +217,18 @@ private theorem norm_fderiv_comp_planeParam_le {f : ℂ → E} {α β ε C B : �
 
 namespace IsHolomorphicCornerFrame
 
-variable {a : ι → ℂ → E} {α β : ι → ℝ} {ε : ℝ} [FiniteDimensional ℂ E]
+variable {a : ι → ℂ → E} {α β : ι → ℝ} {ε : ℝ}
   (h : IsHolomorphicCornerFrame a α β ε)
 include h
+
+/-- The fibre of a holomorphic corner frame is finite-dimensional. -/
+theorem finiteDimensional : FiniteDimensional ℂ E := Module.finite_of_rank_eq_nat h.rank_eq
 
 /-- **Extension to the plane.** On the closed strip `0 ≤ Im z ≤ 1`, a holomorphic corner frame
 agrees with a corner frame on the plane with the same rates. -/
 theorem exists_isCornerFrame : ∃ b : ι → ℝ × ℝ → E, IsCornerFrame b α β ∧
     ∀ j s, ∀ t ∈ Icc (0 : ℝ) 1, b j (s, t) = a j (s + t * Complex.I) := by
+  have := h.finiteDimensional
   have := FiniteDimensional.completeSpace ℂ E
   obtain ⟨c, hc, C, hbd⟩ := h.exists_bounds
   obtain ⟨ψ, hψ', hψid, hψI, B, hB⟩ :=
@@ -201,7 +247,7 @@ theorem exists_isCornerFrame : ∃ b : ι → ℝ × ℝ → E, IsCornerFrame b 
     ((isOpen_Ioo.preimage Complex.continuous_im).mem_nhds (hmem z))
   obtain ⟨C', hC'⟩ := Finite.exists_le fun j ↦
     C * rexp ((|α j| + |β j|) * (ε / 4)) / (ε / 4) * (1 + B)
-  refine ⟨fun j z ↦ a j (z.1 + ψ z.2 * Complex.I), ⟨fun j ↦ ?_, fun j ↦ ?_, h.card_eq,
+  refine ⟨fun j z ↦ a j (z.1 + ψ z.2 * Complex.I), ⟨fun j ↦ ?_, fun j ↦ ?_, h.rank_eq,
     c, hc, max C C', fun z ↦ ⟨fun x i ↦ ?_, fun j ↦ ⟨?_, ?_⟩⟩⟩, fun j s t ht ↦ ?_⟩
   · refine contDiff_iff_contDiffAt.2 fun z ↦ ?_
     have hP : ContDiff ℝ 2 fun z : ℝ × ℝ ↦ (z.1 + ψ z.2 * Complex.I : ℂ) :=
@@ -228,7 +274,7 @@ theorem exists_isCornerFrame : ∃ b : ι → ℝ × ℝ → E, IsCornerFrame b 
     exact (hC' j).trans (le_max_right _ _)
   · simp only [(hψ1 t ht).1]
 
-omit [Fintype ι] [FiniteDimensional ℂ E] h in
+omit [Fintype ι] h in
 /-- The boundary subspaces of an extension of `a` are those of `a`. -/
 private theorem span_boundary_eq {b : ι → ℝ × ℝ → E}
     (hb : ∀ j s, ∀ t ∈ Icc (0 : ℝ) 1, b j (s, t) = a j (s + t * Complex.I)) :
@@ -239,6 +285,8 @@ private theorem span_boundary_eq {b : ι → ℝ × ℝ → E}
   constructor <;> funext s
   · simp [hb _ s 0]
   · simp [hb _ s 1]
+
+variable [FiniteDimensional ℂ E]
 
 /-- **Regularity in a holomorphic corner frame.** If every member of the frame has a rate
 `α_j ∈ (0, π)` at `-∞` and a rate `β_j ∈ (-π, 0) ∪ (0, π)` at `∞`, the operator `∂s + i ∂t` on
@@ -252,8 +300,7 @@ theorem surjective_movingCauchyRiemann (hα : ∀ j, α j ∈ Ioo 0 π)
   obtain ⟨b, hb, hba⟩ := h.exists_isCornerFrame
   obtain ⟨h₀, h₁⟩ := span_boundary_eq hba
   have key := hb.surjective_movingCauchyRiemann hα hβ
-  rw [h₀, h₁] at key
-  exact key
+  rwa [h₀, h₁] at key
 
 /-- **The kernel in a holomorphic corner frame.** Under the hypotheses of
 `TauCeti.StripSobolev.IsHolomorphicCornerFrame.surjective_movingCauchyRiemann`, the dimension of the
@@ -267,8 +314,7 @@ theorem finrank_ker_movingCauchyRiemann (hα : ∀ j, α j ∈ Ioo 0 π)
   obtain ⟨b, hb, hba⟩ := h.exists_isCornerFrame
   obtain ⟨h₀, h₁⟩ := span_boundary_eq hba
   have key := hb.finrank_ker_movingCauchyRiemann hα hβ
-  rw [h₀, h₁] at key
-  exact key
+  rwa [h₀, h₁] at key
 
 /-- **A one-dimensional kernel.** If the `j`-th member of a holomorphic corner frame decays at both
 ends and the others have rates in `(0, π)` at both ends, the kernel is the line spanned by the

@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Sobolev.Strip.CornerWeight
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip.MovingBoundary
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip.ScalarCauchyRiemann
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
-import TauCeti.Analysis.Normed.Operator.Banach
 import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Analysis.Sobolev.Strip.Frame
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip.Diagonal
@@ -92,17 +91,18 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
 /-- A family `a` of functions on the plane with values in a complex vector space is a **corner
 frame** with rates `α` at `-∞` and `β` at `∞` when the `a j` are `C²`, solve `∂s a + i ∂t a = 0`
-almost everywhere on the strip `0 ≤ t ≤ 1`, have as many members as the dimension of `E`, and are
-comparable, uniformly on the plane, to a basis whose `j`-th member has size `exp (α_j s)` for
-`s ≤ 0` and `exp (β_j s)` for `s ≥ 0`, with first derivatives bounded in the same way. -/
+almost everywhere on the strip `0 ≤ t ≤ 1`, have as many members as the dimension of `E`, which is
+therefore finite, and are comparable, uniformly on the plane, to a basis whose `j`-th member has
+size `exp (α_j s)` for `s ≤ 0` and `exp (β_j s)` for `s ≥ 0`, with first derivatives bounded in the
+same way. -/
 structure IsCornerFrame (a : ι → ℝ × ℝ → E) (α β : ι → ℝ) : Prop where
   /-- The members of the frame are `C²`. -/
   contDiff (j : ι) : ContDiff ℝ 2 (a j)
   /-- The members of the frame solve the Cauchy–Riemann equation on the strip. -/
   cauchyRiemann (j : ι) : ∀ᵐ z ∂stripMeasure,
     fderiv ℝ (a j) z (1, 0) + Complex.I • fderiv ℝ (a j) z (0, 1) = 0
-  /-- The frame has as many members as the complex dimension of the fibre. -/
-  card_eq : Fintype.card ι = finrank ℂ E
+  /-- The frame has as many members as the complex dimension of the fibre, which is finite. -/
+  rank_eq : Module.rank ℂ E = Fintype.card ι
   /-- The frame is comparable to a basis with the given exponential sizes. -/
   exists_bounds : ∃ c > 0, ∃ C : ℝ, ∀ z,
     (∀ (x : ι → ℂ) (i : ι), c * rexp (cornerExponent (α i) (β i) z.1) * ‖x i‖ ≤
@@ -175,6 +175,9 @@ namespace IsCornerFrame
 variable (h : IsCornerFrame a α β)
 include h
 
+/-- The fibre of a corner frame is finite-dimensional. -/
+theorem finiteDimensional : FiniteDimensional ℂ E := Module.finite_of_rank_eq_nat h.rank_eq
+
 /-- The frame is `C²`. -/
 private theorem contDiff_frameCLM : ContDiff ℝ 2 (frameCLM a α β) :=
   ContDiff.sum fun j _ ↦
@@ -197,14 +200,10 @@ private theorem exists_bounds_unitFrame : ∃ c > 0, ∃ B : ℝ, ∀ z,
   obtain ⟨K, hKj⟩ := Finite.exists_le K
   have hle (j : ι) (s : ℝ) : ‖cornerRate (α j) (β j) s‖ ≤ max K 0 :=
     ((hK j s).trans (hKj j)).trans (le_max_left _ _)
-  set C' := max C 0
-  have hC' (j : ι) (s : ℝ) : C * rexp (cornerExponent (α j) (β j) s) ≤
-      C' * rexp (cornerExponent (α j) (β j) s) := by
-    gcongr
-    exact le_max_left _ _
-  have hC₀ : 0 ≤ C' := le_max_right _ _
+  have hC₀ (j : ι) : 0 ≤ C :=
+    nonneg_of_mul_nonneg_left ((norm_nonneg _).trans ((hbd 0).2 j).1) (exp_pos _)
   have hK₀ : 0 ≤ max K 0 := le_max_right _ _
-  refine ⟨c * rexp (-B), by positivity, (1 + max K 0) * (C' * rexp B),
+  refine ⟨c * rexp (-B), by positivity, (1 + max K 0) * (C * rexp B),
     fun z ↦ ⟨fun x ↦ ?_, fun j ↦ ⟨?_, ?_⟩⟩⟩
   · rw [← le_div_iff₀' (by positivity)]
     refine (pi_norm_le_iff_of_nonneg (by positivity)).2 fun i ↦ (le_div_iff₀' (by positivity)).2 ?_
@@ -216,24 +215,24 @@ private theorem exists_bounds_unitFrame : ∃ c > 0, ∃ B : ℝ, ∀ z,
     linarith [(abs_le.1 (abs_cornerWeight_sub_cornerExponent_le (α i) (β i) z.1)).2, hB i]
   · rw [unitFrame, norm_smul, norm_of_nonneg (exp_pos _).le]
     calc _ ≤ rexp (-cornerWeight (α j) (β j) z.1) *
-          (C' * rexp (cornerExponent (α j) (β j) z.1)) := by
+          (C * rexp (cornerExponent (α j) (β j) z.1)) := by
           gcongr
-          exact ((hbd z).2 j).1.trans (hC' j _)
-      _ ≤ C' * rexp B := exp_neg_cornerWeight_mul_le hC₀ (hB j) _
-      _ ≤ _ := le_mul_of_one_le_left (by positivity) (by linarith)
+          exact ((hbd z).2 j).1
+      _ ≤ C * rexp B := exp_neg_cornerWeight_mul_le (hC₀ j) (hB j) _
+      _ ≤ _ := le_mul_of_one_le_left (mul_nonneg (hC₀ j) (exp_pos _).le) (by linarith)
   · rw [(hasFDerivAt_unitFrame (h.contDiff j) z).fderiv, norm_smul, norm_of_nonneg (exp_pos _).le]
     calc _ ≤ rexp (-cornerWeight (α j) (β j) z.1) * ((1 + max K 0) *
-          (C' * rexp (cornerExponent (α j) (β j) z.1))) := by
+          (C * rexp (cornerExponent (α j) (β j) z.1))) := by
           gcongr
           rw [add_mul, one_mul]
-          refine (norm_sub_le _ _).trans (add_le_add (((hbd z).2 j).2.trans (hC' j _)) ?_)
+          refine (norm_sub_le _ _).trans (add_le_add ((hbd z).2 j).2 ?_)
           rw [ContinuousLinearMap.norm_smulRight_apply, norm_smul]
           exact mul_le_mul ((mul_le_of_le_one_right (norm_nonneg _)
             (ContinuousLinearMap.norm_fst_le ℝ ℝ ℝ)).trans (hle j _))
-            (((hbd z).2 j).1.trans (hC' j _)) (norm_nonneg _) hK₀
+            ((hbd z).2 j).1 (norm_nonneg _) hK₀
       _ ≤ _ := by
           rw [mul_left_comm]
-          exact mul_le_mul_of_nonneg_left (exp_neg_cornerWeight_mul_le hC₀ (hB j) _)
+          exact mul_le_mul_of_nonneg_left (exp_neg_cornerWeight_mul_le (hC₀ j) (hB j) _)
             (add_nonneg zero_le_one hK₀)
 
 /-- The frame and its derivative are bounded, and the frame is bounded below. -/
@@ -249,17 +248,18 @@ private theorem exists_bounds_frameCLM : ∃ c > 0, ∃ B : ℝ, ∀ z,
     exact (ContinuousLinearMap.opNorm_comp_le _ _).trans (by gcongr; exact ((hbd z).2 j).2)
 
 /-- The frame is invertible at every point. -/
-private theorem isInvertible_frameCLM [FiniteDimensional ℂ E] (z : ℝ × ℝ) :
+private theorem isInvertible_frameCLM (z : ℝ × ℝ) :
     (frameCLM a α β z).IsInvertible := by
+  have := h.finiteDimensional
   obtain ⟨c, hc, _, hbd⟩ := h.exists_bounds_frameCLM
   have hdim : finrank ℝ (ι → ℂ) = finrank ℝ E := by
-    rw [finrank_real_of_complex, finrank_real_of_complex, finrank_fintype_fun_eq_card, h.card_eq]
+    rw [finrank_real_of_complex, finrank_real_of_complex, finrank_fintype_fun_eq_card,
+      finrank_eq_of_rank_eq h.rank_eq]
   exact (ContinuousLinearMap.isInvertible_iff_injective_of_finrank_eq hdim).2
     (LinearMap.ker_eq_bot.1 (ContinuousLinearMap.ker_eq_bot_of_forall_mul_norm_le hc (hbd z).1))
 
 /-- In the frame, the operator `∂s + i ∂t` reads as `∂s + i ∂t - diag (w')`. -/
-private theorem cauchyRiemannJetCoeff_comp_frameJetCoeff_ae_eq
-    [FiniteDimensional ℂ E] :
+private theorem cauchyRiemannJetCoeff_comp_frameJetCoeff_ae_eq [FiniteDimensional ℂ E] :
     (fun z ↦ (cauchyRiemannJetCoeff (AlmostComplexStructure.ofComplexModule E)).comp
       (frameJetCoeff (frameCLM a α β) z)) =ᵐ[stripMeasure] fun z ↦ (frameCLM a α β z).comp
         (diagonalCauchyRiemannJetCoeff (fun j ↦ cornerRate (α j) (β j)) z) := by
@@ -288,7 +288,7 @@ private theorem mapsTo_frameCLM (z : ℝ × ℝ) :
   exact Submodule.smul_mem _ _ (Submodule.smul_mem _ _ (Submodule.subset_span (mem_range_self j)))
 
 /-- The inverse frame carries the real span of the `a j` to real tuples. -/
-private theorem mapsTo_inverse_frameCLM [FiniteDimensional ℂ E] (z : ℝ × ℝ) :
+private theorem mapsTo_inverse_frameCLM (z : ℝ × ℝ) :
     MapsTo (frameCLM a α β z).inverse (Submodule.span ℝ (range fun j ↦ a j z)) ℓι := by
   classical
   suffices Submodule.span ℝ (range fun j ↦ a j z) ≤
@@ -297,9 +297,8 @@ private theorem mapsTo_inverse_frameCLM [FiniteDimensional ℂ E] (z : ℝ × �
   rintro _ ⟨j, rfl⟩
   have hj : a j z = frameCLM a α β z
       (Pi.single j ((rexp (cornerWeight (α j) (β j) z.1) : ℝ) : ℂ)) := by
-    rw [frameCLM_apply, Finset.sum_eq_single j (fun i _ hi ↦ by simp [hi]) (by simp),
-      Pi.single_eq_same, unitFrame, Complex.coe_smul, smul_smul, ← exp_add, add_neg_cancel,
-      exp_zero, one_smul]
+    rw [frameCLM_apply, Fintype.sum_single_smul, unitFrame, Complex.coe_smul, smul_smul, ← exp_add]
+    simp
   have hinv : (frameCLM a α β z).inverse (a j z) =
       Pi.single j ((rexp (cornerWeight (α j) (β j) z.1) : ℝ) : ℂ) := by
     conv_lhs => rw [hj]
@@ -311,7 +310,7 @@ private theorem mapsTo_inverse_frameCLM [FiniteDimensional ℂ E] (z : ℝ × �
 
 /-- The inverse of the frame: a `C²` family of maps, bounded together with its derivative, which
 carries sections with values in the real span of the `a j` to sections with real values. -/
-private theorem exists_inverse_frameCLM [FiniteDimensional ℂ E] :
+private theorem exists_inverse_frameCLM :
     ∃ (Ψ : ℝ × ℝ → E →L[ℝ] (ι → ℂ)) (B B' : ℝ), ContDiff ℝ 2 Ψ ∧
       (∀ z, (Ψ z).comp (frameCLM a α β z) = ContinuousLinearMap.id ℝ (ι → ℂ)) ∧
       (∀ z, (frameCLM a α β z).comp (Ψ z) = ContinuousLinearMap.id ℝ E) ∧
@@ -467,13 +466,13 @@ theorem exists_movingCauchyRiemann_eq_zero {j : ι} (hα : 0 < α j) (hβ : β j
   · rw [he, map_eq_zero_iff G G.injective]
     funext i
     rcases eq_or_ne i j with rfl | hi
-    · rw [Pi.single_eq_same, hx, Pi.zero_apply]
-    · rw [Pi.single_eq_of_ne hi, map_zero, Pi.zero_apply]
+    · simp [hx]
+    · simp [hi]
   · filter_upwards [hv (Pi.single j x), hxv, Lp.coeFn_zero ℂ 2 stripMeasure] with z h₁ h₂ h₃
-    rw [h₁, Finset.sum_eq_single j (fun i _ hi ↦ ?_) (by simp), Pi.single_eq_same, h₂,
-      Complex.real_smul, ← Complex.ofReal_mul, ← exp_add, neg_add_cancel, exp_zero,
-      Complex.ofReal_one, one_smul]
-    rw [Pi.single_eq_of_ne hi, map_zero, h₃, Pi.zero_apply, smul_zero, zero_smul]
+    rw [h₁, Fintype.sum_eq_single j fun i hi ↦ by rw [Pi.single_eq_of_ne hi, map_zero, h₃]; simp]
+    -- The two exponentials in the remaining coefficient cancel.
+    rw [Pi.single_eq_same, h₂, Complex.real_smul, ← Complex.ofReal_mul, ← exp_add]
+    simp
 
 /-- **A one-dimensional kernel.** If the `j`-th member of a corner frame decays at both ends and the
 others have rates in `(0, π)` at both ends, the kernel is the line spanned by the `j`-th member. -/
@@ -500,9 +499,8 @@ theorem exists_ker_movingCauchyRiemann_eq_span {j : ι} (hα : ∀ i, α i ∈ I
   have hne : ∀ᵐ _ ∂stripMeasure, False := by
     filter_upwards [hxv, Lp.coeFn_zero (E × E × E) 2 stripMeasure] with z h₁ h₂
     have hz := (hbd z).1 (Pi.single j 1) j
-    rw [Finset.sum_eq_single j (fun i _ hi ↦ by simp [hi]) (by simp), Pi.single_eq_same, one_smul,
-      ← h₁, Submodule.coe_zero, h₂, Pi.zero_apply, Prod.fst_zero, norm_zero, norm_one,
-      mul_one] at hz
+    rw [Fintype.sum_single_smul, one_smul, ← h₁, Submodule.coe_zero, h₂] at hz
+    simp only [Pi.single_eq_same, Pi.zero_apply, Prod.fst_zero, norm_zero, norm_one, mul_one] at hz
     exact (mul_pos hc (exp_pos _)).not_ge hz
   have h1 := measure_mono_null (subset_univ (Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1))
     (by simpa using ae_iff.1 hne : stripMeasure univ = 0)

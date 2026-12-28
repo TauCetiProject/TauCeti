@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.DiffContOnCl
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+import Mathlib.Analysis.Complex.Liouville
+import Mathlib.Analysis.Complex.ReImTopology
 import TauCeti.Analysis.Normed.Group.Bounded
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.MeasureTheory.Integral.Exp.Decay
@@ -35,13 +38,17 @@ from `α` to `β`.
   to `β`.
 * `TauCeti.StripSobolev.memLp_exp_cornerWeight`: for `α > 0 > β` the exponential of the weight is
   in `Lᵖ` for every `p ≠ 0`.
+* `TauCeti.StripSobolev.exists_norm_le_mul_exp_cornerExponent`: a continuous function on a complex
+  strip which is bounded by multiples of `exp (cornerExponent α β (Re z))` near the ends is bounded
+  by such a multiple.
+* `TauCeti.StripSobolev.norm_deriv_le_mul_exp_cornerExponent`: Cauchy's estimate for these bounds.
 -/
 
 public section
 
 noncomputable section
 
-open Filter MeasureTheory Real
+open Filter MeasureTheory Metric Real Set
 open scoped ENNReal Topology
 
 namespace TauCeti.StripSobolev
@@ -173,5 +180,57 @@ theorem memLp_exp_cornerWeight (hα : 0 < α) (hβ : β < 0) (p : ℝ≥0∞) (h
     · rw [cornerExponent_of_nonneg hs, abs_of_nonneg hs]
       linarith [mul_le_mul_of_nonneg_right (min_le_right α (-β)) hs]
   linarith [(abs_le.1 (abs_cornerWeight_sub_cornerExponent_le α β s)).2]
+
+/-! ### Functions on a complex strip -/
+
+variable {E : Type*} [NormedAddCommGroup E]
+
+/-- A continuous function on the strip `a ≤ Im z ≤ b` which is bounded near each end by a multiple
+of `exp (cornerExponent α β (Re z))` is bounded by such a multiple on the strip. -/
+theorem exists_norm_le_mul_exp_cornerExponent {F : ℂ → E} {a b R C₁ C₂ : ℝ}
+    (hF : ContinuousOn F (Complex.im ⁻¹' Icc a b))
+    (h₁ : ∀ z ∈ Complex.im ⁻¹' Icc a b, z.re < -R →
+      ‖F z‖ ≤ C₁ * rexp (cornerExponent α β z.re))
+    (h₂ : ∀ z ∈ Complex.im ⁻¹' Icc a b, R < z.re →
+      ‖F z‖ ≤ C₂ * rexp (cornerExponent α β z.re)) :
+    ∃ C, ∀ z ∈ Complex.im ⁻¹' Icc a b, ‖F z‖ ≤ C * rexp (cornerExponent α β z.re) := by
+  have hK : IsCompact (Icc (-R) R ×ℂ Icc a b) := isCompact_Icc.reProdIm isCompact_Icc
+  obtain ⟨C₃, hC₃⟩ := hK.exists_bound_of_continuousOn (f := fun z ↦
+    rexp (-cornerExponent α β z.re) • ‖F z‖) (((continuous_cornerExponent.comp
+      Complex.continuous_re).neg.rexp.continuousOn).smul
+        (hF.mono fun z hz ↦ (Complex.mem_reProdIm.1 hz).2).norm)
+  have hle {C : ℝ} (hC : C ≤ max (max C₁ C₂) C₃) (z : ℂ)
+      (h : ‖F z‖ ≤ C * rexp (cornerExponent α β z.re)) :
+      ‖F z‖ ≤ max (max C₁ C₂) C₃ * rexp (cornerExponent α β z.re) := h.trans (by gcongr)
+  refine ⟨max (max C₁ C₂) C₃, fun z hz ↦ ?_⟩
+  rcases lt_or_ge z.re (-R) with hR | hR
+  · exact hle ((le_max_left _ _).trans (le_max_left _ _)) z (h₁ z hz hR)
+  rcases lt_or_ge R z.re with hR' | hR'
+  · exact hle ((le_max_right _ _).trans (le_max_left _ _)) z (h₂ z hz hR')
+  · refine hle (le_max_right _ _) z ?_
+    have h := hC₃ z (Complex.mem_reProdIm.2 ⟨⟨hR, hR'⟩, hz⟩)
+    rwa [norm_smul, norm_norm, norm_of_nonneg (exp_pos _).le, exp_neg, inv_mul_eq_div,
+      div_le_iff₀ (exp_pos _)] at h
+
+/-- **Cauchy's estimate with corner weights.** If `‖f‖` is at most a multiple of
+`exp (cornerExponent α β (Re ζ))` at the points `ζ` of a circle around `z`, then `‖f'(z)‖` is at
+most a multiple of `exp (cornerExponent α β (Re z))`, with a constant independent of `z`. -/
+theorem norm_deriv_le_mul_exp_cornerExponent [NormedSpace ℂ E] {f : ℂ → E} {C r : ℝ} {z : ℂ}
+    (hr : 0 < r) (hf : DiffContOnCl ℂ f (ball z r))
+    (hC : ∀ ζ ∈ sphere z r, ‖f ζ‖ ≤ C * rexp (cornerExponent α β ζ.re)) :
+    ‖deriv f z‖ ≤ C * rexp ((|α| + |β|) * r) / r * rexp (cornerExponent α β z.re) := by
+  have hz : z + r ∈ sphere z r := by simp [abs_of_pos hr]
+  have hC₀ : 0 ≤ C := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hC _ hz)) (exp_pos _)
+  refine (Complex.norm_deriv_le_of_forall_mem_sphere_norm_le hr hf fun ζ hζ ↦ ?_).trans_eq
+    (div_mul_eq_mul_div _ _ _).symm
+  refine (hC ζ hζ).trans ?_
+  rw [mul_assoc, ← exp_add]
+  gcongr
+  have h₁ := (abs_le.1 (abs_cornerExponent_sub_le α β ζ.re z.re)).2
+  have h₂ : |ζ.re - z.re| ≤ r := by
+    rw [← Complex.sub_re]
+    exact (Complex.abs_re_le_norm _).trans (mem_sphere_iff_norm.1 hζ).le
+  have h₃ : (|α| + |β|) * |ζ.re - z.re| ≤ (|α| + |β|) * r := by gcongr
+  linarith
 
 end TauCeti.StripSobolev

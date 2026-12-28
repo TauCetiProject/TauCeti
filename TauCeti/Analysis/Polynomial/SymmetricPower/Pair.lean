@@ -103,10 +103,9 @@ theorem pairTangentSpace_comm (a b : ℝ → ℂ) (s : ℝ) :
 
 /-- When the two points are distinct and both curves are immersed, the tangent space of the torus is
 a real plane. -/
-theorem finrank_pairTangentSpace {a b : ℝ → ℂ} {s : ℝ} (ha : DifferentiableAt ℝ a s)
-    (hb : DifferentiableAt ℝ b s) (hab : a s ≠ b s) (ha' : deriv a s ≠ 0)
-    (hb' : deriv b s ≠ 0) : finrank ℝ (pairTangentSpace a b s) = 2 := by
-  have hu : deriv a s • ![b s, -1] ≠ 0 := fun h ↦ ha' (by simpa using congrFun h 1)
+theorem finrank_pairTangentSpace {a b : ℝ → ℂ} {s : ℝ} (hab : a s ≠ b s) (ha : deriv a s ≠ 0)
+    (hb : deriv b s ≠ 0) : finrank ℝ (pairTangentSpace a b s) = 2 := by
+  have hu : deriv a s • ![b s, -1] ≠ 0 := fun h ↦ ha (by simpa using congrFun h 1)
   have hw (c : ℝ) : c • deriv a s • ![b s, -1] ≠ deriv b s • ![a s, -1] := fun h ↦ by
     have h₀ := congrFun h 0
     have h₁ := congrFun h 1
@@ -115,9 +114,10 @@ theorem finrank_pairTangentSpace {a b : ℝ → ℂ} {s : ℝ} (ha : Differentia
     have hc : deriv b s = c * deriv a s := by linear_combination h₁
     have key : (c * deriv a s) * (b s - a s) = 0 := by linear_combination h₀ + a s * h₁
     rcases mul_eq_zero.1 key with h | h
-    · exact hb' (hc.trans h)
+    · exact hb (hc.trans h)
     · exact hab (sub_eq_zero.1 h).symm
-  rw [pairTangentSpace_eq_span ha hb, finrank_span_set_eq_ncard (linearIndepOn_id_pair hu hw),
+  rw [pairTangentSpace_eq_span (differentiableAt_of_deriv_ne_zero ha)
+    (differentiableAt_of_deriv_ne_zero hb), finrank_span_set_eq_ncard (linearIndepOn_id_pair hu hw),
     Set.ncard_pair (by simpa using hw 1)]
 
 end TauCeti
