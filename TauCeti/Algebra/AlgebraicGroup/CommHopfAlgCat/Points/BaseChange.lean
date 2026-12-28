@@ -21,9 +21,9 @@ open CategoryTheory
 
 namespace TauCeti.CommHopfAlgCat
 
-universe u v
+universe u v w
 
-variable {R : Type u} [CommRing R] (K : Type u) [CommRing K] [Algebra R K]
+variable {R : Type w} [CommRing R] (K : Type u) [CommRing K] [Algebra R K]
   (H : _root_.CommHopfAlgCat.{max u v} R)
 
 /-- The point presheaf of the base-changed group is naturally the original point presheaf
