@@ -14,6 +14,7 @@ import Mathlib.Data.Nat.Choose.Dvd
 import TauCeti.Algebra.Polynomial.PowerSumShift
 import TauCeti.GroupTheory.GroupAction.ZModTranslation
 import TauCeti.GroupTheory.Perm.Cycle.Enumeration
+import TauCeti.LinearAlgebra.Vandermonde
 
 /-!
 # Burnside's theorem on permutation groups of prime degree
@@ -217,23 +218,18 @@ theorem exists_eq_mul_add_of_not_isMultiplyPretransitive (hc : ∀ x : ZMod p, c
     refine isMultiplyPretransitive_two_of_forall hc (m := 1) fun x hx ↦ ?_
     obtain ⟨g, hg⟩ := mem_orbit_iff.mp (Set.mem_toFinset.mp (h x hx))
     exact ⟨g.val, g.property, hg⟩
-  let U' : Finset (ZMod p) := univ.filter fun x ↦ x ≠ 0 ∧ x ∉ U
+  let U' : Finset (ZMod p) := (insert 0 U)ᶜ
   have hU' : ∀ h ∈ stabilizer G (0 : ZMod p), ∀ x ∈ U', h • x ∈ U' := by
     intro h hh x hx
-    obtain ⟨hx0, hxU⟩ := (mem_filter.1 hx).2
-    refine mem_filter.2 ⟨mem_univ _, fun h0 ↦ hx0 ?_, fun hU' ↦ hxU ?_⟩
+    simp only [U', mem_compl, mem_insert, not_or] at hx ⊢
+    obtain ⟨hx0, hxU⟩ := hx
+    refine ⟨fun h0 ↦ hx0 ?_, fun hU' ↦ hxU ?_⟩
     · rwa [← mem_stabilizer_iff.1 hh, smul_left_cancel_iff] at h0
     · simpa using hU h⁻¹ (inv_mem hh) _ hU'
   have hcard : #U + #U' = p - 1 := by
-    have h := card_filter_add_card_filter_not (s := univ.filter fun x : ZMod p ↦ x ≠ 0) (· ∈ U)
-    rw [filter_ne', card_erase_of_mem (mem_univ _), card_univ, ZMod.card] at h
-    refine Eq.trans ?_ h
-    congr 2
-    · ext x
-      simp only [mem_filter, mem_erase, mem_univ, and_true]
-      exact ⟨fun hx ↦ ⟨fun h ↦ h0U (h ▸ hx), hx⟩, fun hx ↦ hx.2⟩
-    · ext x
-      simp [U']
+    have h : #(insert 0 U) + #U' = Fintype.card (ZMod p) := card_add_card_compl _
+    rw [card_insert_of_notMem h0U, ZMod.card] at h
+    omega
   -- Müller's proposition applies to whichever of `U`, `U'` has fewer than `p / 2` elements.
   have key : ∀ T : Finset (ZMod p), (∀ h ∈ stabilizer G (0 : ZMod p), ∀ x ∈ T, h • x ∈ T) →
       T.Nonempty → (0 : ZMod p) ∉ T → 2 * #T < p →
@@ -243,7 +239,7 @@ theorem exists_eq_mul_add_of_not_isMultiplyPretransitive (hc : ∀ x : ZMod p, c
   by_cases hUp : 2 * #U < p
   · exact key U hU ⟨1, h1U⟩ h0U hUp
   · have hp2 := hp.out.two_le
-    exact key U' hU' ⟨y, mem_filter.2 ⟨mem_univ _, hy0, hyU⟩⟩ (by simp [U']) (by omega)
+    exact key U' hU' ⟨y, by simp [U', hy0, hyU]⟩ (by simp [U']) (by omega)
 
 end Burnside
 

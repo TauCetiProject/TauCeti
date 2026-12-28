@@ -84,7 +84,6 @@ theorem isMultiplyPretransitive_two_of_forall (hc : ∀ x : ZMod n, c • x = x 
   obtain ⟨g, hg, hx⟩ := hm x x.property
   obtain ⟨h, hh, hy⟩ := hm y y.property
   refine ⟨⟨h * g⁻¹, mul_mem hh (inv_mem hg)⟩, Subtype.ext ?_⟩
-  change (h * g⁻¹) • (x : ZMod n) = (y : ZMod n)
-  rw [mul_smul, ← hx, inv_smul_smul, hy]
+  rw [SetLike.val_smul, Subgroup.mk_smul, mul_smul, ← hx, inv_smul_smul, hy]
 
 end TauCeti.ZModAction

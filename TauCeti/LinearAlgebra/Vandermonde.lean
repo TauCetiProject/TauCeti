@@ -777,6 +777,18 @@ theorem apply_eq_of_forall_sum_pow_succ_mul_eq {M : Type*} [CommRing M] [IsDomai
   rw [← hn]
   exact Finset.sum_congr rfl fun ν _ ↦ by dsimp; ring
 
+/-- A finite set `T` in a domain containing a nonzero element has a nonvanishing power sum
+`∑_{u ∈ T} u ^ k` with `1 ≤ k ≤ |T|`.
+
+Adapted from B. Braams, `lean-POLY` (<https://github.com/bjbraams/lean-POLY>),
+file `POLY/Composition/BurnsidePrime.lean`. -/
+theorem exists_sum_pow_ne_zero {R : Type*} [CommRing R] [IsDomain R] {T : Finset R}
+    {u : R} (hu : u ∈ T) (hu0 : u ≠ 0) :
+    ∃ k, 1 ≤ k ∧ k ≤ #T ∧ ∑ u ∈ T, u ^ k ≠ 0 := by
+  obtain ⟨k, hk, h⟩ := TauCeti.exists_lt_card_sum_mul_pow_ne_zero
+    (s := T) (θ := id) (w := id) Function.injective_id.injOn ⟨u, hu, hu0⟩
+  exact ⟨k + 1, Nat.succ_pos _, hk, by simpa [pow_succ'] using h⟩
+
 end Finset
 
 namespace Matrix
