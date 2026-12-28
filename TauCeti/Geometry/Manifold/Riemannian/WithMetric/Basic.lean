@@ -450,7 +450,7 @@ end Derivatives
 
 /-- The derivative of the underlying coordinate of an open subset of a normed space carrying
 a chosen Riemannian metric is the identity on the model space. -/
-theorem mvfderiv_coe_ofWithMetric_apply {Ω : TopologicalSpace.Opens E}
+@[simp] theorem mvfderiv_coe_ofWithMetric_apply {Ω : TopologicalSpace.Opens E}
     {g : ContMDiffRiemannianMetric 𝓘(ℝ, E) n E (fun x : Ω ↦ TangentSpace 𝓘(ℝ, E) x)}
     (x : WithMetric g) (v : TangentSpace 𝓘(ℝ, E) x) :
     mvfderiv 𝓘(ℝ, E) (fun y : WithMetric g ↦ (y.ofWithMetric : E)) x v = v := by

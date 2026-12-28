@@ -31,9 +31,9 @@ coordinate functions characterizes minimality of any isometric immersion into Eu
 a graph the height alone suffices, because a normal vector of a graph with zero vertical component
 is zero.
 
-A tangent vector `v` of `Ω` at `x` is read in `E` through the differential of the inclusion
-`Ω → E`, that is as `mvfderiv 𝓘(ℝ, E) (Subtype.val : Ω → E) x v`; on the graph hypersurface, the
-differential of the horizontal coordinate `y ↦ y.ofWithMetric` plays the same role.
+The tangent space of `Ω` is modeled on `E`. The differential of the inclusion `Ω → E` acts as
+the identity in these coordinates, as does the differential of the horizontal coordinate
+`y ↦ y.ofWithMetric` on the graph hypersurface.
 
 ## Main definitions
 
@@ -96,10 +96,7 @@ theorem graphMetric_inner_eq_inner_mfderiv (hu : ContDiffOn ℝ (n + 1) u Ω) (x
 /-- In Euclidean coordinates the graph metric is the flat metric plus the square of the
 height differential. -/
 theorem graphMetric_inner (hu : ContDiffOn ℝ (n + 1) u Ω) (x : Ω) (v w : TangentSpace I x) :
-    (graphMetric hu).inner x v w =
-      ⟪mvfderiv I (Subtype.val : Ω → E) x v, mvfderiv I (Subtype.val : Ω → E) x w⟫_ℝ +
-        fderiv ℝ u x (mvfderiv I (Subtype.val : Ω → E) x v) *
-          fderiv ℝ u x (mvfderiv I (Subtype.val : Ω → E) x w) := by
+    (graphMetric hu).inner x v w = @inner ℝ E _ v w + fderiv ℝ u x v * fderiv ℝ u x w := by
   have hd := hu.differentiableAt_of_isOpen (by simp) Ω.isOpen x.property
   have hval : MDiffAt (Subtype.val : Ω → E) x := contMDiff_subtypeVal.mdifferentiableAt one_ne_zero
   have hgraph (v : TangentSpace I x) :
@@ -110,7 +107,8 @@ theorem graphMetric_inner (hu : ContDiffOn ℝ (n + 1) u Ω) (x : Ω) (v w : Tan
     exact mvfderiv_comp_apply_of_differentiableAt
       (hu.graph.differentiableAt_of_isOpen (by simp) Ω.isOpen x.property) hval v
   rw [graphMetric_inner_eq_inner_mfderiv, inner_mfderiv_eq_inner_mvfderiv, hgraph, hgraph,
-    WithLp.prod_inner_apply, Real.inner_apply]
+    mvfderiv_subtype_val_apply, mvfderiv_subtype_val_apply, WithLp.prod_inner_apply,
+    Real.inner_apply]
 
 /-- The graph hypersurface over `Ω` equipped with its induced Riemannian metric. -/
 abbrev GraphHypersurface (hu : ContDiffOn ℝ (n + 1) u Ω) := WithMetric (graphMetric hu)
@@ -132,22 +130,20 @@ theorem mfderiv_inclusion (hu : ContDiffOn ℝ (n + 1) u Ω) (x : GraphHypersurf
         (mfderiv I I WithMetric.ofWithMetric x) :=
   WithMetric.mfderiv_comp_ofWithMetric (fun y : Ω ↦ WithLp.toLp 2 ((y : E), u y)) x
 
-/-- In Cartesian coordinates the graph inclusion differential has as horizontal component the
-differential `dx(v)` of the horizontal coordinate, and as vertical component `D u(dx(v))`. -/
+/-- In Cartesian coordinates the graph inclusion differential has horizontal component `v`
+and vertical component `D u(v)`. -/
 theorem mvfderiv_inclusion_apply (hu : ContDiffOn ℝ (n + 1) u Ω) (x : GraphHypersurface hu)
     (v : TangentSpace I x) :
-    mvfderiv I (inclusion hu) x v =
-      WithLp.toLp 2 (mvfderiv I (fun y : GraphHypersurface hu ↦ (y.ofWithMetric : E)) x v,
-        fderiv ℝ u x.ofWithMetric
-          (mvfderiv I (fun y : GraphHypersurface hu ↦ (y.ofWithMetric : E)) x v)) := by
+    mvfderiv I (inclusion hu) x v = WithLp.toLp 2 (v, fderiv ℝ u x.ofWithMetric v) := by
   have hd := hu.differentiableAt_of_isOpen (by simp) Ω.isOpen x.ofWithMetric.property
   have hval : MDifferentiableAt I I (fun y : GraphHypersurface hu ↦ (y.ofWithMetric : E)) x :=
     (contMDiff_subtypeVal.comp WithMetric.contMDiff_ofWithMetric).mdifferentiableAt one_ne_zero
-  rw [← ContinuousLinearMap.graphL_apply, ← hd.fderiv_graph]
   -- `inclusion hu` is by definition the graph map applied to the horizontal coordinate.
-  exact mvfderiv_comp_apply_of_differentiableAt (φ := fun y ↦ WithLp.toLp 2 (y, u y))
+  have h := mvfderiv_comp_apply_of_differentiableAt (φ := fun y ↦ WithLp.toLp 2 (y, u y))
     (g := fun y : GraphHypersurface hu ↦ (y.ofWithMetric : E))
     (hu.graph.differentiableAt_of_isOpen (by simp) Ω.isOpen x.ofWithMetric.property) hval v
+  rwa [hd.fderiv_graph, ContinuousLinearMap.graphL_apply,
+    WithMetric.mvfderiv_coe_ofWithMetric_apply] at h
 
 /-- The inclusion of the graph of a `C^(n+1)` function is `C^(n+1)`. -/
 theorem contMDiff_inclusion (hu : ContDiffOn ℝ (n + 1) u Ω) :
@@ -217,9 +213,10 @@ theorem isMinimalImmersion_inclusion_iff (hn : 1 ≤ n) (hu : ContDiffOn ℝ (n 
       let v : TangentSpace I x := e
       have hw := mem_orthogonalNormalSpace_iff.mp
         (immersionMeanCurvatureVector_mem : T ∈ orthogonalNormalSpace I J (inclusion hu) x) v
-      rwa [inner_tangentSpace_vectorSpace, ← mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
-        mvfderiv_inclusion_apply, WithMetric.mvfderiv_coe_ofWithMetric_apply,
-        ← ContinuousLinearMap.graphL_apply, ← hd.fderiv_graph] at hw
+      rw [inner_tangentSpace_vectorSpace, ← mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+        mvfderiv_inclusion_apply] at hw
+      rw [hd.fderiv_graph, ContinuousLinearMap.graphL_apply]
+      exact hw
     have hv : (NormedSpace.fromTangentSpace (inclusion hu x) T).snd = 0 := by
       have hΔ := laplaceBeltrami_inner_eq_finrank_mul_inner_immersionMeanCurvatureVector
         hC2.contMDiffAt (Filter.Eventually.of_forall (hg ·)) (WithLp.toLp 2 (0, 1)) (x := x)
