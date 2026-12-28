@@ -82,8 +82,8 @@ private theorem size_eq {ι : Type*} [Fintype ι] (e : OrthonormalBasis ι ℝ V
   rw [size, Finset.sum_add_distrib, Finset.sum_add_distrib, h, h]
 
 private theorem continuous_size : Continuous (size : (V →L[ℝ] V)ˣ → ℝ) := by
-  have h1 : Continuous fun g : (V →L[ℝ] V)ˣ ↦ (g : V →L[ℝ] V) := Units.continuous_val
-  have h2 : Continuous fun g : (V →L[ℝ] V)ˣ ↦ star ((g⁻¹ : (V →L[ℝ] V)ˣ) : V →L[ℝ] V) :=
+  have : Continuous fun g : (V →L[ℝ] V)ˣ ↦ (g : V →L[ℝ] V) := Units.continuous_val
+  have : Continuous fun g : (V →L[ℝ] V)ˣ ↦ star ((g⁻¹ : (V →L[ℝ] V)ˣ) : V →L[ℝ] V) :=
     (Units.continuous_val.comp continuous_inv).star
   unfold size
   fun_prop
@@ -317,7 +317,7 @@ private theorem exists_forall_mem_orbit_exists_norm_le (hG : G.IsRealReductiveLi
   have hsa (n : ℕ) : IsSelfAdjoint (A n) := (mem_symmetricPart.1 (hA n)).1
   -- A subsequence of the normalized operators converges to `B` in the symmetric part.
   have : ProperSpace (V →L[ℝ] V) := FiniteDimensional.proper_real _
-  obtain ⟨B, hB1, φ, hφ, hφB⟩ := (isCompact_sphere (0 : V →L[ℝ] V) 1).tendsto_subseq
+  obtain ⟨B, -, φ, hφ, hφB⟩ := (isCompact_sphere (0 : V →L[ℝ] V) 1).tendsto_subseq
     (x := fun n ↦ ‖A n‖⁻¹ • A n) fun n ↦ by
       simp [norm_smul, inv_mul_cancel₀ (norm_ne_zero_iff.2 (hA0 n))]
   have hBp : B ∈ G.symmetricPart := (isClosed_symmetricPart hG.isClosed).mem_of_tendsto hφB

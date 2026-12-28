@@ -148,7 +148,7 @@ theorem exists_tendsto_mem_of_closure_orbit_inter_nonempty (hG : G.IsRealReducti
     ∃ A ∈ G.symmetricPart, ∃ w ∈ Y, Tendsto (fun t : ℝ ↦ exp (t • A) v) atTop (𝓝 w) := by
   obtain ⟨𝔱, h𝔱⟩ := G.exists_isMaximalAbelianInSymmetricPart
   obtain ⟨c, hc, hcY⟩ := exists_toMinimalVector_mem hG h𝔱 hY hYG hv
-  obtain ⟨hcG, hcU⟩ := mem_inf.1 hc
+  obtain ⟨hcG, -⟩ := mem_inf.1 hc
   obtain ⟨A, hA, w, hw, hlim⟩ := Submodule.exists_tendsto_exp_smul_apply_mem_orbit_toMinimalVector
     h𝔱.isSelfAdjoint h𝔱.pairwise_commute ((c : V →L[ℝ] V) v)
   have hwY : w ∈ Y := by

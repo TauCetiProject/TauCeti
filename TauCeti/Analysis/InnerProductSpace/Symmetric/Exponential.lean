@@ -167,12 +167,12 @@ theorem apply_eq_zero_of_forall_norm_exp_smul_apply_le (hA : (A : E →ₗ[ℝ] 
   have hin (c : ℝ) (w : E) : ⟪(c • A) w, w⟫_ℝ = c * ⟪A w, w⟫_ℝ := by
     rw [smul_apply, real_inner_smul_left]
   -- At `w = exp A v` the tangent line is bounded above for `0 ≤ t`, so its slope is at most `0`.
-  set w := exp A v with hw
+  set w := exp A v
   have hw1 : w = exp ((1 : ℝ) • A) v := by rw [one_smul]
   have hslope : ⟪A w, w⟫_ℝ ≤ 0 := by
     by_contra! hpos
     set t := C ^ 2 / ⟪A w, w⟫_ℝ
-    have ht : 0 ≤ t := by positivity
+    have : 0 ≤ t := by positivity
     have h := (hsmul t).norm_sq_add_two_mul_inner_le_norm_exp_apply_sq w
     rw [hin, hw1, ← A.exp_add_smul_apply, ← hw1, div_mul_cancel₀ _ hpos.ne'] at h
     have h' := pow_le_pow_left₀ (norm_nonneg _) (hC (t + 1) (by positivity)) 2

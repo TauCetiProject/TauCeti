@@ -76,6 +76,8 @@ public section
 open NormedSpace Set
 open scoped InnerProductSpace
 
+attribute [local instance] TauCeti.normedAlgebraRatOfReal
+
 namespace Subgroup
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [CompleteSpace V]
