@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Map
 
 import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.Normed.Group.Ultra
+import TauCeti.Data.Int.Interval
 import TauCeti.RingTheory.Localization.Away.Basic
 import TauCeti.Topology.MetricSpace.Ultra.Completion
 
@@ -214,16 +215,16 @@ of each term. By the ultrametric inequality, it is the largest norm of the terms
 (`norm_sum_teichmullerMonomial`). -/
 theorem norm_teichmullerMonomial_le_norm_sum {S : Finset ℤ} (d : ℤ → A) {i : ℤ} (hi : i ∈ S) :
     ‖t i (d i)‖ ≤ ‖∑ j ∈ S, t j (d j)‖ := by
-  classical
   obtain ⟨N, n, hS⟩ : ∃ N n : ℕ, S ⊆ Finset.Ico (-N : ℤ) (n - N) := by
-    refine ⟨S.sup Int.natAbs, 2 * S.sup Int.natAbs + 1, fun j hj ↦ ?_⟩
-    have := Finset.le_sup (f := Int.natAbs) hj
-    simp only [Finset.mem_Ico]
-    omega
-  let e (j : ℤ) : A := if j ∈ S then d j else 0
-  have hsum : ∑ j ∈ S, t j (d j) = ∑ j ∈ Finset.Ico (-N : ℤ) (n - N), t j (e j) := by
-    rw [← Finset.sum_subset hS fun j _ hj ↦ by simp [e, hj]]
-    exact Finset.sum_congr rfl fun j hj ↦ by simp [e, hj]
+    refine ⟨S.sup Int.natAbs, 2 * S.sup Int.natAbs + 1, ?_⟩
+    convert S.subset_Icc_neg_sup_natAbs using 1
+    rw [← Finset.Ico_add_one_right_eq_Icc]
+    congr 1
+    push_cast
+    ring
+  let e : ℤ → A := (S : Set ℤ).indicator d
+  have hsum : ∑ j ∈ Finset.Ico (-N : ℤ) (n - N), t j (e j) = ∑ j ∈ S, t j (d j) :=
+    Finset.sum_indicator_subset_of_eq_zero d t hS teichmullerMonomial_zero_right
   obtain ⟨k, hk, rfl⟩ : ∃ k : ℕ, k < n ∧ i = k - N := by
     have := Finset.mem_Ico.1 (hS hi)
     exact ⟨(i + N).toNat, by omega, by omega⟩
@@ -236,7 +237,7 @@ theorem norm_teichmullerMonomial_le_norm_sum {S : Finset ℤ} (d : ℤ → A) {i
       zpow_natCast, mul_max_of_nonneg _ _ (pow_nonneg hc.1.le k)]
   have hscaled : c ^ N * ‖∑ j ∈ S, t j (d j)‖ =
       max (gaussNorm f c r (w : W A)) (gaussNorm f c s (w : W A)) := by
-    rw [hsum, ← norm_algebraMap_self_pow_mul_intervalRing,
+    rw [← hsum, ← norm_algebraMap_self_pow_mul_intervalRing,
       algebraMap_self_pow_mul_sum_teichmullerMonomial, norm_algebraMap_intervalRing]
   have hcoeff : e (k - N) ^ q ^ k = (w : W A).coeff k := by
     simp [w, hk, -map_pow]
@@ -262,7 +263,6 @@ surjective, for instance if `A` is perfect. The coefficients are chosen to be ze
 theorem exists_norm_sub_sum_teichmullerMonomial_lt (hA : Function.Surjective fun a : A ↦ a ^ q)
     (b : B) {ε : ℝ} (hε : 0 < ε) :
     ∃ (S : Finset ℤ) (d : ℤ → A), (∀ i ∉ S, d i = 0) ∧ ‖b - ∑ i ∈ S, t i (d i)‖ < ε := by
-  classical
   obtain ⟨y, hy⟩ := Completion.denseRange_coe.exists_dist_lt b hε
   obtain ⟨x, N, rfl⟩ := IsLocalization.Away.exists_mk'_pow_eq (algebraMap O Wᵇ π) y
   rw [dist_eq_norm] at hy
@@ -276,9 +276,8 @@ theorem exists_norm_sub_sum_teichmullerMonomial_lt (hA : Function.Surjective fun
   have he (k : ℕ) : e (k - N) ^ q ^ k = (x : W A).coeff k := by
     simpa only [e, sub_add_cancel, Int.toNat_natCast, pow_iterate] using hw k
   let S := Finset.Ico (-N : ℤ) (n - N)
-  refine ⟨S, fun j ↦ if j ∈ S then e j else 0, fun i hi ↦ by simp [hi], ?_⟩
-  have hS : ∑ j ∈ S, t j (if j ∈ S then e j else 0) = ∑ j ∈ S, t j (e j) :=
-    Finset.sum_congr rfl fun j hj ↦ by simp [hj]
+  refine ⟨S, (S : Set ℤ).indicator e, fun i hi ↦
+    Set.indicator_of_notMem (mt Finset.mem_coe.1 hi) e, ?_⟩
   have hmk : algebraMap O B π ^ N * ((IsLocalization.mk' L x
       (Submonoid.pow (algebraMap O Wᵇ π) N) : L) : B) = algebraMap Wᵇ B x := by
     rw [IsScalarTower.algebraMap_apply O Wᵇ B, ← map_pow, Completion.algebraMap_def,
@@ -289,7 +288,8 @@ theorem exists_norm_sub_sum_teichmullerMonomial_lt (hA : Function.Surjective fun
   have hsum := algebraMap_self_pow_mul_sum_teichmullerMonomial (hpow := hpow) (hπ := hπ) (hc := hc)
     (hr := hr) (hs := hs) e N n
   simp only [he] at hsum
-  rw [hS, ← sub_add_sub_cancel b _ (∑ j ∈ S, t j (e j))]
+  rw [Finset.sum_indicator_subset_of_eq_zero e t Finset.Subset.rfl teichmullerMonomial_zero_right,
+    ← sub_add_sub_cancel b _ (∑ j ∈ S, t j (e j))]
   refine (IsUltrametricDist.norm_add_le_max _ _).trans_lt (max_lt hy ?_)
   refine lt_of_mul_lt_mul_left ?_ hcN.le
   have hdiff : algebraMap O B π ^ N * (((IsLocalization.mk' L x

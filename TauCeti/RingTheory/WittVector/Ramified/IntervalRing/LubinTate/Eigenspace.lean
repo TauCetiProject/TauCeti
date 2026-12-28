@@ -13,6 +13,7 @@ import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.Normed.Group.Rounding
 import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.RingTheory.Perfect.Basic
+import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Boundary
 import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Injective
 import TauCeti.Topology.MetricSpace.Ultra.Completion
 
@@ -125,34 +126,30 @@ omit [PerfectRing A (Nat.card (ResidueField O))] in
 private theorem norm_frobenius_sub_le_of_norm_sub_le {b g : B[hr, q*hr]}
     (hb : b ∈ frobeniusEigenspace hpow hπ hc hr le_rfl π) (hg : ‖g - b‖ ≤ c ^ 2 * ‖b‖) :
     ‖g‖ ≤ ‖b‖ ∧
-      ‖algebraMap O B[hr, hr] π * intervalRingRestrict hpow hπ hc hr _ le_rfl le_rfl (≤q*hr) g‖ ≤
-        c * ‖b‖ ∧
-      ‖intervalRingFrobenius hpow hπ hc hr hr
-          (intervalRingRestrict hpow hπ hc hr _ (≤q*hr) le_rfl le_rfl g) -
-        algebraMap O B[hr, hr] π * intervalRingRestrict hpow hπ hc hr _ le_rfl le_rfl (≤q*hr) g‖ ≤
-        c * (c * ‖b‖) := by
+      ‖algebraMap O B[hr, hr] π * boundaryRestrict hpow hπ hc hr g‖ ≤ c * ‖b‖ ∧
+      ‖boundaryFrobenius hpow hπ hc hr g -
+        algebraMap O B[hr, hr] π * boundaryRestrict hpow hπ hc hr g‖ ≤ c * (c * ‖b‖) := by
   have hc0 := hc.1
-  have hR (x : B[hr, q*hr]) : ‖algebraMap O B[hr, hr] π *
-      intervalRingRestrict hpow hπ hc hr _ le_rfl le_rfl (≤q*hr) x‖ ≤ c * ‖x‖ := by
+  have hR (x : B[hr, q*hr]) :
+      ‖algebraMap O B[hr, hr] π * boundaryRestrict hpow hπ hc hr x‖ ≤ c * ‖x‖ := by
     rw [norm_algebraMap_self_mul_intervalRing]
-    exact mul_le_mul_of_nonneg_left (norm_intervalRingRestrict_le ..) hc0.le
+    exact mul_le_mul_of_nonneg_left (norm_boundaryRestrict_le x) hc0.le
   have hgb := (IsUltrametricDist.norm_eq_of_norm_sub_le_mul
     (pow_lt_one₀ hc0.le hc.2 two_ne_zero) hg).le
   refine ⟨hgb, (hR g).trans (by gcongr), ?_⟩
   -- Since `b` is an eigenvector, the defect of `g` is the defect of `g - b`.
-  have hdefect : intervalRingFrobenius hpow hπ hc hr hr
-        (intervalRingRestrict hpow hπ hc hr _ (≤q*hr) le_rfl le_rfl g) -
-      algebraMap O B[hr, hr] π * intervalRingRestrict hpow hπ hc hr _ le_rfl le_rfl (≤q*hr) g =
-      intervalRingFrobenius hpow hπ hc hr hr
-        (intervalRingRestrict hpow hπ hc hr _ (≤q*hr) le_rfl le_rfl (g - b)) -
-      algebraMap O B[hr, hr] π *
-        intervalRingRestrict hpow hπ hc hr _ le_rfl le_rfl (≤q*hr) (g - b) := by
-    simp only [map_sub, mul_sub, mem_frobeniusEigenspace.1 hb]
+  have hφb : boundaryFrobenius hpow hπ hc hr b =
+      algebraMap O B[hr, hr] π * boundaryRestrict hpow hπ hc hr b := by
+    rw [boundaryFrobenius_apply, boundaryRestrict_apply, mem_frobeniusEigenspace.1 hb]
+  have hdefect : boundaryFrobenius hpow hπ hc hr g -
+      algebraMap O B[hr, hr] π * boundaryRestrict hpow hπ hc hr g =
+      boundaryFrobenius hpow hπ hc hr (g - b) -
+        algebraMap O B[hr, hr] π * boundaryRestrict hpow hπ hc hr (g - b) := by
+    simp only [map_sub, mul_sub, hφb]
     abel
   rw [hdefect, ← mul_assoc, ← sq]
   refine (IsUltrametricDist.norm_sub_le_max _ _).trans (max_le ?_ ?_)
-  · rw [norm_intervalRingFrobenius]
-    exact (norm_intervalRingRestrict_le ..).trans hg
+  · exact (norm_boundaryFrobenius_le _).trans hg
   · exact (hR _).trans ((mul_le_of_le_one_left (norm_nonneg _) hc.2.le).trans hg)
 
 /-- An eigenvector `b` is close to a finite sum `∑ₙ πⁿ [dₙ]` for which `dₙ ^ q` is close to
@@ -176,16 +173,16 @@ private theorem exists_approx_of_mem_frobeniusEigenspace {b : B[hr, q*hr]}
   have hS' {n} (hn : n ∉ S') : d n = 0 ∧ d (n - 1) = 0 := by
     simp only [S', Finset.mem_union, Finset.mem_image, not_or, not_exists, not_and] at hn
     exact ⟨hd n hn.1, hd _ fun h ↦ hn.2 _ h (sub_add_cancel n 1)⟩
-  have hΦS : intervalRingFrobenius hpow hπ hc hr hr (intervalRingRestrict hpow hπ hc hr _ (≤q*hr)
-      le_rfl le_rfl (∑ n ∈ S, t[hr, q*hr] n (d n))) = ∑ n ∈ S', t[hr, hr] n (d n ^ q) := by
+  have hΦS : boundaryFrobenius hpow hπ hc hr (∑ n ∈ S, t[hr, q*hr] n (d n)) =
+      ∑ n ∈ S', t[hr, hr] n (d n ^ q) := by
     rw [← Finset.sum_subset Finset.subset_union_left fun n _ hn ↦ by simp [hd n hn, hq0]]
-    simp
-  have hRS : algebraMap O B[hr, hr] π * intervalRingRestrict hpow hπ hc hr _ le_rfl le_rfl (≤q*hr)
+    simp [boundaryFrobenius_apply]
+  have hRS : algebraMap O B[hr, hr] π * boundaryRestrict hpow hπ hc hr
       (∑ n ∈ S, t[hr, q*hr] n (d n)) = ∑ n ∈ S', t[hr, hr] n (d (n - 1)) := by
     rw [← Finset.sum_subset Finset.subset_union_right fun n _ hn ↦ by
       rw [hd (n - 1) fun h ↦ hn (Finset.mem_image.2 ⟨_, h, sub_add_cancel n 1⟩),
         teichmullerMonomial_zero_right], Finset.sum_image (by simp)]
-    simp [Finset.mul_sum, algebraMap_self_mul_teichmullerMonomial]
+    simp [boundaryRestrict_apply, Finset.mul_sum, algebraMap_self_mul_teichmullerMonomial]
   obtain ⟨hgb, hR, hdiff⟩ := norm_frobenius_sub_le_of_norm_sub_le hb
     ((norm_sub_rev _ b).trans_le hS.le)
   rw [hΦS, hRS] at hdiff
