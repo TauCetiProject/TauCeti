@@ -5,39 +5,28 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.ModuleCat.Projective
 public import TauCeti.Algebra.Homology.Monoidal.Homology.Braiding
+import TauCeti.Algebra.Homology.Monoidal.Homology.Kunneth.Sequence.Left
 
 /-!
-# The Künneth theorem for a factor with projective homology
+# The Künneth theorem for a second factor with flat homology
 
-Let `K` be a chain complex of projective modules over a commutative ring `R`, indexed by `ℕ`,
-whose homology modules are projective, and let `L` be any chain complex of `R`-modules indexed by
-`ℕ`.  Then the Künneth map
+Let `K` be a chain complex of flat modules over a commutative ring `R`, indexed by `ℕ`, whose
+homology modules are flat, and let `L` be any chain complex of `R`-modules indexed by `ℕ`.  Then
+the Künneth map
 
-`⨁_{p + q = n} Hₚ(K) ⊗ H_q(L) ⟶ Hₙ(K ⊗ L)`
+`⨁_{p + q = n} Hₚ(L) ⊗ H_q(K) ⟶ Hₙ(L ⊗ K)`
 
-is an isomorphism (`HomologicalComplex.isIso_homologyKunneth_of_projective`).  No condition is
-imposed on `L` or on `R`.
-
-The cycles of `K` split off its terms and its homology splits off its cycles
-(`ChainComplex.isSplitMono_iCycles_of_projective_homology`), so `K` is homotopy equivalent to a
-complex with zero differentials whose terms are its homology modules
-(`HomologicalComplex.exists_homotopyEquiv_d_eq_zero`).  These are projective, hence flat, so the
-Künneth theorem for a flat factor with zero differentials
-(`HomologicalComplex.isIso_homologyKunneth_of_d_eq_zero_of_flat`) applies, and the Künneth map is
-invariant under homotopy equivalences
-(`HomologicalComplex.isIso_homologyKunneth_iff_of_homotopyEquiv`).
+is an isomorphism (`ChainComplex.isIso_homologyKunneth_of_flat_homology_right`).  No condition is
+imposed on `L` or on `R`.  By the symmetry of the Künneth map
+(`ChainComplex.isIso_homologyKunneth_comm`), this follows from the theorem with the factors
+interchanged, `ChainComplex.isIso_homologyKunneth_of_flat_homology_left`.
 
 When moreover the homology of `K` is a single copy of `R`, in one degree `r` and with basis `o`,
 only one summand of the Künneth map survives, so the cross product `x ↦ o × x` is a bijection
 `H_q(L) ≅ H_{r+q}(K ⊗ L)` (`HomologicalComplex.bijective_homologyCross_tmul`), and so is
 `x ↦ x × o` (`HomologicalComplex.bijective_homologyCross_tmul_right`). For the relative
 chains of `(ℝʳ, ℝʳ ∖ 0)` this is the suspension isomorphism by a local orientation.
-
-By the symmetry of the Künneth map (`ChainComplex.isIso_homologyKunneth_comm`), the same
-holds with the factors interchanged, the projective factor second
-(`HomologicalComplex.isIso_homologyKunneth_of_projective_right`).
 
 A typical `K` is the relative chain complex of a topological pair with free relative homology, such
 as a cube modulo its boundary; the theorem then computes the relative homology of the product of
@@ -54,40 +43,23 @@ noncomputable section
 
 open CategoryTheory
 
-namespace HomologicalComplex
-
 universe u
 
 variable {R : Type u} [CommRing R] (K L : ChainComplex (ModuleCat.{u} R) ℕ)
-  [∀ p, Module.Projective R (K.X p)] [∀ p, Module.Projective R (K.homology p)]
 
-/-- **The Künneth theorem when one factor is projective with projective homology.**  If `K` is a
-complex of projective modules indexed by `ℕ` whose homology modules are projective, then for every
-complex `L` the Künneth map `⨁_{p + q = n} Hₚ(K) ⊗ H_q(L) ⟶ Hₙ(K ⊗ L)` is an isomorphism. -/
-theorem isIso_homologyKunneth_of_projective (n : ℕ) : IsIso (homologyKunneth K L n) := by
-  have (p : ℕ) : Projective (K.homology p) := ModuleCat.projective_of_categoryTheory_projective _
-  have (p : ℕ) : Projective (K.X p) := ModuleCat.projective_of_categoryTheory_projective _
-  have := K.isSplitMono_iCycles_of_projective_homology
-  -- `K` is homotopy equivalent to a complex with zero differentials, whose terms are the
-  -- homology modules of `K` and so are flat
-  obtain ⟨K', hK', ⟨e⟩⟩ := K.exists_homotopyEquiv_d_eq_zero
-  have (p : ℕ) : Module.Flat R (K'.X p) :=
-    have : Module.Projective R (K'.X p) := .of_equiv ((e.toHomologyIso p).trans
-      (K'.XIsoHomologyOfDEqZero p (hK' _ _) (hK' _ _)).symm).toLinearEquiv
-    inferInstance
-  rw [isIso_homologyKunneth_iff_of_homotopyEquiv n e (HomotopyEquiv.refl L)]
-  exact isIso_homologyKunneth_of_d_eq_zero_of_flat K' L hK' n
+/-- **The Künneth theorem when the second factor is flat with flat homology.**  If `K` is a complex
+of flat modules indexed by `ℕ` whose homology modules are flat, then for every complex `L` the
+Künneth map `⨁_{p + q = n} Hₚ(L) ⊗ H_q(K) ⟶ Hₙ(L ⊗ K)` is an isomorphism in every degree `n`.
+This is `ChainComplex.isIso_homologyKunneth_of_flat_homology_left` with the factors
+interchanged. -/
+theorem ChainComplex.isIso_homologyKunneth_of_flat_homology_right [∀ p, Module.Flat R (K.X p)]
+    [∀ p, Module.Flat R (K.homology p)] (n : ℕ) :
+    IsIso (HomologicalComplex.homologyKunneth L K n) :=
+  (isIso_homologyKunneth_comm L K n).2 (isIso_homologyKunneth_of_flat_homology_left K L n)
 
-/-- **The Künneth theorem when the second factor is projective with projective homology.**  If `K`
-is a complex of projective modules indexed by `ℕ` whose homology modules are projective, then for
-every complex `L` the Künneth map `⨁_{p + q = n} Hₚ(L) ⊗ H_q(K) ⟶ Hₙ(L ⊗ K)` is an isomorphism.
-This is `HomologicalComplex.isIso_homologyKunneth_of_projective` with the factors interchanged. -/
-theorem isIso_homologyKunneth_of_projective_right (n : ℕ) : IsIso (homologyKunneth L K n) :=
-  (ChainComplex.isIso_homologyKunneth_comm L K n).2
-    (isIso_homologyKunneth_of_projective K L n)
+namespace HomologicalComplex
 
 open Limits in
-omit [∀ p, Module.Projective R (K.X p)] [∀ p, Module.Projective R (K.homology p)] in
 /-- A complex whose homology vanishes outside degree `r` and is free of rank one in degree `r` has
 projective homology. -/
 theorem projective_homology_of_bijective_toSpanSingleton {r : ℕ}
@@ -101,12 +73,12 @@ theorem projective_homology_of_bijective_toSpanSingleton {r : ℕ}
     infer_instance
 
 open Limits in
-omit [∀ p, Module.Projective R (K.homology p)] in
 /-- **The cross product with a basis of homology concentrated in one degree is bijective.** Let `K`
-be a complex of projective modules indexed by `ℕ` whose homology vanishes outside degree `r` and
+be a complex of flat modules indexed by `ℕ` whose homology vanishes outside degree `r` and
 is free of rank one in degree `r`, with basis `o`. Then for every complex `L` the cross product
 `x ↦ o × x` is a bijection `H_q(L) → H_n(K ⊗ L)` for `r + q = n`. -/
-theorem bijective_homologyCross_tmul {r : ℕ} (hK : ∀ p ≠ r, IsZero (K.homology p))
+theorem bijective_homologyCross_tmul [∀ p, Module.Flat R (K.X p)] {r : ℕ}
+    (hK : ∀ p ≠ r, IsZero (K.homology p))
     {o : K.homology r} (ho : Function.Bijective (LinearMap.toSpanSingleton R _ o)) (q n : ℕ)
     (h : r + q = n) :
     Function.Bijective fun x : L.homology q ↦ homologyCross K L r q n h (o ⊗ₜ x) := by
@@ -115,7 +87,7 @@ theorem bijective_homologyCross_tmul {r : ℕ} (hK : ∀ p ≠ r, IsZero (K.homo
   -- Only the summand `H_r(K) ⊗ H_q(L)` of the Künneth sum in degree `n` is nonzero.
   have := GradedObject.Monoidal.isIso_ιTensorObj_of_isZero_left (fun p ↦ K.homology p)
     (fun q ↦ L.homology q) hK q n h
-  have := isIso_homologyKunneth_of_projective K L n
+  have := ChainComplex.isIso_homologyKunneth_of_flat_homology_left K L n
   have hc : IsIso (homologyCross K L r q n h) := by
     rw [← ι_homologyKunneth]
     infer_instance
@@ -128,12 +100,12 @@ theorem bijective_homologyCross_tmul {r : ℕ} (hK : ∀ p ≠ r, IsZero (K.homo
   exact congrArg (· ⊗ₜ[R] x) (one_smul R o).symm
 
 open Limits in
-omit [∀ p, Module.Projective R (K.homology p)] in
 /-- **The cross product with a basis of homology concentrated in one degree is bijective**, with
 that basis as the second factor: under the hypotheses of
 `HomologicalComplex.bijective_homologyCross_tmul`, the cross product `x ↦ x × o` is a bijection
 `H_q(L) → H_n(L ⊗ K)` for `q + r = n`. -/
-theorem bijective_homologyCross_tmul_right {r : ℕ} (hK : ∀ p ≠ r, IsZero (K.homology p))
+theorem bijective_homologyCross_tmul_right [∀ p, Module.Flat R (K.X p)] {r : ℕ}
+    (hK : ∀ p ≠ r, IsZero (K.homology p))
     {o : K.homology r} (ho : Function.Bijective (LinearMap.toSpanSingleton R _ o)) (q n : ℕ)
     (h : q + r = n) :
     Function.Bijective fun x : L.homology q ↦ homologyCross L K q r n h (x ⊗ₜ o) := by
@@ -141,7 +113,7 @@ theorem bijective_homologyCross_tmul_right {r : ℕ} (hK : ∀ p ≠ r, IsZero (
   have := projective_homology_of_bijective_toSpanSingleton K hK ho
   have := GradedObject.Monoidal.isIso_ιTensorObj_of_isZero_right (fun p ↦ L.homology p)
     (fun p ↦ K.homology p) hK q n h
-  have := isIso_homologyKunneth_of_projective_right K L n
+  have := ChainComplex.isIso_homologyKunneth_of_flat_homology_right K L n
   have hc : IsIso (homologyCross L K q r n h) := by
     rw [← ι_homologyKunneth]
     infer_instance
