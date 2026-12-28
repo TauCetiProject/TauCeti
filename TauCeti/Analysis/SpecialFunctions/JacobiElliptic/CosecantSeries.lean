@@ -13,6 +13,7 @@ import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair
 import TauCeti.Analysis.Contour.Residue.Germ
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Liouville
 import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Periods
+import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Weierstrass
 import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Zeros
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cosecant.Strip
@@ -274,12 +275,11 @@ private lemma analyticAt_glaisher_s (r : JacobiLetter) (τ : ℍ) {t : ℂ}
     AnalyticAt ℂ (fun t ↦ 2 * jacobiK τ * jacobiGlaisherTau r .s τ (2 * jacobiK τ * t)) t := by
   have hs : nevilleTheta .s τ (2 * jacobiK τ * t) ≠ 0 := by
     intro h
-    obtain ⟨m, n, hmn⟩ := ((nevilleTheta_eq_zero_iff τ.im_pos _).1).1 h
+    obtain ⟨n, m, hmn⟩ := PeriodPair.mem_lattice.1
+      ((nevilleTheta_s_two_mul_jacobiK_mul_eq_zero_iff τ.im_pos t).1 h)
     apply ht n
-    have : t - n * τ = m := by
-      apply mul_left_cancel₀ (mul_ne_zero two_ne_zero (jacobiK_ne_zero τ.im_pos))
-      linear_combination hmn
-    rw [this, mul_comm]
+    rw [periodPair_ω₁, periodPair_ω₂, mul_one] at hmn
+    rw [← hmn, add_sub_cancel_left, mul_comm]
     exact sin_int_mul_pi m
   have hg : AnalyticAt ℂ (jacobiGlaisherTau r .s τ) (2 * jacobiK τ * t) := by
     rw [funext (jacobiGlaisherTau_def r .s τ)]
