@@ -140,6 +140,7 @@ def pseudoMetricSpace (hF : IsLocalPrice v W F) : PseudoMetricSpace X where
   dist_triangle a b c := hF.width_pair_le_add a b c
 
 /-- The distance of the wire pseudometric is the width of the pair. -/
+@[simp]
 theorem dist_pseudoMetricSpace (hF : IsLocalPrice v W F) (a b : X) :
     @dist X hF.pseudoMetricSpace.toDist a b = W {a, b} :=
   (rfl)

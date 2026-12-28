@@ -49,7 +49,8 @@ any finite family into a block family. Diagonal tensors also restrict to each ot
 the sites outside `S` with all-ones covectors maps a diagonal tensor on `S' ⊇ S` to the diagonal
 tensor on `S`, and equating the two indices at the common sites maps the product of diagonal
 tensors on two sets that meet to the diagonal tensor on their union. These comparisons bound the
-width function of a price, which is its value on diagonal tensors with all entries `1`.
+width function `W` of a local price: `W S` is the value of the diagonal tensor on `S` with two
+indices at every site and both diagonal entries `1`.
 
 ## Main definitions
 
@@ -217,9 +218,7 @@ variable (d) in
 `c j · ⊗_s e_j`. If there is at least one site, its coordinate at the index tuple `(j, …, j)` is
 `c j`, and it vanishes off these tuples; with no site it is the scalar `∑ j, c j`. The terms with
 `j ≥ d s` at some site `s` vanish. For `d = fun _ => q` this is the diagonal tensor `D(c)` with one
-index of dimension `q` at every site. The body is exposed: an index of `diagonal d c` at the site
-`s` is an element of `Fin (d s)`, and matrices acting on it are matrices with `d s` columns. -/
-@[expose]
+index of dimension `q` at every site. -/
 def diagonal [Fintype ι] {q : ℕ} (c : Fin q → K) : CoordTensor K ι where
   dim := d
   coeff := ∑ j : Fin q, fun x => if ∀ s, (x s : ℕ) = (j : ℕ) then c j else 0
@@ -260,7 +259,7 @@ site, at the index tuple `x`, is `c (x s₀)` if `x` is constant and `0` otherwi
 theorem coeff_diagonal_eq_ite [Fintype ι] {q : ℕ} (c : Fin q → K) (s₀ : ι)
     (x : ∀ s, Fin ((diagonal (fun _ => q) c).dim s)) :
     (diagonal (fun _ : ι => q) c).coeff x =
-      if ∀ s, (x s : ℕ) = x s₀ then c ⟨x s₀, (x s₀).isLt⟩ else 0 := by
+      if ∀ s, (x s : ℕ) = x s₀ then c (Fin.cast (congrFun (dim_diagonal c) s₀) (x s₀)) else 0 := by
   have : Nonempty ι := ⟨s₀⟩
   split_ifs with hx
   · exact coeff_diagonal_of_forall_eq c hx
@@ -310,22 +309,21 @@ section Restriction
 open scoped Matrix
 
 /-- A Kronecker product of matrices `A s` with `q` columns maps the diagonal tensor with one index
-of dimension `q` at every site and diagonal `c` to the array `x ↦ ∑_j c j · ∏_s A s (x s) j`. -/
+of dimension `q` at every site and diagonal `c` to the array `x ↦ ∑_j c j · ∏_s A s (x s) j`. The
+columns of `A s` are the indices of the tensor at `s`, which `Fin.cast` identifies with `Fin q`. -/
 theorem kroneckerPi_mulVec_coeff_diagonal [CommSemiring K] [Fintype ι] [DecidableEq ι] {q : ℕ}
-    (c : Fin q → K) {a : ι → Type*} (A : ∀ s, Matrix (a s) (Fin q) K) :
+    (c : Fin q → K) {a : ι → Type*}
+    (A : ∀ s, Matrix (a s) (Fin ((diagonal (fun _ => q) c).dim s)) K) :
     Matrix.kroneckerPi A *ᵥ (diagonal (fun _ : ι => q) c).coeff =
-      fun x => ∑ j, c j * ∏ s, A s (x s) j := by
+      fun x => ∑ j, c j * ∏ s, A s (x s) (Fin.cast (congrFun (dim_diagonal c) s).symm j) := by
   funext x
-  -- The columns of `A s` are `Fin q`, the indices of the diagonal tensor by its exposed definition;
-  -- `coeff_diagonal` cannot rewrite under that identification, so the coordinates are unfolded.
-  dsimp only [diagonal]
-  simp only [Matrix.mulVec, dotProduct, Matrix.kroneckerPi_apply, Finset.sum_apply, Finset.mul_sum,
-    Fin.val_inj]
+  simp only [Matrix.mulVec, dotProduct, Matrix.kroneckerPi_apply, coeff_diagonal, Finset.mul_sum]
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun j _ => ?_
-  rw [Fintype.sum_eq_single (fun _ => j) fun y hy => ?_]
+  rw [Fintype.sum_eq_single (fun s => Fin.cast (congrFun (dim_diagonal c) s).symm j)
+    fun y hy => ?_]
   · simp [mul_comm]
-  · rw [ite_eq_right fun h => hy (funext h), mul_zero]
+  · rw [ite_eq_right fun h => hy (funext fun s => Fin.ext (h s)), mul_zero]
 
 variable {X : Type*} [DecidableEq X] [CommSemiring K]
 
@@ -337,20 +335,18 @@ theorem isIntegralRestriction_pad_diagonal (v : AbsoluteValue K ℝ) {S S' : Fin
     {q : ℕ} (c : Fin q → K) :
     IsIntegralRestriction v (pad h (diagonal (fun _ => q) c)) (diagonal (fun _ => q) c) := by
   refine isIntegralRestriction_iff.2
-    ⟨fun s (i : Fin _) (j : Fin q) => if (s : X) ∈ S → (i : ℕ) = j then 1 else 0,
+    ⟨fun s => Matrix.of fun i j => if (s : X) ∈ S → (i : ℕ) = j then 1 else 0,
       fun s i j => ?_, ?_⟩
-  · dsimp only
+  · simp only [Matrix.of_apply]
     split_ifs
     · rcases subsingleton_or_nontrivial K with hK | hK
       · simp [Subsingleton.elim (1 : K) 0]
       · simp
     · simp
-  refine Eq.trans ?_ (kroneckerPi_mulVec_coeff_diagonal c
-    fun s (i : Fin ((pad h (diagonal (fun _ => q) c)).dim s)) (j : Fin q) =>
-      if (s : X) ∈ S → (i : ℕ) = j then (1 : K) else 0).symm
+  rw [kroneckerPi_mulVec_coeff_diagonal]
   funext x
-  simp only [coeff_pad, padEquiv_apply, Fin.val_cast, coeff_diagonal, Finset.prod_boole, mul_ite,
-    mul_one, mul_zero, Finset.mem_univ, true_implies]
+  simp only [coeff_pad, padEquiv_apply, Fin.val_cast, coeff_diagonal, Matrix.of_apply,
+    Finset.prod_boole, mul_ite, mul_one, mul_zero, Finset.mem_univ, true_implies]
   refine Finset.sum_congr rfl fun j _ => if_congr ⟨fun hx s hs => hx ⟨s, hs⟩, fun hx s =>
     hx ⟨s, h s.property⟩ s.property⟩ rfl rfl
 
@@ -369,9 +365,11 @@ theorem isIntegralRestriction_diagonal_union (v : AbsoluteValue K ℝ)
   · exact isIntegralRestriction_iff.2 ⟨fun _ _ _ => 0, fun _ _ _ => by simp, Subsingleton.elim _ _⟩
   obtain ⟨b, hb⟩ := h
   rw [Finset.mem_inter] at hb
-  refine isIntegralRestriction_of_coeff_eq v (fun s (i : Fin q) => finProdFinEquiv
-    (⟨if (s : X) ∈ S₁ then i else 0, by split_ifs with hs <;> simp [hs]⟩,
-      ⟨if (s : X) ∈ S₂ then i else 0, by split_ifs with hs <;> simp [hs]⟩)) fun x => ?_
+  have hi (s) (i : Fin ((diagonal (fun _ : ↥(S₁ ∪ S₂) => q) (c * c')).dim s)) : (i : ℕ) < q :=
+    i.isLt.trans_eq (congrFun (dim_diagonal _) s)
+  refine isIntegralRestriction_of_coeff_eq v (fun s i => finProdFinEquiv
+    (⟨if (s : X) ∈ S₁ then i else 0, by split_ifs with hs <;> simp [hs, hi s i]⟩,
+      ⟨if (s : X) ∈ S₂ then i else 0, by split_ifs with hs <;> simp [hs, hi s i]⟩)) fun x => ?_
   simp only [coeff_mul, coeff_pad, Fin.divNat_finProdFinEquiv, Fin.modNat_finProdFinEquiv]
   rw [coeff_diagonal_eq_ite (c * c') ⟨b, Finset.mem_union_left _ hb.1⟩,
     coeff_diagonal_eq_ite c ⟨b, hb.1⟩, coeff_diagonal_eq_ite c' ⟨b, hb.2⟩]
@@ -386,7 +384,9 @@ theorem isIntegralRestriction_diagonal_union (v : AbsoluteValue K ℝ)
     rcases Finset.mem_union.1 hs with hs | hs
     · exact h.1 ⟨s, hs⟩
     · exact h.2 ⟨s, hs⟩
-  simp only [hb.1, hb.2, ↓reduceIte, key, ite_zero_mul_ite_zero]
+  simp only [hb.1, hb.2, ↓reduceIte, key, ite_zero_mul_ite_zero, Fin.cast_mk]
+  exact if_congr Iff.rfl (congrArg₂ _ (congrArg c (Fin.ext (Fin.val_cast _ _)))
+    (congrArg c' (Fin.ext (Fin.val_cast _ _)))) rfl
 
 end Restriction
 
