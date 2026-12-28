@@ -402,6 +402,12 @@ theorem existsUnique_hasDerivAt_clm_apply_add {A : ℂ → E →L[ℂ] E} {b : �
   refine ⟨v, ⟨fun z ↦ hv_ode z (hall z), hv₀⟩, fun u ⟨hu, hu₀⟩ ↦ funext fun z ↦ ?_⟩
   exact hv_uniq u (fun w _ ↦ hu w) hu₀ (hall z)
 
+private theorem solutionMatrix_mulVec_eq_sum {i : Type*} [Fintype i]
+    (vF : i → ℂ → i → ℂ) (z : ℂ) (c : i → ℂ) :
+    (Matrix.of fun a j ↦ vF j z a) *ᵥ c = ∑ j, c j • vF j z := by
+  ext a
+  simp [Matrix.mulVec, dotProduct, mul_comm]
+
 /-- If fundamental columns solve a complex linear system near a point and their matrix has
 unit determinant there, the coefficient operator is analytic at that point. -/
 theorem analyticAt_of_isUnit_det_solutionMatrix {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -428,13 +434,10 @@ theorem analyticAt_of_isUnit_det_solutionMatrix {ι : Type*} [Fintype ι] [Decid
     rw [show (B z₀).toLinearMap = Mz.mulVecLin by
       apply LinearMap.ext
       intro x
-      change B z₀ x = Mz *ᵥ x
+      simp only [ContinuousLinearMap.coe_coe, Matrix.mulVecLin_apply]
       rw [show B z₀ x = ∑ j, x j • vF j z₀ by
         simp [B, e]]
-      rw [← Matrix.vecMul_transpose, Matrix.vecMul_eq_sum]
-      apply Finset.sum_congr rfl
-      intro i _
-      rfl]
+      exact (solutionMatrix_mulVec_eq_sum vF z₀ x).symm]
     exact Matrix.isUnit_mulVecLin_iff.2 ((Matrix.isUnit_iff_isUnit_det _).2 <| by
       simpa [Mz] using hdet)
   have hBinv : AnalyticAt ℂ (fun z ↦ Ring.inverse (B z)) z₀ :=
@@ -466,11 +469,9 @@ theorem existsUnique_eq_sum_of_isUnit_det_solutionMatrix {ι : Type*} [Fintype �
   obtain ⟨c, hc⟩ := Matrix.mulVec_surjective_iff_isUnit.2 hM (v z₀)
   let w : ℂ → ι → ℂ := fun z ↦ ∑ j, c j • vF j z
   have hw₀ : w z₀ = v z₀ := by
-    change (∑ j, c j • vF j z₀) = v z₀
-    rw [← hc, ← Matrix.vecMul_transpose, Matrix.vecMul_eq_sum]
-    apply Finset.sum_congr rfl
-    intro i _
-    rfl
+    simp only [w]
+    rw [← hc]
+    exact (solutionMatrix_mulVec_eq_sum vF z₀ c).symm
   have hwode (z : ℂ) (hz : z ∈ U) : HasDerivAt w (A z (w z)) z := by
     have hsum : HasDerivAt (fun x ↦ ∑ j, c j • vF j x)
         (∑ j, c j • A z (vF j z)) z :=

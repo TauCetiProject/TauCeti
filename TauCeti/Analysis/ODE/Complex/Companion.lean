@@ -30,8 +30,8 @@ open scoped BigOperators
 
 namespace TauCeti
 
-/-- The rows of the covariant companion operator. -/
-private def covariantCompanionRows {n : ℕ} (scale : ℂ)
+/-- The rows of the scaled drift companion operator. -/
+private def scaledDriftCompanionRows {n : ℕ} (scale : ℂ)
     (drift coeff : ℂ → Fin (n + 1) → ℂ) (z : ℂ) :
     Fin (n + 1) → ((Fin (n + 1) → ℂ) →L[ℂ] ℂ) :=
   Fin.lastCases
@@ -41,30 +41,30 @@ private def covariantCompanionRows {n : ℕ} (scale : ℂ)
       (scale * drift z j.castSucc) • ContinuousLinearMap.proj (R := ℂ) j.castSucc)
 
 /-- The first-order companion operator for arbitrary scale, drift and equation coefficients. -/
-def covariantCompanion {n : ℕ} (scale : ℂ) (drift coeff : ℂ → Fin (n + 1) → ℂ) (z : ℂ) :
+def scaledDriftCompanion {n : ℕ} (scale : ℂ) (drift coeff : ℂ → Fin (n + 1) → ℂ) (z : ℂ) :
     (Fin (n + 1) → ℂ) →L[ℂ] Fin (n + 1) → ℂ :=
-  ContinuousLinearMap.pi (covariantCompanionRows scale drift coeff z)
+  ContinuousLinearMap.pi (scaledDriftCompanionRows scale drift coeff z)
 
 /-- Evaluation of the companion operator on its last coordinate. -/
-@[simp] theorem covariantCompanion_apply_last {n : ℕ} (scale : ℂ)
+@[simp] theorem scaledDriftCompanion_apply_last {n : ℕ} (scale : ℂ)
     (drift coeff : ℂ → Fin (n + 1) → ℂ) (z : ℂ) (v : Fin (n + 1) → ℂ) :
-    covariantCompanion scale drift coeff z v (Fin.last n) =
+    scaledDriftCompanion scale drift coeff z v (Fin.last n) =
       scale * drift z (Fin.last n) * v (Fin.last n) - ∑ j, scale * coeff z j * v j := by
-  simp [covariantCompanion, covariantCompanionRows]
+  simp [scaledDriftCompanion, scaledDriftCompanionRows]
 
 /-- Evaluation of the companion operator on an earlier coordinate. -/
-@[simp] theorem covariantCompanion_apply_castSucc {n : ℕ} (scale : ℂ)
+@[simp] theorem scaledDriftCompanion_apply_castSucc {n : ℕ} (scale : ℂ)
     (drift coeff : ℂ → Fin (n + 1) → ℂ) (z : ℂ) (v : Fin (n + 1) → ℂ) (j : Fin n) :
-    covariantCompanion scale drift coeff z v j.castSucc =
+    scaledDriftCompanion scale drift coeff z v j.castSucc =
       scale * (v j.succ + drift z j.castSucc * v j.castSucc) := by
-  simp [covariantCompanion, covariantCompanionRows, mul_add, mul_assoc]
+  simp [scaledDriftCompanion, scaledDriftCompanionRows, mul_add, mul_assoc]
 
 /-- Holomorphic scalar coefficients give an analytic first-order companion system. -/
-theorem analyticAt_covariantCompanion {n : ℕ} {scale : ℂ}
+theorem analyticAt_scaledDriftCompanion {n : ℕ} {scale : ℂ}
     {drift coeff : ℂ → Fin (n + 1) → ℂ} {z₀ : ℂ}
     (hdrift : ∀ j, AnalyticAt ℂ (fun z ↦ drift z j) z₀)
     (hcoeff : ∀ j, AnalyticAt ℂ (fun z ↦ coeff z j) z₀) :
-    AnalyticAt ℂ (covariantCompanion scale drift coeff) z₀ := by
+    AnalyticAt ℂ (scaledDriftCompanion scale drift coeff) z₀ := by
   rw [Complex.analyticAt_iff_eventually_differentiableAt]
   filter_upwards [Filter.eventually_all.2 fun j ↦ (hdrift j).eventually_analyticAt,
     Filter.eventually_all.2 fun j ↦ (hcoeff j).eventually_analyticAt] with z hd hc
@@ -72,14 +72,14 @@ theorem analyticAt_covariantCompanion {n : ℕ} {scale : ℂ}
   have hc' (j : Fin (n + 1)) := (hc j).differentiableAt
   refine differentiableAt_clm_apply.2 fun v ↦ differentiableAt_pi.2 <|
     Fin.lastCases ?_ fun j ↦ ?_
-  · simp only [covariantCompanion_apply_last]
+  · simp only [scaledDriftCompanion_apply_last]
     fun_prop
-  · simp only [covariantCompanion_apply_castSucc]
+  · simp only [scaledDriftCompanion_apply_castSucc]
     fun_prop
 
 /-- Successive scalar derivative identities and the final relation assemble into the native
 first-order companion system. -/
-theorem hasDerivAt_covariantJet {n : ℕ} {scale : ℂ}
+theorem hasDerivAt_pi_scaledDriftCompanion {n : ℕ} {scale : ℂ}
     {drift coeff : ℂ → Fin (n + 1) → ℂ} {J : Fin (n + 1) → ℂ → ℂ} {z : ℂ}
     (hstep : ∀ j : Fin n, HasDerivAt (J j.castSucc)
       (scale * (J j.succ z + drift z j.castSucc * J j.castSucc z)) z)
@@ -87,12 +87,12 @@ theorem hasDerivAt_covariantJet {n : ℕ} {scale : ℂ}
       (scale * drift z (Fin.last n) * J (Fin.last n) z -
         ∑ j, scale * coeff z j * J j z) z) :
     HasDerivAt (fun z j ↦ J j z)
-      (covariantCompanion scale drift coeff z (fun j ↦ J j z)) z := by
+      (scaledDriftCompanion scale drift coeff z (fun j ↦ J j z)) z := by
   rw [hasDerivAt_pi]
   intro i
   refine Fin.lastCases ?_ (fun j ↦ ?_) i
-  · simpa only [covariantCompanion_apply_last] using hlast
-  · simpa only [covariantCompanion_apply_castSucc] using hstep j
+  · simpa only [scaledDriftCompanion_apply_last] using hlast
+  · simpa only [scaledDriftCompanion_apply_castSucc] using hstep j
 
 end TauCeti
 

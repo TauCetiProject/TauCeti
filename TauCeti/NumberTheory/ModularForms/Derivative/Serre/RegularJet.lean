@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.ODE.Complex.Companion
 public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.NormalizedJet
 
 /-!
@@ -56,20 +55,17 @@ theorem covariantJet_eq_normalizedCovariantJetMatrix_mulVec {s : ℕ} (k : ℂ) 
     normalizedCovariantJetMatrix_mulVec_rescale]
   exact (covariantJetEquiv_apply_ofComplex k s y hz hy).symm
 
-/-- The inverse normalized coordinate change recovers ordinary initial jets from Serre jets
+/-- The inverse normalized coordinate equivalence recovers ordinary initial jets from Serre jets
 when the scalar function is analytic at a point with positive imaginary part. -/
-theorem normalizedOrdinaryJet_eq_inv_mulVec {s : ℕ} (k : ℂ) (y : ℂ → ℂ)
+theorem normalizedOrdinaryJet_eq_normalizedCovariantJetEquiv_symm {s : ℕ} (k : ℂ)
+    (y : ℂ → ℂ)
     {z : ℂ} (hz : 0 < z.im) (hy : AnalyticAt ℂ y z) :
     normalizedOrdinaryJet y z =
-      (normalizedCovariantJetMatrix k s (UpperHalfPlane.ofComplex z))⁻¹ *ᵥ
+      (normalizedCovariantJetEquiv k s (UpperHalfPlane.ofComplex z)).symm
         (fun j : Fin s ↦ serreIter k j (fun τ ↦ y τ) (UpperHalfPlane.ofComplex z)) := by
-  let T := normalizedCovariantJetMatrix k s (UpperHalfPlane.ofComplex z)
-  have hunit : IsUnit T.det := by
-    dsimp [T]
-    rw [normalizedCovariantJetMatrix_det]
-    exact isUnit_one
-  rw [covariantJet_eq_normalizedCovariantJetMatrix_mulVec k y hz hy,
-    Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul _ hunit, Matrix.one_mulVec]
+  apply (LinearEquiv.eq_symm_apply _).2
+  rw [normalizedCovariantJetEquiv_apply]
+  exact (covariantJet_eq_normalizedCovariantJetMatrix_mulVec k y hz hy).symm
 
 end TauCeti
 
