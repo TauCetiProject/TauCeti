@@ -33,6 +33,8 @@ of a subquotient back to the ambient object.
   image of a subobject of `Y` containing the kernel of `p` is that subobject.
 * `CategoryTheory.Subobject.pullback_exists_eq_kernelSubobject_sup`: for an arbitrary subobject,
   taking its image and then its preimage joins it with the kernel.
+* `CategoryTheory.Subobject.comp_cokernel_π_ofLE_eq_zero_iff`: a morphism into `K` is killed by the
+  projection onto the quotient `K / I` exactly when it lands in `I`.
 * `CategoryTheory.epi_comp_iff_kernelSubobject_sup_imageSubobject_eq_top` says that for an
   epimorphism `p`, the composite `f ≫ p` is epic exactly when
   `kernelSubobject p ⊔ imageSubobject f = ⊤`.
@@ -99,6 +101,16 @@ lemma pullback_exists_eq_kernelSubobject_sup (p : Y ⟶ X) (S : Subobject Y) :
       _ = _ := pullback_exists_eq_self_of_kernelSubobject_le p le_sup_left
   · apply ((existsPullbackAdj p).gc _ _).mp
     simp [exists_eq_imageSubobject]
+
+/-- A morphism into `K` is killed by the projection onto the cokernel of `I ≤ K` exactly when it
+lands in `I`. -/
+lemma comp_cokernel_π_ofLE_eq_zero_iff {W : C} {I K : Subobject X} (h : I ≤ K) (t : W ⟶ K) :
+    t ≫ cokernel.π (ofLE I K h) = 0 ↔ I.Factors (t ≫ K.arrow) := by
+  refine ⟨fun ht ↦ ?_, fun ht ↦ ?_⟩
+  · rw [← Abelian.monoLift_comp (ofLE I K h) t ht, Category.assoc, ofLE_arrow]
+    exact factors_comp_arrow _
+  · have : t = I.factorThru _ ht ≫ ofLE I K h := by simp [← cancel_mono K.arrow]
+    rw [this, Category.assoc, cokernel.condition, comp_zero]
 
 end CategoryTheory.Subobject
 

@@ -44,6 +44,8 @@ partially ordered set of layers of an object with a finite filtration whose fact
 
 * `CategoryTheory.ObjectProperty.prop_cokernel_ofLE_iff`: whether `(X₀, X₁)` is a layer can be
   tested on any object presented as the quotient `X₁ / X₀`.
+* `CategoryTheory.ObjectProperty.Layer.ext` and `CategoryTheory.ObjectProperty.Layer.le_iff`:
+  equality and order of layers in terms of their two subobjects.
 * `CategoryTheory.ObjectProperty.Layer.le_infKernel` and
   `CategoryTheory.ObjectProperty.Layer.map_comap_le_infKernel`: the inequalities above.
 
@@ -55,7 +57,7 @@ partially ordered set of layers of an object with a finite filtration whose fact
 
 public section
 
-open CategoryTheory Limits TauCeti TauCeti.SubquotientPresentation
+open CategoryTheory Limits TauCeti
 
 universe v u
 
@@ -101,8 +103,8 @@ lemma prop_cokernel_ofLE_pullback [P.IsClosedUnderSubobjects] (f : X ⟶ Y) {I K
     P (cokernel (Subobject.ofLE _ _ h')) :=
   prop_cokernel_ofLE_of_comp_eq_zero_iff h'
     (Subobject.pullbackπ f K ≫ cokernel.π (Subobject.ofLE I K hIK)) (fun T t ↦ by
-      rw [← Category.assoc, comp_cokernel_π_ofLE_eq_zero_iff, pullback_factors_iff, Category.assoc,
-        Category.assoc, (Subobject.isPullback f K).w]) h
+      rw [← Category.assoc, Subobject.comp_cokernel_π_ofLE_eq_zero_iff, pullback_factors_iff,
+        Category.assoc, Category.assoc, (Subobject.isPullback f K).w]) h
 
 /-- If `P` is closed under isomorphisms, `f` is a monomorphism and `K / I` has `P`, then
 `f K / f I` has `P`. -/
@@ -122,7 +124,7 @@ lemma prop_cokernel_ofLE_inf_kernelSubobject [P.IsClosedUnderSubobjects]
   prop_cokernel_ofLE_of_comp_eq_zero_iff h'
     (biprod.lift (cokernel.π (Subobject.ofLE I K hIK)) (K.arrow ≫ g)) (fun T t ↦ by
       rw [Subobject.inf_factors, kernelSubobject_factors_iff,
-        ← comp_cokernel_π_ofLE_eq_zero_iff hIK, Category.assoc]
+        ← Subobject.comp_cokernel_π_ofLE_eq_zero_iff hIK, Category.assoc]
       refine ⟨fun h₀ ↦ ⟨by simpa using h₀ =≫ biprod.fst, by simpa using h₀ =≫ biprod.snd⟩,
         fun ⟨h₁, h₂⟩ ↦ ?_⟩
       apply biprod.hom_ext <;> simpa)
@@ -132,10 +134,19 @@ namespace Layer
 
 section Basic
 
+/-- Two layers are equal if both their subobjects are. -/
+@[ext]
+lemma ext {I J : P.Layer X} (h₀ : I.val.fst = J.val.fst) (h₁ : I.val.snd = J.val.snd) : I = J :=
+  Subtype.ext (NonemptyInterval.ext (Prod.ext h₀ h₁))
+
+/-- The order on layers: `(X₀, X₁) ≤ (X₀', X₁')` exactly when `X₀' ≤ X₀` and `X₁ ≤ X₁'`. -/
+lemma le_iff {I J : P.Layer X} : I ≤ J ↔ J.val.fst ≤ I.val.fst ∧ I.val.snd ≤ J.val.snd :=
+  Subtype.coe_le_coe.symm.trans NonemptyInterval.le_def
+
 /-- A zero object has at most one layer. -/
 lemma subsingleton_of_isZero (hX : IsZero X) : Subsingleton (P.Layer X) := by
   have := Subobject.subsingleton_of_isZero hX
-  exact ⟨fun _ _ ↦ Subtype.ext (NonemptyInterval.ext (Subsingleton.elim _ _))⟩
+  exact ⟨fun _ _ ↦ Layer.ext (Subsingleton.elim _ _) (Subsingleton.elim _ _)⟩
 
 /-- If `P` contains zero, then every object has a layer, for instance `(⊥, ⊥)`. -/
 instance [P.ContainsZero] [P.IsClosedUnderIsomorphisms] : Nonempty (P.Layer X) :=
@@ -154,7 +165,9 @@ variable [P.IsClosedUnderSubobjects] (f : X ⟶ Y)
 noncomputable def comap : P.Layer Y →o P.Layer X where
   toFun I := ⟨I.val.map (Subobject.pullback f).toOrderHom,
     prop_cokernel_ofLE_pullback f I.property _⟩
-  monotone' _ _ h := ⟨(Subobject.pullback f).monotone h.1, (Subobject.pullback f).monotone h.2⟩
+  monotone' _ _ h :=
+    le_iff.2 ⟨(Subobject.pullback f).monotone (le_iff.1 h).1,
+      (Subobject.pullback f).monotone (le_iff.1 h).2⟩
 
 @[simp]
 lemma comap_fst (I : P.Layer Y) :
@@ -173,7 +186,8 @@ variable [P.IsClosedUnderIsomorphisms] (f : X ⟶ Y) [Mono f]
 /-- The image `(f X₀, f X₁)` of a layer `(X₀, X₁)` of `X` under a monomorphism `f : X ⟶ Y`. -/
 noncomputable def map : P.Layer X →o P.Layer Y where
   toFun I := ⟨I.val.map (Subobject.map f).toOrderHom, prop_cokernel_ofLE_map f I.property _⟩
-  monotone' _ _ h := ⟨(Subobject.map f).monotone h.1, (Subobject.map f).monotone h.2⟩
+  monotone' _ _ h :=
+    le_iff.2 ⟨(Subobject.map f).monotone (le_iff.1 h).1, (Subobject.map f).monotone (le_iff.1 h).2⟩
 
 @[simp]
 lemma map_fst (I : P.Layer X) : (map f I).val.fst = (Subobject.map f).obj I.val.fst := (rfl)
@@ -192,7 +206,8 @@ to an object with `P`. -/
 noncomputable def infKernel : P.Layer X →o P.Layer X where
   toFun I := ⟨⟨(I.val.fst ⊓ kernelSubobject g, I.val.snd), inf_le_left.trans I.val.fst_le_snd⟩,
     prop_cokernel_ofLE_inf_kernelSubobject I.property g hY _⟩
-  monotone' _ _ h := ⟨inf_le_inf_right _ h.1, h.2⟩
+  monotone' _ _ h :=
+    le_iff.2 ⟨inf_le_inf_right _ (le_iff.1 h).1, (le_iff.1 h).2⟩
 
 @[simp]
 lemma infKernel_fst (I : P.Layer X) :
@@ -203,7 +218,7 @@ lemma infKernel_snd (I : P.Layer X) : (infKernel g hY I).val.snd = I.val.snd := 
 
 /-- Every layer `(X₀, X₁)` lies below `(X₀ ⊓ ker g, X₁)`. -/
 lemma le_infKernel (I : P.Layer X) : I ≤ infKernel g hY I :=
-  ⟨by simp, by simp⟩
+  le_iff.2 ⟨by simp, by simp⟩
 
 /-- If the monomorphism `f` has image `ker g`, then the layer `(X₀ ⊓ ker g, X₁ ⊓ ker g)`, which is
 the image under `f` of the preimage of `(X₀, X₁)`, lies below `(X₀ ⊓ ker g, X₁)`. -/
@@ -213,7 +228,7 @@ lemma map_comap_le_infKernel {W : C} (f : W ⟶ X) [Mono f]
   have h (S : Subobject X) :
       (Subobject.map f).obj ((Subobject.pullback f).obj S) = S ⊓ kernelSubobject g := by
     rw [← hfg, ← Subobject.exists_pullback_eq_inf_of_mono, Subobject.exists_iso_map]
-  exact ⟨by simp [h], by simp [h]⟩
+  exact le_iff.2 ⟨by simp [h], by simp [h]⟩
 
 end InfKernel
 

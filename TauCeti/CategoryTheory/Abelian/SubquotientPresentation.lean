@@ -599,13 +599,6 @@ lemma π_quotient (I K : Subobject X) (h : I ≤ K) :
     (quotient I K h).π = cokernel.π (ofLE I K h) :=
   Category.comp_id _
 
-/-- A morphism into `K` is killed by the projection onto the cokernel of `I ≤ K` exactly when it
-lands in `I`. -/
-lemma comp_cokernel_π_ofLE_eq_zero_iff {I K : Subobject X} (h : I ≤ K) (t : W ⟶ K) :
-    t ≫ cokernel.π (ofLE I K h) = 0 ↔ I.Factors (t ≫ K.arrow) := by
-  rw [← π_quotient]
-  exact ((quotient I K h).factors_B_iff t).symm
-
 variable (P : SubquotientPresentation A X)
 
 /-- The presentation inside `A` of the cokernel of a pair `I ≤ K` of subobjects of `X`, by the

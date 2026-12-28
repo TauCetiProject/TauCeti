@@ -70,9 +70,10 @@ include h in
 /-- **Dévissage for K-groups.** Let `F : B ⥤ A` be a fully faithful exact functor between abelian
 categories. If every object of `A` has a finite filtration with factors in the essential image of
 `F`, then `K_n(B) → K_n(A)` is bijective. -/
-theorem KGroup.map_bijective_of_hasFiniteFlag (n : ℕ) : Function.Bijective (KGroup.map hF n) :=
-  KGroup.map_bijective_of_isWeakHomotopyEquivalence hF ((weakEquivalence_iff _).1
-    (QConstruction.weakEquivalence_nerveMap_map_of_hasFiniteFlag hF h)) n
+theorem KGroup.map_bijective_of_hasFiniteFlag (n : ℕ) : Function.Bijective (KGroup.map hF n) := by
+  rw [KGroup.map_def]
+  exact Functor.classifyingSpaceHomotopyGroupHom_bijective_of_isWeakHomotopyEquivalence
+    ((weakEquivalence_iff _).1 (QConstruction.weakEquivalence_nerveMap_map_of_hasFiniteFlag hF h)) _
 
 /-- **The dévissage isomorphism** `K_n(B) ≃* K_n(A)` induced by a fully faithful exact functor
 `F : B ⥤ A`, when every object of `A` has a finite filtration with factors in the essential image of
@@ -168,9 +169,9 @@ include h in
 faithful exact functor. If every object of `A` has a finite filtration with factors in the essential
 image of `F`, then `K_n(B) → K_n(A)` is bijective. -/
 theorem map_bijective_of_hasFiniteFlag (n : ℕ) : Function.Bijective (map.{w} hF n) := by
-  rw [map_def, ExactEquiv.kGroupMap_def]
-  exact KGroup.map_bijective_of_isWeakHomotopyEquivalence _ ((weakEquivalence_iff _).1
-    (weakEquivalence_nerveMap_qMap_of_hasFiniteFlag hF h _ _)) n
+  rw [map_def, ExactEquiv.kGroupMap_def, KGroup.map_def]
+  exact Functor.classifyingSpaceHomotopyGroupHom_bijective_of_isWeakHomotopyEquivalence
+    ((weakEquivalence_iff _).1 (weakEquivalence_nerveMap_qMap_of_hasFiniteFlag hF h _ _)) _
 
 /-- **The dévissage isomorphism** `K_n(B) ≃* K_n(A)` for essentially small abelian categories,
 induced by a fully faithful exact functor `F : B ⥤ A`, when every object of `A` has a finite
