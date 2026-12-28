@@ -8,18 +8,18 @@ module
 public import Mathlib.Probability.Kernel.Composition.MeasureComp
 public import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
 import Mathlib.MeasureTheory.Measure.TotalVariation.Basic
-import Mathlib.Probability.Kernel.Composition.MapComap
 import Mathlib.Probability.Kernel.Integral
 import TauCeti.MeasureTheory.Integral.Bind
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
-import TauCeti.MeasureTheory.Measure.TotalVariation.Coupling
 import TauCeti.MeasureTheory.Measure.TotalVariation.Integral
 
 /-!
 # Total variation of mixtures of kernel rows
 
 Averaging two kernels against the same finite measure bounds the total variation distance of
-the mixtures by the corresponding weighted sum of row distances.
+the mixtures by the corresponding weighted sum of row distances. On every source space, a mixture of
+the rows by a probability measure is at most as far from a fixed finite measure as the farthest row
+(`MeasureTheory.Measure.tvDist_comp_le_of_forall_tvDist_le`).
 
 A finite kernel contracts the distance of two finite measures of equal mass, on every source space,
 by the largest distance between its rows, measured by half of Mathlib's total variation distance
@@ -149,6 +149,42 @@ theorem tvDist_comp_le (κ : Kernel α β) [IsZeroOrMarkovKernel κ] (μ ν : Me
   · rw [← Measure.comp_apply_univ (κ := κ)]
     exact h.2.measure_univ_lt_top
 
+/-- The mean under `ρ` of the difference of the masses that the rows of `κ` give to `tᶜ` and `t`. -/
+private theorem integral_measureReal_compl_sub (κ : Kernel α β) [IsFiniteKernel κ] (ρ : Measure α)
+    [IsFiniteMeasure ρ] {t : Set β} (ht : MeasurableSet t) :
+    ∫ x, ((κ x).real tᶜ - (κ x).real t) ∂ρ = (κ ∘ₘ ρ).real tᶜ - (κ ∘ₘ ρ).real t := by
+  rw [integral_sub (Kernel.IsFiniteKernel.integrable ρ κ ht.compl)
+      (Kernel.IsFiniteKernel.integrable ρ κ ht),
+    bind_apply_real κ.aemeasurable ht (.of_forall fun _ ↦ measure_ne_top _ _),
+    bind_apply_real κ.aemeasurable ht.compl (.of_forall fun _ ↦ measure_ne_top _ _)]
+
+/-- The difference of the masses of `tᶜ` and `t` changes by at most the total variation distance. -/
+private theorem measureReal_compl_sub_sub_le_tvDist (μ ν : Measure β) [IsFiniteMeasure μ]
+    [IsFiniteMeasure ν] {t : Set β} (ht : MeasurableSet t) :
+    μ.real tᶜ - μ.real t - (ν.real tᶜ - ν.real t) ≤ tvDist μ ν := by
+  have h1 := abs_measureReal_sub_le_tvDist (μ := μ.restrict t) (ν := ν.restrict t) .univ
+  have h2 := abs_measureReal_sub_le_tvDist (μ := μ.restrict tᶜ) (ν := ν.restrict tᶜ) .univ
+  have h3 := tvDist_restrict_add_compl (μ := μ) (ν := ν) ht
+  simp only [measureReal_restrict_apply_univ] at h1 h2
+  linarith [(abs_le.1 h1).1, (abs_le.1 h2).2]
+
+/-- **Convexity of the total variation distance**: if every row of a finite kernel `κ` is within `c`
+of a finite measure `π`, then so is every mixture of the rows by a probability measure. -/
+theorem tvDist_comp_le_of_forall_tvDist_le (κ : Kernel α β) [IsFiniteKernel κ] (μ : Measure α)
+    [IsProbabilityMeasure μ] {π : Measure β} [IsFiniteMeasure π] {c : ℝ}
+    (h : ∀ x, tvDist (κ x) π ≤ c) : tvDist (κ ∘ₘ μ) π ≤ c := by
+  obtain ⟨t, ht⟩ := exists_isHahnDecomposition (κ ∘ₘ μ) π
+  have hint := integral_mono (μ := μ)
+    ((Kernel.IsFiniteKernel.integrable μ κ ht.measurableSet.compl).sub
+      (Kernel.IsFiniteKernel.integrable μ κ ht.measurableSet))
+    (integrable_const (c + (π.real tᶜ - π.real t))) fun x ↦ by
+      simp only [Pi.sub_apply]
+      linarith [measureReal_compl_sub_sub_le_tvDist (κ x) π ht.measurableSet, h x]
+  simp only [Pi.sub_apply, integral_const, probReal_univ, one_smul] at hint
+  rw [integral_measureReal_compl_sub κ μ ht.measurableSet] at hint
+  rw [ht.tvDist_eq]
+  linarith
+
 /-- **Contraction by the largest row distance**: let a set `s` carry both of the finite measures `μ`
 and `ν` of equal mass. If the total variation distance between every two rows of a finite kernel `κ`
 from points of `s` is at most `2 * c`, then `κ` contracts the total variation distance of `μ` and
@@ -163,23 +199,13 @@ theorem tvDist_comp_le_mul (κ : Kernel α β) [IsFiniteKernel κ] {μ ν : Meas
   have hm {A : Set β} (hA : MeasurableSet A) : Measurable fun x ↦ (κ x).real A :=
     (κ.measurable_coe hA).ennreal_toReal
   let G : α → ℝ := fun x ↦ (κ x).real tᶜ - (κ x).real t
-  have hG (ρ : Measure α) [IsFiniteMeasure ρ] :
-      ∫ x, G x ∂ρ = (κ ∘ₘ ρ).real tᶜ - (κ ∘ₘ ρ).real t := by
-    rw [integral_sub (Kernel.IsFiniteKernel.integrable ρ κ ht.measurableSet.compl)
-        (Kernel.IsFiniteKernel.integrable ρ κ ht.measurableSet),
-      bind_apply_real κ.aemeasurable ht.measurableSet (.of_forall fun _ ↦ measure_ne_top _ _),
-      bind_apply_real κ.aemeasurable ht.measurableSet.compl
-        (.of_forall fun _ ↦ measure_ne_top _ _)]
-  have hosc (x : α) (hx : x ∈ s) (y : α) (hy : y ∈ s) : G x - G y ≤ 2 * c := by
-    have h1 := abs_measureReal_sub_le_tvDist (μ := (κ x).restrict t) (ν := (κ y).restrict t) .univ
-    have h2 := abs_measureReal_sub_le_tvDist (μ := (κ x).restrict tᶜ) (ν := (κ y).restrict tᶜ) .univ
-    have h3 := tvDist_restrict_add_compl (μ := κ x) (ν := κ y) ht.measurableSet
-    simp only [measureReal_restrict_apply_univ] at h1 h2
-    linarith [h x hx y hy, (abs_le.1 h1).1, (abs_le.1 h2).2]
+  have hosc (x : α) (hx : x ∈ s) (y : α) (hy : y ∈ s) : G x - G y ≤ 2 * c :=
+    (measureReal_compl_sub_sub_le_tvDist (κ x) (κ y) ht.measurableSet).trans (h x hx y hy)
   have hGm : Measurable G := (hm ht.measurableSet.compl).sub (hm ht.measurableSet)
   have hint := abs_integral_sub_integral_le_mul_tvDist_div_two_of_forall_mem_sub_le hmass
     hGm.aestronglyMeasurable hGm.aestronglyMeasurable hμ hν hosc
-  rw [hG μ, hG ν] at hint
+  rw [integral_measureReal_compl_sub κ μ ht.measurableSet,
+    integral_measureReal_compl_sub κ ν ht.measurableSet] at hint
   rw [ht.tvDist_eq]
   linarith [(abs_le.1 hint).2]
 

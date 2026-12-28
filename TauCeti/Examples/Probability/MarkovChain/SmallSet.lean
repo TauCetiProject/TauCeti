@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Probability.Kernel.Basic
 public import TauCeti.Probability.MarkovChain.SmallSet
-import Mathlib.MeasureTheory.Measure.TotalVariation.Basic
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 
 /-!
