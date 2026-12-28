@@ -42,6 +42,8 @@ cotype `μ` in the group of type `λ`. These numbers are the structure constants
   `K ≤ L ≤ G` with `K ≃+ C`, `L ⧸ K ≃+ B` and `G ⧸ L ≃+ A`.
 * `TauCeti.sum_ite_hallCoeff_eq_hallNumber` expands a Hall number as a sum over the possible
   partition classes of the ambient group.
+* `TauCeti.sum_hallCoeff_eq_natCard_addSubgroup`: the number of subgroups of type `μ` in the group
+  of type `λ` is the sum of the Hall coefficients `G^λ_{νμ}(p)` over the cotypes `ν`.
 * `TauCeti.hallCoeff_assoc`: **associativity of Hall numbers.** For a prime `p`,
   `∑_β G^β_{μν}(p) G^λ_{βρ}(p) = ∑_γ G^λ_{μγ}(p) G^γ_{νρ}(p)`, the sums running over the
   partitions `β` of `|μ| + |ν|` and `γ` of `|ν| + |ρ|`.
@@ -326,6 +328,33 @@ theorem sum_ite_hallCoeff_eq_hallNumber {p : ℕ} (hp : p.Prime) (Q : Type*) [Ad
     ⟨fun hf ↦ (huniq _ hf).symm, fun hβ ↦ hβ ▸ ⟨e⟩⟩
   simp_rw [hiff]
   simp
+
+/-- **Subgroups of a given type and Hall numbers.** For `|λ| = k + |μ|`, the subgroups of type `μ`
+of the group of type `λ` are sorted by their cotype: their number is `∑_{ν ⊢ k} G^λ_{νμ}(p)`. -/
+theorem sum_hallCoeff_eq_natCard_addSubgroup {p : ℕ} (hp : p.Prime) (lam mu : FinAbPGroupClass)
+    {k : ℕ} (hk : lam.1 = k + mu.1) :
+    ∑ nu : Nat.Partition k, hallCoeff p lam ⟨k, nu⟩ mu =
+      Nat.card {H : AddSubgroup (lam.toGroup p) // Nonempty (H ≃+ mu.toGroup p)} := by
+  classical
+  have : NeZero p := ⟨hp.ne_zero⟩
+  have := Fintype.ofFinite (AddSubgroup (lam.toGroup p))
+  simp only [hallCoeff_def, hallNumber_def, Nat.card_eq_fintype_card, Fintype.card_subtype,
+    Finset.card_filter]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun H _ ↦ ?_
+  by_cases hH : Nonempty (H ≃+ mu.toGroup p)
+  swap
+  · simp [hH]
+  -- The quotient by `H` has order `p ^ k`, so its type is exactly one partition of `k`.
+  have hcard : Nat.card (lam.toGroup p ⧸ H) = p ^ k := by
+    have h := H.card_eq_card_quotient_mul_card_addSubgroup
+    rw [FinAbPGroupClass.card_toGroup, Nat.card_congr hH.some.toEquiv,
+      FinAbPGroupClass.card_toGroup, congrArg (p ^ ·) hk, pow_add] at h
+    exact (Nat.eq_of_mul_eq_mul_right (pow_pos hp.pos _) h).symm
+  obtain ⟨nu₀, hnu₀, huniq⟩ :=
+    FinAbPGroupClass.existsUnique_partition_nonempty_addEquiv hp hcard
+  rw [ite_eq_left hH, Finset.sum_eq_single nu₀
+    (fun nu _ hne ↦ ite_eq_right fun h ↦ hne (huniq nu h.1)) (by simp), ite_eq_left ⟨hnu₀, hH⟩]
 
 /-- **Associativity of Hall numbers.** For a prime `p` and classes `λ`, `μ`, `ν`, `ρ`,
 `∑_β G^β_{μν}(p) G^λ_{βρ}(p) = ∑_γ G^λ_{μγ}(p) G^γ_{νρ}(p)`, where `β` runs over the partitions of
