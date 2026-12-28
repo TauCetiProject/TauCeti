@@ -25,7 +25,9 @@ extensions of those of `V`:
   (`BialgHom.cocharacterWeightSpace_baseChange`);
 * the filtration step at `a` is the image of `S ⊗[R] Fᵃ V`
   (`BialgHom.weightFiltration_baseChange`). It consists of the elements whose components of
-  weights below `a` vanish (`BialgHom.mem_baseChange_weightFiltration_iff`).
+  weights below `a` vanish (`BialgHom.mem_baseChange_weightFiltration_iff`). Each element of it is
+  the sum of its component of weight `a` and an element of the next step
+  (`BialgHom.exists_eq_baseChange_cocharacterWeightProj_add`).
 
 An automorphism `σ` of `S` over `R` carries the weight projections of `S ⊗[R] V` for a cocharacter
 of the base-changed group to those for its transport by `σ`
@@ -100,6 +102,43 @@ theorem mem_baseChange_weightFiltration_iff {a : ℤ} {x : S ⊗[R] V} :
   let _ := Comodule.baseChange (R := R) (H := H) (M := V) S
   rw [← weightFiltration_baseChange, mem_weightFiltration_iff]
   simp only [cocharacterWeightProj_baseChange]
+
+variable {S V} in
+/-- The component of weight `a` lies in the scalar extension of the weight space of weight `a`. -/
+theorem baseChange_cocharacterWeightProj_mem (a : ℤ) (x : S ⊗[R] V) :
+    (l.cocharacterWeightProj V a).baseChange S x ∈ (l.cocharacterWeightSpace V a).baseChange S := by
+  let _ := Comodule.baseChange (R := R) (H := H) (M := V) S
+  rw [← l.cocharacterWeightProj_baseChange, ← l.cocharacterWeightSpace_baseChange]
+  exact cocharacterWeightProj_mem _ a x
+
+variable {S V} in
+/-- The projection onto weight `a` fixes the scalar extension of the weight space of weight `a`. -/
+theorem baseChange_cocharacterWeightProj_of_mem {a : ℤ} {x : S ⊗[R] V}
+    (hx : x ∈ (l.cocharacterWeightSpace V a).baseChange S) :
+    (l.cocharacterWeightProj V a).baseChange S x = x := by
+  let _ := Comodule.baseChange (R := R) (H := H) (M := V) S
+  rw [← l.cocharacterWeightSpace_baseChange] at hx
+  rw [← l.cocharacterWeightProj_baseChange, cocharacterWeightProj_of_mem _ hx]
+
+variable {S V} in
+/-- The projection onto weight `a` vanishes on the scalar extension of each other weight space. -/
+theorem baseChange_cocharacterWeightProj_of_mem_of_ne {a b : ℤ} (h : a ≠ b) {x : S ⊗[R] V}
+    (hx : x ∈ (l.cocharacterWeightSpace V b).baseChange S) :
+    (l.cocharacterWeightProj V a).baseChange S x = 0 := by
+  let _ := Comodule.baseChange (R := R) (H := H) (M := V) S
+  rw [← l.cocharacterWeightSpace_baseChange] at hx
+  rw [← l.cocharacterWeightProj_baseChange, cocharacterWeightProj_of_mem_of_ne _ h hx]
+
+variable {S V} in
+/-- An element of the filtration step at `a` in `S ⊗[R] V` is the sum of its component of weight `a`
+and an element of the next step. -/
+theorem exists_eq_baseChange_cocharacterWeightProj_add {a : ℤ} {x : S ⊗[R] V}
+    (hx : x ∈ (l.weightFiltration V a).baseChange S) :
+    ∃ y ∈ (l.weightFiltration V (a + 1)).baseChange S,
+      x = (l.cocharacterWeightProj V a).baseChange S x + y := by
+  let _ := Comodule.baseChange (R := R) (H := H) (M := V) S
+  simp only [← l.weightFiltration_baseChange, ← l.cocharacterWeightProj_baseChange] at hx ⊢
+  exact exists_eq_cocharacterWeightProj_add _ hx
 
 variable {V} in
 /-- Two elements of the filtration step at `a` in `S ⊗[R] V` agree modulo the next step exactly

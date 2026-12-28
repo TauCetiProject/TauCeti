@@ -13,32 +13,55 @@ import TauCeti.MeasureTheory.Measure.Bool
 # Integrals of indicators valued in `Bool`
 
 A `Bool`-valued random variable `f` is read as the number `(f ω).toNat`, which is `0` or `1`. Under
-a finite measure this number is integrable, and so is its difference with a constant. Under a
-probability measure for which `f` is `true` with probability `p`, its mean absolute deviation is
-`2 p (1 - p)`. For a family of indicators, described by its joint law on `ι → Bool`, the mean of one
-indicator and of the product of two are the probabilities that they are `true`.
+a finite measure this number is integrable. Its mean is the measure of the event that `f` is `true`,
+and the mean of the product of two such numbers is the measure of the event that both are `true`.
+Under a probability measure for which `f` is `true` with probability `p`, its mean absolute
+deviation is `2 p (1 - p)`.
 
 ## Main statements
 
-* `AEMeasurable.integrable_toNat_sub`: a shifted indicator is integrable;
-* `AEMeasurable.integral_abs_toNat_sub_measureReal`: the mean absolute deviation;
-* `MeasureTheory.integral_toNat_apply`, `MeasureTheory.integral_toNat_mul_toNat_apply`: the mean of
-  one indicator of a family, and of the product of two.
+* `AEMeasurable.integrable_toNat`: an indicator is integrable;
+* `AEMeasurable.integral_toNat`, `AEMeasurable.integral_toNat_mul_toNat`: the mean of an indicator,
+  and of the product of two;
+* `AEMeasurable.integral_abs_toNat_sub_measureReal`: the mean absolute deviation.
 -/
 
 public section
 
 open MeasureTheory
 
-/-- Under a finite measure, a `Bool`-valued indicator minus a constant is integrable. -/
-theorem AEMeasurable.integrable_toNat_sub {Ω : Type*} {_ : MeasurableSpace Ω} {μ : Measure Ω}
-    [IsFiniteMeasure μ] {f : Ω → Bool} (hf : AEMeasurable f μ) (c : ℝ) :
-    Integrable (fun ω ↦ ((f ω).toNat : ℝ) - c) μ :=
-  (Integrable.of_finite (μ := μ.map f) (f := fun x : Bool ↦ (x.toNat : ℝ) - c)).comp_aemeasurable hf
+namespace AEMeasurable
+
+variable {Ω : Type*} {_ : MeasurableSpace Ω} {μ : Measure Ω} {f g : Ω → Bool}
+
+/-- Under a finite measure, a `Bool`-valued indicator is integrable. -/
+theorem integrable_toNat [IsFiniteMeasure μ] (hf : AEMeasurable f μ) :
+    Integrable (fun ω ↦ ((f ω).toNat : ℝ)) μ :=
+  (Integrable.of_finite (μ := μ.map f) (f := fun x : Bool ↦ (x.toNat : ℝ))).comp_aemeasurable hf
+
+/-- The mean of an indicator is the measure of the event that it is `true`. -/
+theorem integral_toNat (hf : AEMeasurable f μ) :
+    ∫ ω, ((f ω).toNat : ℝ) ∂μ = μ.real {ω | f ω = true} := by
+  have h : (fun x : Bool ↦ (x.toNat : ℝ)) = Set.indicator {true} 1 := by
+    funext x
+    cases x <;> simp
+  rw [← integral_map (f := fun x : Bool ↦ (x.toNat : ℝ)) hf
+    (measurable_of_finite _).aestronglyMeasurable, h,
+    integral_indicator_one (measurableSet_singleton true),
+    map_measureReal_apply_of_aemeasurable hf (measurableSet_singleton true)]
+  rfl
+
+/-- The mean of the product of two indicators is the measure of the event that both are `true`. -/
+theorem integral_toNat_mul_toNat (hf : AEMeasurable f μ) (hg : AEMeasurable g μ) :
+    ∫ ω, ((f ω).toNat : ℝ) * (g ω).toNat ∂μ = μ.real {ω | f ω = true ∧ g ω = true} := by
+  have hfg : AEMeasurable (fun ω ↦ f ω && g ω) μ :=
+    (measurable_of_finite fun x : Bool × Bool ↦ x.1 && x.2).comp_aemeasurable (hf.prodMk hg)
+  have h (x y : Bool) : ((x && y).toNat : ℝ) = x.toNat * y.toNat := by
+    cases x <;> cases y <;> simp
+  simpa only [h, Bool.and_eq_true] using hfg.integral_toNat
 
 /-- The mean absolute deviation of an indicator with success probability `p` is `2 p (1 - p)`. -/
-theorem AEMeasurable.integral_abs_toNat_sub_measureReal {Ω : Type*} {_ : MeasurableSpace Ω}
-    {μ : Measure Ω} [IsProbabilityMeasure μ] {f : Ω → Bool} (hf : AEMeasurable f μ) :
+theorem integral_abs_toNat_sub_measureReal [IsProbabilityMeasure μ] (hf : AEMeasurable f μ) :
     ∫ ω, |((f ω).toNat : ℝ) - μ.real {ω | f ω = true}| ∂μ =
       2 * (μ.real {ω | f ω = true} * (1 - μ.real {ω | f ω = true})) := by
   have := (Measure.isProbabilityMeasure_map_iff hf).2 ‹_›
@@ -52,24 +75,4 @@ theorem AEMeasurable.integral_abs_toNat_sub_measureReal {Ω : Type*} {_ : Measur
     smul_eq_mul, abs_of_nonneg (sub_nonneg.2 h1), abs_of_nonneg (measureReal_nonneg (μ := μ.map f))]
   ring
 
-namespace MeasureTheory
-
-/-- The mean of an indicator is its probability. -/
-theorem integral_toNat_apply {ι : Type*} (ξ : Measure (ι → Bool)) (i : ι) :
-    ∫ x, ((x i).toNat : ℝ) ∂ξ = ξ.real {x | x i = true} := by
-  rw [← integral_indicator_one (measurableSet_eq_fun (measurable_pi_apply i) measurable_const)]
-  congr 1
-  funext x
-  cases h : x i <;> simp [h]
-
-/-- The mean of the product of two indicators is the probability that both are `true`. -/
-theorem integral_toNat_mul_toNat_apply {ι : Type*} (ξ : Measure (ι → Bool)) (i j : ι) :
-    ∫ x, ((x i).toNat : ℝ) * (x j).toNat ∂ξ = ξ.real {x | x i = true ∧ x j = true} := by
-  rw [Set.ofPred_and, ← integral_indicator_one
-    ((measurableSet_eq_fun (measurable_pi_apply i) measurable_const).inter
-      (measurableSet_eq_fun (measurable_pi_apply j) measurable_const))]
-  congr 1
-  funext x
-  cases h : x i <;> cases h' : x j <;> simp [h, h']
-
-end MeasureTheory
+end AEMeasurable

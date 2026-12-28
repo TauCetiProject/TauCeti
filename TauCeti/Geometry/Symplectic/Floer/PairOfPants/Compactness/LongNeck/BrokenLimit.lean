@@ -393,13 +393,11 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_cappedCompar
             (0 < m → ∀ j, γ j ∈ periodicSolutions
               (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1) ∧
             (∀ i, (Zl i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ (Zl i).card * κ q ≤ A + 2 * ∑ q, B q ∧
-              ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (wl i) {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Zl i} ∧
-              (∀ s t, wl i (s, t + 1) = wl i (s, t)) ∧
+              ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (wl i) ∧ (∀ s t, wl i (s, t + 1) = wl i (s, t)) ∧
               TendstoLocallyUniformlyOn
                 (fun n ↦ e ∘ fun z ↦ u (φ n) (positiveEndChart q (z + (σ i n, 0)))) (e ∘ wl i)
                 atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Zl i} ∧
-              (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Zl i},
-                IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+              (∀ y, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
                   ((J q (q.endSign * y.2)).almostComplexStructureAt (wl i y))
                   (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
                     (wl i) y).toLinearMap) ∧

@@ -139,6 +139,12 @@ theorem mem_initial_iff (h : e.IsDevelopment t₀ Λ S Ubar D U) {x : EuclideanS
     (t₀, x) ∈ D ↔ x ∈ S := by
   simpa using Set.ext_iff.1 h.inter_initialSlice (t₀, x)
 
+/-- Each point of a development depends on the data. -/
+theorem mem_futureDomainOfDependence (h : e.IsDevelopment t₀ Λ S Ubar D U)
+    {p : ℝ × EuclideanSpace ℝ (Fin n)} (hp : p ∈ D) :
+    p ∈ futureDomainOfDependence (e.acousticalCone U) D ({t₀} ×ˢ S) :=
+  h.futureDomainOfDependence_eq.symm ▸ hp
+
 /-- A development only depends on the values of its field on its domain. -/
 theorem congr {U' : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
     (h : e.IsDevelopment t₀ Λ S Ubar D U) (hU : EqOn U' U D) :

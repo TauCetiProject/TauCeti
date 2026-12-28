@@ -99,7 +99,7 @@ theorem _root_.MeasureTheory.Measure.condExp_eval_sub_markovChainLaw_twoStateCha
   set c := (markovChainLaw ν (twoStateChain a b)).real {ω | ω (j + r) = true} with hc
   have hsh := Measure.condExp_shift_iterate_markovChainLaw ν (twoStateChain a b) j
     (f := fun y ↦ ((y r).toNat : ℝ) - c)
-    ((measurable_pi_apply r).aemeasurable.integrable_toNat_sub c)
+    ((measurable_pi_apply r).aemeasurable.integrable_toNat.sub (integrable_const c))
   simp only [shift_iterate_apply, Nat.add_comm r j] at hsh
   refine hsh.trans (.of_forall fun ω ↦ ?_)
   -- compare the chain started at `ω j` with the chain started from the time-`j` law
@@ -110,8 +110,9 @@ theorem _root_.MeasureTheory.Measure.condExp_eval_sub_markovChainLaw_twoStateCha
   have hdirac : (Measure.dirac (ω j)).real {true} = ((ω j).toNat : ℝ) := by
     cases ω j <;> simp
   beta_reduce
-  rw [integral_sub (by simpa using (measurable_pi_apply r).aemeasurable.integrable_toNat_sub 0)
-    (integrable_const _), integral_const, probReal_univ, one_smul, integral_toNat_apply, h, hdirac]
+  rw [integral_sub (measurable_pi_apply r).aemeasurable.integrable_toNat (integrable_const _),
+    integral_const, probReal_univ, one_smul, (measurable_pi_apply r).aemeasurable.integral_toNat, h,
+    hdirac]
 
 /-- The mean absolute value of the conditional mean in
 `MeasureTheory.Measure.condExp_eval_sub_markovChainLaw_twoStateChain`. -/

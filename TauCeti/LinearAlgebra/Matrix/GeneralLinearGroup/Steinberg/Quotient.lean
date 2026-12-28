@@ -47,6 +47,10 @@ connecting homomorphisms such as `K₂(R/I) → K₁(R, I)`, which lift Steinber
   `s`, the roots `x_{ij}(a)` and `x_{ij}(b)` agree when `b - a ∈ s`.
 * `TauCeti.IndexedSteinbergGroup.map_rootNormalClosure`: a surjective ring homomorphism carries
   the root normal closure of `s` onto that of the image of `s`.
+* `TauCeti.IndexedSteinbergGroup.map_mapIndex_rootNormalClosure_le`: reindexing along an embedding
+  maps the root normal closure of `s` into the root normal closure of `s`.
+* `TauCeti.SteinbergGroup.exists_ofFin_of_mem_rootNormalClosure`: elements of the root normal
+  closure of `s` in `St(R)` come from the root normal closure of `s` in some `Stₙ(R)`.
 * `TauCeti.IndexedSteinbergGroup.ker_map_of_surjective`: for surjective `f`, the kernel of
   `St_ι(f)` is the root normal closure of the kernel of `f`.
 * `TauCeti.IndexedSteinbergGroup.quotientRootNormalClosureEquivOfSurjective_symm_map`: the
@@ -164,6 +168,18 @@ theorem rootNormalClosure_ker_le_comap_map_of_comp_eq {R' S' : Type*} [Ring R'] 
     rw [SetLike.mem_coe, RingHom.mem_ker] at ha ⊢
     rw [← RingHom.comp_apply, ← hsq, RingHom.comp_apply, ha, map_zero]
 
+/-! ### Reindexing -/
+
+/-- Reindexing along an embedding `e : ι ↪ κ`, such as the inclusion `Fin n ↪ ℕ`, maps the root
+normal closure of `s` into the root normal closure of `s`, since it sends `x_{ij}(a)` to
+`x_{e i, e j}(a)`. -/
+theorem map_mapIndex_rootNormalClosure_le {κ : Type*} (e : ι ↪ κ) (s : Set R) :
+    (rootNormalClosure ι s).map (mapIndex e) ≤ rootNormalClosure κ s := by
+  rw [Subgroup.map_le_iff_le_comap, rootNormalClosure_le_iff]
+  intro i j hij a ha
+  rw [Subgroup.mem_comap, mapIndex_x]
+  exact x_mem_rootNormalClosure _ ha
+
 /-! ### The Steinberg group of a quotient ring -/
 
 section Surjective
@@ -278,5 +294,33 @@ theorem ker_map_of_surjective :
 end Surjective
 
 end IndexedSteinbergGroup
+
+namespace SteinbergGroup
+
+open IndexedSteinbergGroup
+
+/-- Every element of the root normal closure of `s` in the stable Steinberg group `St(R)` is the
+image of an element of the root normal closure of `s` in `Stₙ(R)`, for some `n` above any given
+bound `N`. -/
+theorem exists_ofFin_of_mem_rootNormalClosure {R : Type*} [Ring R] {s : Set R} (N : ℕ)
+    {z : SteinbergGroup R} (hz : z ∈ rootNormalClosure ℕ s) :
+    ∃ n, N ≤ n ∧ ∃ g ∈ rootNormalClosure (Fin n) s, ofFin R n g = z := by
+  have hstab ⦃m n : ℕ⦄ (h : m ≤ n) :
+      (rootNormalClosure (Fin m) s).map (stabilize h) ≤ rootNormalClosure (Fin n) s :=
+    map_mapIndex_rootNormalClosure_le _ s
+  -- The union of the images of the finite root normal closures is normal, since an element of
+  -- `St(R)` and an element of the union come from a common `Stₙ(R)`.
+  have : (⨆ n, (rootNormalClosure (Fin n) s).map (ofFin R n)).Normal := ⟨fun y hy g ↦ by
+    obtain ⟨m, u, rfl⟩ := exists_ofFin g
+    obtain ⟨n, hn, v, hv, rfl⟩ := exists_ofFin_of_mem_iSup_map hstab m hy
+    rw [← ofFin_stabilize hn u, ← map_inv, ← map_mul, ← map_mul]
+    exact Subgroup.mem_iSup_of_mem n ⟨_, (rootNormalClosure_normal s).conj_mem v hv _, rfl⟩⟩
+  refine exists_ofFin_of_mem_iSup_map hstab N
+    (rootNormalClosure_le_iff.2 (fun i j hij a ha ↦ ?_) hz)
+  refine Subgroup.mem_iSup_of_mem (max i j + 1) ⟨x (i := (⟨i, by omega⟩ : Fin (max i j + 1)))
+    (j := ⟨j, by omega⟩) (Fin.ne_of_val_ne hij) a, x_mem_rootNormalClosure _ ha, ?_⟩
+  rw [ofFin_x]
+
+end SteinbergGroup
 
 end TauCeti

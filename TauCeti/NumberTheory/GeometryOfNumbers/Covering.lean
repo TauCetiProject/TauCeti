@@ -25,7 +25,9 @@ lie from `L`:
 * every point lies within `n / λ₁(Lᵛ)` of a vector of `L`
   (`Submodule.exists_mem_norm_sub_le_finrank_div_successiveMin_dual`), and within
   `n / (2 λ₁(Lᵛ))` when `n ≥ 3`
-  (`Submodule.exists_mem_norm_sub_le_finrank_div_two_mul_successiveMin_dual`);
+  (`Submodule.exists_mem_norm_sub_le_finrank_div_two_mul_successiveMin_dual`); so every point
+  lies within `n / ρ` of `L` when the nonzero vectors of `Lᵛ` have norm at least `ρ > 0`
+  (`Submodule.exists_mem_norm_sub_le_finrank_div_of_le_norm_dual`);
 * some point lies at distance at least `1 / (2 λ₁(Lᵛ))` from every vector of `L`
   (`Submodule.exists_forall_mem_inv_two_mul_successiveMin_dual_le_norm_sub`).
 
@@ -228,6 +230,21 @@ theorem _root_.Submodule.exists_mem_norm_sub_le_finrank_div_successiveMin_dual
     exists_mem_norm_sub_le_sq_div_of_tsum_gaussian_outside_le L hn
       (sqrt_pos.2 (Nat.cast_pos.2 hn)) (three_mul_two_mul_exp_pow_lt_one hn.ne')
       (fun M _ _ v ↦ tsum_gaussian_outside_sqrt_finrank_le M v) u
+
+/-- If every nonzero vector of the inner-product dual of a discrete `L` has norm at least
+`ρ > 0`, then every point lies within `dim / ρ` of a vector of `L`. -/
+theorem _root_.Submodule.exists_mem_norm_sub_le_finrank_div_of_le_norm_dual (L : Submodule ℤ E)
+    [DiscreteTopology L] {ρ : ℝ} (hρ : 0 < ρ) (hdual : ∀ y ∈ dual L, y ≠ 0 → ρ ≤ ‖y‖) (u : E) :
+    ∃ x ∈ L, ‖u - x‖ ≤ (finrank ℝ E : ℝ) / ρ := by
+  rcases (finrank ℝ E).eq_zero_or_pos with hn | hn
+  · have : Subsingleton E := Module.finrank_zero_iff.mp hn
+    exact ⟨0, L.zero_mem, by simp [Subsingleton.elim u 0, hn]⟩
+  have : Nontrivial E := Module.nontrivial_of_finrank_pos hn
+  -- The lower bound on the dual makes `L` span, so `L` is a full lattice.
+  have : IsZLattice ℝ L := ⟨span_eq_top_of_forall_mem_dual_le_norm hρ hdual⟩
+  obtain ⟨x, hx, hux⟩ := L.exists_mem_norm_sub_le_finrank_div_successiveMin_dual hn u
+  refine ⟨x, hx, hux.trans (div_le_div_of_nonneg_left (Nat.cast_nonneg _) hρ ?_)⟩
+  exact le_firstMinimum_of_forall_le_norm (dual L) (IsZLattice.ne_bot ℝ _) hn hdual
 
 /-- In dimension at least three, every point lies within `dim / (2 * λ₁(Lᵛ))` of a
 vector of the full lattice `L`, where `λ₁(Lᵛ)` is the first Euclidean minimum of its dual. -/

@@ -78,7 +78,9 @@ relative homotopy invariance of cubical homology is transported from the simplic
 * `TopPair.cubicalChainComplexMap_eq_zero_of_fac`: a map of pairs whose ambient map factors
   through the target subspace induces the zero map on relative cubical chains.
 * `TopPair.homologyMap_cubicalChainComplexMap_eq`: on relative cubical homology, a map of pairs
-  induces its relative singular homology map, conjugated by the comparison isomorphisms.
+  induces its relative singular homology map, conjugated by the comparison isomorphisms. So it
+  induces an isomorphism on one exactly when it does on the other
+  (`TopPair.isIso_homologyMap_cubicalChainComplexMap_iff`).
 * `TopPair.singularHomologyπ_singularCubicalHomologyIso_inv_eq_zero_iff`: the singular class of a
   cubical cycle of `X` vanishes in `Hₙ(X, S)` exactly when the cycle is a boundary modulo the
   chains supported in `S`.
@@ -838,8 +840,8 @@ theorem cubicalChainOfCube_map_comp_eq_zero {P : TopPair.{u}} {m : ℕ} (c : Sin
 theorem d_cubicalChainOfCube_eq_sum {P : TopPair.{u}} {m : ℕ} (c : SingularCube P.fst (m + 1)) :
     (P.cubicalChainComplex k).d (m + 1) m (cubicalChainOfCube k c) =
       ∑ i : Fin (m + 1), (-1 : k) ^ (i : ℕ) •
-        (cubicalChainOfCube k (SingularCube.face i 0 c) -
-          cubicalChainOfCube k (SingularCube.face i 1 c)) := by
+        (cubicalChainOfCube k (SingularCube.face i 1 c) -
+          cubicalChainOfCube k (SingularCube.face i 0 c)) := by
   rw [cubicalChainOfCube_def, HomologicalComplex.Hom.comm_apply]
   simp only [cubicalChainOfCube_def, ← map_sub, ← map_smul, ← map_sum]
   congr 1
@@ -966,26 +968,26 @@ theorem face_mem_range_map {m : ℕ} {c : SingularCube P.fst (m + 1)}
 
 /-- The **boundary of a relative cube**, read in the subspace. A singular cube `c` of `X` sending
 the boundary of the cube into `A` has its faces in `A`, and this is the signed sum
-`∑ᵢ (-1)ⁱ (cᵢ⁰ - cᵢ¹)` of these faces as a normalized cubical chain of `A`. Its image in `X` is
+`∑ᵢ (-1)ⁱ (cᵢ¹ - cᵢ⁰)` of these faces as a normalized cubical chain of `A`. Its image in `X` is
 the boundary of `c` (`TopPair.map_cubicalBoundaryChainOfCube`). -/
 def cubicalBoundaryChainOfCube {m : ℕ} (c : SingularCube P.fst (m + 1))
     (hc : Set.MapsTo c (Cube.boundary (Fin (m + 1))) (Set.range P.map)) :
     NormalizedCubicalChain P.snd k m :=
   ∑ i : Fin (m + 1), (-1 : k) ^ (i : ℕ) •
     (NormalizedCubicalChain.ofCube P.snd k
-        (P.liftSnd (SingularCube.face i 0 c) (face_mem_range_map hc i (.inl rfl))) -
+        (P.liftSnd (SingularCube.face i 1 c) (face_mem_range_map hc i (.inr rfl))) -
       NormalizedCubicalChain.ofCube P.snd k
-        (P.liftSnd (SingularCube.face i 1 c) (face_mem_range_map hc i (.inr rfl))))
+        (P.liftSnd (SingularCube.face i 0 c) (face_mem_range_map hc i (.inl rfl))))
 
-/-- The boundary of a relative cube is the signed sum `∑ᵢ (-1)ⁱ (cᵢ⁰ - cᵢ¹)` of its faces, lifted
+/-- The boundary of a relative cube is the signed sum `∑ᵢ (-1)ⁱ (cᵢ¹ - cᵢ⁰)` of its faces, lifted
 to the subspace. -/
 theorem cubicalBoundaryChainOfCube_def {m : ℕ} (c : SingularCube P.fst (m + 1))
     (hc : Set.MapsTo c (Cube.boundary (Fin (m + 1))) (Set.range P.map)) :
     cubicalBoundaryChainOfCube k c hc =
       ∑ i : Fin (m + 1), (-1 : k) ^ (i : ℕ) •
-        (NormalizedCubicalChain.ofCube P.snd k (P.liftSnd (SingularCube.face i 0 c) fun x ↦ by
+        (NormalizedCubicalChain.ofCube P.snd k (P.liftSnd (SingularCube.face i 1 c) fun x ↦ by
             rw [SingularCube.face_apply]; exact hc ⟨i, by simp⟩) -
-          NormalizedCubicalChain.ofCube P.snd k (P.liftSnd (SingularCube.face i 1 c) fun x ↦ by
+          NormalizedCubicalChain.ofCube P.snd k (P.liftSnd (SingularCube.face i 0 c) fun x ↦ by
             rw [SingularCube.face_apply]; exact hc ⟨i, by simp⟩)) :=
   (rfl)
 
@@ -1271,6 +1273,13 @@ theorem homologyMap_cubicalChainComplexMap_eq {P P' : TopPair.{u}} (f : P ⟶ P'
       (singularCubicalHomologyIso k P n).inv ≫ P.singularHomologyMap f (ModuleCat.of k k) n ≫
         (singularCubicalHomologyIso k P' n).hom := by
   rw [Iso.eq_inv_comp, singularCubicalHomologyIso_hom_naturality]
+
+/-- A map of pairs induces an isomorphism on relative cubical homology exactly when it induces one
+on relative singular homology. -/
+theorem isIso_homologyMap_cubicalChainComplexMap_iff {P P' : TopPair.{u}} (f : P ⟶ P') (n : ℕ) :
+    IsIso (HomologicalComplex.homologyMap (cubicalChainComplexMap k f) n) ↔
+      IsIso (P.singularHomologyMap f (ModuleCat.of k k) n) := by
+  rw [homologyMap_cubicalChainComplexMap_eq, isIso_comp_left_iff, isIso_comp_right_iff]
 
 /-- The inverse comparison isomorphisms of absolute and relative homology commute with the maps
 from absolute to relative homology: an absolute cubical class, read in relative cubical homology

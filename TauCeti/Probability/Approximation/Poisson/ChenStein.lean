@@ -20,9 +20,8 @@ A family of indicators indexed by a finite type `ι` is described by its joint l
 on `ι → Bool`. This file defines the number of indicators that are `true` and the intensity of
 `ξ`, the sum of the probabilities of the indicators, and reduces the total variation distance
 between the law of the count and the Poisson law with the same mean to a bound on the Stein
-expectation `E[λ f(W + 1) - W f(W)]` for Lipschitz functions `f`. The theorems on dependency
-neighbourhoods and on increasing couplings use the absolute bound, and the theorem on monotone
-couplings uses a one-sided bound.
+expectation `E[λ f(W + 1) - W f(W)]` for Lipschitz functions `f`. The theorem on increasing
+couplings uses the absolute bound, and the theorem on monotone couplings uses a one-sided bound.
 
 Total variation is Mathlib's `MeasureTheory.tvDist`, which on probability measures takes values in
 `[0, 2]`. At intensity `0` the factor `(1 - exp (-λ)) / λ` is Lean's `0`, and the bounds hold as
@@ -164,7 +163,7 @@ theorem integral_occurrences (ξ : Measure (ι → Bool)) [IsFiniteMeasure ξ] :
     ∫ x, (occurrences x : ℝ) ∂ξ = intensity ξ := by
   simp_rw [occurrences_eq_sum_toNat, Nat.cast_sum]
   rw [integral_finsetSum _ fun _ _ ↦ .of_finite, coe_intensity]
-  exact Finset.sum_congr rfl fun i _ ↦ integral_toNat_apply ξ i
+  exact Finset.sum_congr rfl fun i _ ↦ (measurable_pi_apply i).aemeasurable.integral_toNat
 
 /-- Weighting a finite measure by the number of occurrences amounts to summing over the
 conditional laws given each success, weighted by the mass of that success. -/
@@ -183,7 +182,9 @@ theorem integral_occurrences_mul_sub_one (ξ : Measure (ι → Bool)) [IsFiniteM
       ∑ q ∈ Finset.univ.offDiag, ξ.real {x | x q.1 = true ∧ x q.2 = true} := by
   simp_rw [occurrences_mul_occurrences_sub_one]
   rw [integral_finsetSum _ fun _ _ ↦ .of_finite]
-  exact Finset.sum_congr rfl fun q _ ↦ integral_toNat_mul_toNat_apply ξ q.1 q.2
+  exact Finset.sum_congr rfl fun q _ ↦
+    (measurable_pi_apply q.1).aemeasurable.integral_toNat_mul_toNat
+      (measurable_pi_apply q.2).aemeasurable
 
 /-- The mean minus the variance of the number `W` of occurrences is `λ² - E[W (W - 1)]`, with
 `E[W (W - 1)]` written as a sum of pair probabilities. -/

@@ -30,9 +30,10 @@ nontrivial Weyl element.
 
 The general statement is about linear automorphisms `p`, `n` and `b` of a module over a semiring
 with the strong rank condition: `p` stabilizes `L₀`, `n` moves each `e_k` into the line of
-`e_{w k}`, and `b` stabilizes `E_i`. For the symplectic group `TauCeti.GLSymplecticFin`, an element
-of the normalizer of the diagonal torus moves the lines of the standard basis, taken in the
-self-dual order of `TauCeti.Symplectic.siegelBasis`, as its Weyl element does.
+`e_{w k}`, and `b` stabilizes `E_i`. For the symplectic group `TauCeti.GLSymplecticFin` over a
+domain with a unit `c ≠ c⁻¹`, an element of the normalizer of the diagonal torus moves the lines of
+the standard basis, taken in the self-dual order of `TauCeti.Symplectic.siegelBasis`, as its Weyl
+element does. This can fail without such a unit: the diagonal torus of `Sp₂(𝔽₂)` is trivial.
 
 ## Main definitions
 
@@ -42,16 +43,19 @@ self-dual order of `TauCeti.Symplectic.siegelBasis`, as its Weyl element does.
 ## Main results
 
 * `Module.Basis.mem_siegelFlag_iff` and `Module.Basis.finrank_siegelFlag`: `E_i` consists of the
-  vectors whose coordinates vanish outside `m, …, m + i - 1`, and has dimension `min i m`.
+  vectors whose coordinates vanish outside `m, …, m + i - 1`, and has dimension `min i m` if the
+  semiring satisfies the strong rank condition.
 * `TauCeti.Symplectic.finrank_comap_mul_mul_inf_siegelFlag`: `dim (x⁻¹ L₀ ∩ E_i) = a_i(w)` for
-  `x = p n b`.
+  `x = p n b`, over a semiring with the strong rank condition.
 * `TauCeti.Symplectic.finrank_comap_mulVecLin_mul_mul_inf_siegelFlag`: the same for invertible
-  matrices `p` and `b` and a symplectic matrix `n` normalizing the diagonal torus.
+  matrices `p` and `b` and a symplectic matrix `n` normalizing the diagonal torus, over a domain
+  with a unit `c ≠ c⁻¹`.
 * `TauCeti.Symplectic.comap_mul_mul_siegelFlag_of_apply_mem_span_singleton_self`: on the cell of
   the identity, `L_x = L₀`.
 * `TauCeti.Symplectic.comap_mul_mul_siegelFlag_inf_siegelFlag_one_eq_bot_of_ne_one` and
   `TauCeti.Symplectic.exists_comap_mul_siegelFlag_ne`: in genus one, `L_x` meets `E₁` only in `0`
-  along the cell of the nontrivial Weyl element, although `L_x` varies along it.
+  along the cell of the nontrivial Weyl element, although `L_x` varies along it if the base is a
+  nontrivial ring.
 * `TauCeti.Symplectic.comap_siegelFlag_two_inf_siegelFlag_of_siegelWeylPerm_eq_swap`: in genus two,
   the intersections at the representative with `(w⁻¹ 2, w⁻¹ 3) = (2, 0)`.
 
@@ -123,7 +127,7 @@ theorem siegelFlag_of_le {i : ℕ} (h : m ≤ i) : e.siegelFlag i = e.siegelFlag
   rw [siegelFlag_eq_span, siegelFlag_eq_span]
   exact span_mono (Set.image_mono fun k hk ↦ ⟨hk.1, k.isLt⟩)
 
-/-- **The dimension of `E_i`** is `min i m`. -/
+/-- **The dimension of `E_i`** is `min i m`, over a semiring with the strong rank condition. -/
 @[simp]
 theorem finrank_siegelFlag [StrongRankCondition R] (i : ℕ) :
     finrank R (e.siegelFlag i) = min i m := by
@@ -131,7 +135,8 @@ theorem finrank_siegelFlag [StrongRankCondition R] (i : ℕ) :
     Set.ncard_image_of_injective _ (Fin.strictMono_addNat m).injective, min_comm,
     ← Fin.card_filter_val_lt, ← Set.ncard_coe_finset, Finset.coe_filter_univ]
 
-/-- **Intersection dimensions on the cell of the identity**: `L₀` meets `E_i` in dimension `i`. -/
+/-- **Intersection dimensions on the cell of the identity**: over a semiring with the strong rank
+condition, `L₀` meets `E_i` in dimension `i` for `i ≤ m`. -/
 @[simp]
 theorem finrank_siegelFlag_inf_siegelFlag [StrongRankCondition R] (i : Fin (m + 1)) :
     finrank R ↥(e.siegelFlag m ⊓ e.siegelFlag i) = i := by
@@ -203,8 +208,9 @@ theorem comap_siegelFlag_of_apply_mem_span_singleton (w : (diagonalRootDatum.{u}
   ext k
   simp
 
-/-- **Intersection dimensions at a Weyl representative**: if an injective linear map `n` moves
-each `e_k` into the line of `e_{w k}`, then `n⁻¹ L₀` meets `E_i` in dimension `a_i(w)`. -/
+/-- **Intersection dimensions at a Weyl representative**: over a semiring with the strong rank
+condition, if an injective linear map `n` moves each `e_k` into the line of `e_{w k}`, then `n⁻¹ L₀`
+meets `E_i` in dimension `a_i(w)`. -/
 theorem finrank_comap_inf_siegelFlag_of_apply_mem_span_singleton [StrongRankCondition R]
     (w : (diagonalRootDatum.{u} m).weylGroup) {n : V →ₗ[R] V} (hn : Function.Injective n)
     (hnw : ∀ k, n (e k) ∈ R ∙ e (siegelWeylPerm.{u} m w k)) (i : Fin (m + 1)) :
@@ -223,9 +229,9 @@ theorem finrank_comap_inf_siegelFlag_of_apply_mem_span_singleton [StrongRankCond
     Set.ncard_image_of_injective _ (Fin.strictMono_addNat m).injective, Set.ncard_coe_finset,
     siegelKostantSequence_eq_card_filter]
 
-/-- **Kostant's sequence as intersection dimensions.** Let `p` stabilize `L₀`, let `n` move each
-`e_k` into the line of `e_{w k}`, and let `b` stabilize `E_i`. Then `x = p n b` has
-`dim (x⁻¹ L₀ ∩ E_i) = a_i(w)`. -/
+/-- **Kostant's sequence as intersection dimensions**, over a semiring with the strong rank
+condition. Let `p` stabilize `L₀`, let `n` move each `e_k` into the line of `e_{w k}`, and let `b`
+stabilize `E_i`. Then `x = p n b` has `dim (x⁻¹ L₀ ∩ E_i) = a_i(w)`. -/
 theorem finrank_comap_mul_mul_inf_siegelFlag [StrongRankCondition R]
     (w : (diagonalRootDatum.{u} m).weylGroup) {p n b : V ≃ₗ[R] V}
     (hp : (e.siegelFlag m).comap (p : V →ₗ[R] V) = e.siegelFlag m)
@@ -264,9 +270,9 @@ section Monomial
 
 variable {k : Type*} [CommRing k] [IsCancelMulZero k] (c : kˣ) (hc : c ≠ c⁻¹)
 
-/-- **Monomial symplectic matrices move the basis by their Weyl element**: an element `n` of the
-normalizer of the diagonal torus of `Sp_{2m}` sends `e_j` into the line of `e_{w j}`, for `w` the
-Weyl element of the class of `n`. -/
+/-- **Monomial symplectic matrices move the basis by their Weyl element**: over a domain with a unit
+`c ≠ c⁻¹`, an element `n` of the normalizer of the diagonal torus of `Sp_{2m}` sends `e_j` into the
+line of `e_{w j}`, for `w` the Weyl element of the class of `n`. -/
 theorem mulVec_siegelBasis_mem_span_singleton
     (n : Subgroup.normalizer
       (GLSymplecticFin.diagonalTorus k m : Set (GLSymplecticFin m k))) (j : Fin (m + m)) :
@@ -286,10 +292,10 @@ theorem mulVec_siegelBasis_mem_span_singleton
     smul_eq_mul]
   split_ifs with hj <;> simp [hj]
 
-/-- **Kostant's sequence as intersection dimensions in `Sp_{2m}`.** Let `n` be a symplectic
-matrix normalizing the diagonal torus, with Weyl element `w`, and let `p` and `b` be invertible
-matrices stabilizing `L₀` and `E_i` for the basis `TauCeti.Symplectic.siegelBasis`. Then
-`x = p n b` has `dim (x⁻¹ L₀ ∩ E_i) = a_i(w)`. -/
+/-- **Kostant's sequence as intersection dimensions in `Sp_{2m}`.** Over a domain with a unit
+`c ≠ c⁻¹`, let `n` be a symplectic matrix normalizing the diagonal torus, with Weyl element `w`, and
+let `p` and `b` be invertible matrices stabilizing `L₀` and `E_i` for the basis
+`TauCeti.Symplectic.siegelBasis`. Then `x = p n b` has `dim (x⁻¹ L₀ ∩ E_i) = a_i(w)`. -/
 theorem finrank_comap_mulVecLin_mul_mul_inf_siegelFlag {p b : GL (Fin (m + m)) k}
     (n : Subgroup.normalizer
       (GLSymplecticFin.diagonalTorus k m : Set (GLSymplecticFin m k)))
@@ -326,8 +332,8 @@ section SmallGenus
 
 variable {R V : Type*} [Semiring R] [AddCommMonoid V] [Module R V]
 
-/-- **The cell of the identity**: if `n` moves each `e_k` into its own line, then `x = p n b` has
-`x⁻¹ L₀ = L₀`. -/
+/-- **The cell of the identity**: if `p` and `b` stabilize `L₀` and `n` moves each `e_k` into its
+own line, then `x = p n b` has `x⁻¹ L₀ = L₀`. -/
 theorem comap_mul_mul_siegelFlag_of_apply_mem_span_singleton_self
     {e : Basis (Fin (m + m)) R V} {p n b : V ≃ₗ[R] V}
     (hp : (e.siegelFlag m).comap (p : V →ₗ[R] V) = e.siegelFlag m) (hn : ∀ k, n (e k) ∈ R ∙ e k)
@@ -342,8 +348,8 @@ theorem comap_mul_mul_siegelFlag_of_apply_mem_span_singleton_self
   rw [LinearEquiv.coe_toLinearMap_mul, Module.End.mul_eq_comp, comap_comp, comap_mul_siegelFlag hp,
     hn', hb]
 
-/-- **Genus one, at a Weyl representative**: a lift `n` of the nontrivial Weyl element has
-`n⁻¹ L₀ = R e₀`. -/
+/-- **Genus one, at a Weyl representative**: an injective lift `n` of the nontrivial Weyl element
+has `n⁻¹ L₀ = R e₀`. -/
 theorem comap_siegelFlag_one_of_ne_one {e : Basis (Fin (1 + 1)) R V}
     {w : (diagonalRootDatum.{u} 1).weylGroup} (hw : w ≠ 1) {n : V →ₗ[R] V}
     (hn : Function.Injective n) (hnw : ∀ k, n (e k) ∈ R ∙ e (siegelWeylPerm.{u} 1 w k)) :
@@ -354,8 +360,8 @@ theorem comap_siegelFlag_one_of_ne_one {e : Basis (Fin (1 + 1)) R V}
   ext k
   fin_cases k <;> simp
 
-/-- **Genus one, along the cell**: for `x = p n b` with `n` a lift of the nontrivial Weyl element,
-`x⁻¹ L₀` meets `E₁ = R e₁` only in `0`. -/
+/-- **Genus one, along the cell**: for `x = p n b` with `n` a lift of the nontrivial Weyl element
+and `p` and `b` stabilizing `L₀ = E₁`, `x⁻¹ L₀` meets `E₁ = R e₁` only in `0`. -/
 theorem comap_mul_mul_siegelFlag_inf_siegelFlag_one_eq_bot_of_ne_one
     {e : Basis (Fin (1 + 1)) R V} {w : (diagonalRootDatum.{u} 1).weylGroup} (hw : w ≠ 1)
     {p n b : V ≃ₗ[R] V} (hp : (e.siegelFlag 1).comap (p : V →ₗ[R] V) = e.siegelFlag 1)
@@ -370,8 +376,8 @@ theorem comap_mul_mul_siegelFlag_inf_siegelFlag_one_eq_bot_of_ne_one
     comap_siegelFlag_one_of_ne_one hw (n := (n : V →ₗ[R] V)) n.injective hn, h0, comap_bot,
     LinearEquiv.ker]
 
-/-- **Genus one, `L_x` varies along the cell**: for a lift `n` of the nontrivial Weyl element,
-the transvection `b` fixing `e₁` and sending `e₀` to `e₀ + e₁` stabilizes `E₁`, but
+/-- **Genus one, `L_x` varies along the cell**: over a nontrivial ring, for a lift `n` of the
+nontrivial Weyl element, there is a linear automorphism `b` stabilizing `E₁` with
 `(n b)⁻¹ L₀ ≠ n⁻¹ L₀`. -/
 theorem exists_comap_mul_siegelFlag_ne {R V : Type*} [Ring R] [Nontrivial R] [AddCommGroup V]
     [Module R V] {e : Basis (Fin (1 + 1)) R V} {w : (diagonalRootDatum.{u} 1).weylGroup}
@@ -379,6 +385,7 @@ theorem exists_comap_mul_siegelFlag_ne {R V : Type*} [Ring R] [Nontrivial R] [Ad
     ∃ b : V ≃ₗ[R] V, (e.siegelFlag 1).comap (b : V →ₗ[R] V) = e.siegelFlag 1 ∧
       (e.siegelFlag 1).comap ((n * b : V ≃ₗ[R] V) : V →ₗ[R] V) ≠
         (e.siegelFlag 1).comap (n : V →ₗ[R] V) := by
+  -- Take for `b` the transvection fixing `e₁` and sending `e₀` to `e₀ + e₁`.
   have h01 : e.coord 0 (e 1) = 0 := by simp
   refine ⟨LinearEquiv.transvection h01, ?_, fun h ↦ ?_⟩
   · ext v
@@ -396,8 +403,8 @@ theorem exists_comap_mul_siegelFlag_ne {R V : Type*} [Ring R] [Nontrivial R] [Ad
     simpa using congrArg (e.coord 1) hr
 
 /-- **Genus two, at the representative with `(w⁻¹ 2, w⁻¹ 3) = (2, 0)`**, whose permutation is the
-transposition of `0` and `3` (`TauCeti.Symplectic.exists_siegelWeylPerm_eq_swap_two`): a lift `n`
-of `w` has `n⁻¹ L₀ = R e₀ + R e₂`. -/
+transposition of `0` and `3` (`TauCeti.Symplectic.exists_siegelWeylPerm_eq_swap_two`): an injective
+lift `n` of `w` has `n⁻¹ L₀ = R e₀ + R e₂`. -/
 theorem comap_siegelFlag_two_of_siegelWeylPerm_eq_swap {e : Basis (Fin (2 + 2)) R V}
     {w : (diagonalRootDatum.{u} 2).weylGroup} (hw : siegelWeylPerm.{u} 2 w = Equiv.swap 0 3)
     {n : V →ₗ[R] V} (hn : Function.Injective n)
@@ -408,8 +415,8 @@ theorem comap_siegelFlag_two_of_siegelWeylPerm_eq_swap {e : Basis (Fin (2 + 2)) 
   ext k
   fin_cases k <;> simp [Equiv.swap_apply_def]
 
-/-- **Genus two, at the representative with `(w⁻¹ 2, w⁻¹ 3) = (2, 0)`**: `n⁻¹ L₀` meets `E_i` in
-the line through `e₂` for every `i ≥ 1`, so that `a = (0, 1, 1)`. -/
+/-- **Genus two, at the representative with `(w⁻¹ 2, w⁻¹ 3) = (2, 0)`**: for an injective lift `n`
+of `w`, `n⁻¹ L₀` meets `E_i` in the line through `e₂` for every `i ≥ 1`, so that `a = (0, 1, 1)`. -/
 theorem comap_siegelFlag_two_inf_siegelFlag_of_siegelWeylPerm_eq_swap
     {e : Basis (Fin (2 + 2)) R V} {w : (diagonalRootDatum.{u} 2).weylGroup}
     (hw : siegelWeylPerm.{u} 2 w = Equiv.swap 0 3) {n : V →ₗ[R] V} (hn : Function.Injective n)

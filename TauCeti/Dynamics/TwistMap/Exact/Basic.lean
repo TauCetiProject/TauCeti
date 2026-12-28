@@ -21,8 +21,9 @@ Fix a period `ℓ`, an open interval `J` of heights and a function `g` on the st
 coefficient of the primitive `λ = g dx` of the area form `ω = −dλ = ∂_y g dx ∧ dy`. A map
 `F = (F₁, F₂)` of the strip is *exact* for `λ` when `F*λ − λ = dS` for an `ℓ`-periodic `C¹`
 function `S` on the strip (`TauCeti.IsExactForPrimitive`). In coordinates,
-`(F*λ)_p = g(F p) dF₁(p)`, so the condition reads
-`dS_p = g(F p) (dF_p)₁ − g(p) dx` at every point `p` of the strip.
+`(F*λ)_p = g(F p) dF₁(p)`, so the condition reads `dS_p = g(F p) (dF_p)₁ − g(p) dx` at every point
+`p` of the strip. This is meant for `F` differentiable on the strip, which the definition does not
+ask: `dF_p` is the full derivative `fderiv ℝ F p`, and it is `0` where `F` is not differentiable.
 
 For `g = y` this is the convention of exact symplectic twist maps of the annulus: the shear
 `(x, y) ↦ (x + y, y)` is exact with `S = y²/2`, while the shifted shear `(x + y, y + c)` with
@@ -34,10 +35,11 @@ For `g = y` this is the convention of exact symplectic twist maps of the annulus
 * `TauCeti.IsExactForPrimitive`: exactness of a map of the strip for the primitive `λ = g dx`.
 * `TauCeti.IsExactForPrimitive.integral_flux_eq_zero`: for an exact map, the integral of
   `F*λ − λ` over a period of a horizontal line vanishes.
-* `TauCeti.IsExactForPrimitive.eq_zero_of_flux`: in particular, a constant flux along a
+* `TauCeti.IsExactForPrimitive.eq_zero_of_flux`: in particular, for `ℓ ≠ 0`, a constant flux along a
   horizontal line is zero.
-* `TauCeti.IsExactForPrimitive.comp_fiber`: exactness is invariant under fibre-preserving changes
-  of coordinates `(x, y) ↦ (x, φ(x, y))` that transport the primitive.
+* `TauCeti.IsExactForPrimitive.comp_fiber`: exactness of a differentiable map is invariant under
+  differentiable fibre-preserving changes of coordinates `(x, y) ↦ (x, φ(x, y))` that transport the
+  primitive and have a periodic `C¹` right inverse.
 
 ## References
 
@@ -53,7 +55,8 @@ namespace TauCeti
 
 /-- A map `F` of the open strip `ℝ × J` is *exact* for the primitive `λ = g dx` with period `ℓ`
 when `F*λ − λ = dS` for an `ℓ`-periodic `C¹` function `S` on the strip: at every point `p` of the
-strip, `dS_p = g(F p) (dF_p)₁ − g(p) dx`. -/
+strip, `dS_p = g(F p) (dF_p)₁ − g(p) dx`. Here `dF_p` is `fderiv ℝ F p`, which is `0` where `F` is
+not differentiable; the condition has its classical meaning for `F` differentiable on the strip. -/
 def IsExactForPrimitive (ℓ : ℝ) (J : Set ℝ) (F : ℝ × ℝ → ℝ × ℝ)
     (g : ℝ × ℝ → ℝ) : Prop :=
   ∃ S : ℝ × ℝ → ℝ, ContDiffOn ℝ 1 S (univ ×ˢ J) ∧ (∀ x, ∀ y ∈ J, S (x + ℓ, y) = S (x, y)) ∧
@@ -71,7 +74,8 @@ theorem isExactForPrimitive_iff {ℓ : ℝ} {J : Set ℝ} {F : ℝ × ℝ → �
 /-- **The flux obstruction.** If `F` is exact for `λ = g dx` with period `ℓ`, then along any
 height `y₀ ∈ J` the integral of `F*λ − λ` evaluated on `∂ₓ`, that is of
 `g(F(x, y₀)) ∂ₓF₁(x, y₀) − g(x, y₀)`, over a period `[a, a + ℓ]` vanishes: it is the increment of
-the periodic function `S` over a period. -/
+the periodic function `S` over a period. In the statement `∂ₓF₁` is read off the full derivative
+`fderiv ℝ F`, so it is the partial derivative at the points where `F` is differentiable. -/
 theorem IsExactForPrimitive.integral_flux_eq_zero {ℓ : ℝ} {J : Set ℝ} {F : ℝ × ℝ → ℝ × ℝ}
     {g : ℝ × ℝ → ℝ} (hF : IsExactForPrimitive ℓ J F g) {y₀ : ℝ} (hy₀ : y₀ ∈ J) (a : ℝ) :
     ∫ x in a..a + ℓ, (g (F (x, y₀)) * (fderiv ℝ F (x, y₀) (1, 0)).1 - g (x, y₀)) = 0 := by
@@ -92,8 +96,8 @@ theorem IsExactForPrimitive.integral_flux_eq_zero {ℓ : ℝ} {J : Set ℝ} {F :
     (hint.intervalIntegrable _ _), hper a y₀ hy₀, sub_self]
 
 /-- If `F` is exact for `λ = g dx` with period `ℓ ≠ 0` and, along a height `y₀ ∈ J`, the one-form
-`F*λ − λ` evaluated on `∂ₓ` is a constant `c`, that is
-`g(F(x, y₀)) ∂ₓF₁(x, y₀) − g(x, y₀) = c` for every `x`, then `c = 0`: by
+`F*λ − λ` evaluated on `∂ₓ` is a constant `c`, that is `g(F(x, y₀)) ∂ₓF₁(x, y₀) − g(x, y₀) = c` for
+every `x`, with `∂ₓF₁` read off `fderiv ℝ F` as in `TauCeti.IsExactForPrimitive`, then `c = 0`: by
 `TauCeti.IsExactForPrimitive.integral_flux_eq_zero`, its integral `c ℓ` over a period vanishes. -/
 theorem IsExactForPrimitive.eq_zero_of_flux {ℓ : ℝ} {J : Set ℝ} {F : ℝ × ℝ → ℝ × ℝ}
     {g : ℝ × ℝ → ℝ} (hF : IsExactForPrimitive ℓ J F g) (hℓ : ℓ ≠ 0) {y₀ : ℝ} (hy₀ : y₀ ∈ J)

@@ -14,6 +14,7 @@ public import TauCeti.GroupTheory.Coxeter.Length
 public import TauCeti.GroupTheory.Coxeter.Matrix
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Angle
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
+import TauCeti.GroupTheory.Coxeter.Basic
 
 /-!
 # The standard geometric representation of a Coxeter system
@@ -104,6 +105,8 @@ The second simple root is handled without a second induction: `σᵢ' σᵢ` is 
 * `CoxeterSystem.simple_mul_simple_pow_eq_one_iff` and
   `CoxeterSystem.orderOf_simple_mul_simple`: **the entry `M i i'` is the exact order of
   `s i * s i'`**, not merely a multiple of it.
+* `CoxeterSystem.commute_simple_iff_of_ne`: two distinct simple reflections commute exactly when
+  their entry of the Coxeter matrix is `2`.
 * `CoxeterSystem.simple_injective`: **distinct indices give distinct simple reflections**.
 * `CoxeterSystem.IsReduced.eq_singleton_of_wordProd_eq_simple`: the only reduced word for a
   simple reflection is its one-letter word. In particular, the chosen reduced word has this form
@@ -553,6 +556,15 @@ theorem orderOf_simple_mul_simple (i i' : B) :
     orderOf (cs.simple i * cs.simple i') = M i i' :=
   Nat.dvd_antisymm (orderOf_dvd_of_pow_eq_one (cs.simple_mul_simple_pow i i'))
     ((cs.simple_mul_simple_pow_eq_one_iff i i' _).1 (pow_orderOf_eq_one _))
+
+/-- Two distinct simple reflections commute exactly when their entry of the Coxeter matrix is
+`2`. -/
+theorem commute_simple_iff_of_ne {i i' : B} (hi : i ≠ i') :
+    Commute (cs.simple i) (cs.simple i') ↔ M i i' = 2 := by
+  refine ⟨fun h ↦ ?_, cs.commute_simple_of_eq_two⟩
+  have hdvd : M i i' ∣ 2 := by
+    simpa [cs.orderOf_simple_mul_simple] using h.orderOf_mul_dvd_lcm
+  exact ((Nat.dvd_prime Nat.prime_two).mp hdvd).resolve_left (M.off_diagonal i i' hi)
 
 /-- **The simple reflections are pairwise distinct.** -/
 theorem simple_injective : Function.Injective cs.simple := fun i i' h ↦

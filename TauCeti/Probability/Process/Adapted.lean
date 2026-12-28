@@ -21,7 +21,9 @@ running oscillation `⨆ n ≥ k, ‖u n - u l‖ₑ` is measurable
 (`MeasureTheory.StronglyAdapted.measurable_iSup_eNorm_sub`), and the running maximum
 `⨆ n ≤ i, ‖u n‖ₑ` is `ℱ i`-measurable (`MeasureTheory.StronglyAdapted.measurable_biSup_eNorm`).
 The partial sums `∑ j ∈ s, j ≤ n, εⱼ xⱼ` of strongly adapted scalars against fixed vectors are
-strongly adapted (`MeasureTheory.StronglyAdapted.sum_smul`).
+strongly adapted (`MeasureTheory.StronglyAdapted.sum_smul`). On a linear order, the increments
+`u (max t q) - u q` after a time `q` form a strongly adapted process, which is zero up to time `q`
+(`MeasureTheory.StronglyAdapted.max_sub`).
 
 For a process with countable time and values in a second-countable conditionally complete linear
 order (such as `[0, ∞]`), the running supremum `⨆ j ≤ n, u j` is
@@ -70,6 +72,19 @@ theorem StronglyAdapted.sum_smul {𝕜 : Type*} [TopologicalSpace 𝕜] [SMul �
     StronglyAdapted ℱ fun n ω ↦ ∑ j ∈ s with j ≤ n, ε j ω • x j := fun _ ↦
   Finset.stronglyMeasurable_fun_sum _ fun j hj ↦
     ((hε j).mono (ℱ.mono (Finset.mem_filter.1 hj).2)).smul_const (x j)
+
+/-- The increments `v (max t q) - v q` after a time `q` of a strongly adapted process `v` form a
+strongly adapted process. Up to time `q` it is zero, so nothing has to be known about `v q`
+earlier. -/
+theorem StronglyAdapted.max_sub {κ G : Type*} [LinearOrder κ] [TopologicalSpace G] [AddGroup G]
+    [ContinuousSub G] {𝓖 : Filtration κ m} {v : κ → Ω → G} (hv : StronglyAdapted 𝓖 v) (q : κ) :
+    StronglyAdapted 𝓖 fun t ω ↦ v (max t q) ω - v q ω := by
+  intro t
+  rcases le_total t q with h | h
+  · simp only [max_eq_right h, sub_self]
+    exact stronglyMeasurable_const
+  · simp only [max_eq_left h]
+    exact (hv t).sub ((hv q).mono (𝓖.mono h))
 
 end MeasureTheory
 

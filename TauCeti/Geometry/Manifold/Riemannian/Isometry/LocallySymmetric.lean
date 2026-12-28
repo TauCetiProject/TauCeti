@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Curvature
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.ContractedBianchi
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.LocallySymmetric
+import TauCeti.Geometry.Manifold.VectorField.Pullback
 
 /-!
 # The covariant derivative of curvature under Riemannian isometries
@@ -89,9 +90,12 @@ theorem mfderiv_derivCurvatureTensor (hf : IsLocalRiemannianIsometry I J f) (x :
       (leviCivitaConnection J N).derivCurvatureTensor (leviCivitaConnection J N) (f x)
         (mfderiv I J f x v) (mfderiv I J f x u) (mfderiv I J f x w) (mfderiv I J f x s) := by
   -- Extend the images of `u`, `w`, `s` to smooth vector fields on `N` and pull them back.
-  obtain ⟨Y, hY, hYu, hYf⟩ := hf.exists_contMDiff_mpullback_apply_eq u
-  obtain ⟨Z, hZ, hZw, hZf⟩ := hf.exists_contMDiff_mpullback_apply_eq w
-  obtain ⟨W, hW, hWs, hWf⟩ := hf.exists_contMDiff_mpullback_apply_eq s
+  obtain ⟨Y, hY, hYu, hYf⟩ :=
+    VectorField.exists_contMDiff_mpullback_apply_eq (hf.isInvertible_mfderiv x) u
+  obtain ⟨Z, hZ, hZw, hZf⟩ :=
+    VectorField.exists_contMDiff_mpullback_apply_eq (hf.isInvertible_mfderiv x) w
+  obtain ⟨W, hW, hWs, hWf⟩ :=
+    VectorField.exists_contMDiff_mpullback_apply_eq (hf.isInvertible_mfderiv x) s
   have hd : ∀ {X : Π y : N, TangentSpace J y}, CMDiff ∞ (T% X) → MDiffAt (T% X) (f x) :=
     fun hX ↦ hX.mdifferentiableAt (by simp)
   have hR := (leviCivitaConnection J N).contMDiff_curvatureOperator hY hZ hW

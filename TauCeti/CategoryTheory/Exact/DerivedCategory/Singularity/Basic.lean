@@ -19,7 +19,7 @@ public import Mathlib.CategoryTheory.Triangulated.Orthogonal
 Let `E` be an exact structure on an additive category `C`. The bounded complexes of `E`-projective
 objects define a triangulated subcategory `Kᵇ(proj E)` of the bounded derived category `Dᵇ(E)`
 (`TauCeti.ExactStructure.boundedProjective`): morphisms out of such a complex are computed in the
-homotopy category, since it is left orthogonal to the acyclic complexes (Bühler, Corollary 12.5),
+homotopy category, since it is left orthogonal to the acyclic complexes (Bühler, Corollary 12.6),
 and the mapping cone of a map of such complexes is again one. The **singularity category** of
 `E` is the Verdier quotient
 
@@ -49,7 +49,7 @@ the stable category of `E`.
 
 * Ragnar-Olaf Buchweitz, *Maximal Cohen–Macaulay Modules and Tate Cohomology*, Section 1.2.
 * Theo Bühler, *Exact categories*, Expositiones Mathematicae **28** (2010), 1--69,
-  <https://arxiv.org/abs/0811.1480>, Corollary 12.5.
+  <https://arxiv.org/abs/0811.1480v2>, Corollary 12.6.
 * Bernhard Keller, Dieter Vossieck, *Sous les catégories dérivées*, C. R. Acad. Sci. Paris
   **305** (1987), 225--228, Example 2.3.
 -/
@@ -90,7 +90,7 @@ instance : E.boundedProjective.IsClosedUnderIsomorphisms where
   of_iso e := fun ⟨K, hK, ⟨e'⟩⟩ ↦ ⟨K, hK, ⟨e.symm ≪≫ e'⟩⟩
 
 /-- **The class of a bounded complex of projectives is left orthogonal to the acyclic complexes**
-in `Kᵇ(C)` (Bühler, Corollary 12.5). -/
+in `Kᵇ(C)` (Bühler, Corollary 12.6). -/
 theorem acyclicBounded_leftOrthogonal_quotient_obj (K : CochainComplex.Bounded C)
     (hK : ∀ n, E.isProjective (K.obj.X n)) :
     E.acyclicBounded.leftOrthogonal ((HomotopyCategory.Bounded.quotient C).obj K) := by
