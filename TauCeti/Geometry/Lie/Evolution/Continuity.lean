@@ -264,8 +264,9 @@ theorem tendsto_rightEvolution {ι : Type*} {l : Filter ι} {a : ι → ℝ → 
   wlog hst : s ≤ t generalizing s t
   · -- Evolving backwards is inverting.
     refine ((this (uIcc_comm s t ▸ h) (le_of_not_ge hst)).inv.congr' ?_).trans_eq ?_
-    · filter_upwards [ha] with i hi using (hi.rightEvolution_symm t s).symm
-    · rw [ha₀.rightEvolution_symm t s]
+    · filter_upwards [ha] with i hi using
+        (hi.contDiffOn.rightEvolution_symm (fun _ _ ↦ univ_mem)).symm
+    · rw [ha₀.contDiffOn.rightEvolution_symm (s := t) (t := s) (fun _ _ ↦ univ_mem)]
   rw [uIcc_of_le hst] at h
   set e := rightEvolution I G a₀ s
   -- It suffices that `e t⁻¹ * E t`, a solution with coefficient `Ad (e u)⁻¹ (a i u - a₀ u)`,

@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Lie.Exponential.Basic
 public import TauCeti.Geometry.Lie.RightInvariantVectorField
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent.Parametric
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.Geometry.Lie.FundamentalVectorField
 import TauCeti.Geometry.Manifold.BumpFunction
 import TauCeti.Geometry.Manifold.ChartedSpace
@@ -16,6 +17,7 @@ import TauCeti.Geometry.Manifold.Flow.TimeDependent.Related
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Prod.Basic
+import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 /-!
@@ -51,9 +53,9 @@ equation on an open interval containing `s` and `t` satisfies
 `γ t = rightEvolution I G a s t * γ s` (`ContDiffOn.eq_rightEvolution_mul_of_hasMFDerivAt`). The
 evolution satisfies the cocycle law
 `rightEvolution I G a t u * rightEvolution I G a s t = rightEvolution I G a s u`
-(`ContDiff.rightEvolution_mul_rightEvolution`). Even without completeness,
-`rightEvolution I G a t s` is the inverse of `rightEvolution I G a s t`
-(`ContDiff.rightEvolution_symm`): if there is no solution, both values are `1`. Over a complete
+(`ContDiff.rightEvolution_mul_rightEvolution`). Even without completeness, if `a` is `C¹` near the
+segment, `rightEvolution I G a t s` is the inverse of `rightEvolution I G a s t`
+(`ContDiffOn.rightEvolution_symm`): if there is no solution, both values are `1`. Over a complete
 model, the right evolution is jointly `C^n` in both times
 when `a` is `C^n` and multiplication is `C^(n + 1)`, for `1 ≤ n` finite or `∞`
 (`TauCeti.contMDiff_rightEvolution`). If `a` depends jointly `C^n` on a parameter in a boundaryless
@@ -61,12 +63,13 @@ Banach manifold, the evolution also depends jointly `C^n` on this parameter and 
 (`TauCeti.contMDiff_rightEvolution_param`). The parameter manifold need only be locally Hausdorff
 since we can work on a Hausdorff neighborhood of each parameter.
 
-For a finite-dimensional Hausdorff group with `C²` multiplication, the evolution of a `C¹`
-coefficient which is small in `L¹` stays near `1`. Every neighbourhood `U` of `1` contains
-`rightEvolution I G a s t` if `|∫_s^t ‖a‖| < δ`, for a `δ > 0` independent of `a`, `s` and `t`
-(`TauCeti.exists_pos_forall_rightEvolution_mem`). To see this, follow a bump function `f` at `1`
-with support in `U` along the evolution `E`: the derivative of `f ∘ E` is at most `C ‖a‖`, since `f`
-has compact support, so `f (E t)` differs from `f 1 = 1` by less than `1`.
+For a finite-dimensional Hausdorff group with `C¹` multiplication, a coefficient small in `L¹`
+gives a right evolution near `1`. Every neighbourhood `U` of `1` contains `rightEvolution I G a s t`
+if `‖a‖` is integrable between `s` and `t` and `|∫_s^t ‖a‖| < δ`, for a `δ > 0` independent of
+`a`, `s` and `t` (`TauCeti.exists_pos_forall_rightEvolution_mem`). Follow a bump function `f` at
+`1` with support in `U` along a solution realizing the flow value. Its rate of change is at most
+`C ‖a‖` in absolute value, so it varies by less than `1`. This needs neither existence for all
+times nor uniqueness. Outside the flow domain the right evolution equals `1` by definition.
 
 For a constant coefficient `v` the right evolution is the exponential, `exp ((t - s) v)`
 (`TauCeti.rightEvolution_const`), because the one-parameter subgroup `t ↦ exp (t v)` is an integral
@@ -75,9 +78,9 @@ curve of the right-invariant field `v^R` as well as of the left-invariant field 
 
 The motivation is parallel transport. In a local section of a principal bundle, the horizontal lifts
 of a path `γ` of the base for a principal connection with local potential `A` solve the group
-equation with coefficient `a t = -A (γ' t)`. The results here apply when this coefficient is `C¹`,
-for instance for a `C²` path and a `C¹` potential; for a `C¹` or piecewise `C¹` path the coefficient
-is only continuous, and that case, like the horizontal lifts themselves, is not treated here.
+equation with coefficient `a t = -A (γ' t)`. Global existence and uniqueness apply when the
+coefficient is `C¹`, for instance for a `C²` path and a `C¹` potential. The estimate
+applies even to piecewise continuous coefficients.
 
 ## Main definitions
 
@@ -92,7 +95,7 @@ is only continuous, and that case, like the horizontal lifts themselves, is not 
   the right evolution.
 * `ContDiff.hasMFDerivAt_rightEvolution`, `ContDiffOn.eq_rightEvolution_mul_of_hasMFDerivAt`: the
   right evolution solves the group equation, and every solution is a right translate of it.
-* `ContDiff.rightEvolution_symm`: the inverse law, even over incomplete models.
+* `ContDiffOn.rightEvolution_symm`: the inverse law, even over incomplete models.
 * `ContDiff.rightEvolution_mul_rightEvolution`: the cocycle law.
 * `TauCeti.contMDiff_rightEvolution`: smooth dependence on both times.
 * `TauCeti.contMDiff_rightEvolution_param`: smooth dependence on a parameter and both times.
@@ -200,32 +203,31 @@ theorem eq_rightEvolution_mul_of_hasMFDerivAt {γ : ℝ → G} {b₁ b₂ : ℝ}
       (fun u hu ↦ (ha.contDiffAt (hS u hu)).contMDiffAt_mulRightInvariantVectorField_comp
         (n := 2) (by norm_num) _) hγ hs ht]
 
+/-- Evolving backwards from time `t` to time `s` inverts evolving from `s` to `t`. It suffices
+that the coefficient is `C¹` near the segment. No completeness is needed. -/
+theorem rightEvolution_symm :
+    rightEvolution I G a t s = (rightEvolution I G a s t)⁻¹ := by
+  set X : ℝ → (x : G) → TangentSpace I x := fun u x ↦ mulRightInvariantVectorField (a u) x
+  have key {s t : ℝ} (hS : ∀ u ∈ uIcc t s, S ∈ 𝓝 u)
+      (h : ((s, t), (1 : G)) ∈ timeDependentFlowDomain X) :
+      rightEvolution I G a t s * rightEvolution I G a s t = 1 := by
+    obtain ⟨γ, b, c, hs, ht, hγs, heq, hγ⟩ := exists_hasMFDerivAt_timeDependentFlowOf_eq h
+    rw [rightEvolution_def (s := s), heq, ← ha.eq_rightEvolution_mul_of_hasMFDerivAt hS hγ ht hs,
+      hγs]
+  rw [eq_inv_iff_mul_eq_one]
+  by_cases h : ((s, t), (1 : G)) ∈ timeDependentFlowDomain X
+  · exact key (uIcc_comm s t ▸ hS) h
+  by_cases h' : ((t, s), (1 : G)) ∈ timeDependentFlowDomain X
+  · exact mul_eq_one_comm.mp (key hS h')
+  rw [rightEvolution_def, rightEvolution_def, timeDependentFlowOf_of_notMem h',
+    timeDependentFlowOf_of_notMem h, one_mul]
+
 end ContDiffOn
 
 namespace ContDiff
 
-variable (ha : ContDiff ℝ 1 a)
+variable [CompleteSpace E] (ha : ContDiff ℝ 1 a)
 include ha
-
-/-- Evolving backwards from time `t` to time `s` inverts evolving from `s` to `t`. This holds even
-over incomplete models: if the flow is undefined in one direction, it is undefined in both, and
-both evolutions equal `1`. -/
-theorem rightEvolution_symm (s t : ℝ) :
-    rightEvolution I G a t s = (rightEvolution I G a s t)⁻¹ := by
-  set X : ℝ → (x : G) → TangentSpace I x := fun u x ↦ mulRightInvariantVectorField (a u) x
-  have hX := contMDiff_mulRightInvariantVectorField_comp (I := I) (G := G) (n := 2)
-    (by norm_num) ha
-  by_cases h : ((s, t), (1 : G)) ∈ timeDependentFlowDomain X
-  · rw [eq_inv_iff_mul_eq_one, ← ha.contDiffOn.timeDependentFlowOf_mulRightInvariantVectorField
-      (fun _ _ ↦ Filter.univ_mem)]
-    exact (timeDependentFlowOf_symm_of_mem hX h).2
-  · have h' : ((t, s), (1 : G)) ∉ timeDependentFlowDomain X := fun ht ↦
-      h (mem_timeDependentFlowDomain_mulRightInvariantVectorField_iff_one.mp
-        (timeDependentFlowOf_symm_of_mem hX ht).1)
-    rw [rightEvolution_def, rightEvolution_def, timeDependentFlowOf_of_notMem h',
-      timeDependentFlowOf_of_notMem h, inv_one]
-
-variable [CompleteSpace E]
 
 /-- **The group equation has global solutions.** For a `C¹` curve `a` in the Lie algebra of a Lie
 group modelled on a complete space without boundary, the suspension of the time-dependent field
@@ -347,44 +349,45 @@ theorem contMDiff_rightEvolution [CompleteSpace E] [T2Space G]
     (a := fun _ : ℝ ↦ a) hn (ha.contMDiff.comp contMDiff_snd)).comp
       ((contMDiff_const (c := (0 : ℝ))).prodMk contMDiff_id)
 
-/-- **The right evolution of a small coefficient stays near `1`.** Let `G` be a finite-dimensional
-Hausdorff group with `C²` multiplication. For every neighbourhood `U` of `1` there is `δ > 0` such
-that the solution of `g' = dR_g (a t)`, `g s = 1`, is in `U` at time `t` if the integral of
-`‖a‖` between `s` and `t` is less than `δ`. The bound is uniform in `s`, `t` and the `C¹`
-coefficient `a`. -/
-theorem exists_pos_forall_rightEvolution_mem [FiniteDimensional ℝ E] [ContMDiffMul I 2 G]
+open MeasureTheory in
+/-- **The right evolution of a small coefficient stays near `1`.** On a finite-dimensional
+Hausdorff group with `C¹` multiplication, every neighbourhood `U` of `1` contains the right
+evolution from `s` to `t` whenever the norm of the coefficient is integrable between these times
+with sufficiently small integral. This bound is uniform in both times and the coefficient. -/
+theorem exists_pos_forall_rightEvolution_mem [FiniteDimensional ℝ E] [ContMDiffMul I 1 G]
     [T2Space G] {U : Set G} (hU : U ∈ 𝓝 1) :
-    ∃ δ > 0, ∀ a : ℝ → E, ContDiff ℝ 1 a → ∀ s t : ℝ,
+    ∃ δ > 0, ∀ (a : ℝ → E) (s t : ℝ), IntervalIntegrable (fun u ↦ ‖a u‖) volume s t →
       |∫ u in s..t, ‖a u‖| < δ → rightEvolution I G a s t ∈ U := by
-  have : ContMDiffMul I 1 G := ContMDiffMul.of_le (n := 2) one_le_two
-  -- Follow a bump function `f` at `1` with support in `U` along the evolution.
   obtain ⟨f, -, hfU⟩ := (SmoothBumpFunction.nhds_basis_support (I := I) hU).mem_iff.1 hU
   have hf := f.contMDiff_of_isManifold (n := 1)
   obtain ⟨C, hC₀, hC⟩ :=
     exists_forall_norm_mvfderiv_mulRightInvariantVectorField_le hf f.hasCompactSupport
-  refine ⟨(C + 1)⁻¹, by positivity, fun a ha s t hδ ↦ hfU ?_⟩
-  set E' : ℝ → G := rightEvolution I G a s
-  set f' : ℝ → ℝ := fun u ↦
-    mvfderiv I f (E' u) (mulRightInvariantVectorField (I := I) (a u) (E' u))
-  have hf' (u : ℝ) : HasDerivAt (fun u ↦ f (E' u)) (f' u) u :=
-    Manifold.hasDerivAt_comp_curve (hf.mdifferentiable one_ne_zero (E' u))
-      (ha.hasMFDerivAt_rightEvolution s u)
-  have hf'c : Continuous f' :=
-    ((hf.contMDiff_mvfderiv_apply (m := 0) (by simp)).comp
-      (contMDiff_mulRightInvariantVectorField_modelSpace (n := 1) (by simp))).continuous.comp
-      (ha.continuous.prodMk (continuous_iff_continuousAt.2 fun u ↦
-        (ha.hasMFDerivAt_rightEvolution s u).continuousAt))
-  have hint : ∫ u in s..t, f' u = f (E' t) - f 1 := by
-    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun u _ ↦ hf' u)
-      (hf'c.intervalIntegrable s t)]
-    simp [E']
-  have hle : ‖f (E' t) - f 1‖ ≤ C * |∫ u in s..t, ‖a u‖| := by
-    have h := intervalIntegral.norm_integral_le_abs_of_norm_le
-      (μ := MeasureTheory.volume) (a := s) (b := t)
-      (.of_forall fun u ↦ hC (E' u) (a u))
-      ((ha.continuous.norm.const_mul C).intervalIntegrable s t)
-    rwa [intervalIntegral.integral_const_mul, abs_mul, abs_of_nonneg hC₀, hint] at h
-  -- So `|f (E t) - 1| < 1`, and `f` does not vanish at `E t`.
+  refine ⟨(C + 1)⁻¹, by positivity, fun a s t ha hδ ↦ ?_⟩
+  set X : ℝ → (x : G) → TangentSpace I x := fun u x ↦ mulRightInvariantVectorField (a u) x
+  rw [rightEvolution_def]
+  by_cases h : ((s, t), (1 : G)) ∈ timeDependentFlowDomain X
+  case neg =>
+    rw [timeDependentFlowOf_of_notMem h]
+    exact mem_of_mem_nhds hU
+  -- The flow selects an endpoint. Follow a single solution realizing that value.
+  obtain ⟨γ, b, c, hs, ht, hγs, heq, hγ⟩ := exists_hasMFDerivAt_timeDependentFlowOf_eq h
+  rw [heq]
+  apply hfU
+  have hd (u : ℝ) (hu : u ∈ uIcc s t) : HasDerivAt (f ∘ γ)
+      (mvfderiv I f (γ u) (X u (γ u))) u :=
+    Manifold.hasDerivAt_comp_curve (hf.mdifferentiable one_ne_zero (γ u))
+      (hγ u (ordConnected_Ioo.uIcc_subset hs ht hu))
+  have hle : ‖f (γ t) - f 1‖ ≤ C * |∫ u in s..t, ‖a u‖| := by
+    have hbound : ∀ᵐ u ∂volume.restrict (uIoc s t), ‖deriv (f ∘ γ) u‖ ≤ C * ‖a u‖ := by
+      filter_upwards [ae_restrict_mem measurableSet_uIoc] with u hu
+      rw [(hd u (uIoc_subset_uIcc hu)).deriv]
+      exact hC (γ u) (a u)
+    have hi := (ha.const_mul C).mono_fun' (aestronglyMeasurable_deriv _ _) hbound
+    have hdist := intervalIntegral.norm_integral_le_abs_of_norm_le hbound (ha.const_mul C)
+    rwa [intervalIntegral.integral_eq_sub_of_hasDerivAt
+      (fun u hu ↦ (hd u hu).differentiableAt.hasDerivAt) hi, Function.comp_apply,
+      Function.comp_apply, hγs, intervalIntegral.integral_const_mul, abs_mul, abs_of_nonneg hC₀]
+      at hdist
   have hlt : C * |∫ u in s..t, ‖a u‖| < 1 := by
     have h := (lt_inv_mul_iff₀ (by positivity : 0 < C + 1)).1 (hδ.trans_eq (mul_one _).symm)
     linarith [abs_nonneg (∫ u in s..t, ‖a u‖)]

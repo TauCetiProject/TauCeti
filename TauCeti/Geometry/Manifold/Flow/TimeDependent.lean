@@ -55,6 +55,8 @@ and the chain rule, invariant-subspace propagation, and regularity of the linear
   domain is open and the flow is jointly `C^n` on it.
 * `TauCeti.isOpen_setOf_forall_timeDependentFlowOf_mem`: the points whose trajectory passes
   through an open subset of `ℝ × M` at every time of a compact set form an open set.
+* `TauCeti.exists_hasMFDerivAt_timeDependentFlowOf_eq`: each defined flow value comes from a
+  solution on an open interval, even without uniqueness.
 * `TauCeti.hasMFDerivAt_timeDependentFlowOf`: the curves of the flow solve `γ' u = X u (γ u)`;
   `TauCeti.curveVelocity_timeDependentFlowOf` states this for their velocity.
 * `TauCeti.mem_timeDependentFlowDomain_of_forall_hasMFDerivAt` and
@@ -232,18 +234,6 @@ theorem ordConnected_setOf_mem_timeDependentFlowDomain (s : ℝ) (x : M) :
   exact ordConnected_maximalIntegralCurveInterval.out hp hq
     ⟨by linarith [hu.1], by linarith [hu.2]⟩
 
-/-- Two times at which the flow from `(s, x)` is defined, `s` and `t`, lie in a common open
-interval of times at which it is defined. -/
-theorem exists_Ioo_of_mem_timeDependentFlowDomain (h : ((s, t), x) ∈ timeDependentFlowDomain X) :
-    ∃ a b, s ∈ Ioo a b ∧ t ∈ Ioo a b ∧
-      ∀ u ∈ Ioo a b, ((s, u), x) ∈ timeDependentFlowDomain X := by
-  rw [mem_timeDependentFlowDomain, mem_flowDomain] at h
-  obtain ⟨γ, a, b, hγ, hγ0, h0, ht, -⟩ := exists_isMIntegralCurveOn_maximalIntegralCurve_eq h
-  refine ⟨a + s, b + s, ⟨by linarith [h0.1], by linarith [h0.2]⟩,
-    ⟨by linarith [ht.1], by linarith [ht.2]⟩, fun u hu ↦ ?_⟩
-  rw [mem_timeDependentFlowDomain, mem_flowDomain]
-  exact hγ.subset_maximalIntegralCurveInterval h0 hγ0 ⟨by linarith [hu.1], by linarith [hu.2]⟩
-
 /-- Along an integral curve of the suspension through `(s, x)` at zero, the clock at elapsed
 time `τ` is `s + τ` if zero and `τ` belong to the same preconnected parameter set. -/
 theorem _root_.IsMIntegralCurveOn.fst_timeDependentSuspensionField {γ : ℝ → ℝ × M}
@@ -257,6 +247,36 @@ theorem _root_.IsMIntegralCurveOn.fst_timeDependentSuspensionField {γ : ℝ →
     exact timeDependentSuspensionField_fst X _
   simpa [hγ0] using hγ.apply_eq_add_smul_of_mvfderiv_apply_eq hS
     (fun _ _ ↦ mdifferentiableAt_fst) hv h0 hτ
+
+/-- Each defined flow value is realized by a solution on an open interval containing both
+times. Without uniqueness, this solution need not give the flow at intermediate times. -/
+theorem exists_hasMFDerivAt_timeDependentFlowOf_eq (h : ((s, t), x) ∈ timeDependentFlowDomain X) :
+    ∃ (γ : ℝ → M) (a b : ℝ), s ∈ Ioo a b ∧ t ∈ Ioo a b ∧ γ s = x ∧
+      timeDependentFlowOf X s t x = γ t ∧
+      ∀ u ∈ Ioo a b, HasMFDerivAt 𝓘(ℝ, ℝ) I γ u ((1 : ℝ →L[ℝ] ℝ).smulRight (X u (γ u))) := by
+  obtain ⟨Γ, a, b, hΓ, hΓ0, h0, ht, heq⟩ :=
+    exists_isMIntegralCurveOn_maximalIntegralCurve_eq (mem_flowDomain.1 h)
+  refine ⟨fun u ↦ (Γ (u - s)).2, a + s, b + s, ?_, ?_, by simp [hΓ0], ?_, ?_⟩
+  · exact ⟨by linarith [h0.1], by linarith [h0.2]⟩
+  · exact ⟨lt_sub_iff_add_lt.mp ht.1, sub_lt_iff_lt_add.mp ht.2⟩
+  · rw [timeDependentFlowOf_def, flowOf_apply, heq]
+  · intro u hu
+    have hτ : u - s ∈ Ioo a b := ⟨lt_sub_iff_add_lt.mpr hu.1, sub_lt_iff_lt_add.mpr hu.2⟩
+    have hclock := hΓ.fst_timeDependentSuspensionField isPreconnected_Ioo h0 hΓ0 hτ
+    have hd := (isMIntegralCurveAt_comp_sub (dt := s)).2
+      (hΓ.isMIntegralCurveAt (isOpen_Ioo.mem_nhds hτ))
+    rw [sub_add_cancel] at hd
+    have hγ := hd.hasMFDerivAt.snd_curve
+    simp only [Function.comp_apply, timeDependentSuspensionField_snd, hclock, add_sub_cancel] at hγ
+    exact hγ
+
+/-- Two times at which the flow from `(s, x)` is defined, `s` and `t`, lie in a common open
+interval of times at which it is defined. -/
+theorem exists_Ioo_of_mem_timeDependentFlowDomain (h : ((s, t), x) ∈ timeDependentFlowDomain X) :
+    ∃ a b, s ∈ Ioo a b ∧ t ∈ Ioo a b ∧
+      ∀ u ∈ Ioo a b, ((s, u), x) ∈ timeDependentFlowDomain X := by
+  obtain ⟨γ, a, b, hs, ht, rfl, -, hγ⟩ := exists_hasMFDerivAt_timeDependentFlowOf_eq h
+  exact ⟨a, b, hs, ht, fun _ hu ↦ mem_timeDependentFlowDomain_of_hasMFDerivAt hγ hs hu⟩
 
 /-- **The clock of the suspension runs at unit speed.** Along the maximal integral curve of the
 suspension through `(s, x)`, the time coordinate at flow time `τ` is `s + τ`. -/
