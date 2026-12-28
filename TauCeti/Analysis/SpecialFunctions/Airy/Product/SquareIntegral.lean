@@ -17,7 +17,6 @@ import TauCeti.Analysis.SpecialFunctions.Airy.ProductEquation
 import TauCeti.Analysis.SpecialFunctions.Airy.Recessive
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.MellinBarnes.Basic
-import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 
 /-!
 # The square of `Ai` as an integral of `Ai`, and its Mellin transform
@@ -37,7 +36,7 @@ and for `Re α > 0` (DLMF 9.11.15)
 ## Implementation notes
 
 Let `c = 2 ^ (2 / 3)`, so that `c ^ 3 = 4`, and let `F(x)` be the integral in the first formula.
-Differentiation under the integral sign (`TauCeti.HalfExpDecay.hasDerivAt_integral`) and one
+Differentiation under the integral sign (`TauCeti.HasExpDecay.hasDerivAt_integral`) and one
 integration by parts in `t` show that `F` solves `w''' = 4 x w' + 2 w`, as `Ai ^ 2` does. The
 difference `w = c F - π Ai ^ 2` tends to zero at `+∞` with its derivatives, and `w(0) = 0`, so
 `w = 0` by `TauCeti.eq_zero_of_productEquation_of_tendsto`. The value `F(0)` is a Mellin transform
@@ -68,19 +67,22 @@ namespace TauCeti
 /-! ### The integral of `Ai` -/
 
 /-- `Ai`, `Ai'` and their products with `u` decrease exponentially on half-lines. -/
-private theorem halfExpDecay_airyAi :
-    (HalfExpDecay Real.airyAi ∧ HalfExpDecay fun u ↦ u * Real.airyAi u) ∧
-      HalfExpDecay (deriv Real.airyAi) ∧ HalfExpDecay fun u ↦ u * deriv Real.airyAi u := by
-  refine ⟨halfExpDecay_of_abs_le_mul_exp_neg Real.differentiable_airyAi.continuous fun a ↦ ?_,
-    halfExpDecay_of_abs_le_mul_exp_neg Real.differentiable_deriv_airyAi.continuous fun a ↦ ?_⟩ <;>
+private theorem hasExpDecay_airyAi :
+    (HasExpDecay (1 / 2) Real.airyAi ∧ HasExpDecay (1 / 2) fun u ↦ u * Real.airyAi u) ∧
+      HasExpDecay (1 / 2) (deriv Real.airyAi) ∧
+      HasExpDecay (1 / 2) fun u ↦ u * deriv Real.airyAi u := by
+  refine ⟨hasExpDecay_of_norm_le_mul_exp_neg_mul (b := 1) (by norm_num)
+      Real.differentiable_airyAi.continuous fun a ↦ ?_,
+    hasExpDecay_of_norm_le_mul_exp_neg_mul (b := 1) (by norm_num)
+      Real.differentiable_deriv_airyAi.continuous fun a ↦ ?_⟩ <;>
     obtain ⟨C, hC⟩ := Real.exists_abs_airyAi_le_mul_exp_neg a
-  · exact ⟨C, fun u hu ↦ (hC u hu).1⟩
-  · exact ⟨C, fun u hu ↦ (hC u hu).2⟩
+  · exact ⟨C, fun u hu ↦ by simpa using (hC u hu).1⟩
+  · exact ⟨C, fun u hu ↦ by simpa using (hC u hu).2⟩
 
 /-- For `0 < c` and real `x`, the function `t ↦ Ai(c (x + t ^ 2))` is integrable on `ℝ`. -/
 theorem integrable_airyAi_mul_add_sq {c : ℝ} (hc : 0 < c) (x : ℝ) :
     Integrable fun t : ℝ ↦ Real.airyAi (c * (x + t ^ 2)) :=
-  halfExpDecay_airyAi.1.1.integrable hc x
+  hasExpDecay_airyAi.1.1.integrable_comp_mul_add_sq (half_pos one_pos) hc x
 
 /-- Integration by parts in `t`: the integral over `(0, ∞)` of the derivative of
 `t ↦ t * Ai(c * (x + t ^ 2))` is zero. -/
@@ -88,10 +90,13 @@ private theorem integral_airyAi_add_mul_deriv {c : ℝ} (hc : 0 < c) (x : ℝ) :
     (∫ t in Ioi 0, Real.airyAi (c * (x + t ^ 2))) +
       2 * ∫ t in Ioi 0, c * (x + t ^ 2) * deriv Real.airyAi (c * (x + t ^ 2)) =
         2 * (c * x) * ∫ t in Ioi 0, deriv Real.airyAi (c * (x + t ^ 2)) := by
-  obtain ⟨⟨hA, hmA⟩, hD, hmD⟩ := halfExpDecay_airyAi
-  have iA := (hA.integrable hc x).integrableOn (s := Ioi 0)
-  have iD := ((hD.integrable hc x).integrableOn (s := Ioi 0)).const_mul (2 * (c * x))
-  have imD := ((hmD.integrable hc x).integrableOn (s := Ioi 0)).const_mul 2
+  obtain ⟨⟨hA, hmA⟩, hD, hmD⟩ := hasExpDecay_airyAi
+  have hr : (0 : ℝ) < 1 / 2 := half_pos one_pos
+  have iA := (hA.integrable_comp_mul_add_sq hr hc x).integrableOn (s := Ioi 0)
+  have iD := ((hD.integrable_comp_mul_add_sq hr hc x).integrableOn
+    (s := Ioi 0)).const_mul (2 * (c * x))
+  have imD := ((hmD.integrable_comp_mul_add_sq hr hc x).integrableOn
+    (s := Ioi 0)).const_mul 2
   have hd (t : ℝ) : HasDerivAt (fun t ↦ t * Real.airyAi (c * (x + t ^ 2)))
       (Real.airyAi (c * (x + t ^ 2)) + 2 * (c * (x + t ^ 2) * deriv Real.airyAi (c * (x + t ^ 2))) -
         2 * (c * x) * deriv Real.airyAi (c * (x + t ^ 2))) t := by
@@ -104,7 +109,8 @@ private theorem integral_airyAi_add_mul_deriv {c : ℝ} (hc : 0 < c) (x : ℝ) :
     (tendsto_atTop_add_const_left _ _ (tendsto_pow_atTop two_ne_zero)).const_mul_atTop hc
   -- The boundary term: `t ≤ 1 + t ^ 2 = 1 - x + u / c` with `u = c * (x + t ^ 2)`.
   have hlim : Tendsto (fun t ↦ t * Real.airyAi (c * (x + t ^ 2))) atTop (𝓝 0) := by
-    have h := ((hA.tendsto.comp hu).const_mul (1 - x)).add ((hmA.tendsto.comp hu).const_mul c⁻¹)
+    have h := (((hA.tendsto hr).comp hu).const_mul (1 - x)).add
+      (((hmA.tendsto hr).comp hu).const_mul c⁻¹)
     refine squeeze_zero_norm (fun t ↦ ?_) (by simpa using h.norm)
     have ht : (1 - x) * Real.airyAi (c * (x + t ^ 2)) +
         c⁻¹ * (c * (x + t ^ 2) * Real.airyAi (c * (x + t ^ 2))) =
@@ -187,18 +193,21 @@ private theorem hasDerivAt_integral_airyAi_productEquation {c : ℝ} (hc3 : c ^ 
   have hc : 0 < c := by
     by_contra h
     nlinarith [sq_nonneg c, not_lt.1 h]
-  obtain ⟨⟨hA, hmA⟩, hD, hmD⟩ := halfExpDecay_airyAi
+  obtain ⟨⟨hA, hmA⟩, hD, hmD⟩ := hasExpDecay_airyAi
+  have hr : (0 : ℝ) < 1 / 2 := half_pos one_pos
   have hA' (u : ℝ) : HasDerivAt Real.airyAi (deriv Real.airyAi u) u :=
     (Real.differentiable_airyAi u).hasDerivAt
   have hmA' (u : ℝ) : HasDerivAt (fun u ↦ u * Real.airyAi u)
       (Real.airyAi u + u * deriv Real.airyAi u) u := by
     simpa using (hasDerivAt_id u).fun_mul (hA' u)
-  refine ⟨((hA.hasDerivAt_integral hD hA' hc x).const_mul c).congr_deriv (by ring),
-    ((hD.hasDerivAt_integral hmA Real.hasDerivAt_deriv_airyAi hc x).const_mul (c ^ 2)).congr_deriv
+  refine ⟨((hA.hasDerivAt_integral hD hA' hr hc x).const_mul c).congr_deriv (by ring),
+    ((hD.hasDerivAt_integral hmA Real.hasDerivAt_deriv_airyAi hr hc x).const_mul
+      (c ^ 2)).congr_deriv
       (by ring),
-    ((hmA.hasDerivAt_integral (hA.add hmD) hmA' hc x).const_mul (c ^ 3)).congr_deriv ?_⟩
+    ((hmA.hasDerivAt_integral (hA.add hmD) hmA' hr hc x).const_mul (c ^ 3)).congr_deriv ?_⟩
   -- `G₀''' = 4 x G₀' + 2 G₀`, by the integration by parts and `c ^ 3 = 4`
-  rw [integral_add (hA.integrable hc x).integrableOn (hmD.integrable hc x).integrableOn]
+  rw [integral_add (hA.integrable_comp_mul_add_sq hr hc x).integrableOn
+    (hmD.integrable_comp_mul_add_sq hr hc x).integrableOn]
   linear_combination 2 * c * integral_airyAi_add_mul_deriv hc x +
     c * ((∫ t in Ioi 0, Real.airyAi (c * (x + t ^ 2))) +
       ∫ t in Ioi 0, c * (x + t ^ 2) * deriv Real.airyAi (c * (x + t ^ 2))) * hc3
@@ -235,7 +244,8 @@ theorem airyAi_sq_eq_integral (x : ℝ) :
     norm_num
   set c : ℝ := 2 ^ (2 / 3 : ℝ)
   have hc : 0 < c := by positivity
-  obtain ⟨⟨hA, hmA⟩, hD, -⟩ := halfExpDecay_airyAi
+  obtain ⟨⟨hA, hmA⟩, hD, -⟩ := hasExpDecay_airyAi
+  have hr : (0 : ℝ) < 1 / 2 := half_pos one_pos
   have hF := hasDerivAt_integral_airyAi_productEquation hc3
   have hP := hasDerivAt_pi_mul_airyAi_sq_productEquation
   have lA := Real.tendsto_airyAi_atTop
@@ -251,14 +261,15 @@ theorem airyAi_sq_eq_integral (x : ℝ) :
     (fun x ↦ ((hF x).2.2.fun_sub (hP x).2.2).congr_deriv (by ring))
     (by linarith)
     (by
-      have h := ((hA.tendsto_pow_mul_integral hc 1).const_mul c).sub
-        ((hmA.tendsto.mul lA).const_mul π)
-      simp only [mul_zero, sub_zero] at h
+      have h := ((hA.tendsto_pow_smul_integral hr hc 1).const_mul c).sub
+        (((hmA.tendsto hr).mul lA).const_mul π)
+      simp only [smul_eq_mul, mul_zero, sub_zero] at h
       exact h.congr fun x ↦ by ring)
-    (by simpa using ((hD.tendsto_pow_mul_integral hc 0).const_mul (c ^ 2)).sub
+    (by simpa using ((hD.tendsto_pow_smul_integral hr hc 0).const_mul (c ^ 2)).sub
           (((lA.const_mul 2).mul lD).const_mul π))
-    (by simpa using ((hmA.tendsto_pow_mul_integral hc 0).const_mul (c ^ 3)).sub
-          ((((lD.pow 2).const_mul 2).add ((hmA.tendsto.const_mul 2).mul lA)).const_mul π))
+    (by simpa using ((hmA.tendsto_pow_smul_integral hr hc 0).const_mul (c ^ 3)).sub
+          ((((lD.pow 2).const_mul 2).add
+      (((hmA.tendsto hr).const_mul 2).mul lA)).const_mul π))
   have hx := congrFun key x
   simp only [Pi.zero_apply] at hx
   field_simp

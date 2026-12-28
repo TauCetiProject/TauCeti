@@ -10,6 +10,7 @@ public import TauCeti.Analysis.SpecialFunctions.Airy.Basic
 import Mathlib.Analysis.Complex.TaylorSeries
 import TauCeti.Analysis.Calculus.IteratedDeriv.SymmetricSquare
 import TauCeti.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.Normed.Field.AtInfinity
 import TauCeti.Analysis.ODE.Complex.OrdinaryPoint
 import TauCeti.Analysis.ODE.Gronwall.Uniqueness
 import TauCeti.Analysis.SpecialFunctions.Airy.Equation
@@ -256,11 +257,8 @@ theorem productEquation_firstIntegral_eq_zero {w w₁ w₂ : ℝ → ℝ} (h₀ 
     (lx : Tendsto (fun x ↦ x * w x) atTop (𝓝 0))
     (l₁ : Tendsto w₁ atTop (𝓝 0)) (l₂ : Tendsto w₂ atTop (𝓝 0)) (x : ℝ) :
     2 * w x * w₂ x - w₁ x ^ 2 - 4 * (x * w x) * w x = 0 := by
-  -- `w = (x w) / x` tends to zero with `x w`
-  have l₀ : Tendsto w atTop (𝓝 0) := by
-    have h := lx.mul tendsto_inv_atTop_zero
-    rw [mul_zero] at h
-    exact h.congr' ((eventually_ne_atTop 0).mono fun x hx ↦ by field_simp)
+  have l₀ : Tendsto w atTop (𝓝 0) :=
+    tendsto_zero_of_tendsto_mul_cobounded IsOrderBornology.atTop_le_cobounded lx
   have hlim : Tendsto (fun x ↦ 2 * w x * w₂ x - w₁ x ^ 2 - 4 * (x * w x) * w x) atTop (𝓝 0) := by
     simpa using (((l₀.const_mul 2).mul l₂).sub (l₁.pow 2)).sub ((lx.const_mul 4).mul l₀)
   exact tendsto_nhds_unique
@@ -275,11 +273,8 @@ theorem eq_zero_of_productEquation_of_tendsto {w w₁ w₂ : ℝ → ℝ} (h₀ 
     (lx : Tendsto (fun x ↦ x * w x) atTop (𝓝 0))
     (l₁ : Tendsto w₁ atTop (𝓝 0)) (l₂ : Tendsto w₂ atTop (𝓝 0)) : w = 0 := by
   have hE := productEquation_firstIntegral_eq_zero h₀ h₁ h₂ lx l₁ l₂
-  -- `w = (x w) / x` tends to zero with `x w`
-  have l₀ : Tendsto w atTop (𝓝 0) := by
-    have h := lx.mul tendsto_inv_atTop_zero
-    rw [mul_zero] at h
-    exact h.congr' ((eventually_ne_atTop 0).mono fun x hx ↦ by field_simp)
+  have l₀ : Tendsto w atTop (𝓝 0) :=
+    tendsto_zero_of_tendsto_mul_cobounded IsOrderBornology.atTop_le_cobounded lx
   -- Hence `w * w'` is monotone on `[0, ∞)`; it is zero at `0` and tends to zero.
   have hd (x : ℝ) : HasDerivAt (fun x ↦ w x * w₁ x) (w₁ x * w₁ x + w x * w₂ x) x :=
     (h₀ x).fun_mul (h₁ x)
