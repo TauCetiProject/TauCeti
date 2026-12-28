@@ -12,10 +12,14 @@ public import TauCeti.CategoryTheory.Monoidal.Pivotal.Functor.Basic
 # Pivotal functors to finite-dimensional vector spaces
 
 Let `F` be a pivotal functor from a pivotal category `C` to finite-dimensional vector spaces over a
-field `k`. If `F` is additive and injective on the endomorphisms of the tensor unit, for example
-faithful, then the left and the right dimension of an object `X` of `C` both equal the dimension of
-the vector space `F.obj X`. If `C` and `F` are `k`-linear, then the left and the right trace of an
-endomorphism `f` both equal the linear trace of `F.map f`.
+field `k` that is injective on the endomorphisms of the tensor unit. Every faithful functor is
+injective there.
+
+* If `F` commutes with natural multiples of morphisms, for example if it is additive, then the left
+  and the right dimension of an object `X` of `C` both equal the dimension of the vector space
+  `F.obj X`.
+* If `C` and `F` are `k`-linear, then the left and the right trace of an endomorphism `f` both equal
+  the linear trace of `F.map f`.
 
 This applies to the forgetful functors from finite-dimensional representations and from the Drinfeld
 center of a category of finite-dimensional representations.
@@ -47,18 +51,20 @@ variable {k : Type u} [Field k] {C : Type*} [Category* C] [Preadditive C] [Monoi
 include hF
 
 /-- **The right dimension is the dimension of the underlying vector space**, for a pivotal functor
-to finite-dimensional vector spaces that is injective on the endomorphisms of the unit. -/
-theorem rightDim_eq_finrank_nsmul [F.Additive] (X : C) :
+to finite-dimensional vector spaces that commutes with natural multiples of morphisms, for example
+an additive one, and that is injective on the endomorphisms of the unit. -/
+theorem rightDim_eq_finrank_nsmul [F.Linear ℕ] (X : C) :
     rightDim X = finrank k (F.obj X) • 𝟙 (𝟙_ C) := by
   refine hF ?_
   have h := F.rightDim_map X
   rw [← quantumDim_eq_rightDim, FGModuleCat.quantumDim_eq_smul, Nat.cast_smul_eq_nsmul] at h
   calc F.map (rightDim X) = η F ≫ (ε F ≫ F.map (rightDim X) ≫ η F) ≫ ε F := by simp
-    _ = F.map (finrank k (F.obj X) • 𝟙 (𝟙_ C)) := by simp [← h, F.map_nsmul]
+    _ = F.map (finrank k (F.obj X) • 𝟙 (𝟙_ C)) := by simp [← h, F.map_smul]
 
 /-- **The left dimension is the dimension of the underlying vector space**, for a pivotal functor
-to finite-dimensional vector spaces that is injective on the endomorphisms of the unit. -/
-theorem leftDim_eq_finrank_nsmul [F.Additive] (X : C) :
+to finite-dimensional vector spaces that commutes with natural multiples of morphisms, for example
+an additive one, and that is injective on the endomorphisms of the unit. -/
+theorem leftDim_eq_finrank_nsmul [F.Linear ℕ] (X : C) :
     leftDim X = finrank k (F.obj X) • 𝟙 (𝟙_ C) := by
   have := F.sphericalCategory_of_injective hF
   rw [leftDim_eq_rightDim, F.rightDim_eq_finrank_nsmul hF]
