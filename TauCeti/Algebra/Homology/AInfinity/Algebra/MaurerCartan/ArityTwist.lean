@@ -78,21 +78,8 @@ variable {𝒜} {α : A} {T : ℕ → ℕ}
 /-- Every arity-wise truncation has degree one for the suspended grading. -/
 theorem isHomogeneous_arityTwistTaylor (hα : α ∈ 𝒜.grading.piece 1) (T : ℕ → ℕ) :
     LinearMap.IsHomogeneous (𝒜.arityTwistTaylor α T)
-      (ReducedTensorWords.gradedPiece (𝒜.grading.shift 1)) (𝒜.grading.shift 1).piece 1 := by
-  rw [LinearMap.isHomogeneous_def]
-  intro p z hz
-  refine ReducedTensorWords.gradedPiece_induction
-    (motive := fun w ↦ 𝒜.arityTwistTaylor α T w ∈ (𝒜.grading.shift 1).piece (p + 1)) hz ?_ ?_ ?_
-  · intro n hn d x hx hd
-    rw [arityTwistTaylor, ReducedTensorWords.filtrationLimit_of, ← hd]
-    exact (isHomogeneous_twistTaylor hα (T n)).map_mem
-      (ReducedTensorWords.mem_gradedPiece_of_tprod _ hn x d hx)
-  · intro u v _ _ hu hv
-    rw [map_add]
-    exact add_mem hu hv
-  · intro c u _ hu
-    rw [map_smul]
-    exact Submodule.smul_mem _ c hu
+      (ReducedTensorWords.gradedPiece (𝒜.grading.shift 1)) (𝒜.grading.shift 1).piece 1 :=
+  ReducedTensorWords.isHomogeneous_filtrationLimit fun n ↦ isHomogeneous_twistTaylor hα (T n)
 
 /-- A uniform bound supplies the constant family of cutoffs. -/
 theorem IsInsertionBound.isArityInsertionBound {K : ℕ} (h : 𝒜.IsInsertionBound α K) :
@@ -170,13 +157,10 @@ private theorem vanish_inner (h : 𝒜.IsArityInsertionBound α T)
     gradedCoderiv (𝒜.grading.shift 1) (𝒜.insertionTaylor α t) 1
       (reducedInclusion R A z) = 0 := by
   rw [gradedCoderiv_of_map_one_eq_zero _ (vanish_one h (ht 0 (Nat.zero_le n))),
-    extendReduced_reducedInclusion]
-  have he := ReducedTensorWords.gradedCoderiv_filtration_add_le (𝒜.grading.shift 1)
-    (𝒜.insertionTaylor α t ∘ₗ reducedInclusion R A) 1
-    (j := n) (fun _ hw ↦ vanish_reduced h (fun k _ ↦ ht k) hw) 0
-    ⟨z, by rwa [zero_add], rfl⟩
-  rw [ReducedTensorWords.filtration_zero, Submodule.mem_bot] at he
-  rw [he, map_zero]
+    extendReduced_reducedInclusion,
+    ReducedTensorWords.gradedCoderiv_apply_eq_of_mem_filtration _ 1 (F' := 0)
+      (fun _ hw ↦ vanish_reduced h (fun k _ ↦ ht k) hw) hz,
+    ReducedTensorWords.gradedCoderiv_zero_left, LinearMap.zero_apply, map_zero]
 
 -- Fix the inner cutoff first. The outer cutoff must also cover the finitely many
 -- intermediate words, whose lengths need not be bounded by the original input length.
@@ -267,5 +251,15 @@ theorem arityTwist_eq_twist (hα : 𝒜.IsMaurerCartan α) {K : ℕ}
     𝒜.arityTwist α hα (fun _ ↦ K) h.isArityInsertionBound = 𝒜.twist α hα K h := by
   refine ext_of_taylor (by simp) ?_
   rw [arityTwist_taylor, twist_taylor, arityTwistTaylor_eq_twistTaylor]
+
+/-- Twisting by zero leaves the algebra unchanged for every admissible family of cutoffs. -/
+@[simp]
+theorem arityTwist_zero (h : 𝒜.IsArityInsertionBound 0 T) :
+    𝒜.arityTwist 0 𝒜.isMaurerCartan_zero T h = 𝒜 := by
+  have h₁ : 𝒜.IsInsertionBound 0 1 := by
+    intro t ht
+    rw [insertionTaylor, zero_insertions (Nat.ne_of_gt ht), LinearMap.comp_zero,
+      LinearMap.comp_zero]
+  rw [arityTwist_eq_arityTwist _ h h₁.isArityInsertionBound, arityTwist_eq_twist, twist_zero]
 
 end TauCeti.AInfinityAlgebra

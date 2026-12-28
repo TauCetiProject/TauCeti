@@ -40,6 +40,26 @@ namespace TauCeti.ReducedTensorWords
 
 variable {R : Type uR} {M : Type uM} [CommRing R] [AddCommMonoid M] [Module R M]
 
+/-- Assembling maps arity by arity preserves a common degree. The maps need not agree
+on smaller filtration steps. -/
+theorem isHomogeneous_filtrationLimit {N : Type*} [AddCommMonoid N] [Module R N]
+    {G : InternalGrading R M ℤ} {𝒩 : ℤ → Submodule R N} {q : ℤ}
+    {F : ℕ → ReducedTensorWords R M →ₗ[R] N}
+    (hF : ∀ n, LinearMap.IsHomogeneous (F n) (gradedPiece G) 𝒩 q) :
+    LinearMap.IsHomogeneous (filtrationLimit F) (gradedPiece G) 𝒩 q := by
+  rw [LinearMap.isHomogeneous_def]
+  intro p z hz
+  refine gradedPiece_induction (motive := fun w ↦ filtrationLimit F w ∈ 𝒩 (p + q)) hz ?_ ?_ ?_
+  · intro n hn d x hx hd
+    rw [filtrationLimit_of, ← hd]
+    exact (hF n).map_mem (mem_gradedPiece_of_tprod _ hn x d hx)
+  · intro u v _ _ hu hv
+    rw [map_add]
+    exact add_mem hu hv
+  · intro c u _ hu
+    rw [map_smul]
+    exact Submodule.smul_mem _ c hu
+
 /-- A graded coderivation whose Taylor map vanishes on the words of length at most `j` lowers
 tensor length by at least `j`: each of its summands collapses a block of more than `j` letters to
 a single letter. The twist parameter affects coefficients but not word length. -/
