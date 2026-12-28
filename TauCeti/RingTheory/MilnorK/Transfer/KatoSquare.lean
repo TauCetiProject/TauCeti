@@ -7,13 +7,13 @@ module
 
 public import TauCeti.FieldTheory.PrimeToClosure
 public import TauCeti.RingTheory.MilnorK.Transfer.Tower
+import Mathlib.RingTheory.IsAdjoinRoot
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.RatFunc
 import TauCeti.FieldTheory.IntermediateField.Adjoin.BaseChange
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.FieldTheory.IntermediateField.Map
 import TauCeti.FieldTheory.RatFunc.Map
-import TauCeti.RingTheory.AdjoinRoot.Minpoly
 import TauCeti.RingTheory.MilnorK.BassTate
 import TauCeti.RingTheory.MilnorK.Transfer.Residue.ConstantExtension
 
@@ -109,9 +109,11 @@ private theorem coe_towerTransfer_singleton_towerTransfer_eq [Normal F E]
     rw [aeval_map_algebraMap, aeval_algebraMap_apply]
   have hdvd : minpoly E (algebraMap K K' a) ∣ (minpoly F a).map (algebraMap F E) :=
     minpoly.dvd _ _ (by rw [hroot, minpoly.aeval, map_zero])
+  -- `AdjoinRoot.root f` is by definition the class of `X`.
   obtain ⟨e, he⟩ : ∃ e : (F[X] ⧸ Ideal.span {minpoly F a}) ≃ₐ[F] K,
       e (Ideal.Quotient.mk _ X) = a :=
-    exists_algEquiv_adjoinRoot_minpoly ha (by simpa using h)
+    ⟨(IsAdjoinRoot.mkOfPrimitiveElement ha (by simpa using h)).adjoinRootAlgEquiv,
+      (IsAdjoinRoot.adjoinRootAlgEquiv_apply_root _).trans (IsAdjoinRoot.mkOfAdjoinEqTop_root _ _)⟩
   have hc : (e'.toRingEquiv : (E[X] ⧸ Ideal.span {minpoly E (algebraMap K K' a)}) →+* K').comp
       (Ideal.quotientMap (Ideal.span {minpoly E (algebraMap K K' a)})
         (mapRingHom (algebraMap F E))
@@ -143,9 +145,11 @@ private theorem towerTransfer_towerTransfer_singleton [Normal F E] (hp : (finran
     (x : degree K' n) :
     towerTransfer hE n (towerTransfer hK' n x) = towerTransfer h n (towerTransfer h' n x) := by
   have ha' : IsIntegral E (algebraMap K K' a) := .of_finite E _
+  -- `AdjoinRoot.root f` is by definition the class of `X`.
   obtain ⟨e', he'⟩ : ∃ e' : (E[X] ⧸ Ideal.span {minpoly E (algebraMap K K' a)}) ≃ₐ[E] K',
       e' (Ideal.Quotient.mk _ X) = algebraMap K K' a :=
-    exists_algEquiv_adjoinRoot_minpoly ha' (by simpa using hK')
+    ⟨(IsAdjoinRoot.mkOfPrimitiveElement ha' (by simpa using hK')).adjoinRootAlgEquiv,
+      (IsAdjoinRoot.adjoinRootAlgEquiv_apply_root _).trans (IsAdjoinRoot.mkOfAdjoinEqTop_root _ _)⟩
   -- A class `y` whose only nonzero residue at a finite place is `x`.
   obtain ⟨y, hy, hy₀⟩ := exists_ratFuncResidue_eq_and_eq_zero
     ⟨_, minpoly.monic ha', minpoly.irreducible ha'⟩

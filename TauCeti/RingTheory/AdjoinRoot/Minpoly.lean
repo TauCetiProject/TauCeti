@@ -31,8 +31,6 @@ under `g` of the roots of `f` when `f` is irreducible: it divides `p` exactly wh
 * `IsAdjoinRootMonic.minpoly_root`: over any commutative ring, the minimal polynomial of the root
   of a presentation `h : IsAdjoinRootMonic S f` is `f`; `AdjoinRoot.minpoly_root_of_monic` is the
   case `S = AdjoinRoot f`.
-* `IntermediateField.exists_algEquiv_adjoinRoot_minpoly`: a simple extension `F⟮x⟯ = E` is
-  `F[X]` modulo the minimal polynomial of `x`.
 * `AdjoinRoot.norm_mk_minpoly_pow` computes the norm of a polynomial evaluated in any
   extension from its norm modulo the minimal polynomial.
 -/
@@ -62,15 +60,6 @@ sends the class of a polynomial to its value at the generator. -/
       aeval (AdjoinSimple.gen F x) f := by
   rw [← AdjoinRoot.aeval_eq, ← adjoinRootEquivAdjoin_apply_root F hx]
   exact (aeval_algHom_apply (adjoinRootEquivAdjoin F hx).toAlgHom _ f).symm
-
-open scoped IntermediateField in
-/-- If the integral element `x` generates `E` over `F`, then `E` is `F[X]` modulo the minimal
-polynomial of `x`, by an isomorphism sending the class of `X` to `x`. -/
-theorem exists_algEquiv_adjoinRoot_minpoly {F E : Type*} [Field F] [Field E] [Algebra F E] {x : E}
-    (hx : IsIntegral F x) (h : F⟮x⟯ = ⊤) :
-    ∃ e : AdjoinRoot (minpoly F x) ≃ₐ[F] E, e (AdjoinRoot.root (minpoly F x)) = x :=
-  ⟨(adjoinRootEquivAdjoin F hx).trans ((equivOfEq h).trans topEquiv),
-    congrArg Subtype.val (adjoinRootEquivAdjoin_apply_root F hx)⟩
 
 end IntermediateField
 
