@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.AtiyahBundle.Connection
+import TauCeti.Algebra.Exact.Split
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 
@@ -79,25 +80,21 @@ variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
 /-! ### The connection map of a splitting -/
 
 /-- The connection map `κ_τ : TP ⧸ G → ad(P)` of a splitting `τ` of the anchor, characterized by
-`j (κ_τ w) = τ (anchor w) - w` (`adjointInclusion_splittingConnectionMap`). It is defined by its
-expression in the charts at the base point, where `j` is `X ↦ (0, -X)`. -/
+`j (κ_τ w) = τ (anchor w) - w` (`adjointInclusion_splittingConnectionMap`). It is minus the
+retraction of `j` given by the section `τ` of the anchor. -/
 private def splittingConnectionMap (τ : ∀ b, TangentSpace IB b →L[ℝ] AtiyahBundle IB IG G P b)
-    (b : B) : AtiyahBundle IB IG G P b →L[ℝ] AdjointBundle IG G P b :=
-  -(((trivializationAt (AdjointModule IG G) (AdjointBundle IG G P) b).symmL ℝ b).comp
-    ((ContinuousLinearMap.snd ℝ EB (AdjointModule IG G)).comp
-      ((Trivialization.continuousLinearMapAt ℝ
-          (trivializationAt (EB × AdjointModule IG G) (AtiyahBundle IB IG G P) b) b).comp
-        ((τ b).comp (anchor b) - ContinuousLinearMap.id ℝ _))))
-
-/-- A vector of the Atiyah bundle is determined by its coordinates in a chart whose base set
-contains its base point. -/
-private theorem eq_of_trivializationAt_snd_eq {a b : B}
-    (hb : b ∈ (trivializationAt (EB × AdjointModule IG G) (AtiyahBundle IB IG G P) a).baseSet)
-    {w w' : AtiyahBundle IB IG G P b}
-    (h : (trivializationAt (EB × AdjointModule IG G) (AtiyahBundle IB IG G P) a ⟨b, w⟩).2 =
-      (trivializationAt (EB × AdjointModule IG G) (AtiyahBundle IB IG G P) a ⟨b, w'⟩).2) :
-    w = w' := by
-  rw [← Trivialization.symm_apply_apply_mk _ hb w, h, Trivialization.symm_apply_apply_mk _ hb]
+    (hτ : ∀ b u, anchor b (τ b u) = u) (b : B) :
+    AtiyahBundle IB IG G P b →L[ℝ] AdjointBundle IG G P b :=
+  -{ toLinearMap := Function.Exact.retractionOfSection (f := (adjointInclusion b).toLinearMap)
+        (g := (anchor b).toLinearMap) (exact_adjointInclusion_anchor b)
+        (adjointInclusion_injective b) (l := (τ b).toLinearMap) (LinearMap.ext (hτ b))
+     cont := by
+      -- The fibre is a type synonym of the finite-dimensional model fibre `EB × 𝔤`.
+      have : FiniteDimensional ℝ (AtiyahBundle IB IG G P b) :=
+        inferInstanceAs (FiniteDimensional ℝ (EB × AdjointModule IG G))
+      have : T2Space (AtiyahBundle IB IG G P b) :=
+        inferInstanceAs (T2Space (EB × AdjointModule IG G))
+      exact LinearMap.continuous_of_finiteDimensional _ }
 
 section Splitting
 
@@ -107,34 +104,17 @@ include hτ
 /-- **The connection map of a splitting** measures the failure of `w` to be horizontal:
 `j (κ_τ w) = τ (anchor w) - w`. -/
 private theorem adjointInclusion_splittingConnectionMap (b : B) (w : AtiyahBundle IB IG G P b) :
-    adjointInclusion b (splittingConnectionMap τ b w) = τ b (anchor b w) - w := by
-  set eA := trivializationAt (EB × AdjointModule IG G) (AtiyahBundle IB IG G P) b
-  set ead := trivializationAt (AdjointModule IG G) (AdjointBundle IG G P) b
-  have hbP := mem_baseSet_trivializationAt G P b
-  have hbA : b ∈ eA.baseSet := mem_baseSet_trivializationAt _ _ b
-  have hbad : b ∈ ead.baseSet := mem_baseSet_trivializationAt _ _ b
-  set d := τ b (anchor b w) - w
-  -- The vector `d` lies in the kernel of the anchor, so its first coordinate vanishes.
-  have hd : anchor b d = 0 := by rw [map_sub, hτ, sub_self]
-  have hd₁ : (eA ⟨b, d⟩).2.1 = 0 := by
-    rw [← trivializationAt_anchor_snd hbP (mem_chart_source HB b), hd,
-      ← Trivialization.continuousLinearMapAt_apply_of_mem (R := ℝ) _
-        (mem_baseSet_trivializationAt EB (TangentSpace IB) b), map_zero]
-  refine eq_of_trivializationAt_snd_eq hbA ?_
-  rw [trivializationAt_adjointInclusion_snd hbP, splittingConnectionMap]
-  simp only [neg_apply, ContinuousLinearMap.comp_apply, sub_apply,
-    ContinuousLinearMap.id_apply, ContinuousLinearMap.coe_snd']
-  rw [← Trivialization.continuousLinearMapAt_apply_of_mem (R := ℝ) _ hbad, map_neg,
-    Trivialization.continuousLinearMapAt_symmL _ hbad, neg_neg,
-    Trivialization.continuousLinearMapAt_apply_of_mem (R := ℝ) _ hbA]
-  exact Prod.ext hd₁.symm rfl
+    adjointInclusion b (splittingConnectionMap τ hτ b w) = τ b (anchor b w) - w := by
+  rw [splittingConnectionMap, neg_apply, map_neg, ContinuousLinearMap.coe_mk',
+    ← ContinuousLinearMap.coe_coe, Function.Exact.apply_retractionOfSection]
+  exact neg_sub _ _
 
 /-- In the preferred charts at `a`, the connection map of a splitting reads off minus the second
 coordinate of `τ (anchor w) - w`. -/
 private theorem trivializationAt_splittingConnectionMap_snd {a b : B}
     (hb : b ∈ (trivializationAt G P a).baseSet) (w : AtiyahBundle IB IG G P b) :
     (trivializationAt (AdjointModule IG G) (AdjointBundle IG G P) a
-        ⟨b, splittingConnectionMap τ b w⟩).2 =
+        ⟨b, splittingConnectionMap τ hτ b w⟩).2 =
       -(trivializationAt (EB × AdjointModule IG G) (AtiyahBundle IB IG G P) a
         ⟨b, τ b (anchor b w) - w⟩).2.2 := by
   rw [← adjointInclusion_splittingConnectionMap hτ, trivializationAt_adjointInclusion_snd hb,
@@ -142,42 +122,39 @@ private theorem trivializationAt_splittingConnectionMap_snd {a b : B}
 
 /-- The connection map of a splitting vanishes on its image. -/
 private theorem splittingConnectionMap_apply (b : B) (u : TangentSpace IB b) :
-    splittingConnectionMap τ b (τ b u) = 0 := by
-  refine adjointInclusion_injective (IB := IB) b ?_
-  rw [adjointInclusion_splittingConnectionMap hτ, hτ, sub_self, map_zero]
+    splittingConnectionMap τ hτ b (τ b u) = 0 := by
+  rw [splittingConnectionMap, neg_apply, ContinuousLinearMap.coe_mk', neg_eq_zero]
+  exact Function.Exact.retractionOfSection_apply_right _ _ _ u
 
 /-- The connection map of a splitting inverts the inclusion of the adjoint bundle up to sign. -/
 private theorem splittingConnectionMap_adjointInclusion (b : B) (ξ : AdjointBundle IG G P b) :
-    splittingConnectionMap τ b (adjointInclusion b ξ) = -ξ := by
-  refine adjointInclusion_injective (IB := IB) b ?_
-  rw [adjointInclusion_splittingConnectionMap hτ, anchor_adjointInclusion, map_zero, zero_sub,
-    map_neg]
-
-end Splitting
+    splittingConnectionMap τ hτ b (adjointInclusion b ξ) = -ξ := by
+  rw [splittingConnectionMap, neg_apply, ContinuousLinearMap.coe_mk', neg_inj]
+  exact Function.Exact.retractionOfSection_apply_left _ _ _ ξ
 
 /-! ### The connection form of a splitting -/
 
+variable (τ) in
 /-- The value at `x` of the connection form of a splitting: the vector `X` of `𝔤` with
 `[x, X] = κ_τ [v]`. -/
-private def splittingFormAt (τ : ∀ b, TangentSpace IB b →L[ℝ] AtiyahBundle IB IG G P b)
-    (x : ManifoldTotalSpace G P) : TangentSpace (IB.prod IG) x →L[ℝ] EG :=
+private def splittingFormAt (x : ManifoldTotalSpace G P) : TangentSpace (IB.prod IG) x →L[ℝ] EG :=
   (AdjointModule.of (I := IG) (G := G)).symm.toContinuousLinearMap.comp
     ((AssociatedBundle.mkContinuousLinearEquiv ℝ G
       ((ManifoldTotalSpace.homeomorph G P).symm x).snd).symm.toContinuousLinearMap.comp
-        ((splittingConnectionMap τ (proj G P x)).comp (mk IB IG x).toContinuousLinearMap))
+        ((splittingConnectionMap τ hτ (proj G P x)).comp (mk IB IG x).toContinuousLinearMap))
 
 private theorem splittingFormAt_apply (x : ManifoldTotalSpace G P)
     (v : TangentSpace (IB.prod IG) x) :
-    splittingFormAt τ x v = AdjointModule.of.symm ((AssociatedBundle.mkContinuousLinearEquiv ℝ G
+    splittingFormAt τ hτ x v = AdjointModule.of.symm ((AssociatedBundle.mkContinuousLinearEquiv ℝ G
       ((ManifoldTotalSpace.homeomorph G P).symm x).snd).symm
-        (splittingConnectionMap τ (proj G P x) (mk IB IG x v))) :=
+        (splittingConnectionMap τ hτ (proj G P x) (mk IB IG x v))) :=
   rfl
 
 /-- The class `[x, X]` of the value `X` of `splittingFormAt` on `v` is `κ_τ [v]`. -/
 private theorem mk_splittingFormAt (x : ManifoldTotalSpace G P) (v : TangentSpace (IB.prod IG) x) :
     AssociatedBundle.mk G ((ManifoldTotalSpace.homeomorph G P).symm x).snd
-        (AdjointModule.of (splittingFormAt τ x v)) =
-      splittingConnectionMap τ (proj G P x) (mk IB IG x v) := by
+        (AdjointModule.of (splittingFormAt τ hτ x v)) =
+      splittingConnectionMap τ hτ (proj G P x) (mk IB IG x v) := by
   rw [splittingFormAt_apply, ContinuousLinearEquiv.apply_symm_apply,
     ← AssociatedBundle.mkContinuousLinearEquiv_apply (𝕜 := ℝ),
     ContinuousLinearEquiv.apply_symm_apply]
@@ -185,10 +162,10 @@ private theorem mk_splittingFormAt (x : ManifoldTotalSpace G P) (v : TangentSpac
 /-- Near a point `v₀` of the tangent bundle, with `a` the base point of `v₀`, the value of
 `splittingFormAt` is computed in the charts at `a` from the fibre coordinate of the base point and
 the coordinates of `[v]` and of `τ (dπ v)`. -/
-private theorem splittingFormAt_eq_of_mem (hτ : ∀ b u, anchor b (τ b u) = u) {a : B}
+private theorem splittingFormAt_eq_of_mem {a : B}
     {x : ManifoldTotalSpace G P} (hx : proj G P x ∈ (trivializationAt G P a).baseSet)
     (hx' : proj G P x ∈ (chartAt HB a).source) (v : TangentSpace (IB.prod IG) x) :
-    splittingFormAt τ x v = AdjointModule.of.symm ((fiberCoord G P a x)⁻¹ •
+    splittingFormAt τ hτ x v = AdjointModule.of.symm ((fiberCoord G P a x)⁻¹ •
       ((trivializationAt (EB × AdjointModule IG G) (AtiyahBundle IB IG G P) a
           ⟨proj G P x, mk IB IG x v⟩).2.2 -
         (trivializationAt (EB × AdjointModule IG G) (AtiyahBundle IB IG G P) a
@@ -200,17 +177,14 @@ private theorem splittingFormAt_eq_of_mem (hτ : ∀ b u, anchor b (τ b u) = u)
   rw [splittingFormAt_apply, AssociatedBundle.mkContinuousLinearEquiv_symm_apply_eq_inv_smul hx,
     trivializationAt_splittingConnectionMap_snd hτ hx, TotalSpace.eta,
     ← ManifoldTotalSpace.fiberCoord_homeomorph, Homeomorph.apply_symm_apply,
-    ← Trivialization.continuousLinearMapAt_apply_of_mem (R := ℝ) _ hxA, map_sub,
-    Trivialization.continuousLinearMapAt_apply_of_mem (R := ℝ) _ hxA,
-    Trivialization.continuousLinearMapAt_apply_of_mem (R := ℝ) _ hxA, Prod.snd_sub, neg_sub]
+    (Trivialization.linear ℝ _ hxA).map_sub, Prod.snd_sub, neg_sub]
 
-variable (hτ : ∀ b u, anchor b (τ b u) = u)
-  (hτs : ContMDiff (IB.prod 𝓘(ℝ, EB)) (IB.prod 𝓘(ℝ, EB × AdjointModule IG G)) ∞
+variable (hτs : ContMDiff (IB.prod 𝓘(ℝ, EB)) (IB.prod 𝓘(ℝ, EB × AdjointModule IG G)) ∞
     (fun u : TangentBundle IB B ↦
       TotalSpace.mk' (EB × AdjointModule IG G) (E := AtiyahBundle IB IG G P) u.proj
         (τ u.proj u.snd)))
 
-include hτ hτs in
+include hτs in
 /-- The values of the connection form of a smooth splitting form a smooth section of the bundle of
 linear maps from the tangent bundle of the total space to `𝔤`. -/
 private theorem contMDiff_splittingFormAt :
@@ -218,11 +192,11 @@ private theorem contMDiff_splittingFormAt :
       (fun x ↦ TotalSpace.mk' (EB × EG →L[ℝ] EG)
         (E := fun x : ManifoldTotalSpace G P ↦
           TangentSpace (IB.prod IG) x →L[ℝ] Trivial (ManifoldTotalSpace G P) EG x) x
-        (splittingFormAt τ x)) := by
+        (splittingFormAt τ hτ x)) := by
   let : ContMDiffVectorBundle ∞ (EB × EG)
       (TangentSpace (IB.prod IG) : ManifoldTotalSpace G P → Type _) (IB.prod IG) :=
     TangentBundle.contMDiffVectorBundle
-  refine (contMDiff_hom_bundle_iff (fun x ↦ splittingFormAt τ x)).2
+  refine (contMDiff_hom_bundle_iff (fun x ↦ splittingFormAt τ hτ x)).2
     (Trivial.contMDiff_mk_iff.2 ⟨contMDiff_proj _, fun v₀ ↦ ?_⟩)
   set a := proj G P v₀.proj
   have hproj : ContMDiff (IB.prod IG).tangent IB ∞
@@ -250,6 +224,12 @@ private theorem contMDiff_splittingFormAt :
   obtain ⟨x, w⟩ := v
   simp only [Function.comp_apply, proj_quotientMk, Pi.smul_apply', ContinuousLinearMap.coe_snd']
   rw [quotientMk_mk]
+  -- The sides differ only by definitional unfoldings: the chart base point of the composed maps is
+  -- `proj G P v₀.proj`, which is `a`; the projections `⟨b, y⟩.proj = b` and `⟨b, y⟩.snd = y` of the
+  -- bundle points built above; `AtiyahBundle` is the fibre of `atiyahBundleCore`; and
+  -- `⇑(AdjointModule.of.symm : _ →L[ℝ] EG) = ⇑AdjointModule.of.symm`
+  -- (`ContinuousLinearEquiv.coe_coe`), whose value has type `GroupLieAlgebra IG G`, a synonym of
+  -- `EG`, so the lemma cannot be rewritten with.
   rfl
 
 variable (τ) in
@@ -258,11 +238,11 @@ tangent vector `v` at `x` is the vector `X` of `𝔤` with `j [x, X] = τ (dπ v
 connection form (`TauCeti.AtiyahBundle.isConnectionForm_connectionFormOfSplitting`) whose horizontal
 splitting is `τ` (`TauCeti.AtiyahBundle.horizontalSplitting_connectionFormOfSplitting`). -/
 def connectionFormOfSplitting : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1 :=
-  SmoothForm.degreeOneEquiv.symm ⟨splittingFormAt τ, contMDiff_splittingFormAt hτ hτs⟩
+  SmoothForm.degreeOneEquiv.symm ⟨splittingFormAt τ hτ, contMDiff_splittingFormAt hτ hτs⟩
 
 private theorem connectionFormOfSplitting_apply (x : ManifoldTotalSpace G P)
     (v : TangentSpace (IB.prod IG) x) :
-    (connectionFormOfSplitting τ hτ hτs).val x ![v] = splittingFormAt τ x v := by
+    (connectionFormOfSplitting τ hτ hτs).val x ![v] = splittingFormAt τ hτ x v := by
   rw [← SmoothForm.degreeOneEquiv_apply_apply_vec, connectionFormOfSplitting,
     LinearEquiv.apply_symm_apply, ContMDiffSection.coeFn_mk]
 
@@ -281,7 +261,7 @@ private theorem mk_connectionFormOfSplitting (x : ManifoldTotalSpace G P)
     (v : TangentSpace (IB.prod IG) x) :
     AssociatedBundle.mk G ((ManifoldTotalSpace.homeomorph G P).symm x).snd
         (AdjointModule.of ((connectionFormOfSplitting τ hτ hτs).val x ![v])) =
-      splittingConnectionMap τ (proj G P x) (mk IB IG x v) := by
+      splittingConnectionMap τ hτ (proj G P x) (mk IB IG x v) := by
   rw [connectionFormOfSplitting_apply, mk_splittingFormAt]
 
 /-- **The connection form of a smooth splitting is a connection form.** -/
@@ -311,7 +291,7 @@ theorem isConnectionForm_connectionFormOfSplitting :
     rw [TangentBundle.smul_mk, quotientMk_mk, quotientMk_mk] at hq
     have h := congrArg (fun w : TotalSpace (EB × AdjointModule IG G) (AtiyahBundle IB IG G P) ↦
       TotalSpace.mk' (AdjointModule IG G) (E := AdjointBundle IG G P) w.proj
-        (splittingConnectionMap τ w.proj w.snd)) hq
+        (splittingConnectionMap τ hτ w.proj w.snd)) hq
     rw [← mk_connectionFormOfSplitting hτ hτs, ← mk_connectionFormOfSplitting hτ hτs] at h
     obtain ⟨k, hk⟩ := (AssociatedBundle.totalSpaceMk_mk_eq_iff
       (x := ((ManifoldTotalSpace.homeomorph G P).symm
@@ -336,7 +316,8 @@ theorem isConnectionForm_connectionFormOfSplitting :
 /-- The connection map of the connection form of a splitting is the connection map of the
 splitting. -/
 private theorem connectionMap_connectionFormOfSplitting (b : B) (w : AtiyahBundle IB IG G P b) :
-    connectionMap IB (connectionFormOfSplitting τ hτ hτs) b w = splittingConnectionMap τ b w := by
+    connectionMap IB (connectionFormOfSplitting τ hτ hτs) b w =
+      splittingConnectionMap τ hτ b w := by
   induction w using induction_on with | h x v => ?_
   rw [connectionMap_mk (isConnectionForm_connectionFormOfSplitting hτ hτs).apply_mfderiv_op_smul,
     mk_connectionFormOfSplitting]
@@ -360,6 +341,8 @@ theorem eq_connectionFormOfSplitting_iff
     (isConnectionForm_connectionFormOfSplitting hτ hτs) fun b ↦ ?_⟩
   · rw [h, horizontalSplitting_connectionFormOfSplitting]
   · rw [h, horizontalSplitting_connectionFormOfSplitting]
+
+end Splitting
 
 /-! ### Connections and splittings -/
 

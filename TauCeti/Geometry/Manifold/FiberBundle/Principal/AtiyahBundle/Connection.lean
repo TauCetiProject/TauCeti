@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.AtiyahBundle.Exact
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Horizontal.Basic
+import TauCeti.Algebra.Exact.Split
 import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
 import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne.WeakWhitney
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
@@ -154,9 +155,24 @@ private theorem contMDiffAt_connectionCoord {a y : B} (hy : y ∈ (trivializatio
       h).congr_of_eventuallyEq (.of_forall fun z ↦ ?_)
   simp only [Function.comp_apply, SmoothForm.tangentBundleMap_apply, id_eq]
   rw [connectionCoord_apply]
+  -- The sides differ only by the coercion `⇑(AdjointModule.of : EG →L[ℝ] _) = ⇑AdjointModule.of`
+  -- (`ContinuousLinearEquiv.coe_coe`), applied to an argument whose type is a synonym of `EG`
+  -- (`Trivial _ EG x` and `GroupLieAlgebra IG G` both unfold to `EG`), so the lemma cannot be
+  -- rewritten with.
   rfl
 
 /-! ### The connection map -/
+
+omit [FiniteDimensional ℝ EB] [FiniteDimensional ℝ EG] in
+/-- In the preferred chart at `a`, the class `[x, X]` of the adjoint bundle has coordinate `g • X`,
+where `g` is the fibre coordinate of `x` at `a`. -/
+private theorem trivializationAt_adjointBundle_mk_snd {a : B} {x : ManifoldTotalSpace G P}
+    (hx : proj G P x ∈ (trivializationAt G P a).baseSet) (X : AdjointModule IG G) :
+    (trivializationAt (AdjointModule IG G) (AdjointBundle IG G P) a
+        ⟨proj G P x, AssociatedBundle.mk G ((ManifoldTotalSpace.homeomorph G P).symm x).snd X⟩).2 =
+      fiberCoord G P a x • X := by
+  rw [AssociatedBundle.trivializationAt_mk_snd hx, ← ManifoldTotalSpace.fiberCoord_homeomorph,
+    TotalSpace.eta, Homeomorph.apply_symm_apply]
 
 variable (IB) in
 /-- The **connection map** `κ : TP ⧸ G → ad(P)` of a `𝔤`-valued one-form `A` on the total space of
@@ -188,10 +204,8 @@ theorem connectionMap_mk
   rw [connectionMap, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
     Trivialization.continuousLinearMapAt_apply_of_mem (R := ℝ) _ hbA, trivializationAt_mk hb,
     connectionCoord_invariantCoord hA hb (mem_chart_source HB (proj G P x)),
-    Trivialization.symmL_apply _ hbad,
-    ← Trivialization.symm_apply_apply_mk _ hbad (AssociatedBundle.mk G _ _),
-    AssociatedBundle.trivializationAt_mk_snd hb, ← ManifoldTotalSpace.fiberCoord_homeomorph,
-    TotalSpace.eta, Homeomorph.apply_symm_apply]
+    ← trivializationAt_adjointBundle_mk_snd hb, Trivialization.symmL_apply _ hbad,
+    Trivialization.symm_apply_apply_mk _ hbad]
 
 /-- **The connection map inverts the inclusion of the adjoint bundle up to sign**: for a form `A`
 reproducing the generators of fundamental vector fields, `κ (j ξ) = -ξ`. -/
@@ -205,9 +219,8 @@ theorem connectionMap_adjointInclusion
   rw [connectionMap, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
     Trivialization.continuousLinearMapAt_apply_of_mem (R := ℝ) _ hbA,
     trivializationAt_adjointInclusion_snd (mem_baseSet_trivializationAt G P b),
-    connectionCoord_zero_prod hA, map_neg,
-    ← Trivialization.continuousLinearMapAt_apply_of_mem (R := ℝ) _ hbad,
-    Trivialization.symmL_continuousLinearMapAt _ hbad]
+    connectionCoord_zero_prod hA, ← (Trivialization.linear ℝ _ hbad).map_neg,
+    Trivialization.symmL_apply _ hbad, Trivialization.symm_apply_apply_mk _ hbad]
 
 /-- In the preferred charts at `a` the connection map of an equivariant form is the connection map
 in charts. -/
@@ -222,8 +235,7 @@ private theorem trivializationAt_connectionMap_snd
       connectionCoord IB IG G P A a b
         (trivializationAt (EB × AdjointModule IG G) (AtiyahBundle IB IG G P) a ⟨b, w⟩).2 := by
   induction w using induction_on with | h x v => ?_
-  rw [connectionMap_mk hA, AssociatedBundle.trivializationAt_mk_snd hb,
-    ← ManifoldTotalSpace.fiberCoord_homeomorph, Homeomorph.apply_symm_apply, trivializationAt_mk hb,
+  rw [connectionMap_mk hA, trivializationAt_adjointBundle_mk_snd hb, trivializationAt_mk hb,
     connectionCoord_invariantCoord hA hb hb']
 
 variable (IB) in
@@ -259,11 +271,11 @@ private theorem anchor_symmL_inl (b : B) (u : TangentSpace IB b) :
   have hbA : b ∈ eA.baseSet := mem_baseSet_trivializationAt _ _ b
   have h := trivializationAt_anchor_snd (IB := IB) (mem_baseSet_trivializationAt G P b)
     (mem_chart_source HB b) (eA.symmL ℝ b (eT.continuousLinearMapAt ℝ b u, 0))
-  rw [Trivialization.symmL_apply _ hbA] at h ⊢
-  rw [Trivialization.apply_mk_symm _ hbA,
-    ← Trivialization.continuousLinearMapAt_apply_of_mem (R := ℝ) _ hbT] at h
-  rw [← eT.symmL_continuousLinearMapAt (R := ℝ) hbT (anchor b _), h,
-    eT.symmL_continuousLinearMapAt hbT]
+  rw [Trivialization.symmL_apply _ hbA,
+    Trivialization.continuousLinearMapAt_apply_of_mem (R := ℝ) _ hbT] at h ⊢
+  rw [Trivialization.apply_mk_symm _ hbA] at h
+  -- Both sides have the same coordinates in the chart at `b`.
+  exact (eT.linearEquivAt ℝ b hbT).injective h
 
 variable (IB) in
 /-- The **horizontal splitting** `s : TB → TP ⧸ G` of a `𝔤`-valued one-form `A` on the total space
@@ -302,33 +314,38 @@ theorem connectionMap_horizontalSplitting (b : B) (u : TangentSpace IB b) :
   simp only [horizontalSplitting, ContinuousLinearMap.comp_apply, add_apply,
     ContinuousLinearMap.id_apply, map_add, connectionMap_adjointInclusion hA, add_neg_cancel]
 
+/-- With the sign convention for `j`, `-κ` is a left inverse of `j`, for a form reproducing the
+generators of fundamental vector fields. -/
+private theorem neg_connectionMap_comp_adjointInclusion (b : B) :
+    (-(connectionMap IB A b).toLinearMap) ∘ₗ (adjointInclusion b).toLinearMap = LinearMap.id :=
+  LinearMap.ext fun ξ ↦ by simp [connectionMap_adjointInclusion hA]
+
 /-- **The decomposition of the Atiyah bundle by a connection**: every vector `w` of `TP ⧸ G` is
 `s (anchor w) - j (κ w)`, for a form reproducing the generators of fundamental vector fields. -/
 theorem horizontalSplitting_anchor_sub_adjointInclusion_connectionMap (b : B)
     (w : AtiyahBundle IB IG G P b) :
     horizontalSplitting IB A b (anchor b w) - adjointInclusion b (connectionMap IB A b w) = w := by
-  -- `w - s (anchor w)` lies in the kernel of the anchor, so it is `j ξ`; applying `κ` gives `ξ`.
-  obtain ⟨ξ, hξ⟩ := ((exact_adjointInclusion_anchor b) (w - horizontalSplitting IB A b
-    (anchor b w))).1 (by rw [map_sub, anchor_horizontalSplitting, sub_self])
-  have h := congrArg (connectionMap IB A b) hξ
-  rw [connectionMap_adjointInclusion hA, map_sub, connectionMap_horizontalSplitting hA,
-    sub_zero] at h
-  rw [← h, map_neg, sub_neg_eq_add, hξ, add_sub_cancel]
+  have h := Function.Exact.apply_add_apply_eq_self (exact_adjointInclusion_anchor b)
+    (neg_connectionMap_comp_adjointInclusion hA b) (s := (horizontalSplitting IB A b).toLinearMap)
+    (LinearMap.ext (anchor_horizontalSplitting b))
+    (LinearMap.ext (by simp [connectionMap_horizontalSplitting hA])) w
+  rwa [LinearMap.neg_apply, ContinuousLinearMap.coe_coe, map_neg, neg_add_eq_sub] at h
 
 /-- **Characterization of the horizontal splitting**: it is the unique right inverse of the anchor
 with values in the kernel of the connection map. -/
 theorem eq_horizontalSplitting_iff (b : B) (τ : TangentSpace IB b →L[ℝ] AtiyahBundle IB IG G P b) :
     τ = horizontalSplitting IB A b ↔
       (anchor b).comp τ = ContinuousLinearMap.id ℝ _ ∧ (connectionMap IB A b).comp τ = 0 := by
-  refine ⟨?_, fun ⟨h₁, h₂⟩ ↦ ContinuousLinearMap.ext fun u ↦ ?_⟩
+  refine ⟨?_, fun ⟨h₁, h₂⟩ ↦ ContinuousLinearMap.coe_injective ?_⟩
   · rintro rfl
     exact ⟨ContinuousLinearMap.ext (anchor_horizontalSplitting b),
       ContinuousLinearMap.ext (connectionMap_horizontalSplitting hA b)⟩
-  · have h₁u : anchor b (τ u) = u := by simpa using DFunLike.congr_fun h₁ u
-    have h₂u : connectionMap IB A b (τ u) = 0 := by simpa using DFunLike.congr_fun h₂ u
-    have h := horizontalSplitting_anchor_sub_adjointInclusion_connectionMap hA b (τ u)
-    rw [h₁u, h₂u, map_zero, sub_zero] at h
-    exact h.symm
+  · exact Function.Exact.section_eq_of_comp_eq_zero (exact_adjointInclusion_anchor b)
+      (neg_connectionMap_comp_adjointInclusion hA b)
+      (congrArg ContinuousLinearMap.toLinearMap h₁)
+      (LinearMap.ext fun u ↦ by simpa using DFunLike.congr_fun h₂ u)
+      (LinearMap.ext (anchor_horizontalSplitting b))
+      (LinearMap.ext (by simp [connectionMap_horizontalSplitting hA]))
 
 /-- In the preferred charts at `a`, the horizontal splitting sends `u` to `(u, -κₐ (u, 0))`, where
 `κₐ` is the connection map in charts. -/
@@ -354,7 +371,7 @@ private theorem trivializationAt_horizontalSplitting_snd
     have hba : b ∈ (trivializationAt (AdjointModule IG G) (AdjointBundle IG G P) a).baseSet := by
       rwa [AssociatedBundle.baseSet_trivializationAt]
     rw [← trivializationAt_connectionMap_snd hA' hb hb', connectionMap_horizontalSplitting hA,
-      ← Trivialization.continuousLinearMapAt_apply_of_mem (R := ℝ) _ hba, map_zero]
+      (Trivialization.linear ℝ _ hba).map_zero]
   have hc : c = ((trivializationAt EB (TangentSpace IB) a ⟨b, u⟩).2, 0) + (0, c.2) := by
     rw [Prod.mk_add_mk, add_zero, zero_add, ← h₁]
   rw [hc, map_add, connectionCoord_zero_prod hA, add_eq_zero_iff_neg_eq] at h₂
