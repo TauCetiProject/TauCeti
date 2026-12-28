@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.Derivation.Basic
+public import TauCeti.Algebra.Lie.Derivation.BaseChange
 public import Mathlib.Algebra.Group.Commutator
 public import Mathlib.Algebra.Ring.Action.ConjAct
 import TauCeti.Algebra.Ring.Commutator
@@ -47,6 +47,8 @@ structure of `Der B`:
   automorphism `σ` is `1 + e • (σ ∘ D ∘ σ⁻¹)`.
 * `TauCeti.derivationLieAlgebra.commutatorElement_firstOrderAlgEquiv`: the commutator formula
   `⁅1 + e • D, 1 + f • E⁆ = 1 + (e * f) • ⁅D, E⁆`.
+* `TauCeti.derivationLieAlgebra.map_firstOrderAlgEquiv_apply`: for derivations of scalar
+  extensions, `1 + e • D` is natural in the coefficient algebra.
 
 ## Implementation notes
 
@@ -216,5 +218,43 @@ theorem commutatorElement_firstOrderAlgEquiv {f : K} (hf : f * f = 0)
   apply AlgEquiv.toLinearMap_injective
   rw [firstOrderAlgEquiv_toLinearMap, LieSubalgebra.coe_bracket, Ring.lie_def, smul_sub]
   exact h
+
+section BaseChange
+
+open scoped TensorProduct
+
+variable {k A S T : Type*} [CommRing k] [Ring A] [Algebra k A] [CommRing S] [Algebra k S]
+  [CommRing T] [Algebra k T]
+
+/-- The automorphism `1 + e • D` of a scalar extension `S ⊗[k] A`, on the tensors `1 ⊗ a`. -/
+theorem firstOrderAlgEquiv_baseChange_one_tmul (D : derivationLieAlgebra k A) (e : S)
+    (he : e * e = 0) (a : A) :
+    firstOrderAlgEquiv e he (baseChange S D) ((1 : S) ⊗ₜ[k] a) =
+      1 ⊗ₜ[k] a + e ⊗ₜ[k] (D : Module.End k A) a := by
+  rw [firstOrderAlgEquiv_apply, baseChange_tmul, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
+
+/-- The inverse `1 - e • D` on a scalar extension `S ⊗[k] A`, on the tensors `1 ⊗ a`. -/
+theorem firstOrderAlgEquiv_baseChange_symm_one_tmul (D : derivationLieAlgebra k A) (e : S)
+    (he : e * e = 0) (a : A) :
+    (firstOrderAlgEquiv e he (baseChange S D)).symm ((1 : S) ⊗ₜ[k] a) =
+      1 ⊗ₜ[k] a - e ⊗ₜ[k] (D : Module.End k A) a := by
+  rw [firstOrderAlgEquiv_symm_apply, baseChange_tmul, TensorProduct.smul_tmul', smul_eq_mul,
+    mul_one]
+
+/-- **First-order automorphisms are natural in the coefficients**: if `g ⊗ id` intertwines a
+derivation `P` of `S ⊗[k] A` with a derivation `Q` of `T ⊗[k] A`, it intertwines `1 + e • P` with
+`1 + g e • Q`. The scalar of `T` is given up to an equality. -/
+theorem map_firstOrderAlgEquiv_apply {g : S →ₐ[k] T} {P : derivationLieAlgebra S (S ⊗[k] A)}
+    {Q : derivationLieAlgebra T (T ⊗[k] A)}
+    (hPQ : ∀ x, Algebra.TensorProduct.map g (AlgHom.id k A) ((P : Module.End S (S ⊗[k] A)) x) =
+      (Q : Module.End T (T ⊗[k] A)) (Algebra.TensorProduct.map g (AlgHom.id k A) x))
+    {e : S} (he : e * e = 0) {e' : T} (he' : e' * e' = 0) (hg : g e = e') (x : S ⊗[k] A) :
+    Algebra.TensorProduct.map g (AlgHom.id k A) (firstOrderAlgEquiv e he P x) =
+      firstOrderAlgEquiv e' he' Q (Algebra.TensorProduct.map g (AlgHom.id k A) x) := by
+  rw [firstOrderAlgEquiv_apply, firstOrderAlgEquiv_apply, map_add, Algebra.smul_def, map_mul, hPQ,
+    Algebra.smul_def, ← hg]
+  simp [Algebra.TensorProduct.algebraMap_apply]
+
+end BaseChange
 
 end TauCeti.derivationLieAlgebra

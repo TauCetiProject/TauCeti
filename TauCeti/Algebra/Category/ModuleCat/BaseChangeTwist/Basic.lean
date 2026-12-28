@@ -13,7 +13,12 @@ public import TauCeti.CategoryTheory.Monoidal.Action.LinearFunctor
 # Equivariance of coefficient base change for twisting actions
 
 Fix a commutative ring `k`, a `k`-algebra `Λ` and a morphism `f : R ⟶ S` of commutative
-`k`-algebras, and let a monoid `H` act by ring automorphisms on `R ⊗[k] Λ` and on `S ⊗[k] Λ`,
+`k`-algebras. Let `σ` and `τ` be ring endomorphisms of `R ⊗[k] Λ` and `S ⊗[k] Λ` which fix the
+coefficients and are intertwined by `f ⊗ id`. Then base change along `f` commutes with restriction
+of scalars along `σ` and `τ`, by the identity on tensors
+(`CommAlgCat.moduleCatBaseChangeCompRestrictScalars`).
+
+Now let a monoid `H` act by ring automorphisms on `R ⊗[k] Λ` and on `S ⊗[k] Λ`,
 through `aR` and `aS`. Twisting a module by `h : H` restricts its scalars along the inverse
 automorphism (`MonoidHom.restrictScalarsMonoidalLeftAction`). Assume that
 
@@ -74,81 +79,122 @@ namespace CommAlgCat
 
 variable {k : Type w} [CommRing k] {Λ : Type v} [Ring Λ] [Algebra k Λ]
 
-variable {R S : CommAlgCat.{u} k} {H : Type*} [Monoid H]
+variable {R S : CommAlgCat.{u} k}
 
-section Twist
+section RestrictScalars
 
-variable {aR : H →* RingAut (R ⊗[k] Λ)} {aS : H →* RingAut (S ⊗[k] Λ)} {f : R ⟶ S}
-  (hR : ∀ h r, aR h (algebraMap R (R ⊗[k] Λ) r) = algebraMap R (R ⊗[k] Λ) r)
-  (hS : ∀ h s, aS h (algebraMap S (S ⊗[k] Λ) s) = algebraMap S (S ⊗[k] Λ) s)
-  (hf : ∀ h x, Algebra.TensorProduct.map f.hom (AlgHom.id k Λ) (aR h x) =
-    aS h (Algebra.TensorProduct.map f.hom (AlgHom.id k Λ) x))
+variable {f : R ⟶ S} {σ : R ⊗[k] Λ →+* R ⊗[k] Λ} {τ : S ⊗[k] Λ →+* S ⊗[k] Λ}
+  (hσ : ∀ r, σ (algebraMap R (R ⊗[k] Λ) r) = algebraMap R (R ⊗[k] Λ) r)
+  (hτ : ∀ s, τ (algebraMap S (S ⊗[k] Λ) s) = algebraMap S (S ⊗[k] Λ) s)
+  (hf : ∀ x, Algebra.TensorProduct.map f.hom (AlgHom.id k Λ) (σ x) =
+    τ (Algebra.TensorProduct.map f.hom (AlgHom.id k Λ) x))
 
-include hS hf in
-private lemma symm_tmul (h : H) (s : S) (l : Λ) :
-    (aS h).symm (s ⊗ₜ[k] l) = algebraMap S (S ⊗[k] Λ) s *
-      Algebra.TensorProduct.map f.hom (AlgHom.id k Λ) ((aR h).symm (1 ⊗ₜ[k] l)) := by
-  have hs : (aS h).symm (algebraMap S (S ⊗[k] Λ) s) = algebraMap S (S ⊗[k] Λ) s :=
-    (RingEquiv.symm_apply_eq _).2 (hS h s).symm
-  have hl : (aS h).symm (Algebra.TensorProduct.map f.hom (AlgHom.id k Λ) (1 ⊗ₜ[k] l)) =
-      Algebra.TensorProduct.map f.hom (AlgHom.id k Λ) ((aR h).symm (1 ⊗ₜ[k] l)) := by
-    rw [RingEquiv.symm_apply_eq, ← hf, RingEquiv.apply_symm_apply]
-  rw [← hs, ← hl, ← map_mul]
+include hτ hf in
+private lemma map_tmul_of_semiconj (s : S) (l : Λ) :
+    τ (s ⊗ₜ[k] l) = algebraMap S (S ⊗[k] Λ) s *
+      Algebra.TensorProduct.map f.hom (AlgHom.id k Λ) (σ (1 ⊗ₜ[k] l)) := by
+  rw [hf, ← hτ s, ← map_mul]
   simp
 
-/-- The identity of `S ⊗[R] M`, from the base change of `M` to the base change of its twist. -/
-private noncomputable def twistAddEquiv (c : Discrete H) (M : ModuleCat.{u} (R ⊗[k] Λ)) :
-    letI := aR.restrictScalarsMonoidalLeftAction.{u}
-    (moduleCatBaseChange Λ f).obj M ≃+ (moduleCatBaseChange Λ f).obj (c ⊙ₗ M) :=
-  letI := f.hom.toRingHom.toAlgebra
-  ((aR.twistLinearEquiv R hR c M).lTensor S).toAddEquiv
+/-- The identity of `M`, as an `R`-linear map to its restriction of scalars along `σ`. -/
+private def restrictScalarsLinearEquiv (M : ModuleCat.{u} (R ⊗[k] Λ)) :
+    M ≃ₗ[R] (ModuleCat.restrictScalars σ).obj M :=
+  { AddEquiv.refl M with
+    -- `r` acts on the restriction as `σ (algebraMap r) = algebraMap r` acts on `M`.
+    map_smul' r m := congrArg (· • m) (hσ r).symm }
 
-private lemma twistAddEquiv_tmul (c : Discrete H) (M : ModuleCat.{u} (R ⊗[k] Λ)) (s : S) (m : M) :
-    twistAddEquiv (f := f) hR c M (moduleCatBaseChangeTmul Λ f s m) =
-      moduleCatBaseChangeTmul Λ f s (aR.twistElem c m) :=
+/-- The identity of `S ⊗[R] M`, from the base change of `M` to that of its restriction. -/
+private noncomputable def baseChangeRestrictAddEquiv (M : ModuleCat.{u} (R ⊗[k] Λ)) :
+    (moduleCatBaseChange Λ f).obj M ≃+
+      (moduleCatBaseChange Λ f).obj ((ModuleCat.restrictScalars σ).obj M) :=
   letI := f.hom.toRingHom.toAlgebra
-  -- Both sides are the raw tensor `s ⊗ m`, since `twistLinearEquiv` is the identity.
-  (congrArg _ (moduleCatBaseChangeTmul_def Λ f s m)).trans <|
-    (congrArg (s ⊗ₜ[R] ·) (aR.twistLinearEquiv_apply R hR c m)).trans
-      (moduleCatBaseChangeTmul_def Λ f s (aR.twistElem c m)).symm
+  ((restrictScalarsLinearEquiv hσ M).lTensor S).toAddEquiv
 
-include hS hf in
-private lemma twistAddEquiv_smul (c : Discrete H) (M : ModuleCat.{u} (R ⊗[k] Λ)) (t : S ⊗[k] Λ)
+private lemma baseChangeRestrictAddEquiv_tmul (M : ModuleCat.{u} (R ⊗[k] Λ)) (s : S) (m : M) :
+    baseChangeRestrictAddEquiv (f := f) hσ M (moduleCatBaseChangeTmul Λ f s m) =
+      moduleCatBaseChangeTmul Λ f s (N := (ModuleCat.restrictScalars σ).obj M) m :=
+  letI := f.hom.toRingHom.toAlgebra
+  -- Both sides are the raw tensor `s ⊗ m`, since `restrictScalarsLinearEquiv` is the identity.
+  (congrArg _ (moduleCatBaseChangeTmul_def Λ f s m)).trans
+    (moduleCatBaseChangeTmul_def Λ f s (N := (ModuleCat.restrictScalars σ).obj M) m).symm
+
+include hτ hf in
+private lemma baseChangeRestrictAddEquiv_smul (M : ModuleCat.{u} (R ⊗[k] Λ)) (t : S ⊗[k] Λ)
     (x : (moduleCatBaseChange Λ f).obj M) :
-    twistAddEquiv hR c M ((aS c.as).symm t • x) = t • twistAddEquiv hR c M x := by
+    baseChangeRestrictAddEquiv hσ M (τ t • x) = t • baseChangeRestrictAddEquiv hσ M x := by
   induction t using TensorProduct.inductionOn with
   | tmul s l =>
     induction x using moduleCatBaseChange_obj_inductionOn with
     | tmul s' m =>
-      rw [symm_tmul hS hf, mul_smul, tensorProductMap_smul_moduleCatBaseChangeTmul,
-        algebraMap_smul_moduleCatBaseChangeTmul, twistAddEquiv_tmul, twistAddEquiv_tmul,
-        tmul_smul_moduleCatBaseChangeTmul, MonoidHom.smul_twistElem]
+      rw [map_tmul_of_semiconj hτ hf, mul_smul, tensorProductMap_smul_moduleCatBaseChangeTmul,
+        algebraMap_smul_moduleCatBaseChangeTmul, baseChangeRestrictAddEquiv_tmul,
+        baseChangeRestrictAddEquiv_tmul]
+      -- `1 ⊗ l` acts on the restriction as its image under `σ` acts on `M`, by
+      -- `ModuleCat.restrictScalars.smul_def`.
+      exact (tmul_smul_moduleCatBaseChangeTmul Λ f (N := (ModuleCat.restrictScalars σ).obj M)
+        s s' l m).symm
     | add x y hx hy => rw [smul_add, map_add, map_add, smul_add, hx, hy]
   | add t t' ht ht' => rw [map_add, add_smul, map_add, ht, ht', add_smul]
 
-include hS hf in
-/-- The identity of `S ⊗[R] M` intertwines the twist of the base change by `c` with the base
-change of the twist by `c`. -/
-private noncomputable def baseChangeTwistEquiv (c : Discrete H) (M : ModuleCat.{u} (R ⊗[k] Λ)) :
-    letI := aR.restrictScalarsMonoidalLeftAction.{u}
-    letI := aS.restrictScalarsMonoidalLeftAction.{u}
-    ↑(c ⊙ₗ (moduleCatBaseChange Λ f).obj M : ModuleCat.{u} (S ⊗[k] Λ)) ≃ₗ[S ⊗[k] Λ]
-      (moduleCatBaseChange Λ f).obj (c ⊙ₗ M) :=
-  { twistAddEquiv hR c M with
-    -- `t` acts on the twist of the base change as `(aS c)⁻¹ t` acts on the base change.
-    map_smul' t x := twistAddEquiv_smul hR hS hf c M t x }
+/-- The component at `M` of `CommAlgCat.moduleCatBaseChangeCompRestrictScalars`. -/
+private noncomputable def baseChangeRestrictIso (M : ModuleCat.{u} (R ⊗[k] Λ)) :
+    (ModuleCat.restrictScalars τ).obj ((moduleCatBaseChange Λ f).obj M) ≅
+      (moduleCatBaseChange Λ f).obj ((ModuleCat.restrictScalars σ).obj M) :=
+  τ.restrictScalarsIsoOfAddEquiv (baseChangeRestrictAddEquiv hσ M)
+    (baseChangeRestrictAddEquiv_smul hσ hτ hf M)
 
-private lemma baseChangeTwistEquiv_twistElem (c : Discrete H) (M : ModuleCat.{u} (R ⊗[k] Λ))
-    (s : S) (m : M) :
-    baseChangeTwistEquiv hR hS hf c M (aS.twistElem c (moduleCatBaseChangeTmul Λ f s m)) =
-      moduleCatBaseChangeTmul Λ f s (aR.twistElem c m) :=
-  twistAddEquiv_tmul hR c M s m
+private lemma baseChangeRestrictIso_hom_tmul (M : ModuleCat.{u} (R ⊗[k] Λ)) (s : S) (m : M) :
+    (baseChangeRestrictIso hσ hτ hf M).hom.hom (moduleCatBaseChangeTmul Λ f s m) =
+      moduleCatBaseChangeTmul Λ f s (N := (ModuleCat.restrictScalars σ).obj M) m :=
+  (τ.restrictScalarsIsoOfAddEquiv_hom_apply _ _ _).trans (baseChangeRestrictAddEquiv_tmul hσ M s m)
 
-private lemma baseChangeTwistEquiv_symm_tmul (c : Discrete H) (M : ModuleCat.{u} (R ⊗[k] Λ))
+/-- **Base change commutes with restriction of scalars** along endomorphisms `σ` of `R ⊗[k] Λ` and
+`τ` of `S ⊗[k] Λ` which fix the coefficients and are intertwined by `f ⊗ id`. The comparison is the
+identity on tensors. -/
+noncomputable def moduleCatBaseChangeCompRestrictScalars :
+    moduleCatBaseChange Λ f ⋙ ModuleCat.restrictScalars.{u} τ ≅
+      ModuleCat.restrictScalars.{u} σ ⋙ moduleCatBaseChange Λ f :=
+  NatIso.ofComponents (baseChangeRestrictIso hσ hτ hf) fun {M N} φ => by
+    ext x
+    induction x using moduleCatBaseChange_obj_inductionOn with
+    | tmul s m =>
+      -- Both composites send `s ⊗ m` to `s ⊗ φ m`; restriction of scalars does not change maps.
+      exact ((congrArg (baseChangeRestrictIso hσ hτ hf N).hom.hom
+          (moduleCatBaseChange_map_hom_tmul Λ f φ s m)).trans
+        (baseChangeRestrictIso_hom_tmul hσ hτ hf N s (φ.hom m))).trans
+        ((congrArg ((moduleCatBaseChange Λ f).map ((ModuleCat.restrictScalars σ).map φ)).hom
+          (baseChangeRestrictIso_hom_tmul hσ hτ hf M s m)).trans
+        (moduleCatBaseChange_map_hom_tmul Λ f ((ModuleCat.restrictScalars σ).map φ) s m)).symm
+    | add x y hx hy =>
+      exact (map_add _ _ _).trans ((congrArg₂ _ hx hy).trans (map_add _ _ _).symm)
+
+/-- The comparison sends `s ⊗ m` to `s ⊗ m`. -/
+lemma moduleCatBaseChangeCompRestrictScalars_hom_app_hom_tmul (M : ModuleCat.{u} (R ⊗[k] Λ))
     (s : S) (m : M) :
-    (baseChangeTwistEquiv hR hS hf c M).symm (moduleCatBaseChangeTmul Λ f s (aR.twistElem c m)) =
-      aS.twistElem c (moduleCatBaseChangeTmul Λ f s m) :=
-  (LinearEquiv.symm_apply_eq _).2 (baseChangeTwistEquiv_twistElem hR hS hf c M s m).symm
+    ((moduleCatBaseChangeCompRestrictScalars hσ hτ hf).hom.app M).hom
+        (moduleCatBaseChangeTmul Λ f s m) =
+      moduleCatBaseChangeTmul Λ f s (N := (ModuleCat.restrictScalars σ).obj M) m :=
+  baseChangeRestrictIso_hom_tmul hσ hτ hf M s m
+
+/-- The inverse comparison sends `s ⊗ m` to `s ⊗ m`. -/
+lemma moduleCatBaseChangeCompRestrictScalars_inv_app_hom_tmul (M : ModuleCat.{u} (R ⊗[k] Λ))
+    (s : S) (m : M) :
+    ((moduleCatBaseChangeCompRestrictScalars hσ hτ hf).inv.app M).hom
+        (moduleCatBaseChangeTmul Λ f s (N := (ModuleCat.restrictScalars σ).obj M) m) =
+      moduleCatBaseChangeTmul Λ f s m :=
+  (congrArg _ (baseChangeRestrictIso_hom_tmul hσ hτ hf M s m).symm).trans
+    ((baseChangeRestrictIso hσ hτ hf M).hom_inv_id_apply _)
+
+end RestrictScalars
+
+section Twist
+
+variable {H : Type*} [Monoid H]
+  {aR : H →* RingAut (R ⊗[k] Λ)} {aS : H →* RingAut (S ⊗[k] Λ)} {f : R ⟶ S}
+  (hR : ∀ h r, aR h (algebraMap R (R ⊗[k] Λ) r) = algebraMap R (R ⊗[k] Λ) r)
+  (hS : ∀ h s, aS h (algebraMap S (S ⊗[k] Λ) s) = algebraMap S (S ⊗[k] Λ) s)
+  (hf : ∀ h x, Algebra.TensorProduct.map f.hom (AlgHom.id k Λ) (aR h x) =
+    aS h (Algebra.TensorProduct.map f.hom (AlgHom.id k Λ) x))
 
 /-- A morphism out of the twist of a base change is determined by its values on the twisted
 tensors `s ⊗ m`. -/
@@ -165,27 +211,32 @@ lemma twist_moduleCatBaseChange_hom_ext (c : Discrete H) {M : ModuleCat.{u} (R �
   | tmul s m => exact h s m
   | add x y hx hy => rw [MonoidHom.twistElem_add, map_add, map_add, hx, hy]
 
-include hS hf in
-/-- The comparison `c ⊙ₗ B M ≅ B (c ⊙ₗ M)` of `baseChangeTwistEquiv` in `ModuleCat`. -/
+include hR hS hf in
+/-- The comparison `c ⊙ₗ B M ≅ B (c ⊙ₗ M)`: twisting by `c` restricts scalars along the inverse
+automorphism, so this is `CommAlgCat.moduleCatBaseChangeCompRestrictScalars`. -/
 private noncomputable def baseChangeTwistIso (c : Discrete H) (M : ModuleCat.{u} (R ⊗[k] Λ)) :
     letI := aR.restrictScalarsMonoidalLeftAction.{u}
     letI := aS.restrictScalarsMonoidalLeftAction.{u}
     c ⊙ₗ (moduleCatBaseChange Λ f).obj M ≅ (moduleCatBaseChange Λ f).obj (c ⊙ₗ M) :=
-  (baseChangeTwistEquiv hR hS hf c M).toModuleIso
+  (moduleCatBaseChangeCompRestrictScalars (f := f)
+    (σ := ((aR c.as).symm : R ⊗[k] Λ →+* R ⊗[k] Λ)) (τ := ((aS c.as).symm : S ⊗[k] Λ →+* S ⊗[k] Λ))
+    (fun r => (RingEquiv.symm_apply_eq _).2 (hR c.as r).symm)
+    (fun s => (RingEquiv.symm_apply_eq _).2 (hS c.as s).symm)
+    (Function.Semiconj.inverses_right (hf c.as) (aR c.as).right_inv (aS c.as).left_inv)).app M
 
 private lemma baseChangeTwistIso_hom_twistElem (c : Discrete H) (M : ModuleCat.{u} (R ⊗[k] Λ))
     (s : S) (m : M) :
     (baseChangeTwistIso hR hS hf c M).hom.hom
         (aS.twistElem c (moduleCatBaseChangeTmul Λ f s m)) =
       moduleCatBaseChangeTmul Λ f s (aR.twistElem c m) :=
-  baseChangeTwistEquiv_twistElem hR hS hf c M s m
+  moduleCatBaseChangeCompRestrictScalars_hom_app_hom_tmul _ _ _ M s m
 
 private lemma baseChangeTwistIso_inv_tmul (c : Discrete H) (M : ModuleCat.{u} (R ⊗[k] Λ))
     (s : S) (m : M) :
     (baseChangeTwistIso hR hS hf c M).inv.hom
         (moduleCatBaseChangeTmul Λ f s (aR.twistElem c m)) =
       aS.twistElem c (moduleCatBaseChangeTmul Λ f s m) :=
-  baseChangeTwistEquiv_symm_tmul hR hS hf c M s m
+  moduleCatBaseChangeCompRestrictScalars_inv_app_hom_tmul _ _ _ M s m
 
 include hS hf in
 /-- Base change along `f` is equivariant for the twisting actions. -/
@@ -260,7 +311,7 @@ end Twist
 
 section Comparison
 
-variable {aR : H →* RingAut (R ⊗[k] Λ)}
+variable {H : Type*} [Monoid H] {aR : H →* RingAut (R ⊗[k] Λ)}
   (hR : ∀ h r, aR h (algebraMap R (R ⊗[k] Λ) r) = algebraMap R (R ⊗[k] Λ) r)
 
 /-- The identity of `R` intertwines an action on `R ⊗[k] Λ` with itself. -/
