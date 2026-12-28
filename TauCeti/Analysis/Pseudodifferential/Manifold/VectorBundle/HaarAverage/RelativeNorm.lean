@@ -11,7 +11,7 @@ import Mathlib.Analysis.Normed.Module.DoubleDual
 /-!
 # Averaging keeps closeness to an invariant family
 
-Let a group `G`, compact and a manifold, act on a compact manifold `M` through diffeomorphisms
+Let a group `G`, compact and a manifold, act on a manifold `M` through diffeomorphisms
 `α g`, and through fibre maps `κF g x : F_{(α g)⁻¹ x} → F_x` and `κE g x : E_x → E_{(α g)⁻¹ x}` on
 smooth complex vector bundles `E`, `F` over `M`, as in
 `TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.HaarAverage.PrincipalSymbol`. Let the
@@ -53,7 +53,7 @@ open scoped ContDiff Manifold
 namespace TauCeti
 
 variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
-  [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space M] [CompactSpace M] [NeZero n]
+  [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space M] [NeZero n]
   {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
   {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W] [FiniteDimensional ℂ W]
   {m : ℝ}
