@@ -76,6 +76,21 @@ theorem distPow_two {X : Type*} [PseudoMetricSpace X] (a b : X) :
     distPow X 2 a b = dist a b ^ 2 := by
   rw [distPow_apply, Real.rpow_two]
 
+/-- The kernel `d ^ p` is nonnegative. -/
+theorem distPow_nonneg {X : Type*} [PseudoMetricSpace X] (p : ℝ) (a b : X) :
+    0 ≤ distPow X p a b :=
+  Real.rpow_nonneg dist_nonneg p
+
+/-- The kernel `d ^ p` is symmetric. -/
+theorem distPow_comm {X : Type*} [PseudoMetricSpace X] (p : ℝ) (a b : X) :
+    distPow X p a b = distPow X p b a := by
+  rw [distPow_apply, distPow_apply, dist_comm]
+
+/-- For a nonzero exponent `p`, the kernel `d ^ p` vanishes on the diagonal. -/
+theorem distPow_self {X : Type*} [PseudoMetricSpace X] {p : ℝ} (hp : p ≠ 0) (a : X) :
+    distPow X p a a = 0 := by
+  rw [distPow_apply, dist_self, Real.zero_rpow hp]
+
 variable {V X Y : Type*} [Fintype V]
 
 /-- The pairwise energy `Σ_{x,y} π x π y K (f x) (g y)` of two maps `f, g : V → X`, for weights `π`

@@ -50,12 +50,12 @@ open TauCeti
 
 variable {V H ι : Type*} [Fintype V] [Fintype ι] [NormedAddCommGroup H] [InnerProductSpace ℝ H]
 
-/-- The energy of a map into a finite-dimensional real inner product space, for the squared
-distance, is the sum of the energies of its coordinates in an orthonormal basis. -/
+/-- The energy of two maps into a finite-dimensional real inner product space, for the squared
+distance, is the sum of the energies of their coordinates in an orthonormal basis. -/
 theorem kernelEnergy_distPow_two_eq_sum_inner (Q : Matrix V V ℝ) (π : V → ℝ)
-    (b : OrthonormalBasis ι ℝ H) (f : V → H) :
-    Q.kernelEnergy π (distPow H 2) f f =
-      ∑ i, Q.kernelEnergy π (distPow ℝ 2) (fun x => ⟪b i, f x⟫_ℝ) (fun x => ⟪b i, f x⟫_ℝ) := by
+    (b : OrthonormalBasis ι ℝ H) (f g : V → H) :
+    Q.kernelEnergy π (distPow H 2) f g =
+      ∑ i, Q.kernelEnergy π (distPow ℝ 2) (fun x => ⟪b i, f x⟫_ℝ) (fun x => ⟪b i, g x⟫_ℝ) := by
   simp only [kernelEnergy_def, distPow_two]
   symm
   rw [Finset.sum_comm]
@@ -64,15 +64,15 @@ theorem kernelEnergy_distPow_two_eq_sum_inner (Q : Matrix V V ℝ) (π : V → �
   refine Finset.sum_congr rfl fun y _ => ?_
   simp only [← Finset.mul_sum, dist_eq_norm, ← inner_sub_right, b.sum_sq_norm_inner_right]
 
-/-- The pairwise energy of a map into a finite-dimensional real inner product space, for the
-squared distance, is the sum of the pairwise energies of its coordinates in an orthonormal
+/-- The pairwise energy of two maps into a finite-dimensional real inner product space, for the
+squared distance, is the sum of the pairwise energies of their coordinates in an orthonormal
 basis. -/
 theorem _root_.TauCeti.pairEnergy_distPow_two_eq_sum_inner (π : V → ℝ) (b : OrthonormalBasis ι ℝ H)
-    (f : V → H) :
-    pairEnergy π (distPow H 2) f f =
-      ∑ i, pairEnergy π (distPow ℝ 2) (fun x => ⟪b i, f x⟫_ℝ) (fun x => ⟪b i, f x⟫_ℝ) := by
+    (f g : V → H) :
+    pairEnergy π (distPow H 2) f g =
+      ∑ i, pairEnergy π (distPow ℝ 2) (fun x => ⟪b i, f x⟫_ℝ) (fun x => ⟪b i, g x⟫_ℝ) := by
   simpa only [kernelEnergy_replicateRow] using
-    kernelEnergy_distPow_two_eq_sum_inner (replicateRow V π) π b f
+    kernelEnergy_distPow_two_eq_sum_inner (replicateRow V π) π b f g
 
 /-- **Hilbert space targets.** For the exponent `2`, the Poincaré constant for maps into a real
 inner product space `H ≠ 0` equals the constant for real functions. This holds for every real
