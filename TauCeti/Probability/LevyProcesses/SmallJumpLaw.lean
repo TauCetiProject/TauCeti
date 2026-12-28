@@ -34,6 +34,8 @@ jumps to the law of the process.
 
 All are stated for a Poisson random measure of intensity `Leb ⊗ ν`, with `ν` as above.
 
+* `TauCeti.Probability.IsPoissonRandomMeasure.ae_compensatedSmallJumps_eq_zero`: if `ν` gives no
+  mass to the marks `r ≠ 0` with `|r| ≤ 1`, then almost surely `M_t = 0` for all `t`.
 * `TauCeti.Probability.IsPoissonRandomMeasure.ae_tendsto_compensatedShellSum`: at every time `t`,
   `M^n_t → M_t` almost surely.
 * `TauCeti.Probability.IsPoissonRandomMeasure.tendsto_eLpNorm_compensatedShellSum_sub`:
@@ -70,6 +72,22 @@ private theorem measurableSet_abs_le_one : MeasurableSet {r : ℝ | |r| ≤ 1} :
   measurableSet_le measurable_norm measurable_const
 
 variable [SFinite ν]
+
+/-- **No small marks.** If `ν` gives no mass to the marks `r ≠ 0` with `|r| ≤ 1`, then almost surely
+the compensated sum of the small marks vanishes at all times. The mass of `ν` at `0` may be
+infinite. -/
+theorem IsPoissonRandomMeasure.ae_compensatedSmallJumps_eq_zero
+    (hN : IsPoissonRandomMeasure P N (nnvolume.prod ν)) (hν : ∀ᵐ r ∂ν, |r| ≤ 1 → r = 0) :
+    ∀ᵐ ω ∂P, ∀ t, compensatedSmallJumps N ν t ω = 0 := by
+  have hshell (n : ℕ) : ν (smallJumpShell n) = 0 := by
+    refine measure_mono_null (fun r hr ↦ mem_ofPred.2 fun h ↦ ?_) (ae_iff.1 hν)
+    obtain ⟨hr1, hr2⟩ := mem_smallJumpShell.1 hr
+    exact abs_pos.1 ((by positivity : (0 : ℝ) < ((n : ℝ) + 1)⁻¹).trans hr1) (h hr2)
+  filter_upwards [ae_all_iff.2 fun n ↦ hN.ae_eq_zero (A := univ ×ˢ smallJumpShell n)
+    (by simp [Measure.prod_prod, hshell n])] with ω hω t
+  refine compensatedSmallJumps_eq_of_tendsto (tendsto_const_nhds.congr fun n ↦ ?_)
+  rw [compensatedShellSum_def, setIntegral_measure_zero _ (hshell n), setIntegral_measure_zero _
+    (measure_mono_null (prod_mono_left (subset_univ _)) (hω n)), mul_zero, sub_zero]
 
 /-- The product of the marks of size at most `1` in the windows `(0, s]` and `(0, t]` integrates to
 `min s t ∫_{|r| ≤ 1} r² dν`. -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
+import TauCeti.MeasureTheory.Integral.Bochner.SMulMeasure
 
 /-!
 # Integrals against Dirac measures
@@ -75,20 +76,18 @@ variable [MeasurableSingletonClass α] {E : Type*} [NormedAddCommGroup E] [Norme
 /-- Additional mass `c ≤ ∞` at a point `a` does not change the integral of a function vanishing at
 `a`: `∫ f d(μ + c δₐ) = ∫ f dμ`. The function need not be integrable. -/
 theorem integral_add_smul_dirac_of_eq_zero (c : ℝ≥0∞) (hf : f a = 0) :
-    ∫ x, f x ∂(μ + c • Measure.dirac a) = ∫ x, f x ∂μ := by
-  classical
-  have h (ν : Measure α) : ∫ x in {a}ᶜ, f x ∂ν = ∫ x, f x ∂ν :=
-    setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ by rwa [not_not.1 hx]
-  rw [← h, ← h μ, Measure.restrict_add, Measure.restrict_smul, restrict_dirac,
-    ite_eq_right (by simp), smul_zero, add_zero]
+    ∫ x, f x ∂(μ + c • Measure.dirac a) = ∫ x, f x ∂μ :=
+  integral_add_measure_of_ae_eq_zero
+    (Measure.ae_smul_measure (by simpa [Filter.EventuallyEq, ae_dirac_eq] using hf) c)
 
 /-- Additional mass `c ≤ ∞` at a point `a` does not change the integral over a set `s` of a function
 vanishing at `a`: `∫_s f d(μ + c δₐ) = ∫_s f dμ`. Neither integrability of the function nor
 measurability of the set is needed. -/
 theorem setIntegral_add_smul_dirac_of_eq_zero (c : ℝ≥0∞) (hf : f a = 0) :
     ∫ x in s, f x ∂(μ + c • Measure.dirac a) = ∫ x in s, f x ∂μ := by
-  rw [Measure.restrict_add, Measure.restrict_smul, restrict_dirac_eq_smul, smul_smul,
-    integral_add_smul_dirac_of_eq_zero _ hf]
+  rw [Measure.restrict_add]
+  exact integral_add_measure_of_ae_eq_zero (ae_restrict_of_ae
+    (Measure.ae_smul_measure (by simpa [Filter.EventuallyEq, ae_dirac_eq] using hf) c))
 
 variable [CompleteSpace E]
 
