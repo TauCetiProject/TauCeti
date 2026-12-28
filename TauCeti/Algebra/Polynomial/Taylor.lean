@@ -411,11 +411,9 @@ theorem smul_aeval_eq_aeval_taylor {G B A : Type*} [Monoid G] [CommSemiring B]
     [MulSemiringAction G B] [Semiring A] [Algebra B A] [MulSemiringAction G A]
     [SMulDistribClass G B A] {ℓ : A} {g : G} {r : B}
     (h : g • ℓ = ℓ + algebraMap B A r) (f : B[X]) : g • aeval ℓ f = aeval ℓ (taylor r (g • f)) := by
-  induction f using Polynomial.induction_on' with
-  | add f₁ f₂ h₁ h₂ => simp only [map_add, smul_add, h₁, h₂]
-  | monomial n b =>
-    simp [smul_monomial, taylor_monomial, aeval_monomial, smul_mul', smul_pow', h,
-      algebraMap.smul']
+  rw [taylor_apply, aeval_comp, map_add, aeval_X, aeval_C, ← h, smul_eq_map]
+  exact map_aeval_eq_aeval_map (φ := MulSemiringAction.toRingHom G B g)
+    (ψ := MulSemiringAction.toRingHom G A g) (RingHom.ext fun b ↦ algebraMap.smul' g b A) f ℓ
 
 variable {R : Type*} [CommRing R]
 

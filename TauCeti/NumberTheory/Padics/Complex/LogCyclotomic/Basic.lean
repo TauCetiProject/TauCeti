@@ -8,22 +8,33 @@ module
 public import TauCeti.NumberTheory.Padics.Complex.TateTwist
 public import TauCeti.NumberTheory.Padics.UnitsDecomposition.UnitLog
 
+import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.NumberTheory.Padics.Exp.Disc
 import TauCeti.NumberTheory.Padics.UnitsDecomposition.Logarithm
 
 /-!
-# The logarithm of the cyclotomic character is not a coboundary in `ℂ_p`
+# The logarithm of the cyclotomic character
 
-Let `χ : Gal(PadicAlgCl p / ℚ_p) → ℤ_pˣ` be the cyclotomic character. Its `p`-adic logarithm
-`log χ` is an additive character with values in `ℚ_p`, and it is not a coboundary in `ℂ_p`, even
-near `1`. If `σ(c) - c = log χ(σ)` for `σ` near `1`, then for large `n` the exponential of `p ^ n c`
-converges to a nonzero element of `ℂ_p` that `σ` multiplies by `χ(σ) ^ (p ^ n)`, against Tate's
-theorem on the twist `ℂ_p(-p ^ n)`.
+Let `K` be a field between `ℚ_p` and `PadicAlgCl p`, let `G_K = Gal(PadicAlgCl p / K)` and let
+`χ : G_K → ℤ_pˣ` be the cyclotomic character. Composing with the `p`-adic logarithm of units gives
+the continuous additive character `log χ : G_K → ℚ_p`.
+
+For `K = ℚ_p` it is not a coboundary in `ℂ_p`, even near `1`; hence `log χ` is not trivial on `G_K`
+for any `K` finite over `ℚ_p`. If `σ(c) - c = log χ(σ)` for `σ` near `1`, then for large `n` the
+exponential of `p ^ n c` converges to a nonzero element of `ℂ_p` that `σ` multiplies by
+`χ(σ) ^ (p ^ n)`, against Tate's theorem on the twist `ℂ_p(-p ^ n)`.
+
+## Main definitions
+
+* `TauCeti.padicAlgClLogCyclotomicCharacter p K`: the continuous additive character
+  `log χ : G_K → ℚ_p`.
 
 ## Main results
 
 * `PadicComplex.not_eventually_smul_sub_eq_padicUnitLog`: `log χ` is not a coboundary in `ℂ_p`, even
   near `1`.
+* `TauCeti.padicAlgClLogCyclotomicCharacter_ne_one`: `log χ` is not trivial on `G_K` for `K`
+  finite over `ℚ_p`.
 
 ## References
 
@@ -47,10 +58,8 @@ private theorem smul_exp_nsmul_eq {p : ℕ} [Fact p.Prime]
   set l := NormedSpace.log x
   have hl : ‖l‖ < amiceRadius p 0 := by rwa [norm_log_of_norm_sub_one_lt hx]
   have hl' : ‖algebraMap ℚ_[p] ℂ_[p] l‖ < amiceRadius p 0 := by rwa [norm_algebraMap']
-  have hnl : ‖n • algebraMap ℚ_[p] ℂ_[p] l‖ < amiceRadius p 0 := by
-    rw [nsmul_eq_mul, norm_mul]
-    exact (mul_le_of_le_one_left (norm_nonneg _)
-      (IsUltrametricDist.norm_natCast_le_one ℂ_[p] _)).trans_lt hl'
+  have hnl : ‖n • algebraMap ℚ_[p] ℂ_[p] l‖ < amiceRadius p 0 :=
+    (IsUltrametricDist.norm_nsmul_le _ n).trans_lt hl'
   have hσc : σ • (n • c) = n • algebraMap ℚ_[p] ℂ_[p] l + n • c := by
     rw [smul_comm σ n c, hσ, smul_add, add_comm]
   have hexp : NormedSpace.exp (n • algebraMap ℚ_[p] ℂ_[p] l) = algebraMap ℚ_[p] ℂ_[p] x ^ n := by
@@ -100,3 +109,35 @@ theorem PadicComplex.not_eventually_smul_sub_eq_padicUnitLog {p : ℕ} [Fact p.P
   rw [PadicComplex.twist_zero, one_mul, smul_exp_nsmul_eq hx hσ hn, PadicComplex.twist_def,
     zpow_natCast]
   simp [x]
+
+namespace TauCeti
+
+variable (p : ℕ) [Fact p.Prime] (K : IntermediateField ℚ_[p] (PadicAlgCl p))
+
+/-- **The character `log χ`** of `G_K = Gal(PadicAlgCl p / K)`: the `p`-adic logarithm of the
+cyclotomic character, as a continuous homomorphism to `Multiplicative ℚ_p`. -/
+noncomputable def padicAlgClLogCyclotomicCharacter :
+    (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) →ₜ* Multiplicative ℚ_[p] :=
+  (padicUnitLogHom p).comp (padicAlgClContinuousCyclotomicCharacter p K)
+
+/-- `log χ(σ)` is the unit logarithm of `χ(σ)`. -/
+@[simp]
+theorem padicAlgClLogCyclotomicCharacter_apply (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) :
+    (padicAlgClLogCyclotomicCharacter p K σ).toAdd =
+      padicUnitLog p (cyclotomicCharacter (PadicAlgCl p) p σ.toRingEquiv) := by
+  simp [padicAlgClLogCyclotomicCharacter]
+
+/-- **`log χ` is not trivial on `G_K`** for `K` finite over `ℚ_p`. -/
+theorem padicAlgClLogCyclotomicCharacter_ne_one [FiniteDimensional ℚ_[p] K] :
+    padicAlgClLogCyclotomicCharacter p K ≠ 1 := by
+  -- Otherwise `0 ∈ ℂ_p` would exhibit `log χ` as a coboundary on an open subgroup.
+  intro h
+  refine PadicComplex.not_eventually_smul_sub_eq_padicUnitLog (0 : ℂ_[p]) <| eventually_of_mem
+    (AlgEquiv.range_restrictScalarsHom_mem_nhds_one ℚ_[p] K (PadicAlgCl p)) ?_
+  rintro _ ⟨σ, rfl⟩
+  have hσ : padicUnitLog p (cyclotomicCharacter (PadicAlgCl p) p σ.toRingEquiv) = 0 := by
+    simpa [h] using (padicAlgClLogCyclotomicCharacter_apply p K σ).symm
+  rw [AlgEquiv.restrictScalarsHom_apply, AlgEquiv.toRingEquiv_restrictScalars, hσ]
+  simp
+
+end TauCeti

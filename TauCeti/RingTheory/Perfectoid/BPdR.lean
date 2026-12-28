@@ -278,10 +278,9 @@ theorem monodromy_algebraMap {R : Type*} [CommSemiring R] [Algebra R BdR] (r : R
 
 /-- `ν` is the only `B_dR`-linear derivation of `B_pdR` with `ν(log t) = -1`. -/
 theorem eq_monodromy {D : Derivation BdR (BPdR p) (BPdR p)} (h : D (logT p) = -1) :
-    D = monodromy p := by
-  ext x
-  obtain ⟨f, rfl⟩ := (polynomialEquiv p).surjective x
-  rw [polynomialEquiv_apply, Derivation.map_aeval, Derivation.map_aeval, h, monodromy_logT]
+    D = monodromy p :=
+  Derivation.ext_of_adjoin_eq_top _ (adjoin_logT p) <|
+    Set.eqOn_singleton.mpr (h.trans monodromy_logT.symm)
 
 /-- **The kernel of `ν` on `B_pdR` is `B_dR`.** -/
 theorem monodromy_eq_zero_iff {x : BPdR p} :
