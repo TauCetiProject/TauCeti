@@ -97,9 +97,16 @@ section Line
 /-- The coordinates `0, 2, 20, 22` of four particles. -/
 def pairCoord : Fin 4 → ℝ := ![0, 2, 20, 22]
 
+theorem pairCoord_def : pairCoord = ![0, 2, 20, 22] :=
+  (rfl)
+
 /-- Four particles on the line at `0, 2, 20, 22` with velocity `1/10`. -/
 def twoPairs : Fin 4 → EuclideanSpace ℝ (Fin 1) × EuclideanSpace ℝ (Fin 1) :=
   fun i ↦ (linePoint (pairCoord i), linePoint (1 / 10))
+
+theorem twoPairs_apply (i : Fin 4) :
+    twoPairs i = (linePoint (pairCoord i), linePoint (1 / 10)) :=
+  (rfl)
 
 /-- The four particles are in `S_{1,1}` at the diameter `1`. -/
 theorem twoPairs_mem_shortTimeSet :
@@ -145,6 +152,9 @@ theorem stepMap_twoPairs :
 rest. -/
 def chain : Fin 3 → EuclideanSpace ℝ (Fin 1) × EuclideanSpace ℝ (Fin 1) :=
   ![(linePoint 0, linePoint 1), (linePoint 11, 0), (linePoint 22, 0)]
+
+theorem chain_def : chain = ![(linePoint 0, linePoint 1), (linePoint 11, 0), (linePoint 22, 0)] :=
+  (rfl)
 
 private theorem collisionDiscriminant_chain :
     collisionDiscriminant 10 (linePoint (-11)) (linePoint 1) = 100 := by
@@ -294,6 +304,10 @@ namespace UnitTorus
 norm `1`. -/
 def nearPair : Fin 2 → UnitFlatTorus 2 × EuclideanSpace ℝ (Fin 2) :=
   ![(pt (47 / 100), -EuclideanSpace.single 0 1), (pt 0, EuclideanSpace.single 0 1)]
+
+theorem nearPair_def : nearPair =
+    ![(pt (47 / 100), -EuclideanSpace.single 0 1), (pt 0, EuclideanSpace.single 0 1)] :=
+  (rfl)
 
 theorem dist_nearPair : dist (nearPair 0).1 (nearPair 1).1 = 47 / 100 := by
   simp only [nearPair, Matrix.cons_val_zero, Matrix.cons_val_one]

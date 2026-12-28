@@ -68,16 +68,6 @@ variable {d N : ℕ} {X : Type*} [NormedAddCommGroup X] [ProperSpace X] [Measure
 
 local notation "E[" d "]" => EuclideanSpace ℝ (Fin d)
 
-/-- The free flow of one particle is a Borel function of the configuration. -/
-private theorem measurable_freeFlow_apply (s : ℝ) (i : Fin N) :
-    Measurable fun Z : Fin N → X × E[d] ↦ freeFlow d X N s Z i :=
-  (measurable_pi_apply i).comp (measurePreserving_freeFlow s).measurable
-
-/-- The state of one particle after a pair map is a Borel function of the configuration. -/
-private theorem measurable_pairMap_apply (ε s : ℝ) (i j k : Fin N) :
-    Measurable fun Z : Fin N → X × E[d] ↦ pairMap d ε s i j Z k :=
-  (measurable_pi_apply k).comp (measurable_pairMap ε s i j)
-
 /-! ### The step map for a given matching -/
 
 section Block
@@ -107,10 +97,11 @@ private theorem measurable_blockStep (ε s : ℝ) (e : Fin N → Fin N) (P : Fin
     Measurable (blockStep (X := X) d ε s e P) := by
   refine measurable_pi_iff.2 fun k ↦ ?_
   by_cases hk : e k = k
-  · simpa only [blockStep_of_fixed hk] using measurable_freeFlow_apply s k
+  · simpa only [blockStep_of_fixed hk] using
+      (measurePreserving_freeFlow s).measurable.eval (a := k)
   by_cases hP : k ∈ P ∨ e k ∈ P
   · simpa only [blockStep_of_mem hk hP] using
-      measurable_pairMap_apply ε s k (e k) k
+      (measurable_pairMap ε s k (e k)).eval (a := k)
   · simpa only [blockStep_of_notMem hk hP] using measurable_pi_apply k
 
 /-- The step map is the motion for the matching given by the near partners. -/
@@ -209,35 +200,17 @@ private theorem volume_image_blockStep_empty (ε s : ℝ) (e : Fin N → Fin N)
     (mapsTo_univ _ _)
 
 /-- **The motion for a given matching preserves the volume** of a set of configurations whose pairs
-are in the domains of their pair maps, when the motion of all pairs is injective on it. -/
+are in the domains of their pair maps, when the motion is injective on it. -/
 private theorem volume_image_blockStep (hε : 0 ≤ ε) (hs : 0 ≤ s) (he : Involutive e)
     {A : Set (Fin N → X × E[d])} (hA : MeasurableSet A)
     (hdom : ∀ Z ∈ A, ∀ i, e i ≠ i → Z ∈ pairMapDomain (X := X) d ε s i (e i))
-    (hinj : InjOn (blockStep d ε s e Finset.univ) A) (P : Finset (Fin N)) :
+    (hinj : InjOn (blockStep d ε s e P) A) :
     volume (blockStep d ε s e P '' A) = volume A := by
   have := secondCountableTopology_of_cover (d := d) (X := X)
   have : BorelSpace (X × E[d]) := Prod.borelSpace
   have : BorelSpace (Fin N → X × E[d]) := Pi.borelSpace
   have : MeasurableSpace.CountablySeparated (Fin N → X × E[d]) :=
     MeasurableSpace.countablySeparated_of_separatesPoints
-  -- The motion of the pairs of `P` determines the motion of all pairs.
-  have hinjP (P : Finset (Fin N)) : InjOn (blockStep d ε s e P) A := by
-    intro Z hZ Z' hZ' h
-    refine hinj hZ hZ' (funext fun k ↦ ?_)
-    have hk := congrFun h k
-    by_cases hek : e k = k
-    · rw [blockStep_of_fixed hek, blockStep_of_fixed hek] at hk ⊢
-      exact hk
-    rw [blockStep_of_mem hek (.inl (Finset.mem_univ k)),
-      blockStep_of_mem hek (.inl (Finset.mem_univ k))]
-    by_cases hP : k ∈ P ∨ e k ∈ P
-    · rwa [blockStep_of_mem hek hP, blockStep_of_mem hek hP] at hk
-    have hek' : e (e k) ≠ e k := fun h ↦ hek (he.injective h)
-    have hP' : ¬ (e k ∈ P ∨ e (e k) ∈ P) := by rwa [he k, or_comm]
-    have hk' := congrFun h (e k)
-    rw [blockStep_of_notMem hek hP, blockStep_of_notMem hek hP] at hk
-    rw [blockStep_of_notMem hek' hP', blockStep_of_notMem hek' hP'] at hk'
-    exact (pairMap_congr ε s hk hk').1
   induction P using Finset.induction_on with
   | empty => exact volume_image_blockStep_empty ε s e hA
   | insert i P _ ih =>
@@ -247,12 +220,15 @@ private theorem volume_image_blockStep (hε : 0 ≤ ε) (hs : 0 ≤ s) (he : Inv
       have hcomp : blockStep (X := X) d ε s e (insert i P) =
           pairMap d ε s i (e i) ∘ blockStep d ε s e P :=
         funext fun Z ↦ blockStep_insert he hi.1 hi.2 ε s Z
+      rw [hcomp] at hinj
+      have hinjP := hinj.of_comp
       rw [hcomp, image_comp, volume_image_pairMap hε hs (Ne.symm hi.1) ?_
-        (hA.image_of_measurable_injOn (measurable_blockStep ε s e P) (hinjP P)), ih]
+        (hA.image_of_measurable_injOn (measurable_blockStep ε s e P) hinjP), ih hinjP]
       rintro _ ⟨Z, hZ, rfl⟩
       rw [mem_pairMapDomain_iff, blockStep_of_notMem hi.1 hi.2, blockStep_of_notMem hei hP']
       exact mem_pairMapDomain_iff.1 (hdom Z hZ i hi.1)
-    · rw [blockStep_insert_of_mem he (fun h ↦ not_not.1 fun h' ↦ hi ⟨h, h'⟩), ih]
+    · rw [blockStep_insert_of_mem he (fun h ↦ not_not.1 fun h' ↦ hi ⟨h, h'⟩)] at hinj ⊢
+      exact ih hinj
 
 end Block
 
@@ -290,7 +266,7 @@ theorem volume_image_stepMap (hε : 0 ≤ ε) (hR : 0 ≤ R)
       rintro Z ⟨-, rfl⟩
       exact stepMap_eq_blockStep _ _ _ Z
     rw [hstep.image_eq]
-    refine volume_image_blockStep hε ht.1 he (hB e) ?_ ((hinj.mono (hBA e)).congr hstep) _
+    refine volume_image_blockStep hε ht.1 he (hB e) ?_ ((hinj.mono (hBA e)).congr hstep)
     rintro Z ⟨hZ, rfl⟩ i hi
     exact pairMapDomain_anti ht.2 (mem_pairMapDomain_of_mem_shortTimeSet hR (ht.1.trans ht.2) hρ
       (hAS hZ) (Ne.symm hi) (dist_nearPartner_le hi))
