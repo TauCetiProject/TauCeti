@@ -69,7 +69,7 @@ theorem Opens.isDominant_homOfLE_iff {X : Scheme.{u}} {U V : X.Opens} (hVU : V �
 
 /-- To descend closedness of a preimage along `f`, it suffices to do so after pulling
 `f` back to each member of an open cover of the target. -/
-theorem Scheme.Hom.isClosed_of_openCover {X Y : Scheme.{u}} (f : X ⟶ Y)
+theorem Scheme.Hom.isClosed_of_isClosed_preimage_of_openCover {X Y : Scheme.{u}} (f : X ⟶ Y)
     (𝒰 : Y.OpenCover.{v}) {s : Set Y} (hs : IsClosed (f ⁻¹' s))
     (h : ∀ i, IsClosed (pullback.fst (𝒰.f i) f ⁻¹' (𝒰.f i ⁻¹' s)) → IsClosed (𝒰.f i ⁻¹' s)) :
     IsClosed s := by

@@ -271,7 +271,7 @@ theorem _root_.TauCeti.LiftsSpecializationPairs.isQuotientMap {f : X ⟶ Y} [Qua
     exact hs.stableUnderSpecialization hx hy
   -- Check closedness on affine opens. As in Mathlib's isClosedMap_iff_specializingMap,
   -- a surjection from an affine scheme avoids any separation assumption on the source.
-  refine f.isClosed_of_openCover Y.affineCover hs fun i hi ↦ ?_
+  refine f.isClosed_of_isClosed_preimage_of_openCover Y.affineCover hs fun i hi ↦ ?_
   let g := Y.affineCover.f i
   obtain ⟨R, p, hp⟩ := compactSpace_iff_exists.mp
     (inferInstance : CompactSpace ↥(pullback g f))

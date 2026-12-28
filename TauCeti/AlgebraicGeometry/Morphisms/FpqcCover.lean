@@ -223,7 +223,7 @@ instance pullback_snd (f : X ⟶ Z) (g : Y ⟶ Z) [IsFpqcCover f] : IsFpqcCover 
 theorem isQuotientMap (f : X ⟶ Y) [IsFpqcCover f] : Topology.IsQuotientMap f := by
   rw [Topology.isQuotientMap_iff_isClosed]
   refine ⟨f.surjective, fun s ↦ ⟨fun hs ↦ hs.preimage f.continuous, fun hs ↦ ?_⟩⟩
-  refine f.isClosed_of_openCover Y.affineCover hs fun i hi ↦ ?_
+  refine f.isClosed_of_isClosed_preimage_of_openCover Y.affineCover hs fun i hi ↦ ?_
   let g := pullback.fst (Y.affineCover.f i) f
   obtain ⟨V, _, _, _⟩ := exists_opens_quasiCompact g
   exact (Flat.isQuotientMap_of_surjective (V.ι ≫ g)).isClosed_preimage.mp
