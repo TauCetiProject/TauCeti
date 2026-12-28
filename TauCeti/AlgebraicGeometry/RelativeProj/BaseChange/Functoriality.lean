@@ -55,36 +55,6 @@ noncomputable section
 
 variable {X Y : Scheme.{u}} (g : X ⟶ Y) {C D : GradedQuasicoherentAlgebra Y} (φ : C ⟶ D)
 
-/-- Transporting a section along `eqToHom`, applying `eqToHom ≫ k ≫ eqToHom` and transporting
-back is applying `k`. -/
-private lemma eqToHom_comp_comp_eqToHom_app {Z : Scheme.{u}} {M M' N N' : Z.Modules}
-    (h₁ : M' = M) (k : M ⟶ N) (h₂ : N = N') (V : Z.Opens) (y : Γ(M, V)) :
-    (eqToHom h₁ ≫ k ≫ eqToHom h₂).app V ((eqToHom h₁.symm).app V y) =
-      (eqToHom h₂).app V (k.app V y) := by
-  subst h₁ h₂
-  simp
-
-private lemma pullback_map_app_pullbackSectionsLE {U : Y.Opens} {V : X.Opens}
-    (hV : V ≤ g ⁻¹ᵁ U) (n : ℕ) (x : Γ(C.obj.X n, U)) :
-    (((pullback g).map φ).hom.hom.hom n).app V
-        ((eqToHom (pullback_obj_obj_X g C n).symm).app V
-          (g.pullbackSectionsLE (C.obj.X n) U V hV x)) =
-      (eqToHom (pullback_obj_obj_X g D n).symm).app V
-        (g.pullbackSectionsLE (D.obj.X n) U V hV ((φ.hom.hom.hom n).app U x)) := by
-  rw [pullback_map_hom_hom_hom]
-  exact (eqToHom_comp_comp_eqToHom_app _ _ _ V _).trans
-    (congrArg _ (Scheme.Hom.pullbackSectionsLE_naturality _ _ _ _ _ _ _))
-
-/-- Pullback of graded sections is natural in the graded algebra. -/
-private lemma gradedSectionsMap_pullback_map_pullbackGradedSections {U : Y.Opens} {V : X.Opens}
-    (hV : V ≤ g ⁻¹ᵁ U) (x : ⨁ n, Γ(C.obj.X n, U)) :
-    CommMon.gradedSectionsMap ((pullback g).map φ).hom V (pullbackGradedSections g C hV x) =
-      pullbackGradedSections g D hV (CommMon.gradedSectionsMap φ.hom U x) := by
-  ext n
-  rw [CommMon.gradedSectionsMap_apply, pullbackGradedSections_apply, pullbackGradedSections_apply,
-    CommMon.gradedSectionsMap_apply]
-  exact pullback_map_app_pullbackSectionsLE g φ hV n (x n)
-
 /-- **Base change of relative `Proj` is natural in the graded algebra.** For a morphism
 `φ : C ⟶ D` of graded quasicoherent algebras on `Y` and `g : X ⟶ Y`, the projections
 `Proj_X(g^* D) ⟶ Proj_Y(D)` and `Proj_X(g^* C) ⟶ Proj_Y(C)` intertwine the morphisms of relative
@@ -122,7 +92,7 @@ theorem relativeProjMap_pullback_map_comp_relativeProjPullbackHom
   rw [GradedRingHom.comp_apply, GradedRingHom.comp_apply, CommMon.gradedSectionsGradedHom_apply,
     CommMon.gradedSectionsGradedHom_apply, pullbackGradedSectionsGradedHom_apply,
     pullbackGradedSectionsGradedHom_apply]
-  exact gradedSectionsMap_pullback_map_pullbackGradedSections g φ hV x
+  exact gradedSectionsMap_pullback_map_pullbackGradedSections g hV φ x
 
 /-- **Base change of relative `Proj` through an identification of the pulled-back algebra.** For
 a graded algebra `B` on `X` and an isomorphism `e : g^* A ≅ B`, the isomorphism
@@ -211,7 +181,7 @@ theorem relativeProjMap_pullbackCompIsoOfCommSq_hom_comp_relativeProjPullbackHom
       (pullback_obj_obj_X r A n),
     eqToHom_app_pullbackSectionsLE_eqToHom_app (pullback_obj_obj_X l _ n)
       (pullback_obj_obj_X b A n), pullbackCompIsoOfCommSq_hom_app_hom_hom_hom]
-  exact (eqToHom_comp_comp_eqToHom_app _ _ _ _ _).trans (congrArg _
+  exact (Scheme.Modules.eqToHom_comp_comp_eqToHom_app _ _ _ _ _).trans (congrArg _
     (Scheme.Modules.pullbackCompIsoOfCommSq_hom_app_pullbackSectionsLE sq _ _ _ hV _ hV' _ hO hO'
       _))
 

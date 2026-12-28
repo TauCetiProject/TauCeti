@@ -7,8 +7,8 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiSeparated
 public import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Class
-import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Pullback
+import TauCeti.AlgebraicGeometry.Sites.SmallAffineZariski
 
 /-!
 # Relatively globally generated line bundles
@@ -280,15 +280,13 @@ theorem IsRelativelyGloballyGenerated.pullback_of_commSq {X' S' : Scheme.{u}} {f
   -- maps `f'⁻¹ V'` into `f⁻¹ V`, and pullbacks of globally generated classes are globally
   -- generated.
   refine (isRelativelyGloballyGenerated_iff_of_iSup_eq_top_of_isAffineOpen
-    (fun p : {p : S'.affineOpens × S.affineOpens // (p.1 : S'.Opens) ≤ g ⁻¹ᵁ p.2} ↦
-      (p.val.1 : S'.Opens))
-    ((iSup_range' (fun V ↦ V) _).symm.trans g.isBasis_range_affineOpens_le_preimage.isOpenCover)
-    fun p ↦ p.val.1.property).mpr fun ⟨⟨V', V⟩, hV⟩ ↦ ?_
-  have hle : f' ⁻¹ᵁ (V' : S'.Opens) ≤ g' ⁻¹ᵁ f ⁻¹ᵁ (V : S.Opens) := fun x hx ↦ by
-    change (g' ≫ f) x ∈ (V : S.Opens)
-    rw [w.w]
+    (fun p : {p : S'.AffineZariskiSite × S.AffineZariskiSite // p.1.toOpens ≤ g ⁻¹ᵁ p.2.toOpens} ↦
+      p.val.1.toOpens) g.isOpenCover_affinePair.iSup_eq_top fun p ↦ p.val.1.property).mpr
+    fun ⟨⟨V', V⟩, hV⟩ ↦ ?_
+  have hle : f' ⁻¹ᵁ V'.toOpens ≤ g' ⁻¹ᵁ f ⁻¹ᵁ V.toOpens := fun x hx ↦ by
+    rw [Scheme.Hom.mem_preimage, Scheme.Hom.mem_preimage, ← Scheme.Hom.comp_apply, w.w]
     exact hV hx
-  have h' := (h.isGloballyGenerated_pullback V V.property).pullback (g'.resLE _ _ hle)
+  have h' := (h.isGloballyGenerated_pullback V.toOpens V.property).pullback (g'.resLE _ _ hle)
   rwa [pullback_comp, Scheme.Hom.resLE_comp_ι, ← pullback_comp] at h'
 
 end TauCeti.AlgebraicGeometry.LineBundleClass

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.SectionAlgebra
 public import TauCeti.AlgebraicGeometry.RelativeProj.BaseChange.Functoriality
+import TauCeti.AlgebraicGeometry.ProjectiveBundle.BaseChange
 
 /-!
 # Flat base change of the morphism to the relative `Proj` of the section algebra
@@ -29,15 +30,15 @@ the fibre product `X ×_{Proj_S(A)} Proj_{S'}(A')`. This is the base-change cohe
 recovery of a polarised scheme from its section algebra (SGA 1, Exposé VIII, §7).
 
 The proof follows the three factors of `toRelativeProjSectionAlgebra`. The inverse of the
-projection `Proj_X(Sym L) ⟶ X` commutes with base change because the projection does. The flat base
-change isomorphism of section algebras is the mate of the comparison `f'^* g^* ≅ g'^* f^*`, so it
-intertwines the counits `f^* A ⟶ Sym L` and `f'^* A' ⟶ Sym (g'^* L)`
+projection `Proj_X(Sym L) ⟶ X` commutes with base change because the projection does
+(`ProjectiveBundles.projectiveBundle.comp_rankOne_inv`). The flat base change isomorphism of
+section algebras is the mate of the comparison `f'^* g^* ≅ g'^* f^*`, so it intertwines the counits
+`f^* A ⟶ Sym L` and `f'^* A' ⟶ Sym (g'^* L)`
 (`GradedQuasicoherentAlgebra.pullback_map_pushforwardBaseChange_app_comp_counit`,
 `InvertibleSheaf.pullback_map_sectionAlgebraBaseChangeIso_hom_comp_sectionAlgebraCounit`). The
-projections
-of the base change of relative `Proj` are natural in the graded algebra and compatible with the
-commutative square (`TauCeti.AlgebraicGeometry.RelativeProj.BaseChange.Functoriality`), and the
-base change square of relative `Proj`s is that of
+projections of the base change of relative `Proj` are natural in the graded algebra and compatible
+with the commutative square (`TauCeti.AlgebraicGeometry.RelativeProj.BaseChange.Functoriality`),
+and the base change square of relative `Proj`s is that of
 `GradedQuasicoherentAlgebra.isPullback_relativeProjMapIso_hom_comp_relativeProjPullbackHom`.
 
 ## Main declarations
@@ -97,30 +98,6 @@ theorem pullback_map_sectionAlgebraBaseChangeIso_hom_comp_sectionAlgebraCounit
   -- `f'^* g^* ≅ g'^* f^*` is taken, which is `(pushforward f).obj (Sym L)` by definition
   -- (`sectionAlgebra_obj`).
   rfl
-
-/-- The inverse of the projection `Proj_X(Sym L) ⟶ X` commutes with base change along `g'`: on
-`X' ≅ Proj_{X'}(Sym (g'^* L))` it is followed by the identification with `Proj_{X'}(g'^* Sym L)`
-and by the projection `Proj_{X'}(g'^* Sym L) ⟶ Proj_X(Sym L)`. -/
-private theorem comp_rankOne_inv (g' : X' ⟶ X) (L : InvertibleSheaf X) :
-    g' ≫ (projectiveBundle.rankOne L).inv =
-      (projectiveBundle.rankOne ((pullback g').obj L)).inv ≫
-        CommMon.relativeProjMap (pullbackGradedSymmetricAlgebraToQuasicoherentIso g' L).hom.hom
-          (fun U _ ↦ CommMon.irrelevant_le_map_of_isIso
-            (pullbackGradedSymmetricAlgebraToQuasicoherentIso g' L).hom.hom U) ≫
-        relativeProjPullbackHom ((gradedSymmetricAlgebra X).obj ((toQuasicoherent X).obj L))
-          g' := by
-  refine (cancel_mono (projectiveBundle.rankOne L).hom).mp ?_
-  rw [Category.assoc, Iso.inv_hom_id, Category.comp_id, projectiveBundle.rankOne_hom]
-  -- `projectiveBundle X L.obj` is `Proj_X(Sym L)` and `projection X L.obj` its structure morphism
-  -- only after unfolding `toQuasicoherent`; restate the goal in the relative `Proj` form.
-  change g' = _ ≫ _ ≫ _ ≫
-    ((gradedSymmetricAlgebra X).obj ((toQuasicoherent X).obj L)).obj.relativeProjToBase
-  rw [relativeProjPullbackHom_relativeProjToBase]
-  -- The source of `relativeProjMap` is the codomain of `(rankOne (g'^* L)).inv`, which contains
-  -- `((pullback g').obj L).obj : X'.Modules` where `SheafOfModules X'.ringCatSheaf` is expected;
-  -- the two agree only after unfolding `Scheme.Modules`, so `rw` rejects the motive.
-  erw [CommMon.relativeProjMap_relativeProjToBase_assoc]
-  exact (projectiveBundle.rankOne_inv_projection_assoc _ g').symm
 
 variable (H : IsPullback g' f' f g) [Flat g] (L : InvertibleSheaf X)
   (hL : (LineBundleClass.mk L).IsRelativelyGloballyGenerated f)
@@ -242,7 +219,7 @@ theorem toRelativeProjSectionAlgebra_comp_relativeProjSectionAlgebraPullbackHom 
         relativeProjSectionAlgebraPullbackHom H L =
       g' ≫ toRelativeProjSectionAlgebra L f hL := by
   rw [relativeProjSectionAlgebraPullbackHom_def, toRelativeProjSectionAlgebra_def,
-    toRelativeProjSectionAlgebra_def, reassoc_of% comp_rankOne_inv, Category.assoc]
+    toRelativeProjSectionAlgebra_def, reassoc_of% projectiveBundle.comp_rankOne_inv, Category.assoc]
   -- Both sides are composites out of `projectiveBundle X' (g'^* L).obj`, which is
   -- `Proj_{X'}(Sym (g'^* L))` only by definition, so `rw` cannot apply the helper after
   -- `(rankOne (g'^* L)).inv` or reassociate the right side, and both steps are terms.
