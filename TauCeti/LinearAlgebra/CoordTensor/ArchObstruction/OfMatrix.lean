@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.CoordTensor.ArchObstruction.Basic
 public import TauCeti.LinearAlgebra.CoordTensor.ForcedValue
 import TauCeti.LinearAlgebra.Matrix.Rank
+import TauCeti.NumberTheory.NumberField.Global.Places.Determinant
 import TauCeti.NumberTheory.NumberField.Global.Places.Height
 
 /-!
