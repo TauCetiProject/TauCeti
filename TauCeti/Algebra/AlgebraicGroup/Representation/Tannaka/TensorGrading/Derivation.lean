@@ -11,13 +11,15 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Product
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.RightRigid
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Tensor.Generator
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.Abelian
-import TauCeti.Algebra.DirectSum.Component
+import TauCeti.Algebra.DirectSum.Internal
+import TauCeti.Algebra.Module.GradedModule.Dual.Basic
 import TauCeti.LinearAlgebra.Dual.BaseChange
 import TauCeti.LinearAlgebra.Eigenspace.IntCast
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
+import TauCeti.LinearAlgebra.Eigenspace.Transport
 
 /-!
-# Cocharacters from tensor derivations with integral eigenvalues
+# Cocharacters from tensor derivations with spanning integral eigenspaces
 
 Let `H` be a bialgebra over a commutative semiring `R` and `D` a tensor derivation of scalar
 extension `ω_A : M ↦ A ⊗[R] M` on the finite `H`-comodules, where `A` is a commutative
@@ -27,8 +29,8 @@ and `n` is an eigenvector for `m + n`. When these eigenspaces span every `A ⊗[
 tensor grading (`TauCeti.TensorGrading.ofTensorDerivation`).
 
 For a flat Hopf algebra over a noetherian ring, a tensor grading is the same as a cocharacter, so
-such a `D` integrates to a unique cocharacter `t ↦ t ^ D` of the base change of `Spec H` to `A`: its
-weight space for `n` is the eigenspace of `D` for `n`
+such a `D` integrates to a unique cocharacter `t ↦ t ^ D`, that is, a unique morphism of bialgebras
+`A ⊗[R] H →ₐc[A] A[T;T⁻¹]` whose weight space for `n` is the eigenspace of `D` for `n`
 (`TauCeti.Tannaka.existsUnique_cocharacterWeightSpace_eq_eigenspace`).
 
 Over a field `k`, the hypothesis on `D` need only be checked on one tensor generator
@@ -46,8 +48,9 @@ diagonalizable with integral eigenvalues when the representation is Hodge–Tate
 
 * `TauCeti.TensorGrading.ofTensorDerivation`: the tensor grading by integral eigenspaces.
 * `TauCeti.Tannaka.iSup_eigenspace_eq_top_of_isTensorGenerator` and
-  `TauCeti.Tannaka.iSup_eigenspace_intCast_eq_top_of_isTensorGenerator`: that the eigenvalues lie in
-  a subgroup `Γ`, or are integral, can be tested on a tensor generator.
+  `TauCeti.Tannaka.iSup_eigenspace_intCast_eq_top_of_isTensorGenerator`: that the eigenspaces for
+  eigenvalues in a subgroup `Γ`, or for integral eigenvalues, span can be tested on a tensor
+  generator.
 * `TauCeti.Tannaka.existsUnique_cocharacterWeightSpace_eq_eigenspace`: the cocharacter `t ↦ t ^ D`.
 * `TauCeti.Tannaka.existsUnique_cocharacterWeightSpace_eq_eigenspace_of_isTensorGenerator`: the
   cocharacter `t ↦ t ^ D` under the condition on one tensor generator.
@@ -75,9 +78,13 @@ section Leibniz
 variable {R : Type u} [CommSemiring R] {H : Type v} [Semiring H] [Bialgebra R H]
   {A : Type u} [CommSemiring A] [Algebra R A] (D : Tannaka.tensorDerivations R H A)
 
+private theorem comp_baseChange {M N : FGComoduleCat.{u, v, u} R H} (g : M ⟶ N) :
+    D.val N ∘ₗ g.hom.toLinearMap.baseChange A = g.hom.toLinearMap.baseChange A ∘ₗ D.val M :=
+  ((Tannaka.mem_tensorDerivations_iff.1 D.property).1 g).symm
+
 private theorem apply_baseChange {M N : FGComoduleCat.{u, v, u} R H} (g : M ⟶ N) (x : A ⊗[R] M) :
     D.val N (g.hom.toLinearMap.baseChange A x) = g.hom.toLinearMap.baseChange A (D.val M x) :=
-  (LinearMap.congr_fun ((Tannaka.mem_tensorDerivations_iff.1 D.property).1 g) x).symm
+  LinearMap.congr_fun (comp_baseChange D g) x
 
 private theorem apply_distribBaseChange_symm {M N : FGComoduleCat.{u, v, u} R H}
     (x : A ⊗[R] M) (y : A ⊗[R] N) :
@@ -93,12 +100,6 @@ section Grading
 
 variable {R : Type u} [CommSemiring R] {H : Type v} [Semiring H] [Bialgebra R H]
   {A : Type u} [CommRing A] [Algebra R A] (D : Tannaka.tensorDerivations R H A)
-
-private theorem baseChange_mem_eigenspace {M N : FGComoduleCat.{u, v, u} R H} (g : M ⟶ N)
-    {a : A} {x : A ⊗[R] M} (hx : x ∈ (D.val M).eigenspace a) :
-    g.hom.toLinearMap.baseChange A x ∈ (D.val N).eigenspace a := by
-  rw [Module.End.mem_eigenspace_iff] at hx ⊢
-  rw [apply_baseChange, hx, map_smul]
 
 private theorem distribBaseChange_symm_mem_eigenspace {M N : FGComoduleCat.{u, v, u} R H}
     {a b : A} {x : A ⊗[R] M} {y : A ⊗[R] N} (hx : x ∈ (D.val M).eigenspace a)
@@ -120,7 +121,8 @@ def TensorGrading.ofTensorDerivation [Algebra ℚ A]
     have : HasUniqueDiv (A ⊗[R] M) := .of_module_rat _
     exact DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top
       (D.val M).iSupIndep_eigenspace_intCast (h M)
-  map_mem g _ _ hx := baseChange_mem_eigenspace D g hx
+  map_mem g n _ hx :=
+    Module.End.mapsTo_genEigenspace_of_comp _ (comp_baseChange D g) (n : A) 1 hx
   tmul_mem hx hy := by
     rw [Int.cast_add]
     exact distribBaseChange_symm_mem_eigenspace D hx hy
@@ -189,8 +191,8 @@ private theorem IsSpanned.of_epi {M N : FGComoduleCat.{u, v, u} k H} (hM : IsSpa
     LinearMap.lTensor_surjective A (FGComoduleCat.surjective_of_epi g)
   rw [IsSpanned, eq_top_iff, ← LinearMap.range_eq_top.2 hg, LinearMap.range_eq_map, ← hM,
     Submodule.map_iSup]
-  exact iSup_mono fun n ↦ Submodule.map_le_iff_le_comap.2 fun x hx ↦
-    baseChange_mem_eigenspace D g hx
+  exact iSup_mono fun c ↦ Submodule.map_le_iff_le_comap.2
+    (Module.End.mapsTo_genEigenspace_of_comp _ (comp_baseChange D g) (algebraMap k A c) 1)
 
 private theorem IsSpanned.biproduct {ι : Type} [Finite ι] {F : ι → FGComoduleCat.{u, v, u} k H}
     (hF : ∀ j, IsSpanned D Γ (F j)) : IsSpanned D Γ (⨁ F) := by
@@ -211,7 +213,8 @@ private theorem IsSpanned.biproduct {ι : Type} [Finite ι] {F : ι → FGComodu
   have hj : ⨆ c : Γ, (D.val (F j)).eigenspace (algebraMap k A c) ≤
       (⨆ c : Γ, (D.val (⨁ F)).eigenspace (algebraMap k A c)).comap
         ((biproduct.ι F j).hom.toLinearMap.baseChange A) :=
-    iSup_le fun n y hy ↦ Submodule.mem_iSup_of_mem n (baseChange_mem_eigenspace D _ hy)
+    iSup_le fun c _ hy ↦ Submodule.mem_iSup_of_mem c
+      (Module.End.mapsTo_genEigenspace_of_comp _ (comp_baseChange D _) (algebraMap k A c) 1 hy)
   exact hj (hF j ▸ Submodule.mem_top)
 
 private theorem IsSpanned.of_mono {M N : FGComoduleCat.{u, v, u} k H}
@@ -227,12 +230,8 @@ private theorem IsSpanned.of_mono {M N : FGComoduleCat.{u, v, u} k H}
   rw [hN, inf_top_eq] at hinf
   refine Submodule.map_injective_of_injective hφ ?_
   rw [Submodule.map_top, Submodule.map_iSup, hinf]
-  refine iSup_congr fun c ↦ le_antisymm ?_ ?_
-  · rintro _ ⟨x, hx, rfl⟩
-    exact ⟨⟨x, rfl⟩, baseChange_mem_eigenspace D g hx⟩
-  · rintro _ ⟨⟨x, rfl⟩, hx⟩
-    refine ⟨x, Module.End.mem_eigenspace_iff.2 (hφ ?_), rfl⟩
-    rw [← apply_baseChange, Module.End.mem_eigenspace_iff.1 hx, map_smul]
+  exact iSup_congr fun c ↦ map_genEigenspace_eq_of_intertwine hφ
+    (fun x ↦ (apply_baseChange D g x).symm) (algebraMap k A c) 1
 
 /-- On the dual of `M`, a tensor derivation is minus the transpose of its component at `M`. -/
 private theorem baseChangeEvaluation_apply (M : FGComoduleCat.{u, v, u} k H)
@@ -250,56 +249,45 @@ private theorem baseChangeEvaluation_apply (M : FGComoduleCat.{u, v, u} k H)
   rw [← TensorProduct.add_tmul] at h'
   exact eq_neg_of_add_eq_zero_left (by simpa using congrArg (TensorProduct.rid k A) h')
 
-/-- A functional on `A ⊗[k] M` is a finite sum of its restrictions to the eigenspaces of `D M`,
-which are eigenvectors for the opposite eigenvalues. -/
+/-- The eigenspaces of `D M` grade `A ⊗[k] M`, and a functional of degree `c` for the dual grading
+is an eigenvector for `c`, as it is supported on the eigenspace for `-c`. -/
 private theorem IsSpanned.rightDual {M : FGComoduleCat.{u, v, u} k H}
     (hM : IsSpanned D Γ M) : IsSpanned D Γ Mᘁ := by
   classical
   rw [FGComoduleCat.rightDual_eq_dual]
-  let E (c : Γ) := (D.val M).eigenspace (algebraMap k A c)
-  let _ : DirectSum.Decomposition E := (DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top
-    (iSupIndep_eigenspace_algebraMap Γ (D.val M)) hM).chooseDecomposition
-  obtain ⟨S, hS⟩ := Module.Finite.fg_top (R := A) (M := A ⊗[k] M)
-  let s := S.biUnion fun w ↦ (DirectSum.decompose E w).support
-  have hs : ∑ c ∈ s, homogeneousComponent E c = LinearMap.id :=
-    LinearMap.ext_on hS fun w hw ↦ by
-      rw [LinearMap.sum_apply, LinearMap.id_apply]
-      simp only [homogeneousComponent_apply]
-      conv_rhs => rw [← DirectSum.sum_support_decompose E w]
-      refine (Finset.sum_subset (Finset.subset_biUnion_of_mem _ hw) fun c _ hc ↦ ?_).symm
-      rw [DFinsupp.notMem_support_iff.1 hc, Submodule.coe_zero]
-  have hcomp (c : Γ) (x : A ⊗[k] M) :
-      homogeneousComponent E c (D.val M x) = algebraMap k A c • homogeneousComponent E c x := by
-    induction x using DirectSum.Decomposition.inductionOn E with
-    | zero => simp
-    | add x y hx hy => simp only [map_add, hx, hy, smul_add]
-    | @homogeneous m x =>
-      rw [Module.End.mem_eigenspace_iff.1 x.property, map_smul]
-      obtain rfl | h := eq_or_ne m c
-      · rfl
-      · rw [homogeneousComponent_apply_of_mem_ne E x.property h, smul_zero, smul_zero]
+  let G : InternalGrading A (A ⊗[k] M) Γ :=
+    ⟨fun c ↦ (D.val M).eigenspace (algebraMap k A c),
+      DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top
+        (iSupIndep_eigenspace_algebraMap Γ (D.val M)) hM⟩
   let e := Module.Dual.baseChangeEvaluationEquiv (R := k) (A := A) (M := M)
-  refine eq_top_iff.2 fun ξ _ ↦ ?_
-  have hξ : ξ = ∑ c ∈ s, e.symm (e ξ ∘ₗ homogeneousComponent E c) := e.injective <| by
-    refine LinearMap.ext fun x ↦ ?_
-    simpa only [map_sum, e.apply_symm_apply, LinearMap.sum_apply, LinearMap.comp_apply,
-      LinearMap.id_apply] using (congrArg (e ξ) (LinearMap.congr_fun hs x)).symm
-  rw [hξ]
-  refine Submodule.sum_mem _ fun c _ ↦ Submodule.mem_iSup_of_mem (-c) <|
+  have hD := G.finite_dualPiece_ne_bot G.finite_piece_ne_bot
+  have hG : ⨆ c, G.dualPiece c = ⊤ :=
+    (iSup_congr (G.dual_piece hD)).symm.trans (G.dual hD).isInternal.submodule_iSup_eq_top
+  rw [IsSpanned, eq_top_iff, ← e.symm.range, LinearMap.range_eq_map, ← hG, Submodule.map_iSup]
+  refine iSup_mono fun c ↦ Submodule.map_le_iff_le_comap.2 fun φ hφ ↦
     Module.End.mem_eigenspace_iff.2 <| e.injective <| LinearMap.ext fun x ↦ ?_
-  have h := baseChangeEvaluation_apply (D := D) M (e.symm (e ξ ∘ₗ homogeneousComponent E c)) x
+  have hφD : -φ (D.val M x) = algebraMap k A c • φ x := by
+    induction x using G.isInternal.induction with
+    | zero => simp
+    | add x y hx hy => rw [map_add, map_add, neg_add, hx, hy, map_add, smul_add]
+    | mem q x hx =>
+      rw [Module.End.mem_eigenspace_iff.1 hx, map_smul]
+      obtain rfl | hq := eq_or_ne q (-c)
+      · simp
+      · rw [(G.mem_dualPiece_iff c φ).1 hφ q x hx hq, smul_zero, smul_zero, neg_zero]
+  have h := baseChangeEvaluation_apply (D := D) M (e.symm φ) x
   simp only [← Module.Dual.baseChangeEvaluationEquiv_apply] at h
   refine h.trans ?_
-  rw [map_smul]
-  simp [e, hcomp, Algebra.smul_def]
+  rw [map_smul, LinearMap.smul_apply]
+  simpa only [e, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply] using hφD
 
 end Generator
 
 namespace Tannaka
 
-/-- **Eigenvalues can be tested on a tensor generator.** Let `D` be a tensor derivation of scalar
-extension from a field `k` to a commutative `k`-algebra `A`, and let `Γ` be a subgroup of the
-additive group of `k`. If the eigenspaces of `D X` for eigenvalues in `Γ` span `A ⊗[k] X` for a
+/-- **Spanning by eigenspaces can be tested on a tensor generator.** Let `D` be a tensor derivation
+of scalar extension from a field `k` to a commutative `k`-algebra `A`, and let `Γ` be a subgroup of
+the additive group of `k`. If the eigenspaces of `D X` for eigenvalues in `Γ` span `A ⊗[k] X` for a
 tensor generator `X`, then those of `D M` span `A ⊗[k] M` for every finite comodule `M`. -/
 theorem iSup_eigenspace_eq_top_of_isTensorGenerator {k A : Type u} [Field k] {H : Type v}
     [Ring H] [HopfAlgebra k H] [CommRing A] [Algebra k A] (D : tensorDerivations k H A)
@@ -312,9 +300,9 @@ theorem iSup_eigenspace_eq_top_of_isTensorGenerator {k A : Type u} [Field k] {H 
   exact ((IsSpanned.biproduct fun j ↦
     (h.tensorPow (a j)).tensorObj (h.rightDual.tensorPow (b j))).of_mono i).of_epi p
 
-/-- **Integrality can be tested on a tensor generator.** If the eigenspaces of `D X` for integral
-eigenvalues span `A ⊗[k] X` for a tensor generator `X`, then those of `D M` span `A ⊗[k] M` for
-every finite comodule `M`. -/
+/-- **Spanning by integral eigenspaces can be tested on a tensor generator.** If the eigenspaces of
+`D X` for integral eigenvalues span `A ⊗[k] X` for a tensor generator `X`, then those of `D M` span
+`A ⊗[k] M` for every finite comodule `M`. -/
 theorem iSup_eigenspace_intCast_eq_top_of_isTensorGenerator {k A : Type u} [Field k] {H : Type v}
     [Ring H] [HopfAlgebra k H] [CommRing A] [Algebra k A] (D : tensorDerivations k H A)
     {X : FGComoduleCat.{u, v, u} k H} (hX : IsTensorGenerator X)
@@ -332,8 +320,9 @@ theorem iSup_eigenspace_intCast_eq_top_of_isTensorGenerator {k A : Type u} [Fiel
 /-- **The cocharacter `t ↦ t ^ D`.** Let `H` be a flat Hopf algebra over a noetherian ring `k`, and
 let `D` be a tensor derivation of scalar extension to a commutative `k`-algebra `A` containing `ℚ`.
 If the eigenspaces of `D` for integral eigenvalues span the scalar extension of every finite
-comodule, there is a unique cocharacter of the base change of `Spec H` to `A` whose weight space for
-`n` on each `A ⊗[k] M` is the eigenspace of `D M` for `n`. -/
+comodule, there is a unique cocharacter `A ⊗[k] H →ₐc[A] A[T;T⁻¹]` whose weight space for `n` on
+each `A ⊗[k] M` is the eigenspace of `D M` for `n`. When `H` is commutative, it is a cocharacter of
+the base change of `Spec H` to `A`. -/
 theorem existsUnique_cocharacterWeightSpace_eq_eigenspace {k H A : Type u} [CommRing k]
     [IsNoetherianRing k] [Semiring H] [HopfAlgebra k H] [Module.Flat k H] [CommRing A] [Algebra k A]
     [Algebra ℚ A] (D : tensorDerivations k H A)
@@ -351,8 +340,9 @@ theorem existsUnique_cocharacterWeightSpace_eq_eigenspace {k H A : Type u} [Comm
 /-- **The cocharacter `t ↦ t ^ D`, from one tensor generator.** Let `D` be a tensor derivation of
 scalar extension from a field `k` of characteristic zero to a commutative `k`-algebra `A`, for a
 Hopf algebra `H` over `k`. If the eigenspaces of `D X` for integral eigenvalues span `A ⊗[k] X` for
-a tensor generator `X`, there is a unique cocharacter of the base change of `Spec H` to `A` whose
-weight space for `n` on each `A ⊗[k] M` is the eigenspace of `D M` for `n`. -/
+a tensor generator `X`, there is a unique cocharacter `A ⊗[k] H →ₐc[A] A[T;T⁻¹]` whose weight space
+for `n` on each `A ⊗[k] M` is the eigenspace of `D M` for `n`. When `H` is commutative, it is a
+cocharacter of the base change of `Spec H` to `A`. -/
 theorem existsUnique_cocharacterWeightSpace_eq_eigenspace_of_isTensorGenerator {k H A : Type u}
     [Field k] [CharZero k] [Ring H] [HopfAlgebra k H] [CommRing A] [Algebra k A]
     (D : tensorDerivations k H A) {X : FGComoduleCat.{u, u, u} k H} (hX : IsTensorGenerator X)

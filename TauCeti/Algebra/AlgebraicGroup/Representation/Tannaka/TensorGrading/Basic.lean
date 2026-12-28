@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.BaseChange
+import Mathlib.LinearAlgebra.TensorProduct.Decomposition
 import TauCeti.Algebra.DirectSum.Internal
+import TauCeti.LinearAlgebra.End.DiagonalAction
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
@@ -20,8 +22,8 @@ tensor product of vectors of degrees `i` and `j` has degree `i + j`. In other wo
 through the graded `A`-modules as a tensor functor.
 
 The pieces are submodules of the scalar extensions and need not be defined over `R`. For example,
-a cocharacter of the base change of `Spec H` to `A` gives a tensor grading by weight spaces, and it
-need not come from a cocharacter over `R`.
+when `H` is commutative, a cocharacter of the base change of `Spec H` to `A` gives a tensor grading
+by weight spaces, and it need not come from a cocharacter over `R`.
 
 For a morphism of value algebras `f : A →ₐ[R] B`, a unit `t` of `B` acts on `B ⊗[R] M` by `tⁿ` on
 the image of the piece of degree `n`. This is a tensor automorphism of scalar extension to `B`, and
@@ -96,46 +98,27 @@ theorem ext_of_le {G G' : TensorGrading.{u, v} R H A} (h : ∀ M n, G.piece M n 
 
 variable {B : Type u} [CommSemiring B] [Algebra R B]
 
-/-- The map `x ↦ ∑ₙ tⁿ • f(xₙ)` from `A ⊗[R] M` to `B ⊗[R] M`. -/
-private noncomputable def scaleAux (f : A →ₐ[R] B) (t : Bˣ) (M : FGComoduleCat.{u, v, u} R H) :
-    A ⊗[R] M →ₗ[R] B ⊗[R] M :=
-  (DirectSum.toModule R ℤ (B ⊗[R] M) fun n ↦
-      (LinearMap.lsmul B (B ⊗[R] M) ((t ^ n : Bˣ) : B)).restrictScalars R ∘ₗ
-        f.toLinearMap.rTensor M ∘ₗ (G.piece M n).subtype.restrictScalars R) ∘ₗ
-    (LinearEquiv.ofBijective (DirectSum.coeLinearMap (G.piece M))
-      (G.isInternal M)).symm.toLinearMap.restrictScalars R
-
-private theorem scaleAux_apply_of_mem (f : A →ₐ[R] B) (t : Bˣ) {M : FGComoduleCat.{u, v, u} R H}
-    {n : ℤ} {x : A ⊗[R] M} (hx : x ∈ G.piece M n) :
-    scaleAux G f t M x = ((t ^ n : Bˣ) : B) • f.toLinearMap.rTensor M x := by
-  rw [scaleAux, LinearMap.comp_apply, LinearMap.restrictScalars_apply, LinearEquiv.coe_toLinearMap,
-    (G.isInternal M).ofBijective_coeLinearMap_symm_eq_lof hx, DirectSum.lof_eq_of]
-  exact DirectSum.toModule_lof R n _
-
-/-- The endomorphism of `B ⊗[R] M` that multiplies the image of the piece of degree `n` by `tⁿ`. -/
-private noncomputable def scale (f : A →ₐ[R] B) (t : Bˣ) (M : FGComoduleCat.{u, v, u} R H) :
-    Module.End B (B ⊗[R] M) :=
-  LinearMap.liftBaseChange B (scaleAux G f t M ∘ₗ TensorProduct.mk R A M 1)
+/-- The units of `B` acting on `B ⊗[R] M`, a unit `t` multiplying the image of the piece of degree
+`n` by `tⁿ`: the diagonal action for the scalar extension of the grading along `f`. -/
+private noncomputable def scale (f : A →ₐ[R] B) (M : FGComoduleCat.{u, v, u} R H) :
+    Bˣ →* Module.End B (B ⊗[R] M) :=
+  letI := f.toAlgebra
+  haveI : IsScalarTower R A B := .of_algebraMap_eq' f.comp_algebraMap.symm
+  (((G.isInternal M).baseChange (S := B) _).map_linearEquiv
+      (AlgebraTensorModule.cancelBaseChange R A B B M)).diagonalAlgHom.toMonoidHom.comp
+    (MonoidHom.pi fun n : ℤ ↦ (Units.coeHom B).comp (zpowGroupHom n))
 
 private theorem scale_rTensor_of_mem (f : A →ₐ[R] B) (t : Bˣ) {M : FGComoduleCat.{u, v, u} R H}
     {n : ℤ} {x : A ⊗[R] M} (hx : x ∈ G.piece M n) :
-    scale G f t M (f.toLinearMap.rTensor M x) =
+    scale G f M t (f.toLinearMap.rTensor M x) =
       ((t ^ n : Bˣ) : B) • f.toLinearMap.rTensor M x := by
-  have hsmul (a : A) (y : A ⊗[R] M) : scaleAux G f t M (a • y) = f a • scaleAux G f t M y := by
-    induction y using (G.isInternal M).induction with
-    | mem n y hy =>
-      rw [scaleAux_apply_of_mem G f t hy, scaleAux_apply_of_mem G f t (Submodule.smul_mem _ a hy),
-        AlgHom.rTensor_toLinearMap_apply_smul, smul_comm]
-    | zero => simp
-    | add x y hx hy => rw [smul_add, map_add, map_add, smul_add, hx, hy]
-  rw [← scaleAux_apply_of_mem G f t hx]
-  clear hx
-  induction x using TensorProduct.inductionOn with
-  | tmul a m =>
-    have h := hsmul a ((1 : A) ⊗ₜ[R] m)
-    rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one] at h
-    simp [scale, h]
-  | add x y hx hy => rw [map_add, map_add, map_add, hx, hy]
+  let _ := f.toAlgebra
+  have : IsScalarTower R A B := .of_algebraMap_eq' f.comp_algebraMap.symm
+  have hf : IsScalarTower.toAlgHom R A B = f := AlgHom.ext fun _ ↦ rfl
+  refine DirectSum.IsInternal.diagonalAlgHom_apply_of_mem _ _ (i := n)
+    (Submodule.mem_map.2 ⟨1 ⊗ₜ x, Submodule.tmul_mem_baseChange_of_mem 1 hx, ?_⟩)
+  exact (AlgebraTensorModule.cancelBaseChange_tmul_eq_smul_rTensor (1 : B) x).trans
+    (by rw [one_smul, hf])
 
 /-- Two endomorphisms of `B ⊗[R] M` agree if they agree on the images of the pieces of a tensor
 grading. -/
@@ -149,38 +132,22 @@ theorem linearMap_ext (f : A →ₐ[R] B) {M : FGComoduleCat.{u, v, u} R H} {P :
     | zero => simp
     | add x y hx hy => rw [map_add, map_add, map_add, hx, hy]
 
-private theorem scale_one (f : A →ₐ[R] B) (M : FGComoduleCat.{u, v, u} R H) :
-    scale G f 1 M = 1 :=
-  G.linearMap_ext f fun n x hx ↦ by rw [scale_rTensor_of_mem G f 1 hx]; simp
-
-private theorem scale_mul (f : A →ₐ[R] B) (s t : Bˣ) (M : FGComoduleCat.{u, v, u} R H) :
-    scale G f (s * t) M = scale G f s M * scale G f t M :=
-  G.linearMap_ext f fun n x hx ↦ by
-    rw [mul_apply_eq_comp, scale_rTensor_of_mem G f _ hx, scale_rTensor_of_mem G f _ hx,
-      map_smul, scale_rTensor_of_mem G f _ hx, smul_smul, mul_zpow, Units.val_mul, mul_comm]
-
 /-- `scale` as a homomorphism to the general linear group. -/
 private noncomputable def scaleGL (f : A →ₐ[R] B) (M : FGComoduleCat.{u, v, u} R H) :
     Bˣ →* LinearMap.GeneralLinearGroup B (B ⊗[R] M) :=
-  MonoidHom.toHomUnits
-    { toFun t := scale G f t M
-      map_one' := scale_one G f M
-      map_mul' s t := scale_mul G f s t M }
+  (scale G f M).toHomUnits
 
 private theorem coe_scaleGL (f : A →ₐ[R] B) (t : Bˣ) (M : FGComoduleCat.{u, v, u} R H) :
-    (scaleGL G f M t : Module.End B (B ⊗[R] M)) = scale G f t M := rfl
+    (scaleGL G f M t : Module.End B (B ⊗[R] M)) = scale G f M t := rfl
 
 private theorem scaleGL_natural (f : A →ₐ[R] B) (t : Bˣ) {M N : FGComoduleCat.{u, v, u} R H}
     (g : M ⟶ N) :
     g.hom.toLinearMap.baseChange B ∘ₗ (scaleGL G f M t : Module.End B (B ⊗[R] M)) =
       (scaleGL G f N t : Module.End B (B ⊗[R] N)) ∘ₗ g.hom.toLinearMap.baseChange B := by
-  have hg (x : A ⊗[R] M) : g.hom.toLinearMap.baseChange B (f.toLinearMap.rTensor M x) =
-      f.toLinearMap.rTensor N (g.hom.toLinearMap.baseChange A x) := by
-    rw [LinearMap.baseChange_eq_lTensor, LinearMap.baseChange_eq_lTensor, ← LinearMap.comp_apply,
-      ← LinearMap.comp_apply, LinearMap.lTensor_comp_rTensor, LinearMap.rTensor_comp_lTensor]
   refine G.linearMap_ext f fun n x hx ↦ ?_
   rw [LinearMap.comp_apply, LinearMap.comp_apply, coe_scaleGL, coe_scaleGL,
-    scale_rTensor_of_mem G f t hx, map_smul, hg, scale_rTensor_of_mem G f t (G.map_mem g hx)]
+    scale_rTensor_of_mem G f t hx, map_smul, ← LinearMap.rTensor_baseChange,
+    scale_rTensor_of_mem G f t (G.map_mem g hx)]
 
 private theorem scaleGL_tensor (f : A →ₐ[R] B) (t : Bˣ) (M N : FGComoduleCat.{u, v, u} R H) :
     (AlgebraTensorModule.distribBaseChange R B M N).symm.toLinearMap.comp
@@ -221,7 +188,7 @@ theorem scalarExtensionComponent_torusAut_rTensor (f : A →ₐ[R] B) (t : Bˣ)
     {M : FGComoduleCat.{u, v, u} R H} {n : ℤ} {x : A ⊗[R] M} (hx : x ∈ G.piece M n) :
     Tannaka.scalarExtensionComponent R H B (G.torusAut B f t) M (f.toLinearMap.rTensor M x) =
       ((t ^ n : Bˣ) : B) • f.toLinearMap.rTensor M x := by
-  have h : Tannaka.scalarExtensionComponent R H B (G.torusAut B f t) M = scale G f t M :=
+  have h : Tannaka.scalarExtensionComponent R H B (G.torusAut B f t) M = scale G f M t :=
     Tannaka.scalarExtensionComponent_monoidalAutOfComponents ..
   rw [h, scale_rTensor_of_mem G f t hx]
 
