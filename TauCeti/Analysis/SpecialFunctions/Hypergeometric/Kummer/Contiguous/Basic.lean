@@ -75,11 +75,8 @@ theorem hasSum_Gamma_mul_regularizedHGFun_singleton (a z : ℂ) {b : ℂ}
     HasSum (fun s : ℕ =>
       (ascPochhammer ℂ s).eval a / ((ascPochhammer ℂ s).eval b * (s ! : ℂ)) * z ^ s)
       (Gamma b * regularizedHGFun {a} {b} z) := by
-  refine ((hasSum_regularizedHGFun (a := {a}) (b := {b}) (by simp) z).mul_left
-    (Gamma b)).congr_fun fun s => ?_
-  rw [regularizedHGFunCoeff_singleton, ← Gamma_add_nat_div_Gamma_eq b hb]
-  simp only [div_eq_mul_inv, mul_inv, inv_inv]
-  ring
+  simpa using hasSum_prod_Gamma_mul_regularizedHGFun (a := {a}) (b := {b}) (by simp)
+    (by simpa using hb) z
 
 /-- The constant term of the regularized Kummer series `𝐌(a, b, z)` is `(Γ b)⁻¹`. -/
 @[simp]

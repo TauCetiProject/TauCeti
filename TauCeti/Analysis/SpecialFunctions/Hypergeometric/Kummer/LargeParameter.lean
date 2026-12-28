@@ -177,6 +177,7 @@ theorem tendsto_Gamma_mul_regularizedHGFun_nhds_exp_div_two (c z : ℂ) :
     (squeeze_zero' (.of_forall fun _ => norm_nonneg _) ?_ hbound)
   filter_upwards [hre.eventually_ge_atTop 1] with k hk
   simpa using norm_Gamma_mul_regularizedHGFun_sub_exp_le (a := k)
-    (norm_le_norm_add_natCast_of_one_le_re hk) le_rfl
+    (fun n => ⟨norm_le_norm_add_natCast (zero_le_one.trans hk) n,
+      natCast_add_one_le_norm_add_natCast hk n⟩) le_rfl
 
 end Complex

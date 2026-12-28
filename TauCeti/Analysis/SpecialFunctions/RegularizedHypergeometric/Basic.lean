@@ -100,6 +100,8 @@ with no condition on the lower parameters.
   Kummer function `𝐌(1, b, z) = ∑ zⁿ / Γ(b + n)`) and `Complex.regularizedHGFunCoeff_one_pair`.
 * `Complex.hasSum_regularizedHGFun_one_pair` — the series
   `∑ₖ (−1)ᵏ (z/2)^{2k} / (Γ(k + b₁) Γ(k + b₂))` of `𝐅₁₂(b₁, b₂; −z²/4)`.
+* `Complex.hasSum_prod_Gamma_mul_regularizedHGFun` — the unregularized series at regular lower
+  parameters when there are at least as many lower as upper parameters.
 * `Complex.hasSum_prod_Gamma_mul_regularizedHGFun_one_left` — at regular lower parameters,
   `(∏ⱼ Γ(bⱼ)) 𝐅(1; 𝐛; z) = ∑ₙ zⁿ / ∏ⱼ (bⱼ)ₙ`.
 * `Complex.regularizedHGFunCoeff_map_ofReal`, `Complex.regularizedHGFun_ofReal_im` — at real
@@ -617,6 +619,23 @@ theorem hasSum_regularizedHGFun_one_pair (b₁ b₂ z : ℂ) :
   rw [harg, mul_pow, ← pow_mul, add_comm b₁, add_comm b₂]
   field_simp
 
+/-- When there are at least as many lower as upper parameters and no lower parameter is a pole
+of `Γ`, multiplying the regularized function by the lower Gamma factors gives the usual
+hypergeometric series in rising factorials. -/
+theorem hasSum_prod_Gamma_mul_regularizedHGFun {a b : Multiset ℂ} (h : a.card ≤ b.card)
+    (hreg : ∀ c ∈ b, ∀ m : ℕ, c ≠ -m) (z : ℂ) :
+    HasSum (fun n : ℕ => (a.map (ascPochhammer ℂ n).eval).prod /
+      ((b.map (ascPochhammer ℂ n).eval).prod * (n ! : ℂ)) * z ^ n)
+      ((b.map Gamma).prod * regularizedHGFun a b z) := by
+  refine ((hasSum_regularizedHGFun h z).mul_left _).congr_fun fun n => ?_
+  have hp : (b.map (ascPochhammer ℂ n).eval).prod =
+      (b.map (Gamma <| · + n)).prod / (b.map Gamma).prod := by
+    rw [← Multiset.prod_map_div]
+    exact congrArg _ (Multiset.map_congr rfl fun c hc =>
+      (Gamma_add_nat_div_Gamma_eq c (hreg c hc)).symm)
+  simp only [regularizedHGFunCoeff, hp, div_eq_mul_inv, mul_inv, inv_inv]
+  ring
+
 /-- At regular lower parameters, none a pole of `Γ`, the series with upper parameter `1` in its
 unregularized form: `(∏ⱼ Γ(bⱼ)) 𝐅(1; 𝐛; z) = ∑ₙ zⁿ / ∏ⱼ (bⱼ)ₙ`, for every `z`, when there is at
 least one lower parameter. -/
@@ -624,18 +643,8 @@ theorem hasSum_prod_Gamma_mul_regularizedHGFun_one_left {b : Multiset ℂ} (hb :
     (hreg : ∀ c ∈ b, ∀ m : ℕ, c ≠ -m) (z : ℂ) :
     HasSum (fun n : ℕ => z ^ n / (b.map fun c => (ascPochhammer ℂ n).eval c).prod)
       ((b.map Gamma).prod * regularizedHGFun {1} b z) := by
-  have hΓ : (b.map Gamma).prod ≠ 0 :=
-    Multiset.prod_ne_zero fun h => by
-      obtain ⟨c, hc, h0⟩ := Multiset.mem_map.1 h
-      exact Gamma_ne_zero (hreg c hc) h0
-  refine ((hasSum_regularizedHGFun (by simpa using hb) z).mul_left _).congr_fun fun n => ?_
-  -- `Γ(bⱼ + n) = (bⱼ)ₙ Γ(bⱼ)` factor by factor
-  have hp : (b.map (Gamma <| · + n)).prod =
-      (b.map fun c => (ascPochhammer ℂ n).eval c).prod * (b.map Gamma).prod := by
-    rw [← Multiset.prod_map_mul]
-    exact congrArg _ (Multiset.map_congr rfl fun c hc =>
-      Gamma_add_natCast_eq_ascPochhammer_eval_mul (hreg c hc) n)
-  rw [regularizedHGFunCoeff_one_left, hp, mul_inv, div_eq_mul_inv]
+  refine (hasSum_prod_Gamma_mul_regularizedHGFun (by simpa using hb) hreg z).congr_fun fun n => ?_
+  simp only [Multiset.map_singleton, Multiset.prod_singleton, ascPochhammer_eval_one]
   field_simp
 
 /-- The complex-valued `₀F₁` series at real parameters and arguments sums to its regularized

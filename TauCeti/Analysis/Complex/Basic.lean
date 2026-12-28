@@ -984,16 +984,18 @@ theorem one_le_re_one_add {z : ℂ} (hz : 0 ≤ z.re) : 1 ≤ (1 + z).re := by
 theorem one_le_norm_one_add {z : ℂ} (hz : 0 ≤ z.re) : 1 ≤ ‖1 + z‖ :=
   (one_le_re_one_add hz).trans (re_le_norm _)
 
-/-- If `1 ≤ re b`, then `‖b + k‖` is at least both `‖b‖` and `k + 1` for every natural `k`. -/
-theorem norm_le_norm_add_natCast_of_one_le_re {b : ℂ} (hb : 1 ≤ b.re) (k : ℕ) :
-    ‖b‖ ≤ ‖b + k‖ ∧ (k : ℝ) + 1 ≤ ‖b + k‖ := by
-  have hre : (k : ℝ) + 1 ≤ (b + k).re := by
-    rw [add_re, natCast_re, add_comm (k : ℝ)]
-    exact add_le_add_left hb _
-  refine ⟨?_, hre.trans (re_le_norm _)⟩
+/-- Adding a natural number cannot decrease the norm in the closed right half-plane. -/
+theorem norm_le_norm_add_natCast {b : ℂ} (hb : 0 ≤ b.re) (k : ℕ) :
+    ‖b‖ ≤ ‖b + k‖ := by
   simpa using TauCeti.norm_le_norm_add_smul_of_inner_nonneg (a := b) (u := (1 : ℂ))
-    (by simpa [Complex.inner] using zero_le_one.trans hb)
-    (Nat.cast_nonneg (α := ℝ) k)
+    (by simpa [Complex.inner] using hb) (Nat.cast_nonneg (α := ℝ) k)
+
+/-- If `1 ≤ re b`, then `‖b + k‖` is at least `k + 1` for every natural `k`. -/
+theorem natCast_add_one_le_norm_add_natCast {b : ℂ} (hb : 1 ≤ b.re) (k : ℕ) :
+    (k : ℝ) + 1 ≤ ‖b + k‖ := by
+  apply le_trans _ (re_le_norm _)
+  rw [add_re, natCast_re, add_comm (k : ℝ)]
+  exact add_le_add_left hb _
 
 /-- On the closed half-plane `-η ≤ z.re`, `1 + z` has norm at least `1 - η`. -/
 theorem one_sub_le_norm_one_add {η : ℝ} {z : ℂ} (hz : -η ≤ z.re) : 1 - η ≤ ‖1 + z‖ :=
