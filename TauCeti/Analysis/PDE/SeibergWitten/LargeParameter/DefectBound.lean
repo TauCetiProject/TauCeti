@@ -428,9 +428,8 @@ private theorem coarse_inputs [CompactSpace M] [I.Boundaryless] {C C₀ : ℝ}
   -- `P x` is a symmetric projection, so `|χ|² = |φ|² + |β|²`.
   have hsplit (x : M) : 1 - ‖P x (σ x)‖ ^ 2 - ‖σ x - P x (σ x)‖ ^ 2 = 1 - ‖σ x‖ ^ 2 := by
     have hp := ContinuousLinearMap.isSymmetricProjection_of_apply (hPP x) (hPadj x)
-    rw [hp.norm_sq_eq_add_norm_sq (σ x)]
-    simp only [ContinuousLinearMap.coe_coe, LinearMap.sub_apply, Module.End.one_eq_id,
-      LinearMap.id_apply]
+    rw [hp.norm_sq_eq_add_norm_sub_apply_sq (σ x)]
+    simp only [ContinuousLinearMap.coe_coe]
     ring
   have hσc := continuous_norm_sq hσ
   -- The constants of `SolutionBounds` are dominated by `r`.
