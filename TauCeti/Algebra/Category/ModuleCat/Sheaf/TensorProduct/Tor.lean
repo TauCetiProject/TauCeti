@@ -7,11 +7,10 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.Monoidal.ProjectiveDimension
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Dualizable
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Flat.Stalk
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.KFlat
-public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Skyscraper
 public import TauCeti.Algebra.Homology.ModuleCat.KFlat.DerivedTor
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.DerivedTor.Map
-public import TauCeti.Algebra.Homology.Monoidal.KFlat.MapDerivedTensor.Monoidal
 import TauCeti.Algebra.Category.ModuleCat.AB
 
 /-!
