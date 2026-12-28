@@ -583,6 +583,7 @@ theorem isUnit_evalOne_of_mem_grade {B : Type*} [DivisionSemiring B] [Algebra R 
   exact isUnit_iff_ne_zero.mpr ((coeff_eq_zero_iff_of_mem_grade hf).not.mpr hf0)
 
 /-- Evaluation at `X = 1` maps the piece of degree `n` onto `M n`. -/
+@[simp]
 theorem map_evalOne_grade (n : ℕ) : (grade M n).map (evalOne M).toLinearMap = M n := by
   ext b
   constructor
