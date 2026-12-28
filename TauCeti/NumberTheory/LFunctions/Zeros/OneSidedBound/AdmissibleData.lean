@@ -39,6 +39,8 @@ in that tower's CM field, while the auxiliary norm witness lives in the quadrati
 `AdmissibleData.pow_eleven_le_towerDeg` and `AdmissibleData.q₁_le_pow_twelve` bound the tower
 degree below by `x ^ 11` and the cyclotomic level above by `x ^ 12`, and
 `AdmissibleData.q₂_le` bounds the progression modulus by `x ^ (33 q₀ d)`.
+`AdmissibleData.errorScale` is `f * a`, with `f` the number of cyclotomic place labels and
+`a = x * b`, and `AdmissibleData.errorUnit = errorScale * (log b) ^ 3` is the unit of loss.
 
 The data and the choice by logarithmic prime windows follow `New.Data` and
 `New.eventually_exists_data` in `grh/src/New/Reduction/Data/{AdmissibleData,Existence}.lean`
@@ -49,6 +51,8 @@ of [grh-lean](https://github.com/lsernau/grh-lean/tree/72fead1)
 sqrt-of-2; it feeds the root-discriminant bound `x^10 ≤ rd_E ≤ x^12`.
 `AdmissibleData.q₁_le_pow_twelve` and `AdmissibleData.q₂_le` follow `New.Data.q₁_le` and
 `New.Data.q₂_le` in [`grh/src/New/Reduction/Data/Sizes.lean`][sizes] of the same formalization.
+`AdmissibleData.errorUnit` is `New.Data.errorUnit` in
+`grh/src/New/Reduction/Data/AdmissibleData.lean` of the same formalization.
 
 [sizes]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Reduction/Data/Sizes.lean
 -/
@@ -241,6 +245,56 @@ theorem max_le_log_b (D : AdmissibleData P vacuumBound x) :
 /-- The large cutoff of admissible data has logarithm at least `64`. -/
 theorem sixty_four_le_log_b (D : AdmissibleData P vacuumBound x) : 64 ≤ log (D.b : ℝ) :=
   (le_max_left _ _).trans D.max_le_log_b
+
+/-- The error scale `f * a` of the data, where `f` is the number of cyclotomic place
+labels and `a = x * b`. The unit of loss per dimension is `errorUnit = errorScale * (log b) ^ 3`. -/
+def errorScale (D : AdmissibleData P vacuumBound x) : ℝ :=
+  (Fintype.card (ZMod (P.q₁ (22 * D.e)))ˣ : ℝ) * ((x : ℝ) * D.b)
+
+/-- The definition of the error scale. -/
+theorem errorScale_def (D : AdmissibleData P vacuumBound x) :
+    D.errorScale = (Fintype.card (ZMod (P.q₁ (22 * D.e)))ˣ : ℝ) * ((x : ℝ) * D.b) :=
+  (rfl)
+
+/-- The place count `f` of the error scale is the totient of the cyclotomic level:
+`errorScale = φ(q₁ (22e)) * (x * b)`. -/
+theorem errorScale_eq_totient_mul (D : AdmissibleData P vacuumBound x) :
+    D.errorScale = ((P.q₁ (22 * D.e)).totient : ℝ) * ((x : ℝ) * D.b) := by
+  rw [errorScale_def, ZMod.card_units_eq_totient]
+
+/-- The error scale `f * a` is positive: the place count, the short cutoff `x` and the weight
+`b` are all positive. -/
+theorem errorScale_pos (D : AdmissibleData P vacuumBound x) : 0 < D.errorScale := by
+  rw [errorScale_def]
+  have hc : (0 : ℝ) < Fintype.card (ZMod (P.q₁ (22 * D.e)))ˣ := by exact_mod_cast Fintype.card_pos
+  exact mul_pos hc (mul_pos (Nat.cast_pos.mpr D.x_pos) (Nat.cast_pos.mpr D.b_pos))
+
+/-- The unit of loss `u_E = f * a * (log b) ^ 3` of the data, with `f` the number of
+cyclotomic place labels and `a = x * b`. It is the error scale times `(log b) ^ 3`, and
+bounds the loss paid per source dimension in the covolume comparison. -/
+def errorUnit (D : AdmissibleData P vacuumBound x) : ℝ :=
+  D.errorScale * log D.b ^ 3
+
+/-- The error unit is the error scale times `(log b) ^ 3`. -/
+theorem errorUnit_def (D : AdmissibleData P vacuumBound x) :
+    D.errorUnit = D.errorScale * log D.b ^ 3 :=
+  (rfl)
+
+/-- The error unit as `f * a * (log b) ^ 3`, with `f` the totient of the cyclotomic level
+and `a = x * b`. -/
+theorem errorUnit_eq_totient_mul (D : AdmissibleData P vacuumBound x) :
+    D.errorUnit = ((P.q₁ (22 * D.e)).totient : ℝ) * ((x : ℝ) * D.b) * log D.b ^ 3 := by
+  rw [errorUnit_def, errorScale_eq_totient_mul]
+
+/-- The error unit is positive: the error scale is positive and `log b ≥ 64 > 0`. -/
+theorem errorUnit_pos (D : AdmissibleData P vacuumBound x) : 0 < D.errorUnit := by
+  rw [errorUnit_def]
+  have hlog : (0 : ℝ) < log D.b := lt_of_lt_of_le (by norm_num) D.sixty_four_le_log_b
+  exact mul_pos D.errorScale_pos (pow_pos hlog 3)
+
+/-- The error unit is nonnegative. -/
+theorem errorUnit_nonneg (D : AdmissibleData P vacuumBound x) : 0 ≤ D.errorUnit :=
+  D.errorUnit_pos.le
 
 /-- The logarithm of the large scale is at most the short cutoff. -/
 theorem log_b_le_cutoff (D : AdmissibleData P vacuumBound x) : log (D.b : ℝ) ≤ x :=
