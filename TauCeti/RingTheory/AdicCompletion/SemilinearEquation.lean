@@ -22,6 +22,13 @@ equations of `p`-adic Hodge theory.
 
 * `IsAdicComplete.existsUnique_sub_mul_map_eq`: the statement over `T`.
 * `IsAdicComplete.existsUnique_sub_mul_awayNatCastMap_eq`: the statement over `T[1/p]`.
+
+## Provenance
+
+The statement over `T` generalizes `New.Period.Amax.existsUnique_sub_mul_frobEnd_eq` in
+`src/Lib/PadicHodge/PeriodRings/DeRhamPeriods.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+Copyright 2026 Anthropic, PBC), descending from `grh-lean`, https://github.com/lsernau/grh-lean.
 -/
 
 public section

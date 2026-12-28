@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Completion
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period.Basic
 import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Approximation
-import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Divisibility
 import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Reduction
 import TauCeti.RingTheory.Perfectoid.Cyclotomic.Contraction
 import TauCeti.RingTheory.Perfectoid.Cyclotomic.Regular
@@ -24,14 +23,16 @@ file combines the general results on `Â` for these two divisors. The statements
 
 ## Main results
 
-* `TauCeti.periodMaxEnvelopeOfIdeal.Completion.exists_natCast_pow_mul_eq_algebraMap_add_mu_pow_mul`:
+The names are in the namespace `TauCeti`.
+
+* `periodMaxEnvelopeOfIdeal.Completion.exists_natCast_pow_mul_eq_algebraMap_add_mu_pow_mul`:
   `p ^ (2 m) Â ⊆ W(S) + μ ^ m Â`, and
-  `TauCeti.periodMaxEnvelopeOfIdeal.Completion.exists_natCast_pow_mul_eq_add_mu_pow_mul_localizationAway`,
+  `periodMaxEnvelopeOfIdeal.Completion.exists_natCast_pow_mul_eq_add_mu_pow_mul_localizationAway`,
   the consequence for `Â[1/p]`.
-* `TauCeti.periodMaxEnvelopeOfIdeal.Completion.algebraMap_frobeniusEquiv_symm_mu_mem_nonZeroDivisors`,
-  `TauCeti.periodMaxEnvelopeOfIdeal.Completion.algebraMap_mu_mem_nonZeroDivisors`: if `ξ` is regular
+* `periodMaxEnvelopeOfIdeal.Completion.algebraMap_frobeniusEquiv_symm_mu_mem_nonZeroDivisors`,
+  `periodMaxEnvelopeOfIdeal.Completion.algebraMap_mu_mem_nonZeroDivisors`: if `ξ` is regular
   modulo `p`, then `τ` and `μ` are nonzerodivisors of `Â[1/p]`.
-* `TauCeti.periodMaxEnvelopeOfIdeal.Completion.natCast_pow_mul_mem_range_of_dvd_mu`: if moreover
+* `periodMaxEnvelopeOfIdeal.Completion.natCast_pow_mul_mem_range_of_dvd_mu`: if moreover
   `e ∣ μ` and `e ^ n y ∈ Â` for some `y ∈ Â[1/p]`, then `p ^ (2 n) y ∈ Â`.
 
 ## Provenance
@@ -123,6 +124,7 @@ theorem natCast_pow_mul_mem_range_of_dvd_mu {e : WittVector p S} (he : e ∣ mu 
       (algebraMap (Completion p I) (Localization.Away (p : Completion p I))).range :=
   exists_algebraMap_eq_pow_mul_of_dvd_mu
     (natCast_mul_divP p I ⟨xi p ε, hI ▸ Ideal.mem_span_singleton_self _⟩).symm he
-    (fun _ hF _ hz ↦ mem_range_of_aeval_mul_mem_range hI (isWeaklyRegular_natCast_xi p ε hξ) hF hz) h
+    (fun _ hF _ hz ↦
+      mem_range_of_aeval_mul_mem_range hI (isWeaklyRegular_natCast_xi p ε hξ) hF hz) h
 
 end TauCeti.periodMaxEnvelopeOfIdeal.Completion

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Functoriality
 public import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Principal
-import TauCeti.RingTheory.AdicCompletion.AlgHom
 
 /-!
 # Presentations of the completed maximal period envelope
