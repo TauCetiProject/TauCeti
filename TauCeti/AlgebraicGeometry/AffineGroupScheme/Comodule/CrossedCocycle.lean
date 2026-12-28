@@ -202,7 +202,7 @@ theorem isModHom_algSpec_map_comapHom :
   let := (gaugeAction _ φ hφ ν (θ'.comp f) e).toComoduleAlgebra
   let := (gaugeAction _ φ hφ ν θ' e').toComoduleAlgebra
   let t : A ⟶ A' := comapHom e e' f fun _ ↦ rfl
-  exact ComoduleAlgebra.specModObj_isModHom t.hom <|
+  exact (AlgHom.specModObj_isModHom_iff t.hom).mpr <|
     (congrArg (fun q ↦ q.comp t.hom) (ComoduleAlgebra.NaturalAction.coactAlgHom_toComoduleAlgebra
       (gaugeAction _ φ hφ ν θ' e'))).trans <|
       (gaugeAction_coactAlgHom_comp _ φ hφ e e' (homEquiv_comapHom_apply e e' f _) ν
