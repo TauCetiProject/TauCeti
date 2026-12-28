@@ -99,9 +99,9 @@ private theorem isFiniteProductOfStandardTameCovers_strictHenselization
   have : IsSepClosed (ResidueField H) := IsStrictlyHenselianLocalRing.isSepClosed_residueField
   have : IsNoetherianRing H := StrictHenselization.isNoetherianRing_of_residueField R Ω p
   have hf : f ∈ maximalIdeal H := by
-    rw [← StrictHenselization.ker_toTarget_eq_maximalIdeal, RingHom.mem_ker]
-    refine ((StrictHenselization.toTarget R Ω).commutes a).trans ?_
-    rw [IsScalarTower.algebraMap_apply R p.ResidueField Ω,
+    rw [← StrictHenselization.ker_toTarget_eq_maximalIdeal, RingHom.mem_ker,
+      AlgHom.toRingHom_eq_coe, RingHom.coe_coe, AlgHom.commutes,
+      IsScalarTower.algebraMap_apply R p.ResidueField Ω,
       Ideal.algebraMap_residueField_eq_zero.mpr hap, map_zero]
   have hf₀ : f ∈ nonZeroDivisors H := Module.Flat.algebraMap_mem_nonZeroDivisors ha
   have : IsRegularRing (H ⧸ Ideal.span {f}) := by
@@ -126,16 +126,20 @@ private theorem isFiniteProductOfStandardTameCovers_strictHenselization
   -- By ind-étale base change, `H ⊗[R] S` is the integral closure of `H` in it.
   let : Algebra (H ⊗[R] S) (H ⊗[R] Sa) :=
     (Algebra.TensorProduct.map (.id H H) (IsScalarTower.toAlgHom R S Sa)).toAlgebra
+  have : IsScalarTower H (H ⊗[R] S) (H ⊗[R] Sa) := .of_algebraMap_eq' <| by
+    rw [RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe, AlgHom.comp_algebraMap]
   have hcl : IsIntegralClosure (H ⊗[R] S) H (H ⊗[R] Sa) :=
     IsIntegralClosure.tensorProduct_of_indEtale S
   let : Algebra (H ⊗[R] S) (Hf ⊗[Ra] Sa) :=
     ((e.symm : H ⊗[R] Sa →+* Hf ⊗[Ra] Sa).comp (algebraMap _ _)).toAlgebra
-  have : IsScalarTower H (H ⊗[R] S) (Hf ⊗[Ra] Sa) := .of_algebraMap_eq fun x ↦
-    ((congrArg e.symm ((Algebra.TensorProduct.map (.id H H)
-      (IsScalarTower.toAlgHom R S Sa)).commutes x)).trans (e.symm.commutes x)).symm
+  have halg (x : H ⊗[R] S) : algebraMap (H ⊗[R] S) (Hf ⊗[Ra] Sa) x =
+      e.symm (algebraMap (H ⊗[R] S) (H ⊗[R] Sa) x) := by
+    rw [RingHom.algebraMap_toAlgebra, RingHom.comp_apply, RingHom.coe_coe]
+  have : IsScalarTower H (H ⊗[R] S) (Hf ⊗[Ra] Sa) := .of_algebraMap_eq fun x ↦ by
+    rw [halg, ← IsScalarTower.algebraMap_apply, e.symm.commutes]
   have : IsIntegralClosure (H ⊗[R] S) H (Hf ⊗[Ra] Sa) :=
     IsIntegralClosure.of_ringEquiv hcl (.refl _) (.refl _) e.symm.toRingEquiv
-      (fun r ↦ e.symm.commutes r) fun _ ↦ rfl
+      (fun r ↦ e.symm.commutes r) fun x ↦ (halg x).symm
   exact isFiniteProductOfStandardTameCovers_of_isTamelyRamifiedAlong hf hf₀ Hf (Hf ⊗[Ra] Sa)
     (h.tensorProduct_of_indEtale H)
 

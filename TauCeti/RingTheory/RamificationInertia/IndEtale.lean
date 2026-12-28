@@ -74,7 +74,7 @@ theorem map_under_eq_maximalIdeal_of_indEtale (Q : Ideal S) [Q.IsPrime] :
       (Q.under R).map (algebraMap R (Localization.AtPrime q)) := by
     rw [← hq, (ramificationIdx_eq_one_iff_map_eq_maximalIdeal q).mp (ramificationIdx_eq_one q R),
       ← Localization.AtPrime.map_eq_maximalIdeal]
-    exact mem_map_of_mem _ hx
+    exact mem_map_of_mem _ (mem_comap.mpr (by rwa [RingHom.coe_coe]))
   -- Map this membership along `D_q → S_Q`, which is a map of `R`-algebras.
   let ψ := Localization.localAlgHom q Q g rfl
   have h := mem_map_of_mem (ψ : Localization.AtPrime q →+* Localization.AtPrime Q) hy
@@ -98,7 +98,7 @@ theorem isSeparable_residueField_of_indEtale (Q : Ideal S) [Q.IsPrime]
     -- Regard `S` as a `D`-algebra, so that the residue fields at `Q ∩ R`, `q` and `Q` form a tower.
     let : Algebra D S := (g : D →+* S).toAlgebra
     have : IsScalarTower R D S := .of_algebraMap_eq' g.comp_algebraMap.symm
-    have : Q.LiesOver q := ⟨rfl⟩
+    have : Q.LiesOver q := ⟨by rw [under_def, RingHom.algebraMap_toAlgebra]⟩
     let := Localization.AtPrime.algebraOfLiesOver q Q
     have := ResidueField.isScalarTower (Q.under R) q Q
     let φ := IsScalarTower.toAlgHom (Q.under R).ResidueField q.ResidueField Q.ResidueField

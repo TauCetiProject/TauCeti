@@ -135,7 +135,7 @@ theorem isNoetherianRing_of_residueField (R Ω : Type u) [CommRing R] [IsNoether
     IsNoetherianRing (algebra R Ω) := by
   let A := Localization.AtPrime p
   let : Algebra A Ω := ((algebraMap p.ResidueField Ω).comp (algebraMap A p.ResidueField)).toAlgebra
-  have : IsScalarTower A p.ResidueField Ω := .of_algebraMap_eq' rfl
+  have : IsScalarTower A p.ResidueField Ω := .of_algebraMap_eq' (RingHom.algebraMap_toAlgebra _)
   have : IsScalarTower R A Ω := .to₁₂₄ R A p.ResidueField Ω
   have : IsLocalHom (algebraMap A Ω) := by
     rw [IsScalarTower.algebraMap_eq A p.ResidueField Ω]
@@ -154,8 +154,8 @@ theorem isNoetherianRing_of_residueField (R Ω : Type u) [CommRing R] [IsNoether
     rw [← map_id]
     refine map_unique _ _ _ _ ?_ ?_
     · ext r
-      rw [RingHom.comp_apply, RingHom.comp_apply, map_algebraMap]
-      exact (ψ.commutes _).trans (IsScalarTower.algebraMap_apply R A _ r).symm
+      rw [RingHom.comp_apply, RingHom.comp_apply, map_algebraMap, RingHom.coe_coe, ψ.commutes,
+        ← IsScalarTower.algebraMap_apply, RingHom.comp_apply, RingHom.id_apply]
     · ext x
       have hx : residue _ (ψ (φ x)) = residue _ x := by
         rw [residue_lift, toTarget_map, RingHom.id_apply,
@@ -163,6 +163,6 @@ theorem isNoetherianRing_of_residueField (R Ω : Type u) [CommRing R] [IsNoether
         exact residueFieldAlgEquivOfSurjective_symm_apply _ x
       simpa [e] using congrArg e hx
   exact isNoetherianRing_of_surjective _ _ (ψ : algebra A Ω →+* algebra R Ω) fun x ↦
-    ⟨φ x, DFunLike.congr_fun h x⟩
+    ⟨φ x, by rw [← RingHom.comp_apply, h, RingHom.id_apply]⟩
 
 end TauCeti.StrictHenselization

@@ -173,5 +173,5 @@ theorem IsIntegralClosure.tensorProduct_of_indEtale [IndEtale R S] (C : Type*) [
     simp [e, TensorProduct.toIntegralClosure, hc]
   have hcl : IsIntegralClosure (integralClosure S (S ⊗[R] B)) S (S ⊗[R] B) := inferInstance
   refine IsIntegralClosure.of_ringEquiv hcl e.symm.toRingEquiv (.refl S) (.refl _)
-    (fun _ ↦ rfl) fun x ↦ ?_
+    (fun r ↦ by rw [RingEquiv.refl_apply, RingEquiv.refl_apply]) fun x ↦ ?_
   simpa [RingHom.algebraMap_toAlgebra] using DFunLike.congr_fun he (e.symm x)
