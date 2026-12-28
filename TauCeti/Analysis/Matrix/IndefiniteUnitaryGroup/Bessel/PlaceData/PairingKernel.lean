@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.PlaceData.GroupMeasure.Basic
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Near
+import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.PlaceData.Invariance
 import Mathlib.MeasureTheory.Group.IntegralConvolution
+import Mathlib.Probability.IdentDistrib
 import TauCeti.MeasureTheory.Constructions.Polish.Units
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
 
@@ -58,6 +60,11 @@ the top floor down.
 * `TauCeti.PlaceData.partialCorrelation_eq_integral_floorMeasure`: under the same hypothesis, the
   Fubini factorization `k_l(g, y) = ∫ σ, k_{l+1}(σ g, σ y) ∂(F.floorMeasure l)`.
 * `TauCeti.PlaceData.eNorm_partialCorrelation_le`: `‖k_l(g, y)‖ₑ ≤ pivotL1Norm`, for every kernel.
+* `TauCeti.PlaceData.IsPairingKernel.measurable_partialCorrelation_mul`: for a pairing kernel,
+  `σ ↦ k_l(σ g, σ y)` is measurable.
+* `TauCeti.PlaceData.IsPairingKernel.partialCorrelation_mul_left`: for a pairing kernel at floor
+  `j` and `j ≤ l`, the partial correlation from floor `l` on is invariant under left translation of
+  both points by the same element of `Q_l ∩ H_j`.
 * `TauCeti.PlaceData.IsPairingKernel.integrable_quotientMeasureFrom`: for a pairing kernel `k`,
   `x ↦ k (x * g) (x * y)` is integrable for `quotientMeasureFrom l`. So the results above apply to
   pairing kernels; they are restated in the namespace `TauCeti.PlaceData.IsPairingKernel`, except
@@ -73,8 +80,10 @@ Adapted from grh-lean (https://github.com/lsernau/grh-lean at commit
 `New.Floors.PlaceData.IsPairingKernel.stronglyMeasurable_partialCorrelation`,
 `New.Floors.PlaceData.IsPairingKernel.integrable_quotientMeasureFrom`,
 `New.Floors.PlaceData.IsPairingKernel.integrable_partialCorrelation_succ`,
-`New.Floors.PlaceData.IsPairingKernel.partialCorrelation_eq_integral_floorMeasure`, and
-`New.Floors.PlaceData.IsPairingKernel.enorm_partialCorrelation_le`.
+`New.Floors.PlaceData.IsPairingKernel.partialCorrelation_eq_integral_floorMeasure`,
+`New.Floors.PlaceData.IsPairingKernel.enorm_partialCorrelation_le`, and
+`New.Floors.PlaceData.IsPairingKernel.partialCorrelation_mul_left` (in the copy of grh-lean at
+leanprover-community/riemann-hypothesis, commit bc0e48a9c6).
 -/
 
 public section
@@ -276,6 +285,14 @@ theorem integrable_quotientMeasureFrom (hk : F.IsPairingKernel j k w) (l : ℕ)
   have h_meas : Measurable ↿k := hk.measurable
   exact ⟨Measurable.aestronglyMeasurable (by fun_prop), (h_bound g y).trans_lt hc⟩
 
+/-- For a pairing kernel `k`, the partial correlation `σ ↦ F.partialCorrelation l k (σ * g) (σ * y)`
+is measurable in `σ`. -/
+theorem measurable_partialCorrelation_mul (hk : F.IsPairingKernel j k w) (l : ℕ)
+    (g y : unitaryGroupOf (splitGram ϱ T)) :
+    Measurable fun σ ↦ F.partialCorrelation l k (σ * g) (σ * y) :=
+  (hk.stronglyMeasurable_partialCorrelation (l := l)).measurable.comp
+    ((measurable_mul_const g).prodMk (measurable_mul_const y))
+
 variable [ContinuousStar A]
 
 /-- For a pairing kernel `k`, the partial correlation `σ ↦ F.partialCorrelation (l + 1) k (σ * g)
@@ -290,6 +307,46 @@ theorem partialCorrelation_eq_integral_floorMeasure (hk : F.IsPairingKernel j k 
     F.partialCorrelation l k g y =
       ∫ σ, F.partialCorrelation (l + 1) k (σ * g) (σ * y) ∂F.floorMeasure l :=
   PlaceData.partialCorrelation_eq_integral_floorMeasure (hk.integrable_quotientMeasureFrom l g y)
+
+/-- **Left translation by the same element.** For a pairing kernel `k` at floor `j` and `j ≤ l`,
+the partial correlation from floor `l` on does not change when both points are translated on the
+left by the same element of `Q_l ∩ H_j`. -/
+theorem partialCorrelation_mul_left (hk : F.IsPairingKernel j k w) (hl : j ≤ l)
+    {s : unitaryGroupOf (splitGram ϱ T)} (hsQ : s ∈ partialUnitriangularSubgroup ϱ T l)
+    (hsH : s ∈ floorFixingSubgroup ϱ T j) (g y : unitaryGroupOf (splitGram ϱ T)) :
+    F.partialCorrelation l k (s * g) (s * y) = F.partialCorrelation l k g y := by
+  -- descending induction on the floor `l`
+  induction h_floor : ϱ + 2 - l generalizing l s g y with
+  | zero =>
+    -- from floor `l` on, as from floor `ϱ + 2` on, the measure is the unit mass at `1`, and `s`
+    -- lies in `U = 𝒩_{<ϱ+1}` and commutes with `w`, so the character is trivial
+    have h_top : ϱ + 1 < l := by omega
+    have h_eq (g y : unitaryGroupOf (splitGram ϱ T)) :
+        F.partialCorrelation l k g y = F.partialCorrelation (ϱ + 1 + 1) k g y := by
+      rw [F.partialCorrelation_of_gt h_top, F.partialCorrelation_of_gt (by omega)]
+    have hsU : s ∈ unipotentBelow ϱ T (ϱ + 1) := by
+      rw [unipotentBelow_eq_besselU (Nat.le_succ ϱ)]
+      rwa [partialUnitriangularSubgroup_eq_besselU (T := T) (l := l) (by omega)] at hsQ
+    rw [h_eq, h_eq, hk.equivariance hsU hsU, hk.conj_eq_self s hsH, sub_self, mul_zero,
+      AddChar.map_zero_eq_one, Circle.coe_one, one_mul]
+  | succ n ih =>
+    -- the integrand over floor `l` is left invariant under `Q_{l+1} ∩ H_j` by induction, so its
+    -- law does not change under right translation by `s`
+    let Φ (σ : unitaryGroupOf (splitGram ϱ T)) : ℂ :=
+      F.partialCorrelation (l + 1) k (σ * g) (σ * y)
+    have hΦ : Measurable Φ := hk.measurable_partialCorrelation_mul (l + 1) g y
+    have hΦs : Measurable fun σ ↦ Φ (σ * s) := hΦ.comp (measurable_mul_const s)
+    have h_map : (F.floorMeasure l).map (fun σ ↦ Φ (σ * s)) = (F.floorMeasure l).map Φ := by
+      refine Measure.ext_of_lintegral _ fun φ hφ ↦ ?_
+      rw [lintegral_map hφ hΦs, lintegral_map hφ hΦ]
+      refine F.lintegral_mul_right_floorMeasure_of_mem_partialUnitriangularSubgroup
+        (floorFixingSubgroup_antitone hl) (hφ.comp hΦ) (fun t htQ htH σ _ ↦ ?_) hsQ hsH
+      simp only [Function.comp_apply, Φ, mul_assoc]
+      rw [ih (hl.trans (Nat.le_succ l)) htQ htH _ _ (by omega)]
+    rw [hk.partialCorrelation_eq_integral_floorMeasure,
+      hk.partialCorrelation_eq_integral_floorMeasure]
+    simpa only [Φ, mul_assoc] using
+      (ProbabilityTheory.IdentDistrib.mk hΦs.aemeasurable hΦ.aemeasurable h_map).integral_eq
 
 end IsPairingKernel
 
