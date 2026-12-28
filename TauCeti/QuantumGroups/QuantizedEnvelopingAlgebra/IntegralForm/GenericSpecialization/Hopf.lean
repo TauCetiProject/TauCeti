@@ -5,28 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.GenericSpecialization
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.GenericSpecialization.Basic
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Hopf
 public import TauCeti.Algebra.HopfAlgebra.Basic
 
 /-!
 # Generic specialization is a Hopf algebra isomorphism
 
-Let `A = ℤ[v, v⁻¹]`, let `K` be a field over `A` and suppose the image `q` of `v` has
-infinite multiplicative order. The map `genericSpecialization` from the presentation
-over `K` to the base change of Lusztig's integral form is injective. Its inverse is
-specialization in stages, through the Serre coefficient ring `R`. Only the maps
-`R → ℚ(v)` and `R → K` are needed, so this applies in arbitrary characteristic and
-at algebraic values of the parameter.
+Let `K` be a field in which the image of the Laurent parameter has infinite multiplicative
+order. Then `IsIntegralFormTensorSeparated.of_isGenericQuantumParameter` supplies the tensor
+separation needed for the Hopf algebra structure on Lusztig's specialized integral form.
 
-The comparison uses the triangular decomposition through `localizedFormBaseChangeEquiv`.
-It identifies the given coproducts and counits. As for any bialgebra equivalence of
-Hopf algebras, compatibility with antipodes follows from `BialgHomClass.map_antipode`.
-
-## References
-
-* T. Tanisaki, *Characters of integrable highest weight modules over a quantum group*,
-  arXiv:1506.00826, §3, for specialization through the localized form.
+The algebra isomorphism `genericSpecializationEquiv` upgrades to the bialgebra isomorphism
+`genericSpecializationBialgEquiv`. We check compatibility with the counit and coproduct on
+the generators `Eᵢ`, `Fᵢ` and `K_y`. Compatibility with the antipode follows from
+`BialgHomClass.map_antipode`.
 -/
 
 public section
