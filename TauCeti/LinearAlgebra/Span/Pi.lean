@@ -23,9 +23,10 @@ the factor (`Submodule.span_range_eq_top_iff_of_unique`).
 For a finite type `ι`, a ring homomorphism `f : A → B` carries vectors that span `A ^ ι` to vectors
 that span `B ^ ι` (`Submodule.span_range_comp_eq_top`).
 
-If a family `g` generates a left ideal `I`, then the vectors with one nonzero coordinate `g a` span
-the vectors with coordinates in `I`. `Submodule.span_range_sumElim_single` states this together with
-a second family of vectors, whose span is added on both sides.
+For a finite type `ι`, if a family `g` generates a left ideal `I`, then the vectors in `ι → R` with
+one nonzero coordinate `g a` span the vectors with coordinates in `I`.
+`Submodule.span_range_sumElim_single` states this together with a second family of vectors, whose
+span is added on both sides.
 -/
 
 public section
@@ -76,9 +77,9 @@ theorem Submodule.span_range_comp_eq_top {A B F ι κ : Type*} [Semiring A] [Sem
   ext j
   simp [F, Pi.single_apply]
 
-/-- If the `g a` generate a left ideal `I`, then the span of the `r j` and of the vectors with one
-nonzero coordinate `g a` is the sum of the span of the `r j` and of the vectors with coordinates in
-`I`. -/
+/-- Let `ι` be a finite type. If the `g a` generate a left ideal `I` of `R`, then in `ι → R` the
+span of the `r j` and of the vectors with one nonzero coordinate `g a` is the sum of the span of the
+`r j` and of the vectors with coordinates in `I`. -/
 theorem Submodule.span_range_sumElim_single {R ι κ G : Type*} [Semiring R] [Finite ι]
     [DecidableEq ι] (r : κ → ι → R) (g : G → R) :
     span R (Set.range (Sum.elim r fun p : G × ι ↦ Pi.single p.2 (g p.1))) =

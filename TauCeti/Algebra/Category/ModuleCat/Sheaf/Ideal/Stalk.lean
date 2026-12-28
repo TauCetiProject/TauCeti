@@ -360,8 +360,8 @@ theorem stalkIdeal_eq_ker_of_isInducing (hf : Topology.IsInducing f) {y : Y}
       ρ (germ R.obj U (f y) hy s) = germ S.obj ((Opens.map f).obj U) y hy (c.app (op U) s)) :
     N.stalkIdeal (f y) = RingHom.ker ρ.hom := by
   rw [stalkIdeal_eq_comap_of_isInducing c (K := ⊥)
-    (fun U s ↦ (hN U s).trans (by rw [bot_sections (R := S), Ideal.mem_bot])) hf ρ hρ, stalkIdeal_bot,
-    RingHom.ker_eq_comap_bot]
+    (fun U s ↦ (hN U s).trans (by rw [bot_sections (R := S), Ideal.mem_bot])) hf ρ hρ,
+    stalkIdeal_bot, RingHom.ker_eq_comap_bot]
 
 /-- The kernel of a morphism `c : R ⟶ f_* S` is the unit ideal at the points outside the closure of
 the image of `f`. -/

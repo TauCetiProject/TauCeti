@@ -438,8 +438,8 @@ theorem stalkIdeal_extension (𝒥 : Y.IdealSheafData) (f : X ⟶ Y) (x : X) :
       germ_mem_stalkIdeal (R := X.sheaf) (map_mem_extension_sections 𝒥 f hs) hxU
 
 /-- **Stalks of a contraction.** If `f : X ⟶ Y` induces the topology of `X`, for instance if `f` is
-a closed immersion, then the stalk at `f x` of the contraction of an ideal sheaf `𝒥` along `f` is the
-preimage of the stalk of `𝒥` at `x` under the map of local rings `O_{Y,f(x)} → O_{X,x}`. -/
+a closed immersion, then the stalk at `f x` of the contraction of an ideal sheaf `𝒥` along `f` is
+the preimage of the stalk of `𝒥` at `x` under the map of local rings `O_{Y,f(x)} → O_{X,x}`. -/
 theorem stalkIdeal_contraction (𝒥 : X.IdealSheafData) {f : X ⟶ Y}
     (hf : Topology.IsInducing f.hom.base) (x : X) :
     (𝒥.contraction f).stalkIdeal (R := Y.sheaf) (f.hom.base x) =

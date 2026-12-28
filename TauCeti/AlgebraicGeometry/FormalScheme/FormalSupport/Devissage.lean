@@ -225,7 +225,8 @@ theorem cohK0EquivCohSupported_cohK0EquivOfFormallySupportedEq (i : Y ⟶ X) (i'
 
 /-- For `Y ⊆ Y' ⊆ X`, the isomorphism `K′₀(Y) ≃+ K′₀(Y')` is direct image. -/
 theorem cohK0EquivOfFormallySupportedEq_comp_eq_cohK0Pushforward (j : Y ⟶ Y') (i : Y' ⟶ X)
-    [IsClosedImmersion j] [IsClosedImmersion i] (h : (IdealSheafData.ker (j ≫ i)).formallySupported =
+    [IsClosedImmersion j] [IsClosedImmersion i]
+    (h : (IdealSheafData.ker (j ≫ i)).formallySupported =
       (IdealSheafData.ker i).formallySupported) (x : CohK0 Y) :
     (cohK0EquivOfFormallySupportedEq (j ≫ i) i h x : CohK0 Y') = cohK0Pushforward j x := by
   refine (cohK0EquivCohSupported.{w'', u + 1} i rfl).injective ?_
@@ -246,8 +247,8 @@ theorem cohK0Pushforward_bijective_of_formallySupported_eq (j : Y ⟶ Y') (i : Y
     (cohK0EquivOfFormallySupportedEq (j ≫ i) i h).bijective
 
 /-- For `Y = V(𝒥)` and `Y' = V(𝒥ⁿ)` in a quasi-compact formal scheme `X` whose structure sheaf is
-coherent, for instance a noetherian one, direct image `K′₀(V(𝒥)) → K′₀(V(𝒥ⁿ))` is bijective. For `n = 0`
-both closed formal subschemes are empty, as `V(𝒥)` lies in `V(𝒥⁰)`. -/
+coherent, for instance a noetherian one, direct image `K′₀(V(𝒥)) → K′₀(V(𝒥ⁿ))` is bijective.
+For `n = 0` both closed formal subschemes are empty, as `V(𝒥)` lies in `V(𝒥⁰)`. -/
 theorem cohK0Pushforward_bijective_of_ker_eq_pow (j : Y ⟶ Y') (i : Y' ⟶ X) [IsClosedImmersion j]
     [IsClosedImmersion i] {n : ℕ}
     (h : IdealSheafData.ker i = IdealSheafData.ker (j ≫ i) ^ n) :
