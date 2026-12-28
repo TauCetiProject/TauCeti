@@ -447,7 +447,9 @@ theorem exists_continuousLinearMap_of_isLocallyAt [Finite ι] [Finite κ]
   refine ⟨(AddMonoidHom.mk' Λ' fun a a' ↦ ContinuousLinearMap.ext fun x ↦ hjY <| by
     simp [hΛ']).toRealLinearMap hcont, fun a T x hx ↦ ?_⟩
   rw [← hNS a T, ← funext hx]
-  exact hL a x
+  -- `AddMonoidHom.toRealLinearMap` and `AddMonoidHom.mk'` only repackage `Λ'`.
+  change jY (Λ' a x) = _
+  exact hΛ' a x
 
 /-- **Interior estimates from local regularity.** Let `K ⊆ M` be compact and let `N` be a linear map
 from functionals on bundle tests to tempered distributions such that every value `N T f` only

@@ -57,7 +57,6 @@ All declarations are in the namespace `TauCeti.sectionClassicalPseudodifferentia
 * `instFirstCountableTopology` and `instCompleteSpace`: the operators of order `m` form a Fréchet
   space. They are Hausdorff over every manifold modelled on `ℝⁿ`, `n ≠ 0` (`instT2Space`, in
   `TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Topology`).
-* `continuous_coe_apply`: the values `(P u)(x)` depend continuously on `P`.
 * `continuous_sectionChartSobolevExtension`: the extension to Sobolev spaces is continuous for the
   operator norm.
 * `continuous_of_forall_continuous_toSectionChartSobolevSpace` and
@@ -173,15 +172,6 @@ instance instCompleteSpace :
   let ⟨_, _, _, hS⟩ := exists_isClosedEmbedding n V E W F m
   (completeSpace_iff_isComplete_range (AddMonoidHom.isUniformInducing_of_isInducing
     hS.isInducing)).2 hS.isClosed_range.isComplete
-
-/-- **The values of an operator between bundles depend continuously on it.** Over a compact manifold
-modelled on `ℝⁿ`, `n ≠ 0`, for a smooth section `u` of `E` and a point `x`, the value `(P u)(x)` in
-the fibre of `F` is a continuous function of the classical pseudodifferential operator `P` of order
-`m`. -/
-theorem continuous_coe_apply (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (x : M) :
-    Continuous fun P : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E)
-        (W := W) (F := F) m ↦ P.val u x :=
-  continuous_coe_apply_of_isCompact_tsupport u.isClosed_tsupport.isCompact x
 
 /-! ### Sobolev operator norms -/
 

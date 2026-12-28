@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution
-import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
 import TauCeti.Geometry.Manifold.VectorBundle.Section.CompletelyMetrizable
 import TauCeti.Geometry.Manifold.VectorBundle.Section.FixedLocus
 import TauCeti.Topology.Algebra.Module.RealAdditive
@@ -20,11 +19,11 @@ sections (`TauCeti.BundleTest.ofCompactSpaceCLE`). So the bundle tests are first
 when the model fibre `F` is a Banach space, complete, hence, being locally convex and Hausdorff, a
 Fréchet space. This makes the closed graph theorem available for maps into the bundle tests.
 
-Over a manifold which is not compact the bundle tests are not first countable, but the smooth
-sections supported in a fixed compact set still form a Fréchet space. So the closed graph theorem
-holds for the maps from an F-space to the bundle tests all of whose values are supported in one
-compact set: such a map is continuous as soon as its composite with one injective continuous
-additive map is.
+Over a Hausdorff Lindelöf manifold which is not compact the bundle tests are not first countable,
+but, when `F` is a Banach space, the smooth sections supported in a fixed compact set still form a
+Fréchet space. So the closed graph theorem holds for the maps from an F-space to the bundle tests
+all of whose values are supported in one compact set: such a map is continuous as soon as its
+composite with one injective continuous additive map is.
 
 ## Main results
 
@@ -33,8 +32,8 @@ additive map is.
 * `TauCeti.BundleTest.completeSpace_rightUniformSpace`: they are complete when the model fibre is
   a Banach space, for the uniform structure of their additive topological group.
 * `TauCeti.BundleTest.continuous_of_injective_comp_of_forall_tsupport_subset`: the closed graph
-  theorem for additive maps from an F-space to the bundle tests with values supported in a fixed
-  compact set, over a manifold which need not be compact.
+  theorem for additive maps from an F-space to the bundle tests with Banach model fibre and values
+  supported in a fixed compact set, over a Hausdorff Lindelöf manifold which need not be compact.
 
 ## References
 
@@ -61,10 +60,10 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [LocallyComp
 
 /-- **The closed graph theorem for families of bundle tests with a common compact support.** Let
 `e` be an additive map from a real F-space `A`, for instance a Fréchet space, to the bundle tests
-over a Hausdorff Lindelöf manifold, such that every `e a` is supported in the compact set `K`. Let
-`g` be an injective continuous additive map from the bundle tests to a Hausdorff real topological
-vector space, for instance the family of all point values. If `g ∘ e` is continuous, then `e` is
-continuous for the test topology. -/
+with Banach model fibre over a Hausdorff Lindelöf manifold, such that every `e a` is supported in
+the compact set `K`. Let `g` be an injective continuous additive map from the bundle tests to a
+Hausdorff real topological vector space, for instance the family of all point values. If `g ∘ e`
+is continuous, then `e` is continuous for the test topology. -/
 theorem continuous_of_injective_comp_of_forall_tsupport_subset [T2Space M] [LindelofSpace M]
     [CompleteSpace F] {A G : Type*} [AddCommGroup A] [Module ℝ A] [UniformSpace A]
     [IsUniformAddGroup A] [CompleteSpace A] [(𝓝 (0 : A)).IsCountablyGenerated] [T0Space A]
@@ -96,13 +95,17 @@ theorem continuous_of_injective_comp_of_forall_tsupport_subset [T2Space M] [Lind
   let ι : S →+ BundleTest I F V := ((ofCompactlySupported I F V).toLinearMap ∘ₗ
     ofSupportedIn (⟨K, hK⟩ : Compacts M)).toAddMonoidHom
   have hι : Continuous ι := continuous_ofSupportedIn ⟨K, hK⟩
-  have hι_apply (s : S) (x : M) : ι s x = s.val x :=
-    congrArg (fun u : Cₛ^∞⟮I; F, V⟯ ↦ u x) (ofSupportedIn_apply (⟨K, hK⟩ : Compacts M) s)
+  have hι_apply (s : S) (x : M) : ι s x = s.val x := by
+    simp only [ι, LinearMap.toAddMonoidHom_coe, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
+      Function.comp_apply, coe_ofCompactlySupported]
+    rw [ofSupportedIn_apply]
   let e' : A →+ S := AddMonoidHom.mk' (fun a ↦ ⟨((ofCompactlySupported I F V).symm (e a)).val,
     mem_supportedIn.2 (by rw [tsupport_def]; exact he a)⟩) fun a b ↦ Subtype.ext <| by
-      simp only [map_add]
-      rfl
-  have hιe (a : A) : ι (e' a) = e a := BundleTest.ext fun x ↦ hι_apply _ x
+      simp only [map_add, Submodule.coe_add]
+  have he'_apply (a : A) (x : M) : (e' a).val x = e a x := by
+    conv_rhs => rw [← (ofCompactlySupported I F V).apply_symm_apply (e a)]
+    simp only [e', AddMonoidHom.mk'_apply, coe_ofCompactlySupported]
+  have hιe (a : A) : ι (e' a) = e a := BundleTest.ext fun x ↦ (hι_apply _ x).trans (he'_apply a x)
   have hι_inj : Function.Injective ι := fun s t hst ↦ Subtype.ext <| ContMDiffSection.ext fun x ↦ by
     rw [← hι_apply, hst, hι_apply]
   have he' : Continuous e' := e'.continuous_of_injective_comp (g.comp ι) (hg.comp hι)

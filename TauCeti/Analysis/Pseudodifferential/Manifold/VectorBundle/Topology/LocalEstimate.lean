@@ -65,6 +65,9 @@ dominated by a continuous seminorm of `P`.
   `B^s_{p,q} → B^{s-m}_{p,q}` for `1 ≤ p, q ≤ ∞`, including `𝒞^s → 𝒞^{s-m}`.
 * `TauCeti.exists_seminorm_forall_norm_ckHolderSpace_sectionPseudodifferentialCLM_le`: the estimate
   `C^{k,α} → C^{l,α}` for `k = l + m` and `0 < α < 1`.
+* `TauCeti.exists_isCompact_forall_norm_besselPotentialSpace_sectionPseudodifferentialCLM_le` and
+  `TauCeti.exists_isCompact_forall_norm_besovSpace_sectionPseudodifferentialCLM_le`: the estimates
+  for a single operator `P`, with `K` given by the proper support of `P`.
 
 ## References
 
@@ -137,16 +140,15 @@ private theorem densityTranspose_smul_comp_smul_apply_eq
   simp [hf x hxL, h]
 
 /-- The readings of `(T a) u` through `C₀`, for a family of operators `T a` depending additively and
-continuously on `a` in an F-space, with outputs supported in a fixed compact set and vanishing on
-the sections vanishing on the compact set `K`, are given by bounded operators between Banach spaces
+continuously on `a` in an F-space and vanishing on the sections vanishing on the compact set `K`,
+are given by bounded operators between Banach spaces
 of tempered distributions, applied to the readings of `u` near `K` and depending continuously on `a`
 in the operator norm. -/
 private theorem exists_continuousLinearMap_forall_localization_eq
     {A : Type*} [AddCommGroup A] [Module ℝ A] [UniformSpace A] [IsUniformAddGroup A]
     [CompleteSpace A] [(𝓝 (0 : A)).IsCountablyGenerated] [T0Space A] [ContinuousSMul ℝ A]
     {T : A →+ sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W)
-      (F := F) m} (hT : Continuous T) {K K' : Set M} (hK : IsCompact K) (hK' : IsCompact K')
-    (hTK' : ∀ a u, ((T a).val u).tsupport ⊆ K')
+      (F := F) m} (hT : Continuous T) {K : Set M} (hK : IsCompact K)
     (hTK : ∀ a u, (∀ x ∈ K, u x = 0) → (T a).val u = 0)
     (C₀ : SectionChartCutoff n M W F) {ι κ : Type*} [Finite ι] [Finite κ]
     (C : ι → SectionChartCutoff n M V E) (b : Module.Basis κ ℝ (V →L[ℝ] ℝ))
@@ -184,16 +186,19 @@ private theorem exists_continuousLinearMap_forall_localization_eq
     (fun a f ↦ ?_) (fun u f ↦ ?_) hR jX hjY hjX hY
   · -- The readings only involve the values of `u` on two tests `(T a)ᵗ g`, supported in `K`.
     obtain ⟨g, g', -, -, h⟩ := C₀.exists_localization_apply v f
-    exact ⟨_, _, tsupport_densityTranspose_sectionPseudodifferentialCLM_subset _ hK (hTK a) g,
-      tsupport_densityTranspose_sectionPseudodifferentialCLM_subset _ hK (hTK a) g', fun u ↦ by
+    have hTK' : ∀ u, (∀ᶠ x in 𝓝ˢ K, u x = 0) → (T a).val u = 0 :=
+      fun u hu ↦ hTK a u fun x hx ↦ hu.self_of_nhdsSet x hx
+    exact ⟨_, _,
+      tsupport_densityTranspose_sectionPseudodifferentialCLM_subset _ hK.isClosed hTK' g,
+      tsupport_densityTranspose_sectionPseudodifferentialCLM_subset _ hK.isClosed hTK' g',
+      fun u ↦ by
         rw [hN, h, ContinuousLinearMap.extendBundleDistributionCLM_apply,
           ContinuousLinearMap.extendBundleDistributionCLM_apply]⟩
   · obtain ⟨g, g', -, -, h⟩ := C₀.exists_localization_apply v f
     simp only [hN, h, ContinuousLinearMap.extendBundleDistributionCLM_apply]
     have hc :=
       continuous_densityTranspose_sectionPseudodifferentialCLM_apply_of_forall_tsupport_subset hT
-        (hK.union hK') (fun a u ↦ (hTK' a u).trans subset_union_right)
-        fun a u hu ↦ hTK a u fun x hx ↦ hu x (.inl hx)
+        hK hTK
     exact (Complex.continuous_ofReal.comp (u.continuous.comp (hc g))).add
       (continuous_const.mul (Complex.continuous_ofReal.comp (u.continuous.comp (hc g'))))
 
@@ -235,13 +240,13 @@ private theorem exists_seminorm_forall_estimate {K : Set M} (hK : IsCompact K)
   obtain ⟨g, hg, hg1, hgc, hgC, -⟩ := hK.exists_contMDiff_one_nhds_tsupport_subset
     𝓘(ℝ, CoordinateSpace n) (isOpen_iUnion fun i ↦ (C i).isOpen_support) hKC
   let g' : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯ := ⟨g, hg⟩
-  obtain ⟨α, _, L, S, hSL, hSf, hSg⟩ :=
+  obtain ⟨α, _, L, S, hSL, -, hSg⟩ :=
     exists_forall_apply_eq_smul_comp_smul
       (V := V) (E := E) (W := W) (F := F) (m := m) hfc
       (g := g') hgc
   have : ContinuousSMul ℝ (α → ClassicalSymbol n ℂ ℂ m) := IsScalarTower.continuousSMul ℂ
   obtain ⟨Λ, hΛ⟩ := exists_continuousLinearMap_forall_localization_eq (T := S.toAddMonoidHom)
-    S.continuous hgc.isCompact hfc.isCompact hSf hSg C₀ C b hgC hR jX hjY hjX v
+    S.continuous hgc.isCompact hSg C₀ C b hgC hR jX hjY hjX v
     fun a ↦ hY _ (S a).property
   -- The controlling seminorm dominates the norm of `Λ (L P)`.
   obtain ⟨ρ, hρ, hle⟩ := (Λ.comp (L.restrictScalars ℝ)).exists_seminorm_forall_norm_le ℂ
@@ -298,6 +303,40 @@ theorem exists_seminorm_forall_norm_besselPotentialSpace_sectionPseudodifferenti
         ).extendBundleDistributionCLM_sectionPseudodifferentialCLM hP hp hp_top)
           v).toBesselPotentialSpace, by simp⟩
 
+/-- **Interior `H^{s,p}` estimate for `P u`.** Let `P : Γ(E) → Γ(F)` be a classical
+pseudodifferential operator of order `m`, and `φ` the cutoff of a section chart cutoff `C₀` for `F`.
+There is a compact set `K ⊆ M` with the following property. Let `ψᵢ` be the cutoffs of finitely many
+section chart cutoffs for `E`, one of which does not vanish at each given point of `K`, and let
+`(bⱼ)` be a basis of `V →L[ℝ] ℝ`. For `1 < p < ∞`, real `s` and `v : W →L[ℝ] ℝ` there is a constant
+`c` such that every distributional section `u` of `E` with `ψᵢ u_{bⱼ} ∈ H^{s,p}` has
+`φ (P u)_v ∈ H^{s-m,p}` and
+
+`‖φ (P u)_v‖_{H^{s-m,p}} ≤ c maxᵢⱼ ‖ψᵢ u_{bⱼ}‖_{H^{s,p}}`.
+
+The set `K` comes from the proper support of `P`, and `c` is the value at `P` of the seminorm of
+`TauCeti.exists_seminorm_forall_norm_besselPotentialSpace_sectionPseudodifferentialCLM_le`. -/
+theorem exists_isCompact_forall_norm_besselPotentialSpace_sectionPseudodifferentialCLM_le
+    {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (C₀ : SectionChartCutoff n M W F) :
+    ∃ K : Set M, IsCompact K ∧ ∀ {ι κ : Type*} [Fintype ι] [Fintype κ]
+      (C : ι → SectionChartCutoff n M V E) (b : Module.Basis κ ℝ (V →L[ℝ] ℝ)),
+      K ⊆ ⋃ i, (C i).support → 1 < p → p ≠ (∞ : ℝ≥0∞) → ∀ (s : ℝ) (v : W →L[ℝ] ℝ),
+        ∃ c : ℝ, 0 ≤ c ∧ ∀ (u : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M V E)
+          (a : ι × κ → H^{s, p}(CoordinateSpace n, ℂ)),
+          (∀ k, (a k).toDistr = (C k.1).localization (b k.2) u) →
+            ∃ y : H^{s - m, p}(CoordinateSpace n, ℂ), y.toDistr = C₀.localization v
+              ((sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM u) ∧
+                ‖y‖ ≤ c * ‖a‖ := by
+  obtain ⟨K, hK, -, hPK⟩ :=
+    isSectionProperlySupported_iff.1 (mem_sectionClassicalPseudodifferentialOperators_iff.1 hP).1
+      C₀.tsupport C₀.isCompact_tsupport
+  refine ⟨K, hK, fun C b hKC hp hp_top s v ↦ ?_⟩
+  obtain ⟨ρ, -, h⟩ :=
+    exists_seminorm_forall_norm_besselPotentialSpace_sectionPseudodifferentialCLM_le
+      (m := m) hp hp_top hK C₀ C b hKC s v
+  exact ⟨ρ ⟨P, hP⟩, apply_nonneg ρ _, h ⟨P, hP⟩ hPK⟩
+
 /-- **Interior Besov estimate with constant a seminorm of the operator.** For `1 ≤ p, q ≤ ∞` the
 estimate `TauCeti.exists_seminorm_forall_norm_besselPotentialSpace_sectionPseudodifferentialCLM_le`
 holds on the Besov scale: for a continuous seminorm `ρ` on the operators of order `m`, for all `P`
@@ -333,6 +372,36 @@ theorem exists_seminorm_forall_norm_besovSpace_sectionPseudodifferentialCLM_le
         |>.isLocallyMemBesovAt_toDistribution hy).re) v fun P hP u hu ↦
       ⟨(C₀.memBesov_localization (fun x _ ↦ (isLocallyMemBesovAt_def.2 (hu x)
         ).extendBundleDistributionCLM_sectionPseudodifferentialCLM hP) v).toBesovSpace, by simp⟩
+
+/-- **Interior Besov estimate for `P u`.** For `1 ≤ p, q ≤ ∞` the estimate
+`TauCeti.exists_isCompact_forall_norm_besselPotentialSpace_sectionPseudodifferentialCLM_le` holds
+on the Besov scale: every distributional section `u` of `E` with `ψᵢ u_{bⱼ} ∈ B^s_{p,q}` has
+`φ (P u)_v ∈ B^{s-m}_{p,q}` and
+
+`‖φ (P u)_v‖_{B^{s-m}_{p,q}} ≤ c maxᵢⱼ ‖ψᵢ u_{bⱼ}‖_{B^s_{p,q}}`.
+
+For `p = q = ∞` this is the estimate `𝒞^s → 𝒞^{s-m}` between Hölder–Zygmund spaces. -/
+theorem exists_isCompact_forall_norm_besovSpace_sectionPseudodifferentialCLM_le
+    {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
+    {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (C₀ : SectionChartCutoff n M W F) :
+    ∃ K : Set M, IsCompact K ∧ ∀ {ι κ : Type*} [Fintype ι] [Fintype κ]
+      (C : ι → SectionChartCutoff n M V E) (b : Module.Basis κ ℝ (V →L[ℝ] ℝ)),
+      K ⊆ ⋃ i, (C i).support →
+      ∀ (β : ContDiffBump (0 : CoordinateSpace n)) (s : ℝ) (v : W →L[ℝ] ℝ),
+        ∃ c : ℝ, 0 ≤ c ∧ ∀ (u : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M V E)
+          (a : ι × κ → BesovSpace ℂ β s p q),
+          (∀ k, (a k).toDistr = (C k.1).localization (b k.2) u) →
+            ∃ y : BesovSpace ℂ β (s - m) p q, y.toDistr = C₀.localization v
+              ((sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM u) ∧
+                ‖y‖ ≤ c * ‖a‖ := by
+  obtain ⟨K, hK, -, hPK⟩ :=
+    isSectionProperlySupported_iff.1 (mem_sectionClassicalPseudodifferentialOperators_iff.1 hP).1
+      C₀.tsupport C₀.isCompact_tsupport
+  refine ⟨K, hK, fun C b hKC β s v ↦ ?_⟩
+  obtain ⟨ρ, -, h⟩ := exists_seminorm_forall_norm_besovSpace_sectionPseudodifferentialCLM_le
+    (m := m) (p := p) (q := q) hK C₀ C b hKC β s v
+  exact ⟨ρ ⟨P, hP⟩, apply_nonneg ρ _, h ⟨P, hP⟩ hPK⟩
 
 /-- **Interior Hölder estimate with constant a seminorm of the operator.** Let `K`, `C₀`, `ψᵢ`,
 `(bⱼ)` and `v` be as in

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Topology
-import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 
 /-!
 # Localized pieces of operators between bundles are determined by finitely many symbols
@@ -16,10 +15,11 @@ manifold `M` modelled on `ℝⁿ`, not necessarily compact. The classical pseudo
 `P : Γ(E) → Γ(F)` of order `m` carry the topology of the coefficient and remainder seminorms of the
 local symbols of all their matrix entries
 (`TauCeti.sectionClassicalPseudodifferentialOperators.instTopologicalSpace`), which need not be
-metrizable when `M` is not compact. A localized piece `f P g`, for smooth functions `f` and `g` of
-compact support, only involves finitely many of these symbols. More precisely, there are finitely
-many classical symbols `a(P) = (aᵢ(P))ᵢ` of order `m`, depending linearly and continuously on `P`,
-and a continuous linear map `S` from the tuples of classical symbols to the operators, with
+metrizable when `M` is not compact. For `n ≠ 0`, a localized piece `f P g`, for smooth functions
+`f` and `g` of compact support, only involves finitely many of these symbols. More precisely, there
+are finitely many classical symbols `a(P) = (aᵢ(P))ᵢ` of order `m`, depending linearly and
+continuously on `P`, and a continuous linear map `S` from the tuples of classical symbols to the
+operators, with
 
 `S (a(P)) = f P g` for every `P`
 
@@ -27,7 +27,7 @@ and a continuous linear map `S` from the tuples of classical symbols to the oper
 operators in the range of `S` have outputs supported in the support of `f`, and vanish on sections
 vanishing on the support of `g`. Since the classical symbols form a Fréchet space
 (`TauCeti.ClassicalSymbol.instCompleteSpace`), the closed graph and Banach–Steinhaus theorems apply
-to localized pieces of operators over every manifold.
+to localized pieces of operators over every manifold modelled on `ℝⁿ`, `n ≠ 0`.
 
 The map `a` consists of the chart compression symbols of finitely many matrix entries of `P`, and
 `S` tensors chart quantizations with cut-off frames.
@@ -38,11 +38,11 @@ All are in the namespace `TauCeti.sectionClassicalPseudodifferentialOperators`.
 
 * `exists_forall_apply_eq_sum_entry_apply_smul`: near a compact set, the values of `P` on the
   sections supported in a compact set are sums of finitely many matrix entries of `P`, tensored with
-  cut-off frames.
-* `continuous_coe_apply_of_isCompact_tsupport`: for a compactly supported section `u`, the values
-  `(P u)(x)` depend continuously on `P`.
-* `exists_forall_apply_eq_smul_comp_smul`: the factorization of `P ↦ f P g` through finitely many
-  classical symbols.
+  cut-off frames. This holds for every `n`.
+* `continuous_coe_apply_of_isCompact_tsupport`: for `n ≠ 0` and a compactly supported section `u`,
+  the values `(P u)(x)` depend continuously on `P`.
+* `exists_forall_apply_eq_smul_comp_smul`: for `n ≠ 0`, the factorization of `P ↦ f P g` through
+  finitely many classical symbols.
 
 ## References
 
