@@ -19,6 +19,11 @@ import Mathlib.Data.Finset.Grade
 with one addable cell added. So a saturated chain in Young's lattice grows a diagram one cell at a
 time, which is how standard tableaux enter.
 
+## Main definitions
+
+* `YoungDiagram.addableEquivCovBy`: adding an addable cell identifies the addable cells of `μ` with
+  the diagrams covering `μ`.
+
 ## Main results
 
 * `YoungDiagram.IsAddable.covBy_addCell`: adding an addable cell gives a cover.
@@ -27,8 +32,9 @@ time, which is how standard tableaux enter.
 * `YoungDiagram.covBy_iff`, `YoungDiagram.covBy_iff_exists_isCorner`: every cover adds one addable
   cell or, read downwards, erases one corner.
 * `YoungDiagram.instGradeMinOrder`: Young's lattice is graded by the number of cells.
-* `YoungDiagram.encard_upperCovers`, `YoungDiagram.encard_lowerCovers`: a diagram is covered by as
-  many diagrams as it has addable cells, and covers as many as it has corners.
+* `YoungDiagram.encard_upperCovers`, `YoungDiagram.encard_lowerCovers`, and
+  `YoungDiagram.natCard_covBy`: a diagram is covered by as many diagrams as it has addable cells,
+  and covers as many as it has corners.
 
 ## References
 
@@ -72,6 +78,31 @@ theorem covBy_iff_exists_isCorner : μ ⋖ ν ↔ ∃ c, IsCorner ν c ∧ μ = 
   obtain ⟨c, hc, rfl⟩ := covBy_iff.mp h
   exact ⟨c, hc.isCorner_addCell, hc.erase_addCell.symm⟩
 
+/-- Adding an addable cell gives a bijection from the addable cells of `μ` to the diagrams
+covering `μ` in Young's lattice. -/
+noncomputable def addableEquivCovBy (μ : YoungDiagram) :
+    {c // IsAddable μ c} ≃ {ν // μ ⋖ ν} :=
+  Equiv.ofBijective
+    (fun c ↦ ⟨μ.addCell c.val, c.property.covBy_addCell⟩)
+    ⟨fun a b h ↦ Subtype.ext <| (addCell_inj a.property.notMem).mp (congrArg Subtype.val h),
+      fun ⟨ν, hν⟩ ↦ by
+        obtain ⟨c, hc, rfl⟩ := covBy_iff.mp hν
+        exact ⟨⟨c, hc⟩, rfl⟩⟩
+
+/-- The diagram attached to an addable cell by `YoungDiagram.addableEquivCovBy` is obtained by
+adding that cell. -/
+@[simp]
+theorem addableEquivCovBy_apply (μ : YoungDiagram) (c : {c // IsAddable μ c}) :
+    (μ.addableEquivCovBy c).val = μ.addCell c.val :=
+  (rfl)
+
+/-- Adding the addable cell attached to a covering diagram by the inverse of
+`YoungDiagram.addableEquivCovBy` recovers that covering diagram. -/
+@[simp]
+theorem addCell_addableEquivCovBy_symm (μ : YoungDiagram) (ν : {ν // μ ⋖ ν}) :
+    μ.addCell (μ.addableEquivCovBy.symm ν).val = ν.val := by
+  rw [← addableEquivCovBy_apply, Equiv.apply_symm_apply]
+
 /-- The diagrams covering `μ` in Young's lattice are the diagrams `addCell μ c`, one for each
 addable cell `c` of `μ`. -/
 theorem encard_upperCovers (μ : YoungDiagram) : {ν | μ ⋖ ν}.encard = μ.addables.card := by
@@ -82,6 +113,11 @@ theorem encard_upperCovers (μ : YoungDiagram) : {ν | μ ⋖ ν}.encard = μ.ad
   intro c hc d hd hcd
   have hcd' : c ∈ addCell μ d := hcd ▸ mem_addCell_self μ c
   exact ((mem_addables.mp hd).mem_addCell_iff.mp hcd').resolve_left (mem_addables.mp hc).notMem
+
+/-- The diagrams covering `μ` in Young's lattice are counted by `μ.addables.card`. -/
+theorem natCard_covBy (μ : YoungDiagram) :
+    Nat.card {ν // μ ⋖ ν} = μ.addables.card := by
+  rw [← ENat.toNat_card, ← Set.encard_ofPred, encard_upperCovers, ENat.toNat_natCast]
 
 /-- The diagrams covered by `μ` in Young's lattice are the diagrams `erase μ c`, one for each
 corner `c` of `μ`. -/

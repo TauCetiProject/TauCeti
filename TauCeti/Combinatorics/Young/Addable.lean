@@ -42,14 +42,18 @@ The content `YoungDiagram.cellContent` of a cell is defined in
   to `μ` gives a Young diagram.
 * `YoungDiagram.exists_isAddable_of_not_le`: a diagram not containing `ν` has an addable cell in
   `ν`.
-* `YoungDiagram.addCell_le_iff`: `addCell μ c` is the least diagram containing `μ` and `c`.
+* `YoungDiagram.addCell_le_iff`: `addCell μ c` is the least diagram containing `μ` and `c`, and
+  `YoungDiagram.addCell_inj`: adding a cell outside `μ` uniquely determines that cell.
 * `YoungDiagram.IsAddable.rowLen_addCell` and `YoungDiagram.IsAddable.colLen_addCell`: adding an
   addable cell lengthens its row and its column by one and leaves the others unchanged.
 * `YoungDiagram.isAddable_iff_rowLen`: the cell `(i, j)` is addable exactly when `j` is the
   length of row `i` and, unless `i = 0`, row `i` is shorter than row `i - 1`.
+* `YoungDiagram.IsAddable.eq_of_rowLen_eq` and `YoungDiagram.exists_isAddable_rowLen_eq_iff`:
+  addable cells correspond bijectively to `0` and the distinct positive row lengths.
 * `YoungDiagram.addables_eq_insert_image_corners`,
-  `YoungDiagram.card_addables_eq_card_corners_add_one`: besides the end of the first row, the
-  addable cells sit just below the corners, so there is one more addable cell than corners.
+  `YoungDiagram.card_addables_eq_card_corners_add_one`, and `YoungDiagram.card_addables`:
+  besides the end of the first row, the addable cells sit just below the corners, so there is
+  one more addable cell than corners or distinct row lengths.
 * `YoungDiagram.IsAddable.isCorner_addCell` and `YoungDiagram.IsCorner.isAddable_erase`, with
   `YoungDiagram.IsAddable.erase_addCell` and `YoungDiagram.IsCorner.addCell_erase`: adding an
   addable cell and removing a corner are mutually inverse.
@@ -132,6 +136,14 @@ theorem fst_eq_colLen (h : IsAddable μ c) : c.1 = μ.colLen c.2 := by
 theorem eq_of_fst_eq (hc : IsAddable μ c) (hd : IsAddable μ d) (h : c.1 = d.1) : c = d :=
   Prod.ext h (by rw [hc.snd_eq_rowLen, hd.snd_eq_rowLen, h])
 
+/-- Distinct addable cells of a diagram lie in rows of distinct lengths. -/
+theorem eq_of_rowLen_eq (hc : IsAddable μ c) (hd : IsAddable μ d)
+    (h : μ.rowLen c.1 = μ.rowLen d.1) : c = d := by
+  have h2 : c.2 = d.2 := hc.snd_eq_rowLen.trans (h.trans hd.snd_eq_rowLen.symm)
+  have h1 : c.1 = d.1 :=
+    hc.fst_eq_colLen.trans ((congrArg μ.colLen h2).trans hd.fst_eq_colLen.symm)
+  exact Prod.ext h1 h2
+
 /-- An addable cell lies in one of the rows of the diagram or in the row just below them. -/
 theorem fst_le_colLen_zero (h : IsAddable μ c) : c.1 ≤ μ.colLen 0 :=
   h.fst_eq_colLen ▸ μ.colLen_anti _ _ (Nat.zero_le _)
@@ -166,6 +178,25 @@ theorem isAddable_iff_rowLen {i j : ℕ} :
   · obtain ⟨i', rfl⟩ : ∃ i', i = i' + 1 := ⟨i - 1, by simp only at hi; omega⟩
     exact hj.trans_lt ((hrow i' rfl).trans_le (μ.rowLen_anti _ _ (by simp only at hi; omega)))
   · exact hj.trans_le (μ.rowLen_anti _ _ hi)
+
+/-- A natural number `d` is the length of a row containing an addable cell of `μ` iff `d = 0` or
+`d ∈ μ.rowLens`. -/
+theorem exists_isAddable_rowLen_eq_iff {d : ℕ} :
+    (∃ c, IsAddable μ c ∧ μ.rowLen c.1 = d) ↔ d = 0 ∨ d ∈ μ.rowLens := by
+  refine ⟨fun ⟨c, _, hc⟩ ↦ ?_, fun hd ↦ ?_⟩
+  · rcases Nat.eq_zero_or_pos d with rfl | hpos
+    · exact .inl rfl
+    · exact .inr (mem_rowLens.mpr ⟨hpos, c.1, hc⟩)
+  · have hex : ∃ i, μ.rowLen i = d := by
+      rcases hd with rfl | hd
+      · exact ⟨μ.colLen 0, rowLen_eq_zero_iff.mpr le_rfl⟩
+      · exact (mem_rowLens.mp hd).2
+    let i := Nat.find hex
+    have hi : μ.rowLen i = d := Nat.find_spec hex
+    refine ⟨(i, d), isAddable_iff_rowLen.mpr ⟨hi.symm, fun i' hi' ↦ ?_⟩, hi⟩
+    have hge : d ≤ μ.rowLen i' := hi ▸ μ.rowLen_anti i' i (by omega)
+    have hne : μ.rowLen i' ≠ d := Nat.find_min hex (by omega)
+    omega
 
 /-- Transposition exchanges the addable cells of `μ` and `μ.transpose`. -/
 @[simp]
@@ -220,6 +251,14 @@ theorem addCell_le_iff {ν : YoungDiagram} : addCell μ c ≤ ν ↔ μ ≤ ν �
   rcases mem_addCell.mp hd with hd | hd
   · exact hμ hd
   · exact ν.isLowerSet hd hc
+
+/-- Adding a cell outside `μ` gives a diagram that no other cell produces by `addCell`. -/
+theorem addCell_inj (hc : c ∉ μ) : addCell μ c = addCell μ d ↔ c = d := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ rfl⟩
+  have hcd : c ≤ d := (mem_addCell.mp (h ▸ mem_addCell_self μ c)).resolve_left hc
+  have hd : d ∉ μ := fun hd ↦ hc (μ.isLowerSet hcd hd)
+  have hdc : d ≤ c := (mem_addCell.mp (h.symm ▸ mem_addCell_self μ d)).resolve_left hd
+  exact le_antisymm hcd hdc
 
 namespace IsAddable
 
@@ -368,6 +407,11 @@ theorem card_addables_eq_card_corners_add_one (μ : YoungDiagram) :
   simp only [Prod.mk.injEq, add_left_inj] at hcd
   exact (mem_corners.mp (Finset.mem_coe.mp hc)).eq_of_fst_eq
     (mem_corners.mp (Finset.mem_coe.mp hd)) hcd.1
+
+/-- A Young diagram has one addable cell more than it has distinct row lengths. -/
+theorem card_addables (μ : YoungDiagram) :
+    μ.addables.card = μ.rowLens.toFinset.card + 1 := by
+  rw [card_addables_eq_card_corners_add_one, card_corners]
 
 @[simp]
 theorem addCell_transpose (μ : YoungDiagram) (c : ℕ × ℕ) :
