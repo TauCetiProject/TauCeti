@@ -11,17 +11,19 @@ public import Mathlib.NumberTheory.Harmonic.EulerMascheroni
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Analysis.PositiveDefinite.Strip
 import TauCeti.MeasureTheory.Integral.Cosh
+import TauCeti.MeasureTheory.Integral.Sinh
 
 /-!
 # Poitou's test function and lower bound for discriminants
 
 For `b > 0`, Poitou's test function is `F_b(x) = g(x / b) / cosh (x / 2)`, where `g` is the
 Odlyzko kernel `TauCeti.odlyzkoKernel`. It is even, continuously differentiable, nonnegative,
-equal to `1` at the origin and supported in `[-b, b]`. Because `g` is positive definite, the
-transform `∫ F_b(x) exp ((s - 1/2) x) dx` has nonnegative real part throughout the closed
-critical strip `0 ≤ Re s ≤ 1` (`TauCeti.re_integral_poitouTestFunction_mul_exp_nonneg`). In the
-explicit formula for the discriminant of a number field the zero sum and the prime sum are
-therefore nonnegative, and dropping them leaves Poitou's lower bound
+equal to `1` at the origin and supported in `[-b, b]`. In the explicit formula for the
+discriminant of a number field, the zero sum has nonnegative real part because `g` is positive
+definite: the transform `∫ F_b(x) exp ((s - 1/2) x) dx` has nonnegative real part throughout the
+closed critical strip `0 ≤ Re s ≤ 1` (`TauCeti.re_integral_poitouTestFunction_mul_exp_nonneg`).
+The prime sum is nonnegative because `F_b ≥ 0` (`TauCeti.poitouTestFunction_nonneg`). Dropping
+both leaves Poitou's lower bound
 
 `P(n, r₁, b) = r₁π/2 + n(γ + log 8π) - n I₁(b) - r₁ I₂(b) - 16b/π²`,
 
@@ -152,40 +154,17 @@ theorem integral_Ioi_poitouTestFunction_mul_cosh {b : ℝ} (hb : 0 ≤ b) :
     inv_inv, smul_eq_mul]
   ring
 
--- The next four lemmas rescale the half-line integrals of `(sinh x)⁻¹` and `(cosh x)⁻¹` to the
--- archimedean kernels `(2 sinh (x / 2))⁻¹` and `(2 cosh (x / 2))⁻¹` of the explicit formula.
-private theorem integrableOn_Ioi_inv_two_mul_sinh_half {a : ℝ} (ha : 0 < a) :
-    IntegrableOn (fun x ↦ (2 * sinh (x / 2))⁻¹) (Ioi a) := by
-  have h : IntegrableOn (fun y ↦ (2 * sinh y)⁻¹) (Ioi (a * 2⁻¹)) :=
-    IntegrableOn.congr_fun ((integrableOn_Ioi_inv_sinh (by positivity)).const_mul 2⁻¹)
-      (fun y _ ↦ (mul_inv 2 (sinh y)).symm) measurableSet_Ioi
-  simpa only [div_eq_mul_inv] using
-    (integrableOn_Ioi_comp_mul_right_iff _ a (by norm_num : (0 : ℝ) < 2⁻¹)).2 h
+/-- `|1 - F_b(x)| ≤ 1`, since `0 ≤ F_b(x) ≤ 1`. -/
+private theorem abs_one_sub_poitouTestFunction_le_one (b x : ℝ) :
+    |1 - poitouTestFunction b x| ≤ 1 := by
+  rw [abs_le]
+  constructor <;> linarith [poitouTestFunction_nonneg b x, poitouTestFunction_le_one b x]
 
-private theorem integral_Ioi_inv_two_mul_sinh_half {a : ℝ} (ha : 0 < a) :
-    ∫ x in Ioi a, (2 * sinh (x / 2))⁻¹ = -log (tanh (a / 4)) := by
-  have h := integral_comp_mul_right_Ioi (fun y ↦ (2 * sinh y)⁻¹) a (inv_pos.2 (two_pos (α := ℝ)))
-  simp only [← div_eq_mul_inv, inv_inv, smul_eq_mul] at h
-  rw [h, show (fun y ↦ (2 * sinh y)⁻¹) = fun y ↦ 2⁻¹ * (sinh y)⁻¹ from funext fun y ↦ mul_inv _ _,
-    integral_const_mul, integral_Ioi_inv_sinh (half_pos ha), div_div]
-  norm_num
-  ring
-
-private theorem integrableOn_Ioi_inv_two_mul_cosh_half (a : ℝ) :
-    IntegrableOn (fun x ↦ (2 * cosh (x / 2))⁻¹) (Ioi a) := by
-  have h : IntegrableOn (fun y ↦ (2 * cosh y)⁻¹) (Ioi (a * 2⁻¹)) :=
-    IntegrableOn.congr_fun ((integrableOn_Ioi_inv_cosh _).const_mul 2⁻¹)
-      (fun y _ ↦ (mul_inv 2 (cosh y)).symm) measurableSet_Ioi
-  simpa only [div_eq_mul_inv] using
-    (integrableOn_Ioi_comp_mul_right_iff _ a (by norm_num : (0 : ℝ) < 2⁻¹)).2 h
-
-private theorem integral_Ioi_inv_two_mul_cosh_half (a : ℝ) :
-    ∫ x in Ioi a, (2 * cosh (x / 2))⁻¹ = π - 2 * arctan (exp (a / 2)) := by
-  have h := integral_comp_mul_right_Ioi (fun y ↦ (2 * cosh y)⁻¹) a (inv_pos.2 (two_pos (α := ℝ)))
-  simp only [← div_eq_mul_inv, inv_inv, smul_eq_mul] at h
-  rw [h, show (fun y ↦ (2 * cosh y)⁻¹) = fun y ↦ 2⁻¹ * (cosh y)⁻¹ from funext fun y ↦ mul_inv _ _,
-    integral_const_mul, integral_Ioi_inv_cosh]
-  ring
+/-- `(1 - F_b(x)) / k` is dominated by `k⁻¹` when `k > 0`. -/
+private theorem norm_one_sub_poitouTestFunction_div_le (b x : ℝ) {k : ℝ} (hk : 0 < k) :
+    ‖(1 - poitouTestFunction b x) / k‖ ≤ k⁻¹ := by
+  rw [Real.norm_eq_abs, abs_div, abs_of_pos hk, div_eq_mul_inv]
+  exact mul_le_of_le_one_left (inv_pos.2 hk).le (abs_one_sub_poitouTestFunction_le_one b x)
 
 /-- On `[0, 1]`, `|1 - F_b(x)|` is at most a multiple of `x`, since `F_b` is `C¹` with
 `F_b(0) = 1`. -/
@@ -218,40 +197,40 @@ theorem integrableOn_one_sub_poitouTestFunction_div_sinh (b : ℝ) :
       _ ≤ K * (2 * sinh (x / 2)) := by gcongr
   · refine (integrableOn_Ioi_inv_two_mul_sinh_half one_pos).mono' hm.restrict ?_
     filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx
-    have hs : 0 < 2 * sinh (x / 2) := by
-      have := sinh_pos_iff.2 (half_pos (zero_lt_one.trans hx))
-      positivity
-    rw [Real.norm_eq_abs, abs_div, abs_of_pos hs, div_eq_mul_inv]
-    refine mul_le_of_le_one_left (inv_pos.2 hs).le ?_
-    rw [abs_le]
-    constructor <;> linarith [poitouTestFunction_nonneg b x, poitouTestFunction_le_one b x]
+    have := sinh_pos_iff.2 (half_pos (zero_lt_one.trans hx))
+    exact norm_one_sub_poitouTestFunction_div_le b x (by positivity)
 
 /-- The integrand of `I₂(b) = ∫₀^∞ (1 - F_b(x)) / (2 cosh (x / 2)) dx` is integrable. -/
 theorem integrableOn_one_sub_poitouTestFunction_div_cosh (b : ℝ) :
     IntegrableOn (fun x ↦ (1 - poitouTestFunction b x) / (2 * cosh (x / 2))) (Ioi 0) := by
   have hm : Measurable fun x ↦ (1 - poitouTestFunction b x) / (2 * cosh (x / 2)) := by fun_prop
-  refine (integrableOn_Ioi_inv_two_mul_cosh_half 0).mono' hm.aestronglyMeasurable
+  refine integrable_inv_two_mul_cosh_half.integrableOn.mono' hm.aestronglyMeasurable
     (.of_forall fun x ↦ ?_)
-  have hc : 0 < 2 * cosh (x / 2) := by have := cosh_pos (x / 2); positivity
-  rw [Real.norm_eq_abs, abs_div, abs_of_pos hc, div_eq_mul_inv]
-  refine mul_le_of_le_one_left (inv_pos.2 hc).le ?_
-  rw [abs_le]
-  constructor <;> linarith [poitouTestFunction_nonneg b x, poitouTestFunction_le_one b x]
+  have := cosh_pos (x / 2)
+  exact norm_one_sub_poitouTestFunction_div_le b x (by positivity)
+
+/-- For `b > 0`, an integral of `(1 - F_b(x)) / k x` over `(0, ∞)` splits at `b`; beyond `b`,
+where `F_b` vanishes, only `(k x)⁻¹` remains. -/
+private theorem integral_Ioi_one_sub_poitouTestFunction_div {b : ℝ} (hb : 0 < b) {k : ℝ → ℝ}
+    (hi : IntegrableOn (fun x ↦ (1 - poitouTestFunction b x) / k x) (Ioi 0)) :
+    ∫ x in Ioi 0, (1 - poitouTestFunction b x) / k x =
+      (∫ x in 0..b, (1 - poitouTestFunction b x) / k x) + ∫ x in Ioi b, (k x)⁻¹ := by
+  rw [← Ioc_union_Ioi_eq_Ioi hb.le, setIntegral_union Ioc_disjoint_Ioi_same measurableSet_Ioi
+    (hi.mono_set Ioc_subset_Ioi_self) (hi.mono_set (Ioi_subset_Ioi hb.le)),
+    intervalIntegral.integral_of_le hb.le]
+  congr 1
+  refine setIntegral_congr_fun measurableSet_Ioi fun x hx ↦ ?_
+  rw [(poitouTestFunction_eq_zero_iff hb.ne').2 (abs_le_abs_of_nonneg hb.le hx.out.le), sub_zero,
+    one_div]
 
 /-- **Tail identity for `I₁`.** For `b > 0` the integral over `(b, ∞)`, where `F_b` vanishes,
 is `-log (tanh (b / 4))`. -/
 theorem integral_Ioi_one_sub_poitouTestFunction_div_sinh {b : ℝ} (hb : 0 < b) :
     ∫ x in Ioi 0, (1 - poitouTestFunction b x) / (2 * sinh (x / 2)) =
       (∫ x in 0..b, (1 - poitouTestFunction b x) / (2 * sinh (x / 2))) - log (tanh (b / 4)) := by
-  have hi := integrableOn_one_sub_poitouTestFunction_div_sinh b
-  rw [← Ioc_union_Ioi_eq_Ioi hb.le, setIntegral_union Ioc_disjoint_Ioi_same measurableSet_Ioi
-    (hi.mono_set Ioc_subset_Ioi_self) (hi.mono_set (Ioi_subset_Ioi hb.le)),
-    intervalIntegral.integral_of_le hb.le, sub_eq_add_neg,
-    ← integral_Ioi_inv_two_mul_sinh_half hb]
-  congr 1
-  refine setIntegral_congr_fun measurableSet_Ioi fun x hx ↦ ?_
-  rw [(poitouTestFunction_eq_zero_iff hb.ne').2 (abs_le_abs_of_nonneg hb.le hx.out.le), sub_zero,
-    one_div]
+  rw [integral_Ioi_one_sub_poitouTestFunction_div hb
+      (integrableOn_one_sub_poitouTestFunction_div_sinh b),
+    integral_Ioi_inv_two_mul_sinh_half hb, sub_eq_add_neg]
 
 /-- **Tail identity for `I₂`.** For `b > 0` the integral over `(b, ∞)`, where `F_b` vanishes,
 is `π - 2 arctan (exp (b / 2))`. -/
@@ -259,14 +238,9 @@ theorem integral_Ioi_one_sub_poitouTestFunction_div_cosh {b : ℝ} (hb : 0 < b) 
     ∫ x in Ioi 0, (1 - poitouTestFunction b x) / (2 * cosh (x / 2)) =
       (∫ x in 0..b, (1 - poitouTestFunction b x) / (2 * cosh (x / 2))) +
         (π - 2 * arctan (exp (b / 2))) := by
-  have hi := integrableOn_one_sub_poitouTestFunction_div_cosh b
-  rw [← Ioc_union_Ioi_eq_Ioi hb.le, setIntegral_union Ioc_disjoint_Ioi_same measurableSet_Ioi
-    (hi.mono_set Ioc_subset_Ioi_self) (hi.mono_set (Ioi_subset_Ioi hb.le)),
-    intervalIntegral.integral_of_le hb.le, ← integral_Ioi_inv_two_mul_cosh_half b]
-  congr 1
-  refine setIntegral_congr_fun measurableSet_Ioi fun x hx ↦ ?_
-  rw [(poitouTestFunction_eq_zero_iff hb.ne').2 (abs_le_abs_of_nonneg hb.le hx.out.le), sub_zero,
-    one_div]
+  rw [integral_Ioi_one_sub_poitouTestFunction_div hb
+      (integrableOn_one_sub_poitouTestFunction_div_cosh b),
+    integral_Ioi_inv_two_mul_cosh_half b]
 
 /-- Poitou's lower bound
 `P(n, r₁, b) = r₁π/2 + n(γ + log 8π) - n I₁(b) - r₁ I₂(b) - 16b/π²`: the right side of the

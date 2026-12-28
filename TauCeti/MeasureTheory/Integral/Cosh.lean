@@ -9,15 +9,15 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.RealParameter
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic.Primitives
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 
 /-!
-# Integrals involving hyperbolic functions
+# Integrals involving the hyperbolic cosine
 
 An integrand dominated by `C * cosh (k * t)` has a primitive bounded by
 `C * cosh (k * t) / |k|` for `k ≠ 0`, in either time direction. This estimate controls
@@ -33,10 +33,11 @@ For `b > 0` and `a > -b`, `(a + b * cosh u)⁻¹` is integrable on `(0, ∞)`
 (`TauCeti.integrableOn_Ioi_inv_add_mul_cosh`). Its integral is evaluated for `0 ≤ b < a` by
 `TauCeti.integral_Ioi_inv_add_mul_cosh`.
 
-The hyperbolic secant and cosecant have elementary integrals on half-lines:
-`∫ₐ^∞ dx / cosh x = π - 2 arctan (exp a)` (`TauCeti.integral_Ioi_inv_cosh`) and, for `a > 0`,
-`∫ₐ^∞ dx / sinh x = -log (tanh (a / 2))` (`TauCeti.integral_Ioi_inv_sinh`). These evaluate the
-tails of the archimedean integrals in explicit formulae for discriminant bounds.
+The hyperbolic secant `(cosh x)⁻¹` is integrable on the line (`TauCeti.integrable_inv_cosh`) and
+has the elementary half-line integral `∫ₐ^∞ dx / cosh x = π - 2 arctan (exp a)`
+(`TauCeti.integral_Ioi_inv_cosh`). Rescaled to the kernel `(2 cosh (x / 2))⁻¹`
+(`TauCeti.integral_Ioi_inv_two_mul_cosh_half`), it evaluates the tail of the archimedean integral
+over the real places in explicit formulae for discriminant bounds.
 -/
 
 public section
@@ -189,61 +190,35 @@ end AddMulCosh
 
 section HalfLine
 
-/-- The Gudermannian `2 arctan (exp x)` is a primitive of the hyperbolic secant. -/
-private theorem hasDerivAt_two_mul_arctan_exp (x : ℝ) :
-    HasDerivAt (fun x ↦ 2 * Real.arctan (Real.exp x)) (Real.cosh x)⁻¹ x := by
-  refine (((Real.hasDerivAt_arctan _).comp x (Real.hasDerivAt_exp x)).const_mul 2).congr_deriv ?_
-  rw [Real.cosh_eq, Real.exp_neg]
-  field_simp
-  ring
-
-private theorem tendsto_two_mul_arctan_exp :
-    Tendsto (fun x ↦ 2 * Real.arctan (Real.exp x)) atTop (𝓝 Real.pi) := by
-  have h := (Real.tendsto_arctan_atTop.mono_right nhdsWithin_le_nhds).comp Real.tendsto_exp_atTop
-  simpa [Function.comp_def, mul_div_cancel₀] using h.const_mul 2
-
-/-- The hyperbolic secant is integrable on every half-line `(a, ∞)`. -/
-theorem integrableOn_Ioi_inv_cosh (a : ℝ) : IntegrableOn (fun x ↦ (Real.cosh x)⁻¹) (Ioi a) :=
-  integrableOn_Ioi_deriv_of_nonneg' (fun x _ ↦ hasDerivAt_two_mul_arctan_exp x)
-    (fun x _ ↦ (inv_pos.2 (Real.cosh_pos x)).le) tendsto_two_mul_arctan_exp
+/-- The hyperbolic secant `(cosh x)⁻¹` is integrable on the line: it is bounded by
+`2 * exp (-|x|)`. -/
+theorem integrable_inv_cosh : Integrable fun x : ℝ ↦ (Real.cosh x)⁻¹ := by
+  refine ((integrable_exp_neg_mul_abs one_pos).const_mul 2).mono' (by fun_prop)
+    (.of_forall fun x ↦ ?_)
+  rw [Real.norm_of_nonneg (inv_pos.2 (Real.cosh_pos x)).le, one_mul, ← Real.cosh_abs,
+    Real.exp_neg, ← div_eq_mul_inv, le_div_iff₀ (Real.exp_pos _), inv_mul_eq_div,
+    div_le_iff₀ (Real.cosh_pos _)]
+  linarith [Real.exp_le_two_mul_cosh |x|]
 
 /-- `∫ₐ^∞ dx / cosh x = π - 2 arctan (exp a)`: the Gudermannian `2 arctan (exp x)` is a
 primitive of the hyperbolic secant, with limit `π` at infinity. -/
 theorem integral_Ioi_inv_cosh (a : ℝ) :
     ∫ x in Ioi a, (Real.cosh x)⁻¹ = Real.pi - 2 * Real.arctan (Real.exp a) :=
-  integral_Ioi_of_hasDerivAt_of_nonneg' (fun x _ ↦ hasDerivAt_two_mul_arctan_exp x)
-    (fun x _ ↦ (inv_pos.2 (Real.cosh_pos x)).le) tendsto_two_mul_arctan_exp
+  integral_Ioi_of_hasDerivAt_of_nonneg' (fun x _ ↦ Real.hasDerivAt_two_mul_arctan_exp x)
+    (fun x _ ↦ (inv_pos.2 (Real.cosh_pos x)).le) Real.tendsto_two_mul_arctan_exp
 
-/-- `log (tanh (x / 2))` is a primitive of the hyperbolic cosecant on `(0, ∞)`. -/
-private theorem hasDerivAt_log_tanh_half {x : ℝ} (hx : 0 < x) :
-    HasDerivAt (fun x ↦ Real.log (Real.tanh (x / 2))) (Real.sinh x)⁻¹ x := by
-  have ht : 0 < Real.tanh (x / 2) := Real.tanh_pos_iff.2 (half_pos hx)
-  refine (((Real.hasDerivAt_tanh _).comp x ((hasDerivAt_id x).div_const 2)).log
-    ht.ne').congr_deriv ?_
-  have := (Real.sinh_pos_iff.2 (half_pos hx)).ne'
-  conv_rhs => rw [← mul_div_cancel₀ x (two_ne_zero' ℝ), Real.sinh_two_mul]
-  simp only [Function.comp_apply, id_eq, Real.tanh_eq_sinh_div_cosh]
-  field_simp
+/-- The kernel `(2 cosh (x / 2))⁻¹` of the explicit formula for discriminants is integrable on
+the line. -/
+theorem integrable_inv_two_mul_cosh_half : Integrable fun x : ℝ ↦ (2 * Real.cosh (x / 2))⁻¹ := by
+  simpa only [mul_inv] using (integrable_inv_cosh.comp_div two_ne_zero).const_mul 2⁻¹
 
-private theorem tendsto_log_tanh_half :
-    Tendsto (fun x ↦ Real.log (Real.tanh (x / 2))) atTop (𝓝 0) := by
-  have h := ((Real.continuousAt_log one_ne_zero).tendsto.comp Real.tendsto_tanh_atTop).comp
-    (tendsto_id.atTop_div_const two_pos)
-  simpa [Function.comp_def] using h
-
-/-- The hyperbolic cosecant is integrable on every half-line `(a, ∞)` with `a > 0`. -/
-theorem integrableOn_Ioi_inv_sinh {a : ℝ} (ha : 0 < a) :
-    IntegrableOn (fun x ↦ (Real.sinh x)⁻¹) (Ioi a) :=
-  integrableOn_Ioi_deriv_of_nonneg' (fun _ hx ↦ hasDerivAt_log_tanh_half (ha.trans_le hx))
-    (fun _ hx ↦ (inv_pos.2 (Real.sinh_pos_iff.2 (ha.trans hx))).le) tendsto_log_tanh_half
-
-/-- `∫ₐ^∞ dx / sinh x = -log (tanh (a / 2))` for `a > 0`. -/
-theorem integral_Ioi_inv_sinh {a : ℝ} (ha : 0 < a) :
-    ∫ x in Ioi a, (Real.sinh x)⁻¹ = -Real.log (Real.tanh (a / 2)) := by
-  rw [integral_Ioi_of_hasDerivAt_of_nonneg'
-    (fun _ hx ↦ hasDerivAt_log_tanh_half (ha.trans_le hx))
-    (fun _ hx ↦ (inv_pos.2 (Real.sinh_pos_iff.2 (ha.trans hx))).le) tendsto_log_tanh_half,
-    zero_sub]
+/-- `∫ₐ^∞ dx / (2 cosh (x / 2)) = π - 2 arctan (exp (a / 2))`. -/
+theorem integral_Ioi_inv_two_mul_cosh_half (a : ℝ) :
+    ∫ x in Ioi a, (2 * Real.cosh (x / 2))⁻¹ = Real.pi - 2 * Real.arctan (Real.exp (a / 2)) := by
+  simp_rw [mul_inv, div_eq_mul_inv, integral_const_mul,
+    integral_comp_mul_right_Ioi (fun y ↦ (Real.cosh y)⁻¹) a (inv_pos.2 two_pos),
+    integral_Ioi_inv_cosh, inv_inv, smul_eq_mul]
+  ring
 
 end HalfLine
 
