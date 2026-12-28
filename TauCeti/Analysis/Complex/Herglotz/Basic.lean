@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.FiniteMeasure
 public import TauCeti.MeasureTheory.Group.Circle
 import Mathlib.Analysis.Complex.OpenMapping
 import Mathlib.Analysis.Normed.Module.Connected
+import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.MeasureTheory.Measure.Prokhorov
 import TauCeti.Topology.MetricSpace.Pseudo.Defs
 
@@ -31,8 +32,6 @@ complete Bernstein functions.
 
 * `DiffContOnCl.circleAverage_herglotzRieszKernel_smul_re_add`: the Herglotz formula on a disc,
   recovering a holomorphic function from the boundary values of its real part.
-* `Circle.coe_sub_ne_zero` and `Circle.one_sub_mul_inv_coe_ne_zero`: `z - w ≠ 0` and
-  `1 - w z⁻¹ ≠ 0` for `z` on the unit circle and `‖w‖ ≠ 1`.
 * `MeasureTheory.Measure.herglotzTransform`: the Herglotz transform of a measure on the circle.
 * `MeasureTheory.Measure.hasDerivAt_herglotzTransform`: the derivative of the transform of a finite
   measure at a point of the disc.
@@ -160,18 +159,6 @@ theorem _root_.MeasureTheory.Measure.herglotzTransform_zero (μ : Measure Circle
 
 private lemma notMem_sphere_of_mem_ball (hw : w ∈ ball (0 : ℂ) 1) : w ∉ sphere (0 : ℂ) 1 :=
   Set.disjoint_left.1 sphere_disjoint_ball.symm hw
-
-/-- A point `z` of the unit circle differs from every `w` off the circle: `z - w ≠ 0`. -/
-theorem _root_.Circle.coe_sub_ne_zero (hw : ‖w‖ ≠ 1) (z : Circle) : (z : ℂ) - w ≠ 0 := by
-  rw [sub_ne_zero]
-  rintro rfl
-  exact hw z.norm_coe
-
-/-- For `z` on the unit circle and `w` off it, `1 - w z⁻¹ ≠ 0`. -/
-theorem _root_.Circle.one_sub_mul_inv_coe_ne_zero (hw : ‖w‖ ≠ 1) (z : Circle) :
-    1 - w * (z : ℂ)⁻¹ ≠ 0 := by
-  rw [← div_eq_mul_inv, one_sub_div z.coe_ne_zero]
-  exact div_ne_zero (Circle.coe_sub_ne_zero hw z) z.coe_ne_zero
 
 /-- Off the unit circle, the Herglotz–Riesz kernel `(z + w) / (z - w)` is continuous in the
 circle variable `z`. -/

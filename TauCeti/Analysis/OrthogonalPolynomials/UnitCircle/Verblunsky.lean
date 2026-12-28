@@ -102,7 +102,7 @@ theorem existsUnique_verblunsky_finite {N : ℕ} {α : ℕ → ℂ} (hα : ∀ n
   have hs := (forall_norm_verblunsky_lt_one_and_norm_eq_one_iff (μ := μ) (N := N)).1
     ⟨fun n hn ↦ by rw [h n hn.le]; exact hα n hn, by rw [h N le_rfl, hN]⟩
   refine ⟨μ, ⟨hμ, hs.1, h⟩, fun ν ⟨hν, _, h'⟩ ↦ ?_⟩
-  refine eq_of_verblunsky_eq_of_forall_norm_lt_one (by simp) fun n hn ↦ ?_
+  refine eq_of_forall_norm_lt_one_imp_verblunsky_eq (by simp) fun n hn ↦ ?_
   have hnN : n ≤ N := by
     by_contra! hlt
     exact (hn N hlt).ne (by rw [h' N le_rfl, hN])

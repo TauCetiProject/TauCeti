@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.Pick.Parameters
 public import TauCeti.Analysis.OrthogonalPolynomials.UnitCircle.SchurFunction
 public import TauCeti.Analysis.OrthogonalPolynomials.UnitCircle.Support
+import TauCeti.Analysis.Complex.Circle.Basic
 
 /-!
 # Geronimus' theorem
@@ -71,10 +72,6 @@ private theorem integrable_secondKind_integrand [IsFiniteMeasure μ] (p : ℂ[X]
     (hw : w ∈ ball 0 1) :
     Integrable (fun z : Circle ↦ (z : ℂ)⁻¹ ^ m * p.eval (z : ℂ) / (1 - w * (z : ℂ)⁻¹)) μ :=
   (continuous_secondKind_integrand p m hw).integrable_of_hasCompactSupport (.of_compactSpace _)
-
-private theorem polyInner_X_pow_left (μ : Measure Circle) (p : ℂ[X]) (m : ℕ) :
-    polyInner μ (X ^ m) p = ∫ z : Circle, (z : ℂ)⁻¹ ^ m * p.eval (z : ℂ) ∂μ := by
-  simp [polyInner_def, ← Circle.coe_inv_eq_conj]
 
 private theorem secondKind_zero (μ : Measure Circle) (p : ℂ[X]) (m : ℕ) :
     secondKind μ p m 0 = polyInner μ (X ^ m) p := by
@@ -191,13 +188,7 @@ private theorem apply_zero_eq_verblunsky [IsFiniteMeasure μ]
     g 0 = verblunsky μ n := by
   have hA : secondKind μ (monicOP μ n) n 0 ≠ 0 := by
     -- `Aₙ(0) = ⟨zⁿ, Φₙ⟩ = ‖Φₙ‖²`.
-    have hlt : (monicOP μ n - X ^ n).degree < (n : WithBot ℕ) := by
-      have h := degree_sub_lt_left (p := monicOP μ n) (q := X ^ n) (by simp)
-        (monicOP_monic μ n).ne_zero (by simp)
-      rwa [degree_monicOP] at h
-    have h := polyInner_monicOP_eq_zero_of_degree_lt (μ := μ) hlt
-    rw [polyInner_sub_left, sub_eq_zero] at h
-    rw [secondKind_zero, ← h]
+    rw [secondKind_zero, polyInner_X_pow_monicOP_self]
     exact re_polyInner_self_pos_iff.1 (re_polyInner_monicOP_self_pos hμ)
   have hg0 : g 0 * secondKind μ (monicOP μ n) n 0 =
       secondKind μ (reversedPoly n (monicOP μ n)) (n + 1) 0 := by

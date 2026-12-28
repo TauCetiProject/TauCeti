@@ -34,6 +34,7 @@ product is definite on polynomials, since a nonzero polynomial has finitely many
 * `TauCeti.polyInner_self_eq_integral_norm_sq`: `polyInner μ p p = ∫ ‖p z‖² dμ(z)`.
 * `TauCeti.IsNontrivial.polyInner_self_eq_zero_iff`: for a finite nontrivial measure, only the
   zero polynomial has norm `0`.
+* `TauCeti.polyInner_X_pow_left`: `polyInner μ (Xᵐ) p = ∫ z⁻ᵐ p(z) dμ(z)`.
 * `TauCeti.polyInner_X_pow_X_pow`: `polyInner μ (Xʲ) (Xᵏ)` is the moment `circleMoment μ (k - j)`.
 * `TauCeti.polyInner_eq_sum_sum_coeff`: `⟨p, q⟩ = ∑_{j,k} conj pⱼ qₖ circleMoment μ (k - j)`.
 * `TauCeti.polyInner_eq_of_circleMoment_eq`: for finite measures, the moments up to order `n`
@@ -43,6 +44,7 @@ product is definite on polynomials, since a nonzero polynomial has finitely many
   mass of `μ` is `0`.
 * `TauCeti.monicOP_monic_and_orthogonal`: `monicOP μ n` is monic of degree `n` and orthogonal
   to `1, X, ..., Xⁿ⁻¹`.
+* `TauCeti.polyInner_X_pow_monicOP_self`: `⟨Xⁿ, Φₙ⟩ = ⟨Φₙ, Φₙ⟩` for `Φₙ = monicOP μ n`.
 * `TauCeti.polyInner_monicOP_le`: the extremal property, `monicOP μ n` has the least norm in
   `L²(μ)` among the monic polynomials of degree `n`.
 
@@ -143,15 +145,19 @@ theorem re_polyInner_self_pos_iff {μ : Measure Circle} {p : ℂ[X]} :
 theorem polyInner_one_one (μ : Measure Circle) : polyInner μ 1 1 = μ.real Set.univ := by
   simp [polyInner_def]
 
-/-- The inner product of two monomials is a moment of `μ`: `⟨Xʲ, Xᵏ⟩ = ∫ zᵏ⁻ʲ dμ(z)`, since
+/-- The inner product with a monomial in the first argument: `⟨Xᵐ, p⟩ = ∫ z⁻ᵐ p(z) dμ(z)`, since
 `conj z = z⁻¹` on the circle. -/
+theorem polyInner_X_pow_left (μ : Measure Circle) (m : ℕ) (p : ℂ[X]) :
+    polyInner μ (X ^ m) p = ∫ z : Circle, (z : ℂ)⁻¹ ^ m * p.eval (z : ℂ) ∂μ := by
+  simp [polyInner_def, ← Circle.coe_inv_eq_conj]
+
+/-- The inner product of two monomials is a moment of `μ`: `⟨Xʲ, Xᵏ⟩ = ∫ zᵏ⁻ʲ dμ(z)`. -/
 theorem polyInner_X_pow_X_pow (μ : Measure Circle) (j k : ℕ) :
     polyInner μ (X ^ j) (X ^ k) = μ.circleMoment ((k : ℤ) - j) := by
-  rw [polyInner_def, Measure.circleMoment_def]
+  rw [polyInner_X_pow_left, Measure.circleMoment_def]
   congr 1 with z
-  have hz : conj (z : ℂ) = (z : ℂ)⁻¹ := by rw [← Circle.coe_inv_eq_conj, Circle.coe_inv]
-  rw [eval_pow, eval_pow, eval_X, map_pow, hz, zpow_sub₀ (Circle.coe_ne_zero z),
-    zpow_natCast, zpow_natCast, inv_pow, div_eq_mul_inv, mul_comm]
+  rw [eval_pow, eval_X, zpow_sub₀ (Circle.coe_ne_zero z), zpow_natCast, zpow_natCast, inv_pow,
+    div_eq_mul_inv, mul_comm]
 
 variable [IsFiniteMeasure μ]
 
@@ -456,6 +462,19 @@ theorem monicOP_monic_and_orthogonal (μ : Measure Circle) (n : ℕ) :
   · exact polyInner_monicOP_eq_zero_of_degree_lt (by rw [degree_X_pow]; exact_mod_cast hk)
   · rw [monicOP_eq_X_pow_of_not_isFiniteMeasure hμ,
       polyInner_X_pow_X_pow_eq_zero_of_not_isFiniteMeasure hμ]
+
+/-- `⟨Xⁿ, Φₙ⟩ = ⟨Φₙ, Φₙ⟩` for `Φₙ = monicOP μ n`, since `Φₙ - Xⁿ` has degree less than `n`. -/
+theorem polyInner_X_pow_monicOP_self (μ : Measure Circle) (n : ℕ) :
+    polyInner μ (X ^ n) (monicOP μ n) = polyInner μ (monicOP μ n) (monicOP μ n) := by
+  by_cases hμ : IsFiniteMeasure μ
+  · have hlt : (monicOP μ n - X ^ n).degree < (n : WithBot ℕ) := by
+      have h := degree_sub_lt_left (p := monicOP μ n) (q := X ^ n) (by simp)
+        (monicOP_monic μ n).ne_zero (by simp)
+      rwa [degree_monicOP] at h
+    have h := polyInner_monicOP_eq_zero_of_degree_lt (μ := μ) hlt
+    rw [polyInner_sub_left, sub_eq_zero] at h
+    exact h.symm
+  · rw [monicOP_eq_X_pow_of_not_isFiniteMeasure hμ]
 
 /-- **The extremal property.** Among the monic polynomials of degree `n`, `monicOP μ n` has the
 least norm in `L²(μ)`. -/
