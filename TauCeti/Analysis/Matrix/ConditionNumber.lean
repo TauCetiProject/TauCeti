@@ -9,6 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.SingularValues.Least
 public import TauCeti.Analysis.Matrix.L2OpNorm
 public import TauCeti.Analysis.Normed.Ring.StableSequence
 public import TauCeti.LinearAlgebra.Matrix.Rank
+import TauCeti.Analysis.Normed.Group.RelativeApproximation
 import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
 
 /-!
@@ -124,6 +125,21 @@ theorem condTwo_eq_conditionNumber (A : Matrix n n 𝕜) :
     A.condTwo = TauCeti.conditionNumber A := by
   rw [condTwo_def, conditionNumber_eq_singularValues_div]
 
+/-- The zero matrix has spectral condition number zero. -/
+@[simp]
+theorem condTwo_zero : (0 : Matrix m n 𝕜).condTwo = 0 := by
+  rw [condTwo_eq_norm_div_minimalStretch, norm_zero, zero_div]
+
+/-- A matrix with no columns has spectral condition number zero. -/
+@[simp]
+theorem condTwo_of_isEmpty [IsEmpty n] (A : Matrix m n 𝕜) : A.condTwo = 0 := by
+  rw [condTwo_eq_norm_div_minimalStretch, norm_of_subsingleton A, zero_div]
+
+/-- The identity matrix of positive order has spectral condition number one. -/
+@[simp]
+theorem condTwo_one [Nonempty n] : (1 : Matrix n n 𝕜).condTwo = 1 := by
+  rw [condTwo_eq_conditionNumber, TauCeti.conditionNumber_one]
+
 /-- The spectral condition number is nonnegative, including for deficient rank. -/
 theorem condTwo_nonneg (A : Matrix m n 𝕜) : 0 ≤ A.condTwo := by
   rw [condTwo_eq_norm_div_minimalStretch]
@@ -187,8 +203,11 @@ theorem le_norm_toEuclideanLin_add_of_norm_le {A D : Matrix m n 𝕜} {ε : ℝ}
   rw [mul_assoc, map_add, LinearMap.add_apply]
   refine (mul_le_mul_of_nonneg_left (A.toEuclideanLin.minimalStretch_mul_norm_le_norm_apply z)
     hδ.le).trans ?_
-  have he := norm_sub_le_norm_add (A.toEuclideanLin z) (D.toEuclideanLin z)
-  linarith only [norm_toEuclideanLin_le_condTwo_mul hA hD z, he]
+  have hrel : ‖A.toEuclideanLin z + D.toEuclideanLin z - A.toEuclideanLin z‖ ≤
+      A.condTwo * ε * ‖A.toEuclideanLin z‖ := by
+    rw [add_sub_cancel_left]
+    exact norm_toEuclideanLin_le_condTwo_mul hA hD z
+  exact (TauCeti.one_sub_mul_norm_le_and_norm_le_one_add_mul_norm hrel).1
 
 /-- A perturbation within the reciprocal condition number preserves full column rank. -/
 theorem rank_add_eq_card_of_condTwo_mul_lt_one {A D : Matrix m n 𝕜} {ε : ℝ}

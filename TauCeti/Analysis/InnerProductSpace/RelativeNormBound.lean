@@ -59,15 +59,14 @@ theorem norm_sub_rescaled_le {a d : F} {δ : ℝ} (h₁ : δ ≤ 1)
     (h : ‖d - a‖ ≤ δ * ‖a‖) :
     ‖d - ((1 - δ ^ 2 : ℝ) : 𝕜) • a‖ ≤ δ * ‖d‖ := by
   by_cases ha : ‖a‖ = 0
-  · rw [ha, mul_zero] at h
-    have hd : ‖d‖ = 0 := by
-      refine le_antisymm ((norm_le_norm_add_norm_sub' d a).trans ?_) (norm_nonneg _)
-      rwa [ha, zero_add]
+  · have hd : ‖d‖ = 0 := by
+      refine le_antisymm ?_ (norm_nonneg _)
+      simpa only [ha, mul_zero] using (one_sub_mul_norm_le_and_norm_le_one_add_mul_norm h).2
     refine (norm_sub_le _ _).trans ?_
     simp only [norm_smul, ha, hd, mul_zero, add_zero, le_refl]
   have hδ := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans h)
     ((norm_nonneg a).lt_of_ne (Ne.symm ha))
-  have hc : 0 ≤ 1 - δ ^ 2 := by nlinarith
+  have hc : 0 ≤ 1 - δ ^ 2 := sub_nonneg.mpr (pow_le_one₀ hδ h₁)
   have hs := pow_le_pow_left₀ (norm_nonneg _) h 2
   rw [norm_sub_sq (𝕜 := 𝕜)] at hs
   apply (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).mp
