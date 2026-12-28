@@ -37,6 +37,8 @@ controls the `C^{k+1,α}` norm once its lower order part is controlled.
   `TauCeti.CkHolderSpaceOn.norm_secondFDerivL_le_one`.
 * `TauCeti.CkHolderSpaceOn.norm_eq_norm_toBoundedContinuousFunction_add_norm_fderivL`: the norm of
   `f` is the supremum norm of `f` plus the norm of its derivative.
+* `TauCeti.CkHolderSpaceOn.exists_apply_eq_of_forall_fderiv_eq`: a bounded differentiable function
+  whose derivative is `C^{k,α}` on `Ω` is `C^{k+1,α}` on `Ω`.
 -/
 
 public section
@@ -200,6 +202,34 @@ theorem norm_eq_norm_toBoundedContinuousFunction_add_norm_fderivL
     ‖f‖ = ‖f.toBoundedContinuousFunction‖ + ‖fderivL k α Ω F f‖ := by
   rw [norm_toBoundedContinuousFunction]
   exact norm_eq_norm_iteratedFDeriv_zero_add_norm_fderivAux f
+
+/-! ### Regularity from the derivative -/
+
+/-- **A function with `C^{k,α}` derivative is `C^{k+1,α}`.** A function that is differentiable and
+bounded on `Ω`, and whose derivative agrees on `Ω` with an element of `C^{k,α}(Ω)`, agrees on `Ω`
+with an element of `C^{k+1,α}(Ω)`. -/
+theorem exists_apply_eq_of_forall_fderiv_eq {g : E → F} (hg : DifferentiableOn ℝ g Ω)
+    (hgb : ∃ C, ∀ x : Ω, ‖g x‖ ≤ C) {g' : CkHolderSpaceOn k α Ω (E →L[ℝ] F)}
+    (hg' : ∀ x : Ω, fderiv ℝ g x = g' x) :
+    ∃ f : CkHolderSpaceOn (k + 1) α Ω F, ∀ x : Ω, f x = g x := by
+  have hc : ContDiffOn ℝ (k + 1 : ℕ) g Ω := by
+    push_cast
+    exact (contDiffOn_succ_iff_fderiv_of_isOpen Ω.isOpen).2 ⟨hg, by simp, g'.contDiffOn hg'⟩
+  -- The derivatives of `g` of positive order are those of `g'`, with the last variable separated.
+  have hsucc (i : ℕ) (hi : i < k + 1) (x : Ω) : _root_.iteratedFDeriv ℝ (i + 1) g x =
+      (continuousMultilinearCurryRightEquiv' ℝ i E F).symm (g'.iteratedFDeriv ⟨i, hi⟩ x) := by
+    rw [← g'.iteratedFDeriv_eq hg' ⟨i, hi⟩ x, iteratedFDeriv_succ_eq_comp_right,
+      Function.comp_apply]
+  refine ⟨ofContDiffOn g hc (fun i hi ↦ ?_) ?_, ofContDiffOn_apply _ _ _ _⟩
+  · cases i with
+    | zero => simpa using hgb
+    | succ i =>
+      exact ⟨‖g'‖, fun x ↦ by
+        rw [hsucc i (by omega) x, LinearIsometryEquiv.norm_map]
+        exact ((g'.iteratedFDeriv _).norm_coe_le_norm x).trans (g'.norm_iteratedFDeriv_le _)⟩
+  · rw [funext (hsucc k k.lt_succ_self)]
+    exact ((continuousMultilinearCurryRightEquiv' ℝ k E F).symm.isometry.holderWith_comp_iff.mpr
+      g'.memHolder_iteratedFDeriv.holderWith).memHolder
 
 end CkHolderSpaceOn
 

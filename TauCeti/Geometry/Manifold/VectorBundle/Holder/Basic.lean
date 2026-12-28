@@ -75,7 +75,9 @@ section (`TauCeti.HolderSection.toSection`), which is continuous, and differenti
   `C^{k,α}` readings are exactly the underlying sections of the elements of `C^{k,α}(V)`.
 * `TauCeti.FiniteBundleAtlas.MemHolderSection.of_coord_eq_clm_apply`: a section whose readings are
   fixed linear maps applied to those of a section of class `C^{k,α}`, possibly of another bundle,
-  is of class `C^{k,α}`.
+  is of class `C^{k,α}`, and `TauCeti.HolderSection.norm_le_mul_norm_of_coord_eq_clm_apply`: its
+  norm is bounded accordingly.
+* `TauCeti.FiniteBundleAtlas.MemHolderSection.contMDiff`: sections of class `C^{k,α}` are `Cᵏ`.
 * `TauCeti.FiniteBundleAtlas.memHolderSection_of_subsingleton`: over a manifold of dimension
   zero every section is of class `C^{k,α}`.
 
@@ -307,6 +309,35 @@ theorem norm_coord_toSection_le (w : HolderSection A k α) (i : Fin A.n) (y : A.
   rw [coord_toSection]
   exact (CkHolderSpaceOn.norm_apply_le _ y).trans (norm_component_le w i)
 
+/-- **Constant changes of the model fibre, norms.** Let the charts of a finite bundle atlas `B` of a
+bundle `V'` have images inside those of the charts `σ i` of `A`, and let the reading of `v` in chart
+`i` be a fixed continuous linear map of norm at most `C` applied to the reading of `w`. Then
+`‖v‖ ≤ C ‖w‖`. -/
+theorem norm_le_mul_norm_of_coord_eq_clm_apply {F' : Type*} [NormedAddCommGroup F']
+    [NormedSpace ℝ F'] {V' : M → Type*} [TopologicalSpace (TotalSpace F' V')]
+    [∀ x, AddCommGroup (V' x)] [∀ x, Module ℝ (V' x)] [∀ x, TopologicalSpace (V' x)]
+    [FiberBundle F' V'] [VectorBundle ℝ F' V'] {B : FiniteBundleAtlas E M F' V'}
+    {w : HolderSection A k α} {v : HolderSection B k α} (σ : Fin B.n → Fin A.n)
+    (hσ : ∀ i, B.image i ≤ A.image (σ i)) (L : Fin B.n → F →L[ℝ] F') {C : ℝ} (hC : 0 ≤ C)
+    (hL : ∀ i v, ‖L i v‖ ≤ C * ‖v‖)
+    (h : ∀ i, ∀ y ∈ B.image i, B.coord i (toSection v) y = L i (A.coord (σ i) (toSection w) y)) :
+    ‖v‖ ≤ C * ‖w‖ := by
+  refine norm_le_of_forall_norm_component_le v (by positivity) fun i ↦ ?_
+  have he : (v : ∀ i : Fin B.n, CkHolderSpaceOn k α (B.image i) F') i =
+      CkHolderSpaceOn.compLeftL (L i) (CkHolderSpaceOn.restrictL (hσ i)
+        ((w : ∀ i : Fin A.n, CkHolderSpaceOn k α (A.image i) F) (σ i))) :=
+    CkHolderSpaceOn.ext fun y ↦ by
+      rw [CkHolderSpaceOn.compLeftL_apply, CkHolderSpaceOn.restrictL_apply, ← coord_toSection,
+        ← coord_toSection, h i y y.property]
+  rw [he]
+  refine ((CkHolderSpaceOn.compLeftL (L i)).le_of_opNorm_le
+    (CkHolderSpaceOn.norm_compLeftL_le _) _).trans ?_
+  gcongr
+  · exact ContinuousLinearMap.opNorm_le_bound _ hC (hL i)
+  · exact ((CkHolderSpaceOn.restrictL (hσ i)).le_of_opNorm_le
+      (CkHolderSpaceOn.norm_restrictL_le_one _) _).trans
+        ((one_mul _).trans_le (norm_component_le w (σ i)))
+
 /-- **Joint continuity.** The value `toSection w x` depends jointly continuously on the element `w`
 of `C^{k,α}(V)` and the point `x`: in a chart, the readings of `w` and `w₀` differ by at most
 `‖w - w₀‖`. -/
@@ -428,6 +459,14 @@ theorem MemHolderSection.continuous {s : ∀ x, V x} (hs : A.MemHolderSection k 
     Continuous fun x ↦ TotalSpace.mk' F x (s x) := by
   obtain ⟨w, rfl⟩ := memHolderSection_iff_exists_toSection_eq.1 hs
   exact HolderSection.continuous_toSection w
+
+/-- Sections of class `C^{k,α}` are `Cᵏ`. -/
+theorem MemHolderSection.contMDiff [IsManifold 𝓘(ℝ, E) k M] [ContMDiffVectorBundle k F V 𝓘(ℝ, E)]
+    {s : ∀ x, V x} (hs : A.MemHolderSection k α s) :
+    ContMDiff 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) k fun x ↦ TotalSpace.mk' F x (s x) :=
+  contMDiff_of_forall_contDiffOn_coord (A := A) fun i ↦
+    let ⟨f, hf⟩ := memHolderSection_iff.1 hs i
+    f.contDiffOn fun y ↦ (hf y).symm
 
 end FiniteBundleAtlas
 

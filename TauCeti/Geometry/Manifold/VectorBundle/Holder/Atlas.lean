@@ -79,7 +79,9 @@ continuous.
 * `TauCeti.FiniteBundleAtlas.memHolderSection_zero_of_forall_isCompact`: a section whose readings
   are `α`-Hölder on the compact subsets of the chart images is of class `C^{0,α}`.
 * `TauCeti.FiniteBundleAtlas.memHolderSection_of_forall_contDiffOn`: a section whose readings are
-  `Cᵏ` on the chart images is of class `C^{k,0}`.
+  `Cᵏ` on the chart images is of class `C^{k,0}`, and
+  `TauCeti.FiniteBundleAtlas.memHolderSection_exponent_zero_iff_contMDiff`: the sections of class
+  `C^{k,0}` are the `Cᵏ` sections.
 * `TauCeti.FiniteBundleAtlas.memHolderSection_of_forall_notMem_eq_zero`: a section vanishing off
   a closed subset of the domain of one chart, with `C^{k,α}` reading in that chart, has `C^{k,α}`
   readings in the charts of every atlas.
@@ -279,6 +281,18 @@ theorem memHolderSection_of_forall_contDiffOn [ProperSpace E] (hn : (k : WithTop
     CkHolderSpaceOn.exists_exponent_zero_apply_eq_of_contDiffOn_of_isCompact (A.image i).isOpen
       (h i) (isCompact_closedBall _ _) ((Metric.closedBall_subset_ball (half_lt_self hr)).trans hri)
       Metric.ball_subset_closedBall⟩
+
+/-- **The sections of class `C^{k,0}` are the `Cᵏ` sections**, for a `Cⁿ` vector bundle with
+`k + 1 ≤ n` over a manifold modelled on a proper space. -/
+theorem memHolderSection_exponent_zero_iff_contMDiff [ProperSpace E]
+    (hn : (k : WithTop ℕ∞) + 1 ≤ n) {s : ∀ x, V x} :
+    A.MemHolderSection k 0 s ↔
+      ContMDiff 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) k fun x ↦ TotalSpace.mk' F x (s x) := by
+  have hkn : (k : WithTop ℕ∞) ≤ n := le_self_add.trans hn
+  have := IsManifold.of_le (I := 𝓘(ℝ, E)) (M := M) hkn
+  have := ContMDiffVectorBundle.of_le (F := F) (E := V) (IB := 𝓘(ℝ, E)) hkn
+  exact ⟨fun hs ↦ hs.contMDiff, fun hs ↦
+    memHolderSection_of_forall_contDiffOn (A := A) A hn (A.contDiffOn_coord_image hs)⟩
 
 variable (B) in
 /-- **Sections localized in one chart.** For `k + 1 ≤ n` and `α ≤ 1`, a section of a `Cⁿ` vector
