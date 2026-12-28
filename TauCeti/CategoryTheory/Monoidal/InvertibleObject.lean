@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Monoidal.CoherenceLemmas
 public import Mathlib.CategoryTheory.Monoidal.Discrete
 public import Mathlib.CategoryTheory.Monoidal.Linear
 public import Mathlib.CategoryTheory.Monoidal.Rigid.Basic
+public import Mathlib.CategoryTheory.Simple
 public import TauCeti.CategoryTheory.Bicategory.Adjunction.Basic
 public import TauCeti.CategoryTheory.Monoidal.Action.Basic
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Closed
@@ -265,6 +266,18 @@ theorem IsInvertible.exists_tensorIso (X : C) [IsInvertible X] :
 theorem isInvertible_iff_exists_tensorIso :
     IsInvertible X ↔ ∃ Y : C, Nonempty (X ⊗ Y ≅ 𝟙_ C) ∧ Nonempty (Y ⊗ X ≅ 𝟙_ C) :=
   ⟨fun _ ↦ IsInvertible.exists_tensorIso X, fun ⟨_, ⟨e₁⟩, ⟨e₂⟩⟩ ↦ .of_tensorIso e₁ e₂⟩
+
+section Simple
+
+variable [Limits.HasZeroMorphisms C]
+
+/-- An invertible object is simple when the tensor unit is simple. -/
+theorem IsInvertible.simple (X : C) [Simple (𝟙_ C)] [IsInvertible X] :
+    Simple X := by
+  let h : Simple ((tensorLeft X).obj (𝟙_ C)) := simple_obj (tensorLeft X) (𝟙_ C)
+  exact @Simple.of_iso C _ _ X (X ⊗ 𝟙_ C) h (ρ_ X).symm
+
+end Simple
 
 /-- Tensoring on the right with an invertible object is an equivalence. -/
 instance IsInvertible.isEquivalence_tensorRight [IsInvertible X] :
