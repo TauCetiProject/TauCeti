@@ -167,9 +167,7 @@ theorem swap (h : IsMorseSmaleTriple hX₀ hX₁ hX₂) : IsMorseSmaleTriple hX�
   exact ⟨hU.mono_right inf_le_right, Codisjoint.codisjoint_inf_left_of_codisjoint_inf_right
     (h'.2.mono_left inf_le_right).symm (by rwa [inf_comm] at hU)⟩
 
-/-- **The root and the first leaf of a Morse–Smale triple form a Morse–Smale pair**: every point
-lies in the stable manifold of some critical point for the second leaf, so every point of
-`W^u_{X₀}(a) ∩ W^s_{X₁}(b)` is on a Y-slice. -/
+/-- **The root and the first leaf of a Morse–Smale triple form a Morse–Smale pair.** -/
 theorem isMorseSmalePair_left (h : IsMorseSmaleTriple hX₀ hX₁ hX₂) : IsMorseSmalePair hX₀ hX₁ :=
   isMorseSmalePair_iff.2 fun _ _ y hy ↦
     let ⟨_, _, hc⟩ := hX₂.exists_mem_stableSet y
