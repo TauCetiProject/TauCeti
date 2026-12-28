@@ -194,8 +194,6 @@ theorem eq_of_gram_eq {ι : Type*} {t u : DynkinType} (ht : t.Valid)
     (G := (Matrix.of g)ᵀ) h' (by rwa [col_transpose, row_of]) (by rwa [col_transpose, row_of])
     (by ext i j; simpa only [conjTranspose_mul_mul_apply, star_trivial, col_transpose, row_of]
       using heq i j)
-  refine eq_of_valid_of_rank_eq_of_det_eq_of_occCount_eq ht hu (by simpa using hr) hd ?_
-  simp [rootLength_eq_one_of_isSimplyLaced hst,
-    rootLength_eq_one_of_isSimplyLaced hsu]
+  exact eq_of_valid_of_isSimplyLaced ht hu hst hsu (by simpa using hr) hd
 
 end TauCeti.DynkinType
