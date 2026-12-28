@@ -85,7 +85,7 @@ theorem levelNetwork_walk_apply_singleton (x y : ↥(vertices n)) :
   · simp
 
 /-- The walk of the level network never stays at a vertex. -/
-@[simp]
+@[simp↓]
 theorem levelNetwork_walk_apply_singleton_self (x : ↥(vertices n)) :
     (levelNetwork n).walk x {x} = 0 := by
   rw [levelNetwork_walk_apply_singleton]
