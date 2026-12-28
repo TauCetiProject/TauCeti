@@ -10,7 +10,6 @@ public import TauCeti.Probability.BrownianMotion.Excursion
 import Mathlib.Probability.Kernel.Composition.WithDensity
 import TauCeti.MeasureTheory.Constructions.BorelSpace.ContinuousMap
 import TauCeti.MeasureTheory.Constructions.Pi.Append
-import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.Probability.Distributions.Chi.Gaussian
 import TauCeti.Probability.Kernel.Composition.MeasureCompProd
 import TauCeti.Probability.Kernel.Composition.WithDensity
