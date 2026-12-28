@@ -88,7 +88,8 @@ local notation "Dhat" => periodPDEnvelopeCompletion p A ξ
 private theorem surjective_and_ker_augmentPeriodPDEnvelopeCompletion_comp (f : A →+* B)
     (hp : IsRegular (p : B)) (hf : Function.Surjective f)
     (hker : RingHom.ker f = Ideal.span {ξ}) :
-    let hξ : f ξ = 0 := (Ideal.span_singleton_le_iff_mem (RingHom.ker f)).mp hker.ge
+    let hξ : f ξ = 0 :=
+      RingHom.mem_ker.mp ((Ideal.span_singleton_le_iff_mem (RingHom.ker f)).mp hker.ge)
     Function.Surjective ((f.augmentPeriodPDEnvelopeCompletion hξ hp).comp (algebraMap D Dhat)) ∧
       ker ((f.augmentPeriodPDEnvelopeCompletion hξ hp).comp (algebraMap D Dhat)) =
         periodPDEnvelope.xiIdeal p A ξ := by

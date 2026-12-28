@@ -195,6 +195,7 @@ theorem exists_sub_algebraMap_mem_augmentationIdeal (d : D) :
     simp only [s, Set.image_iUnion, ← Set.range_comp, Function.comp_def, Subalgebra.val_apply,
       coe_inclusion, periodPDEnvelope.coe_dp]
   apply Ideal.exists_sub_mem_of_surjective_quotient_mk_comp (f := algebraMap A D) _ d
+  rw [← RingHom.coe_comp, Ideal.Quotient.mk_comp_algebraMap]
   apply Ideal.surjective_algebraMap_quotient_of_adjoin_eq_top (augmentationIdeal p I) hs
   intro v hv
   obtain ⟨x, n, rfl⟩ := Set.mem_iUnion.mp hv
