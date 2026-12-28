@@ -9,6 +9,8 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
 import Mathlib.GroupTheory.OrderOfElement
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.GroupLike
 import TauCeti.Algebra.Bialgebra.Hom.Basic
+import TauCeti.Algebra.Coalgebra.Convolution
+import TauCeti.LinearAlgebra.Submodule.EqOn
 
 /-!
 # Weights of the regular comodule
@@ -21,8 +23,8 @@ this says that every character of `D(X)` is a weight of `D(X)` on the functions 
 The weight submodules of the regular comodule determine `π`, which need not be surjective, because
 `π` sends a vector `c` of weight `x` to `ε(c) • x`. In particular, a homomorphism `D(X) → G` is
 trivial exactly when the regular representation of `G` has weight `1` only. It is always trivial if
-`G` is finite over a reduced base ring and `X` is cancellative and torsion-free, because the weights
-of the regular representation are then finite in number.
+`G` is finite over the base ring and `X` is cancellative and torsion-free, because the weights of
+the regular representation are then finite in number, and with `x` all powers of `x` are weights.
 
 ## Main results
 
@@ -32,11 +34,13 @@ of the regular representation are then finite in number.
   determined by its weight submodules in the regular comodule.
 * `TauCeti.DiagonalizableGroup.weightSpace_self_one_eq_top_iff`: a homomorphism for which every
   vector of the regular representation has weight `1` is trivial.
-* `BialgHom.eq_unitBialgHom_comp_counitBialgHom_of_finite`: for cancellative torsion-free `X` and
-  a reduced base ring, every homomorphism from `D(X)` to a finite group scheme is trivial.
+* `BialgHom.eq_unitBialgHom_comp_counitBialgHom_of_finite`: for cancellative torsion-free `X`,
+  every homomorphism from `D(X)` to a finite group scheme is trivial.
 -/
 
 public section
+
+open WithConv
 
 namespace TauCeti.DiagonalizableGroup
 
@@ -69,16 +73,11 @@ affine group `G`, a homomorphism `D(X) → G` is determined by its weight spaces
 `G`. -/
 theorem eq_of_forall_weightSpace_self_eq {π π' : C →ₗc[R] MonoidAlgebra R X}
     (h : ∀ x, weightSpace C π x = weightSpace C π' x) : π = π' := by
-  let _ := Classical.decEq X
-  ext1 c
-  have hc : c ∈ ⨆ x, weightSpace C π x :=
-    (isInternal_weightSpace C π).submodule_iSup_eq_top ▸ Submodule.mem_top
-  induction hc using Submodule.iSup_induction' with
-  | zero => rw [map_zero, map_zero]
-  | add v w _ _ hv hw => rw [map_add, map_add, hv, hw]
-  | mem x v hv =>
-    rw [map_eq_counit_smul_single_of_mem_weightSpace π hv,
-      map_eq_counit_smul_single_of_mem_weightSpace π' (h x ▸ hv)]
+  classical
+  refine Submodule.hom_ext_of_iSup_eq_top (isInternal_weightSpace C π).submodule_iSup_eq_top
+    fun x v hv ↦ ?_
+  rw [map_eq_counit_smul_single_of_mem_weightSpace π hv,
+    map_eq_counit_smul_single_of_mem_weightSpace π' (h x ▸ hv)]
 
 section TrivialHom
 
@@ -97,36 +96,44 @@ theorem weightSpace_self_one_eq_top_iff [Monoid X] {π : C →ₐc[R] MonoidAlge
   simp [Algebra.algebraMap_eq_smul_one, MonoidAlgebra.one_def]
 
 /-- **Homomorphisms to finite group schemes.** If `X` is cancellative and has no torsion, and `C` is
-a finite module over the reduced ring `R`, then every homomorphism `D(X) → Spec C` is trivial. -/
-theorem _root_.BialgHom.eq_unitBialgHom_comp_counitBialgHom_of_finite [IsReduced R]
-    [Module.Finite R C] [LeftCancelMonoid X] [IsMulTorsionFree X] (π : C →ₐc[R] MonoidAlgebra R X) :
+a finite module over `R`, then every homomorphism `D(X) → Spec C` is trivial. -/
+theorem _root_.BialgHom.eq_unitBialgHom_comp_counitBialgHom_of_finite [Module.Finite R C]
+    [LeftCancelMonoid X] [IsMulTorsionFree X] (π : C →ₐc[R] MonoidAlgebra R X) :
     π = (Bialgebra.unitBialgHom R (MonoidAlgebra R X)).comp (Bialgebra.counitBialgHom R C) := by
   classical
-  refine BialgHom.ext fun c ↦ ?_
-  have hc : c ∈ ⨆ x, weightSpace C π.toCoalgHom x :=
-    (isInternal_weightSpace C π.toCoalgHom).submodule_iSup_eq_top ▸ Submodule.mem_top
-  induction hc using Submodule.iSup_induction' with
-  | zero => rw [map_zero, map_zero]
-  | add v w _ _ hv hw => rw [map_add, map_add, hv, hw]
-  | mem x v hv =>
-  have hπ : π v = MonoidAlgebra.single x (Coalgebra.counit (R := R) v) := by
-    simpa using map_eq_counit_smul_single_of_mem_weightSpace _ hv
+  refine Submodule.hom_ext_of_iSup_eq_top
+    (isInternal_weightSpace C π.toCoalgHom).submodule_iSup_eq_top fun x v hv ↦ ?_
+  have hπ : π v = Coalgebra.counit (R := R) v • MonoidAlgebra.single x 1 := by
+    rw [← BialgHom.toCoalgHom_apply, map_eq_counit_smul_single_of_mem_weightSpace _ hv]
   obtain rfl | hx := eq_or_ne x 1
   · simp [hπ, Algebra.algebraMap_eq_smul_one, MonoidAlgebra.one_def]
   suffices h : Coalgebra.counit (R := R) v = 0 by simp [hπ, h]
   by_contra h
-  -- Every `x ^ n` is a weight, because `π (v ^ n)` is a nonzero multiple of it. But the weights of
-  -- the regular representation are finite in number.
+  -- The `n`-th convolution power of the identity is the coordinate map of `g ↦ g ^ n`. On `R[X]` it
+  -- sends `x` to `x ^ n`, and it commutes with `π`, so `π` maps its value at `v` to `ε(v) • x ^ n`.
+  have hx' (n : ℕ) : (toConv (LinearMap.id (R := R) (M := MonoidAlgebra R X)) ^ n).ofConv
+      (.single x 1) = .single (x ^ n) 1 := by
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      simp [pow_succ, (MonoidAlgebra.isGroupLikeElem_single_one x).ofConv_convMul_apply, ih]
+  have hpow (n : ℕ) : π ((toConv (LinearMap.id (R := R) (M := C)) ^ n).ofConv v) =
+      Coalgebra.counit (R := R) v • MonoidAlgebra.single (x ^ n) 1 := by
+    have hcomm : π.toAlgHom.convPostcomp (toConv .id ^ n) =
+        π.toCoalgHom.convPrecomp (toConv .id ^ n) := by
+      rw [map_pow, map_pow, π.convPrecomp_eq_convPostcomp (g' := .id) fun _ ↦ rfl]
+    simpa [-map_pow, -MonoidAlgebra.smul_single, hπ, hx'] using congr($(hcomm).ofConv v)
+  -- Hence every `x ^ n` is a weight. But the weights of the regular representation are finite in
+  -- number.
   refine Set.infinite_range_of_injective (injective_pow_iff_not_isOfFinOrder.2
     (not_isOfFinOrder_of_isMulTorsionFree hx))
     ((finite_setOf_weightSpace_ne_bot C π.toCoalgHom).subset ?_)
   rintro _ ⟨n, rfl⟩ hn
   have hmem := map_matrixCoefficient_mem_span_single π.toCoalgHom (Coalgebra.counit (R := R))
-    (v ^ n)
-  rw [Comodule.matrixCoefficient_counit_self, BialgHom.toCoalgHom_apply, map_pow, hπ,
-    MonoidAlgebra.single_pow, ← MonoidAlgebra.supported_eq_span_single,
-    MonoidAlgebra.mem_supported] at hmem
-  simp [pow_ne_zero n h, hn] at hmem
+    ((toConv (LinearMap.id (R := R) (M := C)) ^ n).ofConv v)
+  rw [Comodule.matrixCoefficient_counit_self, BialgHom.toCoalgHom_apply, hpow,
+    ← MonoidAlgebra.supported_eq_span_single, MonoidAlgebra.mem_supported] at hmem
+  simp [h, hn] at hmem
 
 end TrivialHom
 
