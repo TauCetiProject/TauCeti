@@ -167,11 +167,17 @@ theorem pointSet.bijective_toPrimeSpectrum :
   · obtain ⟨K, hK, φ, hφ, -⟩ := exists_ker_eq_trdeg_eq (p := p) P.asIdeal
     exact ⟨mk hK φ, PrimeSpectrum.ext ((asIdeal_toPrimeSpectrum_mk hK φ).trans hφ)⟩
 
+omit [CharP k p] in
 /-- The transcendence degree of a point of `Hom(B, -)` is the transcendence degree over `k` of the
 residue field of the corresponding prime ideal of `B`. -/
 theorem pointSet.trdeg_eq_toENat_trdeg_residueField
     (x : pointSet ((isPerfectFpAlgebra.{w} (R := k) p).ι ⋙ coyoneda.obj (op B))) :
     x.trdeg = (Algebra.trdeg k x.toPrimeSpectrum.asIdeal.ResidueField).toENat := by
+  -- The field over which `x` is defined has characteristic `p`, so `k` does as well.
+  have : CharP k p := by
+    obtain ⟨M, hM, -, -⟩ := x.exists_mk_eq
+    have := hM.nontrivial
+    exact (RingHom.charP_iff _ (algebraMap k M.obj).injective p).2 M.property.charP_of_nontrivial
   obtain ⟨K, hK, φ, hφ, ht, H⟩ := exists_ker_eq_trdeg_eq (p := p) x.toPrimeSpectrum.asIdeal
   have hx : mk hK φ = x := bijective_toPrimeSpectrum.injective
     (PrimeSpectrum.ext ((asIdeal_toPrimeSpectrum_mk hK φ).trans hφ))
