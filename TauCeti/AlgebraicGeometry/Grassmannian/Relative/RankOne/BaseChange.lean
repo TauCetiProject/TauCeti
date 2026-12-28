@@ -59,6 +59,20 @@ universe u
 
 open CategoryTheory Limits TauCeti.AlgebraicGeometry TauCeti.AlgebraicGeometry.ProjectiveBundles
 
+namespace TauCeti.AlgebraicGeometry.QuasicoherentSheaf
+
+open _root_.AlgebraicGeometry
+
+/-- The identification of the pullback of the underlying module of `F` with the underlying module
+of its pullback as a quasi-coherent sheaf is an epimorphism of `𝒪_Y`-modules, being an
+isomorphism. Instance search does not find this from the isomorphism, which lives in
+`SheafOfModules Y.ringCatSheaf`: `Y.Modules` is that category only up to unfolding. -/
+instance epi_pullbackCompιIso_app_inv {X Y : Scheme.{u}} (g : Y ⟶ X) (F : QuasicoherentSheaf X) :
+    Epi (C := Y.Modules) ((pullbackCompιIso g).app F).inv :=
+  (inferInstance : Epi ((pullbackCompιIso g).app F).inv)
+
+end TauCeti.AlgebraicGeometry.QuasicoherentSheaf
+
 namespace AlgebraicGeometry.Scheme.Hom
 
 variable {X Y : Scheme.{u}} (g : Y ⟶ X) (F : QuasicoherentSheaf X)
@@ -71,51 +85,51 @@ over `g` (`TauCeti.AlgebraicGeometry.ProjectiveBundles.projectiveBundle.isPullba
 `AlgebraicGeometry.Scheme.Modules.Hom.isPullback_grassmannianPullbackHom`). -/
 @[reassoc]
 theorem projectiveBundlePullbackHom_grassmannianOneIso_inv :
-    haveI : Epi (C := Y.Modules) ((QuasicoherentSheaf.pullbackCompιIso g).app F).inv :=
-      (inferInstance : Epi ((QuasicoherentSheaf.pullbackCompιIso g).app F).inv)
     projectiveBundle.pullbackHom g F ≫ (Modules.grassmannianOneIso F.obj).inv =
       (Modules.grassmannianOneIso ((QuasicoherentSheaf.pullback g).obj F).obj).inv ≫
         Modules.Hom.grassmannianPullbackHom (f := g) (E := F.obj)
           (F := ((QuasicoherentSheaf.pullback g).obj F).obj)
           ((QuasicoherentSheaf.pullbackCompιIso g).app F).inv 1 := by
-  have : Epi (C := Y.Modules) ((QuasicoherentSheaf.pullbackCompιIso g).app F).inv :=
-    (inferInstance : Epi ((QuasicoherentSheaf.pullbackCompιIso g).app F).inv)
-  -- `P(g^* F) ⟶ P(F)` pulls the tautological quotient of `P(F)` back to that of `P(g^* F)`.
-  have h := projectiveBundle.pullbackHom_pullback_universalQuotient g F
+  -- The tautological quotient of `P(g^* F)`, read as a quotient of the pullback of `F` along
+  -- `P(g^* F) ⟶ Y ⟶ X`, is an epimorphism.
   have := Functor.preservesEpimorphisms_of_adjunction
     (Modules.pullbackPushforwardAdjunction (projectiveBundle.projection Y
       ((QuasicoherentSheaf.pullback g).obj F).obj))
-  have hq := epi_comp' (((Modules.pullbackComp (projectiveBundle.projection Y
-      ((QuasicoherentSheaf.pullback g).obj F).obj) g).app F.obj).isIso_inv.epi_of_iso)
-    (epi_comp' (Functor.map_epi (Modules.pullback (projectiveBundle.projection Y
-      ((QuasicoherentSheaf.pullback g).obj F).obj)) (X := (Modules.pullback g).obj F.obj)
-        (Y := ((QuasicoherentSheaf.pullback g).obj F).obj)
-        ((QuasicoherentSheaf.pullbackCompιIso g).app F).inv)
-      (projectiveBundle.epi_universalQuotient Y ((QuasicoherentSheaf.pullback g).obj F).obj))
-  rw [← projectiveBundle.pullbackHomTwistingSheafIso_hom] at h
-  -- So both sides classify the tautological quotient of `P(g^* F)`, read as a quotient of the
-  -- pullback of `F` along `P(g^* F) ⟶ Y ⟶ X`.
-  refine Eq.trans ?_ ((congrArg (· ≫ _)
-    (Modules.grassmannianOneIso_inv_eq_grassmannianClassifyingHom _)).trans
-    (Modules.Hom.grassmannianClassifyingHom_grassmannianPullbackHom _ _ _)).symm
-  exact @Modules.Hom.comp_grassmannianOneIso_inv _ _ _ _ _ _ _ hq _ _
-    (projectiveBundle.pullbackHom_projection g F)
-    (projectiveBundle.pullbackHomTwistingSheafIso g F 1) h
+  have := projectiveBundle.epi_universalQuotient Y ((QuasicoherentSheaf.pullback g).obj F).obj
+  have : Epi ((Modules.pullbackComp (projectiveBundle.projection Y
+      ((QuasicoherentSheaf.pullback g).obj F).obj) g).inv.app F.obj ≫
+      (Modules.pullback (projectiveBundle.projection Y
+        ((QuasicoherentSheaf.pullback g).obj F).obj)).map
+          ((QuasicoherentSheaf.pullbackCompιIso g).app F).inv ≫
+      projectiveBundle.universalQuotient Y ((QuasicoherentSheaf.pullback g).obj F).obj) :=
+    epi_comp' ((Modules.pullbackComp _ g).app F.obj).isIso_inv.epi_of_iso
+      (epi_comp' (Functor.map_epi _ _) inferInstance)
+  -- So both sides classify it: the right side by the description of `G(1, g^* F) ⟶ G(1, F)` on
+  -- points, the left side because `P(g^* F) ⟶ P(F)` pulls the tautological quotient of `P(F)`
+  -- back to that of `P(g^* F)`.
+  rw [Modules.grassmannianOneIso_inv_eq_grassmannianClassifyingHom
+      ((QuasicoherentSheaf.pullback g).obj F).obj]
+  -- `rw` does not find the pattern of `grassmannianClassifyingHom_grassmannianPullbackHom` in
+  -- the goal, whose terms mix `Y.Modules` with `SheafOfModules Y.ringCatSheaf`, so this step
+  -- goes through `Eq.trans`.
+  refine Eq.trans ?_ (Modules.Hom.grassmannianClassifyingHom_grassmannianPullbackHom _ _ _).symm
+  exact Modules.Hom.comp_grassmannianOneIso_inv _ _ _ (projectiveBundle.pullbackHom_projection g F)
+    (projectiveBundle.pullbackHomTwistingSheafIso g F 1)
+    (by rw [projectiveBundle.pullbackHomTwistingSheafIso_hom]
+        exact projectiveBundle.pullbackHom_pullback_universalQuotient g F)
 
 /-- **`G(1, F) ≅ P(F)` commutes with base change**, in the form: `G(1, g^* F) ⟶ G(1, F) ≅ P(F)`
 is `G(1, g^* F) ≅ P(g^* F) ⟶ P(F)`. -/
 @[reassoc]
 theorem grassmannianPullbackHom_grassmannianOneIso_hom :
-    haveI : Epi (C := Y.Modules) ((QuasicoherentSheaf.pullbackCompιIso g).app F).inv :=
-      (inferInstance : Epi ((QuasicoherentSheaf.pullbackCompιIso g).app F).inv)
     Modules.Hom.grassmannianPullbackHom (f := g) (E := F.obj)
           (F := ((QuasicoherentSheaf.pullback g).obj F).obj)
           ((QuasicoherentSheaf.pullbackCompιIso g).app F).inv 1 ≫
         (Modules.grassmannianOneIso F.obj).hom =
       (Modules.grassmannianOneIso ((QuasicoherentSheaf.pullback g).obj F).obj).hom ≫
-        projectiveBundle.pullbackHom g F :=
-  (Iso.inv_comp_eq _).1 (((Iso.comp_inv_eq _).1
-    (projectiveBundlePullbackHom_grassmannianOneIso_inv g F)).trans (Category.assoc _ _ _)).symm
+        projectiveBundle.pullbackHom g F := by
+  rw [← Iso.inv_comp_eq, ← Category.assoc, ← projectiveBundlePullbackHom_grassmannianOneIso_inv,
+    Category.assoc, Iso.inv_hom_id, Category.comp_id]
 
 end AlgebraicGeometry.Scheme.Hom
 
@@ -140,14 +154,11 @@ include hq h in
 theorem Hom.comp_projectiveBundlePullbackHom_grassmannianOneIso_inv :
     (a ≫ projectiveBundle.pullbackHom g F) ≫ (grassmannianOneIso F.obj).inv =
       q₀.grassmannianClassifyingHom hk := by
-  have : Epi (C := Y.Modules) ((QuasicoherentSheaf.pullbackCompιIso g).app F).inv :=
-    (inferInstance : Epi ((QuasicoherentSheaf.pullbackCompιIso g).app F).inv)
   subst hq
-  refine (Category.assoc _ _ _).trans ?_
-  refine (congrArg (a ≫ ·)
-    (Scheme.Hom.projectiveBundlePullbackHom_grassmannianOneIso_inv g F)).trans ?_
-  refine (Category.assoc _ _ _).symm.trans ?_
-  refine (congrArg (· ≫ _) h).trans ?_
+  rw [Category.assoc, Scheme.Hom.projectiveBundlePullbackHom_grassmannianOneIso_inv,
+    reassoc_of% h]
+  -- As in `Scheme.Hom.projectiveBundlePullbackHom_grassmannianOneIso_inv`, `rw` does not find
+  -- this pattern because of the `Y.Modules` and `SheafOfModules Y.ringCatSheaf` mismatch.
   exact Hom.grassmannianClassifyingHom_grassmannianPullbackHom _ _ _
 
 /-- **The comparison of `𝒪(1)` with the classified quotient commutes with base change.** In the
@@ -169,11 +180,9 @@ theorem Hom.projectiveBundleTwistIso_comp_projectiveBundlePullbackHom_hom :
   refine (cancel_epi (projectiveBundle.quotientOfMap ⟨F.obj, inferInstance⟩
     ((q₀.comp_projection_of_comp_grassmannianOneIso_inv hk _
       (q.comp_projectiveBundlePullbackHom_grassmannianOneIso_inv q₀ hq hk a h))))).1 ?_
-  refine (Hom.quotientOfMap_projectiveBundleTwistIso_hom _ _ _ _).trans ?_
-  refine hq.symm.trans ?_
-  refine (congrArg (fun x ↦ _ ≫ _ ≫ x)
-    (Hom.quotientOfMap_projectiveBundleTwistIso_hom q hk a h).symm).trans ?_
-  exact (projectiveBundle.quotientOfMap_comp_pullbackHom_assoc g F a ha _).symm
+  subst hq
+  rw [Hom.quotientOfMap_projectiveBundleTwistIso_hom _ hk (a ≫ projectiveBundle.pullbackHom g F),
+    projectiveBundle.quotientOfMap_comp_pullbackHom_assoc g F a ha,
+    Hom.quotientOfMap_projectiveBundleTwistIso_hom q hk a h]
 
 end AlgebraicGeometry.Scheme.Modules
-
