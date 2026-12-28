@@ -151,8 +151,7 @@ lemma isContinuous.exists_openNormalSubgroup_cocycle_mem (hE : isContinuous I E)
     ∃ U : OpenNormalSubgroup Γ, ∀ u ∈ U.toSubgroup, ∀ m,
       E.cocycle u m ∈ (I ^ n • ⊤ : Submodule R (ker E.toTrivialKernelExtension)) := by
   obtain ⟨U, hU⟩ := (isContinuous_iff.1 hE).exists_openNormalSubgroup_sub_mem n
-  refine ⟨U, fun u hu m ↦ ?_⟩
-  simpa using Submodule.smul_top_le_comap_smul_top _ E.toKer (hU u hu (E.s m))
+  exact ⟨U, fun u hu ↦ E.cocycle_mem_smul_top _ (hU u hu)⟩
 
 /-- **Continuity of an extension in terms of its cocycle**: an extension of `M` by `T` with a
 section is continuous if and only if `M` is a continuous representation on a finitely generated

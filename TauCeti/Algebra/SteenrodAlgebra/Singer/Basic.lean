@@ -201,6 +201,14 @@ theorem mapAddHom_shift (f : M →+ N) (t : ℤ) (v : SingerModule M) :
     mapAddHom f (shift t v) = shift t (mapAddHom f v) :=
   ext fun r ↦ by simp
 
+/-- If `f` annihilates the coefficient of `t_r` in `v`, then `mapAddHom f` removes `r` from the
+support of `v`. -/
+theorem support_mapAddHom_subset_erase {f : M →+ N} {r : ℤ} {v : SingerModule M}
+    (h : f (coeff r v) = 0) : support (mapAddHom f v) ⊆ (support v).erase r := by
+  intro s hs
+  rw [mem_support_iff, coeff_mapAddHom] at hs
+  exact Finset.mem_erase.2 ⟨by rintro rfl; exact hs h, mem_support_iff.2 fun h' ↦ hs (by simp [h'])⟩
+
 /-- `mapAddHom` preserves injective maps. -/
 theorem mapAddHom_injective {f : M →+ N} (hf : Function.Injective f) :
     Function.Injective (mapAddHom f) :=

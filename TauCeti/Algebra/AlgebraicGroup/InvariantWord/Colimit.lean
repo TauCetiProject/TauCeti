@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Torsion.Free
 public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.Basic
 public import TauCeti.GroupTheory.CrossedCocycle.Functor
 public import TauCeti.GroupTheory.CrossedCocycle.Splitting
@@ -55,6 +56,8 @@ components in `Q`.
 
 * `TauCeti.InvariantWordAlgebra.val_homEquiv`: an invariant function is determined by its value at
   the universal crossed cocycle, if the crossed cocycles are corepresentable.
+* `TauCeti.InvariantWordAlgebra.isTorsionFree_cocycleInvariants`: the invariant functions are
+  torsion-free if a torsion-free algebra corepresents the crossed cocycles.
 * `TauCeti.InvariantWordAlgebra.toCocycleInvariants_surjective`: extension by zero.
 * `TauCeti.InvariantWordAlgebra.ιCocycle_surjective`: the structure map at a surjection from a free
   group is surjective.
@@ -117,6 +120,26 @@ theorem val_homEquiv (η : Δ →* Q) {A : CommAlgCat.{a} k}
     F.val S (e.homEquiv p) = p.hom (F.val A (e.homEquiv (𝟙 A))) :=
   (congrArg (F.val S) ((e.homEquiv_eq p).trans (crossedCocycleFunctor_map_eq_map _ _ _ p _))).trans
     ((mem_cocycleInvariants.1 F.property).1 p _).symm
+
+/-- If `A` corepresents the crossed cocycles, then the evaluation of invariant functions at the
+universal crossed cocycle is injective. -/
+theorem val_homEquiv_id_injective (η : Δ →* Q) {A : CommAlgCat.{a} k}
+    (e : (crossedCocycleFunctor N (fun R ↦ (φ R).comp η)
+      fun _ _ f δ n ↦ hφ f (η δ) n).CorepresentableBy A) :
+    Function.Injective fun F : cocycleInvariants N φ hφ η ↦ F.val A (e.homEquiv (𝟙 A)) :=
+  fun F G h ↦ Subtype.ext <| funext fun R ↦ funext fun c ↦ by
+    obtain ⟨p, rfl⟩ := e.homEquiv.surjective c
+    exact (val_homEquiv N φ hφ η e F p).trans
+      ((congrArg p.hom h).trans (val_homEquiv N φ hφ η e G p).symm)
+
+/-- If a torsion-free algebra corepresents the crossed cocycles, then the algebra of the invariant
+functions on crossed cocycles is torsion-free. -/
+theorem isTorsionFree_cocycleInvariants (η : Δ →* Q) {A : CommAlgCat.{a} k}
+    (e : (crossedCocycleFunctor N (fun R ↦ (φ R).comp η)
+      fun _ _ f δ n ↦ hφ f (η δ) n).CorepresentableBy A) [Module.IsTorsionFree k A] :
+    Module.IsTorsionFree k (cocycleInvariants N φ hφ η) :=
+  -- The scalar multiplication of functions is pointwise by definition.
+  (val_homEquiv_id_injective N φ hφ η e).moduleIsTorsionFree _ fun _ _ ↦ rfl
 
 variable {η : Δ →* Q} {η' : Δ' →* Q} {η'' : Δ'' →* Q}
 

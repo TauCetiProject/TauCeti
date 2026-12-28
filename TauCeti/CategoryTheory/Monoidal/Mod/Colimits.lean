@@ -136,12 +136,32 @@ private def actionCocone : Cocone ((F ⋙ forget A) ⋙ actionLeft D A) where
           _ = (γ[A, (F.obj i).X] ≫ p i) ≫ 𝟙 c.pt := by rw [hw, Category.comp_id] }
 
 /-- The action map induced on the point of an underlying colimiting cocone. -/
-private noncomputable def actionMap : A ⊙ₗ c.pt ⟶ c.pt :=
+noncomputable def actionMap : A ⊙ₗ c.pt ⟶ c.pt :=
   (isColimitOfPreserves (actionLeft D A) hc).desc (actionCocone F c)
 
-private theorem actionMap_ι (j : J) :
+/-- Each injection intertwines the induced action map. -/
+@[reassoc (attr := simp)]
+theorem actionMap_ι (j : J) :
     A ⊴ₗ c.ι.app j ≫ actionMap F c hc = γ[A, (F.obj j).X] ≫ c.ι.app j :=
   (isColimitOfPreserves (actionLeft D A) hc).fac (actionCocone F c) j
+
+/-- The induced action map is unital, without iterated preservation. -/
+theorem one_actionMap :
+    η ⊵ₗ c.pt ≫ actionMap F c hc = (λₗ c.pt).hom := by
+  rw [← cancel_epi (λₗ c.pt).inv]
+  refine hc.hom_ext fun j ↦ ?_
+  let p : (F.obj j).X ⟶ c.pt := c.ι.app j
+  have hp : A ⊴ₗ p ≫ actionMap F c hc = γ ≫ p := actionMap_ι F c hc j
+  calc
+    p ≫ (λₗ c.pt).inv ≫ η ⊵ₗ c.pt ≫ actionMap F c hc
+      = (λₗ (F.obj j).X).inv ≫ (𝟙_ C) ⊴ₗ p ≫ η ⊵ₗ c.pt ≫ actionMap F c hc :=
+        (actionUnitIso_inv_naturality_assoc p _).symm
+    _ = (λₗ (F.obj j).X).inv ≫ η ⊵ₗ (F.obj j).X ≫ A ⊴ₗ p ≫ actionMap F c hc := by
+        rw [action_exchange_assoc]
+    _ = (λₗ (F.obj j).X).inv ≫ η ⊵ₗ (F.obj j).X ≫ γ[A, (F.obj j).X] ≫ p := by
+        rw [hp]
+    _ = p ≫ (λₗ c.pt).inv ≫ (λₗ c.pt).hom := by
+        simp [ModObj.one_smul_assoc]
 
 variable [PreservesColimit ((F ⋙ forget A) ⋙ actionLeft D A) (actionLeft D A)]
 
@@ -149,21 +169,7 @@ variable [PreservesColimit ((F ⋙ forget A) ⋙ actionLeft D A) (actionLeft D A
 @[instance_reducible]
 noncomputable def action : ModObj A c.pt where
   smul := actionMap F c hc
-  one_smul := by
-    rw [← cancel_epi (λₗ c.pt).inv]
-    refine hc.hom_ext fun j ↦ ?_
-    let p : (F.obj j).X ⟶ c.pt := c.ι.app j
-    have hp : A ⊴ₗ p ≫ actionMap F c hc = γ ≫ p := actionMap_ι F c hc j
-    calc
-      p ≫ (λₗ c.pt).inv ≫ η ⊵ₗ c.pt ≫ actionMap F c hc
-        = (λₗ (F.obj j).X).inv ≫ (𝟙_ C) ⊴ₗ p ≫ η ⊵ₗ c.pt ≫ actionMap F c hc :=
-          (actionUnitIso_inv_naturality_assoc p _).symm
-      _ = (λₗ (F.obj j).X).inv ≫ η ⊵ₗ (F.obj j).X ≫ A ⊴ₗ p ≫ actionMap F c hc := by
-          rw [action_exchange_assoc]
-      _ = (λₗ (F.obj j).X).inv ≫ η ⊵ₗ (F.obj j).X ≫ γ[A, (F.obj j).X] ≫ p := by
-          rw [hp]
-      _ = p ≫ (λₗ c.pt).inv ≫ (λₗ c.pt).hom := by
-          simp [ModObj.one_smul_assoc]
+  one_smul := one_actionMap F c hc
   mul_smul := by
     rw [← Iso.inv_comp_eq]
     refine (isColimitOfPreserves (actionLeft D A)
@@ -183,6 +189,16 @@ noncomputable def action : ModObj A c.pt where
           rw [hp]
       _ = A ⊴ₗ A ⊴ₗ p ≫ A ⊴ₗ actionMap F c hc ≫ actionMap F c hc := by
           simp [ModObj.mul_smul_assoc, ← actionHomRight_comp_assoc, hp]
+
+/-- The smul projection of the induced module structure is its induced action map. -/
+@[simp]
+theorem action_smul : (action F c hc).smul = actionMap F c hc := (rfl)
+
+/-- The induced action map respects multiplication, by the induced module structure. -/
+theorem actionMap_mul_smul :
+    μ ⊵ₗ c.pt ≫ actionMap F c hc =
+      (αₗ A A c.pt).hom ≫ A ⊴ₗ actionMap F c hc ≫ actionMap F c hc :=
+  (action F c hc).mul_smul
 
 /-- Each underlying injection is equivariant for the induced action. -/
 @[reassoc]

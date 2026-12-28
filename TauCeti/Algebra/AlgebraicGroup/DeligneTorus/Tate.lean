@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.HopfAlgebra.GroupLike
 public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Hodge
 public import TauCeti.Algebra.Coalgebra.Comodule.Trivial
-import TauCeti.Algebra.Coalgebra.Convolution
 
 /-!
 # The norm character and the Tate comodules of the Deligne torus
@@ -67,15 +66,14 @@ noncomputable def normUnit : Sˣ :=
   norm S (toConv (AlgHom.id ℝ S))
 
 /-- A point `g` of `S` sends the image under `TauCeti.NormTorus.normHom ℝ ℂ` of the coordinate
-`T` of `𝔾ₘ` to the norm `Nm(g)`: `TauCeti.NormTorus.pointsMulEquiv_comp_normHom` evaluated at `T`.
-The public form is `apply_normUnit`. -/
+`T` of `𝔾ₘ` to the norm `Nm(g)`: `TauCeti.NormTorus.apply_normHom_T_one` for `ℂ/ℝ`. The public form
+is `apply_normUnit`. -/
 private theorem apply_normHom_T_one {R : Type*} [CommRing R] [Algebra ℝ R]
     (g : WithConv (S →ₐ[ℝ] R)) :
     g.ofConv (NormTorus.normHom ℝ ℂ (LaurentPolynomial.T 1)) = (norm R g : R) := by
   have hg : WeilRestriction.multiplicativeGroupPoints ℝ ℂ R g = pointsMulEquiv R g :=
     Units.ext (by rw [WeilRestriction.multiplicativeGroupPoints_apply, coe_pointsMulEquiv])
-  simpa [MultiplicativeGroup.pointsMulEquiv_apply, hg, norm_apply] using
-    congrArg Units.val (NormTorus.pointsMulEquiv_comp_normHom g)
+  rw [NormTorus.apply_normHom_T_one, hg, norm_apply]
 
 /-- The norm morphism `TauCeti.NormTorus.normHom ℝ ℂ` sends the coordinate `T` of `𝔾ₘ` to the norm
 character. -/
@@ -90,15 +88,8 @@ theorem apply_normUnit {R : Type*} [CommRing R] [Algebra ℝ R] (g : WithConv (S
   rw [← normHom_T_one, apply_normHom_T_one]
 
 /-- **The norm character is group-like**: `ε(Nm) = 1` and `Δ(Nm) = Nm ⊗ Nm`. -/
-theorem isGroupLikeElem_normUnit : IsGroupLikeElem ℝ (normUnit : S) where
-  counit_eq_one := by
-    simpa [TauCeti.Bialgebra.ofConv_one_eq_counitAlgHom] using apply_normUnit (R := ℝ) 1
-  comul_eq_tmul_self := by
-    -- `Δ` is the point `comulAlgHom` of `S`, the product of the two inclusions of `S` in `S ⊗ S`
-    have h := apply_normUnit (toConv (Bialgebra.comulAlgHom ℝ S))
-    rw [ofConv_toConv, Bialgebra.comulAlgHom_apply, TauCeti.Bialgebra.comulPoint_eq_include_mul,
-      map_mul, Units.val_mul, ← apply_normUnit, ← apply_normUnit] at h
-    simpa [Algebra.TensorProduct.tmul_mul_tmul] using h
+theorem isGroupLikeElem_normUnit : IsGroupLikeElem ℝ (normUnit : S) :=
+  normHom_T_one ▸ NormTorus.isGroupLikeElem_normHom_T_one ℝ ℂ
 
 /-- **The norm character** `Nm : S → 𝔾ₘ`, as a group-like element of the coordinate Hopf
 algebra `S`. -/

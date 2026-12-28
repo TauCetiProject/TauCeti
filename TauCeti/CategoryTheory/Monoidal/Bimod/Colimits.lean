@@ -6,155 +6,213 @@ Authors: Jin-Cheng Guu
 module
 
 public import TauCeti.CategoryTheory.Monoidal.Bimod
+public import TauCeti.CategoryTheory.Monoidal.Mod.Colimits
+public import TauCeti.CategoryTheory.Monoidal.Mod.OneSided
 public import Mathlib.CategoryTheory.Limits.Creates
 
 /-!
-# Coequalizers of internal bimodules
+# Colimits of internal bimodules
 
-The carrier of bimodules over two independent monoid objects creates coequalizers when
-tensoring on the left and right by those objects preserves coequalizers. The two actions
-descend separately and retain their commuting law.
+The carrier of bimodules over independent monoid objects creates colimits when both fixed
+tensor functors preserve the carrier diagram and their iterates. No braiding is required.
+The coequalizer result follows by specializing the indexing category.
 
 The action conventions follow Etingof–Gelaki–Nikshych–Ostrik, Tensor Categories (2015),
-Definition 7.8.25 and equation (7.18), printed pages 145–146.
+Definition 7.8.25 and equation (7.18), printed pages 145–146. The construction extends
+`CategoryTheory.Mod.isColimitOfForget` and `CategoryTheory.Mod.ColimitConstruction` in
+`TauCeti/CategoryTheory/Monoidal/Mod/Colimits.lean` to two commuting actions. That one-sided
+formalization follows Mathlib's `Monad.ForgetCreatesColimits` in
+`Mathlib/CategoryTheory/Monad/Limits.lean`. We reuse its action maps, module laws and lifts;
+only the mixed law and the common bimodule lift are constructed here.
 -/
 
-@[expose] public section
+public section
 
-universe v u
+universe v u w w'
 
-open CategoryTheory MonoidalCategory Limits MonObj
+open CategoryTheory MonoidalCategory Limits MonObj MonoidalOpposite
 
 namespace Bimod
 
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C] {A B : Mon C}
+  {J : Type w} [Category.{w'} J]
 
-/-- A bimodule morphism is determined by its carrier map. -/
-instance forgetFaithful : (forget A (B := B)).Faithful where
-  map_injective h := hom_ext _ _ h
+-- The natural isomorphism identifies left tensoring in the monoidal opposite with right
+-- tensoring in C. The equivalence transports both the carrier colimit and its acted-on diagram.
+private instance preservesColimit_tensorLeft_mop (F : J ⥤ C)
+    [PreservesColimit F (tensorRight B.X)] :
+    PreservesColimit (F ⋙ mopFunctor C) (tensorLeft (mop B.X)) := by
+  have : PreservesColimit ((F ⋙ mopFunctor C) ⋙ unmopFunctor C) (tensorRight B.X) :=
+    inferInstanceAs (PreservesColimit F (tensorRight B.X))
+  exact preservesColimit_of_natIso (F ⋙ mopFunctor C) (tensorLeftMopIso B.X).symm
 
-/-- A carrier isomorphism of bimodule morphisms is an isomorphism of bimodules. -/
-instance forgetReflectsIsomorphisms : (forget A (B := B)).ReflectsIsomorphisms where
-  reflects f hf := by
-    let i := asIso ((forget A).map f)
-    let j := isoOfIso i f.left_act_hom f.right_act_hom
-    change IsIso j.hom
-    infer_instance
+private instance preservesColimit_toLeftMod (F : J ⥤ Bimod A B)
+    [PreservesColimit (F ⋙ forget A) (tensorLeft A.X)] :
+    PreservesColimit ((F ⋙ CategoryTheory.Bimod.toLeftMod A B) ⋙ Mod.forget A.X)
+      (MonoidalLeftAction.actionLeft C A.X) :=
+  inferInstanceAs (PreservesColimit (F ⋙ forget A) (tensorLeft A.X))
 
-/-- A bimodule cocone is colimiting when its carrier cocone is colimiting and both
-fixed action functors preserve this carrier colimit. -/
-noncomputable def isColimitOfForget (F : WalkingParallelPair ⥤ Bimod A B)
+private instance preservesColimit_toLeftMod_iterated (F : J ⥤ Bimod A B)
+    [PreservesColimit ((F ⋙ forget A) ⋙ tensorLeft A.X) (tensorLeft A.X)] :
+    PreservesColimit (((F ⋙ CategoryTheory.Bimod.toLeftMod A B) ⋙ Mod.forget A.X) ⋙
+      MonoidalLeftAction.actionLeft C A.X) (MonoidalLeftAction.actionLeft C A.X) :=
+  inferInstanceAs (PreservesColimit ((F ⋙ forget A) ⋙ tensorLeft A.X) (tensorLeft A.X))
+
+private instance preservesColimit_toRightMod (F : J ⥤ Bimod A B)
+    [PreservesColimit (F ⋙ forget A) (tensorRight B.X)] :
+    PreservesColimit ((F ⋙ toRightMod A B) ⋙ Mod.forget (mop B.X))
+      (MonoidalLeftAction.actionLeft Cᴹᵒᵖ (mop B.X)) :=
+  inferInstanceAs (PreservesColimit ((F ⋙ forget A) ⋙ mopFunctor C) (tensorLeft (mop B.X)))
+
+private instance preservesColimit_toRightMod_iterated (F : J ⥤ Bimod A B)
+    [PreservesColimit ((F ⋙ forget A) ⋙ tensorRight B.X) (tensorRight B.X)] :
+    PreservesColimit (((F ⋙ toRightMod A B) ⋙ Mod.forget (mop B.X)) ⋙
+      MonoidalLeftAction.actionLeft Cᴹᵒᵖ (mop B.X))
+      (MonoidalLeftAction.actionLeft Cᴹᵒᵖ (mop B.X)) :=
+  inferInstanceAs (PreservesColimit (((F ⋙ forget A) ⋙ tensorRight B.X) ⋙ mopFunctor C)
+    (tensorLeft (mop B.X)))
+
+-- Both projected colimit witnesses give the same carrier descent. This combines their
+-- existing equivariance proofs; it does not reprove a one-sided descent-intertwining argument.
+private def isColimitOfProjected (F : J ⥤ Bimod A B) (c : Cocone F)
+    (hc : IsColimit ((forget A).mapCocone c))
+    (hl : IsColimit ((CategoryTheory.Bimod.toLeftMod A B).mapCocone c))
+    (hr : IsColimit ((toRightMod A B).mapCocone c))
+    (hl_desc : ∀ s : Cocone F, (hl.desc ((CategoryTheory.Bimod.toLeftMod A B).mapCocone s)).hom =
+      hc.desc ((forget A).mapCocone s))
+    (hr_desc : ∀ s : Cocone F, (hr.desc ((toRightMod A B).mapCocone s)).hom =
+      (hc.desc ((forget A).mapCocone s)).mop) : IsColimit c :=
+  IsColimit.ofFaithful (forget A) hc (fun s ↦
+    { hom := hc.desc ((forget A).mapCocone s)
+      left_act_hom := by
+        have h : c.pt.actLeft ≫ (hl.desc ((CategoryTheory.Bimod.toLeftMod A B).mapCocone s)).hom =
+            A.X ◁ (hl.desc ((CategoryTheory.Bimod.toLeftMod A B).mapCocone s)).hom ≫
+              s.pt.actLeft :=
+          @IsModHom.smul_hom C _ _ C _ _ A.X _ _ _
+            ((CategoryTheory.Bimod.toLeftMod A B).obj c.pt).mod
+            ((CategoryTheory.Bimod.toLeftMod A B).obj s.pt).mod _
+            (Mod.Hom.isModHom (hl.desc ((CategoryTheory.Bimod.toLeftMod A B).mapCocone s)))
+        rw [hl_desc] at h
+        exact h
+      right_act_hom := by
+        have h : c.pt.actRight.mop ≫ (hr.desc ((toRightMod A B).mapCocone s)).hom =
+            (mop B.X) ◁ (hr.desc ((toRightMod A B).mapCocone s)).hom ≫
+              s.pt.actRight.mop :=
+          @IsModHom.smul_hom Cᴹᵒᵖ _ _ Cᴹᵒᵖ _ _ (mop B.X) _ _ _
+            ((toRightMod A B).obj c.pt).mod ((toRightMod A B).obj s.pt).mod _
+            (Mod.Hom.isModHom (hr.desc ((toRightMod A B).mapCocone s)))
+        rw [hr_desc] at h
+        exact congrArg (fun f ↦ f.unmop) h }) (fun _ ↦ rfl)
+
+/-- A bimodule cocone is colimiting when its carrier is colimiting and both whiskered
+injection families are jointly epic. -/
+noncomputable def isColimitOfForget (F : J ⥤ Bimod A B) (c : Cocone F)
+    (hc : IsColimit ((forget A).mapCocone c))
+    (hl : ∀ {Z : C} {f g : A.X ⊗ c.pt.X ⟶ Z},
+      (∀ j, A.X ◁ (c.ι.app j).hom ≫ f = A.X ◁ (c.ι.app j).hom ≫ g) → f = g)
+    (hr : ∀ {Z : C} {f g : c.pt.X ⊗ B.X ⟶ Z},
+      (∀ j, (c.ι.app j).hom ▷ B.X ≫ f = (c.ι.app j).hom ▷ B.X ≫ g) → f = g) :
+    IsColimit c := by
+  let lc : Cocone (F ⋙ CategoryTheory.Bimod.toLeftMod A B) :=
+    (CategoryTheory.Bimod.toLeftMod A B).mapCocone c
+  let rc : Cocone (F ⋙ toRightMod A B) := (toRightMod A B).mapCocone c
+  let hcl : IsColimit ((Mod.forget A.X).mapCocone lc) := hc
+  let hcr : IsColimit ((Mod.forget (mop B.X)).mapCocone rc) :=
+    isColimitOfPreserves (mopFunctor C) hc
+  let he : ∀ {Z : Cᴹᵒᵖ} {f g : (mop B.X) ⊗ rc.pt.X ⟶ Z},
+      (∀ j, (mop B.X) ◁ (rc.ι.app j).hom ≫ f =
+        (mop B.X) ◁ (rc.ι.app j).hom ≫ g) → f = g :=
+    fun h ↦ Quiver.Hom.unmop_inj (hr fun j ↦ congrArg (fun f ↦ f.unmop) (h j))
+  let left := Mod.isColimitOfForget (F ⋙ CategoryTheory.Bimod.toLeftMod A B) lc hcl hl
+  let right := Mod.isColimitOfForget (F ⋙ toRightMod A B) rc hcr he
+  exact isColimitOfProjected F c hc left right
+    (fun s ↦ Mod.isColimitOfForget_desc_hom _ lc hcl hl
+      ((CategoryTheory.Bimod.toLeftMod A B).mapCocone s))
+    (fun s ↦ (Mod.isColimitOfForget_desc_hom _ rc hcr he
+      ((toRightMod A B).mapCocone s)).trans
+      (preserves_desc_mapCocone (mopFunctor C) (F ⋙ forget A)
+        ((forget A).mapCocone c) ((forget A).mapCocone s) hc))
+
+/-- The jointly-epic reflection witness has exactly the universal carrier map. -/
+@[simp]
+theorem isColimitOfForget_desc_hom (F : J ⥤ Bimod A B) (c : Cocone F)
+    (hc : IsColimit ((forget A).mapCocone c))
+    (hl : ∀ {Z : C} {f g : A.X ⊗ c.pt.X ⟶ Z},
+      (∀ j, A.X ◁ (c.ι.app j).hom ≫ f = A.X ◁ (c.ι.app j).hom ≫ g) → f = g)
+    (hr : ∀ {Z : C} {f g : c.pt.X ⊗ B.X ⟶ Z},
+      (∀ j, (c.ι.app j).hom ▷ B.X ≫ f = (c.ι.app j).hom ▷ B.X ≫ g) → f = g)
+    (s : Cocone F) :
+    ((isColimitOfForget F c hc hl hr).desc s).hom = hc.desc ((forget A).mapCocone s) := (rfl)
+
+/-- A bimodule cocone is colimiting if its carrier is colimiting and both fixed tensor
+functors preserve the carrier diagram. No iterated preservation is needed for reflection. -/
+noncomputable def isColimitOfForgetOfPreserves (F : J ⥤ Bimod A B)
     [PreservesColimit (F ⋙ forget A) (tensorLeft A.X)]
     [PreservesColimit (F ⋙ forget A) (tensorRight B.X)]
-    (c : Cocone F) (hc : IsColimit ((forget A).mapCocone c)) : IsColimit c :=
-  IsColimit.ofFaithful (forget A) hc
-    (fun s ↦
-      { hom := hc.desc ((forget A).mapCocone s)
-        left_act_hom := by
-          refine (isColimitOfPreserves (tensorLeft A.X) hc).hom_ext fun j ↦ ?_
-          let p : (F.obj j).X ⟶ c.pt.X := (c.ι.app j).hom
-          let q : (F.obj j).X ⟶ s.pt.X := (s.ι.app j).hom
-          let l : c.pt.X ⟶ s.pt.X := hc.desc ((forget A).mapCocone s)
-          have hl : p ≫ l = q := hc.fac ((forget A).mapCocone s) j
-          change A.X ◁ p ≫ c.pt.actLeft ≫ l = A.X ◁ p ≫ A.X ◁ l ≫ s.pt.actLeft
-          have hp : (F.obj j).actLeft ≫ p = A.X ◁ p ≫ c.pt.actLeft :=
-            (c.ι.app j).left_act_hom
-          have hq : (F.obj j).actLeft ≫ q = A.X ◁ q ≫ s.pt.actLeft :=
-            (s.ι.app j).left_act_hom
-          calc
-            A.X ◁ p ≫ c.pt.actLeft ≫ l = ((F.obj j).actLeft ≫ p) ≫ l := by
-              rw [← Category.assoc, ← hp]
-            _ = (F.obj j).actLeft ≫ q := by rw [Category.assoc, hl]
-            _ = A.X ◁ q ≫ s.pt.actLeft := hq
-            _ = A.X ◁ p ≫ A.X ◁ l ≫ s.pt.actLeft := by
-              rw [← whiskerLeft_comp_assoc, hl]
-        right_act_hom := by
-          refine (isColimitOfPreserves (tensorRight B.X) hc).hom_ext fun j ↦ ?_
-          let p : (F.obj j).X ⟶ c.pt.X := (c.ι.app j).hom
-          let q : (F.obj j).X ⟶ s.pt.X := (s.ι.app j).hom
-          let l : c.pt.X ⟶ s.pt.X := hc.desc ((forget A).mapCocone s)
-          have hl : p ≫ l = q := hc.fac ((forget A).mapCocone s) j
-          change p ▷ B.X ≫ c.pt.actRight ≫ l = p ▷ B.X ≫ l ▷ B.X ≫ s.pt.actRight
-          have hp : (F.obj j).actRight ≫ p = p ▷ B.X ≫ c.pt.actRight :=
-            (c.ι.app j).right_act_hom
-          have hq : (F.obj j).actRight ≫ q = q ▷ B.X ≫ s.pt.actRight :=
-            (s.ι.app j).right_act_hom
-          calc
-            p ▷ B.X ≫ c.pt.actRight ≫ l = ((F.obj j).actRight ≫ p) ≫ l := by
-              rw [← Category.assoc, ← hp]
-            _ = (F.obj j).actRight ≫ q := by rw [Category.assoc, hl]
-            _ = q ▷ B.X ≫ s.pt.actRight := hq
-            _ = p ▷ B.X ≫ l ▷ B.X ≫ s.pt.actRight := by
-              rw [← comp_whiskerRight_assoc, hl] })
-    (fun _ ↦ rfl)
+    (c : Cocone F) (hc : IsColimit ((forget A).mapCocone c)) : IsColimit c := by
+  let lc : Cocone (F ⋙ CategoryTheory.Bimod.toLeftMod A B) :=
+    (CategoryTheory.Bimod.toLeftMod A B).mapCocone c
+  let rc : Cocone (F ⋙ toRightMod A B) := (toRightMod A B).mapCocone c
+  let hcl : IsColimit ((Mod.forget A.X).mapCocone lc) := hc
+  let hcr : IsColimit ((Mod.forget (mop B.X)).mapCocone rc) :=
+    isColimitOfPreserves (mopFunctor C) hc
+  let left := Mod.isColimitOfForgetOfPreserves
+    (F ⋙ CategoryTheory.Bimod.toLeftMod A B) lc hcl
+  let right := Mod.isColimitOfForgetOfPreserves (F ⋙ toRightMod A B) rc hcr
+  exact isColimitOfProjected F c hc left right
+    (fun s ↦ Mod.isColimitOfForgetOfPreserves_desc_hom _ lc hcl
+      ((CategoryTheory.Bimod.toLeftMod A B).mapCocone s))
+    (fun s ↦ (Mod.isColimitOfForgetOfPreserves_desc_hom _ rc hcr
+      ((toRightMod A B).mapCocone s)).trans
+      (preserves_desc_mapCocone (mopFunctor C) (F ⋙ forget A)
+        ((forget A).mapCocone c) ((forget A).mapCocone s) hc))
 
-/-- The universal bimodule map has exactly the universal carrier map. -/
+/-- The preservation-based reflection witness has exactly the universal carrier map. -/
 @[simp]
-theorem isColimitOfForget_desc_hom (F : WalkingParallelPair ⥤ Bimod A B)
+theorem isColimitOfForgetOfPreserves_desc_hom (F : J ⥤ Bimod A B)
     [PreservesColimit (F ⋙ forget A) (tensorLeft A.X)]
     [PreservesColimit (F ⋙ forget A) (tensorRight B.X)]
     (c : Cocone F) (hc : IsColimit ((forget A).mapCocone c)) (s : Cocone F) :
-    ((isColimitOfForget F c hc).desc s).hom = hc.desc ((forget A).mapCocone s) := rfl
+    ((isColimitOfForgetOfPreserves F c hc).desc s).hom =
+      hc.desc ((forget A).mapCocone s) := (rfl)
 
-namespace CoequalizerConstruction
+/-- The carrier reflects a colimit under the two single-diagram preservation hypotheses. -/
+instance forgetReflectsColimit (F : J ⥤ Bimod A B)
+    [PreservesColimit (F ⋙ forget A) (tensorLeft A.X)]
+    [PreservesColimit (F ⋙ forget A) (tensorRight B.X)] : ReflectsColimit F (forget A) where
+  reflects hc := ⟨isColimitOfForgetOfPreserves F _ hc⟩
 
-variable (F : WalkingParallelPair ⥤ Bimod A B) (c : Cocone (F ⋙ forget A))
-  (hc : IsColimit c)
+namespace ColimitConstruction
 
-/-- The cocone of left actions whose descent defines the left action on the carrier. -/
-def leftCocone : Cocone ((F ⋙ forget A) ⋙ tensorLeft A.X) where
-  pt := c.pt
-  ι :=
-    { app := fun j ↦ (F.obj j).actLeft ≫ c.ι.app j
-      naturality := fun i j f ↦ by
-        let p (k : WalkingParallelPair) : (F.obj k).X ⟶ c.pt := c.ι.app k
-        change A.X ◁ (F.map f).hom ≫ (F.obj j).actLeft ≫ p j =
-          ((F.obj i).actLeft ≫ p i) ≫ 𝟙 c.pt
-        rw [← (F.map f).left_act_hom_assoc]
-        have hw : (F.map f).hom ≫ p j = p i := c.w f
-        simpa only [Category.assoc, Category.comp_id] using
-          congrArg ((F.obj i).actLeft ≫ ·) hw }
+variable (F : J ⥤ Bimod A B) (c : Cocone (F ⋙ forget A)) (hc : IsColimit c)
 
 variable [PreservesColimit (F ⋙ forget A) (tensorLeft A.X)]
 
-/-- The left action induced by the colimiting carrier cocone. -/
+/-- The left action map obtained from the existing one-sided module colimit construction. -/
 noncomputable def actLeft : A.X ⊗ c.pt ⟶ c.pt :=
-  (isColimitOfPreserves (tensorLeft A.X) hc).desc (leftCocone F c)
+  Mod.ColimitConstruction.actionMap (F ⋙ CategoryTheory.Bimod.toLeftMod A B) c hc
 
-/-- Each carrier injection intertwines the left action. -/
-@[reassoc]
-theorem whiskerLeft_ι_actLeft (j : WalkingParallelPair) :
+/-- Every carrier injection intertwines the induced left action. -/
+@[reassoc (attr := simp)]
+theorem whiskerLeft_ι_actLeft (j : J) :
     A.X ◁ c.ι.app j ≫ actLeft F c hc = (F.obj j).actLeft ≫ c.ι.app j :=
-  (isColimitOfPreserves (tensorLeft A.X) hc).fac (leftCocone F c) j
-
-omit [PreservesColimit (F ⋙ forget A) (tensorLeft A.X)] in
-/-- The cocone of right actions whose descent defines the right action on the carrier. -/
-def rightCocone : Cocone ((F ⋙ forget A) ⋙ tensorRight B.X) where
-  pt := c.pt
-  ι :=
-    { app := fun j ↦ (F.obj j).actRight ≫ c.ι.app j
-      naturality := fun i j f ↦ by
-        let p (k : WalkingParallelPair) : (F.obj k).X ⟶ c.pt := c.ι.app k
-        change (F.map f).hom ▷ B.X ≫ (F.obj j).actRight ≫ p j =
-          ((F.obj i).actRight ≫ p i) ≫ 𝟙 c.pt
-        rw [← (F.map f).right_act_hom_assoc]
-        have hw : (F.map f).hom ≫ p j = p i := c.w f
-        simpa only [Category.assoc, Category.comp_id] using
-          congrArg ((F.obj i).actRight ≫ ·) hw }
+  Mod.ColimitConstruction.actionMap_ι (F ⋙ CategoryTheory.Bimod.toLeftMod A B) c hc j
 
 variable [PreservesColimit (F ⋙ forget A) (tensorRight B.X)]
 
 omit [PreservesColimit (F ⋙ forget A) (tensorLeft A.X)] in
-/-- The right action induced by the colimiting carrier cocone. -/
+/-- The right action map is the opposite-category module action, transported by unmop. -/
 noncomputable def actRight : c.pt ⊗ B.X ⟶ c.pt :=
-  (isColimitOfPreserves (tensorRight B.X) hc).desc (rightCocone F c)
+  (Mod.ColimitConstruction.actionMap (F ⋙ toRightMod A B)
+    ((mopFunctor C).mapCocone c) (isColimitOfPreserves (mopFunctor C) hc)).unmop
 
 omit [PreservesColimit (F ⋙ forget A) (tensorLeft A.X)] in
-/-- Each carrier injection intertwines the right action. -/
-@[reassoc]
-theorem ι_whiskerRight_actRight (j : WalkingParallelPair) :
+/-- Every carrier injection intertwines the induced right action. -/
+@[reassoc (attr := simp)]
+theorem ι_whiskerRight_actRight (j : J) :
     c.ι.app j ▷ B.X ≫ actRight F c hc = (F.obj j).actRight ≫ c.ι.app j :=
-  (isColimitOfPreserves (tensorRight B.X) hc).fac (rightCocone F c) j
+  congrArg (fun f ↦ f.unmop) (Mod.ColimitConstruction.actionMap_ι (F ⋙ toRightMod A B)
+    ((mopFunctor C).mapCocone c) (isColimitOfPreserves (mopFunctor C) hc) j)
 
 variable [PreservesColimit ((F ⋙ forget A) ⋙ tensorLeft A.X) (tensorRight B.X)] in
 /-- The separately descended left and right actions commute. -/
@@ -168,6 +226,7 @@ theorem middle_assoc :
     whiskerLeft_ι_actLeft F c hc j
   have hr : p ▷ B.X ≫ actRight F c hc = (F.obj j).actRight ≫ p :=
     ι_whiskerRight_actRight F c hc j
+  -- Mapped injections reduce to the twice-whiskered carrier injections.
   change (A.X ◁ p) ▷ B.X ≫ _ = (A.X ◁ p) ▷ B.X ≫ _
   calc
     (A.X ◁ p) ▷ B.X ≫ actLeft F c hc ▷ B.X ≫ actRight F c hc =
@@ -184,95 +243,34 @@ theorem middle_assoc :
         whiskerLeft_comp_assoc, hl]
 
 omit [PreservesColimit (F ⋙ forget A) (tensorRight B.X)] in
-/-- The descended left action is unital. -/
-theorem one_actLeft :
-    η ▷ c.pt ≫ actLeft F c hc = (λ_ c.pt).hom := by
-  apply (cancel_epi (λ_ c.pt).inv).1
-  refine hc.hom_ext fun j ↦ ?_
-  let p : (F.obj j).X ⟶ c.pt := c.ι.app j
-  have hl : A.X ◁ p ≫ actLeft F c hc = (F.obj j).actLeft ≫ p :=
-    whiskerLeft_ι_actLeft F c hc j
-  change p ≫ (λ_ c.pt).inv ≫ η ▷ c.pt ≫ actLeft F c hc =
-    p ≫ (λ_ c.pt).inv ≫ (λ_ c.pt).hom
-  calc
-    p ≫ (λ_ c.pt).inv ≫ η ▷ c.pt ≫ actLeft F c hc =
-        (λ_ (F.obj j).X).inv ≫ (𝟙_ C) ◁ p ≫ η ▷ c.pt ≫ actLeft F c hc :=
-      leftUnitor_inv_naturality_assoc p _
-    _ = (λ_ (F.obj j).X).inv ≫ η ▷ (F.obj j).X ≫ A.X ◁ p ≫ actLeft F c hc := by
-      rw [whisker_exchange_assoc]
-    _ = (λ_ (F.obj j).X).inv ≫ η ▷ (F.obj j).X ≫ (F.obj j).actLeft ≫ p := by
-      rw [hl]
-    _ = p ≫ (λ_ c.pt).inv ≫ (λ_ c.pt).hom := by simp
+/-- The descended left action is unital, by the one-sided action-map law. -/
+theorem one_actLeft : η ▷ c.pt ≫ actLeft F c hc = (λ_ c.pt).hom :=
+  Mod.ColimitConstruction.one_actionMap (F ⋙ CategoryTheory.Bimod.toLeftMod A B) c hc
 
 omit [PreservesColimit (F ⋙ forget A) (tensorLeft A.X)] in
-/-- The descended right action is unital. -/
-theorem actRight_one :
-    c.pt ◁ η ≫ actRight F c hc = (ρ_ c.pt).hom := by
-  apply (cancel_epi (ρ_ c.pt).inv).1
-  refine hc.hom_ext fun j ↦ ?_
-  let p : (F.obj j).X ⟶ c.pt := c.ι.app j
-  have hr : p ▷ B.X ≫ actRight F c hc = (F.obj j).actRight ≫ p :=
-    ι_whiskerRight_actRight F c hc j
-  change p ≫ (ρ_ c.pt).inv ≫ c.pt ◁ η ≫ actRight F c hc =
-    p ≫ (ρ_ c.pt).inv ≫ (ρ_ c.pt).hom
-  calc
-    p ≫ (ρ_ c.pt).inv ≫ c.pt ◁ η ≫ actRight F c hc =
-        (ρ_ (F.obj j).X).inv ≫ p ▷ (𝟙_ C) ≫ c.pt ◁ η ≫ actRight F c hc :=
-      rightUnitor_inv_naturality_assoc p _
-    _ = (ρ_ (F.obj j).X).inv ≫ (F.obj j).X ◁ η ≫ p ▷ B.X ≫ actRight F c hc := by
-      rw [← whisker_exchange_assoc]
-    _ = (ρ_ (F.obj j).X).inv ≫ (F.obj j).X ◁ η ≫ (F.obj j).actRight ≫ p := by
-      rw [hr]
-    _ = p ≫ (ρ_ c.pt).inv ≫ (ρ_ c.pt).hom := by simp
+/-- The descended right action is unital, by the opposite-category action-map law. -/
+theorem actRight_one : c.pt ◁ η ≫ actRight F c hc = (ρ_ c.pt).hom :=
+  congrArg (fun f ↦ f.unmop) (Mod.ColimitConstruction.one_actionMap (F ⋙ toRightMod A B)
+    ((mopFunctor C).mapCocone c) (isColimitOfPreserves (mopFunctor C) hc))
 
 omit [PreservesColimit (F ⋙ forget A) (tensorRight B.X)] in
 variable [PreservesColimit ((F ⋙ forget A) ⋙ tensorLeft A.X) (tensorLeft A.X)] in
-/-- The descended left action respects multiplication. -/
+/-- The descended left action respects multiplication, by the existing module structure. -/
 theorem left_assoc :
     μ ▷ c.pt ≫ actLeft F c hc =
-      (α_ A.X A.X c.pt).hom ≫ A.X ◁ actLeft F c hc ≫ actLeft F c hc := by
-  rw [← Iso.inv_comp_eq]
-  refine (isColimitOfPreserves (tensorLeft A.X)
-    (isColimitOfPreserves (tensorLeft A.X) hc)).hom_ext fun j ↦ ?_
-  let p : (F.obj j).X ⟶ c.pt := c.ι.app j
-  have hl : A.X ◁ p ≫ actLeft F c hc = (F.obj j).actLeft ≫ p :=
-    whiskerLeft_ι_actLeft F c hc j
-  change A.X ◁ A.X ◁ p ≫ (α_ A.X A.X c.pt).inv ≫ μ ▷ c.pt ≫ actLeft F c hc =
-    A.X ◁ A.X ◁ p ≫ A.X ◁ actLeft F c hc ≫ actLeft F c hc
-  calc
-    A.X ◁ A.X ◁ p ≫ (α_ A.X A.X c.pt).inv ≫ μ ▷ c.pt ≫ actLeft F c hc =
-        (α_ A.X A.X (F.obj j).X).inv ≫ (A.X ⊗ A.X) ◁ p ≫
-          μ ▷ c.pt ≫ actLeft F c hc := by rw [associator_inv_naturality_right_assoc]
-    _ = (α_ A.X A.X (F.obj j).X).inv ≫ μ ▷ (F.obj j).X ≫
-        (F.obj j).actLeft ≫ p := by rw [whisker_exchange_assoc, hl]
-    _ = A.X ◁ A.X ◁ p ≫ A.X ◁ actLeft F c hc ≫ actLeft F c hc := by
-      rw [(F.obj j).left_assoc_assoc, Iso.inv_hom_id_assoc]
-      rw [← whiskerLeft_comp_assoc, hl, whiskerLeft_comp_assoc, hl]
+      (α_ A.X A.X c.pt).hom ≫ A.X ◁ actLeft F c hc ≫ actLeft F c hc :=
+  Mod.ColimitConstruction.actionMap_mul_smul
+    (F ⋙ CategoryTheory.Bimod.toLeftMod A B) c hc
 
 omit [PreservesColimit (F ⋙ forget A) (tensorLeft A.X)] in
 variable [PreservesColimit ((F ⋙ forget A) ⋙ tensorRight B.X) (tensorRight B.X)] in
-/-- The descended right action respects multiplication. -/
+/-- The descended right action respects multiplication, by the opposite module structure. -/
 theorem right_assoc :
     c.pt ◁ μ ≫ actRight F c hc =
-      (α_ c.pt B.X B.X).inv ≫ actRight F c hc ▷ B.X ≫ actRight F c hc := by
-  apply (cancel_epi (α_ c.pt B.X B.X).hom).1
-  simp only [Iso.hom_inv_id_assoc]
-  refine (isColimitOfPreserves (tensorRight B.X)
-    (isColimitOfPreserves (tensorRight B.X) hc)).hom_ext fun j ↦ ?_
-  let p : (F.obj j).X ⟶ c.pt := c.ι.app j
-  have hr : p ▷ B.X ≫ actRight F c hc = (F.obj j).actRight ≫ p :=
-    ι_whiskerRight_actRight F c hc j
-  change (p ▷ B.X) ▷ B.X ≫ (α_ c.pt B.X B.X).hom ≫ c.pt ◁ μ ≫ actRight F c hc =
-    (p ▷ B.X) ▷ B.X ≫ actRight F c hc ▷ B.X ≫ actRight F c hc
-  calc
-    (p ▷ B.X) ▷ B.X ≫ (α_ c.pt B.X B.X).hom ≫ c.pt ◁ μ ≫ actRight F c hc =
-        (α_ (F.obj j).X B.X B.X).hom ≫ p ▷ (B.X ⊗ B.X) ≫
-          c.pt ◁ μ ≫ actRight F c hc := by rw [associator_naturality_left_assoc]
-    _ = (α_ (F.obj j).X B.X B.X).hom ≫ (F.obj j).X ◁ μ ≫
-        (F.obj j).actRight ≫ p := by rw [← whisker_exchange_assoc, hr]
-    _ = (p ▷ B.X) ▷ B.X ≫ actRight F c hc ▷ B.X ≫ actRight F c hc := by
-      rw [(F.obj j).right_assoc_assoc, Iso.hom_inv_id_assoc]
-      rw [← comp_whiskerRight_assoc, hr, comp_whiskerRight_assoc, hr]
+      (α_ c.pt B.X B.X).inv ≫ actRight F c hc ▷ B.X ≫ actRight F c hc :=
+  congrArg (fun f ↦ f.unmop) (Mod.ColimitConstruction.actionMap_mul_smul
+    (F ⋙ toRightMod A B) ((mopFunctor C).mapCocone c)
+      (isColimitOfPreserves (mopFunctor C) hc))
 
 variable
   [PreservesColimit ((F ⋙ forget A) ⋙ tensorLeft A.X) (tensorLeft A.X)]
@@ -290,42 +288,108 @@ noncomputable def bimod : Bimod A B where
   right_assoc := right_assoc F c hc
   middle_assoc := middle_assoc F c hc
 
-/-- The lifted bimodule cocone retains each specified carrier injection. -/
+/-- The lifted bimodule has the specified carrier. -/
+theorem bimod_X : (bimod F c hc).X = c.pt := (rfl)
+
+/-- Its left action, after carrier transport, is the induced left action. -/
+@[simp]
+theorem bimod_actLeft :
+    eqToHom (congrArg (A.X ⊗ ·) (bimod_X F c hc).symm) ≫
+      (bimod F c hc).actLeft ≫ eqToHom (bimod_X F c hc) = actLeft F c hc := by
+  have h : A.X ◁ eqToHom (bimod_X F c hc).symm ≫ (bimod F c hc).actLeft ≫
+      eqToHom (bimod_X F c hc) = actLeft F c hc :=
+    (Category.assoc _ _ _).symm.trans ((Category.comp_id _).trans
+      ((congrArg (· ≫ actLeft F c hc) (whiskerLeft_id A.X c.pt)).trans (Category.id_comp _)))
+  simpa only [whiskerLeft_eqToHom] using h
+
+/-- Its right action, after carrier transport, is the induced right action. -/
+@[simp]
+theorem bimod_actRight :
+    eqToHom (congrArg (· ⊗ B.X) (bimod_X F c hc).symm) ≫
+      (bimod F c hc).actRight ≫ eqToHom (bimod_X F c hc) = actRight F c hc := by
+  have h : eqToHom (bimod_X F c hc).symm ▷ B.X ≫ (bimod F c hc).actRight ≫
+      eqToHom (bimod_X F c hc) = actRight F c hc :=
+    (Category.assoc _ _ _).symm.trans ((Category.comp_id _).trans
+      ((congrArg (· ≫ actRight F c hc) (id_whiskerRight c.pt B.X)).trans (Category.id_comp _)))
+  simpa only [eqToHom_whiskerRight] using h
+
+/-- The bimodule cocone combines the one-sided lift with the commuting right action. -/
 noncomputable def cocone : Cocone F where
   pt := bimod F c hc
   ι :=
     { app := fun j ↦
-        { hom := c.ι.app j
-          left_act_hom := (whiskerLeft_ι_actLeft F c hc j).symm
-          right_act_hom := (ι_whiskerRight_actRight F c hc j).symm }
-      naturality := fun i j f ↦ hom_ext _ _ (by
-        change (F.map f).hom ≫ c.ι.app j = c.ι.app i ≫ 𝟙 c.pt
-        have h : (F.map f).hom ≫ c.ι.app j = c.ι.app i := c.w f
-        exact h.trans (Category.comp_id _).symm) }
+        { hom :=
+            ((Mod.ColimitConstruction.cocone
+              (F ⋙ CategoryTheory.Bimod.toLeftMod A B) c hc).ι.app j).hom ≫
+            eqToHom (Mod.ColimitConstruction.cocone_pt_X
+              (F ⋙ CategoryTheory.Bimod.toLeftMod A B) c hc)
+          left_act_hom :=
+            Eq.mpr (congrArg (fun p : (F.obj j).X ⟶ c.pt ↦
+              (F.obj j).actLeft ≫ p = A.X ◁ p ≫ (bimod F c hc).actLeft)
+              (Mod.ColimitConstruction.cocone_ι_hom
+                (F ⋙ CategoryTheory.Bimod.toLeftMod A B) c hc j))
+              (whiskerLeft_ι_actLeft F c hc j).symm
+          right_act_hom :=
+            Eq.mpr (congrArg (fun p : (F.obj j).X ⟶ c.pt ↦
+              (F.obj j).actRight ≫ p = p ▷ B.X ≫ (bimod F c hc).actRight)
+              (Mod.ColimitConstruction.cocone_ι_hom
+                (F ⋙ CategoryTheory.Bimod.toLeftMod A B) c hc j))
+              (ι_whiskerRight_actRight F c hc j).symm }
+      naturality := fun i j f ↦ hom_ext _ _
+        (Eq.mpr (congrArg₂ (fun (p : (F.obj i).X ⟶ c.pt) (q : (F.obj j).X ⟶ c.pt) ↦
+          (F.map f).hom ≫ q = p ≫ 𝟙 c.pt)
+          (Mod.ColimitConstruction.cocone_ι_hom
+            (F ⋙ CategoryTheory.Bimod.toLeftMod A B) c hc i)
+          (Mod.ColimitConstruction.cocone_ι_hom
+            (F ⋙ CategoryTheory.Bimod.toLeftMod A B) c hc j))
+          ((c.w f).trans (Category.comp_id _).symm)) }
 
-/-- The comparison of the lifted carrier cocone with the original cocone is identity. -/
+/-- The point of the lifted cocone is the induced bimodule. -/
+theorem cocone_pt : (cocone F c hc).pt = bimod F c hc := (rfl)
+
+/-- The carrier of the cocone point is the specified carrier. -/
+theorem cocone_pt_X : (cocone F c hc).pt.X = c.pt := (rfl)
+
+/-- Each lifted injection recovers the specified carrier injection after transport. -/
+@[reassoc (attr := simp)]
+theorem cocone_ι_hom (j : J) :
+    ((cocone F c hc).ι.app j).hom ≫ eqToHom (cocone_pt_X F c hc) = c.ι.app j :=
+  (Category.comp_id _).trans (Mod.ColimitConstruction.cocone_ι_hom
+    (F ⋙ CategoryTheory.Bimod.toLeftMod A B) c hc j)
+
+/-- Forgetting the lifted cocone recovers the specified carrier cocone. -/
 noncomputable def forgetCoconeIso : (forget A).mapCocone (cocone F c hc) ≅ c :=
-  Cocone.ext (Iso.refl _) fun _ ↦ Category.comp_id _
+  Cocone.ext (eqToIso (cocone_pt_X F c hc)) (cocone_ι_hom F c hc)
+
+/-- The forward comparison map is the carrier transport. -/
+@[simp]
+theorem forgetCoconeIso_hom_hom :
+    (forgetCoconeIso F c hc).hom.hom = eqToHom (cocone_pt_X F c hc) := (rfl)
+
+/-- The inverse comparison map is the inverse carrier transport. -/
+@[simp]
+theorem forgetCoconeIso_inv_hom :
+    (forgetCoconeIso F c hc).inv.hom = eqToHom (cocone_pt_X F c hc).symm := (rfl)
 
 /-- The lifted cocone satisfies the bimodule universal property. -/
 noncomputable def isColimit : IsColimit (cocone F c hc) :=
-  isColimitOfForget F _ (hc.ofIsoColimit (forgetCoconeIso F c hc).symm)
+  isColimitOfForgetOfPreserves F _ (hc.ofIsoColimit (forgetCoconeIso F c hc).symm)
 
-/-- The lifted universal map retains the carrier universal map without any transport. -/
+/-- The universal map is the specified carrier descent after carrier transport. -/
 @[simp]
 theorem isColimit_desc_hom (s : Cocone F) :
-    ((isColimit F c hc).desc s).hom = hc.desc ((forget A).mapCocone s) := by
-  refine hc.hom_ext fun j ↦ ?_
-  have h₁ : c.ι.app j ≫ ((isColimit F c hc).desc s).hom = (s.ι.app j).hom :=
-    congrArg (fun f ↦ f.hom) ((isColimit F c hc).fac s j)
-  have h₂ : c.ι.app j ≫ hc.desc ((forget A).mapCocone s) = (s.ι.app j).hom :=
-    hc.fac ((forget A).mapCocone s) j
-  exact h₁.trans h₂.symm
+    ((isColimit F c hc).desc s).hom =
+      eqToHom (cocone_pt_X F c hc) ≫ hc.desc ((forget A).mapCocone s) := by
+  simp only [isColimit, isColimitOfForgetOfPreserves_desc_hom,
+    IsColimit.ofIsoColimit_desc]
+  rfl
 
-end CoequalizerConstruction
+end ColimitConstruction
 
-/-- The carrier creates any coequalizer diagram under the two fixed preservation hypotheses. -/
-noncomputable instance forgetCreatesColimit (F : WalkingParallelPair ⥤ Bimod A B)
+/-- The carrier creates a diagram's colimit when left and right tensoring preserve the
+carrier diagram, left tensoring preserves the left-tensored diagram, and right tensoring
+preserves both the right-tensored and left-tensored diagrams. -/
+noncomputable instance forgetCreatesColimit (F : J ⥤ Bimod A B)
     [PreservesColimit (F ⋙ forget A) (tensorLeft A.X)]
     [PreservesColimit (F ⋙ forget A) (tensorRight B.X)]
     [PreservesColimit ((F ⋙ forget A) ⋙ tensorLeft A.X) (tensorLeft A.X)]
@@ -333,22 +397,22 @@ noncomputable instance forgetCreatesColimit (F : WalkingParallelPair ⥤ Bimod A
     [PreservesColimit ((F ⋙ forget A) ⋙ tensorLeft A.X) (tensorRight B.X)] :
     CreatesColimit F (forget A) :=
   createsColimitOfReflectsIso fun c hc ↦
-    { liftedCocone := CoequalizerConstruction.cocone F c hc
-      validLift := CoequalizerConstruction.forgetCoconeIso F c hc
-      makesColimit := CoequalizerConstruction.isColimit F c hc }
+    { liftedCocone := ColimitConstruction.cocone F c hc
+      validLift := ColimitConstruction.forgetCoconeIso F c hc
+      makesColimit := ColimitConstruction.isColimit F c hc }
 
-/-- The carrier creates coequalizers of bimodules over arbitrary independent monoids. -/
-noncomputable instance forgetCreatesCoequalizers
-    [PreservesColimitsOfShape WalkingParallelPair (tensorLeft A.X)]
-    [PreservesColimitsOfShape WalkingParallelPair (tensorRight B.X)] :
-    CreatesColimitsOfShape WalkingParallelPair (forget A (B := B)) where
+/-- The carrier creates colimits of a shape preserved by both fixed tensor functors. -/
+noncomputable instance forgetCreatesColimitsOfShape
+    [PreservesColimitsOfShape J (tensorLeft A.X)]
+    [PreservesColimitsOfShape J (tensorRight B.X)] :
+    CreatesColimitsOfShape J (forget A (B := B)) where
   CreatesColimit := inferInstance
 
-/-- Bimodules inherit ambient coequalizers under the two fixed preservation hypotheses. -/
-instance hasCoequalizers [HasCoequalizers C]
-    [PreservesColimitsOfShape WalkingParallelPair (tensorLeft A.X)]
-    [PreservesColimitsOfShape WalkingParallelPair (tensorRight B.X)] :
-    HasCoequalizers (Bimod A B) :=
+/-- Bimodules inherit ambient colimits of any shape preserved by both tensor functors. -/
+instance hasColimitsOfShape [HasColimitsOfShape J C]
+    [PreservesColimitsOfShape J (tensorLeft A.X)]
+    [PreservesColimitsOfShape J (tensorRight B.X)] :
+    HasColimitsOfShape J (Bimod A B) :=
   hasColimitsOfShape_of_hasColimitsOfShape_createsColimitsOfShape (forget A)
 
 end Bimod
