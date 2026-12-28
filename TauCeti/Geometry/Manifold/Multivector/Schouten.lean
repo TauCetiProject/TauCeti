@@ -35,7 +35,10 @@ and graded antisymmetric, `[P, Q] = -(-1)^((p - 1)(q - 1)) [Q, P]`
 (`TauCeti.MultivectorField.schoutenBracket_comm`). In low degrees:
 
 * `[X, f] = X(f)` for a vector field `X` and a function `f`
-  (`TauCeti.MultivectorField.degreeZeroEquiv_schoutenBracket_one_zero`);
+  (`TauCeti.MultivectorField.degreeZeroEquiv_schoutenBracket_one_zero`), and `[f, X] = -X(f)`
+  (`TauCeti.MultivectorField.degreeZeroEquiv_schoutenBracket_zero_one`);
+* `[f, g] = 0` for functions `f` and `g`
+  (`TauCeti.MultivectorField.schoutenBracket_zero_zero`);
 * `[X, Y]` is the Lie bracket `VectorField.mlieBracket` of vector fields
   (`TauCeti.MultivectorField.degreeOneEquiv_schoutenBracket_one_one_apply`);
 * `[π, f] = -π♯df` for a bivector field `π`
@@ -143,11 +146,6 @@ private def schoutenFun (π σ : MultivectorField I M 2) (α β γ : Ω¹) : C^�
 private theorem schoutenFun_rotate (π σ : MultivectorField I M 2) (α β γ : Ω¹) :
     schoutenFun π σ α β γ = schoutenFun π σ β γ α := by
   simp only [schoutenFun]
-  abel
-
-private theorem schoutenFun_comm (π σ : MultivectorField I M 2) (α β γ : Ω¹) :
-    schoutenFun π σ α β γ = schoutenFun σ π α β γ := by
-  simp only [schoutenFun, schoutenTerm]
   abel
 
 private theorem schoutenFun_add_left (π σ : MultivectorField I M 2) (α α' β γ : Ω¹) :
@@ -453,6 +451,24 @@ theorem degreeZeroEquiv_schoutenBracket_one_zero (X : MultivectorField I M 1)
     AlternatingMap.schoutenBracket_one_zero_apply, multiderivation_eq_degreeZeroEquiv,
     multiderivation_one_apply, ContMDiffSection.vectorFieldDerivation_apply_apply]
 
+/-- The Schouten bracket `[f, X]` of a function `f` and a vector field `X` is `-X(f)`, the negative
+of the derivative of `f` along `X`. -/
+@[simp]
+theorem degreeZeroEquiv_schoutenBracket_zero_one (f : MultivectorField I M 0)
+    (X : MultivectorField I M 1) :
+    degreeZeroEquiv I M (f.schoutenBracket X) =
+      -vectorFieldDerivation (degreeOneEquiv I M X) (degreeZeroEquiv I M f) := by
+  ext x
+  rw [← multiderivation_eq_degreeZeroEquiv _ ![], multiderivation_schoutenBracket,
+    AlternatingMap.schoutenBracket_zero_one_apply, multiderivation_eq_degreeZeroEquiv,
+    ContMDiffMap.coe_neg, ContMDiffMap.coe_neg, Pi.neg_apply, Pi.neg_apply,
+    multiderivation_one_apply, ContMDiffSection.vectorFieldDerivation_apply_apply]
+
+/-- The Schouten bracket `[f, g]` of two functions `f` and `g` vanishes. -/
+@[simp]
+theorem schoutenBracket_zero_zero (f g : MultivectorField I M 0) : f.schoutenBracket g = 0 :=
+  multiderivation_injective (by simp)
+
 /-- The Schouten bracket `[X, Y]` of vector fields `X` and `Y` is their Lie bracket. -/
 @[simp]
 theorem degreeOneEquiv_schoutenBracket_one_one_apply (X Y : MultivectorField I M 1) (x : M) :
@@ -611,9 +627,10 @@ theorem evalAlternating_schoutenBracket_self_mvfderivDerivation (π : Multivecto
 /-- The Schouten bracket of two bivector fields is symmetric. -/
 theorem schoutenBracket_comm_two (π σ : MultivectorField I M 2) :
     π.schoutenBracket σ = σ.schoutenBracket π := by
-  rw [schoutenBracket_comm]
-  norm_num
-  exact one_smul ℝ (σ.schoutenBracket π)
+  refine multiderivation_injective ?_
+  rw [multiderivation_schoutenBracket, multiderivation_schoutenBracket,
+    AlternatingMap.schoutenBracket_comm,
+    show -(-1 : ℝ) ^ ((2 + 1) * (2 + 1)) = 1 by norm_num, one_smul]
 
 /-! ### Poisson bivector fields -/
 
