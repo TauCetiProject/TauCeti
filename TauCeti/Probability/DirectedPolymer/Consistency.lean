@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Add
 public import TauCeti.Algebra.BigOperators.Fin.ConsecutivePairs
 public import TauCeti.LinearAlgebra.Matrix.PathWeight
+import TauCeti.Data.Fin.Tuple.Basic
 
 /-!
 # Consistency of finite-dimensional directed polymer densities
@@ -47,10 +48,10 @@ theorem density_insertNth (Z : α → α → ℝ≥0) (x : Fin (n + 1) → α) (
         ((∏ j ∈ Finset.univ.erase k, Z (x j.castSucc) (x j.succ)) / Z (x 0) (x (Fin.last n))) := by
   set y := k.castSucc.succ.insertNth (α := fun _ ↦ α) a x with hy
   rw [density_def, Fin.prod_castSucc_succ_eq_mul_prod_erase (fun b c ↦ Z (y b) (y c)) k,
-    ← Fin.succAbove_succ_self k.castSucc, ← Fin.succAbove_castSucc_self k.succ,
-    ← Fin.succ_succAbove_zero k.castSucc, ← Fin.succAbove_ne_last_last (Fin.castSucc_ne_last k.succ),
-    mul_div_assoc]
-  simp only [hy, Fin.succ_castSucc, Fin.insertNth_apply_same, Fin.insertNth_apply_succAbove]
+    mul_div_assoc, hy, Fin.insertNth_apply_same, Fin.insertNth_succ_apply_castSucc,
+    Fin.insertNth_apply_zero_of_ne_zero (Fin.succ_ne_zero _), Fin.succ_castSucc,
+    Fin.insertNth_castSucc_apply_succ, Fin.insertNth_apply_last_of_ne_last (Fin.castSucc_ne_last _)]
+  simp only [Fin.insertNth_apply_succAbove]
 
 /-- If the Chapman–Kolmogorov identity holds on edge `k`, integrating out the inserted
 position recovers the density at the remaining times, including when no observations remain. -/
