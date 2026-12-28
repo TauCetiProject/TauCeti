@@ -19,6 +19,8 @@ public import TauCeti.NumberTheory.Hypergeometric.HodgeVector
 * The pair `α = (1/2, 1/2)`, `β = (1/4, 3/4)`: the copies of `1/2` are recorded at `-1` and `0`,
   so the least recorded height is `-1`, the weight is `1` and the Hodge vector is `(1, 1)`.
 * For a pair of degree `0` the weight is `0` and the Hodge vector is `(0)`.
+* The Legendre pair is stable under negation, so its Hodge numbers are symmetric: `h_0 = h_1 = 1`.
+  The bound `p ≤ w` of the symmetry is needed: `h_2 = 0`, while `h_{1-2} = h_0 = 1` in `ℕ`.
 -/
 
 public section
@@ -90,5 +92,32 @@ example : zigzagLegendre.weight = 1 := by
 -- For a pair of degree `0` the weight is `0` and the Hodge vector is `(0)`.
 example (P : Parameters) (hP : P.degree = 0) : P.weight = 0 ∧ P.hodgeVector = [0] :=
   ⟨P.weight_of_degree_eq_zero hP, P.hodgeVector_of_degree_eq_zero hP⟩
+
+/-- The Legendre pair is stable under negation: `-(1/2) = 1/2` and `-1 = 1` in `ℚ/ℤ`. -/
+theorem neg_zigzagLegendre : -zigzagLegendre = zigzagLegendre := by
+  have h₁ : -((1 / 2 : ℚ) : AddCircle (1 : ℚ)) = ((1 / 2 : ℚ) : AddCircle (1 : ℚ)) := by
+    rw [neg_eq_iff_add_eq_zero, ← AddCircle.coe_add, add_halves, AddCircle.coe_period]
+  have h₂ : -((1 : ℚ) : AddCircle (1 : ℚ)) = ((1 : ℚ) : AddCircle (1 : ℚ)) := by
+    rw [AddCircle.coe_period, neg_zero]
+  ext1 <;> simp only [Parameters.neg_α, Parameters.neg_β, zigzagLegendre_α, zigzagLegendre_β,
+    Multiset.insert_eq_cons, Multiset.map_cons, Multiset.map_singleton, h₁, h₂]
+
+-- Hodge symmetry for the Legendre pair: `h_0 = h_{1-0} = h_1`, and both are `1`.
+example : zigzagLegendre.hodgeNumber 0 = zigzagLegendre.hodgeNumber 1 ∧
+    zigzagLegendre.hodgeNumber 1 = 1 := by
+  obtain ⟨-, hw, hv⟩ := weight_hodgeVector_of_recordedHeights (m := 0) (by simpa using
+    recordedHeights_zigzagLegendre)
+  have h := zigzagLegendre.hodgeNumber_symm neg_zigzagLegendre (p := 0) (by omega)
+  refine ⟨by simpa [hw] using h, ?_⟩
+  simpa [hv] using (zigzagLegendre.getElem_hodgeVector (p := 1) (by simp [hw])).symm
+
+-- The bound `p ≤ w` in the symmetry is needed: at `p = 2 > w = 1` the Legendre pair has
+-- `h_2 = 0`, while `h_{1-2} = h_0 = 1` in `ℕ`.
+example : zigzagLegendre.hodgeNumber 2 = 0 ∧
+    zigzagLegendre.hodgeNumber (zigzagLegendre.weight - 2) = 1 := by
+  obtain ⟨-, hw, hv⟩ := weight_hodgeVector_of_recordedHeights (m := 0) (by simpa using
+    recordedHeights_zigzagLegendre)
+  refine ⟨zigzagLegendre.hodgeNumber_eq_zero_of_weight_lt (by omega), ?_⟩
+  simpa [hv, hw] using (zigzagLegendre.getElem_hodgeVector (p := 0) (by simp [hw])).symm
 
 end TauCeti.Hypergeometric.Examples

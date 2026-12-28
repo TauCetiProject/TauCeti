@@ -32,7 +32,7 @@ This file assembles them into fibrewise maps of the bundles of a `Spinᶜ` struc
 * `TauCeti.SpinCStructure.quadraticTwoForm`: the real-quadratic map `q_x : W⁺_x → ⋀² (E x)`.
 
 A point `p` of the principal bundle over `x` is a unitary frame `[p, -] : S⁺ ≃ W⁺_x` and gives the
-linear isometry `κ_p : E x ≃ V` (`TauCeti.SpinCStructure.vectorFrame`). In this frame `C_x` is
+linear isometry `κ_p : E x ≃ V` (`TauCeti.OrthonormalFrameLift.vectorFrame`). In this frame `C_x` is
 `C` transported by `⋀² κ_p` and `[p, -]` (`TauCeti.SpinCStructure.cliffordRestriction_mk`), and
 `q_x` is `q` transported by `[p, -]⁻¹` and `⋀² κ_p⁻¹`
 (`TauCeti.SpinCStructure.quadraticTwoForm_mk`).

@@ -40,6 +40,9 @@ and a cyclic group has at most one subgroup of each index.
   degree of the top step.
 * `AlgEquiv.orderOf_eq_finrank_of_forall_mem_zpowers`: a generator of the Galois group has order
   the degree of the extension.
+* `IsGalois.of_finrank_le_orderOf`, `AlgEquiv.mem_zpowers_of_finrank_le_orderOf`: conversely, if an
+  automorphism of a finite extension has order at least the degree, the extension is Galois and the
+  automorphism generates its Galois group.
 * `AlgEquiv.mem_zpowers_of_prime_finrank`: in a finite Galois extension of prime degree, every
   automorphism other than `1` generates the Galois group.
 
@@ -186,6 +189,12 @@ theorem AlgEquiv.mem_range_algebraMap_of_fixedField_pow {F L : Type*} [Field F] 
     (Subtype.ext ((hτσ _).trans hx))
   exact ⟨a, congrArg Subtype.val ha⟩
 
+/-- A finite extension with an automorphism of order at least the degree `[L : F]` is Galois. -/
+theorem IsGalois.of_finrank_le_orderOf {F L : Type*} [Field F] [Field L] [Algebra F L]
+    [FiniteDimensional F L] {σ : Gal(L/F)} (hσ : finrank F L ≤ orderOf σ) : IsGalois F L :=
+  .of_card_aut_eq_finrank F L <| (Nat.card_eq_fintype_card.trans_le AlgEquiv.card_le).antisymm
+    (hσ.trans orderOf_le_card)
+
 namespace AlgEquiv
 
 variable {F L : Type*} [Field F] [Field L] [Algebra F L] [IsGalois F L]
@@ -196,6 +205,17 @@ theorem orderOf_eq_finrank_of_forall_mem_zpowers {σ : Gal(L/F)}
     (hgen : ∀ τ : Gal(L/F), τ ∈ Subgroup.zpowers σ) : orderOf σ = finrank F L :=
   have := IsGalois.finiteDimensional_of_zpowers_eq_top σ ((Subgroup.eq_top_iff' _).2 hgen)
   (orderOf_eq_card_of_forall_mem_zpowers hgen).trans (IsGalois.card_aut_eq_finrank F L)
+
+omit [IsGalois F L] in
+/-- An automorphism `σ` of a finite extension `L / F` of order at least the degree `[L : F]`
+generates the automorphism group. The extension is then Galois, by
+`IsGalois.of_finrank_le_orderOf`. -/
+theorem mem_zpowers_of_finrank_le_orderOf [FiniteDimensional F L] {σ : Gal(L/F)}
+    (hσ : finrank F L ≤ orderOf σ) (τ : Gal(L/F)) : τ ∈ Subgroup.zpowers σ := by
+  have htop : Subgroup.zpowers σ = ⊤ := Subgroup.eq_top_of_le_card _ (by
+    rw [Nat.card_zpowers, Nat.card_eq_fintype_card]
+    exact AlgEquiv.card_le.trans hσ)
+  exact htop ▸ Subgroup.mem_top τ
 
 /-- In a finite Galois extension of prime degree, every automorphism `σ ≠ 1` generates the
 Galois group. -/

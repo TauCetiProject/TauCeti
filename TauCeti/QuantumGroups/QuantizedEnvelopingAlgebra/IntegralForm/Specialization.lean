@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm
 import TauCeti.Algebra.Polynomial.Laurent.AlgebraMap
@@ -54,6 +55,7 @@ before they are specialized.
 * `specializedToralBinomial_add_one`: the Pascal recurrence for the toral binomials in `U_R`.
 * `adjoin_one_tmul_image_integralFormGenerators`: the images `1 ⊗ x` of the generators `x` of `U_A`
   generate `U_R` over `R`.
+* `flat_integralFormBaseChange_of_field`: over a field `k`, `U_k` is flat.
 * `algebraMap_smul_toSpecialized`: a relation `a x = y` of `U_v` with `a ∈ A` and `x, y ∈ U_A` holds
   in `U_R`.
 * `specializedK_mul_specializedDividedE_mul_specializedK_neg`,
@@ -94,6 +96,12 @@ theorem isGenericQuantumParameter_laurentParameter_pow_symmetrizer (K : Type*) [
 /-- The specialized integral form `U_R = R ⊗_A U_A`, for a commutative `A = ℤ[v, v⁻¹]`-algebra
 `R`. -/
 abbrev IntegralFormBaseChange : Type _ := R ⊗[ℤ[T;T⁻¹]] integralForm D (FractionRing ℤ[T;T⁻¹])
+
+/-- Over a field `k`, `U_k` is flat. This is stated because instance search does not find it. -/
+instance flat_integralFormBaseChange_of_field (k : Type*) [Field k] [Algebra ℤ[T;T⁻¹] k] :
+    Module.Flat k (IntegralFormBaseChange D k) :=
+  have := Module.Free.of_divisionRing k (IntegralFormBaseChange D k)
+  .of_free
 
 /-- If an element `y` of `U_A` is, in `U_v` over the fraction field `ℚ(v)`, the finite sum of the
 `c s • x s` with `c s ∈ ℤ[v, v⁻¹]` and `x s ∈ U_A`, then `1 ⊗ y` is the sum of the

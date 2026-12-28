@@ -20,7 +20,7 @@ sheafification and `HasExt` for abelian sheaves. Under these hypotheses,
 induced by the corresponding scalar endomorphism of the coefficient sheaf.
 The forgetful functor must preserve sheaves.
 Under these hypotheses, `CategoryTheory.Sheaf.cohomologyMapLinear` gives the induced
-linear map. When Ext and sections share a universe,
+linear map. The Ext universe can differ from the universe of sections.
 `CategoryTheory.Sheaf.cohomologyZeroSectionsLinearEquiv` identifies degree zero with
 sections.
 
@@ -44,13 +44,16 @@ universe u v w w'
 namespace CategoryTheory.Sheaf
 
 variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
-  {R : Type w} [CommRing R] [HasSheafify J AddCommGrpCat.{v}]
-  [J.HasSheafCompose (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})]
+  {R : Type w} [HasSheafify J AddCommGrpCat.{v}]
 
 open AdditiveFunctor
 
 section
 variable [HasExt.{w'} (Sheaf J AddCommGrpCat.{v})]
+
+section
+variable [Ring R]
+  [J.HasSheafCompose (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})]
 
 /-- Evaluate cohomology of the underlying abelian sheaf at an object of the site. -/
 @[expose]
@@ -61,6 +64,11 @@ noncomputable def evaluatedCohomology (n : ℕ) (X : C) :
     Functor.additive_of_iso (cohomologyPresheafEvaluationIsoExtFunctorObj J n X).symm
   exact AdditiveFunctor.of (sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v}) ⋙
     cohomologyPresheafFunctor J n ⋙ (evaluation Cᵒᵖ AddCommGrpCat.{w'}).obj (op X))
+
+end
+
+variable [CommRing R]
+  [J.HasSheafCompose (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})]
 
 /-- The coefficient sheaf induces a scalar action on its underlying abelian sheaf cohomology. -/
 noncomputable instance cohomologyModule (F : Sheaf J (ModuleCat.{v} R)) (n : ℕ) (X : C) :
@@ -83,8 +91,7 @@ variable {F G K : Sheaf J (ModuleCat.{v} R)}
 noncomputable def cohomologyMapLinear (f : F ⟶ G) (n : ℕ) (X : C) :
     ((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).obj F).H'.{w'} n X →ₗ[R]
       ((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).obj G).H'.{w'} n X :=
-  { ((evaluatedCohomology (J := J) (R := R) n X).obj.map f).hom with
-    map_smul' := map_valueModule_smul R (evaluatedCohomology (J := J) (R := R) n X) f }
+  ((liftToModuleCat R (evaluatedCohomology (J := J) (R := R) n X)).map f).hom
 
 /-- The linear map evaluates the induced map of cohomology presheaves. -/
 @[simp]
@@ -92,56 +99,47 @@ lemma cohomologyMapLinear_apply (f : F ⟶ G) (n : ℕ) (X : C)
     (x : ((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).obj F).H'.{w'} n X) :
     cohomologyMapLinear f n X x = ((cohomologyPresheafFunctor J n).map
       ((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).map f)).app (op X) x :=
-  -- The exposed linear map uses the component at op X.
-  rfl
+  liftToModuleCat_map_apply R (evaluatedCohomology (J := J) (R := R) n X) f x
 
+/-- The identity sheaf morphism induces the identity map. -/
 @[simp]
 lemma cohomologyMapLinear_id (F : Sheaf J (ModuleCat.{v} R)) (n : ℕ) (X : C) :
     cohomologyMapLinear (𝟙 F) n X = LinearMap.id := by
-  apply LinearMap.ext
-  intro x
-  exact ConcreteCategory.congr_hom
-    ((evaluatedCohomology (J := J) (R := R) n X).obj.map_id F) x
+  let L := liftToModuleCat R (evaluatedCohomology (J := J) (R := R) n X)
+  exact (congrArg ModuleCat.Hom.hom (L.map_id F)).trans
+    ModuleCat.hom_id
 
+/-- Composition of sheaf morphisms induces composition of linear maps. -/
 @[simp]
 lemma cohomologyMapLinear_comp (f : F ⟶ G) (g : G ⟶ K) (n : ℕ) (X : C) :
     cohomologyMapLinear (f ≫ g) n X =
       (cohomologyMapLinear g n X).comp (cohomologyMapLinear f n X) := by
-  apply LinearMap.ext
-  intro x
-  exact ConcreteCategory.congr_hom
-    ((evaluatedCohomology (J := J) (R := R) n X).obj.map_comp f g) x
+  let L := liftToModuleCat R (evaluatedCohomology (J := J) (R := R) n X)
+  exact (congrArg ModuleCat.Hom.hom (L.map_comp f g)).trans
+    (ModuleCat.hom_comp (L.map f) (L.map g))
 
+/-- The zero sheaf morphism induces the zero map. -/
 @[simp]
 lemma cohomologyMapLinear_zero (F G : Sheaf J (ModuleCat.{v} R)) (n : ℕ) (X : C) :
     cohomologyMapLinear (0 : F ⟶ G) n X = 0 := by
-  apply LinearMap.ext
-  intro x
-  -- The exposed linear map evaluates the additive functor on the given morphism.
-  let H := (evaluatedCohomology (J := J) (R := R) n X).obj
-  change H.map (0 : F ⟶ G) x = 0
-  exact (ConcreteCategory.congr_hom (H.map_zero F G) x).trans rfl
+  let L := liftToModuleCat R (evaluatedCohomology (J := J) (R := R) n X)
+  exact (congrArg ModuleCat.Hom.hom (L.map_zero F G)).trans
+    ModuleCat.hom_zero
 
+/-- Addition of sheaf morphisms induces addition of linear maps. -/
 @[simp]
 lemma cohomologyMapLinear_add (f g : F ⟶ G) (n : ℕ) (X : C) :
     cohomologyMapLinear (f + g) n X =
       cohomologyMapLinear f n X + cohomologyMapLinear g n X := by
-  apply LinearMap.ext
-  intro x
-  -- The exposed linear map evaluates the additive functor on the given morphism.
-  let H := (evaluatedCohomology (J := J) (R := R) n X).obj
-  change H.map (f + g) x = H.map f x + H.map g x
-  exact (ConcreteCategory.congr_hom (H.map_add (f := f) (g := g)) x).trans
-    (AddCommGrpCat.hom_add_apply _ _ x)
+  let L := liftToModuleCat R (evaluatedCohomology (J := J) (R := R) n X)
+  exact (congrArg ModuleCat.Hom.hom (L.map_add (f := f) (g := g))).trans
+    (ModuleCat.hom_add (L.map f) (L.map g))
 
-end
-
-/-- Degree-zero cohomology is linearly equivalent to sections when Ext and sections
-have the same universe. -/
+/-- Degree-zero cohomology is linearly equivalent to sections. -/
 @[expose]
 noncomputable def cohomologyZeroSectionsLinearEquiv
-    [HasExt.{v} (Sheaf J AddCommGrpCat.{v})] (F : Sheaf J (ModuleCat.{v} R)) (X : C) :
-    ((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).obj F).H' 0 X ≃ₗ[R]
+    (F : Sheaf J (ModuleCat.{v} R)) (X : C) :
+    ((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).obj F).H'.{w'} 0 X ≃ₗ[R]
       F.obj.obj (op X) :=
   { TauCeti.CategoryTheory.cohomologyZeroSectionsEquiv
       ((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).obj F) X with
@@ -150,17 +148,23 @@ noncomputable def cohomologyZeroSectionsLinearEquiv
       refine (TauCeti.CategoryTheory.cohomologyZeroSectionsEquiv_naturality_right
         ((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).map (r • 𝟙 F)) X x).trans ?_
       -- Forgetting the module structure keeps the section map on elements.
-      change (r • 𝟙 F).hom.app (op X) _ = _
-      simp only [Hom.smul_hom, NatTrans.app_smul, ModuleCat.hom_smul, LinearMap.smul_apply]
+      change ((r • 𝟙 F).hom.app (op X)).hom _ = _
+      simp only [Hom.smul_hom, NatTrans.app_smul, ModuleCat.hom_smul, LinearMap.smul_apply,
+        ObjectProperty.FullSubcategory.id_hom, NatTrans.id_app, ModuleCat.hom_id,
+        LinearMap.id_apply]
+      -- The ring identity acts as the identity and the linear map uses the same forward function.
       rfl }
 
+/-- The linear comparison has the same forward map as the additive comparison. -/
 @[simp]
-lemma cohomologyZeroSectionsLinearEquiv_apply [HasExt.{v} (Sheaf J AddCommGrpCat.{v})]
+lemma cohomologyZeroSectionsLinearEquiv_apply
     (F : Sheaf J (ModuleCat.{v} R)) (X : C)
-    (x : ((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).obj F).H' 0 X) :
+    (x : ((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).obj F).H'.{w'} 0 X) :
     cohomologyZeroSectionsLinearEquiv F X x = TauCeti.CategoryTheory.cohomologyZeroSectionsEquiv
       ((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).obj F) X x :=
   -- The exposed linear equivalence extends the additive equivalence with the same forward map.
   rfl
+
+end
 
 end CategoryTheory.Sheaf

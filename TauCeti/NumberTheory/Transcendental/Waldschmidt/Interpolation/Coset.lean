@@ -180,6 +180,16 @@ theorem waldschmidtCosetIdeal_ne_top [Nontrivial R] : U.waldschmidtCosetIdeal N 
   ne_top_of_le_ne_top (RingHom.ker_ne_top (eval fun i ↦ i.elim a u))
     (waldschmidtCosetIdeal_le_iff.mpr ⟨fun L _ ↦ by simp [eval_rename, Function.comp_def], by simp⟩)
 
+variable (u a) in
+/-- The coset ideal of the whole group `Rᵐ × 𝔾ₘ` is zero: this subgroup has no equations. -/
+@[simp]
+theorem waldschmidtCosetIdeal_top_zero :
+    (⊤ : Submodule R (Fin (n + 1) → R)).waldschmidtCosetIdeal 0 u a = ⊥ := by
+  refine le_bot_iff.mp (waldschmidtCosetIdeal_le_iff.mpr ⟨fun L hL ↦ ?_, by simp⟩)
+  rw [dualAnnihilator_top, mem_bot] at hL
+  subst hL
+  simp [AffineMap.toMvPolynomial_eq_sum]
+
 /-- The ideals of two cosets agree when the cosets do. -/
 theorem waldschmidtCosetIdeal_eq_of_sub_mem {u' : Fin (n + 1) → R} {a' : R} (hu : u - u' ∈ U)
     (ha : a ^ N = a' ^ N) : U.waldschmidtCosetIdeal N u a = U.waldschmidtCosetIdeal N u' a' := by

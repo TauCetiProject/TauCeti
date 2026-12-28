@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Homology.DG.Algebra.Augmentation
 public import TauCeti.RingTheory.Kaehler.DeRham.Polynomial.Basic
 import Mathlib.Algebra.MvPolynomial.Derivation
-import TauCeti.RingTheory.Kaehler.DeRham.LieDerivative
+import TauCeti.RingTheory.Kaehler.DeRham.LieDerivative.Basic
 import TauCeti.RingTheory.Kaehler.DeRham.Polynomial.LieDerivative
 
 /-!
