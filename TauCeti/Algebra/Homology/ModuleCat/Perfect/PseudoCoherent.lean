@@ -9,7 +9,9 @@ public import Mathlib.Algebra.Homology.DerivedCategory.TStructure
 public import TauCeti.Algebra.Homology.ModuleCat.KFlat.BaseChange
 public import TauCeti.Algebra.Homology.ModuleCat.Perfect.Basic
 public import TauCeti.Algebra.Module.PseudoCoherent.Basic
+import TauCeti.Algebra.Category.FGModuleCat.Basic
 import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
+import TauCeti.Algebra.Homology.DerivedCategory.Homology.In
 import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 import TauCeti.Algebra.Homology.ModuleCat.Exact
 import TauCeti.Algebra.Homology.ModuleCat.Extend
@@ -24,12 +26,16 @@ A pseudo-coherent object admits a bounded-above representative of finite free mo
 Finite projective terms suffice: the bounded-above free replacement adds contractible
 summands and preserves the upper bound. In particular every perfect object is pseudo-coherent.
 
-In degree zero this recovers pseudo-coherence of a module. Over a left Noetherian ring,
+Pseudo-coherence is invariant under shifts, and for a module placed in any single degree
+it agrees with pseudo-coherence of that module. Over a left Noetherian ring,
 pseudo-coherence of a derived object is equivalent to cohomology that is bounded above
 and finitely generated in each degree. Perfection additionally requires a bounded
 finite-projective model, which finitely generated bounded cohomology alone does not
 guarantee: over a field's dual numbers the residue field has an infinite periodic free
 resolution and nonzero self-Tor in arbitrarily negative degrees.
+
+Derived extension of scalars along any homomorphism of commutative rings preserves
+pseudo-coherence.
 
 ## References
 
@@ -55,6 +61,14 @@ def IsPseudoCoherent (K : DerivedCategory (ModuleCat.{v} A)) : Prop :=
     P.IsStrictlyLE b ∧ (∀ i, Module.Free A (P.X i) ∧ Module.Finite A (P.X i)) ∧
       Nonempty (Q.obj P ≅ K)
 
+end TauCeti.DerivedDeRham
+
+namespace DerivedCategory
+
+open TauCeti.DerivedDeRham
+
+variable {A : Type u} [Ring A] [HasDerivedCategory.{w} (ModuleCat.{v} A)]
+
 /-- The bounded-above finite free model characterization of pseudo-coherence. -/
 theorem isPseudoCoherent_iff (K : DerivedCategory (ModuleCat.{v} A)) :
     IsPseudoCoherent A K ↔
@@ -63,7 +77,11 @@ theorem isPseudoCoherent_iff (K : DerivedCategory (ModuleCat.{v} A)) :
           Nonempty (Q.obj P ≅ K) :=
   (Iff.rfl)
 
-variable {A}
+end DerivedCategory
+
+namespace TauCeti.DerivedDeRham
+
+variable {A : Type u} [Ring A] [HasDerivedCategory.{w} (ModuleCat.{v} A)]
 
 namespace IsPseudoCoherent
 
@@ -71,12 +89,23 @@ variable {K L : DerivedCategory (ModuleCat.{v} A)}
 
 /-- Pseudo-coherence is invariant under isomorphism in the derived category. -/
 theorem of_iso (hK : IsPseudoCoherent A K) (e : K ≅ L) : IsPseudoCoherent A L := by
-  obtain ⟨P, b, hP, hterms, ⟨eP⟩⟩ := (isPseudoCoherent_iff A K).1 hK
-  exact (isPseudoCoherent_iff A L).2 ⟨P, b, hP, hterms, ⟨eP ≪≫ e⟩⟩
+  obtain ⟨P, b, hP, hterms, ⟨eP⟩⟩ := (isPseudoCoherent_iff K).1 hK
+  exact (isPseudoCoherent_iff L).2 ⟨P, b, hP, hterms, ⟨eP ≪≫ e⟩⟩
+
+/-- Every shift of a pseudo-coherent object is pseudo-coherent. -/
+theorem shift (hK : IsPseudoCoherent A K) (n : ℤ) : IsPseudoCoherent A (K⟦n⟧) := by
+  obtain ⟨P, b, _, hterms, ⟨e⟩⟩ := (isPseudoCoherent_iff K).1 hK
+  refine (isPseudoCoherent_iff _).2 ⟨P⟦n⟧, b - n, P.isStrictlyLE_shift b n _ (by lia), ?_,
+    ⟨(Q.commShiftIso n).app P ≪≫ (shiftFunctor _ n).mapIso e⟩⟩
+  intro i
+  have := (hterms (i + n)).1
+  have := (hterms (i + n)).2
+  let eX := (P.shiftFunctorObjXIso n i (i + n) rfl).toLinearEquiv.symm
+  exact ⟨Module.Free.of_equiv eX, Module.Finite.equiv eX⟩
 
 /-- A pseudo-coherent object has bounded-above cohomology. -/
 theorem exists_isLE (hK : IsPseudoCoherent A K) : ∃ b : ℤ, DerivedCategory.IsLE K b := by
-  obtain ⟨P, b, _, _, ⟨e⟩⟩ := (isPseudoCoherent_iff A K).1 hK
+  obtain ⟨P, b, _, _, ⟨e⟩⟩ := (isPseudoCoherent_iff K).1 hK
   exact ⟨b, TStructure.t.isLE_of_iso e b⟩
 
 /-- A chosen complex representing a pseudo-coherent object receives a quasi-isomorphism
@@ -85,7 +114,7 @@ theorem exists_quasiIso {M : CochainComplex (ModuleCat.{v} A) ℤ}
     (hM : IsPseudoCoherent A (Q.obj M)) :
     ∃ (P : CochainComplex (ModuleCat.{v} A) ℤ) (b : ℤ) (φ : P ⟶ M),
       P.IsStrictlyLE b ∧ (∀ i, Module.Free A (P.X i) ∧ Module.Finite A (P.X i)) ∧ QuasiIso φ := by
-  obtain ⟨P, b, hP, hterms, ⟨e⟩⟩ := (isPseudoCoherent_iff A _).1 hM
+  obtain ⟨P, b, hP, hterms, ⟨e⟩⟩ := (isPseudoCoherent_iff _).1 hM
   have (i : ℤ) : Projective (P.X i) := by
     have := (hterms i).1
     infer_instance
@@ -100,6 +129,9 @@ end IsPseudoCoherent
 instance : ObjectProperty.IsClosedUnderIsomorphisms (IsPseudoCoherent A) where
   of_iso e h := h.of_iso e
 
+instance : ObjectProperty.IsStableUnderShift (IsPseudoCoherent A) ℤ where
+  isStableUnderShiftBy n := ⟨fun _ h ↦ h.shift n⟩
+
 end TauCeti.DerivedDeRham
 
 namespace CochainComplex
@@ -108,20 +140,32 @@ open TauCeti.DerivedDeRham
 
 variable {A : Type u} [Ring A] [HasDerivedCategory.{w} (ModuleCat.{u} A)]
 
-/-- A bounded-above complex of finite projective modules represents a pseudo-coherent object.
-The bounded-above free replacement keeps the same upper bound. -/
+/-- A bounded-above complex of finite projective modules represents a pseudo-coherent object. -/
 theorem isPseudoCoherent_Q_obj_of_finite_projective (P : CochainComplex (ModuleCat.{u} A) ℤ)
     (b : ℤ) [P.IsStrictlyLE b]
     (hP : ∀ i, Module.Finite A (P.X i) ∧ Module.Projective A (P.X i)) :
     IsPseudoCoherent A (Q.obj P) := by
   obtain ⟨L, ⟨e⟩, hL, hterms⟩ := P.exists_homotopyEquiv_finite_free b hP
-  exact (isPseudoCoherent_iff A _).2 ⟨L, b, hL, hterms, ⟨(asIso (Q.map e.hom)).symm⟩⟩
+  exact (isPseudoCoherent_iff _).2 ⟨L, b, hL, hterms, ⟨(asIso (Q.map e.hom)).symm⟩⟩
 
 end CochainComplex
 
 namespace DerivedCategory
 
 open TauCeti.DerivedDeRham
+
+section
+
+variable {A : Type u} [Ring A] [HasDerivedCategory.{w} (ModuleCat.{v} A)]
+
+/-- A shift of a derived object is pseudo-coherent exactly when the object is pseudo-coherent. -/
+@[simp]
+theorem isPseudoCoherent_shift_iff (K : DerivedCategory (ModuleCat.{v} A)) (n : ℤ) :
+    IsPseudoCoherent A (K⟦n⟧) ↔ IsPseudoCoherent A K :=
+  ⟨fun h ↦ (h.shift (-n)).of_iso ((shiftFunctorCompIsoId _ n (-n) (add_neg_cancel n)).app K),
+    fun h ↦ h.shift n⟩
+
+end
 
 variable {A : Type u} [Ring A] [HasDerivedCategory.{w} (ModuleCat.{u} A)]
 
@@ -133,7 +177,7 @@ theorem isPseudoCoherent_iff_exists_finite_projective (K : DerivedCategory (Modu
           Nonempty (Q.obj P ≅ K) := by
   constructor
   · intro hK
-    obtain ⟨P, b, hP, hterms, e⟩ := (isPseudoCoherent_iff A K).1 hK
+    obtain ⟨P, b, hP, hterms, e⟩ := (isPseudoCoherent_iff K).1 hK
     exact ⟨P, b, hP, fun i ↦ have := (hterms i).1; ⟨(hterms i).2, inferInstance⟩, e⟩
   · rintro ⟨P, b, _, hterms, ⟨e⟩⟩
     exact (P.isPseudoCoherent_Q_obj_of_finite_projective b hterms).of_iso e
@@ -146,14 +190,11 @@ theorem isPseudoCoherent_iff_boundedAbove_finite_homology [IsNoetherianRing A]
       ∀ i, Module.Finite A ((homologyFunctor (ModuleCat.{u} A) i).obj K) := by
   constructor
   · intro hK
-    refine ⟨hK.exists_isLE, fun i ↦ ?_⟩
-    obtain ⟨P, _, _, hterms, ⟨e⟩⟩ := (isPseudoCoherent_iff A K).1 hK
-    have : Module.Finite A (P.homology i) :=
-      have := (hterms i).2
-      inferInstance
-    let eH : P.homology i ≅ (homologyFunctor _ i).obj K :=
-      ((homologyFunctorFactors _ i).app P).symm ≪≫ (homologyFunctor _ i).mapIso e
-    exact Module.Finite.equiv eH.toLinearEquiv
+    obtain ⟨P, _, _, hterms, ⟨e⟩⟩ := (isPseudoCoherent_iff K).1 hK
+    have hfin := homologyIn_Q_obj (P := ModuleCat.isFG A)
+      (fun i ↦ (ModuleCat.isFG_iff _).2 (hterms i).2)
+    exact ⟨hK.exists_isLE, fun i ↦ (ModuleCat.isFG_iff _).1 <|
+      (homologyIn_iff K).1 ((homologyIn (ModuleCat.isFG A)).prop_of_iso e hfin) i⟩
   · rintro ⟨⟨b, _⟩, hfin⟩
     obtain ⟨P, _, ⟨e⟩⟩ := K.exists_iso_Q_obj_of_isLE b
     have hP (i : ℤ) : Module.Finite A (P.homology i) :=
@@ -161,7 +202,7 @@ theorem isPseudoCoherent_iff_boundedAbove_finite_homology [IsNoetherianRing A]
       Module.Finite.equiv
         ((homologyFunctor _ i).mapIso e ≪≫ (homologyFunctorFactors _ i).app P).toLinearEquiv
     obtain ⟨L, φ, hL, _, hterms⟩ := P.exists_quasiIso_finite_free b hP
-    exact (isPseudoCoherent_iff A K).2 ⟨L, b, hL, hterms, ⟨asIso (Q.map φ) ≪≫ e.symm⟩⟩
+    exact (isPseudoCoherent_iff K).2 ⟨L, b, hL, hterms, ⟨asIso (Q.map φ) ≪≫ e.symm⟩⟩
 
 end DerivedCategory
 
@@ -185,25 +226,25 @@ open TauCeti TauCeti.DerivedDeRham
 variable {A : Type u} [Ring A] [HasDerivedCategory.{w} (ModuleCat.{u} A)]
 
 open HomologicalComplex in
-/-- A module in degree zero is pseudo-coherent in the derived category exactly when it admits
-an infinite resolution by finite free modules. -/
+/-- A module placed in a single degree is pseudo-coherent in the derived category exactly when
+it admits an infinite resolution by finite free modules. -/
 @[simp]
-theorem isPseudoCoherent_singleFunctor_obj_zero_iff (M : ModuleCat.{u} A) :
-    IsPseudoCoherent A ((singleFunctor (ModuleCat.{u} A) 0).obj M) ↔
+theorem isPseudoCoherent_singleFunctor_obj_iff (M : ModuleCat.{u} A) (n : ℤ) :
+    IsPseudoCoherent A ((singleFunctor (ModuleCat.{u} A) n).obj M) ↔
       Huber.IsPseudoCoherentOver A M ⊤ := by
   constructor
   · intro h
-    obtain ⟨P, b, _, hterms, ⟨e⟩⟩ := (isPseudoCoherent_iff A _).1 h
+    obtain ⟨P, b, _, hterms, ⟨e⟩⟩ := (isPseudoCoherent_iff _).1 h
     let eH (i : ℤ) : P.homology i ≅
-        (DerivedCategory.homologyFunctor _ i).obj ((singleFunctor _ 0).obj M) :=
+        (DerivedCategory.homologyFunctor _ i).obj ((singleFunctor _ n).obj M) :=
       ((homologyFunctorFactors _ i).app P).symm ≪≫ (DerivedCategory.homologyFunctor _ i).mapIso e
-    have hExact (i : ℤ) (hi : i ≠ 0) : P.ExactAt i :=
+    have hExact (i : ℤ) (hi : i ≠ n) : P.ExactAt i :=
       (exactAt_iff_isZero_homology P i).2
         ((isZero_homologyFunctor_obj_singleFunctor_obj M hi).of_iso (eH i))
-    have h := Huber.IsPseudoCoherentOver.homology P b 0 (fun i ↦ (hterms i).2)
+    have h := Huber.IsPseudoCoherentOver.homology P b n (fun i ↦ (hterms i).2)
       (fun i ↦ have := (hterms i).1; inferInstance) hExact
     exact h.of_equiv
-      (eH 0 ≪≫ (singleFunctorCompHomologyFunctorIso _ 0).app M).toLinearEquiv
+      (eH n ≪≫ (singleFunctorCompHomologyFunctorIso _ n).app M).toLinearEquiv
   · intro h
     obtain ⟨P, π, hterms, _⟩ := h.exists_quasiIso_single₀
     have hfree (i : ℕ) : Module.Free A (P.X i) := by
@@ -212,12 +253,12 @@ theorem isPseudoCoherent_singleFunctor_obj_zero_iff (M : ModuleCat.{u} A) :
     have hfinite (i : ℕ) : Module.Finite A (P.X i) := by
       obtain ⟨_, ⟨e⟩⟩ := hterms i
       exact .equiv e.toLinearEquiv.symm
-    let emb := ComplexShape.embeddingDownNat
-    let e := extendSingleIso emb M 0 0 rfl
-    exact (isPseudoCoherent_iff A _).2 ⟨P.extend emb, 0, inferInstance,
+    let emb := ComplexShape.embeddingUpIntLE n
+    let e := extendSingleIso emb M 0 n (by simp [emb])
+    exact (isPseudoCoherent_iff _).2 ⟨P.extend emb, n, inferInstance,
       fun i ↦ ⟨inferInstance, inferInstance⟩,
       ⟨asIso (Q.map (extendMap π emb)) ≪≫ Q.mapIso e ≪≫
-        (singleFunctorIsoCompQ _ 0).symm.app M⟩⟩
+        (singleFunctorIsoCompQ _ n).symm.app M⟩⟩
 
 end ModuleCat
 
@@ -227,19 +268,18 @@ variable {A B : Type u} [CommRing A] [CommRing B]
   [HasDerivedCategory.{w} (ModuleCat.{u} A)] [HasDerivedCategory.{w'} (ModuleCat.{u} B)]
 
 /-- Derived scalar extension preserves pseudo-coherence along any homomorphism of commutative
-rings. On a bounded-above finite free representative the comparison is the component of
-`TauCeti.derivedExtendScalarsCounit`, hence natural in maps of representatives. -/
+rings. -/
 theorem baseChange {K : DerivedCategory (ModuleCat.{u} A)} (hK : IsPseudoCoherent A K)
     (f : A →+* B) : IsPseudoCoherent B ((derivedExtendScalars f).obj K) := by
-  obtain ⟨P, b, hP, hterms, ⟨e⟩⟩ := (isPseudoCoherent_iff A K).1 hK
+  obtain ⟨P, b, hP, hterms, ⟨e⟩⟩ := (isPseudoCoherent_iff K).1 hK
   have (i : ℤ) : Module.Free A (P.X i) := (hterms i).1
   have (i : ℤ) : Module.Finite A (P.X i) := (hterms i).2
   have := CochainComplex.isKFlat_of_boundedAbove_flat_moduleCat P b (fun _ ↦ inferInstance)
   let F := ModuleCat.extendScalars f
   let L := (complexBaseChange f).obj P
-  have hL : L.IsStrictlyLE b := (CochainComplex.isStrictlyLE_iff L b).2 fun i hi ↦
-    F.map_isZero (P.isZero_of_isStrictlyLE b i hi)
-  exact (isPseudoCoherent_iff B _).2 ⟨L, b, hL,
+  have hL : L.IsStrictlyLE b :=
+    HomologicalComplex.map_isStrictlySupported P F (ComplexShape.embeddingUpIntLE b)
+  exact (isPseudoCoherent_iff _).2 ⟨L, b, hL,
     fun i ↦ ⟨ModuleCat.free_extendScalars_obj f (P.X i),
       ModuleCat.finite_extendScalars_obj f (P.X i)⟩,
     ⟨(derivedExtendScalarsKFlatIso f P).symm ≪≫ (derivedExtendScalars f).mapIso e⟩⟩
