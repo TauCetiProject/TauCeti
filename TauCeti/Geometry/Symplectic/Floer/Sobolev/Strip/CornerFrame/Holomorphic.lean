@@ -112,10 +112,6 @@ private theorem norm_planeParamDeriv_le {a B : ℝ} (ha : ‖a‖ ≤ B) :
 
 /-! ### The extension to the plane -/
 
-/-- The wide strip is open. -/
-private theorem isOpen_wideStrip (ε : ℝ) : IsOpen (Complex.im ⁻¹' Ioo (-ε) (1 + ε)) :=
-  isOpen_Ioo.preimage Complex.continuous_im
-
 /-- **Cauchy's estimate.** An exponential bound on `f` on a strip bounds `f'` on a smaller strip. -/
 private theorem norm_deriv_le_cornerExponent {f : ℂ → E} {α β ε C : ℝ}
     (hε : 0 < ε) (hf : DifferentiableOn ℂ f (Complex.im ⁻¹' Ioo (-ε) (1 + ε)))
@@ -168,7 +164,7 @@ private theorem norm_fderiv_comp_planeParam_le {f : ℂ → E} {α β ε C B : �
     rw [mem_preimage, him]
     constructor <;> linarith [(hψI z.2).1, (hψI z.2).2]
   rw [(hasFDerivAt_comp_planeParam hψ
-    (hf.differentiableAt ((isOpen_wideStrip ε).mem_nhds hmem))).fderiv]
+    (hf.differentiableAt ((isOpen_Ioo.preimage Complex.continuous_im).mem_nhds hmem))).fderiv]
   have hL := norm_planeParamDeriv_le (hB z.2)
   have hd := norm_deriv_le_cornerExponent hε hf hup (him ▸ hψI z.2)
   rw [hre] at hd
@@ -201,7 +197,7 @@ theorem exists_isCornerFrame : ∃ b : ι → ℝ × ℝ → E, IsCornerFrame b 
     rw [mem_preimage, him]
     constructor <;> linarith [(hψI z.2).1, (hψI z.2).2, h.pos]
   have hd (j : ι) (z : ℝ × ℝ) := (h.differentiableOn j).differentiableAt
-    ((isOpen_wideStrip ε).mem_nhds (hmem z))
+    ((isOpen_Ioo.preimage Complex.continuous_im).mem_nhds (hmem z))
   obtain ⟨C', hC'⟩ := Finite.exists_le fun j ↦
     C * rexp ((|α j| + |β j|) * (ε / 4)) / (ε / 4) * (1 + B)
   refine ⟨fun j z ↦ a j (z.1 + ψ z.2 * Complex.I), ⟨fun j ↦ ?_, fun j ↦ ?_, h.card_eq,
@@ -210,8 +206,9 @@ theorem exists_isCornerFrame : ∃ b : ι → ℝ × ℝ → E, IsCornerFrame b 
     have hP : ContDiff ℝ 2 fun z : ℝ × ℝ ↦ (z.1 + ψ z.2 * Complex.I : ℂ) :=
       (Complex.ofRealCLM.contDiff.comp contDiff_fst).add
         ((Complex.ofRealCLM.contDiff.comp (hψ.comp contDiff_snd)).mul contDiff_const)
-    exact ((((h.differentiableOn j).contDiffOn (isOpen_wideStrip ε)).contDiffAt
-      ((isOpen_wideStrip ε).mem_nhds (hmem z))).restrict_scalars ℝ).comp z hP.contDiffAt
+    have hU : IsOpen (Complex.im ⁻¹' Ioo (-ε) (1 + ε)) := isOpen_Ioo.preimage Complex.continuous_im
+    exact ((((h.differentiableOn j).contDiffOn hU).contDiffAt
+      (hU.mem_nhds (hmem z))).restrict_scalars ℝ).comp z hP.contDiffAt
   · filter_upwards [ae_restrict_mem (MeasurableSet.univ.prod measurableSet_Icc)] with z hz
     rw [(hasFDerivAt_comp_planeParam hψd (hd j z)).fderiv]
     simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_restrictScalars',

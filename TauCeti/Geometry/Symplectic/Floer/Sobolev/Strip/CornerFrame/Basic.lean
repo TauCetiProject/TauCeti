@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Sobolev.Strip.CornerWeight
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip.MovingBoundary
-public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip.RealLine
+public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip.ScalarCauchyRiemann
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.Normed.Operator.Banach
 import TauCeti.Analysis.Sobolev.Strip.Frame
@@ -260,16 +261,16 @@ private theorem isInvertible_frameCLM [FiniteDimensional ℂ E] (z : ℝ × ℝ)
       (frameCLM a α β z : (ι → ℂ) →ₗ[ℝ] E)) hdim).1 hinj⟩
 
 /-- In the frame, the operator `∂s + i ∂t` reads as `∂s + i ∂t - diag (w')`. -/
-private theorem cauchyRiemannJetCoeff_comp_frameJetCoeff_ae_eq [DecidableEq ι]
+private theorem cauchyRiemannJetCoeff_comp_frameJetCoeff_ae_eq
     [FiniteDimensional ℂ E] :
     (fun z ↦ (cauchyRiemannJetCoeff (AlmostComplexStructure.ofComplexModule E)).comp
-      (frameJetCoeff (frameCLM a α β) z)) =ᵐ[stripMeasure] fun z ↦
-        (frameCLM a α β z).comp (diagonalJetCoeff (fun j ↦ cornerRate (α j) (β j)) z) := by
+      (frameJetCoeff (frameCLM a α β) z)) =ᵐ[stripMeasure] fun z ↦ (frameCLM a α β z).comp
+        (diagonalCauchyRiemannJetCoeff (fun j ↦ cornerRate (α j) (β j)) z) := by
   filter_upwards [ae_all_iff.2 h.cauchyRiemann] with z hCR
   refine ContinuousLinearMap.ext fun v ↦ ?_
   simp only [ContinuousLinearMap.comp_apply, frameJetCoeff_apply, cauchyRiemannJetCoeff_apply,
     (h.hasFDerivAt_frameCLM z).fderiv, AlmostComplexStructure.ofComplexModule_apply, sum_apply,
-    frameCLM_apply, coordSMulL_apply, diagonalJetCoeff_apply, ← Finset.sum_add_distrib,
+    frameCLM_apply, coordSMulL_apply, diagonalCauchyRiemannJetCoeff_apply, ← Finset.sum_add_distrib,
     Finset.smul_sum]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [(hasFDerivAt_unitFrame (h.contDiff j) z).fderiv]
@@ -348,7 +349,7 @@ theorem exists_equiv_movingCauchyRiemann [FiniteDimensional ℂ E] :
         fun s ↦ Submodule.span ℝ (range fun j ↦ a j (s, 1))))
       (G : (ι → Lp ℂ 2 stripMeasure) ≃L[ℝ] Lp E 2 stripMeasure),
       (∀ x, movingCauchyRiemann (AlmostComplexStructure.ofComplexModule E) _ _ (e x) =
-        G fun j ↦ realLineOperator (cornerRate (α j) (β j)) (x j)) ∧
+        G fun j ↦ scalarCauchyRiemann (cornerRate (α j) (β j)) (x j)) ∧
       ∀ x, (fun z ↦ ((e x : Lp (E × E × E) 2 stripMeasure) z).1) =ᵐ[stripMeasure] fun z ↦
         ∑ j, (rexp (-cornerWeight (α j) (β j) z.1) • valueL ℓ ℓ 2 (x j) z) • a j z := by
   classical
@@ -358,10 +359,10 @@ theorem exists_equiv_movingCauchyRiemann [FiniteDimensional ℂ E] :
   obtain ⟨Ψ, B', B'', hΨ, hΨΦ, hΦΨ, hΨB, hΨ'B, hΨm⟩ := h.exists_inverse_frameCLM
   choose K hK using fun j ↦ exists_forall_norm_cornerRate_le (α j) (β j)
   obtain ⟨M, hM⟩ := Finite.exists_le K
-  have hlam (j : ι) : Continuous (cornerRate (α j) (β j)) := continuous_cornerRate
+  have hlam (j : ι) : Measurable (cornerRate (α j) (β j)) := continuous_cornerRate.measurable
   have hKM (j : ι) (s : ℝ) := (hK j s).trans (hM j)
-  obtain ⟨e₁, G₁, h₁, hv₁⟩ := exists_equiv_pi_jetOperator_diagonalJetCoeff hlam hKM
-  have hN := memLp_diagonalJetCoeff hlam hKM
+  obtain ⟨e₁, G₁, h₁, hv₁⟩ := exists_equiv_pi_jetOperator_diagonalCauchyRiemannJetCoeff hlam hKM
+  have hN := memLp_diagonalCauchyRiemannJetCoeff hlam hKM
   have hST : ∀ ξ ∈ testSection ℓι ℓι, (fun z ↦ Φ z (ξ z)) ∈ movingTestSection
       (fun s ↦ Submodule.span ℝ (range fun j ↦ a j (s, 0)))
       fun s ↦ Submodule.span ℝ (range fun j ↦ a j (s, 1)) := fun ξ hξ ↦ by
@@ -409,13 +410,14 @@ theorem surjective_movingCauchyRiemann (hα : ∀ j, α j ∈ Ioo 0 π)
       (fun s ↦ Submodule.span ℝ (range fun j ↦ a j (s, 0)))
       fun s ↦ Submodule.span ℝ (range fun j ↦ a j (s, 1))) := by
   obtain ⟨e, G, he, -⟩ := h.exists_equiv_movingCauchyRiemann
-  have hD (j : ι) : Surjective (realLineOperator (cornerRate (α j) (β j))) := by
+  have hD (j : ι) : Surjective (scalarCauchyRiemann (cornerRate (α j) (β j))) := by
     rcases hβ j with hj | hj
-    · exact surjective_realLineOperator continuous_cornerRate tendsto_cornerRate_atBot
+    · exact surjective_scalarCauchyRiemann continuous_cornerRate tendsto_cornerRate_atBot
         tendsto_cornerRate_atTop (sin_pos_of_mem_Ioo (hα j)).ne'
         (sin_neg_of_neg_of_neg_pi_lt hj.2 hj.1).ne (hj.2.trans (hα j).1).le
-    · exact (bijective_realLineOperator continuous_cornerRate tendsto_cornerRate_atBot
-        tendsto_cornerRate_atTop (hα j) hj).2
+    · exact (bijective_scalarCauchyRiemann continuous_cornerRate tendsto_cornerRate_atBot
+        tendsto_cornerRate_atTop fun _ hc ↦
+          (sin_pos_of_mem_Ioo (ordConnected_Ioo.uIcc_subset (hα j) hj hc)).ne').2
   intro y
   choose x hx using fun j ↦ hD j (G.symm y j)
   exact ⟨e x, by rw [he, funext hx, G.apply_symm_apply]⟩
@@ -430,17 +432,18 @@ theorem finrank_ker_movingCauchyRiemann (hα : ∀ j, α j ∈ Ioo 0 π)
       fun s ↦ Submodule.span ℝ (range fun j ↦ a j (s, 1))).ker =
       (Finset.univ.filter fun j ↦ β j < 0).card := by
   obtain ⟨e, G, he, -⟩ := h.exists_equiv_movingCauchyRiemann
-  let T (j : ι) := realLineOperator (cornerRate (α j) (β j))
+  let T (j : ι) := scalarCauchyRiemann (cornerRate (α j) (β j))
   have (j : ι) : Module.Free ℝ (T j).ker := Module.Free.of_divisionRing ℝ (T j).ker
   have hT (j : ι) : finrank ℝ (T j).ker = (if β j < 0 then 1 else 0) ∧
       Module.Finite ℝ (T j).ker := by
     rcases hβ j with hj | hj
-    · have hfin : finrank ℝ (T j).ker = 1 := finrank_ker_realLineOperator continuous_cornerRate
+    · have hfin : finrank ℝ (T j).ker = 1 := finrank_ker_scalarCauchyRiemann continuous_cornerRate
         tendsto_cornerRate_atBot tendsto_cornerRate_atTop (hα j) hj
       exact ⟨by rw [hfin, ite_eq_left hj.2], Module.finite_of_finrank_pos (by omega)⟩
     · have hker : (T j).ker = ⊥ := LinearMap.ker_eq_bot.2
-        (bijective_realLineOperator continuous_cornerRate tendsto_cornerRate_atBot
-          tendsto_cornerRate_atTop (hα j) hj).1
+        (bijective_scalarCauchyRiemann continuous_cornerRate tendsto_cornerRate_atBot
+          tendsto_cornerRate_atTop fun _ hc ↦
+            (sin_pos_of_mem_Ioo (ordConnected_Ioo.uIcc_subset (hα j) hj hc)).ne').1
       rw [hker, finrank_bot, ite_eq_right hj.1.not_gt]
       exact ⟨rfl, inferInstance⟩
   have hker : (Submodule.pi univ fun j ↦ (T j).ker).map e.toLinearEquiv.toLinearMap =
@@ -465,7 +468,7 @@ theorem exists_movingCauchyRiemann_eq_zero {j : ι} (hα : 0 < α j) (hβ : β j
   classical
   obtain ⟨e, G, he, hv⟩ := h.exists_equiv_movingCauchyRiemann
   obtain ⟨K, hK⟩ := exists_forall_norm_cornerRate_le (α j) (β j)
-  obtain ⟨x, hx, hxv⟩ := exists_realLineOperator_eq_zero continuous_cornerRate hK
+  obtain ⟨x, hx, hxv⟩ := exists_scalarCauchyRiemann_eq_zero continuous_cornerRate hK
     hasDerivAt_cornerWeight (memLp_exp_cornerWeight hα hβ)
   refine ⟨e (Pi.single j x), ?_, ?_⟩
   · rw [he, map_eq_zero_iff G G.injective]

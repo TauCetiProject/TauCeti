@@ -5,27 +5,30 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip.RealLine
+public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip.ScalarCauchyRiemann
 import Mathlib.Analysis.Calculus.FDeriv.Const
 import TauCeti.Analysis.Sobolev.Strip.Frame
+import TauCeti.MeasureTheory.Function.Lp.ContinuousLinearEquiv
+import TauCeti.MeasureTheory.Function.Lp.PiLp
 
 /-!
 # Diagonal Cauchy–Riemann operators on the strip
 
-For a finite family `λ_j` of continuous bounded functions of `s`, the operator
+For a finite family `λ_j` of measurable bounded functions of `s`, the operator
 `∂s + i ∂t - diag (λ s)` on functions on the strip `ℝ × [0, 1]` with values in `ι → ℂ` and real
 boundary values is the direct sum of the scalar operators `∂s + i ∂t - λ_j(s)`,
-`TauCeti.StripSobolev.realLineOperator (λ j)`. This file proves the corresponding statement for the
-realizations from `W^{1,2}` to `L²`: the spaces of tuples are products, and the operator acts on
-each factor (`TauCeti.StripSobolev.exists_equiv_pi_jetOperator_diagonalJetCoeff`).
+`TauCeti.StripSobolev.scalarCauchyRiemann (λ j)`. This file proves the corresponding statement for
+the realizations from `W^{1,2}` to `L²`: the spaces of tuples are products, and the operator acts on
+each factor (`TauCeti.StripSobolev.exists_equiv_pi_jetOperator_diagonalCauchyRiemannJetCoeff`).
 
 ## Main definitions
 
-* `TauCeti.StripSobolev.diagonalJetCoeff`: the coefficients of `∂s + i ∂t - diag (λ s)`.
+* `TauCeti.StripSobolev.diagonalCauchyRiemannJetCoeff`: the coefficients of
+  `∂s + i ∂t - diag (λ s)`.
 
 ## Main results
 
-* `TauCeti.StripSobolev.exists_equiv_pi_jetOperator_diagonalJetCoeff`: the splitting.
+* `TauCeti.StripSobolev.exists_equiv_pi_jetOperator_diagonalCauchyRiemannJetCoeff`: the splitting.
 
 ## References
 
@@ -53,49 +56,58 @@ omit [Fintype ι] in
 private theorem mem_pi_span_one_iff {x : ι → ℂ} : x ∈ ℓι ↔ ∀ j, x j ∈ ℓ := by
   simp only [Submodule.mem_pi, mem_univ, true_implies]
 
+/-- The coefficients of `∂s + i ∂t - diag (λ s)` on functions with values in `ι → ℂ`. -/
+def diagonalCauchyRiemannJetCoeff (lam : ι → ℝ → ℝ) (z : ℝ × ℝ) :
+    (ι → ℂ) × (ι → ℂ) × (ι → ℂ) →L[ℝ] (ι → ℂ) :=
+  firstOrderJetCoeff (LinearMap.toContinuousLinearMap
+    (AlmostComplexStructure.ofComplexModule (ι → ℂ)).toLinearMap)
+    (.pi fun j ↦ -lam j z.1 • .proj j)
+
+/-- The operator `∂s + i ∂t - diag (λ s)` in coordinates. -/
+@[simp]
+theorem diagonalCauchyRiemannJetCoeff_apply (lam : ι → ℝ → ℝ) (z : ℝ × ℝ)
+    (v : (ι → ℂ) × (ι → ℂ) × (ι → ℂ)) (j : ι) :
+    diagonalCauchyRiemannJetCoeff lam z v j =
+      v.2.1 j + Complex.I * v.2.2 j - lam j z.1 * v.1 j := by
+  simp [diagonalCauchyRiemannJetCoeff, sub_eq_add_neg]
+
+section DecidableEq
+
 variable [DecidableEq ι]
 
 /-- The inclusion of the `j`-th coordinate line of `ι → ℂ`. -/
 private def inclCLM (j : ι) : ℂ →L[ℝ] (ι → ℂ) := .single ℝ (fun _ : ι ↦ ℂ) j
 
-omit [Fintype ι] in
-private theorem proj_comp_inclCLM (i j : ι) :
-    (ContinuousLinearMap.proj i : (ι → ℂ) →L[ℝ] ℂ).comp (inclCLM j) =
-      if i = j then ContinuousLinearMap.id ℝ ℂ else 0 := by
-  ext1 x
-  rcases eq_or_ne i j with rfl | h <;> simp [inclCLM, *]
-
 private theorem sum_inclCLM (x : ι → ℂ) : ∑ j, inclCLM j (x j) = x := by
   simp [inclCLM, Finset.univ_sum_single]
 
-/-- The coefficients of `∂s + i ∂t - diag (λ s)` on functions with values in `ι → ℂ`. -/
-def diagonalJetCoeff (lam : ι → ℝ → ℝ) (z : ℝ × ℝ) :
-    (ι → ℂ) × (ι → ℂ) × (ι → ℂ) →L[ℝ] (ι → ℂ) :=
-  firstOrderJetCoeff (LinearMap.toContinuousLinearMap
-    (AlmostComplexStructure.ofComplexModule (ι → ℂ)).toLinearMap)
-    (∑ j, -lam j z.1 • (inclCLM j).comp (.proj j))
+/-- The zeroth-order term of `∂s + i ∂t - diag (λ s)` as a sum over the coordinates. -/
+private theorem pi_neg_smul_proj_eq_sum (lam : ι → ℝ → ℝ) (z : ℝ × ℝ) :
+    (ContinuousLinearMap.pi fun j ↦ -lam j z.1 • .proj j : (ι → ℂ) →L[ℝ] (ι → ℂ)) =
+      ∑ j, -lam j z.1 • (inclCLM j).comp (.proj j) := by
+  ext x i
+  simp [inclCLM, Finset.sum_apply, Pi.single_apply]
 
-/-- The operator `∂s + i ∂t - diag (λ s)` in coordinates. -/
-@[simp]
-theorem diagonalJetCoeff_apply (lam : ι → ℝ → ℝ) (z : ℝ × ℝ)
-    (v : (ι → ℂ) × (ι → ℂ) × (ι → ℂ)) (j : ι) :
-    diagonalJetCoeff lam z v j = v.2.1 j + Complex.I * v.2.2 j - lam j z.1 * v.1 j := by
-  simp [diagonalJetCoeff, inclCLM, Finset.sum_apply, Pi.single_apply, sub_eq_add_neg]
+end DecidableEq
 
-/-- For continuous and bounded `λ` the coefficients of `∂s + i ∂t - diag (λ s)` are essentially
+/-- For measurable and bounded `λ` the coefficients of `∂s + i ∂t - diag (λ s)` are essentially
 bounded. -/
-theorem memLp_diagonalJetCoeff {lam : ι → ℝ → ℝ} (hlam : ∀ j, Continuous (lam j)) {K : ℝ}
-    (hK : ∀ j s, ‖lam j s‖ ≤ K) : MemLp (diagonalJetCoeff lam) ∞ stripMeasure := by
-  refine memLp_top_firstOrderJetCoeff (memLp_top_const _) (memLp_top_of_bound
-    (C := ∑ j, K * ‖(inclCLM j).comp (.proj j : (ι → ℂ) →L[ℝ] ℂ)‖)
-    (continuous_finsetSum _ fun j _ ↦ ((hlam j).comp
-      continuous_fst).neg.smul continuous_const).aestronglyMeasurable (.of_forall fun z ↦ ?_))
+theorem memLp_diagonalCauchyRiemannJetCoeff {lam : ι → ℝ → ℝ} (hlam : ∀ j, Measurable (lam j))
+    {K : ℝ} (hK : ∀ j s, ‖lam j s‖ ≤ K) :
+    MemLp (diagonalCauchyRiemannJetCoeff lam) ∞ stripMeasure := by
+  classical
+  refine memLp_top_firstOrderJetCoeff (memLp_top_const _) ?_
+  simp only [pi_neg_smul_proj_eq_sum]
+  refine memLp_top_of_bound (C := ∑ j, K * ‖(inclCLM j).comp (.proj j : (ι → ℂ) →L[ℝ] ℂ)‖)
+    (Finset.aestronglyMeasurable_fun_sum _ fun j _ ↦
+      ((hlam j).comp measurable_fst).neg.aestronglyMeasurable.smul_const _)
+    (.of_forall fun z ↦ ?_)
   refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ ↦ ?_)
   rw [norm_smul, norm_neg]
   gcongr
   exact hK j _
 
-omit [Fintype ι] [DecidableEq ι] in
+omit [Fintype ι] in
 private theorem norm_fderiv_const_le {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W] (A : W)
     (z : ℝ × ℝ) : ‖fderiv ℝ (fun _ : ℝ × ℝ ↦ A) z‖ ≤ 0 := by
   simp
@@ -120,8 +132,12 @@ private theorem coeFn_constFrameL {V W : Type*} [NormedAddCommGroup V] [NormedSp
   filter_upwards [coeFn_jetOperator (memLp_frameJetCoeff (Φ := fun _ ↦ A) contDiff_const
     (fun _ ↦ le_rfl) (B' := 0) fun _ ↦ norm_fderiv_const_le A _)
     (x : Lp (V × V × V) 2 stripMeasure)] with z h
-  rw [h, frameJetCoeff_const]
-  rfl
+  rw [h, frameJetCoeff_const, ContinuousLinearMap.coe_prodMap', Prod.map_apply,
+    ContinuousLinearMap.coe_prodMap', Prod.map_apply]
+
+section DecidableEq
+
+variable [DecidableEq ι]
 
 omit [Fintype ι] in
 /-- The inclusion of a coordinate line is real on real numbers. -/
@@ -193,76 +209,56 @@ private def piH1Equiv : (ι → H1 ℓ ℓ) ≃L[ℝ] H1 ℓι ℓι :=
   .ofContinuousLinearMap piH1 coordH1
     (ContinuousLinearMap.ext fun y ↦ Subtype.ext <| Lp.ext <| by
       filter_upwards [coeFn_piH1 (coordH1 y), ae_all_iff.2 (coeFn_coordH1 y)] with z h₁ h₂
+      rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply]
       refine h₁.trans ?_
-      simp only [h₂]
-      rfl)
+      simp only [h₂, Prod.mk.eta])
     (ContinuousLinearMap.ext fun x ↦ funext fun j ↦ Subtype.ext <| Lp.ext <| by
       filter_upwards [coeFn_coordH1 (piH1 x) j, coeFn_piH1 x] with z h₁ h₂
+      rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply]
       refine h₁.trans ?_
-      rw [h₂]
-      rfl)
+      simp only [h₂, Prod.mk.eta])
 
-/-- The square-integrable function with values in `ι → ℂ` with the given coordinates. -/
-private def piL2 : (ι → Lp ℂ 2 stripMeasure) →L[ℝ] Lp (ι → ℂ) 2 stripMeasure :=
-  ∑ j, ((inclCLM j).compLpL 2 stripMeasure).comp (.proj j)
-
-/-- The coordinates of a square-integrable function with values in `ι → ℂ`. -/
-private def coordL2 : Lp (ι → ℂ) 2 stripMeasure →L[ℝ] (ι → Lp ℂ 2 stripMeasure) :=
-  .pi fun j ↦ (ContinuousLinearMap.proj j : (ι → ℂ) →L[ℝ] ℂ).compLpL 2 stripMeasure
-
-private theorem coeFn_piL2 (x : ι → Lp ℂ 2 stripMeasure) :
-    piL2 x =ᵐ[stripMeasure] fun z j ↦ x j z := by
-  have h : piL2 x = ∑ j, (inclCLM j).compLpL 2 stripMeasure (x j) := by
-    simp only [piL2, sum_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply]
-  rw [h]
-  have hj (j : ι) := (inclCLM j).coeFn_compLpL (x j)
-  filter_upwards [coeFn_sum_ae_eq _ hj] with z hz
-  rw [hz]
-  exact sum_inclCLM _
-
-omit [DecidableEq ι] in
-private theorem coeFn_coordL2 (y : Lp (ι → ℂ) 2 stripMeasure) (j : ι) :
-    coordL2 y j =ᵐ[stripMeasure] fun z ↦ y z j := by
-  rw [coordL2, ContinuousLinearMap.pi_apply]
-  exact (ContinuousLinearMap.proj j : (ι → ℂ) →L[ℝ] ℂ).coeFn_compLpL y
+end DecidableEq
 
 /-- Square-integrable functions with values in `ι → ℂ` are families of square-integrable complex
-functions. -/
+functions: `MeasureTheory.Lp.piLpEquiv`, read with the sup norm on `ι → ℂ`. -/
 private def piL2Equiv : (ι → Lp ℂ 2 stripMeasure) ≃L[ℝ] Lp (ι → ℂ) 2 stripMeasure :=
-  .ofContinuousLinearMap piL2 coordL2
-    (ContinuousLinearMap.ext fun y ↦ Lp.ext <| by
-      filter_upwards [coeFn_piL2 (coordL2 y), ae_all_iff.2 (coeFn_coordL2 y)] with z h₁ h₂
-      exact h₁.trans (funext h₂))
-    (ContinuousLinearMap.ext fun x ↦ funext fun j ↦ Lp.ext <| by
-      filter_upwards [coeFn_coordL2 (piL2 x) j, coeFn_piL2 x] with z h₁ h₂
-      exact h₁.trans (congrFun h₂ j))
+  (PiLp.continuousLinearEquiv 2 ℝ fun _ : ι ↦ Lp ℂ 2 stripMeasure).symm.trans
+    ((Lp.piLpEquiv 2 ℝ (fun _ : ι ↦ ℂ) stripMeasure).symm.toContinuousLinearEquiv.trans
+      ((PiLp.continuousLinearEquiv 2 ℝ fun _ : ι ↦ ℂ).compLpL 2 stripMeasure))
+
+/-- The function with coordinates `x j` is computed pointwise almost everywhere. -/
+private theorem coeFn_piL2Equiv (x : ι → Lp ℂ 2 stripMeasure) :
+    piL2Equiv x =ᵐ[stripMeasure] fun z j ↦ x j z := by
+  filter_upwards [ContinuousLinearEquiv.coeFn_compLpL (e := PiLp.continuousLinearEquiv 2 ℝ
+      fun _ : ι ↦ ℂ) ((Lp.piLpEquiv 2 ℝ (fun _ : ι ↦ ℂ) stripMeasure).symm (WithLp.toLp 2 x)),
+    Lp.coeFn_piLpEquiv_symm (𝕜 := ℝ) (WithLp.toLp 2 x)] with z h₁ h₂
+  rw [piL2Equiv, ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.trans_apply,
+    PiLp.coe_symm_continuousLinearEquiv, LinearIsometryEquiv.coe_toContinuousLinearEquiv, h₁, h₂,
+    PiLp.coe_continuousLinearEquiv, WithLp.ofLp_toLp]
 
 /-- **Splitting.** A function with values in `ι → ℂ` is a family of complex functions, for the
 Sobolev spaces with real boundary values and for `L²`, and `∂s + i ∂t - diag (λ s)` acts on each of
 them as `∂s + i ∂t - λ_j(s)`. -/
-theorem exists_equiv_pi_jetOperator_diagonalJetCoeff {lam : ι → ℝ → ℝ}
-    (hlam : ∀ j, Continuous (lam j)) {K : ℝ} (hK : ∀ j s, ‖lam j s‖ ≤ K) :
+theorem exists_equiv_pi_jetOperator_diagonalCauchyRiemannJetCoeff {lam : ι → ℝ → ℝ}
+    (hlam : ∀ j, Measurable (lam j)) {K : ℝ} (hK : ∀ j s, ‖lam j s‖ ≤ K) :
     ∃ (e : (ι → H1 ℓ ℓ) ≃L[ℝ] H1 ℓι ℓι)
       (G : (ι → Lp ℂ 2 stripMeasure) ≃L[ℝ] Lp (ι → ℂ) 2 stripMeasure),
-      (∀ x, jetOperator 2 stripMeasure (diagonalJetCoeff lam) (e x : Lp _ 2 stripMeasure) =
-        G fun j ↦ realLineOperator (lam j) (x j)) ∧
+      (∀ x, jetOperator 2 stripMeasure (diagonalCauchyRiemannJetCoeff lam)
+        (e x : Lp _ 2 stripMeasure) = G fun j ↦ scalarCauchyRiemann (lam j) (x j)) ∧
       ∀ x, (fun z ↦ ((e x : Lp ((ι → ℂ) × (ι → ℂ) × (ι → ℂ)) 2 stripMeasure) z).1)
         =ᵐ[stripMeasure] fun z j ↦ valueL ℓ ℓ 2 (x j) z := by
+  classical
   have he (x : ι → H1 ℓ ℓ) := coeFn_piH1 x
   refine ⟨piH1Equiv, piL2Equiv, fun x ↦ Lp.ext ?_, fun x ↦ ?_⟩
-  · filter_upwards [coeFn_jetOperator (memLp_diagonalJetCoeff hlam hK)
+  · filter_upwards [coeFn_jetOperator (memLp_diagonalCauchyRiemannJetCoeff hlam hK)
       (piH1 x : Lp _ 2 stripMeasure),
-      he x, coeFn_piL2 fun j ↦ realLineOperator (lam j) (x j),
-      ae_all_iff.2 fun j ↦ coeFn_jetOperator (memLp_top_firstOrderJetCoeff_neg_smul
-        (LinearMap.toContinuousLinearMap (AlmostComplexStructure.ofComplexModule ℂ).toLinearMap)
-        (hlam j).measurable (hK j)) (x j : Lp (ℂ × ℂ × ℂ) 2 stripMeasure)] with z h₁ h₂ h₃ h₄
+      he x, coeFn_piL2Equiv fun j ↦ scalarCauchyRiemann (lam j) (x j),
+      ae_all_iff.2 fun j ↦ coeFn_scalarCauchyRiemann (hlam j) (hK j) (x j)] with z h₁ h₂ h₃ h₄
     refine h₁.trans (.trans ?_ h₃.symm)
     funext j
     rw [h₂]
-    refine (diagonalJetCoeff_apply lam z _ j).trans ?_
-    simp only [realLineOperator_def, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply]
-    rw [h₄ j]
-    simp [sub_eq_add_neg]
+    exact (diagonalCauchyRiemannJetCoeff_apply lam z _ j).trans (h₄ j).symm
   · filter_upwards [he x, ae_all_iff.2 fun j ↦ coeFn_valueL (x j)] with z h₁ h₂
     exact (congrArg Prod.fst h₁).trans (funext fun j ↦ (h₂ j).symm)
 

@@ -15,29 +15,35 @@ import Mathlib.Analysis.Complex.CauchyIntegral
 import TauCeti.Analysis.Complex.HolomorphicFunctions.Root
 import TauCeti.Analysis.Convex.SimplyConnected
 import TauCeti.Analysis.Normed.Field.SquareRoot
+import TauCeti.Analysis.Polynomial.SymmetricPower.Pair
+import TauCeti.Data.Sym.Pair
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip.CornerFrame.Holomorphic
 
 /-!
 # Regularity of holomorphic rectangles in the symmetric square of `ℂ`
 
 Let `u` be a double cover of the strip by an embedded rectangle in `ℂ`, branched at one point. Its
-unordered fibre `v(z) = u⁻¹(z)` is a holomorphic map from the strip to `Sym² ℂ`, whose boundary
-lines run along the tori of the pairs with one point on each of two opposite sides, and which
-converges at the two ends to the two pairs of opposite corners. In Heegaard Floer homology these are
-the discs of the empty embedded rectangles of a nice diagram.
+unordered fibre `v(z) = u⁻¹(z)` is a holomorphic map from the open strip to `Sym² ℂ`, whose
+boundary lines run along the tori of the pairs with one point on each of two opposite sides, and
+which converges at the two ends to the two pairs of opposite corners. In Heegaard Floer homology
+these are the discs of the empty embedded rectangles of a nice diagram.
 
-This file proves that such a map is *regular*. In the elementary symmetric coordinates
-`{a, b} ↦ (a b, -(a + b))`, which identify `Sym² ℂ` with `ℂ²` as a complex manifold, the
-linearization of the Cauchy–Riemann equation at `v` is the operator `ξ ↦ ∂s ξ + i ∂t ξ` on sections
-with values in `ℂ²` whose boundary values are tangent to the two tori. It is onto from `W^{1,2}` to
-`L²`, and its kernel is the line spanned by `v'`, the tangent of the translations of the strip. The
-standard complex structure therefore needs no perturbation.
+This file proves regularity for the maps `v` which satisfy the hypotheses collected in
+`TauCeti.StripSobolev.IsHolomorphicRectangle`: `v` is holomorphic on a slightly wider strip, meets
+the diagonal at one parameter `ζ` with `0 < Im ζ < 1` only, is transverse to the divisor `V_x` of
+the pairs containing `x` for every `x`, and near each end consists of two holomorphic sheets which
+converge to distinct corners of angles in `(0, π)`. The fibre maps above are the model, but the
+extension past the two boundary lines and the asymptotics at the corners are assumed here: they are
+not derived for the fibre map of an arbitrary rectangle, nor for the disc of
+`TauCeti.Geometry.Manifold.SymmetricPower.Rectangle`. The two points of the pair are not
+holomorphic functions on the strip: they are exchanged around `ζ`.
 
-What is used of `v` is collected in `TauCeti.StripSobolev.IsHolomorphicRectangle`: it is holomorphic
-on a slightly wider strip, meets the diagonal at one parameter `ζ` with `0 < Im ζ < 1` only, is
-transverse to the divisor `V_x` of the pairs containing `x` for every `x`, and near each end
-consists of two holomorphic sheets which converge to distinct corners of angles in `(0, π)`. The
-two points of the pair are not holomorphic functions on the strip: they are exchanged around `ζ`.
+For such a map, in the elementary symmetric coordinates `{a, b} ↦ (a b, -(a + b))`, which identify
+`Sym² ℂ` with `ℂ²` as a complex manifold, the linearization of the Cauchy–Riemann equation at `v`
+is the operator `ξ ↦ ∂s ξ + i ∂t ξ` on sections with values in `ℂ²` whose boundary values are
+tangent to the two tori. It is onto from `W^{1,2}` to `L²`, and its kernel is the line spanned by
+`v'`, the tangent of the translations of the strip: `v` is *regular*, and the standard complex
+structure needs no perturbation at it.
 
 **The proof.** We construct a holomorphic corner frame with two members, and apply
 `TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip.CornerFrame.Holomorphic`. Write `a` and `b` for the
@@ -67,7 +73,8 @@ In the namespace `TauCeti.StripSobolev`:
 * `IsCornerEnd v H p θ`: on the end `H` of the strip, `v` consists of the sheets `p 0` and `p 1`,
   which converge to corners of angles `θ 0` and `θ 1`.
 * `IsHolomorphicRectangle v ε ζ`: the map `v` is a holomorphic rectangle with branch parameter `ζ`.
-* `pairTangent a b s`: the tangent space of the torus of two curves at the pair `{a s, b s}`.
+* `pairTangentSpace a b s`: the tangent space of the torus of two curves at the pair `{a s, b s}`;
+  `pairTangentSpace_eq_span` computes it.
 
 ## Main results
 
@@ -106,9 +113,6 @@ local notation:max "𝒟" v:max z:max => deriv (fun t ↦ Sym.coeffEquiv ℂ 2 (
 private def det₂ (u w : Fin 2 → ℂ) : ℂ := u 0 * w 1 - u 1 * w 0
 
 /-! ### The strip -/
-
-/-- The strip is open. -/
-private theorem isOpen_strip (ε : ℝ) : IsOpen (𝕊 ε) := isOpen_Ioo.preimage Complex.continuous_im
 
 /-- The strip is convex. -/
 private theorem convex_strip (ε : ℝ) : Convex ℝ (𝕊 ε) :=
@@ -168,6 +172,30 @@ private theorem exists_norm_le_cornerExponent {G : Type*} [NormedAddCommGroup G]
     rwa [norm_smul, norm_norm, norm_of_nonneg (exp_pos _).le, exp_neg, inv_mul_eq_div,
       div_le_iff₀ (exp_pos _)] at h
 
+/-- The determinant of two vectors of `ℂ²` is at most twice the product of their norms. -/
+private theorem norm_det₂_le (u w : Fin 2 → ℂ) : ‖det₂ u w‖ ≤ 2 * (‖u‖ * ‖w‖) := by
+  rw [det₂]
+  have h (i j : Fin 2) : ‖u i * w j‖ ≤ ‖u‖ * ‖w‖ := by
+    rw [norm_mul]
+    gcongr <;> exact norm_le_pi_norm _ _
+  linarith [norm_sub_le (u 0 * w 1) (u 1 * w 0), h 0 1, h 1 0]
+
+/-- **Cramer's estimate.** If `‖y D‖ ≤ 2 ‖s‖ ‖v‖`, where `‖v‖ ≤ C E'` and `‖D⁻¹‖ ≤ C (E E')⁻¹`, then
+`E ‖y‖` is bounded by a multiple of `‖s‖`. -/
+private theorem norm_le_of_norm_mul_le {y D : ℂ} {s v : Fin 2 → ℂ} {C E E' : ℝ} (hD : D ≠ 0)
+    (hE : 0 < E) (hE' : 0 < E') (hs : ‖y * D‖ ≤ 2 * (‖s‖ * ‖v‖)) (hv : ‖v‖ ≤ C * E')
+    (hDE : ‖D⁻¹‖ ≤ C * (E * E')⁻¹) : (2 * C ^ 2 + 1)⁻¹ * E * ‖y‖ ≤ ‖s‖ := by
+  have h₁ : ‖y‖ ≤ 2 * (‖s‖ * (C * E')) * (C * (E * E')⁻¹) := by
+    calc ‖y‖ = ‖y * D‖ * ‖D⁻¹‖ := by rw [← norm_mul, mul_inv_cancel_right₀ hD]
+      _ ≤ 2 * (‖s‖ * (C * E')) * (C * (E * E')⁻¹) :=
+        mul_le_mul (hs.trans (by gcongr)) hDE (norm_nonneg _)
+          ((norm_nonneg _).trans (hs.trans (by gcongr)))
+  have h₂ : E * ‖y‖ ≤ 2 * C ^ 2 * ‖s‖ := by
+    calc E * ‖y‖ ≤ E * (2 * (‖s‖ * (C * E')) * (C * (E * E')⁻¹)) := by gcongr
+      _ = 2 * C ^ 2 * ‖s‖ := by field_simp
+  rw [mul_assoc, inv_mul_le_iff₀ (by positivity)]
+  linarith [norm_nonneg s]
+
 /-- Two holomorphic functions with values in `ℂ²`, exponentially bounded above, whose determinant
 has the inverse exponential bound, form a holomorphic corner frame. -/
 private theorem isHolomorphicCornerFrame_of_det {a : Fin 2 → ℂ → Fin 2 → ℂ} {α β : Fin 2 → ℝ}
@@ -179,42 +207,20 @@ private theorem isHolomorphicCornerFrame_of_det {a : Fin 2 → ℂ → Fin 2 →
     IsHolomorphicCornerFrame a α β ε := by
   refine ⟨hε, ha, by simp, (2 * C ^ 2 + 1)⁻¹, by positivity, C, fun z hz ↦ ⟨?_, hC z hz⟩⟩
   obtain ⟨hD₀, hD⟩ := hdet z hz
-  set D := det₂ (a 0 z) (a 1 z)
-  -- Cramer's rule, and the bound it gives for one coordinate.
-  have key (y : ℂ) (v s : Fin 2 → ℂ) (E E' : ℝ) (hE : 0 < E) (hE' : 0 < E')
-      (hv : ‖v‖ ≤ C * E') (hDE : ‖D⁻¹‖ ≤ C * (E * E')⁻¹)
-      (hy : y * D = s 0 * v 1 - s 1 * v 0 ∨ y * D = s 1 * v 0 - s 0 * v 1) :
-      (2 * C ^ 2 + 1)⁻¹ * E * ‖y‖ ≤ ‖s‖ := by
-    have hs : ‖y * D‖ ≤ 2 * (‖s‖ * ‖v‖) := by
-      have h (i j : Fin 2) : ‖s i * v j‖ ≤ ‖s‖ * ‖v‖ := by
-        rw [norm_mul]
-        gcongr <;> exact norm_le_pi_norm _ _
-      rcases hy with hy | hy <;> rw [hy] <;>
-        linarith [norm_sub_le (s 0 * v 1) (s 1 * v 0), norm_sub_le (s 1 * v 0) (s 0 * v 1),
-          h 0 1, h 1 0]
-    have h₁ : ‖y‖ ≤ 2 * (‖s‖ * (C * E')) * (C * (E * E')⁻¹) := by
-      calc ‖y‖ = ‖y * D‖ * ‖D⁻¹‖ := by rw [← norm_mul, mul_inv_cancel_right₀ hD₀]
-        _ ≤ 2 * (‖s‖ * (C * E')) * (C * (E * E')⁻¹) :=
-          mul_le_mul (hs.trans (by gcongr)) hDE (norm_nonneg _)
-            ((norm_nonneg _).trans (hs.trans (by gcongr)))
-    have h₂ : E * ‖y‖ ≤ 2 * C ^ 2 * ‖s‖ := by
-      calc E * ‖y‖ ≤ E * (2 * (‖s‖ * (C * E')) * (C * (E * E')⁻¹)) := by gcongr
-        _ = 2 * C ^ 2 * ‖s‖ := by field_simp
-    rw [mul_assoc, inv_mul_le_iff₀ (by positivity)]
-    linarith [norm_nonneg s]
   intro x i
   have hsum (m : Fin 2) : (∑ j, x j • a j z) m = x 0 * a 0 z m + x 1 * a 1 z m := by
     simp [Fin.sum_univ_two]
   have hpos (j : Fin 2) := exp_pos (cornerExponent (α j) (β j) z.re)
+  -- Cramer's rule: `x i` times the determinant of the frame is a determinant with the sum.
   fin_cases i
-  · refine key (x 0) (a 1 z) _ _ _ (hpos 0) (hpos 1) (hC z hz 1) hD (.inl ?_)
-    rw [hsum, hsum]
-    simp only [D, det₂]
+  · refine norm_le_of_norm_mul_le (y := x 0) hD₀ (hpos 0) (hpos 1)
+      ((congrArg norm ?_).trans_le (norm_det₂_le _ (a 1 z))) (hC z hz 1) hD
+    simp only [det₂, hsum]
     ring
-  · refine key (x 1) (a 0 z) _ _ _ (hpos 1) (hpos 0) (hC z hz 0)
-      (by rwa [mul_comm (rexp _)]) (.inr ?_)
-    rw [hsum, hsum]
-    simp only [D, det₂]
+  · refine norm_le_of_norm_mul_le (y := x 1) hD₀ (hpos 1) (hpos 0)
+      ((congrArg norm ?_).trans_le ((norm_det₂_le (a 0 z) (∑ j, x j • a j z)).trans_eq (by ring)))
+      (hC z hz 0) (by rwa [mul_comm (rexp _)])
+    simp only [det₂, hsum]
     ring
 
 /-! ### The model function `q` -/
@@ -368,26 +374,6 @@ private theorem exists_norm_modelSq_mul_sub_le (ζ : ℂ) :
 `x`, at a pair with other point `y`. -/
 private def pairVec (y : ℂ) : Fin 2 → ℂ := ![y, -1]
 
-/-- The elementary symmetric coordinates of an unordered pair. -/
-private theorem coeffEquiv_pair (x y : ℂ) :
-    Sym.coeffEquiv ℂ 2 (x ::ₛ y ::ₛ .nil) = ![x * y, -(x + y)] :=
-  Sym.coeffEquiv_two_apply rfl
-
-/-- The derivative of the elementary symmetric coordinates along two curves. -/
-private theorem hasDerivAt_coeffEquiv_pair {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-    [NormedAlgebra 𝕜 ℂ] {a b : 𝕜 → ℂ} {a' b' : ℂ} {t : 𝕜} (ha : HasDerivAt a a' t)
-    (hb : HasDerivAt b b' t) :
-    HasDerivAt (fun t ↦ Sym.coeffEquiv ℂ 2 (a t ::ₛ b t ::ₛ .nil))
-      (a' • pairVec (b t) + b' • pairVec (a t)) t := by
-  simp only [coeffEquiv_pair]
-  refine hasDerivAt_pi.2 (Fin.forall_fin_two.2 ⟨?_, ?_⟩)
-  · refine (ha.mul hb).congr_deriv ?_
-    simp [pairVec]
-    ring
-  · refine (ha.add hb).neg.congr_deriv ?_
-    simp [pairVec]
-    ring
-
 /-- For a curve in `ℂ²` with derivative `w'` at `w`, the vector which reads
 `(a - b) (a' ∂a - b' ∂b)` in terms of the roots `a`, `b` of `x² + w₁ x + w₀`, while
 `w' = a' ∂a + b' ∂b`. -/
@@ -422,8 +408,10 @@ structure IsCornerEnd (v : ℂ → Sym ℂ 2) (H : Set ℂ) (p : Fin 2 → ℂ �
 /-- A map `v` from the strip `-ε < Im z < 1 + ε` to `Sym² ℂ` is a **holomorphic rectangle** with
 branch parameter `ζ`, where `0 < Im ζ < 1`, when it is holomorphic in the elementary symmetric
 coordinates, meets the diagonal only at `ζ`, is transverse to the divisor `V_x` of the pairs
-containing `x` for every `x`, and has two convex corners at each end. These are the properties of
-the unordered fibre `z ↦ u⁻¹(z)` of a double cover `u` of the strip by an embedded rectangle. -/
+containing `x` for every `x`, and has two convex corners at each end. The model is the unordered
+fibre `z ↦ u⁻¹(z)` of a double cover `u` of the strip by an embedded rectangle, when it extends
+holomorphically past the boundary lines and has these asymptotics at the corners; neither is proved
+here. -/
 structure IsHolomorphicRectangle (v : ℂ → Sym ℂ 2) (ε : ℝ) (ζ : ℂ) : Prop where
   /-- The strip contains a neighbourhood of `0 ≤ Im z ≤ 1`. -/
   pos : 0 < ε
@@ -443,20 +431,24 @@ structure IsHolomorphicRectangle (v : ℂ → Sym ℂ 2) (ε : ℝ) (ζ : ℂ) :
   /-- The map has two convex corners at `∞`. -/
   atTop : ∃ R p θ, IsCornerEnd v {z ∈ Complex.im ⁻¹' Ioo (-ε) (1 + ε) | R < z.re} p θ
 
+/-- The two sheets of an end can be exchanged. -/
+theorem IsCornerEnd.swap {v : ℂ → Sym ℂ 2} {H : Set ℂ} {p : Fin 2 → ℂ → ℂ} {θ : Fin 2 → ℝ}
+    (h : IsCornerEnd v H p θ) : IsCornerEnd v H (fun i ↦ p (1 - i)) (fun i ↦ θ (1 - i)) := by
+  obtain ⟨c, hc, B, hb⟩ := h.exists_bounds
+  exact ⟨fun i ↦ h.mem_Ioo _, fun i ↦ h.differentiableOn _,
+    fun z hz ↦ (h.eq_cons z hz).trans (Sym.cons_swap _ _ _), c, hc, B,
+    fun z hz ↦ ⟨(hb z hz).1.trans_eq (norm_sub_rev _ _), fun i ↦ (hb z hz).2 _⟩⟩
+
 /-- The sheets at an end can be labelled so that the first one converges more slowly. -/
 private theorem IsCornerEnd.exists_le {v : ℂ → Sym ℂ 2} {H : Set ℂ} {p : Fin 2 → ℂ → ℂ}
     {θ : Fin 2 → ℝ} (h : IsCornerEnd v H p θ) :
     ∃ p' θ', IsCornerEnd v H p' θ' ∧ θ' 0 ≤ θ' 1 := by
   rcases le_total (θ 0) (θ 1) with hθ | hθ
   · exact ⟨p, θ, h, hθ⟩
-  obtain ⟨c, hc, B, hb⟩ := h.exists_bounds
-  refine ⟨fun i ↦ p (1 - i), fun i ↦ θ (1 - i), ⟨fun i ↦ h.mem_Ioo _, fun i ↦ h.differentiableOn _,
-    fun z hz ↦ (h.eq_cons z hz).trans (Sym.cons_swap _ _ _), c, hc, B,
-    fun z hz ↦ ⟨?_, fun i ↦ (hb z hz).2 _⟩⟩, hθ⟩
-  exact (hb z hz).1.trans_eq (norm_sub_rev _ _)
+  · exact ⟨_, _, h.swap, hθ⟩
 
 /-- An end can be shortened. -/
-private theorem IsCornerEnd.mono {v : ℂ → Sym ℂ 2} {H H' : Set ℂ} {p : Fin 2 → ℂ → ℂ}
+theorem IsCornerEnd.mono {v : ℂ → Sym ℂ 2} {H H' : Set ℂ} {p : Fin 2 → ℂ → ℂ}
     {θ : Fin 2 → ℝ} (h : IsCornerEnd v H p θ) (hH : H' ⊆ H) : IsCornerEnd v H' p θ := by
   obtain ⟨c, hc, B, hb⟩ := h.exists_bounds
   exact ⟨h.mem_Ioo, fun i ↦ (h.differentiableOn i).mono hH, fun z hz ↦ h.eq_cons z (hH hz),
@@ -475,7 +467,7 @@ private theorem shiftFrame_eq {v : ℂ → Sym ℂ 2} {g k : ℂ → ℂ} {z a b
     (hw : 𝒟 v z = a' • pairVec b + b' • pairVec a) :
     shiftFrame v g k z = (g z * (a - b) - k z) • a' • pairVec b -
       (g z * (a - b) + k z) • b' • pairVec a := by
-  rw [shiftFrame, hw, hv, coeffEquiv_pair, rootShift_pair]
+  rw [shiftFrame, hw, hv, Sym.coeffEquiv_pair, rootShift_pair]
   module
 
 /-- The norm of `pairVec x`. -/
@@ -491,7 +483,7 @@ private theorem IsCornerEnd.deriv_eq {v : ℂ → Sym ℂ 2} {H : Set ℂ} {p : 
     𝒟 v z =
       deriv (p 0) z • pairVec (p 1 z) + deriv (p 1) z • pairVec (p 0 z) := by
   have hd (i : Fin 2) := ((h.differentiableOn i).differentiableAt (hH.mem_nhds hz)).hasDerivAt
-  refine ((hasDerivAt_coeffEquiv_pair (hd 0) (hd 1)).congr_of_eventuallyEq ?_).deriv
+  refine ((Sym.hasDerivAt_coeffEquiv_pair (hd 0) (hd 1)).congr_of_eventuallyEq ?_).deriv
   filter_upwards [hH.mem_nhds hz] with t ht
   rw [h.eq_cons t ht]
 
@@ -523,8 +515,23 @@ private theorem IsCornerEnd.exists_norm_det_inv_le {v : ℂ → Sym ℂ 2} {H : 
       gcongr
       exacts [hL z hz, (hbi 0).2.1, (hbi 1).2.1]
 
-/-- **The frame at an end.** Suppose that `g (p 0 - p 1)` is comparable to a function `L`, and
-differs from `k` by at most `L exp (-π |Re z|)`. Then the derivative of the rectangle has size
+/-- A bound by `K L exp (-π |t|)` on `x - k` and a bound by `K L` on `k` give the bound `3 K L` on
+`x + k = (x - k) + 2 k`. -/
+private theorem norm_add_le_of_norm_sub_le {x k : ℂ} {K L t : ℝ} (hKL : 0 ≤ K * L)
+    (h₁ : ‖x - k‖ ≤ K * (L * rexp (-(π * |t|)))) (hk : ‖k‖ ≤ K * L) : ‖x + k‖ ≤ 3 * K * L := by
+  have he : rexp (-(π * |t|)) ≤ 1 := by
+    rw [exp_le_one_iff, neg_nonpos]
+    positivity
+  calc ‖x + k‖ = ‖(x - k) + 2 * k‖ := by congr 1; ring
+    _ ≤ K * (L * rexp (-(π * |t|))) + 2 * (K * L) := by
+        refine (norm_add_le _ _).trans (add_le_add h₁ ?_)
+        rw [norm_mul, Complex.norm_ofNat]
+        gcongr
+    _ ≤ 3 * K * L := by nlinarith
+
+/-- **The frame at an end.** Suppose that `g (p 0 - p 1)` is comparable to a function `L`, differs
+from `k` by at most a multiple of `L exp (-π |Re z|)`, and that `k` is at most a multiple of `L`.
+Then the derivative of the rectangle has size
 `exp (-θ 0 |Re z|)`, the second member of the frame has size `L exp (-θ 1 |Re z|)`, and the
 determinant of the two is as large as their product. -/
 private theorem IsCornerEnd.exists_frame_bounds {v : ℂ → Sym ℂ 2} {H : Set ℂ} {p : Fin 2 → ℂ → ℂ}
@@ -532,7 +539,7 @@ private theorem IsCornerEnd.exists_frame_bounds {v : ℂ → Sym ℂ 2} {H : Set
     {L : ℂ → ℝ} {c K : ℝ} (hc : 0 < c) (hL : ∀ z ∈ H, c * L z ≤ ‖g z * (p 0 z - p 1 z)‖)
     (hL₀ : ∀ z ∈ H, 0 < L z)
     (h₁ : ∀ z ∈ H, ‖g z * (p 0 z - p 1 z) - k z‖ ≤ K * (L z * rexp (-(π * |z.re|))))
-    (h₂ : ∀ z ∈ H, ‖g z * (p 0 z - p 1 z) + k z‖ ≤ K * L z) :
+    (hk : ∀ z ∈ H, ‖k z‖ ≤ K * L z) :
     ∃ C, ∀ z ∈ H, ‖𝒟 v z‖ ≤ C * rexp (-(θ 0 * |z.re|)) ∧
       ‖shiftFrame v g k z‖ ≤ C * (L z * rexp (-(θ 1 * |z.re|))) ∧
       ‖(det₂ (𝒟 v z) (shiftFrame v g k z))⁻¹‖ ≤
@@ -541,9 +548,11 @@ private theorem IsCornerEnd.exists_frame_bounds {v : ℂ → Sym ℂ 2} {H : Set
   rcases H.eq_empty_or_nonempty with rfl | ⟨z₀, hz₀⟩
   · exact ⟨0, fun z hz ↦ hz.elim⟩
   have hB : 0 ≤ B := (norm_nonneg _).trans ((hb z₀ hz₀).2 0).1
-  have hK : 0 ≤ K := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (h₂ z₀ hz₀)) (hL₀ z₀ hz₀)
+  have hK : 0 ≤ K := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hk z₀ hz₀)) (hL₀ z₀ hz₀)
+  have h₂ (z : ℂ) (hz : z ∈ H) : ‖g z * (p 0 z - p 1 z) + k z‖ ≤ 3 * K * L z :=
+    norm_add_le_of_norm_sub_le (mul_nonneg hK (hL₀ z hz).le) (h₁ z hz) (hk z hz)
   obtain ⟨C, hD⟩ := h.exists_norm_det_inv_le hH (k := k) hc hL hL₀
-  refine ⟨max (max (2 * (B * (1 + B))) (2 * (K * (B * (1 + B))))) C, fun z hz ↦ ?_⟩
+  refine ⟨max (max (2 * (B * (1 + B))) (2 * (3 * K * (B * (1 + B))))) C, fun z hz ↦ ?_⟩
   have hbi := (hb z hz).2
   have hLz := hL₀ z hz
   have hw := h.deriv_eq hH hz
@@ -568,34 +577,22 @@ private theorem IsCornerEnd.exists_frame_bounds {v : ℂ → Sym ℂ 2} {H : Set
       _ ≤ B * E₀ * (1 + B) + B * E₀ * (1 + B) := by gcongr
       _ = 2 * (B * (1 + B)) * E₀ := by ring
       _ ≤ _ := by gcongr; exact (le_max_left _ _).trans (le_max_left _ _)
-  · calc _ ≤ K * (L z * rexp (-(π * |z.re|))) * (B * E₀ * (1 + B)) +
-            K * L z * (B * E₁ * (1 + B)) := by
+  · have h₁' : ‖g z * (p 0 z - p 1 z) - k z‖ ≤ 3 * K * (L z * rexp (-(π * |z.re|))) :=
+      (h₁ z hz).trans (by gcongr; linarith)
+    calc _ ≤ 3 * K * (L z * rexp (-(π * |z.re|))) * (B * E₀ * (1 + B)) +
+            3 * K * L z * (B * E₁ * (1 + B)) := by
           rw [hs]
           refine (norm_sub_le _ _).trans (add_le_add ?_ ?_) <;> rw [norm_smul]
-          · exact mul_le_mul (h₁ z hz) hv₀ (norm_nonneg _) (by positivity)
+          · exact mul_le_mul h₁' hv₀ (norm_nonneg _) (by positivity)
           · exact mul_le_mul (h₂ z hz) hv₁ (norm_nonneg _) (by positivity)
-      _ = K * L z * (B * (1 + B)) * (rexp (-(π * |z.re|)) * E₀) +
-            K * L z * (B * (1 + B)) * E₁ := by ring
-      _ ≤ K * L z * (B * (1 + B)) * E₁ + K * L z * (B * (1 + B)) * E₁ := by gcongr
-      _ = 2 * (K * (B * (1 + B))) * (L z * E₁) := by ring
+      _ = 3 * K * L z * (B * (1 + B)) * (rexp (-(π * |z.re|)) * E₀) +
+            3 * K * L z * (B * (1 + B)) * E₁ := by ring
+      _ ≤ 3 * K * L z * (B * (1 + B)) * E₁ + 3 * K * L z * (B * (1 + B)) * E₁ := by gcongr
+      _ = 2 * (3 * K * (B * (1 + B))) * (L z * E₁) := by ring
       _ ≤ _ := by gcongr; exact (le_max_right _ _).trans (le_max_left _ _)
   · exact (hD z hz).trans (by gcongr; exact le_max_right _ _)
 
 /-! ### The square root of the discriminant -/
-
-/-- An unordered pair has two points. -/
-private theorem exists_eq_pair (s : Sym ℂ 2) : ∃ x y, s = x ::ₛ y ::ₛ .nil := by
-  obtain ⟨x, t, rfl⟩ := s.exists_eq_cons_of_succ
-  obtain ⟨y, t, rfl⟩ := t.exists_eq_cons_of_succ
-  exact ⟨x, y, by rw [Sym.eq_nil_of_card_zero t]⟩
-
-/-- The monic polynomial of an unordered pair in elementary symmetric coordinates. -/
-private theorem eval_toMonic_eq (s : Sym ℂ 2) (x : ℂ) : (Sym.toMonic s : ℂ[X]).eval x =
-    x ^ 2 + Sym.coeffEquiv ℂ 2 s 1 * x + Sym.coeffEquiv ℂ 2 s 0 := by
-  rw [Sym.toMonic_eq_monicOfCoeff_coeffEquiv, TauCeti.Polynomial.eval_monicOfCoeff,
-    Fin.sum_univ_two]
-  simp
-  ring
 
 /-- The number `exp (-π |t|)` is as small as desired for `|t|` large. -/
 private theorem exists_mul_exp_neg_le (K : ℝ) {δ : ℝ} (hδ : 0 < δ) :
@@ -620,7 +617,8 @@ include h
 private theorem hasDerivAt {z : ℂ} (hz : z ∈ 𝕊 ε) :
     HasDerivAt (fun t ↦ Sym.coeffEquiv ℂ 2 (v t))
       (𝒟 v z) z :=
-  (h.differentiableOn.differentiableAt ((isOpen_strip ε).mem_nhds hz)).hasDerivAt
+  (h.differentiableOn.differentiableAt
+    ((isOpen_Ioo.preimage Complex.continuous_im).mem_nhds hz)).hasDerivAt
 
 /-- Transversality in elementary symmetric coordinates. -/
 private theorem transverse_coeffEquiv {z : ℂ} (hz : z ∈ 𝕊 ε) {x : ℂ} (hx : x ∈ v z) :
@@ -629,7 +627,7 @@ private theorem transverse_coeffEquiv {z : ℂ} (hz : z ∈ 𝕊 ε) {x : ℂ} (
   have hd := hasDerivAt_pi.1 (h.hasDerivAt hz)
   have h₁ := (((hd 1).mul_const x).const_add (x ^ 2)).fun_add (hd 0)
   have h₂ := h.transverse z hz x hx
-  simp only [eval_toMonic_eq] at h₂
+  simp only [Sym.eval_toMonic_two] at h₂
   rwa [h₁.deriv] at h₂
 
 /-- **The square root.** On a smaller strip there is a holomorphic function `g` without zeros such
@@ -648,22 +646,23 @@ private theorem exists_root : ∃ ε₁ > 0, ε₁ ≤ ε ∧ ∃ g : ℂ → �
       ((min_le_right _ _).trans (min_le_right _ _)) hz
   let disc (z : ℂ) : ℂ := Sym.coeffEquiv ℂ 2 (v z) 1 ^ 2 - 4 * Sym.coeffEquiv ℂ 2 (v z) 0
   have hdisc {z x y : ℂ} (hv : v z = x ::ₛ y ::ₛ .nil) : disc z = (x - y) ^ 2 := by
-    simp only [disc, hv, coeffEquiv_pair, Matrix.cons_val_zero, Matrix.cons_val_one]
+    simp only [disc, hv, Sym.coeffEquiv_pair, Matrix.cons_val_zero, Matrix.cons_val_one]
     ring
   have hd {z : ℂ} (hz : z ∈ 𝕊 ε) := hasDerivAt_pi.1 (h.hasDerivAt hz)
   have hdd {z : ℂ} (hz : z ∈ 𝕊 ε) := ((hd hz 1).fun_pow 2).fun_sub ((hd hz 0).const_mul 4)
   have hf₀ (z : ℂ) (hz : z ∈ 𝕊 ε₁) : disc z = 0 ↔ z = ζ := by
-    obtain ⟨x, y, hxy⟩ := exists_eq_pair (v z)
+    obtain ⟨x, y, hxy⟩ := Sym.exists_eq_pair (v z)
     rw [hdisc hxy, sq_eq_zero_iff, sub_eq_zero, ← not_iff_not, ← ne_eq z, ← h.nodup_iff z (hsub hz),
       hxy]
     simp [Sym.coe_cons]
   have hf' : deriv disc ζ ≠ 0 := by
-    obtain ⟨x, y, hxy⟩ := exists_eq_pair (v ζ)
+    obtain ⟨x, y, hxy⟩ := Sym.exists_eq_pair (v ζ)
     obtain rfl : x = y := by
       rw [← sub_eq_zero, ← sq_eq_zero_iff, ← hdisc hxy]
       exact (hf₀ ζ hζ).2 rfl
     have ht := h.transverse_coeffEquiv (hsub hζ) (x := x) (by simp [hxy])
-    have h₁ : Sym.coeffEquiv ℂ 2 (v ζ) 1 = -(x + x) := by rw [hxy, coeffEquiv_pair]; rfl
+    have h₁ : Sym.coeffEquiv ℂ 2 (v ζ) 1 = -(x + x) := by
+      simp only [hxy, Sym.coeffEquiv_pair, Matrix.cons_val_one, Matrix.cons_val_zero]
     rw [show deriv disc ζ = _ from (hdd (hsub hζ)).deriv, h₁]
     intro h₀
     refine ht (mul_left_cancel₀ (show (-4 : ℂ) ≠ 0 by norm_num) (Eq.trans ?_ (h₀.trans
@@ -671,7 +670,7 @@ private theorem exists_root : ∃ ε₁ > 0, ε₁ ≤ ε ∧ ∃ g : ℂ → �
     norm_num
     ring
   obtain ⟨g, hg, hgq⟩ := exists_differentiableOn_pow_mul_eq
-    ((convex_strip ε₁).isSimplyConnected ⟨ζ, hζ⟩) (isOpen_strip ε₁)
+    ((convex_strip ε₁).isSimplyConnected ⟨ζ, hζ⟩) (isOpen_Ioo.preimage Complex.continuous_im)
     (fun z hz ↦ (hdd (hsub hz)).differentiableAt.differentiableWithinAt)
     (differentiable_modelSq ζ).differentiableOn hζ hf₀ hq₀ hf' (deriv_modelSq_ne_zero h.branch_mem)
     two_ne_zero
@@ -682,11 +681,11 @@ private theorem exists_root : ∃ ε₁ > 0, ε₁ ≤ ε ∧ ∃ g : ℂ → �
 /-- The determinant of the frame does not vanish. -/
 private theorem det_ne_zero {z : ℂ} (hz : z ∈ 𝕊 ε) {g k : ℂ → ℂ} (hg : g z ≠ 0) :
     det₂ (𝒟 v z) (shiftFrame v g k z) ≠ 0 := by
-  obtain ⟨x, y, hxy⟩ := exists_eq_pair (v z)
+  obtain ⟨x, y, hxy⟩ := Sym.exists_eq_pair (v z)
   have hx := h.transverse_coeffEquiv hz (x := x) (by simp [hxy])
   have hy := h.transverse_coeffEquiv hz (x := y) (by simp [hxy])
   refine ne_of_eq_of_ne ?_ (mul_ne_zero (mul_ne_zero two_ne_zero hg) (mul_ne_zero hx hy))
-  rw [det₂, shiftFrame, hxy, coeffEquiv_pair]
+  rw [det₂, shiftFrame, hxy, Sym.coeffEquiv_pair]
   simp [rootShift]
   ring
 
@@ -696,7 +695,7 @@ private theorem differentiableOn_shiftFrame {ε₁ : ℝ} (hε₁ : ε₁ ≤ ε
     DifferentiableOn ℂ (shiftFrame v g k) (𝕊 ε₁) := by
   have hsub : 𝕊 ε₁ ⊆ 𝕊 ε := fun z hz ↦ ⟨by linarith [hz.1], by linarith [hz.2]⟩
   have hw := differentiableOn_pi.1 (h.differentiableOn.mono hsub)
-  have hw' := (h.differentiableOn.deriv (isOpen_strip ε)).mono hsub
+  have hw' := (h.differentiableOn.deriv (isOpen_Ioo.preimage Complex.continuous_im)).mono hsub
   have hw'i := differentiableOn_pi.1 hw'
   refine (hg.smul (differentiableOn_pi.2 (Fin.forall_fin_two.2 ⟨?_, ?_⟩))).sub
     (hk.differentiableOn.smul hw')
@@ -726,7 +725,8 @@ private theorem IsCornerEnd.exists_frame_bounds_atBot {v : ℂ → Sym ℂ 2} {�
   have hre {z : ℂ} (hz : z ∈ H) : z.re < -R ∧ z.re < -R₀ :=
     ⟨hz.2.trans_le (neg_le_neg (le_max_left _ _)), hz.2.trans_le (neg_le_neg (le_max_right _ _))⟩
   have h' := h.mono (H' := H) fun z hz ↦ ⟨hz.1, (hre hz).1⟩
-  have hHo : IsOpen H := (isOpen_strip ε).inter (isOpen_Iio.preimage Complex.continuous_re)
+  have hHo : IsOpen H :=
+    (isOpen_Ioo.preimage Complex.continuous_im).inter (isOpen_Iio.preimage Complex.continuous_re)
   have hHc : Convex ℝ H :=
     (convex_strip ε).inter ((convex_Iio _).linear_preimage Complex.reLm)
   obtain ⟨κ, hκ⟩ := exists_forall_norm_sub_le_of_sq (f := fun z ↦ g z * (p 0 z - p 1 z)) (K := K)
@@ -750,25 +750,17 @@ private theorem IsCornerEnd.exists_frame_bounds_atBot {v : ℂ → Sym ℂ 2} {�
   have hexp (z : ℂ) : rexp (-(π * |z.re|)) ≤ 1 := by
     rw [exp_le_one_iff, neg_nonpos]
     positivity
-  have h₂ {z : ℂ} (hz : z ∈ H) : ‖g z * (p 0 z - p 1 z) + (κ + κ' * Complex.exp (π * z))‖ ≤
-      |K| + |κ'| + 2 * (|κ| + |κ'|) := by
-    have h₃ : ‖(κ + κ' * Complex.exp (π * z) : ℂ)‖ ≤ |κ| + |κ'| := by
-      refine (norm_add_le _ _).trans (add_le_add (by simp) ?_)
-      rw [norm_mul, hX hz, Complex.norm_real, norm_eq_abs]
-      exact mul_le_of_le_one_right (abs_nonneg _) (hexp z)
-    have h₄ := (h₁ hz).trans (mul_le_of_le_one_right (by positivity) (hexp z))
-    calc _ = ‖(g z * (p 0 z - p 1 z) - (κ + κ' * Complex.exp (π * z))) +
-          2 * (κ + κ' * Complex.exp (π * z))‖ := by congr 1; ring
-      _ ≤ _ := (norm_add_le _ _).trans (add_le_add h₄ (by
-        rw [norm_mul, Complex.norm_ofNat]
-        gcongr))
+  have hk {z : ℂ} (hz : z ∈ H) : ‖(κ + κ' * Complex.exp (π * z) : ℂ)‖ ≤ |κ| + |κ'| := by
+    refine (norm_add_le _ _).trans (add_le_add (by simp) ?_)
+    rw [norm_mul, hX hz, Complex.norm_real, norm_eq_abs]
+    exact mul_le_of_le_one_right (abs_nonneg _) (hexp z)
   refine h'.exists_frame_bounds hθ hHo (L := fun _ ↦ 1) (c := 1 / 2)
-    (K := |K| + |κ'| + 2 * (|κ| + |κ'|)) (by norm_num)
+    (K := |K| + |κ| + |κ'|) (by norm_num)
     (fun z hz ↦ by simpa using (hκ z hz).2) (fun _ _ ↦ one_pos) (fun z hz ↦ ?_)
-    fun z hz ↦ by simpa using h₂ hz
+    fun z hz ↦ (hk hz).trans (by linarith [abs_nonneg K])
   rw [one_mul]
   refine (h₁ hz).trans ?_
-  exact mul_le_mul_of_nonneg_right (le_add_of_nonneg_right (by positivity)) (exp_pos _).le
+  exact mul_le_mul_of_nonneg_right (by linarith [abs_nonneg κ]) (exp_pos _).le
 
 /-- **The limit at `∞`.** The function `g (p 0 - p 1) exp (-π z)`, whose square is the model
 function divided by `exp (π z)²`, tends to a real number `κ'`, exponentially. -/
@@ -832,7 +824,8 @@ private theorem IsCornerEnd.exists_frame_bounds_atTop {v : ℂ → Sym ℂ 2} {�
         C * (rexp (-(θ 0 * |z.re|)) * (rexp (π * |z.re|) * rexp (-(θ 1 * |z.re|))))⁻¹ := by
   obtain ⟨R', κ', K, c, hRR', hR', hc, hb⟩ := h.exists_limit_atTop hg hsq
   set H := {z ∈ 𝕊 ε | R' < z.re}
-  have hHo : IsOpen H := (isOpen_strip ε).inter (isOpen_Ioi.preimage Complex.continuous_re)
+  have hHo : IsOpen H :=
+    (isOpen_Ioo.preimage Complex.continuous_im).inter (isOpen_Ioi.preimage Complex.continuous_re)
   refine ⟨R', κ', fun κ ↦ ?_⟩
   have hX {z : ℂ} (hz : z ∈ H) : ‖Complex.exp (π * z)‖ = rexp (π * |z.re|) := by
     rw [norm_exp_pi_mul, abs_of_pos (hR'.trans_lt hz.2)]
@@ -843,18 +836,14 @@ private theorem IsCornerEnd.exists_frame_bounds_atTop {v : ℂ → Sym ℂ 2} {�
       ‖g z * (p 0 z - p 1 z) - (κ + κ' * Complex.exp (π * z))‖ ≤ |K| + |κ| := by
     rw [add_comm, ← sub_sub]
     exact (norm_sub_le _ _).trans (add_le_add ((hb z hz).1.trans (le_abs_self K)) hκ.le)
-  have h₂ {z : ℂ} (hz : z ∈ H) : ‖g z * (p 0 z - p 1 z) + (κ + κ' * Complex.exp (π * z))‖ ≤
-      (|K| + 2 * |κ| + 2 * |κ'|) * rexp (π * |z.re|) := by
-    calc _ = ‖(g z * (p 0 z - p 1 z) - κ' * Complex.exp (π * z)) + κ +
-          2 * (κ' * Complex.exp (π * z))‖ := by congr 1; ring
-      _ ≤ |K| + |κ| + 2 * (|κ'| * rexp (π * |z.re|)) := by
-          refine (norm_add_le _ _).trans (add_le_add ((norm_add_le _ _).trans
-            (add_le_add ((hb z hz).1.trans (le_abs_self K)) hκ.le)) ?_)
-          rw [norm_mul, norm_mul, hX hz, hκ', Complex.norm_ofNat]
-      _ ≤ _ := by nlinarith [abs_nonneg K, abs_nonneg κ, hL z]
+  have hk {z : ℂ} (hz : z ∈ H) : ‖(κ + κ' * Complex.exp (π * z) : ℂ)‖ ≤
+      (|K| + |κ| + |κ'|) * rexp (π * |z.re|) := by
+    refine (norm_add_le _ _).trans ?_
+    rw [norm_mul, hX hz, hκ, hκ']
+    nlinarith [abs_nonneg K, abs_nonneg κ, abs_nonneg κ', hL z]
   refine (h.mono (H' := H) fun z hz ↦ ⟨hz.1, hRR'.trans_lt hz.2⟩).exists_frame_bounds hθ hHo
-    (L := fun z ↦ rexp (π * |z.re|)) (K := |K| + 2 * |κ| + 2 * |κ'|) hc (fun z hz ↦ (hb z hz).2)
-    (fun _ _ ↦ exp_pos _) (fun z hz ↦ ?_) fun z hz ↦ h₂ hz
+    (L := fun z ↦ rexp (π * |z.re|)) (K := |K| + |κ| + |κ'|) hc (fun z hz ↦ (hb z hz).2)
+    (fun _ _ ↦ exp_pos _) (fun z hz ↦ ?_) fun z hz ↦ hk hz
   rw [← exp_add, add_neg_cancel, exp_zero, mul_one]
   linarith [h₁ hz, abs_nonneg κ, abs_nonneg κ']
 
@@ -942,37 +931,70 @@ private theorem span_range_eq_span_pair {a : Fin 2 → Fin 2 → ℂ} {U V : Fin
 /-- The tangent space at the pair `{a s, b s}` of the torus of the pairs with one point on the curve
 `a` and one point on the curve `b`, in the elementary symmetric coordinates of `Sym² ℂ`. When the
 two points are distinct and the curves are immersed it is a real plane. -/
-def pairTangent (a b : ℝ → ℂ) (s : ℝ) : Submodule ℝ (Fin 2 → ℂ) :=
+def pairTangentSpace (a b : ℝ → ℂ) (s : ℝ) : Submodule ℝ (Fin 2 → ℂ) :=
   (fderiv ℝ (fun p : ℝ × ℝ ↦ Sym.coeffEquiv ℂ 2 (a p.1 ::ₛ b p.2 ::ₛ .nil)) (s, s)).range
 
-/-- `pairTangent a b s` is the range of the derivative of the parametrization of the torus. -/
-theorem pairTangent_def (a b : ℝ → ℂ) (s : ℝ) : pairTangent a b s =
+/-- `pairTangentSpace a b s` is the range of the derivative of the parametrization of the torus. -/
+theorem pairTangentSpace_def (a b : ℝ → ℂ) (s : ℝ) : pairTangentSpace a b s =
     (fderiv ℝ (fun p : ℝ × ℝ ↦ Sym.coeffEquiv ℂ 2 (a p.1 ::ₛ b p.2 ::ₛ .nil)) (s, s)).range :=
   (rfl)
 
-/-- The tangent space of the torus is spanned by the derivatives in the two points. -/
-private theorem pairTangent_eq_span {a b : ℝ → ℂ} {s : ℝ} (ha : DifferentiableAt ℝ a s)
-    (hb : DifferentiableAt ℝ b s) : pairTangent a b s =
-      Submodule.span ℝ {deriv a s • pairVec (b s), deriv b s • pairVec (a s)} := by
+/-- The tangent space of the torus is spanned by the derivatives in the two points: for `a` and `b`
+differentiable at `s`, it is the real span of `a'(s) (b s, -1)` and `b'(s) (a s, -1)`. -/
+theorem pairTangentSpace_eq_span {a b : ℝ → ℂ} {s : ℝ} (ha : DifferentiableAt ℝ a s)
+    (hb : DifferentiableAt ℝ b s) : pairTangentSpace a b s =
+      Submodule.span ℝ {deriv a s • ![b s, -1], deriv b s • ![a s, -1]} := by
   have h₀ : HasFDerivAt (fun p : ℝ × ℝ ↦ a p.1) _ (s, s) :=
     ha.hasDerivAt.hasFDerivAt.comp (s, s) (f := Prod.fst) hasFDerivAt_fst
   have h₁ : HasFDerivAt (fun p : ℝ × ℝ ↦ b p.2) _ (s, s) :=
     hb.hasDerivAt.hasFDerivAt.comp (s, s) (f := Prod.snd) hasFDerivAt_snd
   have h : HasFDerivAt (fun p : ℝ × ℝ ↦ Sym.coeffEquiv ℂ 2 (a p.1 ::ₛ b p.2 ::ₛ .nil))
-      ((ContinuousLinearMap.fst ℝ ℝ ℝ).smulRight (deriv a s • pairVec (b s)) +
-        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv b s • pairVec (a s))) (s, s) := by
-    simp only [coeffEquiv_pair]
+      ((ContinuousLinearMap.fst ℝ ℝ ℝ).smulRight (deriv a s • ![b s, -1]) +
+        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv b s • ![a s, -1])) (s, s) := by
+    simp only [Sym.coeffEquiv_pair]
     refine hasFDerivAt_pi'.2 (Fin.forall_fin_two.2 ⟨?_, ?_⟩)
     · refine (h₀.mul h₁).congr_fderiv (ContinuousLinearMap.ext fun u ↦ ?_)
-      simp [pairVec]
+      simp
       ring
     · refine (h₀.add h₁).neg.congr_fderiv (ContinuousLinearMap.ext fun u ↦ ?_)
-      simp [pairVec]
+      simp
       ring
-  rw [pairTangent, h.fderiv]
+  rw [pairTangentSpace, h.fderiv]
   ext x
   rw [Submodule.mem_span_pair]
   simp [Prod.exists]
+
+/-- The torus of the curves `a` and `b` is that of `b` and `a`. -/
+theorem pairTangentSpace_comm (a b : ℝ → ℂ) (s : ℝ) :
+    pairTangentSpace a b s = pairTangentSpace b a s := by
+  have h : (fun p : ℝ × ℝ ↦ Sym.coeffEquiv ℂ 2 (b p.1 ::ₛ a p.2 ::ₛ .nil)) =
+      (fun p : ℝ × ℝ ↦ Sym.coeffEquiv ℂ 2 (a p.1 ::ₛ b p.2 ::ₛ .nil)) ∘
+        ContinuousLinearEquiv.prodComm ℝ ℝ ℝ := by
+    funext p
+    rw [comp_apply, ContinuousLinearEquiv.prodComm_apply, Prod.fst_swap, Prod.snd_swap,
+      Sym.cons_swap]
+  rw [pairTangentSpace, pairTangentSpace, h, ContinuousLinearEquiv.comp_right_fderiv]
+  exact (LinearMap.range_comp_of_range_eq_top _
+    (LinearEquiv.range (ContinuousLinearEquiv.prodComm ℝ ℝ ℝ).toLinearEquiv)).symm
+
+/-- When the two points are distinct and both curves are immersed, the tangent space of the torus is
+a real plane. -/
+theorem finrank_pairTangentSpace {a b : ℝ → ℂ} {s : ℝ} (ha : DifferentiableAt ℝ a s)
+    (hb : DifferentiableAt ℝ b s) (hab : a s ≠ b s) (ha' : deriv a s ≠ 0)
+    (hb' : deriv b s ≠ 0) : finrank ℝ (pairTangentSpace a b s) = 2 := by
+  have hu : deriv a s • ![b s, -1] ≠ 0 := fun h ↦ ha' (by simpa using congrFun h 1)
+  have hw (c : ℝ) : c • deriv a s • ![b s, -1] ≠ deriv b s • ![a s, -1] := fun h ↦ by
+    have h₀ := congrFun h 0
+    have h₁ := congrFun h 1
+    simp only [Pi.smul_apply, Matrix.cons_val_zero, Matrix.cons_val_one, smul_eq_mul,
+      Complex.real_smul] at h₀ h₁
+    have hc : deriv b s = c * deriv a s := by linear_combination h₁
+    have key : (c * deriv a s) * (b s - a s) = 0 := by linear_combination h₀ + a s * h₁
+    rcases mul_eq_zero.1 key with h | h
+    · exact hb' (hc.trans h)
+    · exact hab (sub_eq_zero.1 h).symm
+  rw [pairTangentSpace_eq_span ha hb, finrank_span_set_eq_ncard (linearIndepOn_id_pair hu hw),
+    Set.ncard_pair (by simpa using hw 1)]
 
 /-! ### Regularity -/
 
@@ -1008,7 +1030,7 @@ private theorem exists_frame : ∃ (ε₁ : ℝ) (a : Fin 2 → ℂ → Fin 2 �
   obtain ⟨C', hC'⟩ := hC' κ
   set k : ℂ → ℂ := fun z ↦ κ + κ' * Complex.exp (π * z)
   have hf := isHolomorphicCornerFrame_of_ends (θ := θ) (φ := φ) hε₁ (hR.trans (le_max_left R R'))
-    ((h.differentiableOn.deriv (isOpen_strip ε)).mono hsub)
+    ((h.differentiableOn.deriv (isOpen_Ioo.preimage Complex.continuous_im)).mono hsub)
     (h.differentiableOn_shiftFrame hle hg (k := k) (by fun_prop))
     (fun z hz ↦ h.det_ne_zero (hsub hz) (hgq z hz).1)
     (fun z hz hzR ↦ hC z ⟨hz, hzR.trans_le (neg_le_neg (le_max_left _ _))⟩)
@@ -1045,7 +1067,7 @@ private theorem deriv_eq_of_boundary {a b : ℝ → ℂ} {c : ℂ} {s : ℝ}
   rw [one_smul] at h₂
   refine h₂.unique ?_
   simp only [comp_def, hv]
-  exact hasDerivAt_coeffEquiv_pair ha.hasDerivAt hb.hasDerivAt
+  exact Sym.hasDerivAt_coeffEquiv_pair ha.hasDerivAt hb.hasDerivAt
 
 /-- The frame of a holomorphic rectangle together with its boundary subspaces, which are the tangent
 spaces of the tori of the boundary curves. -/
@@ -1056,9 +1078,9 @@ private theorem exists_frame_boundary {a₀ b₀ a₁ b₁ : ℝ → ℂ} (ha₀
     ∃ (ε₁ : ℝ) (a : Fin 2 → ℂ → Fin 2 → ℂ) (α β : Fin 2 → ℝ),
       IsHolomorphicCornerFrame a α β ε₁ ∧ (∀ z, a 0 z = 𝒟 v z) ∧ (∀ i, α i ∈ Ioo 0 π) ∧
       β 0 ∈ Ioo (-π) 0 ∧ β 1 ∈ Ioo 0 π ∧
-      ((fun s : ℝ ↦ Submodule.span ℝ (range fun i ↦ a i s)) = fun s ↦ pairTangent a₀ b₀ s) ∧
+      ((fun s : ℝ ↦ Submodule.span ℝ (range fun i ↦ a i s)) = fun s ↦ pairTangentSpace a₀ b₀ s) ∧
       (fun s : ℝ ↦ Submodule.span ℝ (range fun i ↦ a i (s + Complex.I))) =
-        fun s ↦ pairTangent a₁ b₁ s := by
+        fun s ↦ pairTangentSpace a₁ b₁ s := by
   obtain ⟨ε₁, a, α, β, ha, hle, ha0, hα, hβ₀, hβ₁, hspan⟩ := h.exists_frame
   have hsub : 𝕊 ε₁ ⊆ 𝕊 ε := fun z hz ↦ ⟨by linarith [hz.1], by linarith [hz.2]⟩
   refine ⟨ε₁, a, α, β, ha, ha0, hα, hβ₀, hβ₁, funext fun s ↦ ?_, funext fun s ↦ ?_⟩
@@ -1067,11 +1089,11 @@ private theorem exists_frame_boundary {a₀ b₀ a₁ b₁ : ℝ → ℂ} (ha₀
     have hw := deriv_eq_of_boundary hv₀' (ha₀ s) (hb₀ s)
       (h.hasDerivAt (hsub (by rwa [add_zero])))
     rw [add_zero] at hw
-    rw [pairTangent_eq_span (ha₀ s) (hb₀ s)]
+    rw [pairTangentSpace_eq_span (ha₀ s) (hb₀ s)]
     exact hspan s hs (fun hζ ↦ by simpa [← hζ] using h.branch_mem.1) (rexp (π * s))
       (by push_cast; rfl) _ _ _ _ (hv₀ s) hw
   · have hs : (s + Complex.I : ℂ) ∈ 𝕊 ε₁ := by constructor <;> simp <;> linarith [ha.pos]
-    rw [pairTangent_eq_span (ha₁ s) (hb₁ s)]
+    rw [pairTangentSpace_eq_span (ha₁ s) (hb₁ s)]
     refine hspan _ hs (fun hζ ↦ by simpa [← hζ] using h.branch_mem.2) (-rexp (π * s)) ?_ _ _ _ _
       (hv₁ s) (deriv_eq_of_boundary hv₁ (ha₁ s) (hb₁ s) (h.hasDerivAt (hsub hs)))
     rw [mul_add, Complex.exp_add, Complex.exp_pi_mul_I]
@@ -1091,7 +1113,7 @@ Cauchy–Riemann equation at `v`, on `W^{1,2}` sections of `0 ≤ Im z ≤ 1` in
 coordinates with boundary values tangent to the two tori, is onto `L²`. -/
 theorem surjective_movingCauchyRiemann :
     Surjective (movingCauchyRiemann (AlmostComplexStructure.ofComplexModule (Fin 2 → ℂ))
-      (fun s ↦ pairTangent a₀ b₀ s) fun s ↦ pairTangent a₁ b₁ s) := by
+      (fun s ↦ pairTangentSpace a₀ b₀ s) fun s ↦ pairTangentSpace a₁ b₁ s) := by
   obtain ⟨ε₁, a, α, β, ha, -, hα, hβ₀, hβ₁, h₀, h₁⟩ :=
     h.exists_frame_boundary ha₀ hb₀ ha₁ hb₁ hv₀ hv₁
   have key := ha.surjective_movingCauchyRiemann hα (Fin.forall_fin_two.2 ⟨.inl hβ₀, .inr hβ₁⟩)
@@ -1102,8 +1124,8 @@ theorem surjective_movingCauchyRiemann :
 rectangle**, the tangent of the translations of the strip, under the hypotheses of
 `TauCeti.StripSobolev.IsHolomorphicRectangle.surjective_movingCauchyRiemann`. -/
 theorem exists_ker_movingCauchyRiemann_eq_span :
-    ∃ x : jetClosure 2 (movingTestSection (fun s ↦ pairTangent a₀ b₀ s)
-        fun s ↦ pairTangent a₁ b₁ s),
+    ∃ x : jetClosure 2 (movingTestSection (fun s ↦ pairTangentSpace a₀ b₀ s)
+        fun s ↦ pairTangentSpace a₁ b₁ s),
       (movingCauchyRiemann (AlmostComplexStructure.ofComplexModule (Fin 2 → ℂ)) _ _).ker = ℝ ∙ x ∧
       (fun z ↦ ((x : Lp ((Fin 2 → ℂ) × (Fin 2 → ℂ) × (Fin 2 → ℂ)) 2 stripMeasure) z).1)
         =ᵐ[stripMeasure] fun z ↦
@@ -1120,7 +1142,7 @@ hypotheses of `TauCeti.StripSobolev.IsHolomorphicRectangle.surjective_movingCauc
 the operator is onto, its index is `1`. -/
 theorem finrank_ker_movingCauchyRiemann :
     finrank ℝ (movingCauchyRiemann (AlmostComplexStructure.ofComplexModule (Fin 2 → ℂ))
-      (fun s ↦ pairTangent a₀ b₀ s) fun s ↦ pairTangent a₁ b₁ s).ker = 1 := by
+      (fun s ↦ pairTangentSpace a₀ b₀ s) fun s ↦ pairTangentSpace a₁ b₁ s).ker = 1 := by
   obtain ⟨ε₁, a, α, β, ha, -, hα, hβ₀, hβ₁, h₀, h₁⟩ :=
     h.exists_frame_boundary ha₀ hb₀ ha₁ hb₁ hv₀ hv₁
   have key := ha.finrank_ker_movingCauchyRiemann hα (Fin.forall_fin_two.2 ⟨.inl hβ₀, .inr hβ₁⟩)
