@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.Probability.Process.StopIndicator
 import TauCeti.Basic.ENNReal.Real
+import TauCeti.Data.Set.Finite
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.Indicator
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.UniformIntegrable
 import TauCeti.MeasureTheory.Function.UniformIntegrable
@@ -143,18 +144,15 @@ private theorem Submartingale.stoppedProcess_ae_le_condExp_of_mem_finset
     (hs : ∀ ω, τ ω ∈ WithTop.some '' (s : Set ι)) (i : ι) :
     stoppedProcess X τ i ≤ᵐ[μ] μ[stoppedValue X τ | ℱ i] := by
   classical
-  have hcount {ρ : Ω → WithTop ι} {t : Finset ι} (ht : ∀ ω, ρ ω ∈ WithTop.some '' (t : Set ι)) :
-      (range ρ).Countable :=
-    (t.finite_toSet.image _).countable.mono (range_subset_iff.2 ht)
   induction s using Finset.induction_on_max generalizing τ i with
   | empty => exact ae_of_all _ fun ω ↦ by simpa using hs ω
   | insert a s has ih =>
     have hint := integrable_stoppedValue_of_mem_finset hτ hX.integrable hs
+    have hc := (Finset.countable_toSet _).range_of_forall_mem_image hs
     -- if no value of `τ` before `a` is after `i`, then `τ` can only be equal to `a` after `i`
     by_cases hi : ∃ j ∈ s, i < j
     swap
-    · refine hX.stoppedProcess_ae_le_condExp_of_eq hτ (hcount hs) hint (le_max_left i a)
-        fun ω hω ↦ ?_
+    · refine hX.stoppedProcess_ae_le_condExp_of_eq hτ hc hint (le_max_left i a) fun ω hω ↦ ?_
       obtain ⟨k, hk, hkω⟩ := hs ω
       have hik : i < k := WithTop.coe_lt_coe.1 (hkω ▸ hω)
       rcases Finset.mem_insert.1 (Finset.mem_coe.1 hk) with rfl | hk
@@ -171,7 +169,7 @@ private theorem Submartingale.stoppedProcess_ae_le_condExp_of_mem_finset
       · exact ⟨j, s.max'_mem _, by rw [← hkω, min_eq_right (WithTop.coe_le_coe.2 hja.le)]⟩
       · exact ⟨k, hk, by rw [← hkω, min_eq_left (WithTop.coe_le_coe.2 (s.le_max' k hk))]⟩
     have hstep : stoppedValue X (fun ω ↦ min (τ ω) j) ≤ᵐ[μ] μ[stoppedValue X τ | ℱ j] := by
-      have h := hX.stoppedProcess_ae_le_condExp_of_eq hτ (hcount hs) hint hja.le fun ω hω ↦ by
+      have h := hX.stoppedProcess_ae_le_condExp_of_eq hτ hc hint hja.le fun ω hω ↦ by
         obtain ⟨k, hk, hkω⟩ := hs ω
         rcases Finset.mem_insert.1 (Finset.mem_coe.1 hk) with rfl | hk
         · exact hkω.symm
@@ -350,12 +348,10 @@ theorem Submartingale.integral_bot_le_integral_stoppedValue_of_mem_finset
     (hX : Submartingale X ℱ μ) (hτ : IsStoppingTime ℱ τ) {s : Finset ι}
     (hs : ∀ ω, τ ω ∈ WithTop.some '' (s : Set ι)) :
     ∫ ω, X ⊥ ω ∂μ ≤ ∫ ω, stoppedValue X τ ω ∂μ := by
-  have hb (ω : Ω) : τ ω ≤ (s.sup id : ι) := by
-    obtain ⟨k, hk, hkω⟩ := hs ω
-    exact hkω ▸ WithTop.coe_le_coe.2 (s.le_sup (f := id) hk)
+  obtain ⟨_, hb⟩ := s.finite_toSet.exists_forall_le_of_forall_mem_image WithTop.coe_mono hs
   simpa only [stoppedValue_const] using hX.expected_stoppedValue_mono_of_countable_range
     (isStoppingTime_const ℱ ⊥) hτ ((countable_singleton _).mono range_const_subset)
-    ((s.finite_toSet.image _).countable.mono (range_subset_iff.2 hs)) (ae_of_all _ hb)
+    (s.countable_toSet.range_of_forall_mem_image hs) (ae_of_all _ hb)
     (by simpa only [stoppedValue_const] using hX.integrable ⊥)
     (integrable_stoppedValue_of_mem_finset hτ hX.integrable hs) (ae_of_all _ fun _ ↦ bot_le)
 
@@ -524,7 +520,7 @@ theorem Submartingale.integrable_stoppedValue_of_countable_range (hX : Submartin
       (.of_forall fun n ↦ ?_)
     · exact tendsto_const_nhds.congr' <| (hρτ ω).mono fun n hn ↦ by simp only [stoppedValue, hn]
     · refine hX.integral_abs_stoppedValue_le_of_integrable (hρ n)
-        (((s n).finite_toSet.image _).countable.mono (range_subset_iff.2 (hρs n)))
+        ((s n).countable_toSet.range_of_forall_mem_image (hρs n))
         (hr.mono fun ω hω ↦ ?_) (ae_of_all _ fun ω ↦ ?_) (hint n)
       · rcases hρT n ω with h | h <;> rw [h]
         exacts [le_min hω hrT, hrT]
