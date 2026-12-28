@@ -7,6 +7,8 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.ParabolicFourierODE.ModeRecovery
 import TauCeti.Analysis.Calculus.Deriv.Matrix
+import TauCeti.Analysis.Calculus.Deriv.Complex
+import TauCeti.Analysis.Calculus.SecondDerivative
 
 /-!
 # Full second-order parabolic Fourier recovery
