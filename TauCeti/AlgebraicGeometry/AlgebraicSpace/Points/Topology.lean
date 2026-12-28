@@ -104,6 +104,26 @@ theorem continuous_map (f : F ⟶ G) : Continuous (map f) :=
   continuous_iff.2 fun _ a ↦ by
     simpa only [Function.comp_def, map_ofHom] using continuous_ofHom (a ≫ f)
 
+end pointSet
+
+/-- The topological space of points `|F|`, as a functor on presheaves on schemes. For an algebraic
+space `F` the topology is the quotient topology of any étale atlas (Stacks, Definition 66.4.7
+(03BY)). -/
+def points : SchemePresheaf.{u} ⥤ TopCat.{u + 1} where
+  obj F := .of (pointSet F)
+  map f := TopCat.ofHom ⟨pointSet.map f, pointSet.continuous_map f⟩
+  map_comp f g := by
+    ext p
+    exact congrFun (pointSet.map_comp f g) p
+
+namespace pointSet
+
+variable {F G : SchemePresheaf.{u}} {U : Scheme.{u}}
+
+/-- An isomorphism of presheaves on schemes induces a homeomorphism on points. -/
+theorem isHomeomorph_map_of_isIso (f : F ⟶ G) [IsIso f] : IsHomeomorph (map f) :=
+  (TopCat.isIso_iff_isHomeomorph (points.map f)).1 inferInstance
+
 /-- The topological space of a scheme `X` is that of its functor of points (Stacks, Lemma 66.4.2
 (03BV) and Lemma 66.4.6 (03BX)). -/
 def homeomorphOfScheme (X : Scheme.{u}) : X ≃ₜ pointSet (yoneda.obj X) :=
@@ -180,11 +200,6 @@ theorem compactSpace_yoneda_obj_iff {X : Scheme.{u}} :
 instance compactSpace_yoneda_obj (X : Scheme.{u}) [CompactSpace X] :
     CompactSpace (pointSet (yoneda.obj X)) :=
   compactSpace_yoneda_obj_iff.2 ‹_›
-
-/-- An isomorphism of presheaves on schemes induces a homeomorphism on points. -/
-theorem isHomeomorph_map_of_isIso (f : F ⟶ G) [IsIso f] : IsHomeomorph (map f) :=
-  isHomeomorph_iff_exists_inverse.2 ⟨continuous_map f, map (inv f), fun p ↦ by simp,
-    fun p ↦ by simp, continuous_map (inv f)⟩
 
 /-- A morphism `f : F ⟶ G` is closed on points if all its base changes to schemes are. -/
 theorem isClosedMap_map_of_forall_pullback_snd {f : F ⟶ G}
@@ -266,16 +281,6 @@ theorem isOpen_iff (ha : EtaleAtlas a) {W : Set (pointSet F)} :
   ha.isOpenQuotientMap.isQuotientMap.isOpen_preimage.symm
 
 end EtaleAtlas
-
-/-- The topological space of points `|F|`, as a functor on presheaves on schemes. For an algebraic
-space `F` the topology is the quotient topology of any étale atlas (Stacks, Definition 66.4.7
-(03BY)). -/
-def points : SchemePresheaf.{u} ⥤ TopCat.{u + 1} where
-  obj F := .of (pointSet F)
-  map f := TopCat.ofHom ⟨pointSet.map f, pointSet.continuous_map f⟩
-  map_comp f g := by
-    ext p
-    exact congrFun (pointSet.map_comp f g) p
 
 /-- The points of `F`, with their topology, are those of `points.obj F`. -/
 def pointsHomeomorph (F : SchemePresheaf.{u}) : points.obj F ≃ₜ pointSet F :=
