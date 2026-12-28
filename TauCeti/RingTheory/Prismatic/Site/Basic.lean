@@ -211,7 +211,7 @@ theorem reducedStructurePresheaf_map (f : X ⟶ Y) :
 @[simp]
 theorem structurePresheafToReduced_app : (structurePresheafToReduced p).app X =
     CommRingCat.ofHom (Ideal.Quotient.mk X.unop.unop.obj.prism.ideal) :=
-  (rfl)
+  (Functor.whiskerLeft_app _ _ _).trans (PrismCat.toReduction_app _)
 
 end Presheaf
 

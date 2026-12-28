@@ -152,8 +152,9 @@ theorem point_algebraMap (X : RelativePrismCat A R) (a : A.obj ⧸ A.obj.prism.i
   congr($(X.point_comp_algebraMap) a)
 
 /-- The object given by a map of bounded prisms `X → B` out of an object over `(A, I)` with a map
-from `R`. -/
-@[simps]
+from `R`. The body is exposed because the statements about the structure map of the pushforward, and
+about morphisms into it, use that its underlying bounded prism is `B`. -/
+@[expose, simps]
 def pushforward (X : RelativePrismCat A R) {B : BoundedPrismCat.{u} p} (g : X.prism ⟶ B) :
     RelativePrismCat A R where
   prism := B
@@ -164,16 +165,19 @@ def pushforward (X : RelativePrismCat A R) {B : BoundedPrismCat.{u} p} (g : X.pr
       PrismCat.reductionMap_comp]
 
 /-- The morphism from `X` to its pushforward along `g : X → B` with underlying map `g`. -/
-@[simps]
 def toPushforward (X : RelativePrismCat A R) {B : BoundedPrismCat.{u} p} (g : X.prism ⟶ B) :
     X ⟶ X.pushforward g where
   hom := g
-  structureMap_comp := by rw [pushforward_structureMap]
-  reductionMap_comp_point := by rw [pushforward_point]
+  structureMap_comp := (pushforward_structureMap X g).symm
+  reductionMap_comp_point := (pushforward_point X g).symm
+
+@[simp]
+theorem toPushforward_hom (X : RelativePrismCat A R) {B : BoundedPrismCat.{u} p}
+    (g : X.prism ⟶ B) : (X.toPushforward g).hom = g :=
+  (rfl)
 
 /-- **Lifting of morphisms.** Let `f : X ⟶ Y` and `g : X ⟶ Z` be morphisms and `h` a map between the
 prisms of `Y` and `Z` with `f ≫ h = g`. Then `h` underlies a morphism `Y ⟶ Z`. -/
-@[simps]
 def homOfComp {Z : RelativePrismCat A R} (f : X ⟶ Y) (g : X ⟶ Z) (h : Y.prism ⟶ Z.prism)
     (w : f.hom ≫ h = g.hom) : Y ⟶ Z where
   hom := h
@@ -182,6 +186,11 @@ def homOfComp {Z : RelativePrismCat A R} (f : X ⟶ Y) (g : X ⟶ Z) (h : Y.pris
   reductionMap_comp_point := by
     rw [← f.reductionMap_comp_point, ← RingHom.comp_assoc, ← PrismCat.reductionMap_comp,
       ← ObjectProperty.FullSubcategory.comp_hom, w, g.reductionMap_comp_point]
+
+@[simp]
+theorem homOfComp_hom {Z : RelativePrismCat A R} (f : X ⟶ Y) (g : X ⟶ Z) (h : Y.prism ⟶ Z.prism)
+    (w : f.hom ≫ h = g.hom) : (homOfComp f g h w).hom = h :=
+  (rfl)
 
 section Functors
 
@@ -194,14 +203,14 @@ def forget : RelativePrismCat A R ⥤ BoundedPrismCat.{u} p where
   map f := f.hom
 
 /-- The functor that forgets the map from `R` and keeps the structure map from `(A, I)`. -/
-@[simps!]
+@[expose, simps!]
 def toUnder : RelativePrismCat A R ⥤ Under A where
   obj X := Under.mk X.structureMap
   map f := Under.homMk f.hom f.structureMap_comp
 
 /-- The functor from the site `(R/A)_Δ` to the slice over `(A, I)` of the site of bounded prisms,
 which forgets the map from `R`. -/
-@[simps!]
+@[expose, simps!]
 def toOver : (RelativePrismCat A R)ᵒᵖ ⥤ Over (op A) :=
   (toUnder A R).op ⋙ (Over.opEquivOpUnder A).inverse
 
@@ -226,16 +235,18 @@ instance isEquivalence_post_forget_op (X : (RelativePrismCat A R)ᵒᵖ) :
     (Over.post (X := X) (forget A R).op).IsEquivalence where
   full :=
     { map_surjective {Y Z} g := by
-        have hg : Z.hom.unop.hom ≫ g.left.unop = Y.hom.unop.hom := by
-          simpa using congrArg Quiver.Hom.unop (Over.w g)
-        refine ⟨Over.homMk (homOfComp Z.hom.unop Y.hom.unop g.left.unop hg).op
-          (Quiver.Hom.unop_inj (hom_ext (by simpa using hg))), ?_⟩
-        ext
-        simp }
+        let k : Z.left.unop.prism ⟶ Y.left.unop.prism := g.left.unop
+        -- `Over.post` and `forget` compute to the underlying prisms and maps by definition.
+        have hk : Z.hom.unop.hom ≫ k = Y.hom.unop.hom := congrArg Quiver.Hom.unop (Over.w g)
+        refine ⟨Over.homMk (homOfComp Z.hom.unop Y.hom.unop k hk).op
+          (Quiver.Hom.unop_inj (hom_ext (by simpa using hk))), ?_⟩
+        exact Over.OverMorphism.ext (congrArg Quiver.Hom.op (homOfComp_hom _ _ k hk)) }
   essSurj :=
     { mem_essImage Y :=
+        -- The prism of the pushforward along `Y.hom.unop` is `Y.left.unop` by definition.
         ⟨Over.mk (X.unop.toPushforward Y.hom.unop).op,
-          ⟨Over.isoMk (Iso.refl _) (by simp)⟩⟩ }
+          ⟨Over.isoMk (Iso.refl _) ((Category.id_comp Y.hom).trans
+            (congrArg Quiver.Hom.op (X.unop.toPushforward_hom Y.hom.unop)).symm)⟩⟩ }
 
 private instance isEquivalence_post_toOver_comp_forget (X : (RelativePrismCat A R)ᵒᵖ) :
     (Over.post (X := X) (toOver A R ⋙ Over.forget (op A))).IsEquivalence := by
@@ -404,7 +415,7 @@ section Base
 variable (A)
 
 /-- The object `(A, id, id)` for `R = A ⧸ I`. -/
-@[simps]
+@[expose, simps]
 def base : RelativePrismCat A (A.obj ⧸ A.obj.prism.ideal) where
   prism := A
   structureMap := 𝟙 A
@@ -423,11 +434,12 @@ variable (A)
 /-- For `R = A ⧸ I` the object `(A, id, id)` is initial. -/
 def isInitialBase : Limits.IsInitial (base A) :=
   .ofUniqueHom
+    -- The prism of `base A` is `A` and its structure map is `𝟙 A`, by definition.
     (fun X ↦
       { hom := X.structureMap
-        structureMap_comp := by simp
-        reductionMap_comp_point := by rw [base_point, RingHom.comp_id, X.point_eq] })
-    fun _ f ↦ hom_ext (by simpa using f.structureMap_comp)
+        structureMap_comp := Category.id_comp X.structureMap
+        reductionMap_comp_point := (RingHom.comp_id _).trans X.point_eq.symm })
+    fun _ f ↦ hom_ext ((Category.id_comp f.hom).symm.trans f.structureMap_comp)
 
 /-- **For `R = A ⧸ I` the object `(A, id, id)` is final in the site `((A ⧸ I)/A)_Δ`.** -/
 def isTerminalOpBase : Limits.IsTerminal (op (base A)) :=
@@ -440,7 +452,8 @@ instance isEquivalence_toUnder :
   full :=
     { map_surjective {X Y} g := by
         let k : X.prism ⟶ Y.prism := g.right
-        have hk : X.structureMap ≫ k = Y.structureMap := by simpa using Under.w g
+        -- The structure map of `(toUnder A _).obj X` is `X.structureMap` by definition.
+        have hk : X.structureMap ≫ k = Y.structureMap := Under.w g
         refine ⟨{ hom := k
                   structureMap_comp := hk
                   reductionMap_comp_point := by
@@ -449,8 +462,10 @@ instance isEquivalence_toUnder :
         ext
         simp [k] }
   essSurj :=
-    { mem_essImage Y := ⟨(base A).pushforward Y.hom,
-        ⟨Under.isoMk (Iso.refl _) (by simp)⟩⟩ }
+    { mem_essImage Y :=
+        -- The structure map of the pushforward of `base A` along `Y.hom` is `𝟙 A ≫ Y.hom`.
+        ⟨(base A).pushforward Y.hom, ⟨Under.isoMk (Iso.refl _)
+          ((Category.comp_id _).trans (Category.id_comp Y.hom))⟩⟩ }
 
 end Base
 
