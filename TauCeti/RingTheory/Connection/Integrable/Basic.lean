@@ -211,14 +211,18 @@ theorem isFlat_iff_evalCurvature_on (c : ModuleConnection (KaehlerDifferential.D
     (c.curvature (KaehlerDeRham.isExtDeriv_extDeriv R A)).lcomp A M ∘ₗ LinearMap.tensorComponent
   let J : Derivation R A A →ₗ[A] Module.Dual A (ExteriorAlgebra A Ω[A⁄R]) :=
     ExteriorAlgebra.algebraMapInv.toLinearMap.compRight A ∘ₗ I
-  have test (u : Derivation R A A →ₗ[A] Module.End A M) (hu : ∀ X ∈ s, u X = 0)
-      (X : Derivation R A A) : u X = 0 :=
-    LinearMap.congr_fun (LinearMap.ext_on hs (g := 0) hu : u = 0) X
-  have he (X Y : Derivation R A A) : c.evalCurvature X Y = T ((J Y).comp (I X)) := by
-    have hp : X.evalForm Y = (J Y).comp (I X) := LinearMap.ext (X.evalForm_apply Y)
+  let B := ((LinearMap.llcomp A _ _ A).compl₁₂ J I).flip.compr₂ T
+  have he (X Y : Derivation R A A) : c.evalCurvature X Y = B X Y := by
+    have hp : X.evalForm Y = (J Y).comp (I X) := by
+      apply LinearMap.ext
+      intro x
+      simp only [J, I, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+        KaehlerDifferential.linearMapEquivDerivation_symm_apply]
+      exact X.evalForm_apply Y x
     rw [evalCurvature_def, hp]
     rfl
   simp only [he] at h ⊢
-  refine test (T ∘ₗ (J E).compRight A ∘ₗ I) (fun X hX ↦ ?_) D
-  exact test (T ∘ₗ (I X).lcomp A A ∘ₗ J) (h X hX) E
+  refine LinearMap.BilinMap.apply_apply_mem_of_mem_span ⊥ s s B h D E ?_ ?_ <;>
+    simp only [hs, Submodule.mem_top]
+
 end TauCeti.ModuleConnection

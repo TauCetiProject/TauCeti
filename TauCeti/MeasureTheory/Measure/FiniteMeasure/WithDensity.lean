@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Measure.FiniteMeasure
+public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import TauCeti.MeasureTheory.Integral.Scheffe
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
@@ -25,11 +25,16 @@ nonnegative densities converging almost everywhere give weakly converging measur
 total masses converge (`MeasureTheory.FiniteMeasure.tendsto_of_ae_tendsto_of_tendsto_integral`).
 The convergence of the masses cannot be dropped: the densities `𝟙_[i, i + 1]` on `ℝ` tend to zero
 pointwise while the measures keep mass one.
+
+For random variables whose laws have almost everywhere measurable densities, the masses are all one,
+so convergence almost everywhere of the densities along a countably generated filter is enough for
+convergence in distribution
+(`MeasureTheory.tendstoInDistribution_of_hasLaw_withDensity`).
 -/
 
 public section
 
-open BoundedContinuousFunction Filter Topology
+open BoundedContinuousFunction Filter ProbabilityTheory Topology
 
 namespace MeasureTheory
 
@@ -89,5 +94,45 @@ theorem tendsto_of_ae_tendsto_of_tendsto_integral [l.IsCountablyGenerated]
     (tendsto_integral_norm_sub_of_tendsto_integral hf hg hf₀ hlim hint)
 
 end FiniteMeasure
+
+/-- **Scheffé's theorem.** If the laws of `X i` and of `Z` have densities `f i` and `g` with respect
+to `ν`, where every `f i` is almost everywhere measurable, and `f i → g` almost everywhere along a
+countably generated filter, then `X i → Z` in distribution. The densities are given by real
+functions of any sign, whose negative parts are ignored. -/
+theorem tendstoInDistribution_of_hasLaw_withDensity {ι : Type*} {l : Filter ι}
+    [l.IsCountablyGenerated] {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)] {μ : ∀ i, Measure (Ω i)}
+    [∀ i, IsProbabilityMeasure (μ i)] {Ω' : Type*} [MeasurableSpace Ω'] {μ' : Measure Ω'}
+    [IsProbabilityMeasure μ'] {E : Type*} [MeasurableSpace E] [TopologicalSpace E]
+    [OpensMeasurableSpace E] {ν : Measure E} {f : ι → E → ℝ} {g : E → ℝ} {X : ∀ i, Ω i → E}
+    {Z : Ω' → E} (hf : ∀ i, AEMeasurable (f i) ν)
+    (hX : ∀ i, HasLaw (X i) (ν.withDensity fun x ↦ ENNReal.ofReal (f i x)) (μ i))
+    (hZ : HasLaw Z (ν.withDensity fun x ↦ ENNReal.ofReal (g x)) μ')
+    (hlim : ∀ᵐ x ∂ν, Tendsto (fun i ↦ f i x) l (𝓝 (g x))) :
+    TendstoInDistribution X l Z μ μ' := by
+  refine ⟨fun i ↦ (hX i).aemeasurable, hZ.aemeasurable, ?_⟩
+  rcases l.eq_or_neBot with rfl | _
+  · exact tendsto_bot
+  -- Replace the densities by their positive parts.
+  have hpos (u : E → ℝ) : (ν.withDensity fun x ↦ ENNReal.ofReal (u x)) =
+      ν.withDensity fun x ↦ ENNReal.ofReal (max (u x) 0) := by
+    simp only [ENNReal.ofReal_max, ENNReal.ofReal_zero, zero_le, sup_of_le_left]
+  have hone {u : E → ℝ} (hu : AEMeasurable u ν)
+      (h : IsProbabilityMeasure (ν.withDensity fun x ↦ ENNReal.ofReal (u x))) :
+      Integrable (fun x ↦ max (u x) 0) ν ∧ ∫ x, max (u x) 0 ∂ν = 1 := by
+    refine ⟨?_, ?_⟩
+    · rw [hpos] at h
+      exact TauCeti.MeasureTheory.integrable_of_eq_withDensity rfl (hu.max aemeasurable_const)
+        (.of_forall fun x ↦ le_max_right _ _)
+    · simpa using (TauCeti.MeasureTheory.integral_withDensity_ofReal_eq_integral_max_smul hu
+        fun _ ↦ (1 : ℝ)).symm
+  have hf1 (i : ι) := hone (hf i) ((hX i).isProbabilityMeasure_iff.1 inferInstance)
+  have hg : AEMeasurable g ν := aemeasurable_of_tendsto_metrizable_ae l hf hlim
+  have hg1 := hone hg (hZ.isProbabilityMeasure_iff.1 inferInstance)
+  rw [ProbabilityMeasure.tendsto_nhds_iff_toFiniteMeasure_tendsto_nhds]
+  refine FiniteMeasure.tendsto_of_ae_tendsto_of_tendsto_integral
+    (fun i ↦ (hf1 i).1) hg1.1 (fun i ↦ .of_forall fun x ↦ le_max_right _ _)
+    (fun i ↦ (hX i).map_eq.trans (hpos _)) (hZ.map_eq.trans (hpos _))
+    (hlim.mono fun x hx ↦ hx.max tendsto_const_nhds) ?_
+  simp only [(hf1 _).2, hg1.2, tendsto_const_nhds]
 
 end MeasureTheory

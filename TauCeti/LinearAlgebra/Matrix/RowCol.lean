@@ -23,6 +23,11 @@ delete a column of the matrix `(v, A)` obtained by prepending a column `v` to `A
 left multiplier preserves the row labels.
 `Matrix.transpose_submatrix_id_mul` reads the columns of `A * B` at `f` as the images under `A` of
 the columns of `B` at `f`.
+`Matrix.updateCol_zero_mul_updateRow_zero` computes the product of a matrix with one nonzero
+column `u` and a matrix with one nonzero row `v`, at the same index, as `vecMulVec u v`.
+For the matrix `R` whose only nonzero row is `v`, in row `i`,
+`Matrix.conjTranspose_updateRow_zero_mul_self` and `Matrix.updateRow_zero_mul_conjTranspose_self`
+compute the products `Rᴴ R = [star vⱼ * vₖ]` and `R Rᴴ = (∑ⱼ vⱼ * star vⱼ) eᵢᵢ`.
 
 For single columns `uc = replicateCol ι u` and `wc = replicateCol ι w` (`ι` with one element),
 `Matrix.conjTranspose_replicateCol_mul_replicateCol` computes the `1 × 1` matrix `ucᴴ wc` as the
@@ -50,6 +55,33 @@ theorem conjTranspose_mul_mul_updateCol_apply_self {m n R : Type*} [Fintype m]
     ((updateCol P i v)ᴴ * b * updateCol P i v) i i = star v ⬝ᵥ b *ᵥ v := by
   rw [mul_mul_apply, ← updateRow_conjTranspose, updateRow_self,
     ← updateRow_transpose, updateRow_self]
+
+/-- The product of a matrix whose only nonzero column is `u`, in column `i`, with a matrix whose
+only nonzero row is `v`, in row `i`, is the rank-one matrix `[uⱼ * vₖ]`. -/
+@[simp]
+theorem updateCol_zero_mul_updateRow_zero {l m n R : Type*} [Fintype m] [DecidableEq m]
+    [NonUnitalNonAssocSemiring R] (i : m) (u : l → R) (v : n → R) :
+    (0 : Matrix l m R).updateCol i u * (0 : Matrix m n R).updateRow i v = vecMulVec u v := by
+  ext j k
+  simp [Matrix.mul_apply, updateCol_apply, updateRow_apply, vecMulVec_apply]
+
+/-- For the matrix `R` whose only nonzero row is `v`, `Rᴴ R` is the matrix `[star vⱼ * vₖ]`. -/
+@[simp]
+theorem conjTranspose_updateRow_zero_mul_self {m n R : Type*} [Fintype m] [DecidableEq m]
+    [NonUnitalNonAssocSemiring R] [StarAddMonoid R] (i : m) (v : n → R) :
+    (updateRow (0 : Matrix m n R) i v)ᴴ * updateRow (0 : Matrix m n R) i v =
+      vecMulVec (star v) v := by
+  rw [← updateCol_conjTranspose, conjTranspose_zero, updateCol_zero_mul_updateRow_zero]
+
+/-- For the matrix `R` whose only nonzero row is `v`, in row `i`, the only nonzero entry of `R Rᴴ`
+is `∑ⱼ vⱼ * star vⱼ`, at `(i, i)`. -/
+@[simp]
+theorem updateRow_zero_mul_conjTranspose_self {m n R : Type*} [DecidableEq m] [Fintype n]
+    [NonUnitalNonAssocSemiring R] [StarAddMonoid R] (i : m) (v : n → R) :
+    updateRow (0 : Matrix m n R) i v * (updateRow (0 : Matrix m n R) i v)ᴴ =
+      single i i (∑ j, v j * star (v j)) := by
+  rw [← updateCol_conjTranspose, conjTranspose_zero, updateRow_zero_mul_updateCol_zero]
+  simp only [dotProduct, Pi.star_apply]
 
 /-- The column `a` of a product of matrices with replaced columns `a`, when the new column `y` of
 the right factor is `1` at `a` and supported on `S ∪ {a}`. -/

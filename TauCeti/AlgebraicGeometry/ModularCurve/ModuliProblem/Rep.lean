@@ -258,17 +258,23 @@ theorem classify_comp_baseChangeFunctor_map_mapRep (φ : P ⟶ P') (g : Z ⟶ X)
     rw [op_comp, Functor.map_comp_apply, map_baseChangeFunctor_map_mapRep,
       ← NatTrans.naturality_apply, map_classify_universal, map_classify_universal])
 
+/-- The arrows `universalMap f` between the base changes to the representing schemes are compatible
+with the morphisms of representing schemes induced by a morphism of moduli problems. -/
+@[reassoc]
+theorem universalMap_comp_baseChangeFunctor_map_mapRep (φ : P ⟶ P') (f : X ⟶ Y) :
+    D.universalMap f ≫ Y.baseChangeFunctor.map (mapRep D D' φ Y) =
+      X.baseChangeFunctor.map (mapRep D D' φ X) ≫ D'.universalMap f :=
+  D'.hom_ext_universal (by simp) (by
+    simp only [op_comp, Functor.map_comp_apply, map_baseChangeFunctor_map_mapRep,
+      map_universalMap_universal, ← NatTrans.naturality_apply])
+
 /-- The morphisms of representing schemes induced by a morphism of moduli problems are compatible
 with those induced by arrows of `Ell/B`. -/
 @[reassoc (attr := simp)]
 theorem repBaseChange_mapRep_left (φ : P ⟶ P') (f : X ⟶ Y) :
     D.repBaseChange f ≫ (mapRep D D' φ Y).left = (mapRep D D' φ X).left ≫ D'.repBaseChange f := by
-  have h : D.universalMap f ≫ Y.baseChangeFunctor.map (mapRep D D' φ Y) =
-      X.baseChangeFunctor.map (mapRep D D' φ X) ≫ D'.universalMap f :=
-    D'.hom_ext_universal (by simp) (by
-      simp only [op_comp, Functor.map_comp_apply, map_baseChangeFunctor_map_mapRep,
-        map_universalMap_universal, ← NatTrans.naturality_apply])
-  rw [← universalMap_comp_map_base, h, map_comp_universalMap_base]
+  rw [← universalMap_comp_map_base, universalMap_comp_baseChangeFunctor_map_mapRep,
+    map_comp_universalMap_base]
 
 /-- A morphism of relatively representable moduli problems is determined by the morphisms of
 representing schemes which it induces. -/
