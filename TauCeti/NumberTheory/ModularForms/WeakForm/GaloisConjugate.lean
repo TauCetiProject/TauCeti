@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
 import TauCeti.Analysis.Complex.Conformal.GlobalBranch
 import TauCeti.Analysis.Complex.Fuchsian.LevelOne.Sphere
+import TauCeti.Analysis.Complex.UpperHalfPlane.Meromorphic
 import TauCeti.Analysis.Convex.SimplyConnected
 import TauCeti.Analysis.Meromorphic.BivariatePolynomial
 import TauCeti.NumberTheory.ModularForms.LevelOne.WeaklyHolomorphic

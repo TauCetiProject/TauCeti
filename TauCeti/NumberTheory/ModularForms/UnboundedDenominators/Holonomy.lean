@@ -24,10 +24,12 @@ For `N ≥ 1` put `t = exp (2 π i τ / (2 N))`. The bounded-denominator span `R
 in `t` of the modular functions, on finite-index subgroups whose cusp widths divide `2 N`, that
 have rational coefficients with bounded denominators. The Kummer coordinate `x_N (t) = t + ⋯` is the
 `N`-th root of `λ / 16`. This file proves that in the variable `u = x_N (t)` these functions satisfy
-linear differential equations whose solutions are meromorphic on `U_N = {u | 16 u ^ N ≠ 1}`.
+linear differential equations that have a full basis of meromorphic solutions near every point of
+`U_N = {u | 16 u ^ N ≠ 1}`. The solutions may still be multivalued on `U_N`.
 
 More precisely, let `H (U_N, x_N, ℤ)` be the ring `TauCeti.integralHolonomicSeries` of the series
-`F (u)` over `ℚ` that are holonomic on `U_N` and for which `F (x_N (t))` has integer coefficients.
+`F (u)` with coefficients in `ℚ` that are holonomic on `U_N` over the field of algebraic numbers and
+for which `F (x_N (t))` has integer coefficients. The equations found here have coefficients in `ℚ`.
 Every generator of `R₂N` lies in it after multiplication by a nonzero integer, which clears the
 denominators, and by a power of `u ^ N = λ / 16`, which clears the pole at the cusp. Both factors
 lie in `ℚ(λ)`, so `R₂N` is contained in the span of `H (U_N, x_N, ℤ)` over `ℚ(λ)`. Bounds for the
@@ -54,7 +56,7 @@ their polynomial has coefficients in `ℂ[j]`.
 
 * `TauCeti.IsWeakForm.isHolonomicOn_of_coe_subst_eq`: let `g` be a weak form of weight `0` on a
   finite-index subgroup whose strict level divides `2 N`. If the expansion of `g` in `t` is
-  `F (x_N (t))` for a power series `F` over `ℚ`, then `F` is holonomic on `U_N`.
+  `F (x_N (t))` for a power series `F` over `ℚ`, then `F` is holonomic on `U_N` over `ℚ`.
 * `TauCeti.ModularForm.IsBoundedDenominatorGenerator.exists_mem_integralHolonomicSeries`: a
   generator of `R₂N`, multiplied by a nonzero integer and a power of `x_N ^ N`, is `F (x_N (t))` for
   a series `F` in `H (U_N, x_N, ℤ)`.
@@ -207,7 +209,7 @@ private theorem splits_map_ofPolynomial_zero {Q : ℂ[X][Y]}
 finite-index subgroup whose strict level divides `2 N`, that is, which contains every conjugate of
 `T ^ (2 N)` in `SL₂(ℤ)`. Suppose that the expansion of `g` in `t = exp (2 π i τ / (2 N))` is
 `F (x_N (t))` for a power series `F` over `ℚ`. Then `F` is holonomic on
-`U_N = {u | 16 u ^ N ≠ 1}`. -/
+`U_N = {u | 16 u ^ N ≠ 1}` over `ℚ`. -/
 theorem _root_.TauCeti.IsWeakForm.isHolonomicOn_of_coe_subst_eq {H : Subgroup SL(2, ℤ)}
     [H.FiniteIndex] {g : ℍ → ℂ} (hg : IsWeakForm H 0 g) (hH : H.strictLevel ∣ 2 * N)
     {F : PowerSeries ℚ}

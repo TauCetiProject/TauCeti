@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Meromorphic.BivariatePolynomial
 public import TauCeti.NumberTheory.ModularForms.LevelOne.WeaklyHolomorphic
 import TauCeti.Algebra.Polynomial.Bivariate.Evaluation
 import TauCeti.Analysis.Complex.Fuchsian.LevelOne.Sphere
+import TauCeti.Analysis.Complex.UpperHalfPlane.Meromorphic
 
 /-!
 # Polynomials over `ℂ[j]` that split over the functions on the upper half-plane
@@ -24,16 +25,13 @@ values in the upper half-plane, provided that its ramification at `w` is divisib
 over `F w`. The map `j` has ramification index `3` over `0`, index `2` over `1728`, and is
 unramified over the other values. So if `F` vanishes at `w` to an order divisible by `3` when
 `F w = 0`, and `F - 1728` to an order divisible by `2` when `F w = 1728`, then `P (F, Y)` splits
-over the meromorphic germs at `w` (`TauCeti.ModularForm.splits_map_aeval_mk_of_dvd`). At the cusp,
-`P (j, Y)` splits over the meromorphic germs in `exp (2 π i τ / h)` if `j` and every `g` are
-meromorphic at `i∞` in this variable.
+over the meromorphic germs at `w` (`TauCeti.ModularForm.splits_map_aeval_mk_of_dvd`). The
+splitting at the points of the upper half-plane and at the cusp holds for any function in place of
+`j`: `TauCeti.UpperHalfPlane.splits_map_aeval_mk_comp_ofComplex` and
+`TauCeti.UpperHalfPlane.splits_map_aeval_mk_cuspFunction`.
 
 ## Main results
 
-* `TauCeti.UpperHalfPlane.splits_map_aeval_mk_comp_ofComplex`: `P (φ, Y)` splits at the points of
-  `ℍ`, for `j` and for any other holomorphic function `φ`.
-* `TauCeti.UpperHalfPlane.splits_map_aeval_mk_cuspFunction`: `P (φ, Y)` splits at the cusp, if `φ`
-  and every `g` are meromorphic there.
 * `TauCeti.ModularForm.splits_map_aeval_mk_of_dvd`: `P (F, Y)` splits where the ramification of `F`
   is divisible by that of `j`.
 
@@ -49,33 +47,9 @@ open Filter Function Polynomial Topology UpperHalfPlane
 open TauCeti.RiemannSurface (localMultiplicity)
 open scoped Manifold Polynomial.Bivariate
 
-namespace TauCeti
+namespace TauCeti.ModularForm
 
 variable {P : ℂ[X][Y]} {S : Finset (ℍ → ℂ)}
-
-/-- Let `φ` be holomorphic on the upper half-plane. If `P (φ, Y)` is a product of linear factors
-`Y - g` with `g` holomorphic, then it splits over the meromorphic germs at every point of the upper
-half-plane. -/
-theorem UpperHalfPlane.splits_map_aeval_mk_comp_ofComplex {φ : ℍ → ℂ} (hφ : MDiff φ)
-    (hS : ∀ g ∈ S, MDiff g) (hP : P.map (aeval φ).toRingHom = ∏ g ∈ S, (X - C g)) (z : ℍ) :
-    (P.map (aeval (meromorphicGerms.mk _
-      (UpperHalfPlane.analyticAt_comp_ofComplex hφ z.im_pos).meromorphicAt)).toRingHom).Splits :=
-  meromorphicGerms.splits_map_aeval_mk_of_eventually _ (v := fun g ↦ g ∘ ofComplex)
-    (fun g hg ↦ (UpperHalfPlane.analyticAt_comp_ofComplex (hS g hg) z.im_pos).meromorphicAt)
-    (.of_forall fun w ↦ map_evalRingHom_eq_prod hP (ofComplex w))
-
-/-- If `P (φ, Y)` is a product of linear factors `Y - g`, where `φ` and all the `g` are meromorphic
-at `i∞` in `q = exp (2 π i τ / h)`, then it splits over the meromorphic germs at `q = 0`. -/
-theorem UpperHalfPlane.splits_map_aeval_mk_cuspFunction {h : ℝ} {φ : ℍ → ℂ}
-    (hφ : MeromorphicAt (cuspFunction h φ) 0) (hS : ∀ g ∈ S, MeromorphicAt (cuspFunction h g) 0)
-    (hP : P.map (aeval φ).toRingHom = ∏ g ∈ S, (X - C g)) :
-    (P.map (aeval (meromorphicGerms.mk _ hφ)).toRingHom).Splits := by
-  refine meromorphicGerms.splits_map_aeval_mk_of_eventually hφ hS ?_
-  filter_upwards [self_mem_nhdsWithin] with q hq
-  simp only [UpperHalfPlane.cuspFunction_of_ne_zero (Set.mem_compl_singleton_iff.mp hq)]
-  exact map_evalRingHom_eq_prod hP _
-
-namespace ModularForm
 
 /-- **Splitting along a function with the ramification of `j`.** Let `P (j, Y)` be a product of
 linear factors `Y - g` with `g` holomorphic on the upper half-plane. Let `F` be analytic at `w`,
@@ -115,6 +89,4 @@ theorem splits_map_aeval_mk_of_dvd (hS : ∀ g ∈ S, MDiff g)
       (ModularGroup.analyticOrderAt_j_comp_ofComplex_sub z) hord
       (UpperHalfPlane.splits_map_aeval_mk_comp_ofComplex j_mdifferentiable hS hP z)
 
-end ModularForm
-
-end TauCeti
+end TauCeti.ModularForm
