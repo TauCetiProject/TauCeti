@@ -12,8 +12,9 @@ import TauCeti.RingTheory.Flat.NonZeroDivisors
 /-!
 # A nonzero finite cyclic group in a single degree is not K-flat over the integers
 
-The cone criterion in `ModuleCat.isKFlat_single_iff_flat` detects the obstruction:
-multiplication by `n` is injective on the integers but kills the unit of `ZMod n`.
+By `ModuleCat.isKFlat_single_iff_flat`, a module in a single degree is K-flat exactly when
+it is flat. For `n > 1`, the module `ZMod n` is not flat over `ℤ` because multiplication
+by `n` is injective on `ℤ` but kills the unit of `ZMod n`.
 -/
 
 public section

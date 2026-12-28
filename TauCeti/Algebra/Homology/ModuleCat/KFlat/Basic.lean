@@ -44,9 +44,7 @@ instance isKFlat_single_of_flat_moduleCat (M : ModuleCat.{u} R) [Module.Flat R M
   isKFlat_single_of_flat M n
 
 open MonoidalCategory in
-/-- A module concentrated in any cohomological degree is K-flat if and only if it is flat.
-For the converse, apply tensor product to the cone resolution of a cokernel. Its cohomology
-in degree `-1` detects whether tensoring preserves the original monomorphism. -/
+/-- A module concentrated in any cohomological degree is K-flat if and only if it is flat. -/
 @[simp] theorem _root_.ModuleCat.isKFlat_single_iff_flat (M : ModuleCat.{u} R) (n : ℤ) :
     IsKFlat ((single (ModuleCat.{u} R) (.up ℤ) n).obj M) ↔ Module.Flat R M := by
   refine ⟨fun hK ↦ ?_, fun _ ↦ isKFlat_single_of_flat_moduleCat M n⟩

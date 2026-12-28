@@ -28,7 +28,9 @@ import TauCeti.Algebra.Homology.HomotopyCofiber
 
 A cochain complex is K-flat if tensoring it with any acyclic complex is acyclic.
 Flatness of an object is expressed by exactness of its tensor functor. A flat object
-in any integer degree is K-flat. The bounded and bounded-above criteria for complexes of
+in any integer degree is K-flat. A partial converse holds. If the complex concentrated at `M` in one
+degree is K-flat, then `M ⊗ -` preserves monomorphisms.
+The bounded and bounded-above criteria for complexes of
 flat objects follow by totalization in `TauCeti.Algebra.Homology.Monoidal.KFlat.Total`.
 The statements apply to modules and to sheaves of modules without choosing points
 of the underlying site.
@@ -68,6 +70,8 @@ cochain complexes need no further K-flat resolutions of the intermediate product
   K-flatness.
 * `CochainComplex.isKFlat_single_of_flat`, `CochainComplex.isKFlat_tensorUnit`: stalks of flat
   objects and the monoidal unit complex are K-flat.
+* `CochainComplex.IsKFlat.preservesMonomorphisms_tensorLeft`: if `M` in a single degree is
+  K-flat, then `M ⊗ -` preserves monomorphisms.
 * `HomologicalComplex.Acyclic.mapHomologicalComplex_tensorRight`: in a braided category,
   tensoring on the right with a flat object preserves acyclic complexes.
 * `CochainComplex.isKFlat_of_isColimit`: closure under suitable colimits.
@@ -322,8 +326,7 @@ theorem isKFlat_iff_quasiIso_id_tensorHom (K : CochainComplex C ℤ) :
     (acyclic_of_isZero _ hz i)).1 inferInstance
 
 /-- If the complex concentrated at `M` in degree `n` is K-flat, tensoring on the left by
-`M` preserves monomorphisms. Apply tensor product to the cone resolution of a cokernel.
-Cohomology in degree `-1` detects whether the original monomorphism remains monic. -/
+`M` preserves monomorphisms. -/
 theorem IsKFlat.preservesMonomorphisms_tensorLeft {M : C} {n : ℤ}
     (hK : IsKFlat ((single C (.up ℤ) n).obj M)) : (tensorLeft M).PreservesMonomorphisms := by
   let T := tensorLeft M
@@ -336,6 +339,7 @@ theorem IsKFlat.preservesMonomorphisms_tensorLeft {M : C} {n : ℤ}
   constructor
   intro X Y f hf
   let S := single C (.up ℤ) 0
+  -- Degree -1 cohomology of the tensored cone detects the kernel of T.map f.
   have hs := (TauCeti.cokernelSequence_shortExact f).map_of_exact S
   have hπ := hG _ (mappingCone.quasiIso_descShortComplex hs)
   have hz : (G.obj (S.obj (Limits.cokernel f))).ExactAt (-1) :=
