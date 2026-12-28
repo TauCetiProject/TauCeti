@@ -85,12 +85,12 @@ theorem exists_pow_mul_sum_eval_bernsteinPolynomial_le {δ : ℝ} (hδ : 0 < δ)
   obtain ⟨A, hA⟩ := exists_abs_eval_bernsteinCentralMoment_le (2 * s)
   refine ⟨max 1 (A / δ ^ (2 * s)), fun n x hx ↦ ?_⟩
   have hb (k : ℕ) : 0 ≤ (bernsteinPolynomial ℝ n k).eval x :=
-    (bernstein_apply_eq_eval n k ⟨x, hx⟩).symm ▸ bernstein_nonneg
+    bernstein_nonneg.trans_eq (bernstein_apply_eq_eval n k ⟨x, hx⟩)
   rcases n.eq_zero_or_pos with rfl | hn
   · refine le_max_of_le_left ((mul_le_of_le_one_left (sum_nonneg fun k _ ↦ hb k)
       (pow_le_one₀ (by simp) (by simp))).trans ?_)
     refine (sum_le_sum_of_subset_of_nonneg (filter_subset _ _) fun k _ _ ↦ hb k).trans_eq ?_
-    simp [bernsteinPolynomial]
+    rw [← eval_finsetSum, bernsteinPolynomial.sum, eval_one]
   have hn' : (0 : ℝ) < n := by exact_mod_cast hn
   refine le_max_of_le_right ((le_div_iff₀ (by positivity)).2 ?_)
   -- Chebyshev's inequality with exponent `2 s`.

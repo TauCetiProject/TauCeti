@@ -11,10 +11,10 @@ public import Mathlib.Analysis.Convex.Function
 public import Mathlib.RingTheory.Polynomial.Bernstein
 public import Mathlib.Topology.UniformSpace.UniformConvergence
 public import TauCeti.Analysis.Normed.Module.ModulusOfContinuity
-import Mathlib.Analysis.Calculus.Taylor
 import TauCeti.Analysis.Approximation.PositiveOperators.BernsteinCentralMoment
 import TauCeti.Analysis.Calculus.ContDiff.IntervalExtension
 import TauCeti.Analysis.Calculus.SecondOrderExpansion
+import TauCeti.Analysis.Calculus.Taylor.Basic
 import TauCeti.Analysis.Convex.AffineOn
 import TauCeti.Analysis.SpecialFunctions.Bernstein
 import TauCeti.Data.Nat.Cast.Order.Field
@@ -30,8 +30,8 @@ however smooth `f` is, unless `f'' = 0`.
 
 The proof rests on two facts.
 
-* *Localization*: if two bounded functions agree near `x`, their Bernstein polynomials at `x`
-  differ by `o(n⁻ˢ)` for every `s`, by the tail bound for the Bernstein basis.
+* *Localization*: if two functions with bounded difference agree near `x`, their Bernstein
+  polynomials at `x` differ by `o(n⁻ˢ)` for every `s`, by the tail bound for the Bernstein basis.
 * *Comparison with a parabola*: if `f` lies below `f x + α (t - x) + β (t - x)²` for `t` near `x`,
   then `n (Bₙ f(x) - f(x))` is eventually below every number above `x (1 - x) β`. After
   localization this follows from the monotonicity of `Bₙ`, whose value on the parabola is explicit.
@@ -71,30 +71,29 @@ open Asymptotics Filter Finset Polynomial Set Topology
 
 namespace TauCeti
 
-variable {f g : ℝ → ℝ} {M N x : ℝ}
+variable {f g : ℝ → ℝ} {M x : ℝ}
 
-/-- **Localization principle for the Bernstein operators.** If `f` and `g` are bounded on `[0, 1]`
-and agree near `x` in `[0, 1]`, then their Bernstein polynomials at `x` differ by `o(n⁻ˢ)` for
-every `s`. -/
+/-- **Localization principle for the Bernstein operators.** If `f - g` is bounded on `[0, 1]`
+and vanishes near `x` in `[0, 1]`, then the Bernstein polynomials of `f` and `g` at `x` differ by
+`o(n⁻ˢ)` for every `s`. -/
 theorem tendsto_pow_mul_eval_sum_smul_bernsteinPolynomial_sub_of_eventuallyEq
-    (hf : ∀ t ∈ Icc (0 : ℝ) 1, |f t| ≤ M) (hg : ∀ t ∈ Icc (0 : ℝ) 1, |g t| ≤ N)
-    (hx : x ∈ Icc (0 : ℝ) 1) (hfg : f =ᶠ[𝓝[Icc 0 1] x] g) (s : ℕ) :
+    (hM : ∀ t ∈ Icc (0 : ℝ) 1, |f t - g t| ≤ M) (hx : x ∈ Icc (0 : ℝ) 1)
+    (hfg : f =ᶠ[𝓝[Icc 0 1] x] g) (s : ℕ) :
     Tendsto (fun n : ℕ ↦ (n : ℝ) ^ s *
       ((∑ k ∈ range (n + 1), f (k / n) • bernsteinPolynomial ℝ n k).eval x -
         (∑ k ∈ range (n + 1), g (k / n) • bernsteinPolynomial ℝ n k).eval x)) atTop (𝓝 0) := by
   obtain ⟨δ, hδ, hδfg⟩ := Metric.mem_nhdsWithin_iff.1 hfg
   obtain ⟨A, hA⟩ := exists_pow_mul_sum_eval_bernsteinPolynomial_le hδ (s + 1)
-  have hMN : 0 ≤ M + N :=
-    add_nonneg ((abs_nonneg _).trans (hf x hx)) ((abs_nonneg _).trans (hg x hx))
-  refine squeeze_zero_norm' ?_ (tendsto_const_div_atTop_nhds_zero_nat ((M + N) * A))
+  have hM0 : 0 ≤ M := (abs_nonneg _).trans (hM x hx)
+  refine squeeze_zero_norm' ?_ (tendsto_const_div_atTop_nhds_zero_nat (M * A))
   filter_upwards [eventually_gt_atTop 0] with n hn
   have hn' : (0 : ℝ) < n := by exact_mod_cast hn
   have hb (k : ℕ) : 0 ≤ (bernsteinPolynomial ℝ n k).eval x :=
-    (bernstein_apply_eq_eval n k ⟨x, hx⟩).symm ▸ bernstein_nonneg
+    bernstein_nonneg.trans_eq (bernstein_apply_eq_eval n k ⟨x, hx⟩)
   -- Only the nodes at distance at least `δ` from `x` contribute.
   have hdiff : |(∑ k ∈ range (n + 1), f (k / n) • bernsteinPolynomial ℝ n k).eval x -
       (∑ k ∈ range (n + 1), g (k / n) • bernsteinPolynomial ℝ n k).eval x| ≤
-        (M + N) * ∑ k ∈ range (n + 1) with δ ≤ |((k : ℕ) : ℝ) / n - x|,
+        M * ∑ k ∈ range (n + 1) with δ ≤ |((k : ℕ) : ℝ) / n - x|,
           (bernsteinPolynomial ℝ n k).eval x := by
     simp only [eval_finsetSum, eval_smul, smul_eq_mul, ← sum_sub_distrib, ← sub_mul]
     rw [mul_sum, sum_filter]
@@ -102,14 +101,13 @@ theorem tendsto_pow_mul_eval_sum_smul_bernsteinPolynomial_sub_of_eventuallyEq
     have hk' : (k : ℝ) / n ∈ Icc (0 : ℝ) 1 := Nat.cast_div_mem_Icc (mem_range_succ_iff.1 hk)
     rw [abs_mul, abs_of_nonneg (hb k)]
     split_ifs with h
-    · exact mul_le_mul_of_nonneg_right
-        ((abs_sub _ _).trans (add_le_add (hf _ hk') (hg _ hk'))) (hb k)
+    · exact mul_le_mul_of_nonneg_right (hM _ hk') (hb k)
     · have : f (k / n) = g (k / n) := hδfg ⟨Metric.mem_ball.2 (not_le.1 h), hk'⟩
       simp [this]
   rw [Real.norm_eq_abs, abs_mul, abs_of_pos (by positivity), le_div_iff₀ hn']
-  calc _ ≤ (n : ℝ) ^ s * ((M + N) * _) * n := by gcongr
-    _ = (M + N) * ((n : ℝ) ^ (s + 1) * _) := by rw [pow_succ]; ring
-    _ ≤ (M + N) * A := mul_le_mul_of_nonneg_left (hA n x hx) hMN
+  calc _ ≤ (n : ℝ) ^ s * (M * _) * n := by gcongr
+    _ = M * ((n : ℝ) ^ (s + 1) * _) := by rw [pow_succ]; ring
+    _ ≤ M * A := mul_le_mul_of_nonneg_left (hA n x hx) hM0
 
 /-- **Comparison with a parabola.** If `f` is bounded on `[0, 1]` and lies below the parabola
 `f x + α (t - x) + β (t - x)²` for `t` near `x` in `[0, 1]`, then `n (Bₙ f(x) - f(x))` is
@@ -124,9 +122,10 @@ theorem eventually_mul_eval_sum_smul_bernsteinPolynomial_sub_lt
   obtain ⟨N, hN⟩ := isCompact_Icc.exists_bound_of_continuousOn (f := q) (s := Icc (0 : ℝ) 1)
     (by fun_prop)
   -- The minimum of `f` and the parabola agrees with `f` near `x`.
-  have hloc := tendsto_pow_mul_eval_sum_smul_bernsteinPolynomial_sub_of_eventuallyEq hf
-    (g := fun t ↦ min (f t) (q t)) (N := max M N)
-    (fun t ht ↦ abs_min_le_max_abs_abs.trans (max_le_max (hf t ht) (hN t ht))) hx
+  have hloc := tendsto_pow_mul_eval_sum_smul_bernsteinPolynomial_sub_of_eventuallyEq
+    (f := f) (g := fun t ↦ min (f t) (q t)) (M := M + max M N)
+    (fun t ht ↦ (abs_sub _ _).trans (add_le_add (hf t ht)
+      (abs_min_le_max_abs_abs.trans (max_le_max (hf t ht) (hN t ht))))) hx
     (h.mono fun t ht ↦ (min_eq_left ht).symm) 1
   filter_upwards [hloc.eventually_lt_const (sub_pos.2 hc), eventually_ne_atTop 0] with n hn hn0
   have hn0' : (n : ℝ) ≠ 0 := by exact_mod_cast hn0
@@ -188,7 +187,9 @@ theorem tendsto_mul_eval_sum_smul_bernsteinPolynomial_sub {f' : ℝ → ℝ} {f�
   convert tendsto_mul_eval_sum_smul_bernsteinPolynomial_sub_of_isLittleO hf hx (α := f' x)
     (β := f₂ / 2) ((hT.mono nhdsWithin_le_nhds).congr (fun t ↦ ?_) fun t ↦ ?_) using 2
   · ring
-  · simp
+  · simp only [ContinuousLinearMap.toSpanSingleton_apply, smul_eq_mul,
+      ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+      ContinuousLinearMap.toSpanSingletonCLE_apply_apply]
     ring
   · simp
 
@@ -205,17 +206,14 @@ private theorem exists_abs_sub_taylor_two_le (hf : ContDiffOn ℝ 2 f (Icc 0 1))
     exact iteratedDerivWithin_eq_iteratedDeriv (uniqueDiffOn_Icc zero_lt_one) hg.contDiffAt
       t.property
   refine ⟨deriv g x, fun t ht ↦ ?_⟩
-  rcases eq_or_ne x t with rfl | hxt
-  · simp
-  obtain ⟨ξ, hξ, h⟩ := taylor_mean_remainder_lagrange_iteratedDeriv (n := 1) hxt hg.contDiffOn
-  have hξ' := uIoo_subset_uIcc_self hξ
-  have hξI : ξ ∈ Icc (0 : ℝ) 1 := uIcc_subset_Icc hx ht hξ'
-  have hd : derivWithin g (uIcc x t) x = deriv g x :=
-    (hg.differentiable two_ne_zero x).derivWithin (uniqueDiffOn_uIcc hxt x left_mem_uIcc)
   -- Compare `|t - x|` with `δ`, and use `ω(f'', l δ) ≤ (1 + l) ω(f'', δ)` with `l ≤ l²` if `l ≥ 1`.
-  have hω : |φ ⟨ξ, hξI⟩ - φ ⟨x, hx⟩| ≤ (1 + (|t - x| / δ) ^ 2) * modulusOfContinuity φ δ := by
+  have hω (z : ℝ) (hz : z ∈ uIoo x t) : |iteratedDeriv 2 g z - iteratedDeriv 2 g x| ≤
+      (1 + (|t - x| / δ) ^ 2) * modulusOfContinuity φ δ := by
+    have hz' := uIoo_subset_uIcc_self hz
+    have hzI : z ∈ Icc (0 : ℝ) 1 := uIcc_subset_Icc hx ht hz'
+    rw [← hφg ⟨z, hzI⟩, ← hφg ⟨x, hx⟩]
     have hω0 := modulusOfContinuity_nonneg φ δ
-    have hdist : dist (⟨ξ, hξI⟩ : Icc (0 : ℝ) 1) ⟨x, hx⟩ ≤ |t - x| := abs_sub_left_of_mem_uIcc hξ'
+    have hdist : dist (⟨z, hzI⟩ : Icc (0 : ℝ) 1) ⟨x, hx⟩ ≤ |t - x| := abs_sub_left_of_mem_uIcc hz'
     rcases le_total |t - x| δ with hle | hle
     · exact (dist_le_modulusOfContinuity φ (hdist.trans hle)).trans
         (le_mul_of_one_le_left hω0 (le_add_of_nonneg_right (sq_nonneg _)))
@@ -223,16 +221,11 @@ private theorem exists_abs_sub_taylor_two_le (hf : ContDiffOn ℝ 2 f (Icc 0 1))
       rw [← div_mul_cancel₀ |t - x| hδ.ne'] at hdist
       exact ((dist_le_modulusOfContinuity φ hdist).trans
         (modulusOfContinuity_mul_le (convex_Icc 0 1) φ (by positivity) δ)).trans (by gcongr)
-  rw [div_pow, sq_abs] at hω
-  rw [taylorWithinEval_succ, taylor_within_zero_eval, iteratedDerivWithin_one, hd, hgf hx, hgf ht,
-    ← hφg ⟨ξ, hξI⟩] at h
-  have : f t - (f x + deriv g x * (t - x) + φ ⟨x, hx⟩ / 2 * (t - x) ^ 2) =
-      (φ ⟨ξ, hξI⟩ - φ ⟨x, hx⟩) / 2 * (t - x) ^ 2 := by
-    norm_num at h
-    linarith
-  rw [this, abs_mul, abs_div, abs_two, abs_of_nonneg (sq_nonneg (t - x))]
-  calc _ ≤ (1 + (t - x) ^ 2 / δ ^ 2) * modulusOfContinuity φ δ / 2 * (t - x) ^ 2 := by gcongr
-    _ = _ := by ring
+  have h := abs_sub_taylorWithinEval_two_le_of_abs_iteratedDeriv_two_sub_le
+    (fun _ _ ↦ hg.contDiffAt) hω
+  have hφx : deriv (deriv g) x = φ ⟨x, hx⟩ := by rw [hφg, iteratedDeriv_succ, iteratedDeriv_one]
+  rw [taylorWithinEval_univ_two, hφx, hgf hx, hgf ht, one_div_mul_eq_div, div_pow, sq_abs] at h
+  exact h.trans_eq (by ring)
 
 /-- **Videnskij's estimate**, the quantitative form of Voronovskaya's theorem: for `f ∈ C²[0, 1]`,
 `n ≥ 1` and `x ∈ [0, 1]`,
@@ -253,7 +246,7 @@ theorem abs_mul_eval_sum_smul_bernsteinPolynomial_sub_sub_le (hf : ContDiffOn �
   set ω := modulusOfContinuity φ √(2 / n)
   have hω : 0 ≤ ω := modulusOfContinuity_nonneg _ _
   have hb (k : ℕ) : 0 ≤ (bernsteinPolynomial ℝ n k).eval x :=
-    (bernstein_apply_eq_eval n k ⟨x, hx⟩).symm ▸ bernstein_nonneg
+    bernstein_nonneg.trans_eq (bernstein_apply_eq_eval n k ⟨x, hx⟩)
   -- Sum the Taylor remainders against the Bernstein basis: its second and fourth moments appear.
   have hsum : |(∑ k ∈ range (n + 1), f (k / n) • bernsteinPolynomial ℝ n k).eval x -
       (f x + φ ⟨x, hx⟩ / 2 * (x * (1 - x) / n))| ≤
@@ -275,11 +268,15 @@ theorem abs_mul_eval_sum_smul_bernsteinPolynomial_sub_sub_le (hf : ContDiffOn �
     linarith
   simp only [bernsteinCentralMoment_two, bernsteinCentralMoment_four, eval_add, eval_mul,
     eval_sub, eval_pow, eval_X, eval_one, eval_natCast, eval_ofNat] at hsum
+  have hsplit : (n : ℝ) * ((∑ k ∈ range (n + 1), f (k / n) • bernsteinPolynomial ℝ n k).eval x -
+      f x) - x * (1 - x) / 2 * φ ⟨x, hx⟩ =
+        n * ((∑ k ∈ range (n + 1), f (k / n) • bernsteinPolynomial ℝ n k).eval x -
+          (f x + φ ⟨x, hx⟩ / 2 * (x * (1 - x) / n))) := by
+    field_simp
+    ring
   calc _ = n * |(∑ k ∈ range (n + 1), f (k / n) • bernsteinPolynomial ℝ n k).eval x -
         (f x + φ ⟨x, hx⟩ / 2 * (x * (1 - x) / n))| := by
-        rw [← hφx, ← abs_of_pos hn', ← abs_mul, abs_of_pos hn', ← sub_sub, mul_sub (n : ℝ) (_ - _)]
-        congr 2
-        field_simp
+        rw [← hφx, hsplit, abs_mul, abs_of_pos hn']
     _ ≤ _ := mul_le_mul_of_nonneg_left hsum hn'.le
     _ = x * (1 - x) * ω *
         (1 / 2 + 3 / 4 * (x * (1 - x)) + (1 - 6 * (x * (1 - x))) / (4 * n)) := by

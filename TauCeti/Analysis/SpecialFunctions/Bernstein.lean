@@ -166,9 +166,9 @@ theorem bernsteinPolynomial.eval_sum_smul_le_eval_sum_smul {f g : ℝ → ℝ}
     (∑ ν ∈ Finset.range (n + 1), f (ν / n) • bernsteinPolynomial ℝ n ν).eval x ≤
       (∑ ν ∈ Finset.range (n + 1), g (ν / n) • bernsteinPolynomial ℝ n ν).eval x := by
   simp only [Polynomial.eval_finsetSum, Polynomial.eval_smul, smul_eq_mul]
-  refine Finset.sum_le_sum fun ν hν ↦ mul_le_mul_of_nonneg_right
-    (h _ (Nat.cast_div_mem_Icc (Finset.mem_range_succ_iff.1 hν))) ?_
-  exact (TauCeti.bernstein_apply_eq_eval n ν ⟨x, hx⟩).symm ▸ bernstein_nonneg
+  exact Finset.sum_le_sum fun ν hν ↦ mul_le_mul_of_nonneg_right
+    (h _ (Nat.cast_div_mem_Icc (Finset.mem_range_succ_iff.1 hν)))
+    (bernstein_nonneg.trans_eq (TauCeti.bernstein_apply_eq_eval n ν ⟨x, hx⟩))
 
 /-- On `[0, 1]` the derivative of a Bernstein sum `∑_{ν ≤ n} c ν • bₙ,ν` of degree `n` is at most
 `n L` in absolute value when consecutive coefficients differ by at most `L`. -/
@@ -179,7 +179,7 @@ theorem bernsteinPolynomial.abs_eval_derivative_sum_smul_le {n : ℕ} {c : ℕ �
   rcases n with _ | n
   · simp [bernsteinPolynomial]
   have hb (ν : ℕ) : 0 ≤ (bernsteinPolynomial ℝ n ν).eval x :=
-    (TauCeti.bernstein_apply_eq_eval n ν ⟨x, hx⟩).symm ▸ bernstein_nonneg
+    bernstein_nonneg.trans_eq (TauCeti.bernstein_apply_eq_eval n ν ⟨x, hx⟩)
   have hsum : ∑ ν ∈ Finset.range (n + 1), (bernsteinPolynomial ℝ n ν).eval x = 1 := by
     simpa [Polynomial.eval_finsetSum] using
       congr_arg (Polynomial.eval x) (bernsteinPolynomial.sum ℝ n)
