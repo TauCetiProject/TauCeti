@@ -8,10 +8,8 @@ module
 public import TauCeti.NumberTheory.ModularForms.WeakForm.PrincipalPart
 public import TauCeti.NumberTheory.ModularForms.ArithmeticSubgroups
 public import TauCeti.Algebra.Ring.Parity
-import TauCeti.NumberTheory.ModularForms.QExpansion.Affine
-import TauCeti.NumberTheory.ModularForms.Cusps.Basic
-import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
-import TauCeti.Analysis.Complex.Periodic.Basic
+import TauCeti.GroupTheory.GroupAction.ConjAct
+import Mathlib.Analysis.Complex.Periodic
 
 /-!
 # Laurent parity of weak forms at irregular cusps
@@ -27,13 +25,14 @@ expansion is constant.
 
 Changing a cusp representative by a left factor in `Γ` leaves the principal part unchanged.
 At any period of `f ∣[k] g`, replacing `g` by `-g` scales it by `(-1)ᵏ`. At any positive period
-`p`, replacing `g` by `g Tʲ` twists it by the phase `𝕢 p j`. These transport laws need only the
-stated periodicity, not the irregular-cusp hypothesis.
+`p`, replacing `g` by `g Tʲ` twists it by the phase `𝕢 p j`. These general transport laws live
+in `WeakForm.PrincipalPart`. For holomorphic modular forms, the full strict-width power series
+transport under `g Tʲ` is `ModularForm.qExpansionAt_mul_T_zpow`.
 
 In even weight, adjoining `-1` turns membership of `g Tʰ g⁻¹` into membership of
-`g (-Tʰ) g⁻¹`. Thus all odd Laurent coefficients at doubled width vanish. Together with the
-representative transport, this supplies the parity and root-of-unity substitution required for
-the cusp expansions of `TauCetiRoadmap/NoncongruenceModularForms/README.md` §7.2.
+`g (-Tʰ) g⁻¹`. Thus all odd Laurent coefficients at doubled width vanish. The results provide
+the parity input for studying weakly holomorphic forms at irregular cusps without imposing a
+finite-index hypothesis.
 
 ## Main results
 
@@ -67,28 +66,36 @@ namespace IsWeakForm
 
 /-- **Central action and translation.** If `Γ` contains `g (-Tʰ) g⁻¹`, then the translate
 `F = f ∣[k] g` of a weak form satisfies `F (h + τ) = (-1)ᵏ F τ`. -/
-theorem slash_vadd_eq_of_conj_neg_T_pow_mem (hf : IsWeakForm Γ k f)
+theorem slash_vadd_eq_of_conj_neg_T_pow_mem (hf : ∀ γ ∈ Γ, f ∣[k] γ = f)
     (hΓ : g * -(ModularGroup.T ^ h) * g⁻¹ ∈ Γ) (τ : ℍ) :
     (f ∣[k] g) ((h : ℝ) +ᵥ τ) = (-1 : ℂ) ^ k * (f ∣[k] g) τ := by
-  have hs : (f ∣[k] g) ∣[k] (-(ModularGroup.T ^ h)) = f ∣[k] g := by
-    rw [← SlashAction.slash_mul, ← inv_mul_cancel_right (g * -(ModularGroup.T ^ h)) g,
-      SlashAction.slash_mul, hf.slash_eq _ hΓ]
-  have ht := congrFun hs τ
-  rw [ModularForm.SL_slash_neg, Pi.smul_apply, smul_eq_mul, ← zpow_natCast,
-    ModularForm.slash_T_zpow_apply, Int.cast_natCast] at ht
-  calc (f ∣[k] g) ((h : ℝ) +ᵥ τ)
-      = (-1 : ℂ) ^ k * ((-1 : ℂ) ^ k * (f ∣[k] g) ((h : ℝ) +ᵥ τ)) := by
-        rw [← mul_assoc, TauCeti.neg_one_zpow_mul_neg_one_zpow, one_mul]
-    _ = (-1 : ℂ) ^ k * (f ∣[k] g) τ := by rw [ht]
+  let F : SlashInvariantForm ((ConjAct.toConjAct g⁻¹ • Γ).map (mapGL ℝ)) k :=
+    ⟨f ∣[k] g, fun γ hγ ↦ by
+      rcases hγ with ⟨γ, hγ, rfl⟩
+      have hfix : (f ∣[k] g) ∣[k] γ = f ∣[k] g := by
+        change γ ∈ ConjAct.toConjAct g⁻¹ • Γ at hγ
+        rw [Subgroup.mem_pointwise_smul_iff_inv_smul_mem, ← map_inv, inv_inv,
+          ConjAct.toConjAct_smul] at hγ
+        rw [← SlashAction.slash_mul, show g * γ = g * γ * g⁻¹ * g by group,
+          SlashAction.slash_mul, hf _ hγ]
+      simpa only [ModularForm.SL_slash, Matrix.SpecialLinearGroup.coe_GL_eq_mapGL] using hfix⟩
+  have hmem : -Matrix.GeneralLinearGroup.upperRightHom (h : ℝ) ∈
+      (ConjAct.toConjAct g⁻¹ • Γ).map (mapGL ℝ) := by
+    refine ⟨-(ModularGroup.T ^ h), ?_, ?_⟩
+    · change -(ModularGroup.T ^ h) ∈ ConjAct.toConjAct g⁻¹ • Γ
+      rw [Subgroup.mem_conjAct_smul_iff]
+      simpa using hΓ
+    · rw [mapGL_neg, ModularGroup.mapGL_T_pow_eq_upperRightHom]
+  exact TauCeti.SlashInvariantForm.vadd_apply_of_neg_upperRightHom_mem F hmem τ
 
 /-- If `Γ` contains `g (-Tʰ) g⁻¹`, the translate `f ∣[k] g` has period `2h`. -/
-theorem periodic_slash_two_mul (hf : IsWeakForm Γ k f)
+theorem periodic_slash_two_mul (hf : ∀ γ ∈ Γ, f ∣[k] γ = f)
     (hΓ : g * -(ModularGroup.T ^ h) * g⁻¹ ∈ Γ) :
     Periodic ((f ∣[k] g) ∘ ofComplex) ((2 * (h : ℝ) : ℝ) : ℂ) := by
   rw [TauCeti.UpperHalfPlane.periodic_comp_ofComplex_iff]
   intro τ
-  rw [two_mul, add_vadd, hf.slash_vadd_eq_of_conj_neg_T_pow_mem hΓ,
-    hf.slash_vadd_eq_of_conj_neg_T_pow_mem hΓ, ← mul_assoc,
+  rw [two_mul, add_vadd, slash_vadd_eq_of_conj_neg_T_pow_mem hf hΓ,
+    slash_vadd_eq_of_conj_neg_T_pow_mem hf hΓ, ← mul_assoc,
     TauCeti.neg_one_zpow_mul_neg_one_zpow, one_mul]
 
 /-- If `Γ` contains `g (-Tʰ) g⁻¹`, the cusp function of `f ∣[k] g` at period `2h` is meromorphic
@@ -96,12 +103,13 @@ at `0`. No finiteness of the index is needed. -/
 theorem meromorphicAt_cuspFunction_slash_two_mul (hf : IsWeakForm Γ k f)
     (hΓ : g * -(ModularGroup.T ^ h) * g⁻¹ ∈ Γ) :
     MeromorphicAt (cuspFunction (2 * (h : ℝ)) (f ∣[k] g)) 0 :=
-  (hf.slash g).meromorphicAt_cuspFunction (hf.periodic_slash_two_mul hΓ)
+  (hf.slash g).meromorphicAt_cuspFunction (periodic_slash_two_mul hf.slash_eq hΓ)
 
 /-! ### Parity of Laurent coefficients -/
 
-/-- At a cusp where `Γ` contains `g (-Tʰ) g⁻¹`, the Laurent coefficients of `f ∣[k] g` in
-`exp (2 π i τ / 2h)` satisfy `(-1)ⁿ aₙ = (-1)ᵏ aₙ`. -/
+/-- At a cusp where `Γ` contains `g (-Tʰ) g⁻¹`, the coefficients of the period-`2h` Laurent
+expansion satisfy `(-1)ⁿ aₙ = (-1)ᵏ aₙ`. For `0 < h` its parameter is
+`exp (2 π i τ / 2h)`; for `h = 0` the constant-series convention is used. -/
 theorem neg_one_zpow_mul_laurentQExpansion_coeff_slash (hf : IsWeakForm Γ k f)
     (hΓ : g * -(ModularGroup.T ^ h) * g⁻¹ ∈ Γ) (n : ℤ) :
     (-1 : ℂ) ^ n * (laurentQExpansion (2 * (h : ℝ)) (f ∣[k] g)).coeff n =
@@ -115,13 +123,13 @@ theorem neg_one_zpow_mul_laurentQExpansion_coeff_slash (hf : IsWeakForm Γ k f)
       · simp [hk.neg_one_zpow, HahnSeries.C_apply, HahnSeries.coeff_single_of_ne hn]
     · rw [hf.eq_zero_of_neg_one_mem hneg hk]
       simp
-  have hv := laurentQExpansion_vadd (by positivity) (hf.periodic_slash_two_mul hΓ)
+  have hv := laurentQExpansion_vadd (by positivity) (periodic_slash_two_mul hf.slash_eq hΓ)
     (hf.meromorphicAt_cuspFunction_slash_two_mul hΓ) (h : ℝ)
   have hfun : (fun τ : ℍ ↦ (f ∣[k] g) ((h : ℝ) +ᵥ τ)) =
       (-1 : ℂ) ^ k • (f ∣[k] g) := by
     funext τ
     simpa only [Pi.smul_apply, smul_eq_mul] using
-      hf.slash_vadd_eq_of_conj_neg_T_pow_mem hΓ τ
+      slash_vadd_eq_of_conj_neg_T_pow_mem hf.slash_eq hΓ τ
   have hq : Periodic.qParam (2 * (h : ℝ)) (h : ℝ) = -1 := by
     simpa [Periodic.qParam] using
       Periodic.qParam_add_half_period (h := (h : ℝ)) (by exact_mod_cast hh.ne') (0 : ℂ)
@@ -133,9 +141,10 @@ theorem neg_one_zpow_mul_laurentQExpansion_coeff_slash (hf : IsWeakForm Γ k f)
   simpa only [TauCeti.LaurentSeries.coeff_rescale, HahnSeries.coeff_smul, smul_eq_mul,
     Units.val_zpow_eq_zpow_val, Units.val_neg, Units.val_one] using H
 
-/-- **Fourier parity at the cusp.** At a cusp where `Γ` contains `g (-Tʰ) g⁻¹`, the Laurent
-coefficient `aₙ` of `f ∣[k] g` in `exp (2 π i τ / 2h)` vanishes unless `n ≡ k` modulo `2`. This
-includes the principal part, `n < 0`. -/
+/-- **Fourier parity at the cusp.** At a cusp where `Γ` contains `g (-Tʰ) g⁻¹`, the coefficient
+`aₙ` of the period-`2h` Laurent expansion of `f ∣[k] g` vanishes unless `n ≡ k` modulo `2`.
+For `0 < h` the parameter is `exp (2 π i τ / 2h)`; for `h = 0` the constant-series convention
+is used. This includes the inclusive principal part, `n ≤ 0`. -/
 theorem laurentQExpansion_coeff_slash_eq_zero (hf : IsWeakForm Γ k f)
     (hΓ : g * -(ModularGroup.T ^ h) * g⁻¹ ∈ Γ) {n : ℤ} (hn : ¬(Even n ↔ Even k)) :
     (laurentQExpansion (2 * (h : ℝ)) (f ∣[k] g)).coeff n = 0 := by
@@ -149,37 +158,6 @@ theorem laurentQExpansion_coeff_slash_eq_zero (hf : IsWeakForm Γ k f)
   · exact absurd ⟨fun he ↦ absurd he (Int.not_even_iff_odd.mpr hn'),
       fun he ↦ absurd he (Int.not_even_iff_odd.mpr hk)⟩ hn
 
-/-! ### Change of cusp representative -/
-
-/-- The principal part does not see a left factor from `Γ`. -/
-theorem principalPart_slash_mul_left (hf : IsWeakForm Γ k f) {γ : SL(2, ℤ)} (hγ : γ ∈ Γ)
-    (p : ℝ) : principalPart p (f ∣[k] (γ * g)) = principalPart p (f ∣[k] g) := by
-  rw [SlashAction.slash_mul, hf.slash_eq γ hγ]
-
-/-- At any period of `f ∣[k] g`, replacing `g` by `-g` multiplies the principal part by
-`(-1)ᵏ`. -/
-theorem principalPart_slash_neg (hf : IsWeakForm Γ k f) {p : ℝ}
-    (hper : Periodic ((f ∣[k] g) ∘ ofComplex) p) :
-    principalPart p (f ∣[k] (-g)) = (-1 : ℂ) ^ k • principalPart p (f ∣[k] g) := by
-  ext n
-  rw [ModularForm.SL_slash_neg, principalPart_apply,
-    laurentQExpansion_smul ((hf.slash g).meromorphicAt_cuspFunction hper),
-    HahnSeries.coeff_smul, smul_apply, principalPart_apply]
-
-/-- At any positive period `p` of `f ∣[k] g`, replacing `g` by `g Tʲ` twists the principal
-part by `𝕢 p j`. -/
-theorem principalPart_slash_mul_T_zpow (hf : IsWeakForm Γ k f) {p : ℝ} (hp : 0 < p)
-    (hper : Periodic ((f ∣[k] g) ∘ ofComplex) p) (j : ℤ) :
-    principalPart p (f ∣[k] (g * ModularGroup.T ^ j)) =
-      principalTwist (Units.mk0 (Periodic.qParam p (j : ℝ)) (Periodic.qParam_ne_zero _))
-        (principalPart p (f ∣[k] g)) := by
-  apply principalPart_eq_principalTwist_of_laurentQExpansion_eq_rescale
-  have hfun : f ∣[k] (g * ModularGroup.T ^ j) = fun τ ↦ (f ∣[k] g) ((j : ℝ) +ᵥ τ) := by
-    funext τ
-    rw [SlashAction.slash_mul, ModularForm.slash_T_zpow_apply]
-  rw [hfun]
-  exact laurentQExpansion_vadd hp hper ((hf.slash g).meromorphicAt_cuspFunction hper) j
-
 /-! ### Adjoining `-1` in even weight -/
 
 /-- **Even weight.** If `Γ` contains `g Tʰ g⁻¹`, every odd Laurent coefficient of an
@@ -188,7 +166,10 @@ theorem laurentQExpansion_coeff_slash_eq_zero_of_even (hf : IsWeakForm Γ k f) (
     (hΓ : g * ModularGroup.T ^ h * g⁻¹ ∈ Γ) {n : ℤ} (hn : ¬ Even n) :
     (laurentQExpansion (2 * (h : ℝ)) (f ∣[k] g)).coeff n = 0 :=
   (hf.adjoinNegOne hk).laurentQExpansion_coeff_slash_eq_zero
-    (conj_neg_T_pow_mem_adjoinNegOne hΓ) (fun he ↦ hn (he.mpr hk))
+    (by
+      rw [Subgroup.mem_adjoinNegOne_iff, mul_neg, neg_mul, neg_neg]
+      exact Or.inr hΓ)
+    (fun he ↦ hn (he.mpr hk))
 
 end IsWeakForm
 

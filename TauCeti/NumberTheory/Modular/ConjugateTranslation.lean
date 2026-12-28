@@ -174,10 +174,6 @@ theorem conj_neg_T_pow_mem_mul_left_iff {γ : SL(2, ℤ)} (hγ : γ ∈ Γ) :
     simp only [_root_.mul_inv_rev, mul_assoc]
   rw [he, Subgroup.mul_mem_cancel_right _ (inv_mem hγ), Subgroup.mul_mem_cancel_left _ hγ]
 
-/-- Replacing `g` by `-g` does not change whether `Γ` contains `g (-Tʰ) g⁻¹`. -/
-theorem conj_neg_T_pow_mem_neg_iff :
-    -g * -(ModularGroup.T ^ h) * (-g)⁻¹ ∈ Γ ↔ g * -(ModularGroup.T ^ h) * g⁻¹ ∈ Γ := by
-  rw [inv_neg, neg_mul, neg_mul, mul_neg, neg_neg]
 
 /-- Replacing `g` by `g Tʲ` does not change whether `Γ` contains `g (-Tʰ) g⁻¹`. -/
 theorem conj_neg_T_pow_mem_mul_T_zpow_iff (j : ℤ) :

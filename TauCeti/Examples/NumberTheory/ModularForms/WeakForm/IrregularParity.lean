@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.WeakForm.IrregularParity
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Cusp.Gamma1
-public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
+import TauCeti.NumberTheory.ModularForms.Cusps.ConstantTerm
 
 /-!
 # Laurent parity at the irregular cusp of `Γ₁(4)`
@@ -24,7 +24,8 @@ Laurent expansion in `exp (π i τ)` vanishes, read through `±Γ₁(4)`.
 public section
 
 open UpperHalfPlane TauCeti TauCeti.UpperHalfPlane CongruenceSubgroup ModularGroup
-open scoped MatrixGroups ModularForm
+  Matrix.SpecialLinearGroup
+open scoped MatrixGroups ModularForm Pointwise
 
 namespace TauCeti.Examples.IrregularParity
 
@@ -54,11 +55,20 @@ example {k : ℤ} (hk : Odd k) {f : ℍ → ℂ} (hf : IsWeakForm (Gamma1 4) k f
   have hΓ : γ * -(T ^ 1) * γ⁻¹ ∈ Gamma1 4 := by
     simpa only [pow_one] using mul_neg_T_mul_inv_mem_Gamma1_four hγ
   have hper : Function.Periodic ((f ∣[k] γ) ∘ ofComplex) (2 : ℂ) := by
-    simpa using hf.periodic_slash_two_mul hΓ
+    simpa using TauCeti.IsWeakForm.periodic_slash_two_mul hf.slash_eq hΓ
   have hneg := hf.principalPart_slash_neg hper
   have htw := hf.principalPart_slash_mul_T_zpow (p := 2) (by norm_num) hper 1
   rw [hk.neg_one_zpow, neg_one_smul] at hneg
   exact ⟨hneg, by simpa only [Int.cast_one] using htw⟩
+
+/-- The full strict-width power series, not merely its principal part, changes by rescaling when
+the representative is replaced by `γ Tʲ`. -/
+example {k : ℤ} (f : ModularForm ((Gamma1 4).map (mapGL ℝ)) k) (γ : SL(2, ℤ)) (j : ℤ) :
+    ModularForm.qExpansionAt (γ * T ^ j) f = PowerSeries.rescale
+      (Function.Periodic.qParam
+        (ConjAct.toConjAct (mapGL ℝ γ)⁻¹ • (Gamma1 4).map (mapGL ℝ)).strictWidthInfty j)
+      (ModularForm.qExpansionAt γ f) :=
+  ModularForm.qExpansionAt_mul_T_zpow γ j f
 
 /-- At the regular cusp `∞`, every odd Laurent coefficient of an even-weight weak form on
 `Γ₁(4)` vanishes in the doubled-width parameter `exp (π i τ)`. -/
