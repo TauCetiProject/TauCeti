@@ -7,10 +7,12 @@ module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.BrokenPolynomial.Basic
 public import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
+public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.Algebra.BigOperators.Group.Finset.Indicator
 import TauCeti.Analysis.Convex.Measure
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Function.L2Space.Integral
 
 /-!
 # Broken polynomials in Lᵖ on a simplicial mesh
@@ -209,5 +211,39 @@ theorem sum_setIntegral_sub_sq_le_of_starProjection_brokenPolyLp_eq {k : ℕ} {g
   apply pow_le_pow_left₀ (norm_nonneg _)
   rw [← dist_eq_norm, ← dist_eq_norm, Submodule.dist_starProjection_eq_infDist]
   exact Metric.infDist_le_dist_of_mem (M.brokenPolyToLp_mem_brokenPolyLp.mpr hq)
+
+/-- The broken L² projection is contractive on each individual cell. This allows
+weights that vary from cell to cell, such as the inverse cell diameter. -/
+theorem lpNorm_starProjection_brokenPolyLp_le (k : ℕ) (w : Lp ℝ 2 μ) (i : Fin M.numCells) :
+    lpNorm ((M.brokenPolyLp 2 k).starProjection w) 2 (volume.restrict (M.cell i).closedInterior) ≤
+      lpNorm w 2 (volume.restrict (M.cell i).closedInterior) := by
+  let v := (M.brokenPolyLp 2 k).starProjection w
+  have hv : v ∈ M.brokenPolyLp 2 k := Submodule.starProjection_apply_mem _ _
+  rw [brokenPolyLp_def, Submodule.mem_map] at hv
+  obtain ⟨r, hr, hr'⟩ := hv
+  have heq := M.coeFn_brokenPolyToLp 2 r i
+  rw [hr'] at heq
+  -- Test orthogonality with the polynomial on this cell and zero elsewhere.
+  have hm := (M.starProjection_brokenPolyLp_eq_iff (Lp.memLp w) hr).mp
+    (by rw [Lp.toLp_coeFn]; exact hr'.symm)
+  have hi := (M.sum_setIntegral_mul_brokenPoly_eq_iff
+    (u := fun j ↦ polynomialEvalₗ (Fin d) (r j)) (v := fun _ ↦ ⇑w)).mp hm i (r i)
+      (M.mem_brokenPoly.mp hr i)
+  have hle := (Measure.restrict_mono_set volume (M.closedInterior_subset_domain i)).trans_eq
+    M.restrict_domainOpens.symm
+  have hw := (Lp.memLp w).mono_measure hle
+  have hv' := (Lp.memLp v).mono_measure hle
+  have hinner : ⟪hw.toLp w, hv'.toLp v⟫ = ⟪hv'.toLp v, hv'.toLp v⟫ := by
+    have hq := hv'.coeFn_toLp.trans heq
+    rw [L2.inner_eq_integral_mul hq, L2.inner_eq_integral_mul hq]
+    exact (integral_congr_ae (hw.coeFn_toLp.mul .rfl)).trans
+      (hi.symm.trans (integral_congr_ae (hq.symm.mul .rfl)))
+  have h := real_inner_le_norm (hw.toLp w) (hv'.toLp v)
+  rw [hinner, real_inner_self_eq_norm_mul_norm] at h
+  suffices ‖hv'.toLp v‖ ≤ ‖hw.toLp w‖ by
+    simpa only [Lp.norm_toLp, toReal_eLpNorm] using this
+  rcases (norm_nonneg (hv'.toLp v)).eq_or_lt with hz | hz
+  · exact hz.ge.trans (norm_nonneg _)
+  exact le_of_mul_le_mul_right h hz
 
 end TauCeti.SimplicialMesh
