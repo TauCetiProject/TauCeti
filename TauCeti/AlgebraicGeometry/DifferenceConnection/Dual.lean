@@ -38,7 +38,10 @@ universe u
 variable {X : Scheme.{u}} [IsIntegral X] {σ : X ≅ X} (A : RationalDifferenceConnection σ)
 
 /-- The connection on the dual bundle with contragredient generic action. -/
--- Expose the dual bundle for dependent evaluation formulas.
+-- Expose the dual bundle for dependent evaluation formulas. Use dualFunctor.obj here
+-- and in dualFrobeniusIso so the endpoints of dualFunctor.map in the regular dualHom
+-- agree directly. Using dual A.bundle here exhausts the elaboration budget at homMk.
+-- The two bundle descriptions agree by FiniteLocallyFreeSheaf.dualFunctor_obj.
 @[expose]
 def dual : RationalDifferenceConnection σ :=
   ofGenericFiberIso (FiniteLocallyFreeSheaf.dualFunctor.obj (Opposite.op A.bundle))
@@ -148,11 +151,16 @@ def dualFunctor : (WithRationalHom σ)ᵒᵖ ⥤ WithRationalHom σ :=
     (fun E ↦ E.unop.dualComparison.symm)
   Functor.Faithful.div modelDualFunctor (genericFiberFunctor σ)
     (fun E ↦ (toWithRationalHom σ).obj E.unop.dual) (fun _ ↦ rfl)
+    -- After taking generic fibers, dualHom and copyObj both send f to
+    -- dualComparison.hom ≫ (f.unop.hom)ᘁ ≫ dualComparison.inv.
     (fun f ↦ dualHom f.unop) (by intros; rfl)
 
 variable (σ) in
 /-- Generic fiber commutes with the dual functor. -/
 def dualNatIso : dualFunctor σ ⋙ genericFiberFunctor σ ≅ genericDualFunctor σ :=
+  -- Faithful.div retains the given object and map functions. After applying genericFiberFunctor
+  -- these are definitionally those of copyObj, with maps dualComparison.hom ≫ fᘁ ≫
+  -- dualComparison.inv, so isoCopyObj gives the comparison without an equality transport.
   ((genericDualFunctor σ).isoCopyObj
     (fun E ↦ (genericFiberFunctor σ).obj ((toWithRationalHom σ).obj E.unop.dual))
     (fun E ↦ E.unop.dualComparison.symm)).symm

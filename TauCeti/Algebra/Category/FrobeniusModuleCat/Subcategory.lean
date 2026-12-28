@@ -288,9 +288,8 @@ open scoped TensorProduct in
   have h := congrArg (fun u ↦ u.hom.hom.f) (rightAdjointMate_comp_evaluation f)
   rw [comp_hom, comp_hom, frobeniusDual_evaluation_hom, frobeniusDual_evaluation_hom,
     TauCeti.FrobeniusModuleCat.comp_hom_f, TauCeti.FrobeniusModuleCat.comp_hom_f] at h
-  -- Whiskering in the full subcategory wraps the ambient map in homMk.
-  erw [ObjectProperty.homMk_hom, ObjectProperty.homMk_hom, whiskerRight_hom_f,
-    whiskerLeft_hom_f] at h
+  simp only [ObjectProperty.whiskerRight_def, ObjectProperty.whiskerLeft_def,
+    ObjectProperty.homMk_hom, whiskerRight_hom_f, whiskerLeft_hom_f] at h
   have he := congrArg (fun u ↦ u.hom (φ ⊗ₜ[S] v)) h
   -- The source of both composites is the carrier of the tensor product of Frobenius
   -- modules, definitionally the tensor product of their underlying modules.
