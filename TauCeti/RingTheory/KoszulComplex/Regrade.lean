@@ -10,7 +10,8 @@ public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.Algebra.Homology.Embedding.CochainComplex
 import TauCeti.Algebra.Homology.Embedding.Extend
 import TauCeti.Algebra.Homology.HomologicalComplex.Basic
-public import TauCeti.LinearAlgebra.LinearEquiv.Basic
+import TauCeti.Algebra.Homology.ModuleCat.HomologyOfDEqZero
+import TauCeti.LinearAlgebra.LinearMap.Ker
 public import TauCeti.RingTheory.KoszulComplex.Basic
 
 /-!
@@ -44,7 +45,7 @@ def cochain : CochainComplex (ModuleCat R) ℤ :=
 lemma cochain_def : cochain φ = (koszulComplex φ).extend embeddingDownNat := (rfl)
 
 /-- No positive cochain degree contributes a term. -/
-theorem isStrictlyLE_cochain : (cochain φ).IsStrictlyLE 0 := by
+instance isStrictlyLE_cochain : (cochain φ).IsStrictlyLE 0 := by
   rw [cochain_def]
   infer_instance
 
@@ -52,6 +53,16 @@ theorem isStrictlyLE_cochain : (cochain φ).IsStrictlyLE 0 := by
 def cochainXIso (q : ℕ) :
     (cochain φ).X (-(q : ℤ)) ≅ (koszulComplex φ).X q :=
   (koszulComplex φ).extendXIso embeddingDownNat rfl
+
+/-- The term comparison is the extension isomorphism transported along the cochain identity. -/
+lemma cochainXIso_def (q : ℕ) :
+    cochainXIso φ q =
+      eqToIso (congrArg (fun K ↦ K.X (-(q : ℤ))) (cochain_def φ)) ≪≫
+        (koszulComplex φ).extendXIso embeddingDownNat rfl := by
+  -- Unfold the cochain term so both endpoints of the transport are syntactically identical.
+  change _ = eqToIso (rfl : ((koszulComplex φ).extend embeddingDownNat).X (-(q : ℤ)) = _) ≪≫
+    (koszulComplex φ).extendXIso embeddingDownNat rfl
+  simp only [eqToIso_refl, Iso.refl_trans, cochainXIso]
 
 /-- The comparison at degree zero, with the index in normal form for the differential
 from degree `-1`. -/
@@ -107,7 +118,7 @@ theorem isStrictlyGE_cochain_of_span_eq_top {ι : Type*} [Finite ι] (g : ι →
   exact exteriorPower.subsingleton_of_span_eq_top_of_card_lt g hg q (by omega)
 
 /-- A rank-one Koszul complex has no terms below degree `-1`. -/
-theorem isStrictlyGE_cochain_toSpanSingleton (a : R) :
+instance isStrictlyGE_cochain_toSpanSingleton (a : R) :
     (cochain (LinearMap.toSpanSingleton R R a)).IsStrictlyGE (-1) := by
   simpa using isStrictlyGE_cochain_of_span_eq_top (LinearMap.toSpanSingleton R R a)
     (fun _ : Unit ↦ (1 : R)) (by simp)
@@ -140,14 +151,15 @@ def cochainHomologyNegOneEquivKer (a : R) :
     (cochain (LinearMap.toSpanSingleton R R a)).homology (-1) ≃ₗ[R]
       LinearMap.ker (LinearMap.toSpanSingleton R R a) := by
   let φ := LinearMap.toSpanSingleton R R a
-  letI := isStrictlyGE_cochain_toSpanSingleton a
   let K := cochain φ
   let e := (cochainXIso φ 1).toLinearEquiv.trans (exteriorPower.oneEquiv R R)
   let e' := (cochainXIso φ 0).toLinearEquiv.trans (exteriorPower.zeroEquiv R R)
-  refine ((K.homologyIsoKernel (-1) ≪≫ ModuleCat.kernelIsoKer _).toLinearEquiv).trans
-    (LinearMap.kerEquivOfComp e e' ?_)
-  ext x
-  exact cochain_d_neg_one_toSpanSingleton_apply a x
+  refine K.homologyEquivOfIncomingDEqZero (i := -2) (j := -1) (k := 0)
+    (by simp) (by simp) e ?_ ?_
+  · exact (CochainComplex.isZero_of_isStrictlyGE K (-1) (-2) (by decide)).eq_of_src _ _
+  · refine LinearMap.map_ker_eq_ker_of_comp_eq _ e.surjective e'.injective ?_
+    ext x
+    exact (cochain_d_neg_one_toSpanSingleton_apply a x).symm
 
 /-- Degree-zero cohomology is the quotient by the image of the functional. -/
 def cochainHomologyZeroEquiv :
@@ -180,17 +192,9 @@ lemma cochainHomologyNegOneEquivKer_apply (a : R)
       (((cochain (LinearMap.toSpanSingleton R R a)).homologyπ (-1)).hom x) : R) =
       exteriorPower.oneEquiv R R ((cochainXIso (LinearMap.toSpanSingleton R R a) 1).hom.hom
         (((cochain (LinearMap.toSpanSingleton R R a)).iCycles (-1)).hom x)) := by
-  let K := cochain (LinearMap.toSpanSingleton R R a)
-  let := isStrictlyGE_cochain_toSpanSingleton a
-  let d := K.d (-1) (-1 + 1)
-  have h : K.homologyπ (-1) ≫ (K.homologyIsoKernel (-1)).hom ≫
-      (ModuleCat.kernelIsoKer d).hom ≫ ModuleCat.ofHom d.hom.ker.subtype = K.iCycles (-1) := by
-    rw [ModuleCat.kernelIsoKer_hom_ker_subtype, ← Category.assoc,
-      CochainComplex.homologyπ_comp_homologyIsoKernel_hom, kernel.lift_ι]
-  simp only [cochainHomologyNegOneEquivKer, LinearEquiv.trans_apply,
-    LinearMap.coe_kerEquivOfComp_apply]
-  exact congrArg (fun y ↦ exteriorPower.oneEquiv R R
-    ((cochainXIso (LinearMap.toSpanSingleton R R a) 1).hom.hom y)) (congr(($h).hom x))
+  unfold cochainHomologyNegOneEquivKer
+  rw [HomologicalComplex.coe_homologyEquivOfIncomingDEqZero_homologyπ]
+  rfl
 
 /-- A degree-zero class maps to its coordinate modulo the image of the functional. -/
 @[simp]
