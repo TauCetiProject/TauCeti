@@ -374,24 +374,6 @@ private theorem add_le_mul_add_of_le {A K : ℝ≥0} {X U Gn Fn gn : ℝ≥0∞}
           exact le_add_self
     _ = _ := by rw [← mul_add]
 
-/-- The right side of the shifted estimate for the data `λ⁻¹ f`, `λ⁻¹ G` and the shift `λ⁻¹ κ` is
-`‖G‖_{Lᵖ} / λ + (κ λ)^{-1/2} ‖f‖_{Lᵖ}`: for `λ > 0`,
-
-`‖λ⁻¹ G‖_{Lᵖ} + (λ⁻¹ κ)^{-1/2} ‖λ⁻¹ f‖_{Lᵖ} = λ⁻¹ ‖G‖_{Lᵖ} + (κ λ)^{-1/2} ‖f‖_{Lᵖ}`.
-
-This is the arithmetic that turns the shifted estimates at ellipticity constants `1, Λ / λ` into
-their forms normalized by `λ`. -/
-theorem eLpNorm_inv_smul_add_mul_eLpNorm_inv_smul_eq {E F : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] {lam : ℝ} (hlam : 0 < lam)
-    (G : α → E) (f : α → F) :
-    eLpNorm (lam⁻¹ • G) p μ + ENNReal.ofReal (√(lam⁻¹ * κ))⁻¹ * eLpNorm (lam⁻¹ • f) p μ =
-      ENNReal.ofReal lam⁻¹ * eLpNorm G p μ + ENNReal.ofReal (√(κ * lam))⁻¹ * eLpNorm f p μ := by
-  rw [eLpNorm_const_smul, eLpNorm_const_smul, Real.eNorm_of_nonneg (inv_pos.2 hlam).le,
-    ← mul_assoc, ← ENNReal.ofReal_mul (inv_nonneg.2 (Real.sqrt_nonneg _))]
-  -- `(κ / λ)^{-1/2} λ⁻¹ = (κ λ)^{-1/2}`.
-  rw [← mul_inv, show κ * lam = lam⁻¹ * κ * lam ^ 2 by field_simp,
-    Real.sqrt_mul' _ (sq_nonneg lam), Real.sqrt_sq hlam.le]
-
 end Shift
 
 /-- **The zero-order bound** for the shifted equation on `ℝ^{n+1}`:
