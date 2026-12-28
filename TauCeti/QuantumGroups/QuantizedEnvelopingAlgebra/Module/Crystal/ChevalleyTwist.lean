@@ -128,8 +128,8 @@ theorem lusztigE_chevalleyTwist (x : M) :
   apply (QuantizedEnvelopingAlgebra.chevalleyTwist D q (ChevalleyTwist D q M)).injective
   rw [← lusztigF_chevalleyTwist hM.chevalleyTwist hgen, ← chevalleyTwistTwistEquiv_apply,
     ← chevalleyTwistTwistEquiv_apply]
-  simpa only [LinearEquiv.coe_coe] using (map_lusztigF hM hgen hM.chevalleyTwist.chevalleyTwist
-    (chevalleyTwistTwistEquiv M).toLinearMap x).symm
+  simpa only [LinearEquiv.coe_toLinearMap] using (map_lusztigF hM hgen
+    hM.chevalleyTwist.chevalleyTwist (chevalleyTwistTwistEquiv M).toLinearMap x).symm
 
 end Operators
 
@@ -222,8 +222,8 @@ noncomputable def IsIntegrable.chevalleyTwistStrictIso
       refine Option.ext fun c => ?_
       obtain ⟨c, rfl⟩ := ((ω).toEquiv.subtypeEquiv hB).surjective c
       rw [h'.crystal_e_eq_some_iff, KashiwaraCrystal.dual_e, Option.map_eq_some_iff]
-      simp only [EmbeddingLike.apply_eq_iff_eq, exists_eq_right, Equiv.subtypeEquiv_apply,
-        LinearEquiv.coe_toEquiv]
+      simp only [EmbeddingLike.apply_eq_iff_eq, exists_eq_right]
+      simp only [Equiv.subtypeEquiv_apply, LinearEquiv.coe_toEquiv]
       have key := hmem (lusztigF D q M i (hM.isIntegrableAlong {i})
         (hq.pow (D.symmetrizer_pos i)) b - c)
       rw [map_sub, ← lusztigE_chevalleyTwist] at key
