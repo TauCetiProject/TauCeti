@@ -10,19 +10,22 @@ public import Mathlib.Topology.Separation.Hausdorff
 public import TauCeti.Geometry.Euclidean.IntegralGeometry.IntrinsicVolume
 import Mathlib.Algebra.MonoidAlgebra.Lift
 import Mathlib.MeasureTheory.Integral.Bochner.Set
+import TauCeti.Algebra.Ring.Idempotent.Basic
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.MoebiusAlgebra
+import TauCeti.Order.CompleteLattice.Finset
+import TauCeti.Topology.Separation.Hausdorff
 
 /-!
 # The convex ring and the additive extension of valuations
 
 A *polyconvex set* is a finite union of convex bodies (compact convex sets), and the polyconvex
 sets of a real topological vector space form the *convex ring*: it is closed under finite unions
-and, in a Hausdorff space, under finite intersections. A functional `φ` on convex bodies extends
-to an additive functional on the convex ring if and only if it satisfies the
-*inclusion–exclusion principle*: for every finite family `C₁, …, Cₘ` of convex bodies whose union
-is convex,
+and, in a Hausdorff space, under finite intersections. A functional `φ` on the convex bodies of a
+Hausdorff space satisfies the *inclusion–exclusion principle*: for every finite family
+`C₁, …, Cₘ` of convex bodies whose union is convex,
 `φ (C₁ ∪ ⋯ ∪ Cₘ) = ∑_{∅ ≠ v ⊆ {1, …, m}} (-1)^(#v + 1) φ (⋂_{i ∈ v} Cᵢ)`
-(the empty family giving `φ ∅ = 0`). The extension is then unique, and its value on a
+(the empty family giving `φ ∅ = 0`), if and only if `φ ∅ = 0` and `φ` agrees on convex bodies
+with some additive functional on the convex ring. The extension is then unique, and its value on a
 polyconvex set is the inclusion–exclusion sum over *any* representation of it as a finite union
 of convex bodies. This is the combinatorial half of Groemer's extension theorem, whose analytic
 half says that a valuation continuous for the Hausdorff metric satisfies the inclusion–exclusion
@@ -53,14 +56,16 @@ a union and of an intersection of two families become ring identities among comm
   inclusion–exclusion principle, two finite families of convex bodies with the same union have the
   same inclusion–exclusion sum.
 * `TauCeti.HasInclusionExclusion.convexRingExtension_biUnion`,
+  `TauCeti.HasInclusionExclusion.convexRingExtension_iUnion`,
   `TauCeti.HasInclusionExclusion.convexRingExtension_eq`: the extension is the inclusion–exclusion
   sum over every representation, and agrees with `φ` on convex bodies.
 * `TauCeti.HasInclusionExclusion.convexRingExtension_union_add_inter`: the extension is additive
   on the convex ring.
 * `TauCeti.HasInclusionExclusion.eq_convexRingExtension`: it is the only additive functional on the
   convex ring that agrees with `φ` on convex bodies.
-* `TauCeti.hasInclusionExclusion_iff`: `φ` satisfies the inclusion–exclusion principle if and only
-  if `φ ∅ = 0` and `φ` has an additive extension to the convex ring.
+* `TauCeti.hasInclusionExclusion_iff_exists_additive_extension`: in a Hausdorff space, `φ`
+  satisfies the inclusion–exclusion principle if and only if `φ ∅ = 0` and `φ` has an additive
+  extension to the convex ring.
 * `TauCeti.hasInclusionExclusion_measureReal`, `TauCeti.convexRingExtension_measureReal`: a measure
   finite on compact sets satisfies the principle, and its extension to the convex ring is the
   measure itself.
@@ -90,8 +95,9 @@ section InclusionExclusion
 variable {α ι κ : Type*}
 
 /-- The **inclusion–exclusion sum** of a set functional `φ` over the finite family `(C i)_{i ∈ s}`:
-`∑_{∅ ≠ t ⊆ s} (-1)^(#t + 1) φ (⋂_{i ∈ t} C i)`. For an additive `φ`, such as a measure, it is
-the value of `φ` on the union `⋃_{i ∈ s} C i`. -/
+`∑_{∅ ≠ t ⊆ s} (-1)^(#t + 1) φ (⋂_{i ∈ t} C i)`. For `μ.real`, with `μ` a measure and the `C i`
+measurable sets of finite measure, it is `μ.real (⋃_{i ∈ s} C i)`
+(`MeasureTheory.measureReal_biUnion_eq_sum_powerset`). -/
 def inclusionExclusion (φ : Set α → ℝ) (s : Finset ι) (C : ι → Set α) : ℝ :=
   ∑ t ∈ s.powerset with t.Nonempty, (-1) ^ (#t + 1) * φ (⋂ i ∈ t, C i)
 
@@ -106,31 +112,33 @@ open MeetMonoid
 
 /-- The basis element `[A]` of the integral Möbius algebra of `(Set α, ∩)`. -/
 private def mob (A : Set α) : MoebiusAlgebra ℤ (Set α) :=
-  MonoidAlgebra.of ℤ _ (toMeet A)
+  MonoidAlgebra.single (toMeet A) 1
 
+/-- `[A ∩ B] = [A] * [B]`, since on sets the meet `A ⊓ B` is the intersection `A ∩ B`
+(`Set.inf_eq_inter` is a syntactic equality). -/
 private theorem mob_inter (A B : Set α) : mob (A ∩ B) = mob A * mob B := by
-  rw [mob, mob, mob, ← map_mul, ← toMeet_inf]
+  unfold mob
+  exact MoebiusAlgebra.single_toMeet_inf A B
 
 private theorem mob_univ : mob (Set.univ : Set α) = 1 := by
-  rw [mob, ← map_one (MonoidAlgebra.of ℤ (MeetMonoid (Set α)))]
-  rfl
+  unfold mob
+  rw [← Set.top_eq_univ, MoebiusAlgebra.single_toMeet_top]
 
 private theorem isIdempotentElem_mob (A : Set α) : IsIdempotentElem (mob A) := by
-  rw [IsIdempotentElem, ← mob_inter, Set.inter_self]
+  unfold mob
+  exact MoebiusAlgebra.isIdempotentElem_single_toMeet A
 
 private theorem mob_biInter (t : Finset ι) (C : ι → Set α) :
     mob (⋂ i ∈ t, C i) = ∏ i ∈ t, mob (C i) := by
-  classical
-  induction t using Finset.induction_on with
-  | empty => simp [mob_univ]
-  | insert a t ha ih => rw [Finset.set_biInter_insert, mob_inter, ih, Finset.prod_insert ha]
+  unfold mob
+  rw [← Finset.inf_set_eq_iInter, MoebiusAlgebra.single_toMeet_finset_inf]
 
 /-- The additive map `[A] ↦ φ A` on the Möbius algebra. -/
 private def evalMob (φ : Set α → ℝ) : MoebiusAlgebra ℤ (Set α) →+ ℝ :=
   MonoidAlgebra.liftNC (Int.castAddHom ℝ) fun A ↦ φ (ofMeet A)
 
 private theorem evalMob_mob (φ : Set α → ℝ) (A : Set α) : evalMob φ (mob A) = φ A := by
-  simp [evalMob, mob, MonoidAlgebra.of_apply]
+  simp [evalMob, mob]
 
 private theorem evalMob_neg_one_pow_mul (φ : Set α → ℝ) (n : ℕ) (y : MoebiusAlgebra ℤ (Set α)) :
     evalMob φ ((-1) ^ n * y) = (-1) ^ n * evalMob φ y := by
@@ -163,17 +171,6 @@ private theorem evalMob_ieMob (φ : Set α → ℝ) (s : Finset ι) (C : ι → 
     evalMob φ (ieMob s C) = inclusionExclusion φ s C := by
   simp_rw [ieMob_eq_sum, map_sum, evalMob_neg_one_pow_mul, evalMob_mob, inclusionExclusion]
 
-/-- If `e` is idempotent, `∏_{i ∈ s} (1 - e y i) = 1 - e (1 - ∏_{i ∈ s} (1 - y i))`. -/
-private theorem prod_one_sub_mul {R : Type*} [CommRing R] {e : R} (he : IsIdempotentElem e)
-    (s : Finset ι) (y : ι → R) :
-    ∏ i ∈ s, (1 - e * y i) = 1 - e * (1 - ∏ i ∈ s, (1 - y i)) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih =>
-    rw [Finset.prod_insert ha, Finset.prod_insert ha, ih]
-    linear_combination (y a * (1 - ∏ i ∈ s, (1 - y i))) * he.eq
-
 private theorem isIdempotentElem_ieMob (s : Finset ι) (C : ι → Set α) :
     IsIdempotentElem (ieMob s C) := by
   refine IsIdempotentElem.one_sub ?_
@@ -184,7 +181,7 @@ private theorem isIdempotentElem_ieMob (s : Finset ι) (C : ι → Set α) :
 
 private theorem ieMob_inter_right (s : Finset ι) (C : ι → Set α) (A : Set α) :
     ieMob s (fun i ↦ C i ∩ A) = mob A * ieMob s C := by
-  simp_rw [ieMob, mob_inter, mul_comm (mob (C _)), prod_one_sub_mul (isIdempotentElem_mob A)]
+  simp_rw [ieMob, mob_inter, mul_comm (mob (C _)), (isIdempotentElem_mob A).prod_one_sub_mul]
   ring
 
 /-- Inserting an index multiplies `∏_{i ∈ s} (1 - [C i])` by `1 - [C a]`, also when `a ∈ s`,
@@ -219,9 +216,9 @@ private theorem ieMob_disjSum (s : Finset ι) (u : Finset κ) (C : ι → Set α
 private theorem ieMob_product (s : Finset ι) (u : Finset κ) (C : ι → Set α) (D : κ → Set α) :
     ieMob (s ×ˢ u) (fun p ↦ C p.1 ∩ D p.2) = ieMob s C * ieMob u D := by
   have h (i : ι) : ∏ j ∈ u, (1 - mob (C i ∩ D j)) = 1 - ieMob u D * mob (C i) := by
-    simp_rw [mob_inter, prod_one_sub_mul (isIdempotentElem_mob (C i)), ieMob, mul_comm]
+    simp_rw [mob_inter, (isIdempotentElem_mob (C i)).prod_one_sub_mul, ieMob, mul_comm]
   rw [ieMob, Finset.prod_product, Finset.prod_congr rfl fun i _ ↦ h i,
-    prod_one_sub_mul (isIdempotentElem_ieMob u D)]
+    (isIdempotentElem_ieMob u D).prod_one_sub_mul]
   unfold ieMob
   ring
 
@@ -293,6 +290,12 @@ theorem isPolyconvex_biUnion {s : Finset ι} {C : ι → Set E}
   obtain ⟨i, hi, rfl⟩ := Finset.mem_image.1 hK
   exact hC i hi
 
+/-- The union of a family of compact convex sets indexed by a finite type is polyconvex. -/
+theorem isPolyconvex_iUnion [Finite ι] {C : ι → Set E}
+    (hC : ∀ i, IsCompact (C i) ∧ Convex ℝ (C i)) : IsPolyconvex (⋃ i, C i) := by
+  have := Fintype.ofFinite ι
+  simpa using isPolyconvex_biUnion (s := Finset.univ) fun i _ ↦ hC i
+
 /-- A set is polyconvex if and only if it is the union of finitely many compact convex sets
 `C 0, …, C (m - 1)`. -/
 theorem isPolyconvex_iff_exists_fin {K : Set E} :
@@ -305,7 +308,7 @@ theorem isPolyconvex_iff_exists_fin {K : Set E} :
     ext x
     simp
   · rintro ⟨m, C, hC, rfl⟩
-    simpa using isPolyconvex_biUnion (s := Finset.univ) fun i _ ↦ hC i
+    exact isPolyconvex_iUnion hC
 
 /-- A compact convex set is polyconvex. -/
 theorem _root_.IsCompact.isPolyconvex {K : Set E} (hK : IsCompact K) (hKc : Convex ℝ K) :
@@ -335,40 +338,15 @@ theorem IsPolyconvex.isCompact {K : Set E} (hK : IsPolyconvex K) : IsCompact K :
   obtain ⟨S, hS, rfl⟩ := hK
   exact S.finite_toSet.isCompact_sUnion fun C hC ↦ (hS C hC).1
 
-/-- The intersection of two finite unions is the union of the pairwise intersections, indexed by
-`s ×ˢ u`. -/
-private theorem biUnion_product_inter {α : Type*} (s : Finset ι) (u : Finset κ)
-    (C : ι → Set α) (D : κ → Set α) :
-    ⋃ p ∈ s ×ˢ u, C p.1 ∩ D p.2 = (⋃ i ∈ s, C i) ∩ ⋃ j ∈ u, D j := by
-  simpa [Finset.coe_product] using
-    (biSup_inf_biSup (f := C) (g := D) (s := (s : Set ι)) (t := (u : Set κ))).symm
-
-private theorem biUnion_disjSum {α : Type*} (s : Finset ι) (u : Finset κ) (C : ι → Set α)
-    (D : κ → Set α) :
-    ⋃ x ∈ s.disjSum u, Sum.elim C D x = (⋃ i ∈ s, C i) ∪ ⋃ j ∈ u, D j := by
-  ext x
-  simp only [Set.mem_iUnion, Set.mem_union, exists_prop, Sum.exists, Finset.inl_mem_disjSum,
-    Finset.inr_mem_disjSum, Sum.elim_inl, Sum.elim_inr]
-
 /-- In a Hausdorff space the convex ring is closed under intersections. -/
 theorem IsPolyconvex.inter [T2Space E] {K M : Set E} (hK : IsPolyconvex K)
     (hM : IsPolyconvex M) : IsPolyconvex (K ∩ M) := by
   obtain ⟨S, hS, rfl⟩ := hK
   obtain ⟨T, hT, rfl⟩ := hM
-  rw [sUnion_coe, sUnion_coe, ← biUnion_product_inter S T id id]
+  rw [sUnion_coe, sUnion_coe, ← Finset.set_biUnion_product_inter S T id id]
   refine isPolyconvex_biUnion fun p hp ↦ ?_
   obtain ⟨hp₁, hp₂⟩ := Finset.mem_product.1 hp
   exact ⟨(hS _ hp₁).1.inter (hT _ hp₂).1, (hS _ hp₁).2.inter (hT _ hp₂).2⟩
-
-/-- The intersection of a nonempty finite family of compact convex sets is compact and
-convex. -/
-private theorem isCompact_convex_biInter [T2Space E] {t : Finset ι} (ht : t.Nonempty)
-    {C : ι → Set E} (hC : ∀ i ∈ t, IsCompact (C i) ∧ Convex ℝ (C i)) :
-    IsCompact (⋂ i ∈ t, C i) ∧ Convex ℝ (⋂ i ∈ t, C i) := by
-  obtain ⟨i₀, hi₀⟩ := ht
-  refine ⟨(hC i₀ hi₀).1.of_isClosed_subset
-    (isClosed_biInter fun i hi ↦ (hC i hi).1.isClosed) (Set.biInter_subset_of_mem hi₀),
-    convex_iInter₂ fun i hi ↦ (hC i hi).2⟩
 
 /-- Two functionals that agree on compact convex sets have the same inclusion–exclusion sums over
 finite families of compact convex sets. -/
@@ -378,7 +356,11 @@ private theorem inclusionExclusion_congr_of_eq_on_convex [T2Space E] {φ ψ : Se
     inclusionExclusion ψ s C = inclusionExclusion φ s C := by
   refine Finset.sum_congr rfl fun t ht ↦ ?_
   obtain ⟨hts, htne⟩ := Finset.mem_filter.1 ht
-  have hCt := isCompact_convex_biInter htne fun i hi ↦ hC i (Finset.mem_powerset.1 hts hi)
+  have hCt : IsCompact (⋂ i ∈ t, C i) ∧ Convex ℝ (⋂ i ∈ t, C i) := by
+    have hCt' (i : ι) (hi : i ∈ t) := hC i (Finset.mem_powerset.1 hts hi)
+    rw [← Finset.set_biInter_coe]
+    exact ⟨isCompact_biInter (Finset.coe_nonempty.2 htne) fun i hi ↦ (hCt' i hi).1,
+      convex_iInter₂ fun i hi ↦ (hCt' i hi).2⟩
   rw [hψφ _ hCt.1 hCt.2]
 
 namespace HasInclusionExclusion
@@ -428,7 +410,11 @@ private theorem evalMob_ieMob_mul (hφ : HasInclusionExclusion φ) {s : Finset �
   rw [ieMob_eq_sum, Finset.sum_mul, map_sum, inclusionExclusion]
   refine Finset.sum_congr rfl fun t ht ↦ ?_
   obtain ⟨hts, htne⟩ := Finset.mem_filter.1 ht
-  have hCt := isCompact_convex_biInter htne fun i hi ↦ hC i (Finset.mem_powerset.1 hts hi)
+  have hCt : IsCompact (⋂ i ∈ t, C i) ∧ Convex ℝ (⋂ i ∈ t, C i) := by
+    have hCt' (i : ι) (hi : i ∈ t) := hC i (Finset.mem_powerset.1 hts hi)
+    rw [← Finset.set_biInter_coe]
+    exact ⟨isCompact_biInter (Finset.coe_nonempty.2 htne) fun i hi ↦ (hCt' i hi).1,
+      convex_iInter₂ fun i hi ↦ (hCt' i hi).2⟩
   have hU : ⋃ j ∈ u, D j ∩ ⋂ i ∈ t, C i = ⋂ i ∈ t, C i := by
     rw [← Set.iUnion₂_inter, Set.inter_eq_right]
     obtain ⟨i₀, hi₀⟩ := htne
@@ -482,6 +468,13 @@ theorem convexRingExtension_biUnion (hφ : HasInclusionExclusion φ) {s : Finset
   obtain ⟨hS, hSK⟩ := hK.choose_spec
   exact hφ.inclusionExclusion_eq_of_biUnion_eq hS hC ((sUnion_coe _).symm.trans hSK)
 
+/-- The extension of a functional satisfying the inclusion–exclusion principle is the
+inclusion–exclusion sum over a family of compact convex sets indexed by a finite type. -/
+theorem convexRingExtension_iUnion [Fintype ι] (hφ : HasInclusionExclusion φ) {C : ι → Set E}
+    (hC : ∀ i, IsCompact (C i) ∧ Convex ℝ (C i)) :
+    convexRingExtension φ (⋃ i, C i) = inclusionExclusion φ Finset.univ C := by
+  simpa using hφ.convexRingExtension_biUnion (s := Finset.univ) fun i _ ↦ hC i
+
 /-- The extension of a functional satisfying the inclusion–exclusion principle agrees with it on
 compact convex sets. -/
 theorem convexRingExtension_eq (hφ : HasInclusionExclusion φ) {K : Set E} (hK : IsCompact K)
@@ -510,8 +503,9 @@ theorem convexRingExtension_union_add_inter (hφ : HasInclusionExclusion φ) {K 
     exact ⟨(hS _ hp₁).1.inter (hT _ hp₂).1, (hS _ hp₁).2.inter (hT _ hp₂).2⟩
   have hU := hφ.convexRingExtension_biUnion hST
   have hI := hφ.convexRingExtension_biUnion hSxT
-  rw [biUnion_disjSum] at hU
-  rw [biUnion_product_inter] at hI
+  rw [Finset.set_biUnion_disjSum] at hU
+  simp only [Sum.elim_inl, Sum.elim_inr] at hU
+  rw [Finset.set_biUnion_product_inter] at hI
   rw [hU, hI, hφ.convexRingExtension_biUnion (C := id) hS,
     hφ.convexRingExtension_biUnion (C := id) hT,
     ← evalMob_ieMob, ieMob_disjSum, ← evalMob_ieMob, ieMob_product, ← evalMob_ieMob,
@@ -562,7 +556,7 @@ end HasInclusionExclusion
 /-- **The inclusion–exclusion principle characterizes extendability.** A set functional `φ`
 satisfies the inclusion–exclusion principle on convex bodies if and only if `φ ∅ = 0` and `φ`
 agrees on compact convex sets with some functional additive on the convex ring. -/
-theorem hasInclusionExclusion_iff [T2Space E] {φ : Set E → ℝ} :
+theorem hasInclusionExclusion_iff_exists_additive_extension [T2Space E] {φ : Set E → ℝ} :
     HasInclusionExclusion φ ↔ φ ∅ = 0 ∧ ∃ ψ : Set E → ℝ,
       (∀ K M, IsPolyconvex K → IsPolyconvex M → ψ (K ∪ M) + ψ (K ∩ M) = ψ K + ψ M) ∧
         ∀ K, IsCompact K → Convex ℝ K → ψ K = φ K := by
