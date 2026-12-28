@@ -15,6 +15,7 @@ import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.Basic
 import TauCeti.LinearAlgebra.Complex.Determinant
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Measure.PowerBound
 -- Continuity of preimage measures is used only in the proof of
 -- `MeasureTheory.Measure.tendsto_addHaar_ball_symmDiff_ball`.
@@ -563,13 +564,9 @@ theorem volume_setOf_forall_abs_mulVec_le (A : Matrix ι ι ℝ) (hA : A.det ≠
 /-- A real matrix whose determinant has absolute value one preserves Lebesgue measure. -/
 theorem measurePreserving_mulVec_of_abs_det_eq_one {A : Matrix ι ι ℝ} (hA : |A.det| = 1) :
     MeasurePreserving (A *ᵥ ·) volume volume := by
-  have hdet : LinearMap.det A.mulVecLin ≠ 0 := by
-    rw [Matrix.det_mulVecLin]
-    exact abs_ne_zero.mp (hA ▸ one_ne_zero)
-  refine ⟨?_, ?_⟩
-  · simpa only [Matrix.coe_mulVecLin] using A.mulVecLin.continuous_of_finiteDimensional.measurable
-  simpa only [Matrix.det_mulVecLin, abs_inv, hA, inv_one, ENNReal.ofReal_one, one_smul,
-    Matrix.coe_mulVecLin] using Measure.map_linearMap_addHaar_eq_smul_addHaar volume hdet
+  simpa [Matrix.coe_mulVecLin] using
+    (ContinuousAffineMap.measurePreserving_iff_abs_det_eq_one volume
+      (LinearMap.toContinuousLinearMap A.mulVecLin).toContinuousAffineMap).2 (by simpa using hA)
 
 /-- A special linear matrix preserves Lebesgue measure on real coordinate space. -/
 theorem SpecialLinearGroup.measurePreserving_mulVec (g : SpecialLinearGroup ι ℝ) :

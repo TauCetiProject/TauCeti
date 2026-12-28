@@ -110,7 +110,7 @@ theorem lintegral_hyperbolicMeasure (n : ℕ) (f : (Fin (n + 1) → ℝ) → ℝ
     (isClosedEmbedding_hyperboloidChart n).measurableEmbedding.lintegral_map,
     lintegral_withDensity_eq_lintegral_mul_non_measurable _ (by fun_prop)
       (.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
-  rfl
+  simp only [Pi.mul_apply]
 
 /-- The measure `hyperbolicMeasure n` is carried by `ℍⁿ`. -/
 theorem ae_hyperbolicMeasure_mem_hyperboloid (n : ℕ) :
@@ -193,7 +193,9 @@ private theorem measurable_shellExtension {f : (Fin (n + 1) → ℝ) → ℝ≥0
   have h : Measurable fun x : Fin (n + 1) → ℝ ↦
       ENNReal.ofReal (√(lorentz x x) ^ n)⁻¹ * f ((√(lorentz x x))⁻¹ • x) :=
     (by fun_prop : Measurable _).mul (hf.comp (hr.inv.smul measurable_id))
-  exact h.indicator (hr measurableSet_Ioc)
+  convert h.indicator (hr (t := Ioc 1 2) measurableSet_Ioc) using 1
+  funext x
+  simp only [shellExtension_def, Set.indicator, mem_preimage]
 
 private theorem setLIntegral_cone_shellExtension {f : (Fin (n + 1) → ℝ) → ℝ≥0∞}
     (hf : Measurable f) :
@@ -222,8 +224,7 @@ private theorem setLIntegral_cone_shellExtension {f : (Fin (n + 1) → ℝ) → 
 private theorem mem_cone_iff_smul_mem_hyperboloid {x : Fin (n + 1) → ℝ} :
     x ∈ cone n ↔ (√(lorentz x x))⁻¹ • x ∈ hyperboloid n := by
   rw [lorentz_self_eq_minkowskiNormSq, mem_hyperboloid_iff_coordEquiv_mem, map_smul,
-    ← hyperboloidNormalize_def, hyperboloidNormalize_mem_iff]
-  rfl
+    ← hyperboloidNormalize_def, hyperboloidNormalize_mem_iff, cone, mem_preimage]
 
 private theorem preimage_cone (g : lorentzGroup n) :
     (fun x ↦ (g : Matrix.SpecialLinearGroup (Fin (n + 1)) ℝ).val *ᵥ x) ⁻¹' cone n = cone n := by

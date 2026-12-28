@@ -248,15 +248,10 @@ theorem hyperboloidChart_mem_hyperboloid (y : Fin n → ℝ) :
 @[simp]
 theorem hyperboloidChart_tail {x : Fin (n + 1) → ℝ} (hx : x ∈ hyperboloid n) :
     hyperboloidChart n (Fin.tail x) = x := by
-  let p : TauCeti.hyperboloid (EuclideanSpace ℝ (Fin n)) :=
-    ⟨coordEquiv n x, mem_hyperboloid_iff_coordEquiv_mem.mp hx⟩
-  rw [hyperboloidChart_eq_parametrization]
-  have hp : Hyperboloid.parametrization.symm p = WithLp.toLp 2 (Fin.tail x) := by
-    rw [Hyperboloid.parametrization_symm_apply, show p.val = coordEquiv n x from rfl,
-      coordEquiv_apply]
-    rfl
-  rw [← hp, Homeomorph.apply_symm_apply]
-  exact (coordEquiv n).symm_apply_apply x
+  rw [hyperboloidChart_eq_parametrization, LinearEquiv.symm_apply_eq]
+  simpa only [Hyperboloid.parametrization_symm_apply, coordEquiv_apply, Fin.tail_def] using
+    congrArg Subtype.val (Hyperboloid.parametrization.apply_symm_apply
+      ⟨coordEquiv n x, mem_hyperboloid_iff_coordEquiv_mem.mp hx⟩)
 
 /-- The range of the chart is `ℍⁿ`. -/
 @[simp]
