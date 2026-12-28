@@ -60,12 +60,19 @@ modulo `p`. These are the two conditions above.
 
 ## Main results
 
+* `MonoidHom.exists_isArithFrobAtIntegralPrime_of_mem_auxiliaryPrimes`: an auxiliary prime has a
+  Frobenius whose image in `PGL_n(k)` is that of a conjugate of `c`.
 * `MonoidHom.mem_auxiliaryPrimes_iff_of_isArithFrobAtIntegralPrime`: at an unramified place, the
   Frobenius condition can be tested on a single Frobenius.
+* `MonoidHom.auxiliaryPrimes_conj`, `MonoidHom.auxiliaryPrimes_eq_of_ker_eq`: the auxiliary primes
+  depend only on the conjugacy class of `c` and on the kernels of `ρ` and of its projectivisation.
 * `MonoidHom.dvd_absNorm_add_one_of_mem_auxiliaryPrimes`: the norm `q` of an auxiliary prime
   satisfies `p ∣ q + 1`.
 * `MonoidHom.exists_pos_hasDirichletDensity_auxiliaryPrimes_of_mem_commutator`: the auxiliary
   primes have positive Dirichlet density under the commutator conditions on the projective image.
+  This is the Chebotarev step of Khare and Wintenberger's Lemma 8.2; deriving the commutator
+  conditions from oddness and non-solvable image, through Dickson's classification, is not done
+  here.
 
 ## References
 
@@ -114,6 +121,41 @@ theorem mem_auxiliaryPrimes_iff : v ∈ ρ.auxiliaryPrimes p c ↔
     Ideal.absNorm v.asIdeal % 8 = 1 ∧ Ideal.absNorm v.asIdeal % p = p - 1 :=
   Iff.rfl
 
+/-- An ideal above `v` of the integral closure `O` of `𝓞 ℚ` in `ℚ^alg` lies in a maximal ideal of
+`O` above `v`. -/
+private theorem exists_isMaximal_le_of_under_eq
+    {Q : Ideal (integralClosure (𝓞 ℚ) (AlgebraicClosure ℚ))} (hQv : Q.under (𝓞 ℚ) = v.asIdeal) :
+    ∃ M : Ideal (integralClosure (𝓞 ℚ) (AlgebraicClosure ℚ)), M.IsMaximal ∧ Q ≤ M ∧
+      M.under (𝓞 ℚ) = v.asIdeal := by
+  obtain ⟨M, hM, hQM⟩ := Ideal.exists_le_maximal Q fun h ↦
+    v.isPrime.ne_top (by rw [← hQv, h, Ideal.under, Ideal.comap_top])
+  exact ⟨M, hM, hQM,
+    (v.isMaximal.eq_of_le (Ideal.comap_ne_top _ hM.ne_top) (hQv ▸ Ideal.comap_mono hQM)).symm⟩
+
+/-- `ρ` is unramified at an auxiliary prime: the inertia group at every ideal above it of the
+integral closure of `𝓞 ℚ` in `ℚ^alg` lies in the kernel. -/
+theorem inertiaGroup_le_ker_of_mem_auxiliaryPrimes (hv : v ∈ ρ.auxiliaryPrimes p c)
+    {Q : Ideal (integralClosure (𝓞 ℚ) (AlgebraicClosure ℚ))} (hQv : Q.under (𝓞 ℚ) = v.asIdeal) :
+    inertiaGroup ℚ Q ≤ ρ.ker := by
+  -- the inertia group grows with the ideal
+  obtain ⟨M, hM, hQM, hMv⟩ := exists_isMaximal_le_of_under_eq hQv
+  exact fun g hg ↦ hv.1 M hM hMv fun x ↦ hQM (hg x)
+
+/-- The norm `q` of an auxiliary prime satisfies `q ≡ 1 (mod ℓ)` for every prime `ℓ ≤ p - 1`. -/
+theorem absNorm_mod_eq_one_of_mem_auxiliaryPrimes (hv : v ∈ ρ.auxiliaryPrimes p c) {ℓ : ℕ}
+    (hℓ : ℓ.Prime) (hℓp : ℓ ≤ p - 1) : Ideal.absNorm v.asIdeal % ℓ = 1 :=
+  hv.2.2.1 ℓ hℓ hℓp
+
+/-- The norm `q` of an auxiliary prime satisfies `q ≡ 1 (mod 8)`. -/
+theorem absNorm_mod_eight_eq_one_of_mem_auxiliaryPrimes (hv : v ∈ ρ.auxiliaryPrimes p c) :
+    Ideal.absNorm v.asIdeal % 8 = 1 :=
+  hv.2.2.2.1
+
+/-- The norm `q` of an auxiliary prime satisfies `q ≡ -1 (mod p)`, as `q % p = p - 1`. -/
+theorem absNorm_mod_eq_sub_one_of_mem_auxiliaryPrimes (hv : v ∈ ρ.auxiliaryPrimes p c) :
+    Ideal.absNorm v.asIdeal % p = p - 1 :=
+  hv.2.2.2.2
+
 /-- **One Frobenius suffices.** Let `σ` be an arithmetic Frobenius at an ideal `Q` above `v` of the
 integral closure of `𝓞 ℚ` in `ℚ^alg`. Then `v` is an auxiliary prime exactly when `ρ` is
 unramified at `v`, the image of `σ` in `PGL_n(k)` is that of a conjugate of `c`, and the norm of
@@ -128,10 +170,7 @@ theorem mem_auxiliaryPrimes_iff_of_isArithFrobAtIntegralPrime
     (∀ ℓ : ℕ, ℓ.Prime → ℓ ≤ p - 1 → Ideal.absNorm v.asIdeal % ℓ = 1) ∧
     Ideal.absNorm v.asIdeal % 8 = 1 ∧ Ideal.absNorm v.asIdeal % p = p - 1 := by
   -- `σ` is also a Frobenius at a maximal ideal `M ⊇ Q`, which still lies over `v`.
-  obtain ⟨M, hM, hQM⟩ := Ideal.exists_le_maximal Q fun h ↦
-    v.isPrime.ne_top (by rw [← hQv, h, Ideal.under, Ideal.comap_top])
-  have hMv : M.under (𝓞 ℚ) = v.asIdeal :=
-    (v.isMaximal.eq_of_le (Ideal.comap_ne_top _ hM.ne_top) (hQv ▸ Ideal.comap_mono hQM)).symm
+  obtain ⟨M, hM, hQM, hMv⟩ := exists_isMaximal_le_of_under_eq hQv
   have hσM : IsArithFrobAtIntegralPrime σ M := hσ.of_le hQM (hMv.trans hQv.symm)
   refine ⟨fun ⟨hur, hfr, hcong⟩ ↦ ⟨hur, hfr M hM hMv σ hσM, hcong⟩,
     fun ⟨hur, ⟨τ, hτ⟩, hcong⟩ ↦ ⟨hur, fun Q' hQ' hQ'v σ' hσ' ↦ ?_, hcong⟩⟩
@@ -145,10 +184,31 @@ theorem mem_auxiliaryPrimes_iff_of_isArithFrobAtIntegralPrime
   simp only [map_mul, map_inv] at hτ ⊢
   rw [hτ]
 
+/-- At an auxiliary prime, every arithmetic Frobenius `σ` at an ideal above it of the integral
+closure of `𝓞 ℚ` in `ℚ^alg` has the image in `PGL_n(k)` of a conjugate of `c`. -/
+theorem exists_conj_of_mem_auxiliaryPrimes (hv : v ∈ ρ.auxiliaryPrimes p c)
+    {Q : Ideal (integralClosure (𝓞 ℚ) (AlgebraicClosure ℚ))} (hQv : Q.under (𝓞 ℚ) = v.asIdeal)
+    {σ : Field.absoluteGaloisGroup ℚ} (hσ : IsArithFrobAtIntegralPrime σ Q) :
+    ∃ τ, ProjGenLinGroup.mk (ρ σ) = ProjGenLinGroup.mk (ρ (τ * c * τ⁻¹)) :=
+  ((mem_auxiliaryPrimes_iff_of_isArithFrobAtIntegralPrime hQv hσ).1 hv).2.1
+
+/-- **A Frobenius witness.** An auxiliary prime has a maximal ideal `Q` above it of the integral
+closure of `𝓞 ℚ` in `ℚ^alg` and an arithmetic Frobenius `σ` at `Q` whose image in `PGL_n(k)` is
+that of a conjugate of `c`. -/
+theorem exists_isArithFrobAtIntegralPrime_of_mem_auxiliaryPrimes
+    (hv : v ∈ ρ.auxiliaryPrimes p c) :
+    ∃ (Q : Ideal (integralClosure (𝓞 ℚ) (AlgebraicClosure ℚ))) (σ : Field.absoluteGaloisGroup ℚ),
+      Q.IsMaximal ∧ Q.under (𝓞 ℚ) = v.asIdeal ∧ IsArithFrobAtIntegralPrime σ Q ∧
+        ∃ τ, ProjGenLinGroup.mk (ρ σ) = ProjGenLinGroup.mk (ρ (τ * c * τ⁻¹)) := by
+  obtain ⟨Q, _, hQv, σ, hσ⟩ :=
+    TauCeti.GaloisRep.exists_prime_and_isArithFrobAtIntegralPrime v.asIdeal
+  have hQ := Ideal.isMaximal_of_isIntegral_of_isMaximal_under Q (hQv ▸ v.isMaximal)
+  exact ⟨Q, σ, hQ, hQv, hσ, exists_conj_of_mem_auxiliaryPrimes hv hQv hσ⟩
+
 /-- **The norm `q` of an auxiliary prime satisfies `p ∣ q + 1`.** -/
 theorem dvd_absNorm_add_one_of_mem_auxiliaryPrimes (hv : v ∈ ρ.auxiliaryPrimes p c) :
     p ∣ Ideal.absNorm v.asIdeal + 1 := by
-  have hmod := hv.2.2.2.2
+  have hmod := absNorm_mod_eq_sub_one_of_mem_auxiliaryPrimes hv
   -- For `p = 0` the congruence would force the prime `q` to be `0`.
   have hp : 0 < p := Nat.pos_of_ne_zero fun h ↦ by
     have := (Rat.HeightOneSpectrum.prime_absNorm_asIdeal v).pos
@@ -159,6 +219,39 @@ theorem dvd_absNorm_add_one_of_mem_auxiliaryPrimes (hv : v ∈ ρ.auxiliaryPrime
   rw [hmod] at h
   rw [mul_add, mul_one]
   omega
+
+/-- The norm `q` of an auxiliary prime satisfies `q = -1` in `ZMod p`. -/
+theorem natCast_absNorm_eq_neg_one_of_mem_auxiliaryPrimes (hv : v ∈ ρ.auxiliaryPrimes p c) :
+    (Ideal.absNorm v.asIdeal : ZMod p) = -1 := by
+  rw [eq_neg_iff_add_eq_zero, ← Nat.cast_one, ← Nat.cast_add, ZMod.natCast_eq_zero_iff]
+  exact dvd_absNorm_add_one_of_mem_auxiliaryPrimes hv
+
+/-- **The auxiliary primes depend only on the conjugacy class of `c`.** -/
+theorem auxiliaryPrimes_conj (γ : Field.absoluteGaloisGroup ℚ) :
+    ρ.auxiliaryPrimes p (γ * c * γ⁻¹) = ρ.auxiliaryPrimes p c := by
+  -- reindex the conjugating element `τ` by `τ γ`
+  have key (x : ProjGenLinGroup n k) :
+      (∃ τ, x = ProjGenLinGroup.mk (ρ (τ * (γ * c * γ⁻¹) * τ⁻¹))) ↔
+        ∃ τ, x = ProjGenLinGroup.mk (ρ (τ * c * τ⁻¹)) :=
+    ⟨fun ⟨τ, h⟩ ↦ ⟨τ * γ, by rw [h, show τ * (γ * c * γ⁻¹) * τ⁻¹ = τ * γ * c * (τ * γ)⁻¹ by group]⟩,
+      fun ⟨τ, h⟩ ↦ ⟨τ * γ⁻¹, by
+        rw [h, show τ * γ⁻¹ * (γ * c * γ⁻¹) * (τ * γ⁻¹)⁻¹ = τ * c * τ⁻¹ by group]⟩⟩
+  ext v
+  simp only [mem_auxiliaryPrimes_iff, key]
+
+/-- **The auxiliary primes depend only on kernels.** If two representations of `G_ℚ`, possibly of
+different dimensions and over different coefficients, have the same kernel and their
+projectivisations have the same kernel, they have the same auxiliary primes. -/
+theorem auxiliaryPrimes_eq_of_ker_eq {n' : Type*} [Fintype n'] [DecidableEq n'] {k' : Type*}
+    [CommRing k'] {ρ' : Field.absoluteGaloisGroup ℚ →* GL n' k'} (hker : ρ.ker = ρ'.ker)
+    (hproj : (ProjGenLinGroup.mk.comp ρ).ker = (ProjGenLinGroup.mk.comp ρ').ker) :
+    ρ.auxiliaryPrimes p c = ρ'.auxiliaryPrimes p c := by
+  have key (σ τ : Field.absoluteGaloisGroup ℚ) : ProjGenLinGroup.mk (ρ σ) =
+      ProjGenLinGroup.mk (ρ τ) ↔ ProjGenLinGroup.mk (ρ' σ) = ProjGenLinGroup.mk (ρ' τ) := by
+    rw [← comp_apply ProjGenLinGroup.mk ρ σ, ← comp_apply ProjGenLinGroup.mk ρ τ, eq_iff, hproj,
+      ← eq_iff, comp_apply, comp_apply]
+  ext v
+  simp only [mem_auxiliaryPrimes_iff, hker, key]
 
 /-- The congruences defining the auxiliary primes, as a single congruence: for a prime `p`
 and `m₀ = lcm(8, primorial (p - 1))`, a positive integer `q` satisfies `q ≡ 1` modulo `8` and every
@@ -171,18 +264,13 @@ private theorem congruences_iff [hp : Fact p.Prime] {q : ℕ} (hq : 1 ≤ q) :
     rw [← Nat.modEq_iff_dvd' hq, Nat.ModEq, Nat.mod_eq_of_lt hd, eq_comm]
   have hcast (d : ℕ) : (q : ZMod d) = 1 ↔ d ∣ q - 1 := by
     rw [← ZMod.natCast_eq_zero_iff, Nat.cast_sub hq, Nat.cast_one, sub_eq_zero]
-  have hprim (x : ℕ) : primorial (p - 1) ∣ x ↔ ∀ ℓ : ℕ, ℓ.Prime → ℓ ≤ p - 1 → ℓ ∣ x := by
-    refine ⟨fun h ℓ hℓ hℓp ↦ (hℓ.dvd_primorial_iff.2 hℓp).trans h, fun h ↦ ?_⟩
-    refine Finset.prod_primes_dvd x (fun ℓ hℓ ↦ (Finset.mem_filter.1 hℓ).2.prime) fun ℓ hℓ ↦ ?_
-    obtain ⟨hℓr, hℓ⟩ := Finset.mem_filter.1 hℓ
-    exact h ℓ hℓ (Nat.le_of_lt_succ (Finset.mem_range.1 hℓr))
   have hneg : (q : ZMod p) = -1 ↔ q % p = p - 1 := by
     have : Fact (1 < p) := ⟨hp.out.one_lt⟩
     rw [← ZMod.val_injective p |>.eq_iff, ZMod.val_natCast, ZMod.val_neg_of_ne_zero, ZMod.val_one]
   have hℓ : (∀ ℓ : ℕ, ℓ.Prime → ℓ ≤ p - 1 → q % ℓ = 1) ↔
       ∀ ℓ : ℕ, ℓ.Prime → ℓ ≤ p - 1 → ℓ ∣ q - 1 :=
     forall_congr' fun ℓ ↦ imp_congr_right fun hℓ ↦ imp_congr_right fun _ ↦ hmod ℓ hℓ.one_lt
-  rw [hℓ, hmod 8 (by norm_num), hcast, Nat.lcm_dvd_iff, hprim, hneg]
+  rw [hℓ, hmod 8 (by norm_num), hcast, Nat.lcm_dvd_iff, Nat.primorial_dvd_iff, hneg]
   tauto
 
 /-- For an odd prime `p ≡ 1 (mod 4)`, the congruence conditions defining the auxiliary primes are
@@ -209,10 +297,12 @@ private theorem exists_units_forall_congruences_iff [hp : Fact p.Prime]
     exact one_ne_zero hi
   set e := ZMod.chineseRemainder hcop
   have hb : IsUnit (e.symm (1, i)) := (Prod.isUnit_iff.2 ⟨isUnit_one, hiu⟩).map e.symm
+  -- the CRT components of `b ²` are `(1, i ²) = (1, -1)`
+  have hb2 : e ((hb.unit ^ 2 : (ZMod _)ˣ) : ZMod _) = (1, -1) := by
+    simp [hi, sq]
   refine ⟨hb.unit, fun q hq ↦ ?_⟩
-  rw [congruences_iff hq, Units.val_pow_eq_pow_val, IsUnit.unit_spec, ← e.injective.eq_iff,
-    map_pow, RingEquiv.apply_symm_apply, map_natCast, Prod.pow_mk, one_pow, sq, ← hi,
-    Prod.ext_iff, Prod.fst_natCast, Prod.snd_natCast]
+  rw [congruences_iff hq, ← e.injective.eq_iff, hb2]
+  simp [Prod.ext_iff]
 
 section ProjectiveField
 
@@ -296,15 +386,17 @@ private theorem finite_symmDiff_auxiliaryPrimes [NumberField L] [IsGalois ℚ L]
 
 end ProjectiveField
 
-/-- **Positive density of the auxiliary primes** (Khare and Wintenberger, Lemma 8.2). Let `p` be a
-prime with `p ≡ 1 (mod 4)` and `ρ : G_ℚ →* GL_n(k)` a representation with open kernel, and let
-`c ∈ G_ℚ`. Suppose that the image of `c` in `PGL_n(k)` lies in the commutator subgroup `[P, P]` of
-the projective image `P` of `ρ`, and that `[P, P]` contains the square of every element of `P`.
-Then the auxiliary primes for `ρ`, `p` and `c` have positive Dirichlet density.
+/-- **Positive density of the auxiliary primes** (the Chebotarev step of Khare and Wintenberger,
+Lemma 8.2). Let `p` be a prime with `p ≡ 1 (mod 4)` and `ρ : G_ℚ →* GL_n(k)` a representation
+with open kernel, and let `c ∈ G_ℚ`. Suppose that the image of `c` in `PGL_n(k)` lies in the
+commutator subgroup `[P, P]` of the projective image `P` of `ρ`, and that `[P, P]` contains the
+square of every element of `P`. Then the auxiliary primes for `ρ`, `p` and `c` have positive
+Dirichlet density.
 
 For a continuous odd `ρ : G_ℚ → GL₂(𝔽_p)` with non-solvable image and a complex conjugation `c`,
 Dickson's classification of the finite subgroups of `PGL₂` over an algebraic closure of `𝔽_p`
-gives both conditions. -/
+gives both conditions, and the theorem is then Khare and Wintenberger's Lemma 8.2. That
+derivation of `hc` and `hsq` is not done here. -/
 theorem exists_pos_hasDirichletDensity_auxiliaryPrimes_of_mem_commutator [hp : Fact p.Prime]
     (hp4 : p % 4 = 1) (hρ : IsOpen (ρ.ker : Set (Field.absoluteGaloisGroup ℚ)))
     (hc : ProjGenLinGroup.mk (ρ c) ∈ ⁅ρ.projectiveImage, ρ.projectiveImage⁆)
