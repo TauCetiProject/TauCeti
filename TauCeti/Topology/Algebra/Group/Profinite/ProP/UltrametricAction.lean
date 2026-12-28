@@ -37,14 +37,15 @@ division ring.
   trivial if multiplication by `q` preserves the norm.
 * `TauCeti.isProP_of_norm_smul_sub_lt`: a compact group with a faithful wild action is pro-`p` if
   multiplication by every prime `q ≠ p` preserves the norm.
-* `TauCeti.isProP_of_norm_map_div_self_sub_one_lt_one`: the wild kernel is pro-`p`. Let a compact
+* `Nat.Prime.isProP_of_norm_map_div_self_sub_one_lt_one`: the wild kernel is pro-`p`. Let a compact
   group act faithfully by automorphisms, with continuous orbit maps, on a nonarchimedean
   division ring in which the prime `p` has norm less than one. Then a subgroup is pro-`p`
   if its elements act trivially on leading terms.
 
-* `TauCeti.isProP_closedZpowers_of_norm_map_div_self_sub_one_lt_one` and
-  `TauCeti.tendsto_pow_pow_apply_of_norm_map_div_self_sub_one_lt_one`: under the same division ring
-  and continuity hypotheses, an element with compact cyclic closure acting trivially on
+* `Nat.Prime.isProP_closedZpowers_of_norm_map_div_self_sub_one_lt_one` and
+  `Nat.Prime.tendsto_pow_pow_apply_of_norm_map_div_self_sub_one_lt_one`: under the same
+  division ring and continuity hypotheses, an element with compact cyclic closure acting
+  trivially on
   leading terms generates a closed pro-`p` subgroup if the action is faithful. Its `p`-power
   iterates converge pointwise even without faithfulness.
 
@@ -145,7 +146,8 @@ has norm less than one, for example a division ring of characteristic `p`. Let a
 `G` act faithfully on `C` by division ring automorphisms, with continuous orbit maps `g ↦ ρ g x`.
 If a subgroup `P` satisfies `‖ρ g x / x - 1‖ < 1` for all `g ∈ P` and all `x ≠ 0`,
 then `P` is pro-`p`. -/
-theorem isProP_of_norm_map_div_self_sub_one_lt_one {p : ℕ} (hp : p.Prime) {C : Type*}
+theorem _root_.Nat.Prime.isProP_of_norm_map_div_self_sub_one_lt_one
+    {p : ℕ} (hp : p.Prime) {C : Type*}
     [NormedDivisionRing C] (hpC : ‖(p : C)‖ < 1) (ρ : G →* (C ≃+* C))
     (hρ : Function.Injective ρ) (hcont : ∀ x : C, Continuous fun g : G ↦ ρ g x)
     {P : Subgroup G} (hP : ∀ g ∈ P, ∀ x : C, x ≠ 0 → ‖ρ g x / x - 1‖ < 1) : IsProP p P := by
@@ -182,7 +184,7 @@ omit [CompactSpace G] in
 /-- Let a group act faithfully on an ultrametric normed division ring with continuous orbit maps.
 If the prime `p` has norm less than one and `g` acts trivially on leading terms, its
 compact closed cyclic subgroup is pro-`p`. -/
-theorem isProP_closedZpowers_of_norm_map_div_self_sub_one_lt_one
+theorem _root_.Nat.Prime.isProP_closedZpowers_of_norm_map_div_self_sub_one_lt_one
     {p : ℕ} (hp : p.Prime) {C : Type*}
     [NormedDivisionRing C] (hpC : ‖(p : C)‖ < 1)
     (ρ : G →* (C ≃+* C)) (hρ : Function.Injective ρ)
@@ -204,7 +206,7 @@ theorem isProP_closedZpowers_of_norm_map_div_self_sub_one_lt_one
   have hz : Subgroup.zpowers a ≤ (wildAutomorphisms C).comap σ :=
     Subgroup.zpowers_le.mpr (mem_wildAutomorphisms_iff_norm_div_sub_one_lt_one.mpr hg)
   have hP : IsProP p (Subgroup.zpowers a) :=
-    isProP_of_norm_map_div_self_sub_one_lt_one hp hpC σ hi he fun b hb ↦
+    hp.isProP_of_norm_map_div_self_sub_one_lt_one hpC σ hi he fun b hb ↦
       mem_wildAutomorphisms_iff_norm_div_sub_one_lt_one.mp (hz hb)
   have htop : IsProP p (⊤ : Subgroup H) := by
     rw [← topologicallyGenerates_closedZpowers g]
@@ -216,7 +218,7 @@ open Filter Topology in
 /-- Let a group act by division ring automorphisms with continuous orbit maps on an ultrametric
 normed division ring. If the prime `p` has norm less than one and `g` acts trivially on leading
 terms with compact cyclic closure, the powers `g ^ (p ^ n)` converge pointwise to the identity. -/
-theorem tendsto_pow_pow_apply_of_norm_map_div_self_sub_one_lt_one
+theorem _root_.Nat.Prime.tendsto_pow_pow_apply_of_norm_map_div_self_sub_one_lt_one
     {p : ℕ} (hp : p.Prime) {C : Type*}
     [NormedDivisionRing C] (hpC : ‖(p : C)‖ < 1)
     (ρ : G →* (C ≃+* C))
@@ -243,7 +245,7 @@ theorem tendsto_pow_pow_apply_of_norm_map_div_self_sub_one_lt_one
   let q := QuotientGroup.mk' σ.ker a
   have hq : IsCompact (closedZpowers q : Set (H ⧸ σ.ker)) :=
     (isClosed_closedZpowers q).isCompact
-  have h := isProP_closedZpowers_of_norm_map_div_self_sub_one_lt_one hp hpC
+  have h := hp.isProP_closedZpowers_of_norm_map_div_self_sub_one_lt_one hpC
     (QuotientGroup.kerLift σ) hi he (QuotientGroup.mk' σ.ker a) hq (by
       rw [hmk]
       exact hg)
@@ -251,6 +253,6 @@ theorem tendsto_pow_pow_apply_of_norm_map_div_self_sub_one_lt_one
     rw [hσ, Subgroup.coe_pow]
   simpa only [Function.comp_def, map_one, RingAut.one_apply, q, ← map_pow (QuotientGroup.mk' σ.ker),
     hmk, ha] using
-    ((he x).tendsto 1).comp (tendsto_pow_pow_of_isProP_closedZpowers hq h)
+    ((he x).tendsto 1).comp (h.tendsto_pow_pow_of_mem hq (mem_closedZpowers q))
 
 end TauCeti

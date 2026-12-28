@@ -37,9 +37,8 @@ algebraically and then promoted to a profinite subgroup.
   group is pro-`p`.
 * `IsProP.topologicalClosure`, `Subgroup.isProP_topologicalClosure_iff`: the topological closure
   of a pro-`p` subgroup is pro-`p`, and the converse holds as well.
-* `tendsto_pow_pow_of_isProP_closedZpowers`: if the closed cyclic subgroup of `g` is compact,
-  totally disconnected and pro-`p`,
-  the powers `g ^ (p ^ n)` converge to the identity.
+* `IsProP.tendsto_pow_pow_of_mem`: if `g` belongs to a compact, totally disconnected
+  pro-`p` subgroup, the powers `g ^ (p ^ n)` converge to the identity.
 
 ## References
 
@@ -142,16 +141,14 @@ end IsProP
 
 omit [CompactSpace G] [TotallyDisconnectedSpace G] in
 open Filter Topology in
-/-- If the closed cyclic subgroup of `g` is compact, totally disconnected and pro-`p`,
-the powers `g ^ (p ^ n)` converge to the identity. -/
-theorem tendsto_pow_pow_of_isProP_closedZpowers {g : G}
-    (hc : IsCompact (closedZpowers g : Set G)) [TotallyDisconnectedSpace (closedZpowers g)]
-    (h : IsProP p (closedZpowers g)) :
-    Tendsto (fun n : ℕ ↦ g ^ p ^ n) atTop (𝓝 1) := by
-  have : CompactSpace (closedZpowers g) :=
-    isCompact_iff_compactSpace.mp hc
-  have hlim := h.tendsto_pow_pow ⟨g, mem_closedZpowers g⟩
+/-- If `g` belongs to a compact, totally disconnected pro-`p` subgroup, the powers
+`g ^ (p ^ n)` converge to the identity in the ambient group. -/
+theorem IsProP.tendsto_pow_pow_of_mem {H : Subgroup G} {g : G}
+    (hH : IsProP p H) (hc : IsCompact (H : Set G)) [TotallyDisconnectedSpace H]
+    (hg : g ∈ H) : Tendsto (fun n : ℕ ↦ g ^ p ^ n) atTop (𝓝 1) := by
+  have : CompactSpace H := isCompact_iff_compactSpace.mp hc
+  have hlim := hH.tendsto_pow_pow ⟨g, hg⟩
   simpa only [Function.comp_def, Subgroup.coe_pow, Subgroup.coe_one] using
-    (continuous_subtypeVal.tendsto (1 : closedZpowers g)).comp hlim
+    (continuous_subtypeVal.tendsto (1 : H)).comp hlim
 
 end TauCeti

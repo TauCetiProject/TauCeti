@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Algebra.Equiv
 import Mathlib.NumberTheory.Ostrowski
 import TauCeti.Analysis.Normed.Field.NatCast
 import TauCeti.Analysis.Normed.Group.Ultra
+import TauCeti.Analysis.Normed.Ring.Ultra
 
 /-!
 # Ultrametric normed fields
@@ -34,12 +35,6 @@ displacement (`AlgEquiv.norm_pow_apply_sub_le`).
 For an additive endomorphism of an ultrametric normed division ring,
 `AddMonoidHomClass.isometry_of_norm_div_sub_one_lt` gives an isometry when the ratio of
 the image of each nonzero element to that element differs from one by norm less than one.
-
-## Main results
-
-* `TauCeti.wildAutomorphisms`: the subgroup preserving all leading terms in an ultrametric
-  normed ring. For a normed division ring, membership is equivalent to the strict bound on
-  `‖b y / y - 1‖` for every `y ≠ 0`.
 
 ## References
 
@@ -123,62 +118,11 @@ theorem AddMonoidHomClass.isometry_of_norm_div_sub_one_lt {K : Type*} [NormedDiv
     (f : F) (h : ∀ x, x ≠ 0 → ‖f x / x - 1‖ < 1) :
     Isometry f := by
   apply AddMonoidHomClass.isometry_of_norm
-  intro x
-  by_cases hx : x = 0
-  · rw [hx, map_zero]
-  have hlt : ‖f x - x‖ < ‖x‖ := by
-    have hr := h x hx
-    rw [div_sub_one hx, norm_div, div_lt_iff₀ (norm_pos_iff.mpr hx), one_mul] at hr
-    exact hr
-  rw [norm_sub_rev] at hlt
-  exact (IsUltrametricDist.norm_eq_of_norm_sub_lt_left hlt).symm
-
-namespace TauCeti
-
-/-- Ring automorphisms that preserve the leading term of every nonzero element. -/
-def wildAutomorphisms (C : Type*) [NormedRing C] [IsUltrametricDist C] :
-    Subgroup (C ≃+* C) where
-  carrier := {b | ∀ y : C, y ≠ 0 → ‖b y - y‖ < ‖y‖}
-  one_mem' := by
-    intro y hy
-    rw [RingAut.one_apply, sub_self, norm_zero]
-    exact norm_pos_iff.mpr hy
-  mul_mem' := by
-    intro b c hb hc y hy
-    rw [RingAut.mul_apply, ← dist_eq_norm]
-    have hcy := hc y hy
-    have he := IsUltrametricDist.norm_eq_of_norm_sub_lt_left
-      ((norm_sub_rev y (c y)).trans_lt hcy)
-    refine (dist_triangle_max (b (c y)) (c y) y).trans_lt ?_
-    rw [max_lt_iff, dist_eq_norm, dist_eq_norm]
-    refine ⟨?_, hcy⟩
-    rw [he]
-    exact hb _ (c.map_ne_zero_iff.mpr hy)
-  inv_mem' := by
-    intro b hb y hy
-    rw [RingAut.inv_apply]
-    have hby := hb (b.symm y) (b.symm.map_ne_zero_iff.mpr hy)
-    rw [RingEquiv.apply_symm_apply] at hby
-    have he := IsUltrametricDist.norm_eq_of_norm_sub_lt_left
-      ((norm_sub_rev _ _).trans_lt hby)
-    rw [norm_sub_rev, ← he]
-    exact hby
-
-/-- The leading-term criterion for membership in the wild subgroup. -/
-@[simp]
-theorem mem_wildAutomorphisms_iff {C : Type*} [NormedRing C] [IsUltrametricDist C]
-    {b : C ≃+* C} : b ∈ wildAutomorphisms C ↔ ∀ y : C, y ≠ 0 → ‖b y - y‖ < ‖y‖ :=
-  Iff.rfl
-
-/-- The ratio criterion for membership in the wild subgroup. -/
-theorem mem_wildAutomorphisms_iff_norm_div_sub_one_lt_one {C : Type*} [NormedDivisionRing C]
-    [IsUltrametricDist C] {b : C ≃+* C} :
-    b ∈ wildAutomorphisms C ↔ ∀ y : C, y ≠ 0 → ‖b y / y - 1‖ < 1 := by
-  rw [mem_wildAutomorphisms_iff]
-  refine forall_congr' fun y ↦ imp_congr_right fun hy ↦ ?_
-  rw [div_sub_one hy, norm_div, div_lt_one (norm_pos_iff.mpr hy)]
-
-end TauCeti
+  apply AddMonoidHomClass.norm_apply_of_norm_sub_lt
+  intro x hx
+  have hr := h x hx
+  rw [div_sub_one hx, norm_div, div_lt_iff₀ (norm_pos_iff.mpr hx), one_mul] at hr
+  exact hr
 
 namespace AlgEquiv
 
