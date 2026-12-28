@@ -5,6 +5,7 @@ Authors: Codex
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Smooth
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Weights
 public import TauCeti.Algebra.Bialgebra.ProductIdeal
@@ -35,7 +36,9 @@ makes this product dominant for smooth connected affine groups over fields. The 
 argument applied to open subsets of the product shows that their images contain dense opens.
 Distinct components of the opposite parabolic would give disjoint opens in the ambient group. This
 gives geometric connectedness of the parabolic and, by the limit morphism onto the Levi, of the
-Levi.
+Levi. When `λ` is given by a cocharacter `ψ` of a diagonalizable group `D(X)` with a homomorphism to
+the ambient group, the opposite parabolic is the parabolic of `ψ⁻¹`, and the density of the big cell
+takes the form `BialgHom.injective_map_parabolic_cocharacter_inv_unipotent_comp_comul`.
 
 The product with the parabolic factor first has its own coordinate morphism
 `BialgHom.parabolicBigCellCoordinateMap`; the two orders differ by inversion
@@ -83,6 +86,18 @@ theorem toConv_comp_bigCellCoordinateMap {A : Type*} [CommRing A] [Algebra R A]
       toConv ((f.comp Algebra.TensorProduct.includeLeft).comp (Ideal.Quotient.mkₐ R _)) *
         toConv ((f.comp Algebra.TensorProduct.includeRight).comp (Ideal.Quotient.mkₐ R _)) :=
   Bialgebra.toConv_comp_productCoordinateMap f
+
+open scoped Pointwise in
+/-- A point of the ambient group that factors through the big cell is the product of a point of the
+dynamic unipotent subgroup and a point of the opposite dynamic parabolic. -/
+theorem toConv_comp_bigCellCoordinateMap_mem {A : Type*} [CommRing A] [Algebra R A]
+    (f : (H ⧸ l.unipotentDefiningHopfIdeal.toIdeal) ⊗[R]
+      (H ⧸ (parabolicDefiningHopfIdeal l.oppositeCocharacter).toIdeal) →ₐ[R] A) :
+    toConv (f.comp l.bigCellCoordinateMap) ∈
+      (unipotent A l * parabolic A l.oppositeCocharacter : Set (WithConv (H →ₐ[R] A))) := by
+  rw [toConv_comp_bigCellCoordinateMap]
+  exact Set.mul_mem_mul (l.toConv_comp_mkₐ_mem_unipotent _)
+    (toConv_comp_mkₐ_mem_parabolic _ _)
 
 /-- The coordinate morphism for multiplication of the opposite dynamic parabolic by the dynamic
 unipotent subgroup, the product in the other order. -/
@@ -147,41 +162,20 @@ are determined by their composites with the coordinate morphism: the factors of 
 unique. -/
 theorem comp_bigCellCoordinateMap_injective (A : Type*) [CommRing A] [Algebra R A] :
     Function.Injective fun f : _ →ₐ[R] A ↦ f.comp l.bigCellCoordinateMap := by
-  let I := l.unipotentDefiningHopfIdeal
-  let J := parabolicDefiningHopfIdeal l.oppositeCocharacter
-  let G := _root_.CommHopfAlgCat.of R H
-  let S := CommAlgCat.of R A
-  let left (f : (H ⧸ I.toIdeal) ⊗[R] (H ⧸ J.toIdeal) →ₐ[R] A) :=
-    f.comp Algebra.TensorProduct.includeLeft
-  let right (f : (H ⧸ I.toIdeal) ⊗[R] (H ⧸ J.toIdeal) →ₐ[R] A) :=
-    f.comp Algebra.TensorProduct.includeRight
-  let u f := CommHopfAlgCat.quotientPointsHom G I S (toConv (left f))
-  let p f := CommHopfAlgCat.quotientPointsHom G J S (toConv (right f))
-  have hu (f) : u f ∈ unipotent A l := by
-    rw [← quotientPointsSubgroup_unipotentDefiningHopfIdeal (A := S) l]
-    exact CommHopfAlgCat.quotientPointsHom_mem_quotientPointsSubgroup G I S _
-  have hp (f) : p f ∈ parabolic A l.oppositeCocharacter := by
-    rw [← quotientPointsSubgroup_parabolicDefiningHopfIdeal (A := S) l.oppositeCocharacter]
-    exact CommHopfAlgCat.quotientPointsHom_mem_quotientPointsSubgroup G J S _
-  have hprod (f) : (u f * p f).ofConv = f.comp l.bigCellCoordinateMap := by
-    apply toConv_injective
-    rw [toConv_ofConv, toConv_comp_bigCellCoordinateMap]
-    apply congrArg₂ (· * ·)
-    · apply ofConv_injective
-      exact AlgHom.ext (CommHopfAlgCat.quotientPointsHom_apply_apply G I S (toConv (left f)))
-    · apply ofConv_injective
-      exact AlgHom.ext (CommHopfAlgCat.quotientPointsHom_apply_apply G J S (toConv (right f)))
   intro f g h
-  have heq : u f * p f = u g * p g :=
-    ofConv_injective ((hprod f).trans (h.trans (hprod g).symm))
-  have hpair : (⟨u f, hu f⟩, ⟨p f, hp f⟩) =
-      ((⟨u g, hu g⟩, ⟨p g, hp g⟩) : unipotent A l × parabolic A l.oppositeCocharacter) :=
-    Subgroup.mul_injective_of_disjoint (disjoint_unipotent_parabolic_oppositeCocharacter l) heq
-  apply Algebra.TensorProduct.ext
-  · exact toConv_injective (CommHopfAlgCat.quotientPointsHom_injective G I S
-      (congrArg (fun z ↦ z.1.val) hpair))
-  · exact toConv_injective (CommHopfAlgCat.quotientPointsHom_injective G J S
-      (congrArg (fun z ↦ z.2.val) hpair))
+  have hfg := congrArg toConv h
+  rw [toConv_comp_bigCellCoordinateMap, toConv_comp_bigCellCoordinateMap] at hfg
+  have hpair := Subgroup.mul_injective_of_disjoint
+    (disjoint_unipotent_parabolic_oppositeCocharacter l)
+    (a₁ := (⟨_, l.toConv_comp_mkₐ_mem_unipotent _⟩,
+      ⟨_, toConv_comp_mkₐ_mem_parabolic _ _⟩))
+    (a₂ := (⟨_, l.toConv_comp_mkₐ_mem_unipotent _⟩,
+      ⟨_, toConv_comp_mkₐ_mem_parabolic _ _⟩)) hfg
+  refine Algebra.TensorProduct.ext ?_ ?_
+  · exact (AlgHom.cancel_right (Ideal.Quotient.mkₐ_surjective R _)).mp
+      (toConv_injective (congrArg (fun z ↦ z.1.val) hpair))
+  · exact (AlgHom.cancel_right (Ideal.Quotient.mkₐ_surjective R _)).mp
+      (toConv_injective (congrArg (fun z ↦ z.2.val) hpair))
 
 /-- **Multiplication `U_G(λ) × P_G(-λ) → G` is a monomorphism**, over any base ring. -/
 theorem mono_specMap_bigCellCoordinateMap :
@@ -275,6 +269,28 @@ theorem injective_map_parabolic_oppositeCocharacter_unipotent_comp_comul [Algebr
   exact (HopfAlgebra.antipodeAlgEquiv (R := k) (A := H)).injective <| by
     simpa only [HopfAlgebra.antipodeAlgEquiv_apply] using
       hinj (l.bigCellInversionAlgEquiv.injective hxy)
+
+/-- **The big cell of a cocharacter through a diagonalizable group is dense.** Let `G = Spec H` be a
+smooth connected affine group over a field, with a homomorphism `D(X) → G` whose coordinate map is
+`π`, and let `λ = π.cocharacter ψ` for a cocharacter `ψ` of `D(X)`. A function on `G` is determined
+by its pullback along the multiplication `P(-λ) × U(λ) → G`. Here `P(-λ)` is written as the dynamic
+parabolic of the inverse cocharacter `ψ⁻¹`. -/
+theorem injective_map_parabolic_cocharacter_inv_unipotent_comp_comul {X : Type*} [CommGroup X]
+    (π : H →ₐc[k] MonoidAlgebra k X) (ψ : X →* Multiplicative ℤ) [Algebra.Smooth k H]
+    [ConnectedSpace (PrimeSpectrum H)] :
+    Function.Injective (TensorProduct.map
+      (Ideal.Quotient.mkₐ k (parabolicDefiningHopfIdeal (π.cocharacter ψ⁻¹)).toIdeal).toLinearMap
+      (Ideal.Quotient.mkₐ k (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal).toLinearMap ∘ₗ
+        Coalgebra.comul) := by
+  -- The quotient by the ideal of `P(-λ)` depends on the cocharacter, so substitute a variable.
+  have key (m : H →ₐc[k] LaurentPolynomial k) (hm : m = (π.cocharacter ψ).oppositeCocharacter) :
+      Function.Injective (TensorProduct.map
+        (Ideal.Quotient.mkₐ k (parabolicDefiningHopfIdeal m).toIdeal).toLinearMap
+        (Ideal.Quotient.mkₐ k (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal).toLinearMap ∘ₗ
+          Coalgebra.comul) := by
+    subst hm
+    exact (π.cocharacter ψ).injective_map_parabolic_oppositeCocharacter_unipotent_comp_comul
+  exact key _ (π.cocharacter_inv ψ)
 
 /-- Over an algebraically closed field, every nonempty open of the product of the dynamic
 unipotent subgroup and the opposite parabolic has image with dense interior. In particular,

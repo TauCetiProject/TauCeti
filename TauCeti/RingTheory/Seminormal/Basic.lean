@@ -31,6 +31,8 @@ rigid-analytic spaces over `K` to diamonds over `Spd K` is fully faithful.
   seminormal; `TauCeti.IsSeminormalRing.of_equiv` is the case of an isomorphism.
 * `TauCeti.isSeminormalRing_prod_iff`, `TauCeti.isSeminormalRing_pi_iff`: a binary product, and a
   product over any index type, is seminormal exactly when all its factors are.
+* `RingHom.isSeminormalRing_eqLocus`: the equalizer of two ring maps from a seminormal
+  ring to a reduced ring is seminormal.
 
 ## References
 
@@ -130,3 +132,19 @@ theorem isSeminormalRing_pi_iff {ι : Type*} {R : ι → Type*} [∀ i, CommRing
     fun x ↦ Pi.mulSingle_eq_same i x, fun _ ↦ inferInstance⟩
 
 end TauCeti
+
+open TauCeti in
+/-- The equalizer of two ring maps from a seminormal ring to a reduced ring is seminormal. -/
+instance RingHom.isSeminormalRing_eqLocus {A B : Type*} [CommRing A] [Ring B]
+    [IsSeminormalRing A] [IsReduced B] (f g : A →+* B) : IsSeminormalRing (f.eqLocus g) where
+  toIsReduced := isReduced_of_injective (f.eqLocus g).subtype (f.eqLocus g).subtype_injective
+  exists_eq_pow x y h := by
+    obtain ⟨z, hx, hy⟩ := IsSeminormalRing.exists_eq_pow (x : A) (y : A) (by
+      simpa only [Subring.coe_pow] using congrArg Subtype.val h)
+    have hz : z ∈ f.eqLocus g := RingHom.mem_eqLocus.mpr <|
+      eq_of_sq_eq_sq_of_pow_three_eq
+        (by rw [← map_pow, ← map_pow, ← hy]; exact RingHom.mem_eqLocus.mp y.property)
+        (by rw [← map_pow, ← map_pow, ← hx]; exact RingHom.mem_eqLocus.mp x.property)
+    let w : f.eqLocus g := ⟨z, hz⟩
+    exact ⟨w, Subtype.ext (hx.trans ((f.eqLocus g).coe_pow w 3).symm),
+      Subtype.ext (hy.trans ((f.eqLocus g).coe_pow w 2).symm)⟩
