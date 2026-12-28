@@ -118,8 +118,7 @@ def leftAdjointForget₂Iso :
 
 /-- The identification of the left adjoint of the forgetful functor with extension of scalars is
 compatible with the units of the adjunctions. -/
-theorem unit_leftAdjointForget₂Iso_hom
-    :
+theorem unit_leftAdjointForget₂Iso_hom :
     (Adjunction.ofIsRightAdjoint (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})).unit ≫
         Functor.whiskerRight (leftAdjointForget₂Iso Λ).hom _ = (adjunctionForget₂ Λ).unit :=
   Adjunction.unit_leftAdjointUniq_hom _ _
