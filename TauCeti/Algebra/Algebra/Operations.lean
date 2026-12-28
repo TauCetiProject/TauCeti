@@ -79,6 +79,7 @@ strictly decreasing chain of `O`-lattices, so `aⁿ` lies in `O` exactly when `n
 * `Submodule.algebraMap_zpow_mem_span_singleton_zpow_iff`, `Submodule.algebraMap_zpow_mem_one_iff`:
   for a nonzero nonunit `a` of `O ⊆ E`, `aᵐ ∈ O ∙ aⁿ` exactly when `n ≤ m`, and `aⁿ` lies in `O`
   exactly when `0 ≤ n`.
+* `Submodule.prod_mem_prod`: a product of members belongs to the product of their submodules.
 * `Submodule.mul_mul_map_mem_of_mem_mul`, `Submodule.prod_mul_map_mem_of_forall_mem`: if
   multiplying by `x i` carries the image of each `M i` under a ring homomorphism `f` into a
   subsemiring `O`, then multiplying by `∏ x i` carries the image of `∏ M i` into `O`, for a
@@ -297,6 +298,18 @@ theorem sup_pow_add_add_one_le (X Y : Submodule R A) (i j : ℕ) :
 theorem mul_map_mulLeft (M N : Submodule R A) (c : A) :
     M * N.map (LinearMap.mulLeft R c) = (M * N).map (LinearMap.mulLeft R c) := by
   rw [map_mulLeft_eq_span_singleton_mul, map_mulLeft_eq_span_singleton_mul, mul_left_comm]
+
+/-- A finite product of elements of the respective submodules belongs to their product. -/
+theorem prod_mem_prod {ι : Type*} {s : Finset ι} {U : ι → Submodule R A} {f : ι → A}
+    (h : ∀ i ∈ s, f i ∈ U i) : (∏ i ∈ s, f i) ∈ ∏ i ∈ s, U i := by
+  induction s using Finset.cons_induction with
+  | empty =>
+    rw [Finset.prod_empty, Finset.prod_empty]
+    exact one_le.mp le_rfl
+  | cons i s hi ih =>
+    rw [Finset.prod_cons, Finset.prod_cons]
+    exact mul_mem_mul (h i (Finset.mem_cons_self i s))
+      (ih fun j hj ↦ h j (Finset.mem_cons_of_mem hj))
 
 /-- Let `f : A →+* B` and `O` a subsemiring of `B`. If `x i * f a ∈ O` for every `i` in a
 nonempty finite set `s` and every `a ∈ M i`, then `(∏ i ∈ s, x i) * f c ∈ O` for every
