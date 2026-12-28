@@ -35,7 +35,8 @@ wedge of complex-valued forms with the multiplication of `ℂ`, the pointwise He
 `h = TauCeti.complexAlternatingFormInner`, conjugate-linear in its first argument, and the
 Riemannian volume form `vol`. Its fibre is
 `Orientation.pairedWedge_complexFormHodgeStar_conj_apply`. In particular `α ∧ barStar α` vanishes
-exactly where `α` does, and forms of distinct types are orthogonal for the pairing.
+exactly where `α` does, and, for an almost complex structure that is skew-adjoint for the metric,
+forms of distinct types are orthogonal for the pairing.
 
 At each point the complex-linear star is the complex Hodge star of complex-valued alternating forms
 on the tangent space (`TauCeti.SmoothForm.complexHodgeStar_val_apply`). Through it the pointwise
@@ -78,7 +79,7 @@ dimension `2 n`, `⋆` maps the forms of type `(p,q)` to forms of type `(n - q, 
 * `TauCeti.SmoothForm.wedgeWith_barHodgeStar_self_val_eq_zero_iff`: `α ∧ barStar α` vanishes at a
   point exactly where `α` does.
 * `TauCeti.SmoothForm.IsOfType.wedgeWith_barHodgeStar_eq_zero`: `α ∧ barStar β = 0` for forms of
-  distinct types.
+  distinct types of an almost complex structure `J` that is skew-adjoint for the metric.
 
 ## References
 
