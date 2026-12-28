@@ -44,7 +44,7 @@ variable (R H M : Type u) [CommRing R] [CommRing H] [HopfAlgebra R H]
 /-- A base-valued point, viewed over any parameter algebra, acts projectively by the constant
 family of its ordinary projective linear automorphism. -/
 @[reassoc]
-theorem projectivePointsAction_mapValue_algebraOfId_fst
+theorem projectivePointsAction_mapValue_algebraOfId_hom_fst
     (S : Type u) [CommRing S] [Algebra R S] (g : WithConv (H →ₐ[R] R)) :
     (projectivePointsAction R H M S (AlgHom.mapValue (Algebra.ofId R S) g)).asIso.hom ≫
         pullback.fst _ _ =
@@ -62,7 +62,7 @@ theorem projectivePointsAction_mapValue_algebraOfId_fst
       Representation.asGroupHom_apply]
   rw [projectivePointsAction_apply, he]
   simpa only [Proj.symmetricAlgebraFamilyAut_apply] using
-    Proj.symmetricAlgebraFamilyAut_baseChange_fst R S M
+    Proj.symmetricAlgebraFamilyAut_baseChange_hom_fst R S M
       ((LinearMap.GeneralLinearGroup.generalLinearEquiv R M)
         (Representation.asGroupHom (basePointsRepresentation (R := R) (H := H) M) g))
 
@@ -79,7 +79,7 @@ theorem lift_basePoint_projectiveTranslationMap {T : Scheme.{u}}
         ((LinearMap.GeneralLinearGroup.generalLinearEquiv R M)
           (Representation.asGroupHom
             (basePointsRepresentation (R := R) (H := H) M) g))).asIso.hom := by
-  have h := projectivePointsAction_mapValue_algebraOfId_fst R H M R g
+  have h := projectivePointsAction_mapValue_algebraOfId_hom_fst R H M R g
   simp only [AlgHom.mapValue_apply, Algebra.ofId_self, AlgHom.id_comp, toConv_ofConv] at h
   let l : T ⟶ pullback (Proj.toSpecCoeff (homogeneousSubmodule R M))
       (Spec.map (CommRingCat.ofHom (algebraMap R R))) :=

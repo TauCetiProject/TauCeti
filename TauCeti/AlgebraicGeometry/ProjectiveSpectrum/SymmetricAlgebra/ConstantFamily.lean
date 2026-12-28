@@ -33,33 +33,10 @@ universe u
 variable (R S M : Type u) [CommRing R] [CommRing S] [Algebra R S]
   [AddCommMonoid M] [Module R M]
 
-/-- Projective pullback along a scalar-extended linear equivalence commutes with projection
-to the original projective space. -/
-@[reassoc]
-theorem symmetricAlgebraMapIso_baseChange_projection
-    {N : Type u} [AddCommMonoid N] [Module R N] (e : M ≃ₗ[R] N) :
-    (symmetricAlgebraMapIso S (e.baseChange R S)).hom ≫
-        (symmetricAlgebraBaseChangeIso R S M).hom ≫ pullback.fst _ _ =
-      (symmetricAlgebraBaseChangeIso R S N).hom ≫ pullback.fst _ _ ≫
-        (symmetricAlgebraMapIso R e).hom := by
-  -- The reduction to graded maps follows `Proj.symmetricAlgebraParameterMap_baseChangeProjection`
-  -- in `SymmetricAlgebra/ParameterMap.lean`; the graded identity is the naturality theorem
-  -- `LinearMap.scalarTensorBialgEquiv_comp_map`.
-  rw [symmetricAlgebraBaseChangeIso_hom_fst,
-    symmetricAlgebraBaseChangeIso_hom_fst_assoc]
-  simp only [← Category.assoc, symmetricAlgebraScalarTensorIso_hom_comp_baseChangeProjection]
-  rw [symmetricAlgebraMapIso_hom, symmetricAlgebraMapIso_hom, ← map_comp, ← map_comp]
-  apply map_congr
-  apply GradedRingHom.ext
-  intro x
-  simpa [TauCeti.GradedAlgebra.baseChangeMap_apply] using
-    (AlgHom.congr_fun (e.toLinearMap.scalarTensorBialgEquiv_comp_map (S := S))
-      (1 ⊗ₜ[R] x)).symm
-
 /-- Extending a linear automorphism's coefficients gives the constant family of its
 projective scheme automorphism. -/
-@[reassoc]
-theorem symmetricAlgebraFamilyAut_baseChange_fst (e : M ≃ₗ[R] M) :
+@[reassoc (attr := simp)]
+theorem symmetricAlgebraFamilyAut_baseChange_hom_fst (e : M ≃ₗ[R] M) :
     (symmetricAlgebraFamilyAut R S M (e.baseChange R S)).asIso.hom ≫ pullback.fst _ _ =
       pullback.fst _ _ ≫ (symmetricAlgebraAut R e).asIso.hom := by
   apply (cancel_epi (symmetricAlgebraBaseChangeIso R S M).hom).mp
