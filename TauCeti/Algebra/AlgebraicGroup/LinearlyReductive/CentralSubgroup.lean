@@ -170,26 +170,18 @@ theorem eq_zero_of_mem_lieSubalgebra_centerDefiningIdeal [CharZero k]
   obtain ⟨d, rfl⟩ := hd
   suffices d = 0 by rw [this, map_zero]
   -- The coordinate algebra of the center is spanned by its characters `ψ`.
-  refine Derivation.ext fun a ↦ ?_
-  have ha : a ∈ Submodule.span k (Set.range (GroupLike.val (R := k)
-      (A := CommHopfAlgCat.quotient G (CommHopfAlgCat.centerDefiningIdeal G)))) :=
-    hG.span_groupLike_quotient_centerDefiningIdeal_eq_top ▸ Submodule.mem_top
-  induction ha using Submodule.span_induction with
-  | mem _ hψ =>
-    obtain ⟨ψ, rfl⟩ := hψ
-    -- Some power `ψ ^ n` with `0 < n` extends to `G`, and `d (ψ ^ n) = n * d ψ`.
-    obtain ⟨n, hn, χ, hχ⟩ := hG.exists_mapGroupLike_mkQuotient_centerDefiningIdeal_eq_pow ψ
-    have h0 : d (ψ.val ^ n) = 0 := by
-      apply (Bialgebra.CounitAlgebra.algEquivSelf k _ k).injective
-      have hd := congrArg (Bialgebra.CounitAlgebra.algEquivSelf k G k) (h χ)
-      rw [HopfIdeal.quotientLieHom_apply, algEquivSelf_derivationComp_apply] at hd
-      rw [← GroupLike.val_pow, ← hχ, BialgHom.val_mapGroupLike]
-      simpa only [CommHopfAlgCat.hom_mkQuotient, BialgHom.coe_toAlgHom, map_zero] using hd
-    rw [d.apply_pow_of_isGroupLikeElem ψ.isGroupLikeElem_val, ← Nat.cast_smul_eq_nsmul k] at h0
-    simpa using (smul_eq_zero_iff_right (Nat.cast_ne_zero.2 hn.ne')).1 h0
-  | zero => simp
-  | add x y _ _ hx hy => simpa using congrArg₂ (· + ·) hx hy
-  | smul c x _ hx => simpa using congrArg (c • ·) hx
+  refine Derivation.ext <| LinearMap.congr_fun <|
+    LinearMap.ext_on_range hG.span_groupLike_quotient_centerDefiningIdeal_eq_top fun ψ ↦ ?_
+  -- Some power `ψ ^ n` with `0 < n` extends to `G`, and `d (ψ ^ n) = n * d ψ`.
+  obtain ⟨n, hn, χ, hχ⟩ := hG.exists_mapGroupLike_mkQuotient_centerDefiningIdeal_eq_pow ψ
+  have h0 : d (ψ.val ^ n) = 0 := by
+    apply (Bialgebra.CounitAlgebra.algEquivSelf k _ k).injective
+    have hd := congrArg (Bialgebra.CounitAlgebra.algEquivSelf k G k) (h χ)
+    rw [HopfIdeal.quotientLieHom_apply, algEquivSelf_derivationComp_apply] at hd
+    rw [← GroupLike.val_pow, ← hχ, BialgHom.val_mapGroupLike]
+    simpa only [CommHopfAlgCat.hom_mkQuotient, BialgHom.coe_toAlgHom, map_zero] using hd
+  rw [d.apply_pow_of_isGroupLikeElem ψ.isGroupLikeElem_val, ← Nat.cast_smul_eq_nsmul k] at h0
+  simpa using (smul_eq_zero_iff_right (Nat.cast_ne_zero.2 hn.ne')).1 h0
 
 end IsAlgClosed
 
