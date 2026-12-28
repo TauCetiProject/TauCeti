@@ -388,7 +388,7 @@ private lemma coeff_lameSnPoly_mul_coeff_lameKernelPoly_sub {n : ℕ} {s : Bool}
     omega
   have hQ (j : ℕ) (hj : Odd (s.toNat + j)) :
       (lameKernelPoly n k (lameSnPoly s P)).coeff j = 0 := by
-    rw [coeff_lameKernelPoly, coeff_jacobi_eq_zero_of_odd 0 (by
+    rw [coeff_lameKernelPoly, coeff_jacobi_same_eq_zero_of_odd 0 (by
       rw [Nat.odd_iff] at hj ⊢
       omega), zero_mul, zero_mul]
   cases s

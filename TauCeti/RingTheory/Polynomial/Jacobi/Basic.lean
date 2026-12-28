@@ -68,7 +68,7 @@ orthogonality theory consumes.
   coefficient is nonzero, `Polynomial.leadingCoeff_jacobi_ne_zero_real`.
 * `Polynomial.jacobi_comp_neg_X`: the reflection symmetry `Pₙ^{(α,β)}(-X) = (-1)ⁿ Pₙ^{(β,α)}(X)`;
   hence the coefficient of `Xʲ` in a symmetric Jacobi polynomial `Pₙ^{(α,α)}` vanishes when
-  `n + j` is odd, `Polynomial.coeff_jacobi_eq_zero_of_odd`.
+  `n + j` is odd, `Polynomial.coeff_jacobi_same_eq_zero_of_odd`.
 * `Polynomial.eval_one_jacobi`, `Polynomial.eval_neg_one_jacobi`: the values at `±1`.
 * `Polynomial.eval_one_add_two_mul_jacobi`: the expansion about `1`,
   `Pₙ^{(α,β)}(1 + 2u) = ∑ i ≤ n, jacobiCoeff α β i (n - i) uⁱ (1 + u)ⁿ⁻ⁱ`.
@@ -379,7 +379,7 @@ theorem jacobi_comp_neg_X (α β : R) (n : ℕ) :
 /-- The coefficient of `Xʲ` in a symmetric Jacobi polynomial `Pₙ^{(α,α)}` vanishes when `n + j` is
 odd: `Pₙ^{(α,α)}` has the parity of `n`. -/
 @[simp]
-theorem coeff_jacobi_eq_zero_of_odd (α : R) {n j : ℕ} (h : Odd (n + j)) :
+theorem coeff_jacobi_same_eq_zero_of_odd (α : R) {n j : ℕ} (h : Odd (n + j)) :
     (jacobi α α n).coeff j = 0 := by
   have hc := congrArg (·.coeff j) (jacobi_comp_neg_X α α n)
   simp only [coeff_comp_neg_X, AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul] at hc

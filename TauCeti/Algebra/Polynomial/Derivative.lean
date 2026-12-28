@@ -616,6 +616,7 @@ the `(k + 2)`-th coefficient of `p`. -/
 theorem coeff_derivative_derivative {R : Type*} [Semiring R] (p : R[X]) (k : ℕ) :
     (derivative (derivative p)).coeff k = ((k : R) + 2) * (k + 1) * p.coeff (k + 2) := by
   have h := coeff_iterate_derivative (k := 2) p k
+  simp only [Function.iterate_succ_apply', Function.iterate_zero_apply] at h
   rw [nsmul_eq_mul, Nat.descFactorial_succ, Nat.descFactorial_one,
     show k + 2 - 1 = k + 1 by omega, mul_comm (k + 1)] at h
   push_cast at h
@@ -625,7 +626,8 @@ theorem coeff_derivative_derivative {R : Type*} [Semiring R] (p : R[X]) (k : ℕ
 coefficient by `k (k - 1) = k.descFactorial 2`. -/
 theorem coeff_X_sq_mul_derivative_derivative {R : Type*} [Semiring R] (p : R[X]) (k : ℕ) :
     (X ^ 2 * derivative (derivative p)).coeff k = (k.descFactorial 2 : R) * p.coeff k := by
-  exact coeff_X_pow_mul_iterate_derivative p 2 k
+  simpa only [Function.iterate_succ_apply', Function.iterate_zero_apply] using
+    coeff_X_pow_mul_iterate_derivative p 2 k
 
 /-- `X ((X - a) ^ (j + 1) X ^ k)' = (j + 1) (X - a) ^ j X ^ (k + 1) + k (X - a) ^ (j + 1) X ^ k`.
 Multiplying by `X` absorbs the drop in the power of `X`, so no case `k = 0` arises. -/
