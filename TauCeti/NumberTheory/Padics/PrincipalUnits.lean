@@ -393,15 +393,11 @@ theorem pow_pow_mem_unitsPrincipal {f : ℕ} (hf : 0 < f) {u : ℤ_[p]ˣ}
 
 /-- If `u ≢ 1 mod p^(f+1)`, then `u ^ (p ^ k) ≢ 1 mod p^(f+k+1)`, provided `u ≡ 1 mod 4` when
 `p = 2`. If moreover `f ≥ 1` and `u ≡ 1 mod p^f`, so that `u` has exact level `f`, then
-`u ^ (p ^ k)` has exact level `f + k`, by `pow_pow_mem_unitsPrincipal`.
-
-It is enough to treat the exact level `f` of `u`. For `f = 0` the claim holds because
-`u ^ (p ^ k) ≡ u mod p`. For `f ≥ 1` this is where the restriction at `p = 2` enters:
-`(1 + p^f x)^(p^k) = 1 + p^(f+k) (x + p y)` needs `p^(f+2) ∣ p^(fp)`. -/
+`u ^ (p ^ k)` has exact level `f + k`, by `pow_pow_mem_unitsPrincipal`. -/
 theorem pow_pow_notMem_unitsPrincipal {f : ℕ} {u : ℤ_[p]ˣ} (hu₂ : p = 2 → u ∈ unitsPrincipal p 2)
     (hu' : u ∉ unitsPrincipal p (f + 1)) (k : ℕ) :
     u ^ p ^ k ∉ unitsPrincipal p (f + k + 1) := by
-  -- replace `f` by the exact level of `u`
+  -- it is enough to treat the exact level of `u`, so replace `f` by it
   obtain ⟨g, hu, hg'⟩ := exists_mem_unitsPrincipal_and_notMem_succ
     fun h : u = 1 ↦ hu' (h ▸ one_mem _)
   have hgf : g ≤ f := not_lt.mp fun h ↦ hu' (unitsPrincipal_antitone p h hu)
@@ -417,6 +413,8 @@ theorem pow_pow_notMem_unitsPrincipal {f : ℕ} {u : ℤ_[p]ˣ} (hu₂ : p = 2 �
       (unitsPrincipal_antitone p (show 1 ≤ 0 + k + 1 by omega) h)
   rw [mem_unitsPrincipal_iff] at hu hu' ⊢
   obtain ⟨x, hx⟩ := hu
+  -- `(1 + p^f x)^(p^k) = 1 + p^(f+k) (x + p y)` needs `p^(f+2) ∣ p^(fp)`, which is where the
+  -- restriction at `p = 2` enters
   have hfp : f + 2 ≤ f * p := by
     rcases Nat.lt_or_ge p 3 with h3 | h3
     · have hp2 : p = 2 := by have := hp.out.two_le; omega
