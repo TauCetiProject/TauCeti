@@ -9,7 +9,6 @@ public import TauCeti.MeasureTheory.Function.Lp.OfMeasureLE
 public import TauCeti.MeasureTheory.Function.Lp.Operator.LpMultiplication
 public import TauCeti.Probability.Process.Predictable.Basic
 import Mathlib.MeasureTheory.Function.LpSeminorm.Trim
-import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.Lp.SetLIntegral
 
 /-!
@@ -226,48 +225,37 @@ theorem coeFn_indicatorCLM {S : Set (ι × Ω)} (hS : MeasurableSet[𝓕.predict
   exact Lp.indicatorMultiplication_ae hS V
 
 /-- Multiplication by the indicator of a predictable set commutes with forming the class of a
-predictable process. -/
+predictable process: if `W` is `ν`-almost everywhere the product of `V` by the indicator of `S`,
+then the class of `W` is the product of the class of `V` by the indicator of `S`. -/
 theorem indicatorCLM_toL2Predictable {S : Set (ι × Ω)} (hS : MeasurableSet[𝓕.predictable] S)
     (hV : IsStronglyPredictable 𝓕 V) (hV_mem : MemLp (uncurry V) 2 ν)
     (hW : IsStronglyPredictable 𝓕 W) (hW_mem : MemLp (uncurry W) 2 ν)
-    (h : uncurry W = S.indicator (uncurry V)) :
+    (h : uncurry W =ᵐ[ν] S.indicator (uncurry V)) :
     indicatorCLM hS (hV.toL2Predictable hV_mem) = hW.toL2Predictable hW_mem := by
   refine Lp.ext ((coeFn_indicatorCLM hS _).trans ?_)
   exact (hV.coeFn_toL2Predictable hV_mem).indicator.trans
-    (h ▸ (hW.coeFn_toL2Predictable hW_mem).symm)
-
-/-- Multiplication by the indicator of a predictable set does not increase the norm. -/
-theorem norm_indicatorCLM_apply_le {S : Set (ι × Ω)} (hS : MeasurableSet[𝓕.predictable] S)
-    (V : L2Predictable E 𝓕 ν) : ‖indicatorCLM hS V‖ ≤ ‖V‖ := by
-  let := 𝓕.predictable
-  exact Lp.norm_indicatorMultiplication_apply_le hS V
+    ((((hW.stronglyMeasurable_uncurry.ae_eq_trim_iff _
+      (hV.stronglyMeasurable_uncurry.indicator hS)).2 h).symm).trans
+        (hW.coeFn_toL2Predictable hW_mem).symm)
 
 /-- The cut-offs of a predictable process to a predictable set and to its complement add up to the
 process. -/
+@[simp]
 theorem indicatorCLM_add_compl {S : Set (ι × Ω)} (hS : MeasurableSet[𝓕.predictable] S)
     (V : L2Predictable E 𝓕 ν) : indicatorCLM hS V + indicatorCLM hS.compl V = V := by
   let := 𝓕.predictable
   exact Lp.indicatorMultiplication_add_compl hS V
 
-/-- If almost every point belongs to `S n` for large `n` if and only if it belongs to `T`, then the
+/-- If almost every point eventually belongs to `S n` exactly when it belongs to `T`, then the
 cut-offs of `V ∈ L²(ν)` to the predictable sets `S n` converge in `L²(ν)` to the cut-off to `T`. -/
-theorem tendsto_indicatorCLM {S : ℕ → Set (ι × Ω)} {T : Set (ι × Ω)}
-    (hS : ∀ n, MeasurableSet[𝓕.predictable] (S n)) (hT : MeasurableSet[𝓕.predictable] T)
-    (h : ∀ᵐ q ∂ν.trim 𝓕.predictable_le_prod, ∀ᶠ n in atTop, q ∈ S n ↔ q ∈ T)
+theorem tendsto_indicatorCLM {κ : Type*} {l : Filter κ} [l.IsCountablyGenerated]
+    {S : κ → Set (ι × Ω)} {T : Set (ι × Ω)} (hS : ∀ n, MeasurableSet[𝓕.predictable] (S n))
+    (hT : MeasurableSet[𝓕.predictable] T)
+    (h : ∀ᵐ q ∂ν.trim 𝓕.predictable_le_prod, ∀ᶠ n in l, q ∈ S n ↔ q ∈ T)
     (V : L2Predictable E 𝓕 ν) :
-    Tendsto (fun n ↦ indicatorCLM (hS n) V) atTop (𝓝 (indicatorCLM hT V)) := by
+    Tendsto (fun n ↦ indicatorCLM (hS n) V) l (𝓝 (indicatorCLM hT V)) := by
   let := 𝓕.predictable
-  rw [Lp.tendsto_Lp_iff_tendsto_eLpNorm']
-  refine tendsto_eLpNorm_sub_of_ae_tendsto_of_eNorm_le ENNReal.ofNat_ne_top
-    (.of_forall fun n ↦ Lp.aestronglyMeasurable _) (Lp.memLp V).eNorm (.of_forall fun n ↦ ?_) ?_
-  · filter_upwards [coeFn_indicatorCLM (hS n) V] with q hq
-    exact hq ▸ eNorm_indicator_le_eNorm_self _ _
-  · filter_upwards [ae_all_iff.2 fun n ↦ coeFn_indicatorCLM (hS n) V, coeFn_indicatorCLM hT V, h]
-      with q hq hqT hqS
-    refine tendsto_const_nhds.congr' ?_
-    filter_upwards [hqS] with n hn
-    rw [hq n, hqT]
-    exact Set.indicator_eq_indicator hn.symm rfl
+  exact Lp.tendsto_indicatorMultiplication ENNReal.ofNat_ne_top hS hT h V
 
 variable (E 𝓕) in
 /-- Pass to a smaller measure on time × sample space, keeping the same predictable process.

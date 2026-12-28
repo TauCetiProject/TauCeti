@@ -15,6 +15,7 @@ import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.Lp.Holder
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.Support
+import TauCeti.Topology.Algebra.Indicator
 
 /-!
 # Operator-valued `L∞` multiplication operators on `Lᵖ`
@@ -63,7 +64,9 @@ almost disjoint sets for `p < ∞` (`norm_indicatorMultiplication_add_rpow_of_ae
 along shrinking sets with empty intersection tend to zero (`tendsto_norm_indicatorMultiplication`)
 and cutoffs to their complements converge to the identity
 (`tendsto_indicatorMultiplication_compl`), cutoffs along `spanningSets μ` on a `σ`-finite space
-converge strongly to the identity (`tendsto_indicatorMultiplication_spanningSets`),
+converge strongly to the identity (`tendsto_indicatorMultiplication_spanningSets`), more generally
+cutoffs along sets which eventually contain almost every point exactly when `t` does converge to the
+cutoff to `t` (`tendsto_indicatorMultiplication`),
 almost-everywhere equal sets induce equal operators (`indicatorMultiplication_congr`) and
 conversely on finite-measure sets (`ae_eq_of_indicatorMultiplication_eq`,
 `indicatorMultiplication_inj`), and it is self-adjoint on `L²`
@@ -576,6 +579,23 @@ theorem tendsto_indicatorMultiplication_spanningSets [SigmaFinite μ] (hp : p �
   refine .of_forall fun x ↦ tendsto_const_nhds.congr' ?_
   filter_upwards [eventually_mem_spanningSets μ x] with n hn
   exact (Set.indicator_of_mem hn _).symm
+
+open Filter Topology in
+/-- **Convergence of cut-offs.** If almost every point eventually belongs to `s i` exactly when it
+belongs to `t`, then for `p < ∞` the cut-offs of an `Lᵖ` class to the sets `s i` converge to its
+cut-off to `t`. -/
+theorem tendsto_indicatorMultiplication {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated]
+    (hp : p ≠ ∞) {s : ι → Set α} {t : Set α} (hs : ∀ i, MeasurableSet (s i)) (ht : MeasurableSet t)
+    (h : ∀ᵐ x ∂μ, ∀ᶠ i in l, x ∈ s i ↔ x ∈ t) (f : Lp E p μ) :
+    Tendsto (fun i ↦ indicatorMultiplication 𝕜 p (hs i) f) l
+      (𝓝 (indicatorMultiplication 𝕜 p ht f)) := by
+  rw [Lp.tendsto_Lp_iff_tendsto_eLpNorm']
+  refine (TauCeti.tendsto_eLpNorm_sub_of_ae_tendsto_of_eNorm_le hp
+    (.of_forall fun i ↦ (Lp.aestronglyMeasurable f).indicator (hs i)) (Lp.memLp f).eNorm
+    (.of_forall fun i ↦ .of_forall fun x ↦ eNorm_indicator_le_eNorm_self _ _)
+    (h.mono fun x hx ↦ tendsto_indicator_apply_of_eventually_mem_iff hx)).congr fun i ↦ ?_
+  exact eLpNorm_congr_ae
+    ((indicatorMultiplication_ae (hs i) f).sub (indicatorMultiplication_ae ht f)).symm
 
 end Indicator
 
