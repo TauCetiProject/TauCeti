@@ -187,6 +187,7 @@ theorem coe_cyclotomicUnit {R : Type*} [Semiring R]
 
 /-- The underlying element of `cyclotomicUnit ι σ ^ k` is the image under `ι` of the `k`-th power of
 the value at `σ` of the cyclotomic character. -/
+@[simp low]
 theorem coe_cyclotomicUnit_zpow {R : Type*} [Semiring R]
     (ι : PadicAlgCl p →+* R) (σ : PadicAlgCl p ≃+* PadicAlgCl p) (k : ℤ) :
     ((cyclotomicUnit ι σ ^ k : Rˣ) : R) =
