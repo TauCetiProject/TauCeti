@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Valuation.Basic
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Elementary
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection.FinTwo
+import TauCeti.RingTheory.Valuation.Basic
 
 /-!
 # Rows of elementary `2 × 2` matrices over a ring with a degree valuation
@@ -50,29 +51,16 @@ private inductive IsReducibleRow (v : Valuation R Γ₀) : R → R → Prop
 
 namespace IsReducibleRow
 
-/-- A unit has value `1` if all nonzero elements have value at least `1`. -/
-private theorem valuation_unit (hv : ∀ x : R, x ≠ 0 → 1 ≤ v x) (u : Rˣ) : v u = 1 := by
-  have : Nontrivial R := domain_nontrivial v v.map_zero v.map_one
-  refine le_antisymm ?_ (hv _ u.ne_zero)
-  calc v u ≤ v u * v (u⁻¹ : Rˣ) := le_mul_of_one_le_right' (hv _ (u⁻¹).ne_zero)
-    _ = 1 := by rw [← map_mul, u.mul_inv, map_one]
-
-/-- If `b` has smaller value than `a` and `q ≠ 0`, then `a * q` dominates `b + a * q`. -/
-private theorem valuation_add_mul (hv : ∀ x : R, x ≠ 0 → 1 ≤ v x) {a b q : R} (hlt : v b < v a)
-    (hq : q ≠ 0) : v (b + a * q) = v a * v q := by
-  rw [← map_mul]
-  refine v.map_add_eq_of_lt_right (hlt.trans_le ?_)
-  rw [map_mul]
-  exact le_mul_of_one_le_right' (hv q hq)
-
 /-- Reducible rows are stable under multiplication of the entries by units. -/
 private theorem units_mul (hv : ∀ x : R, x ≠ 0 → 1 ≤ v x) {a b : R} (h : IsReducibleRow v a b)
     (s t : Rˣ) : IsReducibleRow v (s * a) (t * b) := by
+  have : Nontrivial R := domain_nontrivial v v.map_zero v.map_one
+  have hv1 := v.map_units_eq_one_of_one_le fun u ↦ hv u u.ne_zero
   induction h generalizing s t with
   | unit_zero u => simpa using unit_zero (v := v) (s * u)
   | swap _ ih => exact (ih t s).swap
   | @add_mul a b q _ hlt ih =>
-    have := (ih s t).add_mul (t * (s⁻¹ : Rˣ) * q) (by simpa [valuation_unit hv] using hlt)
+    have := (ih s t).add_mul (t * (s⁻¹ : Rˣ) * q) (by simpa [hv1] using hlt)
     convert this using 1
     linear_combination (-(t * a * q : R)) * s.mul_inv
 
@@ -80,21 +68,23 @@ private theorem units_mul (hv : ∀ x : R, x ≠ 0 → 1 ≤ v x) {a b : R} (h :
 private theorem add_mul_and (hv : ∀ x : R, x ≠ 0 → 1 ≤ v x) (hu : ∀ x : R, v x = 1 → IsUnit x)
     {a b : R} (h : IsReducibleRow v a b) (p : R) :
     IsReducibleRow v a (b + a * p) ∧ IsReducibleRow v (a + b * p) b := by
+  have : Nontrivial R := domain_nontrivial v v.map_zero v.map_one
+  have hv1 := v.map_units_eq_one_of_one_le fun u ↦ hv u u.ne_zero
   induction h generalizing p with
   | unit_zero u =>
-    exact ⟨(unit_zero u).add_mul p (by simp [valuation_unit hv]),
+    exact ⟨(unit_zero u).add_mul p (by simp [hv1]),
       by simpa using unit_zero (v := v) u⟩
   | swap _ ih => exact ⟨(ih p).2.swap, (ih p).1.swap⟩
   | @add_mul a b q h hlt ih =>
     refine ⟨by simpa [mul_add, add_assoc] using h.add_mul (q + p) hlt, ?_⟩
     rcases eq_or_ne q 0 with rfl | hq
     · simpa using (ih p).2
-    have hval := valuation_add_mul hv hlt hq
+    have hval := v.map_add_mul_eq_of_lt_of_one_le hlt (hv q hq)
     rcases (hv q hq).eq_or_lt with h1 | h1
     · -- the two entries have the same value, and `q` is a unit
       obtain ⟨s, rfl⟩ := hu q h1.symm
       have hlt' : v (((-s⁻¹ : Rˣ) : R) * b) < v (b + a * s) := by
-        rw [hval, map_mul, valuation_unit hv, valuation_unit hv, one_mul, mul_one]
+        rw [hval, map_mul, hv1, hv1, one_mul, mul_one]
         exact hlt
       have key : IsReducibleRow v (b + a * s) (((-s⁻¹ : Rˣ) : R) * b) := by
         convert (ih (s⁻¹ : Rˣ)).2.units_mul hv s (-s⁻¹) using 1
@@ -119,7 +109,7 @@ private theorem exists_valuation_sub_mul_lt (hv : ∀ x : R, x ≠ 0 → 1 ≤ v
     · simp only [mul_zero, add_zero] at hb ⊢
       exact ih ha hb
     · refine Or.inr ⟨q, ?_⟩
-      rw [add_sub_cancel_right, valuation_add_mul hv hlt hq]
+      rw [add_sub_cancel_right, v.map_add_mul_eq_of_lt_of_one_le hlt (hv q hq)]
       exact hlt.trans_le (le_mul_of_one_le_right' (hv q hq))
 
 /-- The rows of an elementary `2 × 2` matrix are reducible. -/

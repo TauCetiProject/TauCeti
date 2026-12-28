@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.CommRing
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Elementary
+import Mathlib.Algebra.MvPolynomial.Nilpotent
 import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
 import Mathlib.RingTheory.Ideal.Quotient.Basic
 import TauCeti.Algebra.MonoidAlgebra.Valuation
@@ -189,9 +190,9 @@ private theorem cohnMatrix_notMem_elementary_of_field (hij : i ≠ j) :
     have h0 : ¬ (1 : MvPolynomial σ k).totalDegree < p.totalDegree := by
       rw [← hlt one_ne_zero hp0, v.map_one, hp]
       exact lt_irrefl _
-    rw [totalDegree_one, not_lt, Nat.le_zero, totalDegree_eq_zero_iff_eq_C] at h0
-    rw [h0]
-    exact (isUnit_iff_ne_zero.2 fun h ↦ hp0 (by rw [h0, h, C_0])).map C
+    rw [totalDegree_one, not_lt, Nat.le_zero] at h0
+    refine isUnit_iff_totalDegree_of_isReduced.2 ⟨isUnit_iff_ne_zero.2 fun h ↦ hp0 ?_, h0⟩
+    rw [totalDegree_eq_zero_iff_eq_C.1 h0, h, C_0]
 
 end Field
 
