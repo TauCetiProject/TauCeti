@@ -272,9 +272,11 @@ theorem _root_.SimpleGraph.bijOn_forestEdges_rootedForests (G : SimpleGraph V) [
     simp only [SimpleGraph.mem_rootedForests, mem_coe, Set.mem_inter_iff, Set.mem_ofPred_eq]
     exact ⟨fun h ↦ ⟨⟨h.1.trans htop, h.2⟩, h.1⟩, fun h ↦ ⟨h.2, h.1.2⟩⟩
 
-/-- **The parent is the next vertex on the way to a root.** In the graph with edges `forestEdges p`,
-the second vertex of any path from a vertex `v` that is not a root to a root is the parent of `v`.
-This holds for every function `p : V → Option V`, rooted forest or not. -/
+/-- **The parent is the next vertex on the way to a root.** In the graph on `V` obtained from
+`forestEdges p` by discarding loops, the second vertex of any path from a vertex `v` that is not a
+root to a root is the parent of `v`. This holds for every function `p : V → Option V`, rooted forest
+or not; there are loops to discard only if some vertex is its own parent, so none for a rooted
+forest. -/
 theorem apply_eq_some_snd_of_isPath {v r : V} (hv : v ∉ rootSet p) (hr : r ∈ rootSet p)
     {w : (SimpleGraph.fromEdgeSet (forestEdges p : Set (Sym2 V))).Walk v r} (hw : w.IsPath) :
     p v = some w.snd := by
