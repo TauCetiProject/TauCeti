@@ -6,15 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.FreeModule.Basic
+public import Mathlib.LinearAlgebra.TensorProduct.Map
 public import Mathlib.RingTheory.AdicCompletion.Completeness
 public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.RingTheory.AdicCompletion.Bijective
+import Mathlib.RingTheory.TensorProduct.Free
 import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 import TauCeti.LinearAlgebra.Basis.ExtendedIdeal
 import TauCeti.LinearAlgebra.Submodule.Quotient
+import TauCeti.LinearAlgebra.TensorProduct.Quotient
+import TauCeti.RingTheory.AdicCompletion.Flat.TensorProduct
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.Flat.AdicComplete
+import TauCeti.RingTheory.Flat.Hom
 import TauCeti.RingTheory.Ideal.Operations
 
 /-!
@@ -54,16 +59,24 @@ modules (`TauCeti.isOrthonormalizable_iff_exists_linearEquiv`).
   orthonormalizable exactly when it is isomorphic to the completion of a free module.
 * `TauCeti.IsOrthonormalizable.flat`: over a noetherian ring an orthonormalizable module is
   flat.
+* `TauCeti.IsOrthonormalizable.isAdicComplete_tensorProduct_left` and
+  `TauCeti.IsOrthonormalizable.isAdicComplete_tensorProduct_right`: over a noetherian ring,
+  `V ⊗[R] M` and `M ⊗[R] V` are `I`-adically complete for every finite module `M`, so they need no
+  further completion.
+* `TauCeti.IsOrthonormalizable.lTensorHomToHomLTensor_bijective`: over a noetherian ring,
+  `V ⊗[R] Hom(M, N) → Hom(M, V ⊗[R] N)` is bijective for every finite module `M`.
+* `TauCeti.IsOrthonormalizable.baseChange`: for a finite `R`-algebra `B` over a noetherian ring,
+  `B ⊗[R] V` is an orthonormalizable `B`-module for the extended ideal `I B`.
 
 ## References
 
 * M. Emerton, *Local-global compatibility in the p-adic Langlands programme for GL₂/ℚ*,
-  draft of 23 March 2011, Appendix B, Definition B.1, Lemma B.2 and, for flatness, Lemma B.6.
+  draft of 23 March 2011, Appendix B, Definition B.1, Lemma B.2 and Lemma B.6.
 -/
 
 public section
 
-open Module Submodule
+open Module Submodule TensorProduct
 
 universe u v
 
@@ -128,6 +141,55 @@ theorem adicCompletion (hI : I.FG) {M : Type*} [AddCommGroup M] [Module R M]
 noetherian ring the `I`-adic completion of a free module is flat. -/
 theorem flat [IsNoetherianRing R] (I : Ideal R) [IsOrthonormalizable I V] : Module.Flat R V :=
   Module.Flat.of_forall_flat_quotient_pow_of_isAdicComplete (I := I) fun _ ↦ inferInstance
+
+/-- **Finite tensor products with an orthonormalizable module are complete.** Over a noetherian
+ring, `V ⊗[R] M` is `I`-adically complete for an orthonormalizable `V` and a finite module `M`.
+This is Emerton's Lemma B.6 (2); `isAdicComplete_tensorProduct_right` is the form `M ⊗[R] V`. -/
+instance isAdicComplete_tensorProduct_left [IsNoetherianRing R] [IsOrthonormalizable I V]
+    {M : Type*} [AddCommGroup M] [Module R M] [Module.Finite R M] :
+    IsAdicComplete I (V ⊗[R] M) :=
+  have := flat I (V := V)
+  .tensorProduct_of_flat I
+
+/-- **Finite tensor products with an orthonormalizable module are complete.** Over a noetherian
+ring, `M ⊗[R] V` is `I`-adically complete for a finite module `M` and an orthonormalizable `V`.
+This is Emerton's Lemma B.6 (2); `isAdicComplete_tensorProduct_left` is the form `V ⊗[R] M`. -/
+instance isAdicComplete_tensorProduct_right [IsNoetherianRing R] [IsOrthonormalizable I V]
+    {M : Type*} [AddCommGroup M] [Module R M] [Module.Finite R M] :
+    IsAdicComplete I (M ⊗[R] V) :=
+  .of_linearEquiv (TensorProduct.comm R V M)
+
+/-- **Linear maps out of a finite module commute with tensoring by an orthonormalizable module.**
+Over a noetherian ring, for an orthonormalizable `V`, a finite module `M` and any module `N`, the
+map `V ⊗[R] (M →ₗ[R] N) → (M →ₗ[R] V ⊗[R] N)` sending `v ⊗ f` to `m ↦ v ⊗ f m` is bijective.
+This is Emerton's Lemma B.6 (3). -/
+theorem lTensorHomToHomLTensor_bijective [IsNoetherianRing R] (I : Ideal R)
+    [IsOrthonormalizable I V] (M N : Type*) [AddCommGroup M] [Module R M] [Module.Finite R M]
+    [AddCommGroup N] [Module R N] :
+    Function.Bijective (TensorProduct.lTensorHomToHomLTensor (RingHom.id R) M V N) :=
+  have := flat I (V := V)
+  have := Module.finitePresentation_of_finite R M
+  TensorProduct.lTensorHomToHomLTensor_bijective M V N
+
+/-- **Base change of an orthonormalizable module to a finite algebra.** Over a noetherian ring,
+for a finite `R`-algebra `B` and an orthonormalizable `V`, the `B`-module `B ⊗[R] V` is
+orthonormalizable for the extended ideal `I B`. This is Emerton's Lemma B.6 (4), which takes `R`
+complete local, `I` its maximal ideal and `B` local; there `I B` and the maximal ideal of `B` define
+the same adic topology on `B`. -/
+theorem baseChange [IsNoetherianRing R] [IsOrthonormalizable I V] (B : Type*) [CommRing B]
+    [Algebra R B] [Module.Finite R B] :
+    IsOrthonormalizable (I.map (algebraMap R B)) (B ⊗[R] V) where
+  isAdicComplete := (IsAdicComplete.map_algebraMap_iff I _).mpr inferInstance
+  free_quotientSMulTop n := by
+    rw [← Ideal.map_pow]
+    -- `(B ⊗[R] V) ⧸ Iⁿ` is `(B ⧸ Iⁿ B) ⊗[R ⧸ Iⁿ] ((R ⧸ Iⁿ) ⊗[R] V)`, a base change of a free
+    -- module.
+    set J := (I ^ n).map (algebraMap R B)
+    have : Module.Free (R ⧸ I ^ n) ((R ⧸ I ^ n) ⊗[R] V) :=
+      .of_equiv ((I ^ n).isBaseChange_mkQ_smul_top V).equiv.symm
+    exact .of_equiv <|
+      (TensorProduct.AlgebraTensorModule.cancelBaseChange R (R ⧸ I ^ n) (B ⧸ J) (B ⧸ J) V).trans
+        (J.quotSMulTopBaseChangeEquiv V).symm
 
 section LiftedBasis
 

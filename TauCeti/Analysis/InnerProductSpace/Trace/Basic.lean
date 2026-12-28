@@ -10,7 +10,7 @@ public import Mathlib.Analysis.InnerProductSpace.GramMatrix
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import TauCeti.Analysis.InnerProductSpace.Nondegenerate
-public import TauCeti.LinearAlgebra.BilinearForm.Trace
+public import TauCeti.LinearAlgebra.BilinearForm.Trace.Basic
 import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.Analysis.InnerProductSpace.Dual
 

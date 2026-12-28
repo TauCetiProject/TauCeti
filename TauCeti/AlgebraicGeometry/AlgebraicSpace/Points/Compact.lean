@@ -70,7 +70,7 @@ theorem compactSpace_pointSet_iff_exists_etaleAtlas
     CompactSpace (pointSet F) ↔
       ∃ (V : Scheme.{u}) (_ : IsAffine V) (b : yoneda.obj V ⟶ F), EtaleAtlas b := by
   refine ⟨fun _ ↦ ?_, fun ⟨V, _, b, hb⟩ ↦
-    (SurjectiveOnPoints.iff_surjective_ofHom.2 hb.ofHom_surjective).compactSpace⟩
+    hb.surjectiveOnPoints.compactSpace⟩
   obtain ⟨U, a, ha⟩ := hF
   obtain ⟨V, v, hV, hv⟩ := ha.exists_isAffine
   exact ⟨V, hV, _, hv⟩

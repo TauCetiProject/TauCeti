@@ -75,6 +75,14 @@ theorem pointsFunctor_obj (X : Over (Spec (.of k))) :
     (pointsFunctor k R).obj X = TopCat.of (Points (R := R) X.hom) :=
   (rfl)
 
+/-- The map of the point functor on a morphism over `Spec k`, as a bundled continuous map. -/
+-- Not `@[simp]`: the simp normal form is the one of the underlying function,
+-- `coe_pointsFunctor_map`.
+theorem pointsFunctor_map {X Y : Over (Spec (.of k))} (g : X ⟶ Y) :
+    (pointsFunctor k R).map g =
+      TopCat.ofHom ⟨map (R := R) g.left (Over.w g), continuous_map g.left (Over.w g)⟩ :=
+  (rfl)
+
 /-- The point functor acts on a morphism over `Spec k` by composition on points. -/
 @[simp]
 theorem coe_pointsFunctor_map {X Y : Over (Spec (.of k))} (g : X ⟶ Y) :

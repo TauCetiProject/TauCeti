@@ -25,7 +25,8 @@ Stacks Project.
 Being quasi-compact agrees with the notion for schemes and for morphisms representable by schemes,
 is stable under composition and base change, and may be tested after base change along a morphism
 representable by fpqc covers, in particular an étale atlas or an fppf cover. For a morphism from an
-algebraic space `F` to an affine scheme it says that `|F|` is quasi-compact.
+algebraic space `F` to a quasi-compact and quasi-separated scheme it says that `|F|` is
+quasi-compact.
 
 As for `Spaces.EtaleLocal`, the predicate is defined for all morphisms of presheaves on schemes, and
 the results ask only for the parts of being an algebraic space that they use.
@@ -43,8 +44,9 @@ the results ask only for the parts of being an algebraic space that they use.
   the target.
 * `TauCeti.AlgebraicGeometry.Spaces.QuasiCompactSpace.of_comp_surjective` and
   `TauCeti.AlgebraicGeometry.Spaces.QuasiCompactSpace.of_comp`: cancellation.
-* `TauCeti.AlgebraicGeometry.Spaces.QuasiCompactSpace.iff_compactSpace`: morphisms to an affine
-  scheme.
+* `TauCeti.AlgebraicGeometry.Spaces.QuasiCompactSpace.of_compactSpace` and
+  `TauCeti.AlgebraicGeometry.Spaces.QuasiCompactSpace.iff_compactSpace`: morphisms to a
+  quasi-separated scheme, and to one which is moreover quasi-compact.
 
 ## References
 
@@ -117,8 +119,7 @@ theorem compactSpace_of_isPullback {f : F ⟶ G} (hf : QuasiCompactSpace f)
     (sq : IsPullback fst snd f g) : CompactSpace (pointSet E) := by
   obtain ⟨V, _, b, hb⟩ := (compactSpace_pointSet_iff_exists_etaleAtlas hZ).1 ‹_›
   have := hf (b ≫ g)
-  exact compactSpace_of_surjectiveOnPoints
-    (SurjectiveOnPoints.iff_surjective_ofHom.2 hb.ofHom_surjective) sq
+  exact compactSpace_of_surjectiveOnPoints hb.surjectiveOnPoints sq
 
 /-- If `f : F ⟶ G` is quasi-compact and `G` has quasi-compact space of points and an étale atlas,
 for instance is an algebraic space, then the space of points `|F|` is quasi-compact. -/
@@ -224,18 +225,23 @@ theorem of_comp {f : F ⟶ G} {g : G ⟶ H} (hfg : QuasiCompactSpace (f ≫ g))
   hfg.of_comp_of_exists_etaleAtlas_pullback hg fun T _ t ↦
     hH.exists_etaleAtlas_pullback hF ⟨T, 𝟙 _, .of_isIso _⟩ _ t
 
-/-- **Quasi-compact morphisms to an affine scheme.** A morphism `F ⟶ h_S` to an affine scheme, from
-a presheaf with an étale atlas, for instance an algebraic space, is quasi-compact exactly when the
-space of points `|F|` is quasi-compact. -/
-theorem iff_compactSpace {S : Scheme.{u}} [IsAffine S] {f : F ⟶ yoneda.obj S}
-    (hF : ∃ (U : Scheme.{u}) (a : yoneda.obj U ⟶ F), EtaleAtlas a) :
-    QuasiCompactSpace f ↔ CompactSpace (pointSet F) := by
-  refine ⟨fun h ↦ h.compactSpace ⟨S, 𝟙 _, .of_isIso _⟩, fun h ↦ ?_⟩
-  obtain ⟨V, _, b, hb⟩ := (compactSpace_pointSet_iff_exists_etaleAtlas hF).1 h
-  refine of_comp_surjective (p := b) ?_
-    (SurjectiveOnPoints.iff_surjective_ofHom.2 hb.ofHom_surjective)
+/-- Let `F` have an étale atlas, for instance be an algebraic space, and let its space of points
+`|F|` be quasi-compact. Then every morphism from `F` to a quasi-separated scheme is quasi-compact. -/
+theorem of_compactSpace [CompactSpace (pointSet F)]
+    (hF : ∃ (U : Scheme.{u}) (a : yoneda.obj U ⟶ F), EtaleAtlas a) {S : Scheme.{u}}
+    [QuasiSeparatedSpace S] (f : F ⟶ yoneda.obj S) : QuasiCompactSpace f := by
+  obtain ⟨V, _, b, hb⟩ := (compactSpace_pointSet_iff_exists_etaleAtlas hF).1 ‹_›
+  refine of_comp_surjective (p := b) ?_ hb.surjectiveOnPoints
   rw [← yoneda.map_preimage (b ≫ f), yoneda_map_iff]
   infer_instance
+
+/-- **Quasi-compact morphisms to a quasi-compact and quasi-separated scheme.** A morphism `F ⟶ h_S`
+to such a scheme `S`, for instance an affine one, from a presheaf with an étale atlas, for instance
+an algebraic space, is quasi-compact exactly when the space of points `|F|` is quasi-compact. -/
+theorem iff_compactSpace {S : Scheme.{u}} [CompactSpace S] [QuasiSeparatedSpace S]
+    {f : F ⟶ yoneda.obj S} (hF : ∃ (U : Scheme.{u}) (a : yoneda.obj U ⟶ F), EtaleAtlas a) :
+    QuasiCompactSpace f ↔ CompactSpace (pointSet F) :=
+  ⟨fun h ↦ h.compactSpace ⟨S, 𝟙 _, .of_isIso _⟩, fun _ ↦ of_compactSpace hF f⟩
 
 /-- If the base change of `f : F ⟶ G` along a morphism `b : G' ⟶ G` representable by fpqc covers is
 quasi-compact, then so is `f`. -/

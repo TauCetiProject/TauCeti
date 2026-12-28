@@ -23,7 +23,8 @@ equivalent:
 
 * `Φ_n(ζ) = 0`;
 * `ζ ^ n = 1` and `ζ ^ d - 1` is a unit for every proper divisor `d` of `n`
-  (`Polynomial.isRoot_cyclotomic_iff_isUnit_pow_sub_one`);
+  (`Polynomial.isRoot_cyclotomic_iff_isUnit_pow_sub_one`), and then `ζ ^ a - 1` is a unit for every
+  `a` that `n` does not divide (`Polynomial.isUnit_pow_sub_one_of_isRoot_cyclotomic`);
 * `ζ ^ n = 1` and the image of `ζ` in `R ⧸ p` is a primitive `n`th root of unity for every prime
   ideal `p` (`Polynomial.isRoot_cyclotomic_iff_forall_isPrimitiveRoot`); more generally, the image
   of a root of `Φ_n` under any ring homomorphism into a domain in which `n ≠ 0` is a primitive
@@ -101,6 +102,20 @@ theorem isRoot_cyclotomic_iff_isUnit_pow_sub_one (hn : IsUnit (n : R)) {ζ : R} 
     have hd' := Nat.mem_properDivisors.mp hd
     simpa using eval_dvd (x := ζ)
       (X_pow_sub_one_dvd_prod_cyclotomic R (Nat.pos_of_ne_zero hn₀) hd'.1 hd'.2.ne)
+
+/-- If `n` is a unit in `R` and `ζ` is a root of `Φ_n`, then `ζ ^ a - 1` is a unit for every `a`
+that `n` does not divide. -/
+theorem isUnit_pow_sub_one_of_isRoot_cyclotomic (hn : IsUnit (n : R)) {ζ : R}
+    (hζ : (cyclotomic n R).IsRoot ζ) {a : ℕ} (h : ¬n ∣ a) : IsUnit (ζ ^ a - 1) := by
+  nontriviality R
+  have hn₀ : 0 < n := Nat.pos_of_ne_zero (by rintro rfl; simp at hn)
+  obtain ⟨h₁, hu⟩ := (isRoot_cyclotomic_iff_isUnit_pow_sub_one hn).mp hζ
+  have hlt : a.gcd n < n := (Nat.gcd_le_right a hn₀).lt_of_ne (mt Nat.gcd_eq_right_iff_dvd.mp h)
+  -- `ζ ^ gcd a n` is a power of `ζ ^ a`, so `ζ ^ a - 1` divides the unit `ζ ^ gcd a n - 1`.
+  obtain ⟨k, -, hk⟩ := Nat.exists_mul_mod_eq_gcd hlt
+  refine isUnit_of_dvd_unit ?_ (hu _ (Nat.mem_properDivisors.mpr ⟨Nat.gcd_dvd_right a n, hlt⟩))
+  rw [← hk, ← pow_eq_pow_mod _ h₁, pow_mul]
+  exact sub_one_dvd_pow_sub_one _ k
 
 /-- If `ζ : R` is a root of `Φ_n` and `ψ : R →+* S` maps into an integral domain `S` in which
 `(n : S) ≠ 0`, then `ψ ζ` is a primitive `n`-th root of unity. -/

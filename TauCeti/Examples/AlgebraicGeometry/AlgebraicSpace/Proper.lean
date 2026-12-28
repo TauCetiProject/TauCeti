@@ -15,8 +15,8 @@ public import TauCeti.Examples.AlgebraicGeometry.AlgebraicSpace.Separated
 * The affine line over a field is separated, locally of finite type and quasi-compact, and not
   universally closed.
 * Let `k` be a field of characteristic different from `2`. The folded line over `k`, an algebraic
-  space which is not a scheme (Stacks, Example 65.14.1 (02Z1)), is quasi-compact over every affine
-  scheme, and is proper over no scheme.
+  space which is not a scheme (Stacks, Example 65.14.1 (02Z1)), is quasi-compact over every
+  quasi-separated scheme, and is proper over no scheme.
 
 ## References
 
@@ -75,14 +75,14 @@ example : IsSeparatedSpace (yoneda.map (affineLineToSpec k)) ∧
 
 variable {k}
 
-/-- In characteristic different from `2`, the folded line is quasi-compact over every affine
-scheme. -/
-theorem quasiCompactSpace_foldedLine (h2 : (2 : k) ≠ 0) {S : Scheme.{u}} [IsAffine S]
-    (f : foldedLine k ⟶ yoneda.obj S) : QuasiCompactSpace f := by
+/-- In characteristic different from `2`, the folded line is quasi-compact over every
+quasi-separated scheme. -/
+theorem quasiCompactSpace_foldedLine (h2 : (2 : k) ≠ 0) {S : Scheme.{u}}
+    [QuasiSeparatedSpace S] (f : foldedLine k ⟶ yoneda.obj S) : QuasiCompactSpace f := by
   -- The affine line is an étale atlas of the folded line.
   have ha := quotientSpace.etaleAtlas_π (EtaleEquivRel.coprodDesc_gmToAffineLine h2.isUnit)
-  exact (QuasiCompactSpace.iff_compactSpace ⟨_, _, ha⟩).2
-    (SurjectiveOnPoints.iff_surjective_ofHom.2 ha.ofHom_surjective).compactSpace
+  have := ha.surjectiveOnPoints.compactSpace
+  exact .of_compactSpace ⟨_, _, ha⟩ f
 
 /-- In characteristic different from `2`, the folded line is not proper over any scheme. -/
 theorem not_isProperSpace_foldedLine (h2 : (2 : k) ≠ 0) {S : Scheme.{u}}

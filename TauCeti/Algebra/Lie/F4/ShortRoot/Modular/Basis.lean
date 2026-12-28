@@ -226,15 +226,21 @@ theorem coe_f4ShortRootLieIdealBasis_symm_inr (k : Fin 2) :
 /-- A basis coordinate whose short-root weight is the root `i` has the modular root vector of
 `i` as its underlying element. -/
 theorem coe_f4ShortRootLieIdealBasis_of_weight_eq_root (b : Fin 26) (i : Fin 48)
-    (hi : f4Length i = 1) (h : f4ShortRootWeight b = f4Root i) :
+    (h : f4ShortRootWeight b = f4Root i) :
     (f4ShortRootLieIdealBasis b : f4ModularChevalleyLieAlgebra) =
       f4ModularRootVector i := by
-  have hb : b = f4ShortRootWeightIndexEquiv.symm (Sum.inl ⟨i, hi⟩) := by
+  -- a nonzero weight of the table is a short root, and roots are nonzero, so `i` is short
+  have h₀ : f4ShortRootWeight b ≠ 0 := by
+    rw [h, ← f4SimplyConnectedRootDatum_root]
+    exact f4SimplyConnectedRootDatum.ne_zero i
+  obtain ⟨j, hi, hj⟩ := (f4ShortRootWeight_ne_zero_iff_exists_shortRoot b).1 h₀
+  obtain rfl : j = i := f4Root.injective (hj.trans h)
+  have hb : b = f4ShortRootWeightIndexEquiv.symm (Sum.inl ⟨j, hi⟩) := by
     apply f4ShortRootWeightIndexEquiv.injective
     rw [Equiv.apply_symm_apply]
     exact (f4ShortRootWeightIndexEquiv_apply_eq_inl_iff _ _).2 h
   rw [hb]
-  exact coe_f4ShortRootLieIdealBasis_symm_inl ⟨i, hi⟩
+  exact coe_f4ShortRootLieIdealBasis_symm_inl ⟨j, hi⟩
 
 /-- Ideal coordinate twelve is the short simple coroot at index two. -/
 theorem coe_f4ShortRootLieIdealBasis_twelve :

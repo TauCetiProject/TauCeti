@@ -37,6 +37,11 @@ the functor of points of a scheme `X` it recovers the topological space of `X`.
 
 * `TauCeti.AlgebraicGeometry.Spaces.pointSet.continuous_iff`: a function on `|F|` is continuous if
   and only if its composite with `U → |F|` is continuous for every morphism `h_U ⟶ F`.
+* `TauCeti.AlgebraicGeometry.Spaces.pointSet.isHomeomorph_map_of_isIso`: an isomorphism of
+  presheaves induces a homeomorphism on points.
+* `TauCeti.AlgebraicGeometry.Spaces.pointSet.isOpenMap_map_of_forall_pullback_snd` and
+  `TauCeti.AlgebraicGeometry.Spaces.pointSet.isClosedMap_map_of_forall_pullback_snd`: being open or
+  closed on points is implied by the same for the base changes to schemes.
 * `TauCeti.AlgebraicGeometry.Spaces.pointSet.isOpenMap_map`: a morphism whose base changes to
   schemes are universally open, for instance étale, is open on points.
 * `TauCeti.AlgebraicGeometry.Spaces.pointSet.isOpenEmbedding_map`: a representable open immersion
@@ -150,6 +155,13 @@ theorem isClosedMap_map_yoneda_map_iff {X Y : Scheme.{u}} {g : X ⟶ Y} :
   ext x
   simp only [Function.comp_apply, Homeomorph.symm_apply_apply]
 
+/-- A morphism of schemes is open exactly when it is open on the points of the functors of
+points. -/
+@[simp]
+theorem isOpenMap_map_yoneda_map_iff {X Y : Scheme.{u}} {g : X ⟶ Y} :
+    IsOpenMap (map (yoneda.map g)) ↔ IsOpenMap g := by
+  rw [map_yoneda_map_eq, Homeomorph.comp_isOpenMap_iff, Homeomorph.comp_isOpenMap_iff']
+
 /-- A morphism of schemes which is a topological quotient map induces one on the points of the
 functors of points. -/
 theorem isQuotientMap_map_yoneda_map {X Y : Scheme.{u}} {g : X ⟶ Y} (hg : IsQuotientMap g) :
@@ -169,9 +181,10 @@ instance compactSpace_yoneda_obj (X : Scheme.{u}) [CompactSpace X] :
     CompactSpace (pointSet (yoneda.obj X)) :=
   compactSpace_yoneda_obj_iff.2 ‹_›
 
-/-- An isomorphism of presheaves on schemes is closed on points. -/
-theorem isClosedMap_map_of_isIso (f : F ⟶ G) [IsIso f] : IsClosedMap (map f) :=
-  .of_inverse (continuous_map (inv f)) (fun p ↦ by simp) fun p ↦ by simp
+/-- An isomorphism of presheaves on schemes induces a homeomorphism on points. -/
+theorem isHomeomorph_map_of_isIso (f : F ⟶ G) [IsIso f] : IsHomeomorph (map f) :=
+  isHomeomorph_iff_exists_inverse.2 ⟨continuous_map f, map (inv f), fun p ↦ by simp,
+    fun p ↦ by simp, continuous_map (inv f)⟩
 
 /-- A morphism `f : F ⟶ G` is closed on points if all its base changes to schemes are. -/
 theorem isClosedMap_map_of_forall_pullback_snd {f : F ⟶ G}
@@ -198,11 +211,9 @@ on points. -/
 theorem isOpenMap_map {f : F ⟶ G} (hf : MorphismProperty.presheaf @UniversallyOpen f) :
     IsOpenMap (map f) := isOpenMap_map_of_forall_pullback_snd fun T t ↦ by
   have := hf.property_snd t
-  rw [← (hf.rep.isPullback t).isoPullback_inv_snd, map_comp, map_yoneda_map_eq]
-  exact ((homeomorphOfScheme T).isOpenMap.comp ((hf.rep.snd t).isOpenMap.comp
-    (homeomorphOfScheme _).symm.isOpenMap)).comp
-      (.of_inverse (continuous_map (hf.rep.isPullback t).isoPullback.hom)
-        (fun p ↦ by simp) fun p ↦ by simp)
+  rw [← (hf.rep.isPullback t).isoPullback_inv_snd, map_comp]
+  exact (isOpenMap_map_yoneda_map_iff.2 (hf.rep.snd t).isOpenMap).comp
+    (isHomeomorph_map_of_isIso _).isOpenMap
 
 /-- A morphism `a : h_U ⟶ F` whose base changes to schemes are universally open, for instance étale,
 induces an open map `U → |F|`. -/

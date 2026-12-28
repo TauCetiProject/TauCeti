@@ -89,7 +89,7 @@ instance isMultiplicative : ClosedOnPoints.{u}.IsMultiplicative where
 /-- Being closed on points is invariant under isomorphism. -/
 instance respectsIso : ClosedOnPoints.{u}.RespectsIso :=
   respectsIso_of_isStableUnderComposition fun _ _ f (_ : IsIso f) ↦
-    pointSet.isClosedMap_map_of_isIso f
+    (pointSet.isHomeomorph_map_of_isIso f).isClosedMap
 
 /-- A morphism of schemes is closed on points, as a morphism of presheaves, exactly when it is a
 closed map. -/
@@ -126,7 +126,7 @@ instance isMultiplicative : UniversallyClosedSpace.{u}.IsMultiplicative where
   toIsStableUnderComposition := IsStableUnderComposition.universally _
   id_mem _ _ _ _ _ _ sq :=
     have := sq.isIso_fst_of_isIso
-    pointSet.isClosedMap_map_of_isIso _
+    (pointSet.isHomeomorph_map_of_isIso _).isClosedMap
 
 /-- Being universally closed is invariant under isomorphism. -/
 instance respectsIso : UniversallyClosedSpace.{u}.RespectsIso :=

@@ -14,6 +14,8 @@ import TauCeti.Geometry.Manifold.Flow.RestPoint
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.VectorField.Chart.PartialDiffeomorph
 import TauCeti.Topology.Algebra.Support
+import TauCeti.Topology.OpenPartialHomeomorph.Basic
+import TauCeti.Topology.OpenPartialHomeomorph.Support
 
 /-!
 # Flow-box translations of a closed orbit on a manifold
@@ -143,8 +145,8 @@ theorem exists_linearMap_flowOf_add_symm_eq_symm_add [IsManifold I 1 M]
   obtain ⟨W, hW, hWφ, hW0⟩ :=
     φ.exists_contMDiff_mfderiv_apply_apply_eq hmn (hZ.of_le (by simp)) hZc hZt
   refine ⟨W, hW, ⟨φ.symm '' tsupport Z, image_mono hZV,
-    hZc.isCompact.image_of_continuousOn (φ.symm.contMDiffOn.continuousOn.mono hZt), hW0⟩, δ, hδ,
-    fun w z hw hz ↦ ?_⟩
+    φ.toOpenPartialHomeomorph.isCompact_symm_image_tsupport_of_hasCompactSupport hZc hZt, hW0⟩,
+    δ, hδ, fun w z hw hz ↦ ?_⟩
   -- On the source of `φ`, the field `v + W · w` is carried to `x ↦ u + Z x w`, whose trajectory of
   -- `z` stays in `U` up to time `σ`.
   obtain ⟨hE_dom, hE_traj, hE_eq⟩ := hflowE w z hw hz
@@ -165,31 +167,6 @@ theorem exists_linearMap_flowOf_add_symm_eq_symm_add [IsManifold I 1 M]
   exact ⟨hdom, by rwa [φ.right_inv hzt, hE_eq] at heq⟩
 
 variable [BoundarylessManifold I M] [IsManifold I ∞ M]
-
-omit [FiniteDimensional ℝ E] in
-/-- **The flow box away from the rest of the trajectory.** In a chart `φ` in which the trajectory
-of `p` runs along the axis segment `[0, σ] • u` up to time `σ`, let `p` not return to itself in
-`(0, T₀)`, with `σ ≤ T₀`. Then some open set `V` contains the open segment `(0, σ) • u`, and no
-point `φ⁻¹ z` with `z ∈ V` lies on the trajectory of `p` between the times `σ` and `T₀`. -/
-private theorem exists_isOpen_forall_flowOf_ne_symm {v : (x : M) → TangentSpace I x}
-    (hv : CMDiff 1 (fun x ↦ (⟨x, v x⟩ : TangentBundle I M))) {p : M} {T₀ σ : ℝ}
-    (hP : (T₀, p) ∈ flowDomain v) (hmin : ∀ t ∈ Ioo 0 T₀, flowOf v t p ≠ p)
-    (φ : PartialDiffeomorph I 𝓘(ℝ, E) M E ∞) {u : E} (hσ : 0 ≤ σ)
-    (htarget : ∀ τ ∈ Ioo 0 σ, τ • u ∈ φ.target)
-    (haxis : ∀ τ ∈ Ioo 0 σ, flowOf v τ p = φ.symm (τ • u)) :
-    ∃ V : Set E, IsOpen V ∧ (∀ τ ∈ Ioo 0 σ, τ • u ∈ V) ∧
-      ∀ z ∈ V, ∀ t ∈ Icc σ T₀, flowOf v t p ≠ φ.symm z := by
-  set R := (fun t ↦ flowOf v t p) '' Icc σ T₀
-  have hR : IsCompact R := isCompact_Icc.image_of_continuousOn
-    ((isMIntegralCurveOn_flowOf hv p).continuousOn.mono fun t ht ↦
-      uIcc_subset_setOf_mem_flowDomain hP (Icc_subset_uIcc ⟨hσ.trans ht.1, ht.2⟩))
-  refine ⟨φ.target ∩ φ.symm ⁻¹' Rᶜ, φ.symm.contMDiffOn.continuousOn.isOpen_inter_preimage
-    φ.symm.open_source hR.isClosed.isOpen_compl, fun τ hτ ↦ ⟨htarget τ hτ, ?_⟩,
-    fun z hz t ht h ↦ hz.2 ⟨t, ht, h⟩⟩
-  -- The trajectory meets `φ⁻¹ (τ • u) = Φ_τ(p)` only at time `τ < σ`.
-  rintro ⟨t, ht, hts⟩
-  rw [← haxis τ hτ] at hts
-  exact flowOf_ne_flowOf_of_lt hv hmin hτ.1 (hτ.2.trans_le ht.1) ht.2 hts.symm
 
 /-- **Leaving the flow box away from a closed set.** In a chart `φ` in which the trajectory of `p`
 passes `φ⁻¹ (σ • u)` at time `σ`, let the rest of the trajectory, up to time `T₀`, avoid a closed
@@ -270,26 +247,27 @@ theorem exists_linearMap_flowOf_add_eq_flowOf_add_sub {v : (x : M) → TangentSp
     exists_partialDiffeomorph_axis (m := ⊤) (n := ∞) le_top (by simp)
       BoundarylessManifold.isInteriorPoint hvU hU
       (hv.contMDiffAt.apply_ne_zero_of_forall_flowOf_ne hT₀ hmin) hT₀ hN
-  -- Localize the shift to the ball and away from the rest of the trajectory.
-  obtain ⟨V, hV, hσV, hVR⟩ := exists_isOpen_forall_flowOf_ne_symm hv hP hmin φ hσ.le
-    (fun τ hτ ↦ (hrO (hball τ (Ioo_subset_Icc_self hτ))).1)
+  -- Localize the shift in `N` away from the rest of the trajectory.
+  have hR := isCompact_Icc.image_of_continuousOn
+    ((isMIntegralCurveOn_flowOf hv p).continuousOn.mono fun t (ht : t ∈ Icc σ T₀) ↦
+      uIcc_subset_setOf_mem_flowDomain hP (Icc_subset_uIcc ⟨hσ.le.trans ht.1, ht.2⟩))
+  obtain ⟨V, hV, hσV, -, hVR⟩ := φ.toOpenPartialHomeomorph.exists_isOpen_image_symm_subset_sdiff
+    (fun t : ℝ ↦ t • u) (Ioo 0 σ) hR.isClosed (disjoint_image_image fun _ hs _ ht ↦
+      flowOf_ne_flowOf_of_lt hv hmin hs.1 (hs.2.trans_le ht.1) ht.2)
+    (fun τ hτ ↦ hrO (hball τ (Ioo_subset_Icc_self hτ)))
     fun τ hτ ↦ (hv_axis τ (Ioo_subset_Icc_self hτ)).2
   obtain ⟨W, hW, ⟨K, hKUV, hK, hWK⟩, δ₁, hδ₁, hshift⟩ :=
     exists_linearMap_flowOf_add_symm_eq_symm_add (m := ⊤) (by simp) φ hφv hℓ hσ
-      (fun τ hτ ↦ (hrO (hball τ hτ)).1) (V := ball 0 r ∩ V) fun τ hτ ↦ by
-        have ht : τ ∈ Ioo 0 σ := ⟨by linarith [hτ.1], by linarith [hτ.2]⟩
-        exact (isOpen_ball.inter hV).mem_nhds ⟨hball τ (Ioo_subset_Icc_self ht), hσV τ ht⟩
+      (fun τ hτ ↦ (hrO (hball τ hτ)).1) (V := V) fun τ hτ ↦
+        hV.mem_nhds (hσV (Icc_subset_Ioo (by positivity) (by linarith) hτ))
+  have hKN := hKUV.trans ((image_mono inter_subset_right).trans hVR)
   obtain ⟨ε, hε, hεy⟩ := exists_pos_forall_flowOf_symm_add_smul_mem_compl hv φ hK.isClosed
     hσ.le hσT.le hP (fun z hz ↦ (hrO hz).1) hball (hv_axis σ ⟨hσ.le, le_rfl⟩).2
-    fun t ht hK' ↦ by
-      obtain ⟨z, ⟨-, -, hzV⟩, hzK⟩ := hKUV hK'
-      exact hVR z hzV t ht hzK.symm
+    fun t ht h ↦ (hKN h).2 ⟨t, ht, rfl⟩
   set P : E →L[ℝ] E := 1 - ℓ.smulRight u
   set δ := min δ₁ (ε / (1 + ‖P‖))
-  refine ⟨φ, u, ℓ, W, hpφ, hφp, hℓ, hφv, hW, ⟨K, fun x hx ↦ ?_, hK, hWK⟩, δ,
+  refine ⟨φ, u, ℓ, W, hpφ, hφp, hℓ, hφv, hW, ⟨K, hKN.trans sdiff_subset, hK, hWK⟩, δ,
     lt_min hδ₁ (div_pos hε (by positivity)), fun w z hw hz ↦ ?_⟩
-  · obtain ⟨z, ⟨-, hzr, -⟩, rfl⟩ := hKUV hx
-    exact interior_subset (hrO hzr).2
   obtain ⟨hw_dom, hw_eq⟩ := hshift w z (hw.trans_le (min_le_left _ _))
     (hz.trans_le (min_le_left _ _))
   -- Express both endpoints using the projection `P` to estimate the translated point.

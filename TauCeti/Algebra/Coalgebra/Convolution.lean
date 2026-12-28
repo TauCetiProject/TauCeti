@@ -56,6 +56,8 @@ injective.
 * `LinearMap.ofConv_one_eq_counit`: the convolution dual's `1` is the counit.
 * `LinearMap.convMul_eq_comp_tensorComponent`: convolution-dual multiplication as contraction.
 * `LinearMap.tensorComponent_lTensor_comul`: successive contractions on the right tensor factor.
+* `LinearMap.toConv_comp_convMul_of_forall`: post-composition of a convolution product with a linear
+  map which need not be multiplicative.
 * `LinearMap.id_mul_algebraLinearMap_comp`: the convolution of the identity with a functional is
   the contraction of the comultiplication with that functional.
 * `LinearMap.algebraLinearMap_comp_mul_id`: the mirror statement, contracting on the left.
@@ -148,6 +150,18 @@ theorem tensorComponent_lTensor_comul {M : Type*} [AddCommMonoid M] [Module R M]
         ((tensorComponent g.ofConv).lTensor M (Coalgebra.comul.lTensor M x)) =
       tensorComponent (f * g).ofConv x := by
   simp [lTensor_def, convMul_eq_comp_tensorComponent, comp_assoc]
+
+/-- Let `ψ : S → B` be a linear map between algebras which carries each product `α x * β y` to
+`α' x * β' y`. Then `ψ ∘ (α * β) = α' * β'` for the convolution product. -/
+theorem toConv_comp_convMul_of_forall {S B : Type*} [Semiring S] [Algebra R S] [Semiring B]
+    [Algebra R B] (ψ : S →ₗ[R] B) {α β : WithConv (C →ₗ[R] S)} {α' β' : WithConv (C →ₗ[R] B)}
+    (h : ∀ x y, ψ (α.ofConv x * β.ofConv y) = α'.ofConv x * β'.ofConv y) :
+    toConv (ψ ∘ₗ (α * β).ofConv) = α' * β' := by
+  ext c
+  rw [ofConv_toConv, comp_apply, convMul_apply, convMul_apply]
+  induction Coalgebra.comul (R := R) c using TensorProduct.inductionOn with
+  | tmul x y => simp [h]
+  | add x y hx hy => simp only [map_add, hx, hy]
 
 /-- Convolving the identity of an algebra carrying a comultiplication with a functional, viewed
 as an algebra-valued map, is the contraction of the comultiplication with that functional:

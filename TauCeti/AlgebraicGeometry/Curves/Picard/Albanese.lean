@@ -123,12 +123,6 @@ private theorem existsUnique_hilbert_factor
   have := SmoothOfRelativeDimension.smooth 1 f
   have := Smooth.geometricallyIntegral f
   let rH (d : ℕ) := (e d).ofIso (hilbertFunctorIsoRelativeEffectiveCartierDegreeSubfunctor f d)
-  have eval {T : Over (Spec (.of k))} (q : T ⟶ H n) :
-      (Functor.representableByUliftFunctorEquiv.{u + 1}.symm (rH n)).homEquiv q =
-        ULift.up ((rH n).homEquiv q) := by
-    apply ULift.ext
-    rw [Functor.representableByUliftFunctorEquiv_symm_apply_homEquiv,
-      Equiv.trans_apply, Equiv.ulift_symm_down]
   let p := abelJacobiMorphismOfDegree f hx₀ hPic (rH n)
   have : SmoothOfRelativeDimension n (H n).hom :=
     Hilbert.smoothOfRelativeDimension_of_representableBy_hilbertFunctor f n
@@ -145,7 +139,8 @@ private theorem existsUnique_hilbert_factor
         change hPic.homEquiv (x ≫ abelJacobiMorphismOfDegree f hx₀ hPic (rH n)) =
           hPic.homEquiv (y ≫ abelJacobiMorphismOfDegree f hx₀ hPic (rH n)) at h'
         rw [homEquiv_comp_abelJacobiMorphismOfDegree, homEquiv_comp_abelJacobiMorphismOfDegree,
-          eval, eval] at h'
+          Functor.RepresentableBy.representableByUliftFunctorEquiv_symm_homEquiv_apply,
+          Functor.RepresentableBy.representableByUliftFunctorEquiv_symm_homEquiv_apply] at h'
         exact h'))
   have hsum := orderedDivisorCover_comp_abelJacobiMorphismOfDegree_eq_prod f hx₀ hPic rH n hmul
   refine ⟨c, ?_, fun c' hc' ↦ hu c' ?_⟩
