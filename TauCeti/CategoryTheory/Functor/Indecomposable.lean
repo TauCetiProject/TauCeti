@@ -9,7 +9,7 @@ public import Mathlib.CategoryTheory.Idempotents.Basic
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Biproducts
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Zero
 public import Mathlib.CategoryTheory.Retract
-import Mathlib.CategoryTheory.Preadditive.Transfer
+import TauCeti.CategoryTheory.Preadditive.AdditiveFunctor.Transfer
 import TauCeti.CategoryTheory.Preadditive.Indecomposable
 
 /-!
@@ -63,9 +63,7 @@ categories with binary biproducts, if idempotents split in its source. -/
 theorem indecomposable_obj_iff (F : C ⥤ D) [F.Full] [F.Faithful] {X : C} :
     Indecomposable (F.obj X) ↔ Indecomposable X := by
   have hF := FullyFaithful.ofFullyFaithful F
-  -- `F` is additive for the preadditive structure it induces on `C`, and `C` has only one
-  have : F.Additive := Subsingleton.elim (Preadditive.ofFullyFaithful hF) ‹Preadditive C› ▸
-    hF.additive_ofFullyFaithful
+  have := F.additive_of_full_faithful
   have := preservesBinaryBiproducts_of_preservesBiproducts F
   exact ⟨fun h ↦ F.indecomposable_of_indecomposable_obj_of_reflects_isZero_retract h
       fun _ ↦ IsZero.of_full_of_faithful_of_isZero F _,

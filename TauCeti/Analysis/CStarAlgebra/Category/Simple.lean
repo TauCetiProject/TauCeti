@@ -15,7 +15,7 @@ import TauCeti.Analysis.CStarAlgebra.Category.Order
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.FiniteSpectrum
 import TauCeti.CategoryTheory.Dagger.Isometry
 import TauCeti.CategoryTheory.Linear.Endomorphism
-import TauCeti.CategoryTheory.Semisimple.EndRing
+import TauCeti.CategoryTheory.Simple.Endomorphism
 
 /-!
 # Simple objects and orthogonal decompositions in C*-categories

@@ -66,6 +66,8 @@ finite-dimensionality of morphism spaces are separate hypotheses when they are n
 * `CategoryTheory.Functor.hom_ext_of_simple`: a morphism out of the image of a semisimple object
   under a functor preserving finite coproducts is determined by its composites with the images of
   morphisms from simple objects.
+* `CategoryTheory.Functor.essSurj_of_simple_mem_essImage`: a finite-product-closed essential
+  image that contains all simple objects contains the whole finite semisimple target.
 * `CategoryTheory.Functor.exists_simple_of_nonzero_to_obj`: a nonzero morphism into the image of a
   semisimple object under a functor preserving finite products gives a nonzero morphism into the
   image of one of its simple constituents.
@@ -357,6 +359,18 @@ instance splitMonoCategory : SplitMonoCategory C :=
   ⟨fun f _ ↦ (injective_iff_forall_isSplitMono _).1 inferInstance f⟩
 
 end IsFiniteSemisimpleCategory
+
+/-- A functor into a finite semisimple category is essentially surjective if every simple object
+is in its essential image and that image is closed under finite products. The empty product
+provides the zero object. -/
+theorem _root_.CategoryTheory.Functor.essSurj_of_simple_mem_essImage
+    {C D : Type*} [Category* C] [Category* D] [Abelian D] [IsFiniteSemisimpleCategory D]
+    (F : C ⥤ D) [F.essImage.IsClosedUnderFiniteProducts]
+    (h : ∀ Y : D, Simple Y → F.essImage Y) : F.EssSurj := by
+  refine ⟨fun Y ↦ F.essImage.prop_of_iso
+    (IsFiniteSemisimpleCategory.chosenSimpleIso Y).symm ?_⟩
+  let S := IsFiniteSemisimpleCategory.chosenSimpleFamily Y
+  exact F.essImage.prop_of_isLimit_fan (biproduct.isLimit S) fun i ↦ h (S i) inferInstance
 
 /-- The images under a functor preserving finite coproducts of the morphisms from simple objects
 into a semisimple object `X` are jointly epimorphic: two morphisms out of `F.obj X` agreeing after

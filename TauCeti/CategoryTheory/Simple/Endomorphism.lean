@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Idempotents.Basic
 public import Mathlib.CategoryTheory.Preadditive.Schur
+import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Zero
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 
 /-!
@@ -25,6 +27,10 @@ for the converse: an arbitrary object with a division endomorphism ring need not
 isomorphism from a group with zero, such as a division ring. In a `k`-linear category, a
 one-dimensional endomorphism space suffices for simplicity of such an object over any division
 ring `k` (`CategoryTheory.simple_of_finrank_end_eq_one`); algebraic closure is not needed.
+
+An object with only trivial idempotent endomorphisms is simple if it is nonzero and its
+monomorphisms split. This also proves preservation of simple objects by fully faithful
+functors from idempotent-complete sources into categories with split monomorphisms.
 
 ## Finite-dimensional representations
 
@@ -47,7 +53,64 @@ characteristic zero nor algebraic closure is needed.
 
 public section
 
+open CategoryTheory CategoryTheory.Limits
+
+namespace TauCeti
+
+variable {C : Type*} [Category* C]
+
+/-- **A nonzero object whose only idempotent endomorphisms are `0` and `𝟙` is simple**, when every
+monomorphism `f` into it has some `g` with `f ≫ g ≫ f = f`. -/
+theorem simple_of_idempotent_eq_zero_or_id [HasZeroMorphisms C] {X : C} (hX : ¬ IsZero X)
+    (h : ∀ e : X ⟶ X, e ≫ e = e → e = 0 ∨ e = 𝟙 X)
+    (hreg : ∀ ⦃Y : C⦄ (f : Y ⟶ X), Mono f → ∃ g : X ⟶ Y, f ≫ g ≫ f = f) : Simple X where
+  mono_isIso_iff_nonzero {Y} f _ := by
+    refine ⟨fun _ h0 ↦ hX ?_, fun hf ↦ ?_⟩
+    · obtain rfl := h0
+      rw [IsZero.iff_id_eq_zero, ← IsIso.inv_hom_id (0 : Y ⟶ X), comp_zero]
+    obtain ⟨g, hg⟩ := hreg f inferInstance
+    have hfg : f ≫ g = 𝟙 Y := by rw [← cancel_mono f, Category.assoc, hg, Category.id_comp]
+    rcases h (g ≫ f) (by rw [Category.assoc, reassoc_of% hfg]) with h0 | h1
+    · exact absurd (by rw [← hg, h0, comp_zero]) hf
+    · exact ⟨⟨g, hfg, h1⟩⟩
+
+end TauCeti
+
 namespace CategoryTheory
+
+section ZeroMorphisms
+
+variable {C D : Type*} [Category* C] [Category* D] [HasZeroMorphisms C]
+  [HasZeroMorphisms D]
+
+/-- A fully faithful functor from an idempotent-complete category with zero morphisms sends
+simple objects to simple objects if every monomorphism in the target splits. -/
+theorem Functor.simple_obj_of_splitMonoCategory [IsIdempotentComplete C] [SplitMonoCategory D]
+    (F : C ⥤ D) [F.Full] [F.Faithful] (X : C) [Simple X] : Simple (F.obj X) := by
+  refine TauCeti.simple_of_idempotent_eq_zero_or_id
+    (fun h ↦ Simple.not_isZero X (IsZero.of_full_of_faithful_of_isZero F X h)) ?_ ?_
+  · intro p hp
+    have hp' : F.preimage p ≫ F.preimage p = F.preimage p := by
+      rw [← F.preimage_comp, hp]
+    obtain ⟨Y, i, e, hi, he⟩ := IsIdempotentComplete.idempotents_split X (F.preimage p) hp'
+    have : IsSplitMono i := IsSplitMono.mk' ⟨e, hi⟩
+    by_cases hz : i = 0
+    · left
+      have hp0 : F.preimage p = 0 := by rw [← he, hz, comp_zero]
+      simpa using congrArg (fun f : X ⟶ X ↦ F.map f) hp0
+    · right
+      have : IsIso i := (Simple.mono_isIso_iff_nonzero i).2 hz
+      have h : e ≫ i = 𝟙 X := by
+        apply (cancel_epi i).1
+        rw [← Category.assoc, hi, Category.id_comp, Category.comp_id]
+      have hp1 : F.preimage p = 𝟙 X := he.symm.trans h
+      simpa using congrArg (fun f : X ⟶ X ↦ F.map f) hp1
+  · intro Y f hf
+    let := hf
+    let := isSplitMono_of_mono f
+    exact ⟨retraction f, by simp⟩
+
+end ZeroMorphisms
 
 open Limits
 

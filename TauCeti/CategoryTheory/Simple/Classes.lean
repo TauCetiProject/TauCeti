@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Preadditive.HomOrthogonal
 public import Mathlib.CategoryTheory.Preadditive.Schur
 public import Mathlib.CategoryTheory.Skeletal
+public import TauCeti.CategoryTheory.Simple.Endomorphism
 
 /-!
 # Isomorphism classes of simple objects
@@ -32,6 +33,9 @@ distinct simple classes hom orthogonal.
   nonisomorphic simple objects with the simple classes.
 * `TauCeti.SimpleClasses.equiv`: an equivalence of categories induces an equivalence between their
   types of simple classes;
+* `CategoryTheory.Functor.simpleClassesEmbedding`: the injection on simple classes induced by a
+  fully faithful functor from an idempotent-complete source into a target with split
+  monomorphisms, with zero morphisms in both categories;
 * `TauCeti.SimpleClasses.homOrthogonal_repr`: in a preadditive category with kernels, the chosen
   representatives of distinct simple classes are hom orthogonal (Schur's lemma);
 * `TauCeti.SimpleClasses.classOf_eq_iff_exists_ne_zero`: two simple objects have the same class
@@ -316,3 +320,33 @@ theorem hom_eq_sum_decompProj_comp_decompIncl_comp {D : Type u₁} [Category.{v�
 end SimpleClasses
 
 end TauCeti
+
+namespace CategoryTheory.Functor
+
+open TauCeti CategoryTheory.Limits
+
+variable {C D : Type*} [Category* C] [Category* D] [HasZeroMorphisms C] [HasZeroMorphisms D]
+  [IsIdempotentComplete C] [SplitMonoCategory D] (F : C ⥤ D) [F.Full] [F.Faithful]
+
+/-- A fully faithful functor from an idempotent-complete category with zero morphisms to a
+category with split monomorphisms and zero morphisms induces an embedding on simple classes. -/
+noncomputable def simpleClassesEmbedding : SimpleClasses C ↪ SimpleClasses D :=
+  (⟨F.mapSkeleton.obj, F.mapSkeleton_injective⟩ : Skeleton C ↪ Skeleton D).subtypeMap fun S hS ↦ by
+    have : Simple S.out := hS
+    have := F.simple_obj_of_splitMonoCategory S.out
+    exact Simple.of_iso (fromSkeletonToSkeletonIso (F.obj S.out))
+
+/-- The representative of the image class is isomorphic to the image of the representative. -/
+noncomputable def simpleClassesEmbeddingReprIso (S : SimpleClasses C) :
+    (F.simpleClassesEmbedding S).repr ≅ F.obj S.repr :=
+  fromSkeletonToSkeletonIso (F.obj S.repr)
+
+/-- The embedding on simple classes sends the class of a simple object to the class of its image. -/
+@[simp]
+theorem simpleClassesEmbedding_apply_classOf (X : C) [Simple X] :
+    F.simpleClassesEmbedding (SimpleClasses.classOf X) =
+      @SimpleClasses.classOf D _ _ (F.obj X) (F.simple_obj_of_splitMonoCategory X) := by
+  apply Subtype.ext
+  exact F.mapSkeleton_obj_toSkeleton X
+
+end CategoryTheory.Functor
