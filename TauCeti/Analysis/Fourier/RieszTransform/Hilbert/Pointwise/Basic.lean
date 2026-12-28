@@ -14,7 +14,6 @@ import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.SpecialFunctions.Integrability.Inv
-import TauCeti.MeasureTheory.Constructions.BorelSpace.Real
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 
 /-!
@@ -161,6 +160,9 @@ theorem hilbertTransform_eq_of_hasHilbertTransformAt_iff {y : ℝ} (φ : E → E
 
 /-! ### Centring the truncated integrand -/
 
+private theorem measurableSet_lt_abs_sub (ε x : ℝ) : MeasurableSet {y : ℝ | ε < |x - y|} :=
+  measurableSet_lt measurable_const (by fun_prop)
+
 /-- The substitution `y = x - t` centres the truncated Hilbert integrand at `x`. -/
 private theorem indicator_inv_sub_smul_eq :
     ({y : ℝ | ε < |x - y|}.indicator fun y ↦ (x - y)⁻¹ • f y) =
@@ -171,13 +173,13 @@ private theorem indicator_inv_sub_smul_eq :
 private theorem integrableOn_inv_sub_smul_iff :
     IntegrableOn (fun y ↦ (x - y)⁻¹ • f y) {y : ℝ | ε < |x - y|} ↔
       Integrable ({t : ℝ | ε < |t|}.indicator fun t ↦ t⁻¹ • f (x - t)) := by
-  rw [← integrable_indicator_iff (Real.measurableSet_lt_abs_sub ε x), indicator_inv_sub_smul_eq,
+  rw [← integrable_indicator_iff (measurableSet_lt_abs_sub ε x), indicator_inv_sub_smul_eq,
     integrable_comp_sub_left]
 
 private theorem setIntegral_inv_sub_smul_eq_integral_indicator :
     ∫ y in {y : ℝ | ε < |x - y|}, (x - y)⁻¹ • f y =
       ∫ t, ({t : ℝ | ε < |t|}.indicator fun t ↦ t⁻¹ • f (x - t)) t := by
-  rw [← integral_indicator (Real.measurableSet_lt_abs_sub ε x), indicator_inv_sub_smul_eq,
+  rw [← integral_indicator (measurableSet_lt_abs_sub ε x), indicator_inv_sub_smul_eq,
     integral_sub_left_eq_self]
 
 /-- The truncated integral at `x` converges absolutely if and only if the centred integrand
@@ -186,14 +188,14 @@ theorem integrableOn_inv_sub_smul_iff_integrableOn_hilbertKernel :
     IntegrableOn (fun y ↦ (x - y)⁻¹ • f y) {y : ℝ | ε < |x - y|} ↔
       IntegrableOn (fun t ↦ (Real.pi * t)⁻¹ • f (x - t)) {t : ℝ | ε < |t|} := by
   simp only [integrableOn_inv_sub_smul_iff, mul_inv, mul_smul]
-  rw [integrable_indicator_iff (Real.measurableSet_lt_abs ε)]
+  rw [integrable_indicator_iff (measurableSet_lt measurable_const (by fun_prop))]
   exact (integrable_smul_iff (inv_ne_zero Real.pi_ne_zero) _).symm
 
 /-- **The centred truncation**: `H^{(ε)} f (x) = ∫_{ε < |t|} f (x - t) / (π t) dt`. -/
 theorem hilbertTruncated_eq_integral_hilbertKernel (f : ℝ → E) (ε x : ℝ) :
     hilbertTruncated f ε x = ∫ t in {t : ℝ | ε < |t|}, (Real.pi * t)⁻¹ • f (x - t) := by
   rw [hilbertTruncated_def, setIntegral_inv_sub_smul_eq_integral_indicator,
-    integral_indicator (Real.measurableSet_lt_abs ε), ← integral_smul]
+    integral_indicator (measurableSet_lt measurable_const (by fun_prop)), ← integral_smul]
   simp only [mul_inv, mul_smul]
 
 /-! ### The maximal truncation dominates every truncation -/
@@ -210,7 +212,7 @@ theorem enorm_hilbertTruncated_le_maximalHilbertTransform (f : ℝ → E) (ε x 
   by_cases hint : IntegrableOn (fun y ↦ (x - y)⁻¹ • f y) {y : ℝ | ε < |x - y|}
   · have hcov : AECover (volume.restrict {y : ℝ | ε < |x - y|}) (𝓝[>] 0)
         fun δ ↦ {y : ℝ | δ < |x - y|} := by
-      refine ⟨ae_restrict_of_ae ?_, fun δ ↦ Real.measurableSet_lt_abs_sub δ x⟩
+      refine ⟨ae_restrict_of_ae ?_, fun δ ↦ measurableSet_lt_abs_sub δ x⟩
       filter_upwards [(countable_singleton x).ae_notMem volume] with y (hy : y ≠ x)
       exact nhdsWithin_le_nhds (eventually_lt_nhds (abs_pos.2 (sub_ne_zero.2 hy.symm)))
     have key : Tendsto (fun δ ↦ hilbertTruncated f δ x) (𝓝[>] 0)
@@ -220,7 +222,7 @@ theorem enorm_hilbertTruncated_le_maximalHilbertTransform (f : ℝ → E) (ε x 
       filter_upwards [self_mem_nhdsWithin] with δ (hδ : 0 < δ)
       have hsub : {y : ℝ | δ < |x - y|} ⊆ {y : ℝ | ε < |x - y|} := fun y (hy : δ < |x - y|) ↦
         (hε.trans_lt hδ).trans hy
-      rw [hilbertTruncated_def, Measure.restrict_restrict (Real.measurableSet_lt_abs_sub δ x),
+      rw [hilbertTruncated_def, Measure.restrict_restrict (measurableSet_lt_abs_sub δ x),
         inter_eq_left.2 hsub]
     exact le_of_tendsto key.eNorm (eventually_nhdsWithin_of_forall hle)
   · rw [hilbertTruncated_def, integral_undef hint, smul_zero, eNorm_zero]
@@ -246,7 +248,7 @@ theorem enorm_hilbertTransform_le_maximalHilbertTransform (f : ℝ → E) (x : �
 theorem hilbertTruncated_congr_ae (h : f =ᵐ[volume] g) (ε x : ℝ) :
     hilbertTruncated f ε x = hilbertTruncated g ε x := by
   rw [hilbertTruncated_def, hilbertTruncated_def,
-    setIntegral_congr_ae (Real.measurableSet_lt_abs_sub ε x) (h.mono fun y hy _ ↦ by rw [hy])]
+    setIntegral_congr_ae (measurableSet_lt_abs_sub ε x) (h.mono fun y hy _ ↦ by rw [hy])]
 
 theorem hasHilbertTransformAt_congr_ae (h : f =ᵐ[volume] g) :
     HasHilbertTransformAt f L x ↔ HasHilbertTransformAt g L x := by
@@ -409,19 +411,6 @@ theorem maximalHilbertTransform_add_le
   exact (eNorm_add_le _ _).trans (add_le_add
     (enorm_hilbertTruncated_le_maximalHilbertTransform f ε x)
     (enorm_hilbertTruncated_le_maximalHilbertTransform g ε x))
-
-/-- The maximal transform of a difference is bounded by the sum of the maximal transforms
-when both truncated integrals converge absolutely at every positive radius. -/
-theorem maximalHilbertTransform_sub_le
-    (hf : ∀ ε > 0, IntegrableOn (fun y ↦ (x - y)⁻¹ • f y) {y : ℝ | ε < |x - y|})
-    (hg : ∀ ε > 0, IntegrableOn (fun y ↦ (x - y)⁻¹ • g y) {y : ℝ | ε < |x - y|}) :
-    maximalHilbertTransform (f - g) x ≤
-      maximalHilbertTransform f x + maximalHilbertTransform g x := by
-  rw [sub_eq_add_neg, ← maximalHilbertTransform_neg g x]
-  apply maximalHilbertTransform_add_le hf
-  intro ε hε
-  simp only [Pi.neg_apply, smul_neg]
-  exact (hg ε hε).neg
 
 /-! ### Constants -/
 

@@ -8,7 +8,6 @@ module
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
-import TauCeti.MeasureTheory.Constructions.BorelSpace.Real
 
 /-!
 # The reciprocal away from the origin
@@ -33,8 +32,9 @@ namespace TauCeti
 /-- The reciprocal cut off to `{t | ε < |t|}`, `ε > 0`, lies in `L^q` for every `1 < q ≤ ∞`. -/
 theorem memLp_indicator_inv_of_one_lt {ε : ℝ} (hε : 0 < ε) {q : ℝ≥0∞} (hq : 1 < q) :
     MemLp ({t : ℝ | ε < |t|}.indicator fun t ↦ t⁻¹) q := by
+  have hS : MeasurableSet {t : ℝ | ε < |t|} := measurableSet_lt measurable_const (by fun_prop)
   have hk : AEStronglyMeasurable ({t : ℝ | ε < |t|}.indicator fun t ↦ t⁻¹) volume :=
-    (measurable_inv.indicator (Real.measurableSet_lt_abs ε)).aestronglyMeasurable
+    (measurable_inv.indicator hS).aestronglyMeasurable
   rcases eq_or_ne q ∞ with rfl | hq_top
   · refine memLp_top_of_bound hk ε⁻¹ (.of_forall fun t ↦ ?_)
     by_cases ht : ε < |t|

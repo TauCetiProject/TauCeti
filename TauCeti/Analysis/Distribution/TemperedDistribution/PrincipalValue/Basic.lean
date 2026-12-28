@@ -11,7 +11,6 @@ import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Topology.Order.AtTopBotIxx
 import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Analysis.Distribution.TemperedDistribution.SmulLeft
-import TauCeti.MeasureTheory.Constructions.BorelSpace.Real
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 import TauCeti.Probability.Distributions.Cauchy.ApproximateIdentity
 
@@ -238,6 +237,8 @@ theorem tendsto_setIntegral_div_principalValueInv (f : 𝓢(ℝ, ℂ)) :
     Tendsto (fun ε : ℝ ↦ ∫ x in {x : ℝ | ε < |x|}, f x / x) (𝓝[>] 0)
       (𝓝 (principalValueInv f)) := by
   set k : ℝ → ℝ → ℂ := fun ε ↦ {x : ℝ | ε < |x|}.indicator fun x ↦ (x : ℂ)⁻¹ with hk
+  have hmeas : ∀ ε, MeasurableSet {x : ℝ | ε < |x|} := fun ε ↦
+    measurableSet_lt measurable_const continuous_abs.measurable
   have hodd : ∀ ε x, k ε (-x) = -k ε x := fun ε x ↦ by
     by_cases h : ε < |x| <;> simp [hk, h]
   have hbound : ∀ ε, ∀ x > 0, ‖k ε x‖ ≤ x⁻¹ := fun ε x hx ↦ by
@@ -250,14 +251,12 @@ theorem tendsto_setIntegral_div_principalValueInv (f : 𝓢(ℝ, ℂ)) :
     exact (indicator_of_mem (s := {x : ℝ | ε < |x|}) (f := fun x : ℝ ↦ (x : ℂ)⁻¹) (a := x)
       (by simpa [abs_of_pos hx] using hε)).symm
   refine (tendsto_setIntegral_Ioi_mul_principalValueInv f
-    (.of_forall fun ε ↦
-      (measurable_ofReal.inv.indicator (Real.measurableSet_lt_abs ε)).aestronglyMeasurable)
+    (.of_forall fun ε ↦ (measurable_ofReal.inv.indicator (hmeas ε)).aestronglyMeasurable)
     hbound hlim).congr' ?_
   filter_upwards [self_mem_nhdsWithin] with ε (hε : 0 < ε)
   have hint : Integrable fun x ↦ f x * k ε x := by
     refine f.integrable.mul_bdd (c := ε⁻¹)
-      (measurable_ofReal.inv.indicator (Real.measurableSet_lt_abs ε)).aestronglyMeasurable
-      (.of_forall fun x ↦ ?_)
+      (measurable_ofReal.inv.indicator (hmeas ε)).aestronglyMeasurable (.of_forall fun x ↦ ?_)
     by_cases h : ε < |x|
     · simp only [hk, indicator_of_mem (s := {x : ℝ | ε < |x|}) h, norm_inv, norm_real,
         Real.norm_eq_abs]
@@ -266,7 +265,7 @@ theorem tendsto_setIntegral_div_principalValueInv (f : 𝓢(ℝ, ℂ)) :
   calc ∫ x in Ioi 0, (f x - f (-x)) * k ε x = ∫ x, f x * k ε x :=
         (integral_mul_eq_setIntegral_Ioi_of_odd (.of_forall (hodd ε)) hint).symm
     _ = ∫ x in {x : ℝ | ε < |x|}, f x / x := by
-      rw [← integral_indicator (Real.measurableSet_lt_abs ε)]
+      rw [← integral_indicator (hmeas ε)]
       congr 1
       ext x
       by_cases h : ε < |x|
