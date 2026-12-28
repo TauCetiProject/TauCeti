@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Action.Limits
-public import Mathlib.CategoryTheory.Monoidal.End
 public import TauCeti.CategoryTheory.Action.External
 public import TauCeti.CategoryTheory.Action.Monoidal
+public import Mathlib.CategoryTheory.Monoidal.End
 public import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
 
 /-!
