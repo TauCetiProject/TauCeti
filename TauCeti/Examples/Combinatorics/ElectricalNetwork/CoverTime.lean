@@ -106,6 +106,7 @@ noncomputable def completeWithLoops (ℓ : ℝ≥0) : ElectricalNetwork V where
   nonneg x y := by split_ifs <;> simp
 
 /-- The conductances of the complete graph with a loop of conductance `ℓ` at every vertex. -/
+@[simp]
 theorem completeWithLoops_cond (ℓ : ℝ≥0) (x y : V) :
     (completeWithLoops ℓ).cond x y = if x = y then (ℓ : ℝ) else 1 :=
   (rfl)
@@ -113,24 +114,21 @@ theorem completeWithLoops_cond (ℓ : ℝ≥0) (x y : V) :
 /-- Without loops, `completeWithLoops` is the unit network of the complete graph. -/
 theorem completeWithLoops_zero : completeWithLoops 0 = (⊤ : SimpleGraph V).unitNetwork := by
   ext x y
-  by_cases hxy : x = y <;> simp [completeWithLoops_cond, hxy]
+  by_cases hxy : x = y <;> simp [hxy]
 
 /-- The graph of the complete graph with loops is the complete graph: loops are not edges. -/
 @[simp]
 theorem graph_completeWithLoops (ℓ : ℝ≥0) : (completeWithLoops (V := V) ℓ).graph = ⊤ := by
   ext x y
-  simp +contextual [completeWithLoops_cond]
+  simp +contextual
 
 /-- On `n` vertices, every vertex of the complete graph with a loop of conductance `ℓ` at every
 vertex has weight `n - 1 + ℓ`. -/
+@[simp]
 theorem weight_completeWithLoops [Fintype V] (ℓ : ℝ≥0) (x : V) :
     (completeWithLoops ℓ).weight x = Fintype.card V - 1 + ℓ := by
-  have h1 (y : V) (hy : y ∈ univ.erase x) : (completeWithLoops ℓ).cond x y = 1 := by
-    simp [completeWithLoops_cond, (ne_of_mem_erase hy).symm]
-  rw [weight_eq_sum, ← add_sum_erase _ _ (mem_univ x), sum_congr rfl h1, sum_const,
-    card_erase_of_mem (mem_univ x), card_univ, nsmul_one,
+  simp [weight_eq_sum, sum_ite, filter_eq, filter_ne,
     Nat.cast_pred (Fintype.card_pos_iff.2 ⟨x⟩)]
-  simp only [completeWithLoops_cond, ↓reduceIte]
   ring
 
 end CompleteWithLoops
@@ -178,8 +176,8 @@ conductance `12` at each end every weight is `13`, and the walk crosses the edge
 theorem three_mul_sq_lt_meanCoverTime_completeWithLoops :
     3 * (Fintype.card (Fin 2) : ℝ≥0∞) ^ 2 <
       (completeWithLoops (V := Fin 2) 12).walk.meanCoverTime (Measure.dirac 0) univ := by
-  rw [meanCoverTime_fin_two (by simp [completeWithLoops_cond]), weight_completeWithLoops]
-  norm_num [completeWithLoops_cond]
+  rw [meanCoverTime_fin_two (by simp), weight_completeWithLoops]
+  norm_num
 
 /-- **Connectedness is needed** in both bounds: on two vertices with no edge the walk never leaves
 `0`, so the mean cover time is infinite. -/
@@ -282,7 +280,7 @@ theorem toReal_meanHittingTime_completeWithLoops (ℓ : ℝ≥0) {a b : V} (hab 
     have h := N.sum_cond_mul_toReal_meanHittingTime_sub_eq_weight
       (Set.mem_singleton_iff.not.2 hx) (N.meanHittingTime_walk_ne_top hN x b)
     have hc (y : V) : N.cond x y * (m x - m y) = m x - m y := by
-      by_cases hxy : x = y <;> simp [N, completeWithLoops_cond, hxy]
+      by_cases hxy : x = y <;> simp [N, hxy]
     rw [weight_completeWithLoops] at h
     rw [← h]
     simp only [m] at hc ⊢
@@ -291,9 +289,8 @@ theorem toReal_meanHittingTime_completeWithLoops (ℓ : ℝ≥0) {a b : V} (hab 
   have hs : ∑ y, m y = (n - 1) * (n - 1 + ℓ) := by
     have h : ∑ x ∈ univ.erase b, (n * m x - ∑ y, m y) = ∑ _x ∈ univ.erase b, (n - 1 + ℓ) :=
       sum_congr rfl fun x hx => key x (ne_of_mem_erase hx)
-    rw [sum_sub_distrib, ← mul_sum, sum_erase _ hmb, sum_const, sum_const,
-      card_erase_of_mem (mem_univ b), card_univ, nsmul_eq_mul, nsmul_eq_mul,
-      Nat.cast_pred (Fintype.card_pos_iff.2 ⟨b⟩)] at h
+    simp only [sum_sub_distrib, ← mul_sum, sum_erase _ hmb, sum_const, card_erase_of_mem,
+      mem_univ, card_univ, nsmul_eq_mul, Nat.cast_pred (Fintype.card_pos_iff.2 ⟨b⟩)] at h
     linear_combination h
   have : Nonempty V := ⟨a⟩
   have hn : n ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
