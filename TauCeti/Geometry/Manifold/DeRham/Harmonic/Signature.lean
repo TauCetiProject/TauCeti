@@ -9,7 +9,9 @@ public import Mathlib.LinearAlgebra.QuadraticForm.Signature
 public import TauCeti.Geometry.Manifold.DeRham.Harmonic.SelfDual
 public import TauCeti.Geometry.Manifold.DeRham.PoincarePairing.IntersectionForm
 public import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Energy
+import TauCeti.Geometry.Manifold.DeRham.PoincarePairing.Duality
 import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Pairing
+import TauCeti.Geometry.Manifold.Riemannian.L2Form.Adjoint
 import TauCeti.LinearAlgebra.QuadraticForm.LightCone
 import TauCeti.LinearAlgebra.QuadraticForm.Signature
 
@@ -32,7 +34,14 @@ Seiberg–Witten deformation complex, with the positive index of inertia of the 
   `φ ∧ φ = (|φ⁺|² - |φ⁻|²) vol` (`TauCeti.SmoothForm.integralTopForm_wedge_self`).
 * **Pairing with a closed self-dual form.** `Q([ψ], [γ]) = ∫_M ⟨ψ⁺, γ⟩ vol` for closed `ψ` and
   closed self-dual `γ`
-  (`TauCeti.deRhamCohomology.intersectionForm_mk_eq_integralTopForm_inner_selfDualPart`).
+  (`TauCeti.deRhamCohomology.intersectionForm_mk_eq_integralTopForm_inner_selfDualPart`), so
+  `Q([ψ], [γ])² ≤ ∫_M |ψ⁺|² vol * Q([γ], [γ])` by Cauchy–Schwarz
+  (`TauCeti.deRhamCohomology.sq_intersectionForm_mk_le_of_mem_selfDualForms`).
+* **Perturbing the pairing.** For any `p`-form `η`,
+  `∫_M ⟨φ - η, γ⟩ vol = Q([φ], [γ]) - ∫_M ⟨η, γ⟩ vol`
+  (`TauCeti.deRhamCohomology.integralTopForm_inner_sub_eq_intersectionForm_sub`), and this has the
+  sign of `Q([φ], [γ])` if `∫_M |η|² vol * Q([γ], [γ]) < Q([φ], [γ])²`
+  (`TauCeti.deRhamCohomology.sign_integralTopForm_inner_sub_eq_sign_intersectionForm`).
 * **Definiteness.** By the energy identity, `Q` is positive definite on `H⁺`
   (`TauCeti.deRhamCohomology.posDef_restrict_selfDualClasses`) and negative definite on `H⁻`
   (`TauCeti.deRhamCohomology.posDef_restrict_neg_antiSelfDualClasses`), in every middle degree.
@@ -193,6 +202,64 @@ theorem intersectionForm_mk_eq_integralTopForm_inner_selfDualPart (ψ : closedFo
     RoughForm.alternatingFormInner_selfDualPart_of_mem_selfDualForms o _ hγ']
   rw [intersectionForm_mk, RoughForm.inner_smul_riemannianVolumeForm_eq_wedge_of_mem_selfDualForms
     o _ hγ']
+
+variable {o} {φ θ γ : closedForms I M k} {η : SmoothForm I M ℝ k}
+
+/-- `∫_M ⟨φ - η, γ⟩ vol = Q([φ], [γ]) - ∫_M ⟨η, γ⟩ vol` for a closed form `φ`, a closed self-dual
+form `γ` and any smooth form `η`, where `Q` is the intersection form. -/
+theorem integralTopForm_inner_sub_eq_intersectionForm_sub
+    (hγ : γ.val ∈ SmoothForm.selfDualForms o) :
+    integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k ((φ.val - η).val x)
+        (γ.val.val x) • riemannianVolumeForm o x) =
+      intersectionForm o (mk I k φ) (mk I k γ) -
+        integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k (η.val x)
+          (γ.val.val x) • riemannianVolumeForm o x) := by
+  have hγc : γ.val ∈ compactlySupportedClosedForms I M k :=
+    (mem_compactlySupportedClosedForms _).2
+      ⟨by simp [compactlySupportedForms_eq_top], γ.property⟩
+  rw [← neg_sub η, ← neg_one_smul ℝ (η - φ.val), SmoothForm.integralTopForm_inner_smul_left,
+    SmoothForm.integralTopForm_inner_sub_eq_sub_poincarePairing o φ.property hγc hγ,
+    ← intersectionForm_toDeRhamCohomology,
+    compactlySupportedDeRhamCohomology.toDeRhamCohomology_mk]
+  ring
+
+/-- **Small perturbations preserve the sign of the pairing with a self-dual form.** Let `φ` be a
+closed form and `γ` a closed self-dual form. If `∫_M |η|² vol * Q([γ], [γ]) < Q([φ], [γ])²`, then
+`∫_M ⟨φ - η, γ⟩ vol` has the sign of `Q([φ], [γ])`. -/
+theorem sign_integralTopForm_inner_sub_eq_sign_intersectionForm
+    (hγ : γ.val ∈ SmoothForm.selfDualForms o)
+    (hη : integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k (η.val x) (η.val x) •
+        riemannianVolumeForm o x) * intersectionForm o (mk I k γ) (mk I k γ) <
+      intersectionForm o (mk I k φ) (mk I k γ) ^ 2) :
+    SignType.sign (integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k
+        ((φ.val - η).val x) (γ.val.val x) • riemannianVolumeForm o x)) =
+      SignType.sign (intersectionForm o (mk I k φ) (mk I k γ)) := by
+  rw [integralTopForm_inner_sub_eq_intersectionForm_sub hγ]
+  rw [intersectionForm_mk_self_of_mem_selfDualForms o hγ] at hη
+  have hcs := SmoothForm.sq_integralTopForm_inner_smul_riemannianVolumeForm_le o (α := η)
+    (β := γ.val) (by simp [compactlySupportedForms_eq_top])
+    (by simp [compactlySupportedForms_eq_top])
+  have habs := abs_lt.1 (sq_lt_sq.1 (hcs.trans_lt hη))
+  rcases lt_trichotomy (intersectionForm o (mk I k φ) (mk I k γ)) 0 with h | h | h
+  · rw [abs_of_neg h] at habs
+    rw [sign_neg h, sign_neg (by linarith)]
+  · rw [h, abs_zero] at habs
+    linarith
+  · rw [abs_of_pos h] at habs
+    rw [sign_pos h, sign_pos (by linarith)]
+
+/-- **Cauchy–Schwarz for a closed form and a closed self-dual form**: the square of `Q([θ], [γ])` is
+at most `∫_M |θ⁺|² vol * Q([γ], [γ])`, where `θ⁺` is the self-dual part of `θ`. -/
+theorem sq_intersectionForm_mk_le_of_mem_selfDualForms (hγ : γ.val ∈ SmoothForm.selfDualForms o) :
+    intersectionForm o (mk I k θ) (mk I k γ) ^ 2 ≤
+      integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k
+          ((SmoothForm.selfDualPart o θ.val).val x) ((SmoothForm.selfDualPart o θ.val).val x) •
+            riemannianVolumeForm o x) *
+        intersectionForm o (mk I k γ) (mk I k γ) := by
+  rw [intersectionForm_mk_eq_integralTopForm_inner_selfDualPart o θ hγ,
+    intersectionForm_mk_self_of_mem_selfDualForms o hγ]
+  exact SmoothForm.sq_integralTopForm_inner_smul_riemannianVolumeForm_le o
+    (by simp [compactlySupportedForms_eq_top]) (by simp [compactlySupportedForms_eq_top])
 
 end Classes
 
@@ -357,7 +424,7 @@ harmonic `p`-forms, whatever the metric. -/
 theorem sigPos_intersectionForm (hk : Even (k + 1)) :
     sigPos (intersectionForm o).toQuadraticMap =
       finrank ℝ ((harmonicForms o rfl).comap (SmoothForm.selfDualForms o).subtype) := by
-  have := finiteDimensional_deRhamCohomology o (k := k + 1) (l := k + 1) rfl
+  have := o.finiteDimensional_deRhamCohomology
   rw [← finrank_selfDualClasses o]
   refine QuadraticForm.sigPos_eq_finrank_of_isCompl_of_posDef _
     (isCompl_selfDualClasses_antiSelfDualClasses o hk) (posDef_restrict_selfDualClasses o)
@@ -373,7 +440,7 @@ anti-self-dual harmonic `p`-forms. -/
 theorem sigNeg_intersectionForm (hk : Even (k + 1)) :
     sigNeg (intersectionForm o).toQuadraticMap =
       finrank ℝ ((harmonicForms o rfl).comap (SmoothForm.antiSelfDualForms o).subtype) := by
-  have := finiteDimensional_deRhamCohomology o (k := k + 1) (l := k + 1) rfl
+  have := o.finiteDimensional_deRhamCohomology
   rw [← finrank_antiSelfDualClasses o]
   refine QuadraticForm.sigNeg_eq_finrank_of_isCompl_of_negDef _
     (isCompl_selfDualClasses_antiSelfDualClasses o hk).symm
@@ -390,7 +457,7 @@ theorem eq_zero_of_forall_intersectionForm_eq_zero_of_nonneg (hk : Even (k + 1))
     {c : deRhamCohomology 𝓘(ℝ, CoordinateSpace n) M (k + 1)}
     (hc : ∀ a ∈ selfDualClasses o, intersectionForm o c a = 0)
     (hcc : 0 ≤ intersectionForm o c c) : c = 0 := by
-  have := finiteDimensional_deRhamCohomology o (k := k + 1) (l := k + 1) rfl
+  have := o.finiteDimensional_deRhamCohomology
   let _ : Invertible (2 : ℝ) := invertibleOfNonzero two_ne_zero
   have hsymm := isSymm_intersectionForm o hk
   -- `H⁺` is a maximal positive-definite subspace for the nondegenerate form `Q`.
