@@ -420,12 +420,12 @@ theorem isOpenEmbedding_of_coe_powerSeries [TopologicalSpace R] [DiscreteTopolog
 
 /-- Over a discrete ring, the restriction of a continuous action of `R⸨X⸩` to `R⟦X⟧` is
 continuous. The topology on `R⸨X⸩` is that of `HahnModule ℤ R R`. -/
-theorem _root_.Continuous.continuousSMul_compHom_ofPowerSeries {M : Type*} [Zero M]
-    [TopologicalSpace M] [MulActionWithZero R⸨X⸩ M] [TopologicalSpace R] [DiscreteTopology R]
+theorem _root_.Continuous.continuousSMul_compHom_ofPowerSeries {M : Type*}
+    [TopologicalSpace M] [MulAction R⸨X⸩ M] [TopologicalSpace R] [DiscreteTopology R]
     (hc : Continuous fun p : HahnModule ℤ R R × M ↦ (of R).symm p.1 • p.2) :
-    letI := MulActionWithZero.compHom M (HahnSeries.ofPowerSeries ℤ R).toMonoidWithZeroHom
+    letI := MulAction.compHom M (HahnSeries.ofPowerSeries ℤ R).toMonoidHom
     ContinuousSMul R⟦X⟧ M :=
-  letI := MulActionWithZero.compHom M (HahnSeries.ofPowerSeries ℤ R).toMonoidWithZeroHom
+  letI := MulAction.compHom M (HahnSeries.ofPowerSeries ℤ R).toMonoidHom
   ⟨hc.comp (isOpenEmbedding_of_coe_powerSeries.continuous.prodMap continuous_id)⟩
 
 end Topology
