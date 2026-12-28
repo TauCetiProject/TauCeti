@@ -13,6 +13,7 @@ import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Restrict.Component
 
 Over `ℤ`, restriction from `{1, 2, 6}` to `{1}` is injective, as `6` is joined to `1` through `2`,
 while restriction from `{1, 6}` to `{1}` is not: the order `2` that would join them is missing.
+Over `ℚ`, restriction from `{1, 2}` to `{1}` has a nonzero kernel.
 
 Over `ℤ × ℚ` the set `{1, 2}` is a single comaximal class, which `{1}` meets, but restriction from
 `{1, 2}` to `{1}` is not injective. The factor `ℚ[q]^{1, 2}` splits into its two orders, and the
@@ -44,6 +45,20 @@ example :
       (restrict_injective_iff_chain_of_isNoetherianRing _).1 h 6 (by simp) (by norm_num)
     exact mk_one_ne_mk_six (Quotient.sound (cycloComaximalSetoid_of_reflTransGen
       (m := ⟨1, by simp⟩) (n := ⟨6, by simp⟩) hm))
+
+/-- Over `ℚ`, restriction from `{1, 2}` to `{1}` has a nonzero kernel: distinct orders are not
+adjacent. -/
+example : ∃ x : CycloCompletion ℚ {1, 2}, x ≠ 0 ∧
+    restrict ℚ (Set.singleton_subset_iff.2 (by simp : 1 ∈ ({1, 2} : Set ℕ))) x = 0 := by
+  by_contra! hker
+  have hinj := (injective_iff_map_eq_zero _).2 fun x hx ↦ by_contra fun h0 ↦ hker x h0 hx
+  obtain ⟨m, rfl, hm⟩ :=
+    (restrict_injective_iff_chain_of_isNoetherianRing _).1 hinj 2 (by simp) two_pos
+  have h12 : CycloAdjacent ℚ 1 2 := isChainConnectedOn_pair_iff.1 <|
+    isChainConnectedOn_iff_exists.2 ⟨1, by simp, by
+      rintro b (rfl | rfl)
+      exacts [.refl, hm]⟩
+  exact absurd (cycloAdjacent_iff_eq.1 h12) (by decide)
 
 /-- Over `ℤ × ℚ`, restriction from `{1, 2}` to `{1}` is not injective, although `{1, 2}` is a single
 comaximal class. -/
