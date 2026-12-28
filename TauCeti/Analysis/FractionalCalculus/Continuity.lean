@@ -36,8 +36,8 @@ on `(0, T]`, and `I^(μ + 1) f` has derivative `I^μ f` on `(0, T)`.
   `(0, T]`, `I^μ f` is continuous on `[0, T]`.
 * `TauCeti.hasDerivAt_fractionalIntegral_add_one`: for `μ ≥ 1` and `f` integrable on `(0, T]`,
   `(I^(μ + 1) f)' = I^μ f` on `(0, T)`.
-* `TauCeti.ae_hasDerivAt_fractionalIntegral_one`: for `f` integrable on `(0, T]`,
-  `(I^1 f)' = f` almost everywhere on `(0, T]`.
+* `MeasureTheory.IntegrableOn.ae_hasDerivAt_fractionalIntegral_one`: for `f` integrable on
+  `(0, T]` with values in a Banach space, `(I^1 f)' = f` almost everywhere on `(0, T]`.
 
 ## References
 
@@ -195,10 +195,10 @@ theorem hasDerivAt_fractionalIntegral_add_one {μ T x : ℝ} (hμ : 1 ≤ μ) {f
     ((hc.mono Ioo_subset_Icc_self).stronglyMeasurableAtFilter isOpen_Ioo x hx)
     (hc.continuousAt (Icc_mem_nhds hx.1 hx.2))
 
-/-- **Lebesgue differentiation** for `I^1`: if `f` is integrable on `(0, T]`, then `I^1 f` has
-derivative `f(x)` at almost every `x ∈ (0, T]`. -/
-theorem ae_hasDerivAt_fractionalIntegral_one [CompleteSpace E] {T : ℝ} {f : ℝ → E}
-    (hf : IntegrableOn f (Ioc 0 T)) :
+/-- **Lebesgue differentiation** for `I^1`: if `f` is integrable on `(0, T]` with values in a
+Banach space, then `I^1 f` has derivative `f(x)` at almost every `x ∈ (0, T]`. -/
+theorem _root_.MeasureTheory.IntegrableOn.ae_hasDerivAt_fractionalIntegral_one [CompleteSpace E]
+    {T : ℝ} {f : ℝ → E} (hf : IntegrableOn f (Ioc 0 T)) :
     ∀ᵐ x ∂(volume.restrict (Ioc 0 T)), HasDerivAt (fractionalIntegral 1 f) (f x) x := by
   rcases lt_or_ge T 0 with hT | hT
   · simp [Ioc_eq_empty_of_le hT.le]

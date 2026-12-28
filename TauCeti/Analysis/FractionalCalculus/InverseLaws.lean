@@ -18,27 +18,33 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 Let `I^μ` be the Riemann–Liouville integral (`TauCeti.fractionalIntegral`) and
 `D^α = D^m I^(m - α)`, `m = ⌊α⌋₊ + 1`, the Riemann–Liouville derivative
 (`TauCeti.riemannLiouvilleDeriv`), both with base point `0`, and let `f` be integrable on
-`(0, T]`. This file proves that `D^α` is a left inverse of `I^α`: `D^α I^α f = f` almost everywhere
-on `(0, T]` for `α > 0`. In the other order there is a correction term: for `0 < α < 1`, if
-`I^(1 - α) f` agrees on `(0, T]` with a function `g` absolutely continuous on `[0, T]`, then
-`I^α D^α f = f - g(0) x^(α - 1) / Γ(α)` almost everywhere on `(0, T]`. On the range of `I^α` the
-two operators are mutually inverse, `I^α D^α f = f` for `f = I^α φ`, and the composition law
-`D^μ D^ν f = D^(μ + ν) f` holds for `f = I^(μ + ν) φ`. These laws are how the Riemann–Liouville
-derivative turns fractional differential equations into integral equations.
+`(0, T]` with values in a Banach space. This file proves that `D^α` is a left inverse of `I^α`:
+`D^α I^α f = f` almost everywhere on `(0, T]` for `α > 0`. In the other order there is a correction
+term: for `0 < α < 1` and `f` real, if `I^(1 - α) f` agrees on `(0, T]` with a function `g`
+absolutely continuous on `[0, T]`, then `I^α D^α f = f - g(0) x^(α - 1) / Γ(α)` almost everywhere
+on `(0, T]`. On the range of `I^α` the two operators are mutually inverse: `I^α D^α f = f` on
+`(0, T]` for `α ≥ 0` and `f = I^α φ` with `φ` integrable on `(0, T]`, and the composition law
+`D^μ D^ν f = D^(μ + ν) f` holds almost everywhere on `(0, T]` for `μ, ν ≥ 0` and `f = I^(μ + ν) φ`
+with `φ` integrable on `(0, T]`. These laws are how the Riemann–Liouville derivative turns
+fractional differential equations into integral equations.
 
 ## Main results
 
-* `TauCeti.iteratedDeriv_fractionalIntegral_natCast`: `D^n I^n f = f` almost everywhere on
-  `(0, T]` for integers `n ≥ 1`, with `D^n` the iterated derivative.
-* `TauCeti.riemannLiouvilleDeriv_zero_ae`: `D^0 f = f` almost everywhere on `(0, T]`.
-* `TauCeti.riemannLiouvilleDeriv_fractionalIntegral`: the left-inverse law `D^α I^α f = f`
-  almost everywhere on `(0, T]`, for `α > 0`.
+* `MeasureTheory.IntegrableOn.eqOn_iteratedDeriv_fractionalIntegral_add_one`: the `n`-th
+  derivative of `I^(n + 1) f` is `I^1 f` at every point of `(0, T)`.
+* `TauCeti.iteratedDeriv_fractionalIntegral_natCast`: for `E` complete, `D^n I^n f = f` almost
+  everywhere on `(0, T]` for integers `n ≥ 1`, with `D^n` the iterated derivative.
+* `MeasureTheory.IntegrableOn.riemannLiouvilleDeriv_zero_ae`: for `E` complete, `D^0 f = f`
+  almost everywhere on `(0, T]`.
+* `TauCeti.riemannLiouvilleDeriv_fractionalIntegral`: for `E` complete, the left-inverse law
+  `D^α I^α f = f` almost everywhere on `(0, T]`, for `α > 0`.
 * `TauCeti.fractionalIntegral_riemannLiouvilleDeriv`: the correction term,
   `I^α D^α f = f - g(0) x^(α - 1) / Γ(α)` almost everywhere on `(0, T]`, for `0 < α < 1`.
 * `TauCeti.fractionalIntegral_riemannLiouvilleDeriv_of_eqOn_fractionalIntegral`: `I^α D^α f = f` on
   `(0, T]` when `f = I^α φ` there, with `φ` integrable and `α ≥ 0`.
 * `TauCeti.riemannLiouvilleDeriv_riemannLiouvilleDeriv`: `D^μ D^ν f = D^(μ + ν) f` almost
-  everywhere on `(0, T]` when `f = I^(μ + ν) φ` there, for `μ, ν ≥ 0`.
+  everywhere on `(0, T]` when `f = I^(μ + ν) φ` there with `φ` integrable on `(0, T]`, for
+  `μ, ν ≥ 0`.
 
 ## Implementation notes
 
@@ -73,9 +79,10 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {T : ℝ} {f : �
 
 /-! ### The left-inverse law -/
 
-/-- On `(0, T)`, the `n`-th derivative of `I^(n + 1) f` is `I^1 f`. -/
-private lemma eqOn_iteratedDeriv_fractionalIntegral_add_one (hf : IntegrableOn f (Ioc 0 T))
-    (n : ℕ) :
+/-- For `f` integrable on `(0, T]`, the `n`-th derivative of `I^(n + 1) f` is `I^1 f` at every
+point of `(0, T)`. -/
+theorem _root_.MeasureTheory.IntegrableOn.eqOn_iteratedDeriv_fractionalIntegral_add_one
+    (hf : IntegrableOn f (Ioc 0 T)) (n : ℕ) :
     EqOn (iteratedDeriv n (fractionalIntegral (n + 1) f)) (fractionalIntegral 1 f) (Ioo 0 T) := by
   induction n with
   | zero => simp [EqOn]
@@ -86,26 +93,28 @@ private lemma eqOn_iteratedDeriv_fractionalIntegral_add_one (hf : IntegrableOn f
       (hasDerivAt_fractionalIntegral_add_one (le_add_of_nonneg_left n.cast_nonneg) hf hy).deriv
     rw [Nat.cast_succ, iteratedDeriv_succ', hderiv.iteratedDeriv_of_isOpen isOpen_Ioo n hx, ih hx]
 
-/-- **Left inverse at integer order**: for an integer `n ≥ 1` and `f` integrable on `(0, T]`,
-the `n`-th derivative of `I^n f` is `f` almost everywhere on `(0, T]`. -/
+/-- **Left inverse at integer order**: for an integer `n ≥ 1` and `f` integrable on `(0, T]`
+with values in a Banach space, the `n`-th derivative of `I^n f` is `f` almost everywhere on
+`(0, T]`. -/
 theorem iteratedDeriv_fractionalIntegral_natCast [CompleteSpace E] {n : ℕ} (hn : n ≠ 0)
     (hf : IntegrableOn f (Ioc 0 T)) :
     ∀ᵐ x ∂(volume.restrict (Ioc 0 T)), iteratedDeriv n (fractionalIntegral n f) x = f x := by
   obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
-  filter_upwards [ae_hasDerivAt_fractionalIntegral_one hf, ae_restrict_Ioc_mem_Ioo 0 T]
+  filter_upwards [hf.ae_hasDerivAt_fractionalIntegral_one, ae_restrict_Ioc_mem_Ioo 0 T]
     with x hx hxT
   rw [iteratedDeriv_succ, Nat.cast_succ,
-    ((eqOn_iteratedDeriv_fractionalIntegral_add_one hf n).eventuallyEq_of_mem
+    ((hf.eqOn_iteratedDeriv_fractionalIntegral_add_one n).eventuallyEq_of_mem
       (Ioo_mem_nhds hxT.1 hxT.2)).deriv_eq, hx.deriv]
 
-/-- The Riemann–Liouville derivative of order `0` of a function `f` integrable on `(0, T]` is `f`
-almost everywhere on `(0, T]`. -/
-theorem riemannLiouvilleDeriv_zero_ae [CompleteSpace E] (hf : IntegrableOn f (Ioc 0 T)) :
+/-- The Riemann–Liouville derivative of order `0` of a function `f` integrable on `(0, T]` with
+values in a Banach space is `f` almost everywhere on `(0, T]`. -/
+theorem _root_.MeasureTheory.IntegrableOn.riemannLiouvilleDeriv_zero_ae [CompleteSpace E]
+    (hf : IntegrableOn f (Ioc 0 T)) :
     ∀ᵐ x ∂(volume.restrict (Ioc 0 T)), riemannLiouvilleDeriv 0 f x = f x := by
   simpa [riemannLiouvilleDeriv_def] using iteratedDeriv_fractionalIntegral_natCast one_ne_zero hf
 
 /-- **Left-inverse law of the Riemann–Liouville derivative**: for `α > 0` and `f` integrable on
-`(0, T]`, `D^α I^α f = f` almost everywhere on `(0, T]`. -/
+`(0, T]` with values in a Banach space, `D^α I^α f = f` almost everywhere on `(0, T]`. -/
 theorem riemannLiouvilleDeriv_fractionalIntegral [CompleteSpace E] {α : ℝ} (hα : 0 < α)
     (hf : IntegrableOn f (Ioc 0 T)) :
     ∀ᵐ x ∂(volume.restrict (Ioc 0 T)),
@@ -126,14 +135,15 @@ theorem riemannLiouvilleDeriv_fractionalIntegral [CompleteSpace E] {α : ℝ} (h
     ae_restrict_Ioc_mem_Ioo 0 T] with x hx hxT
   rw [riemannLiouvilleDeriv_def, ← hm, hI.iteratedDeriv_of_isOpen isOpen_Ioo _ hxT, hx]
 
-/-- If `f = I^α φ` almost everywhere on `(0, T]`, then `D^α f = φ` almost everywhere there. -/
+/-- For `α > 0` and `φ` integrable on `(0, T]` with values in a Banach space, if `f = I^α φ`
+almost everywhere on `(0, T]`, then `D^α f = φ` almost everywhere there. -/
 private lemma riemannLiouvilleDeriv_ae_eq [CompleteSpace E] {α : ℝ} (hα : 0 < α) {φ : ℝ → E}
     (hφ : IntegrableOn φ (Ioc 0 T))
     (hf : f =ᵐ[volume.restrict (Ioc 0 T)] fractionalIntegral α φ) :
     ∀ᵐ x ∂(volume.restrict (Ioc 0 T)), riemannLiouvilleDeriv α f x = φ x := by
   filter_upwards [riemannLiouvilleDeriv_fractionalIntegral hα hφ, ae_restrict_Ioc_mem_Ioo 0 T]
     with x hx hxT
-  rw [riemannLiouvilleDeriv_congr_ae hf hxT, hx]
+  rw [hf.riemannLiouvilleDeriv_eq hxT, hx]
 
 /-! ### Consequences on the range of `I^α` -/
 
@@ -175,12 +185,13 @@ theorem riemannLiouvilleDeriv_riemannLiouvilleDeriv {μ ν : ℝ} (hμ : 0 ≤ �
     have hfi : IntegrableOn f (Ioc 0 T) :=
       (integrableOn_fractionalIntegral (by linarith) hφ).congr_fun hf.symm measurableSet_Ioc
     filter_upwards [ae_restrict_Ioc_mem_Ioo 0 T] with x hxT
-    rw [riemannLiouvilleDeriv_congr_ae (riemannLiouvilleDeriv_zero_ae hfi) hxT, add_zero]
+    rw [EventuallyEq.riemannLiouvilleDeriv_eq hfi.riemannLiouvilleDeriv_zero_ae hxT, add_zero]
   rcases hμ.eq_or_lt with rfl | hμ
   · -- `D^ν f = φ` almost everywhere, and `D^0` fixes integrable functions almost everywhere
     rw [zero_add] at hf'
     have h := riemannLiouvilleDeriv_ae_eq hν hφ hf'
-    filter_upwards [riemannLiouvilleDeriv_zero_ae (hφ.congr (h.mono fun _ hx ↦ hx.symm))] with x hx
+    filter_upwards [IntegrableOn.riemannLiouvilleDeriv_zero_ae
+      (hφ.congr (h.mono fun _ hx ↦ hx.symm))] with x hx
     rw [hx, zero_add]
   -- `f = I^ν I^μ φ` almost everywhere, so `D^ν f = I^μ φ` and `D^μ D^ν f = φ = D^(μ + ν) f`
   have hνμ : f =ᵐ[volume.restrict (Ioc 0 T)] fractionalIntegral ν (fractionalIntegral μ φ) := by
@@ -261,8 +272,8 @@ theorem fractionalIntegral_riemannLiouvilleDeriv {α : ℝ} (hα₀ : 0 < α) (h
     rw [riemannLiouvilleDeriv_of_lt_one hα₁, ((hfg.mono Ioo_subset_Ioc_self).eventuallyEq_of_mem
       (Ioo_mem_nhds hx.1 hx.2)).deriv_eq]
   -- differentiate `I^1 f = g(0) x^α / Γ(α + 1) + I^1 I^α g'` almost everywhere
-  filter_upwards [ae_hasDerivAt_fractionalIntegral_one hf,
-    ae_hasDerivAt_fractionalIntegral_one (integrableOn_fractionalIntegral hα₀.le hh),
+  filter_upwards [hf.ae_hasDerivAt_fractionalIntegral_one,
+    (integrableOn_fractionalIntegral hα₀.le hh).ae_hasDerivAt_fractionalIntegral_one,
     ae_restrict_Ioc_mem_Ioo 0 T] with x h₁ h₂ hx
   have heq : (fun y ↦ g 0 * y ^ α / Real.Gamma (α + 1) +
       fractionalIntegral 1 (fractionalIntegral α (deriv g)) y) =ᶠ[𝓝 x]

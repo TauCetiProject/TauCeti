@@ -26,7 +26,7 @@ enters. The definition is meant for `α ≥ 0`; for `α < 0` it reads `D^1 I^(1 
 
 * `TauCeti.riemannLiouvilleDeriv_of_lt_one`: for `α < 1`, `D^α f = (I^(1 - α) f)'`.
 * `TauCeti.riemannLiouvilleDeriv_of_not_completeSpace`: in an incomplete space `D^α f = 0`.
-* `TauCeti.riemannLiouvilleDeriv_congr`, `TauCeti.riemannLiouvilleDeriv_congr_ae`: at
+* `TauCeti.riemannLiouvilleDeriv_congr`, `Filter.EventuallyEq.riemannLiouvilleDeriv_eq`: at
   `x ∈ (0, T)`, `D^α f` depends only on the values of `f` on `(0, T)`, and only on their class
   almost everywhere on `(0, T]`.
 * `TauCeti.riemannLiouvilleDeriv_const_smul`: `D^α` commutes with scalar multiplication.
@@ -92,7 +92,7 @@ theorem riemannLiouvilleDeriv_congr {α T x : ℝ} {f g : ℝ → E} (h : EqOn f
 
 /-- At `x ∈ (0, T)` the Riemann–Liouville derivative depends only on the values of the function
 almost everywhere on `(0, T]`. -/
-theorem riemannLiouvilleDeriv_congr_ae {α T x : ℝ} {f g : ℝ → E}
+theorem _root_.Filter.EventuallyEq.riemannLiouvilleDeriv_eq {α T x : ℝ} {f g : ℝ → E}
     (h : f =ᵐ[volume.restrict (Ioc 0 T)] g) (hx : x ∈ Ioo 0 T) :
     riemannLiouvilleDeriv α f x = riemannLiouvilleDeriv α g x := by
   rw [riemannLiouvilleDeriv_def, riemannLiouvilleDeriv_def]
