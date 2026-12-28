@@ -48,6 +48,10 @@ Fano's inequality.
   `0 ≤ klBin a b`, with equality exactly when `a = b`.
 * `TauCeti.klBin_nonpos_of_eq_zero_or_one`: `klBin a b ≤ 0` for `a ∈ [0, 1]` and `b ∈ {0, 1}`.
 * `TauCeti.convexOn_klBin_left`: `klBin a b` is convex in `a ∈ [0, 1]`, for every real `b`.
+* `TauCeti.antitoneOn_klBin_left`, `TauCeti.monotoneOn_klBin_left`: for `b ∈ (0, 1)`, `klBin a b`
+  decreases in `a` on `[0, b]` and increases on `[b, 1]`.
+* `TauCeti.klBin_eq_klBin_iff_of_lt`, `TauCeti.log_div_log_add_log_mem_Ioo`: for `0 < p < q < 1`,
+  the unique `r` with `klBin r p = klBin r q`, which lies strictly between `p` and `q`.
 * `TauCeti.pow_mul_pow_mul_exp_mul_klBin`: the factor `exp (n klBin (k / n) b)` turns the
   Bernoulli likelihood of `k` successes in `n` trials at `b ∈ (0, 1)` into the one at `k / n`.
 * `TauCeti.klDiv_bernoulliMeasure`: `klBin a b` is the divergence of `Ber(x, y, a)` from
@@ -195,6 +199,24 @@ theorem convexOn_klBin_left (b : ℝ) : ConvexOn ℝ (Icc 0 1) fun a ↦ klBin a
     (s := Icc 0 1) (fun a ha ↦ by simpa using ha.2) (convex_Icc 0 1)
   simpa [Function.comp_def] using h'
 
+/-- For a reference `b ∈ (0, 1)`, the binary divergence `klBin a b` decreases in `a` on `[0, b]`. -/
+theorem antitoneOn_klBin_left {b : ℝ} (hb : b ∈ Ioo 0 1) :
+    AntitoneOn (fun a ↦ klBin a b) (Icc 0 b) := by
+  intro a ha a' ha' haa'
+  have hsub : Icc 0 b ⊆ Icc 0 1 := Icc_subset_Icc_right hb.2.le
+  have h := (convexOn_klBin_left b).le_max_of_mem_Icc (hsub ha) (Ioo_subset_Icc_self hb)
+    ⟨haa', ha'.2⟩
+  simpa [klBin_nonneg (hsub ha) hb] using h
+
+/-- For a reference `b ∈ (0, 1)`, the binary divergence `klBin a b` increases in `a` on `[b, 1]`. -/
+theorem monotoneOn_klBin_left {b : ℝ} (hb : b ∈ Ioo 0 1) :
+    MonotoneOn (fun a ↦ klBin a b) (Icc b 1) := by
+  intro a ha a' ha' haa'
+  have hsub : Icc b 1 ⊆ Icc 0 1 := Icc_subset_Icc_left hb.1.le
+  have h := (convexOn_klBin_left b).le_max_of_mem_Icc (Ioo_subset_Icc_self hb) (hsub ha')
+    ⟨ha.1, haa'⟩
+  simpa [klBin_nonneg (hsub ha') hb] using h
+
 /-- The binary divergence in terms of the binary entropy, for `b ∉ {0, 1}`. -/
 theorem klBin_eq_neg_binEntropy_sub {a b : ℝ} (hb₀ : b ≠ 0) (hb₁ : b ≠ 1) :
     klBin a b = -binEntropy a - a * log b - (1 - a) * log (1 - b) := by
@@ -202,6 +224,39 @@ theorem klBin_eq_neg_binEntropy_sub {a b : ℝ} (hb₀ : b ≠ 0) (hb₁ : b ≠
     binEntropy_eq_negMulLog_add_negMulLog_one_sub]
   simp only [negMulLog]
   ring
+
+/-- For `0 < p < q < 1`, the only `r` with the same binary divergence from `p` and from `q` is
+`log ((1 - p) / (1 - q)) / (log (q / p) + log ((1 - p) / (1 - q)))`. -/
+theorem klBin_eq_klBin_iff_of_lt {p q r : ℝ} (hp : 0 < p) (hpq : p < q) (hq : q < 1) :
+    klBin r p = klBin r q ↔
+      r = log ((1 - p) / (1 - q)) / (log (q / p) + log ((1 - p) / (1 - q))) := by
+  have hq₀ := hp.trans hpq
+  have hp₁ := hpq.trans hq
+  have h₁ : 0 < log (q / p) := log_pos ((one_lt_div hp).2 hpq)
+  have h₂ : 0 < log ((1 - p) / (1 - q)) := log_pos ((one_lt_div (by linarith)).2 (by linarith))
+  rw [eq_div_iff (by positivity), klBin_eq_neg_binEntropy_sub hp.ne' hp₁.ne,
+    klBin_eq_neg_binEntropy_sub hq₀.ne' hq.ne, log_div hq₀.ne' hp.ne',
+    log_div (by linarith) (by linarith)]
+  constructor <;> intro h <;> linarith
+
+/-- For `0 < p < q < 1`, the point with the same binary divergence from `p` and from `q`, given by
+`TauCeti.klBin_eq_klBin_iff_of_lt`, lies strictly between `p` and `q`. -/
+theorem log_div_log_add_log_mem_Ioo {p q : ℝ} (hp : 0 < p) (hpq : p < q) (hq : q < 1) :
+    log ((1 - p) / (1 - q)) / (log (q / p) + log ((1 - p) / (1 - q))) ∈ Ioo p q := by
+  have hq₀ := hp.trans hpq
+  have hp₁ := hpq.trans hq
+  have h₁ : 0 < log (q / p) := log_pos ((one_lt_div hp).2 hpq)
+  have h₂ : 0 < log ((1 - p) / (1 - q)) := log_pos ((one_lt_div (by linarith)).2 (by linarith))
+  -- The two inequalities are `0 < klBin p q` and `0 < klBin q p`.
+  have hpos {a b : ℝ} (ha : a ∈ Ioo 0 1) (hb : b ∈ Ioo 0 1) (hab : a ≠ b) : 0 < klBin a b :=
+    (klBin_nonneg (Ioo_subset_Icc_self ha) hb).lt_of_ne' fun h ↦
+      hab ((klBin_eq_zero_iff (Ioo_subset_Icc_self ha) hb).1 h)
+  have hpq' := hpos ⟨hp, hp₁⟩ ⟨hq₀, hq⟩ hpq.ne
+  have hqp' := hpos ⟨hq₀, hq⟩ ⟨hp, hp₁⟩ hpq.ne'
+  rw [klBin_def, ← inv_div q p, log_inv] at hpq'
+  rw [klBin_def, ← inv_div (1 - p) (1 - q), log_inv] at hqp'
+  rw [mem_Ioo, lt_div_iff₀ (by positivity), div_lt_iff₀ (by positivity)]
+  constructor <;> linarith
 
 /-- **Change of parameter in a Bernoulli likelihood.** For `k ≤ n` and `b ∈ (0, 1)`, the likelihood
 `b ^ k (1 - b) ^ (n - k)` of `k` successes in `n` trials, multiplied by
