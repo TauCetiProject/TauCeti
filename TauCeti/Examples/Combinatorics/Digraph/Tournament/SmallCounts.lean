@@ -40,7 +40,7 @@ All in the namespace `TauCeti.Examples.SmallTournaments`:
 * `card_isSpanningPath_zmod_three`, `forall_reflTransGen_adj_zmod_three`,
   `exists_isSpanningCycle_zmod_three`: the cyclic triangle has three spanning paths, is strongly
   connected and has a spanning cycle.
-* `card_isSpanningPath_eq_one_or_eq_three_or_eq_five_of_fin_four`: a tournament on `Fin 4` has
+* `card_isSpanningPath_eq_one_or_eq_three_or_eq_five_fin_four`: a tournament on `Fin 4` has
   one, three or five spanning paths.
 * `card_isTournament_card_isSpanningPath_eq_one_fin_four`,
   `card_isTournament_card_isSpanningPath_eq_three_fin_four`,
@@ -49,7 +49,7 @@ All in the namespace `TauCeti.Examples.SmallTournaments`:
 * `forall_reflTransGen_adj_iff_card_isSpanningPath_eq_five_fin_four`,
   `exists_isSpanningCycle_iff_card_isSpanningPath_eq_five_fin_four`: a tournament on `Fin 4` is
   strongly connected, equivalently has a spanning cycle, exactly when it has five spanning paths.
-* `card_isSpanningPath_le_fifteen_of_fin_five`, `card_isSpanningPath_zmod_five`: a tournament on
+* `card_isSpanningPath_le_fifteen_fin_five`, `card_isSpanningPath_zmod_five`: a tournament on
   `Fin 5` has at most fifteen spanning paths, and the rotational tournament on `ZMod 5` has
   fifteen.
 
@@ -105,7 +105,7 @@ theorem isTournament_zmod_five :
 
 /-- The rotational tournament on `ZMod 5`, with arcs from each `i` to `i + 1` and `i + 2`, has
 fifteen spanning paths, the largest number for a tournament on `Fin 5`
-(`card_isSpanningPath_le_fifteen_of_fin_five`). -/
+(`card_isSpanningPath_le_fifteen_fin_five`). -/
 theorem card_isSpanningPath_zmod_five :
     Nat.card {l : List (ZMod 5) //
       ({ Adj := fun i j => j = i + 1 ∨ j = i + 2 } : Digraph (ZMod 5)).IsSpanningPath l} = 15 := by
@@ -128,14 +128,6 @@ private theorem card_isSpanningPath_ofForwardPairs {n : ℕ}
       pathCount s :=
   card_isSpanningPath_eq_length_filter_permutations' _ (List.nodup_finRange n) List.mem_finRange
 
-/-- Each tournament on `Fin n` is `Digraph.ofForwardPairs` of a finset of increasing pairs. -/
-private theorem exists_finset_eq_ofForwardPairs {n : ℕ} {T : Digraph (Fin n)}
-    (hT : T.IsTournament) :
-    ∃ s : Finset {p : Fin n × Fin n // p.1 < p.2}, T = ofForwardPairs (s : Set _) :=
-  ⟨Fintype.finsetEquivSet.symm (tournamentEquivForwardPairs ⟨T, hT⟩), by
-    rw [← Fintype.coe_finsetEquivSet, Equiv.apply_symm_apply, tournamentEquivForwardPairs_apply,
-      ofForwardPairs_setOf_adj hT]⟩
-
 /-- The tournaments on `Fin n` with `k` spanning paths are counted by the finsets of increasing
 pairs whose `Digraph.ofForwardPairs` has `k` spanning paths. -/
 private theorem card_isTournament_card_isSpanningPath_eq {n : ℕ} (k : ℕ) :
@@ -149,12 +141,12 @@ private theorem card_isTournament_card_isSpanningPath_eq {n : ℕ} (k : ℕ) :
     Equiv.apply_symm_apply, tournamentEquivForwardPairs_apply, ofForwardPairs_setOf_adj T.property]
 
 /-- A tournament on `Fin 4` has one, three or five spanning paths. -/
-theorem card_isSpanningPath_eq_one_or_eq_three_or_eq_five_of_fin_four {T : Digraph (Fin 4)}
+theorem card_isSpanningPath_eq_one_or_eq_three_or_eq_five_fin_four {T : Digraph (Fin 4)}
     (hT : T.IsTournament) :
     Nat.card {l : List (Fin 4) // T.IsSpanningPath l} = 1 ∨
       Nat.card {l : List (Fin 4) // T.IsSpanningPath l} = 3 ∨
         Nat.card {l : List (Fin 4) // T.IsSpanningPath l} = 5 := by
-  obtain ⟨s, rfl⟩ := exists_finset_eq_ofForwardPairs hT
+  obtain ⟨s, rfl⟩ := hT.exists_finset_eq_ofForwardPairs
   rw [card_isSpanningPath_ofForwardPairs]
   clear hT
   revert s
@@ -190,7 +182,7 @@ theorem forall_reflTransGen_adj_iff_card_isSpanningPath_eq_five_fin_four {T : Di
       Nat.card {l : List (Fin 4) // T.IsSpanningPath l} = 5 := by
   rw [hT.forall_reflTransGen_adj_iff_not_exists_dominating_partition,
     Fintype.finsetEquivSet.symm.exists_congr_left]
-  obtain ⟨s, rfl⟩ := exists_finset_eq_ofForwardPairs hT
+  obtain ⟨s, rfl⟩ := hT.exists_finset_eq_ofForwardPairs
   simp only [Equiv.symm_symm, Fintype.coe_finsetEquivSet, coe_nonempty, ← coe_compl,
     mem_coe, card_isSpanningPath_ofForwardPairs]
   clear hT
@@ -207,9 +199,9 @@ theorem exists_isSpanningCycle_iff_card_isSpanningPath_eq_five_fin_four {T : Dig
 
 /-- A tournament on `Fin 5` has at most fifteen spanning paths. The bound is attained by
 the rotational tournament on `ZMod 5` (`card_isSpanningPath_zmod_five`). -/
-theorem card_isSpanningPath_le_fifteen_of_fin_five {T : Digraph (Fin 5)} (hT : T.IsTournament) :
+theorem card_isSpanningPath_le_fifteen_fin_five {T : Digraph (Fin 5)} (hT : T.IsTournament) :
     Nat.card {l : List (Fin 5) // T.IsSpanningPath l} ≤ 15 := by
-  obtain ⟨s, rfl⟩ := exists_finset_eq_ofForwardPairs hT
+  obtain ⟨s, rfl⟩ := hT.exists_finset_eq_ofForwardPairs
   rw [card_isSpanningPath_ofForwardPairs]
   clear hT
   revert s

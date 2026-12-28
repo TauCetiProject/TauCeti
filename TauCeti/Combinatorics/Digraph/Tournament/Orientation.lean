@@ -32,6 +32,8 @@ so it has no spanning cycle.
 ## Main results
 
 * `Digraph.isTournament_ofForwardPairs`: `Digraph.ofForwardPairs s` is a tournament.
+* `Digraph.IsTournament.exists_finset_eq_ofForwardPairs`: on a finite linear order, every
+  tournament is `Digraph.ofForwardPairs` of a finset of increasing pairs.
 * `Digraph.ofForwardPairs_univ`: the set of all increasing pairs gives the transitive
   tournament, the digraph of `<`.
 * `Digraph.card_isTournament`: a finite type with `n` elements carries `2 ^ (n.choose 2)`
@@ -55,9 +57,8 @@ section LinearOrder
 variable [LinearOrder α]
 
 /-- The tournament on a linearly ordered type with forward arcs `s`: for `a < b` the arc between
-`a` and `b` goes from `a` to `b` when `(a, b) ∈ s`, and from `b` to `a` otherwise. The body is
-exposed so that adjacency in an explicit instance can be evaluated by `decide`. -/
-@[expose] def ofForwardPairs (s : Set {p : α × α // p.1 < p.2}) : Digraph α where
+`a` and `b` goes from `a` to `b` when `(a, b) ∈ s`, and from `b` to `a` otherwise. -/
+def ofForwardPairs (s : Set {p : α × α // p.1 < p.2}) : Digraph α where
   Adj a b := (∃ h : a < b, ⟨(a, b), h⟩ ∈ s) ∨ ∃ h : b < a, ⟨(b, a), h⟩ ∉ s
 
 variable {s : Set {p : α × α // p.1 < p.2}} {a b : α}
@@ -134,6 +135,13 @@ arcs. -/
 theorem ofForwardPairs_setOf_adj {T : Digraph α} (hT : T.IsTournament) :
     ofForwardPairs {p : {p : α × α // p.1 < p.2} | T.Adj p.val.1 p.val.2} = T :=
   congrArg Subtype.val (tournamentEquivForwardPairs.symm_apply_apply ⟨T, hT⟩)
+
+/-- A tournament on a finite linearly ordered type is `Digraph.ofForwardPairs` of a finset of
+increasing pairs. -/
+theorem IsTournament.exists_finset_eq_ofForwardPairs [Finite α] {T : Digraph α}
+    (hT : T.IsTournament) :
+    ∃ s : Finset {p : α × α // p.1 < p.2}, T = ofForwardPairs (s : Set _) :=
+  ⟨(Set.toFinite _).toFinset, by rw [Set.Finite.coe_toFinset, ofForwardPairs_setOf_adj hT]⟩
 
 /-- A finite type with `n` elements carries `2 ^ (n.choose 2)` tournaments. -/
 theorem card_isTournament (V : Type*) [Finite V] :
