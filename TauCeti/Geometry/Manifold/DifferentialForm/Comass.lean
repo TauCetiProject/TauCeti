@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Operator.NormedSpace
 public import TauCeti.Analysis.Normed.Module.Seminorm.Comass
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Along
 public import TauCeti.Geometry.Manifold.DifferentialForm.Smooth
@@ -30,6 +31,10 @@ may be modelled on a Banach space. For compatible continuous tangent norms
 * `TauCeti.IsSmoothForm.continuous_comass`: the comass of a continuous form is continuous;
 * `TauCeti.RoughForm.exists_bounds_comass`: `|ω|` is locally comparable with the operator norm of
   the coordinate expression of `ω`.
+
+For a Riemannian metric, the `k`-vectors at a point, which are the continuous linear functionals on
+the alternating `k`-forms there, carry the norm dual to the comass
+(`TauCeti.instNormedAddCommGroupDualForm`).
 -/
 
 public section
@@ -251,5 +256,32 @@ theorem IsSmoothForm.continuous_comass [IsManifold I 1 M] {n : WithTop ℕ∞} {
   rw [ContinuousAt, hev x₀ (mem_extChartAt_source x₀)]
   exact (RoughForm.tendsto_comass_chartNorm hν (mem_chart_source H x₀) tendsto_id hΩ).congr'
     (eventually_of_mem hsrc fun x hx ↦ (hev x hx).symm)
+
+/-! ### The dual norm on `k`-vectors -/
+
+section DualForm
+
+variable [RiemannianBundle fun x : M ↦ TangentSpace I x]
+
+/-- The norm of a `k`-vector at `x`, a continuous linear functional on the alternating `k`-forms of
+`T_x M`: it is dual to the comass. -/
+noncomputable instance instNormedAddCommGroupDualForm (x : M) :
+    NormedAddCommGroup (StrongDual ℝ (TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ)) :=
+  -- Instance search does not unify the topologies here, so the domain is given explicitly.
+  ContinuousLinearMap.toNormedAddCommGroup (E := TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ) (F := ℝ)
+    (σ₁₂ := RingHom.id ℝ)
+
+/-- The `k`-vectors at a point form a normed space. -/
+noncomputable instance instNormedSpaceDualForm (x : M) :
+    NormedSpace ℝ (StrongDual ℝ (TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ)) :=
+  ContinuousLinearMap.toNormedSpace (E := TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ) (F := ℝ)
+    (σ₁₂ := RingHom.id ℝ)
+
+/-- The norm of a real multiple of a `k`-vector is the product of the norms. -/
+noncomputable instance instNormSMulClassDualForm (x : M) :
+    NormSMulClass ℝ (StrongDual ℝ (TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ)) :=
+  NormedSpace.toNormSMulClass
+
+end DualForm
 
 end TauCeti

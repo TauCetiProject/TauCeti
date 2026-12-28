@@ -180,6 +180,14 @@ theorem continuousLiftSubfunctor_inf (D' : DeformationProblem Λ ρbar) :
     (D ⊓ D').continuousLiftSubfunctor = D.continuousLiftSubfunctor ⊓ D'.continuousLiftSubfunctor :=
   Subfunctor.ext (funext fun _ ↦ Set.ext fun _ ↦ forall_and)
 
+/-- A continuous lift satisfies the intersection of two deformation problems exactly when it
+satisfies both. -/
+theorem mem_inf_continuousLiftSubfunctor_obj_iff {D' : DeformationProblem Λ ρbar}
+    {ρ : ContinuousLift ρbar A} :
+    ρ ∈ (D ⊓ D').continuousLiftSubfunctor.obj A ↔
+      ρ ∈ D.continuousLiftSubfunctor.obj A ∧ ρ ∈ D'.continuousLiftSubfunctor.obj A := by
+  simp only [mem_continuousLiftSubfunctor_obj_iff, mem_inf_obj, forall_and]
+
 /-- The extension of deformation problems to continuous lifts is an order embedding. -/
 theorem continuousLiftSubfunctor_le_iff {D D' : DeformationProblem Λ ρbar} :
     D.continuousLiftSubfunctor ≤ D'.continuousLiftSubfunctor ↔ D ≤ D' := by

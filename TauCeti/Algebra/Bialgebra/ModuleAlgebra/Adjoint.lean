@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.HopfAlgebra.Basic
 public import TauCeti.Algebra.Bialgebra.ModuleAlgebra.Compatibility
 
 import TauCeti.Algebra.Coalgebra.Basic
+import TauCeti.Algebra.Coalgebra.Convolution
 import Mathlib.Algebra.Azumaya.Defs
 import Mathlib.RingTheory.HopfAlgebra.Convolution
 
@@ -39,7 +40,7 @@ open Coalgebra HopfAlgebra
 
 namespace AlgHom
 
-open TauCeti TauCeti.LeftModuleAlgebra WithConv
+open TauCeti TauCeti.LeftModuleAlgebra
 
 variable {R K A B : Type*} [CommSemiring R] [Semiring K] [HopfAlgebra R K]
   [Semiring A] [Algebra R A] [Semiring B] [Algebra R B]
@@ -55,21 +56,10 @@ private theorem adjointAlgHom_eq_sum (f : K →ₐ[R] A) {k : K} {ι : Type*} (r
     adjointAlgHom f k a = ∑ i ∈ r.index, f (r.left i) * a * f (antipode R (r.right i)) := by
   simp [adjointAlgHom, ← r.eq, map_sum]
 
-/-- Convolution associativity in a finite representation of the coproduct. -/
-private theorem sum_mul_assoc {k : K} {ι : Type*} (r : Repr R k ι) (p q z : K →ₗ[R] A) :
-    (∑ i ∈ r.index, (∑ j ∈ (ℛ R (r.left i)).index,
-      p ((ℛ R (r.left i)).left j) * q ((ℛ R (r.left i)).right j)) * z (r.right i)) =
-    ∑ i ∈ r.index, p (r.left i) * ∑ j ∈ (ℛ R (r.right i)).index,
-      q ((ℛ R (r.right i)).left j) * z ((ℛ R (r.right i)).right j) := by
-  have h := congrArg (fun f : WithConv (K →ₗ[R] A) => f k)
-    (mul_assoc (toConv p) (toConv q) (toConv z))
-  simp only [Repr.convMul_apply r, Repr.convMul_apply (ℛ R _)] at h
-  exact h
-
 /-- The covariance relation `f(k) a = (k₁ · a) f(k₂)`. -/
 private theorem mul_eq_sum_adjointAlgHom (f : K →ₐ[R] A) {k : K} {ι : Type*} (r : Repr R k ι)
     (a : A) : f k * a = ∑ i ∈ r.index, adjointAlgHom f (r.left i) a * f (r.right i) := by
-  have h := sum_mul_assoc r (LinearMap.mulRight R a ∘ₗ f.toLinearMap)
+  have h := r.sum_mul_assoc (LinearMap.mulRight R a ∘ₗ f.toLinearMap)
     (f.toLinearMap ∘ₗ antipode R) f.toLinearMap
   simp only [LinearMap.comp_apply, LinearMap.mulRight_apply, AlgHom.toLinearMap_apply] at h
   simp only [adjointAlgHom_eq_sum f (ℛ R _)]
@@ -88,7 +78,7 @@ noncomputable def adjoint (f : K →ₐ[R] A) : LeftModuleAlgebra R K A where
     simp only [mul_one, ← map_mul, ← map_sum, sum_mul_antipode_eq_smul, map_smul, map_one]
   action_mul k a b := by
     let r := ℛ R k
-    have h := sum_mul_assoc r ((adjointAlgHom f).toLinearMap.flip a)
+    have h := r.sum_mul_assoc ((adjointAlgHom f).toLinearMap.flip a)
       (LinearMap.mulRight R b ∘ₗ f.toLinearMap) (f.toLinearMap ∘ₗ antipode R)
     simp only [LinearMap.comp_apply, LinearMap.mulRight_apply, AlgHom.toLinearMap_apply,
       LinearMap.flip_apply, mul_assoc] at h

@@ -35,11 +35,20 @@ component `pr_W ∘ ψ ∘ f` of `f`, a `C^n` map into `W`. Its chart `ρ_W` of 
 chart `v ↦ ρ_W (pr_W v) + pr_Z v - pr_Z (ψ (f x))` of `E'` (`PartialDiffeomorph.extendAlongCompl`),
 which preserves `Z` and so keeps `P` flat when composed with `ψ`.
 
+When the transverse component of the derivative has a continuous right inverse, `f` is transverse
+to `P` at `x`, the normal form has trivial cokernel and so no singular part, and the chart of `M`
+flattens `f⁻¹ P` onto the kernel of the transverse component
+(`TauCeti.IsSliceChart.preimage_of_eqOn_add`). This is the transverse-preimage theorem; for
+`P = {f x}` it is the local regular value theorem `ContMDiffOn.exists_isSliceChart_preimage`.
+
 ## Main results
 
 * `ContMDiffOn.exists_relativeNormalForm`: the relative normal form of a `C^n` map, `1 ≤ n`, with
   respect to a slice chart of `P ⊆ N`, when the transverse component of the derivative has a
   generalized inverse.
+* `ContMDiffOn.exists_isSliceChart_preimage_of_transverse`: the transverse-preimage theorem, a
+  `C^n` chart centred at `x` that flattens `f⁻¹ P` onto the kernel of the transverse component
+  when that component has a continuous right inverse.
 
 ## References
 
@@ -112,7 +121,8 @@ of `E'` with topological complement `W`. Suppose that the transverse component
 generalized inverse, and let `C`, `Q` be topological complements of its kernel and of its range.
 Then there are
 
-* a `C^n` chart `κ` of `M` centred at `x`, with the identity as derivative at `x`;
+* a `C^n` chart `κ` of `M` centred at `x`, with source inside `s` and the identity as derivative
+  at `x`;
 * a `C^n` chart `ρ` of `N` centred at `f x` that is still a slice chart of `P` onto `Z`, with
   `f` mapping the source of `κ` into that of `ρ`;
 * an abstract normal form `A` valued in `W`, with that transverse component as linear part,
@@ -130,8 +140,8 @@ theorem ContMDiffOn.exists_relativeNormalForm [CompleteSpace E] (hf : ContMDiffO
     (hQ : Q.IsTopCompl (W.projectionOntoL Z hWZ ∘L mfderiv I 𝓘(𝕜, E') (ψ ∘ f) x).range) :
     ∃ (κ : PartialDiffeomorph I 𝓘(𝕜, E) M E n) (ρ : PartialDiffeomorph J 𝓘(𝕜, E') N E' n)
       (A : AbstractNormalForm 𝕜 E W n) (g : E → Z),
-      x ∈ κ.source ∧ κ x = 0 ∧ HasMFDerivAt I 𝓘(𝕜, E) κ x (.id 𝕜 E) ∧ ρ (f x) = 0 ∧
-      IsSliceChart ρ.toOpenPartialHomeomorph Z P ∧ MapsTo f κ.source ρ.source ∧
+      x ∈ κ.source ∧ κ.source ⊆ s ∧ κ x = 0 ∧ HasMFDerivAt I 𝓘(𝕜, E) κ x (.id 𝕜 E) ∧
+      ρ (f x) = 0 ∧ IsSliceChart ρ.toOpenPartialHomeomorph Z P ∧ MapsTo f κ.source ρ.source ∧
       A.linear = W.projectionOntoL Z hWZ ∘L mfderiv I 𝓘(𝕜, E') (ψ ∘ f) x ∧ A.coimage = C ∧
       A.cokernel = Q ∧ κ.target ⊆ A.source ∧ ContDiffOn 𝕜 n g κ.target ∧
       EqOn (ρ ∘ f ∘ κ.symm) (fun y ↦ (A y : E') + g y) κ.target := by
@@ -153,7 +163,7 @@ theorem ContMDiffOn.exists_relativeNormalForm [CompleteSpace E] (hf : ContMDiffO
     rw [PartialDiffeomorph.coe_trans, Function.comp_apply,
       PartialDiffeomorph.extendAlongCompl_apply]
   refine ⟨h.domChart, ψ.trans σ, h.normalForm, fun v ↦ prZ (ψ (f (h.domChart.symm v))) - c,
-    h.mem_domChart_source, h.domChart_self, hdom, ?_,
+    h.mem_domChart_source, fun y hy ↦ (hsrc hy).1, h.domChart_self, hdom, ?_,
     hψP.trans_extendAlongCompl hWZ (hfbarx ▸ h.mem_codChart_source) (hfbarx ▸ h.codChart_self) c,
     fun y hy ↦ ?_, hlin, hcoim, hcok, h.target_subset_source,
     ?_, fun v hv ↦ ?_⟩
@@ -170,3 +180,42 @@ theorem ContMDiffOn.exists_relativeNormalForm [CompleteSpace E] (hf : ContMDiffO
   · beta_reduce
     rw [Function.comp_apply, Function.comp_apply, hρ, ← h.eqOn hv]
     simp only [Function.comp_apply]
+
+/-- **The transverse-preimage theorem** [DR, Theorem 3.15]. Let `f : M → N` be `C^n`, `1 ≤ n`, on
+an open set `s ∋ x`, between manifolds over `ℝ` or `ℂ`, the model of `M` being a Banach space
+without boundary. Let `ψ` be a `C^n` chart of `N` that is a slice chart of `P ∋ f x` onto a
+subspace `Z` of `E'` with topological complement `W`. If the transverse component
+`W.projectionOntoL Z hWZ ∘L mfderiv I 𝓘(𝕜, E') (ψ ∘ f) x` of the derivative of `ψ ∘ f` has a
+continuous linear right inverse, then there is a `C^n` chart of `M` centred at `x`, with source
+inside `s` and the identity as derivative at `x`, which is a slice chart of `f⁻¹ P` onto the kernel
+of that transverse component. This kernel is the preimage of `Z` under the derivative
+(`ContinuousLinearMap.ker_projectionOntoL_comp`). -/
+theorem ContMDiffOn.exists_isSliceChart_preimage_of_transverse [CompleteSpace E]
+    (hf : ContMDiffOn I J n f s) (hs : IsOpen s) (hx : x ∈ s) (hn : 1 ≤ n) {P : Set N}
+    (hxP : f x ∈ P) {ψ : PartialDiffeomorph J 𝓘(𝕜, E') N E' n} (hψx : f x ∈ ψ.source)
+    {W Z : Submodule 𝕜 E'} (hWZ : W.IsTopCompl Z)
+    (hψP : IsSliceChart ψ.toOpenPartialHomeomorph Z P)
+    (hT : (W.projectionOntoL Z hWZ ∘L mfderiv I 𝓘(𝕜, E') (ψ ∘ f) x).HasRightInverse) :
+    ∃ φ : PartialDiffeomorph I 𝓘(𝕜, E) M E n, x ∈ φ.source ∧ φ.source ⊆ s ∧ φ x = 0 ∧
+      HasMFDerivAt I 𝓘(𝕜, E) φ x (.id 𝕜 E) ∧
+      IsSliceChart φ.toOpenPartialHomeomorph
+        ((W.projectionOntoL Z hWZ ∘L mfderiv I 𝓘(𝕜, E') (ψ ∘ f) x).ker : Set (TangentSpace I x))
+        (f ⁻¹' P) := by
+  obtain ⟨C, hC⟩ := hT.hasGeneralizedInverse.closedComplemented_ker.exists_isTopCompl
+  have hrange : (W.projectionOntoL Z hWZ ∘L mfderiv I 𝓘(𝕜, E') (ψ ∘ f) x).range = ⊤ :=
+    LinearMap.range_eq_top.2 hT.surjective
+  obtain ⟨κ, ρ, A, g, hκx, hκs, hκ0, hκd, -, hρP, hmaps, hA, -, hAQ, -, -, heq⟩ :=
+    hf.exists_relativeNormalForm hs hx hn hxP hψx hWZ hψP hT.hasGeneralizedInverse hC (Q := ⊥)
+      (hrange ▸ isTopCompl_bot_top)
+  -- Since `ρ` flattens `P` onto `Z`, `κ` flattens `f⁻¹ P` onto the zeros of `A`, which are the
+  -- zeros of its linear part since the cokernel is trivial.
+  have hslice := hρP.preimage_of_eqOn_add (a := A) hWZ.isCompl.disjoint
+    (by rwa [κ.toOpenPartialHomeomorph_source, ρ.toOpenPartialHomeomorph_source])
+    (by rwa [κ.toOpenPartialHomeomorph_target, ρ.toFun'_toOpenPartialHomeomorph,
+      κ.coe_toOpenPartialHomeomorph_symm])
+  have hzero : {v | A v = 0} = (A.linear.ker : Set E) := by
+    ext v
+    rw [mem_ofPred_eq, A.apply_eq_zero_iff, A.singular_eq_zero_of_cokernel_eq_bot hAQ,
+      Pi.zero_apply, eq_self_iff_true, and_true, SetLike.mem_coe]
+  rw [hzero, hA] at hslice
+  exact ⟨κ, hκx, hκs, hκ0, hκd, hslice⟩

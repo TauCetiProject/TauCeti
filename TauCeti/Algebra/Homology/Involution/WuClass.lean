@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.SingleHomology
 public import TauCeti.Algebra.Homology.AddCommGrpCat.Basic
-public import TauCeti.Algebra.Homology.Involution.PairingComplex
+public import TauCeti.Algebra.Homology.Involution.Pairing.Basic
 public import TauCeti.Algebra.Module.Involution.Tate
 import TauCeti.Algebra.Homology.ModuleCat.Basic
 

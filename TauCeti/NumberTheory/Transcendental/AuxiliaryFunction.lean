@@ -12,6 +12,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Algebra.Order.Antidiag.Pi
 import TauCeti.Analysis.Analytic.Constructions
 import TauCeti.Analysis.Complex.PowerSeries.MultiIndex
+import TauCeti.Analysis.SpecialFunctions.Log.ScaledExp
 import TauCeti.NumberTheory.ThueSiegel
 
 /-!
@@ -289,8 +290,8 @@ theorem exists_ne_zero_int_norm_sum_le {ι Λ : Type*} [Fintype ι] [Nonempty ι
       (by rw [mul_comm N]; exact hL)) (pow_pos hℓ0 n)
   set V' := V + Real.log (2 * T ^ n)
   have hV' : Real.exp (-V') = Real.exp (-V) / (2 * T ^ n) := by
-    rw [neg_add, Real.exp_add, Real.exp_neg (Real.log _), Real.exp_log (by positivity),
-      div_eq_mul_inv]
+    rw [show V' = Real.log (2 * T ^ n) + V from add_comm _ _,
+      Real.exp_neg_log_add (by positivity)]
   have hNUV' : N + U + V' = W + Real.log (2 * T ^ n) := by simp only [V', hW_def]; ring
   obtain ⟨ξ, hξ0, hξN, hξ⟩ := exists_int_sum_norm_mvCoeff_mul_pow_le (T := T) hφ hM hMU hN.le
     hr0.le hrR (hNUV' ▸ sqrt_two_mul_exp_add_one_pow_le hW hT0

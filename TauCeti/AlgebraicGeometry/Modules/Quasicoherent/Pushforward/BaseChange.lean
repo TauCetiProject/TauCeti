@@ -49,7 +49,9 @@ If `f` is affine, the comparison is an isomorphism for arbitrary cartesian base 
 * `AlgebraicGeometry.Scheme.Modules.isIso_pushforwardBaseChange_app_of_isAffineHom`: arbitrary
   cartesian base change for an affine morphism and a quasi-coherent module;
 * `CategoryTheory.IsPullback.pullbackPushforwardUnitIso`: the resulting isomorphism
-  `g^* f_* 𝒪_X ≅ f'_* 𝒪_X'` for affine `f`, compatible with the maps from the structure sheaves.
+  `g^* f_* 𝒪_X ≅ f'_* 𝒪_X'` for affine `f`, compatible with the maps from the structure sheaves,
+  and sending a pulled-back section of `f_* 𝒪_X` to the pullback of functions along `g'`
+  (`CategoryTheory.IsPullback.pullbackPushforwardUnitIso_hom_app_pullbackSectionsLE`).
 
 ## References
 
@@ -177,6 +179,24 @@ theorem pullbackPushforwardUnitIso_hom (H : IsPullback g' f' f g) [IsAffineHom f
     H.pullbackPushforwardUnitIso.hom = (pushforwardBaseChange H.toCommSq).app (𝟙_ X.Modules) ≫
       (pushforward f').map (pullbackObjUnitIso g').hom :=
   (rfl)
+
+/-- The isomorphism `pullbackPushforwardUnitIso` sends the pullback along `g` of a function `s` on
+`f⁻¹ W`, viewed as a section of `f_* 𝒪_X` over an open `W` of `S` and restricted to an open
+`W' ≤ g⁻¹ W` of `S'`, to the pullback of `s` along `g'`, as a function on `f'⁻¹ W'`. -/
+theorem pullbackPushforwardUnitIso_hom_app_pullbackSectionsLE (H : IsPullback g' f' f g)
+    [IsAffineHom f] {W : S.Opens} {W' : S'.Opens} (h : W' ≤ g ⁻¹ᵁ W)
+    (s : Γ((pushforward f).obj (𝟙_ X.Modules), W)) :
+    H.pullbackPushforwardUnitIso.hom.app W' (g.pullbackSectionsLE _ W W' h s) =
+      g'.appLE (f ⁻¹ᵁ W) (f' ⁻¹ᵁ W')
+        (by rw [← Scheme.Hom.comp_preimage, H.w, Scheme.Hom.comp_preimage];
+            exact f'.preimage_mono h) s := by
+  have e₁ := pushforwardBaseChange_app_app_pullbackSectionsLE H.toCommSq (𝟙_ X.Modules) W W' h s
+  have e₂ := g'.pullbackObjUnitIso_hom_app_pullbackSectionsLE (f ⁻¹ᵁ W) (f' ⁻¹ᵁ W')
+    (by rw [← Scheme.Hom.comp_preimage, H.w, Scheme.Hom.comp_preimage];
+        exact f'.preimage_mono h) s
+  exact (congrArg (fun φ ↦ φ.app W' (g.pullbackSectionsLE _ W W' h s))
+    H.pullbackPushforwardUnitIso_hom).trans
+    ((congrArg (fun y ↦ (pullbackObjUnitIso g').hom.app _ y) e₁).trans e₂)
 
 /-- The isomorphism `pullbackPushforwardUnitIso` is compatible with the structure maps
 `𝒪 ⟶ f_* 𝒪` and `𝒪 ⟶ f'_* 𝒪`. -/

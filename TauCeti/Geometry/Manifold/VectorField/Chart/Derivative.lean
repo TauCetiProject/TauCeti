@@ -91,6 +91,16 @@ theorem vectorFieldChartDerivative_def (V : (x : M) → TangentSpace I x) (x : M
       (fderiv 𝕜 (mpullback 𝓘(𝕜, E) I (extChartAt I x).symm V) (extChartAt I x x)).toLinearMap :=
   (rfl)
 
+/-- Negating a vector field negates its chart derivative. -/
+@[simp]
+theorem vectorFieldChartDerivative_neg (V : (x : M) → TangentSpace I x) (x : M) :
+    vectorFieldChartDerivative I (-V) x = -vectorFieldChartDerivative I V x := by
+  rw [vectorFieldChartDerivative_def, vectorFieldChartDerivative_def, mpullback_neg]
+  -- The tangent fibres of the model space are definitionally E, so the pullback maps E to E.
+  let U : E → E := mpullback 𝓘(𝕜, E) I (extChartAt I x).symm V
+  change (fderiv 𝕜 (-U) (extChartAt I x x)).toLinearMap = _
+  rw [fderiv_neg, ContinuousLinearMap.toLinearMap_neg]
+
 /-- On a model space, with its trivial chart, the chart derivative of a vector field is its
 Fréchet derivative. -/
 @[simp]

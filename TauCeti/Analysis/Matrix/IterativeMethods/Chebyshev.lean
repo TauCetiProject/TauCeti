@@ -5,13 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Matrix.IterativeMethods.ConjugateGradient
+public import TauCeti.Analysis.Matrix.SpectralMeasure.ConjugateGradient
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.ShiftedResidual
 import Mathlib.RingTheory.Polynomial.Tower
+import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.Algebra.Polynomial.DivX
 import TauCeti.Analysis.Matrix.ApproximateInverse
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
-import TauCeti.Analysis.Matrix.SpectralMeasure.ConjugateGradient
 import TauCeti.Analysis.Matrix.SpectralMeasure.Moments
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
@@ -25,10 +25,11 @@ matrix with eigenvalues in `[α, β]` and `0 < α < β`, the polynomial bounds f
 spectral measures give the same error factor in the energy and Euclidean norms
 (`Matrix.IsHermitian.energyNorm_chebyshevIterate_sub_le`).
 
-The correction belongs to the Krylov space of the initial residual. Thus the conjugate
-gradient iterate, which minimizes the energy norm of the error over the same affine space,
-inherits the Chebyshev bound. `Matrix.IsCGIterate.energyNorm_sub_le` gives the resulting
-geometric estimate, including the case of a single eigenvalue.
+The correction belongs to the Krylov space of the initial residual.
+`Matrix.IsCGIterate.energyNorm_sub_le_of_outliers` combines the Chebyshev bound on an interval
+with linear factors that annihilate the exceptional eigenvalues. With no exceptional points,
+`Matrix.IsCGIterate.energyNorm_sub_le` gives the usual geometric estimate, including the case
+of a single eigenvalue.
 
 ## References
 
@@ -127,6 +128,61 @@ theorem IsHermitian.energyNorm_chebyshevIterate_sub_le (hA : A.IsHermitian) (hα
   · rw [energyNorm_one, energyNorm_one]
     exact hA.norm_aeval_mulVec_le _ fun t ht ↦ hbound t (hs ht)
 
+/-- **Conjugate gradients with outlying eigenvalues.** Suppose `O` contains every eigenvalue
+outside `[a, c]` and `O.card ≤ k`. With `ρ = (√(c / a) - 1) / (√(c / a) + 1)`, the energy error
+after `k` steps is at most
+`2 * (∏ t ∈ O, max |1 - a / t| |1 - c / t|) * ρ ^ (k - O.card)` times the initial energy error.
+Each nonzero `t ∈ O` costs one degree for the factor `1 - X / t`, which vanishes at `t`.
+The product bounds the amplification from these factors on `[a, c]`. Extra points are allowed:
+zero counts towards the degree budget but contributes a factor of one. -/
+theorem IsCGIterate.energyNorm_sub_le_of_outliers (hA : A.PosDef) {a c : ℝ}
+    (ha : 0 < a) (hac : a ≤ c) (O : Finset ℝ)
+    (hspec : ∀ i, hA.isHermitian.eigenvalues i ∈ Set.Icc a c ∨ hA.isHermitian.eigenvalues i ∈ O)
+    {b x₀ x : ι → 𝕜} {k : ℕ} (hx : IsCGIterate A b x₀ k x) (hk : O.card ≤ k) :
+    energyNorm A (x - A⁻¹ *ᵥ b) ≤
+      2 * (∏ t ∈ O, max |1 - a / t| |1 - c / t|) *
+        ((√(c / a) - 1) / (√(c / a) + 1)) ^ (k - O.card) * energyNorm A (x₀ - A⁻¹ *ᵥ b) := by
+  let F (t : ℝ) : ℝ[X] := 1 - X * C t⁻¹
+  have hd (t : ℝ) : (F t).natDegree ≤ 1 := by
+    simpa only [F, X_mul_C] using natDegree_one_sub_C_mul_X_le t⁻¹
+  let m := k - O.card
+  obtain ⟨p, hp, hp0, hbound⟩ : ∃ p : ℝ[X], p.natDegree ≤ m ∧ p.eval 0 = 1 ∧
+      ∀ u ∈ Set.Icc a c, |p.eval u| ≤ 2 * ((√(c / a) - 1) / (√(c / a) + 1)) ^ m := by
+    rcases hac.lt_or_eq with h | rfl
+    · obtain ⟨hd', h0, hb⟩ := chebyshevResidual_spec ha.le h m
+      exact ⟨_, hd', h0, fun u hu ↦ (hb u hu).trans (inv_eval_T_le_two_mul_pow ha h m)⟩
+    refine ⟨F a ^ m, natDegree_pow_le.trans (by simpa using Nat.mul_le_mul_left m (hd a)),
+      by simp [F], ?_⟩
+    intro u hu
+    rw [hu.2.antisymm hu.1]
+    simp [F, ha.ne', two_mul]
+  have hprod : (∏ t ∈ O, F t).natDegree ≤ O.card := by
+    refine (natDegree_prod_le ..).trans ?_
+    simpa using O.sum_le_card_nsmul (fun t ↦ (F t).natDegree) 1 (fun t _ ↦ hd t)
+  have hdeg : ((∏ t ∈ O, F t) * p).natDegree ≤ k :=
+    natDegree_mul_le.trans ((Nat.add_le_add hprod hp).trans_eq (Nat.add_sub_of_le hk))
+  refine hx.energyNorm_sub_le_of_abs_eval_le hA hdeg (by simp [eval_prod, F, hp0]) fun i ↦ ?_
+  let u := hA.isHermitian.eigenvalues i
+  have hpos : 0 ≤ (√(c / a) - 1) / (√(c / a) + 1) :=
+    div_nonneg (sub_nonneg.mpr (Real.one_le_sqrt.mpr ((one_le_div ha).2 hac)))
+      (by positivity)
+  have hnn : 0 ≤ ∏ t ∈ O, max |1 - a / t| |1 - c / t| :=
+    Finset.prod_nonneg fun _ _ ↦ (abs_nonneg _).trans (le_max_left ..)
+  rw [eval_mul, eval_prod]
+  rcases hspec i with hu | hu
+  · rw [abs_mul, Finset.abs_prod, mul_assoc 2, mul_left_comm 2]
+    refine mul_le_mul (Finset.prod_le_prod₀ (fun _ _ ↦ abs_nonneg _) fun t _ ↦ ?_)
+      (hbound u hu) (abs_nonneg _) hnn
+    simp only [F, eval_sub, eval_one, eval_mul, eval_X, eval_C, div_eq_mul_inv]
+    rcases le_total t⁻¹ 0 with ht | ht
+    · exact abs_le_max_abs_abs (sub_le_sub_left (mul_le_mul_of_nonpos_right hu.1 ht) _)
+        (sub_le_sub_left (mul_le_mul_of_nonpos_right hu.2 ht) _)
+    rw [max_comm]
+    exact abs_le_max_abs_abs (sub_le_sub_left (mul_le_mul_of_nonneg_right hu.2 ht) _)
+      (sub_le_sub_left (mul_le_mul_of_nonneg_right hu.1 ht) _)
+  · rw [Finset.prod_eq_zero hu (by simp [F, (hA.eigenvalues_pos i).ne']), zero_mul, abs_zero]
+    positivity
+
 /-- **Conjugate gradient convergence bound.** For a Hermitian matrix with spectrum in
 `[α, β]` and `0 < α`, the energy norm of the error after `k` steps is at most
 `2 ((√κ - 1)/(√κ + 1))^k` times the initial energy error, where `κ = β/α`. -/
@@ -137,22 +193,9 @@ theorem IsCGIterate.energyNorm_sub_le (hA : A.IsHermitian) (hα : 0 < α)
       2 * ((√(β / α) - 1) / (√(β / α) + 1)) ^ k * energyNorm A (x₀ - A⁻¹ *ᵥ b) := by
   rcases isEmpty_or_nonempty ι with h | ⟨⟨i⟩⟩
   · simp [energyNorm_def, dotProduct]
-  rcases ((hspec i).1.trans (hspec i).2).lt_or_eq with hαβ | rfl
-  · have hmin := hx.energyNorm_le (chebyshevIterate_sub_mem_krylov A b α β k x₀)
-    exact (hmin.trans (hA.energyNorm_chebyshevIterate_sub_le hα hαβ hspec b x₀ k).1).trans
-      (mul_le_mul_of_nonneg_right (inv_eval_T_le_two_mul_pow hα hαβ k) (energyNorm_nonneg _ _))
-  -- A singleton interval gives at most one atom, hence termination after one step.
-  cases k with
-  | zero =>
-    rw [isCGIterate_zero_iff.mp hx, pow_zero, mul_one, two_mul]
-    exact le_add_of_nonneg_right (energyNorm_nonneg _ _)
-  | succ k =>
-    have hpos := hA.posDef_of_le_eigenvalues hα fun j ↦ (hspec j).1
-    have hs := Set.range_subset_iff.mpr hspec
-    rw [Set.Icc_self] at hs
-    have hcard := Set.ncard_le_ncard hs
-    rw [Set.ncard_singleton] at hcard
-    have heq := hx.eq_of_ncard_range_eigenvalues_le hpos (hcard.trans (Nat.succ_pos k))
-    simp [heq, div_self hα.ne']
+  have hαβ := (hspec i).1.trans (hspec i).2
+  have hpos := hA.posDef_of_le_eigenvalues hα fun j ↦ (hspec j).1
+  simpa using hx.energyNorm_sub_le_of_outliers hpos hα hαβ ∅
+    (fun j ↦ .inl (hspec j)) (by simp)
 
 end Matrix

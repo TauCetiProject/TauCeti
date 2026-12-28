@@ -55,31 +55,7 @@ open TauCeti TauCeti.ComoduleAlgebra TauCeti.LeftModuleAlgebra
 
 universe u v w
 
-section
-
-variable {R : Type u} {K : Type v} {A : Type w} [CommSemiring R] [Semiring K] [Algebra R K]
-  [Semiring A] [Algebra R A]
-
 /-! ### The Hopf module of a colinear algebra map -/
-
-/-- The right `K`-module structure `a · k = a γ(k)` on `A`. -/
-@[expose, implicit_reducible] -- The public rightModule_op_smul formula holds by definition.
-def rightModule (γ : K →ₐ[R] A) : Module Kᵐᵒᵖ A :=
-  Module.compHom A (AlgHom.op γ).toRingHom
-
-/-- The right action along `γ` is right multiplication by its image. -/
-theorem rightModule_op_smul (γ : K →ₐ[R] A) (k : K) (a : A) :
-    letI := rightModule γ
-    MulOpposite.op k • a = a * γ k :=
-  rfl
-
-/-- The right action along `γ` respects the scalar tower. -/
-theorem rightModule_isScalarTower (γ : K →ₐ[R] A) :
-    letI := rightModule γ
-    IsScalarTower R Kᵐᵒᵖ A :=
-  (AlgHom.op γ).isScalarTower_compHom (M := A)
-
-end
 
 section
 
@@ -100,7 +76,7 @@ theorem isRightHopfModule (γ : K →ₐ[R] A)
     induction Comodule.coact (R := R) (C := K) a using TensorProduct.inductionOn with
     | add x y hx hy => simp only [add_mul, TensorProduct.add_tmul, map_add, hx, hy]
     | tmul b l =>
-      simp [Finset.mul_sum, TensorProduct.tmul_sum, rightModule_op_smul]⟩
+      simp [Finset.mul_sum, TensorProduct.tmul_sum]⟩
 
 end
 
@@ -134,8 +110,9 @@ theorem coe_coinvariantsProj_eq_sum {a : A} {ι : Type*} (s : Finset ι) (a₀ :
     (rightModule γ) (rightModule_isScalarTower γ) _ (isRightHopfModule γ hγ) a)).trans
     ((@RightHopfModule.coe_toFixedSubcomodule R K A _ _ _ _ _
       (rightModule γ) (rightModule_isScalarTower γ) _ (isRightHopfModule γ hγ) a).trans
-      (@RightHopfModule.coinvariantProj_eq_sum R K A _ _ _ _ _
-        (rightModule γ) (rightModule_isScalarTower γ) _ a ι s a₀ a₁ ha))
+      ((@RightHopfModule.coinvariantProj_eq_sum R K A _ _ _ _ _
+        (rightModule γ) (rightModule_isScalarTower γ) _ a ι s a₀ a₁ ha).trans
+        (Finset.sum_congr rfl fun i _ => rightModule_op_smul γ (antipode R (a₁ i)) (a₀ i))))
 
 /-- The projection onto the coinvariants is the identity on the coinvariants. -/
 @[simp]
@@ -152,9 +129,10 @@ theorem coinvariantsProj_coe (r : coinvariants R K A) : coinvariantsProj γ hγ 
 theorem coinvariantsProj_mul_right (a : A) (k : K) :
     coinvariantsProj γ hγ (a * γ k) = counit (R := R) k • coinvariantsProj γ hγ a :=
   let e := fixedEquiv (R := R) (K := K) (A := A)
-  (congrArg e.symm
-    (@RightHopfModule.toFixedSubcomodule_op_smul R K A _ _ _ _ _
-      (rightModule γ) (rightModule_isScalarTower γ) _ (isRightHopfModule γ hγ) k a)).trans
+  (congrArg (coinvariantsProj γ hγ) (rightModule_op_smul γ k a).symm).trans <|
+    (congrArg e.symm
+      (@RightHopfModule.toFixedSubcomodule_op_smul R K A _ _ _ _ _
+        (rightModule γ) (rightModule_isScalarTower γ) _ (isRightHopfModule γ hγ) k a)).trans
       (map_smul e.symm (counit (R := R) k) _)
 
 /-- On coinvariants the adjoint action along `γ` is `k · r = coinvariantsProj (γ(k) r)`. -/
@@ -199,8 +177,9 @@ private theorem tensorEquiv_tmul (r : coinvariants R K A) (k : K) :
   let f := @RightHopfModule.coinvariantTensorEquiv R K A _ _ _ _ _
     (rightModule γ) (rightModule_isScalarTower γ) _ (isRightHopfModule γ hγ)
   (congrArg f (TensorProduct.congr_tmul e (LinearEquiv.refl R K) r k)).trans
-    (@RightHopfModule.coinvariantTensorEquiv_tmul R K A _ _ _ _ _
-      (rightModule γ) (rightModule_isScalarTower γ) _ (isRightHopfModule γ hγ) (e r) k)
+    ((@RightHopfModule.coinvariantTensorEquiv_tmul R K A _ _ _ _ _
+      (rightModule γ) (rightModule_isScalarTower γ) _ (isRightHopfModule γ hγ) (e r) k).trans
+      (rightModule_op_smul γ k r))
 
 /-- The inverse applies the projection to the first leg of the coaction. -/
 private theorem tensorEquiv_symm_apply (a : A) :

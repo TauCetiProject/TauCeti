@@ -42,6 +42,8 @@ no meaning (`Real.toNNReal` clips a negative power to `0`).
 ## Main results
 
 * `TauCeti.Probability.stableS1Location_stableScale_stableLocation`: the `S₁` location is `0`.
+* `TauCeti.Probability.stableMeasure_one_skew_map_stableScale_div_mul_sub`: for `s > 0`, the affine
+  image of `S₀(α, 1, s, m)` that is `S₀(α, 1, s_α, m_α)`.
 * `TauCeti.Probability.cgf_id_stableMeasure_stableScale`: `log E e^{-λ X} = λ ^ α` for `λ ≥ 0`.
 * `TauCeti.Probability.charFun_stableMeasure_stableScale`: `E e^{itX} = exp ((-it) ^ α)` for
   `t ≥ 0`, written `exp (t ^ α e^{-iπα/2})`;
@@ -157,6 +159,38 @@ theorem stableS1Location_stableScale_stableLocation (α : ℝ) :
   · have h0 : stableScale 1 = 0 := by simp [stableScale_def]
     rw [h0, stableS1Location_zero_scale, stableLocation_def, h0, NNReal.coe_zero, zero_mul]
   · rw [stableS1Location_of_ne_one hα, stableLocation_def, one_mul, sub_self]
+
+/-- **Normalization of a spectrally positive stable law.** If `Y` has law `S₀(α, 1, s, m)` with
+`s > 0`, and `m₁` is its `S₁` location, then `(s_α / s) (Y - m₁)` has law `S₀(α, 1, s_α, m_α)`. For
+`1 < α ≤ 2`, `m₁` is the mean of `Y`, and the law obtained is the one with Laplace exponent `λ ^ α`.
+If `s_α = 0`, as for `α = 1`, or if `α` is not in `(0, 2]`, both sides are the point mass at `0` or
+the zero measure. -/
+theorem stableMeasure_one_skew_map_stableScale_div_mul_sub (α : ℝ) {s : ℝ≥0} (hs : s ≠ 0) (m : ℝ) :
+    (stableMeasure α 1 s m).map
+        (fun x ↦ (stableScale α / s : ℝ) * (x - stableS1Location α 1 s m)) =
+      stableMeasure α 1 (stableScale α) (stableLocation α) := by
+  by_cases hv : α ∈ Ioc 0 2 ∧ |(1 : ℝ)| ≤ 1
+  swap
+  · simp [stableMeasure_of_not_valid hv]
+  have := isProbabilityMeasure_stableMeasure hv.1 hv.2 s m
+  rcases eq_or_ne (stableScale α) 0 with h0 | h0
+  · simp [stableLocation_def, h0, stableMeasure_zero_scale hv.1 hv.2, Measure.map_const]
+  have hα1 : α ≠ 1 := by
+    rintro rfl
+    simp [stableScale_def] at h0
+  have hs' : (s : ℝ) ≠ 0 := NNReal.coe_ne_zero.2 hs
+  have hr : (0 : ℝ) < stableScale α / s := by positivity
+  have h := stableMeasure_map_affine (α := α) (β := 1) (s := s) (m := m)
+    (a := -(stableScale α / s * stableS1Location α 1 s m)) (.inl hr.ne')
+  rw [Real.sign_of_pos hr, one_mul] at h
+  simp_rw [mul_sub, sub_eq_neg_add]
+  rw [h]
+  congr 1
+  · ext
+    simp [hs']
+  · rw [stableS1Location_of_ne_one hα1, stableLocation_def]
+    field_simp
+    ring
 
 /-- **The Laplace exponent of a spectrally positive stable law.** For `1 < α ≤ 2` and `l ≥ 0`, the
 law `S₀(α, 1, s, m)` has `log E e^{-l X} = (s / s_α) ^ α l ^ α - l m₁`, where the `S₁` location `m₁`
