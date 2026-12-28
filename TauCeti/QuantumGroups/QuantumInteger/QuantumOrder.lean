@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.LucasSequence.Basic
 import TauCeti.NumberTheory.LucasSequence.Divisibility
 import TauCeti.NumberTheory.LucasSequence.Specializations
 import TauCeti.QuantumGroups.QuantumInteger.Exchange
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # Quantum order of a loop parameter
@@ -27,7 +28,8 @@ works over every commutative ring, including positive characteristic, and is pre
 injective ring homomorphisms.
 
 The vanishing indices are governed by the first one. If `[m] = 0`, then `[m + 1]² = 1` and
-`[n + m] = [m + 1] [n]` (`qInt_add_of_qInt_eq_zero`). The quantum integers are the Lucas sequence
+`[n + m] = [m + 1] [n]` (`qInt_add_of_qInt_eq_zero`), and `[m - k] = -[m + 1] [k]` for `k ≤ m`
+(`qInt_sub_of_qInt_eq_zero`). The quantum integers are the Lucas sequence
 `Uₙ(δ, 1)` (`qInt_eq_lucasU`), whose strong divisibility shows that the vanishing indices are closed
 under greatest common divisors (`qInt_gcd_eq_zero`). At finite quantum order they are exactly its
 multiples (`qInt_eq_zero_iff_of_quantumOrder_eq`). At an index coprime to a vanishing index the
@@ -54,6 +56,14 @@ theorem qInt_add_of_qInt_eq_zero {δ : R} {m : ℕ} (h : qInt R δ m = 0) (n : �
   have hn := qInt_add_qInt_mul_qInt δ n m
   rw [h, zero_mul, add_zero] at hn
   rw [hn, ← mul_assoc, ← sq, qInt_add_one_sq_of_qInt_eq_zero h, one_mul]
+
+/-- If `[m] = 0`, then the reflection `k ↦ m - k` of the index multiplies every quantum integer by
+`-[m + 1]`, whose square is one (`TauCeti.qInt_add_one_sq_of_qInt_eq_zero`). -/
+theorem qInt_sub_of_qInt_eq_zero {δ : R} {m k : ℕ} (h : qInt R δ m = 0) (hk : k ≤ m) :
+    qInt R δ (m - k) = -(qInt R δ (m + 1) * qInt R δ k) := by
+  have := qInt_add_qInt_mul_qInt δ (m - k) k
+  rw [Nat.sub_add_cancel hk, h, mul_zero] at this
+  linear_combination this
 
 /-- If `[m] = 0`, then the squares of the quantum integers are periodic of period `m`. -/
 theorem periodic_qInt_sq_of_qInt_eq_zero {δ : R} {m : ℕ} (h : qInt R δ m = 0) :

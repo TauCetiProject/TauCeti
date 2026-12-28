@@ -60,6 +60,9 @@ and `S(m - 1, 1) = -S(1, 1)` for the first index `m ≥ 1` with `[m] = 0`, which
 
 * `TauCeti.cyclotomicEtaArg_add_inv`: at `δ = u + u⁻¹` the argument is
   `1 - ((u - u⁻¹) / (uᵏ - u⁻ᵏ))²`.
+* `TauCeti.periodic_cyclotomicEtaArg_of_qInt_eq_zero`,
+  `TauCeti.cyclotomicEtaArg_sub_of_qInt_eq_zero`: if `[n] = 0`, the argument depends only on
+  `± k` modulo `n`.
 * `TauCeti.projAntisymBoundary_cyclotomicEtaSum`: the eta sum is a cycle, already in the
   antisymmetric tensor cokernel.
 * `TauCeti.nsmul_cyclotomicEta`, `TauCeti.quantumOrder_nsmul_cyclotomicEta`: the eta element of
@@ -120,6 +123,18 @@ theorem map_cyclotomicEtaArg {K : Type*} [Field K] (f : F →+* K) (δ : F) (k :
     (cyclotomicEtaArg δ k).map f = cyclotomicEtaArg (f δ) k := by
   simp [cyclotomicEtaArg_def, f.map_qInt]
 
+/-- If `[n] = 0`, then `1 - 1 / [k]²` depends only on `k` modulo `n`. -/
+theorem periodic_cyclotomicEtaArg_of_qInt_eq_zero {n : ℕ} {δ : F} (h : qInt F δ n = 0) :
+    Function.Periodic (cyclotomicEtaArg δ) n := fun k ↦ by
+  have hk : qInt F δ (k + n) ^ 2 = qInt F δ k ^ 2 := periodic_qInt_sq_of_qInt_eq_zero h k
+  rw [cyclotomicEtaArg_def, hk, cyclotomicEtaArg_def]
+
+/-- If `[n] = 0`, then `1 - 1 / [k]²` does not change under the reflection `k ↦ n - k`. -/
+theorem cyclotomicEtaArg_sub_of_qInt_eq_zero {n k : ℕ} {δ : F} (h : qInt F δ n = 0) (hk : k ≤ n) :
+    cyclotomicEtaArg δ (n - k) = cyclotomicEtaArg δ k := by
+  rw [cyclotomicEtaArg_def, qInt_sub_of_qInt_eq_zero h hk, neg_sq, mul_pow,
+    qInt_add_one_sq_of_qInt_eq_zero h, one_mul, cyclotomicEtaArg_def]
+
 /-- At `δ = u + u⁻¹` for a unit `u ≠ ±1`, the point `1 - 1 / [k]²` is
 `1 - ((u - u⁻¹) / (uᵏ - u⁻ᵏ))²`. -/
 theorem cyclotomicEtaArg_add_inv {u : Fˣ} (hu₁ : u ≠ 1) (hu₂ : u ≠ -1) (k : ℕ) :
@@ -160,18 +175,16 @@ private theorem wedge_of_ne_zero {a b : F} (ha : a ≠ 0) (hb : b ≠ 0) :
 
 @[simp] private theorem wedge_zero_right (a : F) : wedge a 0 = 0 := dite_eq_right (by simp)
 
-private theorem two_nsmul_ofMul_mk0 {b : F} (hb : b ≠ 0) (hb1 : b ^ 2 = 1) :
-    2 • ofMul (Units.mk0 b hb) = 0 := by
-  rw [← ofMul_pow, ofMul_eq_zero]
-  exact Units.ext (by simpa using hb1)
-
 private theorem two_nsmul_wedge_of_sq_eq_one {b : F} (hb1 : b ^ 2 = 1) (a : F) :
     2 • wedge a b = 0 ∧ 2 • wedge b a = 0 := by
   have hb : b ≠ 0 := by rintro rfl; simp at hb1
+  have h2 : 2 • ofMul (Units.mk0 b hb) = 0 := by
+    rw [← ofMul_pow, ofMul_eq_zero]
+    exact Units.ext (by simpa using hb1)
   rcases eq_or_ne a 0 with rfl | ha
   · simp
-  · rw [wedge_of_ne_zero ha hb, wedge_of_ne_zero hb ha, ← map_nsmul, two_nsmul_ofMul_mk0 hb hb1,
-      ← LinearMap.smul_apply, ← map_nsmul, two_nsmul_ofMul_mk0 hb hb1]
+  · rw [wedge_of_ne_zero ha hb, wedge_of_ne_zero hb ha, ← map_nsmul, h2, ← LinearMap.smul_apply,
+      ← map_nsmul, h2]
     simp
 
 /-- The boundary of `(b² - 1) / b²`, when `b² - 1 = a c`. -/
@@ -208,6 +221,7 @@ private theorem boundary_of_sq_sub_one_eq_mul {a b c : F} (h : b ^ 2 - 1 = a * c
 
 /-- **The eta sum is a cycle.** If `[n] = 0`, then the boundary of the eta sum vanishes already in
 the antisymmetric tensor cokernel. -/
+@[simp]
 theorem projAntisymBoundary_cyclotomicEtaSum {n : ℕ} {δ : F} (h : qInt F δ n = 0) :
     projAntisymBoundary F (cyclotomicEtaSum n δ) = 0 := by
   cases n with
