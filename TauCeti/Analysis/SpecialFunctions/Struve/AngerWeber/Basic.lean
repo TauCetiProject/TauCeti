@@ -30,11 +30,11 @@ This file defines `Complex.angerJ` and `Complex.weberE` and proves:
 * both are entire functions of the pair `(ν, z)` (`Complex.analyticOnNhd_angerJ`,
   `Complex.analyticOnNhd_weberE`);
 * the derivative formulas `2 𝐉_ν′(z) = 𝐉_{ν−1}(z) − 𝐉_{ν+1}(z)` and
-  `2 𝐄_ν′(z) = 𝐄_{ν−1}(z) − 𝐄_{ν+1}(z)` (DLMF 11.10.33 and 11.10.36), by differentiating under the
+  `2 𝐄_ν′(z) = 𝐄_{ν−1}(z) − 𝐄_{ν+1}(z)` (DLMF 11.10.34 and 11.10.35), by differentiating under the
   integral sign (`Complex.hasDerivAt_angerJ`, `Complex.hasDerivAt_weberE`);
 * the three-term recurrences, in the form multiplied by `z`, which holds for every `z`:
   `2ν 𝐉_ν(z) = z 𝐉_{ν−1}(z) + z 𝐉_{ν+1}(z) + (2/π) sin(πν)` and
-  `2ν 𝐄_ν(z) = z 𝐄_{ν−1}(z) + z 𝐄_{ν+1}(z) + (2/π)(1 − cos(πν))` (DLMF 11.10.32 and 11.10.35;
+  `2ν 𝐄_ν(z) = z 𝐄_{ν−1}(z) + z 𝐄_{ν+1}(z) + (2/π)(1 − cos(πν))` (DLMF 11.10.32 and 11.10.33;
   `Complex.two_mul_self_mul_angerJ`, `Complex.two_mul_self_mul_weberE`), by integrating the
   derivative of `θ ↦ sin(νθ − z sin θ)` or `θ ↦ cos(νθ − z sin θ)` over `[0, π]`;
 * the integral over a full period,
@@ -281,27 +281,27 @@ theorem hasDerivAt_weberE_order (z ν : ℂ) :
 
 /-! ### Derivatives -/
 
-/-- The derivative of the Anger function (DLMF 11.10.33): `𝐉_ν′(z) = (𝐉_{ν−1}(z) − 𝐉_{ν+1}(z))/2`,
+/-- The derivative of the Anger function (DLMF 11.10.34): `𝐉_ν′(z) = (𝐉_{ν−1}(z) − 𝐉_{ν+1}(z))/2`,
 for every order `ν` and argument `z`. -/
 theorem hasDerivAt_angerJ (ν z : ℂ) :
     HasDerivAt (angerJ ν) ((angerJ (ν - 1) z - angerJ (ν + 1) z) / 2) z :=
   hasDerivAt_of_eq_integral angerJ_def (fun w => hasDerivAt_cos w)
     (fun a b => by rw [cos_sub, cos_add]; ring) ν z
 
-/-- The derivative of the Weber function (DLMF 11.10.36): `𝐄_ν′(z) = (𝐄_{ν−1}(z) − 𝐄_{ν+1}(z))/2`,
+/-- The derivative of the Weber function (DLMF 11.10.35): `𝐄_ν′(z) = (𝐄_{ν−1}(z) − 𝐄_{ν+1}(z))/2`,
 for every order `ν` and argument `z`. -/
 theorem hasDerivAt_weberE (ν z : ℂ) :
     HasDerivAt (weberE ν) ((weberE (ν - 1) z - weberE (ν + 1) z) / 2) z :=
   hasDerivAt_of_eq_integral weberE_def (fun w => hasDerivAt_sin w)
     (fun a b => by rw [sin_sub, sin_add]; ring) ν z
 
-/-- `2 𝐉_ν′(z) = 𝐉_{ν−1}(z) − 𝐉_{ν+1}(z)` (DLMF 11.10.33), as a value of `deriv`. -/
+/-- `2 𝐉_ν′(z) = 𝐉_{ν−1}(z) − 𝐉_{ν+1}(z)` (DLMF 11.10.34), as a value of `deriv`. -/
 theorem two_mul_deriv_angerJ (ν z : ℂ) :
     2 * deriv (angerJ ν) z = angerJ (ν - 1) z - angerJ (ν + 1) z := by
   rw [(hasDerivAt_angerJ ν z).deriv]
   ring
 
-/-- `2 𝐄_ν′(z) = 𝐄_{ν−1}(z) − 𝐄_{ν+1}(z)` (DLMF 11.10.36), as a value of `deriv`. -/
+/-- `2 𝐄_ν′(z) = 𝐄_{ν−1}(z) − 𝐄_{ν+1}(z)` (DLMF 11.10.35), as a value of `deriv`. -/
 theorem two_mul_deriv_weberE (ν z : ℂ) :
     2 * deriv (weberE ν) z = weberE (ν - 1) z - weberE (ν + 1) z := by
   rw [(hasDerivAt_weberE ν z).deriv]
@@ -317,7 +317,7 @@ theorem two_mul_self_mul_angerJ (ν z : ℂ) :
   rw [two_mul_self_mul_of_eq_integral angerJ_def (fun w => hasDerivAt_sin w) continuous_cos
     (fun a b => by rw [cos_sub, cos_add]; ring), sin_zero, sub_zero]
 
-/-- The three-term recurrence of the Weber function (DLMF 11.10.35), multiplied by `z`:
+/-- The three-term recurrence of the Weber function (DLMF 11.10.33), multiplied by `z`:
 `2ν 𝐄_ν(z) = z 𝐄_{ν−1}(z) + z 𝐄_{ν+1}(z) + (2/π)(1 − cos(πν))` for every order `ν` and argument
 `z`. -/
 theorem two_mul_self_mul_weberE (ν z : ℂ) :

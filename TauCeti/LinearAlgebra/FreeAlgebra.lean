@@ -16,11 +16,12 @@ proving that word moments determine a linear functional on a free algebra.
 
 The coefficient of a word `w` in `f` is `(FreeAlgebra.basisFreeMonoid R X).repr f w`. This file
 computes the coefficients of a scalar and of a product `ι x * f`. Together these allow arguments
-that compare coefficients letter by letter from the left.
+that compare coefficients letter by letter from the left. It also shows that extending the scalars
+of a polynomial applies the scalar map to its coefficients.
 
 ## References
 
-The coefficient lemmas are adapted from
+The lemmas on the coefficients of a scalar and of a product `ι x * f` are adapted from
 `EnumerativeCombinatorics/Permutation/CDIndex/BetaDescent.lean` in
 [AxiomMath/EnumerativeCombinatorics](https://github.com/AxiomMath/EnumerativeCombinatorics),
 commit `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa` (Apache 2.0, by Colin Defant).
@@ -79,5 +80,19 @@ theorem basisFreeMonoid_repr_ι_mul_of_mul [DecidableEq X] (f : FreeAlgebra R X)
       simp only [FreeMonoid.toList_of_mul, List.cons.injEq] at hv'
       exact h hv'.1
     simp [basisFreeMonoid, equivMonoidAlgebraFreeMonoid, hne]
+
+/-- Extending the scalars of a noncommutative polynomial applies the scalar map to its
+coefficients. -/
+@[simp]
+theorem basisFreeMonoid_repr_lift_ι {S : Type*} [CommSemiring S] [Algebra R S]
+    (f : FreeAlgebra R X) (w : FreeMonoid X) :
+    (basisFreeMonoid S X).repr (lift R (ι S) f) w =
+      algebraMap R S ((basisFreeMonoid R X).repr f w) := by
+  have h : (equivMonoidAlgebraFreeMonoid.toAlgHom.restrictScalars R).comp (lift R (ι S)) =
+      (MonoidAlgebra.mapAlgHom (FreeMonoid X) (Algebra.ofId R S)).comp
+        equivMonoidAlgebraFreeMonoid.toAlgHom := by
+    ext
+    simp [equivMonoidAlgebraFreeMonoid]
+  simpa [basisFreeMonoid] using congr(($h f).coeff w)
 
 end FreeAlgebra
