@@ -12,6 +12,7 @@ import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.Calculus.Deriv.Endpoint
 import TauCeti.Analysis.Calculus.Deriv.Growth
 import TauCeti.Analysis.SpecialFunctions.Bessel.HankelTransform.Kernel
+import TauCeti.Analysis.SpecialFunctions.Bessel.LommelIntegral
 
 /-!
 # The finite Hankel transform and the Bessel operator
@@ -194,27 +195,20 @@ private theorem wronskian_limit_eq_zero (hν : 0 < ν.re ∨ ν = 0) (ha : 0 < a
     exact (Asymptotics.isBigO_one_iff ℝ).mp (h.congr_right fun _ ↦ mul_one 1)
 
 /-- The integrand of the finite Hankel transform of a function continuous on `(0, a]` and bounded
-near `0` is interval integrable on `0..a`, for `0 ≤ re ν` and every real `k`. -/
-theorem intervalIntegrable_finiteHankelTransform_integrand (hν : 0 ≤ ν.re) (ha : 0 ≤ a)
+near `0` is interval integrable on `0..a`, for `-2 < re ν` and every real `k`. -/
+theorem intervalIntegrable_finiteHankelTransform_integrand (hν : -2 < ν.re) (ha : 0 ≤ a)
     (hf : ContinuousOn f (Ioc 0 a)) (hb : IsBoundedUnder (· ≤ ·) (𝓝[>] 0) (norm ∘ f)) (k : ℝ) :
     IntervalIntegrable (fun r ↦ f r * besselJ ν (k * r) * r) volume 0 a := by
   rw [intervalIntegrable_iff_integrableOn_Ioc_of_le ha]
-  have hcont : ContinuousOn (fun r : ℝ ↦ f r * besselJ ν (k * r) * r) (Ioc 0 a) := by
-    simp_rw [mul_assoc, mul_comm (besselJ _ _)]
-    exact hf.mul fun r hr ↦
-      (hasDerivAt_ofReal_mul_besselJ_mul ν k hr.1.ne').continuousAt.continuousWithinAt
-  have hid : IsBoundedUnder (· ≤ ·) (𝓝[>] 0) (norm ∘ ((↑) : ℝ → ℂ)) :=
-    (continuous_ofReal.norm.tendsto 0 |>.mono_left nhdsWithin_le_nhds).isBoundedUnder_le
-  have hz : Tendsto (fun r : ℝ ↦ (k : ℂ) * r) (𝓝[>] 0) (𝓝 0) := by
-    simpa using ((continuous_ofReal.tendsto 0).mono_left nhdsWithin_le_nhds).const_mul (k : ℂ)
-  have hJ := hz.isBoundedUnder_comp (isBoundedUnder_besselJ_nhds_zero hν)
-  have h := (hb.isBigO_one ℝ).mul (hJ.isBigO_one ℝ)
-  have hO : (fun r : ℝ ↦ f r * besselJ ν (k * r) * r) =O[𝓝[>] 0] fun _ ↦ (1 : ℝ) :=
-    (h.mul (hid.isBigO_one ℝ)).congr_right fun _ ↦ by simp
+  have hJ : IntervalIntegrable (fun r : ℝ ↦ (r : ℂ) * besselJ ν (k * r)) volume 0 a := by
+    simpa [besselJ_zero] using intervalIntegrable_pow_mul_besselJ_mul_besselJ
+      (n := 1) (μ := 0) (ν := ν) (by simp; linarith) 0 k a
   obtain ⟨C, hC⟩ := Asymptotics.isBigO_principal.1
-    (hO.isBigO_principal_Ioc_of_continuousOn hcont continuousOn_const (by simp))
-  exact .of_bound measure_Ioc_lt_top (hcont.aestronglyMeasurable measurableSet_Ioc) _
-    (ae_restrict_of_forall_mem measurableSet_Ioc hC)
+    ((hb.isBigO_one ℝ).isBigO_principal_Ioc_of_continuousOn hf continuousOn_const (by simp))
+  simp_rw [mul_assoc, mul_comm (besselJ _ _)]
+  refine Integrable.bdd_mul ((intervalIntegrable_iff_integrableOn_Ioc_of_le ha).1 hJ)
+    (hf.aestronglyMeasurable measurableSet_Ioc) (c := C) ?_
+  exact ae_restrict_of_forall_mem measurableSet_Ioc fun r hr ↦ by simpa using hC r hr
 
 /-! ### The rule for the Bessel operator -/
 
@@ -236,7 +230,7 @@ theorem finiteHankelTransform_besselOperator_eq (hν : 0 < ν.re ∨ ν = 0) (ha
     · simp
     · simp [besselJ_zero, hn]
   have hre : 0 ≤ ν.re := by rcases hν with hν | rfl; exacts [hν.le, le_rfl]
-  have hI := intervalIntegrable_finiteHankelTransform_integrand hre ha.le
+  have hI := intervalIntegrable_finiteHankelTransform_integrand (by linarith) ha.le
     (fun r hr ↦ (hf r hr).continuousAt.continuousWithinAt) hb k
   have hJ := hI.const_mul ((k : ℂ) ^ 2)
   have hlim := tendsto_nhdsGT_of_hasDerivAt_of_integrableOn_Ioc ha
