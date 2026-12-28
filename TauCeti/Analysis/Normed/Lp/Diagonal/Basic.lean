@@ -113,6 +113,12 @@ theorem diagonalCLM_mul (d e : ℓ^∞(ι, 𝕜)) :
   ext x i
   simp [mul_assoc]
 
+/-- Any two bounded diagonal operators on the same sequence space commute. -/
+theorem commute_diagonalCLM (d e : ℓ^∞(ι, 𝕜)) :
+    Commute (diagonalCLM (p := p) d) (diagonalCLM e) := by
+  rw [commute_iff_eq, ContinuousLinearMap.mul_def, ContinuousLinearMap.mul_def,
+    ← diagonalCLM_mul, ← diagonalCLM_mul, mul_comm d e]
+
 /-- A diagonal operator is injective exactly when none of its coefficients vanishes. -/
 theorem injective_diagonalCLM_iff (d : ℓ^∞(ι, 𝕜)) :
     Function.Injective (diagonalCLM (p := p) d) ↔ ∀ i, d i ≠ 0 := by

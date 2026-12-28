@@ -49,6 +49,8 @@ planes spanned by `w` and `w'` for `a < b`, on which it acts by the symmetric ma
 ## Main results
 
 * `TauCeti.l2SignedCheckedR_apply`: the coefficient of a word in the image of a vector.
+* `TauCeti.sub_l2SignedCheckedR` and `TauCeti.neg_inv_sq_smul_l2SignedCheckedR`: complementing
+  or rescaling the operator exchanges the signs of the letters.
 * `TauCeti.l2SignedCheckedR_toLp`: the operator extends the algebraic signed checked R-matrix.
 * `TauCeti.l2SignedCheckedR_single_one`, `TauCeti.inner_single_l2SignedCheckedR_single`: its value
   on a basis word and its matrix coefficients in the basis of words.
@@ -111,6 +113,31 @@ theorem l2SignedCheckedR_apply (s : 𝕜) (j k : Fin n) (v : ℓ²(Fin n → ι,
     LinearIsometryEquiv.coe_toContinuousLinearEquiv, LinearIsometryEquiv.lpCongrLeft_apply,
     Equiv.arrowCongr_symm, Equiv.refl_symm, Equiv.symm_swap, Equiv.arrowCongr_refl_right_apply]
   split_ifs <;> ring
+
+/-- Complementing the generator reverses the order, exchanges the signs of the letters
+and negates the scale. -/
+theorem sub_l2SignedCheckedR (s : 𝕜) (j k : Fin n) :
+    (s ^ 2 - 1) • (1 : ℓ²(Fin n → ι, 𝕜) →L[𝕜] _) - l2SignedCheckedR pos s j k =
+      @l2SignedCheckedR 𝕜 _ ι (inferInstanceAs (LinearOrder ιᵒᵈ))
+        (fun a ↦ ¬ pos a) _ n (-s) j k := by
+  ext x w
+  -- Order duality only reverses the comparison of the two letters.
+  simp only [sub_apply, smul_apply, one_apply_eq_self, smul_eq_mul, l2SignedCheckedR_apply,
+    neg_sq, ite_not]
+  split_ifs <;> try ring1
+  · rename_i _ hab hba
+    exact (hab.not_gt hba).elim
+  · rename_i hne hab hba
+    exact (hba (lt_of_le_of_ne (le_of_not_gt hab) (Ne.symm hne))).elim
+
+/-- Scaling by the negative reciprocal of the quadratic parameter exchanges the signs
+of the letters and replaces the scale by its negative reciprocal. -/
+theorem neg_inv_sq_smul_l2SignedCheckedR (s : 𝕜) (j k : Fin n) (hs : s ≠ 0) :
+    (-(s ^ 2)⁻¹) • l2SignedCheckedR pos s j k =
+      l2SignedCheckedR (fun a ↦ ¬ pos a) (-s⁻¹) j k := by
+  ext x w
+  simp only [smul_apply, smul_eq_mul, l2SignedCheckedR_apply, neg_sq, ite_not]
+  split_ifs <;> field
 
 /-- **The signed checked R-matrix on `ℓ²` extends the algebraic one**: on a finitely supported
 vector it agrees with `TauCeti.signedCheckedR`. -/

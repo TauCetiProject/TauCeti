@@ -435,7 +435,7 @@ section Tuple
 variable {n : ℕ}
 
 /-- The inversions in a concatenation consist of the inversions within each word and
-one cross inversion for each letter in the second word smaller than a letter in the first. -/
+one cross inversion for each pair of a first-word letter and a smaller second-word letter. -/
 theorem card_univ_inversions_append {m : ℕ} (u : Fin m → β) (v : Fin n → β) :
     #(univ.inversions (Fin.append u v)) = #(univ.inversions u) +
       (∑ i, #{j | v j < u i}) + #(univ.inversions v) := by
@@ -446,9 +446,7 @@ theorem card_univ_inversions_append {m : ℕ} (u : Fin m → β) (v : Fin n → 
     simp [Fin.lt_def]
     omega
   simp [split, Fin.sum_univ_add, h, fun i j ↦ (h i j).not_gt, sum_add_distrib,
-    -sum_boole, card_filter, add_assoc]
-  -- Comparing two castAdd indices reduces to comparing their unchanged natural values.
-  rfl
+    -sum_boole, card_filter, add_assoc, (Fin.strictMono_castAdd n).lt_iff_lt]
 
 /-- Deleting the entry at `k` of a tuple `b` splits a product over the inversions of `b` into the
 product over the inversions of the remaining entries and the factors at the inversions `(k, j)`

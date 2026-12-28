@@ -67,12 +67,12 @@ theorem isSelfAdjoint_inversionGauge : IsSelfAdjoint (inversionGauge 𝕜 ι n) 
 theorem inversionGauge_mem_unitary : inversionGauge 𝕜 ι n ∈ unitary _ := by
   simp [Unitary.mem_iff, isSelfAdjoint_inversionGauge.star_eq]
 
-/-- In particular the gauge preserves product densities and site colour projections. -/
+/-- The inversion gauge commutes with every bounded diagonal operator on the word space.
+In particular, conjugation fixes bounded product densities and site colour projections. -/
 theorem commute_inversionGauge_diagonalCLM (d : ℓ^∞(Fin n → ι, 𝕜)) :
     Commute (inversionGauge 𝕜 ι n) (lp.diagonalCLM d) := by
-  unfold Commute SemiconjBy
-  ext x w
-  simp [lp.diagonalCLM_apply, mul_left_comm]
+  unfold inversionGauge
+  exact lp.commute_diagonalCLM _ d
 
 section Coefficients
 
@@ -98,15 +98,13 @@ theorem inversionGauge_mul_mul_inversionGauge_single_apply_self (u : Fin n → �
 variable [DecidableEq (Fin (n + m) → ι)]
   (Y : ℓ²(Fin (n + m) → ι, 𝕜) →L[𝕜] ℓ²(Fin (n + m) → ι, 𝕜))
 
-/-- Compatibility with adjoining identity sites. If the matrix of `X` is supported on
-pairs with equal colour multiplicities and `Y` has the coefficients of `X ⊗ 1`, the
-conjugates obey the same tensor identity. The tail has arbitrary length. -/
+/-- At a coefficient supported on equal colour multiplicities, conjugation preserves
+the coefficient identity for adjoining an arbitrary number of identity sites. -/
 theorem inversionGauge_mul_mul_inversionGauge_single_apply_append
-    (hX : ∀ u v, X (lp.single 2 v 1) u ≠ 0 → univ.val.map u = univ.val.map v)
-    (hY : ∀ u v (a b : Fin m → ι),
-      Y (lp.single 2 (Fin.append v b) 1) (Fin.append u a) =
-        if a = b then X (lp.single 2 v 1) u else 0)
-    (u v : Fin n → ι) (a b : Fin m → ι) :
+    (u v : Fin n → ι) (a b : Fin m → ι)
+    (hX : X (lp.single 2 v 1) u ≠ 0 → univ.val.map u = univ.val.map v)
+    (hY : Y (lp.single 2 (Fin.append v b) 1) (Fin.append u a) =
+      if a = b then X (lp.single 2 v 1) u else 0) :
     (inversionGauge 𝕜 ι (n + m) * Y * inversionGauge 𝕜 ι (n + m))
         (lp.single 2 (Fin.append v b) 1) (Fin.append u a) =
       if a = b then (inversionGauge 𝕜 ι n * X * inversionGauge 𝕜 ι n) (lp.single 2 v 1) u
@@ -117,7 +115,7 @@ theorem inversionGauge_mul_mul_inversionGauge_single_apply_append
   · subst b
     by_cases h : X (lp.single 2 v 1) u = 0
     · simp [h]
-    obtain ⟨σ, rfl⟩ := Function.exists_perm_of_map_univ_eq (hX u v h)
+    obtain ⟨σ, rfl⟩ := Function.exists_perm_of_map_univ_eq (hX h)
     have cross : (∑ i, #{j | a j < (v ∘ σ) i}) = ∑ i, #{j | a j < v i} :=
       Equiv.sum_comp σ fun i ↦ #{j | a j < v i}
     rw [card_univ_inversions_append, card_univ_inversions_append, cross]
@@ -156,15 +154,9 @@ theorem inversionGauge_mul_sub_l2SignedCheckedR_mul_inversionGauge (h : j ⋖ k)
         (fun a ↦ ¬ pos a) _ n s j k := by
   rw [mul_sub, sub_mul, mul_smul_comm, mul_one, smul_mul_assoc, inversionGauge_mul_self,
     inversionGauge_mul_l2SignedCheckedR_mul_inversionGauge pos s h]
-  ext x w
-  -- Order duality only reverses the comparison of the two letters.
-  simp only [sub_apply, smul_apply, one_apply_eq_self, smul_eq_mul, l2SignedCheckedR_apply,
-    neg_sq, ite_not]
-  split_ifs <;> try ring1
-  · rename_i _ hab hba
-    exact (hab.not_gt hba).elim
-  · rename_i hne hab hba
-    exact (hba (lt_of_le_of_ne (le_of_not_gt hab) (Ne.symm hne))).elim
+  have hsub := sub_l2SignedCheckedR pos (-s) j k
+  rw [neg_sq, neg_neg] at hsub
+  exact hsub
 
 /-- At nonzero scale, conjugating the generator rescaled by the negative reciprocal of
 the quadratic parameter exchanges the signs and inverts the scale, preserving the order. -/
@@ -172,9 +164,7 @@ theorem inversionGauge_mul_smul_l2SignedCheckedR_mul_inversionGauge (h : j ⋖ k
     inversionGauge 𝕜 ι n * ((-(s ^ 2)⁻¹) • l2SignedCheckedR pos s j k) *
       inversionGauge 𝕜 ι n = l2SignedCheckedR (fun a ↦ ¬ pos a) s⁻¹ j k := by
   rw [mul_smul_comm, smul_mul_assoc, inversionGauge_mul_l2SignedCheckedR_mul_inversionGauge pos s h]
-  ext x w
-  simp [l2SignedCheckedR_apply]
-  split_ifs <;> field_simp
-  ring
+  simpa only [neg_sq, inv_neg, neg_neg] using
+    neg_inv_sq_smul_l2SignedCheckedR pos (-s) j k (neg_ne_zero.mpr hs)
 
 end TauCeti
