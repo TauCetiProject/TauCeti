@@ -45,6 +45,8 @@ of the squared consecutive gaps it crosses when the vertices are ordered by valu
 
 ## Main results
 
+* `Fin.sum_le_of_reverse_triangle`: a chain sum is bounded by the endpoint value under the
+  reverse triangle inequality.
 * `Fin.sum_le_two_pow_of_le`: if `rₙ ≤ δₙᵢ + ∑_{k < n} r_k` for every `n`, then
   `∑ₖ r_k ≤ 2^(M−1−i)` (the column bound for inverses of unit lower triangular matrices).
 * `Fin.sum_le_two_mul_of_two_mul_succ_le`: if `0 ≤ rᵢ` and `2 rᵢ₊₁ ≤ rᵢ`, then
@@ -59,6 +61,8 @@ of the squared consecutive gaps it crosses when the vertices are ordered by valu
 * `Fin.partialProd_castSucc_mul_le`, `Fin.partialSum_castSucc_add_le`: for entries at least `1`
   (nonnegative entries), the partial product (sum) through the `i`-th entry is at most the full
   product (sum).
+* `Fin.partialSumFin`, `Fin.monotone_partialSumFin`: the partial sums of a sequence of natural
+  numbers with total `n`, as monotone indices in `Fin (n + 1)`.
 * `Fin.mul_pow_le_last_of_mul_le_succ`, `Fin.add_nsmul_le_last_of_add_le_succ`: if each step of
   `m : Fin (n + 1) → M` multiplies by (adds) at least `a`, then `m 0 * a ^ n ≤ m (last n)`
   (`m 0 + n • a ≤ m (last n)`).
@@ -79,6 +83,18 @@ of the squared consecutive gaps it crosses when the vertices are ordered by valu
 public section
 
 namespace Fin
+
+/-- Iterating the reverse triangle inequality bounds the value of any nonempty chain
+by its endpoint value. -/
+theorem sum_le_of_reverse_triangle {X M : Type*} [AddCommMonoid M] [Preorder M]
+    [IsOrderedAddMonoid M] {e : X → X → M}
+    (h : ∀ x y z, e x y + e y z ≤ e x z) {n : ℕ} (p : Fin (n + 2) → X) :
+    ∑ i : Fin (n + 1), e (p i.castSucc) (p i.succ) ≤ e (p 0) (p (Fin.last (n + 1))) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Fin.sum_univ_succ]
+    exact (add_le_add le_rfl (ih fun i ↦ p i.succ)).trans (h _ _ _)
 
 /-- A nonnegative sequence whose terms at least halve at each step sums to at most twice its
 first term. -/
@@ -172,6 +188,24 @@ theorem partialProd_castSucc_mul_le {M : Type*} [Monoid M] [Preorder M] [MulLeft
     partialProd f i.castSucc * f i ≤ partialProd f (last n) := by
   rw [← partialProd_succ]
   exact monotone_partialProd hf (le_last _)
+
+/-- The partial sums of a sequence `j₀, …, j_{k-1}` of natural numbers with total `n`, as indices
+in `Fin (n + 1)`: the points `0 = c₀ ≤ c₁ ≤ ⋯ ≤ c_k = n` that cut a sequence of length `n` into
+consecutive blocks of lengths `j₀, …, j_{k-1}`. -/
+def partialSumFin {k n : ℕ} (j : Fin k → ℕ) (hn : partialSum j (last k) = n) (t : Fin (k + 1)) :
+    Fin (n + 1) :=
+  ⟨partialSum j t, Nat.lt_succ_of_le (hn ▸ monotone_partialSum (fun _ ↦ Nat.zero_le _) (le_last t))⟩
+
+@[simp]
+theorem val_partialSumFin {k n : ℕ} (j : Fin k → ℕ) (hn : partialSum j (last k) = n)
+    (t : Fin (k + 1)) : (partialSumFin j hn t : ℕ) = partialSum j t := by
+  rw [partialSumFin]
+
+/-- The partial sums of a sequence of natural numbers, as indices, are monotone. -/
+theorem monotone_partialSumFin {k n : ℕ} (j : Fin k → ℕ) (hn : partialSum j (last k) = n) :
+    Monotone (partialSumFin j hn) := fun _ _ h ↦ by
+  rw [le_def, val_partialSumFin, val_partialSumFin]
+  exact monotone_partialSum (fun _ ↦ Nat.zero_le _) h
 
 /-- If each step of a sequence `m : Fin (n + 1) → M` multiplies it by at least `a`, then its last
 term is at least `m 0 * a ^ n`. -/

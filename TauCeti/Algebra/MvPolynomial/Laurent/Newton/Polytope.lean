@@ -89,7 +89,12 @@ filtration by the ℓ¹ degree (`TauCeti.LaurentRing.mem_newtonFiltration_sum_X_
 * `TauCeti.LaurentRing.newtonFiltration_eq_bot_of_neg`: `F_a = 0` for `a < 0`.
 * `TauCeti.LaurentRing.self_mem_newtonFiltration_one`: `φ ∈ F_1`.
 * `TauCeti.LaurentRing.newtonFiltration_zero`: `F_0` is spanned by `1`.
-* `TauCeti.LaurentRing.iSup_newtonFiltration`: the filtration exhausts the cone algebra.
+* `TauCeti.LaurentRing.iSup_newtonFiltration`: the filtration exhausts the cone algebra, and
+  `TauCeti.LaurentRing.mem_iSup_newtonFiltration_iff`: each element of the cone algebra lies in
+  some `F_a`; for a convenient `φ` the cone algebra is the whole Laurent ring
+  (`TauCeti.LaurentRing.IsConvenient.iSup_newtonFiltration_eq_top`).
+* `TauCeti.LaurentRing.mem_newtonFiltrationLT_iff_exists_lt`: `F_{<a}` is the union of the `F_b`
+  with `b < a`.
 * `TauCeti.LaurentRing.IsConvenient.hull_newtonPolytope_eq_top` and
   `TauCeti.LaurentRing.IsConvenient.affineSpan_newtonPolytope_eq_top`: a convenient Laurent
   polynomial has the whole space as Newton cone and a full-dimensional Newton polytope.
@@ -394,6 +399,46 @@ theorem iSup_newtonFiltration (φ : LaurentRing R K) :
     (mem_newtonFiltration_iff.2 fun m hm => ⟨hf hm, ?_⟩)
   exact Finset.single_le_sum (f := fun m => gauge (newtonPolytope φ) (latticePoint m))
     (fun _ _ => gauge_nonneg _) hm
+
+/-- An element of the cone algebra `⋃_a F_a` lies in some step of the Newton filtration. -/
+theorem mem_iSup_newtonFiltration_iff :
+    f ∈ ⨆ a, newtonFiltration φ a ↔ ∃ a, f ∈ newtonFiltration φ a :=
+  Submodule.mem_iSup_of_directed _ (newtonFiltration_mono φ).directed_le
+
+/-- A finite family in the cone algebra `⋃_a F_a` lies in a common step of the Newton
+filtration. -/
+theorem exists_forall_mem_newtonFiltration_of_mem_iSup {ι : Type*} [Finite ι]
+    {x : ι → LaurentRing R K} (hx : ∀ i, x i ∈ ⨆ a, newtonFiltration φ a) :
+    ∃ b, ∀ i, x i ∈ newtonFiltration φ b := by
+  choose c hc using fun i ↦ mem_iSup_newtonFiltration_iff.1 (hx i)
+  obtain ⟨b, hb⟩ := Finite.exists_le c
+  exact ⟨b, fun i ↦ newtonFiltration_mono φ (hb i) (hc i)⟩
+
+/-- An element lies in `F_{<a}` exactly when it lies in some `F_b` with `b < a`. -/
+theorem mem_newtonFiltrationLT_iff_exists_lt :
+    f ∈ newtonFiltrationLT φ a ↔ ∃ b < a, f ∈ newtonFiltration φ b := by
+  -- `F_{<a}` is the union of the directed family `F_b`, `b < a`
+  have : Nonempty {b // b < a} := ⟨⟨a - 1, by linarith⟩⟩
+  rw [newtonFiltrationLT_def, iSup_subtype', Submodule.mem_iSup_of_directed
+    (fun b : {b // b < a} ↦ newtonFiltration φ b)
+    ((newtonFiltration_mono φ).comp (Subtype.val_monotone _)).directed_le, Subtype.exists]
+  simp only [exists_prop]
+
+/-- A finite family in `F_{<a}` lies in a common `F_b` with `b < a`. -/
+theorem exists_lt_forall_mem_newtonFiltration {ι : Type*} [Finite ι] {x : ι → LaurentRing R K}
+    (hx : ∀ i, x i ∈ newtonFiltrationLT φ a) : ∃ b < a, ∀ i, x i ∈ newtonFiltration φ b := by
+  choose c hca hc using fun i ↦ mem_newtonFiltrationLT_iff_exists_lt.1 (hx i)
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · exact ⟨a - 1, by linarith, fun i ↦ isEmptyElim i⟩
+  · obtain ⟨i₀, hi₀⟩ := Finite.exists_max c
+    exact ⟨c i₀, hca i₀, fun i ↦ newtonFiltration_mono φ (hi₀ i) (hc i)⟩
+
+/-- For a convenient Laurent polynomial, the Newton filtration exhausts the whole Laurent ring:
+every exponent lies in the cone over the Newton polytope. -/
+theorem IsConvenient.iSup_newtonFiltration_eq_top (hφ : IsConvenient φ) :
+    ⨆ a, newtonFiltration φ a = ⊤ := by
+  rw [iSup_newtonFiltration, hφ.hull_newtonPolytope_eq_top]
+  exact eq_top_iff.2 fun f _ ↦ mem_supported.2 fun _ _ ↦ Set.mem_ofPred.2 ConvexCone.mem_top
 
 end Filtration
 

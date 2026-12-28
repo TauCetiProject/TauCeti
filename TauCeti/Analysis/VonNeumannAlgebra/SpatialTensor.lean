@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.TensorProduct.Completion.Equiv
 public import TauCeti.Analysis.InnerProductSpace.TensorProduct.Completion.Slice
 public import TauCeti.Analysis.VonNeumannAlgebra.Factor
-import TauCeti.Topology.UniformSpace.Completion
+import TauCeti.Topology.UniformSpace.Completion.Basic
 
 /-!
 # Spatial tensor products of von Neumann algebras

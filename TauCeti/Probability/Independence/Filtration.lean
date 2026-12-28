@@ -9,8 +9,9 @@ public import Mathlib.MeasureTheory.Measure.HasOuterApproxClosed
 public import Mathlib.Probability.Independence.Process.HasIndepIncrements.Basic
 public import Mathlib.Probability.Process.Adapted
 public import TauCeti.Probability.Process.Filtration.RightCont
-import Mathlib.Topology.Order.IsLUB
 import TauCeti.MeasureTheory.Group.Arithmetic
+import TauCeti.Order.Monotone.Basic
+import TauCeti.Probability.Independence.CondExp
 import TauCeti.Probability.Independence.Limit
 import TauCeti.Probability.Independence.Sup
 
@@ -46,11 +47,16 @@ optimal stopping, where the filtration may carry more information than the proce
 * `MeasureTheory.Adapted.indep_comap_sub_rightCont`: almost-sure convergence along a single
   sequence `u n > s` tending to `s` passes increment independence from `ℱ` to `ℱ.rightCont s`,
   without pathwise right-continuity.
+* `MeasureTheory.Adapted.indep_comap_sub_Ici_rightCont_of_ae_tendsto`: the same for the whole
+  future increment process `(X t - X s)_{t ≥ s}`.
 * `MeasureTheory.Adapted.indep_comap_sub_Ioi_rightCont`,
   `MeasureTheory.Adapted.indep_comap_sub_Ici_rightCont`, and
   `MeasureTheory.Adapted.indep_comap_shift_sub_rightCont`: almost-sure right continuity at a single
   time `s` passes future-increment independence from `ℱ` to the right-continuous slice
   `ℱ.rightCont s`.
+* `MeasureTheory.Adapted.condExp_comp_ae_eq_integral_of_indep_sub`: if `X t - X s` is independent
+  of `ℱ s`, the conditional expectation of `f (X t)` given `ℱ s`, or given `X s` alone, is the
+  integral of `y ↦ f (y + X s)` against the law of the increment.
 * `MeasureTheory.Adapted.measure_inter_biInter_preimage_eq_mul_prod` and
   `MeasureTheory.Adapted.measure_biInter_preimage_eq_prod`: in discrete time, if each value
   `X (i + 1)` is independent of `ℱ i`, an event of `ℱ m` and events of `X` at distinct times after
@@ -258,81 +264,75 @@ section RightCont
 open Filter Set
 open scoped Topology
 
-private lemma indep_rightCont_pi_sub_of_lt (hX : Adapted ℱ X)
-    (hindep : ∀ ⦃s t : ι⦄, s ≤ t → Indep (.comap (X t - X s) inferInstance) (ℱ s) μ)
-    {s u : ι} (hsu : s < u) (I : Finset (Ioi s)) (hu : ∀ t ∈ I, u ≤ (t : ι)) :
-    Indep (.comap (fun ω (t : I) ↦ X (t : ι) ω - X u ω) inferInstance) (ℱ.rightCont s) μ := by
+/-- Let the increments of an adapted process be independent of the past, and let its values along
+some sequence of times `u n > s` tending to `s` converge almost surely to `X s`. Then the future
+increment process `(X t - X s)_{t ≥ s}` is independent of `ℱ.rightCont s`. -/
+theorem indep_comap_sub_Ici_rightCont_of_ae_tendsto [TopologicalSpace ι] [OrderTopology ι]
+    [TopologicalSpace E] [BorelSpace E] [HasOuterApproxClosed E] [ContinuousSub E]
+    (hX : Adapted ℱ X)
+    (hindep : ∀ ⦃s t : ι⦄, s ≤ t → Indep (.comap (X t - X s) inferInstance) (ℱ s) μ) {s : ι}
+    (hlim : ∃ u : ℕ → ι, (∀ n, s < u n) ∧ Tendsto u atTop (𝓝 s) ∧
+      ∀ᵐ ω ∂μ, Tendsto (fun n ↦ X (u n) ω) atTop (𝓝 (X s ω))) :
+    Indep (.comap (fun ω (t : Ici s) ↦ X t ω - X s ω) inferInstance) (ℱ.rightCont s) μ := by
   classical
-  have hJ := hX.indep_biSup_comap_sub hindep (I.image Subtype.val) (s := u)
-    (by simpa using fun t ht ↦ hu t ht)
-  refine indep_of_indep_of_le_right (indep_of_indep_of_le_left hJ ?_)
-    (ℱ.rightCont_le_of_lt hsu)
-  rw [MeasurableSpace.comap_process_pi]
-  exact iSup_le fun t ↦
-    le_iSup₂_of_le (t : ι) (Finset.mem_image_of_mem Subtype.val t.property) le_rfl
+  rcases eq_zero_or_isProbabilityMeasure μ with rfl | _
+  · simp [Indep_iff]
+  -- Enlarging `ℱ` at the time `s` only keeps the increments independent of the past.
+  let 𝒢 : Filtration ι mΩ :=
+    { seq := Function.update ℱ.seq s (ℱ.rightCont s)
+      mono' := ℱ.mono'.update (fun t ht ↦ (ℱ.mono ht.le).trans (ℱ.le_rightCont s))
+        fun t ht ↦ ℱ.rightCont_le_of_lt ht
+      le' := update_le_iff.2 ⟨ℱ.rightCont.le s, fun r _ ↦ ℱ.le r⟩ }
+  have hs : 𝒢 s = ℱ.rightCont s := Function.update_self ..
+  have hne {r : ι} (hr : r ≠ s) : 𝒢 r = ℱ r := Function.update_of_ne hr ..
+  have hX𝒢 : Adapted 𝒢 X := fun r ↦
+    (hX r).mono (le_update_self_iff.2 (ℱ.le_rightCont s) r) le_rfl
+  rw [← hs]
+  refine hX𝒢.indep_comap_sub_Ici (fun r t hrt ↦ ?_) s
+  rcases eq_or_ne r s with rfl | hr
+  · exact hs ▸ hX.indep_comap_sub_rightCont hindep hrt hlim
+  · exact hne hr ▸ hindep hrt
 
-variable [TopologicalSpace ι] [OrderTopology ι] [DenselyOrdered ι] [FirstCountableTopology ι]
+variable [TopologicalSpace ι] [OrderTopology ι]
   [TopologicalSpace E] [BorelSpace E] [HasOuterApproxClosed E] [ContinuousSub E]
 
-/-- If an adapted process on a densely ordered first-countable time index into a Borel additive
-group with outer closed approximation and continuous subtraction has increments independent of the
-past and is almost surely right-continuous at `s`, then the strict future increment process
-`(X t - X s)_{t > s}` is independent of `ℱ.rightCont s`. -/
-theorem indep_comap_sub_Ioi_rightCont (hX : Adapted ℱ X)
-    (hindep : ∀ ⦃s t : ι⦄, s ≤ t → Indep (.comap (X t - X s) inferInstance) (ℱ s) μ) {s : ι}
-    (hcont : ∀ᵐ ω ∂μ, ContinuousWithinAt (X · ω) (Ioi s) s) :
-    Indep (.comap (fun ω (t : Ioi s) ↦ X t ω - X s ω) inferInstance) (ℱ.rightCont s) μ := by
-  classical
-  rw [MeasurableSpace.comap_process_pi, iSup_eq_iSup_finset]
-  refine indep_iSup_of_monotone (fun I ↦ ?_) (fun _ ↦ ?_) (ℱ.rightCont.le s)
-    (fun _ _ h ↦ iSup_le_iSup_of_subset h)
-  · rcases I.eq_empty_or_nonempty with rfl | hne
-    · simpa using indep_bot_left (ℱ.rightCont s)
-    · obtain ⟨u, -, hu, hlim⟩ := exists_seq_strictAnti_tendsto' (I.min' hne).property
-      have hu' : Tendsto u atTop (𝓝[>] s) :=
-        tendsto_nhdsWithin_iff.2 ⟨hlim, Eventually.of_forall fun n ↦ (hu n).1⟩
-      have hfin := (indep_comap_process_of_ae_tendsto
-        (X := fun n (t : I) ω ↦ X (t : ι) ω - X (u n) ω)
-        (Y := fun (t : I) ω ↦ X (t : ι) ω - X s ω) (ℱ.rightCont.le s)
-        (fun _ ↦ .of_forall fun _ ↦ (hX.measurable.sub hX.measurable).aemeasurable)
-        (fun _ ↦ (hX.measurable.sub hX.measurable).aemeasurable)
-        (.of_forall fun n ↦ (indep_rightCont_pi_sub_of_lt hX hindep (hu n).1 I fun t ht ↦
-          (hu n).2.le.trans (I.min'_le t ht)).symm)
-        (fun _ ↦ hcont.mono fun ω hω ↦ tendsto_const_nhds.sub (hω.tendsto.comp hu'))).symm
-      simpa only [MeasurableSpace.comap_process_pi, iSup_subtype'] using hfin
-  · exact iSup₂_le fun _ _ ↦ (hX.measurable.sub hX.measurable).comap_le
-
-/-- If an adapted process on a densely ordered first-countable time index into a Borel additive
-group with outer closed approximation and continuous subtraction has increments independent of the
-past and is almost surely right-continuous at `s`, then the future increment process
+/-- If an adapted process into a Borel additive group with outer closed approximation and
+continuous subtraction has increments independent of the past and is almost surely
+right-continuous at a time `s` with countably generated `𝓝[>] s`, then the future increment process
 `(X t - X s)_{t ≥ s}` is independent of `ℱ.rightCont s`. -/
 theorem indep_comap_sub_Ici_rightCont (hX : Adapted ℱ X)
     (hindep : ∀ ⦃s t : ι⦄, s ≤ t → Indep (.comap (X t - X s) inferInstance) (ℱ s) μ) {s : ι}
+    [(𝓝[>] s).IsCountablyGenerated]
     (hcont : ∀ᵐ ω ∂μ, ContinuousWithinAt (X · ω) (Ioi s) s) :
     Indep (.comap (fun ω (t : Ici s) ↦ X t ω - X s ω) inferInstance) (ℱ.rightCont s) μ := by
-  classical
-  refine indep_of_indep_of_le_left (hX.indep_comap_sub_Ioi_rightCont hindep hcont) ?_
-  have hcomp : (fun ω (t : Ici s) ↦ X t ω - X s ω) =
-      (fun (f : Ioi s → E) (t : Ici s) ↦
-        if ht : s < (t : ι) then f ⟨t, ht⟩ else 0) ∘
-        fun ω (u : Ioi s) ↦ X u ω - X s ω := by
-    ext ω ⟨t, ht⟩
-    dsimp only [Function.comp_apply]
-    split_ifs with hlt
-    · rfl
-    · simp [le_antisymm (not_lt.1 hlt) ht]
-  rw [hcomp, ← MeasurableSpace.comap_comp]
-  refine MeasurableSpace.comap_mono (Measurable.of_eval fun t ↦ ?_).comap_le
-  by_cases ht : s < (t : ι)
-  · simpa [ht] using measurable_pi_apply (⟨t, ht⟩ : Ioi s)
-  · simp [ht]
+  rcases (𝓝[>] s).eq_or_neBot with hs | hs
+  · rw [ℱ.rightCont_eq_of_nhdsGT_eq_bot hs]
+    exact hX.indep_comap_sub_Ici hindep s
+  · obtain ⟨u, hu, hsu⟩ := exists_seq_forall_of_frequently
+      (eventually_mem_nhdsWithin (a := s) (s := Ioi s)).frequently
+    exact hX.indep_comap_sub_Ici_rightCont_of_ae_tendsto hindep
+      ⟨u, hsu, hu.mono_right nhdsWithin_le_nhds, hcont.mono fun ω hω ↦ hω.tendsto.comp hu⟩
 
-/-- On a densely ordered first-countable canonically ordered additive index type, if an adapted
-process into a Borel additive group with outer closed approximation and continuous subtraction has
-increments independent of the past and is almost surely right-continuous at `s`, then the shifted
-increment process `t ↦ X (s + t) - X s` is independent of `ℱ.rightCont s`. -/
+/-- If an adapted process into a Borel additive group with outer closed approximation and
+continuous subtraction has increments independent of the past and is almost surely right-continuous
+at a time `s` with countably generated `𝓝[>] s`, then the strict future increment process
+`(X t - X s)_{t > s}` is independent of `ℱ.rightCont s`. -/
+theorem indep_comap_sub_Ioi_rightCont (hX : Adapted ℱ X)
+    (hindep : ∀ ⦃s t : ι⦄, s ≤ t → Indep (.comap (X t - X s) inferInstance) (ℱ s) μ) {s : ι}
+    [(𝓝[>] s).IsCountablyGenerated]
+    (hcont : ∀ᵐ ω ∂μ, ContinuousWithinAt (X · ω) (Ioi s) s) :
+    Indep (.comap (fun ω (t : Ioi s) ↦ X t ω - X s ω) inferInstance) (ℱ.rightCont s) μ := by
+  refine indep_of_indep_of_le_left (hX.indep_comap_sub_Ici_rightCont hindep hcont) ?_
+  exact MeasurableSpace.comap_le_comap_of_eq_comp _
+    (measurable_restrict₂ (X := fun _ : ι ↦ E) Ioi_subset_Ici_self) rfl
+
+/-- On a canonically ordered additive index type, if an adapted process into a Borel additive group
+with outer closed approximation and continuous subtraction has increments independent of the past
+and is almost surely right-continuous at a time `s` with countably generated `𝓝[>] s`, then the
+shifted increment process `t ↦ X (s + t) - X s` is independent of `ℱ.rightCont s`. -/
 theorem indep_comap_shift_sub_rightCont [Add ι] [CanonicallyOrderedAdd ι] (hX : Adapted ℱ X)
     (hindep : ∀ ⦃s t : ι⦄, s ≤ t → Indep (.comap (X t - X s) inferInstance) (ℱ s) μ) {s : ι}
+    [(𝓝[>] s).IsCountablyGenerated]
     (hcont : ∀ᵐ ω ∂μ, ContinuousWithinAt (X · ω) (Ioi s) s) :
     Indep (.comap (fun ω t ↦ X (s + t) ω - X s ω) inferInstance) (ℱ.rightCont s) μ := by
   refine indep_of_indep_of_le_left (hX.indep_comap_sub_Ici_rightCont hindep hcont) ?_
@@ -343,6 +343,42 @@ theorem indep_comap_shift_sub_rightCont [Add ι] [CanonicallyOrderedAdd ι] (hX 
   exact MeasurableSpace.comap_mono (Measurable.of_eval fun t ↦ measurable_pi_apply _).comap_le
 
 end RightCont
+
+end MeasureTheory.Adapted
+
+/-! ### Conditional expectations of functions of a later value -/
+
+namespace MeasureTheory.Adapted
+
+open ProbabilityTheory
+
+variable {Ω ι E F : Type*} {m mΩ : MeasurableSpace Ω} {μ : Measure Ω} [Preorder ι]
+  {ℱ : Filtration ι mΩ} [MeasurableSpace E] {X : ι → Ω → E}
+
+/-- **The transition formula for independent increments.** Let `X` be a process with values in a
+group which is adapted to the filtration `ℱ`, let the increment `X t - X s` be independent of
+`ℱ s`, and let `m` be a σ-algebra between the one of `X s` and `ℱ s`. If `f` is almost everywhere
+strongly measurable for the law of `X t` and `f (X t)` is integrable for the finite measure `μ`,
+then the conditional expectation of `f (X t)` given `m` is almost surely the integral of
+`y ↦ f (y + X s)` against the law of `X t - X s`. -/
+theorem condExp_comp_ae_eq_integral_of_indep_sub [IsFiniteMeasure μ] [AddGroup E]
+    [MeasurableSub₂ E] [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
+    (hX : Adapted ℱ X) {s t : ι} (h : Indep (.comap (X t - X s) inferInstance) (ℱ s) μ)
+    (hsm : .comap (X s) inferInstance ≤ m) (hm : m ≤ ℱ s) {f : E → F}
+    (hf : AEStronglyMeasurable f (μ.map (X t))) (hint : Integrable (fun ω ↦ f (X t ω)) μ) :
+    μ[fun ω ↦ f (X t ω) | m] =ᵐ[μ] fun ω ↦ ∫ y, f (y + X s ω) ∂(μ.map (X t - X s)) := by
+  have : MeasurableAdd₂ E := TauCeti.measurableAdd₂_of_measurableSub₂
+  have hinc : Measurable (X t - X s) := hX.measurable.sub hX.measurable
+  have hadd : Measurable fun p : E × E ↦ p.2 + p.1 := measurable_snd.add measurable_fst
+  have hf' : AEStronglyMeasurable (fun p : E × E ↦ f (p.2 + p.1))
+      (μ.map fun ω ↦ (X s ω, (X t - X s) ω)) := by
+    refine AEStronglyMeasurable.comp_measurable ?_ hadd
+    rw [Measure.map_map hadd (hX.measurable.prodMk hinc)]
+    simpa only [Function.comp_def, Pi.sub_apply, sub_add_cancel] using hf
+  simpa only [Pi.sub_apply, sub_add_cancel] using
+    TauCeti.Probability.condExp_comp_prodMk_ae_eq_integral_of_indep (hm.trans (ℱ.le s))
+      (measurable_iff_comap_le.2 hsm) hinc (indep_of_indep_of_le_right h hm) hf'
+      (by simpa only [Pi.sub_apply, sub_add_cancel] using hint)
 
 end MeasureTheory.Adapted
 

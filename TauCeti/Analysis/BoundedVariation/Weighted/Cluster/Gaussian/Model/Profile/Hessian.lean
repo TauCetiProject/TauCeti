@@ -113,15 +113,6 @@ theorem hasFDerivAt_sum_modelInterfaceArea (x : simplexTangent (Fin q)) :
   set b := stdOrthonormalBasis ℝ (simplexTangent (Fin q))
   have hΨ := contDiff_modelMeasureMap q
   have h2 : (√2)⁻¹ * (√2)⁻¹ = (2 : ℝ)⁻¹ := by rw [← mul_inv, Real.mul_self_sqrt zero_le_two]
-  -- `S = −(√2)⁻¹ div Ψ`
-  have hS (y : simplexTangent (Fin q)) :
-      ∑ i, ∑ j ∈ Finset.Ioi i, (modelInterfaceArea q i j y).toReal =
-        -(√2)⁻¹ * ∑ k, ⟪(b k : EuclideanSpace ℝ (Fin q)),
-          fderiv ℝ (modelMeasureMap q) y (b k)⟫ := by
-    have h := sum_inner_modelInterfaceOperatorEquiv b y
-    simp only [fderiv_modelMeasureMap_apply, real_inner_smul_right, ← Finset.mul_sum,
-      ← Submodule.coe_inner, h]
-    linear_combination (-2 * ∑ i, ∑ j ∈ Finset.Ioi i, (modelInterfaceArea q i j y).toReal) * h2
   set H := fderiv ℝ (fderiv ℝ (modelMeasureMap q)) x
   have hH : HasFDerivAt (fderiv ℝ (modelMeasureMap q)) H x :=
     ((hΨ.fderiv_right (m := ∞) (by simp)).differentiable (by simp) x).hasFDerivAt
@@ -139,7 +130,7 @@ theorem hasFDerivAt_sum_modelInterfaceArea (x : simplexTangent (Fin q)) :
     simpa using DFunLike.congr_fun h z
   have hsnd (u w : simplexTangent (Fin q)) : H u w = H w u :=
     (hΨ.contDiffAt.isSymmSndFDerivAt (by simp)) u w
-  simp only [hS]
+  simp only [← modelProfile_modelMeasureMap, modelProfile_modelMeasureMap_eq_sum_inner_fderiv b]
   refine ((HasFDerivAt.fun_sum fun k _ => hent (b k) (b k)).const_mul _).congr_fderiv ?_
   ext w
   have hsum : ∑ k, ⟪(b k : EuclideanSpace ℝ (Fin q)), H w (b k)⟫ =
