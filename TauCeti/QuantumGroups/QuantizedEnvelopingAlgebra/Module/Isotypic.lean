@@ -33,7 +33,7 @@ The factor `V(λ)` is written on the left, so that `U` acts through the left fac
 
 * `TauCeti.QuantizedEnvelopingAlgebra.InOint.isotypicEquiv`: the isotypic decomposition.
 * `TauCeti.QuantizedEnvelopingAlgebra.isotypicFiltration`,
-  `TauCeti.QuantizedEnvelopingAlgebra.isotypicFiltrationLT`: the filtration `W_λ(M)` and the
+  `TauCeti.QuantizedEnvelopingAlgebra.isotypicFiltrationGT`: the filtration `W_λ(M)` and the
   sum of the `I_μ(M)` over `μ ∈ λ + Q⁺`, `μ ≠ λ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.GradedIsotypicFiltration`,
   `TauCeti.QuantizedEnvelopingAlgebra.gradedIsotypicFiltrationMap`: the graded piece `Gr_λ^W(M)`,
@@ -49,10 +49,10 @@ The factor `V(λ)` is written on the left, so that `U` acts through the left fac
 * `TauCeti.QuantizedEnvelopingAlgebra.InOint.isotypicEquiv_symm_apply_apply`: the coordinates of
   `f s` for `f : V(λ) → M`.
 * `TauCeti.QuantizedEnvelopingAlgebra.InOint.mem_isotypicFiltration_iff`,
-  `TauCeti.QuantizedEnvelopingAlgebra.InOint.mem_isotypicFiltrationLT_iff`: membership in the
+  `TauCeti.QuantizedEnvelopingAlgebra.InOint.mem_isotypicFiltrationGT_iff`: membership in the
   filtration by the coordinates in the isotypic decomposition.
 * `TauCeti.QuantizedEnvelopingAlgebra.isotypicFiltration_le_comap`,
-  `TauCeti.QuantizedEnvelopingAlgebra.isotypicFiltrationLT_le_comap`: functoriality.
+  `TauCeti.QuantizedEnvelopingAlgebra.isotypicFiltrationGT_le_comap`: functoriality.
 * `TauCeti.QuantizedEnvelopingAlgebra.gradedIsotypicFiltrationMap_gradedIsotypicFiltrationEquiv`,
   `TauCeti.QuantizedEnvelopingAlgebra.gradedIsotypicFiltrationEquiv_symm_map`: the isomorphism of
   the graded piece with `I_λ(M)` is natural.
@@ -124,18 +124,21 @@ theorem InOint.isotypicEquiv_map (g : M →ₗ[U] N)
         (fun lam =>
         AlgebraTensorModule.map (LinearMap.id (R := U) (M := V lam.val))
           (LinearMap.compRight (M := V lam.val) K g)) x) = g (hM.isotypicEquiv hq x) :=
-  (hN.isotypicEquiv_apply hq _).trans <| (directSumIsotypicEval_map_apply K
-    (fun lam : {lam : X // D.IsDominant lam} => V lam.val) g x).trans <|
-      congrArg g (hM.isotypicEquiv_apply hq x).symm
+  have (lam : {lam : X // D.IsDominant lam}) : IsSimpleModule U (V lam.val) :=
+    isSimpleModule_irreducibleIntegrable hq lam.property
+  directSumIsotypicTensorEquiv_map K (fun lam : {lam : X // D.IsDominant lam} => V lam.val)
+    _ _ _ _ g x
 
 /-- The coordinates of the value `f s` of a `U`-linear map `f : V(λ) → M`: it is `s ⊗ f` in the
 summand of `λ`. -/
 @[simp]
 theorem InOint.isotypicEquiv_symm_apply_apply {lam : {lam : X // D.IsDominant lam}}
     (f : V lam.val →ₗ[U] M) (s : V lam.val) :
-    (hM.isotypicEquiv hq).symm (f s) = DFinsupp.single lam (s ⊗ₜ[K] f) := by
-  rw [LinearEquiv.symm_apply_eq, isotypicEquiv_apply, directSumIsotypicEval_single,
-    isotypicEval_tmul]
+    (hM.isotypicEquiv hq).symm (f s) = DFinsupp.single lam (s ⊗ₜ[K] f) :=
+  have (lam : {lam : X // D.IsDominant lam}) : IsSimpleModule U (V lam.val) :=
+    isSimpleModule_irreducibleIntegrable hq lam.property
+  directSumIsotypicTensorEquiv_symm_apply_apply K
+    (fun lam : {lam : X // D.IsDominant lam} => V lam.val) _ _ _ f s
 
 /-- The coordinates of `g m` for a `U`-linear map `g : M → N`: they are those of `m`, with `g`
 composed with the factors in `Hom_U(V(λ), M)`. -/
@@ -144,11 +147,11 @@ theorem InOint.isotypicEquiv_symm_map_apply (g : M →ₗ[U] N) (m : M)
     (lam : {lam : X // D.IsDominant lam}) :
     (hN.isotypicEquiv hq).symm (g m) lam =
       AlgebraTensorModule.map (LinearMap.id (R := U) (M := V lam.val))
-        (LinearMap.compRight (M := V lam.val) K g) ((hM.isotypicEquiv hq).symm m lam) := by
-  have h := hM.isotypicEquiv_map hq hN g ((hM.isotypicEquiv hq).symm m)
-  rw [LinearEquiv.apply_symm_apply, ← LinearEquiv.eq_symm_apply] at h
-  rw [← h]
-  rfl
+        (LinearMap.compRight (M := V lam.val) K g) ((hM.isotypicEquiv hq).symm m lam) :=
+  have (lam : {lam : X // D.IsDominant lam}) : IsSimpleModule U (V lam.val) :=
+    isSimpleModule_irreducibleIntegrable hq lam.property
+  DFunLike.congr_fun (directSumIsotypicTensorEquiv_symm_apply_map K
+    (fun lam : {lam : X // D.IsDominant lam} => V lam.val) _ _ _ _ g m) lam
 
 end Decomposition
 
@@ -179,7 +182,7 @@ noncomputable def isotypicFiltration (lam : X) : Submodule U M :=
 variable (D q M) in
 /-- The part of `W_λ(M)` above `λ`: the sum of the isotypic components `I_μ(M)` over dominant
 `μ ∈ λ + Q⁺` with `μ ≠ λ`. -/
-noncomputable def isotypicFiltrationLT (lam : X) : Submodule U M :=
+noncomputable def isotypicFiltrationGT (lam : X) : Submodule U M :=
   ⨆ mu : {mu : X // D.IsDominant mu},
     ⨆ _ : mu.val - lam ∈ AddSubmonoid.closure (Set.range D.root) ∧ mu.val ≠ lam,
       isotypicComponent U M (V mu.val)
@@ -205,7 +208,7 @@ theorem isotypicFiltration_def : isotypicFiltration D q M lam =
       ⨆ _ : mu.val - lam ∈ AddSubmonoid.closure (Set.range D.root),
         isotypicComponent U M (V mu.val) := (rfl)
 
-theorem isotypicFiltrationLT_def : isotypicFiltrationLT D q M lam =
+theorem isotypicFiltrationGT_def : isotypicFiltrationGT D q M lam =
     ⨆ mu : {mu : X // D.IsDominant mu},
       ⨆ _ : mu.val - lam ∈ AddSubmonoid.closure (Set.range D.root) ∧ mu.val ≠ lam,
         isotypicComponent U M (V mu.val) := (rfl)
@@ -220,14 +223,14 @@ theorem isotypicComponent_le_isotypicFiltration (hq : IsGenericQuantumParameter 
 
 /-- For generic `q`, `I_μ(M)` lies in the part of `W_λ(M)` above `λ` for all `μ ∈ λ + Q⁺` with
 `μ ≠ λ`. -/
-theorem isotypicComponent_le_isotypicFiltrationLT (hq : IsGenericQuantumParameter q)
+theorem isotypicComponent_le_isotypicFiltrationGT (hq : IsGenericQuantumParameter q)
     (h : mu - lam ∈ AddSubmonoid.closure (Set.range D.root)) (hne : mu ≠ lam) :
-    isotypicComponent U M (V mu) ≤ isotypicFiltrationLT D q M lam := by
+    isotypicComponent U M (V mu) ≤ isotypicFiltrationGT D q M lam := by
   by_cases hmu : D.IsDominant mu
   · exact le_iSup₂_of_le (⟨mu, hmu⟩ : {mu : X // D.IsDominant mu}) ⟨h, hne⟩ le_rfl
   · exact (isotypicComponent_eq_bot_of_not_isDominant hq hmu).trans_le bot_le
 
-theorem isotypicFiltrationLT_le : isotypicFiltrationLT D q M lam ≤ isotypicFiltration D q M lam :=
+theorem isotypicFiltrationGT_le : isotypicFiltrationGT D q M lam ≤ isotypicFiltration D q M lam :=
   iSup₂_le fun nu h => le_iSup₂_of_le nu h.1 le_rfl
 
 /-- The filtration is decreasing: `W_μ(M) ⊆ W_λ(M)` for `μ ∈ λ + Q⁺`. -/
@@ -237,9 +240,9 @@ theorem isotypicFiltration_le_of_sub_mem
   iSup₂_le fun nu hnu => le_iSup₂_of_le nu (by simpa using add_mem hnu h) le_rfl
 
 /-- `W_μ(M)` lies in the part of `W_λ(M)` above `λ` for `μ ∈ λ + Q⁺` with `μ ≠ λ`. -/
-theorem isotypicFiltration_le_isotypicFiltrationLT
+theorem isotypicFiltration_le_isotypicFiltrationGT
     (h : mu - lam ∈ AddSubmonoid.closure (Set.range D.root)) (hne : mu ≠ lam) :
-    isotypicFiltration D q M mu ≤ isotypicFiltrationLT D q M lam :=
+    isotypicFiltration D q M mu ≤ isotypicFiltrationGT D q M lam :=
   iSup₂_le fun nu hnu => le_iSup₂_of_le nu ⟨by simpa using add_mem hnu h, fun h0 =>
     hne (sub_eq_zero.mp (D.eq_zero_of_mem_closure_of_neg_mem h (by rwa [neg_sub, ← h0])))⟩ le_rfl
 
@@ -251,24 +254,24 @@ theorem isotypicFiltration_le_comap (hq : IsGenericQuantumParameter q) (g : M �
 
 /-- For generic `q`, a `U`-linear map `g : M → N` sends the part of `W_λ(M)` above `λ` to that of
 `W_λ(N)`. So it induces maps of the graded pieces, `gradedIsotypicFiltrationMap`. -/
-theorem isotypicFiltrationLT_le_comap (hq : IsGenericQuantumParameter q) (g : M →ₗ[U] N) :
-    isotypicFiltrationLT D q M lam ≤ (isotypicFiltrationLT D q N lam).comap g :=
+theorem isotypicFiltrationGT_le_comap (hq : IsGenericQuantumParameter q) (g : M →ₗ[U] N) :
+    isotypicFiltrationGT D q M lam ≤ (isotypicFiltrationGT D q N lam).comap g :=
   iSup₂_le fun _ hnu => (isotypicComponent_irreducibleIntegrable_le_comap hq g).trans
-    (Submodule.comap_mono (isotypicComponent_le_isotypicFiltrationLT hq hnu.1 hnu.2))
+    (Submodule.comap_mono (isotypicComponent_le_isotypicFiltrationGT hq hnu.1 hnu.2))
 
 /-- For generic `q`, `I_λ(M)` and the part of `W_λ(M)` above `λ` span `W_λ(M)`. -/
-theorem isotypicComponent_sup_isotypicFiltrationLT (hq : IsGenericQuantumParameter q) :
-    isotypicComponent U M (V lam) ⊔ isotypicFiltrationLT D q M lam =
+theorem isotypicComponent_sup_isotypicFiltrationGT (hq : IsGenericQuantumParameter q) :
+    isotypicComponent U M (V lam) ⊔ isotypicFiltrationGT D q M lam =
       isotypicFiltration D q M lam := by
   refine le_antisymm (sup_le (isotypicComponent_le_isotypicFiltration hq (by simp))
-    isotypicFiltrationLT_le) (iSup₂_le fun nu hnu => ?_)
+    isotypicFiltrationGT_le) (iSup₂_le fun nu hnu => ?_)
   by_cases h : nu.val = lam
   · rw [h]; exact le_sup_left
   · exact le_sup_of_le_right (le_iSup₂_of_le nu ⟨hnu, h⟩ le_rfl)
 
 /-- For generic `q`, `I_λ(M)` meets the part of `W_λ(M)` above `λ` in zero. -/
-theorem disjoint_isotypicComponent_isotypicFiltrationLT (hq : IsGenericQuantumParameter q) :
-    Disjoint (isotypicComponent U M (V lam)) (isotypicFiltrationLT D q M lam) := by
+theorem disjoint_isotypicComponent_isotypicFiltrationGT (hq : IsGenericQuantumParameter q) :
+    Disjoint (isotypicComponent U M (V lam)) (isotypicFiltrationGT D q M lam) := by
   by_cases hlam : D.IsDominant lam
   · exact (iSupIndep_isotypicComponent_irreducibleIntegrable hq M ⟨lam, hlam⟩).mono_right <|
       iSup₂_le fun nu h => le_iSup₂_of_le nu (fun h' => h.2 (congrArg Subtype.val h')) le_rfl
@@ -280,13 +283,13 @@ variable (D q M) in
 above `λ`. -/
 abbrev GradedIsotypicFiltration (lam : X) : Type _ :=
   isotypicFiltration D q M lam ⧸
-    (isotypicFiltrationLT D q M lam).submoduleOf (isotypicFiltration D q M lam)
+    (isotypicFiltrationGT D q M lam).submoduleOf (isotypicFiltration D q M lam)
 
 /-- For generic `q`, the map `Gr_λ^W(M) → Gr_λ^W(N)` induced by a `U`-linear map `g : M → N`. -/
 noncomputable def gradedIsotypicFiltrationMap (hq : IsGenericQuantumParameter q) (lam : X)
     (g : M →ₗ[U] N) : GradedIsotypicFiltration D q M lam →ₗ[U] GradedIsotypicFiltration D q N lam :=
   Submodule.mapQ _ _ (g.restrict (isotypicFiltration_le_comap hq g))
-    fun _ hx => isotypicFiltrationLT_le_comap hq g hx
+    fun _ hx => isotypicFiltrationGT_le_comap hq g hx
 
 @[simp]
 theorem gradedIsotypicFiltrationMap_mk (hq : IsGenericQuantumParameter q) (g : M →ₗ[U] N)
@@ -309,8 +312,8 @@ theorem gradedIsotypicFiltrationMap_comp {P : Type*} [AddCommGroup P] [Module U 
 `q`. Both are zero if `λ` is not dominant. -/
 noncomputable def gradedIsotypicFiltrationEquiv (hq : IsGenericQuantumParameter q) :
     isotypicComponent U M (V lam) ≃ₗ[U] GradedIsotypicFiltration D q M lam :=
-  (Submodule.quotientEquivOfEqSup _ _ _ (isotypicComponent_sup_isotypicFiltrationLT hq).symm
-    (disjoint_isotypicComponent_isotypicFiltrationLT hq)).symm
+  (Submodule.quotientEquivOfEqSup _ _ _ (isotypicComponent_sup_isotypicFiltrationGT hq).symm
+    (disjoint_isotypicComponent_isotypicFiltrationGT hq)).symm
 
 @[simp]
 theorem gradedIsotypicFiltrationEquiv_apply (hq : IsGenericQuantumParameter q)
@@ -363,7 +366,7 @@ theorem InOint.mem_isotypicFiltration_iff {m : M} : m ∈ isotypicFiltration D q
 /-- For generic `q` and a semisimple module `M` in `O_int`, a vector lies in the part of `W_λ(M)`
 above `λ` if and only if its coordinates at `λ` and at the dominant `μ ∉ λ + Q⁺` in the isotypic
 decomposition are zero. -/
-theorem InOint.mem_isotypicFiltrationLT_iff {m : M} : m ∈ isotypicFiltrationLT D q M lam ↔
+theorem InOint.mem_isotypicFiltrationGT_iff {m : M} : m ∈ isotypicFiltrationGT D q M lam ↔
     ∀ mu : {mu : X // D.IsDominant mu},
       ¬ (mu.val - lam ∈ AddSubmonoid.closure (Set.range D.root) ∧ mu.val ≠ lam) →
         (hM.isotypicEquiv hq).symm m mu = 0 :=
