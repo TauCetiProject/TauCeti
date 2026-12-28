@@ -297,17 +297,17 @@ section Roots
 
 open Perfection
 
-variable {M N : Type*} [CommMonoid M] [CommMonoid N] {p : ℕ} {x : M}
+variable {M N : Type*} {p : ℕ} {x : M}
 
 /-- An element admits compatible `p`-power roots when it starts a sequence
 `x₀, x₁, …` with `xₙ₊₁ ^ p = xₙ`. -/
-def HasCompatibleRoots (p : ℕ) (x : M) : Prop :=
-  ∃ t : Perfection M p, coeffMonoidHom M p 0 t = x
+def HasCompatibleRoots [Pow M ℕ] (p : ℕ) (x : M) : Prop :=
+  ∃ t : Perfection M p, t.val 0 = x
 
-theorem hasCompatibleRoots_def :
+theorem hasCompatibleRoots_def [CommMonoid M] :
     HasCompatibleRoots p x ↔ ∃ t : Perfection M p, coeffMonoidHom M p 0 t = x := Iff.rfl
 
-theorem hasCompatibleRoots_iff :
+theorem hasCompatibleRoots_iff [Pow M ℕ] :
     HasCompatibleRoots p x ↔ ∃ t : ℕ → M, t 0 = x ∧ ∀ n, t (n + 1) ^ p = t n := by
   constructor
   · rintro ⟨t, rfl⟩
@@ -316,10 +316,11 @@ theorem hasCompatibleRoots_iff :
     exact ⟨⟨t, ht⟩, rfl⟩
 
 /-- A homomorphism carries a compatible system of roots to one in the target. -/
-theorem HasCompatibleRoots.map (hx : HasCompatibleRoots p x) (f : M →* N) :
+theorem HasCompatibleRoots.map [Monoid M] [Monoid N] (hx : HasCompatibleRoots p x) (f : M →* N) :
     HasCompatibleRoots p (f x) := by
-  obtain ⟨t, rfl⟩ := hx
-  exact ⟨mapMonoidHom p f t, coeffMonoidHom_mapMonoidHom p f t 0⟩
+  obtain ⟨t, rfl, ht⟩ := hasCompatibleRoots_iff.mp hx
+  refine hasCompatibleRoots_iff.mpr ⟨fun n ↦ f (t n), rfl, fun n ↦ ?_⟩
+  rw [← map_pow, ht]
 
 end Roots
 
