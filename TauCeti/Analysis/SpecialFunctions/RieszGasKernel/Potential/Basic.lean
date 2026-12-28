@@ -6,6 +6,7 @@ Authors: Bora Basa
 module
 
 public import TauCeti.Analysis.SpecialFunctions.RieszGasKernel.Extension
+public import TauCeti.Analysis.SpecialFunctions.RieszGasKernel.Potential.Base
 import TauCeti.Analysis.Calculus.Gradient.ParametricIntegral
 import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
@@ -13,7 +14,8 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 /-!
 # Riesz extension potentials of finite measures
 
-Let the source be a finite measure on the trace plane. At each point off that plane
+Restricting the extension potential to height zero gives `gasKernelPotential` for every
+source measure. For a finite source, at each point off the trace plane
 where the extended potential converges absolutely, both partial derivatives are integrals
 of the corresponding point-kernel derivatives, and both derivative kernels are integrable.
 These formulas hold for every real exponent, including the logarithmic case. They identify
@@ -45,6 +47,14 @@ def gasKernelExtensionPotential [SeminormedAddGroup E] [MeasurableSpace E]
 theorem gasKernelExtensionPotential_apply [SeminormedAddGroup E] [MeasurableSpace E]
     (s : ℝ) (μ : Measure E) (p : E × ℝ) :
     gasKernelExtensionPotential s μ p = ∫ a, gasKernelExtension s (p.1 - a, p.2) ∂μ := (rfl)
+
+/-- At height zero the extension potential equals the potential of the same measure,
+with the same real value at a point source and the same convention at divergence. -/
+@[simp] theorem gasKernelExtensionPotential_zero_snd [SeminormedAddGroup E] [MeasurableSpace E]
+    (s : ℝ) (μ : Measure E) (x : E) :
+    gasKernelExtensionPotential s μ (x, 0) = gasKernelPotential s μ x := by
+  simp only [gasKernelExtensionPotential_apply, gasKernelExtension_zero_snd,
+    gasKernelPotential_apply]
 
 /-- The zero measure has zero potential. -/
 @[simp]

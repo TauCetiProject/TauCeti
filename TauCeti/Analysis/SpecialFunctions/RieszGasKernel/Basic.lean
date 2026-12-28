@@ -108,8 +108,15 @@ theorem gasKernel_of_ne_zero {s : ℝ} (hs : s ≠ 0) {x : E} (hx : x ≠ 0) :
     · simp [hx, hn, Real.zero_rpow (neg_ne_zero.mpr hs)]
   · simp [gasKernel_of_ne_zero hs hx]
 
-/-- Outside the unit ball the power kernel admits the endpoint exponent `-s`.
-The logarithmic kernel requires a strictly positive exponent. -/
+/-- The real representative vanishes at the pole for every exponent. -/
+@[simp] theorem gasKernel_apply_zero_toReal (s : ℝ) :
+    (gasKernel s (0 : E)).toReal = 0 := by
+  rcases lt_or_ge s 0 with hs | hs
+  · simp [gasKernel_of_neg hs, Real.zero_rpow (neg_ne_zero.mpr hs.ne)]
+  · simp [hs]
+
+/-- For `1 ≤ ‖z‖`, the absolute value of the real kernel is bounded by `C * ‖z‖ ^ β`
+for some `C ≥ 0` independent of `z`. Any `β ≥ -s` works, with `β > 0` required when `s = 0`. -/
 theorem gasKernel_toReal_tail {s β : ℝ} (hβ : -s ≤ β) (hlog : s = 0 → 0 < β) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ z : E, 1 ≤ ‖z‖ → ‖(gasKernel s z).toReal‖ ≤ C * ‖z‖ ^ β := by
   by_cases hs0 : s = 0
