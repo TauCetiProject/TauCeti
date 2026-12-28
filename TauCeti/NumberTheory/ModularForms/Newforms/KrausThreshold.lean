@@ -62,7 +62,8 @@ proves that the sharp thresholds lie below them. For `μ(N) ≥ 6` this is `√x
 * A. Kraus, *Majorations effectives pour l'équation de Fermat généralisée*, Canad. J. Math. 49
   (1997), 1139–1161, §3.1, equations (7)–(9).
 * M. A. Bennett and S. Siksek, *A conjecture of Erdős, supersingular primes and short character
-  sums*, Ann. of Math. 191 (2020), 355–392, §2, the definitions of `F`, `G` and `H`.
+  sums*, Ann. of Math. 191 (2020), 355–392, §2, p. 360, the definitions of `F`, `G` and `H`; also
+  arXiv:1709.01022v1, §2.
 -/
 
 public section
