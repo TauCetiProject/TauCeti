@@ -117,8 +117,9 @@ theorem HasWeightsIn.of_injective (hN : HasWeightsIn S N) (g : M ⟶ N)
 /-- The weights of a quotient are weights of the module. -/
 theorem HasWeightsIn.of_surjective (hM : HasWeightsIn S M) (g : M ⟶ N)
     (hg : Function.Surjective g.hom.hom.hom) : HasWeightsIn S N :=
-  fun μ hμ => hM μ fun h => hμ
-    (g.hom.hom.hom.toralWeightSpace_eq_bot_of_surjective M.property.iSup_toralWeightSpace hg h)
+  fun μ hμ => hM μ fun h => hμ <| by
+    rw [← LinearMap.map_toralWeightSpace_of_surjective M.property.iSup_toralWeightSpace _ hg, h,
+      Submodule.map_bot]
 
 /-- The modules with weights in `S` are closed under subobjects. -/
 instance : (HasWeightsIn S : ObjectProperty (TypeOneModuleCat D k)).IsClosedUnderSubobjects where

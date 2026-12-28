@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.LinearAlgebra.Submodule.EqOn
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.SpecializedGrading
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Torus.Character
 
@@ -27,8 +28,10 @@ This fails for the conditions on the `K_y` alone, which do not depend on `μ` if
   independent, over every `R`.
 * `LinearMap.eq_zero_of_toralWeightSpace_eq_bot`: a `U_R`-linear map from a sum of weight spaces to
   a module with no weight in common with the source is zero.
-* `LinearMap.toralWeightSpace_eq_bot_of_injective` and
-  `LinearMap.toralWeightSpace_eq_bot_of_surjective`: the weights of submodules and quotients.
+* `LinearMap.toralWeightSpace_eq_bot_of_injective`: the weights of a submodule are weights of the
+  module.
+* `LinearMap.map_toralWeightSpace_of_surjective`: a surjective `U_R`-linear map from a sum of weight
+  spaces maps the vectors of weight `μ` onto the vectors of weight `μ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.smul_mem_toralWeightSpace`: an element of `U_R` of degree `ν`
   maps weight `μ` to weight `μ + ν`.
 * `one_tmul_smul_of_mem_toralWeightSpace` (same namespace): toral elements act on vectors of weight
@@ -118,14 +121,12 @@ theorem _root_.LinearMap.eq_zero_of_toralWeightSpace_eq_bot {M' : Type*} [AddCom
     (h : ⨆ μ, toralWeightSpace D R M μ = ⊤)
     (h' : ∀ μ, toralWeightSpace D R M μ ≠ ⊥ → toralWeightSpace D R M' μ = ⊥)
     (g : M →ₗ[IntegralFormBaseChange D R] M') : g = 0 := by
-  have hle : ⨆ μ, toralWeightSpace D R M μ ≤ (LinearMap.ker g).restrictScalars R := by
-    refine iSup_le fun μ m hm => ?_
-    by_cases hμ : toralWeightSpace D R M μ = ⊥
-    · rw [hμ, Submodule.mem_bot] at hm
-      exact hm ▸ zero_mem _
-    · have hg := g.map_mem_toralWeightSpace hm
-      rwa [h' μ hμ, Submodule.mem_bot] at hg
-  exact LinearMap.ext fun m => hle (h ▸ Submodule.mem_top)
+  refine Submodule.hom_ext_of_iSup_eq_top h fun μ m hm => ?_
+  by_cases hμ : toralWeightSpace D R M μ = ⊥
+  · rw [hμ, Submodule.mem_bot] at hm
+    rw [hm, map_zero, map_zero]
+  · have hg := g.map_mem_toralWeightSpace hm
+    rwa [h' μ hμ, Submodule.mem_bot] at hg
 
 /-- Some toral element fixes the vectors of weight `μ`, annihilates those of weight `ν ≠ μ`, and
 preserves every weight space. -/
@@ -193,26 +194,20 @@ theorem iSupIndep_toralWeightSpace : iSupIndep (toralWeightSpace D R M) := by
     simpa [Finsupp.mem_support_iff.1 hν] using hg ν
   exact h0 ν (Finset.mem_erase.2 ⟨hne, hν⟩) _ (by simpa [hne] using hg ν)
 
-/-- If `M` is the sum of its weight spaces and has no nonzero vectors of weight `μ`, then no
-quotient of `M` has any. -/
-theorem _root_.LinearMap.toralWeightSpace_eq_bot_of_surjective {M' : Type*} [AddCommGroup M']
+/-- If `M` is the sum of its weight spaces, then a surjective `U_R`-linear map `g : M → M'` maps the
+vectors of weight `μ` onto the vectors of weight `μ`: `g(M_μ) = M'_μ`. -/
+theorem _root_.LinearMap.map_toralWeightSpace_of_surjective {M' : Type*} [AddCommGroup M']
     [Module R M'] [Module (IntegralFormBaseChange D R) M']
     [IsScalarTower R (IntegralFormBaseChange D R) M'] (h : ⨆ μ, toralWeightSpace D R M μ = ⊤)
-    (g : M →ₗ[IntegralFormBaseChange D R] M') (hg : Function.Surjective g) {μ : X}
-    (hμ : toralWeightSpace D R M μ = ⊥) : toralWeightSpace D R M' μ = ⊥ := by
-  by_contra hμ'
-  refine (iSupIndep_toralWeightSpace D R M').mem_of_biSup_eq_top
-    (s := {ν | toralWeightSpace D R M ν ≠ ⊥}) (top_le_iff.mp fun m' _ => ?_) hμ' hμ
-  obtain ⟨m, rfl⟩ := hg m'
-  have hle : ⨆ ν, toralWeightSpace D R M ν ≤
-      (⨆ ν ∈ {ν | toralWeightSpace D R M ν ≠ ⊥}, toralWeightSpace D R M' ν).comap
-        (g.restrictScalars R) := iSup_le fun ν x hx => by
-    by_cases hν : toralWeightSpace D R M ν = ⊥
-    · rw [hν, Submodule.mem_bot] at hx
-      exact hx ▸ zero_mem _
-    · exact Submodule.mem_iSup_of_mem ν (Submodule.mem_iSup_of_mem hν
-        (g.map_mem_toralWeightSpace hx))
-  exact hle (h ▸ Submodule.mem_top)
+    (g : M →ₗ[IntegralFormBaseChange D R] M') (hg : Function.Surjective g) (μ : X) :
+    (toralWeightSpace D R M μ).map (g.restrictScalars R) = toralWeightSpace D R M' μ := by
+  have hle : (fun ν => (toralWeightSpace D R M ν).map (g.restrictScalars R)) ≤
+      toralWeightSpace D R M' :=
+    fun _ => Submodule.map_le_iff_le_comap.mpr fun _ hm => g.map_mem_toralWeightSpace hm
+  have htop : ⨆ ν, (toralWeightSpace D R M ν).map (g.restrictScalars R) = ⊤ := by
+    rw [← Submodule.map_iSup, h, Submodule.map_top, LinearMap.range_eq_top]
+    exact hg
+  exact congrFun (((iSupIndep_toralWeightSpace D R M').le_iff_eq_of_iSup_eq_top htop).mp hle) μ
 
 private theorem one_tmul_smul_smul (a : ℤ[T;T⁻¹]) (x : integralForm D K₀) (m : M) :
     ((1 : R) ⊗ₜ[ℤ[T;T⁻¹]] (a • x) : IntegralFormBaseChange D R) • m =
