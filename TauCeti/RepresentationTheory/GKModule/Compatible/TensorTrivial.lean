@@ -13,7 +13,7 @@ public import TauCeti.RepresentationTheory.GKModule.Tensor.Trivial
 
 Compatibility passes to the tensor product with any trivial module by
 `TauCeti.GKModule.IsCompatible.tensor` and `TauCeti.GKModule.isCompatible_trivial`.
-If the trivial factor is nonzero, `TauCeti.GKModule.isCompatible_tensorTrivial_iff`
+If the trivial factor is nonzero, `TauCeti.GKModule.isCompatible_tensor_trivial_iff`
 shows that the tensor product is compatible precisely when the original module is.
 -/
 
@@ -35,7 +35,7 @@ local notation "T" => TrivialLieModule k L U
 
 /-- A nonzero trivial tensor factor also reflects compatibility. -/
 @[simp]
-theorem isCompatible_tensorTrivial_iff [Nontrivial U] :
+theorem isCompatible_tensor_trivial_iff [Nontrivial U] :
     (M.tensor (trivial Ad U)).IsCompatible ι ↔ M.IsCompatible ι := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.tensor isCompatible_trivial⟩
   have : Nontrivial T := (TrivialLieModule.equiv k L U).toEquiv.nontrivial
