@@ -26,12 +26,12 @@ A --k--> P
 ```
 
 of topological spaces, collapsing the cylinder defines a map from the double mapping cylinder of
-`i` and `a` to `P` (`TauCeti.GraphOfSpaces.segmentToPushout`), which is natural in maps of spans
-(`TauCeti.GraphOfSpaces.comp_segmentToPushout`). It is a homotopy equivalence if `i` is an embedding
-whose image has the homotopy extension property
-(`TauCeti.GraphOfSpaces.exists_homotopyEquiv_segmentToPushout`). Indeed, the double mapping cylinder
-is obtained by attaching `B` along `i` to the mapping cylinder of `a`, and `P` by attaching `B` along
-`i` to `A`, and such attachments preserve homotopy equivalences.
+`i` and `a` to `P` (`TauCeti.GraphOfSpaces.segmentCollapse`). It is defined for every commutative
+square and natural in it (`TauCeti.GraphOfSpaces.comp_segmentCollapse`). For a pushout it is a
+homotopy equivalence if `i` is an embedding whose image has the homotopy extension property
+(`TauCeti.GraphOfSpaces.exists_homotopyEquiv_segmentCollapse`). Indeed, the double mapping cylinder
+is obtained by attaching `B` along `i` to the mapping cylinder of `a`, and `P` by attaching `B`
+along `i` to `A`, and such attachments preserve homotopy equivalences.
 
 So the cube theorem for double mapping cylinders gives **Mather's second cube theorem** for such
 pushouts: in a commutative cube whose bottom and top faces are pushouts of this kind and whose back
@@ -58,31 +58,34 @@ namespace GraphOfSpaces
 
 variable {C A B P : TopCat.{u}} {i : C ⟶ B} {a : C ⟶ A} {j : B ⟶ P} {k : A ⟶ P}
 
-/-- The map from the double mapping cylinder of a span to its pushout which collapses the
-cylinder. -/
-def segmentToPushout (h : IsPushout i a j k) : C((segment i.hom a.hom).TotalSpace, P) :=
+/-- For a commutative square `i ≫ j = a ≫ k`, the map from the double mapping cylinder of `i` and
+`a` to the opposite corner which is given by `j` and `k` and collapses the cylinder. -/
+def segmentCollapse (h : CommSq i a j k) : C((segment i.hom a.hom).TotalSpace, P) :=
   segmentLift i.hom a.hom j.hom k.hom ((i ≫ j).hom.comp .fst) (fun _ ↦ rfl)
     fun p ↦ ConcreteCategory.congr_hom h.w p
 
-@[simp] theorem segmentToPushout_vertexIncl_false (h : IsPushout i a j k) (x : B) :
-    segmentToPushout h ((segment i.hom a.hom).vertexIncl false x) = j x :=
+@[simp] theorem segmentCollapse_vertexIncl_false (h : CommSq i a j k) (x : B) :
+    segmentCollapse h ((segment i.hom a.hom).vertexIncl false x) = j x :=
   segmentLift_vertex_false ..
 
-@[simp] theorem segmentToPushout_vertexIncl_true (h : IsPushout i a j k) (x : A) :
-    segmentToPushout h ((segment i.hom a.hom).vertexIncl true x) = k x :=
+@[simp] theorem segmentCollapse_vertexIncl_true (h : CommSq i a j k) (x : A) :
+    segmentCollapse h ((segment i.hom a.hom).vertexIncl true x) = k x :=
   segmentLift_vertex_true ..
 
-@[simp] theorem segmentToPushout_cylinder_false (h : IsPushout i a j k) (x : C × I) :
-    segmentToPushout h ((segment i.hom a.hom).cylinder false x) = j (i x.1) :=
+@[simp] theorem segmentCollapse_cylinder_false (h : CommSq i a j k) (x : C × I) :
+    segmentCollapse h ((segment i.hom a.hom).cylinder false x) = j (i x.1) :=
   segmentLift_cylinder_false ..
 
 /-- **The double mapping cylinder computes the pushout along a cofibration.** If `i` is an embedding
 whose image has the homotopy extension property, then the map from the double mapping cylinder of
 `i` and `a` to the pushout is a homotopy equivalence. -/
-theorem exists_homotopyEquiv_segmentToPushout (h : IsPushout i a j k) (hi : IsEmbedding i)
+theorem exists_homotopyEquiv_segmentCollapse (h : IsPushout i a j k) (hi : IsEmbedding i)
     (hB : HasHomotopyExtensionProperty (Set.range i)) :
-    ∃ e : ContinuousMap.HomotopyEquiv (segment i.hom a.hom).TotalSpace P, e.toFun = segmentToPushout h := by
-  -- The universe lifts of `B` and `C` occur in the span of `segmentIsPushout`.
+    ∃ e : ContinuousMap.HomotopyEquiv (segment i.hom a.hom).TotalSpace P,
+      e.toFun = segmentCollapse h.toCommSq := by
+  -- The universe lifts of `B` and `C` occur in the span of `segmentIsPushout`. By definition `up X`
+  -- sends `x` to `ULift.up x`, and its inverse sends `x` to `x.down`. After evaluation at a point,
+  -- the steps below which are closed by `exact` use this and the lemma named there.
   let up (X : TopCat.{u}) : X ≅ TopCat.of (ULift.{u} X) := TopCat.isoOfHomeo Homeomorph.ulift.symm
   have h' : IsPushout (segmentSpanLeft i.hom)
       (segmentSpanRight a.hom ≫ TopCat.ofHom (MappingCylinder.proj a.hom)) ((up B).inv ≫ j) k :=
@@ -106,8 +109,8 @@ theorem exists_homotopyEquiv_segmentToPushout (h : IsPushout i a j k) (hi : IsEm
     (g := TopCat.ofHom (MappingCylinder.homotopyEquiv a.hom).invFun)
     (by rw [MappingCylinder.homotopyEquiv_toFun])
     (MappingCylinder.homotopyEquiv a.hom).left_inv (MappingCylinder.homotopyEquiv a.hom).right_inv
-    (F := TopCat.ofHom (segmentToPushout h))
-    (by ext x; exact segmentToPushout_vertexIncl_false h x.down)
+    (F := TopCat.ofHom (segmentCollapse h.toCommSq))
+    (by ext x; exact segmentCollapse_vertexIncl_false h.toCommSq x.down)
     (by
       ext x
       rw [TopCat.comp_app, TopCat.comp_app]
@@ -115,24 +118,25 @@ theorem exists_homotopyEquiv_segmentToPushout (h : IsPushout i a j k) (hi : IsEm
       induction x using MappingCylinder.ind with
       | cyl x => simp [h.w_apply]
       | base x => simp)
-  exact ⟨⟨segmentToPushout h, G.hom, h₁, h₂⟩, rfl⟩
+  exact ⟨⟨segmentCollapse h.toCommSq, G.hom, h₁, h₂⟩, rfl⟩
 
 /-- If `i` is an embedding whose image has the homotopy extension property, then the map from the
 double mapping cylinder of `i` and `a` to the pushout is a weak homotopy equivalence. -/
-theorem isWeakHomotopyEquivalence_segmentToPushout (h : IsPushout i a j k) (hi : IsEmbedding i)
+theorem isWeakHomotopyEquivalence_segmentCollapse (h : IsPushout i a j k) (hi : IsEmbedding i)
     (hB : HasHomotopyExtensionProperty (Set.range i)) :
-    (segmentToPushout h).IsWeakHomotopyEquivalence := by
-  obtain ⟨e, he⟩ := exists_homotopyEquiv_segmentToPushout h hi hB
+    (segmentCollapse h.toCommSq).IsWeakHomotopyEquivalence := by
+  obtain ⟨e, he⟩ := exists_homotopyEquiv_segmentCollapse h hi hB
   exact he ▸ e.isWeakHomotopyEquivalence
 
 variable {C' A' B' P' : TopCat.{u}} {i' : C' ⟶ B'} {a' : C' ⟶ A'} {j' : B' ⟶ P'} {k' : A' ⟶ P'}
   {γ : C ⟶ C'} {α : A ⟶ A'} {β : B ⟶ B'} {π : P ⟶ P'}
 
-/-- The maps from the double mapping cylinders to the pushouts are natural in the span. -/
-theorem comp_segmentToPushout (h : IsPushout i a j k) (h' : IsPushout i' a' j' k')
+/-- The maps from the double mapping cylinders to the opposite corners are natural in the
+commutative square. -/
+theorem comp_segmentCollapse (h : CommSq i a j k) (h' : CommSq i' a' j' k')
     (si : CommSq i γ β i') (sa : CommSq a γ α a') (sj : CommSq j β π j') (sk : CommSq k α π k') :
-    π.hom.comp (segmentToPushout h) =
-      (segmentToPushout h').comp (segmentHom si.hom_comp_eq sa.hom_comp_eq).totalMap := by
+    π.hom.comp (segmentCollapse h) =
+      (segmentCollapse h').comp (segmentHom si.hom_comp_eq sa.hom_comp_eq).totalMap := by
   refine ContinuousMap.ext fun x ↦ ?_
   induction x using segment_ind with
   | inl x => simpa using ConcreteCategory.congr_hom sj.w x
@@ -155,14 +159,14 @@ variable {C A B P C' A' B' P' : TopCat.{u}}
 
 /-- For pushouts along embeddings with the homotopy extension property, the naturality square of the
 maps from the double mapping cylinders to the pushouts is homotopy-cartesian. -/
-private theorem isHomotopyCartesian_comp_segmentToPushout
+private theorem isHomotopyCartesian_comp_segmentCollapse
     (h : IsPushout i a j k) (h' : IsPushout i' a' j' k')
     (hi : IsEmbedding i) (hi' : IsEmbedding i') (hB : HasHomotopyExtensionProperty (Set.range i))
     (hB' : HasHomotopyExtensionProperty (Set.range i'))
     (si : CommSq i γ β i') (sa : CommSq a γ α a') (sj : CommSq j β π j') (sk : CommSq k α π k') :
-    IsHomotopyCartesian (comp_segmentToPushout h h' si sa sj sk) :=
-  (isHomotopyCartesian_iff_top_of_bot _ (isWeakHomotopyEquivalence_segmentToPushout h' hi' hB')).2
-    (isWeakHomotopyEquivalence_segmentToPushout h hi hB)
+    IsHomotopyCartesian (comp_segmentCollapse h.toCommSq h'.toCommSq si sa sj sk) :=
+  (isHomotopyCartesian_iff_top_of_bot _ (isWeakHomotopyEquivalence_segmentCollapse h' hi' hB')).2
+    (isWeakHomotopyEquivalence_segmentCollapse h hi hB)
 
 /-- **Mather's second cube theorem for pushouts along cofibrations, first inclusion.** Consider a
 commutative cube of topological spaces whose top face `h` and bottom face `h'` are pushout squares,
@@ -177,7 +181,7 @@ theorem isHomotopyCartesian_of_isPushout_of_isHomotopyCartesian_left
     (hsi : si.IsHomotopyCartesian) (hsa : sa.IsHomotopyCartesian) : sj.IsHomotopyCartesian := by
   rw [CommSq.isHomotopyCartesian_iff] at hsi hsa ⊢
   exact ((isHomotopyCartesian_totalMap_segmentHom_segmentInl hsi hsa).paste_horiz
-    (isHomotopyCartesian_comp_segmentToPushout h h' hi hi' hB hB' si sa sj sk)).congr_horiz
+    (isHomotopyCartesian_comp_segmentCollapse h h' hi hi' hB hB' si sa sj sk)).congr_horiz
       (by ext; simp) (by ext; simp) _
 
 /-- **Mather's second cube theorem for pushouts along cofibrations, second inclusion.** Consider a
@@ -193,7 +197,7 @@ theorem isHomotopyCartesian_of_isPushout_of_isHomotopyCartesian_right
     (hsi : si.IsHomotopyCartesian) (hsa : sa.IsHomotopyCartesian) : sk.IsHomotopyCartesian := by
   rw [CommSq.isHomotopyCartesian_iff] at hsi hsa ⊢
   exact ((isHomotopyCartesian_totalMap_segmentHom_segmentInr hsi hsa).paste_horiz
-    (isHomotopyCartesian_comp_segmentToPushout h h' hi hi' hB hB' si sa sj sk)).congr_horiz
+    (isHomotopyCartesian_comp_segmentCollapse h h' hi hi' hB hB' si sa sj sk)).congr_horiz
       (by ext; simp) (by ext; simp) _
 
 end Cube

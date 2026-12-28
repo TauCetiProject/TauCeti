@@ -173,11 +173,8 @@ private noncomputable def lower : Set I := Subtype.val ⁻¹' Iio (2 / 3)
 /-- The points of `[0, 1]` above `1/3`. -/
 private noncomputable def upper : Set I := Subtype.val ⁻¹' Ioi (1 / 3)
 
-/-- The point `1/2` of `[0, 1]`. -/
-private noncomputable def half : I := ⟨1 / 2, by norm_num, by norm_num⟩
-
 private theorem half_mem : half ∈ lower ∩ upper := by
-  constructor <;> simp only [lower, upper, half, mem_preimage, mem_Iio, mem_Ioi] <;> norm_num
+  constructor <;> simp only [lower, upper, coe_half, mem_preimage, mem_Iio, mem_Ioi] <;> norm_num
 
 private theorem zero_mem_lower : (0 : I) ∈ lower := by simp [lower]
 
@@ -223,8 +220,8 @@ private theorem isWeakHomotopyEquivalence_segmentMid_codRestrict
     {U : Set (segment f g).TotalSpace} (hU : U = segmentHeight f g ⁻¹' (lower ∩ upper))
     (h : ∀ c, segmentMid f g c ∈ U) :
     ((segmentMid f g).codRestrict U h).IsWeakHomotopyEquivalence := by
-  have h₀ : 0 < half := Subtype.coe_lt_coe.1 (by simp [half])
-  have h₁ : half < 1 := Subtype.coe_lt_coe.1 (by simp only [half]; norm_num)
+  have h₀ : 0 < half := Subtype.coe_lt_coe.1 (by simp)
+  have h₁ : half < 1 := Subtype.coe_lt_coe.1 (by rw [coe_half]; norm_num)
   refine isWeakHomotopyEquivalence_codRestrict_of_height
     ⟨fun t ↦ projIcc 0 1 zero_le_one (max (min (3 * t / 2) (1 / 2)) ((3 * t - 1) / 2)),
       by fun_prop⟩ (projIcc_of_le_left zero_le_one (by norm_num))
