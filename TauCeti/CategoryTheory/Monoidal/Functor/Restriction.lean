@@ -121,13 +121,14 @@ theorem CategoryTheory.NatTrans.exists_isMonoidal_map_app_eq
     [NatTrans.IsMonoidal h'] (τ : L ⟶ L') [NatTrans.IsMonoidal τ] :
     ∃ c : F ⟶ F', NatTrans.IsMonoidal c ∧
       ∀ X, Q₂.map (c.app X) = h.app X ≫ τ.app (Q₁.obj X) ≫ h'.app X := by
-  obtain ⟨c, hc : whiskerRight c Q₂ = h ≫ whiskerLeft Q₁ τ ≫ h'⟩ :=
+  obtain ⟨c, hc⟩ :=
     ((FullyFaithful.ofFullyFaithful Q₂).whiskeringRight A₁).map_surjective
       (h ≫ whiskerLeft Q₁ τ ≫ h')
+  rw [whiskeringRight_obj_map] at hc
   have : NatTrans.IsMonoidal (whiskerRight c Q₂) := by
     rw [hc]
     infer_instance
-  exact ⟨c, .of_whiskerRight c Q₂, NatTrans.congr_app hc⟩
+  exact ⟨c, .of_whiskerRight c Q₂, fun X ↦ by simpa using NatTrans.congr_app hc X⟩
 
 namespace CategoryTheory.Functor
 

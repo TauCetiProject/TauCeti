@@ -146,6 +146,7 @@ variable [HasDerivedCategory.{w₁} C] [HasDerivedCategory.{w₂} D]
 invertible there. -/
 def leftDerivedKFlatIso :
     KFlat.toDerivedCategory C ⋙ LF ≅ F.mapKFlat hF ⋙ KFlat.toDerivedCategory D :=
+  -- `KFlat.toDerivedCategory` is `Q` on the underlying complexes, by definition.
   NatIso.ofComponents (fun K ↦ @asIso _ _ _ _ (α.app K.obj) (hα K.obj))
     fun f ↦ α.naturality f.hom
 
@@ -240,7 +241,8 @@ theorem leftDerivedBraided_μ_comp (K L : CochainComplex C ℤ) :
           ((F.mapHomologicalComplex (.up ℤ)).obj R) ≫
         DerivedCategory.Q.map (F.mapCochainTensorIso P R).hom := h
   have hα' {X Y : CochainComplex C ℤ} (f : X ⟶ Y) : LF.map (DerivedCategory.Q.map f) ≫ α.app Y =
-      α.app X ≫ DerivedCategory.Q.map ((F.mapHomologicalComplex (.up ℤ)).map f) := α.naturality f
+      α.app X ≫ DerivedCategory.Q.map ((F.mapHomologicalComplex (.up ℤ)).map f) := by
+    simpa using α.naturality f
   rw [← cancel_epi (LF.map (DerivedCategory.Q.map p) ⊗ₘ LF.map (DerivedCategory.Q.map r)),
     LaxMonoidal.μ_natural_assoc, ← LF.map_comp_assoc, LaxMonoidal.μ_natural, LF.map_comp_assoc,
     hα', reassoc_of% h, tensorHom_comp_tensorHom_assoc, hα', hα', ← tensorHom_comp_tensorHom_assoc,

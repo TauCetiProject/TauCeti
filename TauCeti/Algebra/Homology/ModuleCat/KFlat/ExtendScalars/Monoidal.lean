@@ -70,15 +70,16 @@ theorem derivedExtendScalars_ε :
       DerivedCategory.Q.map (ModuleCat.extendScalars f).mapCochainUnitIso.hom :=
     leftDerivedUnitIso_hom_comp_app ..
   have e : (ModuleCat.extendScalars f).mapCochainUnitIso.hom ≫
-      (singleMapHomologicalComplex (ModuleCat.extendScalars f) (.up ℤ) 0).hom.app (𝟙_ _) =
+      (singleMapHomologicalComplex (ModuleCat.extendScalars f) (.up ℤ) 0).hom.app (.of R R) =
         (single _ (.up ℤ) 0).map (LaxMonoidal.ε (ModuleCat.extendScalars f)) := by
+    -- The unit of `ModuleCat R` is `.of R R`, by definition.
+    change _ ≫ (singleMapHomologicalComplex _ (.up ℤ) 0).hom.app (𝟙_ (ModuleCat R)) = _
     simp [mapCochainUnitIso_hom]
   have h' : DerivedCategory.Q.map (ModuleCat.extendScalars f).mapCochainUnitIso.hom ≫
       DerivedCategory.Q.map ((singleMapHomologicalComplex (ModuleCat.extendScalars f)
         (.up ℤ) 0).hom.app (.of R R)) =
       (DerivedCategory.singleFunctor _ 0).map (LaxMonoidal.ε (ModuleCat.extendScalars f)) := by
-    rw [← Functor.map_comp]
-    exact congr(DerivedCategory.Q.map $e)
+    rw [← Functor.map_comp, e, DerivedCategory.Q_map_single_map]
   rw [← Iso.comp_hom_eq_id, f.derivedExtendScalarsUnitIso_hom,
     f.derivedExtendScalarsSingleHom_app, DerivedCategory.singleFunctorIsoCompQ_hom_app,
     DerivedCategory.singleFunctorIsoCompQ_inv_app]

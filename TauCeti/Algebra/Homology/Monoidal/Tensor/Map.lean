@@ -274,6 +274,7 @@ lemma mapCochainTensorIso_associativity (K L M : CochainComplex C ℤ) :
           (F.mapCochainTensorIso K (L ⊗ M)).hom := by
   ext n
   refine mapBifunctor₁₂.hom_ext fun a b c h ↦ ?_
+  -- `ComplexShape.r` for `.up ℤ` is the sum of the three degrees, by definition.
   replace h : a + b + c = n := h
   rw [mapBifunctor₁₂.ι_eq_whiskerRight _ _ _ a b c (a + b) n rfl h]
   -- Both sides are computed on the summand `F K^a ⊗ F L^b ⊗ F M^c`, where the comparisons of
@@ -287,6 +288,7 @@ lemma mapCochainTensorIso_associativity (K L M : CochainComplex C ℤ) :
     have h' := congr($(F.ι_mapCochainTensorXIso_hom K L a b (a + b) rfl) ▷ F.obj (M.X c))
     rw [comp_whiskerRight, comp_whiskerRight] at h'
     rw [reassoc_of% h']
+    -- `K ⊗ L` is by definition the complex `tensorObj K L`, in which the summand is included.
     exact congr(_ ≫ $(LaxMonoidal.μ_natural_left F _ _))
   have hr : F.obj (K.X a) ◁ ιTensorObj ((F.mapHomologicalComplex (.up ℤ)).obj L)
         ((F.mapHomologicalComplex (.up ℤ)).obj M) b c (b + c) rfl ≫
@@ -297,6 +299,7 @@ lemma mapCochainTensorIso_associativity (K L M : CochainComplex C ℤ) :
     have h' := congr(F.obj (K.X a) ◁ $(F.ι_mapCochainTensorXIso_hom L M b c (b + c) rfl))
     rw [MonoidalCategory.whiskerLeft_comp, MonoidalCategory.whiskerLeft_comp] at h'
     rw [reassoc_of% h']
+    -- `L ⊗ M` is by definition the complex `tensorObj L M`, in which the summand is included.
     exact congr(_ ≫ $(LaxMonoidal.μ_natural_right F _ _))
   simp only [comp_f, Category.assoc, mapHomologicalComplex_map_f, mapCochainTensorIso_hom_f,
     ι_whiskerRight_assoc]
@@ -448,18 +451,23 @@ instance isMonoidal_mapHomologicalComplex {F G : C ⥤ D} [F.Additive] [G.Additi
     NatTrans.IsMonoidal (NatTrans.mapHomologicalComplex τ (.up ℤ)) where
   unit := by
     rw [mapHomologicalComplex_ε, mapHomologicalComplex_ε]
-    refine from_single_hom_ext ?_
+    -- The unit complex is by definition the single complex of the unit, in degree `0`.
+    refine from_single_hom_ext (c := .up ℤ) (j := 0) (A := 𝟙_ D) ?_
+    have h : F.map (singleObjXSelf (.up ℤ) 0 (𝟙_ C)).inv ≫ τ.app ((𝟙_ (CochainComplex C ℤ)).X 0) =
+        τ.app (𝟙_ C) ≫ G.map (singleObjXSelf (.up ℤ) 0 (𝟙_ C)).inv := τ.naturality _
     simp only [comp_f, mapCochainUnitIso_hom_f_zero, NatTrans.mapHomologicalComplex_app_f,
       Category.assoc]
-    rw [← NatTrans.IsMonoidal.unit (τ := τ), Category.assoc]
-    exact congr(_ ≫ _ ≫ $(τ.naturality _))
+    rw [h, NatTrans.IsMonoidal.unit_assoc]
   tensor K L := by
     ext n
     refine mapBifunctor.hom_ext fun p q h ↦ ?_
     simp only [mapHomologicalComplex_μ, comp_f, mapCochainTensorIso_hom_f,
       NatTrans.mapHomologicalComplex_app_f, ι_mapCochainTensorXIso_hom_assoc, ι_tensorHom_f_assoc,
       ι_mapCochainTensorXIso_hom]
-    exact congr(_ ≫ $(τ.naturality _)).trans (NatTrans.IsMonoidal.tensor_assoc _ _ _)
+    -- `K ⊗ L` is by definition the complex `tensorObj K L`, in which the summands are included.
+    have hτ : F.map (ιTensorObj K L p q n h) ≫ τ.app ((K ⊗ L).X n) =
+        τ.app (K.X p ⊗ L.X q) ≫ G.map (ιTensorObj K L p q n h) := τ.naturality _
+    rw [hτ, NatTrans.IsMonoidal.tensor_assoc]
 
 /-- The identification of the functor induced on cochain complexes by the identity with the identity
 is monoidal. -/
@@ -486,7 +494,7 @@ instance isMonoidal_mapHomologicalComplexCompIso_hom {E : Type*} [Category* E] [
     NatTrans.IsMonoidal (mapHomologicalComplexCompIso e (.up ℤ)).hom :=
   .of_tensor _ fun K L ↦ by
     ext n
-    refine mapBifunctor.hom_ext fun p q h ↦ ?_
+    refine mapBifunctor.hom_ext fun p q h' ↦ ?_
     have h := NatTrans.IsMonoidal.tensor (τ := e.hom) (K.X p) (L.X q)
     simp only [LaxMonoidal.comp_μ, Category.assoc] at h
     simp only [LaxMonoidal.comp_μ, mapHomologicalComplex_μ, comp_f, mapCochainTensorIso_hom_f,
@@ -494,8 +502,12 @@ instance isMonoidal_mapHomologicalComplexCompIso_hom {E : Type*} [Category* E] [
       ι_tensorHom_f_assoc, ι_mapCochainTensorXIso_hom]
     dsimp only [Functor.comp_obj, mapHomologicalComplex_obj_X]
     rw [G.ι_mapCochainTensorXIso_hom_assoc, ← G.map_comp_assoc, F.ι_mapCochainTensorXIso_hom,
-      G.map_comp_assoc, ← reassoc_of% h]
-    exact congr(_ ≫ _ ≫ $(e.hom.naturality _))
+      G.map_comp_assoc]
+    -- `K ⊗ L` is by definition the complex `tensorObj K L`, in which the summands are included.
+    have he : G.map (F.map (ιTensorObj K L p q n h')) ≫ e.hom.app ((K ⊗ L).X n) =
+        e.hom.app (K.X p ⊗ L.X q) ≫ H.map (ιTensorObj K L p q n h') := e.hom.naturality _
+    dsimp only [mapHomologicalComplex_obj_X]
+    rw [he, reassoc_of% h]
 
 end Monoidal
 
@@ -527,8 +539,8 @@ instance mapHomologicalComplexBraided {F : C ⥤ D} [F.Additive] [F.Braided]
     [∀ n : ℤ, PreservesColimitsOfShape (Discrete {pq : ℤ × ℤ // pq.1 + pq.2 = n}) F] :
     (F.mapHomologicalComplex (.up ℤ)).Braided where
   braided K L := by
-    rw [TauCeti.braiding_eq_tensorBraiding, TauCeti.braiding_eq_tensorBraiding]
-    exact F.mapCochainTensorIso_hom_tensorBraiding K L
+    rw [TauCeti.braiding_eq_tensorBraiding, TauCeti.braiding_eq_tensorBraiding,
+      mapHomologicalComplex_μ, mapHomologicalComplex_μ, mapCochainTensorIso_hom_tensorBraiding]
 
 end Braided
 
