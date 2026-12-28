@@ -522,7 +522,7 @@ theorem realPart_closed_iff (hE : Module.finrank ℂ E = 2)
       funext x
       ext v
       simp [SmoothForm.smul_toRoughForm]
-    rw [hneg] at ht' 
+    rw [hneg] at ht'
     have h := ht'.eq_zero_of_ne hc (by decide)
     simpa only [neg_eq_zero] using h
   · intro hc

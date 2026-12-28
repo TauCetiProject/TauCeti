@@ -581,8 +581,8 @@ theorem holomorphicCanonicalPullback_eq (hE : Module.finrank ℂ E = 2)
   change s (e x) (fun i ↦ mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) e x (v i)) = _
   congr 1
   funext i
-  exact ((e.contMDiff.mdifferentiable (by simp) x)
-    .mfderiv_modelWithCornersSelf_restrictScalars_apply ℝ (v i))
+  exact ((e.contMDiff.mdifferentiable
+    (by simp) x).mfderiv_modelWithCornersSelf_restrictScalars_apply ℝ (v i))
 
 /-- The canonical form of the native holomorphic section pullback is the actual real smooth
 pullback of the same complex fibre form. -/
