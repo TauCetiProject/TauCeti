@@ -301,3 +301,15 @@ lemma proj_app_fanSectionsAddEquiv_symm (hc : IsLimit c) (U : Cᵒᵖ) (a : ∀ 
 end fanSections
 
 end CategoryTheory.Sheaf
+
+namespace CategoryTheory.Sheaf
+
+/-- Sections preserve limits of any shape for which the coefficient category has limits. -/
+instance preservesLimitsOfShape_sheafSections {C : Type*} [Category* C]
+    {J : GrothendieckTopology C} {A : Type*} [Category* A] {K : Type*} [Category* K]
+    [HasLimitsOfShape K A] (V : Cᵒᵖ) :
+    PreservesLimitsOfShape K ((sheafSections J A).obj V) :=
+  inferInstanceAs (PreservesLimitsOfShape K (sheafToPresheaf J A ⋙
+    (evaluation Cᵒᵖ A).obj V))
+
+end CategoryTheory.Sheaf
