@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Probability.Process.HittingTime
 public import TauCeti.Probability.OptimalStopping.Secretary.FinalRank
+public import TauCeti.Probability.OptimalStopping.Secretary.RankRule
 import TauCeti.Probability.OptimalStopping.Secretary.RankReward
-import TauCeti.Probability.Process.HittingTime.Basic
+import TauCeti.Probability.OptimalStopping.Secretary.SplitProb
 
 /-!
 # The postdoc problem
@@ -28,19 +28,16 @@ best so far, and `0` otherwise (`TauCeti.condExp_indicator_rankAfter_eq` with `m
 conditional probabilities depend only on the relative rank of candidate `i`, so the problem reduces
 to a recursion for the continuation values
 (`TauCeti.IsRelativeRanks.isGreatest_integral_stoppedValue`). With
-`V r = r (n - r) / (n (n - 1))`, the continuation value at time `i < n - 1` is
-`V (max (i + 1) ⌊n/2⌋)`. For `⌊n/2⌋ ≤ i` a candidate who is best so far is worth exactly the
-continuation value, so passing over it loses nothing.
+`V r = r (n - r) / (n (n - 1))` (`TauCeti.secretarySplitProb`), the continuation value at time
+`i < n - 1` is `V (max (i + 1) ⌊n/2⌋)`. For `⌊n/2⌋ ≤ i` a candidate who is best so far is worth
+exactly the continuation value, so passing over it loses nothing.
 
 ## Main definitions
 
 * `TauCeti.postdocReward n R`: the indicator that candidate `i < n` is the second best of all, which
   is the case `S = {1}` of `TauCeti.finalRankReward n S R`.
 * `TauCeti.postdocRule n R`: the first candidate `i ≥ ⌊n/2⌋` with `R i = 1`, and the last candidate
-  if there is none.
-* `TauCeti.le_postdocRule`, `TauCeti.postdocRule_le`, `TauCeti.postdocRule_eq_iff`: the rule stops
-  at a time in `[⌊n/2⌋, n - 1]`, and it stops at a given `k` in this range exactly when no candidate
-  in `[⌊n/2⌋, k)` is second best so far and candidate `k` is, unless `k = n - 1`.
+  if there is none. This is the case `k = ⌊n/2⌋`, `S j = {1}` of `TauCeti.rankRule n k S R`.
 
 ## Main results
 
@@ -76,48 +73,10 @@ is an abbreviation, so the lemmas on `TauCeti.finalRankReward` apply to it. -/
 noncomputable abbrev postdocReward (n : ℕ) (R : ℕ → Ω → ℕ) : ℕ → Ω → ℝ := finalRankReward n {1} R
 
 /-- The optimal rule of the postdoc problem: the first candidate `i ≥ ⌊n/2⌋` who is second best so
-far (`R i = 1`), and the last candidate `n - 1` if there is none. -/
-noncomputable def postdocRule (n : ℕ) (R : ℕ → Ω → ℕ) : Ω → WithTop ℕ :=
-  fun ω ↦ (Function.hittingBtwn (R · ω) {1} (n / 2) (n - 1) : ℕ)
-
-/-- The rule of the postdoc problem unfolded as a hitting time. -/
-theorem postdocRule_apply (n : ℕ) (R : ℕ → Ω → ℕ) (ω : Ω) :
-    postdocRule n R ω = (Function.hittingBtwn (R · ω) {1} (n / 2) (n - 1) : ℕ) :=
-  (rfl)
-
-/-- The rule of the postdoc problem stops at the last candidate at the latest. -/
-theorem postdocRule_le (n : ℕ) (R : ℕ → Ω → ℕ) (ω : Ω) : postdocRule n R ω ≤ (n - 1 : ℕ) := by
-  rw [postdocRule_apply, Nat.cast_le]
-  exact Function.hittingBtwn_le _ _ _ _
-
-/-- The rule of the postdoc problem passes over the first `⌊n/2⌋` candidates. -/
-theorem le_postdocRule (n : ℕ) (R : ℕ → Ω → ℕ) (ω : Ω) :
-    ((n / 2 : ℕ) : WithTop ℕ) ≤ postdocRule n R ω := by
-  rw [postdocRule_apply, Nat.cast_le]
-  exact Function.start_le_hittingBtwn (by omega)
-
-/-- The rule of the postdoc problem stops at `k` exactly when `⌊n/2⌋ ≤ k ≤ n - 1`, candidate `k` is
-second best so far unless `k` is the last candidate `n - 1`, and no candidate `j` with
-`⌊n/2⌋ ≤ j < k` is second best so far. -/
-theorem postdocRule_eq_iff {k : ℕ} {ω : Ω} :
-    postdocRule n R ω = (k : WithTop ℕ) ↔ k ∈ Set.Icc (n / 2) (n - 1) ∧
-      (k < n - 1 → R k ω = 1) ∧ ∀ j ∈ Set.Ico (n / 2) k, R j ω ≠ 1 := by
-  simp only [postdocRule_apply, Nat.cast_inj,
-    Function.hittingBtwn_eq_iff (show n / 2 ≤ n - 1 by omega), Set.mem_singleton_iff, ne_eq]
-
-/-- A candidate `i ≥ ⌊n/2⌋` whom the rule of the postdoc problem passes over is not second best so
-far. -/
-theorem rank_ne_one_of_lt_postdocRule {ω : Ω} (hi : n / 2 ≤ i)
-    (h : (i : WithTop ℕ) < postdocRule n R ω) : R i ω ≠ 1 := by
-  rw [postdocRule_apply, Nat.cast_lt] at h
-  exact Function.notMem_of_lt_hittingBtwn hi h
-
-/-- For measurable relative ranks, the rule of the postdoc problem is a stopping time of the rank
-filtration. -/
-theorem isStoppingTime_postdocRule (hR : ∀ i, Measurable (R i)) :
-    IsStoppingTime (rankFiltration R hR) (postdocRule n R) :=
-  Adapted.isStoppingTime_hittingBtwn (fun _ ↦ measurable_rankFiltration hR le_rfl)
-    (measurableSet_singleton 1)
+far (`R i = 1`), and the last candidate `n - 1` if there is none. It is an abbreviation, so the
+lemmas on `TauCeti.rankRule` apply to it. -/
+noncomputable abbrev postdocRule (n : ℕ) (R : ℕ → Ω → ℕ) : Ω → WithTop ℕ :=
+  rankRule n (n / 2) (fun _ ↦ {1}) R
 
 /-! ### The adapted reward and the continuation values -/
 
@@ -127,66 +86,48 @@ private noncomputable def postdocProb (n i r : ℕ) : ℝ :=
   (if r = 0 then (i + 1 : ℝ) * (n - 1 - i) else if r = 1 then (i + 1 : ℝ) * i else 0) /
     (n * (n - 1))
 
-/-- The number `V r = r (n - r) / (n (n - 1))`. For `1 ≤ r ≤ n` it is the success probability of
-passing over `r` candidates and then taking the first one who is second best so far. -/
-private noncomputable def postdocValue (n r : ℕ) : ℝ := r * (n - r) / (n * (n - 1))
-
 /-- If candidate `i` is best so far, stopping there is worth `V (i + 1)`. -/
-private theorem postdocProb_zero (n i : ℕ) : postdocProb n i 0 = postdocValue n (i + 1) := by
-  simp only [postdocProb, postdocValue, ite_true]
+private theorem postdocProb_zero (n i : ℕ) : postdocProb n i 0 = secretarySplitProb n (i + 1) := by
+  simp only [postdocProb, secretarySplitProb_def, ite_true]
   push_cast
   ring
 
 private theorem postdocProb_of_two_le {r : ℕ} (hr : 2 ≤ r) : postdocProb n i r = 0 := by
   simp [postdocProb, show r ≠ 0 by omega, show r ≠ 1 by omega]
 
-private theorem postdocValue_nonneg {r : ℕ} (hn : 2 ≤ n) (hr : r ≤ n) : 0 ≤ postdocValue n r := by
-  have h1 : (r : ℝ) ≤ n := mod_cast hr
-  have h2 : (2 : ℝ) ≤ n := mod_cast hn
-  exact div_nonneg (mul_nonneg r.cast_nonneg (by linarith)) (mul_nonneg n.cast_nonneg (by linarith))
-
 private theorem postdocProb_nonneg (hn : 2 ≤ n) (hi : i < n) (r : ℕ) : 0 ≤ postdocProb n i r := by
   match r with
-  | 0 => exact (postdocValue_nonneg hn hi).trans_eq (postdocProb_zero n i).symm
+  | 0 => exact (secretarySplitProb_nonneg hi).trans_eq (postdocProb_zero n i).symm
   | 1 =>
     have h2 : (2 : ℝ) ≤ n := mod_cast hn
     simp only [postdocProb, one_ne_zero, ite_false, ite_true]
     exact div_nonneg (by positivity) (mul_nonneg n.cast_nonneg (by linarith))
   | r + 2 => rw [postdocProb_of_two_le (by omega)]
 
-/-- Among the numbers `V r` with `r ≤ ⌊n/2⌋`, the greatest is `V ⌊n/2⌋`. -/
-private theorem postdocValue_le_half {r : ℕ} (hn : 2 ≤ n) (hr : r ≤ n / 2) :
-    postdocValue n r ≤ postdocValue n (n / 2) := by
-  have h1 : (r : ℝ) ≤ (n / 2 : ℕ) := mod_cast hr
-  have h2 : (r : ℝ) + (n / 2 : ℕ) ≤ n := by exact_mod_cast (by omega : r + n / 2 ≤ n)
-  have h3 : (2 : ℝ) ≤ n := mod_cast hn
-  refine div_le_div_of_nonneg_right ?_ (mul_nonneg n.cast_nonneg (by linarith))
-  nlinarith [mul_nonneg (sub_nonneg.2 h1) (sub_nonneg.2 h2)]
-
 /-- Before time `⌊n/2⌋`, stopping is worth at most `V ⌊n/2⌋`. -/
 private theorem postdocProb_le_half (hn : 2 ≤ n) (hi : i < n / 2) (r : ℕ) :
-    postdocProb n i r ≤ postdocValue n (n / 2) := by
+    postdocProb n i r ≤ secretarySplitProb n (n / 2) := by
   match r with
-  | 0 => exact (postdocProb_zero n i).trans_le (postdocValue_le_half hn hi)
+  | 0 => exact (postdocProb_zero n i).trans_le (secretarySplitProb_le_half (by omega))
   | 1 =>
-    refine le_trans ?_ (postdocValue_le_half hn hi)
+    refine le_trans ?_ (secretarySplitProb_le_half (show i + 1 ≤ n by omega))
     have h1 : (i : ℝ) + 1 + i ≤ n := by exact_mod_cast (by omega : i + 1 + i ≤ n)
     have h3 : (2 : ℝ) ≤ n := mod_cast hn
-    simp only [postdocProb, postdocValue, one_ne_zero, ite_false, ite_true]
+    simp only [postdocProb, secretarySplitProb_def, one_ne_zero, ite_false, ite_true]
     refine div_le_div_of_nonneg_right ?_ (mul_nonneg n.cast_nonneg (by linarith))
     push_cast
     exact mul_le_mul_of_nonneg_left (by linarith) (by positivity)
   | r + 2 =>
     rw [postdocProb_of_two_le (by omega)]
-    exact postdocValue_nonneg hn (by omega)
+    exact secretarySplitProb_nonneg (by omega)
 
 /-- From time `⌊n/2⌋` on, a candidate who is second best so far is worth at least the continuation
 value. -/
-private theorem postdocValue_le_postdocProb_one (hn : 2 ≤ n) (hi : n / 2 ≤ i) :
-    postdocValue n (i + 1) ≤ postdocProb n i 1 := by
+private theorem splitProb_le_postdocProb_one (hn : 2 ≤ n) (hi : n / 2 ≤ i) :
+    secretarySplitProb n (i + 1) ≤ postdocProb n i 1 := by
   have h1 : (n : ℝ) ≤ i + 1 + i := by exact_mod_cast (by omega : n ≤ i + 1 + i)
   have h3 : (2 : ℝ) ≤ n := mod_cast hn
-  simp only [postdocProb, postdocValue, one_ne_zero, ite_false, ite_true]
+  simp only [postdocProb, secretarySplitProb_def, one_ne_zero, ite_false, ite_true]
   refine div_le_div_of_nonneg_right ?_ (mul_nonneg n.cast_nonneg (by linarith))
   push_cast
   exact mul_le_mul_of_nonneg_left (by linarith) (by positivity)
@@ -195,9 +136,9 @@ private theorem postdocValue_le_postdocProb_one (hn : 2 ≤ n) (hi : n / 2 ≤ i
 of candidate `i + 1` of the larger of the reward and the continuation value there. -/
 private theorem sum_max_postdocProb (hn : 2 ≤ n) (hi : i + 1 < n) :
     ((i : ℝ) + 2)⁻¹ * ∑ r ∈ Finset.range (i + 2),
-      max (postdocProb n (i + 1) r) (postdocValue n (max (i + 1 + 1) (n / 2))) =
-        postdocValue n (max (i + 1) (n / 2)) := by
-  have h0 := postdocValue_nonneg hn (show max (i + 1 + 1) (n / 2) ≤ n by omega)
+      max (postdocProb n (i + 1) r) (secretarySplitProb n (max (i + 1 + 1) (n / 2))) =
+        secretarySplitProb n (max (i + 1) (n / 2)) := by
+  have h0 := secretarySplitProb_nonneg (show max (i + 1 + 1) (n / 2) ≤ n by omega)
   have hi0 : (i : ℝ) + 2 ≠ 0 := by positivity
   rcases lt_or_ge (i + 1) (n / 2) with h | h
   · rw [max_eq_right (show i + 1 + 1 ≤ n / 2 by omega), max_eq_right h.le,
@@ -206,10 +147,11 @@ private theorem sum_max_postdocProb (hn : 2 ≤ n) (hi : i + 1 < n) :
   · rw [max_eq_left (by omega : n / 2 ≤ i + 1 + 1)] at h0 ⊢
     rw [max_eq_left h, Finset.sum_range_succ', Finset.sum_range_succ',
       Finset.sum_congr rfl fun r _ ↦ (by
-        rw [postdocProb_of_two_le (by omega), max_eq_right h0] : _ = postdocValue n (i + 1 + 1)),
+        rw [postdocProb_of_two_le (by omega), max_eq_right h0] :
+          _ = secretarySplitProb n (i + 1 + 1)),
       Finset.sum_const, Finset.card_range, nsmul_eq_mul, zero_add,
-      max_eq_left (postdocValue_le_postdocProb_one hn h), postdocProb_zero, max_self]
-    simp only [postdocProb, postdocValue, one_ne_zero, ite_false, ite_true]
+      max_eq_left (splitProb_le_postdocProb_one hn h), postdocProb_zero, max_self]
+    simp only [postdocProb, secretarySplitProb_def, one_ne_zero, ite_false, ite_true]
     have h1 : (n : ℝ) ≠ 0 := by positivity
     have h2 : (n : ℝ) - 1 ≠ 0 := sub_ne_zero.2 (by exact_mod_cast (by omega : n ≠ 1))
     push_cast
@@ -261,22 +203,17 @@ private theorem condExp_postdocReward (hR : ∀ j, Measurable (R j)) (h : IsRela
 /-! ### The solution for relative ranks -/
 
 /-- At the last candidate there is nothing to wait for. -/
-private theorem postdocValue_le_postdocProb_last (hn : 2 ≤ n) (r : ℕ) :
-    postdocValue n (max (n - 1 + 1) (n / 2)) ≤ postdocProb n (n - 1) r := by
+private theorem splitProb_le_postdocProb_last (hn : 2 ≤ n) (r : ℕ) :
+    secretarySplitProb n (max (n - 1 + 1) (n / 2)) ≤ postdocProb n (n - 1) r := by
   refine le_of_eq_of_le ?_ (postdocProb_nonneg hn (by omega) r)
-  rw [max_eq_left (by omega), Nat.sub_add_cancel (by omega), postdocValue, sub_self, mul_zero,
-    zero_div]
+  rw [max_eq_left (by omega), Nat.sub_add_cancel (by omega), secretarySplitProb_self]
 
 /-- The value of the problem from its first step. -/
 private theorem max_postdocProb_zero (hn : 2 ≤ n) :
-    max (postdocProb n 0 0) (postdocValue n (max (0 + 1) (n / 2))) = postdocValue n (n / 2) := by
+    max (postdocProb n 0 0) (secretarySplitProb n (max (0 + 1) (n / 2))) =
+      secretarySplitProb n (n / 2) := by
   rw [postdocProb_zero, max_eq_right (show 0 + 1 ≤ n / 2 by omega),
-    max_eq_right (postdocValue_le_half hn (show 0 + 1 ≤ n / 2 by omega))]
-
-/-- The value `V ⌊n/2⌋` written with a natural number subtraction. -/
-private theorem postdocValue_half (n : ℕ) :
-    postdocValue n (n / 2) = ((n / 2 : ℕ) : ℝ) * ((n - n / 2 : ℕ) : ℝ) / (n * (n - 1)) := by
-  rw [postdocValue, Nat.cast_sub (Nat.div_le_self n 2)]
+    max_eq_right (secretarySplitProb_le_half (by omega))]
 
 /-- **The optimal rule of the postdoc problem.** For relative ranks of `n ≥ 2` candidates in
 uniformly random order, passing over the first `⌊n/2⌋` candidates and then taking the first one who
@@ -289,26 +226,26 @@ theorem integral_stoppedValue_postdocRule (hR : ∀ j, Measurable (R j))
     ∫ ω, stoppedValue (postdocReward n R) (postdocRule n R) ω ∂μ =
       ((n / 2 : ℕ) : ℝ) * ((n - n / 2 : ℕ) : ℝ) / (n * (n - 1)) := by
   have := h.isProbabilityMeasure
-  rw [← postdocValue_half, ← max_postdocProb_zero hn]
-  refine h.integral_stoppedValue_eq (w := fun k ↦ postdocValue n (max (k + 1) (n / 2))) hR
+  rw [← secretarySplitProb_eq_natCast_sub (Nat.div_le_self n 2), ← max_postdocProb_zero hn]
+  refine h.integral_stoppedValue_eq (w := fun k ↦ secretarySplitProb n (max (k + 1) (n / 2))) hR
     (by omega) (fun i _ ↦ integrable_finalRankReward hR i)
     (fun i hi ↦ condExp_postdocReward hR h hn hi) (fun i hi ↦ sum_max_postdocProb hn hi)
-    (fun r _ ↦ postdocValue_le_postdocProb_last hn r) (isStoppingTime_postdocRule hR)
-    (postdocRule_le n R) (fun k hk ↦ ae_of_all _ fun ω hτ ↦ ?_)
+    (fun r _ ↦ splitProb_le_postdocProb_last hn r) (isStoppingTime_rankRule hR)
+    (rankRule_le _ _ _ R) (fun k hk ↦ ae_of_all _ fun ω hτ ↦ ?_)
     fun k hk ↦ ae_of_all _ fun ω hτ ↦ ?_
   · -- The rule stops before the last candidate only at a candidate who is second best so far.
-    obtain ⟨⟨hk2, -⟩, hR1, -⟩ := postdocRule_eq_iff.1 hτ
-    rw [max_eq_left (by omega), hR1 hk]
-    exact postdocValue_le_postdocProb_one hn hk2
+    obtain ⟨⟨hk2, -⟩, hR1, -⟩ := (rankRule_eq_iff (by omega)).1 hτ
+    rw [max_eq_left (by omega), Set.mem_singleton_iff.1 (hR1 hk)]
+    exact splitProb_le_postdocProb_one hn hk2
   · rcases lt_or_ge k (n / 2) with hk2 | hk2
     · rw [max_eq_right (by omega)]
       exact postdocProb_le_half hn hk2 _
-    · have hR1 : R k ω ≠ 1 := rank_ne_one_of_lt_postdocRule hk2 hτ
+    · have hR1 : R k ω ≠ 1 := rank_notMem_of_lt_rankRule hk2 hτ
       rw [max_eq_left (by omega)]
       rcases Nat.eq_zero_or_pos (R k ω) with h0 | h0
       · rw [h0, postdocProb_zero]
       · rw [postdocProb_of_two_le (by omega)]
-        exact postdocValue_nonneg hn (by omega)
+        exact secretarySplitProb_nonneg (by omega)
 
 /-- **The value of the postdoc problem.** For relative ranks of `n ≥ 2` candidates in uniformly
 random order, the greatest probability of selecting the second best candidate, over stopping times
@@ -321,11 +258,12 @@ theorem isGreatest_integral_stoppedValue_postdocReward (hR : ∀ j, Measurable (
       (∀ ω, τ ω < n) ∧ ∫ ω, stoppedValue (postdocReward n R) τ ω ∂μ = x}
       (((n / 2 : ℕ) : ℝ) * ((n - n / 2 : ℕ) : ℝ) / (n * (n - 1))) := by
   have := h.isProbabilityMeasure
-  rw [← postdocValue_half, ← max_postdocProb_zero hn]
-  exact h.isGreatest_integral_stoppedValue (w := fun k ↦ postdocValue n (max (k + 1) (n / 2))) hR
+  rw [← secretarySplitProb_eq_natCast_sub (Nat.div_le_self n 2), ← max_postdocProb_zero hn]
+  exact h.isGreatest_integral_stoppedValue
+    (w := fun k ↦ secretarySplitProb n (max (k + 1) (n / 2))) hR
     (by omega) (fun i _ ↦ integrable_finalRankReward hR i)
     (fun i hi ↦ condExp_postdocReward hR h hn hi) (fun i hi ↦ sum_max_postdocProb hn hi)
-    fun r _ ↦ postdocValue_le_postdocProb_last hn r
+    fun r _ ↦ splitProb_le_postdocProb_last hn r
 
 /-! ### The solution for independent, identically distributed qualities -/
 

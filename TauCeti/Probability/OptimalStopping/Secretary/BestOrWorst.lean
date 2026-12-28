@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Probability.Process.HittingTime
 public import TauCeti.Probability.OptimalStopping.Secretary.FinalRank
+public import TauCeti.Probability.OptimalStopping.Secretary.RankRule
 import TauCeti.Probability.Independence.Basic
 import TauCeti.Probability.OptimalStopping.Secretary.RankReward
-import TauCeti.Probability.Process.HittingTime.Basic
+import TauCeti.Probability.OptimalStopping.Secretary.SplitProb
 
 /-!
 # The best-or-worst problem
@@ -27,8 +27,8 @@ probability `(i + 1) / n`, and one who is worst so far is the worst of all with 
 (`TauCeti.condExp_indicator_rankAfter_eq` with `m = 0` and `m = n - 1`). These conditional
 probabilities depend only on the relative rank of candidate `i`, so the problem reduces to a
 recursion for the continuation values (`TauCeti.IsRelativeRanks.isGreatest_integral_stoppedValue`).
-With `V r = 2 r (n - r) / (n (n - 1))`, the continuation value at time `i` is
-`V (max (i + 1) ⌊n/2⌋)`.
+With `V r = r (n - r) / (n (n - 1))` (`TauCeti.secretarySplitProb`), the continuation value at time
+`i` is `2 V (max (i + 1) ⌊n/2⌋)`.
 
 For `n = 1` the only candidate is the best and the worst, so the value is `1`, while the formula
 gives `0`.
@@ -38,10 +38,8 @@ gives `0`.
 * `TauCeti.bestOrWorstReward n R`: the indicator that candidate `i < n` is the best or the worst of
   all, which is the case `S = {0, n - 1}` of `TauCeti.finalRankReward n S R`.
 * `TauCeti.bestOrWorstRule n R`: the first candidate `i ≥ ⌊n/2⌋` with `R i = 0` or `R i = i`, and
-  the last candidate if there is none.
-* `TauCeti.le_bestOrWorstRule`, `TauCeti.bestOrWorstRule_le`, `TauCeti.bestOrWorstRule_eq_iff`: the
-  rule stops at a time in `[⌊n/2⌋, n - 1]`, and it stops at a given `k` in this range exactly when
-  no candidate in `[⌊n/2⌋, k)` is best or worst so far and candidate `k` is, unless `k = n - 1`.
+  the last candidate if there is none. This is the case `k = ⌊n/2⌋`, `S j = {0, j}` of
+  `TauCeti.rankRule n k S R`.
 
 ## Main results
 
@@ -75,9 +73,10 @@ noncomputable abbrev bestOrWorstReward (n : ℕ) (R : ℕ → Ω → ℕ) : ℕ 
   finalRankReward n {0, n - 1} R
 
 /-- The optimal rule of the best-or-worst problem: the first candidate `i ≥ ⌊n/2⌋` who is best so
-far (`R i = 0`) or worst so far (`R i = i`), and the last candidate `n - 1` if there is none. -/
-noncomputable def bestOrWorstRule (n : ℕ) (R : ℕ → Ω → ℕ) : Ω → WithTop ℕ :=
-  fun ω ↦ (Function.hittingBtwn (fun j ↦ R j ω = 0 ∨ R j ω = j) {True} (n / 2) (n - 1) : ℕ)
+far (`R i = 0`) or worst so far (`R i = i`), and the last candidate `n - 1` if there is none. It is
+an abbreviation, so the lemmas on `TauCeti.rankRule` apply to it. -/
+noncomputable abbrev bestOrWorstRule (n : ℕ) (R : ℕ → Ω → ℕ) : Ω → WithTop ℕ :=
+  rankRule n (n / 2) (fun j ↦ {0, j}) R
 
 /-- For `n ≥ 2` candidates the best and the worst are different, so for `i < n` the reward is the
 sum of the indicators that candidate `i` is the best and that it is the worst of all. -/
@@ -91,50 +90,6 @@ theorem bestOrWorstReward_of_lt (hn : 2 ≤ n) (h : i < n) :
   simp only [Set.mem_insert_iff, Set.mem_singleton_iff, Set.ofPred_or]
   exact Set.indicator_union_of_disjoint hdisj 1
 
-/-- The rule of the best-or-worst problem unfolded as a hitting time. -/
-theorem bestOrWorstRule_apply (n : ℕ) (R : ℕ → Ω → ℕ) (ω : Ω) :
-    bestOrWorstRule n R ω =
-      (Function.hittingBtwn (fun j ↦ R j ω = 0 ∨ R j ω = j) {True} (n / 2) (n - 1) : ℕ) :=
-  (rfl)
-
-/-- The rule of the best-or-worst problem stops at the last candidate at the latest. -/
-theorem bestOrWorstRule_le (n : ℕ) (R : ℕ → Ω → ℕ) (ω : Ω) :
-    bestOrWorstRule n R ω ≤ (n - 1 : ℕ) := by
-  rw [bestOrWorstRule_apply, Nat.cast_le]
-  exact Function.hittingBtwn_le _ _ _ _
-
-/-- The rule of the best-or-worst problem passes over the first `⌊n/2⌋` candidates. -/
-theorem le_bestOrWorstRule (n : ℕ) (R : ℕ → Ω → ℕ) (ω : Ω) :
-    ((n / 2 : ℕ) : WithTop ℕ) ≤ bestOrWorstRule n R ω := by
-  rw [bestOrWorstRule_apply, Nat.cast_le]
-  exact Function.start_le_hittingBtwn (by omega)
-
-/-- The rule of the best-or-worst problem stops at `k` exactly when `⌊n/2⌋ ≤ k ≤ n - 1`, candidate
-`k` is best or worst so far unless `k` is the last candidate `n - 1`, and no candidate `j` with
-`⌊n/2⌋ ≤ j < k` is best or worst so far. -/
-theorem bestOrWorstRule_eq_iff {k : ℕ} {ω : Ω} :
-    bestOrWorstRule n R ω = (k : WithTop ℕ) ↔ k ∈ Set.Icc (n / 2) (n - 1) ∧
-      (k < n - 1 → R k ω = 0 ∨ R k ω = k) ∧
-        ∀ j ∈ Set.Ico (n / 2) k, R j ω ≠ 0 ∧ R j ω ≠ j := by
-  simp only [bestOrWorstRule_apply, Nat.cast_inj,
-    Function.hittingBtwn_eq_iff (show n / 2 ≤ n - 1 by omega), Set.mem_singleton_iff, eq_iff_iff,
-    iff_true, not_or, ne_eq]
-
-/-- A candidate `i ≥ ⌊n/2⌋` whom the rule of the best-or-worst problem passes over is neither best
-nor worst so far. -/
-theorem rank_ne_of_lt_bestOrWorstRule {ω : Ω} (hi : n / 2 ≤ i)
-    (h : (i : WithTop ℕ) < bestOrWorstRule n R ω) : R i ω ≠ 0 ∧ R i ω ≠ i := by
-  rw [bestOrWorstRule_apply, Nat.cast_lt] at h
-  simpa using Function.notMem_of_lt_hittingBtwn hi h
-
-/-- For measurable relative ranks, the rule of the best-or-worst problem is a stopping time of the
-rank filtration. -/
-theorem isStoppingTime_bestOrWorstRule (hR : ∀ i, Measurable (R i)) :
-    IsStoppingTime (rankFiltration R hR) (bestOrWorstRule n R) :=
-  Adapted.isStoppingTime_hittingBtwn (u := fun j ω ↦ R j ω = 0 ∨ R j ω = j)
-    (fun j ↦ (measurable_of_countable fun r : ℕ ↦ r = 0 ∨ r = j).comp
-      (measurable_rankFiltration hR le_rfl)) (measurableSet_singleton True)
-
 /-! ### The conditional probabilities and the continuation values -/
 
 /-- For `r ≤ i < n` and `n ≥ 2`, the conditional probability that candidate `i` is the best or the
@@ -142,10 +97,6 @@ worst of all, given that its relative rank is `r`. The first candidate is both b
 far, and the two terms add up. -/
 private noncomputable def bestOrWorstProb (n i r : ℕ) : ℝ :=
   (if r = 0 then (i + 1 : ℝ) / n else 0) + if r = i then (i + 1 : ℝ) / n else 0
-
-/-- The number `V r = 2 r (n - r) / (n (n - 1))`. For `1 ≤ r ≤ n` it is the success probability of
-passing over `r` candidates and then taking the first one who is best or worst so far. -/
-private noncomputable def bestOrWorstValue (n r : ℕ) : ℝ := 2 * r * (n - r) / (n * (n - 1))
 
 private theorem bestOrWorstProb_nonneg (n i r : ℕ) : 0 ≤ bestOrWorstProb n i r := by
   unfold bestOrWorstProb
@@ -159,65 +110,52 @@ private theorem bestOrWorstProb_of_eq {r : ℕ} (hi : i ≠ 0) (h : r = 0 ∨ r 
     bestOrWorstProb n i r = (i + 1) / n := by
   rcases h with rfl | rfl <;> simp [bestOrWorstProb, hi, hi.symm]
 
-/-- The first candidate is worth `V 1`. -/
-private theorem bestOrWorstProb_zero_zero (hn : 2 ≤ n) :
-    bestOrWorstProb n 0 0 = bestOrWorstValue n 1 := by
-  have h1 : (n : ℝ) ≠ 0 := by positivity
-  have h2 : (n : ℝ) - 1 ≠ 0 := sub_ne_zero.2 (by exact_mod_cast (by omega : n ≠ 1))
-  simp only [bestOrWorstProb, bestOrWorstValue, ite_true]
-  push_cast
-  field_simp
-  ring
-
-private theorem bestOrWorstValue_nonneg {r : ℕ} (hn : 2 ≤ n) (hr : r ≤ n) :
-    0 ≤ bestOrWorstValue n r := by
-  have h1 : (r : ℝ) ≤ n := mod_cast hr
-  have h2 : (2 : ℝ) ≤ n := mod_cast hn
-  exact div_nonneg (mul_nonneg (by positivity) (by linarith))
-    (mul_nonneg n.cast_nonneg (by linarith))
-
-/-- Before time `⌊n/2⌋`, stopping is worth at most `V ⌊n/2⌋`. -/
+/-- Before time `⌊n/2⌋`, stopping is worth at most `2 V ⌊n/2⌋`. -/
 private theorem bestOrWorstProb_le_half (hn : 2 ≤ n) (hi : i < n / 2) (r : ℕ) :
-    bestOrWorstProb n i r ≤ bestOrWorstValue n (n / 2) := by
-  have h1 : (i : ℝ) + 1 ≤ (n / 2 : ℕ) := by exact_mod_cast hi
-  have h2 : 2 * ((n / 2 : ℕ) : ℝ) ≤ n := by exact_mod_cast (by omega : 2 * (n / 2) ≤ n)
-  have h3 : (2 : ℝ) ≤ n := mod_cast hn
-  have h4 : (1 : ℝ) ≤ (n / 2 : ℕ) := by exact_mod_cast (by omega : 1 ≤ n / 2)
+    bestOrWorstProb n i r ≤ 2 * secretarySplitProb n (n / 2) := by
+  -- It suffices to compare with `2 V (i + 1)`.
+  refine le_trans ?_ (mul_le_mul_of_nonneg_left
+    (secretarySplitProb_le_half (show i + 1 ≤ n by omega)) zero_le_two)
+  have h1 : (n : ℝ) ≠ 0 := by positivity
+  have h2 : (0 : ℝ) < n - 1 := sub_pos.2 (by exact_mod_cast (by omega : 1 < n))
   rcases Nat.eq_zero_or_pos i with rfl | hi0
   · rcases Nat.eq_zero_or_pos r with rfl | hr
-    · rw [bestOrWorstProb_zero_zero hn]
-      refine div_le_div_of_nonneg_right ?_ (mul_nonneg n.cast_nonneg (by linarith))
+    · -- The first candidate is worth exactly `2 V 1`.
+      refine le_of_eq ?_
+      simp only [bestOrWorstProb, secretarySplitProb_def, ite_true]
       push_cast
-      nlinarith [mul_nonneg (sub_nonneg.2 h4) (show (0 : ℝ) ≤ n - 1 - (n / 2 : ℕ) by linarith)]
+      field_simp
+      ring
     · rw [bestOrWorstProb_of_ne hr.ne' hr.ne']
-      exact bestOrWorstValue_nonneg hn (by omega)
+      exact mul_nonneg zero_le_two (secretarySplitProb_nonneg (by omega))
   · by_cases h : r = 0 ∨ r = i
-    · rw [bestOrWorstProb_of_eq hi0.ne' h, bestOrWorstValue,
-        div_le_div_iff₀ (by linarith) (mul_pos (by linarith) (by linarith))]
-      have h5 : ((i : ℝ) + 1) * (n - 1) ≤ 2 * (n / 2 : ℕ) * (n - (n / 2 : ℕ)) :=
-        (mul_le_mul_of_nonneg_right h1 (by linarith)).trans (by nlinarith)
-      nlinarith [mul_le_mul_of_nonneg_left h5 (n.cast_nonneg (α := ℝ))]
+    · have h3 : 2 * ((i : ℝ) + 1) ≤ n := by exact_mod_cast (by omega : 2 * (i + 1) ≤ n)
+      rw [bestOrWorstProb_of_eq hi0.ne' h, secretarySplitProb_def, ← mul_div_assoc,
+        div_le_div_iff₀ (by positivity) (by positivity)]
+      push_cast
+      nlinarith [mul_nonneg (mul_nonneg (by positivity : (0 : ℝ) ≤ i + 1) n.cast_nonneg)
+        (show (0 : ℝ) ≤ 2 * (n - (i + 1)) - (n - 1) by linarith)]
     · rw [bestOrWorstProb_of_ne (fun h0 ↦ h (.inl h0)) fun h0 ↦ h (.inr h0)]
-      exact bestOrWorstValue_nonneg hn (by omega)
+      exact mul_nonneg zero_le_two (secretarySplitProb_nonneg (by omega))
 
 /-- From time `⌊n/2⌋` on, a candidate who is best or worst so far is worth at least the continuation
 value. -/
-private theorem bestOrWorstValue_le_bestOrWorstProb {r : ℕ} (hn : 2 ≤ n) (hi : n / 2 ≤ i)
-    (h : r = 0 ∨ r = i) : bestOrWorstValue n (i + 1) ≤ bestOrWorstProb n i r := by
+private theorem splitProb_le_bestOrWorstProb {r : ℕ} (hn : 2 ≤ n) (hi : n / 2 ≤ i)
+    (h : r = 0 ∨ r = i) : 2 * secretarySplitProb n (i + 1) ≤ bestOrWorstProb n i r := by
   have h1 : (n : ℝ) ≤ 2 * i + 1 := by exact_mod_cast (by omega : n ≤ 2 * i + 1)
   have h3 : (2 : ℝ) ≤ n := mod_cast hn
-  rw [bestOrWorstProb_of_eq (by omega) h, bestOrWorstValue,
+  rw [bestOrWorstProb_of_eq (by omega) h, secretarySplitProb_def, ← mul_div_assoc,
     div_le_div_iff₀ (mul_pos (by linarith) (by linarith)) (by linarith)]
   push_cast
-  have h5 : 2 * ((i : ℝ) + 1) * (n - (i + 1)) ≤ (i + 1) * (n - 1) := by nlinarith
+  have h5 : 2 * (((i : ℝ) + 1) * (n - (i + 1))) ≤ (i + 1) * (n - 1) := by nlinarith
   nlinarith [mul_le_mul_of_nonneg_right h5 (n.cast_nonneg (α := ℝ))]
 
 /-- The backward recursion for the continuation values: the average over the uniform relative rank
 of candidate `i + 1` of the larger of the reward and the continuation value there. -/
 private theorem sum_max_bestOrWorstProb (hn : 2 ≤ n) (hi : i + 1 < n) :
     ((i : ℝ) + 2)⁻¹ * ∑ r ∈ Finset.range (i + 2),
-      max (bestOrWorstProb n (i + 1) r) (bestOrWorstValue n (max (i + 1 + 1) (n / 2))) =
-        bestOrWorstValue n (max (i + 1) (n / 2)) := by
+      max (bestOrWorstProb n (i + 1) r) (2 * secretarySplitProb n (max (i + 1 + 1) (n / 2))) =
+        2 * secretarySplitProb n (max (i + 1) (n / 2)) := by
   have hi0 : (i : ℝ) + 2 ≠ 0 := by positivity
   rcases lt_or_ge (i + 1) (n / 2) with h | h
   · rw [max_eq_right (show i + 1 + 1 ≤ n / 2 by omega), max_eq_right h.le,
@@ -226,38 +164,37 @@ private theorem sum_max_bestOrWorstProb (hn : 2 ≤ n) (hi : i + 1 < n) :
       inv_mul_cancel_left₀ hi0]
   · -- Only the ranks `0` and `i + 1` are worth more than the continuation value.
     have hends (r : ℕ) (hr : r = 0 ∨ r = i + 1) :
-        max (bestOrWorstProb n (i + 1) r) (bestOrWorstValue n (i + 1 + 1)) =
+        max (bestOrWorstProb n (i + 1) r) (2 * secretarySplitProb n (i + 1 + 1)) =
           ((i + 1 : ℕ) + 1) / n := by
-      rw [max_eq_left (bestOrWorstValue_le_bestOrWorstProb hn h hr),
+      rw [max_eq_left (splitProb_le_bestOrWorstProb hn h hr),
         bestOrWorstProb_of_eq (by omega) hr]
     have hmid : ∑ r ∈ Finset.range i,
-        max (bestOrWorstProb n (i + 1) (r + 1)) (bestOrWorstValue n (i + 1 + 1)) =
-          i * bestOrWorstValue n (i + 1 + 1) := by
+        max (bestOrWorstProb n (i + 1) (r + 1)) (2 * secretarySplitProb n (i + 1 + 1)) =
+          i * (2 * secretarySplitProb n (i + 1 + 1)) := by
       refine (Finset.sum_congr rfl fun r hr ↦ ?_).trans (by
         rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul])
       have hri := Finset.mem_range.1 hr
       rw [bestOrWorstProb_of_ne (by omega) (by omega)]
-      exact max_eq_right (bestOrWorstValue_nonneg hn (by omega))
+      exact max_eq_right (mul_nonneg zero_le_two (secretarySplitProb_nonneg (by omega)))
     rw [max_eq_left (by omega : n / 2 ≤ i + 1 + 1), max_eq_left h, Finset.sum_range_succ,
       Finset.sum_range_succ', hmid, hends 0 (.inl rfl), hends (i + 1) (.inr rfl)]
     have h1 : (n : ℝ) ≠ 0 := by positivity
     have h2 : (n : ℝ) - 1 ≠ 0 := sub_ne_zero.2 (by exact_mod_cast (by omega : n ≠ 1))
-    simp only [bestOrWorstValue]
+    simp only [secretarySplitProb_def]
     push_cast
     field_simp
     ring
 
 /-- At the last candidate there is nothing to wait for. -/
-private theorem bestOrWorstValue_le_bestOrWorstProb_last (hn : 2 ≤ n) (r : ℕ) :
-    bestOrWorstValue n (max (n - 1 + 1) (n / 2)) ≤ bestOrWorstProb n (n - 1) r := by
+private theorem splitProb_le_bestOrWorstProb_last (hn : 2 ≤ n) (r : ℕ) :
+    2 * secretarySplitProb n (max (n - 1 + 1) (n / 2)) ≤ bestOrWorstProb n (n - 1) r := by
   refine le_of_eq_of_le ?_ (bestOrWorstProb_nonneg n (n - 1) r)
-  rw [max_eq_left (by omega), Nat.sub_add_cancel (by omega), bestOrWorstValue, sub_self, mul_zero,
-    zero_div]
+  rw [max_eq_left (by omega), Nat.sub_add_cancel (by omega), secretarySplitProb_self, mul_zero]
 
 /-- The value of the problem from its first step. -/
 private theorem max_bestOrWorstProb_zero (hn : 2 ≤ n) :
-    max (bestOrWorstProb n 0 0) (bestOrWorstValue n (max (0 + 1) (n / 2))) =
-      bestOrWorstValue n (n / 2) := by
+    max (bestOrWorstProb n 0 0) (2 * secretarySplitProb n (max (0 + 1) (n / 2))) =
+      2 * secretarySplitProb n (n / 2) := by
   rw [max_eq_right (show 0 + 1 ≤ n / 2 by omega),
     max_eq_right (bestOrWorstProb_le_half hn (by omega) 0)]
 
@@ -302,11 +239,11 @@ private theorem condExp_bestOrWorstReward (hR : ∀ j, Measurable (R j)) (h : Is
 
 /-! ### The solution for relative ranks -/
 
-/-- The value `V ⌊n/2⌋` written with a natural number subtraction. -/
-private theorem bestOrWorstValue_half (n : ℕ) :
-    bestOrWorstValue n (n / 2) =
+/-- The value `2 V ⌊n/2⌋` written with a natural number subtraction. -/
+private theorem two_mul_splitProb_half (n : ℕ) :
+    2 * secretarySplitProb n (n / 2) =
       2 * ((n / 2 : ℕ) : ℝ) * ((n - n / 2 : ℕ) : ℝ) / (n * (n - 1)) := by
-  rw [bestOrWorstValue, Nat.cast_sub (Nat.div_le_self n 2)]
+  rw [secretarySplitProb_eq_natCast_sub (Nat.div_le_self n 2), ← mul_div_assoc, mul_assoc]
 
 /-- **The optimal rule of the best-or-worst problem.** For relative ranks of `n ≥ 2` candidates in
 uniformly random order, passing over the first `⌊n/2⌋` candidates and then taking the first one who
@@ -319,23 +256,23 @@ theorem integral_stoppedValue_bestOrWorstRule (hR : ∀ j, Measurable (R j))
     ∫ ω, stoppedValue (bestOrWorstReward n R) (bestOrWorstRule n R) ω ∂μ =
       2 * ((n / 2 : ℕ) : ℝ) * ((n - n / 2 : ℕ) : ℝ) / (n * (n - 1)) := by
   have := h.isProbabilityMeasure
-  rw [← bestOrWorstValue_half, ← max_bestOrWorstProb_zero hn]
-  refine h.integral_stoppedValue_eq (w := fun k ↦ bestOrWorstValue n (max (k + 1) (n / 2))) hR
+  rw [← two_mul_splitProb_half, ← max_bestOrWorstProb_zero hn]
+  refine h.integral_stoppedValue_eq (w := fun k ↦ 2 * secretarySplitProb n (max (k + 1) (n / 2))) hR
     (by omega) (fun i _ ↦ integrable_finalRankReward hR i)
     (fun i hi ↦ condExp_bestOrWorstReward hR h hn hi) (fun i hi ↦ sum_max_bestOrWorstProb hn hi)
-    (fun r _ ↦ bestOrWorstValue_le_bestOrWorstProb_last hn r) (isStoppingTime_bestOrWorstRule hR)
-    (bestOrWorstRule_le n R) (fun k hk ↦ ae_of_all _ fun ω hτ ↦ ?_)
+    (fun r _ ↦ splitProb_le_bestOrWorstProb_last hn r) (isStoppingTime_rankRule hR)
+    (rankRule_le _ _ _ R) (fun k hk ↦ ae_of_all _ fun ω hτ ↦ ?_)
     fun k hk ↦ ae_of_all _ fun ω hτ ↦ ?_
   · -- The rule stops before the last candidate only at one who is best or worst so far.
-    obtain ⟨⟨hk2, -⟩, hRk, -⟩ := bestOrWorstRule_eq_iff.1 hτ
+    obtain ⟨⟨hk2, -⟩, hRk, -⟩ := (rankRule_eq_iff (by omega)).1 hτ
     rw [max_eq_left (by omega)]
-    exact bestOrWorstValue_le_bestOrWorstProb hn hk2 (hRk hk)
+    exact splitProb_le_bestOrWorstProb hn hk2 (by simpa using hRk hk)
   · rcases lt_or_ge k (n / 2) with hk2 | hk2
     · rw [max_eq_right (by omega)]
       exact bestOrWorstProb_le_half hn hk2 _
-    · obtain ⟨h0, h1⟩ := rank_ne_of_lt_bestOrWorstRule hk2 hτ
+    · obtain ⟨h0, h1⟩ : R k ω ≠ 0 ∧ R k ω ≠ k := by simpa using rank_notMem_of_lt_rankRule hk2 hτ
       rw [bestOrWorstProb_of_ne h0 h1]
-      exact bestOrWorstValue_nonneg hn (by omega)
+      exact mul_nonneg zero_le_two (secretarySplitProb_nonneg (by omega))
 
 /-- **The value of the best-or-worst problem.** For relative ranks of `n ≥ 2` candidates in
 uniformly random order, the greatest probability of selecting the best or the worst candidate, over
@@ -349,12 +286,12 @@ theorem isGreatest_integral_stoppedValue_bestOrWorstReward (hR : ∀ j, Measurab
       (∀ ω, τ ω < n) ∧ ∫ ω, stoppedValue (bestOrWorstReward n R) τ ω ∂μ = x}
       (2 * ((n / 2 : ℕ) : ℝ) * ((n - n / 2 : ℕ) : ℝ) / (n * (n - 1))) := by
   have := h.isProbabilityMeasure
-  rw [← bestOrWorstValue_half, ← max_bestOrWorstProb_zero hn]
+  rw [← two_mul_splitProb_half, ← max_bestOrWorstProb_zero hn]
   exact h.isGreatest_integral_stoppedValue
-    (w := fun k ↦ bestOrWorstValue n (max (k + 1) (n / 2))) hR
+    (w := fun k ↦ 2 * secretarySplitProb n (max (k + 1) (n / 2))) hR
     (by omega) (fun i _ ↦ integrable_finalRankReward hR i)
     (fun i hi ↦ condExp_bestOrWorstReward hR h hn hi) (fun i hi ↦ sum_max_bestOrWorstProb hn hi)
-    fun r _ ↦ bestOrWorstValue_le_bestOrWorstProb_last hn r
+    fun r _ ↦ splitProb_le_bestOrWorstProb_last hn r
 
 /-! ### The solution for independent, identically distributed qualities -/
 
