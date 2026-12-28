@@ -93,10 +93,10 @@ This file supplements Mathlib's basic API for moments and moment-generating func
 * `TauCeti.tendsto_mgf_sub_one_div_nhdsGT_zero` and `TauCeti.tendsto_cgf_div_nhdsGT_zero`: the
   right derivatives of the moment and cumulant generating functions at `0` are the mean, when
   `exp (t₀ X)` is integrable for some `t₀ > 0`, with no exponential moment at negative arguments.
-* `TauCeti.integral_one_add_mul_sq_add_mul_pow_four`: for `X` in `L⁴` under a finite measure `μ`,
-  `E (1 + t X ^ 2 + t ^ 2 / 2 X ^ 4) = μ(Ω) + t E X ^ 2 + t ^ 2 / 2 E X ^ 4`.
-* `TauCeti.mgf_sq_neg_le`: if `μ(Ω) ≤ 1`, `E X ^ 2 ≥ 1` and `E X ^ 4 ≤ 3`, then
-  `E exp (-h X ^ 2) ≤ 1 - h + 3 h ^ 2 / 2` for `h ≥ 0`.
+* `MeasureTheory.MemLp.integral_one_add_mul_sq_add_mul_pow_four`: for `X` in `L⁴` under a finite
+  measure `μ`, `E (1 + t X ^ 2 + t ^ 2 / 2 X ^ 4) = μ(Ω) + t E X ^ 2 + t ^ 2 / 2 E X ^ 4`.
+* `MeasureTheory.MemLp.mgf_sq_neg_le`: for `X` in `L⁴` under a finite measure `μ` and `h ≥ 0`,
+  `E exp (-h X ^ 2) ≤ μ(Ω) - h E X ^ 2 + h ^ 2 / 2 E X ^ 4`.
 -/
 
 public section
@@ -584,15 +584,17 @@ open Real
 
 /-- For `X` in `L⁴` under a finite measure, the polynomial `1 + t X ^ 2 + t ^ 2 / 2 X ^ 4` in
 `X ^ 2` is integrable. -/
-theorem integrable_one_add_mul_sq_add_mul_pow_four [IsFiniteMeasure μ] (hX : MemLp X 4 μ)
-    (t : ℝ) : Integrable (fun ω ↦ 1 + t * X ω ^ 2 + t ^ 2 / 2 * X ω ^ 4) μ :=
+theorem _root_.MeasureTheory.MemLp.integrable_one_add_mul_sq_add_mul_pow_four [IsFiniteMeasure μ]
+    (hX : MemLp X 4 μ) (t : ℝ) :
+    Integrable (fun ω ↦ 1 + t * X ω ^ 2 + t ^ 2 / 2 * X ω ^ 4) μ :=
   ((integrable_const 1).add ((hX.mono_exponent (by norm_num)).integrable_sq.const_mul t)).add
     (hX.integrable_pow_four.const_mul _)
 
 /-- For `X` in `L⁴` under a finite measure `μ`, the integral of the polynomial
 `1 + t X ^ 2 + t ^ 2 / 2 X ^ 4` is `μ(Ω) + t E X ^ 2 + t ^ 2 / 2 E X ^ 4`. -/
-theorem integral_one_add_mul_sq_add_mul_pow_four [IsFiniteMeasure μ] (hX : MemLp X 4 μ)
-    (t : ℝ) : ∫ ω, (1 + t * X ω ^ 2 + t ^ 2 / 2 * X ω ^ 4) ∂μ =
+theorem _root_.MeasureTheory.MemLp.integral_one_add_mul_sq_add_mul_pow_four [IsFiniteMeasure μ]
+    (hX : MemLp X 4 μ) (t : ℝ) :
+    ∫ ω, (1 + t * X ω ^ 2 + t ^ 2 / 2 * X ω ^ 4) ∂μ =
       μ.real Set.univ + t * ∫ ω, X ω ^ 2 ∂μ + t ^ 2 / 2 * ∫ ω, X ω ^ 4 ∂μ := by
   have hX2 : Integrable (fun ω ↦ X ω ^ 2) μ := (hX.mono_exponent (by norm_num)).integrable_sq
   have hX4 := hX.integrable_pow_four
@@ -603,25 +605,21 @@ theorem integral_one_add_mul_sq_add_mul_pow_four [IsFiniteMeasure μ] (hX : MemL
     integral_add (integrable_const 1) (hX2.const_mul t)
   rw [e1, e2, integral_const_mul, integral_const_mul, integral_const, smul_eq_mul, mul_one]
 
-/-- The exponential moment `E exp (-h X ^ 2)`, for `h ≥ 0`, is at most `1 - h + 3 h ^ 2 / 2` when
-`X` is in `L⁴` under a measure of total mass at most `1`, with `E X ^ 2 ≥ 1` and `E X ^ 4 ≤ 3`. -/
-theorem mgf_sq_neg_le (hμ : μ Set.univ ≤ 1) (hX : MemLp X 4 μ)
-    (h2 : 1 ≤ ∫ ω, X ω ^ 2 ∂μ) (h4 : ∫ ω, X ω ^ 4 ∂μ ≤ 3) {h : ℝ} (hh : 0 ≤ h) :
-    mgf (fun ω ↦ X ω ^ 2) μ (-h) ≤ 1 - h + 3 * h ^ 2 / 2 := by
-  have : IsFiniteMeasure μ := ⟨hμ.trans_lt ENNReal.one_lt_top⟩
-  have hreal : μ.real Set.univ ≤ 1 := ENNReal.toReal_le_of_le_ofReal zero_le_one (by simpa)
+/-- For `X` in `L⁴` under a finite measure `μ` and `h ≥ 0`, the exponential moment
+`E exp (-h X ^ 2)` is at most `μ(Ω) - h E X ^ 2 + h ^ 2 / 2 E X ^ 4`. -/
+theorem _root_.MeasureTheory.MemLp.mgf_sq_neg_le [IsFiniteMeasure μ] (hX : MemLp X 4 μ) {h : ℝ}
+    (hh : 0 ≤ h) :
+    mgf (fun ω ↦ X ω ^ 2) μ (-h) ≤
+      μ.real Set.univ - h * ∫ ω, X ω ^ 2 ∂μ + h ^ 2 / 2 * ∫ ω, X ω ^ 4 ∂μ := by
   have hpt (ω : Ω) : exp (-h * X ω ^ 2) ≤ 1 + -h * X ω ^ 2 + (-h) ^ 2 / 2 * X ω ^ 4 :=
     (exp_le_one_add_add_sq_div_two_of_nonpos
       (mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.2 hh) (sq_nonneg _))).trans_eq (by ring)
   calc mgf (fun ω ↦ X ω ^ 2) μ (-h)
       ≤ ∫ ω, (1 + -h * X ω ^ 2 + (-h) ^ 2 / 2 * X ω ^ 4) ∂μ :=
         integral_mono_of_nonneg (ae_of_all _ fun _ ↦ (exp_pos _).le)
-          (integrable_one_add_mul_sq_add_mul_pow_four hX _) (ae_of_all _ hpt)
-    _ = μ.real Set.univ + -h * ∫ ω, X ω ^ 2 ∂μ + (-h) ^ 2 / 2 * ∫ ω, X ω ^ 4 ∂μ :=
-        integral_one_add_mul_sq_add_mul_pow_four hX _
-    _ ≤ 1 - h + 3 * h ^ 2 / 2 := by
-        nlinarith [mul_le_mul_of_nonneg_left h4 (by positivity : 0 ≤ h ^ 2 / 2),
-          mul_le_mul_of_nonneg_left h2 hh]
+          (hX.integrable_one_add_mul_sq_add_mul_pow_four _) (ae_of_all _ hpt)
+    _ = μ.real Set.univ - h * ∫ ω, X ω ^ 2 ∂μ + h ^ 2 / 2 * ∫ ω, X ω ^ 4 ∂μ := by
+        rw [hX.integral_one_add_mul_sq_add_mul_pow_four, neg_sq, neg_mul, ← sub_eq_add_neg]
 
 end SquareMoments
 

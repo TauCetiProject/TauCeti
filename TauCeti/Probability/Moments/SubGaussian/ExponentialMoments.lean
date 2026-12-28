@@ -177,9 +177,9 @@ theorem integral_pow_four_le_three_mul_sq [IsProbabilityMeasure μ] (h : HasSubg
       (h.integral_exp_mul_sq_le hs0.le (by linarith)).trans_eq (by rw [mul_assoc])
     have hlow : 1 + s * ∫ ω, X ω ^ 2 ∂μ + s ^ 2 / 2 * ∫ ω, X ω ^ 4 ∂μ ≤
         ∫ ω, exp (s * X ω ^ 2) ∂μ :=
-      (by rw [TauCeti.integral_one_add_mul_sq_add_mul_pow_four hX s, probReal_univ] :
+      (by rw [hX.integral_one_add_mul_sq_add_mul_pow_four s, probReal_univ] :
         _ = ∫ ω, (1 + s * X ω ^ 2 + s ^ 2 / 2 * X ω ^ 4) ∂μ).trans_le <|
-        integral_mono (TauCeti.integrable_one_add_mul_sq_add_mul_pow_four hX s)
+        integral_mono (hX.integrable_one_add_mul_sq_add_mul_pow_four s)
           (h.integrable_exp_mul_sq (by linarith)) fun ω ↦
             (Real.quadratic_le_exp_of_nonneg (by positivity)).trans_eq' (by ring)
     have := (hlow.trans hexp).trans

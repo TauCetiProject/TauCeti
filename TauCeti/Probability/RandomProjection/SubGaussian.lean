@@ -17,8 +17,8 @@ import TauCeti.Probability.Moments.SubGaussian.SquaredSum
 /-!
 # Sub-Gaussian random projections
 
-Let `R` be a random `k × d` matrix whose entries are independent with a common law `ν`, and let
-`x` be a fixed vector of `ℝ^d`. If `ν` is sub-Gaussian with variance proxy `1` and has second
+Let `R` be a random `k × d` matrix whose entries are independent, and let
+`x` be a fixed vector of `ℝ^d`. If each entry is sub-Gaussian with variance proxy `1` and has second
 moment `1`, then the squared length of the sketch `Rx / √k` satisfies
 the same bound as for a Gaussian matrix: with `g(ε) = ε² / 2 - ε³ / 3`,
 `P(|‖Rx‖² / k - ‖x‖²| > ε ‖x‖²) ≤ 2 exp (-k g(ε) / 2)` for every `ε ≥ 0`.
@@ -35,7 +35,8 @@ hypotheses. For the Rademacher and the sparse sign laws this is Achlioptas' theo
 ## Main statements
 
 * `TauCeti.Probability.subgaussian_jl_tail`: the distributional Johnson-Lindenstrauss lemma for
-  an entry law that is sub-Gaussian with variance proxy `1` and has second moment `1`.
+  independent entries that are sub-Gaussian with variance proxy `1` and have second moment `1`.
+* `TauCeti.Probability.subgaussian_jl_tail_of_hasLaw`: its case of entries with a common law.
 * `TauCeti.Probability.sign_jl_tail`: the lemma for the Rademacher and the sparse sign laws.
 
 ## References
@@ -54,14 +55,14 @@ variable {Ω m n : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [Fintype m] [Fi
   {R : Ω → Matrix m n ℝ} {ν : Measure ℝ}
 
 /-- **The distributional Johnson-Lindenstrauss lemma for sub-Gaussian entries.** If the entries
-of a random `k × d` matrix `R` are independent with a common law `ν` that is sub-Gaussian with
+of a random `k × d` matrix `R` are independent, and each entry is sub-Gaussian with
 variance proxy `1` and has second moment `1`, then for every vector
 `x` and every `ε ≥ 0`, the squared length `‖Rx‖² / k` of the sketch `Rx / √k` differs from `‖x‖²`
 by more than `ε ‖x‖²` with probability at most `2 exp (-k (ε² / 2 - ε³ / 3) / 2)`. -/
 theorem subgaussian_jl_tail (x : n → ℝ) {ε : ℝ} (hε : 0 ≤ ε)
     (hind : iIndepFun (fun (p : m × n) ω ↦ R ω p.1 p.2) μ)
-    (hlaw : ∀ p : m × n, HasLaw (fun ω ↦ R ω p.1 p.2) ν μ) (hν : HasSubgaussianMGF id 1 ν)
-    (hν2 : ∫ y, y ^ 2 ∂ν = 1) :
+    (hsub : ∀ p : m × n, HasSubgaussianMGF (fun ω ↦ R ω p.1 p.2) 1 μ)
+    (h2 : ∀ p : m × n, ∫ ω, R ω p.1 p.2 ^ 2 ∂μ = 1) :
     μ.real {ω | ε * (x ⬝ᵥ x) <
         |(Fintype.card m : ℝ)⁻¹ * ((R ω *ᵥ x) ⬝ᵥ (R ω *ᵥ x)) - x ⬝ᵥ x|} ≤
       2 * exp (-(Fintype.card m : ℝ) * (ε ^ 2 / 2 - ε ^ 3 / 3) / 2) := by
@@ -89,32 +90,42 @@ theorem subgaussian_jl_tail (x : n → ℝ) {ε : ℝ} (hε : 0 ≤ ε)
       smul_eq_mul, smul_eq_mul, ← mul_assoc, mul_self_sqrt hv.le]
     simp [dotProduct, Q, Matrix.mulVec, sq]
   have hQind : iIndepFun Q μ := by
-    have hrows := hind.matrix_row fun i j ↦ (hlaw (i, j)).aemeasurable
+    have hrows := hind.matrix_row fun i j ↦ (hsub (i, j)).aemeasurable
     exact hrows.comp (fun _ r ↦ ∑ j, r j * u j) fun _ ↦ by fun_prop
   -- Each `Q i` is `1`-sub-Gaussian with second moment `1`.
-  have hr (p : m × n) : HasSubgaussianMGF (fun ω ↦ R ω p.1 p.2) 1 μ := by
-    rw [← HasSubgaussianMGF.id_map_iff (hlaw p).aemeasurable, (hlaw p).map_eq]
-    exact hν
   have hunit : ‖(WithLp.toLp 2 u : EuclideanSpace ℝ n)‖ = 1 := by
     simp [EuclideanSpace.norm_eq, hu]
   have hsubQ (i : m) : HasSubgaussianMGF (Q i) 1 μ := by
-    simpa [Q] using hind.hasSubgaussianMGF_matrix_dotProduct i (fun j ↦ hr (i, j)) hunit
+    simpa [Q] using hind.hasSubgaussianMGF_matrix_dotProduct i (fun j ↦ hsub (i, j)) hunit
   have h2Q (i : m) : ∫ ω, Q i ω ^ 2 ∂μ = 1 := by
-    have e (j : n) : ∫ ω, R ω i j ^ 2 ∂μ = 1 :=
-      ((hlaw (i, j)).integral_comp (f := fun y ↦ y ^ 2) (by fun_prop)).trans hν2
-    have h := hind.integral_matrix_dotProduct_sq i (fun j ↦ (hr (i, j)).memLp 2)
-      (fun j ↦ (hr (i, j)).integral_eq_zero) u
-    simp only [e, mul_one] at h
+    have h := hind.integral_matrix_dotProduct_sq i (fun j ↦ (hsub (i, j)).memLp 2)
+      (fun j ↦ (hsub (i, j)).integral_eq_zero) u
+    simp only [h2 (i, _), mul_one] at h
     exact h.trans hu
   -- The deviation event is the two-sided deviation event for the sum of squared row projections
   -- `Q i`, bounded in `TauCeti.Probability.Moments.SubGaussian.SquaredSum`.
   refine le_trans (measureReal_mono fun ω hω ↦ ?_)
-    (hQind.measureReal_lt_abs_inv_card_mul_sum_sq_sub_one_le hsubQ h2Q hε)
+    (hQind.measureReal_lt_abs_inv_card_mul_sum_sq_sub_one_le hsubQ one_ne_zero h2Q hε)
   have hfac : (Fintype.card m : ℝ)⁻¹ * (v * ∑ i, Q i ω ^ 2) - v =
       v * ((Fintype.card m : ℝ)⁻¹ * ∑ i, Q i ω ^ 2 - 1) := by ring
   rw [mem_ofPred_eq, hS, hfac, abs_mul, abs_of_pos hv,
     mul_comm ε v, mul_lt_mul_iff_of_pos_left hv] at hω
-  exact hω
+  simpa using hω
+
+/-- **The distributional Johnson-Lindenstrauss lemma for a common sub-Gaussian entry law.** This is
+`subgaussian_jl_tail` for entries that all have the law `ν`, where `ν` is sub-Gaussian with
+variance proxy `1` and has second moment `1`. -/
+theorem subgaussian_jl_tail_of_hasLaw (x : n → ℝ) {ε : ℝ} (hε : 0 ≤ ε)
+    (hind : iIndepFun (fun (p : m × n) ω ↦ R ω p.1 p.2) μ)
+    (hlaw : ∀ p : m × n, HasLaw (fun ω ↦ R ω p.1 p.2) ν μ) (hν : HasSubgaussianMGF id 1 ν)
+    (hν2 : ∫ y, y ^ 2 ∂ν = 1) :
+    μ.real {ω | ε * (x ⬝ᵥ x) <
+        |(Fintype.card m : ℝ)⁻¹ * ((R ω *ᵥ x) ⬝ᵥ (R ω *ᵥ x)) - x ⬝ᵥ x|} ≤
+      2 * exp (-(Fintype.card m : ℝ) * (ε ^ 2 / 2 - ε ^ 3 / 3) / 2) := by
+  refine subgaussian_jl_tail x hε hind (fun p ↦ ?_) fun p ↦
+    ((hlaw p).integral_comp (f := fun y ↦ y ^ 2) (by fun_prop)).trans hν2
+  rw [← HasSubgaussianMGF.id_map_iff (hlaw p).aemeasurable, (hlaw p).map_eq]
+  exact hν
 
 /-- **Achlioptas' distributional Johnson-Lindenstrauss lemma.** If the entries of a random
 `k × d` matrix `R` are independent, all with the Rademacher law or all with the sparse sign law,
@@ -128,6 +139,6 @@ theorem sign_jl_tail (hν : ν = rademacherMeasure ∨ ν = sparseSignMeasure) (
         |(Fintype.card m : ℝ)⁻¹ * ((R ω *ᵥ x) ⬝ᵥ (R ω *ᵥ x)) - x ⬝ᵥ x|} ≤
       2 * exp (-(Fintype.card m : ℝ) * (ε ^ 2 / 2 - ε ^ 3 / 3) / 2) := by
   have hJL : IsJLEntryLaw ν := isJLEntryLaw_iff.2 (Or.inr hν)
-  exact subgaussian_jl_tail x hε hind hlaw hJL.hasSubgaussianMGF_id hJL.integral_sq
+  exact subgaussian_jl_tail_of_hasLaw x hε hind hlaw hJL.hasSubgaussianMGF_id hJL.integral_sq
 
 end TauCeti.Probability

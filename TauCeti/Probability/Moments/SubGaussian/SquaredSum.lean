@@ -37,8 +37,8 @@ The lower tail needs no sub-Gaussian hypothesis. It is in
   `ε ≥ 0`, `P(S ≥ (1 + ε) k c) ≤ exp (-k g(ε) / 2)`.
 * `ProbabilityTheory.iIndepFun.measureReal_lt_abs_inv_card_mul_sum_sq_sub_one_le`: the two-sided
   Johnson-Lindenstrauss bound
-  `P(|S / k - 1| > ε) ≤ 2 exp (-k g(ε) / 2)` for `1`-sub-Gaussian `X i` with
-  `E X i ^ 2 = 1`, which implies `E X i ^ 4 ≤ 3`.
+  `P(|S / (k c) - 1| > ε) ≤ 2 exp (-k g(ε) / 2)` for `c`-sub-Gaussian `X i` with `c ≠ 0` and
+  `E X i ^ 2 = c`, which implies `E X i ^ 4 ≤ 3 c ^ 2`.
 
 ## References
 
@@ -148,40 +148,22 @@ theorem measureReal_one_add_mul_card_le_sum_sq_le (hindep : iIndepFun X P)
     (fun _ ht0 ht ↦ (hindep.mgf_sum_sq_le_rpow hX ht0 ht).2) hε
 
 /-- **Two-sided Johnson-Lindenstrauss bound for sums of squares of sub-Gaussian variables.** If
-the `X i`
-are independent and `1`-sub-Gaussian with `E X i ^ 2 = 1`, then for `ε ≥ 0`,
-`P(|k⁻¹ ∑ i, X i ^ 2 - 1| > ε) ≤ 2 exp (-k (ε ^ 2 / 2 - ε ^ 3 / 3) / 2)`, where `k` is the number
-of variables. -/
+the `X i` are independent and `c`-sub-Gaussian with `E X i ^ 2 = c` and `c ≠ 0`, then for `ε ≥ 0`,
+`P(|(k c)⁻¹ ∑ i, X i ^ 2 - 1| > ε) ≤ 2 exp (-k (ε ^ 2 / 2 - ε ^ 3 / 3) / 2)`, where `k` is the
+number of variables. -/
 theorem measureReal_lt_abs_inv_card_mul_sum_sq_sub_one_le (hindep : iIndepFun X P)
-    (hX : ∀ i, HasSubgaussianMGF (X i) 1 P) (h2 : ∀ i, ∫ ω, X i ω ^ 2 ∂P = 1) {ε : ℝ}
+    (hX : ∀ i, HasSubgaussianMGF (X i) c P) (hc : c ≠ 0) (h2 : ∀ i, ∫ ω, X i ω ^ 2 ∂P = c) {ε : ℝ}
     (hε : 0 ≤ ε) :
-    P.real {ω | ε < |(Fintype.card ι : ℝ)⁻¹ * ∑ i, X i ω ^ 2 - 1|} ≤
+    P.real {ω | ε < |((Fintype.card ι : ℝ) * c)⁻¹ * ∑ i, X i ω ^ 2 - 1|} ≤
       2 * exp (-Fintype.card ι * (ε ^ 2 / 2 - ε ^ 3 / 3) / 2) := by
   have : IsProbabilityMeasure P := hindep.isProbabilityMeasure
-  rcases Nat.eq_zero_or_pos (Fintype.card ι) with hk | hk
-  · -- For `k = 0` the bound is `2`.
-    rw [hk, Nat.cast_zero, neg_zero, zero_mul, zero_div, exp_zero, mul_one]
-    exact measureReal_le_one.trans one_le_two
-  have hk0 : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 hk
-  -- The event lies in the union of the upper and the lower tail.
-  have hsub : {ω | ε < |(Fintype.card ι : ℝ)⁻¹ * ∑ i, X i ω ^ 2 - 1|} ⊆
-      {ω | (1 + ε) * Fintype.card ι ≤ ∑ i, X i ω ^ 2} ∪
-        {ω | ∑ i, X i ω ^ 2 < (1 - ε) * Fintype.card ι} := by
-    intro ω hω
-    have hkT : (Fintype.card ι : ℝ) * ((Fintype.card ι : ℝ)⁻¹ * ∑ i, X i ω ^ 2) =
-        ∑ i, X i ω ^ 2 := by field_simp
-    simp only [Set.mem_union, Set.mem_ofPred_eq] at hω ⊢
-    rcases lt_abs.1 hω with h | h
-    · exact Or.inl (by nlinarith [mul_lt_mul_of_pos_left h hk0])
-    · exact Or.inr (by nlinarith [mul_lt_mul_of_pos_left h hk0])
-  calc _ ≤ _ := measureReal_mono hsub
-    _ ≤ _ := measureReal_union_le _ _
-    _ ≤ _ := add_le_add
-        ((measureReal_mono fun ω hω ↦ by simpa using hω).trans
-          (hindep.measureReal_one_add_mul_card_le_sum_sq_le hX one_ne_zero hε))
-        (hindep.measureReal_sum_sq_lt_one_sub_mul_card_le (fun i ↦ (hX i).memLp 4)
-          (fun i ↦ (h2 i).ge)
-          (fun i ↦ ((hX i).integral_pow_four_le_three_mul_sq (h2 i).ge).trans_eq (by norm_num)) hε)
-    _ = _ := (two_mul _).symm
+  -- The event is bounded by the upper and the lower tail.
+  have h := TauCeti.Probability.measureReal_mul_lt_abs_inv_mul_sub_le (μ := P) (τ := 1)
+    (X := fun ω ↦ ∑ i, X i ω ^ 2) (by positivity : (0 : ℝ) ≤ Fintype.card ι * c) ε
+  simp only [mul_one, ← mul_assoc] at h
+  rw [two_mul]
+  exact h.trans <| add_le_add (hindep.measureReal_one_add_mul_card_le_sum_sq_le hX hc hε)
+    (hindep.measureReal_sum_sq_lt_one_sub_mul_card_le c.coe_nonneg (fun i ↦ (hX i).memLp 4)
+      (fun i ↦ (h2 i).ge) (fun i ↦ (hX i).integral_pow_four_le_three_mul_sq (h2 i).ge) hε)
 
 end ProbabilityTheory.iIndepFun

@@ -132,7 +132,7 @@ theorem gaussian_jl_tail (x : n → ℝ) {ε : ℝ} (hε : 0 ≤ ε)
     μ.real {ω | ε * (x ⬝ᵥ x) <
         |(Fintype.card m : ℝ)⁻¹ * ((R ω *ᵥ x) ⬝ᵥ (R ω *ᵥ x)) - x ⬝ᵥ x|} ≤
       2 * exp (-(Fintype.card m : ℝ) * (ε ^ 2 / 2 - ε ^ 3 / 3) / 2) :=
-  subgaussian_jl_tail x hε hind hlaw isJLEntryLaw_gaussianReal.hasSubgaussianMGF_id
+  subgaussian_jl_tail_of_hasLaw x hε hind hlaw isJLEntryLaw_gaussianReal.hasSubgaussianMGF_id
     isJLEntryLaw_gaussianReal.integral_sq
 
 end TauCeti.Probability
