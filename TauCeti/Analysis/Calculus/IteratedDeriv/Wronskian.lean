@@ -158,6 +158,35 @@ theorem iteratedDeriv_add_sum_wronskianMonicCoefficient_mul_eq_zero
   rw [hsum]
   simp [b]
 
+/-- At a point where the Wronskian is nonzero and every member is `n` times differentiable, every
+constant combination of the family satisfies the monic scalar equation determined by Cramer's
+rule. -/
+theorem iteratedDeriv_sum_smul_add_sum_wronskianMonicCoefficient_mul_eq_zero
+    {f : Fin n → 𝕜 → 𝕜} {x : 𝕜} (hf : ∀ i, ContDiffAt 𝕜 n (f i) x)
+    (hx : derivWronskian f x ≠ 0) (c : Fin n → 𝕜) :
+    iteratedDeriv n (∑ i, c i • f i) x +
+      ∑ j, wronskianMonicCoefficient f j x * iteratedDeriv (j : ℕ) (∑ i, c i • f i) x = 0 := by
+  have hcomb (k : ℕ) (hk : k ≤ n) :
+      iteratedDeriv k (∑ i, c i • f i) x = ∑ i, c i * iteratedDeriv k (f i) x := by
+    have hfk (i : Fin n) : ContDiffAt 𝕜 k (f i) x := (hf i).of_le (by exact_mod_cast hk)
+    have hsmul : ∀ i ∈ (Finset.univ : Finset (Fin n)), ContDiffAt 𝕜 k (c i • f i) x :=
+      fun i _ ↦ (hfk i).const_smul (c i)
+    rw [iteratedDeriv_sum hsmul]
+    exact Finset.sum_congr rfl fun i _ ↦ by rw [iteratedDeriv_const_smul (hfk i), smul_eq_mul]
+  have hcombj (j : Fin n) := hcomb j j.isLt.le
+  rw [hcomb n le_rfl]
+  simp only [hcombj]
+  have hzero (i : Fin n) := iteratedDeriv_add_sum_wronskianMonicCoefficient_mul_eq_zero f x hx i
+  calc (∑ i, c i * iteratedDeriv n (f i) x) +
+        ∑ j, wronskianMonicCoefficient f j x * ∑ i, c i * iteratedDeriv (j : ℕ) (f i) x
+      = ∑ i, c i * (iteratedDeriv n (f i) x +
+          ∑ j, wronskianMonicCoefficient f j x * iteratedDeriv (j : ℕ) (f i) x) := by
+        simp only [Finset.mul_sum, mul_add, Finset.sum_add_distrib]
+        rw [Finset.sum_comm]
+        congr 1
+        exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
+    _ = 0 := by simp [hzero]
+
 /-- Uniqueness of the coefficients of a monic scalar equation satisfied by a family with nonzero
 Wronskian. -/
 theorem wronskianMonicCoefficient_eq_of_iteratedDeriv_add_sum_eq_zero

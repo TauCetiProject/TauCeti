@@ -39,7 +39,8 @@ proves the two identities for the Vandermonde determinant that those two facts s
 The public API `TauCeti.fallingFactorialMatrix R ν` packages these evaluations over an arbitrary
 ring. `TauCeti.fallingFactorialMatrix_eq_eval` identifies it with descending-Pochhammer
 evaluation, while `TauCeti.det_fallingFactorialMatrix_ne_zero_of_strictMono` proves its
-determinant is nonzero for strictly increasing natural nodes over a characteristic-zero domain.
+determinant is nonzero for strictly increasing natural nodes over any characteristic-zero
+commutative ring.
 
 ## The box-sum identity
 

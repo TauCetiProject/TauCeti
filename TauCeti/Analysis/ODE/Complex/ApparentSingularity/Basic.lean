@@ -123,7 +123,7 @@ theorem analyticAt_leadingFactor (i : Fin s) :
   (Classical.choose_spec
     ((B.analyticAt_center i).analyticOrderAt_eq_natCast.mp (B.order_eq i))).1
 
-theorem leadingFactor_ne_zero (i : Fin s) : B.leadingFactor i B.center ≠ 0 :=
+theorem leadingFactor_center_ne_zero (i : Fin s) : B.leadingFactor i B.center ≠ 0 :=
   (Classical.choose_spec
     ((B.analyticAt_center i).analyticOrderAt_eq_natCast.mp (B.order_eq i))).2.1
 
@@ -178,6 +178,8 @@ private theorem pow_mul_descFactorial_mul_pow_sub (ν j k : ℕ) (t x : ℂ) (hk
         ring
   · have hνk : ν < k := Nat.lt_of_not_ge hkν
     simp [Nat.descFactorial_eq_zero_iff_lt.mpr hνk]
+
+namespace AdaptedBasis
 
 /-- The analytic factor left after extracting the leading row power from an arbitrary
 derivative order. -/
@@ -325,7 +327,7 @@ private theorem eventually_pow_mul_iteratedDeriv_eq_regularized {s : ℕ} (B : A
   by simpa only [regularizedWronskianMatrix_apply] using
     eventually_pow_mul_iteratedDeriv_eq_regularizedDerivative B i (j : ℕ)
 
-theorem AdaptedBasis.analyticAt_derivWronskian {s : ℕ} (B : AdaptedBasis s) :
+theorem analyticAt_derivWronskian {s : ℕ} (B : AdaptedBasis s) :
     AnalyticAt ℂ (derivWronskian B.basis) B.center :=
   TauCeti.analyticAt_derivWronskian B.analyticAt_center
 
@@ -348,7 +350,7 @@ theorem eventually_pow_mul_derivWronskian_eq_pow_mul_det {s : ℕ} (B : AdaptedB
 
 /-- The Wronskian order plus the universal derivative-column contribution is the sum of the
 adapted orders. -/
-theorem AdaptedBasis.sum_index_add_analyticOrderAt_derivWronskian {s : ℕ} (B : AdaptedBasis s) :
+theorem sum_index_add_analyticOrderAt_derivWronskian {s : ℕ} (B : AdaptedBasis s) :
     (∑ j : Fin s, (j : ℕ)) + analyticOrderAt
         (derivWronskian B.basis) B.center =
       (∑ i, B.order i : ℕ) := by
@@ -371,8 +373,6 @@ theorem AdaptedBasis.sum_index_add_analyticOrderAt_derivWronskian {s : ℕ} (B :
       simpa [Pi.pow_def, Pi.mul_def, smul_eq_mul, hreg0] using
         TauCeti.analyticOrderAt_sub_pow_smul (∑ i, B.order i)
           (analyticAt_det_regularizedWronskianMatrix B)
-
-namespace AdaptedBasis
 
 /-- The analytic Cramer numerator after all adapted row powers have been extracted. -/
 noncomputable def regularizedCramerNumerator {s : ℕ} (B : AdaptedBasis s)
@@ -460,8 +460,6 @@ theorem eventually_pow_mul_wronskianCramerNumerator_eq_pow_mul_regularizedCramer
       ((regularizedWronskianMatrix B z).updateCol j
         (fun r ↦ -regularizedDerivative B r s z)) hz
 
-end AdaptedBasis
-
 /-- The Wronskian is nonzero throughout a sufficiently small punctured neighbourhood. -/
 theorem eventually_derivWronskian_ne_zero {s : ℕ} (B : AdaptedBasis s) :
     ∀ᶠ z in nhdsWithin B.center {B.center}ᶜ,
@@ -493,6 +491,8 @@ theorem exists_puncturedDisc_derivWronskian_ne_zero {s : ℕ} (B : AdaptedBasis 
   refine ⟨min eta B.radius, lt_min heta B.radius_pos, min_le_right _ _, ?_⟩
   intro z hz hzc
   exact hball z (Metric.ball_subset_ball (min_le_left _ _) hz) hzc
+
+end AdaptedBasis
 
 /-- The monomial basis with the prescribed order sequence. -/
 def monomialFamily {s : ℕ} (ν : Fin s → ℕ) (i : Fin s) (z : ℂ) : ℂ := z ^ ν i
