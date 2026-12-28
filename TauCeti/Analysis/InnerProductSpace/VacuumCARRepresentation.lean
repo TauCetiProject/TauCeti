@@ -310,10 +310,10 @@ theorem polarizedVacuumMoment_ofFn_recurrence {n : ℕ} (v : Fin (n + 2) → H �
         polarizedVacuumMoment R
           (List.ofFn (fun i : Fin n => v ((j.succAbove i).succ))) := by
   rw [List.ofFn_succ, polarizedVacuumMoment_recurrence,
-    List.zipIdx_ofFn, List.map_ofFn, List.sum_ofFn]
+    List.zipIdx_ofFn _ 0, List.map_ofFn, List.sum_ofFn]
   apply Finset.sum_congr rfl
   intro j _
-  simp only [Function.comp_def, List.eraseIdx_ofFn]
+  simp only [Function.comp_def, zero_add, List.eraseIdx_ofFn]
 
 /-- The vacuum expectation of every finite polarized field word equals the canonical
 Pfaffian of its positional two-point covariance. Empty and odd words are included;
