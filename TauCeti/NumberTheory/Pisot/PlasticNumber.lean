@@ -5,13 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.Real.Irrational
 public import TauCeti.FieldTheory.Minpoly.IsConjRoot
-public import TauCeti.NumberTheory.Height.OneOuterRoot
+public import TauCeti.NumberTheory.Height.MahlerMeasure
 public import TauCeti.NumberTheory.Pisot.Basic
 
 import Mathlib.RingTheory.Polynomial.Selmer
 import TauCeti.Algebra.QuadraticDiscriminant
+import TauCeti.FieldTheory.Minpoly.Dvd
 
 /-!
 # The plastic number
@@ -124,23 +124,17 @@ theorem isPisot_plasticNumber : IsPisot plasticNumber := by
 /-- The minimal polynomial of the plastic number over the integers. -/
 @[simp]
 theorem minpoly_plasticNumber : minpoly ℤ plasticNumber = X ^ 3 - X - 1 := by
-  rw [← primitiveMinpoly_eq_minpoly_int isPisot_plasticNumber.isIntegral]
-  apply primitiveMinpoly_eq_of_irreducible (X_pow_sub_X_sub_one_irreducible (by decide))
-  · have hm : (X ^ 3 - X - 1 : ℤ[X]).Monic := by monicity!
-    rw [hm.leadingCoeff]
-    exact one_pos
-  · simp
+  have hm : (X ^ 3 - X - 1 : ℤ[X]).Monic := by monicity!
+  exact (hm.eq_minpoly_of_irreducible_of_aeval_eq_zero
+    (X_pow_sub_X_sub_one_irreducible (by decide)) (by simp)).symm
 
 /-- The plastic number is irrational. -/
 @[simp]
 theorem irrational_plasticNumber : Irrational plasticNumber := by
-  rintro ⟨q, hq⟩
-  have h := minpoly_plasticNumber
-  rw [← primitiveMinpoly_eq_minpoly_int isPisot_plasticNumber.isIntegral, ← hq,
-    primitiveMinpoly_ratCast] at h
-  have hc := congrArg (fun p : ℤ[X] ↦ p.coeff 3) h
-  simp only [coeff_sub, coeff_X_pow, coeff_mul_X, coeff_C, coeff_one, coeff_X] at hc
-  norm_num at hc
+  intro h
+  have hd : (X ^ 3 - X - 1 : ℚ[X]).natDegree = 3 := by compute_degree!
+  exact (X_pow_sub_X_sub_one_irreducible_rat (n := 3) (by decide)).aeval_ne_zero_of_natDegree_ne_one
+    (by rw [hd]; decide) h (by simp)
 
 /-- The plastic number is not conjugate over the rationals to its inverse. -/
 @[simp]
@@ -159,7 +153,7 @@ theorem mahlerMeasure_X_pow_three_sub_X_sub_one :
   have hp := isPisot_plasticNumber
   rw [← minpoly_plasticNumber, ← primitiveMinpoly_eq_minpoly_int hp.isIntegral,
     ← mahlerMeasure_def]
-  exact mahlerMeasure_eq_of_forall_ne_norm_le_one hp.isIntegral hp.one_lt.le
+  exact hp.isIntegral.mahlerMeasure_eq_of_forall_ne_norm_le_one hp.one_lt.le
     fun _ hz hne ↦ (hp.norm_lt_one hz hne).le
 
 /-- Changing the sign of the constant term negates the unique real root. -/
