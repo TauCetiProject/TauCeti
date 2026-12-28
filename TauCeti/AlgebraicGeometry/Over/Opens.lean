@@ -27,7 +27,9 @@ the inclusions `AlgebraicGeometry.Scheme.overOpensι`. A morphism `f : T' ⟶ T`
 * `AlgebraicGeometry.Scheme.overOpens T W` and `AlgebraicGeometry.Scheme.overOpensι T W`: the open
   `W` of `T` as a scheme over `S`, with its inclusion into `T`;
 * `AlgebraicGeometry.Scheme.overComplMap`: the restriction `T' ∖ Z' ⟶ T ∖ Z` of a morphism
-  `f : T' ⟶ T` with `f⁻¹ Z ⊆ Z'`.
+  `f : T' ⟶ T` with `f⁻¹ Z ⊆ Z'`;
+* `AlgebraicGeometry.Scheme.Hom.isOver_resLE`: for schemes with a chosen structure over `S`
+  (`Scheme.Over`), the restriction of a morphism over `S` to opens is a morphism over `S`.
 -/
 
 public section
@@ -37,6 +39,12 @@ open CategoryTheory TopologicalSpace
 universe u
 
 namespace AlgebraicGeometry.Scheme
+
+/-- The restriction of a morphism over `S` to open subschemes of the source and the target is a
+morphism over `S`. -/
+instance Hom.isOver_resLE {X Y : Scheme.{u}} (S : Scheme.{u}) [X.Over S] [Y.Over S] (f : X ⟶ Y)
+    [f.IsOver S] (U : Y.Opens) (V : X.Opens) (h : V ≤ f ⁻¹ᵁ U) : (f.resLE U V h).IsOver S :=
+  ⟨by rw [← comp_over U.ι S, Hom.resLE_comp_ι_assoc, comp_over f S, comp_over V.ι S]⟩
 
 variable {S : Scheme.{u}}
 

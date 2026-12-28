@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Chow.Cubical.Refined
 public import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Over
+public import TauCeti.AlgebraicGeometry.Over.Opens
 public import TauCeti.AlgebraicTopology.CubicalModule.Connection.Fiber
 
 /-!
