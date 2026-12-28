@@ -84,7 +84,7 @@ theorem support_tameDivisor_subset (w : X) : (tameDivisor x y w).support ⊆ clo
 
 variable {x y} in
 /-- The tame divisor vanishes at a point where both functions have order zero. -/
-theorem tameDivisor_eq_zero {w : X} (hx : X.ord (x : X.functionField) w = 0)
+theorem tameDivisor_eq_zero_of_ord_eq_zero {w : X} (hx : X.ord (x : X.functionField) w = 0)
     (hy : X.ord (y : X.functionField) w = 0) : tameDivisor x y w = 0 := by
   rw [tameDivisor, Scheme.tameQuotient_def, hx, hy, zpow_zero, zpow_zero, div_one,
     Scheme.Hom.restrictFunction_one, AlgebraicCycle.div_one, AlgebraicCycle.map_zero]
@@ -92,7 +92,7 @@ theorem tameDivisor_eq_zero {w : X} (hx : X.ord (x : X.functionField) w = 0)
 /-- The tame divisor vanishes at a point whose codimension is not one. -/
 theorem tameDivisor_eq_zero_of_coheight_ne_one {w : X} (hw : coheight w ≠ 1) :
     tameDivisor x y w = 0 :=
-  tameDivisor_eq_zero (Scheme.ord_eq_zero_of_coheight_neq_one hw _)
+  tameDivisor_eq_zero_of_ord_eq_zero (Scheme.ord_eq_zero_of_coheight_neq_one hw _)
     (Scheme.ord_eq_zero_of_coheight_neq_one hw _)
 
 /-- The tame divisor changes sign when the two functions are exchanged. -/

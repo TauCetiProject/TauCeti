@@ -43,9 +43,6 @@ point `w` is the tame symbol of `y` and `x` at `w`, in the convention of `Valuat
   a discrete valuation ring.
 * `AlgebraicGeometry.Scheme.Hom.restrictFunction_inv`: the restriction along `i` commutes with
   inversion.
-* `TauCeti.AlgebraicGeometry.Scheme.exists_eq_div_of_isUnit`: a rational function which is a unit of
-  the local ring at `v` is, at a specialization `z` of `v`, a fraction of germs which are units at
-  `v`.
 * `TauCeti.AlgebraicGeometry.Scheme.exists_eq_div_of_ord_eq_zero`: if the local ring at
   `v` is a discrete valuation ring, a rational function of order zero at `v` is, at a specialization
   `z` of `v`, a fraction of germs which are units at `v`.
@@ -79,31 +76,6 @@ theorem exists_isUnit_algebraMap_eq_of_ord_eq_zero [IsLocallyNoetherian X] {p : 
     rintro rfl
     exact f.ne_zero (by rw [← ha, map_zero])
   refine ⟨a, (ord_algebraMap_eq_zero_iff_isUnit hp ha0).mp (by rwa [ha]), ha⟩
-
-/-- A rational function which is a unit `u` of the local ring at a generization `v` of `z` is a
-fraction of germs at `z` which are units at `v`. -/
-theorem exists_eq_div_of_isUnit {v z : X} (h : v ⤳ z) {P : Ideal (X.presheaf.stalk z)}
-    (hP : (IsLocalRing.maximalIdeal (X.presheaf.stalk v)).comap
-      (X.presheaf.stalkSpecializes h).hom = P)
-    {f : X.functionField} {u : X.presheaf.stalk v} (hu : IsUnit u)
-    (huf : algebraMap _ X.functionField u = f) :
-    ∃ a b : X.presheaf.stalk z, a ∉ P ∧ b ∉ P ∧
-      f = algebraMap _ X.functionField a / algebraMap _ _ b := by
-  subst hP
-  let := (X.presheaf.stalkSpecializes h).hom.toAlgebra
-  have := isLocalization_stalkSpecializes h
-  obtain ⟨a, b, hab⟩ := IsLocalization.exists_mk'_eq ((IsLocalRing.maximalIdeal
-    (X.presheaf.stalk v)).comap (X.presheaf.stalkSpecializes h).hom).primeCompl u
-  have hbP := Ideal.mem_primeCompl_iff.mp b.property
-  have hb := IsLocalRing.notMem_maximalIdeal.mp hbP
-  have hmul : u * (X.presheaf.stalkSpecializes h).hom b = (X.presheaf.stalkSpecializes h).hom a :=
-    (congrArg (· * _) hab.symm).trans (IsLocalization.mk'_spec _ a b)
-  refine ⟨a, b, IsLocalRing.notMem_maximalIdeal.mpr (hmul ▸ hu.mul hb), hbP, ?_⟩
-  have hb0 : algebraMap (X.presheaf.stalk z) X.functionField b ≠ 0 := by
-    rw [← algebraMap_stalkSpecializes h]
-    exact (hb.map (algebraMap _ X.functionField)).ne_zero
-  rw [eq_div_iff hb0, ← huf, ← algebraMap_stalkSpecializes h, ← map_mul, hmul,
-    algebraMap_stalkSpecializes]
 
 /-- A rational function of order zero at a generization `v` of `z` whose local ring is a discrete
 valuation ring is a fraction of germs at `z` which are units at `v`. -/

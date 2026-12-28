@@ -75,6 +75,9 @@ off.
   `TauCeti.AlgebraicGeometry.Scheme.stalkSpecializes_injective`: on an irreducible scheme the
   specialization map is compatible with the maps to the function field, and on an integral scheme
   it is injective.
+* `TauCeti.AlgebraicGeometry.Scheme.exists_eq_div_of_isUnit`: on an integral scheme, a rational
+  function which is a unit of the local ring at `x` is, at a specialization `y` of `x`, a fraction
+  of germs which are units at `x`.
 
 ## References
 
@@ -330,6 +333,31 @@ theorem stalkSpecializes_injective [IsIntegral X] (h : x ⤳ y) :
     Function.Injective (X.presheaf.stalkSpecializes h).hom := fun a b hab ↦
   IsFractionRing.injective (X.presheaf.stalk y) X.functionField <| by
     rw [← algebraMap_stalkSpecializes h, hab, algebraMap_stalkSpecializes h]
+
+/-- A rational function which is a unit `u` of the local ring at a generization `x` of `y` is a
+fraction of germs at `y` which are units at `x`. -/
+theorem exists_eq_div_of_isUnit [IsIntegral X] (h : x ⤳ y) {P : Ideal (X.presheaf.stalk y)}
+    (hP : (IsLocalRing.maximalIdeal (X.presheaf.stalk x)).comap
+      (X.presheaf.stalkSpecializes h).hom = P)
+    {f : X.functionField} {u : X.presheaf.stalk x} (hu : IsUnit u)
+    (huf : algebraMap _ X.functionField u = f) :
+    ∃ a b : X.presheaf.stalk y, a ∉ P ∧ b ∉ P ∧
+      f = algebraMap _ X.functionField a / algebraMap _ _ b := by
+  subst hP
+  let := (X.presheaf.stalkSpecializes h).hom.toAlgebra
+  have := isLocalization_stalkSpecializes h
+  obtain ⟨a, b, hab⟩ := IsLocalization.exists_mk'_eq ((IsLocalRing.maximalIdeal
+    (X.presheaf.stalk x)).comap (X.presheaf.stalkSpecializes h).hom).primeCompl u
+  have hbP := Ideal.mem_primeCompl_iff.mp b.property
+  have hb := IsLocalRing.notMem_maximalIdeal.mp hbP
+  have hmul : u * (X.presheaf.stalkSpecializes h).hom b = (X.presheaf.stalkSpecializes h).hom a :=
+    (congrArg (· * _) hab.symm).trans (IsLocalization.mk'_spec _ a b)
+  refine ⟨a, b, IsLocalRing.notMem_maximalIdeal.mpr (hmul ▸ hu.mul hb), hbP, ?_⟩
+  have hb0 : algebraMap (X.presheaf.stalk y) X.functionField b ≠ 0 := by
+    rw [← algebraMap_stalkSpecializes h]
+    exact (hb.map (algebraMap _ X.functionField)).ne_zero
+  rw [eq_div_iff hb0, ← huf, ← algebraMap_stalkSpecializes h, ← map_mul, hmul,
+    algebraMap_stalkSpecializes]
 
 /-- If `x` is a proper generization of `y` and every nonzero prime of `𝒪_{X,y}` is maximal
 (`Ring.DimensionLEOne`, which without a domain assumption is stronger than Krull dimension at
