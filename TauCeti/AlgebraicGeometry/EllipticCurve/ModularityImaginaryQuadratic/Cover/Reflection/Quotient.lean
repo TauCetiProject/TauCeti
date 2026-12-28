@@ -21,10 +21,10 @@ of `W` defined by the normalized cover function `f`, with divisor `(S) - (-S) - 
 
 This file constructs the quotient curve `D = C_m / ⟨w⟩`, the regular proper curve over `F` whose
 function field is the field of invariants of `w`, and the quotient morphism `C_m ⟶ D`. Every
-morphism from `C_m` to a regular proper curve that is invariant under `w` factors uniquely through
-`D`. If `m` is odd and divides `n`, and `2` and `m` are invertible in `F`, then `D` has genus
-`(m - 1) / 2`; for `m = 3` it is a curve of genus one. No root of unity is needed in `F`. The image
-of the rational point `(O, 1)` of `C_m` is a rational point of `D`.
+dominant `F`-morphism from `C_m` to a regular proper curve that is invariant under `w` factors
+uniquely through `D`. If `m` is odd and divides `n`, and `2` and `m` are invertible in `F`, then
+`D` has genus `(m - 1) / 2`; for `m = 3` it is a curve of genus one. No root of unity is needed in
+`F`. The image of the rational point `(O, 1)` of `C_m` is a rational point of `D`.
 
 ## Main definitions
 
@@ -104,8 +104,9 @@ theorem coverCurveReflection_coverReflectionQuotientMap :
   comp_fixedFieldQuotientMap _ _ (Subgroup.mem_zpowers _)
     (coverCurveFunctionFieldEquiv_functionFieldMap_coverCurveReflection hgen hy hS hR hnegR)
 
-/-- **The universal property of `C_m / ⟨w⟩`**: every morphism from `C_m` to a regular proper curve
-that is invariant under the reflection factors uniquely through the quotient morphism. -/
+/-- **The universal property of `C_m / ⟨w⟩`**: every dominant `F`-morphism from `C_m` to a regular
+proper curve that is invariant under the reflection factors uniquely through the quotient morphism,
+by a dominant `F`-morphism. -/
 theorem existsUnique_coverReflectionQuotientMap_comp_eq {Z : RegularProperCurveCat F}
     (g : coverCurve hgen hy hS hR hnegR ⟶ Z)
     (hg : coverCurveReflection hgen hy hS hR hnegR ≫ g = g) :

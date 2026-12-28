@@ -20,9 +20,9 @@ as `AlgebraicGeometry.Scheme.homOfFunctionFieldAlgHom`.
 The lemmas `functionFieldAlgHom_homOfAlgHom` and `homOfAlgHom_functionFieldAlgHom` show that this
 construction and pullback of rational functions are inverse. An isomorphism of function fields gives
 an isomorphism of curves, `RegularProperCurveCat.isoOfAlgEquiv`. Pullback of rational functions is
-injective, so every morphism of regular proper curves is an epimorphism
-(`RegularProperCurveCat.epi`). The two-chart model construction and anti-equivalence are in
-`TauCeti.AlgebraicGeometry.Curves.TwoChartModel.AntiEquivalence`.
+injective, so every dominant `k`-morphism of regular proper curves is an epimorphism in
+`RegularProperCurveCat k` (`RegularProperCurveCat.epi`). The two-chart model construction and
+anti-equivalence are in `TauCeti.AlgebraicGeometry.Curves.TwoChartModel.AntiEquivalence`.
 
 ## References
 
@@ -75,8 +75,8 @@ theorem functionFieldAlgHom_injective :
   rw [← homOfAlgHom_functionFieldAlgHom f, ← homOfAlgHom_functionFieldAlgHom g]
   exact congrArg homOfAlgHom h
 
-/-- **Every morphism of regular proper curves is an epimorphism**: it is dominant, so pullback of
-rational functions along it is injective. -/
+/-- **Every dominant `k`-morphism of regular proper curves is an epimorphism** in
+`RegularProperCurveCat k`, since pullback of rational functions along it is injective. -/
 instance epi (f : X ⟶ Y) : Epi f where
   left_cancellation a b h := by
     refine functionFieldAlgHom_injective <| AlgHom.ext fun x ↦

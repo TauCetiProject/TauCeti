@@ -65,8 +65,6 @@ theorem fixedField_map_constantExtensionHom [Algebra.IsAlgebraic k K] [Finite H]
       AlgEquiv.constantExtension_algebraMap, IntermediateField.algebraMap_apply,
       (mem_fixedField_iff H _).1 x.property σ hσ]
   -- A basis of `F` over `F ^ H` spans `E` over `F ^ H · K`, so `[E : F ^ H · K] ≤ [F : F ^ H]`.
-  have : FiniteDimensional (fixedField H) F :=
-    .of_finrank_pos (Subgroup.finrank_fixedField_eq_card H ▸ Nat.card_pos)
   let b := Module.finBasis (fixedField H) F
   have hspan := span_range_basis_of_constantCompositum_eq_top h (fixedField H) b
   have : FiniteDimensional C' E :=

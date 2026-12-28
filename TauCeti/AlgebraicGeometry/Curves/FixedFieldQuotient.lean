@@ -17,8 +17,9 @@ Let `X` be a regular proper curve over a field `k`, let `e : k(X) ≃ L` be an i
 function field and let `H` be a finite group of `k`-automorphisms of `L`. The quotient of `X` by
 the corresponding group of automorphisms is the regular proper curve with function field the fixed
 field `L ^ H`. This file constructs it, with the quotient morphism `X ⟶ X / H`, and proves its
-universal property: every morphism from `X` to a regular proper curve whose pullback of rational
-functions takes `H`-invariant values factors uniquely through `X / H`.
+universal property: every dominant `k`-morphism from `X` to a regular proper curve whose pullback of
+rational functions takes `H`-invariant values factors uniquely through `X / H`. The morphisms of
+`RegularProperCurveCat k` are the dominant ones, so constant morphisms are not covered.
 
 The function field is allowed to be a model `L` of `k(X)`, so that the results apply directly to
 curves given by their function fields. For `L = k(X)` take `e` to be the identity.
@@ -100,8 +101,9 @@ theorem comp_fixedFieldQuotientMap {f : X ⟶ X} {σ : L ≃ₐ[k] L} (hσ : σ 
   have h := (mem_fixedField_iff H _).1 (fixedFieldQuotientFunctionFieldEquiv e H a).property σ hσ
   simpa [Scheme.Hom.functionFieldMap_comp, hf] using h
 
-/-- **The universal property of `X / H`**: a morphism from `X` to a regular proper curve that pulls
-functions back to `H`-invariant functions factors uniquely through the quotient morphism. -/
+/-- **The universal property of `X / H`**: a dominant `k`-morphism from `X` to a regular proper curve
+that pulls functions back to `H`-invariant functions factors uniquely through the quotient
+morphism, by a dominant `k`-morphism. -/
 theorem existsUnique_fixedFieldQuotientMap_comp_eq {Z : RegularProperCurveCat k} (g : X ⟶ Z)
     (hg : ∀ σ ∈ H, ∀ a, σ (e (g.hom.functionFieldMap a)) = e (g.hom.functionFieldMap a)) :
     ∃! h : fixedFieldQuotient e H ⟶ Z, fixedFieldQuotientMap e H ≫ h = g := by

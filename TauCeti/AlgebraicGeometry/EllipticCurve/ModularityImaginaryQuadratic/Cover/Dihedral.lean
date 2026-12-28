@@ -231,8 +231,10 @@ theorem two_mul_genus_fixedField_zpowers_coverReflection (hm : Odd m) (hmF : (m 
   have : IsScalarTower F K E := .of_algebraMap_eq fun _ ↦ rfl
   have hLE (g : W.FunctionField) : algebraMap L E (algebraMap W.FunctionField L g) =
       algebraMap _ E (FunctionField.map W (algebraMap F K) g) := by
+    have hmap : algebraMap W.FunctionField (W.map (algebraMap F K)).FunctionField =
+        FunctionField.map W (algebraMap F K) := algebraMap_functionFieldBaseChangeAlgebra K W
     rw [← IsScalarTower.algebraMap_apply W.FunctionField L E, IsScalarTower.algebraMap_apply
-      W.FunctionField (W.map (algebraMap F K)).FunctionField E, RingHom.algebraMap_toAlgebra]
+      W.FunctionField (W.map (algebraMap F K)).FunctionField E, hmap]
   have : IsScalarTower F L E := .of_algebraMap_eq fun c ↦ by
     rw [IsScalarTower.algebraMap_apply F W.FunctionField L, hLE, FunctionField.map_algebraMap,
       IsScalarTower.algebraMap_apply F K E,
