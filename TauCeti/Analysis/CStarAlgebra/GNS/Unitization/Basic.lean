@@ -10,7 +10,7 @@ public import TauCeti.Analysis.CStarAlgebra.GNS.Uniqueness
 public import TauCeti.Analysis.CStarAlgebra.State.Unitization
 import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 import TauCeti.Algebra.Algebra.Unitization
-import TauCeti.Analysis.Normed.Operator.Dense
+import TauCeti.Analysis.Normed.Operator.Dense.Basic
 
 /-!
 # Unitization of the GNS representation

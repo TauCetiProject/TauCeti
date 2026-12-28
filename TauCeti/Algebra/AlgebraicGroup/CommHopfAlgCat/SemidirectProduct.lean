@@ -90,6 +90,12 @@ noncomputable instance coordinateHopfAlgebra_finiteType
   Algebra.FiniteType.equiv
     (FiniteTypeCommHopfAlgCat.tensorProduct_finiteType (R := k) H K) A.coordinateAlgEquiv.symm
 
+/-- The coordinate algebra of a semidirect product is flat when both factors are. -/
+instance coordinateHopfAlgebra_flat
+    (A : GrpObj.Action (CommHopfAlgCat.grpObj K) (CommHopfAlgCat.grpObj H))
+    [Module.Flat k H] [Module.Flat k K] : Module.Flat k A.coordinateHopfAlgebra :=
+  .of_linearEquiv A.coordinateAlgEquiv.toLinearEquiv
+
 /-- The coordinate morphism representing inclusion of the normal factor in a semidirect
 product. -/
 noncomputable def coordinateInl

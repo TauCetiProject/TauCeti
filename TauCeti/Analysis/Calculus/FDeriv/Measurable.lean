@@ -51,6 +51,8 @@ strongly measurable.
 * `TauCeti.measurable_fderiv_apply`: the map `(x, y) ↦ fderiv 𝕜 f x y` is measurable.
 * `TauCeti.aestronglyMeasurable_fderiv_apply_const`: for a fixed vector `y`, the map
   `x ↦ fderiv 𝕜 f x y` is almost everywhere strongly measurable for every measure.
+* `TauCeti.measurable_fderiv_fderiv_apply_const`: for fixed vectors `v` and `w`, the second
+  derivative `x ↦ D²f(x) v w` is measurable.
 * `TauCeti.measurable_det_fderiv`: the Jacobian determinant `x ↦ det (fderiv 𝕜 f x)` is
   measurable.
 * `TauCeti.measurable_normDet_fderiv`: the geometric Jacobian `x ↦ (fderiv ℝ f x).normDet` is
@@ -208,6 +210,16 @@ differentiable. -/
 theorem measurable_fderiv_apply (f : E → F) : Measurable fun p : E × E ↦ fderiv 𝕜 f p.1 p.2 := by
   borelize (E →L[𝕜] F)
   exact ContinuousLinearMap.measurable_apply₂.comp ((measurable_fderiv 𝕜 f).prodMap measurable_id)
+
+omit [SecondCountableTopologyEither (E →L[𝕜] F) E] in
+/-- The second derivative of an arbitrary function, applied to two fixed vectors, is measurable. No
+differentiability is assumed, the derivatives being `0` where they do not exist. -/
+@[fun_prop]
+theorem measurable_fderiv_fderiv_apply_const (f : E → F) (v w : E) :
+    Measurable fun x ↦ fderiv 𝕜 (fderiv 𝕜 f) x v w := by
+  borelize (E →L[𝕜] F)
+  exact (ContinuousLinearMap.measurable_apply w).comp
+    (measurable_fderiv_apply_const 𝕜 (fderiv 𝕜 f) v)
 
 /-- The Jacobian determinant of an arbitrary self-map of a finite-dimensional space is measurable.
 No differentiability is assumed, the derivative being `0` where `f` is not differentiable. -/

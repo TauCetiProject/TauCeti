@@ -17,6 +17,10 @@ Its coordinates `cornerBasis.coord i` are the barycentric coordinates with respe
 `cornerBasis.coord i` is `1` at `pᵢ` and `0` at the other two corners
 (`coord_cornerBasis_corner`).
 
+The cell map `Fᵢ` halves the coordinates and adds `1/2` to the `i`-th one
+(`coord_cornerBasis_cellMap`). So the cell `Fᵢ(T)` of the solid triangle `T` is the part of `T`
+where the `i`-th coordinate is at least `1/2` (`cellMap_image_convexHull`).
+
 ## Main definitions
 
 * `TauCeti.SierpinskiGasket.cornerBasis`: the corners, as an affine basis of the plane.
@@ -25,6 +29,8 @@ Its coordinates `cornerBasis.coord i` are the barycentric coordinates with respe
 public section
 
 noncomputable section
+
+open Set
 
 namespace TauCeti.SierpinskiGasket
 
@@ -61,5 +67,40 @@ other two. -/
 theorem coord_cornerBasis_corner (i j : Fin 3) :
     cornerBasis.coord i (corner j) = if i = j then 1 else 0 := by
   rw [← coe_cornerBasis, AffineBasis.coord_apply]
+
+/-- The cell map `Fᵢ` halves every barycentric coordinate and adds `1/2` to the `i`-th one. -/
+theorem coord_cornerBasis_cellMap (i j : Fin 3) (x : Plane) :
+    cornerBasis.coord j (cellMap i x) = (cornerBasis.coord j x + if j = i then 1 else 0) / 2 := by
+  rw [cellMap_apply, AffineMap.map_midpoint, midpoint_eq_smul_add, coord_cornerBasis_corner,
+    invOf_eq_inv, smul_eq_mul]
+  ring
+
+/-- The solid triangle is the set of points with nonnegative barycentric coordinates. -/
+theorem mem_convexHull_range_corner_iff {x : Plane} :
+    x ∈ convexHull ℝ (range corner) ↔ ∀ i, 0 ≤ cornerBasis.coord i x := by
+  rw [← coe_cornerBasis, cornerBasis.convexHull_eq_nonneg_coord, mem_ofPred_eq]
+
+/-- The image of the solid triangle under the cell map `Fᵢ` is the part of the triangle where the
+`i`-th barycentric coordinate is at least `1/2`. -/
+theorem cellMap_image_convexHull (i : Fin 3) :
+    cellMap i '' convexHull ℝ (range corner) =
+      {x ∈ convexHull ℝ (range corner) | 1 / 2 ≤ cornerBasis.coord i x} := by
+  ext x
+  -- Every point `x` is `Fᵢ y` for the reflection `y` of `pᵢ` in `x`.
+  obtain ⟨y, rfl⟩ : ∃ y, cellMap i y = x :=
+    ⟨Equiv.pointReflection x (corner i), by
+      rw [cellMap_apply, midpoint_pointReflection_right]⟩
+  refine (cellMap_injective i).mem_set_image.trans ?_
+  simp only [mem_ofPred_eq, mem_convexHull_range_corner_iff, coord_cornerBasis_cellMap, ite_true]
+  constructor
+  · refine fun h ↦ ⟨fun j ↦ ?_, by linarith [h i]⟩
+    have := h j
+    split_ifs <;> linarith
+  · rintro ⟨h, hi⟩ j
+    have := h j
+    split_ifs at this with hj
+    · subst hj
+      linarith
+    · linarith
 
 end TauCeti.SierpinskiGasket

@@ -7,9 +7,10 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Standard.Comodule
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.MatrixCoefficient
+public import TauCeti.Algebra.Coalgebra.Comodule.Finite.ScalarExtension.BaseChange
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.RetractHull
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.LinearlyReductive.Basic
-import TauCeti.Algebra.Coalgebra.Comodule.Finite.LinearlyReductive
+import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.TensorGeneration
 
 /-!
 # Tensor powers of the standard representation generate the representations of `SLₙ`
@@ -21,9 +22,11 @@ finite-dimensional representation of `SLₙ` is a quotient of a subrepresentatio
 sum of tensor powers of `V`.
 
 Over a field of characteristic zero every representation is completely reducible, so every
-finite-dimensional representation is a direct summand of such a sum. In characteristic `2` this
-fails for `SL₂` and the binary forms of degree `2`: they are indecomposable of dimension `3`, and
-the indecomposable direct summand of highest weight `2` of the tensor powers of `V` is `V ⊗ V`.
+finite-dimensional representation is a direct summand of such a sum. The same holds over every
+commutative algebra `A` over the field, for the representations on finite projective `A`-modules and
+the tensor powers of `A ⊗ V`. In characteristic `2` this fails for `SL₂` and the binary forms of
+degree `2`: they are indecomposable of dimension `3`, and the indecomposable direct summand of
+highest weight `2` of the tensor powers of `V` is `V ⊗ V`.
 
 For `GLₙ` the powers of the determinant are needed as well, see
 `TauCeti.GeneralLinear.exists_retract_tensorPowDet`.
@@ -38,6 +41,8 @@ For `GLₙ` the powers of the determinant are needed as well, see
 * `TauCeti.SpecialLinear.tensorPowRetractHull_eq_top`: in characteristic zero, every
   finite-dimensional representation is a direct summand of such a sum, that is, it lies in
   `TauCeti.tensorPowRetractHull V`.
+* `TauCeti.SpecialLinear.tensorPowRetractHull_baseChange_standard`: the same over a commutative
+  algebra over a field of characteristic zero, for the representations on finite projective modules.
 
 ## References
 
@@ -47,6 +52,7 @@ For `GLₙ` the powers of the determinant are needed as well, see
 public section
 
 open CategoryTheory MonoidalCategory Limits
+open scoped TensorProduct
 
 namespace TauCeti.SpecialLinear
 
@@ -91,11 +97,26 @@ of a finite direct sum of tensor powers of the standard representation.** -/
 theorem tensorPowRetractHull_eq_top [CharZero K] :
     tensorPowRetractHull (FGComoduleCat.of (R := K) (C := coordinateHopfAlgebra K n) (Fin n → K)) =
       ⊤ :=
-  eq_top_iff.mpr fun M _ ↦ (tensorPowRetractHull_iff _ M).mpr <|
-    ((linearlyReductiveCommHopfAlgProperty_iff K _).1
-        (linearlyReductiveCommHopfAlgProperty_coordinateHopfAlgebra K n)
-      ).matrixCoefficientSubmodule_le_iSup_iff_exists_retract.mp
-        (le_top.trans_eq (iSup_matrixCoefficientSubmodule_tensorPow K n).symm)
+  ((linearlyReductiveCommHopfAlgProperty_iff K _).mp
+    (linearlyReductiveCommHopfAlgProperty_coordinateHopfAlgebra K n)).tensorPowRetractHull_eq_top
+      (matrixCoefficientSubalgebra_standard K n)
+
+/-- **Tensor powers of the standard representation generate over every coefficient algebra.** Let
+`A` be a commutative algebra over a field `K` of characteristic zero, in the universe of `K`. The
+representations of `SLₙ` over `A` on finite projective modules are the retracts of finite sums of
+tensor powers of `A ⊗[K] V`, for the standard representation `V`. -/
+theorem tensorPowRetractHull_baseChange_standard [CharZero K] (A : Type u) [CommRing A]
+    [Algebra K A] :
+    tensorPowRetractHull ((FGComoduleCat.baseChange K (coordinateHopfAlgebra K n) A).obj
+        (FGComoduleCat.of (R := K) (C := coordinateHopfAlgebra K n) (Fin n → K))) =
+      FGComoduleCat.isProjective A (A ⊗[K] coordinateHopfAlgebra K n) := by
+  -- The carrier of `FGComoduleCat.of (Fin n → K)` is `Fin n → K`, by definition.
+  have hV : Comodule.matrixCoefficientSubalgebra (R := K) (C := coordinateHopfAlgebra K n)
+      (M := FGComoduleCat.of (R := K) (C := coordinateHopfAlgebra K n) (Fin n → K)) = ⊤ :=
+    matrixCoefficientSubalgebra_standard K n
+  have h := (linearlyReductiveCommHopfAlgProperty_iff K _).mp
+    (linearlyReductiveCommHopfAlgProperty_coordinateHopfAlgebra K n)
+  exact h.tensorPowRetractHull_baseChange_obj hV A
 
 end Field
 

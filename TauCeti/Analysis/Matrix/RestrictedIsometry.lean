@@ -15,7 +15,6 @@ import TauCeti.Analysis.InnerProductSpace.QuadraticForm.OpNorm
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.EuclideanLin.Transpose
 import TauCeti.InformationTheory.Hamming
-import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 
 /-!
 # The restricted isometry property
@@ -79,6 +78,8 @@ Gram matrix of at most `s` columns from the identity, in the Euclidean operator 
   `s` with constant `δₛ`.
 * `Matrix.hasRIP_iff_restrictedIsometryConstant_le`: for `δ ≥ 0`, the restricted isometry
   property of order `s` with constant `δ` is `δₛ ≤ δ` (Foucart–Rauhut, (6.2)).
+* `Matrix.restrictedIsometryConstant_le_iff_of_le_card`: when there are at least `s` columns, only
+  the sets of exactly `s` columns matter for `δₛ`.
 * `Matrix.abs_inner_le_restrictedIsometryConstant`: `|⟪A u, A v⟫| ≤ δₛ₊ₜ ‖u‖ ‖v‖` for an
   `s`-sparse `u` and a `t`-sparse `v` with disjoint supports
   (Foucart–Rauhut, Prop 6.3).
@@ -492,13 +493,23 @@ theorem abs_norm_toEuclideanLin_sq_sub_norm_sq_le (A : Matrix m ι ℝ) (T : Fin
       rw [LinearIsometry.piLpExtendByZero_apply_apply]
       simp only [z, f, Function.Embedding.coe_subtype]
     · rw [LinearIsometry.piLpExtendByZero_apply_eq_zero (by simpa [f] using hj), hx j hj]
-  have hgram : (Aᴴ * A - 1).submatrix f f = Bᴴ * B - 1 := by
-    simpa only [B, f, Function.Embedding.coe_subtype] using
-      submatrix_conjTranspose_mul_self_sub_one A f
-  rw [norm_toEuclideanLin_sq_sub_norm_sq, ← hxz,
-    inner_toEuclideanLin_piLpExtendByZero, hgram, LinearIsometry.norm_map]
+  rw [← hxz, norm_toEuclideanLin_piLpExtendByZero_sq_sub_norm_sq, LinearIsometry.norm_map,
+    Function.Embedding.coe_subtype]
   simpa only [conjTranspose_eq_transpose_of_trivial, l2_opNorm_def, LinearEquiv.trans_apply] using
     (Bᴴ * B - 1).toEuclideanLin.toContinuousLinearMap.abs_re_inner_map_self_le_opNorm z
+
+/-- For `x` vanishing off `T`, a bound `‖A_Tᵀ A_T - 1‖ ≤ δ` gives
+`(1 - δ)‖x‖² ≤ ‖A x‖² ≤ (1 + δ)‖x‖²`. -/
+private lemma norm_toEuclideanLin_sq_bounds_of_norm_transpose_mul_sub_one_le {A : Matrix m ι ℝ}
+    {T : Finset ι} {δ : ℝ}
+    (hT : ‖(A.submatrix id (Subtype.val : T → ι))ᵀ * A.submatrix id (Subtype.val : T → ι) - 1‖ ≤ δ)
+    {x : EuclideanSpace ℝ ι} (hx : ∀ j ∉ T, x j = 0) :
+    (1 - δ) * ‖x‖ ^ 2 ≤ ‖toEuclideanLin A x‖ ^ 2 ∧
+      ‖toEuclideanLin A x‖ ^ 2 ≤ (1 + δ) * ‖x‖ ^ 2 := by
+  have hle := (A.abs_norm_toEuclideanLin_sq_sub_norm_sq_le T hx).trans
+    (mul_le_mul_of_nonneg_right hT (sq_nonneg _))
+  rw [abs_le] at hle
+  constructor <;> linarith [hle.1, hle.2]
 
 /-- If the Gram matrix `A_Tᵀ A_T` of every column submatrix on at most `s` columns is within `δ`
 of the identity in the Euclidean operator norm, then `A` has the restricted isometry property of
@@ -510,11 +521,8 @@ theorem hasRIP_of_forall_norm_transpose_mul_sub_one_le {A : Matrix m ι ℝ} {s 
   intro x hx
   -- The support `T` of `x` has `hammingNorm x` elements, and `x` vanishes off it.
   set T : Finset ι := {j | x j ≠ 0}
-  have hT := h T (by simpa [hammingNorm, T] using hx)
-  have hle := (A.abs_norm_toEuclideanLin_sq_sub_norm_sq_le T
-    (x := x) fun j hj ↦ by simpa [T] using hj).trans (mul_le_mul_of_nonneg_right hT (sq_nonneg _))
-  rw [abs_le] at hle
-  constructor <;> linarith [hle.1, hle.2]
+  exact norm_toEuclideanLin_sq_bounds_of_norm_transpose_mul_sub_one_le
+    (h T (by simpa [hammingNorm, T] using hx)) fun j hj ↦ by simpa [T] using hj
 
 /-- The rescaled form of `hasRIP_of_forall_norm_transpose_mul_sub_one_le`: if `c > 0` and
 `‖A_Tᵀ A_T - c • 1‖ ≤ δ c` for every set `T` of at most `s` columns, then `c^{-1/2} A` has the
@@ -625,13 +633,11 @@ theorem HasRIP.restrictedGramDeviation_le {A : Matrix m ι ℝ} {s : ℕ} {δ : 
     refine Set.ncard_le_ncard (fun j hj ↦ ?_) S.finite_toSet
     by_contra hjS
     exact hj (LinearIsometry.piLpExtendByZero_apply_eq_zero (by simpa [f] using hjS) z)
-  have hgram : (Aᴴ * A - 1).submatrix f f = Bᴴ * B - 1 := by
-    simpa only [B, f, Function.Embedding.coe_subtype] using
-      submatrix_conjTranspose_mul_self_sub_one A f
+  have hform := A.norm_toEuclideanLin_piLpExtendByZero_sq_sub_norm_sq f z
+  rw [Function.Embedding.coe_subtype, ← hx] at hform
   have hnorm : ‖x‖ = ‖z‖ := LinearIsometry.norm_map _ z
   have h := hA x hsparse
-  rw [← hgram, ← inner_toEuclideanLin_piLpExtendByZero, ← hx,
-    ← norm_toEuclideanLin_sq_sub_norm_sq, ← hnorm, abs_le]
+  rw [← hform, ← hnorm, abs_le]
   constructor <;> linarith [h.1, h.2]
 
 /-- Every matrix has the restricted isometry property of order `s` with its restricted isometry
@@ -648,6 +654,25 @@ theorem hasRIP_iff_restrictedIsometryConstant_le {A : Matrix m ι ℝ} {s : ℕ}
   ⟨fun hA ↦ restrictedIsometryConstant_le_iff.mpr fun _ hS ↦
       hA.restrictedGramDeviation_le hδ hS,
     fun h ↦ (A.hasRIP_restrictedIsometryConstant s).mono le_rfl h⟩
+
+/-- For `s` at most the number of columns, the restricted isometry constant of order `s` is at most
+`δ` exactly when the Gram deviation of every set of exactly `s` columns is at most `δ`: smaller sets
+of columns have smaller Gram deviations. -/
+theorem restrictedIsometryConstant_le_iff_of_le_card {A : Matrix m ι ℝ} {s : ℕ} {δ : ℝ}
+    (hs : s ≤ Fintype.card ι) :
+    A.restrictedIsometryConstant s ≤ δ ↔
+      ∀ S : Finset ι, S.card = s → (A.restrictedGramDeviation S : ℝ) ≤ δ := by
+  refine ⟨fun h S hS ↦ restrictedIsometryConstant_le_iff.mp h S hS.le, fun h ↦ ?_⟩
+  obtain ⟨S₀, -, hS₀⟩ := Finset.exists_superset_card_eq (Finset.card_empty.trans_le s.zero_le) hs
+  rw [← hasRIP_iff_restrictedIsometryConstant_le ((NNReal.coe_nonneg _).trans (h S₀ hS₀))]
+  intro x hx
+  -- Enlarge the support of `x` to a set `T` of exactly `s` columns.
+  obtain ⟨T, hxT, hT⟩ := Finset.exists_superset_card_eq (s := {j | x j ≠ 0})
+    (by simpa [hammingNorm] using hx) hs
+  refine norm_toEuclideanLin_sq_bounds_of_norm_transpose_mul_sub_one_le
+    ((A.coe_restrictedGramDeviation T).symm.trans_le (h T hT)) fun j hj ↦ ?_
+  by_contra hxj
+  exact hj (hxT (by simpa using hxj))
 
 /-- The restricted isometry constant of order `0` is `0`: only the zero vector is `0`-sparse. -/
 @[simp]

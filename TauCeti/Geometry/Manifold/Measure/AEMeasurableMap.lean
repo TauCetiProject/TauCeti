@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Measure.Atlas
 public import TauCeti.Geometry.Manifold.Measure.MemLpLoc
 import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.ExtChartAt.ExtendCoordChange
@@ -38,9 +39,11 @@ On a normed space seen as a manifold over itself, the notion is almost everywher
 for `volume` (`TauCeti.isChartAEMeasurableMap_modelWithCornersSelf_iff`). Constant maps
 (`TauCeti.isChartAEMeasurableMap_const`) and continuous maps into a space with its Borel sets are
 chart almost-everywhere measurable (`Continuous.isChartAEMeasurableMap`), the notion is preserved
-by composition with measurable maps (`Measurable.comp_isChartAEMeasurableMap`), and locally `Lᵖ`
+by composition with measurable maps (`Measurable.comp_isChartAEMeasurableMap`) and by changes on
+null sets of `M` (`TauCeti.IsChartAEMeasurableMap.congr_ae`), and locally `Lᵖ`
 functions with values in a normed space with its Borel sets are chart almost-everywhere measurable
-(`TauCeti.MemLpLocM.isChartAEMeasurableMap`).
+(`TauCeti.MemLpLocM.isChartAEMeasurableMap`). Preimages of measurable sets are null measurable in
+charts (`TauCeti.IsChartAEMeasurableMap.nullMeasurableSet_extChartAt_target_inter_preimage`).
 
 ## References
 
@@ -73,6 +76,16 @@ theorem isChartAEMeasurableMap_iff :
       ∀ x : M, AEMeasurable (u ∘ (extChartAt I x).symm)
         (volume.restrict (extChartAt I x).target) :=
   Iff.rfl
+
+/-- The part of the target of a preferred chart that a chart almost-everywhere measurable map sends
+into a measurable set is measurable up to a null set. -/
+theorem IsChartAEMeasurableMap.nullMeasurableSet_extChartAt_target_inter_preimage
+    [OpensMeasurableSpace E] (hu : IsChartAEMeasurableMap I u) (x : M) {s : Set N}
+    (hs : MeasurableSet s) :
+    NullMeasurableSet ((extChartAt I x).target ∩ (extChartAt I x).symm ⁻¹' (u ⁻¹' s)) volume := by
+  rw [inter_comm]
+  exact (nullMeasurableSet_restrict (measurableSet_extChartAt_target x).nullMeasurableSet).1
+    ((hu x).nullMeasurableSet_preimage hs)
 
 /-- Constant maps are chart almost-everywhere measurable. -/
 @[simp]
@@ -169,6 +182,14 @@ theorem aemeasurable_extend_of_forall_exists (he' : e' ∈ IsManifold.maximalAtl
   exact fun y ↦ aemeasurable_extend_target_inter_of_mem_maximalAtlas (he y) he' (hu y)
 
 variable [IsManifold I 1 M]
+
+omit [I.Boundaryless] in
+/-- Changing a chart almost-everywhere measurable map on a null set of `M` keeps it chart
+almost-everywhere measurable. -/
+theorem IsChartAEMeasurableMap.congr_ae {v : M → N} (hu : IsChartAEMeasurableMap I u)
+    (h : u =ᶠ[Manifold.ae I M] v) : IsChartAEMeasurableMap I v := fun x ↦
+  (hu x).congr <| (ae_restrict_iff' (measurableSet_extChartAt_target x)).2 <|
+    Manifold.ae_extend_of_ae h (IsManifold.chart_mem_maximalAtlas x) volume
 
 /-- Chart almost-everywhere measurability is almost everywhere measurability of the
 representatives in every chart of the `C¹` maximal atlas. -/

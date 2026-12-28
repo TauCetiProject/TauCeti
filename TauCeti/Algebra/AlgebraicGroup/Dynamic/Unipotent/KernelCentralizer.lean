@@ -25,8 +25,8 @@ of points of the centralizer of `ker α` which are contracted to the identity by
 `λ(t)` as `t → 0`. Since `Z_G(ker α)` is closed and contains the image of `λ`, this is the dynamic
 unipotent subgroup `U_{Z_G(ker α)}(λ)` of the centralizer itself
 (`BialgHom.quotientSupUnipotentDefiningHopfIdealIso`). Consequently it is geometrically connected
-whenever `G` is of finite type over a field, and smooth whenever `G` is smooth of finite type over a
-Noetherian ring, because the centralizer `Z_G(ker α)` then is. Classically, when `G` is connected
+whenever `G` is of finite type over a field, and smooth whenever `G` is smooth over the
+base ring, because the centralizer `Z_G(ker α)` then is. Classically, when `G` is connected
 reductive over a field, `α` is a root and `⟨α, ψ⟩ > 0`, this is the root group `U_α`, and
 replacing `ψ` by `ψ⁻¹` gives `U_{-α}`; that identification is not proved here.
 
@@ -124,9 +124,9 @@ theorem unipotentCentralizerKerHopfIdeal_neg (T : SplitMaximalTorus R H r)
 
 /-! ### Smoothness and connectedness -/
 
-/-- **`U_G(λ) ∩ Z_G(ker α)` is smooth** when `G` is smooth of finite type over a Noetherian ring:
+/-- **`U_G(λ) ∩ Z_G(ker α)` is smooth** when `G` is smooth, over any base ring:
 it is the dynamic unipotent subgroup of the centralizer `Z_G(ker α)`, which is then smooth. -/
-theorem smoothCommHopfAlgProperty_quotient_unipotentCentralizerKerHopfIdeal [IsNoetherianRing R]
+theorem smoothCommHopfAlgProperty_quotient_unipotentCentralizerKerHopfIdeal
     [Algebra.Smooth R H] (T : SplitMaximalTorus R H r) (α : ULift.{u} (Fin r) →₀ ℤ)
     (ψ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ) :
     smoothCommHopfAlgProperty R

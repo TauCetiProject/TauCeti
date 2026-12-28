@@ -280,7 +280,7 @@ of `TauCeti.BundleDistribution.ScalarWaveFrontSpace.productRightCLM`, the map `u
 of uniform convergence on bounded sets: as `u` tends to `0`, `u v` tends to `0` uniformly for `v`
 in a bounded set of `𝓓'_{Γ₂}(M)`. Together with
 `TauCeti.BundleDistribution.ScalarWaveFrontSpace.continuous_productRightCLM`, the product is
-hypocontinuous (Brouder, Dang and Hélein, Theorem 6.3). -/
+hypocontinuous (Brouder, Dang and Hélein, Theorem 6.1). -/
 theorem continuous_productLeftCLM :
     Continuous (productLeftCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp) :=
   -- `u ↦ (v ↦ u v)` is `productRightCLM` with the roles of `Γ₁` and `Γ₂` exchanged.

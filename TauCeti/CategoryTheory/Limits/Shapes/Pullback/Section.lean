@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.KernelPair
+public import Mathlib.CategoryTheory.EquivalenceRelation
 
 /-!
 # Base change of the second factor of a pullback, and sections
@@ -36,6 +37,7 @@ When `s = a ≫ σ` for a section `σ` of `π`, `pullbackSection π a s hs` is t
   `pullback.mapSnd` preserves identities and composition.
 * `CategoryTheory.Limits.pullback.isKernelPair_mapSnd`: base change of the second factor along
   a kernel pair of `p : T ⟶ S` is a kernel pair of `pullback.fst π p : Y ×_S T ⟶ Y`.
+* `CategoryTheory.IsKernelPair.pullbackLift`: kernel pairs of maps between fibre products.
 * `CategoryTheory.IsKernelPair.of_isPullback`: the kernel pair of a base change is the base change
   of the kernel pair, for arbitrary pullback squares.
 * `CategoryTheory.Limits.pullbackSection_comp_mapSnd`: `pullbackSection` is natural across
@@ -158,6 +160,52 @@ theorem pullbackSection_comp_mapSnd (π : Y ⟶ S) (a : T ⟶ S) (a' : T' ⟶ S)
     pullbackSection π a' (k ≫ s) (by rw [Category.assoc, hs, hk]) ≫ pullback.mapSnd π a a' k hk =
       k ≫ pullbackSection π a s hs := by
   ext <;> simp
+
+/-- The kernel pair of the induced map between fibre products is the fibre product of the
+two kernel pairs over a jointly monic pair. -/
+theorem _root_.CategoryTheory.IsKernelPair.pullbackLift {A₁ A₂ X₁ X₂ B Z W R₁ R₂ V R : C}
+    {p₁ : A₁ ⟶ X₁} {p₂ : A₂ ⟶ X₂} {f₁ : X₁ ⟶ Z} {f₂ : X₂ ⟶ Z}
+    {b₁ : A₁ ⟶ B} {b₂ : A₂ ⟶ B} {g₁ : W ⟶ A₁} {g₂ : W ⟶ A₂}
+    {t₁ s₁ : R₁ ⟶ A₁} {t₂ s₂ : R₂ ⟶ A₂} {tV sV : V ⟶ B} [JointlyMono₂ tV sV]
+    {r₁ : R₁ ⟶ V} {r₂ : R₂ ⟶ V} {ρ₁ : R ⟶ R₁} {ρ₂ : R ⟶ R₂} {t' s' : R ⟶ W}
+    [HasPullback f₁ f₂] (k₁ : IsKernelPair p₁ t₁ s₁) (k₂ : IsKernelPair p₂ t₂ s₂)
+    (hW : IsPullback g₁ g₂ b₁ b₂) (hR : IsPullback ρ₁ ρ₂ r₁ r₂)
+    (ht₁ : r₁ ≫ tV = t₁ ≫ b₁) (ht₂ : r₂ ≫ tV = t₂ ≫ b₂)
+    (hs₁ : r₁ ≫ sV = s₁ ≫ b₁) (hs₂ : r₂ ≫ sV = s₂ ≫ b₂)
+    (ht'₁ : t' ≫ g₁ = ρ₁ ≫ t₁) (ht'₂ : t' ≫ g₂ = ρ₂ ≫ t₂)
+    (hs'₁ : s' ≫ g₁ = ρ₁ ≫ s₁) (hs'₂ : s' ≫ g₂ = ρ₂ ≫ s₂)
+    (w : (g₁ ≫ p₁) ≫ f₁ = (g₂ ≫ p₂) ≫ f₂) :
+    IsKernelPair (pullback.lift (g₁ ≫ p₁) (g₂ ≫ p₂) w) t' s' := by
+  refine IsPullback.mk' (pullback.hom_ext ?_ ?_) (fun X m m' ht hs ↦ ?_) (fun X x y h ↦ ?_)
+  · simp [reassoc_of% ht'₁, reassoc_of% hs'₁, k₁.w]
+  · simp [reassoc_of% ht'₂, reassoc_of% hs'₂, k₂.w]
+  · refine hR.hom_ext (k₁.hom_ext ?_ ?_) (k₂.hom_ext ?_ ?_)
+    · simpa only [Category.assoc, ht'₁] using ht =≫ g₁
+    · simpa only [Category.assoc, hs'₁] using hs =≫ g₁
+    · simpa only [Category.assoc, ht'₂] using ht =≫ g₂
+    · simpa only [Category.assoc, hs'₂] using hs =≫ g₂
+  · have h₁ : (x ≫ g₁) ≫ p₁ = (y ≫ g₁) ≫ p₁ := by
+      simpa using h =≫ pullback.fst _ _
+    have h₂ : (x ≫ g₂) ≫ p₂ = (y ≫ g₂) ≫ p₂ := by
+      simpa using h =≫ pullback.snd _ _
+    let l₁ := IsPullback.lift k₁ _ _ h₁
+    let l₂ := IsPullback.lift k₂ _ _ h₂
+    have hl : l₁ ≫ r₁ = l₂ ≫ r₂ := by
+      refine JointlyMono₂.right_cancellation (p₁ := tV)
+        (p₂ := sV) _ _ ?_ ?_
+      · simp only [l₁, l₂, Category.assoc, ht₁, ht₂]
+        simp only [IsPullback.lift_fst_assoc, Category.assoc, hW.w]
+      · simp only [l₁, l₂, Category.assoc, hs₁, hs₂]
+        simp only [IsPullback.lift_snd_assoc, Category.assoc, hW.w]
+    refine ⟨hR.lift l₁ l₂ hl, hW.hom_ext ?_ ?_, hW.hom_ext ?_ ?_⟩
+    · rw [Category.assoc, ht'₁, IsPullback.lift_fst_assoc]
+      exact IsPullback.lift_fst k₁ _ _ _
+    · rw [Category.assoc, ht'₂, IsPullback.lift_snd_assoc]
+      exact IsPullback.lift_fst k₂ _ _ _
+    · rw [Category.assoc, hs'₁, IsPullback.lift_fst_assoc]
+      exact IsPullback.lift_snd k₁ _ _ _
+    · rw [Category.assoc, hs'₂, IsPullback.lift_snd_assoc]
+      exact IsPullback.lift_snd k₂ _ _ _
 
 end CategoryTheory.Limits
 

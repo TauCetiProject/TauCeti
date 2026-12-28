@@ -20,6 +20,8 @@ functor `F.rightDerivedFunctor` sends complexes in `D^{≥n}(C)` to complexes in
 below degree `n` is quasi-isomorphic to a complex of injective objects vanishing below degree
 `n` (Mathlib's `CochainComplex.Plus.modelCategoryQuillen.exists_quasiIso_injective`), which is
 K-injective, so the right derived functor is computed by applying `F` termwise to it.
+In particular `H⁰ ∘ RF` vanishes on `D^{≥1}(C)`
+(`CategoryTheory.Functor.isZero_homologyFunctor_zero_rightDerivedFunctor_obj_of_isGE`).
 
 ## References
 
@@ -31,7 +33,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory DerivedCategory Functor
+open CategoryTheory DerivedCategory Functor Limits
 
 universe w w' v v' u u'
 
@@ -56,5 +58,12 @@ instance isGE_rightDerivedFunctor_obj (X : DerivedCategory C) (n : ℤ) [X.IsGE 
       F.map_isZero (L.isZero_of_isStrictlyGE n j hj)
   exact TStructure.t.isGE_of_iso
     (F.rightDerivedFunctor.mapIso (e ≪≫ asIso (Q.map i)) ≪≫ F.rightDerivedFunctorObjIso L).symm n
+
+/-- The functor `H⁰ ∘ RF` vanishes on complexes in `D^{≥1}`, as `RF` is left t-exact. -/
+lemma isZero_homologyFunctor_zero_rightDerivedFunctor_obj_of_isGE (Y : DerivedCategory C)
+    (hY : TStructure.t.IsGE Y 1) :
+    IsZero ((F.rightDerivedFunctor ⋙ homologyFunctor D 0).obj Y) := by
+  have : Y.IsGE 1 := hY
+  exact (F.rightDerivedFunctor.obj Y).isZero_of_isGE 1 0 (by lia)
 
 end CategoryTheory.Functor

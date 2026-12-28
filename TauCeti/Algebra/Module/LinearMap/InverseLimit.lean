@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Pi
+import TauCeti.Algebra.Group.Action.Pow
 
 /-!
 # The inverse limit of a module along an endomorphism
@@ -74,9 +75,9 @@ theorem apply_inverseLimit_coe_succ (x : φ.inverseLimit) (n : ℕ) :
 @[simp]
 theorem pow_apply_inverseLimit_coe_add (x : φ.inverseLimit) (n k : ℕ) :
     (φ ^ k) ((x : ℕ → M) (n + k)) = (x : ℕ → M) n := by
-  induction k with
-  | zero => simp
-  | succ k ih => rw [pow_succ, mul_apply_eq_comp, ← add_assoc, apply_inverseLimit_coe_succ, ih]
+  simpa only [Module.End.smul_def, add_zero] using
+    TauCeti.pow_smul_eq_of_forall_smul_succ_eq (a := φ) (x := fun i ↦ (x : ℕ → M) (n + i))
+      (fun i ↦ apply_inverseLimit_coe_succ x (n + i)) k
 
 /-- An element of the inverse limit is determined by its coordinates of large index. -/
 theorem inverseLimit_ext {x y : φ.inverseLimit} (N : ℕ)
@@ -90,8 +91,8 @@ inverse limit. -/
 theorem inverseLimit_coe_zero_surjective (hφ : Function.Surjective φ) :
     Function.Surjective fun x : φ.inverseLimit ↦ (x : ℕ → M) 0 := by
   intro z
-  refine ⟨⟨fun n ↦ (Function.surjInv hφ)^[n] z, fun n ↦ ?_⟩, rfl⟩
-  simp only [Function.iterate_succ_apply', Function.surjInv_eq hφ]
+  obtain ⟨x, h0, hx⟩ := TauCeti.exists_forall_smul_succ_eq (a := φ) (by simpa using hφ) z
+  exact ⟨⟨x, mem_inverseLimit.2 (by simpa using hx)⟩, h0⟩
 
 variable (φ) in
 /-- Forgetting the zeroth coordinate is a linear automorphism of the inverse limit, with inverse

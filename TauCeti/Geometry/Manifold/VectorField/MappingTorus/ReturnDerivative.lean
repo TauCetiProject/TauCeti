@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Flow.Complete
 public import TauCeti.Geometry.Manifold.Flow.Return.Derivative
+public import TauCeti.Geometry.Manifold.VectorField.MappingTorus.Flow
 public import TauCeti.Geometry.Manifold.VectorField.MappingTorus.Linearization
 import TauCeti.Geometry.Manifold.Flow.Monodromy
-import TauCeti.Geometry.Manifold.IntegralCurve.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Transport
 
 /-!
@@ -21,11 +20,10 @@ torus and `T = ∂_t` its suspension vector field (`TauCeti.SmoothMappingTorus.t
 This file identifies the normal return derivatives of the closed orbits of `T` with the
 differentials of iterates of `φ`. The derivative comparisons assume a complete model space.
 
-The maximal flow of `T` (`TauCeti.flowOf`) is the suspension flow `[t, x] ↦ [t + s, x]`
-(`TauCeti.SmoothMappingTorus.flowOf_timeVectorField`), defined for all times
-(`TauCeti.SmoothMappingTorus.isCompleteVectorField_timeVectorField`). If `x` is a periodic point
-of `φ` of period `d`, the point `p = [t, x]` returns to itself at time `d`. For any function `g`
-whose level through `p` is a local section transverse to `T`, the normal return derivative
+By `TauCeti.Geometry.Manifold.VectorField.MappingTorus.Flow`, the maximal flow of `T` is the
+suspension flow `[t, x] ↦ [t + s, x]`. If `x` is a periodic point of `φ` of period `d`, the point
+`p = [t, x]` returns to itself at time `d`. For any function `g` whose level through `p` is a local
+section transverse to `T`, the normal return derivative
 `TauCeti.normalReturnDerivative T g d p` of that section is conjugate to the differential
 `dφ^d_x` (`TauCeti.SmoothMappingTorus.exists_linearEquiv_normalReturnDerivative_timeVectorField`).
 The conjugating isomorphism sends a tangent vector `u` of `M` at `x` to the projection of the fibre
@@ -46,10 +44,6 @@ reflection `x ↦ -x` of the line.
 
 ## Main results
 
-* `TauCeti.SmoothMappingTorus.flowOf_timeVectorField`: the flow of `T` is the suspension flow.
-* `TauCeti.SmoothMappingTorus.flowOf_neg_timeVectorField`: the flow of `-T` is the suspension flow
-  run backwards.
-* `TauCeti.SmoothMappingTorus.isCompleteVectorField_timeVectorField`: `T` is complete.
 * `TauCeti.SmoothMappingTorus.exists_linearEquiv_normalReturnDerivative_timeVectorField`: the
   normal return derivative of the closed orbit through a periodic point `x` of period `d` is
   conjugate to `dφ^d_x`.
@@ -68,8 +62,6 @@ reflection `x ↦ -x` of the line.
 
 public section
 
-noncomputable section
-
 open Function Manifold Set
 open scoped Manifold ContDiff
 
@@ -80,49 +72,8 @@ namespace SmoothMappingTorus
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {H : Type*} [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
   [IsManifold I ∞ M] [T2Space M] [LocallyCompactSpace M]
-  (φ : M ≃ₘ⟮I, I⟯ M)
-
-/-! ### The flow of the suspension vector field -/
-
-/-- The suspension vector field is complete: its orbits are those of the suspension flow, which
-is defined for all times. -/
-theorem isCompleteVectorField_timeVectorField : IsCompleteVectorField (timeVectorField φ) :=
-  isCompleteVectorField_of_forall_exists_isMIntegralCurve fun y ↦
-    ⟨fun s ↦ flow φ s y, by simp, isMIntegralCurve_flow φ y⟩
-
-/-- Every pair of a time and a point lies in the domain of the flow of the suspension vector
-field. -/
-theorem mem_flowDomain_timeVectorField (s : ℝ) (y : SmoothMappingTorus φ) :
-    (s, y) ∈ flowDomain (timeVectorField φ) :=
-  (isCompleteVectorField_timeVectorField φ).mem_flowDomain s y
-
-variable [I.Boundaryless]
-
-/-- **The flow of the suspension vector field is the suspension flow**:
-`flowOf T s y = [t + s, x]` for `y = [t, x]`. -/
-@[simp high]
-theorem flowOf_timeVectorField (s : ℝ) (y : SmoothMappingTorus φ) :
-    flowOf (timeVectorField φ) s y = flow φ s y := by
-  simpa using flowOf_eq_of_isMIntegralCurve (contMDiff_timeVectorField φ)
-    (isMIntegralCurve_flow φ y) s
-
-/-- **The flow of `-T` is the suspension flow run backwards**: `flowOf (-T) s [t, x] = [t - s, x]`.
--/
-@[simp high]
-theorem flowOf_neg_timeVectorField (s : ℝ) (y : SmoothMappingTorus φ) :
-    flowOf (-timeVectorField φ) s y = flow φ (-s) y := by
-  simpa using flowOf_eq_of_isMIntegralCurve
-    ((contMDiff_timeVectorField (n := 1) φ).neg_section) (isMIntegralCurve_flow φ y).comp_neg s
-
-/-- At a periodic point `x` of `φ` of period `d`, the flow of the suspension vector field returns
-`[t, x]` to itself at time `d`. -/
-theorem flowOf_timeVectorField_mk_of_isPeriodicPt {d : ℕ} {x : M} (hx : IsPeriodicPt φ d x)
-    (t : ℝ) : flowOf (timeVectorField φ) d (mk φ t x) = mk φ t x := by
-  rw [flowOf_timeVectorField, flow_mk, mk_add_natCast, hx.eq]
-
-/-! ### The normal return derivative -/
-
-variable [CompleteSpace E] {d : ℕ} {x : M} {t : ℝ} {g : SmoothMappingTorus φ → ℝ}
+  (φ : M ≃ₘ⟮I, I⟯ M) [I.Boundaryless] [CompleteSpace E]
+  {d : ℕ} {x : M} {t : ℝ} {g : SmoothMappingTorus φ → ℝ}
 
 /-- **The return map of a closed suspension orbit is the monodromy.** Let `x` be a periodic point
 of `φ` of period `d`, and let `g` satisfy `dg_p(T) ≠ 0` at `p = [t, x]`. If the return derivative

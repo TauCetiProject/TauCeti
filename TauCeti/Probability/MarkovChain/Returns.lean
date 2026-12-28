@@ -35,7 +35,8 @@ This yields the dichotomy between recurrent and transient states.
   whatever its initial law
   (`MeasureTheory.Measure.ae_infinite_setOf_eq_of_exists_eq_markovChainLaw`).
 * If `ρ_y < 1`, then almost surely the chain visits `y` only finitely often, whatever its initial
-  law (`MeasureTheory.Measure.ae_finite_setOf_eq_markovChainLaw`).
+  law (`MeasureTheory.Measure.ae_finite_setOf_eq_markovChainLaw`). Hence it is only finitely often
+  in a finite set of such states (`MeasureTheory.Measure.ae_finite_setOf_mem_markovChainLaw`).
 * Started at `y`, the chain visits `y` infinitely often almost surely exactly when `ρ_y = 1`
   (`ProbabilityTheory.Kernel.ae_infinite_setOf_eq_markovChainLaw_dirac_iff`). This supplies the
   hypothesis of the excursion decomposition `TauCeti.Probability.iIndepFun_excursionProcess` and
@@ -78,6 +79,17 @@ theorem ae_finite_setOf_eq_markovChainLaw {y : α}
     ∀ᵐ x ∂markovChainLaw ν κ, {n | x n = y}.Finite := by
   rw [ae_iff]
   exact markovChainLaw_setOf_infinite_setOf_eq_eq_zero ν κ h
+
+/-- **Finitely many visits to a finite set.** Let `S` be a finite set such that, for each `y ∈ S`,
+the chain started at `y` fails to return to `y` with positive probability. Then under every initial
+law the chain is almost surely in `S` only finitely often. -/
+theorem ae_finite_setOf_mem_markovChainLaw {S : Set α} (hS : S.Finite)
+    (h : ∀ y ∈ S, markovChainLaw (dirac y) κ
+      {x | Function.hittingAfter x {y} 1 ≠ ⊤} < 1) :
+    ∀ᵐ x ∂markovChainLaw ν κ, {n | x n ∈ S}.Finite := by
+  filter_upwards [(ae_ball_iff hS.countable).2 fun y hy =>
+    ae_finite_setOf_eq_markovChainLaw ν κ (h y hy)] with x hx
+  exact (hS.biUnion hx).subset fun n hn => Set.mem_biUnion hn rfl
 
 end MeasureTheory.Measure
 

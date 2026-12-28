@@ -7,8 +7,10 @@ module
 
 public import Mathlib.GroupTheory.FreeGroup.Reduce
 public import TauCeti.Geometry.Group.WordMetric.Basic
+public import TauCeti.Geometry.Group.WordMetric.Growth
 public import TauCeti.LinearAlgebra.Basis.Basic
 import Mathlib.Analysis.Normed.Group.Int
+import TauCeti.Algebra.MonoidAlgebra.FreeGroup
 
 /-!
 # Word lengths in free groups and free abelian groups
@@ -17,6 +19,9 @@ For a free basis of a group, the word length is the length of the reduced word. 
 an abelian group, it is the `ℓ¹` norm `∑ |cᵢ|` of the coordinates. In particular the word length on
 `ℤⁿ` for the standard basis is the `ℓ¹` norm. The bases may be infinite.
 
+For a finite free basis of `k` elements, counting reduced words gives the growth function
+`|B(n)| = 1 + 2k ∑_{m < n} (2k - 1)ᵐ` and the volume growth exponent `log (2k - 1)`.
+
 ## Main definitions
 
 * `Module.Basis.addGenerators`: a `ℤ`-basis as a generating family of the additive group.
@@ -24,11 +29,17 @@ an abelian group, it is the `ℓ¹` norm `∑ |cᵢ|` of the coordinates. In par
 ## Main results
 
 * `Group.Generators.wordLength_lift_of_lift_injective`: word length for a free basis.
+* `Group.Generators.growth_of_lift_injective` and
+  `Group.Generators.growthExponent_of_lift_injective`: growth function and growth exponent for a
+  finite free basis.
 * `Module.Basis.wordLength_addGenerators`: word length for a `ℤ`-basis.
 
 ## References
 
 * C. Drutu and M. Kapovich, *Geometric Group Theory*, §7.9.
+* `FreeGroupBasis.growth_eq_geom` in facebookresearch/atlas-lean,
+  `MathlibExt/GroupTheory/FreeBasisGrowth.lean`, is a prior formalization of the growth function of
+  a finite free basis of rank at least two.
 -/
 
 public section
@@ -44,6 +55,61 @@ theorem Group.Generators.wordLength_lift_of_lift_injective {G ι : Type*} [Group
   · obtain ⟨l, hl, he⟩ := P.exists_isGeodesic (P.lift w)
     rw [← he, hl.eq, ← hP he]
     exact FreeGroup.norm_mk_le
+
+/-- **Growth of a free group.** If the finite family `P` of `k` elements is a free basis of the
+group, that is if `P.lift` is injective, then the ball of radius `n` has
+`1 + 2k ∑_{m < n} (2k - 1)ᵐ` elements. -/
+theorem Group.Generators.growth_of_lift_injective {G ι : Type*} [Group G] [Fintype ι]
+    (P : Group.Generators G ι) (hP : Function.Injective P.lift) (n : ℕ) :
+    P.growth n = 1 + 2 * Fintype.card ι * ∑ m ∈ Finset.range n, (2 * Fintype.card ι - 1) ^ m := by
+  classical
+  -- The ball is the image of the union of the spheres of radius `m ≤ n` of the free group.
+  have hball : {g : G | P.wordLength g ≤ n} =
+      P.lift '' ((Finset.range (n + 1)).biUnion fun m ↦ FreeGroup.sphere (α := ι) m) := by
+    ext g
+    obtain ⟨w, rfl⟩ := P.lift_surjective g
+    simp [hP.mem_set_image, P.wordLength_lift_of_lift_injective hP]
+  rw [growth_def, hball, Set.ncard_image_of_injective _ hP, Set.ncard_coe_finset,
+    Finset.card_biUnion fun a _ b _ hab ↦ Finset.disjoint_left.2 fun w ha hb ↦
+      hab ((FreeGroup.mem_sphere.1 ha).symm.trans (FreeGroup.mem_sphere.1 hb)),
+    Finset.sum_range_succ']
+  simp only [FreeGroup.card_sphere_succ, FreeGroup.sphere_zero, Finset.card_singleton,
+    ← Finset.mul_sum, add_comm]
+
+/-- **Growth exponent of a free group.** If the finite family `P` of `k` elements is a free basis of
+the group, that is if `P.lift` is injective, then its volume growth exponent is `log (2k - 1)`. For
+`k = 0` both sides are `0`, the right one because `Real.log (-1) = 0`. -/
+theorem Group.Generators.growthExponent_of_lift_injective {G ι : Type*} [Group G] [Fintype ι]
+    (P : Group.Generators G ι) (hP : Function.Injective P.lift) :
+    P.growthExponent = Real.log (2 * Fintype.card ι - 1) := by
+  have hgrowth := P.growth_of_lift_injective hP
+  rcases (Fintype.card ι).eq_zero_or_pos with hk | hk
+  · rw [P.growthExponent_eq_zero_of_growth_le (C := 1) (d := 0) fun n ↦ by simp [hgrowth, hk], hk]
+    simp
+  have hk' : (1 : ℝ) ≤ Fintype.card ι := by exact_mod_cast hk
+  set r : ℝ := 2 * Fintype.card ι - 1 with hr
+  have hr1 : 1 ≤ r := by linarith
+  have hgrowth' (n : ℕ) : (P.growth n : ℝ) = 1 + (r + 1) * ∑ m ∈ Finset.range n, r ^ m := by
+    rw [hgrowth, hr]
+    push_cast [Nat.cast_sub (show 1 ≤ 2 * Fintype.card ι by omega)]
+    ring
+  refine le_antisymm (P.growthExponent_le_log_of_growth_le (C := r + 2) (d := 1) hr1 fun n ↦ ?_)
+    (P.le_growthExponent_iff.2 fun n hn ↦ ?_)
+  · -- `|B(n)| ≤ 1 + (r + 1) n rⁿ ≤ (r + 2) (n + 1) rⁿ`
+    have hsum : ∑ m ∈ Finset.range n, r ^ m ≤ n * r ^ n := by
+      simpa using Finset.sum_le_card_nsmul (Finset.range n) (r ^ ·) (r ^ n) fun m hm ↦
+        pow_le_pow_right₀ hr1 (Finset.mem_range.1 hm).le
+    have hpow : 1 ≤ r ^ n := one_le_pow₀ hr1
+    rw [hgrowth']
+    nlinarith [mul_le_mul_of_nonneg_left hsum (by linarith : 0 ≤ r + 1),
+      mul_nonneg n.cast_nonneg (zero_le_one.trans hpow)]
+  · -- `|B(n)| ≥ 1 + (r - 1) ∑_{m < n} rᵐ = rⁿ`
+    have hle : r ^ n ≤ P.growth n := by
+      rw [hgrowth']
+      nlinarith [mul_geom_sum r n, Finset.sum_nonneg fun m (_ : m ∈ Finset.range n) ↦
+        pow_nonneg (zero_le_one.trans hr1) m]
+    rw [le_div_iff₀ (Nat.cast_pos.2 hn.bot_lt), mul_comm, ← Real.log_pow]
+    exact Real.log_le_log (by positivity) hle
 
 namespace Module.Basis
 
@@ -73,7 +139,7 @@ theorem wordLength_addGenerators (x : M) :
       simp [f, Basis.constr_apply, Finsupp.sum, Int.mul_sign_self]
     have h := b.addGenerators.norm_map_le_mul_wordLength f (M := 1) (fun i ↦ by
       simp only [f, addGenerators_val, LinearMap.toAddMonoidHom_coe, constr_basis]
-      rcases (b.repr x i).sign_trichotomy with h | h | h <;> simp [h, Int.norm_eq_abs]) x
+      rcases (b.repr x i).sign_trichotomy with h | h | h <;> simp [h]) x
     rw [hf, one_mul, Int.norm_natCast] at h
     exact_mod_cast h
 

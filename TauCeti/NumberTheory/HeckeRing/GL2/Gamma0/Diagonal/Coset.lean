@@ -39,7 +39,9 @@ Ported from the AINTLIB `LeanModularForms` project
 
 * `HeckeRing.GL2.natDiagGL_mem_Delta0_of_coprime`: `diag(a) ∈ Δ₀(N)` when `a₁` is coprime
   to `N`.
-* `HeckeRing.GL2.diagCosetGamma0_toSet`: its underlying set.
+* `HeckeRing.GL2.diagCosetGamma0_toSet`: its underlying set, and
+  `HeckeRing.GL2.doubleCoset_out_diagCosetGamma0_eq_doubleCoset_natDiagGL`: the double coset of
+  its chosen representative.
 * `HeckeRing.GL2.toLevelOneCoset_diagCosetGamma0`: the `Γ₀(N)`-coset of `diag(a)` lies over the
   level-one coset `T(a)`.
 * `HeckeRing.GL2.diagCosetGamma0_one`: the all-ones tuple gives the identity coset.
@@ -105,6 +107,17 @@ lemma diagCosetGamma0_def (a : Fin 2 → ℕ) (hgcd : (∀ i, 0 < a i) → Nat.C
       DoubleCoset.doubleCoset (natDiagGL 2 a) ((Gamma0 N).map (mapGL ℚ))
         ((Gamma0 N).map (mapGL ℚ)) :=
   HeckeCoset.toSet_mk _
+
+/-- The chosen representative of `diagCosetGamma0 N a hgcd` has the same double coset as the
+canonical matrix `diag(a)`. -/
+lemma doubleCoset_out_diagCosetGamma0_eq_doubleCoset_natDiagGL (a : Fin 2 → ℕ)
+    (hgcd : (∀ i, 0 < a i) → Nat.Coprime (a 0) N) :
+    DoubleCoset.doubleCoset ((diagCosetGamma0 N a hgcd).out : GL (Fin 2) ℚ)
+        ((Gamma0 N).map (mapGL ℚ)) ((Gamma0 N).map (mapGL ℚ)) =
+      DoubleCoset.doubleCoset (natDiagGL 2 a) ((Gamma0 N).map (mapGL ℚ))
+        ((Gamma0 N).map (mapGL ℚ)) := by
+  rw [← HeckeCoset.rep_def]
+  exact (HeckeCoset.toSet_eq_doubleCoset_rep _).symm.trans (diagCosetGamma0_toSet N _ _)
 
 /-- The `Γ₀(N)`-coset of `diag(a)` lies over the level-one coset `T(a)`: widening both
 coefficient subgroups from `Γ₀(N)` to `SL₂(ℤ)` along `toLevelOneCoset` gives the double coset

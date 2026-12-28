@@ -25,9 +25,9 @@ Let `F` be a finite-dimensional complex inner product space of dimension at leas
 complex structure of class `C²` near `0`, standard at `0`. Let `Z ⊆ F` have finite
 two-dimensional Hausdorff measure near `0`. This file shows that some nonconstant
 `J`-holomorphic disc `u` through `0` meets `Z` only inside a compact subdisc of its domain: there
-is `ρ < 1` with `‖z‖ ≤ ρ` whenever `‖z‖ < 1` and `u z ∈ Z`
-(`TauCeti.exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_le_of_mem`). When `Z` is closed,
-the preimage of `Z` in the unit disc is then closed in the closed disc of radius `ρ`, hence
+is `ρ < 1` with `‖z‖ ≤ ρ` whenever `‖z‖ < 1` and `u z ∈ Z`, and there are only countably many
+such `z` (`TauCeti.exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_le_of_mem`). When `Z` is
+closed, the preimage of `Z` in the unit disc is then closed in the closed disc of radius `ρ`, hence
 compact. Positive cohomology assignments (`TauCeti.PositiveCohomologyAssignment`) assign integers
 exactly to the discs whose preimage of `Z` is compact, and are positive on the nonconstant
 pseudoholomorphic ones meeting `Z`. For closed `Z`, such a disc through each point of `Z` is what
@@ -48,7 +48,8 @@ since `ξ₀` and `η` are orthonormal; the two closeness estimates keep it so f
 measure by more than a constant factor, so the set `S` of parameters `(s, z)` in this region with
 `u_{ξ(s)}(z) ∈ Z` has finite two-dimensional Hausdorff measure. By Eilenberg's inequality
 (`TauCeti.ae_finite_preimage_prodMk`), for almost every `s` the slice of `S` over `s` is finite:
-the disc `u_{ξ(s)}` meets `Z` in finitely many points with `ρ < |z| < ε`. A circle of radius
+the disc `u_{ξ(s)}` meets `Z` in finitely many points with `ρ < |z| < ε`. Taking a sequence of
+radii `ρ` tending to `0`, almost every disc meets `Z` in countably many points. A circle of radius
 `ρ₂ ∈ (ρ, ε)` beyond the last of those inside it, at radius `ρ₁ < ρ₂`, then bounds a disc
 `w ↦ u_{ξ(s)}(ρ₂ w)` whose preimage of `Z` lies in the closed disc of radius `ρ₁ / ρ₂`.
 
@@ -72,7 +73,7 @@ form in which the disc is read in a chart of an almost complex manifold.
   jets `(ξ₀ + s η) / 2` is antilipschitz in `(s, z)` on `ρ ≤ |z| < ε`.
 * `TauCeti.exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_le_of_mem`: a nonconstant
   `J`-holomorphic disc through `0` whose preimage of a set `Z` of finite two-dimensional Hausdorff
-  measure near `0` lies in a closed disc of radius less than `1`.
+  measure near `0` is countable and lies in a closed disc of radius less than `1`.
 * `TauCeti.exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_le_of_mem_of_four_le_finrank`:
   the same through any point of a real chart of dimension at least `4`.
 
@@ -272,14 +273,15 @@ private theorem hausdorffMeasure_setOf_pencil_mem_ne_top [MeasurableSpace F] [Bo
 least `2`, let `u_ξ`, for `‖ξ‖ ≤ 1`, be a family of maps through `0` on the disc of radius `ε₀`
 close to the complex lines within `1 / 16` (`TauCeti.IsNearLinearDiscFamily`), and let `Z` have
 finite two-dimensional Hausdorff measure in the ball of radius `r`. Then there are `ε ≤ ε₀` with
-`2 ε ≤ r`, a nonzero first jet `‖ξ‖ ≤ 1` and radii `0 ≤ ρ₁ < ρ₂ < ε` such that every `z` with
-`‖z‖ < ρ₂` and `u_ξ(z) ∈ Z` has `‖z‖ ≤ ρ₁`. -/
+`2 ε ≤ r`, a nonzero first jet `‖ξ‖ ≤ 1` and radii `0 ≤ ρ₁ < ρ₂ < ε` such that `u_ξ` meets `Z` at
+countably many points of the disc of radius `ε`, and every `z` with `‖z‖ < ρ₂` and `u_ξ(z) ∈ Z` has
+`‖z‖ ≤ ρ₁`. -/
 private theorem exists_ne_zero_forall_norm_le_of_mem [FiniteDimensional ℂ F] [MeasurableSpace F]
     [BorelSpace F] (hF : 2 ≤ finrank ℂ F) {ε₀ : ℝ} (hε₀ : 0 < ε₀)
     (hu : IsNearLinearDiscFamily u ε₀ 16⁻¹) {Z : Set F} {r : ℝ} (hr : 0 < r)
     (hZ : μH[2] (Z ∩ ball 0 r) ≠ ∞) :
-    ∃ ε ≤ ε₀, 2 * ε ≤ r ∧ ∃ ξ : F, ‖ξ‖ ≤ 1 ∧ ξ ≠ 0 ∧ ∃ ρ₁ ρ₂ : ℝ, 0 ≤ ρ₁ ∧ ρ₁ < ρ₂ ∧ ρ₂ < ε ∧
-      ∀ z : ℂ, ‖z‖ < ρ₂ → u ξ z ∈ Z → ‖z‖ ≤ ρ₁ := by
+    ∃ ε ≤ ε₀, 2 * ε ≤ r ∧ ∃ ξ : F, ‖ξ‖ ≤ 1 ∧ ξ ≠ 0 ∧ (ball 0 ε ∩ u ξ ⁻¹' Z).Countable ∧
+      ∃ ρ₁ ρ₂ : ℝ, 0 ≤ ρ₁ ∧ ρ₁ < ρ₂ ∧ ρ₂ < ε ∧ ∀ z : ℂ, ‖z‖ < ρ₂ → u ξ z ∈ Z → ‖z‖ ≤ ρ₁ := by
   -- An orthonormal pair `ξ₀, η` spanning the first jets of the pencil.
   set b := stdOrthonormalBasis ℂ F
   have h₀ : ‖b ⟨0, by omega⟩‖ = 1 := b.orthonormal.1 _
@@ -287,32 +289,45 @@ private theorem exists_ne_zero_forall_norm_le_of_mem [FiniteDimensional ℂ F] [
   have h : ⟪b ⟨0, by omega⟩, b ⟨1, by omega⟩⟫_ℂ = 0 := b.orthonormal.2 (by simp [Fin.ext_iff])
   set ξ₀ := b ⟨0, by omega⟩
   set η := b ⟨1, by omega⟩
-  -- Shrink the discs to radius `ε = min ε₀ (min (r / 2) 2)`, so that `ρ = ε / 2 ≤ 1`.
+  -- Shrink the discs to radius `ε = min ε₀ (min (r / 2) 2)`, so that `ρ = ε / (n + 2) ≤ 1`.
   set ε := min ε₀ (min (r / 2) 2)
   have hε : 0 < ε := lt_min hε₀ (lt_min (by positivity) two_pos)
   have hεr : 2 * ε ≤ r := by linarith [min_le_right ε₀ (min (r / 2) 2), min_le_left (r / 2) 2]
   have hε2 : ε ≤ 2 := (min_le_right _ _).trans (min_le_right _ _)
-  -- Almost every disc of the pencil meets `Z` finitely often in `ε / 2 < |z| < ε`.
-  have hS : μH[(finrank ℝ ℂ : ℝ)] {p : ℂ × ℂ | ‖p.1‖ < 2⁻¹ ∧ ε / 2 < ‖p.2‖ ∧ ‖p.2‖ < ε ∧
-      u ((2⁻¹ : ℂ) • (ξ₀ + p.1 • η)) p.2 ∈ Z} ≠ ∞ := by
+  -- Almost every disc of the pencil meets `Z` finitely often in each `ε / (n + 2) < |z| < ε`.
+  have hS (n : ℕ) : μH[(finrank ℝ ℂ : ℝ)] {p : ℂ × ℂ | ‖p.1‖ < 2⁻¹ ∧ ε / (n + 2) < ‖p.2‖ ∧
+      ‖p.2‖ < ε ∧ u ((2⁻¹ : ℂ) • (ξ₀ + p.1 • η)) p.2 ∈ Z} ≠ ∞ := by
     rw [Complex.finrank_real_complex, Nat.cast_ofNat]
     exact hausdorffMeasure_setOf_pencil_mem_ne_top h₀ hη h le_rfl
-      (hu.mono (min_le_left _ _) le_rfl) (half_pos hε) (by linarith) hεr hZ
-  obtain ⟨s, hs, hfin⟩ := Measure.exists_mem_of_measure_ne_zero_of_ae
+      (hu.mono (min_le_left _ _) le_rfl) (by positivity)
+      ((div_le_one (by positivity)).2 (by linarith [n.cast_nonneg (α := ℝ)])) hεr hZ
+  obtain ⟨s, hs, hfins⟩ := Measure.exists_mem_of_measure_ne_zero_of_ae
     (measure_ball_pos volume (0 : ℂ) (by norm_num : (0 : ℝ) < 2⁻¹)).ne'
-    (ae_restrict_of_ae (ae_finite_preimage_prodMk volume hS))
+    (ae_restrict_of_ae (ae_all_iff.2 fun n ↦ ae_finite_preimage_prodMk volume (hS n)))
   rw [mem_ball_zero_iff] at hs
+  have hfin := hfins 0
+  rw [Nat.cast_zero, zero_add] at hfin
   -- The norms of that finite set beyond `ε / 2` are at least some `c > ε / 2`.
   obtain ⟨c, hc, hle⟩ := exists_lt_forall_le_of_finite_inter_Ioo
     (show ε / 2 < 3 * ε / 4 by linarith) ((hfin.image (‖·‖)).subset inter_subset_left)
   refine ⟨ε, min_le_left _ _, hεr, (2⁻¹ : ℂ) • (ξ₀ + s • η),
-    norm_two_inv_smul_add_smul_le h₀ hη hs, fun h0 ↦ ?_, ε / 2, min c (3 * ε / 4), by linarith,
+    norm_two_inv_smul_add_smul_le h₀ hη hs, fun h0 ↦ ?_, ?_, ε / 2, min c (3 * ε / 4), by linarith,
     lt_min hc (by linarith), (min_le_right _ _).trans_lt (by linarith), fun z hz hzZ ↦ ?_⟩
   · -- The first jet is nonzero, since its coordinate along `ξ₀` is `1 / 2`.
     have := norm_add_norm_le_two_mul_norm_smul_add_smul h₀ hη h 1 s
     rw [one_smul, show ξ₀ + s • η = (2 : ℂ) • ((2⁻¹ : ℂ) • (ξ₀ + s • η)) by simp [smul_smul],
       h0, smul_zero, norm_zero, norm_one] at this
     linarith [norm_nonneg s]
+  · -- The annuli exhaust the punctured disc.
+    refine ((countable_singleton (0 : ℂ)).union
+      (countable_iUnion fun n ↦ (hfins n).countable)).mono fun z ⟨hz, hzZ⟩ ↦ ?_
+    rcases eq_or_ne z 0 with rfl | hz0
+    · exact .inl rfl
+    obtain ⟨n, hn⟩ := exists_nat_gt (ε / ‖z‖)
+    refine .inr (mem_iUnion.2 ⟨n, hs, ?_, mem_ball_zero_iff.1 hz, hzZ⟩)
+    rw [div_lt_iff₀ (norm_pos_iff.2 hz0)] at hn
+    rw [div_lt_iff₀ (by positivity)]
+    nlinarith [norm_nonneg z]
   · by_contra! hρz
     have hz' : ‖z‖ < 3 * ε / 4 := hz.trans_le (min_le_right _ _)
     linarith [hle _ ⟨z, ⟨hs, hρz, by linarith, hzZ⟩, rfl⟩ hρz, min_le_left c (3 * ε / 4)]
@@ -327,8 +342,9 @@ as for an almost complex structure in coordinates centred at a point where it is
 there are `R > 1` and a map `u : ℂ → F`, `C¹` on the disc of radius `R`, with `u(0) = 0` and nonzero
 first jet `∂ₛu(0)`, solving `∂ₛu + J(u) ∂ₜu = 0` on that disc and mapping it into the ball of
 radius `r`, together with `ρ < 1` such that every `z` in the unit disc with `u(z) ∈ Z` has
-`‖z‖ ≤ ρ`. So the restriction of `u` to the unit disc is a nonconstant `J`-holomorphic disc
-through `0` whose preimage of `Z` lies in a compact subdisc. -/
+`‖z‖ ≤ ρ`; moreover there are only countably many such `z`. So the restriction of `u` to the unit
+disc is a nonconstant `J`-holomorphic disc through `0` whose preimage of `Z` is countable and lies
+in a compact subdisc. -/
 theorem exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_le_of_mem [FiniteDimensional ℂ F]
     [MeasurableSpace F] [BorelSpace F] (hF : 2 ≤ finrank ℂ F) {J : F → F →L[ℝ] F}
     (hJ : ContDiffAt ℝ 2 J 0) (hJ0 : ∀ v, J 0 v = I • v)
@@ -336,7 +352,8 @@ theorem exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_le_of_mem [FiniteD
     (hZ : μH[2] (Z ∩ ball 0 r) ≠ ∞) :
     ∃ R > 1, ∃ u : ℂ → F, ContDiffOn ℝ 1 u (ball 0 R) ∧ u 0 = 0 ∧ fderiv ℝ u 0 1 ≠ 0 ∧
       (∀ z ∈ ball (0 : ℂ) R, fderiv ℝ u z 1 + J (u z) (fderiv ℝ u z I) = 0) ∧
-      MapsTo u (ball 0 R) (ball 0 r) ∧ ∃ ρ < 1, ∀ z ∈ ball (0 : ℂ) 1, u z ∈ Z → ‖z‖ ≤ ρ := by
+      MapsTo u (ball 0 R) (ball 0 r) ∧ (ball 0 1 ∩ u ⁻¹' Z).Countable ∧
+        ∃ ρ < 1, ∀ z ∈ ball (0 : ℂ) 1, u z ∈ Z → ‖z‖ ≤ ρ := by
   -- The discs `u_ξ` through `0`, within `1/16` of complex lines, and one of them meeting `Z` only
   -- within radius `ρ₁` inside the disc of radius `ρ₂`.
   obtain ⟨ε₀, hε₀, u, hu, -, hjet⟩ :=
@@ -344,7 +361,7 @@ theorem exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_le_of_mem [FiniteD
       hJ hJ0 hJJ (κ := 16⁻¹) (by norm_num)
   have hfam : IsNearLinearDiscFamily u ε₀ 16⁻¹ := ⟨fun ξ hξ ↦ (hu ξ hξ).1.differentiableOn
     one_ne_zero, fun ξ hξ ↦ (hu ξ hξ).2.1, fun ξ hξ ↦ (hu ξ hξ).2.2.2.2, hjet⟩
-  obtain ⟨ε, hεε₀, hεr, ξ, hξ, hξ0, ρ₁, ρ₂, hρ₁, hρ₁₂, hρ₂ε, hT⟩ :=
+  obtain ⟨ε, hεε₀, hεr, ξ, hξ, hξ0, hcount, ρ₁, ρ₂, hρ₁, hρ₁₂, hρ₂ε, hT⟩ :=
     exists_ne_zero_forall_norm_le_of_mem hF hε₀ hfam hr hZ
   obtain ⟨huC, hu0, hu1, heq, -⟩ := hu ξ hξ
   have hρ₂ : 0 < ρ₂ := by linarith
@@ -361,7 +378,7 @@ theorem exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_le_of_mem [FiniteD
       ((hasFDerivAt_id w).const_smul ρ₂) |>.fderiv
   refine ⟨ε / ρ₂, (one_lt_div hρ₂).2 hρ₂ε, fun w ↦ u ξ (ρ₂ • w),
     huC.comp (contDiff_const_smul ρ₂).contDiffOn hmaps, by simpa using hu0, ?_, fun w hw ↦ ?_,
-    fun w hw ↦ ?_, ρ₁ / ρ₂, (div_lt_one hρ₂).2 hρ₁₂, fun w hw hwZ ↦ ?_⟩
+    fun w hw ↦ ?_, ?_, ρ₁ / ρ₂, (div_lt_one hρ₂).2 hρ₁₂, fun w hw hwZ ↦ ?_⟩
   · rw [hfd 0 (mem_ball_self (div_pos (by linarith) hρ₂))]
     simpa [hu1] using smul_ne_zero hρ₂.ne' hξ0
   · rw [hfd w hw]
@@ -371,6 +388,8 @@ theorem exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_le_of_mem [FiniteD
   · have hb := (hfam.mono hεε₀ le_rfl).norm_apply_le hξ (hmapsε hw)
     rw [mem_ball_zero_iff]
     linarith [mem_ball_zero_iff.1 (hmapsε hw)]
+  · refine (hcount.preimage (smul_right_injective ℂ hρ₂.ne')).mono fun w hw ↦ ?_
+    exact ⟨hmapsε (ball_subset_ball ((one_lt_div hρ₂).2 hρ₂ε).le hw.1), hw.2⟩
   · -- A point of `Z` on the disc lies within `ρ₁` of `0` in the parameter of `u_ξ`.
     have hz := hT (ρ₂ • w) (by
       rw [norm_smul, Real.norm_of_nonneg hρ₂.le]
@@ -386,8 +405,9 @@ have finite two-dimensional Hausdorff measure in the ball of radius `r > 0` abou
 are `R > 1` and a map `u : ℂ → E`, `C¹` on the disc of radius `R`, with `u(0) = p` and nonzero
 first jet `∂ₛu(0)`, solving `∂ₛu + J(u) ∂ₜu = 0` on that disc and mapping it into the ball of
 radius `r` about `p`, together with `ρ < 1` such that every `z` in the unit disc with `u(z) ∈ Z`
-has `‖z‖ ≤ ρ`. Unlike `TauCeti.exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_le_of_mem`,
-the structure need not be standard at `p`: a real-linear frame `ℂⁿ → E` carrying `i` to `J(p)`
+has `‖z‖ ≤ ρ`, and there are only countably many such `z`. Unlike
+`TauCeti.exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_le_of_mem`, the structure need not
+be standard at `p`: a real-linear frame `ℂⁿ → E` carrying `i` to `J(p)`
 (`ContinuousLinearMap.exists_continuousLinearEquiv_euclideanSpace_comp_eq_comp_I_smul`) reduces
 to that case. -/
 theorem exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_le_of_mem_of_four_le_finrank
@@ -397,7 +417,8 @@ theorem exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_le_of_mem_of_four_
     (hr : 0 < r) (hZ : μH[2] (Z ∩ ball p r) ≠ ∞) :
     ∃ R > 1, ∃ u : ℂ → E, ContDiffOn ℝ 1 u (ball 0 R) ∧ u 0 = p ∧ fderiv ℝ u 0 1 ≠ 0 ∧
       (∀ z ∈ ball (0 : ℂ) R, fderiv ℝ u z 1 + J (u z) (fderiv ℝ u z I) = 0) ∧
-      MapsTo u (ball 0 R) (ball p r) ∧ ∃ ρ < 1, ∀ z ∈ ball (0 : ℂ) 1, u z ∈ Z → ‖z‖ ≤ ρ := by
+      MapsTo u (ball 0 R) (ball p r) ∧ (ball 0 1 ∩ u ⁻¹' Z).Countable ∧
+        ∃ ρ < 1, ∀ z ∈ ball (0 : ℂ) 1, u z ∈ Z → ‖z‖ ≤ ρ := by
   -- A complex frame `Φ : ℂⁿ → E` with `J(p) Φ = Φ i`, and `J` read through `x ↦ p + Φ x`.
   obtain ⟨n, Φ, hΦ⟩ := (J p).exists_continuousLinearEquiv_euclideanSpace_comp_eq_comp_I_smul
     (ContinuousLinearMap.ext hJJ.self_of_nhds)
@@ -437,7 +458,7 @@ theorem exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_le_of_mem_of_four_
       fun x hx ↦ ⟨A x, ⟨hx.1, hAball hx.2⟩, by simp [A]⟩
     exact ne_top_of_le_ne_top (ENNReal.mul_ne_top (by simp) hZ)
       ((measure_mono hsub).trans (hlip.hausdorffMeasure_image_le zero_le_two _))
-  obtain ⟨R, hR, u, huC, hu0, hu1, hCR, hmaps, ρ, hρ, hT⟩ :=
+  obtain ⟨R, hR, u, huC, hu0, hu1, hCR, hmaps, hcount, ρ, hρ, hT⟩ :=
     exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_le_of_mem hF hJ' hJ'0 hJJ' hr' hZ'
   -- The disc `A ∘ u`, whose derivative is `Φ` applied to that of `u`.
   have hfd (z : ℂ) (hz : z ∈ ball (0 : ℂ) R) :
@@ -445,7 +466,7 @@ theorem exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_le_of_mem_of_four_
     (((Φ : F →L[ℝ] E).hasFDerivAt.comp z ((huC.differentiableOn one_ne_zero z hz).differentiableAt
       (isOpen_ball.mem_nhds hz)).hasFDerivAt).const_add p).fderiv
   refine ⟨R, hR, A ∘ u, (hA.of_le one_le_two).comp_contDiffOn huC, by simp [hu0, hA0], ?_,
-    fun z hz ↦ ?_, hAball.comp hmaps, ρ, hρ, hT⟩
+    fun z hz ↦ ?_, hAball.comp hmaps, hcount, ρ, hρ, hT⟩
   · rw [hfd 0 (mem_ball_self (by linarith)), ContinuousLinearMap.comp_apply]
     exact fun h ↦ hu1 (Φ.injective (by simpa using h))
   · have h := congrArg Φ (hCR z hz)

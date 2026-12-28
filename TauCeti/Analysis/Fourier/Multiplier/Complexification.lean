@@ -10,6 +10,7 @@ public import TauCeti.Probability.Distributions.Gaussian.Complexification.Conjug
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.Multiplier.Conjugation
+import TauCeti.Analysis.Fourier.Multiplier.OperatorNorm
 
 /-!
 # Real Fourier multipliers and Gaussian complexification
@@ -143,9 +144,7 @@ theorem FourierMultiplierBound.exists_extension_and_real_restriction {C : ℝ≥
           𝓕⁻ (fun ξ ↦ m ξ • a ξ)) ∧
       ∀ f, (gaussianReal (p := p)).compLpₗᵢ p volume (A f) =
         T ((gaussianReal (p := p)).compLpₗᵢ p volume f) := by
-  obtain ⟨T, hnorm, hT, _⟩ := exists_fourierMultiplier_extension (Fact.out : p ≠ ∞)
-    (fun _ ha _ ↦ h.isFourierSymbol.integrable_apply ha)
-    (fun _ ha hap ↦ (h.memLp_and_eLpNorm_le ha hap).2)
+  obtain ⟨T, hnorm, hT, _⟩ := h.exists_continuousLinearMap (Fact.out : p ≠ ∞)
   obtain ⟨A, ⟨hA, hnormA⟩, _⟩ := T.existsUnique_real_restriction_of_fourier hT hm
   exact ⟨T, A, hnorm, hnormA, hT, hA⟩
 

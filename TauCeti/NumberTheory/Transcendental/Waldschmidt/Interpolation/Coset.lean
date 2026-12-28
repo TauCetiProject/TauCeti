@@ -180,6 +180,16 @@ theorem waldschmidtCosetIdeal_ne_top [Nontrivial R] : U.waldschmidtCosetIdeal N 
   ne_top_of_le_ne_top (RingHom.ker_ne_top (eval fun i ↦ i.elim a u))
     (waldschmidtCosetIdeal_le_iff.mpr ⟨fun L _ ↦ by simp [eval_rename, Function.comp_def], by simp⟩)
 
+variable (u a) in
+/-- The coset ideal of the whole group `Rᵐ × 𝔾ₘ` is zero: this subgroup has no equations. -/
+@[simp]
+theorem waldschmidtCosetIdeal_top_zero :
+    (⊤ : Submodule R (Fin (n + 1) → R)).waldschmidtCosetIdeal 0 u a = ⊥ := by
+  refine le_bot_iff.mp (waldschmidtCosetIdeal_le_iff.mpr ⟨fun L hL ↦ ?_, by simp⟩)
+  rw [dualAnnihilator_top, mem_bot] at hL
+  subst hL
+  simp [AffineMap.toMvPolynomial_eq_sum]
+
 /-- The ideals of two cosets agree when the cosets do. -/
 theorem waldschmidtCosetIdeal_eq_of_sub_mem {u' : Fin (n + 1) → R} {a' : R} (hu : u - u' ∈ U)
     (ha : a ^ N = a' ^ N) : U.waldschmidtCosetIdeal N u a = U.waldschmidtCosetIdeal N u' a' := by
@@ -217,6 +227,29 @@ theorem map_waldschmidtTranslate_waldschmidtCosetIdeal (α : Fin (n + 1) → Rˣ
     Set.image_image, Ideal.span_insert, Ideal.span_insert]
   simp only [RingHom.coe_coe, hY, hL]
   rw [Ideal.span_singleton_mul_left_unit ((hc.pow N).map C)]
+
+/-- Contraction by a grid translation gives the ideal of the forward translate of the coset.
+The additive coordinate gains `s · y` and the torus coordinate is multiplied by `α^s`. -/
+theorem comap_waldschmidtTranslate_waldschmidtCosetIdeal (α : Fin (n + 1) → Rˣ)
+    (b : Fin (n + 1) → R) (s : Fin (n + 1) → ℤ) :
+    (U.waldschmidtCosetIdeal N u a).comap (waldschmidtTranslate α b s) =
+      U.waldschmidtCosetIdeal N (u + waldschmidtPoint b s) (↑(∏ j, α j ^ s j) * a) := by
+  have hinv (s : Fin (n + 1) → ℤ) : Function.LeftInverse
+      (waldschmidtTranslate α b (-s)) (waldschmidtTranslate α b s) := by
+    intro F
+    rw [← AlgHom.comp_apply, ← waldschmidtTranslate_add]
+    simp
+  have heq : (U.waldschmidtCosetIdeal N u a).comap (waldschmidtTranslate α b s) =
+      (U.waldschmidtCosetIdeal N u a).map (waldschmidtTranslate α b (-s)).toRingHom := by
+    apply le_antisymm
+    · exact Ideal.comap_le_map_of_inverse _ _ _ (hinv s)
+    · apply Ideal.map_le_comap_of_inverse
+      simpa using hinv (-s)
+  have hneg : waldschmidtPoint b (-s) = -waldschmidtPoint b s := by
+    apply eq_neg_of_add_eq_zero_left
+    rw [← waldschmidtPoint_add, neg_add_cancel, waldschmidtPoint_zero]
+  rw [heq, AlgHom.toRingHom_eq_coe, map_waldschmidtTranslate_waldschmidtCosetIdeal]
+  simp [hneg, zpow_neg, ← Finset.prod_inv_distrib]
 
 /-- If `(e₀, 1)` is tangent to `U × 𝔾ₘ`, that is `e₀ ∈ U`, the invariant direction maps the
 ideal of every coset of `U × 𝔾ₘ` into itself. -/

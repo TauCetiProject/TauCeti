@@ -85,8 +85,8 @@ theorem apply_iwahori_of_parahoric_detProd (ρ : Representation A (GL m R) V) {b
   refine Finset.prod_congr rfl fun i _ ↦ ?_
   congr 1
   ext
-  rw [UpperTriangularGroup.diag_apply_val, iwahoriQuotientEquiv_mk_apply_val,
-    Matrix.GeneralLinearGroup.map_apply]
+  rw [UpperTriangularGroup.diag_apply_val, iwahoriQuotientEquiv_mk,
+    iwahoriDiag_apply_val, Matrix.GeneralLinearGroup.map_apply]
 
 /-- Under the hypotheses of `apply_iwahori_of_parahoric_detProd`, the vector `y` is fixed by the
 pro-`p` Iwahori subgroup `iwahoriOne m R`. -/
