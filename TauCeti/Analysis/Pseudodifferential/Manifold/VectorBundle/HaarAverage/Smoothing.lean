@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.HaarAverage.Classical
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.SmoothKernel
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
@@ -14,11 +15,10 @@ import TauCeti.Geometry.Manifold.VectorBundle.Section.Coordinates
 /-!
 # Averaging operators of order `-∞` between bundles over a compact group
 
-Let `M` be a compact manifold modelled on `ℝⁿ`, `n ≠ 0`, with a measure `μ` that has smooth
-nonvanishing densities in the charts, and let `E`, `F` be smooth complex vector bundles of finite
-rank over `M`. Let `G` be a compact manifold, for instance a compact Lie group, carrying a finite
-measure `ν`, such as its normalized Haar measure, and let `ρ g` be diffeomorphisms of `M`
-preserving `μ`, with `(g, x) ↦ (ρ g)⁻¹ x` smooth on `G × M`. Let `Φ_g(x) : F_{(ρ g)⁻¹ x} → F_x` and
+Let `M` be a manifold modelled on `ℝⁿ`, `n ≠ 0`, and let `E`, `F` be smooth complex vector bundles
+of finite rank over `M`. Let `G` be a compact manifold, for instance a compact Lie group, carrying a
+finite measure `ν`, such as its normalized Haar measure, and let `ρ g` be diffeomorphisms of `M`,
+with `(g, x) ↦ (ρ g)⁻¹ x` smooth on `G × M`. Let `Φ_g(x) : F_{(ρ g)⁻¹ x} → F_x` and
 `Ψ_g(y) : E_y → E_{(ρ g)⁻¹ y}` be continuous linear fibre maps which, read in trivializations, are
 smooth jointly in `g` and the base point. They move an operator `P : Γ(E) → Γ(F)` to
 
@@ -28,23 +28,30 @@ where `σ_g s` is the section with `(σ_g s) ((ρ g)⁻¹ y) = Ψ_g(y) (s y)`. F
 group `G` on `E` and `F` by linear maps of the fibres covering the action `ρ` on `M`, `Φ_g` is the
 action of `g` on `F`, `Ψ_g` that of `g⁻¹` on `E`, so that `g • P = g ∘ P ∘ g⁻¹`, and the average
 `∫ g • P dν(g)` is the Haar average of `P`, an equivariant operator when `ν` is a Haar measure.
-No group structure is needed for the result below.
+This file shows that the average of an operator of order `-∞` has order `-∞`, in two settings. The
+fibres of `F` carry no norm, so the average is the operator `Q` with
+`φ (Q s x) = ∫ φ ((g • P) s x) dν(g)` for every smooth section `s` and every continuous linear
+functional `φ` on `F_x`; this determines `Q`, since such functionals separate the points of a fibre.
 
 * `TauCeti.exists_mem_sectionSmoothingPseudodifferentialOperators_forall_apply_eq_integral`:
-  **the average of an operator of order `-∞` is an operator of order `-∞`**: there is an operator
-  `Q` of order `-∞` with `φ (Q s x) = ∫ φ ((g • P) s x) dν(g)` for every smooth section `s` and
-  every continuous linear functional `φ` on `F_x`. The fibres of `F` carry no norm, so the average
-  is read weakly; it determines `Q`, since such functionals separate the points of a fibre.
+  on a compact `M` with a measure `μ` that has smooth nonvanishing densities in the charts and is
+  preserved by every `ρ g`, there is an operator `Q` of order `-∞` which is the average of `P`.
+  Here `G` needs no group structure and may have a boundary.
+* `mem_sectionSmoothingPseudodifferentialOperators_of_forall_apply_eq_integral_apply_symm`, in the
+  namespace `TauCeti`: for a boundaryless `G` with a group structure acting on `M` through `ρ`,
+  every operator `Q` which is the average of `P` has order `-∞`. Neither compactness of `M` nor a
+  measure on `M` is needed: the average is classical of every order `m`
+  (`TauCeti.mem_sectionClassicalPseudodifferentialOperators_of_forall_apply_eq_integral`).
 
-This is the bundle form of
-`TauCeti.exists_mem_smoothingPseudodifferentialOperators_apply_eq_integral_pushforwardOperator` for
-operators on functions. It is the smoothing part of making an operator between bundles equivariant
-by averaging over a compact group without changing its order.
+These are the bundle forms of the results for operators on functions in
+`TauCeti.Analysis.Pseudodifferential.Manifold.HaarAverage.Smoothing`. They are the smoothing part of
+making an operator between bundles equivariant by averaging over a compact group without changing
+its order.
 
-## The argument
+## The kernel of the average
 
-An operator `P` of order `-∞` on a compact manifold is the integral operator of a kernel `K`
-smooth in trivializations
+In the first setting, an operator `P` of order `-∞` is the integral operator of a kernel `K` smooth
+in trivializations
 (`TauCeti.exists_forall_apply_eq_integral_of_mem_sectionSmoothingPseudodifferentialOperators`).
 Since `ρ g` preserves `μ`, the moved operator `g • P` is the integral operator of the kernel
 
@@ -441,6 +448,45 @@ theorem exists_mem_sectionSmoothingPseudodifferentialOperators_forall_apply_eq_i
     apply_eq_integral_transportKernel hμρ hPK σ hσ]
   exact integral_integral_swap (Continuous.integrable_of_hasCompactSupport
     (continuous_transportKernel_apply hρ hΦ hΨ hK s x φ) (.of_compactSpace _))
+
+/-- **The average of an operator of order `-∞` between bundles over a manifold which need not be
+compact has order `-∞`.** In the setting of
+`TauCeti.mem_sectionClassicalPseudodifferentialOperators_of_forall_apply_eq_integral`, if `P` has
+order `-∞`, then so does its average `Q`. In contrast to
+`TauCeti.exists_mem_sectionSmoothingPseudodifferentialOperators_forall_apply_eq_integral`, `M` need
+not be compact and need not carry an invariant measure. -/
+theorem mem_sectionSmoothingPseudodifferentialOperators_of_forall_apply_eq_integral_apply_symm
+    [∀ x, Module ℝ (E x)] [VectorBundle ℝ V E] [∀ x, Module ℝ (F x)] [VectorBundle ℝ W F]
+    [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space M] [NeZero n]
+    [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
+    [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] [FiniteDimensional ℝ EG]
+    [IG.Boundaryless] [IsManifold IG ∞ G] [T2Space G] [Group G]
+    {ρ : G →* (M ≃ₘ^∞⟮𝓘(ℝ, CoordinateSpace n), 𝓘(ℝ, CoordinateSpace n)⟯ M)}
+    {Φ : ∀ (g : G) (x : M), F ((ρ g).symm x) →L[ℂ] F x}
+    {Ψ : ∀ (g : G) (y : M), E y →L[ℂ] E ((ρ g).symm y)}
+    {σ : G → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+    (hρ : ContMDiff (IG.prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, CoordinateSpace n) ∞
+      fun p : G × M ↦ (ρ p.1).symm p.2)
+    (hΦ : ∀ (t : Trivialization W (π W F)) [MemTrivializationAtlas t]
+      (t' : Trivialization W (π W F)) [MemTrivializationAtlas t'] (w : W),
+        ContMDiffOn (IG.prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, W) ∞
+          (fun p : G × M ↦ t'.continuousLinearMapAt ℂ p.2
+            (Φ p.1 p.2 (t.symmL ℂ ((ρ p.1).symm p.2) w)))
+          {p | p.2 ∈ t'.baseSet ∧ (ρ p.1).symm p.2 ∈ t.baseSet})
+    (hΨ : ∀ (t : Trivialization V (π V E)) [MemTrivializationAtlas t]
+      (t' : Trivialization V (π V E)) [MemTrivializationAtlas t'] (v : V),
+        ContMDiffOn (IG.prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, V) ∞
+          (fun p : G × M ↦ t'.continuousLinearMapAt ℂ ((ρ p.1).symm p.2)
+            (Ψ p.1 p.2 (t.symmL ℂ p.2 v)))
+          {p | p.2 ∈ t.baseSet ∧ (ρ p.1).symm p.2 ∈ t'.baseSet})
+    (hσ : ∀ g s y, σ g s ((ρ g).symm y) = Ψ g y (s y))
+    {P Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    (hP : P ∈ sectionSmoothingPseudodifferentialOperators)
+    (hQ : ∀ s x (φ : F x →L[ℂ] ℂ), φ (Q s x) = ∫ g, φ (Φ g x (P (σ g s) ((ρ g).symm x))) ∂ν) :
+    Q ∈ sectionSmoothingPseudodifferentialOperators :=
+  mem_sectionSmoothingPseudodifferentialOperators_iff.2 fun m ↦
+    mem_sectionClassicalPseudodifferentialOperators_of_forall_apply_eq_integral ν hρ hΦ hΨ hσ
+      (mem_sectionSmoothingPseudodifferentialOperators_iff.1 hP m) hQ
 
 end Average
 

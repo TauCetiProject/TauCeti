@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.CutoffFrame
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.TestFunction
+import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Pseudodifferential.Manifold.Composition
 import TauCeti.Geometry.Manifold.VectorBundle.Section.CutoffFrame.Square
@@ -125,6 +126,9 @@ near a compact set, `s` is a finite sum of cut-off frame sections with smooth co
   order `m` by a smooth function on either side gives an operator of order `m`.
 * `TauCeti.mem_sectionClassicalPseudodifferentialOperators_of_forall_smul_mem`: membership is
   local, decided by the operators `s ↦ g · P s` for smooth `g` equal to `1` on compact sets.
+* `TauCeti.exists_mem_sectionClassicalPseudodifferentialOperators_forall_apply_eq`: a properly
+  supported family of sections `T s` given over every compact set by an operator of order `m` is
+  given by a single one.
 * `toSpanSingleton_comp_comp_cutoffFrameCoeff_mem_sectionClassicalPseudodifferentialOperators`:
   a scalar classical pseudodifferential operator tensored with a cut-off frame coefficient of `E`
   and a smooth section of `F` is a classical pseudodifferential operator between bundles.
@@ -901,6 +905,57 @@ theorem mem_sectionClassicalPseudodifferentialOperators_of_forall_smul_mem
   refine ⟨g, hg, ?_⟩
   rw [← sectionEntry_smul]
   exact (mem_sectionClassicalPseudodifferentialOperators_iff.1 hgP).2 t ψ hψ v t' χ hχ ℓ
+
+/-- **Patching classical operators between bundles along compact sets.** Let `T` assign to every
+smooth section `s` of `E` a section `T s` of `F`, not assumed to be continuous, and suppose that on
+every compact set `K` it is given by a classical pseudodifferential operator of order `m`: there is
+such an operator `Q` with `Q s = T s` on `K` for all `s`. If moreover `T` is properly supported,
+then `T` is itself a classical pseudodifferential operator of order `m`. This is
+`TauCeti.exists_mem_classicalPseudodifferentialOperators_forall_apply_eq` for operators between
+bundles. -/
+theorem exists_mem_sectionClassicalPseudodifferentialOperators_forall_apply_eq
+    [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
+    {T : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ → ∀ x, F x}
+    (hT : ∀ K : Set M, IsCompact K → ∃ K' : Set M, IsCompact K' ∧
+      (∀ s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯, s.tsupport ⊆ K → ∀ x ∉ K', T s x = 0) ∧
+        ∀ s, (∀ᶠ y in 𝓝ˢ K', s y = 0) → ∀ x ∈ K, T s x = 0)
+    (h : ∀ K : Set M, IsCompact K →
+      ∃ Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯,
+        Q ∈ sectionClassicalPseudodifferentialOperators m ∧ ∀ s, ∀ x ∈ K, Q s x = T s x) :
+    ∃ Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯,
+      Q ∈ sectionClassicalPseudodifferentialOperators m ∧ ∀ s x, Q s x = T s x := by
+  have := ChartedSpace.locallyCompactSpace (CoordinateSpace n) M
+  -- `T s` is smooth, and `T` is linear, since both hold near and at every point.
+  have hsmooth (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
+      ContMDiff 𝓘(ℝ, CoordinateSpace n) (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, W)) ∞
+        fun x ↦ TotalSpace.mk' W x (T s x) := fun x ↦ by
+    obtain ⟨K, hK, hKx⟩ := exists_compact_mem_nhds x
+    obtain ⟨Q, -, hQ⟩ := h K hK
+    exact (Q s).contMDiff.contMDiffAt.congr_of_eventuallyEq
+      (Filter.mem_of_superset hKx fun y hy ↦ congrArg (TotalSpace.mk' W y) (hQ s y hy).symm)
+  let Q₀ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ :=
+    { toFun s := ⟨T s, hsmooth s⟩
+      map_add' s s' := ContMDiffSection.ext fun x ↦ by
+        obtain ⟨Q, -, hQ⟩ := h {x} isCompact_singleton
+        simp [← hQ _ x rfl]
+      map_smul' c s := ContMDiffSection.ext fun x ↦ by
+        obtain ⟨Q, -, hQ⟩ := h {x} isCompact_singleton
+        simp [← hQ _ x rfl] }
+  refine ⟨Q₀, mem_sectionClassicalPseudodifferentialOperators_of_forall_smul_mem
+    (isSectionProperlySupported_iff.2 fun K hK ↦ ?_) fun K hK ↦ ?_, fun _ _ ↦ rfl⟩
+  · obtain ⟨K', hK', hT₁, hT₂⟩ := hT K hK
+    exact ⟨K', hK', fun s hs ↦
+      (ContMDiffSection.tsupport_subset_iff hK'.isClosed).2 (hT₁ s hs), hT₂⟩
+  · -- For compactly supported `g`, `g T` is `g Q` for an operator `Q` as in the hypothesis.
+    obtain ⟨g, hgc, hg⟩ := hK.exists_contMDiffMap_one_nhds_hasCompactSupport 𝓘(ℝ, CoordinateSpace n)
+    obtain ⟨Q, hQ, hQT⟩ := h _ hgc.isCompact
+    refine ⟨ContMDiffMap.ofReal g, fun x hx ↦ by simp [hg.self_of_nhdsSet x hx], ?_⟩
+    convert smul_mem_sectionClassicalPseudodifferentialOperators hQ (ContMDiffMap.ofReal g) using 1
+    ext s x
+    simp only [LinearMap.smul_apply, ContMDiffSection.smul_apply_of_normedAlgebra]
+    by_cases hx : x ∈ tsupport g
+    · exact congrArg _ (hQT s x hx).symm
+    · simp [image_eq_zero_of_notMem_tsupport hx]
 
 /-- **Scalar operators tensored with cut-off frames.** Let `A` be a classical pseudodifferential
 operator of order `m` on the complex-valued smooth functions on `M`, let `ρ ℓ(t s)` be a cut-off
