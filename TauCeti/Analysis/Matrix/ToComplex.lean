@@ -45,6 +45,10 @@ inclusion for `𝕜 = ℝ` and the identity for `𝕜 = ℂ`. -/
 def toComplex (X : Matrix m n 𝕜) : Matrix m n ℂ :=
   X.map (toComplexStarAlgHom 𝕜)
 
+/-- Matrix complexification is the entrywise map of the scalar embedding. -/
+theorem toComplex_def (X : Matrix m n 𝕜) :
+    X.toComplex = X.map (toComplexStarAlgHom 𝕜) := (rfl)
+
 /-- The entries of `Matrix.toComplex X` are `Re X i j + i Im X i j`. -/
 @[simp]
 theorem toComplex_apply (X : Matrix m n 𝕜) (i : m) (j : n) :
@@ -120,8 +124,8 @@ theorem det_toComplex [Fintype n] [DecidableEq n] (X : Matrix n n 𝕜) :
 
 /-- The embedding of a Hermitian matrix is Hermitian. -/
 theorem IsHermitian.toComplex {X : Matrix n n 𝕜} (hX : X.IsHermitian) :
-    X.toComplex.IsHermitian := by
-  rw [IsHermitian, conjTranspose_toComplex, hX.eq]
+    X.toComplex.IsHermitian :=
+  hX.map (toComplexStarAlgHom 𝕜) (map_star (toComplexStarAlgHom 𝕜))
 
 /-- The complex determinant of the embedding of a Hermitian matrix is the real part of its
 determinant. -/

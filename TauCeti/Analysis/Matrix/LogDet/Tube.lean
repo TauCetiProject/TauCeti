@@ -193,4 +193,20 @@ theorem tubeLogDet_toComplex [Fintype n] [DecidableEq n]
   rw [(Matrix.IsHermitian.toComplex S.property).tubeLogDet_eq,
     Matrix.IsHermitian.det_toComplex S.property, ofReal_re]
 
+/-- The tube logarithm of a complex self-adjoint matrix is the real log of its determinant. -/
+@[simp]
+theorem tubeLogDet_coe [Fintype n] [DecidableEq n]
+    (S : selfAdjoint.submodule ℝ (Matrix n n ℂ)) :
+    tubeLogDet (S : Matrix n n ℂ) = (Real.log (S : Matrix n n ℂ).det.re : ℂ) :=
+  Matrix.IsHermitian.tubeLogDet_eq S.property
+
+/-- The tube logarithm of a real self-adjoint matrix embedded entrywise in ℂ is the real
+logarithm of its determinant. -/
+@[simp]
+theorem tubeLogDet_map_ofReal [Fintype n] [DecidableEq n]
+    (S : selfAdjoint.submodule ℝ (Matrix n n ℝ)) :
+    tubeLogDet ((S : Matrix n n ℝ).map Complex.ofReal) =
+      (Real.log (S : Matrix n n ℝ).det : ℂ) := by
+  simpa using tubeLogDet_toComplex S
+
 end TauCeti.SelfAdjointMatrix
