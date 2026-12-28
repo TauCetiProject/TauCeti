@@ -71,9 +71,8 @@ theorem IsRealAnalytic.gaugeVerticalDerivative_contDiffAt {F : ℍ → ι → �
     exact hD.comp p (hmap.of_le (by norm_num))
   have hk : ContDiffAt ℝ 1 (fun q : ℝ × ℝ ↦ gaugeKernel B q.2) p :=
     ((gaugeKernel_contDiff B).comp contDiff_snd).contDiffAt.of_le (by norm_num)
-  simp only [gaugeVerticalDerivative_def]
-  refine contDiffAt_pi.2 fun i ↦ ContDiffAt.sum fun j _hj ↦ ?_
-  exact (contDiffAt_pi.1 (contDiffAt_pi.1 hk i) j).mul (contDiffAt_pi.1 hv j)
+  simpa only [gaugeVerticalDerivative_def, contDiffWithinAt_univ] using
+    (hk.contDiffWithinAt (s := Set.univ)).matrix_mulVec hv.contDiffWithinAt
 
 /-- Real analyticity supplies joint smoothness of the gauged integrand at every horizontal
 coordinate and positive height. -/
