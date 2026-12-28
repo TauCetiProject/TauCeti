@@ -128,6 +128,7 @@ theorem fundamentalVectorField_mem_fixedTangentSubspace_of_mulInvariantExp_mem_n
   -- Differentiate the identity along the exponential orbit at time zero.
   have hγ := horbit.hasMFDerivAt_mulInvariantExp_smul_smul_zero ξ
   rw [← funext hfix] at hγ
+  -- The tangent spaces at `x` and `k • x` are both the model space `E'` by definition.
   exact (hK k).mfderiv_fundamentalVectorField_eq_of_hasMFDerivAt horbit hγ
 
 variable [LieGroup I ∞ G] [ContMDiffSMul I I' ∞ G M] [FiniteDimensional ℝ E] [CompleteSpace E']

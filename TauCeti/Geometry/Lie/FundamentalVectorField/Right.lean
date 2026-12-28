@@ -476,8 +476,10 @@ variable [LieGroup I (minSmoothness ℝ 3) G] [T2Space G]
 theorem _root_.MDifferentiableAt.hasMFDerivAt_op_mulInvariantExp_smul_zero {x : M}
     (horbit : MDifferentiableAt I I' (fun k : G => op k • x) 1) (ξ : GroupLieAlgebra I G) :
     HasMFDerivAt 𝓘(ℝ, ℝ) I' (fun t : ℝ => op (mulInvariantExp (t • ξ)) • x) 0
-      ((1 : ℝ →L[ℝ] ℝ).smulRight (rightFundamentalVectorField I' ξ x)) :=
-  horbit.hasMFDerivAt.hasMFDerivAt_comp_mulInvariantExp_smul_zero ξ
+      ((1 : ℝ →L[ℝ] ℝ).smulRight (rightFundamentalVectorField I' ξ x)) := by
+  -- The tangent spaces at `op 1 • x` and `x` are both the model space `E'` by definition.
+  rw [rightFundamentalVectorField_apply]
+  exact horbit.hasMFDerivAt.hasMFDerivAt_comp_mulInvariantExp_smul_zero ξ
 
 /-- **Initial velocity of a right exponential orbit.** If the orbit map is differentiable at the
 identity, the tangent map of `t ↦ op (exp(t ξ)) • x` sends the unit tangent vector `⟨0, 1⟩` to

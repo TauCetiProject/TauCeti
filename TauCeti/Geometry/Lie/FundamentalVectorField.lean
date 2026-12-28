@@ -680,8 +680,10 @@ theorem _root_.MDifferentiableAt.hasMFDerivAt_mulInvariantExp_smul_smul_zero {x 
     (horbit : MDifferentiableAt I I' (fun k : G ↦ k • x) 1)
     (ξ : GroupLieAlgebra I G) :
     HasMFDerivAt 𝓘(ℝ, ℝ) I' (fun t : ℝ ↦ mulInvariantExp (t • ξ) • x) 0
-      ((1 : ℝ →L[ℝ] ℝ).smulRight (fundamentalVectorField I' ξ x)) :=
-  horbit.hasMFDerivAt.hasMFDerivAt_comp_mulInvariantExp_smul_zero ξ
+      ((1 : ℝ →L[ℝ] ℝ).smulRight (fundamentalVectorField I' ξ x)) := by
+  -- The tangent spaces at `1 • x` and `x` are both the model space `E'` by definition.
+  rw [fundamentalVectorField_apply]
+  exact horbit.hasMFDerivAt.hasMFDerivAt_comp_mulInvariantExp_smul_zero ξ
 
 /-- **Velocity along an exponential orbit.** At time `t` it suffices that the orbit map of
 the point reached at that time be differentiable at the identity. -/

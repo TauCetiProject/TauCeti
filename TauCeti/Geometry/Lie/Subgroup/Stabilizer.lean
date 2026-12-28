@@ -415,7 +415,9 @@ theorem finrank_le_of_totallyDisconnectedSpace_addAction_stabilizer
     Module.finrank ℝ E ≤ Module.finrank ℝ E' := by
   have : TotallyDisconnectedSpace (MulAction.stabilizer (Multiplicative A) x) := by
     rw [stabilizer_multiplicative]
-    exact ‹TotallyDisconnectedSpace (AddAction.stabilizer A x)›
+    -- The `Multiplicative` tag preserves the stabilizer subtype and its topology by definition.
+    change TotallyDisconnectedSpace (AddAction.stabilizer A x)
+    infer_instance
   exact I.finrank_le_of_totallyDisconnectedSpace_stabilizer (Multiplicative A) I' x
 
 variable (I I') in
