@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Diagonal.Basic
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
+public import Mathlib.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 
 /-!
@@ -29,7 +30,11 @@ preserves it.
 * `TauCeti.mem_gammaOver_iff`: `Γ_N(R)` consists of the matrices congruent to the identity
   modulo `N`.
 * `TauCeti.gammaOver_int`: `Γ_N(ℤ) = Γ(N)`.
+* `TauCeti.finiteIndex_gammaOver`: `Γ_N(R)` has finite index in `SL₂(R)` if `R` has finite
+  quotients and `N ≠ 0` in `R`.
 * `TauCeti.GammaOver.ofGamma_injective`: `Γ(N) → Γ_N(R)` is injective in characteristic zero.
+* `TauCeti.map_intCastRingHom_mem_gammaOver`, `TauCeti.conjDiagonal_mem_gammaOver_iff`: the map
+  `SL₂(ℤ) → SL₂(R)` and conjugation by `diag(1, u)` respect the congruence levels.
 -/
 
 public section
@@ -48,6 +53,11 @@ def GammaOver : Subgroup SL(2, R) :=
 
 variable {N R}
 
+/-- `Γ_N(R)` is the kernel of reduction modulo `N`. -/
+theorem gammaOver_eq_ker : GammaOver N R =
+    (SpecialLinearGroup.map (Ideal.Quotient.mk (Ideal.span {(N : R)}))).ker :=
+  (rfl)
+
 /-- A matrix lies in `Γ_N(R)` exactly when it is congruent to the identity modulo `N`. -/
 theorem mem_gammaOver_iff {g : SL(2, R)} :
     g ∈ GammaOver N R ↔ ∀ i j, (N : R) ∣ g i j - (1 : Matrix (Fin 2) (Fin 2) R) i j := by
@@ -60,16 +70,26 @@ theorem gammaOver_int : GammaOver N ℤ = Gamma N := by
   simp [mem_gammaOver_iff, Fin.forall_fin_two, ← ZMod.intCast_zmod_eq_zero_iff_dvd, sub_eq_zero,
     and_assoc]
 
+/-- If `N` is not zero in `R` and `R` has finite quotients, then `Γ_N(R)` has finite index in
+`SL₂(R)`. -/
+theorem finiteIndex_gammaOver [Ring.HasFiniteQuotients R] (hN : (N : R) ≠ 0) :
+    (GammaOver N R).FiniteIndex := by
+  have := Ring.HasFiniteQuotients.finiteQuotient (I := Ideal.span {(N : R)}) (by simpa using hN)
+  exact Subgroup.finiteIndex_ker _
+
+/-- The map `SL₂(ℤ) → SL₂(R)` carries `Γ(N)` into `Γ_N(R)`. -/
+theorem map_intCastRingHom_mem_gammaOver {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma N) :
+    SpecialLinearGroup.map (Int.castRingHom R) γ ∈ GammaOver N R := by
+  refine mem_gammaOver_iff.2 fun i j => ?_
+  rw [← gammaOver_int] at hγ
+  have h := Int.cast_dvd_cast (α := R) _ _ (mem_gammaOver_iff.1 hγ i j)
+  simpa [Matrix.one_apply, apply_ite (Int.cast : ℤ → R)] using h
+
 variable (N R) in
 /-- The homomorphism `Γ(N) → Γ_N(R)` induced by `ℤ → R`. -/
 def GammaOver.ofGamma : Gamma N →* GammaOver N R :=
-  ((SpecialLinearGroup.map (Int.castRingHom R)).comp (Gamma N).subtype).codRestrict _ fun γ => by
-    refine mem_gammaOver_iff.2 fun i j => ?_
-    have hγ : (γ : SL(2, ℤ)) ∈ GammaOver N ℤ := by
-      rw [gammaOver_int]
-      exact γ.property
-    have h := Int.cast_dvd_cast (α := R) _ _ (mem_gammaOver_iff.1 hγ i j)
-    simpa [Matrix.one_apply, apply_ite (Int.cast : ℤ → R)] using h
+  ((SpecialLinearGroup.map (Int.castRingHom R)).comp (Gamma N).subtype).codRestrict _ fun γ =>
+    map_intCastRingHom_mem_gammaOver γ.property
 
 @[simp]
 theorem GammaOver.coe_ofGamma (γ : Gamma N) :
@@ -81,14 +101,21 @@ theorem GammaOver.ofGamma_injective [CharZero R] : Function.Injective (ofGamma N
   fun γ γ' h => Subtype.ext <| SpecialLinearGroup.ext _ _ fun i j => by
     simpa using congrArg (fun g : GammaOver N R => (g : SL(2, R)) i j) h
 
+/-- Conjugation by `diag(1, u)`, for a unit `u` of `R`, preserves the congruence levels. -/
+@[simp]
+theorem conjDiagonal_mem_gammaOver_iff (u : Rˣ) {g : SL(2, R)} :
+    SpecialLinearGroup.conjDiagonal u g ∈ GammaOver N R ↔ g ∈ GammaOver N R := by
+  have key (v : Rˣ) {g : SL(2, R)} (hg : g ∈ GammaOver N R) :
+      SpecialLinearGroup.conjDiagonal v g ∈ GammaOver N R := by
+    rw [gammaOver_eq_ker, MonoidHom.mem_ker] at hg ⊢
+    rw [SpecialLinearGroup.map_conjDiagonal, hg, map_one]
+  exact ⟨fun h => by simpa using key u⁻¹ h, key u⟩
+
 /-- Conjugation `g ↦ diag(1, u) g diag(1, u)⁻¹` by a unit `u` of `R`, as an endomorphism of
 `Γ_N(R)`. -/
 def GammaOver.conjDiagonal (u : Rˣ) : GammaOver N R →* GammaOver N R :=
-  ((SpecialLinearGroup.conjDiagonal u).comp (GammaOver N R).subtype).codRestrict _ fun g => by
-    have hg := MonoidHom.mem_ker.1 g.property
-    refine MonoidHom.mem_ker.2 ?_
-    rw [MonoidHom.comp_apply, SpecialLinearGroup.map_conjDiagonal, Subgroup.coe_subtype, hg,
-      map_one]
+  ((SpecialLinearGroup.conjDiagonal u).comp (GammaOver N R).subtype).codRestrict _ fun g =>
+    (conjDiagonal_mem_gammaOver_iff u).2 g.property
 
 @[simp]
 theorem GammaOver.coe_conjDiagonal (u : Rˣ) (g : GammaOver N R) :

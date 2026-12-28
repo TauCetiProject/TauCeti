@@ -33,8 +33,9 @@ The **relative `π₁`-sensitive Hofer–Zehnder capacity** of the pair `(V, Z)`
 (`TauCeti.SmoothTwoForm.relContractibleHZCapacity`). Barraud–Damian–Humilière–Oancea state the
 definition for Hamiltonians `H = -F`, which are equal to their minimum on `Z`, and take the
 supremum of `-min H`; the orbits of `X_{-F} = -X_F` are those of `X_F` run backwards, with the same
-periods and the same free homotopy classes, so the two conventions give the same number. The
-convention here is that of `TauCeti.SmoothTwoForm.contractibleHZCapacity`.
+periods and the inverse free homotopy classes. A loop is contractible exactly when its reverse is,
+so the two conventions give the same number. The convention here is that of
+`TauCeti.SmoothTwoForm.contractibleHZCapacity`.
 
 In the capacity `c°_HZ(W)` of a set, contractibility is tested in the support region `W` itself.
 In the relative capacity, as in the capacity `c°_HZ(V; W)` of `V` in `W`, it is tested in a fixed
@@ -233,8 +234,8 @@ section Conformality
 
 variable [FiniteDimensional ℝ E]
 
-/-- Rescaling the form and a `(V, Z)`-admissible Hamiltonian in `W` by the same `c > 0` gives a
-`(V, Z)`-admissible Hamiltonian in `W`. -/
+/-- For a nondegenerate form, rescaling the form and a `(V, Z)`-admissible Hamiltonian in `W` by the
+same `c > 0` gives a `(V, Z)`-admissible Hamiltonian in `W`. -/
 private theorem IsRelContractibleHZAdmissible.smul_smul (hσ : σ.IsNondegenerate) {c : ℝ}
     (hc : 0 < c) (hF : σ.IsRelContractibleHZAdmissible W V Z F) :
     (c • σ).IsRelContractibleHZAdmissible W V Z (c • F) where
@@ -273,8 +274,8 @@ variable {E₂ H₂ M₂ : Type*} [NormedAddCommGroup E₂] [NormedSpace ℝ E�
   {I₂ : ModelWithCorners ℝ E₂ H₂} [TopologicalSpace M₂] [ChartedSpace H₂ M₂] [IsManifold I₂ ∞ M₂]
   [FiniteDimensional ℝ E] [FiniteDimensional ℝ E₂] {σ₂ : SmoothTwoForm I₂ M₂}
 
-/-- A symplectomorphism `ψ` carries a `(V, Z)`-admissible Hamiltonian `F` in `W` to the
-`(ψ(V), ψ(Z))`-admissible Hamiltonian `F ∘ ψ⁻¹` in `ψ(W)`. -/
+/-- For a nondegenerate form `σ₂`, a symplectomorphism `ψ` carries a `(V, Z)`-admissible Hamiltonian
+`F` in `W` to the `(ψ(V), ψ(Z))`-admissible Hamiltonian `F ∘ ψ⁻¹` in `ψ(W)`. -/
 theorem IsRelContractibleHZAdmissible.comp_symm (hσ₂ : σ₂.IsNondegenerate)
     (ψ : M ≃ₘ⟮I, I₂⟯ M₂) (hψ : SmoothForm.mpullback ψ ψ.contMDiff σ₂ = σ)
     (hF : σ.IsRelContractibleHZAdmissible W V Z F) :

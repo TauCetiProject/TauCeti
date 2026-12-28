@@ -27,6 +27,8 @@ with the Habiro ring (`NumberField.cycloCompletionEquivHabiroRingRat`).
 
 * `NumberField.habiroRing R hΔ`: the Habiro ring of `K` with `Δ` inverted, for `hΔ : discr K ∣ Δ`
   and any localization `R` of `𝓞 K` away from `Δ`.
+* `NumberField.habiroRing.constAlgebra R A hΔ`: the `A`-algebra structure on the Habiro ring given
+  by the constant families, for example for `A = ℤ[1/Δ]`.
 * `NumberField.cycloCompletionEquivHabiroRingRat R hΔ`: for `K = ℚ`, the isomorphism from the
   completion of `R[q]` at all cyclotomic polynomials to the Habiro ring, by Taylor expansion.
 
@@ -86,6 +88,32 @@ theorem mem_habiroRing_iff (hΔ : discr K ∣ Δ) [IsLocalization.Away (algebraM
   haveI := etale_localization_away_of_discr_dvd K (𝓞 K) hΔ (R := R)
   mem_arithmeticHabiroRing_iff_of_isUnit <| by
     simpa using IsLocalization.Away.algebraMap_isUnit (S := R) (algebraMap ℤ (𝓞 K) Δ)
+
+namespace habiroRing
+
+variable (R) (A : Type*) [CommRing A] [Algebra.IsEpi ℤ A] [Algebra A R] (hΔ : discr K ∣ Δ)
+  [IsLocalization.Away (algebraMap ℤ (𝓞 K) Δ) R]
+
+/-- The `A`-algebra structure on the Habiro ring of `K` given by the constant families, for a ring
+`A` that is epi over `ℤ`, in particular for `A = ℤ[1/Δ]`. It is not an instance, as for `A = ℤ`
+there is already the canonical `ℤ`-algebra structure. -/
+@[implicit_reducible]
+noncomputable def constAlgebra : Algebra A (habiroRing R hΔ) :=
+  haveI := etale_localization_away_of_discr_dvd K (𝓞 K) hΔ (R := R)
+  letI := arithmeticHabiroRing.constAlgebra R A
+  ((RingEquiv.subringCongr (habiroRing_eq_arithmeticHabiroRing R hΔ).symm : _ →+* _).comp
+    (algebraMap A (arithmeticHabiroRing R))).toAlgebra
+
+/-- The structure map of `constAlgebra` sends `a` to the constant family of the image of `a`. -/
+@[simp]
+theorem coe_algebraMap_constAlgebra (a : A) :
+    letI := constAlgebra R A hΔ
+    (algebraMap A (habiroRing R hΔ) a : TaylorProduct R) =
+      algebraMap R _ (algebraMap A R a) := by
+  have := etale_localization_away_of_discr_dvd K (𝓞 K) hΔ (R := R)
+  simp [RingHom.algebraMap_toAlgebra, RingEquiv.coe_subringCongr_apply]
+
+end habiroRing
 
 section Rat
 

@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.Normed.Operator.Basic
 public import TauCeti.Algebra.Ring.CayleyChart
+import TauCeti.Analysis.InnerProductSpace.CompleteSquare
 
 /-!
 # Cayley transform of operators with nonpositive numerical range
@@ -52,19 +53,8 @@ theorem norm_cayleyCoord_one_neg_le_one_of_re_inner_nonpos {A : E →L[𝕜] E}
     have hVy : cayleyCoord (1 : E →L[𝕜] E) (-A) y = ((1 : E →L[𝕜] E) + A) x := by
       rw [cayleyCoord_neg, mul_def, comp_apply]
     rw [hVy, ← hxy]
-    have hadd : ‖((1 : E →L[𝕜] E) + A) x‖ ^ 2 =
-        ‖x‖ ^ 2 + 2 * RCLike.re ⟪A x, x⟫_𝕜 + ‖A x‖ ^ 2 := by
-      have h := norm_add_sq (𝕜 := 𝕜) (A x) x
-      rw [add_apply, one_def, id_apply, add_comm]
-      linarith
-    have hsub : ‖((1 : E →L[𝕜] E) - A) x‖ ^ 2 =
-        ‖x‖ ^ 2 - 2 * RCLike.re ⟪A x, x⟫_𝕜 + ‖A x‖ ^ 2 := by
-      have h := norm_sub_sq (𝕜 := 𝕜) (A x) x
-      rw [sub_apply, one_def, id_apply, norm_sub_rev]
-      linarith
-    have hsq : ‖((1 : E →L[𝕜] E) + A) x‖ ^ 2 ≤ ‖((1 : E →L[𝕜] E) - A) x‖ ^ 2 := by
-      linarith [hA x]
-    nlinarith [norm_nonneg (((1 : E →L[𝕜] E) + A) x), norm_nonneg (((1 : E →L[𝕜] E) - A) x)]
+    simpa using (norm_add_smul_le_norm_sub_smul_iff (𝕜 := 𝕜) 1 1 x (A x)).2
+      (by linarith [hA x])
   · rw [cayleyCoord_neg, Ring.inverse_non_unit _ hu, mul_zero, norm_zero]
     exact zero_le_one
 

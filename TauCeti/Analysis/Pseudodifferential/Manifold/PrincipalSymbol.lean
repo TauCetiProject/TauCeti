@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Basic
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
-import TauCeti.Analysis.Calculus.ContDiff.Adjoint
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Pseudodifferential.CoordinateChange.Chart
 import TauCeti.Analysis.Pseudodifferential.OutputSupport.Classical
@@ -464,7 +463,7 @@ theorem contDiffAt_symm_trans_prodMk_adjoint_ringInverse_fderiv
     ContDiffAt ℝ ∞ (fun q : CoordinateSpace n × CoordinateSpace n ↦ ((e.symm.trans e') q.1,
       ContinuousLinearMap.adjoint (Ring.inverse (fderiv ℝ (e.symm.trans e') q.1)) q.2)) p :=
   ((contDiffAt_symm_trans_of_mem_maximalAtlas he he' hz).comp p contDiffAt_fst).prodMk
-    (((contDiffAt_ringInverse_fderiv_symm_trans (m := ∞) (by simp) he he' hz).adjoint.comp p
+    (((contDiffAt_ringInverse_fderiv_symm_trans (m := ∞) (by simp) he he' hz).clm_adjoint.comp p
       contDiffAt_fst).clm_apply contDiffAt_snd)
 
 omit [T2Space M] in

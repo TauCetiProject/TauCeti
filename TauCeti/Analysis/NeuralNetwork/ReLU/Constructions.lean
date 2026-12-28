@@ -9,6 +9,7 @@ public import TauCeti.Analysis.NeuralNetwork.ReLU.Basic
 public import Mathlib.Data.Fin.VecNotation
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Order.Group.MinMax
+import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.Data.Matrix.ColumnRowPartitioned
 import TauCeti.Geometry.Neuromanifold.MLP.Composition
 
@@ -41,6 +42,9 @@ This file assembles new ReLU networks from given ones, keeping track of depth an
 * Depth padding: composing with the identity network of depth `2` on `ℝᵐ` adds a hidden layer
   of `m + m` units without changing the function (`ReLUNetRealizes.pad`,
   `ReLUNetComputes.pad`).
+* Widening: constant maps are realized with arbitrary widths (`reluNetRealizes_const`), so
+  hidden layers can be widened by units with zero weights without changing the function
+  (`ReLUNetComputes.mono`).
 
 ## References
 
@@ -190,7 +194,7 @@ theorem ReLUNetRealizes.comp {L₁ M k : ℕ} {d₁ : Fin (L₁ + 1) → ℕ} {d
       rw [hg.eq_cons_tail] at hg
       obtain ⟨W, b, g', hg', hgg'⟩ := (reluNetRealizes_cons_iff (by omega)).1 hg
       have hfun : h ∘ g = fun x => (h ∘ g') fun i => max 0 ((W *ᵥ x) i + b i) :=
-        funext fun x => by simp [hgg']
+        funext fun x => by simp [hgg', -Fin.tail_apply_zero]
       rw [hfun]
       refine ((ih hg' (by omega)).comp_relu_affine (by omega) W b).congr_widths (by omega)
         fun i => ?_
@@ -231,13 +235,7 @@ theorem reluNetRealizes_affine (L : ℕ) (W : Matrix (Fin m) (Fin n) ℝ) (b : F
   induction L generalizing n W b with
   | zero => exact reluNetRealizes_depth_one_iff.2 ⟨rfl, rfl, W, b, fun _ => rfl⟩
   | succ L ih =>
-    have hw : (Fin.snoc (fun _ : Fin (L + 1) => m + m) m : Fin (L + 2) → ℕ) =
-        Fin.cons (m + m) (Fin.snoc (fun _ : Fin L => m + m) m) := by
-      rw [Fin.cons_snoc_eq_snoc_cons]
-      congr 1
-      funext i
-      exact Fin.cases rfl (fun _ => rfl) i
-    rw [hw]
+    rw [Fin.snoc_const_succ]
     convert (ih (plusMinus m)ᵀ 0).comp_relu_affine (by omega) (plusMinus m * W)
       (plusMinus m *ᵥ b) using 1
     funext x
@@ -322,7 +320,7 @@ theorem ReLUNetRealizes.parallel {d₁ d₂ : Fin (L + 1) → ℕ} {g₁ : (Fin 
               Fin.natAdd _)) := by
         funext x
         simp only [hg₁, hg₂, hB]
-        congr 2 <;> funext i <;> simp
+        congr 2 <;> funext i <;> simp [-Fin.tail_apply_zero]
       rw [hfun]
       refine key.congr_widths rfl fun i => ?_
       refine Fin.cases ?_ (fun j => ?_) i <;> simp [hin₁, hin₂, Fin.tail]
@@ -427,5 +425,45 @@ theorem ReLUNetComputes.mul_add_mul_add_const {d₁ d₂ : Fin (L + 1) → ℕ}
       rcases Fin.eq_zero_or_eq_succ i with rfl | ⟨j, rfl⟩
       · simp [h₁.input_width]
       · simp [hl, Fin.tail]
+
+/-- A constant map is realized by a network of any depth `L + 1 ≥ 1` and any widths with the right
+input and output widths: every weight vanishes and the last bias is the constant. -/
+theorem reluNetRealizes_const {d : Fin (L + 2) → ℕ} (hin : d 0 = n)
+    (hout : d (Fin.last (L + 1)) = m) (c : Fin m → ℝ) :
+    ReLUNetRealizes d fun _ : Fin n → ℝ => c := by
+  induction L generalizing n with
+  | zero =>
+    subst hin hout
+    exact reluNetRealizes_depth_one_iff.2 ⟨rfl, rfl, 0, c, fun x => by simp⟩
+  | succ L ih =>
+    subst hin
+    rw [← Fin.cons_self_tail d]
+    refine (reluNetRealizes_cons_iff (Nat.succ_ne_zero L)).2 ⟨0, 0, fun _ => c, ih rfl ?_,
+      fun _ => rfl⟩
+    rwa [Fin.tail, Fin.succ_last]
+
+/-- Widening the hidden layers keeps a function computable: if a network with widths `d` computes
+`f`, so does one whose widths `d'` have the same input and output widths and are at least `d` on
+the hidden layers. The added units get zero weights. -/
+theorem ReLUNetComputes.mono {d d' : Fin (L + 2) → ℕ} {f : (Fin n → ℝ) → ℝ}
+    (h : ReLUNetComputes d f) (hin : d' 0 = d 0)
+    (hout : d' (Fin.last (L + 1)) = d (Fin.last (L + 1)))
+    (hd : ∀ i ∈ hiddenLayers (L + 1), d i ≤ d' i) : ReLUNetComputes d' f := by
+  -- Run a network of the missing widths `d' - d` that computes `0` in parallel with `h`.
+  let e : Fin (L + 2) → ℕ := fun i => if i ∈ hiddenLayers (L + 1) then d' i - d i else d i
+  have he : ReLUNetComputes e fun _ : Fin n → ℝ => 0 := by
+    refine reluNetComputes_iff_reluNetRealizes.2 (reluNetRealizes_const ?_ ?_ _) <;>
+      simp [e, h.input_width, h.output_width]
+  have hs := h.mul_add_mul_add_const he (Nat.succ_ne_zero L) 1 0 0
+  simp only [one_mul, mul_zero, add_zero] at hs
+  convert hs using 1
+  funext i
+  by_cases hi : i ∈ hiddenLayers (L + 1)
+  · simp only [e, hi, ↓reduceIte]
+    have := hd i hi
+    omega
+  · rw [mem_hiddenLayers, not_and_or, not_not, not_not] at hi
+    simp only [e, mem_hiddenLayers]
+    rcases hi with rfl | rfl <;> simp [hin, hout]
 
 end TauCeti

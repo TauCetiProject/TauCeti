@@ -84,6 +84,8 @@ particular `u_λ ≠ 0`.
   `Eᵢ Fᵢ^(j+1) u_λ = [⟨λ, hᵢ⟩ - j]_(qᵢ) Fᵢ^(j) u_λ`, when `[j+1]_(qᵢ)! ≠ 0`.
 * `TauCeti.QuantizedEnvelopingAlgebra.linearIndependent_f_pow_smul_highestVector`: for `λ` dominant
   and generic `q`, the `Fᵢʲ u_λ`, `0 ≤ j ≤ ⟨λ, hᵢ⟩`, are linearly independent.
+* `linearIndependent_quantumDividedPower_f_smul_highestVector_of_isGenericQuantumParameter`, in the
+  namespace `TauCeti.QuantizedEnvelopingAlgebra`: so are the divided powers `Fᵢ^(j) u_λ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.IrreducibleIntegrable.basisOfSubsingleton`,
   `finrank_irreducibleIntegrable_of_subsingleton`: in rank one, for generic `q` and
   `⟨λ, hᵢ⟩ = n ≥ 0`, `V(λ)` has basis `Fᵢʲ u_λ`, `0 ≤ j ≤ n`, matching the `(n+1)`-dimensional
@@ -596,6 +598,18 @@ theorem linearIndependent_f_pow_smul_highestVector (hq : IsGenericQuantumParamet
     LinearIndependent K fun j : Fin (n + 1) => f D q i ^ (j : ℕ) • highestVector D q lam :=
   linearIndependent_f_pow_smul i hq highestVector_mem_weightSpace (e_smul_highestVector i)
     (highestVector_ne_zero hq.ne_zero hlam) (by rw [← D.coweight_def, hn])
+
+/-- For `λ` dominant, generic `q` and `n ≤ ⟨λ, hᵢ⟩`, the divided powers `Fᵢ^(j) u_λ`, `0 ≤ j ≤ n`,
+are linearly independent. -/
+theorem linearIndependent_quantumDividedPower_f_smul_highestVector_of_isGenericQuantumParameter
+    (hq : IsGenericQuantumParameter q) (hlam : D.IsDominant lam) {i : ι} {n : ℕ}
+    (hn : (n : ℤ) ≤ D.coweight lam i) :
+    LinearIndependent K fun j : Fin (n + 1) =>
+      quantumDividedPower (q ^ D.symmetrizer i) (f D q i) j • highestVector D q lam := by
+  simp_rw [quantumDividedPower_def, smul_assoc]
+  exact (linearIndependent_f_pow_smul i hq highestVector_mem_weightSpace (e_smul_highestVector i)
+    (highestVector_ne_zero hq.ne_zero hlam) (by rwa [← D.coweight_def])).units_smul
+      fun j => Units.mk0 _ (inv_ne_zero (quantumFactorial_ne_zero (hq.pow (D.symmetrizer_pos i)) j))
 
 /-! ### Rank one -/
 

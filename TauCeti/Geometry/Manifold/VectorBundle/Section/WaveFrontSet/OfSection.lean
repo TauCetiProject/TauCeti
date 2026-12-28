@@ -10,6 +10,9 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet
 import TauCeti.Analysis.Distribution.TestFunction.Integral
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection.Gluing
+import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.ComplexValued
+import TauCeti.Geometry.Manifold.VectorBundle.Trivial
+import TauCeti.Topology.Algebra.Module.Spaces.CompactConvergenceCLM
 
 /-!
 # Smooth sections and the singular support of distributional sections
@@ -29,7 +32,11 @@ singular support exactly when `T = ofSection u` for a smooth section `u`
 
 In particular a smooth section `u` has empty singular support and empty wave front set
 (`TauCeti.BundleDistribution.singularSupport_ofSection_eq_empty`,
-`TauCeti.BundleDistribution.waveFrontSet_ofSection_eq_empty`). More precisely, a locally
+`TauCeti.BundleDistribution.waveFrontSet_ofSection_eq_empty`), and so has a smooth function,
+also when it is read with values in a field `𝕜` between `ℝ` and `ℂ`
+(`TauCeti.BundleDistribution.waveFrontSet_ofSection_contMDiffMap`,
+`TauCeti.BundleDistribution.waveFrontSet_algebraMap_postcomp_ofSection_contMDiffMap`). More
+precisely, a locally
 integrable section that is smooth on a neighbourhood of `x` is smooth near `x` as a distributional
 section (`TauCeti.BundleDistribution.notMem_singularSupport_ofSection`).
 
@@ -66,6 +73,10 @@ extension of its chart localization along a cutoff equal to `1` on its support.
 * `TauCeti.BundleDistribution.singularSupport_ofSection_eq_empty`,
   `TauCeti.BundleDistribution.waveFrontSet_ofSection_eq_empty`: a smooth section has empty
   singular support and empty wave front set.
+* `TauCeti.BundleDistribution.waveFrontSet_ofSection_contMDiffMap`,
+  `TauCeti.BundleDistribution.waveFrontSet_algebraMap_postcomp_ofSection_contMDiffMap`: a smooth
+  function has empty wave front set as a scalar distribution, with real values or with values in
+  `𝕜`.
 * `TauCeti.BundleDistribution.notMem_singularSupport_iff_exists_notMem_dsupport_sub_ofSection`:
   `x` lies outside the singular support of `T` exactly when `T` agrees near `x` with the
   distributional section of a smooth section.
@@ -161,6 +172,21 @@ theorem waveFrontSet_ofSection_eq_empty {u : (x : M) → W x}
     (hu : ContMDiff I (I.prod 𝓘(ℝ, G)) ∞ fun y ↦ TotalSpace.mk' G y (u y)) :
     waveFrontSet I (ofSection I G u) = ∅ :=
   singularSupport_eq_empty_iff_waveFrontSet_eq_empty.1 (singularSupport_ofSection_eq_empty hu)
+
+/-- **A smooth function has empty wave front set** as a scalar distribution. -/
+@[simp]
+theorem waveFrontSet_ofSection_contMDiffMap (f : C^∞⟮I, M; ℝ⟯) :
+    waveFrontSet I (ofSection I ℝ (W := Trivial M ℝ) f) = ∅ :=
+  waveFrontSet_ofSection_eq_empty (Trivial.contMDiff_mk_iff.2 ⟨contMDiff_id, f.contMDiff⟩)
+
+/-- A smooth function has empty wave front set also as a scalar distribution with values in a field
+`𝕜` between `ℝ` and `ℂ`, since the wave front set does not depend on the field of values
+(`TauCeti.BundleTest.waveFrontSet_algebraMap_postcomp`). -/
+theorem waveFrontSet_algebraMap_postcomp_ofSection_contMDiffMap {𝕜 : Type*} [NormedField 𝕜]
+    [NormedAlgebra ℝ 𝕜] [NormedAlgebra 𝕜 ℂ] [IsScalarTower ℝ 𝕜 ℂ] (f : C^∞⟮I, M; ℝ⟯) :
+    waveFrontSet I (((algebraMapCLM ℝ 𝕜).restrictScalars ℝ).postcompCompactConvergenceCLM _
+      (ofSection I ℝ (W := Trivial M ℝ) f)) = ∅ := by
+  rw [waveFrontSet_algebraMap_postcomp, waveFrontSet_ofSection_contMDiffMap]
 
 /-! ### The singular support is where a distributional section is not a smooth section -/
 

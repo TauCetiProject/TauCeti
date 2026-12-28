@@ -374,6 +374,24 @@ end TauCeti.FiniteField
 
 section
 
+open FiniteField
+
+variable {k L M : Type*} [Field k] [_root_.Finite k] [Field L] [Field M]
+  [Algebra k L] [Algebra k M] [Algebra.IsAlgebraic k L] [Algebra.IsAlgebraic k M]
+
+attribute [local instance low] Fintype.ofFinite
+
+/-- An embedding over a finite field intertwines the arithmetic Frobenius powers. -/
+theorem AlgHom.semiconj_frobeniusAlgEquivOfAlgebraic_pow (f : L →ₐ[k] M) (r : ℕ) :
+    Function.Semiconj f (frobeniusAlgEquivOfAlgebraic k L ^ r : L ≃ₐ[k] L)
+      (frobeniusAlgEquivOfAlgebraic k M ^ r : M ≃ₐ[k] M) := by
+  intro x
+  simp only [AlgEquiv.coe_pow, coe_frobeniusAlgEquivOfAlgebraic_iterate, map_pow]
+
+end
+
+section
+
 variable {K : Type*} [Field K] {p : ℕ} [ExpChar K p]
 
 /-- **Every ring endomorphism of a finite field is an iterated Frobenius**: on a finite field of

@@ -12,7 +12,9 @@ public import TauCeti.RingTheory.GradedAlgebra.DirectSum
 public import Mathlib.Data.Finsupp.Weight
 public import TauCeti.Data.Finsupp.Multiset
 public import Mathlib.RingTheory.Finiteness.Basic
+public import Mathlib.Data.ZMod.Basic
 
+import Mathlib.Algebra.Algebra.RestrictScalars
 import Mathlib.LinearAlgebra.Finsupp.VectorSpace
 import Mathlib.Algebra.Order.BigOperators.Group.List
 import TauCeti.LinearAlgebra.LinearIndependent.NonnegCombination
@@ -51,8 +53,13 @@ algebra is graded as soon as it sends each generator into the piece of the gener
   acts on each word span by the character of its total degree.
 * `TauCeti.GradedAlgebra.isInternal_wordSpan_of_algHom`: the word spans form an internal direct sum
   as soon as an algebra map to their direct sum places each generator in its summand.
-* `TauCeti.GradedAlgebra.wordSpan_zero_eq_span_one`: for canonically ordered degrees, when every
-  degree-zero generator vanishes, the degree-zero word span is `R ∙ 1`.
+* `TauCeti.GradedAlgebra.gradedSMul_wordSpan`: an action is graded for the word spans as soon as the
+  generators act with their degrees; `gradedSMul_wordSpan_zmod` is the version for algebras over
+  `ℤ/n`, where the homogeneous parts of the module only have to be additive submonoids.
+* `TauCeti.GradedAlgebra.wordSpan_eq_bot_of_not_nonneg`,
+  `TauCeti.GradedAlgebra.wordSpan_zero_eq_span_one`: when all generators have nonnegative degree,
+  the word spans vanish outside the nonnegative degrees, and the degree-zero word span is `R ∙ 1` if
+  every degree-zero generator is a scalar.
 * `TauCeti.GradedAlgebra.finite_wordSpan_single`, `wordSpan_single_zero`: for the multidegree
   grading `deg i = Finsupp.single i 1`, each word span is finitely generated, and degree `0` gives
   `R ∙ 1`.
@@ -207,6 +214,37 @@ instance wordSpan_gradedMonoid (e : S → A) (deg : S → Γ) :
       simpa [hl, ht] using prod_mem_wordSpan e deg (l ++ t)
     exact hmul (Submodule.mul_mem_mul ha hb)
 
+/-- If each generator `e s` raises degrees in a module by `deg s`, then the module is graded over
+the word spans. -/
+theorem gradedSMul_wordSpan {ι M σ : Type*} [AddCommMonoid M] [Module R M] [Module A M]
+    [IsScalarTower R A M] [AddAction Γ ι] [SetLike σ M] [AddSubmonoidClass σ M] [SMulMemClass σ R M]
+    {e : S → A} {deg : S → Γ} {ℳ : ι → σ} (h : ∀ s i, ∀ x ∈ ℳ i, e s • x ∈ ℳ (deg s +ᵥ i)) :
+    SetLike.GradedSMul (wordSpan R e deg) ℳ where
+  smul_mem {n i a x} ha hx := by
+    induction ha using wordSpan_induction with
+    | word l hl =>
+      subst hl
+      induction l with
+      | nil => simpa using hx
+      | cons s l ih => simpa [mul_smul, add_vadd] using h s _ _ ih
+    | zero => simp [zero_mem]
+    | add a b _ _ ha hb => simpa only [add_smul] using add_mem ha hb
+    | smul r a _ ha => simpa only [smul_assoc] using SMulMemClass.smul_mem r ha
+
+/-- If each generator `e s` of a `ℤ/n`-algebra raises degrees in a module by `deg s`, then the
+module is graded over the word spans. Here the homogeneous parts of the module only have to be
+additive submonoids. -/
+theorem gradedSMul_wordSpan_zmod {n : ℕ} [NeZero n] [Algebra (ZMod n) A] {ι M σ : Type*}
+    [AddCommMonoid M] [Module A M] [AddAction Γ ι] [SetLike σ M] [AddSubmonoidClass σ M]
+    {e : S → A} {deg : S → Γ} {ℳ : ι → σ} (h : ∀ s i, ∀ x ∈ ℳ i, e s • x ∈ ℳ (deg s +ᵥ i)) :
+    SetLike.GradedSMul (wordSpan (ZMod n) e deg) ℳ :=
+  letI : Module (ZMod n) M := Module.restrictScalars (ZMod n) A M
+  haveI : IsScalarTower (ZMod n) A M := .restrictScalars (ZMod n) A M
+  haveI : SMulMemClass σ (ZMod n) M := ⟨fun c _ hx ↦ by
+    rw [← ZMod.natCast_zmod_val c, Nat.cast_smul_eq_nsmul]
+    exact nsmul_mem hx _⟩
+  gradedSMul_wordSpan h
+
 /-- An `R`-algebra homomorphism carrying each generator `e s` into `ℬ (σ (deg s))` carries
 `wordSpan R e deg c` into `ℬ (σ c)`. -/
 theorem map_mem_of_mem_wordSpan {B S' Γ' F : Type*} [Semiring B] [Algebra R B]
@@ -283,24 +321,31 @@ section OrderedDegree
 
 variable (R : Type*) {A S : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
 
-/-- If generators of degree zero vanish in a canonically ordered degree monoid, the
-degree-zero word span is the scalar line. -/
-theorem wordSpan_zero_eq_span_one {Γ : Type*} [AddMonoid Γ] [PartialOrder Γ]
-    [CanonicallyOrderedAdd Γ] (e : S → A) (deg : S → Γ)
-    (hzero : ∀ s, deg s = 0 → e s = 0) : wordSpan R e deg 0 = R ∙ (1 : A) := by
-  apply le_antisymm
-  · rw [wordSpan_le_iff]
-    intro l hl
-    cases l with
-    | nil =>
-      simpa only [List.map_nil, List.prod_nil] using Submodule.mem_span_singleton_self (1 : A)
-    | cons a l =>
-      have ha : deg a = 0 := by
-        exact le_antisymm (hl ▸ List.le_sum_of_mem (by simp)) zero_le
-      simpa only [List.map_cons, List.prod_cons, hzero a ha, zero_mul] using
-        (Submodule.zero_mem (R ∙ (1 : A)))
-  · exact (Submodule.span_singleton_le_iff_mem _ _).mpr
-      (SetLike.one_mem_graded (wordSpan R e deg))
+/-- If all generators have nonnegative degree, there are no words of a degree which is not
+nonnegative. -/
+theorem wordSpan_eq_bot_of_not_nonneg {Γ : Type*} [AddMonoid Γ] [Preorder Γ] [AddLeftMono Γ]
+    {e : S → A} {deg : S → Γ} (hdeg : ∀ s, 0 ≤ deg s) {n : Γ} (hn : ¬ 0 ≤ n) :
+    wordSpan R e deg n = ⊥ := by
+  rw [← le_bot_iff, wordSpan_le_iff]
+  rintro l rfl
+  exact absurd (List.sum_nonneg (by simpa using fun s _ ↦ hdeg s)) hn
+
+/-- If all generators have nonnegative degree and those of degree zero are scalars, for example
+zero, the degree-zero word span is the scalar line. -/
+theorem wordSpan_zero_eq_span_one {Γ : Type*} [AddMonoid Γ] [PartialOrder Γ] [AddLeftMono Γ]
+    {e : S → A} {deg : S → Γ} (hdeg : ∀ s, 0 ≤ deg s)
+    (hzero : ∀ s, deg s = 0 → e s ∈ R ∙ (1 : A)) : wordSpan R e deg 0 = R ∙ (1 : A) := by
+  refine le_antisymm ((wordSpan_le_iff _ _).2 fun l hl ↦ ?_)
+    ((Submodule.span_singleton_le_iff_mem _ _).2 (SetLike.one_mem_graded (wordSpan R e deg)))
+  induction l with
+  | nil => simp
+  | cons s l ih =>
+    rw [List.map_cons, List.sum_cons] at hl
+    have hl₀ : 0 ≤ (l.map deg).sum := List.sum_nonneg (by simpa using fun s _ ↦ hdeg s)
+    have hs : deg s = 0 := le_antisymm (hl ▸ le_add_of_nonneg_right hl₀) (hdeg s)
+    obtain ⟨r, hr⟩ := Submodule.mem_span_singleton.1 (hzero s hs)
+    rw [List.map_cons, List.prod_cons, ← hr, smul_one_mul]
+    exact Submodule.smul_mem _ r (ih (by rwa [hs, zero_add] at hl))
 
 /-- If generators of degree zero vanish in a natural-number grading, the degree-one word span is
 spanned by the generators of degree one. -/
@@ -319,7 +364,8 @@ theorem wordSpan_one_eq_span (e : S → A) (deg : S → ℕ) (hzero : ∀ s, deg
         exact Submodule.zero_mem _
       -- The remaining letters have total degree zero, so their product is a scalar.
       have ht : (l.map e).prod ∈ R ∙ (1 : A) := by
-        rw [← wordSpan_zero_eq_span_one R e deg hzero]
+        rw [← wordSpan_zero_eq_span_one R (fun s ↦ Nat.zero_le (deg s))
+          fun s hs ↦ hzero s hs ▸ Submodule.zero_mem _]
         exact prod_mem_wordSpan_of_eq (by omega)
       obtain ⟨r, hr⟩ := Submodule.mem_span_singleton.mp ht
       have hs1 : deg s = 1 := by omega
@@ -362,7 +408,7 @@ theorem finite_wordSpan_single (e : I → A) (ν : I →₀ ℕ) :
 /-- For the multidegree grading, the word span of degree `0` is the line `R ∙ 1`. -/
 theorem wordSpan_single_zero (e : I → A) :
     wordSpan R e (fun i => Finsupp.single i 1) 0 = R ∙ 1 := by
-  exact wordSpan_zero_eq_span_one R e _ fun i hi => by
+  exact wordSpan_zero_eq_span_one R (fun _ ↦ zero_le) fun i hi => by
     have h : (1 : ℕ) = 0 := by simpa only [Finsupp.single_eq_zero] using hi
     exact (Nat.one_ne_zero h).elim
 

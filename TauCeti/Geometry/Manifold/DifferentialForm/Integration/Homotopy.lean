@@ -110,6 +110,8 @@ contracts with `∂ₜ` first.
   containing a rectangle into whose first factor `σ` maps `[[a.1, b.1]]`.
 * `TauCeti.rectangleIntegral_mextDeriv`: Stokes' formula for the integral of an exact form, in
   terms of line integrals along the edges.
+* `TauCeti.hasDerivAt_pathIntegral_slice`: the derivative in `s` of the line integral of `α` along
+  the loops `u(s, ·)` of a cylinder is the integral of `dα(∂ₛu, ∂ₜu)` along the loop.
 * `TauCeti.pathIntegral_eq_of_mextDeriv_eq_zero`: a closed one-form has the same line integral
   along all the loops `u(s, ·)` of a cylinder.
 * `TauCeti.rectangleIntegral_sub_rectangleIntegral_eq_sides`: Stokes' formula for a homotopy of
@@ -803,6 +805,24 @@ theorem rectangleIntegral_mextDeriv {α : RoughForm I M F 1} (hα : IsSmoothForm
   rw [hv, hv, hh, hh, rectangleIntegral_def]
   simp only [hdψ]
   exact integral2_extDeriv fun z _ ↦ hψ.contDiffAt
+
+/-- **The derivative of the line integral along the loops of a cylinder.** For a `C¹` one-form `α`
+and a `C²` map `u` whose maps `u(s, ·)` are loops on `[t₀, t₁]`, the line integral of `α` along the
+loop `u(s, ·)` has derivative `∫ dα(∂ₛu, ∂ₜu) dt` in `s`, by Stokes' formula
+(`TauCeti.rectangleIntegral_mextDeriv`). -/
+theorem hasDerivAt_pathIntegral_slice {α : RoughForm I M F 1} (hα : IsSmoothForm I 1 α)
+    {u : ℝ × ℝ → M} (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 u) {t₀ t₁ : ℝ}
+    (hper : ∀ s, u (s, t₁) = u (s, t₀)) (s : ℝ) :
+    HasDerivAt (fun s ↦ pathIntegral α (fun t ↦ u (s, t)) t₀ t₁)
+      (∫ t in t₀..t₁, mpullback 𝓘(ℝ, ℝ × ℝ) I u (mextDeriv α) (s, t) ![(1, 0), (0, 1)]) s := by
+  have : IsManifold I 1 M := IsManifold.of_le (n := 2) one_le_two
+  have hc := continuous_integral_mpullback (isSmoothForm_mextDeriv hα (n := 0) (by simp))
+    (hu.of_le one_le_two) t₀ t₁
+  refine ((hc.integral_hasStrictDerivAt 0 s).hasDerivAt.const_add
+    (pathIntegral α (fun t ↦ u (0, t)) t₀ t₁)).congr_of_eventuallyEq (.of_forall fun s ↦ ?_)
+  have h := rectangleIntegral_mextDeriv hα hu (0, t₀) (s, t₁)
+  simp only [hper, sub_self, sub_zero, rectangleIntegral_def] at h
+  exact (add_eq_of_eq_sub' h).symm
 
 omit [CompleteSpace F] in
 /-- **Closed one-forms have the same line integral along the loops of a cylinder.** For a `C¹`

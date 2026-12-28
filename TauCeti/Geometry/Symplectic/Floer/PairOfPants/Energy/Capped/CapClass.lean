@@ -131,15 +131,20 @@ theorem area_threePoleSphereClass (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I ((⊤ 
     (I := I) (q := .one) (hu.contMDiffAt.of_le (by exact_mod_cast le_top))
   obtain ⟨Φ, hΦ, hsrc, hconv⟩ := exists_partialDiffeomorph_eventually_forall_mem_and_norm_le_inf
     (I := I) hy
+  have hu₁ : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal :=
+    (hu.of_le (by simp)).contMDiffOn
   have e := SphericalCapClass.area_pantsGlue_pairOfPantsHom_eq_add_setIntegral hu.contMDiffOn
     hA.integrableOn (tendsto_comp_endChart_of_continuousAt hu.continuous.continuousAt)
     (tendsto_comp_endChart_of_continuousAt hu.continuous.continuousAt)
     (tendsto_comp_endChart_inf_of_tendsto_cocompact hy')
-    (ξ₀ := fun _ ↦ Φ₀ (u (Complex.equivRealProdCLM zero.endCenter))) contDiff_const
-    (fun _ ↦ rfl) (fun _ ↦ Φ₀.map_source hΦ₀) hsrc₀ hconv₀
-    (ξ₁ := fun _ ↦ Φ₁ (u (Complex.equivRealProdCLM one.endCenter))) contDiff_const
-    (fun _ ↦ rfl) (fun _ ↦ Φ₁.map_source hΦ₁) hsrc₁ hconv₁
-    (ξ := fun _ ↦ Φ y) contDiff_const (fun _ ↦ rfl) (fun _ ↦ Φ.map_source hΦ) hsrc hconv
+    (.of_partialDiffeomorph (contMDiffOn_comp_endChart_of_ne_inf hu₁ (by decide))
+      (ξ := fun _ ↦ Φ₀ (u (Complex.equivRealProdCLM zero.endCenter))) contDiff_const
+      (fun _ ↦ rfl) (fun _ ↦ Φ₀.map_source hΦ₀) hsrc₀ hconv₀)
+    (.of_partialDiffeomorph (contMDiffOn_comp_endChart_of_ne_inf hu₁ (by decide))
+      (ξ := fun _ ↦ Φ₁ (u (Complex.equivRealProdCLM one.endCenter))) contDiff_const
+      (fun _ ↦ rfl) (fun _ ↦ Φ₁.map_source hΦ₁) hsrc₁ hconv₁)
+    (.of_partialDiffeomorph (contMDiffOn_comp_endChart_inf_comp_neg hu₁)
+      (ξ := fun _ ↦ Φ y) contDiff_const (fun _ ↦ rfl) (fun _ ↦ Φ.map_source hΦ) hsrc hconv)
     hω₀ hω₁ hωy ⟨_, isSmoothBasedCap_refl _⟩ ⟨_, isSmoothBasedCap_refl _⟩
     (IsSmoothBasedCap.exists_collaredTrans h₀ h₁) h₀ h₁
     ⟨_, isSmoothBasedCap_refl _⟩ (SphericalCapClass.mk ω c (𝟙 _)) (SphericalCapClass.mk ω c (𝟙 _))

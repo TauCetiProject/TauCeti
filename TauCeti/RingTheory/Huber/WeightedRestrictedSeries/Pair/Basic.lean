@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.Huber.Pair
 public import TauCeti.RingTheory.Huber.WeightedEval.Basic
 public import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
 public import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.PairOfDefinition
+import TauCeti.Topology.Algebra.Ring.Subring
 
 /-!
 # The Huber pair `A⟨X⟩_T`
@@ -188,6 +189,27 @@ theorem weighted_plus_le {B : Subring (weightedRestrictedSubring T hT)}
   rw [p.as_sum, map_sum]
   exact sum_mem fun ν _ ↦ weightedPolynomialHom_monomial_mem_of_mem_weightMul hT hC
     (weightedPolynomialHom_monomial_mem hT hX) (hp ν)
+
+/-- If the elements of the plus ring are integral over an open subring `D`, the elements
+of the weighted plus ring are integral over the weighted series subring defined by `D`. -/
+theorem isIntegral_of_mem_weighted_plus {D : Subring A} (hD : IsOpen (D : Set A))
+    (hint : ∀ a ∈ S.plus, IsIntegral D a) {g : weightedRestrictedSubring T hT}
+    (hg : g ∈ (S.weighted hT).plus) : IsIntegral (weightedSubring T hT D) g := by
+  let R := (integralClosure (weightedSubring T hT D) (weightedRestrictedSubring T hT)).toSubring
+  have hmem (x : weightedRestrictedSubring T hT) :
+      x ∈ R ↔ IsIntegral (weightedSubring T hT D) x := by
+    rw [Subalgebra.mem_toSubring, mem_integralClosure_iff]
+  have hDR : weightedSubring T hT D ≤ R := fun x hx ↦
+    (hmem x).mpr (isIntegral_algebraMap (R := weightedSubring T hT D) (x := ⟨x, hx⟩))
+  have hR : IsClosed (R : Set (weightedRestrictedSubring T hT)) :=
+    R.toAddSubgroup.isClosed_of_isOpen
+      (isOpen_integralClosure_toSubring (isOpen_weightedSubring hT hD))
+  let d : D →+* weightedSubring T hT D :=
+    (weightedC T hT).restrict _ _ fun _ ha ↦ (weightedC_mem_weightedSubring hT).mpr ha
+  have hC : ∀ a ∈ S.plus, weightedC T hT a ∈ R := fun a ha ↦
+    (hmem _).mpr ((hint a ha).map_of_comp_eq d (weightedC T hT) (by ext; rfl))
+  exact (hmem g).mp (S.weighted_plus_le hT hR hC
+    (fun _ _ ht ↦ hDR (weightedC_mul_weightedX_mem_weightedSubring ht)) hg)
 
 variable {B : Type*} [CommRing B] [TopologicalSpace B] [IsTopologicalRing B] [IsHuberRing B]
 
