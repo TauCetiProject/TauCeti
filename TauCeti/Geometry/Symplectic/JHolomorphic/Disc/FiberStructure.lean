@@ -90,12 +90,14 @@ variable {J : SmoothAlmostComplexStructure IX X} {e : TotalSpace F E → X} {b :
 
 /-- Where the fibre derivative is not invertible, the structure read in the fibre is the junk value
 `0`. -/
+@[simp]
 theorem fiberStructure_of_not_isInvertible (h : ¬(fiberDeriv IX e b x).IsInvertible) :
     fiberStructure J e b x = 0 := by
   rw [fiberStructure_def, ContinuousLinearMap.inverse_of_not_isInvertible h,
     ContinuousLinearMap.zero_comp]
 
 /-- An invertible fibre derivative intertwines the structure read in the fibre with `J`. -/
+@[simp]
 theorem fiberDeriv_fiberStructure_apply (h : (fiberDeriv IX e b x).IsInvertible) (w : E b) :
     fiberDeriv IX e b x (fiberStructure J e b x w) = J (e ⟨b, x⟩) (fiberDeriv IX e b x w) :=
   h.self_apply_inverse _
@@ -108,6 +110,7 @@ theorem fiberStructure_apply_eq_iff (h : (fiberDeriv IX e b x).IsInvertible) {w 
   rw [← fiberDeriv_fiberStructure_apply h, h.injective.eq_iff, eq_comm]
 
 /-- The structure read in the fibre squares to `-1` where the fibre derivative is invertible. -/
+@[simp]
 theorem fiberStructure_apply_apply (h : (fiberDeriv IX e b x).IsInvertible) (w : E b) :
     fiberStructure J e b x (fiberStructure J e b x w) = -w := by
   rw [fiberStructure_apply_eq_iff h, fiberDeriv_fiberStructure_apply h, J.apply_apply, map_neg]
