@@ -108,7 +108,8 @@ theorem gauss_algStabMatrix_eq_zero (hc : Injective c)
     (simplifyingC_collocationTableau hc)
 
 /-- **The Gauss methods are algebraically stable.** The collocation tableau of distinct roots of
-the node polynomial of the Gauss methods has positive weights and `M = 0`. -/
+the node polynomial of the Gauss methods has nonnegative weights and a positive
+semidefinite algebraic-stability matrix. -/
 theorem gauss_isAlgebraicallyStable (hc : Injective c)
     (hroot : ∀ i, (gaussNodePoly s).IsRoot (c i)) :
     (collocationTableau c).IsAlgebraicallyStable := by

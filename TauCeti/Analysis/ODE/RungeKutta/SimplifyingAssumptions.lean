@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import TauCeti.Analysis.ODE.RungeKutta.Basic
 import Mathlib.LinearAlgebra.Vandermonde
 import TauCeti.Analysis.Polynomial.Integral
+import TauCeti.NumericalAnalysis.Quadrature.Interpolatory
 
 /-!
 # Butcher's simplifying assumptions
@@ -135,7 +136,12 @@ theorem A_eq_of_simplifyingC {T' : ButcherTableau s} (hc : Injective T.c) (hcc :
 
 section Quadrature
 
-open Finset Polynomial
+open Finset Polynomial MeasureTheory
+
+private theorem integrable_pow_unitInterval (j : ℕ) :
+    Integrable (fun t : ℝ ↦ t ^ j) (volume.restrict (Set.Ioc 0 1)) :=
+  (intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).1
+    ((continuous_pow j).intervalIntegrable _ _)
 
 /-- Under `B(m)` the quadrature rule of a tableau integrates `t ^ q`, `q < m`, exactly. -/
 private theorem SimplifyingB.sum_b_mul_pow {m : ℕ} (hB : T.SimplifyingB m) (q : ℕ) (hq : q < m) :
@@ -155,22 +161,32 @@ theorem SimplifyingB.of_orthogonal (hB : T.SimplifyingB s) {P : ℝ[X]} (hP : P.
     {k : ℕ} (horth : ∀ q : ℝ[X], q.degree < k → ∫ t in (0 : ℝ)..1, q.eval t * P.eval t = 0)
     (hroot : ∀ i, P.IsRoot (T.c i)) : T.SimplifyingB (s + k) := by
   refine simplifyingB_iff.2 fun m hm ↦ ?_
-  have h := sum_mul_eval_eq_integral_eval_of_orthogonal (S := univ) (p := X ^ m) hP
-    (fun i _ ↦ hroot i) horth hB.sum_b_mul_pow (by rw [degree_X_pow]; exact_mod_cast hm)
+  have h := sum_mul_eval_eq_integral_eval_of_orthogonal (S := univ) (p := X ^ m) (k := k)
+    (fun j _ ↦ integrable_pow_unitInterval j) hP
+    (fun i _ ↦ hroot i) (by simpa only [intervalIntegral.integral_of_le zero_le_one] using horth)
+    (w := T.b) (by simpa only [intervalIntegral.integral_of_le zero_le_one] using hB.sum_b_mul_pow)
+    (by rw [degree_X_pow]; exact_mod_cast hm)
+  rw [← intervalIntegral.integral_of_le zero_le_one] at h
   simpa [integral_pow] using h
 
 /-- The nodes of a tableau satisfying `B(2s - 1)` are distinct. -/
 theorem SimplifyingB.injective_c (hB : T.SimplifyingB (2 * s - 1)) : Injective T.c := by
   rw [← Set.injOn_univ, ← coe_univ]
   exact injOn_of_sum_mul_pow_eq_integral_pow (w := T.b)
-    (fun _ hp _ ↦ integral_eval_mul_self_pos hp zero_lt_one)
-    (by simpa using hB.sum_b_mul_pow)
+    (fun j _ ↦ integrable_pow_unitInterval j)
+    (fun _ hp _ ↦ by
+      rw [← intervalIntegral.integral_of_le zero_le_one]
+      exact integral_eval_mul_self_pos hp zero_lt_one)
+    (by simpa [intervalIntegral.integral_of_le zero_le_one] using hB.sum_b_mul_pow)
 
 /-- Under `B(2s - 1)`, every quadrature weight is positive. -/
 theorem SimplifyingB.b_pos (hB : T.SimplifyingB (2 * s - 1)) (i : Fin s) : 0 < T.b i :=
   pos_of_sum_mul_pow_eq_integral_pow (v := T.c)
-    (fun _ hp _ ↦ integral_eval_mul_self_pos hp zero_lt_one)
-    (by simpa using hB.sum_b_mul_pow) (mem_univ i)
+    (fun j _ ↦ integrable_pow_unitInterval j)
+    (fun _ hp _ ↦ by
+      rw [← intervalIntegral.integral_of_le zero_le_one]
+      exact integral_eval_mul_self_pos hp zero_lt_one)
+    (by simpa [intervalIntegral.integral_of_le zero_le_one] using hB.sum_b_mul_pow) (mem_univ i)
 
 end Quadrature
 
