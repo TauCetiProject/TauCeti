@@ -18,9 +18,10 @@ import TauCeti.Data.Finsupp.Weight.Curry
 
 Let `α` be a type whose elements carry weights `w a`. A family `Φ` assigning to each `a : α` a
 partition, all but finitely many of them empty, is the same as a sequence of multisets in `α`, all
-but finitely many of them empty: the `i`-th multiset contains `a` as often as `i` is a part of
-`Φ a`. These are the layers of `Φ`. The weighted size `∑ a, |Φ a| * w a` is `∑ i, i * (weight of
-the i-th layer)`, so sorting the families by the weights of their layers counts them.
+but finitely many of them empty: the multiset of index `i : ℕ` contains `a` as often as `i + 1` is a
+part of `Φ a`. These are the layers of `Φ`. The weighted size `∑ a, |Φ a| * w a` is
+`∑ i, (i + 1) * (weight of the layer of index i)`, so sorting the families by the weights of their
+layers counts them.
 
 For `α` the set of monic irreducible polynomials over a finite field, weighted by the degree, these
 families are the orbit types of matrices.
