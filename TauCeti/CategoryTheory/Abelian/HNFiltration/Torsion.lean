@@ -7,8 +7,8 @@ module
 
 public import Mathlib.CategoryTheory.Abelian.TorsionTheory.Basic
 public import TauCeti.CategoryTheory.Abelian.HNFiltration
-import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.CategoryTheory.ObjectProperty.Extensions
+import TauCeti.CategoryTheory.ObjectProperty.StrictSubobject
 
 /-!
 # Torsion pairs from Harder–Narasimhan filtrations
@@ -140,11 +140,11 @@ theorem torsion_le_iff :
   refine ⟨fun h X hX hx ↦ h X (P.torsion_of_prop_of_lt φ b hX hx), fun h X hX ↦ ?_⟩
   obtain ⟨F⟩ := hP.nonempty_hnFiltration X
   obtain ⟨k, _, hA, hB⟩ := F.exists_chain_of_phase b Q (P.torsion φ b).rightOrthogonal h
-    (fun _ hY hy _ f ht ↦ ht f ⟨hY, hy⟩)
+    (fun Y hY hy ↦ ObjectProperty.le_rightOrthogonal_leftOrthogonal _ Y ⟨hY, hy⟩)
   have := Q.isClosedUnderIsomorphisms_of_isClosedUnderExtensions
   have hz := IsZero.of_epi_eq_zero (cokernel.π (F.chain k).arrow) (hB _ hX)
-  exact Q.prop_X₂_of_shortExact (TauCeti.cokernelSequence_shortExact (F.chain k).arrow) hA
-    (Q.prop_of_isZero hz)
+  exact ObjectProperty.prop_of_mem_strictSubobjects (P := Q) (A := F.chain k)
+    (Q.mem_strictSubobjects_iff.mpr ⟨hA, Q.prop_of_isZero hz⟩)
 
 /-- The torsion-free class is the extension closure, including zero, of the semistable
 objects of phase at most `b`. -/
@@ -153,20 +153,21 @@ theorem torsionFree_le_iff :
   refine ⟨fun h X hX hx ↦ h X (P.torsionFree_of_prop_of_le φ b hX hx), fun h X hX ↦ ?_⟩
   obtain ⟨F⟩ := hP.nonempty_hnFiltration X
   obtain ⟨k, _, hA, hB⟩ := F.exists_chain_of_phase b (P.torsionFree φ b).leftOrthogonal Q
-    (fun _ hY hy _ f ht ↦ ht f ⟨hY, hy⟩) h
+    (fun Y hY hy ↦ ObjectProperty.le_leftOrthogonal_rightOrthogonal _ Y ⟨hY, hy⟩) h
   have := Q.isClosedUnderIsomorphisms_of_isClosedUnderExtensions
   have hz := IsZero.of_mono_eq_zero (F.chain k).arrow (hA _ hX)
-  exact Q.prop_X₂_of_shortExact (TauCeti.cokernelSequence_shortExact (F.chain k).arrow)
-    (Q.prop_of_isZero hz) hB
+  exact ObjectProperty.prop_of_mem_strictSubobjects (P := Q) (A := F.chain k)
+    (Q.mem_strictSubobjects_iff.mpr ⟨Q.prop_of_isZero hz, hB⟩)
 
 /-- Under the Harder–Narasimhan property the two phase classes are mutual orthogonals.
 Together with `exists_torsion_subobject` this gives the torsion pair at `b`. -/
 theorem torsionTheory : TorsionTheory (P.torsion φ b) (P.torsionFree φ b) := by
   have h : P.torsion φ b ≤ (P.torsionFree φ b).leftOrthogonal := by
     rw [hP.torsion_le_iff b]
-    exact fun X hX hx _ f hY ↦ hY f ⟨hX, hx⟩
+    exact fun X hX hx ↦ ObjectProperty.le_leftOrthogonal_rightOrthogonal _ X ⟨hX, hx⟩
   have heq : (P.torsionFree φ b).leftOrthogonal = P.torsion φ b :=
-    le_antisymm (fun _ hx Y f hy ↦ hx f (P.torsionFree_of_prop_of_le φ b hy.1 hy.2)) h
+    le_antisymm (ObjectProperty.antitone_leftOrthogonal fun _ hy ↦
+      P.torsionFree_of_prop_of_le φ b hy.1 hy.2) h
   rw [← heq]
   exact IsTorsionFreeClass.torsionTheory _
 
