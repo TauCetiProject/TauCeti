@@ -71,6 +71,8 @@ No squarefreeness of the radicands is assumed: unramifiedness is proved directly
 * `TauCeti.Multiquadratic.two_mul_two_pow_le_ncard_primesOver`: under square-class independence
   of `n` radicands, an odd prime dividing none of them, with some radicand a residue, has at
   least `2 * 2 ^ (n - 2)` primes above it.
+* `TauCeti.Multiquadratic.apply_eq_self_of_mem_inertia_of_isIntegral`: an inertia element above `2`
+  that fixes `x²` fixes `x`, if `(1 - x²) / 4` is integral.
 * `TauCeti.Multiquadratic.apply_eq_self_of_mem_inertia_of_mod_four_eq_one`: inertia above `2`
   fixes every square root of an integer that is `1` modulo `4`.
 * `TauCeti.Multiquadratic.inertia_eq_bot_of_forall_mod_four_eq_one` and
@@ -342,6 +344,40 @@ When every radicand is `1` modulo `4`, the prime `2` is unramified as well, and 
 Frobenius calculation `isArithFrobAt_eq_one_iff_mod_eight` plays the role of the Legendre symbols:
 the residue degree above `2` is `1` if every `dᵢ` is `1` modulo `8` and `2` otherwise. -/
 
+/-- **Inertia above `2` fixes the square roots of elements that are `1` modulo `4`.** Let `Q` be a
+prime of `𝓞 K` above `2`, and let `x ∈ K` be such that `(1 - x²) / 4` is an algebraic integer. Then
+every element of the inertia group of `Q` in `Gal(K/ℚ)` that fixes `x²` fixes `x`. -/
+theorem apply_eq_self_of_mem_inertia_of_isIntegral {x : K} (hx : IsIntegral ℤ ((1 - x ^ 2) / 4))
+    (Q : Ideal (𝓞 K)) [Q.LiesOver (span {(2 : ℤ)})] {τ : K ≃ₐ[ℚ] K}
+    (hτ : τ ∈ Q.inertia (K ≃ₐ[ℚ] K)) (hτx : τ (x ^ 2) = x ^ 2) : τ x = x := by
+  -- `τ x = ± x`; we rule out `τ x = -x`.
+  rw [map_pow] at hτx
+  refine (sq_eq_sq_iff_eq_or_eq_neg.mp hτx).resolve_right fun hneg ↦ ?_
+  let c : 𝓞 K := ⟨(1 - x ^ 2) / 4, hx⟩
+  have hc : algebraMap (𝓞 K) K c = (1 - x ^ 2) / 4 := RingOfIntegers.map_mk _ _
+  -- The half-generator `w = (1 + x) / 2` is a root of `X² - X + c`, and `τ • w - w = -x`.
+  have hint : IsIntegral ℤ ((1 + x) / 2) := by
+    have : IsIntegral (𝓞 K) ((1 + x) / 2) := by
+      refine ⟨.X ^ 2 - .X + .C c, by monicity!, ?_⟩
+      simp only [Polynomial.eval₂_add, Polynomial.eval₂_sub, Polynomial.eval₂_pow,
+        Polynomial.eval₂_X, Polynomial.eval₂_C, hc]
+      ring
+    exact isIntegral_trans _ this
+  let w : 𝓞 K := ⟨(1 + x) / 2, hint⟩
+  have hw : algebraMap (𝓞 K) K w = (1 + x) / 2 := RingOfIntegers.map_mk _ _
+  have hwsq : (τ • w - w) ^ 2 = 1 - 2 * (2 * c) := by
+    apply FaithfulSMul.algebraMap_injective (𝓞 K) K
+    simp only [map_pow, map_sub, map_mul, map_one, map_ofNat, algebraMap_smul_eq_apply, hw, hc,
+      map_div₀, map_add, hneg]
+    ring
+  -- `τ` acts trivially modulo `Q`, so `1 - 4c = (τ • w - w) ^ 2` lies in `Q`, and so does `1`.
+  have h2 : (2 : 𝓞 K) ∈ Q := by
+    simpa using (Ideal.algebraMap_mem_iff_dvd_of_liesOver (a := (2 : ℤ)) Q 2).mpr dvd_rfl
+  have hmem := Q.pow_mem_of_mem (Ideal.mem_inertia.mp hτ w) 2 two_pos
+  rw [hwsq, Q.sub_mem_iff_left (Q.mul_mem_right _ h2)] at hmem
+  have h1 := (Ideal.algebraMap_mem_iff_dvd_of_liesOver (a := (2 : ℤ)) Q 1).mp (by simpa using hmem)
+  omega
+
 /-- **Inertia above `2` fixes the square roots of integers that are `1` modulo `4`.** Let `Q` be a
 prime of `𝓞 K` above `2`, and let `x ∈ K` square to an integer `c ≡ 1 (mod 4)`. Then every element
 of the inertia group of `Q` in `Gal(K/ℚ)` fixes `x`. -/
@@ -349,22 +385,12 @@ theorem apply_eq_self_of_mem_inertia_of_mod_four_eq_one {x : K} {c : ℤ}
     (hx : x ^ 2 = algebraMap ℤ K c) (hc : c % 4 = 1) (Q : Ideal (𝓞 K))
     [Q.LiesOver (span {(2 : ℤ)})] {τ : K ≃ₐ[ℚ] K} (hτ : τ ∈ Q.inertia (K ≃ₐ[ℚ] K)) :
     τ x = x := by
-  -- `τ x = ± x`; we rule out `τ x = -x`.
-  refine (AlgEquiv.apply_eq_or_eq_neg_of_sq_eq τ hx).resolve_right fun hneg => ?_
-  -- The half-generator `w = (1 + x) / 2` is integral, and `τ • w - w = -x`.
-  let w : 𝓞 K := ⟨(1 + x) / 2, isIntegral_one_add_div_two_of_sq_eq hx hc⟩
-  have hw : algebraMap (𝓞 K) K w = (1 + x) / 2 := RingOfIntegers.map_mk _ _
-  have hwsq : (τ • w - w) ^ 2 = algebraMap ℤ (𝓞 K) c := by
-    apply FaithfulSMul.algebraMap_injective (𝓞 K) K
-    rw [map_pow, map_sub, algebraMap_smul_eq_apply, hw,
-      ← IsScalarTower.algebraMap_apply ℤ (𝓞 K) K, ← hx]
-    simp only [map_div₀, map_add, map_one, map_ofNat, hneg]
-    ring
-  -- `τ` acts trivially modulo `Q`, so `c = (τ • w - w) ^ 2` lies in `Q`, and `2 ∣ c`.
-  have hmem : algebraMap ℤ (𝓞 K) c ∈ Q :=
-    hwsq ▸ Q.pow_mem_of_mem ((Ideal.mem_inertia.mp hτ) w) 2 two_pos
-  have h2 : (2 : ℤ) ∣ c := (Ideal.algebraMap_mem_iff_dvd_of_liesOver Q _).mp hmem
-  omega
+  refine apply_eq_self_of_mem_inertia_of_isIntegral ?_ Q hτ (by simp [hx])
+  obtain ⟨m, rfl⟩ : ∃ m, c = 4 * m + 1 := ⟨c / 4, by omega⟩
+  convert isIntegral_algebraMap (R := ℤ) (A := K) (x := -m) using 1
+  rw [hx]
+  simp
+  ring
 
 /-- **`2` has trivial inertia when every radicand is `1` modulo `4`.** Let `K` be generated over
 `ℚ` by square roots `r i` of integers `d i ≡ 1 (mod 4)`, and let `Q` be a prime of `𝓞 K` above

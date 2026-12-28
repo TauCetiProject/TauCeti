@@ -73,6 +73,8 @@ decomposition law above `2` in that case.
 * `TauCeti.Multiquadratic.exists_mem_inertia_apply_eq_neg_of_mod_four_eq_two_or_three`: every
   prime above `2` has an inertia element negating a given square root of an integer that is `2` or
   `3` modulo `4`.
+* `TauCeti.Multiquadratic.forall_mem_inertia_apply_eq_self_iff`: congruences deciding whether
+  `ℚ(√a, √e)` is unramified over `ℚ(√a)` at `2`, for squarefree `a` and `e`.
 * `TauCeti.Multiquadratic.card_inertia_le_four` and
   `TauCeti.Multiquadratic.ramificationIdx_le_four`: the inertia group above `2` has at most four
   elements.
@@ -142,6 +144,79 @@ theorem exists_mem_inertia_apply_eq_neg_of_mod_four_eq_two_or_three [IsGalois �
     TauCeti.NumberField.exists_mem_inertia_apply_eq_neg (c := s) (by rw [hx']; simp) h2 Q
   exact ⟨τ, hτ, (AlgEquiv.apply_div_eq_neg_iff τ he'
     (map_intCast τ e)).mp hτx⟩
+
+/-! ### Inertia over a quadratic field -/
+
+/-- The arithmetic of `TauCeti.Multiquadratic.forall_mem_inertia_apply_eq_self_iff`: for squarefree
+integers `a`, `e` with square roots `x`, `y`, a nonzero rational multiple of `y x` squares to an
+integer `c`, and either `e` satisfies the congruences of the criterion and one of `e`, `c` is
+`1 mod 4`, or it does not and neither of them is `0` or `1 mod 4`. -/
+private theorem exists_mul_sq_eq_and_mod_four {a e : ℤ} (ha : Squarefree a) (he : Squarefree e)
+    {x y : K} (hx : x ^ 2 = algebraMap ℤ K a) (hy : y ^ 2 = algebraMap ℤ K e) :
+    ∃ (c : ℤ) (w : ℚ), w ≠ 0 ∧ (algebraMap ℚ K w * (y * x)) ^ 2 = algebraMap ℤ K c ∧
+      ((e % 4 = 1 ∨ (a % 4 = 3 ∧ e % 4 = 3) ∨ (e % 2 = 0 ∧ e % 8 = a % 8)) ∧
+          (e % 4 = 1 ∨ c % 4 = 1) ∨
+        ¬(e % 4 = 1 ∨ (a % 4 = 3 ∧ e % 4 = 3) ∨ (e % 2 = 0 ∧ e % 8 = a % 8)) ∧
+          (e % 4 = 2 ∨ e % 4 = 3) ∧ (c % 4 = 2 ∨ c % 4 = 3)) := by
+  have ha4 := TauCeti.Int.not_four_dvd_of_squarefree ha
+  have he4 := TauCeti.Int.not_four_dvd_of_squarefree he
+  rw [algebraMap_int_eq, eq_intCast] at hx hy
+  by_cases h : a % 4 = 2 ∧ e % 2 = 0
+  · obtain ⟨a', rfl⟩ : ∃ a', a = 4 * a' + 2 := ⟨a / 4, by omega⟩
+    obtain ⟨e', rfl⟩ : ∃ e', e = 4 * e' + 2 := ⟨e / 4, by omega⟩
+    refine ⟨(2 * a' + 1) * (2 * e' + 1), 1 / 2, by norm_num, ?_, ?_⟩
+    · rw [mul_pow, mul_pow, hx, hy]; push_cast; simp; ring
+    · rw [show (2 * a' + 1) * (2 * e' + 1) = 4 * (a' * e') + 2 * (a' + e') + 1 by ring]
+      omega
+  · refine ⟨a * e, 1, one_ne_zero, ?_, ?_⟩
+    · rw [map_one, one_mul, mul_pow, hx, hy, algebraMap_int_eq, eq_intCast, Int.cast_mul,
+        mul_comm]
+    · obtain ⟨a', ra, rfl, hra⟩ : ∃ a' ra, a = 4 * a' + ra ∧ (ra = 1 ∨ ra = 2 ∨ ra = 3) :=
+        ⟨a / 4, a % 4, by omega, by omega⟩
+      obtain ⟨e', re, rfl, hre⟩ : ∃ e' re, e = 4 * e' + re ∧ (re = 1 ∨ re = 2 ∨ re = 3) :=
+        ⟨e / 4, e % 4, by omega, by omega⟩
+      rw [show (4 * a' + ra) * (4 * e' + re) = 4 * (4 * (a' * e') + a' * re + e' * ra) + ra * re
+        by ring]
+      rcases hra with rfl | rfl | rfl <;> rcases hre with rfl | rfl | rfl <;> omega
+
+/-- **Inertia over a quadratic field at `2`.** Let `a`, `e` be squarefree integers with square roots
+`x`, `y` in a number field `K` that is Galois over `ℚ`, and let `Q` be a prime of `𝓞 K` above `2`.
+The elements of the inertia group of `Q` that fix `x` all fix `y`, that is, `ℚ(√a, √e)` is
+unramified over `ℚ(√a)` below `Q`, exactly when `e ≡ 1 mod 4`, or `a ≡ e ≡ 3 mod 4`, or `e` is even
+and `e ≡ a mod 8`. -/
+theorem forall_mem_inertia_apply_eq_self_iff [IsGalois ℚ K] {a e : ℤ} (ha : Squarefree a)
+    (he : Squarefree e) {x y : K} (hx : x ^ 2 = algebraMap ℤ K a) (hy : y ^ 2 = algebraMap ℤ K e)
+    (Q : Ideal (𝓞 K)) [Q.IsPrime] [Q.LiesOver (span {(2 : ℤ)})] :
+    (∀ τ ∈ Q.inertia (K ≃ₐ[ℚ] K), τ x = x → τ y = y) ↔
+      e % 4 = 1 ∨ (a % 4 = 3 ∧ e % 4 = 3) ∨ (e % 2 = 0 ∧ e % 8 = a % 8) := by
+  have hx0 : x ≠ 0 := by rintro rfl; exact ha.ne_zero (by simpa using hx.symm)
+  have hy0 : y ≠ 0 := by rintro rfl; exact he.ne_zero (by simpa using hy.symm)
+  obtain ⟨c, w, hw0, hv, ⟨hcond, hc⟩ | ⟨hcond, he23, hc23⟩⟩ :=
+    exists_mul_sq_eq_and_mod_four ha he hx hy
+  · refine iff_of_true (fun τ hτ hτx ↦ ?_) hcond
+    rcases hc with he1 | hc1
+    · exact apply_eq_self_of_mem_inertia_of_mod_four_eq_one hy he1 Q hτ
+    · have h := apply_eq_self_of_mem_inertia_of_mod_four_eq_one hv hc1 Q hτ
+      rw [map_mul, map_mul, AlgEquiv.commutes, hτx] at h
+      exact mul_right_cancel₀ hx0 (mul_left_cancel₀ ((_root_.map_ne_zero _).mpr hw0) h)
+  · refine iff_of_false (fun h ↦ ?_) hcond
+    -- Inertia elements `τ`, `ρ` negating `y` and `y x` both negate `x`, so `τ ρ` fixes `x` and
+    -- negates `y`.
+    have hneg {σ : K ≃ₐ[ℚ] K} (hσ : σ ∈ Q.inertia (K ≃ₐ[ℚ] K)) (hσy : σ y = -y) : σ x = -x :=
+      (AlgEquiv.apply_eq_or_eq_neg_of_sq_eq σ hx).resolve_left fun h1 ↦
+        self_ne_neg.mpr hy0 ((h σ hσ h1).symm.trans hσy)
+    obtain ⟨τ, hτ, hτy⟩ := exists_mem_inertia_apply_eq_neg_of_mod_four_eq_two_or_three hy he23 Q
+    obtain ⟨ρ, hρ, hρv⟩ := exists_mem_inertia_apply_eq_neg_of_mod_four_eq_two_or_three hv hc23 Q
+    rw [map_mul, map_mul, AlgEquiv.commutes, ← mul_neg] at hρv
+    replace hρv := mul_left_cancel₀ ((_root_.map_ne_zero _).mpr hw0) hρv
+    have hρx : ρ x = -x := (AlgEquiv.apply_eq_or_eq_neg_of_sq_eq ρ hx).resolve_left fun h1 ↦ by
+      rw [h ρ hρ h1, h1] at hρv
+      exact self_ne_neg.mpr (mul_ne_zero hy0 hx0) hρv
+    have hρy : ρ y = y := by
+      rw [hρx] at hρv
+      exact mul_right_cancel₀ hx0 (by linear_combination -hρv)
+    have h2 := hneg (mul_mem hτ hρ) (by simp [hρy, hτy])
+    exact self_ne_neg.mpr hx0 (by simpa [hρx, hneg hτ hτy] using h2)
 
 /-! ### Inertia elements fixing products of roots -/
 
