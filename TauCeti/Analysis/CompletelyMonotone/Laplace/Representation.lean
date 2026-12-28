@@ -193,7 +193,7 @@ lemma _root_.MeasureTheory.Measure.laplaceTransform_lt_measureReal_univ
     (μ : Measure ℝ≥0) [IsFiniteMeasure μ] {t : ℝ} (ht : 0 < t) (hμ : 0 < μ ({0} : Set ℝ≥0)ᶜ) :
     laplaceTransform μ t < μ.real univ := by
   have hpos : μ (Ioi (0 : ℝ≥0)) ≠ 0 := by
-    rw [show Ioi (0 : ℝ≥0) = ({0} : Set ℝ≥0)ᶜ from Ioi_bot]
+    rw [← bot_eq_zero (α := ℝ≥0), Ioi_bot, bot_eq_zero]
     exact hμ.ne'
   rw [laplaceTransform_eq_mgf, ← Pi.neg_def ((↑) : ℝ≥0 → ℝ), mgf_neg]
   exact mgf_lt_measureReal_univ_of_nonneg_of_neg

@@ -71,9 +71,8 @@ theorem tendsto_renewalMeasure_real_Iic_mul_tailFn (F : Measure ℝ≥0) [IsProb
     Tendsto (fun x : ℝ≥0 ↦ F.renewalMeasure.real (Iic x) * tailFn F x) atTop
       (𝓝 (Real.Gamma (1 + α) * Real.Gamma (1 - α))⁻¹) := by
   have htail : 0 < F ({0} : Set ℝ≥0)ᶜ := by
-    have hpos : 0 < tailFn F (↑(0 : ℝ≥0)) := hF.pos_of_antitone (antitone_tailFn F) 0
-    rwa [tailFn_coe, show Ioi (0 : ℝ≥0) = ({0} : Set ℝ≥0)ᶜ from Ioi_bot,
-      measureReal_pos_iff] at hpos
+    have hpos := hF.pos_of_antitone (antitone_tailFn F) ((0 : ℝ≥0) : ℝ)
+    rwa [tailFn_coe, ← bot_eq_zero (α := ℝ≥0), Ioi_bot, bot_eq_zero, measureReal_pos_iff] at hpos
   have hlt {t : ℝ} (ht : 0 < t) : laplaceTransform F t < 1 := by
     simpa only [probReal_univ] using F.laplaceTransform_lt_measureReal_univ ht htail
   have hΓ := Real.Gamma_pos_of_pos (sub_pos.mpr hα)
