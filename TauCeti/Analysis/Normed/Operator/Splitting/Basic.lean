@@ -10,7 +10,6 @@ public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Restrict
 public import Mathlib.Topology.Algebra.Module.Complement
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.Analysis.Normed.Operator.Basic
-import Mathlib.Analysis.Normed.Operator.NormedSpace
 import Mathlib.Topology.Algebra.Module.Equiv.Prod
 import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.LinearAlgebra.Dimension.Submodule
