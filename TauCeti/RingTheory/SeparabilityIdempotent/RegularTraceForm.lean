@@ -109,7 +109,8 @@ theorem isSeparabilityIdempotent_sum_inv_regularTraceForm_tmul (h : IsUnit (regu
   simp only [Finset.mul_sum, Finset.sum_mul, Algebra.TensorProduct.tmul_mul_tmul, mul_one,
     one_mul]
   -- `∑ᵢ bᵢ ⊗ dᵢ` is the Casimir element of the trace `y ↦ tr(L_y)`, so it commutes with `a`
-  refine sum_mul_tmul_eq_sum_tmul_mul ((LinearMap.trace R S).comp (lmul R S).toLinearMap)
+  refine TensorProduct.sum_mul_tmul_eq_sum_tmul_mul Finset.univ
+    (fun y ↦ LinearMap.trace R S (lmul R S y))
     (fun x y ↦ by simpa using (regularTraceForm_isSymm R S).eq x y) (fun x ↦ ?_) (fun x ↦ ?_) a
   · conv_rhs => rw [← b.sum_repr x]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
