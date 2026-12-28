@@ -1,0 +1,306 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicTopology.ProSimplicialSet.Pointed
+public import TauCeti.AlgebraicTopology.SimplicialSet.Realization.PiZero
+public import Mathlib.AlgebraicTopology.FundamentalGroupoid.Basic
+public import TauCeti.CategoryTheory.Bicategory.Functor.FilteredTwoColimit.Final
+public import TauCeti.CategoryTheory.Bicategory.Functor.FilteredTwoColimit.HomEquiv
+public import TauCeti.CategoryTheory.Bicategory.Functor.FilteredTwoColimit.Coherence
+public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.LocallyDiscrete
+
+/-!
+# Local systems on a cofiltered diagram of simplicial sets
+
+A local system on a pro-space is represented by a local system on one level. Two
+representatives can be compared after pullback to a common refinement. We use
+`TauCeti.CategoryTheory.FilteredTwoColimit` for this category, so its `homEquiv` computes
+the morphisms as the filtered colimit of natural transformations on common refinements.
+
+We use the fundamental groupoids of geometric realizations, as in
+`TauCeti.LocalCoefficientSystem` for module coefficients. Allowing an arbitrary target
+category also accommodates the group-valued systems needed for fundamental groups.
+
+`LocalSystem.pullback` acts on level maps. The comparison `LocalSystem.fromReindex`
+takes systems on a restriction back to the original diagram and is an equivalence
+for cofinal inverse subsystems. On connected levels, evaluation at a compatible family
+of vertices is faithful and reflects isomorphisms.
+
+## References
+
+* D. C. Isaksen, *A model structure on the category of pro-simplicial sets*, §§4–6.
+-/
+
+public section
+
+noncomputable section
+
+open CategoryTheory Opposite CategoryTheory.Bicategory
+open scoped Simplicial
+open TauCeti.CategoryTheory FilteredTwoColimit
+
+universe v w u t s
+
+namespace TauCeti.ProSSet
+
+variable {I : Type t} [Category.{s} I] (F : I ⥤ SSet.{u}) (D : Type w) [Category.{v} D]
+
+/-- Local systems on simplicial sets, contravariant by precomposition with
+the induced functors of fundamental groupoids. -/
+abbrev localSystemFunctor : SSet.{u}ᵒᵖ ⥤ Cat.{max u v, max u v w} where
+  obj i := Cat.of (FundamentalGroupoid |i.unop| ⥤ D)
+  map f := ((Functor.whiskeringLeft _ _ D).obj
+    (FundamentalGroupoid.map (SSet.toTop.map f.unop).hom)).toCatHom
+  map_id i := by
+    rw [unop_id, SSet.toTop.map_id, TopCat.hom_id, FundamentalGroupoid.map_id,
+      Functor.whiskeringLeft_obj_id]
+    rfl
+  map_comp f g := by
+    rw [unop_comp, SSet.toTop.map_comp, TopCat.hom_comp,
+      FundamentalGroupoid.map_comp, Functor.whiskeringLeft_obj_comp]
+    rfl
+
+/-- The diagram of pullback functors on local systems indexed by the opposite of `I`. -/
+abbrev localSystemDiagram :=
+  F.op.toPseudofunctor.comp (localSystemFunctor.{v, w, u} D).toPseudofunctor'
+
+/-- Local systems with values in `D` on the pro-space presented by `F`. Objects remember
+their stage, and pulling back to a later stage gives a canonically isomorphic object
+via `FilteredTwoColimit.ιCompIso`. -/
+abbrev LocalSystem := FilteredTwoColimit (localSystemDiagram F D)
+
+namespace LocalSystem
+
+variable [IsCofilteredOrEmpty I]
+
+/-- A local system on a level gives one on the pro-space. -/
+abbrev ofStage (i : I) : (FundamentalGroupoid |F.obj i| ⥤ D) ⥤ LocalSystem F D :=
+  ι (localSystemDiagram F D) (op i)
+
+/-- Two maps at a stage define the same map on the pro-space exactly when they agree
+on all fibres after pullback to some later stage. -/
+theorem ofStage_map_eq_iff {i : I} {L M : FundamentalGroupoid |F.obj i| ⥤ D}
+    {f g : L ⟶ M} :
+    (ofStage F D i).map f = (ofStage F D i).map g ↔
+      ∃ (j : I) (a : j ⟶ i), ∀ y : FundamentalGroupoid |F.obj j|,
+        f.app ((FundamentalGroupoid.map (SSet.toTop.map (F.map a)).hom).obj y) =
+          g.app ((FundamentalGroupoid.map (SSet.toTop.map (F.map a)).hom).obj y) := by
+  constructor
+  · intro h
+    obtain ⟨k, a, ha⟩ := ι_map_eq_ι_map_iff.mp h
+    exact ⟨k.unop, a.unop, fun y ↦ NatTrans.congr_app ha y⟩
+  · rintro ⟨j, a, ha⟩
+    exact ι_map_eq_ι_map_iff.mpr ⟨op j, a.op, NatTrans.ext (funext ha)⟩
+
+section Pullback
+
+variable {F G K : I ⥤ SSet.{u}}
+
+/-- Pullback along a level map of simplicial diagrams. The naturality squares of the
+level map identify the pullbacks on different representatives. -/
+@[expose] def pullback (f : F ⟶ G) : LocalSystem G D ⥤ LocalSystem F D :=
+  FilteredTwoColimit.map ((localSystemFunctor D).toPseudofunctor'.mapNatTrans (NatTrans.op f))
+
+/-- Pullback precomposes a representative with the induced fundamental groupoid functor. -/
+@[simp] theorem pullback_obj (f : F ⟶ G) (L : LocalSystem G D) :
+    (pullback D f).obj L = (ofStage F D L.stage.unop).obj
+      (FundamentalGroupoid.map (SSet.toTop.map (f.app L.stage.unop)).hom ⋙ L.obj) := (rfl)
+
+/-- On maps at a single stage, pullback is whiskering with the induced functor. -/
+@[simp] theorem pullback_map_ofStage_map (f : F ⟶ G) (i : I)
+    {L M : FundamentalGroupoid |G.obj i| ⥤ D} (φ : L ⟶ M) :
+    (pullback D f).map ((ofStage G D i).map φ) = (ofStage F D i).map
+      (Functor.whiskerLeft (FundamentalGroupoid.map (SSet.toTop.map (f.app i)).hom) φ) :=
+  map_map_ι_map (j := op i) ((localSystemFunctor D).toPseudofunctor'.mapNatTrans (NatTrans.op f)) φ
+
+/-- Pullback by the identity is naturally isomorphic to the identity. -/
+def pullbackIdIso (F : I ⥤ SSet.{u}) : pullback D (𝟙 F) ≅ 𝟭 (LocalSystem F D) :=
+  FilteredTwoColimit.mapIso ((localSystemFunctor D).toPseudofunctor'.mapNatTransId F.op) ≪≫
+    eqToIso (FilteredTwoColimit.map_id _)
+
+/-- Pullback along a composite is naturally isomorphic to successive pullbacks. -/
+def pullbackCompIso (f : F ⟶ G) (g : G ⟶ K) :
+    pullback D (f ≫ g) ≅ pullback D g ⋙ pullback D f :=
+  FilteredTwoColimit.mapIso
+    ((localSystemFunctor D).toPseudofunctor'.mapNatTransComp (NatTrans.op g) (NatTrans.op f)) ≪≫
+      eqToIso (FilteredTwoColimit.map_comp _ _)
+
+end Pullback
+
+section Reindex
+
+variable {J : Type*} [Category* J] [IsCofilteredOrEmpty J] (H : J ⥤ I)
+
+/-- Regard a local system on the restriction along `H` as one on `F`, by using its
+representative at the image stage. -/
+@[expose] def fromReindex : LocalSystem (H ⋙ F) D ⥤ LocalSystem F D :=
+  FilteredTwoColimit.map (Pseudofunctor.pullbackCompHom H.op F.op
+    (localSystemFunctor D).toPseudofunctor') ⋙
+  desc (restrictionCocone (localSystemDiagram F D) H.op)
+
+/-- On objects, passing from a restriction retains the given local system at its image stage. -/
+@[simp] theorem fromReindex_obj (L : LocalSystem (H ⋙ F) D) :
+    (fromReindex F D H).obj L = (ofStage F D (H.obj L.stage.unop)).obj L.obj := (rfl)
+
+/-- Passing from a restriction sends maps at a stage to the same maps at its image. -/
+@[simp] theorem fromReindex_map_ofStage_map (j : J)
+    {L M : FundamentalGroupoid |F.obj (H.obj j)| ⥤ D} (f : L ⟶ M) :
+    (fromReindex F D H).map ((ofStage (H ⋙ F) D j).map f) =
+      (ofStage F D (H.obj j)).map f := by
+  unfold fromReindex ofStage
+  erw [Functor.comp_map, map_map_ι_map, Functor.comp_map, desc_map_ι_map]
+  rfl
+
+/-- Restriction to a cofinal inverse system gives an equivalent category of local systems. -/
+instance isEquivalence_fromReindex [H.Initial] : (fromReindex F D H).IsEquivalence := by
+  have := isEquivalence_map (Pseudofunctor.pullbackCompHom H.op F.op
+    (localSystemFunctor D).toPseudofunctor') fun j ↦
+      inferInstanceAs (𝟭 ((localSystemDiagram F D).obj (.mk (H.op.obj j)))).IsEquivalence
+  unfold fromReindex
+  infer_instance
+
+/-- Passing to the original diagram preserves the comparison with a later representative. -/
+@[simp] theorem fromReindex_map_ιCompIso_hom_app {i j : Jᵒᵖ} (a : i ⟶ j)
+    (L : FundamentalGroupoid |F.obj (H.obj i.unop)| ⥤ D) :
+    (fromReindex F D H).map ((ιCompIso (F := localSystemDiagram (H ⋙ F) D) a).hom.app L) =
+      (ιCompIso (F := localSystemDiagram F D) (H.op.map a)).hom.app L := by
+  unfold fromReindex
+  erw [Functor.comp_map, map_map_ιCompIso_hom_app, mapCocone_iso, mapCoconeIso_hom_app,
+    Pseudofunctor.pullbackCompHom_naturality_hom_app, CategoryTheory.Functor.map_id,
+    Category.id_comp, desc_map_ιCompIso_hom_app]
+  rfl
+
+/-- Pullback along a level map commutes with changing the indexing category. -/
+@[expose, simps! hom_app inv_app]
+def pullbackReindexIso {F G : I ⥤ SSet.{u}} (f : F ⟶ G) :
+    pullback D (Functor.whiskerLeft H f) ⋙ fromReindex F D H ≅
+      fromReindex G D H ⋙ pullback D f :=
+  isoOfStages (fun _ ↦ Iso.refl _) (by
+    intro i L M φ
+    dsimp only [Iso.refl, Functor.comp_map]
+    erw [Category.comp_id, Category.id_comp, pullback_map_ofStage_map D (H.whiskerLeft f) i.unop φ,
+      fromReindex_map_ofStage_map _ D H i.unop, fromReindex_map_ofStage_map G D H i.unop φ,
+      pullback_map_ofStage_map D f]
+    rfl) (by
+    intro i j c X
+    dsimp only [Iso.refl, Functor.comp_map]
+    erw [Category.comp_id, Category.id_comp, fromReindex_map_ιCompIso_hom_app G D H c X]
+    unfold pullback
+    simp only [map_map_ιCompIso_hom_app, mapCocone_iso, mapCoconeIso_hom_app]
+    erw [CategoryTheory.Functor.map_comp, fromReindex_map_ofStage_map F D H j.unop,
+      fromReindex_map_ιCompIso_hom_app F D H c]
+    erw [map_map_ιCompIso_hom_app ((localSystemFunctor D).toPseudofunctor'.mapNatTrans
+      (NatTrans.op f)) (H.op.map c) X, mapCocone_iso, mapCoconeIso_hom_app]
+    rfl)
+
+end Reindex
+
+section Evaluation
+
+variable {I : Type u} [SmallCategory I] {F : I ⥤ SSet.{u}} (x : Vertices F)
+
+/-- The point of the fundamental groupoid at each stage specified by a pro-vertex. -/
+abbrev point (i : Iᵒᵖ) : FundamentalGroupoid |F.obj i.unop| :=
+  .mk (SSet.toTopPoint (x.val i.unop))
+
+/-- Compatibility of the selected objects of the fundamental groupoids. -/
+@[simp] theorem map_point {i j : Iᵒᵖ} (a : i ⟶ j) :
+    (FundamentalGroupoid.map (SSet.toTop.map (F.map a.unop)).hom).obj (point x j) =
+      point x i := by
+  exact congrArg FundamentalGroupoid.mk ((SSet.toTop_map_toTopPoint _ _).trans
+    (congrArg SSet.toTopPoint (Vertices.map_val x a.unop)))
+
+/-- Evaluation at compatible vertices forms a cocone on the pullback diagram. -/
+@[expose] def evaluationCocone :
+    Cocone (localSystemDiagram F D) D where
+  app i := (CategoryTheory.evaluation _ D).obj (point x i)
+  iso {i j} a := (CategoryTheory.evaluation _ D).mapIso (eqToIso (map_point x a))
+  iso_comp_hom_app a b ab h L := by
+    subst ab
+    rw [Pseudofunctor.compIso_hom_eq_mapComp, Pseudofunctor.comp_mapComp_eq_mapComp']
+    simp only [Pseudofunctor.mapComp', PrelaxFunctor.map₂Iso_eqToIso,
+      Functor.toPseudofunctor'_mapComp]
+    erw [eqToIso_trans]
+    simp only [eqToIso.hom, Cat.Hom₂.eqToHom_toNatTrans]
+    dsimp only [CategoryTheory.evaluation, Functor.mapIso, eqToIso]
+    -- The two applications pass through Cat and the category of functors on the groupoid.
+    erw [eqToHom_app, eqToHom_app]
+    erw [eqToHom_map, eqToHom_map, eqToHom_map, eqToHom_trans, eqToHom_trans]
+    rfl
+
+variable [IsCofilteredOrEmpty I]
+
+/-- The fibre of a local system at a compatible family of vertices. -/
+@[expose] def fiber : LocalSystem F D ⥤ D :=
+  desc (evaluationCocone D x)
+
+/-- On an object given at a stage the fibre is the ordinary evaluation there. -/
+@[simp] theorem fiber_obj (L : LocalSystem F D) :
+    (fiber D x).obj L = L.obj.obj (point x L.stage) := (rfl)
+
+/-- On a morphism at one stage the fibre map is its component at the chosen point. -/
+@[simp] theorem fiber_map_ofStage_map (i : I) {L M : FundamentalGroupoid |F.obj i| ⥤ D}
+    (f : L ⟶ M) :
+    (fiber D x).map ((ofStage F D i).map f) = f.app (point x (op i)) :=
+  desc_map_ι_map (evaluationCocone D x) f
+
+/-- On a representative at a common refinement, the fibre map is evaluation there,
+with the two identifications coming from compatibility of the vertices. -/
+@[simp] theorem fiber_map_homMk {L M : LocalSystem F D} {k : Iᵒᵖ}
+    (a : L.stage ⟶ k) (b : M.stage ⟶ k)
+    (φ : ((localSystemDiagram F D).map a.toLoc).toFunctor.obj L.obj ⟶
+      ((localSystemDiagram F D).map b.toLoc).toFunctor.obj M.obj) :
+    (fiber D x).map (homMk (X := L) (Y := M) a b φ) =
+      L.obj.map (eqToHom (map_point x a).symm) ≫ φ.app (point x k) ≫
+        M.obj.map (eqToHom (map_point x b)) :=
+  desc_map_homMk (evaluationCocone D x) a b φ
+
+variable [∀ i, (F.obj i).IsPreconnected]
+
+omit [IsCofilteredOrEmpty I] in
+private theorem nonempty_point_iso (i : Iᵒᵖ) (y : FundamentalGroupoid |F.obj i.unop|) :
+    Nonempty (point x i ≅ y) := by
+  have : Subsingleton (ZerothHomotopy |F.obj i.unop|) :=
+    (SSet.π₀EquivZerothHomotopy _).symm.subsingleton
+  obtain ⟨p⟩ : Joined (point x i).as y.as := Quotient.exact
+    (Subsingleton.elim (ZerothHomotopy.mk _) (ZerothHomotopy.mk _))
+  exact ⟨asIso (Path.Homotopic.Quotient.mk p : point x i ⟶ y)⟩
+
+/-- On connected levels, transport from the selected vertex determines every
+component of a morphism of local systems. -/
+instance faithful_fiber : (fiber D x).Faithful := by
+  apply faithful_desc
+  intro i
+  constructor
+  intro L M f g h
+  apply NatTrans.ext
+  funext y
+  obtain ⟨e⟩ := nonempty_point_iso x i y
+  have he : f.app (point x i) = g.app (point x i) := h
+  apply (cancel_epi ((L : FundamentalGroupoid |F.obj i.unop| ⥤ D).mapIso e).hom).mp
+  exact (f.naturality e.hom).trans ((congrArg (· ≫ M.map e.hom) he).trans
+    (g.naturality e.hom).symm)
+
+/-- A map of local systems on a diagram of connected simplicial sets is invertible
+as soon as its fibre map at a compatible vertex is invertible. -/
+instance reflectsIsomorphisms_fiber : (fiber D x).ReflectsIsomorphisms where
+  reflects {L M} f hf := by
+    obtain ⟨k, a, b, φ, rfl⟩ := exists_homMk f
+    rw [fiber, desc_map_homMk, isIso_comp_left_iff, isIso_comp_right_iff] at hf
+    have : IsIso φ := by
+      refine (NatTrans.isIso_iff_isIso_app φ).mpr ?_
+      intro y
+      obtain ⟨e⟩ := nonempty_point_iso x k y
+      exact (NatTrans.isIso_app_iff_of_iso φ e).mp hf
+    rw [homMk_eq_ιCompIso_comp]
+    infer_instance
+
+end Evaluation
+
+end LocalSystem
+
+end TauCeti.ProSSet
