@@ -8,7 +8,8 @@ module
 public import Mathlib.Analysis.InnerProductSpace.LinearPMap
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
 public import TauCeti.LinearAlgebra.LinearPMap.Shift
-import TauCeti.LinearAlgebra.LinearPMap.Basic
+import TauCeti.LinearAlgebra.LinearPMap.SmulSub
+import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
 
 /-!
 # Maximality of self-adjoint partial operators
@@ -21,6 +22,10 @@ an `RCLike` scalar field has no proper formally self-adjoint extension
 then the deficiency space `ker (A† - c)` vanishes for a nonreal `c` only if `ker (A† - conj c)`
 does (`IsSelfAdjoint.ker_subScalar_adjoint_conj_eq_bot`): an operator with exactly one vanishing
 deficiency space has no self-adjoint extension.
+
+For a self-adjoint extension `B` of `A`, the domain of `A` is a core precisely when its closure
+is self-adjoint (`IsSelfAdjoint.hasCore_domain_iff_isSelfAdjoint_closure`), or equivalently for
+densely defined `A`, when `A† = B` (`IsSelfAdjoint.hasCore_domain_iff_adjoint_eq`).
 
 Conversely, one vanishing deficiency subspace pins a densely defined `A ≤ B` with `B` self-adjoint
 down to `B`: if `N_c(A) = ker (A† - c)` is zero for one nonreal `c`, then `A† = B` and the closure
@@ -63,6 +68,31 @@ theorem eq_of_le_of_isSelfAdjoint {A B : H →ₗ.[𝕜] H}
     (hA : IsSelfAdjoint A) (hB : IsSelfAdjoint B) (hAB : A ≤ B) : A = B :=
   eq_of_le_of_isFormalAdjoint hA hB.isFormalAdjoint hAB
 
+/-- A restriction of a self-adjoint operator has self-adjoint closure exactly when its
+domain is a core. -/
+theorem _root_.IsSelfAdjoint.hasCore_domain_iff_isSelfAdjoint_closure {A B : H →ₗ.[𝕜] H}
+    (hB : IsSelfAdjoint B) (hAB : A ≤ B) :
+    B.HasCore A.domain ↔ IsSelfAdjoint A.closure := by
+  rw [hasCore_domain_iff_closure_eq hAB]
+  refine ⟨fun h ↦ h.symm ▸ hB, fun h ↦ ?_⟩
+  have hc := hB.isClosed
+  exact eq_of_le_of_isSelfAdjoint h hB ((hc.isClosable.closure_mono hAB).trans_eq hc.closure_eq)
+
+/-- A densely defined restriction of a self-adjoint operator has the original operator as
+its adjoint exactly when its domain is a core. -/
+theorem _root_.IsSelfAdjoint.hasCore_domain_iff_adjoint_eq {A B : H →ₗ.[𝕜] H}
+    (hB : IsSelfAdjoint B) (hAB : A ≤ B) (hd : Dense (A.domain : Set H)) :
+    B.HasCore A.domain ↔ A† = B := by
+  have hc := hB.isClosed.isClosable.leIsClosable hAB
+  rw [hasCore_domain_iff_closure_eq hAB, ← adjoint_adjoint_eq_closure hc hd]
+  constructor
+  · intro h
+    rw [← adjoint_adjoint (adjoint_isClosed hd) (dense_adjoint_domain hc), h]
+    exact isSelfAdjoint_def.mp hB
+  · intro h
+    rw [h]
+    exact isSelfAdjoint_def.mp hB
+
 /-- **One vanishing deficiency subspace determines the adjoint.** Let `B` be a self-adjoint
 extension of a densely defined `A` and `c` a nonreal scalar. If the deficiency subspace
 `N_c(A) = ker (A† - c)` is zero, then `A† = B`. -/
@@ -70,16 +100,15 @@ theorem _root_.IsSelfAdjoint.adjoint_eq_of_le_of_deficiencySubspace_eq_bot {A B 
     (hB : IsSelfAdjoint B) (hAB : A ≤ B) (hA : Dense (A.domain : Set H)) {c : 𝕜}
     (hc : RCLike.im c ≠ 0) (h : A.deficiencySubspace c = ⊥) : A† = B := by
   have hBA : B ≤ A† := (isSelfAdjoint_def.mp hB).ge.trans (adjoint_anti hAB hA)
-  -- `c - B` is surjective, and `c - A†` is injective because its kernel is `N_c(A) = 0`.
-  refine (eq_of_le_of_smul_sub_surjective_of_injective hBA (hB.smul_sub_surjective hc)
-    fun x x' hxx' => Subtype.ext ?_).symm
-  beta_reduce at hxx'
-  have hmem : (x : H) - x' ∈ A.deficiencySubspace c := by
-    refine (mem_deficiencySubspace_iff_adjoint hA).mpr ⟨sub_mem x.property x'.property, ?_⟩
-    rw [show (⟨(x : H) - x', sub_mem x.property x'.property⟩ : A†.domain) = x - x' from
-      Subtype.ext (Submodule.coe_sub _ x x').symm, map_sub]
-    linear_combination (norm := module) -hxx'
-  rwa [h, Submodule.mem_bot, sub_eq_zero] at hmem
+  have hbij : Function.Bijective (B.smulSub c) := by
+    rw [funext (B.smulSub_apply c)]
+    exact hB.smul_sub_bijective hc
+  rw [eq_iff_eq_zero_of_mem_graph_of_bijective_smulSub hBA hbij]
+  intro x hx
+  rw [Submodule.eq_bot_iff] at h
+  apply h x
+  rwa [mem_deficiencySubspace_iff_adjoint hA, ← mem_ker_subScalar_iff,
+    mem_ker_subScalar_iff_mem_graph]
 
 /-- **One vanishing deficiency subspace forces all of them to vanish.** Let `B` be a self-adjoint
 extension of a densely defined `A`. If the deficiency subspace `N_c(A) = ker (A† - c)` is zero for
