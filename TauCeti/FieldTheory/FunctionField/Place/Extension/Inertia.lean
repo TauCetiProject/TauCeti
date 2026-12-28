@@ -266,7 +266,7 @@ omit [FiniteDimensional F F'] in
 (Stichtenoth, Theorem 3.8.2). -/
 theorem residueAut_surjective : Function.Surjective (residueAut F P) := by
   intro τ
-  obtain ⟨g, hg⟩ := ValuationSubring.exists_decompositionSubgroup_smul_eq
+  obtain ⟨g, hg⟩ := P.integers.exists_decompositionSubgroup_smul_eq
     (integers_comap_restrict k F P) IsLocalRing.ResidueField.algebraMap_residue τ
   refine ⟨g, AlgEquiv.ext fun z ↦ ?_⟩
   rw [residueAut, MulSemiringAction.toAlgAut_apply, MulSemiringAction.toAlgEquiv_apply, hg]
@@ -301,7 +301,7 @@ omit [FiniteDimensional F F'] in
 /-- **The residue extension at a place of a Galois extension is normal** (Stichtenoth,
 Theorem 3.8.2). -/
 theorem normal_residueField : Normal (P.restrict k F).ResidueField P.ResidueField :=
-  ValuationSubring.normal_residueField (integers_comap_restrict k F P)
+  P.integers.normal_residueField (integers_comap_restrict k F P)
     IsLocalRing.ResidueField.algebraMap_residue
 
 /-- **The residue automorphism group is the automorphism group of the separable part**

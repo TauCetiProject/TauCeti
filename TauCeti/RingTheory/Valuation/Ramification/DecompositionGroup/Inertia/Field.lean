@@ -159,8 +159,10 @@ private theorem exists_valuation_algebraMap_eq_of_isIntegral [IsDiscreteValuatio
   have : Module.Finite O S := Module.IsNoetherian.finite O S
   have : Algebra.EssFiniteType O S := inferInstance
   have : IsDomain S := inferInstance
-  -- given by name, as the instance search times out in this context
-  have : SMulCommClass H S C := instSMulCommClassSubtypeMemSubalgebraSubalgebra O C H
+  -- proved by hand, as the instance search times out in this context; `S` acts on `C` by definition
+  -- through multiplication, and `H` fixes its elements
+  have : SMulCommClass H S C := ⟨fun h s c ↦
+    (smul_mul' h (s : C) c).trans (congrArg (· * h • c) (s.property h))⟩
   have : Algebra.IsInvariant S C H :=
     inferInstanceAs (Algebra.IsInvariant (FixedPoints.subalgebra O C H) C H)
   have : FaithfulSMul S C := (faithfulSMul_iff_algebraMap_injective S C).2 Subtype.val_injective
@@ -177,6 +179,7 @@ private theorem exists_valuation_algebraMap_eq_of_isIntegral [IsDiscreteValuatio
   -- by definition, `O` acts on `L` through `K`, and `s` is `x`
   exact hk.symm
 
+variable (B) in
 /-- **The inertia field has ramification index one over `K`**: every element of `L` fixed by the
 inertia group of `B` has the same value as an element of `K`. -/
 theorem exists_valuation_algebraMap_eq_of_forall_mem_inertiaGroup [IsDiscreteValuationRing O]
@@ -196,13 +199,14 @@ theorem exists_valuation_algebraMap_eq_of_forall_mem_inertiaGroup [IsDiscreteVal
   rw [map_div₀, map_div₀, hy, map_mul]
   exact mul_div_cancel_left₀ _ ((map_ne_zero _).2 ho')
 
+variable (B) in
 /-- **The inertia field has the same uniformizers as `K`**: the value of a nonzero element of `L`
 fixed by the inertia group of `B` is a power of the value of a uniformizer of `O`. -/
 theorem exists_valuation_eq_zpow_of_forall_mem_inertiaGroup [IsDiscreteValuationRing O]
     (hB : B.comap (algebraMap K L) = O) {ϖ : O} (hϖ : Irreducible ϖ) {x : L} (hx0 : x ≠ 0)
     (hx : ∀ σ ∈ B.inertiaGroup Gal(L/K), σ x = x) :
     ∃ k : ℤ, B.valuation x = B.valuation (algebraMap K L ϖ) ^ k := by
-  obtain ⟨y, hy⟩ := exists_valuation_algebraMap_eq_of_forall_mem_inertiaGroup hB hx
+  obtain ⟨y, hy⟩ := B.exists_valuation_algebraMap_eq_of_forall_mem_inertiaGroup hB hx
   have hy0 : y ≠ 0 := by
     rintro rfl
     exact hx0 ((map_eq_zero B.valuation).1 (by rw [← hy, map_zero, map_zero]))
@@ -249,6 +253,7 @@ private theorem exists_quotientEquivResidueField [Algebra.IsAlgebraic K L] :
   -- quotient by the maximal ideal is its residue
   exact (hk o).symm
 
+variable (B) in
 include hk in
 /-- **The residue extension of a place of a Galois extension is normal.** -/
 theorem normal_residueField : Normal (ResidueField O) (ResidueField B) := by
@@ -260,6 +265,7 @@ theorem normal_residueField : Normal (ResidueField O) (ResidueField B) := by
   exact Normal.of_equiv_equiv (f := (RingEquiv.refl _ : (O ⧸ maximalIdeal O) ≃+* ResidueField O))
     (g := e) (RingHom.ext fun x ↦ (he x).symm)
 
+variable (B) in
 include hk in
 /-- **The decomposition group maps onto the automorphisms of the residue extension.** Every
 automorphism of the residue field of `B` over that of `O` is induced by an element of the

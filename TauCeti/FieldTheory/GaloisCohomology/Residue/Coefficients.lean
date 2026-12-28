@@ -9,12 +9,12 @@ public import TauCeti.FieldTheory.GaloisCohomology.Kummer.Basic
 public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.SepPlace
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import Mathlib.RingTheory.Valuation.LocalSubring
+import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.RingTheory.Henselian.IntegrallyClosed
 import TauCeti.RingTheory.RootsOfUnity.Henselian
 import TauCeti.RingTheory.RootsOfUnity.IntegrallyClosed
 import TauCeti.RingTheory.Valuation.Basic
 import TauCeti.RingTheory.Valuation.Ramification.Group
-import TauCeti.RingTheory.Valuation.ResidueCharacteristic
 
 /-!
 # Reduction of roots of unity and of Kummer cocycles along a place
@@ -76,7 +76,7 @@ include hn in
 private theorem primitiveRoots_nonempty :
     (primitiveRoots n (SeparableClosure (ResidueField O))).Nonempty := by
   have : NeZero n := ⟨by rintro rfl; simp at hn⟩
-  have : NeZero (n : ResidueField O) := ⟨(isUnit_natCast_residueField hn).ne_zero⟩
+  have : NeZero (n : ResidueField O) := ⟨hn.natCast_ne_zero_of_algebra⟩
   exact (HasEnoughRootsOfUnity.exists_isPrimitiveRoot _ n).imp fun _ h ↦
     (mem_primitiveRoots (NeZero.pos n)).2 h
 

@@ -52,8 +52,8 @@ open IsLocalRing TauCeti TauCeti.ContCohomology
 
 namespace ValuationSubring
 
-variable {K : Type*} [Field K] {O : ValuationSubring K} [IsDiscreteValuationRing O]
-  {B : ValuationSubring (SeparableClosure K)}
+variable {K : Type*} [Field K] (B : ValuationSubring (SeparableClosure K))
+  {O : ValuationSubring K} [IsDiscreteValuationRing O]
   (hB : B.comap (algebraMap K (SeparableClosure K)) = O)
   {ϖ : O} (hϖ : Irreducible ϖ)
 
@@ -92,48 +92,51 @@ theorem exists_mem_inertiaGroup_kummerCocycle_eq (ζ : KummerCoeff K n) :
     refine ne_of_lt ?_
     rw [← mem_nonunits_iff, ← mem_nonunits_comap, hB]
     exact coe_mem_nonunits_iff.2 hϖ.not_isUnit
-  have hβv := valuation_root_pow (B := B) ha hβ
+  have hβv := valuation_root_pow B ha hβ
   have : NeZero n := ⟨by rintro rfl; exact h1 (by rw [← hβv, pow_zero])⟩
-  -- `S` is the set of the `σ β / β`, and `P` the product of the `ξ β` for `ξ ∈ S`
-  let S : Set (KummerCoeff K n) := Set.range fun σ : B.inertiaGroup (AbsoluteGaloisGroup K) ↦
-    kummerCocycle hβ σ
-  have : Finite S := inferInstance
-  let _ : Fintype S := Fintype.ofFinite S
-  let P : UnitsCoeff K := ∑ ξ : S, (kummerCoeffIncl K n ξ + Additive.ofMul β)
+  -- `T` is the orbit of `β` under inertia, a set of `n`-th roots of `ϖ`, and `P` is its product
+  let T : Set (UnitsCoeff K) :=
+    MulAction.orbit (B.inertiaGroup (AbsoluteGaloisGroup K)) (Additive.ofMul β)
+  have hT : T ⊆ Set.range fun ξ : KummerCoeff K n ↦ kummerCoeffIncl K n ξ + Additive.ofMul β := by
+    intro x hx
+    obtain ⟨σ, rfl⟩ := MulAction.mem_orbit_iff.1 hx
+    exact ⟨kummerCocycle hβ σ, by
+      simp only [kummerCoeffIncl_kummerCocycle, sub_add_cancel, Subgroup.smul_def]⟩
+  have : Finite T := (Set.finite_range _).subset hT
+  let _ : Fintype T := Fintype.ofFinite T
+  let P : UnitsCoeff K := ∑ x : T, (x : UnitsCoeff K)
   have hP (σ : AbsoluteGaloisGroup K) (hσ : σ ∈ B.inertiaGroup (AbsoluteGaloisGroup K)) :
       σ • P = P := by
-    let f : S → S := fun ξ ↦ ⟨σ • ξ + kummerCocycle hβ σ, by
-      obtain ⟨τ, hτ⟩ := ξ.property
-      refine ⟨⟨σ, hσ⟩ * τ, ?_⟩
-      rw [← hτ]
-      exact (mem_Z1_iff.1 (kummerCocycle_mem_Z1 hβ)).2 σ τ⟩
-    have hf : Function.Bijective f := Finite.injective_iff_bijective.1 fun ξ ξ' h ↦
-      Subtype.ext (smul_left_cancel σ (add_right_cancel (congrArg Subtype.val h)))
-    rw [Finset.smul_sum]
-    refine Eq.trans (Finset.sum_congr rfl fun ξ _ ↦ ?_)
-      (hf.sum_comp fun ξ : S ↦ kummerCoeffIncl K n ξ + (Additive.ofMul β : UnitsCoeff K))
-    rw [map_add, kummerCoeffIncl_kummerCocycle, kummerCoeffIncl_equivariant, smul_add]
-    abel
+    refine Finset.smul_sum.trans (Eq.trans (Finset.sum_congr rfl fun x _ ↦ ?_)
+      (Equiv.sum_comp (MulAction.toPerm (⟨σ, hσ⟩ : B.inertiaGroup (AbsoluteGaloisGroup K)))
+        fun x : T ↦ (x : UnitsCoeff K)))
+    exact (MulAction.orbit.coe_smul.trans (Subgroup.mk_smul ..)).symm
+  have hTv (x : T) : B.valuation (((x : UnitsCoeff K).toMul : (SeparableClosure K)ˣ) :
+      SeparableClosure K) = B.valuation (β : SeparableClosure K) := by
+    obtain ⟨ξ, hξ⟩ := hT x.property
+    rw [← hξ, toMul_add, toMul_ofMul, Units.val_mul, map_mul, toMul_kummerCoeffIncl,
+      valuation_coe_kummerCoeff, one_mul]
   have hPv : B.valuation ((P.toMul : (SeparableClosure K)ˣ) : SeparableClosure K) =
-      B.valuation (β : SeparableClosure K) ^ Nat.card S := by
-    simp only [P, toMul_sum, toMul_add, toMul_ofMul, Units.coe_prod, Units.val_mul, map_prod,
-      map_mul, toMul_kummerCoeffIncl, valuation_coe_kummerCoeff, one_mul,
-      Finset.prod_const, Finset.card_univ, Nat.card_eq_fintype_card]
-  obtain ⟨k, hk⟩ := exists_valuation_eq_zpow_of_forall_mem_inertiaGroup hB hϖ
+      B.valuation (β : SeparableClosure K) ^ Nat.card T := by
+    simp only [P, toMul_sum, Units.coe_prod, map_prod, hTv, Finset.prod_const, Finset.card_univ,
+      Nat.card_eq_fintype_card]
+  obtain ⟨k, hk⟩ := B.exists_valuation_eq_zpow_of_forall_mem_inertiaGroup hB hϖ
     (x := (P.toMul : (SeparableClosure K)ˣ)) (Units.ne_zero _)
     fun σ hσ ↦ unitsCoeff_smul_eq_self_iff.1 (hP σ hσ)
-  have hkn : (Nat.card S : ℤ) = k * n := by
+  have hkn : (Nat.card T : ℤ) = k * n := by
     refine zpow_right_injective₀ h0 h1 ?_
     simp only [zpow_mul, ← hk, zpow_natCast, hPv]
     rw [← hβv, ← pow_mul, ← pow_mul, mul_comm]
-  -- so `S` has at least `n` elements, and there are at most `n` roots of unity
-  have hle : Nat.card (KummerCoeff K n) ≤ Nat.card S := by
-    have : Nonempty S := ⟨⟨_, 1, rfl⟩⟩
+  -- so `T` has at least `n` elements, and there are at most `n` roots of unity
+  have hle : Nat.card (KummerCoeff K n) ≤ Nat.card T := by
+    have : Nonempty T := ⟨⟨_, MulAction.mem_orbit_self _⟩⟩
     exact (card_rootsOfUnity _ n).trans (Nat.le_of_dvd Nat.card_pos
       (Int.natCast_dvd_natCast.1 (hkn ▸ dvd_mul_left _ _)))
-  obtain ⟨σ, hσ⟩ := (Set.eq_of_subset_of_ncard_le (Set.subset_univ S)
-    ((Set.ncard_univ _).trans_le hle)).ge (Set.mem_univ ζ)
-  exact ⟨σ, σ.property, hσ⟩
+  obtain ⟨σ, hσ⟩ := (Set.eq_of_subset_of_ncard_le hT ((Finite.card_range_le _).trans hle)
+    (Set.finite_range _)).ge ⟨ζ, rfl⟩
+  refine ⟨σ, σ.property, kummerCoeffIncl_injective K n ?_⟩
+  rw [kummerCoeffIncl_kummerCocycle, sub_eq_iff_eq_add, ← Subgroup.smul_def]
+  exact hσ
 
 include hn in
 /-- **Every character of inertia with values in the `n`-th roots of unity is a multiple of the tame
@@ -150,7 +153,7 @@ theorem exists_zsmul_kummerCocycle_eq
   have hγn (σ : B.inertiaGroup (AbsoluteGaloisGroup K)) :
       (σ : AbsoluteGaloisGroup K) • n • γ = n • γ :=
     smul_nsmul_eq_self_of_smul_sub_eq_kummerCoeffIncl (hγ σ)
-  obtain ⟨k, hk⟩ := exists_valuation_eq_zpow_of_forall_mem_inertiaGroup hB hϖ
+  obtain ⟨k, hk⟩ := B.exists_valuation_eq_zpow_of_forall_mem_inertiaGroup hB hϖ
     (x := ((n • γ).toMul : (SeparableClosure K)ˣ)) (Units.ne_zero _)
     fun σ hσ ↦ unitsCoeff_smul_eq_self_iff.1 (hγn ⟨σ, hσ⟩)
   -- `γ / βᵏ` is a unit at the place whose `n`-th power is fixed by inertia, so it is fixed
@@ -162,7 +165,7 @@ theorem exists_zsmul_kummerCocycle_eq
         B.valuation (algebraMap K _ (ϖ : K)) ^ k := by simpa using hk
     simp only [hδ, toMul_sub, toMul_zsmul, toMul_ofMul, Units.val_div_eq_div_val,
       Units.val_zpow_eq_zpow_val, map_div₀, map_zpow₀, div_pow, hγv]
-    rw [← zpow_natCast, zpow_comm, zpow_natCast, valuation_root_pow ha hβ,
+    rw [← zpow_natCast, zpow_comm, zpow_natCast, valuation_root_pow B ha hβ,
       div_self (zpow_ne_zero _ h0)]
   have hδσ (σ : B.inertiaGroup (AbsoluteGaloisGroup K)) :
       (σ : AbsoluteGaloisGroup K) • δ = δ := by

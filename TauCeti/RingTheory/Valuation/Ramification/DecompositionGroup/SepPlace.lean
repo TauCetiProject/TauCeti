@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Valuation.RamificationGroup
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Inertia.Subgroup
 import Mathlib.FieldTheory.PurelyInseparable.Basic
+import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.RingTheory.Henselian.IntegrallyClosed
 import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Inertia.Field
@@ -93,8 +94,9 @@ instance nonempty (O : ValuationSubring K) : Nonempty (SepPlace O) := by
 
 /-- A natural number invertible in `O` is invertible at the place. -/
 theorem isUnit_natCast_place {n : ℕ} (hn : IsUnit (n : O)) : IsUnit (n : w.place) := by
-  simpa using hn.map ((algebraMap K (SeparableClosure K)).restrict O w.place fun _ hx ↦
-    mem_comap.1 (w.comap_place.ge hx))
+  let _ : Algebra O w.place := ((algebraMap K (SeparableClosure K)).restrict O w.place fun _ hx ↦
+    mem_comap.1 (w.comap_place.ge hx)).toAlgebra
+  exact hn.natCast_of_algebra
 
 /-- The residue field of the place as an algebra over the residue field of `O`. -/
 private noncomputable abbrev algebraResidueField :
@@ -163,9 +165,9 @@ theorem galoisResidueHom_surjective : Function.Surjective w.galoisResidueHom := 
   intro g
   let _ := w.algebraResidueField
   have hk := fun a : O ↦ w.residueEmbedding_algebraMap_residue a
-  have := normal_residueField w.comap_place hk
+  have := w.place.normal_residueField w.comap_place hk
   obtain ⟨τ, hτ⟩ := w.residueEmbeddingₐ.restrictNormalHom_surjective g
-  obtain ⟨d, hd⟩ := exists_decompositionSubgroup_smul_eq w.comap_place hk τ
+  obtain ⟨d, hd⟩ := w.place.exists_decompositionSubgroup_smul_eq w.comap_place hk τ
   refine ⟨d, AlgEquiv.ext fun x ↦ w.residueEmbedding.injective ?_⟩
   rw [residueEmbedding_galoisResidueHom, hd, ← hτ]
   exact (w.residueEmbeddingₐ.restrictNormalHom_commutes τ x).symm
@@ -176,7 +178,8 @@ private theorem smul_eq_self_of_forall_smul_residueEmbedding {d : w.place.decomp
     (hd : ∀ x, d • w.residueEmbedding x = w.residueEmbedding x) (x : ResidueField w.place) :
     d • x = x := by
   let _ := w.algebraResidueField
-  have := normal_residueField w.comap_place fun a : O ↦ w.residueEmbedding_algebraMap_residue a
+  have := w.place.normal_residueField w.comap_place
+    fun a : O ↦ w.residueEmbedding_algebraMap_residue a
   let _ : Algebra (SeparableClosure (ResidueField O)) (ResidueField w.place) :=
     w.residueEmbedding.toAlgebra
   have : IsScalarTower (ResidueField O) (SeparableClosure (ResidueField O))
