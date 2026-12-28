@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Presentable.LocallyPresentable
 public import TauCeti.CategoryTheory.Monad.OverCodomain.Basic
 public import TauCeti.CategoryTheory.MorphismProperty.Factorization
+import Mathlib.CategoryTheory.Presentable.Comma
 import TauCeti.CategoryTheory.MorphismProperty.Factorization.Accessible
 
 /-!
@@ -254,7 +255,6 @@ variable {A}
 arrow category. -/
 theorem isAccessible_toMonad (h : A.IsAccessible.{w}) :
     A.toMonad.toFunctor.IsAccessible.{w} := by
-  have := h.isLocallyPresentable
   have := h.isAccessible_Z
   exact A.fact.isAccessible_rFun
 
