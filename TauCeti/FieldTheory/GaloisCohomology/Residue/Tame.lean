@@ -7,9 +7,8 @@ module
 
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import TauCeti.FieldTheory.GaloisCohomology.Kummer.Basic
-public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Inertia.Subgroup
+public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Basic
 import TauCeti.FieldTheory.GaloisCohomology.Residue.Coefficients
-import TauCeti.RingTheory.Valuation.Basic
 import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Inertia.Field
 import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Topology
 import TauCeti.RingTheory.Valuation.ValuationSubring

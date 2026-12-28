@@ -110,6 +110,10 @@ private noncomputable def residueEmbeddingₐ :
   letI := w.algebraResidueField
   { w.residueEmbedding with commutes' := fun _ ↦ rfl }
 
+private theorem residueEmbeddingₐ_apply (x : SeparableClosure (ResidueField O)) :
+    w.residueEmbeddingₐ x = w.residueEmbedding x :=
+  rfl
+
 private theorem smul_algebraMap (d : w.place.decompositionSubgroup K) (x : ResidueField O) :
     d • w.residueEmbedding (algebraMap _ _ x) = w.residueEmbedding (algebraMap _ _ x) := by
   obtain ⟨a, rfl⟩ := residue_surjective x
@@ -128,6 +132,10 @@ private noncomputable def residueAut :
     exact congrArg (· * _) (w.smul_algebraMap d x)⟩
   MulSemiringAction.toAlgAut _ _ _
 
+private theorem residueAut_apply (d : w.place.decompositionSubgroup K) (x : ResidueField w.place) :
+    w.residueAut d x = d • x :=
+  rfl
+
 /-- The residue map of Galois groups as a homomorphism of abstract groups. -/
 private noncomputable def galoisResidueHomAux :
     w.place.decompositionSubgroup K →* AbsoluteGaloisGroup (ResidueField O) :=
@@ -138,7 +146,8 @@ private theorem residueEmbedding_galoisResidueHomAux (d : w.place.decompositionS
     (x : SeparableClosure (ResidueField O)) :
     w.residueEmbedding (w.galoisResidueHomAux d x) = d • w.residueEmbedding x := by
   let _ := w.algebraResidueField
-  exact w.residueEmbeddingₐ.restrictNormalHom_commutes (w.residueAut d) x
+  have h := w.residueEmbeddingₐ.restrictNormalHom_commutes (w.residueAut d) x
+  rwa [residueAut_apply, residueEmbeddingₐ_apply, residueEmbeddingₐ_apply] at h
 
 /-- **The residue map of Galois groups**, from the decomposition group of the place to the absolute
 Galois group of the residue field of `O`: an element of the decomposition group acts on the residue
@@ -170,7 +179,9 @@ theorem galoisResidueHom_surjective : Function.Surjective w.galoisResidueHom := 
   obtain ⟨d, hd⟩ := w.place.exists_decompositionSubgroup_smul_eq w.comap_place hk τ
   refine ⟨d, AlgEquiv.ext fun x ↦ w.residueEmbedding.injective ?_⟩
   rw [residueEmbedding_galoisResidueHom, hd, ← hτ]
-  exact (w.residueEmbeddingₐ.restrictNormalHom_commutes τ x).symm
+  have h := w.residueEmbeddingₐ.restrictNormalHom_commutes τ x
+  rw [residueEmbeddingₐ_apply, residueEmbeddingₐ_apply] at h
+  exact h.symm
 
 /-- An element of the decomposition group fixing the image of the residue embedding fixes the whole
 residue field of the place, which is purely inseparable over that image. -/
@@ -188,19 +199,21 @@ private theorem smul_eq_self_of_forall_smul_residueEmbedding {d : w.place.decomp
     Algebra.IsAlgebraic.tower_top (K := ResidueField O) _
   let f : ResidueField w.place →ₐ[SeparableClosure (ResidueField O)] ResidueField w.place :=
     { MulSemiringAction.toRingHom _ _ d with commutes' := hd }
+  -- by construction, `f` is the action of `d`
   exact DFunLike.congr_fun (Subsingleton.elim f (AlgHom.id _ _)) x
 
 /-- **The kernel of the residue map of Galois groups is the inertia group.** -/
 theorem galoisResidueHom_eq_one_iff {d : w.place.decompositionSubgroup K} :
     w.galoisResidueHom d = 1 ↔ d ∈ w.place.inertiaSubgroup K := by
-  rw [inertiaSubgroup, MonoidHom.mem_ker]
+  rw [mem_inertiaSubgroup_iff]
   constructor
-  · refine fun h ↦ RingEquiv.ext fun x ↦ w.smul_eq_self_of_forall_smul_residueEmbedding ?_ x
-    intro y
+  · intro h x
+    rw [ResidueField.residue_smul]
+    refine w.smul_eq_self_of_forall_smul_residueEmbedding (fun y ↦ ?_) _
     rw [← residueEmbedding_galoisResidueHom, h, AlgEquiv.one_apply]
   · refine fun h ↦ AlgEquiv.ext fun x ↦ w.residueEmbedding.injective ?_
-    rw [residueEmbedding_galoisResidueHom]
-    exact DFunLike.congr_fun h _
+    obtain ⟨a, ha⟩ := residue_surjective (w.residueEmbedding x)
+    rw [residueEmbedding_galoisResidueHom, AlgEquiv.one_apply, ← ha, ← ResidueField.residue_smul, h]
 
 /-- **The absolute Galois group of the residue field** is the quotient of the decomposition group of
 the place by its inertia group. -/

@@ -20,6 +20,7 @@ import TauCeti.RingTheory.Invariant.Profinite.Inertia
 import TauCeti.RingTheory.LocalRing.ResidueField.Instances
 import TauCeti.RingTheory.Valuation.Integral.Prufer
 import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Inertia.Subgroup
+import TauCeti.RingTheory.Valuation.Ramification.Group
 import TauCeti.RingTheory.Valuation.Ramification.Unramified
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
@@ -287,9 +288,10 @@ theorem exists_decompositionSubgroup_smul_eq
     rw [← Ideal.Quotient.stabilizerHom_apply Q (maximalIdeal O) Gal(L/K), hg]
     exact e.apply_symm_apply _
   rw [← h, he, he, ← IsLocalRing.ResidueField.residue_smul]
-  -- both sides are the residue of `g d`: the actions of `Gal(L/K)` on the integral closure of `O`
-  -- and of the decomposition group on `B` are both defined by restricting the action on `L`
-  rfl
+  -- both sides are the residue of `g d`
+  refine congrArg _ (Subtype.ext ?_)
+  simp only [coe_decompositionSubgroup_smul, Subalgebra.algebraMap_def, Subgroup.smul_def,
+    integralClosure.coe_smul, AlgEquiv.smul_def, Algebra.algebraMap_self_apply]
 
 end Residue
 

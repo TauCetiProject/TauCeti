@@ -132,9 +132,9 @@ theorem kummerCoeffResidueEquiv_smul (d : w.place.decompositionSubgroup K) (ζ :
   refine Eq.trans ?_ (w.residueEmbedding_galoisResidueHom d _).symm
   rw [residueEmbedding_kummerCoeffResidueEquiv w hn _ (w.place.coe_kummerCoeff_mem _),
     ← ResidueField.residue_smul]
-  -- the actions on `μₙ`, on units and on the valuation subring are all defined by the action on
-  -- `Kˢ`, so both sides are the residue class of the root of unity `d • ζ` by definition
-  rfl
+  refine congrArg _ (Subtype.ext ?_)
+  simp only [coe_decompositionSubgroup_smul, Subgroup.smul_def, Additive.toMul_smul,
+    rootsOfUnity.coe_smul, AlgEquiv.smul_units_def, Units.coe_map, MonoidHom.coe_ofClass]
 
 /-- **The Kummer cocycle of a unit reduces to the Kummer cocycle of its residue.** For a unit `u` of
 `O` and an `n`-th root `α` of its residue class in the separable closure of the residue field, there
@@ -161,9 +161,7 @@ theorem exists_kummerCoeffResidueEquiv_kummerCocycle (u : O.unitGroup)
     (u := ⟨algebraMap K _ u', mem_comap.1 (w.comap_place.ge u'.property)⟩) (by
       rw [hx₀, ← w.residueEmbedding_algebraMap_residue, ← map_pow, ← Units.val_pow_eq_pow_val, hα,
         Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
-        coe_unitGroupToResidueFieldUnits_apply]
-      -- `residue O` is by definition the quotient map
-      rfl)
+        coe_unitGroupToResidueFieldUnits_apply, residue_def])
   have hxα : residue w.place x = w.residueEmbedding α := hxr.trans hx₀
   have hx0 : (x : SeparableClosure K) ≠ 0 := fun h ↦
     α.ne_zero (w.residueEmbedding.injective (by

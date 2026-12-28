@@ -92,7 +92,7 @@ private theorem smul_eq_self_of_mem_inertiaSubgroup (σ : w.place.inertiaSubgrou
     (ζ : KummerCoeff K n) : σ • ζ = ζ := by
   have h := w.place.smul_kummerCoeff_eq_self_of_mem_inertiaGroup (w.isUnit_natCast_place hn)
     ((w.place.inertiaSubgroupEquiv K σ).property) ζ
-  rwa [coe_inertiaSubgroupEquiv] at h
+  rwa [coe_inertiaSubgroupEquiv_apply] at h
 
 /-! ### Unramified classes -/
 
@@ -116,7 +116,7 @@ theorem kummerCoeffInvariantsEquiv_apply
 /-- The inertia invariant root of unity with reduction `ζ` is the root of unity with reduction
 `ζ`. -/
 @[simp]
-theorem coe_kummerCoeffInvariantsEquiv_symm (ζ : KummerCoeff (ResidueField O) n) :
+theorem coe_kummerCoeffInvariantsEquiv_symm_apply (ζ : KummerCoeff (ResidueField O) n) :
     ((w.kummerCoeffInvariantsEquiv hn).symm ζ : KummerCoeff K n) =
       (w.kummerCoeffResidueEquiv hn).symm ζ := by
   rw [AddEquiv.eq_symm_apply, ← kummerCoeffInvariantsEquiv_apply, AddEquiv.apply_symm_apply]
@@ -233,7 +233,7 @@ theorem subsingleton_H2_inertiaSubgroup :
   exact (explicitMap2Equiv (w.place.inertiaGroup (AbsoluteGaloisGroup K)) _
     (w.place.inertiaSubgroup K) _ (w.place.inertiaSubgroupEquiv K) (.refl _)
       continuous_id continuous_id fun σ x ↦
-        congrArg (· • x) (w.place.coe_inertiaSubgroupEquiv K σ)).symm.toEquiv.subsingleton
+        congrArg (· • x) (w.place.coe_inertiaSubgroupEquiv_apply K σ)).symm.toEquiv.subsingleton
 
 /-- Every homomorphism from the inertia group to `μₙ` is a multiple of the tame character. -/
 private theorem exists_zsmul_kummerCocycle_eq_toAdd {ϖ : O} (hϖ : Irreducible ϖ) {a : Kˣ}
@@ -250,7 +250,7 @@ private theorem exists_zsmul_kummerCocycle_eq_toAdd {ϖ : O} (hϖ : Irreducible 
       (fun σ ζ ↦ w.place.smul_kummerCoeff_eq_self_of_mem_inertiaGroup hn σ.property ζ)
       (φ.comp e.symm.toContinuousMonoidHom)⟩
   refine ⟨k, fun σ ↦ ?_⟩
-  rw [← coe_inertiaSubgroupEquiv, ← hk]
+  rw [← coe_inertiaSubgroupEquiv_apply, ← hk]
   -- by definition, the cocycle attached to `φ ∘ e.symm` takes the value `φ (e.symm τ)` at `τ`
   exact congrArg (fun τ ↦ (φ τ).toAdd) (e.symm_apply_apply σ).symm
 
@@ -295,7 +295,7 @@ theorem resCupInvariants_kummerMap_bijective {ϖ : O} (hϖ : Irreducible ϖ) {a 
   obtain ⟨σ, hσ, hσm⟩ := w.place.exists_mem_inertiaGroup_kummerCocycle_eq w.comap_place hϖ ha hβ m
   obtain ⟨τ, hτ⟩ := (w.place.inertiaSubgroupEquiv K).surjective ⟨σ, hσ⟩
   have hτ' : ((τ : w.place.decompositionSubgroup K) : AbsoluteGaloisGroup K) = σ := by
-    rw [← coe_inertiaSubgroupEquiv, hτ]
+    rw [← coe_inertiaSubgroupEquiv_apply, hτ]
   have hτm : kummerCocycle hβ (τ : w.place.decompositionSubgroup K) = m := by rw [hτ', hσm]
   have h := (hb τ).trans (hφ τ)
   rw [hτm] at h

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Basic
 public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Inertia.Subgroup
-public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.FieldTheory.KrullTopology
 public import TauCeti.Topology.Algebra.MulAction.Discrete
 import Mathlib.Topology.Algebra.IsUniformGroup.DiscreteSubgroup
@@ -126,7 +125,7 @@ noncomputable def inertiaSubgroupEquiv (K : Type*) {L : Type*} [Field K] [Field 
 
 /-- `inertiaSubgroupEquiv` does not change the underlying automorphism. -/
 @[simp]
-theorem coe_inertiaSubgroupEquiv (K : Type*) {L : Type*} [Field K] [Field L] [Algebra K L]
+theorem coe_inertiaSubgroupEquiv_apply (K : Type*) {L : Type*} [Field K] [Field L] [Algebra K L]
     (B : ValuationSubring L) (σ : B.inertiaSubgroup K) :
     (B.inertiaSubgroupEquiv K σ : L ≃ₐ[K] L) = (σ : B.decompositionSubgroup K) := by
   rw [inertiaSubgroupEquiv, ContinuousMulEquiv.trans_apply,
@@ -135,10 +134,10 @@ theorem coe_inertiaSubgroupEquiv (K : Type*) {L : Type*} [Field K] [Field L] [Al
 
 /-- The inverse of `inertiaSubgroupEquiv` does not change the underlying automorphism. -/
 @[simp]
-theorem coe_inertiaSubgroupEquiv_symm (K : Type*) {L : Type*} [Field K] [Field L] [Algebra K L]
-    (B : ValuationSubring L) (σ : B.inertiaGroup (L ≃ₐ[K] L)) :
+theorem coe_inertiaSubgroupEquiv_symm_apply (K : Type*) {L : Type*} [Field K] [Field L]
+    [Algebra K L] (B : ValuationSubring L) (σ : B.inertiaGroup (L ≃ₐ[K] L)) :
     (((B.inertiaSubgroupEquiv K).symm σ : B.decompositionSubgroup K) : L ≃ₐ[K] L) = σ := by
-  rw [← coe_inertiaSubgroupEquiv, ContinuousMulEquiv.apply_symm_apply]
+  rw [← coe_inertiaSubgroupEquiv_apply, ContinuousMulEquiv.apply_symm_apply]
 
 /-- **The decomposition group acts continuously on the residue field**: the stabilizer in the
 decomposition subgroup of an element of the residue field is open, for a valuation subring `B` of an
