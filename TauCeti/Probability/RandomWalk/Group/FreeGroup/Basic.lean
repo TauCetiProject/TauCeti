@@ -104,7 +104,8 @@ theorem coeff_freeGroupStep (g : FreeGroup α) :
 
 omit [DecidableEq α] in
 /-- The step law of the simple random walk is nonnegative. -/
-theorem coeff_freeGroupStep_nonneg (g : FreeGroup α) : 0 ≤ (freeGroupStep α).coeff g := by
+theorem _root_.FreeGroup.coeff_freeGroupStep_nonneg (g : FreeGroup α) :
+    0 ≤ (freeGroupStep α).coeff g := by
   classical
   rw [coeff_freeGroupStep]
   split_ifs <;> positivity
