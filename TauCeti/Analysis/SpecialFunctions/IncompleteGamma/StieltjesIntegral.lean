@@ -7,12 +7,9 @@ module
 
 public import TauCeti.Analysis.LaplaceTransform.Ray
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Continuation
-import TauCeti.Analysis.Complex.HorizontalStrip
-import TauCeti.Analysis.LaplaceTransform.BinomialKernel.Ray
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.IncompleteGamma
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.LaplaceIntegral
-import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Integrals
 import TauCeti.Analysis.SpecialFunctions.Pow.Sector
 
 /-!
@@ -25,14 +22,14 @@ For `Re a < 1`, the kernel `t^{−a}/(1 + t)` is holomorphic on the slit plane, 
 may be taken along any ray `arg t = θ` with `|θ| < π`. The rotated integral converges for
 `|arg z + θ| < π/2`, where `arg z` is continued beyond the principal range, and it represents the
 continuation `Complex.upperIncompleteGammaLog` of `Γ(a, ·)` to the logarithmic plane there.
-Together the rays cover `|arg z| < 3π/2`.
+Together the rays cover `|arg z| < 3π/2`. This is the case `b = a` of the rotated Laplace integral
+of Tricomi's function, by `U(1 − a, 1 − a, z) = e^z Γ(a, z)`.
 
 For the argument `z e^{±πi}`, on the far side of the cut, the substitution `t ↦ −t` gives the
 integral of `t^a e^{−zt}/(t − 1)` of DLMF 8.6.9, along a ray that avoids the pole at `t = 1`.
 
 On the cut plane, DLMF 8.6.4 with the integral of `t^{−a} e^{−t}/(z + t)` over the positive axis is
-the case `b = a` of the Laplace integral of Tricomi's function, by
-`U(1 − a, 1 − a, z) = e^z Γ(a, z)`.
+the same case of the rescaled Laplace integral of Tricomi's function on `slitPlane`.
 
 ## Main results
 
@@ -71,44 +68,13 @@ theorem upperIncompleteGammaLog_eq_exp_neg_div_Gamma_mul_rayLaplace {a w : ℂ} 
     upperIncompleteGammaLog a w =
       cexp (-cexp w) / Gamma (1 - a) *
         TauCeti.rayLaplace (fun t => t ^ (-a) / (1 + t)) θ w := by
-  have hker : (fun t : ℂ => t ^ (-a) / (1 + t)) =
-      fun t => t ^ ((1 - a) - 1) * (1 + t) ^ (-1 : ℂ) := by
-    funext t
-    rw [cpow_neg_one, div_eq_mul_inv, sub_sub_cancel_left]
-  rw [hker]
-  set S : Set ℂ := {u | |u.im + θ| < π / 2} with hS
-  have hSo : IsOpen S := isOpen_lt (by fun_prop) continuous_const
-  have hSc : IsPreconnected S := by
-    simpa [preimage, hS] using
-      ((TauCeti.convex_setOf_abs_im_lt (π / 2)).translate_preimage_left (θ * I)).isPreconnected
-  -- both sides are holomorphic on the strip, and they agree where it meets `|Im u| < π/2`
-  have hL : AnalyticOnNhd ℂ (upperIncompleteGammaLog a) S :=
-    (differentiable_upperIncompleteGammaLog a).differentiableOn.analyticOnNhd hSo
-  have hR : AnalyticOnNhd ℂ (fun u => cexp (-cexp u) / Gamma (1 - a) *
-      TauCeti.rayLaplace (fun t => t ^ ((1 - a) - 1) * (1 + t) ^ (-1 : ℂ)) θ u) S :=
-    (DifferentiableOn.mul (by fun_prop)
-      (differentiableOn_rayLaplace_cpow_mul_one_add_cpow (1 - a) (-1) θ)).analyticOnNhd hSo
-  have hθ2 : |θ / 2| < π / 2 := by
-    rw [abs_div, abs_two]
-    linarith
-  have hu₀ : (-(θ / 2 : ℝ) * I : ℂ) ∈ S := by
-    simp only [hS, mem_ofPred_eq]
-    convert hθ2 using 2
-    simp
-    ring
-  refine hL.eqOn_of_preconnected_of_eventuallyEq hR hSc hu₀ ?_ hw
-  have h0 : ∀ᶠ u in 𝓝 (-(θ / 2 : ℝ) * I : ℂ), |u.im| < π / 2 :=
-    (isOpen_lt (by fun_prop) continuous_const).mem_nhds (by simpa [abs_div] using hθ2)
-  filter_upwards [h0, hSo.mem_nhds hu₀] with u hu huS
-  rw [eqOn_rayLaplace_cpow_mul_one_add_cpow (1 - a) (-1) hθ (θ' := 0) (by simp [Real.pi_pos])
-      ⟨huS, by simpa using hu⟩,
-    upperIncompleteGammaLog_eq_upperIncompleteGamma_exp a (hu.trans (half_lt_self Real.pi_pos)),
-    upperIncompleteGamma_eq_exp_neg_div_Gamma_mul_integral ha (re_exp_pos_of_abs_im_lt hu),
-    ← hker, TauCeti.rayLaplace_zero_angle]
-  congr 1
-  refine integral_congr_ae (.of_forall fun t => ?_)
-  simp only [smul_eq_mul]
-  ring
+  -- both sides are `e^{−e^w} U(1 − a, 1 − a, e^w)`
+  have h := (kummerULog_self (1 - a) w).symm.trans
+    (kummerULog_eq_inv_Gamma_mul_rayLaplace (b := 1 - a) (by simpa using ha) hθ hw)
+  simp only [sub_sub_cancel, sub_sub_cancel_left, sub_self, zero_sub, cpow_neg_one,
+    ← div_eq_mul_inv] at h
+  rw [div_eq_mul_inv, mul_assoc, ← h, ← mul_assoc, ← Complex.exp_add, neg_add_cancel,
+    Complex.exp_zero, one_mul]
 
 /-- **DLMF 8.6.4** on the cut plane: for `Re a < 1` and `z ∈ slitPlane`,
 `Γ(a, z) = z^a e^{−z} Γ(1 − a)⁻¹ ∫₀^∞ t^{−a} e^{−t}/(z + t) dt`. -/

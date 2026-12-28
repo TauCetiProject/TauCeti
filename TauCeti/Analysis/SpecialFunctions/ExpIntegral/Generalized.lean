@@ -140,18 +140,9 @@ theorem expIntegralE_eq_exp_neg_mul_kummerLaplace (p : ℂ) {z : ℂ} (hz : z �
 /-- **DLMF 8.19.3**: for `Re z > 0`, `E_p(z) = ∫₁^∞ e^{−zt} t^{−p} dt`. -/
 theorem expIntegralE_eq_integral (p : ℂ) {z : ℂ} (hz : 0 < z.re) :
     expIntegralE p z = ∫ t in Ioi (1 : ℝ), cexp (-(z * t)) * (t : ℂ) ^ (-p) := by
-  rw [expIntegralE_eq_exp_neg_mul_kummerLaplace p (mem_slitPlane_iff.2 (Or.inl hz)),
-    kummerLaplace_eq_integral_of_re_pos 0 (-p) hz, ← integral_const_mul]
-  -- substitute `t = 1 + s`, which maps `(0, ∞)` onto `(1, ∞)`
-  have hshift := (measurePreserving_add_left volume (1 : ℝ)).setIntegral_preimage_emb
-    (MeasurableEquiv.addLeft (1 : ℝ)).measurableEmbedding
-    (fun t : ℝ => cexp (-(z * t)) * (t : ℂ) ^ (-p)) (Ioi 1)
-  rw [preimage_const_add_Ioi, sub_self] at hshift
-  rw [← hshift]
-  refine setIntegral_congr_fun measurableSet_Ioi fun s _ => ?_
-  rw [pow_zero, mul_one, ofReal_add, ofReal_one, show -(z * (1 + s)) = -z + -z * s by ring,
-    Complex.exp_add]
-  ring
+  have hz0 := slitPlane_ne_zero (Or.inl hz)
+  rw [expIntegralE_def, upperIncompleteGamma_eq_cpow_mul_integral_Ioi_one (1 - p) hz, ← mul_assoc,
+    ← cpow_add _ _ hz0, sub_add_sub_cancel', sub_self, cpow_zero, one_mul, sub_sub_cancel_left]
 
 /-- **DLMF 8.19.4** (equivalently DLMF 2.11.5): for `Re z > 0` and `Re p > 0`,
 `E_p(z) = z^{p−1} e^{−z} Γ(p)⁻¹ ∫₀^∞ t^{p−1} e^{−zt}/(1 + t) dt`. This is DLMF 8.6.4

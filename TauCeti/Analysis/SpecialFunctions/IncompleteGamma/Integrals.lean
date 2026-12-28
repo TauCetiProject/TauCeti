@@ -25,7 +25,8 @@ This file proves integrals over `(0, ∞)` for the incomplete Gamma functions (D
 
 For the upper function: the Laplace form of DLMF 8.6.4,
 `Γ(a, z) = e^{−z} Γ(1 − a)⁻¹ ∫₀^∞ t^{−a} e^{−zt}/(1 + t) dt`, on the right half-plane, and the
-double exponential form `Γ(a, z) = z^a ∫₀^∞ e^{at − z e^t} dt`.
+double exponential form `Γ(a, z) = z^a ∫₀^∞ e^{at − z e^t} dt`, which is the integral
+`Γ(a, z) = z^a ∫₁^∞ e^{−zt} t^{a−1} dt` after an exponential substitution.
 
 For the lower function, at every complex `z`: the double exponential form
 `γ(a, z) = z^a ∫₀^∞ e^{−at − z e^{−t}} dt`, and an integral of the Bessel function of order `a`,
@@ -37,6 +38,8 @@ adds the upper parameter `a` to `₀F₁(; a + 1; ·)`, which gives Kummer's fun
 
 * `Complex.upperIncompleteGamma_eq_exp_neg_div_Gamma_mul_integral`: DLMF 8.6.4 for `Re a < 1`
   and `Re z > 0`.
+* `Complex.upperIncompleteGamma_eq_cpow_mul_integral_Ioi_one`:
+  `Γ(a, z) = z^a ∫₁^∞ e^{−zt} t^{a−1} dt` for `Re z > 0`.
 * `Complex.upperIncompleteGamma_eq_cpow_mul_integral_exp`: DLMF 8.6.7 for `Re z > 0`.
 * `Complex.lowerIncompleteGamma_eq_cpow_mul_integral_exp`: DLMF 8.6.3 for `Re a > 0`.
 * `Complex.lowerIncompleteGamma_eq_cpow_mul_integral_besselJ`: DLMF 8.6.2 for `Re a > 0`.
@@ -136,32 +139,36 @@ theorem upperIncompleteGamma_eq_exp_neg_div_Gamma_mul_integral {a z : ℂ} (ha :
   rw [upperIncompleteGamma_def, sub_sub_cancel_left, key]
   field_simp [Gamma_ne_zero_of_re_pos hp]
 
-/-- **DLMF 8.6.7**: for `Re z > 0`, `Γ(a, z) = z^a ∫₀^∞ e^{at − z e^t} dt`. -/
-theorem upperIncompleteGamma_eq_cpow_mul_integral_exp (a : ℂ) {z : ℂ} (hz : 0 < z.re) :
-    upperIncompleteGamma a z = z ^ a * ∫ t in Ioi (0 : ℝ), cexp (a * t - z * cexp t) := by
+/-- For `Re z > 0`, `Γ(a, z) = z^a ∫₁^∞ e^{−zt} t^{a−1} dt`: the integral of DLMF 8.2.2 along the
+ray from `z` in the direction of `z`. -/
+theorem upperIncompleteGamma_eq_cpow_mul_integral_Ioi_one (a : ℂ) {z : ℂ} (hz : 0 < z.re) :
+    upperIncompleteGamma a z =
+      z ^ a * ∫ t in Ioi (1 : ℝ), cexp (-(z * t)) * (t : ℂ) ^ (a - 1) := by
   have h := kummerLaplace_zero_eq_cpow_neg_mul_exp_mul_upperIncompleteGamma a (Or.inl hz)
   rw [kummerLaplace_eq_integral_of_re_pos 0 (a - 1) hz] at h
-  -- substitute `1 + s = e^t`
-  have hsub : ∫ t in Ioi (0 : ℝ), cexp (a * t - z * cexp t) =
-      ∫ s in Ioi (0 : ℝ), cexp (-(z * (1 + s))) * (1 + (s : ℂ)) ^ (a - 1) := by
-    have hexp := integral_comp_exp_Ioi (fun u : ℝ => cexp (-(z * u)) * (u : ℂ) ^ (a - 1)) 0
-    rw [Real.exp_zero, ← zero_add (1 : ℝ), ← TauCeti.integral_comp_add_right_Ioi] at hexp
-    simp only [ofReal_add, ofReal_one, add_comm _ (1 : ℂ)] at hexp
-    rw [← hexp]
-    refine setIntegral_congr_fun measurableSet_Ioi fun t _ => ?_
-    simp only [real_smul, TauCeti.ofReal_exp_cpow]
-    rw [ofReal_exp, ← Complex.exp_add, ← Complex.exp_add]
-    ring_nf
-  have hsplit : ∫ s in Ioi (0 : ℝ), cexp (-(z * (1 + s))) * (1 + (s : ℂ)) ^ (a - 1) =
+  -- substitute `t = s + 1`, which maps `(0, ∞)` onto `(1, ∞)`
+  have hshift : ∫ t in Ioi (1 : ℝ), cexp (-(z * t)) * (t : ℂ) ^ (a - 1) =
       cexp (-z) * ∫ s in Ioi (0 : ℝ), cexp (-z * s) * (s : ℂ) ^ 0 * (1 + (s : ℂ)) ^ (a - 1) := by
-    rw [← integral_const_mul]
-    refine integral_congr_ae (.of_forall fun s => ?_)
-    simp only [pow_zero, mul_one]
+    rw [← zero_add (1 : ℝ), ← TauCeti.integral_comp_add_right_Ioi, ← integral_const_mul]
+    refine setIntegral_congr_fun measurableSet_Ioi fun s _ => ?_
+    simp only [pow_zero, mul_one, ofReal_add, ofReal_one, add_comm _ (1 : ℂ)]
     rw [← mul_assoc, ← Complex.exp_add]
     ring_nf
   have hz0 : z ^ a ≠ 0 := by simp [cpow_eq_zero_iff, slitPlane_ne_zero (Or.inl hz)]
-  rw [hsub, hsplit, h, cpow_neg, Complex.exp_neg]
+  rw [hshift, h, cpow_neg, Complex.exp_neg]
   field_simp
+
+/-- **DLMF 8.6.7**: for `Re z > 0`, `Γ(a, z) = z^a ∫₀^∞ e^{at − z e^t} dt`. -/
+theorem upperIncompleteGamma_eq_cpow_mul_integral_exp (a : ℂ) {z : ℂ} (hz : 0 < z.re) :
+    upperIncompleteGamma a z = z ^ a * ∫ t in Ioi (0 : ℝ), cexp (a * t - z * cexp t) := by
+  -- substitute `u = e^t` in `Γ(a, z) = z^a ∫₁^∞ e^{−zu} u^{a−1} du`
+  rw [upperIncompleteGamma_eq_cpow_mul_integral_Ioi_one a hz, ← Real.exp_zero,
+    ← integral_comp_exp_Ioi]
+  congr 1
+  refine setIntegral_congr_fun measurableSet_Ioi fun t _ => ?_
+  simp only [real_smul, TauCeti.ofReal_exp_cpow]
+  rw [ofReal_exp, ← Complex.exp_add, ← Complex.exp_add]
+  ring_nf
 
 /-- **DLMF 8.6.3**: for `Re a > 0` and every `z`, `γ(a, z) = z^a ∫₀^∞ e^{−at − z e^{−t}} dt`. -/
 theorem lowerIncompleteGamma_eq_cpow_mul_integral_exp {a : ℂ} (ha : 0 < a.re) (z : ℂ) :

@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Basic
+public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Continuation
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Erfc
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.OfReal
 import TauCeti.Analysis.Complex.IntegerCompl
 import TauCeti.Analysis.Complex.SlitPlane
+import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Transformation
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Complementary
 
@@ -28,6 +30,7 @@ identity extends to the integers by continuity.
 ## Main results
 
 * `Complex.kummerU_self` — `U(a, a, z) = e^z Γ(1 - a, z)` on the slit plane, for every `a`.
+* `Complex.kummerULog_self` — the same on the whole logarithmic plane.
 * `Complex.kummerU_half_half_sq_of_re_pos` — `U(½, ½, z²) = √π e^{z²} erfc z` for `Re z > 0`.
 * `Complex.kummerU_half_half_sq` — the same at real `x > 0`, with `TauCeti.Real.erfc`.
 * `Complex.kummerU_one_sub_one_sub` — `U(1 - s, 1 - s, x) = e^x (Γ(s) - γ(s, x))` for real
@@ -48,7 +51,7 @@ public section
 noncomputable section
 
 open Set
-open scoped Real
+open scoped Real Topology
 
 namespace Complex
 
@@ -85,6 +88,24 @@ theorem kummerU_self (a : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
     rw [Int.cast_add, Int.cast_natCast, Int.cast_one]; linear_combination -h
   rw [kummerU_self_of_ne_intCast hb (slitPlane_ne_zero hz),
     regularizedGammaQ_eq_upperIncompleteGamma_div _ hz, div_mul_cancel₀ _ hG]
+
+/-- **DLMF 13.6.6** on the logarithmic plane: `U(a, a, e^w) = e^{e^w} Γ(1 - a, e^w)` for all complex
+`a` and `w`, with the continuations of both functions. -/
+theorem kummerULog_self (a w : ℂ) :
+    kummerULog a a w = exp (exp w) * upperIncompleteGammaLog (1 - a) w := by
+  -- both sides are entire in `w`, and they agree on the strip `|Im w| < π`
+  have hL : Differentiable ℂ (kummerULog a a) := by fun_prop
+  have hR : Differentiable ℂ fun w => exp (exp w) * upperIncompleteGammaLog (1 - a) w :=
+    (by fun_prop : Differentiable ℂ fun w => exp (exp w)).mul
+      (differentiable_upperIncompleteGammaLog (1 - a))
+  have hstrip : {u : ℂ | |u.im| < π} ∈ 𝓝 (0 : ℂ) :=
+    (isOpen_lt (by fun_prop) continuous_const).mem_nhds (by simp [Real.pi_pos])
+  refine congrFun (AnalyticOnNhd.eq_of_eventuallyEq (z₀ := 0) (fun u _ => hL.analyticAt u)
+    (fun u _ => hR.analyticAt u) ?_) w
+  filter_upwards [hstrip] with u (hu : |u.im| < π)
+  obtain ⟨hu₁, hu₂⟩ := abs_lt.1 hu
+  rw [← kummerU_exp a a hu₁ hu₂.le, kummerU_self a (exp_mem_slitPlane_of_abs_im_lt hu),
+    upperIncompleteGammaLog_eq_upperIncompleteGamma_exp _ hu]
 
 /-- **DLMF 13.6.8**: `U(½, ½, z²) = √π e^{z²} erfc z` for `Re z > 0`. The condition is needed: at
 `z = -1` the left side is `√π e erfc 1`. -/
