@@ -95,8 +95,9 @@ theorem _root_.Function.Periodic.transformedField [Add X] {P : ℝ} {f : ℝ →
 /-- A continuous displacement of a jointly continuous field gives a jointly continuous field. -/
 theorem _root_.Continuous.uncurry_transformedField [Add X] [TopologicalSpace X] [ContinuousAdd X]
     [TopologicalSpace Y] {f : ℝ → X → Y} {G : ℝ → X} (hf : Continuous (Function.uncurry f))
-    (hG : Continuous G) : Continuous (Function.uncurry (transformedField f G)) :=
-  hf.comp (continuous_fst.prodMk (continuous_snd.add (hG.comp continuous_fst)))
+    (hG : Continuous G) : Continuous (Function.uncurry (transformedField f G)) := by
+  simpa only [Function.comp_def, Function.uncurry_def, transformedField_apply] using
+    hf.comp (continuous_fst.prodMk (continuous_snd.fun_add (hG.comp continuous_fst)))
 
 /-- The transformed field has the same Lipschitz constant in the state as the field. -/
 theorem lipschitzWith_transformedField [SeminormedAddCommGroup X] [PseudoMetricSpace Y] {L : ℝ≥0}
@@ -110,8 +111,9 @@ theorem hasFDerivAt_transformedField {E F : Type*} [NormedAddCommGroup E] [Norme
     [NormedAddCommGroup F] [NormedSpace ℝ F] {f : ℝ → E → F}
     {Df : ℝ → E → E →L[ℝ] F} {G : ℝ → E} {τ : ℝ} {x : E}
     (hf : HasFDerivAt (f τ) (Df τ (x + G τ)) (x + G τ)) :
-    HasFDerivAt (transformedField f G τ) (transformedField Df G τ x) x :=
-  (hasFDerivAt_comp_add_right (G τ)).2 hf
+    HasFDerivAt (transformedField f G τ) (transformedField Df G τ x) x := by
+  rw [transformedField_apply, funext (transformedField_apply f G τ)]
+  exact (hasFDerivAt_comp_add_right (G τ)).2 hf
 
 end TransformedField
 
@@ -171,7 +173,9 @@ theorem norm_sub_add_le_mul_add_gronwallBound_of_transformedField (hP : 0 < P)
   exact norm_sub_le_mul_add_gronwallBound_of_averagedField
     (x := fun t => θ t - G (α + ω * t)) hP (hf.uncurry_transformedField hGc)
     (hp.transformedField hGp) (fun τ x => hasFDerivAt_transformedField (hderiv τ (x + G τ)))
-    (hDf.uncurry_transformedField hGc) (fun τ x => hM τ (x + G τ)) (fun τ x => hL τ (x + G τ))
+    (hDf.uncurry_transformedField hGc)
+    (fun τ x => by simpa only [transformedField_apply] using hM τ (x + G τ))
+    (fun τ x => by simpa only [transformedField_apply] using hL τ (x + G τ))
     (inv_pos.2 hω) h₀ (by simpa only [div_inv_eq_mul, mul_comm _ ω] using hφ) hz
     (by simpa using hδ) ht
 
@@ -263,9 +267,14 @@ theorem norm_sub_add_le_mul_of_transformedField_add_const (hP : 0 < P)
   have hGc : Continuous G := continuous_iff_continuousAt.2 fun τ => (hG τ).continuousAt
   have hint (x : E) : IntervalIntegrable (fun τ => transformedField f G τ x) volume 0 P :=
     ((hf.uncurry_transformedField hGc).uncurry_right x).intervalIntegrable 0 P
+  have hadd : transformedField (fun τ x => f τ x + d) G =
+      fun τ x => transformedField f G τ x + d := by
+    funext τ x
+    simp only [transformedField_apply]
   have havg : averagedField P (transformedField (fun τ x => f τ x + d) G) =
-      fun x => averagedField P (transformedField f G) x + d :=
-    averagedField_add_const hP.ne' hint fun _ => d
+      fun x => averagedField P (transformedField f G) x + d := by
+    rw [hadd]
+    exact averagedField_add_const hP.ne' hint fun _ => d
   exact norm_sub_add_le_mul_of_transformedField (f := fun τ x => f τ x + d) hP
     (hf.add continuous_const) (fun τ => by simp only [hp τ])
     (fun τ x => (hderiv τ x).add_const d) hDf

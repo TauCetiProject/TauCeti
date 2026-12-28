@@ -86,8 +86,10 @@ theorem averagedField_add {P : ℝ} {f g : ℝ → X → F}
     (hf : ∀ x, IntervalIntegrable (fun t => f t x) volume 0 P)
     (hg : ∀ x, IntervalIntegrable (fun t => g t x) volume 0 P) :
     averagedField P (fun t x => f t x + g t x) =
-      fun x => averagedField P f x + averagedField P g x :=
-  funext fun x => mean_add (hf x) (hg x)
+      fun x => averagedField P f x + averagedField P g x := by
+  funext x
+  simp only [averagedField_def]
+  exact mean_add (hf x) (hg x)
 
 /-- Adding a time-independent field `g` to a field integrable over a nonzero period adds `g` to the
 averaged field. -/
