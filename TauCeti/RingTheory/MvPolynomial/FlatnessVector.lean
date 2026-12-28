@@ -63,8 +63,9 @@ for lines shows that at most `d (3 d - 4)` lines in the zero set of `P` are spec
 * `MvPolynomial.forall_dvd_flatnessVector_iff_totalDegree_eq_one`: over an algebraically closed
   field of characteristic zero, an irreducible polynomial divides all its flatness polynomials
   exactly when it has total degree one.
-* `MvPolynomial.card_special_lines_le`: an irreducible polynomial of total degree `d ≥ 2` has at
-  most `d (3 d - 4)` special lines in its zero set.
+* `MvPolynomial.card_special_lines_le`: over an algebraically closed field of characteristic zero,
+  an irreducible polynomial of total degree `d ≥ 2` has at most `d (3 d - 4)` special lines in its
+  zero set.
 
 ## References
 
@@ -318,6 +319,18 @@ theorem exists_not_dvd_flatnessVector (hP : Irreducible P) (hd : 2 ≤ P.totalDe
   have := (forall_dvd_flatnessVector_iff_totalDegree_eq_one hP).1 h
   omega
 
+/-- The special lines in the zero set of `P` are among the common lines of `P` and a flatness
+polynomial relatively prime to `P`, to which the Bézout bound for lines applies. -/
+private theorem exists_isRelPrime_setOf_special_lines_subset (hP : Irreducible P)
+    (hd : 2 ≤ P.totalDegree) : ∃ j a, IsRelPrime P (flatnessVector P j a) ∧
+      {ℓ : AffineSubspace K (Fin 3 → K) | IsSpecialLine P ℓ ∧
+        (ℓ : Set (Fin 3 → K)) ⊆ zeroLocus K (Ideal.span {P})} ⊆
+      {ℓ | finrank K ℓ.direction = 1 ∧ (ℓ : Set (Fin 3 → K)) ⊆
+        zeroLocus K (Ideal.span {P}) ∩ zeroLocus K (Ideal.span {flatnessVector P j a})} := by
+  obtain ⟨j, a, hja⟩ := exists_not_dvd_flatnessVector hP hd
+  exact ⟨j, a, hP.isRelPrime_iff_not_dvd.2 hja, fun ℓ hℓ ↦ ⟨hℓ.1.finrank_direction, fun p hp ↦
+    ⟨hℓ.2 hp, by simpa [zeroLocus_span] using hℓ.1.eval_flatnessVector p hp j a⟩⟩⟩
+
 /-- **The number of special lines of a surface.** Let `P` be an irreducible polynomial of total
 degree `d ≥ 2` in three variables over an algebraically closed field of characteristic zero. At
 most `d (3 d - 4)` lines contained in the zero set of `P` are special. -/
@@ -325,12 +338,9 @@ theorem card_special_lines_le (hP : Irreducible P) (hd : 2 ≤ P.totalDegree)
     {S : Finset (AffineSubspace K (Fin 3 → K))} (hS : ∀ ℓ ∈ S, IsSpecialLine P ℓ)
     (hSP : ∀ ℓ ∈ S, (ℓ : Set (Fin 3 → K)) ⊆ zeroLocus K (Ideal.span {P})) :
     S.card ≤ P.totalDegree * (3 * P.totalDegree - 4) := by
-  obtain ⟨j, a, hja⟩ := exists_not_dvd_flatnessVector hP hd
-  have hSf (ℓ) (hℓ : ℓ ∈ S) : (ℓ : Set (Fin 3 → K)) ⊆ zeroLocus K (Ideal.span {P}) ∩
-      zeroLocus K (Ideal.span {flatnessVector P j a}) := fun p hp ↦
-    ⟨hSP ℓ hℓ hp, by simpa [zeroLocus_span] using (hS ℓ hℓ).eval_flatnessVector p hp j a⟩
-  exact (card_lines_subset_inter_le P _ (hP.isRelPrime_iff_not_dvd.2 hja)
-    (fun ℓ hℓ ↦ (hS ℓ hℓ).finrank_direction) hSf).trans
+  obtain ⟨j, a, hrel, hsub⟩ := exists_isRelPrime_setOf_special_lines_subset hP hd
+  exact (card_lines_subset_inter_le P _ hrel (fun ℓ hℓ ↦ (hsub ⟨hS ℓ hℓ, hSP ℓ hℓ⟩).1)
+    fun ℓ hℓ ↦ (hsub ⟨hS ℓ hℓ, hSP ℓ hℓ⟩).2).trans
       (Nat.mul_le_mul_left _ (totalDegree_flatnessVector_apply_le P j a))
 
 /-- An irreducible polynomial of total degree at least two in three variables over an algebraically
@@ -338,11 +348,8 @@ closed field of characteristic zero has finitely many special lines contained in
 theorem finite_setOf_special_lines (hP : Irreducible P) (hd : 2 ≤ P.totalDegree) :
     {ℓ : AffineSubspace K (Fin 3 → K) | IsSpecialLine P ℓ ∧
       (ℓ : Set (Fin 3 → K)) ⊆ zeroLocus K (Ideal.span {P})}.Finite := by
-  by_contra h
-  obtain ⟨S, hS, hcard⟩ :=
-    Set.Infinite.exists_subset_card_eq h (P.totalDegree * (3 * P.totalDegree - 4) + 1)
-  have := card_special_lines_le hP hd (fun ℓ hℓ ↦ (hS hℓ).1) fun ℓ hℓ ↦ (hS hℓ).2
-  omega
+  obtain ⟨j, a, hrel, hsub⟩ := exists_isRelPrime_setOf_special_lines_subset hP hd
+  exact (finite_setOf_lines_subset_inter P _ hrel).subset hsub
 
 /-- The bound for the number of special lines, for the set of all special lines: at most
 `d (3 d - 4)` lines contained in the zero set of an irreducible polynomial of total degree `d ≥ 2`
@@ -351,10 +358,10 @@ theorem ncard_setOf_special_lines_le (hP : Irreducible P) (hd : 2 ≤ P.totalDeg
     {ℓ : AffineSubspace K (Fin 3 → K) | IsSpecialLine P ℓ ∧
       (ℓ : Set (Fin 3 → K)) ⊆ zeroLocus K (Ideal.span {P})}.ncard ≤
       P.totalDegree * (3 * P.totalDegree - 4) := by
-  have hfin := finite_setOf_special_lines hP hd
-  rw [← hfin.coe_toFinset, Set.ncard_coe_finset]
-  exact card_special_lines_le hP hd (fun ℓ hℓ ↦ (hfin.mem_toFinset.1 hℓ).1)
-    fun ℓ hℓ ↦ (hfin.mem_toFinset.1 hℓ).2
+  obtain ⟨j, a, hrel, hsub⟩ := exists_isRelPrime_setOf_special_lines_subset hP hd
+  exact (Set.ncard_le_ncard hsub (finite_setOf_lines_subset_inter P _ hrel)).trans
+    ((ncard_setOf_lines_subset_inter_le P _ hrel).trans
+      (Nat.mul_le_mul_left _ (totalDegree_flatnessVector_apply_le P j a)))
 
 end IsAlgClosed
 

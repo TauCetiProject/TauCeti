@@ -44,12 +44,11 @@ degree one.
 ## Main results
 
 * `MvPolynomial.dvd_tangentDerivation_apply`: tangent derivations preserve the multiples of `P`.
-* `MvPolynomial.exists_not_dvd_pderiv`: in characteristic zero a nonconstant polynomial does not
-  divide all its partial derivatives.
-* `MvPolynomial.isAlgebraic_aeval_div_aeval_of_tangentDerivation`: a quotient of polynomials killed
-  by the tangent derivations at a point of `P = 0` with nonzero gradient has an algebraic value
-  there.
-* `MvPolynomial.exists_dvd_sub_C_mul_of_dvd_tangentDerivation`: the constants lemma.
+* `MvPolynomial.isAlgebraic_aeval_div_aeval_of_tangentDerivation`: over a field of characteristic
+  zero, a quotient of polynomials killed by the tangent derivations at a point of `P = 0` with
+  nonzero gradient has an algebraic value there.
+* `MvPolynomial.exists_dvd_sub_C_mul_of_dvd_tangentDerivation`: the constants lemma, for an
+  irreducible polynomial over an algebraically closed field of characteristic zero.
 * `MvPolynomial.totalDegree_eq_one_iff_forall_dvd_tangentDerivation`: over an algebraically closed
   field of characteristic zero, an irreducible polynomial has total degree one exactly when the
   ratios of its partial derivatives are constant along the tangent derivations, modulo `P`.
@@ -103,18 +102,6 @@ theorem dvd_tangentDerivation_apply {P f : MvPolynomial σ R} (h : P ∣ f) (a b
     P ∣ tangentDerivation P a b f := by
   obtain ⟨q, rfl⟩ := h
   simp [Derivation.leibniz]
-
-/-- In characteristic zero, a nonconstant polynomial does not divide all its partial derivatives:
-one of them is nonzero, and it has smaller total degree. -/
-theorem exists_not_dvd_pderiv [IsDomain R] [CharZero R] {P : MvPolynomial σ R}
-    (hP : P.totalDegree ≠ 0) : ∃ i, ¬ P ∣ pderiv i P := by
-  contrapose! hP
-  refine totalDegree_eq_zero_iff_eq_C.2 (eq_C_constantCoeff_of_forall_pderiv_eq_zero fun i ↦ ?_)
-  by_contra hi
-  have hle := totalDegree_le_of_dvd_of_isDomain (hP i) hi
-  have hlt := totalDegree_pderiv_le i P
-  have h0 : P.totalDegree = 0 := by omega
-  exact hi (by rw [totalDegree_eq_zero_iff_eq_C.1 h0, pderiv_C])
 
 end CommRing
 
