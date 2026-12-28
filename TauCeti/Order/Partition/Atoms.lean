@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Order.Partition.Setoid
-public import TauCeti.Order.Setoid.Geometric
+public import Mathlib.Order.Atoms
+public import TauCeti.Order.Partition.Finpartition
 
 /-!
 # The atoms of the partitions of a finite set
@@ -17,15 +17,12 @@ into singletons. The atoms are the partitions `Finpartition.pairPartition s i j`
 least upper bound of the atoms below it.
 
 For the partitions of a finite type these are the atoms `TauCeti.pairSetoid i j` of the lattice of
-equivalence relations, under `Finpartition.equivSetoid`.
+equivalence relations, by `Finpartition.equivSetoid_pairPartition`.
 
 ## Main results
 
-* `Finpartition.ne_bot_iff_exists_mem_part_ne`: a partition is not the least one exactly when two
-  different points share a part.
 * `Finpartition.isAtom_iff`: the atoms are the partitions `pairPartition s i j` with `i ≠ j`.
 * `Finpartition.instIsAtomistic`: the partitions of a finite set are atomistic.
-* `Finpartition.equivSetoid_pairPartition`: the equivalence relation of `pairPartition univ i j`.
 
 ## References
 
@@ -42,19 +39,6 @@ open Finset
 namespace Finpartition
 
 variable {α : Type*} [DecidableEq α] {s : Finset α} {i j : α}
-
-/-- A partition of a finite set differs from the partition into singletons exactly when one of its
-parts contains two different points. -/
-theorem ne_bot_iff_exists_mem_part_ne {P : Finpartition s} :
-    P ≠ ⊥ ↔ ∃ i, ∃ j ∈ P.part i, i ≠ j := by
-  constructor
-  · intro hP
-    contrapose! hP
-    refine le_bot_iff.1 (le_iff_forall_part_subset.2 fun a b hb ↦ hP a b hb ▸ ?_)
-    exact (⊥ : Finpartition s).mem_part (P.part_nonempty.1 ⟨b, hb⟩)
-  · rintro ⟨i, j, hj, hij⟩ rfl
-    rw [part_bot ((part_nonempty _).1 ⟨j, hj⟩), mem_singleton] at hj
-    exact hij hj.symm
 
 /-- `pairPartition s i j` is an atom in the refinement order exactly when `i ≠ j`. -/
 @[simp]
@@ -82,8 +66,8 @@ protected theorem isAtom_iff {P : Finpartition s} :
   · obtain ⟨i, j, hj, hne⟩ := ne_bot_iff_exists_mem_part_ne.1 h.1
     have hi : i ∈ s := P.part_nonempty.1 ⟨j, hj⟩
     have hij : {i, j} ⊆ s := insert_subset hi (singleton_subset_iff.2 (P.part_subset i hj))
-    refine ⟨i, j, hij, hne, ((h.le_iff.1 (pairPartition_le_iff.2 hj)).resolve_left ?_).symm⟩
-    exact pairPartition_eq_bot_iff.not.2 hne
+    exact ⟨i, j, hij, hne,
+      ((h.le_iff_eq (pairPartition_eq_bot_iff.not.2 hne)).1 (pairPartition_le_iff.2 hj)).symm⟩
   · rintro ⟨i, j, hij, hne, rfl⟩
     exact isAtom_pairPartition_iff.2 hne
 
@@ -100,18 +84,5 @@ instance instIsAtomistic : IsAtomistic (Finpartition s) where
     have hij : {i, j} ⊆ s := insert_subset hi (singleton_subset_iff.2 (P.part_subset i hj))
     exact pairPartition_le_iff.1
       (hR ⟨isAtom_pairPartition_iff.2 hne, pairPartition_le_iff.2 hj⟩ : pairPartition s i j hij ≤ R)
-
-/-- The equivalence relation of the partition of a finite type with the part `{i, j}` and all other
-parts singletons is `TauCeti.pairSetoid i j`. -/
-@[simp]
-theorem equivSetoid_pairPartition [Fintype α] {hij : {i, j} ⊆ (univ : Finset α)} :
-    equivSetoid (pairPartition univ i j hij) = TauCeti.pairSetoid i j := by
-  refine Setoid.ext fun a b ↦ ?_
-  rw [equivSetoid_rel, TauCeti.pairSetoid_rel]
-  by_cases ha : a ∈ ({i, j} : Finset α)
-  · rw [part_pairPartition_of_mem ha]
-    grind
-  · rw [part_pairPartition_of_notMem (mem_univ a) ha]
-    grind
 
 end Finpartition

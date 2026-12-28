@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Finset.Grade
+import Mathlib.Data.Finset.Lattice.Fold
 
 /-!
 # Finite sets are joins of singletons
@@ -21,9 +22,8 @@ public section
 singletons. -/
 instance Finset.instIsAtomistic {α : Type*} : IsAtomistic (Finset α) where
   isLUB_atoms s := by
-    refine ⟨{t | ∃ a ∈ s, t = {a}}, ⟨?_, fun t ht a ha ↦ ?_⟩, ?_⟩
-    · rintro _ ⟨a, ha, rfl⟩
-      exact singleton_subset_iff.2 ha
-    · exact singleton_subset_iff.1 (ht ⟨a, ha, rfl⟩)
+    classical
+    refine ⟨singleton '' (s : Set α), ?_, ?_⟩
+    · simpa only [sup_singleton_eq_self] using isLUB_sup (s := s) (f := (singleton : α → Finset α))
     · rintro _ ⟨a, -, rfl⟩
       exact isAtom_singleton a
