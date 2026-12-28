@@ -60,7 +60,7 @@ theorem eLpNorm_sum_units_smul_eq_lawNorm_rademacherMeasure
 
 /-- The uniform sign-cube seminorm can be computed in the separation quotient, where
 random norm estimates for normed spaces apply even when the original space is seminormed. -/
-theorem eLpNorm_sum_units_smul_eq_lawNorm_quotient
+theorem eLpNorm_sum_units_smul_eq_lawNorm_separationQuotient
     {ι E : Type*} [Fintype ι] [SeminormedAddCommGroup E] [NormedSpace ℝ E]
     (p : ℝ≥0∞) (x : ι → E) :
     eLpNorm (fun ε : ι → ℤˣ ↦ ∑ i, ε i • x i) p (uniformOn Set.univ) =

@@ -56,8 +56,8 @@ private theorem rademacherELpNorm_smul_le_of_lawNorm_le
     exact (Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦
       (hm i).const_smul (ε i)).eNorm
   filter_upwards [ae_all_iff.mpr hb] with ω hω
-  rw [eNorm_eq_self, eNorm_eq_self, eLpNorm_sum_units_smul_eq_lawNorm_quotient,
-    eLpNorm_sum_units_smul_eq_lawNorm_quotient]
+  rw [eNorm_eq_self, eNorm_eq_self, eLpNorm_sum_units_smul_eq_lawNorm_separationQuotient,
+    eLpNorm_sum_units_smul_eq_lawNorm_separationQuotient]
   simp only [SeparationQuotient.mk_smul]
   exact h (fun i ↦ SeparationQuotient.mk (d i ω)) (fun i ↦ a i ω) hω
 
