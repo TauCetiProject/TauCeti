@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.FormalSeries.Differential
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.EndDifferential
 public import Mathlib.Algebra.Ring.IsFormallyReal
 -- Proof-only: anti-self-dual endomorphisms square to minus their degree.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.Degree

@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.QuadraticAlgebra.Basic
 public import TauCeti.Algebra.Ring.Semireal
 public import TauCeti.AlgebraicGeometry.EllipticCurve.CurveX3SubX
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.FormalSeries.Differential
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.ComplexMultiplication
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.RationalEndomorphism
 
@@ -52,50 +51,65 @@ example : ((-2 : ℤ) : Hom W W).degree = 4 := by
   rw [W.degree_intCast]
   norm_num
 
-/-- The Gaussian quadratic algebra `ℚ(i) = QuadraticAlgebra ℚ (-1) 0`. -/
-abbrev QI := QuadraticAlgebra ℚ (-1) 0
-
 /-- Over `ℚ(i)`, the Gaussian endomorphism of `y² = x³ - x` has differential scalar `i`. -/
 example :
-    ((CurveX3SubX.curve QI).toAffine.gaussianIntCMAction (by simp)
-        (QuadraticAlgebra.omega : QI)
+    ((CurveX3SubX.curve (QuadraticAlgebra ℚ (-1) 0)).toAffine.gaussianIntCMAction (by simp)
+        (QuadraticAlgebra.omega : QuadraticAlgebra ℚ (-1) 0)
         QuadraticAlgebra.omega_sq_eq_neg_one_neg_one_zero Zsqrtd.sqrtd :
-      Hom (CurveX3SubX.curve QI).toAffine (CurveX3SubX.curve QI).toAffine).differentialScalar =
-      (QuadraticAlgebra.omega : QI) :=
-  (CurveX3SubX.curve QI).toAffine.differentialScalar_gaussianIntCMAction_sqrtd (by simp)
-    QuadraticAlgebra.omega_sq_eq_neg_one_neg_one_zero
+      Hom (CurveX3SubX.curve (QuadraticAlgebra ℚ (-1) 0)).toAffine
+        (CurveX3SubX.curve (QuadraticAlgebra ℚ (-1) 0)).toAffine).differentialScalar =
+      (QuadraticAlgebra.omega : QuadraticAlgebra ℚ (-1) 0) :=
+  (CurveX3SubX.curve (QuadraticAlgebra ℚ (-1) 0)).toAffine
+    |>.differentialScalar_gaussianIntCMAction_sqrtd (by simp)
+      QuadraticAlgebra.omega_sq_eq_neg_one_neg_one_zero
 
 /-- Over `ℚ(i)`, the Gaussian endomorphism of `y² = x³ - x` is not multiplication by an
 integer. -/
 example :
-    ((CurveX3SubX.curve QI).toAffine.gaussianIntCMAction (by simp)
-        (QuadraticAlgebra.omega : QI)
+    ((CurveX3SubX.curve (QuadraticAlgebra ℚ (-1) 0)).toAffine.gaussianIntCMAction (by simp)
+        (QuadraticAlgebra.omega : QuadraticAlgebra ℚ (-1) 0)
         QuadraticAlgebra.omega_sq_eq_neg_one_neg_one_zero Zsqrtd.sqrtd :
-      Hom (CurveX3SubX.curve QI).toAffine (CurveX3SubX.curve QI).toAffine) ∉
+      Hom (CurveX3SubX.curve (QuadraticAlgebra ℚ (-1) 0)).toAffine
+        (CurveX3SubX.curve (QuadraticAlgebra ℚ (-1) 0)).toAffine) ∉
       Set.range (Int.cast :
-        ℤ → Hom (CurveX3SubX.curve QI).toAffine (CurveX3SubX.curve QI).toAffine) := by
+        ℤ → Hom (CurveX3SubX.curve (QuadraticAlgebra ℚ (-1) 0)).toAffine
+          (CurveX3SubX.curve (QuadraticAlgebra ℚ (-1) 0)).toAffine) := by
   rintro ⟨n, hn⟩
   have hscalar := congrArg (differentialScalar :
-    Hom (CurveX3SubX.curve QI).toAffine (CurveX3SubX.curve QI).toAffine → QI) hn
-  rw [(CurveX3SubX.curve QI).toAffine.differentialScalar_gaussianIntCMAction_sqrtd (by simp)
-      QuadraticAlgebra.omega_sq_eq_neg_one_neg_one_zero,
-    (CurveX3SubX.curve QI).toAffine.differentialScalar_intCast] at hscalar
+    Hom (CurveX3SubX.curve (QuadraticAlgebra ℚ (-1) 0)).toAffine
+        (CurveX3SubX.curve (QuadraticAlgebra ℚ (-1) 0)).toAffine →
+      QuadraticAlgebra ℚ (-1) 0) hn
+  rw [(CurveX3SubX.curve (QuadraticAlgebra ℚ (-1) 0)).toAffine
+      |>.differentialScalar_gaussianIntCMAction_sqrtd (by simp)
+        QuadraticAlgebra.omega_sq_eq_neg_one_neg_one_zero,
+    (CurveX3SubX.curve (QuadraticAlgebra ℚ (-1) 0)).toAffine.differentialScalar_intCast]
+    at hscalar
   exact QuadraticAlgebra.omega_notMem_range_algebraMap (R := ℚ) (-1) 0
     ⟨(n : ℚ), by simpa using hscalar⟩
-
-/-- The base change of `y² = x³ - x` to `ℚ(i)`. -/
-abbrev curveQI := ((CurveX3SubX.curve ℚ).map (algebraMap ℚ QI)).toAffine
 
 /-- The Gaussian endomorphism of `y² = x³ - x` over `ℚ(i)` is not the base change of an
 endomorphism over `ℚ`. -/
 example :
     ¬ ∃ f : Hom (CurveX3SubX.curve ℚ).toAffine (CurveX3SubX.curve ℚ).toAffine,
-      f.map (algebraMap ℚ QI) =
-        (curveQI.gaussianIntCMAction (by simp [curveQI]) (QuadraticAlgebra.omega : QI)
+      f.map (algebraMap ℚ (QuadraticAlgebra ℚ (-1) 0)) =
+        ((((CurveX3SubX.curve ℚ).map
+            (algebraMap ℚ (QuadraticAlgebra ℚ (-1) 0))).toAffine.gaussianIntCMAction (by simp)
+          (QuadraticAlgebra.omega : QuadraticAlgebra ℚ (-1) 0)
           QuadraticAlgebra.omega_sq_eq_neg_one_neg_one_zero Zsqrtd.sqrtd :
-            Hom curveQI curveQI) := by
+            Hom (((CurveX3SubX.curve ℚ).map
+              (algebraMap ℚ (QuadraticAlgebra ℚ (-1) 0))).toAffine)
+              (((CurveX3SubX.curve ℚ).map
+              (algebraMap ℚ (QuadraticAlgebra ℚ (-1) 0))).toAffine))) := by
   rintro ⟨f, hf⟩
-  have hscalar := congrArg (differentialScalar : Hom curveQI curveQI → QI) hf
+  let curveQI := ((CurveX3SubX.curve ℚ).map
+    (algebraMap ℚ (QuadraticAlgebra ℚ (-1) 0))).toAffine
+  change f.map (algebraMap ℚ (QuadraticAlgebra ℚ (-1) 0)) =
+    (curveQI.gaussianIntCMAction (by simp [curveQI])
+      (QuadraticAlgebra.omega : QuadraticAlgebra ℚ (-1) 0)
+      QuadraticAlgebra.omega_sq_eq_neg_one_neg_one_zero Zsqrtd.sqrtd :
+        Hom curveQI curveQI) at hf
+  have hscalar := congrArg (differentialScalar :
+    Hom curveQI curveQI → QuadraticAlgebra ℚ (-1) 0) hf
   rw [differentialScalar_map,
     curveQI.differentialScalar_gaussianIntCMAction_sqrtd (by simp [curveQI])
       QuadraticAlgebra.omega_sq_eq_neg_one_neg_one_zero] at hscalar

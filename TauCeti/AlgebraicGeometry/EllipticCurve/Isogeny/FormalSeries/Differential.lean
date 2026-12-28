@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.LaurentExpansion.Differential
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.FormalSeries.Hom
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Ring
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.InvariantDifferential
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.IsElliptic
 
@@ -33,10 +32,10 @@ In particular `φ^* ω₂ ≠ 0` exactly when `PowerSeries.coeff 1 φ.formalSeri
 `TauCeti.Isogeny.coeff_one_formalSeries_ne_zero_iff_isSeparable` happens exactly when `φ` is
 separable.
 
-For endomorphisms, the differential scalar defines a ring homomorphism to the ground field.
-It is injective in characteristic zero because a morphism is determined by its pullback of the
-invariant differential. Over a characteristic-zero field, an endomorphism is multiplication by
-an integer exactly when its differential scalar is that integer.
+For endomorphisms, the differential scalar is the linear coefficient of the formal series
+(`TauCeti.Isogeny.Hom.differentialScalar_eq_coeff_one_formalSeries`). The ring-homomorphism and
+integer-cast API for differential scalars lives in
+`TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.EndDifferential`.
 
 ## Main results
 
@@ -53,13 +52,6 @@ an integer exactly when its differential scalar is that integer.
 * `TauCeti.Isogeny.subst_formalSeries_invariantDifferential_mul_derivative` and
   `TauCeti.Isogeny.Hom.subst_formalSeries_invariantDifferential_mul_derivative`: pullback of the
   formal-group invariant differential along an isogeny or morphism of elliptic curves.
-* `WeierstrassCurve.endDifferentialRingHom`: the differential scalar as a ring homomorphism.
-* `WeierstrassCurve.endDifferentialRingHom_injective`: injectivity in characteristic zero.
-* `WeierstrassCurve.Affine.differentialScalar_intCast` and
-  `WeierstrassCurve.Affine.differentialScalar_natCast`: multiplication by an integer or a natural
-  number has differential scalar that number.
-* `WeierstrassCurve.Affine.differentialScalar_eq_intCast_iff`: over a characteristic-zero field,
-  an endomorphism has differential scalar `n` exactly when it is multiplication by `n`.
 
 ## References
 
@@ -197,63 +189,3 @@ theorem Hom.differentialScalar_eq_coeff_one_formalSeries [W₁.IsElliptic] [W₂
 end Differential
 
 end TauCeti.Isogeny
-
-namespace WeierstrassCurve
-
-open TauCeti.Isogeny WeierstrassCurve.Affine
-
-variable {F : Type*} [Field F] (W : WeierstrassCurve F) [W.IsElliptic]
-
-/-- The action of an elliptic-curve endomorphism on the invariant differential line, as a
-ring homomorphism to the ground field. Its underlying function is `differentialScalar`, which
-equals the linear coefficient of the induced formal series
-(`Hom.differentialScalar_eq_coeff_one_formalSeries`). -/
-noncomputable def endDifferentialRingHom : Hom W.toAffine W.toAffine →+* F where
-  toFun := Hom.differentialScalar
-  map_zero' := Hom.differentialScalar_zero
-  map_one' := by simp
-  map_add' := Hom.differentialScalar_add
-  map_mul' f g := by
-    rw [Hom.mul_def, Hom.differentialScalar_comp, mul_comm]
-
-/-- The underlying function of `endDifferentialRingHom` is `differentialScalar`. -/
-@[simp]
-theorem endDifferentialRingHom_apply (f : Hom W.toAffine W.toAffine) :
-    endDifferentialRingHom W f = f.differentialScalar := (rfl)
-
-/-- In characteristic zero an endomorphism is determined by its differential scalar. -/
-theorem endDifferentialRingHom_injective [CharZero F] :
-    Function.Injective (endDifferentialRingHom W) :=
-  Hom.differentialScalar_injective (W₁ := W.toAffine) (W₂ := W.toAffine)
-
-end WeierstrassCurve
-
-namespace WeierstrassCurve.Affine
-
-variable {F : Type*} [Field F]
-
-/-- The differential scalar of multiplication by an integer is that integer. -/
-@[simp]
-theorem differentialScalar_intCast (W : WeierstrassCurve.Affine F) [W.IsElliptic] (n : ℤ) :
-    ((n : TauCeti.Isogeny.Hom W W)).differentialScalar = (n : F) := by
-  refine TauCeti.Isogeny.Hom.differentialScalar_eq_of_pullbackDifferential_eq_smul ?_
-  rw [show (n : TauCeti.Isogeny.Hom W W) = n • TauCeti.Isogeny.Hom.id W by
-    rw [← TauCeti.Isogeny.Hom.one_def, ← zsmul_one],
-    TauCeti.Isogeny.Hom.pullbackDifferential_zsmul_id_invariantDifferential]
-  exact (Int.cast_smul_eq_zsmul F n (invariantDifferential W)).symm
-
-/-- The differential scalar of multiplication by a natural number is that natural number. -/
-@[simp]
-theorem differentialScalar_natCast (W : WeierstrassCurve.Affine F) [W.IsElliptic] (n : ℕ) :
-    (((n : ℕ) : TauCeti.Isogeny.Hom W W)).differentialScalar = (n : F) := by
-  simpa using W.differentialScalar_intCast (n : ℤ)
-
-/-- Over a characteristic-zero field, an endomorphism has differential scalar `n` if and only if
-it is multiplication by `n`. -/
-theorem differentialScalar_eq_intCast_iff [CharZero F] (W : WeierstrassCurve.Affine F)
-    [W.IsElliptic] (f : TauCeti.Isogeny.Hom W W) (n : ℤ) :
-    f.differentialScalar = (n : F) ↔ f = (n : TauCeti.Isogeny.Hom W W) := by
-  rw [← W.differentialScalar_intCast n]
-  exact (TauCeti.Isogeny.Hom.differentialScalar_injective (W₁ := W) (W₂ := W)).eq_iff
-
-end WeierstrassCurve.Affine

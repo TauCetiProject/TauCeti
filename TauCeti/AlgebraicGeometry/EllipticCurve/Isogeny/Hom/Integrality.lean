@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.FormalSeries.Differential
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.EndDifferential
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.Degree
 
 /-!

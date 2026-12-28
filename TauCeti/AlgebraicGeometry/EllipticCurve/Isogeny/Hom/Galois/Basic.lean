@@ -288,9 +288,7 @@ variable {E₁ E₂ : WeierstrassCurve F} [E₁.IsElliptic] [E₂.IsElliptic]
 theorem differentialScalar_galoisConj (f : Hom (E₁⁄K).toAffine (E₂⁄K).toAffine)
     (σ : K ≃ₐ[F] K) :
     (f.galoisConj E₁ E₂ σ).differentialScalar = σ f.differentialScalar := by
-  apply smul_left_injective K (invariantDifferential_ne_zero (E₁⁄K).toAffine)
-  dsimp only
-  rw [← pullbackDifferential_invariantDifferential_eq_differentialScalar_smul]
+  refine differentialScalar_eq_of_pullbackDifferential_eq_smul ?_
   rcases eq_zero_or_exists_ofIsogeny f with rfl | ⟨φ, rfl⟩
   · simp
   rw [galoisConj_ofIsogeny, pullbackDifferential_ofIsogeny]

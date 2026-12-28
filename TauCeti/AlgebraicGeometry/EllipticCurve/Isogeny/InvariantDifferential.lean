@@ -290,13 +290,12 @@ theorem differentialScalar_sub (f g : Hom W₁ W₂) :
 @[simp]
 theorem differentialScalar_comp {W₃ : WeierstrassCurve.Affine F} [W₃.IsElliptic]
     (g : Hom W₂ W₃) (f : Hom W₁ W₂) :
-    (g.comp f).differentialScalar = f.differentialScalar * g.differentialScalar := by
+    (g.comp f).differentialScalar = g.differentialScalar * f.differentialScalar := by
   refine differentialScalar_eq_of_pullbackDifferential_eq_smul ?_
   rw [Hom.pullbackDifferential_comp, LinearMap.comp_apply,
     pullbackDifferential_invariantDifferential_eq_differentialScalar_smul g,
     LinearMap.map_smul,
-    pullbackDifferential_invariantDifferential_eq_differentialScalar_smul f, smul_smul,
-    mul_comm]
+    pullbackDifferential_invariantDifferential_eq_differentialScalar_smul f, smul_smul]
 
 /-- The identity morphism has differential scalar `1`. -/
 @[simp]
