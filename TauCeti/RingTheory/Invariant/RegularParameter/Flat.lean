@@ -51,10 +51,10 @@ principal because `Ω[B⁄R]` has rank at most one. The resulting flatness desce
 
 * `TauCeti.Algebra.IsInvariant.flat_of_maximalIdeal_eq`: the flatness criterion at a maximal ideal
   whose residue field is that of the invariants.
-* `TauCeti.Algebra.IsInvariant.flat_localization_atPrime_of_smooth`: the local ring of `B` at `q`
-  is flat over the invariants if `Ω[B⁄R]` has rank at most one at `q`.
-* `TauCeti.Algebra.IsInvariant.flat_of_smooth`: `B` is flat over the invariants if `Ω[B⁄R]` has
-  rank at most one everywhere.
+* `TauCeti.Algebra.IsInvariant.flat_localization_atPrime_of_smooth_of_rankAtStalk_le_one`: the
+  local ring of `B` at `q` is flat over the invariants if `Ω[B⁄R]` has rank at most one at `q`.
+* `TauCeti.Algebra.IsInvariant.flat_of_smooth_of_rankAtStalk_le_one`: `B` is flat over the
+  invariants if `Ω[B⁄R]` has rank at most one everywhere.
 
 ## References
 
@@ -136,8 +136,8 @@ variable (R : Type*) {C B : Type*} (G : Type*) [CommRing R] [CommRing C] [CommRi
   [Algebra.IsInvariant C B G] (q : Ideal B) [q.IsPrime]
 
 include G in
-/-- `flat_localization_atPrime_of_smooth` for a local ring `K` of `B` at `q` which is regular and
-flat over `R`, given a base change `C₁ = K ⊗[R] C` of the invariants. -/
+/-- `flat_localization_atPrime_of_smooth_of_rankAtStalk_le_one` for a local ring `K` of `B` at `q`
+which is regular and flat over `R`, given a base change `C₁ = K ⊗[R] C` of the invariants. -/
 private theorem flat_of_isPushout [Module.Finite C B] [Algebra.FiniteType R C]
     (h : Module.rankAtStalk (R := B) Ω[B⁄R] ⟨q, ‹_›⟩ ≤ 1)
     (K : Type*) [CommRing K] [IsRegularLocalRing K] [Algebra R K] [Algebra C K] [Algebra B K]
@@ -191,7 +191,7 @@ include R G in
 smooth algebra `B` over a regular ring `R`, with ring of invariants `C ⊇ R`. If `Ω[B⁄R]` has rank
 at most one at the prime `q` of `B`, then `B_q` is flat over `C`. The order of `G` need not be
 invertible, and the stabilizer of `q` need not be trivial. -/
-theorem flat_localization_atPrime_of_smooth [IsRegularRing R]
+theorem flat_localization_atPrime_of_smooth_of_rankAtStalk_le_one [IsRegularRing R]
     (h : Module.rankAtStalk (R := B) Ω[B⁄R] ⟨q, ‹_›⟩ ≤ 1) :
     Module.Flat C (Localization.AtPrime q) := by
   have := moduleFinite_of_finiteType R C B G
@@ -208,11 +208,11 @@ action need not be free.
 The bound on the rank is needed: for `B = k[x, y]` over a field `k` of characteristic different
 from `2`, and the group of order two acting by `-1`, the ring of invariants is singular at the
 origin, so that `B` is not flat over it. -/
-theorem flat_of_smooth [IsRegularRing R]
+theorem flat_of_smooth_of_rankAtStalk_le_one [IsRegularRing R]
     (h : ∀ p, Module.rankAtStalk (R := B) Ω[B⁄R] p ≤ 1) : Module.Flat C B :=
   Module.flat_of_isLocalized_maximal B B (fun q _ ↦ Localization.AtPrime q)
     (fun q _ ↦ Algebra.linearMap B (Localization.AtPrime q))
-    fun q _ ↦ flat_localization_atPrime_of_smooth R G q (h _)
+    fun q _ ↦ flat_localization_atPrime_of_smooth_of_rankAtStalk_le_one R G q (h _)
 
 end Smooth
 

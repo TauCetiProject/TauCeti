@@ -15,6 +15,7 @@ import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.FiniteFlatDescent
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.SourceDescent
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
 import TauCeti.AlgebraicGeometry.Scheme.Regular.LocalRing
+import TauCeti.CategoryTheory.Comma.Over.Aut
 import TauCeti.RingTheory.Invariant.RegularParameter.Flat
 import TauCeti.RingTheory.Smooth.CotangentRank
 
@@ -27,9 +28,9 @@ again a smooth relative curve over `S`. The order of `G` need not be invertible 
 have fixed points.
 
 The projection `X ⟶ X/G` is flat, since smooth algebras of relative dimension one over a regular
-ring are flat over their invariants (`TauCeti.Algebra.IsInvariant.flat_of_smooth`). It is also
-finite, surjective and locally of finite presentation, and smoothness descends along such morphisms
-on the source.
+ring are flat over their invariants
+(`TauCeti.Algebra.IsInvariant.flat_of_smooth_of_rankAtStalk_le_one`). It is also finite, surjective
+and locally of finite presentation, and smoothness descends along such morphisms on the source.
 
 Regularity of the total space `X/G` and its flatness over `S` would not suffice: over a discrete
 valuation ring `R` with uniformizer `π`, the spectrum of `R[x, y] ⧸ (x y - π)` is regular and flat
@@ -86,7 +87,7 @@ private theorem flat_affineProjection (U : InvariantAffineOpens σ) {V : S.Opens
   have h := HasRingHomProperty.appLE (@SmoothOfRelativeDimension 1) f ‹_›
     ⟨V, hV⟩ ⟨U, U.property.1⟩ e
   have : Module.Flat (FixedPoints.subring Γ(X, U.val) G) Γ(X, U.val) :=
-    Algebra.IsInvariant.flat_of_smooth Γ(S, V) G fun p ↦
+    Algebra.IsInvariant.flat_of_smooth_of_rankAtStalk_le_one Γ(S, V) G fun p ↦
       (h.rankAtStalk_kaehlerDifferential_of_isStandardSmoothOfRelativeDimension p).le
   rw [AffineInvariantQuotient.projection_def]
   exact Flat.SpecMap_iff.2 (RingHom.flat_algebraMap_iff.2 this)
@@ -130,12 +131,6 @@ theorem smoothOfRelativeDimension_one_desc : SmoothOfRelativeDimension 1 (desc �
   have := LocallyOfFinitePresentation.of_comp_isFinite_flat_surjective p h
   exact .of_comp_locallyQuasiFinite_flat_surjective p h
 
-/-- The underlying morphism of schemes of the action of `h` on an object over `S`. -/
-private lemma asIso_hom_mapAut_forget_comp {S : Scheme.{u}} {Y : Over S} {H : Type v} [Group H]
-    (ρ : H →* Aut Y) (h : H) :
-    (((Over.forget S).mapAut Y).comp ρ h).asIso.hom = (ρ h).asIso.hom.left := by
-  rw [MonoidHom.comp_apply, Functor.mapAut_apply_asIso, Functor.mapIso_hom, Over.forget_map]
-
 /-- **Smoothness of categorical quotients of curves.** Let `S` be a locally Noetherian scheme with
 regular local rings, `Y` a smooth relative curve over `S`, and `H` a finite group acting on `Y` by
 automorphisms over `S`, such that invariant affine opens cover `Y`. Then every categorical quotient
@@ -149,7 +144,7 @@ theorem smoothOfRelativeDimension_one_of_isCategoricalQuotient {S Y Q : Scheme.{
     (q : Over.mk f ⟶ Over.mk g) (hq : CategoryTheory.IsCategoricalQuotient ρ q) :
     SmoothOfRelativeDimension 1 g := by
   have hf (h : H) : (((Over.forget S).mapAut (Over.mk f)).comp ρ h).asIso.hom ≫ f = f := by
-    rw [asIso_hom_mapAut_forget_comp]
+    rw [Over.asIso_hom_mapAut_forget_comp]
     exact Over.w (ρ h).asIso.hom
   have := smoothOfRelativeDimension_one_desc f hf
   -- The glued quotient is also a categorical quotient over `S`, hence isomorphic to `Q` over `S`.
@@ -159,7 +154,7 @@ theorem smoothOfRelativeDimension_one_of_isCategoricalQuotient {S Y Q : Scheme.{
     refine .of_map (Over.forget S) (fun h ↦ Over.OverMorphism.ext ?_)
       (isCategoricalQuotient_projection hσ)
     rw [Over.comp_left, show π.left = projection _ hσ from Over.homMk_left _ _,
-      ← asIso_hom_mapAut_forget_comp]
+      ← Over.asIso_hom_mapAut_forget_comp]
     exact asIso_hom_projection hσ h
   let e : Over.mk g ≅ Over.mk (desc _ f hf) :=
     hq.nonempty_isColimit.some.coconePointUniqueUpToIso hπ.nonempty_isColimit.some
@@ -185,7 +180,7 @@ theorem smoothOfRelativeDimension_one_of_isCategoricalQuotient {S Y Q : Scheme.{
     (hq : CategoryTheory.IsCategoricalQuotient ρ q) : SmoothOfRelativeDimension 1 g :=
   InvariantQuotient.smoothOfRelativeDimension_one_of_isCategoricalQuotient f g ρ
     (hasInvariantAffineCover_of_isAffineHom f fun h ↦ by
-      rw [asIso_hom_mapAut_forget_comp]
+      rw [Over.asIso_hom_mapAut_forget_comp]
       exact Over.w (ρ h).asIso.hom) q hq
 
 end AlgebraicGeometry

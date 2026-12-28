@@ -15,9 +15,7 @@ public import Mathlib.RingTheory.Flat.LocallyFree
 
 From any spanning family of a finite flat module, one can select as many elements as its rank
 at a prime so that the selected elements generate on a neighbourhood of that prime. The
-neighbourhood is detected by the annihilator of the cokernel. In particular, a finite flat module of
-rank at most `n` at a prime `p` is generated at `p` by `n` of its elements
-(`Module.exists_smul_mem_span_range_of_rankAtStalk_le`).
+neighbourhood is detected by the annihilator of the cokernel.
 -/
 
 public section
@@ -78,20 +76,5 @@ theorem exists_generators_annihilator_not_le {A M ι : Type*} [CommRing A] [AddC
     (N.toLocalizedQuotient' (Localization.AtPrime p.asIdeal) p.asIdeal.primeCompl f)).mp
       (by rw [Submodule.toLocalizedQuotient'_mk, Submodule.Quotient.mk_eq_zero]; exact hx)
   exact ⟨m, m.property, hm⟩
-
-/-- A finite flat module `M` of rank at most `n` at a prime `p` is generated at `p` by `n` elements
-of `M`: some `s ∉ p` multiplies every element of `M` into their span. -/
-theorem exists_smul_mem_span_range_of_rankAtStalk_le {A M : Type*} [CommRing A] [AddCommGroup M]
-    [Module A M] [Module.Finite A M] [Module.Flat A M] {p : PrimeSpectrum A} {n : ℕ}
-    (h : rankAtStalk M p ≤ n) :
-    ∃ v : Fin n → M, ∃ s ∉ p.asIdeal, ∀ x : M, s • x ∈ Submodule.span A (Set.range v) := by
-  obtain ⟨y, hy⟩ := exists_generators_annihilator_not_le (id : M → M) (by simp) p rfl
-  obtain ⟨s, hs, hsp⟩ := Set.not_subset.1 hy
-  -- Pad the generators `y` with zeros to length `n`.
-  refine ⟨Function.extend (Fin.castLE h) y 0, s, hsp, fun x ↦ ?_⟩
-  have hx := mem_annihilator.1 hs (Submodule.Quotient.mk x)
-  rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero, Function.id_comp] at hx
-  refine Submodule.span_mono (Set.range_subset_iff.2 fun i ↦ ?_) hx
-  exact ⟨Fin.castLE h i, (Fin.castLE_injective h).extend_apply y 0 i⟩
 
 end Module

@@ -14,7 +14,7 @@ public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 import Mathlib.RingTheory.Ideal.Maps
 import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 import TauCeti.RingTheory.FiniteType.EqualizerIdeal
-import TauCeti.RingTheory.Flat.Generators
+import TauCeti.RingTheory.Finiteness.Nakayama.Basic
 
 /-!
 # Generators of the ideal of the diagonal
@@ -158,7 +158,8 @@ theorem KaehlerDifferential.exists_maximalIdeal_eq_map_sup_span {R S : Type*} [C
       rw [RingHom.coe_coe, hf, ← hδ] at this
       exact Ideal.Quotient.eq.2 this
     exact Ideal.Quotient.eq.1 congr($this x)
-  obtain ⟨m, s, hs, hm⟩ := Module.exists_smul_mem_span_range_of_rankAtStalk_le h
+  rw [← q.finrank_fiber_eq_rankAtStalk] at h
+  obtain ⟨m, s, hs, hm⟩ := Module.exists_smul_mem_span_range_of_finrank_le h
   choose t ht using fun i ↦ fromIdeal_surjective R S (m i)
   obtain rfl : fromIdeal R S ∘ t = m := funext ht
   refine ⟨fun i ↦ f (t i), ?_⟩
@@ -167,7 +168,7 @@ theorem KaehlerDifferential.exists_maximalIdeal_eq_map_sup_span {R S : Type*} [C
       notMem_maximalIdeal.1 fun h ↦ hs ((mem_of_liesOver (maximalIdeal K) q s).2 h)
     simpa [f, f₁, f₂] using this.map (algebraMap K E)
   refine .trans ?_ (congrArg _ (map_ideal_eq_span_range (f : S ⊗[R] S →+* E) hJE q hu t
-    fun x ↦ ⟨s, hs, hm x⟩))
+    fun x ↦ ⟨s, mt algebraMap_residueField_eq_zero.2 hs, hm x⟩))
   refine le_antisymm ?_ (sup_le (map_le_iff_le_comap.2 fun x hx ↦ ?_) hJE)
   · rw [← IsLocalization.AtPrime.map_eq_maximalIdeal ((maximalIdeal K).comap (δ : P →+* K)) E,
       map_le_iff_le_comap]
