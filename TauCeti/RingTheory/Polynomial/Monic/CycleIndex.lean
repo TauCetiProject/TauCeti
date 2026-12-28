@@ -17,9 +17,9 @@ import TauCeti.Combinatorics.Enumerative.Partition.FamilyGenFun
 
 Over a finite field `F`, the similarity class of an `n × n` matrix is described by a function `Φ`
 from the monic irreducible polynomials to partitions, nonempty at finitely many `f`, with
-`∑ f, |Φ f| * deg f = n`. The number of matrices commuting with a matrix of the class is a product
-`∏ f, z f (Φ f)`, and the cycle index of the `n × n` matrices, for weights `t f μ`, is the sum over
-these `Φ` of `∏ f, t f (Φ f) / z f (Φ f)`.
+`∑ f, |Φ f| * deg f = n`. The number of invertible matrices commuting with a matrix of the class is
+a product `∏ f, z f (Φ f)`, and the cycle index of the `n × n` matrices, for weights `t f μ`, is the
+sum over these `Φ` of `∏ f, t f (Φ f) / z f (Φ f)`.
 
 This file proves that the generating function in `n` of such sums, for arbitrary `t` and `z` that
 are `1` at the empty partition, is the product over `f` of the series

@@ -21,9 +21,10 @@ when each `α i` has exactly one element of weight zero, with coefficient one, a
 elements of all the `α i` together have a given nonzero weight. The families `x` that occur have
 nonzero weight at finitely many indices only.
 
-Euler products are of this kind, `α i` being the set of powers of the `i`-th prime. When `α i` is
-the set of all partitions, the expansion is the step from conjugacy classes to primary components
-in the cycle index of the matrices over a finite field.
+Euler products over the monic irreducible polynomials of a finite field are of this kind, `α i`
+being the set of powers of the `i`-th polynomial, weighted by degree. When `α i` is the set of all
+partitions, the expansion is the step from conjugacy classes to primary components in the cycle
+index of the matrices over a finite field.
 
 ## Main results
 
