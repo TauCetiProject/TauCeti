@@ -19,6 +19,7 @@ matrix of its indicator function.
 
 * `TauCeti.adjMatrix_mulCayley`: the adjacency matrix of the Cayley graph of `S` has the entry `1`
   at `(x, y)` when `x⁻¹ * y ∈ S` and `0` otherwise.
+* `TauCeti.adjMatrix_addCayley`: the additive formula tests `-x + y ∈ S`.
 -/
 
 public section
@@ -32,6 +33,8 @@ variable {Γ : Type*} [Group Γ] {S : Set Γ} [DecidablePred (· ∈ S)]
 
 /-- For a symmetric `S` avoiding `1`, the adjacency matrix of the Cayley graph is the group matrix
 of the indicator function of `S`. -/
+@[to_additive (dont_translate := R) /-- For a symmetric `S` avoiding `0`, the additive Cayley graph
+has adjacency matrix entry `1` at `(x, y)` when `-x + y ∈ S`, and `0` otherwise. -/]
 theorem adjMatrix_mulCayley (R : Type*) [Zero R] [One R]
     [DecidableRel (mulCayley S).Adj] (hS : S⁻¹ = S) (h1 : (1 : Γ) ∉ S) :
     (mulCayley S).adjMatrix R = .of fun x y ↦ if x⁻¹ * y ∈ S then 1 else 0 := by
