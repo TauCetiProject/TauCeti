@@ -44,8 +44,9 @@ Taylor–Wiles datum of level `N` with exactly `q` places, outside `S ∪ B` and
 whose set of places `Q` satisfies `H_Q = 0`
 (`TauCeti.GaloisRep.TaylorWilesDatum.exists_unramifiedOutsideH1_union_inf_locallyTrivialH1_eq_bot`).
 The set `S` is arbitrary and unrelated to `T`; in applications it contains `T` and the protected
-places. When `T` is finite and `M` is finite, as for a finite field `k`, `H_∅` is finite
-(`TauCeti.GaloisRep.finite_unramifiedOutsideH1`), so the finite-dimensionality hypothesis holds.
+places. When `T` is finite and `M` is finite, as for a finite field `k`, and `M` lies in the
+universe of `F`, `H_∅` is finite (`TauCeti.GaloisRep.finite_unramifiedOutsideH1`), so the
+finite-dimensionality hypothesis holds.
 
 The classes of `H_∅` vanish on the protected inertia group, so the Taylor–Wiles data come from
 `TauCeti.GaloisRep.TaylorWilesDatum.exists_of_range_eq_range_mapGL`; this is where the protected
