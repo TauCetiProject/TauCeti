@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.BigOperators.NatAntidiagonal
 public import TauCeti.RingTheory.Kaehler.DeRham.Cartier.Lift
 public import TauCeti.RingTheory.Kaehler.DeRham.LieDerivative.Basic
 
@@ -27,6 +28,7 @@ variable {k R B σ : Type*} [CommRing k] [CommRing R] [CommRing B] [Algebra k B]
   {p : ℕ} [Fact p.Prime] [CharP B p]
 
 /-- If `Q` kills the coordinates then its Lie derivative kills every Cartier lift. -/
+@[simp]
 theorem deRhamLieDeriv_cartierLift (Q : Derivation k B B)
     (hQ : ∀ r : R, D R B (Q (algebraMap R B r)) = 0)
     {b : Module.Basis σ B Ω[B⁄R]} {x : σ → B} (hb : ∀ i, b i = D R B (x i))
@@ -54,13 +56,8 @@ theorem sum_antidiagonal_deRhamLieDeriv_cartierLift (Q : Derivation k B B)
     (hf : ∀ i, f i 0 = 0) (n : ℕ) :
     ∑ ij ∈ Finset.antidiagonal n, f ij.1 ((Q.deRhamLieDeriv hQ ^ ij.2) (cartierLift p b x ω)) =
       f n (cartierLift p b x ω) := by
-  rw [Finset.sum_eq_single (n, 0)]
-  · simp
-  · rintro ⟨i, j⟩ hij hne
-    obtain _ | j := j
-    · exact (hne (Prod.ext (by simpa using hij) rfl)).elim
-    · simp only [pow_apply_eq_iterate, Function.iterate_succ_apply,
-        Q.deRhamLieDeriv_cartierLift hQ hb hx, iterate_map_zero, hf]
-  · simp
+  simp only [pow_apply_eq_iterate]
+  exact Finset.Nat.sum_antidiagonal_iterate_of_apply_eq_zero _ (map_zero (Q.deRhamLieDeriv hQ))
+    _ (Q.deRhamLieDeriv_cartierLift hQ hb hx ω) f hf n
 
 end Derivation
