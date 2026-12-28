@@ -32,6 +32,9 @@ isomorphisms between iterated coefficient extensions, absorbs the identification
 
 * `WeierstrassCurve.projModelHom`: the morphism of projective Weierstrass models given by a ring
   homomorphism and a change of variables.
+* `WeierstrassCurve.projModelAlgHom`: for a curve `W` over `F` and an `F`-algebra homomorphism
+  `σ : R → R'`, the morphism `projModel (W⁄R') ⟶ projModel (W⁄R)` over `Spec σ`. For `R = R'` this
+  is the action of the automorphisms of `R` over `F` on the projective model over `R`.
 
 ## Main results
 
@@ -153,6 +156,14 @@ theorem projModelHom_projModelBaseChange {φ : R →+* R'} {ψ : R' →+* R''} {
       W.projModelBaseChange χ := by
   rw [← projModelHom_one, ← projModelHom_one, projModelHom_comp]
   exact projModelHom_congr h (by rw [VariableChange.map_one, one_mul]) _
+
+/-- For a curve `W` over `F` and an `F`-algebra homomorphism `σ : R → R'`, the morphism
+`projModel (W⁄R') ⟶ projModel (W⁄R)` over `Spec σ`, given by the trivial change of variables. For
+`R = R'` a Galois extension of a field `F`, these morphisms are the Galois action on `projModel
+(W⁄R)` over `projModel W`. It is an abbreviation, so the lemmas on `projModelHom` apply to it. -/
+noncomputable abbrev projModelAlgHom {F : Type*} [CommRing F] (W : WeierstrassCurve F)
+    [Algebra F R] [Algebra F R'] (σ : R →ₐ[F] R') : (W⁄R').projModel ⟶ (W⁄R).projModel :=
+  projModelHom (σ : R →+* R') 1 (one_smul_map_map (W := W) σ.comp_algebraMap)
 
 variable (W) in
 /-- **The kernel pair of a base change of projective models.** Let `Spec x`, `Spec y` be a kernel
