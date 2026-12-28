@@ -44,7 +44,7 @@ corepresentable functors of Hodge pairs, the formula is
 
 public section
 
-open CategoryTheory Limits Abelian CartesianMonoidalCategory MonoidalCategory
+open CategoryTheory Limits Abelian
 open TauCeti.CommAlgCat TauCeti.CommAlgCat.HodgePair
 
 universe t u
@@ -92,52 +92,42 @@ theorem IsChartingSubfunctor.mem_closure_raisedHodgeCohomologyCross {V : Subfunc
     rw [NatTrans.raisedHodgeCohomologyPullback_comp, LinearMap.coe_comp, ← e]
     exact h.comp (NatTrans.raisedHodgeCohomologyPullback_bijective_of_isIso _ n)
   -- The formula holds on `ℤ[V] ⊗ ℤ[W]`, and there every class of `V` or `W` is a restriction.
-  refine (AddSubmonoid.mem_map_iff_mem hτ.1
-    (f := (NatTrans.raisedHodgeCohomologyPullback τ n).toAddMonoidHom)).1
-      (AddSubmonoid.closure_le.2 ?_ (HodgePair.mem_closure_raisedHodgeCohomologyCross
-        (prop_sqZeroExt_free_of_isChartingSubfunctor hV)
-        (prop_sqZeroExt_free_of_isChartingSubfunctor hW)
-        (NatTrans.raisedHodgeCohomologyPullback τ n w)))
+  refine (AddSubmonoid.mem_map_iff_mem
+    (f := (NatTrans.raisedHodgeCohomologyPullback τ n).toAddMonoidHom) hτ.1).1 ?_
+  rw [AddMonoidHom.map_mclosure]
+  refine AddSubmonoid.closure_mono ?_ (HodgePair.mem_closure_raisedHodgeCohomologyCross
+    (prop_sqZeroExt_free_of_isChartingSubfunctor hV)
+    (prop_sqZeroExt_free_of_isChartingSubfunctor hW)
+    (NatTrans.raisedHodgeCohomologyPullback τ n w))
   rintro _ ⟨a, b, h, x, y, rfl⟩
   obtain ⟨x, rfl⟩ := (NatTrans.raisedHodgeCohomologyPullback_free_bijective.{t} i hi a).2 x
   obtain ⟨y, rfl⟩ := (NatTrans.raisedHodgeCohomologyPullback_free_bijective.{t} j hj b).2 y
-  exact ⟨_, AddSubmonoid.subset_closure ⟨a, b, h, x, y, rfl⟩,
+  exact ⟨_, ⟨a, b, h, x, y, rfl⟩,
     Functor.raisedHodgeCohomologyPullback_raisedHodgeCohomologyCross _ _ x y h⟩
 
 /-- **The Künneth formula for functors with an atlas.** Let `k` be a field of characteristic zero,
 and let `F` and `G` have atlases of dimensions `d` and `e`. Then every raised Hodge class of degree
-`n` on `F × G` is a finite sum of cross products `x × y`, pulled back along
-`ℤ[F × G] ⟶ ℤ[F] ⊗ ℤ[G]`, of raised Hodge classes `x` on `F` and `y` on `G` of degrees `a` and `b`
-with `a + b = n`. -/
+`n` on `F × G` is a finite sum of cross products `x × y`, pulled back along the isomorphism
+`ℤ[F × G] ⟶ ℤ[F] ⊗ ℤ[G]` (`CategoryTheory.Functor.freeProdToTensor`), of raised Hodge classes `x`
+on `F` and `y` on `G` of degrees `a` and `b` with `a + b = n`. -/
 theorem HasAtlas.mem_closure_raisedHodgeCohomologyCross {d e : ℕ} (hF : HasAtlas F d)
     (hG : HasAtlas G e) {n : ℕ}
-    (w : (((opOp _ ⋙ F) ⊗ (opOp _ ⋙ G)) ⋙ AddCommGrpCat.free).RaisedHodgeCohomology.{t} n) :
+    (w : (((opOp _ ⋙ F) ⨯ (opOp _ ⋙ G)) ⋙ AddCommGrpCat.free).RaisedHodgeCohomology.{t} n) :
     w ∈ AddSubmonoid.closure {v | ∃ (a b : ℕ) (h : a + b = n)
       (x : ((opOp _ ⋙ F) ⋙ AddCommGrpCat.free).RaisedHodgeCohomology.{t} a)
       (y : ((opOp _ ⋙ G) ⋙ AddCommGrpCat.free).RaisedHodgeCohomology.{t} b),
-        v = NatTrans.raisedHodgeCohomologyPullback
-          (Functor.whiskerRight (prod.lift (fst (opOp _ ⋙ F) (opOp _ ⋙ G)) (snd _ _))
-            AddCommGrpCat.free ≫ Functor.freeProdToTensor _ _) n
+        v = NatTrans.raisedHodgeCohomologyPullback (Functor.freeProdToTensor _ _) n
           (Functor.raisedHodgeCohomologyCross x y h)} := by
   obtain ⟨V, hV⟩ := hF.exists_isChartingSubfunctor
   obtain ⟨W, hW⟩ := hG.exists_isChartingSubfunctor
-  have hc : ((tensorProductIsBinaryProduct (opOp _ ⋙ F) (opOp _ ⋙ G)).conePointUniqueUpToIso
-      (prodIsProd _ _)).hom = prod.lift (fst (opOp _ ⋙ F) (opOp _ ⋙ G)) (snd _ _) :=
-    Limits.prod.hom_ext
-      ((IsLimit.conePointUniqueUpToIso_hom_comp _ _ (Discrete.mk WalkingPair.left)).trans
-        (prod.lift_fst _ _).symm)
-      ((IsLimit.conePointUniqueUpToIso_hom_comp _ _ (Discrete.mk WalkingPair.right)).trans
-        (prod.lift_snd _ _).symm)
-  have : IsIso (prod.lift (fst (opOp _ ⋙ F) (opOp _ ⋙ G)) (snd _ _)) := hc ▸ inferInstance
-  let p := Functor.whiskerRight (prod.lift (fst (opOp _ ⋙ F) (opOp _ ⋙ G)) (snd _ _))
-    AddCommGrpCat.free ≫ Functor.freeProdToTensor _ _
-  obtain ⟨w, rfl⟩ := (NatTrans.raisedHodgeCohomologyPullback_bijective_of_isIso.{t} p n).2 w
-  induction hV.mem_closure_raisedHodgeCohomologyCross hW w using
-    AddSubmonoid.closure_induction with
-  | mem v hv =>
-    obtain ⟨a, b, h, x, y, rfl⟩ := hv
-    exact AddSubmonoid.subset_closure ⟨a, b, h, x, y, rfl⟩
-  | zero => rw [map_zero]; exact zero_mem _
-  | add v v' _ _ hv hv' => rw [map_add]; exact add_mem hv hv'
+  obtain ⟨w, rfl⟩ := (NatTrans.raisedHodgeCohomologyPullback_bijective_of_isIso.{t}
+    (Functor.freeProdToTensor _ _) n).2 w
+  have hw := AddSubmonoid.mem_map_of_mem
+    (NatTrans.raisedHodgeCohomologyPullback (Functor.freeProdToTensor _ _) n).toAddMonoidHom
+    (hV.mem_closure_raisedHodgeCohomologyCross hW w)
+  rw [AddMonoidHom.map_mclosure] at hw
+  refine AddSubmonoid.closure_mono ?_ hw
+  rintro _ ⟨_, ⟨a, b, h, x, y, rfl⟩, rfl⟩
+  exact ⟨a, b, h, x, y, rfl⟩
 
 end TauCeti.FunctorOfPoints

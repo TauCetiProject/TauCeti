@@ -39,6 +39,8 @@ product*; raising a cross product gives the raised cross product of the raised c
   raised by `Functor.uliftCoeff`, the pairing for external products of raised Hodge classes.
 * `CategoryTheory.Functor.raisedHodgeCohomologyCross x y h`: the cross product of raised Hodge
   classes along `raisedExteriorMulPairing`.
+* `CategoryTheory.Functor.raisedHodgeCohomologyCrossBilin`: the raised cross product as a
+  `k`-bilinear map.
 
 ## Main results
 
@@ -173,11 +175,9 @@ theorem smul_hodgeCohomologyCross (c : k) (x : N.HodgeCohomology.{t} a)
     (h : a + b = n) : hodgeCohomologyCross (c • x) y h = c • hodgeCohomologyCross x y h := by
   apply (ExtWithAction.toExt _).injective
   rw [ExtWithAction.toExt_smul, toExt_hodgeCohomologyCross, toExt_hodgeCohomologyCross,
-    ExtWithAction.toExt_smul,
-    Ext.comp_assoc_of_third_deg_zero, Ext.externalProduct_comp_mk₀,
-    ← Ext.comp_mk₀_id (ExtWithAction.toExt _ y), Ext.externalProduct_comp_mk₀_left_right,
-    Ext.comp_mk₀_id, CategoryTheory.Functor.map_id, Category.id_comp,
-    HodgePair.exteriorAction_map_app_comp_exteriorMulPairing]
+    ExtWithAction.toExt_smul, Ext.comp_assoc_of_third_deg_zero,
+    Ext.externalProduct_comp_mk₀_left_eq_of_comm
+      (HodgePair.exteriorAction_map_app_comp_exteriorMulPairing c)]
 
 /-- The cross product is `k`-linear in the second argument. -/
 theorem hodgeCohomologyCross_smul (c : k) (x : N.HodgeCohomology.{t} a)
@@ -185,11 +185,9 @@ theorem hodgeCohomologyCross_smul (c : k) (x : N.HodgeCohomology.{t} a)
     (h : a + b = n) : hodgeCohomologyCross x (c • y) h = c • hodgeCohomologyCross x y h := by
   apply (ExtWithAction.toExt _).injective
   rw [ExtWithAction.toExt_smul, toExt_hodgeCohomologyCross, toExt_hodgeCohomologyCross,
-    ExtWithAction.toExt_smul,
-    Ext.comp_assoc_of_third_deg_zero, Ext.externalProduct_comp_mk₀,
-    ← Ext.comp_mk₀_id (ExtWithAction.toExt _ x), Ext.externalProduct_comp_mk₀_left_right,
-    Ext.comp_mk₀_id, CategoryTheory.Functor.map_id, NatTrans.id_app, Category.id_comp,
-    HodgePair.exteriorAction_obj_map_comp_exteriorMulPairing]
+    ExtWithAction.toExt_smul, Ext.comp_assoc_of_third_deg_zero,
+    Ext.externalProduct_comp_mk₀_right_eq_of_comm
+      (HodgePair.exteriorAction_obj_map_comp_exteriorMulPairing c)]
 
 /-- Pull-backs commute with the cross product: for `α : M ⟶ N` and `β : M' ⟶ N'`, pulling the cross
 product of `x` and `y` back along `α ⊗ β : M ⊗ M' ⟶ N ⊗ N'` is the cross product of the
@@ -310,10 +308,9 @@ theorem smul_raisedHodgeCohomologyCross (c : k) (x : N.RaisedHodgeCohomology.{t'
     raisedHodgeCohomologyCross (c • x) y h = c • raisedHodgeCohomologyCross x y h := by
   apply (ExtWithAction.toExt _).injective
   rw [ExtWithAction.toExt_smul, toExt_raisedHodgeCohomologyCross, toExt_raisedHodgeCohomologyCross,
-    ExtWithAction.toExt_smul, Ext.comp_assoc_of_third_deg_zero, Ext.externalProduct_comp_mk₀,
-    ← Ext.comp_mk₀_id (ExtWithAction.toExt _ y), Ext.externalProduct_comp_mk₀_left_right,
-    Ext.comp_mk₀_id, CategoryTheory.Functor.map_id, Category.id_comp,
-    HodgePair.raisedExteriorAction_map_app_comp_raisedExteriorMulPairing]
+    ExtWithAction.toExt_smul, Ext.comp_assoc_of_third_deg_zero,
+    Ext.externalProduct_comp_mk₀_left_eq_of_comm
+      (HodgePair.raisedExteriorAction_map_app_comp_raisedExteriorMulPairing c)]
 
 /-- The raised cross product is `k`-linear in the second argument. -/
 theorem raisedHodgeCohomologyCross_smul (c : k) (x : N.RaisedHodgeCohomology.{t'} a)
@@ -321,10 +318,9 @@ theorem raisedHodgeCohomologyCross_smul (c : k) (x : N.RaisedHodgeCohomology.{t'
     raisedHodgeCohomologyCross x (c • y) h = c • raisedHodgeCohomologyCross x y h := by
   apply (ExtWithAction.toExt _).injective
   rw [ExtWithAction.toExt_smul, toExt_raisedHodgeCohomologyCross, toExt_raisedHodgeCohomologyCross,
-    ExtWithAction.toExt_smul, Ext.comp_assoc_of_third_deg_zero, Ext.externalProduct_comp_mk₀,
-    ← Ext.comp_mk₀_id (ExtWithAction.toExt _ x), Ext.externalProduct_comp_mk₀_left_right,
-    Ext.comp_mk₀_id, CategoryTheory.Functor.map_id, NatTrans.id_app, Category.id_comp,
-    HodgePair.raisedExteriorAction_obj_map_comp_raisedExteriorMulPairing]
+    ExtWithAction.toExt_smul, Ext.comp_assoc_of_third_deg_zero,
+    Ext.externalProduct_comp_mk₀_right_eq_of_comm
+      (HodgePair.raisedExteriorAction_obj_map_comp_raisedExteriorMulPairing c)]
 
 /-- Pull-backs commute with the raised cross product: for `α : M ⟶ N` and `β : M' ⟶ N'`, pulling
 the raised cross product of `x` and `y` back along `α ⊗ β : M ⊗ M' ⟶ N ⊗ N'` is the raised cross
@@ -370,5 +366,25 @@ theorem raiseHodgeCohomology_hodgeCohomologyCross
     toExt_raiseHodgeCohomology, toExt_raiseHodgeCohomology, Ext.mapExactFunctor_comp,
     Ext.mapExactFunctor_mk₀, Ext.mapExactFunctor_uliftCoeff_externalProduct,
     Ext.mk₀_comp_mk₀_assoc]
+
+variable (N N') in
+/-- The raised cross product as a `k`-bilinear map from the raised Hodge classes on `N` and on `N'`
+to those on `N ⊗ N'`. -/
+noncomputable def raisedHodgeCohomologyCrossBilin (h : a + b = n) :
+    N.RaisedHodgeCohomology.{t'} a →ₗ[k] N'.RaisedHodgeCohomology.{t'} b →ₗ[k]
+      (((objectwiseTensor _).obj N).obj N').RaisedHodgeCohomology.{t'} n :=
+  LinearMap.mk₂ k (fun x y ↦ raisedHodgeCohomologyCross x y h)
+    (fun x x' y ↦ add_raisedHodgeCohomologyCross x x' y h)
+    (fun c x y ↦ smul_raisedHodgeCohomologyCross c x y h)
+    (fun x y y' ↦ raisedHodgeCohomologyCross_add x y y' h)
+    (fun c x y ↦ raisedHodgeCohomologyCross_smul c x y h)
+
+/-- The bilinear map `raisedHodgeCohomologyCrossBilin N N' h` evaluates to the raised cross
+product. -/
+@[simp]
+theorem raisedHodgeCohomologyCrossBilin_apply_apply (h : a + b = n)
+    (x : N.RaisedHodgeCohomology.{t'} a) (y : N'.RaisedHodgeCohomology.{t'} b) :
+    raisedHodgeCohomologyCrossBilin N N' h x y = raisedHodgeCohomologyCross x y h :=
+  LinearMap.mk₂_apply ..
 
 end CategoryTheory.Functor

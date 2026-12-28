@@ -179,12 +179,11 @@ theorem mem_closure_raisedHodgeCohomologyCross
   obtain ⟨w, rfl⟩ := (Functor.raiseHodgeCohomology_bijective
     (N := ((objectwiseTensor _).obj N).obj N')
     (prop_tensor_of_forall_isClosedClass hN hN') n).2 w
-  induction mem_closure_hodgeCohomologyCross hN hN' w using AddSubmonoid.closure_induction with
-  | mem v hv =>
-    obtain ⟨a, b, h, x, y, rfl⟩ := hv
-    exact AddSubmonoid.subset_closure
-      ⟨a, b, h, _, _, Functor.raiseHodgeCohomology_hodgeCohomologyCross x y h⟩
-  | zero => rw [map_zero]; exact zero_mem _
-  | add v v' _ _ hv hv' => rw [map_add]; exact add_mem hv hv'
+  have hw := AddSubmonoid.mem_map_of_mem (Functor.raiseHodgeCohomology _ n)
+    (mem_closure_hodgeCohomologyCross hN hN' w)
+  rw [AddMonoidHom.map_mclosure] at hw
+  refine AddSubmonoid.closure_mono ?_ hw
+  rintro _ ⟨_, ⟨a, b, h, x, y, rfl⟩, rfl⟩
+  exact ⟨a, b, h, _, _, Functor.raiseHodgeCohomology_hodgeCohomologyCross x y h⟩
 
 end TauCeti.CommAlgCat.HodgePair
