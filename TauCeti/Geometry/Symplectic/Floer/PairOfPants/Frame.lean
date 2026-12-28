@@ -143,7 +143,7 @@ theorem continuousOn_map (hF : IsPairOfPantsFrame σ ω₀ u γ F ρ) :
 
 /-- A map into the space of symplectic frames which on the pair of pants has the values of a frame
 with asymptotic frames is continuous there. -/
-theorem continuousOn_symplecticFrameSpace (hF : IsPairOfPantsFrame σ ω₀ u γ F ρ)
+theorem continuousOn_symplecticFrameSpace_lift (hF : IsPairOfPantsFrame σ ω₀ u γ F ρ)
     {g : ℝ × ℝ → SymplecticFrameSpace σ ω₀} (hg : ∀ z ∈ thricePuncturedSphereReal, ∀ v,
       (⟨u z, F z v⟩ : TangentBundle I M) = ⟨(g z).point, (g z).frame v⟩) :
     ContinuousOn g thricePuncturedSphereReal := fun z hz ↦
@@ -325,7 +325,7 @@ theorem IsPairOfPantsFrame.exists_symplecticFrameSpace_lift (hσ : σ.IsNondegen
       source' := rfl
       target' := SymplecticFrameSpace.ext fun v ↦
         (hF.totalSpaceMk_apply_zero_eq_apply_one q v).symm }
-  refine ⟨u', _, R, fun z ↦ ?_, hF.continuousOn_symplecticFrameSpace fun _ hz ↦ hu' hz,
+  refine ⟨u', _, R, fun z ↦ ?_, hF.continuousOn_symplecticFrameSpace_lift fun _ hz ↦ hu' hz,
     fun _ _ ↦ rfl, fun q hq t ↦ SymplecticFrameSpace.tendsto_nhds_iff.2 fun v ↦ ?_,
     fun t ↦ SymplecticFrameSpace.tendsto_nhds_iff.2 fun v ↦ ?_⟩
   · by_cases h : z ∈ thricePuncturedSphereReal

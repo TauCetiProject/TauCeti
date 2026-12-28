@@ -26,7 +26,7 @@ function `ξ` with values in the fixed vector space `F`. It satisfies `Φ z 0 = 
 For a noncompact `Z`, such as a surface with cylindrical ends, one needs a radius which works for
 all `z` at once. It exists when `u` has values in a compact set `K` and the frame is bounded above
 and below, `a ‖v‖ ≤ ‖τ z v‖ ≤ b ‖v‖`. The theorem
-`IsCompact.exists_pos_forall_riemannianExp_comp_frame` gives the radius, depending only on `K`, `a`
+`IsCompact.exists_pos_forall_injOn_riemannianExp_frame` gives the radius, depending only on `K`, `a`
 and `b`, together with bounds on the derivative and a neighbourhood of the diagonal: if `x'` is so
 close to `x` that `(x, x')` lies in it, then `x' = exp_x (T y)` for a unique small `y`.
 
@@ -38,7 +38,7 @@ close to `x` that `(x, x')` lies in it, then `x' = exp_x (T y)` for a unique sma
   `TauCeti.Manifold.totalSpaceMk_mfderiv_riemannianExpChart_zero`: its fibre derivative, which at
   `0` is the frame.
 * `TauCeti.Manifold.contMDiffOn_riemannianExpChart`: joint smoothness.
-* `IsCompact.exists_pos_forall_riemannianExp_comp_frame`: the uniform radius over a compact set of
+* `IsCompact.exists_pos_forall_injOn_riemannianExp_frame`: the uniform radius over a compact set of
   centres, for all frames with given bounds.
 
 ## References
@@ -139,7 +139,7 @@ following properties on the ball of radius `r`:
 * the vectors `T y` lie in the domain of the exponential map, and the map is injective;
 * its derivative is invertible and bounded by `a / 2` from below and by `2 b` from above;
 * its values include every `x'` with `(x, x') ∈ D`. -/
-theorem IsCompact.exists_pos_forall_riemannianExp_comp_frame
+theorem IsCompact.exists_pos_forall_injOn_riemannianExp_frame
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
     {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M]

@@ -31,9 +31,9 @@ frame is bounded above and below for every metric.
 
 * `TauCeti.Floer.IsPairOfPantsFrame.exists_pos_forall_norm_bounds`: a frame with asymptotic frames
   is bounded above and below on the whole pair of pants, for every continuous Riemannian metric.
-* `TauCeti.Floer.IsPairOfPantsFrame.exists_pos_forall_riemannianExpChart`: for a given metric on a
-  closed manifold, the exponential chart along `u` in the frame has a uniform radius, uniform
-  derivative bounds, and values covering a uniform neighbourhood of `u z`.
+* `TauCeti.Floer.IsPairOfPantsFrame.exists_pos_forall_injOn_riemannianExpChart`: for a given
+  metric on a closed manifold, the exponential chart along `u` in the frame has a uniform radius,
+  uniform derivative bounds, and values covering a uniform neighbourhood of `u z`.
 * `TauCeti.Floer.IsPairOfPantsFrame.exists_contMDiffOn_chart`: the resulting existence of a `C^n`
   chart along `u`, with no reference to a metric.
 
@@ -113,7 +113,7 @@ private theorem exists_isCompact_forall_exists_eq (hF : IsPairOfPantsFrame σ ω
     rw [show g z = ⟨u z, F z, hF.apply_apply z h⟩ from dite_eq_left h]
   refine ⟨_, isCompact_image_union_iUnion_image_of_tendsto_positiveEndChart (g := g)
     (R := fun q t ↦ P q (projIcc 0 1 zero_le_one (if q = .inf then 1 - t else t)))
-    (hF.continuousOn_symplecticFrameSpace fun _ hz ↦ hg hz) (fun q ↦ ?_)
+    (hF.continuousOn_symplecticFrameSpace_lift fun _ hz ↦ hg hz) (fun q ↦ ?_)
     (fun q t ht ↦ SymplecticFrameSpace.tendsto_nhds_iff.2 fun v ↦ ?_),
     fun z hz ↦ ⟨g z, Or.inl (mem_image_of_mem g hz), hg hz⟩⟩
   · refine ((hP q).comp (continuous_projIcc.comp ?_)).continuousOn
@@ -168,7 +168,8 @@ on the ball of radius `r`:
 * the vectors `F z y` lie in the domain of the exponential map, and `Φ z` is injective;
 * the derivative of `Φ z` is invertible, bounded by `a` from below and by `b` from above;
 * the values of `Φ z` include every `x` with `(u z, x) ∈ D`. -/
-theorem exists_pos_forall_riemannianExpChart [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+theorem exists_pos_forall_injOn_riemannianExpChart
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
     [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
     (hF : IsPairOfPantsFrame σ ω₀ u γ F ρ) :
     let Φ := riemannianExpChart I u fun z ↦ (F z : W →L[ℝ] TangentSpace I (u z))
@@ -184,7 +185,7 @@ theorem exists_pos_forall_riemannianExpChart [RiemannianBundle (fun x : M ↦ Ta
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
   obtain ⟨a, ha, b, hab⟩ := hF.exists_pos_forall_norm_bounds
   obtain ⟨r, hr, D, hD, hdiag, h⟩ :=
-    (isCompact_univ (X := M)).exists_pos_forall_riemannianExp_comp_frame (I := I) W ha b
+    (isCompact_univ (X := M)).exists_pos_forall_injOn_riemannianExp_frame (I := I) W ha b
   refine ⟨r, hr, a / 2, half_pos ha, 2 * b, D, hD, fun x ↦ hdiag x (mem_univ x), fun z hz ↦ ?_⟩
   have hΦ : Φ z = fun y ↦ riemannianExp I M (u z) (F z y) := funext (riemannianExpChart_def z)
   rw [hΦ]
@@ -216,7 +217,7 @@ theorem exists_contMDiffOn_chart (hF : IsPairOfPantsFrame σ ω₀ u γ F ρ) {n
   obtain ⟨g⟩ := nonempty_contMDiffRiemannianMetric (IB := I) (n := ⊤) (F := E)
     (E := fun x : M ↦ TangentSpace I x)
   let : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
-  obtain ⟨r, hr, a, -, b, D, hD, hdiag, h⟩ := hF.exists_pos_forall_riemannianExpChart
+  obtain ⟨r, hr, a, -, b, D, hD, hdiag, h⟩ := hF.exists_pos_forall_injOn_riemannianExpChart
   refine ⟨r, hr, D, hD, hdiag, _, contMDiffOn_riemannianExpChart
     (hFn.mono (prod_mono_right (subset_univ _))) fun p hp ↦ ((h p.1 hp.1).2.1 p.2 hp.2).1,
     fun z hz ↦ ⟨riemannianExpChart_zero z, totalSpaceMk_mfderiv_riemannianExpChart_zero z,
