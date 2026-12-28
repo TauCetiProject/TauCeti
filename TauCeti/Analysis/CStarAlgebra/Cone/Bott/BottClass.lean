@@ -43,7 +43,7 @@ its rotation lift (`TauCeti.CStarCone.rotationLift`) at `(s, t)` is a unit vecto
 
 `a = c (x + i y √(1 + x²))`, where `x = tan (π(s - 1/2))` and `y = tan (π(t - 1/2))`.
 
-So the index of `u` is the class of the pullback of the Bott projection along the map
+So the index of `u` is the pullback of the Bott class `β` along the map
 `x + iy ↦ x + i y √(1 + x²)` of the plane. This map is properly homotopic to the identity through
 the maps `x + iy ↦ x + i y (1 + r (√(1 + x²) - 1))` for `r ∈ [0, 1]`, which do not decrease the
 absolute value, and so the pullback does not change the class.
