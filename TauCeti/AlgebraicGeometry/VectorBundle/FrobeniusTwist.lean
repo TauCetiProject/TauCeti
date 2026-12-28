@@ -143,11 +143,11 @@ theorem pullbackOpenHom_comp_map_frobeniusTwistIso_hom_app
     {E F : FiniteLocallyFreeSheaf (Limits.pullback S.hom f)}
     {U V : (Limits.pullback S.hom f).Opens}
     (h : V ≤ partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha ⁻¹ᵁ U)
-    (h' : V ≤ baseChangeMap f (qPowerFrobeniusOver k a ha S) ⁻¹ᵁ U)
     (e : (pullback U.ι).obj E ⟶ (pullback U.ι).obj F) :
     Scheme.Hom.pullbackOpenHom _ h e ≫ (pullback V.ι).map ((frobeniusTwistIso f S ha).hom.app F) =
       (pullback V.ι).map ((frobeniusTwistIso f S ha).hom.app E) ≫
-        Scheme.Hom.pullbackOpenHom _ h' e :=
+        Scheme.Hom.pullbackOpenHom (baseChangeMap f (qPowerFrobeniusOver k a ha S))
+          (h.trans (by rw [partialFrobenius_eq_baseChangeMap])) e :=
   Scheme.Hom.pullbackOpenHom_congr (partialFrobenius_eq_baseChangeMap ha S) h e
 
 /-- For the base change along the `q`-power Frobenius of `S`, the comparison of the Frobenius twist

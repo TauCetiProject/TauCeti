@@ -350,8 +350,7 @@ private def iterateChainIso (E : GlobalShtuka ha (c 0) n (x 0)) :
       (frobeniusTwistIso f S ha).app _)
     fun j ↦ CommSq.vert_comp_w_of_eq
       (commSq_iterateBundleTwistIso_modification h E rfl j.isLt j.isLt).w
-      (FiniteLocallyFreeSheaf.pullbackOpenHom_comp_map_frobeniusTwistIso_hom_app _
-        (legsCompl_iterate_le_baseChangeMap_preimage h j) _)
+      (FiniteLocallyFreeSheaf.pullbackOpenHom_comp_map_frobeniusTwistIso_hom_app _ _)
       (Functor.map_comp _ _ _).symm (Functor.map_comp _ _ _).symm
 
 /-- **The partial Frobenius functors compose to the total Frobenius.** Applying the partial

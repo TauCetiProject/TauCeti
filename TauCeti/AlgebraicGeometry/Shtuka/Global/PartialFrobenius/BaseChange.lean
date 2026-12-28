@@ -125,11 +125,8 @@ private theorem partialFrobeniusBaseChangeObjIso_naturality {E F : GlobalShtuka 
       (partialFrobeniusBaseChangeObjIso φ hφ hφ' h h' E).hom ≫
         (partialFrobenius h').map ((baseChange φ hφ).map g) :=
   comp_isoPartialFrobeniusObjMk_hom _ _ _ _ _ _ _ _ _ _
-    (fun j ↦ ((CommSq.mk (partialFrobenius_map_hom_hom_app_castSucc h g j)).map
-      (FiniteLocallyFreeSheaf.pullback (baseChangeMap f φ))).w)
-    (((CommSq.mk (partialFrobenius_map_hom_hom_app_last h g)).map
-      (FiniteLocallyFreeSheaf.pullback (baseChangeMap f φ))).vert_comp
-        ⟨(frobeniusBaseChangeIso f ha φ).inv.naturality (g.hom.hom.app 1)⟩).w
+    fun j ↦ ((CommSq.mk (partialFrobenius_map_hom_hom_app_castSucc h g j)).map
+      (FiniteLocallyFreeSheaf.pullback (baseChangeMap f φ))).w
 
 /-- **The partial Frobenius commutes with base change** along a morphism `φ : S' ⟶ S`. On the
 bundles of the shtuka the isomorphism is the identity, and on the last bundle `E₁^τ` it is the

@@ -345,7 +345,9 @@ theorem isoPartialFrobeniusObjMk_inv_app_last :
   (congrArg (ModificationChain.Hom.app · _) (isoMk_inv_hom_hom _ _)).trans
     (ModificationChain.isoSnocObjMk_inv_app_last (e := closingNatIso h) (A := E) hu hv)
 
-/-- Naturality of `isoPartialFrobeniusObjMk`: it is checked on the isomorphisms of bundles. -/
+/-- Naturality of `isoPartialFrobeniusObjMk`: it is checked on the isomorphisms `u` and `u'` of the
+first `m + 1` bundles. On the last bundle it follows, since `v` and `v'` are determined by `u 0` and
+`u' 0` through the Frobenius isomorphisms. -/
 theorem comp_isoPartialFrobeniusObjMk_hom {E' : GlobalShtuka ha c n x}
     {F' : GlobalShtuka ha c' n x'}
     {u' : ∀ j : Fin (m + 1), (F'.chain.bundle j.castSucc).obj ≅ (E'.chain.bundle j.succ).obj}
@@ -353,11 +355,17 @@ theorem comp_isoPartialFrobeniusObjMk_hom {E' : GlobalShtuka ha c n x}
       (frobeniusTwist f S ha).obj (E'.chain.bundle 1).obj} (hu') (hv') (hF')
     (φ : E ⟶ E') (ψ : F ⟶ F')
     (h₁ : ∀ j : Fin (m + 1), ψ.hom.hom.app j.castSucc ≫ (u' j).hom =
-      (u j).hom ≫ φ.hom.hom.app j.succ)
-    (h₂ : ψ.hom.hom.app (Fin.last (m + 1)) ≫ v'.hom =
-      v.hom ≫ (frobeniusTwist f S ha).map (φ.hom.hom.app 1)) :
+      (u j).hom ≫ φ.hom.hom.app j.succ) :
     ψ ≫ (isoPartialFrobeniusObjMk (h := h) u' v' hu' hv' hF').hom =
       (isoPartialFrobeniusObjMk u v hu hv hF).hom ≫ (partialFrobenius h).map φ := by
+  have h₂ : ψ.hom.hom.app (Fin.last (m + 1)) ≫ v'.hom =
+      v.hom ≫ (frobeniusTwist f S ha).map (φ.hom.hom.app 1) := by
+    -- After composition with the Frobenius isomorphism of `F`, both sides are the Frobenius twist
+    -- of the square `h₁ 0`. The indices `Fin.castSucc 0` and `Fin.succ 0` in `h₁ 0` and `hF` agree
+    -- with `0` and `1` only by unfolding, so the equations are composed as terms.
+    refine (cancel_epi F.frobeniusIso.hom).1 ?_
+    refine (frobeniusIso_hom_app_last_assoc ψ _).trans ((congrArg (_ ≫ ·) hF').trans ?_)
+    exact ((CommSq.mk (h₁ 0)).map (frobeniusTwist f S ha)).w.trans ((reassoc_of% hF) _).symm
   refine hom_ext fun j ↦ ?_
   -- By definition, the components of a composite of morphisms of shtukas are the composites of the
   -- components.
