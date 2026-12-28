@@ -277,9 +277,9 @@ theorem scalarConj_refl_hom_of_isCentralPoint {σ : L ≃ₐ[k] L} {b : WithConv
     (Iso.refl (baseChange (K := L) H)).hom.hom.scalarConj σ =
       ((Iso.refl (baseChange (K := L) H)).hom ≫ (conjIso (equiv k H L b)).hom).hom := by
   have hconj : conjIso (equiv k H L b) = Iso.refl _ := by
-    rwa [conjIso_def, CommHopfAlgCat.innerConjugationIso_eq_refl_iff, baseChangeEquiv_apply,
-      ← HopfAlgebra.isCentralPoint_baseChangePointsMulEquiv_symm_iff,
-      MulEquiv.symm_apply_apply, MulEquiv.symm_apply_apply]
+    rw [conjIso_def, CommHopfAlgCat.innerConjugationIso_eq_refl_iff, baseChangeEquiv_apply,
+      ← HopfAlgebra.isCentralPoint_baseChangePointsMulEquiv_symm_iff]
+    simpa only [MulEquiv.symm_apply_apply] using hb
   rw [hconj, Iso.refl_hom, Category.comp_id, hom_id_eq_bialgHom_id, AlgEquiv.scalarConj_bialgHom_id]
 
 /-- Conjugation by a rational point is the extension of scalars of conjugation over `k`. -/

@@ -44,6 +44,8 @@ with passing to the opposite algebra, and composes in stages:
   acts as the tensor of its submodule inclusion.
 * `TauCeti.Algebra.TensorProduct.baseChangeTensorAlgEquiv`:
   `L ⊗[K] (A ⊗[K] B) ≃ₐ[L] (L ⊗[K] A) ⊗[L] (L ⊗[K] B)`;
+* `TauCeti.Algebra.TensorProduct.baseChangeTensorAlgEquiv_symm_tmul_eq_mul`: its inverse multiplies
+  the images of the two factors in `L ⊗[K] (A ⊗[K] B)`;
 * `TauCeti.Algebra.mulBaseChange`: the map
   `(L ⊗[K] A) ⊗[K] (L ⊗[K] B) →ₐ[L] L ⊗[K] (A ⊗[K] B)` multiplying the scalar factors;
 * `TauCeti.Algebra.TensorProduct.baseChangeOpAlgEquiv`: `L ⊗[K] Aᵐᵒᵖ ≃ₐ[L] (L ⊗[K] A)ᵐᵒᵖ`;
@@ -235,6 +237,16 @@ theorem baseChangeTensorAlgEquiv_symm_comp_includeRight :
   refine Algebra.TensorProduct.ext' fun l b ↦ ?_
   rw [AlgHom.comp_apply, Algebra.TensorProduct.includeRight_apply, Algebra.TensorProduct.one_def]
   simp
+
+/-- The inverse base change distribution sends `x ⊗ y` to the product of the images of `x` and `y`
+under the base changes of the two inclusions. Here `x` and `y` need not be pure tensors. -/
+theorem baseChangeTensorAlgEquiv_symm_tmul_eq_mul (x : L ⊗[K] A) (y : L ⊗[K] B) :
+    (baseChangeTensorAlgEquiv K L A B).symm (x ⊗ₜ[L] y) =
+      Algebra.TensorProduct.map (AlgHom.id L L) Algebra.TensorProduct.includeLeft x *
+        Algebra.TensorProduct.map (AlgHom.id L L) Algebra.TensorProduct.includeRight y := by
+  rw [← baseChangeTensorAlgEquiv_symm_comp_includeLeft,
+    ← baseChangeTensorAlgEquiv_symm_comp_includeRight]
+  simp [← map_mul]
 
 /-- The distribution of scalar extension over the tensor product sends the scalar extension of
 `a ↦ a ⊗ 1` to `z ↦ z ⊗ 1`. -/

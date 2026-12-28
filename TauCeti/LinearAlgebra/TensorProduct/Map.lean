@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Associator
+public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.LinearAlgebra.TensorProduct.Map
+import TauCeti.Algebra.Module.LinearMap.Iterate
+import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
 # Linear and semilinear maps of tensor products, and evaluating `Hom(M, P) ⊗ Q` at a point
@@ -31,6 +34,11 @@ A map `F` of Hom spaces that commutes with evaluation, `F f m' = g (f m)`, is tu
 (`TensorProduct.rTensor_lift_id_rTensor_mk`). These identities let one compute with
 elements of `Hom(M, P) ⊗ Q`, such as the values of a connection on a module of linear maps,
 pointwise in `m`.
+
+If an iterate of the tensor product `Φ ⊗ Ψ` of two semilinear endomorphisms multiplies
+`∑ i, x i ⊗ e i` by a scalar, for a basis `e` whose members are eigenvectors of the iterate of `Ψ`,
+then the coefficients `x i` satisfy the corresponding equations
+(`TensorProduct.smul_iterate_apply_of_iterate_map_sum`).
 -/
 
 public section
@@ -120,5 +128,26 @@ theorem rTensor_lift_id_rTensor_mk (y : M ⊗[R] Q) (f : M →ₗ[R] P) :
   rw [← LinearMap.rTensor_comp_apply, h]
 
 end Evaluation
+
+/-- **Coefficients of an eigenvector of `Φ ⊗ Ψ`.** Let `e` be a basis of `N`. If `(Φ ⊗ Ψ) ^ n`
+multiplies `∑ i, x i ⊗ e i` by `d`, and `Ψ ^ n` multiplies each `e i` that occurs in the sum by
+`β i`, then `β i • Φ ^ n (x i) = d • x i`. -/
+theorem smul_iterate_apply_of_iterate_map_sum {R M N ι : Type*} [CommSemiring R] {σ : R →+* R}
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N] {Φ : M →ₛₗ[σ] M}
+    {Ψ : N →ₛₗ[σ] N} {e : Module.Basis ι R N} {x : ι →₀ M} {n : ℕ} {β : ι → R} {d : R}
+    (he : ∀ i ∈ x.support, Ψ^[n] (e i) = β i • e i)
+    (hx : (map Φ Ψ)^[n] (x.sum fun i m ↦ m ⊗ₜ e i) = d • x.sum fun i m ↦ m ⊗ₜ e i)
+    (i : ι) : β i • Φ^[n] (x i) = d • x i := by
+  classical
+  by_cases hi : i ∈ x.support
+  swap
+  · rw [Finsupp.notMem_support_iff.1 hi, iterate_map_zero, smul_zero, smul_zero]
+  -- Compare the coefficients of `e i`.
+  have h := congrArg (LinearMap.tensorComponent (M := M) (e.coord i)) hx
+  simp only [Finsupp.sum, TauCeti.iterate_map_sum, iterate_map_tmul, map_sum, map_smul,
+    LinearMap.tensorComponent_tmul] at h
+  rw [Finset.sum_eq_single_of_mem i hi fun j hj hij ↦ by simp [he j hj, hij],
+    Finset.sum_eq_single_of_mem i hi fun j _ hij ↦ by simp [hij]] at h
+  simpa [he i hi] using h
 
 end TensorProduct

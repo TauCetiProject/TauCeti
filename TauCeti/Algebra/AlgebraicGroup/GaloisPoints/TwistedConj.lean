@@ -114,7 +114,7 @@ theorem innerTwistEquiv_symm_mk (d : WithConv (H →ₐ[k] L)) :
 
 /-- The bijection sends the class of `1` to the class of `b`. -/
 theorem innerTwistEquiv_mk_one : innerTwistEquiv e b h (.mk _ 1) = .mk _ b := by
-  rw [innerTwistEquiv_mk, map_one, map_one, map_one, one_mul]
+  simp only [innerTwistEquiv_mk, map_one, one_mul]
 
 /-- **Independence of the representative.** Replacing `ψ` by `ψ ∘ Ad(g)` replaces `b` by
 `g⁻¹ b σ(g)` (`TauCeti.GaloisPoints.scalarConj_trans_conjIso`) and does not change the bijection. -/
@@ -140,11 +140,9 @@ private theorem pointsEquiv_comp_conj_comp_mapValue (c : WithConv (H' →ₐ[k] 
       ((MulAut.conj (pointsEquiv e c * b) : WithConv (H →ₐ[k] L) →* WithConv (H →ₐ[k] L)).comp
         (AlgHom.mapValue (σ : L →ₐ[k] L))).comp
           (pointsEquiv e : WithConv (H' →ₐ[k] L) →* WithConv (H →ₐ[k] L)) := by
-  refine MonoidHom.ext fun x ↦ ?_
-  have hx := DFunLike.congr_fun (pointsEquiv_comp_mapValue e b h) x
-  simp only [MonoidHom.comp_apply, MonoidHom.coe_ofClass, MulAut.conj_apply] at hx ⊢
-  rw [map_mul, map_mul, hx, map_inv, mul_inv_rev]
-  simp only [mul_assoc]
+  refine (MonoidHom.comp_conj_comp_of_comp_eq _ (pointsEquiv_comp_mapValue e b h) c).trans ?_
+  rw [map_mul MulAut.conj, MulAut.mul_def, MulEquiv.toMonoidHom_trans]
+  simp only [MonoidHom.comp_assoc, MonoidHom.coe_ofClass]
 
 end TwistedConjClasses
 

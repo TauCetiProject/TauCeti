@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.Existence
 public import TauCeti.NumberTheory.LocalField.Unramified.Points
-import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.SemilinearTranslation
+import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Semilinear.Translation
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.SlopeSpace.Basic
 import TauCeti.LinearAlgebra.Submodule.EqOn
 
@@ -133,8 +133,8 @@ private theorem mapDomain_mul_mapDomain_comp_apply {B : Type*} [CommSemiring B] 
     φ.ofConv ((toConv l.toAlgHom * toConv (r.comp f).toAlgHom).ofConv x) =
       (BialgHom.mapDomain l φ * BialgHom.mapDomain f (BialgHom.mapDomain r φ)).ofConv x := by
   have h := map_mul (AlgHom.mapValue φ.ofConv) (toConv l.toAlgHom) (toConv (r.comp f).toAlgHom)
-  rw [← BialgHom.mapDomain_toConv, ← BialgHom.mapDomain_toConv, toConv_ofConv,
-    BialgHom.mapDomain_comp, MonoidHom.comp_apply, AlgHom.mapValue_apply] at h
+  simp only [AlgHom.mapValue_apply _ (_ * _), ← BialgHom.mapDomain_toConv, toConv_ofConv,
+    BialgHom.mapDomain_comp, MonoidHom.comp_apply] at h
   exact DFunLike.congr_fun (toConv_injective h) x
 
 end Translation
@@ -170,8 +170,8 @@ private theorem scalarConj_mulHom (f : L ⊗[E] H →ₐc[L] L ⊗[E] H') :
   trans scalarConjPoints (H := .of E H) σ (toConv (mulHom H H' f))
   · refine WithConv.ext ((AlgHom.liftEquiv E L H _).symm.injective (AlgHom.ext fun a ↦ ?_))
     simpa using (scalarConjPoints_apply_one_tmul (H := .of E H) σ (toConv (mulHom H H' f)) a).symm
-  · rw [mulHom, toConv_ofConv, map_mul, h, h, BialgHom.scalarConj_comp,
-      BialgHom.scalarConj_baseChange, BialgHom.scalarConj_baseChange, mulHom, toConv_ofConv]
+  · simp only [mulHom, toConv_ofConv, map_mul, h, BialgHom.scalarConj_comp,
+      BialgHom.scalarConj_baseChange]
 
 /-- **The comparison map respects the semilinear operators.** Let `p = (b, c)` be a point of
 `G × G'` and `d = f(c) b`. The map `z ↦ ((x, y) ↦ z(x f(y)))` intertwines the operators of `d`
@@ -187,9 +187,7 @@ private theorem mulHom_semilinear {f : L ⊗[E] H →ₐc[L] L ⊗[E] H'} {d : W
     (y : L ⊗[E] H) :
     mulHom H H' f (Comodule.semilinearEndOfPoint H (σ : L →ₐ[E] L) d y) =
       Comodule.semilinearEndOfPoint (H ⊗[E] H') (σ : L →ₐ[E] L) p (mulHom H H' f y) := by
-  rw [BialgHom.baseChangePointsMulEquiv_mapDomain] at hf
-  rw [BialgHom.baseChangePointsMulEquiv_mapDomain,
-    BialgHom.baseChangePointsMulEquiv_mapDomain] at hd
+  simp only [BialgHom.baseChangePointsMulEquiv_mapDomain] at hf hd
   have h := mul_rightTranslationAlgHom_apply (R := L) (A := L ⊗[E] H) (A' := L ⊗[E] H')
     (K := L ⊗[E] (H ⊗[E] H')) (left E L H H') (right E L H H') (f := f) (f' := f.scalarConj σ)
     (AlgHom.baseChangePointsMulEquiv (K := L) p) hf (σ • y)
@@ -197,8 +195,8 @@ private theorem mulHom_semilinear {f : L ⊗[E] H →ₐc[L] L ⊗[E] H'} {d : W
   have hσ : mulHom H H' (f.scalarConj σ) (σ • y) = σ • mulHom H H' f y := by
     rw [← scalarConj_mulHom, AlgHom.scalarConj_apply]
     exact congrArg (fun z ↦ σ • mulHom H H' f z) (inv_smul_smul σ y)
-  rw [Comodule.semilinearEndOfPoint_regular_apply, Comodule.semilinearEndOfPoint_regular_apply,
-    ScalarAut.rTensor_toLinearMap_eq_smul, ScalarAut.rTensor_toLinearMap_eq_smul, ← hσ]
+  simp only [Comodule.semilinearEndOfPoint_regular_apply, ScalarAut.rTensor_toLinearMap_eq_smul,
+    ← hσ]
   simpa only [mulHom] using h
 
 /-- The points of `(G × G')_L` are the pairs of points of `G_L` and `G'_L`. -/
@@ -217,41 +215,13 @@ private theorem exists_mapDomain_left_right {B : Type*} [CommSemiring B] [Algebr
   · rw [← BialgHom.baseChangePointsMulEquiv_mapDomain, hp.1, MulEquiv.apply_symm_apply]
   · rw [← BialgHom.baseChangePointsMulEquiv_mapDomain, hp.2, MulEquiv.apply_symm_apply]
 
-/-- The equivalence `(L ⊗ H) ⊗ (L ⊗ H') ≃ L ⊗ (H ⊗ H')` multiplies functions on `G_L` and `G'_L`. -/
-private theorem baseChangeTensorAlgEquiv_symm_apply_tmul (x : L ⊗[E] H) (y : L ⊗[E] H') :
-    (Algebra.TensorProduct.baseChangeTensorAlgEquiv E L H H').symm (x ⊗ₜ[L] y) =
+/-- The equivalence `(L ⊗ H) ⊗ (L ⊗ H') ≃ L ⊗ (H ⊗ H')` in terms of the two projections. -/
+private theorem baseChangeTensorAlgEquiv_symm_tmul_eq_left_mul_right (x : L ⊗[E] H)
+    (y : L ⊗[E] H') : (Algebra.TensorProduct.baseChangeTensorAlgEquiv E L H H').symm (x ⊗ₜ[L] y) =
       left E L H H' x * right E L H H' y := by
-  induction x with
-  | add x x' hx hx' => simp only [TensorProduct.add_tmul, map_add, add_mul, hx, hx']
-  | tmul a x =>
-    induction y with
-    | add y y' hy hy' => simp only [TensorProduct.tmul_add, map_add, mul_add, hy, hy']
-    | tmul a' y => simp
-
-/-- The multiplication `x ⊗ y ↦ ((s, t) ↦ x(s) y(t))` intertwines the tensor product of the
-semilinear operators of the components of a point `p` of `G × G'` with the operator of `p`. -/
-private theorem baseChangeTensorAlgEquiv_symm_semilinear (p : WithConv (H ⊗[E] H' →ₐ[E] L))
-    (t : (L ⊗[E] H) ⊗[L] (L ⊗[E] H')) :
-    (Algebra.TensorProduct.baseChangeTensorAlgEquiv E L H H').symm (TensorProduct.map
-        (Comodule.semilinearEndOfPoint H (σ : L →ₐ[E] L) (BialgHom.mapDomain includeLeft p))
-        (Comodule.semilinearEndOfPoint H' (σ : L →ₐ[E] L) (BialgHom.mapDomain includeRight p)) t) =
-      Comodule.semilinearEndOfPoint (H ⊗[E] H') (σ : L →ₐ[E] L) p
-        ((Algebra.TensorProduct.baseChangeTensorAlgEquiv E L H H').symm t) := by
-  have hi {C : Type u} [CommRing C] [HopfAlgebra E C] (i : C →ₐc[E] H ⊗[E] H') (x : L ⊗[E] C) :
-      Bialgebra.TensorProduct.map (BialgHom.id L L) i
-          (Comodule.semilinearEndOfPoint C (σ : L →ₐ[E] L) (BialgHom.mapDomain i p) x) =
-        Comodule.semilinearEndOfPoint (H ⊗[E] H') (σ : L →ₐ[E] L) p
-          (Bialgebra.TensorProduct.map (BialgHom.id L L) i x) := by
-    have hi : i.toLinearMap = (i : C →ₗ[E] H ⊗[E] H') :=
-      LinearMap.ext (BialgHom.toCoalgHom_apply i)
-    simpa only [hi, BialgHom.coe_tensorProduct_map_id] using
-      i.baseChange_semilinearEndOfPoint_regular (σ : L →ₐ[E] L) p x
-  induction t with
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul x y =>
-    rw [TensorProduct.map_tmul, baseChangeTensorAlgEquiv_symm_apply_tmul,
-      baseChangeTensorAlgEquiv_symm_apply_tmul, hi, hi,
-      Comodule.isRightComoduleAlgebra_regular.semilinearEndOfPoint_mul]
+  simp only [Algebra.TensorProduct.baseChangeTensorAlgEquiv_symm_tmul_eq_mul,
+    ← BialgHom.coe_toAlgHom, Bialgebra.TensorProduct.map_toAlgHom, BialgHom.id_toAlgHom,
+    includeLeft_toAlgHom, includeRight_toAlgHom]
 
 section Newton
 
@@ -283,7 +253,7 @@ private theorem apply_eq_mul_of_mem_slopeSpace {B : Type*} [CommSemiring B] [Alg
         (Comodule.semilinearEndOfPoint H' (σ : L →ₐ[E] L) (BialgHom.mapDomain includeRight p))
         (m y) := by
     refine m.eq_symm_apply.1 ?_
-    rw [baseChangeTensorAlgEquiv_symm_semilinear, m.symm_apply_apply]
+    rw [Comodule.baseChangeTensorAlgEquiv_symm_map_semilinearEndOfPoint, m.symm_apply_apply]
   have hz' := LinearMap.map_mem_slopeSpace m.toLinearMap hm hz
   rw [LinearMap.slopeSpace_tensorProductMap (Φ := Comodule.semilinearEndOfPoint H (σ : L →ₐ[E] L)
     (BialgHom.mapDomain includeLeft p)) hσπ hπ hp] at hz'
@@ -296,7 +266,7 @@ private theorem apply_eq_mul_of_mem_slopeSpace {B : Type*} [CommSemiring B] [Alg
     rw [← map_mul, ← ofAdd_add, add_sub_cancel]
   simp only [LinearMap.mem_eqLocus, TensorProduct.mk_apply, F, F', LinearMap.comp_apply,
     LinearMap.mulRight_apply, AlgHom.toLinearMap_apply, AlgEquiv.toLinearMap_apply, m,
-    baseChangeTensorAlgEquiv_symm_apply_tmul, map_mul, hl r x hx, hr (q - r) y hy, hχ]
+    baseChangeTensorAlgEquiv_symm_tmul_eq_left_mul_right, map_mul, hl r x hx, hr (q - r) y hy, hχ]
   exact mul_mul_mul_comm ..
 
 variable {f : L ⊗[E] H →ₐc[L] L ⊗[E] H'} {b d : WithConv (H →ₐ[E] L)} {c : WithConv (H' →ₐ[E] L)}
@@ -343,15 +313,14 @@ private theorem mapValue_newtonHom_mul_mapDomain_mul
     hc.submodule_iSup_eq_top (γ := γ.ofConv) (δ := δ.ofConv)
     (fun r x hx ↦ by
       have h := mul_mapValue_newtonHom_apply hπ hσπ hb 1 u hx
-      rwa [one_mul, ← hδl, ← hγl, BialgHom.mapDomain_apply_apply, BialgHom.mapDomain_apply_apply,
-        ← hχ] at h)
+      rw [one_mul, ← hδl, ← hγl] at h
+      simpa only [BialgHom.mapDomain_apply_apply, hχ] using h)
     (fun r y hy ↦ by
       have h := mul_mapValue_newtonHom_apply hπ hσπ hc g u hy
-      rwa [← hδr, ← hγr, BialgHom.mapDomain_apply_apply, BialgHom.mapDomain_apply_apply,
-        ← hχ] at h) hx'
-  rw [mulHom, mapDomain_mul_mapDomain_comp_apply (R := L) (K := L ⊗[E] (H ⊗[E] H')),
-    mapDomain_mul_mapDomain_comp_apply (R := L) (K := L ⊗[E] (H ⊗[E] H')), hδl, hδr, hγl, hγr,
-    one_mul, hχ] at key
+      rw [← hδr, ← hγr] at h
+      simpa only [BialgHom.mapDomain_apply_apply, hχ] using h) hx'
+  simp only [mulHom, mapDomain_mul_mapDomain_comp_apply (R := L) (K := L ⊗[E] (H ⊗[E] H')), hδl,
+    hδr, hγl, hγr, one_mul, hχ] at key
   exact key.trans (mul_mapValue_newtonHom_apply hπ hσπ hd _ u hx).symm
 
 /-- **The Newton formula for a twisted-equivariant homomorphism.** Let `f : G' → G` be a
@@ -388,9 +357,8 @@ theorem commute_mapValue_newtonHom_mapDomain
   have h1 : DirectSum.IsInternal ((Comodule.semilinearEndOfPoint H' (σ : L →ₐ[E] L)
       (1 : WithConv (H' →ₐ[E] L))).slopeSpace π) := by
     let φ : H' →ₐc[E] H := (Bialgebra.unitBialgHom E H).comp (Bialgebra.counitBialgHom E H')
-    have hφ : BialgHom.mapDomain φ b = 1 := by
-      refine WithConv.ext (AlgHom.ext fun x ↦ ?_)
-      simp [φ, AlgHom.convOne_apply]
+    have hφ : BialgHom.mapDomain φ b = 1 :=
+      BialgHom.mapDomain_unitBialgHom_comp_counitBialgHom b
     let : Comodule E H H' := Comodule.Corestrict φ.toCoalgHom
     let : DecidableEq (Multiplicative ℚ) := Classical.decEq _
     have hw := (DiagonalizableGroup.isInternal_weightSpace (L ⊗[E] H')
@@ -401,8 +369,10 @@ theorem commute_mapValue_newtonHom_mapDomain
     rw [Comodule.semilinearEndOfPoint_corestrict, hφ] at hw htop
     exact DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top hw htop
   have hν : toConv (newtonHom hπ hσπ h1).toAlgHom = 1 := by
-    refine WithConv.ext (AlgHom.ext fun x ↦ ?_)
-    simp [Bialgebra.unitBialgHom, Algebra.ofId_apply, AlgHom.convOne_apply]
+    rw [newtonHom_one]
+    have h := BialgHom.mapDomain_unitBialgHom_comp_counitBialgHom (R := L) (H₁ := L ⊗[E] H')
+      (toConv (AlgHom.id L (CoordinateRing L)))
+    rwa [BialgHom.mapDomain_toConv, AlgHom.mapValue_id, MonoidHom.id_apply] at h
   have key := mapValue_newtonHom_mul_mapDomain_mul hπ hσπ hb h1 hb hf
     (by simp only [map_one, one_mul]) u g
   rwa [hν, map_one, mul_one] at key
@@ -502,7 +472,7 @@ theorem toConv_newtonHom_innerTwist (c : WithConv (H' →ₐ[E] Breve E)) :
         (e.inv.hom : Breve E ⊗[E] H →ₐc[Breve E] Breve E ⊗[E] H')).toAlgHom :=
   toConv_newtonHom_eq_mul (scalarConj_inv_comp h) <| by
     have hc := baseChangeEquiv_mapOver e.inv (equiv E H' (Breve E) c)
-    rw [baseChangeEquiv_apply, baseChangeEquiv_apply, MulEquiv.symm_apply_apply] at hc
+    simp only [baseChangeEquiv_apply, MulEquiv.symm_apply_apply] at hc
     rw [map_mul, hc]
 
 end InnerTwist
