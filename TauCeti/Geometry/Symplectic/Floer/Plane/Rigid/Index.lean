@@ -16,6 +16,7 @@ import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Data.Set.Infinite
 import TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.Chain
 import TauCeti.Geometry.Symplectic.Floer.Plane.ConleyZehnder.FiniteEnergy
+import TauCeti.Geometry.Symplectic.Floer.Plane.Invariance.EndStructure
 import TauCeti.Geometry.Symplectic.Floer.Plane.Rigid.Finite
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Finite
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
@@ -143,8 +144,7 @@ theorem finite_floerPlanes_of_orbitConleyZehnderIndex_eq
       TendstoUniformly (fun s t ↦ (u ∘ realChart positive.cylindricalEndLift) (s, t)) x
         atTop}.Finite := by
   have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
-  have hJec (t : ℝ) (x : F) : ω.Compatible (Je t x) := by
-    simpa only [hJeq (T₀, t) le_rfl] using hJc (realChart positive.cylindricalEndLift (T₀, t)) x
+  have hJec := compatible_endStructure_of_eq hJc hJeq
   have hJet (t : ℝ) (x : F) (_ : x ∈ B) : ω.Tames (Je t x) := (hJec t x).tames
   -- A sequence of them has a subsequence converging to one of them, which is isolated.
   rw [← image_id {u ∈ ω.floerPlanes K J H B E (ω.hamiltonianAction H x) | _}]

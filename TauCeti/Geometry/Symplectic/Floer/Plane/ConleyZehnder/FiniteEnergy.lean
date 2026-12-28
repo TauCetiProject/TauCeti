@@ -59,10 +59,12 @@ the same namespace, to which the general case is reduced in two steps.
 The pre-glued plane leaves `u` on the neck. So the structures are asked to be regular, and
 compatible with `ω`, at every point rather than only along `u`.
 
-The negative plane given by `H` is the positive plane given by `-H(-t)`
-(`TauCeti.Floer.PSSPlane.perturbation_negative`), and reversing time changes the sign of the
-Conley–Zehnder index (`TauCeti.SymplecticForm.orbitConleyZehnderIndex_comp_neg`), so its index is
-`n - CZ(H, y)`.
+This file treats only the positive plane. For the negative plane, the index `n - CZ(H, y)` is
+proved only when `u` is the orbit beyond some height and the structure there is `i`
+(`isFredholm_floerConformalSobolevOperator_and_index_eq_finrank_sub_orbitConleyZehnderIndex`, in
+the namespace `TauCeti.SymplecticForm`): the negative plane given by `H` is the positive plane
+given by `-H(-t)` (`TauCeti.Floer.PSSPlane.perturbation_negative`), and reversing time changes the
+sign of the Conley–Zehnder index (`TauCeti.SymplecticForm.orbitConleyZehnderIndex_comp_neg`).
 
 ## References
 
@@ -184,9 +186,7 @@ private theorem exists_comp_realChart_eq_and_index_eq
   have hJper : Periodic Je 1 :=
     periodic_of_forall_comp_eq (realChart_cylindricalEndLift_add_one positive T)
       fun t ↦ hJeq (T, t) le_rfl
-  have hJec (t : ℝ) (x : F) : (imInnerSymplecticForm F).Compatible (Je t x) := by
-    rw [← hJeq (T, t) le_rfl]
-    exact hJc _ x
+  have hJec := compatible_endStructure_of_eq hJc hJeq
   have hvc : ContDiff ℝ 1 fun ζ : ℝ × ℝ ↦ y ζ.2 := (hyc.of_le (by norm_num)).comp contDiff_snd
   -- The linearized operator along the stationary cylinder over `y` is invertible.
   obtain ⟨hvF, ⟨Bv, hvB⟩, hDv⟩ :=
@@ -271,9 +271,7 @@ theorem isFredholm_and_index_eq_finrank_add_orbitConleyZehnderIndex_of_finite_en
   have hJper : Periodic Je 1 :=
     periodic_of_forall_comp_eq (realChart_cylindricalEndLift_add_one positive T₀)
       fun t ↦ hJeq (T₀, t) le_rfl
-  have hJec (t : ℝ) (x : F) : ω.Compatible (Je t x) := by
-    rw [← hJeq (T₀, t) le_rfl]
-    exact hJc _ x
+  have hJec := compatible_endStructure_of_eq hJc hJeq
   have hJr (z : ℝ × ℝ) (hz : Real.exp (2 * π * T₀) < ‖equivRealProdCLM.symm z‖) :=
     positive.apply_eq_of_forall_realChart_cylindricalEndLift_eq (f := J) (g := Je)
       (fun ζ hζ ↦ hJeq ζ (by simpa using hζ.le)) hz
@@ -299,11 +297,9 @@ theorem isFredholm_and_index_eq_finrank_add_orbitConleyZehnderIndex_of_finite_en
   have hpert := ω.isFredholm_floerConformalSobolevOperator_and_index_eq_of_pssPlane_perturbation hH
     hHs hL hK hJe₂ hJper (fun t x _ ↦ hJec t x) (fun _ ↦ hJ.contDiffAt) hJr hu
     (fun z _ ↦ hJc z _) huK hF hE hnd hKs hKt hKsr hKtr
-  have hD := ω.isFredholm_floerConformalSobolevOperator_of_finite_energy_positive hH hHs hL hK hJe₂
-    hJper (fun t x _ ↦ hJec t x) (fun _ ↦ hJ.contDiffAt) hJr hu (fun z _ ↦ hJc z _) huK hF hE hnd
-  have hM := ω.memLp_floerConformalJetCoeff_of_finite_energy_positive hH hHs₃ hL hK hJe₂ hJper
-    (fun t x _ ↦ (hJec t x).tames) (fun _ ↦ (hJ.of_le (by norm_num)).contDiffAt) hJr
-    (hu.of_le (by norm_num)) hu.contDiffOn huK hF hE hnd
+  obtain ⟨hD, hM⟩ :=
+    ω.isFredholm_floerConformalSobolevOperator_and_memLp_of_finite_energy_endStructure hH hHs hL hK
+      hnd hJ hJc hJeq hu huK hF hE
   -- Close the end with the stationary cylinder over the orbit, and apply the formula there.
   have hT : T₀ < max T₀ 1 + 1 := (le_max_left _ _).trans_lt (lt_add_one _)
   obtain ⟨w, hw, T', hT', hwr, hind⟩ := exists_comp_realChart_eq_and_index_eq hH hHs hL hy hxp
