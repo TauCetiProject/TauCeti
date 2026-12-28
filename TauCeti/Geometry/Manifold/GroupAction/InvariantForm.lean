@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Lie.FundamentalVectorField
 public import TauCeti.Geometry.Manifold.DifferentialForm.Flow
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 
+import TauCeti.Geometry.Lie.FundamentalVectorField.Flow
 import TauCeti.Geometry.Lie.FundamentalVectorField.OrbitMap
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.LinearAlgebra.Multilinear.Quotient
@@ -19,9 +20,9 @@ import TauCeti.LinearAlgebra.Multilinear.Quotient
 Let a Lie group `G` act smoothly on the left on a finite-dimensional Hausdorff manifold `M` without
 boundary. The fundamental vector field `ξ_M` of an element `ξ` of the Lie algebra of `G` is
 complete, and its flow is the action of the one-parameter subgroup `t ↦ exp(t ξ)`
-(`TauCeti.globalFlow_fundamentalVectorField`). Consequently, a differential form `α` on `M` which
-is invariant under every element of `G`, `g^* α = α`, is annihilated by the Lie derivative along
-every fundamental vector field:
+(`GroupLieAlgebra.globalFlow_fundamentalVectorField`). Consequently, a differential form `α` on `M`
+which is invariant under every element of `G`, `g^* α = α`, is annihilated by the Lie derivative
+along every fundamental vector field:
 
 `L_{ξ_M} α = 0` (`TauCeti.mlieDerivForm_fundamentalVectorField_eq_zero`).
 
@@ -49,8 +50,6 @@ pullbacks along the two maps (`TauCeti.SmoothForm.mpullback_snd_eq_mpullback_smu
 
 ## Main results
 
-* `TauCeti.isCompleteVectorField_fundamentalVectorField`: fundamental vector fields are complete.
-* `TauCeti.globalFlow_fundamentalVectorField`: the flow of `ξ_M` is `(t, x) ↦ exp(t ξ) • x`.
 * `TauCeti.mlieDerivForm_fundamentalVectorField_eq_zero`: invariant forms have vanishing Lie
   derivative along fundamental vector fields.
 * `TauCeti.mextDerivₗ_apply_fundamentalVectorField_eq_zero`: the exterior derivative of an
@@ -65,6 +64,11 @@ pullbacks along the two maps (`TauCeti.SmoothForm.mpullback_snd_eq_mpullback_smu
   invariant two-form back to another at a point does so along its orbit.
 * `TauCeti.SmoothForm.mpullback_smul_mpullback_of_map_smul`: an equivariant smooth map pulls an
   invariant form back to an invariant form.
+* `TauCeti.SmoothForm.mpullback_smul_mpullback_eq_mapCoeff_of_map_smul`: an equivariant smooth
+  map pulls a form on which the group acts through a coefficient map back to a form on which it
+  acts the same way.
+* `TauCeti.SmoothForm.mpullback_apply_fundamentalVectorField_of_map_smul`: the pullback of a
+  one-form along an equivariant smooth map takes the same values on fundamental vector fields.
 * `TauCeti.RoughForm.mpullback_eq_of_eventually_smul_eq`: maps related by a varying group element
   pull an invariant form vanishing on orbit directions back to the same form.
 * `TauCeti.SmoothForm.mpullback_smul_eq_mpullback`: the same for smooth maps and a smooth form,
@@ -138,6 +142,53 @@ theorem SmoothForm.mpullback_smul_mpullback_of_map_smul {k : ℕ} {f : M → N}
     show f ∘ (g • ·) = (g • ·) ∘ f from funext hfg, TauCeti.mpullback_comp hd hdN, hσ]
 
 end Pointwise
+
+section EquivariantPullback
+
+variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] {H' : Type*} [TopologicalSpace H']
+  {I' : ModelWithCorners ℝ E' H'} {M : Type*} [TopologicalSpace M] [ChartedSpace H' M]
+  [IsManifold I' 1 M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {K : Type*} [TopologicalSpace K]
+  {J : ModelWithCorners ℝ F K} {N : Type*} [TopologicalSpace N] [ChartedSpace K N]
+  [IsManifold J 1 N] {f : M → N}
+  {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+
+/-- **Pullback of an equivariantly transforming form along an equivariant map.** If `g` acts on a
+form `A` on `N` through a coefficient map `L`, that is `(g • ·)^* A = L ∘ A`, and `f` commutes with
+`g`, then `g` acts on the pullback `f^* A` through `L` too. The group need only act by smooth
+maps. -/
+theorem SmoothForm.mpullback_smul_mpullback_eq_mapCoeff_of_map_smul {G : Type*} [SMul G M]
+    [SMul G N] [ContMDiffConstSMul I' ∞ G M] [ContMDiffConstSMul J ∞ G N]
+    {k : ℕ} (hf : ContMDiff I' J ∞ f) {g : G} (hfG : ∀ x, f (g • x) = g • f x) {L : V →L[ℝ] V}
+    {A : SmoothForm J N V k}
+    (hAinv : SmoothForm.mpullback (fun y : N ↦ g • y) (contMDiff_const_smul g) A =
+      SmoothForm.mapCoeff (G := V) L A) :
+    SmoothForm.mpullback (fun x : M ↦ g • x) (contMDiff_const_smul g)
+        (SmoothForm.mpullback f hf A) =
+      SmoothForm.mapCoeff (G := V) L (SmoothForm.mpullback f hf A) := by
+  rw [SmoothForm.mpullback_mpullback_of_comp_eq _ hf hf (contMDiff_const_smul g) (funext hfG),
+    hAinv]
+  exact SmoothForm.mpullback_mapCoeff _ _ _ _
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [MulAction G M]
+  [ContMDiffSMul I I' ∞ G M] [MulAction G N]
+
+/-- **Pullback along an equivariant map, on fundamental vector fields.** An equivariant smooth map
+`f` sends `ξ_M` to `ξ_N`, so the pullback `f^* A` of a one-form takes the value of `A` at `f x` on
+`ξ_N` when evaluated at `x` on `ξ_M`. -/
+theorem SmoothForm.mpullback_apply_fundamentalVectorField_of_map_smul (hf : ContMDiff I' J ∞ f)
+    (hfG : ∀ (g : G) x, f (g • x) = g • f x) (A : SmoothForm J N V 1) (x : M)
+    (ξ : GroupLieAlgebra I G) :
+    (SmoothForm.mpullback f hf A).val x ![fundamentalVectorField I' ξ x] =
+      A.val (f x) ![fundamentalVectorField J ξ (f x)] := by
+  rw [SmoothForm.mpullback_apply_one, mfderiv_fundamentalVectorField_of_map_smul
+    (hf.mdifferentiableAt (by simp))
+    ((ContMDiffSMul.contMDiff_smul_const (n := 1) x).mdifferentiableAt one_ne_zero)
+    (fun g ↦ hfG g x) ξ]
+
+end EquivariantPullback
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
@@ -409,27 +460,6 @@ private theorem contMDiff_two_fundamentalVectorField (ξ : GroupLieAlgebra I G) 
       (fun x ↦ (⟨x, fundamentalVectorField I' ξ x⟩ : TangentBundle I' M)) :=
   contMDiff_fundamentalVectorField (m := 2) (n := ∞) (by simp) ξ
 
-omit [FiniteDimensional ℝ E'] [I'.Boundaryless] [T2Space M] [IsManifold I' ∞ M]
-  [ContMDiffSMul I I' ∞ G M] in
-/-- **Fundamental vector fields of a `C¹` action are complete**: the integral curve of `ξ_M` through
-`x` is `t ↦ exp(t ξ) • x`, defined for all times. -/
-theorem isCompleteVectorField_fundamentalVectorField [ContMDiffSMul I I' 1 G M]
-    (ξ : GroupLieAlgebra I G) :
-    IsCompleteVectorField (fundamentalVectorField I' (M := M) ξ) :=
-  isCompleteVectorField_of_forall_exists_isMIntegralCurve fun x ↦
-    ⟨_, by simp, isMIntegralCurve_mulInvariantExp_smul_smul ξ x⟩
-
-omit [FiniteDimensional ℝ E'] in
-/-- **The flow of a fundamental vector field** is the action of the one-parameter subgroup
-generated by `ξ`: `ψ_t(x) = exp(t ξ) • x`. -/
-theorem globalFlow_fundamentalVectorField [FiniteDimensional ℝ E'] (ξ : GroupLieAlgebra I G)
-    (hv : ContMDiff I' I'.tangent 1
-      (fun x ↦ (⟨x, fundamentalVectorField I' ξ x⟩ : TangentBundle I' M)))
-    (hc : IsCompleteVectorField (fundamentalVectorField I' (M := M) ξ)) (t : ℝ) (x : M) :
-    globalFlow (fundamentalVectorField I' ξ) hv hc t x = mulInvariantExp (t • ξ) • x := by
-  simpa using globalFlow_eq_of_isMIntegralCurve hv hc
-    (isMIntegralCurve_mulInvariantExp_smul_smul ξ x) t
-
 /-- **Invariant forms are infinitesimally invariant.** If a smooth form `α` is invariant under the
 action of every element of `G`, then its Lie derivative along every fundamental vector field
 vanishes: `L_{ξ_M} α = 0`. -/
@@ -441,14 +471,15 @@ theorem mlieDerivForm_fundamentalVectorField_eq_zero {F : Type*} [NormedAddCommG
     mlieDerivForm (fundamentalVectorField I' ξ) α.val = 0 := by
   funext x
   have hZ := contMDiff_two_fundamentalVectorField (I' := I') (M := M) ξ
-  have : ContMDiffSMul I I' 1 G M := ContMDiffSMul.of_le (M := M) ENat.LEInfty.out
-  have hc := isCompleteVectorField_fundamentalVectorField (I' := I') (M := M) ξ
+  have horbit (y : M) : MDifferentiableAt I I' (fun k : G ↦ k • y) 1 :=
+    ContMDiffSMul.mdifferentiableAt_smul_const (n := ∞) (by simp) y 1
+  have hc := isCompleteVectorField_fundamentalVectorField horbit ξ
   -- Along the flow `ψ_t = exp(t ξ) • ·` the pulled-back form is constant, equal to `α`.
   have hconst : (fun s ↦ mpullback I' I' (globalFlow _ (hZ.of_le one_le_two) hc s) α.val x) =
       fun _ ↦ α.val x := by
     funext s
     have hψ : globalFlow _ (hZ.of_le one_le_two) hc s = fun y : M ↦ mulInvariantExp (s • ξ) • y :=
-      funext (globalFlow_fundamentalVectorField ξ _ hc s)
+      funext fun y ↦ ξ.globalFlow_fundamentalVectorField _ hc s y (fun _ _ ↦ horbit _)
     rw [hψ, ← SmoothForm.coe_mpullback _ (ContMDiffSMul.contMDiff_const_smul (I := I) (I' := I') _),
       hα]
   have h := hasDerivAt_mpullback_globalFlow_zero hc (hZ.of_le one_le_two) x (α.mdifferentiable x)

@@ -12,11 +12,13 @@ import TauCeti.AlgebraicGeometry.ModularCurve.Ell.Weierstrass
 import TauCeti.AlgebraicGeometry.Scheme.HomExt
 
 /-!
-# Testing elliptic moduli invariants over a reduced ring
+# Testing elliptic moduli invariants
 
-Natural invariants are determined on reduced bases (`invariant_ext_of_isReduced`), or just
-on algebraically closed fields (`invariant_ext_of_isAlgClosed`). This extends a factorization
-through the coarse space to arbitrary bases, including non-reduced schemes.
+Over any base scheme, natural invariants of elliptic curves are determined by their values on the
+curves given by Weierstrass equations over affine schemes (`invariant_ext_of_weierstrassCurve`).
+
+Over a reduced ring they are determined on reduced bases (`invariant_ext_of_isReduced`), or just
+on algebraically closed fields (`invariant_ext_of_isAlgClosed`).
 -/
 
 public section
@@ -28,24 +30,25 @@ namespace TauCeti.AlgebraicGeometry.EllObj
 open WeierstrassCurve
 universe u
 
-/-- The object over an affine open chart maps to the original family by the pointed model
-isomorphism followed by restriction to the chart. -/
-private noncomputable def chartArrow {B : Scheme.{u}} (X : EllObj B)
-    (c : PointedWeierstrassChart X.curve.structureMap X.curve.zero) :
-    (⟨Spec c.ring, (c.baseIso.inv ≫ c.baseMap) ≫ X.structureMap,
-      c.equation.toEllipticCurveGeom⟩ : EllObj B) ⟶ X where
-  base := c.baseIso.inv ≫ c.baseMap
-  base_structureMap := rfl
-  total := c.equation.toEllipticCurveGeomIso.hom ≫ c.modelIso.inv ≫ c.toTotal
-  isPullback := c.isPullback_modelIso_inv_toTotal.of_iso c.equation.toEllipticCurveGeomIso.symm
-    (.refl _) (.refl _) (.refl _) (by simp) (by simp [Iso.eq_inv_comp]) (by simp) (by simp)
-  zero_total := (c.equation.zero_toEllipticCurveGeomIso_hom_assoc _).trans
-    c.projModelZero_modelIso_inv_toTotal
-
-private theorem chartArrow_base {B : Scheme.{u}} (X : EllObj B)
-    (c : PointedWeierstrassChart X.curve.structureMap X.curve.zero) :
-    (chartArrow X c).base = c.baseIso.inv ≫ c.baseMap :=
-  rfl
+/-- Two natural invariants with values in any scheme agree on all families if they agree on the
+elliptic curves of Weierstrass equations over affine schemes. -/
+theorem invariant_ext_of_weierstrassCurve {B T : Scheme.{u}} (t t' : ∀ X : EllObj B, X.base ⟶ T)
+    (ht : ∀ {W X : EllObj B} (f : W ⟶ X), f.base ≫ t X = t W)
+    (ht' : ∀ {W X : EllObj B} (f : W ⟶ X), f.base ≫ t' X = t' W)
+    (h : ∀ (R : Type u) [CommRing R] (b : Spec (.of R) ⟶ B) (W : WeierstrassCurve R)
+      [W.IsElliptic], t ⟨_, b, W.toEllipticCurveGeom⟩ = t' ⟨_, b, W.toEllipticCurveGeom⟩)
+    (X : EllObj B) : t X = t' X := by
+  obtain ⟨A⟩ := X.curve.localModel
+  apply A.openCover.hom_ext
+  intro i
+  let c := A.chart i
+  have hm := ht (chartArrow X c)
+  have hm' := ht' (chartArrow X c)
+  rw [chartArrow_base] at hm hm'
+  apply (cancel_epi c.baseIso.inv).mp
+  dsimp only [PointedWeierstrassAtlas.openCover_X, PointedWeierstrassAtlas.openCover_f]
+  rw [← Category.assoc, ← Category.assoc]
+  exact hm.trans ((h _ _ _).trans hm'.symm)
 
 variable {k : Type u} [CommRing k] [IsReduced k] {T : Scheme.{u}}
 
@@ -58,29 +61,17 @@ theorem invariant_ext_of_isReduced (t t' : ∀ X : EllObj B, X.base ⟶ T)
     (ht' : ∀ {W X : EllObj B} (f : W ⟶ X), f.base ≫ t' X = t' W)
     (hr : ∀ (X : EllObj B), IsReduced X.base → t X = t' X) (X : EllObj B) :
     t X = t' X := by
-  have hmodel {R : Type u} [CommRing R] (b : Spec (.of R) ⟶ B) (W : WeierstrassCurve R)
-      [W.IsElliptic] : t ⟨_, b, W.toEllipticCurveGeom⟩ = t' ⟨_, b, W.toEllipticCurveGeom⟩ := by
-    obtain ⟨b, rfl⟩ := Spec.map_surjective b
-    let : Algebra k R := b.hom.toAlgebra
-    have hb : CommRingCat.ofHom (algebraMap k R) = b := by
-      rw [RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom]
-    rw [← hb]
-    obtain ⟨D, _, _, _, V, _, f, hV, hf⟩ := W.exists_isReduced_map_eq (algebraMap k R)
-    let m : W.toEllObjOver k ⟶ V.toEllObjOver k :=
-      toEllObjOverMap { f with commutes' := RingHom.congr_fun hf } hV.symm
-    exact (ht m).symm.trans ((congrArg (m.base ≫ ·) (hr (V.toEllObjOver k) (inferInstanceAs
-      (IsReduced (Spec (.of D)))))).trans (ht' m))
-  obtain ⟨A⟩ := X.curve.localModel
-  apply A.openCover.hom_ext
-  intro i
-  let c := A.chart i
-  have hm := ht (chartArrow X c)
-  have hm' := ht' (chartArrow X c)
-  rw [chartArrow_base] at hm hm'
-  apply (cancel_epi c.baseIso.inv).mp
-  dsimp only [PointedWeierstrassAtlas.openCover_X, PointedWeierstrassAtlas.openCover_f]
-  rw [← Category.assoc, ← Category.assoc]
-  exact hm.trans ((hmodel _ _).trans hm'.symm)
+  refine invariant_ext_of_weierstrassCurve t t' ht ht' (fun R _ b W _ ↦ ?_) X
+  obtain ⟨b, rfl⟩ := Spec.map_surjective b
+  let : Algebra k R := b.hom.toAlgebra
+  have hb : CommRingCat.ofHom (algebraMap k R) = b := by
+    rw [RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom]
+  rw [← hb]
+  obtain ⟨D, _, _, _, _, V, _, f, hV, hf⟩ := W.exists_isReduced_map_eq (algebraMap k R)
+  let m : W.toEllObjOver k ⟶ V.toEllObjOver k :=
+    toEllObjOverMap { f with commutes' := RingHom.congr_fun hf } hV.symm
+  exact (ht m).symm.trans ((congrArg (m.base ≫ ·) (hr (V.toEllObjOver k) (inferInstanceAs
+    (IsReduced (Spec (.of D)))))).trans (ht' m))
 
 /-- A natural invariant of elliptic curves with values in any scheme is determined
 on every family by its values over algebraically closed fields. -/

@@ -286,8 +286,8 @@ theorem collapsedBigradedUnblockedHomologyIsomorphic_of_commutationMovesTo {G' :
     (h : G.CommutationMovesTo G') : G.CollapsedBigradedUnblockedHomologyIsomorphic G' R :=
   h.induction_on (collapsedBigradedUnblockedHomologyIsomorphic_relabelRows_finRotate · R)
     (collapsedBigradedUnblockedHomologyIsomorphic_relabelColumns_finRotate · R)
-    collapsedBigradedUnblockedHomologyIsomorphic_of_isCommutation (.refl · R)
-    (fun _ ih ↦ ih.symm) fun _ _ ih ih' ↦ ih.trans ih'
+    collapsedBigradedUnblockedHomologyIsomorphic_of_isCommutation
+    fun _ _ ih ih' ↦ ih.trans ih'
 
 variable (G R)
 
@@ -360,7 +360,7 @@ theorem collapsedBigradedUnblockedHomologyIsomorphic_of_movesTo (h : G.MovesTo G
     G.CollapsedBigradedUnblockedHomologyIsomorphic G' R :=
   h.induction_on
     (motive := fun A B ↦ A.2.CollapsedBigradedUnblockedHomologyIsomorphic B.2 R)
-    collapsedBigradedUnblockedHomologyIsomorphic_of_isMove (fun A ↦ .refl A.2 R)
-    (fun _ ih ↦ ih.symm) fun _ _ ih ih' ↦ ih.trans ih'
+    collapsedBigradedUnblockedHomologyIsomorphic_of_isMove
+    fun _ _ ih ih' ↦ ih.trans ih'
 
 end TauCeti.GridDiagram

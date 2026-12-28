@@ -167,10 +167,7 @@ infinite. -/
 theorem maskConst_schattenClass_lower_eq_top [ν.IsNegInvariant] (hE : ¬FiniteDimensional 𝕜 E)
     (hF : ¬FiniteDimensional 𝕜 F) (hν : ∀ᵐ z ∂ν, ‖z‖ = 1) (hs : s ≠ 0) (hp : p = 1 ∨ p = ∞) :
     maskConst (SchattenClass 𝕜 p E F) .lower ν s = ∞ := by
-  have ht : Tendsto (fun n : ℕ ↦ ENNReal.ofReal ((Real.log n - 1) / Real.pi)) atTop (𝓝 ∞) :=
-    ENNReal.tendsto_ofReal_atTop.comp <| (tendsto_atTop_add_const_right _ (-1)
-      (Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop)).atTop_div_const Real.pi_pos
-  refine top_le_iff.1 (le_of_tendsto' ht fun n ↦ ?_)
+  refine top_le_iff.1 (le_of_tendsto' tendsto_ofReal_log_sub_one_div_pi_atTop fun n ↦ ?_)
   obtain ⟨W⟩ := nonempty_linearIsometry_of_not_finiteDimensional
     (E := EuclideanSpace 𝕜 (Fin n)) hE
   obtain ⟨U⟩ := nonempty_linearIsometry_of_not_finiteDimensional
