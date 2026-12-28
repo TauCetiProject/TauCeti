@@ -10,9 +10,12 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.WeylGroup
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.ExtendedAffine
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Straight
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.AlcoveShift
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.FiniteFactor
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.NewtonPoint
 
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Dominance
 import TauCeti.GroupTheory.Perm.PermCongr
 import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Straight.Basic
 
@@ -41,7 +44,15 @@ The coordinates also give:
   (`TauCeti.GeneralLinear.alcoveShift_diagonalExtendedAffineWeylGroupMulEquiv`);
 * the criterion for straight elements
   (`TauCeti.GeneralLinear.isStraight_diagonalExtendedAffineWeylGroupMulEquiv_iff`);
-* the lift of the group to monomial matrices (`TauCeti.GeneralLinear.iwahoriWeylLift`).
+* the lengths of `x t_λ` and `w₀ t_λ y` in terms of the finite factor, if `λ` is decreasing and, for
+  the second one, no inversion of `y⁻¹` is orthogonal to `λ`
+  (`TauCeti.GeneralLinear.iwahoriWeylLength_inr_mul_inl`,
+  `TauCeti.GeneralLinear.iwahoriWeylLength_revPerm_mul_inl_mul_inr`);
+* the kernel of the map to the fundamental group
+  (`TauCeti.GeneralLinear.hodgeSharp_diagonalRootDatum_one_eq_zero_iff`);
+* the lift of the group to monomial matrices (`TauCeti.GeneralLinear.iwahoriWeylLift`), and when
+  conjugation by a lift maps an integral matrix into the Iwahori subgroup
+  (`TauCeti.GeneralLinear.iwahoriWeylLift_mul_map_mul_inv_mem_map_iwahori`).
 
 See I. G. Macdonald, *Affine Hecke Algebras and Orthogonal Polynomials* (2003), Chapters 1–2,
 for the affine root hyperplanes and the extended affine Weyl group.
@@ -228,6 +239,19 @@ theorem mem_inversions_diagonalExtendedAffineWeylGroupMulEquiv_iff {n : ℕ}
     weylGroupToPerm_diagonalExtendedAffineWeylGroupMulEquiv_apply]
   simp [SplitTorus.coordinatePermRootIndex_coe, Equiv.permCongr_apply, hne.le_iff_lt]
 
+/-- **The longest permutation is the longest element** of the Weyl group of `GL_(n+1)` for the
+standard base. -/
+theorem extendedAffineWeylGroupToWeylGroup_diagonalExtendedAffineWeylGroupMulEquiv_inr_revPerm
+    (n : ℕ) :
+    (diagonalRootDatum.{u} (n + 1)).extendedAffineWeylGroupToWeylGroup
+        (diagonalExtendedAffineWeylGroupMulEquiv _ (.inr Fin.revPerm)) =
+      longestElement (diagonalRootDatum.{u} (n + 1)) (diagonalRootBase n) := by
+  rw [eq_longestElement_iff]
+  ext p
+  rw [mem_inversions_diagonalExtendedAffineWeylGroupMulEquiv_iff, mem_posRoots,
+    diagonalRootBase_isPos_iff]
+  simp
+
 /-- The Iwahori–Matsumoto length in permutation and translation coordinates. For the ordered
 root `(i, j)`, the two indicators give the integer parts of the root on the standard alcove
 and on the permuted alcove. The remaining terms account for the change under translation. -/
@@ -330,6 +354,84 @@ theorem iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_inl_eq_zero_if
   exact RootPairing.mem_corootKer.symm.trans <| mem_corootKer_flip_diagonalRootDatum_iff.trans <| by
     simp [ULift.forall]
 
+/-- For a decreasing vector `a` the cocharacter of `GL_(n+1)` with coordinates `a` is dominant for
+the standard base. -/
+theorem toAdd_comp_down_mem_dominantChamber {n : ℕ} {a : Fin (n + 1) → Multiplicative ℤ}
+    (ha : Antitone a) :
+    (fun i ↦ (a i.down).toAdd) ∈
+      RootPairing.dominantChamber (diagonalRootDatum.{u} (n + 1)).flip (diagonalRootBase n).flip :=
+  mem_dominantChamber_flip_diagonalRootBase_iff.2 fun _ _ h ↦ Multiplicative.toAdd_le.2 (ha h)
+
+section FiniteFactor
+
+variable {n : ℕ} [DecidableEq (diagonalRootDatum.{u} (n + 1)).rationalRootSystem.Component]
+  {a : Fin (n + 1) → Multiplicative ℤ}
+
+/-- **The length of `x t_λ`** for a decreasing vector `λ` and a permutation `x` is
+`ℓ(η_σ(x t_λ)) + ℓ(t_λ)`, for the finite factor `η_σ` (`RootPairing.Base.finiteFactor`) of every
+automorphism `σ` of the based root datum. -/
+theorem iwahoriWeylLength_inr_mul_inl
+    (σ : (diagonalRootBase.{u} n).basedAut) (ha : Antitone a) (x : Perm (Fin (n + 1))) :
+    (diagonalRootBase n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ (.inr x * .inl a)) =
+      (inversions _ (diagonalRootBase n) ((diagonalRootBase n).finiteFactor σ
+        (diagonalExtendedAffineWeylGroupMulEquiv _ (.inr x * .inl a)))).ncard +
+        (diagonalRootBase n).iwahoriWeylLength
+          (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ (.inl a)) := by
+  rw [map_mul, diagonalExtendedAffineWeylGroupMulEquiv_inl,
+    diagonalExtendedAffineWeylGroupMulEquiv_inr]
+  exact RootPairing.Base.iwahoriWeylLength_weylGroupToExtendedAffine_mul_cocharacterTranslation_eq
+    σ (toAdd_comp_down_mem_dominantChamber ha) _
+
+/-- **The length of `w₀ t_λ y`** is `ℓ(η_σ(w₀ t_λ y)) + ℓ(t_λ)`, where `w₀` is the longest
+permutation, `λ` is a decreasing vector and `y` is a permutation such that no inversion of `y⁻¹` is
+orthogonal to `λ`. Here `η_σ` is the finite factor (`RootPairing.Base.finiteFactor`) for any
+automorphism `σ` of the based root datum. -/
+theorem iwahoriWeylLength_revPerm_mul_inl_mul_inr
+    (σ : (diagonalRootBase.{u} n).basedAut) (ha : Antitone a) {y : Perm (Fin (n + 1))}
+    (hy : ∀ i j, i < j → y⁻¹ j < y⁻¹ i → a i ≠ a j) :
+    (diagonalRootBase n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ (.inr Fin.revPerm * .inl a * .inr y)) =
+      (inversions _ (diagonalRootBase n) ((diagonalRootBase n).finiteFactor σ
+        (diagonalExtendedAffineWeylGroupMulEquiv _
+          (.inr Fin.revPerm * .inl a * .inr y)))).ncard +
+        (diagonalRootBase n).iwahoriWeylLength
+          (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ (.inl a)) := by
+  let P := diagonalRootDatum.{u} (n + 1)
+  let e := diagonalExtendedAffineWeylGroupMulEquiv.{u} (n + 1)
+  have hfin (z : Perm (Fin (n + 1))) : e (.inr z) =
+      P.weylGroupToExtendedAffine (P.extendedAffineWeylGroupToWeylGroup (e (.inr z))) := by
+    simp [e, P]
+  have hy' : ∀ p ∈ inversions P (diagonalRootBase n)
+      (P.extendedAffineWeylGroupToWeylGroup (e (.inr y)))⁻¹,
+      P.root' p (fun i ↦ (a i.down).toAdd) ≠ 0 := by
+    intro p hp
+    rw [← map_inv, ← map_inv, ← map_inv, mem_inversions_diagonalExtendedAffineWeylGroupMulEquiv_iff]
+      at hp
+    rw [diagonalRootDatum_root'_apply, sub_ne_zero]
+    exact Multiplicative.toAdd.injective.ne (hy _ _ hp.1 hp.2)
+  have hf : e (.inr Fin.revPerm * .inl a * .inr y) =
+      P.weylGroupToExtendedAffine (longestElement P (diagonalRootBase n)) *
+        (P.cocharacterTranslation (.ofAdd fun i ↦ (a i.down).toAdd) *
+          P.weylGroupToExtendedAffine (P.extendedAffineWeylGroupToWeylGroup (e (.inr y)))) := by
+    rw [← extendedAffineWeylGroupToWeylGroup_diagonalExtendedAffineWeylGroupMulEquiv_inr_revPerm,
+      ← hfin, ← hfin, mul_assoc, map_mul, map_mul, diagonalExtendedAffineWeylGroupMulEquiv_inl]
+  rw [hf, diagonalExtendedAffineWeylGroupMulEquiv_inl]
+  exact RootPairing.Base.iwahoriWeylLength_longestElement_mul_eq σ
+    (toAdd_comp_down_mem_dominantChamber ha) hy'
+
+end FiniteFactor
+
+/-- **The fundamental group of split `GL_n`**: the invariant `x^♯` of a cocharacter `x`
+(`RootPairing.hodgeSharp`) for the trivial action vanishes if and only if the coordinate sum of `x`
+is `0`. -/
+theorem hodgeSharp_diagonalRootDatum_one_eq_zero_iff {Γ : Type*} [Monoid Γ]
+    {x : ULift.{u} (Fin n) → ℤ} :
+    (diagonalRootDatum.{u} n).hodgeSharp (1 : Γ →* (diagonalRootDatum.{u} n).Aut) x = 0 ↔
+      ∑ i, x i = 0 := by
+  rw [← LinearMap.mem_ker, RootPairing.ker_hodgeSharp, Representation.coinvariantsKer_eq_bot,
+    sup_bot_eq, mem_corootSpan_diagonalRootDatum_iff]
+
 /-! ### Monomial matrices -/
 
 section Lift
@@ -402,5 +504,60 @@ theorem map_iwahoriWeylLift_of_apply_eq {f : k →+* k} {u : kˣ} (hu : f u = u)
   rw [map_iwahoriWeylLift, this]
 
 end Lift
+
+open _root_.Matrix IsLocalRing in
+/-- **Conjugation of an integral matrix into the Iwahori subgroup.** Let `u` be the image in the
+`O`-algebra `L` of an element `π` of the maximal ideal of the local ring `O`, and let `w = (a, s)`
+be an element of the Iwahori–Weyl group. If `a (s j) - a (s i)` is at least `0` at each nonzero
+entry `(i, j)` of `g ∈ GL_n(O)`, and at least `1` if moreover `s j < s i`, then conjugation by the
+lift of `w` maps `g` into the Iwahori subgroup of `GL_n(L)`. -/
+theorem iwahoriWeylLift_mul_map_mul_inv_mem_map_iwahori {ι O L : Type*} [Fintype ι]
+    [LinearOrder ι] [CommRing O] [IsLocalRing O] [CommRing L] [Algebra O L]
+    {u : Lˣ} {π : O} (hπ : π ∈ maximalIdeal O) (hu : (u : L) = algebraMap O L π)
+    {w : PermutationWreathProduct (Multiplicative ℤ) (Perm ι) ι} {g : GL ι O}
+    (hg : ∀ i j, g i j ≠ 0 → (if w.right j < w.right i then 1 else 0) ≤
+      (w.left (w.right j)).toAdd - (w.left (w.right i)).toAdd) :
+    iwahoriWeylLift u w * GeneralLinearGroup.map (algebraMap O L) g * (iwahoriWeylLift u w)⁻¹ ∈
+      (iwahori ι O).map (GeneralLinearGroup.map (algebraMap O L)) := by
+  let e (i j : ι) : ℤ := (w.left j).toAdd - (w.left i).toAdd
+  have he {i j : ι} (h : g (w.right⁻¹ i) (w.right⁻¹ j) ≠ 0) :
+      (if j < i then 1 else 0) ≤ e i j := by
+    simpa [e] using hg _ _ h
+  have he0 {i j : ι} (h : g (w.right⁻¹ i) (w.right⁻¹ j) ≠ 0) : 0 ≤ e i j :=
+    le_trans (by split_ifs <;> simp) (he h)
+  -- the conjugate has entries in `O`
+  let C : Matrix ι ι O := .of fun i j ↦ π ^ (e i j).toNat * g (w.right⁻¹ i) (w.right⁻¹ j)
+  have hCe (i j : ι) : C i j = π ^ (e i j).toNat * g (w.right⁻¹ i) (w.right⁻¹ j) :=
+    of_apply _ i j
+  have hC : C.map (algebraMap O L) = (iwahoriWeylLift u w *
+      GeneralLinearGroup.map (algebraMap O L) g * (iwahoriWeylLift u w)⁻¹).val := by
+    ext i j
+    rw [Units.val_mul, Units.val_mul, coe_iwahoriWeylLift_mul_mul_inv_apply, map_apply, hCe,
+      GeneralLinearGroup.map_apply, map_mul, map_pow, ← hu]
+    by_cases h : g (w.right⁻¹ i) (w.right⁻¹ j) = 0
+    · rw [h, map_zero, mul_zero, mul_zero]
+    · rw [← Units.val_pow_eq_pow_val, ← zpow_natCast, Int.toNat_of_nonneg (he0 h)]
+  -- the exponents in a nonzero term of the determinant are nonnegative with sum `0`
+  have hdet : C.det = g.val.det := by
+    rw [← det_submatrix_equiv_self w.right⁻¹ g.val, det_apply, det_apply]
+    refine Finset.sum_congr rfl fun τ _ ↦ congrArg _ ?_
+    simp only [hCe, Finset.prod_mul_distrib, submatrix_apply]
+    by_cases h : ∃ i, g (w.right⁻¹ (τ i)) (w.right⁻¹ i) = 0
+    · obtain ⟨i, hi⟩ := h
+      have : ∏ i, g (w.right⁻¹ (τ i)) (w.right⁻¹ i) = 0 :=
+        Finset.prod_eq_zero (Finset.mem_univ i) hi
+      rw [this, mul_zero]
+    · have hs : ∑ i, e (τ i) i = 0 := by simp [e, Equiv.sum_comp τ fun i ↦ (w.left i).toAdd]
+      have := (Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ he0 (not_exists.1 h i)).1 hs
+      simp [this]
+  refine ⟨.mk'' C (hdet ▸ g.isUnit.map detMonoidHom),
+    mem_upperTriangularCongruenceSubgroup_iff.2 fun i j hij ↦ ?_, Units.ext hC⟩
+  rw [GeneralLinearGroup.val_mk'', hCe]
+  by_cases h : g (w.right⁻¹ i) (w.right⁻¹ j) = 0
+  · rw [h, mul_zero]
+    exact zero_mem _
+  · have := he h
+    rw [ite_eq_left hij] at this
+    exact Ideal.mul_mem_right _ _ (Ideal.pow_mem_of_mem _ hπ _ (by omega))
 
 end TauCeti.GeneralLinear

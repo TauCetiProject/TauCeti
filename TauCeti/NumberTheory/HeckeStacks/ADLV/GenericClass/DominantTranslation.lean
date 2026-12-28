@@ -43,7 +43,7 @@ Every class which meets `I w I` is at most that of `t_λ`
   coset of a translation, which is a fundamental element.
 * Suppose that `l = y b₁ x b₂` with `b₁, b₂ ∈ B`. Then the conjugate
   `y⁻¹ (l t_λ) y = b₁ (x t_λ y) (y⁻¹ t_λ⁻¹ b₂ t_λ y)` lies in `I x t_λ y I`, since conjugation by
-  `y⁻¹ t_λ⁻¹` maps `B` into `I`.
+  `y⁻¹ t_λ⁻¹` maps `B` into `I` if no inversion of `y⁻¹` is orthogonal to `λ`.
 * Such an `l` exists if `y = 1` or `x = w₀`, because every double coset `B τ B` contains a lower
   triangular matrix
   (`TauCeti.exists_mem_blockTriangularGroup_mem_doubleCoset_permutationGL`).
@@ -57,12 +57,13 @@ local field `E` of any characteristic.
 
 ## Main results
 
-* `TauCeti.ADLV.iwahoriWeylLift_mul_map_mul_inv_mem_map_iwahori`: when conjugation by the lift of an
-  element of the Iwahori–Weyl group maps an integral matrix into the Iwahori subgroup.
 * `TauCeti.ADLV.mk_iwahoriWeylLift_inl_mem_occurringClasses`: the class of `t_λ` occurs for
-  `x t_λ y` if a product `y b₁ x b₂` is lower triangular.
-* `TauCeti.ADLV.isGenericClass_inr_mul_inl`: the generic class of `x t_λ`.
-* `TauCeti.ADLV.isGenericClass_revPerm_mul_inl_mul_inr`: the generic class of `w₀ t_λ y`.
+  `x t_λ y` if `λ` is decreasing, no inversion of `y⁻¹` is orthogonal to `λ`, and a product
+  `y b₁ x b₂` with upper triangular `b₁, b₂ ∈ GL_n(O)` is lower triangular.
+* `TauCeti.ADLV.isGenericClass_inr_mul_inl`: the generic class of `x t_λ` is that of `t_λ`, for
+  every decreasing `λ` and every permutation `x`.
+* `TauCeti.ADLV.isGenericClass_revPerm_mul_inl_mul_inr`: the generic class of `w₀ t_λ y` is that of
+  `t_λ`, if `λ` is decreasing and no inversion of `y⁻¹` is orthogonal to `λ`.
 * `TauCeti.ADLV.isGenericClass_wittVector_inr_mul_inl`,
   `TauCeti.ADLV.isGenericClass_wittVector_revPerm_mul_inl_mul_inr`,
   `TauCeti.ADLV.isGenericClass_breve_inr_mul_inl` and
@@ -85,51 +86,6 @@ open scoped Isocrystal MatrixGroups
 namespace TauCeti.ADLV
 
 variable {n : ℕ}
-
-/-- **Conjugation of an integral matrix into the Iwahori subgroup.** Let `u` be the image in the
-field `L` of an element `π` of the maximal ideal of the local ring `O`, and let `w = (a, s)` be an
-element of the Iwahori–Weyl group. If `a (s j) - a (s i)` is at least `0` at each nonzero entry
-`(i, j)` of `g ∈ GL_n(O)`, and at least `1` if moreover `s j < s i`, then conjugation by the lift of
-`w` maps `g` into the Iwahori subgroup of `GL_n(L)`. -/
-theorem iwahoriWeylLift_mul_map_mul_inv_mem_map_iwahori {O L : Type*} [CommRing O] [IsLocalRing O]
-    [Field L] [Algebra O L] [FaithfulSMul O L] {u : Lˣ} {π : O} (hπ : π ∈ maximalIdeal O)
-    (hu : (u : L) = algebraMap O L π)
-    {w : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin n)) (Fin n)} {g : GL (Fin n) O}
-    (hg : ∀ i j, g i j ≠ 0 → (if w.right j < w.right i then 1 else 0) ≤
-      (w.left (w.right j)).toAdd - (w.left (w.right i)).toAdd) :
-    iwahoriWeylLift u w * GeneralLinearGroup.map (algebraMap O L) g * (iwahoriWeylLift u w)⁻¹ ∈
-      (iwahori (Fin n) O).map (GeneralLinearGroup.map (algebraMap O L)) := by
-  let e (i j : Fin n) : ℤ := (w.left j).toAdd - (w.left i).toAdd
-  have he {i j : Fin n} (h : g (w.right⁻¹ i) (w.right⁻¹ j) ≠ 0) :
-      (if j < i then 1 else 0) ≤ e i j := by
-    simpa [e] using hg _ _ h
-  -- the conjugate has entries in `O`
-  let C : Matrix (Fin n) (Fin n) O := .of fun i j ↦
-    π ^ (e i j).toNat * g (w.right⁻¹ i) (w.right⁻¹ j)
-  have hCe (i j : Fin n) : C i j = π ^ (e i j).toNat * g (w.right⁻¹ i) (w.right⁻¹ j) :=
-    of_apply _ i j
-  have hC : C.map (algebraMap O L) = (iwahoriWeylLift u w *
-      GeneralLinearGroup.map (algebraMap O L) g * (iwahoriWeylLift u w)⁻¹).val := by
-    ext i j
-    rw [Units.val_mul, Units.val_mul, coe_iwahoriWeylLift_mul_mul_inv_apply, map_apply, hCe,
-      GeneralLinearGroup.map_apply, map_mul, map_pow, ← hu]
-    by_cases h : g (w.right⁻¹ i) (w.right⁻¹ j) = 0
-    · rw [h, map_zero, mul_zero, mul_zero]
-    · have : 0 ≤ e i j := le_trans (by split_ifs <;> simp) (he h)
-      rw [← Units.val_pow_eq_pow_val, ← zpow_natCast, Int.toNat_of_nonneg this]
-  have hdet : C.det = g.val.det := FaithfulSMul.algebraMap_injective O L <| by
-    rw [RingHom.map_det, RingHom.mapMatrix_apply, hC, Units.val_mul, Units.val_mul, det_mul,
-      det_mul, mul_right_comm, ← det_mul, Units.mul_inv, det_one, one_mul,
-      GeneralLinearGroup.val_map_apply, RingHom.map_det, RingHom.mapMatrix_apply]
-  refine ⟨.mk'' C (hdet ▸ g.isUnit.map detMonoidHom),
-    mem_upperTriangularCongruenceSubgroup_iff.2 fun i j hij ↦ ?_, Units.ext hC⟩
-  rw [GeneralLinearGroup.val_mk'', hCe]
-  by_cases h : g (w.right⁻¹ i) (w.right⁻¹ j) = 0
-  · rw [h, mul_zero]
-    exact zero_mem _
-  · have := he h
-    rw [ite_eq_left hij] at this
-    exact Ideal.mul_mem_right _ _ (Ideal.pow_mem_of_mem _ hπ _ (by omega))
 
 section DiscreteValuationRing
 
@@ -199,16 +155,15 @@ theorem mk_iwahoriWeylLift_inl_mem_occurringClasses (ha : Antitone a) {x y : Per
       occurringClasses (GeneralLinearGroup.map σ) I
         (iwahoriWeylLift u (.inr x * .inl a * .inr y)) := by
   have hb₁' : GeneralLinearGroup.map (algebraMap O L) b₁ ∈ I :=
-    Subgroup.mem_map_of_mem _ (mem_upperTriangularCongruenceSubgroup_iff.2 fun i j hij ↦ by
-      rw [UpperTriangularGroup.mem_iff.1 hb₁ hij]
-      exact zero_mem _)
+    Subgroup.mem_map_of_mem _ <| upperTriangularCongruenceSubgroup_mono bot_le <| by
+      rwa [upperTriangularCongruenceSubgroup_bot]
   -- conjugation by `(t_λ y)⁻¹` maps `b₂` into the Iwahori subgroup
   have hb₂' := iwahoriWeylLift_mul_map_mul_inv_mem_map_iwahori (w := (.inl a * .inr y)⁻¹) (g := b₂)
     (hπ.maximalIdeal_eq ▸ Ideal.mem_span_singleton_self π) hu fun i j hij ↦ by
       have hle : i ≤ j := by
         by_contra! h
         exact hij (UpperTriangularGroup.mem_iff.1 hb₂ h)
-      have h1 : (a j).toAdd ≤ (a i).toAdd := ha hle
+      have h1 : (a j).toAdd ≤ (a i).toAdd := Multiplicative.toAdd_le.2 (ha hle)
       have h2 (h : y.symm j < y.symm i) : (a i).toAdd ≠ (a j).toAdd := fun h' ↦
         hy i j (hle.lt_of_ne (by rintro rfl; exact h.false)) h (Multiplicative.toAdd.injective h')
       simp only [SemidirectProduct.inv_right, SemidirectProduct.mul_right]
@@ -283,9 +238,9 @@ theorem isGenericClass_revPerm_mul_inl_mul_inr (ha : Antitone a) {y : Perm (Fin 
       simp only [r]
       group
     rw [this]
-    refine mem_blockTriangularGroup_iff.2 fun i j hij ↦ ?_
-    rw [coe_permutationGL_inv_mul_mul_permutationGL_apply]
-    exact UpperTriangularGroup.mem_iff.1 (inv_mem hb₁) (by simpa using hij)
+    exact mem_blockTriangularGroup_iff.2 <| (isLowerTriangular_permutationGL_inv_mul_mul_iff
+      (UpperTriangularGroup.mem_iff.1 (inv_mem hb₁))).2 fun i j hij h ↦
+        absurd (by simpa using h) hij.not_gt
 
 end DiscreteValuationRing
 

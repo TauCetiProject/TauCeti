@@ -14,8 +14,7 @@ public import Mathlib.Dynamics.PeriodicPts.Defs
 The points of period `n` under a multiplicative map `f : M → M` are closed under multiplication
 (`Function.isPeriodicPt_mul`), and so are all the periodic points of `f`
 (`Function.mul_mem_periodicPts`): if `x` has period `m` and `y` has period `n`, then `x * y` has
-period `m * n`. If `f` preserves `1`, then `1` is periodic (`Function.one_mem_periodicPts`). Every
-point is periodic under the identity homomorphism (`Function.mem_periodicPts_monoidHom_id`).
+period `m * n`. If `f` preserves `1`, then `1` is periodic (`Function.one_mem_periodicPts`).
 -/
 
 public section
@@ -42,12 +41,5 @@ theorem mul_mem_periodicPts [Mul M] [MulHomClass F M M] {x y : M} (hx : x ∈ pe
 @[to_additive /-- Zero is a periodic point of a map that preserves it. -/]
 theorem one_mem_periodicPts [One M] [OneHomClass F M M] : (1 : M) ∈ periodicPts f :=
   mk_mem_periodicPts one_pos (map_one f)
-
-/-- Every element of a monoid is a periodic point of the identity homomorphism. -/
-@[to_additive
-/-- Every element of an additive monoid is a periodic point of the identity homomorphism. -/]
-theorem mem_periodicPts_monoidHom_id [MulOneClass M] (x : M) :
-    x ∈ periodicPts (MonoidHom.id M) :=
-  mk_mem_periodicPts one_pos (IsFixedPt.isPeriodicPt (MonoidHom.id_apply M x) 1)
 
 end Function

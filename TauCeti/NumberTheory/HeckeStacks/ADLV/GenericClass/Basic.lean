@@ -22,14 +22,16 @@ Deligne–Lusztig set `X_w(b) = {g I | g⁻¹ b σ(g) ∈ I w I}` is nonempty. I
 of the elements of `I w I`.
 
 For `H = GL_n(L)` the *generic class* of `w` is the greatest occurring class in the Newton order
-(`MonoidHom.TwistedConjClasses.NewtonLE`). It is unique when it exists. This file proves the upper
-bound: let `L` be the fraction field of a complete discrete valuation ring `O` with algebraically
-closed residue field of characteristic `p`, let `σ` be a lift of a nontrivial power of the Frobenius
-which fixes a uniformizer `π`, and let `I` be the Iwahori subgroup of the matrices over `O` which
-are upper triangular modulo `π`. Then the classes which occur for an element `(a, s)` of the
-Iwahori–Weyl group `ℤ ^ n ⋊ S_n` are acceptable for its translation part, that is, their Newton
-slopes are majorized by `-a`. The reason is that `I w I` lies in `GL_n(O) π ^ (-a) GL_n(O)`, for
-which the occurring classes are exactly the acceptable ones.
+(`MonoidHom.TwistedConjClasses.NewtonLE`). There is at most one if `σ` preserves a valuation `v`
+with `v π ≠ 1`, fixes `π` and has elements of every minimal period.
+
+This file proves the upper bound: let `L` be the fraction field of a complete discrete valuation
+ring `O` with algebraically closed residue field of characteristic `p`, let `σ` be a lift of a
+nontrivial power of the Frobenius which fixes a uniformizer `π`, and let `I` be the Iwahori subgroup
+of the matrices over `O` which are upper triangular modulo `π`. Then the classes which occur for an
+element `(a, s)` of the Iwahori–Weyl group `ℤ ^ n ⋊ S_n` are acceptable for its translation part,
+that is, their Newton slopes are majorized by `-a`. The reason is that `I w I` lies in
+`GL_n(O) π ^ (-a) GL_n(O)`, for which the occurring classes are exactly the acceptable ones.
 
 ## Main definitions
 
@@ -41,7 +43,10 @@ which the occurring classes are exactly the acceptable ones.
 
 * `TauCeti.ADLV.mk_mem_occurringClasses_iff`: `[b]` occurs for `w` if and only if `X_w(b)` is
   nonempty.
-* `TauCeti.ADLV.IsGenericClass.eq`: the generic class is unique.
+* `TauCeti.ADLV.occurringClasses_congr` and `TauCeti.ADLV.isGenericClass_congr`: the occurring
+  classes and the generic class depend only on the double coset `I w I`.
+* `TauCeti.ADLV.IsGenericClass.eq`: the generic class is unique, if `σ` preserves a valuation `v`
+  with `v π ≠ 1`, fixes `π` and has elements of every minimal period.
 * `TauCeti.ADLV.occurringClasses_diagonal_zpow`: the classes which occur in
   `GL_n(O) π ^ μ GL_n(O)` are the acceptable classes for `μ`.
 * `TauCeti.ADLV.occurringClasses_iwahoriWeylLift_subset`: the upper bound at Iwahori level.
@@ -103,8 +108,13 @@ variable (σ I w) in
 theorem mk_self_mem_occurringClasses : TwistedConjClasses.mk σ w ∈ occurringClasses σ I w :=
   ⟨w, DoubleCoset.mem_doubleCoset_self I I w, rfl⟩
 
-/-- The set of occurring classes grows with the double coset. In particular it depends only on the
-double coset. -/
+/-- **The occurring classes depend only on the double coset** `I w I`. -/
+theorem occurringClasses_congr
+    (h : DoubleCoset.doubleCoset w I I = DoubleCoset.doubleCoset w' I I) :
+    occurringClasses σ I w = occurringClasses σ I w' := by
+  rw [occurringClasses, occurringClasses, h]
+
+/-- The set of occurring classes grows with the double coset. -/
 theorem occurringClasses_subset_of_mem_doubleCoset (hIJ : I ≤ J)
     (hw : w ∈ DoubleCoset.doubleCoset w' J J) :
     occurringClasses σ I w ⊆ occurringClasses σ J w' := by
@@ -130,7 +140,7 @@ end Group
 section GenericClass
 
 variable {ι L : Type*} [Fintype ι] [DecidableEq ι] [Field L] {σ : L →+* L} {π : L}
-  {I : Subgroup (GL ι L)} {w : GL ι L}
+  {I : Subgroup (GL ι L)} {w w' : GL ι L}
   {c c' : (GeneralLinearGroup.map (n := ι) σ).TwistedConjClasses}
 
 /-- **The generic class** `[b_w]`: the class `c` occurs for `w`, and every class which occurs for
@@ -145,6 +155,12 @@ theorem isGenericClass_iff : IsGenericClass σ π I w c ↔
     c ∈ occurringClasses (GeneralLinearGroup.map σ) I w ∧
       ∀ d ∈ occurringClasses (GeneralLinearGroup.map σ) I w, d.NewtonLE π c :=
   Iff.rfl
+
+/-- **The generic class depends only on the double coset** `I w I`. -/
+theorem isGenericClass_congr
+    (h : DoubleCoset.doubleCoset w I I = DoubleCoset.doubleCoset w' I I) :
+    IsGenericClass σ π I w c ↔ IsGenericClass σ π I w' c := by
+  rw [isGenericClass_iff, isGenericClass_iff, occurringClasses_congr h]
 
 /-- **The generic class is unique**, if `σ` preserves a valuation `v` with `v π ≠ 1`, fixes `π` and
 has elements of every minimal period. -/

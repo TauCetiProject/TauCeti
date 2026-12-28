@@ -357,13 +357,14 @@ theorem permutationGL_swap_mul_mul_permutationGL_mem_of_lt {ι : Type*} [Fintype
 
 /-- **Every Bruhat double coset meets the opposite Borel subgroup**: for every permutation `τ` the
 double coset `B τ B` of the upper triangular subgroup `B` of `GLₙ(R)`, over a commutative ring `R`,
-contains a lower triangular matrix. The product of the lower transvections `x_{i+1,i}(1)` along a
-reduced word of `τ` is one. -/
+contains a lower triangular matrix. -/
 theorem exists_mem_blockTriangularGroup_mem_doubleCoset_permutationGL {n : ℕ}
     (τ : Equiv.Perm (Fin n)) :
     ∃ g ∈ blockTriangularGroup R (OrderDual.toDual : Fin n → (Fin n)ᵒᵈ),
       g ∈ DoubleCoset.doubleCoset (permutationGL (k := R) τ) (upperTriangularGroup (Fin n) R)
         (upperTriangularGroup (Fin n) R) := by
+  -- the product of the lower transvections `x_{i+1,i}(1)` along a reduced word of `τ` is such a
+  -- matrix
   induction h : (permCoxeterSystem n).length τ using Nat.strong_induction_on generalizing τ with
   | _ N ih =>
   obtain rfl | hτ := eq_or_ne τ 1

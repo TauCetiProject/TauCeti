@@ -7,8 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.VirtualDimension
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.GenericClass.DominantTranslation
-import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Dominance
-import TauCeti.Dynamics.PeriodicPts.MulHom
+import TauCeti.Dynamics.PeriodicPts.Preperiodic
 import TauCeti.NumberTheory.HeckeStacks.ADLV.Straight
 
 /-!
@@ -30,9 +29,10 @@ straight elements with `σ`-conjugate lifts are conjugate
 Equivalently the virtual dimension of `w` and `[b_w]` is `ℓ(w) - ⟨ν, 2ρ⟩`, which is the expected
 dimension of the affine Deligne–Lusztig variety of the generic class.
 
-The elements `x t_λ`, and the elements `w₀ t_λ y` of the dominant chamber, are cordial. In both
-cases the generic class is that of the straight element `t_λ`, which has defect zero, and
-`ℓ(w) = ℓ(η(w)) + ℓ(t_λ)`.
+Let `λ` be a decreasing vector. Then the elements `x t_λ` are cordial for all permutations `x`, and
+so are the elements `w₀ t_λ y` of the dominant chamber, where `w₀` is the longest permutation and
+`y` is a permutation such that no inversion of `y⁻¹` is orthogonal to `λ`. In both cases the generic
+class is that of the straight element `t_λ`, which has defect zero, and `ℓ(w) = ℓ(η(w)) + ℓ(t_λ)`.
 
 ## Main definitions
 
@@ -45,9 +45,10 @@ cases the generic class is that of the straight element `t_λ`, which has defect
 * `TauCeti.ADLV.isCordial_iff_virtualDimension_eq_of_isStraight`: the criterion with the virtual
   dimension.
 * `TauCeti.ADLV.IsGenericClass.isCordial`: if the class of `t_λ` is generic for `w`, with `λ`
-  dominant, and `ℓ(w) = ℓ(η(w)) + ℓ(t_λ)`, then `w` is cordial.
+  decreasing, and `ℓ(w) = ℓ(η(w)) + ℓ(t_λ)`, then `w` is cordial.
 * `TauCeti.ADLV.isCordial_inr_mul_inl` and `TauCeti.ADLV.isCordial_revPerm_mul_inl_mul_inr`: the
-  elements `x t_λ` and `w₀ t_λ y` are cordial.
+  elements `x t_λ` and `w₀ t_λ y` are cordial, if `λ` is decreasing and, for the second one, no
+  inversion of `y⁻¹` is orthogonal to `λ`.
 * `TauCeti.ADLV.isCordial_wittVector_inr_mul_inl`,
   `TauCeti.ADLV.isCordial_wittVector_revPerm_mul_inl_mul_inr`,
   `TauCeti.ADLV.isCordial_breve_inr_mul_inl` and
@@ -129,8 +130,8 @@ theorem isCordial_iff_of_isStraight {Γ₀ : Type*} [LinearOrderedCommGroupWithZ
       (h'.eq hval hvu hu hper h)
   have hdef := (𝒫).defect_mul_mul_inv 1 (ℰ v) g
   rw [map_one, MulAut.one_apply] at hdef
-  rwa [← hg, (Δ).dominantNewtonPoint_mul_mul_inv _
-    (mem_periodicPts_monoidHom_id g), id_apply, hdef] at heq
+  rwa [← hg, (Δ).dominantNewtonPoint_mul_mul_inv _ (g := g)
+    (by simp), id_apply, hdef] at heq
 
 /-- **Cordiality and the virtual dimension**: if `v` is straight and its lift lies in the generic
 class of `w`, then `w` is cordial if and only if the virtual dimension of `w` and `v` is
@@ -146,9 +147,9 @@ theorem isCordial_iff_virtualDimension_eq_of_isStraight {Γ₀ : Type*}
         ((Δ).dominantNewtonPoint (.id _) (ℰ v)) := by
   have hid : ((𝒫).conjExtendedAffineWeylGroup ((1 : (Δ).basedAut) : (𝒫).Aut)).toMonoidHom =
       .id _ := by ext1; simp
-  rw [isCordial_iff_of_isStraight hval hvu hu hper hv h, virtualDimension_eq_twoWeylVector, hid,
-    OneMemClass.coe_one]
-  constructor <;> intro h <;> linarith
+  have hvd := (Δ).virtualDimension_eq_iwahoriWeylLength_sub_iff 1 (ℰ w) (ℰ v)
+  rw [hid, OneMemClass.coe_one] at hvd
+  rw [isCordial_iff_of_isStraight hval hvu hu hper hv h, hvd]
 
 variable {a : Fin (n + 1) → Multiplicative ℤ}
 
@@ -162,61 +163,13 @@ theorem IsGenericClass.isCordial
   have hstr : (MonoidHom.id _).IsStraight (Δ).iwahoriWeylLength (ℰ (.inl a)) := by
     rw [diagonalExtendedAffineWeylGroupMulEquiv_inl]
     exact isStraight_cocharacterTranslation (one_mem _) (fun _ ↦ by simp)
-      (mem_dominantChamber_flip_diagonalRootBase_iff.2 ha)
+      (toAdd_comp_down_mem_dominantChamber ha)
   refine ⟨.inl a, hstr, h, ?_⟩
   rw [hw, ← (isStraight_iff_iwahoriWeylLength_eq (one_mem _) (fun _ ↦ by simp)
-    (mem_periodicPts_monoidHom_id _)).1 hstr,
+    (by simp)).1 hstr,
     diagonalExtendedAffineWeylGroupMulEquiv_inl, defect_cocharacterTranslation]
   push_cast
   ring
-
-/-- **The length of `x t_λ`** for a decreasing vector `λ` is `ℓ(η(x t_λ)) + ℓ(t_λ)`. -/
-theorem iwahoriWeylLength_inr_mul_inl (ha : Antitone a) (x : Perm (Fin (n + 1))) :
-    (Δ).iwahoriWeylLength (ℰ (.inr x * .inl a)) =
-      (inversions 𝒫 Δ ((Δ).finiteFactor 1 (ℰ (.inr x * .inl a)))).ncard +
-        (Δ).iwahoriWeylLength (ℰ (.inl a)) := by
-  have hlam := (mem_dominantChamber_flip_diagonalRootBase_iff.{0} (n := n)
-    (x := fun i ↦ (a i.down).toAdd)).2 ha
-  rw [map_mul, diagonalExtendedAffineWeylGroupMulEquiv_inl,
-    diagonalExtendedAffineWeylGroupMulEquiv_inr,
-    iwahoriWeylLength_weylGroupToExtendedAffine_mul_cocharacterTranslation_of_mem_dominantChamber
-      _ hlam, finiteFactor_weylGroupToExtendedAffine_mul,
-    normalFormLeft_cocharacterTranslation hlam, normalFormRight_cocharacterTranslation hlam]
-  simp
-
-/-- **The length of `w₀ t_λ y`** is `ℓ(η(w₀ t_λ y)) + ℓ(t_λ)`, where `w₀` is the longest
-permutation, `λ` is a decreasing vector and `y` is a permutation such that no inversion of `y⁻¹` is
-orthogonal to `λ`. -/
-theorem iwahoriWeylLength_revPerm_mul_inl_mul_inr (ha : Antitone a) {y : Perm (Fin (n + 1))}
-    (hy : ∀ i j, i < j → y⁻¹ j < y⁻¹ i → a i ≠ a j) :
-    (Δ).iwahoriWeylLength (ℰ (.inr Fin.revPerm * .inl a * .inr y)) =
-      (inversions 𝒫 Δ ((Δ).finiteFactor 1 (ℰ (.inr Fin.revPerm * .inl a * .inr y)))).ncard +
-        (Δ).iwahoriWeylLength (ℰ (.inl a)) := by
-  have hlam := (mem_dominantChamber_flip_diagonalRootBase_iff.{0} (n := n)
-    (x := fun i ↦ (a i.down).toAdd)).2 ha
-  let fin (z : Perm (Fin (n + 1))) : (𝒫).weylGroup :=
-    (𝒫).extendedAffineWeylGroupToWeylGroup (ℰ (.inr z))
-  have hfin (z) : ℰ (.inr z) = (𝒫).weylGroupToExtendedAffine (fin z) := by simp [fin]
-  have hy' : ∀ p ∈ inversions 𝒫 Δ (fin y)⁻¹, (𝒫).root' p (fun i ↦ (a i.down).toAdd) ≠ 0 := by
-    intro p hp
-    rw [← map_inv, ← map_inv, ← map_inv, mem_inversions_diagonalExtendedAffineWeylGroupMulEquiv_iff]
-      at hp
-    rw [diagonalRootDatum_root'_apply, sub_ne_zero]
-    exact Multiplicative.toAdd.injective.ne (hy _ _ hp.1 hp.2)
-  have hlong : fin Fin.revPerm = longestElement 𝒫 Δ := by
-    rw [eq_longestElement_iff]
-    ext p
-    rw [mem_inversions_diagonalExtendedAffineWeylGroupMulEquiv_iff, mem_posRoots,
-      diagonalRootBase_isPos_iff]
-    simp
-  have hf : ℰ (.inr Fin.revPerm * .inl a * .inr y) =
-      (𝒫).weylGroupToExtendedAffine (fin Fin.revPerm) *
-        ((𝒫).cocharacterTranslation (.ofAdd fun i ↦ (a i.down).toAdd) *
-          (𝒫).weylGroupToExtendedAffine (fin y)) := by
-    rw [mul_assoc, map_mul, map_mul, hfin, hfin, diagonalExtendedAffineWeylGroupMulEquiv_inl]
-  rw [hf, ← (Δ).iwahoriWeylLength_finiteFactor_mul_of_normalFormLeft_eq_longestElement 1
-    ((normalFormLeft_eq hlam hy' _).trans hlong), iwahoriWeylLength_finiteFactor_mul,
-    normalFormCocharacter_eq hlam hy', diagonalExtendedAffineWeylGroupMulEquiv_inl]
 
 end Field
 
@@ -241,7 +194,7 @@ include hσ hf hφ hπ hφπ hu ha
 every permutation `x`. -/
 theorem isCordial_inr_mul_inl (x : Perm (Fin (n + 1))) : IsCordial σ I u (.inr x * .inl a) :=
   (isGenericClass_inr_mul_inl hσ hf hφ hπ hφπ hu ha x).isCordial ha
-    (iwahoriWeylLength_inr_mul_inl ha x)
+    (iwahoriWeylLength_inr_mul_inl 1 ha x)
 
 /-- **The element `w₀ t_λ y` is cordial** for the Iwahori subgroup, where `w₀` is the longest
 permutation, `λ` is a decreasing vector and `y` is a permutation such that no inversion of `y⁻¹` is
@@ -250,7 +203,7 @@ theorem isCordial_revPerm_mul_inl_mul_inr {y : Perm (Fin (n + 1))}
     (hy : ∀ i j, i < j → y⁻¹ j < y⁻¹ i → a i ≠ a j) :
     IsCordial σ I u (.inr Fin.revPerm * .inl a * .inr y) :=
   (isGenericClass_revPerm_mul_inl_mul_inr hσ hf hφ hπ hφπ hu ha hy).isCordial ha
-    (iwahoriWeylLength_revPerm_mul_inl_mul_inr ha hy)
+    (iwahoriWeylLength_revPerm_mul_inl_mul_inr 1 ha hy)
 
 end DiscreteValuationRing
 
@@ -271,7 +224,8 @@ characteristic `p`, for the Frobenius of `K(p, k)`, the uniformizer `p`, every d
 and every permutation `x`. -/
 theorem isCordial_wittVector_inr_mul_inl (x : Perm (Fin (n + 1))) :
     IsCordial φ(p, k) I u (.inr x * .inl a) :=
-  (isGenericClass_wittVector_inr_mul_inl hu ha x).isCordial ha (iwahoriWeylLength_inr_mul_inl ha x)
+  (isGenericClass_wittVector_inr_mul_inl hu ha x).isCordial ha
+    (iwahoriWeylLength_inr_mul_inl 1 ha x)
 
 /-- **The element `w₀ t_λ y` is cordial over the Witt vectors** of an algebraically closed field of
 characteristic `p`, for the Frobenius of `K(p, k)` and the uniformizer `p`. Here `w₀` is the longest
@@ -281,7 +235,7 @@ theorem isCordial_wittVector_revPerm_mul_inl_mul_inr {y : Perm (Fin (n + 1))}
     (hy : ∀ i j, i < j → y⁻¹ j < y⁻¹ i → a i ≠ a j) :
     IsCordial φ(p, k) I u (.inr Fin.revPerm * .inl a * .inr y) :=
   (isGenericClass_wittVector_revPerm_mul_inl_mul_inr hu ha hy).isCordial ha
-    (iwahoriWeylLength_revPerm_mul_inl_mul_inr ha hy)
+    (iwahoriWeylLength_revPerm_mul_inl_mul_inr 1 ha hy)
 
 end WittVector
 
@@ -305,7 +259,7 @@ include hπ hu ha
 of the nonarchimedean local field `E`, every decreasing vector `λ` and every permutation `x`. -/
 theorem isCordial_breve_inr_mul_inl (x : Perm (Fin (n + 1))) :
     IsCordial (frobenius E : Breve E →+* Breve E) I u (.inr x * .inl a) :=
-  (isGenericClass_breve_inr_mul_inl hπ hu ha x).isCordial ha (iwahoriWeylLength_inr_mul_inl ha x)
+  (isGenericClass_breve_inr_mul_inl hπ hu ha x).isCordial ha (iwahoriWeylLength_inr_mul_inl 1 ha x)
 
 /-- **The element `w₀ t_λ y` is cordial over `Breve E`**, for the arithmetic Frobenius and a
 uniformizer of the nonarchimedean local field `E`. Here `w₀` is the longest permutation, `λ` is a
@@ -314,7 +268,7 @@ theorem isCordial_breve_revPerm_mul_inl_mul_inr {y : Perm (Fin (n + 1))}
     (hy : ∀ i j, i < j → y⁻¹ j < y⁻¹ i → a i ≠ a j) :
     IsCordial (frobenius E : Breve E →+* Breve E) I u (.inr Fin.revPerm * .inl a * .inr y) :=
   (isGenericClass_breve_revPerm_mul_inl_mul_inr hπ hu ha hy).isCordial ha
-    (iwahoriWeylLength_revPerm_mul_inl_mul_inr ha hy)
+    (iwahoriWeylLength_revPerm_mul_inl_mul_inr 1 ha hy)
 
 end LocalField
 

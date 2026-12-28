@@ -80,8 +80,7 @@ theorem mem_dominantChamber_flip_diagonalRootBase_iff {n : ℕ} {x : ULift.{u} (
     x ∈ dominantChamber (diagonalRootDatum.{u} (n + 1)).flip (diagonalRootBase n).flip ↔
       Antitone fun i ↦ x (.up i) := by
   have h (p) : (diagonalRootDatum.{u} (n + 1)).flip.coroot' p x = x p.val.1 - x p.val.2 := by
-    rw [← diagonalRootDatum_root'_apply]
-    simp only [coroot', root', flip_toLinearMap, LinearMap.flip_flip, flip_coroot]
+    rw [flip_coroot', diagonalRootDatum_root'_apply]
   simp only [mem_dominantChamber, h, Base.flip_support, mem_diagonalRootBase_support,
     Fin.antitone_iff_succ_le, forall_exists_index, forall_apply_eq_imp_iff]
   simp

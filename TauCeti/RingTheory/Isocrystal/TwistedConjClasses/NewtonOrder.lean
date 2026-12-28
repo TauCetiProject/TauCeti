@@ -73,7 +73,8 @@ section Valuation
 
 variable {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation L Γ₀}
 
-/-- The Newton order can be read off from any tuples of Newton slopes of the two classes. -/
+/-- The Newton order can be read off from any tuples of Newton slopes of the two classes, if `σ`
+preserves a valuation `v` with `v π ≠ 1`. -/
 theorem HasNewtonSlopes.newtonLE_iff (hv : ∀ x, v (σ x) = v x) (hvπ : v π ≠ 1)
     (hs : b.HasNewtonSlopes π s) (ht : c.HasNewtonSlopes π t) :
     b.NewtonLE π c ↔ Majorizes s t := by
@@ -82,15 +83,15 @@ theorem HasNewtonSlopes.newtonLE_iff (hv : ∀ x, v (σ x) = v x) (hvπ : v π �
   obtain ⟨ε', rfl⟩ := ht.exists_equiv hv hvπ ht'
   exact (majorizes_comp_perm_left_iff ε).2 ((majorizes_comp_perm_right_iff ε').2 h)
 
-/-- The Newton order is transitive. -/
+/-- The Newton order is transitive, if `σ` preserves a valuation `v` with `v π ≠ 1`. -/
 theorem NewtonLE.trans (hv : ∀ x, v (σ x) = v x) (hvπ : v π ≠ 1) (h : b.NewtonLE π c)
     (h' : c.NewtonLE π d) : b.NewtonLE π d := by
   obtain ⟨s, t, hs, ht, hst⟩ := h
   obtain ⟨t', r, ht', hr, htr⟩ := h'
   exact ⟨s, r, hs, hr, hst.trans ((ht.newtonLE_iff hv hvπ hr).1 ⟨t', r, ht', hr, htr⟩)⟩
 
-/-- The Newton order is antisymmetric, if `σ` fixes `π` and has elements of every minimal
-period. -/
+/-- The Newton order is antisymmetric, if `σ` preserves a valuation `v` with `v π ≠ 1`, fixes `π`
+and has elements of every minimal period. -/
 theorem NewtonLE.antisymm (hv : ∀ x, v (σ x) = v x) (hvπ : v π ≠ 1) (hσπ : σ π = π)
     (hper : ∀ n ≠ 0, ∃ x, minimalPeriod σ x = n) (h : b.NewtonLE π c) (h' : c.NewtonLE π b) :
     b = c := by
@@ -100,7 +101,8 @@ theorem NewtonLE.antisymm (hv : ∀ x, v (σ x) = v x) (hvπ : v π ≠ 1) (hσ�
 
 end Valuation
 
-/-- Classes which are comparable in the Newton order have the same Kottwitz invariant. -/
+/-- Classes which are comparable in the Newton order have the same Kottwitz invariant, if `σ`
+preserves the valuation `v` and `v π = exp (-1)`. -/
 theorem NewtonLE.kottwitzInvariant_eq {v : Valuation L ℤᵐ⁰} (hv : ∀ x, v (σ x) = v x)
     (hvπ : v π = WithZero.exp (-1)) (h : b.NewtonLE π c) :
     kottwitzInvariant hv b = kottwitzInvariant hv c := by

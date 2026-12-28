@@ -33,6 +33,7 @@ many of them are `K`-rational.
   distinct.
 * `Function.tendsto_iterate_cofinite_of_not_isPreperiodicPt`: the iterates of a non-preperiodic
   point leave every finite set.
+* `Function.periodicPts_id`: every point is a periodic point of the identity.
 * `Function.isPreperiodicPt_apply_iff`: preperiodicity is invariant along forward orbits.
 * `Function.isPreperiodicPt_iterate_iff`: for `k > 0`, `x` is preperiodic for `f^[k]` iff it is
   preperiodic for `f`.
@@ -184,6 +185,11 @@ theorem isPreperiodicPt_of_finite [Finite α] (f : α → α) (x : α) : IsPrepe
 @[simp]
 theorem preperiodicPts_eq_univ [Finite α] (f : α → α) : preperiodicPts f = univ :=
   eq_univ_of_forall (isPreperiodicPt_of_finite f)
+
+/-- Every point is a periodic point of the identity. -/
+@[simp]
+theorem periodicPts_id : periodicPts (id : α → α) = univ :=
+  eq_univ_of_forall fun x ↦ mk_mem_periodicPts one_pos (is_periodic_id 1 x)
 
 @[simp]
 theorem preperiodicPts_id : preperiodicPts (id : α → α) = univ :=

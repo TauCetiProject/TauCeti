@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Base
 public import TauCeti.LinearAlgebra.RootSystem.HodgeInvariants
 import Mathlib.RingTheory.ZMod
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Dominance
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.ExtendedAffine
 import TauCeti.Examples.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl
 import TauCeti.LinearAlgebra.LinearMap.Ker
 
@@ -68,9 +69,10 @@ example {Γ : Type*} [Monoid Γ] :
   let f : (ULift.{0} (Fin 2) → ℤ) →ₗ[ℤ] ℤ := LinearMap.proj ⟨0⟩ + LinearMap.proj ⟨1⟩
   have hker : LinearMap.ker ((diagonalRootDatum.{0} 2).hodgeSharp (1 : Γ →* _)) =
       LinearMap.ker f := by
-    rw [ker_hodgeSharp, coinvariantsKer_eq_bot, sup_bot_eq]
     ext x
-    simpa [f] using mem_corootSpan_diagonalRootDatum_two_iff
+    rw [LinearMap.mem_ker, hodgeSharp_diagonalRootDatum_one_eq_zero_iff,
+      ← Equiv.ulift.symm.sum_comp]
+    simp [f]
   have he := LinearMap.equivOfSurjectiveOfKerEq_apply (hodgeSharp _ 1) f (hodgeSharp_surjective _ 1)
     (fun n ↦ ⟨fun a ↦ ![n, 0] a.down, by simp [f]⟩) hker
   exact ⟨_, fun x ↦ (he x).trans (by simp [f]), (he _).trans (by simp [f, glTwoCocharacter])⟩

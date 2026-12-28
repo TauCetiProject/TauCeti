@@ -12,7 +12,7 @@ public import TauCeti.NumberTheory.HeckeStacks.ADLV.Framing
 public import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
 public import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.NewtonSlopes
 public import TauCeti.RingTheory.WittVector.FractionRing
-import TauCeti.Dynamics.PeriodicPts.MulHom
+import TauCeti.Dynamics.PeriodicPts.Preperiodic
 import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Straight.Classes
 import TauCeti.LinearAlgebra.TensorProduct.Torsion
 import TauCeti.NumberTheory.HeckeStacks.ADLV.Lang
@@ -139,8 +139,8 @@ theorem dominantNewtonPoint_eq_of_mk_iwahoriWeylLift_eq {Γ₀ : Type*}
       b.dominantNewtonPoint (.id _) (diagonalExtendedAffineWeylGroupMulEquiv n w') := by
   have := (diagonalRootDatum.{v} n).finite_weylGroup_of_base b
   let e := diagonalExtendedAffineWeylGroupMulEquiv.{v} n
-  obtain ⟨m, x, hx⟩ := RootPairing.exists_isNormTranslation (mem_periodicPts_monoidHom_id (e w))
-  obtain ⟨m', x', hx'⟩ := RootPairing.exists_isNormTranslation (mem_periodicPts_monoidHom_id (e w'))
+  obtain ⟨m, x, hx⟩ := RootPairing.exists_isNormTranslation (σ := .id _) (w := e w) (by simp)
+  obtain ⟨m', x', hx'⟩ := RootPairing.exists_isNormTranslation (σ := .id _) (w := e w') (by simp)
   replace hx := hx.mul_right hx'.ne_zero
   replace hx' := mul_comm m m' ▸ hx'.mul_right (left_ne_zero_of_mul hx.ne_zero)
   -- the translation vectors for a common exponent agree up to a permutation `τ`
@@ -164,7 +164,7 @@ theorem dominantNewtonPoint_eq_of_mk_iwahoriWeylLift_eq {Γ₀ : Type*}
     rw [id_apply, twistedNorm_mul_mul_inv_of_apply_eq_self _ (id_apply _ _),
       RootPairing.twistedNorm_eq_cocharacterTranslation hx', this]
     simp
-  rw [← b.dominantNewtonPoint_mul_mul_inv (e w') (mem_periodicPts_monoidHom_id (e (.inr τ⁻¹))),
+  rw [← b.dominantNewtonPoint_mul_mul_inv (e w') (g := e (.inr τ⁻¹)) (by simp),
     b.dominantNewtonPoint_eq_tmul hx, b.dominantNewtonPoint_eq_tmul ht]
 
 end Lift
@@ -200,7 +200,7 @@ theorem mk_iwahoriWeylLift_eq_mk_iwahoriWeylLift_iff_of_isStraight {L : Type*} [
       IsOfFinOrder.one (fun _ ↦ one_mem _) hσ hw hw').2 ⟨hν, ?_⟩
     have := P.finite_weylGroup_of_base (diagonalRootBase n)
     have hex (g : P.extendedAffineWeylGroup) := RootPairing.exists_isNormTranslation
-      (mem_periodicPts_monoidHom_id g)
+      (σ := .id _) (w := g) (by simp)
     have hκ := congrArg ((P.hodgeSharp μ).baseChange ℚ) hν
     rw [RootPairing.Base.baseChange_hodgeSharp_dominantNewtonPoint (fun _ ↦ rfl) _ (hex _),
       RootPairing.Base.baseChange_hodgeSharp_dominantNewtonPoint (fun _ ↦ rfl) _ (hex _),
@@ -208,15 +208,8 @@ theorem mk_iwahoriWeylLift_eq_mk_iwahoriWeylLift_iff_of_isStraight {L : Type*} [
       isOfFinAddOrder_iff_nsmul_eq_zero] at hκ
     obtain ⟨k, hk, hκ⟩ := hκ
     -- the fundamental group of `GL_n` is torsion-free
-    have hker (x) : P.hodgeSharp μ x = 0 ↔ ∑ i, x i = 0 := by
-      rw [← map_zero (P.hodgeSharp μ),
-        P.hodgeSharp_eq_hodgeSharp_iff_exists_mem_corootSpan (φ := ()) μ fun _ ↦ one_mem _]
-      have h1 (z) : (RootPairing.Equiv.coweightEquiv (1 : P.Aut)).symm z = z :=
-        (LinearEquiv.symm_apply_eq _).2
-          (LinearMap.congr_fun (RootPairing.Equiv.coweightEquiv_one P) z).symm
-      simp [μ, h1, P, mem_corootSpan_diagonalRootDatum_iff]
-    rw [← map_nsmul, hker] at hκ
-    rw [← sub_eq_zero, ← map_sub, hker]
+    rw [← map_nsmul, hodgeSharp_diagonalRootDatum_one_eq_zero_iff] at hκ
+    rw [← sub_eq_zero, ← map_sub, hodgeSharp_diagonalRootDatum_one_eq_zero_iff]
     simpa [← Finset.mul_sum, hk.ne'] using hκ
   · simpa using congrArg (TwistedConjClasses.map ((iwahoriWeylLift u).comp
       (diagonalExtendedAffineWeylGroupMulEquiv.{v} (n + 1)).symm.toMonoidHom) (by
@@ -245,8 +238,8 @@ theorem exists_twistedConjugate_eq_iwahoriWeylLift_of_isStraight {x : GL (Fin (n
     ∃ g ∈ I, (GeneralLinearGroup.map σ).twistedConjugate x g = iwahoriWeylLift u w := by
   have := (diagonalRootDatum.{v} (n + 1)).finite_weylGroup_of_base (diagonalRootBase n)
   -- `y` is a positive multiple of the Newton point of `w`
-  obtain ⟨m, y, h⟩ := RootPairing.exists_isNormTranslation <|
-    mem_periodicPts_monoidHom_id (diagonalExtendedAffineWeylGroupMulEquiv.{v} _ w)
+  obtain ⟨m, y, h⟩ := RootPairing.exists_isNormTranslation (σ := .id _)
+    (w := diagonalExtendedAffineWeylGroupMulEquiv.{v} _ w) (by simp)
   exact exists_twistedConjugate_eq_iwahoriWeylLift_of_forall_ite_le hσ hf hφ hπ hφπ hu
     (ν := fun i ↦ y (.up i)) (fun i j ↦ by simp [apply_up_right_apply_eq_of_isNormTranslation h])
     ((isStraight_diagonalExtendedAffineWeylGroupMulEquiv_iff h).1 hw) hx
