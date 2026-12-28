@@ -17,7 +17,6 @@ import TauCeti.Geometry.Manifold.MFDeriv.Parametric.Basic
 import TauCeti.Geometry.Manifold.SmoothApprox.Contraction
 import TauCeti.Geometry.Manifold.Submersion.EhresmannConnection.Flow
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Restriction
-import TauCeti.Geometry.Manifold.VectorField.Constant
 
 /-!
 # Proper submersions over contractible open sets are trivial
@@ -86,15 +85,6 @@ private theorem contMDiff_pathVelocity (hΓ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ
   fun p ↦ contMDiffAt_deriv_fst_of_contMDiffAt (n := ∞)
     ((contMDiff_subtypeVal.comp hΓ) p) (by simp)
 
-/-- The constant vector fields on an open set depend smoothly on their value. -/
-private theorem contMDiff_const_opens :
-    ContMDiff (𝓘(ℝ, F).prod 𝓘(ℝ, F)) 𝓘(ℝ, F).tangent ∞
-      (fun z : F × U ↦ (⟨z.2, z.1⟩ : TangentBundle 𝓘(ℝ, F) U)) := fun z ↦ by
-  refine contMDiffAt_tangentBundle_opens_iff.2 ?_
-  refine contMDiffAt_totalSpace_iff.2
-    ⟨(contMDiff_subtypeVal.comp contMDiff_snd).contMDiffAt, ?_⟩
-  simpa only [trivializationAt_model_space_apply] using contMDiff_fst.contMDiffAt
-
 /-- The path `Γ (·, c)` solves the equation given by its velocity. -/
 private theorem hasMFDerivAt_path (hΓ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, F)) 𝓘(ℝ, F) ∞ Γ) (c : N)
     (t : ℝ) : HasMFDerivAt 𝓘(ℝ, ℝ) 𝓘(ℝ, F) (fun r ↦ Γ (r, c)) t
@@ -146,7 +136,7 @@ private theorem contMDiff_pathLift :
       (fun z : N × ℝ × P ↦ (⟨z.2.2, hD.pathLift Γ z.1 z.2.1 z.2.2⟩ : TangentBundle I P)) := by
   have hlift := hD.contMDiff_horizontalLiftField_clm
     (X := fun b : U ↦ (ContinuousLinearMap.id ℝ F : F →L[ℝ] TangentSpace 𝓘(ℝ, F) b)) hf
-    fun l ↦ contMDiff_const_opens.comp (contMDiff_const.prodMk contMDiff_id)
+    fun l ↦ contMDiff_tangentBundle_opens_mk.comp (contMDiff_const.prodMk contMDiff_id)
   exact hlift.comp (((contMDiff_pathVelocity hΓ).comp
     ((contMDiff_fst.comp contMDiff_snd).prodMk contMDiff_fst)).prodMk
       (contMDiff_snd.comp contMDiff_snd))
@@ -170,7 +160,7 @@ private theorem mem_domain_and_apply_flow {c : N} {s : ℝ} {x : P} (hx : f x = 
   let Y : ℝ → (b : U) → TangentSpace 𝓘(ℝ, F) b := pathField Γ c
   have hY : ContMDiff (𝓘(ℝ, ℝ).prod 𝓘(ℝ, F)) 𝓘(ℝ, F).tangent 1
       (fun p : ℝ × U ↦ (⟨p.2, Y p.1 p.2⟩ : TangentBundle 𝓘(ℝ, F) U)) :=
-    (contMDiff_const_opens.comp (((contMDiff_pathVelocity hΓ).comp
+    (contMDiff_tangentBundle_opens_mk.comp (((contMDiff_pathVelocity hΓ).comp
       (contMDiff_fst.prodMk contMDiff_const)).prodMk contMDiff_snd)).of_le (by simp)
   have hpath := hasMFDerivAt_path hΓ c
   have hX := hD.contMDiff_pathLift_one hf hΓ c

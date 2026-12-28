@@ -68,34 +68,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {HL : Type*} [TopologicalSpace HL] {IL : ModelWithCorners ℝ EL HL}
   {L : Type*} [TopologicalSpace L] [ChartedSpace HL L] [SMul G L]
 
-omit [FiniteDimensional ℝ E] in
-/-- An isometry over the base preserves the orthogonal complements of the vertical spaces. -/
-private theorem mfderiv_smul_mem_orthogonal_ker {P : Type*} [TopologicalSpace P] [ChartedSpace H P]
-    {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
-    {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB}
-    {B : Type*} [TopologicalSpace B] [ChartedSpace HB B] {f : P → B}
-    [RiemannianBundle (fun x : P ↦ TangentSpace I x)] {G : Type*} [Group G] [MulAction G P]
-    [ContMDiffConstSMul I ∞ G P]
-    (hinner : ∀ (g : G) x (v w : TangentSpace I x),
-      inner ℝ (mfderiv I I (fun y : P ↦ g • y) x v)
-        (mfderiv I I (fun y : P ↦ g • y) x w) = inner ℝ v w)
-    (hf : MDifferentiable I IB f) (hfG : ∀ (g : G) x, f (g • x) = f x) (g : G) (x : P)
-    {v : TangentSpace I x} (hv : v ∈ (mfderiv I IB f x).kerᗮ) :
-    mfderiv I I (fun y : P ↦ g • y) x v ∈ (mfderiv I IB f (g • x)).kerᗮ := by
-  have hg : MDifferentiable I I (fun y : P ↦ g • y) :=
-    (contMDiff_const_smul (n := ∞) g).mdifferentiable (by simp)
-  have hsurj : Surjective (mfderiv I I (fun y : P ↦ g • y) x) := by
-    have := ((Diffeomorph.constSmul I ∞ g : P ≃ₘ⟮I, I⟯ P).isInvertible_mfderiv
-      (by simp) (x := x)).surjective
-    rwa [Diffeomorph.coe_constSmul] at this
-  have hcomp := mfderiv_comp x (hf (g • x)) (hg x)
-  rw [show f ∘ (fun y : P ↦ g • y) = f from funext (hfG g)] at hcomp
-  refine (Submodule.mem_orthogonal _ _).2 fun w hw ↦ ?_
-  obtain ⟨w, rfl⟩ := hsurj w
-  rw [hinner]
-  exact (Submodule.mem_orthogonal _ _).1 hv w
-    (LinearMap.mem_ker.2 ((DFunLike.congr_fun hcomp w).trans (LinearMap.mem_ker.1 hw)))
-
 /-- **Invariant proper submersions over contractible open sets are equivariantly trivial.** Let a
 compact group `G` act smoothly on a σ-compact boundaryless manifold `P`, let `U` be a contractible
 open subset of a finite-dimensional real vector space, and let `f : P → U` be a `G`-invariant proper
@@ -121,9 +93,16 @@ theorem Manifold.IsSubmersion.exists_equivariant_diffeomorph_prod_of_contractibl
   have hD := hf.isEhresmannConnection_orthogonal_ker_mfderiv (m := ∞) (by simp)
   obtain ⟨Ψ, hΨf, hΨ₀, hΨ⟩ :=
     hD.exists_diffeomorph_prod_of_contractibleSpace hf.contMDiff hfp c₀ hi hrange
-  refine ⟨Ψ, hΨf, hΨ₀, fun g z c ↦ (hΨ (g • ·) ((contMDiff_const_smul g).mdifferentiable
-    (n := ∞) (by simp)) (funext (hfG g)) (fun x v hv ↦ mfderiv_smul_mem_orthogonal_ker hinner
-      (hf.contMDiff.mdifferentiable (by simp)) hfG g x hv) z (g • z) c (hiG g z).symm).symm⟩
+  have hg (g : G) : MDifferentiable I I (fun x : P ↦ g • x) :=
+    (contMDiff_const_smul (n := ∞) g).mdifferentiable (by simp)
+  have hsurj (g : G) (x : P) : Surjective (mfderiv I I (fun y : P ↦ g • y) x) := by
+    have := ((Diffeomorph.constSmul I ∞ g : P ≃ₘ⟮I, I⟯ P).isInvertible_mfderiv
+      (by simp) (x := x)).surjective
+    rwa [Diffeomorph.coe_constSmul] at this
+  refine ⟨Ψ, hΨf, hΨ₀, fun g z c ↦ (hΨ (g • ·) (hg g) (funext (hfG g)) (fun x v hv ↦
+    TauCeti.Manifold.mfderiv_mem_orthogonal_ker_mfderiv
+      (hf.contMDiff.mdifferentiable (by simp) _) (hg g x) (funext (hfG g)) (hsurj g x)
+      (hinner g x) hv) z (g • z) c (hiG g z).symm).symm⟩
 
 namespace TauCeti.Manifold
 
@@ -155,7 +134,8 @@ theorem exists_equivariant_diffeomorph_prod_of_contractibleSpace
     Opens.invariantCore_eq_self_iff.2 fun g x hx ↦ by
       simpa only [Opens.mem_comap, ContinuousMap.coe_mk, hμG] using hx
   set W := (Opens.comap ⟨μ, hμ.continuous⟩ U).invariantCore G
-  have hW (x : M) : x ∈ W ↔ μ x ∈ U := by rw [hcore]; exact Iff.rfl
+  have hW (x : M) : x ∈ W ↔ μ x ∈ U := by
+    rw [hcore, Opens.mem_comap, ContinuousMap.coe_mk]
   let f : W → U := fun x ↦ ⟨μ x, (hW x).1 x.property⟩
   have hf : ContMDiff I 𝓘(ℝ, F) ∞ f :=
     hμ.restrict_of_val_eq fun _ ↦ rfl

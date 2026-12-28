@@ -130,7 +130,7 @@ theorem mem_timeDependentFlowDomain_iff_of_isProperMap [CompleteSpace E]
     (mdifferentiable_id.prodMap hf).flowDomain_eq_preimage_of_isProperMap
       (isProperMap_id.prodMap hfp) (contMDiff_timeDependentSuspensionField hX)
       (contMDiff_timeDependentSuspensionField hY) hrel]
-  rfl
+  simp only [Set.mem_preimage, Prod.map_apply, id_eq]
 
 end MDifferentiable
 
