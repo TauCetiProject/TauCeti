@@ -48,7 +48,10 @@ associativity and unit laws. For unexposed downstream use, `CategoryTheory.Pseud
 and `CategoryTheory.Pseudofunctor.idIso` package these comparison isomorphisms objectwise together
 with their naturality, associativity, and unit laws. For functors `F : C ⥤ D` and `G : D ⥤ B`
 into a strict bicategory `B`, `CategoryTheory.Functor.toPseudofunctor_comp_toPseudofunctor'`
-identifies `F.toPseudofunctor.comp G.toPseudofunctor'` with `(F ⋙ G).toPseudofunctor'`.
+identifies `F.toPseudofunctor.comp G.toPseudofunctor'` with `(F ⋙ G).toPseudofunctor'`. For a
+strict diagram of categories `K : J ⥤ Cat`, the comparison isomorphisms `compIso` of
+`K.toPseudofunctor'` are identities of objects
+(`CategoryTheory.Functor.toPseudofunctor'_compIso_hom`).
 -/
 
 @[expose] public section
@@ -723,5 +726,36 @@ theorem toPseudofunctor_comp_toPseudofunctor' {C D B : Type*} [Category* C] [Cat
     simp only [Pseudofunctor.mapComp', PrelaxFunctor.map₂Iso_eqToIso,
       Functor.toPseudofunctor'_mapComp, eqToIso.hom]
     exact eqToHom_trans (congrArg G.map (F.map_comp f g)) (G.map_comp (F.map f) (F.map g))
+
+section CompIso
+
+open Pseudofunctor
+
+variable {J : Type*} [Category* J] (K : J ⥤ Cat.{v, u})
+
+/-- The coherence isomorphisms of the pseudofunctor of a strict diagram of categories are
+identities of objects. -/
+@[simp]
+theorem toPseudofunctor'_compIso_hom {i j k : J} (a : i ⟶ j) (b : j ⟶ k) (ab : i ⟶ k)
+    (h : a ≫ b = ab) (X : K.toPseudofunctor'.obj (.mk i)) :
+    (K.toPseudofunctor'.compIso a b ab h X).hom =
+      eqToHom (by subst h; exact congrArg (fun F ↦ F.toFunctor.obj X) (K.map_comp a b)) := by
+  subst h
+  rw [compIso_hom_eq_mapComp]
+  simp only [Quiver.Hom.comp_toLoc, Cat.Hom.comp_toFunctor, Functor.toPseudofunctor'_mapComp,
+    eqToIso.hom, Cat.Hom₂.eqToHom_toNatTrans]
+  exact eqToHom_app _ _
+
+/-- The inverse coherence isomorphisms of the pseudofunctor of a strict diagram of categories are
+identities of objects. -/
+@[simp]
+theorem toPseudofunctor'_compIso_inv {i j k : J} (a : i ⟶ j) (b : j ⟶ k) (ab : i ⟶ k)
+    (h : a ≫ b = ab) (X : K.toPseudofunctor'.obj (.mk i)) :
+    (K.toPseudofunctor'.compIso a b ab h X).inv =
+      eqToHom (by subst h; exact congrArg (fun F ↦ F.toFunctor.obj X) (K.map_comp a b).symm) := by
+  rw [← cancel_epi (K.toPseudofunctor'.compIso a b ab h X).hom, Iso.hom_inv_id,
+    toPseudofunctor'_compIso_hom, eqToHom_trans, eqToHom_refl]
+
+end CompIso
 
 end CategoryTheory.Functor
