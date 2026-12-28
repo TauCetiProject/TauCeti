@@ -13,6 +13,7 @@ public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 public import Mathlib.Topology.Algebra.InfiniteSum.Order
 public import Mathlib.Topology.Instances.ENat
 public import Mathlib.Topology.MetricSpace.Polish
+import Mathlib.Data.ENat.BigOperators
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Data.Set.Card
 import TauCeti.Order.KonigLemma
@@ -829,6 +830,13 @@ theorem IsFinite.child (hT : T.IsFinite) (j : ℕ) : (T.child j).IsFinite := by
     exact (hT.preimage List.cons_injective.injOn).subset fun u hu ↦
       isVertex_cons.2 ⟨hj.1, hj.2, hu⟩
   · simpa using isFinite_foldl_child_of_not_isVertex hj
+
+/-- A tree is finite exactly when the subtrees at all the children of its root are finite. -/
+theorem isFinite_iff_forall_child :
+    T.IsFinite ↔ ∀ j ∈ Finset.Icc 1 T.rootDegree, (T.child j).IsFinite := by
+  simp only [← vertexCount_ne_top_iff]
+  rw [vertexCount_eq_one_add_sum, ← ENat.sum_ne_top]
+  simp
 
 end LocallyFiniteTree
 
