@@ -164,6 +164,13 @@ theorem finrank_cohomology_zero_pullback_poleSheaf
     finrank k (Cohomology ((InvertibleSheaf.pullback g).obj (E.poleSheaf n)).obj 0) = n :=
   (E.subsingleton_and_finrank_cohomology_pullback_poleSheaf hn k H).2
 
+/-- On a fibre of an elliptic curve over a field-valued point, the pullback of the pole sheaf
+`𝒪_E(n[0])` has degree `n`. -/
+theorem eulerDegree_pullback_poleSheaf (H : IsPullback g (Y ↘ Spec (.of k)) E.structureMap t) :
+    ((InvertibleSheaf.pullback g).obj (E.poleSheaf n)).eulerDegree k = n := by
+  have : IsProper (Y ↘ Spec (.of k)) := MorphismProperty.of_isPullback H inferInstance
+  exact eulerDegree_pullback_sectionDivisorLineBundle_of_isPullback E.zero_comp n k H
+
 end Fiber
 
 variable {n}
@@ -181,11 +188,9 @@ private theorem finrank_cohomology_one_and_eulerDegree_fiber_poleSheaf (s : S) :
       (E.structureMap.fiber s ↘ Spec (.of (S.residueField s))) E.structureMap
       (S.fromSpecResidueField s) :=
     IsPullback.of_hasPullback E.structureMap (S.fromSpecResidueField s)
-  have : IsProper (E.structureMap.fiber s ↘ Spec (.of (S.residueField s))) :=
-    MorphismProperty.of_isPullback H inferInstance
   exact ⟨E.finrank_cohomology_one_trivial_eq_one_of_isPullback_finite_etale_cover (𝟙 _)
       E.structureMap (Category.id_comp _) _ _ H,
-    eulerDegree_pullback_sectionDivisorLineBundle_of_isPullback E.zero_comp n _ H⟩
+    E.eulerDegree_pullback_poleSheaf _ H⟩
 
 /-- On every fibre of `π`, the pole sheaf `𝒪_E(n[0])`, `n > 0`, has degree greater than `2g - 2`,
 where `g = 1` is the genus of the fibre. -/
