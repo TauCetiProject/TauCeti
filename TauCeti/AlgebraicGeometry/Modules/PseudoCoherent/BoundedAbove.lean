@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.Modules.PseudoCoherent.Complex
 public import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 import TauCeti.Algebra.Homology.ModuleCat.FiniteFreeResolution
 import TauCeti.Algebra.Homology.ModuleCat.FiniteFreeResolution.LocalizationSpan
-import TauCeti.Algebra.Homology.ModuleCat.Perfect.PseudoCoherent
+import TauCeti.Algebra.Homology.ModuleCat.PseudoCoherent
 import TauCeti.AlgebraicGeometry.Modules.Derived.DQCoh.Affine
 import TauCeti.AlgebraicGeometry.Modules.Tilde.Basic
 
