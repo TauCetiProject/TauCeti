@@ -99,17 +99,14 @@ variable [IsAdicComplete (span {(p : T)}) T]
 /-- The extension of `f : A →+* T` killing `I` to a map from the completed divided-power
 envelope of `I` to the p-adically complete ring `T` with p regular. See `augment_algebraMap`. -/
 def augment : Dhat →+* T :=
-  letI : Algebra ℤ_[p] T := (f.comp (algebraMap ℤ_[p] A)).toAlgebra
-  ((RingHom.id T).augmentPeriodPDEnvelopeCompletion (ξ := 0) rfl hp).comp
-    ((presentation p (Ideal.span_singleton_zero (α := T)).symm).toRingHom.comp
-      (map p f (I := I) (J := ⊥) (by rwa [← RingHom.ker_eq_comap_bot])))
+  AdicCompletion.liftOfComplete (periodPDEnvelopeOfIdeal.augment p f hf hp)
+    (Ideal.map_span_natCast _ p).le
 
 /-- The completed augmentation restricts to the algebraic augmentation. -/
 @[simp]
 theorem augment_of (x : D) :
-    augment p f hf hp (algebraMap D Dhat x) = periodPDEnvelopeOfIdeal.augment p f hf hp x := by
-  let : Algebra ℤ_[p] T := (f.comp (algebraMap ℤ_[p] A)).toAlgebra
-  simp [augment, periodPDEnvelopeOfIdeal.augment]
+    augment p f hf hp (algebraMap D Dhat x) = periodPDEnvelopeOfIdeal.augment p f hf hp x :=
+  AdicCompletion.liftOfComplete_algebraMap _ _ x
 
 /-- The completed augmentation restricts to `f` on the base ring `A`. -/
 @[simp]
