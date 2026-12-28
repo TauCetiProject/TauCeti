@@ -269,7 +269,6 @@ def coinducedCoordinate (Γ : Subgroup SL(2, ℤ)) (σ : Representation ℂ Γ W
   LinearMap.proj g ∘ₗ (Representation.coindV Γ.subtype σ).subtype
 
 /-- A coinduced coordinate evaluates at its group argument. -/
-@[simp]
 theorem coinducedCoordinate_apply (Γ : Subgroup SL(2, ℤ))
     (σ : Representation ℂ Γ W) (g : SL(2, ℤ)) (x : CoinducedCarrier Γ σ) :
     coinducedCoordinate Γ σ g x = x g := by
@@ -309,7 +308,6 @@ noncomputable def inducedCoordinate (Γ : Subgroup SL(2, ℤ)) [Γ.FiniteIndex]
       (Representation.indCoindEquiv σ).toLinearEquiv.toLinearMap
 
 /-- An induced coordinate evaluates the corresponding coinduced function. -/
-@[simp]
 theorem inducedCoordinate_apply (Γ : Subgroup SL(2, ℤ)) [Γ.FiniteIndex]
     [DecidableRel (QuotientGroup.rightRel Γ)]
     (σ : Representation ℂ Γ W) (g : SL(2, ℤ)) (x : InducedCarrier Γ σ) :

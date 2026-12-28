@@ -183,7 +183,6 @@ theorem coinducedForm_apply (Γ : Subgroup SL(2, ℤ)) (k : ℤ)
   rfl
 
 /-- The identity coordinate of a coinduced form is its original function. -/
-@[simp]
 theorem coinducedForm_one (Γ : Subgroup SL(2, ℤ)) (k : ℤ)
     (σ : Representation ℂ Γ W) (f : ℍ → W) (hf : IsSlashCovariant k Γ σ f)
     (τ : ℍ) : coinducedForm Γ k σ f hf τ 1 = f τ := by
@@ -242,7 +241,6 @@ noncomputable def inducedForm (Γ : Subgroup SL(2, ℤ)) [Γ.FiniteIndex]
   fun τ ↦ (Representation.indCoindEquiv σ).symm (coinducedForm Γ k σ f hf τ)
 
 /-- Transporting an induced form back to coinduction recovers the coinduced form. -/
-@[simp]
 theorem indCoindEquiv_inducedForm (Γ : Subgroup SL(2, ℤ)) [Γ.FiniteIndex]
     [DecidableRel (QuotientGroup.rightRel Γ)] (k : ℤ)
     (σ : Representation ℂ Γ W) (f : ℍ → W) (hf : IsSlashCovariant k Γ σ f)
@@ -260,14 +258,14 @@ theorem inducedCoordinate_inducedForm (Γ : Subgroup SL(2, ℤ)) [Γ.FiniteIndex
   rw [inducedCoordinate_apply, indCoindEquiv_inducedForm]
 
 /-- The induced representation restricted to the full subgroup. -/
-noncomputable def inducedTopRepresentation (Γ : Subgroup SL(2, ℤ)) [Γ.FiniteIndex]
+noncomputable def inducedTopRepresentation (Γ : Subgroup SL(2, ℤ))
     (σ : Representation ℂ Γ W) :
     Representation ℂ (⊤ : Subgroup SL(2, ℤ)) (InducedCarrier Γ σ) :=
   (inducedRepresentation Γ σ).comp (⊤ : Subgroup SL(2, ℤ)).subtype
 
 /-- Restriction to the full subgroup preserves the induced action. -/
 @[simp]
-theorem inducedTopRepresentation_apply (Γ : Subgroup SL(2, ℤ)) [Γ.FiniteIndex]
+theorem inducedTopRepresentation_apply (Γ : Subgroup SL(2, ℤ))
     (σ : Representation ℂ Γ W) (g : (⊤ : Subgroup SL(2, ℤ))) :
     inducedTopRepresentation Γ σ g = inducedRepresentation Γ σ g := by
   rfl
@@ -537,7 +535,7 @@ theorem inducedForm_level_one_coordinate (k : ℤ)
     _ = ρ g (F τ) := coinducedForm_level_one_apply k ρ F hF τ g
 
 /-- The induced representation restricted to the top subgroup. -/
-noncomputable def inducedTopRepresentation (M : ℕ) [NeZero M]
+noncomputable def inducedTopRepresentation (M : ℕ)
     (ρ : Representation ℂ SL(2, ℤ) V) :
     Representation ℂ (⊤ : Subgroup SL(2, ℤ)) (InducedCarrier M ρ) :=
   General.inducedTopRepresentation (CongruenceSubgroup.Gamma0 M)
@@ -545,7 +543,7 @@ noncomputable def inducedTopRepresentation (M : ℕ) [NeZero M]
 
 /-- The restriction to the top subgroup acts by the original induced action. -/
 @[simp]
-theorem inducedTopRepresentation_apply (M : ℕ) [NeZero M]
+theorem inducedTopRepresentation_apply (M : ℕ)
     (ρ : Representation ℂ SL(2, ℤ) V) (g : (⊤ : Subgroup SL(2, ℤ))) :
     inducedTopRepresentation M ρ g = inducedRepresentation M ρ g := by
   simpa only [inducedTopRepresentation, inducedRepresentation_def,

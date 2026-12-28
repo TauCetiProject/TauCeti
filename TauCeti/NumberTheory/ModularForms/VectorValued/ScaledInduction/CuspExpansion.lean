@@ -51,7 +51,9 @@ attribute [local instance] Subgroup.fintypeQuotientOfFiniteIndex
 
 section GeneralClassical
 
-local instance (S : Subgroup SL(2, ℤ)) : DecidableRel (QuotientGroup.rightRel S) :=
+/-- Classical decidability of the right coset relation, used to index coset representatives. -/
+local instance instDecidableRelRightRel (S : Subgroup SL(2, ℤ)) :
+    DecidableRel (QuotientGroup.rightRel S) :=
   Classical.decRel _
 
 namespace General
