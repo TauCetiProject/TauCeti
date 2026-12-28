@@ -55,32 +55,6 @@ namespace WeierstrassCurve.Affine
 variable {F : Type*} [Field F] {W : Affine F} [W.IsElliptic] [DecidableEq F]
   {L : Type*} [Field L] [Algebra W.FunctionField L] {n : ℤ} {R : W.Point} {m : ℕ} {y : L}
 
-section Point
-
-omit [W.IsElliptic]
-
-variable {K : Type*} [Field K] [DecidableEq K] (σ : F →+* K)
-
-/-- The condition `n • R ≠ -(n • R)` is preserved by extension of the base field. -/
-theorem zsmul_mapAlong_ne_neg_self (hS : n • R ≠ -(n • R)) :
-    n • R.mapAlong σ σ.injective ≠ -(n • R.mapAlong σ σ.injective) := by
-  rw [← Point.mapAlong_zsmul, ← Point.mapAlong_neg]
-  exact (Point.mapAlong_injective σ σ.injective).ne hS
-
-/-- The condition `n • R ≠ R` is preserved by extension of the base field. -/
-theorem zsmul_mapAlong_ne_self (hR : n • R ≠ R) :
-    n • R.mapAlong σ σ.injective ≠ R.mapAlong σ σ.injective := by
-  rw [← Point.mapAlong_zsmul]
-  exact (Point.mapAlong_injective σ σ.injective).ne hR
-
-/-- The condition `n • R ≠ -R` is preserved by extension of the base field. -/
-theorem zsmul_mapAlong_ne_neg_mapAlong (hnegR : n • R ≠ -R) :
-    n • R.mapAlong σ σ.injective ≠ -R.mapAlong σ σ.injective := by
-  rw [← Point.mapAlong_zsmul, ← Point.mapAlong_neg]
-  exact (Point.mapAlong_injective σ σ.injective).ne hnegR
-
-end Point
-
 variable {K : Type*} [Field K] [DecidableEq K] [Algebra F K]
   {E : Type*} [Field E] [Algebra (W.map (algebraMap F K)).FunctionField E] [Algebra L E]
   (hLE : ∀ g, algebraMap L E (algebraMap W.FunctionField L g) =
@@ -145,12 +119,12 @@ theorem constantExtension_coverReflection [Algebra.IsAlgebraic F K] (hm : (m : F
         (isIntegrallyClosedIn_of_pow_eq_coverFunction hgen hy hm hS hR hnegR)
         (constantCompositum_eq_top_of_adjoin_algebraMap_eq_top hLE hgen') =
       coverReflection hgen' (algebraMap_pow_eq_coverFunction hLE hy)
-        (zsmul_mapAlong_ne_neg_self (algebraMap F K) hS)
-        (zsmul_mapAlong_ne_self (algebraMap F K) hR)
-        (zsmul_mapAlong_ne_neg_mapAlong (algebraMap F K) hnegR) := by
+        (Point.zsmul_mapAlong_ne_neg_zsmul_mapAlong _ _ hS)
+        (Point.zsmul_mapAlong_ne_mapAlong _ _ hR)
+        (Point.zsmul_mapAlong_ne_neg_mapAlong _ _ hnegR) := by
   set w' := coverReflection hgen' (algebraMap_pow_eq_coverFunction hLE hy)
-    (zsmul_mapAlong_ne_neg_self (algebraMap F K) hS) (zsmul_mapAlong_ne_self (algebraMap F K) hR)
-    (zsmul_mapAlong_ne_neg_mapAlong (algebraMap F K) hnegR)
+    (Point.zsmul_mapAlong_ne_neg_zsmul_mapAlong _ _ hS) (Point.zsmul_mapAlong_ne_mapAlong _ _ hR)
+    (Point.zsmul_mapAlong_ne_neg_mapAlong _ _ hnegR)
   have hw'K (g : (W.map (algebraMap F K)).FunctionField) : w' (algebraMap _ E g) =
       algebraMap _ E (Affine.negFunctionFieldEquiv (W.map (algebraMap F K)) g) :=
     coverReflection_algebraMap ..
@@ -169,9 +143,9 @@ theorem genus_fixedField_zpowers_coverReflection_baseChange [Algebra.IsSeparable
     (hm : (m : F) ≠ 0) :
     genus K (fixedField (Subgroup.zpowers (coverReflection hgen'
         (algebraMap_pow_eq_coverFunction hLE hy)
-        (zsmul_mapAlong_ne_neg_self (algebraMap F K) hS)
-        (zsmul_mapAlong_ne_self (algebraMap F K) hR)
-        (zsmul_mapAlong_ne_neg_mapAlong (algebraMap F K) hnegR)))) =
+        (Point.zsmul_mapAlong_ne_neg_zsmul_mapAlong _ _ hS)
+        (Point.zsmul_mapAlong_ne_mapAlong _ _ hR)
+        (Point.zsmul_mapAlong_ne_neg_mapAlong _ _ hnegR)))) =
       genus F (fixedField (Subgroup.zpowers (coverReflection hgen hy hS hR hnegR))) := by
   rw [← constantExtension_coverReflection hLE hgen hy hS hR hnegR hgen' hm,
     ← AlgEquiv.constantExtensionHom_apply, ← MonoidHom.map_zpowers,
