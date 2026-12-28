@@ -1,0 +1,58 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.RingTheory.Spectrum.Prime.Topology
+public import TauCeti.Topology.Spectral.Visibility
+
+/-!
+# Visibility on the prime spectrum
+
+A prime is visible if it is the radical of a finitely generated ideal. For weak visibility
+it suffices, and is necessary, that it be minimal over such an ideal. Geometrically the
+second test allows other irreducible components of the same zero locus.
+-/
+
+public section
+
+open Topology TopologicalSpace TauCeti
+
+namespace PrimeSpectrum
+
+variable {R : Type*} [CommSemiring R] (p : PrimeSpectrum R)
+
+/-- Visibility in the sense of Balmer–Favi amounts to finite generation up to radical. -/
+theorem isOpen_closure_singleton_inverseTopology_iff :
+    IsOpen[inverseTopology (PrimeSpectrum R)] (closure {p}) ↔
+      ∃ I : Ideal R, I.FG ∧ I.radical = p.asIdeal := by
+  rw [TauCeti.isOpen_closure_singleton_inverseTopology_iff, closure_singleton]
+  have ho := (isClosed_zeroLocus (p.asIdeal : Set R)).isOpen_compl
+  refine (and_iff_left ho).symm.trans (isCompact_isOpen_iff_ideal.trans ?_)
+  simp only [compl_inj_iff, zeroLocus_eq_iff, p.isPrime.isRadical.radical]
+
+/-- A prime is weakly visible exactly when it is minimal over a finitely generated ideal. -/
+theorem isLocallyClosed_singleton_inverseTopology_iff :
+    @IsLocallyClosed _ (inverseTopology (PrimeSpectrum R)) {p} ↔
+      ∃ I : Ideal R, I.FG ∧ p.asIdeal ∈ I.minimalPrimes := by
+  rw [TauCeti.isLocallyClosed_singleton_inverseTopology_iff]
+  constructor
+  · rintro ⟨U, ho, hc, hp, h⟩
+    obtain ⟨I, hI, rfl⟩ := isCompact_isOpen_iff_ideal.mp ⟨hc, ho⟩
+    refine ⟨I, hI, ⟨p.isPrime, not_not.mp hp⟩, ?_⟩
+    intro J hJ hle
+    let q : PrimeSpectrum R := ⟨J, hJ.1⟩
+    have he : q = p := by
+      by_contra hne
+      exact h q ((le_iff_specializes q p).mp hle) hne hJ.2
+    exact (le_of_eq he.symm : p ≤ q)
+  · rintro ⟨I, hI, hp⟩
+    obtain ⟨hc, ho⟩ := isCompact_isOpen_iff_ideal.mpr ⟨I, hI, rfl⟩
+    refine ⟨_, ho, hc, fun h ↦ h hp.1.2, ?_⟩
+    intro q hq hne hI'
+    have hle := (le_iff_specializes q p).mpr hq
+    exact hne (le_antisymm hle (hp.2 ⟨q.isPrime, hI'⟩ hle))
+
+end PrimeSpectrum
