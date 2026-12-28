@@ -10,6 +10,7 @@ public import Mathlib.RepresentationTheory.Intertwining
 public import Mathlib.RepresentationTheory.Subrepresentation
 public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
 public import TauCeti.RepresentationTheory.OfMulAction
+import TauCeti.Algebra.Module.Submodule.Map
 
 /-!
 # The coinvariant kernel of representations
@@ -229,10 +230,12 @@ theorem IntertwiningMap.augmentationSpan_le_comap {V' : Type*} [AddCommGroup V']
     {σ : Representation k G V'} {W' : Submodule k V'} (f : IntertwiningMap ρ σ)
     (hf : W ≤ W'.comap f.toLinearMap) :
     ρ.augmentationSpan W ≤ (σ.augmentationSpan W').comap f.toLinearMap := by
-  refine augmentationSpan_le_iff.2 fun g w hw ↦ ?_
-  rw [Submodule.mem_comap, map_sub, IntertwiningMap.toLinearMap_apply,
-    IntertwiningMap.toLinearMap_apply, f.isIntertwining]
-  exact sub_mem_augmentationSpan g (Submodule.mem_comap.mp (hf hw))
+  rw [augmentationSpan_def, augmentationSpan_def]
+  refine Submodule.iSup_map_le_comap_iSup_map hf ?_
+  intro g x
+  rw [LinearMap.sub_apply, LinearMap.sub_apply, map_sub, LinearMap.id_apply,
+    LinearMap.id_apply, IntertwiningMap.toLinearMap_apply,
+    IntertwiningMap.toLinearMap_apply ρ σ f (ρ g x), f.isIntertwining]
 
 /-- On coinvariants, the monoid-algebra action is scalar multiplication by augmentation. -/
 @[simp]

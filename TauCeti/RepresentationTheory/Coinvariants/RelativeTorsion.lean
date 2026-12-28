@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Module.Torsion.Basic
 public import TauCeti.RepresentationTheory.Coinvariants
 import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.LinearAlgebra.Submodule.Quotient
-import TauCeti.RepresentationTheory.Coinvariants.Torsion
 
 /-!
 # Torsion of the coinvariants relative to a sublattice
