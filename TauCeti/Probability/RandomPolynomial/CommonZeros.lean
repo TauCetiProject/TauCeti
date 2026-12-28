@@ -7,20 +7,21 @@ module
 
 public import Mathlib.Data.Set.Card
 public import TauCeti.Probability.RandomPolynomial.KacRiceKernel
+import Mathlib.Analysis.InnerProductSpace.NormDet
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import TauCeti.Analysis.Calculus.FDeriv.EuclideanMatrix
 import TauCeti.Analysis.Calculus.FDeriv.Matrix
 import TauCeti.Analysis.Convolution.Density
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
 import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
+import TauCeti.LinearAlgebra.Matrix.PosSemidef
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 import TauCeti.MeasureTheory.Integral.Lebesgue.Encard
 import TauCeti.MeasureTheory.MeasurableSpace.Projection
-import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.Conditional.CoordinateResidual
+import TauCeti.Probability.Distributions.Gaussian.Density
 import TauCeti.Probability.Independence.Integration
 import TauCeti.Probability.RandomField.Excursion.KacRice.IndependentLevel
-import TauCeti.Topology.Algebra.Module.Determinant
 
 /-!
 # The Edelman–Kostlan formula for systems
@@ -161,21 +162,14 @@ private theorem det_fderiv_system_residual (hS : ∀ i, (S i).IsSymm)
 variable [∀ i, DecidableEq (ι i)] {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
   {A : ∀ i, Ω → EuclideanSpace ℝ (ι i)}
 
-/-- The chosen coefficients `A i (κ i)` form a Gaussian vector with a density. -/
+/-- The law of the chosen coefficients `A i (κ i)`, which are centred. -/
 private theorem hasLaw_level (hS : ∀ i, (S i).PosSemidef)
     (hA : ∀ i, HasLaw (A i) (multivariateGaussian 0 (S i)) P) (hind : iIndepFun A P)
     (hκ : ∀ i, S i (κ i) (κ i) ≠ 0) :
     HasLaw (fun ω ↦ (WithLp.toLp 2 fun i ↦ A i ω (κ i) : EuclideanSpace ℝ (Fin m)))
       (volume.withDensity (multivariateGaussianPDF 0 (diagonal fun i ↦ S i (κ i) (κ i)))) P := by
-  rw [← multivariateGaussian_eq_withDensity
-    (PosDef.diagonal fun i ↦ (hS i).diag_nonneg.lt_of_ne' (hκ i))]
-  have h := hind.hasLaw_inner_multivariateGaussian hA hS fun i ↦ EuclideanSpace.single (κ i) 1
-  have h0 : (WithLp.toLp 2 fun i ↦ ⟪EuclideanSpace.single (κ i) (1 : ℝ), 0⟫ :
-      EuclideanSpace ℝ (Fin m)) = 0 := by
-    ext
-    simp
-  rw [h0] at h
-  simpa [EuclideanSpace.inner_single_left] using h
+  simpa only [WithLp.ofLp_zero, Pi.zero_apply, ← Pi.zero_def, WithLp.toLp_zero] using
+    hind.hasLaw_eval_withDensity_multivariateGaussianPDF hA hS hκ
 
 omit [∀ i, DecidableEq (ι i)] in
 private theorem aemeasurable_residual (hA : ∀ i, AEMeasurable (A i) P) :
@@ -235,16 +229,6 @@ private theorem lintegral_abs_det_fderiv_mul_eq_kacRiceKernel (hS : ∀ i, (S i)
   have hp : Continuous (multivariateGaussianPDF 0 (diagonal fun i ↦ S i (κ i) (κ i))) := by
     rw [multivariateGaussianPDF_def]
     exact ENNReal.continuous_ofReal.comp (continuous_multivariateGaussianPDFReal _ _)
-  -- the density of the level is bounded by its value at `0`
-  have hpC (x : EuclideanSpace ℝ (Fin m)) :
-      multivariateGaussianPDF 0 (diagonal fun i ↦ S i (κ i) (κ i)) x ≤
-        multivariateGaussianPDF 0 (diagonal fun i ↦ S i (κ i) (κ i)) 0 := by
-    have hD := PosDef.diagonal hκpos
-    have h := hD.inv.posSemidef.dotProduct_mulVec_nonneg x.ofLp
-    have := hD.det_pos
-    simp only [multivariateGaussianPDF_def, multivariateGaussianPDFReal_def, sub_zero]
-    gcongr
-    simpa [EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm] using h
   have hwR (ω : Ω) : w (R ω) = w (A · ω) := by
     simp only [w, R, det_fderiv_system_residual hsymm hφ hφκ']
   have hwi : ∫⁻ y, w y ∂P.map R ≠ ∞ := by
@@ -252,7 +236,9 @@ private theorem lintegral_abs_det_fderiv_mul_eq_kacRiceKernel (hS : ∀ i, (S i)
     simp only [hwR]
     exact lintegral_abs_det_fderiv_system_ne_top hA hind hφ
   have key := lintegral_mul_sub_eq_of_continuous (μ := volume) hw hwi hg hp
-    (multivariateGaussianPDF_ne_top _ _ _) hpC (continuous_kacRiceKernel S φ t) (fun s hs ↦ ?_) 0
+    (multivariateGaussianPDF_ne_top _ _ _)
+    (multivariateGaussianPDF_le_apply_mean (PosDef.diagonal hκpos).posSemidef 0)
+    (continuous_kacRiceKernel S φ t) (fun s hs ↦ ?_) 0
   · rw [← key, lintegral_map' (by fun_prop) hR]
     simp only [zero_sub, w, R]
   · have hs1 : Measurable (s.indicator (1 : EuclideanSpace ℝ (Fin m) → ℝ≥0∞)) :=
@@ -302,8 +288,8 @@ private theorem lintegral_encard_commonZeros_eq_of_mulVec_eq (hS : ∀ i, (S i).
   refine lintegral_congr fun ω ↦ ?_
   have hneg (L : EuclideanSpace ℝ (Fin m) →L[ℝ] EuclideanSpace ℝ (Fin m)) :
       |(-L).det| = |L.det| := by
-    rw [← neg_one_smul ℝ L, ContinuousLinearMap.det_smul]
-    simp [abs_mul, abs_pow]
+    simpa only [LinearMap.normDet_eq_abs_det, ← ContinuousLinearMap.toLinearMap_neg,
+      ContinuousLinearMap.det] using LinearMap.normDet_neg L.toLinearMap
   rw [fderiv_fun_neg, hneg]
 
 /-- The formula when, on `B`, the value of every row `i` has nonzero covariance with a fixed
@@ -392,7 +378,7 @@ theorem lintegral_encard_commonZeros_eq_setLIntegral_kacRiceKernel (hS : ∀ i, 
   -- cut `B` according to coefficients whose covariances with the values do not vanish
   refine lintegral_encard_sep_eq_setLIntegral_of_subset_iUnion
     (W := fun κ : ∀ i, ι i ↦ {t | ∀ i, (S i *ᵥ (ψ i · t)) (κ i) ≠ 0}) hB (fun κ ↦ ?_)
-    (fun t ht ↦ ?_) (fun C _ hC ↦ ?_) fun κ C hCB hC ↦
+    (fun t ht ↦ ?_) (fun _ C _ hC ↦ ?_) fun κ C hCB hC ↦
       lintegral_encard_commonZeros_eq_of_mulVec_ne_zero hS hA hind hψm hC
         (fun t ht ↦ hψd t (hCB ht).1) fun t ht ↦ (hCB ht).2
   · rw [ofPred_forall]

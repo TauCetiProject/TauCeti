@@ -178,13 +178,14 @@ theorem fderiv_mulVec_apply {κ : Type*} [Finite κ]
 
 open scoped Topology in
 /-- If the coordinate `l` of `S *ᵥ (φ k s)ₖ` is constant for `s` near `t`, the same coordinate of
-`S *ᵥ (∂ᵥ φ k (t))ₖ` is `0`. -/
-theorem mulVec_fderiv_apply_eq_zero {κ : Type*} {S : Matrix κ ι 𝕜} {φ : ι → E → 𝕜} {t : E} {l : κ}
+`S *ᵥ (∂ᵥ φ k (t))ₖ` is `0`. The functions `φ k` may be defined on any topological vector space. -/
+theorem mulVec_fderiv_apply_eq_zero {κ F : Type*} [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F]
+    [ContinuousAdd F] [ContinuousSMul 𝕜 F] {S : Matrix κ ι 𝕜} {φ : ι → F → 𝕜} {t : F} {l : κ}
     {a : 𝕜} (hφ : ∀ k, DifferentiableAt 𝕜 (φ k) t) (h : ∀ᶠ s in 𝓝 t, (S *ᵥ (φ · s)) l = a)
-    (v : E) : (S *ᵥ fun k ↦ fderiv 𝕜 (φ k) t v) l = 0 := by
+    (v : F) : (S *ᵥ fun k ↦ fderiv 𝕜 (φ k) t v) l = 0 := by
   have h₁ : HasFDerivAt (fun s ↦ (S *ᵥ (φ · s)) l) (∑ k, S l k • fderiv 𝕜 (φ k) t) t := by
     simp only [mulVec_apply_eq_sum]
-    exact HasFDerivAt.fun_sum fun k _ ↦ (hφ k).hasFDerivAt.const_mul _
+    exact HasFDerivAt.fun_sum fun k _ ↦ (hφ k).hasFDerivAt.fun_const_smul (S l k)
   simpa [mulVec_apply_eq_sum] using
     DFunLike.congr_fun (h₁.eq_zero_of_eventually_const (c := a) h) v
 

@@ -24,6 +24,7 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import TauCeti.Probability.Distributions.Gaussian.Affine
 
 /-!
 # The density of a multivariate Gaussian measure
@@ -63,6 +64,9 @@ finite on balls (`measure_norm_le_lt_top_of_integrable_multivariateGaussianPDFRe
   `TauCeti.Probability.multivariateGaussianPDF_mul_mul_transpose` — the change of the density
   expression under an invertible linear map `B`, for every matrix `S`: at the parameters `B m`,
   `B S Bᵀ` and the point `B x` it is `|det B|⁻¹` times its value at `m`, `S` and `x`;
+* `TauCeti.Probability.multivariateGaussianPDFReal_le_apply_mean` and
+  `TauCeti.Probability.multivariateGaussianPDF_le_apply_mean` — for positive-semidefinite `S`, the
+  density expression is largest at the mean;
 * `TauCeti.Probability.log_multivariateGaussianPDFReal_smul` — for `c > 0` and `det S > 0`, the
   logarithm of the density expression at `c • S` (the log-density of
   `multivariateGaussian m (c • S)` when `S.PosDef`);
@@ -104,6 +108,9 @@ finite on balls (`measure_norm_le_lt_top_of_integrable_multivariateGaussianPDFRe
   `TauCeti.Probability.pdf_eq_multivariateGaussianPDF_of_hasLaw_multivariateGaussian` — the `HasPDF`
   bridge
   and the identification of `MeasureTheory.pdf`;
+* `ProbabilityTheory.iIndepFun.hasLaw_eval_withDensity_multivariateGaussianPDF` — one coordinate of
+  nonzero variance from each of finitely many independent Gaussian vectors: their joint law has the
+  Gaussian density with diagonal covariance;
 * `TauCeti.Probability.rnDeriv_multivariateGaussian` — the Radon–Nikodym derivative;
 * `TauCeti.Probability.multivariateGaussian_absolutelyContinuous` — absolute continuity with
   respect to Lebesgue measure, and `TauCeti.Probability.multivariateGaussian_absolutelyContinuous'`
@@ -318,6 +325,22 @@ theorem multivariateGaussianPDFReal_nonneg (m : EuclideanSpace ℝ ι) (S : Matr
   have hπ : (0 : ℝ) ≤ (2 * π) ^ (-(Fintype.card ι : ℝ) / 2) := Real.rpow_nonneg (by positivity) _
   rw [multivariateGaussianPDFReal]
   exact mul_nonneg (mul_nonneg hπ hdet) (Real.exp_nonneg _)
+
+/-- For a positive-semidefinite `S` the density expression is largest at the mean `m`. -/
+theorem multivariateGaussianPDFReal_le_apply_mean (hS : S.PosSemidef) (m x : EuclideanSpace ℝ ι) :
+    multivariateGaussianPDFReal m S x ≤ multivariateGaussianPDFReal m S m := by
+  have hquad (z : EuclideanSpace ℝ ι) : 0 ≤ ⟪z, S⁻¹.toEuclideanLin z⟫ := by
+    simpa [EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm] using
+      hS.inv.dotProduct_mulVec_nonneg z.ofLp
+  have := hS.det_nonneg
+  simp only [multivariateGaussianPDFReal_def]
+  gcongr
+  simpa using hquad (x - m)
+
+/-- The `ℝ≥0∞`-valued form of `multivariateGaussianPDFReal_le_apply_mean`. -/
+theorem multivariateGaussianPDF_le_apply_mean (hS : S.PosSemidef) (m x : EuclideanSpace ℝ ι) :
+    multivariateGaussianPDF m S x ≤ multivariateGaussianPDF m S m :=
+  ENNReal.ofReal_le_ofReal (multivariateGaussianPDFReal_le_apply_mean hS m x)
 
 open scoped Matrix in
 /-- The `ℝ≥0∞`-valued form of `multivariateGaussianPDFReal_mul_mul_transpose`. -/
@@ -793,6 +816,25 @@ theorem pdf_eq_multivariateGaussianPDF_of_hasLaw_multivariateGaussian (hS : S.Po
     pdf X P =ᵐ[volume] multivariateGaussianPDF m S :=
   HasLaw.pdf_eq (by rwa [← multivariateGaussian_eq_withDensity hS])
     (measurable_multivariateGaussianPDF m S).aemeasurable
+
+/-- **The joint density of selected coordinates of independent Gaussian vectors.** Let `X i` be
+finitely many independent Gaussian vectors, possibly of different dimensions, and choose a
+coordinate `k i` of nonzero variance of each. Then the vector `(X i (k i))ᵢ` has the Gaussian
+density whose mean and diagonal covariance are given by the means and variances of these
+coordinates. The covariances `S i` may be singular. -/
+theorem _root_.ProbabilityTheory.iIndepFun.hasLaw_eval_withDensity_multivariateGaussianPDF
+    {κ : ι → Type*} [∀ i, Fintype (κ i)] [∀ i, DecidableEq (κ i)]
+    {X : ∀ i, Ω → EuclideanSpace ℝ (κ i)} {m : ∀ i, EuclideanSpace ℝ (κ i)}
+    {S : ∀ i, Matrix (κ i) (κ i) ℝ} (hind : iIndepFun X P)
+    (hX : ∀ i, HasLaw (X i) (multivariateGaussian (m i) (S i)) P) (hS : ∀ i, (S i).PosSemidef)
+    {k : ∀ i, κ i} (hk : ∀ i, S i (k i) (k i) ≠ 0) :
+    HasLaw (fun ω ↦ (WithLp.toLp 2 fun i ↦ X i ω (k i) : EuclideanSpace ℝ ι))
+      (volume.withDensity (multivariateGaussianPDF (WithLp.toLp 2 fun i ↦ m i (k i))
+        (Matrix.diagonal fun i ↦ S i (k i) (k i)))) P := by
+  rw [← multivariateGaussian_eq_withDensity
+    (.diagonal fun i ↦ (hS i).diag_nonneg.lt_of_ne' (hk i))]
+  simpa [EuclideanSpace.inner_single_left] using
+    hind.hasLaw_inner_multivariateGaussian hX hS fun i ↦ EuclideanSpace.single (k i) 1
 
 /-- **The Radon–Nikodym derivative of a nondegenerate multivariate Gaussian law.** -/
 theorem rnDeriv_multivariateGaussian (hS : S.PosDef) (m : EuclideanSpace ℝ ι) :

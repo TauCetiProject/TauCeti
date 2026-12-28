@@ -67,7 +67,13 @@ theorem lintegral_encard_zeros_eq (hS : S.PosSemidef)
   have := ha.hasGaussianLaw.isProbabilityMeasure
   -- the coordinate identifies `ℝ¹` with `ℝ`
   let e : EuclideanSpace ℝ (Fin 1) ≃L[ℝ] ℝ := PiLp.equivOfUnique 2 ℝ fun _ : Fin 1 ↦ ℝ
-  have he : MeasurePreserving e := volume_preserving_euclideanSpace_proj (default : Fin 1)
+  have he_apply (x : EuclideanSpace ℝ (Fin 1)) : e x = x default := PiLp.equivOfUnique_apply ..
+  have he : MeasurePreserving e := by
+    have he_coe : ⇑e = EuclideanSpace.proj (𝕜 := ℝ) (default : Fin 1) := by
+      ext x
+      rw [he_apply, EuclideanSpace.coe_proj]
+    rw [he_coe]
+    exact volume_preserving_euclideanSpace_proj default
   have h := hS.lintegral_encard_commonZeros_eq (A := fun _ : Fin 1 ↦ a) (fun _ ↦ ha)
     .of_subsingleton (φ := fun i x ↦ φ i (e x)) (hU.preimage e.continuous)
     (fun i ↦ (hφ i).comp e.differentiable.differentiableOn (mapsTo_preimage e U))
@@ -79,6 +85,7 @@ theorem lintegral_encard_zeros_eq (hS : S.PosSemidef)
     simp
   simp_rw [hcount] at h
   rw [h, ← he.setLIntegral_comp_preimage_emb e.toHomeomorph.measurableEmbedding]
+  simp only [he_apply]
   exact lintegral_congr fun t ↦ congrArg _ (hS.commonZeroIntensity_comp_apply_default φ t)
 
 end TauCeti

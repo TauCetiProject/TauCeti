@@ -210,14 +210,16 @@ theorem measure_lt_card_filter_le {ι Ω : Type*} [MeasurableSpace Ω]
     using measure_lt_encard_setOf_le P (fun i : I ↦ s i) k
 
 /-- **Localizing a mean count.** Let `{x | Z x ω}` be a random set and let the measurable set `B` be
-covered by countably many measurable sets `W i`. If the mean number of its points in every
-measurable subset of `B ∩ W i` is the integral of `f` over that subset, then the mean number of its
-points in `B` is the integral of `f` over `B`. -/
+covered by countably many measurable sets `W i`. If, for every measurable subset of a set `B ∩ W i`,
+the number of its points in that subset is almost everywhere measurable and has as mean the integral
+of `f` over the subset, then the mean number of its points in `B` is the integral of `f` over `B`.
+-/
 theorem lintegral_encard_sep_eq_setLIntegral_of_subset_iUnion {X Ω ι : Type*} [MeasurableSpace X]
     [MeasurableSpace Ω] [Countable ι] {μ : Measure X} {P : Measure Ω} {Z : X → Ω → Prop}
     {f : X → ℝ≥0∞} {B : Set X} (hB : MeasurableSet B) {W : ι → Set X}
     (hW : ∀ i, MeasurableSet (W i)) (hBW : B ⊆ ⋃ i, W i)
-    (hZ : ∀ C ⊆ B, MeasurableSet C → AEMeasurable (fun ω ↦ ({x ∈ C | Z x ω}.encard : ℝ≥0∞)) P)
+    (hZ : ∀ i, ∀ C ⊆ B ∩ W i, MeasurableSet C →
+      AEMeasurable (fun ω ↦ ({x ∈ C | Z x ω}.encard : ℝ≥0∞)) P)
     (h : ∀ i, ∀ C ⊆ B ∩ W i, MeasurableSet C →
       ∫⁻ ω, {x ∈ C | Z x ω}.encard ∂P = ∫⁻ x in C, f x ∂μ) :
     ∫⁻ ω, {x ∈ B | Z x ω}.encard ∂P = ∫⁻ x in B, f x ∂μ := by
@@ -237,7 +239,7 @@ theorem lintegral_encard_sep_eq_setLIntegral_of_subset_iUnion {X Ω ι : Type*} 
     exact tsum_iUnion (f := fun _ ↦ (1 : ℝ≥0∞)) fun i _ j _ hij ↦
       (hDd hij).mono (Set.sep_subset _ _) (Set.sep_subset _ _)
   simp_rw [hcount]
-  rw [lintegral_tsum fun i ↦ hZ _ ((hDW i).trans Set.inter_subset_left) (hDm i)]
+  rw [lintegral_tsum fun i ↦ hZ i _ (hDW i) (hDm i)]
   conv_rhs => rw [← hDB, lintegral_iUnion hDm hDd]
   exact tsum_congr fun i ↦ h i _ (hDW i) (hDm i)
 
