@@ -9,11 +9,9 @@ public import TauCeti.Probability.Process.NthDebut
 public import TauCeti.Probability.Process.Predictable.Time
 public import TauCeti.Probability.Process.SingleJump.Basic
 public import TauCeti.Topology.Order.Cadlag.LargeJumps
-import Mathlib.Topology.Order.AtTopBotIxx
 import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.Probability.Process.Progressive
 import TauCeti.Probability.Process.Version
-import TauCeti.Topology.Order.LeftStep
 
 /-!
 # Exhausting the jumps of a càdlàg process
@@ -160,26 +158,6 @@ section LinearOrder
 variable [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
   [SecondCountableTopology ι] [PseudoEMetricSpace E] {ℱ : Filtration ι mΩ} {X : ι → Ω → E}
 
-/-- There is a sequence of finite sets of times such that, for every path and every time `t` at
-which the path has a left limit, the jump size at `t` is the limit of the distances between the
-values of the path at `t` and at the left steps of `t` along these sets. -/
-private theorem exists_seq_finset_tendsto_edist_leftStep (ι : Type*) [LinearOrder ι] [OrderBot ι]
-    [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι] :
-    ∃ s : ℕ → Finset ι, ∀ (f : ι → E) (t : ι), (∃ l, Tendsto f (𝓝[<] t) (𝓝 l)) →
-      Tendsto (fun n ↦ edist (f ((s n).leftStep t)) (f t)) atTop (𝓝 (eJumpSize f t)) := by
-  obtain ⟨s, -, hs, hs'⟩ := exists_seq_finset_tendsto_leftStep ι
-  refine ⟨s, fun f t ⟨l, hl⟩ ↦ ?_⟩
-  rcases eq_or_ne t ⊥ with rfl | ht
-  · simp
-  by_cases hcov : ∃ p, p ⋖ t
-  · obtain ⟨p, hp⟩ := hcov
-    rw [eJumpSize_of_covBy hp]
-    exact tendsto_const_nhds.congr' ((hs p t hp).mono fun n hn ↦
-      congrArg (fun r ↦ edist (f r) (f t)) hn.symm)
-  · have hlim := (tendsto_edist_eJumpSize ((tendsto_comp_coe_Iio_atTop (not_exists.1 hcov)).2 hl))
-    exact ((tendsto_comp_coe_Iio_atTop (f := fun r ↦ edist (f r) (f t)) (not_exists.1 hcov)).1
-      hlim).comp (hs' t ht (not_exists.1 hcov))
-
 /-- If `X` is a strongly adapted process with left limits, and its distance to every strongly
 predictable process is measurable for a σ-algebra, then so is its jump size. -/
 private theorem StronglyAdapted.measurable_eJumpSize_of_forall_edist (hX : StronglyAdapted ℱ X)
@@ -187,7 +165,7 @@ private theorem StronglyAdapted.measurable_eJumpSize_of_forall_edist (hX : Stron
     (hm : ∀ Y : ι → Ω → E, IsStronglyPredictable ℱ Y →
       Measurable fun p : ι × Ω ↦ edist (Y p.1 p.2) (X p.1 p.2)) :
     Measurable fun p : ι × Ω ↦ eJumpSize (X · p.2) p.1 := by
-  obtain ⟨s, hs⟩ := exists_seq_finset_tendsto_edist_leftStep (E := E) ι
+  obtain ⟨s, hs⟩ := exists_seq_finset_tendsto_edist_leftStep ι E
   exact measurable_of_tendsto_metrizable
     (fun n ↦ hm _ (hX.isStronglyPredictable_comp_leftStep (s n)))
     (tendsto_pi_nhds.2 fun p ↦ hs _ _ (hlim p.2 p.1))

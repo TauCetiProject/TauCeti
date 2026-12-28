@@ -9,9 +9,11 @@ public import Mathlib.Topology.EMetricSpace.Defs
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
 public import Mathlib.Topology.Order.Cadlag
 public import Mathlib.Topology.Order.LeftRightLim
+public import TauCeti.Order.LeftStep
 import Mathlib.Topology.Order.AtTopBotIxx
 import TauCeti.Order.Interval.Set.Subdivision
 import TauCeti.Topology.Order.Cadlag.Jumps
+import TauCeti.Topology.Order.LeftStep
 
 /-!
 # The size of the jumps of a path, and the finiteness of the large jumps
@@ -37,6 +39,9 @@ time, for every `ε > 0`.
   `TauCeti.eJumpSize_eq_edist_leftLim`: the jump size as a distance.
 * `TauCeti.eJumpSize_eq_zero_iff`: the jump size vanishes if and only if the values before `t`
   converge to the value at `t`.
+* `TauCeti.exists_seq_finset_tendsto_edist_leftStep`: the jump sizes of all paths with left limits
+  are limits of distances between values at `t` and at left steps of `t`, along one sequence of
+  finite sets of times.
 * `ContinuousWithinAt.continuousAt_iff_eJumpSize_eq_zero`: at a time that covers no point and at
   which it is right-continuous, a path is continuous if and only if its jump size vanishes.
 * `IsRightContinuous.continuous_iff_forall_eJumpSize_eq_zero`: on a densely ordered time set, a
@@ -55,7 +60,9 @@ the increment from this predecessor, follows the file `BrownianMotion/GeneralThe
 by Rémy Degenne, declaration `IsCadlag.finite_setOf_le_norm_jump_inter_Iic`, of brownian-motion
 (https://github.com/RemyDegenne/brownian-motion), commit
 `3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne. The proof
-here is different: it uses the partition lemma `IsCadlag.exists_partition_edist_lt`.
+here is different: it uses the partition lemma `IsCadlag.exists_partition_edist_lt`. The
+approximation by left steps is adapted from the file
+`BrownianMotion/StochasticIntegral/LeftLimitProcess.lean` by Rémy Degenne, at the same commit.
 -/
 
 public section
@@ -168,6 +175,26 @@ theorem eJumpSize_eq_zero_iff_continuousWithinAt (ht : ∀ s, ¬ s ⋖ t) :
     eJumpSize f t = 0 ↔ ContinuousWithinAt f (Iio t) t := by
   rw [eJumpSize_eq_zero_iff, ContinuousWithinAt]
   exact tendsto_comp_coe_Iio_atTop ht
+
+variable (ι E) in
+/-- There is a sequence of finite sets of times such that, for every path and every time `t` at
+which the path has a left limit, the jump size at `t` is the limit of the distances between the
+values of the path at `t` and at the left steps of `t` along these sets. -/
+theorem exists_seq_finset_tendsto_edist_leftStep [OrderBot ι] [SecondCountableTopology ι] :
+    ∃ s : ℕ → Finset ι, ∀ (f : ι → E) (t : ι), (∃ l, Tendsto f (𝓝[<] t) (𝓝 l)) →
+      Tendsto (fun n ↦ edist (f ((s n).leftStep t)) (f t)) atTop (𝓝 (eJumpSize f t)) := by
+  obtain ⟨s, -, hs, hs'⟩ := exists_seq_finset_tendsto_leftStep ι
+  refine ⟨s, fun f t ⟨l, hl⟩ ↦ ?_⟩
+  rcases eq_or_ne t ⊥ with rfl | ht
+  · simp
+  by_cases hcov : ∃ p, p ⋖ t
+  · obtain ⟨p, hp⟩ := hcov
+    rw [eJumpSize_of_covBy hp]
+    exact tendsto_const_nhds.congr' ((hs p t hp).mono fun n hn ↦
+      congrArg (fun r ↦ edist (f r) (f t)) hn.symm)
+  · have hlim := (tendsto_edist_eJumpSize ((tendsto_comp_coe_Iio_atTop (not_exists.1 hcov)).2 hl))
+    exact ((tendsto_comp_coe_Iio_atTop (f := fun r ↦ edist (f r) (f t)) (not_exists.1 hcov)).1
+      hlim).comp (hs' t ht (not_exists.1 hcov))
 
 end LinearOrder
 
