@@ -33,8 +33,8 @@ computing the `cd`-index of the symmetric group.
 
 * `List.minMaxTree_append_cons`: the recursion for `M(l)`.
 * `List.inorder_minMaxTree`: the symmetric order of `M(l)` is `l`.
-* `List.minMaxTree_map`: relabeling the letters along a map that preserves or reverses their order
-  relabels the tree.
+* `List.minMaxTree_map`: relabeling the letters along a map that is strictly increasing or strictly
+  decreasing on the letters of the word relabels the tree.
 * `List.minMaxTree_inorder_of_mem_inorderSubtrees`: the subtrees of a min-max tree are min-max
   trees.
 * `List.forall_lt_and_le_or_forall_gt_and_ge_of_node_mem_inorderSubtrees_minMaxTree`: every vertex

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Order.Defs.LinearOrder
 import Mathlib.Data.List.MinMax
+import TauCeti.Data.List.AppendCons
 
 /-!
 # Splitting a list at its least entry, or at its first least or greatest entry
@@ -47,22 +48,6 @@ theorem exists_eq_append_cons_forall_le {l : List α} (hl : l ≠ []) :
   · exact (minimum_of_length_pos_le_of_mem (h ▸ mem_append_left _ hx) hpos).lt_of_ne
       (ne_of_mem_of_not_mem hx hu).symm
   · exact minimum_of_length_pos_le_of_mem (h ▸ mem_append_right _ (mem_cons_of_mem _ hx)) hpos
-
-/-- Induction on lists by splitting: if every nonempty list can be written as `u ++ m :: v` with
-`P u m v`, then to prove a statement for every list, prove it for the empty list, and for
-`u ++ m :: v` with `P u m v` from the statements for `u` and `v`. -/
-@[elab_as_elim]
-theorem induction_on_append_cons {β : Type*} {P : List β → β → List β → Prop}
-    (split : ∀ l : List β, l ≠ [] → ∃ u m v, l = u ++ m :: v ∧ P u m v) {motive : List β → Prop}
-    (l : List β) (nil : motive [])
-    (append_cons : ∀ u m v, P u m v → motive u → motive v → motive (u ++ m :: v)) : motive l := by
-  induction hn : l.length using Nat.strong_induction_on generalizing l with
-  | _ n ih =>
-    rcases eq_or_ne l [] with rfl | hl
-    · exact nil
-    obtain ⟨u, m, v, rfl, h⟩ := split l hl
-    simp only [length_append, length_cons] at hn
-    exact append_cons u m v h (ih _ (by omega) u rfl) (ih _ (by omega) v rfl)
 
 /-- Induction on lists over a linear order: to prove a statement for every list, prove it for the
 empty list, and for `u ++ m :: v` from the statements for `u` and `v` when `m` is smaller than every
