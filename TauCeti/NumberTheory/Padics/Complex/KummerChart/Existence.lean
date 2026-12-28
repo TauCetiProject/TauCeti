@@ -11,11 +11,13 @@ public import TauCeti.NumberTheory.Padics.Complex.KummerChart.Basic
 import Mathlib.RingTheory.WittVector.DiscreteValuationRing
 import TauCeti.FieldTheory.Galois.OpenSubgroup
 import TauCeti.NumberTheory.LocalField.Teichmuller
-import TauCeti.NumberTheory.Padics.AlgebraicClosure.IntermediateField
+import TauCeti.NumberTheory.Padics.Complex.IntegerEmbedding
+import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
+import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
+import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
 import TauCeti.RingTheory.Perfectoid.Chart.Existence
 import TauCeti.RingTheory.Perfectoid.Integral.AbsolutelyIntegrallyClosed
-import TauCeti.RingTheory.Perfectoid.Padic
 import TauCeti.RingTheory.Perfectoid.Untilt
 import TauCeti.RingTheory.PowerSeries.RingHom
 
@@ -29,16 +31,16 @@ chart whose subgroup `Γ′` is all of `Γ`.
 The image of `j` is `G_K` for the finite extension `K` of `ℚ_[p]` fixed by it. Let `π` be a
 uniformizer of `𝒪[K]`, let `e` and `f` be the ramification index and the residue degree of
 `K / ℚ_[p]`, and let `Λ = W(𝔽_{p^f})`. Choose `u ∈ 𝓞_ℂ_[p]♭` with `u♯ = π` and evaluate power
-series over `Λ` at `[u]`. Composed with `θ`, this carries `Λ⟦X⟧` onto `𝒪[K]`: modulo `π`, every
-element of `𝒪[K]` is a Teichmüller representative, and these are values of `θ` on `Λ`; the
-remainders are expanded in the same way. The unit `v = -p / π ^ e` of `𝒪[K]` is therefore the value
-of a power series, which is a unit since its value is one. This is the unit series `A` of a chart
-with `z = [u]` and `E = z ^ e A(z) + p`.
+series over `Λ` at `[u]`. Composed with `θ`, this gives a map `Λ⟦X⟧ → 𝓞_ℂ_[p]` whose image contains
+`𝒪[K]`: modulo `π`, every element of `𝒪[K]` is a Teichmüller representative, and these are values
+of `θ` on `Λ`; the remainders are expanded in the same way. The unit `v = -p / π ^ e` of `𝒪[K]` is
+therefore the value of a power series, which is a unit since its value is one. This is the unit
+series `A` of a chart with `z = [u]` and `E = z ^ e A(z) + p`.
 
 ## Main results
 
-* `TauCeti.PadicComplexInt.exists_fontaineTheta_eq_algebraMap`: `θ` carries `Λ⟦X⟧`, embedded in
-  `A_inf` with `θ(X)` a uniformizer of `𝒪[K]`, onto `𝒪[K]`.
+* `TauCeti.PadicComplexInt.exists_fontaineTheta_eq_algebraMap`: if `Λ⟦X⟧` maps to `A_inf`
+  with `θ(X)` a uniformizer of `𝒪[K]`, then the image of `Λ⟦X⟧` under `θ` contains `𝒪[K]`.
 * `TauCeti.PadicComplexInt.exists_chart_fontaineTheta_z_eq`: every uniformizer of `𝒪[K]` is
   `θ(z)` for a chart with the residue degree and the ramification index of `K`.
 * `TauCeti.PadicComplexInt.KummerChart.exists_of_range_eq_embeddingSubgroup`: the Kummer chart of
@@ -70,30 +72,10 @@ variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K] [Algebra ℚ_[p] K] [ValuativeExtension ℚ_[p] K]
   [Algebra K (PadicAlgCl p)] [IsScalarTower ℚ_[p] K (PadicAlgCl p)]
 
-variable (p K) in
-/-- An embedding of `K` into `PadicAlgCl p` maps `𝒪[K]` into `𝓞_ℂ_[p]`, and uniformizers of `𝒪[K]`
-into its maximal ideal. -/
-private theorem exists_integer_ringHom : ∃ ι : 𝒪[K] →+* 𝓞_ℂ_[p],
-    (∀ x : 𝒪[K], (ι x : ℂ_[p]) = ((algebraMap K (PadicAlgCl p) x : PadicAlgCl p) : ℂ_[p])) ∧
-      ∀ π : 𝒪[K], Irreducible π → ‖(ι π : ℂ_[p])‖ < 1 := by
-  have := finite_of_valuativeExtension ℚ_[p] K
-  have hle (x y : K) := PadicAlgCl.norm_algebraMap_le_norm_algebraMap_iff (p := p) x y
-  refine ⟨((algebraMap (PadicAlgCl p) ℂ_[p]).comp ((algebraMap K (PadicAlgCl p)).comp
-    (𝒪[K]).subtype)).codRestrict 𝓞_ℂ_[p] fun x ↦ PadicComplexInt.mem_iff_norm_le_one.2 ?_,
-    fun x ↦ rfl, fun π hπ ↦ ?_⟩
-  · have hx : valuation K (x : K) ≤ valuation K 1 := by
-      rw [map_one]
-      exact x.property
-    simpa [← PadicComplex.coe_eq] using (hle x 1).2 hx
-  · have hπ' : valuation K (π : K) < valuation K 1 := by
-      rw [map_one, valuation_lt_one_iff_mem_image_maximalIdeal]
-      exact ⟨π, hπ.not_isUnit, rfl⟩
-    simpa [← PadicComplex.coe_eq] using lt_iff_lt_of_le_iff_le (hle 1 π) |>.2 hπ'
-
-/-- **`θ` carries `Λ⟦X⟧` onto the integers of `K`.** Let `K / ℚ_[p]` be a finite extension inside
-`PadicAlgCl p` with residue degree `f`, and let `ev` be a ring homomorphism from `Λ⟦X⟧`,
-`Λ = W(𝔽_{p^f})`, to `A_inf` which is the inclusion on `Λ` and for which `θ(ev X)` is a uniformizer
-of `𝒪[K]`. Then every element of `𝒪[K]` is `θ(ev g)` for some `g`. -/
+/-- **The image of `Λ⟦X⟧` under `θ` contains the integers of `K`.** Let `K / ℚ_[p]` be a finite
+extension inside `PadicAlgCl p` with residue degree `f`, and let `ev` be a ring homomorphism from
+`Λ⟦X⟧`, `Λ = W(𝔽_{p^f})`, to `A_inf` which is the inclusion on `Λ` and for which `θ(ev X)` is a
+uniformizer of `𝒪[K]`. Then every element of `𝒪[K]` is `θ(ev g)` for some `g`. -/
 theorem exists_fontaineTheta_eq_algebraMap
     {ev : (WittVector p (frobeniusFixedSubring (PreTilt 𝓞_ℂ_[p] p) p
       (inertiaDegree ℚ_[p] K)))⟦X⟧ →+* WittVector p (PreTilt 𝓞_ℂ_[p] p)}
@@ -103,15 +85,14 @@ theorem exists_fontaineTheta_eq_algebraMap
       ((algebraMap K (PadicAlgCl p) π : PadicAlgCl p) : ℂ_[p])) (x : 𝒪[K]) :
     ∃ g, ((fontaineTheta 𝓞_ℂ_[p] p (ev g) : 𝓞_ℂ_[p]) : ℂ_[p]) =
       ((algebraMap K (PadicAlgCl p) x : PadicAlgCl p) : ℂ_[p]) := by
-  obtain ⟨ι, hι, hιπ⟩ := exists_integer_ringHom p K
+  let ι := integerEmbedding p K
   let ψ := (fontaineTheta 𝓞_ℂ_[p] p).comp ev
-  have hψX : ψ X = ι π := Subtype.ext (hX.trans (hι π).symm)
-  have : IsHausdorff (span {ψ X}) 𝓞_ℂ_[p] := by
-    rw [hψX]
-    exact ((PadicComplexInt.integers_normedFieldValuation p).isAdicComplete_span_singleton
-      (hιπ π hπ)).toIsHausdorff
-  obtain ⟨g, hg⟩ := subset_range_of_forall_exists_eq_add_mul ψ (s := Set.range ι) (by
-    rintro _ ⟨x, rfl⟩
+  have hψX : ψ X = ι π := Subtype.ext (hX.trans (coe_integerEmbedding p π).symm)
+  have : IsHausdorff (span {ι π}) 𝓞_ℂ_[p] :=
+    ((PadicComplexInt.integers_normedFieldValuation p).isAdicComplete_span_singleton
+      ((norm_integerEmbedding_lt_one_iff p).2
+        (Valuation.integer.v_irreducible_lt_one hπ))).toIsHausdorff
+  have happrox (x : 𝒪[K]) : ∃ g, ∃ y : 𝒪[K], ι x = ψ g + ι π * ι y := by
     -- Subtract from `x` its Teichmüller representative `t`, the untilt of some `a ∈ 𝔽_{p^f}`.
     set t := teichmullerLift K (residue 𝒪[K] x)
     have ht : t ^ p ^ inertiaDegree ℚ_[p] K = t := by
@@ -121,15 +102,22 @@ theorem exists_fontaineTheta_eq_algebraMap
       (inertiaDegree_pos (K := ℚ_[p]) (L := K)).ne' (by rw [← map_pow, ht])
     replace ha := mem_frobeniusFixedSubring.2 ha
     obtain ⟨y, hy⟩ : π ∣ x - t := by
-      rw [← mem_span_singleton, ← hπ.maximalIdeal_eq, ← residue_eq_zero_iff, map_sub,
-        residue_teichmullerLift, sub_self]
-    refine ⟨WittVector.teichmuller p ⟨a, ha⟩, ι y, ⟨y, rfl⟩, ?_⟩
+      rw [← hπ.residue_eq_zero_iff_dvd, map_sub, residue_teichmullerLift, sub_self]
     have hr : ψ (C (WittVector.teichmuller p ⟨a, ha⟩)) = ι t := by
       rw [RingHom.comp_apply, ← RingHom.comp_apply ev, hC, WittVector.map_teichmuller,
         fontaineTheta_teichmuller]
       exact hat
-    rw [hr, hψX, ← map_mul, ← hy, ← map_add, add_sub_cancel]) ⟨x, rfl⟩
-  exact ⟨g, (congrArg Subtype.val hg).trans (hι x)⟩
+    refine ⟨C (WittVector.teichmuller p ⟨a, ha⟩), y, ?_⟩
+    rw [hr, ← map_mul, ← hy, ← map_add, add_sub_cancel]
+  obtain ⟨g, hg⟩ := IsDerivedComplete.of_isAdicComplete.mem_range_of_approx
+    (mem_span_singleton_self X) (f' := ι π) ψ.toAddMonoidHom
+    (fun g ↦ by
+      rw [RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass, smul_eq_mul, map_mul, hψX,
+        smul_eq_mul]) ι
+    (by simpa only [RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass, smul_eq_mul]
+      using happrox) x
+  rw [RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass, RingHom.comp_apply] at hg
+  exact ⟨g, by rw [hg, coe_integerEmbedding]⟩
 
 /-- **The chart of a uniformizer.** Let `K / ℚ_[p]` be a finite extension inside `PadicAlgCl p`.
 Every uniformizer `π` of `𝒪[K]` is `θ(z)` for a chart with the residue degree and the ramification
@@ -139,11 +127,12 @@ theorem exists_chart_fontaineTheta_z_eq {π : 𝒪[K]} (hπ : Irreducible π) :
       c.e = ramificationIndex ℚ_[p] K ∧
       ((fontaineTheta 𝓞_ℂ_[p] p c.z : 𝓞_ℂ_[p]) : ℂ_[p]) =
         ((algebraMap K (PadicAlgCl p) π : PadicAlgCl p) : ℂ_[p]) := by
-  obtain ⟨ι, hι, hιπ⟩ := exists_integer_ringHom p K
+  let ι := integerEmbedding p K
+  have hι (x : 𝒪[K]) := coe_integerEmbedding p x
   obtain ⟨w, hw⟩ : ∃ w : 𝒪[K]ˣ, π ^ ramificationIndex ℚ_[p] K * w = -(p : 𝒪[K]) := by
     have h := map_maximalIdeal_eq_maximalIdeal_pow ℚ_[p] K
-    rw [(Padic.irreducible_natCast_self p).maximalIdeal_eq, hπ.maximalIdeal_eq, map_span,
-      Set.image_singleton, map_natCast, span_singleton_pow, span_singleton_eq_span_singleton] at h
+    rw [(Padic.irreducible_natCast_self p).maximalIdeal_eq, ← hπ.span_pow_eq_maximalIdeal_pow,
+      map_span, Set.image_singleton, map_natCast, span_singleton_eq_span_singleton] at h
     obtain ⟨w, hw⟩ := h
     exact ⟨-w⁻¹, by simp [← hw]⟩
   have hw' : ι π ^ ramificationIndex ℚ_[p] K * (Units.map (ι : 𝒪[K] →* 𝓞_ℂ_[p]) w : (𝓞_ℂ_[p])ˣ) =
@@ -161,17 +150,18 @@ theorem exists_chart_fontaineTheta_z_eq {π : 𝒪[K]} (hπ : Irreducible π) :
     have hf := (inertiaDegree_pos (K := ℚ_[p]) (L := K)).ne'
     let _ := (isField_frobeniusFixedSubring (PreTilt 𝓞_ℂ_[p] p) p hf).toField
     have := perfectRing_frobeniusFixedSubring (PreTilt 𝓞_ℂ_[p] p) p _ hf
-    refine ⟨fun a ha ↦ by_contra fun h ↦ (Fact.out : ¬IsUnit (p : 𝓞_ℂ_[p])) ?_⟩
-    rw [← mem_nonunits_iff, ← mem_maximalIdeal, (WittVector.irreducible p).maximalIdeal_eq,
-      mem_span_singleton] at h
+    refine ⟨fun a ha ↦ (TauCeti.IsLocalRing.isUnit_iff_not_dvd
+      (WittVector.irreducible p).maximalIdeal_eq).2 fun h ↦ (Fact.out : ¬IsUnit (p : 𝓞_ℂ_[p])) ?_⟩
     exact isUnit_of_dvd_unit (by simpa using map_dvd (ψ.comp C) h) ha
-  have hψ : IsLocalHom ψ := isLocalHom_of_comp_C ψ <| by
+  have hψ : IsLocalHom ψ := ψ.isLocalHom_of_comp_C <| by
     rw [IsLocalRing.ringJacobson_eq_maximalIdeal, RingHom.comp_apply, hX]
-    exact PadicComplexInt.mem_maximalIdeal_iff_norm_lt_one.2 (hιπ π hπ)
+    exact PadicComplexInt.mem_maximalIdeal_iff_norm_lt_one.2
+      ((norm_integerEmbedding_lt_one_iff p).2 (Valuation.integer.v_irreducible_lt_one hπ))
   have hgu : IsUnit g := isUnit_of_map_unit ψ g (by
     rw [RingHom.comp_apply, hg]
     exact w.isUnit.map ι)
-  obtain ⟨c, -, hc, he, -⟩ := hev hgu.unit hg
+  obtain ⟨c, -, hc, he, -⟩ := hev hgu.unit
+    (by simpa only [IsUnit.unit_spec, Units.coe_map, MonoidHom.coe_ofClass] using hg)
   exact ⟨c, he, by rw [c.fontaineTheta_z, hc, hι]⟩
 
 /-- **The Kummer chart of a finite extension of `ℚ_[p]`.** Let `K / ℚ_[p]` be a finite extension
@@ -235,7 +225,7 @@ theorem KummerChart.exists_of_isOpen_range {Γ : Type*} [Group Γ]
   · obtain ⟨g, hg⟩ : ((maximalUnramifiedFrobenius K (PadicAlgCl p)).liftNormal
         (PadicAlgCl p)).restrictScalars ℚ_[p] ∈ j.range := by
       rw [hrange, ← range_restrictScalarsHom_eq_embeddingSubgroup]
-      exact ⟨(maximalUnramifiedFrobenius K (PadicAlgCl p)).liftNormal (PadicAlgCl p), rfl⟩
+      exact ⟨_, AlgEquiv.restrictScalarsHom_apply ℚ_[p] _⟩
     refine ⟨g, ?_⟩
     rw [hg, hf]
     exact PadicAlgCl.isFrob_liftNormal_maximalUnramifiedFrobenius.restrictScalars

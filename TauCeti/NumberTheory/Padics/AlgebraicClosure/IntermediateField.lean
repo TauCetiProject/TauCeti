@@ -9,8 +9,8 @@ public import Mathlib.NumberTheory.Padics.Complex
 public import TauCeti.NumberTheory.LocalField.AlgebraicExtension.Basic
 public import TauCeti.NumberTheory.LocalField.Padic
 
-import Mathlib.Analysis.Normed.Ring.WithAbs
 import TauCeti.Analysis.Normed.Field.Dense
+import TauCeti.NumberTheory.LocalField.FiniteExtension.PadicNorm
 
 /-!
 # Intermediate fields of `PadicAlgCl p` and their norms
@@ -40,27 +40,27 @@ namespace TauCeti.PadicAlgCl
 section EmbeddedExtension
 
 variable {p : ℕ} [Fact p.Prime] {L : Type*} [Field L] [Algebra ℚ_[p] L]
-  [Algebra.IsAlgebraic ℚ_[p] L] [Algebra L (PadicAlgCl p)] [IsScalarTower ℚ_[p] L (PadicAlgCl p)]
+  [Algebra L (PadicAlgCl p)] [IsScalarTower ℚ_[p] L (PadicAlgCl p)]
 
-/-- The norm induced by an embedding of an algebraic extension of `ℚ_[p]` into `PadicAlgCl p`
-agrees with its spectral norm over `ℚ_[p]`. -/
+/-- The norm induced by an embedding of an extension `L` of `ℚ_[p]` into `PadicAlgCl p` agrees with
+the spectral norm of `L` over `ℚ_[p]`. The embedding makes `L` algebraic over `ℚ_[p]`. -/
 theorem norm_algebraMap_eq (x : L) :
+    haveI := Algebra.IsAlgebraic.tower_bot ℚ_[p] L (PadicAlgCl p)
     letI := algebraicExtensionNormedField ℚ_[p] L
     ‖algebraMap L (PadicAlgCl p) x‖ = ‖x‖ := by
-  let v := (NormedField.toAbsoluteValue (PadicAlgCl p)).under L
-  refine algebraicExtensionNormedField_norm_unique ℚ_[p] (f := v) ?_ x
-  intro y
-  simp only [v, AbsoluteValue.under_apply, NormedField.toAbsoluteValue_apply,
-    ← IsScalarTower.algebraMap_apply, PadicAlgCl.norm_extends]
-  rw [← coe_nnNorm, ← Padic.normalizedAbsoluteValue_eq_nnnorm p y]
-  norm_cast
+  have := Algebra.IsAlgebraic.tower_bot ℚ_[p] L (PadicAlgCl p)
+  rw [norm_eq_algebraicExtensionNormedField_norm_padic (p := p),
+    algebraicExtensionNormedField_norm_def, algebraicExtensionNormedField_norm_def]
+  exact (@spectralNorm.eq_of_tower ℚ_[p] (normalizedNontriviallyNormedField ℚ_[p]).toNormedField
+    (PadicAlgCl p) _ _ L _ _ _ _ x).symm
 
-/-- The norm of `PadicAlgCl p` induces on an embedded algebraic extension of `ℚ_[p]` the order of
-its valuation. -/
+/-- The norm of `PadicAlgCl p` induces on an embedded extension of `ℚ_[p]` the order of its
+valuation. -/
 theorem norm_algebraMap_le_norm_algebraMap_iff [ValuativeRel L] [ValuativeExtension ℚ_[p] L]
     (x y : L) :
     ‖algebraMap L (PadicAlgCl p) x‖ ≤ ‖algebraMap L (PadicAlgCl p) y‖ ↔
       ValuativeRel.valuation L x ≤ ValuativeRel.valuation L y := by
+  have := Algebra.IsAlgebraic.tower_bot ℚ_[p] L (PadicAlgCl p)
   rw [norm_algebraMap_eq, norm_algebraMap_eq,
     ← vle_iff_algebraicExtensionNormedField_norm_le ℚ_[p] x y,
     (ValuativeRel.valuation L).vle_iff_le]
@@ -78,8 +78,8 @@ local-field spectral norm on an intermediate field. -/
 theorem norm_coe_padicAlgCl {p : ℕ} [Fact p.Prime]
     (L : IntermediateField ℚ_[p] (PadicAlgCl p)) (x : L) :
     letI := algebraicExtensionNormedField ℚ_[p] L
-    ‖(x : PadicAlgCl p)‖ = ‖x‖ :=
-  PadicAlgCl.norm_algebraMap_eq x
+    ‖(x : PadicAlgCl p)‖ = ‖x‖ := by
+  rw [← IntermediateField.algebraMap_apply, PadicAlgCl.norm_algebraMap_eq]
 
 end IntermediateField
 

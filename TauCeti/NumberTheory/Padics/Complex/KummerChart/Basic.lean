@@ -181,7 +181,7 @@ noncomputable def ofLocalField (c : TauCeti.Perfectoid.Chart p 𝓞_ℂ_[p] (ine
     obtain ⟨σ, hσ⟩ := exists_algEquiv_map_z_eq_teichmuller_pow_mul c hπ hθ hε.untilt_eq_one l
     obtain ⟨g, hg⟩ : σ.restrictScalars ℚ_[p] ∈ j.range := by
       rw [hj, ← range_restrictScalarsHom_eq_embeddingSubgroup]
-      exact ⟨σ, rfl⟩
+      exact ⟨σ, AlgEquiv.restrictScalarsHom_apply ℚ_[p] σ⟩
     refine ⟨g, Subgroup.mem_top g, ?_⟩
     rw [hg, AlgEquiv.galoisEquiv_restrictScalars]
     exact hσ
