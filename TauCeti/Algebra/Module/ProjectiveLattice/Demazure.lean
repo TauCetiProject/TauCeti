@@ -301,15 +301,20 @@ noncomputable def stepGrassmannian : G(#{j | i < μ j}, M; S) :=
     projective_quotient := h.2.1
     rankAtStalk_eq := h.2.2 }
 
+/-- The submodule underlying `stepGrassmannian` is the image of `L (i + 1)` under `ψ`. -/
+theorem toSubmodule_stepGrassmannian [RingHomSurjective σ] :
+    (x.stepGrassmannian hσ hI hψ hker).toSubmodule =
+      ((x.step (i + 1)).comap (x.step i).subtype).map ψ :=
+  (rfl)
+
 /-- The image of a vector of `L i` lies in the submodule attached to `L (i + 1)` exactly when the
 vector lies in `L (i + 1)`. -/
 @[simp]
 theorem apply_mem_stepGrassmannian_iff {v : x.step i} :
     ψ v ∈ (x.stepGrassmannian hσ hI hψ hker).toSubmodule ↔ (v : V) ∈ x.step (i + 1) := by
   have : RingHomSurjective σ := ⟨hσ⟩
-  simp only [stepGrassmannian]
-  rw [← Submodule.mem_comap, Submodule.comap_map_eq_self hker, Submodule.mem_comap,
-    Submodule.subtype_apply]
+  rw [toSubmodule_stepGrassmannian, ← Submodule.mem_comap, Submodule.comap_map_eq_self hker,
+    Submodule.mem_comap, Submodule.subtype_apply]
 
 end Grassmannian
 

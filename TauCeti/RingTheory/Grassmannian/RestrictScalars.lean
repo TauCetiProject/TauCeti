@@ -19,8 +19,9 @@ Let `Q → M` be a base change of modules along a ring map `R → R'`. For an `R
 of `M` agree on `R'`-algebras (`IsBaseChange.grassmannianFunctorIso`).
 
 A case of this is a surjection `ψ : Q → M`, semilinear over a surjective ring map `σ : R → R'`, with
-kernel `ker σ • Q`. It is stated separately (`TauCeti.Grassmannian.restrictScalarsFunctorIso`), since
-for semilinear `ψ` neither `R'` as an `R`-algebra nor `M` as an `R`-module enters the statements.
+kernel `ker σ • Q`. It is stated separately
+(`TauCeti.Grassmannian.restrictScalarsFunctorIso`), since for semilinear `ψ` neither `R'` as an
+`R`-algebra nor `M` as an `R`-module enters the statements.
 
 ## Main declarations
 
@@ -37,12 +38,12 @@ public section
 
 open CategoryTheory TensorProduct Module Module.Grassmannian
 
-universe w u v
+universe w u u' v
 
 namespace TauCeti.Grassmannian
 
-variable {R R' : Type u} [CommRing R] [CommRing R'] {σ : R →+* R'} {Q M : Type v} [AddCommGroup Q]
-  [Module R Q] [AddCommGroup M] [Module R' M] {ψ : Q →ₛₗ[σ] M}
+variable {R : Type u} {R' : Type u'} [CommRing R] [CommRing R'] {σ : R →+* R'} {Q M : Type v}
+  [AddCommGroup Q] [Module R Q] [AddCommGroup M] [Module R' M] {ψ : Q →ₛₗ[σ] M}
 
 variable (ψ) in
 /-- For an `R'`-algebra `A` and a map `ψ : Q → M` semilinear over `σ : R → R'`, the map
