@@ -44,7 +44,33 @@ def dual : RationalDifferenceConnection σ :=
   ofGenericFiberIso (FiniteLocallyFreeSheaf.dualFunctor.obj (Opposite.op A.bundle))
     A.toFrobeniusModule.obj.dual A.bundle.dualGenericFiberEquiv.toModuleIso
 
+/-- The dual connection is the model of the dual module on the dual bundle. -/
+theorem dual_eq_ofGenericFiberIso :
+    A.dual = ofGenericFiberIso (FiniteLocallyFreeSheaf.dual A.bundle)
+      A.toFrobeniusModule.obj.dual A.bundle.dualGenericFiberEquiv.toModuleIso := (rfl)
+
 @[simp] theorem dual_bundle : A.dual.bundle = FiniteLocallyFreeSheaf.dual A.bundle := rfl
+
+/-- The dual connection arrow transports the inverse linearization of the dual module. -/
+theorem dual_connectionIso_hom_hom :
+    A.dual.connectionIso.hom.hom =
+      A.bundle.dualGenericFiberEquiv.toModuleIso.hom ≫
+        A.toFrobeniusModule.obj.dual.linearization.inv ≫
+        (ModuleCat.extendScalars σ.hom.functionFieldMap.hom).map
+          A.bundle.dualGenericFiberEquiv.toModuleIso.inv ≫
+        (genericFiberPullbackIso σ.hom (FiniteLocallyFreeSheaf.dual A.bundle)).hom := by
+  exact ofGenericFiberIso_connectionIso_hom_hom (FiniteLocallyFreeSheaf.dual A.bundle)
+    A.toFrobeniusModule.obj.dual A.bundle.dualGenericFiberEquiv.toModuleIso
+
+/-- On the generic fiber, the dual linearization is conjugated by the dual bundle comparison. -/
+@[simp] theorem dual_genericLinearization_hom :
+    A.dual.genericLinearization.hom =
+      (ModuleCat.extendScalars σ.hom.functionFieldMap.hom).map
+          A.bundle.dualGenericFiberEquiv.toModuleIso.hom ≫
+        A.toFrobeniusModule.obj.dual.linearization.hom ≫
+          A.bundle.dualGenericFiberEquiv.toModuleIso.inv := by
+  exact ofGenericFiberIso_genericLinearization_hom (FiniteLocallyFreeSheaf.dual A.bundle)
+    A.toFrobeniusModule.obj.dual A.bundle.dualGenericFiberEquiv.toModuleIso
 
 /-- Generic fiber identifies the dual connection with the dual difference module. -/
 def dualFrobeniusIso : A.dual.toFrobeniusModule.obj ≅ A.toFrobeniusModule.obj.dual :=
@@ -59,6 +85,18 @@ def dualFrobeniusIso : A.dual.toFrobeniusModule.obj ≅ A.toFrobeniusModule.obj.
     A.dualFrobeniusIso.inv.hom.f = A.bundle.dualGenericFiberEquiv.toModuleIso.inv := by
   exact toFrobeniusModuleOfGenericFiberIso_inv_hom_f _ _ _
 
+/-- The generic fiber comparison sends the Frobenius on the dual bundle to the
+dual Frobenius on all linear forms. -/
+@[simp↓] theorem dualGenericFiberEquiv_dual_frobenius
+    (φ : ((genericFiber X).obj (FiniteLocallyFreeSheaf.dual A.bundle)).obj) :
+    A.bundle.dualGenericFiberEquiv (A.dual.toFrobeniusModule.obj.frobenius φ) =
+      A.toFrobeniusModule.obj.dualFrobenius (A.bundle.dualGenericFiberEquiv φ) := by
+  have h := FrobeniusModuleCat.map_frobenius A.dualFrobeniusIso.hom φ
+  rw [A.toFrobeniusModule.obj.frobenius_dual] at h
+  -- The dual carrier is Module.Dual, and toModuleIso.hom acts by dualGenericFiberEquiv.
+  erw [dualFrobeniusIso_hom_hom_f] at h
+  exact h
+
 /-- The generic evaluation pairing is compatible with the two Frobenius operators. -/
 @[simp↓] theorem dual_frobenius_apply_frobenius
     (φ : ((genericFiber X).obj (FiniteLocallyFreeSheaf.dual A.bundle)).obj)
@@ -66,14 +104,7 @@ def dualFrobeniusIso : A.dual.toFrobeniusModule.obj ≅ A.toFrobeniusModule.obj.
     A.bundle.dualGenericFiberEquiv (A.dual.toFrobeniusModule.obj.frobenius φ)
       (A.toFrobeniusModule.obj.frobenius v) =
     σ.hom.functionFieldMap.hom (A.bundle.dualGenericFiberEquiv φ v) := by
-  have h : A.bundle.dualGenericFiberEquiv (A.dual.toFrobeniusModule.obj.frobenius φ) =
-      A.toFrobeniusModule.obj.dualFrobenius (A.bundle.dualGenericFiberEquiv φ) := by
-    have hφ := FrobeniusModuleCat.map_frobenius A.dualFrobeniusIso.hom φ
-    rw [A.toFrobeniusModule.obj.frobenius_dual] at hφ
-    -- The dual carrier is Module.Dual, and toModuleIso.hom acts by dualGenericFiberEquiv.
-    erw [dualFrobeniusIso_hom_hom_f] at hφ
-    exact hφ
-  rw [h, FrobeniusModuleCat.dualFrobenius_apply_frobenius]
+  rw [dualGenericFiberEquiv_dual_frobenius, FrobeniusModuleCat.dualFrobenius_apply_frobenius]
 
 variable {A} {B : RationalDifferenceConnection σ}
 

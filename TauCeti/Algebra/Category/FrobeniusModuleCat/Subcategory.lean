@@ -292,8 +292,14 @@ open scoped TensorProduct in
   erw [ObjectProperty.homMk_hom, ObjectProperty.homMk_hom, whiskerRight_hom_f,
     whiskerLeft_hom_f] at h
   have he := congrArg (fun u ↦ u.hom (φ ⊗ₜ[S] v)) h
-  exact ((M.obj.evaluation_hom_f_tmul _ _).symm.trans he).trans
-    (N.obj.evaluation_hom_f_tmul _ _)
+  -- The source of both composites is the carrier of the tensor product of Frobenius
+  -- modules, definitionally the tensor product of their underlying modules.
+  erw [ModuleCat.hom_comp, LinearMap.comp_apply,
+    ModuleCat.MonoidalCategory.whiskerRight_apply, M.obj.evaluation_hom_f_tmul] at he
+  have he' := he.symm
+  erw [ModuleCat.hom_comp, LinearMap.comp_apply,
+    ModuleCat.MonoidalCategory.whiskerLeft_apply, N.obj.evaluation_hom_f_tmul] at he'
+  exact he'.symm
 
 /-- Simplify the mate on a linear form before the bundled map is rewritten.
 The chosen right dual carries its module structure through the full subcategory. -/
