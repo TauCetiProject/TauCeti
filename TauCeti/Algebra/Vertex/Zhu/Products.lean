@@ -49,6 +49,8 @@ particular compatible with transport along linear equivalences.
 * `TauCeti.VertexOperatorAlgebraAxioms.zhuDerivativeSpan_eq_zhuCircleSpan`: `O_D(V) = O(V)`.
 * `TauCeti.VertexOperatorAlgebraAxioms.zhuCircle_vacuum_right`: `u ∘ 1 = (L(-1) + L(0)) u`, so
   `(L(-1) + L(0)) u ∈ O(V)`.
+* `TauCeti.VertexOperatorAlgebraAxioms.ncoeff_field_apply_vacuum_sub_mem_zhuCircleSpan`:
+  `x₍₋ₛ₋₁₎|0⟩ - (-w choose s) x ∈ O(V)` for `x ∈ V_w`.
 * `TauCeti.FormalVertexAxioms.Hom.map_zhuResidueProduct`,
   `TauCeti.FormalVertexAxioms.Hom.map_zhuStar`, `TauCeti.FormalVertexAxioms.Hom.map_zhuCircle`,
   `TauCeti.FormalVertexAxioms.Hom.map_zhuCircleSpan_of_surjective` and
@@ -184,8 +186,10 @@ theorem zhuCircle_vacuum_left (v : V) : A.zhuCircle A.vacuum v = 0 := by
 private theorem zhuStar_L_neg_one_add_L_zero_apply_of_mem {d : ℤ} {u : V}
     (hu : u ∈ A.grading d) (v : V) :
     A.zhuStar ((A.L (-1) + A.L 0) u) v = A.zhuCircle u v := by
+  have h := zhuResidue_derivative d 1 (A.field u) v
+  rw [Nat.cast_one, add_sub_cancel_right, one_smul] at h
   rw [LinearMap.add_apply, L_neg_one_eq_translation, A.L_zero_apply hu,
-    A.zhuCircle_apply_of_mem hu, ← zhuResidue_derivative]
+    A.zhuCircle_apply_of_mem hu, ← h]
   simp only [map_add, map_zsmul, LinearMap.add_apply, LinearMap.smul_apply, Int.cast_smul_eq_zsmul,
     A.zhuStar_apply_of_mem (A.translation_apply_mem_grading hu), A.zhuStar_apply_of_mem hu,
     A.field_translation]
@@ -230,6 +234,40 @@ theorem L_neg_one_add_L_zero_apply_mem_zhuCircleSpan (u : V) :
     (A.L (-1) + A.L 0) u ∈ A.zhuCircleSpan := by
   rw [← zhuCircle_vacuum_right]
   exact A.zhuCircle_mem_zhuCircleSpan u A.vacuum
+
+/-- **Divided powers of translation modulo `O(V)`.** For `x ∈ V_w`, the creation mode
+`x₍₋ₛ₋₁₎|0⟩ = T^{(s)} x` is congruent to `(-w choose s) x` modulo `O(V)`. -/
+theorem ncoeff_field_apply_vacuum_sub_mem_zhuCircleSpan {w : ℤ} {x : V} (hx : x ∈ A.grading w)
+    (s : ℕ) :
+    ((A.field x)[[-(s : ℤ) - 1]]) A.vacuum - Ring.choose (-w) s • x ∈ A.zhuCircleSpan := by
+  induction s with
+  | zero => simp
+  | succ s ih =>
+    -- `y = x₍₋ₛ₋₁₎|0⟩` has weight `w + s`, and `T y = (s + 1) x₍₋ₛ₋₂₎|0⟩`
+    have hy : ((A.field x)[[-(s : ℤ) - 1]]) A.vacuum ∈ A.grading (w + s) := by
+      have h := (A.hasWeight_field hx).map_mem (-(s : ℤ) - 1) A.vacuum_mem_grading_zero
+      rwa [show (0 : ℤ) + w - (-(s : ℤ) - 1) - 1 = w + s by ring] at h
+    have hT := A.L_neg_one_add_L_zero_apply_mem_zhuCircleSpan
+      (((A.field x)[[-(s : ℤ) - 1]]) A.vacuum)
+    rw [LinearMap.add_apply, A.L_neg_one_eq_translation, A.L_zero_apply hy,
+      A.translation_ncoeff_apply_vacuum, show -(s : ℤ) - 1 - 1 = -((s + 1 : ℕ) : ℤ) - 1 by
+        push_cast; ring] at hT
+    have hc : ((s : K) + 1) * ((Ring.choose (-w) (s + 1) : ℤ) : K) =
+        (-(w : K) - s) * ((Ring.choose (-w) s : ℤ) : K) := by
+      have h := Ring.choose_smul_choose (-w) (n := s + 1) (k := s) (by omega)
+      rw [Nat.choose_succ_self_right, Nat.add_sub_cancel_left, Ring.choose_one_right,
+        nsmul_eq_mul] at h
+      have h' : ((s : ℤ) + 1) * Ring.choose (-w) (s + 1) = (-w - s) * Ring.choose (-w) s := by
+        push_cast at h
+        linear_combination h
+      exact_mod_cast h'
+    have hmem : ((s : K) + 1) • (((A.field x)[[-((s + 1 : ℕ) : ℤ) - 1]]) A.vacuum -
+        Ring.choose (-w) (s + 1) • x) ∈ A.zhuCircleSpan := by
+      have h := A.zhuCircleSpan.sub_mem hT (A.zhuCircleSpan.smul_mem ((w + s : ℤ) : K) ih)
+      convert h using 1
+      simp only [← Int.cast_smul_eq_zsmul K]
+      linear_combination (norm := module) (-hc) • x
+    exact (A.zhuCircleSpan.smul_mem_iff (Nat.cast_add_one_ne_zero (R := K) s)).mp hmem
 
 /-! ### The derivative span `O_D(V)` -/
 

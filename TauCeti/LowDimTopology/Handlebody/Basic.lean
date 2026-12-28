@@ -34,6 +34,8 @@ subset of a space is a genus-`g` handlebody when it is homeomorphic to `TauCeti.
 * `TauCeti.planarSurface g`: the closed disc with `g` holes.
 * `TauCeti.planarSurface.holeCenter g k`: the centre `2k + 1 - g` of its `k`-th hole.
 * `TauCeti.handlebody g`: the standard handlebody of genus `g`, a subset of `ℂ × ℝ`.
+* `TauCeti.handlebodyFrontierHomeomorph`: the parametrization of the boundary surface of a
+  handlebody in a space by that of the standard handlebody.
 
 ## Main results
 
@@ -241,6 +243,41 @@ theorem mem_frontier_handlebody_iff {g : ℕ} {p : ℂ × ℝ} (hp : p ∈ handl
     Set.ext fun _ ↦ mem_handlebody.trans mem_prod.symm
   rw [(isClosed_handlebody g).frontier_eq, Set.mem_sdiff, and_iff_right hp, hH, interior_prod_eq,
     interior_Icc, mem_prod, mem_Ioo, ← abs_lt, not_and_or, not_lt]
+
+/-- **The parametrization of the boundary surface of a handlebody in a space.** Let
+`e : A ≃ₜ TauCeti.handlebody g` be a homeomorphism from a subset `A` of a space `X`, and let
+`T ⊆ A` be the subset corresponding to the boundary surface of the standard handlebody. Then `e⁻¹`
+restricts to a homeomorphism from that boundary surface onto `T`. The body is exposed because the
+points it computes serve as base points of fundamental groups, whose types depend on them. -/
+@[expose]
+def handlebodyFrontierHomeomorph {g : ℕ} {X : Type*} [TopologicalSpace X] {A T : Set X}
+    (hTA : T ⊆ A) (e : A ≃ₜ handlebody g)
+    (hmem : ∀ p : A, (p : X) ∈ T ↔ (e p : ℂ × ℝ) ∈ frontier (handlebody g)) :
+    {y : handlebody g | (y : ℂ × ℝ) ∈ frontier (handlebody g)} ≃ₜ T where
+  toFun y := ⟨e.symm y, (hmem _).2 (by rw [Homeomorph.apply_symm_apply]; exact y.property)⟩
+  invFun p := ⟨e ⟨p, hTA p.property⟩, (hmem ⟨p, hTA p.property⟩).1 p.property⟩
+  left_inv y := by simp
+  right_inv p := by simp
+  continuous_toFun := by fun_prop
+  continuous_invFun := by fun_prop
+
+@[simp]
+theorem coe_handlebodyFrontierHomeomorph_apply {g : ℕ} {X : Type*} [TopologicalSpace X]
+    {A T : Set X} (hTA : T ⊆ A) (e : A ≃ₜ handlebody g)
+    (hmem : ∀ p : A, (p : X) ∈ T ↔ (e p : ℂ × ℝ) ∈ frontier (handlebody g))
+    (y : {y : handlebody g | (y : ℂ × ℝ) ∈ frontier (handlebody g)}) :
+    (handlebodyFrontierHomeomorph hTA e hmem y : X) = e.symm y :=
+  rfl
+
+/-- The inverse of the parametrization of the boundary surface reads off the point of the standard
+handlebody through `e`. -/
+@[simp]
+theorem coe_handlebodyFrontierHomeomorph_symm_apply {g : ℕ} {X : Type*} [TopologicalSpace X]
+    {A T : Set X} (hTA : T ⊆ A) (e : A ≃ₜ handlebody g)
+    (hmem : ∀ p : A, (p : X) ∈ T ↔ (e p : ℂ × ℝ) ∈ frontier (handlebody g)) (p : T) :
+    ((handlebodyFrontierHomeomorph hTA e hmem).symm p : handlebody g) =
+      e ⟨p, hTA p.property⟩ :=
+  rfl
 
 /-- A point of the handlebody at height `1` or `-1`, on its top or bottom face, lies on its boundary
 surface. -/

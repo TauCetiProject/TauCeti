@@ -12,9 +12,12 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.Skeleton
 public import TauCeti.Topology.CWComplex.Abstract.Classical
 public import TauCeti.Topology.CWComplex.Classical.CompactSupport
 public import TauCeti.Topology.CWComplex.Classical.Map
+public import TauCeti.Topology.Homotopy.Extension.Basic
 import Mathlib.Data.Set.PowersetCard
+import TauCeti.AlgebraicTopology.SimplicialSet.Realization.Basic
 import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Preorder
 import TauCeti.Topology.CWComplex.Classical.Subcomplex
+import TauCeti.Topology.Homotopy.Extension.CWComplex
 
 /-!
 # The CW structure on geometric realizations of simplicial sets
@@ -46,9 +49,11 @@ Under this CW structure:
   `SSet.isCellular_toTop_map`);
 * every subcomplex `A : X.Subcomplex` realizes to a CW subcomplex
   (`SSet.Subcomplex.toTopCWSubcomplex`), so the image of any simplicial map is a CW subcomplex
-  (`SSet.range_toTop_map_eq_toTopCWSubcomplex`);
+  (`SSet.range_toTop_map_eq_toTopCWSubcomplex`) and has the homotopy extension property
+  (`SSet.hasHomotopyExtensionProperty_range_toTop_map`);
 * every compact subset of `|X|` is contained in the realization of a finite simplicial subcomplex
-  (`SSet.exists_finite_subcomplex_of_isCompact`).
+  (`SSet.exists_finite_subcomplex_of_isCompact`), which can be chosen to contain the image of a
+  given map from a finite simplicial set (`SSet.exists_finite_subcomplex_of_isCompact_of_hom`).
 
 ## References
 
@@ -577,8 +582,15 @@ lemma range_toTop_map_eq_toTopCWSubcomplex {X Y : SSet.{u}} (i : X ⟶ Y) :
     letI := simplicialRealizationCW Y
     Set.range (toTop.map i) = ((Subcomplex.range i).toTopCWSubcomplex : Set |Y|) := by
   let _ := simplicialRealizationCW Y
-  rw [Subcomplex.coe_toTopCWSubcomplex, ← Subcomplex.toRange_ι i, toTop.map_comp]
-  exact ((TopCat.epi_iff_surjective _).1 inferInstance).range_comp _
+  rw [Subcomplex.coe_toTopCWSubcomplex]
+  exact (toTop.range_map_range_ι i).symm
+
+/-- The image of the realization of any simplicial map has the homotopy extension property. -/
+theorem hasHomotopyExtensionProperty_range_toTop_map {X Y : SSet.{u}} (i : X ⟶ Y) :
+    TauCeti.HasHomotopyExtensionProperty (Set.range (toTop.map i)) := by
+  let _ := simplicialRealizationCW Y
+  rw [range_toTop_map_eq_toTopCWSubcomplex]
+  exact (Subcomplex.range i).toTopCWSubcomplex.hasHomotopyExtensionProperty_of_univ
 
 /-- **Compact subsets of geometric realizations lie in finite simplicial subcomplexes.**
 For any compact subset `K ⊆ |X|`, there is a finite subcomplex `A : X.Subcomplex` (`SSet.Finite A`)
@@ -605,6 +617,20 @@ theorem exists_finite_subcomplex_of_isCompact {X : SSet.{u}} {K : Set |X|} (hK :
       ⟨⟨n, i⟩, ha⟩ _ (Subcomplex.mem_ofSimplex_obj _)
   rw [← Subcomplex.coe_toTopCWSubcomplex, ← A.toTopCWSubcomplex.union, Set.empty_union]
   exact Set.mem_iUnion₂.2 ⟨n, ⟨i, hiA⟩, hyi⟩
+
+/-- A compact subset of `|X|` and the image of a map `f : Y ⟶ X` from a finite simplicial set, for
+instance a vertex of `X`, lie in a common finite subcomplex. -/
+theorem exists_finite_subcomplex_of_isCompact_of_hom {X Y : SSet.{u}} [Y.Finite] {K : Set |X|}
+    (hK : IsCompact K) (f : Y ⟶ X) : ∃ A : X.Subcomplex, SSet.Finite A ∧
+      (∃ g : Y ⟶ A, g ≫ A.ι = f) ∧ K ⊆ Set.range (toTop.map A.ι) := by
+  obtain ⟨A, _, hA⟩ := exists_finite_subcomplex_of_isCompact hK
+  refine ⟨A ⊔ Subcomplex.range f, ?_, ⟨Subcomplex.toRange f ≫ Subcomplex.homOfLE le_sup_right,
+    by simp⟩, hA.trans ?_⟩
+  · rw [sup_eq_iSup, finite_iSup_iff]
+    rintro (_ | _)
+    exacts [finite_range f, ‹SSet.Finite A›]
+  · rw [← Subcomplex.homOfLE_ι (le_sup_left : A ≤ _), Functor.map_comp, TopCat.coe_comp]
+    exact Set.range_comp_subset_range _ _
 
 end SSet
 

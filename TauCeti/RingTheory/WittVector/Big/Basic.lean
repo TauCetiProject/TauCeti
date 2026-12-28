@@ -522,6 +522,11 @@ theorem map_comp (g : R' →+* R'') (f : R →+* R') :
   ext
   simp
 
+/-- Applying two coefficient maps in succession applies their composite. -/
+theorem map_map (g : R' →+* R'') (f : R →+* R') (x : BigWittVector S R) :
+    map g (map f x) = map (g.comp f) x := by
+  rw [map_comp, RingHom.comp_apply]
+
 theorem map_injective (f : R →+* R') (hf : Injective f) :
     Injective (map f : BigWittVector S R → BigWittVector S R') :=
   fun _ _ h ↦ ext fun n ↦ hf (by simpa using congrArg (coeff · n) h)
@@ -620,6 +625,23 @@ theorem restrict_eq_zero_iff (h : T ≤ S) {x : BigWittVector S R} :
   rw [BigWittVector.ext_iff]
   simp only [coeff_restrict, coeff_zero, Set.indicator_apply_eq_zero, SetLike.mem_coe]
 
+/-- A coordinate of `x - y` vanishes if `x` and `y` agree in all coordinates dividing it. -/
+theorem coeff_sub_eq_zero {x y : BigWittVector S R} {n : ℕ}
+    (h : ∀ i, i ∣ n → x.coeff i = y.coeff i) : (x - y).coeff n = 0 := by
+  by_cases hn : n ∈ S
+  swap
+  · exact coeff_eq_zero_of_notMem _ n hn
+  have hle : TruncationSet.divisors n ≤ S := fun i hi ↦
+    S.mem_of_dvd hn (TruncationSet.mem_divisors.1 hi).1
+  refine (restrict_eq_zero_iff hle).1 ?_ n
+    (TruncationSet.mem_divisors_self (TruncationSet.ne_zero_of_mem hn))
+  rw [map_sub, sub_eq_zero]
+  refine ext fun i ↦ ?_
+  by_cases hi : i ∈ TruncationSet.divisors n
+  · rw [coeff_restrict_of_mem _ _ hi, coeff_restrict_of_mem _ _ hi,
+      h i (TruncationSet.mem_divisors.1 hi).1]
+  · rw [coeff_eq_zero_of_notMem _ i hi, coeff_eq_zero_of_notMem _ i hi]
+
 @[simp]
 theorem restrict_self : restrict (le_refl S) = RingHom.id (BigWittVector S R) := by
   ext x n
@@ -633,6 +655,12 @@ theorem restrict_comp_restrict (hUT : U ≤ T) (hTS : T ≤ S) :
   by_cases hn : n ∈ U
   · simp [hn, hUT hn]
   · simp [coeff_eq_zero_of_notMem _ n hn]
+
+/-- Restricting in two steps is restricting once. -/
+@[simp]
+theorem restrict_restrict (hUT : U ≤ T) (hTS : T ≤ S) (x : BigWittVector S R) :
+    restrict hUT (restrict hTS x) = restrict (hUT.trans hTS) x :=
+  DFunLike.congr_fun (restrict_comp_restrict hUT hTS) x
 
 /-- Restriction is natural in the coefficient ring. -/
 theorem map_comp_restrict (h : T ≤ S) (f : R →+* R') :

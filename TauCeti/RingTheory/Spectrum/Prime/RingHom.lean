@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Spectrum.Prime.RingHom
+import Mathlib.RingTheory.Ideal.MinimalPrime.Localization
 
 /-!
 # Contraction along surjections on prime spectra
@@ -15,6 +16,10 @@ public import Mathlib.RingTheory.Spectrum.Prime.RingHom
 `Ideal.primeSpectrumQuotientOrderIsoZeroLocus_apply_coe` specializes this rule to quotients.
 `Ideal.map_eq_top_iff_forall_comap_notMem_zeroLocus` characterizes when the extension of an ideal
 along a ring map is the unit ideal in terms of contracted primes.
+`PrimeSpectrum.iUnion_range_comap_eq_univ` says that a family of ring maps is jointly surjective on
+spectra if every prime is the kernel of a member of the family.
+`PrimeSpectrum.comap_bot_mem_zeroLocus_iff` says that the point defined by a map to a domain lies in
+the zero locus of an ideal exactly when the map kills the ideal.
 -/
 
 public section
@@ -37,6 +42,28 @@ theorem Ideal.primeSpectrumQuotientOrderIsoZeroLocus_apply_coe {R : Type*} [Comm
       r.comap (Ideal.Quotient.mk I) := by
   simp only [Ideal.primeSpectrumQuotientOrderIsoZeroLocus.eq_1,
     RingHom.primeSpectrumOrderIsoZeroLocusOfSurj_apply_coe]
+
+/-- If every prime of `R` is the kernel of some member of a family of ring maps `φ x : R → K x`,
+then the family is jointly surjective on spectra. -/
+theorem PrimeSpectrum.iUnion_range_comap_eq_univ {R X : Type*} [CommRing R] {K : X → Type*}
+    [∀ x, CommRing (K x)] (φ : ∀ x, R →+* K x)
+    (hφ : ∀ q : PrimeSpectrum R, ∃ x, RingHom.ker (φ x) = q.asIdeal) :
+    ⋃ x, Set.range (PrimeSpectrum.comap (φ x)) = Set.univ := by
+  refine Set.eq_univ_of_forall fun q ↦ ?_
+  obtain ⟨x, hx⟩ := hφ q
+  -- As `q` is minimal over the kernel of `φ x`, it is the preimage of a prime of `K x`.
+  obtain ⟨P, hP, -, hPq⟩ := Ideal.exists_comap_eq_of_mem_minimalPrimes (I := ⊥) (φ x) q.asIdeal
+    (by rw [← RingHom.ker_eq_comap_bot, hx, Ideal.minimalPrimes_eq_subsingleton_self,
+      Set.mem_singleton_iff])
+  exact Set.mem_iUnion.2 ⟨x, ⟨P, hP⟩, PrimeSpectrum.ext hPq⟩
+
+/-- The point of `Spec B` defined by a map `φ` from `B` to a domain, for instance to a field, lies
+in the closed set `V(I)` exactly when `φ` kills `I`. -/
+theorem PrimeSpectrum.comap_bot_mem_zeroLocus_iff {B K : Type*} [CommRing B] [CommRing K]
+    [IsDomain K] (φ : B →+* K) (I : Ideal B) :
+    PrimeSpectrum.comap φ ⊥ ∈ PrimeSpectrum.zeroLocus (I : Set B) ↔ I ≤ RingHom.ker φ := by
+  rw [PrimeSpectrum.mem_zeroLocus, SetLike.coe_subset_coe, PrimeSpectrum.comap_asIdeal,
+    PrimeSpectrum.asIdeal_bot, RingHom.ker_eq_comap_bot]
 
 /-- The image of an ideal `I` along a ring map `f` is the unit ideal iff no prime of the target
 pulls back into the zero locus of `I`. -/

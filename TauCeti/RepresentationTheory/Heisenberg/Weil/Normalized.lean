@@ -67,8 +67,11 @@ variable {k X Y K : Type*} [CommRing k] [AddCommGroup X] [Module k X] [AddCommGr
 /-- A homomorphism `W` from the symplectic group of `ω((x, y), (x', y')) = B x y' - B x' y` to the
 automorphisms of the Schrödinger model `X → K` is a **normalized Weil representation** for `ψ` if
 it has Egorov covariance, `W(g) π(t, v) W(g)⁻¹ = π(t, g v)`, and satisfies the parity-determinant
-identity `det W(g) = det (e * W(g) + 1 - e) ^ 2` for the even projector `e`. The right-hand side
-is the square of the determinant of `W(g)` on the even functions. -/
+identity `det W(g) = det (e * W(g) + 1 - e) ^ 2` for the even projector `e`. When `B` is a perfect
+pairing over a finite field of characteristic different from two, `K` is algebraically closed of
+characteristic zero and `ψ ≠ 1`, then `W(g)` commutes with `e`
+(`LinearMap.IsNormalizedWeil.commute_evenPart`), and the right-hand side is the square of the
+determinant of `W(g)` on the even functions. -/
 structure IsNormalizedWeil (B : X →ₗ[k] Y →ₗ[k] k) (ψ : AddChar k K)
     (W : isometryGroup (B.polarizedForm - B.polarizedForm.flip) →* ((X → K) ≃ₗ[K] (X → K))) :
     Prop where
@@ -77,7 +80,8 @@ structure IsNormalizedWeil (B : X →ₗ[k] Y →ₗ[k] k) (ψ : AddChar k K)
   apply_schroedinger (g : isometryGroup (B.polarizedForm - B.polarizedForm.flip)) (p) (f : X → K) :
     W g (B.schroedinger ψ K p f) =
       B.schroedinger ψ K ⟨p.left, ofAdd ((g : (X × Y) ≃ₗ[k] (X × Y)) p.right.toAdd)⟩ (W g f)
-  /-- The parity-determinant identity `det W(g) = (det W(g)|S⁺) ^ 2`. -/
+  /-- The parity-determinant identity `det W(g) = det (e * W(g) + 1 - e) ^ 2`, which is
+  `det W(g) = (det W(g)|S⁺) ^ 2` when `W(g)` commutes with the even projector `e`. -/
   det_eq_sq (g : isometryGroup (B.polarizedForm - B.polarizedForm.flip)) :
     (W g : Module.End K (X → K)).det =
       (evenPart K X K * (W g : Module.End K (X → K)) + 1 - evenPart K X K).det ^ 2
@@ -101,8 +105,8 @@ theorem exists_isNormalizedWeil (hψ : ψ ≠ 1) : ∃ W, B.IsNormalizedWeil ψ 
   refine ⟨W, fun g p f ↦ ?_, hdet⟩
   rw [hWA, hWA, hcov, map_smul]
 
-/-- A normalized Weil representation commutes with parity: each `W(g)` commutes with the even
-projector, so `det (e * W(g) + 1 - e)` in `LinearMap.IsNormalizedWeil.det_eq_sq` is the
+/-- For `ψ ≠ 1`, a normalized Weil representation commutes with parity: each `W(g)` commutes with
+the even projector, so `det (e * W(g) + 1 - e)` in `LinearMap.IsNormalizedWeil.det_eq_sq` is the
 determinant of `W(g)` on the even functions. -/
 theorem IsNormalizedWeil.commute_evenPart (hψ : ψ ≠ 1)
     {W : isometryGroup (B.polarizedForm - B.polarizedForm.flip) →* ((X → K) ≃ₗ[K] (X → K))}
@@ -110,8 +114,8 @@ theorem IsNormalizedWeil.commute_evenPart (hψ : ψ ≠ 1)
     Commute (W g : Module.End K (X → K)) (evenPart K X K) :=
   commute_evenPart_of_schroedinger_intertwines B ψ hψ g (W g) (hW.apply_schroedinger g)
 
-/-- **The normalized Weil representation through any lift.** If `μ` is an automorphism of the
-Schrödinger model with the Egorov covariance of `g`, then the normalized `W(g)` is
+/-- **The normalized Weil representation through any lift.** Let `ψ ≠ 1`. If `μ` is an automorphism
+of the Schrödinger model with the Egorov covariance of `g`, then the normalized `W(g)` is
 `κ • μ` with `κ = det μ / (det μ|S⁺) ^ 2`. In particular `κ • μ` does not depend on the choice of
 `μ`. -/
 theorem IsNormalizedWeil.apply_eq_smul (hψ : ψ ≠ 1)

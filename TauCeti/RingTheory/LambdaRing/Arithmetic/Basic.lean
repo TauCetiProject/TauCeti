@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Epi
 public import TauCeti.RingTheory.WittVector.Big.Comonad
 
+import TauCeti.Algebra.Algebra.Epi
+import TauCeti.Algebra.Module.Torsion.Int
 import TauCeti.Data.PNat.PrimesLift
 
 /-!
@@ -34,15 +37,26 @@ coaction, and is a weaker notion: its Adams operations need not be multiplicativ
 * `TauCeti.ArithmeticLambdaStructure A`: `Λ`-structures on the commutative ring `A`.
 * `TauCeti.ArithmeticLambdaStructure.adams`: the Adams operation `ψ_n : A →+* A`.
 * `TauCeti.ArithmeticLambdaHom Λ Λ'`: `Λ`-maps.
+* `TauCeti.ArithmeticLambdaHom.inverse`: the inverse of a bijective `Λ`-map.
 * `TauCeti.ArithmeticLambdaStructure.adamsHom`: the Adams operation `ψ_n` as a `Λ`-map.
 
 ## Main results
 
 * `TauCeti.ArithmeticLambdaStructure.adams_adams`: `ψ_m ∘ ψ_n = ψ_{mn}`.
+* `TauCeti.ArithmeticLambdaStructure.adams_algebraMap`: `ψ_n` fixes the image of a ring that is epi
+  over `ℤ`.
+* `TauCeti.ArithmeticLambdaStructure.adams_eq_pow_of_coaction_eq_teichmuller`: if `s(x) = [x]`,
+  then `ψ_n(x) = x ^ n`.
 * `TauCeti.ArithmeticLambdaStructure.adams_sub_pow_mem_span`: `ψ_p(a) ≡ a ^ p` modulo `p`.
 * `TauCeti.ArithmeticLambdaStructure.charZero`: a nonzero ring with a `Λ`-structure has
   characteristic zero.
+* `TauCeti.ArithmeticLambdaStructure.adams_eq_zero_of_natCast_mul_eq_zero`: if `n * a = 0`, then
+  `ψ_n(a) = 0`.
+* `TauCeti.ArithmeticLambdaStructure.hasUniqueDiv_of_injective_adams_prime`: if the Adams operations
+  at the primes are injective, then the additive group of the ring is torsion-free.
 * `TauCeti.ArithmeticLambdaStructure.coaction_adams`: `s ∘ ψ_n = F_n ∘ s`.
+* `TauCeti.ArithmeticLambdaHom.coaction_eq_teichmuller`: `Λ`-maps preserve the elements `x` with
+  `s(x) = [x]`.
 * `TauCeti.ArithmeticLambdaStructure.map_adams_of_map_adams_prime`: a map commuting with the Adams
   operations at the primes commutes with all of them.
 * `TauCeti.ArithmeticLambdaHom.map_adams`: `Λ`-maps commute with the Adams operations.
@@ -53,6 +67,8 @@ coaction, and is a weaker notion: its Adams operations need not be multiplicativ
   and 1.23 and Lemma 1.24 of arXiv:1006.3125v3.
 * J. Borger, *The basic geometry of Witt vectors, I: The affine case*, Algebra Number Theory 5
   (2011), §1.17.
+* B. Bhatt and P. Scholze, *Prisms and prismatic cohomology*, Ann. of Math. 196 (2022),
+  Lemma 2.28, for the `δ`-ring version of the argument that Adams operations kill torsion.
 -/
 
 public section
@@ -99,6 +115,18 @@ theorem adams_one : Λ.adams 1 = RingHom.id A := by
   ext a
   simp [← ghostComponent_coaction]
 
+/-- The Adams operations fix the image of a ring that is epi over `ℤ`, for instance a localization
+of `ℤ`. -/
+@[simp]
+theorem adams_algebraMap {R : Type*} [CommRing R] [Algebra R A] [Algebra.IsEpi ℤ R] (n : ℕ+)
+    (r : R) : Λ.adams n (algebraMap R A r) = algebraMap R A r :=
+  Algebra.IsEpi.ringHom_apply_algebraMap_eq (Λ.adams n) (RingHom.id A) r
+
+/-- **Adams operations on elements of rank one**: if `s(x) = [x]`, then `ψ_n(x) = x ^ n`. -/
+theorem adams_eq_pow_of_coaction_eq_teichmuller {x : A} (h : Λ.coaction x = teichmuller ⊤ x)
+    (n : ℕ+) : Λ.adams n x = x ^ (n : ℕ) := by
+  rw [← ghostComponent_coaction, h, ghostComponent_teichmuller]
+
 /-- The coaction carries the Adams operation `ψ_n` to the Frobenius `F_n`. -/
 @[simp]
 theorem coaction_adams (n : ℕ+) (a : A) :
@@ -111,6 +139,11 @@ theorem coaction_adams (n : ℕ+) (a : A) :
 theorem map_adams_coaction (n : ℕ+) (a : A) :
     map (Λ.adams n) (Λ.coaction a) = frobeniusEnd n (Λ.coaction a) := by
   rw [adams, map_comp, RingHom.comp_apply, map_coaction_coaction, map_ghostComponent_comul]
+
+/-- `W(g)(s(ψ_n a)) = W(g ∘ ψ_n)(s(a))`, since `ψ_n` is compatible with the coaction. -/
+theorem map_coaction_adams (g : A →+* B) (n : ℕ+) (a : A) :
+    map g (Λ.coaction (Λ.adams n a)) = map (g.comp (Λ.adams n)) (Λ.coaction a) := by
+  rw [coaction_adams, ← map_adams_coaction, map_map]
 
 /-- The Adams operations multiply their indices. -/
 @[simp]
@@ -158,6 +191,38 @@ theorem adams_sub_pow_mem_span {p : ℕ+} (hp : p.Prime) (a : A) :
     Λ.adams p a - a ^ (p : ℕ) ∈ Ideal.span {(p : A)} := by
   rw [adams_eq_pow_add Λ hp, add_sub_cancel_left]
   exact Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self _)
+
+/-- **Adams operations kill torsion**: if `n * a = 0`, then `ψ_n(a) = 0`. -/
+theorem adams_eq_zero_of_natCast_mul_eq_zero {n : ℕ+} {a : A} (h : (n : A) * a = 0) :
+    Λ.adams n a = 0 := by
+  have hn : n ∈ Submonoid.closure {p : ℕ+ | p.Prime} := by simp [PNat.closure_setOf_prime]
+  induction hn using Submonoid.closure_induction generalizing a with
+  | mem p hp =>
+    -- the `p`-th coordinate of `p * s(a) = s(p * a) = 0` is `ψ_p(a) - p ^ (p - 1) * a ^ p`
+    have h₂ := coeff_natCast_self_mul hp (Λ.coaction a)
+    rw [← map_natCast Λ.coaction, ← map_mul, h, map_zero, coeff_zero, ghostComponent_coaction,
+      coeff_one_coaction] at h₂
+    obtain ⟨k, hk⟩ : ∃ k, (p : ℕ) = k + 2 := Nat.exists_eq_add_of_le' hp.two_le
+    have hpow : (p : A) ^ ((p : ℕ) - 1) * a ^ (p : ℕ) = 0 := by
+      rw [show (p : ℕ) - 1 = k + 1 by lia, hk, pow_succ, pow_succ' a, ← hk]
+      linear_combination ((p : A) ^ k * a ^ (k + 1)) * h
+    rw [hpow, sub_zero] at h₂
+    exact h₂.symm
+  | one => simpa using h
+  | mul m n _ _ hm hn =>
+    rw [← Λ.adams_adams]
+    refine hm ?_
+    rw [← map_natCast (Λ.adams n), ← map_mul]
+    exact hn (by rw [← mul_assoc, mul_comm (n : A)]; simpa using h)
+
+/-- If the Adams operations at the primes are injective, then the additive group of the ring is
+torsion-free. -/
+theorem hasUniqueDiv_of_injective_adams_prime
+    (h : ∀ p : ℕ+, p.Prime → Function.Injective (Λ.adams p)) : HasUniqueDiv A :=
+  hasUniqueDiv_of_forall_prime fun p hp ↦
+    (injective_iff_map_eq_zero (nsmulAddMonoidHom (α := A) p)).2 fun a ha ↦
+      (injective_iff_map_eq_zero _).1 (h ⟨p, hp.pos⟩ hp) a
+        (Λ.adams_eq_zero_of_natCast_mul_eq_zero (by simpa using ha))
 
 include Λ in
 /-- A nonzero ring with a `Λ`-structure has characteristic zero. -/
@@ -225,6 +290,11 @@ theorem map_coaction (f : ArithmeticLambdaHom Λ Λ') (a : A) :
     map (f : A →+* B) (Λ.coaction a) = Λ'.coaction (f a) :=
   f.map_coaction' a
 
+/-- A `Λ`-map sends elements of rank one, that is with `s(x) = [x]`, to elements of rank one. -/
+theorem coaction_eq_teichmuller (f : ArithmeticLambdaHom Λ Λ') {x : A}
+    (h : Λ.coaction x = teichmuller ⊤ x) : Λ'.coaction (f x) = teichmuller ⊤ (f x) := by
+  rw [← f.map_coaction, h, map_teichmuller, RingHom.coe_coe]
+
 /-- `Λ`-maps commute with the Adams operations. -/
 @[simp]
 theorem map_adams (f : ArithmeticLambdaHom Λ Λ') (n : ℕ+) (a : A) :
@@ -269,6 +339,38 @@ theorem comp_assoc (h : ArithmeticLambdaHom Λ'' Λ''') (g : ArithmeticLambdaHom
     (f : ArithmeticLambdaHom Λ Λ') : (h.comp g).comp f = h.comp (g.comp f) :=
   (rfl)
 
+/-- The inverse of a ring isomorphism whose underlying map is a `Λ`-map is a `Λ`-map. -/
+def inverse (f : ArithmeticLambdaHom Λ Λ') (e : A ≃+* B) (he : ∀ a, e a = f a) :
+    ArithmeticLambdaHom Λ' Λ where
+  __ := (e.symm : B →+* A)
+  map_coaction' b := by
+    obtain ⟨a, rfl⟩ := e.surjective b
+    have h : (e.symm : B →+* A).comp (f : A →+* B) = RingHom.id A := by
+      ext x
+      simp [← he]
+    -- The ring homomorphism of the `Λ`-map under construction is `e.symm`.
+    change map (e.symm : B →+* A) (Λ'.coaction (e a)) = Λ.coaction (e.symm (e a))
+    rw [e.symm_apply_apply, he, ← f.map_coaction, map_map, h, map_id, RingHom.id_apply]
+
+@[simp]
+theorem coe_inverse (f : ArithmeticLambdaHom Λ Λ') (e : A ≃+* B) (he : ∀ a, e a = f a) :
+    ⇑(f.inverse e he) = e.symm :=
+  (rfl)
+
+/-- The inverse of a bijective `Λ`-map composed with it is the identity of the source. -/
+@[simp]
+theorem inverse_comp_self (f : ArithmeticLambdaHom Λ Λ') (e : A ≃+* B) (he : ∀ a, e a = f a) :
+    (f.inverse e he).comp f = ArithmeticLambdaHom.id Λ := by
+  ext a
+  simp [← he]
+
+/-- A bijective `Λ`-map composed with its inverse is the identity of the target. -/
+@[simp]
+theorem self_comp_inverse (f : ArithmeticLambdaHom Λ Λ') (e : A ≃+* B) (he : ∀ a, e a = f a) :
+    f.comp (f.inverse e he) = ArithmeticLambdaHom.id Λ' := by
+  ext b
+  simp [← he]
+
 end ArithmeticLambdaHom
 
 /-- Every Adams operation is a `Λ`-map. -/
@@ -281,5 +383,11 @@ def ArithmeticLambdaStructure.adamsHom (Λ : ArithmeticLambdaStructure A) (n : �
 theorem ArithmeticLambdaStructure.coe_adamsHom (Λ : ArithmeticLambdaStructure A) (n : ℕ+) :
     ⇑(Λ.adamsHom n) = Λ.adams n :=
   (rfl)
+
+/-- The ring homomorphism underlying the `Λ`-map `ψ_n` is `ψ_n`. -/
+@[simp]
+theorem ArithmeticLambdaStructure.toRingHom_adamsHom (Λ : ArithmeticLambdaStructure A) (n : ℕ+) :
+    (Λ.adamsHom n : A →+* A) = Λ.adams n :=
+  RingHom.ext fun a ↦ congrFun (Λ.coe_adamsHom n) a
 
 end TauCeti

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Walk.Maps
+public import TauCeti.Combinatorics.SimpleGraph.Basic
 public import TauCeti.Combinatorics.SimpleGraph.Chordal.Elimination.Order
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.SetSeparator
 
@@ -54,12 +55,17 @@ graph is the least supergraph of `G` for which the natural order is a perfect el
   vertices larger than one of them are not adjacent in the filled graph.
 * `SimpleGraph.val_le_add_of_filledGraph_adj`: the filled graph of a graph whose edges join
   vertices at most `p` apart has the same property.
+* `SimpleGraph.filledGraph_adj_iff_eliminationGraph_adj`: for `j ≤ i`, `{i, j}` is an edge of
+  the filled graph if and only if it is an edge of the `j`-th elimination graph.
 * `SimpleGraph.isPerfectEliminationOrder_filledGraph`: **Parter's rule**, the natural order is
   a perfect elimination ordering of the filled graph;
   `SimpleGraph.filledGraph_adj_of_adj_of_adj` states it in terms of adjacency.
 * `SimpleGraph.filledGraph_le_of_isPerfectEliminationOrder`: the filled graph is the least
   supergraph of `G` for which the natural order is a perfect elimination ordering.
 * `SimpleGraph.isChordal_filledGraph`: the filled graph is chordal.
+* `SimpleGraph.filledGraph_map_of_forall_lt`: if an injective relabelling `σ` increases along every
+  edge of the filled graph, then the filled graph of the relabelled graph is the relabelled filled
+  graph.
 
 ## References
 
@@ -401,9 +407,50 @@ theorem filledGraph_le_of_isPerfectEliminationOrder {G H : SimpleGraph (Fin n)} 
         exact ih
   exact iSup_le fun k ↦ key k
 
+/-- For `j ≤ i`, `{i, j}` is an edge of the filled graph if and only if it is an edge of the
+`j`-th elimination graph: a filled edge is created by the time `j` is eliminated. -/
+theorem filledGraph_adj_iff_eliminationGraph_adj (hji : j ≤ i) :
+    G.filledGraph.Adj i j ↔ (G.eliminationGraph j).Adj i j := by
+  refine ⟨fun h ↦ ?_, fun h ↦ eliminationGraph_le_filledGraph G j h⟩
+  obtain ⟨hij, w, hw⟩ := (filledGraph_adj_iff G i j).1 h
+  refine (eliminationGraph_adj_iff (Fin.le_def.1 hji) le_rfl).2 ⟨hij, w, fun v hv ↦ ?_⟩
+  rcases hw v hv with h | h | ⟨-, h⟩
+  · exact Or.inl h
+  · exact Or.inr (Or.inl h)
+  · exact Or.inr (Or.inr (Fin.lt_def.1 h))
+
 /-- **The filled graph is chordal**, by Parter's rule and the theorem of Fulkerson and Gross. -/
 theorem isChordal_filledGraph (G : SimpleGraph (Fin n)) : G.filledGraph.IsChordal :=
   (isPerfectEliminationOrder_filledGraph G).isChordal
+
+/-- If an injective relabelling `σ` increases along every edge of the filled graph of `G`, from the
+smaller endpoint to the larger, then the filled graph of the relabelled graph is the relabelled
+filled graph. -/
+theorem filledGraph_map_of_forall_lt {m : ℕ} (G : SimpleGraph (Fin n)) (σ : Fin n ↪ Fin m)
+    (hσ : ∀ i k, i < k → G.filledGraph.Adj i k → σ i < σ k) :
+    (G.map σ).filledGraph = G.filledGraph.map σ := by
+  apply le_antisymm
+  · -- The natural order is a perfect elimination ordering of the relabelled filled graph.
+    refine filledGraph_le_of_isPerfectEliminationOrder (map_monotone σ G.le_filledGraph)
+      (isPerfectEliminationOrder_iff.2 fun v x y hx hy hvx hvy hxy ↦ ?_)
+    rw [map_adj] at hx hy
+    obtain ⟨v, x, hx, rfl, rfl⟩ := hx
+    obtain ⟨v', y, hy, hv, rfl⟩ := hy
+    obtain rfl := σ.injective hv
+    exact map_adj_apply.2 (filledGraph_adj_of_adj_of_adj hx hy
+      ((lt_iff_lt_of_adj hσ hx).1 hvx) ((lt_iff_lt_of_adj hσ hy).1 hvy)
+      (ne_of_apply_ne σ hxy))
+  · -- The natural order is a perfect elimination ordering of the common part of the filled graph
+    -- and of the pullback of the new filled graph: on its edges `σ` keeps the order.
+    rw [map_le_iff_le_comap]
+    refine (filledGraph_le_of_isPerfectEliminationOrder
+      (H := G.filledGraph ⊓ (G.map σ).filledGraph.comap σ)
+      (le_inf G.le_filledGraph (map_le_iff_le_comap.1 (le_filledGraph _)))
+      (isPerfectEliminationOrder_iff.2 fun v x y hx hy hvx hvy hxy ↦ ?_)).trans inf_le_right
+    rw [inf_adj, comap_adj] at hx hy ⊢
+    exact ⟨filledGraph_adj_of_adj_of_adj hx.1 hy.1 hvx hvy hxy,
+      filledGraph_adj_of_adj_of_adj hx.2 hy.2 (hσ v x hvx hx.1) (hσ v y hvy hy.1)
+        (σ.injective.ne hxy)⟩
 
 end Filled
 

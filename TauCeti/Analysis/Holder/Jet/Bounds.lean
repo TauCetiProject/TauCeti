@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen, The Tau Ceti contributors
 -/
 module
 
@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
 public import Mathlib.Analysis.Calculus.ContDiff.FTaylorSeries
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
+import TauCeti.Analysis.Calculus.ContDiff.IsOpen
 import Mathlib.Tactic.Ring
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
@@ -39,6 +40,8 @@ open, such as a relative ball of a model with corners
 their special case. Currying preserves these bounds exactly. On an open set that need not be
 convex, a `C^1` map is locally Lipschitz, hence Hölder on every compact subset, so one more
 derivative makes the top derivative Hölder there.
+Pointwise `C^1` regularity on a compact set also gives a uniform Lipschitz constant there
+(`IsCompact.exists_lipschitzOnWith_of_contDiffAt`).
 
 `ContDiffOn.exists_ball_bounds_and_holderOnWith_iteratedFDeriv` gives common bounds and Hölder
 constants for every derivative field of local `C^{n,α}` data on a positive ball, without an extra
@@ -244,6 +247,14 @@ theorem _root_.ContDiffOn.locallyLipschitzOn_of_isOpen {𝕂 E' F' : Type*} [RCL
   intro x hx
   obtain ⟨L, t, ht, hLt⟩ := (hg.contDiffAt (hs.mem_nhds hx)).exists_lipschitzOnWith
   exact ⟨L, t, mem_nhdsWithin_of_mem_nhds ht, hLt⟩
+
+/-- A map that is `C¹` at every point of a compact set is Lipschitz on that set. -/
+theorem _root_.IsCompact.exists_lipschitzOnWith_of_contDiffAt {𝕂 E' F' : Type*} [RCLike 𝕂]
+    [NormedAddCommGroup E'] [NormedSpace 𝕂 E'] [NormedAddCommGroup F'] [NormedSpace 𝕂 F']
+    {f : E' → F'} {K : Set E'} (hK : IsCompact K) (hf : ∀ x ∈ K, ContDiffAt 𝕂 1 f x) :
+    ∃ L : ℝ≥0, LipschitzOnWith L f K := by
+  obtain ⟨U, hU, hKU, hfU⟩ := TauCeti.exists_isOpen_superset_contDiffOn (by simp) hf
+  exact ((hfU.locallyLipschitzOn_of_isOpen hU).mono hKU).exists_lipschitzOnWith_of_compact hK
 
 /-- A map of class `C^1` on an open set `s` is `α`-Hölder on each compact subset of `s`, for every
 `α ≤ 1`. Compare `ContDiffOn.exists_holderOnWith`, for a compact convex set. -/

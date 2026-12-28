@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Conjugation.Chevalley
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule
-import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Determinant
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.RingTheory.Finiteness.Comp
 

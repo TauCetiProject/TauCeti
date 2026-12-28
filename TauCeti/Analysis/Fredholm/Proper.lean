@@ -46,6 +46,8 @@ sends `N ∩ f ⁻¹' L` into a compact box; being anti-Lipschitz, it reflects t
 * `HasStrictFDerivAt.exists_mem_nhds_forall_isCompact_inter_preimage`: local properness.
 * `HasStrictFDerivAt.exists_mem_nhds_isCompact_inter_preimage_singleton`: an arbitrary fibre is
   compact near the point of differentiation.
+* `IsCompact.exists_mem_nhdsSet_forall_isCompact_inter_preimage`: properness on arbitrarily small
+  neighbourhoods of a compact set of such points.
 * `TauCeti.locallyCompactSpace_preimage` and `TauCeti.locallyCompactSpace_preimage_singleton`: the
   preimage of a compact set, and in particular a level set, along which the derivative is Fredholm
   is locally compact.
@@ -153,6 +155,36 @@ theorem _root_.HasStrictFDerivAt.exists_mem_nhds_isCompact_inter_preimage_single
   obtain ⟨N, hN, hprop⟩ :=
     hf.exists_mem_nhds_forall_isCompact_inter_preimage hclosed hfinite hcompl
   exact ⟨N, hN, hprop {c} isCompact_singleton⟩
+
+/-- **Properness near a compact set.** If `f` is strictly differentiable at each point of a compact
+set `Z`, with derivatives there of closed range and finite-dimensional complemented kernel, then
+every neighbourhood `U` of `Z` contains a neighbourhood `N` of `Z` on which `f` is proper: the part
+in `N` of the preimage of any compact set is compact. -/
+theorem _root_.IsCompact.exists_mem_nhdsSet_forall_isCompact_inter_preimage
+    {D : E → E →L[𝕜] F} {Z U : Set E}
+    (hZ : IsCompact Z) (hU : U ∈ 𝓝ˢ Z) (hf : ∀ x ∈ Z, HasStrictFDerivAt f (D x) x)
+    (hclosed : ∀ x ∈ Z, IsClosed ((D x).range : Set F))
+    (hfinite : ∀ x ∈ Z, FiniteDimensional 𝕜 (D x).ker)
+    (hcompl : ∀ x ∈ Z, (D x).ker.ClosedComplemented) :
+    ∃ N ∈ 𝓝ˢ Z, N ⊆ U ∧ ∀ L : Set F, IsCompact L → IsCompact (N ∩ f ⁻¹' L) := by
+  refine hZ.induction_on (p := fun s ↦ ∃ N ∈ 𝓝ˢ s, N ⊆ U ∧ ∀ L : Set F, IsCompact L →
+    IsCompact (N ∩ f ⁻¹' L)) ⟨∅, by simp, empty_subset U, by simp⟩ ?_ ?_ fun x hx ↦ ?_
+  · rintro s t hst ⟨N, hN, h⟩
+    exact ⟨N, nhdsSet_mono hst hN, h⟩
+  · rintro s t ⟨N, hN, hNU, hNL⟩ ⟨N', hN', hNU', hNL'⟩
+    refine ⟨N ∪ N', union_mem_nhdsSet hN hN', union_subset hNU hNU', fun L hL ↦ ?_⟩
+    rw [union_inter_distrib_right]
+    exact (hNL L hL).union (hNL' L hL)
+  · -- Near `x`, cut the neighbourhood of local properness down by a closed one inside `U`.
+    obtain ⟨N, hN, hprop⟩ := (hf x hx).exists_mem_nhds_forall_isCompact_inter_preimage
+      (hclosed x hx) (hfinite x hx) (hcompl x hx)
+    obtain ⟨C, hC, hCc, hCU⟩ :=
+      exists_mem_nhds_isClosed_subset (mem_nhdsSet_iff_forall.1 hU x hx)
+    refine ⟨interior (N ∩ C), mem_nhdsWithin_of_mem_nhds (interior_mem_nhds.2 (inter_mem hN hC)),
+      N ∩ C, subset_interior_iff_mem_nhdsSet.1 subset_rfl, inter_subset_right.trans hCU,
+      fun L hL ↦ ?_⟩
+    rw [inter_right_comm]
+    exact (hprop L hL).inter_right hCc
 
 /-- **The preimage of a compact set under a map with upper semi-Fredholm derivative is locally
 compact.** If `f` is strictly differentiable at each point of `f ⁻¹' L`, its derivative there has

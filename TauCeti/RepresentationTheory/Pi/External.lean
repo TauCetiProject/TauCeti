@@ -20,7 +20,8 @@ diagonal of a single group it is the product `Representation.pi` of representati
 (`Representation.externalPi_comp_diag`), and a single factor `G i` acts on the `i`-th coordinate
 alone (`Representation.externalPi_mulSingle`). On finite products of finite free modules the
 determinant of the action of `g` is the product of the determinants of its components
-(`Representation.det_externalPi`).
+(`Representation.det_externalPi`), and so splits over a subset of the index set
+(`Representation.det_externalPi_sdiff_mul`).
 
 For a finite set `I` of indices this is the representation of `Γ_I = ∏_(α ∈ I) Γ_α` on
 `E_I = ⊕_(α ∈ I) E_α` that carries the obstruction spaces of an implicit atlas, in the sense of
@@ -137,6 +138,25 @@ theorem externalPiRestrict₂_apply (h : s ⊆ t) (x : ∀ i : t, V i) :
   (rfl)
 
 variable [DecidableEq ι]
+
+/-- **The determinant splits over a subset.** For `s ⊆ t`, the determinant of the action of `g` on
+the product over `t` is that of its restriction to `t \ s` times that of its restriction to `s`. -/
+theorem det_externalPi_sdiff_mul {k : Type*} [CommRing k] {V : ι → Type*}
+    [∀ i, AddCommGroup (V i)] [∀ i, Module k (V i)] [∀ i, Module.Free k (V i)]
+    [∀ i, Module.Finite k (V i)] (ρ : ∀ i, Representation k (G i) (V i)) (h : s ⊆ t)
+    (g : ∀ i : t, G i) :
+    LinearMap.det (externalPi (fun i : ↥(t \ s) ↦ ρ i)
+        (Finset.restrict₂ (π := G) Finset.sdiff_subset g)) *
+      LinearMap.det (externalPi (fun i : s ↦ ρ i) (Finset.restrict₂ (π := G) h g)) =
+      LinearMap.det (externalPi (fun i : t ↦ ρ i) g) := by
+  let f : ι → k := fun i ↦ if hi : i ∈ t then LinearMap.det (ρ i (g ⟨i, hi⟩)) else 1
+  have hf (u : Finset ι) (hu : u ⊆ t) : LinearMap.det (externalPi (fun i : u ↦ ρ i)
+      (Finset.restrict₂ (π := G) hu g)) = ∏ i ∈ u, f i := by
+    rw [det_externalPi, ← Finset.prod_coe_sort u f]
+    exact Finset.prod_congr rfl fun i _ ↦ by simp [f, hu i.property, Finset.restrict₂]
+  have ht : LinearMap.det (externalPi (fun i : t ↦ ρ i) g) = ∏ i ∈ t, f i := by
+    simpa [Finset.restrict₂] using hf t subset_rfl
+  rw [hf _ Finset.sdiff_subset, hf s h, ht, Finset.prod_sdiff h]
 
 /-- **The extension by zero** from the coordinates in `s` to those in `t ⊇ s`, equivariant for
 the product over `t` acting on the product over `s` through the restriction of groups. -/

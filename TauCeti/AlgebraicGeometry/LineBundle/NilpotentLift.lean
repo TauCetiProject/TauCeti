@@ -75,8 +75,7 @@ theorem exists_isIso_comp_cokernel_π_eq_of_cohomologyPullback {f : Γ(X, ⊤)} 
       IsIso τ ∧ τ ≫ cokernel.π (L.globalSectionsSmul f) = σ := by
   obtain ⟨t, ht⟩ := L.mem_range_app_top_cokernel_π_of_cohomologyPullback f g hinj _ hY
   have hτ : L.unitHomEquivTop.symm t ≫ cokernel.π (L.globalSectionsSmul f) = σ :=
-    (L.scalarQuotient f).unitHomEquivTop.injective (by
-      rwa [unitHomEquivTop_comp, Equiv.apply_symm_apply])
+    (unitHomEquivTop_symm_comp t _).trans ((Equiv.symm_apply_eq _).mpr ht)
   have hε : Epi (L.unitHomEquivTop.symm t ≫ cokernel.π (L.globalSectionsSmul f)) :=
     hτ ▸ inferInstance
   exact ⟨_, isIso_of_isNilpotent_of_epi_comp_cokernel_π _ hf hε, hτ⟩

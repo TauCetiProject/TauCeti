@@ -27,6 +27,8 @@ Proposition 6. Its general distance-level form is in
 * `TauCeti.isMetricCoupling_biInf_of_distortion_le`: the explicit bounded-infimum coupling for any
   relation of bounded distortion.
 * `ENNReal.biInf_edist_add_add_edist_eq_of_mem`: the exact cross distance at a related pair.
+* `TauCeti.hausdorffEDist_range_inl_inr_le_of_infEDist_le`: the Hausdorff bound for the same
+  coupling when the two projections of the relation are `r`-dense.
 * `TauCeti.hausdorffEDist_le_of_isCorrespondence`: the Hausdorff bound for the same explicit
   coupling when the relation is a correspondence.
 * `TauCeti.isCorrespondence_and_distortion_le_two_mul_of_hausdorffEDist_lt`: the strict sublevel
@@ -65,18 +67,38 @@ theorem isMetricCoupling_biInf_of_distortion_le {C : Set (X × Y)} {η : ℝ≥0
   rw [← ofReal_abs_dist_sub_dist_eq_edist_edist]
   exact distortion_le_iff.1 hη p hp q hq
 
+/-- For a relation of distortion at most `2 * η` whose two projections are `r`-dense in the
+carriers, the Hausdorff edistance between the two carriers embedded by the explicit bounded-infimum
+coupling is at most `r + η`. -/
+theorem hausdorffEDist_range_inl_inr_le_of_infEDist_le {C : Set (X × Y)} {η r : ℝ≥0∞}
+    (hη : distortion C ≤ 2 * η) (hX : ∀ x, infEDist x (Prod.fst '' C) ≤ r)
+    (hY : ∀ y, infEDist y (Prod.snd '' C) ≤ r) :
+    @hausdorffEDist (X ⊕ Y) (isMetricCoupling_biInf_of_distortion_le hη).pseudoEMetricSpace
+      (range Sum.inl) (range Sum.inr) ≤ r + η := by
+  rw [(isMetricCoupling_biInf_of_distortion_le hη).hausdorffEDist_range_inl_inr]
+  refine max_le (iSup_le fun x ↦ ?_) (iSup_le fun y ↦ ?_)
+  · refine le_trans ?_ (add_le_add_left (hX x) η)
+    simp only [infEDist, iInf_image, ENNReal.iInf_add]
+    refine le_iInf₂ fun p hp ↦ iInf_le_of_le p.2 (iInf₂_le_of_le p hp ?_)
+    rw [edist_self, add_zero]
+  · refine le_trans ?_ (add_le_add_left (hY y) η)
+    simp only [infEDist, iInf_image, ENNReal.iInf_add]
+    refine le_iInf₂ fun p hp ↦ iInf_le_of_le p.1 (iInf₂_le_of_le p hp ?_)
+    rw [edist_self, zero_add, add_comm, edist_comm]
+
 /-- For a correspondence of distortion at most `2 * η`, the Hausdorff edistance between the two
 carriers embedded by the explicit bounded-infimum coupling is at most `η`. -/
 theorem hausdorffEDist_le_of_isCorrespondence {C : Set (X × Y)} (hC : IsCorrespondence C)
     {η : ℝ≥0∞} (hη : distortion C ≤ 2 * η) :
     @hausdorffEDist (X ⊕ Y) (isMetricCoupling_biInf_of_distortion_le hη).pseudoEMetricSpace
       (range Sum.inl) (range Sum.inr) ≤ η := by
-  rw [(isMetricCoupling_biInf_of_distortion_le hη).hausdorffEDist_range_inl_inr]
-  refine max_le (iSup_le fun x ↦ ?_) (iSup_le fun y ↦ ?_)
-  · obtain ⟨y, hy⟩ := (isCorrespondence_iff.1 hC).1 x
-    exact iInf_le_of_le y (η.biInf_edist_add_add_edist_eq_of_mem hy).le
-  · obtain ⟨x, hx⟩ := (isCorrespondence_iff.1 hC).2 y
-    exact iInf_le_of_le x (η.biInf_edist_add_add_edist_eq_of_mem hx).le
+  obtain ⟨hX, hY⟩ := isCorrespondence_iff.1 hC
+  refine (hausdorffEDist_range_inl_inr_le_of_infEDist_le hη (r := 0)
+    (fun x ↦ ?_) fun y ↦ ?_).trans_eq (zero_add η)
+  · obtain ⟨y, hy⟩ := hX x
+    exact (infEDist_zero_of_mem (mem_image_of_mem Prod.fst hy)).le
+  · obtain ⟨x, hx⟩ := hY y
+    exact (infEDist_zero_of_mem (mem_image_of_mem Prod.snd hx)).le
 
 /-- If the Hausdorff term of a metric coupling is strictly less than `r`, its strict sublevel
 relation is a correspondence of distortion at most `2 * r`. -/
@@ -85,22 +107,16 @@ theorem isCorrespondence_and_distortion_le_two_mul_of_hausdorffEDist_lt
     (h : @hausdorffEDist (X ⊕ Y) hf.pseudoEMetricSpace (range Sum.inl) (range Sum.inr) < r) :
     IsCorrespondence {p : X × Y | f p.1 p.2 < r} ∧
       distortion {p : X × Y | f p.1 p.2 < r} ≤ 2 * r := by
-  have hlt : max (⨆ x, ⨅ y, f x y) (⨆ y, ⨅ x, f x y) < r := by
-    rwa [← hf.hausdorffEDist_range_inl_inr]
-  refine ⟨isCorrespondence_iff.2 ⟨fun x ↦ ?_, fun y ↦ ?_⟩,
+  refine ⟨isCorrespondence_iff.2
+    ⟨fun x ↦ iInf_lt_iff.1 ((hf.iInf_right_le_hausdorffEDist x).trans_lt h),
+      fun y ↦ iInf_lt_iff.1 ((hf.iInf_left_le_hausdorffEDist y).trans_lt h)⟩,
     distortion_le_iff.2 fun p hp q hq ↦ ?_⟩
-  · have hx : (⨅ y, f x y) < r := (le_iSup (fun x ↦ ⨅ y, f x y) x).trans_lt
-      (max_lt_iff.1 hlt).1
-    exact iInf_lt_iff.1 hx
-  · have hy : (⨅ x, f x y) < r := (le_iSup (fun y ↦ ⨅ x, f x y) y).trans_lt
-      (max_lt_iff.1 hlt).2
-    exact iInf_lt_iff.1 hy
-  · calc
-      ENNReal.ofReal |dist p.1 q.1 - dist p.2 q.2| =
-          edist (edist p.1 q.1) (edist p.2 q.2) := by
-        rw [ofReal_abs_dist_sub_dist_eq_edist_edist]
-      _ ≤ f p.1 p.2 + f q.1 q.2 := hf.edist_edist_le_add p.1 q.1 p.2 q.2
-      _ ≤ r + r := add_le_add hp.le hq.le
-      _ = 2 * r := (two_mul r).symm
+  calc
+    ENNReal.ofReal |dist p.1 q.1 - dist p.2 q.2| =
+        edist (edist p.1 q.1) (edist p.2 q.2) := by
+      rw [ofReal_abs_dist_sub_dist_eq_edist_edist]
+    _ ≤ f p.1 p.2 + f q.1 q.2 := hf.edist_edist_le_add p.1 q.1 p.2 q.2
+    _ ≤ r + r := add_le_add hp.le hq.le
+    _ = 2 * r := (two_mul r).symm
 
 end TauCeti

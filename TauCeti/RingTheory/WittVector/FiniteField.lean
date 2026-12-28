@@ -9,17 +9,18 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.Dimension.Free
 public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import Mathlib.RingTheory.WittVector.Complete
+public import TauCeti.Algebra.CharP.Frobenius.Fixed
 public import TauCeti.RingTheory.WittVector.PadicInt
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.LinearAlgebra.FreeModule.PID
 import TauCeti.FieldTheory.Finite.Frobenius
 import TauCeti.GroupTheory.OrderOfElement.Basic
-import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
-import TauCeti.RingTheory.RootsOfUnity.Finite
 import TauCeti.NumberTheory.Padics.FreeModuleReduction
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.RingTheory.AdicCompletion.Finite
+import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
 import TauCeti.RingTheory.Perfect.Basic
+import TauCeti.RingTheory.RootsOfUnity.Finite
 import TauCeti.RingTheory.WittVector.HomEquiv
 import TauCeti.RingTheory.WittVector.Quotient
 import TauCeti.RingTheory.WittVector.Teichmuller.Coeff
@@ -56,6 +57,8 @@ those of `k` (`TauCeti.WittVector.mapHomEquiv`).
 
 * `TauCeti.WittVector.instFinitePadicInt`: for finite `k`, `𝕎 k` is a finite `ℤ_p`-module, hence
   free by Mathlib's instance `Module.free_of_finite_type_torsion_free'`.
+* `TauCeti.WittVector.isIntegral_map_frobeniusFixedSubring`: for a domain `R` of characteristic `p`
+  and `f ≠ 0`, the image of `𝕎 (frobeniusFixedSubring R p f)` in `𝕎 R` is integral over `ℤ_p`.
 * `TauCeti.WittVector.natCard_eq_pow_finrank_padicInt`: `#k = p ^ rank_{ℤ_p} 𝕎 k`.
 * `TauCeti.WittVector.finrank_padicInt_eq_of_natCard_eq`: if `#k = p ^ a`, the rank is `a`.
 * `TauCeti.WittVector.finrank_padicInt_eq_finrank_zmod`: the rank is the dimension of `k` over
@@ -66,10 +69,11 @@ those of `k` (`TauCeti.WittVector.mapHomEquiv`).
 * `RingHom.pow_natCard_sub_one_eq_one_iff_exists_teichmuller`: for a finite field `k` and a ring
   homomorphism `φ` from `𝕎 k` to a domain, `y ^ (#k - 1) = 1` if and only if `y` is `φ [x]` for a
   unit `x` of `k`.
-* `RingHom.fixes_roots_iff_map_map_eq`: for a finite field `k`, a ring homomorphism
-  `s : k →+* S`, a ring homomorphism `φ : 𝕎 k →+* R` into a domain, and compatible endomorphisms
-  `τ : S →+* S` and `g : R →+* R`, `g` fixes `(#k - 1)`-th roots of unity in `R` if and only if
-  `WittVector.map τ` fixes `WittVector.map s (𝕎 k)` pointwise.
+* `RingHom.fixes_roots_iff_map_map_eq`: for a finite field `k` of characteristic `p`, a ring
+  homomorphism `s : k →+* S`, a ring homomorphism `φ : 𝕎 k →+* R` into a domain, and
+  endomorphisms `τ : S →+* S` and `g : R →+* R` such that `τ` fixes `s x` iff `g` fixes `φ [x]`,
+  `g` fixes `(#k - 1)`-th roots of unity in `R` if and only if `WittVector.map τ` fixes
+  `WittVector.map s (𝕎 k)` pointwise.
 * `RingHom.eq_id_iff_forall_pow_natCard_sub_one_eq_one_imp_apply_eq_self`,
   `RingHom.forall_smul_eq_self_iff_forall_pow_natCard_sub_one_eq_one_imp_smul_eq_self`:
   root-of-unity rigidity for endomorphisms and monoid actions on `𝕎 k`.
@@ -157,6 +161,20 @@ theorem finrank_padicInt_eq_finrank_zmod [Algebra (ZMod p) k] :
 
 end Rank
 
+variable {p} in
+/-- In a domain `R` of characteristic `p`, the Witt vectors of the subring fixed by the
+`p ^ f`-power Frobenius (`f ≠ 0`) map to elements of `𝕎 R` integral over `ℤ_p`. -/
+theorem isIntegral_map_frobeniusFixedSubring {R : Type*} [CommRing R] [CharP R p] [IsDomain R]
+    [Algebra ℤ_[p] (𝕎 R)] {f : ℕ} (hf : f ≠ 0) (w : 𝕎 (frobeniusFixedSubring R p f)) :
+    IsIntegral ℤ_[p] (WittVector.map (frobeniusFixedSubring R p f).subtype w) := by
+  have := finite_frobeniusFixedSubring R p f hf
+  have := perfectRing_frobeniusFixedSubring R p f hf
+  let : Algebra ℤ_[p] (𝕎 (frobeniusFixedSubring R p f)) := (padicIntHom p _).toAlgebra
+  have := instFinitePadicInt p (frobeniusFixedSubring R p f)
+  simpa using (Algebra.IsIntegral.isIntegral (R := ℤ_[p]) w).map
+    ((frobeniusFixedSubring R p f).subtype.wittVectorMapAlgHom (R := ℤ_[p]) (p := p)
+      (fun z ↦ by simp))
+
 section End
 
 variable (k : Type*) [Field k] [Finite k] [CharP k p]
@@ -221,41 +239,46 @@ theorem pow_natCard_sub_one_eq_one_iff_exists_teichmuller {p : ℕ} [Fact p.Prim
   (φ.toMonoidHom.comp (teichmuller p)).pow_natCard_sub_one_eq_one_iff_exists
     φ.injective_comp_teichmuller y
 
-/-- **Fixing `𝕎 k` pointwise vs. fixing `(#k - 1)`-th roots of unity.** For a finite field `k`,
-a ring homomorphism `s : k →+* S`, a ring homomorphism `φ : 𝕎 k →+* R` into a domain, and
-endomorphisms `τ : S →+* S` and `g : R →+* R` such that `WittVector.map τ` fixes
-`WittVector.map s c` iff `g` fixes `φ c`, `g` fixes all `(#k - 1)`-th roots of unity in `R` iff
-`WittVector.map τ` fixes `WittVector.map s c` for every `c : 𝕎 k`. -/
+/-- **Fixing `𝕎 k` pointwise vs. fixing `(#k - 1)`-th roots of unity.** For a finite field `k`
+of characteristic `p`, a ring homomorphism `s : k →+* S`, a ring homomorphism `φ : 𝕎 k →+* R`
+into a domain, and endomorphisms `τ : S →+* S` and `g : R →+* R` such that `τ` fixes `s x` iff
+`g` fixes `φ [x]`, `g` fixes all `(#k - 1)`-th roots of unity in `R` iff `WittVector.map τ` fixes
+`WittVector.map s c` for every `c : 𝕎 k`. -/
 theorem fixes_roots_iff_map_map_eq {p : ℕ} [Fact p.Prime] {k S R : Type*} [Field k]
-    [_root_.Finite k] [CommRing S] [CommRing R] [IsDomain R] (s : k →+* S) (τ : S →+* S)
-    (φ : WittVector p k →+* R) (g : R →+* R)
-    (hcomm : ∀ c : WittVector p k,
-      WittVector.map τ (WittVector.map s c) = WittVector.map s c ↔ g (φ c) = φ c) :
+    [_root_.Finite k] [CharP k p] [CommRing S] [CommRing R] [IsDomain R] (s : k →+* S)
+    (τ : S →+* S) (φ : WittVector p k →+* R) (g : R →+* R)
+    (hcomm : ∀ x : k, τ (s x) = s x ↔ g (φ (teichmuller p x)) = φ (teichmuller p x)) :
     (∀ ζ : R, ζ ^ (Nat.card k - 1) = 1 → g ζ = ζ) ↔
       ∀ c : WittVector p k, WittVector.map τ (WittVector.map s c) = WittVector.map s c := by
-  refine ⟨fun hroots c ↦ WittVector.ext fun n ↦ ?_, fun hfix ζ hζ ↦ ?_⟩
-  · have hteich (a : k) :
-        WittVector.map τ (WittVector.map s (teichmuller p a)) =
-          WittVector.map s (teichmuller p a) := (hcomm _).mpr <| by
-      rcases eq_or_ne a 0 with rfl | ha
-      · simp
-      · refine hroots _ ?_
-        let := Fintype.ofFinite k
-        have hpow : a ^ (Nat.card k - 1) = 1 := by
-          simpa only [Nat.card_eq_fintype_card] using FiniteField.pow_card_sub_one_eq_one a ha
-        rw [← map_pow, ← map_pow, hpow, map_one, map_one]
-    simpa [WittVector.map_coeff, teichmuller_coeff_zero] using
-      congrArg (fun w : WittVector p S ↦ w.coeff 0) (hteich (c.coeff n))
-  · by_cases hp : (p : k) = 0
-    · have : CharP k p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr hp
-      obtain ⟨u, rfl⟩ := (φ.pow_natCard_sub_one_eq_one_iff_exists_teichmuller ζ).mp hζ
-      exact (hcomm (teichmuller p (u : k))).mp (hfix _)
-    · have : Invertible (p : k) := invertibleOfNonzero hp
-      let ψ : k →+* WittVector p k :=
-        (WittVector.ghostEquiv p k).symm.toRingHom.comp (Pi.constRingHom ℕ k)
-      obtain ⟨x, rfl⟩ :=
-        ((φ.comp ψ).toMonoidHom.pow_natCard_sub_one_eq_one_iff_exists (φ.comp ψ).injective ζ).mp hζ
-      exact (hcomm (ψ (x : k))).mp (hfix _)
+  -- `τ` fixes `WittVector.map s (𝕎 k)` pointwise exactly when it fixes every coefficient.
+  have hfix : (∀ c : WittVector p k, WittVector.map τ (WittVector.map s c) =
+      WittVector.map s c) ↔ ∀ x : k, τ (s x) = s x := by
+    refine ⟨fun H x ↦ ?_, fun H c ↦ ?_⟩
+    · simpa using congrArg (fun w ↦ w.coeff 0) (H (teichmuller p x))
+    · ext n
+      simp [H (c.coeff n)]
+  simp_rw [hfix, hcomm]
+  refine ⟨fun H x ↦ ?_, fun H ζ hζ ↦ ?_⟩
+  · obtain rfl | hx := eq_or_ne x 0
+    · simp [teichmuller_zero]
+    exact H _ ((φ.pow_natCard_sub_one_eq_one_iff_exists_teichmuller _).2 ⟨Units.mk0 x hx, rfl⟩)
+  · obtain ⟨u, rfl⟩ := (φ.pow_natCard_sub_one_eq_one_iff_exists_teichmuller ζ).1 hζ
+    exact H u
+
+/-- If the `p`-typical Witt vectors of a finite field `k` map to a ring of characteristic zero, then
+`k` has characteristic `p`. -/
+theorem charP_of_wittVector {p : ℕ} [Fact p.Prime] {k R : Type*} [Field k]
+    [_root_.Finite k] [Semiring R] [CharZero R] (f : WittVector p k →+* R) : CharP k p := by
+  by_cases h : (p : k) = 0
+  · exact (CharP.charP_iff_prime_eq_zero Fact.out).2 h
+  -- Otherwise `𝕎 k` is a product of copies of `k`, so the characteristic of `k` vanishes in it.
+  have : Invertible (p : k) := invertibleOfNonzero h
+  have h0 : (ringChar k : WittVector p k) = 0 := (WittVector.ghostEquiv p k).injective <| by
+    ext
+    simp
+  have := congrArg f h0
+  rw [map_natCast, map_zero, Nat.cast_eq_zero] at this
+  exact absurd this (CharP.ringChar_ne_zero_of_finite k)
 
 /-- **Root-of-unity rigidity for endomorphisms of `𝕎 k`.** If `φ : 𝕎 k →+* K` is any ring
 homomorphism from `𝕎 k` (`k` a finite field of characteristic `p`) to a domain `K` intertwining

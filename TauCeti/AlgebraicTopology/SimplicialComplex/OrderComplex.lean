@@ -33,6 +33,8 @@ functoriality are not taken from that source.
   chains.
 * `TauCeti.AbstractSimplicialComplex.orderComplexMap`: the simplicial map induced by a monotone
   map.
+* `PreAbstractSimplicialComplex.SimplicialMap.topVertex`: for a simplicial map to an order complex,
+  the monotone map sending a face to a greatest vertex of its image.
 * `TauCeti.AbstractSimplicialComplex.linearOrderOfMemOrderComplex`: the induced linear order on a
   face of the order complex of a partial order.
 * `TauCeti.AbstractSimplicialComplex.orderIsoFinOfMemOrderComplex`: the canonical increasing order
@@ -48,10 +50,16 @@ functoriality are not taken from that source.
   vertex.
 * `TauCeti.AbstractSimplicialComplex.toFinset_mem_orderComplex`: the entries of a nonempty
   decreasing list span a face.
+* `Equiv.map_orderComplex`: a bijection that preserves and reflects comparability identifies the
+  order complexes. In particular this holds for order isomorphisms (`OrderIso.map_orderComplex`)
+  and for reversing the order (`TauCeti.AbstractSimplicialComplex.map_toDual_orderComplex`).
 * `TauCeti.AbstractSimplicialComplex.orderComplex_eq_top`: the order complex of a total preorder is
   the full simplicial complex.
 * `TauCeti.AbstractSimplicialComplex.orderComplexMap_id` and
   `TauCeti.AbstractSimplicialComplex.orderComplexMap_comp`: functoriality laws.
+* `TauCeti.AbstractSimplicialComplex.orderComplexMap_symm_comp_orderComplexMap` and
+  `TauCeti.AbstractSimplicialComplex.orderComplexMap_comp_orderComplexMap_symm`: an order
+  isomorphism induces mutually inverse simplicial maps.
 * `TauCeti.AbstractSimplicialComplex.exists_pairwise_gt_of_mem_orderComplex`: a face can be listed
   in strictly decreasing order.
 * `TauCeti.AbstractSimplicialComplex.orderIsoFinOfMemOrderComplex_unique`: uniqueness of the
@@ -145,6 +153,32 @@ theorem orderComplex_eq_top (P : Type*) [Preorder P]
   exact mem_orderComplex_iff.mpr
     ⟨mem_top_iff.mp hσ, fun p _ q _ _ => total_of (· ≤ ·) p q⟩
 
+/-- The order complex depends only on which elements are comparable: a bijection that preserves
+and reflects comparability carries the order complex of `P` onto that of `Q`. -/
+theorem _root_.Equiv.map_orderComplex [DecidableEq Q] (e : P ≃ Q)
+    (he : ∀ p q, e p ≤ e q ∨ e q ≤ e p ↔ p ≤ q ∨ q ≤ p) :
+    (orderComplex P).toPreAbstractSimplicialComplex.map e =
+      (orderComplex Q).toPreAbstractSimplicialComplex := by
+  refine SetLike.ext fun τ => ?_
+  obtain ⟨σ, rfl⟩ := e.finsetCongr.surjective τ
+  rw [Equiv.finsetCongr_apply, Finset.map_eq_image, Equiv.coe_toEmbedding,
+    PreAbstractSimplicialComplex.image_mem_map_iff e.injective]
+  simp [mem_orderComplex_iff', -mem_orderComplex_iff, he]
+
+/-- An order isomorphism carries the order complex of its source onto that of its target. -/
+@[simp]
+theorem _root_.OrderIso.map_orderComplex [DecidableEq Q] (e : P ≃o Q) :
+    (orderComplex P).toPreAbstractSimplicialComplex.map e =
+      (orderComplex Q).toPreAbstractSimplicialComplex :=
+  e.toEquiv.map_orderComplex (by simp)
+
+/-- Reversing the order does not change the faces of the order complex. -/
+@[simp]
+theorem map_toDual_orderComplex [DecidableEq Pᵒᵈ] :
+    (orderComplex P).toPreAbstractSimplicialComplex.map OrderDual.toDual =
+      (orderComplex Pᵒᵈ).toPreAbstractSimplicialComplex :=
+  OrderDual.toDual.map_orderComplex fun _ _ => by simp [or_comm]
+
 /-- A monotone map induces a simplicial map between order complexes. -/
 def orderComplexMap [DecidableEq Q] (f : P →o Q) :
     PreAbstractSimplicialComplex.SimplicialMap
@@ -191,6 +225,26 @@ theorem orderComplexMap_comp [DecidableEq Q] [DecidableEq R] (g : Q →o R) (f :
   rw [coe_orderComplexMap, PreAbstractSimplicialComplex.SimplicialMap.coe_comp,
     coe_orderComplexMap, coe_orderComplexMap]
   rfl
+
+/-- The simplicial map of `e.symm` is a left inverse of that of `e`. -/
+theorem orderComplexMap_symm_comp_orderComplexMap [DecidableEq P] [DecidableEq Q] (e : P ≃o Q) :
+    (orderComplexMap e.symm.toOrderHom).comp (orderComplexMap e.toOrderHom) =
+      PreAbstractSimplicialComplex.SimplicialMap.id
+        (orderComplex P).toPreAbstractSimplicialComplex := by
+  rw [← orderComplexMap_comp, ← orderComplexMap_id]
+  congr 1
+  ext
+  simp
+
+/-- The simplicial map of `e.symm` is a right inverse of that of `e`. -/
+theorem orderComplexMap_comp_orderComplexMap_symm [DecidableEq P] [DecidableEq Q] (e : P ≃o Q) :
+    (orderComplexMap e.toOrderHom).comp (orderComplexMap e.symm.toOrderHom) =
+      PreAbstractSimplicialComplex.SimplicialMap.id
+        (orderComplex Q).toPreAbstractSimplicialComplex := by
+  rw [← orderComplexMap_comp, ← orderComplexMap_id]
+  congr 1
+  ext
+  simp
 
 section PartialOrder
 
@@ -244,3 +298,32 @@ end PartialOrder
 end AbstractSimplicialComplex
 
 end TauCeti
+
+namespace PreAbstractSimplicialComplex.SimplicialMap
+
+open TauCeti.AbstractSimplicialComplex TauCeti.SetLike
+
+variable {κ P : Type*} [Preorder P] [DecidableEq P] {K : PreAbstractSimplicialComplex κ}
+  (f : SimplicialMap K (orderComplex P).toPreAbstractSimplicialComplex)
+
+private theorem exists_isGreatest_image (s : Face K) :
+    ∃ p, IsGreatest (s.val.image f : Set P) p :=
+  exists_isGreatest_of_mem_orderComplex (f.map_face s.property)
+
+/-- For a simplicial map `f` to the order complex of `P`, the monotone map sending a face `s` to a
+greatest element of the chain `f(s)`. It is unique if `P` is a partial order. -/
+noncomputable def topVertex : Face K →o P where
+  toFun s := (f.exists_isGreatest_image s).choose
+  monotone' s t hst := (f.exists_isGreatest_image t).choose_spec.2 <| Finset.mem_coe.2 <|
+    Finset.image_subset_image hst (f.exists_isGreatest_image s).choose_spec.1
+
+/-- `f.topVertex s` is a greatest element of the image of the face `s`. -/
+theorem isGreatest_topVertex (s : Face K) :
+    IsGreatest (s.val.image f : Set P) (f.topVertex s) :=
+  (f.exists_isGreatest_image s).choose_spec
+
+/-- The value of `f` at a vertex of a face `s` is at most `f.topVertex s`. -/
+theorem le_topVertex {s : Face K} {v : κ} (hv : v ∈ s.val) : f v ≤ f.topVertex s :=
+  (f.isGreatest_topVertex s).2 (Finset.mem_coe.2 (Finset.mem_image_of_mem f hv))
+
+end PreAbstractSimplicialComplex.SimplicialMap

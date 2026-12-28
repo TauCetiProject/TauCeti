@@ -8,18 +8,24 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.FunctorOfPoints
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.PolynomialFunctions.Basic
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.MvPolynomial
+import Mathlib.RingTheory.MvPolynomial.Tower
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.Polynomial
+import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Separation
 
 /-!
 # Coordinate functions on `GLₙ` and their values at points
 
-Evaluating at the points of `GL n k` turns an element of the coordinate Hopf algebra `O(GLₙ)`
-over a field `k` into a function `GL n k → k`. This file compares the two descriptions of
-regular functions on `GLₙ`.
+Evaluating at the points of `GL n R` turns an element of the coordinate Hopf algebra `O(GLₙ)`
+over a commutative ring `R` into a function `GL n R → R`. This file compares the two descriptions
+of regular functions on `GLₙ`. The clearing of denominators holds over each commutative ring `R`,
+and the other results are over a field `k`.
 
-* The functions obtained this way are exactly the rational functions
-  `TauCeti.Matrix.GeneralLinearGroup.rationalFunctions k n`, those of the form
+* For a commutative `R`-algebra `A`, the value of an element of `A ⊗ O(GLₙ)` at the points of
+  `GL n R` is a polynomial in the matrix entries with coefficients in `A`, up to a power of the
+  determinant.
+* Over a field `k`, the functions `GL n k → k` that come from `O(GLₙ)` are exactly the
+  rational functions `TauCeti.Matrix.GeneralLinearGroup.rationalFunctions k n`, those of the form
   `g ↦ P(g) / det(g)ᵐ` for a polynomial `P` in the matrix entries.
 * Over an infinite field the evaluation is injective: the points of `GL n k` separate the
   elements of `O(GLₙ)`, and pairs of points separate the elements of `O(GLₙ) ⊗ O(GLₙ)`. This is
@@ -33,6 +39,8 @@ matrix coefficients of a representation, be checked on matrices.
 
 * `TauCeti.GeneralLinear.mem_rationalFunctions_iff_exists_generalLinearToPoint_apply_eq`: the
   rational functions on `GL n k` are the evaluations of coordinate functions.
+* `TauCeti.GeneralLinear.exists_eval_eq_det_pow_mul_lift`: a power of the determinant clears the
+  denominators of an element of `A ⊗ O(GLₙ)`, over each commutative ring.
 * `TauCeti.GeneralLinear.eq_of_forall_generalLinearToPoint_apply_eq`: over an infinite field,
   points of `GL n k` separate coordinate functions.
 * `TauCeti.GeneralLinear.tensor_eq_of_forall_lift_generalLinearToPoint_eq`: over an infinite
@@ -47,6 +55,39 @@ open scoped TensorProduct
 namespace TauCeti
 
 namespace GeneralLinear
+
+/-- **Clearing denominators in `A ⊗ O(GLₙ)`**: the value of a tensor at the points of `GL n R` is a
+polynomial in the matrix entries with coefficients in `A`, up to a power of the determinant. The
+base `R` is an arbitrary commutative ring. -/
+theorem exists_eval_eq_det_pow_mul_lift {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
+    {n : ℕ} (z : A ⊗[R] coordinateHopfAlgebra R n) :
+    ∃ (d : ℕ) (P : MvPolynomial (Fin n × Fin n) A), ∀ g : GL (Fin n) R,
+      MvPolynomial.eval (fun i ↦ algebraMap R A (g.val i.1 i.2)) P =
+        algebraMap R A (g.val.det ^ d) * Algebra.TensorProduct.lift (AlgHom.id R A)
+          ((Algebra.ofId R A).comp (generalLinearToPoint n g).ofConv) (fun _ _ ↦ .all ..) z := by
+  induction z with
+  | tmul a h =>
+    obtain ⟨d, P, hP⟩ := exists_mul_det_genericMatrix_pow_eq R n h
+    refine ⟨d, MvPolynomial.C a * MvPolynomial.map (algebraMap R A) P, fun g ↦ ?_⟩
+    have hg := congr((generalLinearToPoint (R := R) n g).ofConv $hP)
+    simp only [map_mul, map_pow, generalLinearToPoint_det,
+      generalLinearToPoint_coordinateRingMap] at hg
+    have hmap : MvPolynomial.eval (fun i ↦ algebraMap R A (g.val i.1 i.2))
+        (MvPolynomial.map (algebraMap R A) P) =
+          algebraMap R A (MvPolynomial.aeval (fun ij : Fin n × Fin n ↦ g.val ij.1 ij.2) P) := by
+      rw [MvPolynomial.eval_map, ← MvPolynomial.aeval_def]
+      exact MvPolynomial.aeval_algebraMap_apply A _ P
+    rw [map_mul, hmap, ← hg]
+    simp only [MvPolynomial.eval_C, map_mul, Algebra.TensorProduct.lift_tmul, AlgHom.id_apply,
+      AlgHom.comp_apply, Algebra.ofId_apply]
+    ring
+  | add x y hx hy =>
+    obtain ⟨d, P, hP⟩ := hx
+    obtain ⟨e, Q, hQ⟩ := hy
+    refine ⟨d + e, (Matrix.mvPolynomialX (Fin n) (Fin n) A).det ^ e * P
+      + (Matrix.mvPolynomialX (Fin n) (Fin n) A).det ^ d * Q, fun g ↦ ?_⟩
+    simp only [map_add, map_mul, Matrix.eval_map_det_mvPolynomialX_pow, hP, hQ, pow_add]
+    ring
 
 variable {k : Type*} [Field k] {n : ℕ}
 

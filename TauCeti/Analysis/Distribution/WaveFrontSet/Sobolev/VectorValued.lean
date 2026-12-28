@@ -61,6 +61,9 @@ finite Sobolev order near every compact set
 * `Distribution.exists_isOpen_cone_forall_notMem_vectorSobolevWaveFrontSet_span`: if `(x, ±ξ)` are
   outside the `H^s` wave front set, so is `U × Γ` for an open cone `Γ` containing the nonzero
   multiples of `ξ`.
+* `Distribution.notMem_vectorSobolevWaveFrontSet_of_forall_inner`: for values in a complex inner
+  product space, `(x, ξ)` lies outside the `H^s` wave front set if all components `⟪w, T⟫` are
+  microlocally `H^s` at `(x, ξ)`.
 * `Distribution.notMem_vectorSobolevWaveFrontSet_of_forall_re_inner`,
   `Distribution.isMicrolocallySobolevAt_re_inner_of_notMem_vectorSobolevWaveFrontSet`: for values
   in a complex inner product space, `(x, ±ξ)`, with `x ∈ Ω` and `ξ ≠ 0`, lie outside the `H^s` wave
@@ -324,6 +327,17 @@ end LinearEquiv
 section InnerProductValues
 
 variable {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℂ G]
+
+/-- If the components `⟪w, T⟫` of `T` are all microlocally `H^s` at `(x, ξ)`, then `(x, ξ)` lies
+outside the `H^s` wave front set of `T`: every component of `T` is `⟪w, T⟫` for the vector `w`
+representing it. -/
+theorem notMem_vectorSobolevWaveFrontSet_of_forall_inner [CompleteSpace G] {s : ℝ}
+    {T : 𝓓'(Ω, G)} {x ξ : E}
+    (h : ∀ w : G, (mapCLM ((innerSL ℂ w).restrictScalars ℝ) T).IsMicrolocallySobolevAt s x ξ) :
+    (x, ξ) ∉ T.vectorSobolevWaveFrontSet s := fun hp ↦ by
+  obtain ⟨ℓ, hℓ⟩ := mem_vectorSobolevWaveFrontSet_iff.1 hp
+  obtain ⟨w, rfl⟩ := (InnerProductSpace.toDual ℂ G).surjective ℓ
+  exact (mem_sobolevWaveFrontSet_iff.1 hℓ).2.2 (h w)
 
 /-- **Real parts detect the `H^s` wave front set.** If the real parts `Re ⟪w, T⟫` of all components
 of `T` are microlocally `H^s` at `(x, ξ)`, then `(x, ξ)` lies outside the `H^s` wave front set of

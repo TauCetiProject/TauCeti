@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 public import Mathlib.CategoryTheory.Sites.Grothendieck
 public import Mathlib.Data.Finset.Lattice.Fold
 public import Mathlib.Data.Fintype.Lattice
 
-import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
+import Mathlib.CategoryTheory.Sites.PrecoverageToGrothendieck
 
 /-!
 # Finite intersections of covering sieves and transport of covering families
@@ -22,7 +23,10 @@ to the infimum of a finite family; for a family indexed by a finite type this is
 
 A family of arrows generates a covering sieve exactly when its transport through commuting
 isomorphisms of its target and sources does
-(`CategoryTheory.GrothendieckTopology.ofArrows_mem_iff_of_iso`).
+(`CategoryTheory.GrothendieckTopology.ofArrows_mem_iff_of_iso`). Morphisms that generate a covering
+sieve are stable under base change
+(`CategoryTheory.GrothendieckTopology.generate_singleton_mem_of_isPullback`) and composition
+(`CategoryTheory.GrothendieckTopology.generate_singleton_comp_mem`).
 -/
 
 public section
@@ -63,5 +67,25 @@ theorem ofArrows_mem_iff_of_iso {Y : C} {U V : ι → C} (f : ∀ l, U l ⟶ X) 
   rw [Sieve.ofArrows_eq_pullback_of_isPullback f
     (p₂ := fun l ↦ (eV l).hom) (fun l ↦ IsPullback.of_vert_isIso ⟨h l⟩)]
   exact J.pullback_mem_iff_of_isIso
+
+/-- The base change of a morphism that generates a covering sieve generates a covering sieve. -/
+theorem generate_singleton_mem_of_isPullback {U' U X' X : C} {q' : U' ⟶ X'} {g' : U' ⟶ U}
+    {g : X' ⟶ X} {q : U ⟶ X} (h : IsPullback q' g' g q)
+    (hq : Sieve.generate (Presieve.singleton q) ∈ J X) :
+    Sieve.generate (Presieve.singleton q') ∈ J X' := by
+  rw [← J.mem_toPrecoverage_iff, ← Presieve.ofArrows_pUnit.{0}] at hq ⊢
+  exact Precoverage.mem_coverings_of_isPullback _ hq g _ (fun _ ↦ g') fun _ ↦ h
+
+/-- The composite of two morphisms that generate covering sieves generates a covering sieve. -/
+theorem generate_singleton_comp_mem {U V X : C} {p : U ⟶ V} {q : V ⟶ X}
+    (hp : Sieve.generate (Presieve.singleton p) ∈ J V)
+    (hq : Sieve.generate (Presieve.singleton q) ∈ J X) :
+    Sieve.generate (Presieve.singleton (p ≫ q)) ∈ J X := by
+  rw [← J.mem_toPrecoverage_iff, ← Presieve.ofArrows_pUnit.{0}] at hp hq
+  have h := J.toPrecoverage.comp_mem_coverings _ hq (fun _ _ ↦ p) fun _ ↦ hp
+  rw [J.mem_toPrecoverage_iff] at h
+  refine J.superset_covering (Sieve.generate_mono ?_) h
+  rintro _ _ ⟨_⟩
+  exact ⟨⟩
 
 end CategoryTheory.GrothendieckTopology

@@ -16,7 +16,9 @@ group. In a reduced ring of exponential characteristic `p` this subgroup is triv
 in a domain, it is cyclic by Mathlib's instance `isCyclic_subgroup_units`. For `m ≤ n`, the power
 `ζ ^ p ^ (n - m)` of a primitive `p ^ n`-th root of unity `ζ` is a primitive `p ^ m`-th root of
 unity. If a commutative monoid has no primitive `p ^ (k + 1)`-th root of unity, for a prime `p`,
-then each of its roots of unity of `p`-power order is a `p ^ k`-th root of unity.
+then each of its roots of unity of `p`-power order is a `p ^ k`-th root of unity. So a domain has
+finitely many roots of unity of `p`-power order exactly when it has no primitive `p ^ n`-th root of
+unity for some `n`.
 -/
 
 public section
@@ -40,6 +42,14 @@ theorem pPowerRootsOfUnity_eq_iSup_rootsOfUnity :
   simp only [mem_pPowerRootsOfUnity_iff, mem_rootsOfUnity, Subgroup.mem_iSup_of_directed
     (Monotone.directed_le fun _ _ h ↦ rootsOfUnity_le_of_dvd (pow_dvd_pow p h))]
 
+/-- If a commutative monoid has finitely many roots of unity, it has finitely many of `p`-power
+order, for every `p ≠ 0`. -/
+instance finite_pPowerRootsOfUnity_of_finite_torsion [NeZero p] [Finite (CommGroup.torsion Kˣ)] :
+    Finite (pPowerRootsOfUnity p K) := by
+  refine .of_injective _ (Subgroup.inclusion_injective (K := CommGroup.torsion Kˣ) fun x hx ↦ ?_)
+  obtain ⟨n, hn⟩ := (mem_pPowerRootsOfUnity_iff p K x).1 hx
+  exact (CommGroup.mem_torsion _).2 (isOfFinOrder_iff_pow_eq_one.2 ⟨p ^ n, NeZero.pos _, hn⟩)
+
 /-- In a reduced ring of exponential characteristic `p`, the only root of unity of `p`-power
 order is `1`, since the Frobenius is injective. -/
 @[simp]
@@ -48,6 +58,15 @@ theorem pPowerRootsOfUnity_eq_bot (R : Type*) [CommRing R] [IsReduced R] [ExpCha
   refine (Subgroup.eq_bot_iff_forall _).2 fun x hx ↦ ?_
   obtain ⟨n, hn⟩ := (mem_pPowerRootsOfUnity_iff p R x).1 hx
   simpa using (mem_rootsOfUnity_prime_pow_mul_iff' R p n 1).1 (by rwa [mul_one])
+
+/-- In a reduced ring in which the prime `p` is zero, the only root of unity of `p`-power order is
+`1`. -/
+theorem pPowerRootsOfUnity_eq_bot_of_natCast_eq_zero {p : ℕ} (hp : p.Prime) {R : Type*}
+    [CommRing R] [IsReduced R] (hpR : (p : R) = 0) : pPowerRootsOfUnity p R = ⊥ := by
+  nontriviality R
+  have : CharP R p := (CharP.charP_iff_prime_eq_zero hp).2 hpR
+  have : ExpChar R p := .prime hp
+  exact pPowerRootsOfUnity_eq_bot p R
 
 /-- If `ζ` is a primitive `p ^ n`-th root of unity and `m ≤ n`, then `ζ ^ p ^ (n - m)` is a
 primitive `p ^ m`-th root of unity. -/
@@ -67,5 +86,44 @@ theorem pow_prime_pow_eq_one_of_forall_not_isPrimitiveRoot {M : Type*} [CommMono
     exact pow_dvd_pow p hjk
   · -- otherwise `ζ ^ p ^ (j - (k + 1))` is a primitive `p ^ (k + 1)`-th root of unity
     exact (h _ ((hj ▸ IsPrimitiveRoot.orderOf ζ).pow_pow_sub hp.ne_zero hkj)).elim
+
+/-- If a commutative monoid has no primitive `p ^ (k + 1)`-th root of unity, for a prime `p`, then
+its roots of unity of `p`-power order are its `p ^ k`-th roots of unity. -/
+theorem pPowerRootsOfUnity_eq_rootsOfUnity_of_forall_not_isPrimitiveRoot {M : Type*} [CommMonoid M]
+    {p k : ℕ} (hp : p.Prime) (h : ∀ ζ : M, ¬IsPrimitiveRoot ζ (p ^ (k + 1))) :
+    pPowerRootsOfUnity p M = rootsOfUnity (p ^ k) M := by
+  ext x
+  refine ⟨fun hx ↦ ?_, fun hx ↦
+    (mem_pPowerRootsOfUnity_iff p M x).2 ⟨k, (mem_rootsOfUnity _ _).1 hx⟩⟩
+  obtain ⟨n, hn⟩ := (mem_pPowerRootsOfUnity_iff p M x).1 hx
+  exact (mem_rootsOfUnity _ _).2 <| pow_prime_pow_eq_one_of_forall_not_isPrimitiveRoot hp
+    (fun ζ hζ ↦ h _ (IsPrimitiveRoot.coe_units_iff.2 hζ)) hn
+
+/-- If a commutative monoid contains a primitive `p ^ n`-th root of unity, where `p ≠ 0`, then
+`p ^ n` divides the order of its group of roots of unity of `p`-power order. Here the order of an
+infinite group is `0`. -/
+theorem _root_.IsPrimitiveRoot.pow_dvd_natCard_pPowerRootsOfUnity {M : Type*} [CommMonoid M]
+    {ζ : M} {p n : ℕ} [NeZero p] (hζ : IsPrimitiveRoot ζ (p ^ n)) :
+    p ^ n ∣ Nat.card (pPowerRootsOfUnity p M) := by
+  have hu := hζ.isUnit_unit (NeZero.ne _)
+  have hdvd := (pPowerRootsOfUnity p M).orderOf_dvd_natCard
+    ((mem_pPowerRootsOfUnity_iff p M _).2 ⟨n, hu.pow_eq_one⟩)
+  rwa [← hu.eq_orderOf] at hdvd
+
+/-- A domain has finitely many roots of unity of `p`-power order, for a prime `p`, exactly when it
+has no primitive `p ^ n`-th root of unity for some `n`. -/
+theorem finite_pPowerRootsOfUnity_iff {p : ℕ} (hp : p.Prime) {R : Type*} [CommRing R]
+    [IsDomain R] :
+    Finite (pPowerRootsOfUnity p R) ↔ ∃ n, ∀ ζ : R, ¬IsPrimitiveRoot ζ (p ^ n) := by
+  have : NeZero p := ⟨hp.ne_zero⟩
+  refine ⟨fun hfin ↦ ?_, fun ⟨n, hn⟩ ↦ ?_⟩
+  · -- The order of a primitive `p ^ c`-th root of unity cannot divide the order `c` of the group.
+    refine ⟨Nat.card (pPowerRootsOfUnity p R), fun ζ hζ ↦ ?_⟩
+    exact (Nat.le_of_dvd Nat.card_pos hζ.pow_dvd_natCard_pPowerRootsOfUnity).not_gt
+      (Nat.lt_pow_self hp.one_lt)
+  · have h (ζ : R) : ¬IsPrimitiveRoot ζ (p ^ (n + 1)) := fun hζ ↦
+      hn _ (hζ.pow_pow_sub hp.ne_zero n.le_succ)
+    rw [pPowerRootsOfUnity_eq_rootsOfUnity_of_forall_not_isPrimitiveRoot hp h]
+    infer_instance
 
 end TauCeti

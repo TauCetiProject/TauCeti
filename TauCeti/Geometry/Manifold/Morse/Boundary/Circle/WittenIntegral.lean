@@ -25,17 +25,16 @@ the critical point `p`. In degrees zero and one it is defined on every compact m
 Morse function `f = δ cos (2 (θ - r))` (`TauCeti.circleCosTwo`), every adapted pseudo-gradient and
 all orientation data: for every `t`, `I_t` is injective on the kernel of `d_t` on functions and
 maps it onto the Morse cocycles of degree zero. The degree-one comparison is not restated here; it
-is given by general theorems: the one-dimensional exactness criterion and surjectivity in every
-dimension.
+is given by the general theorems on exactness and surjectivity in degree one.
 
 * **Degree one (pointer).** For the bundled `TauCeti.circleCosTwoSmooth δ r`, whose coercion is
   `TauCeti.circleCosTwo δ r`, a `1`-form `α` is `d_t g` for some `g` exactly when `I_t α` is a
   coboundary, and every cochain of degree one is `I_t α` for some `α`. These are general theorems,
-  in the namespace `TauCeti.IsAdaptedPseudoGradient`: the one-dimensional
-  `exists_wittenExtDerivₗ_eq_iff_exists_wittenIntegralOne_eq_comp_of_finrank_eq_one` of
-  `TauCeti.Geometry.Manifold.Morse.Boundary.WittenIntegral.DegreeOne`, applied to
-  `finrank_self ℝ`, where instance search supplies the connectedness and orientability of the
-  circle, and `wittenIntegralOne_surjective` of
+  in the namespace `TauCeti.IsAdaptedPseudoGradient`:
+  `exists_wittenExtDerivₗ_eq_iff_exists_wittenIntegralOne_eq_comp` of
+  `TauCeti.Geometry.Manifold.Morse.Boundary.WittenIntegral.Exactness`, whose hypothesis
+  `d_t α = 0` holds for every `1`-form on the circle by `TauCeti.mem_ker_mextDerivₗ_of_finrank_le`
+  and `TauCeti.expSMulEquiv_mem_closedForms_iff`, and `wittenIntegralOne_surjective` of
   `TauCeti.Geometry.Manifold.Morse.Boundary.WittenIntegral.Surjective`, since every adapted
   pseudo-gradient on the circle is Morse–Smale.
 * **Degree zero.** The integral of a function `g` with `d_t g = 0` is a cocycle, by the general

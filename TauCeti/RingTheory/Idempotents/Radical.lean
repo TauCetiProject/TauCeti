@@ -53,6 +53,8 @@ does `h`.
   `radicalHom` of the image idempotent.
 * `IsIdempotentElem.mem_range_radicalHom_iff`:
   `u ∈ he.radicalHom.range ↔ (u : A) - 1 ∈ upperBlocks k e`.
+* `TauCeti.upperBlocks_eq_of_mul_eq` and `IsIdempotentElem.range_radicalHom_eq_of_mul_eq`:
+  idempotents with the same image have the same upper-right blocks and the same unipotent radical.
 * `IsIdempotentElem.continuous_radicalHom`: over a topological ring `A`, `he.radicalHom` is
   continuous.
 * `TauCeti.aeval_sub_aeval_mem_upperBlocks`: if `e * (g * e) = g * e` and `x - g ∈ upperBlocks k e`,
@@ -135,6 +137,17 @@ theorem mul_mem_upperBlocks_right {g z : A} (hg : e * (g * e) = g * e) (hz : z �
   exact mem_upperBlocks_iff.mpr
     ⟨by rw [← mul_assoc, hez], by rw [mul_assoc, mul_eq_zero_of_mem_upperBlocks hz hg]⟩
 
+/-- If `e * f = f` and `f * e = e`, for instance if `e` and `f` are idempotents with the same image,
+then `e` and `f` have the same upper-right blocks. -/
+theorem upperBlocks_eq_of_mul_eq {f : A} (hef : e * f = f) (hfe : f * e = e) :
+    upperBlocks k e = upperBlocks k f := by
+  have h_le {e f : A} (hef : e * f = f) (hfe : f * e = e) : upperBlocks k e ≤ upperBlocks k f := by
+    intro z hz
+    obtain ⟨hez, -⟩ := mem_upperBlocks_iff.mp hz
+    exact mem_upperBlocks_iff.mpr
+      ⟨by rw [← hez, ← mul_assoc, hfe], mul_eq_zero_of_mem_upperBlocks hz hef⟩
+  exact le_antisymm (h_le hef hfe) (h_le hfe hef)
+
 end UpperBlocks
 
 end TauCeti
@@ -209,6 +222,14 @@ theorem mem_range_radicalHom_iff {k : Type*} [Semiring k] [Module k A] [SMulComm
   · intro hu
     refine ⟨ofAdd ((u : A) - 1), Units.ext ?_⟩
     rw [he.coe_radicalHom_of_mem hu, add_sub_cancel]
+
+/-- Idempotents `e` and `f` with the same image (`e * f = f` and `f * e = e`) have the same
+unipotent radical. -/
+theorem range_radicalHom_eq_of_mul_eq (he : IsIdempotentElem e) {f : A} (hf : IsIdempotentElem f)
+    (hef : e * f = f) (hfe : f * e = e) : he.radicalHom.range = hf.radicalHom.range := by
+  ext u
+  rw [he.mem_range_radicalHom_iff (k := ℕ), hf.mem_range_radicalHom_iff (k := ℕ),
+    upperBlocks_eq_of_mul_eq hef hfe]
 
 /-- Over a topological ring `A`, `IsIdempotentElem.radicalHom he` is continuous. -/
 theorem continuous_radicalHom [TopologicalSpace A] [IsTopologicalRing A] (he : IsIdempotentElem e) :

@@ -25,6 +25,7 @@ restriction of `L` to `S`. It vanishes exactly when `L` is not injective on `S`,
 * `Euclidean.grassmannian.jacobian_ne_zero_iff`, `Euclidean.grassmannian.jacobian_eq_zero_iff`:
   `J_S L ≠ 0` exactly when `L` is injective on `S`.
 * `Euclidean.grassmannian.jacobian_comp`: the chain rule.
+* `Euclidean.grassmannian.jacobian_isometry_comp`: invariance under composition with an isometry.
 * `Euclidean.grassmannian.jacobian_le_norm_pow`: `J_S L ≤ ‖L‖ ^ k`.
 
 ## References
@@ -112,6 +113,16 @@ theorem jacobian_le_norm_pow (L : E →L[ℝ] F) (P : grassmannian ℝ E k) :
     jacobian L P ≤ ‖L‖ ^ k := by
   rw [jacobian_def]
   exact (L.normDet_domRestrict_le_norm_pow _).trans_eq (by rw [finrank_range P.property])
+
+omit [FiniteDimensional ℝ F] [FiniteDimensional ℝ G] in
+/-- Composition with a linear isometry does not change the Jacobian along a plane. -/
+theorem jacobian_isometry_comp {M : F →L[ℝ] G} (hM : Isometry M) (L : E →L[ℝ] F)
+    (P : grassmannian ℝ E k) : jacobian (M ∘L L) P = jacobian L P := by
+  have hcomp : (M ∘L L).toLinearMap.domRestrict (P : E →L[ℝ] E).range =
+      M.toLinearMap ∘ₗ L.toLinearMap.domRestrict (P : E →L[ℝ] E).range := by ext; simp
+  rw [jacobian_def, jacobian_def, hcomp, LinearMap.normDet_comp,
+    LinearMap.normDet_eq_pow_finrank_of_norm_eq (c := 1) _ fun x ↦ by
+      simpa using (AddMonoidHomClass.isometry_iff_norm M).1 hM x, one_pow, one_mul]
 
 omit [FiniteDimensional ℝ G] in
 /-- **Chain rule**: `J_S (M ∘ L) = J_{L S} M · J_S L`, where `Q` is the point of `G(F, k)` with

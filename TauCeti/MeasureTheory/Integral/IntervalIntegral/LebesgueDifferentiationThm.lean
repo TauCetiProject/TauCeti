@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Covering.OneDim
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
 import TauCeti.Topology.Algebra.Order.Group
 
 /-!
@@ -23,6 +25,11 @@ Stating it for `ℝ≥0∞`-valued densities avoids choosing a real representati
 `ENNReal.toReal` bookkeeping that comes with it, which is the convenient form when the density
 bounds a distance from above, as for the metric derivative of a curve.
 
+The Bochner form also shows that a locally integrable function on the line whose integrals over all
+bounded intervals vanish is zero almost everywhere. The same holds on every order-connected set `I`,
+bounded or not, for the integrals between two points of `I`, and in particular on a half-line for
+integrals from its endpoint.
+
 ## Main results
 
 * `TauCeti.ae_tendsto_setLIntegral_uIoc_div`: the one-dimensional Lebesgue differentiation theorem
@@ -31,6 +38,14 @@ bounds a distance from above, as for the metric derivative of a curve.
 * `TauCeti.ae_tendsto_inv_mul_measureReal_Ioc_of_mutuallySingular`: a locally finite measure on
   the line that is singular with respect to Lebesgue measure has right difference quotients
   `ρ (t, t + δ] / δ` tending to zero at almost every `t`.
+* `MeasureTheory.LocallyIntegrable.ae_eq_zero_of_forall_intervalIntegral_eq_zero`: a locally
+  integrable function with vanishing interval integrals is zero almost everywhere.
+* `Set.OrdConnected.ae_eq_zero_of_forall_intervalIntegral_eq_zero`: a function whose integrals
+  between any two points of an order-connected set `I` exist and vanish is zero almost everywhere
+  on `I`.
+* `MeasureTheory.ae_eq_zero_Ioi_of_forall_intervalIntegral_eq_zero`: a function that is
+  interval integrable on `[a, T]` for every `T ≥ a` and whose integrals `∫ t in a..T, f t` all
+  vanish is zero almost everywhere on `(a, ∞)`.
 -/
 
 public section
@@ -94,5 +109,40 @@ theorem ae_tendsto_inv_mul_measureReal_Ioc_of_mutuallySingular {ρ : Measure ℝ
         exacts [measure_Icc_lt_top.ne, Ioc_subset_Icc_self]
     _ = (ρ (Icc t (t + δ)) / volume (Icc t (t + δ))).toReal := by
         simp [ENNReal.toReal_div, measureReal_def, hδ.le, inv_mul_eq_div]
+
+/-- A locally integrable function `f : ℝ → E` with `∫ s in a..b, f s = 0` for all `a` and `b` is
+zero almost everywhere. -/
+theorem _root_.MeasureTheory.LocallyIntegrable.ae_eq_zero_of_forall_intervalIntegral_eq_zero
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {f : ℝ → E}
+    (hf : LocallyIntegrable f volume) (h : ∀ a b, ∫ s in a..b, f s = 0) : f =ᵐ[volume] 0 := by
+  filter_upwards [_root_.LocallyIntegrable.ae_hasDerivAt_integral hf] with t ht
+  have h0 := ht 0
+  simp only [h] at h0
+  exact h0.unique (hasDerivAt_const t 0)
+
+/-- Let `I ⊆ ℝ` be order-connected and let `f : ℝ → E` be interval integrable between any two points
+of `I`. If `∫ s in u..t, f s = 0` for all `u, t ∈ I`, then `f` is zero almost everywhere on `I`. -/
+theorem _root_.Set.OrdConnected.ae_eq_zero_of_forall_intervalIntegral_eq_zero
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {I : Set ℝ}
+    (hI : I.OrdConnected) {f : ℝ → E} (hf : ∀ u ∈ I, ∀ t ∈ I, IntervalIntegrable f volume u t)
+    (h : ∀ u ∈ I, ∀ t ∈ I, ∫ s in u..t, f s = 0) : ∀ᵐ t ∂volume.restrict I, f t = 0 := by
+  refine ae_restrict_of_ae_restrict_inter_Ioo fun a b ha hb _ ↦ ?_
+  rw [ae_restrict_iff' (hI.measurableSet.inter measurableSet_Ioo)]
+  filter_upwards [(hf a ha b hb).ae_hasDerivAt_integral] with t ht hat
+  refine (ht (Icc_subset_uIcc (Ioo_subset_Icc_self hat.2)) a left_mem_uIcc).unique
+    ((hasDerivAt_const t (0 : E)).congr_of_eventuallyEq ?_)
+  filter_upwards [Ioo_mem_nhds hat.2.1 hat.2.2] with s hs
+    using h a ha s (hI.out ha hb (Ioo_subset_Icc_self hs))
+
+/-- If `f : ℝ → E` is interval integrable on `[a, T]` and `∫ t in a..T, f t = 0` for every `T ≥ a`,
+then `f` is zero almost everywhere on `(a, ∞)`. -/
+theorem _root_.MeasureTheory.ae_eq_zero_Ioi_of_forall_intervalIntegral_eq_zero
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {f : ℝ → E} {a : ℝ}
+    (hf : ∀ T, a ≤ T → IntervalIntegrable f volume a T)
+    (h : ∀ T, a ≤ T → ∫ t in a..T, f t = 0) : ∀ᵐ t ∂volume.restrict (Ioi a), f t = 0 := by
+  refine ae_restrict_of_ae_restrict_of_subset Ioi_subset_Ici_self
+    (ordConnected_Ici.ae_eq_zero_of_forall_intervalIntegral_eq_zero
+      (fun u hu t ht ↦ (hf u hu).symm.trans (hf t ht)) fun u hu t ht ↦ ?_)
+  rw [← intervalIntegral.integral_interval_sub_left (hf t ht) (hf u hu), h t ht, h u hu, sub_zero]
 
 end TauCeti

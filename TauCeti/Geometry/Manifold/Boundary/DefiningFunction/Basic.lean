@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Manifold.PartitionOfUnity
 import TauCeti.Geometry.Manifold.PartitionOfUnity.MVFDeriv
 public import TauCeti.Geometry.Manifold.Boundary.TangentSpace
 import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
+import TauCeti.Geometry.Manifold.MFDeriv.Slice
 
 /-!
 # Boundary defining functions
@@ -45,7 +46,9 @@ along them (`TauCeti.IsBoundaryDefiningFunctionOn.comp_isLocalDiffeomorph`).
   `TauCeti.IsBoundaryDefiningFunctionOn.ker_mvfderiv`: the sign test.
 * `TauCeti.IsBoundaryDefiningFunctionOn.range_mfderiv_comp_eq_ker_mvfderiv`: if `ρ ∘ j` is a
   boundary defining function, `j` and `ρ` are differentiable and `dj` is surjective, `dj` maps
-  `T_q∂M` onto the kernel of `dρ`.
+  `T_q∂M` onto the kernel of `dρ`. If only `j` is differentiable, `dρ` still vanishes on
+  `dj dι u` for every tangent vector `u` of the boundary
+  (`TauCeti.IsBoundaryDefiningFunctionOn.mvfderiv_mfderiv_mfderiv_subtypeVal_eq_zero_of_comp`).
 * `TauCeti.IsBoundaryDefiningFunctionOn.mvfderiv_ne_zero_of_comp`: if `ρ ∘ j` is a boundary
   defining function and `j` and `ρ` are differentiable, then `dρ` is nonzero at the image of a
   boundary point.
@@ -185,6 +188,25 @@ theorem range_mfderiv_comp_eq_ker_mvfderiv {F H' N : Type*} [NormedAddCommGroup 
   rw [mvfderiv_comp (q : M) hρ hj, ContinuousLinearMap.toLinearMap_comp, LinearMap.ker_comp] at hker
   rw [LinearMap.range_comp, ← boundaryTangentSpace_def, ← hker,
     Submodule.map_comap_eq_of_surjective hsurj]
+
+/-- If `ρ ∘ j` is a boundary defining function near `q ∈ ∂M` and `j` is differentiable at `q`, then
+`dρ_{j q}` vanishes on `dj dι u` for every tangent vector `u` of the boundary at `q`, where
+`ι : ∂M → M` is the inclusion. -/
+theorem mvfderiv_mfderiv_mfderiv_subtypeVal_eq_zero_of_comp {F H' N : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [TopologicalSpace H'] {J : ModelWithCorners ℝ F H'} [TopologicalSpace N]
+    [ChartedSpace H' N] {j : M → N} {ρ : N → ℝ} (hρU : IsBoundaryDefiningFunctionOn n (ρ ∘ j) U)
+    {q : (𝓡∂ (n + 1)).boundary M} (hqU : (q : M) ∈ U) (hj : MDifferentiableAt (𝓡∂ (n + 1)) J j q)
+    (u : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) q) :
+    mvfderiv J ρ (j q) (mfderiv (𝓡∂ (n + 1)) J j q
+      (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (𝓡∂ (n + 1))
+        (Subtype.val : (𝓡∂ (n + 1)).boundary M → M) q u)) = 0 := by
+  -- `ρ ∘ j` vanishes at the boundary points of the open set `U`, a neighbourhood of `q` in `∂M`.
+  have h0 : ρ ∘ (j ∘ Subtype.val) =ᶠ[𝓝 q] 0 :=
+    Filter.mem_of_superset (continuous_subtypeVal.continuousAt.preimage_mem_nhds
+      (hρU.isOpen.mem_nhds hqU)) fun x hx ↦ hρU.eq_zero x hx x.property
+  rw [← mfderiv_comp_apply q hj ((contMDiff_subtypeVal_boundary (k := 1) q).mdifferentiableAt
+    one_ne_zero)]
+  exact mvfderiv_mfderiv_apply_eq_zero_of_comp_eventuallyEq_zero h0 u
 
 /-- If `ρ ∘ j` is a boundary defining function near `q ∈ ∂M` and `j` and `ρ` are differentiable at
 `q` and `j q`, then the differential of `ρ` at `j q` is nonzero. -/

@@ -26,10 +26,13 @@ extension of scalars. The proof reduces to an integral affine étale chart centr
 `AlgebraicGeometry.Scheme.Hom.exists_marked_etale_curve`.
 
 At the marks, `c` is a section of the structure morphism of `C`, which is `g` followed by that of
-`Y`, so `κ(c)` and `κ(y)` are both `k` and the map of residue fields induced by `g` is bijective
-(`TauCeti.AlgebraicGeometry.residueFieldMap_bijective_of_section_comp`). Over a finite field this
-is the input for comparing Frobenius at `c` with Frobenius at `y`, with no power of Frobenius
-arising.
+`Y`, so evaluation at `c` identifies `κ(c)` with `k`
+(`TauCeti.AlgebraicGeometry.descResidueField_bijective_of_section`) and the map `κ(y) ⟶ κ(c)`
+induced by `g` is bijective (`TauCeti.AlgebraicGeometry.residueFieldMap_bijective_of_section_comp`).
+Composed with evaluation at `c`, that map is evaluation at `c ≫ g = y` (Mathlib's
+`AlgebraicGeometry.Scheme.descResidueField_stalkClosedPointTo_comp`), so under the identifications
+of `κ(c)` and `κ(y)` with `k` it is the identity of `k`. Over a finite field this is the input for
+comparing Frobenius at `c` with Frobenius at `y`, with no power of Frobenius arising.
 
 ## Main results
 
@@ -56,7 +59,17 @@ field `k` with a `k`-rational point `y`, let `V ⊆ Y` be an open neighbourhood 
 `k`, and let `U ⊆ Y` be open with `U ∩ V` dense in `V`. Then there exist an affine curve `C` over
 `k`, smooth of relative dimension one and geometrically integral, a `k`-rational point `c` of `C`,
 and a `k`-morphism `g : C ⟶ Y` sending `c` to `y` such that `g⁻¹(U)` is nonempty and dense in
-`C`. -/
+`C`.
+
+The residue fields at the marks follow from the conjuncts `g ≫ f = sC`, `c ≫ sC = 𝟙 _` and
+`c ≫ g = y` (called `hgf`, `hcs`, `hcg` here) through existing lemmas, so they are not restated:
+evaluation at `c` is a bijection `κ(c) ⟶ k` by
+`TauCeti.AlgebraicGeometry.descResidueField_bijective_of_section hcs`, the residue-field map
+`κ(y) ⟶ κ(c)` of `g` is bijective by
+`TauCeti.AlgebraicGeometry.residueFieldMap_bijective_of_section_comp (h := f) (by rwa [hgf]) _`,
+and composed with evaluation at `c` it is evaluation at `y` by
+`AlgebraicGeometry.Scheme.descResidueField_stalkClosedPointTo_comp` and `hcg`, so `g` induces the
+identity of `k` on the residue fields at the marks. -/
 theorem exists_same_field_curve {k : Type u} [Field k] {Y : Scheme.{u}} (f : Y ⟶ Spec (.of k))
     (y : Spec (.of k) ⟶ Y) (hy : y ≫ f = 𝟙 _) (V : Y.Opens) (hyV : Set.range y ⊆ V)
     [Smooth (V.ι ≫ f)] (U : Y.Opens) (hU : Dense (V.ι ⁻¹ᵁ U : Set V.toScheme)) :

@@ -11,22 +11,31 @@ public import Mathlib.Topology.Order.Cadlag
 import Mathlib.Topology.Algebra.Module.Cardinality
 import Mathlib.Topology.Metrizable.Uniformity
 import TauCeti.Topology.Order.Cadlag.Jumps
+import TauCeti.Topology.Order.LeftRight
+import TauCeti.Topology.Order.LeftRightLim
 
 /-!
 # Càdlàg paths on the half-line
 
 We bundle paths on `ℝ≥0` satisfying `IsCadlag` as `TauCeti.Cadlag` and define their
-jump size using `Function.leftLim`. The rules `TauCeti.Cadlag.const_apply` and
-`TauCeti.Cadlag.jumpSize_const` compute the values and jump sizes of constant paths.
+jump size using `Function.leftLim`. The rules `TauCeti.Cadlag.coe_const`,
+`TauCeti.Cadlag.const_apply` and `TauCeti.Cadlag.jumpSize_const` compute the underlying functions,
+values and jump sizes of constant paths. Two paths in a Hausdorff space that agree on a dense set of
+times are equal (`Dense.cadlag_eq`).
 
 `TauCeti.Cadlag.ofFun` turns an arbitrary function into a path, returning the function itself when
-it is càdlàg and the constant path at its initial value otherwise.
+it is càdlàg and the constant path at its initial value otherwise. It returns the pointwise products
+and sums of paths unchanged when multiplication or addition, respectively, is continuous
+(`TauCeti.Cadlag.coe_ofFun_mul`, `TauCeti.Cadlag.coe_ofFun_add`).
+
+`TauCeti.Cadlag.prodMk x y` is the path `t ↦ (x t, y t)` in the product of the state spaces.
 
 Before a fixed time, a càdlàg path has only finitely many jumps larger than any `ε > 0`, and its
-values have compact closure (`TauCeti.Cadlag.finite_setOf_jumpSize_gt`). A uniform path-distance
-bound also bounds the distance between corresponding left limits
-(`TauCeti.Cadlag.dist_leftLim_le`). Jump sizes tend to zero
-from the right (`TauCeti.Cadlag.tendsto_jumpSize_nhdsGT`), and there are countably many jump
+values have compact closure (`TauCeti.Cadlag.finite_setOf_jumpSize_gt`). A path with a limit at
+infinity has only finitely many jumps of size at least `ε > 0` in all
+(`TauCeti.Cadlag.finite_setOf_jumpSize_ge`). A uniform path-distance bound also bounds the
+distance between corresponding left limits (`TauCeti.Cadlag.dist_leftLim_le`). Jump sizes tend
+to zero from the right (`TauCeti.Cadlag.tendsto_jumpSize_nhdsGT`), and there are countably many jump
 times (`TauCeti.Cadlag.countable_setOf_jumpSize_pos`). Its discontinuity times are countable
 (`TauCeti.Cadlag.countable_setOf_not_continuousAt`), so its continuity times are dense
 (`TauCeti.Cadlag.dense_setOf_continuousAt`). The underlying partition and compactness
@@ -80,13 +89,56 @@ protected theorem isCadlag [TopologicalSpace E] (x : Cadlag E) : IsCadlag ⇑x :
 @[ext] theorem ext [TopologicalSpace E] {x y : Cadlag E} (h : ∀ t, x t = y t) : x = y :=
   DFunLike.ext x y h
 
+/-- Two càdlàg paths in a Hausdorff space are equal when they agree on a dense set of times. -/
+theorem _root_.Dense.cadlag_eq [TopologicalSpace E] [T2Space E] {S : Set ℝ≥0} (hS : Dense S)
+    {x y : Cadlag E} (h : ∀ t ∈ S, x t = y t) : x = y := by
+  ext t
+  by_contra hne
+  -- The pair `(x, y)` lies off the diagonal at `t`, hence at a later time of `S`.
+  obtain ⟨s, hs, -, hxy⟩ := hS.exists_mem_Ici_apply_mem
+    (fun ht ↦ (NeBot.ne inferInstance ht).elim)
+    ((x.isCadlag.isRightContinuous t).prodMk (y.isCadlag.isRightContinuous t))
+    (isClosed_diagonal.isOpen_compl.mem_nhds hne)
+  exact hxy (h s hs)
+
 /-- The constant càdlàg path with value `e`. -/
 def const [TopologicalSpace E] (e : E) : Cadlag E :=
   ⟨fun _ ↦ e, IsCadlag.const⟩
 
+/-- The function underlying the constant path at `e` is the constant function with value `e`. -/
+@[simp] theorem coe_const [TopologicalSpace E] (e : E) : ⇑(const e) = fun _ ↦ e := by
+  rfl
+
 /-- The constant path at `e` takes the value `e` at each time. -/
 @[simp] theorem const_apply [TopologicalSpace E] (e : E) (t : ℝ≥0) : const e t = e := by
   rfl
+
+/-- Every càdlàg path is continuous at time `0`, where right-continuity is continuity. -/
+@[simp] theorem continuousAt_zero [TopologicalSpace E] (x : Cadlag E) : ContinuousAt x 0 :=
+  (x.isCadlag.isRightContinuous 0).continuousAt_of_isBot isBot_zero
+
+section ProdMk
+
+variable {F : Type*} [TopologicalSpace E] [TopologicalSpace F]
+
+/-- The path `t ↦ (x t, y t)` in `E × F`. -/
+def prodMk (x : Cadlag E) (y : Cadlag F) : Cadlag (E × F) :=
+  ⟨fun t ↦ (x t, y t), x.isCadlag.prodMk y.isCadlag⟩
+
+/-- The function underlying `prodMk x y` is `t ↦ (x t, y t)`. -/
+@[simp] theorem coe_prodMk (x : Cadlag E) (y : Cadlag F) : ⇑(prodMk x y) = fun t ↦ (x t, y t) := by
+  rfl
+
+/-- The value of `prodMk x y` at `t` is `(x t, y t)`. -/
+@[simp] theorem prodMk_apply (x : Cadlag E) (y : Cadlag F) (t : ℝ≥0) :
+    prodMk x y t = (x t, y t) := by
+  rfl
+
+/-- A pair of constant paths is constant. -/
+@[simp] theorem prodMk_const (e : E) (f : F) : prodMk (const e) (const f) = const (e, f) :=
+  ext fun t ↦ by simp only [prodMk_apply, const_apply]
+
+end ProdMk
 
 section OfFun
 
@@ -117,6 +169,14 @@ theorem ofFun_of_not_isCadlag (hf : ¬IsCadlag f) : ofFun f = const (f 0) := by
   · rw [coe_ofFun hf]
   · rw [ofFun_of_not_isCadlag hf, const_apply]
 
+/-- The underlying function of the pointwise product of two paths, for a continuous
+multiplication. -/
+@[to_additive (attr := simp) /-- The underlying function of the pointwise sum of two paths, for a
+continuous addition. -/]
+theorem coe_ofFun_mul {M : Type*} [TopologicalSpace M] [Mul M] [ContinuousMul M] (x y : Cadlag M) :
+    ⇑(ofFun (⇑x * ⇑y)) = ⇑x * ⇑y :=
+  coe_ofFun (x.isCadlag.mul y.isCadlag)
+
 end OfFun
 
 /-- The jump size at `t` is the distance from the left limit to the path's value at `t`. -/
@@ -127,6 +187,12 @@ noncomputable def jumpSize [PseudoMetricSpace E] (x : Cadlag E) (t : ℝ≥0) : 
 theorem jumpSize_eq_dist [PseudoMetricSpace E] (x : Cadlag E) (t : ℝ≥0) :
     x.jumpSize t = dist (Function.leftLim x t) (x t) := by
   rfl
+
+/-- The jump size at `t > 0` is the distance to the value at `t` from any limit from the left. -/
+theorem jumpSize_eq_dist_of_tendsto [PseudoMetricSpace E] {x : Cadlag E} {t : ℝ≥0} {e : E}
+    (ht : 0 < t) (h : Tendsto x (𝓝[<] t) (𝓝 e)) : x.jumpSize t = dist e (x t) := by
+  have : (𝓝[<] t).NeBot := nhdsLT_neBot_of_exists_lt ⟨0, ht⟩
+  rw [jumpSize_eq_dist, dist_congr_right h.inseparable_leftLim.dist_eq_zero]
 
 /-- The jump size of a càdlàg path is nonnegative. -/
 @[simp] theorem jumpSize_nonneg [PseudoMetricSpace E] (x : Cadlag E) (t : ℝ≥0) :
@@ -152,13 +218,7 @@ theorem jumpSize_eq_zero_of_continuousWithinAt [PseudoMetricSpace E] {x : Cadlag
 /-- A càdlàg path has zero jump size at `t` if and only if it is continuous there. -/
 @[simp low] theorem jumpSize_eq_zero_iff [PseudoMetricSpace E] (x : Cadlag E) (t : ℝ≥0) :
     x.jumpSize t = 0 ↔ ContinuousAt x t := by
-  refine ⟨fun h ↦ ?_, fun h ↦ jumpSize_eq_zero_of_continuousWithinAt h.continuousWithinAt⟩
-  have hnhds : 𝓝 (Function.leftLim x t) = 𝓝 (x t) :=
-    Metric.inseparable_iff.mpr ((x.jumpSize_eq_dist t).symm.trans h)
-  have hleft : Tendsto x (𝓝[<] t) (𝓝 (x t)) := by
-    rw [← hnhds]
-    exact x.isCadlag.tendsto_nhdsLT_leftLim t
-  exact continuousAt_iff_continuous_left'_right'.mpr ⟨hleft, x.isCadlag.isRightContinuous t⟩
+  rw [jumpSize_eq_dist, ← Metric.inseparable_iff, x.isCadlag.inseparable_leftLim_iff]
 
 /-- A càdlàg path has positive jump size at `t` if and only if it is discontinuous there. -/
 @[simp low] theorem jumpSize_pos_iff [PseudoMetricSpace E] (x : Cadlag E) (t : ℝ≥0) :
@@ -183,6 +243,13 @@ theorem finite_setOf_jumpSize_gt [PseudoMetricSpace E] (x : Cadlag E) (T : ℝ�
   simp only [jumpSize_eq_dist]
   exact ⟨x.isCadlag.finite_setOf_dist_leftLim_gt hε T,
     x.isCadlag.isCompact_closure_image (Set.Icc_bot (a := T) ▸ isCompact_Icc)⟩
+
+/-- A càdlàg path with a limit at infinity has only finitely many jumps of size at least `ε > 0`. -/
+theorem finite_setOf_jumpSize_ge [PseudoMetricSpace E] (x : Cadlag E) {l : E}
+    (hx : Tendsto (fun t ↦ x t) atTop (𝓝 l)) {ε : ℝ} (hε : 0 < ε) :
+    {t | ε ≤ x.jumpSize t}.Finite := by
+  simp only [jumpSize_eq_dist]
+  exact x.isCadlag.finite_setOf_dist_leftLim_ge hx hε
 
 /-- Jump sizes tend to zero along strict right neighborhoods of any fixed time. -/
 theorem tendsto_jumpSize_nhdsGT [PseudoMetricSpace E] (x : Cadlag E) (t : ℝ≥0) :

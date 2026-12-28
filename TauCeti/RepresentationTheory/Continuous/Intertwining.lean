@@ -25,6 +25,8 @@ one.
   continuous one has the same values.
 * `ContIntertwiningMap.comp_apply`: a composite of continuous intertwiners is evaluated
   pointwise.
+* `ContRepresentation.Equiv.toRepresentationEquiv`: the equivalence of algebraic representations
+  underlying a continuous one.
 * `ContRepresentation.intertwiningMapEquiv`: continuous intertwiners are linearly equivalent to
   algebraic intertwiners.
 * `ContRepresentation.equivOfEquiv`: an equivalence of the underlying algebraic representations of
@@ -96,6 +98,34 @@ instance instModuleFinite [Module.Finite R V] [IsNoetherian R W] :
 end ContIntertwiningMap
 
 namespace ContRepresentation
+
+section Forget
+
+variable {R G V W : Type*} [Ring R] [Monoid G]
+  [AddCommGroup V] [Module R V] [TopologicalSpace V] [IsTopologicalAddGroup V]
+  [AddCommGroup W] [Module R W] [TopologicalSpace W] [IsTopologicalAddGroup W]
+  {π : ContRepresentation R G V} {ρ : ContRepresentation R G W}
+
+/-- The equivalence of algebraic representations underlying an equivalence of continuous
+representations. -/
+def Equiv.toRepresentationEquiv (φ : π.Equiv ρ) :
+    Representation.Equiv π.toRepresentation ρ.toRepresentation :=
+  .mk φ.toContinuousLinearEquiv.toLinearEquiv fun g ↦
+    LinearMap.ext (φ.toContIntertwiningMap.isIntertwining g)
+
+/-- Forgetting continuity does not change the values of an equivalence of representations. -/
+@[simp]
+theorem Equiv.toRepresentationEquiv_apply (φ : π.Equiv ρ) (v : V) :
+    φ.toRepresentationEquiv v = φ v :=
+  (rfl)
+
+/-- Forgetting continuity commutes with inverting an equivalence of representations. -/
+@[simp]
+theorem Equiv.toRepresentationEquiv_symm (φ : π.Equiv ρ) :
+    φ.toRepresentationEquiv.symm = φ.symm.toRepresentationEquiv :=
+  (rfl)
+
+end Forget
 
 section Intertwiners
 
@@ -202,9 +232,7 @@ continuously equivalent exactly when their underlying algebraic representations 
 theorem nonempty_equiv_iff :
     Nonempty (_root_.ContRepresentation.Equiv π ρ) ↔
       Nonempty (Representation.Equiv π.toRepresentation ρ.toRepresentation) :=
-  ⟨fun ⟨φ⟩ ↦ ⟨.mk φ.toContinuousLinearEquiv.toLinearEquiv fun g ↦
-      LinearMap.ext (φ.toContIntertwiningMap.isIntertwining g)⟩,
-    fun ⟨φ⟩ ↦ ⟨equivOfEquiv φ⟩⟩
+  ⟨fun ⟨φ⟩ ↦ ⟨φ.toRepresentationEquiv⟩, fun ⟨φ⟩ ↦ ⟨equivOfEquiv φ⟩⟩
 
 end Equivalence
 

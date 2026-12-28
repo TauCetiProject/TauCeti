@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Group.Uniform
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.Topology.Order.Cadlag
 public import Mathlib.Topology.UnitInterval
 import TauCeti.Topology.Bases
 import TauCeti.Topology.MetricSpace.Bounded
+import TauCeti.Topology.Order.Cadlag
+import TauCeti.Topology.Order.LeftRightLim
 
 /-!
 # Càdlàg paths on the unit interval
@@ -20,13 +23,17 @@ the unit interval. It carries Billingsley's J1 metric
 where the time change `r` ranges over the increasing homeomorphisms of `[0,1]`, that is, its order
 automorphisms (`TauCeti.CadlagUnit.j1Dist`, `TauCeti.CadlagUnit.dist_eq_j1Dist`). They fix `0` and
 `1`, so the two endpoint values of a path are continuous functions of the path
-(`TauCeti.CadlagUnit.continuous_eval_zero`, `TauCeti.CadlagUnit.continuous_eval_one`), in contrast
-with the half-line `D([0,∞); E)`, where evaluation at `1` is discontinuous at a path jumping
-at `1`.
+(`TauCeti.CadlagUnit.continuous_eval_zero`, `TauCeti.CadlagUnit.continuous_eval_one`), and so is
+its left limit at `1` (`TauCeti.CadlagUnit.continuous_leftLim_one`), in contrast with the half-line
+`D([0,∞); E)`, where evaluation at `1` is discontinuous at a path jumping at `1`.
 
 The same formula with extended distances makes sense for an extended pseudometric state space, and
-is where the triangle inequality is proved. The metric `d` is not complete, even when `E` is: the
-paths `1_{[0,2⁻ⁿ)}` are Cauchy and do not converge.
+is where the triangle inequality is proved. For separated `E`, the metric `d` is complete only when
+`E` has at most one point (`TauCeti.CadlagUnit.completeSpace_iff_subsingleton`, in
+`TauCeti.Probability.Process.SkorokhodSpace.Unit.Complete`): for `a ≠ b`, the paths equal to `a`
+before time `u` and to `b` from `u` on are Cauchy as `u ↓ 0` and do not converge. The topology is
+nevertheless Polish when that of `E` is (`TauCeti.CadlagUnit.polishSpace_iff`, in
+`TauCeti.Probability.Process.SkorokhodSpace.Unit.Polish`).
 
 J1 convergence is expressed by time changes: `x i → y` exactly when some time changes `r i` tend
 uniformly to the identity and `x i ∘ r i → y` uniformly
@@ -37,10 +44,15 @@ uniformly to the identity and `x i ∘ r i → y` uniformly
 * `TauCeti.CadlagUnit`: the bundled càdlàg paths on the unit interval.
 * `TauCeti.CadlagUnit.const`, `TauCeti.CadlagUnit.ofFun`: constant paths, and the path of a
   function, with a junk value when the function is not càdlàg.
+* `TauCeti.CadlagUnit.jumpSize`: the distance from the left limit to the value at a time.
 * `TauCeti.CadlagUnit.j1Dist`: Billingsley's distance.
 * `TauCeti.CadlagUnit.instMetricSpace`: the metric space structure with distance `j1Dist`.
 * `TauCeti.CadlagUnit.dist_le_of_orderIso`, `TauCeti.CadlagUnit.exists_orderIso_of_dist_lt`: bounds
   on the distance from time changes, and time changes from bounds on the distance.
+* `TauCeti.CadlagUnit.isClosedEmbedding_const`: the constant paths form a closed copy of a separated
+  state space.
+* `TauCeti.CadlagUnit.addConst`, `TauCeti.CadlagUnit.continuous_addConst`: adding a constant to a
+  path, and its joint continuity.
 * `TauCeti.CadlagUnit.tendsto_iff_exists_orderIso`: J1 convergence through time changes.
 
 ## References
@@ -105,6 +117,10 @@ def const (e : E) : CadlagUnit E := ⟨fun _ ↦ e, IsCadlag.const⟩
 /-- The constant path at `e` takes the value `e` at each time. -/
 @[simp] theorem const_apply (e : E) (t : I) : const e t = e := (rfl)
 
+/-- A constant path determines its value. -/
+theorem const_injective : Function.Injective (const : E → CadlagUnit E) :=
+  Function.LeftInverse.injective (g := fun f ↦ f 0) fun e ↦ const_apply e 0
+
 open Classical in
 /-- Make a function on the unit interval into a càdlàg path: the function itself when it is
 càdlàg, and the constant path at its value at `0` otherwise (a junk value). -/
@@ -129,6 +145,18 @@ theorem ofFun_of_not_isCadlag (hf : ¬IsCadlag f) : ofFun f = const (f 0) := by 
   by_cases hf : IsCadlag f
   · rw [coe_ofFun hf]
   · rw [ofFun_of_not_isCadlag hf, const_apply]
+
+/-- The path `t ↦ f t + a`. -/
+def addConst [Add E] [ContinuousAdd E] (f : CadlagUnit E) (a : E) : CadlagUnit E :=
+  ⟨fun t ↦ f t + a, f.isCadlag.fun_add .const⟩
+
+/-- Adding a constant to a path adds it to its values. -/
+@[simp] theorem addConst_apply [Add E] [ContinuousAdd E] (f : CadlagUnit E) (a : E) (t : I) :
+    f.addConst a t = f t + a := (rfl)
+
+/-- The function of the path `f.addConst a`. -/
+theorem coe_addConst [Add E] [ContinuousAdd E] (f : CadlagUnit E) (a : E) :
+    ⇑(f.addConst a) = fun t ↦ f t + a := funext (f.addConst_apply a)
 
 end Basic
 
@@ -217,6 +245,17 @@ theorem edist_apply_one_le (f g : CadlagUnit E) : edist (f 1) (g 1) ≤ edist f 
   have h1 : r 1 = 1 := r.map_top
   simpa only [h1] using h 1
 
+/-- Time changes fix the final time, so left limits there are at most the J1 distance apart. -/
+theorem edist_leftLim_one_le (f g : CadlagUnit E) :
+    edist (Function.leftLim f 1) (Function.leftLim g 1) ≤ edist f g := by
+  refine le_of_forall_gt_imp_ge_of_dense fun c hc ↦ ?_
+  obtain ⟨r, -, h⟩ := exists_orderIso_of_edist_lt hc
+  have h1 : r 1 = 1 := r.map_top
+  have hg : Function.leftLim (g ∘ r) 1 = Function.leftLim g 1 := by rw [r.leftLim_comp, h1]
+  rw [← hg]
+  exact f.isCadlag.edist_leftLim_le (g.isCadlag.comp_strictMono r.strictMono r.continuous)
+    (fun s _ ↦ (h s).le) le_rfl
+
 /-- The initial value is a J1-continuous function of the path. -/
 theorem continuous_eval_zero : Continuous fun f : CadlagUnit E ↦ f 0 :=
   (LipschitzWith.of_edist_le edist_apply_zero_le).continuous
@@ -224,6 +263,11 @@ theorem continuous_eval_zero : Continuous fun f : CadlagUnit E ↦ f 0 :=
 /-- The final value is a J1-continuous function of the path, even at paths that jump at `1`. -/
 theorem continuous_eval_one : Continuous fun f : CadlagUnit E ↦ f 1 :=
   (LipschitzWith.of_edist_le edist_apply_one_le).continuous
+
+/-- The left limit at the final time is a J1-continuous function of the path, even at paths that
+jump at `1`. -/
+theorem continuous_leftLim_one : Continuous fun f : CadlagUnit E ↦ Function.leftLim f 1 :=
+  (LipschitzWith.of_edist_le edist_leftLim_one_le).continuous
 
 /-- The J1 extended distance between constant paths is that of their values. -/
 @[simp] theorem edist_const_const (a b : E) : edist (const a) (const b) = edist a b :=
@@ -315,6 +359,13 @@ end PseudoEMetric
 noncomputable instance instEMetricSpace [EMetricSpace E] : EMetricSpace (CadlagUnit E) where
   eq_of_edist_eq_zero h := ext fun t ↦ edist_eq_zero.1 (edist_apply_eq_zero h t)
 
+/-- For a separated state space, the constant paths form a closed copy of it in the path space. -/
+theorem isClosedEmbedding_const [PseudoEMetricSpace E] [T0Space E] :
+    IsClosedEmbedding (const : E → CadlagUnit E) := by
+  let _ : EMetricSpace E := .ofT0PseudoEMetricSpace E
+  exact Function.LeftInverse.isClosedEmbedding (f := fun f : CadlagUnit E ↦ f 0)
+    (fun e ↦ const_apply e 0) continuous_eval_zero isometry_const.continuous
+
 section PseudoMetric
 
 variable [PseudoMetricSpace E]
@@ -332,6 +383,44 @@ theorem j1Dist_def (f g : CadlagUnit E) :
 /-- Càdlàg paths on the unit interval are bounded. -/
 theorem isBounded_range (f : CadlagUnit E) : Bornology.IsBounded (range f) := by
   simpa only [image_univ] using isBounded_image_of_isCadlag_of_isCompact f.isCadlag isCompact_univ
+
+/-- The jump size at `t` is the distance from the left limit to the path's value at `t`. -/
+noncomputable def jumpSize (f : CadlagUnit E) (t : I) : ℝ :=
+  dist (Function.leftLim f t) (f t)
+
+/-- Express `jumpSize` as the distance between the left limit and the path value. -/
+theorem jumpSize_eq_dist (f : CadlagUnit E) (t : I) :
+    f.jumpSize t = dist (Function.leftLim f t) (f t) := (rfl)
+
+/-- The jump size at `t > 0` is the distance to the value at `t` from any limit from the left. -/
+theorem jumpSize_eq_dist_of_tendsto {f : CadlagUnit E} {t : I} {e : E} (ht : 0 < t)
+    (h : Tendsto f (𝓝[<] t) (𝓝 e)) : f.jumpSize t = dist e (f t) := by
+  have : (𝓝[<] t).NeBot := nhdsLT_neBot_of_exists_lt ⟨0, ht⟩
+  rw [jumpSize_eq_dist, dist_congr_right h.inseparable_leftLim.dist_eq_zero]
+
+/-- Jump sizes are nonnegative. -/
+@[simp] theorem jumpSize_nonneg (f : CadlagUnit E) (t : I) : 0 ≤ f.jumpSize t := by
+  rw [jumpSize_eq_dist]
+  exact dist_nonneg
+
+/-- A path has zero jump size at `t` exactly when it is continuous there. -/
+@[simp low] theorem jumpSize_eq_zero_iff (f : CadlagUnit E) (t : I) :
+    f.jumpSize t = 0 ↔ ContinuousAt f t := by
+  rw [jumpSize_eq_dist, ← Metric.inseparable_iff, f.isCadlag.inseparable_leftLim_iff]
+
+/-- A path has positive jump size at `t` exactly when it is discontinuous there. -/
+@[simp low] theorem jumpSize_pos_iff (f : CadlagUnit E) (t : I) :
+    0 < f.jumpSize t ↔ ¬ContinuousAt f t := by
+  rw [(f.jumpSize_nonneg t).lt_iff_ne', ne_eq, jumpSize_eq_zero_iff]
+
+/-- No path jumps at its initial time. -/
+@[simp] theorem jumpSize_zero (f : CadlagUnit E) : f.jumpSize 0 = 0 := by
+  rw [jumpSize_eq_dist, leftLim_eq_of_isBot fun _ ↦ unitInterval.nonneg', dist_self]
+
+/-- Constant paths do not jump. -/
+@[simp] theorem jumpSize_const (e : E) (t : I) : (const e).jumpSize t = 0 := by
+  rw [jumpSize_eq_zero_iff, funext (const_apply e)]
+  exact continuousAt_const
 
 private theorem edist_eq_ofReal_j1Dist (f g : CadlagUnit E) :
     edist f g = ENNReal.ofReal (j1Dist f g) := by
@@ -390,9 +479,37 @@ theorem dist_apply_one_le (f g : CadlagUnit E) : dist (f 1) (g 1) ≤ dist f g :
   rw [← edist_le_ofReal dist_nonneg, ← edist_dist]
   exact edist_apply_one_le f g
 
+/-- Time changes fix the final time, so left limits there are at most the J1 distance apart. -/
+theorem dist_leftLim_one_le (f g : CadlagUnit E) :
+    dist (Function.leftLim f 1) (Function.leftLim g 1) ≤ dist f g := by
+  rw [← edist_le_ofReal dist_nonneg, ← edist_dist]
+  exact edist_leftLim_one_le f g
+
+/-- The infimum of a real path is at most each of its values. -/
+theorem iInf_le_apply (f : CadlagUnit ℝ) (t : I) : ⨅ s, f s ≤ f t :=
+  ciInf_le f.isBounded_range.bddBelow t
+
 /-- The J1 distance between constant paths is the distance of their values. -/
 @[simp] theorem dist_const_const (a b : E) : dist (const a) (const b) = dist a b :=
   isometry_const.dist_eq a b
+
+/-- Adding constants to two paths increases their J1 distance by at most the distance of the
+constants. -/
+theorem dist_addConst_addConst_le {E : Type*} [SeminormedAddCommGroup E] (f g : CadlagUnit E)
+    (a b : E) : dist (f.addConst a) (g.addConst b) ≤ dist f g + dist a b := by
+  refine le_of_forall_gt_imp_ge_of_dense fun c hc ↦ ?_
+  obtain ⟨r, hr, hfg⟩ := exists_orderIso_of_dist_lt (lt_sub_iff_add_lt.2 hc)
+  refine dist_le_of_orderIso r (fun t ↦ (hr t).le.trans (sub_le_self c dist_nonneg)) fun t ↦ ?_
+  rw [addConst_apply, addConst_apply]
+  exact (dist_add_add_le _ _ _ _).trans (le_sub_iff_add_le.1 (hfg t).le)
+
+/-- Adding a constant to a path is jointly J1 continuous in the path and the constant. -/
+theorem continuous_addConst {E : Type*} [SeminormedAddCommGroup E] :
+    Continuous fun p : CadlagUnit E × E ↦ p.1.addConst p.2 := by
+  refine continuous_iff_continuousAt.2 fun p ↦ tendsto_iff_dist_tendsto_zero.2 ?_
+  refine squeeze_zero (fun _ ↦ dist_nonneg) (fun q ↦ dist_addConst_addConst_le _ _ _ _) ?_
+  simpa using (tendsto_iff_dist_tendsto_zero.1 continuousAt_fst).add
+    (tendsto_iff_dist_tendsto_zero.1 (continuousAt_snd (p := p)))
 
 /-- The J1 topology is generated by the balls of Billingsley's distance. -/
 theorem toTopologicalSpace_eq_generateFrom :
