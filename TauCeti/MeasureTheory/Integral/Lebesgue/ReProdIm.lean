@@ -54,6 +54,8 @@ periodic functions on half-strips.
   (`TauCeti.setLIntegral_reProdIm_Icc_comp_add`), and for `g` of period one in `t` the integral
   over the rectangle `(-2, 2) × (-1, 2)` is at most three times that over the window
   `(c - 2, c + 2) × [0, 1]` (`TauCeti.setLIntegral_reProdIm_Ioo_comp_add_le`).
+* The integral over `s ×ℂ t` is the integral over `s ×ˢ t` in `ℝ × ℝ`, read through
+  `Complex.measurableEquivRealProd` (`TauCeti.setLIntegral_reProdIm_eq_setLIntegral_prod`).
 * **Tonelli on a band.** The integral of `f` over `s ×ℂ t` is that of `(x, y) ↦ f(x + iy)`
   against the product of Lebesgue measure on `s` and on `t`
   (`TauCeti.setLIntegral_reProdIm_eq_lintegral_prod`). If `∫_s f(x + iy) dx ≤ C` for every
@@ -70,6 +72,13 @@ public section
 
 open Complex Filter Function Metric MeasureTheory Set Topology
 open scoped ENNReal
+
+/-- The integral of `f` over `s ×ℂ t` is the integral over `s ×ˢ t` of `f` read through the
+equivalence `ℂ ≃ ℝ × ℝ`. No measurability of `f`, `s` or `t` is assumed. -/
+theorem TauCeti.setLIntegral_reProdIm_eq_setLIntegral_prod (f : ℂ → ℝ≥0∞) (s t : Set ℝ) :
+    ∫⁻ z in s ×ℂ t, f z = ∫⁻ p in s ×ˢ t, f (measurableEquivRealProd.symm p) :=
+  (volume_preserving_equiv_real_prod.symm.setLIntegral_comp_preimage_emb
+    measurableEquivRealProd.symm.measurableEmbedding f (s ×ℂ t)).symm
 
 namespace Function.Periodic
 
@@ -120,11 +129,9 @@ periods `s × [n, n + k)` is `k` times its integral over the period `s × [0, 1)
 theorem setLIntegral_prod_Ico_intCast_add_natCast {g : ℝ × ℝ → ℝ≥0∞}
     (hg : Periodic g ((0 : ℝ), (1 : ℝ))) {s : Set ℝ} (hs : MeasurableSet s) (n : ℤ) (k : ℕ) :
     ∫⁻ z in s ×ˢ Ico (n : ℝ) (n + k), g z = k * ∫⁻ z in s ×ˢ Ico 0 1, g z := by
-  have he := volume_preserving_equiv_real_prod.symm
   have h (t : Set ℝ) : ∫⁻ z in s ×ˢ t, g z = ∫⁻ w in s ×ℂ t, g (measurableEquivRealProd w) := by
-    rw [← he.setLIntegral_comp_preimage_emb measurableEquivRealProd.symm.measurableEmbedding]
-    simp only [MeasurableEquiv.apply_symm_apply]
-    rfl
+    simp only [TauCeti.setLIntegral_reProdIm_eq_setLIntegral_prod,
+      MeasurableEquiv.apply_symm_apply]
   have hgI : Periodic (fun w ↦ g (measurableEquivRealProd w)) I := fun w ↦ by
     simpa [measurableEquivRealProd, equivRealProd_apply, Prod.ext_iff] using
       hg (measurableEquivRealProd w)
@@ -254,12 +261,7 @@ theorem tendsto_setLIntegral_reProdIm_Ioi_atTop {t : Set ℝ} {a : ℝ}
     (hf : ∫⁻ z in Ioi a ×ℂ t, f z ≠ ∞) :
     Tendsto (fun R ↦ ∫⁻ z in Ioi R ×ℂ t, f z) atTop (𝓝 0) := by
   -- Transport to `ℝ × ℝ`, where `s ×ℂ t` becomes `s ×ˢ t`, and apply the strip lemma there.
-  have he := volume_preserving_equiv_real_prod.symm
-  have h (s : Set ℝ) : ∫⁻ z in s ×ℂ t, f z =
-      ∫⁻ p in s ×ˢ t, f (measurableEquivRealProd.symm p) :=
-    (he.setLIntegral_comp_preimage_emb measurableEquivRealProd.symm.measurableEmbedding f
-      (s ×ℂ t)).symm
-  simp_rw [h] at hf ⊢
+  simp_rw [setLIntegral_reProdIm_eq_setLIntegral_prod] at hf ⊢
   refine tendsto_setLIntegral_of_eventually_subset hf fun R ↦ ?_
   filter_upwards [eventually_ge_atTop (max a R)] with R' hR' p hp
   have h₁ : max a R < p.1 := hR'.trans_lt hp.1
@@ -271,10 +273,7 @@ theorem tendsto_setLIntegral_reProdIm_Ioi_atTop {t : Set ℝ} {a : ℝ}
 theorem setLIntegral_reProdIm_eq_lintegral_prod (s t : Set ℝ) :
     ∫⁻ z in s ×ℂ t, f z =
       ∫⁻ p, f (p.1 + p.2 * I) ∂(volume.restrict s).prod (volume.restrict t) := by
-  have h : ∫⁻ z in s ×ℂ t, f z = ∫⁻ p in s ×ˢ t, f (measurableEquivRealProd.symm p) :=
-    (volume_preserving_equiv_real_prod.symm.setLIntegral_comp_preimage_emb
-      measurableEquivRealProd.symm.measurableEmbedding f (s ×ℂ t)).symm
-  rw [h, Measure.volume_eq_prod, ← Measure.prod_restrict]
+  rw [setLIntegral_reProdIm_eq_setLIntegral_prod, Measure.volume_eq_prod, ← Measure.prod_restrict]
   simp only [measurableEquivRealProd_symm_apply, mk_eq_add_mul_I]
 
 /-- **Tonelli on a band.** If `∫_s f(x + iy) dx ≤ C` for every `y ∈ t`, then the integral of `f`

@@ -10,7 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Measure.Stieltjes
 public import Mathlib.Topology.EMetricSpace.ArcLength
 public import TauCeti.Topology.EMetricSpace.ArcLength
-import Mathlib.MeasureTheory.Function.JacobianOneDim
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Affine
 import TauCeti.MeasureTheory.Integral.MeanInequalities
 import Mathlib.Topology.EMetricSpace.VariationOnFromTo
 
@@ -384,13 +384,11 @@ theorem lineIntegral_lineMap_add_smul {v : V} (hv : ‖v‖ = 1) (p : V) {ℓ : 
   rcases hℓ.eq_or_lt with rfl | hℓ
   · simp
   -- Substitute `s = ℓ t`.
-  have hinj : InjOn (fun t : ℝ => ℓ * t) (Icc 0 1) := fun x _ y _ h => mul_left_cancel₀ hℓ.ne' h
-  have himg : (fun t : ℝ => ℓ * t) '' Icc 0 1 = Icc 0 ℓ := by
-    rw [image_mul_left_Icc hℓ.le zero_le_one, mul_zero, mul_one]
-  rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, ← himg,
-    lintegral_image_eq_lintegral_abs_deriv_mul
-      measurableSet_Icc (fun t _ => (hasDerivAt_const_mul ℓ).hasDerivWithinAt) hinj,
-    abs_of_pos hℓ]
+  have h := setLIntegral_comp_mul_add_uIoc (fun s => ρ (p + s • v)) hℓ.ne' 0 0 1
+  simp only [add_zero, mul_zero, mul_one, uIoc_of_le zero_le_one, uIoc_of_le hℓ.le,
+    restrict_Ioc_eq_restrict_Icc] at h
+  rw [h, ← mul_assoc, ← ENNReal.ofReal_mul hℓ.le, abs_of_pos (inv_pos.2 hℓ),
+    mul_inv_cancel₀ hℓ.ne', ENNReal.ofReal_one, one_mul]
 
 end NormedSpace
 

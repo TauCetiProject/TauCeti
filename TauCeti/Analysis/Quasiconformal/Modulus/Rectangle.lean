@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Quasiconformal.Modulus.Basic
 import Mathlib.Analysis.Complex.ReImTopology
 import TauCeti.MeasureTheory.Integral.Lebesgue.ReProdIm
+import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.MeasureTheory.Measure.Lebesgue.Complex
 
 /-!
@@ -51,17 +52,6 @@ namespace TauCeti
 
 variable {a b : ℝ} {ρ : ℂ → ℝ≥0∞}
 
-/-- The closure of `(0, a)` has length `a` (and `0` when `a ≤ 0`). -/
-private lemma volume_closure_Ioo_zero (a : ℝ) : volume (closure (Ioo 0 a)) = ENNReal.ofReal a := by
-  rcases eq_or_ne 0 a with rfl | ha
-  · simp
-  rw [closure_Ioo ha, Real.volume_Icc, sub_zero]
-
-/-- The closed rectangle `[0, a] × [0, b]` has area `a b` (and `0` when `a ≤ 0` or `b ≤ 0`). -/
-private lemma volume_closure_rectangle (a b : ℝ) :
-    volume (closure (Ioo 0 a ×ℂ Ioo 0 b)) = ENNReal.ofReal a * ENNReal.ofReal b := by
-  rw [closure_reProdIm, volume_reProdIm, volume_closure_Ioo_zero, volume_closure_Ioo_zero]
-
 /-- `area / ℓ² = c / ℓ` for a rectangle of area `ℓ c`. -/
 private lemma ofReal_mul_ofReal_div_sq {ℓ : ℝ} (hℓ : 0 < ℓ) (c : ℝ) :
     ENNReal.ofReal ℓ * ENNReal.ofReal c / ENNReal.ofReal ℓ ^ 2 = ENNReal.ofReal (c / ℓ) := by
@@ -94,7 +84,8 @@ theorem pathModulus_joiningPaths_rectangle_vertical (ha : 0 < a) (b : ℝ) :
   refine le_antisymm ?_ (le_pathModulus_iff.2 fun ρ hρ hadm => ?_)
   · -- The joining paths have length at least `a`.
     refine (pathModulus_joiningPaths_le (ENNReal.ofReal_pos.2 ha).ne' fun z hz w hw => ?_).trans_eq
-      (by rw [volume_closure_rectangle a b, ofReal_mul_ofReal_div_sq ha b])
+      (by rw [closure_reProdIm, volume_reProdIm, Real.volume_closure_Ioo, Real.volume_closure_Ioo,
+        sub_zero, sub_zero, ofReal_mul_ofReal_div_sq ha b])
     rw [edist_dist, dist_eq]
     refine ENNReal.ofReal_le_ofReal ((le_of_eq ?_).trans (abs_re_le_norm (z - w)))
     obtain ⟨hz, -⟩ := mem_reProdIm.1 hz
@@ -128,7 +119,8 @@ theorem pathModulus_joiningPaths_rectangle_horizontal (a : ℝ) (hb : 0 < b) :
   refine le_antisymm ?_ (le_pathModulus_iff.2 fun ρ hρ hadm => ?_)
   · -- The joining paths have length at least `b`.
     refine (pathModulus_joiningPaths_le (ENNReal.ofReal_pos.2 hb).ne' fun z hz w hw => ?_).trans_eq
-      (by rw [volume_closure_rectangle a b, mul_comm, ofReal_mul_ofReal_div_sq hb a])
+      (by rw [closure_reProdIm, volume_reProdIm, Real.volume_closure_Ioo, Real.volume_closure_Ioo,
+        sub_zero, sub_zero, mul_comm, ofReal_mul_ofReal_div_sq hb a])
     rw [edist_dist, dist_eq]
     refine ENNReal.ofReal_le_ofReal ((le_of_eq ?_).trans (abs_im_le_norm (z - w)))
     obtain ⟨-, hz⟩ := mem_reProdIm.1 hz

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Affine.AddTorsor
 public import Mathlib.Topology.EMetricSpace.ArcLength
+import TauCeti.Topology.EMetricSpace.BoundedVariation
 
 /-!
 # The length of a segment
@@ -37,11 +38,8 @@ theorem arcLength_lineMap (p q : P) (a b : ℝ) :
   rcases le_total b a with hba | hab
   · simp [arcLength_eq_zero_of_le _ hba, ENNReal.ofReal_of_nonpos (sub_nonpos.2 hba)]
   refine le_antisymm ?_ ?_
-  · have := ((lipschitzWith_lineMap (𝕜 := ℝ) p q).lipschitzOnWith (s := univ)).comp_eVariationOn_le
-      (g := id) (s := Icc a b) (mapsTo_univ _ _)
-    rw [eVariationOn_id_Icc, ← eDist_nnDist] at this
-    rw [arcLength, mul_comm]
-    exact this
+  · rw [arcLength, mul_comm, eDist_nnDist]
+    exact (lipschitzWith_lineMap (𝕜 := ℝ) p q).lipschitzOnWith.eVariationOn_Icc_le
   · have h : edist (AffineMap.lineMap p q a : P) (AffineMap.lineMap p q b) =
         ENNReal.ofReal (b - a) * edist p q := by
       rw [edist_dist, dist_lineMap_lineMap, Real.dist_eq, abs_sub_comm,
