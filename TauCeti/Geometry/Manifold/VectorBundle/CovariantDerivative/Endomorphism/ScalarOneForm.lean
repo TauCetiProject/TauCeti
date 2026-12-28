@@ -38,7 +38,8 @@ pointwise estimates for the large-parameter Seiberg–Witten equations independe
 ## Main results
 
 * `CovariantDerivative.hom_addOneForm_smulRightOneForm`: `∇' A = ∇ A` at a point where `A`
-  commutes with `J`.
+  commutes with `J`, and `CovariantDerivative.hom_addOneForm_smulRightOneForm_eq` if `A` commutes
+  with `J` everywhere.
 * `CovariantDerivative.hom_apply_comp_comm`: if `J` is parallel and `A` commutes with `J`, so does
   `∇_v A`.
 * `CovariantDerivative.secondCovariantDerivative_hom_addOneForm_smulRightOneForm`: then
@@ -86,6 +87,16 @@ theorem hom_addOneForm_smulRightOneForm (θ : SmoothForm I M ℝ 1) (J : Π x : 
   rw [hom_apply_eq_extend _ _ hA, hom_apply_eq_extend _ _ hA, addOneForm_smulRightOneForm_apply,
     addOneForm_smulRightOneForm_apply, extend_apply_self, map_add, map_smul, hu]
   abel
+
+/-- If the differentiable field `A` of endomorphisms commutes with `J` everywhere, then the
+connections induced on the endomorphisms by `∇ + θ ⊗ J` and by `∇` agree on `A`. -/
+theorem hom_addOneForm_smulRightOneForm_eq (θ : SmoothForm I M ℝ 1) (J : Π x : M, V x →L[ℝ] V x)
+    {A : Π x : M, V x →L[ℝ] V x}
+    (hA : MDiff (fun x ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun y ↦ V y →L[ℝ] V y) x (A x)))
+    (hAJ : ∀ x, (A x).comp (J x) = (J x).comp (A x)) :
+    (cov.addOneForm (smulRightOneForm θ J)).hom (cov.addOneForm (smulRightOneForm θ J)) A =
+      cov.hom cov A :=
+  funext fun x ↦ hom_addOneForm_smulRightOneForm cov θ J (hA x) (hAJ x)
 
 /-- **The derivatives of an endomorphism commuting with a parallel `J` commute with `J`.** If `J`
 is parallel at `x` for `∇` and the endomorphism field `A`, differentiable at `x`, commutes with
@@ -153,7 +164,7 @@ theorem secondCovariantDerivative_hom_addOneForm_smulRightOneForm (θ : SmoothFo
     (hB x).mdifferentiableAt (by simp)
   -- The first derivatives of `A` agree everywhere.
   have h₁ : cov'.hom cov' A = cov.hom cov A :=
-    funext fun x ↦ hom_addOneForm_smulRightOneForm cov θ J (hdiff hA x) (hAJ x)
+    hom_addOneForm_smulRightOneForm_eq cov θ J (hdiff hA) hAJ
   have hA' : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] F)) (∞ + 1)
       (fun x ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun y ↦ V y →L[ℝ] V y) x (A x)) := by
     simpa using hA

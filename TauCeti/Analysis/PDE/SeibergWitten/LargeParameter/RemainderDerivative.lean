@@ -98,13 +98,13 @@ at `x`, where `R` is the curvature of `∇`. -/
 theorem roughLaplacian_add_smul_add_smul_add_sum_sum_eq_zero_of_diracOperator_eq_zero
     (hQ : ∀ v, Q v = -‖v‖ ^ 2) (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v))
     (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2)
-    (oM : Manifold.Orientation I M (Fin (2 + 2)))
-    (hcomp : ∀ x, cov.IsCliffordCompatibleAt (leviCivitaConnection I M) c x)
-    (hcd : ∀ {x : M} {Y : Π y : M, TangentSpace I y} {s : Π y : M, V y}, MDiffAt (T% Y) x →
+    (oM : Manifold.Orientation I M (Fin (2 + 2))) {x : M}
+    (hcomp : cov.IsCliffordCompatibleAt (leviCivitaConnection I M) c x)
+    (hcd : ∀ {Y : Π y : M, TangentSpace I y} {s : Π y : M, V y}, MDiffAt (T% Y) x →
       MDiffAt (T% s) x → MDiffAt (T% (fun y ↦ c y (Y y) (s y))) x)
     (hJs : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] F)) ∞
       (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y (J y)))
-    (hJp : ∀ x, cov.hom cov J x = 0) {x : M} {τ : TangentSpace I x ≃ₗᵢ[ℝ] U}
+    (hJp : cov.hom cov J x = 0) {τ : TangentSpace I x ≃ₗᵢ[ℝ] U}
     (hτo : Orientation.map (Fin (2 + 2)) τ.toLinearEquiv (oM.orientationAt x) = o)
     {κ : V x ≃ₗᵢ[ℝ] W} (hκc : ∀ v s, κ (c x v s) = ρ (ι Q (τ v)) (κ s))
     (hκJ : ∀ s, κ (J x s) = Complex.I • κ s)
@@ -140,10 +140,10 @@ theorem roughLaplacian_add_smul_add_smul_add_sum_sum_eq_zero_of_diracOperator_eq
     (fun hv hs ↦ hcd ((hv x).mdifferentiableAt (by simp)) ((hs x).mdifferentiableAt (by simp)))
     (apply_apply_comm_of_isometry (κ := κ.toLinearIsometry) hκc hκJ)
     (covariantDerivative_clm_apply_of_hom_eq_zero cov cov ((hJs x).mdifferentiableAt (by simp))
-      ((hχ x).mdifferentiableAt (by simp)) (hJp x)) (leviCivitaConnection I M)
+      ((hχ x).mdifferentiableAt (by simp)) hJp) (leviCivitaConnection I M)
     (isMetricCompatible_leviCivitaConnection I)
     (by rw [torsion_leviCivitaConnection_eq_zero]; rfl)
-    (fun hv hs w ↦ (isCliffordCompatibleAt_iff _ _ _).1 (hcomp x)
+    (fun hv hs w ↦ (isCliffordCompatibleAt_iff _ _ _).1 hcomp
       ((hv x).mdifferentiableAt (by simp)) ((hs x).mdifferentiableAt (by simp)) w)
     τ κ hκc hκJ hG (χ₀ := ⟨κ (χ x), hχ₀⟩) rfl hF' b hD
   -- The component of `χ` off the canonical line, read in the frame, is `P(-Ω) χ₀`.
@@ -235,32 +235,6 @@ private theorem hom_smul_apply_of_parallel (hJp : ∀ x, cov.hom cov J x = 0) {x
   ext u
   simp [mul_smul]
 
-omit [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
-/-- The curvature `R(Y, Z)`, as a field of endomorphisms, has the derivative `(∇_v R)(Y, Z)` at a
-point where `Y` and `Z` are parallel. -/
-private theorem hom_curvatureTensorCLM_apply_of_parallel {x : M}
-    {covT : _root_.CovariantDerivative I E (TangentSpace I : M → Type _)}
-    {Y Z : Π y : M, TangentSpace I y} (hY : MDiffAt (T% Y) x) (hZ : MDiffAt (T% Z) x)
-    (hYp : covT Y x = 0) (hZp : covT Z x = 0) (v : TangentSpace I x) :
-    MDiffAt (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y
-        (cov.curvatureTensorCLM y (Y y) (Z y))) x ∧
-      ∀ s, cov.hom cov (fun y ↦ cov.curvatureTensorCLM y (Y y) (Z y)) x v s =
-        cov.derivCurvatureTensor covT x v (Y x) (Z x) s := by
-  -- Cache the nested operator norms to bound instance search for the Hom-bundle evaluations.
-  let _ : NormedAddCommGroup (F →L[ℝ] F) := inferInstance
-  let _ : NormedSpace ℝ (F →L[ℝ] F) := inferInstance
-  let _ : NormedAddCommGroup (E →L[ℝ] F →L[ℝ] F) := inferInstance
-  let _ : NormedSpace ℝ (E →L[ℝ] F →L[ℝ] F) := inferInstance
-  let _ : NormedAddCommGroup (E →L[ℝ] E →L[ℝ] F →L[ℝ] F) := inferInstance
-  let _ : NormedSpace ℝ (E →L[ℝ] E →L[ℝ] F →L[ℝ] F) := inferInstance
-  have hR := (cov.contMDiff_curvatureTensorCLM x).mdifferentiableAt (by simp)
-  have hRY := hR.clm_bundle_apply hY
-  refine ⟨hRY.clm_bundle_apply hZ, fun s ↦ ?_⟩
-  have h := hom_hom_apply covT covT (cov.hom cov) hR hY hZ v
-  rw [← derivCurvatureTensorCLM_eq_hom, hYp, hZp] at h
-  simpa using (DFunLike.congr_fun h s).symm
-
 omit [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
 /-- The derivative of the coefficient `(R(Y, Z) + ½ η(Y, Z) J) χ` of the remainder, for the twisted
 connection `∇' = ∇ + θ ⊗ J`, at a point where the unit vector fields `Y` and `Z` are parallel. The
@@ -298,7 +272,10 @@ private theorem norm_covariantDerivative_coefficient_le
   have hJd := (hJs x).mdifferentiableAt (by simp)
   let A₁ (y : M) : V y →L[ℝ] V y := cov.curvatureTensorCLM y (Y y) (Z y)
   let A₂ (y : M) : V y →L[ℝ] V y := ((2 : ℝ)⁻¹ * B y (Y y) (Z y)) • J y
-  obtain ⟨h₁, h₁'⟩ := hom_curvatureTensorCLM_apply_of_parallel (cov := cov) hY hZ hYp hZp v
+  have h₁ := cov.mdifferentiableAt_curvatureTensorCLM_apply hY hZ
+  have h₁' (s : V x) : cov.hom cov A₁ x v s = cov.derivCurvatureTensor covT x v (Y x) (Z x) s := by
+    rw [cov.hom_curvatureTensorCLM_apply covT hY hZ, hYp, hZp]
+    simp
   have h₂ : MDiffAt (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y (A₂ y)) x :=
     MDifferentiableAt.smul_section
       (mdifferentiableAt_const.mul (hBd.clm_bundle_apply₂_trivial hY hZ)) hJd
@@ -347,13 +324,13 @@ then for `∇' = ∇ + θ ⊗ J` and `n` the dimension
 `|∇'_v ϱ| ≤ (n² / 2) ((C₁ + Λ₁ / 2) |v| |χ| + (C₀ + Λ₀ / 2) |∇'_v χ|)`
 
 at `x`. The constants do not depend on `θ`. -/
-theorem norm_covariantDerivative_le_of_eq_sum_sum [I.Boundaryless]
-    (hcomp : ∀ x, cov.IsCliffordCompatibleAt (leviCivitaConnection I M) c x)
-    (hcd : ∀ {x : M} {Y : Π y : M, TangentSpace I y} {s : Π y : M, V y}, MDiffAt (T% Y) x →
+theorem norm_covariantDerivative_le_of_eq_sum_sum [I.Boundaryless] {x : M}
+    (hcomp : cov.IsCliffordCompatibleAt (leviCivitaConnection I M) c x)
+    (hcd : ∀ {Y : Π y : M, TangentSpace I y} {s : Π y : M, V y}, MDiffAt (T% Y) x →
       MDiffAt (T% s) x → MDiffAt (T% (fun y ↦ c y (Y y) (s y))) x)
     (hJs : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] F)) ∞
       (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y (J y)))
-    (hJp : ∀ x, cov.hom cov J x = 0) {x : M}
+    (hJp : ∀ x, cov.hom cov J x = 0)
     (hcn : ∀ (v : TangentSpace I x) (s : V x), ‖c x v s‖ ≤ ‖v‖ * ‖s‖)
     (hJn : ‖J x‖ ≤ 1) (hJc : ∀ (v : TangentSpace I x) (s : V x), J x (c x v s) = c x v (J x s))
     (θ : SmoothForm I M ℝ 1) (η : SmoothForm I M ℝ 2) {χ ϱ : Π y : M, V y}
@@ -393,7 +370,7 @@ theorem norm_covariantDerivative_le_of_eq_sum_sum [I.Boundaryless]
   exact norm_covariantDerivative_sum_sum_clifford_le (covT := leviCivitaConnection I M)
     ((isCliffordCompatibleAt_iff _ _ _).2 fun Y t hY ht w ↦
       addOneForm_smulRightOneForm_clifford_apply θ hJc
-        ((isCliffordCompatibleAt_iff _ _ _).1 (hcomp x) hY ht w)) hcd hcn hed hep
+        ((isCliffordCompatibleAt_iff _ _ _).1 hcomp hY ht w)) hcd hcn hed hep
     (fun i ↦ (hen i).le) (fun i j ↦ (hA i j).1) v fun i j ↦ (hA i j).2
 
 end Derivative

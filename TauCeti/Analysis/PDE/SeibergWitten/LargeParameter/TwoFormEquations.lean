@@ -62,6 +62,8 @@ The frames are taken at each point separately, and need not depend continuously 
 
 * `TauCeti.SeibergWitten.exists_add_hodgeStar_eq`: the equation of two-forms, read in a Clifford
   frame.
+* `TauCeti.SeibergWitten.add_hodgeStar_apply_eq_add_sub_smul`: the equation of two-forms, as
+  `F + ⋆F = (r / 4) σ_χ + ζ` with `ζ = η - (r / 4) ω`.
 * `TauCeti.SeibergWitten.coarse_bounds_of_diracOperator_eq_zero`: the bounds on `χ` and on its
   component `χ - P χ`, the vector equation as an estimate, and the `L¹` bound on `1 - |χ|²`, with
   explicit constants.
@@ -140,6 +142,22 @@ theorem exists_add_hodgeStar_eq (hQ : ∀ v, Q v = -‖v‖ ^ 2) (hkl : 2 + 2 = 
     hpair hG, hpair hG', hpair hη, hΩ, hF, hσ]
   ring
 
+/-- **The curvature equation with the terms without `χ` collected.** If
+`G + ⋆G = (r / 4) (σ_χ - ω₀) + η` on a pair of tangent vectors, then `G + ⋆G = (r / 4) σ_χ + ζ`
+there, with `ζ = η - (r / 4) ω₀`. -/
+theorem add_hodgeStar_apply_eq_add_sub_smul
+    [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+    {oM : Manifold.Orientation I M (Fin (2 + 2))} {ω₀ η G : SmoothForm I M ℝ 2} {r : ℝ}
+    {χ : Π y : M, V y} {x : M} {u w : TangentSpace I x}
+    (hF : (G + SmoothForm.hodgeStar oM rfl G).val x ![u, w] =
+      r / 4 * (cliffordTwoForm c J χ x u w - ω₀.val x ![u, w]) + η.val x ![u, w]) :
+    (G + SmoothForm.hodgeStar oM rfl G).val x ![u, w] =
+      r / 4 * cliffordTwoForm c J χ x u w + (η - (r / 4) • ω₀).val x ![u, w] := by
+  rw [hF]
+  simp only [AddSubgroupClass.coe_sub, SetLike.val_smul, Pi.sub_apply, Pi.smul_apply, sub_apply,
+    smul_apply, smul_eq_mul]
+  ring
+
 end Pointwise
 
 section Closed
@@ -195,18 +213,17 @@ include hP₁ hP₂ in
 /-- **The coarse bounds for solutions of the equations of two-forms.** Let `C_V` bound the curvature
 of the reference connection `∇`, and let `c₁` and `c₂` bound `∇P` and `∇*∇P`. If `χ` solves the
 Dirac equation for `∇' = ∇ + θ ⊗ J` and `dθ + ⋆dθ = (r / 4) (σ_χ - ω₀) + η` with `|η| ≤ Λ`, then for
-every `C ≥ 2 n c₁ + c₂ + 8 C_V + (√2 / 2) √6 Λ` and `r ≥ max 1 (max (32 C) (C² + 8 C))`, where
-`n = dim M`, and with `C' = 64 (C + 1)⁶` and `w₊ = max (1 - |P χ|²) 0`:
+every `C ≥ 2 n c₁ + c₂ + 8 C_V + (√2 / 2) √6 Λ` and `r > 0`, where `n = dim M`, and with
+`C' = 64 (C + 1)⁶` and `w₊ = max (1 - |P χ|²) 0`:
 
 * `|χ|² ≤ 1 + (C² + 8 C) / r`;
-* `|χ - P χ|² ≤ (C' / r) w₊ + C' / r²`;
+* `|χ - P χ|² ≤ (C' / r) w₊ + C' / r²` if `r ≥ max 1 (max (32 C) (C² + 8 C))`;
 * `|∇'*∇'χ + (r / 4) (|χ|² - 1) χ + (r / 2) (χ - P χ)| ≤ (8 C_V + (√2 / 2) √6 Λ) |χ|`;
 * `r ∫ |1 - |χ|²| ≤ (2 (C² + 8 C) + 2 √2 √6 Λ) Vol(M)`. -/
 theorem coarse_bounds_of_diracOperator_eq_zero {C_V Λ C r : ℝ}
     (hC_V : ∀ x (u w : TangentSpace I x) (s : V x),
       ‖cov.curvatureTensor x u w s‖ ≤ C_V * ‖u‖ * ‖w‖ * ‖s‖) (hΛ : 0 ≤ Λ)
-    (hC : 2 * finrank ℝ E * c₁ + c₂ + (8 * C_V + √2 / 2 * (√6 * Λ)) ≤ C) (hr1 : 1 ≤ r)
-    (hr32 : 32 * C ≤ r) (hrC : C ^ 2 + 8 * C ≤ r)
+    (hC : 2 * finrank ℝ E * c₁ + c₂ + (8 * C_V + √2 / 2 * (√6 * Λ)) ≤ C) (hr : 0 < r)
     {θ : SmoothForm I M ℝ 1} {η : SmoothForm I M ℝ 2} {χ : Π y : M, V y} (hχ : CMDiff ∞ (T% χ))
     (hχ₀ : ∀ x, κ x (χ x) ∈ positiveHalfSpinors o ρ)
     (hD : ∀ x, (cov.addOneForm (smulRightOneForm θ J)).diracOperator c χ x = 0)
@@ -217,8 +234,8 @@ theorem coarse_bounds_of_diracOperator_eq_zero {C_V Λ C r : ℝ}
     haveI := contMDiffCovariantDerivative_addOneForm_smulRightOneForm
       (inferInstance : ContMDiffCovariantDerivative cov ∞) θ hJs
     (∀ x, ‖χ x‖ ^ 2 ≤ 1 + (C ^ 2 + 8 * C) / r) ∧
-    (∀ x, ‖χ x - P x (χ x)‖ ^ 2 ≤ 64 * (C + 1) ^ 6 / r * max (1 - ‖P x (χ x)‖ ^ 2) 0 +
-      64 * (C + 1) ^ 6 / r ^ 2) ∧
+    (1 ≤ r → 32 * C ≤ r → C ^ 2 + 8 * C ≤ r → ∀ x, ‖χ x - P x (χ x)‖ ^ 2 ≤
+      64 * (C + 1) ^ 6 / r * max (1 - ‖P x (χ x)‖ ^ 2) 0 + 64 * (C + 1) ^ 6 / r ^ 2) ∧
     (∀ x, ‖(cov.addOneForm (smulRightOneForm θ J)).roughLaplacian (leviCivitaConnection I M) χ x +
         (r / 4 * (‖χ x‖ ^ 2 - 1)) • χ x + (r / 2) • (χ x - P x (χ x))‖ ≤
       (8 * C_V + √2 / 2 * (√6 * Λ)) * ‖χ x‖) ∧
@@ -261,12 +278,11 @@ theorem coarse_bounds_of_diracOperator_eq_zero {C_V Λ C r : ℝ}
     (isCliffordCompatibleAt_iff _ _ _).1 (hcomp x) ((hv x).mdifferentiableAt (by simp))
       ((hs x).mdifferentiableAt (by simp)) w
   have hPκ' (x : M) := hPκ x (χ x) ⟨κ x (χ x), hχ₀ x⟩ rfl
-  have hr := zero_lt_one.trans_le hr1
   exact ⟨norm_sq_le_one_add_div_of_diracOperator_eq_zero o hQ hkl hρ h₂ hcov θ hJs hJp hcl hcd' hJc
       hcomp' τ κ hκc hκJ hG hχ (fun _ ↦ rfl) hF' hP hPadj hPP hPJ hPκ' hP₁ hP₂ hR hη'' hD hC hr,
     norm_sub_sq_le_div_mul_max_add_div_sq_of_diracOperator_eq_zero o hQ hkl hρ h₂ hcov θ hJs hJp hcl
       hcd' hJc hcomp' τ κ hκc hκJ hG hχ (fun _ ↦ rfl) hF' hP hPadj hPP hPJ hPκ' hP₁ hP₂ hR hη'' hD
-      hC hr1 hr32 hrC,
+      hC,
     forall_norm_roughLaplacian_add_smul_add_smul_le o hQ hkl hρ h₂ θ hJs hJp hcl hcd' hJc hcomp' τ κ
       hκc hκJ hG hχ (fun _ ↦ rfl) hF' hPκ' hR hη'' hD,
     mul_integral_abs_one_sub_norm_sq_le_of_diracOperator_eq_zero o hQ hkl hρ h₂ hcov θ hJs hJp hcl
@@ -334,10 +350,11 @@ theorem exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_le_of_diracOper
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
   -- On the compact `M` the derivatives of the projection field `P` are bounded.
   have : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
-  obtain ⟨p₁, _, hP₁⟩ := ContinuousSection.exists_forall_norm_le
-    ((cov.hom cov).contMDiff_covariantDerivative (n := ∞) (by simpa using hP)).continuous
-  obtain ⟨p₂, _, hP₂⟩ := ContinuousSection.exists_forall_norm_le
-    ((cov.hom cov).contMDiff_roughLaplacian (leviCivitaConnection I M) P).continuous
+  obtain ⟨p₁, _, hP₁⟩ := isCompact_univ.exists_forall_norm_section_le
+    ((cov.hom cov).contMDiff_covariantDerivative (n := ∞)
+      (by simpa using hP)).continuous.continuousOn
+  obtain ⟨p₂, _, hP₂⟩ := isCompact_univ.exists_forall_norm_section_le
+    ((cov.hom cov).contMDiff_roughLaplacian (leviCivitaConnection I M) P).continuous.continuousOn
   obtain ⟨C_V, hC_V₀, hC_V⟩ := cov.exists_norm_curvatureTensor_le_of_isCompact isCompact_univ
   set L := 8 * C_V + √2 / 2 * (√6 * Λ)
   have hL : 0 ≤ L := by positivity
@@ -355,12 +372,13 @@ theorem exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_le_of_diracOper
       hJs hJp hPadj hPP
       (A := (2 * (C ^ 2 + 8 * C) + 2 * √2 * (√6 * Λ)) * riemannianTotalVolume I M)
       (Λ := Λ + 1 + L) (by positivity)
-  refine ⟨C', hC', max (max r₀ 1) (max (32 * C) (C ^ 2 + 8 * C)), by positivity,
+  refine ⟨C', hC', max (max r₀ 1) (C ^ 2 + 8 * C), by positivity,
     fun r hr θ η χ hχ hχ₀ hD hF hη hdη ↦ ?_⟩
-  obtain ⟨⟨hr₀', hr₁⟩, hr₃₂, hrC⟩ := by simpa only [max_le_iff] using hr
+  obtain ⟨⟨hr₀', hr₁⟩, hrC⟩ := by simpa only [max_le_iff] using hr
   obtain ⟨hχ₁, -, hW, hint⟩ := coarse_bounds_of_diracOperator_eq_zero o hQ hρ h₂ oM hcov hcomp hcd
-    hJs hJp hτo hκc hκJ hP hPadj hPP hPJ hδ hΩω hkl hΩ hΩ₂ hPκ hP₁ hP₂
-    (fun x ↦ hC_V x (Set.mem_univ x)) hΛ le_rfl hr₁ hr₃₂ hrC hχ hχ₀ hD hF hη
+    hJs hJp hτo hκc hκJ hP hPadj hPP hPJ hδ hΩω hkl hΩ hΩ₂ hPκ (fun x ↦ hP₁ x (Set.mem_univ x))
+    (fun x ↦ hP₂ x (Set.mem_univ x)) (fun x ↦ hC_V x (Set.mem_univ x)) hΛ le_rfl
+    (zero_lt_one.trans_le hr₁) hχ hχ₀ hD hF hη
   have hχ₂ (x : M) : ‖χ x‖ ^ 2 ≤ 2 := by
     linarith [hχ₁ x, (div_le_one (zero_lt_one.trans_le hr₁)).2 hrC]
   -- The terms of the curvature equation without `χ` form `ζ = η - (r / 4) ω₀`.
@@ -368,10 +386,7 @@ theorem exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_le_of_diracOper
     hD (fun x u w ↦ ?_) (fun x u w ↦ ?_) (fun x u w ↦ ?_) hχ₂
     (fun x ↦ (hW x).trans (mul_le_mul_of_nonneg_right (le_add_of_nonneg_left (by positivity))
       (norm_nonneg _))) hint
-  · rw [hF x u w]
-    simp only [cliffordTwoForm_apply, AddSubgroupClass.coe_sub, SetLike.val_smul, Pi.sub_apply,
-      Pi.smul_apply, sub_apply, smul_apply, smul_eq_mul]
-    ring
+  · simpa only [cliffordTwoForm_apply] using add_hodgeStar_apply_eq_add_sub_smul (hF x u w)
   · refine (abs_sub_smul_apply_le hΩω hΩ₂ hr₁ hΛ (hη x u w)).trans ?_
     gcongr ?_ * _ * _ * _
     exact le_add_of_nonneg_right hL
