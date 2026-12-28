@@ -12,24 +12,28 @@ import TauCeti.Analysis.SpecialFunctions.Artanh
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Exp.LogDivOneSubExpNeg
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.OfReal
+import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 
 /-!
 # Inequalities for the regularized incomplete Gamma functions
 
 This file proves DLMF 8.10.11–8.10.13.
 
-Alzer's inequalities 8.10.11–8.10.12 bound `P(a, x) = γ(a, x)/Γ(a)` between `(1 - e^{-x})^a` and
-`(1 - e^{-dx})^a`, where `d = Γ(1 + a)^{-1/a}`; which of the two is the lower bound depends on
-whether `a < 1` or `a > 1`. The inequalities are strict for `x > 0` and `a ≠ 1`, and at `a = 1` all
-three terms are `1 - e^{-x}`. They are stated for the real function `TauCeti.regularizedGamma`,
-which agrees with `Complex.regularizedGamma` by `Complex.regularizedGamma_ofReal`. In the proof,
+For `a > 0`, Alzer's inequalities 8.10.11–8.10.12 bound `P(a, x) = γ(a, x)/Γ(a)` between
+`(1 - e^{-x})^a` and `(1 - e^{-dx})^a`, where `d = Γ(1 + a)^{-1/a}`. The first is the lower bound
+for `0 < a < 1`, and the second for `a > 1`. In both cases the inequalities are strict for `x > 0`,
+and at `a = 1` all three terms are `1 - e^{-x}`. They are stated for the real function
+`TauCeti.regularizedGamma`, which agrees with `Complex.regularizedGamma` by
+`Complex.regularizedGamma_ofReal`. In the proof,
 `P(a, x) - (1 - e^{-cx})^a` vanishes at `x = 0` and at infinity, and its derivative changes sign at
 most once, by the monotonicity of `log (u/(1 - e^{-u}))` and of its quotient by `u`.
 
 The inequalities 8.10.13, `Γ(n, n)/Γ(n) < 1/2 < Γ(n, n - 1)/Γ(n)` for integers `n ≥ 1`, are proved
 for real parameters: the first for `a > 0` and the second for `a ≥ 1`. They locate the median of the
-Gamma distribution with shape parameter `a` between `a - 1` and `a`. The proofs compare
-`t^{a-1} e^{-t}` on the two sides of its maximum.
+Gamma distribution with shape parameter `a` between `a - 1` and `a`. The first proof compares
+`t^a e^{-t}` at `t > a` and at the reciprocal point `a²/t`, on the two sides of its maximum `t = a`.
+The second, for `a > 1`, compares `t^{a-1} e^{-t}` at the points `a - 1 ± s`, on the two sides of
+its maximum `t = a - 1`.
 
 ## Main results
 
@@ -76,12 +80,21 @@ private theorem hasDerivAt_regularizedGamma_sub (ha : 0 < a) (hc : 0 < c) (hy : 
     have e1 : Real.exp ((c - 1) * y) * Real.exp (-(c * y)) = Real.exp (-y) := by
       rw [← Real.exp_add]; ring_nf
     have e2 : c ^ a = c ^ (a - 1) * c := by rw [← Real.rpow_add_one hc.ne', sub_add_cancel]
-    rw [alzerLog, Real.exp_sub, Real.exp_add, mul_comm (a - 1),
-      ← Real.rpow_def_of_pos (by positivity),
-      Real.exp_add, mul_comm a (Real.log c), ← Real.rpow_def_of_pos hc, Real.exp_log hG1,
-      Real.div_rpow hcy.le h1.le, Real.mul_rpow hc.le hy.le, Real.Gamma_add_one ha.ne', ← e1, e2]
+    have epow : Real.exp ((a - 1) * Real.log (c * y / (1 - Real.exp (-(c * y))))) =
+        c ^ (a - 1) * y ^ (a - 1) / (1 - Real.exp (-(c * y))) ^ (a - 1) := by
+      rw [← Real.mul_rpow hc.le hy.le, ← Real.div_rpow hcy.le h1.le,
+        Real.rpow_def_of_pos (by positivity), mul_comm]
+    have econst : Real.exp (a * Real.log c + Real.log (Real.Gamma (a + 1))) =
+        c ^ (a - 1) * c * (a * Real.Gamma a) := by
+      rw [Real.exp_add, Real.exp_log hG1, Real.Gamma_add_one ha.ne', ← e2,
+        Real.rpow_def_of_pos hc, mul_comm a]
+    have elog : Real.exp (alzerLog a c y) =
+        c ^ (a - 1) * y ^ (a - 1) / (1 - Real.exp (-(c * y))) ^ (a - 1) *
+          Real.exp ((c - 1) * y) / (c ^ (a - 1) * c * (a * Real.Gamma a)) := by
+      rw [alzerLog, Real.exp_sub, Real.exp_add, epow, econst]
     have := Real.rpow_pos_of_pos h1 (a - 1)
     have := Real.rpow_pos_of_pos hc (a - 1)
+    rw [elog, ← e1]
     field_simp
   refine ((hasDerivAt_regularizedGamma ha hy).fun_sub ((((hasDerivAt_id' y).const_mul c).fun_neg.exp
     |>.const_sub 1).rpow_const (p := a) (Or.inl h1.ne'))).congr_deriv ?_
@@ -92,10 +105,6 @@ private theorem continuous_regularizedGamma_sub (ha : 0 < a) (c : ℝ) :
     Continuous fun y => regularizedGamma a y - (1 - Real.exp (-(c * y))) ^ a :=
   (continuous_regularizedGamma a).sub
     (Continuous.rpow_const (by fun_prop) fun _ => Or.inr ha.le)
-
-private theorem regularizedGamma_sub_zero (ha : 0 < a) (c : ℝ) :
-    regularizedGamma a 0 - (1 - Real.exp (-(c * 0))) ^ a = 0 := by
-  simp [Real.zero_rpow ha.ne']
 
 private theorem tendsto_regularizedGamma_sub (ha : 0 < a) (hc : 0 < c) :
     Tendsto (fun y => regularizedGamma a y - (1 - Real.exp (-(c * y))) ^ a) atTop (𝓝 0) := by
@@ -119,7 +128,7 @@ private theorem one_sub_exp_neg_rpow_lt_regularizedGamma (ha : 0 < a) (hc : 0 < 
   refine sub_pos.1 (lt_of_tendsto_atTop_of_hasDerivAt_nonpos_imp_neg (a := 0)
     (f := fun y => regularizedGamma a y - (1 - Real.exp (-(c * y))) ^ a) hx
     (continuous_regularizedGamma_sub ha c).continuousOn
-    (fun y hy => hasDerivAt_regularizedGamma_sub ha hc hy) (regularizedGamma_sub_zero ha c).ge
+    (fun y hy => hasDerivAt_regularizedGamma_sub ha hc hy) (by simp [Real.zero_rpow ha.ne'])
     (tendsto_regularizedGamma_sub ha hc) fun y z hy hyz hle => ?_)
   refine mul_neg_of_pos_of_neg (alzerFactor_pos ha hc (hy.trans hyz))
     (sub_neg.2 (Real.exp_lt_one_iff.2 (h y z hy hyz ?_)))
@@ -135,7 +144,7 @@ private theorem regularizedGamma_lt_one_sub_exp_neg_rpow (ha : 0 < a) (hc : 0 < 
     (f := fun y => -(regularizedGamma a y - (1 - Real.exp (-(c * y))) ^ a)) hx
     (continuous_regularizedGamma_sub ha c).neg.continuousOn
     (fun y hy => (hasDerivAt_regularizedGamma_sub ha hc hy).fun_neg)
-    (by rw [regularizedGamma_sub_zero ha c, neg_zero])
+    (by simp [Real.zero_rpow ha.ne'])
     (by simpa only [neg_zero] using (tendsto_regularizedGamma_sub ha hc).neg)
     fun y z hy hyz hle => ?_))
   refine neg_lt_zero.2 (mul_pos (alzerFactor_pos ha hc (hy.trans hyz))
@@ -167,9 +176,9 @@ theorem regularizedGamma_mem_Ioo_of_lt_one (ha : 0 < a) (ha1 : a < 1) (hx : 0 < 
       ((1 - Real.exp (-(Real.Gamma (1 + a) ^ (-1 / a) * x))) ^ a) := by
   constructor
   · have key := one_sub_exp_neg_rpow_lt_regularizedGamma (c := 1) ha one_pos
-      (fun y z hy hyz h => ?_) hx
+      (fun _ _ _ hyz h => ?_) hx
     · simpa only [one_mul] using key
-    have := Real.strictMonoOn_log_div_one_sub_exp_neg hy (hy.trans hyz) hyz
+    have := Real.strictMono_log_div_one_sub_exp_neg hyz
     simp only [alzerLog, one_mul, sub_self, zero_mul, add_zero] at h ⊢
     nlinarith
   · have hc : 0 < Real.Gamma (1 + a) ^ (-1 / a) :=
@@ -203,9 +212,9 @@ theorem regularizedGamma_mem_Ioo_of_one_lt (ha : 1 < a) (hx : 0 < x) :
     have h3 := mul_lt_mul_of_pos_left h1 (sub_pos.2 ha)
     exact mul_neg_of_pos_of_neg (mul_pos hc hz) (by linarith)
   · have key := regularizedGamma_lt_one_sub_exp_neg_rpow (c := 1) ha0 one_pos
-      (fun y z hy hyz h => ?_) hx
+      (fun _ _ _ hyz h => ?_) hx
     · simpa only [one_mul] using key
-    have := Real.strictMonoOn_log_div_one_sub_exp_neg hy (hy.trans hyz) hyz
+    have := Real.strictMono_log_div_one_sub_exp_neg hyz
     simp only [alzerLog, one_mul, sub_self, zero_mul, add_zero] at h ⊢
     nlinarith
 
@@ -214,12 +223,6 @@ end TauCeti
 namespace Complex
 
 /-! ### The median -/
-
-/-- `2 log r < r - 1/r` for `r > 1`, which is `u < sinh u` at `u = log r`. -/
-private theorem two_mul_log_lt {r : ℝ} (hr : 1 < r) : 2 * Real.log r < r - r⁻¹ := by
-  have h := Real.self_lt_sinh_iff.2 (Real.log_pos hr)
-  rw [Real.sinh_log (by linarith)] at h
-  linarith
 
 /-- **DLMF 8.10.13, left inequality**: `Γ(a, a)/Γ(a) < 1/2` for every real `a > 0`. -/
 theorem upperIncompleteGamma_self_ofReal_re_div_Gamma_lt (ha : 0 < a) :
@@ -252,7 +255,7 @@ theorem upperIncompleteGamma_self_ofReal_re_div_Gamma_lt (ha : 0 < a) :
     refine mul_neg_of_pos_of_neg (inv_pos.2 ht0) (sub_neg.2 ?_)
     rw [Real.rpow_def_of_pos ht0, Real.rpow_def_of_pos hs, ← Real.exp_add, ← Real.exp_add,
       Real.exp_lt_exp, Real.log_div (by positivity) ht0.ne', Real.log_pow]
-    have h1 := two_mul_log_lt ((one_lt_div ha).2 ht)
+    have h1 := Real.two_mul_log_lt_sub_inv ((one_lt_div ha).2 ht)
     rw [Real.log_div ht0.ne' ha.ne', inv_div] at h1
     have h2 := mul_lt_mul_of_pos_left h1 ha
     have h3 : a * (t / a - a / t) = t - a ^ 2 / t := by field_simp

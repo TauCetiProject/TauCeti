@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Upper
 import TauCeti.Analysis.Calculus.MeanValue
-import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.OfReal
+import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 
 /-!
 # Gautschi's inequalities for the upper incomplete Gamma function
@@ -69,8 +69,7 @@ private theorem tendsto_gautschiLog (a c : ℝ) : Tendsto (gautschiLog a c) atTo
   simp only [mul_zero, sub_zero] at h
   exact h.congr fun y => by rw [gautschiLog]; ring
 
-/-- Once `gautschiLog` is nonnegative it is positive from then on: it increases, then decreases
-to `0`. -/
+/-- For `1 ≤ c`, once `gautschiLog` is nonnegative it is positive from then on. -/
 private theorem gautschiLog_pos (ha : 0 < a) (ha1 : a < 1) (hc : 1 ≤ c) (hy : 0 < y) (hyz : y < z)
     (h : 0 ≤ gautschiLog a c y) : 0 < gautschiLog a c z := by
   have hz := hy.trans hyz
@@ -134,11 +133,16 @@ private theorem hasDerivAt_gautschi (ha : 0 < a) (ha1 : a < 1) (hc : 1 ≤ c) (h
   have hc0 : c ≠ 0 := by linarith
   have hexp : y ^ (a - 1) * (y + a * (c - 1)) * Real.exp (gautschiLog a c y) =
       (y + c) ^ (a - 1) * (y + (c - a)) := by
-    rw [gautschiLog, Real.exp_sub, Real.exp_sub, Real.exp_log h1, Real.exp_log h2,
-      ← Real.log_div h3.ne' hy.ne', mul_comm (1 - a), ← Real.rpow_def_of_pos (div_pos h3 hy),
-      Real.div_rpow h3.le hy.le, ← neg_sub a 1, Real.rpow_neg h3.le, Real.rpow_neg hy.le]
-    have := Real.rpow_pos_of_pos h3 (a - 1)
-    have := Real.rpow_pos_of_pos hy (a - 1)
+    have _ := Real.rpow_pos_of_pos h3 (a - 1)
+    have _ := Real.rpow_pos_of_pos hy (a - 1)
+    have epow : Real.exp ((1 - a) * (Real.log (y + c) - Real.log y)) =
+        y ^ (a - 1) / (y + c) ^ (a - 1) := by
+      rw [Real.rpow_def_of_pos h3, Real.rpow_def_of_pos hy, ← Real.exp_sub]
+      ring_nf
+    have elog : Real.exp (gautschiLog a c y) =
+        (y + (c - a)) / (y + a * (c - 1)) / (y ^ (a - 1) / (y + c) ^ (a - 1)) := by
+      rw [gautschiLog, Real.exp_sub, Real.exp_sub, Real.exp_log h1, Real.exp_log h2, epow]
+    rw [elog]
     field_simp
   refine ((hasDerivAt_upperIncompleteGamma_ofReal_re a hy).fun_sub
     (((hasDerivAt_neg y).exp.fun_mul ((((hasDerivAt_id' y).add_const c).rpow_const
@@ -195,8 +199,9 @@ private theorem gautschi_two_lt_upperIncompleteGamma (ha : 0 < a) (ha1 : a < 1) 
     fun _ hy => mul_neg_of_pos_of_neg (gautschiFactor_pos ha one_le_two (hx.trans hy))
       (sub_neg.2 (Real.exp_lt_one_iff.2 (gautschiLog_two_neg ha ha1 (hx.trans hy)))))
 
-/-- If `c^{a-1} = a Γ(a)`, then `Γ(a, y) - G(y)` vanishes at `y = 0` and at infinity, and it
-decreases, then increases. -/
+/-- If `c^{a-1} = a Γ(a)`, then `Γ(a, y) - G(y)` vanishes at `y = 0` and at infinity, and
+its derivative is positive beyond any point where it is nonnegative. So the difference is negative
+in between. -/
 private theorem upperIncompleteGamma_lt_gautschi (ha : 0 < a) (ha1 : a < 1) (hc : 1 ≤ c)
     (hca : c ^ (a - 1) = a * Real.Gamma a) (hx : 0 < x) :
     (upperIncompleteGamma a x).re < Real.exp (-x) * ((x + c) ^ a - x ^ a) / (a * c) := by

@@ -12,6 +12,7 @@ import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import TauCeti.Algebra.Order.Field.GeomSum
 
 /-!
@@ -117,6 +118,7 @@ polynomial rate `x² / 2 - x³ / 3`.
 * `Real.neg_two_le_mul_log_one_add_div`: `-2 ≤ t * log (1 + (z - 1) / t)` for `0 ≤ z` and
   `2 ≤ t`.
 * `Real.geom_sum_le_pow_div_log`: `∑_{j < J} x ^ j ≤ x ^ J / log x` for `x > 1`.
+* `Real.two_mul_log_lt_sub_inv`: `2 log r < r - r⁻¹` for `r > 1`.
 -/
 
 public section
@@ -374,6 +376,12 @@ theorem geom_sum_le_pow_div_log {x : ℝ} (hx : 1 < x) (J : ℕ) :
     ∑ j ∈ Finset.range J, x ^ j ≤ x ^ J / log x :=
   (TauCeti.geom_sum_le_pow_div_sub_one hx J).trans <| div_le_div_of_nonneg_left (by positivity)
     (log_pos hx) (log_le_sub_one_of_pos (zero_lt_one.trans hx))
+
+/-- `2 log r < r - r⁻¹` for `r > 1`, which is `u < sinh u` at `u = log r`. -/
+theorem two_mul_log_lt_sub_inv {r : ℝ} (hr : 1 < r) : 2 * log r < r - r⁻¹ := by
+  have h := self_lt_sinh_iff.2 (log_pos hr)
+  rw [sinh_log (by linarith)] at h
+  linarith
 
 end Real
 

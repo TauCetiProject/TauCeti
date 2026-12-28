@@ -66,6 +66,9 @@ is bounded on `x ≥ 0`; for every real `σ` it is bounded on every half-line `x
 * `Real.one_sub_exp_neg_div_two_nonneg`: `0 ≤ 1 - exp (-t) / 2` for `0 ≤ t`.
 * `Real.one_sub_exp_neg_pos`: `0 < 1 - exp (-a)` for `0 < a`, and
   `Real.one_sub_mul_one_sub_exp_neg_pos`: `0 < 1 - p (1 - exp (-a))` for `0 ≤ a` and `p ≤ 1`.
+* `Real.add_one_mul_exp_neg_le_one`: `(y + 1) exp (-y) ≤ 1` for every real `y`.
+* `Real.strictAntiOn_one_div_sub_one_div_exp_sub_one`: `1 / u - 1 / (exp u - 1)` is strictly
+  decreasing in `u > 0`.
 * `TauCeti.exp_neg_le_rpow_iff`: `exp (-t) ≤ y ^ ε ↔ exp (-(t / ε)) ≤ y` for `0 ≤ y`, `0 < ε`.
 * `TauCeti.abs_log_sub_le_iff`: `|log x - y| ≤ C ↔ exp (-C) * exp y ≤ x ∧ x ≤ exp C * exp y` for
   `0 < x`.
@@ -384,6 +387,36 @@ theorem _root_.Real.one_sub_exp_neg_div_two_nonneg {t : ℝ} (ht : 0 ≤ t) :
 /-- For `a > 0`, `1 − exp (−a)` is positive. -/
 theorem _root_.Real.one_sub_exp_neg_pos {a : ℝ} (ha : 0 < a) : 0 < 1 - exp (-a) :=
   sub_pos.2 (exp_lt_one_iff.2 (neg_neg_of_pos ha))
+
+/-- `(y + 1) exp (-y) ≤ 1` for every real `y`: this is `y + 1 ≤ exp y`. -/
+theorem _root_.Real.add_one_mul_exp_neg_le_one (y : ℝ) : (y + 1) * exp (-y) ≤ 1 := by
+  rw [exp_neg, ← div_eq_mul_inv, div_le_one (exp_pos y)]
+  exact add_one_le_exp y
+
+/-- `1/u - 1/(e^u - 1)` is strictly decreasing in `u > 0`. -/
+theorem _root_.Real.strictAntiOn_one_div_sub_one_div_exp_sub_one :
+    StrictAntiOn (fun u => 1 / u - 1 / (exp u - 1)) (Set.Ioi 0) := by
+  have hE {u : ℝ} (hu : 0 < u) : 0 < exp u - 1 := sub_pos.2 (one_lt_exp_iff.2 hu)
+  have hd {u : ℝ} (hu : 0 < u) : HasDerivAt (fun u => 1 / u - 1 / (exp u - 1))
+      (-1 / u ^ 2 - -exp u / (exp u - 1) ^ 2) u := by
+    simp only [one_div]
+    exact ((hasDerivAt_id u).fun_inv hu.ne').fun_sub
+      (((hasDerivAt_exp u).sub_const 1).fun_inv (hE hu).ne')
+  refine strictAntiOn_of_hasDerivWithinAt_neg (convex_Ioi 0)
+    (fun u hu => (hd hu).continuousAt.continuousWithinAt)
+    (fun u hu => (hd (by simpa using hu)).hasDerivWithinAt) fun u hu => ?_
+  have hu : 0 < u := by simpa using hu
+  -- `u < 2 sinh (u / 2)`, that is `u² e^u < (e^u - 1)²`
+  have hs := self_lt_sinh_iff.2 (half_pos hu)
+  have h1 : exp u - 1 = 2 * sinh (u / 2) * exp (u / 2) := by
+    rw [sinh_eq, mul_div_cancel₀ _ two_ne_zero, sub_mul, ← exp_add, ← exp_add]
+    simp
+  have h2 : exp u = exp (u / 2) ^ 2 := by rw [← exp_natCast_mul]; congr 1; push_cast; ring
+  have h3 : u ^ 2 < (2 * sinh (u / 2)) ^ 2 := by gcongr; linarith
+  have _ : 0 < sinh (u / 2) := by linarith
+  rw [h1, h2, neg_div, neg_div, sub_neg_eq_add, neg_add_lt_iff_lt_add, add_zero, mul_pow,
+    div_mul_cancel_right₀ (by positivity), ← one_div]
+  exact one_div_lt_one_div_of_lt (by positivity) h3
 
 /-- For `0 < x`, `x / (1 - exp (-x)) ≤ 2 ^ x`: indeed `x ≤ 2 sinh (x / 2)` gives
 `x / (1 - exp (-x)) ≤ exp (x / 2)`, and `exp (1 / 2) ≤ 2`. -/

@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Upper
+import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.Calculus.MeanValue
-import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.OfReal
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Recurrences
 
 /-!
@@ -29,17 +29,20 @@ equation with `>` (or `<`) in place of `=` lies below (or above) `N`, because
 ## Main results
 
 * `Complex.rpow_mul_exp_neg_le_upperIncompleteGamma_ofReal_re`: the reverse of 8.10.1, for `1 ≤ a`;
-* `Complex.rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_eq`: the recurrence
-  `N(a, x) = 1 + ((a - 1)/x) N(a - 1, x)`, which identifies the factor `ϑ` of 8.10.3;
 * `Complex.mem_Ioc_of_rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_eq`: `0 < ϑ ≤ 1` for
-  `a ≤ 2`, 8.10.4;
+  `a ≤ 2` and `a ≠ 1`, 8.10.4;
 * `Complex.tendsto_atTop_of_rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_eq`: `ϑ → 1` as
-  `x → ∞`, 8.10.3;
+  `x → ∞` for `a ≠ 1`, 8.10.3;
 * `Complex.rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_mem_Ioo` and
   `Complex.rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_mem_Ioo_two`: the bounds 8.10.5–8.10.6
-  for `n = 1` and `n = 2`;
+  for `n = 1` and `n = 2`, for `a < 1`;
 * `Complex.tendsto_rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_atTop`: `N(a, x) → 1` as
-  `x → ∞`.
+  `x → ∞`, for every real `a`.
+
+The factor `ϑ` of 8.10.3 is defined by `N(a, x) = 1 + ((a - 1)/x) ϑ`. For `a ≠ 1` this determines
+it, and the recurrence `Complex.rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_eq` identifies it as
+`ϑ = N(a - 1, x)`. At `a = 1` the equation reads `N(1, x) = 1` and holds for every `ϑ`, so the
+results about an arbitrary solution `ϑ` exclude `a = 1`.
 
 ## References
 
@@ -66,9 +69,8 @@ private theorem rpow_mul_exp_mul_rpow_mul_exp_neg (a : ℝ) (hx : 0 < x) :
 /-- **The reverse of DLMF 8.10.1**: for `1 ≤ a` and `0 < x`, `x^{a-1} e^{-x} ≤ Γ(a, x)`. -/
 theorem rpow_mul_exp_neg_le_upperIncompleteGamma_ofReal_re (ha : 1 ≤ a) (hx : 0 < x) :
     x ^ (a - 1) * Real.exp (-x) ≤ (upperIncompleteGamma a x).re := by
-  have h := congrArg re (upperIncompleteGamma_add_one (ofReal_mem_slitPlane.2 hx) (a - 1 : ℝ))
-  rw [show ((a - 1 : ℝ) : ℂ) + 1 = a by push_cast; ring, add_re, re_ofReal_mul,
-    ← ofReal_cpow hx.le, ← ofReal_neg, ← ofReal_exp, ← ofReal_mul, ofReal_re] at h
+  have h := upperIncompleteGamma_ofReal_re_add_one (a - 1) hx
+  rw [sub_add_cancel] at h
   rw [h]
   exact le_add_of_nonneg_left (mul_nonneg (by linarith)
     (upperIncompleteGamma_ofReal_re_pos (a - 1) hx).le)
@@ -80,20 +82,6 @@ private theorem rpow_mul_exp_mul_upperIncompleteGamma_le_one (ha : a ≤ 1) (hx 
         gcongr
         exact upperIncompleteGamma_ofReal_re_le_rpow_mul_exp_neg ha hx
     _ = 1 := rpow_mul_exp_mul_rpow_mul_exp_neg a hx
-
-/-- The recurrence DLMF 8.8.2 for the normalized function `N(a, x) = x^{1-a} e^x Γ(a, x)`:
-`N(a, x) = 1 + ((a - 1)/x) N(a - 1, x)`. So the factor `ϑ` of DLMF 8.10.3 is `N(a - 1, x)`. -/
-theorem rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_eq (a : ℝ) (hx : 0 < x) :
-    x ^ (1 - a) * Real.exp x * (upperIncompleteGamma a x).re =
-      1 + (a - 1) / x *
-        (x ^ (1 - (a - 1)) * Real.exp x * (upperIncompleteGamma (a - 1 : ℝ) x).re) := by
-  have h := congrArg re (upperIncompleteGamma_add_one (ofReal_mem_slitPlane.2 hx) (a - 1 : ℝ))
-  rw [show ((a - 1 : ℝ) : ℂ) + 1 = a by push_cast; ring, add_re, re_ofReal_mul,
-    ← ofReal_cpow hx.le, ← ofReal_neg, ← ofReal_exp, ← ofReal_mul, ofReal_re] at h
-  rw [h, mul_add, rpow_mul_exp_mul_rpow_mul_exp_neg a hx, show 1 - (a - 1) = 1 - a + 1 by ring,
-    Real.rpow_add_one hx.ne']
-  field_simp
-  ring
 
 /-- **DLMF 8.10.4**: for `a ≤ 2` and `0 < x`, the factor `ϑ` defined by DLMF 8.10.3,
 `x^{1-a} e^x Γ(a, x) = 1 + ((a - 1)/x) ϑ`, satisfies `0 < ϑ ≤ 1`. At `a = 1` the equation does not
@@ -122,11 +110,6 @@ private theorem rpow_mul_exp_mul_lt {r u : ℝ} (hx : 0 < x)
   calc _ < x ^ (1 - a) * Real.exp x * (x ^ (a - 1) * Real.exp (-x) * r) := by gcongr
     _ = r := by rw [← mul_assoc, rpow_mul_exp_mul_rpow_mul_exp_neg a hx, one_mul]
 
-/-- `x^{a-1} e^{-x} → 0` as `x → ∞`. -/
-private theorem tendsto_rpow_mul_exp_neg (s : ℝ) :
-    Tendsto (fun x : ℝ => x ^ s * Real.exp (-x)) atTop (𝓝 0) := by
-  simpa using tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero s 1 one_pos
-
 section Comparison
 
 variable {R R' : ℝ → ℝ}
@@ -148,7 +131,8 @@ private theorem tendsto_upperIncompleteGamma_sub (a : ℝ) (hR : ∀ y, 0 < y �
     Tendsto (fun y : ℝ => (upperIncompleteGamma a y).re - y ^ (a - 1) * Real.exp (-y) * R y)
       atTop (𝓝 0) := by
   have h : Tendsto (fun y : ℝ => y ^ (a - 1) * Real.exp (-y) * R y) atTop (𝓝 0) := by
-    refine squeeze_zero' ?_ ?_ (tendsto_rpow_mul_exp_neg (a - 1)) <;>
+    refine squeeze_zero' ?_ ?_ (by simpa using
+      tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero (a - 1) 1 one_pos) <;>
       filter_upwards [eventually_gt_atTop 0] with y hy
     · have := (hR y hy).1
       positivity
@@ -156,7 +140,8 @@ private theorem tendsto_upperIncompleteGamma_sub (a : ℝ) (hR : ∀ y, 0 < y �
   simpa using (tendsto_upperIncompleteGamma_ofReal_re_atTop a).sub h
 
 /-- **Lower comparison.** The function `N(y) = y^{1-a} e^y Γ(a, y)` solves
-`N' = (1 + (1 - a)/y) N - 1`; if `R` satisfies `R' > (1 + (1 - a)/y) R - 1`, then `R < N`. -/
+`N' = (1 + (1 - a)/y) N - 1`; if `0 ≤ R(y) ≤ 1` and `R' > (1 + (1 - a)/y) R - 1` for all `y > 0`,
+then `R < N`. -/
 private theorem lt_rpow_mul_exp_mul_upperIncompleteGamma (hR : ∀ y, 0 < y → HasDerivAt R (R' y) y)
     (hR01 : ∀ y, 0 < y → R y ∈ Icc 0 1)
     (h : ∀ y, 0 < y → 0 < 1 + R' y - (1 + (1 - a) / y) * R y) (hx : 0 < x) :
@@ -172,7 +157,8 @@ private theorem lt_rpow_mul_exp_mul_upperIncompleteGamma (hR : ∀ y, 0 < y → 
       exact neg_lt_zero.2 (by positivity)
   exact lt_rpow_mul_exp_mul hx (sub_pos.1 key)
 
-/-- **Upper comparison**, the reverse of the lower one. -/
+/-- **Upper comparison**: if `0 ≤ R(y) ≤ 1` and `R' < (1 + (1 - a)/y) R - 1` for all `y > 0`, then
+`N < R`, where `N(y) = y^{1-a} e^y Γ(a, y)`. -/
 private theorem rpow_mul_exp_mul_upperIncompleteGamma_lt (hR : ∀ y, 0 < y → HasDerivAt R (R' y) y)
     (hR01 : ∀ y, 0 < y → R y ∈ Icc 0 1)
     (h : ∀ y, 0 < y → 1 + R' y - (1 + (1 - a) / y) * R y < 0) (hx : 0 < x) :
@@ -316,14 +302,7 @@ theorem tendsto_rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_atTop (a : ℝ) 
   | zero =>
     have ha : a < 1 := by rw [Nat.cast_zero] at hn; linarith
     have h : Tendsto (fun x : ℝ => x / (x + 1 - a)) atTop (𝓝 1) := by
-      have h0 : Tendsto (fun x : ℝ => (1 - a) / (x + (1 - a))) atTop (𝓝 0) :=
-        tendsto_const_nhds.div_atTop (tendsto_atTop_add_const_right _ _ tendsto_id)
-      refine ((tendsto_const_nhds (x := (1 : ℝ))).sub h0).congr' ?_ |>.trans (by simp)
-      filter_upwards [eventually_gt_atTop 0] with x hx
-      have : x + (1 - a) ≠ 0 := by linarith
-      rw [add_sub_assoc]
-      field_simp
-      ring
+      simpa [add_sub_assoc] using TauCeti.tendsto_add_div_add_atTop (0 : ℝ) (1 - a)
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le' h tendsto_const_nhds ?_ ?_ <;>
       filter_upwards [eventually_gt_atTop 0] with x hx
     · exact (rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_mem_Ioo ha hx).1.le

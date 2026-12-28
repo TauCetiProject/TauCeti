@@ -562,12 +562,6 @@ private theorem re_tricomi_neg_iff {x : ℝ} (hx : 0 < x) {n : ℕ} {a : ℝ}
   rw [re_tricomi_eq hx ha, mul_neg_iff, sub_neg, Real.one_lt_exp_iff, neg_pos]
   simp [hp, hp.not_gt]
 
-/-- `x ↦ Re γ*(a, x)` is continuous on `ℝ`. -/
-private theorem continuous_re_tricomi_right (a : ℝ) :
-    Continuous fun y : ℝ => (tricomiIncompleteGamma a y).re :=
-  Complex.continuous_re.comp
-    ((Complex.differentiable_tricomiIncompleteGamma a).continuous.comp Complex.continuous_ofReal)
-
 /-- `γ*(-m, x) = xᵐ > 0` for `x > 0`. -/
 private theorem re_tricomi_neg_natCast (m : ℕ) {x : ℝ} (hx : 0 < x) :
     0 < (tricomiIncompleteGamma (-(m : ℝ)) x).re := by
@@ -722,7 +716,8 @@ private theorem exists_logGap_neg {n : ℕ} (hn : 1 ≤ n) :
       ← Complex.ofReal_inv, Complex.ofReal_re, inv_lt_zero]
     refine Real.Gamma_neg_of_mem_Ioo (n := n - 1) ⟨?_, ?_⟩ <;>
       · rw [Nat.cast_sub hn]; push_cast; simp only [a]; linarith
-  have hev := (continuous_re_tricomi_right a).continuousAt.eventually_lt continuousAt_const h0
+  have hev := (Complex.continuous_re_tricomiIncompleteGamma_ofReal a).continuousAt.eventually_lt
+    continuousAt_const h0
   obtain ⟨x, hx, hx0⟩ := ((hev.filter_mono nhdsWithin_le_nhds).and
     (self_mem_nhdsWithin (s := Ioi (0 : ℝ)))).exists
   exact ⟨x, hx0, a, ha, (re_tricomi_neg_iff hx0 ha).1 hx⟩
@@ -775,7 +770,8 @@ private theorem logGap_sSup_nonneg {n : ℕ} (hn : 1 ≤ n) {a : ℝ}
   have hxs := sSup_negSet_pos hn
   by_contra h
   have hf := (re_tricomi_neg_iff hxs ha).2 (not_le.1 h)
-  have hev := (continuous_re_tricomi_right a).continuousAt.eventually_lt continuousAt_const hf
+  have hev := (Complex.continuous_re_tricomiIncompleteGamma_ofReal a).continuousAt.eventually_lt
+    continuousAt_const hf
   obtain ⟨y, hy, hxy⟩ := ((hev.filter_mono nhdsWithin_le_nhds).and
     (self_mem_nhdsWithin (s := Ioi xs))).exists
   have hy0 : 0 < y := hxs.trans hxy
@@ -814,9 +810,10 @@ private theorem exists_logGap_sSup_eq_zero {n : ℕ} (hn : 1 ≤ n) :
   rw [mem_iInter] at ha₀
   have ha₀I : a₀ ∈ I := hIcc (ha₀ ⟨s₀, le_rfl, hs₀xs⟩).1
   have hfxs : (tricomiIncompleteGamma a₀ xs).re ≤ 0 :=
-    le_of_tendsto ((continuous_re_tricomi_right a₀).continuousAt.tendsto.mono_left
-      nhdsWithin_le_nhds) (Filter.mem_of_superset (Ioo_mem_nhdsLT hs₀xs)
-        fun y hy => (ha₀ ⟨y, hy.1.le, hy.2⟩).2)
+    le_of_tendsto
+      ((Complex.continuous_re_tricomiIncompleteGamma_ofReal a₀).continuousAt.tendsto.mono_left
+        nhdsWithin_le_nhds) (Filter.mem_of_superset (Ioo_mem_nhdsLT hs₀xs)
+          fun y hy => (ha₀ ⟨y, hy.1.le, hy.2⟩).2)
   exact ⟨a₀, ha₀I, le_antisymm ((re_tricomi_nonpos_iff (sSup_negSet_pos hn) ha₀I).1 hfxs)
     (logGap_sSup_nonneg hn ha₀I)⟩
 

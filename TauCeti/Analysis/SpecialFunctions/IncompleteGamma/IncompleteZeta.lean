@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Lower
 public import Mathlib.NumberTheory.LSeries.RiemannZeta
 import Mathlib.NumberTheory.LSeries.HurwitzZetaValues
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Exp.LatticeSum
 import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
 
@@ -101,9 +102,7 @@ theorem integrableOn_cpow_div_exp_sub_one {s : ℂ} (hs : 1 < s.re) :
   have hE : 0 < Real.exp t - 1 := by linarith [Real.add_one_lt_exp ht0.ne']
   have hP : 0 < t ^ (s.re - 1 - 1) := Real.rpow_pos_of_pos ht0 _
   -- `(1 + t) e^{−t} ≤ 1` is the inequality that makes the bound work
-  have key : (1 + t) * Real.exp (-t) ≤ 1 := by
-    rw [Real.exp_neg, ← div_eq_mul_inv, div_le_one (Real.exp_pos t)]
-    linarith [Real.add_one_le_exp t]
+  have key : (1 + t) * Real.exp (-t) ≤ 1 := add_comm t 1 ▸ Real.add_one_mul_exp_neg_le_one t
   have hee : Real.exp (-t) * Real.exp t = 1 := by
     rw [← Real.exp_add, neg_add_cancel, Real.exp_zero]
   have hpow : t ^ (s.re - 1) = t ^ (s.re - 1 - 1) * t := by
