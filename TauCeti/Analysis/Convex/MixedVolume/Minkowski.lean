@@ -82,10 +82,6 @@ private noncomputable def hessMatrix (φ : EuclideanSpace ℝ (Fin n) → ℝ)
   LinearMap.toMatrix (EuclideanSpace.basisFun (Fin n) ℝ).toBasis
     (EuclideanSpace.basisFun (Fin n) ℝ).toBasis (hessianOperator φ x).toLinearMap
 
-private theorem hessMatrix_smul (c : ℝ) (φ : EuclideanSpace ℝ (Fin n) → ℝ)
-    (x : EuclideanSpace ℝ (Fin n)) : hessMatrix (c • φ) x = c • hessMatrix φ x := by
-  simp [hessMatrix]
-
 private theorem hessMatrix_sum {ι : Type*} {s : Finset ι} {φ : ι → EuclideanSpace ℝ (Fin n) → ℝ}
     (hφ : ∀ i ∈ s, Differentiable ℝ (φ i)) (hφ₂ : ∀ i ∈ s, Differentiable ℝ (∇ (φ i)))
     (x : EuclideanSpace ℝ (Fin n)) :
@@ -237,10 +233,9 @@ theorem integrable_mixedDiscriminant_hessianOperator (hb : ∀ i, IsBounded (P i
     ((PiLp.lipschitzWith_toLp 2 _).isBounded_image (hb i)).exists_lipschitzWith_realSupportFunction
   -- Each `φ i` grows at most linearly, so a partial sum is bounded by the support function of a
   -- ball, up to a constant.
-  have hgrow (i : Fin n) (x : EuclideanSpace ℝ (Fin n)) : φ i x ≤ L i * ‖x‖ + C i := by
-    have h := (hL i).dist_le_mul x 0
-    rw [realSupportFunction_zero_right, dist_zero_right, dist_zero_right, Real.norm_eq_abs] at h
-    linarith [hC i x, le_abs_self (realSupportFunction (WithLp.toLp 2 '' P i) x)]
+  have hgrow (i : Fin n) (x : EuclideanSpace ℝ (Fin n)) : φ i x ≤ L i * ‖x‖ + C i :=
+    (hC i x).trans <| add_le_add_left
+      ((Real.le_norm_self _).trans ((hL i).norm_le_mul (realSupportFunction_zero_right _) x)) _
   have hint (I : Finset (Fin n)) : Integrable fun x => (hessMatrix (∑ i ∈ I, φ i) x).det := by
     have hgrad : ∇ (∑ i ∈ I, φ i) = ∑ i ∈ I, ∇ (φ i) := funext fun x => by
       rw [gradient_sum fun i _ => hφ i x, Finset.sum_apply]
@@ -319,7 +314,8 @@ theorem factorial_mul_volume_sum_smul {ι : Type*} [Fintype ι] {P : ι → Set 
         fun i _ => ((hφ i).smul (hc i)).differentiable_gradient,
       MultilinearMap.map_sum _ fun (_ : Fin n) i => hessMatrix (c i • φ i) x]
     refine Finset.sum_congr rfl fun w _ => ?_
-    simp only [hessMatrix_smul]
+    simp only [hessMatrix, hessianOperator_const_smul, ContinuousLinearMap.toLinearMap_smul,
+      LinearEquiv.map_smul]
     exact MultilinearMap.map_smul_univ _ (fun k => c (w k)) fun k => hessMatrix (φ (w k)) x
   rw [← hsum.integral_det, ← integral_const_mul]
   simp only [hexpand]

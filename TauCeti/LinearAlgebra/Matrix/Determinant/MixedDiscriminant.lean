@@ -88,9 +88,7 @@ theorem mixedDiscriminant_comp_perm (A : n → Matrix n n R) (τ : Equiv.Perm n)
 @[simp]
 theorem mixedDiscriminant_const (A : Matrix n n R) :
     mixedDiscriminant n R (fun _ => A) = (Fintype.card n).factorial * A.det := by
-  have h : (of fun i => A i) = A := by
-    ext i j
-    rw [of_apply]
+  have h : (of fun i => A i) = A := of.apply_symm_apply A
   simp [mixedDiscriminant_apply, Fintype.card_perm, h]
 
 /-- **Polarization of the determinant.** The mixed discriminant is the alternating sum of the
@@ -104,9 +102,8 @@ theorem mixedDiscriminant_eq_sum_neg_one_pow (A : n → Matrix n n R) :
   refine h.symm.trans (Fintype.sum_equiv (compl_involutive.toPerm _) _ _ fun S => ?_)
   rw [Function.Involutive.coe_toPerm, Nat.add_comm (Fintype.card n),
     TauCeti.neg_one_pow_add_eq_sub (Finset.card_le_univ Sᶜ), ← Finset.card_compl, compl_compl]
-  have hrows : (of fun i => (∑ j ∈ Sᶜ, A j) i) = ∑ j ∈ Sᶜ, A j := by
-    ext i j
-    rw [of_apply]
+  have hrows : (of fun i => (∑ j ∈ Sᶜ, A j) i) = ∑ j ∈ Sᶜ, A j :=
+    of.apply_symm_apply (∑ j ∈ Sᶜ, A j)
   rw [hrows, smul_eq_mul]
 
 /-- The mixed discriminant of the rank one matrices `u i (v i)ᵀ` is the product of the determinants

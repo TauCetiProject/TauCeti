@@ -106,7 +106,7 @@ theorem mongeAmpereMeasure_univ_eq_of_abs_sub_realSupportFunction_le {ν : Measu
       mongeAmpereMeasure_apply μ hconv.convex_epigraph_coe (fun _ => EReal.coe_ne_bot _) hμ
         MeasurableSet.univ]
     simp only [ne_eq, EReal.coe_ne_top, not_false_eq_true, ofPred_true, interior_univ, inter_univ]
-    exact measure_mono (hb.interior_subset_subgradientImage_univ hc fun x => by
+    exact measure_mono (hb.interior_subset_subgradientImage_univ hc.lowerSemicontinuous fun x => by
       linarith [(abs_le.1 (hu x)).1])
 
 variable [μ.IsAddHaarMeasure]
