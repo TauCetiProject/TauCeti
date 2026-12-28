@@ -58,6 +58,8 @@ to be `c`-convex with respect to `{x₀}` (survey, arXiv p. 40), while
   `x₀`;
 * `TauCeti.satisfiesLoeperMaximumPrinciple_of_isPreconnected_cSuperdifferential` and
   `TauCeti.satisfiesLoeperMaximumPrinciple_of_convex_image_cSuperdifferential` — the converses;
+* `TauCeti.satisfiesWeakMTW_of_isPreconnected_cSuperdifferential` — if every `c`-subdifferential is
+  preconnected, then the cost satisfies A3w;
 * `TauCeti.satisfiesLoeperMaximumPrinciple_tfae` — Loeper's theorem, the survey's Theorem 4.6.
 
 ## References
@@ -346,6 +348,45 @@ section Loeper
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
   [NormedSpace ℝ F] {c : E × F → ℝ} {U : Set E} {V : Set F}
 
+/-- **Preconnected `c`-subdifferentials give A3w** (De Philippis–Figalli survey, Theorem 4.6,
+(i) ⇒ (iv), arXiv p. 38). Let `U` be an open subset of a real Banach space, `V` a subset of a real
+normed space, and `c` a cost of class `C⁴` on `U × V`, twisted on `V` and nondegenerate on
+`U × interior V`. If for every real potential `c`-concave with respect to a finite set `K ⊆ V` every
+`c`-subdifferential, for the cost restricted to `U × V`, is preconnected, then `c` satisfies the
+weak Ma–Trudinger–Wang condition on `U × V`. Neither set needs to be `c`-convex with respect to the
+other.
+
+The source `U` must be open: the cost `c (x, y) = -⟪x, y⟫ + x₁² y₂² / 2` on `ℝ² × ℝ²` fails A3w at
+`x = 0`, while for `U = {0}` every `c`-subdifferential is `V` itself. -/
+theorem satisfiesWeakMTW_of_isPreconnected_cSuperdifferential [CompleteSpace E] (hU : IsOpen U)
+    (hc : ContDiffOn ℝ 4 c (U ×ˢ V))
+    (htw : ∀ x ∈ U, InjOn (fun y ↦ fderiv ℝ (fun x' ↦ c (x', y)) x) V)
+    (hnd : ∀ x ∈ U, ∀ y ∈ interior V,
+      (fderiv ℝ (fun y' ↦ fderiv ℝ (fun x' ↦ c (x', y')) x) y).IsInvertible)
+    (h : ∀ K ⊆ V, K.Finite → ∀ φ : E → ℝ,
+      IsCConcave (fun z : U × K ↦ c (z.1, z.2)) (fun x : U ↦ (φ x : EReal)) → ∀ x₀ : U,
+        IsPreconnected {y : V | (x₀, y) ∈ cSuperdifferential (fun z : U × V ↦ c (z.1, z.2))
+          fun x : U ↦ (φ x : EReal)}) :
+    SatisfiesWeakMTW c U V := by
+  refine satisfiesWeakMTW_iff.2 fun x hx y hy ξ η hηξ ↦ ?_
+  -- Nondegeneracy makes `F` complete.
+  have : CompleteSpace F := ContinuousLinearMap.completeSpace_of_isInvertible (hnd x hx y hy)
+  have hdiff (x : E) (hx : x ∈ U) (y : F) (hy : y ∈ V) :
+      DifferentiableAt ℝ (fun x' ↦ c (x', y)) x :=
+    ((hc.comp (contDiffOn_id.prodMk contDiffOn_const) fun x' hx' ↦ ⟨hx', hy⟩).contDiffAt
+      (hU.mem_nhds hx)).differentiableAt four_ne_zero
+  have hswap : ContDiffOn ℝ 4 (fun q : F × E ↦ c (q.2, q.1)) (V ×ˢ U) :=
+    hc.comp (contDiffOn_snd.prodMk contDiffOn_fst) fun q hq ↦ ⟨hq.2, hq.1⟩
+  have hcont (x : E) (hx : x ∈ U) : ContinuousOn (fun y ↦ fderiv ℝ (fun x' ↦ c (x', y)) x) V := by
+    intro y hy
+    simpa only [fderivWithin_of_isOpen hU hx] using
+      (ContDiffWithinAt.fderivWithin (m := 0) (f := fun (y : F) (x' : E) ↦ c (x', y))
+        (hswap (y, x) ⟨hy, hx⟩) contDiffWithinAt_const hU.uniqueDiffOn (by norm_num) hy
+          fun _ _ ↦ hx).continuousWithinAt
+  exact ((satisfiesLoeperMaximumPrinciple_of_isPreconnected_cSuperdifferential hU hdiff hcont htw
+    h).satisfiesWeakMTW hU (hc.mono (prod_mono_right interior_subset)) htw hnd).mtwTensor_nonneg
+      hx hy hηξ
+
 /-- **Loeper's theorem** (De Philippis–Figalli survey, Theorem 4.6, arXiv p. 38). Let `E` be a
 finite-dimensional real normed space, `F` a real normed space, `U ⊆ E` and `V ⊆ F` open, and `c` a
 cost of class `C⁴` on `U × V`, twisted in both variables and nondegenerate (the survey's (C0)–(C3)),
@@ -396,11 +437,9 @@ theorem satisfiesLoeperMaximumPrinciple_tfae [FiniteDimensional ℝ E] (hU : IsO
       (differentiableAt_id.prodMk (differentiableAt_const y))
   have hderiv := (ContDiffOn.fderiv_partial_of_isOpen (m := 0) (by simpa using hc₁)
     (hU.prod hV)).continuousOn
-  tfae_have 1 → 3 := fun h ↦
-    satisfiesLoeperMaximumPrinciple_of_isPreconnected_cSuperdifferential hU hdiff
-      (fun x hx ↦ hderiv.comp (continuousOn_const.prodMk continuousOn_id) fun y hy ↦ ⟨hx, hy⟩) htw
-      fun _ hKV _ _ hφ ↦ h _ (hφ.of_comp_right (c := fun z : U × V ↦ c (z.1, z.2))
-        (Set.inclusion hKV))
+  tfae_have 1 → 4 := fun h ↦ satisfiesWeakMTW_of_isPreconnected_cSuperdifferential hU hc htw
+    (fun x hx y hy ↦ hnd x hx y (interior_subset hy)) fun _ hKV _ _ hφ ↦
+      h _ (hφ.of_comp_right (c := fun z : U × V ↦ c (z.1, z.2)) (Set.inclusion hKV))
   tfae_have 3 → 1 := fun h φ _ x₀ ↦
     h.isPreconnected_cSuperdifferential x₀ (hVU.mono (singleton_subset_iff.2 x₀.property)) φ
       (htw x₀ x₀.property) fun _ ⟨y, hy, hyEq⟩ ↦ by

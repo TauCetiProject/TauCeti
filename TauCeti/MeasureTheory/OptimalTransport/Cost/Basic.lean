@@ -254,23 +254,20 @@ variable {f : X → ℝ≥0∞} {g : Y → ℝ≥0∞}
 
 /-- The cost of a fixed plan splits off the terms depending on one variable each: those
 contribute the two marginal integrals, which do not depend on the plan. -/
-theorem IsCoupling.lintegral_add_split (hπ : IsCoupling π μ ν) (hf : Measurable f)
-    (hg : Measurable g) (c : X × Y → ℝ≥0∞) :
+theorem IsCoupling.lintegral_add_split (hπ : IsCoupling π μ ν) (hf : AEMeasurable f μ)
+    (hg : AEMeasurable g ν) (c : X × Y → ℝ≥0∞) :
     ∫⁻ z, (c z + f z.1 + g z.2) ∂π = ∫⁻ z, c z ∂π + ∫⁻ x, f x ∂μ + ∫⁻ y, g y ∂ν := by
-  have hf' : Measurable fun z : X × Y ↦ f z.1 := hf.comp measurable_fst
-  have hg' : Measurable fun z : X × Y ↦ g z.2 := hg.comp measurable_snd
-  have hfst : ∫⁻ z, f z.1 ∂π = ∫⁻ x, f x ∂μ := by
-    rw [← hπ.fst_eq]
-    exact (lintegral_map hf measurable_fst).symm
-  have hsnd : ∫⁻ z, g z.2 ∂π = ∫⁻ y, g y ∂ν := by
-    rw [← hπ.snd_eq]
-    exact (lintegral_map hg measurable_snd).symm
-  rw [lintegral_add_right _ hg', lintegral_add_right _ hf', hfst, hsnd]
+  have hf' : AEMeasurable (fun z ↦ f z.1) π :=
+    hf.comp_quasiMeasurePreserving hπ.measurePreserving_fst.quasiMeasurePreserving
+  have hg' : AEMeasurable (fun z ↦ g z.2) π :=
+    hg.comp_quasiMeasurePreserving hπ.measurePreserving_snd.quasiMeasurePreserving
+  rw [lintegral_add_right' _ hg', lintegral_add_right' _ hf',
+    hπ.measurePreserving_fst.lintegral_comp' hf, hπ.measurePreserving_snd.lintegral_comp' hg]
 
 /-- Adding to the cost a term in the first variable and a term in the second shifts the
 transport cost by the two marginal integrals. Both sides are `∞` when there is no coupling, so
 no feasibility hypothesis is needed. -/
-theorem transportCost_add_split (hf : Measurable f) (hg : Measurable g) :
+theorem transportCost_add_split (hf : AEMeasurable f μ) (hg : AEMeasurable g ν) :
     transportCost (fun z ↦ c z + f z.1 + g z.2) μ ν
       = transportCost c μ ν + ∫⁻ x, f x ∂μ + ∫⁻ y, g y ∂ν := by
   simp only [transportCost, ENNReal.iInf_add]
