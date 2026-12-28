@@ -76,7 +76,7 @@ private theorem zeroMultiset_eq_zero_of_nonpos_of_gaussNorm_sub_lt (hr : r ≤ 0
 
 omit [IsUltrametricDist K] [CompleteSpace L] in
 /-- The zeros on the sphere are those of the closed disc which are not in the open disc. -/
-private theorem card_filter_zeroMultiset_norm_eq_eq_sub (f : PowerSeries K) :
+private theorem _root_.PowerSeries.card_filter_zeroMultiset_norm_eq_sub (f : PowerSeries K) :
     ((f.zeroMultiset r L).filter (‖·‖ = r)).card =
       (f.zeroMultiset r L).card - ((f.zeroMultiset r L).filter (‖·‖ < r)).card := by
   have h := congrArg Multiset.card (Multiset.filter_add_not (‖·‖ < r) (f.zeroMultiset r L))
@@ -148,7 +148,7 @@ theorem card_filter_zeroMultiset_norm_eq_eq_of_gaussNorm_sub_lt_of_splits
     (hsQ : (Q.map (algebraMap K L)).Splits) :
     ((f.zeroMultiset r L).filter (‖·‖ = r)).card =
       ((g.zeroMultiset r L).filter (‖·‖ = r)).card := by
-  rw [card_filter_zeroMultiset_norm_eq_eq_sub f, card_filter_zeroMultiset_norm_eq_eq_sub g,
+  rw [f.card_filter_zeroMultiset_norm_eq_sub, g.card_filter_zeroMultiset_norm_eq_sub,
     card_zeroMultiset_eq_of_gaussNorm_sub_lt_of_splits h he hf hsP he' hg hsQ,
     card_filter_zeroMultiset_norm_lt_eq_of_gaussNorm_sub_lt_of_splits h he hf hsP he' hg hsQ]
 
@@ -202,7 +202,7 @@ theorem card_filter_zeroMultiset_norm_eq_eq_of_gaussNorm_sub_lt
     (h : (f - g).gaussNorm norm r < f.gaussNorm norm r) :
     ((f.zeroMultiset r L).filter (‖·‖ = r)).card =
       ((g.zeroMultiset r L).filter (‖·‖ = r)).card := by
-  rw [card_filter_zeroMultiset_norm_eq_eq_sub f, card_filter_zeroMultiset_norm_eq_eq_sub g,
+  rw [f.card_filter_zeroMultiset_norm_eq_sub, g.card_filter_zeroMultiset_norm_eq_sub,
     card_zeroMultiset_eq_of_gaussNorm_sub_lt hfr hgr h,
     card_filter_zeroMultiset_norm_lt_eq_of_gaussNorm_sub_lt hfr hgr h]
 
