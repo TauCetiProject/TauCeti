@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Symplectic.Manifold.SliceChart
 public import TauCeti.Topology.Algebra.ProperAction.Cocompact
 
 import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Map
+import TauCeti.Geometry.Lie.Exponential.Derivative.Basic
 import TauCeti.Geometry.Lie.Subgroup.NormalQuotient
 import TauCeti.Geometry.Lie.Subgroup.Stabilizer
 import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
@@ -55,6 +56,7 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsToricOrbifoldPres
 * `ker_bilinFormAt`: the null directions of `σ` are exactly the directions `ξ_P(x)`, `dπ ξ = 0`.
 * `mem_criticalPoints_iff`: the component `⟨μ, τ⟩` is critical at `x` exactly when `τ` is the
   image of an element of the isotropy algebra `𝔤_x`.
+* `eq_zero_of_forall_apply_eq`: the component `⟨μ, τ⟩` is constant only for `τ = 0`.
 * `properSMul`: if `T` is compact, `G` acts properly.
 * `ker_bilinFormAt_eq_orbitTangent`, `isotropy_ker_eq_bot`: `K` acts locally freely, and its orbit
   directions are the null directions of `σ`.
@@ -83,6 +85,7 @@ open scoped Manifold ContDiff
 namespace TauCeti.SmoothTwoForm
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+attribute [local instance] ContMDiffMul.boundarylessManifold
 
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
@@ -220,6 +223,33 @@ theorem mem_criticalPoints_iff (h : σ.IsToricOrbifoldPresentation I π μ) {x :
     exact sub_eq_zero.2 hηx.symm
   · rintro ⟨ξ, hξ, rfl⟩
     exact hμ.mem_criticalPoints_of_eq_zero ((InfinitesimalAction.mem_isotropy_iff _ _).1 hξ)
+
+/-- **No component of the moment map of a toric orbifold is constant.** If the component
+`y ↦ ⟨μ y, τ⟩` of the moment map of a toric orbifold presentation is constant, then `τ = 0`. Indeed
+`τ` then lies in the image of every isotropy algebra, so its one-parameter subgroup in `T` fixes
+every point of the orbifold, on which `T` acts effectively. -/
+theorem eq_zero_of_forall_apply_eq [IP.Boundaryless] [T2Space P]
+    (h : σ.IsToricOrbifoldPresentation I π μ) {τ : GroupLieAlgebra IT T}
+    (hτ : ∀ x y : P, μ x τ = μ y τ) : τ = 0 := by
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  have : T2Space T := IT.t2Space_of_lieGroup ∞
+  obtain ⟨ζ, rfl⟩ := h.surjective_groupLieAlgebraMap τ
+  have hexp (ξ : GroupLieAlgebra I G) :=
+    ContMDiffMonoidMorphism.map_mulInvariantExp ⟨π, h.contMDiff_hom⟩ ξ
+  refine forall_mulInvariantExp_smul_eq_one_iff.1 fun t ↦ ?_
+  rw [← map_smul]
+  refine (hexp _).symm.trans (h.mem_ker_of_forall_exists_smul_eq _ fun x ↦ ?_)
+  -- At `x`, `exp (t ζ)` differs from an element of the stabilizer by one of the kernel.
+  obtain ⟨ξ, hξ, hξζ⟩ := h.mem_criticalPoints_iff.1 <| show x ∈ criticalPoints IP
+      (fun y ↦ μ y (π.groupLieAlgebraMap I IT ζ)) by
+    rw [funext fun y ↦ hτ y x, criticalPoints_const]
+    exact mem_univ x
+  have hx := inv_mem (Lie.mem_isotropy_fundamental_iff.1 hξ t)
+  refine ⟨mulInvariantExp (I := I) (t • ζ) * (mulInvariantExp (I := I) (t • ξ))⁻¹, ?_, ?_⟩
+  · rw [MonoidHom.mem_ker, map_mul, map_inv, mul_inv_eq_one]
+    refine (hexp _).trans (.trans ?_ (hexp _).symm)
+    exact congrArg _ (by rw [map_smul, map_smul]; exact congrArg (t • ·) hξζ.symm)
+  · rw [mul_smul, MulAction.mem_stabilizer_iff.1 hx]
 
 /-! ### The action of the kernel -/
 

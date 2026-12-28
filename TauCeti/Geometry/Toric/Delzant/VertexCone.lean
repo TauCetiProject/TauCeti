@@ -67,6 +67,8 @@ The proof has three steps.
 
 ## Main results
 
+* `TauCeti.Toric.mem_extremePoints_of_span_eq_top`: a point at which valid inequalities with
+  spanning normals are active is a vertex.
 * `TauCeti.Toric.facetPolyhedron_eq_of_extremePoints`,
   `TauCeti.Toric.exists_finite_facetPolyhedron_eq`: a nonempty compact convex set with valid
   inequalities at its vertices which describe the directions entering it there is cut out by
@@ -118,6 +120,20 @@ private theorem apply_le_apply_of_corner (hΔ : Convex ℝ Δ) (hv : v ∈ Δ)
   isMinOn_iff.1 (IsMinOn.of_isLocalMinOn_of_convexOn (f := fun y : StrongDual ℝ V ↦ y (i n)) hv
     (eventually_nhdsWithin_iff.2 (hloc.mono fun _ h hy ↦ h.1 hy n hn))
     ((ContinuousLinearMap.apply ℝ ℝ (i n)).toLinearMap.convexOn hΔ)) y hy
+
+/-- **A point at which valid inequalities with spanning normals are active is a vertex.** If `v ∈ Δ`
+satisfies `⟨v, i(n)⟩ ≤ ⟨y, i(n)⟩` for all `y ∈ Δ` and all `n` in a set `s` whose image spans `V`,
+then `v` is an extreme point of `Δ`. -/
+theorem mem_extremePoints_of_span_eq_top (hv : v ∈ Δ) (hsp : Submodule.span ℝ (i '' s) = ⊤)
+    (hle : ∀ y ∈ Δ, ∀ n ∈ s, v (i n) ≤ y (i n)) : v ∈ Δ.extremePoints ℝ := by
+  refine mem_extremePoints_iff_left.2 ⟨hv, fun y hy z hz ⟨a, b, ha, hb, hab, hv'⟩ ↦ ?_⟩
+  refine ContinuousLinearMap.coe_injective (LinearMap.ext_on hsp ?_)
+  rintro _ ⟨n, hn, rfl⟩
+  have h : a * y (i n) + b * z (i n) = v (i n) := congrArg (fun w : StrongDual ℝ V ↦ w (i n)) hv'
+  have hz' := mul_le_mul_of_nonneg_left (hle z hz n hn) hb.le
+  refine le_antisymm (le_of_mul_le_mul_left ?_ ha) (hle y hy n hn)
+  rw [ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_coe]
+  linear_combination h + hz' - v (i n) * hab
 
 /-- From a corner `v` of `Δ`, a short segment in any direction `w` that is nonnegative on the
 normals of the corner stays in `Δ`. -/
