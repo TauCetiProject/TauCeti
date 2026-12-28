@@ -28,7 +28,8 @@ The sum of `1 / sin (π k / q)` over the nonzero frequencies `1 ≤ k < q` is bo
 by `(2q / π) log (4q / π)`. The leading constant `2 / π` is used in explicit
 Pólya–Vinogradov bounds for character interval sums. Every natural power of cosecant is convex
 between the poles, and the squared cosecant is log-convex there because `log ∘ sin` is concave;
-for its squared and fourth powers we give integral formulas.
+for its squared and fourth powers we give integral formulas. The difference `1 / sin x - 1 / x`,
+which measures how far the cosecant is from its polar part at `0`, is nondecreasing on `[0, π)`.
 
 The midpoint integral comparison is from C. Pomerance, *Remarks on the Pólya–Vinogradov
 inequality*, Integers 11 (2011), 531–542, proof of Lemma 4. Here the symmetric integral is
@@ -90,6 +91,62 @@ private theorem intervalIntegrable_inv_sin_of_mem_Ioo {a b : ℝ}
     (ha : a ∈ Ioo 0 π) (hb : b ∈ Ioo 0 π) :
     IntervalIntegrable (fun x ↦ (sin x)⁻¹) volume a b :=
   (continuousOn_inv_sin_Ioo.mono (ordConnected_Ioo.uIcc_subset ha hb)).intervalIntegrable
+
+/-- The bound `x² cos x ≤ sin² x` for `|x| ≤ 3π/2`. It says that `1 / sin x - 1 / x` has nonnegative
+derivative between `0` and `π`; see `Real.monotoneOn_inv_sin_sub_inv`. -/
+theorem sq_mul_cos_le_sin_sq {x : ℝ} (hx : |x| ≤ 3 * π / 2) : x ^ 2 * cos x ≤ sin x ^ 2 := by
+  wlog hx₀ : 0 ≤ x generalizing x
+  · simpa using this (x := -x) (by rwa [abs_neg]) (by linarith)
+  rw [abs_of_nonneg hx₀] at hx
+  rcases le_or_gt (π / 2) x with h | h
+  · exact (mul_nonpos_of_nonneg_of_nonpos (sq_nonneg x)
+      (cos_nonpos_of_pi_div_two_le_of_le h (by linarith))).trans (sq_nonneg _)
+  -- With `s = x / 2`, combine `s cos s ≤ sin s` with `cos 2s = cos² s - sin² s ≤ cos⁴ s`.
+  have hcos : 0 < cos (x / 2) := cos_pos_of_mem_Ioo ⟨by linarith, by linarith⟩
+  have hcosx : 0 ≤ cos x := cos_nonneg_of_mem_Icc ⟨by linarith, h.le⟩
+  have htan : x / 2 * cos (x / 2) ≤ sin (x / 2) := by
+    rw [← le_div_iff₀ hcos, ← tan_eq_sin_div_cos]
+    exact le_tan (by linarith) (by linarith)
+  have hsq : (x / 2) ^ 2 * cos (x / 2) ^ 2 ≤ sin (x / 2) ^ 2 := by
+    rw [← mul_pow]
+    gcongr
+  have hc : cos x = cos (x / 2) ^ 2 - sin (x / 2) ^ 2 := by
+    rw [← cos_two_mul', mul_div_cancel₀ x two_ne_zero]
+  have hs : sin x = 2 * sin (x / 2) * cos (x / 2) := by
+    rw [← sin_two_mul, mul_div_cancel₀ x two_ne_zero]
+  have h₁ := sin_sq_add_cos_sq (x / 2)
+  refine le_of_mul_le_mul_right ?_ (pow_pos hcos 2)
+  calc x ^ 2 * cos x * cos (x / 2) ^ 2
+      = 4 * ((x / 2) ^ 2 * cos (x / 2) ^ 2) * cos x := by ring
+    _ ≤ 4 * sin (x / 2) ^ 2 * cos x := by gcongr
+    _ ≤ 4 * sin (x / 2) ^ 2 * (cos (x / 2) ^ 2 * cos (x / 2) ^ 2) := by
+        gcongr
+        rw [hc]
+        nlinarith [sq_nonneg (sin (x / 2) ^ 2)]
+    _ = sin x ^ 2 * cos (x / 2) ^ 2 := by rw [hs]; ring
+
+/-- The difference `1 / sin x - 1 / x` is nondecreasing on `[0, π)`. At `x = 0`, where both terms
+have a pole, it takes its limit `0`, by the convention `0⁻¹ = 0`. -/
+theorem monotoneOn_inv_sin_sub_inv : MonotoneOn (fun x ↦ (sin x)⁻¹ - x⁻¹) (Ico 0 π) := by
+  have hsin {x : ℝ} (hx : x ∈ Ioo 0 π) : 0 < sin x := sin_pos_of_pos_of_lt_pi hx.1 hx.2
+  have hderiv {x : ℝ} (hx : x ∈ Ioo 0 π) :
+      HasDerivAt (fun x ↦ (sin x)⁻¹ - x⁻¹) (-cos x / sin x ^ 2 - -(x ^ 2)⁻¹) x :=
+    ((hasDerivAt_sin x).fun_inv (hsin hx).ne').sub (hasDerivAt_inv hx.1.ne')
+  have hmono : MonotoneOn (fun x ↦ (sin x)⁻¹ - x⁻¹) (Ioo 0 π) := by
+    refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Ioo 0 π)
+      (fun x hx ↦ (hderiv hx).continuousAt.continuousWithinAt)
+      (fun x hx ↦ (hderiv (interior_subset hx)).hasDerivWithinAt) fun x hx ↦ ?_
+    replace hx := interior_subset hx
+    have h := sq_mul_cos_le_sin_sq (x := x) (by rw [abs_of_pos hx.1]; linarith [hx.2, pi_pos])
+    rw [sub_neg_eq_add, neg_div, neg_add_eq_sub, sub_nonneg, inv_eq_one_div,
+      div_le_div_iff₀ (pow_pos (hsin hx) 2) (pow_pos hx.1 2)]
+    linarith
+  intro x hx y hy hxy
+  rcases hx.1.eq_or_lt with rfl | hx₀
+  · rcases hxy.eq_or_lt with rfl | hy₀
+    · exact le_rfl
+    · simpa using inv_anti₀ (hsin ⟨hy₀, hy.2⟩) (sin_le hy.1)
+  · exact hmono ⟨hx₀, hx.2⟩ ⟨hx₀.trans_le hxy, hy.2⟩ hxy
 
 /-- Every natural power of cosecant is convex between `0` and `π`. -/
 theorem convexOn_inv_sin_pow_Ioo (n : ℕ) : ConvexOn ℝ (Ioo 0 π) (fun x ↦ (sin x ^ n)⁻¹) := by
