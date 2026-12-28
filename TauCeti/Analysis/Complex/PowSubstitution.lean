@@ -8,8 +8,8 @@ module
 public import Mathlib.Analysis.Calculus.FDeriv.Measurable
 public import Mathlib.Analysis.Calculus.InverseFunctionTheorem.Deriv
 public import TauCeti.MeasureTheory.Integral.NormRpow
-import Mathlib.Analysis.Calculus.InverseFunctionTheorem.ContDiff
 import TauCeti.Analysis.Calculus.FDeriv.Basic
+import TauCeti.Analysis.Calculus.InverseFunctionTheorem.Comp
 import TauCeti.Analysis.Complex.Conformal.Area
 import TauCeti.Analysis.Complex.OperatorNorm
 import TauCeti.Analysis.Complex.RootsOfUnity.Quotient
@@ -219,29 +219,6 @@ private theorem natCast_mul_pow_sub_one_ne_zero (hd : d ≠ 0) {z : ℂ} (hz : z
     (d : ℂ) * z ^ (d - 1) ≠ 0 :=
   mul_ne_zero (Nat.cast_ne_zero.2 hd) (pow_ne_zero _ hz)
 
-open scoped ContDiff in
-/-- The substitution `z ↦ x + zᵈ` has an analytic local inverse `g` near a point `z ≠ 0`, with
-derivative `(d z ^ (d - 1))⁻¹`. -/
-private theorem exists_localInverse_add_pow (hd : d ≠ 0) (x : ℂ) {z : ℂ} (hz0 : z ≠ 0) :
-    ∃ g : ℂ → ℂ, g (x + z ^ d) = z ∧ ContDiffAt ℂ ω g (x + z ^ d) ∧
-      HasDerivAt g ((d : ℂ) * z ^ (d - 1))⁻¹ (x + z ^ d) ∧
-        ∀ᶠ y in 𝓝 (x + z ^ d), x + g y ^ d = y := by
-  have hf := hasStrictDerivAt_add_pow x z d
-  have hf' := natCast_mul_pow_sub_one_ne_zero hd hz0
-  have hc : ContDiffAt ℂ ω (fun z ↦ x + z ^ d) z := by fun_prop
-  exact ⟨hf.localInverse _ _ _ hf', (hf.eventually_left_inverse hf').self_of_nhds,
-    hc.to_localInverse (hf.hasStrictFDerivAt_equiv hf').hasFDerivAt (by simp),
-    (hf.to_localInverse hf').hasDerivAt, hf.eventually_right_inverse hf'⟩
-
-/-- A branch `V` with `V (x + zᵈ) = u z` near `z` is `u ∘ g` near `x + zᵈ`, for a local inverse `g`
-of the substitution which is continuous there. -/
-private theorem eventuallyEq_comp_of_forall_add_pow_eq {Y : Type*} {V u : ℂ → Y}
-    (hV : ∀ z ∈ s, V (x + z ^ d) = u z) {z : ℂ} (hs : s ∈ 𝓝 z) {g : ℂ → ℂ}
-    (hgz : g (x + z ^ d) = z) (hg : ContinuousAt g (x + z ^ d))
-    (hgr : ∀ᶠ y in 𝓝 (x + z ^ d), x + g y ^ d = y) : V =ᶠ[𝓝 (x + z ^ d)] u ∘ g := by
-  filter_upwards [hgr, hg (hgz.symm ▸ hs)] with y hy hys
-  rw [Function.comp_apply, ← hV _ hys, hy]
-
 /-- **The derivative of a branch through a power substitution.** Let `V (x + zᵈ) = u z` for all
 `z` in a set `s`. At a point `z ≠ 0` of which `s` is a neighbourhood and where `u` has derivative
 `u'`, the branch `V` has derivative `u'` composed with multiplication by `(d z ^ (d - 1))⁻¹`, the
@@ -251,21 +228,32 @@ theorem hasFDerivAt_of_forall_add_pow_eq (hd : d ≠ 0) (hV : ∀ z ∈ s, V (x 
     (hu : HasFDerivAt u u' z) :
     HasFDerivAt V (u'.comp ((ContinuousLinearMap.smulRight (1 : ℂ →L[ℂ] ℂ)
       ((d : ℂ) * z ^ (d - 1))⁻¹).restrictScalars ℝ)) (x + z ^ d) := by
+  have hf := hasStrictDerivAt_add_pow x z d
+  have hf' := natCast_mul_pow_sub_one_ne_zero hd hz0
   -- The substitution has a local inverse `g` near `z`, through which `V = u ∘ g`.
-  obtain ⟨g, hgz, -, hg, hgr⟩ := exists_localInverse_add_pow hd x hz0
+  set g := hf.localInverse _ _ _ hf'
+  have hg : HasDerivAt g ((d : ℂ) * z ^ (d - 1))⁻¹ (x + z ^ d) :=
+    (hf.to_localInverse hf').hasDerivAt
+  have hgz : g (x + z ^ d) = z := (hf.eventually_left_inverse hf').self_of_nhds
+  have hcont : Tendsto g (𝓝 (x + z ^ d)) (𝓝 z) := by
+    simpa only [hgz] using hg.continuousAt.tendsto
+  have heq : V =ᶠ[𝓝 (x + z ^ d)] u ∘ g := by
+    filter_upwards [hf.eventually_right_inverse hf', hcont hs] with y hy hys
+    rw [Function.comp_apply, ← hV _ hys, hy]
   have hu' : HasFDerivAt u u' (g (x + z ^ d)) := by rwa [hgz]
-  exact (hu'.comp (x + z ^ d) (hg.hasFDerivAt.restrictScalars ℝ)).congr_of_eventuallyEq
-    (eventuallyEq_comp_of_forall_add_pow_eq hV hs hgz hg.continuousAt hgr)
+  exact (hu'.comp (x + z ^ d) (hg.hasFDerivAt.restrictScalars ℝ)).congr_of_eventuallyEq heq
 
 /-- **Regularity of a branch off the branch point.** If `V (x + zᵈ) = u z` on a neighbourhood `s`
 of a point `z ≠ 0` at which `u` is `Cⁿ`, then `V` is `Cⁿ` at `x + zᵈ`. -/
 theorem contDiffAt_of_forall_add_pow_eq {n : WithTop ℕ∞} (hd : d ≠ 0)
     (hV : ∀ z ∈ s, V (x + z ^ d) = u z) {z : ℂ} (hs : s ∈ 𝓝 z) (hz0 : z ≠ 0)
     (hu : ContDiffAt ℝ n u z) : ContDiffAt ℝ n V (x + z ^ d) := by
-  obtain ⟨g, hgz, hg, -, hgr⟩ := exists_localInverse_add_pow hd x hz0
-  have hu' : ContDiffAt ℝ n u (g (x + z ^ d)) := by rwa [hgz]
-  exact (hu'.comp (x + z ^ d) ((hg.restrict_scalars ℝ).of_le le_top)).congr_of_eventuallyEq
-    (eventuallyEq_comp_of_forall_add_pow_eq hV hs hgz hg.continuousAt hgr)
+  have hf' := natCast_mul_pow_sub_one_ne_zero hd hz0
+  have hf := ((hasStrictDerivAt_add_pow x z d).hasStrictFDerivAt_equiv hf').hasFDerivAt
+  exact ContDiffAt.of_comp_right (φ := fun z ↦ x + z ^ d) (m := ⊤)
+    (L := (ContinuousLinearEquiv.unitsEquivAut ℂ (Units.mk0 _ hf')).restrictScalars ℝ)
+    (hu.congr_of_eventuallyEq (eventually_of_mem hs hV)) (by fun_prop)
+    (hf.restrictScalars ℝ) (by simp) le_top
 
 /-- **Differentiability of a branch off the branch point.** If `V (x + zᵈ) = u z` on an open set
 `s` on which `u` is differentiable, then `V` is differentiable at every point of the image of `s`
