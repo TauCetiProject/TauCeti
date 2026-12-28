@@ -55,6 +55,7 @@ uniform and its power-bounded elements form the unit ball.
 
 * `TauCeti.RamifiedWittVector.norm_algebraMap_intervalRing`: the norm of `B_[r,s]` on bounded
   vectors.
+* `TauCeti.RamifiedWittVector.norm_algebraMap_intervalRing_le_one`: `‖a‖ ≤ 1` for `a : O`.
 * `TauCeti.RamifiedWittVector.norm_algebraMap_self_mul_intervalRing`: `‖π x‖ = c ‖x‖`;
   `TauCeti.RamifiedWittVector.norm_intervalRingUniformizer_zpow_mul`: `‖π ^ n x‖ = c ^ n ‖x‖` for
   integers `n`.
@@ -241,6 +242,19 @@ theorem norm_algebraMap_intervalRing (x : Wᵇ) :
     ‖algebraMap Wᵇ B x‖ = max (gaussNorm f c r (x : W A)) (gaussNorm f c s (x : W A)) := by
   rw [Completion.algebraMap_def, Completion.norm_coe, IntervalLocalization.norm_algebraMap]
 
+variable {hpow hπ hc hr hs} in
+/-- The image of `O` in `B_[r,s]` lies in the unit ball. -/
+theorem norm_algebraMap_intervalRing_le_one (a : O) : ‖algebraMap O B a‖ ≤ 1 := by
+  have key {ρ : ℝ} (hρ : 0 < ρ) : gaussNorm f c ρ (algebraMap O (W A) a) ≤ 1 := by
+    refine gaussNorm_le fun n ↦ ?_
+    rw [gaussTerm_def, algebraMap_coeff, MvPolynomial.eq_C_of_isEmpty (ramifiedWittStructure ..),
+      MvPolynomial.aeval_C]
+    refine (mul_le_of_le_one_left (pow_nonneg hc.1.le n) (Real.rpow_le_one (apply_nonneg f _)
+      (hpow.apply_algebraMap_le_one_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ _)
+      (by positivity))).trans (pow_le_one₀ hc.1.le hc.2.le)
+  rw [IsScalarTower.algebraMap_apply O Wᵇ B, norm_algebraMap_intervalRing]
+  exact max_le (key hr) (key hs)
+
 /-- Multiplication by `π` multiplies the norm of `B_[r,s]` by `c`. -/
 @[simp]
 theorem norm_algebraMap_self_mul_intervalRing (x : B) : ‖algebraMap O B π * x‖ = c * ‖x‖ := by
@@ -277,12 +291,14 @@ theorem isPseudoUniformizer_algebraMap_self_intervalRing :
 noncomputable def intervalRingUniformizer : Bˣ :=
   (isPseudoUniformizer_algebraMap_self_intervalRing hpow hπ hc hr hs).isUnit.unit
 
+variable {hpow hπ hc hr hs} in
 /-- The underlying element of the unit `intervalRingUniformizer` is `π`. -/
 @[simp]
 theorem coe_intervalRingUniformizer :
     (intervalRingUniformizer hpow hπ hc hr hs : B) = algebraMap O B π :=
   (rfl)
 
+variable {hpow hπ hc hr hs} in
 /-- Multiplication by an integer power `π ^ n` multiplies the norm of `B_[r,s]` by `c ^ n`. -/
 @[simp]
 theorem norm_intervalRingUniformizer_zpow_mul (n : ℤ) (x : B) :

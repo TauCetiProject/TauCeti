@@ -28,7 +28,7 @@ maps of coefficient algebras. For `a = π` it is determined in
   `TauCeti.RamifiedWittVector.intervalRingMap_mem_frobeniusEigenspace`: restriction and maps of
   coefficient algebras preserve eigenvectors.
 * `TauCeti.RamifiedWittVector.norm_intervalRingRestrict_of_mem_frobeniusEigenspace`: an eigenvector
-  for the eigenvalue `π` attains its norm on the inner boundary circle.
+  attains its norm on the inner boundary circle.
 
 ## References
 
@@ -115,25 +115,56 @@ theorem intervalRingMap_mem_frobeniusEigenspace {a : O} {b : B[hr, q*(hr.trans_l
     ← intervalRingMap_intervalRingRestrict, ← intervalRingMap_intervalRingFrobenius, h, map_mul,
     AlgHom.commutes]
 
-/-- **An eigenvector of the Frobenius for the eigenvalue `π` attains its norm on the inner boundary
-circle.** -/
-theorem norm_intervalRingRestrict_of_mem_frobeniusEigenspace {b : B[hr, q*(hr.trans_le hrs)]}
-    (hb : b ∈ frobeniusEigenspace hpow hπ hc hr hrs π) :
+/-- For an eigenvector `b` on the annulus with exponents in `[r, q r]`, the norm on the boundary
+circle with exponent `q r` is at most the norm on the circle with exponent `r`. -/
+private theorem norm_intervalRingRestrict_natCard_mul_le {a : O} {b : B[hr, q*hr]}
+    (hb : b ∈ frobeniusEigenspace hpow hπ hc hr le_rfl a) :
+    ‖intervalRingRestrict hpow hπ hc hr _ (≤q*hr) le_rfl le_rfl b‖ ≤
+      ‖intervalRingRestrict hpow hπ hc hr _ le_rfl le_rfl (≤q*hr) b‖ := by
+  rw [← norm_intervalRingFrobenius, mem_frobeniusEigenspace.1 hb]
+  exact (norm_mul_le _ _).trans
+    (mul_le_of_le_one_left (norm_nonneg _) (norm_algebraMap_intervalRing_le_one a))
+
+/-- **An eigenvector of the Frobenius attains its norm on the inner boundary circle**, for every
+eigenvalue `a : O`. -/
+theorem norm_intervalRingRestrict_of_mem_frobeniusEigenspace {a : O}
+    {b : B[hr, q*(hr.trans_le hrs)]} (hb : b ∈ frobeniusEigenspace hpow hπ hc hr hrs a) :
     ‖intervalRingRestrict hpow hπ hc hr _ le_rfl le_rfl
       (hrs.trans (≤q*(hr.trans_le hrs))) b‖ = ‖b‖ := by
-  refine (norm_intervalRingRestrict_le ..).antisymm ?_
-  by_contra! hlt
-  -- The norm on the outer circle is at most `c * ‖b‖`.
-  have h := congrArg norm (mem_frobeniusEigenspace.1 hb)
-  rw [norm_intervalRingFrobenius, norm_algebraMap_self_mul_intervalRing] at h
-  have houter := norm_intervalRingRestrict_le (hpow := hpow) (hπ := hπ) (hc := hc)
-    (mono hrs) le_rfl le_rfl (intervalRingRestrict hpow hπ hc hr _ (≤q*hr) (mono hrs) le_rfl b)
-  rw [intervalRingRestrict_intervalRingRestrict, h] at houter
-  have hb0 : 0 < ‖b‖ := (norm_nonneg _).trans_lt hlt
   have hrqs := hrs.trans (≤q*(hr.trans_le hrs))
-  refine (norm_eq_max_norm_intervalRingRestrict le_rfl hrqs hrqs le_rfl b).not_gt
-    (max_lt hlt (houter.trans_lt ?_))
-  exact (mul_le_mul_of_nonneg_left (norm_intervalRingRestrict_le ..) hc.1.le).trans_lt
-    (mul_lt_of_lt_one_left hb0 hc.2)
+  have hq : (1 : ℝ) < q := Nat.one_lt_cast.2 Finite.one_lt_card
+  -- Bound the norm on the circle with exponent `ρ` by induction on `n` with `ρ ≤ q ^ n * r`.
+  have key (n : ℕ) : ∀ (ρ : ℝ) (h₁ : r ≤ ρ) (h₂ : ρ ≤ q * s), ρ ≤ (q : ℝ) ^ n * r →
+      ‖intervalRingRestrict hpow hπ hc hr _ h₁ le_rfl h₂ b‖ ≤
+        ‖intervalRingRestrict hpow hπ hc hr _ le_rfl le_rfl hrqs b‖ := by
+    induction n with
+    | zero =>
+      intro ρ h₁ h₂ hρ
+      obtain rfl : r = ρ := h₁.antisymm (by simpa using hρ)
+      rfl
+    | succ n ih =>
+      intro ρ h₁ h₂ hρ
+      obtain ⟨σ, rfl⟩ : ∃ σ, ρ = q * σ := ⟨ρ / q, by field_simp⟩
+      have hσs : σ ≤ s := le_of_mul_le_mul_left h₂ (by positivity)
+      rcases le_total r σ with hσ | hσ
+      · -- The norm on the circle with exponent `q σ` is at most the norm for the exponent `σ`.
+        have h := norm_intervalRingRestrict_natCard_mul_le
+          (intervalRingRestrict_mem_frobeniusEigenspace hb hσ le_rfl hσs)
+        simp only [intervalRingRestrict_intervalRingRestrict] at h
+        exact h.trans (ih σ hσ _ (le_of_mul_le_mul_left (by rwa [← mul_assoc, ← pow_succ'])
+          (by positivity)))
+      · -- The circle lies in the annulus with exponents in `[r, q r]`.
+        have hrq : r ≤ q * r := ≤q*hr
+        have h := norm_intervalRingRestrict_natCard_mul_le
+          (intervalRingRestrict_mem_frobeniusEigenspace hb le_rfl le_rfl hrs)
+        have h' := norm_eq_max_norm_intervalRingRestrict le_rfl hrq hrq le_rfl
+          (intervalRingRestrict hpow hπ hc hr _ le_rfl hrq (mono hrs) b)
+        have h'' := norm_intervalRingRestrict_le (hpow := hpow) (hπ := hπ) (hc := hc) h₁ le_rfl
+          (mono hσ) (intervalRingRestrict hpow hπ hc hr _ le_rfl hrq (mono hrs) b)
+        rw [max_eq_left h] at h'
+        simpa only [h', intervalRingRestrict_intervalRingRestrict] using h''
+  obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt (q * s / r) hq
+  rw [norm_eq_max_norm_intervalRingRestrict le_rfl hrqs hrqs le_rfl b, eq_comm]
+  exact max_eq_left (key n _ hrqs le_rfl ((div_lt_iff₀ hr).1 hn).le)
 
 end TauCeti.RamifiedWittVector

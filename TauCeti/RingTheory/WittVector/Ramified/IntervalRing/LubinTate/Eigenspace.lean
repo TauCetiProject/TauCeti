@@ -43,7 +43,7 @@ construct `O(1)`, and it does not compare the addition of eigenvectors with the 
 
 Injectivity is `TauCeti.RamifiedWittVector.lubinTateSeries_injOn`. For surjectivity, the norm of an
 eigenvector `b` for the eigenvalue `π` is attained on the inner boundary circle, since `φ` is
-isometric and `π` has norm `c < 1`. Approximate `b` by a finite sum `∑ᵢ πⁱ [dᵢ]`. The equation
+isometric and `‖π‖ ≤ 1`. Approximate `b` by a finite sum `∑ᵢ πⁱ [dᵢ]`. The equation
 `φ(b) = π b` shows that `dᵢ ^ q` is close to `dᵢ₋₁`, and it follows that all `dᵢ` are close to
 `x ^ (q⁻ⁱ)` for one `x`. So `b` is approximated by `Θ(x)` up to the factor `c ^ (1 / q)`. Since
 `Θ` is additive up to a smaller error, these approximations can be improved successively, and since
@@ -125,7 +125,8 @@ theorem lubinTateSeries_mem_frobeniusEigenspace (a : A) :
 omit [PerfectRing A (Nat.card (ResidueField O))] in
 /-- An element `g` close to an eigenvector `b` is almost an eigenvector. -/
 private theorem norm_frobenius_sub_le_of_norm_sub_le {b g : B[hr, q*hr]}
-    (hb : b ∈ frobeniusEigenspace hpow hπ hc hr le_rfl π) (hg : ‖b - g‖ ≤ c ^ 2 * ‖b‖) :
+    (hb : b ∈ frobeniusEigenspace hpow hπ hc hr le_rfl π) (hg : ‖g - b‖ ≤ c ^ 2 * ‖b‖)
+    (hgb : ‖g‖ ≤ ‖b‖) :
     ‖algebraMap O B[hr, hr] π * intervalRingRestrict hpow hπ hc hr _ le_rfl le_rfl (≤q*hr) g‖ ≤
         c * ‖b‖ ∧
       ‖intervalRingFrobenius hpow hπ hc hr hr
@@ -133,10 +134,6 @@ private theorem norm_frobenius_sub_le_of_norm_sub_le {b g : B[hr, q*hr]}
         algebraMap O B[hr, hr] π * intervalRingRestrict hpow hπ hc hr _ le_rfl le_rfl (≤q*hr) g‖ ≤
         c * (c * ‖b‖) := by
   have hc0 := hc.1
-  have hcb : c ^ 2 * ‖b‖ ≤ ‖b‖ :=
-    mul_le_of_le_one_left (norm_nonneg _) (pow_le_one₀ hc0.le hc.2.le)
-  have hgb : ‖g‖ ≤ ‖b‖ := IsUltrametricDist.norm_le_of_norm_sub_le le_rfl
-    ((norm_sub_rev g b).trans_le (hg.trans hcb))
   have hR (x : B[hr, q*hr]) : ‖algebraMap O B[hr, hr] π *
       intervalRingRestrict hpow hπ hc hr _ le_rfl le_rfl (≤q*hr) x‖ ≤ c * ‖x‖ := by
     rw [norm_algebraMap_self_mul_intervalRing]
@@ -153,7 +150,6 @@ private theorem norm_frobenius_sub_le_of_norm_sub_le {b g : B[hr, q*hr]}
     simp only [map_sub, mul_sub, mem_frobeniusEigenspace.1 hb]
     abel
   rw [hdefect, ← mul_assoc, ← sq]
-  rw [norm_sub_rev] at hg
   refine (IsUltrametricDist.norm_sub_le_max _ _).trans (max_le ?_ ?_)
   · rw [norm_intervalRingFrobenius]
     exact (norm_intervalRingRestrict_le ..).trans hg
@@ -175,9 +171,9 @@ private theorem exists_approx_of_mem_frobeniusEigenspace {b : B[hr, q*hr]}
   have hcb : c ^ 2 * ‖b‖ ≤ c * ‖b‖ := by
     rw [sq, mul_assoc]
     exact mul_le_of_le_one_left (by positivity) hc.2.le
-  have hbb : c * ‖b‖ ≤ ‖b‖ := mul_le_of_le_one_left (norm_nonneg _) hc.2.le
-  have hgb := IsUltrametricDist.norm_le_of_norm_sub_le le_rfl
-    ((norm_sub_rev _ b).trans_le (hS.le.trans (hcb.trans hbb)))
+  have hgS := (norm_sub_rev _ b).trans_le hS.le
+  have hgb := (IsUltrametricDist.norm_eq_of_norm_sub_le_mul
+    (pow_lt_one₀ hc0.le hc.2 two_ne_zero) hgS).le
   -- The restriction and the Frobenius of the sum are sums over the same set of exponents.
   let S' := S ∪ S.image (· + 1)
   have hS' {n} (hn : n ∉ S') : d n = 0 ∧ d (n - 1) = 0 := by
@@ -193,7 +189,7 @@ private theorem exists_approx_of_mem_frobeniusEigenspace {b : B[hr, q*hr]}
       rw [hd (n - 1) fun h ↦ hn (Finset.mem_image.2 ⟨_, h, sub_add_cancel n 1⟩),
         teichmullerMonomial_zero_right], Finset.sum_image (by simp)]
     simp [Finset.mul_sum, algebraMap_self_mul_teichmullerMonomial]
-  obtain ⟨hR, hdiff⟩ := norm_frobenius_sub_le_of_norm_sub_le hb hS.le
+  obtain ⟨hR, hdiff⟩ := norm_frobenius_sub_le_of_norm_sub_le hb hgS hgb
   rw [hΦS, hRS] at hdiff
   rw [hRS] at hR
   have hΦ := IsUltrametricDist.norm_le_of_norm_sub_le hR
@@ -363,12 +359,12 @@ private theorem exists_norm_sub_lubinTateSeries_le_max {b : B[hr, q*hr]}
     ∃ y, f y < 1 ∧ ‖b - Θ[hr, q*hr] y‖ ≤
       max e (max (c ^ (1 / q : ℝ)) η * ‖b - Θ[hr, q*hr] x‖) := by
   have hc0 := hc.1
-  have hγ1 : c ^ (1 / q : ℝ) ≤ 1 := Real.rpow_le_one hc0.le hc.2.le (by positivity)
+  have hq0 : 0 < q := Nat.card_pos
+  have hγ1 : c ^ (1 / q : ℝ) < 1 := Real.rpow_lt_one hc0.le hc.2 (by positivity)
   obtain ⟨w, hw1, hw⟩ := exists_norm_sub_lubinTateSeries_le hpow hπ hc hr
     (sub_mem hb (lubinTateSeries_mem_frobeniusEigenspace x))
   have hwx : ‖Θ[hr, q*hr] w‖ ≤ ‖b - Θ[hr, q*hr] x‖ :=
-    IsUltrametricDist.norm_le_of_norm_sub_le le_rfl ((norm_sub_rev _ _).trans_le
-      (hw.trans (mul_le_of_le_one_left (norm_nonneg _) hγ1)))
+    (IsUltrametricDist.norm_eq_of_norm_sub_le_mul hγ1 ((norm_sub_rev _ _).trans_le hw)).le
   have hxm := hmK x hx1 (IsUltrametricDist.norm_le_of_norm_sub_le hbK
     ((norm_sub_rev _ _).trans_le hxK))
   have hwm := hmK w hw1 (hwx.trans hxK)

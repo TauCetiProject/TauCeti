@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.TeichmullerMon
 import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
 import TauCeti.Algebra.Group.Action.Pow
 import TauCeti.Algebra.Order.Archimedean.Basic
+import TauCeti.Analysis.Normed.Ring.PowerRecursion
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.Robba.Basic
 import TauCeti.Topology.MetricSpace.Ultra.Completion
@@ -91,44 +92,27 @@ variable (x : ℤ → A)
 summable in the interval ring if and only if `f (x 0) < 1`. -/
 theorem _root_.IsPowMul.summable_teichmullerMonomial_iff (hx : ∀ i, x (i + 1) ^ q = x i) :
     (Summable fun i : ℤ ↦ t i (x i)) ↔ f (x 0) < 1 := by
-  refine ⟨fun h ↦ ?_, fun hx₀ ↦ ?_⟩
-  · -- If `1 ≤ f (x 0)`, the terms of index `-n` have norm at least `1`.
-    by_contra! hx₀
-    have hx' (n : ℕ) : 1 ≤ f (x (-n)) := by
-      induction n with
-      | zero => simpa using hx₀
-      | succ n ih =>
-        rw [← hx, Nat.cast_succ, neg_add, neg_add_cancel_right, hpow _ Nat.card_pos]
-        exact one_le_pow₀ ih
-    have h' := (h.comp_injective (i := fun n : ℕ ↦ -(n : ℤ)) fun m n hmn ↦ by
-      simpa using hmn).tendsto_atTop_zero.norm
-    rw [norm_zero] at h'
-    obtain ⟨n, hn⟩ := (h'.eventually_lt_const one_pos).exists
-    refine hn.not_ge ?_
-    rw [Function.comp_apply, norm_teichmullerMonomial]
-    exact one_le_mul_of_one_le_of_one_le
-      (one_le_zpow_of_nonpos₀ hc.1 hc.2.le (by omega))
-      (le_max_of_le_left (Real.one_le_rpow (hx' n) hr.le))
-  have hq : 1 < q := Finite.one_lt_card
-  have ht : ‖t 0 (x 0)‖ < 1 := by
-    rw [norm_teichmullerMonomial, zpow_zero, one_mul]
-    exact max_lt (Real.rpow_lt_one (apply_nonneg f _) hx₀ hr)
-      (Real.rpow_lt_one (apply_nonneg f _) hx₀ hs)
-  have ha : (fun i ↦ t 0 (x i)) ∈ TauCeti.annularCoeff B 0 := by
-    refine TauCeti.mem_annularCoeff_of_pow_eq (d := 1)
-      (isPowMul_norm_intervalRing hpow hπ hc hr hs) hq ?_ ?_
-    · intro i
-      have h := hx (i - 1)
-      rw [sub_add_cancel] at h
-      simp [← h]
-    · intro j
-      rw [Subsingleton.elim j 0]
-      exact ht
-  apply NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero
-  rw [tendsto_zero_iff_norm_tendsto_zero]
-  refine (TauCeti.laurentConvergesAt_iff.mp
-    (TauCeti.mem_annularCoeff.mp ha c hc.1 hc.1 hc.2)).congr fun i ↦ ?_
-  simp only [norm_teichmullerMonomial, zpow_zero, one_mul, mul_comm]
+  have hx' (i : ℤ) : t 0 (x i) ^ q = t 0 (x (i - (1 : ℕ))) := by
+    have h := hx (i - 1)
+    rw [sub_add_cancel] at h
+    simp [← h]
+  -- Summability is the convergence of the family `i ↦ [x i]` at the radius `c`.
+  have hsum : (Summable fun i : ℤ ↦ t i (x i)) ↔
+      TauCeti.LaurentConvergesAt c fun i ↦ t 0 (x i) := by
+    rw [NonarchimedeanAddGroup.summable_iff_tendsto_cofinite_zero,
+      tendsto_zero_iff_norm_tendsto_zero, TauCeti.laurentConvergesAt_iff]
+    simp only [norm_teichmullerMonomial, zpow_zero, one_mul, mul_comm]
+  have hlt : f (x 0) < 1 ↔ ‖t 0 (x 0)‖ < 1 := by
+    rw [norm_teichmullerMonomial, zpow_zero, one_mul, max_lt_iff,
+      Real.rpow_lt_one_iff' (apply_nonneg f _) hr, Real.rpow_lt_one_iff' (apply_nonneg f _) hs,
+      and_self_iff]
+  have hB := isPowMul_norm_intervalRing hpow hπ hc hr hs
+  rw [hsum, hlt]
+  refine ⟨fun h ↦ TauCeti.norm_lt_one_of_pow_eq_of_tendsto_atBot hB one_pos hx'
+    (h.tendsto_atBot hc.1 hc.2.le) 0, fun h ↦ ?_⟩
+  refine TauCeti.mem_annularCoeff.1 (TauCeti.mem_annularCoeff_of_pow_eq (d := 1) hB
+    Finite.one_lt_card hx' fun j ↦ ?_) c hc.1 hc.1 hc.2
+  rwa [Subsingleton.elim j 0]
 
 local notation "hr'" => (mul_pos (Nat.cast_pos.mpr Nat.card_pos) hr : 0 < (q : ℝ) * r)
 local notation "hs'" => (mul_pos (Nat.cast_pos.mpr Nat.card_pos) hs : 0 < (q : ℝ) * s)
