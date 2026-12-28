@@ -17,10 +17,10 @@ public import TauCeti.Algebra.Coalgebra.Comodule.SymmetricAlgebra.Basic
 Let `Std` be the standard representation of `GLₙ` on `Rⁿ`. The entries of row `i` of the generic
 matrix span a copy of `Std` for the action of `GLₙ` by right translation, with `X (i, j)`
 corresponding to the `j`-th standard basis vector. Hence the polynomial ring in the matrix entries
-is the symmetric algebra of the direct sum `Stdⁿ` of `n` copies of `Std`, and its homogeneous part
-of degree `d` is the symmetric power `Sym^d (Stdⁿ)`. This file proves both statements as
-identifications compatible with the coactions of the coordinate ring of `GLₙ`, over an arbitrary
-commutative ring.
+is the symmetric algebra of the direct sum `Stdⁿ` of `n` copies of `Std`, which is
+`TauCeti.GeneralLinear.piStandardComodule R n (Fin n)`, and its homogeneous part of degree `d` is
+the symmetric power `Sym^d (Stdⁿ)`. This file proves both statements as identifications compatible
+with the coactions of the coordinate ring of `GLₙ`, over an arbitrary commutative ring.
 
 Together with `TauCeti.GeneralLinear.twistedPolynomialComoduleTensorIso` this identifies the
 representation `TauCeti.GeneralLinear.twistedPolynomialComodule R n d m` with
@@ -53,20 +53,16 @@ universe u
 
 variable (R : Type u) [CommRing R] (n : ℕ)
 
-attribute [local instance] standardComodule
+attribute [local instance] piStandardComodule Comodule.symmetricAlgebra
 
 /-- The identification of polynomials in the matrix entries with the symmetric algebra of `n` copies
 of the standard comodule carries the comultiplication to the coaction. -/
 theorem polynomialEquivSymmetricAlgebra_coact :
-    letI := Comodule.pi (R := R) (C := coordinateHopfAlgebra R n) (fun _ : Fin n ↦ Fin n → R)
-      fun _ ↦ standardComodule R n
     TensorProduct.map (MatrixMonoid.polynomialEquivSymmetricAlgebra R (Fin n)).toLinearMap
         (polynomialCoordinateBialgHom R n).toCoalgHom.toLinearMap ∘ₗ Coalgebra.comul =
       (Comodule.symmetricAlgebraCoact R (coordinateHopfAlgebra R n)
         (Fin n → Fin n → R)).toLinearMap ∘ₗ
           (MatrixMonoid.polynomialEquivSymmetricAlgebra R (Fin n)).toLinearMap := by
-  let := Comodule.pi (R := R) (C := coordinateHopfAlgebra R n) (fun _ : Fin n ↦ Fin n → R)
-      fun _ ↦ standardComodule R n
   suffices h : (Algebra.TensorProduct.map
       (MatrixMonoid.polynomialEquivSymmetricAlgebra R (Fin n)).toAlgHom
       (polynomialCoordinateBialgHom R n).toAlgHom).comp (Bialgebra.comulAlgHom R _) =
@@ -74,26 +70,14 @@ theorem polynomialEquivSymmetricAlgebra_coact :
         (MatrixMonoid.polynomialEquivSymmetricAlgebra R (Fin n)).toAlgHom from
     LinearMap.ext fun p ↦ AlgHom.congr_fun h p
   refine MatrixMonoid.coordinateBialgebra_algHom_ext R (Fin n) fun i j ↦ ?_
-  have h : Comodule.coact (R := R) (C := coordinateHopfAlgebra R n)
-      (Pi.single i (Pi.single j 1) : Fin n → Fin n → R) =
-      ∑ k, Pi.single i (Pi.single k 1) ⊗ₜ[R]
-        coordinateHopfAlgebraAlgEquiv R n (coordinateRingMap R n (MvPolynomial.X (k, j))) := by
-    rw [Comodule.pi_coact]
-    refine (Comodule.piCoact_single _ _ i _).trans ?_
-    simp [standardComodule_coact]
-  simp [h, -Comodule.pi_coact]
+  simp [piStandardComodule_coact_single]
 
 /-- Homogeneous polynomials of degree `d` in the matrix entries are the `d`-th symmetric power of
 `n` copies of the standard comodule. -/
 noncomputable def polynomialEquivSymmetricPower (d : ℕ) :
-    letI := Comodule.pi (R := R) (C := coordinateHopfAlgebra R n) (fun _ : Fin n ↦ Fin n → R)
-      fun _ ↦ standardComodule R n
-    letI := Comodule.symmetricAlgebra R (coordinateHopfAlgebra R n) (Fin n → Fin n → R)
     (MatrixMonoid.homogeneousSubcoalgebra R (Fin n) d).toSubmodule ≃ₗ[R]
       (Comodule.symmetricPowerSubcomodule R (coordinateHopfAlgebra R n)
         (Fin n → Fin n → R) d).toSubmodule :=
-  letI := Comodule.pi (R := R) (C := coordinateHopfAlgebra R n) (fun _ : Fin n ↦ Fin n → R)
-    fun _ ↦ standardComodule R n
   (MatrixMonoid.polynomialEquivSymmetricAlgebra R (Fin n)).toLinearEquiv.ofSubmodules _ _ <| by
     ext x
     rw [Submodule.mem_map_equiv, AlgEquiv.coe_symm_toLinearEquiv, Subcoalgebra.mem_toSubmodule,
@@ -112,22 +96,16 @@ theorem coe_polynomialEquivSymmetricPower_apply (d : ℕ)
 /-- The inverse identification in degree `d` is the restriction of the one on the symmetric
 algebra. -/
 @[simp]
-theorem coe_polynomialEquivSymmetricPower_symm_apply (d : ℕ) :
-    letI := Comodule.pi (R := R) (C := coordinateHopfAlgebra R n) (fun _ : Fin n ↦ Fin n → R)
-      fun _ ↦ standardComodule R n
-    letI := Comodule.symmetricAlgebra R (coordinateHopfAlgebra R n) (Fin n → Fin n → R)
-    ∀ x : (Comodule.symmetricPowerSubcomodule R (coordinateHopfAlgebra R n)
-        (Fin n → Fin n → R) d).toSubmodule,
-      ((polynomialEquivSymmetricPower R n d).symm x : MatrixMonoid.coordinateBialgebra R (Fin n)) =
-        (MatrixMonoid.polynomialEquivSymmetricAlgebra R (Fin n)).symm x :=
-  fun x ↦ LinearEquiv.ofSubmodules_symm_apply _ _ x
+theorem coe_polynomialEquivSymmetricPower_symm_apply (d : ℕ)
+    (x : (Comodule.symmetricPowerSubcomodule R (coordinateHopfAlgebra R n)
+      (Fin n → Fin n → R) d).toSubmodule) :
+    ((polynomialEquivSymmetricPower R n d).symm x : MatrixMonoid.coordinateBialgebra R (Fin n)) =
+      (MatrixMonoid.polynomialEquivSymmetricAlgebra R (Fin n)).symm x :=
+  LinearEquiv.ofSubmodules_symm_apply _ _ x
 
 /-- The identification of homogeneous polynomials with the symmetric power respects the
 coactions. -/
 theorem polynomialEquivSymmetricPower_coact (d : ℕ) :
-    letI := Comodule.pi (R := R) (C := coordinateHopfAlgebra R n) (fun _ : Fin n ↦ Fin n → R)
-      fun _ ↦ standardComodule R n
-    letI := Comodule.symmetricAlgebra R (coordinateHopfAlgebra R n) (Fin n → Fin n → R)
     letI := Comodule.Corestrict
       (M := (MatrixMonoid.homogeneousSubcoalgebra R (Fin n) d).toSubmodule)
       (twistedPolynomialCoalgHom R n d 0)
@@ -136,9 +114,6 @@ theorem polynomialEquivSymmetricPower_coact (d : ℕ) :
       Comodule.coact (R := R) (C := coordinateHopfAlgebra R n)
         (M := Comodule.symmetricPowerSubcomodule R (coordinateHopfAlgebra R n)
           (Fin n → Fin n → R) d) ∘ₗ (polynomialEquivSymmetricPower R n d).toLinearMap := by
-  let := Comodule.pi (R := R) (C := coordinateHopfAlgebra R n) (fun _ : Fin n ↦ Fin n → R)
-    fun _ ↦ standardComodule R n
-  let := Comodule.symmetricAlgebra R (coordinateHopfAlgebra R n) (Fin n → Fin n → R)
   let := Comodule.Corestrict (M := (MatrixMonoid.homogeneousSubcoalgebra R (Fin n) d).toSubmodule)
     (twistedPolynomialCoalgHom R n d 0)
   let i := MatrixMonoid.homogeneousSubcoalgebraInclusion R (Fin n) d
@@ -176,14 +151,8 @@ theorem polynomialEquivSymmetricPower_coact (d : ℕ) :
 /-- The representation of `GLₙ` on homogeneous polynomials of degree `d` in the matrix entries is
 the `d`-th symmetric power of `n` copies of the standard representation. -/
 noncomputable def twistedPolynomialComoduleZeroIso (d : ℕ) :
-    letI := Comodule.pi (R := R) (C := coordinateHopfAlgebra R n) (fun _ : Fin n ↦ Fin n → R)
-      fun _ ↦ standardComodule R n
-    letI := Comodule.symmetricAlgebra R (coordinateHopfAlgebra R n) (Fin n → Fin n → R)
     (twistedPolynomialComodule R n d 0).obj ≅ ComoduleCat.of R (coordinateHopfAlgebra R n)
       (Comodule.symmetricPowerSubcomodule R (coordinateHopfAlgebra R n) (Fin n → Fin n → R) d) :=
-  letI := Comodule.pi (R := R) (C := coordinateHopfAlgebra R n) (fun _ : Fin n ↦ Fin n → R)
-    fun _ ↦ standardComodule R n
-  letI := Comodule.symmetricAlgebra R (coordinateHopfAlgebra R n) (Fin n → Fin n → R)
   ComoduleCat.isoOfLinearEquiv R (coordinateHopfAlgebra R n)
     (M := (twistedPolynomialComodule R n d 0).obj)
     (N := ComoduleCat.of R _ (Comodule.symmetricPowerSubcomodule R _ _ d))
@@ -195,9 +164,6 @@ theorem coe_twistedPolynomialComoduleZeroIso_hom_apply (d : ℕ)
     (p : (MatrixMonoid.homogeneousSubcoalgebra R (Fin n) d).toSubmodule) :
     ((twistedPolynomialComoduleZeroIso R n d).hom p : SymmetricAlgebra R (Fin n → Fin n → R)) =
       MatrixMonoid.polynomialEquivSymmetricAlgebra R (Fin n) p :=
-  letI := Comodule.pi (R := R) (C := coordinateHopfAlgebra R n) (fun _ : Fin n ↦ Fin n → R)
-    fun _ ↦ standardComodule R n
-  letI := Comodule.symmetricAlgebra R (coordinateHopfAlgebra R n) (Fin n → Fin n → R)
   have h : (twistedPolynomialComoduleZeroIso R n d).hom p = polynomialEquivSymmetricPower R n d p :=
     ComoduleCat.isoOfLinearEquiv_hom_apply R (coordinateHopfAlgebra R n)
       (M := (twistedPolynomialComodule R n d 0).obj)
@@ -208,19 +174,12 @@ theorem coe_twistedPolynomialComoduleZeroIso_hom_apply (d : ℕ)
 
 /-- The inverse of the isomorphism with the symmetric power is the inverse of
 `MatrixMonoid.polynomialEquivSymmetricAlgebra` on elements. -/
-theorem coe_twistedPolynomialComoduleZeroIso_inv_apply (d : ℕ) :
-    letI := Comodule.pi (R := R) (C := coordinateHopfAlgebra R n) (fun _ : Fin n ↦ Fin n → R)
-      fun _ ↦ standardComodule R n
-    letI := Comodule.symmetricAlgebra R (coordinateHopfAlgebra R n) (Fin n → Fin n → R)
-    ∀ x : (Comodule.symmetricPowerSubcomodule R (coordinateHopfAlgebra R n)
-        (Fin n → Fin n → R) d).toSubmodule,
-      (MatrixMonoid.homogeneousSubcoalgebra R (Fin n) d).toSubmodule.subtype
-          ((twistedPolynomialComoduleZeroIso R n d).inv x) =
-        (MatrixMonoid.polynomialEquivSymmetricAlgebra R (Fin n)).symm x :=
-  letI := Comodule.pi (R := R) (C := coordinateHopfAlgebra R n) (fun _ : Fin n ↦ Fin n → R)
-    fun _ ↦ standardComodule R n
-  letI := Comodule.symmetricAlgebra R (coordinateHopfAlgebra R n) (Fin n → Fin n → R)
-  fun x ↦
+theorem coe_twistedPolynomialComoduleZeroIso_inv_apply (d : ℕ)
+    (x : (Comodule.symmetricPowerSubcomodule R (coordinateHopfAlgebra R n)
+      (Fin n → Fin n → R) d).toSubmodule) :
+    (MatrixMonoid.homogeneousSubcoalgebra R (Fin n) d).toSubmodule.subtype
+        ((twistedPolynomialComoduleZeroIso R n d).inv x) =
+      (MatrixMonoid.polynomialEquivSymmetricAlgebra R (Fin n)).symm x :=
   have h : (twistedPolynomialComoduleZeroIso R n d).inv x =
       (polynomialEquivSymmetricPower R n d).symm x :=
     ComoduleCat.isoOfLinearEquiv_inv_apply R (coordinateHopfAlgebra R n)

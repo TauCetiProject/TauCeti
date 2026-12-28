@@ -226,7 +226,10 @@ theorem exists_corestrict_iso_of_injective [Module.Flat R C] [Module.Flat R D] (
   obtain ⟨W, ⟨e⟩⟩ := ComoduleCat.exists_corestrict_iso_of_map_injective V.obj
     (Module.Flat.lTensor_preserves_injective_linearMap (M := V) _
       (TensorProduct.map_injective_of_flat_flat _ _ hf hf)) h
+  -- Corestriction keeps the underlying module, so `e` gives a linear equivalence from `W` to `V`.
   have : Module.Finite R W := .equiv (ComoduleCat.isoToLinearEquiv R _ e).symm
+  -- By `corestrict_obj_obj`, the source of `e` is the comodule underlying the corestriction of
+  -- `⟨W, this⟩`.
   exact ⟨⟨W, this⟩, ⟨(ComoduleCat.isFG R D).isoMk e⟩⟩
 
 variable {k : Type u} [Field k] {C : Type v} {D : Type w}

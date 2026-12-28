@@ -79,6 +79,9 @@ theorem exists_isLeftResolution_biproduct_dual_twistedPolynomialComodule
     (CoalgHom.antipodeComp_injective (Function.Involutive.injective HopfAlgebra.antipode_antipode)
       (coalgHomDesc_twistedPolynomialCoalgHom_injective R n N (-k))) V hV fun v ↦
         TensorProduct.range_map_mono le_rfl (P.range_subtype.trans_le hPle) (hVP v)
+  -- By definition, `FGComoduleCat.corestrict` keeps the module and changes the coaction to
+  -- `Comodule.Corestrict`. So the terms `(twistedPolynomialCoalgHom R n d (-k)).dualCorestrict` of
+  -- `hK` are the duals of the comodules `twistedPolynomialComodule R n d (-k)`.
   exact ⟨N, k, K, ε, hε, hK⟩
 
 end TauCeti.GeneralLinear

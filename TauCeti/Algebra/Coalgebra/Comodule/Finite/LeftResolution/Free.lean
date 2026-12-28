@@ -60,6 +60,8 @@ theorem exists_isLeftResolution_biproduct_corestrict_freeOne [Module.Finite R D]
         Nonempty (K.X n ≅ ⨁ fun _ : ι ↦ (corestrict f).obj (freeOne R D)) := by
   have : Module.Projective R V := (isProjective_iff V).mp hV
   obtain ⟨W, ⟨e⟩⟩ := f.exists_corestrict_iso_of_injective hf V h
+  -- Corestriction keeps the underlying module (`corestrict_obj_coe`), so `e` gives a linear
+  -- equivalence between `W` and `V`.
   have hW : isProjective R D W := (isProjective_iff W).mpr
     (.of_equiv (M := V) (ComoduleCat.isoToLinearEquiv R _ (incl.mapIso e)).symm)
   obtain ⟨K, ε, hε, hK⟩ := exists_isLeftResolution ⊤
@@ -70,9 +72,13 @@ theorem exists_isLeftResolution_biproduct_corestrict_freeOne [Module.Finite R D]
         (isProjective_iff _).mpr inferInstance, trivial⟩)
     (fun V _ _ ↦ have ⟨n, p, hp⟩ := exists_biproduct_freeOne_surjective V
       ⟨_, ⟨Fin n, inferInstance, ⟨Iso.refl _⟩⟩, p, hp⟩) W hW trivial
-  refine ⟨_, _, ComoduleCat.IsLeftResolution.comp_iso (hε.corestrict f) (incl.mapIso e),
-    fun n ↦ ?_⟩
+  have hεe : IsLeftResolution (K := ((corestrict f).mapHomologicalComplex _).obj K)
+      ((corestrict f).map ε ≫ e.hom) := by
+    rw [IsLeftResolution, Functor.map_comp]
+    exact ComoduleCat.IsLeftResolution.comp_iso (hε.corestrict f) (incl.mapIso e)
+  refine ⟨_, _, hεe, fun n ↦ ?_⟩
   obtain ⟨ι, _, ⟨i⟩⟩ := hK n
+  -- The `n`-th term of the corestricted complex is the corestriction of `K.X n`.
   exact ⟨ι, inferInstance, ⟨(corestrict f).mapIso i ≪≫ (corestrict f).mapBiproduct _⟩⟩
 
 end CoalgHom
