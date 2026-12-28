@@ -177,6 +177,11 @@ and every other one differs from it by an element of `Γ₀(N)`. -/
 def atkinLehnerMatrix (N Q : ℕ) : Matrix (Fin 2) (Fin 2) ℤ :=
   !![(Q : ℤ) * Nat.gcdA Q (N / Q), -Nat.gcdB Q (N / Q); (N : ℤ), (Q : ℤ)]
 
+/-- The lower-right entry of the Bézout witness `atkinLehnerMatrix N Q` is `Q`. -/
+@[simp]
+theorem atkinLehnerMatrix_one_one : atkinLehnerMatrix N Q 1 1 = Q := by
+  simp [atkinLehnerMatrix]
+
 /-- **Every exact divisor carries an Atkin–Lehner matrix.** Coprimality of `Q` and `N / Q` is
 exactly what Bézout needs, and it is used nowhere else in this file. -/
 theorem isAtkinLehnerMatrix_atkinLehnerMatrix (h : Q ∥ N) :
