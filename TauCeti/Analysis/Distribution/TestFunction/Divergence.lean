@@ -55,9 +55,9 @@ total variation of a function and the perimeter of a set are suprema of the pair
 * `TauCeti.integral_divergenceCLM_mul_congr_ae`: the pairing `∫ u div φ` only depends on `u`
   almost everywhere on `Ω`.
 * `TauCeti.smulTestField`: a `Cⁿ` scalar test function times a vector field of class `Cⁿ` on `Ω`.
+* `TauCeti.divergenceCLM_smulTestField`: the divergence product rule for `TauCeti.smulTestField`.
 * `TestFunction.exists_divergenceCLM_eventuallyEq_finrank`: near each point of `Ω`, some test
   vector field has divergence equal to the dimension.
-* `TauCeti.divergenceCLM_smulTestField`: the divergence product rule for this test field.
 * `TauCeti.trace_fderiv_eq_sum_fderiv_apply_single`: on `EuclideanSpace ℝ ι`, the divergence
   `tr (D f)` is the sum `∑ⱼ ∂ⱼ fⱼ` of the coordinate derivatives.
 * `TauCeti.trace_fderiv_exp_neg_smul`: the weighted divergence

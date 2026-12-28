@@ -135,10 +135,11 @@ variable {𝓕 : Type*} [FunLike 𝓕 𝓓(Ω, E [⋀^Fin k]→L[ℝ] ℝ) ℝ]
 include hT
 
 /-- A linear map given by the divergence pairing with a weight that is not locally integrable is
-zero. Some field pairs with the weight through a nonintegrable product; adding it to a field with
-integrable product gives another nonintegrable product, so by linearity both pairings vanish. -/
+zero. -/
 private theorem coe_eq_zero_of_not_locallyIntegrableOn (hu : ¬LocallyIntegrableOn u Ω μ) :
     ⇑T = 0 := by
+  -- Adding a test field with nonintegrable product to one with integrable product gives another
+  -- nonintegrable product. Linearity then makes the pairing with the original field vanish.
   obtain ⟨x, hx, hxu⟩ : ∃ x ∈ Ω, ¬IntegrableAtFilter u (𝓝[(Ω : Set E)] x) μ := by
     simpa only [LocallyIntegrableOn, not_forall, exists_prop, SetLike.mem_coe] using hu
   obtain ⟨φ₁, hφ₁⟩ := exists_divergenceCLM_eventuallyEq_finrank hx
