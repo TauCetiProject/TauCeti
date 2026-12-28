@@ -67,6 +67,14 @@ theorem specializedToral_mem_specializedNegativeBorel (a : ToralIndex ι Y) :
     specializedToral D k a ∈ specializedNegativeBorel D k :=
   Algebra.subset_adjoin (Or.inr ⟨a, rfl⟩)
 
+/-- The actions of `B_k` and `k` on a `B_k`-module commute. This is
+`IsScalarTower.to_smulCommClass'`, stated because instance search does not find it in time for the
+subalgebra `B_k`. -/
+instance smulCommClass_specializedNegativeBorel {M : Type*} [AddCommMonoid M] [Module k M]
+    [Module (specializedNegativeBorel D k) M] [IsScalarTower k (specializedNegativeBorel D k) M] :
+    SMulCommClass (specializedNegativeBorel D k) k M :=
+  IsScalarTower.to_smulCommClass'
+
 /-- The divided power `Fᵢ^(n)` of `U_k`, as an element of the Borel subalgebra `B_k`. -/
 noncomputable def negativeBorelDividedF (i : ι) (n : ℕ) : specializedNegativeBorel D k :=
   ⟨specializedDividedF D k i n, specializedDividedF_mem_specializedNegativeBorel D k i n⟩

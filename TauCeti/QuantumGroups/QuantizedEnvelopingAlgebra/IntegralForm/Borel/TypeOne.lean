@@ -139,7 +139,8 @@ theorem IsNegativeBorelTypeOne.of_injective {M' : Type*} [AddCommGroup M'] [Modu
     [Module (specializedNegativeBorel D R) M'] [IsScalarTower R (specializedNegativeBorel D R) M']
     (h : IsNegativeBorelTypeOne D R M) (g : M' →ₗ[specializedNegativeBorel D R] M)
     (hg : Function.Injective g) : IsNegativeBorelTypeOne D R M' :=
-  IsNilpotentWeightModule.of_injective (pairwise_exists_isUnit_specializedToralValue_sub D R) h g hg
+  IsNilpotentWeightModule.of_injective (fun _ _ hne =>
+    pairwise_exists_isUnit_specializedToralValue_sub D R (ne_of_apply_ne _ hne)) h g hg
 
 /-- A type-1 `B_R`-module is the direct sum of its weight spaces. -/
 theorem IsNegativeBorelTypeOne.isInternal [DecidableEq X] (h : IsNegativeBorelTypeOne D R M) :
@@ -205,8 +206,8 @@ abbrev negativeBorelTypeOneModules :
 /-- **The type-1 `B_R`-modules are closed under submodules, quotients and direct sums.** -/
 instance isHereditaryPretorsionClass_negativeBorelTypeOneModules :
     (negativeBorelTypeOneModules.{w} D R).IsHereditaryPretorsionClass :=
-  isHereditaryPretorsionClass_nilpotentWeightModules
-    (pairwise_exists_isUnit_specializedToralValue_sub D R)
+  isHereditaryPretorsionClass_nilpotentWeightModules fun _ _ hne =>
+    pairwise_exists_isUnit_specializedToralValue_sub D R (ne_of_apply_ne _ hne)
 
 /-- The category of type-1 `B_R`-modules has enough injectives. -/
 instance enoughInjectives_negativeBorelTypeOneModules :

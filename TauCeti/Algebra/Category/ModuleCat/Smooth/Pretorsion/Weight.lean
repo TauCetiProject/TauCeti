@@ -19,10 +19,10 @@ class of `A`-modules that are nilpotent weight modules (`TauCeti.IsNilpotentWeig
 the sum of their weight spaces, and every vector is killed by `e j n` for all large `n`, for each
 `j`.
 
-This class is closed under quotients and all colimits. If `R` is a ring and the weights are
-separated by units, it is also closed under submodules, so it is a hereditary pretorsion class
-(`CategoryTheory.ObjectProperty.IsHereditaryPretorsionClass`). Then it is an abelian category with
-enough injectives, and every `A`-module has a largest submodule in the class.
+This class is closed under quotients and all colimits. If `R` is a ring and any two different
+weights are separated by a unit, it is also closed under submodules, so it is a hereditary
+pretorsion class (`CategoryTheory.ObjectProperty.IsHereditaryPretorsionClass`). Then it is an
+abelian category with enough injectives, and every `A`-module has a largest submodule in the class.
 
 ## Main definitions
 
@@ -31,7 +31,7 @@ enough injectives, and every `A`-module has a largest submodule in the class.
 ## Main results
 
 * `TauCeti.isHereditaryPretorsionClass_nilpotentWeightModules`: it is a hereditary pretorsion class
-  if the weights are separated by units.
+  if any two different weights are separated by a unit.
 -/
 
 public section
@@ -94,10 +94,10 @@ section Ring
 variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A] {τ X σ : Type*}
   {t : τ → A} {χ : X → τ → R} {e : σ → ℕ → A}
 
-/-- **The nilpotent weight modules form a hereditary pretorsion class**, if the weights are
-separated by units. -/
+/-- **The nilpotent weight modules form a hereditary pretorsion class**, if any two different
+weights are separated by a unit. The weights `χ μ` may repeat. -/
 theorem isHereditaryPretorsionClass_nilpotentWeightModules
-    (hχ : Pairwise fun μ ν => ∃ a, IsUnit (χ μ a - χ ν a)) :
+    (hχ : ∀ μ ν, χ μ ≠ χ ν → ∃ a, IsUnit (χ μ a - χ ν a)) :
     (nilpotentWeightModules.{v} t χ e).IsHereditaryPretorsionClass where
   prop_of_mono f _ hM := nilpotentWeightModules_iff.2
     ((nilpotentWeightModules_iff.1 hM).of_injective hχ f.hom
