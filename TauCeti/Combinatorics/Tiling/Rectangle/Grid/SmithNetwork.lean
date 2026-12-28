@@ -109,7 +109,7 @@ private theorem exists_poles_grid : ∃ i j,
 
 /-- **Series and parallel resistors.** Between the top and the bottom edge, a grid has effective
 resistance `m v / (k u)`. -/
-theorem effResistance_grid :
+@[simp] theorem effResistance_grid :
     (grid k m hu hv).smithNetwork.effResistance (gridSegment k m hu hv (Fin.last m))
       (gridSegment k m hu hv 0) = m * v / (k * u) := by
   obtain ⟨i, j, hi, hj, hti, hbj⟩ := exists_poles_grid k m hu hv
@@ -117,7 +117,7 @@ theorem effResistance_grid :
 
 /-- The voltage of the unit current from the top to the bottom edge of a grid is `s v / (k u)` on
 segment `s`. -/
-theorem voltage_grid (s : Fin (m + 1)) :
+@[simp] theorem voltage_grid (s : Fin (m + 1)) :
     (grid k m hu hv).smithNetwork.voltage (gridSegment k m hu hv (Fin.last m))
       (gridSegment k m hu hv 0) (gridSegment k m hu hv s) = s * v / (k * u) := by
   obtain ⟨i, j, hi, hj, hti, hbj⟩ := exists_poles_grid k m hu hv

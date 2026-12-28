@@ -145,7 +145,7 @@ def gridSegment : Fin (m + 1) ≃ (grid k m hu hv).SmithVertex :=
   level_gridSegmentFun k m hu hv s
 
 /-- A grid with `m` rows has `m + 1` segments. -/
-theorem card_smithVertex_grid : Fintype.card (grid k m hu hv).SmithVertex = m + 1 := by
+@[simp] theorem card_smithVertex_grid : Fintype.card (grid k m hu hv).SmithVertex = m + 1 := by
   rw [← Fintype.card_congr (gridSegment k m hu hv), Fintype.card_fin]
 
 end RectTiling
