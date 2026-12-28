@@ -17,7 +17,8 @@ For `m ≤ n`, the suffix `l.drop m` splits at the position `n` of `l` into the 
 `List.drop_take_append_drop` with the window written as a suffix of a prefix. For `i ≤ j ≤ k`,
 the consecutive windows of the entries `i, …, j - 1` and `j, …, k - 1`, written as prefixes of
 suffixes, concatenate to the window of the entries `i, …, k - 1`
-(`List.take_drop_append_take_drop`).
+(`List.take_drop_append_take_drop`). If `i + m ≤ l.length`, reading the entries `i, …, i + m - 1`
+with any default gives the window `(l.drop i).take m` (`List.map_getD_range'`).
 
 Mapping over the prefix `l.take d` while preserving `l.drop d` keeps the length `l.length`
 (`List.length_map_take_append_drop`).
@@ -67,6 +68,17 @@ theorem take_drop_append_take_drop (l : List α) {i j k : ℕ} (hij : i ≤ j) (
     (l.drop i).take (j - i) ++ (l.drop j).take (k - j) = (l.drop i).take (k - i) := by
   rw [show k - i = (j - i) + (k - j) by omega, take_add, drop_drop,
     show i + (j - i) = j by omega]
+
+/-- The entries `i, …, i + m - 1` of a list with at least `i + m` entries, read with any default,
+form the window `(l.drop i).take m`. -/
+theorem map_getD_range' (l : List α) (d : α) {i m : ℕ} (h : i + m ≤ l.length) :
+    (range' i m).map (l.getD · d) = (l.drop i).take m := by
+  refine ext_getElem (by simp only [length_map, length_range', length_take, length_drop]; omega)
+    fun j hj _ ↦ ?_
+  have hl : i + j < l.length := by
+    rw [length_map, length_range'] at hj
+    omega
+  simp [getElem?_eq_getElem hl]
 
 /-- Mapping over the prefix `l.take d` while keeping the remaining suffix `l.drop d` preserves
 the length of `l`. -/
