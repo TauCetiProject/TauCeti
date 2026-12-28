@@ -26,6 +26,9 @@ quasi-isomorphisms between K-flat complexes to quasi-isomorphisms. Then (the fir
 * `F` on homotopy categories, followed by `DerivedCategory.Qh`, has a left derived functor
   `D(C) ⥤ D(D)` with respect to quasi-isomorphisms
   (`CategoryTheory.Functor.hasLeftDerivedFunctor_mapHomotopyCategory_comp_Qh_of_isKFlat`);
+* a functor `LF : D(C) ⥤ D(D)` with a natural transformation `Qh ⋙ LF ⟶ F ⋙ Qh` that is invertible
+  on K-flat complexes is such a left derived functor
+  (`CategoryTheory.Functor.isLeftDerivedFunctor_of_isIso_app_quotient_obj_of_isKFlat`);
 * every such left derived functor is absolute, i.e. stays a left derived functor after
   postcomposition with an arbitrary functor
   (`CategoryTheory.Functor.isLeftDerivedFunctor_comp_of_isKFlat`), and its comparison map is an
@@ -105,6 +108,25 @@ theorem hasLeftDerivedFunctor_mapHomotopyCategory_comp_Qh_of_isKFlat :
     (HomologicalComplex.homotopyEquivalences _ _) Qh _ _ (HomologicalComplex.quasiIso _ _)]
   have := (derives_quotient_comp_mapHomotopyCategory_comp_Qh F hF).hasPointwiseLeftDerivedFunctor
   infer_instance
+
+include hF in
+/-- **Recognizing a K-flat left derived functor.** If `F` sends quasi-isomorphisms between K-flat
+complexes to quasi-isomorphisms, then a functor `LF : D(C) ⥤ D(D)` with a natural transformation
+`α : Qh ⋙ LF ⟶ F ⋙ Qh` (with `F` applied on homotopy categories) is a left derived functor of `F`
+as soon as `α` is invertible on every K-flat complex. -/
+theorem isLeftDerivedFunctor_of_isIso_app_quotient_obj_of_isKFlat [HasDerivedCategory.{w} C]
+    {LF : DerivedCategory C ⥤ DerivedCategory D}
+    (α : Qh ⋙ LF ⟶ F.mapHomotopyCategory (.up ℤ) ⋙ Qh)
+    (hα : ∀ (P : CochainComplex C ℤ) [P.IsKFlat],
+      IsIso (α.app ((HomotopyCategory.quotient _ _).obj P))) :
+    LF.IsLeftDerivedFunctor α (HomotopyCategory.quasiIso C (.up ℤ)) := by
+  rw [isLeftDerivedFunctor_iff_precomp_of_isLocalization (HomotopyCategory.quotient _ _)
+    (HomologicalComplex.homotopyEquivalences _ _) _ (HomologicalComplex.quasiIso _ _)]
+  refine (derives_quotient_comp_mapHomotopyCategory_comp_Qh F hF).isLeftDerivedFunctor_of_isIso _
+    fun P ↦ ?_
+  rw [CochainComplex.KFlat.localizerMorphism_functor]
+  simpa only [NatTrans.comp_app, associator_hom_app, whiskerLeft_app, Category.id_comp,
+    ObjectProperty.ι_obj] using hα P.obj
 
 variable [HasDerivedCategory.{w} C] {F} {LF : DerivedCategory C ⥤ DerivedCategory D}
   (α : Qh ⋙ LF ⟶ F.mapHomotopyCategory (.up ℤ) ⋙ Qh)

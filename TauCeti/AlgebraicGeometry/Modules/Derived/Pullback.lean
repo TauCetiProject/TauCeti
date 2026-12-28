@@ -43,13 +43,26 @@ functor, its comparison with termwise pullback commutes with shifts, and along t
 it is the identity functor (`AlgebraicGeometry.Scheme.Hom.derivedPullbackIdIso`), compatibly with
 shifts (`AlgebraicGeometry.Scheme.Hom.derivedPullbackIdIso_hom_commShift`).
 
+Along a composite `f ≫ g`, `L(f ≫ g)^* ≅ Lg^* ⋙ Lf^*`
+(`AlgebraicGeometry.Scheme.Hom.derivedPullbackCompIso`), compatibly with the comparisons with
+termwise pullback (`AlgebraicGeometry.Scheme.Hom.derivedPullbackCompIso_hom_app_fac`). This does
+not use that pullback preserves all K-flat complexes, only that every complex has a K-flat
+resolution whose pullback is K-flat
+(`AlgebraicGeometry.Scheme.Modules.exists_quasiIso_isKFlat_mapHomologicalComplex_pullback`), and
+this suffices to show that `Lg^* ⋙ Lf^*` is a left derived functor of `(f ≫ g)^*`. By uniqueness
+of right adjoints, `R(f ≫ g)_* ≅ Rf_* ⋙ Rg_*`
+(`AlgebraicGeometry.Scheme.Hom.totalDirectImageCompIso`), compatibly with the counits
+(`AlgebraicGeometry.Scheme.Hom.derivedPullback_map_totalDirectImageCompIso_hom_app_counit`).
+
 No hypothesis on `f` is needed, and the complexes are unbounded with arbitrary terms.
 
 ## References
 
 * [Stacks Project, Lemma 20.27.1](https://stacks.math.columbia.edu/tag/06YJ), the derived pullback
   of unbounded complexes via K-flat resolutions, and
-  [Section 20.28](https://stacks.math.columbia.edu/tag/079V) for its adjunction with `Rf_*`.
+  [Section 20.28](https://stacks.math.columbia.edu/tag/079V) for its adjunction with `Rf_*` and
+  for the composition of total direct images, deduced there from the composition of derived
+  pullbacks by uniqueness of adjoints.
 * J. Lipman, *Notes on derived functors and Grothendieck duality*, in *Foundations of Grothendieck
   duality for diagrams of schemes*, Lecture Notes in Math. 1960, Springer (2009), §3.1–3.2.
 -/
@@ -60,7 +73,7 @@ noncomputable section
 
 open CategoryTheory DerivedCategory
 
-universe w w' u
+universe w w' w'' u
 
 namespace AlgebraicGeometry.Scheme.Hom
 
@@ -272,5 +285,111 @@ instance derivedPullbackIdIso_hom_commShift :
     NatTrans.CommShift (derivedPullbackIdIso X).hom ℤ :=
   (derivedPullbackTotalDirectImageAdjunction (𝟙 X)).leftAdjointIdIso_hom_commShift
     (totalDirectImageIdIso X) ℤ
+
+section Comp
+
+variable {Z : Scheme.{u}} (g : Y ⟶ Z) [HasDerivedCategory.{w''} Z.Modules]
+
+/-- The comparison `Lf^* Lg^* K ⟶ (f ≫ g)^* K`: the comparison for `g`, then the comparison for `f`
+at `g^* K`, then the identification `f^* g^* K ≅ (f ≫ g)^* K` of termwise pullbacks. -/
+private def derivedPullbackCompCounit :
+    Qh ⋙ g.derivedPullback ⋙ f.derivedPullback ⟶
+      (pullback (f ≫ g)).mapHomotopyCategory (.up ℤ) ⋙ Qh :=
+  (Functor.associator _ _ _).inv ≫ Functor.whiskerRight g.derivedPullbackCounit f.derivedPullback ≫
+    (Functor.associator _ _ _).hom ≫
+    Functor.whiskerLeft ((pullback g).mapHomotopyCategory (.up ℤ)) f.derivedPullbackCounit ≫
+    (Functor.associator _ _ _).inv ≫
+    Functor.whiskerRight (Functor.mapHomotopyCategoryCompIso (pullbackComp f g) (.up ℤ)).hom Qh
+
+private lemma derivedPullbackCompCounit_app (K : HomotopyCategory Z.Modules (.up ℤ)) :
+    (derivedPullbackCompCounit f g).app K =
+      f.derivedPullback.map (g.derivedPullbackCounit.app K) ≫
+        f.derivedPullbackCounit.app (((pullback g).mapHomotopyCategory (.up ℤ)).obj K) ≫
+        Qh.map ((Functor.mapHomotopyCategoryCompIso (pullbackComp f g) (.up ℤ)).hom.app K) := by
+  simp [derivedPullbackCompCounit]
+
+/-- The composite `Lg^* ⋙ Lf^*` is a left derived functor of pullback along `f ≫ g`. On a K-flat
+resolution `R` whose pullback `g^* R` is again K-flat, both comparisons are invertible; a general
+K-flat complex is quasi-isomorphic to such a resolution, and pullback along `f ≫ g` preserves
+quasi-isomorphisms between K-flat complexes. -/
+private lemma isLeftDerivedFunctor_derivedPullbackComp :
+    (g.derivedPullback ⋙ f.derivedPullback).IsLeftDerivedFunctor (derivedPullbackCompCounit f g)
+      (HomotopyCategory.quasiIso Z.Modules (.up ℤ)) := by
+  refine (pullback (f ≫ g)).isLeftDerivedFunctor_of_isIso_app_quotient_obj_of_isKFlat
+    (quasiIso_mapHomologicalComplex_pullback_of_isKFlat (f ≫ g)) _ fun P _ ↦ ?_
+  obtain ⟨R, π, hπ, _, _⟩ := exists_quasiIso_isKFlat_mapHomologicalComplex_pullback g P
+  have hR :
+      IsIso ((derivedPullbackCompCounit f g).app ((HomotopyCategory.quotient _ _).obj R)) := by
+    -- The class of `R` is sent by `g^*` to the class of the K-flat complex `g^* R`.
+    have : IsIso (f.derivedPullbackCounit.app (((pullback g).mapHomotopyCategory (.up ℤ)).obj
+        ((HomotopyCategory.quotient _ _).obj R))) :=
+      f.isIso_derivedPullbackCounit_app_quotient_obj (((pullback g).mapHomologicalComplex _).obj R)
+    rw [derivedPullbackCompCounit_app]
+    infer_instance
+  have h₁ : IsIso ((Qh ⋙ g.derivedPullback ⋙ f.derivedPullback).map
+      ((HomotopyCategory.quotient _ _).map π)) := by
+    have := Localization.inverts Qh (HomotopyCategory.quasiIso Z.Modules (.up ℤ)) _
+      ((HomotopyCategory.quotient_map_mem_quasiIso_iff π).2 hπ)
+    dsimp
+    infer_instance
+  have h₂ : IsIso (((pullback (f ≫ g)).mapHomotopyCategory (.up ℤ) ⋙ Qh).map
+      ((HomotopyCategory.quotient _ _).map π)) := by
+    rw [Functor.comp_map, Functor.mapHomotopyCategory_map]
+    exact Localization.inverts Qh (HomotopyCategory.quasiIso X.Modules (.up ℤ)) _
+      ((HomotopyCategory.quotient_map_mem_quasiIso_iff _).2
+        ((HomologicalComplex.mem_quasiIso_iff _).2 inferInstance))
+  exact IsIso.of_isIso_fac_left
+    ((derivedPullbackCompCounit f g).naturality ((HomotopyCategory.quotient _ _).map π))
+
+/-- **Derived pullback along a composite.** For morphisms of schemes `f : X ⟶ Y` and `g : Y ⟶ Z`,
+`L(f ≫ g)^* ≅ Lg^* ⋙ Lf^*` on unbounded derived categories, compatibly with the comparisons with
+termwise pullback (`AlgebraicGeometry.Scheme.Hom.derivedPullbackCompIso_hom_app_fac`). No hypothesis
+on `f` or `g` is needed: K-flat resolutions built from free module sheaves on opens have K-flat
+pullbacks, so `Lg^*` sends enough K-flat complexes to K-flat complexes. -/
+def derivedPullbackCompIso : (f ≫ g).derivedPullback ≅ g.derivedPullback ⋙ f.derivedPullback :=
+  have := isLeftDerivedFunctor_derivedPullbackComp f g
+  Functor.leftDerivedUnique _ _ (f ≫ g).derivedPullbackCounit (derivedPullbackCompCounit f g)
+    (HomotopyCategory.quasiIso Z.Modules (.up ℤ))
+
+/-- The identification `L(f ≫ g)^* ≅ Lg^* ⋙ Lf^*` is compatible with the comparisons with termwise
+pullback: on the class of a complex `K`, followed by the comparisons `Lf^* Lg^* K ⟶ f^* g^* K` and
+`f^* g^* K ≅ (f ≫ g)^* K`, it is the comparison `L(f ≫ g)^* K ⟶ (f ≫ g)^* K`. -/
+@[reassoc]
+lemma derivedPullbackCompIso_hom_app_fac (K : HomotopyCategory Z.Modules (.up ℤ)) :
+    (derivedPullbackCompIso f g).hom.app (Qh.obj K) ≫
+        f.derivedPullback.map (g.derivedPullbackCounit.app K) ≫
+        f.derivedPullbackCounit.app (((pullback g).mapHomotopyCategory (.up ℤ)).obj K) ≫
+        Qh.map ((Functor.mapHomotopyCategoryCompIso (pullbackComp f g) (.up ℤ)).hom.app K) =
+      (f ≫ g).derivedPullbackCounit.app K := by
+  have := isLeftDerivedFunctor_derivedPullbackComp f g
+  simpa [derivedPullbackCompIso, derivedPullbackCompCounit_app] using
+    Functor.leftDerivedNatTrans_app _ _ (f ≫ g).derivedPullbackCounit
+      (derivedPullbackCompCounit f g) (HomotopyCategory.quasiIso Z.Modules (.up ℤ)) (𝟙 _) K
+
+/-- **Total direct image along a composite.** For morphisms of schemes `f : X ⟶ Y` and `g : Y ⟶ Z`,
+`R(f ≫ g)_* ≅ Rf_* ⋙ Rg_*` on unbounded derived categories. It is the identification of right
+adjoints induced by `AlgebraicGeometry.Scheme.Hom.derivedPullbackCompIso`. -/
+def totalDirectImageCompIso : (f ≫ g).totalDirectImage ≅ f.totalDirectImage ⋙ g.totalDirectImage :=
+  (f ≫ g).derivedPullbackTotalDirectImageAdjunction.rightAdjointUniq
+    ((g.derivedPullbackTotalDirectImageAdjunction.comp
+      f.derivedPullbackTotalDirectImageAdjunction).ofNatIsoLeft (derivedPullbackCompIso f g).symm)
+
+/-- The identification `R(f ≫ g)_* ≅ Rf_* ⋙ Rg_*` is compatible with the counits of the derived
+adjunctions: under it and `L(f ≫ g)^* ≅ Lg^* ⋙ Lf^*`, the counit of `L(f ≫ g)^* ⊣ R(f ≫ g)_*` is the
+counit of `Lg^* ⊣ Rg_*` followed by the counit of `Lf^* ⊣ Rf_*`. -/
+@[reassoc]
+lemma derivedPullback_map_totalDirectImageCompIso_hom_app_counit (K : DerivedCategory X.Modules) :
+    (f ≫ g).derivedPullback.map ((totalDirectImageCompIso f g).hom.app K) ≫
+        (derivedPullbackCompIso f g).hom.app _ ≫
+        f.derivedPullback.map
+          (g.derivedPullbackTotalDirectImageAdjunction.counit.app (f.totalDirectImage.obj K)) ≫
+        f.derivedPullbackTotalDirectImageAdjunction.counit.app K =
+      (f ≫ g).derivedPullbackTotalDirectImageAdjunction.counit.app K := by
+  simpa [totalDirectImageCompIso] using Adjunction.rightAdjointUniq_hom_app_counit
+    (f ≫ g).derivedPullbackTotalDirectImageAdjunction
+    ((g.derivedPullbackTotalDirectImageAdjunction.comp
+      f.derivedPullbackTotalDirectImageAdjunction).ofNatIsoLeft (derivedPullbackCompIso f g).symm) K
+
+end Comp
 
 end AlgebraicGeometry.Scheme.Hom
