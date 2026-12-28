@@ -48,6 +48,8 @@ for an imaginary quadratic field, it is the index of `{±1}` in the units.
 
 * `TauCeti.NumberField.Units.exists_isPrimitiveRoot_torsionOrder`: `K` contains a primitive
   root of unity of order `torsionOrder K`.
+* `TauCeti.NumberField.Units.hasEnoughRootsOfUnity_torsionOrder`: the same as an instance of
+  `HasEnoughRootsOfUnity`.
 * `TauCeti.NumberField.Units.exists_isPrimitiveRoot_iff_dvd_torsionOrder`: `K` contains a primitive
   `n`-th root of unity iff `n` divides `torsionOrder K`.
 * `TauCeti.NumberField.Units.totient_torsionOrder_le_finrank`: `φ(torsionOrder K) ≤ [K : ℚ]`.
@@ -98,6 +100,11 @@ theorem exists_isPrimitiveRoot_torsionOrder : ∃ ζ : K, IsPrimitiveRoot ζ (to
   rw [← IsPrimitiveRoot.iff_orderOf, ← IsPrimitiveRoot.coe_submonoidClass_iff,
     ← IsPrimitiveRoot.coe_units_iff] at hμ
   exact ⟨_, hμ.map_of_injective (FaithfulSMul.algebraMap_injective (𝓞 K) K)⟩
+
+/-- A number field `K` contains enough roots of unity of order `torsionOrder K`. -/
+instance hasEnoughRootsOfUnity_torsionOrder : HasEnoughRootsOfUnity K (torsionOrder K) where
+  prim := exists_isPrimitiveRoot_torsionOrder
+  cyc := rootsOfUnity.isCyclic K _
 
 /-- A number field `K` contains a primitive `n`-th root of unity, for `n ≠ 0`, exactly when `n`
 divides the torsion order of `K`. -/
