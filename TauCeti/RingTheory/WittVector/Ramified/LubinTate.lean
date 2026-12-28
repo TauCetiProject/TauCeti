@@ -9,7 +9,6 @@ public import TauCeti.RingTheory.FormalGroup.LubinTate.UniversalCover
 public import TauCeti.RingTheory.FormalGroup.Module.UniversalCover.Lift
 public import TauCeti.RingTheory.WittVector.Ramified.Complete
 public import TauCeti.RingTheory.WittVector.Ramified.Twisted.Teichmuller
-import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
 import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
 
 /-!
@@ -58,17 +57,6 @@ variable {O : Type*} [CommRing O] {π : O}
 local notation "q" => Nat.card (ResidueField O)
 local notation "W" => RamifiedWittVector π
 
-/-- The topological nilradical contains the open ideal of definition and is therefore closed. -/
-private theorem isClosed_topologicalNilradical_of_isAdic {R : Type*} [CommRing R]
-    [TopologicalSpace R] [IsTopologicalRing R] [IsLinearTopology R R]
-    {I : Ideal R} (hI : IsAdic I) : IsClosed (topologicalNilradical R : Set R) := by
-  refine (topologicalNilradical R).toAddSubgroup.isClosed_of_isOpen <|
-    AddSubgroup.isOpen_mono (H₁ := I.toAddSubgroup) ?_ ?_
-  · exact fun z hz ↦ IsTopologicallyNilpotent.mem_topologicalNilradical_iff.2
-      (hI.isTopologicallyNilpotent_of_mem hz)
-  · change IsOpen (I : Set R)
-    simpa only [pow_one] using hI.isOpen_pow 1
-
 namespace IsLubinTateSeries
 
 open RamifiedWittVector
@@ -99,22 +87,19 @@ def teichmullerLift
     letI := (hg.formalModule hπ).topNilpotentPointModule A
     letI := (hg.formalModule hπ).topNilpotentPointModule (W A)
     (hg.formalGroup hπ).TopNilpotentPoint A →ₗ[O] (hg.formalGroup hπ).TopNilpotentPoint (W A) :=
-  have hf : (ghostComponentZeroContinuousAlgHom hI hϖ hπA : W A →+* A) =
-      ((ghostComponent 0 : W A →ₐ[O] A) : W A →+* A) := by
-    ext x
-    change ghostComponentZeroContinuousAlgHom hI hϖ hπA x = (ghostComponent 0 : W A →ₐ[O] A) x
-    rw [ghostComponentZeroContinuousAlgHom_apply, ghostComponent_zero]
+  have hf : IsOpenQuotientMap (ghostComponentZeroContinuousAlgHom hI hϖ hπA) := by
+    rw [← RingHom.coe_coe (ghostComponentZeroContinuousAlgHom hI hϖ hπA),
+      coe_ghostComponentZeroContinuousAlgHom, RingHom.coe_coe]
+    exact isOpenQuotientMap_ghostComponent_zero hI hϖ hπA
   (hg.formalModule hπ).topNilpotentPointLift (a := π)
     (ghostComponentZeroContinuousAlgHom hI hϖ hπA)
-    (isTopologicallyNilpotent_reduction_algebraMap hI hϖ hπA)
-    (fun _ hU ↦ by
-      rw [hf]
-      exact exists_ker_ghostComponent_zero_pow_subset hI hπA hA.surjective hU)
     (by
-      change IsOpenMap (ghostComponentZeroContinuousAlgHom hI hϖ hπA : W A →+* A)
-      rw [hf]
-      exact isOpenMap_ghostComponent_zero hI hϖ hπA)
-    (ghostComponentZeroContinuousAlgHom_surjective hI hϖ hπA)
+      rw [Algebra.algebraMap_self_apply, AlgHomClass.commutes, hπA]
+      exact .zero)
+    (fun _ hU ↦ by
+      rw [coe_ghostComponentZeroContinuousAlgHom]
+      exact exists_ker_ghostComponent_zero_pow_subset hI hU)
+    hf.isOpenMap hf.surjective
     (hg.bijective_act_uniformizer hπ hπA hA)
 
 /-- The Lubin–Tate lift is the unique linear section of the zeroth coordinate. -/
@@ -186,7 +171,7 @@ theorem isTopologicallyNilpotent_coeff_val_teichmullerLift
   have hyn (k : ℕ) : IsTopologicallyNilpotent (y k) :=
     (isTopologicallyNilpotent_pow_iff (pow_ne_zero k Nat.card_pos.ne')).1 (hy k ▸ x.hasEval)
   let t (k : ℕ) : (hg.formalGroup hπ).TopNilpotentPoint (W A) := ⟨teichmuller (y k),
-    (isTopologicallyNilpotent_iff_coeff_zero hI hϖ hπA hA.surjective).2 (by simpa using hyn k)⟩
+    (isTopologicallyNilpotent_iff_coeff_zero hI hϖ hπA).2 (by simpa using hyn k)⟩
   let J : Ideal A := topologicalNilradical A
   -- The Witt vectors with coordinates in `J` form an ideal `N`, which contains each `[yₖ]`.
   let N : Ideal (W A) := RingHom.ker
@@ -202,8 +187,8 @@ theorem isTopologicallyNilpotent_coeff_val_teichmullerLift
       (hg.tendsto_pow_smul_teichmullerLift hπ hI hϖ hπA hA (x := x) (t := t)
         (by simpa [t] using hy))
   apply IsTopologicallyNilpotent.mem_topologicalNilradical_iff.1
-  exact (isClosed_topologicalNilradical_of_isAdic hϖ).mem_of_tendsto hlim
-    (.of_forall fun k ↦ (mem_ker_map_quotient_mkₐ_iff J _).1 (htN k) n)
+  exact hϖ.isClosed_topologicalNilradical.mem_of_tendsto hlim
+    (.of_forall fun k ↦ (mem_ker_map_quotient_mkₐ_iff _ J).1 (htN k) n)
 
 /-- If the Lubin–Tate series is a polynomial `Q`, then `[x]_LT` is the `Q`-Teichmüller
 representative `[x]_Q`. In particular `x ↦ [x]_Q` is additive for the Lubin–Tate formal group law
@@ -223,7 +208,7 @@ theorem val_teichmullerLift_eq_twistedTeichmuller {Q : Polynomial O}
     (hQ.bijective_act_uniformizer hπ hπA hA)).surjective x
   let c (n : ℕ) : (hQ.formalGroup hπ).TopNilpotentPoint (W A) :=
     ⟨twistedTeichmuller Q ((y : ℕ → (hQ.formalGroup hπ).TopNilpotentPoint A) n).val,
-      (isTopologicallyNilpotent_iff_coeff_zero hI hϖ hπA hA.surjective).2 (by
+      (isTopologicallyNilpotent_iff_coeff_zero hI hϖ hπA).2 (by
         simpa using ((y : ℕ → (hQ.formalGroup hπ).TopNilpotentPoint A) n).hasEval)⟩
   -- The representatives of a compatible system of `q`-power roots form a compatible system.
   have hc : c ∈ (hQ.formalModule hπ).universalCover π (W A) :=

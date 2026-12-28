@@ -225,6 +225,20 @@ theorem isAdic_iff_isOpen_and_exists_pow_le {J : Ideal R} (hI : IsAdic I) :
       rw [pow_mul]
       exact Ideal.pow_right_mono hk n
 
+/-- If the extension to the target ring of one ideal of definition defines the target topology,
+the extension to the target ring of every ideal of definition does. The two source ideals
+contain powers of each other. -/
+theorem map_of_isAdic_map {S : Type*} [CommRing S] [TopologicalSpace S] {J : Ideal R}
+    (hI : IsAdic I) (hJ : IsAdic J) {g : R →+* S} (hg : IsAdic (J.map g)) :
+    IsAdic (I.map g) := by
+  have : IsTopologicalRing S := hg ▸ (J.map g).nonarchimedean.toIsTopologicalRing
+  obtain ⟨-, m, hm⟩ := hI.isAdic_iff_isOpen_and_exists_pow_le.mp hJ
+  obtain ⟨-, n, hn⟩ := hJ.isAdic_iff_isOpen_and_exists_pow_le.mp hI
+  refine hg.isAdic_iff_isOpen_and_exists_pow_le.mpr
+    ⟨Ideal.isOpen_of_isOpen_subideal ?_ (hg.isOpen_pow m), n, ?_⟩
+  · exact (Ideal.map_pow _ _ m).symm.trans_le (Ideal.map_mono hm)
+  · exact (Ideal.map_pow _ _ n).symm.trans_le (Ideal.map_mono hn)
+
 /-- Some positive power of an ideal of definition lies in any open ideal. -/
 theorem exists_pow_succ_le {J : Ideal R} (hI : IsAdic I) (hJ : IsOpen (J : Set R)) :
     ∃ n : ℕ, I ^ (n + 1) ≤ J := by
@@ -262,6 +276,16 @@ neighbourhood basis of zero consisting of ideals. This is the `IsAdic` counterpa
 `Ideal.isLinearTopology`. -/
 theorem isLinearTopology (hI : IsAdic I) : IsLinearTopology R R :=
   hI ▸ I.isLinearTopology
+
+/-- The topological nilradical contains the open ideal of definition and is therefore closed. -/
+theorem isClosed_topologicalNilradical [IsTopologicalRing R] [IsLinearTopology R R]
+    (hI : IsAdic I) : IsClosed (topologicalNilradical R : Set R) := by
+  refine (topologicalNilradical R).toAddSubgroup.isClosed_of_isOpen <|
+    AddSubgroup.isOpen_mono (H₁ := I.toAddSubgroup) ?_ ?_
+  · exact fun z hz ↦ IsTopologicallyNilpotent.mem_topologicalNilradical_iff.2
+      (hI.isTopologicallyNilpotent_of_mem hz)
+  · rw [Submodule.coe_toAddSubgroup]
+    simpa only [pow_one] using hI.isOpen_pow 1
 
 /-- A ring homomorphism from an `I`-adic ring to a `J`-adic ring is continuous as soon as it
 carries `I` into the radical of `J`, provided `I` is finitely generated. Mapping `I` into `J`

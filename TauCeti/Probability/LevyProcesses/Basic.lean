@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.Probability.BrownianMotion.Basic
 public import Mathlib.Topology.Order.Cadlag
+import Mathlib.Probability.IdentDistribIndep
 import Mathlib.Probability.Process.FiniteDimensionalLaws
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.LeftLim
@@ -39,6 +40,8 @@ process in law with the same finite-dimensional laws, whose paths are not right-
   same length have the same law.
 * `TauCeti.IsLevyProcessInLaw.ae_leftLim_eq`: a Lévy process in law has no fixed jump times, as
   does every process continuous in probability (`MeasureTheory.TendstoInMeasure.ae_leftLim_eq`).
+* `TauCeti.IsLevyProcess.ae_continuousAt`: for every fixed time `u`, almost every path of a Lévy
+  process is continuous at `u`.
 * `TauCeti.IsLevyProcessInLaw.of_identDistrib`: a process with measurable coordinates and the path
   law of a Lévy process in law is a Lévy process in law.
 * `TauCeti.IsLevyProcessInLaw.congr`: a process with measurable coordinates that agrees almost
@@ -47,6 +50,8 @@ process in law with the same finite-dimensional laws, whose paths are not right-
   gives a Lévy process in law.
 * `TauCeti.IsLevyProcessInLaw.affine`, `TauCeti.IsLevyProcess.affine`: `t ↦ b t + c X t` is again
   a Lévy process (in law).
+* `TauCeti.IsLevyProcessInLaw.add`, `TauCeti.IsLevyProcess.add`: the sum of two Lévy processes
+  (in law) with independent paths is again one.
 * `TauCeti.IsLevyProcessInLaw.shift`, `TauCeti.IsLevyProcess.shift`: restarted at a fixed time
   `s`, `t ↦ X (s + t) - X s` is again a Lévy process (in law), and it keeps the path law of `X`
   (`TauCeti.IsLevyProcessInLaw.hasLaw_shift`).
@@ -203,6 +208,26 @@ theorem affine (hX : IsLevyProcessInLaw X P) (b c : ℝ) :
     simpa only [smul_eq_mul] using
       hb.tendstoInMeasure_const.add ((hX.tendstoInMeasure t).const_smul c)
 
+/-- **Sums of independent processes.** If the paths of two Lévy processes in law `X` and `Y` are
+independent, then `X + Y` is a Lévy process in law. -/
+theorem add (hX : IsLevyProcessInLaw X P) {Y : ℝ≥0 → Ω → ℝ} (hY : IsLevyProcessInLaw Y P)
+    (hXY : IndepFun (fun ω t ↦ X t ω) (fun ω t ↦ Y t ω) P) :
+    IsLevyProcessInLaw (fun t ω ↦ X t ω + Y t ω) P where
+  measurable t := (hX.measurable t).add (hY.measurable t)
+  ae_eval_zero := by
+    filter_upwards [hX.ae_eval_zero, hY.ae_eval_zero] with ω h₁ h₂
+    rw [h₁, h₂, add_zero]
+  hasIndepIncrements :=
+    hX.hasIndepIncrements.add hY.hasIndepIncrements hX.measurable hY.measurable hXY
+  identDistrib_eval_add_sub s t := by
+    have := hX.isProbabilityMeasure
+    -- The increments of `X` and `Y` over `(s, s + t]` are independent, as are `X t` and `Y t`.
+    have hm : Measurable fun x : ℝ≥0 → ℝ ↦ x (s + t) - x s := by fun_prop
+    have h := (hX.identDistrib_eval_add_sub s t).prodMk (hY.identDistrib_eval_add_sub s t)
+      (hXY.comp hm hm) (hXY.comp (measurable_pi_apply t) (measurable_pi_apply t))
+    simpa only [Function.comp_def, add_sub_add_comm] using h.comp measurable_add
+  tendstoInMeasure t := (hX.tendstoInMeasure t).add (hY.tendstoInMeasure t)
+
 /-- Restarted at a fixed time `s`, a Lévy process in law keeps its path law. -/
 theorem hasLaw_shift (hX : IsLevyProcessInLaw X P) (s : ℝ≥0) :
     HasLaw (fun ω t ↦ X (s + t) ω - X s ω) (P.map fun ω t ↦ X t ω) P :=
@@ -220,6 +245,14 @@ theorem shift (hX : IsLevyProcessInLaw X P) (s : ℝ≥0) :
 
 end IsLevyProcessInLaw
 
+/-- **Continuity at fixed times.** For every fixed time `u`, almost every path of a Lévy process is
+continuous at `u`. The exceptional null set may depend on `u`: the paths can still jump at random
+times. -/
+theorem IsLevyProcess.ae_continuousAt (hX : IsLevyProcess X P) (u : ℝ≥0) :
+    ∀ᵐ ω ∂P, ContinuousAt (fun t ↦ X t ω) u := by
+  filter_upwards [hX.ae_isCadlag, hX.ae_leftLim_eq u] with ω hω hu
+  exact hω.inseparable_leftLim_iff.1 (.of_eq hu)
+
 /-- **Affine images.** If `X` is a Lévy process, so is `t ↦ b t + c X t`, for all real `b` and
 `c`. -/
 theorem IsLevyProcess.affine (hX : IsLevyProcess X P) (b c : ℝ) :
@@ -228,6 +261,15 @@ theorem IsLevyProcess.affine (hX : IsLevyProcess X P) (b c : ℝ) :
   ae_isCadlag := hX.ae_isCadlag.mono fun _ h ↦
     h.continuous_comp₂ (g := fun t : ℝ≥0 ↦ (t : ℝ)) NNReal.continuous_coe.isCadlag
       (φ := fun x s ↦ b * s + c * x) (by fun_prop)
+
+/-- **Sums of independent processes.** If the paths of two Lévy processes `X` and `Y` are
+independent, then `X + Y` is a Lévy process. -/
+theorem IsLevyProcess.add (hX : IsLevyProcess X P) {Y : ℝ≥0 → Ω → ℝ} (hY : IsLevyProcess Y P)
+    (hXY : IndepFun (fun ω t ↦ X t ω) (fun ω t ↦ Y t ω) P) :
+    IsLevyProcess (fun t ω ↦ X t ω + Y t ω) P where
+  toIsLevyProcessInLaw := hX.toIsLevyProcessInLaw.add hY.toIsLevyProcessInLaw hXY
+  ae_isCadlag := by
+    filter_upwards [hX.ae_isCadlag, hY.ae_isCadlag] with ω h₁ h₂ using h₁.add h₂
 
 /-- **Restarting at a fixed time.** If `X` is a Lévy process, so is `t ↦ X (s + t) - X s`, for
 every time `s`. -/

@@ -95,6 +95,11 @@ Where energy `δ` concentrates, each mass is at least `δ`, by its variant
 For a sequence of maps breaking into several pieces read in different moving coordinates, this
 says that no energy is created by the pieces together.
 
+If every subsequence of bounded energy has a further one converging to the same limit `f`, and the
+masses `m z` are limits along the whole sequence, then the bound is one on the lower limit of the
+energies, with no bound on the energies assumed: every `a < ∫_Ω f + ∑_{z ∈ Z} m z` is eventually
+less than `∫_Ω e k` (`TauCeti.eventually_lt_setIntegral_of_frequently_tendsto_setIntegral_ball`).
+
 ## Main results
 
 * `TauCeti.card_mul_le_of_forall_eventually_le_measure`: a finite set of points at which measures
@@ -138,8 +143,13 @@ says that no energy is created by the pieces together.
 * `TauCeti.exists_strictMono_forall_tendsto_setIntegral_ball_and_sum_setIntegral_add_sum_le`:
   the masses of finitely many sequences along one subsequence, with a joint energy bound, and its
   `_of_concentration` variant, each mass at least `δ` at points where energy `δ` concentrates.
+* `TauCeti.eventually_lt_setIntegral_of_frequently_tendsto_setIntegral_ball`: the energy of the
+  limit and the masses together are at most the lower limit of the energies.
 * `TauCeti.eventually_tendsto_setIntegral_ball_congr`: the mass at a point only depends on the
   densities near it.
+* `TauCeti.eventually_tendsto_setIntegral_ball_inter_iff`: limits of integrals over small balls
+  about a point are not affected by intersecting the balls with sets which eventually contain a
+  fixed neighbourhood of the point.
 
 ## References
 
@@ -611,6 +621,22 @@ theorem eventually_tendsto_setIntegral_ball_congr {e e' : ℕ → X → ℝ} {f 
   rw [setIntegral_congr_fun (measurableSet_ball.diff (measurableSet_singleton z)) (hf.mono hεS)]
   exact hlim.congr fun n ↦ (setIntegral_congr_fun measurableSet_ball ((he n).mono hεΩ)).symm
 
+omit [OpensMeasurableSpace X] in
+/-- **Integrals over small balls inside moving domains.** Let the sets `S i` eventually contain a
+fixed neighbourhood `U` of `z`. Then, for small `r > 0`, the integrals of `f i` over
+`B_r(z) ∩ S i` converge to `a r` if and only if those over the balls `B_r(z)` do. -/
+theorem eventually_tendsto_setIntegral_ball_inter_iff {ι G : Type*} [NormedAddCommGroup G]
+    [NormedSpace ℝ G] {l : Filter ι} {S : ι → Set X} {U : Set X} {f : ι → X → G} {a : ℝ → G}
+    {z : X} (hU : U ∈ 𝓝 z) (hUS : ∀ᶠ i in l, U ⊆ S i) :
+    (∀ᶠ r in 𝓝[>] 0, Tendsto (fun i ↦ ∫ y in ball z r ∩ S i, f i y ∂μ) l (𝓝 (a r))) ↔
+      ∀ᶠ r in 𝓝[>] 0, Tendsto (fun i ↦ ∫ y in ball z r, f i y ∂μ) l (𝓝 (a r)) := by
+  obtain ⟨ρ, hρ, hρU⟩ := Metric.mem_nhds_iff.1 hU
+  refine eventually_congr ?_
+  filter_upwards [Ioc_mem_nhdsGT hρ] with r hr
+  refine tendsto_congr' (hUS.mono fun i hi ↦ ?_)
+  dsimp only
+  rw [inter_eq_left.2 ((ball_subset_ball hr.2).trans (hρU.trans hi))]
+
 /-- The energy accounting behind
 `TauCeti.exists_strictMono_forall_tendsto_setIntegral_ball_and_sum_setIntegral_add_sum_le`. Let
 the balls `B_r(z)` about the points of a finite set `Z` lie in `Ω` and be far apart. If along `ψ`
@@ -900,6 +926,55 @@ theorem exists_strictMono_tendsto_setIntegral_ball_and_setIntegral_add_sum_le_of
       (fun _ ↦ hΩ) (fun _ ↦ hZΩ) (fun _ ↦ he) (fun _ ↦ hint)
       (fun n ↦ (Fintype.sum_unique _).trans_le (hE n)) (fun _ ↦ hlim) fun _ ↦ hconc)
   exact ⟨ψ, m (), hψ, hf (), hconcψ (), hδm (), hm (), (Fintype.sum_unique _).symm.trans_le hmE⟩
+
+/-- **No energy is created in a limit, for the whole sequence.** Let `e n ≥ 0` be densities on an
+open set `Ω`, for a measure vanishing on points, and let `Z ⊆ Ω` be a finite set of points `z` with
+masses `m z`: for arbitrarily small `ε > 0`, the energies of the balls `B_ε(z)` converge to `m z`
+plus the energy of a density `f` there. Suppose that every subsequence of bounded energy has a
+further subsequence converging to `f` locally uniformly off some finite set, which may be larger
+than `Z` and may depend on the subsequence. Then the energy of `f` together with the masses is at
+most the lower limit of the energies: every `a < ∫_Ω f + ∑ m z` is eventually less than
+`∫_Ω e n`. The energies may be unbounded. -/
+theorem eventually_lt_setIntegral_of_frequently_tendsto_setIntegral_ball [NullSingletonClass μ]
+    {e : ℕ → X → ℝ} {f m : X → ℝ} {Z : Finset X} {a : ℝ} (hΩ : IsOpen Ω) (hZΩ : ↑Z ⊆ Ω)
+    (he : ∀ n, ∀ y ∈ Ω, 0 ≤ e n y) (hint : ∀ n, IntegrableOn (e n) Ω μ)
+    (hsub : ∀ φ : ℕ → ℕ, StrictMono φ → ∀ A, (∀ n, ∫ y in Ω, e (φ n) y ∂μ ≤ A) →
+      ∃ ψ : ℕ → ℕ, StrictMono ψ ∧ ∃ Z' : Finset X, ↑Z' ⊆ Ω ∧
+        TendstoLocallyUniformlyOn (fun n ↦ e (φ (ψ n))) f atTop (Ω \ (↑Z ∪ ↑Z')))
+    (hm : ∀ z ∈ Z, ∃ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε, e n y ∂μ) atTop
+      (𝓝 (m z + ∫ y in ball z ε, f y ∂μ)))
+    (ha : a < ∫ y in Ω, f y ∂μ + ∑ z ∈ Z, m z) :
+    ∀ᶠ n in atTop, a < ∫ y in Ω, e n y ∂μ := by
+  classical
+  by_contra h
+  simp only [not_eventually, not_lt] at h
+  -- Along a subsequence the energies are at most `a`, and a further one has masses `m'` off a
+  -- finite set containing `Z`, with total energy at most `a`.
+  obtain ⟨φ, hφ, hφa⟩ := extraction_of_frequently_atTop h
+  obtain ⟨ψ, hψ, Z', hZ'Ω, hlim⟩ := hsub φ hφ a hφa
+  have hZZ' : (↑(Z ∪ Z') : Set X) ⊆ Ω := by simp [hZΩ, hZ'Ω]
+  rw [← Finset.coe_union] at hlim
+  obtain ⟨χ, m', hχ, hf, hm', hle⟩ :=
+    exists_strictMono_tendsto_setIntegral_ball_and_setIntegral_add_sum_le hΩ hZZ'
+      (fun n ↦ he (φ (ψ n))) (fun n ↦ hint (φ (ψ n))) (fun n ↦ hφa (ψ n)) hlim
+  -- At the points of `Z` the masses `m'` are the masses `m`, and elsewhere they are nonnegative.
+  have hmeq (z : X) (hz : z ∈ Z) : m' z = m z := by
+    obtain ⟨ε, hε, hε'⟩ := ((hm z hz).and_eventually (hm' z (Finset.mem_union_left _ hz))).exists
+    rw [setIntegral_congr_set (sdiff_null_ae_eq_self (measure_singleton z))] at hε'
+    exact add_right_cancel (tendsto_nhds_unique hε'
+      (hε.comp (hφ.comp (hψ.comp hχ)).tendsto_atTop))
+  have hm'0 (z : X) (hz : z ∈ Z ∪ Z') : 0 ≤ m' z := by
+    obtain ⟨r, hr, -, hrS⟩ :=
+      exists_pos_ball_subset_and_ball_sdiff_singleton_subset_sdiff hΩ (Z ∪ Z').finite_toSet
+        (hZZ' hz)
+    exact le_of_tendsto_setIntegral_ball hΩ (hZZ' hz) hr (hf.mono_set hrS) (hm' z hz)
+      fun ε _ ↦ .of_forall fun n ↦ setIntegral_nonneg (measurableSet_ball.inter hΩ.measurableSet)
+        fun y hy ↦ he _ y hy.2
+  rw [setIntegral_congr_set (sdiff_null_ae_eq_self ((Z ∪ Z').finite_toSet.measure_zero μ))] at hle
+  have hsum : ∑ z ∈ Z, m z ≤ ∑ z ∈ Z ∪ Z', m' z := by
+    rw [← Finset.sum_congr rfl hmeq]
+    exact Finset.sum_le_sum_of_subset_of_nonneg Finset.subset_union_left fun z hz _ ↦ hm'0 z hz
+  linarith
 
 end Mass
 

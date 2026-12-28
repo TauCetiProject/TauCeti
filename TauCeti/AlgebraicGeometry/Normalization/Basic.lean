@@ -37,6 +37,15 @@ part of `f.normalization` over the open image of `f` is the normalization of `Y`
   composition.
 * `AlgebraicGeometry.Scheme.Hom.isSchemeTheoreticallyDominant_fromNormalization`: relative
   normalization of a scheme-theoretically dominant morphism is scheme-theoretically dominant.
+* `AlgebraicGeometry.Scheme.Hom.surjectiveOnStalks_toNormalization`: if `f` is surjective on
+  stalks, then so is the canonical morphism from its source to the relative normalization.
+* `AlgebraicGeometry.Scheme.Hom.isIso_fromNormalization_of_isIso`: relative normalization along an
+  isomorphism is trivial.
+* `AlgebraicGeometry.Scheme.Hom.existsUnique_toNormalization_comp_eq`: the universal property of the
+  relative normalization for morphisms to schemes integral over a base `P` of `J`.
+* `AlgebraicGeometry.Scheme.Hom.existsUnique_comp_eq_of_isIso_fromNormalization`: if `J` is its own
+  normalization in `Y`, morphisms from `Y` over `P` to a scheme integral over `P` extend uniquely
+  to `J`.
 * `AlgebraicGeometry.Scheme.Hom.isPullback_toNormalization`: over the image of an open immersion
   `f : Y ⟶ J`, the normalization of `J` in `Y` is `Y`.
 * `AlgebraicGeometry.Scheme.Hom.isIso_pullbackSnd_fromNormalization_of_isIso`: when relative
@@ -119,6 +128,50 @@ instance isSchemeTheoreticallyDominant_toNormalization :
     IsSchemeTheoreticallyDominant f.toNormalization :=
   ⟨f.ker_toNormalization⟩
 
+/-- If `f : Y ⟶ J` is surjective on stalks, then so is the canonical morphism from `Y` to the
+relative normalization of `J` in `Y`. -/
+instance surjectiveOnStalks_toNormalization [SurjectiveOnStalks f] :
+    SurjectiveOnStalks f.toNormalization := by
+  have : SurjectiveOnStalks (f.toNormalization ≫ f.fromNormalization) := by
+    rwa [toNormalization_fromNormalization]
+  exact .of_comp _ f.fromNormalization
+
+/-- The relative normalization of `J` along an isomorphism `f : Y ⟶ J` is `J` itself. -/
+instance isIso_fromNormalization_of_isIso [IsIso f] : IsIso f.fromNormalization := by
+  have : IsIso (f.toNormalization ≫ f.fromNormalization) := by
+    rw [toNormalization_fromNormalization]
+    infer_instance
+  exact IsIso.of_isIso_comp_left f.toNormalization f.fromNormalization
+
+/-- **Universal property of the relative normalization over a varying base.** Let `f : Y ⟶ J`, let
+`t : T ⟶ P` be integral and `q : J ⟶ P` any morphism. A morphism `τ : Y ⟶ T` over `P` factors
+uniquely through `f.toNormalization` by a morphism `f.normalization ⟶ T` over `P`. For `q = 𝟙 J`
+the factorization is `f.normalizationDesc`. -/
+theorem existsUnique_toNormalization_comp_eq {T P : Scheme.{u}} (t : T ⟶ P) [IsIntegralHom t]
+    (q : J ⟶ P) (τ : Y ⟶ T) (hτ : τ ≫ t = f ≫ q) :
+    ∃! β : f.normalization ⟶ T, β ≫ t = f.fromNormalization ≫ q ∧ f.toNormalization ≫ β = τ := by
+  let e := f.normalizationDesc (pullback.lift τ f hτ) (pullback.snd t q)
+    (pullback.lift_snd _ _ _).symm
+  have he : e ≫ pullback.snd _ _ = f.fromNormalization := f.normalizationDesc_comp _ _ _
+  refine ⟨e ≫ pullback.fst _ _, ⟨?_, by simp [e]⟩, fun β ⟨hβ, hβ'⟩ ↦ ?_⟩
+  · rw [Category.assoc, pullback.condition, reassoc_of% he]
+  · have key : pullback.lift β f.fromNormalization hβ = e := by
+      refine normalization.hom_ext f _ _ (pullback.snd t q) ?_ (by simp) he
+      apply pullback.hom_ext <;> simp [e, hβ']
+    rw [← key, pullback.lift_fst]
+
+/-- **Extension of morphisms to schemes integral over the base.** Let `f : Y ⟶ J` be such that `J`
+is its own normalization in `Y`. Then a morphism from `Y` to a scheme `T` integral over `P`, lying
+over a morphism `q : J ⟶ P`, extends uniquely to a morphism `J ⟶ T` over `q`. -/
+theorem existsUnique_comp_eq_of_isIso_fromNormalization [IsIso f.fromNormalization]
+    {T P : Scheme.{u}} (t : T ⟶ P) [IsIntegralHom t] (q : J ⟶ P) (τ : Y ⟶ T)
+    (hτ : τ ≫ t = f ≫ q) : ∃! β : J ⟶ T, β ≫ t = q ∧ f ≫ β = τ := by
+  obtain ⟨β, ⟨hβ, hβ'⟩, huniq⟩ := f.existsUnique_toNormalization_comp_eq t q τ hτ
+  refine ⟨inv f.fromNormalization ≫ β, ⟨by simp [hβ], ?_⟩, fun γ ⟨hγ, hγ'⟩ ↦ ?_⟩
+  · rw [← hβ', ← f.toNormalization_fromNormalization_assoc, IsIso.hom_inv_id_assoc]
+  · rw [IsIso.eq_inv_comp]
+    exact huniq _ ⟨by rw [Category.assoc, hγ], by simp [hγ']⟩
+
 /-- Over the image of an open immersion `f : Y ⟶ J`, the relative normalization of `J` in `Y` is
 `Y` itself: the square formed by `f.toNormalization`, `f.fromNormalization` and `f` is a pullback.
 This is normalization commuting with the smooth base change along `f`, together with the fact that
@@ -127,11 +180,6 @@ theorem isPullback_toNormalization [IsOpenImmersion f] :
     IsPullback f.toNormalization (𝟙 Y) f.fromNormalization f := by
   -- `f.normalizationPullback f` identifies `pullback f.fromNormalization f` with the normalization
   -- of `Y` along the isomorphism `pullback.snd f f`, which is an isomorphism onto `Y`.
-  have : IsIso ((pullback.snd f f).toNormalization ≫ (pullback.snd f f).fromNormalization) := by
-    rw [toNormalization_fromNormalization]
-    infer_instance
-  have := IsIso.of_isIso_comp_left (pullback.snd f f).toNormalization
-    (pullback.snd f f).fromNormalization
   have : IsIso (f.normalizationPullback f ≫ pullback.snd f.fromNormalization f) := by
     rw [normalizationPullback_snd]
     infer_instance

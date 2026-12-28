@@ -14,7 +14,7 @@ import Mathlib.Algebra.Category.ModuleCat.Biproducts
 import TauCeti.Algebra.Category.ModuleCat.Generator
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.FiniteCyclic
 import TauCeti.RepresentationTheory.Homological.Resolution
-import TauCeti.RepresentationTheory.Rep.Trivial
+import TauCeti.RepresentationTheory.Rep.Trivial.Basic
 
 /-!
 # Resolutions by the regular representation

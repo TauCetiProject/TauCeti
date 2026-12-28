@@ -538,6 +538,14 @@ theorem zero_coeff (n : ℕ) : (0 : W A).coeff n = 0 := by
     simp [ghostComponent_apply, ramifiedGhost_def, hpow]
   rw [← map_zero (map (π := π) (Algebra.ofId O A)), h, coeff_map, coeff_mk, map_zero]
 
+/-- Reduction modulo an ideal kills a Witt vector exactly when it kills every coordinate. -/
+theorem mem_ker_map_quotient_mkₐ_iff (z : W A) (J : Ideal A) :
+    z ∈ RingHom.ker
+      ((RamifiedWittVector.map (Ideal.Quotient.mkₐ O J) : W A →ₐ[O] W (A ⧸ J)) :
+        W A →+* W (A ⧸ J)) ↔
+      ∀ m, z.coeff m ∈ J := by
+  simp [RingHom.mem_ker, RamifiedWittVector.ext_iff, funext_iff, Ideal.Quotient.eq_zero_iff_mem]
+
 /-- The unit has zeroth Witt coordinate one and all other coordinates zero. -/
 @[simp]
 theorem one_coeff (n : ℕ) : (1 : W A).coeff n = (Pi.single 0 (1 : A) : ℕ → A) n := by

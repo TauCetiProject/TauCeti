@@ -18,6 +18,9 @@ codes a new forest. Its height at time `k` is the old height at `i + k` above th
 since the cut (`TauCeti.restartedForestHeight_eq`). This pathwise identity underlies
 regeneration at stopping times in Duquesne and Le Gall, *Random trees, Lévy processes
 and spatial branching processes*, Astérisque 281 (2002), Lemma 2.3.5.
+
+If a tree of the forest starts at time `i`, the minimum since the cut is `0`, and the heights from
+`i` onward are those of the new forest (`TauCeti.forestHeight_add_of_forall_lt`).
 -/
 
 public section
@@ -93,5 +96,41 @@ theorem forestHeight_add_le_add_restartedForestHeight (x : ℕ → ℕ) (i : ℕ
       forestHeight x (i + j) := inf'_le _ (mem_Icc.mpr ⟨by omega, by omega⟩)
   rw [restartedForestHeight_def]
   omega
+
+/-- The restarted height at time `t` after a cut at `i` uses only the offspring numbers
+strictly before `i + t`. -/
+theorem dependsOn_restartedForestHeight (i t : ℕ) :
+    DependsOn (fun x ↦ restartedForestHeight x i t) (Set.Iio (i + t)) := by
+  intro x y h
+  simp only [restartedForestHeight_eq]
+  exact dependsOn_forestHeight t fun j hj ↦ h (i + j) (by simpa using hj)
+
+/-- The restarted height rises by at most one generation per step. -/
+theorem restartedForestHeight_succ_le (x : ℕ → ℕ) (i t : ℕ) :
+    restartedForestHeight x i (t + 1) ≤ restartedForestHeight x i t + 1 := by
+  simpa only [restartedForestHeight_eq] using forestHeight_succ_le _ t
+
+/-- After a cut at `i`, the height at `i + t` exceeds the height at any intermediate time
+by at most the restarted height. -/
+theorem forestHeight_le_add_restartedForestHeight (x : ℕ → ℕ) {i k t : ℕ} (hik : i ≤ k)
+    (hkt : k ≤ i + t) :
+    forestHeight x (i + t) ≤ forestHeight x k + restartedForestHeight x i t := by
+  rw [restartedForestHeight_def]
+  have := inf'_le (forestHeight x) (mem_Icc.mpr ⟨hik, hkt⟩)
+  omega
+
+/-- **The height process from the first vertex of a tree on.** If the walk at time `m` is strictly
+below its earlier values, the vertex `m` is a root and has no ancestor, so from time `m` on the
+heights are those coded by the offspring sequence starting at `m`. -/
+theorem forestHeight_add_of_forall_lt {x : ℕ → ℕ} {m : ℕ}
+    (h : ∀ j < m, forestWalk x m < forestWalk x j) (k : ℕ) :
+    forestHeight x (m + k) = forestHeight (fun j ↦ x (m + j)) k := by
+  have hempty : ancestorsBefore x m (m + k) = ∅ :=
+    eq_empty_of_forall_notMem fun j hj ↦
+      have ⟨hjm, hw⟩ := mem_ancestorsBefore.1 hj
+      (h j hjm).not_ge (hw m hjm.le (Nat.le_add_right m k))
+  rw [← restartedForestHeight_eq, restartedForestHeight_def,
+    inf'_forestHeight_eq_card_ancestorsBefore x (Nat.le_add_right m k), hempty, card_empty,
+    Nat.sub_zero]
 
 end TauCeti

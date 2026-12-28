@@ -64,17 +64,15 @@ Chevalley basis. -/
 
 private theorem bracketMatrix_col_eq_single_of_opposite_simple
     (k : Fin 4) (a b c : Fin 26)
-    (hlen : f4Length (Fin.castAdd 44 k) = 1)
     (ha : f4ShortRootWeight a = f4Root (Fin.castAdd 44 k))
     (hb : f4ShortRootWeight b = f4Root (f4OppositeRootIndex (Fin.castAdd 44 k)))
     (hc : (f4ShortRootLieIdealBasis c : f4ModularChevalleyLieAlgebra) =
       f4ModularSimpleCoroot (Fin.cast rank_F4.symm k)) :
     (f4ShortRootBracketMatrix a).col b = Pi.single c 1 := by
   classical
-  have hpos := coe_f4ShortRootLieIdealBasis_of_weight_eq_root a (Fin.castAdd 44 k) hlen ha
+  have hpos := coe_f4ShortRootLieIdealBasis_of_weight_eq_root a (Fin.castAdd 44 k) ha
   have hneg := coe_f4ShortRootLieIdealBasis_of_weight_eq_root b
-    (f4OppositeRootIndex (Fin.castAdd 44 k)) (by
-      simpa only [f4Length_opposite] using hlen) hb
+    (f4OppositeRootIndex (Fin.castAdd 44 k)) hb
   have hbr : ⁅(f4ShortRootLieIdealBasis a : f4ModularChevalleyLieAlgebra),
       (f4ShortRootLieIdealBasis b : f4ModularChevalleyLieAlgebra)⁆ =
         (f4ShortRootLieIdealBasis c : f4ModularChevalleyLieAlgebra) := by
@@ -91,7 +89,6 @@ simple coroot at coordinate `12`. This records the unit normalization of that br
 theorem f4ShortRootBracketMatrix_col_fourteen_eleven :
     (f4ShortRootBracketMatrix 11).col 14 = Pi.single 12 1 := by
   apply bracketMatrix_col_eq_single_of_opposite_simple 2
-  · rw [f4Length_def]; decide +kernel
   · decide +kernel
   · rw [f4OppositeRootIndex_castAdd]; decide +kernel
   · rw [coe_f4ShortRootLieIdealBasis, ← coe_f4ShortRootBasis, coe_f4ShortRootBasis_twelve]
@@ -101,7 +98,6 @@ simple coroot at coordinate `13`. This records the second zero-weight basis vect
 theorem f4ShortRootBracketMatrix_col_fifteen_ten :
     (f4ShortRootBracketMatrix 10).col 15 = Pi.single 13 1 := by
   apply bracketMatrix_col_eq_single_of_opposite_simple 3
-  · rw [f4Length_def]; decide +kernel
   · decide +kernel
   · rw [f4OppositeRootIndex_castAdd]; decide +kernel
   · rw [coe_f4ShortRootLieIdealBasis, ← coe_f4ShortRootBasis, coe_f4ShortRootBasis_thirteen]

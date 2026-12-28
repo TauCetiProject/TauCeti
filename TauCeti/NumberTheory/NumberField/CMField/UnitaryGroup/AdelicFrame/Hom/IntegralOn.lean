@@ -27,6 +27,8 @@ on, a set of places when they are.
   the finite part of `x ↦ k′ x k⁻¹`.
 * `TauCeti.adelicUnitaryGroup.finitePart_onHom_ofFinite_mem_integralOn`: its integrality at a set
   of places.
+* `TauCeti.adelicUnitaryGroup.det_cutGL_finitePart_onHom_ofFinite`: the determinant of its cut
+  along any set `S` of places, `det(k′_S)^{|n|} · (det(k_S)^{|n′|})⁻¹`.
 * `TauCeti.adelicUnitaryGroup.finitePart_onHom_mem_integralOn`,
   `TauCeti.adelicUnitaryGroup.finitePart_onHom_mem_supportedOn`: `x ↦ h x g⁻¹` is integral
   (supported) on `A` when `g_f` and `h_f` are.
@@ -69,6 +71,21 @@ theorem cut_finitePart_onHom_ofFinite {S : Set (HeightOneSpectrum (𝓞 E))}
     coe_finitePart_onHom_ofFinite_eq_kroneckerHom, IsIdempotentElem.cutGL_kroneckerHom,
     IsIdempotentElem.cutGL_inverseTranspose, finiteAdelicUnitaryGroup.coe_cut,
     finiteAdelicUnitaryGroup.coe_cut]
+
+/-- The determinant of the cut along `S` of the finite part `u` of `x ↦ k′ x k⁻¹` on `n′ × n`
+matrices: `det u_S = det(k′_S)^{|n|} · (det(k_S)^{|n′|})⁻¹`, where `k_S` is the matrix equal to `k`
+at the places of `S` and to `1` elsewhere. -/
+theorem det_cutGL_finitePart_onHom_ofFinite (S : Set (HeightOneSpectrum (𝓞 E)))
+    (k : finiteAdelicUnitaryGroup E n) (k' : finiteAdelicUnitaryGroup E n') :
+    GeneralLinearGroup.det ((isIdempotentElem_indicatorOne S).cutGL
+        (finitePart E (pairSigns s' s) (onHom E s s' (ofFinite E s k, ofFinite E s' k')) :
+          GL (n' × n) 𝔸ᶠ[E])) =
+      GeneralLinearGroup.det ((isIdempotentElem_indicatorOne S).cutGL (k' : GL n' 𝔸ᶠ[E])) ^
+          Fintype.card n *
+        (GeneralLinearGroup.det ((isIdempotentElem_indicatorOne S).cutGL (k : GL n 𝔸ᶠ[E])) ^
+          Fintype.card n')⁻¹ := by
+  rw [coe_finitePart_onHom_ofFinite_eq_kroneckerHom, IsIdempotentElem.cutGL_kroneckerHom,
+    IsIdempotentElem.cutGL_inverseTranspose, det_kroneckerHom, det_inverseTranspose, inv_pow]
 
 /-- If `k` and `k′` are integral at the places of `B`, so is `x ↦ k′ x k⁻¹`. -/
 theorem finitePart_onHom_ofFinite_mem_integralOn {B : Set (HeightOneSpectrum (𝓞 E))}

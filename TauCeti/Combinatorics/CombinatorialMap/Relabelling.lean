@@ -33,6 +33,8 @@ symmetry**. The type of darts can be infinite in this statement.
 
 * `TauCeti.CombinatorialMap.transport`: the map on `D'` obtained from a map on `D` through a
   bijection `D ≃ D'`.
+* `TauCeti.CombinatorialMap.transportEquiv`: transport along a bijection is an equivalence between
+  the maps on the two types of darts.
 * `TauCeti.CombinatorialMap.transportVertexEquiv`,
   `TauCeti.CombinatorialMap.transportEdgeEquiv`,
   `TauCeti.CombinatorialMap.transportFaceEquiv`: the bijections between the cells of `M` and those
@@ -43,11 +45,18 @@ symmetry**. The type of darts can be infinite in this statement.
 
 ## Main statements
 
+* `TauCeti.CombinatorialMap.transport_eq_iff`: the transport of `M` along `e` is `N` iff `e` is an
+  isomorphism from `M` to `N`.
 * `TauCeti.CombinatorialMap.isConnected_transport_iff`,
   `TauCeti.CombinatorialMap.eulerChar_transport`, `TauCeti.CombinatorialMap.genus_transport`,
   `TauCeti.CombinatorialMap.isPlanar_transport_iff`: transport preserves the global invariants.
+* `TauCeti.CombinatorialMap.simple_multigraph_transport_iff`: the transported map has no loops and
+  no multiple edges iff the map has none.
+* `TauCeti.CombinatorialMap.ballDarts_transport`: transport preserves the ball darts.
 * `TauCeti.CombinatorialMap.dist_graph_transport`, `TauCeti.CombinatorialMap.dist_graph_smul`:
   transport and relabelling preserve the graph distance.
+* `TauCeti.CombinatorialMap.transport_smul`: the transport along `e` of `τ • M` is the transport of
+  `M`, relabelled by `e.permCongr τ`.
 * `TauCeti.CombinatorialMap.toPermutationTriple_smul`: relabelling a map relabels its triple.
 * `TauCeti.CombinatorialMap.permCongr_mem_automorphismGroup_iff`: the relabellings fixing a map
   are the automorphisms of its triple.
@@ -105,10 +114,35 @@ theorem transport_transport (f : D' ≃ D'') :
     (M.transport e).transport f = M.transport (e.trans f) := by
   ext <;> simp
 
+variable {M e} in
+/-- The transport of `M` along `e` is `N` iff `e` carries the rotation and the edge involution of
+`M` to those of `N`, that is, iff `e` is an isomorphism from `M` to `N`. -/
+theorem transport_eq_iff {N : CombinatorialMap D'} :
+    M.transport e = N ↔ ∀ d, e (M.σ d) = N.σ (e d) ∧ e (M.α d) = N.α (e d) := by
+  simp only [CombinatorialMap.ext_iff, transport_σ, transport_α, permCongr_eq_iff_semiconj,
+    Function.Semiconj, forall_and]
+
 /-- Two maps with the same transport along `e` are equal. -/
 @[simp]
 theorem transport_inj {M M' : CombinatorialMap D} : M.transport e = M'.transport e ↔ M = M' :=
   ⟨fun h ↦ by simpa using congrArg (·.transport e.symm) h, fun h ↦ h ▸ rfl⟩
+
+/-- Transport along a bijection `e : D ≃ D'` is an equivalence between the maps on `D` and the
+maps on `D'`. -/
+def transportEquiv : CombinatorialMap D ≃ CombinatorialMap D' where
+  toFun M := M.transport e
+  invFun M := M.transport e.symm
+  left_inv M := by simp
+  right_inv M := by simp
+
+/-- The equivalence `transportEquiv` sends a map to its transport along `e`. -/
+@[simp]
+theorem transportEquiv_apply : transportEquiv e M = M.transport e := (rfl)
+
+/-- The inverse of `transportEquiv` sends a map to its transport along `e.symm`. -/
+@[simp]
+theorem transportEquiv_symm_apply (M : CombinatorialMap D') :
+    (transportEquiv e).symm M = M.transport e.symm := (rfl)
 
 /-! ### The cells of the transported map -/
 
@@ -264,6 +298,13 @@ end Finite
 
 /-! ### The graph of the transported map -/
 
+/-- The transported map has no loops and no multiple edges iff the map has none. -/
+@[simp]
+theorem simple_multigraph_transport_iff :
+    (M.transport e).multigraph.Simple ↔ M.multigraph.Simple := by
+  simp only [simple_multigraph_iff, e.symm.forall_congr_left, vertexOf_transport_eq_iff]
+  simp
+
 /-- The graph of a map is isomorphic to the graph of its transport along `e`, by the bijection of
 the vertices that sends the vertex of `d` to the vertex of `e d`. -/
 def transportGraphIso : M.graph ≃g (M.transport e).graph where
@@ -294,6 +335,13 @@ theorem edist_graph_transport (d d' : D') :
       M.graph.edist (M.vertexOf (e.symm d)) (M.vertexOf (e.symm d')) := by
   simpa using (M.transportGraphIso e).edist_eq (M.vertexOf (e.symm d)) (M.vertexOf (e.symm d'))
 
+/-- Transport preserves the distances from a root dart: the distance from `ρ` to `d` in the
+transported map is that between their preimages. -/
+@[simp]
+theorem rootDist_transport (ρ d : D') :
+    (M.transport e).rootDist ρ d = M.rootDist (e.symm ρ) (e.symm d) := by
+  rw [rootDist_def, edist_graph_transport, rootDist_def]
+
 /-- **Transport preserves distances**: the graph distance between the vertices of two darts of the
 transported map is that between the vertices of their preimages. -/
 @[simp]
@@ -301,6 +349,14 @@ theorem dist_graph_transport (d d' : D') :
     (M.transport e).graph.dist ((M.transport e).vertexOf d) ((M.transport e).vertexOf d') =
       M.graph.dist (M.vertexOf (e.symm d)) (M.vertexOf (e.symm d')) := by
   simpa using (M.transportGraphIso e).dist_eq (M.vertexOf (e.symm d)) (M.vertexOf (e.symm d'))
+
+/-- Transport preserves balls: the ball darts of the transported map around `d` are the darts whose
+preimages are ball darts around the preimage of `d`. -/
+@[simp]
+theorem ballDarts_transport (d : D') (r : ℕ) :
+    (M.transport e).ballDarts d r = e.symm ⁻¹' M.ballDarts (e.symm d) r := by
+  ext d'
+  simp
 
 /-! ### The action of the permutations of the darts -/
 
@@ -317,6 +373,11 @@ variable (τ : Perm D)
 on the invariants of `M.transport τ` apply to `τ • M`. -/
 @[simp]
 theorem smul_eq_transport : τ • M = M.transport τ := (rfl)
+
+/-- The transport along `e` of `τ • M` is the transport of `M`, relabelled by `e.permCongr τ`. -/
+theorem transport_smul :
+    (τ • M).transport e = e.permCongr τ • M.transport e := by
+  ext <;> simp
 
 /-- Transport along the identity permutation does nothing. -/
 @[simp]
