@@ -97,7 +97,7 @@ private theorem coveringNumber_graph_le {X F : Type*} [PseudoEMetricSpace X]
     refine ⟨_, ⟨(c, y), ⟨hc, hy⟩, rfl⟩, ?_⟩
     have hfy : edist (f x) (f c + y) ≤ ε := by
       rwa [← edist_sub_right _ _ (f c), add_sub_cancel_left]
-    exact max_le hxc hfy
+    exact (Prod.edist_eq _ _).trans_le (max_le hxc hfy)
   refine (coveringNumber_two_mul_le_externalCoveringNumber ε _).trans
     (hcover.externalCoveringNumber_le_encard.trans ((encard_image_le _ _).trans ?_))
   rw [encard_prod, encard_minimalCover hA, encard_minimalCover hball]
@@ -126,12 +126,11 @@ theorem HolderOnWith.upperBoxDim_graph_le {X : Type*} [PseudoEMetricSpace X] {f 
     hhalf.eventually (Ioc_mem_nhdsGT zero_lt_one)] with δ hN hδ
   obtain ⟨ε, rfl⟩ : ∃ ε, δ = 2 * ε := ⟨δ / 2, by rw [mul_div_cancel₀ _ two_ne_zero]⟩
   rw [mul_div_cancel_left₀ _ two_ne_zero] at hN hδ
-  have h0 : (ε : ℝ≥0∞) ≠ 0 := ENNReal.coe_ne_zero.2 hδ.1.ne'
   have hT := coveringNumber_closedBall_mul_rpow_le (0 : E) C γ hδ.1 hδ.2
-  have hNtop : coveringNumber ε A ≠ ⊤ := ENat.toENNReal_ne_top.1 (ne_top_of_le_ne_top
-    (ENNReal.rpow_ne_top_of_nonneg d.coe_nonneg (ENNReal.inv_ne_top.2 h0)) hN)
-  have hTtop := ENat.toENNReal_ne_top.1 (ne_top_of_le_ne_top (ENNReal.mul_ne_top (by finiteness)
-    (ENNReal.rpow_ne_top_of_nonneg e.coe_nonneg (ENNReal.inv_ne_top.2 h0))) hT)
+  have hNtop : coveringNumber ε A ≠ ⊤ :=
+    coveringNumber_ne_top_of_le_mul_inv_rpow (C := 1) hδ.1 (by simpa using hN)
+  have hTtop := coveringNumber_ne_top_of_le_mul_inv_rpow (C := (1 + 2 * C) ^ finrank ℝ E) hδ.1
+    (by push_cast; exact hT)
   calc (coveringNumber (2 * ε) ((fun x ↦ (x, f x)) '' A) : ℝ≥0∞)
       ≤ ((coveringNumber ε A *
           coveringNumber ε (closedBall (0 : E) (C * ε ^ (γ : ℝ) : ℝ≥0)) : ℕ∞) : ℝ≥0∞) :=

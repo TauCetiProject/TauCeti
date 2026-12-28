@@ -9,12 +9,12 @@ public import Mathlib.Probability.BrownianMotion.Basic
 public import TauCeti.MeasureTheory.Measure.RieszCapacity
 public import TauCeti.Topology.MetricSpace.BoxCountingDimension
 import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
-import TauCeti.Analysis.Normed.Module.CoveringNumber
+import TauCeti.Analysis.Normed.Module.BoxCountingDimension
 import TauCeti.Analysis.Normed.Module.HolderGraph
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.MeasureTheory.Measure.Hausdorff.Capacity
-import TauCeti.MeasureTheory.Measure.Hausdorff.Energy
+import TauCeti.MeasureTheory.Measure.Hausdorff.RandomImage
 import TauCeti.Probability.BrownianMotion.Regularity
 import TauCeti.Probability.BrownianMotion.Version
 import TauCeti.Probability.Distributions.Gaussian.Basic
@@ -36,8 +36,8 @@ dimension at most `upperBoxDim A + (1 - γ)` (`HolderOnWith.upperBoxDim_graph_le
 `B t - B s` has density at most `(2 π |t - s|) ^ (-1 / 2)`, so the mean of the kernel
 `max |t - s| |B t - B s| ^ (-α)` is at most a constant times `|t - s| ^ (-(α - 1 / 2))`. If `μ` has
 finite `(α - 1 / 2)`-energy, then its image on the graph almost surely has finite `α`-energy, and
-the graph has dimension at least `α`. An open set of times carries such a measure for every
-`α < 3 / 2`.
+the graph has dimension at least `α` (`TauCeti.ae_le_dimH_image_of_capacity_ne_zero`). An open set
+of times carries such a measure for every `α < 3 / 2`.
 
 Boundedness of `I` is needed for the box-counting dimensions, which are infinite for a set that is
 not totally bounded.
@@ -122,7 +122,7 @@ private theorem exists_lintegral_max_eNorm_rpow_neg_gaussianReal_le {α : ℝ} (
       = ∫⁻ x, gaussianPDF 0 v x * max (v : ℝ≥0∞) ‖x‖ₑ ^ (-α) := by
         rw [gaussianReal_of_var_ne_zero 0 hv, lintegral_withDensity_eq_lintegral_mul _
           (measurable_gaussianPDF 0 v) (by fun_prop)]
-        rfl
+        simp only [Pi.mul_apply]
     _ ≤ ∫⁻ x : ℝ, (v : ℝ≥0∞) ^ (-(1 / 2) : ℝ) * max (v : ℝ≥0∞) ‖x‖ₑ ^ (-α) := by
         gcongr with x
         exact hdens x
@@ -168,62 +168,13 @@ theorem IsPreBrownianReal.exists_lintegral_energy_map_graph_le (hB : IsPreBrowni
   refine ⟨C, hC, fun μ _ ↦ ?_⟩
   have hG : Measurable fun p : ℝ≥0 × Ω ↦ ((p.1 : ℝ), B p.1 p.2) :=
     (measurable_coe_nnreal_real.comp measurable_fst).prodMk hBm
-  have hGω (ω : Ω) : Measurable fun t : ℝ≥0 ↦ ((t : ℝ), B t ω) :=
-    hG.comp (measurable_id.prodMk measurable_const)
-  simp_rw [energy_map (hGω _) μ]
-  calc ∫⁻ ω, ∫⁻ t, ∫⁻ s, edist ((t : ℝ), B t ω) ((s : ℝ), B s ω) ^ (-α) ∂μ ∂μ ∂P
-      = ∫⁻ t, ∫⁻ ω, ∫⁻ s, edist ((t : ℝ), B t ω) ((s : ℝ), B s ω) ^ (-α) ∂μ ∂P ∂μ :=
-        lintegral_lintegral_swap (Measurable.lintegral_prod_right'
-          (((hG.comp (measurable_fst.snd.prodMk measurable_fst.fst)).edist
-            (hG.comp (measurable_snd.prodMk measurable_fst.fst))).pow_const _)).aemeasurable
-    _ = ∫⁻ t, ∫⁻ s, ∫⁻ ω, edist ((t : ℝ), B t ω) ((s : ℝ), B s ω) ^ (-α) ∂P ∂μ ∂μ :=
-        lintegral_congr fun t ↦ lintegral_lintegral_swap
-          (((hG.comp (measurable_const.prodMk measurable_fst)).edist
-            (hG.comp (measurable_snd.prodMk measurable_fst))).pow_const _).aemeasurable
-    _ ≤ ∫⁻ t, ∫⁻ s, C * edist t s ^ (-(α - 1 / 2)) ∂μ ∂μ :=
-        lintegral_mono fun t ↦ lintegral_mono fun s ↦ hkernel t s
-    _ = C * energy (α - 1 / 2) μ := by simp_rw [lintegral_const_mul' _ _ hC, energy_def]
-
-/-- An isometry preserves the upper box-counting dimension. -/
-private theorem upperBoxDim_image_of_isometry {X Y : Type*} [EMetricSpace X]
-    [PseudoEMetricSpace Y] {f : X → Y} (hf : Isometry f) (A : Set X) :
-    upperBoxDim (f '' A) = upperBoxDim A :=
-  eq_of_forall_ge_iff fun _ ↦ by simp only [upperBoxDim_le_iff, hf.coveringNumber_image]
+  exact lintegral_energy_map_le hG hC hkernel μ
 
 /-- A bounded set of times has upper box-counting dimension at most one. -/
 private theorem upperBoxDim_le_one_of_isBounded {A : Set ℝ≥0} (hA : Bornology.IsBounded A) :
     upperBoxDim A ≤ 1 := by
-  obtain ⟨r, hr⟩ := (NNReal.isometry_coe.lipschitzWith.isBounded_image hA).subset_closedBall 0
-  have hr' : (↑) '' A ⊆ closedBall (0 : ℝ) (r.toNNReal : ℝ) :=
-    hr.trans (closedBall_subset_closedBall (Real.le_coe_toNNReal r))
-  rw [← upperBoxDim_image_of_isometry NNReal.isometry_coe, ← ENNReal.coe_one]
-  refine upperBoxDim_le_of_eventually_le_mul (C := 1 + 2 * r.toNNReal) (by finiteness) ?_
-  filter_upwards [Ioc_mem_nhdsGT zero_lt_one] with ε hε
-  have h1 : (1 : ℝ≥0∞) ≤ (ε : ℝ≥0∞)⁻¹ := ENNReal.one_le_inv.2 (by exact_mod_cast hε.2)
-  calc (coveringNumber ε (((↑) : ℝ≥0 → ℝ) '' A) : ℝ≥0∞)
-      ≤ (1 + 2 * r.toNNReal / ε) ^ Module.finrank ℝ ℝ := coveringNumber_le_of_subset_closedBall hr'
-    _ ≤ (1 + 2 * r.toNNReal) * (ε : ℝ≥0∞)⁻¹ ^ ((1 : ℝ≥0) : ℝ) := by
-        rw [Module.finrank_self, pow_one, NNReal.coe_one, ENNReal.rpow_one, add_mul, one_mul,
-          div_eq_mul_inv]
-        gcongr
-
-/-- Every open nonempty set of times has nonzero capacity in every dimension below one. -/
-private theorem capacity_ne_zero_of_isOpen {U : Set ℝ≥0} (hU : IsOpen U) (hne : U.Nonempty) {s : ℝ}
-    (hs : s < 1) : capacity s U ≠ 0 := by
-  -- a compact subset `K` of `U` that is a neighbourhood of a positive time `x`
-  obtain ⟨x, hxU, hx0⟩ := (dense_compl_singleton (0 : ℝ≥0)).inter_open_nonempty U hU hne
-  obtain ⟨K, hK, hxK, hKU⟩ := exists_compact_subset hU hxU
-  have hnhds : (↑) '' K ∈ 𝓝 (x : ℝ) := by
-    have h1 : Real.toNNReal ⁻¹' K ∈ 𝓝 (x : ℝ) :=
-      continuous_real_toNNReal.continuousAt.preimage_mem_nhds
-        (by simpa using mem_interior_iff_mem_nhds.1 hxK)
-    filter_upwards [h1, Ioi_mem_nhds (NNReal.coe_pos.2 (pos_iff_ne_zero.2 hx0))] with y hy hy0
-    exact ⟨_, hy, Real.coe_toNNReal y hy0.le⟩
-  have h := capacity_ne_zero_of_lt_dimH (hK.image NNReal.continuous_coe) (t := s) (by
-    rw [Real.dimH_of_mem_nhds hnhds]
-    simpa using hs)
-  rw [NNReal.isometry_coe.capacity_image NNReal.isClosedEmbedding_coe.measurableEmbedding] at h
-  exact fun h0 ↦ h (nonpos_iff_eq_zero.1 (h0 ▸ capacity_mono hKU))
+  rw [← NNReal.isometry_coe.upperBoxDim_image]
+  simpa using (NNReal.isometry_coe.lipschitzWith.isBounded_image hA).upperBoxDim_le_finrank
 
 namespace IsBrownianReal
 
@@ -241,8 +192,8 @@ theorem ae_forall_upperBoxDim_graph_le (hB : IsBrownianReal B P) :
     NNReal.isometry_coe.prodMap isometry_id
   have himage : (fun t : ℝ≥0 ↦ ((t : ℝ), B t ω)) '' A =
       Prod.map (↑) id '' ((fun t : ℝ≥0 ↦ (t, B t ω)) '' A) := by
-    rw [image_image]; rfl
-  rw [himage, upperBoxDim_image_of_isometry hiso]
+    simp only [image_image, Prod.map_apply, id_eq]
+  rw [himage, hiso.upperBoxDim_image]
   obtain ⟨T, hT⟩ := (isBounded_iff_bddBelow_bddAbove.1 hA).2
   -- the bound at every Hölder exponent `γ < 1 / 2`
   have key (γ : ℝ≥0) (hγ : γ < 1 / 2) :
@@ -268,32 +219,15 @@ theorem ae_le_dimH_graph_of_capacity_ne_zero (hB : IsBrownianReal B P) {A : Set 
     (hα : 1 < α) (hA : capacity (α - 1 / 2) A ≠ 0) :
     ∀ᵐ ω ∂P, ENNReal.ofReal α ≤ dimH ((fun t : ℝ≥0 ↦ ((t : ℝ), B t ω)) '' A) := by
   have := (hB.hasLaw_eval 0).isProbabilityMeasure
-  obtain ⟨μ, hμ, hμA, hμE⟩ := capacity_ne_zero_iff.1 hA
   -- a version `Y` of `B` with continuous paths, jointly measurable in time and chance
   obtain ⟨Y, hYm, hYc, -, hY, hYB⟩ := hB.exists_stronglyMeasurable_continuous_indist
   have hYj : Measurable (Function.uncurry Y) :=
     measurable_uncurry_of_continuous_of_measurable hYc fun t ↦ (hYm t).measurable
-  set G : ℝ≥0 → Ω → ℝ × ℝ := fun t ω ↦ ((t : ℝ), Y t ω)
-  have hGj : Measurable (Function.uncurry G) :=
+  have hG : Measurable (Function.uncurry fun (t : ℝ≥0) ω ↦ ((t : ℝ), Y t ω)) :=
     (measurable_coe_nnreal_real.comp measurable_fst).prodMk hYj
-  have hG (ω : Ω) : Measurable (G · ω) := hGj.comp (measurable_id.prodMk measurable_const)
-  have hen : Measurable fun ω ↦ energy α (μ.map (G · ω)) := by
-    simp_rw [energy_map (hG _)]
-    exact (Measurable.lintegral_prod_right' (((hGj.comp (measurable_fst.snd.prodMk
-      measurable_fst.fst)).edist (hGj.comp (measurable_snd.prodMk
-        measurable_fst.fst))).pow_const _)).lintegral_prod_right'
-  -- the image of `μ` on the graph has finite expected `α`-energy
-  obtain ⟨C, hC, hE⟩ := hY.exists_lintegral_energy_map_graph_le hYj hα
-  filter_upwards [ae_lt_top hen (ne_top_of_le_ne_top (ENNReal.mul_ne_top hC hμE.ne) (hE μ)), hYB]
-    with ω hω hYω
-  have hgraph : (fun t : ℝ≥0 ↦ ((t : ℝ), B t ω)) '' A = (G · ω) '' A :=
-    image_congr fun t _ ↦ by simp [G, hYω t]
-  rw [hgraph]
-  have hA0 : μ A ≠ 0 := fun h ↦ by simpa [h, hμA] using measure_univ_le_add_compl (μ := μ) A
-  refine le_dimH_of_energy_ne_top (μ := μ.map (G · ω)) (fun h ↦ hA0 ?_) (by linarith)
-    (energy_def α (μ.map (G · ω)) ▸ hω.ne)
-  exact measure_mono_null (subset_preimage_image _ _)
-    (nonpos_iff_eq_zero.1 (h ▸ Measure.le_map_apply (hG ω).aemeasurable _))
+  obtain ⟨C, hC, hkernel⟩ := hY.exists_lintegral_edist_graph_rpow_neg_le hα
+  filter_upwards [ae_le_dimH_image_of_capacity_ne_zero hG hC hkernel hA, hYB] with ω hω hYω
+  rwa [image_congr fun t _ ↦ by rw [← hYω t]]
 
 /-- The dimension `1` of an interval and the excess `1 / 2` of the graph add up to `3 / 2`. -/
 private theorem one_add_one_half : (1 : ℝ≥0∞) + 1 / 2 = 3 / 2 := by
@@ -311,8 +245,9 @@ private theorem ae_three_half_le_dimH_graph (hB : IsBrownianReal B P) :
     refine (ae_ball_iff (countable_countableBasis ℝ≥0)).2 fun U hU ↦ ae_all_iff.2 fun q ↦ ?_
     by_cases hq : 1 < (q : ℝ) ∧ (q : ℝ) < 3 / 2
     · filter_upwards [hB.ae_le_dimH_graph_of_capacity_ne_zero hq.1
-        (capacity_ne_zero_of_isOpen (isOpen_of_mem_countableBasis hU)
-          (nonempty_of_mem_countableBasis hU) (by linarith [hq.2]))] with ω hω _ _ using hω
+        (NNReal.capacity_ne_zero_of_nonempty_interior
+          ((isOpen_of_mem_countableBasis hU).interior_eq.symm ▸ nonempty_of_mem_countableBasis hU)
+          (by linarith [hq.2]))] with ω hω _ _ using hω
     · exact .of_forall fun _ h1 h2 ↦ absurd ⟨h1, h2⟩ hq
   filter_upwards [hlow] with ω hlow I hI
   obtain ⟨x, hx⟩ := hI
