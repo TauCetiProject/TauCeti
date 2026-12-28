@@ -78,7 +78,7 @@ theorem schwarzChristoffelPolygon_bounded_edges_adjacent_and_eq_vertex_of_injOn
 /-- A bounded Schwarz--Christoffel side can meet the left closing side only
 at the first finite vertex when the compactified boundary is injective. -/
 theorem schwarzChristoffelPolygon_bounded_edgeSet_last_eq_first_vertex_of_injective
-    (a e : Fin (n + 2) → ℝ) (z₀ : UpperHalfPlane) (ha : StrictMono a)
+    (a e : Fin (n + 2) → ℝ) (z₀ : UpperHalfPlane) (ha : Monotone a)
     (hfinite : ∀ k, -1 < ∑ l with a l = a k, e l)
     (hinfty : ∑ k, e k < -1)
     (hinj : Function.Injective (schwarzChristoffelCompactifiedBoundary a e z₀))
@@ -93,15 +93,15 @@ theorem schwarzChristoffelPolygon_bounded_edgeSet_last_eq_first_vertex_of_inject
       (schwarzChristoffelPolygon a e z₀).edgeSet ℝ i.castSucc.castSucc := by
     rw [schwarzChristoffelPolygon_edgeSet_castSucc_castSucc]
     exact schwarzChristoffelBoundary_image_Icc_prevertex a e z₀
-      (ha i.castSucc_lt_succ).le
-      (fun l _ => TauCeti.notMem_Ioo_castSucc_succ a ha.monotone i l)
+      (ha i.castSucc_le_succ)
+      (fun l _ => TauCeti.notMem_Ioo_castSucc_succ a ha i l)
       (hfinite _) (hfinite _)
   rw [← hedge] at hzi
   obtain ⟨x, hx, rfl⟩ := hzi
   have hleftImage : B '' Iic (a 0) =
       segment ℝ (schwarzChristoffelVertex a e z₀ 0) V \ {V} :=
     schwarzChristoffelBoundary_image_Iic_prevertex a e z₀ 0 (hfinite _)
-      (fun k _ => ha.monotone k.zero_le) hinfty
+      (fun k _ => ha k.zero_le) hinfty
   rw [schwarzChristoffelPolygon_edgeSet_last, segment_symm] at hzleft
   have hxinfty : B x ≠ V := hB.2 x
   have hxleft : B x ∈ B '' Iic (a 0) := by
@@ -109,14 +109,14 @@ theorem schwarzChristoffelPolygon_bounded_edgeSet_last_eq_first_vertex_of_inject
     exact ⟨hzleft, hxinfty⟩
   obtain ⟨y, hy, hxy⟩ := hxleft
   have hxeq : x = y := hB.1 hxy.symm
-  have hxzero : x = a 0 := le_antisymm (hxeq ▸ hy) (ha.monotone (Fin.zero_le _)|>.trans hx.1)
+  have hxzero : x = a 0 := le_antisymm (hxeq ▸ hy) (ha (Fin.zero_le _)|>.trans hx.1)
   rw [hxzero]
   exact schwarzChristoffelBoundary_apply_prevertex a e z₀ 0
 
 /-- A bounded Schwarz--Christoffel side can meet the right closing side only
 at the last finite vertex when the compactified boundary is injective. -/
 theorem schwarzChristoffelPolygon_bounded_edgeSet_last_prevertex_eq_last_vertex_of_injective
-    (a e : Fin (n + 2) → ℝ) (z₀ : UpperHalfPlane) (ha : StrictMono a)
+    (a e : Fin (n + 2) → ℝ) (z₀ : UpperHalfPlane) (ha : Monotone a)
     (hfinite : ∀ k, -1 < ∑ l with a l = a k, e l)
     (hinfty : ∑ k, e k < -1)
     (hinj : Function.Injective (schwarzChristoffelCompactifiedBoundary a e z₀))
@@ -132,15 +132,15 @@ theorem schwarzChristoffelPolygon_bounded_edgeSet_last_prevertex_eq_last_vertex_
       (schwarzChristoffelPolygon a e z₀).edgeSet ℝ i.castSucc.castSucc := by
     rw [schwarzChristoffelPolygon_edgeSet_castSucc_castSucc]
     exact schwarzChristoffelBoundary_image_Icc_prevertex a e z₀
-      (ha i.castSucc_lt_succ).le
-      (fun l _ => TauCeti.notMem_Ioo_castSucc_succ a ha.monotone i l)
+      (ha i.castSucc_le_succ)
+      (fun l _ => TauCeti.notMem_Ioo_castSucc_succ a ha i l)
       (hfinite _) (hfinite _)
   rw [← hedge] at hzi
   obtain ⟨x, hx, rfl⟩ := hzi
   have hrightImage : B '' Ici (a (Fin.last (n + 1))) =
       segment ℝ (schwarzChristoffelVertex a e z₀ (Fin.last (n + 1))) V \ {V} :=
     schwarzChristoffelBoundary_image_Ici_prevertex a e z₀ (Fin.last (n + 1)) (hfinite _)
-      (fun k _ => ha.monotone k.le_last) hinfty
+      (fun k _ => ha k.le_last) hinfty
   rw [schwarzChristoffelPolygon_edgeSet_last_prevertex] at hzright
   have hxinfty : B x ≠ V := hB.2 x
   have hxright : B x ∈ B '' Ici (a (Fin.last (n + 1))) := by
@@ -149,7 +149,7 @@ theorem schwarzChristoffelPolygon_bounded_edgeSet_last_prevertex_eq_last_vertex_
   obtain ⟨y, hy, hxy⟩ := hxright
   have hxeq : x = y := hB.1 hxy.symm
   have hxlast : x = a (Fin.last (n + 1)) :=
-    le_antisymm (hx.2.trans (ha.monotone (Fin.le_last _))) (hxeq ▸ hy)
+    le_antisymm (hx.2.trans (ha (Fin.le_last _))) (hxeq ▸ hy)
   rw [hxlast]
   exact schwarzChristoffelBoundary_apply_prevertex a e z₀ _
 
@@ -183,11 +183,11 @@ theorem schwarzChristoffelCompactifiedBoundary_injective_iff_edge_intersections
         i j hij z hzi hzj,
       fun i z hzi hzleft =>
         schwarzChristoffelPolygon_bounded_edgeSet_last_eq_first_vertex_of_injective
-          a e z₀ ha hfinite
+          a e z₀ ha.monotone hfinite
           hinfty hinj i z hzi hzleft,
       fun i z hzi hzright =>
         schwarzChristoffelPolygon_bounded_edgeSet_last_prevertex_eq_last_vertex_of_injective
-          a e z₀ ha hfinite
+          a e z₀ ha.monotone hfinite
           hinfty hinj i z hzi hzright⟩
   · rintro ⟨hbounded, hleft, hright⟩
     exact schwarzChristoffelCompactifiedBoundary_injective_of_edge_intersections

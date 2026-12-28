@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.Conformal.SchwarzChristoffel.Polygon.Mapping
 public import TauCeti.Analysis.Complex.Conformal.SchwarzChristoffel.SideLength
 import Mathlib.Analysis.Complex.Convex
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 
 /-!
 # The Schwarz--Christoffel map onto a rectangle
@@ -291,8 +292,10 @@ private lemma bijOn_schwarzChristoffelPrimitive_rectangle (hk0 : 0 < k) (hk1 : k
   -- and the vertex at infinity lies on its bottom side
   have hv : schwarzChristoffelVertexAtInfinity a e z₀ ∈
       Icc (w 3).re ((w 3).re + 2 * k * K) ×ℂ Icc (w 3).im ((w 3).im + k * K') := by
-    obtain ⟨hl, hr⟩ := schwarzChristoffelVertex_last_lt_vertexAtInfinity_lt_vertex_zero a e z₀ ha
-      (fun i => (he i).1) hsum
+    obtain ⟨hl, hr⟩ := schwarzChristoffelVertex_last_lt_vertexAtInfinity_lt_vertex_zero
+        a e z₀ ha.monotone
+      (lt_sum_filter_eq_apply_of_injective ha.injective (fun i ↦ (he i).1) _)
+      (lt_sum_filter_eq_apply_of_injective ha.injective (fun i ↦ (he i).1) _) hsum
     rw [Complex.lt_def] at hl hr
     have hw₀re : (w 0).re = (w 3).re + 2 * k * K := by simp [hw₀]
     have hvim : (w 3).im = (schwarzChristoffelVertexAtInfinity a e z₀).im := hl.2

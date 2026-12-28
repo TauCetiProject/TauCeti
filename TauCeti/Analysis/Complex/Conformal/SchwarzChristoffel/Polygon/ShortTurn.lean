@@ -91,11 +91,11 @@ theorem schwarzChristoffelPolygon_bounded_edgeSet_inter_subset_vertex_of_adjacen
 /-- The vector of a bounded Schwarz--Christoffel side is its length times the unit vector whose
 argument is the edge angle at the side's left prevertex.
 
-The prevertices are strictly ordered, and integrability is required only at the two endpoints of
-the side.  These are exactly the hypotheses needed to apply the closed-edge direction formula to
-consecutive indexed prevertices. -/
+The prevertices are nondecreasing, and integrability is required only at the two endpoints of
+the side. If the two prevertices of the side coincide, then so do its vertices, and both sides of
+the equation are zero. -/
 theorem schwarzChristoffelVertex_succ_sub_eq_norm_mul (a e : Fin (n + 1) → ℝ)
-    (z₀ : UpperHalfPlane) (ha : StrictMono a) (i : Fin n)
+    (z₀ : UpperHalfPlane) (ha : Monotone a) (i : Fin n)
     (hfinite_left : -1 < ∑ k with a k = a i.castSucc, e k)
     (hfinite_right : -1 < ∑ k with a k = a i.succ, e k) :
     schwarzChristoffelVertex a e z₀ i.succ -
@@ -103,13 +103,13 @@ theorem schwarzChristoffelVertex_succ_sub_eq_norm_mul (a e : Fin (n + 1) → ℝ
       (‖schwarzChristoffelVertex a e z₀ i.succ -
           schwarzChristoffelVertex a e z₀ i.castSucc‖ : ℂ) *
         Complex.exp (schwarzChristoffelEdgeAngle a e (a i.castSucc) * Complex.I) := by
-  have hai : a i.castSucc < a i.succ := ha i.castSucc_lt_succ
+  have hai : a i.castSucc ≤ a i.succ := ha i.castSucc_le_succ
   have hfree : ∀ k, e k ≠ 0 → a k ∉ Ioo (a i.castSucc) (a i.succ) :=
-    fun k _ ↦ notMem_Ioo_castSucc_succ a ha.monotone i k
+    fun k _ ↦ notMem_Ioo_castSucc_succ a ha i k
   simpa only [schwarzChristoffelBoundary_apply_prevertex a e z₀ i.castSucc,
     schwarzChristoffelBoundary_apply_prevertex a e z₀ i.succ] using
     schwarzChristoffelBoundary_sub_eq_norm_mul a e z₀ hfree hfinite_left hfinite_right
-      (x := a i.succ) (y := a i.castSucc) ⟨hai.le, le_rfl⟩ ⟨le_rfl, hai.le⟩ hai.le
+      (x := a i.succ) (y := a i.castSucc) ⟨hai, le_rfl⟩ ⟨le_rfl, hai⟩ hai
 
 private lemma norm_schwarzChristoffelVertex_succ_sub_pos (a e : Fin (n + 1) → ℝ)
     (z₀ : UpperHalfPlane) (ha : StrictMono a) (i : Fin n)
@@ -154,7 +154,7 @@ private lemma im_exp_neg_mul_schwarzChristoffelVertex_succ_sub_pos
   have hexp : -θi * Complex.I + θk * Complex.I = ((θk - θi : ℝ) : ℂ) * Complex.I := by
     push_cast
     ring
-  rw [schwarzChristoffelVertex_succ_sub_eq_norm_mul a e z₀ ha k
+  rw [schwarzChristoffelVertex_succ_sub_eq_norm_mul a e z₀ ha.monotone k
     hfinite_left hfinite_right]
   -- Expose the local names through the real-to-complex coercions before combining exponentials.
   change 0 < (Complex.exp (-θi * Complex.I) *
@@ -275,7 +275,7 @@ theorem disjoint_schwarzChristoffelPolygon_edgeSet_of_short_turn
     exact im_exp_neg_mul_schwarzChristoffelVertex_sub_pos_of_short_turn
       a e z₀ ha i j hangle hfinite_middle hij hshort
   have hfirst : (u * (Vi' - Vi)).im = 0 := by
-    rw [schwarzChristoffelVertex_succ_sub_eq_norm_mul a e z₀ ha i
+    rw [schwarzChristoffelVertex_succ_sub_eq_norm_mul a e z₀ ha.monotone i
       (hfinite _ ⟨le_rfl, Fin.mk_le_mk.mpr (by omega)⟩)
       (hfinite _ ⟨Fin.mk_le_mk.mpr (by omega), Fin.mk_le_mk.mpr (by omega)⟩)]
     exact Complex.im_exp_neg_mul_mul_ofReal_mul_exp _ _

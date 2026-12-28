@@ -100,7 +100,9 @@ theorem schwarzChristoffelPolygon_closing_intersections_of_vertex_heights
       z ∈ (schwarzChristoffelPolygon a e z₀).edgeSet ℝ (Fin.last (n + 2)).castSucc →
         z = schwarzChristoffelVertex a e z₀ (Fin.last (n + 2))) := by
   obtain ⟨hr, hl⟩ :=
-    schwarzChristoffelVertex_last_lt_vertexAtInfinity_lt_vertex_zero a e z₀ ha he hsum
+    schwarzChristoffelVertex_last_lt_vertexAtInfinity_lt_vertex_zero a e z₀ ha.monotone
+      (lt_sum_filter_eq_apply_of_injective ha.injective he _)
+      (lt_sum_filter_eq_apply_of_injective ha.injective he _) hsum
   have hends : (schwarzChristoffelVertex a e z₀ (Fin.last (n + 2))).im =
       (schwarzChristoffelVertex a e z₀ 0).im :=
     (Complex.lt_def.mp hr).2.trans (Complex.lt_def.mp hl).2

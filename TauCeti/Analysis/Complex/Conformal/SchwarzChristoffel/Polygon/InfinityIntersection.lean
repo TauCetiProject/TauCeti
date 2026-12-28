@@ -45,7 +45,9 @@ theorem schwarzChristoffelPolygon_closingSides_inter
       (schwarzChristoffelPolygon a e z₀).edgeSet ℝ (Fin.last (n + 1)) =
         {schwarzChristoffelVertexAtInfinity a e z₀} := by
   obtain ⟨hr, hl⟩ :=
-    schwarzChristoffelVertex_last_lt_vertexAtInfinity_lt_vertex_zero a e z₀ ha he hsum
+    schwarzChristoffelVertex_last_lt_vertexAtInfinity_lt_vertex_zero a e z₀ ha.monotone
+      (lt_sum_filter_eq_apply_of_injective ha.injective he _)
+      (lt_sum_filter_eq_apply_of_injective ha.injective he _) hsum
   rw [schwarzChristoffelPolygon_edgeSet_last_prevertex,
     schwarzChristoffelPolygon_edgeSet_last]
   refine Set.Subset.antisymm ?_ ?_

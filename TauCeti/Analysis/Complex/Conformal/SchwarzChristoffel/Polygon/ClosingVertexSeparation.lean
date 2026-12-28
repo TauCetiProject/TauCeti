@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.Conformal.SchwarzChristoffel.Polygon.ClosingSide
 public import TauCeti.Analysis.Complex.PlaneSeparation.Segment
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 
 /-!
 # Separating nonconvex Schwarz--Christoffel sides from the closing sides
@@ -60,7 +61,9 @@ theorem schwarzChristoffelPolygon_bounded_edgeSet_last_eq_first_vertex_of_height
   let Vinf := schwarzChristoffelVertexAtInfinity a e z₀
   have hn : 0 < n := positive_dimension_of_turning_sum e he hsum
   obtain ⟨hr, hl⟩ :=
-    schwarzChristoffelVertex_last_lt_vertexAtInfinity_lt_vertex_zero a e z₀ ha he hsum
+    schwarzChristoffelVertex_last_lt_vertexAtInfinity_lt_vertex_zero a e z₀ ha.monotone
+      (lt_sum_filter_eq_apply_of_injective ha.injective he _)
+      (lt_sum_filter_eq_apply_of_injective ha.injective he _) hsum
   have hline : ((1 : ℂ) * (V 0 - Vinf)).im = 0 := by
     simp [V, Vinf, Complex.sub_im, (Complex.lt_def.mp hl).2]
   have hlast : ((1 : ℂ) * (V (Fin.last (n + 1)) - Vinf)).im = 0 := by
@@ -96,7 +99,9 @@ theorem schwarzChristoffelPolygon_bounded_edgeSet_last_prevertex_eq_last_vertex_
   let Vinf := schwarzChristoffelVertexAtInfinity a e z₀
   have hn : 0 < n := positive_dimension_of_turning_sum e he hsum
   obtain ⟨hr, hl⟩ :=
-    schwarzChristoffelVertex_last_lt_vertexAtInfinity_lt_vertex_zero a e z₀ ha he hsum
+    schwarzChristoffelVertex_last_lt_vertexAtInfinity_lt_vertex_zero a e z₀ ha.monotone
+      (lt_sum_filter_eq_apply_of_injective ha.injective he _)
+      (lt_sum_filter_eq_apply_of_injective ha.injective he _) hsum
   have hbase : (V (Fin.last (n + 1))).im = (V 0).im :=
     (Complex.lt_def.mp hr).2.trans (Complex.lt_def.mp hl).2
   have hline : ((1 : ℂ) * (Vinf - V (Fin.last (n + 1)))).im = 0 := by

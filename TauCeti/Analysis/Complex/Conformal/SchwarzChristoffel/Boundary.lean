@@ -21,9 +21,8 @@ cases in a single boundary map.
 The canonical value `schwarzChristoffelBoundary a e z₀ x` is Mathlib's `extendFrom` extension of
 the primitive from the upper half-plane.  That extension is a genuine limit of the primitive
 wherever such a limit exists, which is the case whenever the total exponent at `x` is greater
-than `-1`; this includes every point which is not a prevertex.  On a prevertex whose total
-exponent is greater than `-1` it agrees with `schwarzChristoffelVertex`, and on an interval free
-of nonzero prevertices it is continuous,
+than `-1`; this includes every point which is not a prevertex.  At every prevertex it agrees with
+`schwarzChristoffelVertex`, and on an interval free of nonzero prevertices it is continuous,
 injective, and has the explicit straight-edge increment formula from the boundary continuation.
 Thus the boundary map is the common object in which the vertices and the open edges of the
 eventual polygon meet.

@@ -58,17 +58,17 @@ namespace TauCeti
 variable {n : ℕ}
 
 /-- The closing side runs from the last finite vertex through the vertex at infinity to the first
-finite vertex, horizontally and in the positive real direction. -/
+finite vertex, horizontally and in the positive real direction. The prevertices may coincide, and
+only the total exponents at these two prevertices have to be greater than `-1`. -/
 theorem schwarzChristoffelVertex_last_lt_vertexAtInfinity_lt_vertex_zero
-    (a e : Fin (n + 1) → ℝ) (z₀ : UpperHalfPlane) (ha : StrictMono a) (he : ∀ k, -1 < e k)
+    (a e : Fin (n + 1) → ℝ) (z₀ : UpperHalfPlane) (ha : Monotone a)
+    (h0 : -1 < ∑ i with a i = a 0, e i) (hlast : -1 < ∑ i with a i = a (Fin.last n), e i)
     (hsum : ∑ k, e k = -2) :
     schwarzChristoffelVertex a e z₀ (Fin.last n) < schwarzChristoffelVertexAtInfinity a e z₀ ∧
       schwarzChristoffelVertexAtInfinity a e z₀ < schwarzChristoffelVertex a e z₀ 0 := by
-  have hfinite := lt_sum_filter_eq_apply_of_injective ha.injective he
-  have hr := schwarzChristoffelBoundary_lt_vertexAtInfinity a e z₀ (hfinite (Fin.last n))
-    (fun l _ ↦ ha.monotone l.le_last) (by rw [hsum]; norm_num)
-  have hl := schwarzChristoffelVertexAtInfinity_lt_boundary a e z₀
-    (hfinite 0) (fun l _ ↦ ha.monotone l.zero_le) hsum
+  have hr := schwarzChristoffelBoundary_lt_vertexAtInfinity a e z₀ hlast
+    (fun l _ ↦ ha l.le_last) (by rw [hsum]; norm_num)
+  have hl := schwarzChristoffelVertexAtInfinity_lt_boundary a e z₀ h0 (fun l _ ↦ ha l.zero_le) hsum
   rw [schwarzChristoffelBoundary_apply_prevertex a e z₀ _] at hr hl
   exact ⟨hr, hl⟩
 
@@ -81,8 +81,9 @@ theorem im_schwarzChristoffelVertexAtInfinity_eq_im_zero
     (schwarzChristoffelVertexAtInfinity a e z₀).im =
       (schwarzChristoffelVertex a e z₀ 0).im := by
   exact (Complex.lt_def.mp
-    (schwarzChristoffelVertex_last_lt_vertexAtInfinity_lt_vertex_zero a e z₀ ha
-      (fun k ↦ (he k).1) hsum).2).2
+    (schwarzChristoffelVertex_last_lt_vertexAtInfinity_lt_vertex_zero a e z₀ ha.monotone
+      (lt_sum_filter_eq_apply_of_injective ha.injective (fun k ↦ (he k).1) _)
+      (lt_sum_filter_eq_apply_of_injective ha.injective (fun k ↦ (he k).1) _) hsum).2).2
 
 /-- **The first and last finite vertices lie on the same closing line.** Their imaginary parts
 agree. -/
@@ -93,8 +94,9 @@ theorem im_schwarzChristoffelVertex_last_eq_im_zero
     (schwarzChristoffelVertex a e z₀ (Fin.last n)).im =
       (schwarzChristoffelVertex a e z₀ 0).im := by
   obtain ⟨hr, hl⟩ :=
-    schwarzChristoffelVertex_last_lt_vertexAtInfinity_lt_vertex_zero a e z₀ ha
-      (fun k ↦ (he k).1) hsum
+    schwarzChristoffelVertex_last_lt_vertexAtInfinity_lt_vertex_zero a e z₀ ha.monotone
+      (lt_sum_filter_eq_apply_of_injective ha.injective (fun k ↦ (he k).1) _)
+      (lt_sum_filter_eq_apply_of_injective ha.injective (fun k ↦ (he k).1) _) hsum
   exact (Complex.lt_def.mp hr).2.trans (Complex.lt_def.mp hl).2
 
 /-- The height increment along a bounded side is its positive length times the sine of its edge
@@ -115,7 +117,7 @@ private lemma exists_im_schwarzChristoffelVertex_succ_sub (a e : Fin (n + 1) →
     simp only [Fin.val_castSucc, Fin.val_succ] at hik hki
     omega
   · rw [← Complex.sub_im]
-    conv_lhs => rw [schwarzChristoffelVertex_succ_sub_eq_norm_mul a e z₀ ha i
+    conv_lhs => rw [schwarzChristoffelVertex_succ_sub_eq_norm_mul a e z₀ ha.monotone i
       (hfinite _) (hfinite _)]
     rw [Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, zero_mul,
       add_zero, Complex.exp_ofReal_mul_I_im]
@@ -205,8 +207,10 @@ theorem disjoint_schwarzChristoffelPolygon_edgeSet_last_prevertex (a e : Fin (n 
     (hsum : ∑ k, e k = -2) (i : Fin n) (hi : i.val + 1 < n) :
     Disjoint ((schwarzChristoffelPolygon a e z₀).edgeSet ℝ i.castSucc.castSucc)
       ((schwarzChristoffelPolygon a e z₀).edgeSet ℝ (Fin.last n).castSucc) := by
-  obtain ⟨hr, hl⟩ := schwarzChristoffelVertex_last_lt_vertexAtInfinity_lt_vertex_zero a e z₀ ha
-      (fun k ↦ (he k).1) hsum
+  obtain ⟨hr, hl⟩ := schwarzChristoffelVertex_last_lt_vertexAtInfinity_lt_vertex_zero
+      a e z₀ ha.monotone
+      (lt_sum_filter_eq_apply_of_injective ha.injective (fun k ↦ (he k).1) _)
+      (lt_sum_filter_eq_apply_of_injective ha.injective (fun k ↦ (he k).1) _) hsum
   rw [schwarzChristoffelPolygon_edgeSet_castSucc_castSucc,
     schwarzChristoffelPolygon_edgeSet_last_prevertex, Set.disjoint_left]
   intro z hzi hzc
@@ -237,8 +241,10 @@ theorem disjoint_schwarzChristoffelPolygon_edgeSet_last (a e : Fin (n + 1) → �
     (hsum : ∑ k, e k = -2) (i : Fin n) (hi : 0 < i.val) :
     Disjoint ((schwarzChristoffelPolygon a e z₀).edgeSet ℝ i.castSucc.castSucc)
       ((schwarzChristoffelPolygon a e z₀).edgeSet ℝ (Fin.last (n + 1))) := by
-  obtain ⟨hr, hl⟩ := schwarzChristoffelVertex_last_lt_vertexAtInfinity_lt_vertex_zero a e z₀ ha
-      (fun k ↦ (he k).1) hsum
+  obtain ⟨hr, hl⟩ := schwarzChristoffelVertex_last_lt_vertexAtInfinity_lt_vertex_zero
+      a e z₀ ha.monotone
+      (lt_sum_filter_eq_apply_of_injective ha.injective (fun k ↦ (he k).1) _)
+      (lt_sum_filter_eq_apply_of_injective ha.injective (fun k ↦ (he k).1) _) hsum
   rw [schwarzChristoffelPolygon_edgeSet_castSucc_castSucc,
     schwarzChristoffelPolygon_edgeSet_last, Set.disjoint_left]
   intro z hzi hzc
@@ -347,7 +353,9 @@ lemma schwarzChristoffelVertexAtInfinity_sub_vertex_last_eq_norm
       (‖schwarzChristoffelVertexAtInfinity a e z₀ -
         schwarzChristoffelVertex a e z₀ (Fin.last n)‖ : ℂ) :=
   Complex.eq_coe_norm_of_nonneg <| sub_nonneg.mpr
-    (schwarzChristoffelVertex_last_lt_vertexAtInfinity_lt_vertex_zero a e z₀ ha he hsum).1.le
+    (schwarzChristoffelVertex_last_lt_vertexAtInfinity_lt_vertex_zero a e z₀ ha.monotone
+      (lt_sum_filter_eq_apply_of_injective ha.injective he _)
+      (lt_sum_filter_eq_apply_of_injective ha.injective he _) hsum).1.le
 
 /-- Under the closing-side hypotheses, the unbounded piece of the boundary arriving at the first
 bounded vertex points along the positive real axis. -/
@@ -357,7 +365,9 @@ lemma schwarzChristoffelVertex_zero_sub_vertexAtInfinity_eq_norm
     schwarzChristoffelVertex a e z₀ 0 - schwarzChristoffelVertexAtInfinity a e z₀ =
       (‖schwarzChristoffelVertex a e z₀ 0 - schwarzChristoffelVertexAtInfinity a e z₀‖ : ℂ) :=
   Complex.eq_coe_norm_of_nonneg <| sub_nonneg.mpr
-    (schwarzChristoffelVertex_last_lt_vertexAtInfinity_lt_vertex_zero a e z₀ ha he hsum).2.le
+    (schwarzChristoffelVertex_last_lt_vertexAtInfinity_lt_vertex_zero a e z₀ ha.monotone
+      (lt_sum_filter_eq_apply_of_injective ha.injective he _)
+      (lt_sum_filter_eq_apply_of_injective ha.injective he _) hsum).2.le
 
 /-- Both pieces incident to infinity point along the positive real axis when the total exponent
 is `-2`, so their sum, rotated by `-θ` with `θ ∈ (-π, 0)`, has strictly positive height. -/
@@ -366,7 +376,9 @@ lemma im_exp_neg_mul_schwarzChristoffelVertex_zero_sub_last_pos
     (hsum : ∑ k, e k = -2) (θ : ℝ) (hθ₀ : θ < 0) (hθπ : -Real.pi < θ) :
     0 < (Complex.exp (-θ * Complex.I) *
       (schwarzChristoffelVertex a e z₀ 0 - schwarzChristoffelVertex a e z₀ (Fin.last n))).im := by
-  have hlt := schwarzChristoffelVertex_last_lt_vertexAtInfinity_lt_vertex_zero a e z₀ ha he hsum
+  have hlt := schwarzChristoffelVertex_last_lt_vertexAtInfinity_lt_vertex_zero a e z₀ ha.monotone
+      (lt_sum_filter_eq_apply_of_injective ha.injective he _)
+      (lt_sum_filter_eq_apply_of_injective ha.injective he _) hsum
   rw [← sub_add_sub_cancel (schwarzChristoffelVertex a e z₀ 0)
     (schwarzChristoffelVertexAtInfinity a e z₀) (schwarzChristoffelVertex a e z₀ (Fin.last n)),
     schwarzChristoffelVertex_zero_sub_vertexAtInfinity_eq_norm a e z₀ ha he hsum,

@@ -66,7 +66,7 @@ theorem im_exp_neg_mul_schwarzChristoffelVertex_succ_sub_eq
   let d := ‖schwarzChristoffelVertex a e z₀ k.succ -
     schwarzChristoffelVertex a e z₀ k.castSucc‖
   let φ := schwarzChristoffelEdgeAngle a e (a k.castSucc)
-  have hedge := schwarzChristoffelVertex_succ_sub_eq_norm_mul a e z₀ ha k
+  have hedge := schwarzChristoffelVertex_succ_sub_eq_norm_mul a e z₀ ha.monotone k
     hfinite_left hfinite_right
   have hexp : Complex.exp (-θ * Complex.I) *
       ((d : ℂ) * Complex.exp (φ * Complex.I)) =
