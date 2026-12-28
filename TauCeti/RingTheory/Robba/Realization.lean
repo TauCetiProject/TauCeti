@@ -31,26 +31,44 @@ open scoped Polynomial
 
 namespace TauCeti.LaurentOn
 
-variable {K L : Type*} [NormedField K] [IsUltrametricDist K] [CompleteSpace K]
-  {I : Set ℝ} [Fact (I ∩ Set.Ioi 0).Nonempty]
+variable {K L : Type*} {I : Set ℝ} [Fact (I ∩ Set.Ioi 0).Nonempty]
 
-section Evaluation
+section TotalEvaluation
 
-variable [NormedField L] [NormedAlgebra K L]
+variable [NormedRing K] [IsUltrametricDist K] [CompleteSpace K]
+  [DivisionRing L] [TopologicalSpace L]
 
 /-- The value of a polynomial in a logarithm at `z`, obtained by evaluating its Laurent
 coefficients at `z` and substituting `ℓ z` for the variable. Use `realizeAdjoinLog` for the
 algebra homomorphism on points of convergence. -/
-noncomputable def adjoinLogEval (ℓ : L → L) (F : (LaurentOn K I)[X]) (z : L) : L :=
+noncomputable def adjoinLogEval [SMul K L] (ℓ : L → L) (F : (LaurentOn K I)[X]) (z : L) : L :=
   F.sum fun n f ↦ laurentSeriesEval f.val z * (ℓ z) ^ n
 
 /-- The value is the finite sum obtained by evaluating each coefficient and multiplying by
 the corresponding power of `ℓ z`. -/
-theorem adjoinLogEval_def (ℓ : L → L) (F : (LaurentOn K I)[X]) (z : L) :
+theorem adjoinLogEval_def [SMul K L] (ℓ : L → L) (F : (LaurentOn K I)[X]) (z : L) :
     adjoinLogEval ℓ F z = F.sum fun n f ↦ laurentSeriesEval f.val z * (ℓ z) ^ n :=
   (rfl)
 
-variable [IsUltrametricDist L] [CompleteSpace L]
+/-- Total evaluation of a constant polynomial is evaluation of its Laurent coefficient. -/
+@[simp]
+theorem adjoinLogEval_C [SMulWithZero K L] (ℓ : L → L) (f : LaurentOn K I) (z : L) :
+    adjoinLogEval ℓ (C f) z = laurentSeriesEval f.val z := by
+  rw [adjoinLogEval_def, Polynomial.sum_C_index] <;> simp
+
+/-- Total evaluation of the logarithmic variable is the chosen logarithm. -/
+@[simp]
+theorem adjoinLogEval_X [MulActionWithZero K L] (ℓ : L → L) (z : L) :
+    adjoinLogEval (K := K) (I := I) ℓ X z = ℓ z := by
+  rw [adjoinLogEval_def, Polynomial.sum_X_index] <;> simp
+
+end TotalEvaluation
+
+variable [NormedField K] [IsUltrametricDist K] [CompleteSpace K]
+
+section Evaluation
+
+variable [NormedField L] [NormedAlgebra K L] [IsUltrametricDist L] [CompleteSpace L]
 
 /-- Pointwise realization of a polynomial in a logarithm as a function on the nonzero points with
 norm in the convergence set, using `ℓ` for the logarithm. -/
@@ -63,8 +81,9 @@ the Laurent coefficients. -/
 theorem realizeAdjoinLog_apply (ℓ : L → L) (F : (LaurentOn K I)[X])
     (z : {z : L // ‖z‖ ∈ I ∧ z ≠ 0}) :
     realizeAdjoinLog ℓ F z =
-      F.eval₂ (eval K I (z : L) z.property.1 z.property.2).toRingHom (ℓ z) :=
-  (rfl)
+      F.eval₂ (eval K I (z : L) z.property.1 z.property.2).toRingHom (ℓ z) := by
+  simp only [realizeAdjoinLog, AlgHom.pi_apply, Polynomial.aevalTower, Polynomial.eval₂AlgHom_apply,
+    AlgHom.toRingHom_eq_coe]
 
 /-- At a point of convergence the total evaluation agrees with the realization homomorphism. -/
 theorem adjoinLogEval_eq_realizeAdjoinLog (ℓ : L → L) (F : (LaurentOn K I)[X])
@@ -139,8 +158,8 @@ theorem hasDerivAt_adjoinLogEval {ℓ : L → L} {x : L} (hx : x ≠ 0) (hI : �
     · filter_upwards [hnear] with z hz
       simp only [he _ hz, map_mul, Pi.mul_apply]
 
-/-- For a branch of the p-adic logarithm, the derivative of a realized Laurent polynomial in
-the logarithm is the realization of its formal derivative. -/
+/-- For a branch of the p-adic logarithm, the derivative of a realized polynomial in the logarithm
+with convergent Laurent series coefficients is the realization of its formal derivative. -/
 theorem hasDerivAt_adjoinLogEval_of_isLogBranch [CharZero L] {p : ℕ} {a : L} {ℓ : L → L}
     (hℓ : IsLogBranch p a ℓ) {x : L} (hx : x ≠ 0) (hI : ‖x‖ ∈ interior I)
     (F : (LaurentOn K I)[X]) :

@@ -26,64 +26,10 @@ open scoped ENNReal NNReal
 
 namespace TauCeti
 
-private theorem hasDerivAt_tsum_mul_pow_of_ne_zero {L : Type*} [NontriviallyNormedField L]
-    [CompleteSpace L] (a : ℕ → L) {x : L} (hx : x ≠ 0)
-    (hr : ‖x‖ₑ < (FormalMultilinearSeries.ofScalars L a).radius) :
-    HasDerivAt (fun z ↦ ∑' n, a n * z ^ n)
-      ((∑' n : ℕ, (n : L) * a n * x ^ n) * x⁻¹) x := by
-  convert hasDerivAt_tsum_mul_pow a hr using 1
-  rw [← tsum_mul_right]
-  refine tsum_congr fun n ↦ ?_
-  cases n with
-  | zero => simp
-  | succ n => simp [pow_succ, hx, mul_assoc, mul_comm]
-
-private theorem tsum_zpow_eq_add_sub {L : Type*} [NormedField L] [CompleteSpace L]
-    (a : ℤ → L) (x : L) (h : Summable fun n : ℤ ↦ a n * x ^ n) :
-    (∑' n : ℤ, a n * x ^ n) =
-      (∑' n : ℕ, a n * x ^ n) + (∑' n : ℕ, a (-n) * x⁻¹ ^ n) - a 0 := by
-  let terms : ℤ → L := fun n ↦ a n * x ^ n
-  let pos : ℕ → L := fun n ↦ terms n
-  let neg : ℕ → L := fun n ↦ terms (-(n : ℤ))
-  have hp : Summable pos := h.comp_injective Nat.cast_injective
-  have hn : Summable neg := h.comp_injective
-    (neg_injective.comp (Nat.cast_injective : Function.Injective ((↑) : ℕ → ℤ)))
-  have ht : (∑' n : ℤ, terms n) = (∑' n, pos n) + ∑' n : ℕ, neg (n + 1) := by
-    exact tsum_of_nat_of_neg_add_one (f := terms) hp
-      ((hn.comp_injective Nat.succ_injective).congr fun n ↦ by
-        simp only [Function.comp_apply, neg, Nat.cast_succ])
-  calc
-    _ = (∑' n, pos n) + ∑' n : ℕ, neg (n + 1) := ht
-    _ = (∑' n, pos n) + (∑' n, neg n) - a 0 := by
-      rw [hn.tsum_eq_zero_add]
-      have hzero : neg 0 = a 0 := by simp [neg, terms]
-      rw [hzero, ← add_assoc, add_right_comm _ (a 0), add_sub_cancel_right]
-    _ = _ := by simp only [pos, neg, terms, zpow_neg, zpow_natCast, inv_pow]
-
 namespace LaurentOn
 
 variable {K L : Type*} [NormedField K] [NontriviallyNormedField L] [NormedAlgebra K L]
   {I : Set ℝ}
-
-private theorem radius_posPart (f : LaurentOn K I) {r : ℝ≥0} (hr : (r : ℝ) ∈ I)
-    (h : 0 < r) :
-    (r : ℝ≥0∞) ≤
-      (FormalMultilinearSeries.ofScalars L (fun n : ℕ ↦ algebraMap K L (f.val n))).radius := by
-  have hb := (mem_laurentOnCoeff.1 f.property r hr h).bddAbove
-  refine FormalMultilinearSeries.le_radius_of_bound _
-    (laurentGaussNorm r f.val) fun n ↦ ?_
-  simpa only [FormalMultilinearSeries.ofScalars_norm, norm_algebraMap', zpow_natCast]
-    using le_laurentGaussNorm hb (n : ℤ)
-
-private theorem radius_negPart (f : LaurentOn K I) {r : ℝ≥0} (hr : (r : ℝ) ∈ I)
-    (h : 0 < r) :
-    ((r⁻¹ : ℝ≥0) : ℝ≥0∞) ≤
-      (FormalMultilinearSeries.ofScalars L (fun n : ℕ ↦ algebraMap K L (f.val (-n)))).radius := by
-  have hb := (mem_laurentOnCoeff.1 f.property r hr h).bddAbove
-  refine FormalMultilinearSeries.le_radius_of_bound _
-    (laurentGaussNorm r f.val) fun n ↦ ?_
-  simpa only [FormalMultilinearSeries.ofScalars_norm, norm_algebraMap', zpow_neg, zpow_natCast,
-    NNReal.coe_inv, inv_pow] using le_laurentGaussNorm hb (-(n : ℤ))
 
 private theorem hasSum_zpow_of_derivative {a : ℤ → L} {x v : L} (hx : x ≠ 0)
     (h : HasSum (fun n : ℤ ↦ laurentDerivative L a n * x ^ n) v) :
@@ -133,18 +79,23 @@ theorem hasDerivAt_eval (f : LaurentOn K I) {x : L} (hx : x ≠ 0)
         laurentDerivative_apply, map_zsmul, a]
   have hw := hasSum_zpow_of_derivative hx hd
   refine (h.congr_deriv ?_).congr_of_eventuallyEq ?_
-  · rw [← mul_inv_cancel_right₀ hx (eval K I x (interior_subset hI) hx (derivative K I f)),
-      ← hw.tsum_eq, tsum_zpow_eq_add_sub _ x hw.summable]
-    simp only [Int.cast_natCast, Int.cast_neg, neg_mul, tsum_neg, inv_inv, Int.cast_zero,
-      zero_mul, sub_zero]
+  · obtain ⟨hp', hn'⟩ := summable_int_iff_summable_nat_and_neg.mp hw.summable
+    have hsplit := Summable.tsum_of_nat_of_neg (f := fun n : ℤ ↦ (n : L) * a n * x ^ n) hp' hn'
+    simp only [Int.cast_natCast, Int.cast_neg, neg_mul, zpow_neg, zpow_natCast, ← inv_pow, tsum_neg,
+      Int.cast_zero, zero_mul, sub_zero] at hsplit
+    rw [← mul_inv_cancel_right₀ hx (eval K I x (interior_subset hI) hx (derivative K I f)),
+      ← hw.tsum_eq, hsplit]
+    simp only [inv_inv]
     field_simp
   · have hnear : ∀ᶠ y : L in 𝓝 x, ‖y‖ ∈ I ∧ y ≠ 0 :=
       (continuous_norm.continuousAt.eventually hnhds).and (eventually_ne_nhds hx)
     filter_upwards [hnear] with y hy
     have hf : Summable (fun n : ℤ ↦ a n * y ^ n) := by
       simpa only [a, Algebra.smul_def] using (hasSum_eval hy.1 hy.2 f).summable
-    simpa only [Pi.add_apply, Function.comp_apply, laurentSeriesEval_def, Algebra.smul_def, a]
-      using tsum_zpow_eq_add_sub a y hf
+    obtain ⟨hp', hn'⟩ := summable_int_iff_summable_nat_and_neg.mp hf
+    simpa only [Pi.add_apply, Function.comp_apply, laurentSeriesEval_def, Algebra.smul_def,
+      zpow_neg, zpow_natCast, inv_pow, zpow_zero, mul_one, a]
+      using Summable.tsum_of_nat_of_neg (f := fun n : ℤ ↦ a n * y ^ n) hp' hn'
 
 end LaurentOn
 
