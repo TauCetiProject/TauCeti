@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.BilinearForm.AdjointInvolution
+public import TauCeti.Algebra.TensorProduct.Opposite
 public import TauCeti.LinearAlgebra.End.Centralizer.BaseChange
 public import TauCeti.LinearAlgebra.PELDatum.Rational
+public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Basic
 import TauCeti.LinearAlgebra.BilinearForm.BaseChange
+import TauCeti.LinearAlgebra.End.Centralizer.Basic
 
 /-!
 # The centralizer algebra of a rational PEL datum
@@ -16,10 +18,11 @@ import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 For a rational PEL datum `(B, *, V, ψ, h)`, let `C = End_B(V)` be the algebra of `B`-linear
 endomorphisms of `V`. We realize it as the centralizer in `Module.End ℚ V` of the action of `B`
 (`TauCeti.RationalPELDatum.centralizer`, which `TauCeti.centralizerRangeLsmulAlgEquivEnd`
-identifies with `Module.End B V`). Since the
-action of `b` has adjoint the action of `b*` for `ψ`, the `ψ`-adjoint of a `B`-linear endomorphism
-is again `B`-linear, so the adjoint involution of the nondegenerate alternating form `ψ` restricts
-to an involution `c ↦ c*` of `C`, characterized by `ψ (c* x) y = ψ x (c y)`
+identifies with `Module.End B V`). The pairing `ψ` is a nondegenerate alternating form, so a signed
+hermitian space of sign `-1` (`TauCeti.RationalPELDatum.signedHermitianSpace`), and its adjoint
+`TauCeti.signedHermitianAdjoint` is an involution of `Module.End ℚ V`. Since the action of `b` has
+adjoint the action of `b*`, the adjoint of a `B`-linear endomorphism is again `B`-linear, so the
+adjoint restricts to an involution `c ↦ c*` of `C`, characterized by `ψ (c* x) y = ψ x (c y)`
 (`TauCeti.RationalPELDatum.centralizerInvolution`). This is Kottwitz's algebra with involution
 `(C, *)`; Kottwitz describes the similitude group of the datum through it, as the group of
 `c ∈ C` with `c* c` a nonzero rational scalar.
@@ -29,13 +32,15 @@ centralizer of `B ⊗ ℝ` in `Module.End ℝ (ℝ ⊗[ℚ] V)`. Since taking ce
 the base change from `ℚ` to `ℝ` (`Subalgebra.centralizerBaseChangeEquiv`), `h` takes values in
 `C ⊗ ℝ` (`TauCeti.RationalPELDatum.hCentralizer`). The involution of `C` extends to `R ⊗[ℚ] C`
 for every commutative `ℚ`-algebra `R`, as the adjoint for the base-changed pairing
-(`TauCeti.RationalPELDatum.centralizerInvolutionBaseChange`). For `R = ℝ`, conjugate adjointness
-of `h` becomes `h (star z) = (h z)*`
+(`TauCeti.RationalPELDatum.centralizerInvolutionBaseChange`, a case of `AlgEquiv.baseChangeOp`).
+For `R = ℝ`, conjugate adjointness of `h` becomes `h (star z) = (h z)*`
 (`TauCeti.RationalPELDatum.centralizerInvolutionBaseChange_hCentralizer`), so `(C, *, h)` is the
 datum in Kottwitz's formulation.
 
 ## Main definitions
 
+* `TauCeti.RationalPELDatum.signedHermitianSpace`: the pairing `ψ`, as a signed hermitian space of
+  sign `-1`.
 * `TauCeti.RationalPELDatum.centralizer`: the algebra `C = End_B(V)`, as the centralizer of the
   action of `B` in `Module.End ℚ V`.
 * `TauCeti.RationalPELDatum.centralizerInvolution`: the involution of `C = End_B(V)` given by
@@ -84,55 +89,60 @@ variable {B V : Type*} [Ring B] [StarRing B] [Algebra ℚ B] [AddCommGroup V] [M
 
 variable (B V) in
 /-- **The algebra `C = End_B(V)`** of `B`-linear endomorphisms of `V`, realized as the centralizer
-in `Module.End ℚ V` of the action of `B`. -/
+in `Module.End ℚ V` of the action of `B`. An endomorphism lies in it exactly when it is `B`-linear
+(`TauCeti.mem_centralizer_range_lsmul_iff`). -/
 abbrev centralizer : Subalgebra ℚ (Module.End ℚ V) :=
   Subalgebra.centralizer ℚ (Set.range (Algebra.lsmul ℚ ℚ V : B →ₐ[ℚ] Module.End ℚ V))
 
-omit [StarRing B] in
-/-- An endomorphism of `V` lies in `C = End_B(V)` exactly when it is `B`-linear. -/
-theorem mem_centralizer_iff {f : Module.End ℚ V} :
-    f ∈ centralizer B V ↔ ∀ (b : B) (x : V), f (b • x) = b • f x := by
-  simp only [Subalgebra.mem_centralizer_iff, Set.forall_mem_range, LinearMap.ext_iff,
-    mul_apply_eq_comp, Algebra.lsmul_coe]
-  exact forall_congr' fun _ ↦ forall_congr' fun _ ↦ eq_comm
-
 /-! ### The involution of the centralizer -/
 
-/-- The `ψ`-adjoint of a `B`-linear endomorphism is `B`-linear. -/
-private theorem leftAdjointOfNondegenerate_mem_centralizer [FiniteDimensional ℚ V]
-    {c : Module.End ℚ V} (hc : c ∈ centralizer B V) :
-    D.pairing.leftAdjointOfNondegenerate D.nondegenerate c ∈ centralizer B V := by
-  refine LinearMap.BilinForm.leftAdjointOfNondegenerate_mem_centralizer D.nondegenerate ?_ hc
-  rintro _ ⟨b, rfl⟩
-  exact ⟨_, ⟨star b, rfl⟩, D.adjoint b⟩
+/-- **The pairing as a signed hermitian space.** The nondegenerate alternating pairing `ψ` is a
+nondegenerate `(-1)`-symmetric bilinear form. -/
+def signedHermitianSpace : SignedHermitianSpace ℚ V (RingHom.id ℚ) (-1) where
+  form := D.pairing
+  form_swap v w := by rw [RingHom.id_apply, Units.neg_smul, one_smul, D.isAlt.neg_eq]
+  separatingLeft := D.nondegenerate.1
 
-/-- **The involution of the centralizer.** The adjoint involution of the pairing `ψ` restricts
-to the algebra `C = End_B(V)` of `B`-linear endomorphisms: `c*` is characterized by
-`ψ (c* x) y = ψ x (c y)` (`TauCeti.RationalPELDatum.pairing_centralizerInvolution_apply`). It is
-bundled as an isomorphism of `ℚ`-algebras from `C` onto its opposite. -/
+/-- The form of `TauCeti.RationalPELDatum.signedHermitianSpace` is the pairing `ψ`. -/
+@[simp]
+theorem signedHermitianSpace_form : D.signedHermitianSpace.form = D.pairing :=
+  (rfl)
+
+/-- The `ψ`-adjoint of a `B`-linear endomorphism is `B`-linear. -/
+private theorem signedHermitianAdjoint_mem_centralizer [FiniteDimensional ℚ V]
+    {c : Module.End ℚ V} (hc : c ∈ centralizer B V) :
+    signedHermitianAdjoint D.signedHermitianSpace c ∈ centralizer B V := by
+  refine TauCeti.signedHermitianAdjoint_mem_centralizer _ ?_ hc
+  rintro _ ⟨b, rfl⟩
+  exact ⟨star b, (signedHermitianAdjoint_unique _ fun x y ↦ D.adjoint b x y).symm⟩
+
+/-- **The involution of the centralizer.** The adjoint `TauCeti.signedHermitianAdjoint` of the
+pairing `ψ` restricts to the algebra `C = End_B(V)` of `B`-linear endomorphisms: `c*` is
+characterized by `ψ (c* x) y = ψ x (c y)`
+(`TauCeti.RationalPELDatum.pairing_centralizerInvolution_apply`). It is bundled as an isomorphism
+of `ℚ`-algebras from `C` onto its opposite. -/
 def centralizerInvolution : centralizer B V ≃ₐ[ℚ] (centralizer B V)ᵐᵒᵖ :=
   haveI := D.finiteModule
-  { toFun c := op ⟨_, D.leftAdjointOfNondegenerate_mem_centralizer c.property⟩
-    invFun c := ⟨_, D.leftAdjointOfNondegenerate_mem_centralizer c.unop.property⟩
+  { toFun c := op ⟨_, D.signedHermitianAdjoint_mem_centralizer c.property⟩
+    invFun c := ⟨_, D.signedHermitianAdjoint_mem_centralizer c.unop.property⟩
     left_inv c := Subtype.ext <|
-      LinearMap.BilinForm.leftAdjointOfNondegenerate_leftAdjointOfNondegenerate D.nondegenerate
-        (.inr D.isAlt) c
+      signedHermitianAdjoint_signedHermitianAdjoint D.signedHermitianSpace (c : Module.End ℚ V)
     right_inv c := unop_injective <| Subtype.ext <|
-      LinearMap.BilinForm.leftAdjointOfNondegenerate_leftAdjointOfNondegenerate D.nondegenerate
-        (.inr D.isAlt) c.unop
+      signedHermitianAdjoint_signedHermitianAdjoint D.signedHermitianSpace
+        (c.unop : Module.End ℚ V)
     map_mul' c c' := unop_injective <| Subtype.ext <|
-      LinearMap.BilinForm.leftAdjointOfNondegenerate_mul D.nondegenerate c c'
+      signedHermitianAdjoint_mul D.signedHermitianSpace (c : Module.End ℚ V) c'
     map_add' c c' := unop_injective <| Subtype.ext <|
-      LinearMap.BilinForm.leftAdjointOfNondegenerate_add D.nondegenerate c c'
+      map_add (signedHermitianAdjoint D.signedHermitianSpace) (c : Module.End ℚ V) c'
     map_smul' r c := unop_injective <| Subtype.ext <|
-      LinearMap.BilinForm.leftAdjointOfNondegenerate_smul D.nondegenerate r c }
+      map_smul (signedHermitianAdjoint D.signedHermitianSpace) r (c : Module.End ℚ V) }
 
 variable (c : centralizer B V)
 
-/-- As an endomorphism of `V`, `c*` is the left adjoint of `c` for the pairing `ψ`. -/
+/-- As an endomorphism of `V`, `c*` is the adjoint of `c` for the pairing `ψ`. -/
 theorem coe_unop_centralizerInvolution [FiniteDimensional ℚ V] :
     ((D.centralizerInvolution c).unop : Module.End ℚ V) =
-      D.pairing.leftAdjointOfNondegenerate D.nondegenerate c :=
+      signedHermitianAdjoint D.signedHermitianSpace c :=
   (rfl)
 
 /-- **The defining property of the involution**: `ψ (c* x) y = ψ x (c y)`. -/
@@ -141,8 +151,8 @@ theorem pairing_centralizerInvolution_apply (x y : V) :
     D.pairing (((D.centralizerInvolution c).unop : Module.End ℚ V) x) y =
       D.pairing x ((c : Module.End ℚ V) y) := by
   have := D.finiteModule
-  rw [coe_unop_centralizerInvolution]
-  exact LinearMap.BilinForm.isAdjointPairLeftAdjointOfNondegenerate _ _ _ x y
+  rw [coe_unop_centralizerInvolution, ← signedHermitianSpace_form]
+  exact signedHermitianAdjoint_form_left D.signedHermitianSpace (c : Module.End ℚ V) x y
 
 /-- Since the pairing is alternating, the involution is also a right adjoint:
 `ψ (c x) y = ψ x (c* y)`. -/
@@ -150,17 +160,17 @@ theorem pairing_apply_centralizerInvolution (x y : V) :
     D.pairing ((c : Module.End ℚ V) x) y =
       D.pairing x (((D.centralizerInvolution c).unop : Module.End ℚ V) y) := by
   have := D.finiteModule
-  rw [coe_unop_centralizerInvolution]
-  exact LinearMap.BilinForm.isAdjointPair_self_leftAdjointOfNondegenerate D.nondegenerate
-    (.inr D.isAlt) _ x y
+  rw [coe_unop_centralizerInvolution, ← signedHermitianSpace_form]
+  exact (signedHermitianAdjoint_form_right D.signedHermitianSpace (c : Module.End ℚ V) x y).symm
 
 /-- The involution is the unique map with its defining property. -/
 theorem eq_unop_centralizerInvolution_iff (c' : centralizer B V) :
     c' = (D.centralizerInvolution c).unop ↔
       ∀ x y, D.pairing ((c' : Module.End ℚ V) x) y = D.pairing x ((c : Module.End ℚ V) y) := by
   have := D.finiteModule
-  rw [← Subtype.coe_inj, coe_unop_centralizerInvolution]
-  exact LinearMap.BilinForm.isAdjointPair_iff_eq_of_nondegenerate _ D.nondegenerate _ _ |>.symm
+  rw [← Subtype.coe_inj, coe_unop_centralizerInvolution,
+    ← (signedHermitianAdjoint_involutive _).eq_iff, signedHermitianAdjoint_eq_iff,
+    signedHermitianSpace_form]
 
 /-- The inverse of the involution, read in the opposite algebra, is the involution itself. -/
 @[simp]
@@ -226,33 +236,29 @@ variable (R : Type*) [CommRing R] [Algebra ℚ R]
 `r ⊗ c ↦ r ⊗ c*` of the involution of `C`. -/
 def centralizerInvolutionBaseChange :
     R ⊗[ℚ] centralizer B V ≃ₐ[R] (R ⊗[ℚ] centralizer B V)ᵐᵒᵖ :=
-  (Algebra.TensorProduct.congr (AlgEquiv.toOpposite R R) D.centralizerInvolution).trans
-    (Algebra.TensorProduct.opAlgEquiv ℚ R R _)
+  D.centralizerInvolution.baseChangeOp R
 
 /-- The involution of `R ⊗[ℚ] C` on pure tensors: `(r ⊗ c)* = r ⊗ c*`. -/
 @[simp]
 theorem centralizerInvolutionBaseChange_tmul (r : R) :
     D.centralizerInvolutionBaseChange R (r ⊗ₜ c) =
-      op (r ⊗ₜ (D.centralizerInvolution c).unop) := by
-  simp [centralizerInvolutionBaseChange]
+      op (r ⊗ₜ (D.centralizerInvolution c).unop) :=
+  D.centralizerInvolution.baseChangeOp_tmul R r c
 
 /-- The involution of `R ⊗[ℚ] C` is involutive: `t** = t`. -/
 @[simp]
 theorem centralizerInvolutionBaseChange_unop_centralizerInvolutionBaseChange
     (t : R ⊗[ℚ] centralizer B V) :
-    D.centralizerInvolutionBaseChange R (D.centralizerInvolutionBaseChange R t).unop = op t := by
-  induction t using TensorProduct.inductionOn with
-  | add t t' ht ht' => simp only [map_add, unop_add, ht, ht', op_add]
-  | tmul r c => simp
+    D.centralizerInvolutionBaseChange R (D.centralizerInvolutionBaseChange R t).unop = op t :=
+  AlgEquiv.baseChangeOp_unop_baseChangeOp R D.centralizerInvolution_unop_centralizerInvolution t
 
 /-- The inverse of the involution of `R ⊗[ℚ] C`, read in the opposite algebra, is the involution
 itself. -/
 @[simp]
 theorem centralizerInvolutionBaseChange_symm_apply (t : (R ⊗[ℚ] centralizer B V)ᵐᵒᵖ) :
     (D.centralizerInvolutionBaseChange R).symm t =
-      (D.centralizerInvolutionBaseChange R t.unop).unop := by
-  rw [AlgEquiv.symm_apply_eq,
-    centralizerInvolutionBaseChange_unop_centralizerInvolutionBaseChange, op_unop]
+      (D.centralizerInvolutionBaseChange R t.unop).unop :=
+  AlgEquiv.baseChangeOp_symm_apply R D.centralizerInvolution_unop_centralizerInvolution t
 
 /-- **The defining property of the involution of `R ⊗[ℚ] C`**: it is the adjoint for the
 base-changed pairing `ψ_R`, `ψ_R (t* u) w = ψ_R u (t w)`, where `t ∈ R ⊗[ℚ] C` acts on

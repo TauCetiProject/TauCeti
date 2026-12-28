@@ -142,6 +142,16 @@ theorem centralizerBaseChangeEquivOfFinite_apply [Module.Finite F V]
     centralizerBaseChangeEquivOfFinite R S t = centralizerBaseChange R S t :=
   (rfl)
 
+/-- The inverse of `Subalgebra.centralizerBaseChangeEquivOfFinite` sends the base change of an
+element `f` of the centralizer to `1 ⊗ f`. -/
+@[simp]
+theorem centralizerBaseChangeEquivOfFinite_symm_baseChange [Module.Finite F V]
+    (f : centralizer F S)
+    (hf : (f : Module.End F V).baseChange R ∈ centralizer R (LinearMap.baseChange R '' S)) :
+    (centralizerBaseChangeEquivOfFinite R S).symm ⟨(f : Module.End F V).baseChange R, hf⟩ =
+      1 ⊗ₜ f :=
+  (centralizerBaseChangeEquivOfFinite R S).symm_apply_eq.2 (Subtype.ext (by simp))
+
 /-- If `R` is free over `F` and `V` is finite over `F`, an element of the base change of the
 centralizer of `S` is determined by its image in the centralizer of the base change of `S`, that
 is, by its action on `R ⊗[F] V`. -/

@@ -15,7 +15,8 @@ import TauCeti.Algebra.Algebra.Tower
 
 For an `R`-algebra `A` acting compatibly on an `R`-module `M`, commuting with the scalar actions
 of `A` is equivalent to `A`-linearity: `TauCeti.centralizerRangeLsmulAlgEquivEnd` identifies the
-centralizer of `Set.range (Algebra.lsmul R R M)` with `Module.End A M`.
+centralizer of `Set.range (Algebra.lsmul R R M)` with `Module.End A M`, and
+`TauCeti.mem_centralizer_range_lsmul_iff` states the membership criterion.
 
 When `s` generates `A`, `TauCeti.centralizerLsmulAlgEquivEnd` deduces the corresponding
 equivalence for `Algebra.lsmul R R M '' s` from `AlgHom.centralizer_image_of_adjoin_eq_top`.
@@ -72,6 +73,15 @@ variable (R) in
 @[simp]
 theorem centralizerRangeLsmulAlgEquivEnd_symm_apply (f : Module.End A M) :
     ((centralizerRangeLsmulAlgEquivEnd R A M).symm f).val = f.restrictScalars R := (rfl)
+
+/-- An `R`-linear endomorphism of `M` commutes with the scalar actions of `A` exactly when it is
+`A`-linear. -/
+theorem mem_centralizer_range_lsmul_iff {f : Module.End R M} :
+    f ∈ Subalgebra.centralizer R (Set.range (Algebra.lsmul R R M : A →ₐ[R] Module.End R M)) ↔
+      ∀ (a : A) (x : M), f (a • x) = a • f x := by
+  simp only [Subalgebra.mem_centralizer_iff, Set.forall_mem_range, LinearMap.ext_iff,
+    mul_apply_eq_comp, Algebra.lsmul_coe]
+  exact forall_congr' fun _ ↦ forall_congr' fun _ ↦ eq_comm
 
 end Range
 
