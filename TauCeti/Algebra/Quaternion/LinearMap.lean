@@ -18,7 +18,7 @@ quaternion actions. The proof uses the right complex coordinates of a quaternion
 
 public section
 
-namespace Quaternion
+open Quaternion
 
 local notation "𝐣" => (⟨0, 0, 1, 0⟩ : ℍ)
 
@@ -26,7 +26,7 @@ variable {V W : Type*} [AddCommMonoid V] [AddCommMonoid W] [Module ℍ V] [Modul
 
 /-- An additive map respects all Hamilton scalars if and only if it respects complex
 scalars and the action of the second generator. -/
-theorem map_smul_iff_complex_and_j (f : V →+ W) :
+theorem AddMonoidHom.map_smul_iff_complex_and_j (f : V →+ W) :
     (∀ (q : ℍ) (x : V), f (q • x) = q • f x) ↔
       (∀ (z : ℂ) (x : V), f ((z : ℍ) • x) = (z : ℍ) • f x) ∧
         ∀ x : V, f (𝐣 • x) = 𝐣 • f x := by
@@ -34,6 +34,8 @@ theorem map_smul_iff_complex_and_j (f : V →+ W) :
   rintro ⟨hc, hj⟩ q x
   rw [eq_coeComplex_add_j_mul q]
   simp only [add_smul, mul_smul, map_add, hc, hj]
+
+namespace TauCeti.Quaternion
 
 variable [Module ℂ V] [Module ℂ W]
   (hV : ∀ (z : ℂ) (x : V), (z : ℍ) • x = z • x)
@@ -44,16 +46,14 @@ intertwine the second generator. The hypotheses allow existing complex module st
 def linearMapEquivCommuteJ :
     (V →ₗ[ℍ] W) ≃ {f : V →ₗ[ℂ] W // ∀ x : V, f (𝐣 • x) = 𝐣 • f x} where
   toFun f :=
-    ⟨{ toFun := f
-       map_add' := map_add f
-       map_smul' := fun z x ↦ by
-         rw [RingHom.id_apply, ← hV, ← hW, map_smul] },
-      fun x ↦ map_smul f 𝐣 x⟩
+    letI : LinearMap.CompatibleSMul V W ℂ ℍ :=
+      ⟨fun g z x ↦ by rw [← hV, ← hW, map_smul]⟩
+    ⟨f.restrictScalars ℂ, fun x ↦ map_smul f 𝐣 x⟩
   invFun f :=
     { toFun := f.val
       map_add' := map_add f.val
       map_smul' := by
-        apply (map_smul_iff_complex_and_j f.val.toAddMonoidHom).mpr
+        apply (f.val.toAddMonoidHom.map_smul_iff_complex_and_j).mpr
         refine ⟨?_, f.property⟩
         intro z x
         simp only [LinearMap.toAddMonoidHom_coe, hV, hW, map_smul] }
@@ -69,4 +69,4 @@ def linearMapEquivCommuteJ :
     (f : {f : V →ₗ[ℂ] W // ∀ x : V, f (𝐣 • x) = 𝐣 • f x}) (x : V) :
     (linearMapEquivCommuteJ hV hW).symm f x = f.val x := (rfl)
 
-end Quaternion
+end TauCeti.Quaternion
