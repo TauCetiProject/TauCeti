@@ -41,18 +41,20 @@ logarithmic moment, which is the `L log L` condition for `ν`. Finally, the even
 is an inherited property of the family tree, so that its probability is `q` or `1`.
 
 No measurability of the generations `Z n` is assumed beyond that contained in
-`MeasureTheory.Measure.IsGaltonWatson`, and the statements are about an arbitrary almost sure limit.
+`MeasureTheory.Measure.IsGaltonWatson`. The main theorem provides one measurable limit `W` for which
+the equivalences hold; that `E[W] = 1` when `1 < m < ∞` and `E[L log L] < ∞` is proved for every
+almost sure limit `W`.
 
 ## Main results
 
 * `MeasureTheory.Measure.IsGaltonWatson.ae_exists_tendsto_div_pow`: `Z n / m ^ n` converges almost
   surely to a finite limit, for every offspring law.
-* `MeasureTheory.Measure.IsGaltonWatson.measureReal_tendsto_div_pow_zero_eq_or_eq_one`: for every
-  real `c`, the event `Z n / c ^ n → 0` has probability `q` or `1`.
+* `IsGaltonWatson.measureReal_tendsto_div_pow_zero_eq_extinctionProb_or_eq_one`, in the same
+  namespace: for every real `c`, the event `Z n / c ^ n → 0` has probability `q` or `1`.
 * `MeasureTheory.Measure.IsGaltonWatson.ae_tendsto_div_pow_zero_of_not_integrable_mul_log`: if
   `E[L log L] = ∞`, then `Z n / m ^ n → 0` almost surely.
 * `MeasureTheory.Measure.IsGaltonWatson.integral_eq_one_of_integrable_mul_log`: if `1 < m < ∞` and
-  `E[L log L] < ∞`, then the almost sure limit of `Z n / m ^ n` has mean `1`.
+  `E[L log L] < ∞`, then every almost sure limit of `Z n / m ^ n` has mean `1`.
 * `MeasureTheory.Measure.IsGaltonWatson.kestenStigum`: the Kesten–Stigum theorem.
 
 ## References
@@ -214,7 +216,8 @@ theorem ae_exists_tendsto_div_pow (h : IsGaltonWatson ν Z μ) :
 /-- **A zero–one law on survival.** For every real `c`, the event that the population of a
 Galton–Watson process is negligible with respect to `c ^ n` has probability either the extinction
 probability or `1`: given survival, it has probability `0` or `1`. -/
-theorem measureReal_tendsto_div_pow_zero_eq_or_eq_one (h : IsGaltonWatson ν Z μ) (c : ℝ) :
+theorem measureReal_tendsto_div_pow_zero_eq_extinctionProb_or_eq_one (h : IsGaltonWatson ν Z μ)
+    (c : ℝ) :
     μ.real {ω | Tendsto (fun n ↦ (Z n ω : ℝ) / c ^ n) atTop (𝓝 0)} = ν.extinctionProb ∨
       μ.real {ω | Tendsto (fun n ↦ (Z n ω : ℝ) / c ^ n) atTop (𝓝 0)} = 1 := by
   have hmeas : MeasurableSet {x : ℕ → ℕ | Tendsto (fun n ↦ (x n : ℝ) / c ^ n) atTop (𝓝 0)} :=
@@ -222,7 +225,7 @@ theorem measureReal_tendsto_div_pow_zero_eq_or_eq_one (h : IsGaltonWatson ν Z �
   have htree := (isGaltonWatson_iff.1 (isGaltonWatson_generationSize ν)).measureReal_eq hmeas
   rw [(isGaltonWatson_iff.1 h).measureReal_eq hmeas, ← htree, measureReal_def]
   refine (bgwLaw_eq_extinctionProb_or_eq_one ν
-    (Set.isInherited_setOf_tendsto_generationSize_div_pow c)).imp (fun hq ↦ ?_) fun h1 ↦ ?_
+    (Set.isInherited_setOf_tendsto_generationSize_div_pow_zero c)).imp (fun hq ↦ ?_) fun h1 ↦ ?_
   · rw [hq, ENNReal.toReal_ofReal extinctionProb_nonneg]
   · rw [h1, ENNReal.toReal_one]
 
@@ -294,7 +297,8 @@ theorem kestenStigum (h : IsGaltonWatson ν Z μ) (hm1 : 1 < ν.offspringMean)
     exact zero_ne_one h1
   refine ⟨W, hWm, hW, hiff, ⟨fun hL ↦ ?_, fun hWq ↦ ?_⟩, hzero⟩
   · rw [hset]
-    refine (h.measureReal_tendsto_div_pow_zero_eq_or_eq_one _).resolve_right fun h1 ↦ ?_
+    refine (h.measureReal_tendsto_div_pow_zero_eq_extinctionProb_or_eq_one _).resolve_right
+      fun h1 ↦ ?_
     -- otherwise `W = 0` almost surely, against `E[W] = 1`
     exact zero_ne_one
       ((integral_eq_zero_of_ae (hone.2 (hset.trans h1))).symm.trans (hiff.1 hL))

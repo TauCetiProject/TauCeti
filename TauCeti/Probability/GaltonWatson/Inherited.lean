@@ -38,8 +38,8 @@ step fails, but then the tree is the ray almost surely, so `a` is `0` or `1`, an
 
 ## Main statements
 
-* `Set.isInherited_setOf_tendsto_generationSize_div_pow`: the trees whose generation sizes are
-  negligible with respect to `c ^ n` form an inherited set.
+* `Set.isInherited_setOf_tendsto_generationSize_div_pow_zero`: the trees whose generation sizes
+  are negligible with respect to `c ^ n` form an inherited set.
 * `MeasureTheory.Measure.bgwLaw_eq_extinctionProb_or_eq_one`: an inherited set has BGW
   probability `q` or `1` (Lyons–Peres, Proposition 5.6). No measurability is needed, the
   probability being the outer measure.
@@ -99,7 +99,7 @@ end IsInherited
 /-- The trees whose generation sizes are negligible with respect to `c ^ n` form an inherited set,
 for every real `c`: a finite tree has only finitely many nonempty generations, and generation `n` of
 the subtree at a child of the root is part of generation `n + 1` of the tree. -/
-theorem isInherited_setOf_tendsto_generationSize_div_pow (c : ℝ) :
+theorem isInherited_setOf_tendsto_generationSize_div_pow_zero (c : ℝ) :
     {T : LocallyFiniteTree |
       Tendsto (fun n ↦ (T.generationSize n : ℝ) / c ^ n) atTop (𝓝 0)}.IsInherited := by
   refine ⟨fun T hT ↦ ?_, fun T hT j hj ↦ ?_⟩
@@ -119,8 +119,10 @@ theorem isInherited_setOf_tendsto_generationSize_div_pow (c : ℝ) :
       rw [generationSize_succ]
       exact_mod_cast Finset.single_le_sum
         (f := fun i ↦ (T.child i).generationSize n) (fun _ _ ↦ Nat.zero_le _) hj
-    rw [norm_div, norm_div, norm_pow, norm_pow, Real.norm_natCast, Real.norm_natCast, pow_succ',
-      Real.norm_eq_abs, ← mul_div_assoc, mul_div_mul_left _ _ (abs_ne_zero.2 hc)]
+    have hcancel (x : ℝ) : |c| * (x / |c| ^ (n + 1)) = x / |c| ^ n := by
+      field_simp
+      ring
+    simp only [norm_div, norm_pow, Real.norm_eq_abs, Nat.abs_cast, hcancel]
     gcongr
 
 end Set
