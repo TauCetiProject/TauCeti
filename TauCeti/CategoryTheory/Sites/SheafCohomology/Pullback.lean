@@ -149,7 +149,7 @@ lemma map_app_pullback {pb' : Sheaf J AddCommGrpCat.{w} ⥤ Sheaf K AddCommGrpCa
 @[simp]
 lemma pullback_id (G : Sheaf J AddCommGrpCat.{w}) (n : ℕ) :
     pullback (𝟭 _) (𝟙 _) G n = AddMonoidHom.id _ :=
-  AddMonoidHom.ext fun x ↦ Functor.mapExtPrecomp_id x
+  Functor.mapExtPrecomp_id G n
 
 /-- Elementwise form of `pullback_id`. -/
 lemma pullback_id_apply (G : Sheaf J AddCommGrpCat.{w}) (n : ℕ) (x : H G n) :

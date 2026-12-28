@@ -145,12 +145,11 @@ lemma mapExtUnit_hom [F.Monoidal] [HasDerivedCategory.{w₁} C] [HasDerivedCateg
   simp only [Category.assoc, ← Functor.map_comp, Iso.hom_inv_id_app]
   simp
 
-/-- For the identity functor, the map `Hⁿ(A) → Hⁿ(F A)` is the identity. Not `@[simp]`:
-`simp` proves it by rewriting the unit comparison to `𝟙` and applying
-`CategoryTheory.Functor.mapExtPrecomp_id`. -/
-lemma mapExtUnit_id (x : Ext.{w} (𝟙_ C) A n) :
-    ((𝟭 C).mapExtUnit x : Ext.{w} (𝟙_ C) A n) = x :=
-  mapExtPrecomp_id x
+/-- For the identity functor, the map `Hⁿ(A) → Hⁿ(F A)` is the identity. -/
+@[simp]
+lemma mapExtUnit_id (A : C) (n : ℕ) :
+    (𝟭 C).mapExtUnit = AddMonoidHom.id (Ext.{w} (𝟙_ C) A n) :=
+  mapExtPrecomp_id A n
 
 end MapUnit
 
@@ -285,6 +284,7 @@ theorem cup_hom [HasDerivedCategory.{w₁} C] (x : Ext.{w} (𝟙_ C) A i) (y : E
     (n := n) (by lia)
   have hμ : Functor.LaxMonoidal.μ (𝟭 C) A B = 𝟙 (A ⊗ B) := rfl
   rw [Functor.mapExtUnit_id, Functor.mapExtUnit_id, Functor.mapExtUnit_id, hμ] at key
+  simp only [AddMonoidHom.id_apply] at key
   refine (congrArg homEquiv (key.symm.trans (comp_mk₀_id _))).trans ?_
   exact Equiv.apply_symm_apply _ _
 

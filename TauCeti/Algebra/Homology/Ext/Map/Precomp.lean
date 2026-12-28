@@ -63,8 +63,9 @@ lemma mapExtPrecomp_apply {Y : C} {n : ℕ} (x : Ext.{w} P Y n) :
 /-- The map `Extⁿ(P, Y) ⟶ Extⁿ(P, Y)` given by the identity functor and the identity of `P` is the
 identity. -/
 @[simp]
-lemma mapExtPrecomp_id {Y : C} {n : ℕ} (x : Ext.{w} P Y n) :
-    ((𝟭 C).mapExtPrecomp (𝟙 P) Y n x : Ext.{w} P Y n) = x := by
+lemma mapExtPrecomp_id (Y : C) (n : ℕ) :
+    (𝟭 C).mapExtPrecomp (𝟙 P) Y n = AddMonoidHom.id (Ext.{w} P Y n) := by
+  ext x : 1
   rw [mapExtPrecomp_apply, Ext.id_mapExactFunctor]
   exact Ext.mk₀_id_comp x
 
