@@ -118,17 +118,19 @@ theorem conjTranspose_mulVec_finiteSplitting_ι_add_k
       D.finiteSplitting.k * c) (w : n₀ → 𝔸ᶠ[E]) (b : p → 𝔸ᶠ[E]) :
     Bᴴ *ᵥ (D.finiteSplitting.ι *ᵥ w + D.finiteSplitting.k *ᵥ b) = g⁻¹ • w := by
   -- The Gram identities of the finite splitting, whose ambient and core forms are `1`.
-  have h_ιι := D.finiteSplitting.gram_ιι
-  have h_ιk := D.finiteSplitting.gram_ιk
-  have h_kι := D.finiteSplitting.gram_kι
-  have h_kk := D.finiteSplitting.gram_kk
-  rw [Matrix.mul_one] at h_ιι h_ιk h_kι h_kk
+  have h_ιι : D.finiteSplitting.ιᴴ * D.finiteSplitting.ι = 1 := by
+    simpa only [Matrix.mul_one] using D.finiteSplitting.gram_ιι
+  have h_ιk : D.finiteSplitting.ιᴴ * D.finiteSplitting.k = 0 := by
+    simpa only [Matrix.mul_one] using D.finiteSplitting.gram_ιk
+  have h_kι : D.finiteSplitting.kᴴ * D.finiteSplitting.ι = 0 := by
+    simpa only [Matrix.mul_one] using D.finiteSplitting.gram_kι
+  have h_kk : D.finiteSplitting.kᴴ * D.finiteSplitting.k = 0 := by
+    simpa only [Matrix.mul_one] using D.finiteSplitting.gram_kk
   rw [Subgroup.smul_def, Units.smul_def, smul_eq_mulVec, Subgroup.coe_inv,
-    coe_inv_eq_star_of_mem_unitarySubgroup g.property, star_eq_conjTranspose, hB,
-    conjTranspose_add, conjTranspose_mul, conjTranspose_mul, mulVec_add, mulVec_mulVec,
-    mulVec_mulVec, Matrix.add_mul, Matrix.add_mul, Matrix.mul_assoc, Matrix.mul_assoc,
-    Matrix.mul_assoc, Matrix.mul_assoc, h_ιι, h_ιk, h_kι, h_kk]
-  simp only [Matrix.mul_one, Matrix.mul_zero, add_zero, zero_mulVec]
+    coe_inv_eq_star_of_mem_unitarySubgroup g.property, star_eq_conjTranspose]
+  simp only [hB, conjTranspose_add, conjTranspose_mul, mulVec_add, mulVec_mulVec,
+    Matrix.add_mul, Matrix.mul_assoc, h_ιι, h_ιk, h_kι, h_kk,
+    Matrix.mul_one, Matrix.mul_zero, add_zero, zero_mulVec]
 
 /-- The hermitian product of two finite frame vectors: the parts along `l` and `k` pair with each
 other, `a* b' + b* a' + w* w'`. -/

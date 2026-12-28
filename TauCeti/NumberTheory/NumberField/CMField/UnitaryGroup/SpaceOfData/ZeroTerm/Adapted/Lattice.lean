@@ -16,8 +16,7 @@ import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FiniteVacuum.Torsio
 Let `E` be a CM field, `V` and `V₀` framed hermitian spaces of signs `s` and `s₀`, and
 `D = (k, l, ι)` a rational isotropic splitting of `V` over `V₀` along `p`, with zero-term lattice
 `D.zeroTermLattice` (`TauCeti.IsotropicSplitting.zeroTermLattice`): the `w ∈ 𝔸_f^{n₀}` for which
-`ι w + k b` lies in the standard lattice `Ôⁿ` for some `b ∈ 𝔸_f^p`. It is self-dual for the
-self-dual additive character of Weil data `W` of `E`.
+`ι w + k b` lies in the standard lattice `Ôⁿ` for some `b ∈ 𝔸_f^p`.
 
 For the finite zero term `Z_f` (`TauCeti.WeilData.finZeroTerm`) of a mixed-law family `T`,
 `Z_f(vac)` is fixed by the finite Heisenberg operators of `D.zeroTermLattice`, for every `T`. If
@@ -29,8 +28,6 @@ integral lift `B = ι g + k c`, `Z_f(ϱ_f(y) vac)` is `0` or a root of unity tim
 
 ## Main results
 
-* `TauCeti.IsotropicSplitting.mem_zeroTermLattice_iff_selfDualAddChar`: `D.zeroTermLattice` is
-  self-dual for `W.selfDualAddChar`.
 * `TauCeti.IsotropicSplitting.IsMixedLaw.finHeisenbergOp_finZeroTerm_dataVacuum`: vectors of
   `D.zeroTermLattice` fix `Z_f(vac)`.
 * `TauCeti.IsotropicSplitting.IsAdapted.exists_finZeroTerm_dataVacuum_eq_sum`: if `T_0 ≠ 0`,
@@ -42,8 +39,8 @@ integral lift `B = ι g + k c`, `Z_f(ϱ_f(y) vac)` is `0` or a root of unity tim
 ## Provenance
 
 Adapted from `New.Seesaw.finHeisenbergOp_zeroTermFin_vacElem`,
-`New.Seesaw.mem_zeroTermLattice_iff_selfDualAddChar`, `New.Seesaw.exists_zeroTermFin_vacElem_eq_sum`
-and `New.Seesaw.exists_zeroTermFin_finHeisenbergOp_eq_smul` in
+`New.Seesaw.exists_zeroTermFin_vacElem_eq_sum` and
+`New.Seesaw.exists_zeroTermFin_finHeisenbergOp_eq_smul` in
 `src/New/UpperBound/Seesaw/EdgePairEvaluation.lean` of
 https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`
 (Apache 2.0, Copyright 2026 Anthropic, PBC, and
@@ -66,23 +63,6 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n n₀ p : Type*} [
   [DecidableEq n] [Fintype n₀] [DecidableEq n₀] [Fintype p] [DecidableEq p]
   {s : n → ℤˣ} {s₀ : n₀ → ℤˣ} {V : FramedHermitianSpace E s} {V₀ : FramedHermitianSpace E s₀}
   {D : IsotropicSplitting V.gram V₀.gram p} {Φ : CMType E} {W : WeilData Φ}
-
-/-- `D.zeroTermLattice` is self-dual for `W.selfDualAddChar`. -/
-theorem mem_zeroTermLattice_iff_selfDualAddChar {E : Type*} [Field E] [NumberField E] [IsCMField E]
-    {V : FramedHermitianSpace E s} {V₀ : FramedHermitianSpace E s₀}
-    {D : IsotropicSplitting V.gram V₀.gram p} {Φ : CMType E} {W : WeilData Φ} {w : n₀ → 𝔸ᶠ[E]} :
-    w ∈ D.zeroTermLattice ↔
-      ∀ x ∈ D.zeroTermLattice, W.selfDualAddChar (star x ⬝ᵥ w) = 1 := by
-  rw [mem_zeroTermLattice_iff_forall_star_dotProduct_mem]
-  refine ⟨fun h x hx ↦ W.selfDualAddChar_eq_one_of_mem (h x hx), fun h x hx ↦
-    (W.forall_selfDualAddChar_mul_eq_one_iff _).1 fun u hu ↦ ?_⟩
-  -- The lattice is stable under `Ô`: test against `star u • x`.
-  obtain ⟨b, hb⟩ := D.mem_zeroTermLattice.1 hx
-  have hux : star u • x ∈ D.zeroTermLattice := by
-    refine D.mem_zeroTermLattice.2 ⟨star u • b, mem_piIntegralAdeles.2 fun i ↦ ?_⟩
-    rw [mulVec_smul, mulVec_smul, ← smul_add]
-    exact mul_mem (star_mem_integralAdeles_iff.2 hu) (mem_piIntegralAdeles.1 hb i)
-  simpa only [star_smul, star_star, smul_dotProduct, smul_eq_mul, mul_comm u] using h _ hux
 
 variable {T : ((p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) → W.spaceOfData s →L[ℂ] W.spaceOfData s₀}
   {g : adelicUnitaryGroup E s} [DecidableEq (InfinitePlace E)]

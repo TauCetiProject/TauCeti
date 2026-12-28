@@ -97,19 +97,17 @@ theorem mem_zeroTermLattice {w : n₀ → 𝔸ᶠ[E]} :
         D.finiteSplitting.ι *ᵥ w + D.finiteSplitting.k *ᵥ b ∈ piIntegralAdeles (𝓞 E) E n :=
   Iff.rfl
 
-/-- If `g ∈ G_f(n₀)` and `B = ι g + k c` has integral entries, then
-`g Ô^{n₀} ≤ D.zeroTermLattice`. -/
+/-- If `g : Matrix n₀ m 𝔸ᶠ[E]`, `c : Matrix p m 𝔸ᶠ[E]` and `B = ι g + k c` has integral entries,
+then `g Ôᵐ ≤ D.zeroTermLattice`. -/
 theorem map_piIntegralAdeles_le_zeroTermLattice {D : IsotropicSplitting V.gram V₀.gram p}
-    {g : finiteAdelicUnitaryGroup E n₀} {c : Matrix p n₀ 𝔸ᶠ[E]} {B : Matrix n n₀ 𝔸ᶠ[E]}
-    (hB : B = D.finiteSplitting.ι * ((g : GL n₀ 𝔸ᶠ[E]) : Matrix n₀ n₀ 𝔸ᶠ[E]) +
-      D.finiteSplitting.k * c)
+    {m : Type*} [Fintype m] {g : Matrix n₀ m 𝔸ᶠ[E]} {c : Matrix p m 𝔸ᶠ[E]}
+    {B : Matrix n m 𝔸ᶠ[E]} (hB : B = D.finiteSplitting.ι * g + D.finiteSplitting.k * c)
     (hB_int : ∀ i j, B i j ∈ integralAdeles (𝓞 E) E) :
-    (piIntegralAdeles (𝓞 E) E n₀).map (DistribSMul.toAddMonoidHom (n₀ → 𝔸ᶠ[E]) g) ≤
-      D.zeroTermLattice := by
+    (piIntegralAdeles (𝓞 E) E m).map g.mulVecLin.toAddMonoidHom ≤ D.zeroTermLattice := by
   rintro _ ⟨x, hx, rfl⟩
   refine ⟨c *ᵥ x, ?_⟩
-  rw [DistribSMul.toAddMonoidHom_apply, Subgroup.smul_def, Units.smul_def, smul_eq_mulVec,
-    mulVec_mulVec, mulVec_mulVec, ← add_mulVec, ← hB]
+  rw [LinearMap.toAddMonoidHom_coe, Matrix.mulVecLin_apply, mulVec_mulVec, mulVec_mulVec,
+    ← add_mulVec, ← hB]
   exact mem_piIntegralAdeles.2 (Matrix.mulVec_apply_mem hB_int (mem_piIntegralAdeles.1 hx))
 
 /-- If `g ∈ G_f(n₀)` and `B = ι g + k c` has integral entries, then `D.zeroTermLattice` is
@@ -125,8 +123,9 @@ theorem mem_zeroTermLattice_iff {D : IsotropicSplitting V.gram V₀.gram p}
     rw [← conjTranspose_mulVec_finiteSplitting_ι_add_k hB w b]
     exact mem_piIntegralAdeles.2 (Matrix.mulVec_apply_mem
       (conjTranspose_apply_mem_integralAdeles hB_int) (mem_piIntegralAdeles.1 hb))
-  · exact fun hw ↦
-      map_piIntegralAdeles_le_zeroTermLattice hB hB_int ⟨g⁻¹ • w, hw, smul_inv_smul g w⟩
+  · exact fun hw ↦ map_piIntegralAdeles_le_zeroTermLattice hB hB_int ⟨g⁻¹ • w, hw, by
+      rw [LinearMap.toAddMonoidHom_coe, Matrix.mulVecLin_apply, ← smul_eq_mulVec, ← Units.smul_def,
+        ← Subgroup.smul_def, smul_inv_smul]⟩
 
 /-- If `D.zeroTermLattice` contains `g Ô^{n₀}` for some `g ∈ G_f(n₀)`, then they are equal. -/
 theorem zeroTermLattice_eq_map_of_le {g : finiteAdelicUnitaryGroup E n₀}
@@ -143,7 +142,10 @@ theorem zeroTermLattice_eq_map_of_le {g : finiteAdelicUnitaryGroup E n₀}
   have hB (i : n) (j : n₀) : (D.finiteSplitting.ι * ((g : GL n₀ 𝔸ᶠ[E]) : Matrix n₀ n₀ 𝔸ᶠ[E]) +
       D.finiteSplitting.k * (Matrix.of b)ᵀ) i j ∈ integralAdeles (𝓞 E) E := by
     have h := mem_piIntegralAdeles.1 (hb j) i
-    rwa [Subgroup.smul_def, Units.smul_def, smul_eq_mulVec, mulVec_mulVec, mulVec_single_one] at h
+    rw [Subgroup.smul_def, Units.smul_def, smul_eq_mulVec, mulVec_single_one] at h
+    rw [← col_apply (D.finiteSplitting.ι * _ + _), col_add, Pi.add_apply, col_mul_eq_mulVec_col,
+      col_mul_eq_mulVec_col, col_transpose, row_of]
+    exact h
   exact le_antisymm (fun w hw ↦ ⟨g⁻¹ • w, (mem_zeroTermLattice_iff rfl hB).1 hw,
     smul_inv_smul g w⟩) h_le
 
@@ -180,13 +182,9 @@ theorem mem_zeroTermLattice_iff_forall_star_dotProduct_mem {w : n₀ → 𝔸ᶠ
   intro hw
   set S := D.finiteSplitting
   -- `X = (ι, k)` has a left inverse, so `X U` is primitive for some invertible `U`.
-  have hL : fromRows S.ιᴴ S.lᴴ * fromCols S.ι S.k = 1 := by
-    have h_ιι := S.gram_ιι
-    have h_ιk := S.gram_ιk
-    have h_lι := S.gram_lι
-    have h_lk := S.gram_lk
-    rw [Matrix.mul_one] at h_ιι h_ιk h_lι h_lk
-    rw [fromRows_mul_fromCols, h_ιι, h_ιk, h_lι, h_lk, fromBlocks_one]
+  have hL : fromRows S.ιCoord S.kCoord * fromCols S.ι S.k = 1 := by
+    rw [fromRows_mul_fromCols]
+    simp
   obtain ⟨U, -, Y, M, hMY, hXU⟩ := Subring.IsValuationPair.exists_blockTriangular_mul_eq_map
     (isValuationPair_integralAdeles (𝓞 E) E) (fun _ : n₀ ⊕ p ↦ (0 : ℕ)) hL
   -- The `n₀`-parts of the columns of `U` lie in the lattice, so `Uᴴ (w, 0)` is integral.
@@ -225,13 +223,6 @@ theorem exists_forall_mem_integralAdeles_finiteSplitting_ι_mul_add_k_mul {ζ₄
     D.exists_eq_adelicUnipotent_mul_adelicLevi_mul_isAdapted h₄ h₇ hj 1 1
   have h_inv : D.adelicUnipotent hj c z * D.adelicLevi (a, g₀) = h⁻¹ :=
     eq_inv_of_mul_eq_one_left h_one.symm
-  have h_factor : (((h⁻¹ : adelicUnitaryGroup E s) : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).2 :
-        Matrix n n 𝔸ᶠ[E]) =
-      ((D.finiteSplitting.unipotent (Units.star_coe_map_eq_neg algebraMap_star_comm hj) c.2 z.2 :
-        GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) *
-        ((D.finiteSplitting.levi (a.2, MulEquiv.subgroupCongr unitaryGroupOf_one.symm
-          (adelicUnitaryGroup.finitePart E s₀ g₀)) : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) := by
-    rw [← h_inv, Subgroup.coe_mul, Prod.snd_mul, adelicUnipotent_snd, adelicLevi_snd, Units.val_mul]
   have hι : (((h⁻¹ : adelicUnitaryGroup E s) : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).2 :
         Matrix n n 𝔸ᶠ[E]) * D.finiteSplitting.ι =
       D.finiteSplitting.ι *
@@ -239,8 +230,8 @@ theorem exists_forall_mem_integralAdeles_finiteSplitting_ι_mul_add_k_mul {ζ₄
         D.finiteSplitting.k *
           (c.2ᴴ *
             ((adelicUnitaryGroup.finitePart E s₀ g₀ : GL n₀ 𝔸ᶠ[E]) : Matrix n₀ n₀ 𝔸ᶠ[E])) := by
-    rw [h_factor, Matrix.mul_assoc, levi_mul_ι, ← Matrix.mul_assoc, unipotent_mul_ι, Matrix.mul_one,
-      MulEquiv.subgroupCongr_apply, Matrix.add_mul, Matrix.mul_assoc]
+    rw [← h_inv, D.adelicUnipotent_mul_adelicLevi_snd_mul_finiteSplitting_ι,
+      ← adelicUnitaryGroup.coe_finitePart, Matrix.add_mul, Matrix.mul_assoc]
   refine ⟨adelicUnitaryGroup.finitePart E s₀ g₀,
     c.2ᴴ * ((adelicUnitaryGroup.finitePart E s₀ g₀ : GL n₀ 𝔸ᶠ[E]) : Matrix n₀ n₀ 𝔸ᶠ[E]),
     fun i k ↦ ?_⟩
@@ -256,7 +247,9 @@ theorem exists_zeroTermLattice_eq_map {ζ₄ ζ₇ : E}
       D.zeroTermLattice =
         (piIntegralAdeles (𝓞 E) E n₀).map (DistribSMul.toAddMonoidHom (n₀ → 𝔸ᶠ[E]) g) := by
   obtain ⟨g, c, hB⟩ := D.exists_forall_mem_integralAdeles_finiteSplitting_ι_mul_add_k_mul h₄ h₇
-  refine ⟨g, le_antisymm (fun w hw ↦ ⟨g⁻¹ • w, (mem_zeroTermLattice_iff rfl hB).1 hw,
-    smul_inv_smul g w⟩) (map_piIntegralAdeles_le_zeroTermLattice rfl hB)⟩
+  exact ⟨g, D.zeroTermLattice_eq_map_of_le fun _ ⟨x, hx, hgx⟩ ↦
+    map_piIntegralAdeles_le_zeroTermLattice rfl hB ⟨x, hx, by
+      simpa only [DistribSMul.toAddMonoidHom_apply, LinearMap.toAddMonoidHom_coe,
+        Matrix.mulVecLin_apply, Subgroup.smul_def, Units.smul_def, smul_eq_mulVec] using hgx⟩⟩
 
 end TauCeti.IsotropicSplitting

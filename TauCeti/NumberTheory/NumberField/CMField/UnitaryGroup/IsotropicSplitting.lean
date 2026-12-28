@@ -398,6 +398,21 @@ theorem adelicUnipotent_snd (c : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n
       D.finiteSplitting.unipotent (Units.star_coe_map_eq_neg algebraMap_star_comm hj) c.2 b.2 :=
   (rfl)
 
+/-- The finite component of `n(c, b) m(a, g₀)` sends the finite core frame `ι` to
+`(ι + k c_fᴴ) g₀_f`. -/
+theorem adelicUnipotent_mul_adelicLevi_snd_mul_finiteSplitting_ι
+    (c : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E])
+    (b : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E])
+    (a : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]) (g₀ : adelicUnitaryGroup E s₀) :
+    (((D.adelicUnipotent hj c b * D.adelicLevi (a, g₀) : adelicUnitaryGroup E s) :
+        GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).2 : Matrix n n 𝔸ᶠ[E]) *
+      D.finiteSplitting.ι =
+      (D.finiteSplitting.ι + D.finiteSplitting.k * c.2ᴴ) *
+        ((g₀ : GL n₀ (InfiniteAdeleRing E) × GL n₀ 𝔸ᶠ[E]).2 : Matrix n₀ n₀ 𝔸ᶠ[E]) := by
+  rw [Subgroup.coe_mul, Prod.snd_mul, adelicUnipotent_snd, adelicLevi_snd, Units.val_mul,
+    Matrix.mul_assoc, levi_mul_ι, ← Matrix.mul_assoc, unipotent_mul_ι, Matrix.mul_one,
+    MulEquiv.subgroupCongr_apply, adelicUnitaryGroup.coe_finitePart]
+
 variable (s₀ j) in
 /-- The **cocycle of the adelic unipotent elements**: the matrix `j c* ε c'` that the product
 `n(c, b) n(c', b')` adds to `b + b'`, with `ε = diag(s₀)` at the infinite places and `ε = 1` at the
