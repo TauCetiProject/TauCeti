@@ -88,9 +88,9 @@ namespace TauCeti
 /-- The Euclidean space `ℝ³`. -/
 local notation "ℝ³" => EuclideanSpace ℝ (Fin 3)
 
-/-- The image of the open unit ball, written as a subset of the closed ball as in
-`TauCeti.HomologousOffBall`, under the restriction of a map `g` to the closed ball is the image of
-the open ball under `g`. -/
+/-- The image of the open ball of radius `r` around `0`, written as a subset of the closed ball of
+radius `r` as in `TauCeti.HomologousOffBall`, under the restriction of a map `g` to the closed ball
+is the image of the open ball under `g`. -/
 theorem image_restrict_closedBall {G X : Type*} [SeminormedAddCommGroup G] (g : G → X) (r : ℝ) :
     (fun z : closedBall (0 : G) r ↦ g z) '' {z | ‖(z : G)‖ < r} = g '' ball 0 r := by
   ext x
