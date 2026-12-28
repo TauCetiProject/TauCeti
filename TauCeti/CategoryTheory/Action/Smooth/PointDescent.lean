@@ -13,8 +13,8 @@ public import Mathlib.Topology.Algebra.MulAction
 # Continuous descent on a point
 
 The self-overlap of the atlas `* → [*/G]` is `G`. A transition over this overlap with the
-cocycle on `G × G` gives descent data for a set on the point. The comparison with sheaves
-on the étale site remains open.
+cocycle on `G × G` gives descent data for a set on the point. This file does not identify
+these descent data with sheaves on the étale site of `[*/G]`.
 
 For a topological group `G`, `Action.PointDescentData G` consists of discrete sets with a
 homeomorphism over `G` satisfying the multiplication cocycle. The identity law follows
