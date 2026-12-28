@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.LinearIndependent.Defs
-public import TauCeti.QuantumGroups.HalfAlgebra.Basic
+public import TauCeti.QuantumGroups.HalfAlgebra.Pairing
 public import TauCeti.RingTheory.GradedAlgebra.BraidedTensorProduct.Basic
 
 import TauCeti.Algebra.FreeAlgebra.Augmentation
