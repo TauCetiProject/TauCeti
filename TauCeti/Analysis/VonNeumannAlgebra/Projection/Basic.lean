@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Nonneg.Basic
 public import Mathlib.Order.CompleteSublattice
 public import Mathlib.Topology.Algebra.Module.ClosedSubmodule
 public import TauCeti.Analysis.VonNeumannAlgebra.Factor
@@ -32,7 +33,9 @@ Loewner order — equivalently by inclusion of ranges:
 * the join `p ⊔ q` (and `⨆ i, p i`) is the orthogonal projection onto the closed linear span of
   ranges;
 * the join of two projections with orthogonal ranges is their sum
-  (`VonNeumannAlgebra.Projection.coe_sup_of_mul_eq_zero`), and if every member of one family has
+  (`VonNeumannAlgebra.Projection.coe_sup_of_mul_eq_zero`), and so is the join of finitely many
+  pairwise orthogonal ones (`VonNeumannAlgebra.Projection.coe_finset_sup_of_pairwise`); if every
+  member of one family has
   range orthogonal to every member of another, their joins have orthogonal ranges
   (`VonNeumannAlgebra.Projection.iSup_mul_iSup_eq_zero`);
 * the orthocomplement `pᶜ` is `1 - p`, projecting onto `(range p)ᗮ`, satisfying De Morgan's laws via
@@ -486,6 +489,48 @@ theorem coe_top : ((⊤ : M.Projection) : H →L[ℂ] H) = 1 := by
   rw [coe_eq_starProjection_closedRange]
   simp only [closedRange_top, ClosedSubmodule.toSubmodule_top, Submodule.starProjection_top']
 
+/-- A projection of `M` as a positive element of `M`, the form in which a normal trace
+`VonNeumannAlgebra.NormalTrace` evaluates it. -/
+def toNonneg (p : M.Projection) : Nonneg M.toStarSubalgebra :=
+  ⟨⟨p, p.coe_mem⟩, p.isStarProjection.nonneg⟩
+
+@[simp]
+theorem coe_toNonneg_val (p : M.Projection) :
+    (p.toNonneg : M.toStarSubalgebra) = ⟨p, p.coe_mem⟩ :=
+  (rfl)
+
+theorem coe_toNonneg (p : M.Projection) :
+    (((p.toNonneg : M.toStarSubalgebra)) : H →L[ℂ] H) = p :=
+  (rfl)
+
+@[simp]
+theorem toNonneg_le_toNonneg_iff {p q : M.Projection} : p.toNonneg ≤ q.toNonneg ↔ p ≤ q :=
+  coe_le_coe
+
+theorem toNonneg_mono : Monotone (toNonneg : M.Projection → Nonneg M.toStarSubalgebra) :=
+  fun _ _ ↦ toNonneg_le_toNonneg_iff.2
+
+@[simp]
+theorem toNonneg_bot : (⊥ : M.Projection).toNonneg = 0 :=
+  Nonneg.ext (Subtype.ext coe_bot)
+
+@[simp]
+theorem toNonneg_top : (⊤ : M.Projection).toNonneg = 1 :=
+  Nonneg.ext (Subtype.ext coe_top)
+
+@[simp]
+theorem toNonneg_inj {p q : M.Projection} : p.toNonneg = q.toNonneg ↔ p = q :=
+  ⟨fun h ↦ le_antisymm (toNonneg_le_toNonneg_iff.1 h.le) (toNonneg_le_toNonneg_iff.1 h.ge),
+    congrArg _⟩
+
+@[simp]
+theorem toNonneg_eq_zero {p : M.Projection} : p.toNonneg = 0 ↔ p = ⊥ := by
+  rw [← toNonneg_bot, toNonneg_inj]
+
+@[simp]
+theorem toNonneg_eq_one {p : M.Projection} : p.toNonneg = 1 ↔ p = ⊤ := by
+  rw [← toNonneg_top, toNonneg_inj]
+
 /-- The meet of two projections in `M` is the orthogonal projection onto the intersection of their
 closed ranges. -/
 theorem coe_inf (p q : M.Projection) :
@@ -606,6 +651,16 @@ theorem mul_eq_zero_comm {p q : M.Projection} :
       q.isStarProjection.isSelfAdjoint h).eq).symm.trans h
   exact ⟨key, key⟩
 
+/-- A family of pairwise orthogonal projections is injective on the indices of its nonzero
+members, since a projection orthogonal to itself is zero. -/
+theorem injOn_of_pairwise_mul_eq_zero {ι : Type*} {p : ι → M.Projection}
+    (hp : Pairwise fun i j ↦ (p i : H →L[ℂ] H) * p j = 0) : Set.InjOn p {i | p i ≠ ⊥} :=
+  fun i hi j _ hij ↦ by
+    by_contra hne
+    have h : (p i : H →L[ℂ] H) * p j = 0 := hp hne
+    rw [← hij, mul_self] at h
+    exact hi (coe_injective (h.trans coe_bot.symm))
+
 /-- The join of two projections with orthogonal ranges (`p * q = 0`) is their sum. -/
 theorem coe_sup_of_mul_eq_zero {p q : M.Projection} (h : (p : H →L[ℂ] H) * q = 0) :
     ((p ⊔ q : M.Projection) : H →L[ℂ] H) = p + q := by
@@ -619,6 +674,36 @@ theorem coe_sup_of_mul_eq_zero {p q : M.Projection} (h : (p : H →L[ℂ] H) * q
   · simp only [s, add_mul, mul_self, h, zero_add]
   · simp only [s, mul_add, le_iff_mul_eq_right.1 le_sup_left,
       le_iff_mul_eq_right.1 le_sup_right]
+
+/-- The join of two projections with orthogonal ranges (`p * q = 0`) is their sum as positive
+elements of `M`. -/
+theorem toNonneg_sup_of_mul_eq_zero {p q : M.Projection} (h : (p : H →L[ℂ] H) * q = 0) :
+    (p ⊔ q).toNonneg = p.toNonneg + q.toNonneg :=
+  Nonneg.ext (Subtype.ext (coe_sup_of_mul_eq_zero h))
+
+/-- The join of finitely many pairwise orthogonal projections is their sum. -/
+theorem coe_finset_sup_of_pairwise {ι : Type*} {p : ι → M.Projection} {t : Finset ι}
+    (hp : (t : Set ι).Pairwise fun i j ↦ (p i : H →L[ℂ] H) * p j = 0) :
+    ((t.sup p : M.Projection) : H →L[ℂ] H) = ∑ i ∈ t, (p i : H →L[ℂ] H) := by
+  classical
+  induction t using Finset.induction_on with
+  | empty => simp
+  | insert a t ha ih =>
+    have hle : t.sup p ≤ (p a)ᶜ := Finset.sup_le fun i hi ↦ le_compl_iff_mul_eq_zero.2 <|
+      hp (by simp [hi]) (by simp) (ne_of_mem_of_not_mem hi ha)
+    rw [Finset.sup_insert, Finset.sum_insert ha,
+      coe_sup_of_mul_eq_zero (mul_eq_zero_comm.1 (le_compl_iff_mul_eq_zero.1 hle)),
+      ih (hp.mono (by simp))]
+
+/-- The join of finitely many pairwise orthogonal projections is their sum, as elements of `M`. So
+every linear functional is additive on finite orthogonal families of projections. -/
+theorem mk_finset_sup_of_pairwise {ι : Type*} {p : ι → M.Projection} {t : Finset ι}
+    (hp : (t : Set ι).Pairwise fun i j ↦ (p i : H →L[ℂ] H) * p j = 0) :
+    (⟨(t.sup p : M.Projection), (t.sup p).coe_mem⟩ : M.toStarSubalgebra) =
+      ∑ i ∈ t, ⟨p i, (p i).coe_mem⟩ :=
+  Subtype.ext <| by
+    rw [AddSubmonoidClass.coe_finsetSum]
+    exact coe_finset_sup_of_pairwise hp
 
 @[simp]
 theorem compl_bot : (⊥ : M.Projection)ᶜ = ⊤ :=

@@ -134,9 +134,9 @@ theorem lie_eq_zero_of_mem_raySubmodule_of_forall {w v : SupportedRay d} {m m' :
 when their supported rays differ. -/
 theorem lie_eq_zero_of_mem_raySubmodule_of_proportional {w v : SupportedRay d} {m m' : Λ →+ ℤ}
     {x y : L} (hx : x ∈ H.raySubmodule w m) (hy : y ∈ H.raySubmodule v m')
-    {c e : ℤ} (hc : c ≠ 0) (he : e ≠ 0) (hm : c • m = e • m') : ⁅x, y⁆ = 0 :=
+    {c e : ℤ} (hc : c ≠ 0) (hm : c • m = e • m') : ⁅x, y⁆ = 0 :=
   H.lie_eq_zero_of_mem_raySubmodule_of_forall
-    (fun _ _ _ _ _ hx _ hy => H.lie_eq_zero_of_proportional hx hy hc he hm) hx hy
+    (fun _ _ _ _ _ hx _ hy => H.lie_eq_zero_of_proportional hx hy hc hm) hx hy
 
 /-- Sums of wall elements on the supported rays `w` and `v`, with normals `m` and `m'`, commute
 if `m` annihilates the geometric direction `ρ(v)` of the generator of `v` and `m'` annihilates
@@ -155,7 +155,7 @@ theorem lie_eq_zero_of_mem_raySubmodule_of_apply_eq_zero {w v : SupportedRay d}
 def wallRayLieSubalgebra (w : SupportedRay d) (m : Λ →+ ℤ) : LieSubalgebra R L where
   toSubmodule := H.raySubmodule w m
   lie_mem' hx hy := by
-    rw [H.lie_eq_zero_of_mem_raySubmodule_of_proportional hx hy one_ne_zero one_ne_zero rfl]
+    rw [H.lie_eq_zero_of_mem_raySubmodule_of_proportional hx hy one_ne_zero rfl]
     exact Submodule.zero_mem _
 
 /-- The underlying module of a wall ray Lie subalgebra is its supported-ray wall sum. -/
@@ -236,7 +236,7 @@ instance wallRayLieSubalgebra_isLieAbelian (w : SupportedRay d) (m : Λ →+ ℤ
     IsLieAbelian (H.wallRayLieSubalgebra w m) where
   trivial x y := Subtype.ext
     (H.lie_eq_zero_of_mem_raySubmodule_of_proportional
-      x.property y.property one_ne_zero one_ne_zero rfl)
+      x.property y.property one_ne_zero rfl)
 
 variable [DecidableEq Γ] [DirectSum.Decomposition ℒ]
 

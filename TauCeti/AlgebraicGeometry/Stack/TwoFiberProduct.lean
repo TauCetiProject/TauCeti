@@ -35,6 +35,8 @@ recovers the other factor: its second projection is a fiberwise equivalence
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.twoFiberProduct.isFiberwiseEquiv_snd`: the second
   projection of the 2-fibre product along a fiberwise equivalence is a fiberwise equivalence;
   `isFiberwiseEquiv_fst` is the symmetric statement.
+* `TauCeti.AlgebraicGeometry.StackInGroupoids.twoFiberProduct.isFiberwiseEquiv_swap`: the swap
+  `X ×_Z Y ⟶ Y ×_Z X` is a fiberwise equivalence.
 
 ## References
 
@@ -95,6 +97,13 @@ theorem isFiberwiseEquiv_snd_id :
     Hom.IsFiberwiseEquiv (X := twoFiberProduct (𝟙 Z.toSchPseudofunctor) g)
       (Stack.twoFiberProduct.snd.{u + 1, u} (𝟙 Z.toSchPseudofunctor) g) :=
   isFiberwiseEquiv_snd _ g (Hom.isFiberwiseEquiv_id Z)
+
+/-- The swap `X ×_Z Y ⟶ Y ×_Z X` of the factors of a 2-fibre product is a fiberwise equivalence. -/
+theorem isFiberwiseEquiv_swap :
+    Hom.IsFiberwiseEquiv (X := twoFiberProduct f g) (Y := twoFiberProduct g f)
+      (Stack.twoFiberProduct.swap.{u + 1, u} f g) :=
+  (Hom.isFiberwiseEquiv_iff _).2 fun T ↦
+    Stack.twoFiberProduct.isEquivalence_swap_app.{u + 1, u} f g (.mk (op T))
 
 end twoFiberProduct
 

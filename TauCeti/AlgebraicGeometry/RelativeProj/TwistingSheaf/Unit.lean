@@ -16,12 +16,20 @@ the charts `Proj (⨁ n, Γ(Aₙ, U))` over the affine opens `U` of `X`
 (`CategoryTheory.CommMon.relativeProjTwistingSheaf`). On each chart, `𝒪(0)` is the structure sheaf
 (`AlgebraicGeometry.Proj.unitIsoTwistingSheafZero`), and these identifications are compatible
 with the transition maps of the charts. They therefore glue to an isomorphism `𝒪 ≅ 𝒪(0)` on the
-relative `Proj`. No hypothesis on `A` (finite generation, generation in degree one) is needed.
+relative `Proj`. No hypothesis on `A` (finite generation, generation in degree one) is needed for
+this isomorphism.
+
+If the standard opens of the elements of degree one cover every chart, the twisting sheaves are line
+bundles with multiplication isomorphisms `𝒪(m) ⊗ 𝒪(n) ≅ 𝒪(m + n)`
+(`CategoryTheory.CommMon.relativeProjTwistingSheafTensorObjIso`). The isomorphism `𝒪 ≅ 𝒪(0)` is
+then a right unit for this multiplication.
 
 ## Main definitions
 
 * `CategoryTheory.CommMon.relativeProjUnitIsoTwistingSheafZero A`: the isomorphism `𝒪 ≅ 𝒪(0)` on
   the relative `Proj` of `A`.
+* `CategoryTheory.CommMon.relativeProjTensorUnitIsoTwistingSheafZero A` gives this isomorphism
+  in the monoidal category of line bundles, again without a degree-one covering hypothesis.
 
 ## Main results
 
@@ -33,6 +41,11 @@ relative `Proj`. No hypothesis on `A` (finite generation, generation in degree o
 * `CommMon.relativeProjTwistingSheafMul_relativeProjUnitIsoTwistingSheafZero_hom_app`: the
   section of `𝒪(0)` corresponding to a function `a` multiplies sections of `𝒪(n)` by `a`; in
   particular the section `1` of `𝒪(0)` is a unit for the multiplication of sections.
+* `CommMon.relativeProjTwistingSheafMul_relativeProjUnitIsoTwistingSheafZero_hom_app_right`: the
+  same statement for multiplication on the right.
+* `CategoryTheory.CommMon.relativeProjTwistingSheafTensorObjIso_right_unitality`: when the
+  degree-one standard opens cover every chart, tensoring `𝒪 ≅ 𝒪(0)` with `𝒪(m)` on the left and
+  then multiplying, `𝒪(m) ⊗ 𝒪 ≅ 𝒪(m) ⊗ 𝒪(0) ≅ 𝒪(m)`, is the right unitor.
 
 ## References
 
@@ -196,5 +209,74 @@ theorem relativeProjTwistingSheafMul_relativeProjUnitIsoTwistingSheafZero_hom_ap
   -- the projection to the chart is applied over `unop (op W)`, which `rw` does not see through
   erw [Scheme.Modules.Hom.app_smul ((A.relativeProjTwistingSheafGlueData n).π U) a t]
   exact Proj.mul_sectionsLinearEquivTwistingSheafZero_apply _ _ x
+
+/-- Multiplying a section `t` of `𝒪(n)` on the right by the section of `𝒪(0)` corresponding to a
+function `a` is multiplying `t` by `a`, up to the identification of `𝒪(n)` with `𝒪(n + 0)`. -/
+theorem relativeProjTwistingSheafMul_relativeProjUnitIsoTwistingSheafZero_hom_app_right {n : ℤ}
+    (W : A.relativeProj.Opens) (a : Γ(A.relativeProj, W))
+    (t : Γ(A.relativeProjTwistingSheaf n, W)) :
+    A.relativeProjTwistingSheafMul W n 0 t
+        (Scheme.Modules.Hom.app A.relativeProjUnitIsoTwistingSheafZero.hom W a) =
+      Scheme.Modules.Hom.app (eqToHom (congrArg A.relativeProjTwistingSheaf (add_zero n).symm))
+        W (a • t) := by
+  rw [← relativeProjTwistingSheafMul_comm,
+    relativeProjTwistingSheafMul_relativeProjUnitIsoTwistingSheafZero_hom_app,
+    ← ConcreteCategory.comp_apply, ← Scheme.Modules.Hom.comp_app, eqToHom_trans]
+
+open MonoidalCategory TauCeti.AlgebraicGeometry
+
+/-- The isomorphism `𝒪 ≅ 𝒪(0)` on a relative `Proj`, from the monoidal unit of the category of line
+bundles. The monoidal unit is the structure sheaf by `TauCeti.SheafOfModules.tensorUnit_eq`. -/
+noncomputable def relativeProjTensorUnitIsoTwistingSheafZero :
+    𝟙_ (InvertibleSheaf A.relativeProj) ≅ ⟨A.relativeProjTwistingSheaf 0,
+      (TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible A.relativeProj).prop_of_iso
+        A.relativeProjUnitIsoTwistingSheafZero
+        (TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible_unit _)⟩ :=
+  ObjectProperty.isoMk _ A.relativeProjUnitIsoTwistingSheafZero
+
+/-- On underlying sheaves, `relativeProjTensorUnitIsoTwistingSheafZero` is
+`relativeProjUnitIsoTwistingSheafZero`. -/
+@[simp]
+theorem relativeProjTensorUnitIsoTwistingSheafZero_hom_hom :
+    A.relativeProjTensorUnitIsoTwistingSheafZero.hom.hom =
+      A.relativeProjUnitIsoTwistingSheafZero.hom :=
+  (rfl)
+
+variable (h : ∀ U : X.Opens, IsAffineOpen U →
+  ⨆ f : A.gradedSectionsGrading U 1, Proj.basicOpen (A.gradedSectionsGrading U) f = ⊤)
+
+/-- The section `1` of `𝒪(0)` is a unit for multiplication on the right: multiplying `𝒪(m)` by it
+is the right unitor. -/
+theorem relativeProjTwistingSheafTensorObjIso_right_unitality (m : ℤ) :
+    A.relativeProjTwistingLineBundle h m ◁ A.relativeProjTensorUnitIsoTwistingSheafZero.hom ≫
+        (A.relativeProjTwistingSheafTensorObjIso h m 0).hom ≫
+          eqToHom (congrArg (A.relativeProjTwistingLineBundle h) (add_zero m)) =
+      (ρ_ (A.relativeProjTwistingLineBundle h m)).hom := by
+  rw [← cancel_epi (ρ_ (A.relativeProjTwistingLineBundle h m)).inv, Iso.inv_hom_id]
+  apply ObjectProperty.hom_ext
+  refine Scheme.Modules.hom_ext _ _ fun W ↦ ?_
+  ext (t : Γ(A.relativeProjTwistingSheaf m, W))
+  -- the inverse unitor sends `t` to `t ⊗ 1`, which is multiplied to `t` times the section `1` of
+  -- `𝒪(0)`, that is to `t`
+  have ht : Scheme.Modules.Hom.app (A.relativeProjTwistingSheafTensorObjIso h m 0).hom.hom W
+      (Scheme.Modules.Hom.app
+        (A.relativeProjTwistingSheaf m ◁ A.relativeProjUnitIsoTwistingSheafZero.hom) W
+        (Scheme.Modules.Hom.app (ρ_ (A.relativeProjTwistingSheaf m)).inv W t)) =
+      Scheme.Modules.Hom.app
+        (eqToHom (congrArg A.relativeProjTwistingSheaf (add_zero m).symm)) W t := by
+    -- the source of `relativeProjUnitIsoTwistingSheafZero` is the monoidal unit only up to
+    -- unfolding, so the formulas for the unitor, the whiskering and the product are chained with
+    -- `Eq.trans`
+    refine (congrArg _ ((congrArg _ (Scheme.Modules.rightUnitor_inv_app_eq_tmulRight _ t)).trans
+      (Scheme.Modules.whiskerLeft_app_tmulRight _
+        A.relativeProjUnitIsoTwistingSheafZero.hom _ t))).trans ?_
+    exact (A.relativeProjTwistingSheafTensorObjIso_hom_hom_app_tmulRight h m 0 W t _).trans <|
+      (relativeProjTwistingSheafMul_relativeProjUnitIsoTwistingSheafZero_hom_app_right
+        _ W 1 t).trans (congrArg _ (one_smul Γ(A.relativeProj, W) t))
+  simp only [ObjectProperty.FullSubcategory.comp_hom, Scheme.Modules.Hom.comp_app,
+    ConcreteCategory.comp_apply, ObjectProperty.eqToHom_hom]
+  refine (congrArg _ ht).trans ?_
+  rw [← ConcreteCategory.comp_apply, ← Scheme.Modules.Hom.comp_app, eqToHom_trans, eqToHom_refl]
+  rfl
 
 end CategoryTheory.CommMon

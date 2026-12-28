@@ -12,7 +12,9 @@ public import Mathlib.Analysis.Fourier.FourierTransform
 public import TauCeti.Analysis.Calculus.BumpFunction.LatticePartition
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import Mathlib.Analysis.Distribution.SchwartzSpace.CompactSupport
+import TauCeti.Analysis.Calculus.BumpFunction.Basic
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.Calculus.BumpFunction.Translates
 import TauCeti.Analysis.Calculus.ContDiff.Scaling
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Cutoff
 import TauCeti.Analysis.Distribution.TemperateGrowth
@@ -68,23 +70,39 @@ derivatives are bounded independently of `R`, so its `(k, n)` seminorm is `O(R�
 * `ContDiffBump.lowPassSchwartz`: the low-pass symbol `φ (R⁻¹ ·)` of a `ContDiffBump`, as a
   complex Schwartz function, and `ContDiffBump.mul_lowPassSchwartz_of_support_subset`: it fixes
   every symbol supported in the closed ball of radius `R φ.rIn`.
-* `ContDiffBump.fourierInv_lowPassSchwartz_apply`: its kernel is the `L¹`-normalised dilate
-  `R^n 𝓕⁻ φ (R ·)` of the kernel at scale `1`.
+  `ContDiffBump.tsupport_lowPassSchwartz_sub_one_subset_compl_ball`: it equals `1` off a closed set
+  disjoint from the open ball of radius `R φ.rIn`.
+* `ContDiffBump.cutoffAt`: the translated and scaled cutoff `φ (s⁻¹ • (· - y))` as a complex
+  Schwartz function (reducing to `ContDiffBump.lowPassSchwartz` at center `0`), with its
+  translation/dilation covariance (`ContDiffBump.coe_cutoffAt_eq_comp`); for `0 < s`
+  it equals `1` on `closedBall y (s * φ.rIn)` and is supported in `closedBall y (s * φ.rOut)`,
+  its values have norm at most `1`, and its `m`-th iterated derivative is bounded by
+  `M * s ^ (-m)` uniformly in `y`, `s` and the point
+  (`ContDiffBump.exists_norm_iteratedFDeriv_cutoffAt_le`).
+* `ContDiffBump.fourierInv_lowPassSchwartz_apply`: the kernel of the low-pass symbol is the
+  `L¹`-normalised dilate `R^n 𝓕⁻ φ (R ·)` of the kernel at scale `1`.
 * `ContDiffBump.integrable_fourierInv` and `ContDiffBump.integral_fourierInv`: the scale-one kernel
   is integrable and has integral one; `ContDiffBump.fourier_fourierInv`: its Fourier transform is
   the bump function.
 * Mathlib's `SchwartzMap.dense_hasCompactSupport`: compactly supported functions are dense in
   `𝓢(E, F)` for finite-dimensional `E`.
-* `IsCompact.exists_schwartzMap_cutoff`: a compact subset `K` of an open set `U` has a compactly
-  supported Schwartz cutoff `χ : 𝓢(E, ℂ)` with support in `U` and equal to `1` near `K`.
+* `IsCompact.exists_schwartzMap_cutoff_norm_le_one`: a compact subset `K` of an open set `U` has a
+  compactly supported Schwartz cutoff `χ : 𝓢(E, ℂ)` with support in `U`, equal to `1` near `K` and
+  at most `1` in norm; `IsCompact.exists_schwartzMap_cutoff` is the same without the norm bound.
+* `SchwartzMap.exists_hasCompactSupport_norm_le_one_eq_one_on_ball`: every ball has a compactly
+  supported Schwartz cutoff that is `1` on the ball and at most `1` in norm.
+* `SchwartzMap.eq_zero_or_finiteDimensional_of_tsupport_subset_ball`: a Schwartz function whose
+  topological support lies in `ball x r` is zero, or the space is finite-dimensional, as soon as
+  there is a compactly supported Schwartz function equal to `1` on `ball x (2 * r)`.
 * `IsCompact.exists_schwartzMap_support_subset_ball_and_eq_one`: for compact sets `K` and `L`
   there is a Schwartz function supported in a ball about `0` and equal to `1` on the differences
   `K - L`.
-* `SchwartzMap.hasSum_smulLeftCLM_latticeBump_sub`: the partition of unity `∑ⱼ χ(· - j) = 1` by the
-  integer translates of `TauCeti.latticeBump n` cuts a Schwartz function on `ℝⁿ` into pieces whose
-  series converges to it in `𝓢(ℝⁿ, F)`. The partial sums are `f` times `∑_{j ∈ s} χ(· - j)`, which
-  equals `1` on a large ball and has derivatives bounded independently of `s`, so the same
-  estimate as for the truncations applies.
+* `SchwartzMap.hasSum_smulLeftCLM_of_sum_eq_one`: a partition of unity `∑ⱼ χⱼ = 1` whose partial
+  sums equal `1` on large balls and have derivatives bounded independently of the finite set of
+  indices cuts a Schwartz function into pieces whose series converges to it in `𝓢(E, F)`. The
+  partial sums are `f` times `∑_{j ∈ t} χⱼ`, so the same estimate as for the truncations applies.
+* `SchwartzMap.hasSum_smulLeftCLM_latticeBump_sub`: the case of the partition of unity
+  `∑ⱼ χ(· - j) = 1` by the integer translates of `TauCeti.latticeBump n` on `ℝⁿ`.
 
 ## References
 
@@ -269,9 +287,11 @@ theorem tendsto_seminorm_smulLeftCLM_comp_smul_sub_atTop_of_iteratedFDeriv_eq_ze
       atTop (𝓝 0) := by
   have hφc : HasCompactSupport φ :=
     (isCompact_closedBall 0 1).of_isClosed_subset (isClosed_tsupport φ) hφs
-  obtain ⟨C, hC⟩ := TauCeti.exists_norm_iteratedFDeriv_smul_le_mul (r := N)
-    (hφ.of_le (mod_cast le_top)) hφs (f.smooth _) hf
-  have hC0 : 0 ≤ C := by simpa using (norm_nonneg _).trans (hC 1 one_pos le_rfl 0 (Nat.zero_le _) x)
+  obtain ⟨C₀, hC₀, hC₀f⟩ := TauCeti.exists_norm_iteratedFDeriv_smul_le_mul (F := F) (r := N)
+    (hφ.of_le (mod_cast le_top)) hφs
+  set C := C₀ * f.seminorm ℝ 0 (N + 1)
+  have hC := hC₀f (f.smooth _) hf fun z _ ↦ f.norm_iteratedFDeriv_le_seminorm ℝ (N + 1) z
+  have hC0 : 0 ≤ C := mul_nonneg hC₀ (apply_nonneg _ _)
   refine squeeze_zero' (g := fun t : ℝ ↦ (‖x‖ + 1) ^ k * C * t⁻¹)
     (.of_forall fun _ ↦ apply_nonneg _ _) ?_
     (by simpa using tendsto_inv_atTop_zero.const_mul ((‖x‖ + 1) ^ k * C))
@@ -279,7 +299,8 @@ theorem tendsto_seminorm_smulLeftCLM_comp_smul_sub_atTop_of_iteratedFDeriv_eq_ze
   have ht0 : 0 < t := one_pos.trans_le ht
   have ht1 : t⁻¹ ≤ 1 := inv_le_one_of_one_le₀ ht
   refine seminorm_le_bound ℝ k n _ (by positivity) fun y ↦ ?_
-  have hy := hC t⁻¹ (inv_pos.2 ht0) ht1 n hn y
+  have hy := (hC t⁻¹ (inv_pos.2 ht0) ht1 n hn y).trans <| mul_le_mul_of_nonneg_left
+    (pow_le_of_le_one (inv_nonneg.2 ht0.le) ht1 (by omega)) hC0
   have hsupp := TauCeti.tsupport_comp_inv_smul_sub_subset_closedBall hφs (inv_pos.2 ht0) x
   simp only [inv_inv, mul_one] at hy hsupp
   rw [smulLeftCLM_comp_smul_sub_apply hφ hφc ht0.ne']
@@ -392,6 +413,42 @@ theorem tendsto_fourierMultiplierCLM_comp_inv_smul_smulLeftCLM {χ η : E → �
 
 end FourierMultiplier
 
+section PartitionOfUnity
+
+/-- **Partitions of unity converge in Schwartz space.** Let `χ : ι → E → ℝ` be a family of smooth
+functions whose finite partial sums `∑_{j ∈ t} χⱼ - 1` have derivatives bounded independently of the
+finite set `t`, and such that for every radius `R` the partial sums eventually equal `1` on the ball
+of radius `R`. Then for every Schwartz function `f` the series `∑ⱼ χⱼ f` converges unconditionally
+to `f` in `𝓢(E, F)`. -/
+theorem hasSum_smulLeftCLM_of_sum_eq_one {ι : Type*} {χ : ι → E → ℝ}
+    (hχ : ∀ j, ContDiff ℝ ∞ (χ j)) {B : ℕ → ℝ}
+    (hB : ∀ (t : Finset ι) (i : ℕ) (y : E),
+      ‖iteratedFDeriv ℝ i (fun y ↦ ∑ j ∈ t, χ j y - 1) y‖ ≤ B i)
+    (h1 : ∀ R : ℝ, ∀ᶠ t in atTop, ∀ y : E, ‖y‖ < R → ∑ j ∈ t, χ j y = 1) (f : 𝓢(E, F)) :
+    HasSum (fun j ↦ smulLeftCLM F (χ j) f) f := by
+  have hB0 (i : ℕ) : 0 ≤ B i := (norm_nonneg _).trans (hB ∅ i 0)
+  -- Each `χⱼ` has bounded derivatives of positive order, the partial sum over `t = {j}`.
+  have hχt (j : ι) : (χ j).HasTemperateGrowth :=
+    .of_norm_iteratedFDeriv_le_of_pos (hχ j) fun i hi ↦ ⟨B i, fun y ↦ by
+      simpa [iteratedFDeriv_sub_const_apply hi] using hB {j} i y⟩
+  rw [HasSum, (schwartz_withSeminorms ℝ E F).tendsto_nhds]
+  rintro ⟨k, n⟩ ε hε
+  set K := ∑ i ∈ Finset.range (n + 1),
+    (n.choose i : ℝ) * B i * SchwartzMap.seminorm ℝ (k + 1) (n - i) f
+  have hK : 0 ≤ K := Finset.sum_nonneg fun i _ ↦ by have := hB0 i; positivity
+  have hρ : 0 < K / ε + 1 := by positivity
+  filter_upwards [h1 (K / ε + 1)] with t ht
+  -- The partial sum minus `f` is `f` times `∑_{j ∈ t} χⱼ - 1`, which vanishes on a large ball.
+  refine (seminorm_le_of_eq_smul_of_eq_zero (h := fun y ↦ ∑ j ∈ t, χ j y - 1)
+    ((ContDiff.sum fun j _ ↦ hχ j).sub contDiff_const) (hB t) hρ
+    (fun y hy ↦ by rw [ht y hy, sub_self]) (f := f) (fun y ↦ ?_) k n).trans_lt ?_
+  · simp [smulLeftCLM_apply_apply (hχt _), Finset.sum_smul, sub_smul]
+  · rw [div_lt_iff₀ hρ]
+    calc K = ε * (K / ε) := by field_simp
+      _ < ε * (K / ε + 1) := by gcongr; linarith
+
+end PartitionOfUnity
+
 section Lattice
 
 open TauCeti
@@ -403,37 +460,14 @@ variable {n : ℕ}
 theorem hasSum_smulLeftCLM_latticeBump_sub (f : 𝓢(EuclideanSpace ℝ (Fin n), F)) :
     HasSum (fun j : Fin n → ℤ ↦
       SchwartzMap.smulLeftCLM F (fun y ↦ latticeBump n (y - latticePoint j)) f) f := by
-  set S := 8 ^ n * ∑' d : Fin n → ℤ, latticeWeight d
   choose B hB using fun i : ℕ ↦ exists_norm_iteratedFDeriv_latticeBump_le (n := n) i
-  have hB0 : ∀ i, 0 ≤ B i := fun i ↦ (norm_nonneg _).trans (hB i 0)
-  have hS0 : 0 ≤ S := by
-    have : 0 ≤ ∑' d : Fin n → ℤ, latticeWeight d := tsum_nonneg fun d ↦ latticeWeight_nonneg d
-    positivity
-  rw [HasSum, (schwartz_withSeminorms ℝ (EuclideanSpace ℝ (Fin n)) F).tendsto_nhds]
-  rintro ⟨k, j⟩ ε hε
-  set K := ∑ i ∈ Finset.range (j + 1),
-    (j.choose i : ℝ) * (B i * (1 + (n : ℝ)) ^ n * S + 1) * SchwartzMap.seminorm ℝ (k + 1) (j - i) f
-  have hK : 0 ≤ K := Finset.sum_nonneg fun i _ ↦ by have := hB0 i; positivity
-  set R := √n + K / ε + 1
-  have hRn : 0 < R - √n := by have := div_nonneg hK hε.le; simp only [R]; linarith
-  filter_upwards [Filter.eventually_ge_atTop (finite_setOf_norm_latticePoint_le R).toFinset]
-    with s hs
-  rw [schwartzSeminormFamily_apply]
-  -- The partial sum is `f` times `∑_{j ∈ s} χ(· - j) - 1`, which vanishes on `‖y‖ < R - √n`.
-  refine (seminorm_le_of_eq_smul_of_eq_zero
-    (h := fun y ↦ ∑ j ∈ s, latticeBump n (y - latticePoint j) - 1)
-    ((ContDiff.sum fun j _ ↦ contDiff_latticeBump_sub j).sub contDiff_const)
-    (B := fun i ↦ B i * (1 + (n : ℝ)) ^ n * S + 1) (fun i y ↦ ?_) hRn (fun y hy ↦ ?_)
-    (f := f) (fun y ↦ ?_) k j).trans_lt ?_
-  · exact norm_iteratedFDeriv_sum_latticeBump_sub_sub_one_le (hB i) s y
-  · simp [sum_latticeBump_sub_eq_one (fun j hj ↦ hs ((Set.Finite.mem_toFinset _).2 hj.le))
-      (by linarith : ‖y‖ + √n < R)]
-  · simp [SchwartzMap.smulLeftCLM_apply_apply (hasTemperateGrowth_latticeBump_sub _),
-      Finset.sum_smul, sub_smul]
-  · rw [div_lt_iff₀ hRn]
-    calc K = K / ε * ε := by field_simp
-      _ < (R - √n) * ε := by gcongr; simp only [R]; linarith
-      _ = ε * (R - √n) := mul_comm _ _
+  refine hasSum_smulLeftCLM_of_sum_eq_one contDiff_latticeBump_sub
+    (fun s i y ↦ norm_iteratedFDeriv_sum_latticeBump_sub_sub_one_le (hB i) s y) (fun R ↦ ?_) f
+  -- The partial sums over the lattice points of norm at most `R + √n` are `1` on the `R`-ball.
+  filter_upwards [Filter.eventually_ge_atTop (finite_setOf_norm_latticePoint_le (R + √n)).toFinset]
+    with s hs y hy
+  exact sum_latticeBump_sub_eq_one (fun j hj ↦ hs ((Set.Finite.mem_toFinset _).2 hj.le))
+    (by linarith : ‖y‖ + √n < R + √n)
 
 end Lattice
 
@@ -479,6 +513,99 @@ theorem mul_lowPassSchwartz_of_support_subset {R : ℝ} (hR : 0 < R) {g : E → 
   rw [mem_closedBall_zero_iff, norm_smul, norm_inv, Real.norm_of_nonneg hR.le, inv_mul_le_iff₀ hR]
   exact mem_closedBall_zero_iff.1 (hg hξ)
 
+/-- The low-pass symbol `φ (R⁻¹ ·)`, `R > 0`, equals `1` off a closed set disjoint from the open
+ball of radius `R φ.rIn`. -/
+theorem tsupport_lowPassSchwartz_sub_one_subset_compl_ball {R : ℝ} (hR : 0 < R) :
+    tsupport (⇑(φ.lowPassSchwartz hR.ne') - 1) ⊆ (ball 0 (R * φ.rIn))ᶜ := by
+  have h : ⇑(φ.lowPassSchwartz hR.ne') - 1 =
+      (fun t : ℝ ↦ -(t : ℂ)) ∘ fun ξ ↦ 1 - φ (R⁻¹ • (ξ - 0)) := by
+    ext ξ
+    simp
+  rw [h]
+  exact (tsupport_comp_subset (by simp) _).trans
+    (φ.tsupport_one_sub_comp_inv_smul_sub_subset_compl_ball hR 0)
+
+/-- The translated and scaled cutoff `u ↦ φ (s⁻¹ • (u - y))` at center `y` and nonzero scale `s`,
+as a complex Schwartz function taking real values in `[0, 1]`. -/
+noncomputable def cutoffAt (y : E) {s : ℝ} (hs : s ≠ 0) : 𝓢(E, ℂ) :=
+  (φ.lowPassSchwartz hs).compSubConstCLM ℝ y
+
+/-- Pointwise evaluation of `ContDiffBump.cutoffAt` at nonzero scale `s ≠ 0`. -/
+@[simp]
+theorem cutoffAt_apply (y : E) {s : ℝ} (hs : s ≠ 0) (u : E) :
+    φ.cutoffAt y hs u = (φ (s⁻¹ • (u - y)) : ℂ) := by
+  simp [cutoffAt, SchwartzMap.compSubConstCLM_apply]
+
+/-- At center `0` and nonzero scale `s ≠ 0`, `ContDiffBump.cutoffAt` coincides with
+`ContDiffBump.lowPassSchwartz`. -/
+@[simp]
+theorem cutoffAt_zero {s : ℝ} (hs : s ≠ 0) :
+    φ.cutoffAt 0 hs = φ.lowPassSchwartz hs := by
+  ext u
+  simp
+
+/-- Translation and dilation covariance of `ContDiffBump.cutoffAt` at nonzero scale `s ≠ 0`. -/
+theorem coe_cutoffAt_eq_comp (y : E) {s : ℝ} (hs : s ≠ 0) :
+    ⇑(φ.cutoffAt y hs) = fun u ↦ φ.lowPassSchwartz one_ne_zero (s⁻¹ • (u - y)) := by
+  ext u
+  simp
+
+/-- For nonzero scale `s ≠ 0`, `φ.cutoffAt y hs` equals `1` at its center `y`. -/
+theorem cutoffAt_self (y : E) {s : ℝ} (hs : s ≠ 0) : φ.cutoffAt y hs y = 1 := by
+  simp [φ.apply_center]
+
+/-- For `0 < s`, `φ.cutoffAt y hs.ne'` equals `1` on `closedBall y (s * φ.rIn)`. -/
+theorem cutoffAt_eq_one_of_mem_closedBall {y u : E} {s : ℝ} (hs : 0 < s)
+    (hu : u ∈ closedBall y (s * φ.rIn)) : φ.cutoffAt y hs.ne' u = 1 := by
+  rw [cutoffAt_apply,
+    φ.one_of_mem_closedBall ((TauCeti.inv_smul_sub_mem_closedBall_zero_iff hs).2 hu),
+    Complex.ofReal_one]
+
+/-- For `0 < s`, the topological support of `φ.cutoffAt y hs.ne'` is contained in
+`closedBall y (s * φ.rOut)`. -/
+theorem tsupport_cutoffAt_subset_closedBall (y : E) {s : ℝ} (hs : 0 < s) :
+    tsupport (φ.cutoffAt y hs.ne') ⊆ closedBall y (s * φ.rOut) := by
+  rw [funext (φ.cutoffAt_apply y hs.ne')]
+  exact (tsupport_comp_subset Complex.ofReal_zero _).trans
+    (TauCeti.tsupport_comp_inv_smul_sub_subset_closedBall φ.tsupport_eq.le hs y)
+
+/-- For nonzero scale `s ≠ 0`, `φ.cutoffAt y hs` has compact support. -/
+theorem hasCompactSupport_cutoffAt (y : E) {s : ℝ} (hs : s ≠ 0) :
+    HasCompactSupport (φ.cutoffAt y hs) := by
+  rw [funext (φ.cutoffAt_apply y hs)]
+  exact (φ.hasCompactSupport.comp_inv_smul_sub hs y).comp_left Complex.ofReal_zero
+
+/-- For `0 < s`, `φ.cutoffAt y hs.ne'` vanishes outside `closedBall y (s * φ.rOut)`. -/
+theorem cutoffAt_eq_zero_of_notMem_closedBall {y u : E} {s : ℝ} (hs : 0 < s)
+    (hu : u ∉ closedBall y (s * φ.rOut)) : φ.cutoffAt y hs.ne' u = 0 :=
+  image_eq_zero_of_notMem_tsupport fun h ↦ hu (φ.tsupport_cutoffAt_subset_closedBall y hs h)
+
+/-- For nonzero scale `s ≠ 0`, `‖φ.cutoffAt y hs u‖ ≤ 1` everywhere. -/
+theorem norm_cutoffAt_le_one (y : E) {s : ℝ} (hs : s ≠ 0) (u : E) :
+    ‖φ.cutoffAt y hs u‖ ≤ 1 := by
+  rw [cutoffAt_apply, Complex.norm_real, Real.norm_of_nonneg φ.nonneg]
+  exact φ.le_one
+
+/-- For nonzero scale `s ≠ 0`, `‖1 - φ.cutoffAt y hs u‖ ≤ 1` everywhere. -/
+theorem norm_one_sub_cutoffAt_le_one (y : E) {s : ℝ} (hs : s ≠ 0) (u : E) :
+    ‖(1 : ℂ) - φ.cutoffAt y hs u‖ ≤ 1 := by
+  rw [cutoffAt_apply, ← Complex.ofReal_one, ← Complex.ofReal_sub, Complex.norm_real,
+    Real.norm_of_nonneg (sub_nonneg.2 φ.le_one)]
+  exact sub_le_self _ φ.nonneg
+
+/-- Uniform `m`-th Fréchet derivative bound for `ContDiffBump.cutoffAt`: there is `M ≥ 0`,
+depending only on `φ` and `m`, such that for every centre `y`, every scale `0 < s`, and every
+point `u`, `‖iteratedFDeriv ℝ m (φ.cutoffAt y hs.ne') u‖ ≤ M * s ^ (-(m : ℤ))`. -/
+theorem exists_norm_iteratedFDeriv_cutoffAt_le (m : ℕ) :
+    ∃ M : ℝ, 0 ≤ M ∧ ∀ (y : E) {s : ℝ} (hs : 0 < s) (u : E),
+      ‖iteratedFDeriv ℝ m (φ.cutoffAt y hs.ne') u‖ ≤ M * s ^ (-(m : ℤ)) := by
+  let φ₀ : 𝓢(E, ℂ) := φ.lowPassSchwartz one_ne_zero
+  refine ⟨SchwartzMap.seminorm ℝ 0 m φ₀, apply_nonneg _ _, fun y s hs u ↦ ?_⟩
+  rw [φ.coe_cutoffAt_eq_comp y hs.ne', zpow_neg, zpow_natCast, ← div_eq_mul_inv,
+    le_div_iff₀ (pow_pos hs m)]
+  exact (mul_comm _ _).trans_le (TauCeti.pow_mul_norm_iteratedFDeriv_comp_inv_smul_sub_le φ₀ hs
+    le_rfl y (fun z ↦ SchwartzMap.norm_iteratedFDeriv_le_seminorm ℝ φ₀ m z) u)
+
 section FourierKernel
 
 open FourierTransform
@@ -521,21 +648,54 @@ end FourierKernel
 end ContDiffBump
 
 /-- A compact subset `K` of an open set `U` of a finite-dimensional space has a compactly supported
-Schwartz cutoff, with topological support in `U` and equal to `1` on a neighbourhood of `K`. -/
-theorem IsCompact.exists_schwartzMap_cutoff [FiniteDimensional ℝ E] {K U : Set E}
+Schwartz cutoff, with topological support in `U`, at most `1` in norm and equal to `1` on a
+neighbourhood of `K`. -/
+theorem IsCompact.exists_schwartzMap_cutoff_norm_le_one [FiniteDimensional ℝ E] {K U : Set E}
     (hK : IsCompact K) (hU : IsOpen U) (hKU : K ⊆ U) :
-    ∃ χ : 𝓢(E, ℂ), HasCompactSupport χ ∧ tsupport χ ⊆ U ∧ ∀ᶠ x in 𝓝ˢ K, χ x = 1 := by
-  obtain ⟨ψ, hψ, -, hψ1, hψc, hψU⟩ := hK.exists_contDiff_cutoff hU hKU
+    ∃ χ : 𝓢(E, ℂ), HasCompactSupport χ ∧ tsupport χ ⊆ U ∧ (∀ x, ‖χ x‖ ≤ 1) ∧
+      ∀ᶠ x in 𝓝ˢ K, χ x = 1 := by
+  obtain ⟨ψ, hψ, hψr, hψ1, hψc, hψU⟩ := hK.exists_contDiff_cutoff hU hKU
   have hc : HasCompactSupport fun x ↦ (ψ x : ℂ) := hψc.comp_left Complex.ofReal_zero
   have hd : ContDiff ℝ ∞ fun x ↦ (ψ x : ℂ) := Complex.ofRealCLM.contDiff.comp hψ
   have hχ : ⇑(hc.toSchwartzMap hd) = fun x ↦ (ψ x : ℂ) := funext (hc.toSchwartzMap_toFun hd)
-  refine ⟨hc.toSchwartzMap hd, by rwa [hχ], ?_, ?_⟩
+  refine ⟨hc.toSchwartzMap hd, by rwa [hχ], ?_, fun x ↦ ?_, ?_⟩
   · rw [hχ]
     exact (tsupport_comp_subset Complex.ofReal_zero ψ).trans hψU
+  · have h01 := hψr (Set.mem_range_self x)
+    simpa only [hχ, Complex.norm_real, Real.norm_of_nonneg h01.1] using h01.2
   filter_upwards [subset_interior_iff_mem_nhdsSet.1 hψ1] with x hx
   rw [Set.mem_preimage, Set.mem_singleton_iff] at hx
   rw [hχ]
   simp [hx]
+
+/-- A compact subset `K` of an open set `U` of a finite-dimensional space has a compactly supported
+Schwartz cutoff, with topological support in `U` and equal to `1` on a neighbourhood of `K`. -/
+theorem IsCompact.exists_schwartzMap_cutoff [FiniteDimensional ℝ E] {K U : Set E}
+    (hK : IsCompact K) (hU : IsOpen U) (hKU : K ⊆ U) :
+    ∃ χ : 𝓢(E, ℂ), HasCompactSupport χ ∧ tsupport χ ⊆ U ∧ ∀ᶠ x in 𝓝ˢ K, χ x = 1 := by
+  obtain ⟨χ, hχc, hχU, -, hχ1⟩ := hK.exists_schwartzMap_cutoff_norm_le_one hU hKU
+  exact ⟨χ, hχc, hχU, hχ1⟩
+
+/-- For every ball of a finite-dimensional space there is a compactly supported Schwartz function
+that is equal to `1` on the ball and at most `1` in norm everywhere. -/
+theorem SchwartzMap.exists_hasCompactSupport_norm_le_one_eq_one_on_ball
+    [FiniteDimensional ℝ E] (x : E) (R : ℝ) :
+    ∃ η : 𝓢(E, ℂ), HasCompactSupport η ∧ (∀ y, ‖η y‖ ≤ 1) ∧ ∀ y ∈ ball x R, η y = 1 := by
+  obtain ⟨η, hηc, -, hη, h1⟩ := (isCompact_closedBall x R).exists_schwartzMap_cutoff_norm_le_one
+    isOpen_univ (Set.subset_univ _)
+  exact ⟨η, hηc, hη, fun y hy ↦ h1.self_of_nhdsSet y (ball_subset_closedBall hy)⟩
+
+/-- Let `η` be a complex Schwartz function with compact support that is equal to `1` on
+`ball x (2 * r)`, and let `g` be a Schwartz function with `tsupport g ⊆ ball x r`. Then `g = 0` or
+the space is finite-dimensional. -/
+theorem SchwartzMap.eq_zero_or_finiteDimensional_of_tsupport_subset_ball {x : E} {r : ℝ}
+    {η : 𝓢(E, ℂ)} {g : 𝓢(E, F)} (hηc : HasCompactSupport η) (hη : ∀ y ∈ ball x (2 * r), η y = 1)
+    (hg : tsupport g ⊆ ball x r) : g = 0 ∨ FiniteDimensional ℝ E := by
+  -- In infinite dimension `η = 0`, so `ball x r` is empty.
+  refine (hηc.eq_zero_or_finiteDimensional ℝ η.continuous).imp_left fun h0 ↦
+    SchwartzMap.ext fun u ↦ by_contra fun hu ↦ ?_
+  have h := hg (subset_tsupport g hu)
+  simpa [h0] using hη u (ball_subset_ball (by linarith [pos_of_mem_ball h]) h)
 
 /-- **Cutoffs for differences of compact sets.** For compact sets `K` and `L` of a
 finite-dimensional space there is a Schwartz function `χ` supported in a ball about `0` and equal

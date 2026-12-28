@@ -43,6 +43,8 @@ continuation of geodesics, run in `U` under a compactness hypothesis on a ball o
   is the ambient distance near `p`.
 * `TopologicalSpace.Opens.exists_eball_riemannianEDist_open_eq_edist`: the distance of `U` is the
   ambient distance between any two points of a small ball around `p`.
+* `TopologicalSpace.Opens.exists_nhds_riemannianEDist_open_eq`: on a neighborhood of any point
+  of `U`, the restricted Riemannian distance equals the ambient Riemannian distance.
 * `TopologicalSpace.Opens.instIsRiemannianManifoldEBallTopOpens`: the inherited distance of a
   finite-distance component `TauCeti.eballTopOpens p` is its own Riemannian distance.
 -/
@@ -192,6 +194,18 @@ theorem exists_eball_riemannianEDist_open_eq_edist (U : Opens M) (p : U) :
       _ < R / 2 / 2 + R / 2 / 2 := ENNReal.add_lt_add hx hy
       _ = R / 2 := ENNReal.add_halves _
   exact U.riemannianEDist_open_eq_edist_of_eball_subset x y hsubset hxy
+
+/-- On a neighborhood of a point of an open subset, its restricted Riemannian distance agrees
+with the ambient Riemannian distance. -/
+theorem exists_nhds_riemannianEDist_open_eq (U : Opens M) (z : U) :
+    ∃ W ∈ 𝓝 z.val, ∃ hW : W ⊆ U, ∀ x (hx : x ∈ W) y (hy : y ∈ W),
+      riemannianEDist I (⟨x, hW hx⟩ : U) ⟨y, hW hy⟩ = riemannianEDist I x y := by
+  obtain ⟨r, hr, hd⟩ := U.exists_eball_riemannianEDist_open_eq_edist (I := I) z
+  refine ⟨Metric.eball z.val r ∩ U, inter_mem (Metric.eball_mem_nhds _ hr)
+    (U.isOpen.mem_nhds z.property), inter_subset_right, ?_⟩
+  intro x hx y hy
+  rw [← IsRiemannianManifold.out (I := I) (M := M)]
+  exact hd ⟨x, hx.2⟩ ⟨y, hy.2⟩ hx.1 hy.1
 
 /-- The finite-distance component of `p`, with the restricted Riemannian metric, has its inherited
 distance as its Riemannian distance. -/

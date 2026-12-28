@@ -179,9 +179,9 @@ subsequence `φ`:
 * **the levels:** there are heights `σ i n`, `i < m`, above `max T₀ 2 + 1`, escaping along the end
   and drifting apart, at which the energy of `u_(φ n) ∘ ℓ` concentrates, with the window conditions
   of `exists_pos_forall_exists_strictMono_levels_comp_realChart_positive` for `δ'` and `L`, and
-  levels `w i`, Floer cylinders of `ε H(ε t) dt` and `J_∞(t)` off finite sets `Zₗ i` with
-  `#(Zₗ i) * κ ≤ A + B` and of energy at most `A + B`, to which the readings translated by the
-  heights converge;
+  levels `w i`, `C³` Floer cylinders of `ε H(ε t) dt` and `J_∞(t)` on the whole plane of energy at
+  most `A + B`, to which the readings translated by the heights converge off finite sets `Zₗ i` with
+  `#(Zₗ i) * κ ≤ A + B`;
 * **the matching:** the levels run between orbits `γ 0, …, γ m = x₁` of `ε H(ε t)`, and the chain
   starts at the end orbit of the limit plane: the loops `t ↦ v(ℓ(s, t))` converge to `γ 0` as
   `s → ∞`, pointwise in `M` and uniformly after applying `e`.
@@ -266,13 +266,11 @@ theorem exists_pos_forall_exists_strictMono_levels_and_tendsto_comp_realChart_po
           (∀ j, γ j ∈ periodicSolutions
             (fun t ↦ ω.hamiltonianVectorField (fun y ↦ p.endSign * H (p.endSign * t) y)) 1) ∧
           (∀ i, (Zₗ i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ (Zₗ i).card * κ ≤ A + B ∧
-            ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (w i) {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Zₗ i} ∧
-            (∀ s t, w i (s, t + 1) = w i (s, t)) ∧
+            ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (w i) ∧ (∀ s t, w i (s, t + 1) = w i (s, t)) ∧
             TendstoLocallyUniformlyOn (fun n ↦ e ∘ fun z ↦
                 u (φ n) (realChart positive.cylindricalEndLift (z + (σ i n, 0))))
               (e ∘ w i) atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Zₗ i} ∧
-            (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Zₗ i},
-              IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jend y.2 (w i y))
+            (∀ y, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jend y.2 (w i y))
                 (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w x ↦ p.endSign * H (p.endSign * w.2) x)
                   (w i) y).toLinearMap) ∧
             IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0)
@@ -352,8 +350,8 @@ subsequence `φ`:
 * **the levels:** there are heights `σ i n`, `i < m`, above `max T₀ 2 + 1`, escaping along the end
   and drifting apart, at which the energy of `u_(φ n) ∘ ℓ` concentrates, with the window conditions
   of `exists_pos_forall_exists_strictMono_levels_comp_realChart_positive` for `δ'` and `L`, and
-  levels `w i`, Floer cylinders of `ε H(ε t) dt` and `J_∞(t)` off finite sets `Zₗ i` with
-  `#(Zₗ i) * κ ≤ A + B`, to which the readings translated by the heights converge;
+  levels `w i`, `C³` Floer cylinders of `ε H(ε t) dt` and `J_∞(t)` on the whole plane, to which the
+  readings translated by the heights converge off finite sets `Zₗ i` with `#(Zₗ i) * κ ≤ A + B`;
 * **the trees of the levels:** every bubbling point `z ∈ Zₗ i` of a level carries a mass
   `μₗ i z ≥ κ`, the limit of the energies of the translated readings over small discs about `z`
   minus that of `w i`, with `∫_{ℝ × [0, 1)} ρ(w i) + ∑ μₗ i z ≤ A + B`, and a bubble tree of mass
@@ -446,13 +444,11 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_pssPlanePert
           (∀ j, γ j ∈ periodicSolutions
             (fun t ↦ ω.hamiltonianVectorField (fun y ↦ p.endSign * H (p.endSign * t) y)) 1) ∧
           (∀ i, (Zₗ i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ (Zₗ i).card * κ ≤ A + B ∧
-            ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (w i) {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Zₗ i} ∧
-            (∀ s t, w i (s, t + 1) = w i (s, t)) ∧
+            ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (w i) ∧ (∀ s t, w i (s, t + 1) = w i (s, t)) ∧
             TendstoLocallyUniformlyOn (fun n ↦ e ∘ fun z ↦
                 u (φ n) (realChart positive.cylindricalEndLift (z + (σ i n, 0))))
               (e ∘ w i) atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Zₗ i} ∧
-            (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Zₗ i},
-              IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jend y.2 (w i y))
+            (∀ y, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jend y.2 (w i y))
                 (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w x ↦ p.endSign * H (p.endSign * w.2) x)
                   (w i) y).toLinearMap) ∧
             IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0)
@@ -461,7 +457,7 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_pssPlanePert
             (∀ z ∈ Zₗ i, ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε,
                 ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w x ↦ p.endSign * H (p.endSign * w.2) x)
                   (fun w ↦ u (φ n) (realChart positive.cylindricalEndLift (w + (σ i n, 0)))) y)
-              atTop (𝓝 (μₗ i z + ∫ y in ball z ε \ {z}, ω.floerEnergyDensity (fun _ _ ↦ 0)
+              atTop (𝓝 (μₗ i z + ∫ y in ball z ε, ω.floerEnergyDensity (fun _ _ ↦ 0)
                 (fun w x ↦ p.endSign * H (p.endSign * w.2) x) (w i) y))) ∧
             (∫ y in univ ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0)
               (fun w x ↦ p.endSign * H (p.endSign * w.2) x) (w i) y) + ∑ z ∈ Zₗ i, μₗ i z ≤

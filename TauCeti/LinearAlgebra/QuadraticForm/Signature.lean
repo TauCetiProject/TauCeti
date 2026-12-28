@@ -980,17 +980,13 @@ theorem sigPos_add_sigNeg_toQuadraticForm' {K n : Type*} [Field K] [LinearOrder 
     [IsStrictOrderedRing K] [Fintype n] [DecidableEq n] {A : Matrix n n K} (hA : A.IsSymm) :
     _root_.sigPos A.toQuadraticForm' + _root_.sigNeg A.toQuadraticForm' = A.rank := by
   let := invertibleOfNonzero (two_ne_zero' K)
-  -- The polar form is `(x, y) ↦ 2 (A x) ⬝ᵥ y`, so the radical is the kernel of `A`.
-  have hpolar (x y : n → K) :
-      QuadraticMap.polar A.toQuadraticForm' x y = 2 * (A *ᵥ x ⬝ᵥ y) := by
-    rw [toQuadraticForm', LinearMap.BilinMap.polar_toQuadraticMap, toLinearMap₂'_apply',
-      toLinearMap₂'_apply', dotProduct_mulVec, ← mulVec_transpose, hA.eq, dotProduct_comm y,
-      two_mul]
+  -- The polar form is `(x, y) ↦ 2 xᵀ A y = 2 (A x) ⬝ᵥ y`, so the radical is the kernel of `A`.
   have hrad : A.toQuadraticForm'.radical = LinearMap.ker A.mulVecLin := by
     ext x
     simp only [QuadraticMap.radical_eq_ker_polarBilin, LinearMap.mem_ker, LinearMap.ext_iff,
-      QuadraticMap.polarBilin_apply_apply, LinearMap.zero_apply, hpolar, dotProduct_eq_zero_iff,
-      mulVecLin_apply, mul_eq_zero, two_ne_zero, false_or]
+      QuadraticMap.polarBilin_apply_apply, LinearMap.zero_apply, hA.polar_toQuadraticForm',
+      dotProduct_mulVec, ← mulVec_transpose, hA.eq, dotProduct_eq_zero_iff, mulVecLin_apply,
+      mul_eq_zero, two_ne_zero, false_or]
   have h₁ := QuadraticForm.sigPos_add_sigNeg_add_radical (Q := A.toQuadraticForm')
   have h₂ := A.mulVecLin.finrank_range_add_finrank_ker
   rw [hrad] at h₁

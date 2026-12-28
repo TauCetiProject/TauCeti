@@ -115,10 +115,7 @@ theorem
           (I := 𝓘(ℝ, CliffordAlgebra (realCliffordForm p q)))
           (spinGroup.toUnits (Q := realCliffordForm p q)).range ↔
       x ∈ quadraticLieSubalgebra (realCliffordForm p q) := by
-  rw [TauCeti.Lie.unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_iff
-    (by simpa only [MonoidHom.coe_range] using
-      (isClosed_range_spinGroup_toUnits (realCliffordForm p q)
-        (nondegenerate_realCliffordForm p q))),
+  rw [TauCeti.Lie.unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_iff,
     forall_expUnit_smul_mem_realCliffordSpinGroup_iff_mem_quadraticLieSubalgebra]
 
 /-! ### Complex coordinate spaces -/
@@ -172,8 +169,7 @@ theorem
         TauCeti.Lie.lieSubalgebraOfSubgroup (I := 𝓘(ℝ, CliffordAlgebra Q))
           (spinGroup.toUnits (Q := Q)).range ↔
       x ∈ quadraticLieSubalgebra Q := by
-  rw [TauCeti.Lie.unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_iff
-    (by simpa only [MonoidHom.coe_range] using isClosed_range_spinGroup_toUnits Q hQ),
+  rw [TauCeti.Lie.unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_iff,
     forall_expUnit_smul_mem_complexSpinGroup_iff_mem_quadraticLieSubalgebra Q hQ]
 
 end Complex

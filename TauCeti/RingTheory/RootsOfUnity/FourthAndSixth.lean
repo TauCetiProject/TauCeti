@@ -7,7 +7,9 @@ module
 
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
+import Mathlib.RingTheory.Polynomial.Cyclotomic.Expand
 import Mathlib.Tactic.LinearCombination
+import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
 # Primitive fourth and sixth roots of unity
@@ -21,7 +23,8 @@ unity of the quadratic fields `ℚ(√-1)` and `ℚ(√-3)`.
 
 Conversely, in an integral domain, for `0 < n` every primitive `n`-th root of unity is a root
 of `Φₙ` (Mathlib's `IsPrimitiveRoot.isRoot_cyclotomic`, with `Polynomial.cyclotomic_six` for
-`n = 6`).
+`n = 6`). So the inverse of a primitive fourth root of unity `ζ` is `-ζ`, and that of a primitive
+sixth root of unity is `1 - ζ`.
 
 ## Main results
 
@@ -38,6 +41,10 @@ of `Φₙ` (Mathlib's `IsPrimitiveRoot.isRoot_cyclotomic`, with `Polynomial.cycl
 * `TauCeti.isPrimitiveRoot_one_add_mul_invOf_two_of_sq_eq_neg_three`: for `θ² = -3`,
   `(1 + θ) * ⅟2` is a primitive sixth root of unity.
 * `TauCeti.isPrimitiveRoot_one_add_div_two_of_sq_eq_neg_three`: its field form `(1 + θ)/2`.
+* `IsPrimitiveRoot.inv_eq_neg`: a primitive fourth root of unity `ζ` in a field has inverse `-ζ`.
+* `IsPrimitiveRoot.sq_eq_sub_one`: a primitive sixth root of unity `ζ` satisfies `ζ² = ζ - 1`.
+* `IsPrimitiveRoot.inv_eq_one_sub`: a primitive sixth root of unity `ζ` in a field has inverse
+  `1 - ζ`.
 -/
 
 public section
@@ -126,5 +133,25 @@ theorem isPrimitiveRoot_one_add_div_two_of_sq_eq_neg_three {F : Type*} [Field F]
   let : Invertible (2 : F) := invertibleOfNonzero (NeZero.ne 2)
   simpa only [invOf_eq_inv, div_eq_mul_inv] using
     isPrimitiveRoot_one_add_mul_invOf_two_of_sq_eq_neg_three h
+
+/-- In a field, the inverse of a primitive fourth root of unity `ζ` is `-ζ`. -/
+theorem _root_.IsPrimitiveRoot.inv_eq_neg {F : Type*} [Field F] {ζ : F}
+    (hζ : IsPrimitiveRoot ζ 4) : ζ⁻¹ = -ζ :=
+  inv_eq_of_mul_eq_one_right (by linear_combination -hζ.sq_eq_neg_one)
+
+/-- In a commutative ring without zero divisors, a primitive sixth root of unity `ζ` satisfies
+`ζ² = ζ - 1`: it is a root of `Φ₆ = X² - X + 1`. -/
+theorem _root_.IsPrimitiveRoot.sq_eq_sub_one [NoZeroDivisors R] {ζ : R}
+    (hζ : IsPrimitiveRoot ζ 6) : ζ ^ 2 = ζ - 1 := by
+  have : Nontrivial R := nontrivial_of_ne ζ 1 (hζ.ne_one (by norm_num))
+  have : IsDomain R := NoZeroDivisors.to_isDomain R
+  have h : ζ ^ 2 - ζ + 1 = 0 := by
+    simpa [Polynomial.cyclotomic_six] using hζ.isRoot_cyclotomic (by norm_num)
+  linear_combination h
+
+/-- In a field, the inverse of a primitive sixth root of unity `ζ` is `1 - ζ`. -/
+theorem _root_.IsPrimitiveRoot.inv_eq_one_sub {F : Type*} [Field F] {ζ : F}
+    (hζ : IsPrimitiveRoot ζ 6) : ζ⁻¹ = 1 - ζ :=
+  inv_eq_of_mul_eq_one_right (by linear_combination -hζ.sq_eq_sub_one)
 
 end TauCeti

@@ -5,13 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.Solvable
 public import TauCeti.GroupTheory.Amenable.FixedPoint
 public import TauCeti.MeasureTheory.Measure.RadonProbability.Basic
 public import TauCeti.Topology.Algebra.Group.UCB.Orbit
+import TauCeti.GroupTheory.Amenable.Solvable
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Action
 
 /-!
-# Invariant probability measures for actions of amenable groups
+# Invariant probability measures for actions of amenable and solvable groups
 
 Let a topological group `G` act on a compact Hausdorff space `X`, with the action map
 `G × X → X` jointly continuous, and give `X` its Borel σ-algebra. For a mean `m` on `UCB G` and a
@@ -34,6 +36,11 @@ of an amenable topological group on a nonempty compact Hausdorff space preserves
 probability measure. No separation or countability hypothesis on `G` and no metrizability of `X`
 is needed.
 
+A solvable group needs no topology at all. If it acts on `X` by homeomorphisms, give it the
+discrete topology: the action map `G × X → X` is then jointly continuous, and the group is amenable
+because every solvable topological group is (`TauCeti.Amenable.of_isSolvable`). So the action
+preserves a regular Borel probability measure.
+
 ## Main definitions
 
 * `TauCeti.Mean.orbitRadonProbability m x`: the regular Borel probability on `X` integrating `h`
@@ -49,6 +56,9 @@ is needed.
 * `TauCeti.exists_regular_smulInvariantMeasure_of_amenable`: a jointly continuous action of an
   amenable topological group on a nonempty compact Hausdorff space preserves a regular Borel
   probability measure.
+* `TauCeti.exists_regular_smulInvariantMeasure_of_isSolvable`: an action of a solvable group by
+  homeomorphisms of a nonempty compact Hausdorff space preserves a regular Borel probability
+  measure.
 
 ## References
 
@@ -63,6 +73,8 @@ noncomputable section
 open MeasureTheory
 
 namespace TauCeti
+
+section Amenable
 
 variable {G X : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [TopologicalSpace X] [CompactSpace X] [T2Space X] [MeasurableSpace X] [BorelSpace X]
@@ -131,5 +143,21 @@ theorem exists_regular_smulInvariantMeasure_of_amenable [Amenable G] [Nonempty X
     rw [RadonProbability.coe_toProbabilityMeasure]
   · infer_instance
   · exact hm.smulInvariantMeasure_orbitRadonProbability x
+
+end Amenable
+
+/-- **Invariant measures for solvable groups.** An action of a solvable group on a nonempty
+compact Hausdorff space by homeomorphisms preserves a regular Borel probability measure. The group
+carries no topology. -/
+theorem exists_regular_smulInvariantMeasure_of_isSolvable {G X : Type*} [Group G]
+    [Group.IsSolvable G] [TopologicalSpace X] [CompactSpace X] [T2Space X] [Nonempty X]
+    [MeasurableSpace X] [BorelSpace X] [MulAction G X] [ContinuousConstSMul G X] :
+    ∃ μ : ProbabilityMeasure X, (μ : Measure X).Regular ∧
+      SMulInvariantMeasure G X (μ : Measure X) := by
+  -- With the discrete topology `G` is an amenable topological group acting jointly continuously.
+  let _ : TopologicalSpace G := ⊥
+  have : DiscreteTopology G := ⟨rfl⟩
+  have : ContinuousSMul G X := ⟨continuous_prod_of_discrete_left.2 continuous_const_smul⟩
+  exact exists_regular_smulInvariantMeasure_of_amenable (G := G)
 
 end TauCeti

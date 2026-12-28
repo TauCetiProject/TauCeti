@@ -13,9 +13,11 @@ public import Mathlib.Topology.Homotopy.Contractible
 public import TauCeti.Topology.Category.TopPair
 public import TauCeti.Topology.Homotopy.Cube.Radius
 public import TauCeti.Topology.Homotopy.Extension.Ball
+import TauCeti.Topology.ContinuousMap.CodRestrict
 
 import TauCeti.AlgebraicTopology.Sphere.Puncture
 import TauCeti.Analysis.InnerProductSpace.PiL2
+import TauCeti.Analysis.Normed.Module.Ball.Rescale.Basic
 import TauCeti.Analysis.Convex.Contractible
 import TauCeti.Topology.Homotopy.Contractible
 import TauCeti.Topology.UnitInterval.OpenSquare
@@ -36,6 +38,9 @@ the topological input for relative-homology calculations. A map out of the bound
 null-homotopic exactly when it extends over the disk
 (`TopCat.Hom.nullhomotopic_iff_exists_diskBoundaryInclusion_comp_eq`), which is how maps are
 extended over attached cells.
+
+`ContinuousMap.exists_homotopy_disk_of_closedBall` rescales a family of homotopies of pairs
+on a closed ball to the unit disk.
 
 Mathlib's `TopCat.diskBoundary n` is the universe lift of the unit sphere of
 `EuclideanSpace ℝ (Fin n)`.  It is homeomorphic to the unit sphere of the Euclidean space
@@ -76,9 +81,7 @@ with the affine homeomorphism `TauCeti.cubeHomeomorphClosedBall` of the cube ont
 identifies the disk pair with the pair `TauCeti.cubeBoundaryPair n = (Iⁿ, ∂Iⁿ)` formed by the cube
 and its boundary (`TauCeti.diskBoundaryPairIsoCube`). A singular cube of a pair sending the boundary
 of the cube into the subspace is a map of pairs out of the cube pair
-(`TauCeti.cubeBoundaryPairHom`). The product `Y × (Iᵐ, ∂Iᵐ)` of a space with the cube pair is the
-pair of `Y × Iᵐ` over the preimage of the boundary of the cube
-(`TauCeti.cubeBoundaryPairProdLeftIso`).
+(`TauCeti.cubeBoundaryPairHom`).
 -/
 
 public section
@@ -154,6 +157,59 @@ theorem norm_diskBoundaryInclusion {n : ℕ} (s : TopCat.diskBoundary.{u} n) :
   mem_sphere_zero_iff_norm.1 s.down.property
 
 end TauCeti.TopCat
+
+namespace TauCeti
+
+open Metric unitInterval in
+/-- Rescale a continuous family on a closed ball to a homotopy on the unit disk.
+If the family maps into `A` and sends the sphere into `B`, the homotopy takes values
+in `A` and sends the disk boundary into `B` throughout. Its value at `(t, (p, w))`
+is the original family evaluated at `(p, t, r • w)`. -/
+theorem _root_.ContinuousMap.exists_homotopy_disk_of_closedBall
+    {P M : Type*} [TopologicalSpace P]
+    [TopologicalSpace M] {A B : Set M} {k : ℕ} {r : ℝ}
+    (G : C(P × I × closedBall (0 : EuclideanSpace ℝ (Fin k)) r, M))
+    (hr : 0 ≤ r) (hA : ∀ p t v, G (p, t, v) ∈ A)
+    (hB : ∀ p t (v : closedBall (0 : EuclideanSpace ℝ (Fin k)) r), ‖v.val‖ = r → G (p, t, v) ∈ B)
+    (a b : C(P × TopCat.disk.{u} k, A))
+    (ha : ∀ p w (v : closedBall (0 : EuclideanSpace ℝ (Fin k)) r),
+      (v : EuclideanSpace ℝ (Fin k)) = r • (w : TopCat.disk.{u} k).down.val →
+      G (p, 0, v) = (a (p, w) : M))
+    (hb : ∀ p w (v : closedBall (0 : EuclideanSpace ℝ (Fin k)) r),
+      (v : EuclideanSpace ℝ (Fin k)) = r • (w : TopCat.disk.{u} k).down.val →
+      G (p, 1, v) = (b (p, w) : M)) :
+    ∃ K : a.Homotopy b,
+      (∀ t p (w : TopCat.disk.{u} k), (K (t, (p, w)) : M) =
+        G (p, t, ⟨r • w.down.val, by
+          simpa using add_smul_mem_closedBall (c := 0) hr w.down.property⟩)) ∧
+      ∀ t p (s : TopCat.diskBoundary.{u} k),
+        (K (t, (p, TopCat.diskBoundaryInclusion k s)) : M) ∈ B := by
+  let scale (w : TopCat.disk.{u} k) : closedBall (0 : EuclideanSpace ℝ (Fin k)) r :=
+    ⟨r • w.down.val, by simpa using add_smul_mem_closedBall (c := 0) hr w.down.property⟩
+  have hc : Continuous scale := by unfold scale; fun_prop
+  let F : C(I × (P × TopCat.disk.{u} k), M) :=
+    G.comp ⟨fun q ↦ (q.2.1, q.1, scale q.2.2), by fun_prop⟩
+  let H := F.codRestrict A fun _ ↦ hA _ _ _
+  have hH (t : I) (q : P × TopCat.disk.{u} k) :
+      (H (t, q) : M) = G (q.1, t, scale q.2) :=
+    F.coe_codRestrict_apply A _ _
+  let K : a.Homotopy b :=
+    { toContinuousMap := H
+      map_zero_left := fun q ↦ Subtype.ext ((hH 0 q).trans (ha _ _ _ rfl))
+      map_one_left := fun q ↦ Subtype.ext ((hH 1 q).trans (hb _ _ _ rfl)) }
+  have hK (t : I) (q : P × TopCat.disk.{u} k) :
+      (K (t, q) : M) = G (q.1, t, scale q.2) := by
+    rw [← ContinuousMap.Homotopy.coe_toContinuousMap K]
+    exact hH t q
+  refine ⟨K, fun t p w ↦ hK t (p, w), ?_⟩
+  intro t p s
+  rw [hK]
+  apply hB p t (scale (TopCat.diskBoundaryInclusion k s))
+  apply mem_sphere_zero_iff_norm.1
+  simpa only [scale, TopCat.coe_diskBoundaryInclusion_apply_down, zero_add] using
+    add_smul_mem_sphere_one (c := 0) hr s.down.property
+
+end TauCeti
 
 namespace TopCat.Hom
 
@@ -676,37 +732,6 @@ lemma cubeBoundaryPairHom_fst_apply {P : TopPair.{u}} {m : ℕ} (c : C(I^(Fin m)
 lemma cubeBoundaryPairHom_fst_hom {P : TopPair.{u}} {m : ℕ} (c : C(I^(Fin m), P.fst))
     (hc : Set.MapsTo c (Cube.boundary (Fin m)) (Set.range P.map)) :
     (TopPair.Hom.fst (cubeBoundaryPairHom c hc)).hom = c.comp ⟨ULift.down, continuous_uliftDown⟩ :=
-  (rfl)
-
-/-- The pair `Y × (Iᵐ, ∂Iᵐ)`, whose cube is lifted to the universe of `Y`, is the pair of
-`Y × Iᵐ` over the boundary of the cube, the preimage of `∂Iᵐ` under the projection
-`Y × Iᵐ → Iᵐ`. This identifies the relative homology of `Y × (Iᵐ, ∂Iᵐ)` with the relative
-homology of a space over the cube restricted to the boundary. -/
-def cubeBoundaryPairProdLeftIso (Y : TopCat.{u}) (m : ℕ) :
-    (cubeBoundaryPair.{u} m).prodLeft Y ≅
-      TopPair.ofSubset (X := TopCat.of (Y × (Fin m → I)))
-        (ContinuousMap.snd ⁻¹' Cube.boundary (Fin m)) where
-  hom := TopPair.ofHom
-    (TopCat.ofHom ((ContinuousMap.id _).prodMap ⟨ULift.down, continuous_uliftDown⟩))
-    (TopCat.ofHom ⟨fun x ↦ ⟨(x.1, x.2.val.down), x.2.property⟩, by fun_prop⟩) rfl
-  inv := TopPair.ofHom
-    (TopCat.ofHom ((ContinuousMap.id _).prodMap ⟨ULift.up, continuous_uliftUp⟩))
-    (TopCat.ofHom ⟨fun x ↦ (x.val.1, ⟨ULift.up x.val.2, x.property⟩), by fun_prop⟩) rfl
-  hom_inv_id := by ext : 2 <;> rfl
-  inv_hom_id := by ext : 2 <;> rfl
-
-/-- `TauCeti.cubeBoundaryPairProdLeftIso` lowers the cube coordinate out of `ULift`. -/
-@[simp]
-theorem cubeBoundaryPairProdLeftIso_hom_fst_apply (Y : TopCat.{u}) (m : ℕ)
-    (z : Y × ULift.{u} (Fin m → I)) :
-    TopPair.Hom.fst (cubeBoundaryPairProdLeftIso Y m).hom z = (z.1, z.2.down) :=
-  (rfl)
-
-/-- The inverse of `TauCeti.cubeBoundaryPairProdLeftIso` lifts the cube coordinate to `ULift`. -/
-@[simp]
-theorem cubeBoundaryPairProdLeftIso_inv_fst_apply (Y : TopCat.{u}) (m : ℕ)
-    (z : Y × (Fin m → I)) :
-    TopPair.Hom.fst (cubeBoundaryPairProdLeftIso Y m).inv z = (z.1, ULift.up z.2) :=
   (rfl)
 
 /-- The homeomorphism from the Euclidean disk `Dⁿ` onto the cube `Iⁿ`: the radial rescaling of the

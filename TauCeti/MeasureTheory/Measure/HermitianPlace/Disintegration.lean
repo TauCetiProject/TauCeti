@@ -23,7 +23,8 @@ fiber-convolution symmetry (`TauCeti.HermitianPlace.lintegral_lintegral_quadricI
 
 * `TauCeti.HermitianPlace.quadricIndex`: the additive homomorphism `A →+ skewAdjoint A` given by
   `r ↦ τ δ r - star (τ δ r)`, with `coe_quadricIndex`, `coe_quadricIndex_of_isSelfAdjoint`, and
-  `quadricIndex_δ_inv_mul`.
+  `quadricIndex_δ_inv_mul`, and `δ_inv_mul_coe_quadricIndex_of_isSelfAdjoint` for the converse on
+  self-adjoint elements.
 * `TauCeti.HermitianPlace.lintegral_quadricIndex`: recasting a disintegration integral formula
   along an `A`-valued map into skew-adjoint coordinates.
 * `TauCeti.HermitianPlace.lintegral_lintegral_quadricIndex_comm`: fiber-convolution symmetry for
@@ -79,6 +80,12 @@ theorem quadricIndex_δ_inv_mul (β : skewAdjoint A) :
   have h : IsSelfAdjoint (↑P.δ⁻¹ * (β : A)) :=
     isSelfAdjoint_smul_of_mem_skewAdjoint (skewAdjoint.mem_iff.mpr P.star_δ_inv) β.property
   rw [P.coe_quadricIndex_of_isSelfAdjoint h, Units.mul_inv_cancel_left]
+
+/-- For a self-adjoint `r`, multiplication by `δ⁻¹` recovers `r` from its index: `P.quadricIndex` is
+injective on self-adjoint elements, with left inverse `β ↦ δ⁻¹ * β`. -/
+theorem δ_inv_mul_coe_quadricIndex_of_isSelfAdjoint {r : A} (hr : IsSelfAdjoint r) :
+    ↑P.δ⁻¹ * (P.quadricIndex r : A) = r := by
+  rw [P.coe_quadricIndex_of_isSelfAdjoint hr, Units.inv_mul_cancel_left]
 
 /-- `TauCeti.HermitianPlace.quadricIndex` is continuous. -/
 @[fun_prop]

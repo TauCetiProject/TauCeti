@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Adjoint
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Composition
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.L2
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Symbol.Adjoint
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Symbol.Adjoint.FormalAdjoint
 
 /-!
 # The operators `1 + P` and `1 + P' P`
@@ -161,6 +162,18 @@ theorem norm_sq_le_re_inner_sectionChartSobolevRealization_id_add (hm : 0 ≤ m)
   rw [h, inner_add_left, map_add, inner_self_eq_norm_sq]
   exact le_add_of_nonneg_right (re_inner_sectionChartSobolevRealization_nonneg hm hP hPnn ⟨f, hf⟩)
 
+/-- **`1 + P` is nonnegative.** Under the hypotheses of
+`TauCeti.norm_sq_le_re_inner_sectionChartSobolevRealization_id_add`, the realization `A₁` of
+`1 + P` satisfies `0 ≤ re ⟪A₁ f, f⟫`, the positivity hypothesis of its spectral powers. -/
+theorem re_inner_nonneg_sectionChartSobolevRealization_id_add (hm : 0 ≤ m)
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hPnn : ∀ u, 0 ≤ RCLike.re (∫ x, ⟪P u x, u x⟫_ℂ ∂μ))
+    (f : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
+      (LinearMap.id + P) hm).domain) :
+    0 ≤ RCLike.re ⟪sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
+      (LinearMap.id + P) hm f, (f : LpSection ℂ V E 2 μ)⟫_ℂ :=
+  (sq_nonneg _).trans (norm_sq_le_re_inner_sectionChartSobolevRealization_id_add hm hP hPnn f)
+
 /-- **`1 + P` has an injective realization.** Under the hypotheses of
 `TauCeti.norm_sq_le_re_inner_sectionChartSobolevRealization_id_add`, the realization of `1 + P` in
 `L²(E, μ)` has trivial kernel. -/
@@ -282,13 +295,9 @@ theorem sectionClassicalPrincipalSymbol_id_add_comp_of_forall_integral_inner_eq
     sectionClassicalPseudodifferentialOperators_le k (by rw [hk]; ring)
       id_mem_sectionClassicalPseudodifferentialOperators
   rw [add_comm LinearMap.id, sectionClassicalPrincipalSymbol_add_of_mem_sub_one hid,
-    sectionClassicalPrincipalSymbol_comp hP' hP]
-  -- The principal symbol of `P'` is the Hermitian adjoint of that of `P`.
-  congr 1
-  refine LinearMap.ext fun w ↦ ext_inner_right ℂ fun u ↦ ?_
-  rw [sectionSymbolAdjoint_inner_left, ← inner_conj_symm,
-    ← inner_sectionClassicalPrincipalSymbol_eq_of_forall_integral_inner_eq hμ hE hF hP hPP',
-    inner_conj_symm]
+    sectionClassicalPrincipalSymbol_comp hP' hP,
+    sectionClassicalPrincipalSymbol_eq_sectionSymbolAdjoint_of_forall_integral_inner_eq hμ hE hF hP
+      hPP']
 
 omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℂ V]
   [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] [FiniteDimensional ℂ W]

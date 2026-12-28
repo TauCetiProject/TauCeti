@@ -5,14 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Etale.StandardEtale
 public import Mathlib.RingTheory.RingHom.Smooth
+public import Mathlib.RingTheory.Smooth.Locus
 public import Mathlib.RingTheory.Smooth.StandardSmoothOfFree
 public import TauCeti.RingTheory.Extension.Presentation.Submersive
 public import TauCeti.Topology.Algebra.PointTopology.Presentation
 import Mathlib.Analysis.Normed.Field.Lemmas
+import Mathlib.RingTheory.Unramified.LocalStructure
 import TauCeti.Algebra.MvPolynomial.Sum
 import TauCeti.Analysis.MvPolynomial.Implicit
-import TauCeti.Topology.Algebra.PointTopology.Localization
+import TauCeti.RingTheory.Localization.AlgHom
+import TauCeti.Topology.Algebra.PointTopology.Smooth.Localization
 
 /-!
 # Smooth maps on affine point spaces are open
@@ -25,8 +29,13 @@ coordinates, so varying a base point while holding the other free coordinates fi
 locally to the source. The relative solution space is identified by
 `Algebra.Presentation.pointsHomeomorph`, and
 `TauCeti.exists_openPartialHomeomorph_zeroSet` supplies its polynomial chart.
-Mathlib's `Algebra.Smooth.exists_span_eq_top_isStandardSmooth` then gives a principal
-localization cover, whose open embeddings of point spaces extend openness to any smooth map.
+Every point of a smooth algebra comes from a standard smooth localization, whose points are openly
+embedded (`TauCeti.PointTopology.exists_isStandardSmooth_isOpenEmbedding_localization`), and this
+extends openness to any smooth map.
+
+In particular, a finitely presented algebra that is smooth at a point has étale coordinates near it,
+and the coordinates of the nearby points fill a neighbourhood in affine space
+(`AlgHom.exists_isStandardEtale_nhds_le_map`).
 
 ## References
 
@@ -200,31 +209,56 @@ theorem isOpenMap_comap_of_smooth {k K A B : Type*} [CommRing k]
   let : Algebra A B := φ.toRingHom.toAlgebra
   let : IsScalarTower k A B := .of_algebraMap_eq' φ.comp_algebraMap.symm
   have : Algebra.Smooth A B := hφ
-  obtain ⟨s, hs, hstd⟩ := Algebra.Smooth.exists_span_eq_top_isStandardSmooth A B
   refine IsOpenMap.of_nhds_le fun x ↦ ?_
-  obtain ⟨g, hg, hxg⟩ : ∃ g ∈ s, x g ≠ 0 := by
-    by_contra! h
-    have hle : Ideal.span s ≤ RingHom.ker (x : B →+* K) := Ideal.span_le.2 h
-    have h1 : (1 : B) ∈ RingHom.ker (x : B →+* K) := hle (hs ▸ Submodule.mem_top)
-    simp at h1
-  have := hstd g hg
+  obtain ⟨g, _, hj, y, rfl⟩ :=
+    TauCeti.PointTopology.exists_isStandardSmooth_isOpenEmbedding_localization (A := A) x
   let L := Localization.Away g
-  let j : (L →ₐ[k] K) → B →ₐ[k] K :=
-    fun y ↦ y.comp (IsScalarTower.toAlgHom k B L)
-  have hj : Topology.IsOpenEmbedding j :=
-    TauCeti.PointTopology.isOpenEmbedding_localization g Units.isEmbedding_val₀ <| by
-      simpa only [isUnit_iff_ne_zero] using isOpen_ne
-  obtain ⟨y, rfl⟩ : x ∈ Set.range j := by
-    rw [IsLocalization.Away.range_comp_toAlgHom g]
-    exact isUnit_iff_ne_zero.mpr hxg
   have hop : IsOpenMap (fun z : L →ₐ[k] K ↦ z.comp (IsScalarTower.toAlgHom k A L)) :=
     TauCeti.PointTopology.isOpenMap_comap_of_isStandardSmooth
-  have hcomp : (fun z : B →ₐ[k] K ↦ z.comp φ) ∘ j =
+  have hcomp : (fun z : B →ₐ[k] K ↦ z.comp φ) ∘
+      (fun z : L →ₐ[k] K ↦ z.comp (IsScalarTower.toAlgHom k B L)) =
       (fun z : L →ₐ[k] K ↦ z.comp (IsScalarTower.toAlgHom k A L)) := by
     funext z
-    simp only [Function.comp_apply, j, AlgHom.comp_assoc]
+    simp only [Function.comp_apply, AlgHom.comp_assoc]
     congr 1
   rw [← hj.map_nhds_eq y, Filter.map_map, hcomp]
   exact hop.nhds_le y
 
 end AlgHom
+
+namespace TauCeti.PointTopology
+
+attribute [local instance] RingHom.ker_isPrime in
+/-- **Étale coordinates near a smooth point.** Let `x` be a point of a finitely presented
+`k`-algebra `A` with values in a complete nontrivially normed field `K`, and let `A` be smooth over
+`k` at `x`. Then `x` extends to a point `y` of a localization `A[1/g]` that is étale over a
+polynomial ring `k[X₁, …, Xₙ]`, and the coordinates of the points of `A[1/g]` near `y` fill a
+neighbourhood of the coordinates of `y` in `Kⁿ`. -/
+theorem _root_.AlgHom.exists_isStandardEtale_nhds_le_map {k K A : Type*} [CommRing k]
+    [NontriviallyNormedField K] [CompleteSpace K] [Algebra k K] [CommRing A] [Algebra k A]
+    [Algebra.FinitePresentation k A]
+    (x : A →ₐ[k] K) [Algebra.IsSmoothAt k (RingHom.ker (x : A →+* K))] :
+    ∃ (g : A) (n : ℕ) (_ : Algebra (MvPolynomial (Fin n) k) (Localization.Away g))
+      (_ : IsScalarTower k (MvPolynomial (Fin n) k) (Localization.Away g))
+      (_ : Algebra.IsStandardEtale (MvPolynomial (Fin n) k) (Localization.Away g))
+      (y : Localization.Away g →ₐ[k] K), x g ≠ 0 ∧
+        y.comp (IsScalarTower.toAlgHom k A (Localization.Away g)) = x ∧
+        𝓝 (fun i ↦ y (algebraMap (MvPolynomial (Fin n) k) _ (X i))) ≤
+          Filter.map (fun z : Localization.Away g →ₐ[k] K ↦
+            fun i ↦ z (algebraMap (MvPolynomial (Fin n) k) _ (X i))) (𝓝 y) := by
+  obtain ⟨g, hg, n, _, _, _⟩ := Algebra.IsSmoothAt.exists_isStandardEtale_mvPolynomial (R := k)
+    (p := RingHom.ker (x : A →+* K))
+  obtain ⟨y, hy⟩ : x ∈ Set.range fun y : Localization.Away g →ₐ[k] K ↦
+      y.comp (IsScalarTower.toAlgHom k A (Localization.Away g)) := by
+    rw [IsLocalization.Away.range_comp_toAlgHom g]
+    exact isUnit_iff_ne_zero.2 hg
+  let φ := IsScalarTower.toAlgHom k (MvPolynomial (Fin n) k) (Localization.Away g)
+  have hop := (mvPolynomialHomeomorph k K (Fin n)).isOpenMap.comp
+    (φ.isOpenMap_comap_of_smooth (K := K) (RingHom.smooth_algebraMap.2 inferInstance))
+  have hφ : mvPolynomialHomeomorph k K (Fin n) ∘ (fun z : Localization.Away g →ₐ[k] K ↦ z.comp φ) =
+      fun z i ↦ z (algebraMap (MvPolynomial (Fin n) k) _ (X i)) := by
+    ext z i
+    simp [φ]
+  exact ⟨g, n, _, inferInstance, inferInstance, y, hg, hy, (hφ ▸ hop).nhds_le y⟩
+
+end TauCeti.PointTopology

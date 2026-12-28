@@ -13,7 +13,7 @@ import Mathlib.RingTheory.Regular.Flat
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.Data.List.OfFn
-import TauCeti.RingTheory.Regular.Localization
+import TauCeti.RingTheory.Regular.Localization.Basic
 import TauCeti.RingTheory.Regular.RegularSequence
 
 /-!

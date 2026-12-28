@@ -40,6 +40,8 @@ invariants of the cyclic group it generates.
 * `Module.End.eigenspace_one_eq_fixedSubmodule`: the `1`-eigenspace of an endomorphism is its
   fixed submodule.
 * `Module.End.ker_one_sub_eq_eigenspace_one`: the kernel of `1 - f` is the `1`-eigenspace of `f`.
+* `Representation.map_fixedSubmodule_conj`: `ρ h` carries the fixed space of `g` onto that of
+  `h * g * h⁻¹`.
 -/
 
 public section
@@ -217,6 +219,21 @@ end LinearEquiv
 
 namespace Module.End
 
+section
+variable {R M : Type*} [Semiring R] [AddCommGroup M] [Module R M] (T : End R M)
+
+/-- The kernel of the difference from the identity consists of fixed vectors. -/
+theorem mem_ker_sub_one_iff {x : M} : x ∈ LinearMap.ker (T - 1) ↔ T x = x := by
+  rw [LinearMap.mem_ker, LinearMap.sub_apply, one_apply_eq_self, sub_eq_zero]
+
+/-- Every power acts as the identity on the kernel of `T - 1`. -/
+theorem pow_apply_of_ker_sub_one (x : LinearMap.ker (T - 1)) (n : ℕ) :
+    (T ^ n) x.val = x.val :=
+  T.pow_apply_of_mem_fixedSubmodule
+    (LinearMap.mem_fixedSubmodule_iff.mpr (T.mem_ker_sub_one_iff.mp x.prop)) n
+
+end
+
 variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
 
 /-- The eigenspace of an endomorphism for the eigenvalue `1` is its fixed submodule. -/
@@ -242,3 +259,15 @@ theorem ker_one_sub_eq_eigenspace_one (f : End R V) : LinearMap.ker (1 - f) = f.
   rw [← LinearMap.ker_neg, neg_sub, eigenspace_def, one_smul]
 
 end Module.End
+
+namespace Representation
+
+/-- `ρ h` carries the fixed space of `g` onto the fixed space of `h * g * h⁻¹`. -/
+theorem map_fixedSubmodule_conj {R G V : Type*} [Semiring R] [Group G] [AddCommMonoid V]
+    [Module R V] (ρ : Representation R G V) (h g : G) :
+    (ρ g).fixedSubmodule.map (ρ h) = (ρ (h * g * h⁻¹)).fixedSubmodule :=
+  (LinearEquiv.ofBijective (ρ h) (ρ.apply_bijective h)).map_fixedSubmodule <| by
+    ext v
+    simp
+
+end Representation

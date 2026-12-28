@@ -37,7 +37,8 @@ alone.
 
 ## Main definitions
 
-* `TauCeti.opposition` is the opposition involution `i ↦ -w₀ i` on root indices.
+* `TauCeti.opposition` is the opposition involution `i ↦ -w₀ i` on root indices, unfolded by
+  `TauCeti.opposition_def`.
 * `TauCeti.oppositionPerm` is the permutation of the base that it induces.
 
 ## Main results
@@ -60,6 +61,8 @@ alone.
 * `TauCeti.neg_longestElement_smul_eq_self_iff`: when the coroots span, a weight is fixed by `-w₀`
   exactly when its simple-coroot coordinates are constant on the orbits of the opposition
   involution.
+* `TauCeti.two_smul_mem_rootSpan_of_forall_opposition_eq`: when the coroots span and the
+  opposition involution is trivial, twice every weight lies in the root span.
 
 ## Implementation notes
 
@@ -105,6 +108,13 @@ roots; `TauCeti.opposition_mem_support` says that it permutes the simple roots. 
 noncomputable def opposition (i : ι) : ι :=
   P.reflectionPerm (P.weylGroupToPerm (longestElement P b) i)
     (P.weylGroupToPerm (longestElement P b) i)
+
+/-- The opposition involution on root indices is the negation of the longest-element
+permutation. -/
+theorem opposition_def (i : ι) :
+    opposition P b i = P.reflectionPerm (P.weylGroupToPerm (longestElement P b) i)
+      (P.weylGroupToPerm (longestElement P b) i) :=
+  (rfl)
 
 /-- **The opposition involution negates the longest-element translate of a root.** -/
 @[simp]
@@ -256,6 +266,23 @@ theorem neg_longestElement_smul_eq_self_iff (hspan : P.corootSpan R = ⊤) {x : 
     Submodule.mem_iInf _ |>.mpr fun j ↦ P.coroot'_eq_zero_of_forall_mem_support b
       (fun i hi ↦ by rw [map_sub, key, h i hi, sub_self]) j
   simpa [← P.corootSpan_dualAnnihilator_map_eq_iInf_ker_coroot', hspan] using hker
+
+variable {P b} in
+/-- **A trivial opposition involution makes the quotient by the root span `2`-torsion.** If the
+opposition involution fixes every simple root and the coroots span the coweight space, then `w₀`
+acts as `-1`, while every element of the Weyl group moves a weight by an element of the root span;
+so twice every weight lies in the root span. Contrapositively, a weight whose double is not in the
+root span forces a nontrivial opposition involution. -/
+theorem two_smul_mem_rootSpan_of_forall_opposition_eq (hspan : P.corootSpan R = ⊤)
+    (h : ∀ i ∈ b.support, opposition P b i = i) (x : M) : (2 : R) • x ∈ P.rootSpan R := by
+  have hx : longestElement P b • x = -x :=
+    neg_eq_iff_eq_neg.mp <| (neg_longestElement_smul_eq_self_iff hspan).2 fun i hi ↦ by
+      rw [h i hi]
+  have hmem := RootPairing.weylGroup.smul_sub_mem_rootSpan (longestElement P b) x
+  rw [hx] at hmem
+  have h2 : (2 : R) • x = -(-x - x) := by rw [two_smul]; abel
+  rw [h2]
+  exact neg_mem hmem
 
 end Opposition
 

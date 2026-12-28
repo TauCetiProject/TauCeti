@@ -62,6 +62,8 @@ complex character that is an integer combination of characters of representation
   its forward direction.
 * `TauCeti.mul_mem_virtualCharacters` and `TauCeti.one_mem_virtualCharacters`: the lattice is
   closed under the pointwise product and contains the constant `1`.
+* `TauCeti.comp_mem_range_character`: the pullback of a character along a monoid homomorphism is a
+  character.
 * `TauCeti.one_mem_span_character`, `TauCeti.comp_mem_span_character`,
   `TauCeti.mul_mem_span_character`, `TauCeti.prod_mem_span_character`, and
   `TauCeti.apply_conj_of_mem_span_character`: closure of the `Z`-span of characters under `1`,
@@ -215,6 +217,15 @@ theorem virtualCharacters_eq_span_int :
       (Submodule.span ℤ (Set.range (FDRep.character : FDRep k G → G → k))).toAddSubgroup :=
   (Submodule.span_int_eq_addSubgroupClosure _).symm
 
+/-- **Pulling back along a monoid homomorphism takes characters to characters**: the pullback of the
+character of a representation is the character of the representation restricted along the
+homomorphism. Restriction to a subgroup is the case `φ = N.subtype`. -/
+theorem comp_mem_range_character {H : Type w} [Monoid H] (φ : H →* G) {f : G → k}
+    (hf : f ∈ Set.range (FDRep.character : FDRep k G → G → k)) :
+    f ∘ φ ∈ Set.range (FDRep.character : FDRep k H → H → k) := by
+  obtain ⟨V, rfl⟩ := hf
+  exact ⟨(Action.res (FGModuleCat k) φ).obj V, funext (V.character_actionRes φ)⟩
+
 section CharacterSpan
 
 variable {Z : Type*} [CommSemiring Z] [Algebra Z k]
@@ -229,10 +240,7 @@ theorem comp_mem_span_character {H : Type w} [Monoid H] (φ : H →* G)
     {f : G → k} (hf : f ∈ Submodule.span Z (Set.range (FDRep.character : FDRep k G → G → k))) :
     f ∘ φ ∈ Submodule.span Z (Set.range (FDRep.character : FDRep k H → H → k)) := by
   induction hf using Submodule.span_induction with
-  | mem g hg =>
-    obtain ⟨V, rfl⟩ := hg
-    exact Submodule.subset_span
-      ⟨(Action.res (FGModuleCat k) φ).obj V, funext (V.character_actionRes φ)⟩
+  | mem g hg => exact Submodule.subset_span (comp_mem_range_character φ hg)
   | zero => exact zero_mem _
   | add x y _ _ hx hy => exact add_mem hx hy
   | smul c x _ hx => exact Submodule.smul_mem _ c hx

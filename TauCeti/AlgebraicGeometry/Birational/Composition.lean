@@ -30,6 +30,8 @@ domain, is the partial map of its underlying morphism `F.hom`; the same holds fo
 * `AlgebraicGeometry.Scheme.PartialMap.comp_compHom` and
   `AlgebraicGeometry.Scheme.RationalMap.comp_compHom`:
   `(f.comp g).compHom h = f.comp (g.compHom h)`.
+* `AlgebraicGeometry.Scheme.RationalMap.comp_congr_left`: `f₁ = f₂` gives `f₁.comp g = f₂.comp g`,
+  whatever the dominance instances.
 * `AlgebraicGeometry.Scheme.RationalMap.toRationalMap_representative_comp_representative`: the
   composite of the representatives of `f` and `g` represents `f.comp g`.
 * `AlgebraicGeometry.Scheme.Hom.toRationalMap_comp`: the rational map of a composite of morphisms,
@@ -70,6 +72,13 @@ theorem RationalMap.comp_compHom (f : X ⤏ Y) [f.IsDominant] (g : Y ⤏ Z) (h :
   rw [← compHom_toRationalMap, comp_def, comp_def, ← compHom_toRationalMap,
     PartialMap.comp_compHom]
 
+/-- Composition of rational maps respects equality of the dominant first factor. The dominance
+instances of the two sides are unrelated, so `rw` along `f₁ = f₂` cannot be used. -/
+theorem RationalMap.comp_congr_left {f₁ f₂ : X ⤏ Y} [f₁.IsDominant] [f₂.IsDominant]
+    (hf : f₁ = f₂) (g : Y ⤏ Z) : f₁.comp g = f₂.comp g := by
+  subst hf
+  rfl
+
 /-- The composite of the representatives of `f` and `g` represents `f.comp g`. -/
 theorem RationalMap.toRationalMap_representative_comp_representative (f : X ⤏ Y) [f.IsDominant]
     (g : Y ⤏ Z) : (f.representative.comp g.representative).toRationalMap = f.comp g := by
@@ -90,27 +99,36 @@ theorem comp_domain_le (F : X.PartialMap Y) [IsDominant F.hom] (G : Y.PartialMap
   rw [comp_domain]
   exact F.domain.ι_image_le _
 
-/-- The restriction of `F` to the domain of `F.comp G`, as a morphism into the domain of `G`. -/
+/-- The domain of `F.comp G` is the domain of the corestriction of `F` to the domain of `G`. -/
+private theorem comp_domain_eq_restrictPreimage_domain (F : X.PartialMap Y) [IsDominant F.hom]
+    (G : Y.PartialMap Z) :
+    (F.comp G).domain = (F.restrictPreimage G.domain
+      (F.hom.denseRange.exists_mem_open G.domain.isOpen G.dense_domain.nonempty)).domain := by
+  rw [comp_domain, restrictPreimage_domain]
+
+/-- The restriction of `F` to the domain of `F.comp G`, as a morphism into the domain of `G`: the
+corestriction of `F` to the domain of `G`. -/
 noncomputable def compDomainRestrict (F : X.PartialMap Y) [IsDominant F.hom] (G : Y.PartialMap Z) :
     (F.comp G).domain.toScheme ⟶ G.domain.toScheme :=
-  (F.domain.ι.isoImage (F.hom ⁻¹ᵁ G.domain)).inv ≫ F.hom ∣_ G.domain
-
-/-- `compDomainRestrict F G` followed by `G` is the composite `F.comp G`. -/
-theorem compDomainRestrict_hom (F : X.PartialMap Y) [IsDominant F.hom] (G : Y.PartialMap Z) :
-    compDomainRestrict F G ≫ G.hom = (F.comp G).hom := by
-  rw [comp_hom, compDomainRestrict]
-  -- the domain of `F.comp G` is the image of `F.hom ⁻¹ᵁ G.domain` only up to unfolding, so the
-  -- motive of a `Category.assoc` rewrite is not type-correct: apply it as a term instead
-  exact Category.assoc _ _ _
+  X.homOfLE (comp_domain_eq_restrictPreimage_domain F G).le ≫
+    (F.restrictPreimage G.domain
+      (F.hom.denseRange.exists_mem_open G.domain.isOpen G.dense_domain.nonempty)).hom
 
 /-- `compDomainRestrict F G`, read in `Y`, is `F` on the domain of `F.comp G`. -/
 theorem compDomainRestrict_ι (F : X.PartialMap Y) [IsDominant F.hom] (G : Y.PartialMap Z) :
     compDomainRestrict F G ≫ G.domain.ι = X.homOfLE (comp_domain_le F G) ≫ F.hom := by
-  rw [compDomainRestrict]
-  -- `Category.assoc` is applied as a term for the same reason as in `compDomainRestrict_hom`
-  refine (Category.assoc _ _ _).trans ?_
-  rw [morphismRestrict_ι]
-  exact Opens.isoImage_ι_inv_ι_assoc _ _ _
+  rw [compDomainRestrict, Category.assoc, restrictPreimage_hom_ι, homOfLE_homOfLE_assoc]
+
+/-- `compDomainRestrict F G` followed by `G` is the composite `F.comp G`. -/
+theorem compDomainRestrict_hom (F : X.PartialMap Y) [IsDominant F.hom] (G : Y.PartialMap Z) :
+    compDomainRestrict F G ≫ G.hom = (F.comp G).hom := by
+  rw [comp_hom]
+  -- the domain of `F.comp G` is the image of `F.hom ⁻¹ᵁ G.domain` only up to unfolding, so the
+  -- motive of a `Category.assoc` rewrite is not type-correct: apply it as a term instead
+  refine Eq.trans ?_ (Category.assoc _ _ _)
+  congr 1
+  rw [← cancel_mono G.domain.ι, compDomainRestrict_ι, Category.assoc, morphismRestrict_ι]
+  exact (Opens.isoImage_ι_inv_ι_assoc _ _ _).symm
 
 /-- **A composite that is the identity rational map is the inclusion of its domain.** If
 `F.comp G` is the identity as a rational map, its underlying morphism is the inclusion of its

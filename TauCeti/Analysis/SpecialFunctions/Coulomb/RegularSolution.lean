@@ -64,7 +64,9 @@ reduced equation depends on `κ` only through `κ² = -1/ε`, either sign of `κ
   `ε = -1/n²` with `1 ≤ n ≤ ℓ` (`TauCeti.coulombEnergyA_eq_zero_iff`).
 * `TauCeti.coulombKappa`: the parameter `κ` of DLMF 33.14.6, with its three cases
   (`TauCeti.coulombKappa_of_neg_of_pos`, `TauCeti.coulombKappa_of_neg_of_nonpos`,
-  `TauCeti.coulombKappa_of_nonneg`).
+  `TauCeti.coulombKappa_of_nonneg`); for `ε ≠ 0` and `r ≠ 0` the point `2r/κ` lies in the slit
+  plane (`TauCeti.two_mul_div_coulombKappa_mem_slitPlane`), and `Γ(ℓ + 1 - κ) ≠ 0` off its poles
+  (`TauCeti.Gamma_natCast_add_one_sub_coulombKappa_ne_zero`).
 * `TauCeti.coulombEnergyFReduced`: the entire function `ψ(z) = ∑ α_k z^k`.
 * `TauCeti.coulombEnergyFReduced_ode`: the reduced equation for `ψ`.
 * `TauCeti.hasSum_coulombEnergyCoeff_of_ode`: uniqueness of entire solutions of the reduced
@@ -269,6 +271,53 @@ theorem re_coulombKappa_nonneg (ε : ℝ) {r : ℝ} (hr : 0 < r) : 0 ≤ (coulom
   · rw [← ofReal_inv, ofReal_re]
     positivity
   · simp
+
+/-- `κ(ε, r)` depends on `r` only through the sign condition `0 < r`. -/
+theorem coulombKappa_eq_of_pos_iff (ε : ℝ) {r s : ℝ} (h : 0 < r ↔ 0 < s) :
+    coulombKappa ε r = coulombKappa ε s := by
+  simp only [coulombKappa_def, h]
+
+/-- For `ε ≠ 0` and `r ≠ 0`, the argument `2r/κ` of the Whittaker functions in `h(ε, ℓ; r)` lies
+in the slit plane: it is positive for `ε < 0`, and nonzero imaginary for `ε > 0`. -/
+theorem two_mul_div_coulombKappa_mem_slitPlane {ε r : ℝ} (hε : ε ≠ 0) (hr : r ≠ 0) :
+    2 * (r : ℂ) / coulombKappa ε r ∈ slitPlane := by
+  rcases lt_or_gt_of_ne hε with hε | hε
+  · have hs : 0 < (Real.sqrt (-ε))⁻¹ := inv_pos.2 (Real.sqrt_pos.2 (neg_pos.2 hε))
+    rcases lt_or_gt_of_ne hr with hr | hr
+    · rw [coulombKappa_of_neg_of_nonpos hε hr.le]
+      simpa using ofReal_mem_slitPlane.2
+        (div_pos_of_neg_of_neg (mul_neg_of_pos_of_neg zero_lt_two hr) (neg_neg_of_pos hs))
+    · rw [coulombKappa_of_neg_of_pos hε hr]
+      simpa using ofReal_mem_slitPlane.2 (div_pos (mul_pos zero_lt_two hr) hs)
+  · rw [coulombKappa_of_nonneg hε.le, mem_slitPlane_iff]
+    right
+    have hs : Real.sqrt ε ≠ 0 := by positivity
+    field_simp
+    simp [hs, hr]
+
+/-- `Γ(ℓ + 1 - κ) ≠ 0` except at its poles, which occur exactly for `r > 0` and
+`ε = -1/n²` with `n > ℓ`. -/
+theorem Gamma_natCast_add_one_sub_coulombKappa_ne_zero {ε : ℝ} (ℓ : ℕ) {r : ℝ}
+    (hεn : ∀ n : ℕ, ℓ < n → 0 < r → ε ≠ -1 / (n : ℝ) ^ 2) :
+    Gamma ((ℓ : ℂ) + 1 - coulombKappa ε r) ≠ 0 := by
+  refine Gamma_ne_zero fun m hm => ?_
+  have hκ : coulombKappa ε r = ((ℓ + 1 + m : ℕ) : ℂ) := by
+    push_cast
+    linear_combination -hm
+  have hre : 0 < (coulombKappa ε r).re := by
+    rw [hκ, natCast_re]
+    positivity
+  rcases lt_or_ge ε 0 with hε | hε
+  · rcases le_or_gt r 0 with hr | hr
+    · exact hre.not_ge (by simp [coulombKappa_of_neg_of_nonpos hε hr])
+    · rw [coulombKappa_of_neg_of_pos hε hr] at hκ
+      have hinv : (Real.sqrt (-ε))⁻¹ = ((ℓ + 1 + m : ℕ) : ℝ) := by exact_mod_cast hκ
+      refine hεn (ℓ + 1 + m) (by omega) hr ?_
+      have hs := Real.sq_sqrt (neg_nonneg.2 hε.le)
+      rw [inv_eq_iff_eq_inv.mp hinv, inv_pow] at hs
+      rw [div_eq_mul_inv, hs]
+      ring
+  · simp [coulombKappa_of_nonneg hε] at hre
 
 /-! ### The reduced function `ψ(z) = ∑ α_k z^k` -/
 
@@ -809,7 +858,7 @@ theorem coulombEnergyA_eq_gamma {ε : ℝ} (hε : ε ≠ 0) (ℓ : ℕ) :
   -- `Γ(1 + ℓ + κ)/Γ(κ - ℓ) = (κ - ℓ)_{2ℓ+1} = κ (κ² - 1²) ⋯ (κ² - ℓ²)`
   have hP : Gamma (1 + ℓ + κ) / Gamma (κ - ℓ) =
       κ * ∏ m ∈ range ℓ, (κ ^ 2 - ((m : ℂ) + 1) ^ 2) := by
-    rw [div_eq_mul_inv, inv_Gamma_eq_ascPochhammer_eval_mul_inv_Gamma_add_natCast _ (2 * ℓ + 1),
+    rw [div_eq_mul_inv, inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add _ (2 * ℓ + 1),
       mul_prod_sq_sub_sq_eq_descPochhammer_eval, descPochhammer_eval_eq_ascPochhammer]
     rw [show κ - ℓ + ((2 * ℓ + 1 : ℕ) : ℂ) = 1 + ℓ + κ by push_cast; ring,
       show κ + ℓ - ((2 * ℓ + 1 : ℕ) : ℂ) + 1 = κ - ℓ by push_cast; ring]

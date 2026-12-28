@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.Polynomial.RootEnumeration
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Diagonal
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
+import TauCeti.NumberTheory.NumberField.CMField.Basic
 
 /-!
 # Sign types of frames with an elliptic similitude
@@ -64,6 +65,8 @@ are changed by a finite adelic frame in the comparison of traces between unitary
   satisfy `star r * r = ν`.
 * `Matrix.IsEllipticSimilitude.posDef_map_mul_aeval_signPolynomial_mul_iff`: changing the form by
   `δ(y)` multiplies the signs by those of `δ` at the roots.
+* `Matrix.hasSignType_units_conj_iff`: **change of basis**, for `z ∈ GL_n(E)` the pair
+  `(z y z⁻¹, z x)` has the same types as `(y, x)`.
 * `Matrix.hasSignType_mul_iff_hasSignType_mul`: **change of signs**, `(y, x)` has type
   `(ε * η, ν, F)` if and only if `(y, g(y) * x)` has type `(ε, ν, F)`.
 
@@ -128,6 +131,51 @@ theorem HasSignType.star_mul_self_of_mem_roots {y : Matrix n n E} {x : GL n A}
   obtain ⟨_, hβ, -⟩ := hasSignType_iff.1 h
   exact hβ.star_mul_self_of_mem_roots
 
+/-- One direction of `Matrix.hasSignType_units_conj_iff`. -/
+private theorem HasSignType.units_conj [StarModule E A] {y : Matrix n n E} {x : GL n A}
+    {Φ : TauCeti.CMType E} {ε : InfinitePlace E → n → SignType} {ν : ℚ} {F : Set (Matrix n n A)}
+    (h : y.HasSignType x Φ ε ν F) (z : GL n E) :
+    HasSignType ((z : Matrix n n E) * y * (↑z⁻¹ : Matrix n n E))
+      (GeneralLinearGroup.map (algebraMap E A) z * x) Φ ε ν F := by
+  obtain ⟨β, h_ell, h_frame, h_pos⟩ := hasSignType_iff.1 h
+  have h_char : ((z : Matrix n n E) * y * (↑z⁻¹ : Matrix n n E)).charpoly = y.charpoly := by
+    rw [coe_units_inv]
+    exact charpoly_units_conj z _
+  refine hasSignType_iff.2 ⟨(↑z⁻¹ : Matrix n n E)ᴴ * β * (↑z⁻¹ : Matrix n n E), ?_, ?_,
+    fun w ↦ ?_⟩
+  · simpa using (isEllipticSimilitude_units_conj_iff z⁻¹).2 h_ell
+  · -- the frame `z x` of the new form is the frame `x` of `β`
+    have hz : (↑z⁻¹ : Matrix n n E).map (algebraMap E A) *
+        (GeneralLinearGroup.map (algebraMap E A) z * x : GL n A) = x := by
+      simp [← Matrix.mul_assoc, ← Matrix.map_mul, -coe_units_inv]
+    rw [← hz, conjTranspose_mul, ← conjTranspose_map _ fun a ↦ algebraMap_star_comm a] at h_frame
+    simpa only [Matrix.map_mul, Matrix.mul_assoc] using h_frame
+  · -- `β^φ * p(y^φ)` is moved by the complex matrix of `z⁻¹`
+    let φ := Φ.embedding w
+    let Q : GL n ℂ := GeneralLinearGroup.map φ z⁻¹
+    have hQ_coe : (Q : Matrix n n ℂ) = (↑z⁻¹ : Matrix n n E).map φ :=
+      GeneralLinearGroup.val_map_apply _ _
+    have hQ : y.map φ * Q =
+        Q * ((z : Matrix n n E) * y * (↑z⁻¹ : Matrix n n E)).map φ := by
+      rw [hQ_coe, ← Matrix.map_mul, ← Matrix.map_mul, Matrix.mul_assoc, Units.inv_mul_cancel_left]
+    have h_aeval := aeval_mul_eq_mul_aeval hQ (signPolynomial φ y (ε w))
+    have hφ : Function.Semiconj φ star star := fun x ↦ by
+      rw [IsCMField.star_eq_complexConj, IsCMField.complexEmbedding_complexConj, Complex.star_def]
+    have h_pos' := (IsUnit.posDef_star_left_conjugate_iff Q.isUnit).2 (h_pos w)
+    rw [signPolynomial_congr h_char, Matrix.map_mul, Matrix.map_mul,
+      conjTranspose_map φ hφ, ← hQ_coe, Matrix.mul_assoc, ← h_aeval, ← star_eq_conjTranspose]
+    simpa only [Matrix.mul_assoc] using h_pos'
+
+/-- **Change of basis.** For `z ∈ GL_n(E)`, the pair `(z y z⁻¹, z x)` has type `(ε, ν, F)` if and
+only if `(y, x)` has type `(ε, ν, F)`. -/
+theorem hasSignType_units_conj_iff [StarModule E A] {y : Matrix n n E} {x : GL n A}
+    {Φ : TauCeti.CMType E} {ε : InfinitePlace E → n → SignType} {ν : ℚ} {F : Set (Matrix n n A)}
+    (z : GL n E) :
+    HasSignType ((z : Matrix n n E) * y * (↑z⁻¹ : Matrix n n E))
+      (GeneralLinearGroup.map (algebraMap E A) z * x) Φ ε ν F ↔ y.HasSignType x Φ ε ν F := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.units_conj z⟩
+  simpa [Matrix.mul_assoc, -coe_units_inv] using h.units_conj z⁻¹
+
 variable {y β : Matrix n n E} {ν : ℚ}
 
 /-- **Changing the form by `δ(y)` multiplies the signs by those of `δ`.** Let `y` be an elliptic
@@ -147,12 +195,9 @@ theorem IsEllipticSimilitude.posDef_map_mul_aeval_signPolynomial_mul_iff
     posDef_mul_aeval_iff hP hb]
   refine forall_congr' fun i ↦ ?_
   -- The eigenvalue `d i` is the `j`-th numbered root for some `j`.
-  obtain ⟨j, hj⟩ : d i ∈ Set.range r := by
-    have hroot := mem_roots_charpoly_of_mul_eq_mul_diagonal hP i
-    rw [charpoly_map, mem_roots ((charpoly_monic y).map φ).ne_zero] at hroot
-    rw [(isRootEnumeration_rootEnumeration_charpoly_map (IsAlgClosed.splits _)).range_eq_rootSet,
-      mem_rootSet_of_ne ((charpoly_monic y).map φ).ne_zero, coe_aeval_eq_eval]
-    exact hroot
+  obtain ⟨j, hj⟩ : d i ∈ Set.range r :=
+    (mem_range_rootEnumeration_charpoly_map_iff (IsAlgClosed.splits _)).2
+      (isRoot_of_mem_roots (mem_roots_charpoly_of_mul_eq_mul_diagonal hP i))
   have hsep := h.separable_charpoly
   rw [← hj, eval_mul, eval_signPolynomial_rootEnumeration hsep.map,
     eval_signPolynomial_rootEnumeration hsep.map, Pi.mul_apply, SignType.coe_mul]

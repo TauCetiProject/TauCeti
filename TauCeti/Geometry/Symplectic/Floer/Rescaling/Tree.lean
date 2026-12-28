@@ -74,10 +74,10 @@ masses satisfy `η ≤ m' z ≤ m - η`, together with a bubble tree at every bu
 level, for the composed centres and scales and the mass `m' z`. Being an inductive proposition
 whose levels have finitely many bubbling points, a bubble tree is finite, and the mass drops by at
 least `η` from a level to the next, so its depth is at most `m / η`. Its leaves are the levels
-without bubbling points, along which the composed rescalings converge on the whole plane. There is
-`η > 0` such that every concentration of a mass `m > 0` carries a bubble tree with mass gap `η`
-along a subsequence: at each level the part of the mass kept in the unit disc is
-`a = m - min (δ / 2) (m / 2)`, so the masses of the next level lie between `δ` and `m - δ / 2`, the
+without bubbling points, along which the composed rescalings converge on the whole plane. For
+every mass gap `0 < η ≤ δ / 2`, every concentration of a mass `m > 0` carries a bubble tree with
+mass gap `η` along a subsequence: at each level the part of the mass kept in the unit disc is
+`a = m - min η (m / 2)`, so the masses of the next level lie between `δ` and `m - η`, the
 construction is repeated at each bubbling point by induction on `⌈m / η⌉`, and the subsequences
 of the finitely many children are merged with `TauCeti.extraction_forall_mem_finset`. At a bubbling
 point of the solutions themselves this is
@@ -86,10 +86,11 @@ namespace `TauCeti.SmoothTwoForm`. When the energy concentrates masses at the po
 set, as at the bubbling points of Gromov–Floer compactness over a parameter window, one
 subsequence carries a bubble tree at each of them, for the structure frozen there at the limit
 parameter (in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`,
-`exists_strictMono_forall_mem_exists_isBubbleTree_parametric`): each tree is built on a closed disc
-about its point that meets the set only there, and the subsequences of the finitely many points are
-merged. When the data are read on an open set `W ⊇ {p₀} × Z` rather than on a product, the tube
-lemma first gives a product inside `W` about the limit parameter and the set
+`exists_strictMono_forall_mem_exists_isBubbleTree_parametric`), with mass gaps below prescribed
+positive bounds: each tree is built on a closed disc about its point that meets the set only there,
+and the subsequences of the finitely many points are merged. When the data are read on an open set
+`W ⊇ {p₀} × Z` rather than on a product, the tube lemma first gives a product inside `W` about the
+limit parameter and the set
 (`exists_strictMono_forall_mem_exists_isBubbleTree_parametric_of_singleton_prod_subset`, in the
 same namespace). For fixed data this is
 `TauCeti.SmoothTwoForm.IsNondegenerate.exists_strictMono_forall_mem_exists_isBubbleTree`.
@@ -97,14 +98,14 @@ same namespace). For fixed data this is
 The tree records the spheres, the energies of the unit discs of the composed rescalings and the
 masses at their bubbling points. It does not record which levels are constant (ghost) spheres, that
 no energy is lost on the necks between consecutive levels, or that the bubbles are attached at their
-bubbling points. Under the soft rescaling hypotheses on the neck between two consecutive levels, a
-child level is attached to its parent at its bubbling point
-(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_pos_forall_eq_of_isBubbleLevel`, in
-`TauCeti.Geometry.Symplectic.Floer.Rescaling.Tree.Attachment`). When the neck between a level and
-its parent carries little energy, no energy is lost there: the mass of the parent's bubbling point
-is the area of the sphere of the level plus the masses of its own bubbling points
+bubbling points. For fixed data and a small mass gap the last two hold. No energy is lost at a level
+whose neck to its parent carries little energy: the mass of the parent's bubbling point is the area
+of the sphere of the level plus the masses of its own bubbling points
 (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_pos_forall_eq_integral_add_sum_of_isBubbleLevel`,
-in `TauCeti.Geometry.Symplectic.Floer.Rescaling.Tree.Energy`).
+in `TauCeti.Geometry.Symplectic.Floer.Rescaling.Tree.Energy`). Such a level is attached to its
+parent at the bubbling point, and a bubble tree of small mass gap is a tree of spheres connected to
+each other and to the limit at the bubbling point (`TauCeti.SmoothTwoForm.IsAttachedBubbleTree`, in
+`TauCeti.Geometry.Symplectic.Floer.Rescaling.Tree.Attachment`).
 
 ## Main definitions
 
@@ -120,8 +121,8 @@ in `TauCeti.Geometry.Symplectic.Floer.Rescaling.Tree.Energy`).
 * `IsNondegenerate.exists_pos_forall_exists_isBubbleTree_of_tendsto_setIntegral_ball`, in the
   namespace `TauCeti.SmoothTwoForm`: the same at a bubbling point of the solutions themselves.
 * `IsNondegenerate.exists_strictMono_forall_mem_exists_isBubbleTree_parametric`, in the namespace
-  `TauCeti.SmoothTwoForm`: one subsequence of solutions of a family carries a bubble tree at every
-  point of a finite set of bubbling points.
+  `TauCeti.SmoothTwoForm`: one subsequence of solutions of a family carries a bubble tree of small
+  mass gap at every point of a finite set of bubbling points.
 * `exists_strictMono_forall_mem_exists_isBubbleTree_parametric_of_singleton_prod_subset`, in the
   namespace `TauCeti.SmoothTwoForm.IsNondegenerate`: the same for data read on an open set
   containing `{p₀} × Z`.
@@ -265,6 +266,28 @@ theorem IsBubbleLevel.tendsto_add_smul
   have h₁ := (tendsto_add_smul_of_tendsto_add_smul hε₀ hsw h.tendsto_center).add
     (hk.smul_const z)
   rwa [zero_smul, add_zero] at h₁
+
+/-- Eventually, the closed square of radius `κₙ T` about the composed centre `cₙ = sₙ + εₙ s'ₙ` of a
+level at `w₀` lies in the square of radius `εₙ r` about `sₙ + εₙ w₀`, for `r > 0`. -/
+theorem IsBubbleLevel.eventually_closedBall_subset_ball
+    (h : IsBubbleLevel ω Ks Kt J₀ e u s ε w₀ ε' s' Z v q m' a)
+    (hε : ∀ᶠ n in atTop, 0 < ε n) (T : ℝ) {r : ℝ} (hr : 0 < r) :
+    ∀ᶠ n in atTop, closedBall (s n + ε n • s' n) (ε n * ε' n * T) ⊆
+      ball (s n + ε n • w₀) (ε n * r) := by
+  have hlim : Tendsto (fun n ↦ ‖s' n - w₀‖ + ε' n * T) atTop (𝓝 0) := by
+    have h₁ : Tendsto (fun n ↦ ‖s' n - w₀‖) atTop (𝓝 0) :=
+      tendsto_iff_norm_sub_tendsto_zero.1 h.tendsto_center
+    simpa using h₁.add ((tendsto_nhds_of_tendsto_nhdsWithin h.tendsto_scale).mul_const T)
+  filter_upwards [hε, hlim.eventually (gt_mem_nhds hr)] with n hεn hn y hy
+  rw [mem_closedBall_iff_norm] at hy
+  rw [mem_ball_iff_norm]
+  have hcσ : ‖s n + ε n • s' n - (s n + ε n • w₀)‖ = ε n * ‖s' n - w₀‖ := by
+    rw [add_sub_add_left_eq_sub, ← smul_sub, norm_smul, Real.norm_of_nonneg hεn.le]
+  calc ‖y - (s n + ε n • w₀)‖
+      ≤ ‖y - (s n + ε n • s' n)‖ + ‖s n + ε n • s' n - (s n + ε n • w₀)‖ :=
+        norm_sub_le_norm_sub_add_norm_sub _ _ _
+    _ ≤ ε n * (‖s' n - w₀‖ + ε' n * T) := by rw [hcσ]; nlinarith
+    _ < ε n * r := by gcongr
 
 /-- Every bubbling point `z` of a level carries its mass `m' z` in the form
 `m' z + ∫_{B_r(z) \ {z}} f`, for the area density `f` of the map of the level: the form of a
@@ -592,8 +615,8 @@ nondegenerate two-form on a compact boundaryless manifold `M`, and let the famil
 `J_p`, `K_{s,p}`, `K_{t,p}` satisfy the hypotheses of
 `IsNondegenerate.exists_tendstoLocallyUniformlyOn_comp_rescale_subseq_off_discrete` near `p₀` and
 `closedBall z₀ ρ`, with the structure `J_{p₀}(z₀, ·)` frozen at the limit parameter and at `z₀`
-equal to a smooth almost complex structure `J₀`. There is a mass gap `η > 0` with the following
-property.
+equal to a smooth almost complex structure `J₀`. There is `η₀ > 0` such that every mass gap
+`0 < η ≤ η₀` has the following property.
 
 Let `uₙ` be smooth solutions on `B_ρ(z₀)` of the Floer equation for the data at parameters
 `pₙ → p₀`, with integrable energy densities of integral at most `A`. Let `w ↦ uₙ(sₙ + εₙ w)` be
@@ -626,7 +649,8 @@ theorem exists_pos_forall_exists_isBubbleTree
     (hBt : ∀ p ∈ C, ∀ z ∈ closedBall z₀ ρ, ∀ x,
       ‖mvfderiv I e x (ω.hamiltonianVectorField (Kt p z) x)‖ ≤ B)
     (hJ₀ : ∀ x, J p₀ z₀ x = J₀.almostComplexStructureAt x) :
-    ∃ η > 0, ∀ ⦃p : ℕ → P⦄ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃s : ℕ → ℝ × ℝ⦄ ⦃ε : ℕ → ℝ⦄ ⦃w₀ : ℝ × ℝ⦄
+    ∃ η₀ > 0, ∀ η ∈ Ioc 0 η₀,
+      ∀ ⦃p : ℕ → P⦄ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃s : ℕ → ℝ × ℝ⦄ ⦃ε : ℕ → ℝ⦄ ⦃w₀ : ℝ × ℝ⦄
       ⦃A m ε₀ ρ₁ : ℝ⦄ ⦃f : ℝ × ℝ → ℝ⦄,
       (∀ n, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u n) (ball z₀ ρ)) →
       (∀ n, ∀ y ∈ ball z₀ ρ, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
@@ -645,34 +669,30 @@ theorem exists_pos_forall_exists_isBubbleTree
           (ε ∘ φ) w₀ m := by
   obtain ⟨δ, hδ, hlevel⟩ := exists_pos_forall_exists_isBubbleLevel hω he he_inj hW hC hρ hCW hJ
     hXs hXt hJt hc hJc hBs hBt hJ₀
-  refine ⟨δ / 2, half_pos hδ, fun p u s ε w₀ A m ε₀ ρ₁ f hu hfl hint hA hp hε hε₀ hsw hρ₁ hf hm
-    hm₀ ↦ ?_⟩
-  -- Induction on a bound `N (δ / 2)` of the mass, which drops by `δ / 2` from a level to the next.
-  obtain ⟨N, hmN⟩ : ∃ N : ℕ, m ≤ N * (δ / 2) :=
-    ⟨⌈m / (δ / 2)⌉₊, (div_le_iff₀ (half_pos hδ)).1 (Nat.le_ceil _)⟩
+  refine ⟨δ / 2, half_pos hδ, fun η hη p u s ε w₀ A m ε₀ ρ₁ f hu hfl hint hA hp hε hε₀ hsw hρ₁ hf
+    hm hm₀ ↦ ?_⟩
+  obtain ⟨hη₀, hηδ⟩ := hη
+  -- Induction on a bound `N η` of the mass, which drops by `η` from a level to the next.
+  obtain ⟨N, hmN⟩ : ∃ N : ℕ, m ≤ N * η := ⟨⌈m / η⌉₊, (div_le_iff₀ hη₀).1 (Nat.le_ceil _)⟩
   induction N generalizing p u s ε w₀ m ε₀ ρ₁ f with
   | zero => exact (hm₀.not_ge (by simpa using hmN)).elim
   | succ N ih =>
-    -- The level at `w₀` keeps the part `m - min (δ / 2) (m / 2)` of the mass in the unit disc.
+    -- The level at `w₀` keeps the part `m - min η (m / 2)` of the mass in the unit disc.
     obtain ⟨φ, ε', s', Z, v, q, m', hφ, hL, hZm⟩ := hlevel hu hfl hint hA hp hε hε₀ hsw hρ₁ hf hm
-      (a := m - min (δ / 2) (m / 2)) (by linarith [min_le_right (δ / 2) (m / 2)])
-      (by linarith [lt_min (half_pos hδ) (half_pos hm₀)])
-      (by linarith [min_le_left (δ / 2) (m / 2)])
-    -- Its masses lie between `δ` and `m - δ / 2`.
-    have hmass (z : ℝ × ℝ) (hz : z ∈ Z) : δ / 2 ≤ m' z ∧ m' z + δ / 2 ≤ m := by
+      (a := m - min η (m / 2)) (by linarith [min_le_right η (m / 2)])
+      (by linarith [lt_min hη₀ (half_pos hm₀)])
+      (by linarith [min_le_left η (m / 2)])
+    -- Its masses lie between `δ` and `m - η`.
+    have hmass (z : ℝ × ℝ) (hz : z ∈ Z) : η ≤ m' z ∧ m' z + η ≤ m := by
       obtain ⟨h₁, h₂⟩ := hZm z hz
       refine ⟨by linarith, ?_⟩
-      rcases le_total (δ / 2) (m / 2) with h | h
-      · rw [min_eq_left h] at h₂
-        linarith
-      · rw [min_eq_right h] at h₂
-        linarith
+      rcases min_cases η (m / 2) with ⟨h, _⟩ | ⟨h, _⟩ <;> linarith
     -- The concentration at each bubbling point is of the form assumed, for the composed centres
     -- and scales, so the induction hypothesis applies there along every further subsequence.
     rw [Nat.cast_succ, add_mul, one_mul] at hmN
     have hchild (z : ℝ × ℝ) (hz : z ∈ Z) (ψ : ℕ → ℕ) (hψ : StrictMono ψ) :
         ∃ ψ' : ℕ → ℕ, StrictMono ψ' ∧ IsBubbleTree ω (fun n ↦ Ks (p (φ ((ψ ∘ ψ') n))))
-          (fun n ↦ Kt (p (φ ((ψ ∘ ψ') n)))) J₀ e (δ / 2) (u ∘ φ ∘ (ψ ∘ ψ'))
+          (fun n ↦ Kt (p (φ ((ψ ∘ ψ') n)))) J₀ e η (u ∘ φ ∘ (ψ ∘ ψ'))
           ((fun n ↦ s (φ n) + ε (φ n) • s' n) ∘ (ψ ∘ ψ'))
           ((fun n ↦ ε (φ n) * ε' n) ∘ (ψ ∘ ψ')) z (m' z) := by
       have hL' := hL.comp_strictMono hψ
@@ -690,11 +710,11 @@ theorem exists_pos_forall_exists_isBubbleTree
     -- One subsequence carries the trees at all the finitely many bubbling points.
     obtain ⟨χ, hχ, hT⟩ := extraction_forall_mem_finset (s := Z)
       (P := fun z ψ ↦ IsBubbleTree ω (fun n ↦ Ks (p (φ (ψ n)))) (fun n ↦ Kt (p (φ (ψ n)))) J₀ e
-        (δ / 2) (u ∘ φ ∘ ψ) ((fun n ↦ s (φ n) + ε (φ n) • s' n) ∘ ψ)
+        η (u ∘ φ ∘ ψ) ((fun n ↦ s (φ n) + ε (φ n) • s' n) ∘ ψ)
         ((fun n ↦ ε (φ n) * ε' n) ∘ ψ) z (m' z))
       hchild fun z _ ψ ψ' hψ' h ↦ h.comp_strictMono hψ'
     exact ⟨φ ∘ χ, hφ.comp hχ, .intro (ε' ∘ χ) (s' ∘ χ) Z v q m' _ (hL.comp_strictMono hχ)
-      ⟨by linarith [min_le_right (δ / 2) (m / 2)], by linarith [min_le_left (δ / 2) (m / 2)]⟩
+      ⟨by linarith [min_le_right η (m / 2)], by linarith [min_le_left η (m / 2)]⟩
       hmass hT⟩
 
 /-- **The bubble tree at a bubbling point of solutions of a family.** Let `ω` be a nondegenerate
@@ -702,8 +722,8 @@ two-form on a compact boundaryless manifold `M`, and let the family of Floer dat
 `K_{t,p}` satisfy the hypotheses of
 `IsNondegenerate.exists_tendstoLocallyUniformlyOn_comp_rescale_subseq_off_discrete` near `p₀` and
 `closedBall z₀ ρ`, with the structure `J_{p₀}(z₀, ·)` frozen at the limit parameter and at `z₀`
-equal to a smooth almost complex structure `J₀`. There is a mass gap `η > 0` with the following
-property.
+equal to a smooth almost complex structure `J₀`. There is `η₀ > 0` such that every mass gap
+`0 < η ≤ η₀` has the following property.
 
 Let `uₙ` be smooth solutions on `B_ρ(z₀)` of the Floer equation for the data at parameters
 `pₙ → p₀`, with integrable energy densities of integral at most `A`, whose energy concentrates a
@@ -731,7 +751,7 @@ theorem exists_pos_forall_exists_isBubbleTree_of_tendsto_setIntegral_ball
     (hBt : ∀ p ∈ C, ∀ z ∈ closedBall z₀ ρ, ∀ x,
       ‖mvfderiv I e x (ω.hamiltonianVectorField (Kt p z) x)‖ ≤ B)
     (hJ₀ : ∀ x, J p₀ z₀ x = J₀.almostComplexStructureAt x) :
-    ∃ η > 0, ∀ ⦃p : ℕ → P⦄ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃A m : ℝ⦄ ⦃f : ℝ × ℝ → ℝ⦄,
+    ∃ η₀ > 0, ∀ η ∈ Ioc 0 η₀, ∀ ⦃p : ℕ → P⦄ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃A m : ℝ⦄ ⦃f : ℝ × ℝ → ℝ⦄,
       (∀ n, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u n) (ball z₀ ρ)) →
       (∀ n, ∀ y ∈ ball z₀ ρ, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
         (J (p n) y (u n y)) (ω.perturbedMFDeriv (Ks (p n)) (Kt (p n)) (u n) y).toLinearMap) →
@@ -745,11 +765,11 @@ theorem exists_pos_forall_exists_isBubbleTree_of_tendsto_setIntegral_ball
       0 < m → ∃ φ : ℕ → ℕ, StrictMono φ ∧
         IsBubbleTree ω (fun n ↦ Ks (p (φ n))) (fun n ↦ Kt (p (φ n))) J₀ e η (u ∘ φ) (fun _ ↦ 0)
           (fun _ ↦ 1) z₀ m := by
-  obtain ⟨η, hη, htree⟩ := exists_pos_forall_exists_isBubbleTree hω he he_inj hW hC hρ hCW hJ hXs
+  obtain ⟨η₀, hη₀, htree⟩ := exists_pos_forall_exists_isBubbleTree hω he he_inj hW hC hρ hCW hJ hXs
     hXt hJt hc hJc hBs hBt hJ₀
-  refine ⟨η, hη, fun p u A m f hu hfl hint hA hp hf hm hm₀ ↦ ?_⟩
+  refine ⟨η₀, hη₀, fun η hη p u A m f hu hfl hint hA hp hf hm hm₀ ↦ ?_⟩
   -- The rescaling `w ↦ 0 + 1 • w` of the solutions themselves, concentrating at `z₀`.
-  exact htree (s := fun _ ↦ 0) (ε := fun _ ↦ 1) (w₀ := z₀) hu hfl hint hA hp
+  exact htree η hη (s := fun _ ↦ 0) (ε := fun _ ↦ 1) (w₀ := z₀) hu hfl hint hA hp
     (.of_forall fun _ ↦ one_pos) tendsto_const_nhds (by simp) hρ hf
     (by simpa only [zero_add, one_smul, one_mul] using hm) hm₀
 
@@ -767,7 +787,7 @@ to `m z + ∫_{B_r(z) \ {z}} f` for a function `f` integrable on `U \ Z`, as at 
 of Gromov–Floer compactness over a parameter window, where `f` is the energy density of the limit.
 Then along one subsequence `φ` every `z ∈ Z` carries a bubble tree of mass `m z`, for the structure
 `J₀ = J_{p₀}(z, ·)` frozen at `z` and the energies of the data at the parameters `p_{φ n}`, with a
-mass gap `η > 0` depending on `z`. -/
+mass gap `η > 0` depending on `z` and smaller than a prescribed bound `θ z > 0`. -/
 theorem exists_strictMono_forall_mem_exists_isBubbleTree_parametric (hω : ω.IsNondegenerate)
     (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x) (he_inj : Injective e) {W : Set (P × (ℝ × ℝ))}
     {C : Set P} {p₀ : P} {U : Set (ℝ × ℝ)} (hW : IsOpen W) (hC : C ∈ 𝓝 p₀) (hU : IsOpen U)
@@ -795,9 +815,9 @@ theorem exists_strictMono_forall_mem_exists_isBubbleTree_parametric (hω : ω.Is
     (hm : ∀ z ∈ Z, ∀ᶠ r in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z r,
       ω.floerEnergyDensity (Ks (p n)) (Kt (p n)) (u n) y) atTop
       (𝓝 (m z + ∫ y in ball z r \ {z}, f y)))
-    (hm₀ : ∀ z ∈ Z, 0 < m z) :
+    (hm₀ : ∀ z ∈ Z, 0 < m z) {θ : ℝ × ℝ → ℝ} (hθ : ∀ z ∈ Z, 0 < θ z) :
     ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∀ z ∈ Z, ∃ J₀ : SmoothAlmostComplexStructure I M,
-      (∀ x v, J p₀ z x v = J₀ x v) ∧ ∃ η > 0,
+      (∀ x v, J p₀ z x v = J₀ x v) ∧ ∃ η > 0, η < θ z ∧
         IsBubbleTree ω (fun n ↦ Ks (p (φ n))) (fun n ↦ Kt (p (φ n))) J₀ e η (u ∘ φ) (fun _ ↦ 0)
           (fun _ ↦ 1) z (m z) := by
   refine extraction_forall_mem_finset (fun z hz ψ hψ ↦ ?_) fun z _ ψ ψ' hψ' ↦ ?_
@@ -816,21 +836,24 @@ theorem exists_strictMono_forall_mem_exists_isBubbleTree_parametric (hω : ω.Is
     obtain ⟨J₀, hJ₀z⟩ := hJ₀ z hz
     obtain ⟨c, hc, hJcD⟩ := hJc _ (isCompact_closedBall z _) hDU
     obtain ⟨B, hBD⟩ := hB _ (isCompact_closedBall z _) hDU
-    obtain ⟨η, hη, htree⟩ := exists_pos_forall_exists_isBubbleTree_of_tendsto_setIntegral_ball hω
+    obtain ⟨η₀, hη₀, htree⟩ := exists_pos_forall_exists_isBubbleTree_of_tendsto_setIntegral_ball hω
       he he_inj hW hC hρ ((prod_mono subset_rfl hDU).trans hCU) hJ hXs hXt
       (fun q hq y hy ↦ hJt q hq y (hDU hy)) hc hJcD (fun q hq y hy x ↦ (hBD q hq y hy x).1)
       (fun q hq y hy x ↦ (hBD q hq y hy x).2) fun x ↦ AlmostComplexStructure.ext fun v ↦ by
         rw [hJ₀z, SmoothAlmostComplexStructure.almostComplexStructureAt_apply]
+    -- A gap below both `η₀` and `θ z`.
+    obtain ⟨η, hη, hηθ⟩ := exists_between (lt_min hη₀ (hθ z hz))
+    obtain ⟨hηη₀, hηθ⟩ := lt_min_iff.1 hηθ
     -- The energies over the disc converge, so they are bounded.
     obtain ⟨A, hA⟩ := (hmρ.comp hψ.tendsto_atTop).bddAbove_range
-    obtain ⟨ψ', hψ', hT⟩ := htree (p := p ∘ ψ) (u := u ∘ ψ) (A := A) (m := m z) (f := f)
-      (fun n ↦ (hu (ψ n)).mono hBU) (fun n y hy ↦ hfl (ψ n) y (hBU hy))
+    obtain ⟨ψ', hψ', hT⟩ := htree η ⟨hη, hηη₀.le⟩ (p := p ∘ ψ) (u := u ∘ ψ) (A := A)
+      (m := m z) (f := f) (fun n ↦ (hu (ψ n)).mono hBU) (fun n y hy ↦ hfl (ψ n) y (hBU hy))
       (fun n ↦ (hint (ψ n)).mono_set hBU) (fun n ↦ hA ⟨n, rfl⟩) (hp.comp hψ.tendsto_atTop)
       (hf.mono_set hBZ) ((hm z hz).mono fun r hr ↦ hr.comp hψ.tendsto_atTop) (hm₀ z hz)
-    exact ⟨ψ', hψ', J₀, hJ₀z, η, hη, hT⟩
+    exact ⟨ψ', hψ', J₀, hJ₀z, η, hη, hηθ, hT⟩
   · -- Bubble trees pass to subsequences.
-    rintro ⟨J₀, hJ₀z, η, hη, hT⟩
-    exact ⟨J₀, hJ₀z, η, hη, hT.comp_strictMono hψ'⟩
+    rintro ⟨J₀, hJ₀z, η, hη, hηθ, hT⟩
+    exact ⟨J₀, hJ₀z, η, hη, hηθ, hT.comp_strictMono hψ'⟩
 
 /-- **Bubble trees at all the bubbling points at once, for a family of data on an open set.** The
 same as `exists_strictMono_forall_mem_exists_isBubbleTree_parametric`, with the hypotheses on the
@@ -868,9 +891,9 @@ theorem exists_strictMono_forall_mem_exists_isBubbleTree_parametric_of_singleton
     (hm : ∀ z ∈ Z, ∀ᶠ r in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z r,
       ω.floerEnergyDensity (Ks (p n)) (Kt (p n)) (u n) y) atTop
       (𝓝 (m z + ∫ y in ball z r \ {z}, f y)))
-    (hm₀ : ∀ z ∈ Z, 0 < m z) :
+    (hm₀ : ∀ z ∈ Z, 0 < m z) {θ : ℝ × ℝ → ℝ} (hθ : ∀ z ∈ Z, 0 < θ z) :
     ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∀ z ∈ Z, ∃ J₀ : SmoothAlmostComplexStructure I M,
-      (∀ x v, J p₀ z x v = J₀ x v) ∧ ∃ η > 0,
+      (∀ x v, J p₀ z x v = J₀ x v) ∧ ∃ η > 0, η < θ z ∧
         IsBubbleTree ω (fun n ↦ Ks (p (φ n))) (fun n ↦ Kt (p (φ n))) J₀ e η (u ∘ φ) (fun _ ↦ 0)
           (fun _ ↦ 1) z (m z) := by
   -- By the tube lemma with compact neighbourhoods, a compact neighbourhood `C` of `p₀` and a
@@ -892,7 +915,7 @@ theorem exists_strictMono_forall_mem_exists_isBubbleTree_parametric_of_singleton
     (fun D hD hDV ↦ hJc C D hCc hD (hCD hDV) (hDV.trans hVU))
     (fun D hD hDV ↦ hB C D hCc hD (hCD hDV) (hDV.trans hVU))
     hp (fun n ↦ (hu n).mono hVU) (fun n y hy ↦ hfl n y (hVU hy)) (fun n ↦ (hint n).mono_set hVU)
-    (subset_inter hZO hZU) hJ₀ (hf.mono_set (sdiff_subset_sdiff_left hVU)) hm hm₀
+    (subset_inter hZO hZU) hJ₀ (hf.mono_set (sdiff_subset_sdiff_left hVU)) hm hm₀ hθ
 
 end Parametric
 
@@ -909,7 +932,7 @@ masses `m z > 0`: for small `r > 0`, the energies of `uₙ` over `B_r(z)` conver
 `m z + ∫_{B_r(z) \ {z}} f` for a function `f` integrable on `U \ Z`, as at the bubbling points of
 Gromov–Floer compactness, where `f` is the energy density of the limit. Then along one subsequence
 `φ` every `z ∈ Z` carries a bubble tree of mass `m z`, for the structure `J₀ = J(z, ·)` frozen at
-`z`, with a mass gap `η > 0` depending on `z`.
+`z`, with a mass gap `η > 0` depending on `z`, below any prescribed positive bound `θ z`.
 
 This is the case of a one-point parameter space of
 `IsNondegenerate.exists_strictMono_forall_mem_exists_isBubbleTree_parametric`. -/
@@ -935,24 +958,25 @@ theorem exists_strictMono_forall_mem_exists_isBubbleTree (hω : ω.IsNondegenera
     (hf : IntegrableOn f (U \ ↑Z))
     (hm : ∀ z ∈ Z, ∀ᶠ r in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z r,
       ω.floerEnergyDensity Ks Kt (u n) y) atTop (𝓝 (m z + ∫ y in ball z r \ {z}, f y)))
-    (hm₀ : ∀ z ∈ Z, 0 < m z) :
+    (hm₀ : ∀ z ∈ Z, 0 < m z) {θ : ℝ × ℝ → ℝ} (hθ : ∀ z ∈ Z, 0 < θ z) :
     ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∀ z ∈ Z, ∃ J₀ : SmoothAlmostComplexStructure I M,
-      (∀ x v, J z x v = J₀ x v) ∧ ∃ η > 0,
+      (∀ x v, J z x v = J₀ x v) ∧ ∃ η > 0, η < θ z ∧
         IsBubbleTree ω (fun _ ↦ Ks) (fun _ ↦ Kt) J₀ e η (u ∘ φ) (fun _ ↦ 0) (fun _ ↦ 1) z
           (m z) := by
   -- The constant family over the one-point parameter space `Unit`, on `W = univ × U`.
   have hπ (α : M) : MapsTo (fun q : (Unit × (ℝ × ℝ)) × E ↦ (q.1.2, q.2))
       ((univ ×ˢ U) ×ˢ (extChartAt I α).target) (U ×ˢ (extChartAt I α).target) :=
     fun q hq ↦ ⟨hq.1.2, hq.2⟩
-  exact exists_strictMono_forall_mem_exists_isBubbleTree_parametric (J := fun (_ : Unit) ↦ J)
-    (Ks := fun _ ↦ Ks) (Kt := fun _ ↦ Kt) (p₀ := ()) (p := fun _ ↦ ()) hω he he_inj
+  exact exists_strictMono_forall_mem_exists_isBubbleTree_parametric
+    (J := fun (_ : Unit) ↦ J) (Ks := fun _ ↦ Ks) (Kt := fun _ ↦ Kt) (p₀ := ()) (p := fun _ ↦ ()) hω
+    he he_inj
     (isOpen_univ.prod hU) univ_mem hU subset_rfl
     (fun α ↦ Floer.contDiffOn_almostComplexInChartAt_uncurry_const (hJ α) (hπ α))
     (fun α ↦ contDiffOn_hamiltonianVectorFieldInChartAt_uncurry_const (hXs α) (hπ α))
     (fun α ↦ contDiffOn_hamiltonianVectorFieldInChartAt_uncurry_const (hXt α) (hπ α))
     (fun _ _ ↦ hJt) (fun D hD hDU ↦ (hJc D hD hDU).imp fun _ h ↦ ⟨h.1, fun _ _ ↦ h.2⟩)
     (fun D hD hDU ↦ (hB D hD hDU).imp fun _ h _ _ ↦ h) tendsto_const_nhds hu hfl hint hZU hJ₀
-    hf hm hm₀
+    hf hm hm₀ hθ
 
 /-- **Bubble trees at all the bubbling points at once, for Floer data on the whole plane.** Let `ω`
 be a nondegenerate two-form on a compact boundaryless manifold `M`, let `K = K_s ds + K_t dt` be a
@@ -978,9 +1002,9 @@ theorem exists_strictMono_forall_mem_exists_isBubbleTree_of_contMDiff (hω : ω.
     (hf : IntegrableOn f (U \ ↑Z))
     (hm : ∀ z ∈ Z, ∀ᶠ r in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z r,
       ω.floerEnergyDensity Ks Kt (u n) y) atTop (𝓝 (m z + ∫ y in ball z r \ {z}, f y)))
-    (hm₀ : ∀ z ∈ Z, 0 < m z) :
+    (hm₀ : ∀ z ∈ Z, 0 < m z) {θ : ℝ × ℝ → ℝ} (hθ : ∀ z ∈ Z, 0 < θ z) :
     ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∀ z ∈ Z, ∃ J₀ : SmoothAlmostComplexStructure I M,
-      (∀ x v, J z x v = J₀ x v) ∧ ∃ η > 0,
+      (∀ x v, J z x v = J₀ x v) ∧ ∃ η > 0, η < θ z ∧
         IsBubbleTree ω (fun _ ↦ Ks) (fun _ ↦ Kt) J₀ e η (u ∘ φ) (fun _ ↦ 0) (fun _ ↦ 1) z
           (m z) := by
   have hX {K : ℝ × ℝ → M → ℝ} (hK : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry K))
@@ -991,15 +1015,22 @@ theorem exists_strictMono_forall_mem_exists_isBubbleTree_of_contMDiff (hω : ω.
   -- Over every compact set `D` of the domain, on the compact manifold `M`, the structures are
   -- uniformly tame and the pushforwards of the Hamiltonian vector fields are bounded.
   have hcB {D : Set (ℝ × ℝ)} (hD : IsCompact D) :=
-    hω.exists_pos_forall_mul_norm_mvfderiv_sq_le_and_norm_le hD
-      (fun α ↦ (hJ α).continuousOn.mono (prod_mono (subset_univ _) subset_rfl)) (fun z _ ↦ hJt z)
-      (fun _ _ _ ↦ hKs.contMDiffAt.of_le (by norm_num))
-      (fun _ _ _ ↦ hKt.contMDiffAt.of_le (by norm_num)) he
+    hω.exists_pos_forall_mul_norm_mvfderiv_sq_le_and_norm_le hD isCompact_univ
+      (fun α _ ↦ (hJ α).continuousOn.mono (prod_mono (subset_univ _) subset_rfl))
+      (fun α _ ↦ (hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 0)
+        (fun _ _ _ ↦ hKs.contMDiffAt.of_le (by norm_num)) α).continuousOn.mono
+          (prod_mono (subset_univ _) subset_rfl))
+      (fun α _ ↦ (hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 0)
+        (fun _ _ _ ↦ hKt.contMDiffAt.of_le (by norm_num)) α).continuousOn.mono
+          (prod_mono (subset_univ _) subset_rfl))
+      (fun z _ x _ ↦ hJt z x) he
   refine hω.exists_strictMono_forall_mem_exists_isBubbleTree
     (fun x ↦ he.mdifferentiableAt one_ne_zero) he_inj hU
     (fun α ↦ (hJ α).mono (prod_mono (subset_univ _) subset_rfl)) (hX hKs) (hX hKt)
-    (fun z _ ↦ hJt z) (fun D hD _ ↦ (hcB hD).imp fun _ ⟨hc, _, hJc, _⟩ ↦ ⟨hc, hJc⟩)
-    (fun D hD _ ↦ have ⟨_, _, B, _, hB⟩ := hcB hD; ⟨B, hB⟩) hu hfl hint hZU hJ₀ hf hm hm₀
+    (fun z _ ↦ hJt z) (fun D hD _ ↦ (hcB hD).imp fun _ ⟨hc, _, hJc, _⟩ ↦
+      ⟨hc, fun z hz x ↦ hJc z hz x (mem_univ x)⟩)
+    (fun D hD _ ↦ have ⟨_, _, B, _, hB⟩ := hcB hD
+      ⟨B, fun z hz x ↦ hB z hz x (mem_univ x)⟩) hu hfl hint hZU hJ₀ hf hm hm₀ hθ
 
 end IsNondegenerate
 

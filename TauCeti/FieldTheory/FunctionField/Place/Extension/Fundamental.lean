@@ -13,7 +13,7 @@ import TauCeti.RingTheory.DedekindDomain.IntegralClosure
 import TauCeti.RingTheory.IntegralClosure.MvPolynomial
 import TauCeti.RingTheory.Localization.Integral
 -- Proof-only: residue separability of the local model at the centre of a place.
-import TauCeti.RingTheory.RamificationInertia.Unramified
+import TauCeti.RingTheory.LocalRing.ResidueField.Instances
 
 /-!
 # The fundamental identity and local integral closure at an arbitrary place
@@ -181,17 +181,10 @@ theorem isSeparable_quotient_centerIntegralClosure_iff :
       Algebra.IsSeparable (P'.restrict k F).ResidueField P'.ResidueField := by
   let O := (P'.restrict k F).integers
   let q := (centerIntegralClosure k F P').asIdeal
-  -- `𝒪'_P` is Dedekind even when `F' / F` is inseparable, so the centre is maximal.
-  have : IsDedekindDomain (integralClosure O F') := TauCeti.integralClosure.isDedekindDomain _ F F'
   have : IsScalarTower O (integralClosure O F') P'.integers :=
     IsScalarTower.to₁₂₃ O (integralClosure O F') P'.integers F'
   have := isLocalization_integers_centerIntegralClosure k F P'
-  -- `𝒪_{P'}` is the localization of `𝒪'_P` at its centre, compatibly with `𝒪_P`.
-  let e : Localization.AtPrime q ≃ₐ[O] P'.integers :=
-    (IsLocalization.algEquiv q.primeCompl (Localization.AtPrime q) P'.integers).restrictScalars O
-  have := Localization.AtPrime.isLocalHom_algebraMap_of_liesOver (R := O) q
-  rw [Ideal.isSeparable_quotient_iff_residueField]
-  exact AlgEquiv.Algebra.isSeparable_iff (IsLocalRing.ResidueField.mapAlgEquiv' e)
+  exact q.isSeparable_quotient_iff_residueField (R := O) P'.integers
 
 /-- **The valuation ring of `P'` is essentially of finite type over that of `P`** when the
 integral closure of `𝒪_P` in `F'` is module-finite over `𝒪_P`: it is the localization of that

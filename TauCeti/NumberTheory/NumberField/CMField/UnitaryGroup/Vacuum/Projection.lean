@@ -57,6 +57,8 @@ indicator of the vectors `x` whose finite coordinate `α⁻¹ x_f` is integral a
 * `TauCeti.WeilData.projOn_dataHeisenbergRep_finVec`,
   `TauCeti.WeilData.projOn_finHeisenbergOp_of_projectPlaces_eq_zero`: `P^S` commutes with
   `ϱ(finVec v)` and with `ϱ_f(v)` for `v` zero above `S ∪ conj S`.
+* `TauCeti.WeilData.projOn_dataHeisenbergRep_of_projectPlaces_eq_zero`: `P^S` commutes with `ϱ(y)`
+  for every adelic vector `y` whose finite part is zero above `S ∪ conj S`.
 * `TauCeti.WeilData.projOn_congr`: `P^S` depends only on `S ∪ conj S`.
 * `TauCeti.WeilData.projOn_realIntegrated`, `TauCeti.WeilData.projReal_projOn`: `P^S` commutes
   with the real insertion `v ⊗ ·` and with the real projection `pr_∞`.
@@ -233,6 +235,18 @@ theorem projOn_finHeisenbergOp_of_projectPlaces_eq_zero {y : n → 𝔸ᶠ[E]}
     W.projOn s S (W.finHeisenbergOp s y f) = W.finHeisenbergOp s y (W.projOn s S f) := by
   rw [finHeisenbergOp_apply, finHeisenbergOp_apply, map_smul,
     W.projOn_dataHeisenbergRep_finVec hy]
+
+/-- The vacuum projection `P^S` commutes with the Heisenberg operator of an adelic vector `y` that
+vanishes at every finite place of `S ∪ conj S`. -/
+theorem projOn_dataHeisenbergRep_of_projectPlaces_eq_zero
+    {y : (n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E])}
+    (hy : projectPlaces (S ∪ conjPlace ⁻¹' S) y.2 = 0) (f : W.spaceOfData s) :
+    W.projOn s S (W.dataHeisenbergRep s y f) = W.dataHeisenbergRep s y (W.projOn s S f) := by
+  obtain ⟨⟨a, z⟩, rfl⟩ := W.coordEquiv.surjective y
+  have hz : projectPlaces (S ∪ conjPlace ⁻¹' S) z = 0 := by
+    rw [← W.inv_smul_coordEquiv_snd a z, projectPlaces_smul, hy, smul_zero]
+  rw [W.dataHeisenbergRep_coordEquiv, W.dataHeisenbergRep_coordEquiv, map_smul,
+    projOn_dataHeisenbergRep_realVec, W.projOn_finHeisenbergOp_of_projectPlaces_eq_zero hz]
 
 omit [DecidableEq n] in
 open scoped Classical in

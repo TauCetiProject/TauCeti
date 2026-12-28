@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.RatFunc.Basic
 public import Mathlib.RingTheory.Polynomial.Basic
 import TauCeti.Algebra.Polynomial.FieldDivision
+import TauCeti.FieldTheory.RatFunc.Degree
 import TauCeti.FieldTheory.RatFunc.NumDenom
 
 /-!
@@ -121,16 +122,13 @@ theorem finrank_vectorFieldsAlong (f : RatFunc K) :
     ← degreeLT_succ_eq_degreeLE,
     (degreeLTEquiv K _).finrank_eq, Module.finrank_fin_fun]
 
-/-- If `f = P / Q` with `P` and `Q` coprime and `Q ≠ 0`, then `T_f` has dimension
+/-- If `f = P / Q` with `P` and `Q` coprime, then `T_f` has dimension
 `2 max (deg P) (deg Q) + 1`. -/
-theorem finrank_vectorFieldsAlong_div {P Q : K[X]} (hPQ : IsCoprime P Q) (hQ : Q ≠ 0) :
+theorem finrank_vectorFieldsAlong_div {P Q : K[X]} (hPQ : IsCoprime P Q) :
     Module.finrank K
         (algebraMap K[X] (RatFunc K) P / algebraMap K[X] (RatFunc K) Q).vectorFieldsAlong =
       2 * max P.natDegree Q.natDegree + 1 := by
-  set f := algebraMap K[X] (RatFunc K) P / algebraMap K[X] (RatFunc K) Q
-  obtain ⟨c, hc, hP, hQc⟩ :=
-    TauCeti.RatFunc.exists_ne_zero_eq_C_mul_num_and_eq_C_mul_denom hPQ hQ rfl (z := f)
-  rw [finrank_vectorFieldsAlong, hP, hQc, natDegree_C_mul hc, natDegree_C_mul hc]
+  rw [finrank_vectorFieldsAlong, ← mapDegree_def, mapDegree_div_of_isCoprime hPQ]
 
 /-- The space `T_f` is finite-dimensional, of dimension `2 d + 1`. -/
 instance (f : RatFunc K) : FiniteDimensional K f.vectorFieldsAlong :=

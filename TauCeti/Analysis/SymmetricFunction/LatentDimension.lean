@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.InvarianceOfDomain
+import TauCeti.LinearAlgebra.Dimension.RealRat
+import TauCeti.LinearAlgebra.LinearIndependent.Multiset
 import TauCeti.Order.ConditionallyCompletePartialOrder.Indexed
 import TauCeti.Topology.Order.FiniteFamily
 
@@ -17,8 +19,8 @@ A *sum decomposition* of a function `f` of `M` real numbers is a pair of maps `�
 *latent space*. By `TauCeti.invariant_iff_exists_continuous_comp_powerSum`, every continuous
 permutation-invariant function of `M` reals has such a decomposition with latent space `ℝ^M` and
 both maps continuous. This file shows that `M` latent dimensions are also necessary: if the
-maximum of `M` reals is `ρ (∑ i, φ (x i))` with `φ` continuous and `F` a finite-dimensional real
-normed space, then `M ≤ finrank ℝ F`, whatever the map `ρ` is.
+maximum of `M` reals is `ρ (∑ i, φ (x i))` with `φ` continuous and `F` a finite-dimensional
+Hausdorff real topological vector space, then `M ≤ finrank ℝ F`, whatever the map `ρ` is.
 
 The latent sum `x ↦ ∑ i, φ (x i)` must then be injective on nondecreasing tuples
 (`TauCeti.injOn_sum_of_iSup_eq`), for any `φ`. This holds more generally for tuples indexed by a
@@ -31,9 +33,13 @@ The strictly increasing tuples form a nonempty open subset of `ℝ^M`, so invari
 (`IsOpen.finrank_le_of_continuousOn_of_injOn`) bounds `M` once `φ` is continuous. The bound holds
 for families of reals indexed by any finite type, ordered along an enumeration.
 
-The continuity of `φ` cannot be dropped: an injection of `ℝ` into a Hamel basis of `ℝ` over `ℚ`
-is a map `φ : ℝ → ℝ` whose sums over `M` points determine the multiset of points, so the maximum
-factors through them.
+The continuity of `φ` cannot be dropped. If `φ : α → E` is linearly independent over a semiring
+of characteristic zero, the latent sum of a finite family determines its multiset of values, so
+every permutation-invariant function of the family into a nonempty type factors through the
+latent sum (`LinearIndependent.invariant_iff_exists_comp_sum`). An injection of `ℝ` into a Hamel
+basis of `ℝ` over `ℚ` is such a map `φ : ℝ → ℝ`, so the supremum `⨆ i, x i` of any number of
+reals, which is their maximum for a nonempty family and `0` for the empty one, factors through
+one latent dimension (`TauCeti.exists_sum_decomposition_iSup`).
 
 ## Main results
 
@@ -45,6 +51,12 @@ factors through them.
   `Fintype.card ι ≤ finrank ℝ F`.
 * `TauCeti.not_exists_sum_decomposition_iSup`: if `N < M`, the maximum of `M` reals is not
   `ρ (∑ i, φ (x i))` for any continuous `φ : ℝ → ℝ^N` and any `ρ`.
+* `TauCeti.exists_sum_decomposition_iSup`: for one (necessarily discontinuous) `φ : ℝ → ℝ`, the
+  supremum `⨆ i, x i` of every finite family of reals (its maximum when the family is nonempty,
+  `0` when it is empty) factors through its latent sum. It specializes
+  `LinearIndependent.invariant_iff_exists_comp_sum`: over a semiring of characteristic zero, a
+  function of finite families into a nonempty type is permutation-invariant if and only if it
+  factors through the latent sum of a linearly independent `φ`.
 
 ## References
 
@@ -97,11 +109,12 @@ end Injective
 
 section Dimension
 
-variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] {M : ℕ}
+variable {F : Type*} [AddCommGroup F] [Module ℝ F] [TopologicalSpace F] [IsTopologicalAddGroup F]
+  [ContinuousSMul ℝ F] [T2Space F] [FiniteDimensional ℝ F] {M : ℕ}
 
 /-- **The latent dimension is at least the number of points.** If the maximum of a finite family
 of reals indexed by `ι` is `ρ (∑ i, φ (x i))` for every family `x`, with `φ : ℝ → F` continuous
-into a finite-dimensional real normed space and `ρ : F → ℝ` arbitrary, then
+into a finite-dimensional Hausdorff real topological vector space and `ρ : F → ℝ` arbitrary, then
 `Fintype.card ι ≤ finrank ℝ F`. -/
 theorem _root_.Continuous.le_finrank_of_iSup_eq {ι : Type*} [Fintype ι] {φ : ℝ → F}
     (hφ : Continuous φ) {ρ : F → ℝ} (h : ∀ x : ι → ℝ, ⨆ i, x i = ρ (∑ i, φ (x i))) :
@@ -111,10 +124,12 @@ theorem _root_.Continuous.le_finrank_of_iSup_eq {ι : Type*} [Fintype ι] {φ : 
   let : LinearOrder ι := LinearOrder.lift' e e.injective
   -- The strictly increasing real families are the strictly decreasing families in `ℝᵒᵈ`.
   have hU : IsOpen {x : ι → ℝ | StrictMono x} := isOpen_setOf_strictAnti (Y := ℝᵒᵈ)
+  -- Invariance of dimension is stated for normed spaces, so read the latent sum in coordinates.
+  let L := (finBasis ℝ F).equivFunL
   simpa using hU.finrank_le_of_continuousOn_of_injOn
     ⟨fun i ↦ ((e i : ℕ) : ℝ), fun _ _ hij ↦ Nat.cast_lt.2 hij⟩
-    (by fun_prop : Continuous fun x : ι → ℝ ↦ ∑ i, φ (x i)).continuousOn
-    ((injOn_sum_of_iSup_eq h).mono fun _ hx ↦ hx.monotone)
+    (by fun_prop : Continuous fun x : ι → ℝ ↦ L (∑ i, φ (x i))).continuousOn
+    (L.injective.comp_injOn <| (injOn_sum_of_iSup_eq h).mono fun _ hx ↦ hx.monotone)
 
 /-- **A strengthening of Wagstaff–Fuchs–Engelcke–Posner–Osborne, Theorem 4.1**, which assumes
 `ρ` continuous. If `N < M`, the maximum of `M` reals is not `ρ (∑ i, φ (x i))` for any continuous
@@ -128,5 +143,22 @@ theorem not_exists_sum_decomposition_iSup {N : ℕ} (hNM : N < M) :
   omega
 
 end Dimension
+
+section Discontinuous
+
+/-- **The continuity of `φ` cannot be dropped** from `TauCeti.not_exists_sum_decomposition_iSup`.
+There is one map `φ : ℝ → ℝ` such that for every finite index type `ι` the supremum `⨆ i, x i` of
+the families `x : ι → ℝ` is `ρ (∑ i, φ (x i))` for some `ρ : ℝ → ℝ`; for instance an injection of
+`ℝ` into a Hamel basis of `ℝ` over `ℚ`. For nonempty `ι` this supremum is the maximum of the
+family; for empty `ι` it is `0`. So one latent dimension suffices for the maximum of any number of
+reals, while by `Continuous.le_finrank_of_iSup_eq` a continuous `φ` needs as many latent
+dimensions as there are points. -/
+theorem exists_sum_decomposition_iSup :
+    ∃ φ : ℝ → ℝ, ∀ (ι : Type*) [Fintype ι], ∃ ρ : ℝ → ℝ, ∀ x : ι → ℝ,
+      ⨆ i, x i = ρ (∑ i, φ (x i)) := by
+  obtain ⟨φ, hφ⟩ := exists_linearIndependent_rat_real
+  exact ⟨φ, fun ι _ ↦ hφ.invariant_iff_exists_comp_sum.1 fun σ x ↦ σ.surjective.iSup_comp x⟩
+
+end Discontinuous
 
 end TauCeti

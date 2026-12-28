@@ -33,6 +33,9 @@ pseudo-Riemannian metric.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.signature` is the pair consisting of the positive
   and negative inertia indices; `signature_ofLE` says it does not depend on the regularity class
   the metric is read in.
+* `TauCeti.Manifold.ContMDiffNondegenerateMetric.signature_eq_of_linearEquiv`: two metrics whose
+  quadratic forms at two points correspond under a linear equivalence of the tangent spaces have the
+  same signature there.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.isLocallyConstant_signature` proves that this pair
   is locally constant.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.signature_eq_of_mem_connectedComponent` and
@@ -84,6 +87,25 @@ theorem signature_ofLE (g : ContMDiffNondegenerateMetric (I := I) (M := M) k) {l
     (hlk : l ≤ k) : (g.ofLE hlk).signature = g.signature :=
   funext fun x ↦ by simp [signature]
 
+/-- Nondegenerate metrics `g` on `M` and `g'` on `N` have the same signature at `x` and at `y` if a
+linear equivalence of the tangent spaces there carries the quadratic form of `g` to that of
+`g'`. -/
+theorem signature_eq_of_linearEquiv {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners ℝ F H'}
+    {N : Type*} [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J ∞ N] {l : ℕ∞ω}
+    (g : ContMDiffNondegenerateMetric (I := I) (M := M) k)
+    (g' : ContMDiffNondegenerateMetric (I := J) (M := N) l) {x : M} {y : N}
+    (e : TangentSpace I x ≃ₗ[ℝ] TangentSpace J y) (he : ∀ v, g' y (e v) (e v) = g x v v) :
+    g.signature x = g'.signature y := by
+  have hequiv : QuadraticMap.Equivalent (g x).toBilinForm.toQuadraticMap
+      (g' y).toBilinForm.toQuadraticMap :=
+    ⟨{ toLinearEquiv := e
+       map_app' := fun v ↦ by
+        simpa only [LinearEquiv.toFun_eq_coe, LinearMap.BilinMap.toQuadraticMap_apply,
+          ContinuousLinearMap.toBilinForm_apply] using he v }⟩
+  exact Prod.ext (by rw [signature_fst, signature_fst, hequiv.sigPos_eq])
+    (by rw [signature_snd, signature_snd, hequiv.sigNeg_eq])
+
 end ContMDiffNondegenerateMetric
 
 /-- A tangent bilinear form read in a trivialization has the same positive and negative inertia
@@ -129,23 +151,10 @@ theorem isLocallyConstant_sigPos_sigNeg_of_continuous {X : Type*} [TopologicalSp
   have hsymmV : (V y₀).toBilinForm.IsSymm := isSymm_tangentBilinFormInCoordinates a ha (hsymm y₀)
   have hndV : (V y₀).toBilinForm.Nondegenerate :=
     nondegenerate_tangentBilinFormInCoordinates a ha (hnd y₀)
-  have hneg : ∀ᶠ y in nhds y₀,
-      sigNeg (V y).toBilinForm.toQuadraticMap =
-        sigNeg (V y₀).toBilinForm.toQuadraticMap :=
-    ContinuousLinearMap.eventually_sigNeg_toBilinForm_eq_of_continuousAt hsymmV hV hndV
-  have hpos : ∀ᶠ y in nhds y₀,
-      sigPos (V y).toBilinForm.toQuadraticMap =
-        sigPos (V y₀).toBilinForm.toQuadraticMap := by
-    filter_upwards [he, hneg] with y hy hny
-    have hsum {z : X} (hz : (q z).proj ∈ e.baseSet) :=
-      QuadraticForm.sigPos_add_sigNeg_of_nondegenerate (V z).toBilinForm.toQuadraticMap
-        ((nondegenerate_tangentBilinFormInCoordinates a hz (hnd z)).toQuadraticMap
-          (LinearMap.BilinForm.isSymm_iff_flip.mp
-            (isSymm_tangentBilinFormInCoordinates a hz (hsymm z))))
-    have hsumy := hsum hy
-    have hsumx := hsum ha
-    omega
-  filter_upwards [he, hpos, hneg] with y hy hpy hny
+  filter_upwards [he,
+    ContinuousLinearMap.eventually_sigPos_toBilinForm_eq_of_continuousAt hsymmV hV hndV,
+    ContinuousLinearMap.eventually_sigNeg_toBilinForm_eq_of_continuousAt hsymmV hV hndV]
+    with y hy hpy hny
   rw [← sigPos_sigNeg_tangentBilinFormInCoordinates a hy,
     ← sigPos_sigNeg_tangentBilinFormInCoordinates a ha]
   exact Prod.ext hpy hny

@@ -25,7 +25,9 @@ the whole manifold, by arbitrary values off the subset, changes neither its smoo
 differential at the points of the subset (`TauCeti.contMDiffAt_extend_subtypeVal_iff`,
 `TauCeti.Manifold.mvfderiv_extend_subtype_val`). The differential of a `C¹` map on an open
 subset of a normed space depends continuously on the point
-(`TauCeti.Manifold.continuous_mfderiv_of_contMDiff_opens`). Likewise the restriction
+(`TauCeti.Manifold.continuous_mfderiv_of_contMDiff_opens`). For a map between open subsets, an
+ambient representative computes its differential by the ordinary Fréchet derivative
+(`TauCeti.Manifold.exists_fderiv_eq_mfderiv_of_opens`). Likewise the restriction
 `f⁻¹(U) → U` of a map to the preimage of an open subset has the differential of the map
 (`TauCeti.Manifold.mfderiv_restrictPreimage`), and so the same tangent image
 (`TauCeti.Manifold.mem_range_mfderiv_restrictPreimage_iff`). This restriction also preserves
@@ -41,7 +43,9 @@ every open subset of the chart's source where `g` is differentiable at the chart
 (`TauCeti.Manifold.mdifferentiable_restrict_comp_chart`).
 
 The inverse of a preferred extended chart of an open subset has the derivative of the inverse of
-the ambient preferred extended chart (`TopologicalSpace.Opens.mfderivWithin_extChartAt_symm`).
+the ambient preferred extended chart (`TopologicalSpace.Opens.mfderivWithin_extChartAt_symm`). For
+an open subset of a normed space it is the identity
+(`TopologicalSpace.Opens.mfderiv_extChartAt_opens_model_space_symm_apply`).
 -/
 
 public section
@@ -92,6 +96,21 @@ theorem range_mfderiv_subtype_val_comp {U : Opens M} {f : N → U} (x : N) :
       rw [mfderiv_subtype_val_comp_apply]; exact tangentSpaceOpenEquiv_apply _ _⟩
   · rintro ⟨_, ⟨v, rfl⟩, rfl⟩
     exact ⟨v, by rw [mfderiv_subtype_val_comp_apply]; exact (tangentSpaceOpenEquiv_apply _ _).symm⟩
+
+/-- A map between open subsets of normed spaces has an ambient representative whose derivative
+at the chosen point agrees with the manifold derivative of the original map. -/
+theorem exists_fderiv_eq_mfderiv_of_opens {U : Opens E} {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] {V : Opens F} (t : U → V) (x : U) :
+    ∃ q : E → F, Subtype.val ∘ t = q ∘ Subtype.val ∧
+      ∀ v, fderiv 𝕜 q x v = mfderiv 𝓘(𝕜, E) 𝓘(𝕜, F) t x v := by
+  let q : E → F := Function.extend Subtype.val (Subtype.val ∘ t) 0
+  have hq : Subtype.val ∘ t = q ∘ Subtype.val :=
+    (Function.extend_comp Subtype.val_injective _ _).symm
+  refine ⟨q, hq, fun v ↦ ?_⟩
+  have h := mfderiv_apply_of_subtype_val_comp_eq (I := 𝓘(𝕜, E)) (I' := 𝓘(𝕜, F))
+    (x := x) hq v
+  rw [mfderiv_eq_fderiv] at h
+  exact h.symm
 
 /-- The differential of a map vanishes at a point of an open subset exactly when the differential
 of its restriction to that subset does. No differentiability is assumed: where the map is not
@@ -253,5 +272,15 @@ theorem mfderivWithin_extChartAt_symm [IsManifold I 1 M] (U : Opens M) (x : U) {
   · simp only [writtenInExtChartAt, extChartAt_model_space_eq_id, PartialEquiv.refl_symm,
       PartialEquiv.refl_coe, Function.comp_apply, id_eq, U.extChartAt_apply,
       U.coe_extChartAt_symm_apply x hz]
+
+/-- The inverse of an inherited chart of an open subset `U` of a normed space has the identity as
+differential at every point of `U`, the tangent spaces of `U` being read as the normed space. -/
+theorem mfderiv_extChartAt_opens_model_space_symm_apply (U : Opens E) (x : U) {z : E} (hz : z ∈ U)
+    (v : E) : mfderiv 𝓘(𝕜, E) 𝓘(𝕜, E) (extChartAt 𝓘(𝕜, E) x).symm z v = v := by
+  have h := U.mfderivWithin_extChartAt_symm (I := 𝓘(𝕜, E)) x (z := z)
+    (by rwa [extChartAt_opens_target])
+  rw [modelWithCornersSelf_coe, Set.range_id, mfderivWithin_univ, mfderivWithin_univ,
+    extChartAt_model_space_eq_id, PartialEquiv.refl_symm, PartialEquiv.refl_coe, mfderiv_id] at h
+  exact DFunLike.congr_fun h v
 
 end TopologicalSpace.Opens

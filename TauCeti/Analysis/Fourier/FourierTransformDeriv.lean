@@ -30,6 +30,8 @@ Fourier transform of `2πi x f(x)`. Mathlib only states this for the forward tra
   order `n` are integrable.
 * `Real.fourier_iteratedFDeriv_of_differentiable`: the same identity for the Fourier transform
   on a finite-dimensional real inner product space.
+* `Real.fourier_iteratedDeriv_of_differentiable`: on the real line, the Fourier transform of
+  `iteratedDeriv n g` is `(2πi x)^n • 𝓕 g x` under the same weak hypotheses.
 * `Real.hasDerivAt_fourierInv`, `Real.deriv_fourierInv`: on the real line, the inverse Fourier
   transform of an integrable function with integrable first moment is differentiable, with
   derivative the inverse Fourier transform of `2πi x f(x)`; the inverse counterpart of Mathlib's
@@ -118,6 +120,25 @@ theorem fourier_iteratedFDeriv_of_differentiable {n : ℕ}
 section Line
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] {g : ℝ → F}
+
+/-- On the real line, the Fourier transform of the `n`-th derivative of a function is obtained by
+multiplying the Fourier transform of the original function by `(2πI x)^n`. Unlike Mathlib's
+`Real.fourier_iteratedDeriv`, only the derivatives below order `n` need to be differentiable. -/
+theorem fourier_iteratedDeriv_of_differentiable {n : ℕ}
+    (hg : ∀ k < n, Differentiable ℝ (iteratedDeriv k g))
+    (hg' : ∀ k ≤ n, Integrable (iteratedDeriv k g)) :
+    𝓕 (iteratedDeriv n g) = fun x : ℝ ↦ (2 * π * Complex.I * x) ^ n • 𝓕 g x := by
+  have hd : ∀ k < n, Differentiable ℝ (iteratedFDeriv ℝ k g) := fun k hk ↦ by
+    rw [iteratedFDeriv_eq_equiv_comp]
+    exact (LinearIsometryEquiv.comp_differentiable_iff _).2 (hg k hk)
+  have hi : ∀ k ≤ n, Integrable (iteratedFDeriv ℝ k g) := fun k hk ↦ by
+    rw [iteratedFDeriv_eq_equiv_comp]
+    exact (LinearIsometryEquiv.integrable_comp_iff _).2 (hg' k hk)
+  ext x : 1
+  change 𝓕 (fun y ↦ iteratedDeriv n g y) x = _
+  simp_rw [iteratedDeriv, ← fourier_continuousMultilinearMap_apply (hi n le_rfl),
+    fourier_iteratedFDeriv_of_differentiable hd hi]
+  simp [← Complex.coe_smul, smul_smul, ← mul_pow, innerSL_apply_apply ℝ]
 
 /-- The inverse Fourier transform on the real line of an integrable function `g` with integrable
 first moment `x ↦ x • g x` is differentiable, and its derivative is the inverse Fourier transform

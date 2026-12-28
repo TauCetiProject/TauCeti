@@ -17,6 +17,8 @@ import TauCeti.Analysis.ODE.Gronwall
 import TauCeti.Geometry.Manifold.Riemannian.ArcLength
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Distance
+import TauCeti.Geometry.Manifold.Riemannian.Gradient.Trajectory
+import TauCeti.Topology.Maps.Proper.LocallyCompact
 import TauCeti.Topology.Order.Interval.Basic
 
 /-!
@@ -252,6 +254,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
   {f : M → ℝ} {x p : M}
 
+omit [BoundarylessManifold I M] in
 /-- **The energy along a trajectory converging to a critical point with a Łojasiewicz inequality
 decays exponentially.** If the maximal integral curve `γ` of `-grad f` through `x` converges to a
 critical point `p` near which `lam * |f y - f p| ≤ ‖grad f y‖ ^ 2` for some `lam > 0`, then
@@ -674,13 +677,12 @@ theorem IsMorse.exists_tendsto_and_riemannianEDist_le_mul_exp_maximalIntegralCur
           Manifold.riemannianEDist I (maximalIntegralCurve (-mgradient I f) x t) p ≤
             ENNReal.ofReal (C * Real.exp (-(μ * t))) := by
   have hf2 : ContMDiff I 𝓘(ℝ) 2 f := hf.contMDiff.of_le (by norm_cast)
-  obtain ⟨m, hm⟩ := hbdd
-  -- The forward trajectory stays in the compact band `m ≤ f ≤ f x`.
+  -- The forward trajectory stays in the compact sublevel set `f ≤ f x`.
   obtain ⟨p, hp, h⟩ :=
     TauCeti.exists_tendsto_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient hf2
-      (hp.isCompact_preimage (isCompact_Icc (a := m) (b := f x)))
-      (fun s hs ↦
-        ⟨hm (mem_range_self _), mapsTo_maximalIntegralCurve_neg_mgradient_preimage_Iic hf2 hs⟩)
+      (hp.isCompact_preimage_Iic hbdd (f x))
+      ((hf2.mdifferentiable two_ne_zero).mapsTo_maximalIntegralCurve_neg_mgradient_preimage_Iic
+        |>.mono_left inter_subset_right)
       fun _ hy ↦ hf.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints hy.1
   exact ⟨p, hp.1, h⟩
 

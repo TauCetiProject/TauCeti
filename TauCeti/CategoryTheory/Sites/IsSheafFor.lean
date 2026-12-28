@@ -8,7 +8,6 @@ module
 public import Mathlib.CategoryTheory.Limits.Shapes.IsTerminal
 public import Mathlib.CategoryTheory.Limits.Shapes.Products
 public import Mathlib.CategoryTheory.Sites.Coverage
-public import Mathlib.CategoryTheory.Sites.IsSheafFor
 
 /-!
 # Compatible families over a terminal object and a meet-semilattice, and local sheaf conditions
@@ -30,6 +29,11 @@ is bijective at `X` and injective at the sources of the arrows of `R`, whatever 
 objects. This is how a sheaf condition on an open subspace is compared with one on the ambient
 space.
 
+A presheaf over a sheaf satisfies the sheaf condition for a presieve if its base changes along
+sections of the sheaf over the same object do. The argument generalizes Stacks Project,
+[Lemma 80.3.4](https://stacks.math.columbia.edu/tag/02YR), to a single presieve, using the
+shrunk Yoneda functor to allow arbitrary locally small categories.
+
 ## Main results
 
 * `CategoryTheory.Presieve.Arrows.compatible_iff_of_isTerminal`: the characterisation above.
@@ -41,6 +45,9 @@ space.
 * `CategoryTheory.Presieve.isSheafFor_ofArrows_of_factorsThru`: the sheaf condition for a family of
   arrows follows from that of a finer presieve `S` (one factoring through the arrows), once
   separated presieves on the sources of the arrows refine `S` along them.
+* `CategoryTheory.NatTrans.isSheafFor_of_isSheafFor_pullback` and
+  `CategoryTheory.NatTrans.isSheaf_of_isSheaf_pullback`: descent of the sheaf condition
+  from the base changes along all sections.
 * `CategoryTheory.Presieve.IsSheaf.hom_ext_ofArrows` and
   `CategoryTheory.Presieve.IsSheaf.exists_ofArrows_comp_eq`: when `yoneda.obj S` is a sheaf,
   morphisms to `S` are determined by, and glue from, their restrictions to a covering family.
@@ -151,3 +158,46 @@ theorem exists_ofArrows_comp_eq (hS : IsSheaf J (yoneda.obj S)) (hf : Sieve.ofAr
 end IsSheaf
 
 end CategoryTheory.Presieve
+
+
+namespace CategoryTheory.NatTrans
+
+open Presieve
+
+variable {C : Type u} [Category.{v} C] [LocallySmall.{w} C]
+  {G F : Cᵒᵖ ⥤ Type w} (α : G ⟶ F)
+
+/-- **The sheaf condition along a morphism with sheaf base changes.** If `F` satisfies the sheaf
+condition for a presieve `R` on `X`, and so does the base change of `α : G ⟶ F` along every morphism
+from the shrunk representable presheaf of `X`, then `G` satisfies the sheaf condition for `R`. -/
+theorem isSheafFor_of_isSheafFor_pullback {X : C} {R : Presieve X} (hF : IsSheafFor F R)
+    (h : ∀ t : shrinkYoneda.{w}.obj X ⟶ F, IsSheafFor (Limits.pullback t α) R) :
+    IsSheafFor G R := by
+  simp only [isSheafFor_iff_generate R] at hF h ⊢
+  simp only [isSheafFor_iff_bijective_shrinkFunctor_ι_comp, Function.bijective_iff_existsUnique]
+    at hF h ⊢
+  intro φ
+  -- Extend the composite with α, then extend the lift of φ to the base change.
+  obtain ⟨t, ht, htu⟩ := hF (φ ≫ α)
+  obtain ⟨ζ, hζ, hζu⟩ := h t (pullback.lift (Sieve.generate R).shrinkFunctor.ι φ ht)
+  refine ⟨ζ ≫ pullback.snd t α, by
+    beta_reduce
+    rw [← Category.assoc, hζ, pullback.lift_snd], fun g hg ↦ ?_⟩
+  -- An extension of φ lies over t, so it lifts to an extension in the base change.
+  beta_reduce at hg
+  have hgt : g ≫ α = t := htu _ (by
+    beta_reduce
+    rw [← Category.assoc, hg])
+  have hlift : pullback.lift (𝟙 _) g (by rw [Category.id_comp, hgt]) = ζ :=
+    hζu _ (pullback.hom_ext (by simp) (by simp [hg]))
+  rw [← hlift, pullback.lift_snd]
+
+/-- **The sheaf property along a morphism with sheaf base changes.** If `F` is a sheaf for `J`,
+and so is the base change of `α : G ⟶ F` along every morphism from a shrunk representable
+presheaf, then `G` is a sheaf for `J`. -/
+theorem isSheaf_of_isSheaf_pullback {J : GrothendieckTopology C} (hF : IsSheaf J F)
+    (h : ∀ ⦃X : C⦄ (t : shrinkYoneda.{w}.obj X ⟶ F), IsSheaf J (Limits.pullback t α)) :
+    IsSheaf J G :=
+  fun _ S hS ↦ α.isSheafFor_of_isSheafFor_pullback (hF S hS) fun t ↦ h t S hS
+
+end CategoryTheory.NatTrans

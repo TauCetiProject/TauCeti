@@ -12,6 +12,7 @@ public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.Dynamics.SymbolicDynamics.Basic
 public import Mathlib.GroupTheory.GroupAction.IterateAct
 public import Mathlib.Logic.Equiv.Fin.Rotate
+public import Mathlib.Topology.Homeomorph.Defs
 
 import Mathlib.Data.Nat.Periodic
 import TauCeti.Data.Fin.Basic
@@ -52,6 +53,9 @@ the shift by `g⁻¹`.
   finitely many such pairs have period below a given bound.
 * `SymbolicDynamics.FullShift.mulShift_inv_eq`, `SymbolicDynamics.FullShift.shift_neg_eq`: on a
   commutative group, `mulShift g⁻¹ x = (h ↦ x (h / g))` and `shift (-g) x = (h ↦ x (h - g))`.
+* `SymbolicDynamics.FullShift.mulShiftHomeomorph`, `SymbolicDynamics.FullShift.shiftHomeomorph`:
+  for a topological alphabet, the shift by an element of a group as a homeomorphism, with inverse
+  the shift by the inverse element.
 * `SymbolicDynamics.FullShift.arrowAction_smul_eq_mulShift`: under `arrowAction`,
   `g • x = mulShift g⁻¹ x`.
 * `SymbolicDynamics.FullShift.arrowAction_multiplicative_smul_eq_shift`: under `arrowAction` of
@@ -218,6 +222,33 @@ theorem preimage_mulShift_zpow_eq_of_preimage_mulShift_eq {g : G} {s : Set (G �
     have h := hstep (-k - 1)
     rw [sub_add_cancel] at h
     rwa [h, Set.preimage_comp, hs] at ih
+
+section Topology
+
+variable [TopologicalSpace A]
+
+/-- The shift of `G → A` by an element `g` of a group `G`, as a homeomorphism; its inverse is the
+shift by `g⁻¹`. -/
+@[to_additive /-- The shift of `G → A` by an element `g` of an additive group `G`, as a
+homeomorphism; its inverse is the shift by `-g`. -/]
+def mulShiftHomeomorph (g : G) : (G → A) ≃ₜ (G → A) where
+  toFun := mulShift g
+  invFun := mulShift g⁻¹
+  left_inv x := by ext h; simp
+  right_inv x := by ext h; simp
+  continuous_toFun := continuous_mulShift g
+  continuous_invFun := continuous_mulShift g⁻¹
+
+@[to_additive (attr := simp)]
+theorem coe_mulShiftHomeomorph (g : G) :
+    ⇑(mulShiftHomeomorph (A := A) g) = mulShift g := (rfl)
+
+@[to_additive (attr := simp)]
+theorem mulShiftHomeomorph_symm (g : G) :
+    (mulShiftHomeomorph (A := A) g).symm = mulShiftHomeomorph g⁻¹ :=
+  Homeomorph.ext fun _ ↦ (rfl)
+
+end Topology
 
 /-- The Bernoulli action `(g • x) h = x (g⁻¹ * h)` of a group on `G → A` (Mathlib's
 `arrowAction`) is the shift by `g⁻¹`. -/

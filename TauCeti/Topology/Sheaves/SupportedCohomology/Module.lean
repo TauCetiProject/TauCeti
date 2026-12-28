@@ -108,7 +108,7 @@ composition of `Ext` classes, and enlarging the closed support, and recovering
 
 public section
 
-open CategoryTheory Limits Opposite TopologicalSpace Abelian TauCeti.CategoryTheory
+open CategoryTheory Limits Opposite TopologicalSpace Abelian TauCeti TauCeti.CategoryTheory
 
 universe u
 
@@ -125,10 +125,10 @@ inclusions of pairs `(W', W' ∖ S) ⟶ (W, W ∖ S)`. -/
 def supportedFreeModuleSheafFunctor (S : Closeds X) :
     Opens X ⥤ Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R) where
   obj W := relativeFreeModuleYonedaSheaf _ R (S.complInclusion W)
-  map {W' W} h := relativeFreeModuleYonedaSheafMap _ R (S.complInclusion W')
+  map {W' W} h := relativeCokernelMap (freeModuleYonedaSheafFunctor _ R) (S.complInclusion W')
     (S.complInclusion W) (homOfLE (inf_le_inf_right S.compl (leOfHom h))) h rfl
-  map_id _ := relativeFreeModuleYonedaSheafMap_id _ R _
-  map_comp _ _ := (relativeFreeModuleYonedaSheafMap_comp _ R _ _ _ _ _ _ _ _ _).symm
+  map_id _ := relativeCokernelMap_id _ _
+  map_comp _ _ := (relativeCokernelMap_comp _ _ _ _ _ _ _ _ _ _).symm
 
 @[simp]
 lemma supportedFreeModuleSheafFunctor_obj (S : Closeds X) (W : Opens X) :
@@ -139,8 +139,8 @@ lemma supportedFreeModuleSheafFunctor_obj (S : Closeds X) (W : Opens X) :
 @[simp]
 lemma supportedFreeModuleSheafFunctor_map (S : Closeds X) {W' W : Opens X} (h : W' ⟶ W) :
     (supportedFreeModuleSheafFunctor R S).map h =
-      relativeFreeModuleYonedaSheafMap _ R (S.complInclusion W') (S.complInclusion W)
-        (homOfLE (inf_le_inf_right S.compl (leOfHom h))) h rfl :=
+      relativeCokernelMap (freeModuleYonedaSheafFunctor _ R) (S.complInclusion W')
+        (S.complInclusion W) (homOfLE (inf_le_inf_right S.compl (leOfHom h))) h rfl :=
   (rfl)
 
 end TopologicalSpace.Closeds
@@ -238,7 +238,7 @@ lemma isZero_supportedFreeModuleSheafFunctor_obj (S : Closeds X) {W : Opens X}
     (hW : W ≤ S.compl) : IsZero ((supportedFreeModuleSheafFunctor R S).obj W) :=
   haveI : IsIso (S.complInclusion W) :=
     ⟨homOfLE (le_inf le_rfl hW), Subsingleton.elim _ _, Subsingleton.elim _ _⟩
-  isZero_relativeFreeModuleYonedaSheaf _ R _
+  isZero_relativeCokernel _ _
 
 end TopologicalSpace.Closeds
 
@@ -393,13 +393,13 @@ lemma cokernel_π_supportedFreeModuleSheafFunctor_map (S : Closeds X) {W' W : Op
     (h : W' ⟶ W) :
     cokernel.π _ ≫ (S.supportedFreeModuleSheafFunctor R).map h =
       (freeModuleYonedaSheafFunctor _ R).map h ≫ cokernel.π _ :=
-  cokernel_π_relativeFreeModuleYonedaSheafMap _ R _ _ _ _ _
+  cokernel_π_relativeCokernelMap _ _ _ _ _ _
 
 /-- Excision for the sheaves `Q_S(W)`: if `W' ≤ W` and `S ∩ W ⊆ W'` (that is,
 `W ≤ W' ⊔ (X ∖ S)`), the map `Q_S(W') ⟶ Q_S(W)` is an isomorphism. -/
 theorem isIso_supportedFreeModuleSheafFunctor_map (S : Closeds X) {W' W : Opens X} (h : W' ≤ W)
     (hW : W ≤ W' ⊔ S.compl) : IsIso ((S.supportedFreeModuleSheafFunctor R).map (homOfLE h)) :=
-  (isIso_relativeFreeModuleYonedaSheafMap_iff _ R _ _ _ _ _).2 fun F _ hs ↦
+  (isIso_relativeCokernelMap_freeModuleYonedaSheafFunctor_iff _ R _ _ _ _ _).2 fun F _ hs ↦
     F.existsUnique_mem_supportedSubmodule_map_eq h hW hs
 
 end TopologicalSpace.Closeds
@@ -440,33 +440,33 @@ variable (R) in
 pairs `(W, W ∖ S) ⟶ (W, W ∖ Z)`. -/
 def supportedFreeModuleSheafFunctorMap (hZS : Z ≤ S) :
     S.supportedFreeModuleSheafFunctor R ⟶ Z.supportedFreeModuleSheafFunctor R where
-  app W := relativeFreeModuleYonedaSheafMap _ R (S.complInclusion W) (Z.complInclusion W)
-    (homOfLE (inf_le_inf_left W (Closeds.compl_anti hZS))) (𝟙 W) rfl
+  app W := relativeCokernelMap (freeModuleYonedaSheafFunctor _ R) (S.complInclusion W)
+    (Z.complInclusion W) (homOfLE (inf_le_inf_left W (Closeds.compl_anti hZS))) (𝟙 W) rfl
   -- both composites are induced by morphisms of pairs `(W', W' ∖ S) ⟶ (W, W ∖ Z)`, which agree
   -- because `Opens X` is a thin category
   naturality W' W h :=
-    (relativeFreeModuleYonedaSheafMap_comp _ R (S.complInclusion W) (Z.complInclusion W) _ (𝟙 W)
+    (relativeCokernelMap_comp _ (S.complInclusion W) (Z.complInclusion W) _ (𝟙 W)
       rfl (S.complInclusion W') _ h _).trans
-    (relativeFreeModuleYonedaSheafMap_comp _ R (Z.complInclusion W') (Z.complInclusion W) _ h _
+    (relativeCokernelMap_comp _ (Z.complInclusion W') (Z.complInclusion W) _ h _
       (S.complInclusion W') _ (𝟙 W') rfl).symm
 
 @[simp, reassoc]
 lemma cokernel_π_supportedFreeModuleSheafFunctorMap_app (hZS : Z ≤ S) (W : Opens X) :
     cokernel.π _ ≫ (supportedFreeModuleSheafFunctorMap R hZS).app W = cokernel.π _ := by
-  refine (cokernel_π_relativeFreeModuleYonedaSheafMap _ R _ _ _ _ _).trans ?_
+  refine (cokernel_π_relativeCokernelMap _ _ _ _ _ _).trans ?_
   rw [CategoryTheory.Functor.map_id, Category.id_comp]
 
 @[simp]
 lemma supportedFreeModuleSheafFunctorMap_refl (Z : Closeds X) :
     supportedFreeModuleSheafFunctorMap R (le_refl Z) = 𝟙 _ :=
-  NatTrans.ext <| funext fun W ↦ relativeFreeModuleYonedaSheafMap_id _ R (Z.complInclusion W)
+  NatTrans.ext <| funext fun W ↦ relativeCokernelMap_id _ (Z.complInclusion W)
 
 @[reassoc (attr := simp)]
 lemma supportedFreeModuleSheafFunctorMap_comp {T : Closeds X} (hZS : Z ≤ S) (hST : S ≤ T) :
     supportedFreeModuleSheafFunctorMap R hST ≫ supportedFreeModuleSheafFunctorMap R hZS =
       supportedFreeModuleSheafFunctorMap R (hZS.trans hST) :=
   -- the composite morphism of pairs is the one for `Z ≤ T`, as `Opens X` is a thin category
-  NatTrans.ext <| funext fun W ↦ relativeFreeModuleYonedaSheafMap_comp _ R (S.complInclusion W)
+  NatTrans.ext <| funext fun W ↦ relativeCokernelMap_comp _ (S.complInclusion W)
     (Z.complInclusion W) _ (𝟙 W) rfl (T.complInclusion W) _ (𝟙 W) rfl
 
 /-- For closed subsets `Z ≤ S` and an open `W`, the composite `Q_S(W ∖ Z) ⟶ Q_S(W) ⟶ Q_Z(W)`
@@ -630,10 +630,8 @@ lemma supportedModuleHPresheaf_map_supportedModuleHδ (hZS : Z ≤ S) {W' W : Op
         rfl
       comm₂₃ := (Closeds.supportedFreeModuleSheafFunctorMap R hZS).naturality (homOfLE h) }
   simp only [supportedModuleHPresheaf_map_apply, supportedModuleHδ_apply, Quiver.Hom.unop_op]
-  rw [← Ext.comp_assoc _ _ _ (zero_add 1) hn (by omega),
-    ← (Closeds.supportedFreeModuleSheafSequence_shortExact R hZS W').extClass_naturality
-      (Closeds.supportedFreeModuleSheafSequence_shortExact R hZS W) φ,
-    Ext.comp_assoc_of_second_deg_zero]
+  exact (Closeds.supportedFreeModuleSheafSequence_shortExact R hZS W').mk₀_τ₃_comp_extClass_comp
+    (Closeds.supportedFreeModuleSheafSequence_shortExact R hZS W) φ hn x
 
 /-- The connecting maps of the long exact sequences of supports for `Z ≤ S` and for `Z' ≤ S`,
 where `Z ≤ Z'`, commute with enlarging the support from `Z` to `Z'` and restricting from `W ∖ Z`
@@ -662,12 +660,9 @@ lemma supportedModuleHPresheafMap_app_supportedModuleHδ {Z' : Closeds X} (hZZ' 
           Closeds.supportedFreeModuleSheafFunctorMap_comp] }
   simp only [supportedModuleHPresheafMap_app_apply, supportedModuleHPresheaf_map_apply,
     supportedModuleHδ_apply]
-  rw [← Ext.comp_assoc _ _ _ (zero_add 1) hn (by omega),
-    ← (Closeds.supportedFreeModuleSheafSequence_shortExact R hZ'S W).extClass_naturality
-      (Closeds.supportedFreeModuleSheafSequence_shortExact R (hZZ'.trans hZ'S) W) φ,
-    Ext.comp_assoc_of_second_deg_zero]
   -- `φ.τ₁` is the map `Q_S(W ∖ Z') ⟶ Q_S(W ∖ Z)` of the restriction on the right
-  rfl
+  exact (Closeds.supportedFreeModuleSheafSequence_shortExact R hZ'S W).mk₀_τ₃_comp_extClass_comp
+    (Closeds.supportedFreeModuleSheafSequence_shortExact R (hZZ'.trans hZ'S) W) φ hn x
 
 /-! ### The long exact sequence of supports in degree zero -/
 

@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.LevelDilation
 public import TauCeti.GroupTheory.SemidirectProduct.Graph
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Inclusion
 public import TauCeti.MeasureTheory.Measure.Haar.NormalizerConj
+public import TauCeti.MeasureTheory.Measure.Haar.SemidirectGraph
 public import TauCeti.MeasureTheory.Constructions.Polish.Units
 public import TauCeti.MeasureTheory.Group.Measure
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
@@ -20,6 +21,7 @@ public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Bessel
 public import TauCeti.Topology.Algebra.UnitaryGroup
 public import TauCeti.Topology.Bases
 public import TauCeti.Topology.MetricSpace.Polish.Matrix
+import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Haar.Unimodular
 
 /-!
 # Haar measures on the unipotent Bessel groups `U⁰ ⊆ U`, with orbit cutoffs
@@ -57,9 +59,14 @@ multiplication has an orbit cutoff for `ν`, and conjugation by the image of the
 level dilation `d` (`TauCeti.exists_levelDilation`) normalises `U` and brings any given `u ∈ U`
 into the compact set of the elements of `U` with entries of norm at most `1 + r`, and the image of
 `ι` is compact. These are instances, for `N` with `[NeZero N]`, except for the conjugation
-invariance, which is stated for the conjugation action `Subgroup.semidirectGraphAction` of `U(κ)`
-on `U`. For `N = 1` and an s-finite left invariant measure `μ` on `G₁`, the measure
-`ν.cutoffMeasure μ` computes the integrals over `U \ G₁` of measurable `U`-invariant functions.
+invariance, which is `Subgroup.measurePreserving_semidirectGraphAction_of_compactSpace` for the
+conjugation action `Subgroup.semidirectGraphAction` of `U(κ)` on `U`. For `N = 1` and an s-finite
+left invariant measure `μ` on `G₁`, the measure `ν.cutoffMeasure μ` computes the integrals over
+`U \ G₁` of measurable `U`-invariant functions.
+
+For `N ≠ 0`, conjugation by the image of `ι` also preserves `μ⁰` on `U⁰`. Hence, for an s-finite
+measure `μ` on `U(κ)` invariant under inversion, the measure `μ⁰ × μ` on the group `U⁰ ι(U(κ))`,
+in the coordinates `(u, h) ↦ u ι(h)`, is invariant under inversion.
 
 ## Main results
 
@@ -71,10 +78,13 @@ on `U`. For `N = 1` and an s-finite left invariant measure `μ` on `G₁`, the m
 * `TauCeti.isMulRightInvariant_of_isHaarMeasure_besselU`,
   `TauCeti.isInvInvariant_of_isHaarMeasure_besselU`: every Haar measure on `U` is right invariant
   and invariant under inversion.
-* `TauCeti.measurePreserving_semidirectGraphAction_splitInclusion`: conjugation by `ι(h)`, for
-  `h ∈ U(κ)`, preserves every Haar measure on `U`.
 * `TauCeti.hasOrbitCutoff_of_isHaarMeasure_besselU`: the action of `U` on `G_N` by left
   multiplication has an orbit cutoff for every Haar measure on `U`.
+* `TauCeti.measurePreserving_semidirectGraphAction_splitInclusion_besselU0Volume`: conjugation by
+  `ι(h)` preserves `μ⁰`.
+* `TauCeti.measurePreserving_semidirectGraphAction_inv_inv_besselU0Volume_prod`: for `N ≠ 0`,
+  inversion on `U⁰ ι(U(κ))`, in the coordinates `(u, h) ↦ u ι(h)`, preserves `μ⁰ × μ` for every
+  s-finite `μ` on `U(κ)` invariant under inversion.
 
 ## References
 
@@ -100,6 +110,10 @@ on `U`. For `N = 1` and an s-finite left invariant measure `μ` on `G₁`, the m
   proved for one measure, the image of Lebesgue measure under a parametrisation of `U`, for
   `N = 1`, and conjugation invariance for the whole Bessel subgroup; here they are proved for every
   Haar measure on `U`, with a compact set in place of a norm bound.
+* The conjugation and inversion invariance on `U⁰ ι(U(κ))` adapt the inversion of the measure on
+  the fixer of the frame in the proof of `New.RealPlace.lintegral_lintegral_gramSection_le`, in
+  `src/New/Spanning/Bessel/SobolevBound.lean` of the community repository at revision
+  `bc0e48a9c6`.
 * H. Xue, *Bessel models for real unitary groups: the tempered case*, Duke Math. J. 172 (2023).
 * R. Beuzart-Plessis, *A local trace formula for the Gan–Gross–Prasad conjecture for unitary
   groups: the Archimedean case*, Astérisque 418 (2020), for the Bessel subgroups of unitary groups
@@ -204,14 +218,9 @@ variable {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ] {N : ℂ} [NeZero
   (ν : Measure (besselU ϱ (middleGram (κ := κ) N))) [ν.IsHaarMeasure]
 
 /-- Haar measures on `U` are regular, as `U` is metrizable and σ-compact. -/
-instance regular_of_isHaarMeasure_besselU : ν.Regular := by
-  have : TopologicalSpace.PseudoMetrizableSpace
-      (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))) :=
-    .subtype (X := GL (BesselIndex ϱ κ) ℂ) (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)))
-  have : TopologicalSpace.PseudoMetrizableSpace (besselU ϱ (middleGram (κ := κ) N)) :=
-    .subtype (X := unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)))
-      (besselU ϱ (middleGram (κ := κ) N))
-  infer_instance
+instance regular_of_isHaarMeasure_besselU : ν.Regular :=
+  unitaryGroupOf.regular_of_isClosed
+    (isUnit_splitGram ϱ (isUnit_middleGram (NeZero.ne N).isUnit)) ν
 
 open scoped Matrix.Norms.L2Operator in
 /-- **Haar measures on `U` are right invariant.** For `u ∈ U`, conjugation by the level dilation
@@ -251,26 +260,6 @@ instance isMulRightInvariant_of_isHaarMeasure_besselU : ν.IsMulRightInvariant :
 instance isInvInvariant_of_isHaarMeasure_besselU : ν.IsInvInvariant :=
   isInvInvariant_of_isMulRightInvariant ν
 
-/-- **Conjugation by `ι(U(κ))` preserves Haar measures on `U`.** For `h ∈ U(κ)`, the automorphism
-`u ↦ ι(h) u ι(h)⁻¹` of `U` preserves every Haar measure `ν` on `U`: the image of `ι` is a compact
-group normalising `U`. -/
-theorem measurePreserving_semidirectGraphAction_splitInclusion
-    (hU : ∀ h : unitaryGroup κ ℂ, splitInclusion ϱ N h ∈
-      Subgroup.normalizer (besselU ϱ (middleGram (κ := κ) N) : Set _)) (h : unitaryGroup κ ℂ) :
-    MeasurePreserving
-      ((besselU ϱ (middleGram (κ := κ) N)).semidirectGraphAction (splitInclusion ϱ N) hU h)
-      ν ν := by
-  have hT : (splitInclusion (κ := κ) ϱ N).range ≤
-      Subgroup.normalizer (besselU ϱ (middleGram (κ := κ) N) : Set _) := by
-    rintro _ ⟨h, rfl⟩
-    exact hU h
-  have h_mp := Measure.measurePreserving_normalizerConj_of_forall_exists_conj_mem ν hT
-    (isCompact_range (continuous_splitInclusion ϱ N)) (fun t ht ↦ ⟨1, one_mem _, by simpa using ht⟩)
-    (MonoidHom.mem_range.2 ⟨h, rfl⟩)
-  convert h_mp using 1
-  ext u
-  simp [Subgroup.semidirectGraphAction_apply_val]
-
 /-- **The action of `U` on `G_N` by left multiplication has an orbit cutoff** for every Haar
 measure `ν` on `U`: a measurable `β : G_N → ℝ≥0∞` with `∫⁻ u, β (u • y) ∂ν = 1` for every `y`. -/
 instance hasOrbitCutoff_of_isHaarMeasure_besselU
@@ -280,5 +269,44 @@ instance hasOrbitCutoff_of_isHaarMeasure_besselU
   Subgroup.hasOrbitCutoff_of_isClosed ν
 
 end BesselU
+
+/-! ### Conjugation and inversion on the fixer `U⁰ ι(U(κ))` -/
+
+section BesselU0Conj
+
+variable {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ] {N : ℂ} [NeZero N]
+  [MeasurableSpace (besselU0 ϱ (middleGram (κ := κ) N))]
+  [BorelSpace (besselU0 ϱ (middleGram (κ := κ) N))]
+
+/-- **Conjugation by `ι(U(κ))` preserves `μ⁰`.** For `h ∈ U(κ)`, the automorphism
+`u ↦ ι(h) u ι(h)⁻¹` of `U⁰` preserves `μ⁰ = TauCeti.besselU0Volume ϱ κ N`. -/
+theorem measurePreserving_semidirectGraphAction_splitInclusion_besselU0Volume
+    (h : unitaryGroup κ ℂ) :
+    MeasurePreserving ((besselU0 ϱ (middleGram (κ := κ) N)).semidirectGraphAction
+      (splitInclusion ϱ N) splitInclusion_mem_normalizer_besselU0 h)
+      (besselU0Volume ϱ κ N) (besselU0Volume ϱ κ N) := by
+  have : LocallyCompactSpace (besselU0 ϱ (middleGram (κ := κ) N)) :=
+    (isClosed_besselU0 (middleGram (κ := κ) N)).isClosedEmbedding_subtypeVal.locallyCompactSpace
+  have := unitaryGroupOf.regular_of_isClosed
+    (isUnit_splitGram ϱ (isUnit_middleGram (NeZero.ne N).isUnit)) (besselU0Volume ϱ κ N)
+  exact Subgroup.measurePreserving_semidirectGraphAction_of_compactSpace
+    (continuous_splitInclusion ϱ N) _ _ h
+
+variable [MeasurableSpace (unitaryGroup κ ℂ)] [BorelSpace (unitaryGroup κ ℂ)]
+
+/-- **Inversion on the fixer of the Bessel frame.** In the coordinates `(u, h) ↦ u ι(h)` of
+`U⁰ ι(U(κ))`, inversion `(u, h) ↦ (ι(h)⁻¹ u⁻¹ ι(h), h⁻¹)` preserves `μ⁰ × μ`, for every s-finite
+measure `μ` on `U(κ)` invariant under inversion. -/
+theorem measurePreserving_semidirectGraphAction_inv_inv_besselU0Volume_prod
+    (μ : Measure (unitaryGroup κ ℂ)) [SFinite μ] [μ.IsInvInvariant] :
+    MeasurePreserving (fun q : besselU0 ϱ (middleGram (κ := κ) N) × unitaryGroup κ ℂ ↦
+      ((besselU0 ϱ (middleGram (κ := κ) N)).semidirectGraphAction (splitInclusion ϱ N)
+        splitInclusion_mem_normalizer_besselU0 q.2⁻¹ q.1⁻¹, q.2⁻¹))
+      ((besselU0Volume ϱ κ N).prod μ) ((besselU0Volume ϱ κ N).prod μ) := by
+  refine Subgroup.measurePreserving_semidirectGraphAction_inv_inv_prod ?_
+    measurePreserving_semidirectGraphAction_splitInclusion_besselU0Volume
+  exact (Subgroup.continuous_semidirectGraphAction _ (continuous_splitInclusion ϱ N)).measurable
+
+end BesselU0Conj
 
 end TauCeti

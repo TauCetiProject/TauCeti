@@ -10,6 +10,8 @@ public import Mathlib.RingTheory.RamificationInertia.Inertia
 public import Mathlib.RingTheory.RamificationInertia.Ramification
 public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 import TauCeti.RingTheory.DiscreteValuationRing.Flat
+import TauCeti.RingTheory.Length
+import TauCeti.RingTheory.LocalRing.Localization
 
 /-!
 # Ramification and inertia over local rings and discrete valuation rings
@@ -18,13 +20,15 @@ Let `S → T` be a local homomorphism from a local ring to a discrete valuation 
 maximal ideal `𝔪_S` of `S` does not map to zero. Then `𝔪_S T` is a nonzero ideal of `T`, hence a
 power `𝔪_T ^ e` of the maximal ideal of `T`, and `e` is Mathlib's ramification index
 `(maximalIdeal T).ramificationIdx S`, the length of `T ⧸ 𝔪_S T`. For an extension of discrete
-valuation rings this is the ramification index of Stacks, Definition 15.113.1 (09E4): the
+valuation rings this is the ramification index of Stacks, Definition 15.114.1 (09E4): the
 exponent `e` with `π_S = u π_T ^ e` for uniformizers `π_S`, `π_T` and a unit `u`.
 
 ## Main results
 
 * `TauCeti.IsLocalRing.inertiaDeg_maximalIdeal`:
   `(maximalIdeal B).inertiaDeg A = Module.finrank (ResidueField A) (ResidueField B)`.
+* `TauCeti.IsLocalRing.ramificationIdx_maximalIdeal`: `(maximalIdeal B).ramificationIdx A` is the
+  length of the `B`-module `B ⧸ 𝔪_A B`, with no localization since `B` is already local.
 * `TauCeti.IsDiscreteValuationRing.asIdeal_maximalIdeal` and `maximalIdeal_liesOver`: bridge from
   `IsDiscreteValuationRing.maximalIdeal` to `IsLocalRing.maximalIdeal`.
 * `TauCeti.IsDiscreteValuationRing.map_maximalIdeal_eq_pow_ramificationIdx`: `𝔪_S T = 𝔪_T ^ e` with
@@ -44,7 +48,7 @@ exponent `e` with `π_S = u π_T ^ e` for uniformizers `π_S`, `π_T` and a unit
 
 ## References
 
-* [Stacks Project, Definition 15.113.1](https://stacks.math.columbia.edu/tag/09E4).
+* [Stacks Project, Definition 15.114.1](https://stacks.math.columbia.edu/tag/09E4).
 * Ported from T. Dupuy, T. Tucker and Z. Wang,
   [pcfawd-formalization](https://github.com/tdupu/pcfawd-formalization) at commit
   `9a20b3f351446d64e6015d704198bc71c7002008` (Apache-2.0), `lean/Pcf/Bounding/Divisors.lean`:
@@ -70,6 +74,23 @@ theorem inertiaDeg_maximalIdeal {A B : Type*} [CommRing A] [IsLocalRing A] [Comm
   -- side unfolds to the residue degree of `Ideal.inertiaDeg_eq_of_isMaximal`.
   exact Ideal.inertiaDeg_eq_of_isMaximal (maximalIdeal A) (maximalIdeal B)
 
+/-- For a local homomorphism `A → B` of local rings, `(maximalIdeal B).ramificationIdx A` is the
+length of the `B`-module `B ⧸ 𝔪_A B` (`0` when the length is infinite). Mathlib defines it through
+the localization of `B` at its maximal ideal, which is `B` itself. -/
+theorem ramificationIdx_maximalIdeal {A B : Type*} [CommRing A] [IsLocalRing A] [CommRing B]
+    [IsLocalRing B] [Algebra A B] [IsLocalHom (algebraMap A B)] :
+    (maximalIdeal B).ramificationIdx A =
+      (Module.length B (B ⧸ (maximalIdeal A).map (algebraMap A B))).toNat := by
+  let Bq := Localization.AtPrime (maximalIdeal B)
+  -- `B` is already local, so its localization at the maximal ideal is `B` itself.
+  let f := algEquivLocalizationAtMaximalIdeal B B
+  have hf : (f : B →+* Bq) = algebraMap B Bq :=
+    RingHom.ext (algEquivLocalizationAtMaximalIdeal_apply B B)
+  -- Transport the length along `f`, whose kernel is trivial.
+  rw [Ideal.ramificationIdx_eq (maximalIdeal A), IsScalarTower.algebraMap_eq A B Bq,
+    ← Ideal.map_map, ← hf, Ideal.length_quotient_map_of_surjective _ f.surjective,
+    (RingHom.injective_iff_ker_eq_bot _).1 f.injective, sup_bot_eq]
+
 end TauCeti.IsLocalRing
 
 namespace TauCeti.IsDiscreteValuationRing
@@ -93,7 +114,7 @@ variable {S T : Type*} [CommRing S] [CommRing T] [IsLocalRing S] [IsDomain T]
   [_root_.IsDiscreteValuationRing T] [Algebra S T] [IsLocalHom (algebraMap S T)]
 
 /-- For a local homomorphism to a DVR, the exponent in a maximal-ideal power identity is the
-ramification index. This is the exponent characterization of Stacks, Definition 15.113.1 (09E4),
+ramification index. This is the exponent characterization of Stacks, Definition 15.114.1 (09E4),
 with no DVR assumption on the base ring. -/
 @[stacks 09E4 "exponent characterization with arbitrary local base ring"]
 theorem ramificationIdx_eq_of_map_maximalIdeal_eq_pow {exponent : ℕ}

@@ -25,6 +25,9 @@ that is locally Lipschitz on an open set is differentiable at almost every point
 any additive Haar measure: near each point it reads, through the chart at its image, as a locally
 Lipschitz map between normed spaces.
 
+The target statement also holds for a product of Riemannian manifolds equipped with the maximum
+of the factor distances, by applying the theorem to both components.
+
 Inverses of extended charts are locally Lipschitz into `M` on the interior of their targets
 (`TauCeti.IsRiemannianManifold.exists_lipschitzOnWith_of_contMDiffAt`), so in such a chart the map
 reads as a locally Lipschitz map between normed spaces, to which the Euclidean Rademacher theorem
@@ -45,6 +48,8 @@ set (`TauCeti.isNullSet_boundary`).
 * `LocallyLipschitzOn.ae_restrict_mdifferentiableAt`: in the reverse direction, a map from a
   finite-dimensional real normed space into `M` that is locally Lipschitz on an open set `O` is
   differentiable at almost every point of `O`, for any additive Haar measure.
+* `LocallyLipschitzOn.ae_restrict_mdifferentiableAt_prod`: the same conclusion for maps into a
+  product of Riemannian manifolds with the maximum of the factor distances.
 
 ## References
 
@@ -183,5 +188,23 @@ theorem _root_.LocallyLipschitzOn.ae_restrict_mdifferentiableAt {f : F → M} {O
       ⟨(hf.continuousOn y hyU.1).continuousAt (hO.mem_nhds hyU.1), (hyd hyU).mdifferentiableAt⟩
   choose U hxU hU hdiff using hpatch
   exact ae_restrict_of_subset_iUnion_isOpen hU (fun x hx ↦ mem_iUnion.2 ⟨⟨x, hx⟩, hxU _⟩) hdiff
+
+/-- A map into a product of Riemannian manifolds that is locally Lipschitz on an open set
+is differentiable at almost every point of that set for any additive Haar measure. -/
+theorem _root_.LocallyLipschitzOn.ae_restrict_mdifferentiableAt_prod
+    {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
+    [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [PseudoEMetricSpace N]
+    [ChartedSpace H' N] [IsManifold J 1 N] [RiemannianBundle (fun x : N ↦ TangentSpace J x)]
+    [IsRiemannianManifold J N] [IsContinuousRiemannianBundle E' (fun x : N ↦ TangentSpace J x)]
+    {f : F → M × N} {O : Set F} (hf : LocallyLipschitzOn O f) (hO : IsOpen O)
+    {μ : Measure F} [μ.IsAddHaarMeasure] :
+    ∀ᵐ x ∂μ.restrict O, MDifferentiableAt 𝓘(ℝ, F) (I.prod J) f x := by
+  have hfst : LocallyLipschitzOn O (Prod.fst ∘ f) :=
+    LipschitzWith.prod_fst.lipschitzOnWith.locallyLipschitzOn.comp hf (mapsTo_univ _ _)
+  have hsnd : LocallyLipschitzOn O (Prod.snd ∘ f) :=
+    LipschitzWith.prod_snd.lipschitzOnWith.locallyLipschitzOn.comp hf (mapsTo_univ _ _)
+  filter_upwards [hfst.ae_restrict_mdifferentiableAt (I := I) hO (μ := μ),
+    hsnd.ae_restrict_mdifferentiableAt (I := J) hO (μ := μ)] with x hfx hsx
+  exact hfx.prodMk hsx
 
 end TauCeti

@@ -16,6 +16,7 @@ import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.Geometry.Euclidean.EulerQuadrilateral
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.InnerProductSpace.RelativeNormBound
+import TauCeti.Analysis.Normed.Operator.Basic
 
 /-!
 # Smooth functions
@@ -46,6 +47,8 @@ step, and the bound `‖∇ f x‖ ^ 2 ≤ 2 * K * (f x - m)` for a function bou
   functions and continuous affine maps are `0`-smooth.
 * `ContinuousLinearMap.lipschitzSmoothWith_inner_self_div_two`: the quadratic form
   `x ↦ ⟪A x, x⟫ / 2` is `‖A‖₊`-smooth.
+* `TauCeti.lipschitzSmoothWith_mul_norm_sq_add`: the quadratic `a / 2 * ‖x‖ ^ 2 + c` is
+  `‖a‖₊`-smooth.
 * `TauCeti.LipschitzSmoothWith.of_lipschitzWith_fderiv`,
   `TauCeti.LipschitzSmoothWith.of_lipschitzWith_gradient`: a differentiable function with a
   `K`-Lipschitz derivative (or gradient) is `K`-smooth.
@@ -156,9 +159,9 @@ theorem LipschitzSmoothWith.of_lipschitzWith_fderiv {K : ℝ≥0} {f : E → G}
       (D := fun z ↦ g.comp (fderiv ℝ f z))
       (fun z _ ↦ (g.hasFDerivAt.comp z (hd z).hasFDerivAt).hasFDerivWithinAt) fun z _ ↦ by
         rw [← ContinuousLinearMap.comp_sub]
-        refine (g.opNorm_comp_le _).trans ?_
-        rw [← dist_eq_norm_sub, ← dist_eq_norm_sub]
-        exact (mul_le_of_le_one_left dist_nonneg hg).trans (hL.dist_le_mul z x)
+        simpa only [one_mul, dist_eq_norm_sub] using
+          (hL.lipschitzOnWith (s := Set.univ)).norm_clm_comp_sub_le hg (Set.mem_univ z)
+            (Set.mem_univ x)
     rw [add_sub_cancel, ← dist_eq_norm_sub' x y] at h
     simpa only [Function.comp_apply, ContinuousLinearMap.comp_apply, ← map_sub, hgv,
       RCLike.ofReal_real_eq_id, id_eq, abs_norm] using h
@@ -342,3 +345,23 @@ theorem ContinuousLinearMap.lipschitzSmoothWith_inner_self_div_two {E : Type*}
   have h := TauCeti.norm_inner_le_mul_norm_sq_of_norm_le (𝕜 := ℝ) (A.le_opNorm (y - x))
   rw [hr, norm_div, Real.norm_ofNat, dist_eq_norm_sub', coe_nnNorm]
   linear_combination h / 2
+
+namespace TauCeti
+
+/-- The quadratic `a / 2 * ‖x‖ ^ 2 + c` is `‖a‖₊`-smooth on every real inner product space. -/
+theorem lipschitzSmoothWith_mul_norm_sq_add {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] (a c : ℝ) :
+    LipschitzSmoothWith ℝ ‖a‖₊ fun x : E ↦ a / 2 * ‖x‖ ^ 2 + c := by
+  have hA : ‖a • ContinuousLinearMap.id ℝ E‖₊ ≤ ‖a‖₊ :=
+    (nnNorm_smul_le a _).trans <| mul_le_of_le_one_right (by positivity) <|
+      ContinuousLinearMap.nnNorm_id_le
+  have h := (((a • ContinuousLinearMap.id ℝ E).lipschitzSmoothWith_inner_self_div_two).mono
+    hA).add (lipschitzSmoothWith_const (𝕜 := ℝ) (F := E) c)
+  rw [add_zero] at h
+  convert h using 1
+  funext x
+  simp only [Pi.add_apply, smul_apply, ContinuousLinearMap.id_apply,
+    real_inner_smul_left, real_inner_self_eq_norm_sq]
+  ring
+
+end TauCeti

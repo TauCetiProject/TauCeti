@@ -116,9 +116,7 @@ theorem HasBoundedPowTorsion.exists_pow_smul_eq_zero {f : R} (hf : HasBoundedPow
   have : Small.{u} N := Module.Finite.small.{u} R N
   let e := Shrink.linearEquiv.{u} R N
   obtain ⟨c, hc⟩ := hf (Shrink.{u} N)
-  refine ⟨c, fun y k hy ↦ e.symm.injective ?_⟩
-  rw [map_smul, map_zero]
-  exact hc _ k (by rw [← map_smul, hy, map_zero])
+  exact ⟨c, fun y k ↦ e.smul_eq_zero_of_smul_eq_zero (fun z ↦ hc z k)⟩
 
 /-- **Bounded power torsion implies Artin–Rees.** If `f` has bounded power torsion, then the
 principal ideal `(f)` has the Artin–Rees property. -/

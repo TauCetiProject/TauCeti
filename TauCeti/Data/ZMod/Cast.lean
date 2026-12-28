@@ -23,6 +23,13 @@ public section
 
 namespace ZMod
 
+/-- A cast between equal moduli preserves the canonical representative. -/
+theorem val_eq_val_of_cast_eq {m n : ℕ} (h : m = n) {x : ZMod m} {y : ZMod n}
+    (hxy : ZMod.cast x = y) : x.val = y.val := by
+  subst n
+  rw [ZMod.cast_id] at hxy
+  exact congrArg ZMod.val hxy
+
 /-- Reducing modulo `m` and then modulo `n ∣ m` is reducing modulo `n`. -/
 theorem cast_cast_of_dvd {n m d : ℕ} (hm : n ∣ m) (hd : m ∣ d) (b : ZMod d) :
     (cast (cast b : ZMod m) : ZMod n) = cast b :=

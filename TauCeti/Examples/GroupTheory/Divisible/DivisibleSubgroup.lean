@@ -30,7 +30,7 @@ example : divisibleSubgroup (AddCircle (1 : ℚ)) = ⊤ := divisibleSubgroup_eq_
 
 example : divisibleSubgroup ℤ = ⊥ := divisibleSubgroup_int
 
-example : divisibleSubgroup (ZMod 4) = ⊥ := divisibleSubgroup_eq_bot_of_finite
+example : divisibleSubgroup (ZMod 4) = ⊥ := divisibleSubgroup_eq_bot_of_residuallyFinite
 
 example : divisibleSubgroup (ℚ × ZMod 4) = (⊤ : AddSubgroup ℚ).prod ⊥ := by
   simp
@@ -42,7 +42,7 @@ example : (∀ t ∈ (nsmulAddMonoidHom (α := ZMod 4) 2).range, 2 • t = 0) �
   · rintro _ ⟨y, rfl⟩
     revert y
     decide
-  · rw [inf_idem, divisibleSubgroup_eq_bot_of_finite, Ne, AddSubgroup.eq_bot_iff_forall]
+  · rw [inf_idem, divisibleSubgroup_eq_bot_of_residuallyFinite, Ne, AddSubgroup.eq_bot_iff_forall]
     exact fun h ↦ absurd (h 2 ⟨1, by decide⟩) (by decide)
 
 example : (nsmulAddMonoidHom (α := ZMod 8) 4).range ⊓ (nsmulAddMonoidHom (α := ZMod 8) 2).range =

@@ -7,7 +7,9 @@ module
 
 public import Mathlib.RingTheory.LaurentSeries
 public import TauCeti.RingTheory.HahnSeries.Map
+import TauCeti.Dynamics.PeriodicPts.Basic
 import TauCeti.RingTheory.LaurentSeries.Basic
+import TauCeti.RingTheory.RootsOfUnity.MinimalPeriod
 
 /-!
 # Coefficient Frobenius on Laurent series
@@ -17,6 +19,12 @@ scalar twist for equal-characteristic isocrystals and their difference equations
 `k` it and its inverse preserve the `X`-adic valuation
 (`TauCeti.LaurentSeries.valuation_coefficientFrobenius`,
 `TauCeti.LaurentSeries.valuation_coefficientFrobenius_symm`).
+
+It restricts to `k⟦X⟧` (`TauCeti.LaurentSeries.coefficientFrobenius_algebraMap`), where it lifts the
+`p^f`-power map of the residue field (`PowerSeries.residue_map_iterateFrobenius`).
+
+Over a separably closed field of characteristic `p`, for `f > 0`, every `n ≠ 0` is the minimal
+period of a constant (`TauCeti.LaurentSeries.exists_minimalPeriod_coefficientFrobenius_eq`).
 -/
 
 public section
@@ -102,6 +110,12 @@ theorem coefficientFrobenius_coe (f : ℕ) (x : k⟦X⟧) :
     coefficientFrobenius p f (x : k⸨X⸩) = (PowerSeries.map (iterateFrobenius k p f) x : k⸨X⸩) := by
   rw [coe_coefficientFrobenius, mapRingHom_apply, map_ofPowerSeries]
 
+/-- Coefficient Frobenius restricts to coefficientwise Frobenius along `k⟦X⟧ → k((X))`. -/
+theorem coefficientFrobenius_algebraMap (f : ℕ) (x : k⟦X⟧) :
+    coefficientFrobenius p f (algebraMap k⟦X⟧ k⸨X⸩ x) =
+      algebraMap k⟦X⟧ k⸨X⸩ (PowerSeries.map (iterateFrobenius k p f) x) := by
+  simpa only [LaurentSeries.coe_algebraMap] using coefficientFrobenius_coe p f x
+
 /-- The zeroth coefficient Frobenius is the identity. -/
 @[simp]
 theorem coefficientFrobenius_zero :
@@ -186,5 +200,18 @@ theorem valuation_coefficientFrobenius_symm (f : ℕ) (x : k⸨X⸩) :
     Valued.v ((coefficientFrobenius p f).symm x) = Valued.v x := by
   rw [coe_coefficientFrobenius_symm]
   exact valuation_mapRingHom _ x
+
+/-- Let `k` be a separably closed perfect field of characteristic `p`, and let `f > 0`. Then every
+`n ≠ 0` is the minimal period of some constant of `k((X))` under the coefficient
+`p ^ f`-Frobenius. -/
+theorem exists_minimalPeriod_coefficientFrobenius_eq (p : ℕ) [Fact p.Prime] (k : Type*) [Field k]
+    [CharP k p] [PerfectRing k p] [IsSepClosed k] {f n : ℕ} (hf : 0 < f) (hn : n ≠ 0) :
+    ∃ x : k, minimalPeriod (coefficientFrobenius (k := k) p f) (single 0 x) = n := by
+  obtain ⟨x, hx⟩ := IsSepClosed.exists_minimalPeriod_pow_eq k (q := p ^ f)
+    (Nat.one_lt_pow hf.ne' (Fact.out : p.Prime).one_lt)
+    (by rw [Nat.cast_pow, CharP.cast_eq_zero, zero_pow hf.ne']) hn
+  have h : Semiconj (single (0 : ℤ)) (fun y : k ↦ y ^ p ^ f) (coefficientFrobenius p f) :=
+    fun y ↦ (coefficientFrobenius_single p f 0 y).symm
+  exact ⟨x, (h.minimalPeriod_eq_of_injective (single_injective 0) x).trans hx⟩
 
 end TauCeti.LaurentSeries
