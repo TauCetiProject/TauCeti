@@ -153,12 +153,19 @@ theorem deck_deck (x : Cover) : deck (deck x) = x := by
   ext
   exact TauCeti.enriquesProjectiveInvolution_enriquesProjectiveInvolution x
 
+/-- The Enriques involution preserves every standard affine open. -/
 @[simp]
+theorem enriquesProjectiveInvolution_mem_affineOpen_iff (r : Fin 6) (L : ℙ ℂ (Fin 6 → ℂ)) :
+    TauCeti.enriquesProjectiveInvolution L ∈ Projectivization.affineOpen r ↔
+      L ∈ Projectivization.affineOpen r := by
+  rw [← enriquesSigns_smul_projective, TauCeti.signs_smul_mem_affineOpen_iff]
+
+/-- The deck map preserves every standard affine open. Its simp normal form is
+`enriquesProjectiveInvolution_mem_affineOpen_iff`. -/
 theorem deck_mem_affineOpen_iff (r : Fin 6) (x : Cover) :
     ((deck x : Cover) : ℙ ℂ (Fin 6 → ℂ)) ∈ Projectivization.affineOpen r ↔
       (x : ℙ ℂ (Fin 6 → ℂ)) ∈ Projectivization.affineOpen r := by
-  rw [deck_coe, ← enriquesSigns_smul_projective,
-    TauCeti.signs_smul_mem_affineOpen_iff]
+  rw [deck_coe, enriquesProjectiveInvolution_mem_affineOpen_iff]
 
 /-- In every standard affine chart, the deck map is the landed diagonal sign change. -/
 theorem affineChart_deck (r : Fin 6) (x : Cover) :

@@ -269,7 +269,8 @@ theorem pivotInclusion_pivot (p : PivotSet) (z : Fin 3 → ℂ) (i : Fin 3) :
   rw [pivotRows_castAdd] at h
   simp [pivotInclusion, h]
 
-@[simp]
+/-- Zero-extension from the pivot coordinates vanishes on the free coordinates. This is not a
+simp lemma: `freeIndex` is reducible, so simp would first unfold its left-hand side. -/
 theorem pivotInclusion_free (p : PivotSet) (z : Fin 3 → ℂ) (i : Fin 2) :
     pivotInclusion p z (freeIndex p i) = 0 := by
   have h := (pivotRows p).symm_apply_apply (Fin.natAdd 3 i)
@@ -315,6 +316,7 @@ theorem pivotMatrix_eq (r : Fin 6) (z : Fin 5 → ℂ) (p : PivotSet) :
 
 /-- An ordered right inverse to the affine Jacobian. -/
 structure AffineNormalFrame (r : Fin 6) (z : Fin 5 → ℂ) where
+  /-- The three frame vectors, sent by the affine Jacobian to the standard basis of `ℂ³`. -/
   vector : Fin 3 → Fin 5 → ℂ
   jacobian_vector : ∀ j,
     (affineJacobian r z).mulVec (vector j) = (Pi.basisFun ℂ (Fin 3)) j
@@ -333,7 +335,8 @@ noncomputable def pivotNormalFrame (r : Fin 6) (z : Fin 5 → ℂ) (p : PivotSet
     rw [(pivotMatrix r z p).mul_nonsing_inv (isUnit_iff_ne_zero.mpr (by
       rwa [pivotMatrix_eq, ← pivotMinor])), Matrix.one_mulVec]
 
-/-- The ambient affine determinant with ordered normal columns first and two tangent columns last. -/
+/-- The ambient affine determinant with ordered normal columns first and two tangent columns
+last. -/
 def affineCoordinateMatrix (u : Fin 2 → Fin 5 → ℂ) (n : Fin 3 → Fin 5 → ℂ) :
     Matrix (Fin 5) (Fin 5) ℂ :=
   fun i j ↦ Fin.append n u j i

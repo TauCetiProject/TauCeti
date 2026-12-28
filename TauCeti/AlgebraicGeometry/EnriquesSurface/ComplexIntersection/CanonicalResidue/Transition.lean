@@ -404,6 +404,8 @@ theorem affineJacobian_transition_normal (r s : Fin 6) (z : Fin 5 → ℂ)
     (fderiv_affineEquations_toLinearMap s (T z))
   exact hmatrix.symm.trans hscaled
 
+/-- Transport an affine normal frame from chart `r` to chart `s`: push it forward along the
+chart transition and rescale by the square of the `s`-th homogeneous coordinate. -/
 noncomputable def transitionNormalFrame (r s : Fin 6) (z : Fin 5 → ℂ)
     (hs : r.insertNth (α := fun _ ↦ ℂ) 1 z s ≠ 0)
     (hz : affineEquations r z = 0) (n : AffineNormalFrame r z) :
