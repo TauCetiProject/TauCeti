@@ -18,11 +18,11 @@ Let `s` be a smooth `Spinᶜ` structure of rank four over `B` and `L` a smooth p
 `W^ε(s.twist L) ≃ W^ε(s) ⊗ E` (`TauCeti.SpinCStructure.halfSpinorBundleTwistEquiv`). This file
 compares sections of the two sides.
 
-* If `φ` and `σ` are differentiable, or smooth, sections of `W^ε(s)` and `E`, so is the section
+* If `φ` and `σ` are differentiable, or `C^n`, sections of `W^ε(s)` and `E`, so is the section
   `φ ⊗ σ` of `W^ε(s.twist L)`.
 * Conversely, a section `α` of `E` can be read off from a section `ψ` of `W^ε(s.twist L)` by
-  contraction with a smooth section `φ` of `W^ε(s)`: if `⟪σ, α⟫ = ⟪φ ⊗ σ, ψ⟫` for every `σ` and `ψ`
-  is smooth, then `α` is smooth. In a local unit section `σ₀` of `E` the coordinate of `α` is
+  contraction with a `C^n` section `φ` of `W^ε(s)`: if `⟪σ, α⟫ = ⟪φ ⊗ σ, ψ⟫` for every `σ` and `ψ`
+  is `C^n`, then `α` is `C^n`. In a local unit section `σ₀` of `E` the coordinate of `α` is
   `⟪φ ⊗ σ₀, ψ⟫`. For the canonical spinor `φ = u₀` of an almost complex four-manifold this
   contraction is the component `α` of a positive spinor `u₀ ⊗ α + β`.
 
@@ -31,7 +31,7 @@ compares sections of the two sides.
 * `TauCeti.SpinCStructure.mdifferentiableAt_halfSpinorBundleTwistEquiv_symm_tmul`,
   `TauCeti.SpinCStructure.contMDiffAt_halfSpinorBundleTwistEquiv_symm_tmul`: the section `φ ⊗ σ`.
 * `TauCeti.SpinCStructure.contMDiffAt_of_inner_eq_inner_halfSpinorBundleTwistEquiv_symm_tmul`: the
-  contraction of a smooth section is smooth.
+  contraction of a `C^n` section is `C^n`.
 
 ## References
 
@@ -76,6 +76,7 @@ variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
   (ρ : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W)
   (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v)) (ε : ℂ)
   {φ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ ε y} {σ : ∀ y, AssociatedBundle Circle L ℂ y} {x : B}
+  {n : ℕ∞ω} [ENat.LEInfty n]
 
 /-- The tensor product of sections of `W^ε(s)` and of the line `E = L ×_{U(1)} ℂ` differentiable at
 `x`, read as a section of `W^ε(s.twist L) ≃ W^ε(s) ⊗ E`, is differentiable at `x`. -/
@@ -93,36 +94,36 @@ theorem mdifferentiableAt_halfSpinorBundleTwistEquiv_symm_tmul
     (fun y p q ψ z ↦ (s.halfSpinorBundleTwistEquiv_symm_tmul L o hQ b ρ hρ ε p q ψ z).trans
       (by rw [ContinuousLinearMap.flip_apply, ContinuousLinearMap.lsmul_apply])) hφ hσ
 
-/-- The tensor product of sections of `W^ε(s)` and of the line `E = L ×_{U(1)} ℂ` smooth at `x`,
-read as a section of `W^ε(s.twist L) ≃ W^ε(s) ⊗ E`, is smooth at `x`. -/
+/-- The tensor product of sections of `W^ε(s)` and of the line `E = L ×_{U(1)} ℂ` that are `C^n` at
+`x`, read as a section of `W^ε(s.twist L) ≃ W^ε(s) ⊗ E`, is `C^n` at `x`. -/
 theorem contMDiffAt_halfSpinorBundleTwistEquiv_symm_tmul
-    (hφ : ContMDiffAt IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ ε)) ∞
+    (hφ : ContMDiffAt IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ ε)) n
       (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ ε) y (φ y)) x)
-    (hσ : ContMDiffAt IB (IB.prod 𝓘(ℝ, ℂ)) ∞ (fun y ↦ TotalSpace.mk' ℂ y (σ y)) x) :
-    ContMDiffAt IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ ε)) ∞
+    (hσ : ContMDiffAt IB (IB.prod 𝓘(ℝ, ℂ)) n (fun y ↦ TotalSpace.mk' ℂ y (σ y)) x) :
+    ContMDiffAt IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ ε)) n
       (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ ε) y
         ((s.halfSpinorBundleTwistEquiv L o hQ b ρ hρ ε y).symm (φ y ⊗ₜ[ℂ] σ y))) x :=
   AssociatedBundle.contMDiffAt_of_apply_mk_mk_eq_mk (P := s.P) (Q := L)
     (R := (s.twist L).P) (f := s.twistInl L) (ContinuousLinearMap.lsmul ℝ ℂ).flip
     (fun y φ₀ σ₀ ↦ (s.halfSpinorBundleTwistEquiv L o hQ b ρ hρ ε y).symm (φ₀ ⊗ₜ[ℂ] σ₀))
-    s.contMDiff_fiberwiseMap_twistInl
+    (s.contMDiff_fiberwiseMap_twistInl.of_le ENat.LEInfty.out)
     (fun y p q ψ z ↦ (s.halfSpinorBundleTwistEquiv_symm_tmul L o hQ b ρ hρ ε p q ψ z).trans
       (by rw [ContinuousLinearMap.flip_apply, ContinuousLinearMap.lsmul_apply])) hφ hσ
 
-/-- **The contraction of a smooth section of `W^ε(s) ⊗ E` with a smooth section of `W^ε(s)` is
-smooth.** Let `φ` and `ψ` be sections of `W^ε(s)` and `W^ε(s.twist L) ≃ W^ε(s) ⊗ E` smooth at `x`,
-for the line `E = L ×_{U(1)} ℂ`. A section `α` of `E` with `⟪z, α⟫ = ⟪φ ⊗ z, ψ⟫` for every `z ∈ E`
-is smooth at `x`. -/
+/-- **The contraction of a `C^n` section of `W^ε(s) ⊗ E` with a `C^n` section of `W^ε(s)` is
+`C^n`.** Let `φ` and `ψ` be sections of `W^ε(s)` and `W^ε(s.twist L) ≃ W^ε(s) ⊗ E` that are `C^n`
+at `x`, for the line `E = L ×_{U(1)} ℂ`. A section `α` of `E` with `⟪z, α⟫ = ⟪φ ⊗ z, ψ⟫` for every
+`z ∈ E` is `C^n` at `x`. -/
 theorem contMDiffAt_of_inner_eq_inner_halfSpinorBundleTwistEquiv_symm_tmul
     {ψ : ∀ y, (s.twist L).halfSpinorBundle o hQ b ρ hρ ε y}
     {α : ∀ y, AssociatedBundle Circle L ℂ y}
-    (hφ : ContMDiffAt IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ ε)) ∞
+    (hφ : ContMDiffAt IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ ε)) n
       (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ ε) y (φ y)) x)
-    (hψ : ContMDiffAt IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ ε)) ∞
+    (hψ : ContMDiffAt IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ ε)) n
       (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ ε) y (ψ y)) x)
     (hα : ∀ y (z : AssociatedBundle Circle L ℂ y), ⟪z, α y⟫_ℂ =
       ⟪(s.halfSpinorBundleTwistEquiv L o hQ b ρ hρ ε y).symm (φ y ⊗ₜ[ℂ] z), ψ y⟫_ℂ) :
-    ContMDiffAt IB (IB.prod 𝓘(ℝ, ℂ)) ∞ (fun y ↦ TotalSpace.mk' ℂ y (α y)) x := by
+    ContMDiffAt IB (IB.prod 𝓘(ℝ, ℂ)) n (fun y ↦ TotalSpace.mk' ℂ y (α y)) x := by
   have := fun y ↦ nonempty_fiber_of_nonempty Circle L y
   -- The section of `E` with coordinate `1` in the trivialization at `x`.
   let σ₀ : ∀ y, AssociatedBundle Circle L ℂ y := fun y ↦
@@ -130,9 +131,9 @@ theorem contMDiffAt_of_inner_eq_inner_halfSpinorBundleTwistEquiv_symm_tmul
   have hbase : ∀ᶠ y in nhds x, y ∈ (trivializationAt Circle L x).baseSet :=
     (trivializationAt Circle L x).open_baseSet.mem_nhds (mem_baseSet_trivializationAt Circle L x)
   have hcoord : ∀ y ∈ (trivializationAt Circle L x).baseSet,
-      (trivializationAt ℂ (AssociatedBundle Circle L ℂ) x ⟨y, σ₀ y⟩).2 = 1 := fun y hy ↦ by
-    rw [AssociatedBundle.trivializationAt_mk_snd hy, Trivialization.apply_mk_symm _ hy, one_smul]
-  have hσ₀ : ContMDiffAt IB (IB.prod 𝓘(ℝ, ℂ)) ∞ (fun y ↦ TotalSpace.mk' ℂ y (σ₀ y)) x := by
+      (trivializationAt ℂ (AssociatedBundle Circle L ℂ) x ⟨y, σ₀ y⟩).2 = 1 := fun y hy ↦
+    AssociatedBundle.trivializationAt_mk_symm_one_snd hy 1
+  have hσ₀ : ContMDiffAt IB (IB.prod 𝓘(ℝ, ℂ)) n (fun y ↦ TotalSpace.mk' ℂ y (σ₀ y)) x := by
     rw [contMDiffAt_section_iff]
     exact (contMDiffAt_const (c := (1 : ℂ))).congr_of_eventuallyEq (hbase.mono hcoord)
   rw [contMDiffAt_section_iff]

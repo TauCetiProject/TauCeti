@@ -18,9 +18,11 @@ Let `s` be a smooth `Spinᶜ` structure on a Riemannian four-manifold, `L` a smo
 computes the chiral Dirac operator of the twist on tensor products of sections.
 
 The central circle acts trivially on tangent vectors, so Clifford multiplication acts on the spinor
-factor, `c(v) (φ ⊗ e) = c(v) φ ⊗ e`. If `A'` and `a` are connections on the determinant circle
-bundle of `s` and on `L`, the `Spinᶜ` connection of `A' + 2 a` on the twist is the tensor product of
-those of `A'` and `a`. Hence, in an orthonormal basis `eᵢ` of the tangent space,
+factor, `c(v) (φ ⊗ e) = c(v) φ ⊗ e`
+(`TauCeti.SpinCStructure.cliffordMul_twist_halfSpinorBundleTwistEquiv_symm_tmul`). If `A'` and `a`
+are connections on the determinant circle bundle of `s` and on `L`, the `Spinᶜ` connection of
+`A' + 2 a` on the twist is the tensor product of those of `A'` and `a`. Hence, in an orthonormal
+basis `eᵢ` of the tangent space,
 
 `D_{A' + 2 a} (φ ⊗ σ) = D_{A'} φ ⊗ σ + ∑ᵢ c(eᵢ) φ ⊗ ∇^a_{eᵢ} σ`.
 
@@ -28,8 +30,6 @@ In particular, if `D_{A'} φ = 0` then `D_{A' + 2 a} (φ ⊗ σ)` is the Dirac s
 
 ## Main results
 
-* `TauCeti.SpinCStructure.cliffordMul_twist_halfSpinorBundleTwistEquiv_symm_tmul`: Clifford
-  multiplication on the twist.
 * `TauCeti.SpinCStructure.halfSpinorDiracOperator_twist_halfSpinorBundleTwistEquiv_symm_tmul`: the
   Leibniz rule for the Dirac operator.
 
@@ -69,34 +69,6 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Fact (fin
   {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℂ W] [FiniteDimensional ℂ W]
   {ρ : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W}
   {hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v)} {ε ε' : ℂ}
-
-/-! ### Clifford multiplication on the twist -/
-
-section CliffordMul
-
-variable {X : Type*} [TopologicalSpace X] {F : Type*} {E : X → Type}
-  [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℝ (E x)]
-  [TopologicalSpace (TotalSpace F E)] [NormedAddCommGroup F] [NormedSpace ℝ F] [FiberBundle F E]
-  [VectorBundle ℝ F E]
-  (L : X → Type) [TopologicalSpace (TotalSpace Circle L)] [∀ x, TopologicalSpace (L x)]
-  [FiberBundle Circle L] [∀ x, MulAction Circleᵐᵒᵖ (L x)] [PrincipalBundle Circle L]
-
-/-- **Clifford multiplication by vectors on a twist acts on the spinor factor**: under
-`W^ε(s.twist L)_x ≃ W^ε(s)_x ⊗ E_x`, `c(v) (φ ⊗ e) = c(v) φ ⊗ e`. -/
-@[simp]
-theorem cliffordMul_twist_halfSpinorBundleTwistEquiv_symm_tmul (s : SpinCStructure F E 4)
-    (hε : ε' = -ε) {x : X} (v : E x) (φ : s.halfSpinorBundle o hQ b ρ hρ ε x)
-    (e : AssociatedBundle Circle L ℂ x) :
-    (s.twist L).cliffordMul o hQ b ρ hρ hε x v
-        ((s.halfSpinorBundleTwistEquiv L o hQ b ρ hρ ε x).symm (φ ⊗ₜ[ℂ] e)) =
-      (s.halfSpinorBundleTwistEquiv L o hQ b ρ hρ ε' x).symm
-        (s.cliffordMul o hQ b ρ hρ hε x v φ ⊗ₜ[ℂ] e) := by
-  obtain ⟨p, φ, rfl⟩ := AssociatedBundle.exists_mk φ
-  obtain ⟨q, a, rfl⟩ := AssociatedBundle.exists_mk e
-  rw [cliffordMul_mk, halfSpinorBundleTwistEquiv_symm_tmul, halfSpinorBundleTwistEquiv_symm_tmul,
-    cliffordMul_mk, vectorFrame_twist_twistInl, _root_.map_smul]
-
-end CliffordMul
 
 /-! ### The Dirac operator of the twist -/
 

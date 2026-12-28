@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Solution
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.ProjectedCurvature
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.Twist
-import TauCeti.Analysis.PDE.SeibergWitten.Bundle.NegativeHalfSpinor
+import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Twist
 import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.Twist.Curvature
 import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Twist
 
@@ -55,7 +55,7 @@ For the trivial line these are the equations used in
 * `TauCeti.OrthonormalFrameBundle.inner_kahlerForm_neg_circleCurvature_div_two_eq`: the projected
   curvature equation.
 * `TauCeti.OrthonormalFrameBundle.exists_contMDiff_eq_canonicalSpinor_tmul_add`: the splitting
-  `ψ = u₀ ⊗ α + β` of smooth spinor fields.
+  `ψ = u₀ ⊗ α + β` of `C^n` spinor fields.
 * `TauCeti.OrthonormalFrameBundle.IsCanonicalConnection.exists_projected_equations_twist`: every
   smooth solution of the perturbed equations on `s_ω ⊗ E` has this form and satisfies both projected
   equations.
@@ -120,24 +120,7 @@ private theorem neg_add_neg_eq_sub_of_inv_two_smul_eq {Y : Type*} [AddCommGroup 
 
 section Fiber
 
-variable {X : Type*} [TopologicalSpace X] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-  {E : X → Type} [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℝ (E x)]
-  [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle ℝ F E]
-  {J : ∀ x, E x ≃ₗᵢ[ℝ] E x} [ContinuousFiberNorm F E]
-  {J₀ : unitary (EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))}
-  (hJ : Continuous fun v : TotalSpace F E ↦ (⟨v.proj, J v.proj v.snd⟩ : TotalSpace F E))
-  (hJ₂ : ∀ x v, J x (J x v) = -v)
-  (hJ₀ : ∀ v, (J₀ : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))
-    ((J₀ : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) v) = -v)
-  (hF : finrank ℝ F = 4) (e : OrthonormalBasis (Fin 4) ℝ (EuclideanSpace ℝ (Fin 4)))
-  (h₀ : (J₀ : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) (e 0) = e 1)
-  (h₂ : (J₀ : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) (e 2) = e 3)
-  {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Fact (finrank ℝ V = 4)]
-  {Q : QuadraticForm ℝ V} (o : Orientation ℝ V (Fin 4)) (hQ : ∀ v, Q v = -‖v‖ ^ 2)
-  (b : OrthonormalBasis (Fin 4) ℝ V)
-  {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℂ W] [FiniteDimensional ℂ W]
-  (ρ : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W)
-  (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v))
+variable {X : Type*} [TopologicalSpace X]
   (L : X → Type) [TopologicalSpace (TotalSpace Circle L)] [∀ x, TopologicalSpace (L x)]
   [FiberBundle Circle L] [∀ x, MulAction Circleᵐᵒᵖ (L x)] [PrincipalBundle Circle L]
 
@@ -154,79 +137,6 @@ private theorem exists_norm_eq_one_and_eq_smul (x : X) :
   rw [← AssociatedBundle.mk_eq_smul_mk_one,
     ← AssociatedBundle.mkLinearIsometryEquiv_apply (𝕜 := ℂ)]
   exact (Φ.symm_apply_apply w).symm
-
-/-- The canonical `Spinᶜ` structure, abbreviated in this section. -/
-local notation "𝔠" => canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂
-
-/-- The canonical spinor, abbreviated in this section. -/
-local notation "𝔲₀" => canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ
-
-variable {JV : AlmostComplexStructure V}
-  (hJV : ∀ w, JV (b.repr.symm w) =
-    b.repr.symm ((J₀ : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) w))
-  {u : o.HalfSpinModel hQ b ρ hρ 1}
-  (hu : cliffordProjection o ρ JV.kahlerForm (toPositiveHalfSpinors o hQ b ρ hρ u) =
-    toPositiveHalfSpinors o hQ b ρ hρ u)
-
-include hJV hu in
-/-- **The norm of the Dirac symbol on `u₀ ⊗ E`.** Let `l : E x → ℂ` be real linear with
-complex-antilinear part `D v = (l v + i l (J v)) / 2`, and let `z` be a vector of the fibre at `x`
-of the Hermitian line `L ×_{U(1)} ℂ`. In every orthonormal basis `f` of `E x`,
-`‖∑ᵢ c(fᵢ) u₀ ⊗ l(fᵢ) z‖ = 2 ‖D‖ ‖u‖ ‖z‖`. -/
-theorem norm_halfSpinorBundleTwistEquiv_symm_sum_cliffordMul_canonicalSpinor_tmul_smul {x : X}
-    {κ : Type*} [Fintype κ] (f : OrthonormalBasis κ ℝ (E x)) (l : E x →L[ℝ] ℂ) {D : E x →L[ℝ] ℂ}
-    (hD : ∀ v, D v = (l v + Complex.I * l (J x v)) / 2) (z : AssociatedBundle Circle L ℂ x) :
-    ‖((𝔠).halfSpinorBundleTwistEquiv L o hQ b ρ hρ (-1) x).symm
-      (∑ i, (𝔠).cliffordMul o hQ b ρ hρ (ε' := -1) rfl x (f i) (𝔲₀ u x) ⊗ₜ[ℂ] (l (f i) • z))‖ =
-      2 * ‖D‖ * ‖u‖ * ‖z‖ := by
-  rw [Finset.sum_congr rfl fun i _ ↦ (TensorProduct.smul_tmul (l (f i)) _ z).symm,
-    ← TensorProduct.sum_tmul, SpinCStructure.norm_halfSpinorBundleTwistEquiv_symm_tmul,
-    norm_sum_smul_cliffordMul_canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu f l hD]
-
-variable (hu₁ : ‖u‖ = 1) {x : X} [FiniteDimensional ℝ (E x)] {Jx : AlmostComplexStructure (E x)}
-  (hJx : ∀ v, Jx v = J x v)
-  (hωV : o.hodgeStar (Eq.symm (Fact.out : finrank ℝ V = 4) : 2 + 2 = finrank ℝ V) JV.kahlerForm =
-    JV.kahlerForm)
-  (hrank : finrank ℂ (positiveHalfSpinors o ρ) = 2)
-
-include hJV hu hu₁ hJx hωV hrank in
-/-- **The component of a positive spinor of `s_ω ⊗ L_ℂ` along the canonical spinor.** For
-`ψ ∈ W⁺(s_ω ⊗ L_ℂ)_x` there is `α ∈ (L_ℂ)_x` with `P_α ψ = u₀ ⊗ α`, and it is the contraction of `ψ`
-with `u₀`: `⟪z, α⟫ = ⟪u₀ ⊗ z, ψ⟫` for all `z ∈ (L_ℂ)_x`. -/
-theorem exists_cliffordProjection_twist_kahlerForm_apply_eq
-    (ψ : ((𝔠).twist L).halfSpinorBundle o hQ b ρ hρ 1 x) :
-    ∃ α : AssociatedBundle Circle L ℂ x,
-      ((𝔠).twist L).cliffordProjection o hQ b ρ hρ x Jx.kahlerForm ψ =
-        ((𝔠).halfSpinorBundleTwistEquiv L o hQ b ρ hρ 1 x).symm (𝔲₀ u x ⊗ₜ[ℂ] α) ∧
-      ∀ z, ⟪z, α⟫_ℂ =
-        ⟪((𝔠).halfSpinorBundleTwistEquiv L o hQ b ρ hρ 1 x).symm (𝔲₀ u x ⊗ₜ[ℂ] z), ψ⟫_ℂ := by
-  obtain ⟨t, rfl⟩ := ((𝔠).halfSpinorBundleTwistEquiv L o hQ b ρ hρ 1 x).symm.surjective ψ
-  induction t using TensorProduct.inductionOn with
-  | tmul φ ζ =>
-    refine ⟨⟪𝔲₀ u x, φ⟫_ℂ • ζ, ?_, fun z ↦ ?_⟩
-    · rw [SpinCStructure.cliffordProjection_twist_halfSpinorBundleTwistEquiv_symm_tmul,
-        cliffordProjection_kahlerForm_apply hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hu₁ hωV hrank
-          hJx, TensorProduct.smul_tmul]
-    · rw [SpinCStructure.inner_halfSpinorBundleTwistEquiv_symm_tmul]
-      exact inner_smul_right (𝕜 := ℂ) z ζ _
-  | add t₁ t₂ h₁ h₂ =>
-    obtain ⟨α₁, hα₁, h₁⟩ := h₁
-    obtain ⟨α₂, hα₂, h₂⟩ := h₂
-    exact ⟨α₁ + α₂, by rw [map_add, map_add, hα₁, hα₂, TensorProduct.tmul_add, map_add],
-      fun z ↦ ((inner_add_right z α₁ α₂).trans (congrArg₂ (· + ·) (h₁ z) (h₂ z))).trans
-        (by rw [map_add]; exact (inner_add_right _ _ _).symm)⟩
-
-include hJV hu hu₁ hJx hωV hrank in
-/-- `P_α` of the twist fixes the summand `u₀ ⊗ L_ℂ`. -/
-private theorem cliffordProjection_twist_kahlerForm_canonicalSpinor_tmul
-    (z : AssociatedBundle Circle L ℂ x) :
-    ((𝔠).twist L).cliffordProjection o hQ b ρ hρ x Jx.kahlerForm
-      (((𝔠).halfSpinorBundleTwistEquiv L o hQ b ρ hρ 1 x).symm (𝔲₀ u x ⊗ₜ[ℂ] z)) =
-        ((𝔠).halfSpinorBundleTwistEquiv L o hQ b ρ hρ 1 x).symm (𝔲₀ u x ⊗ₜ[ℂ] z) := by
-  rw [SpinCStructure.cliffordProjection_twist_halfSpinorBundleTwistEquiv_symm_tmul,
-    cliffordProjection_kahlerForm_apply hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hu₁ hωV hrank hJx,
-    inner_self_eq_one_of_norm_eq_one
-      ((norm_canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ x).trans hu₁), one_smul]
 
 end Fiber
 
@@ -457,19 +367,19 @@ omit [T2Space B] [SigmaCompactSpace B] [IsContMDiffRiemannianBundle IB ∞ EB
       (j.tangentLinearIsometryEquiv_apply_apply hj) hJ₀ hF e h₀ h₂).P IB IC]
   [ContMDiffFiberBundle ∞ Circle L IB (𝓡 1)] in
 include hJV hu hu₁ in
-/-- **Taubes's splitting of smooth spinor fields for the label `E`**: every smooth section `ψ` of
-`W⁺(s_ω ⊗ E)` is `u₀ ⊗ α + β` for smooth sections `α` of `E = L ×_{U(1)} ℂ` and `β` of
-`W⁺(s_ω ⊗ E)` with `P_α β = 0`, that is, `β` in the summand `K⁻¹ E`. -/
-theorem exists_contMDiff_eq_canonicalSpinor_tmul_add
+/-- **Taubes's splitting of `C^n` spinor fields for the label `E`**: every `C^n` section `ψ` of
+`W⁺(s_ω ⊗ E)`, for `n ≤ ∞`, is `u₀ ⊗ α + β` for `C^n` sections `α` of `E = L ×_{U(1)} ℂ` and `β`
+of `W⁺(s_ω ⊗ E)` with `P_α β = 0`, that is, `β` in the summand `K⁻¹ E`. -/
+theorem exists_contMDiff_eq_canonicalSpinor_tmul_add {n : ℕ∞ω} [ENat.LEInfty n]
     (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2)
     (he : (e.map b.repr.symm).toBasis.orientation = o)
     {ψ : ∀ y, SpinCStructure.halfSpinorBundle o hQ b ρ hρ 1 (SpinCStructure.twist L 𝔰) y}
-    (hψ : ContMDiff IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ 1)) ∞
+    (hψ : ContMDiff IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ 1)) n
       (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ 1) y (ψ y))) :
     ∃ (α : ∀ y, AssociatedBundle Circle L ℂ y)
       (β : ∀ y, SpinCStructure.halfSpinorBundle o hQ b ρ hρ 1 (SpinCStructure.twist L 𝔰) y),
-      ContMDiff IB (IB.prod 𝓘(ℝ, ℂ)) ∞ (fun y ↦ TotalSpace.mk' ℂ y (α y)) ∧
-      ContMDiff IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ 1)) ∞
+      ContMDiff IB (IB.prod 𝓘(ℝ, ℂ)) n (fun y ↦ TotalSpace.mk' ℂ y (α y)) ∧
+      ContMDiff IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ 1)) n
         (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ 1) y (β y)) ∧
       ∀ y, ψ y = 𝔱[y] (𝔲[u] y ⊗ₜ[ℂ] α y) + β y ∧
         SpinCStructure.cliffordProjection o hQ b ρ hρ (SpinCStructure.twist L 𝔰) y
@@ -477,14 +387,14 @@ theorem exists_contMDiff_eq_canonicalSpinor_tmul_add
   have hωV := hodgeStar_kahlerForm_model e h₀ h₂ o b hJV he
   have hJx (y : B) (v : TangentSpace IB y) :
       j.almostComplexStructureAt y v = j.tangentLinearIsometryEquiv hj y v := by simp
-  have hu₀ := contMDiff_canonicalSpinor (IB := IB) (n := ∞)
+  have hu₀ := contMDiff_canonicalSpinor (IB := IB) (n := n)
     (j.continuous_totalSpaceMk_tangentLinearIsometryEquiv hj)
     (j.tangentLinearIsometryEquiv_apply_apply hj) hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu
   choose α hα hinner using fun y ↦ exists_cliffordProjection_twist_kahlerForm_apply_eq
     (j.continuous_totalSpaceMk_tangentLinearIsometryEquiv hj)
     (j.tangentLinearIsometryEquiv_apply_apply hj) hJ₀ hF e h₀ h₂ o hQ b ρ hρ L hJV hu hu₁ (hJx y)
     hωV hW (ψ y)
-  have hαs : ContMDiff IB (IB.prod 𝓘(ℝ, ℂ)) ∞ (fun y ↦ TotalSpace.mk' ℂ y (α y)) := fun x ↦
+  have hαs : ContMDiff IB (IB.prod 𝓘(ℝ, ℂ)) n (fun y ↦ TotalSpace.mk' ℂ y (α y)) := fun x ↦
     SpinCStructure.contMDiffAt_of_inner_eq_inner_halfSpinorBundleTwistEquiv_symm_tmul o hQ b ρ hρ 1
       (hu₀ x) (hψ x) hinner
   refine ⟨α, fun y ↦ ψ y - 𝔱[y] (𝔲[u] y ⊗ₜ[ℂ] α y), hαs, hψ.sub_section fun x ↦
@@ -515,8 +425,8 @@ theorem neg_circleCurvature_add_hodgeStar_eq (hA₀ : IsConnectionForm A₀) (ha
       (CovariantDerivative.isConnectionForm_orthonormalFrameConnectionForm
         (V := EuclideanSpace ℝ (Fin 4)) (E := fun x : B ↦ TangentSpace IB x)
         (leviCivitaConnection IB B) (isMetricCompatible_leviCivitaConnection IB)) hA₀ ha hD]
-    exact ((alternatingFormEquiv (TangentSpace IB x) 2).symm.map_add _ _).trans
-      (congrArg _ ((alternatingFormEquiv (TangentSpace IB x) 2).symm.map_smul _ _))
+    rw [Submodule.coe_add, Pi.add_apply, Submodule.coe_smul, Pi.smul_apply, map_add,
+      LinearEquiv.map_smul]
   rw [canonicalPerturbation_def, hF', map_add, _root_.map_smul] at hcurv
   rw [map_neg]
   exact neg_add_neg_eq_sub_of_inv_two_smul_eq hcurv
