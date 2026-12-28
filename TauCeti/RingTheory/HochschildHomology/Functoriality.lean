@@ -530,7 +530,6 @@ theorem hochschildHomologyMap_smul (φ : A →ₐ[k] B) (c : k) (f : M →ₗ[k]
     HomologicalComplex.homologyMap_smul, ModuleCat.hom_smul]
 
 /-- Under `C₀(A, M) ≃ M`, the map induced on cycles of degree zero is `f`. -/
-@[simp]
 theorem hochschildChainsZeroEquiv_iCycles_cyclesMap (φ : A →ₐ[k] B) (f : M →ₗ[k] N)
     (hl : ∀ (a : A) (m : M), f (a • m) = φ a • f m)
     (hr : ∀ (a : A) (m : M), f (op a • m) = op (φ a) • f m)

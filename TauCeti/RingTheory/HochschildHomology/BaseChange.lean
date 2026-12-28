@@ -134,7 +134,6 @@ private theorem baseChangeX_inv_tmul (n : ℕ) (b : B) (x : hochschildChains k A
 
 variable {k A B} in
 /-- The comparison `B ⊗[A] Cₙ(A, A) → Cₙ(B, B)` sends `b ⊗ x` to `b φ(x)`. -/
-@[simp]
 theorem hochschildCommChainComplexBaseChange_f_inv_tmul (n : ℕ) (b : B)
     (x : hochschildChains k A A n) :
     (hochschildCommChainComplexBaseChange k A B).f n
