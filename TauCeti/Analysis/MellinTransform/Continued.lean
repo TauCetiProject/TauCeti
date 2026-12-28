@@ -66,8 +66,10 @@ of integrals `∫₀^∞ f(t) h(xt) dt` (DLMF §2.5(iii)) and of the distributio
   terms subtracted, each continuation is the Mellin integral split at `1`.
 * `TauCeti.mellinContAtZero_eq_mellin`, `TauCeti.mellinContAtTop_eq_mellin`: the continuations
   agree with `mellin f` wherever it converges absolutely.
-* `TauCeti.hasMellin_sub_sum_mellinContAtZero`: to the left of the candidate poles `-α_k`, `k < n`,
-  the continuation is the Mellin transform of the remainder `f(t) - ∑_{k<n} a_k t^{α_k}`.
+* `TauCeti.hasMellin_sub_sum_mellinContAtZero`, `TauCeti.hasMellin_sub_sum_mellinContAtTop`: to the
+  left of the candidate poles `-α_k`, `k < n`, respectively to the right of the candidate poles
+  `β_k`, `k < n`, the continuation is the Mellin transform of the remainder
+  `f(t) - ∑_{k<n} a_k t^{α_k}`, respectively `f(t) - ∑_{k<n} b_k t^{-β_k}`.
 * `TauCeti.mellinContAtZero_eq_of_le`, `TauCeti.mellinContAtTop_eq_of_le`: independence of the
   number of terms where the domains overlap. `TauCeti.mellinContAtTop_eq_of_le_of_isBigO`: the
   same at `+∞` from remainder bounds at the intermediate orders only.
@@ -195,23 +197,9 @@ theorem hasMellin_sub_sum_mellinContAtZero [CompleteSpace E]
     (hz : ∀ k < n, (z + α k).re < 0) :
     HasMellin (fun t : ℝ ↦ f t - ∑ k ∈ Finset.range n, (t : ℂ) ^ α k • a k) z
       (mellinContAtZero f a α n z) := by
-  have hpow (k : ℕ) : EqOn (fun t : ℝ ↦ (t : ℂ) ^ (z - 1) • ((t : ℂ) ^ α k • a k))
-      (fun t : ℝ ↦ (t : ℂ) ^ (z - 1 + α k) • a k) (Ioi 1) := fun t (ht : 1 < t) ↦ by
-    simp only [smul_smul, cpow_add _ _ (ofReal_ne_zero.mpr (zero_lt_one.trans ht).ne')]
-  have hre (k : ℕ) (hk : k < n) : (z - 1 + α k).re < -1 := by
-    have := hz k hk
-    simp only [add_re, sub_re, one_re] at this ⊢
-    linarith
   have hterm (k : ℕ) (hk : k ∈ Finset.range n) :
       IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ (z - 1) • ((t : ℂ) ^ α k • a k)) (Ioi 1) :=
-    IntegrableOn.congr_fun ((integrableOn_Ioi_cpow_of_lt (hre k (Finset.mem_range.mp hk))
-      one_pos).smul_const (a k)) (hpow k).symm measurableSet_Ioi
-  have hval (k : ℕ) (hk : k ∈ Finset.range n) :
-      ∫ t : ℝ in Ioi 1, (t : ℂ) ^ (z - 1) • ((t : ℂ) ^ α k • a k) = -((z + α k)⁻¹ • a k) := by
-    rw [setIntegral_congr_fun measurableSet_Ioi (hpow k), integral_smul_const,
-      integral_Ioi_cpow_of_lt (hre k (Finset.mem_range.mp hk)) one_pos, ← neg_smul]
-    congr 1
-    simp [show z - 1 + α k + 1 = z + α k by ring, neg_div]
+    integrableOn_Ioi_cpow_smul_cpow_smul (hz k (Finset.mem_range.mp hk)) _
   have h1' : IntegrableOn (fun t : ℝ ↦
       (t : ℂ) ^ (z - 1) • (f t - ∑ k ∈ Finset.range n, (t : ℂ) ^ α k • a k)) (Ioi 1) := by
     simp_rw [smul_sub, Finset.smul_sum]
@@ -223,7 +211,9 @@ theorem hasMellin_sub_sum_mellinContAtZero [CompleteSpace E]
   congr 1
   simp_rw [smul_sub, Finset.smul_sum]
   rw [integral_sub h1 (integrable_finsetSum _ hterm), integral_finsetSum _ hterm,
-    Finset.sum_congr rfl hval, Finset.sum_neg_distrib, sub_neg_eq_add, add_comm]
+    Finset.sum_congr rfl fun k hk ↦
+      integral_Ioi_cpow_smul_cpow_smul (hz k (Finset.mem_range.mp hk)) _,
+    Finset.sum_neg_distrib, sub_neg_eq_add, add_comm]
 
 /-- The continued transforms through `n ≤ m` terms agree on the domain `-Re α_n < Re z` of the
 first, for an expansion at `0+` with `Re α_k` increasing. -/
@@ -544,6 +534,27 @@ theorem mellinContAtTop_succ [CompleteSpace E]
   rw [integrableOn_Ioc_cpow_smul_iff_integrableOn_Ioi_comp_inv, neg_neg]
   exact hint.congr_fun (fun t ht ↦ by rw [sub_sum_comp_inv (zero_lt_one.trans ht)])
     measurableSet_Ioi
+
+/-- To the right of all the candidate poles `β_k`, `k < n`, the continuation at `+∞` is the Mellin
+transform of the remainder `f(t) - ∑_{k<n} b_k t^{-β_k}` over the whole half-line. -/
+theorem hasMellin_sub_sum_mellinContAtTop [CompleteSpace E]
+    (h0 : IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ (z - 1) • f t) (Ioc 0 1))
+    (h1 : IntegrableOn (fun t : ℝ ↦
+      (t : ℂ) ^ (z - 1) • (f t - ∑ k ∈ Finset.range n, (t : ℂ) ^ (-β k) • b k)) (Ioi 1))
+    (hz : ∀ k < n, (β k).re < z.re) :
+    HasMellin (fun t : ℝ ↦ f t - ∑ k ∈ Finset.range n, (t : ℂ) ^ (-β k) • b k) z
+      (mellinContAtTop f b β n z) := by
+  have hinv : HasMellin (fun t : ℝ ↦ f t⁻¹ - ∑ k ∈ Finset.range n, (t : ℂ) ^ β k • b k) (-z)
+      (mellinContAtTop f b β n z) := by
+    rw [mellinContAtTop_eq_mellinContAtZero]
+    refine hasMellin_sub_sum_mellinContAtZero ?_
+      ((integrableOn_Ioc_cpow_smul_iff_integrableOn_Ioi_comp_inv f z).mp h0)
+      fun k hk ↦ by rw [add_re, neg_re]; linarith [hz k hk]
+    rw [integrableOn_Ioc_cpow_smul_iff_integrableOn_Ioi_comp_inv, neg_neg]
+    exact h1.congr_fun (fun t ht ↦ by rw [sub_sum_comp_inv (zero_lt_one.trans ht)])
+      measurableSet_Ioi
+  exact (hasMellin_congr fun t ht ↦ sub_sum_comp_inv ht n).mp
+    ⟨(mellinConvergent_comp_inv_iff _ z).mpr hinv.1, (mellin_comp_inv _ z).trans hinv.2⟩
 
 /-- The continuations at `+∞` through `n ≤ m` terms agree at `z` when, for every intermediate
 order `n ≤ k < m`, the remainder after `k` terms is `O(t^{-Re β_k})` at `+∞` and
