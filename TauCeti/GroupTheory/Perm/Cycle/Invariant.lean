@@ -5,10 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.GroupTheory.Perm.Cycle.Basic
-import Mathlib.GroupTheory.Perm.Basic
-import TauCeti.GroupTheory.Perm.Basic
 import TauCeti.GroupTheory.Perm.Cycle.SameCycle
 
 /-!
@@ -23,8 +20,7 @@ successive segments of the curve, is seen to be the same on every segment, given
 change at any point but one.
 
 The function may also be invariant only on a set `s` with `σ s ⊆ s`. Then it takes the same value at
-any two points of `s` in the same orbit (`Equiv.Perm.SameCycle.apply_eq_of_mapsTo`), and `s`
-contains the whole orbit of each of its periodic points (`Equiv.Perm.SameCycle.mem_of_mapsTo`).
+any two points of `s` in the same orbit (`Equiv.Perm.SameCycle.apply_eq_of_mapsTo`).
 -/
 
 public section
@@ -46,13 +42,6 @@ theorem apply_eq_of_forall_ne_apply_eq [Finite α] (hσ : σ.SameCycle x y)
     · rw [hxy]
     · rw [← hf x hxy]
       exact ih (by rwa [pow_succ, Equiv.Perm.mul_apply] at hk)
-
-/-- A set that a permutation maps into itself contains the whole orbit of each of its periodic
-points. -/
-theorem mem_of_mapsTo {s : Set α} (hσ : σ.SameCycle x y) (hx : x ∈ Function.periodicPts σ)
-    (hs : Set.MapsTo σ s s) (hxs : x ∈ s) : y ∈ s := by
-  obtain ⟨n, -, rfl⟩ := hσ.exists_pos_pow_eq_of_mem_periodicPts hx
-  exact hs.perm_pow n hxs
 
 /-- Let `s` be a set that a permutation maps into itself. A function invariant under one application
 of the permutation at every point of `s` takes the same value at any two points of `s` in the same

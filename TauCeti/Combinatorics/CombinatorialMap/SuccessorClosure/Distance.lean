@@ -12,6 +12,7 @@ import TauCeti.Combinatorics.SimpleGraph.Acyclic
 import TauCeti.Combinatorics.SimpleGraph.Metric
 import TauCeti.Combinatorics.SimpleGraph.Walk.Variation
 import TauCeti.GroupTheory.Perm.Cycle.Invariant
+import TauCeti.GroupTheory.Perm.Cycle.SameCycle
 
 /-!
 # Lower bounds for distances in the closure of labelled corners
@@ -27,23 +28,25 @@ the labels. The map `T` can have any genus and any number of faces, unless it is
 is a forest or a tree.
 
 The departing end `(d, true)` of the arc of an active corner `d` gets the label `ℓ d`, and its
-arriving end `(d, false)` the label `ℓ d - 1` (`TauCeti.CombinatorialMap.closureLabel`). If the
-labels of the active corners are constant around the vertices of `T`, then these labels are constant
-around the vertices of the closed map, and the extra vertex of a face gets the least label of the
-active corners of this face, minus `1`. Labels change by `1` along every arc, so the closed map is
+arriving end `(d, false)` the label `ℓ d - 1` (`TauCeti.CombinatorialMap.closureLabel`). If
+`ℓ (σ d) = ℓ d` whenever `d` and `σ d` are active, then these labels are constant around the
+vertices of the closed map, and the extra vertex of a face gets the least label of the active
+corners of this face, minus `1`. Labels change by `1` along every arc, so the closed map is
 bipartite, and two vertices are at distance at least the difference of their labels.
 
-The second bound is stronger. Suppose also that `T` has finitely many darts and that the rotation
-preserves the active corners and their labels. The way along the face from an active corner `d` to
-its successor meets no active corner with a label smaller than that of the successor. Following
-these ways instead of the arcs replaces a walk in the closed map by a walk in `T`. The labels of the
-active corners at the vertices of this walk in `T` are at least the smallest label on the given
-walk; nothing is said about the labels of inactive corners. When the graph of `T` is a forest, a
-walk between two vertices visits every vertex of the path between them. So the distance in the
-closed map between the vertices of the active corners `e` and `f` of one component is at least
-`ℓ e + ℓ f - 2 b`, where `b` is the least label of an active corner on the path of the forest
-between the two vertices. This is the *cactus bound*. For labelled trees, with all corners active,
-the closed map is the quadrangulation of the Cori–Vauquelin–Schaeffer bijection.
+The second bound is stronger. Suppose also that the rotation preserves the active corners and their
+labels. The vertices of `T` may have infinite degree: since the closure rotation is bijective, the
+inverse of the rotation of `T` also preserves the active corners
+(`TauCeti.CombinatorialMap.σ_mem_iff_of_surjective_closureRotation`). The way along the face from an
+active corner `d` to its successor meets no active corner with a label smaller than that of the
+successor. Following these ways instead of the arcs replaces a walk in the closed map by a walk in
+`T`. The labels of the active corners at the vertices of this walk in `T` are at least the smallest
+label on the given walk; nothing is said about the labels of inactive corners. When the graph of `T`
+is a forest, a walk between two vertices visits every vertex of the path between them. So the
+distance in the closed map between the vertices of the active corners `e` and `f` of one component
+is at least `ℓ e + ℓ f - 2 b`, where `b` is the least label of an active corner on the path of the
+forest between the two vertices. This is the *cactus bound*. For labelled trees, with all corners
+active, the closed map is the quadrangulation of the Cori–Vauquelin–Schaeffer bijection.
 
 Distances are the extended distances `TauCeti.CombinatorialMap.rootDist`, which are infinite between
 different components, so that no connectedness of the closed map is needed.
@@ -122,11 +125,11 @@ theorem abs_closureLabel_closureMap_α_sub (h : Bijective (T.closureRotation ℓ
   obtain ⟨d, _ | _⟩ := p <;> simp
 
 /-- Suppose that the unit-drop condition holds, that the faces of the active corners are finite and
-that active corners at the same vertex have the same label. Then the rotation of the closure
-preserves the labels of its darts. -/
+that `ℓ (σ d) = ℓ d` whenever `d` and `σ d` are active. Then the rotation of the closure preserves
+the labels of its darts. -/
 theorem IsUnitDrop.closureLabel_closureRotation (hT : T.IsUnitDrop ℓ A)
     (hφ : A ⊆ periodicPts T.facePerm)
-    (hℓ : ∀ d ∈ A, ∀ d' ∈ A, T.vertexOf d = T.vertexOf d' → ℓ d = ℓ d') (p : A × Bool) :
+    (hℓ : ∀ d ∈ A, T.σ d ∈ A → ℓ (T.σ d) = ℓ d) (p : A × Bool) :
     closureLabel ℓ (T.closureRotation ℓ A p) = closureLabel ℓ p := by
   obtain ⟨d, _ | _⟩ := p
   · cases hj : T.closureSucc ℓ A d with
@@ -144,7 +147,7 @@ theorem IsUnitDrop.closureLabel_closureRotation (hT : T.IsUnitDrop ℓ A)
   · by_cases hσ : T.σ d ∈ A
     · rw [closureLabel_eq_of_closureCorner_eq_some
           (T.closureCorner_closureRotation_true_of_mem ℓ A hσ), closureLabel_true]
-      exact hℓ _ hσ _ d.property (T.vertexOf_σ d)
+      exact hℓ d d.property hσ
     · rw [closureRotation_true_of_notMem T ℓ A hσ]
 
 /-! ### Labels and distances in the closed map -/
@@ -152,12 +155,12 @@ theorem IsUnitDrop.closureLabel_closureRotation (hT : T.IsUnitDrop ℓ A)
 section ClosureMap
 
 variable (hT : T.IsUnitDrop ℓ A) (hφ : A ⊆ periodicPts T.facePerm)
-  (hℓ : ∀ d ∈ A, ∀ d' ∈ A, T.vertexOf d = T.vertexOf d' → ℓ d = ℓ d')
+  (hℓ : ∀ d ∈ A, T.σ d ∈ A → ℓ (T.σ d) = ℓ d)
   (h : Bijective (T.closureRotation ℓ A))
 include hT hφ hℓ
 
 /-- Suppose that the unit-drop condition holds, that the faces of the active corners are finite and
-that active corners at the same vertex have the same label. Then darts of the closed map at the same
+that `ℓ (σ d) = ℓ d` whenever `d` and `σ d` are active. Then darts of the closed map at the same
 vertex have the same label. -/
 theorem IsUnitDrop.closureLabel_eq_of_vertexOf_eq {p p' : A × Bool}
     (hp : (T.closureMap ℓ A h).vertexOf p = (T.closureMap ℓ A h).vertexOf p') :
@@ -166,8 +169,8 @@ theorem IsUnitDrop.closureLabel_eq_of_vertexOf_eq {p p' : A × Bool}
     rw [closureMap_σ_apply, hT.closureLabel_closureRotation hφ hℓ]
 
 /-- **The closed map is bipartite**, if the unit-drop condition holds, the faces of the active
-corners are finite and active corners at the same vertex have the same label: the parity of the
-label is a proper colouring. -/
+corners are finite and `ℓ (σ d) = ℓ d` whenever `d` and `σ d` are active: the parity of the label is
+a proper colouring. -/
 theorem IsUnitDrop.isBipartite_closureMap : (T.closureMap ℓ A h).IsBipartite := by
   refine (isBipartite_iff_exists_dart_coloring _).2
     ⟨fun p ↦ decide (Even (closureLabel ℓ p)), fun p ↦ ?_, fun p ↦ ?_⟩
@@ -176,9 +179,9 @@ theorem IsUnitDrop.isBipartite_closureMap : (T.closureMap ℓ A h).IsBipartite :
     simp only [ne_eq, decide_eq_decide]
     grind
 
-/-- Under the unit-drop condition, if the faces of the active corners are finite and active corners
-at the same vertex have the same label, then a walk in the closed map is at least as long as the
-difference of the labels of its ends. -/
+/-- Under the unit-drop condition, if the faces of the active corners are finite and
+`ℓ (σ d) = ℓ d` whenever `d` and `σ d` are active, then a walk in the closed map is at least as long
+as the difference of the labels of its ends. -/
 private theorem IsUnitDrop.abs_closureLabel_sub_le_length {p p' : A × Bool}
     (w : (T.closureMap ℓ A h).graph.Walk ((T.closureMap ℓ A h).vertexOf p)
       ((T.closureMap ℓ A h).vertexOf p')) :
@@ -192,8 +195,8 @@ private theorem IsUnitDrop.abs_closureLabel_sub_le_length {p p' : A × Bool}
   rw [← hc, ← hc, abs_sub_comm, abs_closureLabel_closureMap_α_sub]
 
 /-- **The label-difference bound.** Suppose that the unit-drop condition holds, that the faces of
-the active corners are finite and that active corners at the same vertex have the same label. Then
-the distance in the closed map between the vertices of two darts is at least the difference of their
+the active corners are finite and that `ℓ (σ d) = ℓ d` whenever `d` and `σ d` are active. Then the
+distance in the closed map between the vertices of two darts is at least the difference of their
 labels. -/
 theorem IsUnitDrop.natAbs_closureLabel_sub_le_rootDist_closureMap (p p' : A × Bool) :
     ((closureLabel ℓ p - closureLabel ℓ p').natAbs : ℕ∞) ≤
@@ -235,10 +238,9 @@ private theorem LabelLinked.trans {m : ℤ} {x y z : T.Vertex} (h : LabelLinked 
 
 section Cactus
 
-variable [Finite D] (hT : T.IsUnitDrop ℓ A) (hA : ∀ d ∈ A, T.σ d ∈ A)
-  (hσ : ∀ d ∈ A, ℓ (T.σ d) = ℓ d)
+variable (hT : T.IsUnitDrop ℓ A) (hφ : A ⊆ periodicPts T.facePerm) (hA : ∀ d ∈ A, T.σ d ∈ A)
+  (hσ : ∀ d ∈ A, ℓ (T.σ d) = ℓ d) (hA' : ∀ d, T.σ d ∈ A ↔ d ∈ A)
 
-omit [Finite D] in
 include hA hσ in
 /-- If the rotation preserves the active corners and their labels, then active corners at the same
 vertex have the same label. -/
@@ -246,7 +248,6 @@ private theorem label_eq_of_vertexOf_eq :
     ∀ d ∈ A, ∀ d' ∈ A, T.vertexOf d = T.vertexOf d' → ℓ d = ℓ d' :=
   fun _ hd _ hd' hdd' ↦ (T.vertexOf_eq_vertexOf_iff.1 hdd').apply_eq_of_mapsTo hA hσ hd hd'
 
-omit [Finite D] in
 include hA hσ in
 /-- The vertex of an active corner `d` is linked to itself at level `ℓ d`. -/
 private theorem labelLinked_self {d : D} (hd : d ∈ A) :
@@ -254,20 +255,21 @@ private theorem labelLinked_self {d : D} (hd : d ∈ A) :
   ⟨.nil, fun a ha hda ↦
     (label_eq_of_vertexOf_eq hA hσ d hd a ha (by simpa [eq_comm] using hda)).le⟩
 
-include hA hσ in
-/-- If the active corners among `d, φ d, …, φⁿ d` have labels at least `m`, then the vertices of `d`
-and of `φⁿ d` are linked at level `m`. -/
+include hσ hA' in
+/-- Suppose that a corner `d` is active exactly when `σ d` is active. If the active corners among
+`d, φ d, …, φⁿ d` have labels at least `m`, then the vertices of `d` and of `φⁿ d` are linked at
+level `m`. -/
 private theorem labelLinked_iterate_facePerm {d : D} {n : ℕ} {m : ℤ}
     (hm : ∀ i ≤ n, T.facePerm^[i] d ∈ A → m ≤ ℓ (T.facePerm^[i] d)) :
     LabelLinked T ℓ A m (T.vertexOf d) (T.vertexOf (T.facePerm^[n] d)) := by
   obtain ⟨p, hp⟩ := T.exists_walk_iterate_facePerm d n
   refine ⟨p, fun a ha hap ↦ ?_⟩
   obtain ⟨i, hi, hia⟩ := hp _ hap
-  have hiA := (T.vertexOf_eq_vertexOf_iff.1 hia.symm).mem_of_mapsTo
-    (T.σ.injective.mem_periodicPts a) hA ha
-  exact (hm i hi hiA).trans_eq (label_eq_of_vertexOf_eq hA hσ _ hiA a ha hia)
+  have hiA : T.facePerm^[i] d ∈ A := ((T.vertexOf_eq_vertexOf_iff.1 hia).apply_eq_of_apply_eq
+    (f := (· ∈ A)) fun z ↦ propext (hA' z)).mpr ha
+  exact (hm i hi hiA).trans_eq (label_eq_of_vertexOf_eq (fun d ↦ (hA' d).2) hσ _ hiA a ha hia)
 
-include hT hA hσ in
+include hT hσ hA' in
 /-- The vertices of an active corner and of its successor `j` are linked at level `ℓ j`, since the
 way along the face between them meets no active corner of label smaller than `ℓ j`. -/
 private theorem labelLinked_of_closureSucc_eq_some {d j : D} (hd : d ∈ A)
@@ -276,7 +278,7 @@ private theorem labelLinked_of_closureSucc_eq_some {d j : D} (hd : d ∈ A)
   have hℓj := label_eq_of_closureSucc_eq_some hj
   rw [hT.closureSucc_eq_nextVisit_lt hd, nextVisit_eq_some_iff] at hj
   obtain ⟨n, -, rfl, -, hfirst⟩ := hj
-  refine labelLinked_iterate_facePerm hA hσ fun i hi hiA ↦ ?_
+  refine labelLinked_iterate_facePerm hσ hA' fun i hi hiA ↦ ?_
   obtain rfl | hi0 := i.eq_zero_or_pos
   · rw [iterate_zero_apply]
     omega
@@ -285,7 +287,7 @@ private theorem labelLinked_of_closureSucc_eq_some {d j : D} (hd : d ∈ A)
   · have : ¬ ℓ (T.facePerm^[i] d) < ℓ d := fun hlt ↦ hfirst i hi0 hin ⟨hiA, hlt⟩
     omega
 
-include hT hA hσ in
+include hT hσ hA' in
 /-- If a dart `p` of the closure sits at the corner `j`, then the vertices of the corners `p.1` and
 `j` are linked at the level of the label of `p`. -/
 private theorem labelLinked_of_closureCorner_eq_some {p : A × Bool} {j : D}
@@ -293,59 +295,63 @@ private theorem labelLinked_of_closureCorner_eq_some {p : A × Bool} {j : D}
     LabelLinked T ℓ A (closureLabel ℓ p) (T.vertexOf (p.1 : D)) (T.vertexOf j) := by
   rw [closureLabel_eq_of_closureCorner_eq_some hj]
   obtain ⟨d, _ | _⟩ := p
-  · exact labelLinked_of_closureSucc_eq_some hT hA hσ d.property (by simpa using hj)
+  · exact labelLinked_of_closureSucc_eq_some hT hσ hA' d.property (by simpa using hj)
   · obtain rfl : (d : D) = j := by simpa using hj
-    exact labelLinked_self hA hσ d.property
+    exact labelLinked_self (fun d ↦ (hA' d).2) hσ d.property
 
-include hT hA hσ in
+include hT hφ hσ hA' in
 /-- The vertices of the corners of a dart `p` of the closure and of its image under the rotation are
 linked at the level of the label of `p`. -/
 private theorem labelLinked_closureRotation (p : A × Bool) :
     LabelLinked T ℓ A (closureLabel ℓ p) (T.vertexOf (p.1 : D))
       (T.vertexOf ((T.closureRotation ℓ A p).1 : D)) := by
-  have hφ (d : D) : d ∈ periodicPts T.facePerm := T.facePerm.injective.mem_periodicPts d
-  have hrot := hT.closureLabel_closureRotation (fun d _ ↦ hφ d) (label_eq_of_vertexOf_eq hA hσ) p
+  have hrot := hT.closureLabel_closureRotation hφ (fun d hd _ ↦ hσ d hd) p
   obtain ⟨d, _ | _⟩ := p
   · cases hj : T.closureSucc ℓ A d with
     | some j =>
-      have h₁ := labelLinked_of_closureCorner_eq_some hT hA hσ (p := (d, false)) (j := j)
+      have h₁ := labelLinked_of_closureCorner_eq_some hT hσ hA' (p := (d, false)) (j := j)
         (by simpa using hj)
-      have h₂ := labelLinked_of_closureCorner_eq_some hT hA hσ
+      have h₂ := labelLinked_of_closureCorner_eq_some hT hσ hA'
         ((T.closureCorner_closureRotation_false ℓ A d).trans hj)
       exact h₁.trans (hrot ▸ h₂).symm
     | none =>
       obtain ⟨d', hd', -, hf⟩ := exists_closureRotation_false_eq_of_closureSucc_eq_none T ℓ A hj
       rw [hd']
-      obtain ⟨n, -, hn⟩ := (T.faceOf_eq_faceOf_iff_exists_iterate (hφ d)).1 hf
+      obtain ⟨n, -, hn⟩ := (T.faceOf_eq_faceOf_iff_exists_iterate (hφ d.property)).1 hf
       rw [← hn]
-      rw [hT.closureSucc_eq_none_iff_forall_le d.property (hφ d)] at hj
-      refine labelLinked_iterate_facePerm hA hσ fun i _ hi ↦ ?_
+      rw [hT.closureSucc_eq_none_iff_forall_le d.property (hφ d.property)] at hj
+      refine labelLinked_iterate_facePerm hσ hA' fun i _ hi ↦ ?_
       have := hj _ hi (T.faceOf_iterate_facePerm i d)
       rw [closureLabel_false]
       omega
-  · have h₂ := labelLinked_of_closureCorner_eq_some hT hA hσ
-      (T.closureCorner_closureRotation_true_of_mem ℓ A (hA d d.property))
+  · have h₂ := labelLinked_of_closureCorner_eq_some hT hσ hA'
+      (T.closureCorner_closureRotation_true_of_mem ℓ A ((hA' d).2 d.property))
     rw [vertexOf_σ, hrot] at h₂
     exact h₂.symm
 
-include hT hA hσ in
+include hT hφ hσ hA' in
 /-- The vertices of the corners of two darts at the same vertex of the closed map are linked at the
 level of their common label. -/
 private theorem labelLinked_of_vertexOf_eq (h : Bijective (T.closureRotation ℓ A))
     {p p' : A × Bool} (hp : (T.closureMap ℓ A h).vertexOf p = (T.closureMap ℓ A h).vertexOf p') :
     LabelLinked T ℓ A (closureLabel ℓ p) (T.vertexOf (p.1 : D)) (T.vertexOf (p'.1 : D)) := by
-  have hℓ := label_eq_of_vertexOf_eq hA hσ
-  obtain ⟨n, rfl⟩ := ((vertexOf_eq_vertexOf_iff _).1 hp).exists_nat_pow_eq
-  clear hp
-  induction n with
-  | zero => exact (labelLinked_self hA hσ p.1.property).mono (closureLabel_le ℓ p)
-  | succ n ih =>
-    rw [pow_succ', Equiv.Perm.mul_apply, closureMap_σ_apply]
-    refine ih.trans ((labelLinked_closureRotation hT hA hσ _).mono (le_of_eq ?_))
-    exact hT.closureLabel_eq_of_vertexOf_eq (fun d _ ↦ T.facePerm.injective.mem_periodicPts d) hℓ h
-      ((vertexOf_eq_vertexOf_iff _).2 ⟨n, by simp⟩)
+  have key (p : A × Bool) (n : ℕ) : LabelLinked T ℓ A (closureLabel ℓ p) (T.vertexOf (p.1 : D))
+      (T.vertexOf (((T.closureMap ℓ A h).σ^[n] p).1 : D)) := by
+    induction n with
+    | zero =>
+      exact (labelLinked_self (fun d ↦ (hA' d).2) hσ p.1.property).mono (closureLabel_le ℓ p)
+    | succ n ih =>
+      rw [iterate_succ_apply', closureMap_σ_apply]
+      refine ih.trans ((labelLinked_closureRotation hT hφ hσ hA' _).mono (le_of_eq ?_))
+      exact hT.closureLabel_eq_of_vertexOf_eq hφ (fun d hd _ ↦ hσ d hd) h
+        ((vertexOf_eq_vertexOf_iff _).2 ⟨n, by simp [Equiv.Perm.iterate_eq_pow]⟩)
+  obtain ⟨n, rfl⟩ | ⟨n, rfl⟩ := (Equiv.Perm.sameCycle_iff_exists_iterate_or_exists_iterate _).1
+    ((vertexOf_eq_vertexOf_iff _).1 hp)
+  · exact key p n
+  · rw [hT.closureLabel_eq_of_vertexOf_eq hφ (fun d hd _ ↦ hσ d hd) h hp]
+    exact (key p' n).symm
 
-include hT hA hσ in
+include hT hφ hσ hA' in
 /-- If the labels on a walk in the closed map are at least `m`, then the corners of the darts at its
 ends have vertices linked at level `m`. -/
 private theorem labelLinked_of_walk (h : Bijective (T.closureRotation ℓ A)) {m : ℤ}
@@ -356,19 +362,20 @@ private theorem labelLinked_of_walk (h : Bijective (T.closureRotation ℓ A)) {m
     LabelLinked T ℓ A m (T.vertexOf (p.1 : D)) (T.vertexOf (p'.1 : D)) := by
   induction w generalizing p with
   | nil =>
-    exact (labelLinked_of_vertexOf_eq hT hA hσ h (hp.trans hp'.symm)).mono (hm p (by simp [hp]))
+    exact (labelLinked_of_vertexOf_eq hT hφ hσ hA' h (hp.trans hp'.symm)).mono (hm p (by simp [hp]))
   | cons hxy w ih =>
     obtain ⟨-, q, rfl, hq⟩ := (T.closureMap ℓ A h).graph_adj_iff_exists_dart.1 hxy
-    have h₁ := (labelLinked_of_vertexOf_eq hT hA hσ h hp).mono (hm p (by simp [hp]))
+    have h₁ := (labelLinked_of_vertexOf_eq hT hφ hσ hA' h hp).mono (hm p (by simp [hp]))
     have h₂ := ih (fun r hr ↦ hm r (by simp [hr])) hq hp'
     rw [closureMap_α_apply] at h₂
     exact h₁.trans h₂
 
-include hT hA hσ in
-/-- **From walks in the closed map to walks in the map.** Suppose that the unit-drop condition holds
-and that the rotation preserves the active corners and their labels. Let `w` be a walk in the closed
-map between the vertices of two darts `p` and `p'`. Then there is a walk in `T` between the vertices
-of the corners `p.1` and `p'.1` such that every active corner `a` at a vertex of this walk satisfies
+include hT hφ hA hσ in
+/-- **From walks in the closed map to walks in the map.** Suppose that the unit-drop condition
+holds, that the faces of the active corners are finite and that the rotation preserves the active
+corners and their labels. Let `w` be a walk in the closed map between the vertices of two darts `p`
+and `p'`. Then there is a walk in `T` between the vertices of the corners `p.1` and `p'.1` such that
+every active corner `a` at a vertex of this walk satisfies
 `closureLabel ℓ p + closureLabel ℓ p' - 2 * ℓ a ≤ w.length`. -/
 theorem IsUnitDrop.exists_walk_forall_closureLabel_add_sub_le_length
     (h : Bijective (T.closureRotation ℓ A)) {p p' : A × Bool}
@@ -377,14 +384,19 @@ theorem IsUnitDrop.exists_walk_forall_closureLabel_add_sub_le_length
     ∃ q : T.graph.Walk (T.vertexOf (p.1 : D)) (T.vertexOf (p'.1 : D)),
       ∀ a ∈ A, T.vertexOf a ∈ q.support →
         closureLabel ℓ p + closureLabel ℓ p' - 2 * ℓ a ≤ w.length := by
-  have hφ : A ⊆ periodicPts T.facePerm := fun d _ ↦ T.facePerm.injective.mem_periodicPts d
-  have hℓ := label_eq_of_vertexOf_eq hA hσ
-  -- a dart `r` of least label on the walk `w`
-  obtain ⟨r, hr, hmin⟩ := exists_min_image {r | (T.closureMap ℓ A h).vertexOf r ∈ w.support}
-    (closureLabel ℓ) (toFinite _) ⟨p, w.start_mem_support⟩
-  obtain ⟨q, hq⟩ := labelLinked_of_walk hT hA hσ h w hmin rfl rfl
+  have hℓ (d) (hd : d ∈ A) (_ : T.σ d ∈ A) : ℓ (T.σ d) = ℓ d := hσ d hd
+  have hA' (d : D) := T.σ_mem_iff_of_surjective_closureRotation ℓ A hA h.surjective (d := d)
+  -- a vertex of least label on the walk `w`, and a dart `r` at this vertex
+  obtain ⟨x, hx, hmin⟩ := exists_min_image {x | x ∈ w.support} (fun x ↦ closureLabel ℓ x.out)
+    w.support.finite_toSet ⟨_, w.start_mem_support⟩
+  obtain ⟨r, rfl⟩ := (T.closureMap ℓ A h).vertexOf_surjective x
+  have hout (q) : closureLabel ℓ ((T.closureMap ℓ A h).vertexOf q).out = closureLabel ℓ q :=
+    hT.closureLabel_eq_of_vertexOf_eq hφ hℓ h (vertexOf_out _ _)
+  simp only [hout] at hmin
+  obtain ⟨q, hq⟩ := labelLinked_of_walk hT hφ hσ hA' h w
+    (fun q hq ↦ (hmin _ hq).trans_eq (hout q)) rfl rfl
   refine ⟨q, fun a ha haq ↦ ?_⟩
-  obtain ⟨w₁, w₂, rfl⟩ := SimpleGraph.Walk.mem_support_iff_exists_append.1 hr
+  obtain ⟨w₁, w₂, rfl⟩ := SimpleGraph.Walk.mem_support_iff_exists_append.1 hx
   have h₁ := (abs_le.1 (hT.abs_closureLabel_sub_le_length hφ hℓ h w₁)).2
   have h₂ := (abs_le.1 (hT.abs_closureLabel_sub_le_length hφ hℓ h w₂)).1
   have h₃ := hq a ha haq
@@ -392,15 +404,15 @@ theorem IsUnitDrop.exists_walk_forall_closureLabel_add_sub_le_length
   push_cast
   omega
 
-include hT hA hσ in
+include hT hφ hA hσ in
 /-- **The cactus bound.** Suppose that the graph of `T` is a forest, that the unit-drop condition
-holds and that the rotation preserves the active corners and their labels. Let `p` and `p'` be darts
-of the closed map, and let `a` be an active corner whose vertex is in the component of the vertex of
-the corner `p.1` and lies between the vertices of the corners `p.1` and `p'.1`: the distances in `T`
-from it to these two vertices add up to the distance between them. Then the distance in the closed
-map between the vertices of `p` and `p'` is at least
-`closureLabel ℓ p + closureLabel ℓ p' - 2 * ℓ a`. The bound is best when `ℓ a` is the least label of
-an active corner on the path between the two vertices. -/
+holds, that the faces of the active corners are finite and that the rotation preserves the active
+corners and their labels. Let `p` and `p'` be darts of the closed map, and let `a` be an active
+corner whose vertex is in the component of the vertex of the corner `p.1` and lies between the
+vertices of the corners `p.1` and `p'.1`: the distances in `T` from it to these two vertices add up
+to the distance between them. Then the distance in the closed map between the vertices of `p` and
+`p'` is at least `closureLabel ℓ p + closureLabel ℓ p' - 2 * ℓ a`. The bound is best when `ℓ a` is
+the least label of an active corner on the path between the two vertices. -/
 theorem IsUnitDrop.toNat_closureLabel_add_sub_le_rootDist_closureMap (hG : T.graph.IsAcyclic)
     (h : Bijective (T.closureRotation ℓ A)) {p p' : A × Bool} {a : D} (ha : a ∈ A)
     (hpa : T.graph.Reachable (T.vertexOf (p.1 : D)) (T.vertexOf a))
@@ -411,7 +423,7 @@ theorem IsUnitDrop.toNat_closureLabel_add_sub_le_rootDist_closureMap (hG : T.gra
       (T.closureMap ℓ A h).rootDist p p' := by
   rw [rootDist_def, SimpleGraph.le_edist_iff_forall_walk]
   intro w
-  obtain ⟨q, hq⟩ := hT.exists_walk_forall_closureLabel_add_sub_le_length hA hσ h w
+  obtain ⟨q, hq⟩ := hT.exists_walk_forall_closureLabel_add_sub_le_length hφ hA hσ h w
   have haq := hq a ha (hG.mem_support_of_dist_add_dist_eq hpap' hpa q)
   exact_mod_cast Int.toNat_le.2 haq
 
@@ -429,7 +441,8 @@ theorem IsLabelledTreeMap.toNat_label_add_sub_le_rootDist_closureMap [Finite D] 
       (T.closureMap ℓ univ h).rootDist (⟨e, mem_univ e⟩, true) (⟨f, mem_univ f⟩, true) := by
   have hdrop := isUnitDrop_univ_of_abs_sub_le_one hT.apply_σ hT.abs_apply_α_sub_le_one
   have hG := hT.isTree.isTree_graph
-  simpa using hdrop.toNat_closureLabel_add_sub_le_rootDist_closureMap (fun _ _ ↦ mem_univ _)
+  simpa using hdrop.toNat_closureLabel_add_sub_le_rootDist_closureMap
+    (fun d _ ↦ T.facePerm.injective.mem_periodicPts d) (fun _ _ ↦ mem_univ _)
     (fun d _ ↦ hT.apply_σ d) hG.isAcyclic h (p := (⟨e, mem_univ e⟩, true))
     (p' := (⟨f, mem_univ f⟩, true)) (mem_univ a) (hG.connected _ _) ha
 

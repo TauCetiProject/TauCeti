@@ -41,9 +41,8 @@ example (h : Bijective (singleEdge.closureRotation edgeLabel univ)) :
         (⟨1, mem_univ _⟩, true) (⟨0, mem_univ _⟩, false) := by
   have hT : singleEdge.IsUnitDrop edgeLabel univ :=
     isUnitDrop_univ_iff.2 (by rw [edgeLabel_def]; decide)
-  have hℓ : ∀ d ∈ univ, ∀ d' ∈ univ, singleEdge.vertexOf d = singleEdge.vertexOf d' →
-      edgeLabel d = edgeLabel d' := by
-    simp only [vertexOf_eq_vertexOf_iff, edgeLabel_def]
+  have hℓ : ∀ d ∈ univ, singleEdge.σ d ∈ univ → edgeLabel (singleEdge.σ d) = edgeLabel d := by
+    rw [edgeLabel_def]
     decide
   have hφ : univ ⊆ periodicPts singleEdge.facePerm :=
     fun d _ ↦ singleEdge.facePerm.injective.mem_periodicPts d
@@ -120,6 +119,6 @@ example {D : Type*} [Finite D] {T : CombinatorialMap D} {c : D → Bool} {ℓ : 
     (hT : T.IsMobileMap c ℓ r) (h : Bijective (T.closureRotation ℓ {d | c d = true})) :
     (T.closureMap ℓ {d | c d = true} h).IsBipartite :=
   hT.isUnitDrop.isBipartite_closureMap (fun d _ ↦ T.facePerm.injective.mem_periodicPts d)
-    (fun _ _ _ _ hv ↦ hT.apply_eq_of_vertexOf_eq hv) h
+    (fun d hd _ ↦ hT.apply_σ d hd) h
 
 end TauCeti.Examples.SuccessorClosure
