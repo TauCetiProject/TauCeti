@@ -119,6 +119,18 @@ theorem localMultiplicity_congr {g : X → Y} (h : f =ᶠ[𝓝 x] g) :
   filter_upwards [((chartAt ℂ x).tendsto_symm (mem_chart_source ℂ x)).eventually h] with z hz
   simp only [hz]
 
+/-- Restricting a map to an open subset does not change its local multiplicity at the points of that
+subset. -/
+@[simp]
+theorem localMultiplicity_comp_val (f : X → Y) {U : TopologicalSpace.Opens X} (x : U) :
+    localMultiplicity (fun y : U ↦ f y) x = localMultiplicity f x := by
+  have hx : chartAt ℂ x x = chartAt ℂ (x : X) x := rfl
+  simp only [localMultiplicity_def, analyticOrderNatAt, hx]
+  congr 1
+  refine analyticOrderAt_congr ?_
+  filter_upwards [U.chartAt_subtypeVal_symm_eventuallyEq (H := ℂ) (x := x)] with z hz
+  simp only [hz, comp_apply]
+
 /-- A map that is constant near `x` has local multiplicity `0` at `x`. -/
 theorem localMultiplicity_eq_zero_of_eventuallyConst (h : EventuallyConst f (𝓝 x)) :
     localMultiplicity f x = 0 := by
@@ -378,16 +390,6 @@ theorem localMultiplicity_eq_one_iff (hf : ∀ᶠ y in 𝓝 x, MDifferentiableAt
           (c'.open_source.mem_nhds hc'fx)),
       fun z₁ hz₁ z₂ hz₂ h ↦ ?_⟩
     exact c.symm.injOn hz₁.1.1 hz₂.1.1 (hinj hz₁.1.2 hz₂.1.2 (c'.injOn hz₁.2 hz₂.2 h))
-
-/-- Restricting a map holomorphic near a point of an open subset to that subset does not change its
-local multiplicity at the point. -/
-theorem localMultiplicity_comp_val {U : TopologicalSpace.Opens X} {x : U}
-    (hf : ∀ᶠ y in 𝓝 (x : X), MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) f y) :
-    localMultiplicity (fun y : U ↦ f y) x = localMultiplicity f x := by
-  have hval : ∀ᶠ y in 𝓝 x, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (Subtype.val : U → X) y :=
-    .of_forall ((contMDiff_subtypeVal (n := 1)).mdifferentiable one_ne_zero)
-  refine (localMultiplicity_comp_of_eventually_mdifferentiableAt (g := f) hf hval).trans ?_
-  rw [(localMultiplicity_eq_one_iff hval).2 ⟨univ, univ_mem, Subtype.val_injective.injOn⟩, mul_one]
 
 /-- **Multiplicity one means a regular point.** A map holomorphic near `x` has local multiplicity
 `1` at `x` exactly when its complex derivative at `x` is surjective, that is, nonzero. -/

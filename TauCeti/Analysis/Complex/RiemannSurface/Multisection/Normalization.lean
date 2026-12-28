@@ -151,8 +151,8 @@ private theorem IsPunctureSet.isLocalHomeomorph (h : IsPunctureSet B T q)
   have hc : Continuous fun e : puncturedMultigraph R π T ↦ π e := hπ.comp continuous_subtypeVal
   have ho : IsOpenMap fun e : puncturedMultigraph R π T ↦ π e := by
     refine isOpenMap_iff_nhds_le.2 fun e ↦ ?_
-    obtain ⟨x, -, a, t, ht, h0, hte⟩ := h.exists_disc_eq hR e
-    have := map_proj_nhdsWithin hπ hR ht h0
+    obtain ⟨x, -, a, t, ht, -, hte⟩ := h.exists_disc_eq hR e
+    have := map_proj_nhdsWithin hπ hR ht
     rw [hte, ← nhdsWithin_puncturedMultigraph hπ, map_map, ← proj_disc hR ht, hte] at this
     exact this.ge
   refine isLocalHomeomorph_iff_isOpenEmbedding_restrict.2 fun e ↦ ?_
@@ -861,7 +861,7 @@ private def ofSurface [IsManifold 𝓘(ℂ) ω X] [T2Space X] {R : M → Multise
       rw [hR y hy, ← Finset.sum_fiberwise _ (ConnectedComponents.mk : X → ConnectedComponents X)]
       refine Finset.sum_congr rfl fun c _ ↦ ?_
       simp only [FiniteHolomorphicMap.coe_restrictComponent, ConnectedComponents.mem_opens,
-        map_fiberMultiset_comp_val c.opens hP hy, Finset.smul_sum]
+        map_fiberMultiset_comp_val c.opens hy, Finset.smul_sum]
       refine Finset.sum_congr rfl fun s hs ↦ congrArg (· • _) ?_
       exact (congrFun hmult.choose_spec s).trans
         (congrArg hmult.choose (Finset.mem_filter.1 hs).right)

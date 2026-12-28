@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Geometry.Manifold.ContMDiff.Defs
 public import Mathlib.Algebra.Polynomial.Roots
 public import TauCeti.Analysis.Complex.RiemannSurface.LocalMultiplicity
+import Mathlib.Analysis.Complex.OpenMapping
 import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 import Mathlib.RingTheory.RootsOfUnity.Complex
@@ -24,10 +25,10 @@ points occurring in it. For example the roots of a monic polynomial whose coeffi
 on `M` form a multisection of `M × ℂ`.
 
 The structure `MultisectionBranches R x` normalizes the multigraph over a disc about `x`: in a
-holomorphic chart centred at `x`, the multisection is the sum, over finitely many branches `a`,
-of `Nₐ` times the values of a continuous disc `uₐ` at the `kₐ`-th roots of the coordinate, and the
-discs are injective and disjoint from each other off their centres. This is what a Puiseux expansion
-provides.
+holomorphic chart about `x`, with `s` the chart coordinate minus its value at `x`, the multisection
+is the sum, over finitely many branches `a`, of `Nₐ` times the values of a continuous disc `uₐ` at
+the `kₐ`-th roots of `s`, and the discs are injective and disjoint from each other off their
+centres. This is what a Puiseux expansion provides.
 
 This file derives the topology of the multigraph near a branch. The normalization of the whole
 multigraph is constructed in
@@ -42,8 +43,10 @@ multigraph is constructed in
 
 * `TauCeti.RiemannSurface.MultisectionBranches.map_disc_nhds`: off its centre, a branch is open onto
   the multigraph.
-* `TauCeti.RiemannSurface.MultisectionBranches.map_proj_nhdsWithin`: off the centres of the
-  branches, the multigraph projects to the base by a local homeomorphism.
+* `TauCeti.RiemannSurface.MultisectionBranches.map_proj_nhdsWithin`: the projection maps
+  the neighbourhoods of a point in the multigraph onto the neighbourhoods of its base point.
+* `TauCeti.RiemannSurface.MultisectionBranches.exists_contMDiffAt_inverse`: off the centres of the
+  branches, the multigraph is locally parametrized by a holomorphic function of the base point.
 * `TauCeti.RiemannSurface.MultisectionBranches.localMultiplicity_base_zero`: at its centre, the base
   coordinate of a branch has the number of sheets as local multiplicity.
 * `TauCeti.RiemannSurface.MultisectionBranches.count_disc`: off the centre of a branch, its points
@@ -86,9 +89,9 @@ theorem mem_of_mem_multigraph {R : M → Multiset E} {π : E → M} (hR : ∀ y,
 variable [TopologicalSpace M] [ChartedSpace ℂ M] [TopologicalSpace E]
 
 /-- **Branches of a multisection** `R` over a disc about `x`: finitely many continuous discs `uₐ`,
-with numbers of sheets `kₐ` and multiplicities `Nₐ`, such that over the point of coordinate `s`,
-in a holomorphic chart centred at `x`, the multisection is `∑ₐ Nₐ • {uₐ t | t ^ kₐ = s}`. Off their
-centres the discs are injective and pairwise disjoint. -/
+with numbers of sheets `kₐ` and multiplicities `Nₐ`, such that, in a holomorphic chart about
+`x`, with `s` the chart coordinate minus its value at `x`, the multisection is
+`∑ₐ Nₐ • {uₐ t | t ^ kₐ = s}`. Off their centres the discs are injective and pairwise disjoint. -/
 structure MultisectionBranches (R : M → Multiset E) (x : M) where
   /-- The index type of the branches at `x`. -/
   Branch : Type
@@ -286,13 +289,13 @@ theorem exists_contMDiffAt_leftInverse_base (ht : t ∈ B.domain a) (h0 : t ≠ 
     rw [chart_base hdom, add_sub_cancel_left]
     exact ht'
 
-/-- Off its centre, the base coordinate of a branch is a local homeomorphism. -/
-theorem map_base_nhds (ht : t ∈ B.domain a) (h0 : t ≠ 0) :
-    map (B.base a) (𝓝 t) = 𝓝 (B.base a t) := by
-  have hd : IsLocalDiffeomorphOn 𝓘(ℂ) 𝓘(ℂ) ω (fun t : ℂ ↦ t ^ B.sheets a) {0}ᶜ :=
-    fun z ↦ isLocalDiffeomorphAt_pow le_top (B.sheets_pos a).ne' z.property
+/-- The base coordinate of a branch maps the neighbourhoods of `t` onto the neighbourhoods of its
+base point. Off the centre it is also injective near `t`, by
+`exists_contMDiffAt_leftInverse_base`. -/
+theorem map_base_nhds (ht : t ∈ B.domain a) : map (B.base a) (𝓝 t) = 𝓝 (B.base a t) := by
+  have : NeZero (B.sheets a) := ⟨(B.sheets_pos a).ne'⟩
   have h1 : map (fun t ↦ t ^ B.sheets a) (𝓝 t) = 𝓝 (t ^ B.sheets a) :=
-    hd.isLocalHomeomorphOn.map_nhds_eq h0
+    (Complex.isOpenQuotientMap_pow (B.sheets a)).map_nhds_eq t
   have h2 : B.base a = B.chart.symm ∘ (B.chart x + ·) ∘ (fun t ↦ t ^ B.sheets a) := rfl
   rw [h2, ← Filter.map_map, ← Filter.map_map, h1, map_add_left_nhds]
   exact B.chart.symm.map_nhds_eq (add_mem_target ht)
@@ -309,12 +312,18 @@ theorem exists_contMDiffAt_inverse [T2Space E] (hπ : Continuous π)
   filter_upwards [hinv, (isOpen_domain a).mem_nhds ht] with t' ht' hdom
   rw [proj_disc hR hdom, ht']
 
-/-- Off the centres of the branches, the projection of the multigraph is a local homeomorphism. -/
-theorem map_proj_nhdsWithin [T2Space E] (hπ : Continuous π) (hR : ∀ y, ∀ e ∈ R y, π e = y)
-    (ht : t ∈ B.domain a) (h0 : t ≠ 0) :
+/-- The projection maps the neighbourhoods of a point of a branch in the multigraph onto the
+neighbourhoods of its base point. Off the centres of the branches it is also injective on the
+multigraph near the point, by `exists_contMDiffAt_inverse`. -/
+theorem map_proj_nhdsWithin (hπ : Continuous π) (hR : ∀ y, ∀ e ∈ R y, π e = y)
+    (ht : t ∈ B.domain a) :
     map π (𝓝[multigraph R] (B.disc a t)) = 𝓝 (B.base a t) := by
-  rw [← map_disc_nhds hπ hR ht h0, Filter.map_map, ← map_base_nhds ht h0]
-  exact map_congr (((isOpen_domain a).eventually_mem ht).mono fun _ h ↦ proj_disc hR h)
+  have hdom := (isOpen_domain a).eventually_mem ht
+  refine le_antisymm (proj_disc hR ht ▸ hπ.continuousAt.mono_left nhdsWithin_le_nhds) ?_
+  rw [← map_base_nhds ht, ← map_congr (hdom.mono fun _ h ↦ proj_disc hR h),
+    ← Function.comp_def, ← Filter.map_map]
+  exact map_mono (tendsto_nhdsWithin_iff.2
+    ⟨continuousAt_disc ht, hdom.mono fun _ h ↦ disc_mem_multigraph h⟩)
 
 end Inverse
 
