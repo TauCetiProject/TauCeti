@@ -96,11 +96,11 @@ instance BMaxPlus.instIsScalarTowerPadic : IsScalarTower ℤ_[p] ℚ_[p] (BMaxPl
 /-- The comparison map `A_cris → A_max`, induced by the inclusion
 `A_inf[x ^ n / n! | x ∈ ker θ] ⊆ A_inf[x / p | x ∈ ker θ]`. -/
 def toAMax : ACris p R →ₐ[WittVector p (PreTilt R p)] AMax p R :=
-  periodPDEnvelopeOfIdeal.Completion.toMax p _
+  periodPDEnvelopeOfIdeal.completionToMax p _
 
 /-- `toAMax` is the completion of the inclusion of envelopes. -/
 theorem toAMax_def :
-    toAMax p R = periodPDEnvelopeOfIdeal.Completion.toMax p (RingHom.ker (fontaineTheta R p)) :=
+    toAMax p R = periodPDEnvelopeOfIdeal.completionToMax p (RingHom.ker (fontaineTheta R p)) :=
   (rfl)
 
 /-- The comparison map `B⁺_cris → B⁺_max`, obtained from `toAMax` by inverting `p`. -/

@@ -26,7 +26,7 @@ inclusion gives the map from which `A_cris → A_max` is obtained.
 
 * `TauCeti.periodMaxEnvelopeOfIdeal p I`: the subalgebra `A[I/p]` of `A[1/p]`.
 * `TauCeti.periodMaxEnvelopeOfIdeal.Completion p I`: its `p`-adic completion.
-* `TauCeti.periodPDEnvelopeOfIdeal.toMax`, `TauCeti.periodPDEnvelopeOfIdeal.Completion.toMax`: the
+* `TauCeti.periodPDEnvelopeOfIdeal.toMax`, `TauCeti.periodPDEnvelopeOfIdeal.completionToMax`: the
   inclusion of the divided-power envelope and its completion.
 
 ## Main results
@@ -100,12 +100,12 @@ theorem coe_toMax (x : periodPDEnvelopeOfIdeal p I) :
     (toMax p I x : Localization.Away (p : A)) = x := (rfl)
 
 /-- The map from the completed divided-power envelope of `I` to the completion of `A[I/p]`. -/
-def Completion.toMax : Completion p I →ₐ[A] periodMaxEnvelopeOfIdeal.Completion p I :=
+def completionToMax : Completion p I →ₐ[A] periodMaxEnvelopeOfIdeal.Completion p I :=
   AdicCompletion.mapₐ (periodPDEnvelopeOfIdeal.toMax p I) span_natCast_le_comap
 
 @[simp]
-theorem Completion.toMax_algebraMap (x : periodPDEnvelopeOfIdeal p I) :
-    Completion.toMax p I (algebraMap _ (Completion p I) x) =
+theorem completionToMax_algebraMap (x : periodPDEnvelopeOfIdeal p I) :
+    completionToMax p I (algebraMap _ (Completion p I) x) =
       algebraMap _ (periodMaxEnvelopeOfIdeal.Completion p I)
         (periodPDEnvelopeOfIdeal.toMax p I x) :=
   AdicCompletion.mapₐ_of _ _ x
