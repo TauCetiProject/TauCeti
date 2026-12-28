@@ -7,14 +7,12 @@ module
 
 public import TauCeti.NumericalAnalysis.BackwardError.Cholesky.Basic
 public import TauCeti.Analysis.Matrix.DiagonalScaling
-public import Mathlib.LinearAlgebra.Matrix.PosDef
-import TauCeti.Analysis.Matrix.DotProduct
 import TauCeti.Data.Fin.PartialProd
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import TauCeti.Data.Matrix.DotProduct
 
 /-!
-# Demmel's criteria for rounded Cholesky factorization
+# Success and failure of rounded Cholesky factorization
 
 Let `H` be the scaling of a real symmetric matrix `A` to unit diagonal, and write
 `γ = γ_(n+1)`. When `(n+1)u < 1/2`, a completed factor gives the strict lower bound
@@ -31,13 +29,24 @@ for vectors supported on the leading block through the candidate pivot:
 
 `∑ᵢ (aᵢᵢ - (1-(n-1)γ) Gᵢᵢ) vᵢ² ≤ nγ/(1+γ) ∑ᵢ aᵢᵢ vᵢ²`.
 
-On a nonzero null vector this contradicts the scaled lower bound. No upper bound on the
-length of the unfinished column or interpolation of the computed factor is needed.
+On a nonzero null vector this contradicts the scaled lower bound.
+
+## Main results
+
+* `TauCeti.IsRoundedCholeskyUpTo.pos_of_scaling` proves positive definiteness and positivity
+  of the computed square-root argument.
+* `TauCeti.IsRoundedCholesky.lt_dotProduct_unitDiagonalScaling_mulVec` bounds the scaled
+  Rayleigh quotients from below for a completed run.
+* `Matrix.IsSymm.not_isRoundedCholesky_of_scaling` rules out completion when one quotient
+  is at or below the failure threshold.
 
 ## References
 
-* N. J. Higham, *Accuracy and Stability of Numerical Algorithms*, second edition,
-  SIAM, 2002, Theorem 10.7, p. 208.
+* N. J. Higham, *Accuracy and Stability of Numerical Algorithms*, 1st ed., SIAM, 1996,
+  Theorem 10.7, p. 208. Higham assumes positive definiteness and uses `nγ/(1-γ)` for both
+  thresholds, with opposite signs. For `0 ≤ γ < 1` this makes the failure condition
+  vacuous. Here we assume only symmetry of the input and lower the success threshold
+  to `nγ/(1+γ) = n(n+1)u`.
 -/
 
 public section
@@ -71,7 +80,7 @@ private theorem completed_error_le (h : IsRoundedCholesky rnd u A R) (hA : A.IsS
 
 /-- A completed factorization gives a strict lower bound on every scaled Rayleigh
 quotient, even if the input was not known to be positive definite. -/
-theorem IsRoundedCholesky.lt_unitDiagonalScaling (h : IsRoundedCholesky rnd u A R)
+theorem IsRoundedCholesky.lt_dotProduct_unitDiagonalScaling_mulVec (h : IsRoundedCholesky rnd u A R)
     (hA : A.IsSymm)
     (hn : ((n + 1 : ℕ) : ℝ) * u < 1 / 2) :
     ∀ v : Fin n → ℝ, v ≠ 0 →
@@ -110,7 +119,7 @@ theorem _root_.Matrix.IsSymm.not_isRoundedCholesky_of_scaling (hA : A.IsSymm)
     ¬ ∃ R, IsRoundedCholesky rnd u A R := by
   obtain ⟨v, hv, he⟩ := hH
   rintro ⟨R, hR⟩
-  exact (hR.lt_unitDiagonalScaling hA hn v hv).not_ge he
+  exact (hR.lt_dotProduct_unitDiagonalScaling_mulVec hA hn v hv).not_ge he
 
 section Partial
 
@@ -233,7 +242,8 @@ private theorem partial_error_le (hA : A.IsSymm) (hu : 0 ≤ u)
       have hi' := hv i hi
       have hj' := hv j hj
       rw [Matrix.sub_apply, abs_sub_comm]
-      exact hR.abs_residual_le hA hT hn i j (by omega) (by omega))).trans ?_
+      exact hR.abs_residual_le hA (fun _ _ _ hp ↦ hT hp) hn i j
+        (by omega) (by omega))).trans ?_
   rw [Finset.mul_sum]
   refine sum_le_sum fun i _ ↦ ?_
   by_cases hi : v i = 0
@@ -255,8 +265,8 @@ private theorem partial_budget (k : Fin n) (hu : 0 ≤ u)
     linarith only [mul_le_mul_of_nonneg_right he hu, ht]
 
 /-- **Success of rounded Cholesky.** A strict lower bound `n(n+1)u` on the scaled
-Rayleigh quotient ensures positive definiteness and a positive next pivot for any
-partial run. This bound implies the needed smallness of the rounding unit. -/
+Rayleigh quotient ensures positive definiteness and a positive computed square-root
+argument in column `k`. The bound implies the needed smallness of the rounding unit. -/
 theorem IsRoundedCholeskyUpTo.pos_of_scaling (hR : IsRoundedCholeskyUpTo rnd u A R k)
     (hA : A.IsSymm) (hu : 0 ≤ u)
     (hH : ∀ v : Fin n → ℝ, v ≠ 0 →
@@ -266,18 +276,13 @@ theorem IsRoundedCholeskyUpTo.pos_of_scaling (hR : IsRoundedCholeskyUpTo rnd u A
       (fun p ↦ R (Fin.castLE k.isLt.le p) k) s) :
     A.PosDef ∧ 0 < s := by
   let : Nonempty (Fin n) := ⟨k⟩
-  have ht := lt_one_of_lt_unitDiagonalScaling_mulVec hH
-  have hdiag := diag_pos_of_lt_unitDiagonalScaling_mulVec (by positivity) hH
+  have ht := lt_one_of_lt_dotProduct_unitDiagonalScaling_mulVec hH
+  have hdiag := diag_pos_of_lt_dotProduct_unitDiagonalScaling_mulVec (by positivity) hH
   obtain ⟨hn, hk⟩ := partial_budget k hu ht
-  rw [lt_dotProduct_unitDiagonalScaling_mulVec_iff hdiag] at hH
   constructor
-  · refine posDef_iff_dotProduct_mulVec.mpr ⟨isHermitian_iff_isSymm.mpr hA, ?_⟩
-    intro v hv
-    rw [star_trivial]
-    have hw : 0 ≤ ∑ i, A i i * v i ^ 2 :=
-      sum_nonneg fun i _ ↦ mul_nonneg (hdiag i).le (sq_nonneg _)
-    exact lt_of_le_of_lt (by positivity) (hH v hv)
-  · by_contra! hs₀
+  · exact hA.posDef_of_lt_dotProduct_unitDiagonalScaling_mulVec (by positivity) hH
+  · rw [lt_dotProduct_unitDiagonalScaling_mulVec_iff hdiag] at hH
+    by_contra! hs₀
     obtain ⟨v, hv, hz, hsup⟩ := truncateFactor_null R k
     have he := partial_error_le hA hu hn ht.le truncateFactor_triangular
       (truncateFactor_run hR) (last_diag_le hu hn hk hs hs₀) hsup

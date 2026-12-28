@@ -198,17 +198,21 @@ theorem abs_residual_le_of_le (h : IsRoundedCholeskyUpTo rnd u A R k)
     linarith
 
 /-- On the leading block through column `k`, the entrywise backward error bound
-holds on both sides of the diagonal, except at the unfinished pivot `(k, k)`. -/
+holds on both sides of the diagonal, except at the unfinished pivot `(k, k)`. Only
+completed columns must vanish below the diagonal. -/
 theorem abs_residual_le (h : IsRoundedCholeskyUpTo rnd u A R k) (hA : A.IsSymm)
-    (hT : R.IsUpperTriangular) (hn : ((n + 1 : ℕ) : ℝ) * u < 1)
+    (hT : ∀ q p : Fin n, q.val < k → q < p → R p q = 0)
+    (hn : ((n + 1 : ℕ) : ℝ) * u < 1)
     (i j : Fin n) (hi : min i.val j.val < k) (hj : max i.val j.val ≤ k) :
     |(Rᵀ * R) i j - A i j| ≤ roundingGamma u (n + 1) * (Rᵀ.map abs * R.map abs) i j := by
   rcases le_total i j with hij | hji
-  · exact h.abs_residual_le_of_le hn (fun _ hp ↦ hT hp) hij (by omega) (by omega)
+  · exact h.abs_residual_le_of_le hn (fun _ hp ↦ hT i _ (by omega) hp) hij
+      (by omega) (by omega)
   · have he := (isSymm_transpose_mul_self (R.map abs)).apply i j
     rw [← Matrix.transpose_map] at he
     rw [← (isSymm_transpose_mul_self R).apply i j, ← he, ← hA.apply i j]
-    exact h.abs_residual_le_of_le hn (fun _ hp ↦ hT hp) hji (by omega) (by omega)
+    exact h.abs_residual_le_of_le hn (fun _ hp ↦ hT j _ (by omega) hp) hji
+      (by omega) (by omega)
 
 /-- **The size of a computed Cholesky factor.** For `(n + 1) u < 1`, every column `j < k`
 already computed, and vanishing below the diagonal, satisfies `(1 - γ_(n+1)) ∑ₚ r̂ₚⱼ² ≤ aⱼⱼ`:
@@ -232,6 +236,7 @@ theorem IsRoundedCholesky.abs_residual_le (h : IsRoundedCholesky rnd u A R) (hA 
     (hn : ((n + 1 : ℕ) : ℝ) * u < 1) :
     ∀ i j, |(Rᵀ * R) i j - A i j| ≤ roundingGamma u (n + 1) * (Rᵀ.map abs * R.map abs) i j := by
   obtain ⟨hT, hrun⟩ := isRoundedCholesky_iff.mp h
-  exact fun i j ↦ hrun.abs_residual_le hA hT hn i j (by omega) (by omega)
+  exact fun i j ↦ hrun.abs_residual_le hA (fun _ _ _ hp ↦ hT hp) hn i j
+    (by omega) (by omega)
 
 end TauCeti
