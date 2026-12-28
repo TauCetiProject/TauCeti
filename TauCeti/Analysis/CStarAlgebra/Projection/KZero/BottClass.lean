@@ -10,6 +10,7 @@ public import Mathlib.Topology.ContinuousMap.ZeroAtInftyUnitization
 public import TauCeti.Analysis.Matrix.BottProjection
 public import TauCeti.LinearAlgebra.Matrix.ProjectionMonoid.Unitization.Basic
 public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Star
+import TauCeti.LinearAlgebra.Matrix.ProjectionMonoid.Order
 
 /-!
 # The Bott class of the plane
@@ -73,7 +74,7 @@ private theorem unitizationEquiv_unitizationBottProjection (i j : Fin 2) (x : On
 @[simp]
 theorem unitizationBottProjection_map_fst :
     unitizationBottProjection.map (fun a ↦ a.fst) = !![1, 0; 0, 0] := by
-  rw [← hermitianProjector_equivProjectivization_infty]
+  rw [← Projectivization.hermitianProjector_equivProjectivization_infty]
   ext i j
   rw [← unitizationEquiv_unitizationBottProjection]
   simp
@@ -107,7 +108,7 @@ theorem isStarProjection_unitizationBottProjection :
 `p(z) = (1 + |z|²)⁻¹ [[|z|², z], [conj z, 1]]` and `diag(1, 0)` its value at infinity. -/
 def bottClass : UnitizationKZero ℂ C₀(ℂ, ℂ) :=
   ⟨_, UnitizationKZero.of_mk_sub_inl_of_mk_mem isStarProjection_unitizationBottProjection
-    isStarProjection_diag_one_zero unitizationBottProjection_map_fst⟩
+    isStarProjection_diagonal_one_zero unitizationBottProjection_map_fst⟩
 
 /-- In `K₀(C₀(ℂ)⁺)`, the Bott class is `[p] - [1]`, with `1` the unit of `C₀(ℂ)⁺`. -/
 theorem coe_bottClass : (bottClass : ProjectionKZero (Unitization ℂ C₀(ℂ, ℂ))) =
@@ -116,26 +117,27 @@ theorem coe_bottClass : (bottClass : ProjectionKZero (Unitization ℂ C₀(ℂ, 
       GrothendieckAddGroup.of (ProjectionMonoid.mk
         (1 : Matrix (Fin 1) (Fin 1) (Unitization ℂ C₀(ℂ, ℂ))) (.one _)) := by
   have h : UnitizationKZero.inl ℂ C₀(ℂ, ℂ)
-      (GrothendieckAddGroup.of (ProjectionMonoid.mk _ isStarProjection_diag_one_zero)) =
+      (GrothendieckAddGroup.of (ProjectionMonoid.mk _ isStarProjection_diagonal_one_zero)) =
       GrothendieckAddGroup.of (ProjectionMonoid.mk
         (1 : Matrix (Fin 1) (Fin 1) (Unitization ℂ C₀(ℂ, ℂ))) (.one _)) := by
-    rw [ProjectionMonoid.mk_diag_one_zero, UnitizationKZero.inl_def, ProjectionKZero.map_of_mk]
-    congr 2
-    exact Matrix.map_one _ (by simp) (by simp)
+    rw [ProjectionMonoid.mk_diagonal_one_zero, UnitizationKZero.inl_def,
+      ← ProjectionKZero.orderUnit_def, ← ProjectionKZero.orderUnit_def,
+      ProjectionKZero.map_orderUnit _ (by simp)]
   rw [← h, bottClass]
 
 /-- **Pullbacks of the Bott class.** The image of the Bott class under a star homomorphism
 `ψ : C₀(ℂ) → A` is `[ψ⁺(p)] - [1]` in `K₀(A⁺)`. -/
-theorem coe_map_bottClass {A : Type*} [NonUnitalCStarAlgebra A] (ψ : C₀(ℂ, ℂ) →⋆ₙₐ[ℂ] A) :
+theorem coe_map_bottClass {A : Type*} [NonUnitalSemiring A] [StarRing A] [Module ℂ A]
+    [IsScalarTower ℂ A A] [SMulCommClass ℂ A A] [StarModule ℂ A] (ψ : C₀(ℂ, ℂ) →⋆ₙₐ[ℂ] A) :
     (UnitizationKZero.map ψ bottClass : ProjectionKZero (Unitization ℂ A)) =
       GrothendieckAddGroup.of
           (ProjectionMonoid.mk (unitizationBottProjection.map (Unitization.starMap ψ))
             (isStarProjection_unitizationBottProjection.matrix_map _)) -
         GrothendieckAddGroup.of
           (ProjectionMonoid.mk (1 : Matrix (Fin 1) (Fin 1) (Unitization ℂ A)) (.one _)) := by
-  rw [UnitizationKZero.coe_map, coe_bottClass, map_sub, ProjectionKZero.map_of_mk,
+  rw [UnitizationKZero.coe_map, coe_bottClass, map_sub, ← ProjectionKZero.orderUnit_def,
+    ← ProjectionKZero.orderUnit_def, ProjectionKZero.map_orderUnit _ (by simp),
     ProjectionKZero.map_of_mk]
-  congr 3
-  exact Matrix.map_one _ (by simp) (by simp)
+  simp only [NonUnitalStarRingHom.coe_ofClass]
 
 end TauCeti

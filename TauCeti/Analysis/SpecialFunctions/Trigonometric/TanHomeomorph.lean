@@ -28,7 +28,7 @@ it gives a homeomorphism from the open unit square to the complex plane.
   `Set.Ioo (0 : ℝ) 1 ≃ₜ ℝ` given by `t ↦ tan(π(t - 1/2))`.
 * `TauCeti.iooZeroOneHomeomorphReal_apply`, `TauCeti.coe_iooZeroOneHomeomorphReal_symm`: its
   formula `tan(π(t - 1/2))` and the formula `arctan y / π + 1/2` of its inverse.
-* `TauCeti.tan_pi_mul_sub_half`: the formula `tan(π(x - 1/2)) = -cos(πx) / sin(πx)`.
+* `Real.tan_pi_mul_sub_half`: the formula `tan(π(x - 1/2)) = -cos(πx) / sin(πx)`.
 * `TauCeti.iooProdHomeomorphComplex`: the homeomorphism `(0, 1) × (0, 1) ≃ₜ ℂ` given by
   `(s, t) ↦ tan(π(s - 1/2)) + i tan(π(t - 1/2))`.
 -/
@@ -76,7 +76,7 @@ noncomputable def iooZeroOneHomeomorphReal : Ioo (0 : ℝ) 1 ≃ₜ ℝ :=
   simp [iooZeroOneHomeomorphReal]
 
 /-- The coordinate `tan(π(x - 1/2))` is `-cos(πx) / sin(πx)`. -/
-theorem tan_pi_mul_sub_half (x : ℝ) :
+theorem _root_.Real.tan_pi_mul_sub_half (x : ℝ) :
     Real.tan (Real.pi * (x - 2⁻¹)) = -Real.cos (Real.pi * x) / Real.sin (Real.pi * x) := by
   rw [show Real.pi * (x - 2⁻¹) = Real.pi * x - Real.pi / 2 by ring, Real.tan_eq_sin_div_cos,
     Real.sin_sub_pi_div_two, Real.cos_sub_pi_div_two]

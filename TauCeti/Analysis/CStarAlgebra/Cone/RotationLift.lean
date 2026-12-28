@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.Cone.KOneSuspension
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.BlockRotation
 
 /-!
 # A unitary lift of `diag(u, u⋆)` over the cone
@@ -53,38 +54,6 @@ open Algebra (GrothendieckAddGroup)
 
 namespace TauCeti
 
-/-- The value `W(s)` of the rotation lift is unitary: for `S² + C² = 1` and a matrix `b` with
-`1 + b` unitary, the block matrix `[[1 + S² b, -SC b⋆], [SC b, 1 + S² b⋆]]` is unitary. -/
-private theorem fromBlocks_rotation_mem_unitary {R n : Type*} [Ring R] [StarRing R] [Algebra ℂ R]
-    [StarModule ℂ R] [Fintype n] [DecidableEq n] {S C : ℝ} (h : S ^ 2 + C ^ 2 = 1)
-    {b : Matrix n n R} (hb : 1 + b ∈ unitary (Matrix n n R)) :
-    fromBlocks (1 + ((S ^ 2 : ℝ) : ℂ) • b) (-(((S * C : ℝ) : ℂ) • star b))
-        (((S * C : ℝ) : ℂ) • b) (1 + ((S ^ 2 : ℝ) : ℂ) • star b) ∈
-      unitary (Matrix (n ⊕ n) (n ⊕ n) R) := by
-  have h1 : (S ^ 2 + C ^ 2 : ℂ) = 1 := mod_cast h
-  obtain ⟨h2, h3⟩ := Unitary.mem_iff.1 hb
-  simp only [star_eq_conjTranspose, conjTranspose_add, conjTranspose_one, add_mul, mul_add,
-    one_mul, mul_one] at h2 h3
-  -- Unitarity of `1 + b` says that `b + b⋆ + b b⋆ = 0` and that `b` is normal.
-  have h2' : b + bᴴ + bᴴ * b = 0 := by rw [← sub_eq_zero.2 h2]; abel
-  have h3' : b + bᴴ + b * bᴴ = 0 := by rw [← sub_eq_zero.2 h3]; abel
-  have h4 : bᴴ * b = b * bᴴ := add_left_cancel (h2'.trans h3'.symm)
-  rw [Unitary.mem_iff]
-  constructor <;>
-    rw [star_eq_conjTranspose (fromBlocks _ _ _ _), fromBlocks_conjTranspose, fromBlocks_multiply,
-      ← fromBlocks_one] <;>
-    congr 1 <;>
-    simp only [star_eq_conjTranspose, conjTranspose_add, conjTranspose_one, conjTranspose_smul,
-      conjTranspose_neg, conjTranspose_conjTranspose, Complex.star_def, Complex.conj_ofReal,
-      add_mul, mul_add, neg_mul, mul_neg, one_mul, mul_one, h4, smul_mul_assoc, mul_smul_comm,
-      smul_smul] <;>
-    push_cast <;>
-    -- The off-diagonal blocks cancel; the diagonal ones use unitarity and `S² + C² = 1`.
-    first
-    | module
-    | linear_combination (norm := module)
-        (S ^ 2 : ℂ) • h3' + h1 • ((S ^ 2 : ℂ) • (b * bᴴ))
-
 variable {A : Type*} [NonUnitalCStarAlgebra A] {n : Type*} [DecidableEq n]
 
 namespace CStarCone
@@ -112,6 +81,11 @@ unitary lift of `diag(u, u⋆)`. -/
 def rotationLift (b : Matrix n n A) : Matrix (n ⊕ n) (n ⊕ n) (Unitization ℂ (CStarCone A)) :=
   1 + (fromBlocks (b.map sinSq.smulConst) (-(star b).map sinMulCos.smulConst)
     (b.map sinMulCos.smulConst) ((star b).map sinSq.smulConst)).map (↑)
+
+/-- The scalar part of the rotation lift is `1`. -/
+@[simp]
+theorem rotationLift_map_fst (b : Matrix n n A) : (rotationLift b).map (fun a ↦ a.fst) = 1 :=
+  map_fst_one_add_map_inr _
 
 /-- **Values of the rotation lift.** -/
 theorem rotationLift_map_eval (b : Matrix n n A) (s : Ioc (0 : ℝ) 1) :
@@ -141,8 +115,9 @@ theorem rotationLift_mem_unitary {b : Matrix n n A}
     rotationLift b ∈ unitary (Matrix (n ⊕ n) (n ⊕ n) (Unitization ℂ (CStarCone A))) := by
   have key (s : Ioc (0 : ℝ) 1) : (rotationLift b).map (Unitization.starMap
       (ZeroAtInftyContinuousMap.evalNonUnitalStarAlgHom ℂ A s)) ∈ unitary _ := by
-    rw [rotationLift_map_eval]
-    exact fromBlocks_rotation_mem_unitary (sin_sq_add_cos_sq (π * s / 2)) hb
+    rw [rotationLift_map_eval, Complex.ofReal_pow, Complex.ofReal_mul]
+    exact fromBlocks_rotation_mem_unitary (Complex.conj_ofReal _) (Complex.conj_ofReal _)
+      (mod_cast sin_sq_add_cos_sq (π * s / 2)) hb
   have : Nonempty (Ioc (0 : ℝ) 1) := ⟨1⟩
   rw [Unitary.mem_iff]
   constructor <;> refine ZeroAtInftyContinuousMap.matrix_unitization_ext fun s ↦ ?_ <;>

@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.ProjectionMonoid.Basic
-public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Star
+public import Mathlib.Data.Matrix.Mul
+public import Mathlib.Topology.ContinuousMap.ZeroAtInfty
 import Mathlib.Analysis.Matrix.Normed
 import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Topology.Algebra.Ring.Idempotent
@@ -18,9 +18,8 @@ Let `X` be a connected space that is not compact and let `A` be a normed ring, p
 unit. An idempotent matrix over `C₀(X, A)` is a continuous family of idempotent matrices over `A`
 that tends to `0` at infinity. An idempotent of norm less than `1` is `0`, so the family vanishes at
 some point, and hence everywhere (`Continuous.eq_zero_of_isIdempotentElem`). So `0` is the only
-idempotent matrix over `C₀(X, A)` (`IsIdempotentElem.matrix_zeroAtInfty_eq_zero`), and the monoid
-`V(C₀(X, A))` of Murray–von Neumann classes of matrix projections is trivial. This does not make the
-K-theory of `C₀(X, A)` trivial, since it is defined with projections over the unitization.
+idempotent matrix over `C₀(X, A)` (`IsIdempotentElem.matrix_zeroAtInfty_eq_zero`). This does not
+make the K-theory of `C₀(X, A)` trivial, since it is defined with projections over the unitization.
 
 ## References
 
@@ -54,13 +53,3 @@ theorem IsIdempotentElem.matrix_zeroAtInfty_eq_zero {n : Type*} [Fintype n]
   have hz := hc.eq_zero_of_isIdempotentElem hP ((hP y).norm_lt_one_iff.1 hy)
   ext i j x
   simpa [P] using congr_fun₂ (hz x) i j
-
-/-- The monoid `V(C₀(X, A))` of classes of matrix projections is trivial when `X` is connected and
-not compact. -/
-instance TauCeti.ProjectionMonoid.instSubsingletonZeroAtInfty [StarRing A] [ContinuousStar A] :
-    Subsingleton (ProjectionMonoid C₀(X, A)) :=
-  subsingleton_of_forall_eq 0 fun v ↦ by
-    induction v using ProjectionMonoid.ind with
-    | mk k p hp =>
-      obtain rfl := hp.isIdempotentElem.matrix_zeroAtInfty_eq_zero
-      exact ProjectionMonoid.mk_zero

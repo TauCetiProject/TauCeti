@@ -131,14 +131,6 @@ theorem bottProjection_eq_of_eq_mul {a c z : ℂ} (h : a = c * z)
   ext i j
   fin_cases i <;> fin_cases j <;> simp [Matrix.vecMulVec_apply]
 
-/-- The Hermitian projector of the point at infinity of the projective line is `diag(1, 0)`. -/
-theorem hermitianProjector_equivProjectivization_infty :
-    Projectivization.hermitianProjector (OnePoint.equivProjectivization ℂ ∞) = !![1, 0; 0, 0] := by
-  rw [OnePoint.equivProjectivization_apply_infinity, Projectivization.hermitianProjector_mk]
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [rankOneHermitianProjector_apply, dotProduct, Fin.sum_univ_two]
-
 /-- As `z → ∞`, the Bott projection tends to `diag(1, 0)`. -/
 theorem tendsto_bottProjection_cocompact :
     Tendsto bottProjection (cocompact ℂ) (𝓝 !![1, 0; 0, 0]) := by
@@ -146,7 +138,7 @@ theorem tendsto_bottProjection_cocompact :
   have h := ((Projectivization.continuous_hermitianProjector.comp hc).tendsto ∞).comp
     (OnePoint.tendsto_coe_infty (X := ℂ))
   rw [coclosedCompact_eq_cocompact, Function.comp_apply,
-    hermitianProjector_equivProjectivization_infty] at h
+    Projectivization.hermitianProjector_equivProjectivization_infty] at h
   exact h.congr fun z ↦ (bottProjection_eq_hermitianProjector z).symm
 
 end TauCeti
