@@ -328,9 +328,17 @@ exposed: its cohomology functors are typed by its cocycles. -/
 theorem directSystem_m (n : ℕ) : (directSystem D T).m n = (D n).cocycle :=
   (rfl)
 
-/-- The continuation cocycle of the direct system from `n` to `n + 1` is the direct cocycle of
-`T n`. -/
+/-- The continuation cocycle of the direct system from `i` to `j` is the composite of the direct
+cocycles of `T i, …, T (j - 1)`. -/
 @[simp]
+theorem directSystem_ν {i j : ℕ} (hij : i ≤ j) :
+    (directSystem D T).ν hij =
+      ContinuationCocycle.compSequence (loopChain_isDGAlgebra Y y₀ k) (fun n ↦ (T n).cocycle) hij :=
+  (rfl)
+
+/-- The continuation cocycle of the direct system from `n` to `n + 1` is the direct cocycle of
+`T n`. It is not a simp lemma: simp proves it from `directSystem_ν` and
+`ContinuationCocycle.compSequence_le_succ`. -/
 theorem directSystem_ν_le_succ (n : ℕ) : (directSystem D T).ν n.le_succ = (T n).cocycle :=
   ContinuationCocycle.compSequence_le_succ (loopChain_isDGAlgebra Y y₀ k) _ n
 
