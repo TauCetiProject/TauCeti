@@ -23,6 +23,8 @@ section, so it is made for monoid schemes, and there is no condition on `f` or o
 
 * `TauCeti.GroupScheme.isZero_invariantDifferentials`: `ω_{G/S}` vanishes if `G` is formally
   unramified over `S`.
+* `TauCeti.GroupScheme.invariantDifferentials_congr`: `ω_{G/S}` depends on the monoid structure
+  only through its unit section.
 
 The rank of `ω_{G/S}` for smooth `G` is in
 `TauCeti.AlgebraicGeometry.GroupScheme.InvariantDifferentials.Rank`.
@@ -47,7 +49,7 @@ variable {S : Scheme.{u}} (G : Over S) [MonObj G]
 
 /-- The module of **invariant differentials** `ω_{G/S} = e^* Ω_{G/S}` of a group scheme `G` over
 `S`, where `e : S ⟶ G` is the unit section. -/
-@[expose] def invariantDifferentials : S.Modules :=
+def invariantDifferentials : S.Modules :=
   (Modules.pullback η[G].left).obj G.hom.relativeDifferentials
 
 /-- The module `ω_{G/S}` is the pullback of `Ω_{G/S}` along the unit section. -/
@@ -59,6 +61,13 @@ lemma invariantDifferentials_def :
 def invariantDifferentialsIso :
     (Modules.pullback η[G].left).obj G.hom.relativeDifferentials ≅ invariantDifferentials G :=
   Iso.refl _
+
+/-- The module of invariant differentials depends on the monoid structure only through its unit
+section. -/
+theorem invariantDifferentials_congr {S : Scheme.{u}} {G : Over S} (h h' : MonObj G)
+    (hh : @MonObj.one (Over S) _ _ G h = @MonObj.one (Over S) _ _ G h') :
+    @invariantDifferentials S G h = @invariantDifferentials S G h' := by
+  rw [@invariantDifferentials_def S G h, @invariantDifferentials_def S G h', hh]
 
 /-- The module of invariant differentials vanishes if the sheaf of relative differentials does. -/
 theorem isZero_invariantDifferentials_of_isZero_relativeDifferentials
