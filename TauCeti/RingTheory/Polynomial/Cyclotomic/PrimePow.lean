@@ -356,13 +356,11 @@ theorem exists_natCast_eq_sub_one_pow_mul_add_eval_cyclotomic_prime_pow_mul (t :
       (cyclotomic (p ^ (n + 1)) S).eval t * b := by
   obtain ⟨w, hw⟩ := exists_eval_cyclotomic_prime_pow_eq_natCast_mul_add_sub_one_pow p t n
   -- `1 + (t - 1) w` is a unit modulo every power of `t - 1`.
-  have hv := mul_neg_geom_sum (-((t - 1) * w)) (p ^ (n + 1)).totient
-  rw [neg_pow, mul_pow] at hv
-  refine ⟨p * (-1) ^ (p ^ (n + 1)).totient * w ^ (p ^ (n + 1)).totient -
-    ∑ i ∈ range (p ^ (n + 1)).totient, (-((t - 1) * w)) ^ i,
-    ∑ i ∈ range (p ^ (n + 1)).totient, (-((t - 1) * w)) ^ i, ?_⟩
+  obtain ⟨a, b, hab⟩ : IsCoprime ((t - 1) ^ (p ^ (n + 1)).totient) (1 + (t - 1) * w) :=
+    IsCoprime.pow_left ⟨-w, 1, by ring⟩
+  refine ⟨p * a - b, b, ?_⟩
   rw [hw]
-  linear_combination -(p : S) * hv
+  linear_combination -(p : S) * hab
 
 /-- The ideals `(p, Φ_{p ^ (n + 1)}(t))` and `(p, (t - 1) ^ φ(p ^ (n + 1)))` coincide. For
 `t = q` and `n = 0` these are `(p, [p]_q)` and `(p, (q - 1) ^ (p - 1))`. -/

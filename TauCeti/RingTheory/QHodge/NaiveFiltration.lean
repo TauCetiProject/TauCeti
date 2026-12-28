@@ -9,6 +9,7 @@ public import Mathlib.Data.Finsupp.Weight
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import TauCeti.Algebra.Ring.QInteger
 public import TauCeti.RingTheory.FilteredAlgebra.PowerSeries
+import TauCeti.RingTheory.Ideal.Colon
 import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Ideal
 import TauCeti.RingTheory.PowerSeries.QInteger
@@ -217,13 +218,11 @@ theorem span_inf_naiveFiltration_ideal (n : ℕ) :
   cases n with
   | zero => simp
   | succ n =>
+    rw [inf_comm, Ideal.inf_span_singleton_eq_span_singleton_mul_colon, Nat.add_sub_cancel]
+    congr 1
     ext x
-    rw [Ideal.mem_inf, Ideal.mem_span_singleton_mul, Ideal.mem_span_singleton]
-    constructor
-    · rintro ⟨⟨y, rfl⟩, hy⟩
-      exact ⟨y, H.self_mul_mem_naiveFiltration_ideal_succ_iff.1 hy, rfl⟩
-    · rintro ⟨y, hy, rfl⟩
-      exact ⟨dvd_mul_right _ _, H.self_mul_mem_naiveFiltration_ideal_succ_iff.2 hy⟩
+    rw [Submodule.mem_colon_singleton, smul_eq_mul, mul_comm,
+      H.self_mul_mem_naiveFiltration_ideal_succ_iff]
 
 section Saturated
 

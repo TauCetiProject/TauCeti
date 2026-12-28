@@ -66,8 +66,9 @@ variable {p : ℕ} [Fact p.Prime] {Q D K : Type*} [CommRing Q] [DeltaRing p Q] [
   (H : IsRationalComparison (q - 1) π c) {F : AlgFiltration D}
 include H
 
-/-- Write `p = (q - 1) ^ (p - 1) a + [p]_q b`, and let `α ≠ 1` and `π x ^ α ∈ F¹`. If
-`[p]_q y = (φ x - [p]_q b δ x) ^ α`, then `y` lies in the `p`-th step of the naive filtration. -/
+/-- Let `p` be invertible in `K`, write `p = (q - 1) ^ (p - 1) a + [p]_q b`, and let `α ≠ 1` and
+`π x ^ α ∈ F¹`. If `[p]_q y = (φ x - [p]_q b δ x) ^ α`, then `y` lies in the `p`-th step of the
+naive filtration. -/
 theorem mem_naiveFiltration_ideal_of_qInteger_mul_eq (hp : IsUnit (p : K)) {α : ℕ}
     (hα : α ≠ 1) {x a b y : Q} (hx : π x ^ α ∈ F.ideal 1)
     (hab : (p : Q) = (q - 1) ^ (p - 1) * a + qInteger q p * b)
@@ -93,9 +94,9 @@ theorem natCast_mul_apply_of_qInteger_mul_eq {α : ℕ} {x a b y : Q}
   have h := congrArg π (hy.trans (congrArg (· ^ α) (frobenius_sub_qInteger_mul_eq hab)))
   simpa [map_qInteger, hq, hp, ← pow_mul, mul_comm p α] using h
 
-/-- **Lifting `(x ^ α) ^ p / p`**: let `α ≠ 1`, `π x ^ α ∈ F¹`, and suppose that `[p]_q` divides
-`φ (x ^ α)`. Then the `p`-th step of the naive filtration contains an element `y` with
-`p π y = (π x ^ α) ^ p`. If `D` has no `p`-torsion, this determines `π y`. -/
+/-- **Lifting `(x ^ α) ^ p / p`**: let `p` be invertible in `K`, let `α ≠ 1` and `π x ^ α ∈ F¹`, and
+suppose that `[p]_q` divides `φ (x ^ α)`. Then the `p`-th step of the naive filtration contains an
+element `y` with `p π y = (π x ^ α) ^ p`. If `D` has no `p`-torsion, this determines `π y`. -/
 theorem exists_mem_naiveFiltration_ideal_natCast_mul_apply_eq (hp : IsUnit (p : K)) {α : ℕ}
     (hα : α ≠ 1) {x : Q} (hx : π x ^ α ∈ F.ideal 1) (hxq : x ^ α ∈ frobeniusPreimageIdeal p q) :
     ∃ y ∈ (naiveFiltration F c).ideal p, (p : D) * π y = (π x ^ α) ^ p := by
