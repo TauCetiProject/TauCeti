@@ -98,10 +98,14 @@ theorem orbitPoint_mul (g h : SU2) :
   rw [orbitPoint_def, map_one, Submonoid.coe_one, one_mulVec]
 
 /-- Right multiplication by the diagonal torus preserves the image of the north pole. -/
+theorem orbitPoint_mul_of_mem_torus (g : SU2) {t : SU2} (ht : t ∈ torus) :
+    orbitPoint (g * t) = orbitPoint g := by
+  rw [orbitPoint_mul, orbitPoint_def t, toSO3_mulVec_single_two_eq_self_iff.mpr ht, orbitPoint_def]
+
+/-- Right multiplication by a torus exponential preserves the image of the north pole. -/
 @[simp] theorem orbitPoint_mul_torusExp (g : SU2) (t : ℝ) :
-    orbitPoint (g * torusExp t) = orbitPoint g := by
-  rw [orbitPoint_mul, orbitPoint_def (torusExp t),
-    toSO3_mulVec_single_two_eq_self_iff.mpr (torusExp_mem_torus t), orbitPoint_def]
+    orbitPoint (g * torusExp t) = orbitPoint g :=
+  orbitPoint_mul_of_mem_torus g (torusExp_mem_torus t)
 
 /-- **The Euler rotation of the north pole** has polar angle `β` and azimuth `π - α`. -/
 @[simp]

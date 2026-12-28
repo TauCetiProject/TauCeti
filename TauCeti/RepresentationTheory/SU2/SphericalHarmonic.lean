@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.SU2.SO3
 public import TauCeti.RepresentationTheory.SU2.WignerSmallD.Jacobi
+import TauCeti.Algebra.Ring.Parity
 
 /-!
 # Spherical harmonics as matrix elements of `SU(2)`
@@ -106,8 +107,9 @@ theorem matrixElement_euler_column (l : ℕ) (i : Fin (2 * l + 1)) (α β γ : �
     -- the sign `(-1)^(m + 2l)` cancels the Condon–Shortley phase `(-1)^m`
     have hsign : (-1 : ℂ) ^ (l + n + l) * (-(Real.sin β * cexp (α * I))) ^ n =
         (Real.sin β : ℂ) ^ n * E := by
-      rw [neg_pow ((Real.sin β : ℂ) * cexp (α * I)), ← mul_assoc, ← pow_add,
-        add_assoc (l + n) l n, Even.neg_one_pow ⟨l + n, rfl⟩, one_mul, mul_pow, ← exp_natCast_mul]
+      rw [add_comm (l + n) l, neg_one_pow_add_eq_sub (Nat.le_add_right l n),
+        Nat.add_sub_cancel_left, neg_pow ((Real.sin β : ℂ) * cexp (α * I)),
+        neg_one_pow_mul_neg_one_pow_mul, mul_pow, ← exp_natCast_mul]
       simp only [E]
       push_cast
       ring_nf
@@ -122,7 +124,7 @@ theorem matrixElement_euler_column (l : ℕ) (i : Fin (2 * l + 1)) (α β γ : �
     set E := cexp (I * (((((l - n : ℕ) : ℝ) - l : ℝ) : ℂ) * (α : ℂ)))
     have hsign : (-1 : ℂ) ^ (l - n + l) * (Real.sin β * cexp (-(α * I))) ^ n =
         (-1) ^ n * (Real.sin β : ℂ) ^ n * E := by
-      rw [neg_one_pow_congr (n := n) (by simp only [Nat.even_iff]; omega),
+      rw [neg_one_pow_add_eq_sub (Nat.sub_le l n), Nat.sub_sub_self hn,
         mul_pow, ← exp_natCast_mul]
       simp only [E, Nat.cast_sub hn]
       push_cast
@@ -141,8 +143,7 @@ theorem matrixElement_euler_row (l : ℕ) (i : Fin (2 * l + 1)) (α β γ : ℝ)
       Real.sqrt (4 * π / (2 * l + 1)) * sphericalHarmonic l i (spherePoint β γ) := by
   have h := matrixElement_euler_column l i γ β α
   have hsign : ((-1 : ℂ) ^ (l + i : ℕ)) * (-1) ^ (i + l : ℕ) = 1 := by
-    rw [← pow_add, add_comm (i : ℕ) l]
-    exact Even.neg_one_pow ⟨_, rfl⟩
+    rw [add_comm (i : ℕ) l, neg_one_pow_mul_neg_one_pow]
   simp only [matrixElement_euler, magneticWeight_two_mul_self, ofReal_zero, zero_mul, mul_zero,
     exp_zero, one_mul, mul_one] at h ⊢
   rw [wignerSmallD_swap, ofReal_mul, ofReal_pow, ofReal_neg, ofReal_one]
@@ -162,7 +163,7 @@ private theorem matrixElement_euler_pi_sub_column (l : ℕ) (i : Fin (2 * l + 1)
       push_cast
       ring
     rw [he, exp_add, exp_add, exp_neg (l * (π * I)), exp_natCast_mul, exp_natCast_mul,
-      exp_pi_mul_I, ← inv_pow, inv_neg_one]
+      exp_pi_mul_I, inv_neg_one_pow]
   simp only [matrixElement_euler, magneticWeight_two_mul_self, magneticWeight_two_mul,
     ofReal_zero, zero_mul,
     mul_zero, exp_zero, mul_one, map_mul, conj_ofReal, ← exp_conj, conj_I]

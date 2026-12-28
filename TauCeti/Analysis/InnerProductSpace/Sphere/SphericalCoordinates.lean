@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Analysis.InnerProductSpace.PiL2
 
 /-!
 # Spherical coordinates on the unit sphere of `ℝ³`
@@ -90,12 +91,9 @@ theorem norm_spherePoint (θ φ : ℝ) : ‖spherePoint θ φ‖ = 1 := by
 `θ ∈ [0, π]` and an azimuth `φ`. -/
 theorem exists_spherePoint_eq {x : EuclideanSpace ℝ (Fin 3)} (hx : ‖x‖ = 1) :
     ∃ θ ∈ Set.Icc 0 π, ∃ φ, spherePoint θ φ = x := by
-  have hsum : x 0 ^ 2 + x 1 ^ 2 + x 2 ^ 2 = 1 := by
-    rw [EuclideanSpace.norm_eq, Fin.sum_univ_three, Real.sqrt_eq_one] at hx
-    simpa only [Real.norm_eq_abs, sq_abs] using hx
-  have h2 : x 2 ∈ Set.Icc (-1) 1 := by
-    rw [Set.mem_Icc, ← abs_le, ← sq_le_one_iff_abs_le_one]
-    nlinarith [sq_nonneg (x 0), sq_nonneg (x 1)]
+  have hsum := EuclideanSpace.sq_add_sq_add_sq_of_mem_sphere (mem_sphere_zero_iff_norm.mpr hx)
+  have h2 : x 2 ∈ Set.Icc (-1) 1 :=
+    abs_le.mp ((EuclideanSpace.abs_apply_le_norm x 2).trans hx.le)
   -- the azimuth is the argument of `x₁ + i x₂`, whose modulus is `sin θ`
   obtain ⟨z, hre, him⟩ : ∃ z : ℂ, z.re = x 0 ∧ z.im = x 1 := ⟨⟨x 0, x 1⟩, rfl, rfl⟩
   have hz : ‖z‖ = Real.sin (Real.arccos (x 2)) := by

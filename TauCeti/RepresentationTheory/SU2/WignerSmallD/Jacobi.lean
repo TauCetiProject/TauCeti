@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.SU2.WignerSmallD.Basic
 public import TauCeti.Analysis.SpecialFunctions.Jacobi.Trigonometric
+import TauCeti.Algebra.Ring.Parity
 import TauCeti.RingTheory.Polynomial.Jacobi.Derivative
 
 /-!
@@ -208,8 +209,7 @@ theorem wignerSmallD_eq_ferrers_neg {l n : ℕ} (hn : n ≤ l) (β : ℝ) :
   have hrow : 2 * l - (l - n) = l + n := by omega
   have hcol : 2 * l - l = l := by omega
   rw [wignerSmallD_reflect (2 * l) (l - n) l (by omega) (by omega), hrow, hcol,
-    wignerSmallD_eq_ferrers, show (-1 : ℝ) ^ (l - n + l) = (-1) ^ n from
-      neg_one_pow_congr (by simp only [Nat.even_iff]; omega)]
+    wignerSmallD_eq_ferrers, neg_one_pow_add_eq_sub (Nat.sub_le l n), Nat.sub_sub_self hn]
   ring
 
 end TauCeti.SU2
