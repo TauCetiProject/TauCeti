@@ -277,6 +277,12 @@ private theorem quotSMulTopIso_inv_mk (f s : R) :
   -- the quotient map, both by definition
   QuotSMulTop.equivQuotSpanSingleton_symm_mk f s
 
+/-- The first map of `smulShortComplex (of R R) f` is multiplication by `f`. -/
+private theorem smulShortComplex_self_f_apply (f s : R) :
+    (smulShortComplex (of R R) f).f s = f * s := by
+  rw [smulShortComplex_f_eq_smul_id, ← smul_eq_mul]
+  exact LinearMap.congr_fun ((hom_smul f (𝟙 (of R R))).trans (congrArg (f • ·) hom_id)) s
+
 private theorem quotSMulTopIso_hom_g_one (f : R) :
     (quotSMulTopIso f).hom ((smulShortComplex (of R R) f).g (1 : R)) =
       (1 : R ⧸ Ideal.span {f}) := by
@@ -314,20 +320,21 @@ theorem ι_torOneIsoKernel_hom_map_torOneQuotientSpanSingletonIso_inv (hf : IsSM
     (x : torsionBy R X f) :
     kernel.ι (X ◁ S.f) ((hS.torOneIsoKernel X).hom (((Tor (ModuleCat.{u} R) 1).obj X).map g
       ((torOneQuotientSpanSingletonIso hf X).inv x))) = (x : X) ⊗ₜ[R] x₁ := by
-  -- The map of presentations with `1 ↦ x₁` and `1 ↦ x₂`; the maps of `smulShortComplex` are by
-  -- definition `a ↦ f * a` and the projection, which is what the two `exact this` use.
+  -- The map of presentations with `1 ↦ x₁` and `1 ↦ x₂`. The first two objects of
+  -- `smulShortComplex (of R R) f` are `of R R` by definition; its maps are evaluated by lemmas.
   let φ : smulShortComplex (of R R) f ⟶ S :=
     { τ₁ := ofHom (LinearMap.toSpanSingleton R S.X₁ x₁)
       τ₂ := ofHom (LinearMap.toSpanSingleton R S.X₂ x₂)
       τ₃ := (quotSMulTopIso f).hom ≫ g
       comm₁₂ := hom_ext <| LinearMap.ext_ring <| by
-        have : S.f ((1 : R) • x₁) = (f * 1) • x₂ := by rw [one_smul, mul_one, h₁]
-        exact this
+        refine .trans ?_ (congrArg (LinearMap.toSpanSingleton R S.X₂ x₂)
+          (smulShortComplex_self_f_apply f 1)).symm
+        simp only [hom_comp, LinearMap.comp_apply, hom_ofHom, LinearMap.toSpanSingleton_apply,
+          one_smul, mul_one, h₁]
       comm₂₃ := hom_ext <| LinearMap.ext_ring <| by
-        have : S.g ((1 : R) • x₂) = g ((quotSMulTopIso f).hom
-            ((smulShortComplex (of R R) f).g (1 : R))) := by
-          rw [one_smul, h₂, quotSMulTopIso_hom_g_one]
-        exact this }
+        refine .trans ?_ (congrArg g (quotSMulTopIso_hom_g_one f)).symm
+        simp only [hom_comp, LinearMap.comp_apply, hom_ofHom, LinearMap.toSpanSingleton_apply,
+          one_smul, h₂] }
   have hφ := (shortExact_smulShortComplex hf).Tor_obj_map_comp_torOneIsoKernel_hom hS X φ
   have hg : g = (quotSMulTopIso f).inv ≫ φ.τ₃ := by simp [φ]
   have h : (torOneQuotientSpanSingletonIso hf X).inv ≫
@@ -440,8 +447,7 @@ theorem coe_torOneQuotientSpanSingletonIso_hom_torOneMk (hr : IsSMulRegular R r)
   have hg : S.g s = (TauCeti.torsionByMap r (quotSMulTopIso f).inv.hom n : S.X₃) := by
     rw [TauCeti.coe_torsionByMap_apply, hn]
     exact (quotSMulTopIso_inv_mk f s).symm
-  -- `S.f` is multiplication by `f` on `R`
-  have h₁ : S.f t = r • s := hst.symm
+  have h₁ : S.f t = r • s := by rw [smulShortComplex_self_f_apply, ← hst, smul_eq_mul]
   have hmt : (m : M) ⊗ₜ[R] t = (t • (m : M)) ⊗ₜ[R] (1 : R) := by
     rw [TensorProduct.smul_tmul, smul_eq_mul, mul_one]
   have h := ((ι_torOneIsoKernel_hom_torOneMk hr hS m _ hg h₁).trans hmt).trans

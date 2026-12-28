@@ -217,9 +217,9 @@ theorem homologyToTor_homologyπ {r : R} (hr : IsSMulRegular R r) {p q m : I} (h
   rw [map_zsmul_unit]
   refine .trans ?_ (congrArg ((ComplexShape.down I).ε p • ·) hr').symm
   rw [hu, ← ht]
-  -- the signs cancel, and a sign times a composite of morphisms is evaluated by definition
-  exact (inv_smul_smul ((ComplexShape.down I).ε p) _).symm.trans
-    (by rw [Int.units_inv_eq_self]; rfl)
+  -- the two signs `ε(p)` cancel
+  simp only [Units.smul_def, ModuleCat.hom_zsmul, LinearMap.smul_apply, smul_smul,
+    Int.units_coe_mul_self, one_smul, ModuleCat.comp_apply]
 
 /-- **The Bockstein of a cross product, through the Künneth `Tor` map.** Let `K ⟶ K ⟶ K'`,
 `L ⟶ L ⟶ L'` and `T ⟶ T ⟶ T'` be short exact sequences of complexes whose first maps are
