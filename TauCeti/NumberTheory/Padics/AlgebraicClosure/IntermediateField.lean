@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Padics.Complex
+public import TauCeti.NumberTheory.LocalField.AbsoluteRamificationIndex
 public import TauCeti.NumberTheory.LocalField.AlgebraicExtension.Basic
 public import TauCeti.NumberTheory.LocalField.Padic
+public import TauCeti.NumberTheory.LocalField.RealAddValuation
 
 import TauCeti.Analysis.Normed.Field.Dense
 import TauCeti.NumberTheory.LocalField.FiniteExtension.PadicNorm
@@ -19,7 +21,8 @@ An extension `L` of `ℚ_[p]` embedded in the algebraic closure `PadicAlgCl p`, 
 intermediate field, carries two norms: the restriction of the spectral norm of `PadicAlgCl p`, and
 the norm `algebraicExtensionNormedField ℚ_[p] L` that `L` has as an algebraic extension of
 `ℚ_[p]`. Both extend the norm of `ℚ_[p]`, so uniqueness of such extensions makes them equal. In
-particular the norm of `PadicAlgCl p` induces on `L` the order of its valuation.
+particular the norm of `PadicAlgCl p` induces on `L` the order of its valuation, and on a finite
+intermediate field, viewed as a nonarchimedean local field, norm bounds are valuation bounds.
 
 The intermediate fields finite over `ℚ_[p]` are countably many.
 
@@ -29,6 +32,8 @@ The intermediate fields finite over `ℚ_[p]` are countably many.
 * `TauCeti.PadicAlgCl.norm_algebraMap_le_norm_algebraMap_iff`: the norm of `PadicAlgCl p` induces
   the order of the valuation on an embedded extension.
 * `IntermediateField.norm_coe_padicAlgCl`: the two norms on an intermediate field agree.
+* `IntermediateField.norm_coe_padicAlgCl_le_rpow_iff`: on a finite intermediate field with
+  absolute ramification index `e`, `‖x‖ ≤ p ^ (-r / e)` exactly when `r ≤ v(x)`.
 * `TauCeti.PadicAlgCl.countable_setOf_finiteDimensional`: `PadicAlgCl p` has countably many
   intermediate fields finite over `ℚ_[p]`.
 -/
@@ -80,6 +85,25 @@ theorem norm_coe_padicAlgCl {p : ℕ} [Fact p.Prime]
     letI := algebraicExtensionNormedField ℚ_[p] L
     ‖(x : PadicAlgCl p)‖ = ‖x‖ := by
   rw [← IntermediateField.algebraMap_apply, PadicAlgCl.norm_algebraMap_eq]
+
+section Valuation
+
+open ValuativeRel
+
+variable {p : ℕ} [Fact p.Prime]
+
+/-- **Norm bounds are valuation bounds.** On a finite intermediate field `F` of `PadicAlgCl p`,
+viewed as a nonarchimedean local field with absolute ramification index `e`, the norm of
+`PadicAlgCl p` satisfies `‖x‖ ≤ p ^ (-r / e)` exactly when `r ≤ v_F(x)`. -/
+theorem norm_coe_padicAlgCl_le_rpow_iff (F : IntermediateField ℚ_[p] (PadicAlgCl p))
+    [FiniteDimensional ℚ_[p] F] [ValuativeRel F] [TopologicalSpace F]
+    [IsNonarchimedeanLocalField F] [ValuativeExtension ℚ_[p] F] (x : F) (r : ℝ) :
+    ‖(x : PadicAlgCl p)‖ ≤ (p : ℝ) ^ (-r / TauCeti.absoluteRamificationIndex F p) ↔
+      (r : WithTop ℝ) ≤ (valuation F).normalizedRealAddVal x := by
+  rw [norm_coe_padicAlgCl, ← TauCeti.padicNormedField_norm_def F p x]
+  exact TauCeti.padicNormedField_norm_le_rpow_iff p x r
+
+end Valuation
 
 end IntermediateField
 
