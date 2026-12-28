@@ -182,15 +182,6 @@ theorem prod_erase_univ_eq_prod_Ioi_mul_prod_Iio {ι M : Type*} [Fintype ι] [Li
     (∏ j ∈ univ.erase i, f j) = (∏ j ∈ Ioi i, f j) * ∏ j ∈ Iio i, f j := by
   rw [← compl_singleton, ← Ioi_disjUnion_Iio, prod_disjUnion]
 
-/-- A symmetric double sum over the off-diagonal pairs is twice its sum over the strictly
-increasing pairs. -/
-theorem sum_sum_erase_univ_eq_two_nsmul_sum_sum_Ioi {ι M : Type*} [Fintype ι] [LinearOrder ι]
-    [LocallyFiniteOrderBot ι] [LocallyFiniteOrderTop ι] [AddCommMonoid M] (f : ι → ι → M)
-    (hf : ∀ i j, f i j = f j i) :
-    ∑ i, ∑ j ∈ univ.erase i, f i j = 2 • ∑ i, ∑ j ∈ Ioi i, f i j := by
-  simp_rw [sum_erase_univ_eq_sum_Ioi_add_sum_Iio, sum_add_distrib, sum_sum_Iio_eq_sum_sum_Ioi]
-  rw [sum_congr rfl fun i _ => sum_congr rfl fun j _ => hf j i, two_nsmul]
-
 /-- Expanding `(∑ᵢ rᵢ) (∑ᵢ rᵢ²)` into its diagonal `∑ᵢ rᵢ³` and the strictly increasing pairs,
 each pair `i < j` contributing `(rᵢ + rⱼ) rᵢ rⱼ`. -/
 theorem sum_mul_sum_sq_eq_sum_pow_three_add_sum_sum_Ioi {ι R : Type*} [Fintype ι]
@@ -845,6 +836,16 @@ theorem exists_prod_lt_comp_swap {α M : Type*} [Fintype α] [LinearOrder α] [C
 end TauCeti
 
 namespace Finset
+
+/-- A symmetric double sum over the off-diagonal pairs is twice its sum over the strictly
+increasing pairs. -/
+theorem sum_sum_erase_univ_eq_two_nsmul_sum_sum_Ioi {ι M : Type*} [Fintype ι] [LinearOrder ι]
+    [LocallyFiniteOrderBot ι] [LocallyFiniteOrderTop ι] [AddCommMonoid M] (f : ι → ι → M)
+    (hf : ∀ i j, f i j = f j i) :
+    ∑ i, ∑ j ∈ univ.erase i, f i j = 2 • ∑ i, ∑ j ∈ Ioi i, f i j := by
+  simp_rw [← filter_ne', TauCeti.sum_sum_filter_ne_eq_two_nsmul_sum_sum_filter_lt univ f
+    fun i _ j _ ↦ hf i j, filter_gt_eq_Iio]
+  rw [sum_sum_Iio_eq_sum_sum_Ioi fun i j ↦ f j i]
 
 /-- Expanding a product of two sums over the same finite set `s` in a linear order into the
 diagonal terms and the strictly increasing pairs `i < j`. -/
