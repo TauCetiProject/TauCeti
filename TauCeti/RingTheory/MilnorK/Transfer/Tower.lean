@@ -548,8 +548,15 @@ theorem coe_towerTransfer_singleton_eq_neg_ratFuncInftyResidue
   let ψ : (F[X] ⧸ Ideal.span {minpoly F a}) ≃ₐ[F] F⟮a⟯ := adjoinRootEquivAdjoin F ha
   have hψ : (algebraMap F⟮a⟯ E).comp (ψ : (F[X] ⧸ Ideal.span {minpoly F a}) →+* F⟮a⟯) = e := by
     refine Ideal.Quotient.ringHom_ext (Polynomial.ringHom_ext (fun c ↦ ?_) ?_)
-    · exact (congrArg (algebraMap F⟮a⟯ E) (ψ.commutes c)).trans (e.commutes c).symm
-    · exact (congrArg (algebraMap F⟮a⟯ E) (adjoinRootEquivAdjoin_apply_root F ha)).trans he.symm
+    · have h₁ : ψ (Ideal.Quotient.mk _ (C c)) = algebraMap F F⟮a⟯ c := by
+        rw [← Polynomial.algebraMap_eq, Ideal.Quotient.mk_algebraMap, ψ.commutes]
+      have h₂ : e (Ideal.Quotient.mk _ (C c)) = algebraMap F E c := by
+        rw [← Polynomial.algebraMap_eq, Ideal.Quotient.mk_algebraMap, e.commutes]
+      simp [h₁, h₂, ← IsScalarTower.algebraMap_apply]
+    · -- `AdjoinRoot.root f` is by definition the class of `X`.
+      have h₁ : ψ (Ideal.Quotient.mk _ X) = AdjoinSimple.gen F a :=
+        adjoinRootEquivAdjoin_apply_root F ha
+      simp [h₁, he]
   let r : degree (F[X] ⧸ Ideal.span {minpoly F a}) n :=
     ⟨_, ratFuncResidue_mem_degree (minpoly.irreducible ha) y.property⟩
   have hx : x = degreeMap (algebraMap F⟮a⟯ E) n (degreeMap (ψ : _ →+* F⟮a⟯) n r) := by

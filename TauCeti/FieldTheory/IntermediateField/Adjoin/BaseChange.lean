@@ -12,6 +12,7 @@ import Mathlib.FieldTheory.Galois.Basic
 import Mathlib.FieldTheory.Normal.Basic
 import Mathlib.FieldTheory.PurelyInseparable.PerfectClosure
 import TauCeti.Algebra.TensorProduct.CommonOverfield
+import TauCeti.FieldTheory.Galois.Compositum
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.FieldTheory.IntermediateField.LinearDisjoint
@@ -150,22 +151,16 @@ private theorem finrank_dvd_of_adjoin_image_eq_top_of_isGalois {K K₁ L E : Typ
     [IsGalois K K₁] {s : Set K₁} (hgen : IntermediateField.adjoin L (algebraMap K₁ E '' s) = ⊤) :
     Module.finrank L E ∣ Module.finrank K K₁ := by
   have := finiteDimensional_of_adjoin_image_eq_top K hgen
-  have : Normal L E := normal_of_adjoin_image_eq_top (K := K) hgen
-  have : Algebra.IsSeparable L E := by
-    rw [← separableClosure.eq_top_iff, eq_top_iff, ← hgen, adjoin_le_iff]
-    rintro _ ⟨y, -, rfl⟩
-    exact ((IsGalois.separable K y).map (f := IsScalarTower.toAlgHom K K₁ E)
-      (algebraMap K₁ E).injective).tower_top L
-  have : IsGalois L E := ⟨⟩
+  -- `E` is the compositum of the images of `L` and `K₁`.
+  have hsup : (IsScalarTower.toAlgHom K L E).fieldRange ⊔
+      (IsScalarTower.toAlgHom K K₁ E).fieldRange = ⊤ := by
+    rw [← AlgHom.adjoin_range_eq_top_iff_fieldRange_sup_fieldRange_eq_top,
+      IsScalarTower.coe_toAlgHom', ← top_le_iff, ← hgen]
+    exact adjoin.mono L _ _ (Set.image_subset_range _ _)
+  have : IsGalois L E := .tower_top_of_fieldRange_sup_fieldRange_eq_top hsup
   rw [← IsGalois.card_aut_eq_finrank, ← IsGalois.card_aut_eq_finrank]
-  let f : Gal(E/L) →* Gal(K₁/K) :=
-    (AlgEquiv.restrictNormalHom K₁).comp (AlgEquiv.restrictScalarsHom K)
-  refine Subgroup.card_dvd_of_injective f ((injective_iff_map_eq_one f).2 fun σ hσ ↦
-    algEquiv_ext_of_adjoin_eq_top hgen ?_)
-  rintro _ ⟨y, -, rfl⟩
-  have h := AlgEquiv.restrictNormal_commutes (σ.restrictScalars K) K₁ y
-  rw [show (σ.restrictScalars K).restrictNormal K₁ = 1 from hσ] at h
-  exact h.symm
+  exact Subgroup.card_dvd_of_injective _
+    (restrictRestrictAlgEquivMapHom_injective_of_sup_eq_top hsup)
 
 /-- The case of a purely inseparable extension `K₁ / K`: then `E / L` is purely inseparable, and
 both degrees are powers of the exponential characteristic. -/

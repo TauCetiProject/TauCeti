@@ -120,9 +120,11 @@ private theorem coe_towerTransfer_singleton_towerTransfer_eq [Normal F E]
         (Ideal.span_singleton_le_comap_span_singleton_iff.2 hdvd)) =
       (algebraMap K K').comp (e.toRingEquiv : (F[X] ⧸ Ideal.span {minpoly F a}) →+* K) := by
     refine Ideal.Quotient.ringHom_ext (Polynomial.ringHom_ext (fun c ↦ ?_) ?_)
-    · have h₁ : e (Ideal.Quotient.mk _ (C c)) = algebraMap F K c := e.commutes c
+    · have h₁ : e (Ideal.Quotient.mk _ (C c)) = algebraMap F K c := by
+        rw [← Polynomial.algebraMap_eq, Ideal.Quotient.mk_algebraMap, e.commutes]
       have h₂ : e' (Ideal.Quotient.mk _ (C (algebraMap F E c))) =
-        algebraMap E K' (algebraMap F E c) := e'.commutes _
+          algebraMap E K' (algebraMap F E c) := by
+        rw [← Polynomial.algebraMap_eq, Ideal.Quotient.mk_algebraMap, e'.commutes]
       simp [h₁, h₂, ← IsScalarTower.algebraMap_apply]
     · simp [he, he']
   have key := map_ratFuncResidue_towerTransfer_of_finrank_prime hX hp ht (minpoly.irreducible ha)
