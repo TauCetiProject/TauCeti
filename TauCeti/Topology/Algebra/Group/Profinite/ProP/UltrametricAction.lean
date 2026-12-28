@@ -156,16 +156,15 @@ theorem isProP_of_norm_map_div_self_sub_one_lt_one {p : ℕ} (hp : p.Prime) {C :
     (fun g x ↦ ρ g x) (fun _ _ h ↦ hρ (RingEquiv.ext (congrFun h))) hcont
   let _ : MulSemiringAction G C := MulSemiringAction.compHom C ρ
   -- This is the definition of the action.
-  have hsmul (g : G) (x : C) : g • x = ρ g x := rfl
-  simp only [← hsmul] at hcont hP
+  have hsmul (g : P.topologicalClosure) (x : C) : g • x = ρ (g : G) x := rfl
   have : FaithfulSMul G C := ⟨fun {g h} hgh ↦ hρ (RingEquiv.ext hgh)⟩
   -- Open balls are closed, so the bound extends to the closure of `P`, which is compact.
   rw [← P.isProP_topologicalClosure_iff]
   have hP' (g : G) (hg : g ∈ P.topologicalClosure) (x : C) (hx : x ≠ 0) :
-      ‖g • x / x - 1‖ < 1 := by
-    have hcl : IsClosed ((fun g : G ↦ g • x / x) ⁻¹' Metric.ball 1 1) :=
+      ‖ρ g x / x - 1‖ < 1 := by
+    have hcl : IsClosed ((fun g : G ↦ ρ g x / x) ⁻¹' Metric.ball 1 1) :=
       (IsUltrametricDist.isClosed_ball 1 1).preimage ((hcont x).div_const x)
-    have hsub : (P : Set G) ⊆ (fun g : G ↦ g • x / x) ⁻¹' Metric.ball 1 1 := fun g hg ↦
+    have hsub : (P : Set G) ⊆ (fun g : G ↦ ρ g x / x) ⁻¹' Metric.ball 1 1 := fun g hg ↦
       Set.mem_preimage.mpr (mem_ball_iff_norm.mpr (hP g hg x hx))
     exact mem_ball_iff_norm.mp (Set.mem_preimage.mp (closure_minimal hsub hcl hg))
   have : CompactSpace P.topologicalClosure :=
@@ -174,12 +173,11 @@ theorem isProP_of_norm_map_div_self_sub_one_lt_one {p : ℕ} (hp : p.Prime) {C :
   · rw [nsmul_eq_mul, mul_comm]
     exact IsUltrametricDist.norm_mul_natCast_eq_of_coprime hpC
       ((Nat.coprime_primes hp hq).mpr hne.symm) x
-  · exact (hcont x).comp continuous_subtypeVal
-  · have hmul : g • x - x = (g • x / x - 1) * x := by
-      rw [sub_mul, div_mul_cancel₀ _ hx, one_mul]
-    rw [hmul, norm_mul]
-    exact mul_lt_of_lt_one_left (norm_pos_iff.mpr hx)
-      (hP' g g.property x hx)
+  · simp only [hsmul]
+    exact (hcont x).comp continuous_subtypeVal
+  · rw [hsmul]
+    exact mem_wildAutomorphisms_iff.mp
+      (mem_wildAutomorphisms_iff_norm_div_sub_one_lt_one.mpr (hP' g g.property)) x hx
 
 omit [CompactSpace G] in
 /-- Let a group act faithfully on an ultrametric normed field with continuous orbit maps.

@@ -62,9 +62,8 @@ theorem TotallyDisconnectedSpace.of_injective_continuous_apply {G X M : Type*}
     [TopologicalSpace G] [TopologicalSpace M] [TotallyDisconnectedSpace M]
     (f : G → X → M) (hf : Function.Injective f)
     (hcont : ∀ x : X, Continuous fun g ↦ f g x) : TotallyDisconnectedSpace G :=
-  ⟨fun _ _ ht _ ha _ hb ↦ hf (funext fun x ↦
-    (ht.image _ (hcont x).continuousOn).subsingleton
-      (Set.mem_image_of_mem _ ha) (Set.mem_image_of_mem _ hb))⟩
+  ⟨isTotallyDisconnected_of_image (continuous_pi hcont).continuousOn hf
+    (isTotallyDisconnected_of_totallyDisconnectedSpace _)⟩
 
 /-- If `G` acts faithfully on a totally disconnected space `M` and every orbit map `g ↦ g • x` is
 continuous, then `G` is totally disconnected. -/

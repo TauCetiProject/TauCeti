@@ -38,8 +38,8 @@ algebraically and then promoted to a profinite subgroup.
   group is pro-`p`.
 * `IsProP.topologicalClosure`, `Subgroup.isProP_topologicalClosure_iff`: the topological closure
   of a pro-`p` subgroup is pro-`p`, and the converse holds as well.
-
-* `tendsto_pow_pow_of_isProP_closedZpowers`: if the closed cyclic subgroup of `g` is pro-`p`,
+* `tendsto_pow_pow_of_isProP_closedZpowers`: if the closed cyclic subgroup of `g` is compact,
+  totally disconnected and pro-`p`,
   the powers `g ^ (p ^ n)` converge to the identity.
 
 ## References
