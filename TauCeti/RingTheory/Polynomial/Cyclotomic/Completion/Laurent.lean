@@ -330,6 +330,7 @@ theorem existsUnique_continuous_comp_fromLaurent_eq {B : Type*} [Ring B] [Unifor
     rw [← hcomp, ← RingHom.comp_assoc]
     exact ⟨fun h ↦ by rw [h], fun h ↦ IsLocalization.ringHom_ext (.powers (X : R[X])) h⟩
   simpa only [h] using existsUnique_continuous_comp_fromPoly_eq R S _ hψ
+
 /-! ### The factorial expansion of `q⁻¹` in the full completion -/
 
 /-- **Division of a factorial series by `q`.** `q⁻¹ ∑_{n ≥ 0} b_n P_n = ∑_{n ≥ 0} s_n q ^ n P_n`

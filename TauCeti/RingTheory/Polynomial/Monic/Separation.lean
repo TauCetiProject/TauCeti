@@ -519,9 +519,9 @@ theorem reduce_mul_pow_surjective {f g : R[X]} (hm : (f * g).Monic) {I : Ideal R
   -- So `b ↦ P (a + n * (a + b))` converges modulo `(f * g) ^ a`, to some `L a`.
   choose L hL using fun a ↦ (hm.pow a).exists_forall_sub_mem_span_sup (I := I)
     (Q := fun b ↦ P (a + n * (a + b))) fun {b c} hbc ↦ hK (hPc (by gcongr))
-  have hLc : (fun a ↦ AdjoinRoot.mk ((f * g) ^ a) (L a)) ∈
-      polyFamilyCompat fun k : ℕ ↦ (f * g) ^ k := by
-    refine mem_polyFamilyCompat.2 fun i j h ↦ ?_
+  have hLc (i j : ℕ) (h : (f * g) ^ i ∣ (f * g) ^ j) :
+      AdjoinRoot.algHomOfDvd R _ _ h (AdjoinRoot.mk ((f * g) ^ j) (L j)) =
+        AdjoinRoot.mk ((f * g) ^ i) (L i) := by
     rw [AdjoinRoot.algHomOfDvd_mk, AdjoinRoot.mk_eq_mk]
     refine (hm.pow i).dvd_of_forall_mem_span_sup (I := I) fun b ↦ ?_
     have hle := sup_le_sup_right (Ideal.span_singleton_le_span_singleton.mpr h) ((I ^ b).map C)
@@ -533,8 +533,8 @@ theorem reduce_mul_pow_surjective {f g : R[X]} (hm : (f * g).Monic) {I : Ideal R
     convert sub_mem (add_mem hij (hL i b)) (hle (hL j b)) using 1
     ring
   -- The limits reduce to `y`, as `(f ^ k)` is closed for the `I`-adic topology.
-  refine ⟨⟨_, hLc⟩, ext fun k ↦ ?_⟩
-  rw [proj_reduce hd hdom (i := k) (pow_dvd_pow_of_dvd (dvd_mul_right f g) k), proj_mk k _ hLc,
+  refine ⟨mk _ hLc, ext fun k ↦ ?_⟩
+  rw [proj_reduce hd hdom (i := k) (pow_dvd_pow_of_dvd (dvd_mul_right f g) k), proj_mk,
     AdjoinRoot.algHomOfDvd_mk, ← hP k, AdjoinRoot.mk_eq_mk]
   refine (hm.pow k).dvd_of_forall_mem_span_sup_of_dvd
     (pow_dvd_pow_of_dvd (dvd_mul_right f g) k) (I := I) fun b ↦ ?_

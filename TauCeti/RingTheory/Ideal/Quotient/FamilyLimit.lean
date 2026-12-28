@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Pi
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
+public import Mathlib.Topology.Algebra.Algebra.Equiv
 public import Mathlib.Topology.Algebra.IsUniformGroup.Defs
 public import Mathlib.Topology.Algebra.Ring.Basic
 public import Mathlib.Topology.LocallyConstant.Basic
@@ -22,13 +23,8 @@ compatible with every reduction map: whenever `I j ≤ I i`, reducing `x j` modu
 It carries the topology induced from the product of the discrete quotients, for which it is a
 complete Hausdorff topological ring.
 
-If the family is directed, that is, any two of the ideals contain a third one, then the kernels of
-the projections form a neighborhood basis of `0` and the image of `A` is dense. So the limit is the
-completion of `A` for the topology in which the ideals `I i` form a neighborhood basis of `0`. No
-countability, finite generation or separatedness is assumed.
-
-For `A = R[X]` and the principal ideals of a family of polynomials, this is the limit
-`TauCeti.PolyFamilyLimit`, which is built on the quotients `AdjoinRoot`.
+For `A = R[X]` and the principal ideals of a family of polynomials, this is the polynomial-family
+limit `TauCeti.PolyFamilyLimit`.
 
 ## Main definitions
 
@@ -38,6 +34,8 @@ For `A = R[X]` and the principal ideals of a family of polynomials, this is the 
 * `TauCeti.IdealFamilyLimit.liftCompatAlgHom`: the algebra map induced by a compatible family of
   algebra maps into the quotients.
 * `TauCeti.IdealFamilyLimit.of R I`: the map from `A` to the limit.
+* `TauCeti.IdealFamilyLimit.congr`: the isomorphism of the limits along two families of ideals, of
+  possibly different algebras, induced by compatible isomorphisms of the quotients.
 
 ## Main results
 
@@ -45,14 +43,11 @@ For `A = R[X]` and the principal ideals of a family of polynomials, this is the 
 * `TauCeti.IdealFamilyLimit.liftCompatAlgHom_unique`: the universal property of the inverse limit.
 * `TauCeti.IdealFamilyLimit.continuous_iff`: a map into the limit is continuous exactly when all
   its coordinates are locally constant.
-* `TauCeti.IdealFamilyLimit.hasBasis_nhds_zero`, `TauCeti.IdealFamilyLimit.denseRange_of`: for a
-  directed family, the kernels of the projections form a neighborhood basis of `0`, and the image
-  of `A` is dense.
 -/
 
 public section
 
-open Filter Topology
+open Topology
 
 namespace TauCeti
 
@@ -74,23 +69,44 @@ theorem mem_idealFamilyCompat {I : ι → Ideal A} {x : ∀ i, A ⧸ I i} :
 
 variable (R) in
 /-- The ideal-family limit `lim_i A/I i`: the algebra of families of residues compatible with the
-reductions along the inclusions between members of the family `I`. -/
-abbrev IdealFamilyLimit (I : ι → Ideal A) := ↥(idealFamilyCompat R I)
+reductions along the inclusions between members of the family `I`.
+
+This is not an abbreviation for the subtype of `∏ i, A/I i`: if `A` has a topology, that subtype has
+the topology induced from the quotient topologies, which is not the inverse-limit topology of the
+discrete quotients. The body is exposed for the ring and algebra instances, which are those of the
+subalgebra. -/
+@[expose] def IdealFamilyLimit (I : ι → Ideal A) := ↥(idealFamilyCompat R I)
 
 namespace IdealFamilyLimit
 
 variable {I : ι → Ideal A}
 
+instance (I : ι → Ideal A) : CommRing (IdealFamilyLimit R I) :=
+  inferInstanceAs (CommRing (idealFamilyCompat R I))
+
+instance {S : Type*} [CommSemiring S] [Algebra S R] [Algebra S A] [IsScalarTower S R A]
+    (I : ι → Ideal A) : Algebra S (IdealFamilyLimit R I) :=
+  inferInstanceAs (Algebra S (idealFamilyCompat R I))
+
+instance {S : Type*} [CommSemiring S] [Algebra S R] [Algebra S A] [IsScalarTower S R A]
+    (I : ι → Ideal A) : IsScalarTower S R (IdealFamilyLimit R I) :=
+  inferInstanceAs (IsScalarTower S R (idealFamilyCompat R I))
+
+/-- The element of the limit with the coordinates `x i`, for a compatible family `x`. -/
+def mk (x : ∀ i, A ⧸ I i) (hx : x ∈ idealFamilyCompat R I) : IdealFamilyLimit R I :=
+  ⟨x, hx⟩
+
+/-- The inclusion of the limit into the product of the quotients. -/
+private def toPi : IdealFamilyLimit R I →ₐ[R] ∀ i, A ⧸ I i :=
+  (idealFamilyCompat R I).val
+
 /-- The projection `lim_i A/I i → A/I i` to the coordinate indexed by `i`. -/
 def proj (i : ι) : IdealFamilyLimit R I →ₐ[R] A ⧸ I i :=
-  (Pi.evalAlgHom R (fun i ↦ A ⧸ I i) i).comp (idealFamilyCompat R I).val
-
-theorem proj_apply (i : ι) (x : IdealFamilyLimit R I) : proj i x = (x : ∀ i, A ⧸ I i) i :=
-  (rfl)
+  (Pi.evalAlgHom R (fun i ↦ A ⧸ I i) i).comp toPi
 
 @[simp]
 theorem proj_mk (i : ι) (x : ∀ i, A ⧸ I i) (hx : x ∈ idealFamilyCompat R I) :
-    proj i (⟨x, hx⟩ : IdealFamilyLimit R I) = x i :=
+    proj i (mk x hx) = x i :=
   (rfl)
 
 /-- The transition equation: for `I j ≤ I i`, reducing the coordinate at `j` modulo `I i` gives the
@@ -99,6 +115,12 @@ coordinate at `i`. -/
 theorem factor_proj {i j : ι} (hij : I j ≤ I i) (x : IdealFamilyLimit R I) :
     Ideal.Quotient.factor hij (proj j x) = proj i x :=
   mem_idealFamilyCompat.mp x.property i j hij
+
+/-- `factor_proj` as an equality of algebra maps out of the limit. -/
+@[simp]
+theorem factor_comp_proj {i j : ι} (hij : I j ≤ I i) :
+    (Ideal.Quotient.factorₐ R hij).comp (proj j) = proj (R := R) (I := I) i :=
+  AlgHom.ext (factor_proj hij)
 
 /-- An element of the limit is determined by its projections. -/
 @[ext]
@@ -121,10 +143,19 @@ def liftCompatAlgHom (φ : ∀ i, B →ₐ[R] A ⧸ I i)
 theorem proj_liftCompatAlgHom (hφ) (i : ι) (b : B) : proj i (liftCompatAlgHom φ hφ b) = φ i b :=
   (rfl)
 
+theorem proj_comp_liftCompatAlgHom (hφ) (i : ι) :
+    (proj i).comp (liftCompatAlgHom φ hφ) = φ i :=
+  AlgHom.ext (proj_liftCompatAlgHom hφ i)
+
+/-- Two algebra maps into the limit agree when all their projections agree. -/
+theorem algHom_ext {ψ₁ ψ₂ : B →ₐ[R] IdealFamilyLimit R I}
+    (hψ : ∀ i, (proj i).comp ψ₁ = (proj i).comp ψ₂) : ψ₁ = ψ₂ :=
+  AlgHom.ext fun b ↦ ext fun i ↦ DFunLike.congr_fun (hψ i) b
+
 /-- The induced map is the only algebra map with the given projections. -/
 theorem liftCompatAlgHom_unique (hφ) (ψ : B →ₐ[R] IdealFamilyLimit R I)
     (hψ : ∀ i, (proj i).comp ψ = φ i) : ψ = liftCompatAlgHom φ hφ :=
-  AlgHom.ext fun b ↦ ext fun i ↦ by rw [proj_liftCompatAlgHom, ← hψ, AlgHom.comp_apply]
+  algHom_ext fun i ↦ by rw [hψ, proj_comp_liftCompatAlgHom]
 
 end liftCompatAlgHom
 
@@ -137,6 +168,9 @@ def of : A →ₐ[R] IdealFamilyLimit R I :=
 theorem proj_of (i : ι) (a : A) : proj i (of R I a) = Ideal.Quotient.mk (I i) a :=
   (rfl)
 
+theorem proj_comp_of (i : ι) : (proj i).comp (of R I) = Ideal.Quotient.mkₐ R (I i) :=
+  AlgHom.ext (proj_of i)
+
 /-- Every projection is surjective. -/
 theorem proj_surjective (i : ι) : Function.Surjective (proj (R := R) (I := I) i) := fun y ↦ by
   obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective y
@@ -144,10 +178,17 @@ theorem proj_surjective (i : ι) : Function.Surjective (proj (R := R) (I := I) i
 
 /-! ### The inverse-limit topology -/
 
-/-- The inverse-limit topology on `IdealFamilyLimit R I`, induced from the product of the discrete
-quotients `A/I i`. -/
+/-- The inverse-limit topology on `IdealFamilyLimit R I`: the initial topology of the projections
+into the discrete quotients `A/I i`. -/
 instance instTopologicalSpace (I : ι → Ideal A) : TopologicalSpace (IdealFamilyLimit R I) :=
-  .induced Subtype.val (@Pi.topologicalSpace ι (fun i ↦ A ⧸ I i) fun _ ↦ ⊥)
+  ⨅ i, .induced (proj i) ⊥
+
+variable (R) in
+/-- The topology on `IdealFamilyLimit R I` is the initial topology of the projections into the
+discrete quotients. -/
+theorem topologicalSpace_eq_iInf_induced (I : ι → Ideal A) :
+    instTopologicalSpace (R := R) I = ⨅ i, .induced (proj i) ⊥ :=
+  (rfl)
 
 /-- A map into `IdealFamilyLimit R I` is continuous if and only if all its coordinates are locally
 constant. -/
@@ -155,36 +196,48 @@ theorem continuous_iff {X : Type*} [TopologicalSpace X] {f : X → IdealFamilyLi
     Continuous f ↔ ∀ i, IsLocallyConstant (proj i ∘ f) := by
   let _ : ∀ i, TopologicalSpace (A ⧸ I i) := fun _ ↦ ⊥
   have : ∀ i, DiscreteTopology (A ⧸ I i) := fun _ ↦ discreteTopology_bot _
-  simp only [IsLocallyConstant.iff_continuous]
-  exact continuous_induced_rng.trans continuous_pi_iff
+  simp only [IsLocallyConstant.iff_continuous, continuous_iInf_rng, continuous_induced_rng]
 
 /-- Every projection is locally constant. -/
 theorem isLocallyConstant_proj (i : ι) :
     IsLocallyConstant (proj i : IdealFamilyLimit R I → A ⧸ I i) :=
   continuous_iff.1 continuous_id i
 
-/-- The neighborhoods of `x` are generated by the sets of elements with the same coordinate as `x`
-at one index. -/
-theorem nhds_eq_iInf (x : IdealFamilyLimit R I) : 𝓝 x = ⨅ i, 𝓟 {y | proj i y = proj i x} := by
-  let _ : ∀ i, TopologicalSpace (A ⧸ I i) := fun _ ↦ ⊥
-  have : ∀ i, DiscreteTopology (A ⧸ I i) := fun _ ↦ discreteTopology_bot _
-  simp only [nhds_induced, nhds_pi, Filter.pi, nhds_discrete, comap_iInf, comap_pure,
-    comap_principal, proj_apply]
-  -- `{y | y i = x i}` is the preimage of `{x i}` under evaluation at `i`.
+/-- Every projection is continuous, for any topology on the quotient. -/
+@[fun_prop, continuity]
+theorem continuous_proj (i : ι) [TopologicalSpace (A ⧸ I i)] :
+    Continuous (proj (R := R) (I := I) i) :=
+  (isLocallyConstant_proj i).continuous
+
+/-- The topology of the limit is induced from the product of the discrete quotients. -/
+private theorem isInducing_toPi [∀ i, TopologicalSpace (A ⧸ I i)]
+    [∀ i, DiscreteTopology (A ⧸ I i)] : IsInducing (toPi (R := R) (I := I)) := by
+  refine ⟨?_⟩
+  simp only [topologicalSpace_eq_iInf_induced, Pi.topologicalSpace, induced_iInf, induced_compose,
+    DiscreteTopology.eq_bot]
+  -- `proj i` is by definition the coordinate at `i` of `toPi`.
   rfl
 
-/-- `IdealFamilyLimit R I` is a topological ring: it is a subring of the product of the discrete
-rings `A/I i`, with the induced topology. -/
-instance (I : ι → Ideal A) : IsTopologicalRing (IdealFamilyLimit R I) := by
-  let _ : ∀ i, TopologicalSpace (A ⧸ I i) := fun _ ↦ ⊥
-  have : ∀ i, DiscreteTopology (A ⧸ I i) := fun _ ↦ discreteTopology_bot _
-  exact Subring.instIsTopologicalRing (idealFamilyCompat R I).toSubring
+/-- `IdealFamilyLimit R I` is a topological ring: the coordinates of sums, products and negatives
+are locally constant. -/
+instance (I : ι → Ideal A) : IsTopologicalRing (IdealFamilyLimit R I) :=
+  have hfst (i : ι) := (isLocallyConstant_proj (R := R) (I := I) i).comp_continuous
+    (continuous_fst (Y := IdealFamilyLimit R I))
+  have hsnd (i : ι) := (isLocallyConstant_proj (R := R) (I := I) i).comp_continuous
+    (continuous_snd (X := IdealFamilyLimit R I))
+  { continuous_add := continuous_iff.2 fun i ↦ by
+      simpa [Function.comp_def, Pi.add_def] using (hfst i).add (hsnd i)
+    continuous_mul := continuous_iff.2 fun i ↦ by
+      simpa [Function.comp_def, Pi.mul_def] using (hfst i).mul (hsnd i)
+    continuous_neg := continuous_iff.2 fun i ↦ by
+      simpa [Function.comp_def, Pi.neg_def] using (isLocallyConstant_proj i).neg }
 
 /-- `IdealFamilyLimit R I` is Hausdorff. -/
 instance (I : ι → Ideal A) : T2Space (IdealFamilyLimit R I) := by
   let _ : ∀ i, TopologicalSpace (A ⧸ I i) := fun _ ↦ ⊥
   have : ∀ i, DiscreteTopology (A ⧸ I i) := fun _ ↦ discreteTopology_bot _
-  exact inferInstance
+  exact .of_injective_continuous (fun _ _ h ↦ ext (congrFun h))
+    (isInducing_toPi (R := R)).continuous
 
 /-- The canonical additive-group uniform structure on `IdealFamilyLimit R I` compatible with its
 inverse-limit topology. -/
@@ -198,43 +251,72 @@ instance (I : ι → Ideal A) : IsUniformAddGroup (IdealFamilyLimit R I) :=
 in the product of the discrete, hence complete, quotients `A/I i`. -/
 instance (I : ι → Ideal A) : CompleteSpace (IdealFamilyLimit R I) := by
   let _ : ∀ i, UniformSpace (A ⧸ I i) := fun _ ↦ ⊥
-  have hind : IsInducing (idealFamilyCompat R I).val := IsInducing.subtypeVal
   have hclosed : IsClosed (idealFamilyCompat R I : Set (∀ i, A ⧸ I i)) := by
     simp only [← SetLike.setOfPred_mem_eq, mem_idealFamilyCompat, Set.ofPred_forall]
     exact isClosed_iInter fun i ↦ isClosed_iInter fun j ↦ isClosed_iInter fun _ ↦
       isClosed_eq (continuous_of_discreteTopology.comp (continuous_apply j)) (continuous_apply i)
-  have hrange : Set.range (idealFamilyCompat R I).val = idealFamilyCompat R I := Subtype.range_val
-  exact (AddMonoidHom.isUniformInducing_of_isInducing hind).completeSpace
+  have hrange : Set.range (toPi (R := R) (I := I)) = idealFamilyCompat R I := Subtype.range_val
+  exact (AddMonoidHom.isUniformInducing_of_isInducing (isInducing_toPi (R := R))).completeSpace
     (hrange ▸ hclosed.isComplete)
 
-/-- For a directed family, the elements with the same coordinate as `x` at one index form a
-neighborhood basis of `x`. -/
-theorem hasBasis_nhds [Nonempty ι] (hI : Directed (· ≥ ·) I) (x : IdealFamilyLimit R I) :
-    (𝓝 x).HasBasis (fun _ : ι ↦ True) fun i ↦ {y | proj i y = proj i x} := by
-  rw [nhds_eq_iInf]
-  refine hasBasis_iInf_principal fun i j ↦ ?_
-  obtain ⟨k, hik, hjk⟩ := hI i j
-  refine ⟨k, fun y hy ↦ ?_, fun y hy ↦ ?_⟩
-  · rw [Set.mem_ofPred_eq, ← factor_proj hik, hy, factor_proj hik]
-  · rw [Set.mem_ofPred_eq, ← factor_proj hjk, hy, factor_proj hjk]
+/-! ### Comparison of limits -/
 
-/-- For a directed family, the kernels of the projections form a neighborhood basis of `0`. -/
-theorem hasBasis_nhds_zero [Nonempty ι] (hI : Directed (· ≥ ·) I) :
-    (𝓝 (0 : IdealFamilyLimit R I)).HasBasis (fun _ : ι ↦ True)
-      fun i ↦ (RingHom.ker (proj (R := R) (I := I) i : IdealFamilyLimit R I →+* A ⧸ I i) :
-        Set (IdealFamilyLimit R I)) := by
-  convert hasBasis_nhds hI (0 : IdealFamilyLimit R I) using 2 with i
-  ext y
-  simp
+section congr
 
-/-- For a directed family, the image of `A` is dense in `lim_i A/I i`. -/
-theorem denseRange_of (hI : Directed (· ≥ ·) I) : DenseRange (of R I) := by
-  intro x
-  cases isEmpty_or_nonempty ι
-  · exact subset_closure ⟨0, ext isEmptyElim⟩
-  refine (mem_closure_iff_nhds_basis (hasBasis_nhds hI x)).2 fun i _ ↦ ?_
-  obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective (proj i x)
-  exact ⟨of R I a, ⟨a, rfl⟩, by rw [Set.mem_ofPred_eq, proj_of, ha]⟩
+variable {B : Type*} [CommRing B] [Algebra R B] {J : ι → Ideal B}
+
+/-- The map of limits induced by compatible isomorphisms of the quotients. -/
+private def mapOfCompat (φ : ∀ i, (A ⧸ I i) ≃ₐ[R] B ⧸ J i) (h : ∀ i j, J j ≤ J i → I j ≤ I i)
+    (hφ : ∀ (i j : ι) (hij : J j ≤ J i) (x : A ⧸ I j),
+      Ideal.Quotient.factor hij (φ j x) = φ i (Ideal.Quotient.factor (h i j hij) x)) :
+    IdealFamilyLimit R I →ₐ[R] IdealFamilyLimit R J :=
+  liftCompatAlgHom (fun i ↦ (φ i).toAlgHom.comp (proj i)) fun i j hij x ↦ by simp [hφ i j hij]
+
+private theorem proj_mapOfCompat {φ : ∀ i, (A ⧸ I i) ≃ₐ[R] B ⧸ J i} {h hφ} (i : ι)
+    (x : IdealFamilyLimit R I) : proj i (mapOfCompat φ h hφ x) = φ i (proj i x) :=
+  proj_liftCompatAlgHom _ i x
+
+private theorem continuous_mapOfCompat {φ : ∀ i, (A ⧸ I i) ≃ₐ[R] B ⧸ J i} {h hφ} :
+    Continuous (mapOfCompat φ h hφ) := continuous_iff.2 fun i ↦ by
+  simpa only [Function.comp_def, proj_mapOfCompat] using (isLocallyConstant_proj i).comp (φ i)
+
+variable (e : ∀ i, (A ⧸ I i) ≃ₐ[R] B ⧸ J i) (hIJ : ∀ i j, I j ≤ I i ↔ J j ≤ J i)
+  (he : ∀ (i j : ι) (hij : I j ≤ I i) (x : A ⧸ I j),
+    Ideal.Quotient.factor ((hIJ i j).1 hij) (e j x) = e i (Ideal.Quotient.factor hij x))
+
+include he in
+private theorem factor_symm_apply (i j : ι) (hij : I j ≤ I i) (y : B ⧸ J j) :
+    Ideal.Quotient.factor hij ((e j).symm y) =
+      (e i).symm (Ideal.Quotient.factor ((hIJ i j).1 hij) y) :=
+  (e i).injective <| by simp [← he i j hij]
+
+/-- If the ideals `I i` of `A` are ordered as the ideals `J i` of `B`, then isomorphisms
+`A/I i ≃ B/J i` compatible with the reductions induce an isomorphism of topological algebras of the
+limits. -/
+def congr : IdealFamilyLimit R I ≃A[R] IdealFamilyLimit R J where
+  toAlgEquiv := AlgEquiv.ofAlgHom
+    (mapOfCompat e (fun i j ↦ (hIJ i j).2) fun i j hij ↦ he i j ((hIJ i j).2 hij))
+    (mapOfCompat (fun i ↦ (e i).symm) (fun i j ↦ (hIJ i j).1)
+      (factor_symm_apply e hIJ he))
+    (AlgHom.ext fun y ↦ ext fun i ↦ by simp [proj_mapOfCompat])
+    (AlgHom.ext fun x ↦ ext fun i ↦ by simp [proj_mapOfCompat])
+  continuous_toFun := continuous_mapOfCompat
+  continuous_invFun := continuous_mapOfCompat
+
+/-- The coordinate at `i` of the comparison of limits is the given isomorphism. -/
+@[simp]
+theorem proj_congr (i : ι) (x : IdealFamilyLimit R I) :
+    proj i (congr e hIJ he x) = e i (proj i x) :=
+  proj_mapOfCompat (hφ := fun i j hij ↦ he i j ((hIJ i j).2 hij)) i x
+
+/-- The coordinate at `i` of the inverse comparison of limits is the inverse of the given
+isomorphism. -/
+@[simp]
+theorem proj_congr_symm (i : ι) (y : IdealFamilyLimit R J) :
+    proj i ((congr e hIJ he).symm y) = (e i).symm (proj i y) :=
+  proj_mapOfCompat (hφ := factor_symm_apply e hIJ he) i y
+
+end congr
 
 end IdealFamilyLimit
 
