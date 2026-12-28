@@ -19,11 +19,12 @@ its saturation (`Set.subset_powSaturation`), this means `J^sat ⊆ J`.
 The saturation is monotone, and in a commutative monoid it is idempotent, so `J^sat` is the least
 saturated set containing `J`, and `S * J ⊆ J` implies `S * J^sat ⊆ J^sat`, so the saturation of an
 ideal is an ideal. For a submonoid `S`, `S ^ c = S` when `c ≠ 0`, so this agrees with the
-saturation `Submonoid.powSaturation` of `S` (`Submonoid.coe_powSaturation`); for the ideal
-`J = M + s` of an additive commutative monoid it is `Set.saturatedMultiple s 1`
-(`Set.nsmulSaturation_univ_add`). The notion matters for sets that are not submonoids, such as the
-ideals and fractional ideals of a toric monoid `P` inside its group completion: the order function
-of a nonempty coherent fractional ideal `J` determines `J^sat`.
+saturation `Submonoid.powSaturation` of `S` (`Submonoid.coe_powSaturation`); for the multiple
+`nJ = M + n • s` of the ideal `J = M + s` of an additive commutative monoid it is
+`Set.saturatedMultiple s n` (`Set.nsmulSaturation_univ_add_nsmul`). The notion matters for sets
+that are not submonoids, such as the ideals and fractional ideals of a toric monoid `P` inside its
+group completion: the order function of a nonempty coherent fractional ideal `J` determines
+`J^sat`.
 
 ## Main declarations
 
@@ -40,8 +41,9 @@ of a nonempty coherent fractional ideal `J` determines `J^sat`.
   ideal is an ideal.
 * `Set.powSaturation_powSaturation`, `Set.nsmulSaturation_nsmulSaturation`: in a commutative
   monoid the saturation is saturated.
-* `Set.powSaturation_subset_iff`, `Set.nsmulSaturation_subset_iff`: the saturation is the least
-  saturated set containing `J`.
+* `Set.powSaturation_subset_iff`, `Set.nsmulSaturation_subset_iff`: the saturation lies in every
+  saturated set containing `J`; in a commutative monoid, where it is saturated, it is the least
+  such set.
 -/
 
 public section
@@ -75,10 +77,13 @@ theorem subset_powSaturation (J : Set M) : J ⊆ J.powSaturation :=
 theorem powSaturation_mono {K : Set M} (h : J ⊆ K) : J.powSaturation ⊆ K.powSaturation :=
   fun _ ⟨c, hc, hm⟩ ↦ ⟨c, hc, Set.pow_subset_pow_left h hm⟩
 
-/-- The saturation of `J` is the least saturated set containing `J`: for a saturated set `K`,
-`J^sat ⊆ K` exactly when `J ⊆ K`. -/
-@[to_additive /-- The saturation of `J` is the least saturated set containing `J`: for a saturated
-set `K`, `J^sat ⊆ K` exactly when `J ⊆ K`. -/]
+/-- The saturation of `J` lies in every saturated set containing `J`: for a saturated set `K`,
+`J^sat ⊆ K` exactly when `J ⊆ K`. In a commutative monoid `J^sat` is itself saturated
+(`Set.powSaturation_powSaturation`), so it is the least saturated set containing `J`. -/
+@[to_additive /-- The saturation of `J` lies in every saturated set containing `J`: for a saturated
+set `K`, `J^sat ⊆ K` exactly when `J ⊆ K`. In an additive commutative monoid `J^sat` is itself
+saturated (`Set.nsmulSaturation_nsmulSaturation`), so it is the least saturated set containing
+`J`. -/]
 theorem powSaturation_subset_iff {K : Set M} (hK : K.powSaturation ⊆ K) :
     J.powSaturation ⊆ K ↔ J ⊆ K :=
   ⟨(J.subset_powSaturation).trans, fun h ↦ (powSaturation_mono h).trans hK⟩
