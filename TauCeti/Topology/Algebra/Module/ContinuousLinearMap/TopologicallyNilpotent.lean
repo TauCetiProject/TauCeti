@@ -93,6 +93,7 @@ theorem eventually_forall_pow_apply_mem (hT : T.IsTopologicallyNilpotent) {U : S
   · exact h (a := (n, m)) ⟨hN n hn, hm⟩
 
 /-- The zero endomorphism is topologically nilpotent. -/
+@[simp]
 theorem zero : (0 : M →L[R] M).IsTopologicallyNilpotent := fun m ↦ by
   refine tendsto_const_nhds.congr' ?_
   filter_upwards [(eventually_ge_atTop 1).prod_inl (𝓝 m)] with p hp
@@ -153,6 +154,7 @@ theorem subsingleton_of_mul_eq_one [T1Space M] (hS : S.IsTopologicallyNilpotent)
 end IsTopologicallyNilpotent
 
 /-- Topological nilpotence is invariant under conjugation by a topological isomorphism. -/
+@[simp]
 theorem _root_.ContinuousLinearEquiv.isTopologicallyNilpotent_conj_iff (e : M ≃L[R] N) :
     ((e : M →L[R] N) ∘L T ∘L (e.symm : N →L[R] M)).IsTopologicallyNilpotent ↔
       T.IsTopologicallyNilpotent :=

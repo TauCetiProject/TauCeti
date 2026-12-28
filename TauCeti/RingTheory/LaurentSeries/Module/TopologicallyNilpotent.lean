@@ -52,11 +52,13 @@ theorem isTopologicallyNilpotent_smulCLM {f : R⸨X⸩} (hf : f ∈ TauCeti.Laur
   exact lattice_antitone R V (by omega) (smul_mem_lattice (hpow p.1) hp.2)
 
 /-- Multiplication by `t` on `V((t))` is topologically nilpotent. -/
+@[simp]
 theorem isTopologicallyNilpotent_smulCLM_single_one :
     (smulCLM R V (HahnSeries.single 1 1)).IsTopologicallyNilpotent :=
   isTopologicallyNilpotent_smulCLM (TauCeti.LaurentSeries.single_mem_lattice le_rfl 1)
 
 /-- Multiplication by `t⁻¹` on `V((t))` is not topologically nilpotent if `V` is nonzero. -/
+@[simp]
 theorem not_isTopologicallyNilpotent_smulCLM_single_neg_one [Nontrivial V] :
     ¬ (smulCLM R V (HahnSeries.single (-1) 1)).IsTopologicallyNilpotent := fun h ↦
   have : Nontrivial (HahnModule ℤ R V) := (of R).symm.nontrivial

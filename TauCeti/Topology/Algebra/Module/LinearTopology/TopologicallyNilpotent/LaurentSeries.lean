@@ -58,8 +58,9 @@ namespace Continuous
 variable {R M : Type*} [Ring R] [AddCommMonoid M] [Module R M] [TopologicalSpace M]
   [MulActionWithZero R⸨X⸩ M] {T : M →L[R] M}
 
-/-- If `X` acts by `T` in a continuous action of `R⸨X⸩`, then `T` is topologically nilpotent. The
-action may be a module structure, but it need not be additive. -/
+/-- If `X` acts by `T` in a continuous action of `R⸨X⸩` for which `0 • m = 0` for all `m`, then `T`
+is topologically nilpotent. The action is a `MulActionWithZero`: it may be a module structure, but
+it need not be additive. -/
 theorem isTopologicallyNilpotent_laurentSeries_smul
     (hc : Continuous fun p : HahnModule ℤ R R × M ↦ (HahnModule.of R).symm p.1 • p.2)
     (h : ∀ m : M, (HahnSeries.single 1 1 : R⸨X⸩) • m = T m) : T.IsTopologicallyNilpotent := by

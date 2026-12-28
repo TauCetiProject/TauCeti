@@ -46,6 +46,7 @@ theorem smulCLM_apply (f : R⸨X⸩) (g : HahnModule ℤ R V) : smulCLM R V f g 
   (rfl)
 
 /-- Multiplication by `tⁿ` on `V((t))` is a topological automorphism, for every integer `n`. -/
+@[simp]
 theorem isUnit_smulCLM_single (n : ℤ) : IsUnit (smulCLM R V (HahnSeries.single n 1)) := by
   rw [← TauCeti.LaurentSeries.val_unitX_zpow]
   exact (Units.isUnit _).map _

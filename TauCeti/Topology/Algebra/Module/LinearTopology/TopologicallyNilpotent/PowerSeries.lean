@@ -67,8 +67,9 @@ section Module
 variable {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M] [TopologicalSpace M]
   {T : M →L[R] M}
 
-/-- If `X` acts by `T` in a continuous action of `R⟦X⟧`, then `T` is topologically nilpotent, for
-every topology on `R`. The action may be a module structure, but it need not be additive. -/
+/-- If `X` acts by `T` in a continuous action of `R⟦X⟧` for which `0 • m = 0` for all `m`, then `T`
+is topologically nilpotent, for every topology on `R`. The action is a `MulActionWithZero`: it may
+be a module structure, but it need not be additive. -/
 theorem isTopologicallyNilpotent_of_continuousSMul [TopologicalSpace R]
     [MulActionWithZero R⟦X⟧ M] [ContinuousSMul R⟦X⟧ M]
     (h : ∀ m : M, (X : R⟦X⟧) • m = T m) : T.IsTopologicallyNilpotent := by
