@@ -35,8 +35,8 @@ Replacement in every class, transitive or not.
 
 A set and the class of its members satisfy the same sentences, so the criteria for Separation,
 Infinity and Choice also describe the transitive sets satisfying these axioms. The one for Infinity
-shows that Infinity is upward absolute: a substructure of the universe containing a transitive set
-that satisfies Infinity satisfies it too.
+shows that Infinity is upward absolute: a substructure of the universe that contains every element
+of a transitive set satisfying Infinity satisfies it too.
 
 ## Main declarations
 
@@ -47,8 +47,9 @@ that satisfies Infinity satisfies it too.
 * `ZFClass.realize_separation_of_forall_subset_mem`,
   `ZFClass.realize_replacement_of_forall_exists_range_subset`: the sufficient conditions for
   Separation and Replacement that do not mention formulas.
-* `ZFClass.IsTransitive.sep_mem_of_realize_iff`: closure of a transitive class satisfying Separation
-  under separation by a predicate that a formula expresses in the class.
+* `ZFClass.IsTransitive.sep_mem_of_realize_iff`: closure of a transitive class satisfying the
+  Separation instance for a formula under separation by a predicate that the formula expresses in
+  the class.
 * `ZFClass.IsTransitive.insert_singleton_mem_of_pairing`,
   `ZFClass.IsTransitive.sUnion_mem_of_union`,
   `ZFClass.IsTransitive.sep_powerset_mem_of_powerSet`,
@@ -58,7 +59,7 @@ that satisfies Infinity satisfies it too.
   `ZFSet.IsTransitive.exists_mem_of_realize_infinity`, `ZFSet.IsTransitive.exists_selector_mem`: the
   consequences of the criteria for Separation, Infinity and Choice in a transitive set.
 * `ZFSet.IsTransitive.realize_infinity_substructure`: a substructure of the universe of sets
-  containing a transitive set that satisfies Infinity satisfies Infinity.
+  containing every element of a transitive set that satisfies Infinity satisfies Infinity.
 
 Extensionality and Foundation, which hold in every transitive class and in every class, are
 `ZFClass.IsTransitive.realize_extensionality` and `ZFClass.realize_foundation` respectively.
@@ -236,24 +237,25 @@ theorem realize_replacement_of_forall_exists_range_subset
 
 /-! ### Closure of a transitive class satisfying Separation -/
 
-section Separation
-
-variable (hC : C.IsTransitive)
-  (hsep : ∀ n (φ : Language.set.Formula (Fin n ⊕ Fin 1)), C ⊨ set.separation φ)
-include hC hsep
-
-/-- In a transitive class `C` satisfying Separation, the elements of a member `z` of `C` satisfying
-a predicate `p` form a member of `C`, as soon as some formula with parameters in `C` expresses `p`
-in `C` on the elements of `z`. -/
-theorem IsTransitive.sep_mem_of_realize_iff [Finite α] {φ : Language.set.Formula (α ⊕ Fin 1)}
-    (v : α → C) {p : ZFSet.{u} → Prop} {z : ZFSet.{u}} (hz : z ∈ C)
+/-- In a transitive class `C` satisfying the Separation instance for a formula `φ`, the elements of
+a member `z` of `C` satisfying a predicate `p` form a member of `C`, as soon as `φ`, for some values
+of the parameters in `C`, expresses `p` in `C` on the elements of `z`. -/
+theorem IsTransitive.sep_mem_of_realize_iff (hC : C.IsTransitive) [Finite α]
+    {φ : Language.set.Formula (α ⊕ Fin 1)} (hφ : C ⊨ set.separation φ) (v : α → C)
+    {p : ZFSet.{u} → Prop} {z : ZFSet.{u}} (hz : z ∈ C)
     (h : ∀ x : C, ↑x ∈ z → (φ.Realize (Sum.elim v ![x]) ↔ p x)) : z.sep p ∈ C := by
-  convert hC.realize_separation_iff.1 (set.realize_separation_of_forall_fin hsep φ) v z hz using 1
+  convert hC.realize_separation_iff.1 hφ v z hz using 1
   ext x
   simp only [mem_sep]
   refine and_congr_right fun hx ↦ ?_
   have hxC := hC.mem_trans hx hz
   simp [hxC, h ⟨x, hxC⟩ hx]
+
+section Separation
+
+variable (hC : C.IsTransitive)
+  (hsep : ∀ n (φ : Language.set.Formula (Fin n ⊕ Fin 1)), C ⊨ set.separation φ)
+include hC hsep
 
 /-- **Pairing in a transitive class satisfying Separation.** The unordered pair of two members of
 the class is a member of the class. -/
@@ -266,8 +268,8 @@ theorem IsTransitive.insert_singleton_mem_of_pairing (hP : C ⊨ set.pairing) {x
     rintro (rfl | rfl)
     exacts [hxz, hyz]
   rw [heq]
-  refine hC.sep_mem_of_realize_iff hsep (α := Fin 2)
-    (φ := (var (.inr 0)).equal (var (.inl 0)) ⊔ (var (.inr 0)).equal (var (.inl 1)))
+  refine hC.sep_mem_of_realize_iff (α := Fin 2) (set.realize_separation_of_forall_fin hsep <|
+      (var (.inr 0)).equal (var (.inl 0)) ⊔ (var (.inr 0)).equal (var (.inl 1)))
     ![⟨x, hx⟩, ⟨y, hy⟩] hz fun t _ ↦ ?_
   simp [Subtype.ext_iff]
 
@@ -281,8 +283,8 @@ theorem IsTransitive.sUnion_mem_of_union (hU : C ⊨ set.union) {x : ZFSet.{u}} 
     simp only [mem_sep, ZFSet.mem_sUnion]
     exact ⟨fun h ↦ ⟨hxz (ZFSet.mem_sUnion.2 h), h⟩, And.right⟩
   rw [heq]
-  refine hC.sep_mem_of_realize_iff hsep (α := Unit)
-    (φ := (mem.boundedFormula₂ (var (.inl (.inr 0))) &0).exMem (var (.inl (.inl ()))))
+  refine hC.sep_mem_of_realize_iff (α := Unit) (set.realize_separation_of_forall_fin hsep <|
+      (mem.boundedFormula₂ (var (.inl (.inr 0))) &0).exMem (var (.inl (.inl ()))))
     (fun _ ↦ ⟨x, hx⟩) hz fun t _ ↦ ?_
   simp only [Formula.Realize, realize_exMem, realize_rel₂, relMap_mem]
   exact ⟨fun ⟨Y, hY, ht⟩ ↦ ⟨Y, hY, ht⟩, fun ⟨Y, hY, ht⟩ ↦ ⟨⟨Y, hC.mem_trans hY hx⟩, hY, ht⟩⟩
@@ -297,8 +299,8 @@ theorem IsTransitive.sep_powerset_mem_of_powerSet (hP : C ⊨ set.powerSet) {x :
     simp only [mem_sep, ZFSet.mem_powerset]
     exact ⟨fun ⟨ht, htC⟩ ↦ ⟨hxz t htC ht, ht⟩, fun ⟨htz, ht⟩ ↦ ⟨ht, hC.mem_trans htz hz⟩⟩
   rw [heq]
-  exact hC.sep_mem_of_realize_iff hsep (fun _ : Unit ↦ ⟨x, hx⟩) hz fun t _ ↦
-    hC.realize_subsetFormula _ (Sum.inr 0) (Sum.inl ())
+  exact hC.sep_mem_of_realize_iff (set.realize_separation_of_forall_fin hsep _)
+    (fun _ : Unit ↦ ⟨x, hx⟩) hz fun t _ ↦ hC.realize_subsetFormula _ (Sum.inr 0) (Sum.inl ())
 
 /-- **Infinity in a transitive class satisfying Separation.** The set `ω` of the finite von Neumann
 ordinals is a member of the class. -/
@@ -312,12 +314,11 @@ theorem IsTransitive.omega_mem_of_infinity (hI : C ⊨ set.infinity) : omega ∈
     | succ n ih => simpa [Ordinal.toZFSet_add_one] using hs _ ih
   -- The ordinals that are both members and subsets of `z` form an ordinal, which includes `ω`.
   have ho : (z.sep fun x ↦ x.IsOrdinal ∧ x ⊆ z) ∈ C := by
-    refine hC.sep_mem_of_realize_iff hsep
-      (φ := set.isOrdinalFormula.relabel Sum.inr ⊓ set.subsetFormula (.inr 0) (.inl ()))
+    refine hC.sep_mem_of_realize_iff (set.realize_separation_of_forall_fin hsep <|
+        set.isOrdinalFormula.relabel Sum.inr ⊓ set.subsetFormula (.inr 0) (.inl ()))
       (fun _ : Unit ↦ ⟨z, hz⟩) hz fun t _ ↦ ?_
     rw [Formula.realize_inf, hC.realize_subsetFormula, Formula.realize_relabel,
-      ← hC.formula_realize_val_comp set.isDeltaZero_isOrdinalFormula,
-      ZFSet.realize_isOrdinalFormula]
+      hC.realize_isOrdinalFormula]
     simp
   have hot : (z.sep fun x ↦ x.IsOrdinal ∧ x ⊆ z).IsOrdinal := by
     rw [isOrdinal_iff_forall_mem_isOrdinal]

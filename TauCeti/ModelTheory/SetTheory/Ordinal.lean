@@ -17,8 +17,9 @@ ordinal, a transitive set of transitive sets (Mathlib's `ZFSet.IsTransitive` and
 `ZFSet.IsOrdinal`). The three formulas are `Δ₀`: all their quantifiers are bounded by membership.
 They hold in the universe of sets exactly when the assertion they express holds, and, by the
 absoluteness of `Δ₀` formulas
-(`FirstOrder.Language.BoundedFormula.IsDeltaZero.formula_realize_val_comp`), so they do in every
-transitive set with the inherited membership. In particular a transitive set and the universe of
+(`FirstOrder.Language.BoundedFormula.IsDeltaZero.formula_realize_val_comp` and
+`ZFClass.IsTransitive.formula_realize_val_comp`), so they do in every transitive set and every
+transitive class with the inherited membership. In particular a transitive set and the universe of
 sets agree on which of its elements are ordinals; this is the first step towards comparing the
 ordinals of a ground model with those of an extension.
 
@@ -37,7 +38,9 @@ ordinals of a ground model with those of an extension.
 * `ZFSet.IsTransitive.realize_subsetFormula`, `ZFSet.IsTransitive.realize_isTransitiveFormula`,
   `ZFSet.IsTransitive.realize_isOrdinalFormula`: absoluteness of the three formulas for a transitive
   set.
-* `ZFClass.IsTransitive.realize_subsetFormula`: absoluteness of `x ⊆ y` for a transitive class.
+* `ZFClass.IsTransitive.realize_subsetFormula`, `ZFClass.IsTransitive.realize_isTransitiveFormula`,
+  `ZFClass.IsTransitive.realize_isOrdinalFormula`: absoluteness of the three formulas for a
+  transitive class.
 
 ## References
 
@@ -163,12 +166,27 @@ namespace ZFClass
 
 open FirstOrder Language
 
+variable {C : ZFClass.{u}} {α : Type*}
+
 /-- **Absoluteness of inclusion**: in a transitive class, two elements satisfy the formula `x ⊆ y`
 exactly when the first is a subset of the second. -/
-theorem IsTransitive.realize_subsetFormula {C : ZFClass.{u}} {α : Type*} (hC : C.IsTransitive)
-    (v : α → C) (i j : α) :
+theorem IsTransitive.realize_subsetFormula (hC : C.IsTransitive) (v : α → C) (i j : α) :
     (set.subsetFormula i j).Realize v ↔ (v i : ZFSet.{u}) ⊆ (v j : ZFSet.{u}) := by
   rw [← hC.formula_realize_val_comp (set.isDeltaZero_subsetFormula i j),
     ZFSet.realize_subsetFormula, Function.comp_apply, Function.comp_apply]
+
+/-- **Absoluteness of transitivity**: in a transitive class, an element satisfies the formula `x` is
+transitive exactly when it is a transitive set. -/
+theorem IsTransitive.realize_isTransitiveFormula (hC : C.IsTransitive) (v : Fin 1 → C) :
+    set.isTransitiveFormula.Realize v ↔ (v 0 : ZFSet.{u}).IsTransitive := by
+  rw [← hC.formula_realize_val_comp set.isDeltaZero_isTransitiveFormula,
+    ZFSet.realize_isTransitiveFormula, Function.comp_apply]
+
+/-- **Absoluteness of ordinals**: in a transitive class, an element satisfies the formula `x` is an
+ordinal exactly when it is a von Neumann ordinal. -/
+theorem IsTransitive.realize_isOrdinalFormula (hC : C.IsTransitive) (v : Fin 1 → C) :
+    set.isOrdinalFormula.Realize v ↔ (v 0 : ZFSet.{u}).IsOrdinal := by
+  rw [← hC.formula_realize_val_comp set.isDeltaZero_isOrdinalFormula,
+    ZFSet.realize_isOrdinalFormula, Function.comp_apply]
 
 end ZFClass
