@@ -56,7 +56,9 @@ four-manifold a one-form `a` with `(da)⁺ = 0` is closed.
   `TauCeti.SmoothForm.eq_zero_of_mem_exactForms_of_mem_antiSelfDualForms`).
 * `TauCeti.SmoothForm.integralTopForm_inner_smul_riemannianVolumeForm_eq_poincarePairing`: for a
   closed form `φ` and a compactly supported closed self-dual form `γ`, `∫_M ⟨φ, γ⟩ vol` is the
-  Poincaré pairing of their de Rham classes, so it depends only on the class of `φ`.
+  Poincaré pairing of their de Rham classes, so it depends only on the class of `φ`. Hence
+  `∫_M ⟨η - φ, γ⟩ vol = ∫_M ⟨η, γ⟩ vol - ⟨[φ], [γ]⟩` for every form `η`
+  (`TauCeti.SmoothForm.integralTopForm_inner_sub_eq_sub_poincarePairing`).
 
 ## References
 
@@ -301,6 +303,31 @@ theorem integralTopForm_inner_smul_riemannianVolumeForm_eq_poincarePairing
         (compactlySupportedDeRhamCohomology.mk I k ⟨γ, hγ⟩) := by
   rw [RoughForm.inner_smul_riemannianVolumeForm_eq_wedge_of_mem_selfDualForms o _
     (coe_mem_selfDualForms_iff.2 hγ'), poincarePairing_mk]
+
+/-- **Pairings of a difference with a closed self-dual form**: on an oriented boundaryless
+Riemannian manifold of dimension `k + k`, let `γ` be a compactly supported closed self-dual
+`k`-form, `φ` a closed `k`-form and `η` any `k`-form. Then
+`∫_M ⟨η - φ, γ⟩ vol = ∫_M ⟨η, γ⟩ vol - ⟨[φ], [γ]⟩`.
+
+On a four-manifold, for `φ = i F_A` the real curvature of a connection on the determinant line `L`,
+`η` the real form of a perturbation of the Seiberg–Witten equations and `γ = ω_g` the self-dual
+harmonic form, the left side is the wall coordinate `w(g, η)` and the right side is
+`-2π (c₁(L) - [η / 2π]) · [ω_g]`. -/
+theorem integralTopForm_inner_sub_eq_sub_poincarePairing
+    {φ : SmoothForm I M ℝ k} (hφ : φ ∈ closedForms I M k) {γ : SmoothForm I M ℝ k}
+    (hγ : γ ∈ compactlySupportedClosedForms I M k) (hγ' : γ ∈ selfDualForms o)
+    (η : SmoothForm I M ℝ k) :
+    integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k ((η - φ).val x) (γ.val x) •
+        riemannianVolumeForm o x) =
+      integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k (η.val x) (γ.val x) •
+        riemannianVolumeForm o x) -
+      poincarePairing I M o (deRhamCohomology.mk I k ⟨φ, hφ⟩)
+        (compactlySupportedDeRhamCohomology.mk I k ⟨γ, hγ⟩) := by
+  have h := integralTopForm_inner_add_left o rfl (η - φ) φ γ
+    (.inr (compactlySupportedClosedForms_le_compactlySupportedForms I k hγ))
+  rw [sub_add_cancel,
+    integralTopForm_inner_smul_riemannianVolumeForm_eq_poincarePairing o hφ hγ hγ'] at h
+  exact eq_sub_of_add_eq h.symm
 
 end Exact
 
