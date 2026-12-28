@@ -11,6 +11,7 @@ import TauCeti.Analysis.Calculus.SegmentIncrement
 import TauCeti.Analysis.Inequalities.Hardy.Strict
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.MeasureTheory.Integral.Hardy
+import TauCeti.MeasureTheory.Integral.Lebesgue.Rpow.RayBound
 import TauCeti.MeasureTheory.Integral.Lebesgue.Rpow.WeightedEqZero
 import TauCeti.MeasureTheory.Integral.Lebesgue.Semicontinuity
 import TauCeti.MeasureTheory.Integral.NormRpow
@@ -56,7 +57,8 @@ inequalities with `ε = (n - 1 + s)/p` (`TauCeti.hardy_tail_rpow_weight_le` and
 For strictness, the directions `ω` along which `u` does not vanish identically form a nonempty
 open subset of the sphere, which has positive surface measure. On each such ray `f` is not almost
 everywhere zero, and its weighted integral is finite because `Du` is bounded with compact support
-and either `n - 1 + s > 0` or `Du` vanishes near the origin, so the strict one-dimensional
+and either `n - 1 + s > 0` or `Du` vanishes near the origin
+(`TauCeti.exists_forall_lintegral_Ioi_enorm_smul_rpow_le`), so the strict one-dimensional
 inequalities (`TauCeti.hardy_tail_rpow_weight_lt` and `TauCeti.hardy_rpow_weight_lt`) apply.
 Integrating over the sphere, `MeasureTheory.lintegral_strict_mono_of_ae_le_of_ae_lt_on` gives a
 strict inequality.
@@ -150,47 +152,6 @@ private theorem hardy_ray {p s : ℝ} (hp : 1 ≤ p) (hu : ContDiff ℝ 1 u) {ω
     refine eNorm_ne_zero.2 hr0 (nonpos_iff_eq_zero.1 ((hg hr).trans_eq ?_))
     simp [lintegral_congr_ae (ae_restrict_of_ae_restrict_of_subset Ioc_subset_Ioi_self h0)]
 
-/-- Along the rays from the origin, the weighted integrals of `‖Du‖^p` are bounded uniformly in
-the direction, when `u` is compactly supported and either the radial exponent is nonnegative or
-`u` vanishes near the origin. -/
-private theorem exists_forall_lintegral_ray_fderiv_le {p a : ℝ} (hp : 0 < p)
-    (hu : ContDiff ℝ 1 u) (hc : HasCompactSupport u) (h : 0 ≤ a ∨ (0 : E) ∉ tsupport u) :
-    ∃ K : ℝ≥0∞, K ≠ ⊤ ∧ ∀ ω : E, ‖ω‖ = 1 →
-      ∫⁻ r in Ioi 0, ‖fderiv ℝ u (r • ω)‖ₑ ^ p * ENNReal.ofReal (r ^ a) ≤ K := by
-  obtain ⟨M, hM⟩ := (hu.continuous_fderiv one_ne_zero).bounded_above_of_compact_support
-    (hc.fderiv (𝕜 := ℝ))
-  obtain ⟨R, hR⟩ := hc.isCompact.isBounded.subset_closedBall 0
-  -- the radii along which `Du` may be nonzero lie in `[δ, R]`, where `r ^ a` is continuous
-  obtain ⟨δ, hδ, hδa⟩ : ∃ δ : ℝ, (∀ x : E, ‖x‖ < δ → x ∉ tsupport u) ∧
-      ∀ r ∈ Icc δ R, r ≠ 0 ∨ 0 ≤ a := by
-    rcases h with ha | h0
-    · exact ⟨0, fun x hx ↦ absurd hx (norm_nonneg x).not_gt, fun _ _ ↦ Or.inr ha⟩
-    · obtain ⟨δ, hδ, hball⟩ := Metric.isOpen_iff.1 (isClosed_tsupport u).isOpen_compl 0 h0
-      exact ⟨δ, fun x hx ↦ hball (mem_ball_zero_iff.2 hx),
-        fun r hr ↦ Or.inl (hδ.trans_le hr.1).ne'⟩
-  obtain ⟨B, hB⟩ := isCompact_Icc.exists_bound_of_continuousOn (continuousOn_id.rpow_const hδa)
-  refine ⟨ENNReal.ofReal M ^ p * ENNReal.ofReal B * volume (Icc δ R),
-    ENNReal.mul_ne_top (ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg hp.le
-      ENNReal.ofReal_ne_top) ENNReal.ofReal_ne_top) measure_Icc_lt_top.ne, fun ω hω ↦ ?_⟩
-  set c := ENNReal.ofReal M ^ p * ENNReal.ofReal B with hcdef
-  calc _ ≤ ∫⁻ r in Ioi 0, (Icc δ R).indicator (fun _ ↦ c) r :=
-        setLIntegral_mono' measurableSet_Ioi fun r (hr : 0 < r) ↦ ?_
-    _ ≤ ∫⁻ r, (Icc δ R).indicator (fun _ ↦ c) r := setLIntegral_le_lintegral _ _
-    _ = _ := lintegral_indicator_const measurableSet_Icc _
-  have hnorm : ‖r • ω‖ = r := by rw [norm_smul, hω, mul_one, Real.norm_of_nonneg hr.le]
-  by_cases hrs : r ∈ Icc δ R
-  · rw [indicator_of_mem hrs, hcdef]
-    gcongr
-    · rw [← ofReal_norm]
-      exact ENNReal.ofReal_le_ofReal (hM _)
-    · exact (Real.le_norm_self _).trans (hB r hrs)
-  · have hzero : fderiv ℝ u (r • ω) = 0 := image_eq_zero_of_notMem_tsupport fun hm ↦ hrs <| by
-      have hm' := tsupport_fderiv_subset ℝ hm
-      refine ⟨not_lt.1 fun hlt ↦ hδ _ (by rwa [hnorm]) hm', ?_⟩
-      simpa [hnorm] using mem_closedBall_zero_iff.1 (hR hm')
-    rw [indicator_of_notMem hrs, hzero, ← ofReal_norm, norm_zero, ENNReal.ofReal_zero,
-      ENNReal.zero_rpow_of_pos hp, zero_mul]
-
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E}
   [μ.IsAddHaarMeasure]
 
@@ -238,26 +199,20 @@ theorem hardy_fderiv_rpow_weight_lt [Nontrivial E] {p s : ℝ} (hp : 1 < p) (hu 
   have hray (ω : sphere (0 : E) 1) := hardy_ray hp.le hu (norm_eq_of_mem_sphere ω)
     (h.imp (⟨·, hc⟩) fun h ↦ ⟨h.1, image_eq_zero_of_notMem_tsupport h.2⟩)
   -- the integrals of `‖Du‖^p` along the rays are bounded uniformly in the direction
-  obtain ⟨K, hK, hRK⟩ := exists_forall_lintegral_ray_fderiv_le
-    (a := (finrank ℝ E : ℝ) - 1 + s) hp0 hu hc (h.imp (fun h ↦ by linarith) And.right)
+  obtain ⟨K, hK, hRK⟩ := exists_forall_lintegral_Ioi_enorm_smul_rpow_le
+    (a := (finrank ℝ E : ℝ) - 1 + s) hp0 (hu.continuous_fderiv one_ne_zero) (hc.fderiv (𝕜 := ℝ))
+    (h.imp (fun h ↦ by linarith) fun h ↦ notMem_subset (tsupport_fderiv_subset ℝ) h.2)
   -- the directions along which `u` does not vanish identically form a nonempty open set
   set U : Set (sphere (0 : E) 1) := ⋃ r ∈ Ioi (0 : ℝ), {ω | u (r • (ω : E)) ≠ 0}
   have hUo : IsOpen U := isOpen_biUnion fun r _ ↦ isOpen_ne_fun
     (hu.continuous.comp (continuous_const.smul continuous_subtypeVal)) continuous_const
   have hUne : U.Nonempty := by
-    obtain ⟨y, hy, hy0⟩ : ∃ y : E, u y ≠ 0 ∧ y ≠ 0 := by
-      obtain ⟨x, hx⟩ := Function.ne_iff.1 hu0
-      by_cases hx0 : x = 0
-      · -- `u` does not vanish at the origin, hence at nearby nonzero points
-        subst hx0
-        exact ((((hu.continuous.tendsto 0).eventually_ne hx).filter_mono
-          (nhdsWithin_le_nhds (s := {(0 : E)}ᶜ))).and
-          self_mem_nhdsWithin).exists
-      · exact ⟨x, hx, hx0⟩
-    have hy' : ‖y‖ ≠ 0 := norm_ne_zero_iff.2 hy0
-    refine ⟨⟨‖y‖⁻¹ • y, ?_⟩, mem_iUnion₂.2 ⟨‖y‖, norm_pos_iff.2 hy0, ?_⟩⟩
-    · rw [mem_sphere_zero_iff_norm, norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hy']
-    · simpa [smul_smul, mul_inv_cancel₀ hy'] using hy
+    have := Module.punctured_nhds_neBot ℝ E 0
+    obtain ⟨y, hy0, hy⟩ := (dense_compl_singleton (0 : E)).exists_mem_open
+      hu.continuous.isOpen_support (Function.support_nonempty_iff.2 hu0)
+    let q := homeomorphUnitSphereProd E ⟨y, hy0⟩
+    refine ⟨q.1, mem_iUnion₂.2 ⟨q.2, q.2.property, ?_⟩⟩
+    rwa [mem_ofPred_eq, homeomorphUnitSphereProd_snd_smul_fst]
   rw [lintegral_mul_ofReal_norm_rpow_eq_lintegral_toSphere_lintegral_Ioi
       (hu.continuous.eNorm.measurable.pow_const p),
     lintegral_mul_ofReal_norm_rpow_eq_lintegral_toSphere_lintegral_Ioi
@@ -265,7 +220,7 @@ theorem hardy_fderiv_rpow_weight_lt [Nontrivial E] {p s : ℝ} (hp : 1 < p) (hu 
     ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
   refine lintegral_strict_mono_of_ae_le_of_ae_lt_on ?_ ?_ (ae_of_all _ fun ω ↦ (hray ω).1)
     (hUo.measure_ne_zero _ hUne) (ae_of_all _ fun ω hω ↦ (hray ω).2 hp (by simpa [U] using hω)
-      (ne_top_of_le_ne_top hK (hRK _ (norm_eq_of_mem_sphere ω))))
+      (ne_top_of_le_ne_top hK (hRK ω)))
   · refine (Measurable.const_mul ?_ _).aemeasurable
     refine Measurable.lintegral_prod_right (f := fun (ω : sphere (0 : E) 1) (r : ℝ) ↦
       ‖fderiv ℝ u (r • (ω : E))‖ₑ ^ p * ENNReal.ofReal (r ^ ((finrank ℝ E : ℝ) - 1 + s))) ?_
@@ -275,7 +230,7 @@ theorem hardy_fderiv_rpow_weight_lt [Nontrivial E] {p s : ℝ} (hp : 1 < p) (hu 
   · -- the left side is finite, since the ray integrals on the right are bounded
     refine ne_top_of_le_ne_top ?_ (lintegral_mono fun ω ↦
       (hray ω).1.trans
-        (mul_le_mul_of_nonneg_left (hRK _ (norm_eq_of_mem_sphere ω)) zero_le))
+        (mul_le_mul_of_nonneg_left (hRK ω) zero_le))
     rw [lintegral_const]
     exact ENNReal.mul_ne_top (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hK) (measure_ne_top _ _)
 

@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.Analysis.Normed.MulAction
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.MeasureTheory.Group.Integral
 import TauCeti.MeasureTheory.Integral.OddSymmetric
@@ -204,8 +205,7 @@ theorem lintegral_mul_ofReal_norm_rpow_eq_lintegral_toSphere_lintegral_Ioi {f : 
     (hf.mul (measurable_norm.pow_const a).ennreal_ofReal)]
   refine lintegral_congr fun u ↦ setLIntegral_congr_fun measurableSet_Ioi fun r (hr : 0 < r) ↦ ?_
   rw [norm_smul_of_mem_sphere hr.le u, mul_left_comm, ← Real.rpow_natCast,
-    ← ENNReal.ofReal_mul (by positivity), ← Real.rpow_add hr, Nat.cast_sub Module.finrank_pos,
-    Nat.cast_one]
+    ← ENNReal.ofReal_rpow_add hr, Nat.cast_sub Module.finrank_pos, Nat.cast_one]
 
 /-- **Integration of a radial function in polar coordinates**, for nonnegative functions: for a
 measurable `f : ℝ → ℝ≥0∞`,
