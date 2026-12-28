@@ -57,10 +57,11 @@ theorem alternatingGroupFourStandard_def :
 theorem character_alternatingGroupFourStandard (g : alternatingGroup (Fin 4)) :
     Representation.character (alternatingGroupFourStandard k).ρ g =
       (Fintype.card {x : Fin 4 // g.val x = x} : k) - 1 := by
-  rw [alternatingGroupFourStandard_def, Subgroup.resFDRep_ρ, FDRep.of_ρ',
-    Representation.character_comp, Function.comp_apply, char_standardRepresentation,
-    char_ofMulAction]
-  simp [Equiv.Perm.smul_def, Nat.card_eq_fintype_card]
+  rw [alternatingGroupFourStandard_def, Subgroup.resFDRep_ρ, FDRep.of_ρ']
+  -- Restriction and `FDRep.of` leave the carrier of the trace unchanged.
+  change (standardRepresentation k (Fin 4)).character g.val = _
+  rw [char_standardRepresentation, char_ofMulAction]
+  simp only [Equiv.Perm.smul_def, Nat.card_eq_fintype_card]
 
 /-- On the identity, double transpositions, and the two classes of three-cycles,
 the restricted standard character takes the values `3, -1, 0, 0`. -/
