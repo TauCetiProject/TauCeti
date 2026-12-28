@@ -10,7 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.MeasureTheory.Integral.LayerCake
 -- Proof-only: `MonotoneOn.measurable_comp`.
 import TauCeti.MeasureTheory.Function.Monotone
--- Proof-only: `TauCeti.mem_superlevel_of_norm_le`.
+-- Proof-only: `TauCeti.mem_superlevel_of_norm_le` and `TauCeti.ae_eq_eball_sSup`.
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
@@ -70,25 +70,8 @@ theorem exists_antitone_lintegral_mul_eq_lintegral_setLIntegral_eball
   -- The radius at level `t` is that of the largest centred ball inside the superlevel set `A t`.
   set A : ℝ → Set E := fun t => {y | ENNReal.ofReal t ≤ ρ ‖y‖}
   set r : ℝ → ℝ≥0∞ := fun t => sSup {s | eball 0 s ⊆ A t}
-  have hball (t : ℝ) : A t =ᵐ[μ] eball 0 (r t) := by
-    have hsub : eball 0 (r t) ⊆ A t := fun y hy => by
-      obtain ⟨s, hs, hys⟩ := lt_sSup_iff.1 (mem_eball.1 hy)
-      exact hs (mem_eball.2 hys)
-    have hle (y : E) (hy : y ∈ A t) : edist y 0 ≤ r t := le_sSup fun z hz =>
-      TauCeti.mem_superlevel_of_norm_le hρ t y hy z (by
-        simpa only [mem_eball, edist_zero_right, eNorm_le_iff_norm_le] using (mem_eball.1 hz).le)
-    -- The difference lies in the sphere of radius `r t`, which is null unless `E` is trivial.
-    refine ae_eq_set.2 ⟨?_, by rw [sdiff_eq_empty.2 hsub, measure_empty]⟩
-    rcases subsingleton_or_nontrivial E with hE | hE
-    · have hempty : A t \ eball 0 (r t) = ∅ := by
-        refine sdiff_eq_empty.2 fun y hy => ?_
-        have htop : r t = ∞ := top_le_iff.1 (le_sSup fun z _ => Subsingleton.elim y z ▸ hy)
-        rw [htop, eball_top]
-        exact mem_univ y
-      rw [hempty, measure_empty]
-    · refine measure_mono_null (fun y hy => ?_) (Measure.addHaar_sphere μ 0 (r t).toReal)
-      have hyr : edist y 0 = r t := (hle y hy.1).antisymm (not_lt.1 hy.2)
-      rw [mem_sphere, dist_edist, hyr]
+  have hball (t : ℝ) : A t =ᵐ[μ] eball 0 (r t) :=
+    TauCeti.ae_eq_eball_sSup (TauCeti.mem_superlevel_of_norm_le hρ t)
   -- `ρ` is monotone into the order dual of `ℝ≥0∞`, which carries the same measurable space.
   have hm : Measurable fun y : E => ρ ‖y‖ :=
     hρ.dual_right.measurable_comp (α := ℝ≥0∞ᵒᵈ) continuous_norm.measurable fun y => norm_nonneg y
