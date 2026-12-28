@@ -9,7 +9,6 @@ public import TauCeti.Combinatorics.SimpleGraph.LovaszTheta.Basic
 import Mathlib.Algebra.Order.Star.Real
 import TauCeti.Analysis.Matrix.PosSemidef.Compact
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
-import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 
 /-!
 # Schrijver's variant of the Lovász theta function
@@ -71,35 +70,15 @@ theorem isGreatest_thetaPrime [Nonempty V] (G : SimpleGraph V) :
     IsGreatest {s : ℝ | ∃ B : Matrix V V ℝ, B.PosSemidef ∧ B.trace = 1 ∧
       (∀ i j, G.Adj i j → B i j = 0) ∧ (∀ i j, 0 ≤ B i j) ∧ ∑ i, ∑ j, B i j = s}
       G.thetaPrime := by
-  classical
-  let S : Set (Matrix V V ℝ) := {B | B.PosSemidef ∧ B.trace = 1} ∩
-    ({B | ∀ i j, G.Adj i j → B i j = 0} ∩ {B | ∀ i j, 0 ≤ B i j})
-  have hS : IsCompact S := by
-    refine isCompact_setOf_posSemidef_trace_eq_one.inter_right (IsClosed.inter ?_ ?_) <;>
-      simp only [Set.ofPred_forall]
-    · exact isClosed_iInter fun i ↦ isClosed_iInter fun j ↦ isClosed_iInter fun _ ↦
-        isClosed_eq (continuous_id.matrix_elem i j) continuous_const
-    · exact isClosed_iInter fun i ↦ isClosed_iInter fun j ↦
-        isClosed_le continuous_const (continuous_id.matrix_elem i j)
-  have hne : S.Nonempty := by
-    -- A diagonal matrix unit is admissible.
-    obtain ⟨i⟩ := ‹Nonempty V›
-    have h0 : (0 : V → ℝ) ≤ Pi.single i 1 := Pi.single_nonneg.2 zero_le_one
-    refine ⟨diagonal (Pi.single i 1), ⟨PosSemidef.diagonal h0, by simp [trace_diagonal]⟩,
-      fun j k hjk ↦ diagonal_apply_ne _ hjk.ne, fun j k ↦ ?_⟩
-    rw [diagonal_apply]
-    split_ifs
-    exacts [h0 j, le_rfl]
-  have hf : Continuous fun B : Matrix V V ℝ ↦ ∑ i, ∑ j, B i j :=
-    continuous_finsetSum _ fun i _ ↦ continuous_finsetSum _ fun j _ ↦
-      continuous_id.matrix_elem i j
-  have himage : {s : ℝ | ∃ B : Matrix V V ℝ, B.PosSemidef ∧ B.trace = 1 ∧
-      (∀ i j, G.Adj i j → B i j = 0) ∧ (∀ i j, 0 ≤ B i j) ∧ ∑ i, ∑ j, B i j = s} =
-      (fun B : Matrix V V ℝ ↦ ∑ i, ∑ j, B i j) '' S := by
-    ext s
-    simp [S, and_assoc]
-  rw [thetaPrime_def, himage]
-  exact (hS.image hf).isGreatest_sSup (hne.image _)
+  have h0 : IsClosed {B : Matrix V V ℝ | ∀ i j, 0 ≤ B i j} := by
+    simp only [Set.ofPred_forall]
+    exact isClosed_iInter fun i ↦ isClosed_iInter fun j ↦
+      isClosed_le continuous_const (continuous_id.matrix_elem i j)
+  obtain ⟨B, hp, ht, he, hn⟩ := G.exists_posSemidef_trace_eq_one_of_nonempty
+  rw [thetaPrime_def]
+  simpa only [Set.mem_inter_iff, Set.mem_setOf_eq, and_assoc] using
+    isGreatest_sum_sum_of_isClosed (G.isClosed_setOf_forall_adj_eq_zero.inter h0)
+      ⟨B, hp, ht, he, hn⟩
 
 /-- Every entrywise nonnegative real positive-semidefinite matrix of trace `1` that vanishes on the
 edges of `G` has entry sum at most `thetaPrime G`. -/
@@ -133,12 +112,8 @@ private theorem thetaPrime_le_of_equiv (e : V ≃ W) {G : SimpleGraph V} {G' : S
   · have : IsEmpty W := e.symm.isEmpty
     simp
   obtain ⟨B, hB, htr, hG, h0, hsum⟩ := (isGreatest_thetaPrime G).1
-  have hle := sum_le_thetaPrime (G := G') (hB.submatrix e.symm)
-    (by rw [← htr]; exact trace_reindex_self e B)
-    (fun i j hij ↦ hG _ _ (h _ _ (by simpa using hij))) fun _ _ ↦ h0 _ _
-  have hsum' : ∑ i, ∑ j, B.submatrix e.symm e.symm i j = ∑ i, ∑ j, B i j := by
-    simp only [submatrix_apply]
-    exact Fintype.sum_equiv e.symm _ _ fun i ↦ Fintype.sum_equiv e.symm _ _ fun j ↦ rfl
+  obtain ⟨hp, ht, he, hsum'⟩ := posSemidef_trace_eq_one_submatrix_of_equiv e h hB htr hG
+  have hle := sum_le_thetaPrime (G := G') hp ht he fun _ _ ↦ h0 _ _
   rwa [hsum', hsum] at hle
 
 /-- **Monotonicity.** Adding edges can only decrease `ϑ′`: if every edge of `G` is an edge of `G'`,

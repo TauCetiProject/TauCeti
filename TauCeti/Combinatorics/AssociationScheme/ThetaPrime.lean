@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.AssociationScheme.ClassGraph
 public import TauCeti.Combinatorics.AssociationScheme.Eigenmatrices
 public import TauCeti.Combinatorics.SimpleGraph.LovaszTheta.ThetaPrime
+import TauCeti.Combinatorics.AssociationScheme.Inequalities
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
 
 /-!
@@ -144,13 +145,6 @@ theorem sum_sum_delsarteMatrix (h : IsAssocScheme rel) (a : Fin (d + 1) → ℝ)
   exact Finset.sum_congr rfl fun i _ => mul_div_cancel₀ _ (h.valency_ne_zero i)
 
 omit [DecidableEq X] in
-/-- The coordinate of a matrix at the identity relation is its trace. -/
-theorem inner_adjMat_zero (h : IsAssocScheme rel) (B : Matrix X X ℝ) :
-    ⟪adjMat rel 0, B⟫ = B.trace := by
-  classical
-  rw [h.adjMat_zero, frobenius_inner_eq_trace_conjTranspose_mul, conjTranspose_one, one_mul]
-
-omit [DecidableEq X] in
 /-- A matrix supported off the edges has zero mass on each nonzero class in `R`. -/
 theorem inner_adjMat_eq_zero_of_forall_adj (h : IsAssocScheme rel)
     (hBedge : ∀ x y, (classGraph rel R).Adj x y → B x y = 0)
@@ -159,18 +153,6 @@ theorem inner_adjMat_eq_zero_of_forall_adj (h : IsAssocScheme rel)
   refine inner_adjMat_eq_zero_of_forall rel B i fun x y hxy ↦ hBedge x y ?_
   exact (h.classGraph_adj R x y).2
     ⟨fun he ↦ hi0 (hxy.symm.trans ((h.rel_eq_zero_iff x y).2 he)), hxy.symm ▸ hi⟩
-
-/-- A positive semidefinite matrix has nonnegative dual transform of its class sums. -/
-theorem sum_inner_adjMat_mul_dualEigenmatrix_nonneg (h : IsAssocScheme rel)
-    (hE : IsPrimitiveIdempotents rel E) (hBpsd : B.PosSemidef) (j : Fin (d + 1)) :
-    0 ≤ ∑ i, ⟪adjMat rel i, B⟫ * dualEigenmatrix rel E i j := by
-  have hp : 0 ≤ ⟪E j, B⟫ := by
-    rw [Matrix.frobenius_real_inner_eq_sum_mul]
-    exact (hE.posSemidef h j).sum_sum_mul_nonneg hBpsd
-  rw [(adjMat_eq_sum_and_eq_sum_adjMat h hE j).2, real_inner_smul_left, sum_inner] at hp
-  simp_rw [real_inner_smul_left, mul_comm (dualEigenmatrix rel E _ j)] at hp
-  exact nonneg_of_mul_nonneg_right hp
-    (inv_pos.2 ((Nat.cast_nonneg _).lt_of_ne' h.natCast_card_ne_zero))
 
 end Correspondence
 
