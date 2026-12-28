@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Polynomial.SchubertClosure
 public import TauCeti.RingTheory.AffineGrassmannian.Polynomial.RestrictScalars
+import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 
 /-!
 # Restriction of scalars for polynomial Schubert closures
@@ -225,11 +226,8 @@ theorem polynomialSchubertClosureRestrictScalars_toSpec :
 /-- **Restriction of scalars is a closed immersion** of polynomial Schubert closures. -/
 instance isClosedImmersion_polynomialSchubertClosureRestrictScalars :
     IsClosedImmersion (polynomialSchubertClosureRestrictScalars hq hν ha) := by
-  have : IsClosedImmersion (polynomialSchubertClosureRestrictScalars hq hν ha ≫
-      polynomialSchubertClosureι b (abs_restrictScalarsCoweight_le hν)) := by
-    rw [polynomialSchubertClosureRestrictScalars_comp_ι]
-    infer_instance
-  exact .of_comp _ (polynomialSchubertClosureι b (abs_restrictScalarsCoweight_le hν))
+  rw [polynomialSchubertClosureRestrictScalars]
+  infer_instance
 
 /-- The morphism of polynomial Schubert closures is compatible with a change of the base ring
 `R`. -/

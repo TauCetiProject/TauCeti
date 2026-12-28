@@ -113,9 +113,10 @@ theorem mem_range_pointsAction_generalLinear_iff
     refine ⟨(generalLinearPoints R B n T).symm
       (Matrix.GeneralLinearGroup.toLin.symm (.ofLinearEquiv F)), LinearEquiv.ext fun x ↦ ?_⟩
     refine P.injective ?_
-    rw [← LinearEquiv.coe_toLinearMap (Comodule.pointsAction _ _), Comodule.pointsAction_toLinearMap,
-      piRightComm_endOfPoint_generalLinear, MulEquiv.apply_symm_apply,
-      ← Matrix.mulVecLin_apply, ← Matrix.GeneralLinearGroup.toLin_apply, MulEquiv.apply_symm_apply,
+    rw [← LinearEquiv.coe_toLinearMap (Comodule.pointsAction _ _),
+      Comodule.pointsAction_toLinearMap, piRightComm_endOfPoint_generalLinear,
+      MulEquiv.apply_symm_apply, ← Matrix.mulVecLin_apply,
+      ← Matrix.GeneralLinearGroup.toLin_apply, MulEquiv.apply_symm_apply,
       LinearMap.GeneralLinearGroup.coe_ofLinearEquiv]
     simp [F, P]
 
