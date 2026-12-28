@@ -12,6 +12,7 @@ import Mathlib.Analysis.Convex.Deriv
 import Mathlib.Analysis.Convex.Slope
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Order.Monotone.Union
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Exp.InvSubOne
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 
@@ -45,8 +46,7 @@ namespace Real
 /-- The derivative of `log (u / (1 - e^{-u}))` at `u ≠ 0` is `1/u - 1/(e^u - 1)`. -/
 theorem hasDerivAt_log_div_one_sub_exp_neg {u : ℝ} (hu : u ≠ 0) :
     HasDerivAt (fun u => log (u / (1 - exp (-u)))) (1 / u - 1 / (exp u - 1)) u := by
-  have h1 : 1 - exp (-u) ≠ 0 :=
-    sub_ne_zero.2 fun h => hu (by simpa using (exp_eq_one_iff (-u)).1 h.symm)
+  have h1 : 1 - exp (-u) ≠ 0 := one_sub_exp_neg_ne_zero hu
   have h3 : exp u * (1 - exp (-u)) = exp u - 1 := by
     rw [exp_sub_one_eq_one_sub_exp_neg_mul, mul_comm]
   refine (((hasDerivAt_id' u).fun_div ((hasDerivAt_neg u).exp.const_sub 1) h1).log
