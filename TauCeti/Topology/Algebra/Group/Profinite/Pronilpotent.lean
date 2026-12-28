@@ -11,7 +11,6 @@ import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.Topology.Algebra.ContinuousMulEquiv
 import TauCeti.Topology.Algebra.Group.OpenNormalSubgroup.Pi
 import TauCeti.Topology.Algebra.Group.Profinite.ProP.Homomorphism
-import TauCeti.Topology.Algebra.Group.Profinite.Sylow.Containment
 import TauCeti.Topology.Algebra.Group.Profinite.Sylow.Existence
 import TauCeti.Topology.Algebra.Group.Profinite.Sylow.Functoriality
 import TauCeti.Topology.Algebra.Group.Subgroup
@@ -159,16 +158,14 @@ variable [IsTopologicalGroup G] [CompactSpace G] [TotallyDisconnectedSpace G]
 /-- An element of the maximal pro-`q` quotient of a profinite group lifts to an element that is
 trivial in the maximal pro-`p` quotients for all primes `p ≠ q`. The lift is taken in a Sylow
 pro-`q` subgroup, whose image in a pro-`p` group is trivial. -/
-theorem exists_maximalProPQuotient_mk_eq_and_forall_ne (q : Nat.Primes)
+private theorem exists_maximalProPQuotient_mk_eq_and_forall_ne (q : Nat.Primes)
     (y : maximalProPQuotient q G) :
     ∃ x : G, maximalProPQuotient.mk q G x = y ∧
       ∀ p : Nat.Primes, p ≠ q → maximalProPQuotient.mk p G x = 1 := by
   have := Fact.mk q.prop
   obtain ⟨P, hP⟩ := exists_isProPSylow (q : ℕ) G
-  have himage : P.map (maximalProPQuotient.mk q G) = ⊤ :=
-    (hP.map_of_surjective _ (maximalProPQuotient.continuous_mk q G)
-      (maximalProPQuotient.mk_surjective q G)).eq_top isProP_maximalProPQuotient
-  obtain ⟨x, hx, rfl⟩ := Subgroup.mem_map.mp (himage ▸ Subgroup.mem_top y)
+  obtain ⟨x, hx, rfl⟩ :=
+    Subgroup.mem_map.mp (hP.map_maximalProPQuotient_mk_eq_top ▸ Subgroup.mem_top y)
   refine ⟨x, rfl, fun p hpq ↦ ?_⟩
   let χ : P →ₜ* maximalProPQuotient p G :=
     { toMonoidHom := (maximalProPQuotient.mk p G).domRestrict P
