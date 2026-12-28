@@ -362,21 +362,22 @@ theorem hasDerivAt_cexp_mul_sub_sq_div_two (z w : ℂ) :
     (by norm_num)
 
 /-- The Fréchet derivative of the modulated Gaussian factor `x ↦ exp (κ ⟪x, z⟫ + β ‖x - y‖²)` on a
-real inner product space, for complex `κ` and real `β`: in the direction `v` it multiplies the
+real inner product space, for complex `κ` and `β`: in the direction `v` it multiplies the
 factor by `κ ⟪z, v⟫ + 2β ⟪x - y, v⟫`. -/
 theorem hasFDerivAt_cexp_mul_inner_add_mul_norm_sub_sq {V : Type*} [NormedAddCommGroup V]
-    [InnerProductSpace ℝ V] (κ : ℂ) (β : ℝ) (y z x : V) :
-    HasFDerivAt (fun w ↦ cexp (κ * ⟪w, z⟫_ℝ + (β * ‖w - y‖ ^ 2 : ℝ)))
-      (cexp (κ * ⟪x, z⟫_ℝ + (β * ‖x - y‖ ^ 2 : ℝ)) •
+    [InnerProductSpace ℝ V] (κ β : ℂ) (y z x : V) :
+    HasFDerivAt (fun w ↦ cexp (κ * ⟪w, z⟫_ℝ + β * ‖w - y‖ ^ 2))
+      (cexp (κ * ⟪x, z⟫_ℝ + β * ‖x - y‖ ^ 2) •
         (κ • ofRealCLM.comp (innerSL ℝ z) +
-          ((2 * β : ℝ) : ℂ) • ofRealCLM.comp (innerSL ℝ (x - y)))) x := by
+          (2 * β) • ofRealCLM.comp (innerSL ℝ (x - y)))) x := by
   have h1 : HasFDerivAt (fun x : V ↦ ⟪x, z⟫_ℝ) (innerSL ℝ z) x := by
     simpa [real_inner_comm] using (innerSL ℝ z).hasFDerivAt
-  have h2 := ((hasFDerivAt_id x).sub_const y).norm_sq.const_mul β
-  refine ((((ofRealCLM.hasFDerivAt.comp x h1).const_mul κ).add
-    (ofRealCLM.hasFDerivAt.comp x h2)).cexp).congr_fderiv ?_
-  ext v
-  simp [real_inner_comm]
-  ring
+  have h2 := ofRealCLM.hasFDerivAt.comp x ((hasFDerivAt_id x).sub_const y).norm_sq
+  convert (((ofRealCLM.hasFDerivAt.comp x h1).const_mul κ).add (h2.const_mul β)).cexp using 1
+  · ext w
+    simp
+  · ext v
+    simp [real_inner_comm]
+    ring
 
 end Complex

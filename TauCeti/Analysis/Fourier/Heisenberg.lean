@@ -105,18 +105,18 @@ private theorem momentum_eq_of_apply_eq (f : 𝓢(V, H)) {y z : V} {A : H} {B : 
     momentum v z f = -((2 * B : ℝ) : ℂ) • position v y f := by
   have hE (x : V) : Complex.exp (2 * π * Complex.I * ⟪x, z⟫_ℝ) *
       Complex.exp ((-(B * ‖x - y‖ ^ 2) : ℝ) : ℂ) =
-      Complex.exp (2 * π * Complex.I * ⟪x, z⟫_ℝ + (-B * ‖x - y‖ ^ 2 : ℝ)) := by
+      Complex.exp (2 * π * Complex.I * ⟪x, z⟫_ℝ + -(B : ℂ) * ‖x - y‖ ^ 2) := by
     rw [← Complex.exp_add]
     push_cast
     ring_nf
   have hf' : ⇑f = fun x ↦
-      Complex.exp (2 * π * Complex.I * ⟪x, z⟫_ℝ + (-B * ‖x - y‖ ^ 2 : ℝ)) • A := by
+      Complex.exp (2 * π * Complex.I * ⟪x, z⟫_ℝ + -(B : ℂ) * ‖x - y‖ ^ 2) • A := by
     funext x
     rw [hf, hE]
   ext x
   have hL := Complex.hasFDerivAt_cexp_mul_inner_add_mul_norm_sub_sq (2 * π * Complex.I) (-B) y z x
   have hd : ∂_{v} f x = fderiv ℝ (fun x ↦
-      Complex.exp (2 * π * Complex.I * ⟪x, z⟫_ℝ + (-B * ‖x - y‖ ^ 2 : ℝ))) x v • A := by
+      Complex.exp (2 * π * Complex.I * ⟪x, z⟫_ℝ + -(B : ℂ) * ‖x - y‖ ^ 2)) x v • A := by
     rw [lineDerivOp_apply_eq_fderiv, hf', (hL.smul_const A).fderiv, hL.fderiv]
     simp
   simp only [momentum, sub_apply, smul_apply, position_apply, hd, hL.fderiv, hf x, hE,
@@ -134,7 +134,7 @@ private theorem exists_apply_eq_of_momentum_eq {ι : Type*} (b : Module.Basis ι
     ∃ A : H, ∀ x, f x = (Complex.exp (2 * π * Complex.I * ⟪x, z⟫_ℝ) *
       Complex.exp ((-(t / 2 * ‖x - y‖ ^ 2) : ℝ) : ℂ)) • A := by
   set e : V → ℂ := fun x ↦
-    Complex.exp (-(2 * π * Complex.I) * ⟪x, z⟫_ℝ + (t / 2 * ‖x - y‖ ^ 2 : ℝ)) with he
+    Complex.exp (-(2 * π * Complex.I) * ⟪x, z⟫_ℝ + (t : ℂ) / 2 * ‖x - y‖ ^ 2) with he
   have hg (x : V) : HasFDerivAt (fun x ↦ e x • f x) (0 : V →L[ℝ] H) x := by
     have hL : HasFDerivAt e _ x :=
       Complex.hasFDerivAt_cexp_mul_inner_add_mul_norm_sub_sq (-(2 * π * Complex.I)) (t / 2) y z x
