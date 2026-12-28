@@ -38,6 +38,8 @@ multiplicative.
 * `SimpleGraph.strongPow G k`: the `k`-th strong power, on `Fin k → V`.
 * `SimpleGraph.Iso.strongProdCongr`: isomorphisms of the factors give an isomorphism of strong
   products.
+* `SimpleGraph.Iso.strongPowCongr`: an isomorphism of graphs gives an isomorphism of their strong
+  powers.
 * `SimpleGraph.strongPowAddIso`, `SimpleGraph.strongPowOneIso`, `SimpleGraph.strongPowSuccIso`:
   `strongPow G (a + b) ≃g strongPow G a ⊠ strongPow G b`, `strongPow G 1 ≃g G` and
   `strongPow G (k + 1) ≃g strongPow G k ⊠ G` (splitting off the last letter).
@@ -262,6 +264,24 @@ theorem strongPow_bot (k : ℕ) : (⊥ : SimpleGraph V).strongPow k = ⊥ := by
 /-- Each strong power is monotone in the graph. -/
 theorem strongPow_mono (hG : G ≤ G₂) (k : ℕ) : G.strongPow k ≤ G₂.strongPow k :=
   fun _ _ h => ⟨h.1, fun i => (h.2 i).imp_right (@hG _ _)⟩
+
+/-- An isomorphism of graphs gives an isomorphism of their strong powers, by applying it to every
+letter of a word. -/
+def Iso.strongPowCongr (e : G ≃g G') (k : ℕ) : G.strongPow k ≃g G'.strongPow k where
+  toEquiv := Equiv.piCongrRight fun _ => e.toEquiv
+  map_rel_iff' {x y} := by
+    simp only [strongPow_adj, (Equiv.injective _).ne_iff, Equiv.piCongrRight_apply, Pi.map_apply,
+      RelIso.coe_fn_toEquiv, Iso.map_adj_iff, EmbeddingLike.apply_eq_iff_eq]
+
+@[simp]
+theorem Iso.strongPowCongr_apply (e : G ≃g G') (k : ℕ) (x : Fin k → V) :
+    e.strongPowCongr k x = fun i => e (x i) :=
+  (rfl)
+
+@[simp]
+theorem Iso.strongPowCongr_symm_apply (e : G ≃g G') (k : ℕ) (x : Fin k → V') :
+    (e.strongPowCongr k).symm x = fun i => e.symm (x i) :=
+  (rfl)
 
 variable (G) in
 /-- The strong power `strongPow G (a + b)` is the strong product of `strongPow G a` and

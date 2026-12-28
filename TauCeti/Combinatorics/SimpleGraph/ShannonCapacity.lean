@@ -40,6 +40,7 @@ would contribute exceeds the capacity `0` of the graph on the empty vertex type.
 * `SimpleGraph.indepNum_strongPow_le_shannonCapacity_pow`: `α(G^⊠k) ≤ Θ(G)^k` for every `k`.
 * `SimpleGraph.indepNum_le_shannonCapacity`: `α(G) ≤ Θ(G)`.
 * `SimpleGraph.shannonCapacity_le_natCard`: `Θ(G) ≤ n` on `n` vertices.
+* `SimpleGraph.Iso.shannonCapacity_eq`: isomorphic graphs have the same Shannon capacity.
 * `SimpleGraph.shannonCapacity_bot`, `SimpleGraph.shannonCapacity_top`: the edgeless graph on `n`
   vertices has capacity `n`, and a nonempty complete graph has capacity `1`.
 
@@ -67,6 +68,11 @@ noncomputable def shannonCapacity (G : SimpleGraph V) : ℝ :=
   ⨆ k : ℕ, ((G.strongPow (k + 1)).indepNum : ℝ) ^ ((k + 1 : ℕ) : ℝ)⁻¹
 
 variable {G : SimpleGraph V}
+
+/-- The Shannon capacity is invariant under graph isomorphism. -/
+theorem Iso.shannonCapacity_eq {W : Type*} {G' : SimpleGraph W} (e : G ≃g G') :
+    G.shannonCapacity = G'.shannonCapacity := by
+  simp only [shannonCapacity, indepNum_congr (e.strongPowCongr _)]
 
 /-- The Shannon capacity is nonnegative. -/
 theorem shannonCapacity_nonneg : 0 ≤ G.shannonCapacity :=

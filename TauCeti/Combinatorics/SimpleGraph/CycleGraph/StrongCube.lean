@@ -12,7 +12,11 @@ import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 import Mathlib.Algebra.BigOperators.Fin
 
 /-!
-# Independence number of the strong cube of the pentagon
+# Independence numbers of the strong square and strong cube of the pentagon
+
+The largest zero-error code of length two for the pentagon channel has five words. Any two
+consecutive rows of the strong square contain at most two points of an independent set, and
+summing around the cycle gives the bound; the words `(i, 2i mod 5)` attain it.
 
 The largest zero-error code of length three for the pentagon channel has ten words.
 Lovász's theta bound alone allows eleven, since the cube has theta value `5 * √5`.
@@ -281,26 +285,40 @@ private theorem five_slices_le (hst : Fits s t) (htu : Fits t u) (huv : Fits u v
   have := small hws hst htu huv hvw hw ht hu hv
   omega
 
+-- The strong square, on words of length two, as a graph on the board.
+private def strongPowTwoIso : (C₅).strongPow 2 ≃g Sq :=
+  ((C₅).strongPowSuccIso 1).trans (Iso.strongProdCongr (C₅).strongPowOneIso Iso.refl)
+
+/-- **The strong square of the pentagon has independence number five**, attained by the words
+`(i, 2i mod 5)`. -/
+public theorem indepNum_strongPow_cycleGraph_five_two :
+    ((cycleGraph 5).strongPow 2).indepNum = 5 := by
+  rw [indepNum_congr strongPowTwoIso]
+  apply le_antisymm
+  · obtain ⟨s, hs⟩ := (Sq).exists_isNIndepSet_indepNum
+    exact hs.card_eq.symm.trans_le (square_rows hs.isIndepSet).1
+  · let a : Finset Board := {(0, 0), (1, 2), (2, 4), (3, 1), (4, 3)}
+    have ha : (Sq).IsIndepSet ↑a := by decide +revert
+    exact (by decide : 5 ≤ #a).trans ha.card_le_indepNum
+
 /-- **The strong cube of the pentagon has independence number ten.** Thus the best
 length-three code has fewer words than the theta bound rounded down. -/
 public theorem indepNum_strongPow_cycleGraph_five_three :
     ((cycleGraph 5).strongPow 3).indepNum = 10 := by
-  have e := ((C₅).strongPowSuccIso 1).trans
-    (Iso.strongProdCongr (C₅).strongPowOneIso Iso.refl)
-  rw [indepNum_congr ((C₅).strongPowSuccIso 2),
-    indepNum_congr (Iso.strongProdCongr e (Iso.refl (G := C₅)))]
   apply le_antisymm
-  · obtain ⟨s, hs⟩ := (Sq ⊠ C₅).exists_isNIndepSet_indepNum
+  · rw [indepNum_congr ((C₅).strongPowSuccIso 2),
+      indepNum_congr (Iso.strongProdCongr strongPowTwoIso (Iso.refl (G := C₅)))]
+    obtain ⟨s, hs⟩ := (Sq ⊠ C₅).exists_isNIndepSet_indepNum
     obtain ⟨t, -, hsum, h⟩ := pentagon_slices hs.isIndepSet
     rw [← hs.card_eq, hsum]
     exact five_slices_le (h 0 1 (by decide)) (h 1 2 (by decide)) (h 2 3 (by decide))
       (h 3 4 (by decide)) (h 4 0 (by decide))
-  · -- Append either of two nonadjacent letters to each word (i, 2i) of the square code.
-    let a : Finset Board := {(0, 0), (1, 2), (2, 4), (3, 1), (4, 3)}
+  · -- Append either of two nonadjacent letters to each word of the square code.
     let b : Finset (Fin 5) := {0, 2}
-    have hi : (Sq ⊠ C₅).IsIndepSet ↑(a ×ˢ b) := by
-      rw [coe_product]
-      exact IsIndepSet.strongProd (by decide +revert) (by decide +revert)
-    exact (by decide +revert : 10 ≤ #(a ×ˢ b)).trans hi.card_le_indepNum
+    have hb : (C₅).IsIndepSet ↑b := by decide +revert
+    have h := (C₅).indepNum_mul_le_indepNum_strongPow_add 2 1
+    rw [indepNum_strongPow_cycleGraph_five_two, indepNum_congr (C₅).strongPowOneIso] at h
+    have h2 : 2 ≤ (C₅).indepNum := (by decide : 2 ≤ #b).trans hb.card_le_indepNum
+    exact (Nat.mul_le_mul_left 5 h2).trans h
 
 end SimpleGraph
