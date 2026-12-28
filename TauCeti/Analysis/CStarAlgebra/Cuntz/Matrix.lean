@@ -28,6 +28,9 @@ represented by matrices (Rørdam, §4.1; Kirchberg–Rørdam, §2).
   (`CStarMatrix.extendByZeroNonUnitalStarAlgHom`). Likewise, `a ≼ b` in `A` iff
   `a eᵢᵢ ≼ b eᵢᵢ` in `M_n(A)` (`TauCeti.cuntzLE_single_iff`). Compressions in the large algebra
   restrict to compressions in the corner.
+* **Independence of the corner.** For embeddings `e f : m ↪ n` and positive `M ∈ M_m(A)`, the
+  corner embeddings of `M` along `e` and along `f` are mutually subequivalent
+  (`TauCeti.antisymmRel_cuntzLE_extendByZero`); in particular `M ⊕ 0 ∼ 0 ⊕ M`.
 * **Permutations.** `M` and `[M_{σ i, σ j}]` are mutually subequivalent for every positive matrix
   `M` and permutation `σ` (`TauCeti.antisymmRel_cuntzLE_submatrix_perm`).
 * **Direct sums.** If `aᵢ ≼ bᵢ` for every `i`, then
@@ -101,6 +104,27 @@ theorem cuntzLE_single_iff [DecidableEq n] (i : n) {a b : {a : A // 0 ≤ a}} :
       fun x => star_mul_singleNonUnitalStarAlgHom_mul_apply x i b i i
   simpa only [CStarMatrix.singleNonUnitalStarAlgHom_apply] using h
 
+/-- **The Cuntz class of a corner does not depend on the embedding**: for embeddings
+`e f : m ↪ n` and a positive matrix `M ∈ M_m(A)`, the images of `M` in `M_n(A)` under the corner
+embeddings along `e` and along `f` are mutually Cuntz subequivalent. For complementary blocks this
+is `M ⊕ 0 ∼ 0 ⊕ M`. -/
+theorem antisymmRel_cuntzLE_extendByZero (e f : m ↪ n) (M : {M : CStarMatrix m m A // 0 ≤ M}) :
+    AntisymmRel CuntzLE
+      ⟨extendByZeroNonUnitalStarAlgHom ℂ A e M, map_nonneg _ M.property⟩
+      ⟨extendByZeroNonUnitalStarAlgHom ℂ A f M, map_nonneg _ M.property⟩ := by
+  -- With `R` the matrix `S = M^{1/2}` extended by zero along `f` in the rows and `e` in the
+  -- columns, the two matrices are `R⋆ R` and `R R⋆`.
+  set S := CFC.sqrt (M : CStarMatrix m m A)
+  have hS : (ofMatrix.symm S)ᴴ = ofMatrix.symm S := by
+    rw [← ofMatrix_symm_star, CFC.star_sqrt]
+  have hSS : ofMatrix.symm S * ofMatrix.symm S = ofMatrix.symm (M : CStarMatrix m m A) := by
+    rw [← ofMatrix_symm_mul, CFC.sqrt_mul_sqrt_self _ M.property]
+  convert antisymmRel_cuntzLE_star_mul_self_mul_star_self
+    (ofMatrix ((ofMatrix.symm S).extendByZero f e)) using 2 <;>
+  · apply ofMatrix.symm.injective
+    simp only [extendByZeroNonUnitalStarAlgHom_apply, ofMatrix_symm_mul, ofMatrix_symm_star,
+      Equiv.symm_apply_apply, conjTranspose_extendByZero, hS, ← extendByZero_mul, hSS]
+
 /-- **Simultaneously permuting rows and columns preserves the Cuntz class**: for a positive matrix
 `M ∈ M_n(A)` and a permutation `σ` of the indices, `[M_{σ i, σ j}]` and `M` are mutually Cuntz
 subequivalent. -/
@@ -109,21 +133,10 @@ theorem antisymmRel_cuntzLE_submatrix_perm (σ : Equiv.Perm n)
     AntisymmRel CuntzLE
       ⟨ofMatrix ((ofMatrix.symm (M : CStarMatrix n n A)).submatrix σ σ),
         submatrix_nonneg σ M.property⟩ M := by
-  -- With `R` the matrix `S = M^{1/2}` with columns permuted by `σ`, the two matrices are
-  -- `R⋆ R` and `R R⋆`.
-  set S := CFC.sqrt (M : CStarMatrix n n A)
-  have hS : (ofMatrix.symm S)ᴴ = ofMatrix.symm S := by
-    rw [← ofMatrix_symm_star, CFC.star_sqrt]
-  have hSS : ofMatrix.symm S * ofMatrix.symm S = ofMatrix.symm (M : CStarMatrix n n A) := by
-    rw [← ofMatrix_symm_mul, CFC.sqrt_mul_sqrt_self _ M.property]
-  convert antisymmRel_cuntzLE_star_mul_self_mul_star_self
-    (ofMatrix ((ofMatrix.symm S).submatrix (Equiv.refl n) σ)) using 2
-  · apply ofMatrix.symm.injective
-    simp only [ofMatrix_symm_mul, ofMatrix_symm_star, Equiv.symm_apply_apply,
-      conjTranspose_submatrix, hS, submatrix_mul_equiv, hSS]
-  · apply ofMatrix.symm.injective
-    simp only [ofMatrix_symm_mul, ofMatrix_symm_star, Equiv.symm_apply_apply,
-      conjTranspose_submatrix, hS, submatrix_mul_equiv, hSS, Equiv.coe_refl, submatrix_id_id]
+  -- `[M_{σ i, σ j}]` is the corner embedding along `σ⁻¹`, and `M` the one along the identity.
+  convert antisymmRel_cuntzLE_extendByZero σ.symm.toEmbedding (.refl n) M using 2
+  · rw [extendByZeroNonUnitalStarAlgHom_apply, extendByZero_toEmbedding, Equiv.symm_symm]
+  · rw [extendByZeroNonUnitalStarAlgHom_refl, NonUnitalStarAlgHom.coe_id, id_eq]
 
 variable [DecidableEq n]
 

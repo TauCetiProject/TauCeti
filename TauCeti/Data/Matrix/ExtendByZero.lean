@@ -147,6 +147,14 @@ theorem extendByZero_refl :
   simpa only [Function.Embedding.refl_apply] using
     M.extendByZero_apply (Function.Embedding.refl m) (Function.Embedding.refl n) i j
 
+/-- Extension by zero along bijections reindexes the rows and columns by their inverses. -/
+@[simp]
+theorem extendByZero_toEmbedding (er : m ≃ m') (ec : n ≃ n') :
+    M.extendByZero er.toEmbedding ec.toEmbedding = M.submatrix er.symm ec.symm := by
+  ext i j
+  simpa only [Equiv.coe_toEmbedding, Equiv.apply_symm_apply, submatrix_apply] using
+    M.extendByZero_apply er.toEmbedding ec.toEmbedding (er.symm i) (ec.symm j)
+
 /-- Successive zero extensions combine into extension along the composite embeddings. -/
 @[simp]
 theorem extendByZero_extendByZero {m'' n'' : Type*} (er' : m' ↪ m'') (ec' : n' ↪ n'') :
