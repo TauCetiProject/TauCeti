@@ -28,14 +28,16 @@ with values in the units of `K`: such a character `ψ` extends by zero outside `
 face (`AddMonoidAlgebra.faceStratumEquiv`). So the points of `Spec R[M]` are the disjoint union over
 the faces `F` of `M` of the character groups of the faces (`AddMonoidAlgebra.pointEquivSigma`).
 
-The characters of `M` with values in `Kˣ`, the `K`-points of the torus `Spec R[gp M]`, act on the
-points by multiplying the values on monomials (`AddMonoidAlgebra.smul_algHom_apply_single`), and
-the action preserves support faces. When `M` is cancellative and `Kˣ` is a divisible group, for
-instance when `K` is an algebraically closed field, every character of a face extends to a
-character of `M`. So the torus acts transitively on the points with a given support face, and these
-are exactly the torus orbits (`AddMonoidAlgebra.orbit_eq_faceStratum`). This is the decomposition of
-the geometric points of an affine toric variety into torus orbits, one for each face, here with no
-normality or finite generation hypothesis.
+The characters of `M` with values in `Kˣ` are the `K`-points of the diagonalizable group
+`Spec R[gp M]`, which is a torus when `gp M` is free of finite rank and is called the torus below.
+They act on the points by multiplying the values on monomials
+(`AddMonoidAlgebra.smul_algHom_apply_single`), and the action preserves support faces. When `M` is
+cancellative and `Kˣ` is a divisible group, for instance when `K` is an algebraically closed field,
+every character of a face extends to a character of `M`. So the torus acts transitively on the
+points with a given support face, and these are exactly the torus orbits
+(`AddMonoidAlgebra.orbit_eq_faceStratum`). This is the decomposition of the geometric points of an
+affine toric variety into torus orbits, one for each face, here with no normality or finite
+generation hypothesis.
 
 ## Main definitions
 

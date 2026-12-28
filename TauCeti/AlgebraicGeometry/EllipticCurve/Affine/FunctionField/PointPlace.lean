@@ -41,6 +41,9 @@ the normalized adic place of the maximal ideal `(X - x, Y - y)`.
 
 ## Main results
 
+* `TauCeti.Place.ord_infinity_genericX_sub_algebraMap` and
+  `TauCeti.Place.ord_infinity_genericY_sub_algebraMap`: the orders `-2` of `x - c` and `-3` of
+  `y - c` at infinity, for every constant `c`.
 * `TauCeti.Place.exists_eq_ofPrime_iff_valuation_X_le_one`: a place is on the affine chart
   exactly when `x` has no pole there.
 * `TauCeti.Place.eq_infinity_or_existsUnique_eq_ofPrime`: every place is either the place at
@@ -98,6 +101,20 @@ noncomputable def infinity : Place F W.FunctionField where
 @[simp]
 theorem valuation_infinity : (infinity W).valuation = W.infinityPlace := by
   rw [infinity]
+
+/-- The function `x - c`, for a constant `c`, has order `-2` at infinity. -/
+@[simp]
+theorem ord_infinity_genericX_sub_algebraMap (c : F) :
+    (infinity W).ord (W.genericX - algebraMap F W.FunctionField c) = -2 := by
+  rw [ord_def, valuation_infinity,
+    WeierstrassCurve.Affine.infinityPlace_genericX_sub_algebraMap, WithZero.log_exp]
+
+/-- The function `y - c`, for a constant `c`, has order `-3` at infinity. -/
+@[simp]
+theorem ord_infinity_genericY_sub_algebraMap (c : F) :
+    (infinity W).ord (W.genericY - algebraMap F W.FunctionField c) = -3 := by
+  rw [ord_def, valuation_infinity,
+    WeierstrassCurve.Affine.infinityPlace_genericY_sub_algebraMap, WithZero.log_exp]
 
 /-- Subtracting a suitable constant takes a rational function of non-positive `intDegree` to one
 of strictly negative `intDegree` — or to `0`, whose `intDegree` is `0` rather than `-∞`, which is

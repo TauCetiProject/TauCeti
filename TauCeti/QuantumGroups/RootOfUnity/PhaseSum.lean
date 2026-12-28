@@ -172,10 +172,6 @@ theorem det_weylPhaseSum_rootLevelAlcove_ne_zero [Finite ι] [P.IsRootSystem] [F
       P.flip.coweightLattice.toAddSubgroup ≠ 0 :=
     hrad ▸ P.relIndex_span_rootLevel_smul_root_ne_zero ℓ d
   set ρ := weylVector P b
-  have hpos (x : b.rootLevelAlcove d ℓ) (j : ι) (hj : b.IsPos j) :
-      0 < P.coroot' j (x + ρ) ∧ P.coroot' j (x + ρ) < rootLevel d ℓ j :=
-    have hx := mem_rootLevelAlcove_iff.mp x.property
-    ⟨coroot'_add_weylVector_pos (mem_dominantChamber_of_forall_exists_natCast hx.1) hj, hx.2 j hj⟩
   have hΛ (w : P.weylGroup) (x : M) (hx : x ∈ P.flip.coweightLattice.toAddSubgroup) :
       w • x ∈ P.flip.coweightLattice.toAddSubgroup :=
     P.weylGroup_smul_mem_coweightLattice_flip w hx
@@ -189,20 +185,11 @@ theorem det_weylPhaseSum_rootLevelAlcove_ne_zero [Finite ι] [P.IsRootSystem] [F
     (fun x ↦ hint fun i hi ↦ ?_) (fun w w' x y h ↦ ?_) fun y hy ↦ ?_
   · obtain ⟨n, hn⟩ := (mem_rootLevelAlcove_iff.mp x.property).1 i hi
     exact ⟨n, by rw [hn, Int.cast_natCast]⟩
-  · -- `x + ρ` and `y + ρ` lie in the alcove and are related by an element of `W_ℓ`
+  · -- `x + ρ` and `y + ρ` are related by an element of `W ⋉ M_ℓ`
     rw [hrad] at h
-    obtain ⟨f, hf, hflin, hfx⟩ :=
-      P.exists_mem_affineWeylGroup_levelPairing_apply_eq_smul_add hd ℓ w (neg_mem h)
-    obtain ⟨g, hg, hglin, hgx⟩ :=
-      P.exists_mem_affineWeylGroup_levelPairing_apply_eq_smul_add hd ℓ w' (zero_mem _)
-    have hfg : f (x + ρ) = g (y + ρ) := by rw [hfx, hgx]; abel
-    have h1 : g⁻¹ * f = 1 := b.eq_one_of_mem_affineWeylGroup_levelPairing_of_forall_coroot'_lt hd
-      (mul_mem (inv_mem hg) hf) (hpos x)
-      (by simpa [AffineEquiv.mul_def, AffineEquiv.inv_def, hfg] using hpos y)
-    have h2 : f = g := (inv_mul_eq_one.mp h1).symm
-    subst h2
-    refine ⟨Subtype.ext (Equiv.weightHom_injective P (hflin.symm.trans hglin)), Subtype.ext ?_⟩
-    exact add_right_cancel (f.injective hfg)
+    obtain ⟨hw, hxy⟩ := b.eq_and_eq_of_smul_add_weylVector_add_eq hd x.property y.property
+      (neg_mem h) (w := w) (w' := w') (by abel)
+    exact ⟨hw, Subtype.ext hxy⟩
   · by_cases hreg : ∀ j (n : ℤ), P.coroot' j y ≠ n * rootLevel d ℓ j
     · -- a regular weight is moved into the alcove by an element `f = w + t` of `W_ℓ`
       left

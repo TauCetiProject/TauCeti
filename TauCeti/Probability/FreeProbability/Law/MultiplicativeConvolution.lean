@@ -399,7 +399,8 @@ theorem freeCumulant_card_freeMulConv {μ ν : Measure ℝ} [IsProbabilityMeasur
     (by decide : (0 : Fin 2) ≠ 1) (s := s) (a := fun _ => a 0 ^ 2) (b := fun _ => a 1)
     (fun _ _ => Algebra.self_mem_adjoin_singleton ℂ _)
     (fun _ _ => Algebra.self_mem_adjoin_singleton ℂ _)
-  rw [← freeCumulant_const_eq_of_apply_pow_eq _ (hfree.apply_pow_mul_mul_eq hφ' 0 1)] at key
+  rw [← freeCumulant_const_eq_of_apply_pow_eq _ _
+    fun k _ => hfree.apply_pow_mul_mul_eq hφ' 0 1 k] at key
   apply Complex.ofReal_injective
   rw [freeMulConv_law_law hφ ha hfree,
     ← freeCumulant_const_eq_ofReal_freeCumulant_law φ ((ha 1).conjugate_self (ha 0))]

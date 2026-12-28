@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # The maximum of a power times a decaying exponential
@@ -22,6 +23,7 @@ bounded, for uses that do not need the constant.
 ## Main results
 
 * `TauCeti.rpow_mul_exp_neg_mul_le`: `x^r exp(-a x) ≤ (r / (e a))^r` for `x ≥ 0`.
+* `Real.div_rpow_mul_exp_neg_mul_div`: at `x = r / a` there is equality.
 * `TauCeti.isGreatest_rpow_mul_exp_neg_mul`: `(r / (e a))^r` is the maximum.
 * `TauCeti.isGreatest_rpow_mul_exp_neg_mul_sq`: the Gaussian version.
 -/
@@ -52,17 +54,24 @@ theorem rpow_mul_exp_neg_mul_le {x : ℝ} (ha : 0 < a) (hr : 0 ≤ r) (hx : 0 �
         field_simp
     _ ≤ (r / (exp 1 * a)) ^ r := by gcongr
 
-/-- For `a > 0` and `r ≥ 0`, the maximum of `x ↦ x^r exp(-a x)` over `x ≥ 0` is `(r / (e a))^r`. It
-is attained at `x = r / a`. -/
-theorem isGreatest_rpow_mul_exp_neg_mul (ha : 0 < a) (hr : 0 ≤ r) :
-    IsGreatest ((fun x ↦ x ^ r * exp (-(a * x))) '' Ici 0) ((r / (exp 1 * a)) ^ r) := by
-  refine ⟨⟨r / a, div_nonneg hr ha.le, ?_⟩,
-    forall_mem_image.2 fun x hx ↦ rpow_mul_exp_neg_mul_le ha hr hx⟩
+/-- The value of `x ↦ x^r exp(-a x)` at `x = r / a` is `(r / (e a))^r`, for all real `a` and `r`.
+For `a = 0` both sides are `0^r`, and for `r / a < 0` the powers are those of `Real.rpow`. -/
+theorem _root_.Real.div_rpow_mul_exp_neg_mul_div (a r : ℝ) :
+    (r / a) ^ r * exp (-(a * (r / a))) = (r / (exp 1 * a)) ^ r := by
+  rcases eq_or_ne a 0 with rfl | ha
+  · simp
   have h : r / (exp 1 * a) = r / a * exp (-1) := by
     rw [exp_neg]
     field_simp
-  dsimp only
-  rw [h, mul_rpow (by positivity) (exp_pos _).le, ← exp_mul, mul_div_cancel₀ _ ha.ne', neg_one_mul]
+  rw [h, mul_div_cancel₀ _ ha, mul_comm (r / a), Real.mul_rpow_of_nonneg_left (exp_pos _).le,
+    ← exp_mul, neg_one_mul, mul_comm]
+
+/-- For `a > 0` and `r ≥ 0`, the maximum of `x ↦ x^r exp(-a x)` over `x ≥ 0` is `(r / (e a))^r`. It
+is attained at `x = r / a`. -/
+theorem isGreatest_rpow_mul_exp_neg_mul (ha : 0 < a) (hr : 0 ≤ r) :
+    IsGreatest ((fun x ↦ x ^ r * exp (-(a * x))) '' Ici 0) ((r / (exp 1 * a)) ^ r) :=
+  ⟨⟨r / a, div_nonneg hr ha.le, div_rpow_mul_exp_neg_mul_div a r⟩,
+    forall_mem_image.2 fun _ hx ↦ rpow_mul_exp_neg_mul_le ha hr hx⟩
 
 /-- For `a > 0` and `r ≥ 0`, the maximum of `x ↦ x^r exp(-a x²)` over `x ≥ 0` is
 `(r / (2 e a))^{r/2}`. It is attained at `x = (r / (2a))^{1/2}`. -/

@@ -222,6 +222,14 @@ theorem operLieDeriv_sub (a b q : R⸨X⸩) :
     operLieDeriv (a - b) q = operLieDeriv a q - operLieDeriv b q := by
   rw [sub_eq_add_neg, operLieDeriv_add, operLieDeriv_neg, sub_eq_add_neg]
 
+/-- The infinitesimal change of coordinate is natural in the coefficient ring. -/
+theorem mapRingHom_operLieDeriv {S : Type*} [CommRing S] [Invertible (2 : S)] (σ : R →+* S)
+    (a q : R⸨X⸩) :
+    mapRingHom σ (operLieDeriv a q) = operLieDeriv (mapRingHom σ a) (mapRingHom σ q) := by
+  simp only [operLieDeriv_def, LaurentSeries.lieDerivForm_apply, Function.iterate_succ,
+    Function.iterate_zero, Function.comp_apply, id_eq, map_sub, map_add, map_mul,
+    _root_.LaurentSeries.derivative_mapRingHom, map_invOf_ofNat, map_ofNat]
+
 /-- **`δ_a` is the first-order part of the change of coordinate**: along `X + e a`, `e² = 0`, it is
 `q ↦ q + e δ_a q`. -/
 @[simp]

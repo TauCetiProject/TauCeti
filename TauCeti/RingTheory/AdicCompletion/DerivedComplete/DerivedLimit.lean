@@ -44,7 +44,7 @@ for the tower `J ←a₀ J ←a₁ J ← ⋯`, whose limit is `Hom_A(S⁻¹A, J)
 
 * F. Wagner, *q-Hodge complexes over the Habiro ring*, arXiv:2510.04782v2, Appendix B, Paragraph
   B.1, for the Habiro completion as a limit of derived quotients.
-* [Stacks Project, Section 15.93](https://stacks.math.columbia.edu/tag/091N), for the
+* [Stacks Project, Section 15.94](https://stacks.math.columbia.edu/tag/091N), for the
   corresponding formula for derived completion along an ideal.
 -/
 

@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Matrix.SpectralMeasure.SingularValues
 public import TauCeti.Probability.RandomMatrix.ColumnDistance.Truncation
 public import TauCeti.Probability.RandomMatrix.ShiftedMatrix
 import TauCeti.Analysis.Matrix.SpectralMeasure.LogarithmicTail
+import TauCeti.Analysis.SpecialFunctions.Choose
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.MeasureTheory.Measure.Real
 import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
@@ -102,7 +103,6 @@ private theorem choose_mul_pow_le {n q : ℕ} {R v p : ℝ} (hN : R ^ 8 = n + 1)
     ((n + 1).choose q : ℝ) * p ^ q ≤ (((n : ℝ) + 1) ^ 4)⁻¹ := by
   have hR₀ : 0 < R := by linarith
   have hq₀ : (0 : ℝ) < q := lt_of_lt_of_le (by positivity) hq
-  have hfac := Real.pow_div_factorial_le_exp (q : ℝ) (Nat.cast_nonneg q) q
   -- The binomial term is at most `(e (n + 1) p / q) ^ q ≤ (1 / 2) ^ q`.
   have hratio : Real.exp 1 * ((n : ℝ) + 1) * p / q ≤ 1 / 2 := by
     rw [div_le_iff₀ hq₀]
@@ -112,15 +112,10 @@ private theorem choose_mul_pow_le {n q : ℕ} {R v p : ℝ} (hN : R ^ 8 = n + 1)
       _ ≤ 1 / 2 * R ^ 7 := by nlinarith [pow_pos hR₀ 6]
       _ ≤ 1 / 2 * q := by gcongr
   have hhalf : ((n + 1).choose q : ℝ) * p ^ q ≤ (1 / 2) ^ q := by
-    calc ((n + 1).choose q : ℝ) * p ^ q ≤ ((n : ℝ) + 1) ^ q / q.factorial * p ^ q := by
+    calc ((n + 1).choose q : ℝ) * p ^ q ≤ (Real.exp 1 * ((n : ℝ) + 1) / q) ^ q * p ^ q := by
           gcongr
-          exact_mod_cast Nat.choose_le_pow_div q (n + 1)
-      _ = (((n : ℝ) + 1) * p / q) ^ q * ((q : ℝ) ^ q / q.factorial) := by
-          rw [div_pow, mul_pow]
-          field_simp
-      _ ≤ (((n : ℝ) + 1) * p / q) ^ q * Real.exp 1 ^ q := by
-          rw [Real.exp_one_pow]; gcongr
-      _ = (Real.exp 1 * ((n : ℝ) + 1) * p / q) ^ q := by rw [← mul_pow]; ring_nf
+          exact_mod_cast (n + 1).choose_le_exp_one_mul_div_pow q
+      _ = (Real.exp 1 * ((n : ℝ) + 1) * p / q) ^ q := by rw [← mul_pow, div_mul_eq_mul_div]
       _ ≤ (1 / 2) ^ q := by gcongr
   refine hhalf.trans ?_
   -- `(n + 1) ^ 4 = R ^ 32 ≤ 2 ^ q`, since `32 log R ≤ 32 R ≤ R ^ 7 / 2 ≤ q log 2`.

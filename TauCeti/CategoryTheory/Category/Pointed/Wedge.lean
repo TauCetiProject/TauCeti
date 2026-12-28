@@ -85,6 +85,20 @@ lemma wedgeSummandι_app_injective (l : L) (c : C) :
     Function.Injective ((wedgeSummandι ℓ hℓ l).app c).toFun :=
   Subtype.val_injective
 
+/-- If a structure map of `X` sends `a` to an element of the summand with label `l` other than the
+basepoint, then `a` lies in that summand. So a structure map of the summand has the same elements
+other than the basepoint in its image as the structure map of `X` has in the summand. -/
+lemma exists_wedgeSummand_map_eq {l : L} {c d : C} (f : c ⟶ d) {a : X.obj c}
+    {z : (wedgeSummand ℓ hℓ l).obj d} (hz : z ≠ ((wedgeSummand ℓ hℓ l).obj d).point)
+    (h : (X.map f).toFun a = ((wedgeSummandι ℓ hℓ l).app d).toFun z) :
+    ∃ y, ((wedgeSummandι ℓ hℓ l).app c).toFun y = a ∧
+      ((wedgeSummand ℓ hℓ l).map f).toFun y = z := by
+  have hz' : z.val ≠ (X.obj d).point := fun h ↦ hz (Subtype.ext h)
+  rw [wedgeSummandι_app_toFun] at h
+  have ha : ℓ c a = l := (hℓ f a (h ▸ hz')).symm.trans (h ▸ z.property.resolve_left hz')
+  exact ⟨⟨a, .inr ha⟩, wedgeSummandι_app_toFun .., Subtype.ext <|
+    (wedgeSummand_map_toFun_val ..).trans h⟩
+
 instance (l : L) : Mono (wedgeSummandι ℓ hℓ l) :=
   have (c : C) := ConcreteCategory.mono_of_injective
     ((wedgeSummandι ℓ hℓ l).app c) (wedgeSummandι_app_injective ℓ hℓ l c)

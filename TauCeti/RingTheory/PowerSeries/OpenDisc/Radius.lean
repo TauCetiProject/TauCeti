@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.PowerSeries.OpenDisc.Taylor
 public import TauCeti.RingTheory.PowerSeries.Radius
 import TauCeti.Analysis.Normed.Group.Basic
+import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Basic
 
 /-!
 # Series on an open disc and the radius of convergence
@@ -32,6 +33,8 @@ agree on that whole disc.
 * `PowerSeries.radius_le_radius_of_forall_onOpenDisc`: radii are compared through the open discs
   of real radius on which the series lie; `PowerSeries.radius_le_radius_derivative`: in
   particular, formal differentiation does not decrease the radius.
+* `PowerSeries.onOpenDisc_X_mul_iff` and `PowerSeries.radius_X_mul`: multiplication by `X` changes
+  neither the open discs on which a series lies nor its radius.
 * `PowerSeries.OnOpenDisc.le_radius_ofScalars`: the radius of the scalar formal multilinear series
   is at least the open-disc radius.
 * `PowerSeries.exists_onOpenDisc_of_ofReal_lt_radius` and
@@ -83,6 +86,19 @@ theorem radius_le_radius_of_forall_onOpenDisc {S : Type*} [NormedRing S] {g : S�
   refine ENNReal.le_of_forall_nnreal_lt fun s hs ↦ ?_
   rw [← ENNReal.ofReal_coe_nnreal] at hs ⊢
   exact onOpenDisc_iff_ofReal_le_radius.mp (h s (onOpenDisc_iff_ofReal_le_radius.mpr hs.le))
+
+/-- The series `X * f` lies on an open disc exactly when `f` does. -/
+@[simp]
+theorem onOpenDisc_X_mul_iff {R₀ : ℝ} : (X * f).OnOpenDisc R₀ ↔ f.OnOpenDisc R₀ := by
+  simp only [onOpenDisc_iff]
+  exact forall₂_congr fun r hr ↦ imp_congr_right fun _ ↦
+    MvPowerSeries.isRestricted_X_mul_iff (i := ()) hr.ne'
+
+/-- Multiplication by `X` preserves the radius of convergence. -/
+@[simp]
+theorem radius_X_mul (f : R⟦X⟧) : (X * f).radius = f.radius :=
+  le_antisymm (radius_le_radius_of_forall_onOpenDisc fun _ ↦ onOpenDisc_X_mul_iff.mp)
+    (radius_le_radius_of_forall_onOpenDisc fun _ ↦ onOpenDisc_X_mul_iff.mpr)
 
 /-- If `t` lies strictly below the radius of `f`, then `f` lies on an open disc of some real
 radius `R₀ > t`. -/

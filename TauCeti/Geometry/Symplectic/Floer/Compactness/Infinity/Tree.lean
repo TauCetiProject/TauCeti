@@ -177,13 +177,13 @@ theorem IsNondegenerate.exists_pos_forall_exists_isBubbleTree_off_finset_update_
     (fun n ↦ by rw [funext (floerEnergyDensity_zero ω _)]; exact hwint (φ n)) hZΩ
     (fun _ _ ↦ ⟨J₀, fun x v ↦ SmoothAlmostComplexStructure.almostComplexStructureAt_apply _ x v⟩)
     hint_v (by simpa only [floerEnergyDensity_zero, comp_apply] using hm)
-    fun z hz ↦ hδ.trans_le (hδm z hz)
+    (fun z hz ↦ hδ.trans_le (hδm z hz)) (θ := fun _ ↦ 1) fun _ _ ↦ one_pos
   have hχt := hχ.tendsto_atTop
   refine ⟨q, w, hlim, hwdef, hw, hwhol, φ ∘ χ, Z, v, m, hφ.comp hχ, hZΩ,
     fun z hz r hr ↦ hχt.eventually (hconc z hz r hr), hv, hconv.comp_tendsto hχt,
     fun y hy ↦ (hpt y hy).comp hχt, fun α ↦ (hdconv α).comp_tendsto hχt, hvfl, hint_v, hδm,
     fun z hz ↦ (hm z hz).mono fun _ h ↦ h.comp hχt, hmE, fun z hz ↦ ?_⟩
-  obtain ⟨J₀', hJ₀', η, hη, hT⟩ := htree z hz
+  obtain ⟨J₀', hJ₀', η, hη, -, hT⟩ := htree z hz
   -- The structure frozen at `z` is `J₀` itself.
   obtain rfl : J₀ = J₀' := SmoothAlmostComplexStructure.ext fun x v ↦
     (SmoothAlmostComplexStructure.almostComplexStructureAt_apply J₀ x v).symm.trans (hJ₀' x v)

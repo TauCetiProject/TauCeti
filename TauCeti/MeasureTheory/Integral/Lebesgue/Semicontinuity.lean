@@ -25,6 +25,9 @@ integration:
   positive on nonempty open sets, and a function `A` lower semicontinuous at `b` satisfies
   `∫⁻ t in S, A t ∂ν ≤ C * ν S` for all sufficiently small open neighborhoods `S` of `b`,
   then `A b ≤ C`.
+* `LowerSemicontinuousAt.lintegral_mul_eq_top`: if the weight `W` has infinite integral over every
+  neighborhood of `b`, and `A` is lower semicontinuous at `b` with `A b ≠ 0`, then
+  `∫⁻ t, W t * A t ∂ν = ∞`.
 
 ## References
 
@@ -99,5 +102,23 @@ theorem _root_.LowerSemicontinuousAt.le_of_setLIntegral_le {B : Type*} [Topologi
     c * ν S = ∫⁻ _ in S, c ∂ν := (setLIntegral_const S c).symm
     _ ≤ ∫⁻ t in S, A t ∂ν := setLIntegral_mono' hS_open.measurableSet fun t ht ↦ (hS_lt ht).le
     _ ≤ C * ν S := hS_mean hS_open
+
+/-- If the weight `W` has infinite integral over every neighborhood of `b`, its integral against a
+function that is lower semicontinuous and nonzero at `b` is infinite. For an integral over a set
+`S`, apply this to the restriction of the measure to `S`. -/
+theorem _root_.LowerSemicontinuousAt.lintegral_mul_eq_top {B : Type*} [TopologicalSpace B]
+    [MeasurableSpace B] [OpensMeasurableSpace B] {ν : Measure B} {W A : B → ℝ≥0∞} {b : B}
+    (hA : LowerSemicontinuousAt A b) (hb : A b ≠ 0)
+    (hW : ∀ S ∈ 𝓝 b, ∫⁻ t in S, W t ∂ν = ∞) : ∫⁻ t, W t * A t ∂ν = ∞ := by
+  obtain ⟨c, hc₀, hc⟩ := exists_between (pos_iff_ne_zero.2 hb)
+  obtain ⟨S, hS, hS_open, hbS⟩ := mem_nhds_iff.1 (hA c hc)
+  rw [eq_top_iff]
+  calc ∞ = (∫⁻ t in S, W t ∂ν) * c := by
+        rw [hW S (hS_open.mem_nhds hbS), ENNReal.top_mul hc₀.ne']
+    _ = ∫⁻ t in S, W t * c ∂ν := (lintegral_mul_const' _ _ hc.ne_top).symm
+    _ ≤ ∫⁻ t in S, W t * A t ∂ν := setLIntegral_mono' hS_open.measurableSet fun t ht ↦ by
+        gcongr
+        exact (hS ht).le
+    _ ≤ ∫⁻ t, W t * A t ∂ν := setLIntegral_le_lintegral _ _
 
 end TauCeti

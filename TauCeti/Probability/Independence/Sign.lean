@@ -13,6 +13,7 @@ public import Mathlib.Probability.IdentDistribIndep
 import Mathlib.Analysis.RCLike.Lemmas
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.MeasureTheory.Function.LpSeminorm.Reflection
+import TauCeti.Probability.IdentDistrib.Basic
 
 /-!
 # Invariance of symmetric laws under sign changes
@@ -178,22 +179,13 @@ theorem _root_.ProbabilityTheory.iIndepFun.eLpNorm_sum_units_smul_eq_of_isNegInv
     (j : ι) (ε : ι → ℤˣ)
     (hsymm : ∀ i, ε i ≠ ε j → (μ.map (Z i)).IsNegInvariant) (p : ℝ≥0∞) :
     eLpNorm (fun ω ↦ ∑ i, ε i • Z i ω) p μ = eLpNorm (fun ω ↦ ∑ i, Z i ω) p μ := by
-  have := hind.isProbabilityMeasure
   let δ : ι → ℤˣ := fun i ↦ (ε j)⁻¹ * ε i
   have hidJoint : IdentDistrib (fun ω i ↦ Z i ω) (fun ω i ↦ δ i • Z i ω) μ μ :=
     ⟨AEMeasurable.of_eval (fun i ↦ (hZ i).aemeasurable),
       AEMeasurable.of_eval (fun i ↦ (hZ i).aemeasurable.const_smul (δ i)),
       (hind.map_units_smul_eq (fun i ↦ (hZ i).aemeasurable)
         (ε := δ) (fun i hi ↦ hsymm i (by intro h; simp [δ, h] at hi))).symm⟩
-  -- Marginal strong measurability makes summation measurable for this law, even when the
-  -- ambient space is not second countable.
-  have hsum : AEStronglyMeasurable (fun z : ι → E ↦ ∑ i, z i)
-      (μ.map fun ω i ↦ Z i ω) := by
-    rw [hind.map_fun_eq_pi_map (fun i ↦ (hZ i).aemeasurable)]
-    exact Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦
-      (hZ i).aestronglyMeasurable_id_map.comp_quasiMeasurePreserving
-        (measurePreserving_eval (fun i ↦ μ.map (Z i)) i).quasiMeasurePreserving
-  have heq := (hidJoint.comp_of_aemeasurable hsum.aemeasurable).eLpNorm_eq p
+  have heq := (hidJoint.finsetSum Finset.univ fun i _ ↦ hZ i).eLpNorm_eq p
   have hfactor : (fun ω ↦ ∑ i, ε i • Z i ω) =
       ε j • (fun ω ↦ ∑ i, δ i • Z i ω) := by
     ext ω
@@ -201,8 +193,8 @@ theorem _root_.ProbabilityTheory.iIndepFun.eLpNorm_sum_units_smul_eq_of_isNegInv
       one_mul]
   rw [hfactor]
   rcases Int.units_eq_one_or (ε j) with h | h
-  · simpa [h, Function.comp_def] using heq.symm
-  · simpa [h, Units.neg_smul, Function.comp_def] using heq.symm
+  · simpa [h] using heq.symm
+  · simpa [h, Units.neg_smul] using heq.symm
 
 end VectorSum
 

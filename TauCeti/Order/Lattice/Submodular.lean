@@ -8,12 +8,14 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Order.GroupWithZero.Defs
 public import Mathlib.Algebra.Ring.Defs
+public import Mathlib.Data.Finset.SymmDiff
 public import Mathlib.Order.Filter.Extr
 public import Mathlib.Order.SupClosed
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Algebra.Order.Monoid.Unbundled.Pow
 import Mathlib.Order.SuccPred.Nat
 import Mathlib.Tactic.Abel
+import TauCeti.Data.Finset.Basic
 
 /-!
 # Submodular functions on lattices
@@ -63,6 +65,9 @@ or network representation.
   over an interval of finite sets by comparing their increases at each insertion.
 * `TauCeti.isSubmodular_iff_insert_insert_add_le` characterizes submodularity on finite sets
   by the inequality for two distinct new elements.
+* `TauCeti.apply_eq_add_sum_symmDiff_of_modular`: if equality holds in these inequalities, then
+  the difference of the values at two finite sets is the sum of the changes under flipping, in one
+  of them, the elements of their symmetric difference.
 * `TauCeti.IsSubmodular.nsmul_le_sum_of_le_card_filter_mem`: Shearer's inequality. For a monotone
   submodular set function vanishing at `∅`, if every element of `U` lies in at least `k` of the
   sets `F j`, then `k • f U ≤ ∑ j, f (F j)`.
@@ -159,6 +164,52 @@ theorem isSubmodular_iff_insert_insert_add_le {f : Finset α → K} :
     exact h V a b (by grind) hbV (by grind)
 
 end Insertion
+
+section Modular
+
+open scoped symmDiff
+
+variable {α G : Type*} [DecidableEq α] [AddCommGroup G] {f : Finset α → G}
+
+/-- If the increases of a set function `f` at distinct new elements are independent of each other,
+then the increase of `f` when `a` is inserted is the same at every finite set. -/
+theorem apply_insert_sub_apply_of_modular
+    (hf : ∀ S a b, a ∉ S → b ∉ S → a ≠ b →
+      f (insert a (insert b S)) + f S = f (insert a S) + f (insert b S))
+    {S : Finset α} {a : α} (ha : a ∉ S) : f (insert a S) - f S = f {a} - f ∅ := by
+  induction S using Finset.induction_on with
+  | empty => rw [insert_empty_eq]
+  | insert b S hb ih =>
+    rw [Finset.mem_insert, not_or] at ha
+    rw [← ih ha.2, sub_eq_sub_iff_add_eq_add]
+    exact hf S a b ha.2 hb ha.1
+
+/-- If the increases of a set function `f` at distinct new elements are independent of each other,
+then `f T - f S` is the sum, over the elements `a` of the symmetric difference of `T` and `S`, of
+the change of `f` when `a` is added to or removed from `S`. -/
+theorem apply_eq_add_sum_symmDiff_of_modular
+    (hf : ∀ S a b, a ∉ S → b ∉ S → a ≠ b →
+      f (insert a (insert b S)) + f S = f (insert a S) + f (insert b S))
+    (S T : Finset α) : f T = f S + ∑ a ∈ T ∆ S, (f (S ∆ {a}) - f S) := by
+  have hsum (S : Finset α) : f S = f ∅ + ∑ a ∈ S, (f {a} - f ∅) := by
+    induction S using Finset.induction_on with
+    | empty => rw [Finset.sum_empty, add_zero]
+    | insert a S ha ih =>
+      rw [Finset.sum_insert ha, ← apply_insert_sub_apply_of_modular hf ha, add_left_comm, ← ih,
+        sub_add_cancel]
+  have hout {a : α} (ha : a ∉ S) : f (S ∆ {a}) - f S = f {a} - f ∅ := by
+    rw [Finset.symmDiff_singleton, ite_eq_right ha, apply_insert_sub_apply_of_modular hf ha]
+  have hin {a : α} (ha : a ∈ S) : f (S ∆ {a}) - f S = -(f {a} - f ∅) := by
+    rw [Finset.symmDiff_singleton, ite_eq_left ha,
+      ← apply_insert_sub_apply_of_modular hf (Finset.notMem_erase a S), Finset.insert_erase ha,
+      neg_sub]
+  rw [symmDiff_def, Finset.sum_union disjoint_sdiff_sdiff,
+    Finset.sum_congr rfl fun a ha ↦ hout (Finset.mem_sdiff.mp ha).2,
+    Finset.sum_congr rfl fun a ha ↦ hin (Finset.mem_sdiff.mp ha).1, Finset.sum_neg_distrib,
+    ← sub_eq_add_neg, Finset.sum_sdiff_sub_sum_sdiff, hsum S, hsum T]
+  abel
+
+end Modular
 
 namespace IsSubmodular
 

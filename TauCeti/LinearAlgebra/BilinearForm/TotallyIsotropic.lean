@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-import TauCeti.LinearAlgebra.SesquilinearForm.Isotropic
+import TauCeti.LinearAlgebra.SesquilinearForm.Isotropic.Basic
 
 /-!
 # Enlarging totally isotropic subspaces of a reflexive form

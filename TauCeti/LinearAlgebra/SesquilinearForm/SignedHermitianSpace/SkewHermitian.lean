@@ -202,9 +202,8 @@ theorem unitsSMul_prod (H₁ : SignedHermitianSpace K V₁ σ ε) (H₂ : Signed
 @[simp]
 theorem isometryGroup_unitsSMul (H : SignedHermitianSpace K V σ ε) (c : Kˣ)
     (hc : σ c = (ε' * ε) • (c : K)) :
-    (H.unitsSMul c hc).form.isometryGroup = H.form.isometryGroup := by
-  ext e
-  simp
+    (H.unitsSMul c hc).form.isometryGroup = H.form.isometryGroup :=
+  (H.form.isometryGroup_eq_of_forall_eq_smul c.isUnit (H.unitsSMul_form_apply c hc)).symm
 
 /-- Rescaling by a unit does not change orthogonal complements. -/
 @[simp]

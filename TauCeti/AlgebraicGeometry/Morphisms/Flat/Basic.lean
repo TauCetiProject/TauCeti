@@ -33,6 +33,9 @@ the generic fibre. It also follows that the base change of a quasi-compact domin
 flat morphism is dominant, and that the inverse image along a flat morphism of a dense open with
 quasi-compact inclusion is dense.
 
+Being flat and locally of finite presentation is local on the source, as both conditions are.
+Instance search does not find this from Mathlib's instance for properties of ring homomorphisms.
+
 ## Main results
 
 * `TauCeti.flat_respectsIso`: flat morphisms of schemes respect isomorphisms.
@@ -61,6 +64,8 @@ quasi-compact inclusion is dense.
   morphism along a flat morphism is dominant.
 * `AlgebraicGeometry.Scheme.Hom.dense_preimage_of_flat`: the inverse image along a flat morphism of
   a dense open with quasi-compact inclusion is dense.
+* `AlgebraicGeometry.isZariskiLocalAtSource_flat_inf_locallyOfFinitePresentation`: flatness
+  together with local finite presentation is local on the source.
 
 ## References
 
@@ -227,5 +232,14 @@ theorem Flat.of_comp_surjective {X' : Scheme.{u}} (g : X' ⟶ X) (f : X ⟶ Y) [
 instance Flat.pow_asHom {X : Scheme} (f : End X) [Flat f.asHom] (n : ℕ) :
     Flat (f ^ n).asHom :=
   MorphismProperty.pow_asHom_mem @Flat f inferInstance n
+
+/-- Flatness together with local finite presentation is local on the source. -/
+instance isZariskiLocalAtSource_flat_inf_locallyOfFinitePresentation :
+    IsZariskiLocalAtSource (@Flat ⊓ @LocallyOfFinitePresentation : MorphismProperty Scheme.{u}) :=
+  have : IsZariskiLocalAtSource @Flat.{u} :=
+    HasRingHomProperty.instIsZariskiLocalAtSource (Q := @RingHom.Flat)
+  have : IsZariskiLocalAtSource @LocallyOfFinitePresentation.{u} :=
+    HasRingHomProperty.instIsZariskiLocalAtSource (Q := @RingHom.FinitePresentation)
+  .inf _ _
 
 end AlgebraicGeometry

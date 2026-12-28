@@ -35,6 +35,8 @@ classification of its irreducible finite-dimensional continuous representations.
 
 ## Main results
 
+* `TauCeti.ClassFieldTheory.WeilGroupReal.character_eq_on_includeComplex_iff`:
+  restriction to the complex Weil group determines the radial exponent and forgets the parity.
 * `TauCeti.ClassFieldTheory.WeilGroupReal.exists_eq_comp_normHom`: every continuous homomorphism
   from `W_ℝ` to a commutative topological group factors through the norm.
 * `TauCeti.ClassFieldTheory.WeilGroupReal.character_includeComplex`,
@@ -97,6 +99,13 @@ positive real number. -/
 theorem character_includeComplex (s : ℂ) (ε : ZMod 2) (z : WeilGroupComplex) :
     character s ε (includeComplex z) = complexUnitsCharacter (2 * s) 0 z := by
   rw [character_apply, norm_includeComplex, realUnitsCharacter_map_normSq]
+
+/-- Restriction to the complex subgroup detects exactly the radial exponent. -/
+theorem character_eq_on_includeComplex_iff (s t : ℂ) (ε η : ZMod 2) :
+    (∀ z, character s ε (includeComplex z) = character t η (includeComplex z)) ↔ s = t := by
+  simp only [character_includeComplex]
+  rw [← DFunLike.ext_iff, complexUnitsCharacter_inj]
+  simp
 
 /-- At `j`, the character `character s ε` is `(-1) ^ ε`: the norm of `j` is `-1`. -/
 @[simp]

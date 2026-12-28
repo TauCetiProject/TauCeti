@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
 public import TauCeti.AlgebraicGeometry.Modules.Tensor.Sections
+public import TauCeti.CategoryTheory.Monoidal.TensorPow.MonoidalFunctor
 
 /-!
 # Pull-back of a product of sections
@@ -28,6 +29,11 @@ of sections to an open contained in the inverse image of `U`
 * `AlgebraicGeometry.Scheme.Hom.δ_app_pullbackSectionsLE_tmulRight`: the comparison
   `g^* (F ⊗ L) ⟶ g^* F ⊗ g^* L` sends the pull-back of `t ⊗ e` to an open `V ≤ g ⁻¹ᵁ U` to the
   product of the pull-backs of `t` and `e` to `V`.
+* `AlgebraicGeometry.Scheme.Hom.mapTensorPowIso_hom_app_pullbackSectionsLE_tensorPowProdSection`:
+  the comparison `g^* (L^{⊗m}) ≅ (g^* L)^{⊗m}` sends the pull-back of a product of `m` sections to
+  the product of their pull-backs.
+* `AlgebraicGeometry.Scheme.Hom.mapTensorPowIso_hom_app_pullbackSectionsLE_tensorPowSection`: the
+  same for the powers `eⁿ` of one section.
 
 ## References
 
@@ -61,5 +67,45 @@ theorem δ_app_pullbackSectionsLE_tmulRight (V : Y.Opens) (hV : V ≤ g ⁻¹ᵁ
   -- The comparison commutes with restriction of sections from `g ⁻¹ᵁ U` to `V`.
   exact PresheafOfModules.naturality_apply (Functor.OplaxMonoidal.δ (pullback g) F L).val
     (homOfLE hV).op _
+
+/-- **Pull-back of sections commutes with products.** The comparison
+`g^* (L^{⊗m}) ≅ (g^* L)^{⊗m}` sends the pull-back of the product of `m` sections of `L` over `U`,
+restricted to an open `V ≤ g ⁻¹ᵁ U`, to the product of their pull-backs restricted to `V`. -/
+@[simp]
+theorem mapTensorPowIso_hom_app_pullbackSectionsLE_tensorPowProdSection (V : Y.Opens)
+    (hV : V ≤ g ⁻¹ᵁ U) {m : ℕ} (e : Fin m → Γ(L, U)) :
+    ((pullback g).mapTensorPowIso L m).hom.app V
+        (g.pullbackSectionsLE (TauCeti.tensorPow L m) U V hV (tensorPowProdSection e)) =
+      tensorPowProdSection fun a ↦ g.pullbackSectionsLE L U V hV (e a) := by
+  induction m with
+  | zero =>
+    rw [Functor.mapTensorPowIso_zero, tensorPowProdSection_zero, tensorPowProdSection_zero]
+    -- The zeroth power is the structure sheaf by definition, and its comparison is `g^* 𝒪 ≅ 𝒪`.
+    have h : (Functor.Monoidal.εIso (pullback g)).symm.hom = (pullbackObjUnitIso g).hom :=
+      pullback_η g
+    rw [h]
+    exact (g.pullbackObjUnitIso_hom_app_pullbackSectionsLE U V hV 1).trans
+      (map_one (g.appLE U V hV).hom)
+  | succ m ih =>
+    -- The tail of the family of pull-backs is the family of pull-backs of the tail, by definition.
+    have htail : Fin.tail (fun a ↦ g.pullbackSectionsLE L U V hV (e a)) =
+        fun a ↦ g.pullbackSectionsLE L U V hV (Fin.tail e a) := rfl
+    rw [Functor.mapTensorPowIso_succ_hom, tensorPowProdSection_succ, tensorPowProdSection_succ,
+      htail, ← ih, Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply]
+    -- `tensorPow L (m + 1)` is `L ⊗ tensorPow L m` by definition.
+    exact (congrArg _ (δ_app_pullbackSectionsLE_tmulRight g L _ V hV _ (e 0))).trans
+      (whiskerLeft_app_tmulRight _ _ _ _)
+
+/-- **Pull-back of sections commutes with tensor powers**: the pull-back of `eⁿ` is sent to the
+`n`-th power of the pull-back of `e`. This is the case of a constant family of
+`mapTensorPowIso_hom_app_pullbackSectionsLE_tensorPowProdSection`. -/
+@[simp]
+theorem mapTensorPowIso_hom_app_pullbackSectionsLE_tensorPowSection (V : Y.Opens)
+    (hV : V ≤ g ⁻¹ᵁ U) (e : Γ(L, U)) (n : ℕ) :
+    ((pullback g).mapTensorPowIso L n).hom.app V
+        (g.pullbackSectionsLE (TauCeti.tensorPow L n) U V hV (tensorPowSection e n)) =
+      tensorPowSection (g.pullbackSectionsLE L U V hV e) n := by
+  simpa only [tensorPowProdSection_const] using
+    mapTensorPowIso_hom_app_pullbackSectionsLE_tensorPowProdSection g L V hV fun _ : Fin n ↦ e
 
 end AlgebraicGeometry.Scheme.Hom
