@@ -28,8 +28,6 @@ homomorphisms, so that they can be moved through finite products.
 
 ## Main results
 
-* `BialgHom.toConv_toAlgHom_unitBialgHom_comp_counitBialgHom`: the trivial morphism is the unit for
-  convolution.
 * `BialgHom.mapDomain_id_pow`, `BialgHom.comp_id_pow`: the `n`-th convolution power of the identity
   of `C` is the coordinate map of the `n`-th power map of the commutative monoid scheme `Spec C`.
 -/
@@ -45,13 +43,6 @@ variable {R A B C D : Type*} [CommSemiring R]
   [CommSemiring A] [Bialgebra R A] [CommSemiring B] [Bialgebra R B]
   [Semiring C] [Bialgebra R C] [Coalgebra.IsCocomm R C]
   [Semiring D] [Bialgebra R D] [Coalgebra.IsCocomm R D]
-
-/-- The algebra morphism underlying the trivial bialgebra morphism is the convolution unit. -/
-@[simp↓]
-theorem toConv_toAlgHom_unitBialgHom_comp_counitBialgHom {C : Type*} [Semiring C] [Bialgebra R C] :
-    toConv ((Bialgebra.unitBialgHom R A).comp (Bialgebra.counitBialgHom R C)).toAlgHom = 1 := by
-  rw [← ofConv_toConv ((Bialgebra.unitBialgHom R A).comp (Bialgebra.counitBialgHom R C)),
-    ← convOne_def, toAlgHom_convOne]
 
 variable (R C A) in
 /-- Forgetting the coalgebra structure, as a homomorphism of convolution monoids. -/

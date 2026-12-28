@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.Rational
 import TauCeti.Algebra.AlgebraicGroup.Center.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.GroupLike
 import TauCeti.Algebra.Bialgebra.Hom.Basic
-import TauCeti.Algebra.Bialgebra.Hom.Convolution
 
 /-!
 # Classes with trivial Newton morphism
@@ -206,7 +205,7 @@ variable {H : Type*} [CommRing H] [HopfAlgebra E H] {x : KottwitzSet E H}
 /-- Classes in the Newton kernel are basic, because the trivial homomorphism is central. -/
 theorem isBasic_of_mem_newtonKernel (hx : x ∈ newtonKernel E H) : x.IsBasic := by
   rw [(mem_newtonKernel_iff_isNewtonRepresentative.1 hx).isBasic_iff,
-    BialgHom.toConv_toAlgHom_unitBialgHom_comp_counitBialgHom]
+    ← ofConv_toConv (BialgHom.comp _ _), ← BialgHom.convOne_def, BialgHom.toAlgHom_convOne]
   exact HopfAlgebra.isCentralPoint_one
 
 /-- **If the center of `G` is trivial, for instance if `G` is semisimple of adjoint type, then the
@@ -218,7 +217,7 @@ theorem isBasic_iff_mem_newtonKernel
   obtain ⟨b, rfl⟩ := MonoidHom.TwistedConjClasses.mk_surjective _ x
   rw [isBasic_mk_iff,
     CommHopfAlgCat.isCentralPoint_iff_eq_one_of_centerDefiningIdeal_eq_augmentation hH,
-    ← BialgHom.toConv_toAlgHom_unitBialgHom_comp_counitBialgHom] at hx
+    ← BialgHom.toAlgHom_convOne, BialgHom.convOne_def, ofConv_toConv] at hx
   exact mk_mem_newtonKernel_iff.2 (BialgHom.coe_toAlgHom_injective (toConv_injective hx))
 
 end CommRing
