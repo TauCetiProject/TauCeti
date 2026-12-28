@@ -72,16 +72,17 @@ theorem rtPolynomial_eq_finsum_sublistBruhatPaths (u : W) {ω : List B} (hω : c
   | append_singleton ω i ih =>
     have hd := hω.isRightDescent_wordProd_concat
     have hω' : cs.IsReduced ω := by simpa using hω.take ω.length
-    have hi : cs.simple i ∉ (cs.rightInvSeq ω).reverse := by
-      rw [List.mem_reverse, mem_rightInvSeq_iff_isRightInversion _ hω',
-        isRightInversion_simple_iff_isRightDescent]
-      simpa [wordProd_append] using cs.isRightDescent_iff_not_isRightDescent_mul.mp hd
     have hr : (cs.rightInvSeq (ω ++ [i])).reverse =
         cs.simple i :: (cs.rightInvSeq ω).reverse.map (MulAut.conj (cs.simple i)) := by
       rw [← List.concat_eq_append, cs.rightInvSeq_concat]
       simp [List.concat_eq_append]
     have hn := List.nodup_reverse.mpr (IsReduced.nodup_rightInvSeq cs hω)
     rw [hr, List.nodup_cons] at hn
+    have hi : cs.simple i ∉ (cs.rightInvSeq ω).reverse := by
+      intro h
+      apply hn.1
+      simpa only [MulAut.conj_apply, mul_inv_cancel_right] using
+        List.mem_map_of_mem (f := MulAut.conj (cs.simple i)) h
     -- After removing the first label, both branches use the same conjugation bijection.
     rw [hr, cs.finsum_sublistBruhatPaths_cons _ _ hn.1]
     rw [wordProd_append, wordProd_singleton] at hd ⊢

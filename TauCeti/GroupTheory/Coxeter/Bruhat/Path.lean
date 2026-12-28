@@ -244,10 +244,9 @@ theorem bijOn_map_conj_sublistBruhatPaths (u v : W) {i : B} (hi : cs.simple i �
   obtain ⟨q, hq, rfl⟩ := List.sublist_map_iff.mp hs
   refine ⟨q, cs.mem_sublistBruhatPaths.mpr ⟨?_, hq⟩, rfl⟩
   have hn : cs.simple i ∉ q.map (MulAut.conj (cs.simple i)) := by
-    rintro he
-    obtain ⟨a, ha, he⟩ := List.mem_map.mp he
-    have he' : a = cs.simple i := hinj (by simpa [MulAut.conj_apply] using he)
-    exact hi (he' ▸ hq.subset ha)
+    simpa only [MulAut.conj_apply, mul_inv_cancel_right] using
+      (List.mem_map_of_injective hinj (a := cs.simple i) (l := q)).not.mpr
+        (fun e ↦ hi (hq.subset e))
   simpa [List.map_map, Function.comp_def, MulAut.conj_apply, mul_assoc] using h.mul_simple hn
 
 variable {r : W → W → Prop}
