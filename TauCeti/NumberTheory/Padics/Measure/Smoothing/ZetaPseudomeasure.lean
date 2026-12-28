@@ -193,6 +193,7 @@ theorem sub_one_mul_extendedPseudoCharacterEval_kubotaLeopoldtPseudomeasure {K :
 `∫ x ^ (k + 1) dζ_p = (1 - p ^ k) (-B_(k+1) / (k + 1))`, the value at `-k` of the Riemann zeta
 function with its Euler factor at `p` removed
 (`AbstractMeasure.kubotaLeopoldtPseudomeasure_interpolation`). -/
+@[simp]
 theorem unitCharacterEval_unitsPowCharacter_kubotaLeopoldtPseudomeasure (k : ℕ) :
     (unitsPowCharacter p (k + 1)).unitCharacterEval (unitsPowCharacter_ne_one k.succ_pos)
         (kubotaLeopoldtPseudomeasure p) =
@@ -246,15 +247,12 @@ theorem eq_kubotaLeopoldtPseudomeasure_of_moments (z : unitsPseudomeasures p)
 /-- **The reflection symmetry** `δ_(-1) ζ_p = ζ_p`: the zeta pseudo-measure is even, because the
 intrinsic numerator `λ_(-1)` vanishes. Since `δ_(-1) - 1` is a zero divisor, this does not
 determine `ζ_p`. -/
+@[simp]
 theorem dirac_neg_one_smul_kubotaLeopoldtPseudomeasure :
     dirac ℤ_[p] (-1 : ℤ_[p]ˣ) • kubotaLeopoldtPseudomeasure p = kubotaLeopoldtPseudomeasure p := by
   have h := dirac_sub_one_smul_kubotaLeopoldtPseudomeasure (p := p) (-1)
-  rw [padicIntrinsicNumerator_neg_one, map_zero] at h
-  refine Subtype.ext ?_
-  have hz := congrArg Subtype.val h
-  rw [Submodule.coe_smul, Algebra.smul_def, map_sub, map_one, sub_mul, one_mul,
-    Submodule.coe_zero, sub_eq_zero] at hz
-  rwa [Submodule.coe_smul, Algebra.smul_def]
+  rwa [padicIntrinsicNumerator_neg_one, map_zero, sub_smul (M := unitsPseudomeasures p), one_smul,
+    sub_eq_zero] at h
 
 /-- **Vanishing at odd characters**: if a continuous character `χ` of `ℤ_pˣ` with values in a
 complete ultrametric field `K` has `χ (-1) ≠ 1`, that is `χ (-1) = -1`, then `ζ_p(χ) = 0`. -/
@@ -288,7 +286,7 @@ example : (unitsPowCharacter 2 (1 + 1)).unitCharacterEval (unitsPowCharacter_ne_
 factor `1 - p⁰`. -/
 example : (unitsPowCharacter p (0 + 1)).unitCharacterEval (unitsPowCharacter_ne_one (by simp))
     (kubotaLeopoldtPseudomeasure p) = 0 := by
-  simp [unitCharacterEval_unitsPowCharacter_kubotaLeopoldtPseudomeasure]
+  simp
 
 /-- The odd moments of `ζ_p` vanish by parity: clearing with `-1`, where `λ_(-1) = 0` and
 `(-1)³ - 1 = -2 ≠ 0`, recovers `B₃ = 0`. -/
