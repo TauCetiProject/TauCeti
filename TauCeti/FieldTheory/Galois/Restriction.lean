@@ -102,6 +102,9 @@ restriction, and conjugation transport properties.
 * `AlgEquiv.isOpen_range_restrictScalarsHom`, `AlgEquiv.isOpenEmbedding_restrictScalarsHom`: in a
   tower `K ⊆ L ⊆ M` with `L/K` finite, the image of `Gal(M/L)` in `Gal(M/K)` is open and
   restriction of scalars is an open embedding.
+* `AlgEquiv.isOpenEmbedding_of_apply_apply_eq`: for an isomorphism `c : Ω' ≃ₐ[F] Ω`, `E' / F` finite
+  and `E / F` algebraic, a homomorphism `φ : Gal(Ω'/E') →* Gal(Ω/E)` with `φ g (c x) = c (g x)` is
+  an open embedding.
 * `AlgEquiv.index_range_restrictScalarsHom`: in a tower `K ⊆ L ⊆ M` with `M/K` normal and `L/K`
   separable, `Subgroup.index` of the image of `Gal(M/L)` in `Gal(M/K)` equals `Module.finrank K L`
   (both return `0` when `L/K` is infinite).
@@ -655,6 +658,29 @@ theorem AlgEquiv.isOpenEmbedding_restrictScalarsHom [FiniteDimensional K L] :
     Topology.IsOpenEmbedding (AlgEquiv.restrictScalarsHom K : Gal(M/L) →* Gal(M/K)) :=
   ⟨isEmbedding_restrictScalarsHom K L M, by
     simpa [← MonoidHom.coe_range] using isOpen_range_restrictScalarsHom K L M⟩
+
+/-- **Conjugation is an open embedding of Galois groups.** Let `c : Ω' ≃ Ω` be an isomorphism over
+`F`, and let `E / F` be algebraic and `E' / F` finite. A homomorphism `φ : Gal(Ω'/E') →* Gal(Ω/E)`
+with `φ g (c x) = c (g x)` is an open embedding. -/
+theorem AlgEquiv.isOpenEmbedding_of_apply_apply_eq {F E E' Ω Ω' : Type*} [Field F] [Field E]
+    [Field E'] [Field Ω] [Field Ω'] [Algebra F E] [Algebra F E'] [Algebra F Ω] [Algebra F Ω']
+    [Algebra E Ω] [Algebra E' Ω'] [IsScalarTower F E Ω] [IsScalarTower F E' Ω']
+    [Algebra.IsAlgebraic F E] [FiniteDimensional F E'] (c : Ω' ≃ₐ[F] Ω)
+    (φ : Gal(Ω'/E') →* Gal(Ω/E)) (hφ : ∀ g x, φ g (c x) = c (g x)) :
+    Topology.IsOpenEmbedding φ := by
+  have h : ⇑(AlgEquiv.restrictScalarsHom F : Gal(Ω/E) →* Gal(Ω/F)) ∘ φ =
+      c.autCongrContinuousMulEquiv ∘ (AlgEquiv.restrictScalarsHom F : Gal(Ω'/E') →* Gal(Ω'/F)) := by
+    ext g x
+    simpa using hφ g (c.symm x)
+  have hE := AlgEquiv.isEmbedding_restrictScalarsHom F E Ω
+  have hφ' : Topology.IsOpenEmbedding
+      (⇑(AlgEquiv.restrictScalarsHom F : Gal(Ω/E) →* Gal(Ω/F)) ∘ φ) := by
+    rw [h]
+    exact c.autCongrContinuousMulEquiv.toHomeomorph.isOpenEmbedding.comp
+      (AlgEquiv.isOpenEmbedding_restrictScalarsHom F E' Ω')
+  refine ⟨hE.of_comp_iff.1 hφ'.isEmbedding, ?_⟩
+  rw [← hE.injective.preimage_image (Set.range φ), ← Set.range_comp]
+  exact hφ'.isOpen_range.preimage hE.continuous
 
 variable [Normal K L]
 

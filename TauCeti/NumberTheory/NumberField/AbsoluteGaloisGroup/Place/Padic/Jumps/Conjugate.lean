@@ -78,8 +78,11 @@ theorem PadicPlaceEmbedding.toGal_comap :
   obtain ⟨e', he'⟩ := L'
   obtain rfl : e.comp (c : Ω' →+* Ω) = e' := by simpa using congrArg PadicPlaceEmbedding.e hL'
   ext1 g
-  rw [toGal_apply, MonoidHom.comp_apply, toGal_apply]
-  exact PadicAlgCl.decompositionSubgroupEquiv_comp_ringEquiv E E' e c hφ ⟨g, _⟩
+  rw [toGal_apply, MonoidHom.comp_apply, toGal_apply,
+    PadicAlgCl.decompositionSubgroupEquiv_comp_ringEquiv E E' e c hφ]
+  -- both sides are `decompositionSubgroupEquiv E e` at an element with underlying map `φ g`
+  refine congrArg (fun x ↦ (PadicAlgCl.decompositionSubgroupEquiv E e x).val) (Subtype.ext ?_)
+  simp only [ValuationSubring.coe_decompositionSubgroupComap, MulEquiv.subgroupCongr_apply]
 
 /-- For a number field `E'`, the image in `Gal(ℚ_ℓᵃˡᵍ/ℚ_ℓ)` of the decomposition group of `c⁻¹(A)`,
 under `φ` followed by the map of a local datum at `A`, is a neighbourhood of `1`. -/

@@ -12,18 +12,15 @@ public import TauCeti.NumberTheory.Padics.Complex.Basic
 public import TauCeti.NumberTheory.Padics.Complex.MaximalIdeal
 public import TauCeti.RingTheory.Perfectoid.Chart
 
-import Mathlib.RingTheory.PowerSeries.Inverse
 import TauCeti.NumberTheory.LocalField.FiniteExtension.IntermediateField
 import TauCeti.NumberTheory.LocalField.IntegerRing.Basic
-import TauCeti.NumberTheory.LocalField.Teichmuller
+import TauCeti.NumberTheory.LocalField.PowerSeries
 import TauCeti.NumberTheory.Padics.Complex.IntegerRing
 import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
 import TauCeti.RingTheory.Perfectoid.Chart.Existence
 import TauCeti.RingTheory.Perfectoid.Integral.AbsolutelyIntegrallyClosed
 import TauCeti.RingTheory.Perfectoid.Padic
 import TauCeti.RingTheory.Perfectoid.Untilt
-import TauCeti.RingTheory.PowerSeries.Evaluation
-import TauCeti.RingTheory.WittVector.FiniteField
 
 /-!
 # The chart of a uniformizer of a finite `p`-adic field
@@ -31,11 +28,10 @@ import TauCeti.RingTheory.WittVector.FiniteField
 Let `K / ℚ_[p]` be a finite extension inside `PadicAlgCl p`, with ramification index `e`, residue
 degree `f` and a uniformizer `π`. Write `Λ = W(𝔽_{p^f})` and `-p = π ^ e v` with a unit `v` of the
 ring of integers `𝒪[K]`. A series over `Λ` can be evaluated at a system `π♭` of `p`-power roots of
-`π`, and the image of `Λ⟦X⟧` under `θ` contains `𝒪[K]`: modulo `π`, every element of `𝒪[K]` is `0`
-or a Teichmüller representative, and one concludes by successive approximation. In particular `v` is
-the value of a unit series `A`, and `E = [π♭] ^ e A([π♭]) + p` defines a chart
-(`TauCeti.Perfectoid.Chart`) with `θ(z) = π` such that the image under `θ` of its ring `S` contains
-`𝒪[K]`.
+`π`, and the image of `Λ⟦X⟧` under `θ` contains `𝒪[K]`
+(`TauCeti.range_integerRing_subset_range_powerSeries`). In particular `v` is the value of a unit
+series `A`, and `E = [π♭] ^ e A([π♭]) + p` defines a chart (`TauCeti.Perfectoid.Chart`) with
+`θ(z) = π` such that the image under `θ` of its ring `S` contains `𝒪[K]`.
 
 Applied to `K = ℚ_p(α)`, this shows that every `α ∈ PadicAlgCl p` is, up to a power of `p`, the
 value of `θ` at an element of the ring `S` of a chart.
@@ -64,53 +60,6 @@ open Ideal IsLocalRing PowerSeries ValuativeRel _root_.WittVector
 namespace TauCeti.PadicComplexInt
 
 variable {p : ℕ} [hp : Fact p.Prime]
-
-section Series
-
-variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
-  [IsNonarchimedeanLocalField K] {k : Type*} [Field k] [CharP k p] [Finite k] {S : Type*}
-  [CommRing S] [IsDomain S] (hk : Nat.card 𝓀[K] = Nat.card k) {ψ : (WittVector p k)⟦X⟧ →+* S}
-  {j : 𝒪[K] →+* S} {π : 𝒪[K]} (hπ : Irreducible π) (hX : ψ X = j π)
-include hk hπ hX
-
-/-- A unit of `𝒪[K]` is a Teichmüller representative modulo `π`. -/
-private theorem exists_eq_teichmuller_add {y : 𝒪[K]} (hy : IsUnit y) :
-    ∃ (x : kˣ) (z : 𝒪[K]), j y = ψ (C (_root_.WittVector.teichmuller p (x : k))) + ψ X * j z := by
-  have hy' : residue 𝒪[K] y ^ (Nat.card 𝓀[K] - 1) = 1 := by
-    have := Fintype.ofFinite 𝓀[K]
-    rw [Nat.card_eq_fintype_card]
-    exact FiniteField.pow_card_sub_one_eq_one _ ((residue_ne_zero_iff_isUnit y).mpr hy)
-  have h : j (teichmullerLift K (residue 𝒪[K] y)) ^ (Nat.card k - 1) = 1 := by
-    simp [← map_pow, ← hk, hy']
-  obtain ⟨x, hx⟩ := ((ψ.comp C).pow_natCard_sub_one_eq_one_iff_exists_teichmuller _).mp h
-  obtain ⟨z, hz⟩ : π ∣ y - teichmullerLift K (residue 𝒪[K] y) := by
-    rw [← mem_span_singleton, ← hπ.maximalIdeal_eq, ← residue_eq_zero_iff, map_sub,
-      residue_teichmullerLift, sub_self]
-  refine ⟨x, z, ?_⟩
-  rw [← RingHom.comp_apply, hx, hX, ← map_mul, ← hz, map_sub, add_sub_cancel]
-
-/-- Every element of `𝒪[K]` is the value of a power series at `π`. -/
-private theorem range_subset_range [IsHausdorff (span {ψ X}) S] : Set.range j ⊆ Set.range ψ := by
-  refine subset_range_of_forall_exists ψ ?_
-  rintro _ ⟨y, rfl⟩
-  by_cases hy : IsUnit y
-  · obtain ⟨x, z, h⟩ := exists_eq_teichmuller_add hk hπ hX hy
-    exact ⟨_, _, ⟨z, rfl⟩, h⟩
-  · obtain ⟨z, rfl⟩ : π ∣ y := by
-      rwa [← mem_span_singleton, ← hπ.maximalIdeal_eq, mem_maximalIdeal, mem_nonunits_iff]
-    exact ⟨0, j z, ⟨z, rfl⟩, by simp [hX]⟩
-
-/-- Every unit of `𝒪[K]` is the value of a unit power series at `π`. -/
-private theorem exists_units_map_eq [IsHausdorff (span {ψ X}) S] (v : 𝒪[K]ˣ) :
-    ∃ A : ((WittVector p k)⟦X⟧)ˣ, ψ A = j v := by
-  obtain ⟨x, z, h⟩ := exists_eq_teichmuller_add hk hπ hX v.isUnit
-  obtain ⟨g, hg⟩ := range_subset_range hk hπ hX ⟨z, rfl⟩
-  have hA : IsUnit (C (_root_.WittVector.teichmuller p (x : k)) + X * g) := by
-    rw [PowerSeries.isUnit_iff_constantCoeff]
-    simpa using x.isUnit.map (_root_.WittVector.teichmuller p)
-  exact ⟨hA.unit, by rw [hA.unit_spec, map_add, map_mul, hg, ← h]⟩
-
-end Series
 
 section LocalField
 
@@ -159,10 +108,10 @@ theorem exists_chart_of_irreducible {π : 𝒪[K]} (hπ : Irreducible π) :
   have hk : Nat.card 𝓀[K] = Nat.card k := by
     rw [natCard_residueField ℚ_[p] K, Padic.natCard_residueField,
       IsAbsolutelyIntegrallyClosed.natCard_frobeniusFixedSubring p hf]
-  obtain ⟨A, hA⟩ := exists_units_map_eq hk hπ hX v
+  obtain ⟨A, hA⟩ := exists_units_powerSeries_map_eq hk hπ hX v
   obtain ⟨c, rfl, hz, he, -⟩ := hchart A hA
   refine ⟨c, he, by rw [c.fontaineTheta_z, hz, hj], fun y ↦ ?_⟩
-  obtain ⟨g, hg⟩ := range_subset_range hk hπ hX ⟨y, rfl⟩
+  obtain ⟨g, hg⟩ := range_integerRing_subset_range_powerSeries hk hπ hX ⟨y, rfl⟩
   exact ⟨c.seriesMap g, c.seriesMap_mem_S g, (congrArg _ hg).trans (hj y)⟩
 
 end LocalField

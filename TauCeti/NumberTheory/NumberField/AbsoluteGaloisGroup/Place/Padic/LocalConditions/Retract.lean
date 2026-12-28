@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Jumps.Conjugate
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.LocalConditions
 
-import TauCeti.FieldTheory.Galois.ConjugateEmbedding
+import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.LinearAlgebra.End.Aeval
 import TauCeti.RingTheory.Perfectoid.AMax.GaloisAdmissible.Functoriality
 import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.InertiaSubgroup
