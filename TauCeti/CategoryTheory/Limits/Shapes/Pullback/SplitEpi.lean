@@ -24,9 +24,11 @@ whose projections are `g ≫ s` and `𝟙 T`, that is, the section `pullbackSect
 lift `g ≫ s` of `g` through `f`. The construction is packaged as
 `CategoryTheory.SplitEpi.pullback`; its projection formulas characterize it uniquely, and
 together with the original section it forms a pullback square
-(`CategoryTheory.SplitEpi.isPullback_pullback_section`). The file also records naturality in
-both the split epimorphism and the base-change morphism, and supplies the corresponding
-low-priority `IsSplitEpi` instance.
+(`CategoryTheory.SplitEpi.isPullback_pullback_section`). More generally, for any pullback square
+exhibiting `f'` as a base change of `f`, a section of `f'` compatible with a section of `f` forms
+a pullback square with it (`CategoryTheory.IsPullback.of_sections`). The file also records
+naturality in both the split epimorphism and the base-change morphism, and supplies the
+corresponding low-priority `IsSplitEpi` instance.
 
 For a scheme over a field, a rational point is precisely such a chosen section of the
 structure morphism, so this construction is base change of rational points.
@@ -41,6 +43,16 @@ namespace CategoryTheory
 universe v u
 
 variable {C : Type u} [Category.{v} C]
+
+/-- **A base-changed section is a base change of the section.** Let `H` be a pullback square
+exhibiting `f' : X' ⟶ S'` as the base change of `f : X ⟶ S` along `t : S' ⟶ S`, with projection
+`pX : X' ⟶ X`. If `x` is a section of `f` and `x'` a section of `f'` with `x' ≫ pX = t ≫ x`, then
+the square formed by `x'`, `t`, `pX` and `x` is a pullback square. -/
+lemma IsPullback.of_sections {X X' S S' : C} {pX : X' ⟶ X} {f' : X' ⟶ S'} {f : X ⟶ S}
+    {t : S' ⟶ S} (H : IsPullback pX f' f t) {x : S ⟶ X} {x' : S' ⟶ X'} (hx : x ≫ f = 𝟙 S)
+    (hx' : x' ≫ f' = 𝟙 S') (w : x' ≫ pX = t ≫ x) : IsPullback x' t pX x :=
+  -- Paste with `H`; both horizontal composites are identities.
+  .of_right (by rw [hx', hx]; exact .id_horiz t) w H.flip
 
 namespace SplitEpi
 
@@ -72,9 +84,7 @@ lemma pullback_section_fst (h : SplitEpi f) {T : C} (g : T ⟶ S) [HasPullback f
 `(h.pullback g).section_`, `g`, the first projection and `h.section_` is a pullback square. -/
 lemma isPullback_pullback_section (h : SplitEpi f) {T : C} (g : T ⟶ S) [HasPullback f g] :
     IsPullback (h.pullback g).section_ g (Limits.pullback.fst f g) h.section_ :=
-  -- Paste with the pullback square of `f` and `g`; both horizontal composites are identities.
-  .of_right (by simpa only [(h.pullback g).id, h.id] using IsPullback.id_horiz g)
-    (h.pullback_section_fst g) (IsPullback.of_hasPullback f g).flip
+  (IsPullback.of_hasPullback f g).of_sections h.id (h.pullback g).id (h.pullback_section_fst g)
 
 /-- The two projection formulas uniquely determine the pulled-back section. -/
 lemma eq_pullback_section (h : SplitEpi f) {T : C} (g : T ⟶ S) [HasPullback f g]

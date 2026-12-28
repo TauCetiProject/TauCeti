@@ -207,9 +207,8 @@ theorem existsUnique_flowOf_mem_frontier (hx : x ∉ liouvilleSkeleton Z) :
 skeleton. -/
 theorem liouvilleBoundaryTime_flowOf (hx : x ∉ liouvilleSkeleton Z) (s : ℝ) :
     liouvilleBoundaryTime Z W (flowOf Z s x) = liouvilleBoundaryTime Z W x + s := by
-  have := h.finiteDimensional x
-  have hsx := (flowOf_mem_liouvilleSkeleton_iff ((h.contMDiff_of_interior_eq hZ).of_le (by simp))
-    (h.isCompleteVectorField hZ) s).not.2 hx
+  have hsx := (flowOf_mem_liouvilleSkeleton_iff
+    ((h.contMDiff_of_interior_eq hZ).of_le (by simp)) s).not.2 hx
   rw [h.liouvilleBoundaryTime_eq_iff hZ hsx, h.flowOf_flowOf hZ, neg_add, neg_add_cancel_right]
   exact h.flowOf_neg_liouvilleBoundaryTime_mem_frontier hZ hx
 
@@ -231,14 +230,13 @@ theorem liouvilleBoundaryTime_eq_log_liouvilleRadialCoordinate (hx : x ∉ inter
 point of the skeleton in the Liouville domain at all times. -/
 theorem liouvilleBoundaryTime_of_mem_liouvilleSkeleton (hx : x ∈ liouvilleSkeleton Z) :
     liouvilleBoundaryTime Z W x = 0 := by
-  have := h.finiteDimensional x
   rw [liouvilleBoundaryTime_def, ← Real.sInf_univ]
   congr 1
   refine eq_univ_of_forall fun t ↦ ?_
   rw [mem_ofPred_eq]
   refine interior_subset (h.liouvilleSkeleton_subset_interior hZ ?_)
-  exact (flowOf_mem_liouvilleSkeleton_iff ((h.contMDiff_of_interior_eq hZ).of_le (by simp))
-    (h.isCompleteVectorField hZ) _).2 hx
+  exact (flowOf_mem_liouvilleSkeleton_iff
+    ((h.contMDiff_of_interior_eq hZ).of_le (by simp)) _).2 hx
 
 /-- A point lies in the Liouville domain exactly when its boundary time is nonpositive. -/
 theorem liouvilleBoundaryTime_nonpos_iff : liouvilleBoundaryTime Z W x ≤ 0 ↔ x ∈ W := by
@@ -319,9 +317,9 @@ off the skeleton (`TauCeti.IsLiouvilleCompletion.contMDiffAt_liouvilleBoundaryTi
 theorem bijOn_flowOf_prod_frontier :
     BijOn (fun p : ℝ × M ↦ flowOf Z p.1 p.2) (univ ×ˢ frontier W) (liouvilleSkeleton Z)ᶜ := by
   refine ⟨fun p hp ↦
-    have := h.finiteDimensional p.2
-    (flowOf_mem_liouvilleSkeleton_iff ((h.contMDiff_of_interior_eq hZ).of_le (by simp))
-      (h.isCompleteVectorField hZ) p.1).not.2 (h.notMem_liouvilleSkeleton_of_mem_frontier hZ hp.2),
+    (flowOf_mem_liouvilleSkeleton_iff
+      ((h.contMDiff_of_interior_eq hZ).of_le (by simp)) p.1).not.2
+      (h.notMem_liouvilleSkeleton_of_mem_frontier hZ hp.2),
     h.injOn_flowOf_prod_frontier hZ, fun x hx ↦ ?_⟩
   refine ⟨(liouvilleBoundaryTime Z W x, flowOf Z (-liouvilleBoundaryTime Z W x) x),
     ⟨mem_univ _, h.flowOf_neg_liouvilleBoundaryTime_mem_frontier hZ hx⟩, ?_⟩

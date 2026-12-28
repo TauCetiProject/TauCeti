@@ -111,7 +111,8 @@ private theorem isGFinite_iff_finiteDimensional_span (κ : K →* G)
     toLinearMap := (coindV φ σ).subtype.comp (contMDiffCoind I ∞ φ σ).toSubmodule.subtype
     isIntertwining' k := by
       ext w x
-      simp only [ρ, τ, LinearMap.comp_apply, MonoidHom.comp_apply, rightRegular_apply]
+      simp only [ρ, τ, LinearMap.comp_apply, MonoidHom.comp_apply, rightRegular_apply,
+        Submodule.subtype_apply, Subrepresentation.coe_toRepresentation_apply]
       exact coe_coind_apply φ σ (κ k) x w.val }
   have hL : Function.Injective L :=
     (coindV φ σ).subtype_injective.comp (contMDiffCoind I ∞ φ σ).toSubmodule.subtype_injective

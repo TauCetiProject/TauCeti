@@ -11,6 +11,7 @@ public import TauCeti.Combinatorics.Young.Kostka
 import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Algebra.Order.BigOperators.Sum.ByParts
 import TauCeti.Combinatorics.Young.Diagram
+import TauCeti.Combinatorics.Young.Partitions
 
 /-!
 # Schur polynomials
@@ -587,10 +588,7 @@ theorem map_schurPoly {S : Type*} [CommSemiring S] (f : R →+* S) :
 empty tableau contributing the empty monomial. -/
 @[simp]
 theorem schurPoly_partition_zero (p : Nat.Partition 0) : schurPoly σ R p = 1 := by
-  have hbot : ofPartition p = ⊥ :=
-    YoungDiagram.ext ((Finset.card_eq_zero.mp (card_ofPartition p)).trans
-      YoungDiagram.cells_bot.symm)
-  rw [schurPoly, hbot, diagramSchurPoly_bot, map_one]
+  rw [schurPoly, YoungDiagram.ofPartition_partition_zero p, diagramSchurPoly_bot, map_one]
 
 /-- **A Schur polynomial vanishes for a partition with more parts than the alphabet has letters**,
 over every commutative semiring; `TauCeti.schurPoly_eq_zero_iff` is the converse over a nontrivial

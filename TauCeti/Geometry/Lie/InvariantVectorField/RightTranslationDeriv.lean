@@ -109,7 +109,7 @@ theorem rightTranslationDeriv_mulHom {R F : Type*} [NormedField R] [NormedAlgebr
 end
 
 /-- Right differentiation commutes with precomposition by a left translation. -/
-theorem rightTranslationDeriv_mul_left [Semigroup G] [One G] (X : TangentSpace I (1 : G))
+theorem rightTranslationDeriv_comp_mul_left [Semigroup G] [One G] (X : TangentSpace I (1 : G))
     (f : G → V) (a : G) :
     rightTranslationDeriv X (fun y ↦ f (a * y)) = fun x ↦ rightTranslationDeriv X f (a * x) := by
   funext x
@@ -124,7 +124,8 @@ theorem rightTranslationDeriv_eq_frameDeriv [Group G]
   funext x
   rw [rightTranslationDeriv_apply, frameDeriv_apply]
   by_cases hf : MDifferentiableAt I 𝓘(𝕜, V) f x
-  · exact mvfderiv_comp_apply_of_eq 1 hf (hL x 1) (mul_one x) X
+  · rw [mulInvariantVectorField]
+    exact mvfderiv_comp_apply_of_eq 1 hf (hL x 1) (mul_one x) X
   have h : ¬ MDifferentiableAt I 𝓘(𝕜, V) (fun g ↦ f (x * g)) 1 := by
     intro hd
     apply hf
