@@ -17,7 +17,7 @@ import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.NumberTheory.Cyclotomic.PadicTower.Expansion
 import TauCeti.RingTheory.Perfection
 import TauCeti.NumberTheory.Padics.Complex.Basic
-import TauCeti.NumberTheory.Padics.NormedAlgebra
+import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.RingTheory.Huber.Normed
 import TauCeti.RingTheory.RootsOfUnity.Ultrametric
 
