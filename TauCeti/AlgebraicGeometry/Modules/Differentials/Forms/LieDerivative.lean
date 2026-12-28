@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Forms.DeRham
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.VectorField
-public import TauCeti.RingTheory.Kaehler.DeRham.LieDerivative.Basic
+public import TauCeti.RingTheory.Kaehler.DeRham.LieDerivative.Forms
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 
 /-!
@@ -16,7 +16,7 @@ import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 Let `X` be a scheme over commutative rings `k` and `R`, and let `D` be a `k`-linear vector field on
 `X`. Suppose that `d (D r) = 0` in the relative differentials for every `r : R`, for instance that
 `D` lifts a derivation of `R`. The vector field `D` need not be `R`-linear. The Lie derivatives
-`Derivation.deRhamLieDeriv` along the derivations `D_U`, for `U` affine, commute with restriction,
+`Derivation.deRhamLieDerivForms` along `D_U`, for `U` affine, commute with restriction,
 so they glue to an additive endomorphism `L_D` of the sheaf `Ωᵖ_{X/R}`.
 
 ## Main declarations
@@ -24,6 +24,8 @@ so they glue to an additive endomorphism `L_D` of the sheaf `Ωᵖ_{X/R}`.
 * `AlgebraicGeometry.Scheme.VectorField.lieDerivative`: the Lie derivative `L_D` on `Ωᵖ_{X/R}`.
 * `AlgebraicGeometry.Scheme.VectorField.lieDerivative_app_differentialFormsSectionsEquiv`: over an
   affine open `U`, `L_D` is the Lie derivative of algebraic forms along `D_U`.
+* `AlgebraicGeometry.Scheme.VectorField.lieDerivative_unique`: the affine formula determines
+  the Lie derivative uniquely.
 
 ## References
 
@@ -50,59 +52,60 @@ variable (D : X.VectorField k)
   (hD : ∀ (U : X.affineOpens) (r : R),
     KaehlerDifferential.D R Γ(X, U) (D.app U (algebraMap R Γ(X, U) r)) = 0) (p : ℕ)
 
-private def affineLie (U : X.affineOpens) : DeRham.Forms R Γ(X, U) p →+ DeRham.Forms R Γ(X, U) p :=
-  (((D.app U).deRhamLieDeriv (hD U)).toAddMonoidHom.comp
-    (⋀[Γ(X, U)]^p Ω[Γ(X, U)⁄R]).subtype.toAddMonoidHom).codRestrict
-      (⋀[Γ(X, U)]^p Ω[Γ(X, U)⁄R]).toAddSubmonoid
-      fun ω ↦ (D.app U).deRhamLieDeriv_mem_exteriorPower (hD U) ω.property
-
-private lemma coe_affineLie (U : X.affineOpens) (ω : DeRham.Forms R Γ(X, U) p) :
-    (D.affineLie hD p U ω : ExteriorAlgebra Γ(X, U) Ω[Γ(X, U)⁄R]) =
-      (D.app U).deRhamLieDeriv (hD U) ω :=
-  rfl
-
 private lemma map_affineLie {V U : X.affineOpens} (hVU : V.val ≤ U.val)
     (ω : DeRham.Forms R Γ(X, U) p) :
     letI : Algebra Γ(X, U) Γ(X, V) := (Scheme.Hom.appLE (𝟙 X) U.val V.val hVU).hom.toAlgebra
     haveI : IsScalarTower R Γ(X, U) Γ(X, V) :=
       Scheme.Modules.isScalarTower_baseRingToStructurePresheaf_appLE R (𝟙 X) U.val V.val hVU
     (differentialForms R (X ↘ Spec (.of R)) p).presheaf.map (homOfLE hVU).op
-        (differentialFormsSectionsEquiv R X U p (D.affineLie hD p U ω)) =
-      differentialFormsSectionsEquiv R X V p (D.affineLie hD p V
+        (differentialFormsSectionsEquiv R X U p ((D.app U).deRhamLieDerivForms (hD U) p ω)) =
+      differentialFormsSectionsEquiv R X V p ((D.app V).deRhamLieDerivForms (hD V) p
         (DeRham.pullback (IsScalarTower.toAlgHom R Γ(X, U) Γ(X, V)) p ω)) := by
   let : Algebra Γ(X, U) Γ(X, V) := (Scheme.Hom.appLE (𝟙 X) U.val V.val hVU).hom.toAlgebra
   have : IsScalarTower R Γ(X, U) Γ(X, V) :=
     Scheme.Modules.isScalarTower_baseRingToStructurePresheaf_appLE R (𝟙 X) U.val V.val hVU
   rw [map_differentialFormsSectionsEquiv R X hVU p]
-  refine congrArg (differentialFormsSectionsEquiv R X V p) (Subtype.ext ?_)
-  rw [DeRham.coe_pullback, coe_affineLie, coe_affineLie, DeRham.coe_pullback]
-  refine Derivation.map_deRhamLieDeriv _ (hD U) (hD V) (fun a ↦ ?_) ω.val
+  refine congrArg (differentialFormsSectionsEquiv R X V p)
+    (Derivation.pullback_deRhamLieDerivForms _ (hD U) (hD V) (fun a ↦ ?_) ω)
   have h (b : Γ(X, U)) : algebraMap Γ(X, U) Γ(X, V) b = X.presheaf.map (homOfLE hVU).op b := by
     simp only [RingHom.algebraMap_toAlgebra, Scheme.Hom.id_appLE]
   rw [IsScalarTower.coe_toAlgHom', h, h]
   exact (D.app_map (homOfLE hVU) a).symm
+
+private def affineLieApp (U : X.affineOpens) :
+    (differentialForms R (X ↘ Spec (.of R)) p).presheaf.obj (op U.val) ⟶
+      (differentialForms R (X ↘ Spec (.of R)) p).presheaf.obj (op U.val) :=
+  AddCommGrpCat.ofHom
+    ((differentialFormsSectionsEquiv R X U p).toAddEquiv.toAddMonoidHom.comp
+      (((D.app U).deRhamLieDerivForms (hD U) p).comp
+        (differentialFormsSectionsEquiv R X U p).symm.toAddEquiv.toAddMonoidHom))
+
+private lemma affineLieApp_apply (U : X.affineOpens) (ω : DeRham.Forms R Γ(X, U) p) :
+    D.affineLieApp hD p U (differentialFormsSectionsEquiv R X U p ω) =
+      differentialFormsSectionsEquiv R X U p ((D.app U).deRhamLieDerivForms (hD U) p ω) := by
+  -- The underlying function of ofHom is the composite of the three additive maps.
+  let e := differentialFormsSectionsEquiv R X U p
+  exact congrArg (fun x ↦ e ((D.app U).deRhamLieDerivForms (hD U) p x)) (e.symm_apply_apply ω)
 
 private def affineLieHom :
     (inducedFunctor (fun U : X.affineOpens ↦ U.val)).op ⋙
         (differentialForms R (X ↘ Spec (.of R)) p).presheaf ⟶
       (inducedFunctor (fun U : X.affineOpens ↦ U.val)).op ⋙
         (differentialForms R (X ↘ Spec (.of R)) p).presheaf where
-  app U := AddCommGrpCat.ofHom
-    ((differentialFormsSectionsEquiv R X U.unop p).toAddEquiv.toAddMonoidHom.comp
-      ((D.affineLie hD p U.unop).comp
-        (differentialFormsSectionsEquiv R X U.unop p).symm.toAddEquiv.toAddMonoidHom))
+  app U := D.affineLieApp hD p U.unop
   naturality U V i := by
     ext ω
     obtain ⟨α, rfl⟩ := (differentialFormsSectionsEquiv R X U.unop p).surjective ω
     let h : V.unop.val ≤ U.unop.val := leOfHom i.unop.hom
-    let eU := differentialFormsSectionsEquiv R X U.unop p
-    let eV := differentialFormsSectionsEquiv R X V.unop p
-    refine (congrArg (fun x ↦ eV (D.affineLie hD p V.unop (eV.symm x)))
-      (map_differentialFormsSectionsEquiv R X h p α)).trans ?_
-    refine (congrArg (fun x ↦ eV (D.affineLie hD p V.unop x)) (eV.symm_apply_apply _)).trans ?_
-    refine (D.map_affineLie hD p h α).symm.trans ?_
-    exact congrArg (fun x ↦ (differentialForms R (X ↘ Spec (.of R)) p).presheaf.map (homOfLE h).op
-      (eU (D.affineLie hD p U.unop x))) (eU.symm_apply_apply α).symm
+    simp only [Functor.comp_map, Functor.op_map, inducedFunctor_map, ConcreteCategory.comp_apply]
+    rw [show i.unop.hom = homOfLE h from Subsingleton.elim _ _,
+      affineLieApp_apply, map_affineLie D hD p h,
+      map_differentialFormsSectionsEquiv R X h p, affineLieApp_apply]
+
+private lemma affineLieHom_app_apply (U : X.affineOpens) (ω : DeRham.Forms R Γ(X, U) p) :
+    (D.affineLieHom hD p).app (op U) (differentialFormsSectionsEquiv R X U p ω) =
+      differentialFormsSectionsEquiv R X U p ((D.app U).deRhamLieDerivForms (hD U) p ω) :=
+  D.affineLieApp_apply hD p U ω
 
 /-- The Lie derivative along `D` of relative differential `p`-forms, for a vector field `D` with
 `d (D r) = 0` in the relative differentials for every `r` in the base ring `R`. -/
@@ -117,11 +120,23 @@ differential forms along the derivation `D_U`. -/
 theorem lieDerivative_app_differentialFormsSectionsEquiv (U : X.affineOpens)
     (ω : DeRham.Forms R Γ(X, U) p) :
     (D.lieDerivative hD p).app (op U.val) (differentialFormsSectionsEquiv R X U p ω) =
-      differentialFormsSectionsEquiv R X U p ⟨(D.app U).deRhamLieDeriv (hD U) ω.val,
-        (D.app U).deRhamLieDeriv_mem_exteriorPower (hD U) ω.property⟩ := by
+      differentialFormsSectionsEquiv R X U p ((D.app U).deRhamLieDerivForms (hD U) p ω) := by
   unfold lieDerivative
-  rw [TopCat.Sheaf.extend_hom_app _ ⟨_, _⟩ X.isBasis_range_affineOpens]
-  exact congrArg (fun x ↦ differentialFormsSectionsEquiv R X U p (D.affineLie hD p U x))
-    ((differentialFormsSectionsEquiv R X U p).symm_apply_apply ω)
+  rw [TopCat.Sheaf.extend_hom_app _ ⟨_, _⟩ X.isBasis_range_affineOpens, affineLieHom_app_apply]
+
+/-- The formula on affine opens uniquely determines the Lie derivative on relative forms. -/
+theorem lieDerivative_unique
+    (φ : (differentialForms R (X ↘ Spec (.of R)) p).presheaf ⟶
+      (differentialForms R (X ↘ Spec (.of R)) p).presheaf)
+    (hφ : ∀ (U : X.affineOpens) (ω : DeRham.Forms R Γ(X, U) p),
+      φ.app (op U.val) (differentialFormsSectionsEquiv R X U p ω) =
+        differentialFormsSectionsEquiv R X U p ((D.app U).deRhamLieDerivForms (hD U) p ω)) :
+    φ = D.lieDerivative hD p := by
+  apply TopCat.Sheaf.hom_ext _ ⟨_, (differentialForms R (X ↘ Spec (.of R)) p).isSheaf⟩
+    X.isBasis_range_affineOpens
+  intro U
+  ext ω
+  obtain ⟨α, rfl⟩ := (differentialFormsSectionsEquiv R X U p).surjective ω
+  exact (hφ U α).trans (D.lieDerivative_app_differentialFormsSectionsEquiv hD p U α).symm
 
 end AlgebraicGeometry.Scheme.VectorField

@@ -118,9 +118,7 @@ theorem setLIntegral_lintegral_pathMeasure_succ {n : ℕ} {A : Set Environment}
     rw [← lintegral_lintegral_population_one
       (g := fun y ↦ F (Fin.snoc x (x (Fin.last n) + y))) (by fun_prop)]
     refine lintegral_congr fun ω ↦ ?_
-    rw [population_one, lintegral_sum_measure]
-    refine tsum_congr fun i ↦ ?_
-    cases ω [] i <;> simp
+    rw [population_one, lintegral_childMeasure]
   have h := setLIntegral_tsum_generation_subtree L hA hH
   simp only [hinner, subtree_apply, List.append_nil] at h
   simp_rw [lintegral_pathMeasure_succ, lintegral_pathMeasure, ← h]

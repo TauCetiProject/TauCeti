@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Section
 public import TauCeti.Geometry.Symplectic.Floer.Transversality.WeakCokernel
 import TauCeti.LinearAlgebra.Submodule.Quotient
 import TauCeti.MeasureTheory.Function.Lp.Dual.SupSpan
+import TauCeti.MeasureTheory.Measure.OpenPos
 
 /-!
 # Hamiltonian variations and the cokernel of the linearized Floer operator on `W^{1,p}`
@@ -258,10 +259,9 @@ theorem sup_span_conformalHamiltonianVariationsOn_eq_top_of_forall_toW1p_mem
     (memLpLoc_of_memLp_areaMeasure hρ (Lp.memLp η)).continuousOn_smul
       (Real.continuous_sqrt.comp_continuousOn hρ.continuousOn)
   -- The open set `O` meets `Ω`, since `U \ Ω` is a null set.
-  have hOΩ : (O ∩ Ω).Nonempty := by
-    rw [← not_disjoint_iff_nonempty_inter]
-    exact fun hd ↦ hOne.ne_empty (hO.eq_empty_of_measure_zero (μ := volume)
-      (measure_mono_null (subset_sdiff.2 ⟨hOU, hd⟩) hUΩ))
+  have hOΩ : (O ∩ Ω).Nonempty :=
+    hO.inter_nonempty_of_measure_sdiff_eq_zero hOne
+      (measure_mono_null (sdiff_subset_sdiff_left hOU) hUΩ)
   have h0 := ae_eq_zero_of_integral_floerLinearization_of_integral_floerOperator_add_sub
     hΩ hΩc hJ hJJ hKs hKt (fun z hz ↦ hu z (hΩU hz))
     ((ENNReal.HolderConjugate.lt_top_iff_one_lt p p.conjExponent).1 hp_top.lt_top)
@@ -274,12 +274,7 @@ theorem sup_span_conformalHamiltonianVariationsOn_eq_top_of_forall_toW1p_mem
     fun δK h₁ h₂ h₃ ↦ integral_sqrt_smul_floerOperator_add_sub_eq_zero hρ
       (inter_subset_left.trans hOU) (fun z hz ↦ hKs z hz.2) hu hηT h₁ h₂ h₃
   -- So `√ρ η`, hence `η`, vanishes almost everywhere on `U`, which carries the area measure.
-  have hUae : volume.restrict U ≤ volume.restrict Ω :=
-    Measure.restrict_mono_ae ((ae_subset (μ := volume)).2 hUΩ)
-  filter_upwards [areaMeasure_absolutelyContinuous.ae_le (ae_mono hUae h0),
-    ae_areaMeasure_mem hρ.isOpen.measurableSet] with z hz hzU
-  have hs : √(ρ z) ≠ 0 := (Real.sqrt_pos.2 (hρ.pos z hzU)).ne'
-  rwa [Pi.zero_apply, smul_eq_zero_iff_right hs] at hz
+  exact hρ.ae_eq_zero_of_sqrt_smul_ae_restrict_eq_zero hUΩ h0
 
 /-- **The universal linearized Floer operator on `W^{1,p}` is onto.** Let `V` be a
 finite-dimensional uniformly convex real normed space, such as an inner product space, with a

@@ -56,8 +56,8 @@ level included.
   prime `p`.
 * `TauCeti.cuspFormsOld_map_heckeTCuspNat_le`: the same in `Submodule.map` form.
 * `TauCeti.heckeTCuspNat_mem_cuspFormsNew_of_coprime`: `Tₚ` maps the new subspace into itself,
-  for `p` prime and coprime to `N`, with `TauCeti.cuspFormsNew_map_heckeTCuspNat_le_of_coprime`
-  as its `Submodule.map` form. Every prime is `TauCeti.heckeTCuspNat_mem_cuspFormsNew`, in
+  for `p` prime and coprime to `N`. Every prime is `TauCeti.heckeTCuspNat_mem_cuspFormsNew`, with
+  `TauCeti.cuspFormsNew_map_heckeTCuspNat_le` as its `Submodule.map` form, in
   `TauCeti.NumberTheory.ModularForms.Newforms.BadPrime.Stability`.
 * `TauCeti.coe_heckeRingHomCuspCharSpace_heckeTGeneratorGamma0_mem_cuspFormsOld`: the same
   old-space stability, for the Hecke-ring generator at a prime acting on `S_k(N, χ)`, and
@@ -226,15 +226,5 @@ theorem cuspFormsNew_comap_map_heckeRingHomCuspCharSpace_heckeTGeneratorGamma0_l
   rw [Submodule.map_le_iff_le_comap]
   exact fun F hF ↦
     coe_heckeRingHomCuspCharSpace_heckeTGeneratorGamma0_mem_cuspFormsNew hp hpN hF
-
-/-- The new subspace is Hecke-stable at a prime coprime to the level, in the `Submodule.map`
-form. -/
-theorem cuspFormsNew_map_heckeTCuspNat_le_of_coprime [NeZero N] (hp : p.Prime)
-    (hpN : Nat.Coprime p N) (k : ℤ) :
-    haveI : NeZero p := ⟨hp.ne_zero⟩
-    (cuspFormsNew N k).map (HeckeRing.GL2.heckeTCuspNat k p) ≤ cuspFormsNew N k := by
-  have : NeZero p := ⟨hp.ne_zero⟩
-  rw [Submodule.map_le_iff_le_comap]
-  exact fun _ hf ↦ heckeTCuspNat_mem_cuspFormsNew_of_coprime hp hpN hf
 
 end TauCeti
