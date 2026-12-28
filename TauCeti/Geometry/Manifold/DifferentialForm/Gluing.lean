@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
-import TauCeti.Geometry.Manifold.DifferentialForm.Opens
 public import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Descent
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.LocalDiffeomorph
@@ -14,11 +13,7 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.PartialDiffeom
 public import TauCeti.Geometry.Manifold.Gluing.PartialDiffeomorph
 
 /-!
-# Gluing differential forms
-
-Forms on an open cover glue when their values agree on overlaps
-(`TauCeti.SmoothForm.exists_glue_of_apply_eq`). The remaining constructions glue forms along
-a partial diffeomorphism.
+# Gluing differential forms along a partial diffeomorphism
 
 Let `Φ : Y ⇀ X` be a partial diffeomorphism between manifolds modelled on the same space, from an
 open subset of `Y` onto an open subset of `X`, and let `Z` be the gluing of `X` and `Y` along `Φ`
@@ -297,40 +292,3 @@ theorem isClosed_glueForm_iff : (Φ.glueForm hl hr α β hαβ).IsClosed ↔ α.
 end Smooth
 
 end PartialDiffeomorph
-
-namespace TauCeti.SmoothForm
-
-open TopologicalSpace
-
-/-- Smooth forms on an open cover that agree pointwise on overlaps glue to a smooth form on the
-covered open set. Restriction of the glued form recovers each given form. -/
-theorem exists_glue_of_apply_eq {E H M F ι : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-    [IsManifold I ∞ M] [NormedAddCommGroup F] [NormedSpace ℝ F] {k : ℕ}
-    {W : Opens M} {U : ι → Opens M} (hU : ∀ i, U i ≤ W)
-    (hcov : ∀ x : W, ∃ i, (x : M) ∈ U i)
-    (α : ∀ i, SmoothForm I (U i) F k)
-    (hα : ∀ i j (x : M) (hi : x ∈ U i) (hj : x ∈ U j),
-      (α i).val ⟨x, hi⟩ = (α j).val ⟨x, hj⟩) :
-    ∃ β : SmoothForm I W F k, ∀ i,
-      mpullback (Opens.inclusion (hU i)) (contMDiff_inclusion (hU i)) β = α i := by
-  classical
-  let idx (x : W) := (hcov x).choose
-  have hidx (x : W) : (x : M) ∈ U (idx x) := (hcov x).choose_spec
-  let γ : RoughForm I W F k := fun x ↦ (α (idx x)).val ⟨x, hidx x⟩
-  have he (i : ι) (x : U i) :
-      TauCeti.mpullback I I (Opens.inclusion (hU i)) γ x = (α i).val x := by
-    rw [mpullback_inclusion_apply]
-    exact hα _ _ _ _ _
-  have hsm : IsSmoothForm I ∞ γ := by
-    refine IsSmoothForm.of_mpullback_inclusion hU hcov fun i ↦ ?_
-    have hi : TauCeti.mpullback I I (Opens.inclusion (hU i)) γ = (α i).val := funext (he i)
-    rw [hi]
-    exact (α i).isSmoothForm
-  let β : SmoothForm I W F k := ⟨γ, hsm.mem_smoothBundleForms⟩
-  refine ⟨β, fun i ↦ ?_⟩
-  apply Subtype.ext
-  simp only [coe_mpullback]
-  exact funext (he i)
-
-end TauCeti.SmoothForm

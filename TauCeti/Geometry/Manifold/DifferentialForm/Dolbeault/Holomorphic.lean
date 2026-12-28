@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Complex.Analytic
 public import TauCeti.Geometry.Manifold.ContMDiff.RestrictScalars
-public import TauCeti.Geometry.Manifold.DifferentialForm.Dolbeault.ComplexManifold
+public import TauCeti.Geometry.Manifold.DifferentialForm.Dolbeault.Complex
 public import Mathlib.Geometry.Manifold.Algebra.SmoothFunctions
 import Mathlib.Geometry.Manifold.Complex
 
@@ -268,5 +268,288 @@ example : ∃ φ : LinearMap.ker ((ofComplexManifold ℂ ℂ).delBar (F := ℂ) 
   ⟨(kerDelBarZeroEquiv ℂ ℂ ℂ).symm ContMDiffMap.id, by
     rw [coe_kerDelBarZeroEquiv_symm_apply]
     simp [ContMDiffMap.id]⟩
+
+end TauCeti
+
+namespace TauCeti
+
+open SmoothAlmostComplexStructure Dolbeault CategoryTheory
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
+  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℂ E']
+  {M' : Type*} [TopologicalSpace M'] [ChartedSpace E' M'] [IsManifold 𝓘(ℂ, E') ∞ M']
+  {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℂ E'']
+  {M'' : Type*} [TopologicalSpace M''] [ChartedSpace E'' M''] [IsManifold 𝓘(ℂ, E'') ∞ M'']
+
+namespace Dolbeault.closedForms
+
+/-- Pullback of `∂bar`-closed forms of type `(p,q)` along a holomorphic map `f`, given as a smooth
+map of the underlying real manifolds whose differential is complex-linear. -/
+def mpullback {f : M → M'} (hf : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') ∞ f)
+    (hJ : IsPseudoholomorphic (ofComplexManifold E M) (ofComplexManifold E' M') f) (p q : ℕ) :
+    closedForms E' M' F p q →ₗ[ℂ] closedForms E M F p q :=
+  (mpullbackType hf hJ p q).restrict fun φ hφ ↦ by
+    rw [mem_closedForms, coe_mpullbackType, ← mpullback_delBar _ hf hJ,
+      (mem_closedForms p q φ).1 hφ, map_zero]
+
+/-- The underlying smooth form of the pullback of a `∂bar`-closed form is its pullback. -/
+@[simp]
+theorem coe_mpullback {f : M → M'} (hf : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') ∞ f)
+    (hJ : IsPseudoholomorphic (ofComplexManifold E M) (ofComplexManifold E' M') f) (p q : ℕ)
+    (φ : closedForms E' M' F p q) :
+    (mpullback hf hJ p q φ).val.val = SmoothForm.mpullback f hf φ.val.val :=
+  coe_mpullbackType hf hJ p q φ.val
+
+/-- Pullback of `∂bar`-closed forms along the identity is the identity. -/
+@[simp]
+theorem mpullback_id (p q : ℕ) :
+    mpullback (F := F) (f := id) contMDiff_id (isPseudoholomorphic_id (ofComplexManifold E M))
+      p q = LinearMap.id :=
+  LinearMap.ext fun φ ↦ Subtype.ext <| LinearMap.congr_fun (mpullbackType_id _ p q) φ.val
+
+/-- Pullback of `∂bar`-closed forms reverses composition. -/
+theorem mpullback_comp {f : M → M'} {g : M' → M''} (hf : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') ∞ f)
+    (hJ : IsPseudoholomorphic (ofComplexManifold E M) (ofComplexManifold E' M') f)
+    (hg : ContMDiff 𝓘(ℝ, E') 𝓘(ℝ, E'') ∞ g)
+    (hJ' : IsPseudoholomorphic (ofComplexManifold E' M') (ofComplexManifold E'' M'') g)
+    (p q : ℕ) :
+    mpullback (F := F) (hg.comp hf) (hJ'.comp hJ) p q =
+      mpullback hf hJ p q ∘ₗ mpullback hg hJ' p q :=
+  LinearMap.ext fun φ ↦ Subtype.ext <|
+    LinearMap.congr_fun (mpullbackType_comp hf hJ hg hJ' p q) φ.val
+
+/-- Pullback along a holomorphic map preserves `∂bar`-exact forms. -/
+theorem mpullback_mem_exactForms {f : M → M'} (hf : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') ∞ f)
+    (hJ : IsPseudoholomorphic (ofComplexManifold E M) (ofComplexManifold E' M') f) (p q : ℕ)
+    (φ : closedForms E' M' F p q) (hφ : φ.val ∈ exactForms E' M' F p q) :
+    (mpullback hf hJ p q φ).val ∈ exactForms E M F p q := by
+  cases q with
+  | zero =>
+    rw [exactForms_zero, Submodule.mem_bot] at hφ ⊢
+    refine Subtype.ext ?_
+    rw [coe_mpullback, hφ, Submodule.coe_zero, map_zero, Submodule.coe_zero]
+  | succ q =>
+    obtain ⟨ψ, hψ⟩ := (mem_exactForms_succ p q φ.val).1 hφ
+    exact (mem_exactForms_succ p q _).2
+      ⟨mpullbackType hf hJ p q ψ, by
+        rw [coe_mpullbackType, ← mpullback_delBar _ hf hJ, hψ, coe_mpullback]⟩
+
+end Dolbeault.closedForms
+
+end TauCeti
+
+namespace TauCeti
+
+open SmoothAlmostComplexStructure Dolbeault
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
+
+namespace Dolbeault.closedForms
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
+
+private theorem cast_complex_eq_real {a b : ℕ} (h : a = b) (φ : SmoothForm 𝓘(ℝ, E) M F a) :
+    LinearEquiv.cast (R := ℂ) (M := fun n ↦ SmoothForm 𝓘(ℝ, E) M F n) h φ =
+      LinearEquiv.cast (R := ℝ) (M := fun n ↦ SmoothForm 𝓘(ℝ, E) M F n) h φ := by
+  subst b
+  rfl
+
+/-- The holomorphic-degree differential on `∂bar`-closed forms of type `(p,q)`. -/
+def del (p q : ℕ) :
+    closedForms E M F p q →ₗ[ℂ] closedForms E M F (p + 1) q := by
+  let J := ofComplexManifold E M
+  let h : (p + q) + 1 = (p + 1) + q := by omega
+  let c := LinearEquiv.cast (R := ℂ) (M := fun n ↦ SmoothForm 𝓘(ℝ, E) M F n) h
+  let L : J.typeForms (F := F) p q →ₗ[ℂ] J.typeForms (F := F) (p + 1) q :=
+    ((c.toLinearMap.comp J.del).comp (J.typeForms (F := F) p q).subtype).codRestrict _
+      fun φ ↦ (J.mem_typeForms _ _ _).2 <| by
+        change (c (J.del φ.val)).IsOfType J (p + 1) q
+        dsimp only [c]
+        rw [cast_complex_eq_real]
+        exact (((J.mem_typeForms p q _).1 φ.property).del).cast h
+  exact L.restrict fun φ hφ ↦ by
+    apply (mem_closedForms _ _ _).2
+    change J.delBar (c (J.del φ.val)) = 0
+    dsimp only [c]
+    rw [cast_complex_eq_real]
+    rw [delBar_cast, delBar_del_ofComplexManifold, (mem_closedForms p q φ).1 hφ,
+      map_zero, neg_zero, map_zero]
+
+/-- On underlying smooth forms the differential is `∂`, with total degree transported. -/
+@[simp]
+theorem coe_del (p q : ℕ) (φ : closedForms E M F p q) :
+    (del p q φ).val.val =
+      LinearEquiv.cast (R := ℝ) (M := fun n ↦ SmoothForm 𝓘(ℝ, E) M F n)
+        (show (p + q) + 1 = (p + 1) + q by omega) ((ofComplexManifold E M).del φ.val.val) :=
+  cast_complex_eq_real _ _
+
+private theorem del_ofComplexManifold_cast {k l : ℕ} (h : k = l)
+    (φ : SmoothForm 𝓘(ℝ, E) M F k) :
+    (ofComplexManifold E M).del
+        (LinearEquiv.cast (R := ℝ) (M := fun n ↦ SmoothForm 𝓘(ℝ, E) M F n) h φ) =
+      LinearEquiv.cast (R := ℝ) (M := fun n ↦ SmoothForm 𝓘(ℝ, E) M F n)
+        (congrArg (· + 1) h) ((ofComplexManifold E M).del φ) := by
+  subst l
+  rfl
+
+/-- Successive holomorphic differentials of closed forms compose to zero. -/
+@[simp]
+theorem del_comp_del (p q : ℕ) :
+    (del (E := E) (M := M) (F := F) (p + 1) q).comp (del p q) = 0 := by
+  apply LinearMap.ext
+  intro φ
+  apply Subtype.ext
+  apply Subtype.ext
+  simp only [LinearMap.comp_apply, coe_del, LinearMap.zero_apply, Submodule.coe_zero]
+  rw [del_ofComplexManifold_cast, del_del_ofComplexManifold]
+  simp only [map_zero]
+
+variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℂ E']
+  {M' : Type*} [TopologicalSpace M'] [ChartedSpace E' M'] [IsManifold 𝓘(ℂ, E') ∞ M']
+
+/-- The holomorphic differential of closed forms commutes with holomorphic pullback. -/
+theorem del_mpullback {f : M → M'} (hf : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') ∞ f)
+    (hJ : IsPseudoholomorphic (ofComplexManifold E M) (ofComplexManifold E' M') f)
+    (p q : ℕ) (φ : closedForms E' M' F p q) :
+    del p q (mpullback hf hJ p q φ) = mpullback hf hJ (p + 1) q (del p q φ) := by
+  apply Subtype.ext
+  apply Subtype.ext
+  simp only [coe_del, coe_mpullback]
+  rw [SmoothForm.mpullback_cast, ← (ofComplexManifold E M).mpullback_del hf hJ]
+
+end Dolbeault.closedForms
+
+/-- Exterior differentiation of a holomorphic form. -/
+def holomorphicFormD (p : ℕ) :
+    closedForms E M ℂ p 0 →ₗ[ℂ] closedForms E M ℂ (p + 1) 0 :=
+  closedForms.del p 0
+
+/-- The holomorphic differential agrees with the exterior derivative. -/
+@[simp]
+theorem coe_holomorphicFormD (p : ℕ) (φ : closedForms E M ℂ p 0) :
+    ((holomorphicFormD p φ).val.val : SmoothForm 𝓘(ℝ, E) M ℂ (p + 1)) =
+      mextDerivₗ 𝓘(ℝ, E) (p + 0) φ.val.val := by
+  change (ofComplexManifold E M).del φ.val.val = _
+  symm
+  have hbar := (mem_closedForms p 0 φ.val).1 φ.property
+  simpa only [hbar, add_zero] using
+    (mextDerivₗ_eq_del_add_delBar_ofComplexManifold φ.val.val)
+
+/-- Two successive holomorphic exterior derivatives compose to zero. -/
+@[simp]
+theorem holomorphicFormD_comp_holomorphicFormD (p : ℕ) :
+    (holomorphicFormD (E := E) (M := M) (p + 1)).comp (holomorphicFormD p) = 0 := by
+  exact closedForms.del_comp_del p 0
+
+variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℂ E']
+  {M' : Type*} [TopologicalSpace M'] [ChartedSpace E' M'] [IsManifold 𝓘(ℂ, E') ∞ M']
+
+/-- Holomorphic exterior differentiation commutes with pullback along holomorphic maps. -/
+theorem holomorphicFormD_mpullback {f : M → M'}
+    (hf : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') ∞ f)
+    (hJ : IsPseudoholomorphic (ofComplexManifold E M) (ofComplexManifold E' M') f)
+    (p : ℕ) (φ : closedForms E' M' ℂ p 0) :
+    holomorphicFormD p (closedForms.mpullback hf hJ p 0 φ) =
+      closedForms.mpullback hf hJ (p + 1) 0 (holomorphicFormD p φ) :=
+  closedForms.del_mpullback hf hJ p 0 φ
+
+end TauCeti
+
+open CategoryTheory
+universe u v
+
+namespace TauCeti
+
+open SmoothAlmostComplexStructure Dolbeault
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
+
+/-- The holomorphic de Rham complex consists of holomorphic forms with exterior derivative. -/
+def holomorphicDeRhamComplex : CochainComplex (ModuleCat ℂ) ℕ :=
+  CochainComplex.of
+    (fun p ↦ ModuleCat.of ℂ (closedForms E M ℂ p 0))
+    (fun p ↦ ModuleCat.ofHom (holomorphicFormD p))
+    (fun p ↦ ModuleCat.hom_ext (holomorphicFormD_comp_holomorphicFormD p))
+
+/-- The terms of the holomorphic de Rham complex are holomorphic forms. -/
+def holomorphicDeRhamComplexXIso (p : ℕ) :
+    (holomorphicDeRhamComplex (E := E) (M := M)).X p ≅
+      ModuleCat.of ℂ (closedForms E M ℂ p 0) := Iso.refl _
+
+/-- The differential of the holomorphic de Rham complex is exterior differentiation. -/
+theorem holomorphicDeRhamComplex_d_apply (p : ℕ)
+    (φ : (holomorphicDeRhamComplex (E := E) (M := M)).X p) :
+    (holomorphicDeRhamComplex (E := E) (M := M)).d p (p + 1) φ =
+      (holomorphicDeRhamComplexXIso (E := E) (M := M) (p + 1)).inv
+        (holomorphicFormD p ((holomorphicDeRhamComplexXIso p).hom φ)) := by
+  simp [holomorphicDeRhamComplex, holomorphicDeRhamComplexXIso, CochainComplex.of_d]
+  rfl
+
+end TauCeti
+
+namespace TauCeti
+
+open SmoothAlmostComplexStructure Dolbeault
+open Opposite TopologicalSpace
+
+variable {E₁ E₂ : Type u} [NormedAddCommGroup E₁] [NormedSpace ℂ E₁]
+  [NormedAddCommGroup E₂] [NormedSpace ℂ E₂]
+  {M₁ M₂ : Type v} [TopologicalSpace M₁] [ChartedSpace E₁ M₁] [IsManifold 𝓘(ℂ, E₁) ∞ M₁]
+  [TopologicalSpace M₂] [ChartedSpace E₂ M₂] [IsManifold 𝓘(ℂ, E₂) ∞ M₂]
+
+/-- Holomorphic pullback as a map of de Rham complexes. -/
+def holomorphicDeRhamComplex.map {f : M₁ → M₂}
+    (hf : ContMDiff 𝓘(ℝ, E₁) 𝓘(ℝ, E₂) ∞ f)
+    (hJ : IsPseudoholomorphic (ofComplexManifold E₁ M₁) (ofComplexManifold E₂ M₂) f) :
+    holomorphicDeRhamComplex (E := E₂) (M := M₂) ⟶
+      holomorphicDeRhamComplex (E := E₁) (M := M₁) :=
+  CochainComplex.ofHom (fun p ↦ ModuleCat.ofHom (closedForms.mpullback hf hJ p 0)) fun p ↦ by
+    apply ModuleCat.hom_ext
+    apply LinearMap.ext
+    intro φ
+    simp only [ModuleCat.hom_comp, ModuleCat.hom_ofHom,
+      holomorphicDeRhamComplex, CochainComplex.of_d]
+    exact (holomorphicFormD_mpullback hf hJ p φ).symm
+
+/-- The cochain map is degreewise pullback under the canonical identifications. -/
+@[reassoc]
+theorem holomorphicDeRhamComplex.map_f {f : M₁ → M₂}
+    (hf : ContMDiff 𝓘(ℝ, E₁) 𝓘(ℝ, E₂) ∞ f)
+    (hJ : IsPseudoholomorphic (ofComplexManifold E₁ M₁) (ofComplexManifold E₂ M₂) f) (p : ℕ) :
+    (holomorphicDeRhamComplex.map hf hJ).f p ≫
+      (holomorphicDeRhamComplexXIso (E := E₁) (M := M₁) p).hom =
+      (holomorphicDeRhamComplexXIso (E := E₂) (M := M₂) p).hom ≫
+        ModuleCat.ofHom (closedForms.mpullback hf hJ p 0) := by
+  exact (Category.comp_id _).trans (Category.id_comp _).symm
+
+/-- The identity induces the identity on the holomorphic de Rham complex. -/
+@[simp]
+theorem holomorphicDeRhamComplex.map_id :
+    holomorphicDeRhamComplex.map (f := (id : M₁ → M₁)) contMDiff_id
+      (isPseudoholomorphic_id (ofComplexManifold E₁ M₁)) = 𝟙 _ := by
+  ext p : 2
+  simp [holomorphicDeRhamComplex.map, ModuleCat.ofHom_id]
+  rfl
+
+variable {E₃ : Type u} [NormedAddCommGroup E₃] [NormedSpace ℂ E₃]
+  {M₃ : Type v} [TopologicalSpace M₃] [ChartedSpace E₃ M₃] [IsManifold 𝓘(ℂ, E₃) ∞ M₃]
+
+/-- Pullback on holomorphic de Rham complexes reverses composition. -/
+theorem holomorphicDeRhamComplex.map_comp {f : M₁ → M₂} {g : M₂ → M₃}
+    (hf : ContMDiff 𝓘(ℝ, E₁) 𝓘(ℝ, E₂) ∞ f)
+    (hJ : IsPseudoholomorphic (ofComplexManifold E₁ M₁) (ofComplexManifold E₂ M₂) f)
+    (hg : ContMDiff 𝓘(ℝ, E₂) 𝓘(ℝ, E₃) ∞ g)
+    (hJ' : IsPseudoholomorphic (ofComplexManifold E₂ M₂) (ofComplexManifold E₃ M₃) g) :
+    holomorphicDeRhamComplex.map (hg.comp hf) (hJ'.comp hJ) =
+      holomorphicDeRhamComplex.map hg hJ' ≫ holomorphicDeRhamComplex.map hf hJ := by
+  ext p : 2
+  simp only [holomorphicDeRhamComplex.map, HomologicalComplex.comp_f,
+    closedForms.mpullback_comp hf hJ hg hJ', ModuleCat.ofHom_comp]
+  rfl
+
 
 end TauCeti

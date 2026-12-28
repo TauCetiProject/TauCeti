@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.DeRham.ExtendByZero
 public import TauCeti.Geometry.Manifold.DeRham.Map
 public import TauCeti.Geometry.Manifold.DifferentialForm.Opens
+public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 
 /-!
@@ -74,45 +75,21 @@ namespace SmoothForm
 
 variable [IsManifold I 1 M]
 
-/-- A smooth form on a union of open sets is determined by its restrictions to the members. -/
-theorem injective_pi_mpullback_inclusion_iSup :
-    Injective (LinearMap.pi fun i ↦ mpullback (I := I) (I' := I) (F := F) (k := k)
-      (Opens.inclusion (le_iSup s i)) (contMDiff_inclusion _)) := by
-  refine (injective_iff_map_eq_zero _).mpr fun φ hφ ↦ Subtype.ext (funext fun x ↦ ?_)
-  obtain ⟨i, hi⟩ := Opens.mem_iSup.mp x.property
-  obtain ⟨y, rfl⟩ : ∃ y : s i, Opens.inclusion (le_iSup s i) y = x :=
-    ⟨⟨x, hi⟩, (Set.inclusion_mk _ _).trans (Subtype.coe_eta _ _)⟩
-  have h := congrFun (congrArg Subtype.val (congrFun hφ i)) y
-  simp only [LinearMap.pi_apply, coe_mpullback, mpullback_inclusion_apply, ZeroMemClass.coe_zero,
-    Pi.zero_apply] at h ⊢
-  exact h
-
 /-- Smooth forms on pairwise disjoint open sets `s i` are the restrictions of a smooth form on
 their union: its value at a point is that of the form on the unique `s i` containing it. -/
 theorem surjective_pi_mpullback_inclusion_iSup (hs : Pairwise (Disjoint on s)) :
     Surjective (LinearMap.pi fun i ↦ mpullback (I := I) (I' := I) (F := F) (k := k)
       (Opens.inclusion (le_iSup s i)) (contMDiff_inclusion _)) := by
   intro φ
-  have hmem (x : (⨆ i, s i : Opens M)) : ∃ i, (x : M) ∈ s i := Opens.mem_iSup.mp x.property
-  set γ : RoughForm I (⨆ i, s i : Opens M) F k := fun x ↦
-    (φ (hmem x).choose).val ⟨x, (hmem x).choose_spec⟩ with hγdef
-  -- The point `y` of `s i` lies in no other member, so `γ` takes the value of `φ i` there.
-  have hγ (i : ι) : TauCeti.mpullback I I (Opens.inclusion (le_iSup s i)) γ = (φ i).val := by
-    funext y
-    have key (x : (⨆ i, s i : Opens M)) (hx : (x : M) = y) (j : ι) (hj : (x : M) ∈ s j) :
-        (φ j).val ⟨x, hj⟩ = (φ i).val y := by
-      obtain ⟨y, hy⟩ := y
-      subst hx
-      obtain rfl : j = i := by
-        by_contra hji
-        exact Set.disjoint_left.mp (Opens.coe_disjoint.mpr (hs hji)) hj hy
-      rfl
-    rw [mpullback_inclusion_apply, hγdef]
-    exact key _ (Set.coe_inclusion _ y) _ _
-  have hγs : IsSmoothForm I ∞ γ :=
-    IsSmoothForm.of_mpullback_inclusion (le_iSup s) hmem fun i ↦ hγ i ▸ (φ i).isSmoothForm
-  exact ⟨⟨γ, hγs.mem_smoothBundleForms⟩,
-    funext fun i ↦ Subtype.ext ((coe_mpullback _ _ _).trans (hγ i))⟩
+  obtain ⟨β, hβ⟩ := exists_glue_of_apply_eq (le_iSup s) (fun x ↦ Opens.mem_iSup.mp x.property)
+    φ (by
+      intro i j x hi hj
+      have hij : i = j := by
+        by_contra hij
+        exact Set.disjoint_left.mp (Opens.coe_disjoint.mpr (hs hij)) hi hj
+      subst j
+      rfl)
+  exact ⟨β, funext fun i ↦ hβ i⟩
 
 /-- **Smooth forms on a disjoint union of open sets.** Restriction identifies the smooth forms
 on a union of pairwise disjoint open sets `s i` with the families of smooth forms on the `s i`. -/
@@ -134,7 +111,7 @@ private theorem mem_closedForms_of_forall {γ : SmoothForm I (⨆ i, s i : Opens
       closedForms I (s i) k) :
     γ ∈ closedForms I (⨆ i, s i : Opens M) k := by
   rw [mem_closedForms_iff_mextDerivₗ_eq_zero]
-  refine SmoothForm.injective_pi_mpullback_inclusion_iSup (s := s) (funext fun i ↦ ?_)
+  refine SmoothForm.injective_pi_mpullback_inclusion_iSup (U := s) (funext fun i ↦ ?_)
   rw [LinearMap.pi_apply, ← SmoothForm.mextDerivₗ_mpullback,
     (mem_closedForms_iff_mextDerivₗ_eq_zero I _).mp (h i)]
   simp
@@ -149,13 +126,13 @@ private theorem mem_exactForms_of_forall (hs : Pairwise (Disjoint on s))
   cases k with
   | zero =>
     simp only [exactForms_zero, Submodule.mem_bot, closedForms.coe_mpullback] at h ⊢
-    refine SmoothForm.injective_pi_mpullback_inclusion_iSup (s := s) (funext fun i ↦ ?_)
+    refine SmoothForm.injective_pi_mpullback_inclusion_iSup (U := s) (funext fun i ↦ ?_)
     simp [h i]
   | succ k =>
     simp only [exactForms_succ, LinearMap.mem_range, closedForms.coe_mpullback] at h ⊢
     choose ψ hψ using h
     obtain ⟨η, hη⟩ := SmoothForm.surjective_pi_mpullback_inclusion_iSup (I := I) hs ψ
-    refine ⟨η, SmoothForm.injective_pi_mpullback_inclusion_iSup (s := s) (funext fun i ↦ ?_)⟩
+    refine ⟨η, SmoothForm.injective_pi_mpullback_inclusion_iSup (U := s) (funext fun i ↦ ?_)⟩
     simp [← SmoothForm.mextDerivₗ_mpullback, ← hψ i, ← congrFun hη i]
 
 /-- **De Rham cohomology of a disjoint union of open sets.** Restriction identifies the de Rham

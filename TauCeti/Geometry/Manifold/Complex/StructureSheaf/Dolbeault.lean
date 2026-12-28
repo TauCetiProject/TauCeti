@@ -6,16 +6,22 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
+public import Mathlib.Algebra.Homology.Additive
 public import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 public import TauCeti.Analysis.Complex.Wirtinger.DolbeaultLemma
 public import TauCeti.Analysis.Complex.Wirtinger.Holomorphic
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Basic
+public import TauCeti.Geometry.Manifold.DifferentialForm.Dolbeault.Holomorphic
+import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
+import Mathlib.Topology.Sheaves.Sheaf
+import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
+import TauCeti.Geometry.Manifold.DifferentialForm.Opens
 public import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 public import TauCeti.Geometry.Manifold.Sheaf.Smooth.Cech
 public import TauCeti.Topology.Sheaves.Cech.OneVanishing
 
 /-!
-# The Dolbeault sequence and `H¹(U, 𝒪) = 0` on open subsets of the plane
+# The Dolbeault sequence and holomorphic de Rham sheaves
 
 On an open set `U` of the complex plane, the holomorphic functions are the smooth functions
 annihilated by the Cauchy-Riemann operator `\bar∂`. This file packages this as an exact
@@ -45,7 +51,16 @@ them near the points of the open set `V`.
 * `TauCeti.isZero_cechCohomology_one_holomorphicStructureSheafModules`: `H¹(U, 𝒪) = 0` for
   every open set `U ⊆ ℂ`.
 
+For ℂ-valued forms on a complex manifold, the holomorphic de Rham complex is a complex of
+sheaves. Its sections are the `∂bar`-closed forms of type `(p,0)`, with exterior differentiation
+as differential. The sheaf condition follows by gluing smooth forms and checking type and
+`∂bar`-closedness locally.
+
 ## References
+
+* [HodgeConjecture, HolomorphicDeRham.lean](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Definitions/AlgebraicGeometry/Hodge/HolomorphicDeRham.lean)
+  provides the precedent for the holomorphic de Rham sheaf complex. The construction here uses
+  Tau Ceti's native smooth forms and their open-cover gluing theorem.
 
 * Otto Forster, *Lectures on Riemann Surfaces*, Graduate Texts in Mathematics 81, Springer, 1981,
   Theorem 13.4 (`H¹(X, 𝒪) = 0` for discs) and Corollary 13.3.
@@ -56,7 +71,7 @@ them near the points of the open set `V`.
 public noncomputable section
 
 open CategoryTheory Filter Limits Opposite Set TopologicalSpace Topology
-open scoped ContDiff Manifold
+open scoped ContDiff Manifold TauCeti.ComplexManifold
 
 namespace TauCeti
 
@@ -413,5 +428,471 @@ theorem isZero_cechCohomology_one_holomorphicStructureSheafModules :
     (smoothSheafModule.isZero_cechCohomology_obj_succ 𝓘(ℝ, ℂ) U ℂ ℂ 0)
 
 end Cohomology
+
+end TauCeti
+
+
+namespace TauCeti
+
+open CategoryTheory Opposite TopologicalSpace SmoothAlmostComplexStructure Dolbeault
+
+universe u v
+
+variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℂ E]
+  {M : Type v} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
+
+/-- Holomorphic forms on open subsets of a complex manifold, with pullback restrictions. -/
+@[expose] def holomorphicFormsPresheaf (p : ℕ) :
+    TopCat.Presheaf (ModuleCat.{max u v} ℂ) (TopCat.of M) where
+  obj U := ModuleCat.of ℂ (closedForms E U.unop ℂ p 0)
+  map f := ModuleCat.ofHom <| closedForms.mpullback (contMDiff_inclusion f.unop.le)
+    (isPseudoholomorphic_ofComplexManifold_inclusion f.unop.le) p 0
+  map_id U := by
+    apply ModuleCat.hom_ext
+    change closedForms.mpullback (f := id) contMDiff_id
+      (isPseudoholomorphic_id (ofComplexManifold E (U.unop : Opens M))) p 0 = _
+    exact closedForms.mpullback_id p 0
+  map_comp f g := by
+    apply ModuleCat.hom_ext
+    change closedForms.mpullback (contMDiff_inclusion (leOfHom (g.unop ≫ f.unop)))
+      (isPseudoholomorphic_ofComplexManifold_inclusion (leOfHom (g.unop ≫ f.unop))) p 0 =
+      (closedForms.mpullback (contMDiff_inclusion g.unop.le)
+        (isPseudoholomorphic_ofComplexManifold_inclusion g.unop.le) p 0).comp
+        (closedForms.mpullback (contMDiff_inclusion f.unop.le)
+        (isPseudoholomorphic_ofComplexManifold_inclusion f.unop.le) p 0)
+    exact closedForms.mpullback_comp (contMDiff_inclusion g.unop.le)
+      (isPseudoholomorphic_ofComplexManifold_inclusion (E := E) g.unop.le)
+      (contMDiff_inclusion f.unop.le)
+      (isPseudoholomorphic_ofComplexManifold_inclusion (E := E) f.unop.le) p 0
+
+/-- Exterior differentiation is a morphism of presheaves of holomorphic forms. -/
+@[expose] def holomorphicFormsPresheafD (p : ℕ) :
+    holomorphicFormsPresheaf (E := E) (M := M) p ⟶
+      holomorphicFormsPresheaf (E := E) (M := M) (p + 1) where
+  app U := ModuleCat.ofHom (holomorphicFormD (E := E) (M := U.unop) p)
+  naturality U V h := by
+    apply ModuleCat.hom_ext
+    apply LinearMap.ext
+    intro φ
+    change holomorphicFormD (E := E) (M := V.unop) p
+      (closedForms.mpullback (contMDiff_inclusion h.unop.le)
+        (isPseudoholomorphic_ofComplexManifold_inclusion (E := E) h.unop.le) p 0 φ) =
+      closedForms.mpullback (contMDiff_inclusion h.unop.le)
+        (isPseudoholomorphic_ofComplexManifold_inclusion (E := E) h.unop.le) (p + 1) 0
+        (holomorphicFormD (E := E) (M := U.unop) p φ)
+    exact holomorphicFormD_mpullback (contMDiff_inclusion h.unop.le)
+      (isPseudoholomorphic_ofComplexManifold_inclusion (E := E) h.unop.le) p φ
+
+/-- Successive exterior derivatives of presheaves compose to zero. -/
+@[simp]
+theorem holomorphicFormsPresheafD_comp_holomorphicFormsPresheafD (p : ℕ) :
+    (holomorphicFormsPresheafD (E := E) (M := M) p) ≫
+      (holomorphicFormsPresheafD (E := E) (M := M) (p + 1)) = 0 := by
+  apply NatTrans.ext
+  funext U
+  apply ModuleCat.hom_ext
+  exact holomorphicFormD_comp_holomorphicFormD p
+
+end TauCeti
+
+namespace TauCeti
+
+open TopologicalSpace CategoryTheory Opposite
+open SmoothAlmostComplexStructure Dolbeault
+
+variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℂ E]
+  {M : Type v} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
+
+private theorem exists_closedForms_glue {ι : Type*} {p : ℕ} (U : ι → Opens M)
+    (sf : ∀ i, closedForms E (U i) ℂ p 0)
+    (hv : ∀ i j (x : M) (hi : x ∈ U i) (hj : x ∈ U j),
+      (sf i).val.val.val ⟨x, hi⟩ = (sf j).val.val.val ⟨x, hj⟩) :
+    ∃ δ : closedForms E (↥(iSup U)) ℂ p 0, ∀ i,
+      closedForms.mpullback (contMDiff_inclusion (le_iSup U i))
+        (isPseudoholomorphic_ofComplexManifold_inclusion (le_iSup U i)) p 0 δ = sf i := by
+  classical
+  have hcov (x : ↥(iSup U)) : ∃ i, (x : M) ∈ U i := Opens.mem_iSup.mp x.property
+  obtain ⟨β, hβ⟩ := SmoothForm.exists_glue_of_apply_eq (fun i ↦ le_iSup U i) hcov
+    (fun i ↦ (sf i).val.val) hv
+  have hbval (i : ι) (x : U i) :
+      β.val (Opens.inclusion (le_iSup U i) x) = (sf i).val.val.val x := by
+    have h := congrArg (fun φ : SmoothForm 𝓘(ℝ, E) (U i) ℂ p ↦ φ.val x) (hβ i)
+    simp only [SmoothForm.coe_mpullback, mpullback_inclusion_apply] at h
+    exact h
+  have ht : β.IsOfType (ofComplexManifold E (↥(iSup U))) p 0 := by
+    refine SmoothForm.isOfType_iff_forall.2 ⟨rfl, fun x ↦ ?_⟩
+    obtain ⟨i, hi⟩ := hcov x
+    have h := (((ofComplexManifold E (U i)).mem_typeForms p 0 _).1
+      (sf i).val.property).apply (⟨x, hi⟩ : U i)
+    rw [toEndomorphism_ofComplexManifold] at h ⊢
+    rw [← hbval i ⟨x, hi⟩] at h
+    exact h
+  have hb : (ofComplexManifold E (↥(iSup U))).delBar β = 0 := by
+    have hr (i : ι) :
+        SmoothForm.mpullback (Opens.inclusion (le_iSup U i))
+          (contMDiff_inclusion (le_iSup U i)) ((ofComplexManifold E (↥(iSup U))).delBar β) = 0 := by
+      rw [SmoothAlmostComplexStructure.mpullback_delBar _ _
+        (isPseudoholomorphic_ofComplexManifold_inclusion (le_iSup U i)), hβ i]
+      exact (mem_closedForms p 0 (sf i).val).1 (sf i).property
+    apply (SmoothForm.injective_pi_mpullback_inclusion_iSup (I := 𝓘(ℝ, E)) (U := U))
+    funext i
+    simpa only [LinearMap.pi_apply, map_zero] using hr i
+  let δ : closedForms E (↥(iSup U)) ℂ p 0 :=
+    ⟨⟨β, ((ofComplexManifold E (↥(iSup U))).mem_typeForms p 0 β).2 ht⟩,
+      (mem_closedForms _ _ _).2 hb⟩
+  refine ⟨δ, fun i ↦ ?_⟩
+  apply Subtype.ext
+  apply Subtype.ext
+  simp only [closedForms.coe_mpullback]
+  exact hβ i
+
+/-- Holomorphic forms satisfy the sheaf condition for open covers. -/
+theorem holomorphicFormsPresheaf_isSheaf (p : ℕ) :
+    (holomorphicFormsPresheaf (E := E) (M := M) p).IsSheaf := by
+  classical
+  apply (TopCat.Presheaf.isSheaf_iff_isSheafUniqueGluing _).2
+  intro ι U sf hs
+  change (∀ i : ι, ↥(closedForms E (U i) ℂ p 0)) at sf
+  have hv (i j : ι) (x : M) (hi : x ∈ U i) (hj : x ∈ U j) :
+      (sf i).val.val.val ⟨x, hi⟩ = (sf j).val.val.val ⟨x, hj⟩ := by
+    have h := hs i j
+    change
+      closedForms.mpullback (contMDiff_inclusion (inf_le_left : U i ⊓ U j ≤ U i))
+        (isPseudoholomorphic_ofComplexManifold_inclusion inf_le_left) p 0 (sf i) =
+      closedForms.mpullback (contMDiff_inclusion (inf_le_right : U i ⊓ U j ≤ U j))
+        (isPseudoholomorphic_ofComplexManifold_inclusion inf_le_right) p 0 (sf j) at h
+    have h' := congrArg (fun φ : closedForms E (↥(U i ⊓ U j)) ℂ p 0 ↦ φ.val.val) h
+    change (closedForms.mpullback (contMDiff_inclusion (inf_le_left : U i ⊓ U j ≤ U i))
+        (isPseudoholomorphic_ofComplexManifold_inclusion inf_le_left) p 0 (sf i)).val.val =
+      (closedForms.mpullback (contMDiff_inclusion (inf_le_right : U i ⊓ U j ≤ U j))
+        (isPseudoholomorphic_ofComplexManifold_inclusion inf_le_right) p 0 (sf j)).val.val at h'
+    rw [closedForms.coe_mpullback, closedForms.coe_mpullback] at h'
+    have h'' := congrArg (fun φ : SmoothForm 𝓘(ℝ, E) (↥(U i ⊓ U j)) ℂ p ↦
+      φ.val (⟨x, hi, hj⟩ : ↥(U i ⊓ U j))) h'
+    simp only [SmoothForm.coe_mpullback, mpullback_inclusion_apply] at h''
+    exact h''
+  obtain ⟨δ, hd⟩ := exists_closedForms_glue U sf hv
+  change ∃! δ : closedForms E (↥(iSup U)) ℂ p 0, ∀ i : ι,
+    closedForms.mpullback (contMDiff_inclusion (le_iSup U i))
+      (isPseudoholomorphic_ofComplexManifold_inclusion (le_iSup U i)) p 0 δ = sf i
+  refine ⟨δ, hd, fun δ' hd' ↦ ?_⟩
+  change ↥(closedForms E (↥(iSup U)) ℂ p 0) at δ'
+  apply Subtype.ext
+  apply Subtype.ext
+  apply (SmoothForm.injective_pi_mpullback_inclusion_iSup (I := 𝓘(ℝ, E)) (U := U))
+  funext i
+  have h := congrArg (fun φ : closedForms E (U i) ℂ p 0 ↦ φ.val.val)
+    ((hd' i).trans (hd i).symm)
+  simpa only [LinearMap.pi_apply, closedForms.coe_mpullback] using h
+
+/-- The sheaf of holomorphic forms of degree `p`. -/
+@[expose] def holomorphicFormsSheaf (p : ℕ) : TopCat.Sheaf (ModuleCat.{max u v} ℂ) (TopCat.of M) :=
+  ⟨holomorphicFormsPresheaf (E := E) (M := M) p, holomorphicFormsPresheaf_isSheaf p⟩
+
+/-- Exterior differentiation as a morphism of sheaves of holomorphic forms. -/
+@[expose] def holomorphicFormsSheafD (p : ℕ) :
+    holomorphicFormsSheaf (E := E) (M := M) p ⟶
+      holomorphicFormsSheaf (E := E) (M := M) (p + 1) :=
+  ⟨holomorphicFormsPresheafD (E := E) (M := M) p⟩
+
+/-- The underlying presheaf is the presheaf of holomorphic forms. -/
+@[simp]
+theorem holomorphicFormsSheaf_presheaf (p : ℕ) :
+    (holomorphicFormsSheaf (E := E) (M := M) p).presheaf =
+      holomorphicFormsPresheaf (E := E) (M := M) p := rfl
+
+/-- The underlying natural transformation is exterior differentiation on presheaves. -/
+@[simp]
+theorem holomorphicFormsSheafD_hom (p : ℕ) :
+    (holomorphicFormsSheafD (E := E) (M := M) p).hom =
+      holomorphicFormsPresheafD (E := E) (M := M) p := rfl
+
+/-- Sections of the degree-`p` sheaf over `U` are the holomorphic `p`-forms on `U`. -/
+def holomorphicFormsSheafSectionsIso (p : ℕ) (U : Opens M) :
+    (holomorphicFormsSheaf (E := E) (M := M) p).presheaf.obj (op U) ≅
+      ModuleCat.of ℂ (closedForms E U ℂ p 0) := Iso.refl _
+
+/-- Restriction of sections is pullback along the inclusion of open subsets. -/
+theorem holomorphicFormsSheaf_restrict (p : ℕ) {U V : Opens M} (h : V ≤ U) :
+    (holomorphicFormsSheafSectionsIso (E := E) p U).inv ≫
+      (holomorphicFormsSheaf (E := E) (M := M) p).presheaf.map (homOfLE h).op ≫
+        (holomorphicFormsSheafSectionsIso (E := E) p V).hom =
+      ModuleCat.ofHom (closedForms.mpullback (contMDiff_inclusion h)
+        (isPseudoholomorphic_ofComplexManifold_inclusion (E := E) h) p 0) := by
+  simp [holomorphicFormsSheafSectionsIso, holomorphicFormsSheaf, holomorphicFormsPresheaf]
+
+/-- The sheaf differential acts on sections by holomorphic exterior differentiation. -/
+theorem holomorphicFormsSheafD_app (p : ℕ) (U : Opens M) :
+    (holomorphicFormsSheafSectionsIso (E := E) p U).inv ≫
+      (holomorphicFormsSheafD (E := E) (M := M) p).hom.app (op U) ≫
+        (holomorphicFormsSheafSectionsIso (E := E) (p + 1) U).hom =
+      ModuleCat.ofHom (holomorphicFormD (E := E) (M := U) p) := by
+  change 𝟙 (ModuleCat.of ℂ (closedForms E U ℂ p 0)) ≫
+    ModuleCat.ofHom (holomorphicFormD (E := E) (M := U) p) ≫
+      𝟙 (ModuleCat.of ℂ (closedForms E U ℂ (p + 1) 0)) = _
+  simp only [Category.id_comp, Category.comp_id]
+
+/-- Successive exterior derivatives of sheaves compose to zero. -/
+@[simp]
+theorem holomorphicFormsSheafD_comp_holomorphicFormsSheafD (p : ℕ) :
+    (holomorphicFormsSheafD (E := E) (M := M) p) ≫
+      (holomorphicFormsSheafD (E := E) (M := M) (p + 1)) = 0 := by
+  apply Sheaf.hom_ext
+  exact holomorphicFormsPresheafD_comp_holomorphicFormsPresheafD (E := E) (M := M) p
+
+/-- The holomorphic de Rham complex of sheaves, with differential exterior differentiation. -/
+def holomorphicDeRhamSheafComplex :
+    CochainComplex (TopCat.Sheaf (ModuleCat.{max u v} ℂ) (TopCat.of M)) ℕ :=
+  CochainComplex.of (holomorphicFormsSheaf (E := E) (M := M))
+    (holomorphicFormsSheafD (E := E) (M := M)) (holomorphicFormsSheafD_comp_holomorphicFormsSheafD (E := E) (M := M))
+
+/-- The terms of the holomorphic de Rham sheaf complex are the sheaves of holomorphic forms. -/
+def holomorphicDeRhamSheafComplexXIso (p : ℕ) :
+    (holomorphicDeRhamSheafComplex (E := E) (M := M)).X p ≅
+      holomorphicFormsSheaf (E := E) (M := M) p := Iso.refl _
+
+/-- The differential of the holomorphic de Rham sheaf complex is exterior differentiation. -/
+theorem holomorphicDeRhamSheafComplex_d (p : ℕ) :
+    (holomorphicDeRhamSheafComplex (E := E) (M := M)).d p (p + 1) =
+      (holomorphicDeRhamSheafComplexXIso (E := E) (M := M) p).hom ≫
+        holomorphicFormsSheafD (E := E) (M := M) p ≫
+          (holomorphicDeRhamSheafComplexXIso (E := E) (M := M) (p + 1)).inv := by
+  simp [holomorphicDeRhamSheafComplex, holomorphicDeRhamSheafComplexXIso, CochainComplex.of_d]
+
+end TauCeti
+
+namespace TauCeti
+
+open CategoryTheory Opposite TopologicalSpace
+open SmoothAlmostComplexStructure Dolbeault
+
+variable {E M : Type u} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
+  [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
+
+/-- A holomorphic section as a smooth complex map on its domain. -/
+@[expose] def holomorphicSectionSmooth (U : Opens M)
+    (f : (holomorphicStructureSheafModules 𝓘(ℂ, E) M).obj.obj (op U)) :
+    C^∞⟮𝓘(ℂ, E), U; 𝓘(ℂ), ℂ⟯ :=
+  ⟨fun x ↦ f x, (holomorphicStructureSheafModules.mdifferentiable f).contMDiff⟩
+
+/-- The holomorphic zero-form associated to a structure-sheaf section. -/
+@[expose] def holomorphicFormsZeroOfSection (U : Opens M)
+    (f : (holomorphicStructureSheafModules 𝓘(ℂ, E) M).obj.obj (op U)) :
+    closedForms E U ℂ 0 0 := by
+  let φ := (kerDelBarZeroEquiv E U ℂ).symm (holomorphicSectionSmooth U f)
+  exact ⟨⟨φ.val, ((ofComplexManifold E U).mem_typeForms 0 0 _).2
+    (SmoothForm.isOfType_zero_zero _ _)⟩,
+    (mem_closedForms 0 0 _).2 (LinearMap.mem_ker.1 φ.property)⟩
+
+/-- The underlying zero-form is the section viewed as a smooth function. -/
+theorem holomorphicFormsZeroOfSection_val (U : Opens M)
+    (f : (holomorphicStructureSheafModules 𝓘(ℂ, E) M).obj.obj (op U)) :
+    (holomorphicFormsZeroOfSection U f).val.val =
+      RoughForm.ofFunction 𝓘(ℝ, E) (fun x ↦ f x) := by
+  change ((kerDelBarZeroEquiv E U ℂ).symm (holomorphicSectionSmooth U f)).val.val = _
+  rw [coe_kerDelBarZeroEquiv_symm_apply]
+  rfl
+
+/-- Holomorphic functions on an open set are the holomorphic forms of degree zero. -/
+@[expose] def holomorphicFormsZeroSectionsEquiv (U : Opens M) :
+    closedForms E U ℂ 0 0 ≃ₗ[ℂ] (holomorphicStructureSheafModules 𝓘(ℂ, E) M).obj.obj (op U) where
+  toFun φ := holomorphicStructureSheafModules.ofContMDiff (fun x ↦ φ.val.val.val x 0)
+    (((delBar_ofComplexManifold_eq_zero_iff φ.val.val).1
+      ((mem_closedForms 0 0 φ.val).1 φ.property)).contMDiff)
+  invFun := holomorphicFormsZeroOfSection U
+  map_add' φ ψ := by
+    apply holomorphicStructureSheafModules.ext
+    intro x
+    rw [holomorphicStructureSheafModules.add_apply]
+    simp only [holomorphicStructureSheafModules.ofContMDiff_apply]
+    rfl
+  map_smul' c φ := by
+    apply holomorphicStructureSheafModules.ext
+    intro x
+    rw [holomorphicStructureSheafModules.smul_apply]
+    simp only [holomorphicStructureSheafModules.ofContMDiff_apply, RingHom.id_apply]
+    rfl
+  left_inv φ := by
+    apply Subtype.ext
+    apply Subtype.ext
+    apply Subtype.ext
+    dsimp only
+    rw [holomorphicFormsZeroOfSection_val]
+    simp only [holomorphicStructureSheafModules.ofContMDiff_apply]
+    exact (RoughForm.eq_ofFunction φ.val.val.val).symm
+  right_inv f := by
+    apply holomorphicStructureSheafModules.ext
+    intro x
+    dsimp only
+    rw [holomorphicStructureSheafModules.ofContMDiff_apply]
+    change (holomorphicFormsZeroOfSection (E := E) U f).val.val.val x 0 = f x
+    rw [holomorphicFormsZeroOfSection_val, RoughForm.ofFunction_apply]
+
+/-- The section comparison evaluates a holomorphic zero-form on the empty tuple. -/
+@[simp]
+theorem holomorphicFormsZeroSectionsEquiv_apply (U : Opens M)
+    (φ : closedForms E U ℂ 0 0) (x : U) :
+    holomorphicFormsZeroSectionsEquiv (E := E) U φ x = φ.val.val.val x 0 := by
+  exact holomorphicStructureSheafModules.ofContMDiff_apply _ _ x
+
+/-- The degree-zero sheaf of the holomorphic de Rham complex is the structure sheaf of
+complex-valued holomorphic functions. -/
+def holomorphicFormsZeroSheafIso :
+    holomorphicFormsSheaf (E := E) (M := M) 0 ≅ holomorphicStructureSheafModules 𝓘(ℂ, E) M :=
+  ObjectProperty.isoMk _ (NatIso.ofComponents
+    (fun U ↦ (holomorphicFormsZeroSectionsEquiv (E := E) U.unop).toModuleIso) (by
+      intro U V h
+      apply ModuleCat.hom_ext
+      apply LinearMap.ext
+      intro φ
+      change ↥(closedForms E (U.unop : Opens M) ℂ 0 0) at φ
+      change holomorphicFormsZeroSectionsEquiv (E := E) V.unop
+        (closedForms.mpullback (contMDiff_inclusion (leOfHom h.unop))
+          (isPseudoholomorphic_ofComplexManifold_inclusion (E := E) (leOfHom h.unop))
+          0 0 φ) =
+        (holomorphicStructureSheafModules 𝓘(ℂ, E) M).obj.map h
+          (holomorphicFormsZeroSectionsEquiv (E := E) U.unop φ)
+      apply holomorphicStructureSheafModules.ext
+      intro x
+      rw [holomorphicStructureSheafModules.map_apply]
+      calc
+        _ = ((closedForms.mpullback (contMDiff_inclusion (leOfHom h.unop))
+            (isPseudoholomorphic_ofComplexManifold_inclusion (E := E) (leOfHom h.unop))
+            0 0 φ).val.val.val x) 0 :=
+          holomorphicFormsZeroSectionsEquiv_apply (E := E) V.unop _ x
+        _ = (φ.val.val.val (Opens.inclusion (leOfHom h.unop) x)) 0 := by
+          rw [closedForms.coe_mpullback, SmoothForm.coe_mpullback, mpullback_inclusion_apply]
+          rfl
+        _ = _ :=
+          (holomorphicFormsZeroSectionsEquiv_apply (E := E) U.unop φ
+            (Opens.inclusion (leOfHom h.unop) x)).symm))
+
+end TauCeti
+
+
+namespace TauCeti
+
+open CategoryTheory Opposite TopologicalSpace
+open SmoothAlmostComplexStructure Dolbeault
+
+variable {E₁ E₂ : Type u} {M₁ M₂ : Type v}
+  [NormedAddCommGroup E₁] [NormedSpace ℂ E₁] [NormedAddCommGroup E₂] [NormedSpace ℂ E₂]
+  [TopologicalSpace M₁] [ChartedSpace E₁ M₁] [IsManifold 𝓘(ℂ, E₁) ∞ M₁]
+  [TopologicalSpace M₂] [ChartedSpace E₂ M₂] [IsManifold 𝓘(ℂ, E₂) ∞ M₂]
+  {f : M₁ → M₂} (hf : ContMDiff 𝓘(ℂ, E₁) 𝓘(ℂ, E₂) ∞ f)
+
+/-- The continuous map underlying a holomorphic map. -/
+@[expose] def holomorphicFormsBaseMap : TopCat.of M₁ ⟶ TopCat.of M₂ :=
+  TopCat.ofHom ⟨f, hf.continuous⟩
+
+/-- The open inverse image under a holomorphic map. -/
+@[expose] def holomorphicFormsPreimage (U : Opens M₂) : Opens M₁ :=
+  (Opens.map (holomorphicFormsBaseMap hf)).obj U
+
+/-- The induced map from the open inverse image to the original open set. -/
+@[expose] def holomorphicFormsPreimageMap (U : Opens M₂) : holomorphicFormsPreimage hf U → U :=
+  fun x ↦ ⟨f x.val, x.property⟩
+
+omit [IsManifold 𝓘(ℂ, E₁) ∞ M₁] [IsManifold 𝓘(ℂ, E₂) ∞ M₂] in
+/-- The induced map on open subsets is holomorphic. -/
+theorem holomorphicFormsPreimageMap_contMDiff (U : Opens M₂) :
+    ContMDiff 𝓘(ℂ, E₁) 𝓘(ℂ, E₂) ∞ (holomorphicFormsPreimageMap hf U) :=
+  (ContMDiff.subtypeVal_comp_iff U _).1 (hf.comp contMDiff_subtypeVal)
+
+omit [IsManifold 𝓘(ℂ, E₁) ∞ M₁] [IsManifold 𝓘(ℂ, E₂) ∞ M₂] in
+/-- The induced map on open subsets is smooth on the underlying real manifolds. -/
+theorem holomorphicFormsPreimageMap_real (U : Opens M₂) :
+    ContMDiff 𝓘(ℝ, E₁) 𝓘(ℝ, E₂) ∞ (holomorphicFormsPreimageMap hf U) := by
+  simpa only [modelWithCornersSelf_restrictScalars] using
+    (holomorphicFormsPreimageMap_contMDiff hf U).restrictScalars ℝ
+
+/-- The induced map on open subsets is pseudoholomorphic. -/
+theorem holomorphicFormsPreimageMap_pseudoholomorphic (U : Opens M₂) :
+    IsPseudoholomorphic (ofComplexManifold E₁ (holomorphicFormsPreimage hf U))
+      (ofComplexManifold E₂ U) (holomorphicFormsPreimageMap hf U) :=
+  isPseudoholomorphic_ofComplexManifold_iff.2
+    ((holomorphicFormsPreimageMap_contMDiff hf U).mdifferentiable (by simp))
+
+omit [IsManifold 𝓘(ℂ, E₁) ∞ M₁] [IsManifold 𝓘(ℂ, E₂) ∞ M₂] in
+/-- Open inverse images preserve inclusions. -/
+theorem holomorphicFormsPreimage_mono {U V : Opens M₂} (h : V ≤ U) :
+    holomorphicFormsPreimage hf V ≤ holomorphicFormsPreimage hf U :=
+  fun _ hx ↦ h hx
+
+/-- Pullback of holomorphic (p)-forms to the pushforward sheaf. -/
+@[expose] def holomorphicFormsSheaf.pullback (p : ℕ) :
+    holomorphicFormsSheaf (E := E₂) (M := M₂) p ⟶
+      (TopCat.Sheaf.pushforward (ModuleCat.{max u v} ℂ) (holomorphicFormsBaseMap hf)).obj
+        (holomorphicFormsSheaf (E := E₁) (M := M₁) p) := by
+  refine ⟨{ app := fun U ↦ ModuleCat.ofHom <| closedForms.mpullback
+                (holomorphicFormsPreimageMap_real hf U.unop)
+                (holomorphicFormsPreimageMap_pseudoholomorphic hf U.unop) p 0
+            naturality := ?_ }⟩
+  intro U V h
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro φ
+  change ↥(closedForms E₂ (U.unop : Opens M₂) ℂ p 0) at φ
+  change closedForms.mpullback (holomorphicFormsPreimageMap_real hf V.unop)
+      (holomorphicFormsPreimageMap_pseudoholomorphic hf V.unop) p 0
+      (closedForms.mpullback (contMDiff_inclusion (leOfHom h.unop))
+        (isPseudoholomorphic_ofComplexManifold_inclusion (E := E₂) (leOfHom h.unop)) p 0 φ) =
+    closedForms.mpullback (contMDiff_inclusion (holomorphicFormsPreimage_mono hf (leOfHom h.unop)))
+      (isPseudoholomorphic_ofComplexManifold_inclusion (E := E₁)
+        (holomorphicFormsPreimage_mono hf (leOfHom h.unop))) p 0
+      (closedForms.mpullback (holomorphicFormsPreimageMap_real hf U.unop)
+        (holomorphicFormsPreimageMap_pseudoholomorphic hf U.unop) p 0 φ)
+  apply Subtype.ext
+  apply Subtype.ext
+  simp only [closedForms.coe_mpullback]
+  have h₁ := LinearMap.congr_fun
+    (SmoothForm.mpullback_comp (holomorphicFormsPreimageMap hf V.unop)
+      (Opens.inclusion (leOfHom h.unop))
+      (holomorphicFormsPreimageMap_real hf V.unop) (contMDiff_inclusion _)) φ.val.val
+  have h₂ := LinearMap.congr_fun
+    (SmoothForm.mpullback_comp (Opens.inclusion (holomorphicFormsPreimage_mono hf (leOfHom h.unop)))
+      (holomorphicFormsPreimageMap hf U.unop)
+      (contMDiff_inclusion _) (holomorphicFormsPreimageMap_real hf U.unop)) φ.val.val
+  exact h₁.symm.trans h₂
+
+/-- The pullback on sections is pullback along the induced map of open subsets. -/
+theorem holomorphicFormsSheaf_pullback_app (p : ℕ) (U : Opens M₂)
+    (φ : closedForms E₂ U ℂ p 0) :
+    ((holomorphicFormsSheaf.pullback hf p).hom.app (op U)).hom φ =
+      closedForms.mpullback (holomorphicFormsPreimageMap_real hf U)
+        (holomorphicFormsPreimageMap_pseudoholomorphic hf U) p 0 φ := rfl
+
+omit [IsManifold 𝓘(ℂ, E₁) ∞ M₁] [IsManifold 𝓘(ℂ, E₂) ∞ M₂] in
+/-- Pushforward of these module sheaves preserves zero morphisms. -/
+theorem holomorphicFormsBaseMap_pushforward_preservesZero :
+    (TopCat.Sheaf.pushforward (ModuleCat.{max u v} ℂ) (holomorphicFormsBaseMap hf)).PreservesZeroMorphisms := by
+  constructor
+  intro X Y
+  apply Sheaf.hom_ext
+  rfl
+
+attribute [local instance] holomorphicFormsBaseMap_pushforward_preservesZero
+
+/-- Pullback of the holomorphic de Rham sheaf complex to its pushforward. -/
+def holomorphicDeRhamSheafComplex.pullback :
+    holomorphicDeRhamSheafComplex (E := E₂) (M := M₂) ⟶
+      ((TopCat.Sheaf.pushforward (ModuleCat.{max u v} ℂ) (holomorphicFormsBaseMap hf)).mapHomologicalComplex
+        (ComplexShape.up ℕ)).obj (holomorphicDeRhamSheafComplex (E := E₁) (M := M₁)) := by
+  refine CochainComplex.ofHom (fun p ↦ holomorphicFormsSheaf.pullback hf p) ?_
+  intro p
+  change (holomorphicDeRhamSheafComplex (E := E₂) (M := M₂)).d p (p + 1) ≫
+      holomorphicFormsSheaf.pullback hf (p + 1) =
+    holomorphicFormsSheaf.pullback hf p ≫
+      (TopCat.Sheaf.pushforward (ModuleCat.{max u v} ℂ) (holomorphicFormsBaseMap hf)).map
+        ((holomorphicDeRhamSheafComplex (E := E₁) (M := M₁)).d p (p + 1))
+  simp only [holomorphicDeRhamSheafComplex, CochainComplex.of_d]
+  apply Sheaf.hom_ext
+  apply NatTrans.ext
+  funext U
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro φ
+  exact (holomorphicFormD_mpullback (holomorphicFormsPreimageMap_real hf U.unop)
+    (holomorphicFormsPreimageMap_pseudoholomorphic hf U.unop) p φ).symm
 
 end TauCeti

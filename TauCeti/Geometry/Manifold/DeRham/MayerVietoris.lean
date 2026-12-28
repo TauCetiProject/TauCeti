@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.DeRham.DegreeZero
 import TauCeti.Algebra.Homology.HomologicalComplex.Biprod
 import TauCeti.Algebra.Homology.HomologySequenceBiprod
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
+import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 import Mathlib.Geometry.Manifold.PartitionOfUnity
 import TauCeti.Geometry.Manifold.Metrizable
 
@@ -162,23 +163,26 @@ theorem exact_mayerVietoris (U V : Opens M) :
       rw [coe_mpullback, coe_mpullback, mpullback_inclusion_apply,
         mpullback_inclusion_apply] at h
       exact h
-    let γ : RoughForm I (U ⊔ V : Opens M) F k := fun x ↦
-      if hx : (x : M) ∈ U then (α.val ⟨x, hx⟩ : E [⋀^Fin k]→L[ℝ] F)
-      else β.val ⟨x, (Opens.mem_sup.mp x.property).resolve_left hx⟩
-    have hγU : TauCeti.mpullback I I (Opens.inclusion (le_sup_left : U ≤ U ⊔ V)) γ = α.val := by
-      funext y
-      rw [mpullback_inclusion_apply]
-      exact dite_eq_left y.property
-    have hγV : TauCeti.mpullback I I (Opens.inclusion (le_sup_right : V ≤ U ⊔ V)) γ = β.val := by
-      funext y
-      rw [mpullback_inclusion_apply]
-      by_cases hy : (y : M) ∈ U
-      · exact (dite_eq_left hy).trans (hagree y hy y.property)
-      · exact dite_eq_right hy
-    have hγ : IsSmoothForm I ∞ γ :=
-      IsSmoothForm.of_mpullback_inclusion_sup (hγU ▸ α.isSmoothForm) (hγV ▸ β.isSmoothForm)
-    exact ⟨⟨γ, hγ.mem_smoothBundleForms⟩, Subtype.ext ((coe_mpullback _ _ _).trans hγU),
-      Subtype.ext ((coe_mpullback _ _ _).trans hγV)⟩
+    let W : Bool → Opens M := fun b ↦ cond b U V
+    let τ : ∀ b, SmoothForm I (W b) F k := Bool.rec β α
+    have hW (b : Bool) : W b ≤ U ⊔ V := by
+      cases b
+      · exact le_sup_right
+      · exact le_sup_left
+    have hcov (x : ↥(U ⊔ V)) : ∃ b, (x : M) ∈ W b := by
+      rcases Opens.mem_sup.mp x.property with hx | hx
+      · exact ⟨true, hx⟩
+      · exact ⟨false, hx⟩
+    have hτ : ∀ i j (x : M) (hi : x ∈ W i) (hj : x ∈ W j),
+        (τ i).val ⟨x, hi⟩ = (τ j).val ⟨x, hj⟩ := by
+      intro i j x hi hj
+      cases i <;> cases j
+      · rfl
+      · exact (hagree x hj hi).symm
+      · exact hagree x hi hj
+      · rfl
+    obtain ⟨σ, hσ⟩ := exists_glue_of_apply_eq hW hcov τ hτ
+    exact ⟨σ, hσ true, hσ false⟩
   · rintro ⟨φ, rfl, rfl⟩
     rw [← LinearMap.comp_apply, ← LinearMap.comp_apply, ← mpullback_comp, ← mpullback_comp]
     -- Both composites of inclusions are, by definition, the inclusion of `U ⊓ V` in `U ⊔ V`.
