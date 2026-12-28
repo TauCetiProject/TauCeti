@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.TightFrame
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.CMField
 import TauCeti.NumberTheory.NumberField.CMField.Basic
+import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # Moving the integral tight frame by a CM-field unitary
@@ -22,10 +23,16 @@ Starting from the integral tight frame `TauCeti.DualWeylModule.exists_tightFrame
 and moving it by the conjugate of the inverse action, there are complex vectors `η T`, one for
 each tensor index `T`, with
 
-* `∑ T, ⟨η T, ξ⟩_G • η T = H² • ξ` for every `ξ`, where `H = ∏ τ, hookNumber (μ τ)`;
+* `∑ T, ⟨η T, ξ⟩_G • η T = H² • ξ` for every `ξ`, where `H = ∏ τ, hookNumber (μ τ)` (the hook
+  numbers taken in ranks `N` and `n τ`);
 * `A (star (η T))` is an integer vector (so `γ` carries the conjugate of `η T` to integer
   coordinates); and
 * `⟨σ ∘ η T, σ ∘ η T⟩_G` has real part at most `H²` for every ring endomorphism `σ` of `ℂ`.
+
+The moved frame is obtained from the general tight-frame transport
+`TauCeti.DualWeylModule.sum_star_dotProduct_mulVec_smul_mulVec_of_pairing`, using the CM-field
+pairing invariance already on `main`
+(`star_dotProduct_prodGramMatrix_mulVec_comp_schurRep_of_isCMField`).
 
 This is the data-free form of the frame of integral form tuples used to realise the comparison
 operator of a single theta lift as a tight-frame sum of rank-one operators.
@@ -48,37 +55,57 @@ open Matrix NumberField
 
 namespace TauCeti.DualWeylModule
 
+/-- **Transport of a Gram tight frame by a matrix.** Let `k` be a `c`-tight frame for the Hermitian
+form of `G`, and let `C`, `D` be matrices with `C * D = 1` whose Gram pairing satisfies
+`⟨C (k T), ξ⟩_G = ⟨k T, D ξ⟩_G`. Then `fun T ↦ C *ᵥ k T` is again a `c`-tight frame for `G`. -/
+private theorem sum_star_dotProduct_mulVec_smul_mulVec_of_pairing {ι κ : Type*} [Fintype ι]
+    [Fintype κ] [DecidableEq ι] {G C D : Matrix ι ι ℂ} {k : κ → ι → ℂ} {c : ℂ} (hCD : C * D = 1)
+    (hpair : ∀ (T : κ) (ξ : ι → ℂ),
+      star (C *ᵥ k T) ⬝ᵥ (G *ᵥ ξ) = star (k T) ⬝ᵥ (G *ᵥ (D *ᵥ ξ)))
+    (hframe : ∀ ξ : ι → ℂ, ∑ T, (star (k T) ⬝ᵥ (G *ᵥ ξ)) • k T = c • ξ) (ξ : ι → ℂ) :
+    ∑ T, (star (C *ᵥ k T) ⬝ᵥ (G *ᵥ ξ)) • (C *ᵥ k T) = c • ξ := by
+  calc
+    ∑ T, (star (C *ᵥ k T) ⬝ᵥ (G *ᵥ ξ)) • (C *ᵥ k T)
+      = C *ᵥ ∑ T, (star (k T) ⬝ᵥ (G *ᵥ (D *ᵥ ξ))) • k T := by
+        rw [Matrix.mulVec_sum]
+        refine Finset.sum_congr rfl fun T _ ↦ ?_
+        rw [hpair T, Matrix.mulVec_smul]
+    _ = C *ᵥ (c • (D *ᵥ ξ)) := by rw [hframe]
+    _ = c • ((C * D) *ᵥ ξ) := by rw [Matrix.mulVec_smul, Matrix.mulVec_mulVec]
+    _ = c • ξ := by rw [hCD, Matrix.one_mulVec]
+
 variable {E : Type*} [Field E] [CharZero E] [IsCMField E] [Algebra.IsIntegral ℚ E]
 variable {Φ : Type*} [Fintype Φ] [DecidableEq Φ]
 
 /-- **Moving the integral tight frame by a CM-field unitary.** Let `E` be a CM field, `μ : Φ →
-YoungDiagram` with every `μ τ` fitting in `N` rows, `G = prodGramMatrix ℂ N μ`, and
-`H = ∏ τ, hookNumber (μ τ)`. For a rational unitary matrix `γ` over `E` (`γᴴ γ = 1`), embeddings
-`ι : Φ → (E →+* ℂ)` and twists `e`, with `A = kroneckerPi (fun τ ↦ schurRep (μ τ) (e τ)
-(γ.map (ι τ)))` the action of `γ`, there are complex coordinate vectors `η T` such that
+YoungDiagram` with every `μ τ` fitting in `N` rows and in `n τ` columns, `G = prodGramMatrix ℂ N μ`,
+and `H = ∏ τ, hookNumber (μ τ)` (the hook numbers in ranks `N` and `n τ`). For a rational unitary
+matrix `γ` over `E` (`γᴴ γ = 1`), embeddings `ι : Φ → (E →+* ℂ)` and twists `e`, with
+`A = kroneckerPi (fun τ ↦ schurRep (μ τ) (e τ) (γ.map (ι τ)))` the action of `γ`, there are complex
+coordinate vectors `η T` such that
 
 * `∑ T, (star (η T) ⬝ᵥ G *ᵥ ξ) • η T = H² • ξ` for every `ξ`;
 * `A *ᵥ star (η T)` is an integer vector; and
 * `(star (σ ∘ η T) ⬝ᵥ G *ᵥ (σ ∘ η T)).re ≤ H²` for every ring endomorphism `σ` of `ℂ`. -/
-theorem exists_schurRep_tightFrame_prodGramMatrix_of_isCMField {N : ℕ} {μ : Φ → YoungDiagram}
-    [∀ τ, DecidableEq (BoundedSSYT N (μ τ))] (e : Φ → ℤ) (ι : Φ → (E →+* ℂ)) {γ : GL (Fin N) E}
-    (hγ : γ.valᴴ * γ.val = 1) (hμ : ∀ τ, (μ τ).colLen 0 ≤ N) :
+theorem exists_schurRep_tightFrame_prodGramMatrix_of_isCMField {N : ℕ} {n : Φ → ℕ}
+    {μ : Φ → YoungDiagram} [∀ τ, DecidableEq (BoundedSSYT N (μ τ))] (e : Φ → ℤ)
+    (ι : Φ → (E →+* ℂ)) {γ : GL (Fin N) E} (hγ : γ.valᴴ * γ.val = 1)
+    (hμ : ∀ τ, (μ τ).colLen 0 ≤ N) (hn : ∀ τ, (μ τ).colLen 0 ≤ n τ) :
     ∃ η : (∀ τ, ColumnStrictFilling N (μ τ)) → (∀ τ, BoundedSSYT N (μ τ)) → ℂ,
       (∀ ξ : (∀ τ, BoundedSSYT N (μ τ)) → ℂ,
         ∑ T, (star (η T) ⬝ᵥ prodGramMatrix ℂ (fun _ ↦ N) μ *ᵥ ξ) • η T =
-          ((∏ τ, hookNumber ℤ (μ τ) (hμ τ) (hμ τ) : ℤ) : ℂ) ^ 2 • ξ) ∧
+          ((∏ τ, hookNumber ℤ (μ τ) (hμ τ) (hn τ) : ℤ) : ℂ) ^ 2 • ξ) ∧
       (∀ T, ∃ z : (∀ τ, BoundedSSYT N (μ τ)) → ℤ,
         kroneckerPi (fun τ ↦ (schurRep (μ τ) (e τ) (GeneralLinearGroup.map (ι τ) γ) :
             Matrix _ _ ℂ)) *ᵥ star (η T) = fun w ↦ (z w : ℂ)) ∧
       ∀ (T : ∀ τ, ColumnStrictFilling N (μ τ)) (σ : ℂ →+* ℂ),
         (star (σ ∘ η T) ⬝ᵥ prodGramMatrix ℂ (fun _ ↦ N) μ *ᵥ (σ ∘ η T)).re ≤
-          ((∏ τ, hookNumber ℤ (μ τ) (hμ τ) (hμ τ) : ℤ) : ℝ) ^ 2 := by
+          ((∏ τ, hookNumber ℤ (μ τ) (hμ τ) (hn τ) : ℤ) : ℝ) ^ 2 := by
   classical
   set G : Matrix (∀ τ, BoundedSSYT N (μ τ)) (∀ τ, BoundedSSYT N (μ τ)) ℂ :=
     prodGramMatrix ℂ (fun _ ↦ N) μ with hGdef
-  have hGsymm : Gᵀ = G := by rw [hGdef]; exact transpose_prodGramMatrix μ
   obtain ⟨k, hframe, hknorm⟩ :=
-    exists_tightFrame_prodGramMatrix (N := fun _ ↦ N) (n := fun _ ↦ N) (μ := μ) hμ hμ
+    exists_tightFrame_prodGramMatrix (N := fun _ ↦ N) (n := n) (μ := μ) hμ hn
   set A : Matrix (∀ τ, BoundedSSYT N (μ τ)) (∀ τ, BoundedSSYT N (μ τ)) ℂ :=
     kroneckerPi (fun τ ↦ (schurRep (μ τ) (e τ) (GeneralLinearGroup.map (ι τ) γ) :
       Matrix _ _ ℂ)) with hAdef
@@ -106,70 +133,45 @@ theorem exists_schurRep_tightFrame_prodGramMatrix_of_isCMField {N : ℕ} {μ : �
     exact (coe_prodSchurRep_eq_kroneckerPi μ e _).symm
   have hAAinv : A * Ainv = 1 := by
     rw [hApS, hAinvPS, map_inv, ← Units.val_mul, mul_inv_cancel, Units.val_one]
-  have hAinvA : Ainv * A = 1 := by
-    rw [hApS, hAinvPS, map_inv, ← Units.val_mul, inv_mul_cancel, Units.val_one]
-  -- `A` is unitary for the Gram form: `Aᴴ * G * A = G`.
-  have hAGA : Aᴴ * G * A = G := by
-    have hper (τ : Φ) : (schurRep (μ τ) (e τ) (GeneralLinearGroup.map (ι τ) γ) :
-          Matrix _ _ ℂ)ᴴ * gramMatrix ℂ N (μ τ) *
-          (schurRep (μ τ) (e τ) (GeneralLinearGroup.map (ι τ) γ) : Matrix _ _ ℂ) =
-        gramMatrix ℂ N (μ τ) := by
-      have hu : γ.val.map (ι τ) ∈ unitaryGroup (Fin N) ℂ :=
-        IsCMField.map_mem_unitaryGroup hγ (ι τ)
-      have htoUnits : Unitary.toUnits (⟨γ.val.map (ι τ), hu⟩ : unitaryGroup (Fin N) ℂ) =
-          GeneralLinearGroup.map (ι τ) γ := by
-        ext i j
-        simp only [Unitary.val_toUnits_apply, GeneralLinearGroup.map_apply, Matrix.map_apply]
-      have := conjTranspose_schurRep_toUnits_mul_gramMatrix_mul (R := ℂ) (μ := μ τ) (N := N)
-        (e τ) (⟨γ.val.map (ι τ), hu⟩ : unitaryGroup (Fin N) ℂ)
-      rwa [htoUnits] at this
-    rw [hAdef, hGdef, prodGramMatrix_def, conjTranspose_kroneckerPi_mul_mul]
-    refine congrArg kroneckerPi (funext fun τ ↦ ?_)
-    simpa using hper τ
-  have hGAinv : G * Ainv = Aᴴ * G := by
-    have h1 : Aᴴ * G * A * Ainv = G * Ainv := by rw [hAGA]
-    rw [Matrix.mul_assoc, hAAinv, Matrix.mul_one] at h1
-    exact h1.symm
-  have hconjT : (Aᴴ)ᵀ = A.map (starRingEnd ℂ) := by
-    ext i j; simp [Matrix.conjTranspose_apply, Matrix.transpose_apply]
-  have hAinvT : Ainvᵀ * G = G * A.map (starRingEnd ℂ) := by
-    have h2 := congrArg Matrix.transpose hGAinv
-    rwa [Matrix.transpose_mul, Matrix.transpose_mul, hGsymm, hconjT] at h2
-  have hCAmap : C * A.map (starRingEnd ℂ) = 1 := by
+  have hAinvA : Ainv * A = 1 := mul_eq_one_comm.mp hAAinv
+  -- `C = Ainv.map conj` and `A.map conj` cancel.
+  have hCD : C * A.map (starRingEnd ℂ) = 1 := by
     rw [hCdef, ← Matrix.map_mul, hAinvA, Matrix.map_one _ (map_zero _) (map_one _)]
+  -- The integer frame vectors are real.
   have hkreal (T : ∀ τ, ColumnStrictFilling N (μ τ)) :
       star ((Int.cast : ℤ → ℂ) ∘ k T) = (Int.cast : ℤ → ℂ) ∘ k T := by funext w; simp
+  -- The conjugate of the inverse-moved frame vector is `C` applied to it.
   have hηC (T : ∀ τ, ColumnStrictFilling N (μ τ)) :
       star (Ainv *ᵥ ((Int.cast : ℤ → ℂ) ∘ k T)) = C *ᵥ ((Int.cast : ℤ → ℂ) ∘ k T) := by
     rw [Matrix.star_mulVec, hkreal, hCdef]
     have hAinvH : Ainvᴴ = (Ainv.map (starRingEnd ℂ))ᵀ := by
       ext i j; simp [Matrix.conjTranspose_apply, Matrix.transpose_apply]
     rw [hAinvH, Matrix.vecMul_transpose]
+  -- The Gram pairing identity, from CM-field invariance of the `schurRep` action.
+  have hpair (T : ∀ τ, ColumnStrictFilling N (μ τ))
+      (ξ : (∀ τ, BoundedSSYT N (μ τ)) → ℂ) :
+      star (C *ᵥ ((Int.cast : ℤ → ℂ) ∘ k T)) ⬝ᵥ (G *ᵥ ξ) =
+        star ((Int.cast : ℤ → ℂ) ∘ k T) ⬝ᵥ (G *ᵥ (A.map (starRingEnd ℂ) *ᵥ ξ)) := by
+    rw [← hηC]
+    have hv : (starRingEnd ℂ) ∘ ((Int.cast : ℤ → ℂ) ∘ k T) = (Int.cast : ℤ → ℂ) ∘ k T := by
+      funext w; simp
+    have hstarξ : (starRingEnd ℂ) ∘ star ξ = ξ := by funext i; simp
+    have hmapvec : (starRingEnd ℂ) ∘ (A *ᵥ star ξ) =
+        A.map (starRingEnd ℂ) *ᵥ ((starRingEnd ℂ) ∘ star ξ) :=
+      funext (RingHom.map_mulVec (starRingEnd ℂ) A (star ξ))
+    have hcomp : (starRingEnd ℂ) ∘ (Ainv *ᵥ ((Int.cast : ℤ → ℂ) ∘ k T)) =
+        star (Ainv *ᵥ ((Int.cast : ℤ → ℂ) ∘ k T)) := by
+      funext i; simp [Pi.star_apply]
+    have key := star_dotProduct_prodGramMatrix_mulVec_comp_schurRep_of_isCMField (E := E)
+      (N := N) (μ := μ) e ι hγ (starRingEnd ℂ) (Ainv *ᵥ ((Int.cast : ℤ → ℂ) ∘ k T)) (star ξ)
+    rw [← hAdef, ← hGdef, Matrix.mulVec_mulVec, hAAinv, Matrix.one_mulVec, hv, hmapvec, hstarξ,
+      hcomp] at key
+    exact key.symm
   refine ⟨fun T ↦ star (Ainv *ᵥ ((Int.cast : ℤ → ℂ) ∘ k T)), fun ξ ↦ ?_,
     fun T ↦ ⟨k T, ?_⟩, fun T σ ↦ ?_⟩
-  · -- (a) tight-frame identity.
-    have hcoeff (T : ∀ τ, ColumnStrictFilling N (μ τ)) :
-        star (star (Ainv *ᵥ ((Int.cast : ℤ → ℂ) ∘ k T))) ⬝ᵥ (G *ᵥ ξ) =
-          star ((Int.cast : ℤ → ℂ) ∘ k T) ⬝ᵥ (G *ᵥ (A.map (starRingEnd ℂ) *ᵥ ξ)) := by
-      rw [star_star, dotProduct_comm (Ainv *ᵥ _) (G *ᵥ ξ), Matrix.dotProduct_mulVec,
-        dotProduct_comm _ ((Int.cast : ℤ → ℂ) ∘ k T), ← Matrix.mulVec_transpose,
-        Matrix.mulVec_mulVec, hAinvT, ← Matrix.mulVec_mulVec, hkreal]
-    calc
-      ∑ T, (star (star (Ainv *ᵥ ((Int.cast : ℤ → ℂ) ∘ k T))) ⬝ᵥ (G *ᵥ ξ)) •
-          star (Ainv *ᵥ ((Int.cast : ℤ → ℂ) ∘ k T))
-        = ∑ T, (star ((Int.cast : ℤ → ℂ) ∘ k T) ⬝ᵥ (G *ᵥ (A.map (starRingEnd ℂ) *ᵥ ξ))) •
-            (C *ᵥ ((Int.cast : ℤ → ℂ) ∘ k T)) := by
-          refine Finset.sum_congr rfl fun T _ ↦ ?_; rw [hcoeff T, hηC T]
-      _ = C *ᵥ ∑ T, (star ((Int.cast : ℤ → ℂ) ∘ k T) ⬝ᵥ
-            (G *ᵥ (A.map (starRingEnd ℂ) *ᵥ ξ))) • ((Int.cast : ℤ → ℂ) ∘ k T) := by
-          rw [Matrix.mulVec_sum]
-          exact Finset.sum_congr rfl fun T _ ↦ (Matrix.mulVec_smul _ _ _).symm
-      _ = C *ᵥ (((∏ τ, hookNumber ℤ (μ τ) (hμ τ) (hμ τ) : ℤ) : ℂ) ^ 2 •
-            (A.map (starRingEnd ℂ) *ᵥ ξ)) := by rw [hframe]
-      _ = ((∏ τ, hookNumber ℤ (μ τ) (hμ τ) (hμ τ) : ℤ) : ℂ) ^ 2 •
-            (C *ᵥ (A.map (starRingEnd ℂ) *ᵥ ξ)) := Matrix.mulVec_smul _ _ _
-      _ = ((∏ τ, hookNumber ℤ (μ τ) (hμ τ) (hμ τ) : ℤ) : ℂ) ^ 2 • ξ := by
-          rw [Matrix.mulVec_mulVec, hCAmap, Matrix.one_mulVec]
+  · -- (a) tight-frame identity, by transport of the integral frame.
+    simp_rw [hηC]
+    exact sum_star_dotProduct_mulVec_smul_mulVec_of_pairing hCD hpair hframe ξ
   · -- (b) integrality of the conjugate moved by `A`.
     rw [star_star, Matrix.mulVec_mulVec, hAAinv, Matrix.one_mulVec]; funext w; rfl
   · -- (c) norm bound after any ring endomorphism of `ℂ`.
@@ -191,8 +193,8 @@ theorem exists_schurRep_tightFrame_prodGramMatrix_of_isCMField {N : ℕ} {μ : �
     -- The right side is the squared norm of the integer frame vector.
     have hcast : star ((Int.cast : ℤ → ℂ) ∘ k T) ⬝ᵥ (G *ᵥ ((Int.cast : ℤ → ℂ) ∘ k T)) =
         ((k T ⬝ᵥ prodGramMatrix ℤ (fun _ ↦ N) μ *ᵥ k T : ℤ) : ℂ) := by
-      rw [hGdef, ← prodGramMatrix_map (Int.castRingHom ℂ)]
-      simp [dotProduct, mulVec, Matrix.map_apply, Function.comp_apply]
+      rw [hkreal, hGdef, ← prodGramMatrix_map (Int.castRingHom ℂ), Int.coe_castRingHom]
+      exact Matrix.intCast_dotProduct_mulVec (prodGramMatrix ℤ (fun _ ↦ N) μ) (k T) (k T)
     rw [hcast, Complex.intCast_re]
     exact_mod_cast hknorm T
 
