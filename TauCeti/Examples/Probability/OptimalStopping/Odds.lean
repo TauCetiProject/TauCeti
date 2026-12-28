@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.OptimalStopping.Odds.LowerBound
 public import TauCeti.Probability.OptimalStopping.Odds.Optimality
 public import TauCeti.Probability.OptimalStopping.Secretary.Optimality
+import TauCeti.Examples.Probability.OptimalStopping.Secretary
 import TauCeti.Probability.Process.Filtration.Natural
 
 /-!
@@ -157,11 +158,7 @@ example : ∀ n ∈ Set.Icc 1 10, n ≠ 2 →
   interval_cases n
   · simp [h]
   · contradiction
-  all_goals
-    refine le_antisymm (Nat.succ_le_of_lt ?_) ?_ <;> simp only [h] <;>
-    first
-    | rw [lt_secretaryThreshold_iff (by norm_num)]; norm_num [sum_Icc_succ_top]
-    | rw [secretaryThreshold_le_iff (by norm_num)]; norm_num [sum_Icc_succ_top]
+  all_goals simp only [h, secretaryThreshold_secretaryValue_table]
 
 -- With two candidates the odds rule starts at candidate `1`, while the least optimal threshold
 -- rule takes candidate `0`; both win with probability `1 / 2`.
@@ -176,9 +173,9 @@ example : oddsThreshold (fun j ↦ ((j : ℝ) + 1)⁻¹) 2 = 1 ∧ secretaryThre
   · rw [ht, thresholdWinProb_one]
     norm_num
 
-/-- The values of the odds problem with success probabilities `1 / (j + 1)` for one to ten
-trials, which are the values of the secretary problem. -/
-public theorem oneSuccessProb_oddsThreshold_inv_add_one_table :
+-- The values of the odds problem with success probabilities `1 / (j + 1)` for one to ten
+-- trials, which are the values of the secretary problem.
+example :
     oneSuccessProb (fun j ↦ ((j : ℝ) + 1)⁻¹) (oddsThreshold (fun j ↦ ((j : ℝ) + 1)⁻¹) 1) 1 =
       1 ∧
     oneSuccessProb (fun j ↦ ((j : ℝ) + 1)⁻¹) (oddsThreshold (fun j ↦ ((j : ℝ) + 1)⁻¹) 2) 2 =
@@ -199,9 +196,12 @@ public theorem oneSuccessProb_oddsThreshold_inv_add_one_table :
       341 / 840 ∧
     oneSuccessProb (fun j ↦ ((j : ℝ) + 1)⁻¹) (oddsThreshold (fun j ↦ ((j : ℝ) + 1)⁻¹) 10) 10 =
       3349 / 8400 := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10⟩ := oddsThreshold_inv_add_one_table
-  simp only [h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, ← thresholdWinProb_add_one_eq_oneSuccessProb]
-  norm_num [thresholdWinProb_of_ne_one, sum_Icc_succ_top]
+  have h2 : secretaryValue 2 = 1 / 2 := by
+    rw [secretaryValue_eq_oneSuccessProb_oddsThreshold, oddsThreshold_inv_add_one_table.2.1,
+      oneSuccessProb_self_add_one]
+    norm_num
+  simp only [← secretaryValue_eq_oneSuccessProb_oddsThreshold, secretaryValue_one, h2,
+    secretaryThreshold_secretaryValue_table, and_self]
 
 variable {Ω : Type*} {m0 : MeasurableSpace Ω} {μ : Measure Ω} {n : ℕ} {R : ℕ → Ω → ℕ}
 

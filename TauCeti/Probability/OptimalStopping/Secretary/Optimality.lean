@@ -187,13 +187,8 @@ theorem secretary_isGreatest (hR : ∀ i, Measurable (R i)) (h : IsRelativeRanks
   have := h.isProbabilityMeasure
   have ha : Adapted (rankFiltration R hR) R := fun _ ↦ measurable_rankFiltration hR le_rfl
   have hf := fun i (hi : i + 1 < n) ↦ h.indep_comap_rankFiltration hR i.lt_succ_self hi
-  let p (j : ℕ) := ((j : ℝ) + 1)⁻¹
-  -- The odds rule starts at trial s, which corresponds to secretary threshold s + 1.
-  let s := oddsThreshold p n
-  have hs : s + 1 ∈ Set.Icc 1 n := ⟨Nat.succ_pos _, Nat.lt_iff_add_one_le.mp (oddsThreshold_lt hn)⟩
-  refine le_trans ?_ ((isGreatest_thresholdWinProb hn).2 (Set.mem_image_of_mem _ hs))
-  rw [thresholdWinProb_add_one_eq_oneSuccessProb, funext (secretaryReward_def n R)]
-  have hbound := integral_stoppedValue_lastSuccessReward_le (p := p) (τ := τ)
+  rw [secretaryValue_eq_oneSuccessProb_oddsThreshold, funext (secretaryReward_def n R)]
+  have hbound := integral_stoppedValue_lastSuccessReward_le (p := fun j ↦ ((j : ℝ) + 1)⁻¹) (τ := τ)
     ha (measurableSet_singleton 0) hf
   simp only [Set.mem_singleton_iff] at hbound
   exact hbound (fun j hj ↦ (h.measureReal_rank_eq hj (Nat.zero_le j)).symm) hτ hτn
