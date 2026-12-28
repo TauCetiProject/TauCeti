@@ -36,7 +36,7 @@ local section of `P` at `x`, so differentiable sections and `C^n` sections are c
 of the same kind (`MDifferentiableAt.associatedBundleGaugeAction`,
 `ContMDiff.associatedBundleGaugeAction`). Its compatibility with the covariant derivatives induced
 by connection forms is proved in
-`TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Gauge`.
+`TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Gauge.Basic`.
 
 If `G` acts freely on the nonzero vectors of `F`, a gauge transformation fixing a nonzero vector
 `[p, v]` has `u(p) = 1` (`TauCeti.AssociatedBundle.apply_eq_one_of_gaugeAction_eq_self`). For a

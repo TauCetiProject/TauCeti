@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Homology.HomotopyCategory.ShiftSequence
 public import TauCeti.LinearAlgebra.Exact
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.Algebra.Category.ModuleCat.Biproducts
+public import Mathlib.Algebra.Category.ModuleCat.Injective
 public import Mathlib.Algebra.Category.ModuleCat.Projective
 public import TauCeti.Algebra.Homology.Disk
 public import Mathlib.CategoryTheory.ObjectProperty.Shift
@@ -54,6 +55,9 @@ and `Z⁰(P)`.
   for `a * b = 0` and `b * a = 0`.
 
 ## Main results
+
+* `TauCeti.injective_alternatingMulRightComplex_X`: over a left self-injective ring,
+  each term of the alternating complex is injective.
 
 * `CochainComplex.IsTotallyAcyclic.of_iso` and `CochainComplex.IsTotallyAcyclic.shift`: total
   acyclicity is invariant under isomorphisms and shifts of complexes.
@@ -376,6 +380,12 @@ variable {a b} (hab : a * b = 0) (hba : b * a = 0)
 lemma alternatingMulRightComplex_X (n : ℤ) :
     (alternatingMulRightComplex a b hab hba).X n = ModuleCat.of A A :=
   rfl
+
+/-- Over a left self-injective ring, every term of the alternating complex is injective. -/
+instance injective_alternatingMulRightComplex_X [Module.Injective A A] (n : ℤ) :
+    Injective ((alternatingMulRightComplex a b hab hba).X n) := by
+  rw [alternatingMulRightComplex_X]
+  exact Module.injective_object_of_injective_module _ _
 
 /-- The differential of `TauCeti.alternatingMulRightComplex a b` out of degree `i` is right
 multiplication by `a` for even `i` and by `b` for odd `i`. -/
