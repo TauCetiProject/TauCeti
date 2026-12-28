@@ -153,11 +153,7 @@ noncomputable def coinvariantsTensorLeftRegularIso :
           (forget₂ (Rep.{u} k G) (ModuleCat.{u} k)).map φ := by
       refine coinvariantsTensor_hom_ext (LinearMap.ext fun a ↦ MonoidAlgebra.lhom_ext' fun g ↦
         LinearMap.ext_ring ?_)
-      refine (Representation.ofCoinvariantsTprodLeftRegular_mk_tmul_single B.ρ
-        (φ.hom a) g 1).trans ?_
-      refine Eq.trans ?_ (congrArg φ.hom
-        (Representation.ofCoinvariantsTprodLeftRegular_mk_tmul_single A.ρ a g 1)).symm
-      rw [map_smul, hom_comm_apply]
+      simp [hom_comm_apply]
     -- Evaluate `coinvariantsTensor` on `φ`, and move `φ` across the braiding.
     simp only [Functor.postcompose₂_obj_obj_obj_map, MonoidalCategory.curriedTensor_obj_map,
       Iso.trans_hom, Functor.mapIso_hom, Category.assoc, ← h]

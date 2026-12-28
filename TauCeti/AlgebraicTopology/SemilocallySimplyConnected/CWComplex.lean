@@ -17,7 +17,7 @@ the `n`-skeleton. A radial neighbourhood of the `n`-skeleton retracts onto it, b
 homotopic in `X` to the inclusion (`Topology.RelCWComplex.Subcomplex.radialNeighborhoodRetraction`),
 so the preimage `U` of `e` is an open neighbourhood of `x` whose inclusion in `X` factors up to
 homotopy through the contractible space `e`. Loops in `U` are therefore nullhomotopic in `X`
-(`Topology.CWComplex.semilocallySimplyConnectedSpace`).
+(`TauCeti.instSemilocallySimplyConnectedSpaceOfCWComplexUniv`).
 
 CW complexes are also locally path-connected
 (`TauCeti.Topology.CWComplex.Classical.DeltaGenerated`), so every path-connected CW complex has a
@@ -31,16 +31,16 @@ universal cover.
 
 public section
 
-open Metric Set Topology Topology.RelCWComplex TauCeti
+open Metric Set Topology Topology.RelCWComplex
 
-namespace Topology.CWComplex
+namespace TauCeti
 
 /-- **CW complexes are semilocally simply connected.** -/
-theorem semilocallySimplyConnectedSpace {X : Type*} [TopologicalSpace X] [T2Space X]
+instance instSemilocallySimplyConnectedSpaceOfCWComplexUniv {X : Type*} [TopologicalSpace X] [T2Space X]
     [CWComplex (univ : Set X)] : SemilocallySimplyConnectedSpace X where
   semilocallySimplyConnectedAt x := by
     obtain ⟨n, j, hx⟩ : ∃ n, ∃ j : cell (univ : Set X) n, x ∈ openCell n j := by
-      simpa using (iUnion_openCell_eq_complex (C := (univ : Set X))).ge (mem_univ x)
+      simpa using (CWComplex.iUnion_openCell_eq_complex (C := (univ : Set X))).ge (mem_univ x)
     let A := skeletonLT (univ : Set X) ((n + 1 : ℕ) : ℕ∞)
     let V : Set A := Subtype.val ⁻¹' openCell n j
     have hV : IsOpen V := isOpen_preimage_val_openCell n subset_rfl j
@@ -74,4 +74,4 @@ theorem semilocallySimplyConnectedSpace {X : Type*} [TopologicalSpace X] [T2Spac
       Path.Homotopic.refl_of_forall_mem_of_nullhomotopic
         (hr.imp fun _ h ↦ hj.trans h) γ (range_subset_iff.1 hγ)⟩
 
-end Topology.CWComplex
+end TauCeti

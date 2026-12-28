@@ -170,8 +170,7 @@ theorem map_singularChainsRepMap_comp_singularChainsRepForget₂Iso_hom :
 
 /-- The equivariant chain map of `f` is a quasi-isomorphism of complexes of representations exactly
 when the singular chain map of `f` is a quasi-isomorphism. -/
-theorem quasiIso_singularChainsRepMap_iff {G : Type u} [Group G] [MulAction G E] [MulAction G F]
-    [ContinuousConstSMul G E] [ContinuousConstSMul G F] (hf : ∀ (g : G) x, f (g • x) = g • f x) :
+theorem quasiIso_singularChainsRepMap_iff :
     QuasiIso (singularChainsRepMap k G f hf) ↔ QuasiIso ((singularChains k).map f) := by
   rw [← HomologicalComplex.quasiIso_map_iff_of_preservesHomology _ (forget₂ _ (ModuleCat k))]
   exact quasiIso_iff_of_arrow_mk_iso _ _ (Arrow.isoMk (singularChainsRepForget₂Iso k E G)

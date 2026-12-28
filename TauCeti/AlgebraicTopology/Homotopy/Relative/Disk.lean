@@ -57,9 +57,10 @@ defined here in positive degrees.
   any dimension `n`, with the condition on paths to points of `B` for `n = 0`.
 * `TauCeti.exists_homotopicRel_range_subset_of_relHomotopyGroup`: **the compression lemma**, with
   its hypotheses on relative homotopy sets.
-* `TauCeti.homotopic_const_of_subsingleton_homotopyGroup`: a map from a CW complex to a
-  path-connected space is nullhomotopic if the homotopy groups of the space vanish in the
-  dimensions of the cells.
+* `TauCeti.homotopicRel_const_of_subsingleton_homotopyGroup`: a map from a relative CW complex to a
+  path-connected space which is constant on the base is homotopic to a constant map, relative to the
+  base, if the homotopy groups of the space vanish in the dimensions of the cells.
+  `TauCeti.homotopic_const_of_subsingleton_homotopyGroup` is the case of a CW complex.
 
 ## References
 
@@ -275,14 +276,15 @@ theorem exists_homotopicRel_range_subset_of_relHomotopyGroup
     exists_homotopicRel_closedBall_range_subset_of_relHomotopyGroup
       (fun h0 ↦ h₀ (h0 ▸ hn)) (fun k hk ↦ h k (hk ▸ hn)) g hg) f hf
 
-/-- **Maps out of a CW complex are nullhomotopic when the homotopy groups in the dimensions of its
-cells vanish.** Let `Y` be path-connected, `y : Y`, and let `C` be a CW complex such that
-`π_{n+1}(Y, y)` is trivial whenever `C` has `(n + 1)`-cells. Then every map `C → Y` is homotopic to
-the constant map at `y`. -/
-theorem homotopic_const_of_subsingleton_homotopyGroup [PathConnectedSpace Y]
-    {X : Type*} [TopologicalSpace X] [T2Space X] {C : Set X} [CWComplex C]
+/-- **Maps out of a relative CW complex are nullhomotopic when the homotopy groups in the dimensions
+of its cells vanish.** Let `Y` be path-connected, `y : Y`, and let `C` be a CW complex relative to
+`D` such that `π_{n+1}(Y, y)` is trivial whenever `C` has `(n + 1)`-cells. Then every map `C → Y`
+sending `D` to `y` is homotopic, relative to `D`, to the constant map at `y`. -/
+theorem homotopicRel_const_of_subsingleton_homotopyGroup [PathConnectedSpace Y]
+    {X : Type*} [TopologicalSpace X] [T2Space X] {C D : Set X} [RelCWComplex C D]
     (y : Y) (h : ∀ n, Nonempty (cell C (n + 1)) → Subsingleton (HomotopyGroup.Pi (n + 1) Y y))
-    (f : C(C, Y)) : f.Homotopic (.const C y) := by
+    (f : C(C, Y)) (hf : ∀ x : C, (x : X) ∈ D → f x = y) :
+    f.HomotopicRel (.const C y) {x : C | (x : X) ∈ D} := by
   -- Compress `f` into the one-point subspace `{y}`.
   obtain ⟨g, hfg, hg⟩ := exists_homotopicRel_range_subset_of_relHomotopyGroup (B := {y})
     (fun _ z ↦ ⟨y, mem_singleton y, PathConnectedSpace.joined z y⟩) (fun n hn b ↦ by
@@ -290,9 +292,18 @@ theorem homotopic_const_of_subsingleton_homotopyGroup [PathConnectedSpace Y]
       have := h n hn
       exact RelHomotopyGroup.subsingleton_of_subsingleton_homotopyGroup
         (inferInstanceAs (Subsingleton (HomotopyGroup (Fin n) ({y} : Set Y) ⟨y, rfl⟩)))
-        (HomotopyGroup.congrEquiv (X := Y) (x := y) (finSuccEquiv n)).symm.subsingleton)
-    f (fun _ hx ↦ (notMem_empty _ hx).elim)
+        (HomotopyGroup.congrEquiv (X := Y) (x := y) (finSuccEquiv n)).symm.subsingleton) f hf
   obtain rfl : g = .const C y := ContinuousMap.ext fun x ↦ hg ⟨x, rfl⟩
-  exact hfg.homotopic
+  exact hfg
+
+/-- **Maps out of a CW complex are nullhomotopic when the homotopy groups in the dimensions of its
+cells vanish**: the case of an empty base of
+`TauCeti.homotopicRel_const_of_subsingleton_homotopyGroup`. -/
+theorem homotopic_const_of_subsingleton_homotopyGroup [PathConnectedSpace Y]
+    {X : Type*} [TopologicalSpace X] [T2Space X] {C : Set X} [CWComplex C]
+    (y : Y) (h : ∀ n, Nonempty (cell C (n + 1)) → Subsingleton (HomotopyGroup.Pi (n + 1) Y y))
+    (f : C(C, Y)) : f.Homotopic (.const C y) :=
+  (homotopicRel_const_of_subsingleton_homotopyGroup y h f
+    fun _ hx ↦ (notMem_empty _ hx).elim).homotopic
 
 end TauCeti

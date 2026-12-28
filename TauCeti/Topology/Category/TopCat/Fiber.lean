@@ -154,6 +154,15 @@ lemma coe_preimageIsoOfEqUniv_inv_apply (p : E ⟶ B) {S : Set B} (h : p ⁻¹' 
     (x : E) : ((p.preimageIsoOfEqUniv h).inv x).val = x :=
   (rfl)
 
+/-- If the preimages of `S` are everything, then under the isomorphisms
+`TopCat.Hom.preimageIsoOfEqUniv` the restriction of a map `f` over `B` to them is `f`. -/
+@[reassoc]
+lemma preimageMap_comp_preimageIsoOfEqUniv_hom {E' : TopCat.{u}} (f : E ⟶ E') {p : E ⟶ B}
+    {p' : E' ⟶ B} (hf : f ≫ p' = p) {S : Set B} (h : p ⁻¹' S = Set.univ)
+    (h' : p' ⁻¹' S = Set.univ) :
+    f.preimageMap hf S ≫ (p'.preimageIsoOfEqUniv h').hom = (p.preimageIsoOfEqUniv h).hom ≫ f :=
+  TopCat.ext (f.coe_preimageMap_apply hf S)
+
 /-- The composite of two maps with finite fibres has finite fibres. -/
 theorem finite_fibers_comp {E B X : TopCat.{u}} (p : E ⟶ B) (q : B ⟶ X)
     (hfinp : ∀ b, Finite ↥(p ⁻¹' {b})) (hfinq : ∀ x, Finite ↥(q ⁻¹' {x})) :

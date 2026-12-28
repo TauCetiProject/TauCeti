@@ -96,8 +96,11 @@ theorem isAcyclicMap_iff_isIso_singularHomologyMap [SimplyConnectedSpace Y] (f :
     (MappingPathSpace.isHurewiczFibration_endpoint.{0} f).mem_serreFibrations
     (MorphismProperty.id_mem _ _) (ULift.{u} ℤ) (Category.comp_id e) n (fun q _ ↦ he q)
     (by have := he (n + 1); infer_instance) n le_rfl y
-  have hpt : ContractibleSpace ((𝟙 (TopCat.of Y) : TopCat.of Y ⟶ _) ⁻¹' {y}) :=
-    inferInstanceAs (ContractibleSpace ({y} : Set Y))
+  have hpt : ContractibleSpace ((𝟙 (TopCat.of Y) : TopCat.of Y ⟶ _) ⁻¹' {y}) := by
+    rw [TopCat.coe_id, preimage_id]
+    infer_instance
+  -- The fibre `e ⁻¹' {y}` is by definition the target of `MappingPathFiber.endpointHomeomorph`, the
+  -- subspace of the points `p` with `endpoint f p = y`.
   exact (MappingPathFiber.endpointHomeomorph f y).toHomotopyEquiv.isAcyclicSpace_iff.2
     ((ContinuousMap.isAcyclicSpace_iff_of_isIso_singularHomologyMap _ key).2 inferInstance)
 
@@ -107,7 +110,6 @@ private theorem isAcyclicMap_iff_isIso_twistedHomologyMap_of_cwComplex {X Y : To
     [T2Space Y] [Topology.CWComplex (univ : Set Y)] [PathConnectedSpace Y] (f : X ⟶ Y) :
     f.hom.IsAcyclicMap ↔ ∀ (L : LocalCoefficientSystem.{u, u, u} (ULift.{u} ℤ) Y) (n : ℕ),
       IsIso (twistedHomologyMap f L n) := by
-  have := Topology.CWComplex.semilocallySimplyConnectedSpace (X := Y)
   obtain ⟨y₀⟩ : Nonempty Y := inferInstance
   -- The universal cover `q : E → Y`, and its base change `F → X` along `f`.
   let q := UniversalCover.projTopHom y₀

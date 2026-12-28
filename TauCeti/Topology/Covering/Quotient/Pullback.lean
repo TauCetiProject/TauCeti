@@ -41,11 +41,13 @@ abbrev pullbackMulAction (hq : IsQuotientCoveringMap q G) : MulAction G (f.Pullb
   one_smul x := Subtype.ext (Prod.ext rfl (one_smul G x.snd))
   mul_smul g h x := Subtype.ext (Prod.ext rfl (mul_smul g h x.snd))
 
+@[simp]
 theorem fst_pullback_smul (hq : IsQuotientCoveringMap q G) (g : G) (x : f.Pullback q) :
     letI := hq.pullbackMulAction f
     (g • x).fst = x.fst :=
   rfl
 
+@[simp]
 theorem snd_pullback_smul (hq : IsQuotientCoveringMap q G) (g : G) (x : f.Pullback q) :
     letI := hq.pullbackMulAction f
     (g • x).snd = g • x.snd :=
