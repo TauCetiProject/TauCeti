@@ -331,6 +331,20 @@ private lemma weylHypotheses_of_integrableOn {η : ℂ} {σ t : ℝ} (ht : 0 ≤
     · have hs0 : -t ^ 2 + s ∉ Iio 0 := fun h ↦ hsT ⟨hs, by linarith [mem_Iio.1 h]⟩
       rw [indicator_of_notMem hs0, norm_zero, mul_zero]
 
+/-- A function `g`, a.e. strongly measurable on `(x, ∞)`, with `s ↦ s^(Re c) ‖g(x + s)‖`
+integrable on `(0, ∞)` makes the integrand `s ↦ s^c g(x + s)` of the Weyl integral integrable
+on `(0, ∞)`. -/
+private lemma integrableOn_cpow_smul_of_integrableOn_norm {c : ℂ} {x : ℝ} {g : ℝ → E}
+    (hm : AEStronglyMeasurable g (volume.restrict (Ioi x)))
+    (hw : IntegrableOn (fun s ↦ s ^ c.re * ‖g (x + s)‖) (Ioi 0)) :
+    IntegrableOn (fun s : ℝ ↦ (s : ℂ) ^ c • g (x + s)) (Ioi 0) := by
+  have h := (measurePreserving_add_left volume x).restrict_preimage (s := Ioi x) measurableSet_Ioi
+  rw [preimage_const_add_Ioi, sub_self] at h
+  refine Integrable.mono' hw ((Measurable.aestronglyMeasurable (by fun_prop)).smul
+    (hm.comp_measurePreserving h)) ?_
+  filter_upwards [ae_restrict_mem measurableSet_Ioi] with s (hs : 0 < s)
+  rw [norm_smul, norm_cpow_eq_rpow_re_of_pos hs]
+
 /-- **The composition law** of the left Erdélyi–Kober integrals: for `Re α, Re β > 0`,
 `I^β_{η+α} I^α_η f(t) = I^{α+β}_η f(t)` whenever
 `r ↦ (t² - r²)^(Re α + Re β - 1) r^(2 Re η + 1) f(r)` is integrable on `(0, t)`. For `t ≤ 0` both
@@ -364,7 +378,9 @@ theorem erdelyiKoberIntegral_erdelyiKoberIntegral_of_integrableOn {α β η : �
       have hys : y + s ∉ Iio 0 := fun h ↦ hy (by linarith [mem_Iio.1 h, mem_Ioi.1 hs])
       rw [hg, indicator_of_notMem hys, smul_zero]
   rw [erdelyiKoberIntegral_eq_weylIntegral β (η + α) _ ht.le, weylIntegral_congr hinner,
-    weylIntegral_weylIntegral hβ hα hm hw, erdelyiKoberIntegral_eq_weylIntegral (α + β) η f ht.le,
+    weylIntegral_weylIntegral hβ hα (integrableOn_cpow_smul_of_integrableOn_norm hm
+      (by simpa only [sub_re, add_re, one_re] using hw)),
+    erdelyiKoberIntegral_eq_weylIntegral (α + β) η f ht.le,
     add_comm β α, show -2 * β - 2 * (η + α) = -2 * (α + β) - 2 * η by ring]
 
 /-- The weight `(t² - ρ²)^(s - 1)` is integrable on `(0, t)` for `s > 0`. -/
