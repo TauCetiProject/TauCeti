@@ -330,17 +330,6 @@ theorem rightTrace_mem {X : C} {f : X ⟶ X} (hf : f ∈ J.hom X X) :
   rw [rightTrace_def]
   exact J.comp_mem_left _ (J.comp_mem_right _ (J.whiskerRight_mem _ hf))
 
-omit [RigidCategory C] [PivotalCategory C] [MonoidalPreadditive C] in
-/-- If every nonzero endomorphism of the tensor unit is invertible, then a tensor ideal other than
-`⊤` contains no nonzero endomorphism of the tensor unit. -/
-theorem eq_zero_of_mem_hom_unit (hC : ∀ a : 𝟙_ C ⟶ 𝟙_ C, a ≠ 0 → IsIso a) (hJ : J ≠ ⊤)
-    {a : 𝟙_ C ⟶ 𝟙_ C} (ha : a ∈ J.hom (𝟙_ C) (𝟙_ C)) : a = 0 := by
-  by_contra h0
-  have := hC a h0
-  refine hJ (eq_top_iff_id_tensorUnit_mem.2 ?_)
-  rw [← IsIso.hom_inv_id a]
-  exact J.comp_mem_right _ ha
-
 /-- If every nonzero endomorphism of the tensor unit is invertible, then every tensor ideal other
 than `⊤` consists of left negligible morphisms. -/
 theorem le_leftNegligibleIdeal (hC : ∀ a : 𝟙_ C ⟶ 𝟙_ C, a ≠ 0 → IsIso a) (hJ : J ≠ ⊤) :
