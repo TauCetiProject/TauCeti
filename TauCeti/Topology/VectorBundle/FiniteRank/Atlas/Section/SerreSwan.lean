@@ -140,10 +140,15 @@ variable (𝕜 X) in
 /-- **Swan's theorem.** Over a compact normal base `X`, for instance a compact Hausdorff space,
 taking continuous sections is an equivalence from the category of real or complex vector bundles of
 locally constant finite rank to the category of finitely generated projective `C(X, 𝕜)`-modules. -/
-@[expose, simps! functor]
 noncomputable def serreSwanEquivalence :
     FiniteRankAtlas 𝕜 X ≌ (finiteProjectiveModules C(X, 𝕜)).FullSubcategory :=
   (finiteProjectiveSectionFunctor 𝕜 X).asEquivalence
+
+/-- The functor of Swan's equivalence is the section functor. -/
+@[simp]
+theorem serreSwanEquivalence_functor :
+    (serreSwanEquivalence 𝕜 X).functor = finiteProjectiveSectionFunctor 𝕜 X :=
+  (rfl)
 
 /-- Over a compact normal base two bundles are isomorphic exactly when their modules of continuous
 sections are isomorphic over the continuous functions. -/

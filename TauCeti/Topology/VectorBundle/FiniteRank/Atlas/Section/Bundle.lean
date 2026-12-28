@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.VectorBundle.ContinuousSection
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Section.Basic
 public import TauCeti.Topology.VectorBundle.FiniteRank.Bundle.Atlas
+import TauCeti.Topology.VectorBundle.ModelFiber
 
 /-!
 # Sections of a vector bundle and sections of its atlas
@@ -15,17 +16,24 @@ public import TauCeti.Topology.VectorBundle.FiniteRank.Bundle.Atlas
 A vector bundle `E` over `B` with model fibre `Fin n → 𝕜`, presented by a Mathlib `VectorBundle`,
 has an atlas in `TauCeti.FiniteRankAtlas 𝕜 B`. Its module of continuous sections
 `TauCeti.ContinuousSection 𝕜 (Fin n → 𝕜) E` is isomorphic over `C(B, 𝕜)` to the module
-`TauCeti.FiniteRankAtlas.Section` of sections of that atlas. No condition is imposed on `B`.
+`TauCeti.FiniteRankAtlas.Section` of sections of that atlas. If the model fibre is any
+finite-dimensional space over a complete field, there is still an atlas with the same sections. No
+condition is imposed on `B`.
 
 ## Main definitions
 
 * `TauCeti.ContinuousSection.equivAtlasSection`: the sections of a bundle of rank `n` are the
   sections of its atlas.
+
+## Main results
+
+* `TauCeti.ContinuousSection.exists_equiv_atlasSection`: the sections of a bundle with
+  finite-dimensional model fibre are the sections of some atlas.
 -/
 
 public section
 
-open Bundle
+open Bundle Module
 
 namespace TauCeti.ContinuousSection
 
@@ -92,5 +100,19 @@ theorem equivAtlasSection_symm_apply (s : (FiniteRankBundle.ofBundle 𝕜 n E).t
   equivOfHomeomorph_symm_apply _ _ _ s x
 
 end Atlas
+
+variable (𝕜 F : Type*) [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] {B : Type*}
+  [TopologicalSpace B] [NormedAddCommGroup F] [NormedSpace 𝕜 F] [FiniteDimensional 𝕜 F]
+  (E : B → Type*) [TopologicalSpace (TotalSpace F E)] [∀ x, NormedAddCommGroup (E x)]
+  [∀ x, NormedSpace 𝕜 (E x)] [FiberBundle F E] [VectorBundle 𝕜 F E]
+
+/-- For a vector bundle with finite-dimensional model fibre over a complete field there is a bundle
+atlas with the same continuous sections: the atlas of the bundle after a change of its model fibre
+to `Fin n → 𝕜`. -/
+theorem exists_equiv_atlasSection :
+    ∃ A : FiniteRankAtlas 𝕜 B, Nonempty (ContinuousSection 𝕜 F E ≃ₗ[C(B, 𝕜)] A.Section) := by
+  obtain ⟨_, h_ind, _, _⟩ := VectorBundle.exists_modelFiber_of_continuousLinearEquiv (E := E) F
+    (ContinuousLinearEquiv.ofFinrankEq (by simp) : F ≃L[𝕜] (Fin (finrank 𝕜 F) → 𝕜))
+  exact ⟨_, ⟨(modelFiberEquiv h_ind).trans (equivAtlasSection 𝕜 (finrank 𝕜 F) E)⟩⟩
 
 end TauCeti.ContinuousSection
