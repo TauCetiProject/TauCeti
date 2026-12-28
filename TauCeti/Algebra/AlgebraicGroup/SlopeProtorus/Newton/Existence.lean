@@ -36,8 +36,9 @@ slope decomposition of the regular representation, which is infinite-dimensional
 * `TauCeti.MaxUnramifiedCompletion.weightSpace_newtonHom`: for every representation `V`, the weight
   spaces of `Breve E ⊗[E] V` for `ν_b` are its slope spaces. For the slope `0`,
   `WithConv.weightSpace_newtonHom_one` allows any parameter `π`.
-* `newtonHom_eq_unitBialgHom_comp_counitBialgHom_iff_slopeSpace_eq_top` in the same namespace: `ν_b`
-  is trivial exactly when the slope space of slope `0` of the regular representation is everything.
+* `newtonHom_eq_unitBialgHom_comp_counitBialgHom_iff_slopeSpace_eq_top` in the namespace
+  `TauCeti.MaxUnramifiedCompletion`: `ν_b` is trivial exactly when the slope space of slope `0` of
+  the regular representation is everything.
 * `TauCeti.MaxUnramifiedCompletion.eq_newtonHom`: this determines `ν_b`.
 * `TauCeti.MaxUnramifiedCompletion.newtonHom_apply_of_mem`: `ν_b` sends a function `x` of slope `q`
   to `ε(x) [q]`.
@@ -49,10 +50,10 @@ slope decomposition of the regular representation, which is infinite-dimensional
   defined over `E` exactly when `ν_{σ(b)} = ν_b`.
 * `TauCeti.MaxUnramifiedCompletion.newtonHom_mul_mul_mapValue_inv`: `ν_{g b σ(g)⁻¹} = g ν_b g⁻¹`.
 * `WithConv.newtonHom_pow`: `ν_{b ^ n} = n ν_b` if `G` is commutative.
-* `newtonHom_mapValue_frobenius_eq_comp_pointConjugationBialgEquiv_inv` in the same namespace:
-  `ν_{σ(b)} = b⁻¹ ν_b b`.
-* `newtonHom_comp_pointConjugationBialgEquiv_of_mul_mul_mapValue_inv_eq` in the same namespace: an
-  element `g` with `g b σ(g)⁻¹ = b` centralizes `ν_b`.
+* `newtonHom_mapValue_frobenius_eq_comp_pointConjugationBialgEquiv_inv` in the namespace
+  `TauCeti.MaxUnramifiedCompletion`: `ν_{σ(b)} = b⁻¹ ν_b b`.
+* `newtonHom_comp_pointConjugationBialgEquiv_of_mul_mul_mapValue_inv_eq` in the namespace
+  `TauCeti.MaxUnramifiedCompletion`: an element `g` with `g b σ(g)⁻¹ = b` centralizes `ν_b`.
 
 ## References
 

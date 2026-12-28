@@ -66,9 +66,9 @@ injectivity of inflation then gives the identity, composition, and injectivity l
 * `TauCeti.NonabelianH1.exists_mem_range_infl`: for `G` compact and `A` discrete, every class is
   inflated from the quotient by an open normal subgroup.
 * `TauCeti.NonabelianH1.Cocycle.exists_openNormalSubgroup_forall_apply_eq_one`: for `G` compact,
-  finitely many cocycles with discrete coefficients are trivial on one open normal subgroup, and
-  so (`TauCeti.NonabelianH1.Cocycle.exists_forall_apply_pow_eq_one`) on a common positive power of
-  a given element.
+  finitely many cocycles with discrete coefficients are trivial on one open normal subgroup.
+* `TauCeti.NonabelianH1.Cocycle.exists_forall_apply_pow_eq_one`: they are trivial on a common
+  positive power of a given element, also if the group operations of `G` are not continuous.
 
 ## References
 
@@ -467,9 +467,25 @@ end NeutralFiber
 
 section Compact
 
-variable [IsTopologicalGroup G] [CompactSpace G] {ι : Type*} [Finite ι] {B : ι → Type*}
-  [∀ i, Group (B i)] [∀ i, TopologicalSpace (B i)] [∀ i, DiscreteTopology (B i)]
-  [∀ i, MulDistribMulAction G (B i)]
+variable [CompactSpace G] {ι : Type*} [Finite ι] {B : ι → Type*} [∀ i, Group (B i)]
+  [∀ i, TopologicalSpace (B i)] [∀ i, DiscreteTopology (B i)] [∀ i, MulDistribMulAction G (B i)]
+
+/-- For `G` compact, finitely many cocycles with discrete coefficients are all trivial on a common
+positive power of a given `g : G`. The group operations of `G` need not be continuous. -/
+theorem Cocycle.exists_forall_apply_pow_eq_one (f : ∀ i, Cocycle G (B i)) (g : G) :
+    ∃ n ≠ 0, ∀ i, f i (g ^ n) = 1 := by
+  -- The cocycles have finite image, so they agree at `g ^ m` and `g ^ n` for some `m < n`.
+  obtain ⟨m, n, hmn, h⟩ := Set.Finite.exists_lt_map_eq_of_forall_mem
+    (f := fun (n : ℕ) i ↦ f i (g ^ n)) (fun n i ↦ Set.mem_range_self (g ^ n))
+    (Set.Finite.pi' fun i ↦ (isCompact_range (f i).continuous).finite_of_discrete)
+  refine ⟨n - m, Nat.sub_ne_zero_of_lt hmn, fun i ↦ ?_⟩
+  have hi : f i (g ^ m) = f i (g ^ m * g ^ (n - m)) := by
+    rw [pow_mul_pow_sub g hmn.le]
+    exact congrFun h i
+  rw [(f i).apply_mul, left_eq_mul] at hi
+  exact smul_left_cancel (g ^ m) (hi.trans (smul_one _).symm)
+
+variable [IsTopologicalGroup G]
 
 /-- **Simultaneous killing**: for `G` compact, finitely many cocycles with discrete coefficients
 are all trivial on a single open normal subgroup. The coefficient groups may vary and need not be
@@ -480,16 +496,6 @@ theorem Cocycle.exists_openNormalSubgroup_forall_apply_eq_one (f : ∀ i, Cocycl
     (isClopen_iInter_of_finite fun i ↦ (isClopen_discrete {1}).preimage (f i).continuous)
     (Set.mem_iInter.mpr fun i ↦ by simp)
   exact ⟨U, fun i n hn ↦ Set.mem_iInter.mp (hU hn) i⟩
-
-/-- For `G` compact, finitely many cocycles with discrete coefficients are all trivial on a common
-positive power of a given `g : G`. -/
-theorem Cocycle.exists_forall_apply_pow_eq_one (f : ∀ i, Cocycle G (B i)) (g : G) :
-    ∃ n ≠ 0, ∀ i, f i (g ^ n) = 1 := by
-  obtain ⟨U, hU⟩ := exists_openNormalSubgroup_forall_apply_eq_one f
-  have := U.toSubgroup.quotient_finite_of_isOpen U.isOpen'
-  obtain ⟨n, hn, -, hg⟩ :=
-    Subgroup.exists_pow_mem_of_index_ne_zero U.toSubgroup.index_ne_zero_of_finite g
-  exact ⟨n, hn.ne', fun i ↦ hU i _ hg⟩
 
 /-- For `G` compact, finitely many classes with discrete coefficients are all inflated from the
 quotient by a single open normal subgroup `U`. Such a quotient is finite
