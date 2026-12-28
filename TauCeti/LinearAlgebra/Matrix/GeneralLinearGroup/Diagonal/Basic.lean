@@ -692,7 +692,7 @@ theorem conj_diagonal_mul_diagGL {R ι : Type*} [CommSemiring R] [Fintype ι] [D
 
 /-- If `A ^ n = 1` and `P * A * P⁻¹` is the diagonal matrix with unit entries `e`, then
 `e j ^ n = 1` for every `j`. -/
-theorem diagonal_entry_pow_eq_one {R ι : Type*} [CommSemiring R] [Fintype ι]
+theorem diagonal_entry_pow_eq_one {R ι : Type*} [Semiring R] [Fintype ι]
     [DecidableEq ι] (A P : GL ι R) (e : ι → Rˣ) (n : ℕ)
     (hdiag : P * A * P⁻¹ = Matrix.GeneralLinearGroup.diagonal e)
     (hpow : A ^ n = 1) (j : ι) :
