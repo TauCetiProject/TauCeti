@@ -8,13 +8,11 @@ module
 public import TauCeti.Probability.MarkovChain.Simulation
 public import TauCeti.MeasureTheory.Group.Convolution.Power
 public import TauCeti.Probability.MarkovChain.Mixing
-import TauCeti.Data.List.OfFn
 import TauCeti.MeasureTheory.Group.Arithmetic
 import TauCeti.MeasureTheory.Group.Convolution.Translation
 import TauCeti.MeasureTheory.Group.InvariantProbabilityMeasure
 import TauCeti.MeasureTheory.Measure.ProductKernel
 import TauCeti.MeasureTheory.Measure.TotalVariation.Map
-import TauCeti.Probability.Independence.ConvolutionPower
 import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Probability.Kernel.Composition.Power
 import TauCeti.Probability.MarkovChain.Cylinder
@@ -82,12 +80,9 @@ process from its increment laws, rather than merely identifying its separate one
 * `MeasureTheory.Measure.markovChainLaw_multiplicativeWalk_map_eval`: the law at time `n` from `a`
   is `(μ.mconvolutionPower n).map (a * ·)` (additive form
   `MeasureTheory.Measure.markovChainLaw_additiveWalk_map_eval`).
-* `MeasureTheory.Measure.infinitePi_map_prod_reverse_ofFn`: the product of `n` independent
-  increments in decreasing order has the same law `μ.mconvolutionPower n` (additive form
-  `MeasureTheory.Measure.infinitePi_map_sum_reverse_ofFn`).
 * `MeasureTheory.Measure.markovChainLaw_multiplicativeWalk_setOf_one_two_eq` and
   `MeasureTheory.Measure.infinitePi_setOf_prod_reverse_one_two_eq`: on a group, the joint point
-  probabilities at times `1` and `2` of the walk from `1`, and of the products of its increments in
+  probabilities at times `1` and `2` of the walk from `a`, and of the products of its increments in
   decreasing order (additive forms
   `MeasureTheory.Measure.markovChainLaw_additiveWalk_setOf_one_two_eq` and
   `MeasureTheory.Measure.infinitePi_setOf_sum_reverse_one_two_eq`).
@@ -504,40 +499,23 @@ theorem markovChainLaw_multiplicativeWalk_map_eval (μ : Measure α) [IsProbabil
       (μ.mconvolutionPower n).map (a * ·) := by
   rw [markovChainLaw_map_eval, dirac_bind (Kernel.measurable _), multiplicativeWalk_pow_apply]
 
-/-- **The order of the factors does not affect the law at one time.** For independent increments
-`g₀, g₁, …` with common law `μ`, the product `g_{n-1} * ⋯ * g₀` in decreasing order has the law
-`μ.mconvolutionPower n`, like the position `g₀ * ⋯ * g_{n-1}` at time `n` of the walk started
-at `1` (`markovChainLaw_multiplicativeWalk_map_eval`). The monoid need not be commutative. -/
-@[to_additive
-  /-- For independent increments `g₀, g₁, …` with common law `μ`, the sum `g_{n-1} + ⋯ + g₀` in
-  decreasing order has the law `μ.convolutionPower n`, like the position `g₀ + ⋯ + g_{n-1}` at time
-  `n` of the walk started at `0` (`markovChainLaw_additiveWalk_map_eval`). The addition need not be
-  commutative. -/]
-theorem infinitePi_map_prod_reverse_ofFn (μ : Measure α) [IsProbabilityMeasure μ] (n : ℕ) :
-    (infinitePi fun _ : ℕ => μ).map (fun u => (List.ofFn fun i : Fin n => u i).reverse.prod) =
-      μ.mconvolutionPower n := by
-  simp only [List.reverse_ofFn]
-  exact (((TauCeti.Probability.iIndepFun_eval_infinitePi fun _ : ℕ => μ).precomp
-    (Fin.val_injective.comp Fin.rev_injective)).hasLaw_prod_ofFn_mconvolutionPower
-      fun i => ⟨(measurable_pi_apply _).aemeasurable, infinitePi_map_eval _ _⟩).map_eq
-
 end Monoid
 
 section Group
 
 variable {G : Type*} [MeasurableSpace G] [Group G] [MeasurableSingletonClass G]
 
-/-- **The first two positions of a random walk.** Started at `1`, the walk with step law `μ` is at
-`x` at time `1` and at `y` at time `2` with probability `μ {x} * μ {x⁻¹ * y}`: its second step
-multiplies `x` on the right. -/
+/-- **The first two positions of a random walk.** Started at `a`, the walk with step law `μ` is at
+`x` at time `1` and at `y` at time `2` with probability `μ {a⁻¹ * x} * μ {x⁻¹ * y}`: each step
+multiplies the current position on the right. -/
 theorem markovChainLaw_multiplicativeWalk_setOf_one_two_eq [MeasurableMul₂ G] (μ : Measure G)
-    [IsProbabilityMeasure μ] (x y : G) :
-    markovChainLaw (Measure.dirac 1) μ.multiplicativeWalk {ω | ω 1 = x ∧ ω 2 = y} =
-      μ {x} * μ {x⁻¹ * y} := by
+    [IsProbabilityMeasure μ] (a x y : G) :
+    markovChainLaw (Measure.dirac a) μ.multiplicativeWalk {ω | ω 1 = x ∧ ω 2 = y} =
+      μ {a⁻¹ * x} * μ {x⁻¹ * y} := by
   have ht : Monotone ![1, 2] := by simp [Fin.monotone_iff_le_succ]
   simpa [Fin.forall_fin_two, dirac_bind (Kernel.measurable _), multiplicativeWalk_apply_singleton,
     -multiplicativeWalk_apply] using
-    markovChainLaw_setOf_forall_apply_eq (Measure.dirac 1) μ.multiplicativeWalk 1 ht ![x, y]
+    markovChainLaw_setOf_forall_apply_eq (Measure.dirac a) μ.multiplicativeWalk 1 ht ![x, y]
 
 /-- **The first two products in the opposite order.** For independent steps `g₀, g₁, …` with law
 `μ`, the product `g_{n-1} * ⋯ * g₀` is `x` for `n = 1` and `y` for `n = 2` with probability
@@ -567,17 +545,17 @@ theorem markovChainLaw_additiveWalk_map_eval {α : Type*} [MeasurableSpace α] [
       (μ.convolutionPower n).map (a + ·) := by
   rw [markovChainLaw_map_eval, dirac_bind (Kernel.measurable _), additiveWalk_pow_apply]
 
-/-- Started at `0`, the additive walk with step law `μ` is at `x` at time `1` and at `y` at time `2`
-with probability `μ {x} * μ {-x + y}`: its second step is added to `x` on the right. This is the
-additive form of `markovChainLaw_multiplicativeWalk_setOf_one_two_eq`. -/
+/-- Started at `a`, the additive walk with step law `μ` is at `x` at time `1` and at `y` at time `2`
+with probability `μ {-a + x} * μ {-x + y}`: each step is added to the current position on the right.
+This is the additive form of `markovChainLaw_multiplicativeWalk_setOf_one_two_eq`. -/
 theorem markovChainLaw_additiveWalk_setOf_one_two_eq {G : Type*} [MeasurableSpace G] [AddGroup G]
     [MeasurableSingletonClass G] [MeasurableAdd₂ G] (μ : Measure G) [IsProbabilityMeasure μ]
-    (x y : G) :
-    markovChainLaw (Measure.dirac 0) μ.additiveWalk {ω | ω 1 = x ∧ ω 2 = y} =
-      μ {x} * μ {-x + y} := by
+    (a x y : G) :
+    markovChainLaw (Measure.dirac a) μ.additiveWalk {ω | ω 1 = x ∧ ω 2 = y} =
+      μ {-a + x} * μ {-x + y} := by
   have ht : Monotone ![1, 2] := by simp [Fin.monotone_iff_le_succ]
   simpa [Fin.forall_fin_two, dirac_bind (Kernel.measurable _),
     additiveWalk_apply_singleton_of_addGroup, -additiveWalk_apply] using
-    markovChainLaw_setOf_forall_apply_eq (Measure.dirac 0) μ.additiveWalk 1 ht ![x, y]
+    markovChainLaw_setOf_forall_apply_eq (Measure.dirac a) μ.additiveWalk 1 ht ![x, y]
 
 end MeasureTheory.Measure

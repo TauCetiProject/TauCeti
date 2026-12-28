@@ -140,8 +140,8 @@ theorem _root_.Bool.bernoulliMeasure_half_singleton (b : Bool) :
     bernoulliMeasure true false unitInterval.half {b} = 2⁻¹ := by
   cases b <;> simp
 
-/-- Two independent fair choices between distinct points `x` and `y` are `x` and then `y` with
-probability `1 / 4`. -/
+/-- For `x ≠ y`, the masses of `x` and `y` under the fair law `Ber(x, y, 1/2)` have product
+`1 / 4`. -/
 theorem bernoulliMeasure_half_singleton_mul_singleton {α : Type*} [MeasurableSpace α]
     [MeasurableSingletonClass α] {x y : α} (h : x ≠ y) :
     bernoulliMeasure x y unitInterval.half {x} * bernoulliMeasure x y unitInterval.half {y} =

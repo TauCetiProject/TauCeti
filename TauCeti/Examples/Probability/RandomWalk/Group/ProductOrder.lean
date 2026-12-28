@@ -21,8 +21,8 @@ sequences have the same law, a convolution power of `μ`
 (`MeasureTheory.Measure.infinitePi_map_prod_reverse_ofFn`), so only their joint laws at several
 times can tell them apart.
 
-This file compares the joint point probabilities at times `1` and `2`. For the walk the probability
-of `x` and then `y` is `μ {x} * μ {x⁻¹ * y}`
+This file compares the joint point probabilities at times `1` and `2`. For the walk started at `1`
+the probability of `x` and then `y` is `μ {x} * μ {x⁻¹ * y}`
 (`MeasureTheory.Measure.markovChainLaw_multiplicativeWalk_setOf_one_two_eq`); for products in the
 opposite order it is `μ {x} * μ {y * x⁻¹}`
 (`MeasureTheory.Measure.infinitePi_setOf_prod_reverse_one_two_eq`). Suppose now that the steps are
@@ -63,8 +63,8 @@ probability `1/4`. -/
 theorem markovChainLaw_setOf_eq_mul_of_ne [MeasurableMul₂ G] (hab : a ≠ b) :
     markovChainLaw (dirac 1) (multiplicativeWalk (bernoulliMeasure a b half))
       {ω | ω 1 = a ∧ ω 2 = a * b} = 4⁻¹ := by
-  rw [markovChainLaw_multiplicativeWalk_setOf_one_two_eq, inv_mul_cancel_left,
-    bernoulliMeasure_half_singleton_mul_singleton hab]
+  rw [markovChainLaw_multiplicativeWalk_setOf_one_two_eq, inv_one, one_mul,
+    inv_mul_cancel_left, bernoulliMeasure_half_singleton_mul_singleton hab]
 
 /-- Let `a` and `b` not commute. The walk whose steps are `a` or `b` with probability `1/2` each,
 started at `1`, has probability `0` of being at `a` at time `1` and at `b * a` at time `2`: the
