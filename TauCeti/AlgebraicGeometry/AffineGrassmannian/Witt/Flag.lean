@@ -78,6 +78,7 @@ noncomputable def wittFlags :
         hΛ (φ.comp (f.hom.hom : S.obj →+* T.obj))
 
 /-- Unfolds `TauCeti.AffineGrassmannian.wittFlags`. -/
+@[simp↓]
 theorem mem_wittFlags
     {Λ : (FunctorToTypes.pi fun _ : Fin n ↦ perfectAlgebraWittLatticeFunctor p n k).obj S} :
     Λ ∈ (wittFlags p k n).obj S ↔
@@ -93,7 +94,7 @@ theorem mem_wittFlags_of_isStandardChain
       (Fin n → Localization.Away (p : 𝕎 S.obj))}
     (hΛ : IsStandardChain (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 S.obj)) Λ) :
     Λ ∈ (wittFlags p k n).obj S :=
-  fun _ _ _ _ _ ↦ hΛ.awayNatCastBaseChange _ _
+  mem_wittFlags.mpr fun _ _ _ _ _ ↦ hΛ.awayNatCastBaseChange _ _
 
 /-- The affine flag variety is invariant under the translations by `GL_n(W(k)[1/p])`. -/
 @[simp]
@@ -118,7 +119,8 @@ theorem mem_wittFlags_field_iff {K : Type w} [Field K] [Algebra k K]
   ⟨fun h ↦ by
     have := hK.perfectRing
     have : CharP K p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr hK.natCast_eq_zero
-    simpa only [WittVector.map_id, awayNatCastBaseChange_id] using h (RingHom.id K),
-    fun h _ _ _ _ _ ↦ h.awayNatCastBaseChange _ _⟩
+    simpa only [WittVector.map_id, awayNatCastBaseChange_id] using
+      mem_wittFlags.mp h (RingHom.id K),
+    fun h ↦ mem_wittFlags.mpr fun _ _ _ _ _ ↦ h.awayNatCastBaseChange _ _⟩
 
 end TauCeti.AffineGrassmannian

@@ -172,9 +172,8 @@ theorem map_smul_diagonal_eq_iff {g : GL n B} {k : n → ℤ} {hξ : IsUnit (alg
     GeneralLinearGroup.map (algebraMap B K) g • diagonal k hξ = diagonal k hξ ↔
       g ∈ diagonalLatticeStabilizer k ξ := by
   rw [mem_diagonalLatticeStabilizer_iff_map_eq (FaithfulSMul.algebraMap_injective B K) hξ,
-    ← toSubmodule_inj, toSubmodule_GL_smul, toSubmodule_diagonal]
-  -- Both sides now say that the `B`-linear map `v ↦ g v` of `Kⁿ` preserves the same submodule.
-  rfl
+    ← toSubmodule_inj, toSubmodule_GL_smul, toSubmodule_diagonal,
+    GeneralLinearGroup.val_map_apply]
 
 /-- The image of `GLₙ(B)` fixes the lattice `ξ^m Bⁿ` of a constant cocharacter. -/
 @[simp]

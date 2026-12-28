@@ -132,6 +132,7 @@ noncomputable def wittIwahoriLocus :
 variable {Λ : (FunctorToTypes.pi fun _ : Fin n ↦ perfectAlgebraWittLatticeFunctor p n k).obj S}
 
 /-- Unfolds `TauCeti.ADLV.wittIwahoriLocus`. -/
+@[simp↓]
 theorem mem_wittIwahoriLocus : Λ ∈ (wittIwahoriLocus r b w).obj S ↔
     Λ ∈ (wittFlags p k n).obj S ∧ ∀ i j, HasWittRelativePosition (chainPosition w i j) (Λ i)
       (wittFrobeniusTwist r (wittMapGL S.obj b) (Λ j)) := by

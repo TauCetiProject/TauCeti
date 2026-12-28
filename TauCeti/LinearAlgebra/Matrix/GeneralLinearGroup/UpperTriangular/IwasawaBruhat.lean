@@ -11,9 +11,10 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Do
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Valuation
 public import TauCeti.LinearAlgebra.Matrix.Permutation
 
-import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Transvection
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Bruhat
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
+import TauCeti.LinearAlgebra.Matrix.OneSubVecMulVec
 import TauCeti.LinearAlgebra.Matrix.Transvection.Basic
 
 /-!
@@ -424,16 +425,11 @@ private theorem exists_mem_map_iwahoriOne_eq_one_sub_vecMulVec {c r : m → K} (
     (hlt : ∀ i j, j ≤ i → A.valuation (c i * r j) < 1) :
     ∃ x ∈ (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)),
       (x : Matrix m m K) = 1 - vecMulVec c r := by
-  have hdet : (1 - vecMulVec c r).det ≠ 0 := by
-    have := det_one_add_replicateCol_mul_replicateRow (ι := Unit) (-c) r
-    rw [← vecMulVec_eq, neg_vecMulVec, ← sub_eq_add_neg, dotProduct_neg, h] at this
-    simp [this]
-  have hx (i j : m) : GeneralLinearGroup.mkOfDetNeZero _ hdet i j =
-      (1 : Matrix m m K) i j - c i * r j := by
-    rw [← vecMulVec_apply, ← Matrix.sub_apply]
-    exact congrFun₂ (GeneralLinearGroup.val_mkOfDetNeZero _ hdet) i j
-  refine ⟨GeneralLinearGroup.mkOfDetNeZero _ hdet, (mem_map_iwahoriOne_iff A).mpr
-    ⟨fun i j ↦ ?_, fun i j hij ↦ ?_, fun i ↦ ?_⟩, rfl⟩
+  let x : GL m K := oneSubVecMulVecGL (-1) c r (by simp [h])
+  have hx (i j : m) : x i j = (1 : Matrix m m K) i j - c i * r j := by
+    rw [coe_oneSubVecMulVecGL, Matrix.sub_apply, vecMulVec_apply]
+  refine ⟨x, (mem_map_iwahoriOne_iff A).mpr
+    ⟨fun i j ↦ ?_, fun i j hij ↦ ?_, fun i ↦ ?_⟩, coe_oneSubVecMulVecGL _ _ _ _⟩
   · rw [hx, Matrix.one_apply]
     refine (A.valuation.map_sub _ _).trans (max_le ?_ (hle i j))
     split_ifs <;> simp
@@ -508,23 +504,6 @@ private theorem exists_pivot (g : GL m K) {s : Finset m} (hs : s.Nonempty) :
   refine g.det_ne_zero (det_eq_zero_of_row_eq_zero i₀ fun j ↦ ?_)
   simpa [h] using hle i₀ hi₀ j
 
-/-- An invertible matrix each of whose rows has a nonzero entry which is alone in its column is
-monomial. -/
-private theorem exists_eq_diagGL_mul_permutationGL {M : GL m K} {q : m → m}
-    (h₀ : ∀ i, M i (q i) ≠ 0) (hcol : ∀ i, ∀ i' ≠ i, M i' (q i) = 0) :
-    ∃ (t : m → Kˣ) (σ : Equiv.Perm m), M = GeneralLinearGroup.diagonal t * permutationGL σ := by
-  have hq : Function.Injective q := fun i i' h ↦ by
-    by_contra hne
-    exact h₀ i (h ▸ hcol i' i hne)
-  refine ⟨fun i ↦ Units.mk0 _ (h₀ i), (Equiv.ofBijective q hq.bijective_of_finite)⁻¹, ?_⟩
-  ext i j
-  obtain ⟨j, rfl⟩ := (Equiv.ofBijective q hq.bijective_of_finite).surjective j
-  rw [coe_mul_permutationGL_apply, GeneralLinearGroup.coe_diagonal_apply, Equiv.Perm.inv_def,
-    Equiv.symm_apply_apply, Equiv.ofBijective_apply]
-  rcases eq_or_ne i j with rfl | hij
-  · rw [diagonal_apply_eq, Units.val_mk0]
-  · rw [diagonal_apply_ne _ hij, hcol j i hij]
-
 /-- **The Iwahori–Bruhat decomposition of `GL_m(K)`.** For a valuation subring `𝒪` of `K`, every
 `g ∈ GL_m(K)` is `x * t * σ * y` with `t` diagonal, `σ` a permutation matrix, and `x` and `y` in the
 image of the pro-`p` Iwahori subgroup of `GL_m(𝒪)`. -/
@@ -545,8 +524,9 @@ theorem exists_eq_mul_diagGL_mul_permutationGL_mul_mem_map_iwahoriOne (g : GL m 
   induction s using Finset.strongInduction with | H s ih
   intro g hs
   rcases s.eq_empty_or_nonempty with rfl | hne
-  · choose q hq _ hcol using fun i ↦ hs i (Finset.notMem_empty i)
-    obtain ⟨t, σ, rfl⟩ := exists_eq_diagGL_mul_permutationGL hq hcol
+  · choose q _ hrow _ using fun i ↦ hs i (Finset.notMem_empty i)
+    obtain ⟨t, σ, rfl⟩ := exists_eq_diagGL_mul_permutationGL_of_forall_eq_of_ne_zero_of_ne_zero
+      fun i j l hj hl ↦ (not_imp_comm.mp (hrow i j) hj).trans (not_imp_comm.mp (hrow i l) hl).symm
     exact ⟨1, one_mem _, t, σ, 1, one_mem _, by simp⟩
   obtain ⟨i₀, hi₀, j₀, h₀, hle, hlt, hlt'⟩ := exists_pivot A g hne
   -- A cleared row vanishes in the column `j₀`.

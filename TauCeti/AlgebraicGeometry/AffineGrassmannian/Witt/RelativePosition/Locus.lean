@@ -109,7 +109,8 @@ theorem mem_wittRelativePositionLocus {x : F.obj S} :
 /-- The exact locus is contained in the bounded one. -/
 theorem wittRelativePositionLocus_le_wittRelativePositionLELocus :
     wittRelativePositionLocus μ α β ≤ wittRelativePositionLELocus μ α β :=
-  fun _ _ hx i ↦ (mem_wittRelativePositionLocus.mp hx i).hasWittRelativePositionLE
+  fun _ _ hx ↦ mem_wittRelativePositionLELocus.mpr fun i ↦
+    (mem_wittRelativePositionLocus.mp hx i).hasWittRelativePositionLE
 
 /-- For finitely many `i`, the locus where the relative positions of `α i` and `β i` are `μ i` is
 open in the locus where they are at most `μ i`: for each point `x` over `S` there is an ideal `J` of
