@@ -17,7 +17,7 @@ public import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 Let G be a cover-dense functor into a site. For sheaves with values in an abelian category
 admitting sheafification, vanishing of derived sections on the image of G detects zero objects
 of the unbounded derived category, provided K-injective resolutions exist
-(`CategoryTheory.GrothendieckTopology.isZero_of_isZero_rightDerivedFunctor_sheafSections`).
+(`CategoryTheory.Functor.IsCoverDense.isZero_of_isZero_rightDerivedFunctor_sheafSections`).
 
 ## References
 
@@ -32,7 +32,7 @@ open CategoryTheory Limits Opposite DerivedCategory TauCeti
 
 universe w w'
 
-namespace CategoryTheory.GrothendieckTopology
+namespace CategoryTheory.Functor.IsCoverDense
 
 variable {C₀ : Type*} {C : Type*} [Category* C₀] [Category* C] {J : GrothendieckTopology C}
   {A : Type*} [Category* A] [Abelian A] [HasSheafify J A]
@@ -46,7 +46,7 @@ theorem isZero_of_isZero_rightDerivedFunctor_sheafSections (G : C₀ ⥤ C) [G.I
     (hK : ∀ Y, IsZero (((sheafSections J A).obj (op (G.obj Y))).rightDerivedFunctor.obj K)) :
     IsZero K := by
   let I := ((kInjectiveReplacement _).obj K).as
-  let e : Q.obj I ≅ K := QObjKInjectiveReplacementIso K
+  let e : Q.obj I ≅ K := K.QObjKInjectiveReplacementIso
   apply IsZero.of_iso _ e.symm
   apply isZero_of_isZero_homology
   intro n
@@ -56,7 +56,7 @@ theorem isZero_of_isZero_rightDerivedFunctor_sheafSections (G : C₀ ⥤ C) [G.I
   let i := (homologyFunctorFactors (Sheaf J A) n).app I ≪≫
     (J.homologyFunctorIsoSheafify A c n).app I
   refine IsZero.of_iso
-    (Functor.IsCoverDense.isZero_presheafToSheaf_of_isZero_obj G (K := J) P ?_) i
+    (isZero_presheafToSheaf_of_isZero_obj G (K := J) P ?_) i
   intro Y
   let F := (sheafSections J A).obj (op (G.obj Y))
   let E := (evaluation Cᵒᵖ A).obj (op (G.obj Y))
@@ -69,4 +69,4 @@ theorem isZero_of_isZero_rightDerivedFunctor_sheafSections (G : C₀ ⥤ C) [G.I
     (E.mapHomologicalComplexCompHomologyFunctorIso c n).app L
   exact ((homologyFunctor A n).map_isZero (hK Y)).of_iso k.symm
 
-end CategoryTheory.GrothendieckTopology
+end CategoryTheory.Functor.IsCoverDense
