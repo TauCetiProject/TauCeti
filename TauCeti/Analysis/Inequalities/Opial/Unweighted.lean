@@ -173,9 +173,9 @@ theorem opial_eq_iff (hf : AbsolutelyContinuousOnInterval f 0 h) (hf0 : f 0 = 0)
     have h1 := opial_half hl hf0
     have h2 := opial_half hr hr0
     have hfin1 := ne_top_of_le_ne_top ENNReal.ofReal_ne_top
-      (lintegral_enorm_mul_deriv_le hl hf0)
+      (lintegral_eNorm_mul_deriv_le hl hf0)
     have hfin2 := ne_top_of_le_ne_top ENNReal.ofReal_ne_top
-      (lintegral_enorm_mul_deriv_le hr hr0)
+      (lintegral_eNorm_mul_deriv_le hr hr0)
     have e1 := le_antisymm h1 (not_lt.1 fun hlt ↦
       (ENNReal.add_lt_add_of_lt_of_le hfin2 hlt h2).ne heq)
     have e2 := le_antisymm h2 (not_lt.1 fun hlt ↦

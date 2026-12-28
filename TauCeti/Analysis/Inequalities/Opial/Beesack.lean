@@ -36,15 +36,18 @@ If moreover `1 / p` is integrable on `[a, b]`, equality holds exactly when
 
 ## Proof route
 
-Mallows' proof, as for `opial_half`. With `H x = ∫ₐˣ |f'|`, `|f| ≤ H` on `[a, b]`, so
-`∫ₐᵇ |f f'| ≤ ∫ₐᵇ H |f'| = H(b)² / 2`, and `H(b)² ≤ (∫ₐᵇ 1 / p) (∫ₐᵇ p f'²)` by the
-Cauchy–Schwarz inequality for `|f'| = p^(-1/2) (p^(1/2) |f'|)`
+Mallows' proof starts with `H x = ∫ₐˣ |f'|`. Since `|f| ≤ H` on `[a, b]`, we have
+`∫ₐᵇ |f f'| ≤ ∫ₐᵇ H |f'| = H(b)² / 2`
+(`AbsolutelyContinuousOnInterval.lintegral_eNorm_mul_deriv_le`). Applying Cauchy–Schwarz
+to `|f'| = p^(-1/2) (p^(1/2) |f'|)` gives `H(b)² ≤ (∫ₐᵇ 1 / p) (∫ₐᵇ p f'²)`
 (`MeasureTheory.sq_lintegral_le`).
 
-For the equality case, write `L = ∫ₐᵇ 1 / p`, `P x = ∫ₐˣ 1 / p` and `k = H(b) / L`. Equality in
-the Cauchy–Schwarz step gives `∫ₐᵇ (p |f'| - k)² / p = ∫ₐᵇ p f'² - H(b)² / L = 0`, so `p |f'| = k`
-almost everywhere and `H = k P`. If `k = 0`, then `f = 0`. Otherwise `|f'| = k / p` does not
-vanish, so equality in the first step gives `|f| = H = k P` almost everywhere, hence everywhere on
+For the equality case with `a < b`, write `L = ∫ₐᵇ 1 / p`, `P x = ∫ₐˣ 1 / p` and `k = H(b) / L`.
+Equality forces `∫ₐᵇ p f'²` to be finite (`integrableOn_mul_sq_deriv_and_sq_eq_of_eq`).
+The weighted Cauchy–Schwarz equality criterion (`MeasureTheory.sq_integral_eq_weighted_iff`)
+then gives `p |f'| = k` almost everywhere, so `H = k P`. If `k = 0`, then `f = 0`.
+Otherwise `|f'| = k / p ≠ 0` almost everywhere. Equality in the first step then gives
+`|f| = H = k P` almost everywhere, hence everywhere on
 `[a, b]` by continuity, and `f = ± k P` since `|f|` is monotone. Conversely `f = c P` has
 `f' = c / p` almost everywhere (`TauCeti.intervalIntegral.ae_hasDerivAt_of_forall_eq_add_integral`),
 and both sides are `c² L² / 2`.
@@ -97,7 +100,7 @@ theorem opial_beesack (hf : AbsolutelyContinuousOnInterval f a b) (hfa : f a = 0
         (∫⁻ x in Ioc a b, ENNReal.ofReal (p x) * ‖deriv f x‖ₑ ^ 2) / 2 := by
   rcases lt_or_ge b a with hab | hab
   · simp [Ioc_eq_empty (not_lt.2 hab.le)]
-  exact (lintegral_enorm_mul_deriv_le hf hfa).trans
+  exact (lintegral_eNorm_mul_deriv_le hf hfa).trans
     (ofReal_sq_integral_abs_deriv_div_two_le hab hf hp hpm)
 
 /- Under the hypotheses of the equality case, `∫ₐᵇ 1 / p` is the lower integral of `1 / p` and is
@@ -190,7 +193,7 @@ private theorem exists_abs_eq_mul_of_opial_beesack_eq (hf : AbsolutelyContinuous
   · exact ⟨0, fun x hx ↦ by
       rw [le_antisymm (hx.2.trans hab) hx.1, hfa, abs_zero, zero_mul]⟩
   have hpm := aemeasurable_inv_iff.mp hpi.1.aemeasurable
-  have hLM := lintegral_enorm_mul_deriv_le hf hfa
+  have hLM := lintegral_eNorm_mul_deriv_le hf hfa
   have hMR := le_antisymm (ofReal_sq_integral_abs_deriv_div_two_le hab.le hf hp hpm) (heq ▸ hLM)
   have hu := ae_mul_abs_deriv_eq_of_eq hab hp hpi hMR
   have hPm := TauCeti.intervalIntegral.monotoneOn_primitive_of_nonneg
@@ -212,7 +215,7 @@ private theorem exists_abs_eq_mul_of_opial_beesack_eq (hf : AbsolutelyContinuous
       left_mem_uIcc).mono (Ioc_subset_Icc_self.trans Icc_subset_uIcc)).aemeasurable
         measurableSet_Ioc).mul (by fun_prop)).ennreal_ofReal
   have hae := ae_eq_of_ae_le_of_lintegral_le ((ae_restrict_mem measurableSet_Ioc).mono
-    fun x hx ↦ enorm_mul_deriv_le_of_eq_zero hf hfa (Ioc_subset_Icc_self hx))
+    fun x hx ↦ eNorm_mul_deriv_le_of_eq_zero hf hfa (Ioc_subset_Icc_self hx))
     (hLM.trans_lt ENNReal.ofReal_lt_top).ne hmeas
     (by rw [hf.intervalIntegrable_deriv.abs.lintegral_ofReal_integral_mul_eq hab.le
       (Eventually.of_forall fun _ ↦ abs_nonneg _), hMR, heq])

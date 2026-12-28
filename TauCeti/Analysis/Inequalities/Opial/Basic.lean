@@ -14,7 +14,7 @@ import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 For an absolutely continuous function vanishing at the left endpoint, the integral of
 the absolute derivative majorizes the absolute value of the function. Integrating this
 estimate against the absolute derivative gives
-`AbsolutelyContinuousOnInterval.lintegral_enorm_mul_deriv_le`.
+`AbsolutelyContinuousOnInterval.lintegral_eNorm_mul_deriv_le`.
 
 See D. S. Mitrinović, *Analytic Inequalities*, §2.23.2, Mallows' proof, p. 155.
 -/
@@ -30,7 +30,7 @@ variable {f : ℝ → ℝ} {a b : ℝ}
 
 /-- The first step of Mallows' proof, pointwise: `|f f'| ≤ H |f'|` on `[a, b]`, where
 `H x = ∫ₐˣ |f'|`. -/
-theorem enorm_mul_deriv_le_of_eq_zero (hf : AbsolutelyContinuousOnInterval f a b)
+theorem eNorm_mul_deriv_le_of_eq_zero (hf : AbsolutelyContinuousOnInterval f a b)
     (hfa : f a = 0) {x : ℝ} (hx : x ∈ Icc a b) :
     ‖f x * deriv f x‖ₑ ≤ ENNReal.ofReal ((∫ t in a..x, |deriv f t|) * |deriv f x|) := by
   rw [Real.eNorm_eq_ofReal_abs, abs_mul]
@@ -39,14 +39,14 @@ theorem enorm_mul_deriv_le_of_eq_zero (hf : AbsolutelyContinuousOnInterval f a b
 
 /-- **Mallows' bound.** If `f` is absolutely continuous on `[a, b]` and `f a = 0`, then
 `∫ₐᵇ |f f'| ≤ (∫ₐᵇ |f'|)² / 2`, the left side being a lower integral over `(a, b]`. -/
-theorem lintegral_enorm_mul_deriv_le (hf : AbsolutelyContinuousOnInterval f a b)
+theorem lintegral_eNorm_mul_deriv_le (hf : AbsolutelyContinuousOnInterval f a b)
     (hfa : f a = 0) :
     ∫⁻ x in Ioc a b, ‖f x * deriv f x‖ₑ ≤
       ENNReal.ofReal ((∫ t in a..b, |deriv f t|) ^ 2 / 2) := by
   rcases lt_or_ge b a with hab | hab
   · simp [Ioc_eq_empty (not_lt.2 hab.le)]
   exact (setLIntegral_mono' measurableSet_Ioc fun _ hx ↦
-    enorm_mul_deriv_le_of_eq_zero hf hfa (Ioc_subset_Icc_self hx)).trans_eq
+    eNorm_mul_deriv_le_of_eq_zero hf hfa (Ioc_subset_Icc_self hx)).trans_eq
       (hf.intervalIntegrable_deriv.abs.lintegral_ofReal_integral_mul_eq hab
         (Eventually.of_forall fun _ ↦ abs_nonneg _))
 

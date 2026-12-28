@@ -8,12 +8,15 @@ module
 public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 public import Mathlib.Algebra.Homology.HomologicalComplexBiprod
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
+public import Mathlib.Algebra.Module.Projective
 public import Mathlib.LinearAlgebra.Basis.Prod
 public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import Mathlib.RingTheory.Finiteness.Defs
 public import TauCeti.Algebra.Category.ModuleCat.Biproducts
 public import TauCeti.Algebra.Homology.HomologicalComplex.Biprod
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.Dimension.Constructions
+import Mathlib.RingTheory.Finiteness.Prod
 import TauCeti.LinearAlgebra.Dimension.Prod
 
 /-!
@@ -33,7 +36,8 @@ identification, bases of `K.X i` and `L.X i` give the basis `HomologicalComplex.
 `(K ⊞ L).X i`, and bases of `K.homology i` and `L.homology i` give the basis
 `HomologicalComplex.biprodHomologyBasis` of `(K ⊞ L).homology i`, made of their images under the
 two biproduct inclusions; this is how a direct sum of based complexes is based on chains and on
-homology. For complexes of vector spaces with finite-dimensional terms, the ranks of the
+homology. The terms of `K ⊞ L` are finitely generated, or projective, if those of `K` and `L` are.
+For complexes of vector spaces with finite-dimensional terms, the ranks of the
 differentials of `K ⊞ L` are the sums of those of `K` and `L`
 (`HomologicalComplex.finrank_range_biprod_d`).
 
@@ -155,6 +159,22 @@ theorem moduleCat_shortExact_biprod {a₁ : K ⟶ L₁} {a₂ : K ⟶ L₂} {b�
       simp [e₂, hb₁]
     · ext x
       simp [e₂, hb₂]
+
+section Terms
+
+variable (K) (L : HomologicalComplex (ModuleCat.{v} R) c) (i : ι)
+
+/-- A term of the biproduct `K ⊞ L` is finitely generated if those of `K` and `L` are. -/
+instance finite_X_biprod [Module.Finite R (K.X i)] [Module.Finite R (L.X i)] :
+    Module.Finite R ((K ⊞ L).X i) :=
+  .equiv (biprodXIso K L i ≪≫ ModuleCat.biprodIsoProd _ _).symm.toLinearEquiv
+
+/-- A term of the biproduct `K ⊞ L` is projective if those of `K` and `L` are. -/
+instance projective_X_biprod [Module.Projective R (K.X i)] [Module.Projective R (L.X i)] :
+    Module.Projective R ((K ⊞ L).X i) :=
+  .of_equiv (biprodXIso K L i ≪≫ ModuleCat.biprodIsoProd _ _).symm.toLinearEquiv
+
+end Terms
 
 section Basis
 

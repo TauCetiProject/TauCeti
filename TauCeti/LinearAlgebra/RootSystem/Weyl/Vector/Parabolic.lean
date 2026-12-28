@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.LongestElement
-public import TauCeti.LinearAlgebra.RootSystem.Weyl.Levi
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.Levi.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector
 import TauCeti.GroupTheory.Coxeter.LongestElement
 import TauCeti.LinearAlgebra.RootSystem.InvariantForm.Basic
@@ -18,7 +18,7 @@ import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 Let `b` be a base of a finite reduced crystallographic root system and let `J` be a set of simple
 roots, with standard parabolic subgroup `P_J`, Levi Weyl group
 `W_J = (weylCoxeterSystem P b).parabolic J` and unipotent-radical roots `TauCeti.unipotentRoots`
-(see `TauCeti.LinearAlgebra.RootSystem.Weyl.Levi`). This file studies the
+(see `TauCeti.LinearAlgebra.RootSystem.Weyl.Levi.Basic`). This file studies the
 **parabolic Weyl vector** `2ρ_J^u = ∑_{α ∈ Φ_u} α` (`TauCeti.twoParabolicWeylVector`), the sum of
 the roots of the unipotent radical.
 The main points are:
