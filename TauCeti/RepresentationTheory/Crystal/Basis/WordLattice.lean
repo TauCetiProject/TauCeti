@@ -7,6 +7,12 @@ module
 
 public import Mathlib.Algebra.Module.Submodule.RestrictScalars
 public import Mathlib.LinearAlgebra.Span.Basic
+public import Mathlib.RingTheory.Valuation.ValuationRing
+public import TauCeti.LinearAlgebra.Graded.LinearMap
+import TauCeti.Algebra.Module.Submodule.RestrictScalars
+import TauCeti.LinearAlgebra.LinearIndependent.NonnegCombination
+import TauCeti.LinearAlgebra.Span.Independent
+import TauCeti.RingTheory.Valuation.ValuationRing.Free
 
 /-!
 # The lattice spanned by the words in a family of operators
@@ -20,7 +26,12 @@ rational functions regular at `q = 0` and the vectors `u_λ` and `1`.
 
 If `v` lies in one of a family of subspaces `P_μ` and each `Fₖ` maps every `P_μ` into some `P_μ'`,
 then the lattice is the sum of its intersections with the `P_μ`, one of the conditions in
-`TauCeti.IsCrystalBasis`.
+`TauCeti.IsCrystalBasis`. Suppose in addition that the `P_μ` are independent, and that `Fₖ` maps
+`P_μ` into `P_(μ + αₖ)`, where the `αₖ` are linearly independent over a semiring of characteristic
+zero, for example `ℕ` or `ℤ`. Then the intersection with `P_μ` is spanned by finitely many of the
+vectors `F_(k₁) ⋯ F_(kₗ) v`. If moreover `O` is a valuation ring and `V` is torsion-free over `O`,
+then the lattice is free. This applies to `L(λ)`, where `αₖ` is the negative of a simple root, and
+to `L(∞)`, where the weights are the multidegrees.
 
 ## Main definitions
 
@@ -32,6 +43,9 @@ then the lattice is the sum of its intersections with the `P_μ`, one of the con
   it is stable under the operators when `O → K → V` is a scalar tower.
 * `TauCeti.wordLattice_le`: it is contained in every `O`-submodule with these two properties.
 * `TauCeti.wordLattice_le_iSup_inf`: it is the sum of its intersections with the `P_μ`.
+* `TauCeti.wordLattice_inf_eq_span`, `TauCeti.fg_wordLattice_inf`: the intersections with the `P_μ`,
+  if the operators are homogeneous.
+* `TauCeti.free_wordLattice`: the lattice is free over a valuation ring.
 * `TauCeti.map_wordLattice`: a linear map intertwining two families of operators carries one lattice
   to the other.
 
@@ -135,5 +149,81 @@ theorem map_wordLattice {V' : Type*} [AddCommMonoid V'] [Module K V'] [Module O 
   exact congrArg _ (Set.ext fun x => by simp [hw])
 
 end Tower
+
+section Weight
+
+variable {κ X K O V : Type*} [Semiring K] [AddCommGroup V] [Module K V] {F : κ → End K V} {v : V}
+  {P : X → Submodule K V} {α : κ → X} {μ₀ : X}
+
+/-- If `v ∈ P μ₀` and `Fₖ` maps `P μ` into `P (μ + αₖ)` for all `k` and `μ`, then
+`F_(k₁) ⋯ F_(kₗ) v` lies in `P (μ₀ + α_(k₁) + ⋯ + α_(kₗ))`. -/
+theorem list_prod_apply_mem_of_isHomogeneous [AddCommMonoid X]
+    (hF : ∀ k, (F k).IsHomogeneous P P (α k)) (hv : v ∈ P μ₀) (w : List κ) :
+    (w.map F).prod v ∈ P (μ₀ + (w.map α).sum) := by
+  have := AddSubmonoidClass.nsmulMemClass (S := Submodule K V)
+  exact (LinearMap.mem_homogeneousSubmodule.1 (SetLike.list_prod_map_mem_graded
+    (A := LinearMap.homogeneousSubmodule (S := ℕ) P P) w α F
+      fun k _ => LinearMap.mem_homogeneousSubmodule.2 (hF k))).map_mem hv
+
+section Pieces
+
+variable [Ring O] [Module O V] [SMul O K] [IsScalarTower O K V]
+
+/-- **The weight pieces of the lattice.** Let the `P μ` be independent, let `v ∈ P μ₀`, and let `Fₖ`
+map `P μ` into `P (μ + αₖ)` for all `k` and `μ`. Then the intersection of `wordLattice O F v` with
+`P μ` is spanned by the `F_(k₁) ⋯ F_(kₗ) v` with `μ₀ + α_(k₁) + ⋯ + α_(kₗ) = μ`. -/
+theorem wordLattice_inf_eq_span [AddCommMonoid X] (hP : iSupIndep P)
+    (hF : ∀ k, (F k).IsHomogeneous P P (α k)) (hv : v ∈ P μ₀) (μ : X) :
+    wordLattice O F v ⊓ (P μ).restrictScalars O =
+      Submodule.span O ((fun w : List κ => (w.map F).prod v) '' {w | μ₀ + (w.map α).sum = μ}) := by
+  rw [wordLattice_def]
+  exact ((Submodule.iSupIndep_restrictScalars_iff O).2 hP).span_range_inf_eq
+    (fun w => list_prod_apply_mem_of_isHomogeneous hF hv w) μ
+
+variable {S : Type*} [Semiring S] [CharZero S] [AddCommMonoid X] [IsLeftCancelAdd X]
+  [Module S X] (hP : iSupIndep P) (hα : LinearIndependent S α)
+  (hF : ∀ k, (F k).IsHomogeneous P P (α k)) (hv : v ∈ P μ₀)
+include hP hα hF hv
+
+/-- In the situation of `TauCeti.wordLattice_inf_eq_span`, if the `αₖ` are linearly independent over
+a semiring of characteristic zero, then the weight pieces of the lattice are finitely generated. -/
+theorem fg_wordLattice_inf (μ : X) : (wordLattice O F v ⊓ (P μ).restrictScalars O).FG := by
+  rw [wordLattice_inf_eq_span hP hF hv]
+  refine Submodule.fg_span (Set.Finite.image _ ?_)
+  rcases Set.eq_empty_or_nonempty {w : List κ | μ₀ + (w.map α).sum = μ} with h | ⟨w₀, h₀⟩
+  · exact h ▸ Set.finite_empty
+  · exact (hα.finite_setOf_sum_map_eq (w₀.map α).sum).subset fun w hw =>
+      add_left_cancel (Eq.trans hw (Eq.symm h₀))
+
+/-- In the situation of `TauCeti.wordLattice_inf_eq_span`, if the `αₖ` are linearly independent over
+a semiring of characteristic zero, then the piece of the lattice in the weight of `v` is spanned by
+`v`. -/
+theorem wordLattice_inf_eq_span_singleton :
+    wordLattice O F v ⊓ (P μ₀).restrictScalars O = Submodule.span O {v} := by
+  have hw : {w : List κ | μ₀ + (w.map α).sum = μ₀} = {[]} := by
+    ext w
+    simpa using hα.sum_map_eq_sum_map_iff (l₁ := w) (l₂ := [])
+  rw [wordLattice_inf_eq_span hP hF hv, hw]
+  simp
+
+end Pieces
+
+/-- **The lattice is free.** Let `O` be a valuation ring over which `V` is torsion-free. Let the
+`P μ` be independent, let `v ∈ P μ₀`, and let `Fₖ` map `P μ` into `P (μ + αₖ)` for all `k` and `μ`,
+where the `αₖ` are linearly independent over a semiring of characteristic zero. Then
+`wordLattice O F v` is free over `O`. -/
+theorem free_wordLattice [CommRing O] [IsDomain O] [ValuationRing O] [Module O V] [SMul O K]
+    [IsScalarTower O K V] [Module.IsTorsionFree O V] {S : Type*} [Semiring S] [CharZero S]
+    [AddCommMonoid X] [IsLeftCancelAdd X] [Module S X] (hP : iSupIndep P)
+    (hα : LinearIndependent S α) (hF : ∀ k, (F k).IsHomogeneous P P (α k)) (hv : v ∈ P μ₀) :
+    Module.Free O (wordLattice O F v) := by
+  have (μ : X) : Module.Free O ↥(wordLattice O F v ⊓ (P μ).restrictScalars O) :=
+    Submodule.free_of_fg_of_valuationRing (fg_wordLattice_inf hP hα hF hv μ)
+  have hfree := (((Submodule.iSupIndep_restrictScalars_iff O).2 hP).mono
+    fun μ => (inf_le_right : wordLattice O F v ⊓ _ ≤ _)).free_iSup
+  rwa [le_antisymm (iSup_le fun _ => inf_le_left)
+    (wordLattice_le_iSup_inf hv fun k μ => ⟨μ + α k, fun _ hx => (hF k).map_mem hx⟩)] at hfree
+
+end Weight
 
 end TauCeti
