@@ -62,7 +62,9 @@ namespace TauCeti
 
 variable {μ ν : Measure Circle}
 
-/-- Before division the inverse identity needs definiteness only below degree `n`. -/
+/-- The inverse Szegő recursion before division by `ρₙ² = 1 - |αₙ|²` gives
+`Φₙ₊₁ + conj αₙ Φₙ₊₁* = ρₙ² z Φₙ`. For positive finite total mass, we assume that
+no nonzero polynomial of degree less than `n` has zero norm. -/
 theorem monicOP_succ_add_C_mul_reversedPoly {n : ℕ}
     (hμ : μ.real Set.univ ≠ 0 → ∀ p : ℂ[X], p.degree < n → polyInner μ p p = 0 → p = 0) :
     monicOP μ (n + 1) + C (conj (verblunsky μ n)) * reversedPoly (n + 1) (monicOP μ (n + 1)) =
@@ -78,7 +80,9 @@ theorem monicOP_succ_add_C_mul_reversedPoly {n : ℕ}
     Complex.conj_conj, reversedPoly_succ_reversedPoly hn, C_sub, C_1, C_mul]
   ring
 
-/-- The reflected identity before division, assuming definiteness below degree `n`. -/
+/-- The reversed inverse Szegő recursion before division by `ρₙ² = 1 - |αₙ|²` gives
+`Φₙ₊₁* + αₙ Φₙ₊₁ = ρₙ² Φₙ*`. For positive finite total mass, we assume that
+no nonzero polynomial of degree less than `n` has zero norm. -/
 theorem reversedPoly_monicOP_succ_add_C_mul {n : ℕ}
     (hμ : μ.real Set.univ ≠ 0 → ∀ p : ℂ[X], p.degree < n → polyInner μ p p = 0 → p = 0) :
     reversedPoly (n + 1) (monicOP μ (n + 1)) + C (verblunsky μ n) * monicOP μ (n + 1) =
