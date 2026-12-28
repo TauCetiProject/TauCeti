@@ -19,9 +19,9 @@ interval that contains `q`.
 These areas enter the `1`-Wasserstein distance from the standard Gaussian law to a law with finite
 support, which is the area between the two distribution functions
 (`TauCeti.wassersteinEDist_one_eq_lintegral_enorm_cdf_sub`). The distribution function of the
-finitely supported law is constant between consecutive atoms. On an interval where `Φ` crosses that constant
-level, the area is that of the second kind, with `q` the crossing point. On an interval without a
-crossing, the difference has a fixed sign, and the area comes from the integral of `Φ`.
+finitely supported law is constant between consecutive atoms. On an interval where `Φ` crosses that
+constant level, the area is that of the second kind, with `q` the crossing point. On an interval
+without a crossing, the difference has a fixed sign, and the area comes from the integral of `Φ`.
 
 ## Main results
 
