@@ -121,7 +121,7 @@ theorem IsRealAnalytic.hasDerivAt_horizontalDerivative {F : ℍ → ι → ℂ}
   have hc := hF.contDiffAt (z := (x : ℂ) + (y : ℂ) * I) (by simpa using hy)
   have hd := (hc.hasFDerivAt_fderiv_apply (by simp) 1).differentiableAt.hasFDerivAt
   rw [show horizontalDerivative F y =
-    (fun t ↦ fderiv ℝ (F ∘ UpperHalfPlane.ofComplex) ((t : ℂ) + (y : ℂ) * I) 1) by
+    (fun t : ℝ ↦ fderiv ℝ (F ∘ UpperHalfPlane.ofComplex) ((t : ℂ) + (y : ℂ) * I) 1) by
       funext t
       exact horizontalDerivative_def F y t]
   simpa [horizontalSecondDerivative_def, Complex.mk_eq_add_mul_I]
@@ -171,7 +171,7 @@ theorem IsRealAnalytic.hasDerivAt_verticalDerivative {F : ℍ → ι → ℂ}
   have hc := hF.contDiffAt (z := (x : ℂ) + (y : ℂ) * I) (by simpa using hy)
   have hd := (hc.hasFDerivAt_fderiv_apply (by simp) I).differentiableAt.hasFDerivAt
   rw [show verticalDerivative F x =
-    (fun t ↦ fderiv ℝ (F ∘ UpperHalfPlane.ofComplex) ((x : ℂ) + (t : ℂ) * I) I) by
+    (fun t : ℝ ↦ fderiv ℝ (F ∘ UpperHalfPlane.ofComplex) ((x : ℂ) + (t : ℂ) * I) I) by
       funext t
       exact verticalDerivative_def F x t]
   simpa [verticalSecondDerivative_def, Complex.mk_eq_add_mul_I]
