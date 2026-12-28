@@ -197,7 +197,7 @@ fibre inner products of `E`, and `E` as isomorphic to their orthogonal direct su
 linear equivalence `Φ` that is continuous on total spaces. The `Fact`s are those needed to form the
 Chern classes of `W`, `Wᗮ` and `W ⊕ Wᗮ`, the last with the same model `V` as for `E`. -/
 theorem hermitianSum_orthogonal_induction (hW : HasLocalSubbundleFrames F (Fin n) W) {m : ℕ}
-    (hF : finrank ℂ F = n + m) (V : Type) [NormedAddCommGroup V] [InnerProductSpace ℂ V]
+    (hF : finrank ℂ F = n + m) (V : Type) [AddCommGroup V] [Module ℂ V]
     [Fact (finrank ℂ V = finrank ℂ F)] {p : Prop}
     (h : ∀ [TopologicalSpace (TotalSpace (Fin n → ℂ) fun x ↦ W x)]
       [FiberBundle (Fin n → ℂ) fun x ↦ W x] [VectorBundle ℂ (Fin n → ℂ) fun x ↦ W x]
