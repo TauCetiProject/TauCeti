@@ -11,7 +11,7 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 
 /-!
-# Bijectivity and surjectivity of a coproduct of linear maps
+# Kernels, bijectivity and surjectivity of a coproduct of linear maps
 
 The linear map `f.coprod g : M₁ × M₂ → M`, `(a, b) ↦ f a + g b`, is bijective exactly when `f`
 and `g` are injective and their ranges are complementary submodules of `M`. This is the linear
@@ -25,6 +25,10 @@ The coproduct is onto when it can be solved slow first through a splitting `y = 
 of `M`: if `g` reaches every part `P y`, and `f` read modulo `P` reaches every part `y - P y`,
 then first `f` solves the second part and then `g` the remaining first part
 (`LinearMap.surjective_coprod_of_forall_exists_eq`).
+
+When the second component map is zero, the first projection carries the kernel into
+the original kernel. After any invertible coordinate change, `LinearMap.splitCycle`
+recovers each kernel vector from its two components.
 
 Coproducts also produce slices adapted to a surjection. If `D : E → V` is onto, `O ≤ ker D` and
 `dim E = dim V + dim O + k`, then a right inverse `R` of `D` and a linear isomorphism `j` from
@@ -97,6 +101,48 @@ theorem injective_fst_smulRight_sub_snd_smulRight_iff {R M : Type*} [Ring R] [Ad
   · refine (injective_iff_map_eq_zero _).2 fun p hp ↦ ?_
     have h := LinearIndependent.pair_iff.1 hab p.1 (-p.2) (by simpa [sub_eq_add_neg] using hp)
     exact Prod.ext h.1 (neg_eq_zero.1 h.2)
+
+section Kernel
+
+variable {R M N P V : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+  [AddCommMonoid N] [Module R N] [AddCommMonoid P] [Module R P]
+  [AddCommMonoid V] [Module R V] (φ : M →ₗ[R] V)
+
+/-- The first component of a vector killed by `(φ, 0)` is killed by `φ`. -/
+theorem fst_mem_ker_coprod_zero (N : Type*) [AddCommMonoid N] [Module R N]
+    (z : ker (φ.coprod (0 : N →ₗ[R] V))) : z.val.1 ∈ ker φ := by
+  have h := z.property
+  rw [mem_ker, coprod_apply, LinearMap.zero_apply, add_zero] at h
+  exact mem_ker.mpr h
+
+variable (ψ : P →ₗ[R] V) (e : (M × N) ≃ₗ[R] P) (he : ψ ∘ₗ e.toLinearMap = φ.coprod 0)
+
+/-- In coordinates where `ψ` has the form `(φ, 0)`, combine a vector in the kernel
+of `φ` with an arbitrary second component. -/
+def splitCycle (x : LinearMap.ker φ) (n : N) : LinearMap.ker ψ :=
+  ⟨e (x.val, n), by
+    simpa [LinearMap.mem_ker, LinearMap.mem_ker.mp x.property] using
+      LinearMap.congr_fun he (x.val, n)⟩
+
+@[simp] theorem splitCycle_val (x : LinearMap.ker φ) (n : N) :
+    (splitCycle φ ψ e he x n).val = e (x.val, n) :=
+  (rfl)
+
+include he in
+/-- The first coordinate of a vector killed by `ψ` is killed by `φ`. -/
+theorem fst_symm_mem_ker (x : LinearMap.ker ψ) : (e.symm x.val).1 ∈ LinearMap.ker φ := by
+  have h := LinearMap.congr_fun he (e.symm x.val)
+  simpa only [LinearMap.mem_ker, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.apply_symm_apply, LinearMap.coprod_apply, LinearMap.zero_apply,
+    add_zero, LinearMap.mem_ker.mp x.property] using h.symm
+
+@[simp]
+theorem splitCycle_symm (x : LinearMap.ker ψ) :
+    splitCycle φ ψ e he ⟨_, fst_symm_mem_ker φ ψ e he x⟩ (e.symm x.val).2 = x := by
+  apply Subtype.ext
+  rw [splitCycle_val, Prod.mk.eta, LinearEquiv.apply_symm_apply]
+
+end Kernel
 
 section DivisionRing
 

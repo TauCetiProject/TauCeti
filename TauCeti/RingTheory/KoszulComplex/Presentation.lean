@@ -77,6 +77,34 @@ theorem koszulRelations_eq_span (φ : Module.Dual R M) :
     koszulRelations φ = Submodule.span R {w | ∃ u v : M, φ u • v - φ v • u = w} :=
   koszulRelations_eq_span_of_span_eq_top φ id (by simp)
 
+/-- The boundary submodule after adjoining generators with zero differential. -/
+theorem koszulRelations_coprod_zero (φ : Module.Dual R M) (N : Type*)
+    [AddCommGroup N] [Module R N] :
+    koszulRelations (φ.coprod (0 : Module.Dual R N)) =
+      (koszulRelations φ).prod (LinearMap.range φ • (⊤ : Submodule R N)) := by
+  apply le_antisymm
+  · rw [koszulRelations_eq_span, Submodule.span_le]
+    rintro _ ⟨u, v, rfl⟩
+    simp only [LinearMap.coprod_apply, LinearMap.zero_apply, add_zero]
+    exact ⟨smul_sub_smul_mem_koszulRelations φ u.1 v.1, Submodule.sub_mem _
+      (Submodule.smul_mem_smul (LinearMap.mem_range_self φ u.1) Submodule.mem_top)
+      (Submodule.smul_mem_smul (LinearMap.mem_range_self φ v.1) Submodule.mem_top)⟩
+  · rw [Submodule.prod_le_iff, Submodule.map_le_iff_le_comap,
+      Submodule.map_le_iff_le_comap]
+    constructor
+    · rw [koszulRelations_eq_span, Submodule.span_le]
+      rintro _ ⟨u, v, rfl⟩
+      rw [SetLike.mem_coe, Submodule.mem_comap, map_sub, map_smul, map_smul]
+      simpa only [LinearMap.coprod_apply, LinearMap.zero_apply, LinearMap.inl_apply,
+        add_zero] using smul_sub_smul_mem_koszulRelations (φ.coprod (0 : Module.Dual R N))
+          (u, 0) (v, 0)
+    · apply Submodule.smul_le.mpr
+      rintro _ ⟨m, rfl⟩ n _
+      rw [Submodule.mem_comap, map_smul]
+      simpa only [LinearMap.coprod_apply, LinearMap.zero_apply, LinearMap.inr_apply,
+        add_zero, map_zero, zero_smul, sub_zero] using
+          smul_sub_smul_mem_koszulRelations (φ.coprod (0 : Module.Dual R N)) (m, 0) (0, n)
+
 /-- A linear map factors through the Koszul presentation exactly when it respects the
 Koszul relations. Use this criterion with `Submodule.liftQ` to construct the factorization. -/
 theorem koszulRelations_le_ker_iff (φ : Module.Dual R M) {N : Type*}

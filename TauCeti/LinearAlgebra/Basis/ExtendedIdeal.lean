@@ -7,12 +7,11 @@ module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.LinearAlgebra.Matrix.ToLin
-public import Mathlib.LinearAlgebra.TensorProduct.Basis
-public import Mathlib.LinearAlgebra.TensorProduct.Quotient
 public import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 public import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 public import Mathlib.RingTheory.Ideal.Over
 public import Mathlib.RingTheory.Nakayama
+public import TauCeti.LinearAlgebra.Basis.QuotSMulTop
 public import TauCeti.RingTheory.Ideal.Extended
 import TauCeti.LinearAlgebra.Basis.Semilinear
 import TauCeti.LinearAlgebra.Matrix.ToLin
@@ -147,8 +146,7 @@ noncomputable def quotientEquiv (b : Basis ι R A) (J : Ideal R) :
     (A ⧸ J.map (algebraMap R A)) ≃ₗ[R] (ι →₀ R ⧸ J) :=
   (Submodule.quotEquivOfEqRestrictScalars (J • (⊤ : Submodule R A))
       (J.map (algebraMap R A)) (Ideal.smul_top_eq_restrictScalars_map J)).symm ≪≫ₗ
-    (TensorProduct.quotTensorEquivQuotSMul A J).symm ≪≫ₗ
-      (b.baseChange (R ⧸ J)).repr.restrictScalars R
+    b.quotSMulEquiv J
 
 /-- The quotient coordinates of a representative are its original coordinates reduced
 modulo the scalar ideal. -/
@@ -156,12 +154,11 @@ modulo the scalar ideal. -/
 theorem quotientEquiv_mk (b : Basis ι R A) (J : Ideal R) (x : A) (i : ι) :
     b.quotientEquiv J (Ideal.Quotient.mk _ x) i =
       Ideal.Quotient.mk J (b.repr x i) := by
-  simp only [quotientEquiv, LinearEquiv.trans_apply, LinearEquiv.restrictScalars_apply]
-  rw [← Ideal.Quotient.mk_eq_mk, Submodule.quotEquivOfEqRestrictScalars_symm_mk
+  rw [quotientEquiv, LinearEquiv.trans_apply, ← Ideal.Quotient.mk_eq_mk,
+    Submodule.quotEquivOfEqRestrictScalars_symm_mk
       (J • (⊤ : Submodule R A))
       (J.map (algebraMap R A)) (Ideal.smul_top_eq_restrictScalars_map J) x,
-    TensorProduct.quotTensorEquivQuotSMul_symm_mk, baseChange_repr_tmul]
-  simp [Algebra.smul_def]
+    quotSMulEquiv_mk]
 
 /-- A single residue coefficient corresponds to the class of the scalar multiple of its
 basis vector, also when the algebra is noncommutative. -/
@@ -169,11 +166,9 @@ basis vector, also when the algebra is noncommutative. -/
 theorem quotientEquiv_symm_single_mk (b : Basis ι R A) (J : Ideal R) (i : ι) (r : R) :
     (b.quotientEquiv J).symm (Finsupp.single i (Ideal.Quotient.mk J r)) =
       Ideal.Quotient.mk _ (r • b i) := by
-  classical
-  apply (b.quotientEquiv J).injective
-  ext j
-  rw [LinearEquiv.apply_symm_apply, quotientEquiv_mk]
-  by_cases h : i = j <;> simp [h]
+  rw [quotientEquiv, LinearEquiv.symm_trans_apply, LinearEquiv.symm_symm,
+    quotSMulEquiv_symm_single_mk, Submodule.quotEquivOfEqRestrictScalars_mk,
+    Ideal.Quotient.mk_eq_mk]
 
 /-- Reduction along an inclusion of scalar ideals reduces each coordinate by the scalar
 quotient map. -/
