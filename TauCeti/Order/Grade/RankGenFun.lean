@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.Data.Finset.Grade
 public import TauCeti.Order.Grade.Sum
-public import TauCeti.Order.UpperLower.Grade
 import Mathlib.Algebra.Polynomial.Coeff
 import TauCeti.Order.Grade.Height
 
@@ -21,8 +20,7 @@ element of the semiring of coefficients, so over `ℕ` it records the sizes of a
 at once; and it turns products of graded orders into products of polynomials. This file defines it
 over any semiring, describes its coefficients and its values, proves the formulas for products,
 disjoint sums and ordinal sums, and computes it for finite chains and for the lattice of subsets of
-a finite type. For the lattice of lower sets of a finite poset it is the sum of `X ^ |I|` over the
-lower sets `I`.
+a finite type.
 
 The grading is any `GradeOrder ℕ P`, so minimal elements need not have grade `0`: shifting all
 grades by `1` multiplies the polynomial by `X`. When they do have grade `0`, as for a
@@ -50,7 +48,6 @@ grades by `1` multiplies the polynomial by `X`. When they do have grade `0`, as 
 * `TauCeti.rankGenFun_fin`: for `Fin n` it is `1 + X + ⋯ + X ^ (n - 1)`.
 * `TauCeti.rankGenFun_finset`: for the finite subsets of a type with `n` elements it is
   `(1 + X) ^ n`.
-* `TauCeti.rankGenFun_lowerSet`: for the lower sets `I` of a finite poset it is `∑ I, X ^ |I|`.
 
 ## References
 
@@ -144,12 +141,6 @@ theorem rankGenFun_finset (α : Type*) [Fintype α] :
     simpa [rankGenFun_def, add_comm] using Fintype.sum_pow_mul_eq_add_pow α (X : ℕ[X]) 1
   rw [← map_rankGenFun ℕ _ (Nat.castRingHom R), h]
   simp
-
-/-- The rank-generating function of the lattice of lower sets of a finite poset, graded by
-cardinality, is the sum of `X ^ |I|` over the lower sets `I`. -/
-theorem rankGenFun_lowerSet (α : Type*) [PartialOrder α] [Finite α] [Fintype (LowerSet α)] :
-    rankGenFun R (LowerSet α) = ∑ I : LowerSet α, X ^ (I : Set α).ncard := by
-  simp only [rankGenFun_def, LowerSet.grade_eq]
 
 /-- The rank-generating function of the disjoint sum of two graded orders is the sum of their
 rank-generating functions. -/

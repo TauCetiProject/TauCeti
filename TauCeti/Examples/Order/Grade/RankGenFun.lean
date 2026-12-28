@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.ZMod.Basic
 public import TauCeti.LinearAlgebra.Submodule.RankGenFun
 public import TauCeti.Order.Partition.RankGenFun
+public import TauCeti.Order.UpperLower.RankGenFun
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.LinearAlgebra.Dimension.Constructions
