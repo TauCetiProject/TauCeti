@@ -35,6 +35,10 @@ does not vanish (`Ideal.range_map_ofRestrict_basicOpen`).
   model of `I` as an analytification of `Spec (ℂ[X] ⧸ I)`.
 * `Ideal.range_map_ofRestrict_basicOpen`: the analytification of `D(p)` is the open subset where
   `p` does not vanish.
+* `Ideal.specQuotientAnalytificationIso_inv_comp_map`: the analytic model identification is
+  natural for maps of polynomial quotient algebras.
+* `Ideal.analytification_stalkMap_surjective_of_quotient`: quotient maps induce surjective
+  maps on analytic stalks.
 
 ## References
 
@@ -130,25 +134,6 @@ theorem comparison_mem_basicOpen_iff
   exact Set.ext_iff.mp (preimage_toSpecQuotient_base_basicOpen I p)
     ((specQuotientAnalytificationIso I).hom.hom.left.base x)
 
-/-- The affine closed inclusion commutes with polynomial evaluation and the quotient map
-of coordinate rings. -/
-theorem affineClosedInclusion_hom_left_comp_toSpecQuotient {J : Ideal (MvPolynomial (Fin n) ℂ)}
-    (h : I ≤ J) :
-    (affineClosedInclusion.{u} h).hom.left ≫ (toSpecQuotient.{u} I).left =
-      (toSpecQuotient.{u} J).left ≫ Spec.locallyRingedSpaceMap
-        (CommRingCat.ofHom (Ideal.Quotient.factor h).ulift) := by
-  let h' := toHolomorphic_mono h
-  let g := closedAnalyticSubspace.map contMDiff_id (closedAnalyticSubspace.map_precompTop_id_le h')
-  have hg : CommRingCat.ofHom (polynomialQuotientToSections I) ≫
-      LocallyRingedSpace.Γ.map g.op =
-      CommRingCat.ofHom (Ideal.Quotient.factor h) ≫
-        CommRingCat.ofHom (polynomialQuotientToSections J) := by
-    exact ComplexAnalyticSpace.polynomialQuotientToSections_comp_Γ_map_map
-      contMDiff_id _ (RingHom.id _) (fun q => by simp) _ (fun q => rfl)
-  rw [affineClosedInclusion_hom_left, closedAnalyticSubspace.inclusion_left]
-  simp only [toComplexAnalyticSpaceLeftIso_hom, toComplexAnalyticSpaceLeftIso_inv]
-  exact ComplexAnalyticSpace.uliftMap_comp_toSpecQuotient g (Ideal.Quotient.factor h) hg
-
 /-- **The analytification of a principal open subscheme.** The image of the analytification of the
 inclusion of `D(p)` into `Spec (ℂ[X] ⧸ I)` is the set of points at which the polynomial `p` does not
 vanish. This analytification is an open immersion by
@@ -160,22 +145,22 @@ theorem range_map_ofRestrict_basicOpen (p : MvPolynomial (Fin n) ℂ) :
       {x | MvPolynomial.eval (specQuotientAnalytificationHomeomorph I x).down.val.val p ≠ 0} :=
   (range_map_ofRestrict_base _).trans (Set.ext fun x ↦ comparison_mem_basicOpen_iff I x p)
 
-section ClosedQuotient
+section PolynomialMorphism
 
 open TauCeti.complexSchemeAnalytification
 
-variable {I J : Ideal (MvPolynomial (Fin n) ℂ)} (h : I ≤ J)
+variable {m n : ℕ} {I : Ideal (MvPolynomial (Fin m) ℂ)}
+  {J : Ideal (MvPolynomial (Fin n) ℂ)}
+  (φ : (MvPolynomial (Fin m) ℂ ⧸ I) →ₐ[ℂ] (MvPolynomial (Fin n) ℂ ⧸ J))
+  (f : specQuotient.{u} J ⟶ specQuotient.{u} I)
+  (hf : f.hom.left = Spec.map (CommRingCat.ofHom φ.toRingHom.ulift))
 
-variable (f : specQuotient.{u} J ⟶ specQuotient.{u} I)
-  (hf : f.hom.left = Spec.map (CommRingCat.ofHom (Quotient.factor h).ulift))
-
-include h hf
-
-/-- The identification with the affine analytic model commutes with a quotient of polynomial
-algebras. -/
+include hf in
+/-- The identification with the affine analytic model commutes with morphisms of polynomial
+quotient algebras. -/
 theorem specQuotientAnalytificationIso_inv_comp_map :
     (specQuotientAnalytificationIso.{u} J).inv ≫ complexSchemeAnalytification.map f =
-      affineClosedInclusion h ≫ (specQuotientAnalytificationIso I).inv := by
+      φ.toComplexAnalyticSpaceMap ≫ (specQuotientAnalytificationIso I).inv := by
   apply complexSchemeAnalytification.hom_ext
   simp only [ObjectProperty.FullSubcategory.comp_hom, Category.assoc,
     complexSchemeAnalytification.map_comp_comparison,
@@ -184,18 +169,37 @@ theorem specQuotientAnalytificationIso_inv_comp_map :
   apply Over.OverMorphism.ext
   change (toSpecQuotient J).left ≫
     (LocallyOfFiniteTypeComplexScheme.forgetToLocallyRingedSpace.map f).left =
-      (affineClosedInclusion h).hom.left ≫ (toSpecQuotient I).left
+      (φ.toComplexAnalyticSpaceMap).hom.left ≫ (toSpecQuotient I).left
   rw [LocallyOfFiniteTypeComplexScheme.forgetToLocallyRingedSpace_map_left, hf]
-  exact (affineClosedInclusion_hom_left_comp_toSpecQuotient I h).symm
+  exact (φ.toComplexAnalyticSpaceMap_hom_left_comp_toSpecQuotient).symm
+
+end PolynomialMorphism
+
+section ClosedQuotient
+
+open TauCeti.complexSchemeAnalytification
+
+variable {n : ℕ} {I J : Ideal (MvPolynomial (Fin n) ℂ)} (h : I ≤ J)
+  (f : specQuotient.{u} J ⟶ specQuotient.{u} I)
+  (hf : f.hom.left = Spec.map (CommRingCat.ofHom (Quotient.factor h).ulift))
+
+include h hf
 
 /-- The analytification of a quotient of polynomial algebras is surjective on stalks. -/
-theorem surjective_stalkMap_analytification_of_quotient
+theorem analytification_stalkMap_surjective_of_quotient
     (x : (complexSchemeAnalytification.obj (specQuotient.{u} J)).obj.left) :
     Function.Surjective (((complexSchemeAnalytification.map f).hom.left.stalkMap x).hom) := by
   have he : complexSchemeAnalytification.map f =
       (specQuotientAnalytificationIso J).hom ≫ affineClosedInclusion h ≫
         (specQuotientAnalytificationIso I).inv := by
-    rw [← specQuotientAnalytificationIso_inv_comp_map h f hf]
+    have hmap : affineClosedInclusion.{u} h =
+        (Quotient.factorₐ ℂ h).toComplexAnalyticSpaceMap := by
+      apply (Quotient.factorₐ ℂ h).eq_toComplexAnalyticSpaceMap
+      exact affineClosedInclusion_hom_left_comp_toSpecQuotient h
+    have hn := specQuotientAnalytificationIso_inv_comp_map
+      (Quotient.factorₐ ℂ h) f hf
+    rw [← hmap] at hn
+    rw [← hn]
     simp
   have he' := congrArg (fun k : complexSchemeAnalytification.obj (specQuotient J) ⟶
       complexSchemeAnalytification.obj (specQuotient I) => k.hom.left) he

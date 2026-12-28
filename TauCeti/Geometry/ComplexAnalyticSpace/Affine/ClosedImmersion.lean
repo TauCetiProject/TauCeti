@@ -14,6 +14,13 @@ Adding polynomial equations to an affine analytic model gives a map of the local
 `ℂ`. On stalks it is the quotient factor map for the two extended germ ideals, retaining the
 actual ideals and their nilpotents.
 
+## Main results
+
+* `TauCeti.affineClosedInclusion` is the analytic inclusion for nested polynomial ideals.
+* `TauCeti.affineClosedInclusion_stalkMap_surjective` gives surjectivity on stalks.
+* `Ideal.affineClosedInclusion_hom_left_comp_toSpecQuotient` identifies the map on comparisons
+  with the morphism of spectra of the quotient factor.
+
 ## References
 
 * SGA 1, Exposé XII, §3.
@@ -199,3 +206,28 @@ theorem affineClosedInclusion_stalkMap_surjective {I J : Ideal 𝒫} (h : I ≤ 
       (ConcreteCategory.bijective_of_isIso (I.toComplexAnalyticSpaceLeftIso.inv.stalkMap _)).2)
 
 end TauCeti
+
+open TauCeti
+
+namespace Ideal
+
+/-- The affine closed inclusion commutes with polynomial evaluation and the quotient map
+of coordinate rings. -/
+theorem affineClosedInclusion_hom_left_comp_toSpecQuotient {I J : Ideal (MvPolynomial (Fin n) ℂ)}
+    (h : I ≤ J) :
+    (affineClosedInclusion.{u} h).hom.left ≫ (toSpecQuotient.{u} I).left =
+      (toSpecQuotient.{u} J).left ≫ Spec.locallyRingedSpaceMap
+        (CommRingCat.ofHom (Ideal.Quotient.factor h).ulift) := by
+  let h' := toHolomorphic_mono h
+  let g := closedAnalyticSubspace.map contMDiff_id (closedAnalyticSubspace.map_precompTop_id_le h')
+  have hg : CommRingCat.ofHom (polynomialQuotientToSections I) ≫
+      LocallyRingedSpace.Γ.map g.op =
+      CommRingCat.ofHom (Ideal.Quotient.factor h) ≫
+        CommRingCat.ofHom (polynomialQuotientToSections J) := by
+    exact ComplexAnalyticSpace.polynomialQuotientToSections_comp_Γ_map_map
+      contMDiff_id _ (RingHom.id _) (fun q => by simp) _ (fun q => rfl)
+  rw [affineClosedInclusion_hom_left, closedAnalyticSubspace.inclusion_left]
+  simp only [toComplexAnalyticSpaceLeftIso_hom, toComplexAnalyticSpaceLeftIso_inv]
+  exact ComplexAnalyticSpace.uliftMap_comp_toSpecQuotient g (Ideal.Quotient.factor h) hg
+
+end Ideal

@@ -9,6 +9,7 @@ public import TauCeti.Geometry.ComplexAnalyticSpace.Analytification
 public import TauCeti.Geometry.ComplexAnalyticSpace.Affine.UniversalProperty
 public import TauCeti.Geometry.ComplexAnalyticSpace.ComplexPoint
 
+import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
 import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 import TauCeti.RingTheory.FiniteType.ULift
@@ -63,6 +64,10 @@ the complex points of `X` carrying their classical topology.
   `φ_Y ∘ f^an = f ∘ φ_X`.
 * `TauCeti.complexSchemeAnalytification.range_comparison_base`: the image of `φ_X` is the set of
   closed points of `X`.
+* `TauCeti.complexSchemeAnalytification.range_map_base`: the image of an analytified morphism is
+  the preimage of its image on scheme points.
+* `TauCeti.complexSchemeAnalytification.exists_mem_range_map_base`: covering the closed points
+  suffices to cover the points of the analytification.
 
 ## References
 
@@ -397,34 +402,39 @@ theorem range_map_base (f : X ⟶ Y) :
     rw [Over.w f.hom]
     infer_instance
   have : LocallyOfFiniteType f.hom.left := locallyOfFiniteType_of_comp _ Y.obj.hom
+  have : JacobsonSpace Y.obj.left := LocallyOfFiniteType.jacobsonSpace Y.obj.hom
+  have hc := congrArg (·.left) (map_comp_comparison f)
+  change (complexSchemeAnalytification.map f).hom.left ≫ (comparison Y).left =
+    (comparison X).left ≫ f.hom.left.toLRSHom at hc
+  have hbase (x : (complexSchemeAnalytification.obj X).obj.left) :
+      (comparison Y).left.base ((complexSchemeAnalytification.map f).hom.left.base x) =
+        f.hom.left ((comparison X).left.base x) := by
+    have h := congrArg (fun k : (complexSchemeAnalytification.obj X).obj.left ⟶
+      Y.obj.left.toLocallyRingedSpace => k.base x) hc
+    exact h
   ext y
   constructor
   · rintro ⟨x, rfl⟩
-    refine ⟨(complexPointHomeomorph X x).val (IsLocalRing.closedPoint (ULift.{u} ℂ)), ?_⟩
-    have h := congrArg
-      (fun z : SchemePointTopology.Points (R := ULift.{u} ℂ) Y.obj.hom =>
-        z.val (IsLocalRing.closedPoint (ULift.{u} ℂ))) (complexPointHomeomorph_map f x)
-    simp only [SchemePointTopology.map_val, complexPointHomeomorph_apply] at h
-    simp only [complexPointHomeomorph_apply]
-    exact (Scheme.Hom.comp_apply _ _ _).symm.trans
-      (h.symm.trans (ComplexAnalyticSpace.complexPoint_val_closedPoint _ _))
+    exact ⟨(comparison X).left.base x, (hbase x).symm⟩
   · intro hy
-    let p := complexPointHomeomorph Y y
-    have hp : p.val (IsLocalRing.closedPoint (ULift.{u} ℂ)) ∈ Set.range f.hom.left := by
-      change y ∈ (comparison Y).left.base ⁻¹' Set.range f.hom.left at hy
-      change ((complexPointHomeomorph Y y).val
-        (IsLocalRing.closedPoint (ULift.{u} ℂ))) ∈ Set.range f.hom.left
-      rw [complexPointHomeomorph_apply]
-      exact (ComplexAnalyticSpace.complexPoint_val_closedPoint (comparison Y) y).symm ▸ hy
-    obtain ⟨q, hq⟩ := (Scheme.Hom.exists_comp_eq_iff_mem_range f.hom.left p.val).mpr hp
-    let z : SchemePointTopology.Points (R := ULift.{u} ℂ) X.obj.hom := ⟨q, by
-      rw [← Over.w f.hom, ← Category.assoc, hq]
-      exact p.property⟩
-    refine ⟨(complexPointHomeomorph X).symm z, (complexPointHomeomorph Y).injective ?_⟩
-    rw [complexPointHomeomorph_map, Homeomorph.apply_symm_apply]
-    apply Subtype.ext
-    rw [SchemePointTopology.map_val]
-    exact hq
+    have hyc : (comparison Y).left.base y ∈ closedPoints Y.obj.left :=
+      (range_comparison_base (X := Y)).le ⟨y, rfl⟩
+    have hz : (comparison Y).left.base y ∈ f.hom.left '' closedPoints X.obj.left :=
+      (Scheme.Hom.image_closedPoints_eq_range_inter_closedPoints f.hom.left).ge ⟨hy, hyc⟩
+    obtain ⟨z, hz, hzy⟩ := hz
+    obtain ⟨x, hx⟩ := (range_comparison_base (X := X)).ge hz
+    refine ⟨x, (comparison_base_injective (X := Y)) ?_⟩
+    exact (hbase x).trans ((congrArg (fun z => f.hom.left z) hx).trans hzy)
+
+/-- If the images of the morphisms `j i : V i ⟶ Y` contain all closed points of `Y`, their
+analytifications cover the points of `Y^an`. -/
+theorem exists_mem_range_map_base {ι : Type*} {V : ι → LocallyOfFiniteTypeComplexScheme.{u}}
+    (j : ∀ i, V i ⟶ Y)
+    (hj : ∀ y ∈ closedPoints Y.obj.left, ∃ i, y ∈ Set.range (j i).hom.left)
+    (x : (complexSchemeAnalytification.obj Y).obj.left) :
+    ∃ i, x ∈ Set.range (complexSchemeAnalytification.map (j i)).hom.left.base := by
+  obtain ⟨i, hi⟩ := hj ((comparison Y).left.base x) ((range_comparison_base (X := Y)).le ⟨x, rfl⟩)
+  exact ⟨i, (range_map_base (j i)).ge hi⟩
 
 end ClosedImmersion
 
