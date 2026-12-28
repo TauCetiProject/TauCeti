@@ -123,8 +123,7 @@ private theorem sum_majorArcIndex_moebius_div_totient_pow_three (N : ℕ) (Q : �
   push_cast
   refine sum_congr rfl fun q _ ↦ ?_
   have hμ : (μ q : ℂ) ^ 3 = μ q := by
-    rcases ArithmeticFunction.moebius_eq_or q with h | h | h <;> simp [h]
-    norm_num
+    rcases ArithmeticFunction.moebius_eq_or q with h | h | h <;> norm_num [h]
   rw [← mul_sum, ofReal_singularSeriesTerm, div_pow, hμ, ← ramanujanSum_neg,
     ramanujanSum_eq_sum_Icc]
   refine congrArg _ (sum_congr rfl fun a _ ↦ congrArg _ ?_)

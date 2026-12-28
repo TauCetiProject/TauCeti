@@ -144,8 +144,9 @@ theorem sum_majorArcIndex {M : Type*} [AddCommMonoid M] (Q : ℝ) (f : ℕ → �
 theorem card_majorArcIndex_le (Q : ℝ) : ((majorArcIndex Q).card : ℝ) ≤ Q ^ 2 := by
   rcases lt_or_ge Q 0 with hQ | hQ
   · simpa [hQ.trans one_pos] using sq_nonneg Q
-  have h : (majorArcIndex Q).card ≤ ⌊Q⌋₊ * ⌊Q⌋₊ :=
-    (Finset.card_filter_le _ _).trans_eq (by simp)
+  have h : (majorArcIndex Q).card ≤ ⌊Q⌋₊ * ⌊Q⌋₊ := by
+    rw [majorArcIndex]
+    exact (Finset.card_filter_le _ _).trans_eq (by simp)
   calc ((majorArcIndex Q).card : ℝ) ≤ (⌊Q⌋₊ : ℝ) * ⌊Q⌋₊ := by exact_mod_cast h
     _ ≤ Q * Q := by gcongr <;> exact Nat.floor_le hQ
     _ = Q ^ 2 := (sq Q).symm
