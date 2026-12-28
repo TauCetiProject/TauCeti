@@ -1011,38 +1011,42 @@ end Prod
 section TensorProduct
 
 variable {V : Type u} {Vℂ : Type v} [AddCommGroup V]
-variable [AddCommGroup Vℂ] [Module ℂ Vℂ] {ιℂ : V →ₗ[ℤ] Vℂ}
+variable [AddCommGroup Vℂ] {ιℂ : V →ₗ[ℤ] Vℂ}
 variable {V' : Type*} {V'ℂ : Type*} [AddCommGroup V']
-variable [AddCommGroup V'ℂ] [Module ℂ V'ℂ] {ι'ℂ : V' →ₗ[ℤ] V'ℂ}
+variable [AddCommGroup V'ℂ] {ι'ℂ : V' →ₗ[ℤ] V'ℂ}
+
+section TensorLattice
+
+variable {R : Type*} [CommRing R] [Module R Vℂ] [Module R V'ℂ]
 
 variable (ιℂ ι'ℂ) in
-/-- The integral structure map `v ⊗ v' ↦ ιℂ v ⊗ ι'ℂ v'` of a tensor product of two
-complexifications.
+/-- The integral structure map of a tensor product of two scalar extensions.
 
-It is the map of `IsBaseChange.tensorProduct`, restated through `AddMonoidHom.toIntLinearMap` so
-that both sides carry their canonical `ℤ`-module structures: a tensor product also carries the
-`ℤ`-module structure induced from a factor, which is equal but not reducibly defeq to the
-canonical one that the lattice API of this file is stated for. -/
-noncomputable def tensorLatticeMap : V ⊗[ℤ] V' →ₗ[ℤ] Vℂ ⊗[ℂ] V'ℂ :=
-  (TensorProduct.mapOfCompatibleSMul ℂ ℤ ℤ Vℂ V'ℂ ∘ₗ
+The map is restated through `AddMonoidHom.toIntLinearMap` to use the canonical integer
+module structures on both sides. -/
+noncomputable def tensorLatticeMap : V ⊗[ℤ] V' →ₗ[ℤ] Vℂ ⊗[R] V'ℂ :=
+  (TensorProduct.mapOfCompatibleSMul R ℤ ℤ Vℂ V'ℂ ∘ₗ
     TensorProduct.map ιℂ ι'ℂ).toAddMonoidHom.toIntLinearMap
 
-/-- The structure map of a tensor product of complexifications on a pure tensor. -/
+/-- The structure map of a tensor product of scalar extensions on a pure tensor. -/
 @[simp]
 theorem tensorLatticeMap_tmul (v : V) (v' : V') :
-    tensorLatticeMap ιℂ ι'ℂ (v ⊗ₜ v') = ιℂ v ⊗ₜ[ℂ] ι'ℂ v' :=
+    tensorLatticeMap (R := R) ιℂ ι'ℂ (v ⊗ₜ v') = ιℂ v ⊗ₜ[R] ι'ℂ v' :=
   (rfl)
 
-/-- The tensor product of two complexifications is a complexification of the tensor product of
-the two lattices. -/
-theorem isBaseChange_tensorLatticeMap (hℂ : IsBaseChange ℂ ιℂ) (h'ℂ : IsBaseChange ℂ ι'ℂ) :
-    IsBaseChange ℂ (tensorLatticeMap ιℂ ι'ℂ) :=
-  hℂ.tensorProduct h'ℂ
+/-- The tensor product of two scalar extensions is a scalar extension of their lattices. -/
+theorem isBaseChange_tensorLatticeMap (hR : IsBaseChange R ιℂ) (h'R : IsBaseChange R ι'ℂ) :
+    IsBaseChange R (tensorLatticeMap (R := R) ιℂ ι'ℂ) :=
+  hR.tensorProduct h'R
+
+end TensorLattice
+
+variable [Module ℂ Vℂ] [Module ℂ V'ℂ]
 
 /-- A flat tensor product lattice embeds in the tensor product of its complexifications. -/
 theorem tensorLatticeMap_injective [Module.Flat ℤ (V ⊗[ℤ] V')]
     (hℂ : IsBaseChange ℂ ιℂ)
-    (h'ℂ : IsBaseChange ℂ ι'ℂ) : Function.Injective (tensorLatticeMap ιℂ ι'ℂ) :=
+    (h'ℂ : IsBaseChange ℂ ι'ℂ) : Function.Injective (tensorLatticeMap (R := ℂ) ιℂ ι'ℂ) :=
   (isBaseChange_tensorLatticeMap hℂ h'ℂ).injective_of_flat
 
 /-- Lattice conjugation of a tensor product of complexifications conjugates both factors of a
@@ -1199,14 +1203,14 @@ theorem integralMapToComplex_dualTensorHom (h₁ : IsBaseChange ℂ ι₁)
 theorem integralMapToComplex_dualTensorHomEquiv_symm [Module.Finite ℂ W₁] (h₁ : IsBaseChange ℂ ι₁)
     (h₂ : IsBaseChange ℂ ι₂) :
     integralMapToComplex (isBaseChange_homLatticeMap h₁ h₂)
-      (tensorLatticeMap (dualLatticeMap h₁) ι₂)
+      (tensorLatticeMap (R := ℂ) (dualLatticeMap h₁) ι₂)
       (dualTensorHomEquiv ℤ V₁ V₂).symm.toLinearMap.toAddMonoidHom.toIntLinearMap =
         (dualTensorHomEquiv ℂ W₁ W₂).symm.toLinearMap := by
   refine (isBaseChange_homLatticeMap h₁ h₂).algHom_ext _ _ fun φ ↦ ?_
   apply (dualTensorHomEquiv ℂ W₁ W₂).injective
   rw [integralMapToComplex_apply_ι, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
   have h := congr($(integralMapToComplex_dualTensorHom h₁ h₂)
-    (tensorLatticeMap (dualLatticeMap h₁) ι₂ ((dualTensorHomEquiv ℤ V₁ V₂).symm φ)))
+    (tensorLatticeMap (R := ℂ) (dualLatticeMap h₁) ι₂ ((dualTensorHomEquiv ℤ V₁ V₂).symm φ)))
   rw [integralMapToComplex_apply_ι] at h
   rw [← toLinearMap_dualTensorHomEquiv (R := ℂ)] at h
   simpa only [AddMonoidHom.coe_toIntLinearMap, LinearMap.toAddMonoidHom_coe,

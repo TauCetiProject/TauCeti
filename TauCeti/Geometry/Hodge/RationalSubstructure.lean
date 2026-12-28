@@ -336,7 +336,10 @@ private theorem exists_isGreatest_level (p : ℤ) :
     refine ⟨?_, ?_⟩
     · intro x hx
       have heq : (⨆ i : A, i.val.WC).map (latticeConjugation hℂ).toEquiv.toLinearMap =
-          ⨆ i : A, i.val.WC := by simp only [Submodule.map_iSup, map_WC_conj]
+          ⨆ i : A, i.val.WC := by
+        rw [← hWC]
+        simpa only [latticeConjugation_toLinearMap] using
+          rationalToComplexSubmodule_conj hℚ hℂ WQ
       rw [← heq]
       exact Submodule.mem_map_of_mem hx
     · refine iSup_le fun i ↦ i.val.isSubstructure.le_iSup_inf_piece.trans ?_
@@ -424,12 +427,8 @@ def map (W : RationalHodgeSubstructure hℚ hs)
     RationalHodgeSubstructure h'ℚ hs' :=
   ofIsSubstructure (W.WQ.map f) <| by
     rw [← map_rationalToComplexSubmodule hℚ hℂ h'ℚ h'ℂ f W.WQ]
-    refine HodgeStructureOn.isSubstructure_of_proj_mem ?_ ?_
-    · rintro _ ⟨x, hx, rfl⟩
-      exact ⟨_, W.isSubstructure.conj_mem x hx, hf.commutes_conj x⟩
-    · rintro p _ ⟨x, hx, rfl⟩
-      rw [hf.proj_apply]
-      exact ⟨hs.proj p x, W.isSubstructure.proj_mem hx p, rfl⟩
+    simpa only [WC_def, LinearMap.range_comp, Submodule.range_subtype] using
+      (hf.comp W.isSubstructure.isMorphism_subtype).isSubstructure_range
 
 /-- The rational space of the image is the usual image of the rational space. -/
 @[simp]
@@ -475,13 +474,8 @@ theorem mem_level_WQ_iff_mem_piece (p : ℤ) (hn : n = 2 * p) (x : Vℚ) :
       rationalToComplexLinearEquiv_one_tmul_mem hℚ hℂ hx
   · intro hx
     have hline : rationalToComplexSubmodule hℚ hℂ (Submodule.span ℚ {x}) ≤ hs.piece p := by
-      rw [rationalToComplexSubmodule_eq_span]
-      apply Submodule.span_le.mpr
-      rintro _ ⟨y, hy, rfl⟩
-      obtain ⟨q, rfl⟩ := Submodule.mem_span_singleton.mp hy
-      dsimp only
-      rw [rationalToComplexLinearEquiv_one_tmul, rationalToComplexMap_smul]
-      exact Submodule.smul_mem _ _ hx
+      rw [rationalToComplexSubmodule_span, Set.image_singleton]
+      exact Submodule.span_le.mpr (Set.singleton_subset_iff.mpr hx)
     let W : RationalHodgeSubstructure hℚ hs :=
       { WQ := Submodule.span ℚ {x}
         hodge_spanning := le_antisymm

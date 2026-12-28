@@ -141,11 +141,12 @@ local instance (priority := low) moduleRatOfComplex : Module ℚ Vℂ :=
   Module.restrictScalars ℚ ℂ Vℂ
 local instance ratComplexScalarTower : IsScalarTower ℚ ℂ Vℂ :=
   IsScalarTower.restrictScalars ℚ ℂ Vℂ
-local instance : IsScalarTower ℤ ℚ ℂ where
+local instance intRatComplexScalarTower : IsScalarTower ℤ ℚ ℂ where
   smul_assoc z q w := by
     norm_num [Algebra.smul_def, smul_eq_mul]
     ring
-local instance : IsScalarTower ℤ ℚ Vℂ := IsScalarTower.to₁₂₄ ℤ ℚ ℂ Vℂ
+local instance intRatOfComplexScalarTower : IsScalarTower ℤ ℚ Vℂ :=
+  IsScalarTower.to₁₂₄ ℤ ℚ ℂ Vℂ
 
 /-- The canonical `ℚ`-linear structure map from an abstract rationalification to an abstract
 complexification of the same integral module.
@@ -237,6 +238,18 @@ theorem rationalToComplexSubmodule_eq_span (hℚ : IsBaseChange ℚ ιℚ)
     exact ⟨y, hy, by simp⟩
   · rintro ⟨y, hy, rfl⟩
     exact ⟨1 ⊗ₜ[ℚ] y, ⟨y, hy, rfl⟩, by simp⟩
+
+/-- Complexification carries the rational span of a set to the complex span of its image. -/
+theorem rationalToComplexSubmodule_span (hℚ : IsBaseChange ℚ ιℚ)
+    (hℂ : IsBaseChange ℂ ιℂ) (s : Set Vℚ) :
+    rationalToComplexSubmodule hℚ hℂ (Submodule.span ℚ s) =
+      Submodule.span ℂ (rationalToComplexMap hℚ ιℂ '' s) := by
+  rw [rationalToComplexSubmodule, Submodule.baseChange_span, Submodule.map_span,
+    Set.image_image]
+  congr 1
+  apply Set.image_congr
+  intro x _
+  exact rationalToComplexLinearEquiv_one_tmul hℚ hℂ x
 
 /-- A rational vector belonging to a rational subspace belongs to its complexification. -/
 theorem rationalToComplexLinearEquiv_one_tmul_mem (hℚ : IsBaseChange ℚ ιℚ)

@@ -132,14 +132,8 @@ theorem tateTwist_piece (hs : HodgeStructureOn W ω n) (m p : ℤ) :
 theorem isSubstructure_tateTwist_iff (hs : HodgeStructureOn W ω n)
     (m : ℤ) (U : Submodule ℂ W) :
     (hs.tateTwist m).IsSubstructure U ↔ hs.IsSubstructure U := by
-  have hsup : (⨆ p, U ⊓ (hs.tateTwist m).piece p) = ⨆ p, U ⊓ hs.piece p := by
-    apply le_antisymm
-    · refine iSup_le fun p ↦ ?_
-      rw [tateTwist_piece]
-      exact le_iSup (fun q ↦ U ⊓ hs.piece q) (p + m)
-    · refine iSup_le fun p ↦ ?_
-      have h := le_iSup (fun q ↦ U ⊓ (hs.tateTwist m).piece q) (p - m)
-      simpa only [tateTwist_piece, sub_add_cancel] using h
+  have hsup : (⨆ p, U ⊓ (hs.tateTwist m).piece p) = ⨆ p, U ⊓ hs.piece p :=
+    (Equiv.addRight m).iSup_congr fun p ↦ by simp
   constructor
   · intro h
     exact ⟨h.conj_mem, hsup ▸ h.le_iSup_inf_piece⟩
