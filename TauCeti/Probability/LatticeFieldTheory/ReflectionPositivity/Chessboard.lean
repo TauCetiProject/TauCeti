@@ -379,14 +379,14 @@ end Product
 
 section Chessboard
 
-variable [Fintype V] [Nontrivial V] [MeasurableSpace S] {μ : Measure (V → S)} [IsFiniteMeasure μ]
+variable [Fintype V] [MeasurableSpace S] {μ : Measure (V → S)} [IsFiniteMeasure μ]
   {G : SimpleGraph V}
 
 /-- **The chessboard estimate.** Let `μ` be a finite measure on the spin configurations of a finite
 connected graph with at least two sites, and suppose that any two neighbours are separated by a
 reflection through edges for which `μ` is reflection positive. Then, for bounded measurable real
 functions `f_v`, `|∫ ∏_v f_v(φ_v) dμ| ^ |V| ≤ ∏_w ∫ ∏_v f_w(φ_v) dμ`. -/
-theorem chessboard (hG : G.Preconnected)
+theorem chessboard [Nontrivial V] (hG : G.Preconnected)
     (hμ : ∀ ⦃v w⦄, G.Adj v w → ∃ θ s, IsEdgeReflection G θ s ∧ IsReflectionPositive μ θ s ∧
       (v ∈ s ↔ w ∉ s))
     {f : V → S → ℝ} (hf : ∀ v, Measurable (f v)) (hfb : ∃ C, ∀ v t, |f v t| ≤ C) :
@@ -410,14 +410,20 @@ theorem chessboard (hG : G.Preconnected)
     obtain ⟨θ, s, hθ, hRP, -⟩ := hμ hvw
     exact integral_prod_const_nonneg hRP hθ.involutive hθ.map_mem_iff hf a
 
-/-- **The chessboard estimate for events.** Under the hypotheses of `chessboard`, the measure of the
-configurations with `φ_v ∈ E_v` for all `v`, raised to the power `|V|`, is at most the product over
-the sites `w` of the measures of the configurations with `φ_v ∈ E_w` for all `v`. -/
+/-- **The chessboard estimate for events.** Let `μ` be a finite measure on the spin configurations
+of a finite connected graph, and suppose that any two neighbours are separated by a reflection
+through edges for which `μ` is reflection positive. Then the measure of the configurations with
+`φ_v ∈ E_v` for all `v`, raised to the power `|V|`, is at most the product over the sites `w` of the
+measures of the configurations with `φ_v ∈ E_w` for all `v`. -/
 theorem measureReal_univ_pi_pow_card_le (hG : G.Preconnected)
     (hμ : ∀ ⦃v w⦄, G.Adj v w → ∃ θ s, IsEdgeReflection G θ s ∧ IsReflectionPositive μ θ s ∧
       (v ∈ s ↔ w ∉ s))
     {E : V → Set S} (hE : ∀ v, MeasurableSet (E v)) :
     μ.real (Set.univ.pi E) ^ Fintype.card V ≤ ∏ w, μ.real (Set.univ.pi fun _ ↦ E w) := by
+  obtain hV | hV := subsingleton_or_nontrivial V
+  · -- With at most one site the two sides agree.
+    have hE' (w : V) : (fun _ ↦ E w) = E := funext fun v ↦ congrArg E (Subsingleton.elim w v)
+    simp only [hE', prod_const, card_univ, le_refl]
   have hprod (k : V → V) :
       ∫ φ, ∏ v, (E (k v)).indicator (1 : S → ℝ) (φ v) ∂μ =
         μ.real (Set.univ.pi fun v ↦ E (k v)) := by
