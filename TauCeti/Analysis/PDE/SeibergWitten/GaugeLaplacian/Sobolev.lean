@@ -223,21 +223,6 @@ theorem sobolevIntegralL_sobolevGaugeDirection_eq_sobolevIntegralL_sobolevGaugeA
     sobolevInnerL_sobolevSMulL_left]
   simp only [map_add, map_smul]
 
-omit [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ F W] in
-/-- `d* d f = Δ⁺f` for `f ∈ H^(s + 1)`, where `d*` acts from `H^s` to `H^(s - 1)`. -/
-private theorem sobolevFormalAdjointCLM_sobolevCovariantDerivativeCLM_trivial
-    (B : SquareChartPartition κ 𝓘(ℝ, CoordinateSpace n) ((CoordinateSpace n →L[ℝ] ℝ) →L[ℝ] ℝ)
-      fun x : M ↦ (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] Trivial M ℝ x) →L[ℝ]
-        DensityBundle 𝓘(ℝ, CoordinateSpace n) M x) (f : A.sobolevSpace (s + 1)) :
-    (CovariantDerivative.trivial (I := I₀) (M := M) ℝ).sobolevFormalAdjointCLM A B
-      (leviCivitaConnection I₀ M) (sub_add_cancel s 1).le
-        ((CovariantDerivative.trivial (I := I₀) (M := M) ℝ).sobolevCovariantDerivativeCLM A B
-          le_rfl f) = sobolevLaplacian A (by linarith) f := by
-  rw [sobolevLaplacian_def]
-  exact DFunLike.congr_fun ((CovariantDerivative.trivial (I := I₀) (M := M)
-    ℝ).sobolevFormalAdjointCLM_comp_sobolevCovariantDerivativeCLM A B
-      (leviCivitaConnection I₀ M) (sub_add_cancel s 1).le le_rfl) f
-
 /-- **The gauge-fixing Laplacian on Sobolev spaces**: `d₀* d₀ = 4 (Δ⁺ + ⟪i ψ, i ψ⟫ / 4)`, four times
 the Schrödinger operator with the `H^s` potential `⟪i ψ, i ψ⟫ / 4`. -/
 theorem sobolevGaugeAdjoint_sobolevGaugeDirection (hs : finrank ℝ (CoordinateSpace n) < 2 * s)
@@ -247,8 +232,7 @@ theorem sobolevGaugeAdjoint_sobolevGaugeDirection (hs : finrank ℝ (CoordinateS
         ((4⁻¹ : ℝ) • A.sobolevInnerL C hs (C.sobolevComplexStructureL s ψ)
           (C.sobolevComplexStructureL s ψ)) f := by
   rw [sobolevGaugeDirection_apply, sobolevGaugeAdjoint_apply, sobolevSchrodinger_apply]
-  simp only [map_smul, smul_apply, smul_add,
-    sobolevFormalAdjointCLM_sobolevCovariantDerivativeCLM_trivial]
+  simp only [map_smul, smul_apply, smul_add, sobolevFormalAdjointCLM_sobolevCovariantDerivativeCLM]
   rw [sobolevInnerL_sobolevSMulL_right, sobolevSMulL_comm, smul_smul, smul_smul]
   norm_num
 
@@ -332,7 +316,8 @@ theorem ker_sobolevGaugeDirection_zero [PreconnectedSpace M]
     rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, sobolevGaugeDirection_zero_apply,
       Prod.mk_eq_zero] at hf
     have hΔ : sobolevLaplacian A (t := s - 1) (by linarith) f = 0 := by
-      rw [← sobolevFormalAdjointCLM_sobolevCovariantDerivativeCLM_trivial B f,
+      rw [← sobolevFormalAdjointCLM_sobolevCovariantDerivativeCLM (B := B) (sub_add_cancel s 1).le
+          le_rfl f,
         (smul_eq_zero.1 hf.1).resolve_left (by norm_num), map_zero]
     obtain ⟨v, rfl, hv⟩ :=
       exists_ofContMDiffSection_eq_and_forall_eq_of_sobolevLaplacian_eq_zero _ hΔ

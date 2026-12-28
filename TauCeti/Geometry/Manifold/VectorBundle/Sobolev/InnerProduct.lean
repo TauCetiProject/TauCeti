@@ -38,7 +38,6 @@ map (`TauCeti.SquareChartPartition.sobolevBilinOfFinrankLtTwoMulL_sobolevSMulL_l
 * `TauCeti.SquareChartPartition.sobolevInnerL_sobolevComplexStructureL_sobolevComplexStructureL`:
   multiplication by `i` preserves the pointwise inner product, `⟪i χ, i φ⟫ = ⟪χ, φ⟫`, for a fibre
   metric invariant under it.
-* `TauCeti.SquareChartPartition.sobolevComplexStructureL_sobolevSMulL`: `i (f χ) = f (i χ)`.
 
 ## References
 
@@ -177,29 +176,6 @@ theorem sobolevInnerL_sobolevComplexStructureL_sobolevComplexStructureL
   congr 1
   ext x
   simp [hI]
-
-omit [IsContMDiffRiemannianBundle 𝓘(ℝ, E) ∞ F W] in
-variable {A} in
-/-- Multiplication by `i` is linear over functions: `i (f χ) = f (i χ)` for `f ∈ H^s` and
-`χ ∈ H^s(W)`, where `n < 2 s`. -/
-theorem sobolevComplexStructureL_sobolevSMulL (hs : finrank ℝ E < 2 * s) (f : A.sobolevSpace s)
-    (χ : B.sobolevSpace s) :
-    B.sobolevComplexStructureL s (A.sobolevSMulL B hs f χ) =
-      A.sobolevSMulL B hs f (B.sobolevComplexStructureL s χ) := by
-  refine (B.denseRange_ofContMDiffSection s).induction_on
-    (p := fun χ ↦ B.sobolevComplexStructureL s (A.sobolevSMulL B hs f χ) =
-      A.sobolevSMulL B hs f (B.sobolevComplexStructureL s χ)) χ
-    (isClosed_eq (B.sobolevComplexStructureL s ∘L A.sobolevSMulL B hs f).continuous
-      (A.sobolevSMulL B hs f ∘L B.sobolevComplexStructureL s).continuous) fun σ ↦ ?_
-  refine (A.denseRange_ofContMDiffSection s).induction_on
-    (p := fun f ↦ B.sobolevComplexStructureL s (A.sobolevSMulL B hs f (B.ofContMDiffSection s σ)) =
-      A.sobolevSMulL B hs f (B.sobolevComplexStructureL s (B.ofContMDiffSection s σ))) f
-    (isClosed_eq (B.sobolevComplexStructureL s ∘L (A.sobolevSMulL B hs).flip _).continuous
-      ((A.sobolevSMulL B hs).flip _).continuous) fun u ↦ ?_
-  simp only [sobolevSMulL_ofContMDiffSection, sobolevComplexStructureL_ofContMDiffSection]
-  congr 1
-  ext x
-  simp
 
 end ComplexStructure
 

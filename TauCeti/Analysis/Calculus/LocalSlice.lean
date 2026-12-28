@@ -151,7 +151,9 @@ theorem exists_openPartialHomeomorph_slice_of_injective (hf : ContDiffOn 𝕜 n 
   obtain ⟨e, h0, he, hc, hc'⟩ := hf.exists_openPartialHomeomorph_slice hU h₀U hn hf' hN hS
   let L : (X × S) ≃L[𝕜] (⊤ : Submodule 𝕜 X) × S :=
     Submodule.topContEquiv.symm.prodCongr (.refl 𝕜 S)
-  refine ⟨L.toHomeomorph.transOpenPartialHomeomorph e, ?_, fun p ↦ he _, ?_, ?_⟩
+  have hL (x : X) : ((Submodule.topContEquiv.symm x : (⊤ : Submodule 𝕜 X)) : X) = x :=
+    (Submodule.topContEquiv (R := 𝕜)).apply_symm_apply x
+  refine ⟨L.toHomeomorph.transOpenPartialHomeomorph e, ?_, fun p ↦ by simp [L, he, hL], ?_, ?_⟩
   · simpa using h0
   · exact hc.comp L.contDiff.contDiffOn fun _ h ↦ h
   · exact L.symm.contDiff.comp_contDiffOn hc'
@@ -171,8 +173,9 @@ theorem exists_contDiffAt_sub_mem_slice_of_injective (hf : ContDiffOn 𝕜 n f U
     exact Submodule.isTopCompl_top_bot
   obtain ⟨ξ, h0, hξ, hmem, huniq⟩ :=
     hf.exists_contDiffAt_sub_mem_slice hU h₀U hn hf' h₀ hneg hN hS
-  refine ⟨fun a ↦ ξ a, by simp [h0], hξ.continuousLinearMap_comp (⊤ : Submodule 𝕜 X).subtypeL,
-    hmem, ?_⟩
+  have hξ' : ContDiffAt 𝕜 n (fun a ↦ (ξ a : X)) a₀ := by
+    simpa [Function.comp_def] using hξ.continuousLinearMap_comp (⊤ : Submodule 𝕜 X).subtypeL
+  refine ⟨fun a ↦ ξ a, by simp [h0], hξ', hmem, ?_⟩
   have hι : Continuous fun p : X × Y ↦
       ((⟨p.1, Submodule.mem_top⟩ : (⊤ : Submodule 𝕜 X)), p.2) := by
     fun_prop

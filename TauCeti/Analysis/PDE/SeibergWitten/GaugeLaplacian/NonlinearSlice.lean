@@ -187,20 +187,33 @@ theorem sobolevGaugeTransform_apply (hs : finrank ℝ (CoordinateSpace n) < 2 * 
         (sobolevPhaseGenerator A C hs (A.inclusion (lt_add_one s).le f)).affineExp 0 p.2) :=
   (rfl)
 
+/-- The defining formula, with `f ↦ (χ ↦ f · i χ)` composed with the inclusion `H^(s + 1) → H^s`:
+the form to which the lemmas of the section `Abstract` apply. -/
+private theorem sobolevGaugeTransform_eq_comp (hs : finrank ℝ (CoordinateSpace n) < 2 * s)
+    (f : A.sobolevSpace (s + 1)) (p : B.sobolevSpace s × C.sobolevSpace s) :
+    sobolevGaugeTransform A B C hs f p =
+      (p.1 - (2 : ℝ) • (CovariantDerivative.trivial (I := I₀) (M := M)
+          ℝ).sobolevCovariantDerivativeCLM A B le_rfl f,
+        ((sobolevPhaseGenerator A C hs ∘L A.inclusion (lt_add_one s).le) f).affineExp 0 p.2) := by
+  rw [sobolevGaugeTransform_apply, ContinuousLinearMap.comp_apply]
+
 /-- The gauge transformation of `f = 0` is the identity. -/
 @[simp]
 theorem sobolevGaugeTransform_zero (hs : finrank ℝ (CoordinateSpace n) < 2 * s)
-    (p : B.sobolevSpace s × C.sobolevSpace s) : sobolevGaugeTransform A B C hs 0 p = p :=
-  sub_affineExp_zero _ (sobolevPhaseGenerator A C hs ∘L A.inclusion (lt_add_one s).le) p
+    (p : B.sobolevSpace s × C.sobolevSpace s) : sobolevGaugeTransform A B C hs 0 p = p := by
+  rw [sobolevGaugeTransform_eq_comp]
+  exact sub_affineExp_zero _ (sobolevPhaseGenerator A C hs ∘L A.inclusion (lt_add_one s).le) p
 
 /-- **The group law** `e^{i (f + g)} = e^{i f} e^{i g}`. -/
 theorem sobolevGaugeTransform_add (hs : finrank ℝ (CoordinateSpace n) < 2 * s)
     (f g : A.sobolevSpace (s + 1)) (p : B.sobolevSpace s × C.sobolevSpace s) :
     sobolevGaugeTransform A B C hs (f + g) p =
-      sobolevGaugeTransform A B C hs f (sobolevGaugeTransform A B C hs g p) :=
-  sub_affineExp_add _ (sobolevPhaseGenerator A C hs ∘L A.inclusion (lt_add_one s).le)
-    (fun f g ↦ sobolevPhaseGenerator_comm A C hs (A.inclusion (lt_add_one s).le f)
-      (A.inclusion (lt_add_one s).le g)) f g p
+      sobolevGaugeTransform A B C hs f (sobolevGaugeTransform A B C hs g p) := by
+  simp only [sobolevGaugeTransform_eq_comp]
+  refine sub_affineExp_add _ (sobolevPhaseGenerator A C hs ∘L A.inclusion (lt_add_one s).le)
+    (fun f g z ↦ ?_) f g p
+  simp only [ContinuousLinearMap.comp_apply]
+  exact sobolevPhaseGenerator_comm A C hs _ _ z
 
 /-- `e^{-i f}` is a left inverse of `e^{i f}`. -/
 @[simp]
@@ -265,8 +278,9 @@ theorem sobolevGaugeTransform_ofContMDiffSection (hs : finrank ℝ (CoordinateSp
 `f ∈ H^(s + 1)` and `p ∈ H^s(T*M) × H^s(W)`. -/
 theorem contDiff_sobolevGaugeTransform (hs : finrank ℝ (CoordinateSpace n) < 2 * s) {k : ℕ∞ω} :
     ContDiff ℝ k fun p : A.sobolevSpace (s + 1) × (B.sobolevSpace s × C.sobolevSpace s) ↦
-      sobolevGaugeTransform A B C hs p.1 p.2 :=
-  contDiff_sub_affineExp _ (sobolevPhaseGenerator A C hs ∘L A.inclusion (lt_add_one s).le)
+      sobolevGaugeTransform A B C hs p.1 p.2 := by
+  simp only [sobolevGaugeTransform_eq_comp]
+  exact contDiff_sub_affineExp _ (sobolevPhaseGenerator A C hs ∘L A.inclusion (lt_add_one s).le)
 
 /-- **The infinitesimal action.** The derivative of `(f, p) ↦ e^{i f} · p` at `(0, p₀)`,
 `p₀ = (a₀, ψ₀)`, is `(f, p) ↦ d₀ f + p`, where `d₀ f = (-2 df, f · i ψ₀)`. -/
@@ -274,9 +288,11 @@ theorem hasFDerivAt_sobolevGaugeTransform_zero (hs : finrank ℝ (CoordinateSpac
     (p₀ : B.sobolevSpace s × C.sobolevSpace s) :
     HasFDerivAt (fun q : A.sobolevSpace (s + 1) × (B.sobolevSpace s × C.sobolevSpace s) ↦
         sobolevGaugeTransform A B C hs q.1 q.2)
-      ((sobolevGaugeDirection A B C hs p₀.2).coprod (.id ℝ _)) (0, p₀) :=
-  hasFDerivAt_sub_affineExp _ (sobolevPhaseGenerator A C hs ∘L A.inclusion (lt_add_one s).le)
-    (sobolevGaugeDirection_apply A B C hs p₀.2)
+      ((sobolevGaugeDirection A B C hs p₀.2).coprod (.id ℝ _)) (0, p₀) := by
+  simp only [sobolevGaugeTransform_eq_comp]
+  exact hasFDerivAt_sub_affineExp _
+    (sobolevPhaseGenerator A C hs ∘L A.inclusion (lt_add_one s).le) fun f ↦ by
+      rw [sobolevGaugeDirection_apply, ContinuousLinearMap.comp_apply, sobolevPhaseGenerator_apply]
 
 /-! ### Local slices -/
 
