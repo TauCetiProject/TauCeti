@@ -13,6 +13,7 @@ public import Mathlib.RingTheory.Kaehler.Polynomial
 public import Mathlib.RingTheory.Smooth.Basic
 public import Mathlib.RingTheory.Unramified.Basic
 import Mathlib.Algebra.Exact.Basic
+import TauCeti.LinearAlgebra.Span.Basic
 import TauCeti.RingTheory.Kaehler.Basic
 
 /-!
@@ -38,12 +39,13 @@ map `Ω[B⁄R] → Ω[B⁄S]` sending `d_R b` to `d_S b`.
 For a formally unramified algebra `B` over `S`, the images of algebra generators of `S`
 over `A` give differentials spanning `Ω[B⁄A]`. For `S = A ⊗[R] C` one can use `1 ⊗ c`.
 
-The theorem `KaehlerDifferential.formallyUnramified_of_span_eq_top` adapts the criterion in the
+The theorem `TauCeti.KaehlerDifferential.formallyUnramified_of_span_eq_top` adapts the criterion in the
 GromovWitten contributors' [`GromovWitten/AlgebraicGeometry/Stacks/EtaleSlice.lean` at pinned
 revision `f27f369076556f42df6f09bb02cdd802fc0bfa2f`](https://github.com/Paul-Lez/GromovWitten/blob/f27f369076556f42df6f09bb02cdd802fc0bfa2f/GromovWitten/AlgebraicGeometry/Stacks/EtaleSlice.lean)
-(Apache 2.0). Its proof uses the existing Kähler base-change map and `Submodule.map_span`; the
-surjectivity hypothesis then reduces the spanning family of killed differentials to vanishing of
-the target module, yielding `Algebra.FormallyUnramified`.
+(Apache 2.0). Its proof uses the existing Kähler base-change map,
+`Submodule.span_image_eq_top_of_surjective` and `Submodule.subsingleton_iff` to reduce the spanning
+family of killed differentials to vanishing of the target module, yielding
+`Algebra.FormallyUnramified`.
 
 ## Main results
 
@@ -60,7 +62,7 @@ the target module, yielding `Algebra.FormallyUnramified`.
 * `TauCeti.map_comp_mapBaseChange_eq_tensorKaehlerEquiv`
 * `KaehlerDifferential.mapBaseChange_surjective_of_formallyUnramified`: if `B` is formally
   unramified over `A`, then `B ⊗[A] Ω[A⁄R] → Ω[B⁄R]` is surjective.
-* `KaehlerDifferential.formallyUnramified_of_span_eq_top`: if `A ⊗[S] Ω[S⁄R] → Ω[A⁄R]`
+* `TauCeti.KaehlerDifferential.formallyUnramified_of_span_eq_top`: if `A ⊗[S] Ω[S⁄R] → Ω[A⁄R]`
   is surjective and the base-changed differentials of elements of `S` that vanish in `A` span
   `A ⊗[S] Ω[S⁄R]`, then `A` is formally unramified over `R`.
 * `KaehlerDifferential.tensorKaehlerEquiv_tmul`: for `B = S ⊗[R] A`, the isomorphism
@@ -181,6 +183,12 @@ theorem mapBaseChange_surjective_of_formallyUnramified (R S A : Type*) [CommRing
     (TauCeti.subsingleton_kaehlerDifferential_iff_range_mapBaseChange_eq_top R S A).mp
       inferInstance
 
+end KaehlerDifferential
+
+namespace TauCeti.KaehlerDifferential
+
+open _root_.KaehlerDifferential
+
 /-- If `A ⊗[S] Ω[S⁄R] → Ω[A⁄R]` is surjective, and a family of elements of `S` vanishes in `A`
 with base-changed differentials spanning `A ⊗[S] Ω[S⁄R]`, then `A` is formally unramified over
 `R`. -/
@@ -190,19 +198,16 @@ theorem formallyUnramified_of_span_eq_top (R S A : Type*) [CommRing R] [CommRing
     (hspan : Submodule.span A
       (Set.range fun i ↦ (1 : A) ⊗ₜ[S] D R S (b i)) = ⊤)
     (hzero : ∀ i, algebraMap S A (b i) = 0) : Algebra.FormallyUnramified R A := by
-  have hsurj' : Submodule.map (mapBaseChange R S A) ⊤ = ⊤ := by
-    rw [Submodule.map_top, LinearMap.range_eq_top]
-    exact hsurj
   have htop : (⊤ : Submodule A Ω[A⁄R]) = ⊥ := by
-    rw [← hsurj', ← hspan, Submodule.map_span, Submodule.span_eq_bot]
+    rw [← Submodule.span_image_eq_top_of_surjective hspan hsurj, Submodule.span_eq_bot]
     rintro x ⟨i, hi, rfl⟩
     obtain ⟨j, rfl⟩ := hi
     simp [hzero j]
-  have hz : ∀ z : Ω[A⁄R], z = 0 := fun z ↦ by
-    have hz' : z ∈ (⊥ : Submodule A Ω[A⁄R]) := by rw [← htop]; exact Submodule.mem_top
-    simpa using hz'
-  have hΩ : Subsingleton Ω[A⁄R] := ⟨fun x y ↦ by rw [hz x, hz y]⟩
-  exact ⟨hΩ⟩
+  exact ⟨(Submodule.subsingleton_iff A).mp (subsingleton_of_bot_eq_top htop.symm)⟩
+
+end TauCeti.KaehlerDifferential
+
+namespace KaehlerDifferential
 
 section Pushout
 
