@@ -32,8 +32,8 @@ which is `ℤ[a₁, a₂, a₃, a₄, a₆][Δ⁻¹]`.
   polynomial in the universal `j`-invariant to its value at the `j`-invariant of `W`.
 * `WeierstrassCurve.specializeEllipticOver_tensorEllipticRingEquiv_tmul`: the classifying
   homomorphism over `R`, in terms of the one over `ℤ`.
-* `WeierstrassCurve.exists_isElliptic_j_eq_algebraMap_X`: there is an elliptic Weierstrass curve
-  over `R[X][1 / (X(X - 1728))]` with `j`-invariant `X`.
+* `TauCeti.WeierstrassCurve.exists_isElliptic_j_eq_algebraMap_X`: there is an elliptic Weierstrass
+  curve over `R[X][1 / (X(X - 1728))]` with `j`-invariant `X`.
 -/
 
 public section
@@ -106,8 +106,13 @@ theorem specializeEllipticOver_tensorEllipticRingEquiv_tmul (r : R) (f : Ellipti
       r • W.specializeElliptic f := by
   have h := specializeElliptic_map (ellipticCurveOver R) (W.specializeEllipticOver R : _ →+* S)
   simp only [map_specializeEllipticOver] at h
-  rw [tensorEllipticRingEquiv_tmul, map_smul, h]
-  rfl
+  rw [tensorEllipticRingEquiv_tmul, map_smul, h, RingHom.comp_apply, AlgHom.coe_toRingHom]
+
+end WeierstrassCurve
+
+namespace TauCeti.WeierstrassCurve
+
+open _root_.WeierstrassCurve
 
 /-- There is an elliptic Weierstrass curve with `j`-invariant `X` over the localization `S` of
 `R[X]` in which `X(X - 1728)` is inverted. -/
@@ -120,4 +125,4 @@ theorem exists_isElliptic_j_eq_algebraMap_X (R S : Type*) [CommRing R] [CommRing
   have := Fact.mk h.2
   exact ⟨ofJNe0Or1728 _, inferInstance, ofJNe0Or1728_j _⟩
 
-end WeierstrassCurve
+end TauCeti.WeierstrassCurve

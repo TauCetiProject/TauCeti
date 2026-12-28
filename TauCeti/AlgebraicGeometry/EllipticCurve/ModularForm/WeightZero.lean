@@ -29,7 +29,7 @@ that `j` is algebraically independent over `R`
 (`WeierstrassCurve.Universal.aeval_ellipticCurveOver_j_injective`). No integer has to be invertible
 or regular in `R`: the cases of residue characteristic `2` and `3`, and of rings with nilpotent
 elements, are included. For `R = ℤ` these are the weakly holomorphic modular forms of
-weight `0` (`WeierstrassCurve.isWeaklyHolomorphicModularForm_zero_iff_exists_aeval_j`).
+weight `0` (`WeierstrassCurve.isWeaklyHolomorphicModularForm_weight_zero_iff_exists_aeval_j`).
 
 ## Outline of the proof
 
@@ -106,13 +106,13 @@ theorem _root_.WeierstrassCurve.specializeEllipticOver_smul_of_mem {S : Type v} 
       commutes' r := by
         rw [IsScalarTower.algebraMap_apply R (EllipticRingOver R)]
         exact (lift_algebraMap _ _).trans (AlgHom.commutes _ r) }
+  have hψ : (ψ : ChangeRing (EllipticRingOver R) →+* S) =
+      ChangeRing.lift ((W.specializeEllipticOver R : EllipticRingOver R →+* S), C) :=
+    RingHom.ext fun _ ↦ rfl -- by definition of `ψ`
   have h : (universalChange (EllipticRingOver R) •
       (ellipticCurveOver R).map (algebraMap _ _)).map (ψ : ChangeRing (EllipticRingOver R) →+* S) =
         C • W := by
-    -- the underlying ring homomorphism of `ψ` is `ChangeRing.lift`, by definition
-    change WeierstrassCurve.map _
-      (ChangeRing.lift ((W.specializeEllipticOver R : EllipticRingOver R →+* S), C)) = _
-    rw [← map_variableChange, map_lift, WeierstrassCurve.map_map, lift_comp_algebraMap,
+    rw [hψ, ← map_variableChange, map_lift, WeierstrassCurve.map_map, lift_comp_algebraMap,
       map_specializeEllipticOver]
   have h₁ : ψ (rightUnitOver R x) = (C • W).specializeEllipticOver R x := by
     rw [rightUnitOver, ← AlgHom.comp_apply, ← specializeEllipticOver_map]
@@ -414,7 +414,7 @@ theorem aeval_j_polynomialEquivModularFunctions_symm (x : modularFunctions R) :
 
 /-- **Weakly holomorphic modular forms of weight `0` are the integral polynomials in the
 `j`-invariant.** -/
-theorem _root_.WeierstrassCurve.isWeaklyHolomorphicModularForm_zero_iff_exists_aeval_j
+theorem _root_.WeierstrassCurve.isWeaklyHolomorphicModularForm_weight_zero_iff_exists_aeval_j
     {f : EllipticRing} :
     IsWeaklyHolomorphicModularForm 0 f ↔ ∃ p : ℤ[X], aeval ellipticCurve.j p = f := by
   let i := (Algebra.TensorProduct.lid ℤ EllipticRing).symm
