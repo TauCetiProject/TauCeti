@@ -25,13 +25,16 @@ connected and can have isolated vertices. Deleting the other edges of the map is
 reduce to the first case: a map has no isolated vertices, so the deletion of the last edge at a
 vertex also removes this vertex, and the deletion of another bridge breaks connectedness.
 
-The bound for `H` is proved by deleting and contracting edges of the map that are not in `H`. An
-edge between two different faces can be deleted. An edge between two different vertices can be
-contracted, that is, deleted in the dual map, if one of the vertices is not an end of an edge in
-`H`. Both operations preserve planarity, the edges of `H`, and the incidences between these edges
-and their ends. They need not preserve the isolated vertices of `H`, but these only weaken the
-bound. When no such edge remains, the map has no loops and no multiple edges, because all the edges
-that are not in `H` are bridges, and all its vertices are ends of edges in `H`.
+If at most two vertices are ends of edges in `H`, then `H` has at most two edges, and the bound
+holds because `V ≥ 3`. Now let at least three vertices be ends of edges in `H`. The bound is then
+proved by deleting and contracting edges of the map that are not in `H`. An edge between two
+different faces can be deleted. An edge between two different vertices can be contracted, that is,
+deleted in the dual map, if one of the vertices is not an end of an edge in `H`. Both operations
+preserve the edges of `H` and the incidences between these edges and their ends. They also preserve
+planarity, because the edges of `H` remain, so the new map is not empty. They need not preserve the
+isolated vertices of `H`, but these only weaken the bound. When no such edge remains, the map has no
+loops and no multiple edges, because all the edges that are not in `H` are bridges, and all its
+vertices are ends of edges in `H`.
 
 ## Main statements
 

@@ -65,12 +65,6 @@ theorem indegree_head_pos (o : Orientation G) (e : G.edgeSet) : 0 < o.indegree (
   rw [indegree_def]
   exact card_pos.2 ⟨e, by simp⟩
 
-/-- The tail of an edge has a positive outdegree. -/
-theorem outdegree_tail_pos (o : Orientation G) (e : G.edgeSet) : 0 < o.outdegree (o.tail e) := by
-  classical
-  rw [outdegree_def]
-  exact card_pos.2 ⟨e, by simp⟩
-
 @[simp]
 theorem indegree_reverse (o : Orientation G) (v : G.vertexSet) :
     o.reverse.indegree v = o.outdegree v := by
@@ -81,6 +75,10 @@ theorem indegree_reverse (o : Orientation G) (v : G.vertexSet) :
 theorem outdegree_reverse (o : Orientation G) (v : G.vertexSet) :
     o.reverse.outdegree v = o.indegree v := by
   simpa using (o.reverse.indegree_reverse v).symm
+
+/-- The tail of an edge has a positive outdegree. -/
+theorem outdegree_tail_pos (o : Orientation G) (e : G.edgeSet) : 0 < o.outdegree (o.tail e) := by
+  simpa using o.reverse.indegree_head_pos e
 
 /-- Reversal turns any condition on outdegrees into the same condition on indegrees. -/
 theorem exists_outdegree_iff_exists_indegree (P : (G.vertexSet → ℕ) → Prop) :

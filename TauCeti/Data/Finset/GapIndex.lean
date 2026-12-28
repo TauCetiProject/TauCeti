@@ -5,6 +5,7 @@ Authors: Richard Eager, The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.SuccPred
 public import TauCeti.Data.Finset.Sort
 public import TauCeti.Order.Fin.Tuple
 import Mathlib.Data.Fin.Tuple.Sort
@@ -28,6 +29,8 @@ When refining a list of ranks, `s.gapSteps q t` retains every original rank
 and adds just the candidates from `q` in gap `t`. The separation criterion
 `Finset.gapIndex_lt_gapIndex_iff` lets one compare steps from different
 gaps through a retained rank.
+When `x + 1` is the successor of `x`, the gap number increases from `x` to `x + 1`
+exactly when `x` is a cut (`Finset.gapIndex_lt_gapIndex_add_one_iff`).
 
 For a strictly increasing list `e : Fin m → α` and a proof `he : StrictMono e`,
 `he.gapIndex x` counts the entries strictly below `x` as an element of `Fin (m + 1)`.
@@ -162,6 +165,11 @@ theorem gapIndex_lt_gapIndex_iff {s : Finset α} {x y : α} :
   refine (s.gapIndex_monotone (hx.trans hy.le)).lt_of_ne fun he ↦ ?_
   rw [Fin.ext_iff, val_gapIndex, val_gapIndex] at he
   exact s.Ico_subset_compl_of_card_filter_lt_eq he ⟨hx, hy⟩ hs
+
+/-- The gap number increases from `x` to `x + 1` exactly when `x` is a cut. -/
+@[simp] theorem gapIndex_lt_gapIndex_add_one_iff [Add α] [One α] [SuccAddOrder α] [NoMaxOrder α]
+    {s : Finset α} {x : α} : s.gapIndex x < s.gapIndex (x + 1) ↔ x ∈ s := by
+  simp only [gapIndex_lt_gapIndex_iff, Order.lt_add_one_iff, ← le_antisymm_iff, exists_eq_right']
 
 /-- The cut at position `i` belongs to gap `i`. -/
 @[simp] theorem gapIndex_orderEmbOfFin (s : Finset α) {k : ℕ} (h : s.card = k)

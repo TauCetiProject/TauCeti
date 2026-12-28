@@ -19,9 +19,10 @@ three edges leave each inner vertex and no edge leaves an outer vertex.
 
 The main result is that every simple triangulation has a 3-orientation. By Euler's formula, there
 are three times as many inner edges as inner vertices. By the bound on the number of edges of a
-simple graph in a planar map, applied to a set of vertices together with the outer vertices, a set
-of `i` inner vertices spans at most `3 i` inner edges. By Hakimi's theorem, these two conditions are
-sufficient for an orientation with the prescribed outdegrees.
+simple graph in a planar map, applied to a set of vertices together with all the outer vertices, a
+set that consists of `i` inner vertices and any number of outer vertices spans at most `3 i` inner
+edges. By Hakimi's theorem, these two conditions are sufficient for an orientation with the
+prescribed outdegrees.
 
 A simple triangulation can have several 3-orientations. If there is at most one inner vertex, as in
 the triangle and the tetrahedron, then the 3-orientation is unique.

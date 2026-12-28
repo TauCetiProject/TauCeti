@@ -300,6 +300,10 @@ theorem faceOf_σ_α (d : D) : M.faceOf (M.σ (M.α d)) = M.faceOf d := M.faceOf
 theorem faceOf_σ (d : D) : M.faceOf (M.σ d) = M.faceOf (M.α d) := by
   simpa using M.faceOf_σ_α (M.α d)
 
+/-- If `d` is the only dart at its vertex, then the two darts of its edge lie in the same face. -/
+theorem faceOf_α_of_σ_eq {d : D} (h : M.σ d = d) : M.faceOf (M.α d) = M.faceOf d := by
+  rw [← faceOf_σ, h]
+
 /-- The inverse face permutation does not change the face of a dart. -/
 @[simp]
 theorem faceOf_facePerm_symm (d : D) : M.faceOf (M.facePerm.symm d) = M.faceOf d :=
@@ -396,6 +400,11 @@ theorem vertexDegree_def (d : D) : M.vertexDegree d = minimalPeriod M.σ d := (r
 /-- The face degree of `d` is the minimal period of `d` under `φ`. -/
 theorem faceDegree_def (d : D) : M.faceDegree d = minimalPeriod M.facePerm d := (rfl)
 
+/-- The face of `d` has positive degree iff it is finite, that is, iff `d` is a periodic point of
+the face permutation. -/
+theorem faceDegree_pos_iff {d : D} : 0 < M.faceDegree d ↔ d ∈ periodicPts M.facePerm := by
+  rw [faceDegree_def, minimalPeriod_pos_iff_mem_periodicPts]
+
 /-- Two darts at the same vertex give the same vertex degree. -/
 theorem vertexDegree_eq_of_vertexOf_eq {d d' : D} (h : M.vertexOf d = M.vertexOf d') :
     M.vertexDegree d = M.vertexDegree d' :=
@@ -421,6 +430,13 @@ both sides are `0`. -/
 theorem ncard_preimage_faceOf (d : D) :
     (M.faceOf ⁻¹' {M.faceOf d}).ncard = M.faceDegree d := by
   rw [preimage_faceOf_singleton, faceDegree_def, Perm.ncard_setOf_sameCycle]
+
+/-- If `d` is a periodic point of the face permutation, then the face of `d` has finitely many
+darts. -/
+theorem finite_preimage_faceOf {d : D} (hd : d ∈ periodicPts M.facePerm) :
+    (M.faceOf ⁻¹' {M.faceOf d}).Finite := by
+  rw [preimage_faceOf_singleton]
+  exact Perm.finite_setOf_sameCycle_of_mem_periodicPts hd
 
 /-- The rotation does not change the vertex degree of a dart. -/
 @[simp]
@@ -467,7 +483,7 @@ theorem mul_faceCount_le_two_mul_edgeCount {k : ℕ} (h : ∀ d, k ≤ M.faceDeg
   · -- All the faces are finite, so there are infinitely many of them.
     have hfiber (f : M.Face) : (M.faceOf ⁻¹' {f}).Finite := by
       obtain ⟨d, rfl⟩ := M.faceOf_surjective f
-      exact Set.finite_of_ncard_pos (by rw [ncard_preimage_faceOf]; exact hk.trans_le (h d))
+      exact M.finite_preimage_faceOf (M.faceDegree_pos_iff.1 (hk.trans_le (h d)))
     have : Infinite M.Face := not_finite_iff_infinite.1 fun _ ↦
       not_finite_iff_infinite.2 hD <| Set.finite_univ_iff.1 <|
         (Set.toFinite Set.univ).preimage' (f := M.faceOf) fun f _ ↦ hfiber f
@@ -554,9 +570,8 @@ theorem simple_iff_injOn {H : Graph M.Vertex M.Edge} (hH : H ≤ M.multigraph) :
   · intro e x he
     rw [← Graph.isLink_self_iff] at he
     obtain ⟨d, rfl, hd, hd'⟩ := M.multigraph_isLink_iff.1 (he.mono hH)
-    have hα : M.edgeOf (M.α d) = M.edgeOf d := M.edgeOf_eq_edgeOf_iff.2 (by simp)
     refine M.α_free d (h ?_ he.edge_mem ?_)
-    · rw [Set.mem_preimage, hα]
+    · rw [Set.mem_preimage, M.edgeOf_α]
       exact he.edge_mem
     · simp [hd, hd']
   · intro e f x y he hf
