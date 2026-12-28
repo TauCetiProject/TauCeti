@@ -123,8 +123,8 @@ theorem sInter_spaRationalFamily_eq_closure_singleton {x : spa Aplus}
     (biInter_closure_spaRationalFamily_eq_closure_singleton hx).subset
 
 /-- A rational neighbourhood of the closure of a point of rank at most one can be chosen
-with closure in the given open set. The compactness argument is adapted from
-`exists_mem_spaRationalFamily_subset_of_closure_singleton_subset`. -/
+with closure in the given open set. A finite subcover of the complement gives finitely many
+rational neighbourhoods whose intersection has the required closure. -/
 theorem _root_.ValuativeRel.IsRankLeOne.exists_mem_spaRationalFamily_closure_subset {x : spa Aplus}
     (hx : @ValuativeRel.IsRankLeOne A _ x.val.toValuativeRel) {U : Set (spa Aplus)}
     (hU : IsOpen U) (hxU : closure {x} ⊆ U) :
