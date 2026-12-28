@@ -40,6 +40,8 @@ sections (`TauCeti.VectorFieldClass`) to the isomorphism classes of `Spinᶜ` st
   homologous vector fields have equivalent `Spinᶜ` structures.
 * `TauCeti.VectorFieldClass.fiberOrientation_toSpinCIsoClass`: the `Spinᶜ` structures of vector
   fields induce the given orientation.
+* `TauCeti.VectorFieldClass.pullback_toSpinCIsoClass_mk_eq`: vector fields homotopic over a set `A`
+  have the same `Spinᶜ` structure after pullback along every map with values in `A`.
 
 ## References
 
@@ -114,6 +116,35 @@ theorem fiberOrientation_toSpinCIsoClass (hF : finrank ℝ F = 3) (c : VectorFie
   | mk V hV hV₀ =>
     rw [toSpinCIsoClass_mk, OrthonormalFrameLift.IsoClass.fiberOrientation_mk]
     exact OrthonormalFrameBundle.fiberOrientation_vectorFieldSpinCStructure s o hV hV₀ hF x
+
+/-- **Vector fields homotopic over a set have the same `Spinᶜ` structure on every space over it.**
+Let `V` and `W` be continuous nowhere vanishing sections, homotopic through sections without zeros
+over `A ⊆ X`, and let `f : Y → X` be a continuous map from a paracompact R₁ space with values
+in `A`. Then the pullbacks along `f` of the classes of the `Spinᶜ` structures of `V` and `W`
+agree. -/
+theorem pullback_toSpinCIsoClass_mk_eq {Y : Type*} [TopologicalSpace Y] [R1Space Y]
+    [ParacompactSpace Y] {K : Type*} [FunLike K Y X] [ContinuousMapClass K Y X]
+    (hF : finrank ℝ F = 3) (f : K) {A : Set X} (hf : ∀ y, f y ∈ A)
+    {hV : Continuous fun x ↦ (⟨x, V x⟩ : TotalSpace F E)} {hV₀ : ∀ x, V x ≠ 0}
+    {hW : Continuous fun x ↦ (⟨x, W x⟩ : TotalSpace F E)} {hW₀ : ∀ x, W x ≠ 0}
+    (h : NonvanishingHomotopicOn F A V W) :
+    (toSpinCIsoClass s o hF (mk hV hV₀)).pullback f =
+      (toSpinCIsoClass s o hF (mk hW hW₀)).pullback f := by
+  let g : C(Y, X) := ⟨f, map_continuous f⟩
+  have hV' := Pullback.continuous_section_comp hV g.continuous
+  have hW' := Pullback.continuous_section_comp hW g.continuous
+  have h' := h.pullback g.continuous
+  rw [show g ⁻¹' A = univ from eq_univ_of_forall hf] at h'
+  obtain ⟨φ⟩ := OrthonormalFrameBundle.nonempty_vectorFieldSpinCStructure_pullback_equiv s o hF g
+    hV hV₀ hV' (fun y ↦ hV₀ (g y)) fun _ ↦ rfl
+  obtain ⟨ψ⟩ := OrthonormalFrameBundle.nonempty_vectorFieldSpinCStructure_pullback_equiv s o hF g
+    hW hW₀ hW' (fun y ↦ hW₀ (g y)) fun _ ↦ rfl
+  obtain ⟨χ⟩ :=
+    OrthonormalFrameBundle.nonempty_vectorFieldSpinCStructure_equiv_of_nonvanishingHomotopicOn
+      (s.pullback g) o hV' (fun y ↦ hV₀ (g y)) hW' (fun y ↦ hW₀ (g y)) hF h'
+  rw [toSpinCIsoClass_mk, toSpinCIsoClass_mk, OrthonormalFrameLift.IsoClass.pullback_mk,
+    OrthonormalFrameLift.IsoClass.pullback_mk]
+  exact OrthonormalFrameLift.IsoClass.mk_eq_mk_iff.2 ⟨φ.symm.trans (χ.trans ψ)⟩
 
 end VectorFieldClass
 
