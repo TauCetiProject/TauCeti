@@ -30,10 +30,7 @@ variable {C D : Type*} [Category* C] [Category* D]
   [Pretriangulated C] [Pretriangulated D]
 
 /-- If the triangulated functor `F` sends the heart of `t` into degrees at most `N` for `s`
-and `X` lies in degrees `[a, b]` for `t`, then `F.obj X` lies in degrees at most `b + N` for `s`.
-
-The proof adapts the induction in `TStructure.le_le_le_of_heart_le` in `Bounded.lean`.
-Here the induction removes the top degree instead of the bottom degree. -/
+and `X` lies in degrees `[a, b]` for `t`, then `F.obj X` lies in degrees at most `b + N` for `s`. -/
 theorem isLE_obj_of_heart_of_bounded (F : C ⥤ D) [F.CommShift ℤ] [F.IsTriangulated]
     (t : TStructure C) (s : TStructure D) (N : ℤ)
     (h : ∀ X, t.heart X → s.IsLE (F.obj X) N)
@@ -50,6 +47,8 @@ theorem isLE_obj_of_heart_of_bounded (F : C ⥤ D) [F.CommShift ℤ] [F.IsTriang
     have := t.isGE_of_ge X c a (min_le_left _ _)
     exact H b (min_le_right _ _) X inferInstance inferInstance
   intro n hn
+  -- The proof adapts the induction in `TStructure.le_le_le_of_heart_le` in `Bounded.lean`.
+  -- Here the induction removes the top degree instead of the bottom degree.
   induction n, hn using Int.leInduction with
   | base => exact fun Y _ _ ↦ single Y c
   | succ n _ ih =>
