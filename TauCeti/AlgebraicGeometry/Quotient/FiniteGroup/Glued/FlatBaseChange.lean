@@ -21,10 +21,17 @@ The proof has two steps. First, a `G`-invariant affine morphism `p : X ⟶ Y` id
 `X/G` as soon as `Y` is covered by affine opens `W` for which `Γ(Y, W)` is the ring of invariants
 of `Γ(X, p⁻¹(W))` (`TauCeti.InvariantQuotient.isIso_desc_of_forall_exists`). Second, on affine opens
 the morphism `X' ⟶ X/G ×_S S'` satisfies this criterion, since invariants commute with flat base
-change of rings (`TauCeti.Algebra.IsInvariant.of_isPushout`).
+change of rings (`TauCeti.Algebra.IsInvariant.of_isPushout`). The second step applies to every flat
+morphism `Y ⟶ X/G` (`TauCeti.InvariantQuotient.isIso_desc_of_isPullback_projection_of_flat`).
 
 For actions with trivial inertia groups the quotient commutes with every base change
 (`TauCeti.InvariantQuotient.isPullback_map_of_forall_inertia_eq_bot`).
+
+## Main results
+
+* `TauCeti.InvariantQuotient.isIso_desc_of_isPullback_projection_of_flat`: the base change of the
+  projection `X ⟶ X/G` along a flat morphism `Y ⟶ X/G` identifies `Y` with the quotient by `G`.
+* `TauCeti.InvariantQuotient.isPullback_map_of_flat`: the quotient commutes with flat base change.
 
 ## References
 
@@ -96,9 +103,9 @@ private theorem isPushout_app [IsAffineHom q] (hq : IsPullback f q (projection �
     (g := (q.app W).op) (h := (CommRingCat.ofHom (algebraMap _ Γ(X, U.val))).op)
     (i := ψ.op) hpb).unop
 
-/-- The base change `q : X' ⟶ Y` of the projection `X ⟶ X/G` along a flat morphism `Y ⟶ X/G`
-identifies `Y` with `X'/G`. -/
-private theorem isIso_desc_of_isPullback_projection {σ' : G →* Aut X'} [Flat i]
+/-- **Flat base change along a morphism to the quotient.** The base change `q : X' ⟶ Y` of the
+projection `X ⟶ X/G` along a flat morphism `Y ⟶ X/G` identifies `Y` with `X'/G`. -/
+theorem isIso_desc_of_isPullback_projection_of_flat {σ' : G →* Aut X'} [Flat i]
     (hq : IsPullback f q (projection σ hσ) i)
     (hf : ∀ a : G, (σ' a).asIso.hom ≫ f = f ≫ (σ a).asIso.hom)
     (hqσ : ∀ a : G, (σ' a).asIso.hom ≫ q = q) : IsIso (desc σ' q hqσ) := by
@@ -151,7 +158,7 @@ theorem isPullback_map_of_flat {S S' : Scheme.{u}} {σ' : G →* Aut X'} {π' : 
     (hπ' : ∀ a : G, (σ' a).asIso.hom ≫ π' = π') (hπ : ∀ a : G, (σ a).asIso.hom ≫ π = π) :
     IsPullback (map σ' hσ f hf) (desc σ' π' hπ') (desc σ π hπ) g :=
   isPullback_map_of_isIso_desc hσ sq hf hπ' hπ fun _ hqσ hq ↦
-    isIso_desc_of_isPullback_projection hσ hq hf hqσ
+    isIso_desc_of_isPullback_projection_of_flat hσ hq hf hqσ
 
 end BaseChange
 

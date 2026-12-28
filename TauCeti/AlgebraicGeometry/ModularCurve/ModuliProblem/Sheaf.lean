@@ -64,8 +64,8 @@ theorem homEquiv_structureEquiv (f : Y ⟶ X) (a : P.obj (op Y)) :
       P.map (EllObj.isoBaseChange f).inv.op a :=
   (D.representableBy X).homEquiv.apply_symm_apply _
 
-/-- The morphism `D.structureEquiv f a` is the classifying point of `a` along `f`, as a morphism over
-the base of `X`. -/
+/-- The morphism `D.structureEquiv f a` is the classifying point of `a` along `f`, as a morphism
+over the base of `X`. -/
 @[simp]
 theorem structureEquiv_left (f : Y ⟶ X) (a : P.obj (op Y)) :
     (D.structureEquiv f a).left = D.classifyingPoint f a := by

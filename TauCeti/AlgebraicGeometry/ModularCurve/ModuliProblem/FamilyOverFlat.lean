@@ -23,9 +23,9 @@ general not with arbitrary base change.
 
 Such a family determines a moduli problem `𝒬` (`ModuliProblem.ofFamilyOverFlat`) through its values
 on the objects `V` which are flat over `Ell/B` (`EllObj.IsFlat`). Its elements over `X` are the
-natural families of points `s(f, a)` of `F V` with values in the base of `Y`, indexed by the pairs of
-arrows `f : Y ⟶ X` and `a : Y ⟶ V` with `V` flat (`ModuliProblem.FamilyOverFlatSection`). They have
-the following properties.
+natural families of points `s(f, a)` of `F V` with values in the base of `Y`, indexed by the pairs
+of arrows `f : Y ⟶ X` and `a : Y ⟶ V` with `V` flat (`ModuliProblem.FamilyOverFlatSection`). They
+have the following properties.
 
 * If `X` has an arrow `a` to a flat object `V`, an element of `𝒬` over `X` is determined by its
   value at `a`, which can be any point of `F V` over `a` (`FamilyOverFlatSection.equivHom`). The

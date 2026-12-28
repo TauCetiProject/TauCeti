@@ -81,6 +81,8 @@ also constructed relatively in `TauCeti.AlgebraicGeometry.Quotient.FiniteGroup.R
   `TauCeti.InvariantQuotient.isCategoricalQuotient_projection`.
 * `TauCeti.InvariantQuotient.isFinite_projection_of_locallyOfFiniteType`: the projection is finite
   if X admits an invariant morphism locally of finite type.
+* `TauCeti.InvariantQuotient.desc_preimage_eq_opensRange_chartι`: the preimage of an open subset of
+  `Z` under the morphism `X/G ⟶ Z` induced by `X ⟶ Z` is a chart if its preimage in `X` is affine.
 * `TauCeti.InvariantQuotient.isIso_desc_of_forall_exists`: an affine invariant morphism `X ⟶ Y`
   identifies `Y` with `X/G` if, locally on `Y`, the sections of `Y` are the invariant sections of
   `X`.
@@ -908,9 +910,10 @@ lemma desc_projection_comp (hσ : HasInvariantAffineCover σ) (h : quotient σ �
     desc σ (projection σ hσ ≫ h) (fun g ↦ by rw [asIso_hom_projection_assoc]) = h :=
   hom_ext hσ (projection_desc hσ _ _)
 
-/-- The preimage of `W` under the descent of an invariant morphism `p` is the chart of the preimage
-of `W` under `p`, if the latter is affine. -/
-private lemma desc_preimage_eq_opensRange_chartι (hσ : HasInvariantAffineCover σ) (p : X ⟶ Z)
+/-- Let `p : X ⟶ Z` be a `G`-invariant morphism and `W` an open subset of `Z` whose preimage in `X`
+is an invariant affine open `U`. Then the preimage of `W` under the descent `X/G ⟶ Z` of `p` is the
+chart of `U`. -/
+lemma desc_preimage_eq_opensRange_chartι (hσ : HasInvariantAffineCover σ) (p : X ⟶ Z)
     (hp : ∀ g : G, (σ g).asIso.hom ≫ p = p) {W : Z.Opens} (U : InvariantAffineOpens σ)
     (hU : U.val = p ⁻¹ᵁ W) : desc σ p hp ⁻¹ᵁ W = (chartι σ U).opensRange := by
   ext z
