@@ -91,7 +91,7 @@ theorem derivBilinearTensor_smul_apply {f : M → ℝ} (hf : MDiffAt f x)
   simp only [_root_.smul_apply, smul_eq_mul]
   rw [mvfderiv_fun_mul hf
     (hb (mdifferentiableAt_extend I F u) (mdifferentiableAt_extend I F w))]
-  simp
+  simp only [extend_apply_self, _root_.add_apply, _root_.smul_apply, smul_eq_mul]
   ring
 
 end CovariantDerivative

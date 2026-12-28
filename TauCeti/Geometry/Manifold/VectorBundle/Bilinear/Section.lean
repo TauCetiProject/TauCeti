@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Projection
 public import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
+import TauCeti.Geometry.Manifold.FiberBundle.Basic
 import TauCeti.Topology.VectorBundle.Trivialization
 
 /-!
@@ -421,6 +422,19 @@ variable [CompleteSpace 𝕜] [FiniteDimensional 𝕜 F]
 
 namespace TauCeti.Manifold
 
+omit [CompleteSpace 𝕜] [FiniteDimensional 𝕜 F] in
+/-- Near `x`, the coordinates of a field `β` of bilinear maps on two fixed model vectors are the
+pairing by `β` of the sections given by these vectors in the trivialization at `x`. -/
+private theorem inCoordinates_apply_apply_eventuallyEq
+    (β : ∀ x, V x →L[𝕜] V x →L[𝕜] G) (x : B) (u w : F) :
+    (fun y ↦ ContinuousLinearMap.inCoordinates F V (F →L[𝕜] G) (fun z ↦ V z →L[𝕜] G) x y x y
+      (β y) u w) =ᶠ[𝓝 x]
+      fun y ↦ β y ((trivializationAt F V x).symm y u) ((trivializationAt F V x).symm y w) := by
+  filter_upwards [(trivializationAt F V x).open_baseSet.mem_nhds
+    (mem_baseSet_trivializationAt F V x)] with y hy
+  rw [inCoordinates_apply_eq₂ (F₃ := G) (E₃ := fun _ : B ↦ G) hy hy (by simp)]
+  simp
+
 /-- A field `β` of bilinear maps on a bundle with finite-dimensional model fibre is `C^n` at `x`
 when it pairs any two sections that are `C^n` at `x` to a function that is `C^n` at `x`; this is
 a converse of `ContMDiffWithinAt.clm_bundle_apply₂_trivial`. It suffices to pair the sections
@@ -436,21 +450,11 @@ theorem contMDiffAt_bilinearField_of_apply₂
     ContMDiffAt IB (IB.prod 𝓘(𝕜, F →L[𝕜] F →L[𝕜] G)) n
       (fun y ↦ TotalSpace.mk' (F →L[𝕜] F →L[𝕜] G) (E := fun z ↦ V z →L[𝕜] V z →L[𝕜] G) y
         (β y)) x := by
-  let e := trivializationAt F V x
-  have hx : x ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt F V x
-  -- The inverse trivialization applied to a fixed model vector is a `C^n` section near `x`.
-  have hsec (c : F) : ContMDiffAt IB (IB.prod 𝓘(𝕜, F)) n
-      (fun y ↦ TotalSpace.mk' F y (e.symm y c)) x := by
-    rw [contMDiffAt_section_iff]
-    refine (contMDiffAt_const (c := c)).congr_of_eventuallyEq ?_
-    filter_upwards [e.open_baseSet.mem_nhds hx] with y hy
-    exact congr(Prod.snd $(e.apply_mk_symm hy c))
   rw [contMDiffAt_hom_bundle]
   refine ⟨contMDiffAt_id, contMDiffAt_clm_apply.2 fun u ↦ contMDiffAt_clm_apply.2 fun w ↦ ?_⟩
-  refine (hβ _ _ (hsec u) (hsec w)).congr_of_eventuallyEq ?_
-  filter_upwards [e.open_baseSet.mem_nhds hx] with y hy
-  rw [inCoordinates_apply_eq₂ (F₃ := G) (E₃ := fun _ : B ↦ G) hy hy (by simp)]
-  simp [e]
+  exact (hβ _ _ (contMDiffAt_totalSpaceMk_trivializationAt_symm x u)
+    (contMDiffAt_totalSpaceMk_trivializationAt_symm x w)).congr_of_eventuallyEq
+      (inCoordinates_apply_apply_eventuallyEq β x u w)
 
 /-- A field `β` of bilinear maps on a bundle with finite-dimensional model fibre is differentiable
 at `x` when it pairs any two sections differentiable at `x` to a function differentiable at `x`;
@@ -461,22 +465,13 @@ theorem mdifferentiableAt_bilinearField_of_apply₂
       MDiffAt (fun y ↦ β y (U y) (W y)) x) :
     MDiffAt (fun y ↦ TotalSpace.mk' (F →L[𝕜] F →L[𝕜] G)
       (E := fun z ↦ V z →L[𝕜] V z →L[𝕜] G) y (β y)) x := by
-  let e := trivializationAt F V x
-  have hx : x ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt F V x
-  -- The inverse trivialization applied to a fixed model vector is differentiable at `x`.
-  have hsec (c : F) : MDiffAt (T% (fun y ↦ e.symm y c)) x := by
-    rw [mdifferentiableAt_section_iff]
-    refine (mdifferentiableAt_const (c := c)).congr_of_eventuallyEq ?_
-    filter_upwards [e.open_baseSet.mem_nhds hx] with y hy
-    exact congr(Prod.snd $(e.apply_mk_symm hy c))
+  have hsec (c : F) : MDiffAt (T% (fun y ↦ (trivializationAt F V x).symm y c)) x :=
+    (contMDiffAt_totalSpaceMk_trivializationAt_symm (n := 1) x c).mdifferentiableAt one_ne_zero
   rw [mdifferentiableAt_hom_bundle]
   refine ⟨mdifferentiableAt_id, ?_⟩
   have key (u w : F) : MDiffAt (fun y ↦ ContinuousLinearMap.inCoordinates F V (F →L[𝕜] G)
-      (fun z ↦ V z →L[𝕜] G) x y x y (β y) u w) x := by
-    refine (hβ (hsec u) (hsec w)).congr_of_eventuallyEq ?_
-    filter_upwards [e.open_baseSet.mem_nhds hx] with y hy
-    rw [inCoordinates_apply_eq₂ (F₃ := G) (E₃ := fun _ : B ↦ G) hy hy (by simp)]
-    simp [e]
+      (fun z ↦ V z →L[𝕜] G) x y x y (β y) u w) x :=
+    (hβ (hsec u) (hsec w)).congr_of_eventuallyEq (inCoordinates_apply_apply_eventuallyEq β x u w)
   -- Continuity and differentiability in the chart may be tested on pairs of model vectors.
   rw [mdifferentiableAt_iff]
   exact ⟨continuousAt_clm_apply.2 fun u ↦ continuousAt_clm_apply.2 fun w ↦ (key u w).continuousAt,
