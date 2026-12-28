@@ -66,6 +66,8 @@ in `K(N)` for the product `N` of the distinct places `w i`. In particular the ma
   congruence test needed only at places where the inverse of the generating idele is not integral.
 * `IsDedekindDomain.FiniteAdeleRing.principalLevel_le_level1`, `level1_le_level0` and the
   monotonicity lemmas `principalLevel_mono`, `level1_mono`, `level0_mono`.
+* `IsDedekindDomain.FiniteAdeleRing.level0_le_range_integralGL`, `level1_le_range_integralGL`:
+  `K₀(N)` and `K₁(N)` lie in `GL₂(Ô)`.
 * `IsDedekindDomain.FiniteAdeleRing.principalLevel_bot`: `K(0) = {1}`.
 * `IsDedekindDomain.FiniteAdeleRing.inverseTranspose_mem_principalLevel_iff`: `K(N)` is stable
   under the inverse transpose `g ↦ (gᵀ)⁻¹`.
@@ -433,6 +435,14 @@ theorem level0_mono : Monotone (level0 K (R := R)) :=
 @[simp]
 theorem level0_top : level0 K (⊤ : Ideal R) = (integralGL K (Fin 2)).range := by
   rw [level0, completedIdeal_top, GL2K0_top, ← MonoidHom.range_eq_map]
+
+/-- `K₀(N)` lies in `GL₂(Ô)`. -/
+theorem level0_le_range_integralGL (N : Ideal R) : level0 K N ≤ (integralGL K (Fin 2)).range :=
+  (level0_mono K le_top).trans_eq (level0_top K)
+
+/-- `K₁(N)` lies in `GL₂(Ô)`. -/
+theorem level1_le_range_integralGL (N : Ideal R) : level1 K N ≤ (integralGL K (Fin 2)).range :=
+  (level1_le_level0 K N).trans (level0_le_range_integralGL K N)
 
 /-- For `N = R`, `K₁(N)` is `GL₂(Ô)`. -/
 @[simp]

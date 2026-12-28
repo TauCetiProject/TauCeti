@@ -177,10 +177,9 @@ lift of the same function at level `K₁(N)` with trivial character. -/
 theorem IsAdelicLift.level1_of_level0 {χ : (ZMod N)ˣ →* ℂˣ} {f : ℍ → ℂ}
     {φ : GL (Fin 2) (AdeleRing ℤ ℚ) → ℂ}
     (h : IsAdelicLift (level0 ℚ (Ideal.span {(N : ℤ)})) (levelCharacter N χ) k f φ) :
-    IsAdelicLift (level1 ℚ (Ideal.span {(N : ℤ)})) 1 k f φ := by
-  have hη : (levelCharacter N χ).comp (Subgroup.inclusion (level1_le_level0 ℚ _)) = 1 :=
-    MonoidHom.ext fun u ↦ levelCharacter_eq_one_of_mem_level1 N χ u.property
-  exact hη ▸ h.mono (level1_le_level0 ℚ _)
+    IsAdelicLift (level1 ℚ (Ideal.span {(N : ℤ)})) 1 k f φ :=
+  h.mono_of_forall_eq_one (level1_le_level0 ℚ _) fun _ hu ↦
+    levelCharacter_eq_one_of_mem_level1 N χ hu
 
 end Lift
 

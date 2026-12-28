@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Tannaka
 public import TauCeti.NumberTheory.ModularForms.Adelization.Diamond
-public import TauCeti.NumberTheory.ModularForms.Adelization.HeckeCosets
+public import TauCeti.NumberTheory.ModularForms.Adelization.Hecke.Cosets
 public import TauCeti.NumberTheory.ModularForms.HeckeSlash.Operators
 public import TauCeti.NumberTheory.ModularForms.Newforms.Eigenform
 public import TauCeti.RepresentationTheory.HeckeOperator.Basic
@@ -53,6 +53,8 @@ finite places, where it lies in `K₁(N)`.
 ## Main results
 
 * `TauCeti.AdelicGL2.heckeOperator_apply`: the sum over the `p + 1` cosets.
+* `TauCeti.AdelicGL2.IsAdelicLift.apply_mul_ofFinite_ofAdicCompletionGL`: an adelic lift of level
+  prime to `p` is right invariant under `K_p`.
 * `TauCeti.AdelicGL2.heckeOperator_adelize`: `R_p φ_f = p^{1-k/2} φ_{T_p f}` at a level between
   `K₁(N)` and `GL₂(Ô)`.
 * `TauCeti.AdelicGL2.hecke_adelize`, `TauCeti.AdelicGL2.hecke_adelize_cuspForm`: the case of the
@@ -72,7 +74,7 @@ finite places, where it lies in `K₁(N)`.
 public noncomputable section
 
 open CongruenceSubgroup HeckeRing.GL2 IsDedekindDomain IsDedekindDomain.FiniteAdeleRing Matrix
-  Matrix.SpecialLinearGroup NumberField
+  Matrix.SpecialLinearGroup NumberField Rat.HeightOneSpectrum
 open scoped MatrixGroups ModularForm UpperHalfPlane
 
 namespace TauCeti
@@ -291,7 +293,7 @@ variable {N : ℕ} (hpN : p.Coprime N)
 
 include hpN in
 /-- For `p ∤ N`, the matrices of `GL₂(ℤ_p)` placed at `p` lie in `K₁(N)`. -/
-private theorem ofAdicCompletionGL_mem_level1
+theorem ofAdicCompletionGL_mem_level1
     {g : GL (Fin 2) ((primePlace hp).adicCompletion ℚ)}
     (hg : g ∈ HeckeRing.GLn.integralGL ((primePlace hp).adicCompletionIntegers ℚ)
       ((primePlace hp).adicCompletion ℚ) (Fin 2)) :
@@ -301,28 +303,22 @@ private theorem ofAdicCompletionGL_mem_level1
   -- `algebraMap 𝒪_p ℚ_p` is by definition the inclusion of the valuation subring
   exact hg
 
-omit hpN in
-/-- The component at `p` of a matrix in `GL₂(Ô)` lies in `GL₂(ℤ_p)`. -/
-private theorem map_proj_mem_integralGL {u : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)}
-    (hu : u ∈ (integralGL ℚ (Fin 2) (R := ℤ)).range) :
-    GeneralLinearGroup.map (proj ℚ (primePlace hp) :
-        FiniteAdeleRing ℤ ℚ →+* (primePlace hp).adicCompletion ℚ) u ∈
-      HeckeRing.GLn.integralGL ((primePlace hp).adicCompletionIntegers ℚ)
-        ((primePlace hp).adicCompletion ℚ) (Fin 2) := by
-  rw [← level0_top, level0_eq_iInf_comap, Subgroup.mem_iInf] at hu
-  have h := hu (primePlace hp)
-  rw [Subgroup.mem_comap, comap_ofAdicCompletionGL_level0_of_not_le ℚ
-    (fun h ↦ (primePlace hp).isPrime.ne_top (top_le_iff.mp h))] at h
-  -- `algebraMap 𝒪_p ℚ_p` is by definition the inclusion of the valuation subring
-  exact h
-
-/-- `K₀(N)` lies in `GL₂(Ô)`. -/
-private theorem level0_le_range_integralGL (I : Ideal ℤ) :
-    level0 ℚ I ≤ (integralGL ℚ (Fin 2)).range :=
-  (level0_mono ℚ le_top).trans_eq (level0_top ℚ)
-
 variable {J : Subgroup (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))} {η : J →* ℂˣ} {k : ℤ}
   {φ : GL (Fin 2) (AdeleRing ℤ ℚ) → ℂ}
+
+include hpN in
+/-- **Adelic lifts are right invariant under `K_p = GL₂(ℤ_p)`** for `p ∤ N`, at a level containing
+`K₁(N)` with a character trivial on `K₁(N)`. This is the hypothesis of `heckeOperator_apply` and
+`heckeOperator_apply_mul_of_mem_integralGL`. -/
+theorem IsAdelicLift.apply_mul_ofFinite_ofAdicCompletionGL {f : ℍ → ℂ}
+    (hJ₁ : level1 ℚ (Ideal.span {(N : ℤ)}) ≤ J)
+    (hη : ∀ u : J, (u : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) ∈ level1 ℚ (Ideal.span {(N : ℤ)}) →
+      η u = 1) (h : IsAdelicLift J η k f φ) {g : GL (Fin 2) ((primePlace hp).adicCompletion ℚ)}
+    (hg : g ∈ HeckeRing.GLn.integralGL ((primePlace hp).adicCompletionIntegers ℚ)
+      ((primePlace hp).adicCompletion ℚ) (Fin 2)) (x : GL (Fin 2) (AdeleRing ℤ ℚ)) :
+    φ (x * ofFinite (ofAdicCompletionGL ℚ (primePlace hp) g)) = φ x := by
+  have hmem := ofAdicCompletionGL_mem_level1 hp hpN hg
+  rw [h.mul_ofFinite x ⟨_, hJ₁ hmem⟩, hη _ hmem, Units.val_one, one_mul]
 
 /-- **`R_p` on adelic lifts.** Let `K₁(N) ≤ J ≤ GL₂(Ô)`, let `η` be a character of `J` that is
 trivial on `K₁(N)`, and let `p ∤ N`. If `φ` is an adelic lift of `f`, then `R_p φ` is an adelic
@@ -342,18 +338,13 @@ theorem IsAdelicLift.heckeOperator_sum_primeRep {f : ℍ → ℂ}
     have hmem := ofAdicCompletionGL_mem_level1 hp hpN hg
     exact ⟨⟨_, hJ₁ hmem⟩, rfl, hη _ hmem⟩
   refine ⟨fun γ x ↦ ?_, fun x u ↦ heckeOperator_apply_mul_ofFinite hp hJ h.mul_ofFinite
-    (map_proj_mem_integralGL hp (hJ₀ u.property)) x, fun g hg ↦ ?_⟩
+    (mem_range_integralGL_iff_forall_place.mp (hJ₀ u.property) (primePlace hp)) x, fun g hg ↦ ?_⟩
   · have hγ : (fun z ↦ φ (ofRat γ * z)) = φ := funext (h.ofRat_mul γ)
     rw [← heckeOperator_comp_mul_left, hγ]
   · refine Eq.trans ?_ (unitarySlash_apply_of_det_pos k hg _ UpperHalfPlane.I)
-    have hφ (g : GL (Fin 2) ((primePlace hp).adicCompletion ℚ))
-        (hg : g ∈ HeckeRing.GLn.integralGL ((primePlace hp).adicCompletionIntegers ℚ)
-          ((primePlace hp).adicCompletion ℚ) (Fin 2)) (x : GL (Fin 2) (AdeleRing ℤ ℚ)) :
-        φ (x * ofFinite (ofAdicCompletionGL ℚ (primePlace hp) g)) = φ x := by
-      obtain ⟨w, hw, hηw⟩ := hJ g hg
-      rw [← hw, h.mul_ofFinite, hηw, Units.val_one, one_mul]
-    rw [heckeOperator_apply_eq_sum_heckeRep hp hφ (gamma0Twist N p hpN), unitarySlash_smul k hg,
-      unitarySlash_sum, Pi.smul_apply, Finset.sum_apply, Finset.smul_sum]
+    rw [heckeOperator_apply_eq_sum_heckeRep hp
+        (fun _ ↦ h.apply_mul_ofFinite_ofAdicCompletionGL hp hpN hJ₁ hη) (gamma0Twist N p hpN),
+      unitarySlash_smul k hg, unitarySlash_sum, Pi.smul_apply, Finset.sum_apply, Finset.smul_sum]
     refine Finset.sum_congr rfl fun o _ ↦ ?_
     have hmem := map_heckeRep_mul_ofAdicCompletionGL_mem_level1 hp hpN o
     rw [h.apply_ofReal_mul_ofFinite (val_det_heckeRep_pos hp _ o) hg (hJ₁ hmem),
@@ -426,7 +417,7 @@ theorem hecke_adelize {χ : (ZMod N)ˣ →* ℂˣ} {f : ModularForm ((Gamma1 N).
         adelize (level0 ℚ (Ideal.span {(N : ℤ)})) (levelCharacter N χ) k
           (heckeTNat k p (_hn := ⟨hp.ne_zero⟩) f) := by
   rw [coe_heckeTNat]
-  exact heckeOperator_adelize hp hpN (level1_le_level0 ℚ _) (level0_le_range_integralGL _)
+  exact heckeOperator_adelize hp hpN (level1_le_level0 ℚ _) (level0_le_range_integralGL ℚ _)
     (fun _ hu ↦ levelCharacter_eq_one_of_mem_level1 N χ hu) f (by
       rw [levelFunctions_level0]
       exact (coe_mem_functionCharSpace_iff k χ f).mpr hf)
@@ -441,7 +432,7 @@ theorem hecke_adelize_cuspForm {χ : (ZMod N)ˣ →* ℂˣ}
         adelize (level0 ℚ (Ideal.span {(N : ℤ)})) (levelCharacter N χ) k
           (heckeTCuspNat k p (_hn := ⟨hp.ne_zero⟩) f) := by
   rw [coe_heckeTCuspNat]
-  exact heckeOperator_adelize hp hpN (level1_le_level0 ℚ _) (level0_le_range_integralGL _)
+  exact heckeOperator_adelize hp hpN (level1_le_level0 ℚ _) (level0_le_range_integralGL ℚ _)
     (fun _ hu ↦ levelCharacter_eq_one_of_mem_level1 N χ hu) f (by
       rw [levelFunctions_level0]
       exact (coe_mem_functionCharSpace_iff_mem_cuspFormCharSpace k χ f).mpr hf)
@@ -456,7 +447,7 @@ theorem hecke_adelize_Gamma1 (f : ModularForm ((Gamma1 N).map (mapGL ℝ)) k) :
           (heckeTNat k p (_hn := ⟨hp.ne_zero⟩) f) := by
   rw [coe_heckeTNat]
   exact heckeOperator_adelize hp hpN le_rfl
-    ((level1_le_level0 ℚ _).trans (level0_le_range_integralGL _)) (fun _ _ ↦ by simp) f
+    (level1_le_range_integralGL ℚ _) (fun _ _ ↦ by simp) f
     (isAdelicLift_slashInvariantForm_Gamma1 f).mem_levelFunctions
 
 include hpN in
@@ -469,7 +460,7 @@ theorem hecke_adelize_cuspForm_Gamma1 (f : CuspForm ((Gamma1 N).map (mapGL ℝ))
           (heckeTCuspNat k p (_hn := ⟨hp.ne_zero⟩) f) := by
   rw [coe_heckeTCuspNat]
   exact heckeOperator_adelize hp hpN le_rfl
-    ((level1_le_level0 ℚ _).trans (level0_le_range_integralGL _)) (fun _ _ ↦ by simp) f
+    (level1_le_range_integralGL ℚ _) (fun _ _ ↦ by simp) f
     (isAdelicLift_slashInvariantForm_Gamma1 f).mem_levelFunctions
 
 /-! ### Eigenvalues -/
@@ -486,14 +477,15 @@ theorem unitaryEigenvalue_def (k : ℤ) (p : ℕ) (a : ℂ) :
 
 include hpN in
 /-- **The eigenvalue of `R_p`**: if `T_p f = a f`, then `R_p φ = p^{1-k/2} a φ` for an adelic lift
-`φ` of `f` at the level `K₁(N)`, `p ∤ N`. By `IsAdelicLift.mono_of_forall_eq_one` this applies to
-lifts at a larger level with a character trivial on `K₁(N)`. -/
+`φ` of `f` at the level `K₁(N)`, `p ∤ N`. By `IsAdelicLift.level1_of_level0` this applies to
+lifts at the level `K₀(N)` with nebentypus, and by `IsAdelicLift.mono_of_forall_eq_one` to lifts at
+any larger level with a character trivial on `K₁(N)`. -/
 theorem IsAdelicLift.heckeOperator_eq_smul (f : F)
     (h : IsAdelicLift (level1 ℚ (Ideal.span {(N : ℤ)})) 1 k f φ) {a : ℂ}
     (ha : heckeSlashSum k (diagCosetGamma1 N p) ⇑f = a • ⇑f) :
     heckeOperator hp φ = ((((p : ℝ) ^ (1 - (k : ℝ) / 2) : ℝ) : ℂ) * a) • φ := by
   have hL := h.heckeOperator_heckeSlashSum hp hpN le_rfl
-    ((level1_le_level0 ℚ _).trans (level0_le_range_integralGL _)) (fun _ _ ↦ by simp) f
+    (level1_le_range_integralGL ℚ _) (fun _ _ ↦ by simp) f
   rw [ha, smul_smul] at hL
   exact hL.unique (isOpen_of_level1_le le_rfl) (integralUnits_le_map_det_of_level1_le le_rfl)
     (h.smul _)
@@ -519,10 +511,9 @@ theorem smul_heckeOperator_adelize_eigenformAwayFromLevel (f : EigenformAwayFrom
       unitaryEigenvalue k p (f.eigenvalue ⟨p, hp.pos⟩ hpN) •
         adelize (level0 ℚ (Ideal.span {(N : ℤ)})) (levelCharacter N f.χ) k f.toCuspForm := by
   have : NeZero p := ⟨hp.ne_zero⟩
-  refine ((isAdelicLift_of_mem_functionCharSpace
+  refine (isAdelicLift_of_mem_functionCharSpace
     ((coe_mem_functionCharSpace_iff_mem_cuspFormCharSpace k f.χ f.toCuspForm).mpr
-      f.mem_charSpace)).mono_of_forall_eq_one (level1_le_level0 ℚ _)
-    fun _ hu ↦ levelCharacter_eq_one_of_mem_level1 N f.χ hu)
+      f.mem_charSpace)).level1_of_level0
       |>.smul_heckeOperator_eq_unitaryEigenvalue_smul hp hpN f.toCuspForm ?_
   rw [← coe_heckeTCuspNat, f.heckeTCuspNat_eq_eigenvalue_smul hp hpN, FunLike.coe_smul]
 
@@ -534,13 +525,9 @@ theorem smul_heckeOperator_adelize_eigenform (f : Eigenform N k) :
         (adelize (level0 ℚ (Ideal.span {(N : ℤ)})) (levelCharacter N f.χ) k f.toCuspForm) =
       unitaryEigenvalue k p (f.eigenvalue ⟨p, hp.pos⟩) •
         adelize (level0 ℚ (Ideal.span {(N : ℤ)})) (levelCharacter N f.χ) k f.toCuspForm := by
-  have : NeZero p := ⟨hp.ne_zero⟩
-  refine ((isAdelicLift_of_mem_functionCharSpace
-    ((coe_mem_functionCharSpace_iff_mem_cuspFormCharSpace k f.χ f.toCuspForm).mpr
-      f.mem_charSpace)).mono_of_forall_eq_one (level1_le_level0 ℚ _)
-    fun _ hu ↦ levelCharacter_eq_one_of_mem_level1 N f.χ hu)
-      |>.smul_heckeOperator_eq_unitaryEigenvalue_smul hp hpN f.toCuspForm ?_
-  rw [← coe_heckeTCuspNat, f.heckeTCuspNat_eq_eigenvalue_smul hp, FunLike.coe_smul]
+  simpa only [Eigenform.toEigenformAwayFromLevel_eigenvalue f ⟨p, hp.pos⟩ hpN,
+    Eigenform.toEigenformAwayFromLevel_χ, Eigenform.toEigenformAwayFromLevel_toCuspForm] using
+    smul_heckeOperator_adelize_eigenformAwayFromLevel hp hpN f.toEigenformAwayFromLevel
 
 end Comparison
 

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Examples.NumberTheory.ModularForms.Fricke.Hecke
-public import TauCeti.NumberTheory.ModularForms.Adelization.Hecke
+public import TauCeti.NumberTheory.ModularForms.Adelization.Hecke.Basic
 public import TauCeti.NumberTheory.ModularForms.LevelOne.Discriminant.Eigenform
 import TauCeti.NumberTheory.DirichletCharacter.Basic
 
@@ -121,8 +121,7 @@ theorem heckeOperator_two_eisensteinOneQuartic :
     rw [← coe_heckeTNat, heckeTNat_two_eisensteinOneQuartic, FunLike.coe_smul]
   have hexp : 1 - ((3 : ℤ) : ℝ) / 2 = -(1 / 2) := by norm_num
   have h := (isAdelicLift_of_mem_functionCharSpace
-    eisensteinOneQuartic_mem_functionCharSpace).mono_of_forall_eq_one (level1_le_level0 ℚ _)
-      fun _ hu ↦ levelCharacter_eq_one_of_mem_level1 5 quarticUnitHom hu
+    eisensteinOneQuartic_mem_functionCharSpace).level1_of_level0
   rw [h.heckeOperator_eq_smul Nat.prime_two (by norm_num) eisensteinOneQuartic ha, hexp]
 
 /-- Right translation by `u ∈ K₀(5)` with lower-right entry `2` multiplies the adelization of
