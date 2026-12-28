@@ -80,7 +80,9 @@ This file collects general `Ext` API that Mathlib does not state in this form:
   second and bijectivity on the third terms in degree `j` give bijectivity on the first terms in
   degree `j + 1` (`CategoryTheory.ShortComplex.ShortExact.postcomp_mk₀_τ₁_bijective`);
 * the contravariant connecting maps are natural in the short exact sequence
-  (`CategoryTheory.ShortComplex.ShortExact.mk₀_τ₃_comp_extClass_comp`);
+  (`CategoryTheory.ShortComplex.ShortExact.mk₀_τ₃_comp_extClass_comp`), and the extension classes
+  of an objectwise short exact sequence of functors are natural in the object
+  (`CategoryTheory.Abelian.Ext.mk₀_map_comp_extClass`);
 * precomposition with `S.g` is injective on `Extⁿ(-, Y)` when precomposition with `S.f` is onto
   `Extⁿ⁻¹(S.X₁, Y)` (`CategoryTheory.ShortComplex.ShortExact.precomp_mk₀_g_injective`);
 * extension of morphisms along a short exact sequence `S` whose cokernel `S.X₃` has
@@ -738,6 +740,20 @@ theorem postcomp_mk₀_τ₁_bijective {S₁ S₂ : ShortComplex C}
   · simp [ShortComplex.ShortExact.extClass_naturality hS₁ hS₂ φ]
 
 end CategoryTheory.ShortComplex.ShortExact
+
+namespace CategoryTheory.Abelian
+
+/-- The connecting classes `(hS X).extClass` of an objectwise short exact sequence of functors `S`
+are natural in `X`. -/
+theorem Ext.mk₀_map_comp_extClass {D : Type*} [Category* D] {C : Type u} [Category.{v} C]
+    [Abelian C] [HasExt.{w} C] (S : ShortComplex (D ⥤ C))
+    (hS : ∀ X : D, (S.map ((evaluation D C).obj X)).ShortExact) {X Y : D} (f : X ⟶ Y) :
+    (Ext.mk₀ (S.X₃.map f)).comp (hS Y).extClass (zero_add 1) =
+      (hS X).extClass.comp (Ext.mk₀ (S.X₁.map f)) (add_zero 1) :=
+  -- The components of `S.mapNatTrans ((evaluation D C).map f)` are by definition the `S.Xᵢ.map f`.
+  ((hS X).extClass_naturality (hS Y) (S.mapNatTrans ((evaluation D C).map f))).symm
+
+end CategoryTheory.Abelian
 
 namespace DerivedCategory
 
