@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.Transfer
 public import TauCeti.GroupTheory.PiCore
 public import TauCeti.GroupTheory.SpecificGroups.Quaternion.Subgroup
 public import TauCeti.GroupTheory.TrivialIntersection
+import TauCeti.GroupTheory.Sylow.Basic
 
 /-!
 # The order-four subgroup of a generalized quaternion Sylow `2`-subgroup
@@ -42,8 +43,7 @@ For an arbitrary subgroup `P ≃* QuaternionGroup m`, transporting the structure
 When `G` is finite and `P = S` is a Sylow `2`-subgroup:
 
 * `MulEquiv.not_two_dvd_relIndex_centralizer_zpowers_quaternionQuarterTurn`: `S ⊓ C` is a Sylow
-  `2`-subgroup of `C`; otherwise a Sylow `2`-subgroup of `G` would centralize `U`, which is
-  impossible since the centre of a generalized quaternion group has order two.
+  `2`-subgroup of `C`, since `[C : S ⊓ C] = [H : S]` by the two indices equal to two.
 * `MulEquiv.isComplement'_piCore_centralizer_zpowers_quaternionQuarterTurn`: `C` has the normal
   `2`-complement `O(C) = O_{2'}(C)`, by Burnside's transfer theorem for the cyclic Sylow
   subgroup `S ⊓ C`; so `C = O(C) ⋊ (S ⊓ C)`.
@@ -56,8 +56,7 @@ When `G` is finite and `P = S` is a Sylow `2`-subgroup:
   (`MulEquiv.centralizer_le_centralizer_zpowers_quaternionQuarterTurn`).
 * `MulEquiv.isTISet_setOf_mem_centralizer_zpowers_quaternionQuarterTurn_and_four_dvd_orderOf`:
   the set `K` of elements of `C` of order divisible by four is a trivial-intersection set for
-  `H`: if `k` and `g k g⁻¹` both lie in `K`, then `U` and `g U g⁻¹` are subgroups of order four of
-  the cyclic group `⟨g k g⁻¹⟩`, hence equal, and `g ∈ H`.
+  `H`, by `TauCeti.isTISet_normalizer_of_le_zpowers`.
 
 The trivial-intersection set `K`, together with `C_G(k) ≤ H` for `k ∈ K`, is the input to the
 comparison of the Dade isometry with ordinary induction from `H`.
@@ -190,10 +189,8 @@ theorem relIndex_centralizer_normalizer_zpowers_quaternionQuarterTurn [NeZero m]
 /-- The quarter turn centralizes the cyclic subgroup `U` it generates. -/
 @[simp]
 theorem quaternionQuarterTurn_mem_centralizer :
-    e.quaternionQuarterTurn ∈ centralizer (zpowers e.quaternionQuarterTurn : Set G) := by
-  rw [mem_centralizer_iff]
-  rintro _ ⟨k, rfl⟩
-  exact ((Commute.refl _).zpow_left k).eq
+    e.quaternionQuarterTurn ∈ centralizer (zpowers e.quaternionQuarterTurn : Set G) :=
+  le_centralizer (zpowers e.quaternionQuarterTurn) (mem_zpowers _)
 
 /-- For even nonzero `m`, every element of order four of `C_P(U)` generates `U`: the rotation
 subgroup of `QuaternionGroup m` has a unique subgroup of order four. -/
@@ -211,61 +208,33 @@ section Sylow
 
 variable [Finite G] {S : Sylow 2 G} (e : (S : Subgroup G) ≃* QuaternionGroup m)
 
-/-- A finite generalized quaternion group `QuaternionGroup m` has `m ≠ 0`. -/
-private theorem neZero_of_finite (f : P ≃* QuaternionGroup m) : NeZero m :=
-  ⟨by
-    rintro rfl
-    have h := Nat.card_congr f.toEquiv
-    rw [natCard_quaternionGroup, mul_zero] at h
-    exact Nat.card_pos.ne' h⟩
-
 /-- For a generalized quaternion Sylow `2`-subgroup `S` (`m` even), the index of `S ⊓ C_G(U)` in
 `C_G(U)` is odd: `S ⊓ C_G(U)` is a Sylow `2`-subgroup of `C_G(U)`. -/
 theorem not_two_dvd_relIndex_centralizer_zpowers_quaternionQuarterTurn (hm : Even m) :
     ¬ 2 ∣ (S : Subgroup G).relIndex (centralizer (zpowers e.quaternionQuarterTurn : Set G)) := by
-  have := e.neZero_of_finite
-  set u := e.quaternionQuarterTurn
-  set C := centralizer (zpowers u : Set G)
-  intro h2
-  -- `X = S ⊓ C` has index two in `S`.
-  have hSC := e.natCard_eq_two_mul_natCard_centralizer_inf hm
-  obtain ⟨k, hk⟩ := (S.isPGroup.to_le (inf_le_left : (S : Subgroup G) ⊓ C ≤ S)).exists_card_eq
-  -- If `2` divides `[C : X]`, then `X` lies in a `2`-subgroup `T` of `C` of order `2 * |X| = |S|`.
-  have hdvd : 2 ^ (k + 1) ∣ Nat.card C := by
-    rw [← relIndex_mul_card (S : Subgroup G) C, hk, pow_succ']
-    exact mul_dvd_mul h2 dvd_rfl
-  have hX : Nat.card (((S : Subgroup G) ⊓ C).subgroupOf C) = 2 ^ k := by
-    rw [← hk]
-    exact Nat.card_congr (subgroupOfEquivOfLe inf_le_right).toEquiv
-  obtain ⟨T, hT, hXT⟩ := Sylow.exists_subgroup_card_pow_succ hdvd hX
-  have hTcard : Nat.card (T.map C.subtype) = 2 ^ (Nat.card G).factorization 2 := by
-    rw [card_map_of_injective C.subtype_injective, hT, ← S.card_eq_multiplicity, hSC, inf_comm,
-      hk, pow_succ']
-  -- So `T` is a Sylow `2`-subgroup of `G` centralizing `U = ⟨u⟩ ≤ T`.
-  let T' := Sylow.ofCard _ hTcard
-  have hT' : (T' : Subgroup G) = T.map C.subtype := Sylow.coe_ofCard _ _
-  have huT : u ∈ (T' : Subgroup G) :=
-    hT' ▸ mem_map.mpr ⟨⟨u, e.quaternionQuarterTurn_mem_centralizer⟩, hXT
-      (mem_subgroupOf.mpr ⟨e.quaternionQuarterTurn_mem, e.quaternionQuarterTurn_mem_centralizer⟩),
-      rfl⟩
-  have hcen : zpowers (⟨u, huT⟩ : (T' : Subgroup G)) ≤ center T' := by
-    rw [zpowers_le, mem_center_iff]
-    rintro ⟨_, hg⟩
-    obtain ⟨g, -, rfl⟩ := mem_map.mp (hT' ▸ hg)
-    exact Subtype.ext (mem_centralizer_iff.mp g.property u (mem_zpowers u)).symm
-  -- But the centre of `T ≅ S ≅ QuaternionGroup m` has order two, while `U` has order four.
-  have h := card_dvd_of_le hcen
-  rw [Nat.card_zpowers, orderOf_mk, e.orderOf_quaternionQuarterTurn hm,
-    Nat.card_congr (centerCongr ((Sylow.equiv T' S).trans e)).toEquiv,
-    natCard_center_quaternionGroup (by rintro rfl; exact Nat.not_even_one hm)] at h
-  exact absurd h (by decide)
+  have := Finite.of_equiv _ e.toEquiv
+  have := neZero_of_finite_quaternionGroup m
+  set C := centralizer (zpowers e.quaternionQuarterTurn : Set G)
+  set N := normalizer (zpowers e.quaternionQuarterTurn : Set G)
+  have hSN : (S : Subgroup G) ≤ N := e.le_normalizer_zpowers_quaternionQuarterTurn
+  -- `[C : S ⊓ C] * [N : C] = [N : S ⊓ C] = [S : S ⊓ C] * [N : S]`, and `[N : C] = [S : S ⊓ C] = 2`.
+  have h1 := relIndex_inf_mul_relIndex (S : Subgroup G) C N
+  have h2 := relIndex_inf_mul_relIndex C (S : Subgroup G) N
+  rw [inf_of_le_left (centralizer_le_normalizer _),
+    e.relIndex_centralizer_normalizer_zpowers_quaternionQuarterTurn hm] at h1
+  rw [inf_of_le_left hSN, e.relIndex_centralizer_zpowers_quaternionQuarterTurn hm, inf_comm,
+    ← h1, mul_comm] at h2
+  -- So `[C : S ⊓ C] = [N : S]`, which divides the odd number `[G : S]`.
+  rw [← Nat.eq_of_mul_eq_mul_right two_pos h2]
+  exact fun h ↦ S.not_dvd_index (h.trans (relIndex_dvd_index_of_le hSN))
 
 /-- For a generalized quaternion Sylow `2`-subgroup `S` (`m` even), the `2'`-core `O(C)` of
 `C = C_G(U)` is a normal complement of the Sylow `2`-subgroup `S ⊓ C` of `C`. -/
 theorem isComplement'_piCore_centralizer_zpowers_quaternionQuarterTurn (hm : Even m) :
     (piCore {2}ᶜ (centralizer (zpowers e.quaternionQuarterTurn : Set G))).IsComplement'
       ((S : Subgroup G).subgroupOf (centralizer (zpowers e.quaternionQuarterTurn : Set G))) := by
-  have := e.neZero_of_finite
+  have := Finite.of_equiv _ e.toEquiv
+  have := neZero_of_finite_quaternionGroup m
   set C := centralizer (zpowers e.quaternionQuarterTurn : Set G)
   -- `X = S ⊓ C` is a cyclic Sylow `2`-subgroup of `C`.
   let X : Sylow 2 C := (S.isPGroup.comap_subtype (K := C)).toSylow
@@ -292,7 +261,8 @@ private theorem isComplement'_map_piCore_centralizer (hm : Even m) :
         (centralizer (zpowers e.quaternionQuarterTurn : Set G)).subtype).subgroupOf
         (normalizer (zpowers e.quaternionQuarterTurn : Set G))).IsComplement'
       ((S : Subgroup G).subgroupOf (normalizer (zpowers e.quaternionQuarterTurn : Set G))) := by
-  have := e.neZero_of_finite
+  have := Finite.of_equiv _ e.toEquiv
+  have := neZero_of_finite_quaternionGroup m
   set C := centralizer (zpowers e.quaternionQuarterTurn : Set G)
   set N := normalizer (zpowers e.quaternionQuarterTurn : Set G)
   set O := piCore {2}ᶜ C
@@ -351,21 +321,20 @@ private theorem exists_conj_mem_of_orderOf_eq_four (hm : Even m) {w : G}
   set C := centralizer (zpowers e.quaternionQuarterTurn : Set G)
   let X : Sylow 2 C := (S.isPGroup.comap_subtype (K := C)).toSylow
     (e.not_two_dvd_relIndex_centralizer_zpowers_quaternionQuarterTurn hm)
-  have hW : IsPGroup 2 (zpowers (⟨w, hwC⟩ : C)) :=
-    IsPGroup.of_card (n := 2) (by rw [Nat.card_zpowers, orderOf_mk, hw]; rfl)
-  obtain ⟨P', hP'⟩ := hW.exists_le_sylow
-  obtain ⟨c, rfl⟩ := MulAction.exists_smul_eq C X P'
+  obtain ⟨x, hx⟩ := X.exists_isConj_of_orderOf_dvd_pow (g := ⟨w, hwC⟩) (n := 2) (by simp [hw])
+  obtain ⟨c, hc⟩ := isConj_iff.mp hx
   refine ⟨c, c.property, ?_⟩
-  have h := hP' (mem_zpowers _)
-  rw [Sylow.coe_subgroup_smul, mem_pointwise_smul_iff_inv_smul_mem] at h
-  simpa [mul_assoc, X, mem_subgroupOf] using h
+  have h : (c : G) * (x : C) * (c : G)⁻¹ = w := congrArg Subtype.val hc
+  rw [← h]
+  simpa [mul_assoc] using mem_subgroupOf.mp x.property
 
 /-- For a generalized quaternion Sylow `2`-subgroup `S` (`m` even), every element `k` of
 `C_G(U)` of order divisible by four has `U ≤ ⟨k⟩`. -/
 theorem zpowers_quaternionQuarterTurn_le_zpowers (hm : Even m) {k : G}
     (hk : k ∈ centralizer (zpowers e.quaternionQuarterTurn : Set G)) (h4 : 4 ∣ orderOf k) :
     zpowers e.quaternionQuarterTurn ≤ zpowers k := by
-  have := e.neZero_of_finite
+  have := Finite.of_equiv _ e.toEquiv
+  have := neZero_of_finite_quaternionGroup m
   set u := e.quaternionQuarterTurn
   -- `w = k ^ (o(k) / 4)` has order four; a conjugate `c⁻¹ w c` with `c ∈ C` lies in `S ⊓ C`.
   have hw : orderOf (k ^ (orderOf k / 4)) = 4 :=
@@ -400,29 +369,12 @@ order divisible by four form a trivial-intersection set for `N_G(U)`. -/
 theorem isTISet_setOf_mem_centralizer_zpowers_quaternionQuarterTurn_and_four_dvd_orderOf
     (hm : Even m) :
     IsTISet {k | k ∈ centralizer (zpowers e.quaternionQuarterTurn : Set G) ∧ 4 ∣ orderOf k}
-      (normalizer (zpowers e.quaternionQuarterTurn : Set G)) where
-  subset _ hk := centralizer_le_normalizer _ hk.1
-  conj_mem h hh k hk := by
-    refine ⟨(normal_subgroupOf_iff (centralizer_le_normalizer _)).mp inferInstance k h hk.1 hh, ?_⟩
-    rw [← MulAut.conj_apply, MulEquiv.orderOf_eq]
+      (normalizer (zpowers e.quaternionQuarterTurn : Set G)) := by
+  refine isTISet_normalizer_of_le_zpowers (fun h hh k hk ↦ ⟨?_, ?_⟩)
+    fun k hk ↦ e.zpowers_quaternionQuarterTurn_le_zpowers hm hk.1 hk.2
+  · exact (normal_subgroupOf_iff (centralizer_le_normalizer _)).mp inferInstance k h hk.1 hh
+  · rw [← MulAut.conj_apply, MulEquiv.orderOf_eq]
     exact hk.2
-  disjoint_conj g hg k hk hgk := by
-    set U := zpowers e.quaternionQuarterTurn
-    -- Both `U` and `g U g⁻¹` are subgroups of order four of the cyclic group `⟨g k g⁻¹⟩`.
-    have h1 : U ≤ zpowers (g * k * g⁻¹) :=
-      e.zpowers_quaternionQuarterTurn_le_zpowers hm hgk.1 hgk.2
-    have h2 : U.map (MulAut.conj g).toMonoidHom ≤ zpowers (g * k * g⁻¹) := by
-      have h := map_mono (f := (MulAut.conj g).toMonoidHom)
-        (e.zpowers_quaternionQuarterTurn_le_zpowers hm hk.1 hk.2)
-      rwa [MonoidHom.map_zpowers _ k, MulEquiv.coe_toMonoidHom, MulAut.conj_apply] at h
-    have hcard : Nat.card (U.map (MulAut.conj g).toMonoidHom) = Nat.card U :=
-      card_map_of_injective (MulAut.conj g).injective
-    have heq : U.subgroupOf (zpowers (g * k * g⁻¹)) =
-        (U.map (MulAut.conj g).toMonoidHom).subgroupOf (zpowers (g * k * g⁻¹)) := by
-      rw [IsCyclic.subgroup_eq_iff_card_eq, Nat.card_congr (subgroupOfEquivOfLe h1).toEquiv,
-        Nat.card_congr (subgroupOfEquivOfLe h2).toEquiv, hcard]
-    rw [subgroupOf_inj, inf_of_le_left h1, inf_of_le_left h2] at heq
-    exact hg (mem_normalizer_iff_map_conj_eq.mpr heq.symm)
 
 end Sylow
 
