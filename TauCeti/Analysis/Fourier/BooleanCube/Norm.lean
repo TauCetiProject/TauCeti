@@ -202,13 +202,14 @@ theorem norm_toLp_le_mul_norm_toLp_iff {E : Type*} [SeminormedAddCommGroup E] {r
 open MeasureTheory ProbabilityTheory in
 /-- The measure-theoretic `Lᵖ` seminorm of a vector-valued function on the cube, for the uniform
 probability measure, is the cube norm of its pointwise norm. -/
-theorem eLpNorm_uniformOn_univ_eq_ofReal_cubeNorm {E : Type*} [SeminormedAddCommGroup E]
+theorem eLpNorm_uniformOn_univ_eq_ofReal_cubeNorm {E : Type*} [SeminormedAddGroup E]
     [MeasurableSpace (ι → ZMod 2)] [MeasurableSingletonClass (ι → ZMod 2)] {p : ℝ} (hp : 0 < p)
     (f : (ι → ZMod 2) → E) :
     eLpNorm f (.ofReal p) (uniformOn Set.univ) = ENNReal.ofReal (cubeNorm p fun x ↦ ‖f x‖) := by
   rw [← eLpNorm_norm_of_seminormedAddGroup _ .of_discrete,
     MemLp.eLpNorm_eq_integral_rpow_norm (by positivity) (by finiteness)
       MemLp.of_discrete, ENNReal.toReal_ofReal hp.le]
-  simp only [norm_norm, Probability.integral_uniformOn_univ_eq_expect, cubeNorm_def, abs_norm]
+  simp only [Probability.integral_uniformOn_univ_eq_expect, cubeNorm_def, Real.norm_eq_abs,
+    abs_norm]
 
 end TauCeti

@@ -87,6 +87,13 @@ theorem walshMultiplier_eq_sum_smul (b : Finset ι → 𝕜) (f : (ι → ZMod 2
   rw [walshMultiplier_apply, Finset.sum_apply]
   exact sum_congr rfl fun S _ ↦ smul_comm _ _ _
 
+/-- A Walsh multiplier in `ℓʳ` as a linear combination of the Walsh terms of its argument. -/
+theorem sum_smul_toLp_walsh_smul {E : Type*} [AddCommGroup E] [Module ℝ E] [Module 𝕜 E]
+    [SMulCommClass ℝ 𝕜 E] {r : ENNReal} (b : Finset ι → 𝕜) (f : (ι → ZMod 2) → E) :
+    ∑ S, b S • WithLp.toLp r (fun x ↦ walsh S x • walshCoeff f S) =
+      WithLp.toLp r (walshMultiplier b f) := by
+  simp only [walshMultiplier_eq_sum_smul, WithLp.toLp_sum, WithLp.toLp_smul]
+
 /-- A Walsh multiplier multiplies the coefficient at `S` by the value of its symbol at `S`. -/
 @[simp] theorem walshCoeff_walshMultiplier (b : Finset ι → 𝕜) (f : (ι → ZMod 2) → E)
     (S : Finset ι) : walshCoeff (walshMultiplier b f) S = b S • walshCoeff f S :=

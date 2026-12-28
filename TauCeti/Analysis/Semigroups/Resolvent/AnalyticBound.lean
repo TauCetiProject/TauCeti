@@ -10,7 +10,8 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 import Mathlib.Analysis.Complex.RemovableSingularity
 import Mathlib.Analysis.Normed.Module.DoubleDual
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
-import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.Analysis.Complex.Sector.LogCoordinates
+import TauCeti.Analysis.Normed.Group.NearbyNorm
 import TauCeti.MeasureTheory.Integral.Circle.Integral
 
 /-!
@@ -47,31 +48,6 @@ open scoped Real Topology
 
 namespace TauCeti.Semigroups
 
-/-- In logarithmic coordinates the strip `θ ≤ y ≤ 2 π - θ` lies outside the open sector of
-half-angle `θ`. -/
-private theorem le_abs_arg_exp {θ y : ℝ} (hθ : 0 < θ) (hy : y ∈ Icc θ (2 * π - θ)) (x : ℝ) :
-    θ ≤ |(exp (x + y * I)).arg| := by
-  rw [exp_add, ← ofReal_exp]
-  rcases le_or_gt y π with h | h
-  · rw [abs_arg_ofReal_mul_exp_mul_I (Real.exp_pos x) (abs_le.2 ⟨by linarith [hy.1], h⟩)]
-    exact hy.1.trans (le_abs_self y)
-  · have hper : exp (y * I) = exp ((y - 2 * π : ℝ) * I) := by
-      rw [← exp_mul_I_periodic.sub_eq]
-      push_cast
-      rfl
-    rw [hper, abs_arg_ofReal_mul_exp_mul_I (Real.exp_pos x)
-      (abs_le.2 ⟨by linarith, by linarith [hy.2]⟩)]
-    exact (by linarith [hy.2] : θ ≤ -(y - 2 * π)).trans (neg_le_abs _)
-
-/-- If `|arg z| ≤ π / 2 - θ`, then `z w` lies in the closed right half-plane for `w` in the closed
-sector of half-angle `θ`. -/
-private theorem re_mul_exp_nonneg {θ y : ℝ} {z : ℂ} (hz : |z.arg| ≤ π / 2 - θ) (hy : |y| ≤ θ)
-    (x : ℝ) : 0 ≤ (z * exp (x + y * I)).re := by
-  have hsum := abs_le.1 ((abs_add_le z.arg y).trans (add_le_add hz hy))
-  rw [exp_add, ← ofReal_exp, mul_left_comm, re_ofReal_mul, re_mul_exp_ofReal_mul_I_eq_norm_mul_cos]
-  exact mul_nonneg (Real.exp_pos x).le (mul_nonneg (norm_nonneg z)
-    (Real.cos_nonneg_of_mem_Icc ⟨by linarith [hsum.1], by linarith [hsum.2]⟩))
-
 section Scalar
 
 variable {κ : Type*} [Fintype κ] {a c : κ → ℂ} {θ D : ℝ} {z : ℂ}
@@ -103,12 +79,12 @@ private theorem integral_logIntegrand {R : ℝ} (hR : ∀ k, ‖a k‖ < R) (hR�
     simpa only [smul_eq_mul] using h
   have hint (k : κ) : CircleIntegrable
       (fun w ↦ ((w - a k) ^ 2)⁻¹ * exp (-(z * w)) * c k) 0 R := by
-    refine ContinuousOn.circleIntegrable hR₀.le ?_
-    refine (ContinuousOn.mul (ContinuousOn.inv₀ (by fun_prop) fun w hw ↦ ?_)
-      (by fun_prop)).mul continuousOn_const
-    refine pow_ne_zero 2 (sub_ne_zero.2 ?_)
-    rintro rfl
-    exact (hR k).ne (mem_sphere_zero_iff_norm.1 hw)
+    have hf : CircleIntegrable (fun w ↦ exp (-(z * w)) * c k) 0 R :=
+      ContinuousOn.circleIntegrable hR₀.le (by fun_prop)
+    have ha : a k ∉ Metric.sphere (0 : ℂ) |R| := by
+      rw [abs_of_pos hR₀, mem_sphere_zero_iff_norm]
+      exact (hR k).ne
+    simpa only [zpow_neg, zpow_ofNat, smul_eq_mul, mul_assoc] using hf.sub_zpow_smul (-2) ha
   calc I * ∫ y in -θ..2 * π - θ, logIntegrand a c z (Real.log R + y * I)
       = ∮ w in C(0, R), ∑ k, ((w - a k) ^ 2)⁻¹ * exp (-(z * w)) * c k := by
         rw [← neg_add_eq_sub, TauCeti.circleIntegral_eq_intervalIntegral_add_two_pi _ 0 R (-θ),
@@ -145,13 +121,13 @@ private theorem norm_logIntegrand_le {x y M : ℝ}
 
 /-- Along the rays bounding the sector, the integral of the integrand is at most `D ‖z‖`. -/
 private theorem norm_integral_ray_le (hz : |z.arg| ≤ π / 2 - θ) (hz₀ : z ≠ 0)
-    (hθ : 0 < θ) (hθπ : θ ≤ π / 2)
+    (hθ : 0 < θ)
     (hD : ∀ w : ℂ, θ ≤ |w.arg| → ‖w‖ ^ 2 * ‖∑ k, ((w - a k) ^ 2)⁻¹ * c k‖ ≤ D)
     {y : ℝ} (hy : y = θ ∨ y = 2 * π - θ) {b : ℝ} (hb : Real.log ‖z‖⁻¹ ≤ b) :
     ‖∫ x in Real.log ‖z‖⁻¹..b, logIntegrand a c z (x + y * I)‖ ≤ D * ‖z‖ := by
   have hmem : y ∈ Icc θ (2 * π - θ) := by
-    rcases hy with rfl | rfl <;> constructor <;> linarith [Real.pi_pos]
-  have hD₀ : 0 ≤ D := (by positivity : (0 : ℝ) ≤ _).trans (hD _ (le_abs_arg_exp hθ hmem 0))
+    rcases hy with rfl | rfl <;> constructor <;> linarith [Real.pi_pos, abs_nonneg z.arg]
+  have hD₀ : 0 ≤ D := (by positivity : (0 : ℝ) ≤ _).trans (hD _ (le_abs_arg_exp hmem 0))
   have hre (x : ℝ) : 0 ≤ (z * exp (x + y * I)).re := by
     rcases hy with rfl | rfl
     · exact re_mul_exp_nonneg hz (abs_of_pos hθ).le x
@@ -162,7 +138,7 @@ private theorem norm_integral_ray_le (hz : |z.arg| ≤ π / 2 - θ) (hz₀ : z �
       rw [hper]
       exact re_mul_exp_nonneg hz (by rw [abs_neg, abs_of_pos hθ]) x
   have hbound (x : ℝ) : ‖logIntegrand a c z (x + y * I)‖ ≤ D * Real.exp (-x) := by
-    refine (norm_logIntegrand_le (hD _ (le_abs_arg_exp hθ hmem x))).trans ?_
+    refine (norm_logIntegrand_le (hD _ (le_abs_arg_exp hmem x))).trans ?_
     exact mul_le_of_le_one_left (by positivity) (Real.exp_le_one_iff.2 (neg_nonpos.2 (hre x)))
   refine (intervalIntegral.norm_integral_le_of_norm_le hb (.of_forall fun x _ ↦ hbound x)
     (Continuous.intervalIntegrable (by fun_prop) _ _)).trans ?_
@@ -175,7 +151,7 @@ private theorem norm_integral_ray_le (hz : |z.arg| ≤ π / 2 - θ) (hz₀ : z �
 /-- **Contour deformation.** The part of the large circle outside the sector is replaced by the two
 rays and the small arc. The remaining integrals are over the part of the large circle inside the
 sector, the small arc, and the two rays. -/
-private theorem two_pi_I_mul_sum_eq (ha : ∀ k, |(a k).arg| < θ) (hθ : 0 < θ) (hθπ : θ ≤ π / 2)
+private theorem two_pi_I_mul_sum_eq (ha : ∀ k, |(a k).arg| < θ) (hθπ : θ ≤ π / 2)
     {R : ℝ} (hR₀ : 0 < R) (hR : ∀ k, ‖a k‖ < R) (ρ : ℝ) :
     2 * π * I * (-z * ∑ k, exp (-(z * a k)) * c k) =
       I * (∫ y in -θ..θ, logIntegrand a c z (Real.log R + y * I)) +
@@ -197,7 +173,7 @@ private theorem two_pi_I_mul_sum_eq (ha : ∀ k, |(a k).arg| < θ) (hθ : 0 < θ
       refine (differentiableAt_logIntegrand fun k h ↦ ?_).differentiableWithinAt
       have him : ζ.im ∈ Icc θ (2 * π - θ) := by
         simpa only [uIcc_of_le hθ₂] using (mem_reProdIm.1 hζ).2
-      have harg := le_abs_arg_exp hθ him ζ.re
+      have harg := le_abs_arg_exp him ζ.re
       rw [re_add_im, h] at harg
       exact (ha k).not_ge harg
   dsimp only at hrect
@@ -219,14 +195,14 @@ private theorem norm_integral_large_arc_le (hθ : 0 < θ) (hz : |z.arg| ≤ π /
     refine (mul_le_mul_of_nonneg_left (norm_sum_le _ _) (sq_nonneg R)).trans ?_
     rw [Finset.mul_sum, Finset.mul_sum]
     refine Finset.sum_le_sum fun k _ ↦ ?_
-    have hk : R / 2 ≤ ‖exp (Real.log R + y * I) - a k‖ := by
-      have h := norm_sub_norm_le (exp (Real.log R + y * I)) (a k)
-      rw [hnorm] at h
-      linarith [hR k]
     rw [norm_mul, norm_inv, norm_pow, ← mul_assoc]
-    gcongr
-    rw [← div_eq_mul_inv, div_le_iff₀ (pow_pos (by linarith) 2)]
-    nlinarith [hk]
+    refine mul_le_mul_of_nonneg_right ?_ (norm_nonneg _)
+    have hk := inv_norm_sq_le_four_mul_inv_norm_sq_of_norm_sub_le_half
+      (w := exp (Real.log R + y * I)) (w' := exp (Real.log R + y * I) - a k) (by
+        rw [sub_right_comm, sub_self, zero_sub, norm_neg, hnorm]
+        linarith [hR k])
+    rw [hnorm] at hk
+    exact (mul_le_mul_of_nonneg_left hk (sq_nonneg R)).trans_eq (by field_simp)
   · rw [Real.exp_neg (Real.log R), Real.exp_log hR₀, ← div_eq_mul_inv]
     exact mul_le_of_le_one_left (by positivity) (Real.exp_le_one_iff.2 (neg_nonpos.2
       (re_mul_exp_nonneg hz (abs_le.2 ⟨hy.1.le, hy.2⟩) _)))
@@ -239,11 +215,11 @@ private theorem norm_integral_small_arc_le (hθ : 0 < θ) (hθπ : θ ≤ π / 2
   have hz' : 0 < ‖z‖ := norm_pos_iff.2 hz₀
   have hθ₂ : θ ≤ 2 * π - θ := by linarith [Real.pi_pos]
   have hD₀ : 0 ≤ D := (by positivity : (0 : ℝ) ≤ _).trans
-    (hD _ (le_abs_arg_exp hθ (left_mem_Icc.2 hθ₂) 0))
+    (hD _ (le_abs_arg_exp (left_mem_Icc.2 hθ₂) 0))
   refine (intervalIntegral.norm_integral_le_of_norm_le_const
     (C := Real.exp 1 * (D * ‖z‖)) fun y hy ↦ ?_).trans ?_
   · rw [uIoc_of_le hθ₂] at hy
-    refine (norm_logIntegrand_le (hD _ (le_abs_arg_exp hθ ⟨hy.1.le, hy.2⟩ _))).trans ?_
+    refine (norm_logIntegrand_le (hD _ (le_abs_arg_exp ⟨hy.1.le, hy.2⟩ _))).trans ?_
     rw [← Real.log_inv, inv_inv, Real.exp_log hz']
     gcongr
     refine (neg_le_abs _).trans ((abs_re_le_norm _).trans_eq ?_)
@@ -265,8 +241,8 @@ private theorem two_pi_mul_norm_mul_norm_sum_exp_le (ha : ∀ k, |(a k).arg| < �
     Real.log_le_log (inv_pos.2 (norm_pos_iff.2 hz₀)) hzR
   have hlarge := norm_integral_large_arc_le (c := c) hθ hz hR₀ hR
   have hsmall := norm_integral_small_arc_le hθ hθπ hz₀ hD
-  have hray₁ := norm_integral_ray_le hz hz₀ hθ hθπ hD (.inl rfl) hlog
-  have hray₂ := norm_integral_ray_le hz hz₀ hθ hθπ hD (.inr rfl) hlog
+  have hray₁ := norm_integral_ray_le hz hz₀ hθ hD (.inl rfl) hlog
+  have hray₂ := norm_integral_ray_le hz hz₀ hθ hD (.inr rfl) hlog
   calc 2 * π * (‖z‖ * ‖∑ k, exp (-(z * a k)) * c k‖)
       = ‖2 * π * I * (-z * ∑ k, exp (-(z * a k)) * c k)‖ := by
         simp [abs_of_pos Real.pi_pos]
@@ -274,7 +250,7 @@ private theorem two_pi_mul_norm_mul_norm_sum_exp_le (ha : ∀ k, |(a k).arg| < �
           ‖∫ y in θ..2 * π - θ, logIntegrand a c z (Real.log ‖z‖⁻¹ + y * I)‖ +
           ‖∫ x in Real.log ‖z‖⁻¹..Real.log R, logIntegrand a c z (x + θ * I)‖ +
           ‖∫ x in Real.log ‖z‖⁻¹..Real.log R, logIntegrand a c z (x + (2 * π - θ : ℝ) * I)‖ := by
-        rw [two_pi_I_mul_sum_eq ha hθ hθπ hR₀
+        rw [two_pi_I_mul_sum_eq ha hθπ hR₀
           (fun k ↦ by linarith [hR k, norm_nonneg (a k)]) (Real.log ‖z‖⁻¹)]
         refine (norm_add_le _ _).trans (add_le_add_left ((norm_sub_le _ _).trans
           (add_le_add_left ((norm_add_le _ _).trans_eq ?_) _)) _)
@@ -304,12 +280,12 @@ private theorem norm_sum_exp_neg_mul_mul_le (ha : ∀ k, |(a k).arg| < θ) (hθ 
 end Scalar
 
 /-- **Exponential bounds in a sector from the squared resolvent.** Let `a k` be finitely many
-complex numbers in the open sector `|arg w| < θ` and let `v k` be vectors of a complex normed space
-such that `‖w‖ ^ 2 * ‖∑ k, (w - a k)⁻² • v k‖ ≤ D` for all `w` outside the sector. Then
+complex numbers in the open sector `|arg w| < θ` and let `v k` be vectors of a complex seminormed
+space such that `‖w‖ ^ 2 * ‖∑ k, (w - a k)⁻² • v k‖ ≤ D` for all `w` outside the sector. Then
 `‖∑ k, exp (-z a k) • v k‖ ≤ (e + 1 / π) D` whenever `|arg z| ≤ π / 2 - θ`. For eigenvectors `v k`
 of an operator `A` with eigenvalues `a k`, this bounds `exp (-z A)` on `∑ k, v k` by the squared
 resolvent of `A`. -/
-theorem norm_sum_exp_neg_mul_smul_le {F κ : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
+theorem norm_sum_exp_neg_mul_smul_le {F κ : Type*} [SeminormedAddCommGroup F] [NormedSpace ℂ F]
     [Fintype κ] {a : κ → ℂ} {v : κ → F} {θ D : ℝ} (ha : ∀ k, |(a k).arg| < θ)
     (hD : ∀ w : ℂ, θ ≤ |w.arg| → ‖w‖ ^ 2 * ‖∑ k, ((w - a k) ^ 2)⁻¹ • v k‖ ≤ D) {z : ℂ}
     (hz : |z.arg| ≤ π / 2 - θ) :

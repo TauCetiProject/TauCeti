@@ -11,11 +11,11 @@ public import TauCeti.Analysis.Normed.Module.TypeCotype.WalshResolvent
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Complex.Liouville
 import Mathlib.Analysis.Real.Pi.Bounds
+import TauCeti.Analysis.Complex.Sector.LogCoordinates
 import TauCeti.Analysis.Normed.Module.RademacherSum.Projection
 import TauCeti.Analysis.Normed.Module.TypeCotype.GaussianComplexification
 import TauCeti.Analysis.Normed.Module.TypeCotype.Moment
 import TauCeti.Analysis.Semigroups.Resolvent.AnalyticBound
-import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Probability.RandomSums.CoefficientLaw
 
 /-!
@@ -59,68 +59,9 @@ namespace TauCeti.TypeCotype
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {p r : ℝ} {T : ℝ≥0}
 
-/-- If the type constant vanishes, so does every function on the cube, in norm. -/
-private theorem norm_toLp_eq_zero_of_tau_le_zero {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] (hp : 1 < p) (hpr : p ≤ r)
-    (hT : tau E rademacherMeasure (.ofReal p) (.ofReal r) ≤ (0 : ℝ≥0)) (g : (ι → ZMod 2) → E) :
-    ‖WithLp.toLp (.ofReal r) g‖ = 0 := by
-  have hr : 1 ≤ r := hp.le.trans hpr
-  have : Fact (1 ≤ ENNReal.ofReal r) := ⟨ENNReal.one_le_ofReal.2 hr⟩
-  have h := (norm_toLp_le_mul_norm_toLp_iff (one_pos.trans_le hr)).2
-    (cubeNorm_norm_le_mul_cubeNorm_norm_add_cubeNoise hp hpr hT zero_le_one le_rfl g)
-  rw [NNReal.coe_zero, mul_zero,
-    Real.zero_rpow (Real.HolderConjugate.conjExponent hp).symm.ne_zero, mul_zero, zero_mul] at h
-  exact le_antisymm h (norm_nonneg _)
-
 section Complex
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-
-/-- A Walsh multiplier in `ℓʳ` as a combination of vectors that depend only on its argument. -/
-private theorem sum_smul_toLp_walsh_smul (b : Finset ι → ℂ) (f : (ι → ZMod 2) → E) :
-    ∑ S, b S • WithLp.toLp (.ofReal r) (fun x ↦ walsh S x • walshCoeff f S) =
-      WithLp.toLp (.ofReal r) (walshMultiplier b f) := by
-  simp only [walshMultiplier_eq_sum_smul, WithLp.toLp_sum, WithLp.toLp_smul]
-
-/-- The squared Walsh resolvent outside the sector of half-angle `arctan (2 L)`. -/
-private theorem sq_mul_norm_toLp_walshMultiplier_inv_sq_le (hp : 1 < p) (hpr : p ≤ r)
-    (hT₀ : 0 < T) (hT : tau E rademacherMeasure (.ofReal p) (.ofReal r) ≤ T)
-    (f : (ι → ZMod 2) → E) {w : ℂ} (hw : Real.arctan (2 * resolventConstant p T) ≤ |w.arg|) :
-    ‖w‖ ^ 2 * ‖WithLp.toLp (.ofReal r)
-        (walshMultiplier (fun S ↦ ((w - #S : ℂ) ^ 2)⁻¹) f)‖ ≤
-      (4 * resolventConstant p T ^ 2 + 1) * ‖WithLp.toLp (.ofReal r) f‖ := by
-  have hr₀ : 0 < r := one_pos.trans_le (hp.le.trans hpr)
-  have hL : 0 < resolventConstant p T := resolventConstant_pos p (NNReal.coe_pos.2 hT₀)
-  set L := resolventConstant p T
-  have hθ : 0 < Real.arctan (2 * L) := Real.arctan_pos.2 (by positivity)
-  have hw₀ : 0 < ‖w‖ := by
-    refine norm_pos_iff.2 ?_
-    rintro rfl
-    rw [Complex.arg_zero, abs_zero] at hw
-    exact hw.not_gt hθ
-  have hR (g : (ι → ZMod 2) → E) :
-      ‖WithLp.toLp (.ofReal r) (walshMultiplier (fun S ↦ (w - #S : ℂ)⁻¹) g)‖ ≤
-        2 * L / (Real.sin (Real.arctan (2 * L)) * ‖w‖) * ‖WithLp.toLp (.ofReal r) g‖ :=
-    (norm_toLp_le_mul_norm_toLp_iff hr₀).2
-      (cubeNorm_norm_walshMultiplier_inv_sub_card_le hp hpr hT hw g)
-  have hsq : (fun S : Finset ι ↦ ((w - #S : ℂ) ^ 2)⁻¹) =
-      (fun S ↦ (w - #S : ℂ)⁻¹) * fun S ↦ (w - #S : ℂ)⁻¹ := by
-    funext S
-    rw [Pi.mul_apply, sq, mul_inv]
-  have hconst : ‖w‖ ^ 2 * (2 * L / (Real.sin (Real.arctan (2 * L)) * ‖w‖)) ^ 2 = 4 * L ^ 2 + 1 := by
-    rw [div_pow, mul_pow (Real.sin _), Real.sin_sq_arctan]
-    field_simp
-    ring
-  rw [hsq, map_mul, mul_apply_eq_comp]
-  calc ‖w‖ ^ 2 * ‖WithLp.toLp (.ofReal r) (walshMultiplier (fun S ↦ (w - #S : ℂ)⁻¹)
-          (walshMultiplier (fun S ↦ (w - #S : ℂ)⁻¹) f))‖
-      ≤ ‖w‖ ^ 2 * (2 * L / (Real.sin (Real.arctan (2 * L)) * ‖w‖) *
-          (2 * L / (Real.sin (Real.arctan (2 * L)) * ‖w‖) * ‖WithLp.toLp (.ofReal r) f‖)) := by
-        gcongr
-        exact (hR _).trans (by gcongr; exact hR f)
-    _ = (4 * L ^ 2 + 1) * ‖WithLp.toLp (.ofReal r) f‖ := by
-        rw [← hconst]
-        ring
 
 /-- **The Walsh semigroup is analytic, uniformly in the dimension.** Let `E` be a complex normed
 space of real Rademacher type `p > 1` with constant `T` at the moment `r ≥ p`, and let
@@ -148,29 +89,8 @@ theorem cubeNorm_norm_walshMultiplier_exp_neg_mul_card_le (hp : 1 < p) (hpr : p 
       exact Real.arctan_pos.2 (by positivity))
     (fun w hw ↦ by
       rw [sum_smul_toLp_walsh_smul]
-      exact sq_mul_norm_toLp_walshMultiplier_inv_sq_le hp hpr hT₀ hT f hw) hz
+      exact sq_mul_norm_toLp_walshMultiplier_inv_sq_le hp hpr hT f hw) hz
   rwa [sum_smul_toLp_walsh_smul, ← mul_assoc] at h
-
-/-- For `Re w ≥ 0` on the circle `‖w‖ = exp (-π L)`, the point `-log w` lies in the sector of
-half-angle `π / 2 - arctan (2 L)`. -/
-private theorem abs_arg_neg_log_le {L : ℝ} (hL : 0 < L) {w : ℂ} (hw : ‖w‖ = Real.exp (-(π * L)))
-    (hre : 0 ≤ w.re) : |(-Complex.log w).arg| ≤ π / 2 - Real.arctan (2 * L) := by
-  have hre' : (-Complex.log w).re = π * L := by
-    rw [Complex.neg_re, Complex.log_re, hw, Real.log_exp, neg_neg]
-  have him : |(-Complex.log w).im| ≤ π / 2 := by
-    rw [Complex.neg_im, Complex.log_im, abs_neg]
-    exact Complex.abs_arg_le_pi_div_two_iff.2 hre
-  have hpos : 0 < (-Complex.log w).re := by
-    rw [hre']
-    positivity
-  rw [← Real.arctan_inv_of_pos (by positivity), Complex.arg_eq_arctan_of_re_pos hpos, hre']
-  have hq : |(-Complex.log w).im / (π * L)| ≤ (2 * L)⁻¹ := by
-    rw [abs_div, abs_of_pos (by positivity : 0 < π * L), div_le_iff₀ (by positivity)]
-    calc |(-Complex.log w).im| ≤ π / 2 := him
-      _ = (2 * L)⁻¹ * (π * L) := by field_simp
-  rw [abs_le] at hq ⊢
-  rw [← Real.arctan_neg]
-  exact ⟨Real.arctan_strictMono.monotone hq.1, Real.arctan_strictMono.monotone hq.2⟩
 
 /-- The multiplier with symbol `w ^ #S` on the circle `‖w‖ = exp (-π L)`. -/
 private theorem norm_toLp_walshMultiplier_pow_card_le (hp : 1 < p) (hpr : p ≤ r) (hT₀ : 0 < T)
@@ -194,7 +114,8 @@ private theorem norm_toLp_walshMultiplier_pow_card_le (hp : 1 < p) (hpr : p ≤ 
       rw [neg_mul, neg_neg, mul_comm, Complex.exp_natCast_mul, Complex.exp_log hw₀]
     rw [hpow]
     exact (norm_toLp_le_mul_norm_toLp_iff hr₀).2
-      (cubeNorm_norm_walshMultiplier_exp_neg_mul_card_le hp hpr hT (abs_arg_neg_log_le hL hw hre) f)
+      (cubeNorm_norm_walshMultiplier_exp_neg_mul_card_le hp hpr hT
+        (Complex.abs_arg_neg_log_le hL hw hre) f)
   rcases le_total 0 w.re with hre | hre
   · exact key hw hre
   -- In the left half-plane flip every sign, that is, compose with noise of parameter `-1`.
