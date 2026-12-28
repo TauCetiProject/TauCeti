@@ -129,13 +129,12 @@ private local instance instDistribMulActionMulSign :
   DistribMulAction.compHom _ μ
 
 private local instance instSMulCommClassMulSign :
-    SMulCommClass (realCliffordSpinGroupZero n × C₂) ℂ (SpinorModel hQ b ρ hρ) where
-  smul_comm g c ψ := smul_comm (μ g) c ψ
+    SMulCommClass (realCliffordSpinGroupZero n × C₂) ℂ (SpinorModel hQ b ρ hρ) :=
+  SMul.comp.smulCommClass (⇑μ)
 
 private local instance instContinuousSMulMulSign :
     ContinuousSMul (realCliffordSpinGroupZero n × C₂) (SpinorModel hQ b ρ hρ) :=
-  ⟨(continuous_smul (M := realCliffordSpinGroupZero n) (X := SpinorModel hQ b ρ hρ)).comp
-    (((continuous_realCliffordSpinMulSign n).comp continuous_fst).prodMk continuous_snd)⟩
+  MulAction.continuousSMul_compHom (X := SpinorModel hQ b ρ hρ) hμ
 
 /-- The model spinors as the tensor product of the model spinors and the line of the sign
 character, `ψ ↦ ψ ⊗ 1`. -/
@@ -238,7 +237,7 @@ theorem spinorBundleTwistEquiv_cliffordMul (s : SpinStructure F E n) {x : X} (v 
       TensorProduct.map (s.cliffordMul hQ b ρ hρ x v) LinearMap.id
         (s.spinorBundleTwistEquiv L hQ b ρ hρ x ψ) := by
   obtain ⟨p⟩ := s.nonempty_P x
-  obtain ⟨l⟩ : Nonempty (L x) := ⟨(FiberBundle.homeomorphAt C₂ L x).symm 1⟩
+  obtain ⟨l⟩ := nonempty_fiber_of_nonempty C₂ L x
   obtain ⟨ψ, rfl⟩ := (AssociatedBundle.mk_bijective (G := realCliffordSpinGroupZero n)
     (F := SpinorModel hQ b ρ hρ) (P := (s.twist L).P)
     (Extend.inl μ hμ (P := FiberProd s.P L) (FiberProd.mk p l))).2 ψ

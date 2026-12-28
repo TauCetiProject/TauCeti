@@ -16,6 +16,7 @@ public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Lift.VectorBilinear
 public import TauCeti.Topology.VectorBundle.SpinStructure.Basic
 import TauCeti.Analysis.InnerProductSpace.IsometricSMul
 import TauCeti.Analysis.Normed.Module.FiniteDimension.ContinuousSMul
+import TauCeti.Data.ZMod.Two
 
 /-!
 # Spinor bundles of Spin structures
@@ -217,9 +218,8 @@ theorem realCliffordSpinDoubleCoverZero_inl_smul [NeZero n] (ε : Multiplicative
     (ψ : SpinorModel hQ b ρ hρ) :
     (realCliffordSpinDoubleCoverZero n).inl ε • ψ =
       (ZMod.toCircleContinuousMonoidHom 2 ε : ℂ) • ψ := by
-  obtain ⟨k, rfl⟩ := Multiplicative.ofAdd.surjective ε
-  rcases (by decide : ∀ k : ZMod 2, k = 0 ∨ k = 1) k with rfl | rfl
-  · rw [ofAdd_zero, map_one, map_one, one_smul, Circle.coe_one, one_smul]
+  rcases Multiplicative.eq_one_or_eq_ofAdd_one ε with rfl | rfl
+  · rw [map_one, map_one, one_smul, Circle.coe_one, one_smul]
   · rw [realCliffordSpinDoubleCoverZero_inl_ofAdd_one, negOne_smul,
       ZMod.toCircleContinuousMonoidHom_ofAdd, ZMod.toCircle_one_zmod_two, Circle.coe_neg,
       Circle.coe_one, neg_one_smul]
