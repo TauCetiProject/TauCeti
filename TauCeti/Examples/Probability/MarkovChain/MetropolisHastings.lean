@@ -7,9 +7,7 @@ module
 
 public import TauCeti.Examples.Probability.MarkovChain.AsymptoticVariance
 public import TauCeti.Probability.MarkovChain.MetropolisHastings
-import Mathlib.Tactic.NormNum
 import TauCeti.Probability.Moments.Variance
-import TauCeti.Topology.UnitInterval.Half
 
 /-!
 # Examples: the acceptances of Metropolis and of Barker on two states
