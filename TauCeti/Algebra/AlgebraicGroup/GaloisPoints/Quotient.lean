@@ -114,7 +114,7 @@ theorem range_quotientHom_le_center (hI : I.IsCentral) :
 
 end SubgroupPoints
 
-section Projection
+section Kernel
 
 variable {k : Type u} [Field k] (H : _root_.CommHopfAlgCat.{u} k)
   {I : HopfIdeal k H} (L : Type w)
@@ -136,13 +136,18 @@ theorem map_coinvariantsι_eq_one_iff [CommRing L] [Algebra k L] (hI : I.IsNorma
     (CommAlgCat.of k L) p).trans ?_
   rw [CommHopfAlgCat.kernelHopfIdeal_coinvariantsι hI]
 
-variable [Field L] [Algebra k L] [IsAlgClosed L]
+end Kernel
 
-/-- A faithfully flat, finitely presented projection gives an equivariant group extension on
-points over an algebraically closed field when the closed subgroup is its kernel on points. -/
+section Projection
+
+variable {k : Type u} [CommRing k] (H : _root_.CommHopfAlgCat.{v} k)
+  {I : HopfIdeal k H} (L : Type w) [Field L] [Algebra k L] [IsAlgClosed L]
+
+/-- A faithfully flat projection of finite type gives an equivariant group extension on points
+over an algebraically closed field when the closed subgroup is its kernel on points. -/
 theorem isGroupExtension_quotientHom_of_faithfullyFlat
-    {B : _root_.CommHopfAlgCat.{u} k} (f : B ⟶ H)
-    (hfp : f.hom.toAlgHom.toRingHom.FinitePresentation)
+    {B : _root_.CommHopfAlgCat.{v} k} (f : B ⟶ H)
+    (hfinite : f.hom.toAlgHom.FiniteType)
     (hff : f.hom.toAlgHom.toRingHom.FaithfullyFlat)
     (hker : ∀ g : GaloisPoints k H L,
       map L f.hom g = 1 ↔ g ∈ Set.range (quotientHom H I L)) :
@@ -156,8 +161,7 @@ theorem isGroupExtension_quotientHom_of_faithfullyFlat
       (Topology.IsOpenEmbedding.of_continuous_injective_isOpenMap
         (quotientHom H I L).continuous
         (quotientHom_injective H I L) fun _ _ ↦ isOpen_discrete _).isEmbedding
-    surjective := map_surjective_of_faithfullyFlat L f
-      (AlgHom.FiniteType.of_finitePresentation hfp) hff
+    surjective := map_surjective_of_faithfullyFlat L f hfinite hff
     mulExact := hker
   }
 
@@ -180,7 +184,7 @@ theorem isGroupExtension_quotientHom (hI : I.IsNormal) :
   let _ := H.finiteType
   exact isGroupExtension_quotientHom_of_faithfullyFlat H.obj L
     (CommHopfAlgCat.coinvariantsι hI)
-    (CommHopfAlgCat.finitePresentation_coinvariantsι hI)
+    (AlgHom.FiniteType.of_finitePresentation (CommHopfAlgCat.finitePresentation_coinvariantsι hI))
     (CommHopfAlgCat.faithfullyFlat_coinvariantsι hI) fun g ↦
       (map_coinvariantsι_eq_one_iff H.obj L hI g).trans (mem_range_quotientHom_iff H.obj I L g).symm
 

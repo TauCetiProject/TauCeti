@@ -110,7 +110,8 @@ theorem isGroupExtension_centerHom [IsAlgClosed L] :
       (map L H.centerQuotientι.hom) :=
   isGroupExtension_quotientHom_of_faithfullyFlat H.obj L
     (I := CommHopfAlgCat.centerDefiningIdeal H.obj)
-    H.centerQuotientι H.finitePresentation_centerQuotientι H.faithfullyFlat_centerQuotientι
+    H.centerQuotientι (AlgHom.FiniteType.of_finitePresentation H.finitePresentation_centerQuotientι)
+    H.faithfullyFlat_centerQuotientι
     fun g ↦ (map_centerQuotientι_eq_one_iff H L g).trans (mem_range_centerHom_iff H.obj L g).symm
 
 variable [IsAlgClosed L] [Algebra.IsIntegral k L]
