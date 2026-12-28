@@ -9,9 +9,9 @@ public import Mathlib.LinearAlgebra.Dual.Defs
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.Logic.Relation
 
-import Mathlib.Data.Set.Card
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import Mathlib.SetTheory.Cardinal.Finite
 
 /-!
 # Triangularly connected families of linear forms
@@ -116,15 +116,10 @@ theorem isTriangularlyConnected_of_pairwise_linearIndependent (hV : finrank K V 
     {l : ι → Dual K V} (hl : Pairwise fun j j' ↦ LinearIndependent K ![l j, l j'])
     (hι : 2 < Nat.card ι) : IsTriangularlyConnected l := by
   refine isTriangularlyConnected_of_forall_ne fun j j' hjj' ↦ ?_
-  obtain ⟨k, hk⟩ : ∃ k, k ∉ ({j, j'} : Set ι) := by
-    by_contra! hall
-    have h := Set.ncard_le_ncard (s := Set.univ) (t := ({j, j'} : Set ι)) fun k _ ↦ hall k
-    have h2 := Set.ncard_insert_le j ({j'} : Set ι)
-    rw [Set.ncard_univ] at h
-    rw [Set.ncard_singleton] at h2
-    omega
-  simp only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or] at hk
-  exact triangleAdj_of_linearIndependent hV (hl hjj') (hl hk.1) (hl hk.2)
+  have : Finite ι := Nat.finite_of_card_ne_zero (by omega)
+  obtain ⟨k, hkj, hkj'⟩ := ENat.exists_ne_ne_of_three_le
+    (by rw [ENat.card_eq_coe_natCard]; exact_mod_cast hι) j j'
+  exact triangleAdj_of_linearIndependent hV (hl hjj') (hl hkj) (hl hkj')
 
 end Plane
 

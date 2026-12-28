@@ -540,12 +540,14 @@ theorem IsHomogeneous.exists_linear_factors {R : Type*} [CommRing R] [IsDomain R
   set T : Finset (R × R) := ⟨s, hs⟩
   refine ⟨g.leadingCoeff, Polynomial.leadingCoeff_ne_zero.2 hg₀, T, ?_, ?_, ?_, ?_⟩
   · simp [T, s, hroots, hdk]
-  · exact Polynomial.pairwise_det_ne_zero_map_add_replicate g.roots k
+  · exact (Polynomial.pairwise_det_ne_zero_map_add_replicate g.roots k).mono
+      fun ℓ hℓ ↦ Finset.mem_mk.1 hℓ
   · intro ℓ hℓ
-    rcases hmem ℓ hℓ with ⟨α, hα, rfl⟩ | rfl
+    rcases hmem ℓ (Finset.mem_mk.1 hℓ) with ⟨α, hα, rfl⟩ | rfl
     · exact Or.inr ⟨α, hα, rfl⟩
     · exact Or.inl rfl
-  · exact hfac
+  · rw [Finset.prod_mk]
+    exact hfac
 
 /-- **Splitting of binary forms**, with multiplicity. Let `F` be a binary form of degree `d` over a
 domain whose dehomogenization `F(X, 1)` has as many roots as its degree (for instance, over an
