@@ -92,7 +92,8 @@ theorem norm_spectralIntegral_le_of_proj_eq_self (P : ProjValMeasure X H)
   case inr =>
     have hempty : {t | ‖f t‖ ≤ a} = ∅ :=
       Set.eq_empty_of_forall_notMem fun t ht ↦ ha.not_ge ((norm_nonneg _).trans ht)
-    rw [P.proj_congr hempty (measurableSet_le hf.norm measurable_const) .empty, P.proj_empty] at hx
+    rw [P.proj_congr hempty (measurableSet_le hf.norm measurable_const) .empty,
+      P.proj_empty, zero_apply] at hx
     have hz : x = 0 := Subtype.ext hx.symm
     simp [hz]
   have hs : ∀ᵐ t ∂P.diag x, ‖f t‖ ≤ a :=
@@ -164,7 +165,7 @@ private theorem proj_norm_window_eq_zero_of_uniform_bound
   have hfix : P.proj {t | M < ‖f t‖} (measurableSet_lt measurable_const hf.norm) y = y := by
     dsimp only [y]
     rw [← mul_apply_eq_comp, P.proj_mul_eq_right_of_subset hsub hB]
-  change y = 0
+  rw [zero_apply]
   by_contra hne
   exact (P.lt_norm_spectralIntegral_of_proj_eq_self hf ⟨y, hy⟩ hne hfix).not_ge (hbound ⟨y, hy⟩)
 

@@ -56,8 +56,7 @@ theorem isLeast_traceMeasure_norm_gt (hf : Measurable f) (a : ℝ) :
       have heq : {t | ‖f t‖ ≤ a} = Bᶜ := by ext; simp [B]
       rw [P.proj_congr heq (measurableSet_le hf.norm measurable_const) hB.compl,
         P.proj_compl B hB, ← ContinuousLinearMap.one_def]
-      rw [Projection.coe_compl] at hξ
-      exact hξ
+      simpa only [q, Projection.coe_compl, Projection.coe_mk] using hξ
     have hmem := P.proj_norm_le_mem_spectralIntegral_domain hf a ξ
     rw [hlow] at hmem
     exact ⟨hmem, P.norm_spectralIntegral_le_of_proj_eq_self hf ⟨ξ, hmem⟩ hlow⟩
@@ -67,9 +66,11 @@ theorem isLeast_traceMeasure_norm_gt (hf : Measurable f) (a : ℝ) :
     ext1
     rw [Projection.coe_bot]
     ext ξ
+    rw [zero_apply]
     let x := ((e ⊓ q : M.Projection) : H →L[ℂ] H) ξ
-    have fixed (p : M.Projection) (hp : e ⊓ q ≤ p) : (p : H →L[ℂ] H) x = x :=
-      DFunLike.congr_fun (Projection.le_iff_mul_eq_right.mp hp) ξ
+    have fixed (p : M.Projection) (hp : e ⊓ q ≤ p) : (p : H →L[ℂ] H) x = x := by
+      dsimp only [x]
+      rw [← mul_apply_eq_comp, Projection.le_iff_mul_eq_right.mp hp]
     obtain ⟨h, hx⟩ := he x (fixed e inf_le_left)
     by_contra hn
     exact (P.lt_norm_spectralIntegral_of_proj_eq_self hf ⟨x, h⟩ hn
