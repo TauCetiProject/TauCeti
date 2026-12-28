@@ -317,9 +317,8 @@ theorem _root_.ProbabilityTheory.IsGaussianProcess.tendsto_quadraticVariation_of
     have h2 : Tendsto (fun n : ℕ ↦ ((n : ℝ) ^ 2)⁻¹) atTop (𝓝 0) :=
       tendsto_inv_atTop_zero.comp ((tendsto_pow_atTop two_ne_zero).comp
         tendsto_natCast_atTop_atTop)
-    have h := (hV.trans_tendsto h2).add (tendsto_const_div_atTop_nhds_zero_nat (2 * D ^ 2))
-    rw [add_zero] at h
-    exact h.congr fun n ↦ sub_add_cancel _ _
+    exact Filter.tendsto_of_sub_tendsto_zero 0
+      (tendsto_const_div_atTop_nhds_zero_nat (2 * D ^ 2)) (hV.trans_tendsto h2)
   have h := hV0.add (hE0.pow 2)
   rw [zero_pow two_ne_zero, add_zero] at h
   -- The mean square deviation from `D` is the variance plus the squared bias.
