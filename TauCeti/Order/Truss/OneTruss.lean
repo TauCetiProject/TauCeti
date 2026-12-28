@@ -65,6 +65,7 @@ face-comparable and distinct exactly when one covers the other in the frame orde
 
 Finiteness and nonemptiness of the carrier are imposed as typeclass hypotheses where they are
 used. -/
+@[ext]
 structure OneTruss (T : Type u) [PartialOrder T] where
   /-- The frame order, the left-to-right order of the subdivided interval. -/
   frame : LinearOrder T
@@ -189,10 +190,26 @@ instance (t : OneTruss T) [Finite T] : Finite t.Frame :=
 def toFrame (t : OneTruss T) : T ≃ t.Frame :=
   Equiv.refl T
 
+/-- The order of `OneTruss.Frame` on `OneTruss.toFrame` is the frame order `t.frame`. -/
+lemma toFrame_le_toFrame_iff (t : OneTruss T) {a b : T} :
+    t.toFrame a ≤ t.toFrame b ↔ @LE.le T t.frame.toLE a b :=
+  Iff.rfl
+
+/-- The strict order of `OneTruss.Frame` on `OneTruss.toFrame` is that of the frame order. -/
+lemma toFrame_lt_toFrame_iff (t : OneTruss T) {a b : T} :
+    t.toFrame a < t.toFrame b ↔ @LT.lt T t.frame.toLT a b :=
+  Iff.rfl
+
+/-- Covering in `OneTruss.Frame` on `OneTruss.toFrame` is covering in the frame order. -/
+lemma toFrame_covBy_toFrame_iff (t : OneTruss T) {a b : T} :
+    t.toFrame a ⋖ t.toFrame b ↔ @CovBy T t.frame.toLT a b :=
+  Iff.rfl
+
 /-- The second axiom of a 1-truss, through `OneTruss.toFrame`. -/
 lemma lt_or_lt_iff_covBy (t : OneTruss T) {a b : T} :
-    (a < b ∨ b < a) ↔ (t.toFrame a ⋖ t.toFrame b ∨ t.toFrame b ⋖ t.toFrame a) :=
-  t.lt_or_lt_iff a b
+    (a < b ∨ b < a) ↔ (t.toFrame a ⋖ t.toFrame b ∨ t.toFrame b ⋖ t.toFrame a) := by
+  rw [toFrame_covBy_toFrame_iff, toFrame_covBy_toFrame_iff]
+  exact t.lt_or_lt_iff a b
 
 /-! ### Dimensions alternate, and the face order is recovered -/
 
@@ -224,8 +241,10 @@ lemma le_iff_covBy (t : OneTruss T) {a b : T} :
 together with `OneTruss.ofAlternating_frame` and `OneTruss.ofAlternating_dim`, the constructions
 `t ↦ (t.frame, t.dim)` and `OneTruss.ofAlternating` are inverse. -/
 lemma faceOrder_eq (t : OneTruss T) :
-    faceOrder t.frame t.dim (fun _ _ h => by exact t.dim_ne_of_covBy h) = ‹PartialOrder T› :=
-  PartialOrder.ext fun _ _ => t.le_iff_covBy.symm
+    faceOrder t.frame t.dim (fun _ _ h => t.dim_ne_of_covBy (t.toFrame_covBy_toFrame_iff.2 h)) =
+      ‹PartialOrder T› :=
+  PartialOrder.ext fun _ _ => by
+    rw [faceOrder_le_iff, t.le_iff_covBy, toFrame_covBy_toFrame_iff, toFrame_covBy_toFrame_iff]
 
 /-! ### Frame positions and endpoints -/
 
@@ -395,15 +414,30 @@ lemma apply_symm_apply (f : t.Iso s) (b : S) : f (f.symm b) = b :=
 lemma trans_apply (f : t.Iso s) (g : s.Iso r) (a : T) : f.trans g a = g (f a) :=
   (rfl)
 
+/-- The isomorphism of frame orders induced by an equivalence preserving and reflecting the
+frame order. -/
+private def frameIsoOfEquiv (e : T ≃ S)
+    (he : ∀ a b, t.toFrame a ≤ t.toFrame b ↔ s.toFrame (e a) ≤ s.toFrame (e b)) :
+    t.Frame ≃o s.Frame where
+  toEquiv := t.toFrame.symm.trans (e.trans s.toFrame)
+  map_rel_iff' {a b} := by
+    rw [Equiv.trans_apply, Equiv.trans_apply, Equiv.trans_apply, Equiv.trans_apply, ← he,
+      Equiv.apply_symm_apply, Equiv.apply_symm_apply]
+
+private lemma frameIsoOfEquiv_apply (e : T ≃ S)
+    (he : ∀ a b, t.toFrame a ≤ t.toFrame b ↔ s.toFrame (e a) ≤ s.toFrame (e b)) (a : T) :
+    frameIsoOfEquiv e he (t.toFrame a) = s.toFrame (e a) := by
+  rw [frameIsoOfEquiv, RelIso.coe_fn_mk, Equiv.trans_apply, Equiv.symm_apply_apply,
+    Equiv.trans_apply]
+
 /-- The isomorphism of frame orders underlying an isomorphism of 1-trusses. -/
-def toFrameIso (f : t.Iso s) : t.Frame ≃o s.Frame where
-  toEquiv := t.toFrame.symm.trans ((f : T ≃ S).trans s.toFrame)
-  map_rel_iff' {a b} := f.toFrame_apply_le_toFrame_apply_iff (a := t.toFrame.symm a)
-    (b := t.toFrame.symm b)
+def toFrameIso (f : t.Iso s) : t.Frame ≃o s.Frame :=
+  frameIsoOfEquiv f fun _ _ => by
+    rw [EquivLike.coe_coe, toFrame_apply_le_toFrame_apply_iff]
 
 @[simp]
-lemma toFrameIso_apply (f : t.Iso s) (a : T) : f.toFrameIso (t.toFrame a) = s.toFrame (f a) :=
-  (rfl)
+lemma toFrameIso_apply (f : t.Iso s) (a : T) : f.toFrameIso (t.toFrame a) = s.toFrame (f a) := by
+  rw [toFrameIso, frameIsoOfEquiv_apply, EquivLike.coe_coe]
 
 /-- An equivalence preserving and reflecting the frame order and preserving the dimension is an
 isomorphism of 1-trusses: the face order is preserved automatically, since it is determined by
@@ -413,10 +447,10 @@ def ofFrame (e : T ≃ S) (he : ∀ a b, t.toFrame a ≤ t.toFrame b ↔ s.toFra
   toOrderIso :=
     { toEquiv := e
       map_rel_iff' := fun {a b} => by
-        let F : t.Frame ≃o s.Frame :=
-          ⟨t.toFrame.symm.trans (e.trans s.toFrame), fun {a b} => (he _ _).symm⟩
         have hcov : ∀ x y, s.toFrame (e x) ⋖ s.toFrame (e y) ↔ t.toFrame x ⋖ t.toFrame y :=
-          fun x y => apply_covBy_apply_iff F
+          fun x y => by
+            rw [← frameIsoOfEquiv_apply e he, ← frameIsoOfEquiv_apply e he]
+            exact apply_covBy_apply_iff _
         simp only [s.le_iff_covBy, t.le_iff_covBy, hcov, hd,
           e.apply_eq_iff_eq] }
   toFrame_le_toFrame_iff' := he
@@ -478,6 +512,11 @@ def frameOrder : LinearOrder (Coord n d) :=
 def dim (x : Coord n d) : Fin 2 :=
   ⟨((d : ℕ) + toFin x) % 2, Nat.mod_lt _ (by omega)⟩
 
+/-- The value of the dimension of element `i` of `𝕋(n, d)`. -/
+@[simp]
+lemma val_dim (x : Coord n d) : (dim x : ℕ) = ((d : ℕ) + toFin x) % 2 :=
+  (rfl)
+
 /-- Covering in the frame order of `𝕋(n, d)` is covering in `Fin n`. -/
 lemma frameOrder_covBy_iff {x y : Coord n d} :
     @CovBy (Coord n d) frameOrder.toLT x y ↔ (toFin x : ℕ) + 1 = toFin y :=
@@ -511,16 +550,19 @@ end Coord
 /-- The **coordinate 1-truss** `𝕋(n, d)`: carrier `Fin n` (as `OneTruss.Coord n d`) with its
 order as frame order, element `i` of dimension `(d + i) mod 2`, and face order generated by
 `i ◁ i ± 1` for `i` regular. It is a 1-truss in the sense of Dorn–Douglas when `n ≥ 1`. -/
-@[expose]
 def coord (n : ℕ) (d : Fin 2) : OneTruss (Coord n d) :=
   ofAlternating Coord.frameOrder Coord.dim Coord.dim_ne_of_covBy
 
 variable {n : ℕ} {d : Fin 2}
 
+/-- The dimension map of `𝕋(n, d)` is `OneTruss.Coord.dim`. -/
+lemma coord_dim (x : Coord n d) : (coord n d).dim x = Coord.dim x :=
+  (rfl)
+
 /-- Element `i` of `𝕋(n, d)` has dimension `(d + i) mod 2`. -/
 @[simp]
-lemma val_coord_dim (x : Coord n d) : ((coord n d).dim x : ℕ) = ((d : ℕ) + Coord.toFin x) % 2 :=
-  (rfl)
+lemma val_coord_dim (x : Coord n d) : ((coord n d).dim x : ℕ) = ((d : ℕ) + Coord.toFin x) % 2 := by
+  rw [coord_dim, Coord.val_dim]
 
 /-- The frame order of `𝕋(n, d)` is the order of `Fin n`. -/
 lemma coord_toFrame_le_iff {x y : Coord n d} :
