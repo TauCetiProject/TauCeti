@@ -46,7 +46,9 @@ a large set of vertices containing the leaves of no special tree of height `t`, 
 The final tolerance is at most `(1/3 + 1/12 + 1/2 + 1/12) η = η`, and the number of parts is less
 than `2 q ^ t ≤ 2 (4 / η) ^ t`. The other statements are instances of this one. By the bridge
 `SimpleGraph.IsGood.isExcellent`, parts that are `ε (1 - 2 ε)`-good are `ε`-excellent and pairwise
-`ε`-uniform; and parts that are pairwise `ε² / 2`-uniform are pairwise `ε`-regular.
+`ε`-uniform; and parts that are pairwise `ε² / 2`-uniform are pairwise `ε`-regular. In the
+statements for sets of any size, the sets too small for this construction are partitioned into
+singletons.
 
 ## Main results
 
@@ -250,7 +252,7 @@ theorem exists_isEquipartition_isExcellent_card_lt (k t : ℕ) {ε : ℝ} (hε :
 /-- **The stable regularity lemma** (Malliaris–Shelah, Theorem 5.18). For every `k` and
 `0 < ε < 1/2` there is `M` such that, in every graph without the `k`-order property, every finite
 set of vertices has an equipartition into at most `M` parts, each `ε`-excellent, and every pair of
-parts is `ε`-uniform. Small sets are partitioned into singletons. -/
+parts is `ε`-uniform. -/
 theorem exists_isEquipartition_isExcellent (k : ℕ) {ε : ℝ} (hε : 0 < ε) (hε' : ε < 1 / 2) :
     ∃ M : ℕ, ∀ {V : Type u} [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj],
       ¬ G.HasOrderProperty k → ∀ A : Finset V,
