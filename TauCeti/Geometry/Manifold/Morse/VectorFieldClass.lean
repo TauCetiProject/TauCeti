@@ -70,6 +70,11 @@ trajectories of an adapted pseudo-gradient are constructed in
   a connected set contained in the intersection of this ball and its open set.
 * `TauCeti.CancellingBalls.vectorFieldClass_eq_of_isPreconnected`: the class does not depend on the
   balls, as long as they contain the same connected sets joining the critical points.
+* `TauCeti.nonvanishingHomotopicOn_compl_of_eq_mgradient`: vector fields which agree with the
+  gradient outside a set containing the critical points, such as the balls of two systems, are
+  homotopic there through fields without zeros.
+* `TauCeti.CancellingBalls.finite`: there are finitely many balls when there are finitely many
+  critical points.
 
 ## References
 
@@ -92,6 +97,22 @@ namespace TauCeti
 
 variable {E H : Type*} {M : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] (I : ModelWithCorners ℝ E H) [TopologicalSpace M] [ChartedSpace H M]
+
+variable {I} in
+/-- **Two modifications of a gradient are homotopic where they agree with it.** Let `S` be a set
+containing the critical points of `f`, and let `V` and `W` be vector fields which agree with the
+gradient of `f` outside `S`, with `V` continuous there. Then `V` and `W` agree outside `S`, where
+the gradient has no zeros, and so are homotopic there through sections without zeros. -/
+theorem nonvanishingHomotopicOn_compl_of_eq_mgradient [IsManifold I 1 M] [FiniteDimensional ℝ E]
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)] {f : M → ℝ} {S : Set M}
+    (hS : criticalPoints I f ⊆ S) {V W : ∀ x : M, TangentSpace I x}
+    (hV : ContinuousOn (fun x ↦ (V x : TangentBundle I M)) Sᶜ)
+    (h : ∀ x ∉ S, V x = Manifold.mgradient I f x) (h' : ∀ x ∉ S, W x = Manifold.mgradient I f x) :
+    NonvanishingHomotopicOn E Sᶜ V W := by
+  have hV₀ : ∀ x ∈ Sᶜ, V x ≠ 0 := fun x hx h₀ ↦
+    hx (hS (mem_criticalPoints.2 (Manifold.mgradient_eq_zero_iff.1 ((h x hx).symm.trans h₀))))
+  exact (NonvanishingHomotopicOn.refl hV hV₀).congr (fun _ _ ↦ rfl) fun x hx ↦
+    (h x hx).trans (h' x hx).symm
 
 /-- **Balls pairing the critical points of a function.** A family of embeddings of the unit ball of
 `ℝᵈ` in `M`, each the restriction of an injective `C¹` local diffeomorphism `ℝᵈ → M`, with disjoint
@@ -244,6 +265,19 @@ theorem exists_image_ball_subset (hd : 2 ≤ d) {U K : ι → Set M} (hU : ∀ i
       exact mem_iUnion.2 ⟨i, ((hinter i).ge ⟨hi, hx⟩).1⟩ }, fun i ↦ subset_inter (hsub i _) ?_⟩
   rintro _ ⟨w, -, rfl⟩
   exact (hφr i (mem_range_self w)).2
+
+include B in
+/-- A function with finitely many critical points has finitely many cancelling balls: the balls are
+disjoint and each contains a critical point. -/
+protected theorem finite (h : (criticalPoints I f).Finite) : Finite ι := by
+  have hdisj : Pairwise fun i j ↦ Disjoint (B.toFun i '' ball 0 1 ∩ criticalPoints I f)
+      (B.toFun j '' ball 0 1 ∩ criticalPoints I f) := fun i j hij ↦
+    (B.pairwise_disjoint hij).mono (inter_subset_left.trans (image_mono ball_subset_closedBall))
+      (inter_subset_left.trans (image_mono ball_subset_closedBall))
+  refine finite_univ_iff.1 (((finite_iUnion_iff hdisj).1
+    (h.subset (iUnion_subset fun _ ↦ inter_subset_right))).2.subset fun i _ ↦ ?_)
+  obtain ⟨x, y, hxy, -⟩ := B.exists_inter_criticalPoints i
+  exact (hxy ▸ insert_nonempty x {y} : (B.toFun i '' ball 0 1 ∩ criticalPoints I f).Nonempty)
 
 variable [I.Boundaryless] [FiniteDimensional ℝ E] [T2Space M] [IsManifold I 2 M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
