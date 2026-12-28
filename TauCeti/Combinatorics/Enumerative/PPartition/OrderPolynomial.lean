@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.PowerSeries.Basic
 public import Mathlib.RingTheory.Polynomial.HilbertPoly
 public import TauCeti.Combinatorics.Enumerative.LinearExtension.Basic
 public import TauCeti.Combinatorics.Enumerative.PPartition
+import TauCeti.Algebra.Polynomial.Reverse
 import TauCeti.Combinatorics.Enumerative.PPartition.Chain
 import TauCeti.RingTheory.Polynomial.HilbertPoly
 import TauCeti.RingTheory.PowerSeries.InvOneSubPow
@@ -72,6 +73,8 @@ counts the monotone maps `P → Fin m` counts, up to the sign `(-1)^p`, the stri
 * `TauCeti.mk_natCard_isPPartition_mul_one_sub_X_pow`: for an injective labelling of a nonempty
   poset, the generating function of the values, with the `(P, γ)`-Eulerian polynomial as its
   numerator.
+* `TauCeti.pPartitionEulerianPolynomial_toDual_comp`: reversing the order of the labels reflects the
+  `(P, γ)`-Eulerian polynomial of a nonempty poset.
 * `TauCeti.orderPolynomial_comp_neg_X`, `TauCeti.eval_neg_natCast_orderPolynomial`: reciprocity
   for an injective labelling.
 * `Monotone.eval_natCast_orderPolynomial`, `Monotone.eval_neg_natCast_orderPolynomial`: for a
@@ -371,6 +374,24 @@ theorem pPartitionEulerianPolynomial_def (γ : P → L) :
     pPartitionEulerianPolynomial γ =
       ∑ w : LinExt P (Fintype.card P), X ^ (#(descentSet (γ ∘ w.val)) + 1) := by
   rw [pPartitionEulerianPolynomial]
+
+/-- **Reversing the order of the labels reflects the `(P, γ)`-Eulerian polynomial** (Stanley): for
+an injective labelling of a nonempty poset with `p` elements, the exponents `d` become `p + 1 - d`.
+For the empty poset both Eulerian polynomials are `x`, and the reflection of `x` in degree `1`
+is `1`. -/
+theorem pPartitionEulerianPolynomial_toDual_comp [Nonempty P] (hγ : Injective γ) :
+    pPartitionEulerianPolynomial (OrderDual.toDual ∘ γ) =
+      (pPartitionEulerianPolynomial γ).reflect (Fintype.card P + 1) := by
+  classical
+  rw [pPartitionEulerianPolynomial_def, pPartitionEulerianPolynomial_def, reflect_sum]
+  refine sum_congr rfl fun w _ => ?_
+  have := card_descentSet_le (γ ∘ w.val)
+  have := Fintype.card_pos (α := P)
+  rw [reflect_monomial, revAt_le (by omega), Function.comp_assoc,
+    descentSet_toDual_comp (hγ.comp w.val.injective),
+    card_sdiff_of_subset (descentSet_subset_range _), card_range]
+  congr 1
+  omega
 
 /-- **The generating function of the order polynomial** (Stanley): for an injective labelling of a
 nonempty poset with `p` elements,

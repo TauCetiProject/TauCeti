@@ -55,6 +55,8 @@ function.
 * `TauCeti.pPartitionMvGenFun_eq_sum_mul_invOfUnit`: `F_(P,γ) = ∑_w N_w D_w⁻¹`.
 * `TauCeti.pPartitionMvGenFun_mul_prod_pPartitionConeDenom`: the same with the denominators
   cleared.
+* `TauCeti.suffixMonomial_zero_mul_pPartitionConeNum_mul`: `s_0 N_w N'_w = ∏_(i < n) s_i`, where
+  `N'_w` is the numerator for the labels in the reversed order.
 * `TauCeti.pPartitionMvGenFun_congr_label`: `F_(P,γ)` depends on `γ` only through the covering pairs
   that it labels decreasingly.
 * `Monotone.coeff_pPartitionMvGenFun`, `StrictAnti.coeff_pPartitionMvGenFun`: for these labellings,
@@ -202,6 +204,34 @@ private theorem coe_pPartitionConeNum [LT L] [DecidableLT L] (γ : P → L) (w :
   simp only [MvPolynomial.coeToMvPowerSeries.ringHom_apply, coe_suffixMonomial, prod_monomial,
     prod_const_one]
 
+/-- The monomials `s_i` are nonzero. -/
+theorem suffixMonomial_ne_zero [Nontrivial R] (w : Fin n → P) (i : ℕ) :
+    suffixMonomial R w i ≠ 0 := fun h => by
+  have := congrArg (coeff (suffixExponent w i)) (coe_suffixMonomial R w i)
+  simp [h] at this
+
+/-- The numerator `N_w`, a monomial, is nonzero. -/
+theorem pPartitionConeNum_ne_zero [Nontrivial R] [LT L] [DecidableLT L] (γ : P → L)
+    (w : Fin n → P) : pPartitionConeNum R γ w ≠ 0 := fun h => by
+  have := congrArg (coeff (∑ j ∈ descentSet (γ ∘ w), suffixExponent w (j + 1)))
+    (coe_pPartitionConeNum R γ w)
+  simp [h] at this
+
+/-- **The numerators of a cone for a labelling and for the reversed labels are complementary**:
+for a word `w : Fin n → P` with distinct labels, `s_0 N_w N'_w = ∏_(i < n) s_i`, where `N'_w` is the
+numerator for `γ` with the order of the labels reversed. -/
+theorem suffixMonomial_zero_mul_pPartitionConeNum_mul [LinearOrder L] {γ : P → L} {w : Fin n → P}
+    (h : Function.Injective (γ ∘ w)) :
+    suffixMonomial R w 0 *
+        (pPartitionConeNum R γ w * pPartitionConeNum R (OrderDual.toDual ∘ γ) w) =
+      ∏ i : Fin n, suffixMonomial R w i := by
+  rw [pPartitionConeNum_def, pPartitionConeNum_def, Function.comp_assoc, descentSet_toDual_comp h,
+    mul_comm (∏ j ∈ descentSet (γ ∘ w), _), prod_sdiff (descentSet_subset_range _),
+    Fin.prod_univ_eq_prod_range (fun i => suffixMonomial R w i)]
+  cases n with
+  | zero => simp [suffixMonomial_eq_one_of_le]
+  | succ k => rw [prod_range_succ', mul_comm, Nat.add_sub_cancel]
+
 end Semiring
 
 section Ring
@@ -234,6 +264,11 @@ theorem constantCoeff_pPartitionConeDenom (w : Fin n → P) :
   refine prod_eq_one fun i _ => ?_
   rw [suffixMonomial_eq_X_mul]
   simp
+
+/-- The denominator `D_w` is nonzero. -/
+theorem pPartitionConeDenom_ne_zero [Nontrivial R] (w : Fin n → P) :
+    pPartitionConeDenom R w ≠ 0 :=
+  fun h => by simpa [h] using constantCoeff_pPartitionConeDenom R w
 
 /-- `D_w` is a unit in the ring of power series. -/
 theorem isUnit_coe_pPartitionConeDenom (w : Fin n → P) :

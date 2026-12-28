@@ -1,0 +1,127 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.MvPolynomial.Laurent.FractionRing
+
+/-!
+# Inverting the variables of a rational function
+
+For a domain `R` and any type `σ` of variables, the substitution `x_i ↦ x_i⁻¹` is an automorphism
+`MvPolynomial.invVars` of the field `FractionRing (MvPolynomial σ R)` of rational functions, and it
+is its own inverse. For a rational function `F` it is written `F(1/x)`. Reciprocity theorems for
+multivariate generating functions compare the value of one series with the value of another at
+`1/x`; an example is Stanley's reciprocity for P-partitions, `TauCeti.invVars_pPartitionRatFun`.
+
+The substitution is defined on polynomials first, where it is injective
+(`MvPolynomial.aeval_inv_X_injective`): it is the inclusion of the polynomials in the Laurent
+polynomials, followed by the negation of the exponents.
+
+## Main definitions
+
+* `MvPolynomial.invVars`: the automorphism `F ↦ F(1/x)` of the field of rational functions.
+
+## Main results
+
+* `MvPolynomial.aeval_inv_X_injective`: a polynomial `p` is determined by `p(1/x)`.
+* `MvPolynomial.invVars_algebraMap`: on a polynomial `p`, the automorphism evaluates `p` at the
+  inverses of the variables. For a variable this is `MvPolynomial.invVars_algebraMap_X`, and for a
+  monomial `MvPolynomial.invVars_algebraMap_monomial`.
+* `MvPolynomial.invVars_invVars`: it is an involution.
+
+## References
+
+* R. P. Stanley, *Enumerative Combinatorics*, Volume 1, second edition, §§3.15 and 4.2.
+-/
+
+public section
+
+namespace MvPolynomial
+
+variable {σ R : Type*} [CommRing R] [IsDomain R]
+
+open TauCeti
+
+/-- **Substituting the inverses of the variables is injective** on polynomials. -/
+theorem aeval_inv_X_injective : Function.Injective (aeval (R := R) fun i : σ =>
+    (algebraMap (MvPolynomial σ R) (FractionRing (MvPolynomial σ R)) (X i))⁻¹) := by
+  -- negate the exponents in the Laurent ring
+  let e := AddMonoidAlgebra.domCongr R R (AddEquiv.neg (σ →₀ ℤ))
+  have h : aeval (R := R) (fun i : σ =>
+      (algebraMap (MvPolynomial σ R) (FractionRing (MvPolynomial σ R)) (X i))⁻¹) =
+      (LaurentRing.toPolynomialFractionRing.comp e.toAlgHom).comp toLaurent := by
+    refine algHom_ext fun i => ?_
+    have he : e (LaurentRing.X i) = ((LaurentRing.unitX i)⁻¹ : (LaurentRing R σ)ˣ) := by
+      rw [LaurentRing.X_def, LaurentRing.val_inv_unitX]
+      simp [e]
+    rw [aeval_X, AlgHom.comp_apply, AlgHom.comp_apply, toLaurent_X, AlgEquiv.toAlgHom_apply, he,
+      map_units_inv, LaurentRing.val_unitX, LaurentRing.toPolynomialFractionRing_X]
+  rw [h]
+  exact LaurentRing.toPolynomialFractionRing_injective.comp <| e.injective.comp toLaurent_injective
+
+/-- The substitution `x_i ↦ x_i⁻¹` as an endomorphism of the field of rational functions. -/
+private noncomputable def invVarsHom :
+    FractionRing (MvPolynomial σ R) →ₐ[R] FractionRing (MvPolynomial σ R) :=
+  IsFractionRing.liftAlgHom aeval_inv_X_injective
+
+private theorem invVarsHom_algebraMap (p : MvPolynomial σ R) :
+    invVarsHom (algebraMap _ _ p) = aeval (fun i : σ =>
+      (algebraMap (MvPolynomial σ R) (FractionRing (MvPolynomial σ R)) (X i))⁻¹) p := by
+  simp [invVarsHom]
+
+private theorem invVarsHom_comp_invVarsHom :
+    invVarsHom.comp invVarsHom = AlgHom.id R (FractionRing (MvPolynomial σ R)) := by
+  have h : (invVarsHom.comp invVarsHom).comp (IsScalarTower.toAlgHom R (MvPolynomial σ R)
+      (FractionRing (MvPolynomial σ R))) = IsScalarTower.toAlgHom R _ _ :=
+    algHom_ext fun i => by simp [invVarsHom_algebraMap]
+  exact AlgHom.toRingHom_injective <| IsFractionRing.ringHom_ext (A := MvPolynomial σ R) fun p =>
+    DFunLike.congr_fun h p
+
+/-- The **inversion of the variables** `F ↦ F(1/x)`: the automorphism of the field of rational
+functions in the variables `σ` that sends every variable to its inverse. -/
+noncomputable def invVars :
+    FractionRing (MvPolynomial σ R) ≃ₐ[R] FractionRing (MvPolynomial σ R) :=
+  AlgEquiv.ofAlgHom invVarsHom invVarsHom invVarsHom_comp_invVarsHom invVarsHom_comp_invVarsHom
+
+/-- On a polynomial `p`, inverting the variables evaluates `p` at the inverses of the variables. -/
+theorem invVars_algebraMap (p : MvPolynomial σ R) :
+    invVars (algebraMap _ (FractionRing (MvPolynomial σ R)) p) = aeval (fun i : σ =>
+      (algebraMap (MvPolynomial σ R) (FractionRing (MvPolynomial σ R)) (X i))⁻¹) p :=
+  invVarsHom_algebraMap p
+
+/-- Inverting the variables sends a variable to its inverse. -/
+@[simp]
+theorem invVars_algebraMap_X (i : σ) :
+    invVars (algebraMap (MvPolynomial σ R) (FractionRing (MvPolynomial σ R)) (X i)) =
+      (algebraMap (MvPolynomial σ R) _ (X i))⁻¹ := by
+  simp [invVars_algebraMap]
+
+/-- Inverting the variables fixes the constants. -/
+@[simp]
+theorem invVars_algebraMap_C (r : R) :
+    invVars (algebraMap (MvPolynomial σ R) (FractionRing (MvPolynomial σ R)) (C r)) =
+      algebraMap (MvPolynomial σ R) _ (C r) := by
+  rw [← algebraMap_eq, ← IsScalarTower.algebraMap_apply, AlgEquiv.commutes]
+
+/-- Inverting the variables sends a monomial `x^d` to its inverse. -/
+@[simp]
+theorem invVars_algebraMap_monomial (d : σ →₀ ℕ) :
+    invVars (algebraMap (MvPolynomial σ R) (FractionRing (MvPolynomial σ R)) (monomial d 1)) =
+      (algebraMap (MvPolynomial σ R) _ (monomial d 1))⁻¹ := by
+  rw [invVars_algebraMap, aeval_monomial, map_one, one_mul, monomial_eq, C_1, one_mul]
+  simp only [Finsupp.prod, map_prod, map_pow, inv_pow, Finset.prod_inv_distrib]
+
+/-- **Inverting the variables is an involution.** -/
+@[simp]
+theorem invVars_invVars (F : FractionRing (MvPolynomial σ R)) : invVars (invVars F) = F :=
+  DFunLike.congr_fun invVarsHom_comp_invVarsHom F
+
+/-- Inverting the variables is its own inverse. -/
+@[simp]
+theorem invVars_symm : (invVars (σ := σ) (R := R)).symm = invVars :=
+  AlgEquiv.ext fun F => (AlgEquiv.symm_apply_eq _).mpr (invVars_invVars F).symm
+
+end MvPolynomial
