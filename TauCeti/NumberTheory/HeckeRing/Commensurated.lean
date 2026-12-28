@@ -23,9 +23,10 @@ orbits (`TauCeti.FiniteStabilizerOrbits.of_isHeckeTriple`), so the Hecke algebra
 
 ## Main results
 
-* `IsHeckeTriple.top_of_isCompact_of_isOpen`: a compact open subgroup is commensurated
-  by the whole group when multiplication is separately continuous.
+* `IsHeckeTriple.top_of_isCompact_of_isOpen`: a compact open subgroup of a topological group is
+  commensurated by the whole group.
 * `IsHeckeTriple.top_of_compactOpenSubgroups` allows two different compact open levels.
+  Both results only require separate continuity of multiplication.
 * `IsHeckeTriple.top_of_normal`: a normal subgroup is commensurated by the whole group.
 * `IsHeckeTriple.finite_decompQuotient_top`: for `U` commensurated by `G`, the decomposition
   quotient `DecompQuotient U U g` is finite at every `g : G`.
