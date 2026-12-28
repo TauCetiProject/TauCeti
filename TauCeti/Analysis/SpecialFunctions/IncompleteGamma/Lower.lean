@@ -26,7 +26,7 @@ both defined through Tricomi's entire function `γ*` of
   every `a`;
 * `TauCeti.intervalIntegral_cpow_mul_exp_neg_mul`: DLMF 8.2.1 rescaled,
   `∫₀ˣ t^{a−1} e^{−rt} dt = r^{−a} γ(a, rx)` for `0 < Re a`, `r ≠ 0`, `0 ≤ x`;
-* `Complex.intervalIntegral_cpow_mul_exp`, `Complex.intervalIntegral_rpow_mul_exp`: DLMF 8.10.7,
+* `TauCeti.intervalIntegral_cpow_mul_exp`, `TauCeti.intervalIntegral_rpow_mul_exp`: DLMF 8.10.7,
   `∫₀ˣ t^{a−1} e^t dt = Γ(a) x^a γ*(a, −x)`, for complex and for real `a`;
 * `Complex.tendsto_mul_lowerIncompleteGamma`: for `z ≠ 0`, `γ(·, z)` has simple poles at
   `a = −n` with residue `(−1)ⁿ/n!`, from the residue of `Γ`
@@ -247,27 +247,11 @@ theorem intervalIntegral_cpow_mul_exp_neg_mul {a r : ℂ} (ha : 0 < a.re) (hr : 
   rw [ofReal_mul, Complex.ofReal_mul_cpow hx.le, cpow_sub _ _ hx0, cpow_one]
   field_simp
 
-end TauCeti
-
-namespace Complex
-
-/-- On the nonnegative real axis, `γ(a, x)` is Mathlib's `Complex.partialGamma a x` when
-`0 < Re a`. -/
-theorem lowerIncompleteGamma_ofReal_eq_partialGamma (a : ℂ) (ha : 0 < a.re) {x : ℝ}
-    (hx : 0 ≤ x) : lowerIncompleteGamma a x = partialGamma a x := by
-  -- the rescaled integral at `r = 1`
-  have h := TauCeti.intervalIntegral_cpow_mul_exp_neg_mul ha one_ne_zero hx
-  simp only [one_cpow, one_mul] at h
-  rw [← h, partialGamma]
-  refine intervalIntegral.integral_congr fun t _ => ?_
-  push_cast
-  ring
-
 /-- **DLMF 8.10.7**: `∫₀ˣ t^{a−1} e^t dt = Γ(a) x^a γ*(a, −x)` for `0 < Re a` and `0 ≤ x`. -/
 theorem intervalIntegral_cpow_mul_exp {a : ℂ} (ha : 0 < a.re) {x : ℝ} (hx : 0 ≤ x) :
     ∫ t in (0 : ℝ)..x, (t : ℂ) ^ (a - 1) * cexp t =
       Gamma a * (x : ℂ) ^ a * tricomiIncompleteGamma a (-x) := by
-  have h := TauCeti.intervalIntegral_cpow_mul_exp_neg_mul ha (neg_ne_zero.2 one_ne_zero) hx
+  have h := intervalIntegral_cpow_mul_exp_neg_mul ha (neg_ne_zero.2 one_ne_zero) hx
   simp only [neg_one_mul, neg_neg] at h
   rw [h, lowerIncompleteGamma_def, regularizedGamma_def, ← mul_neg_one (x : ℂ),
     ofReal_mul_cpow hx, cpow_neg]
@@ -286,5 +270,21 @@ theorem intervalIntegral_rpow_mul_exp {a : ℝ} (ha : 0 < a) {x : ℝ} (hx : 0 �
   refine intervalIntegral.integral_congr fun t ht => ?_
   rw [uIcc_of_le hx] at ht
   simp [ofReal_cpow ht.1]
+
+end TauCeti
+
+namespace Complex
+
+/-- On the nonnegative real axis, `γ(a, x)` is Mathlib's `Complex.partialGamma a x` when
+`0 < Re a`. -/
+theorem lowerIncompleteGamma_ofReal_eq_partialGamma (a : ℂ) (ha : 0 < a.re) {x : ℝ}
+    (hx : 0 ≤ x) : lowerIncompleteGamma a x = partialGamma a x := by
+  -- the rescaled integral at `r = 1`
+  have h := TauCeti.intervalIntegral_cpow_mul_exp_neg_mul ha one_ne_zero hx
+  simp only [one_cpow, one_mul] at h
+  rw [← h, partialGamma]
+  refine intervalIntegral.integral_congr fun t _ => ?_
+  push_cast
+  ring
 
 end Complex

@@ -28,8 +28,8 @@ recurrence is an integration by parts along that ray, which stays in the slit pl
   `γ(a + 1, z) = a γ(a, z) − z^a e^{−z}` for `a ∉ −ℕ` (DLMF 8.8.1), and
   `Γ(a + 1, z) = a Γ(a, z) + z^a e^{−z}` on the slit plane for every `a` (DLMF 8.8.2);
 * `Complex.upperIncompleteGamma_ofReal_re_add_one`: DLMF 8.8.2 in real form, for real `a` and
-  `x > 0`, and `Complex.rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_eq`: the same recurrence
-  for `N(a, x) = x^{1−a} e^x Γ(a, x)`, namely `N(a, x) = 1 + ((a − 1)/x) N(a − 1, x)`;
+  `x > 0`, and `Complex.rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_eq_one_add`: the same
+  recurrence for `N(a, x) = x^{1−a} e^x Γ(a, x)`, namely `N(a, x) = 1 + ((a − 1)/x) N(a − 1, x)`;
 * `Complex.lowerIncompleteGamma_add_two`, `Complex.upperIncompleteGamma_add_two`: the three-term
   recurrence `w(a + 2, z) = (a + z + 1) w(a + 1, z) − a z w(a, z)` (DLMF 8.8.3);
 * `Complex.regularizedGamma_add_one`, `Complex.regularizedGammaQ_add_one`: the one-step
@@ -248,7 +248,7 @@ theorem upperIncompleteGamma_ofReal_re_add_one (a : ℝ) {x : ℝ} (hx : 0 < x) 
 
 /-- The recurrence DLMF 8.8.2 for the normalized function `N(a, x) = x^{1−a} e^x Γ(a, x)`:
 `N(a, x) = 1 + ((a − 1)/x) N(a − 1, x)`. So the factor `ϑ` of DLMF 8.10.3 is `N(a − 1, x)`. -/
-theorem rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_eq (a : ℝ) {x : ℝ} (hx : 0 < x) :
+theorem rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_eq_one_add (a : ℝ) {x : ℝ} (hx : 0 < x) :
     x ^ (1 - a) * Real.exp x * (upperIncompleteGamma a x).re =
       1 + (a - 1) / x *
         (x ^ (1 - (a - 1)) * Real.exp x * (upperIncompleteGamma (a - 1 : ℝ) x).re) := by

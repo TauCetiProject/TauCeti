@@ -15,7 +15,7 @@ import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Lower
 # Inequalities for the lower incomplete Gamma function
 
 This file proves DLMF 8.10.2, which bounds `γ(a, x)`, and 8.10.8, which bounds the integral
-`I = ∫₀ˣ t^{a-1} e^t dt` of 8.10.7. By `Complex.intervalIntegral_rpow_mul_exp`,
+`I = ∫₀ˣ t^{a-1} e^t dt` of 8.10.7. By `TauCeti.intervalIntegral_rpow_mul_exp`,
 `I = Γ(a) x^a γ*(a, -x)`, where `γ*` is Tricomi's entire function `Complex.tricomiIncompleteGamma`.
 
 The bounds for `γ(a, x)` are stated for the real function `TauCeti.lowerIncompleteGamma`, which

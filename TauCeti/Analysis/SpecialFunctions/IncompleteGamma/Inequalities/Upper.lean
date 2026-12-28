@@ -40,9 +40,9 @@ equation with `>` (or `<`) in place of `=` lies below (or above) `N`, because
   `x → ∞`, for every real `a`.
 
 The factor `ϑ` of 8.10.3 is defined by `N(a, x) = 1 + ((a - 1)/x) ϑ`. For `a ≠ 1` this determines
-it, and the recurrence `Complex.rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_eq` identifies it as
-`ϑ = N(a - 1, x)`. At `a = 1` the equation reads `N(1, x) = 1` and holds for every `ϑ`, so the
-results about an arbitrary solution `ϑ` exclude `a = 1`.
+it, and the recurrence `Complex.rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_eq_one_add`
+identifies it as `ϑ = N(a - 1, x)`. At `a = 1` the equation reads `N(1, x) = 1` and holds for every
+`ϑ`, so the results about an arbitrary solution `ϑ` exclude `a = 1`.
 
 ## References
 
@@ -90,7 +90,7 @@ theorem mem_Ioc_of_rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_eq {ϑ : ℝ}
     (ha1 : a ≠ 1) (hx : 0 < x)
     (hϑ : x ^ (1 - a) * Real.exp x * (upperIncompleteGamma a x).re = 1 + (a - 1) / x * ϑ) :
     ϑ ∈ Ioc 0 1 := by
-  rw [rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_eq a hx] at hϑ
+  rw [rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_eq_one_add a hx] at hϑ
   rw [← mul_left_cancel₀ (div_ne_zero (sub_ne_zero.2 ha1) hx.ne') (add_left_cancel hϑ)]
   exact ⟨mul_pos (by positivity) (upperIncompleteGamma_ofReal_re_pos _ hx),
     rpow_mul_exp_mul_upperIncompleteGamma_le_one (by linarith) hx⟩
@@ -313,18 +313,17 @@ theorem tendsto_rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_atTop (a : ℝ) 
     rw [zero_mul, add_zero] at h
     refine h.congr' ?_
     filter_upwards [eventually_gt_atTop 0] with x hx
-    exact (rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_eq a hx).symm
+    exact (rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_eq_one_add a hx).symm
 
-/-- **DLMF 8.10.3**: for `a ≠ 1`, the factor `ϑ` defined for `0 < x` by
+/-- **DLMF 8.10.3**: for `a ≠ 1`, the factor `ϑ` defined for large `x` by
 `x^{1-a} e^x Γ(a, x) = 1 + ((a - 1)/x) ϑ(x)` tends to `1` as `x → ∞`. -/
 theorem tendsto_atTop_of_rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_eq {ϑ : ℝ → ℝ}
-    (ha1 : a ≠ 1) (hϑ : ∀ x, 0 < x →
+    (ha1 : a ≠ 1) (hϑ : ∀ᶠ x : ℝ in atTop,
       x ^ (1 - a) * Real.exp x * (upperIncompleteGamma a x).re = 1 + (a - 1) / x * ϑ x) :
     Tendsto ϑ atTop (𝓝 1) := by
   refine (tendsto_rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_atTop (a - 1)).congr' ?_
-  filter_upwards [eventually_gt_atTop 0] with x hx
-  have h := hϑ x hx
-  rw [rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_eq a hx] at h
+  filter_upwards [hϑ, eventually_gt_atTop 0] with x h hx
+  rw [rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_eq_one_add a hx] at h
   exact mul_left_cancel₀ (div_ne_zero (sub_ne_zero.2 ha1) hx.ne') (add_left_cancel h)
 
 end Complex

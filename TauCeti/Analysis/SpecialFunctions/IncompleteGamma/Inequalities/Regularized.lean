@@ -39,7 +39,7 @@ its maximum `t = a - 1`.
 
 * `TauCeti.regularizedGamma_mem_Ioo_of_lt_one` and `TauCeti.regularizedGamma_mem_Ioo_of_one_lt`:
   Alzer's inequalities, DLMF 8.10.11–8.10.12;
-* `Complex.upperIncompleteGamma_self_ofReal_re_div_Gamma_lt` and
+* `Complex.upperIncompleteGamma_self_ofReal_re_div_Gamma_lt_half` and
   `Complex.half_lt_upperIncompleteGamma_sub_one_ofReal_re_div_Gamma`: DLMF 8.10.13.
 
 ## References
@@ -187,7 +187,7 @@ theorem regularizedGamma_mem_Ioo_of_lt_one (ha : 0 < a) (ha1 : a < 1) (hx : 0 < 
     have hz := hy.trans hyz
     rw [alzerLog_eq ha rfl hy] at h
     rw [alzerLog_eq ha rfl hz]
-    have h1 := Real.strictAntiOn_log_div_one_sub_exp_neg_div (mul_pos hc hy) (mul_pos hc hz)
+    have h1 := Real.strictAntiOn_log_div_one_sub_exp_neg_div (mul_pos hc hy).ne' (mul_pos hc hz).ne'
       (mul_lt_mul_of_pos_left hyz hc)
     have h2 := nonneg_of_mul_nonneg_right h (mul_pos hc hy)
     have h3 := mul_lt_mul_of_neg_left h1 (sub_neg.2 ha1)
@@ -206,7 +206,7 @@ theorem regularizedGamma_mem_Ioo_of_one_lt (ha : 1 < a) (hx : 0 < x) :
     have hz := hy.trans hyz
     rw [alzerLog_eq ha0 rfl hy] at h
     rw [alzerLog_eq ha0 rfl hz]
-    have h1 := Real.strictAntiOn_log_div_one_sub_exp_neg_div (mul_pos hc hy) (mul_pos hc hz)
+    have h1 := Real.strictAntiOn_log_div_one_sub_exp_neg_div (mul_pos hc hy).ne' (mul_pos hc hz).ne'
       (mul_lt_mul_of_pos_left hyz hc)
     have h2 := nonpos_of_mul_nonpos_right h (mul_pos hc hy)
     have h3 := mul_lt_mul_of_pos_left h1 (sub_pos.2 ha)
@@ -225,7 +225,7 @@ namespace Complex
 /-! ### The median -/
 
 /-- **DLMF 8.10.13, left inequality**: `Γ(a, a)/Γ(a) < 1/2` for every real `a > 0`. -/
-theorem upperIncompleteGamma_self_ofReal_re_div_Gamma_lt (ha : 0 < a) :
+theorem upperIncompleteGamma_self_ofReal_re_div_Gamma_lt_half (ha : 0 < a) :
     (upperIncompleteGamma a a).re / Real.Gamma a < 1 / 2 := by
   -- `γ(a, a²/t) - Γ(a, t)` decreases to `0` on `[a, ∞)`.
   have hd {t : ℝ} (ht : 0 < t) : HasDerivAt

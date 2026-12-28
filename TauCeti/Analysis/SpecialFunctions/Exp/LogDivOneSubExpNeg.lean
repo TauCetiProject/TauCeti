@@ -8,29 +8,31 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Convex.Function
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+import Mathlib.Analysis.Calculus.FDeriv.Extend
 import Mathlib.Analysis.Convex.Deriv
 import Mathlib.Analysis.Convex.Slope
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Order.Monotone.Union
-import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
+import TauCeti.Analysis.SpecialFunctions.Exp.InvSubOne
 
 /-!
 # The function `log (u / (1 - exp (-u)))`
 
 The function `q(u) = log (u / (1 - e^{-u}))`, with the value `q(0) = 0` that Lean's conventions give
-it, is continuous on `ℝ`, and strictly increasing since `q'(u) = 1/u - 1/(e^u - 1) > 0` for `u ≠ 0`.
-On `[0, ∞)` it is strictly concave, because `q'` is strictly decreasing on `(0, ∞)`
-(`Real.strictAntiOn_one_div_sub_one_div_exp_sub_one`), so `q(u) / u` is strictly decreasing there.
-These two monotonicity statements compare `(1 - e^{-cx})^a` with the regularized incomplete Gamma
-function `P(a, x)`.
+it, is differentiable on `ℝ`, with `q'(u) = 1/u - 1/(e^u - 1)` for `u ≠ 0` and `q'(0) = 1/2`. It is
+strictly increasing since `q' > 0`, and strictly concave since `q'` is strictly decreasing
+(`Real.strictAnti_update_one_div_sub_one_div_exp_sub_one`), so `q(u) / u` is strictly decreasing in
+`u ≠ 0`. These two monotonicity statements compare `(1 - e^{-cx})^a` with the regularized incomplete
+Gamma function `P(a, x)`.
 
 ## Main results
 
-* `Real.hasDerivAt_log_div_one_sub_exp_neg`: `q'(u) = 1/u - 1/(e^u - 1)` for `u ≠ 0`;
+* `Real.hasDerivAt_log_div_one_sub_exp_neg`: `q'(u) = 1/u - 1/(e^u - 1)` for `u ≠ 0`, and
+  `Real.hasDerivAt_log_div_one_sub_exp_neg_zero`: `q'(0) = 1/2`;
 * `Real.continuous_log_div_one_sub_exp_neg`: `q` is continuous on `ℝ`;
-* `Real.strictConcaveOn_log_div_one_sub_exp_neg`: `q` is strictly concave on `[0, ∞)`;
+* `Real.strictConcaveOn_log_div_one_sub_exp_neg`: `q` is strictly concave on `ℝ`;
 * `Real.strictMono_log_div_one_sub_exp_neg`: `q` is strictly increasing on `ℝ`;
-* `Real.strictAntiOn_log_div_one_sub_exp_neg_div`: `q(u) / u` is strictly decreasing on `(0, ∞)`.
+* `Real.strictAntiOn_log_div_one_sub_exp_neg_div`: `q(u) / u` is strictly decreasing on `{0}ᶜ`.
 -/
 
 public section
@@ -46,7 +48,7 @@ theorem hasDerivAt_log_div_one_sub_exp_neg {u : ℝ} (hu : u ≠ 0) :
   have h1 : 1 - exp (-u) ≠ 0 :=
     sub_ne_zero.2 fun h => hu (by simpa using (exp_eq_one_iff (-u)).1 h.symm)
   have h3 : exp u * (1 - exp (-u)) = exp u - 1 := by
-    rw [mul_sub, ← exp_add, add_neg_cancel, exp_zero, mul_one]
+    rw [exp_sub_one_eq_one_sub_exp_neg_mul, mul_comm]
   refine (((hasDerivAt_id' u).fun_div ((hasDerivAt_neg u).exp.const_sub 1) h1).log
     (div_ne_zero hu h1)).congr_deriv ?_
   rw [← h3]
@@ -67,14 +69,28 @@ theorem continuous_log_div_one_sub_exp_neg : Continuous fun u => log (u / (1 - e
     exact continuousAt_iff_punctured_nhds.2 (by simpa using h2)
   · exact (hasDerivAt_log_div_one_sub_exp_neg hu).continuousAt
 
-/-- `log (u / (1 - e^{-u}))` is strictly concave on `[0, ∞)`. -/
+/-- The derivative of `log (u / (1 - e^{-u}))` on `ℝ` is `1/u - 1/(e^u - 1)`, extended by its limit
+`1/2` at `u = 0`. -/
+private theorem hasDerivAt_log_div_one_sub_exp_neg_update (u : ℝ) :
+    HasDerivAt (fun u => log (u / (1 - exp (-u))))
+      (Function.update (fun u => 1 / u - 1 / (exp u - 1)) 0 (1 / 2) u) u :=
+  hasDerivAt_of_hasDerivAt_of_ne'
+    (fun _ hy => (hasDerivAt_log_div_one_sub_exp_neg hy).congr_deriv
+      (by rw [Function.update_of_ne hy]))
+    continuous_log_div_one_sub_exp_neg.continuousAt
+    (continuousAt_update_same.2 tendsto_one_div_sub_one_div_exp_sub_one_nhdsNE_zero) u
+
+/-- The derivative of `log (u / (1 - e^{-u}))` at `u = 0` is `1/2`. -/
+theorem hasDerivAt_log_div_one_sub_exp_neg_zero :
+    HasDerivAt (fun u => log (u / (1 - exp (-u)))) (1 / 2) 0 := by
+  simpa only [Function.update_self] using hasDerivAt_log_div_one_sub_exp_neg_update 0
+
+/-- `log (u / (1 - e^{-u}))` is strictly concave on `ℝ`. -/
 theorem strictConcaveOn_log_div_one_sub_exp_neg :
-    StrictConcaveOn ℝ (Ici 0) fun u => log (u / (1 - exp (-u))) := by
-  refine StrictAntiOn.strictConcaveOn_of_deriv (convex_Ici 0)
-    continuous_log_div_one_sub_exp_neg.continuousOn ?_
-  rw [interior_Ici]
-  exact strictAntiOn_one_div_sub_one_div_exp_sub_one.congr
-    fun u hu => (hasDerivAt_log_div_one_sub_exp_neg (ne_of_gt hu)).deriv.symm
+    StrictConcaveOn ℝ univ fun u => log (u / (1 - exp (-u))) := by
+  refine StrictAnti.strictConcaveOn_univ_of_deriv continuous_log_div_one_sub_exp_neg ?_
+  rw [funext fun u => (hasDerivAt_log_div_one_sub_exp_neg_update u).deriv]
+  exact strictAnti_update_one_div_sub_one_div_exp_sub_one
 
 /-- `log (u / (1 - e^{-u}))` is strictly increasing on `ℝ`. -/
 theorem strictMono_log_div_one_sub_exp_neg :
@@ -93,11 +109,11 @@ theorem strictMono_log_div_one_sub_exp_neg :
   · have hu : 0 < u := by simpa using hu
     exact sub_pos.2 (one_div_lt_one_div_of_lt hu (by linarith [add_one_lt_exp hu.ne']))
 
-/-- `log (u / (1 - e^{-u})) / u` is strictly decreasing in `u > 0`. -/
+/-- `log (u / (1 - e^{-u})) / u` is strictly decreasing in `u ≠ 0`. -/
 theorem strictAntiOn_log_div_one_sub_exp_neg_div :
-    StrictAntiOn (fun u => log (u / (1 - exp (-u))) / u) (Ioi 0) := by
-  intro x (hx : 0 < x) y (hy : 0 < y) hxy
+    StrictAntiOn (fun u => log (u / (1 - exp (-u))) / u) {0}ᶜ := by
+  intro x hx y hy hxy
   simpa using strictConcaveOn_log_div_one_sub_exp_neg.secant_strict_mono (a := 0)
-    self_mem_Ici hx.le hy.le hx.ne' hy.ne' hxy
+    (mem_univ _) (mem_univ _) (mem_univ _) hx hy hxy
 
 end Real
