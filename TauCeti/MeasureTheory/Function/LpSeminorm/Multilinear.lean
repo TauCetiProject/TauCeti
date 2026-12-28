@@ -48,7 +48,8 @@ variable {α 𝕜 ι : Type*} [MeasurableSpace α] {μ : Measure α} [Nontrivial
 omit [DecidableEq ι] in
 /-- Evaluating a field of continuous multilinear maps at a fixed tuple costs at most
 the product of the norms of the entries in the tuple. -/
-theorem _root_.MeasureTheory.eLpNorm_cmlm_apply_const_le {H : α → ContinuousMultilinearMap 𝕜 F G}
+theorem _root_.MeasureTheory.eLpNorm_continuousMultilinearMap_apply_const_le
+    {H : α → ContinuousMultilinearMap 𝕜 F G}
     {p : ℝ≥0∞} (v : ∀ i, F i) :
     eLpNorm (fun x ↦ H x v) p μ ≤ (∏ i, ‖v i‖ₑ) * eLpNorm H p μ := by
   refine ((apply 𝕜 F G v).eLpNorm_comp_le (u := H)).trans (mul_le_mul_left ?_ _)

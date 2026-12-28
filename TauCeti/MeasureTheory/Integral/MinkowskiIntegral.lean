@@ -524,6 +524,23 @@ theorem eLpNorm_lintegral_mul_le_of_eLpNorm_le [SFinite μ] [SFinite ν] {f : β
     _ = f y * eLpNorm (K · y) p μ := eLpNorm_const_mul_ennreal hy
     _ ≤ f y * C := by gcongr
 
+/-- If almost every section of a jointly a.e. strongly measurable kernel has `Lᵖ(μ)`
+seminorm at most `C`, the integral has seminorm at most `ν univ * C`, even for `p = ∞`. -/
+theorem _root_.MeasureTheory.AEStronglyMeasurable.eLpNorm_integral_le_of_eLpNorm_le
+    {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [SFinite μ] [SFinite ν] {F : α → β → E} {p C : ℝ≥0∞}
+    (hF : AEStronglyMeasurable (uncurry F) (μ.prod ν)) (hp : 1 ≤ p)
+    (hC : ∀ᵐ y ∂ν, eLpNorm (F · y) p μ ≤ C) :
+    eLpNorm (fun x ↦ ∫ y, F x y ∂ν) p μ ≤ ν univ * C := by
+  have hK := eLpNorm_lintegral_mul_le_of_eLpNorm_le
+    (K := fun x y ↦ ‖F x y‖ₑ) (f := fun _ ↦ 1) (C := C) aemeasurable_const hF.eNorm hp (by
+      filter_upwards [hC, hF.prodMk_right] with y hy hmy
+      exact (eLpNorm_eNorm _ hmy).trans_le hy)
+  simp only [one_mul, lintegral_const] at hK
+  refine le_trans (eLpNorm_mono_eNorm hF.integral_prod_right' fun x ↦ ?_) hK
+  rw [eNorm_eq_self]
+  exact eNorm_integral_le_lintegral_eNorm _
+
 /-- **Minkowski's inequality for averages.** The `ℓʳ` norm of the averages over `s` of a countable
 family of functions is at most the average over `s` of their pointwise `ℓʳ` norm:
 `∑' i, (⨍⁻_s gᵢ) ^ r ≤ (⨍⁻_s (∑' i, gᵢ ^ r) ^ r⁻¹) ^ r`. -/

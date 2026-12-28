@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.FunctionalSpaces.ModulusOfSmoothness
 public import TauCeti.Analysis.Sobolev.Wkp.IteratedGraph
 import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.ForwardDiff
-import TauCeti.MeasureTheory.Function.LpSeminorm.Multilinear
 import TauCeti.MeasureTheory.Function.LpSeminorm.Restrict
 
 /-!
@@ -46,17 +45,6 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
   [NormedAddCommGroup F] [NormedSpace ℝ F] {p : ℝ≥0∞} {r : ℕ}
   {f : E → F} {D : E → E [×r]→L[ℝ] F}
-
-/-- The order `r` difference of a Sobolev function is bounded by the `Lᵖ` seminorm of
-any multilinear field giving the repeated weak derivative in the step direction. -/
-theorem HasWeakIteratedLineDerivOn.eLpNorm_fwdDiff_iter_le {h : E}
-    (hD : HasWeakIteratedLineDerivOn μ ⊤ f (fun x => D x (fun _ => h)) (fun _ : Fin r => h))
-    (hp : 1 ≤ p) :
-    eLpNorm (Δ_[h]^[r] f) p μ ≤ ‖h‖ₑ ^ r * eLpNorm D p μ := by
-  have hdiff := hD.eLpNorm_fwdDiff_iter_smul_le 1 hp
-  simp only [one_smul, eNorm_one, one_pow, one_mul] at hdiff
-  refine hdiff.trans ?_
-  simpa using eLpNorm_cmlm_apply_const_le (μ := μ) (p := p) (H := D) (fun _ => h)
 
 /-- **Sobolev bound for the modulus of smoothness.** If the diagonal of `D` gives the
 repeated weak directional derivatives of `f`, then `ωᵣ(f, t)ₚ ≤ t^r ‖D‖ₚ` for `t ≥ 0`.

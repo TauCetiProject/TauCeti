@@ -11,7 +11,7 @@ import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.Basic
 import TauCeti.Analysis.Distribution.TestFunction.Translation
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
-import Mathlib.MeasureTheory.Group.Integral
+import TauCeti.MeasureTheory.Function.LpSeminorm.Multilinear
 import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
 import TauCeti.MeasureTheory.Integral.SegmentTranslation
 
@@ -22,12 +22,12 @@ An order `r` difference along `v` is controlled by the weak derivative of order 
 that same direction. This directional form of the Sobolev estimate for moduli of smoothness
 requires neither transverse nor intermediate weak derivatives.
 
-Following the test function argument of
-`TauCeti.HasWeakLineDerivOn.ae_comp_add_sub_eq_intervalIntegral`, taking a difference
-replaces one weak differentiation by averaging the top derivative over a segment.
-Iterating this identity and applying Minkowski controls the difference on a set by the
-norms of the top derivative on translates of the set. For periodic functions we can
-thus work on a single period cell.
+Taking a difference replaces one weak differentiation by a segment average.
+If the segments from an open set `V` through `r` steps stay inside the derivative domain,
+a uniform bound on the derivative seminorms on the corresponding translates of `S ⊆ V`
+controls the difference seminorm on `S`. For periodic functions one can take a single
+period cell. The order-lowering identity generalizes the test function argument of
+`TauCeti.HasWeakLineDerivOn.ae_restrict_comp_add_sub_eq_intervalIntegral`.
 
 ## References
 
@@ -55,104 +55,108 @@ theorem HasWeakLineDerivOn.fwdDiff_iter (hfg : HasWeakLineDerivOn μ ⊤ f g v) 
     rw [Function.iterate_succ_apply', Function.iterate_succ_apply']
     exact (ih.comp_add_right (h := h) (V := ⊤) (fun _ _ => Opens.mem_top _)).sub ih
 
-variable [FiniteDimensional ℝ E] {r : ℕ} {p : ℝ≥0∞}
+variable [FiniteDimensional ℝ E] {Ω V : Opens E} {r : ℕ} {p : ℝ≥0∞}
 
 /-- Taking a difference along the last direction lowers the order of a weak derivative
-by one. The new derivative is the integral of the original one along the step, multiplied
-by the step parameter. No lower weak derivatives are assumed. -/
+by one on any open set `V` whose step segments lie in `Ω`. The new derivative is the
+integral of the original one along the step, multiplied by the step parameter.
+No lower weak derivatives are assumed. -/
 theorem HasWeakIteratedLineDerivOn.fwdDiff_smul {w : Fin r → E}
-    (hfg : HasWeakIteratedLineDerivOn μ ⊤ f g (Fin.snoc w v)) (t : ℝ) :
-    HasWeakIteratedLineDerivOn μ ⊤ (Δ_[t • v] f)
+    (hfg : HasWeakIteratedLineDerivOn μ Ω f g (Fin.snoc w v)) (t : ℝ)
+    (hseg : ∀ s ∈ Icc (0 : ℝ) 1, MapsTo (· + s • t • v) V Ω) :
+    HasWeakIteratedLineDerivOn μ V (Δ_[t • v] f)
       (t • fun x => ∫ s in Ioc (0 : ℝ) 1, g (x + s • t • v)) w := by
   have := hfg.completeSpace
   have hf := hfg.locallyIntegrableOn
   have hg := hfg.locallyIntegrableOn_deriv
-  have hseg : ∀ s ∈ Icc (0 : ℝ) 1, MapsTo (· + s • t • v) (⊤ : Opens E) (⊤ : Opens E) :=
-    fun _ _ _ _ => Opens.mem_top _
-  have hshift : MapsTo (· + t • v) (⊤ : Opens E) (⊤ : Opens E) := fun _ _ => Opens.mem_top _
+  have hsub : (V : Set E) ⊆ Ω := fun x hx => by simpa using hseg 0 (by simp) hx
+  have hshift : MapsTo (· + t • v) V Ω := by simpa using hseg 1 (by simp)
   have hft := hf.comp_add_right_of_mapsTo hshift
-  have havg := (⊤ : Opens E).isOpen.isLocallyClosed.locallyIntegrableOn_setIntegral_comp_add_smul
-    hseg hg
-  refine hasWeakIteratedLineDerivOn_iff_testFunction.mpr
-    ⟨this, hft.sub hf, havg.smul t, fun φ => ?_⟩
-  obtain ⟨Φ, hΦ⟩ := exists_testFunction_eq_intervalIntegral hseg φ
-  have hline : t • (∂_{v} Φ) = φ - translateTestFunction hshift φ := by
+  have havg := V.isOpen.isLocallyClosed.locallyIntegrableOn_setIntegral_comp_add_smul hseg hg
+  refine hasWeakIteratedLineDerivOn_iff_testFunction.mpr ⟨this, ?_, havg.smul t, fun φ => ?_⟩
+  · unfold fwdDiff
+    simpa only [Pi.sub_def] using hft.sub (hf.mono_set hsub)
+  obtain ⟨Φ, hΦ, hderiv⟩ := exists_testFunction_eq_intervalIntegral hseg φ
+  let ψ : 𝓓(Ω, ℝ) := ⟨φ, φ.contDiff, φ.hasCompactSupport, φ.tsupport_subset.trans hsub⟩
+  have hψ : (ψ : E → ℝ) = φ := TestFunction.coe_mk
+  have hline : t • (∂_{v} Φ) = ψ - translateTestFunction hshift φ := by
     rw [← lineDerivOp_left_smul]
     ext y
-    simp only [TestFunction.lineDerivOp_apply, IsSubApply.sub_apply, translateTestFunction_apply]
-    rw [funext hΦ]
-    simpa using (φ.continuous.hasLineDerivAt_intervalIntegral_comp_sub 0 1 y).lineDeriv
-  have htr (y : E) : (∂^{w} (translateTestFunction hshift φ)) y =
-      (∂^{w} φ) (y - t • v) := by
-    simp only [TestFunction.iteratedLineDerivOp_apply_eq_iteratedFDeriv]
-    rw [funext (translateTestFunction_apply hshift φ), iteratedFDeriv_comp_sub]
+    rw [TestFunction.lineDerivOp_apply, hderiv, IsSubApply.sub_apply, hψ,
+      translateTestFunction_apply]
   -- Differentiate the test function identity in the remaining directions.
   have hdiff (y : E) : t • (∂^{Fin.snoc w v} Φ) y =
       (∂^{w} φ) y - (∂^{w} φ) (y - t • v) := by
     rw [iteratedLineDerivOp_succ_right, Fin.init_snoc, Fin.snoc_last,
       ← IsSMulApply.smul_apply, ← iteratedLineDerivOp_smul, hline]
     simp only [sub_eq_add_neg, iteratedLineDerivOp_add, iteratedLineDerivOp_neg,
-      IsAddApply.add_apply, IsNegApply.neg_apply, htr]
+      IsAddApply.add_apply, IsNegApply.neg_apply,
+      TestFunction.iteratedLineDerivOp_apply_eq_iteratedFDeriv, hψ]
+    rw [funext (translateTestFunction_apply hshift φ), iteratedFDeriv_comp_sub, sub_eq_add_neg]
   -- Pair with the weak derivative and transfer the segment average back to g.
   have hweak := congrArg (t • ·) (hfg.integral_iteratedLineDerivOp_smul_eq_neg_one_pow_smul Φ)
   rw [← integral_smul] at hweak
   simp only [← smul_assoc t (_ : ℝ) (_ : F), hdiff, hΦ] at hweak
   rw [φ.continuous.integral_intervalIntegral_comp_sub_smul_smul φ.hasCompactSupport
-    (fun _ _ s hs => hseg s hs (Opens.mem_top _)) hg] at hweak
-  have htrans : ∫ x, (∂^{w} φ) x • f (x + t • v) ∂μ =
-      ∫ y, (∂^{w} φ) (y - t • v) • f y ∂μ := by
-    simpa using integral_add_right_eq_self (μ := μ) (fun y => (∂^{w} φ) (y - t • v) • f y) (t • v)
-  simp only [fwdDiff, smul_sub, Pi.smul_apply, smul_comm (_ : ℝ) t (_ : F), integral_smul]
-  rw [integral_sub ((∂^{w} φ).integrable_smul hft) ((∂^{w} φ).integrable_smul hf), htrans]
-  simp only [sub_smul, pow_succ, mul_neg_one, neg_smul, smul_neg] at hweak
-  have hi := (∂^{w} (translateTestFunction hshift φ)).integrable_smul hf
-  simp only [htr] at hi
-  rw [integral_sub ((∂^{w} φ).integrable_smul hf) hi, ← neg_sub] at hweak
-  simpa only [smul_assoc] using neg_injective hweak
+    (fun _ hx s hs => hseg s hs (φ.tsupport_subset hx)) hg] at hweak
+  have hi : Integrable (fun y => (∂^{w} φ) (y - t • v) • f y) μ := by
+    simpa using (translateTestFunction hshift (∂^{w} φ)).integrable_smul hf
+  simp only [fwdDiff, Pi.smul_apply, smul_comm (_ : ℝ) t (_ : F), integral_smul]
+  rw [Integrable.integral_smul_comp_add_sub_eq ((∂^{w} φ).integrable_smul (hf.mono_set hsub)) hi]
+  simp only [pow_succ, mul_neg_one, neg_smul, smul_neg] at hweak
+  simpa only [neg_neg, ← integral_neg, ← neg_smul, neg_sub, smul_assoc] using
+    congrArg Neg.neg hweak
 
-/-- The order `r` difference on `S` is bounded by `|t|^r C` if the order `r` weak derivative
-along `v` has `Lᵖ` seminorm at most `C` on each translate of `S` by `s • (t • v)`, `0 ≤ s ≤ r`.
-No lower derivatives are required. -/
+/-- The order `r` difference has `Lᵖ(μ.restrict S)` seminorm at most `|t|^r C` if the
+order `r` weak derivative along `v` has `Lᵖ` seminorm at most `C` on each translate of `S`
+by `s • (t • v)`, `0 ≤ s ≤ r`. The corresponding translates of `V` must lie in `Ω`. -/
 theorem HasWeakIteratedLineDerivOn.eLpNorm_fwdDiff_iter_smul_restrict_le_of_forall
-    (hfg : HasWeakIteratedLineDerivOn μ ⊤ f g (fun _ : Fin r => v))
-    (t : ℝ) (hp : 1 ≤ p) {S : Set E} {C : ℝ≥0∞}
+    (hfg : HasWeakIteratedLineDerivOn μ Ω f g (fun _ : Fin r => v))
+    (t : ℝ) (hp : 1 ≤ p) {S : Set E} {C : ℝ≥0∞} (hS : S ⊆ V)
+    (hseg : ∀ s ∈ Icc (0 : ℝ) r, MapsTo (· + s • t • v) V Ω)
     (hg : ∀ s ∈ Icc (0 : ℝ) r,
       eLpNorm (fun x => g (x + s • t • v)) p (μ.restrict S) ≤ C) :
     eLpNorm (Δ_[t • v]^[r] f) p (μ.restrict S) ≤ ‖t‖ₑ ^ r * C := by
-  induction r generalizing f g C with
+  induction r generalizing Ω f g C with
   | zero =>
     have heq := ((hasWeakIteratedLineDerivOn_fin_zero_iff _).mp hfg).2.2
-    rw [Opens.coe_top, Measure.restrict_univ] at heq
+    have hsub : (V : Set E) ⊆ Ω := fun x hx => by simpa using hseg 0 (by simp) hx
     simp only [Function.iterate_zero_apply, pow_zero, one_mul]
-    rw [eLpNorm_congr_ae (ae_restrict_of_ae heq.symm)]
+    rw [eLpNorm_congr_ae (ae_restrict_of_ae_restrict_of_subset (hS.trans hsub) heq.symm)]
     simpa using hg 0 (by simp)
   | succ r ih =>
+    -- The first difference is weakly differentiable on the union of the remaining translates.
+    let W : Opens E := ⟨⋃ a ∈ Icc (0 : ℝ) r, (· + a • t • v) '' (V : Set E),
+      isOpen_biUnion fun a _ => (Homeomorph.addRight (a • t • v)).isOpenMap _ V.isOpen⟩
+    have hVW : ∀ a ∈ Icc (0 : ℝ) r, MapsTo (· + a • t • v) V W :=
+      fun a ha _ hx => mem_biUnion ha (mem_image_of_mem _ hx)
+    have hWΩ : ∀ s ∈ Icc (0 : ℝ) 1, MapsTo (· + s • t • v) W Ω := by
+      intro s hs y hy
+      obtain ⟨a, ha, x, hx, rfl⟩ := mem_iUnion₂.mp hy
+      simp only [add_assoc, ← add_smul]
+      exact hseg (a + s) ⟨add_nonneg ha.1 hs.1, by push_cast; exact add_le_add ha.2 hs.2⟩ hx
     have hgm := hfg.locallyIntegrableOn_deriv.aestronglyMeasurable
-    rw [Opens.coe_top, Measure.restrict_univ] at hgm
     rw [← Fin.snoc_init_self (fun _ : Fin (r + 1) => v)] at hfg
     rw [Function.iterate_succ_apply, pow_succ, mul_assoc]
-    refine ih (hfg.fwdDiff_smul t) ?_
+    refine ih (hfg.fwdDiff_smul t hWΩ) hVW ?_
     intro a ha
     simp only [Pi.smul_apply, ← Pi.smul_def, eLpNorm_const_smul]
     refine mul_le_mul_right ?_ _
     have hm : AEStronglyMeasurable (fun z : E × ℝ => g (z.1 + a • t • v + z.2 • t • v))
         ((μ.restrict S).prod (volume.restrict (Ioc (0 : ℝ) 1))) := by
       simp_rw [add_right_comm _ (a • t • v)]
-      exact ((hgm.comp_measurePreserving (measurePreserving_add_right μ (a • t • v))).restrict
-        (s := univ)).comp_quasiMeasurePreserving
-          (quasiMeasurePreserving_add_smul_prod fun _ _ => mapsTo_univ _ _)
-    -- The nonnegative kernel version of Minkowski also covers p = ∞.
-    have hK := eLpNorm_lintegral_mul_le_of_eLpNorm_le
-      (K := fun x s => ‖g (x + a • t • v + s • t • v)‖ₑ) (f := fun _ => 1) (C := C)
-      aemeasurable_const hm.eNorm hp (by
-        filter_upwards [ae_restrict_mem measurableSet_Ioc, hm.prod_swap.prodMk_left] with s hs hms
-        refine (eLpNorm_eNorm _ hms).trans_le ?_
-        simp only [Prod.fst_swap, Prod.snd_swap, add_assoc, ← add_smul]
+      have hmap := (measurePreserving_add_right μ (a • t • v)).restrict_preimage_emb
+        (measurableEmbedding_addRight _) Ω
+      refine (hgm.comp_measurePreserving hmap).comp_quasiMeasurePreserving
+        (quasiMeasurePreserving_add_smul_prod fun s hs x hx => ?_)
+      rw [mem_preimage, add_right_comm]
+      exact hWΩ s hs (hVW a ha (hS hx))
+    have hbound := hm.eLpNorm_integral_le_of_eLpNorm_le
+      (F := fun x s => g (x + a • t • v + s • t • v)) (C := C) hp (by
+        filter_upwards [ae_restrict_mem measurableSet_Ioc] with s hs
+        simp only [add_assoc, ← add_smul]
         exact hg (a + s) ⟨add_nonneg ha.1 hs.1.le, by push_cast; exact add_le_add ha.2 hs.2⟩)
-    simp only [one_mul, setLIntegral_const, Real.volume_Ioc, sub_zero, ENNReal.ofReal_one] at hK
-    refine le_trans (eLpNorm_mono_eNorm hm.integral_prod_right' fun x => ?_) hK
-    rw [eNorm_eq_self]
-    exact eNorm_integral_le_lintegral_eNorm _
+    simpa using hbound
 
 /-- The order `r` difference along `v` is controlled by the order `r` weak derivative
 alone, without global integrability of `f` or existence of intermediate weak derivatives. -/
@@ -160,6 +164,21 @@ theorem HasWeakIteratedLineDerivOn.eLpNorm_fwdDiff_iter_smul_le
     (hfg : HasWeakIteratedLineDerivOn μ ⊤ f g (fun _ : Fin r => v)) (t : ℝ) (hp : 1 ≤ p) :
     eLpNorm (Δ_[t • v]^[r] f) p μ ≤ ‖t‖ₑ ^ r * eLpNorm g p μ := by
   simpa using hfg.eLpNorm_fwdDiff_iter_smul_restrict_le_of_forall t hp
-    (S := univ) (C := eLpNorm g p μ) (fun _ _ => by simp [eLpNorm_comp_add_right])
+    (V := ⊤) (S := univ) (C := eLpNorm g p μ) (fun _ _ => Opens.mem_top _)
+    (fun _ _ _ _ => Opens.mem_top _) (fun _ _ => by simp [eLpNorm_comp_add_right])
+
+/-- If the diagonal evaluation of `D` at `h` gives the order `r` weak derivative of `f`
+along `h`, the order `r` difference with step `h` has `Lᵖ` seminorm at most `‖h‖^r ‖D‖ₚ`.
+Neither global integrability of `f` nor intermediate derivatives are required. -/
+theorem HasWeakIteratedLineDerivOn.eLpNorm_fwdDiff_iter_le
+    {D : E → E [×r]→L[ℝ] F} {h : E}
+    (hD : HasWeakIteratedLineDerivOn μ ⊤ f (fun x => D x (fun _ => h)) (fun _ : Fin r => h))
+    (hp : 1 ≤ p) :
+    eLpNorm (Δ_[h]^[r] f) p μ ≤ ‖h‖ₑ ^ r * eLpNorm D p μ := by
+  have hdiff := hD.eLpNorm_fwdDiff_iter_smul_le 1 hp
+  simp only [one_smul, eNorm_one, one_pow, one_mul] at hdiff
+  refine hdiff.trans ?_
+  simpa using eLpNorm_continuousMultilinearMap_apply_const_le
+    (μ := μ) (p := p) (H := D) (fun _ => h)
 
 end TauCeti
