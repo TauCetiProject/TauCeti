@@ -39,6 +39,8 @@ lower covers of `t` and `v`, so the commutation relation compares these numbers.
 * `TauCeti.finsum_upOp_smul`, `TauCeti.finsum_downOp_smul`: the up and down operators are adjoint.
 * `TauCeti.IsDifferential.downOp_upOp`: in an `r`-differential poset, `D (U f) = U (D f) + r • f`,
   for functions with values in any commutative additive monoid.
+* `TauCeti.IsDifferential.finsum_upOp`: in an `r`-differential poset, `∑ U f = ∑ D f + r • ∑ f` for
+  functions `f` with finite support.
 * `TauCeti.isDifferential_iff_downOp_upOp_sub`: for `r > 0`, a graded poset with finite principal
   down-sets is `r`-differential if and only if `D (U f) - U (D f) = r • f` for all functions `f`
   with values in a fixed ring of characteristic zero, such as `ℤ`.
@@ -270,6 +272,28 @@ theorem IsDifferential.downOp_upOp [AddCommMonoid M] (hP : IsDifferential P r) (
   obtain rfl | hv := eq_or_ne v t
   · simp [hP.ncard_upperCovers, add_smul]
   · simp [hv, hP.ncard_commonUpperCovers hv.symm]
+
+/-- In an `r`-differential poset, every element has `r` more upper covers than lower covers, so for
+a function `f` with finite support the sum of the values of `U f` is the sum of the values of `D f`
+plus `r` times the sum of the values of `f`. -/
+theorem IsDifferential.finsum_upOp {R : Type*} [Semiring R] (hP : IsDifferential P r) {f : P → R}
+    (hf : HasFiniteSupport f) :
+    ∑ᶠ t, upOp f t = ∑ᶠ t, downOp f t + r • ∑ᶠ t, f t := by
+  have hone (t : P) : downOp (1 : P → R) t = upOp (1 : P → R) t + r • 1 := by
+    simp only [downOp_apply, upOp_apply, Pi.one_apply, finsum_mem_const, hP.ncard_upperCovers,
+      add_smul]
+  calc ∑ᶠ t, upOp f t
+      = ∑ᶠ t, upOp f t • (1 : P → R) t := by simp
+    _ = ∑ᶠ t, f t • downOp (1 : P → R) t :=
+        finsum_upOp_smul hf (fun s _ ↦ hP.finite_upperCovers s) _
+    _ = ∑ᶠ t, (f t • upOp (1 : P → R) t + r • f t) :=
+        finsum_congr fun t ↦ by rw [hone, smul_add, smul_comm (f t) r, smul_eq_mul _ 1, mul_one]
+    _ = ∑ᶠ t, f t • upOp (1 : P → R) t + ∑ᶠ t, r • f t :=
+        finsum_add_distrib (hf.subset fun t ht ↦ left_ne_zero_of_smul ht)
+          (hf.subset fun t ht ↦ right_ne_zero_of_smul ht)
+    _ = ∑ᶠ t, downOp f t + r • ∑ᶠ t, f t := by
+        rw [← finsum_downOp_smul hf fun s _ ↦ hP.finite_lowerCovers s, smul_finsum' _ hf]
+        simp
 
 /-- **Stanley's characterization of differential posets.** Let `r` be positive and let `P` be a
 graded poset with a least element and finite principal down-sets. Then `P` is `r`-differential if

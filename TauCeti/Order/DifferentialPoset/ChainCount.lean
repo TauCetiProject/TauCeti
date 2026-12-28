@@ -8,7 +8,6 @@ module
 public import Mathlib.Data.Nat.Factorial.DoubleFactorial
 public import TauCeti.Order.DifferentialPoset.RankLevel
 
-import Mathlib.Data.Set.Card.Arithmetic
 import TauCeti.Algebra.BigOperators.HermiteRecurrence
 
 /-!
@@ -107,28 +106,13 @@ theorem finsum_botChainCount (hP : IsDifferential P r) (n : ℕ) :
   classical
   have h0 : ∑ᶠ t : P, botChainCount 0 t = 1 := by
     rw [finsum_eq_single _ ⊥ fun t ht ↦ by simp [botChainCount_eq_zero, ht], botChainCount_zero_bot]
-  -- every element has `r` more upper covers than lower covers
-  have hone (t : P) : downOp (1 : P → ℕ) t = upOp (1 : P → ℕ) t + r := by
-    simp only [downOp_apply, upOp_apply, Pi.one_apply, finsum_one, hP.ncard_upperCovers]
   have hsucc (n : ℕ) : ∑ᶠ t : P, botChainCount (n + 1) t =
-      ∑ᶠ t : P, downOp (botChainCount n) t + r * ∑ᶠ t : P, botChainCount n t := by
-    have hfin := hP.hasFiniteSupport_botChainCount n
-    calc ∑ᶠ t : P, botChainCount (n + 1) t
-        = ∑ᶠ t : P, upOp (botChainCount n) t • (1 : P → ℕ) t := by
-          simp [botChainCount_succ hP.finite_lowerCovers]
-      _ = ∑ᶠ t : P, botChainCount n t • downOp (1 : P → ℕ) t :=
-          finsum_upOp_smul hfin (fun s _ ↦ hP.finite_upperCovers s) _
-      _ = ∑ᶠ t : P, (botChainCount n t • upOp (1 : P → ℕ) t + r * botChainCount n t) :=
-          finsum_congr fun t ↦ by rw [hone, smul_add, smul_eq_mul _ r, mul_comm _ r]
-      _ = ∑ᶠ t : P, botChainCount n t • upOp (1 : P → ℕ) t + ∑ᶠ t : P, r * botChainCount n t :=
-          finsum_add_distrib (hfin.subset fun t ht ↦ left_ne_zero_of_smul ht)
-            (hfin.subset fun t ht ↦ right_ne_zero_of_mul ht)
-      _ = ∑ᶠ t : P, downOp (botChainCount n) t + r * ∑ᶠ t : P, botChainCount n t := by
-          rw [← finsum_downOp_smul hfin fun s _ ↦ hP.finite_lowerCovers s, mul_finsum]
-          simp
+      ∑ᶠ t : P, downOp (botChainCount n) t + r • ∑ᶠ t : P, botChainCount n t := by
+    rw [botChainCount_succ hP.finite_lowerCovers,
+      hP.finsum_upOp (hP.hasFiniteSupport_botChainCount n)]
   have h1 : ∑ᶠ t : P, botChainCount 1 t = r * ∑ᶠ t : P, botChainCount 0 t := by
     rw [hsucc 0, botChainCount_zero, downOp_single_bot]
-    simp only [Pi.zero_apply, finsum_zero, zero_add]
+    simp only [Pi.zero_apply, finsum_zero, zero_add, smul_eq_mul]
   have h := eq_sum_choose_mul_doubleFactorial_smul_iterate (AddMonoidHom.mulLeft r) r
     (fun n ↦ ∑ᶠ t : P, botChainCount n t) h1
     (fun n ↦ by
