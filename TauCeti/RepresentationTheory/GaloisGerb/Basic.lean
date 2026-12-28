@@ -35,7 +35,8 @@ abbrev GerbModule :=
   letI := MulSemiringAction.compHom K S.rightHom
   EquivariantModuleCat.{v} K E
 
-open scoped Classical in
+variable [DecidableEq X]
+
 /-- A finite-dimensional semilinear representation with compatible band weights. -/
 structure GerbRep (rho : Representation ℤ (K ≃ₐ[F] K) X) where
   /-- The module with its semilinear action. -/
@@ -49,16 +50,16 @@ structure GerbRep (rho : Representation ℤ (K ≃ₐ[F] K) X) where
   /-- The extension transports weight spaces along the action on weights. -/
   smul_mem : ∀ e x, ∀ v ∈ grading.piece x, e • v ∈ grading.piece (rho (S.rightHom e) x)
 
+attribute [instance] GerbRep.finite
+
 variable {S} {rho : Representation ℤ (K ≃ₐ[F] K) X}
 
-open scoped Classical in
 /-- Acting by an extension element preserves and reflects membership in the
 corresponding weight spaces. -/
 @[simp]
 theorem GerbRep.smul_mem_iff (V : GerbRep S rho) (a : E) (x : X) (v : V.toEquivariant) :
     a • v ∈ V.grading.piece (rho (S.rightHom a) x) ↔ v ∈ V.grading.piece x := by
   refine ⟨fun h ↦ ?_, V.smul_mem a x v⟩
-  simpa only [inv_smul_smul, ← mul_apply_eq_comp, ← map_mul, inv_mul_cancel,
-    map_one, one_apply_eq_self] using V.smul_mem a⁻¹ _ _ h
+  simpa only [inv_smul_smul, map_inv, Representation.inv_self_apply] using V.smul_mem a⁻¹ _ _ h
 
 end GroupExtension
