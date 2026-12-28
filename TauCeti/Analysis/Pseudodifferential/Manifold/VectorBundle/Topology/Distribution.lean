@@ -143,7 +143,7 @@ theorem continuous_sectionPseudodifferentialCLM_apply_of_forall_tsupport_subset
       fun a b ↦ BundleTest.ext fun x ↦ by simp
   -- The point values `s ↦ s x` are continuous on the tests and separate them.
   let g : BundleTest 𝓘(ℝ, CoordinateSpace n) W F →+ ∀ x, F x :=
-    AddMonoidHom.mk' (fun s x ↦ s x) fun _ _ ↦ rfl
+    AddMonoidHom.mk' (fun s x ↦ s x) fun s t ↦ funext (BundleTest.add_apply s t)
   refine continuous_of_injective_comp_of_forall_tsupport_subset e hK hTK g
     (continuous_pi continuous_eval_const) (fun s t h ↦ BundleTest.ext (congrFun h))
     (continuous_pi fun x ↦ ?_)
