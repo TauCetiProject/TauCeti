@@ -127,7 +127,10 @@ residue ring `End Y / rad(End Y)` of the target, and its dimension over the resi
 `End X / rad(End X)` of the source (acting through the opposite ring). Between objects with local
 endomorphism rings both residue rings are division rings, and when the space is nonzero and finite
 over the base ring this is the pair of positive integers labelling the arrow `X → Y` of the valued
-Auslander-Reiten quiver. -/
+Auslander-Reiten quiver.
+
+The dimension over the target ring comes first. The opposite order is also in use for the labels of
+the arrows, so the convention has to be compared before a label is taken from the literature. -/
 noncomputable def irreducibleMorphismValuation : ℕ × ℕ :=
   (finrank (End Y ⧸ Ring.jacobson (End Y)) (irreducibleMorphismSpace k X Y),
     finrank ((End X)ᵐᵒᵖ ⧸ Ring.jacobson (End X)ᵐᵒᵖ) (irreducibleMorphismSpace k X Y))

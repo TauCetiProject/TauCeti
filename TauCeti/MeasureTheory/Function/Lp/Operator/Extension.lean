@@ -7,27 +7,40 @@ module
 
 public import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 public import Mathlib.Analysis.Normed.Operator.Extend
-import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.Function.LpSpace.Complete
 import TauCeti.Analysis.Normed.Operator.Extend
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.Lp.ExtendByZero
 import TauCeti.MeasureTheory.Function.Lp.Norm
-import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
+import TauCeti.MeasureTheory.Function.Lp.Truncation
 import TauCeti.MeasureTheory.Function.SimpleFunc.Dense
+import TauCeti.MeasureTheory.Function.SimpleFunc.Lp
 
 /-!
-# Extending an operator from `L^q ∩ Lᵖ` to `Lᵖ`
+# Extending an operator from `L^{p₀} ∩ L^{p₁}` to `Lᵖ`
 
-A linear map `T` initially defined on `L^q`, often `L²`, may admit an `Lᵖ → L^{p'}` estimate on
-functions in both `L^q` and `Lᵖ`. For `1 ≤ p < ∞`, the intersection `MeasureTheory.memLpSubmodule`
-is dense in `Lᵖ` (`MeasureTheory.Lp.dense_setOf_memLp`): finite-measure simple functions lie in
-both spaces. A uniform estimate therefore gives a unique bounded operator from `Lᵖ` to `L^{p'}`
-(`LinearMap.strongTypeExtension`). This is the final density step in the Calderón–Zygmund
-strong-type theorem.
+Let `T` be a linear map defined on the intersection `L^{p₀} ∩ L^{p₁}`
+(`MeasureTheory.memLpSubmodule`) only, with values in almost everywhere classes of functions, and
+let `Lᵖ`, `p ≥ 1`, contain the intersection. If `p < ∞`, then the intersection is dense in `Lᵖ`,
+since finite-measure simple functions lie in every Lebesgue space, and if `p₀ = p₁ = p = ∞`, it is
+all of `Lᵖ` (`MeasureTheory.Lp.dense_setOf_memLp_and_memLp`). Whenever the intersection is dense,
+`q ≥ 1` and the target space `F` is complete, a bound `‖T f‖_q ≤ C ‖f‖_p` gives a unique bounded
+operator `Lᵖ → L^q` that agrees with `T` on the intersection (`LinearMap.memLpSubmoduleExtension`,
+`LinearMap.coeFn_memLpSubmoduleExtension_of_ae_eq`, `LinearMap.eq_memLpSubmoduleExtension`), and its
+norm is at most `C` (`LinearMap.norm_memLpSubmoduleExtension_apply_le`,
+`LinearMap.opNorm_memLpSubmoduleExtension_le`); otherwise the construction gives `0`
+(`LinearMap.memLpSubmoduleExtension_eq_zero`). For `p < ∞` or `p₀ = p₁ = ∞` it is
+consistent with every bounded extension of `T` to another Lebesgue space
+(`LinearMap.coeFn_memLpSubmoduleExtension_ae_eq`).
 
-The construction uses `MeasureTheory.Lp.dense_setOf_memLp` (from Mathlib's `Lp.simpleFunc.dense`)
-and `LinearMap.extendOfBound` from `TauCeti.Analysis.Normed.Operator.Extend`.
+A linear map `T` initially defined on all of `L^q`, often `L²`, may admit an `Lᵖ → L^{p'}` estimate
+on functions in both `L^q` and `Lᵖ`. Restricted to `L^q ∩ Lᵖ` (`LinearMap.domRestrictMemLp`), it is
+an operator as above, so for `p < ∞`, `p' ≥ 1` and complete `F` it has a unique bounded extension
+from `Lᵖ` to `L^{p'}` (`LinearMap.strongTypeExtension`). This is the final density step in the
+Calderón–Zygmund strong-type theorem.
+
+The construction uses `LinearMap.extendOfBound` from `TauCeti.Analysis.Normed.Operator.Extend`.
 
 When the operator is composed with multiplication by an unbounded function `b`, as in a
 commutator `[b, T]`, the dense domain must also keep `b u` in `L^q`. For `1 ≤ p < ∞` and a.e.
@@ -40,6 +53,14 @@ extends it uniquely to a bounded operator from `Lᵖ` to `L^{p'}`
 (`ContinuousLinearMap.exists_continuousLinearMap_apply_ae_eq_smul_sub`). A bound on a set `s`, for
 `u` vanishing off `s`, extends it in the same way to a bounded operator from `Lᵖ(s)` to `L^{p'}(s)`
 (`ContinuousLinearMap.exists_continuousLinearMap_restrict_apply_ae_eq_smul_sub`).
+
+## Operators that agree on the functions lying in every Lebesgue space
+
+For `f ∈ Lᵖ`, `0 < p < ∞`, there are functions lying in every `Lˢ` that converge to `f` in every
+`Lʳ` containing `f`, including `r = ∞` (`MeasureTheory.MemLp.exists_memLp_tendsto_eLpNorm_sub`).
+Hence continuous maps `Lᵖ → L^q`, `p < ∞`, and `L^{p'} → L^{q'}` that agree on the functions lying
+in every Lebesgue space agree on all of `Lᵖ ∩ L^{p'}` (`Continuous.ae_eq_of_forall_memLp`). This
+is how extensions of one operator to different Lebesgue spaces are seen to be consistent.
 
 ## Bounds from simple functions
 
@@ -56,6 +77,14 @@ The same argument applies to a map `S`, not necessarily linear, from functions i
 to functions, once `S gₙ → S f` almost everywhere for simple `gₙ → f` in `Lʳ`, as for a Fourier
 transform with `r = 1`: a bound `‖S g‖_q ≤ C ‖g‖_p` on simple functions `g ∈ Lʳ` then holds for
 every `f ∈ Lʳ` (`MeasureTheory.MemLp.eLpNorm_le_of_forall_simpleFunc`).
+
+For an operator `T` given only on `L^{p₀} ∩ L^{p₁}` with a bound `‖T f‖_s ≤ M ‖f‖_r`, `r < ∞`,
+`s ≠ 0`, a bound `‖T g‖_q ≤ C ‖g‖_p` on simple functions `g` with support of finite measure
+likewise passes to every `f ∈ Lʳ` in the intersection
+(`LinearMap.eLpNorm_apply_le_of_forall_simpleFunc`). Such a `g` is supported in a set `s` of
+finite measure, and `φ ↦ φ 1_s` maps all simple functions linearly into the intersection
+(`MeasureTheory.memLpSubmodule.simpleFuncRestrict`), so a bound for `T` on simple functions can
+be obtained from a theorem about operators on simple functions.
 -/
 
 public section
@@ -88,26 +117,42 @@ theorem mem_memLpSubmodule {q : ℝ≥0∞} {f : Lp E p μ} :
 theorem memLpSubmodule.memLp {q : ℝ≥0∞} (f : memLpSubmodule 𝕜 (E := E) (p := p) (μ := μ) q) :
     MemLp (f.val : α → E) q μ := f.property
 
-/-- An `Lᵖ ∩ L^q` function, read as an element of `L^q`. -/
-def memLpSubmodule.toLp {q : ℝ≥0∞} :
-    memLpSubmodule 𝕜 (E := E) (p := p) (μ := μ) q →ₗ[𝕜] Lp E q μ where
-  toFun f := (memLpSubmodule.memLp f).toLp (f.val : α → E)
-  map_add' f g := by
-    rw [← MemLp.toLp_add]
-    exact MemLp.toLp_congr _ _ (Lp.coeFn_add f.val g.val)
-  map_smul' c f := by
-    rw [RingHom.id_apply, ← MemLp.toLp_const_smul]
-    exact MemLp.toLp_congr _ _ (Lp.coeFn_smul c f.val)
+/-- For a set `s` of finite measure, the linear map sending a simple function `φ` to the class of
+its restriction `φ.restrict s` in `Lᵖ ∩ L^q`, which lies in every Lebesgue space
+(`MeasureTheory.SimpleFunc.memLp_restrict`,
+`MeasureTheory.memLpSubmodule.coeFn_simpleFuncRestrict_ae_eq_restrict`). For measurable `s` this is
+the class of `φ 1_s` (`MeasureTheory.memLpSubmodule.coeFn_simpleFuncRestrict`). -/
+def memLpSubmodule.simpleFuncRestrict {q : ℝ≥0∞} {s : Set α} (hμs : μ s ≠ ∞) :
+    SimpleFunc α E →ₗ[𝕜] memLpSubmodule 𝕜 (E := E) (p := p) (μ := μ) q where
+  toFun φ := ⟨(φ.memLp_restrict hμs).toLp _, mem_memLpSubmodule.2
+    ((φ.memLp_restrict hμs).ae_eq (φ.memLp_restrict hμs).coeFn_toLp.symm)⟩
+  map_add' φ ψ := Subtype.ext <| (((φ + ψ).memLp_restrict hμs).toLp_congr
+    ((φ.memLp_restrict hμs).add (ψ.memLp_restrict hμs)) (.of_eq (by
+      by_cases hs : MeasurableSet s
+      · simp only [SimpleFunc.coe_restrict _ hs, FunLike.coe_add, Set.indicator_add']
+      · simp only [SimpleFunc.restrict_of_not_measurable hs, FunLike.coe_zero, add_zero]))).trans
+    ((φ.memLp_restrict hμs).toLp_add (ψ.memLp_restrict hμs))
+  map_smul' a φ := Subtype.ext <| (((a • φ).memLp_restrict hμs).toLp_congr
+    ((φ.memLp_restrict hμs).const_smul a) (.of_eq (by
+      by_cases hs : MeasurableSet s
+      · simp only [SimpleFunc.coe_restrict _ hs, FunLike.coe_smul]
+        exact Set.indicator_const_smul s a φ
+      · simp only [SimpleFunc.restrict_of_not_measurable hs, FunLike.coe_zero, smul_zero]))).trans
+    ((φ.memLp_restrict hμs).toLp_const_smul a)
 
-/-- The `L^q` and `Lᵖ` views of an `Lᵖ ∩ L^q` function agree almost everywhere. -/
-theorem memLpSubmodule.toLp_ae {q : ℝ≥0∞} (f : memLpSubmodule 𝕜 (E := E) (p := p) (μ := μ) q) :
-    (memLpSubmodule.toLp f : α → E) =ᵐ[μ] (f.val : α → E) :=
-  (memLpSubmodule.memLp f).coeFn_toLp
+/-- The class `memLpSubmodule.simpleFuncRestrict hμs φ` is represented by `φ.restrict s`. -/
+theorem memLpSubmodule.coeFn_simpleFuncRestrict_ae_eq_restrict {q : ℝ≥0∞} {s : Set α}
+    (hμs : μ s ≠ ∞) (φ : SimpleFunc α E) :
+    (simpleFuncRestrict (𝕜 := 𝕜) (p := p) (q := q) hμs φ).val =ᵐ[μ] φ.restrict s :=
+  (φ.memLp_restrict (p := p) hμs).coeFn_toLp
 
-/-- The `L^q` view of an `Lᵖ ∩ L^q` function still lies in `Lᵖ`. -/
-theorem memLpSubmodule.memLp_toLp {q : ℝ≥0∞} (f : memLpSubmodule 𝕜 (E := E) (p := p) (μ := μ) q) :
-    MemLp (memLpSubmodule.toLp f : α → E) p μ :=
-  (Lp.memLp f.val).ae_eq (memLpSubmodule.toLp_ae f).symm
+/-- For a measurable set `s` of finite measure, the class
+`memLpSubmodule.simpleFuncRestrict hμs φ` is represented by `φ 1_s`. -/
+theorem memLpSubmodule.coeFn_simpleFuncRestrict {q : ℝ≥0∞} {s : Set α} (hs : MeasurableSet s)
+    (hμs : μ s ≠ ∞) (φ : SimpleFunc α E) :
+    (simpleFuncRestrict (𝕜 := 𝕜) (p := p) (q := q) hμs φ).val =ᵐ[μ] s.indicator φ := by
+  rw [← SimpleFunc.coe_restrict _ hs]
+  exact coeFn_simpleFuncRestrict_ae_eq_restrict hμs φ
 
 end NormedRing
 
@@ -172,37 +217,26 @@ theorem memLpSmulSubmodule.toLpPair_snd_ae {b : α → 𝕜} {q : ℝ≥0∞}
   (mem_memLpSmulSubmodule.1 u.property).2.coeFn_toLp
 
 /-- A function `φ ∈ Lᵖ`, `p ≠ 0, ∞`, truncated to `Sₖ = {1 / (k + 1) ≤ ‖φ‖} ∩ {‖φ‖ ≤ k, ‖b‖ ≤ k}`,
-lies in every `Lʳ`, and so does its product with `b`: both are bounded and vanish off
-`{1 / (k + 1) ≤ ‖φ‖}`, which has finite measure by Chebyshev's inequality. (The sup norm of
-`(φ x, b x)` is the larger of `‖φ x‖` and `‖b x‖`.) -/
+lies in every `Lʳ` (`MeasureTheory.MemLp.memLp_indicator_nnNorm_ge_inter`), and so does its product
+with `b`, which is bounded on `Sₖ`. (The sup norm of `(φ x, b x)` is the larger of `‖φ x‖` and
+`‖b x‖`.) -/
 private theorem memLp_indicator_and_memLp_smul_indicator {φ : α → E} (hφp : MemLp φ p μ)
     (hp0 : p ≠ 0) (hp : p ≠ ∞) {b : α → 𝕜} (hb : AEStronglyMeasurable b μ) (k : ℕ) (r : ℝ≥0∞) :
     MemLp (({x | 1 / ((k : ℝ≥0) + 1) ≤ ‖φ x‖₊} ∩ {x | ‖((φ x, b x) : E × 𝕜)‖ ≤ k}).indicator φ)
         r μ ∧
       MemLp (fun x => b x • ({x | 1 / ((k : ℝ≥0) + 1) ≤ ‖φ x‖₊} ∩
         {x | ‖((φ x, b x) : E × 𝕜)‖ ≤ k}).indicator φ x) r μ := by
-  have hφ := hφp.aestronglyMeasurable
-  set s := {x | 1 / ((k : ℝ≥0) + 1) ≤ ‖φ x‖₊}
-  set S := s ∩ {x | ‖((φ x, b x) : E × 𝕜)‖ ≤ k}
-  have hS : NullMeasurableSet S μ :=
-    (aestronglyMeasurable_const.nullMeasurableSet_le hφ.nnNorm).inter
-      ((hφ.prodMk hb).norm.nullMeasurableSet_le aestronglyMeasurable_const)
-  have hzero (x : α) (hx : x ∉ s) : S.indicator φ x = 0 :=
-    Set.indicator_of_notMem (s := S) (fun h => hx h.1) _
-  have hs : μ s ≠ ∞ := (hφp.meas_ge_lt_top hp0 hp (by positivity)).ne
-  refine ⟨memLp_of_norm_le_of_measure_support_ne_top (c := k) (hφ.indicator₀ hS)
-      (.of_forall fun x => ?_) hs hzero r,
-    memLp_of_norm_le_of_measure_support_ne_top (u := fun x => b x • S.indicator φ x)
-      (c := k * k) (hb.smul (hφ.indicator₀ hS)) (.of_forall fun x => ?_) hs
-      (fun x hx => by rw [hzero x hx, smul_zero]) r⟩
-  · by_cases hx : x ∈ S
-    · simpa [hx] using (norm_fst_le ((φ x, b x) : E × 𝕜)).trans hx.2
-    · simp [hx]
-  · by_cases hx : x ∈ S
-    · rw [Set.indicator_of_mem hx]
-      exact (norm_smul_le _ _).trans <| mul_le_mul ((norm_snd_le ((φ x, b x) : E × 𝕜)).trans hx.2)
-        ((norm_fst_le ((φ x, b x) : E × 𝕜)).trans hx.2) (norm_nonneg _) (Nat.cast_nonneg k)
-    · simp [hx, mul_nonneg]
+  set S := {x | 1 / ((k : ℝ≥0) + 1) ≤ ‖φ x‖₊} ∩ {x | ‖((φ x, b x) : E × 𝕜)‖ ≤ k}
+  have h : MemLp (S.indicator φ) r μ :=
+    hφp.memLp_indicator_nnNorm_ge_inter hp0 hp (by positivity)
+      ((hφp.aestronglyMeasurable.prodMk hb).norm.nullMeasurableSet_le aestronglyMeasurable_const)
+      (fun x hx => (norm_fst_le ((φ x, b x) : E × 𝕜)).trans hx) r
+  refine ⟨h, h.of_le_mul (c := k) (hb.smul h.aestronglyMeasurable) (.of_forall fun x => ?_)⟩
+  by_cases hx : x ∈ S
+  · refine (norm_smul_le _ _).trans ?_
+    gcongr
+    exact (norm_snd_le ((φ x, b x) : E × 𝕜)).trans hx.2
+  · simp [hx]
 
 /-- Let `1 ≤ p < ∞` and let `b` be an a.e. strongly measurable scalar function. For every
 exponent `q`, the functions `u ∈ Lᵖ` with `u ∈ L^q` and `b u ∈ L^q` are dense in `Lᵖ`. This is a
@@ -230,14 +264,8 @@ theorem dense_memLpSmulSubmodule [Fact (1 ≤ p)] {b : α → 𝕜}
     hp (fun k => (hφs k p).1) Filter.EventuallyEq.rfl
     (fun k => .of_forall fun x => norm_indicator_le_norm_self _ _) (.of_forall fun x => ?_))
     (.of_forall hmem)
-  -- Where `φ x ≠ 0`, the point `x` eventually lies in every `Sₖ`; elsewhere both sides vanish.
-  rcases eq_or_ne (φ x) 0 with h0 | h0
-  · refine tendsto_const_nhds.congr fun k => ?_
-    simp only [φs, Set.indicator_apply, h0, ite_self]
-  refine tendsto_const_nhds.congr' ?_
-  filter_upwards [tendsto_one_div_add_atTop_nhds_zero_nat.eventually_le_const (nnNorm_pos.2 h0),
-    tendsto_natCast_atTop_atTop.eventually_ge_atTop ‖((φ x, b x) : E × 𝕜)‖] with k h₁ h₂
-  exact (Set.indicator_of_mem (show x ∈ S k from ⟨h₁, h₂⟩) φ).symm
+  exact tendsto_indicator_nnNorm_ge_inter φ
+    (tendsto_natCast_atTop_atTop.eventually_ge_atTop ‖((φ x, b x) : E × 𝕜)‖)
 
 end NormedCommRing
 
@@ -248,125 +276,215 @@ namespace LinearMap
 open MeasureTheory
 open scoped ENNReal NNReal
 
+/-! ### Extending an operator from `L^{p₀} ∩ L^{p₁}` to `Lᵖ` -/
+
+section Intersection
+
+variable {α β 𝕜 E F : Type*} [MeasurableSpace α] [MeasurableSpace β] {μ : Measure α}
+  {ν : Measure β} [NormedRing 𝕜] [NormedAddCommGroup E] [Module 𝕜 E] [IsBoundedSMul 𝕜 E]
+  [NormedAddCommGroup F] [Module 𝕜 F] [IsBoundedSMul 𝕜 F] {p₀ p₁ p q : ℝ≥0∞}
+
+/-- The inclusion of `L^{p₀} ∩ L^{p₁}` in a space `Lᵖ` that contains it. -/
+private def memLpSubmoduleInclusion
+    (hincl : ∀ f : memLpSubmodule 𝕜 (E := E) (p := p₀) (μ := μ) p₁, MemLp f.val p μ) :
+    memLpSubmodule 𝕜 (E := E) (p := p₀) (μ := μ) p₁ →ₗ[𝕜] Lp E p μ :=
+  LinearMap.codRestrict (Lp.LpSubmodule 𝕜 E p μ)
+    ((Lp.LpSubmodule 𝕜 E p₀ μ).subtype ∘ₗ (memLpSubmodule 𝕜 p₁).subtype)
+    fun f ↦ Lp.mem_Lp_iff_memLp.2 (hincl f)
+
+/-- The inclusion of `L^{p₀} ∩ L^{p₁}` in `Lᵖ` does not change the underlying function. -/
+@[simp]
+private theorem coeFn_memLpSubmoduleInclusion
+    (hincl : ∀ f : memLpSubmodule 𝕜 (E := E) (p := p₀) (μ := μ) p₁, MemLp f.val p μ)
+    (f : memLpSubmodule 𝕜 (E := E) (p := p₀) (μ := μ) p₁) :
+    ⇑(memLpSubmoduleInclusion hincl f) = ⇑f.val :=
+  (rfl)
+
+/-- The range of the inclusion of `L^{p₀} ∩ L^{p₁}` in `Lᵖ` consists of the `Lᵖ` functions that
+lie in `L^{p₀}` and in `L^{p₁}`. -/
+private theorem range_memLpSubmoduleInclusion
+    (hincl : ∀ f : memLpSubmodule 𝕜 (E := E) (p := p₀) (μ := μ) p₁, MemLp f.val p μ) :
+    Set.range (memLpSubmoduleInclusion hincl) = {f : Lp E p μ | MemLp f p₀ μ ∧ MemLp f p₁ μ} := by
+  ext f
+  refine ⟨?_, fun hf ↦ ⟨⟨hf.1.toLp f, mem_memLpSubmodule.2 (hf.2.ae_eq hf.1.coeFn_toLp.symm)⟩,
+    Lp.ext (by rw [coeFn_memLpSubmoduleInclusion]; exact hf.1.coeFn_toLp)⟩⟩
+  rintro ⟨g, rfl⟩
+  rw [Set.mem_ofPred_eq, coeFn_memLpSubmoduleInclusion]
+  exact ⟨Lp.memLp g.val, memLpSubmodule.memLp g⟩
+
+/-- The inclusion of `L^{p₀} ∩ L^{p₁}` in `Lᵖ` has dense range exactly when the `Lᵖ` functions
+lying in `L^{p₀}` and in `L^{p₁}` are dense. -/
+private theorem denseRange_memLpSubmoduleInclusion_iff [Fact (1 ≤ p)]
+    (hincl : ∀ f : memLpSubmodule 𝕜 (E := E) (p := p₀) (μ := μ) p₁, MemLp f.val p μ) :
+    DenseRange (memLpSubmoduleInclusion hincl) ↔
+      Dense {f : Lp E p μ | MemLp f p₀ μ ∧ MemLp f p₁ μ} := by
+  rw [DenseRange, range_memLpSubmoduleInclusion]
+
+variable (T : memLpSubmodule 𝕜 (E := E) (p := p₀) (μ := μ) p₁ →ₗ[𝕜] (β →ₘ[ν] F)) (C : ℝ≥0)
+  (hincl : ∀ f : memLpSubmodule 𝕜 (E := E) (p := p₀) (μ := μ) p₁, MemLp f.val p μ)
+  (hT : ∀ f, eLpNorm (T f) q ν ≤ C * eLpNorm f.val p μ)
+
+/-- The operator `T`, with values read in `L^q`. -/
+private def memLpSubmoduleToLp [Fact (1 ≤ q)] :
+    memLpSubmodule 𝕜 (E := E) (p := p₀) (μ := μ) p₁ →ₗ[𝕜] Lp F q ν :=
+  LinearMap.codRestrict (Lp.LpSubmodule 𝕜 F q ν) T fun f ↦ Lp.mem_Lp_iff_memLp.2 <|
+    (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le (Fact.out : 1 ≤ q)).ne').2 <|
+      (hT f).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top (hincl f).eLpNorm_lt_top)
+
+variable [Fact (1 ≤ q)]
+
+/-- The values of `T`, read in `L^q`, are those of `T`. -/
+@[simp]
+private theorem coeFn_memLpSubmoduleToLp (f : memLpSubmodule 𝕜 (E := E) (p := p₀) (μ := μ) p₁) :
+    ⇑(memLpSubmoduleToLp T C hincl hT f) = ⇑(T f) :=
+  (rfl)
+
+private theorem norm_memLpSubmoduleToLp_le
+    (f : memLpSubmodule 𝕜 (E := E) (p := p₀) (μ := μ) p₁) :
+    ‖memLpSubmoduleToLp T C hincl hT f‖ ≤ C * ‖memLpSubmoduleInclusion hincl f‖ :=
+  Lp.norm_le_mul_norm_of_eLpNorm_le (.of_eq (coeFn_memLpSubmoduleToLp T C hincl hT f))
+    (.of_eq (coeFn_memLpSubmoduleInclusion hincl f)) (hT f)
+
+variable [Fact (1 ≤ p)] [CompleteSpace F]
+
+/-- **Extension of an operator on `L^{p₀} ∩ L^{p₁}`.** Let `T` be a linear map from
+`L^{p₀} ∩ L^{p₁}`, a subspace of `Lᵖ`, to almost everywhere classes, with
+`‖T f‖_q ≤ C ‖f‖_p`, where `p, q ≥ 1` and `F` is complete. This is a bounded operator `Lᵖ → L^q`
+of norm at most `C` (`LinearMap.norm_memLpSubmoduleExtension_apply_le`, and
+`LinearMap.opNorm_memLpSubmoduleExtension_le` for the operator norm). If `L^{p₀} ∩ L^{p₁}` is dense
+in `Lᵖ`, as it is when `p < ∞` or `p₀ = p₁ = ∞`
+(`MeasureTheory.Lp.dense_setOf_memLp_and_memLp`), it agrees with `T` on `L^{p₀} ∩ L^{p₁}`
+(`LinearMap.coeFn_memLpSubmoduleExtension_of_ae_eq`) and is the only bounded operator that does
+(`LinearMap.eq_memLpSubmoduleExtension`). Otherwise it is zero
+(`LinearMap.memLpSubmoduleExtension_eq_zero`). -/
+def memLpSubmoduleExtension : Lp E p μ →L[𝕜] Lp F q ν :=
+  (memLpSubmoduleToLp T C hincl hT).extendOfBound (memLpSubmoduleInclusion hincl) C
+    (norm_memLpSubmoduleToLp_le T C hincl hT)
+
+/-- If `L^{p₀} ∩ L^{p₁}` is dense in `Lᵖ`, then the extension agrees with `T` on it. -/
+theorem coeFn_memLpSubmoduleExtension_of_ae_eq
+    (hd : Dense {f : Lp E p μ | MemLp f p₀ μ ∧ MemLp f p₁ μ}) {f : Lp E p μ}
+    {g : memLpSubmodule 𝕜 (E := E) (p := p₀) (μ := μ) p₁} (hfg : f =ᵐ[μ] g.val) :
+    T.memLpSubmoduleExtension C hincl hT f =ᵐ[ν] T g := by
+  obtain rfl : memLpSubmoduleInclusion hincl g = f :=
+    Lp.ext (by rw [coeFn_memLpSubmoduleInclusion]; exact hfg.symm)
+  rw [memLpSubmoduleExtension, extendOfBound_apply _ _ _ _
+    ((denseRange_memLpSubmoduleInclusion_iff hincl).2 hd), coeFn_memLpSubmoduleToLp]
+
+/-- If `L^{p₀} ∩ L^{p₁}` is dense in `Lᵖ`, then a bounded operator `Lᵖ → L^q` that agrees with `T`
+on it is the extension `LinearMap.memLpSubmoduleExtension`. -/
+theorem eq_memLpSubmoduleExtension (hd : Dense {f : Lp E p μ | MemLp f p₀ μ ∧ MemLp f p₁ μ})
+    {S : Lp E p μ →L[𝕜] Lp F q ν}
+    (hS : ∀ (f : Lp E p μ) (g : memLpSubmodule 𝕜 (E := E) (p := p₀) (μ := μ) p₁),
+      f =ᵐ[μ] g.val → S f =ᵐ[ν] T g) :
+    S = T.memLpSubmoduleExtension C hincl hT :=
+  (extendOfBound_unique _ _ _ _ ((denseRange_memLpSubmoduleInclusion_iff hincl).2 hd) S
+    fun g ↦ Lp.ext <| by
+      rw [coeFn_memLpSubmoduleToLp]
+      exact hS _ g (.of_eq (coeFn_memLpSubmoduleInclusion hincl g))).symm
+
+/-- If `L^{p₀} ∩ L^{p₁}` is not dense in `Lᵖ`, then the extension is zero. -/
+theorem memLpSubmoduleExtension_eq_zero
+    (hd : ¬ Dense {f : Lp E p μ | MemLp f p₀ μ ∧ MemLp f p₁ μ}) :
+    T.memLpSubmoduleExtension C hincl hT = 0 :=
+  extendOfBound_eq_zero_of_not_denseRange _ _ _ _
+    (mt (denseRange_memLpSubmoduleInclusion_iff hincl).1 hd)
+
+/-- The extension from `L^{p₀} ∩ L^{p₁}` to `Lᵖ` is bounded by the constant `C` in the bound
+`‖T f‖_q ≤ C ‖f‖_p`, whether or not the intersection is dense in `Lᵖ`. -/
+theorem norm_memLpSubmoduleExtension_apply_le (f : Lp E p μ) :
+    ‖T.memLpSubmoduleExtension C hincl hT f‖ ≤ C * ‖f‖ := by
+  by_cases hd : Dense {f : Lp E p μ | MemLp f p₀ μ ∧ MemLp f p₁ μ}
+  · exact norm_extendOfBound_apply_le _ _ _ _
+      ((denseRange_memLpSubmoduleInclusion_iff hincl).2 hd) f
+  · rw [T.memLpSubmoduleExtension_eq_zero C hincl hT hd, zero_apply, norm_zero]
+    positivity
+
+end Intersection
+
+/-- The operator norm of the extension from `L^{p₀} ∩ L^{p₁}` to `Lᵖ` is at most the constant `C`
+in the bound `‖T f‖_q ≤ C ‖f‖_p`. -/
+theorem opNorm_memLpSubmoduleExtension_le {α β 𝕜 E F : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] {μ : Measure α} {ν : Measure β} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    [CompleteSpace F] {p₀ p₁ p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
+    (T : memLpSubmodule 𝕜 (E := E) (p := p₀) (μ := μ) p₁ →ₗ[𝕜] (β →ₘ[ν] F)) (C : ℝ≥0)
+    (hincl : ∀ f : memLpSubmodule 𝕜 (E := E) (p := p₀) (μ := μ) p₁, MemLp f.val p μ)
+    (hT : ∀ f, eLpNorm (T f) q ν ≤ C * eLpNorm f.val p μ) :
+    ‖T.memLpSubmoduleExtension C hincl hT‖ ≤ C :=
+  ContinuousLinearMap.opNorm_le_bound _ C.val_nonneg
+    (T.norm_memLpSubmoduleExtension_apply_le C hincl hT)
+
+/-! ### Extending an operator on `L^q` with a strong-type bound -/
+
 section NormedRing
 
 variable {α β 𝕜 E F : Type*} [MeasurableSpace α] [MeasurableSpace β] {μ : Measure α}
   {ν : Measure β} [NormedRing 𝕜] [NormedAddCommGroup E] [Module 𝕜 E] [IsBoundedSMul 𝕜 E]
-  [NormedAddCommGroup F] [Module 𝕜 F] [IsBoundedSMul 𝕜 F] {p p' q q' : ℝ≥0∞} [Fact (1 ≤ p')]
+  [NormedAddCommGroup F] [Module 𝕜 F] [IsBoundedSMul 𝕜 F] {p p' q q' : ℝ≥0∞}
 
-/-- A strong-type bound on `T` puts `T f` in `L^{p'}` whenever `f ∈ Lᵖ ∩ L^q`, for `1 ≤ p'`. -/
-private theorem memLp_apply_strongType (T : Lp E q μ →ₗ[𝕜] Lp F q' ν) (C : ℝ≥0)
-    (hT : ∀ f : Lp E q μ, MemLp f p μ → eLpNorm (T f) p' ν ≤ C * eLpNorm f p μ)
-    (f : memLpSubmodule 𝕜 (E := E) (p := p) (μ := μ) q) :
-    MemLp (T (memLpSubmodule.toLp f)) p' ν :=
-  (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le (Fact.out : 1 ≤ p')).ne').2
-    ((hT _ (memLpSubmodule.memLp_toLp f)).trans_lt
-      (ENNReal.mul_lt_top ENNReal.coe_lt_top (memLpSubmodule.memLp_toLp f).eLpNorm_lt_top))
+variable (p) in
+/-- A linear map `T : L^q → L^{q'}`, restricted to `L^q ∩ Lᵖ`, with values read as almost everywhere
+classes. -/
+def domRestrictMemLp (T : Lp E q μ →ₗ[𝕜] Lp F q' ν) :
+    memLpSubmodule 𝕜 (E := E) (p := q) (μ := μ) p →ₗ[𝕜] (β →ₘ[ν] F) :=
+  (Lp.LpSubmodule 𝕜 F q' ν).subtype ∘ₗ T ∘ₗ (memLpSubmodule 𝕜 p).subtype
 
-/-- The strong-type operator on the dense intersection `Lᵖ ∩ L^q`, with values read in
-`L^{p'}`. -/
-def strongTypeOnIntersection (T : Lp E q μ →ₗ[𝕜] Lp F q' ν) (C : ℝ≥0)
-    (hT : ∀ f : Lp E q μ, MemLp f p μ → eLpNorm (T f) p' ν ≤ C * eLpNorm f p μ) :
-    memLpSubmodule 𝕜 (E := E) (p := p) (μ := μ) q →ₗ[𝕜] Lp F p' ν where
-  toFun f := (memLp_apply_strongType T C hT f).toLp (T (memLpSubmodule.toLp f))
-  map_add' f g := by
-    rw [← MemLp.toLp_add]
-    refine MemLp.toLp_congr _ _ ?_
-    rw [map_add, map_add]
-    exact Lp.coeFn_add _ _
-  map_smul' c f := by
-    rw [RingHom.id_apply, ← MemLp.toLp_const_smul]
-    refine MemLp.toLp_congr _ _ ?_
-    rw [map_smul, map_smul]
-    exact Lp.coeFn_smul _ _
+/-- The values of `T.domRestrictMemLp p` are those of `T`. -/
+@[simp]
+theorem domRestrictMemLp_apply (T : Lp E q μ →ₗ[𝕜] Lp F q' ν)
+    (f : memLpSubmodule 𝕜 (E := E) (p := q) (μ := μ) p) :
+    T.domRestrictMemLp p f = (T f.val : β →ₘ[ν] F) :=
+  (rfl)
 
-private theorem strongTypeOnIntersection_apply (T : Lp E q μ →ₗ[𝕜] Lp F q' ν) (C : ℝ≥0)
-    (hT : ∀ f : Lp E q μ, MemLp f p μ → eLpNorm (T f) p' ν ≤ C * eLpNorm f p μ)
-    (f : memLpSubmodule 𝕜 (E := E) (p := p) (μ := μ) q) :
-    strongTypeOnIntersection T C hT f =
-      (memLp_apply_strongType T C hT f).toLp (T (memLpSubmodule.toLp f)) :=
-  rfl
-
-/-- On the intersection, the strong-type map has the same pointwise values almost everywhere
-as the given linear map. -/
-theorem strongTypeOnIntersection_ae (T : Lp E q μ →ₗ[𝕜] Lp F q' ν) (C : ℝ≥0)
-    (hT : ∀ f : Lp E q μ, MemLp f p μ → eLpNorm (T f) p' ν ≤ C * eLpNorm f p μ)
-    (f : memLpSubmodule 𝕜 (E := E) (p := p) (μ := μ) q) :
-    (strongTypeOnIntersection T C hT f : β → F) =ᵐ[ν] T (memLpSubmodule.toLp f) := by
-  rw [strongTypeOnIntersection_apply]
-  exact (memLp_apply_strongType T C hT f).coeFn_toLp
-
-/-- The `Lᵖ → L^{p'}` bound on `Lᵖ ∩ L^q`, expressed in ordinary norms. -/
-theorem norm_strongTypeOnIntersection_le [Fact (1 ≤ p)] (T : Lp E q μ →ₗ[𝕜] Lp F q' ν) (C : ℝ≥0)
-    (hT : ∀ f : Lp E q μ, MemLp f p μ → eLpNorm (T f) p' ν ≤ C * eLpNorm f p μ)
-    (f : memLpSubmodule 𝕜 (E := E) (p := p) (μ := μ) q) :
-    ‖strongTypeOnIntersection T C hT f‖ ≤ C * ‖f‖ := by
-  rw [strongTypeOnIntersection_apply, ← Submodule.norm_coe]
-  exact (memLp_apply_strongType T C hT f).norm_toLp_le_of_eLpNorm_le (memLpSubmodule.toLp_ae f)
-    (hT _ (memLpSubmodule.memLp_toLp f))
-
-section Complete
-
-variable [CompleteSpace F] [Fact (1 ≤ p)]
+variable [CompleteSpace F] [Fact (1 ≤ p)] [Fact (1 ≤ p')]
 
 /-- The continuous `Lᵖ → L^{p'}` extension of a linear map on `L^q` satisfying a strong-type
-estimate. For `p < ∞`, where `Lᵖ ∩ L^q` is dense in `Lᵖ`, it agrees with the original map
-on `Lᵖ ∩ L^q` (`LinearMap.strongTypeExtension_apply_of_memLp`) and is the only bounded
-operator that does (`LinearMap.strongTypeExtension_unique_of_ae`). -/
+estimate: the case of `LinearMap.memLpSubmoduleExtension` where one of the two intersected spaces is
+`Lᵖ` itself (`LinearMap.strongTypeExtension_eq_memLpSubmoduleExtension`). For `p < ∞`, where
+`Lᵖ ∩ L^q` is dense in `Lᵖ`, it agrees with the original map on `Lᵖ ∩ L^q`
+(`LinearMap.strongTypeExtension_apply_of_memLp`) and is the only bounded operator that does
+(`LinearMap.strongTypeExtension_unique_of_ae`). -/
 def strongTypeExtension (T : Lp E q μ →ₗ[𝕜] Lp F q' ν) (C : ℝ≥0)
     (hT : ∀ f : Lp E q μ, MemLp f p μ → eLpNorm (T f) p' ν ≤ C * eLpNorm f p μ) :
     Lp E p μ →L[𝕜] Lp F p' ν :=
-  (strongTypeOnIntersection T C hT).extendOfBound
-    (memLpSubmodule 𝕜 (E := E) (p := p) (μ := μ) q).subtype C
-    (fun f => by
-      rw [Submodule.subtype_apply, Submodule.norm_coe]
-      exact norm_strongTypeOnIntersection_le T C hT f)
+  (T.domRestrictMemLp p).memLpSubmoduleExtension C memLpSubmodule.memLp
+    fun f ↦ by rw [domRestrictMemLp_apply]; exact hT f.val (memLpSubmodule.memLp f)
 
-/-- On the dense intersection the extension equals the original map, interpreted in `L^{p'}`. -/
-theorem strongTypeExtension_apply (T : Lp E q μ →ₗ[𝕜] Lp F q' ν) (C : ℝ≥0)
-    (hT : ∀ f : Lp E q μ, MemLp f p μ → eLpNorm (T f) p' ν ≤ C * eLpNorm f p μ) (hp : p ≠ ∞)
-    (f : memLpSubmodule 𝕜 (E := E) (p := p) (μ := μ) q) :
-    strongTypeExtension T C hT f.val = strongTypeOnIntersection T C hT f :=
-  LinearMap.extendOfBound_apply _ _ _ _ (denseRange_subtypeVal.2 (Lp.dense_setOf_memLp hp q)) f
+/-- The strong-type extension of `T` is the extension of its restriction to `L^q ∩ Lᵖ`. Through this
+equality the results on `LinearMap.memLpSubmoduleExtension` apply for every `p ≥ 1`. At `p = ∞`
+the extension agrees with `T` on `L^q ∩ L^∞` when `q = ∞`, where this intersection is all of
+`L^∞`, and it is zero (`LinearMap.memLpSubmoduleExtension_eq_zero`) whenever `L^q ∩ L^∞` is not
+dense in `L^∞`. -/
+theorem strongTypeExtension_eq_memLpSubmoduleExtension (T : Lp E q μ →ₗ[𝕜] Lp F q' ν) (C : ℝ≥0)
+    (hT : ∀ f : Lp E q μ, MemLp f p μ → eLpNorm (T f) p' ν ≤ C * eLpNorm f p μ) :
+    strongTypeExtension T C hT =
+      (T.domRestrictMemLp p).memLpSubmoduleExtension C memLpSubmodule.memLp
+        fun f ↦ by rw [domRestrictMemLp_apply]; exact hT f.val (memLpSubmodule.memLp f) :=
+  (rfl)
 
-/-- The extension agrees almost everywhere with the original map on every function in
+/-- For `p < ∞`, the extension agrees almost everywhere with the original map on every function in
 `Lᵖ ∩ L^q`. -/
 theorem strongTypeExtension_apply_of_memLp (T : Lp E q μ →ₗ[𝕜] Lp F q' ν) (C : ℝ≥0)
     (hT : ∀ f : Lp E q μ, MemLp f p μ → eLpNorm (T f) p' ν ≤ C * eLpNorm f p μ) (hp : p ≠ ∞)
     (f : Lp E q μ) (hf : MemLp f p μ) :
-    (strongTypeExtension T C hT (hf.toLp f) : β → F) =ᵐ[ν] T f := by
-  have hq : MemLp (hf.toLp f : α → E) q μ := (Lp.memLp f).ae_eq hf.coeFn_toLp.symm
-  let g : memLpSubmodule 𝕜 (E := E) (p := p) (μ := μ) q := ⟨hf.toLp f, hq⟩
-  have hg : memLpSubmodule.toLp g = f := Lp.ext (hq.coeFn_toLp.trans hf.coeFn_toLp)
-  rw [strongTypeExtension_apply T C hT hp g]
-  simpa only [hg] using strongTypeOnIntersection_ae T C hT g
+    (strongTypeExtension T C hT (hf.toLp f) : β → F) =ᵐ[ν] T f :=
+  (T.domRestrictMemLp p).coeFn_memLpSubmoduleExtension_of_ae_eq C _ _
+    (Lp.dense_setOf_memLp_and_memLp (.inl hp))
+    (g := ⟨f, mem_memLpSubmodule.2 hf⟩) hf.coeFn_toLp
 
-/-- A bounded operator from `Lᵖ` to `L^{p'}` agreeing with the strong-type map on the dense
-intersection is the extension constructed above. -/
-theorem strongTypeExtension_unique (T : Lp E q μ →ₗ[𝕜] Lp F q' ν) (C : ℝ≥0)
-    (hT : ∀ f : Lp E q μ, MemLp f p μ → eLpNorm (T f) p' ν ≤ C * eLpNorm f p μ) (hp : p ≠ ∞)
-    (S : Lp E p μ →L[𝕜] Lp F p' ν)
-    (hS : ∀ f : memLpSubmodule 𝕜 (E := E) (p := p) (μ := μ) q,
-      S f.val = strongTypeOnIntersection T C hT f) :
-    S = strongTypeExtension T C hT :=
-  (LinearMap.extendOfBound_unique _ _ _ _ (denseRange_subtypeVal.2 (Lp.dense_setOf_memLp hp q))
-    S hS).symm
-
-/-- Agreement almost everywhere on every `Lᵖ ∩ L^q` function characterizes the extension. -/
+/-- For `p < ∞`, agreement almost everywhere on every `Lᵖ ∩ L^q` function characterizes the
+extension. -/
 theorem strongTypeExtension_unique_of_ae (T : Lp E q μ →ₗ[𝕜] Lp F q' ν) (C : ℝ≥0)
     (hT : ∀ f : Lp E q μ, MemLp f p μ → eLpNorm (T f) p' ν ≤ C * eLpNorm f p μ) (hp : p ≠ ∞)
     (S : Lp E p μ →L[𝕜] Lp F p' ν)
     (hS : ∀ (f : Lp E q μ) (hf : MemLp f p μ), (S (hf.toLp f) : β → F) =ᵐ[ν] T f) :
-    S = strongTypeExtension T C hT := by
-  refine Lp.continuousLinearMap_ext_of_memLp (absurd · hp) (r := q) fun g hg => Lp.ext ?_
-  have hp' : MemLp (hg.toLp g : α → E) p μ := (Lp.memLp g).ae_eq hg.coeFn_toLp.symm
-  have heq : hp'.toLp (hg.toLp g : α → E) = g := Lp.ext (hp'.coeFn_toLp.trans hg.coeFn_toLp)
-  have hSg := hS _ hp'
-  have hEg := strongTypeExtension_apply_of_memLp T C hT hp _ hp'
-  rw [heq] at hSg hEg
-  exact hSg.trans hEg.symm
-
-end Complete
+    S = strongTypeExtension T C hT :=
+  (T.domRestrictMemLp p).eq_memLpSubmoduleExtension C _ _
+    (Lp.dense_setOf_memLp_and_memLp (.inl hp)) fun f g hfg ↦ by
+    have hg := memLpSubmodule.memLp g
+    rw [← Lp.ext (hg.coeFn_toLp.trans hfg.symm), domRestrictMemLp_apply]
+    exact hS g.val hg
 
 end NormedRing
 
@@ -377,12 +495,8 @@ theorem norm_strongTypeExtension_le {α β 𝕜 E F : Type*} [MeasurableSpace α
     {p p' q q' : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ p')]
     (T : Lp E q μ →ₗ[𝕜] Lp F q' ν) (C : ℝ≥0)
     (hT : ∀ f : Lp E q μ, MemLp f p μ → eLpNorm (T f) p' ν ≤ C * eLpNorm f p μ) :
-    ‖strongTypeExtension T C hT‖ ≤ C := by
-  by_cases h : DenseRange (memLpSubmodule 𝕜 (E := E) (p := p) (μ := μ) q).subtype
-  · exact ContinuousLinearMap.opNorm_le_bound _ C.val_nonneg
-      (LinearMap.norm_extendOfBound_apply_le _ _ _ _ h)
-  · rw [strongTypeExtension, LinearMap.extendOfBound_eq_zero_of_not_denseRange _ _ _ _ h, norm_zero]
-    exact C.val_nonneg
+    ‖strongTypeExtension T C hT‖ ≤ C :=
+  opNorm_memLpSubmoduleExtension_le _ _ _ _
 
 end LinearMap
 
@@ -563,6 +677,80 @@ theorem exists_continuousLinearMap_restrict_apply_ae_eq_smul_sub [Fact (1 ≤ p)
 
 end ContinuousLinearMap
 
+/-! ### Operators that agree on the functions lying in every Lebesgue space -/
+
+namespace Continuous
+
+open MeasureTheory Filter
+open scoped ENNReal Topology
+
+variable {α β E F : Type*} {mα : MeasurableSpace α} {mβ : MeasurableSpace β} {μ : Measure α}
+  {ν : Measure β} [NormedAddCommGroup E] [NormedAddCommGroup F] {p p' q q' : ℝ≥0∞}
+  [Fact (1 ≤ p)] [Fact (1 ≤ p')] [Fact (1 ≤ q)] [Fact (1 ≤ q')]
+
+/-- **Consistency of extensions to different Lebesgue spaces.** Let `T : Lᵖ → L^q` and
+`T' : L^{p'} → L^{q'}` be continuous, with `p < ∞`. If they agree on the functions that lie in
+every Lebesgue space, then they agree on all of `Lᵖ ∩ L^{p'}`. The exponent `p'` may be infinite,
+and the maps need not be linear. -/
+theorem ae_eq_of_forall_memLp {T : Lp E p μ → Lp F q ν} {T' : Lp E p' μ → Lp F q' ν}
+    (hT : Continuous T) (hT' : Continuous T') (hp : p ≠ ∞)
+    (h : ∀ (f : Lp E p μ) (f' : Lp E p' μ), (∀ s, MemLp f s μ) → f =ᵐ[μ] f' → T f =ᵐ[ν] T' f')
+    {f : Lp E p μ} {f' : Lp E p' μ} (hf : f =ᵐ[μ] f') : T f =ᵐ[ν] T' f' := by
+  obtain ⟨g, hg, hlim⟩ := (Lp.memLp f).exists_memLp_tendsto_eLpNorm_sub
+    (zero_lt_one.trans_le Fact.out).ne' hp
+  have hgf : Tendsto (fun n ↦ (hg n p).toLp (g n)) atTop (𝓝 f) := by
+    simpa only [Lp.toLp_coeFn] using (Lp.tendsto_Lp_iff_tendsto_eLpNorm'' g (fun n ↦ hg n p) f
+      (Lp.memLp f)).2 (hlim p (Lp.memLp f))
+  have hgf' : Tendsto (fun n ↦ (hg n p').toLp (g n)) atTop (𝓝 f') := by
+    simpa only [Lp.toLp_coeFn] using (Lp.tendsto_Lp_iff_tendsto_eLpNorm'' g (fun n ↦ hg n p') f'
+      (Lp.memLp f')).2 ((hlim p' ((Lp.memLp f').ae_eq hf.symm)).congr fun n ↦
+        eLpNorm_congr_ae (EventuallyEq.rfl.sub hf))
+  -- The images of the common approximations converge in measure to both sides.
+  refine tendstoInMeasure_ae_unique (tendstoInMeasure_of_tendsto_Lp ((hT.tendsto f).comp hgf))
+    ((tendstoInMeasure_of_tendsto_Lp ((hT'.tendsto f').comp hgf')).congr_left fun n ↦ ?_)
+  exact (h _ _ (fun s ↦ (hg n s).ae_eq (hg n p).coeFn_toLp.symm)
+    ((hg n p).coeFn_toLp.trans (hg n p').coeFn_toLp.symm)).symm
+
+end Continuous
+
+namespace LinearMap
+
+open MeasureTheory
+open scoped ENNReal NNReal
+
+variable {α β 𝕜 E F : Type*} {mα : MeasurableSpace α} {mβ : MeasurableSpace β} {μ : Measure α}
+  {ν : Measure β} [NormedRing 𝕜] [NormedAddCommGroup E] [Module 𝕜 E] [IsBoundedSMul 𝕜 E]
+  [NormedAddCommGroup F] [Module 𝕜 F] [IsBoundedSMul 𝕜 F] {p₀ p₁ p q r s : ℝ≥0∞}
+  [Fact (1 ≤ p)] [Fact (1 ≤ q)] [Fact (1 ≤ r)] [Fact (1 ≤ s)] [CompleteSpace F]
+
+/-- **Consistency of extensions from `L^{p₀} ∩ L^{p₁}`.** Let `p < ∞` or `p₀ = p₁ = ∞`, and let
+`S : Lʳ → Lˢ` be a bounded operator that agrees with `T` on `L^{p₀} ∩ L^{p₁} ∩ Lʳ`. Then `S` agrees
+with the extension of `T` to `Lᵖ` on `Lᵖ ∩ Lʳ`. The exponent `r` may be infinite. -/
+theorem coeFn_memLpSubmoduleExtension_ae_eq
+    (T : memLpSubmodule 𝕜 (E := E) (p := p₀) (μ := μ) p₁ →ₗ[𝕜] (β →ₘ[ν] F)) (C : ℝ≥0)
+    (hincl : ∀ f : memLpSubmodule 𝕜 (E := E) (p := p₀) (μ := μ) p₁, MemLp f.val p μ)
+    (hT : ∀ f, eLpNorm (T f) q ν ≤ C * eLpNorm f.val p μ) (hp : p ≠ ∞ ∨ p₀ = ∞ ∧ p₁ = ∞)
+    {S : Lp E r μ →L[𝕜] Lp F s ν}
+    (hS : ∀ (f : Lp E r μ) (g : memLpSubmodule 𝕜 (E := E) (p := p₀) (μ := μ) p₁),
+      f =ᵐ[μ] g.val → S f =ᵐ[ν] T g) {f : Lp E p μ} {f' : Lp E r μ} (hf : f =ᵐ[μ] f') :
+    T.memLpSubmoduleExtension C hincl hT f =ᵐ[ν] S f' := by
+  -- The two operators agree on functions in `L^{p₀} ∩ L^{p₁}`.
+  have key (f : Lp E p μ) (f' : Lp E r μ) (hf₀ : MemLp f p₀ μ) (hf₁ : MemLp f p₁ μ)
+      (hf : f =ᵐ[μ] f') : T.memLpSubmoduleExtension C hincl hT f =ᵐ[ν] S f' := by
+    let g : memLpSubmodule 𝕜 (E := E) (p := p₀) (μ := μ) p₁ :=
+      ⟨hf₀.toLp f, mem_memLpSubmodule.2 (hf₁.ae_eq hf₀.coeFn_toLp.symm)⟩
+    have hg : f =ᵐ[μ] g.val := hf₀.coeFn_toLp.symm
+    exact (T.coeFn_memLpSubmoduleExtension_of_ae_eq C hincl hT
+      (Lp.dense_setOf_memLp_and_memLp hp) hg).trans
+      (hS f' g (hf.symm.trans hg)).symm
+  rcases eq_or_ne p ∞ with rfl | hp_top
+  · obtain ⟨rfl, rfl⟩ := hp.resolve_left (· rfl)
+    exact key f f' (Lp.memLp f) (Lp.memLp f) hf
+  · exact (T.memLpSubmoduleExtension C hincl hT).continuous.ae_eq_of_forall_memLp
+      S.continuous hp_top (fun f f' hf ↦ key f f' (hf p₀) (hf p₁)) hf
+
+end LinearMap
+
 /-! ### Bounds from simple functions -/
 
 namespace ContinuousLinearMap
@@ -603,26 +791,26 @@ theorem eLpNorm_apply_le_of_forall_simpleFunc {T : Lp E r μ → Lp F s ν} (hT 
       C * eLpNorm g p μ)
     (f : Lp E r μ) : eLpNorm (T f) q ν ≤ C * eLpNorm f p μ := by
   -- Simple `gₙ` converge to `f` in `Lʳ` with `‖gₙ‖_p → ‖f‖_p`. Their images converge to `T f` in
-  -- `Lˢ`, so almost everywhere along a subsequence, and Fatou's lemma bounds `‖T f‖_q`.
+  -- `Lˢ`, so in measure, and bounds on `L^q` norms pass to limits in measure.
   obtain ⟨g, hgr, hgf, hgp⟩ :=
     (Lp.memLp f).exists_simpleFunc_tendsto_eLpNorm_sub_and_eLpNorm hr
-  have hTf : Tendsto (fun n ↦ T ((hgr n).toLp (g n))) atTop (𝓝 (T f)) :=
-    (hT.tendsto f).comp ((Lp.tendsto_Lp_iff_tendsto_eLpNorm' _ _).2 (hgf.congr fun n ↦
-      eLpNorm_congr_ae ((hgr n).coeFn_toLp.sub .rfl).symm))
-  obtain ⟨ns, hns, hae⟩ := (tendstoInMeasure_of_tendsto_Lp hTf).exists_seq_tendsto_ae
-  have hle : eLpNorm (T f) q ν ≤ atTop.liminf fun k ↦ C * eLpNorm (g (ns k)) p μ :=
-    (Lp.eLpNorm_lim_le_liminf_eLpNorm (fun _ ↦ Lp.aestronglyMeasurable _) _
-      (Lp.aestronglyMeasurable _) hae).trans (liminf_le_liminf (.of_forall fun k ↦ h _ _))
+  have hgf' : Tendsto (fun n ↦ (hgr n).toLp (g n)) atTop (𝓝 f) := by
+    simpa only [Lp.toLp_coeFn] using
+      (Lp.tendsto_Lp_iff_tendsto_eLpNorm'' (fun n ↦ ⇑(g n)) hgr f (Lp.memLp f)).2 hgf
+  have hTf := tendstoInMeasure_of_tendsto_Lp ((hT.tendsto f).comp hgf')
+  have hle {b : ℝ≥0∞} (hb : Tendsto (fun n ↦ C * eLpNorm (g n) p μ) atTop (𝓝 b)) :
+      eLpNorm (T f) q ν ≤ b :=
+    hTf.eLpNorm_le_of_tendsto (.of_forall fun _ ↦ Lp.aestronglyMeasurable _)
+      (.of_forall fun n ↦ h _ (hgr n)) hb
   by_cases hC : eLpNorm f p μ ≠ 0 ∨ C ≠ ∞
-  · exact hle.trans_eq (ENNReal.Tendsto.const_mul ((hgp p).comp hns.tendsto_atTop) hC).liminf_eq
+  · exact hle (ENNReal.Tendsto.const_mul (hgp p) hC)
   -- Otherwise `C = ∞` and `‖f‖_p = 0`, where multiplication by `C` is not continuous.
   obtain ⟨h0, rfl⟩ : eLpNorm f p μ = 0 ∧ C = ∞ := by simpa [not_or] using hC
   rw [h0, mul_zero]
   rcases eq_or_ne p 0 with rfl | hp0
   · -- For `p = 0` every `‖gₙ‖_p` vanishes.
-    have hg0 (k : ℕ) : ∞ * eLpNorm (g (ns k)) 0 μ = 0 := by
-      rw [eLpNorm_exponent_zero (g (ns k)).aestronglyMeasurable, mul_zero]
-    simpa only [hg0, liminf_const] using hle
+    refine hle (tendsto_const_nhds.congr fun n ↦ ?_)
+    rw [eLpNorm_exponent_zero (g n).aestronglyMeasurable, mul_zero]
   · -- For `p ≠ 0` the function `f` vanishes, and the bound is the one for the simple function `0`.
     have hg : MemLp (⇑(0 : SimpleFunc α E)) r μ := by simp
     have hf0 : f = hg.toLp _ :=
@@ -630,6 +818,51 @@ theorem eLpNorm_apply_le_of_forall_simpleFunc {T : Lp E r μ → Lp F s ν} (hT 
     exact (congrArg (fun f ↦ eLpNorm (T f) q ν) hf0).trans_le ((h 0 hg).trans (by simp))
 
 end Continuous
+
+namespace LinearMap
+
+open MeasureTheory Filter
+open scoped ENNReal NNReal Topology
+
+variable {α β 𝕜 E F : Type*} {mα : MeasurableSpace α} {mβ : MeasurableSpace β} {μ : Measure α}
+  {ν : Measure β} [NormedRing 𝕜] [NormedAddCommGroup E] [Module 𝕜 E] [IsBoundedSMul 𝕜 E]
+  [NormedAddCommGroup F] [Module 𝕜 F] [IsBoundedSMul 𝕜 F] {p₀ p₁ p q r s : ℝ≥0∞}
+
+/-- Let `T` be a linear map from `L^{p₀} ∩ L^{p₁}` to almost everywhere classes, with
+`‖T f‖_s ≤ M ‖f‖_r` for some `r < ∞` and `s ≠ 0`. Then a bound `‖T u‖_q ≤ C ‖g‖_p` for the
+classes `u` of simple functions `g` with support of finite measure passes to every
+`f ∈ L^{p₀} ∩ L^{p₁}` that lies in `Lʳ`, for any exponents `p` and `q`. -/
+theorem eLpNorm_apply_le_of_forall_simpleFunc
+    (T : memLpSubmodule 𝕜 (E := E) (p := p₀) (μ := μ) p₁ →ₗ[𝕜] (β →ₘ[ν] F)) (hr : r ≠ ∞)
+    (hs : s ≠ 0) {M C : ℝ≥0} (hT : ∀ f, eLpNorm (T f) s ν ≤ M * eLpNorm f.val r μ)
+    (h : ∀ (g : SimpleFunc α E) (u : memLpSubmodule 𝕜 (E := E) (p := p₀) (μ := μ) p₁),
+      μ (Function.support g) ≠ ∞ → u.val =ᵐ[μ] g → eLpNorm (T u) q ν ≤ C * eLpNorm g p μ)
+    {f : memLpSubmodule 𝕜 (E := E) (p := p₀) (μ := μ) p₁} (hf : MemLp f.val r μ) :
+    eLpNorm (T f) q ν ≤ C * eLpNorm f.val p μ := by
+  obtain ⟨g, hg, hgf, hgp⟩ := hf.exists_simpleFunc_tendsto_eLpNorm_sub_and_eLpNorm hr
+  have hμg (n : ℕ) : μ (Function.support (g n)) ≠ ∞ :=
+    ((g n).measure_support_lt_top_of_memLp (hg n) hr).ne
+  have hmem (n : ℕ) (t : ℝ≥0∞) : MemLp (g n) t μ :=
+    SimpleFunc.memLp_of_support_subset subset_rfl (hμg n)
+  let u (n : ℕ) : memLpSubmodule 𝕜 (E := E) (p := p₀) (μ := μ) p₁ :=
+    ⟨(hmem n p₀).toLp _, mem_memLpSubmodule.2 ((hmem n p₁).ae_eq (hmem n p₀).coeFn_toLp.symm)⟩
+  have hu (n : ℕ) : (u n).val =ᵐ[μ] g n := (hmem n p₀).coeFn_toLp
+  -- By the bound from `Lʳ` to `Lˢ`, `T uₙ → T f` in `Lˢ`.
+  have hlim : Tendsto (fun n ↦ eLpNorm (⇑(T (u n)) - ⇑(T f)) s ν) atTop (𝓝 0) := by
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+      (by simpa using ENNReal.Tendsto.const_mul (a := (M : ℝ≥0∞)) hgf (Or.inr ENNReal.coe_ne_top))
+      (fun _ ↦ zero_le) fun n ↦ ?_
+    calc eLpNorm (⇑(T (u n)) - ⇑(T f)) s ν = eLpNorm (T (u n - f)) s ν := by
+          rw [map_sub, eLpNorm_congr_ae (AEEqFun.coeFn_sub _ _)]
+      _ ≤ M * eLpNorm (u n - f).val r μ := hT _
+      _ = M * eLpNorm (⇑(g n) - ⇑f.val) r μ := by
+          rw [Submodule.coe_sub, eLpNorm_congr_ae ((Lp.coeFn_sub _ _).trans ((hu n).sub .rfl))]
+  have hb := ENNReal.Tendsto.const_mul (a := (C : ℝ≥0∞)) (hgp p) (.inr ENNReal.coe_ne_top)
+  exact (tendstoInMeasure_of_tendsto_eLpNorm hs hlim).eLpNorm_le_of_tendsto
+    (.of_forall fun _ ↦ AEEqFun.aestronglyMeasurable _)
+    (.of_forall fun n ↦ h _ _ (hμg n) (hu n)) hb
+
+end LinearMap
 
 namespace MeasureTheory.MemLp
 
