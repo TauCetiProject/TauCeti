@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.Singular.MinimalGenus
 public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
 public import TauCeti.Geometry.Manifold.Complex.FundamentalClass
 public import TauCeti.Geometry.Symplectic.JHolomorphic.ConfigurationCount
+import TauCeti.AlgebraicTopology.Cohomology.CompactSupport.Duality.Support
 import TauCeti.Geometry.Manifold.Complex.Analytic
 import TauCeti.Geometry.Manifold.Diffeomorph.Regularity
 import TauCeti.Geometry.Manifold.Diffeomorph.RestrictScalars
@@ -179,14 +180,9 @@ theorem homologyClass_mem_range :
       (((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ (ULift.{0} ℤ))).map
         (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩ :
           TopCat.of (range C.toFun) ⟶ TopCat.of X)).hom := by
-  let g : C(C.carrier, range C.toFun) := ⟨rangeFactorization C.toFun,
-    C.continuous.subtype_mk _⟩
-  have hg : (⟨Subtype.val, continuous_subtypeVal⟩ : C(range C.toFun, X)).comp g =
-      C.toContinuousMap :=
-    ContinuousMap.ext fun x ↦ (congrFun C.coe_toContinuousMap x).symm
-  refine ⟨(complexHomologicalOrientation C.carrier).mapFundamentalClass
-    Complex.finrank_real_complex g, ?_⟩
-  rw [← HomologicalOrientation.mapFundamentalClass_comp, hg, homologyClass_def]
+  rw [homologyClass_def]
+  exact (complexHomologicalOrientation C.carrier).mapFundamentalClass_mem_range
+    Complex.finrank_real_complex C.toContinuousMap
 
 /-- A map `e` between the parametrizing surfaces of two embedded pseudoholomorphic curves with
 `u' ∘ e = u` is holomorphic, as soon as it is continuous: the immersion `u'` makes `e` a `C¹` map,
