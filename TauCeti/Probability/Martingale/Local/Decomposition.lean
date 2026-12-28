@@ -12,8 +12,6 @@ import TauCeti.Order.Monotone.Basic
 import TauCeti.Probability.Martingale.Local.Stability
 import TauCeti.Probability.Process.LocalProperty.Path
 import TauCeti.Probability.Process.Patching
-import TauCeti.Probability.Process.Predictable.Basic
-import TauCeti.Probability.Process.StochasticInterval
 import TauCeti.Probability.Process.Variation
 import TauCeti.Topology.EMetricSpace.BoundedVariation
 import TauCeti.Topology.Order.Cadlag
@@ -87,14 +85,6 @@ namespace ProbabilityTheory
 
 open TauCeti
 
-/-- The strongly predictable processes with càdlàg paths form a stable class. -/
-private theorem isStable_isStronglyPredictable_isCadlag [TopologicalSpace E] [Zero E]
-    (ℱ : Filtration ι mΩ) :
-    IsStable ℱ fun Y : ι → Ω → E ↦ IsStronglyPredictable ℱ Y ∧ ∀ ω, IsCadlag (Y · ω) :=
-  IsStable.and (isStable_iff_stopIndicator.2 fun Y hY τ hτ ↦ by
-    rw [stopIndicator_eq_indicator']
-    exact (hY.stoppedProcess hτ).indicator_of_bot (hτ.measurableSet_gt ⊥)) ℱ.isStable_isCadlag
-
 variable [SecondCountableTopology ι] [IsFiniteMeasure P]
 
 /-- The sum of a local martingale and of an adapted process with right-continuous nondecreasing
@@ -156,7 +146,7 @@ theorem IsLocalizingSequence.exists_isLocalMartingale_sub_of_stopIndicator_eq_ad
   have hM' := (ℱ.isStable_martingale_isCadlag (P := P) (E := E)).pasteStop
     (fun Y Z hY hZ ↦ ⟨hY.1.sub hZ.1, fun ω ↦ (hY.2 ω).sub (hZ.2 ω)⟩) hτ.isStoppingTime
     fun n ↦ ⟨hM n, hMc n⟩
-  have hA' := (isStable_isStronglyPredictable_isCadlag (E := E) ℱ).pasteStop
+  have hA' := (ℱ.isStable_isStronglyPredictable_isCadlag (E := E)).pasteStop
     (fun Y Z hY hZ ↦ ⟨hY.1.sub hZ.1, fun ω ↦ (hY.2 ω).sub (hZ.2 ω)⟩) hτ.isStoppingTime
     fun n ↦ ⟨hA n, hAc n⟩
   -- The pasted predictable processes are compatible, so they glue to a process `B`.
@@ -216,7 +206,7 @@ private theorem exists_decomposition_iff_locally {r : (ι → E) → Prop} {q : 
       Locally (fun Y ↦ ∃ M A : ι → Ω → E, Y = M + A ∧ Martingale M ℱ P ∧
         (∀ ω, IsCadlag (M · ω)) ∧ IsStronglyPredictable ℱ A ∧ (∀ ω, IsCadlag (A · ω)) ∧
         (∀ ω, r (A · ω)) ∧ q A) ℱ X P := by
-  have hstab := ((isStable_isStronglyPredictable_isCadlag (E := E) ℱ).and
+  have hstab := ((ℱ.isStable_isStronglyPredictable_isCadlag (E := E)).and
     (isStable_forall_path (𝓕 := ℱ) (Ω := Ω) hr0 hr_stop))
   have hstabq : IsStable ℱ fun Y : ι → Ω → E ↦ q Y ∧
       (IsStronglyPredictable ℱ Y ∧ ∀ ω, IsCadlag (Y · ω)) ∧ ∀ ω, r (Y · ω) :=

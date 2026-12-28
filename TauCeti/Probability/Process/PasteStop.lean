@@ -122,12 +122,14 @@ theorem pasteStop_const (τ : ℕ → Ω → WithTop ι) (X : ι → Ω → E) (
 
 /-- At a sample point where all the processes `A k` vanish at the initial time, so do the pasted
 ones. -/
+@[simp]
 theorem pasteStop_apply_bot (hA : ∀ k, A k ⊥ ω = 0) (n : ℕ) : pasteStop τ A n ⊥ ω = 0 := by
   induction n with
   | zero => simp [indicator_apply, hA]
   | succ n ih => simp [pasteStop_succ, ih, indicator_apply, hA]
 
 /-- If all the processes `A k` vanish at the initial time, then so do the pasted ones. -/
+@[simp]
 theorem pasteStop_bot (hA : ∀ k, A k ⊥ = 0) (n : ℕ) : pasteStop τ A n ⊥ = 0 :=
   funext fun ω ↦ pasteStop_apply_bot (fun k ↦ congrFun (hA k) ω) n
 
@@ -221,7 +223,7 @@ end MeasureTheory
 /-- At a sample point where the times `τ` are nondecreasing, pasting processes with nondecreasing
 paths gives processes with nondecreasing paths. -/
 protected theorem Monotone.pasteStop {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι] [AddCommGroup E]
-    [PartialOrder E] [IsOrderedAddMonoid E] {τ : ℕ → Ω → WithTop ι} {A : ℕ → ι → Ω → E} {ω : Ω}
+    [Preorder E] [IsOrderedAddMonoid E] {τ : ℕ → Ω → WithTop ι} {A : ℕ → ι → Ω → E} {ω : Ω}
     (hA : ∀ k, Monotone (A k · ω)) (hτ : Monotone (τ · ω)) (n : ℕ) :
     Monotone (MeasureTheory.pasteStop τ A n · ω) := by
   induction n with
