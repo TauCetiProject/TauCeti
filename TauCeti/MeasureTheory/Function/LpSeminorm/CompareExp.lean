@@ -28,7 +28,8 @@ bounds `‖u‖ ≤ ‖f‖ ^ r`, with its consequence that the extremal functio
 common exponent `p * s.card`.
 
 On an arbitrary measure space, a common bound for the `Lᵖ` seminorm and the essential supremum
-also bounds every intermediate `Lᵠ` seminorm (`MeasureTheory.eLpNorm_le_of_exponent_le`).
+also bounds every intermediate `Lᵠ` seminorm (`MeasureTheory.eLpNorm_le_of_exponent_le`, with the
+real bound `MeasureTheory.eLpNorm_le_ofReal_of_exponent_le`).
 This comparison is useful for embeddings of real interpolation spaces. With separate bounds, an
 almost everywhere strongly measurable function `f` with `‖f‖ ≤ C` almost everywhere satisfies
 `‖f‖_q ^ q ≤ C ^ (q - p) ‖f‖_p ^ p` for `0 < p ≤ q < ∞`
@@ -301,6 +302,15 @@ theorem eLpNorm_le_of_exponent_le {ε : Type*} [TopologicalSpace ε] [Continuous
     _ = M ^ q.toReal := by
         rw [← ENNReal.rpow_add_of_nonneg _ _ (sub_nonneg.2 (ENNReal.toReal_mono hq hpq))
           ENNReal.toReal_nonneg, sub_add_cancel]
+
+/-- For `0 < p ≤ q`, a common real bound `M` for the `Lᵖ` seminorm and the pointwise norm bounds
+the `Lᵠ` seminorm. -/
+theorem eLpNorm_le_ofReal_of_exponent_le {E : Type*} [SeminormedAddGroup E] {f : α → E} {M : ℝ}
+    (hp : 0 < p) (hpq : p ≤ q) (hfp : eLpNorm f p μ ≤ ENNReal.ofReal M)
+    (hfM : ∀ᵐ x ∂μ, ‖f x‖ ≤ M) : eLpNorm f q μ ≤ ENNReal.ofReal M :=
+  eLpNorm_le_of_exponent_le hp hpq hfp <| hfM.mono fun x hx => by
+    rw [← ofReal_norm]
+    exact ENNReal.ofReal_le_ofReal hx
 
 /-- The restriction of `f` to a set `s` satisfies `‖1_s f‖_p ≤ μ(s) ^ (1 / p) ‖f‖_{L^∞(s)}`, on
 any measure space, as long as `1_s f` is almost everywhere strongly measurable. The essential
