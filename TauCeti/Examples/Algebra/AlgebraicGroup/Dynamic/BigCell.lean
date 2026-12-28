@@ -204,14 +204,8 @@ example (k : Type u) [Field k] :
       (R := k) (toConv ι)).mp ⟨_, ?_, _, ?_, (BialgHom.toConv_comp_bigCellCoordinateMap
         (SpecialLinear.simpleCorootCocharacter 1 k 0) (AlgHom.id k _)).symm⟩
     · rwa [SpecialLinear.coe_pointsMulEquiv_apply] at h
-    · rw [← BialgHom.quotientPointsSubgroup_unipotentDefiningHopfIdeal,
-        CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
-      intro x hx
-      simp [Ideal.Quotient.eq_zero_iff_mem.mpr (HopfIdeal.mem_toIdeal.mpr hx)]
-    · rw [← quotientPointsSubgroup_parabolicDefiningHopfIdeal,
-        CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
-      intro x hx
-      simp [Ideal.Quotient.eq_zero_iff_mem.mpr (HopfIdeal.mem_toIdeal.mpr hx)]
+    · exact BialgHom.toConv_comp_mkₐ_mem_unipotent _ _
+    · exact toConv_comp_mkₐ_mem_parabolic _ _
   obtain ⟨a, ha⟩ := hunit.exists_right_inv
   refine ⟨a, ha, ?_⟩
   rintro ⟨h, rfl⟩
