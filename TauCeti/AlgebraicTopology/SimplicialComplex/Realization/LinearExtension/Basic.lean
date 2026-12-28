@@ -151,6 +151,7 @@ theorem linearExtension_eq_sum [Fintype ι] (p : ι → E) (x : Realization K) :
 
 /-- The linear extension of an affine basis `b` sends a point to the point whose barycentric
 coordinates with respect to `b` are those of the point. -/
+@[simp]
 theorem _root_.AffineBasis.coord_linearExtension {V : Type*} [AddCommGroup V] [Module ℝ V]
     (b : AffineBasis ι ℝ V) (x : Realization K) (i : ι) :
     b.coord i (K.linearExtension b x) = x.val i := by
