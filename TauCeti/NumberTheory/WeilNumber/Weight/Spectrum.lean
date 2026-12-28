@@ -58,7 +58,7 @@ theorem mem_iotaWeights_iff :
 
 /-- The zero space has no weights. -/
 @[simp]
-theorem iotaWeights_of_subsingleton [Subsingleton V] : ι.iotaWeights q F = ∅ := by
+theorem iotaWeights_eq_empty_of_subsingleton [Subsingleton V] : ι.iotaWeights q F = ∅ := by
   simp [iotaWeights_def, LinearMap.charpoly_eq_one_of_subsingleton]
 
 /-- Over a splitting field the weight set detects whether the space is nonzero. -/
@@ -66,11 +66,8 @@ theorem _root_.Polynomial.Splits.iotaWeights_nonempty_iff
     (hs : (F.charpoly.map (algebraMap K Ω)).Splits) :
     (ι.iotaWeights q F).Nonempty ↔ Nontrivial V := by
   have := (algebraMap K Ω).domain_nontrivial
-  have hc : (F.charpoly.aroots Ω).card = finrank K V := by
-    rw [hs.card_aroots_eq_natDegree_of_leadingCoeff_ne_zero
-      (by simp [F.charpoly_monic.leadingCoeff]),
-      LinearMap.charpoly_natDegree]
-  rw [← finrank_pos_iff_of_free K V, ← hc, Multiset.card_pos_iff_exists_mem]
+  rw [← finrank_pos_iff_of_free K V, ← hs.card_aroots_charpoly,
+    Multiset.card_pos_iff_exists_mem]
   simp [Finset.Nonempty]
 
 section BaseChange
@@ -164,8 +161,7 @@ example {q : ℚ} (hq : 1 < q) (ι : ℚ →+* ℂ) :
     apply Multiset.eq_zero_of_forall_notMem
     intro a ha
     rw [mem_aroots'] at ha
-    have he := ha.2
-    simp at he
+    have he : a ^ 2 + q = 0 := by simpa using ha.2
     nlinarith [sq_nonneg a]
   · obtain ⟨z, hz⟩ := IsAlgClosed.exists_pow_nat_eq (-(q : AlgebraicClosure ℚ)) zero_lt_two
     refine ⟨z, hz, ?_⟩
