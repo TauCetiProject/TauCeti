@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.DedekindDomain.AdicCompletionExtension
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
 public import TauCeti.RingTheory.DedekindDomain.PrimesAbove
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeExtension
 import TauCeti.Topology.Algebra.Group.Neighborhood
 
 /-!

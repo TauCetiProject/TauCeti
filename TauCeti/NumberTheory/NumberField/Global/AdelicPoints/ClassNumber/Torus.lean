@@ -11,13 +11,15 @@ public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Basic
 import Mathlib.GroupTheory.FiniteAbelian.Basic
 import Mathlib.NumberTheory.NumberField.ClassNumber
 import Mathlib.NumberTheory.NumberField.Units.DirichletTheorem
-import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Topology
 import TauCeti.Algebra.AlgebraicGroup.Torus.Splitting
+import TauCeti.Algebra.Group.Subgroup.Ker
+import TauCeti.Algebra.Group.Subgroup.Pi
 import TauCeti.GroupTheory.DoubleCoset.Finite
 import TauCeti.GroupTheory.Index.Pi
 import TauCeti.GroupTheory.Index.Supremum
-import TauCeti.NumberTheory.NumberField.Global.Adeles.GaloisDescent
+import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.GaloisDescent
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Topology
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
@@ -60,7 +62,7 @@ The torus need not be split. Let `L / F` be a finite Galois extension splitting 
 public section
 
 open CategoryTheory IsDedekindDomain NumberField Topology WithConv
-open TauCeti.GlobalNumberFields TauCeti.PointTopology
+open TauCeti.GlobalNumberFields TauCeti.PointTopology TauCeti.SplitTorus
 open scoped TensorProduct
 
 universe u
@@ -68,42 +70,6 @@ universe u
 namespace TauCeti.AdelicPoints
 
 noncomputable section
-
-/-! ### Points of a split torus -/
-
-section SplitPoints
-
-variable {F L H σ A B : Type*} [Field F] [Field L] [Algebra F L] [CommRing H] [HopfAlgebra F H]
-  [CommRing A] [Algebra F A] [Algebra L A] [IsScalarTower F L A]
-  [CommRing B] [Algebra F B] [Algebra L B] [IsScalarTower F L B]
-  (e : MonoidAlgebra L (Multiplicative (σ →₀ ℤ)) ≃ₐc[L] L ⊗[F] H)
-
-variable (A) in
-/-- An isomorphism of `G_L` with the split torus `𝔾ₘ^σ` identifies the points of `G` in an
-`L`-algebra `A` with the families of units of `A`. -/
-private def splitPoints : WithConv (H →ₐ[F] A) ≃* (σ → Aˣ) :=
-  (AlgHom.baseChangePointsMulEquiv (K := L)).trans <|
-    e.mapDomainMulEquiv.trans SplitTorus.pointsMulEquiv
-
-/-- `splitPoints` is natural in the `L`-algebra. -/
-private theorem splitPoints_mapValue (φ : A →ₐ[L] B) (x : WithConv (H →ₐ[F] A)) (i : σ) :
-    splitPoints B e (AlgHom.mapValue (φ.restrictScalars F) x) i =
-      Units.map (φ : A →* B) (splitPoints A e x i) := by
-  simp only [splitPoints, MulEquiv.trans_apply, ← AlgHom.mapValue_baseChangePointsMulEquiv]
-  rw [BialgEquiv.mapDomainMulEquiv_apply, BialgHom.mapDomain_mapValue_apply,
-    SplitTorus.pointsMulEquiv_mapValue]
-  simp
-
-/-- `splitPoints` is a homeomorphism for the point topology and the units topology. -/
-private theorem isHomeomorph_splitPoints [TopologicalSpace A] [IsTopologicalSemiring A] :
-    IsHomeomorph (splitPoints A e) := by
-  convert ((baseChangePointsContinuousMulEquiv (K := L)).trans <|
-    e.mapDomainContinuousMulEquiv.trans <|
-      SplitTorus.pointsContinuousMulEquiv L σ A).toHomeomorph.isHomeomorph using 1
-  ext x : 1
-  simp [splitPoints]
-
-end SplitPoints
 
 /-! ### Families of finite ideles -/
 
@@ -136,16 +102,9 @@ private theorem le_integralFamilies {V : Subgroup (σ → (FiniteAdeleRing (𝓞
 class group. -/
 private theorem finiteIndex_principalFamilies_sup_integralFamilies [Finite σ] :
     (principalFamilies L σ ⊔ integralFamilies L σ).FiniteIndex := by
-  have := Fintype.ofFinite σ
-  let C := integralUnits (𝓞 L) L ⊔ (unitEmbedding (𝓞 L) L).range
-  have hC : C.index ≠ 0 :=
-    (finiteIndex_integralUnits_sup_range_unitEmbedding (𝓞 L) L).index_ne_zero
-  have : (Subgroup.pi Set.univ fun _ : σ ↦ C).FiniteIndex :=
-    ⟨by rw [subgroup_index_pi_univ]; exact Finset.prod_ne_zero_iff.2 fun _ _ ↦ hC⟩
-  refine Subgroup.finiteIndex_of_le (H := Subgroup.pi Set.univ fun _ : σ ↦ C) fun x hx ↦ ?_
-  choose u hu r hr h using fun i ↦ Subgroup.mem_sup.1 (hx i trivial)
-  rw [← funext h, sup_comm]
-  exact Subgroup.mul_mem_sup (fun i _ ↦ hu i) fun i _ ↦ hr i
+  rw [sup_comm, principalFamilies, integralFamilies, ← Subgroup.pi_sup]
+  have := finiteIndex_integralUnits_sup_range_unitEmbedding (𝓞 L) L
+  infer_instance
 
 /-- The everywhere integral principal families form a finitely generated group, by Dirichlet's unit
 theorem. -/
@@ -154,21 +113,16 @@ private theorem isMulFG_principalFamilies_inf_integralFamilies [Finite σ] :
   have : IsMulFG ↥((unitEmbedding (𝓞 L) L).range ⊓ integralUnits (𝓞 L) L) := by
     rw [← Subgroup.map_comap_eq, comap_unitEmbedding_integralUnits]
     infer_instance
-  let f (i : σ) : ↥(principalFamilies L σ ⊓ integralFamilies L σ) →*
-      ↥((unitEmbedding (𝓞 L) L).range ⊓ integralUnits (𝓞 L) L) :=
-    ((Pi.evalMonoidHom (fun _ ↦ (FiniteAdeleRing (𝓞 L) L)ˣ) i).comp
-      (principalFamilies L σ ⊓ integralFamilies L σ).subtype).codRestrict _
-        fun x ↦ ⟨x.property.left i trivial, x.property.right i trivial⟩
-  exact .of_injective (MonoidHom.pi f) fun _ _ h ↦
-    Subtype.ext <| funext fun i ↦ congrArg Subtype.val (congrFun h i)
+  rw [principalFamilies, integralFamilies, ← Subgroup.pi_inf]
+  exact (isMulFG_congr (Subgroup.piEquiv _)).2 inferInstance
 
 end Families
 
-/-! ### Galois descent for finite adelic points -/
+/-! ### The class number of a torus split by a Galois extension -/
 
-section Descent
+section Split
 
-variable (F L H : Type*) [Field F] [NumberField F] [Field L] [NumberField L] [Algebra F L]
+variable {F L H : Type*} [Field F] [NumberField F] [Field L] [NumberField L] [Algebra F L]
   [CommRing H] [HopfAlgebra F H]
 
 private local instance (priority := 50) : Algebra F (FiniteAdeleRing (𝓞 L) L) :=
@@ -177,173 +131,93 @@ private local instance (priority := 50) : Algebra F (FiniteAdeleRing (𝓞 L) L)
 private local instance (priority := 50) : IsScalarTower F L (FiniteAdeleRing (𝓞 L) L) :=
   IsScalarTower.of_algebraMap_eq' rfl
 
-/-- The points of `G` over the finite adeles of the extension `L` of `F`. -/
-private abbrev PointsOver := WithConv (H →ₐ[F] FiniteAdeleRing (𝓞 L) L)
-
-/-- The extension map of finite adeles as a homomorphism of `F`-algebras. -/
-private def extensionAlgHom : FiniteAdeleRing (𝓞 F) F →ₐ[F] FiniteAdeleRing (𝓞 L) L where
-  toRingHom := finiteAdeleExtension (𝓞 F) F (𝓞 L) L
-  commutes' := finiteAdeleExtension_algebraMap (𝓞 F) F (𝓞 L) L
-
-private theorem extensionAlgHom_injective : Function.Injective (extensionAlgHom F L) :=
-  finiteAdeleExtension_injective (𝓞 F) F (𝓞 L) L
-
-/-- The extension of points `G(𝔸_{F,f}) → G(𝔸_{L,f})`. -/
-private def pointsExtension : FiniteAdelicPoints (𝓞 F) F H →* PointsOver F L H :=
-  AlgHom.mapValue (extensionAlgHom F L)
-
-private theorem pointsExtension_injective : Function.Injective (pointsExtension F L H) :=
-  AlgHom.mapValue_injective (extensionAlgHom_injective F L)
-
-private theorem isClosedEmbedding_pointsExtension : IsClosedEmbedding (pointsExtension F L H) :=
-  AlgHom.isClosedEmbedding_mapValue (isClosedEmbedding_finiteAdeleExtension (𝓞 F) F (𝓞 L) L)
-
-/-- The diagonal `G(L) → G(𝔸_{L,f})`. -/
-private def diagonalOver : WithConv (H →ₐ[F] L) →* PointsOver F L H :=
-  AlgHom.mapValue ((Algebra.ofId L (FiniteAdeleRing (𝓞 L) L)).restrictScalars F)
-
-/-- The Galois action on the points of `G` over the finite adeles of `L`. -/
-private def galoisAction : (L ≃ₐ[F] L) →* MulAut (PointsOver F L H) where
-  toFun s := (AlgEquiv.ofCommutes (finiteAdeleGaloisAction F L s) fun x ↦ by
-    rw [IsScalarTower.algebraMap_apply F L, finiteAdeleGaloisAction_algebraMap,
-      AlgEquiv.commutes]).mapValueMulEquiv
-  map_one' := by ext x h; simp
-  map_mul' s t := by ext x h; simp
-
-variable {F L H}
-
-omit [NumberField F] in
-private theorem galoisAction_apply_apply (s : L ≃ₐ[F] L) (x : PointsOver F L H) (h : H) :
-    (galoisAction F L H s x).ofConv h = finiteAdeleGaloisAction F L s (x.ofConv h) := by
-  simp [galoisAction]
-
-omit [NumberField F] in
-private theorem continuous_galoisAction (s : L ≃ₐ[F] L) : Continuous (galoisAction F L H s) :=
-  continuous_withConv_iff.2 fun h ↦ by
-    simp only [galoisAction_apply_apply, finiteAdeleGaloisAction_apply]
-    exact (continuous_finiteAdeleEquiv L L _).comp (continuous_eval_ofConv h)
-
-omit [NumberField F] in
-/-- The diagonal is Galois equivariant. -/
-private theorem galoisAction_diagonalOver (s : L ≃ₐ[F] L) (g : WithConv (H →ₐ[F] L)) :
-    galoisAction F L H s (diagonalOver F L H g) =
-      diagonalOver F L H (AlgHom.mapValue (s : L →ₐ[F] L) g) := by
-  refine WithConv.ofConv_injective (AlgHom.ext fun h ↦ ?_)
-  rw [galoisAction_apply_apply]
-  simp [diagonalOver]
-
-/-- The two ways from `G(F)` to `G(𝔸_{L,f})` agree. -/
-private theorem pointsExtension_finiteDiagonal (g : WithConv (H →ₐ[F] F)) :
-    pointsExtension F L H (finiteDiagonal (𝓞 F) F H g) =
-      diagonalOver F L H (AlgHom.mapValue (Algebra.ofId F L) g) := by
-  refine WithConv.ofConv_injective (AlgHom.ext fun h ↦ ?_)
-  simp [pointsExtension, diagonalOver, IsScalarTower.algebraMap_apply F L (FiniteAdeleRing (𝓞 L) L)]
-
-variable [IsGalois F L]
-
-/-- `G(𝔸_{F,f})` is the group of Galois-fixed points of `G(𝔸_{L,f})`. -/
-private theorem mem_range_pointsExtension_iff {x : PointsOver F L H} :
-    x ∈ (pointsExtension F L H).range ↔ ∀ s, galoisAction F L H s x = x := by
-  rw [MonoidHom.mem_range, ← MonoidHom.mem_mrange, pointsExtension,
-    AlgHom.mem_mrange_mapValue_iff (extensionAlgHom_injective F L)]
-  refine (forall_congr' fun h ↦ mem_range_finiteAdeleExtension_iff F L).trans ?_
-  rw [forall_comm]
-  refine forall_congr' fun s ↦ ?_
-  rw [← WithConv.ofConv_injective.eq_iff, AlgHom.ext_iff]
-  simp only [galoisAction_apply_apply]
-
-/-- An adelic point of `G` over `F` is rational as soon as it is rational over `L`. -/
-private theorem range_finiteDiagonal_eq_comap :
-    (finiteDiagonal (𝓞 F) F H).range =
-      (diagonalOver F L H).range.comap (pointsExtension F L H) := by
-  refine le_antisymm ?_ fun y ⟨z, hz⟩ ↦ ?_
-  · rintro _ ⟨g, rfl⟩
-    exact ⟨_, (pointsExtension_finiteDiagonal g).symm⟩
-  -- The values of `z` are Galois-fixed, since those of `y` are.
-  have hzF : z ∈ MonoidHom.mrange (AlgHom.mapValue (H := H) (Algebra.ofId F L)) := by
-    refine (AlgHom.mem_mrange_mapValue_iff (algebraMap F L).injective).2 fun h ↦ ?_
-    refine (IsGalois.mem_range_algebraMap_iff_fixed _).2 fun s ↦ ?_
-    have hs := mem_range_pointsExtension_iff.1 ⟨y, rfl⟩ s
-    rw [← hz, galoisAction_diagonalOver] at hs
-    refine FiniteAdeleRing.algebraMap_injective L (RingOfIntegers.not_isField L) ?_
-    simpa [diagonalOver] using DFunLike.congr_fun (congrArg ofConv hs) h
-  obtain ⟨g, rfl⟩ := hzF
-  exact ⟨g, pointsExtension_injective F L H ((pointsExtension_finiteDiagonal g).trans hz)⟩
-
-/-! ### The class number of a torus split by a Galois extension -/
-
 variable {σ : Type*} (e : MonoidAlgebra L (Multiplicative (σ →₀ ℤ)) ≃ₐc[L] L ⊗[F] H)
 
 /-- The subgroup of `G(𝔸_{L,f})` of families of everywhere integral units. -/
-private def integralPoints : Subgroup (PointsOver F L H) :=
-  (integralFamilies L σ).comap (splitPoints (FiniteAdeleRing (𝓞 L) L) e).toMonoidHom
+private def integralPoints : Subgroup (FiniteAdelicPointsOver F (𝓞 L) L H) :=
+  (integralFamilies L σ).comap
+    (pointsMulEquivOfSplitting (FiniteAdeleRing (𝓞 L) L) e).toMonoidHom
 
-omit [NumberField F] [IsGalois F L] in
+omit [NumberField F] in
 /-- Rational points correspond to families of principal finite ideles. -/
-private theorem range_diagonalOver_eq_comap :
-    (diagonalOver F L H).range =
-      (principalFamilies L σ).comap (splitPoints (FiniteAdeleRing (𝓞 L) L) e).toMonoidHom := by
-  have h (g : WithConv (H →ₐ[F] L)) (i : σ) :
-      splitPoints (FiniteAdeleRing (𝓞 L) L) e (diagonalOver F L H g) i =
-        FiniteAdeleRing.unitEmbedding (𝓞 L) L (splitPoints L e g i) :=
-    (splitPoints_mapValue e _ g i).trans <| Units.ext <| by simp
-  ext x
-  refine ⟨?_, fun hx ↦ ?_⟩
-  · rintro ⟨g, rfl⟩ i -
-    exact ⟨splitPoints L e g i, (h g i).symm⟩
-  · choose u hu using fun i ↦ hx i trivial
-    refine ⟨(splitPoints L e).symm u, (splitPoints _ e).injective <| funext fun i ↦ ?_⟩
-    rw [h, MulEquiv.apply_symm_apply]
-    exact hu i
+private theorem range_finiteDiagonalOver_eq_comap :
+    (finiteDiagonalOver F (𝓞 L) L H).range = (principalFamilies L σ).comap
+      (pointsMulEquivOfSplitting (FiniteAdeleRing (𝓞 L) L) e).toMonoidHom := by
+  let Φ := pointsMulEquivOfSplitting (FiniteAdeleRing (𝓞 L) L) e
+  let Ψ := pointsMulEquivOfSplitting L e
+  have h : Φ.toMonoidHom.comp (finiteDiagonalOver F (𝓞 L) L H) =
+      (MonoidHom.piMap fun _ ↦ FiniteAdeleRing.unitEmbedding (𝓞 L) L).comp Ψ.toMonoidHom := by
+    ext1 g
+    funext i
+    refine Eq.trans ?_ ((pointsMulEquivOfSplitting_mapValue e
+      (Algebra.ofId L (FiniteAdeleRing (𝓞 L) L)) g i).trans <| Units.ext <| by simp [Ψ])
+    simp [Φ, finiteDiagonalOver_def]
+  calc (finiteDiagonalOver F (𝓞 L) L H).range
+    _ = ((finiteDiagonalOver F (𝓞 L) L H).range.map Φ.toMonoidHom).comap Φ.toMonoidHom :=
+      (Subgroup.comap_map_eq_self_of_injective Φ.injective _).symm
+    _ = _ := by
+      rw [← MonoidHom.range_comp, h, MonoidHom.range_comp_of_surjective _ _ Ψ.surjective,
+        MonoidHom.range_piMap, principalFamilies]
 
-omit [NumberField F] [IsGalois F L] in
-private theorem isCompact_integralPoints : IsCompact (integralPoints e : Set (PointsOver F L H)) :=
-  (isHomeomorph_splitPoints e).isClosedEmbedding.isCompact_preimage (isCompact_integralFamilies L σ)
+omit [NumberField F] in
+private theorem isCompact_integralPoints :
+    IsCompact (integralPoints e : Set (FiniteAdelicPointsOver F (𝓞 L) L H)) :=
+  (isHomeomorph_pointsMulEquivOfSplitting e).isClosedEmbedding.isCompact_preimage
+    (isCompact_integralFamilies L σ)
 
-omit [NumberField F] [IsGalois F L] in
+omit [NumberField F] in
 /-- The integral points contain every compact subgroup, so they are Galois-stable. -/
-private theorem galoisAction_mem_integralPoints (s : L ≃ₐ[F] L) {x : PointsOver F L H}
-    (hx : x ∈ integralPoints e) : galoisAction F L H s x ∈ integralPoints e := by
-  let f : PointsOver F L H →* (σ → (FiniteAdeleRing (𝓞 L) L)ˣ) :=
-    (splitPoints (FiniteAdeleRing (𝓞 L) L) e).toMonoidHom.comp
-      (MulEquiv.toMonoidHom (galoisAction F L H s))
-  have hf : Continuous f := (isHomeomorph_splitPoints e).continuous.comp (continuous_galoisAction s)
+private theorem galoisAction_mem_integralPoints (s : L ≃ₐ[F] L)
+    {x : FiniteAdelicPointsOver F (𝓞 L) L H} (hx : x ∈ integralPoints e) :
+    finiteAdelicPointsGaloisAction F L H s x ∈ integralPoints e := by
+  let f : FiniteAdelicPointsOver F (𝓞 L) L H →* (σ → (FiniteAdeleRing (𝓞 L) L)ˣ) :=
+    (pointsMulEquivOfSplitting (FiniteAdeleRing (𝓞 L) L) e).toMonoidHom.comp
+      (MulEquiv.toMonoidHom (finiteAdelicPointsGaloisAction F L H s))
+  have hf : Continuous f := (isHomeomorph_pointsMulEquivOfSplitting e).continuous.comp
+    (continuous_finiteAdelicPointsGaloisAction s)
   exact le_integralFamilies (V := (integralPoints e).map f)
     ((isCompact_integralPoints e).image hf) ⟨x, hx, rfl⟩
+
+variable [IsGalois F L]
 
 /-- For a torus split by `L`, the rational points and the points of `G(𝔸_{F,f})` that are integral
 over `L` together have finite index. -/
 private theorem finiteIndex_range_finiteDiagonal_sup_comap_integralPoints
     [Coalgebra.IsCocomm F H] [Finite σ] :
     ((finiteDiagonal (𝓞 F) F H).range ⊔
-      (integralPoints e).comap (pointsExtension F L H)).FiniteIndex := by
+      (integralPoints e).comap (finiteAdelicPointsExtension (𝓞 F) F (𝓞 L) L H)).FiniteIndex := by
   have : FiniteDimensional F L := .of_restrictScalars_finite ℚ F L
-  let Φ : PointsOver F L H →* (σ → (FiniteAdeleRing (𝓞 L) L)ˣ) :=
-    (splitPoints (FiniteAdeleRing (𝓞 L) L) e).toMonoidHom
-  have hΦ : Function.Bijective Φ := (splitPoints (FiniteAdeleRing (𝓞 L) L) e).bijective
-  have : ((diagonalOver F L H).range ⊔ integralPoints e).FiniteIndex := by
+  let Φ := pointsMulEquivOfSplitting (FiniteAdeleRing (𝓞 L) L) e
+  have : ((finiteDiagonalOver F (𝓞 L) L H).range ⊔ integralPoints e).FiniteIndex := by
     have := finiteIndex_principalFamilies_sup_integralFamilies L σ
-    rw [range_diagonalOver_eq_comap e, integralPoints,
-      Subgroup.comap_sup_eq (splitPoints _ e).toMonoidHom _ _ hΦ.surjective]
+    rw [range_finiteDiagonalOver_eq_comap e, integralPoints,
+      Subgroup.comap_sup_eq Φ.toMonoidHom _ _ Φ.surjective]
     infer_instance
-  have hfg : IsMulFG ↥((diagonalOver F L H).range ⊓ integralPoints e) := by
+  have hfg : IsMulFG ↥((finiteDiagonalOver F (𝓞 L) L H).range ⊓ integralPoints e) := by
     have := isMulFG_principalFamilies_inf_integralFamilies L σ
-    rw [range_diagonalOver_eq_comap e, integralPoints, ← Subgroup.comap_inf]
-    exact .of_injective (Φ.subgroupComap _) fun _ _ h ↦
-      Subtype.ext (hΦ.injective (congrArg Subtype.val h))
-  let := MulDistribMulAction.compHom (PointsOver F L H) (galoisAction F L H)
+    rw [range_finiteDiagonalOver_eq_comap e, integralPoints, ← Subgroup.comap_inf]
+    exact .of_injective _ (Φ.toMonoidHom.subgroupComap_injective _ Φ.injective)
+  let := MulDistribMulAction.compHom (FiniteAdelicPointsOver F (𝓞 L) L H)
+    (finiteAdelicPointsGaloisAction F L H)
   -- This is the definition of `MulDistribMulAction.compHom`.
-  have hsmul (s : L ≃ₐ[F] L) (x : PointsOver F L H) : s • x = galoisAction F L H s x := rfl
-  rw [range_finiteDiagonal_eq_comap (L := L)]
+  have hsmul (s : L ≃ₐ[F] L) (x : FiniteAdelicPointsOver F (𝓞 L) L H) :
+      s • x = finiteAdelicPointsGaloisAction F L H s x := rfl
+  have hrange : (finiteDiagonal (𝓞 F) F H).range = (finiteDiagonalOver F (𝓞 L) L H).range.comap
+      (finiteAdelicPointsExtension (𝓞 F) F (𝓞 L) L H) := by
+    ext x
+    simpa only [MonoidHom.mem_range, Subgroup.mem_comap, MonoidHom.mem_mrange,
+      Submonoid.mem_comap] using SetLike.ext_iff.1 (mrange_finiteDiagonal_eq_comap (L := L)) x
+  rw [hrange]
   refine Subgroup.finiteIndex_comap_sup_comap_of_range_eq_fixedPoints (G := L ≃ₐ[F] L)
     ?_ (fun s x hx ↦ ?_) hfg ?_
   · rintro s _ ⟨g, rfl⟩
-    rw [hsmul, galoisAction_diagonalOver]
+    rw [hsmul, finiteAdelicPointsGaloisAction_finiteDiagonalOver]
     exact ⟨_, rfl⟩
   · rw [hsmul]
     exact galoisAction_mem_integralPoints e s hx
   · ext x
-    simp only [mem_range_pointsExtension_iff, FixedPoints.mem_subgroup, hsmul]
+    rw [MonoidHom.mem_range, ← MonoidHom.mem_mrange, mem_mrange_finiteAdelicPointsExtension_iff]
+    simp only [FixedPoints.mem_subgroup, hsmul]
 
 include e in
 /-- For a torus split by `L`, the rational points and an open subgroup together have finite
@@ -353,9 +227,10 @@ private theorem finiteIndex_range_finiteDiagonal_sup_of_split [Coalgebra.IsCocom
     (hU : IsOpen (U : Set (FiniteAdelicPoints (𝓞 F) F H))) :
     ((finiteDiagonal (𝓞 F) F H).range ⊔ U).FiniteIndex := by
   set D := (finiteDiagonal (𝓞 F) F H).range
-  let V := (integralPoints e).comap (pointsExtension F L H)
+  let V := (integralPoints e).comap (finiteAdelicPointsExtension (𝓞 F) F (𝓞 L) L H)
   have hV : IsCompact (V : Set (FiniteAdelicPoints (𝓞 F) F H)) :=
-    (isClosedEmbedding_pointsExtension F L H).isCompact_preimage (isCompact_integralPoints e)
+    (isClosedEmbedding_finiteAdelicPointsExtension (𝓞 F) F (𝓞 L) L H).isCompact_preimage
+      (isCompact_integralPoints e)
   have hDV : (D ⊔ V).index ≠ 0 :=
     (finiteIndex_range_finiteDiagonal_sup_comap_integralPoints e).index_ne_zero
   -- `U` has finite index in the compact group `V`, so `D ⊔ U` has finite index in `D ⊔ V`.
@@ -368,7 +243,7 @@ private theorem finiteIndex_range_finiteDiagonal_sup_of_split [Coalgebra.IsCocom
   rw [← Subgroup.relIndex_top_right] at hDV ⊢
   exact Subgroup.relIndex_ne_zero_trans (mt (Subgroup.relIndex_eq_zero_of_le_right hle) hUV) hDV
 
-end Descent
+end Split
 
 /-! ### The class number of a torus -/
 
@@ -426,7 +301,7 @@ theorem finite_doubleCosetQuotient_finiteDiagonal (hT : torusCommHopfAlgProperty
       Set (FiniteAdelicPoints R F T.obj)) U) := by
   have := hT.isCocomm
   have := finiteIndex_range_finiteDiagonal_sup R hT hU
-  exact finite_doubleCosetQuotient_of_finiteIndex_sup _ U
+  exact Subgroup.finite_doubleCosetQuotient_of_finiteIndex_sup _ U
 
 end
 

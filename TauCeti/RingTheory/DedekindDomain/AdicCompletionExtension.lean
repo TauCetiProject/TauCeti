@@ -9,7 +9,6 @@ public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 public import TauCeti.RingTheory.AdjoinRoot.Factors
 public import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 public import TauCeti.RingTheory.DedekindDomain.ValuationOfNeZero
-import TauCeti.Topology.Algebra.Group.Neighborhood
 
 /-!
 # Extension of adic completions along an extension of Dedekind domains
@@ -58,8 +57,6 @@ global étale algebra with its images in the completions passes through exactly 
   valuation is raised to the ramification index.
 * `IsDedekindDomain.HeightOneSpectrum.adicCompletionExtension_mem_adicCompletionIntegers_iff`: the
   extension preserves and reflects integrality.
-* `IsDedekindDomain.HeightOneSpectrum.isClosedEmbedding_adicCompletionExtension`: the extension is
-  a closed embedding.
 * `IsDedekindDomain.HeightOneSpectrum.comap_maximalIdeal_adicCompletionIntegersExtension`: the
   maximal ideal of `𝒪_w` contracts to the maximal ideal of `𝒪_v`.
 * `IsDedekindDomain.HeightOneSpectrum.continuous_adicCompletionExtension` and
@@ -427,37 +424,6 @@ theorem adicCompletionExtension_mem_adicCompletionIntegers_iff (x : v.adicComple
   simp only [mem_adicCompletionIntegers, valued_adicCompletionExtension]
   -- The valuation is raised to the ramification index of `w` over `v`, which is positive.
   exact pow_le_one_iff (Ideal.ramificationIdx_pos_of_isDedekindDomain' w.asIdeal v.ne_bot).ne'
-
-open MonoidWithZeroHom Topology in
-/-- The extension `K_v → L_w` is a closed embedding: the valuation of `L_w` restricts to a power of
-the valuation of `K_v`, and `K_v` is complete. -/
-theorem isClosedEmbedding_adicCompletionExtension :
-    IsClosedEmbedding (adicCompletionExtension K L v w) := by
-  have : FaithfulSMul R B := FaithfulSMul.of_field_isFractionRing R B K L
-  have he := (Ideal.ramificationIdx_pos_of_isDedekindDomain' (R := R) w.asIdeal v.ne_bot).ne'
-  have hf := continuous_adicCompletionExtension K L v w
-  have hind : IsInducing (adicCompletionExtension K L v w) := by
-    refine (TauCeti.isInducing_iff_nhds_zero
-      (f := (adicCompletionExtension K L v w).toAddMonoidHom)).2 <|
-        le_antisymm (by simpa using (hf.tendsto 0).le_comap) fun s hs ↦ ?_
-    -- A neighbourhood of `0` in `K_v` contains a ball `{x | v x < v c}` with `c ≠ 0`, which is the
-    -- preimage of the ball `{y | w y < w c}` of `L_w`.
-    obtain ⟨γ, hγ⟩ := Valued.mem_nhds_zero.1 hs
-    obtain ⟨c, hc⟩ := ValueGroup₀.restrict₀_surjective
-      (f := (Valued.v : Valuation (v.adicCompletion K) ℤᵐ⁰).toMonoidWithZeroHom) γ
-    have hc0 : c ≠ 0 := by
-      rintro rfl
-      exact γ.ne_zero (by rw [← hc, map_zero])
-    refine Filter.mem_comap.2 ⟨{y | Valued.v.restrict y <
-      Valued.v.restrict (adicCompletionExtension K L v w c)},
-      (Valued.isOpen_ball _ _).mem_nhds (by simp [Valuation.restrict_lt_iff, pos_iff_ne_zero, hc0]),
-      fun x hx ↦ hγ ?_⟩
-    have hx' : Valued.v x < Valued.v c := by
-      have h := (Valuation.restrict_lt_iff _).1 hx
-      rwa [RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass, valued_adicCompletionExtension,
-        valued_adicCompletionExtension, pow_lt_pow_iff_left₀ zero_le zero_le he] at h
-    exact ((Valuation.restrict_lt_iff _).2 hx').trans_eq hc
-  exact ((AddMonoidHom.isUniformInducing_of_isInducing hind).isUniformEmbedding).isClosedEmbedding
 
 /-- The restriction of `adicCompletionExtension` to the rings of integers. -/
 noncomputable def adicCompletionIntegersExtension :

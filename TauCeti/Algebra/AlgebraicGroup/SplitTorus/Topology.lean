@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
-public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Basic
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.BaseChange
 public import TauCeti.Topology.Algebra.PointTopology.Basic
 import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.Algebra.AlgebraicGroup.CharacterValue
+import TauCeti.Topology.Algebra.PointTopology.Group
 
 /-!
 # The point topology on a split torus
@@ -23,11 +24,14 @@ point topology is the product topology, for the units topology on each factor `A
 
 * `TauCeti.SplitTorus.pointsContinuousMulEquiv`: the points of `𝔾ₘ^σ` with the point topology are
   isomorphic, as a topological group, to `σ → Aˣ`.
+* `TauCeti.SplitTorus.isHomeomorph_pointsMulEquivOfSplitting`: the coordinates of the points of a
+  group that a splitting defines are a homeomorphism.
 -/
 
 public section
 
 open WithConv TauCeti.PointTopology
+open scoped TensorProduct
 
 namespace TauCeti.SplitTorus
 
@@ -80,5 +84,18 @@ theorem pointsContinuousMulEquiv_apply
 theorem pointsContinuousMulEquiv_symm_apply (u : σ → Aˣ) :
     (pointsContinuousMulEquiv R σ A).symm u = (pointsMulEquiv (R := R)).symm u :=
   (rfl)
+
+/-- Let `e` be a splitting of `G = Spec H` over `K`. For a topological `K`-algebra `A`, the
+coordinates of the points of `G` in `A` that `e` defines are a homeomorphism for the point topology
+and the units topology. -/
+theorem isHomeomorph_pointsMulEquivOfSplitting {K H : Type*} [CommSemiring K] [Algebra R K]
+    [Algebra K A] [IsScalarTower R K A] [Semiring H] [Bialgebra R H]
+    (e : MonoidAlgebra K (Multiplicative (σ →₀ ℤ)) ≃ₐc[K] K ⊗[R] H) :
+    IsHomeomorph (pointsMulEquivOfSplitting A e) := by
+  convert ((baseChangePointsContinuousMulEquiv (K := K)).trans <|
+    e.mapDomainContinuousMulEquiv.trans <|
+      pointsContinuousMulEquiv K σ A).toHomeomorph.isHomeomorph using 1
+  ext x i
+  simp
 
 end TauCeti.SplitTorus
