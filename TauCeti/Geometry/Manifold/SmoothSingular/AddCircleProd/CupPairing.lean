@@ -101,10 +101,10 @@ theorem exists_integralTopForm_wedge_mpullback_snd_eq_of_notMem_range
         (TopCat.of (AddCircle p)) (TopCat.of Y)) 2 v).symm
   have hX := AddCircle.intFundamentalClass_toHomologicalOrientation_orientation_prod (p := p) hY o
     hE
-  rw [even_two.neg_one_pow, one_zsmul] at hX
   rw [← SmoothForm.coe_wedge]
   refine (closedFormHomologyPeriod_intFundamentalClass_eq_integralTopForm hE
-    ((AddCircle.orientation p).prod o) ⟨_, SmoothForm.wedge_mem_closedForms φ.property
+    ((AddCircle.orientation p).prod o) ⟨_, SmoothForm.wedge_mem_closedForms (k := 2) (l := 2)
+      φ.property
       (closedForms.mpullback Prod.snd (contMDiff_snd (I := 𝓘(ℝ))) 2 ζ).property⟩).symm.trans
     ((closedFormHomologyPeriod_wedge_eq_singularCupPairing _ _ _ _ hφ hθ _).trans
       (congrArg (fun z ↦ (((TopCat.of (AddCircle p × Y)).singularCupPairing ℤ (p := 2) (q := 2)

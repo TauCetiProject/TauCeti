@@ -110,7 +110,6 @@ theorem integralTopForm_wedge_self_curvaturePairing_eq_addCircle_prod
   -- The fundamental class of `X` is `[ℝ / pℤ] × [Y]`, on which `l · l = 4 (e · e - κ · e)`.
   have hX := AddCircle.intFundamentalClass_toHomologicalOrientation_orientation_prod (p := p) hY o
     hE
-  rw [even_two.neg_one_pow, one_zsmul] at hX
   -- The degrees `0 + 1` and `2 + 1` of `hX` are `1` and `3` by definition.
   replace hX := hX.trans (TopCat.singularHomologyCrossBilinear_apply ℤ _ _ 1 3 4 rfl _ _)
   have hd : (TopCat.of (AddCircle p × Y)).singularCupPairing ℤ (p := 2) (q := 2) (n := 4) rfl

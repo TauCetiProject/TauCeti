@@ -120,7 +120,8 @@ theorem reducedSingularHomologySphereIso_hom_coefficient_naturality {n : ℕ}
     exact reducedSingularHomologySphereZeroIso_hom_coefficient_naturality φ _ _
   | succ n ih =>
     rw [reducedSingularHomologySphereIso_succ, reducedSingularHomologySphereIso_succ,
-      Iso.trans_hom, Iso.trans_hom,
+      Preadditive.smul_iso_hom, Preadditive.smul_iso_hom, Linear.comp_units_smul,
+      Linear.units_smul_comp, Iso.trans_hom, Iso.trans_hom,
       reducedSingularHomologySphereSuccIso_hom_coefficient_naturality_assoc, ih, Category.assoc]
 
 end TauCeti

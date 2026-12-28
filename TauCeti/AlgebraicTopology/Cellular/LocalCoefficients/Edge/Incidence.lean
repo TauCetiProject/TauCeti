@@ -18,8 +18,8 @@ on `C`. For a `1`-cell `j`, the characteristic map `(D¹, S⁰) ⟶ (X¹, X⁰)`
 (`TauCeti.characteristicCellPairMap`) carries `H₁(D¹, S⁰; χⱼ*L) ≅ L(χⱼ(0))` into the cellular chain
 group `H₁(X¹, X⁰; L)`. The cellular differential `H₁(X¹, X⁰; L) ⟶ H₀(X⁰, X⁻¹; L)`
 (`TauCeti.twistedCellularDifferential`) sends the image of a coefficient `a` over the centre of
-`j` to the class of `a` transported along the cell to the endpoint `χⱼ(-e₀)`, minus the class of
-`a` transported to the endpoint `χⱼ(e₀)`, where the class in `H₀(X⁰, X⁻¹; L)` of a coefficient over
+`j` to the class of `a` transported along the cell to the endpoint `χⱼ(e₀)`, minus the class of
+`a` transported to the endpoint `χⱼ(-e₀)`, where the class in `H₀(X⁰, X⁻¹; L)` of a coefficient over
 a point of the `0`-skeleton is `TauCeti.twistedZeroCellChain`
 (`TauCeti.twistedHomologyMap_characteristicCellPairMap_comp_twistedCellularDifferential_zero`).
 The endpoints are the values of the attaching map of `j`
@@ -201,18 +201,18 @@ theorem twistedHomologyMap_characteristicCellPairMap_comp_twistedCellularDiffere
         TopPair.twistedHomologyMap (characteristicCellPairMap C j) (skeletonSystem C L (1 + 1)) 1 ≫
         twistedCellularDifferential C L 0 =
       ((LocalCoefficientSystem.pullback (TopPair.Hom.fst (characteristicCellPairMap C j)).hom).obj
-            (skeletonSystem C L (1 + 1))).map pMinus ≫
-          (TopPair.subspaceSystemPullbackIso (characteristicCellPairMap C j)
-            (skeletonSystem C L (1 + 1))).hom.app
-            (FundamentalGroupoid.mk sphereMinus) ≫
-          twistedZeroCellChain C L (TopPair.Hom.snd (characteristicCellPairMap C j) sphereMinus) -
-        ((LocalCoefficientSystem.pullback (TopPair.Hom.fst (characteristicCellPairMap C j)).hom).obj
             (skeletonSystem C L (1 + 1))).map pPlus ≫
           (TopPair.subspaceSystemPullbackIso (characteristicCellPairMap C j)
             (skeletonSystem C L (1 + 1))).hom.app
             (FundamentalGroupoid.mk spherePlus) ≫
+          twistedZeroCellChain C L (TopPair.Hom.snd (characteristicCellPairMap C j) spherePlus) -
+        ((LocalCoefficientSystem.pullback (TopPair.Hom.fst (characteristicCellPairMap C j)).hom).obj
+            (skeletonSystem C L (1 + 1))).map pMinus ≫
+          (TopPair.subspaceSystemPullbackIso (characteristicCellPairMap C j)
+            (skeletonSystem C L (1 + 1))).hom.app
+            (FundamentalGroupoid.mk sphereMinus) ≫
           twistedZeroCellChain C L
-            (TopPair.Hom.snd (characteristicCellPairMap C j) spherePlus) := by
+            (TopPair.Hom.snd (characteristicCellPairMap C j) sphereMinus) := by
   have hd : twistedCellularDifferential C L 0 =
       (skeletonPair C 1).twistedHomologyδ (skeletonSystem C L (1 + 1)) 1 0 rfl ≫
         (skeletonPair C 0).twistedHomologyπ
