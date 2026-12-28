@@ -152,9 +152,8 @@ theorem extCondensedModOfTopZeroEquiv_symm_apply [HasExt.{w} (CondensedMod.{u} R
     {S : CompHaus.{u}} (g : C(S, E)) :
     (extCondensedModOfTopZeroEquiv R E S).symm g =
       Ext.mk₀ (S.freeModuleHomEquiv.symm ((condensedModOfTopSectionsEquiv R E S).symm g)) := by
-  simp only [extCondensedModOfTopZeroEquiv, AddEquiv.symm_trans_apply,
-    extFreeZeroEquiv_symm_apply]
-  rfl
+  rw [AddEquiv.symm_apply_eq, extCondensedModOfTopZeroEquiv_mk₀, AddEquiv.apply_symm_apply,
+    LinearEquiv.apply_symm_apply]
 
 /-- The identification of the condensed cohomology in degree `0` with continuous maps is natural
 in the space: pullback along `f : S ⟶ T` is composition with `f`. -/
@@ -239,9 +238,8 @@ theorem extLocallyConstantZeroEquiv_symm_apply {M : ModuleCat.{u + 1} R} {S : Co
     (extLocallyConstantZeroEquiv R M S).symm g =
       Ext.mk₀ (S.freeModuleHomEquiv.symm
         ((ModuleCat.locallyConstantSectionsEquiv M S).symm g)) := by
-  simp only [extLocallyConstantZeroEquiv, AddEquiv.symm_trans_apply,
-    extFreeZeroEquiv_symm_apply]
-  rfl
+  rw [AddEquiv.symm_apply_eq, extLocallyConstantZeroEquiv_mk₀, AddEquiv.apply_symm_apply,
+    LinearEquiv.apply_symm_apply]
 
 /-- The identification of the degree-`0` condensed cohomology with locally constant maps is natural
 in the space: pullback along `f : S ⟶ T` is precomposition with `f`. -/
