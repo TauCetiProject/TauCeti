@@ -122,6 +122,13 @@ lemma actionTransportEquivalence_inverse {p q : Γ} (g : p ≅ q) :
     (L.actionTransportEquivalence g).inverse = L.actionTransport g.inv :=
   rfl
 
+/-- The equivalence of transport along an isomorphism is that of the lift. -/
+-- Proved by `rfl`, not `(rfl)`, so that `dsimp` can rewrite with it: the types of the unit and
+-- counit depend on the equivalence, which `rw` does not allow.
+lemma actionTransportEquivalence_eq_transportEquivalence {p q : Γ} (g : p ≅ q) :
+    L.actionTransportEquivalence g = L.transportEquivalence g :=
+  rfl
+
 /-- The unit of transport along an isomorphism is equivariant. -/
 instance isLeftLinear_actionTransportEquivalence_unitIso_hom {p q : Γ} (g : p ≅ q) :
     NatTrans.IsLeftLinear (F₂ := L.actionTransport g.hom ⋙ L.actionTransport g.inv)
@@ -129,7 +136,7 @@ instance isLeftLinear_actionTransportEquivalence_unitIso_hom {p q : Γ} (g : p �
   have h : (L.actionTransportEquivalence g).unitIso =
       (L.actionTransportId p).symm ≪≫ (L.actionTransportComp g.hom g.inv (𝟙 p)).symm := by
     rw [actionTransportId_eq_transportId, actionTransportComp_eq_transportComp]
-    -- The equivalence is by definition `L.transportEquivalence g`.
+    dsimp only [actionTransportEquivalence_eq_transportEquivalence]
     exact L.transportEquivalence_unitIso g
   rw [h, Iso.trans_hom, Iso.symm_hom, Iso.symm_hom]
   infer_instance
@@ -141,7 +148,7 @@ instance isLeftLinear_actionTransportEquivalence_counitIso_hom {p q : Γ} (g : p
   have h : (L.actionTransportEquivalence g).counitIso =
       L.actionTransportComp g.inv g.hom (𝟙 q) ≪≫ L.actionTransportId q := by
     rw [actionTransportId_eq_transportId, actionTransportComp_eq_transportComp]
-    -- The equivalence is by definition `L.transportEquivalence g`.
+    dsimp only [actionTransportEquivalence_eq_transportEquivalence]
     exact L.transportEquivalence_counitIso g
   rw [h, Iso.trans_hom]
   infer_instance

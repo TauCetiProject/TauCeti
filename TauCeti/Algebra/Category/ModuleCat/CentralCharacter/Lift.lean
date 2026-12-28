@@ -9,6 +9,8 @@ public import TauCeti.Algebra.Category.ModuleCat.CentralCharacter.Action
 public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.LeftLinear
 public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.Pullback.Descent
 
+import TauCeti.CategoryTheory.Bicategory.Functor.Pseudofunctor
+
 /-!
 # Linear equivariant lifts of a family of strict central character fibers
 
@@ -181,6 +183,14 @@ lemma transportEquivalence_inverse {p q : Γ} (g : p ≅ q) :
     (L.transportEquivalence g).inverse = L.transport g.inv :=
   rfl
 
+/-- The equivalence of transport along an isomorphism is that of the underlying equivariant
+lift. -/
+-- Proved by `rfl`, not `(rfl)`, so that `dsimp` can rewrite with it: the types of the unit and
+-- counit depend on the equivalence, which `rw` does not allow.
+lemma transportEquivalence_eq_val_transportEquivalence {p q : Γ} (g : p ≅ q) :
+    L.transportEquivalence g = L.val.transportEquivalence g :=
+  rfl
+
 /-- The unit of transport along an isomorphism is equivariant. -/
 instance isLeftLinear_transportEquivalence_unitIso_hom {p q : Γ} (g : p ≅ q) :
     letI := a.discreteCentralCharacterMonoidalLeftAction.{v} (χ p) ha (hχ p)
@@ -231,10 +241,101 @@ lemma actionOfHom_obj (x : LocallyDiscrete (SingleObj M)) :
   rfl
 
 /-- The element `m` acts by transport along `φ m`. -/
+@[simp]
 lemma actionOfHom_map_app_toFunctor {x y : LocallyDiscrete (SingleObj M)} (m : x ⟶ y)
     (b : LocallyDiscrete (SingleObj H)) :
     (((L.actionOfHom φ).map m).app b).toFunctor = L.transport (φ m.as).asHom :=
   rfl
+
+/-- The unit comparison of the action of `M` is that of equivariant transport, after identifying
+`φ 1` with `𝟙 p`. -/
+lemma actionOfHom_mapId (x : LocallyDiscrete (SingleObj M)) :
+    (L.actionOfHom φ).mapId x =
+      eqToIso (congrArg (fun g : End p ↦ L.val.normalizedTransport.transportStrongTrans g.asHom)
+        φ.map_one) ≪≫ L.val.normalizedTransport.transportStrongTransId p := by
+  -- The unit comparison of `Pseudofunctor.comp` is by definition a composite of these two.
+  refine congrArg₂ (· ≪≫ ·) (PrelaxFunctor.map₂Iso_eqToIso _ _ _ _) (Iso.ext ?_)
+  ext b X
+  exact (L.val.normalizedTransport.equivariantEndAction_mapId_hom_as_app_toNatTrans_app p _ b
+    X).trans (L.val.normalizedTransport.transportStrongTransId_hom_as_app_toNatTrans_app p b X).symm
+
+/-- The composition comparison of the action of `M` at `m ≫ n`, which is the product `n * m`, is
+that of equivariant transport along `φ m` and `φ n`. -/
+lemma actionOfHom_mapComp {x y z : LocallyDiscrete (SingleObj M)} (m : x ⟶ y) (n : y ⟶ z) :
+    (L.actionOfHom φ).mapComp m n =
+      L.val.normalizedTransport.transportStrongTransComp (φ m.as).asHom (φ n.as).asHom
+        (φ (m ≫ n).as).asHom (congrArg End.asHom (φ.map_mul n.as m.as)).symm := by
+  let ψ := (SingleObj.mapHom M (End p) φ).toPseudofunctor
+  -- The composition comparison of `Pseudofunctor.comp` is by definition the comparison `mapComp'`
+  -- of the second pseudofunctor at the images of `m`, `n` and `m ≫ n` under the first.
+  refine (L.val.normalizedTransport.equivariantEndAction p).mapComp'_eq_of_mapComp
+    (ψ.map m) (ψ.map n)
+    (fun k hk ↦ L.val.normalizedTransport.transportStrongTransComp (φ m.as).asHom (φ n.as).asHom
+      k.as.asHom (congrArg (fun k ↦ k.as.asHom) hk)) (Iso.ext ?_) (ψ.map (m ≫ n))
+    (Discrete.ext (φ.map_mul n.as m.as).symm)
+  ext b X
+  exact (L.val.normalizedTransport.equivariantEndAction_mapComp_hom_as_app_toNatTrans_app p
+    (ψ.map m) (ψ.map n) b X).trans
+      (L.val.normalizedTransport.transportStrongTransComp_hom_as_app_toNatTrans_app ..).symm
+
+/-- The unit comparison of the action of `M` is the identity isomorphism of transport, after
+identifying `φ 1` with `𝟙 p`. -/
+@[simp]
+lemma actionOfHom_mapId_hom_as_app_toNatTrans_app (x : LocallyDiscrete (SingleObj M))
+    (b : LocallyDiscrete (SingleObj H))
+    (X : (discreteCentralCharacterModules.{v} (χ p)).FullSubcategory) :
+    (((L.actionOfHom φ).mapId x).hom.as.app b).toNatTrans.app X =
+      eqToHom (congrArg (fun g : End p ↦ (L.transport g.asHom).obj X) φ.map_one) ≫
+        (L.transportId p).hom.app X := by
+  rw [transportId_eq_val_transportId, actionOfHom_mapId, Iso.trans_hom, eqToIso.hom]
+  -- Composition of modifications is by definition componentwise.
+  refine (Cat.Hom₂.comp_app _ _ _).trans ?_
+  rw [Pseudofunctor.StrongTrans.eqToHom_as_app]
+  exact congrArg₂ (· ≫ ·) (Cat.eqToHom_app (L.val.normalizedTransport.transport _).toCatHom
+      (L.val.normalizedTransport.transport _).toCatHom _ X)
+    (L.val.normalizedTransport.transportStrongTransId_hom_as_app_toNatTrans_app p b X)
+
+/-- The inverse of the unit comparison of the action of `M` is the inverse of the identity
+isomorphism of transport, after identifying `𝟙 p` with `φ 1`. -/
+@[simp]
+lemma actionOfHom_mapId_inv_as_app_toNatTrans_app (x : LocallyDiscrete (SingleObj M))
+    (b : LocallyDiscrete (SingleObj H))
+    (X : (discreteCentralCharacterModules.{v} (χ p)).FullSubcategory) :
+    (((L.actionOfHom φ).mapId x).inv.as.app b).toNatTrans.app X =
+      (L.transportId p).inv.app X ≫
+        eqToHom (congrArg (fun g : End p ↦ (L.transport g.asHom).obj X) φ.map_one.symm) := by
+  rw [transportId_eq_val_transportId, actionOfHom_mapId, Iso.trans_inv, eqToIso.inv]
+  -- Composition of modifications is by definition componentwise.
+  refine (Cat.Hom₂.comp_app _ _ _).trans ?_
+  rw [Pseudofunctor.StrongTrans.eqToHom_as_app]
+  exact congrArg₂ (· ≫ ·)
+    (L.val.normalizedTransport.transportStrongTransId_inv_as_app_toNatTrans_app p b X)
+    (Cat.eqToHom_app (L.val.normalizedTransport.transport _).toCatHom
+      (L.val.normalizedTransport.transport _).toCatHom _ X)
+
+/-- The composition comparison of the action of `M` at `m ≫ n`, which is the product `n * m`, is
+the inverse of the composition isomorphism of transport along `φ m` and `φ n`. -/
+@[simp]
+lemma actionOfHom_mapComp_hom_as_app_toNatTrans_app {x y z : LocallyDiscrete (SingleObj M)}
+    (m : x ⟶ y) (n : y ⟶ z) (b : LocallyDiscrete (SingleObj H))
+    (X : (discreteCentralCharacterModules.{v} (χ p)).FullSubcategory) :
+    (((L.actionOfHom φ).mapComp m n).hom.as.app b).toNatTrans.app X =
+      (L.transportComp (φ m.as).asHom (φ n.as).asHom (φ (m ≫ n).as).asHom
+        (congrArg End.asHom (φ.map_mul n.as m.as)).symm).inv.app X := by
+  rw [transportComp_eq_val_transportComp, actionOfHom_mapComp]
+  exact L.val.normalizedTransport.transportStrongTransComp_hom_as_app_toNatTrans_app ..
+
+/-- The inverse of the composition comparison of the action of `M` at `m ≫ n`, which is the
+product `n * m`, is the composition isomorphism of transport along `φ m` and `φ n`. -/
+@[simp]
+lemma actionOfHom_mapComp_inv_as_app_toNatTrans_app {x y z : LocallyDiscrete (SingleObj M)}
+    (m : x ⟶ y) (n : y ⟶ z) (b : LocallyDiscrete (SingleObj H))
+    (X : (discreteCentralCharacterModules.{v} (χ p)).FullSubcategory) :
+    (((L.actionOfHom φ).mapComp m n).inv.as.app b).toNatTrans.app X =
+      (L.transportComp (φ m.as).asHom (φ n.as).asHom (φ (m ≫ n).as).asHom
+        (congrArg End.asHom (φ.map_mul n.as m.as)).symm).hom.app X := by
+  rw [transportComp_eq_val_transportComp, actionOfHom_mapComp]
+  exact L.val.normalizedTransport.transportStrongTransComp_inv_as_app_toNatTrans_app ..
 
 end Action
 

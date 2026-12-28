@@ -50,8 +50,8 @@ that a critical lift exists. The case considered by Frenkel and Gaitsgory is `K 
   equivariant equivalence.
 * `TauCeti.CurrentAlgebra.SlTwoCategoricalLiftConjecture.exists_equivalence_ofPowerSeries`: in
   particular this holds for any two opers without a pole.
-* `TauCeti.CurrentAlgebra.slTwoCategoricalLiftConjecture_iff_nonempty_slTwoConnectionLift`: the
-  conjecture in terms of families over the groupoid of all connections.
+* `TauCeti.CurrentAlgebra.slTwoCategoricalLiftConjecture_iff`: the conjecture in terms of families
+  over the groupoid of all connections.
 
 ## References
 
@@ -141,6 +141,7 @@ theorem regularOperAction_obj (q : K⟦X⟧)
     (congrArg (slTwoCriticalPseudofunctor.{v} h) ((oper).symm_apply_apply (q : K⸨X⸩)))
 
 /-- An element of `PGL₂(K)` acts by transport along the corresponding automorphism of the oper. -/
+@[simp]
 theorem regularOperAction_map_app_toFunctor (q : K⟦X⟧)
     (e : WithConv (coordinateHopfAlgebra 2 K →ₐ[K] K) ≃* Aut (oper (q : K⸨X⸩)))
     {x y : LocallyDiscrete (SingleObj (WithConv (coordinateHopfAlgebra 2 K →ₐ[K] K)))}
@@ -148,6 +149,70 @@ theorem regularOperAction_map_app_toFunctor (q : K⟦X⟧)
     (((L.regularOperAction q e).map g).app b).toFunctor = L.transport (e g.as).asIso.hom :=
   -- By definition `L.regularOperAction q e` is `L.actionOfHom (Aut.toEnd.comp e.toMonoidHom)`.
   L.actionOfHom_map_app_toFunctor (Aut.toEnd.comp e.toMonoidHom) g b
+
+/-- The unit comparison of the action of `PGL₂(K)` is the identity isomorphism of transport, after
+identifying the automorphism `e 1` with the identity. -/
+@[simp]
+theorem regularOperAction_mapId_hom_as_app_toNatTrans_app (q : K⟦X⟧)
+    (e : WithConv (coordinateHopfAlgebra 2 K →ₐ[K] K) ≃* Aut (oper (q : K⸨X⸩)))
+    (x : LocallyDiscrete (SingleObj (WithConv (coordinateHopfAlgebra 2 K →ₐ[K] K))))
+    (b : LocallyDiscrete (SingleObj SL(2, K⸨X⸩)))
+    (M : (slTwoCriticalModules.{v} (hΦ := hΦ) (hΦs := hΦs) h
+      ((oper).symm (oper (q : K⸨X⸩)))).FullSubcategory) :
+    (((L.regularOperAction q e).mapId x).hom.as.app b).toNatTrans.app M =
+      eqToHom (congrArg (fun f : Aut (oper (q : K⸨X⸩)) ↦ (L.transport f.asIso.hom).obj M)
+          e.map_one) ≫
+        (L.transportId _).hom.app M :=
+  -- By definition `L.regularOperAction q e` is `L.actionOfHom (Aut.toEnd.comp e.toMonoidHom)`.
+  L.actionOfHom_mapId_hom_as_app_toNatTrans_app (Aut.toEnd.comp e.toMonoidHom) x b M
+
+/-- The inverse of the unit comparison of the action of `PGL₂(K)` is the inverse of the identity
+isomorphism of transport, after identifying the identity with the automorphism `e 1`. -/
+@[simp]
+theorem regularOperAction_mapId_inv_as_app_toNatTrans_app (q : K⟦X⟧)
+    (e : WithConv (coordinateHopfAlgebra 2 K →ₐ[K] K) ≃* Aut (oper (q : K⸨X⸩)))
+    (x : LocallyDiscrete (SingleObj (WithConv (coordinateHopfAlgebra 2 K →ₐ[K] K))))
+    (b : LocallyDiscrete (SingleObj SL(2, K⸨X⸩)))
+    (M : (slTwoCriticalModules.{v} (hΦ := hΦ) (hΦs := hΦs) h
+      ((oper).symm (oper (q : K⸨X⸩)))).FullSubcategory) :
+    (((L.regularOperAction q e).mapId x).inv.as.app b).toNatTrans.app M =
+      (L.transportId _).inv.app M ≫
+        eqToHom (congrArg (fun f : Aut (oper (q : K⸨X⸩)) ↦ (L.transport f.asIso.hom).obj M)
+          e.map_one.symm) :=
+  -- By definition `L.regularOperAction q e` is `L.actionOfHom (Aut.toEnd.comp e.toMonoidHom)`.
+  L.actionOfHom_mapId_inv_as_app_toNatTrans_app (Aut.toEnd.comp e.toMonoidHom) x b M
+
+/-- The composition comparison of the action of `PGL₂(K)` at `g ≫ g'`, which is the product
+`g' * g`, is the inverse of the composition isomorphism of transport. -/
+@[simp]
+theorem regularOperAction_mapComp_hom_as_app_toNatTrans_app (q : K⟦X⟧)
+    (e : WithConv (coordinateHopfAlgebra 2 K →ₐ[K] K) ≃* Aut (oper (q : K⸨X⸩)))
+    {x y z : LocallyDiscrete (SingleObj (WithConv (coordinateHopfAlgebra 2 K →ₐ[K] K)))}
+    (g : x ⟶ y) (g' : y ⟶ z)
+    (b : LocallyDiscrete (SingleObj SL(2, K⸨X⸩)))
+    (M : (slTwoCriticalModules.{v} (hΦ := hΦ) (hΦs := hΦs) h
+      ((oper).symm (oper (q : K⸨X⸩)))).FullSubcategory) :
+    (((L.regularOperAction q e).mapComp g g').hom.as.app b).toNatTrans.app M =
+      (L.transportComp (e g.as).asIso.hom (e g'.as).asIso.hom (e (g ≫ g').as).asIso.hom
+        (congrArg (fun f ↦ f.asIso.hom) (e.map_mul g'.as g.as)).symm).inv.app M :=
+  -- By definition `L.regularOperAction q e` is `L.actionOfHom (Aut.toEnd.comp e.toMonoidHom)`.
+  L.actionOfHom_mapComp_hom_as_app_toNatTrans_app (Aut.toEnd.comp e.toMonoidHom) g g' b M
+
+/-- The inverse of the composition comparison of the action of `PGL₂(K)` at `g ≫ g'`, which is the
+product `g' * g`, is the composition isomorphism of transport. -/
+@[simp]
+theorem regularOperAction_mapComp_inv_as_app_toNatTrans_app (q : K⟦X⟧)
+    (e : WithConv (coordinateHopfAlgebra 2 K →ₐ[K] K) ≃* Aut (oper (q : K⸨X⸩)))
+    {x y z : LocallyDiscrete (SingleObj (WithConv (coordinateHopfAlgebra 2 K →ₐ[K] K)))}
+    (g : x ⟶ y) (g' : y ⟶ z)
+    (b : LocallyDiscrete (SingleObj SL(2, K⸨X⸩)))
+    (M : (slTwoCriticalModules.{v} (hΦ := hΦ) (hΦs := hΦs) h
+      ((oper).symm (oper (q : K⸨X⸩)))).FullSubcategory) :
+    (((L.regularOperAction q e).mapComp g g').inv.as.app b).toNatTrans.app M =
+      (L.transportComp (e g.as).asIso.hom (e g'.as).asIso.hom (e (g ≫ g').as).asIso.hom
+        (congrArg (fun f ↦ f.asIso.hom) (e.map_mul g'.as g.as)).symm).hom.app M :=
+  -- By definition `L.regularOperAction q e` is `L.actionOfHom (Aut.toEnd.comp e.toMonoidHom)`.
+  L.actionOfHom_mapComp_inv_as_app_toNatTrans_app (Aut.toEnd.comp e.toMonoidHom) g g' b M
 
 end SlTwoCriticalLift
 
@@ -255,7 +320,7 @@ end SlTwoCriticalLift
 exists exactly when there is a coherent family of critical fibers over the gauge groupoid of all
 connections, whose category at the connection of an oper `p` is equivalent to the critical fiber at
 `p`, by a `K`-linear equivalence that is equivariant for `SL₂(K⸨t⸩)`. -/
-theorem slTwoCategoricalLiftConjecture_iff_nonempty_slTwoConnectionLift :
+theorem slTwoCategoricalLiftConjecture_iff :
     letI (q : K⸨X⸩) := slTwoCriticalMonoidalLeftAction.{v} (hΦ := hΦ) (hΦs := hΦs) h q
     SlTwoCategoricalLiftConjecture.{v} (hΦ := hΦ) (hΦs := hΦs) h ↔
       Nonempty (SlTwoConnectionLift.{v} (hΦ := hΦ) (hΦs := hΦs) h) ∧
