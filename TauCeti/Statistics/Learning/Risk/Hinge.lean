@@ -96,6 +96,13 @@ theorem condSurrogateRisk_hingeLoss (η u : ℝ) :
     condSurrogateRisk hingeLoss η u = η * max 0 (1 - u) + (1 - η) * max 0 (1 + u) := by
   rw [condSurrogateRisk_def, hingeLoss_def, hingeLoss_def, ← sub_eq_add_neg]
 
+/-- The hinge risk of a score `g` is the expectation of its hinge loss `max(0, 1 - y g(x))` at a
+labelled point `(x, y)`. -/
+theorem surrogateRisk_hingeLoss {X : Type*} [MeasurableSpace X] (P : Measure (X × Bool))
+    (g : X → ℝ) :
+    surrogateRisk P hingeLoss g = ∫⁻ z, ENNReal.ofReal (max 0 (1 - labelSign z.2 * g z.1)) ∂P := by
+  simp only [surrogateRisk_def, hingeLoss_def, ← sub_eq_add_neg]
+
 /-- For `η ∈ [0, 1]`, the conditional hinge risk is at least `2 min(η, 1 - η)`. -/
 theorem two_mul_min_le_condSurrogateRisk_hingeLoss {η : ℝ} (hη : η ∈ Icc (0 : ℝ) 1) (u : ℝ) :
     2 * min η (1 - η) ≤ condSurrogateRisk hingeLoss η u := by

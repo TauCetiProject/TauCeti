@@ -58,6 +58,12 @@ to `CompletedTensor A V W` and the resulting definite completed product norm are
   universal bound for `productSeminorm`.
 * `TauCeti.Huber.BanachModule.productSeminorm_eq_norm_lid` and `productSeminorm_eq_norm_rid`:
   compatibility with the algebraic unit maps `A ⊗[A] W ≃ W` and `W ⊗[A] A ≃ W`.
+* `TauCeti.Huber.BanachModule.productSeminorm_map_le_mul_productSeminorm_map_subtype`: a continuous
+  linear map `φ` on a closed subspace of an ultrametric space `V` over a complete nontrivially
+  normed field increases the product seminorm taken in `V ⊗ W` at most by the factor `‖φ‖`.
+* `TauCeti.Huber.BanachModule.exists_productSeminorm_le_mul_tensorProduct_map`: a closed embedding
+  `V → V'` into an ultrametric space over a complete nontrivially normed field bounds the product
+  seminorm on `V ⊗ W` by a multiple of the one on `V' ⊗ W`.
 * `TauCeti.Huber.hasBasis_banachTensorTopology_of_norm_smul_le` and
   `TauCeti.Huber.hasBasis_banachTensorTopology`: positive-radius balls of `productSeminorm` form a
   neighbourhood basis of `0` in `banachTensorTopology A V W` over a Tate seminormed ring.
@@ -657,42 +663,80 @@ end TensorTopology
 
 namespace BanachModule
 
+section ClosedSubspace
+
+variable {L V V' W : Type*} [NontriviallyNormedField L] [CompleteSpace L]
+  [NormedAddCommGroup V] [IsUltrametricDist V] [NormedSpace L V]
+  [NormedAddCommGroup V'] [NormedSpace L V']
+  [SeminormedAddCommGroup W] [NormedSpace L W]
+
+/-- For a closed subspace `E₀` of an ultrametric space `V` and a continuous linear map `φ : E₀ → F`,
+the product seminorm of the image of `u₀ : E₀ ⊗ W` in `F ⊗ W` is at most `‖φ‖` times the product
+seminorm of its image in `V ⊗ W`. -/
+theorem productSeminorm_map_le_mul_productSeminorm_map_subtype {F : Type*}
+    [SeminormedAddCommGroup F] [NormedSpace L F] (E₀ : Submodule L V)
+    (hE₀ : IsClosed (E₀ : Set V)) (φ : E₀ →L[L] F) (u₀ : E₀ ⊗[L] W) :
+    productSeminorm L F W (TensorProduct.map φ.toLinearMap LinearMap.id u₀) ≤
+      ‖φ‖ * productSeminorm L V W (TensorProduct.map E₀.subtype LinearMap.id u₀) := by
+  set P := productSeminorm L V W (TensorProduct.map E₀.subtype LinearMap.id u₀)
+  have : 0 ≤ P := apply_nonneg _ _
+  have hlim : Tendsto (fun t : ℝ ↦ (1 + t) * ‖φ‖ * (P + t)) (𝓝[>] 0) (𝓝 (‖φ‖ * P)) := by
+    have h : Continuous fun t : ℝ ↦ (1 + t) * ‖φ‖ * (P + t) := by fun_prop
+    simpa using (h.tendsto 0).mono_left nhdsWithin_le_nhds
+  refine ge_of_tendsto hlim (eventually_mem_nhdsWithin.mono fun t (ht : 0 < t) ↦ ?_)
+  obtain ⟨n, v, w, hu, hlt⟩ := productSeminorm_lt_iff.1 (lt_add_of_pos_right P ht)
+  have := FiniteDimensional.span_of_finite L (Set.finite_range v)
+  obtain ⟨ψ, hψ, hb⟩ := E₀.exists_linearMap_comp_subtype_eq_norm_le
+    (Submodule.span L (Set.range v)) hE₀ φ (lt_add_of_pos_right 1 ht)
+  have hmap : TensorProduct.map φ.toLinearMap (LinearMap.id : W →ₗ[L] W) u₀ =
+      ∑ j, ψ (v j) ⊗ₜ[L] w j := by
+    have h := congrArg (TensorProduct.map ψ (LinearMap.id : W →ₗ[L] W)) hu
+    rw [TensorProduct.map_map, hψ, LinearMap.id_comp] at h
+    simpa only [map_sum, TensorProduct.map_tmul, LinearMap.id_apply] using h.symm
+  rw [hmap]
+  refine productSeminorm_sum_tmul_le_of_le _ _ _ (by positivity) fun j hj ↦ ?_
+  have hj' : ‖v j‖ * ‖w j‖ ≤ P + t := by
+    refine le_trans ?_ hlt.le
+    exact_mod_cast Finset.le_sup (f := fun j ↦ ‖v j‖₊ * ‖w j‖₊) hj
+  calc ‖ψ (v j)‖ * ‖w j‖ ≤ (1 + t) * ‖φ‖ * ‖v j‖ * ‖w j‖ := by
+        gcongr
+        exact hb _ (Submodule.mem_sup_right (Submodule.subset_span (Set.mem_range_self j)))
+    _ = (1 + t) * ‖φ‖ * (‖v j‖ * ‖w j‖) := mul_assoc _ _ _
+    _ ≤ (1 + t) * ‖φ‖ * (P + t) := by gcongr
+
+/-- For a closed embedding `i : V' → V` into an ultrametric space, the product seminorm on `V' ⊗ W`
+is bounded by a multiple of the product seminorm on `V ⊗ W`. -/
+theorem exists_productSeminorm_le_mul_tensorProduct_map {i : V' →L[L] V}
+    (hi : Topology.IsClosedEmbedding i) :
+    ∃ C : ℝ, 0 < C ∧ ∀ u : V' ⊗[L] W, productSeminorm L V' W u ≤
+      C * productSeminorm L V W (TensorProduct.map (i : V' →ₗ[L] V) (.id : W →ₗ[L] W) u) := by
+  obtain ⟨c, hc⟩ := i.antilipschitz_of_isEmbedding hi.isEmbedding
+  let e := LinearEquiv.ofInjective (i : V' →ₗ[L] V) hi.injective
+  let φ : LinearMap.range (i : V' →ₗ[L] V) →L[L] V' :=
+    e.symm.toLinearMap.mkContinuous c fun y ↦ by
+      obtain ⟨v, rfl⟩ := e.surjective y
+      simpa [e] using i.bound_of_antilipschitz hc v
+  have hφ : φ.toLinearMap ∘ₗ e.toLinearMap = .id := LinearMap.ext fun v ↦ by simp [φ]
+  have he : (LinearMap.range (i : V' →ₗ[L] V)).subtype ∘ₗ e.toLinearMap = i :=
+    LinearMap.ext fun v ↦ by simp [e]
+  have hD : IsClosed (LinearMap.range (i : V' →ₗ[L] V) : Set V) := by
+    rw [LinearMap.coe_range]
+    exact hi.isClosed_range
+  refine ⟨‖φ‖ + 1, by positivity, fun u ↦ ?_⟩
+  have h := productSeminorm_map_le_mul_productSeminorm_map_subtype _ hD φ
+    (TensorProduct.map e.toLinearMap (.id : W →ₗ[L] W) u)
+  simp only [TensorProduct.map_map, hφ, he, LinearMap.id_comp, TensorProduct.map_id,
+    LinearMap.id_apply] at h
+  refine h.trans (mul_le_mul_of_nonneg_right ?_ (apply_nonneg _ _))
+  linarith
+
+end ClosedSubspace
+
 section CompleteField
 
 variable {L V W : Type*} [NontriviallyNormedField L] [CompleteSpace L]
   [NormedAddCommGroup V] [IsUltrametricDist V] [NormedSpace L V]
   [NormedAddCommGroup W] [IsUltrametricDist W] [NormedSpace L W]
-
-private theorem norm_lid_map_le_mul_productSeminorm_of_one_lt (E₀ : Submodule L V)
-    (hE₀ : IsClosed (E₀ : Set V)) (φ₀ : StrongDual L E₀) (u₀ : E₀ ⊗[L] W) {c : ℝ} (hc : 1 < c) :
-    ‖TensorProduct.lid L W (TensorProduct.map φ₀.toLinearMap LinearMap.id u₀)‖ ≤
-      c * ‖φ₀‖ * productSeminorm L V W (TensorProduct.map E₀.subtype LinearMap.id u₀) := by
-  have hmul0 : 0 ≤ c * ‖φ₀‖ := mul_nonneg (zero_lt_one.trans hc).le (norm_nonneg φ₀)
-  set u := TensorProduct.map E₀.subtype LinearMap.id u₀
-  rw [productSeminorm_apply, ← smul_eq_mul, ← Real.sInf_smul_of_nonneg hmul0]
-  refine le_csInf (costs_nonempty u).smul_set ?_
-  rintro _ ⟨_, ⟨n, v, w, hvw, rfl⟩, rfl⟩
-  dsimp only
-  rw [smul_eq_mul]
-  set b : ℝ := ((Finset.univ.sup fun j ↦ ‖v j‖₊ * ‖w j‖₊ : ℝ≥0) : ℝ)
-  have := FiniteDimensional.span_of_finite L (Set.finite_range v)
-  obtain ⟨ψ, hψ_comp, hψ_norm⟩ :=
-    E₀.exists_linearMap_comp_subtype_eq_norm_le (Submodule.span L (Set.range v)) hE₀ φ₀ hc
-  have hmap : TensorProduct.map φ₀.toLinearMap (LinearMap.id : W →ₗ[L] W) u₀ =
-      TensorProduct.map ψ LinearMap.id (∑ j, v j ⊗ₜ[L] w j) := by
-    rw [hvw, ← LinearMap.comp_apply, ← TensorProduct.map_comp, hψ_comp, LinearMap.id_comp]
-  rw [hmap, map_sum, map_sum]
-  refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg
-    (mul_nonneg hmul0 (NNReal.coe_nonneg _)) fun j _ ↦ ?_
-  have hvw_le : ‖v j‖ * ‖w j‖ ≤ b := by
-    exact_mod_cast Finset.le_sup (f := fun i ↦ ‖v i‖₊ * ‖w i‖₊) (Finset.mem_univ j)
-  simp only [TensorProduct.map_tmul, LinearMap.id_apply, TensorProduct.lid_tmul, norm_smul]
-  calc ‖ψ (v j)‖ * ‖w j‖ ≤ (c * ‖φ₀‖ * ‖v j‖) * ‖w j‖ :=
-        mul_le_mul_of_nonneg_right
-          (hψ_norm (v j) (Submodule.mem_sup_right (Submodule.subset_span (Set.mem_range_self j))))
-          (norm_nonneg (w j))
-    _ = c * ‖φ₀‖ * (‖v j‖ * ‖w j‖) := by ring
-    _ ≤ c * ‖φ₀‖ * b := mul_le_mul_of_nonneg_left hvw_le hmul0
 
 /-- Contracting a tensor in `E₀ ⊗[L] W` (`E₀ ≤ V` closed) with a continuous linear functional
 `φ₀ : StrongDual L E₀` has norm at most `‖φ₀‖` times the `V ⊗[L] W`-product seminorm of its
@@ -701,18 +745,8 @@ theorem norm_lid_map_le_productSeminorm (E₀ : Submodule L V) (hE₀ : IsClosed
     (φ₀ : StrongDual L E₀) (u₀ : E₀ ⊗[L] W) :
     ‖TensorProduct.lid L W (TensorProduct.map φ₀.toLinearMap LinearMap.id u₀)‖ ≤
       ‖φ₀‖ * productSeminorm L V W (TensorProduct.map E₀.subtype LinearMap.id u₀) := by
-  set B := ‖φ₀‖ * productSeminorm L V W (TensorProduct.map E₀.subtype LinearMap.id u₀)
-  have hB : 0 ≤ B := mul_nonneg (norm_nonneg φ₀) (apply_nonneg _ _)
-  refine le_of_forall_pos_lt_add fun ε hε ↦ ?_
-  have hB1 : 0 < B + 1 := add_pos_of_nonneg_of_pos hB zero_lt_one
-  have hc : 1 < 1 + ε / (B + 1) := lt_add_of_pos_right 1 (div_pos hε hB1)
-  calc ‖TensorProduct.lid L W (TensorProduct.map φ₀.toLinearMap LinearMap.id u₀)‖
-      ≤ (1 + ε / (B + 1)) * B := by
-        simpa only [B, mul_assoc] using
-          norm_lid_map_le_mul_productSeminorm_of_one_lt E₀ hE₀ φ₀ u₀ hc
-    _ = B + ε * (B / (B + 1)) := by ring
-    _ < B + ε * 1 := by gcongr; exact (div_lt_one hB1).mpr (lt_add_one B)
-    _ = B + ε := by ring
+  rw [← productSeminorm_eq_norm_lid]
+  exact productSeminorm_map_le_mul_productSeminorm_map_subtype E₀ hE₀ φ₀ u₀
 
 /-- **Cross-norm theorem for `productSeminorm`.** Over a complete nontrivially normed field, on
 ultrametric normed spaces `V` and `W`, the product seminorm of an elementary tensor `v ⊗ₜ w` is

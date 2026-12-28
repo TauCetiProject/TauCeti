@@ -27,8 +27,9 @@ Before a time `a < 1`, the Brownian bridge has the density `p_{1-a}(B a, 0) / p_
 respect to Brownian motion `B`, where `p_t(x, y)` is Mathlib's `gaussianPDFReal x t y`. This file
 proves that, for every bounded continuous `F`, the mean of `F` of the free path stopped at `a`,
 weighted by this density at the value of the path at `a`, converges to the mean of `F` of the bridge
-stopped at `a`. This is a step towards the bridge limit for offspring numbers conditioned on adding
-up to `n - 1`, when moreover `ν` has span `1`. No conditioned path is studied here.
+stopped at `a`. No conditioned path is studied here. When moreover `ν` has span `1`, this gives the
+limit, before time `a`, of the path of offspring numbers conditioned on adding up to `n - 1`: see
+`MeasureTheory.Measure.tendsto_integral_stopAt_interpolate_lukasiewiczPath_cond`.
 
 ## Main results
 

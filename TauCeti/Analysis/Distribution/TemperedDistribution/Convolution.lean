@@ -316,9 +316,6 @@ theorem eLpNorm_sub_smul_le_of_fourierMultiplierCLM_eq {q r s : ℝ≥0∞} [hq 
   rw [eLpNorm_congr_ae hae]
   refine (eLpNorm_integral_sub_smul_smul_le ha κ.continuous.aestronglyMeasurable
     (Lp.aestronglyMeasurable g) hp.out).trans_eq ?_
-  have hint : Integrable (fun x ↦ ‖x‖ * ‖κ x‖) volume := by
-    simpa only [pow_one] using κ.integrable_pow_mul volume 1
-  rw [← hκ, ofReal_integral_eq_lintegral_ofReal hint (.of_forall fun x ↦ by positivity)]
-  simp only [ENNReal.ofReal_mul (norm_nonneg _), ofReal_norm]
+  rw [← hκ, κ.ofReal_integral_norm_mul_norm_eq_lintegral_eNorm_mul_eNorm]
 
 end TemperedDistribution

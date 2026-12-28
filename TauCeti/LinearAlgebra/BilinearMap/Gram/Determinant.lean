@@ -8,7 +8,9 @@ module
 public import Mathlib.LinearAlgebra.BilinearForm.IsometryEquiv
 public import Mathlib.LinearAlgebra.FreeModule.Finite.CardQuotient
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
+import TauCeti.LinearAlgebra.Basis.ToMatrix
 import TauCeti.LinearAlgebra.BilinearMap.Gram.Congruence
+import TauCeti.LinearAlgebra.FreeModule.Int
 
 /-!
 # Gram determinants of bilinear forms
@@ -106,13 +108,10 @@ Gram determinant by `det P ^ 2`. -/
 theorem gramDet_sum_smul (B : BilinForm R M) (v : ι → M) (P : Matrix ι ι S) :
     B.gramDet (fun j ↦ ∑ i, P i j • v i) = algebraMap S R P.det ^ 2 * B.gramDet v := by
   set Q := P.map (algebraMap S R)
+  -- These are the matrices of the `S`-bilinear map underlying `B`, by definition.
   have hgram : (Matrix.of fun i j ↦ B (∑ k, P k i • v k) (∑ l, P l j • v l)) =
-      Qᵀ * (Matrix.of fun i j ↦ B (v i) (v j)) * Q := by
-    ext i j
-    simp only [← algebraMap_smul R (P _ _), of_apply, Matrix.mul_apply, transpose_apply, map_sum,
-      map_smul, LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul, Finset.sum_mul,
-      Finset.mul_sum, Q, map_apply]
-    exact Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun l _ ↦ by ring
+      Qᵀ * (Matrix.of fun i j ↦ B (v i) (v j)) * Q :=
+    toMatrix₂Aux_sum_smul (B.restrictScalars₁₂ S S) v v P P
   rw [gramDet_def, hgram, det_mul, det_mul, det_transpose, gramDet_def, RingHom.map_det,
     RingHom.mapMatrix_apply]
   ring
@@ -145,9 +144,7 @@ theorem gramDet_comp_eq_det_toMatrix_sq_mul {L : Type*} [AddCommGroup L] [Module
     (B : BilinForm R M) (f : L →ₗ[S] M) (b : Basis ι S L) (v : ι → L) :
     B.gramDet (f ∘ v) = algebraMap S R (b.toMatrix v).det ^ 2 * B.gramDet (f ∘ b) := by
   rw [← gramDet_sum_smul]
-  congr 1
-  ext j
-  simp only [Function.comp_apply, ← map_smul, ← map_sum, b.sum_toMatrix_smul_self]
+  simp only [Function.comp_apply, b.sum_toMatrix_smul_map, Function.comp_def]
 
 end Tower
 
@@ -171,15 +168,8 @@ theorem gramDet_comp_eq_relIndex_sq_mul {D : Type*} [AddCommGroup D] {L' L : Sub
     (B : BilinForm R M) (f : L →ₗ[ℤ] M) (h : L' ≤ L) (b' : Basis ι ℤ L') (b : Basis ι ℤ L) :
     B.gramDet (f ∘ Submodule.inclusion h ∘ b') =
       (L'.toAddSubgroup.relIndex L.toAddSubgroup : R) ^ 2 * B.gramDet (f ∘ b) := by
-  -- `L'` and `L` are the submodules `L'.toAddSubgroup.toIntSubmodule` and
-  -- `L.toAddSubgroup.toIntSubmodule` up to definitional unfolding, so `b'` and `b` are bases of
-  -- these. The family `fun i ↦ ⟨b' i, _⟩` in `AddSubgroup.relIndex_eq_natAbs_det` is
-  -- `Submodule.inclusion h ∘ b'` by definition.
-  have hidx : L'.toAddSubgroup.relIndex L.toAddSubgroup =
-      (b.toMatrix (Submodule.inclusion h ∘ b')).det.natAbs :=
-    (AddSubgroup.relIndex_eq_natAbs_det _ _ h b' b).trans <|
-      congrArg Int.natAbs (b.det_apply (Submodule.inclusion h ∘ b'))
-  rw [gramDet_comp_eq_det_toMatrix_sq_mul B f b, hidx, eq_intCast, ← Int.cast_natCast,
+  rw [gramDet_comp_eq_det_toMatrix_sq_mul B f b,
+    Submodule.relIndex_toAddSubgroup_eq_natAbs_det_toMatrix h b' b, eq_intCast, ← Int.cast_natCast,
     ← Int.cast_pow, ← Int.cast_pow, Int.natAbs_sq]
 
 end Int

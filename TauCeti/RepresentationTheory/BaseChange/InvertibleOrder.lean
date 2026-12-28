@@ -12,6 +12,7 @@ public import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.GroupTheory.Index.Basic
 import TauCeti.LinearAlgebra.Submodule.Compl
+import TauCeti.RepresentationTheory.Invariants.InvertibleOrder
 
 /-!
 # Scalar extension of representations of finite groups of invertible order
@@ -56,9 +57,9 @@ faithful on the image, and has the same invariant dimensions under every subgrou
 
 * `Representation.invariantsBaseChangeMap_bijective_of_isUnit`: the comparison map of invariants
   is bijective.
-* `Representation.free_invariants_of_isUnit`,
-  `Representation.finrank_invariants_baseChange_of_isUnit`: over a local ring the invariants of a
-  finite free representation are free, of rank unchanged by scalar extension.
+* `Representation.finrank_invariants_baseChange_of_isUnit`: over a local ring the rank of the
+  invariants of a finite free representation is unchanged by scalar extension. The invariants are
+  free by `Representation.free_invariants_of_isUnit`.
 * `Representation.finrank_invariants_comp_subtype_baseChange_of_isUnit`: the same for invariants
   under a subgroup.
 * `Representation.ker_baseChange_of_isUnit`: scalar extension to a nonzero algebra keeps the
@@ -131,13 +132,6 @@ end Comparison
 section LocalRing
 
 variable [Finite G] [IsLocalRing R] [Module.Free R V] [Module.Finite R V]
-
-/-- **The invariants are free.** Over a local ring in which `|G|` is invertible, the invariants of
-a representation on a finite free module form a direct summand, hence a free module. -/
-theorem free_invariants_of_isUnit (hG : IsUnit (Nat.card G : R)) (ρ : Representation R G V) :
-    Module.Free R ρ.invariants :=
-  have ⟨_, h⟩ := isComplemented_invariants_of_isUnit hG ρ
-  (ρ.invariants.finite_free_of_isCompl h).2
 
 /-- **The rank of the invariants is unchanged by scalar extension.** Over a local ring in which
 `|G|` is invertible, the invariants of the scalar extension of a finite free representation to a

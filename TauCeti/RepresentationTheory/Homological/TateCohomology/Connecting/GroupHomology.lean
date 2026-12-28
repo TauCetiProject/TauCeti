@@ -207,10 +207,8 @@ theorem tateCohomologyFunctor_map_comp_toGroupHomology {M N : Rep R G} (f : M �
       -- `Int.negSucc 0` is `-1`, the degree in which `HNegOneπ` is stated.
       change (tateCohomologyFunctor (-1)).map f ≫ toGroupHomology N 0 =
         toGroupHomology M 0 ≫ groupHomology.map (MonoidHom.id G) f 0
-      have h := HNegOneπ_comp_map_assoc (e := MulEquiv.refl G) f (toGroupHomology N 0)
-      rw [map_refl] at h
       rw [← cancel_epi (HNegOneπ M)]
-      rw [h, HNegOneπ_comp_toGroupHomology,
+      rw [HNegOneπ_comp_tateCohomologyFunctor_map_assoc, HNegOneπ_comp_toGroupHomology,
         HNegOneπ_comp_toGroupHomology_assoc, groupHomology.H0π_comp_map]
       have hmap : ModuleCat.ofHom (mapKerNorm (e := MulEquiv.refl G) f) ≫
           ModuleCat.ofHom (LinearMap.ker N.ρ.norm).subtype =

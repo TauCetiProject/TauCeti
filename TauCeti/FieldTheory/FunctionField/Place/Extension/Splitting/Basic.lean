@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.Galois
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
+import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 
 /-!
 # Places that split completely in an extension of function fields
@@ -37,6 +38,8 @@ of such a place is trivial.
   in a Galois extension it is enough to test one place in the fibre.
 * `TauCeti.Place.isSplitCompletely_iff_decompositionSubgroup_eq_bot`: in a Galois extension,
   complete splitting is equivalent to a trivial decomposition group.
+* `TauCeti.Place.IsSplitCompletely.restrict_eq_iff_existsUnique_smul_eq`: over a completely split
+  place, every place is the image of a given one under exactly one element of the Galois group.
 
 ## Provenance
 
@@ -225,6 +228,19 @@ theorem isSplitCompletely_iff_stabilizer_eq_bot (P' : Place k F') :
     rw [hstabilizer] at hkey
     rw [isSplitCompletely_def]
     simpa using hkey
+
+omit [FiniteDimensional F F'] in
+/-- **The Galois group acts simply transitively on the places over a completely split place**: if
+the place below `P'` splits completely in a Galois extension, then the places over it are the images
+of `P'` under the Galois group, each for exactly one automorphism. -/
+theorem IsSplitCompletely.restrict_eq_iff_existsUnique_smul_eq {P P' : Place k F'}
+    (h : (P'.restrict k F).IsSplitCompletely (k' := k) (F' := F')) :
+    P.restrict k F = P'.restrict k F ↔ ∃! σ : F' ≃ₐ[F] F', σ • P' = P := by
+  have := h.1
+  rw [isSplitCompletely_iff_stabilizer_eq_bot, Subgroup.eq_bot_iff_forall] at h
+  rw [eq_comm, restrict_eq_iff_exists_smul_eq]
+  exact ⟨fun ⟨σ, hσ⟩ ↦ ⟨σ, hσ, fun τ hτ ↦ (smul_left_inj_of_smul_eq_self_imp fun g hg ↦
+    h g (MulAction.mem_stabilizer_iff.2 hg)).1 (hτ.trans hσ.symm)⟩, ExistsUnique.exists⟩
 
 /-- **Complete splitting is equivalent to a trivial decomposition group** in a finite Galois
 extension (Stichtenoth, Definitions 3.1.13 and 3.8.1). -/

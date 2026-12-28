@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Process.FiniteVariation
+public import TauCeti.Probability.Process.IntegrableVariation
 import TauCeti.Probability.Process.Filtration.TruncTop
 
 /-!
@@ -31,8 +31,8 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
 
 /-- The deterministic process `A_t = t` on `ℝ≥0` has finite variation. -/
 theorem hasFiniteVariation_time : HasFiniteVariation (fun (t : ℝ≥0) (_ : Ω) ↦ (t : ℝ)) :=
-  hasFiniteVariation_of_monotone (fun _ ↦ NNReal.continuous_coe.isRightContinuous)
-    fun _ ↦ NNReal.coe_mono
+  hasFiniteVariation_of_monotone (fun _ ↦ NNReal.coe_mono)
+    fun _ ↦ NNReal.continuous_coe.isRightContinuous
 
 /-- The deterministic process `A_t = t` on `ℝ≥0` has locally integrable variation. -/
 theorem hasLocallyIntegrableVariation_time [IsFiniteMeasure P] (𝓕 : Filtration ℝ≥0 mΩ) :

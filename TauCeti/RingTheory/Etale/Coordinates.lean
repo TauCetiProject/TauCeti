@@ -13,6 +13,7 @@ import Mathlib.Algebra.TrivSqZeroExt.Ideal
 import Mathlib.RingTheory.Unramified.Finite
 import TauCeti.RingTheory.FinitePresentation.MvPolynomial
 import TauCeti.RingTheory.MvPolynomial.OrderAt
+import TauCeti.RingTheory.RingHom.Etale
 import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
@@ -29,7 +30,8 @@ invariance (`RingHom.FormallyEtale.aeval_add_algebraMap`, `RingHom.Etale.aeval_a
 invariance under reindexing (`RingHom.FormallyEtale.aeval_comp_equiv`). For trivial
 square-zero extensions `A ⊕ M → A`, the lift with prescribed second components at the coordinates
 is `RingHom.FormallyEtale.existsUnique_algHom_trivSqZeroExt_aeval`. The differentials of étale
-coordinates form a basis of `Ω[R⁄k]` (`RingHom.FormallyEtale.kaehlerBasis`).
+coordinates form a basis of `Ω[R⁄k]` (`RingHom.FormallyEtale.kaehlerBasis`). The basic example is
+the polynomial ring with its variables (`MvPolynomial.formallyEtale_aeval_X`).
 
 Coordinates `x` of `R` and `y` of `S` give coordinates `xᵢ ⊗ 1`, `1 ⊗ yⱼ` of `R ⊗[k] S`, formally
 étale or étale if `x` and `y` are (`RingHom.FormallyEtale.aeval_sumElim_tmul`,
@@ -60,6 +62,12 @@ universe u v w v' w'
 
 open MvPolynomial RingHom
 open scoped KaehlerDifferential TensorProduct
+
+/-- The variables of a polynomial ring are formally étale coordinates. -/
+theorem MvPolynomial.formallyEtale_aeval_X {ι A : Type*} [CommRing A] :
+    (aeval (R := A) (X : ι → MvPolynomial ι A)).toRingHom.FormallyEtale :=
+  (RingHom.Etale.of_bijective <| by
+    simpa [aeval_X_left] using Function.bijective_id).formallyEtale
 
 section Coordinates
 
@@ -171,8 +179,8 @@ theorem RingHom.FormallyEtale.existsUnique_algHom_aeval
   have hs_coord (i : ι) : s.restrictScalars k (x i) = b i := by
     simpa [algebraMap_toAlgebra] using s.commutes (X i)
   refine ⟨s.restrictScalars k, ⟨hs_comp, hs_coord⟩, fun t ⟨ht_comp, ht_coord⟩ ↦
-    RingHom.FormallyUnramified.algHom_ext_aeval (formallyUnramified_algebraMap.2 inferInstance)
-      hπ_nil (ht_comp.trans hs_comp.symm) fun i ↦ (ht_coord i).trans (hs_coord i).symm⟩
+    hx.formallyUnramified.algHom_ext_aeval hπ_nil (ht_comp.trans hs_comp.symm)
+      fun i ↦ (ht_coord i).trans (hs_coord i).symm⟩
 
 /-- **Lifting to a trivial square-zero extension.** If `MvPolynomial.aeval x` is formally étale,
 every `k`-algebra map `ζ : R →ₐ[k] A` has exactly one lift `s : R →ₐ[k] A ⊕ M` along the
