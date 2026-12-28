@@ -20,10 +20,10 @@ import TauCeti.MeasureTheory.Measure.Dirac
 # The Riesz gas potential of a measure
 
 `gasPotential` is the extended-real potential computed by lower-truncated integration.
-For a finite source and an integrable real representative of the kernel, it agrees with the
-ordinary convolution. Its mass-weighted offset gives zero potential for the zero measure and
-linear scaling with the source (`gasPotential_smul`). For an infinite source the offset vanishes,
-so the construction need not agree with an ordinary convolution.
+At a point `x` where a finite source has no atom and the real representative of the kernel is
+integrable, it agrees with the ordinary convolution. Its mass-weighted offset gives zero potential
+for the zero measure and linear scaling with the source (`gasPotential_smul`). For an infinite
+source the offset vanishes, so the construction need not agree with an ordinary convolution.
 
 `gasKernelPotential` is the real potential `h(x) = ∫ g_s(x - a) dμ(a)`. It respects point
 sources and scaling, and is additive at points of absolute convergence. For `s < dim E`,
@@ -55,9 +55,10 @@ section
 variable {E : Type*} [SeminormedAddGroup E]
 
 /-- The extended-real potential `h^μ = g_s ∗ μ`, defined by lower-truncated integration against
-the source measure. For a finite source and an integrable real representative of the kernel, this
-is the usual convolution. For an infinite source, the total-mass offset vanishes because
-`(μ Set.univ).toReal = 0`, so this construction need not agree with an ordinary convolution. -/
+the source measure. At a point `x` where a finite source has no atom (`μ {x} = 0`) and the real
+representative of the kernel is integrable, this is the usual convolution. For an infinite source,
+the total-mass offset vanishes because `(μ Set.univ).toReal = 0`, so this construction need not
+agree with an ordinary convolution. -/
 def gasPotential [MeasurableSpace E]
     (s : ℝ) (μ : Measure E) (x : E) : EReal :=
   truncatedIntegral (fun y ↦ gasKernel s (x - y)) μ
