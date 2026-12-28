@@ -95,53 +95,63 @@ theorem IsMaximalTorus.isMaximalTorusIn (h : IsMaximalTorus k H.obj I)
   (isMaximalTorusIn_univ_iff.mpr h).mono (Set.subset_univ _) hS
 
 open CategoryTheory in
-/-- A group isomorphism preserving the point condition preserves relative
-maximality. The map on defining ideals goes in the opposite direction. -/
-theorem isMaximalTorusIn_comapOfSurjective_iff_of_bialgEquiv
-    {K : FiniteTypeCommHopfAlgCat.{u, u} k} {S : Set (WithConv (K →ₐ[k] k))} {I : HopfIdeal k K}
-    (e : H ≃ₐc[k] K) (hST : ∀ x : WithConv (K →ₐ[k] k), e.toBialgHom.mapDomain x ∈ T ↔ x ∈ S) :
+/-- Inverse image along the coordinate Hopf algebra isomorphism `e : H ≃ₐc[k] K`
+preserves and reflects maximality among tori subject to a condition on rational points.
+The condition on the source is the preimage under the induced point map.
+This is the relative analogue of `IsMaximalTorus.comapOfIso_iff`, using quotient
+isomorphisms as in `FiniteTypeCommHopfAlgCat.minimal_quotientProperty_comapOfIso`. -/
+@[simp]
+theorem _root_.BialgEquiv.isMaximalTorusIn_comapOfSurjective_iff
+    {K : FiniteTypeCommHopfAlgCat.{u, u} k} {I : HopfIdeal k K} (e : H ≃ₐc[k] K) :
     IsMaximalTorusIn H T (I.comapOfSurjective e.toBialgHom e.surjective) ↔
-      IsMaximalTorusIn K S I := by
-  let φ : H ≅ K := ObjectProperty.isoMk _ (_root_.CommHopfAlgCat.isoMk e)
-  have ht (J : HopfIdeal k K) :
-      torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H
-        (J.comapOfSurjective e.toBialgHom e.surjective)) ↔
-      torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient K J) :=
-    (torusCommHopfAlgProperty k).prop_iff_of_iso
-      (FiniteTypeCommHopfAlgCat.quotientIsoOfIso φ J)
-  have hs (J : HopfIdeal k K) :
-      ↑(quotientPointsSubgroup H.obj (J.comapOfSurjective e.toBialgHom e.surjective)
-        (CommAlgCat.of k k)) ⊆ T ↔
-      ↑(quotientPointsSubgroup K.obj J (CommAlgCat.of k k)) ⊆ S := by
-    have himage : quotientPointsSubgroup H.obj
+      IsMaximalTorusIn K (e.toBialgHom.mapDomain ⁻¹' T) I := by
+  let c := OrderEmbedding.ofMapLEIff
+    (fun J : HopfIdeal k K ↦ J.comapOfSurjective e.toBialgHom e.surjective)
+    (fun _ _ ↦ comapOfSurjective_le_comapOfSurjective_iff e.toBialgHom e.surjective)
+  let P : Set (HopfIdeal k H) := {J | torusCommHopfAlgProperty k
+    (FiniteTypeCommHopfAlgCat.quotient H J) ∧
+      ↑(quotientPointsSubgroup H.obj J (CommAlgCat.of k k)) ⊆ T}
+  have hsurj : P ⊆ Set.range c := fun J _ ↦
+    ⟨_, comapOfSurjective_bialgEquiv_symm_apply J e⟩
+  change Minimal (· ∈ P) (c I) ↔ _
+  rw [c.minimal_apply_mem_iff hsurj, IsMaximalTorusIn]
+  refine iff_of_eq (congrArg (fun p ↦ Minimal p I) (funext fun J ↦ propext ?_))
+  change torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H
+    (J.comapOfSurjective e.toBialgHom e.surjective)) ∧
+    ↑(quotientPointsSubgroup H.obj (J.comapOfSurjective e.toBialgHom e.surjective)
+      (CommAlgCat.of k k)) ⊆ T ↔ _
+  refine and_congr ?_ ?_
+  · let φ : H ≅ K := ObjectProperty.isoMk _ (_root_.CommHopfAlgCat.isoMk e)
+    have hφ : FiniteTypeCommHopfAlgCat.toBialgHom φ.hom = e.toBialgHom := by
+      simp only [φ, FiniteTypeCommHopfAlgCat.toBialgHom, ObjectProperty.isoMk_hom,
+        ObjectProperty.homMk_hom, _root_.CommHopfAlgCat.isoMk_hom, _root_.CommHopfAlgCat.hom_ofHom]
+    have ψ := FiniteTypeCommHopfAlgCat.quotientIsoOfIso φ J
+    simp only [hφ] at ψ
+    exact (torusCommHopfAlgProperty k).prop_iff_of_iso ψ
+  · have himage : quotientPointsSubgroup H.obj
         (J.comapOfSurjective e.toBialgHom e.surjective) (CommAlgCat.of k k) =
         (quotientPointsSubgroup K.obj J (CommAlgCat.of k k)).map e.toBialgHom.mapDomain :=
       BialgHom.quotientPointsSubgroup_comapOfSurjective_eq_map e.toBialgHom e.surjective J _
-    rw [himage, Subgroup.coe_map, Set.image_subset_iff,
-      show e.toBialgHom.mapDomain ⁻¹' T = S from Set.ext hST]
-  have hsurj : Function.Surjective (fun J : HopfIdeal k K ↦
-      J.comapOfSurjective e.toBialgHom e.surjective) :=
-    fun J ↦ ⟨_, comapOfSurjective_bialgEquiv_symm_apply J e⟩
-  rw [isMaximalTorusIn_iff, isMaximalTorusIn_iff, ht, hs, hsurj.forall]
-  simp only [ht, hs, comapOfSurjective_le_comapOfSurjective_iff e.toBialgHom e.surjective,
-    comapOfSurjective_eq_comapOfSurjective_iff e.toBialgHom e.surjective]
-/-- Conjugation by `g` identifies maximal tori under a point condition with maximal tori under
-the transported condition. -/
-theorem isMaximalTorusIn_conjugate_iff (g : WithConv (H →ₐ[k] k))
-    (hST : ∀ x : WithConv (H →ₐ[k] k), g * x * g⁻¹ ∈ T ↔ x ∈ S) :
-    IsMaximalTorusIn H T (I.conjugate g) ↔ IsMaximalTorusIn H S I := by
-  rw [conjugate_eq_comapOfSurjective]
-  apply isMaximalTorusIn_comapOfSurjective_iff_of_bialgEquiv
-    (HopfAlgebra.pointConjugationBialgEquiv g)
-  intro x
-  rw [HopfAlgebra.mapDomain_pointConjugationBialgEquiv_self]
-  exact hST x
+    rw [himage, Subgroup.coe_map, Set.image_subset_iff]
 
-/-- Conjugation transports maximality together with the condition on points. -/
+/-- Conjugating a torus pulls the test on its points back by the same conjugation. -/
+@[simp]
+theorem isMaximalTorusIn_conjugate_iff (g : WithConv (H →ₐ[k] k)) :
+    IsMaximalTorusIn H T (I.conjugate g) ↔ IsMaximalTorusIn H (MulAut.conj g ⁻¹' T) I := by
+  rw [conjugate_eq_comapOfSurjective, BialgEquiv.isMaximalTorusIn_comapOfSurjective_iff]
+  refine iff_of_eq (congrArg (fun U ↦ IsMaximalTorusIn H U I) ?_)
+  ext x
+  rw [Set.mem_preimage, Set.mem_preimage, HopfAlgebra.mapDomain_pointConjugationBialgEquiv_self,
+    MulAut.conj_apply]
+
+/-- Transport relative maximality when the point condition after conjugation is given
+by a membership test. In particular, this applies to conjugation by a member of a subgroup
+when the condition is membership in that subgroup. -/
 theorem IsMaximalTorusIn.conjugate (h : IsMaximalTorusIn H S I) (g : WithConv (H →ₐ[k] k))
     (hST : ∀ x : WithConv (H →ₐ[k] k), g * x * g⁻¹ ∈ T ↔ x ∈ S) :
-    IsMaximalTorusIn H T (I.conjugate g) :=
-  (isMaximalTorusIn_conjugate_iff g hST).mpr h
+    IsMaximalTorusIn H T (I.conjugate g) := by
+  have he : MulAut.conj g ⁻¹' T = S := Set.ext fun x ↦ Set.mem_preimage.trans (hST x)
+  rwa [isMaximalTorusIn_conjugate_iff, he]
 
 section Centralizer
 
@@ -171,9 +181,11 @@ if and only if `I` is maximal for the centralizer of `s`. -/
 theorem isMaximalTorusIn_conjugate_centralizer_iff (g : WithConv (H →ₐ[k] k)) :
     IsMaximalTorusIn H (ι ⁻¹' (MulAut.conj (ι g) '' s).centralizer) (I.conjugate g) ↔
       IsMaximalTorusIn H (ι ⁻¹' s.centralizer) I := by
-  apply isMaximalTorusIn_conjugate_iff
-  intro x
-  rw [Set.mem_preimage, Set.mem_preimage, Set.centralizer_image, map_mul, map_mul, map_inv,
+  rw [isMaximalTorusIn_conjugate_iff]
+  refine iff_of_eq (congrArg (fun U ↦ IsMaximalTorusIn H U I) ?_)
+  ext x
+  rw [Set.mem_preimage, MulAut.conj_apply, Set.mem_preimage, Set.mem_preimage,
+    Set.centralizer_image, map_mul, map_mul, map_inv,
     ← MulAut.conj_apply]
   exact (MulAut.conj (ι g)).injective.mem_set_image
 

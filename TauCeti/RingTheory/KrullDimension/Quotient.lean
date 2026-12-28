@@ -84,6 +84,8 @@ many.
 * `TauCeti.isPureDimensional_primeSpectrum_iff_ringKrullDim_eq`: an irreducible spectrum is pure
   of dimension `d` exactly when the ring has Krull dimension `d`.
 * `TauCeti.ringKrullDim_quotient_nilradical`: reduction preserves Krull dimension.
+* `TauCeti.ringKrullDim_quotient_radical`: the quotients by an ideal and by its radical have the
+  same Krull dimension.
 * `TauCeti.ringKrullDim_le_add_one_of_forall_ringKrullDim_quotient_le`: if every quotient by a
   nonzero principal ideal has Krull dimension at most `n`, the ring has Krull dimension at most
   `n + 1`.
@@ -218,6 +220,14 @@ theorem ringKrullDim_quotient_le_of_le_radical {I J : Ideal R} (h : J ≤ I.radi
   exact Order.krullDim_le_of_strictMono
     (Set.inclusion ((PrimeSpectrum.zeroLocus_subset_zeroLocus_iff I J).mpr h))
       fun _ _ ↦ (Set.inclusion_lt_inclusion _).mpr
+
+/-- Passing from an ideal to its radical does not change the Krull dimension of the quotient,
+since both ideals have the same zero locus in `Spec R`. -/
+@[simp]
+theorem ringKrullDim_quotient_radical {I : Ideal R} :
+    ringKrullDim (R ⧸ I.radical) = ringKrullDim (R ⧸ I) :=
+  le_antisymm (ringKrullDim_quotient_le_of_le_radical (Ideal.le_radical.trans Ideal.le_radical))
+    (ringKrullDim_quotient_le_of_le_radical le_rfl)
 
 /-- If the quotient of `R` by every nonzero principal ideal has Krull dimension at most `n`, then
 `R` has Krull dimension at most `n + 1`. -/

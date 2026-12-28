@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.Conformal.UniversalCoverBranch
 public import TauCeti.Topology.Homotopy.Path
+import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Topology.MetricSpace.Thickening
 
 /-!
@@ -34,6 +35,12 @@ two-way form below it is supplied by nothing else once `U` is simply connected.
   a function analytic on all of `U`.
 * `TauCeti.continuesInside_iff_exists_analyticOnNhd` — the two-way form on a simply connected open
   set: continuable along every path inside `U` ⟺ the germ of a function analytic on `U`.
+* `TauCeti.exists_analyticOnNhd_of_forall_exists_nhds` — on a simply connected open `U`, a germ with
+  a property that extends locally is the germ of a function analytic on `U` with that property
+  everywhere.
+* `TauCeti.exists_analyticOnNhd_forall_mem` — on a simply connected open `U`, a germ with values in
+  sets `S z` that are locally the values of finitely many analytic functions, for instance a germ of
+  roots of a polynomial depending on `z`, extends to all of `U` with values in the same sets.
 
 The branch produced is unique as soon as `U` is preconnected, by the identity principle
 (`AnalyticOnNhd.eqOn_of_preconnected_of_eventuallyEq`); no uniqueness statement is added here.
@@ -242,5 +249,59 @@ theorem continuesInside_iff_exists_analyticOnNhd [CompleteSpace E] (hUo : IsOpen
   rintro ⟨F, hF, hFeq⟩
   exact .of_forall fun c hc hcU hc0 =>
     (ContinuesAlong.of_analyticAt hc fun x => hF _ (hcU x)).congr (hc0 ▸ hFeq)
+
+/-- **Global branches by local extension.** Let `P z f` be a condition on the germ of `f` at `z`
+which implies that `f` is analytic at `z`. Suppose every point of a simply connected open set `U`
+has a neighbourhood `V` such that each `f` with `P w f` at some `w ∈ V` agrees near `w` with a
+function satisfying `P` at every point of `V`. Then a germ satisfying `P` at a point of `U` is the
+germ of a function analytic on `U` which satisfies `P` at every point of `U`. -/
+theorem exists_analyticOnNhd_of_forall_exists_nhds [CompleteSpace E] {P : ℂ → (ℂ → E) → Prop}
+    (hUo : IsOpen U) (hUc : IsSimplyConnected U) (hP : ∀ z f, P z f → AnalyticAt ℂ f z)
+    (hcongr : ∀ z f g, f =ᶠ[𝓝 z] g → P z f → P z g)
+    (hext : ∀ z ∈ U, ∃ V ∈ 𝓝 z, ∀ w ∈ V, ∀ f, P w f → ∃ g, g =ᶠ[𝓝 w] f ∧ ∀ w' ∈ V, P w' g)
+    (hz₀ : z₀ ∈ U) (hf₀ : P z₀ f₀) :
+    ∃ F : ℂ → E, AnalyticOnNhd ℂ F U ∧ F =ᶠ[𝓝 z₀] f₀ ∧ ∀ z ∈ U, P z F := by
+  obtain ⟨F, hF, hFf⟩ :=
+    (ContinuesInside.of_forall_exists_nhds hP hext hf₀).exists_analyticOnNhd hUo hUc hz₀
+  refine ⟨F, hF, hFf, fun z hz ↦ ?_⟩
+  -- `F` and a continuation by germs satisfying `P` agree along a path from `z₀` to `z`
+  obtain ⟨c, hcU⟩ := hUc.isPathConnected.joinedIn z₀ hz₀ z hz
+  obtain ⟨G, hG, hG0, hGP⟩ := exists_isAnalyticContinuationAlong_of_forall_exists_nhds hP hext
+    c.continuous hcU (c.source.symm ▸ hf₀)
+  have hFG : G 1 =ᶠ[𝓝 (c 1)] F :=
+    hG.eventuallyEq (.const c.continuous.continuousOn fun t _ ↦ hF _ (hcU t)) isPreconnected_univ
+      (mem_univ 0) (mem_univ 1) (hG0.trans (c.source.symm ▸ hFf.symm))
+  exact c.target ▸ hcongr _ _ _ hFG (hGP 1)
+
+/-- **Branches of a finite-valued function.** Let `S z` be a set of values for each `z`, and
+suppose that near every point of a simply connected open set `U` it is the set of values of
+finitely many analytic functions. Then every analytic germ at a point of `U` with values in `S`
+extends to a function analytic on `U` with values in `S`. The sets `S z` of roots of a polynomial
+depending on `z` are the example to keep in mind. -/
+theorem exists_analyticOnNhd_forall_mem [CompleteSpace E] {S : ℂ → Set E} (hUo : IsOpen U)
+    (hUc : IsSimplyConnected U)
+    (hS : ∀ z ∈ U, ∃ T : Set (ℂ → E), T.Finite ∧ (∀ v ∈ T, AnalyticAt ℂ v z) ∧
+      ∀ᶠ w in 𝓝 z, S w = (fun v ↦ v w) '' T)
+    (hz₀ : z₀ ∈ U) (hf₀ : AnalyticAt ℂ f₀ z₀) (hf₀S : ∀ᶠ z in 𝓝 z₀, f₀ z ∈ S z) :
+    ∃ F : ℂ → E, AnalyticOnNhd ℂ F U ∧ F =ᶠ[𝓝 z₀] f₀ ∧ ∀ z ∈ U, F z ∈ S z := by
+  refine (exists_analyticOnNhd_of_forall_exists_nhds
+    (P := fun z f ↦ AnalyticAt ℂ f z ∧ ∀ᶠ w in 𝓝 z, f w ∈ S w) hUo hUc (fun _ _ h ↦ h.1)
+    (fun z f g hfg h ↦ ⟨h.1.congr hfg, h.2.mp (hfg.mono fun w hw hf ↦ hw ▸ hf)⟩)
+    (fun z hz ↦ ?_) hz₀ ⟨hf₀, hf₀S⟩).imp fun F ⟨hF, hFf, hFS⟩ ↦
+      ⟨hF, hFf, fun z hz ↦ (hFS z hz).2.self_of_nhds⟩
+  obtain ⟨T, hT, hTan, hTS⟩ := hS z hz
+  refine ⟨_, eventually_eventually_nhds.mpr
+    (((eventually_all_finite hT).mpr fun v hv ↦ (hTan v hv).eventually_analyticAt).and hTS),
+    fun w hw f hf ↦ ?_⟩
+  -- a germ at `w` with values in `S` agrees with one of the finitely many functions in `T`
+  obtain ⟨v, hv, hvf⟩ : ∃ v ∈ T, ∃ᶠ x in 𝓝[≠] w, v x = f x := by
+    have h : ∀ᶠ x in 𝓝[≠] w, ∃ v ∈ T, v x = f x := by
+      filter_upwards [nhdsWithin_le_nhds hf.2, nhdsWithin_le_nhds hw] with x hx hxT
+      rwa [hxT.2] at hx
+    by_contra! hnot
+    obtain ⟨x, ⟨v, hv, hvx⟩, hx⟩ := (h.and ((eventually_all_finite hT).mpr hnot)).exists
+    exact hx v hv hvx
+  exact ⟨v, (((hw.self_of_nhds).1 v hv).frequently_eq_iff_eventually_eq hf.1).mp hvf,
+    fun w' hw' ↦ ⟨(hw'.self_of_nhds).1 v hv, hw'.mono fun x hx ↦ hx.2 ▸ mem_image_of_mem _ hv⟩⟩
 
 end TauCeti

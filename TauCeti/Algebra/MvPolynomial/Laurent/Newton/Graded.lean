@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.GradedAlgebra.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.Algebra.MonoidAlgebra.Ideal
+import TauCeti.RingTheory.GradedAlgebra.Basic
 
 /-!
 # The associated graded ring of the Newton filtration
@@ -61,6 +62,9 @@ not a domain.
 * `TauCeti.LaurentRing.newtonSymbol φ a`: the symbol map `F_a → gr`.
 * `TauCeti.LaurentRing.newtonGradedPieceEquiv φ a`: `F_a / F_{<a}` is the degree-`a` part of
   `gr`.
+* `TauCeti.LaurentRing.NewtonGraded.toGr φ` and `TauCeti.LaurentRing.NewtonGraded.ofGr φ`: the
+  coefficient map from the Laurent ring to `gr`, which drops the monomials outside the cone, and
+  the monomial lift from `gr` back to the Laurent ring.
 
 ## Main results
 
@@ -72,6 +76,14 @@ not a domain.
   of `σ_a` is `F_{<a}`, and its image is the degree-`a` part of `gr`.
 * `TauCeti.LaurentRing.isInternal_newtonGradedPiece`: `gr` is the internal direct sum of its
   homogeneous parts.
+* `TauCeti.LaurentRing.NewtonGraded.basis_repr_proj` and
+  `TauCeti.LaurentRing.NewtonGraded.proj_basis`: the coordinates of a homogeneous component, and
+  the homogeneous components of a basis vector.
+* `TauCeti.LaurentRing.NewtonGraded.newtonSymbol_eq_proj_toGr`: the symbol of `f ∈ F_a` is the
+  degree-`a` component of its image under the coefficient map.
+* `TauCeti.LaurentRing.NewtonGraded.toGr_ofGr` and `TauCeti.LaurentRing.NewtonGraded.ofGr_toGr`:
+  the coefficient map and the monomial lift are mutually inverse between the cone algebra
+  `⋃_a F_a` and `gr`.
 
 ## Implementation notes
 
@@ -357,6 +369,13 @@ theorem newtonSymbol_mul {a b : ℝ} (f : newtonFiltration φ a) (g : newtonFilt
   exact symbolAux_single_mul_single (mem_newtonConeMonoid.2 hm) ha
     (mem_newtonConeMonoid.2 hm') hb
 
+/-- The symbol map does not depend on how the degree is written. -/
+theorem newtonSymbol_congr {a b : ℝ} (h : a = b) (f : LaurentRing R K)
+    (ha : f ∈ newtonFiltration φ a) (hb : f ∈ newtonFiltration φ b) :
+    newtonSymbol φ a ⟨f, ha⟩ = newtonSymbol φ b ⟨f, hb⟩ := by
+  subst h
+  rfl
+
 /-- The kernel of the symbol map `σ_a : F_a → gr` is `F_{<a}`. -/
 theorem ker_newtonSymbol (a : ℝ) :
     LinearMap.ker (newtonSymbol φ a) =
@@ -409,6 +428,60 @@ the Newton height of its basis vectors. -/
 noncomputable instance : GradedAlgebra (newtonGradedPiece φ) :=
   { (isInternal_newtonGradedPiece φ).chooseDecomposition with }
 
+/-- The degree-`a` component of a basis vector `x^m` is `x^m` itself if `x^m` has Newton height
+`h(m) = a`, and `0` otherwise. -/
+theorem NewtonGraded.proj_basis (a : ℝ) (m : newtonConeMonoid φ) :
+    GradedAlgebra.proj (newtonGradedPiece φ) a (basis φ m) =
+      if gauge (newtonPolytope φ) (latticePoint (m : K →₀ ℤ)) = a then basis φ m else 0 := by
+  split_ifs with h
+  · exact TauCeti.GradedAlgebra.proj_of_mem_same (h ▸ basis_mem_newtonGradedPiece m)
+  · exact TauCeti.GradedAlgebra.proj_of_mem_ne (basis_mem_newtonGradedPiece m) h
+
+/-- The coordinates of the degree-`a` component of an element of `gr`: it keeps the coordinates
+on the basis vectors `x^m` of Newton height `h(m) = a` and drops the others. -/
+theorem NewtonGraded.basis_repr_proj (a : ℝ) (x : NewtonGraded φ) (m : newtonConeMonoid φ) :
+    (basis φ).repr (GradedAlgebra.proj (newtonGradedPiece φ) a x) m =
+      if gauge (newtonPolytope φ) (latticePoint (m : K →₀ ℤ)) = a then (basis φ).repr x m
+      else 0 := by
+  classical
+  -- both sides are linear in `x`, so it suffices to compare them on the basis vectors
+  have hx : x ∈ Submodule.span R (Set.range (basis φ)) := (basis φ).span_eq ▸ Submodule.mem_top
+  induction hx using Submodule.span_induction with
+  | mem y hy =>
+    obtain ⟨m', rfl⟩ := hy
+    rw [proj_basis]
+    by_cases hmm : m' = m
+    · subst hmm
+      split_ifs <;> simp
+    · split_ifs <;> simp [hmm]
+  | zero => simp
+  | add y z _ _ hy hz =>
+    simp only [map_add, add_apply, hy, hz]
+    split_ifs <;> simp
+  | smul r y _ hy =>
+    simp only [map_smul, smul_apply, hy]
+    split_ifs <;> simp
+
+/-- `TauCeti.LaurentRing.NewtonGraded.proj_basis` in simp-normal form: the degree-`a` component of
+a basis vector `x^m`, written through `DirectSum.decompose`, is `x^m` if `h(m) = a` and `0`
+otherwise. -/
+@[simp]
+theorem NewtonGraded.coe_decompose_basis (a : ℝ) (m : newtonConeMonoid φ) :
+    (DirectSum.decompose (newtonGradedPiece φ) (basis φ m) a : NewtonGraded φ) =
+      if gauge (newtonPolytope φ) (latticePoint (m : K →₀ ℤ)) = a then basis φ m else 0 :=
+  proj_basis a m
+
+/-- `TauCeti.LaurentRing.NewtonGraded.basis_repr_proj` in simp-normal form: the coordinates of the
+degree-`a` component, written through `DirectSum.decompose`, are those of `x` on the basis vectors
+of Newton height `a` and `0` on the others. -/
+@[simp]
+theorem NewtonGraded.basis_repr_coe_decompose (a : ℝ) (x : NewtonGraded φ)
+    (m : newtonConeMonoid φ) :
+    (basis φ).repr (DirectSum.decompose (newtonGradedPiece φ) x a : NewtonGraded φ) m =
+      if gauge (newtonPolytope φ) (latticePoint (m : K →₀ ℤ)) = a then (basis φ).repr x m
+      else 0 :=
+  basis_repr_proj a x m
+
 variable (φ) in
 /-- The symbol map identifies `F_a / F_{<a}` with the degree-`a` part of the associated graded
 ring, the span of the basis vectors of Newton height `a`. -/
@@ -424,6 +497,116 @@ theorem coe_newtonGradedPieceEquiv_mk {a : ℝ} (f : newtonFiltration φ a) :
       newtonSymbol φ a f := by
   simp only [newtonGradedPieceEquiv, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
     LinearEquiv.coe_ofEq_apply, LinearMap.quotKerEquivRange_apply_mk]
+
+/-! ### Coefficients in the associated graded ring -/
+
+namespace NewtonGraded
+
+variable (φ) in
+/-- The coefficient map from the Laurent ring to `gr`: the monomial `x^m` goes to the basis vector
+`x^m` if `m` lies in the Newton cone, and to `0` otherwise. On `F_b` its degree-`b` component is
+the symbol (`TauCeti.LaurentRing.NewtonGraded.newtonSymbol_eq_proj_toGr`). -/
+noncomputable def toGr : LaurentRing R K →ₗ[R] NewtonGraded φ :=
+  (basis φ).repr.symm.toLinearMap ∘ₗ
+    Finsupp.lcomapDomain (Subtype.val : newtonConeMonoid φ → K →₀ ℤ) Subtype.val_injective ∘ₗ
+    (coeffLinearEquiv R).toLinearMap
+
+variable (φ) in
+/-- The lift from `gr` to the Laurent ring sending the basis vector `x^m` to the monomial `x^m`, a
+right inverse of `TauCeti.LaurentRing.NewtonGraded.toGr`. Its values lie in the cone algebra, where
+it is also a left inverse (`TauCeti.LaurentRing.NewtonGraded.ofGr_toGr`). -/
+noncomputable def ofGr : NewtonGraded φ →ₗ[R] LaurentRing R K :=
+  (coeffLinearEquiv R).symm.toLinearMap ∘ₗ Finsupp.lmapDomain R R Subtype.val ∘ₗ
+    (basis φ).repr.toLinearMap
+
+@[simp]
+theorem basis_repr_toGr (f : LaurentRing R K) (m : newtonConeMonoid φ) :
+    (basis φ).repr (toGr φ f) m = f.coeff m := by
+  simp [toGr]
+
+@[simp]
+theorem coeff_ofGr (x : NewtonGraded φ) (m : newtonConeMonoid φ) :
+    (ofGr φ x).coeff m = (basis φ).repr x m := by
+  simp [ofGr, Finsupp.mapDomain_apply_of_injective Subtype.val_injective]
+
+/-- The lift of an element of `gr` has no monomials outside the Newton cone. -/
+theorem coeff_ofGr_of_notMem (x : NewtonGraded φ) {m : K →₀ ℤ}
+    (hm : m ∉ newtonConeMonoid φ) : (ofGr φ x).coeff m = 0 := by
+  simp only [ofGr, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
+    coeffLinearEquiv_symm_apply, Finsupp.lmapDomain_apply]
+  exact Finsupp.mapDomain_of_notMem_range _ _ (by rintro ⟨m', rfl⟩; exact hm m'.property)
+
+@[simp]
+theorem toGr_ofGr (x : NewtonGraded φ) : toGr φ (ofGr φ x) = x :=
+  (basis φ).repr.injective <| Finsupp.ext fun m ↦ by rw [basis_repr_toGr, coeff_ofGr]
+
+/-- The lift of the basis vector `x^m` of `gr` is the monomial `x^m`. -/
+@[simp]
+theorem ofGr_basis (m : newtonConeMonoid φ) : ofGr φ (basis φ m) = single (m : K →₀ ℤ) 1 := by
+  simp [ofGr]
+
+/-- The coefficient map sends a monomial `r x^m` with `m` in the Newton cone to `r` times the basis
+vector `x^m`. -/
+theorem toGr_single_of_mem {m : K →₀ ℤ} (hm : m ∈ newtonConeMonoid φ) (r : R) :
+    toGr φ (single m r) = r • basis φ ⟨m, hm⟩ := by
+  rw [← toGr_ofGr (r • basis φ ⟨m, hm⟩), map_smul, ofGr_basis, smul_single, smul_eq_mul, mul_one]
+
+/-- The coefficient map kills the monomials outside the Newton cone. -/
+theorem toGr_single_of_notMem {m : K →₀ ℤ} (hm : m ∉ newtonConeMonoid φ) (r : R) :
+    toGr φ (single m r) = 0 :=
+  (basis φ).repr.injective <| Finsupp.ext fun m' ↦ by
+    have hne : m ≠ m' := fun h ↦ hm (h ▸ m'.property)
+    simp [coeff_single, hne]
+
+theorem ofGr_injective : Function.Injective (ofGr φ) :=
+  Function.LeftInverse.injective toGr_ofGr
+
+/-- A homogeneous element of degree `b` of `gr` lifts into `F_b`. -/
+theorem ofGr_mem_newtonFiltration {x : NewtonGraded φ} {b : ℝ}
+    (hx : x ∈ newtonGradedPiece φ b) : ofGr φ x ∈ newtonFiltration φ b := by
+  refine mem_newtonFiltration_iff.2 fun m hm ↦ ?_
+  by_cases hmc : m ∈ newtonConeMonoid φ
+  · refine ⟨mem_newtonConeMonoid.1 hmc, (mem_newtonGradedPiece_iff.1 hx ⟨m, hmc⟩ ?_).le⟩
+    rw [← coeff_ofGr]
+    exact Finsupp.mem_support_iff.1 hm
+  · exact absurd (coeff_ofGr_of_notMem x hmc) (Finsupp.mem_support_iff.1 hm)
+
+/-- The lift of an element of `gr` lies in the cone algebra `⋃_a F_a`. -/
+theorem ofGr_mem_iSup_newtonFiltration (x : NewtonGraded φ) :
+    ofGr φ x ∈ ⨆ a, newtonFiltration φ a := by
+  rw [iSup_newtonFiltration, mem_supported]
+  refine fun m hm ↦ mem_newtonConeMonoid.1 ?_
+  by_contra hmc
+  exact Finsupp.mem_support_iff.1 hm (coeff_ofGr_of_notMem x hmc)
+
+/-- On the cone algebra `⋃_a F_a`, the lift `ofGr` is also a left inverse of the coefficient map
+`toGr`. With `TauCeti.LaurentRing.NewtonGraded.toGr_ofGr`, the two maps are mutually inverse between
+`gr` and the cone algebra. -/
+theorem ofGr_toGr {f : LaurentRing R K} (hf : f ∈ ⨆ a, newtonFiltration φ a) :
+    ofGr φ (toGr φ f) = f := by
+  rw [iSup_newtonFiltration, mem_supported] at hf
+  ext m
+  by_cases hm : m ∈ newtonConeMonoid φ
+  · rw [coeff_ofGr _ ⟨m, hm⟩, basis_repr_toGr]
+  · rw [coeff_ofGr_of_notMem _ hm]
+    by_contra h
+    exact hm (mem_newtonConeMonoid.2 (hf (Finsupp.mem_support_iff.2 (Ne.symm h))))
+
+/-- The symbol of `f ∈ F_b` is the degree-`b` component of its coefficients. -/
+theorem newtonSymbol_eq_proj_toGr {b : ℝ} (f : newtonFiltration φ b) :
+    newtonSymbol φ b f = GradedAlgebra.proj (newtonGradedPiece φ) b (toGr φ f) :=
+  (basis φ).repr.injective <| Finsupp.ext fun m ↦ by
+    rw [basis_repr_newtonSymbol, basis_repr_proj, basis_repr_toGr]
+
+/-- An element of `F_b` lies in `F_{<b}` exactly when the degree-`b` component of its
+coefficients vanishes. -/
+theorem mem_newtonFiltrationLT_iff_proj_toGr_eq_zero {b : ℝ} {f : LaurentRing R K}
+    (hf : f ∈ newtonFiltration φ b) :
+    f ∈ newtonFiltrationLT φ b ↔ GradedAlgebra.proj (newtonGradedPiece φ) b (toGr φ f) = 0 := by
+  rw [← newtonSymbol_eq_proj_toGr ⟨f, hf⟩, ← LinearMap.mem_ker, ker_newtonSymbol,
+    Submodule.mem_comap, Submodule.subtype_apply]
+
+end NewtonGraded
 
 /-! ### The cross-polytope: `φ = ∑ᵢ (x_i + x_i⁻¹)` -/
 

@@ -49,8 +49,10 @@ presentation are stable under base change and local on the target, and so is the
 statements follow from the affine ones.
 
 That `Z` is a closed subgroup scheme of the base change of `G` to `L` is
-`CategoryTheory.Over.grassmannianUniversalSubgroup`. Its compatibility with base change on `X` is
-not treated here.
+`CategoryTheory.Over.grassmannianUniversalSubgroup`. The compatibility of the universal family
+`Z ⟶ L` with base change on `X`, as a scheme over `L`, is
+`CategoryTheory.Over.isPullback_pullbackGrassmannianHopfIdealLocusFamilyMap`; that of the universal
+subgroup, with its group structure, is not treated here.
 
 ## Main definitions
 
