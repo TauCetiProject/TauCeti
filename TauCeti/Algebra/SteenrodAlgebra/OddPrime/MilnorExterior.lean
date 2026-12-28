@@ -8,9 +8,10 @@ module
 public import Mathlib.LinearAlgebra.ExteriorAlgebra.Basis
 public import TauCeti.Algebra.SteenrodAlgebra.OddPrime.Basic
 import Mathlib.Algebra.CharP.Algebra
+import Mathlib.RingTheory.PolynomialAlgebra
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
-import TauCeti.LinearAlgebra.ExteriorAlgebra.Polynomial
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Semilinear.Basic
+import TauCeti.RingTheory.TensorProduct.SquareZero
 
 /-!
 # The exterior algebra on Milnor's primitive elements
@@ -120,21 +121,18 @@ variable (p) in
 /-- The total reduced power on `Λ(Q₀, Q₁, …)`, the homomorphism `Qₖ ↦ Qₖ + Qₖ₊₁ X ^ p ^ k`. Its
 coefficient at `X ^ i` is `P^i`. -/
 noncomputable def totalPower : MilnorExterior p →ₐ[ZMod p] (MilnorExterior p)[X] :=
-  ExteriorAlgebra.lift (ZMod p) ⟨Finsupp.linearCombination (ZMod p) fun k ↦
-    C (primitive p k) + C (primitive p (k + 1)) * X ^ p ^ k, fun v ↦
-      ExteriorAlgebra.polynomial_mul_self_eq_zero fun i ↦ by
-        induction v using Finsupp.induction_linear with
-        | zero => simp
-        | add v w hv hw => simpa using add_mem hv hw
-        | single k a =>
-          simp only [primitive_def, Finsupp.linearCombination_single,
-            AddMonoidAlgebra.coeff_smul_apply, Polynomial.coeff_add, coeff_C, coeff_C_mul_X_pow]
-          refine Submodule.smul_mem _ _ (add_mem ?_ ?_) <;> split_ifs <;> simp⟩
+  -- Polynomials are elements of `Λ(Q₀, Q₁, …) ⊗ 𝔽_p[X]`, where sums of `v ⊗ f` square to zero.
+  (polyEquivTensor (ZMod p) (MilnorExterior p)).symm.toAlgHom.comp <|
+    ExteriorAlgebra.lift (ZMod p) ⟨(ExteriorAlgebra.ι (ZMod p)).rTensor (ZMod p)[X] ∘ₗ
+      Finsupp.linearCombination (ZMod p) fun k ↦
+        Finsupp.single k (1 : ZMod p) ⊗ₜ[ZMod p] (1 : (ZMod p)[X]) +
+          Finsupp.single (k + 1) (1 : ZMod p) ⊗ₜ[ZMod p] (X ^ p ^ k : (ZMod p)[X]),
+      fun _ ↦ rTensor_mul_self_eq_zero ExteriorAlgebra.ι_sq_zero _⟩
 
 @[simp]
 theorem totalPower_primitive (k : ℕ) : totalPower p (primitive p k) =
     C (primitive p k) + C (primitive p (k + 1)) * X ^ p ^ k := by
-  simp [totalPower, primitive_def]
+  simp [totalPower, primitive_def, smul_eq_C_mul]
 
 variable (p) in
 /-- The reduced power `P^i` on `Λ(Q₀, Q₁, …)`. -/
