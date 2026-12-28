@@ -86,10 +86,13 @@ theorem macdonaldCauchy_eq_sum_stableMacdonaldP_tmul_stableMacdonaldQ (n : ℕ) 
     macdonaldCauchy K q t n =
       ∑ lam : n.Partition, stableMacdonaldP q t lam ⊗ₜ[K] stableMacdonaldQ q t lam := by
   have : Nontrivial k := (algebraMap k K).domain_nontrivial
-  exact ((sum_tmul_eq_macdonaldCauchy_iff_macdonaldHallInner
-    (fun _ hr ↦ by simpa using (hqt.transcendental 0).pow_ne_one hr)
-    (fun _ hr ↦ by simpa using (hqt.transcendental 1).pow_ne_one hr) _ _).mpr
-      (macdonaldHallInner_of_stableMacdonaldP_of_stableMacdonaldQ hqt)).symm
+  have hq : ∀ r, 0 < r → q ^ r ≠ 1 := fun _ hr ↦ by
+    simpa using (hqt.transcendental 0).pow_ne_one hr
+  have ht : ∀ r, 0 < r → (t : K) ^ r ≠ 1 := fun _ hr ↦ by
+    simpa using (hqt.transcendental 1).pow_ne_one hr
+  exact ((sum_tmul_eq_macdonaldCauchy_iff_macdonaldHallInner hq ht _ _).mpr
+    (macdonaldHallInner_of_stableMacdonaldP_of_stableMacdonaldQ hq ht
+      (eigenvalue_one_injective hqt))).symm
 
 /-- **Macdonald's Cauchy identity in the degree completion**: the coefficient of degree `n`
 on the left is the sum of `P_λ ⊗ Q_λ` over the partitions of `n` in `Λ_K ⊗ Λ_K`. -/
