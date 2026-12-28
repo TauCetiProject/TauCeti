@@ -721,7 +721,7 @@ theorem jacobiMatrix_mulVec_eq_smul_sub_single {w : ℕ → R} {x : R} {n : ℕ}
 
 /-- If multiplication by each superdiagonal entry of a Jacobi matrix reflects zero,
 a solution of `J v = θ v` with vanishing first coordinate is zero. -/
-theorem eq_zero_of_jacobiMatrix_mulVec_eq_smul {R : Type*} [NonUnitalCommSemiring R]
+theorem eq_zero_of_jacobiMatrix_mulVec_eq_smul {R : Type*} [NonUnitalNonAssocCommSemiring R]
     (a b c : ℕ → R) {n : ℕ} (ha : ∀ i < n, ∀ x : R, x * a i = 0 → x = 0)
     {v : Fin (n + 1) → R} {θ : R} (hv : jacobiMatrix a b c (n + 1) *ᵥ v = θ • v)
     (h₀ : v 0 = 0) : v = 0 := by
@@ -732,7 +732,9 @@ theorem eq_zero_of_jacobiMatrix_mulVec_eq_smul {R : Type*} [NonUnitalCommSemirin
   · intro j
     rw [Matrix.transpose_apply, jacobiMatrix_apply_superdiag _ _ _ rfl]
     exact ha j j.isLt
-  · rw [Matrix.vecMul_transpose, hv]
+  · rw [← hv]
+    funext i
+    exact dotProduct_comm v (jacobiMatrix a b c (n + 1) i)
 
 end Eigenvector
 
