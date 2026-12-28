@@ -44,6 +44,8 @@ subspace of affine space, as used for the Slodowy slice `e + ker (ad f)` of an `
   evaluation formulas.
 * `SymmetricAlgebra.algebraMapInv_restrictAffine`: the value at the base point `v = 0` is the
   value at `e`.
+* `SymmetricAlgebra.pderiv_restrictAffine`: restriction commutes with the derivatives in the
+  directions of `V`.
 * `SymmetricAlgebra.restrictAffine_surjective` and `SymmetricAlgebra.ker_restrictAffine`: over a
   field, the restriction is surjective with kernel the ideal of `e + V`.
 -/
@@ -116,6 +118,20 @@ theorem algebraMapInv_restrictAffine (e : M) (V : Submodule R M)
   have h : algebraMapInv.comp (restrictAffine e V) = lift (Dual.eval R M e) :=
     algHom_ext <| LinearMap.ext fun φ ↦ by simp [algebraMapInv_ι]
   exact DFunLike.congr_fun h p
+
+/-- **Differentiation along the affine subspace.** The derivative of the restriction of `p` to
+`e + V` in the direction of `v : V` is the restriction of the derivative of `p` in that direction.
+-/
+@[simp]
+theorem pderiv_restrictAffine (e : M) (V : Submodule R M) (v : V)
+    (p : SymmetricAlgebra R (Dual R M)) :
+    pderiv (Dual.eval R V v) (restrictAffine e V p) =
+      restrictAffine e V (pderiv (Dual.eval R M v) p) := by
+  induction p using SymmetricAlgebra.induction with
+  | algebraMap r => simp
+  | ι φ => simp
+  | mul p q hp hq => simp [Derivation.leibniz, hp, hq]
+  | add p q hp hq => simp [hp, hq]
 
 end SymmetricAlgebra
 

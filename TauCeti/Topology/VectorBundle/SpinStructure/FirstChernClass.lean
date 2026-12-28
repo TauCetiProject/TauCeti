@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.FiberBundle.Principal.Extension
+public import TauCeti.Topology.VectorBundle.Associated.Circle.Character
 public import TauCeti.Topology.VectorBundle.Orientation.Complex.FirstChernClass
 public import TauCeti.Topology.VectorBundle.SpinStructure.IsoClass
 public import TauCeti.Topology.VectorBundle.SpinStructure.Spinor
 import TauCeti.Topology.VectorBundle.Associated.Equiv
 import TauCeti.Topology.VectorBundle.Associated.Extension
+import TauCeti.Topology.VectorBundle.Associated.EulerClass
 import TauCeti.Topology.VectorBundle.Associated.Pullback
 import TauCeti.Topology.VectorBundle.Orientation.Complex.FiberwiseEquiv
 
@@ -20,7 +22,9 @@ import TauCeti.Topology.VectorBundle.Orientation.Complex.FiberwiseEquiv
 The **first Chern class** `c₁(𝔰) ∈ H²(X; ℤ)` of a `Spinᶜ` structure `𝔰` on a real vector bundle
 `E → X` (`TauCeti.SpinCStructure.firstChernClass`) is the first Chern class of its determinant
 line `L = P ×_{z²} ℂ` (`TauCeti.SpinCStructure.determinantLine`), the Euler class of the underlying
-oriented real plane bundle (`TauCeti.lineFirstChernClass`).
+oriented real plane bundle (`TauCeti.lineFirstChernClass`). Since `Spinᶜ(n)` acts on the model of
+`L` through the determinant character, it is also the first Chern class of that character
+(`TauCeti.SpinCStructure.firstChernClass_eq_characterFirstChernClass`).
 
 It is natural under pullback (`TauCeti.SpinCStructure.firstChernClass_pullback`): the determinant
 line of the pulled-back structure `f^* 𝔰` is, fibre by fibre, the determinant line of `𝔰` at
@@ -47,6 +51,8 @@ lowest universe.
 
 * `TauCeti.SpinCStructure.firstChernClass_eq_lineFirstChernClass_extend`: `c₁(𝔰)` is the first
   Chern class of the determinant circle bundle `P ×_det U(1)`.
+* `TauCeti.SpinCStructure.firstChernClass_eq_characterFirstChernClass`: `c₁(𝔰)` is the first Chern
+  class of the determinant character of `Spinᶜ(n)`.
 * `TauCeti.SpinCStructure.firstChernClass_pullback`: `c₁(f^* 𝔰) = f^* c₁(𝔰)`.
 * `TauCeti.OrthonormalFrameLift.Equiv.firstChernClass_eq`: equivalent `Spinᶜ` structures have the
   same first Chern class.
@@ -107,6 +113,19 @@ theorem firstChernClass_eq_lineFirstChernClass_extend (s : SpinCStructure F E n)
     (PrincipalBundle.Extend.continuous_associatedEquivOfEquivariant (P := s.P) _ _
       DeterminantModel.toComplex.toContinuousLinearEquiv fun g w ↦ by
         simp [Circle.smul_def])
+
+/-- **`c₁(𝔰)` is the first Chern class of the determinant character**: the determinant line is the
+line `P ×_{det} ℂ` of the determinant character `[s, z] ↦ z²` of `Spinᶜ(n)`, so it has the first
+Chern class of that character (`TauCeti.PrincipalBundle.characterFirstChernClass`). -/
+theorem firstChernClass_eq_characterFirstChernClass {E : X → Type}
+    [TopologicalSpace (TotalSpace F E)] [∀ x, NormedAddCommGroup (E x)]
+    [∀ x, InnerProductSpace ℝ (E x)] (s : SpinCStructure F E n) :
+    s.firstChernClass = PrincipalBundle.characterFirstChernClass s.P
+      (spinCGroup.detContinuousMonoidHom (realCliffordForm n 0) hQn) := by
+  rw [firstChernClass_def]
+  exact PrincipalBundle.lineFirstChernClass_eq_characterFirstChernClass s.P _
+    (DeterminantModel.finrank_eq_one n) fun g w ↦ by
+      rw [DeterminantModel.smul_eq_det_smul, spinCGroup.detContinuousMonoidHom_apply]
 
 variable {Y : Type} [TopologicalSpace Y] (s : SpinCStructure F E n) (f : C(Y, X))
 

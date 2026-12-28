@@ -12,9 +12,9 @@ import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
+import TauCeti.Geometry.Symplectic.Floer.Plane.End.Lift
 import TauCeti.Geometry.Symplectic.Floer.Tameness
 import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
-import TauCeti.Geometry.Symplectic.JHolomorphic.RealChart
 
 /-!
 # The asymptotic orbit at the end of a finite-energy PSS plane in a manifold
@@ -129,11 +129,14 @@ private theorem perturbedMFDeriv_comp_realChart_positive (ω : SmoothTwoForm I M
           (fun z x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
           stdComplexLineImag) u z := by
-  rw [positive.perturbationPullback_realChart_cylindricalEndLift_stdComplexLineReal H,
-    positive.perturbationPullback_realChart_cylindricalEndLift_stdComplexLineImag hH]
-  refine ContinuousLinearMap.ext fun a ↦ ?_
-  simp only [perturbedMFDeriv_apply, endSign_positive, one_mul,
-    smoothTransition.one_of_one_le (by linarith : (1 : ℝ) ≤ z.1 - 1)]
+  have hKH (w : ℂ) (y : M) (_ : w ≠ 0) (hw : 2 ≤ positive.endSign * (positive.endCoord w).re) :=
+    perturbation_eq_smul_endAngularForm (H := H) hw y
+  have hz' : 2 ≤ positive.endSign * z.1 := by rwa [endSign_positive, one_mul]
+  exact ω.perturbedMFDeriv_congr_perturbation _
+    (positive.perturbationPullback_realChart_cylindricalEndLift_stdComplexLineReal_of_le
+      hKH hz').symm
+    (positive.perturbationPullback_realChart_cylindricalEndLift_stdComplexLineImag_of_le
+      hKH hH hz').symm
 
 /-- **The Floer equation on the end of the positive plane in a manifold.** From `s = 2` on, if `u`
 solves the Floer equation for the datum of the positive plane and an almost complex structure `J`
@@ -151,13 +154,11 @@ theorem isComplexLinearMap_perturbedMFDeriv_comp_realChart_positive (ω : Smooth
         u (realChart positive.cylindricalEndLift z)).toLinearMap) :
     IsComplexLinearMap (AlmostComplexStructure.product ℝ) J
       (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2)
-        (u ∘ realChart positive.cylindricalEndLift) z).toLinearMap := by
-  rw [perturbedMFDeriv_comp_realChart_positive ω hH _ hz]
-  exact ω.isComplexLinearMap_perturbedMFDeriv_perturbationPullback
-    ((contDiff_realChart positive.contDiff_cylindricalEndLift).differentiable one_ne_zero z) hu
-    (mdifferentiableAt_perturbation_target hH hHs _ _ 1)
-    (mdifferentiableAt_perturbation_target hH hHs _ _ Complex.I)
-    (isComplexLinearMap_fderiv_realChart (positive.hasDerivAt_cylindricalEndLift _)) hfloer
+        (u ∘ realChart positive.cylindricalEndLift) z).toLinearMap :=
+  ω.isComplexLinearMap_perturbedMFDeriv_comp_realChart_cylindricalEndLift (p := positive)
+    (T₀ := 2) (fun _ y _ hw ↦ perturbation_eq_smul_endAngularForm hw y) hH
+    (by rwa [endSign_positive, one_mul]) hu (mdifferentiableAt_perturbation_target hH hHs _ _)
+    hfloer
 
 /-- **The energy density on the end of the positive plane in a manifold.** From `s = 2` on, where
 `u` is differentiable at the image of `(s, t)` under the end lift `φ` of the positive plane, the

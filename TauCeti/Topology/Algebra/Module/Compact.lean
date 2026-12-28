@@ -53,6 +53,8 @@ over itself.
 
 ## Main results
 
+* `IsCompact.ideal_smul`: the multiple of a compact submodule by a finitely generated ideal is
+  compact.
 * `Submodule.FG.isCompact`: over a compact semiring, a finitely generated submodule of a
   topological module is compact.
 * `Submodule.span_eq_top_of_dense_closure`: over a compact ring, a finite set spans a Hausdorff
@@ -94,6 +96,20 @@ over itself.
 public section
 
 open Filter Topology
+
+/-- The multiple `J • N` of a compact submodule `N` by a finitely generated ideal `J` is compact.
+The scalar action need only be continuous in the module variable; the ring carries no topology. -/
+theorem IsCompact.ideal_smul {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+    [TopologicalSpace M] [ContinuousAdd M] [ContinuousConstSMul R M] {N : Submodule R M}
+    (hN : IsCompact (N : Set M)) {J : Ideal R} (hJ : J.FG) :
+    IsCompact ((J • N : Submodule R M) : Set M) := by
+  induction J, hJ using Submodule.fg_induction with
+  | singleton r =>
+    rw [Submodule.ideal_span_singleton_smul, Submodule.coe_pointwise_smul]
+    exact hN.smul r
+  | sup J K _ _ hJ hK =>
+    rw [Submodule.sup_smul, Submodule.coe_sup]
+    exact hJ.add hK
 
 section CompactSemiring
 

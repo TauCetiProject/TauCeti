@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Ring.Defs
 import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Algebra.Order.Ring.Defs
-public import Mathlib.Data.Nat.Choose.Basic
+public import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
@@ -24,11 +24,17 @@ in an ordered ring, for a rate in `[0, 1)`, the weights increase from `j` to `j 
 `(j + 1) (1 - p) ≤ (n - j) p` and decrease when the reverse inequality holds. Beyond `n` all
 weights vanish.
 
+Trying `n` items at rate `p` and then the failures at rate `q` amounts to a single trial of each
+item at rate `1 - (1 - p) (1 - q)`; the corresponding convolution of weights holds in any
+commutative ring.
+
 ## Main results
 
 * `TauCeti.binomial_succ_right_mul`: the recurrence between consecutive weights.
 * `TauCeti.binomial_le_binomial_succ_right` and `TauCeti.binomial_succ_right_le_binomial`: the
   comparisons between consecutive weights.
+* `TauCeti.sum_range_binomial_mul_binomial_sub`: the convolution of the weights of two rounds of
+  trials.
 -/
 
 public section
@@ -56,6 +62,34 @@ theorem binomial_succ_right_mul {R : Type*} [Ring R] (n j : ℕ) (p : R) :
   -- evaluate the identity for the indeterminate of `ℤ[X]` at `p`
   simpa using congrArg (Polynomial.aeval p)
     (binomial_succ_right_mul_of_comm n j (Polynomial.X : Polynomial ℤ))
+
+/-- **Binomial weights of two rounds of trials**: the products of the weight of `r` successes in `n`
+trials of rate `p` and the weight of `i - r` successes in `n - r` trials of rate `q` add up, over
+`r ≤ i`, to the weight of `i` successes in `n` trials of rate `1 - (1 - p) (1 - q)`. Beyond `n` both
+sides vanish. -/
+theorem sum_range_binomial_mul_binomial_sub {R : Type*} [CommRing R] (n i : ℕ) (p q : R) :
+    ∑ r ∈ Finset.range (i + 1), (p ^ r * (1 - p) ^ (n - r) * n.choose r) *
+        (q ^ (i - r) * (1 - q) ^ (n - r - (i - r)) * (n - r).choose (i - r)) =
+      (1 - (1 - p) * (1 - q)) ^ i * ((1 - p) * (1 - q)) ^ (n - i) * n.choose i := by
+  rcases lt_or_ge n i with hi | hi
+  · rw [Nat.choose_eq_zero_of_lt hi]
+    refine (Finset.sum_eq_zero fun r _ ↦ ?_).trans (by simp)
+    rcases lt_or_ge n r with h | h
+    · simp [Nat.choose_eq_zero_of_lt h]
+    · simp [Nat.choose_eq_zero_of_lt (show n - r < i - r by omega)]
+  rw [show 1 - (1 - p) * (1 - q) = p + (1 - p) * q by ring, add_pow, Finset.sum_mul,
+    Finset.sum_mul]
+  refine Finset.sum_congr rfl fun r hr ↦ ?_
+  have hri : r ≤ i := Finset.mem_range_succ_iff.1 hr
+  have hch : (n.choose r : R) * (n - r).choose (i - r) = n.choose i * i.choose r := by
+    exact_mod_cast congrArg (Nat.cast (R := R)) (Nat.choose_mul hri).symm
+  have hpow : (1 - p) ^ (n - r) = (1 - p) ^ (i - r) * (1 - p) ^ (n - i) := by
+    rw [← pow_add]
+    congr 1
+    omega
+  rw [show n - r - (i - r) = n - i by omega, hpow, mul_pow, mul_pow]
+  linear_combination p ^ r * (1 - p) ^ (i - r) * (1 - p) ^ (n - i) * q ^ (i - r) *
+    (1 - q) ^ (n - i) * hch
 
 variable {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
 

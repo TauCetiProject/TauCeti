@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.LocalField.Tame.Quotient
 public import TauCeti.Topology.Algebra.Group.Profinite.Presentation.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.Procyclic
 import TauCeti.Algebra.CharP.LocalRing
+import TauCeti.Algebra.Group.Hom.Lift
 import TauCeti.Algebra.Ring.Card
 import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.Topology.Algebra.Group.Profinite.Basic
@@ -76,6 +77,8 @@ surjection is an isomorphism.
   marking, tame inertia goes to `⟨⟨τ⟩⟩` and every Frobenius lift to the coset `σ ⟨⟨τ⟩⟩`.
 * `TauCeti.ker_toIwasawaGroup`, `TauCeti.isQuotientMap_toIwasawaGroup`: the projection
   `G_K → IwasawaGroup K` is a quotient map with kernel wild inertia.
+* `TauCeti.existsUnique_comp_toIwasawaGroup_eq_iff`: a homomorphism out of `G_K` factors uniquely
+  through this projection exactly when it is trivial on wild inertia.
 * `TauCeti.nonempty_continuousMulEquiv_iwasawaGroup`: `G_K^t ≅ ⟨σ, τ | σ τ σ⁻¹ = τ ^ q⟩`.
 
 ## References
@@ -587,6 +590,16 @@ theorem isQuotientMap_toIwasawaGroup : Topology.IsQuotientMap (toIwasawaGroup h�
   rw [h]
   exact (tameQuotientEquiv hσ τ hτ).toHomeomorph.isQuotientMap.comp
     (QuotientGroup.isQuotientMap_mk _)
+
+/-- A homomorphism `f` from `G_K` to a monoid factors uniquely through the projection onto the
+Iwasawa group exactly when `f` is trivial on wild inertia. -/
+theorem existsUnique_comp_toIwasawaGroup_eq_iff {M : Type*} [Monoid M]
+    (f : Field.absoluteGaloisGroup K →* M) :
+    (∃! f' : IwasawaGroup K →* M,
+      f'.comp (toIwasawaGroup hσ τ hτ : Field.absoluteGaloisGroup K →* IwasawaGroup K) = f) ↔
+      wildInertiaSubgroup K ≤ f.ker := by
+  rw [← ker_toIwasawaGroup hσ hτ]
+  exact f.existsUnique_comp_eq_iff_ker_le _ (isQuotientMap_toIwasawaGroup hσ hτ).surjective
 
 variable (K) in
 /-- **Iwasawa's theorem**: the tame quotient of the absolute Galois group of `K` is isomorphic, as
