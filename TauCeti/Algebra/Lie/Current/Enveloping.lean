@@ -10,6 +10,8 @@ public import TauCeti.Algebra.Lie.Current.CentralExtension
 public import TauCeti.Algebra.Lie.UniversalEnveloping.CentralExtension
 
 import TauCeti.Algebra.BigOperators.Intervals
+import TauCeti.Algebra.Lie.Hom
+import TauCeti.LinearAlgebra.BilinearMap.Splitting
 
 /-!
 # Enveloping algebras of residue central extensions at a fixed level
@@ -492,8 +494,7 @@ def envelopingMap (f : L →ₗ⁅R⁆ L') (h : Ψ.compl₁₂ (f : L →ₗ[R] 
       have hf := residuePairing_linearMap_baseChange Ψ (f : L →ₗ[R] L') u v
       rw [h] at hf
       simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply]
-      rw [envelopingι_mul_sub_mul, twoCocycleOfBilinear_coe, twoCochainOfBilinear_apply_apply,
-        LinearEquiv.apply_symm_apply, hf, ← LieHom.coe_baseChange,
+      rw [envelopingι_mul_sub_mul_residuePairing, hf, ← LieHom.coe_baseChange,
         LieHom.coe_toLinearMap, LieHom.map_lie]
 
 /-- The induced morphism applies `f` to the coefficients of the currents. -/
@@ -507,18 +508,17 @@ theorem envelopingMap_envelopingι (f : L →ₗ⁅R⁆ L')
 
 /-- The identity of the Lie algebra induces the identity. -/
 @[simp]
-theorem envelopingMap_id
-    (h : Φ.compl₁₂ ((LieHom.id : L →ₗ⁅R⁆ L) : L →ₗ[R] L) (LieHom.id : L →ₗ⁅R⁆ L) = Φ) :
-    envelopingMap hΦ hΦs hΦ hΦs a LieHom.id h = AlgHom.id R _ :=
+theorem envelopingMap_id :
+    envelopingMap hΦ hΦs hΦ hΦs a LieHom.id (by ext; simp) = AlgHom.id R _ :=
   algHom_ext_envelopingι cΦ a fun u ↦ by simp
 
 /-- The morphism induced by a composite is the composite of the induced morphisms. -/
 theorem envelopingMap_comp {L'' : Type*} [LieRing L''] [LieAlgebra R L'']
     {Θ : LinearMap.BilinForm R L''} (hΘ : Θ.lieInvariant L'') (hΘs : Θ.IsSymm)
     (f : L →ₗ⁅R⁆ L') (hf : Ψ.compl₁₂ (f : L →ₗ[R] L') (f : L →ₗ[R] L') = Φ)
-    (g : L' →ₗ⁅R⁆ L'') (hg : Θ.compl₁₂ (g : L' →ₗ[R] L'') (g : L' →ₗ[R] L'') = Ψ)
-    (hgf : Θ.compl₁₂ (g.comp f : L →ₗ[R] L'') (g.comp f : L →ₗ[R] L'') = Φ) :
-    envelopingMap hΦ hΦs hΘ hΘs a (g.comp f) hgf =
+    (g : L' →ₗ⁅R⁆ L'') (hg : Θ.compl₁₂ (g : L' →ₗ[R] L'') (g : L' →ₗ[R] L'') = Ψ) :
+    envelopingMap hΦ hΦs hΘ hΘs a (g.comp f)
+        (by rw [LieHom.toLinearMap_comp, LinearMap.compl₁₂_comp_comp, hg, hf]) =
       (envelopingMap hΨ hΨs hΘ hΘs a g hg).comp (envelopingMap hΦ hΦs hΨ hΨs a f hf) :=
   algHom_ext_envelopingι cΦ a fun u ↦ by simp [LieHom.baseChange_comp]
 
@@ -528,10 +528,7 @@ private theorem envelopingMap_comp_eq_id (f : L →ₗ⁅R⁆ L')
     (hg : Φ.compl₁₂ (g : L' →ₗ[R] L) (g : L' →ₗ[R] L) = Ψ) (hgf : g.comp f = LieHom.id) :
     (envelopingMap hΨ hΨs hΦ hΦs a g hg).comp (envelopingMap hΦ hΦs hΨ hΨs a f hf) =
       AlgHom.id R _ := by
-  have h : Φ.compl₁₂ (g.comp f : L →ₗ[R] L) (g.comp f : L →ₗ[R] L) = Φ := by
-    ext x y
-    simp [hgf]
-  rw [← envelopingMap_comp hΦ hΦs hΨ hΨs a hΦ hΦs f hf g hg h]
+  rw [← envelopingMap_comp hΦ hΦs hΨ hΨs a hΦ hΦs f hf g hg]
   simp only [hgf, envelopingMap_id]
 
 variable (e : L ≃ₗ⁅R⁆ L') (h : Ψ.compl₁₂ (e : L →ₗ[R] L') (e : L →ₗ[R] L') = Φ)
@@ -546,9 +543,8 @@ private theorem compl₁₂_toLieHom :
 include h in
 /-- The Lie algebra morphism underlying `e⁻¹` pulls `Φ` back to `Ψ`. -/
 private theorem compl₁₂_symm_toLieHom :
-    Φ.compl₁₂ (e.symm.toLieHom : L' →ₗ[R] L) (e.symm.toLieHom : L' →ₗ[R] L) = Ψ := by
-  ext x y
-  simp [← h]
+    Φ.compl₁₂ (e.symm.toLieHom : L' →ₗ[R] L) (e.symm.toLieHom : L' →ₗ[R] L) = Ψ :=
+  compl₁₂_toLieHom e.symm (by rwa [LieEquiv.toLinearEquiv_symm, LinearMap.compl₁₂_symm_eq_iff])
 
 /-- **Transport along an isomorphism of Lie algebras.** An isomorphism `e : L ≃ L'` which carries
 the form `Φ` on `L` to the form `Ψ` on `L'` induces an algebra isomorphism from
@@ -578,9 +574,9 @@ theorem envelopingCongr_symm_envelopingι (u : currentAlgebra R L') :
       rw [← LieEquiv.toLieHom_baseChange, LieEquiv.coe_coe]
 
 /-- The inverse of the transport along `e` is the transport along `e⁻¹`. -/
-theorem envelopingCongr_symm
-    (h' : Φ.compl₁₂ (e.symm : L' →ₗ[R] L) (e.symm : L' →ₗ[R] L) = Ψ) :
-    (envelopingCongr hΦ hΦs hΨ hΨs a e h).symm = envelopingCongr hΨ hΨs hΦ hΦs a e.symm h' :=
+theorem envelopingCongr_symm :
+    (envelopingCongr hΦ hΦs hΨ hΨs a e h).symm = envelopingCongr hΨ hΨs hΦ hΦs a e.symm
+      (by rwa [LieEquiv.toLinearEquiv_symm, LinearMap.compl₁₂_symm_eq_iff]) :=
   AlgEquiv.coe_toAlgHom_injective <| algHom_ext_envelopingι cΨ a fun u ↦ by simp
 
 end Functoriality

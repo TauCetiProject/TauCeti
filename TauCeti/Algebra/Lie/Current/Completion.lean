@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.Tower.Ring
 public import TauCeti.Algebra.Lie.Current.LeftIdeal
+import TauCeti.Algebra.Lie.Hom
+import TauCeti.LinearAlgebra.BilinearMap.Splitting
 
 /-!
 # The completed enveloping algebra of a residue central extension at a fixed level
@@ -824,13 +826,13 @@ theorem completedEnvelopingCongr_symm_toLimQuotients
   completedEnvelopingEquiv_symm_toLimQuotients _ _ _ x
 
 /-- The inverse of the transport of completions along `e` is the transport along `e⁻¹`. -/
-theorem completedEnvelopingCongr_symm
-    (h' : Φ.compl₁₂ (e.symm : L' →ₗ[R] L) (e.symm : L' →ₗ[R] L) = Ψ) :
+theorem completedEnvelopingCongr_symm :
     (completedEnvelopingCongr hΦ hΦs hΨ hΨs a e h).symm =
-      completedEnvelopingCongr hΨ hΨs hΦ hΦs a e.symm h' :=
+      completedEnvelopingCongr hΨ hΨs hΦ hΦs a e.symm
+        (by rwa [LieEquiv.toLinearEquiv_symm, LinearMap.compl₁₂_symm_eq_iff]) :=
   AlgEquiv.coe_toAlgHom_injective <| algHom_ext_toLimQuotients
     (continuous_completedEnvelopingEquiv_symm _ _ _) (continuous_completedEnvelopingEquiv _ _ _)
-    fun x ↦ by simp [envelopingCongr_symm hΦ hΦs hΨ hΨs a e h h']
+    fun x ↦ by simp [envelopingCongr_symm hΦ hΦs hΨ hΨs a e h]
 
 theorem continuous_completedEnvelopingCongr :
     Continuous (completedEnvelopingCongr hΦ hΦs hΨ hΨs a e h) :=
