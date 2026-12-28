@@ -19,8 +19,8 @@ import TauCeti.RingTheory.TensorProduct.Maps
 Let a finitely generated group act by algebra automorphisms on `B/R`. If every fixed element
 comes from `R`, then after flat base change to `S` every fixed element of `S ⊗[R] B` comes
 from `S`. This gives the fixed-ring condition for base change of Galois groups.
-The same holds for every model `C` of the base change of `B` whose action of the group extends that
-on `B` (`Algebra.IsInvariant.of_isPushout`).
+The same holds for every model `C` of the base change of `B` with an action of the group by
+`S`-algebra automorphisms which extends that on `B` (`Algebra.IsInvariant.of_isPushout`).
 
 We use `Algebra.TensorProduct.rightMulSemiringAction` on the second factor and
 `Representation.mem_range_lTensor_subtype_iff_fixed_baseChange_of_fg`
@@ -62,8 +62,9 @@ theorem TauCeti.Algebra.IsInvariant.baseChange [SMulCommClass G R B] [Module.Fla
   simpa only [Submodule.baseChange, LinearMap.mem_range, LinearMap.baseChange_eq_lTensor] using h
 
 /-- **Invariants of a flat base change.** Let `C` be the base change of the `R`-algebra `B` along a
-flat map `R → S`, with an action of `G` by `S`-algebra automorphisms which extends that on `B`. If
-every fixed element of `B` comes from `R`, then every fixed element of `C` comes from `S`. -/
+flat map `R → S`, with an action of a finitely generated group `G` by `S`-algebra automorphisms
+which extends that on `B`. If every fixed element of `B` comes from `R`, then every fixed element of
+`C` comes from `S`. -/
 theorem Algebra.IsInvariant.of_isPushout (R B : Type*) {G S C : Type*} [Group G]
     [Monoid.FG G] [CommRing R] [CommRing B] [CommRing S] [CommRing C] [Algebra R B] [Algebra R S]
     [Algebra S C] [Algebra B C] [Algebra R C] [IsScalarTower R S C] [IsScalarTower R B C]

@@ -76,10 +76,12 @@ theorem exists_representableBy_etale_surjective :
         (RelRepData.hasProperty_iff _).mp hasProperty_isAffineHom_gammaNaiveRelRepData X
       inferInstance
     rw [RelRepData.sigma_rep]
-    have : Finite (sigmaOpenCover fun i ↦ ((D i).rep X).left).I₀ :=
-      inferInstanceAs (Finite (ULift Bool))
-    exact QuasiCompact.of_openCover _ (sigmaOpenCover fun i ↦ ((D i).rep X).left) fun i ↦
-      (congrArg QuasiCompact (Limits.Sigma.ι_comp_desc _ i)).mpr (h i)
+    let 𝒰 := sigmaOpenCover fun i ↦ ((D i).rep X).left
+    -- by definition, `𝒰` has the index type of the family and consists of the inclusions
+    have : Finite 𝒰.I₀ := inferInstanceAs (Finite (ULift Bool))
+    have h𝒰 (i : ULift.{u} Bool) : 𝒰.f i ≫ (Scheme.sigmaOver fun i ↦ (D i).rep X).hom =
+        ((D i).rep X).hom := Over.w (Scheme.sigmaOverι (fun i ↦ (D i).rep X) i)
+    exact QuasiCompact.of_openCover _ 𝒰 fun i ↦ (congrArg QuasiCompact (h𝒰 i)).mpr (h i)
 
 variable {B}
 

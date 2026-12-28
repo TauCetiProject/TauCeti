@@ -41,52 +41,6 @@ namespace TauCeti.InvariantQuotient
 
 variable {X : Scheme.{u}} {G : Type v} [Group G] [Finite G] {σ : G →* Aut X}
 
-/-- **Recognition of the quotient by a finite group.** Let `p : X ⟶ Y` be an affine `G`-invariant
-morphism. If every point of `Y` has an affine open neighbourhood `W` such that pullback identifies
-the sections over `W` with the `G`-invariant sections over `p⁻¹(W)`, then `p` induces an isomorphism
-`X/G ≅ Y`. -/
-theorem isIso_desc_of_forall_exists {Y : Scheme.{u}} (p : X ⟶ Y) [IsAffineHom p]
-    (hp : ∀ g, (σ g).asIso.hom ≫ p = p)
-    (h : ∀ y : Y, ∃ W : Y.Opens, y ∈ W ∧ IsAffineOpen W ∧ Function.Injective (p.app W) ∧
-      letI := Scheme.sectionsMulSemiringAction σ (.preimage hp W)
-      ∀ a : Γ(X, p ⁻¹ᵁ W), (∀ g : G, g • a = a) → a ∈ Set.range (p.app W)) :
-    IsIso (desc σ p hp) := by
-  choose W hyW hW hinj hinv using h
-  have hσ : HasInvariantAffineCover σ := hasInvariantAffineCover_of_isAffineHom p hp
-  let 𝒰 : Y.OpenCover := .mkOfCovers Y (fun y ↦ Spec Γ(Y, W y)) (fun y ↦ (hW y).fromSpec)
-    (fun y ↦ ⟨y, (hW y).range_fromSpec.ge (hyW y)⟩) inferInstance
-  refine IsZariskiLocalAtTarget.of_openCover (P := MorphismProperty.isomorphisms Scheme) 𝒰
-    fun (y : Y) ↦ ?_
-  let U : InvariantAffineOpens σ := ⟨p ⁻¹ᵁ W y, (hW y).preimage p, .preimage hp (W y)⟩
-  let := Scheme.sectionsMulSemiringAction σ U.property.2
-  let φ : Γ(Y, W y) →+* FixedPoints.subring Γ(X, U.val) G :=
-    (p.app (W y)).hom.codRestrict _ fun s g ↦ Scheme.smul_app_apply hp (W y) g s
-  have hφ : Function.Bijective φ :=
-    ⟨fun a b hab ↦ hinj y congr(($hab).val), fun a ↦
-      have ⟨s, hs⟩ := hinv y a.val a.property
-      ⟨s, Subtype.ext hs⟩⟩
-  have : IsIso (CommRingCat.ofHom φ) := (ConcreteCategory.isIso_iff_bijective _).mpr hφ
-  -- On the chart of `p⁻¹(W)`, the descent of `p` is the spectrum of the bijection `φ`.
-  have hw : chartι σ U ≫ desc σ p hp = Spec.map (CommRingCat.ofHom φ) ≫ (hW y).fromSpec := by
-    apply AffineInvariantQuotient.hom_ext_of_finite (A := Γ(X, U.val)) (G := G)
-    rw [chartι_desc, AffineInvariantQuotient.projection_descOfFinite,
-      AffineInvariantQuotient.projection_def, ← Spec.map_comp_assoc,
-      ← IsAffineOpen.SpecMap_appLE_fromSpec p (hW y) U.property.1 le_rfl, ← Scheme.Hom.app_eq_appLE]
-    -- the composite of `φ` with the inclusion of the invariants is `p.app (W y)` by definition
-    rfl
-  have hsq : IsPullback (chartι σ U) (Spec.map (CommRingCat.ofHom φ)) (desc σ p hp)
-      (hW y).fromSpec := by
-    refine (IsOpenImmersion.isPullback _ _ _ _ hw ?_).flip
-    ext z
-    obtain ⟨x, rfl⟩ := (projection σ hσ).surjective z
-    rw [IsAffineOpen.opensRange_fromSpec, SetLike.mem_coe, SetLike.mem_coe,
-      ← Scheme.Hom.mem_preimage (projection σ hσ), ← Scheme.Hom.mem_preimage (projection σ hσ),
-      projection_preimage_opensRange_chartι, ← Scheme.Hom.comp_preimage, projection_desc]
-  have : IsIso (pullback.snd (desc σ p hp) (hW y).fromSpec) := by
-    rw [← hsq.isoPullback_inv_snd]
-    infer_instance
-  exact this
-
 section BaseChange
 
 variable (hσ : HasInvariantAffineCover σ) {X' Y : Scheme.{u}} {f : X' ⟶ X} {q : X' ⟶ Y}
@@ -159,7 +113,7 @@ private theorem isIso_desc_of_isPullback_projection {σ' : G →* Aut X'} [Flat 
     exact q.preimage_mono hWU
   refine ⟨W, hyW, hW, ?_⟩
   let := Scheme.sectionsMulSemiringAction σ U.property.2
-  let := Scheme.sectionsMulSemiringAction σ' (.preimage hqσ W)
+  let := Scheme.sectionsMulSemiringAction σ' (.preimage_of_comp_eq hqσ W)
   let R := FixedPoints.subring Γ(X, U.val) G
   obtain ⟨ψ, hψf, hψ⟩ := exists_flat_specMap_comp_chartι U hW hWU
   have hpo := isPushout_app hσ hq U hW hUW ψ hψ
@@ -182,7 +136,7 @@ private theorem isIso_desc_of_isPullback_projection {σ' : G →* Aut X'} [Flat 
     exact congr($(Scheme.smul_app_apply hqσ W a s) * _)⟩
   -- The algebra maps to `Γ(X', q⁻¹(W))` are `q.app W` and `f.appLE U (q⁻¹(W))` by definition.
   exact ⟨hinj, (Algebra.IsInvariant.of_isPushout R Γ(X, U.val)
-    (Scheme.appLE_smul hf U.property.2 (.preimage hqσ W) hUW)).isInvariant⟩
+    (Scheme.appLE_smul hf U.property.2 (.preimage_of_comp_eq hqσ W) hUW)).isInvariant⟩
 
 /-- **Quotients by finite groups commute with flat base change.** Let `π : X ⟶ S` be a `G`-invariant
 morphism, and let `X'` be the base change of `X` along a flat morphism `g : S' ⟶ S`, with an action

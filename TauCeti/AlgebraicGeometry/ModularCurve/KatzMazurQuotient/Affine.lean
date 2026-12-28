@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.ModularCurve.KatzMazurQuotient.Free
-public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.FlatFamily
+public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.FamilyOverFlat
 import TauCeti.AlgebraicGeometry.Quotient.FiniteGroup.Glued.FlatBaseChange
 
 /-!
@@ -23,9 +23,9 @@ For `X = (E/S)`, the group `H` acts on the scheme `𝒫_{E/S}`, affine over `S`,
 (`RelRepData.isPullback_quotientFunctor_map_of_flat`) but not with arbitrary base change, so they do
 not represent a moduli problem as they do in the free case. They do so after restriction to the
 objects which are flat over `Ell/B`, among them those representing étale surjective moduli problems,
-and `𝒫/H` is the moduli problem which they determine by descent (`ModuliProblem.ofFlatFamily`). Thus
-`(𝒫/H)_{E/S} = 𝒫_{E/S}/H` if `X` is flat over `Ell/B` (`affineQuotientRepIso`), while in general
-there is only a morphism `𝒫_{E/S}/H ⟶ (𝒫/H)_{E/S}`.
+and `𝒫/H` is the moduli problem which they determine by descent (`ModuliProblem.ofFamilyOverFlat`).
+Thus `(𝒫/H)_{E/S} = 𝒫_{E/S}/H` if `X` is flat over `Ell/B` (`affineQuotientRepIso`), while in
+general there is only a morphism `𝒫_{E/S}/H ⟶ (𝒫/H)_{E/S}`.
 
 ## Main definitions
 
@@ -82,14 +82,14 @@ theorem RelRepData.isPullback_quotientFunctor_map_of_flat ⦃X Y : EllObj B⦄ (
 an action of a finite group `H`: the moduli problem determined by the quotients `𝒫_V/H` of the
 representing schemes over the objects `V` which are flat over `Ell/B`.
 
-This is an abbreviation for `ofFlatFamily`, so that the results on moduli problems of families apply
-to `𝒫/H`. -/
+This is an abbreviation for `ofFamilyOverFlat`, so that the results on moduli problems of families
+apply to `𝒫/H`. -/
 noncomputable abbrev affineQuotient : ModuliProblem B :=
-  ofFlatFamily (quotientFunctor ρ hD) (D.quotientToBase ρ)
+  ofFamilyOverFlat (quotientFunctor ρ hD) (D.quotientToBase ρ)
 
 private theorem exists_relRepData_affineQuotient :
     ∃ D' : (affineQuotient ρ hD).RelRepData, D'.HasProperty @IsAffineHom :=
-  exists_relRepData_ofFlatFamily (isPullback_quotientFunctor_map_of_flat ρ hD)
+  exists_relRepData_ofFamilyOverFlat (isPullback_quotientFunctor_map_of_flat ρ hD)
     (fun _ _ ↦ quotientFunctor_map_quotientToBase ρ hD) fun V _ ↦
       isAffineHom_quotientToBase ρ hD V
 
@@ -108,7 +108,7 @@ theorem hasProperty_isAffineHom_affineQuotientRelRepData :
 `f : Y ⟶ X` and `a : Y ⟶ V` is the image in `𝒫_V/H` of the point of `𝒫_V` classifying the pull-back
 of `α` along `f`. -/
 private noncomputable def affineQuotientSection {X : EllObj B} (α : P.obj (op X)) :
-    FlatFamilySection (quotientFunctor ρ hD) (D.quotientToBase ρ) X where
+    FamilyOverFlatSection (quotientFunctor ρ hD) (D.quotientToBase ρ) X where
   app {_ V} f a _ := D.classifyingPoint a (P.map f.op α) ≫
     InvariantQuotient.projection _ (hD.hasInvariantAffineCover_of_isAffineHom ρ V)
   app_over f a _ := by
@@ -121,20 +121,20 @@ private noncomputable def affineQuotientSection {X : EllObj B} (α : P.obj (op X
 /-- The **projection** `𝒫 ⟶ 𝒫/H`. Over an object `V` flat over `Ell/B` it induces the quotient
 projection `𝒫_V ⟶ 𝒫_V/H` (`mapRep_affineQuotientπ_left_comp_affineQuotientRepIso_hom`). -/
 noncomputable def affineQuotientπ : P ⟶ affineQuotient ρ hD :=
-  ofFlatFamilyLift (fun _ ↦ affineQuotientSection ρ hD) fun _ _ _ _ ↦
-    FlatFamilySection.ext fun _ _ _ ↦ by
-      simp only [affineQuotientSection, FlatFamilySection.pullback_app, op_comp,
+  ofFamilyOverFlatLift (fun _ ↦ affineQuotientSection ρ hD) fun _ _ _ _ ↦
+    FamilyOverFlatSection.ext fun _ _ _ ↦ by
+      simp only [affineQuotientSection, FamilyOverFlatSection.pullback_app, op_comp,
         Functor.map_comp_apply]
 
 /-- The value of the projection at a `𝒫`-structure `α` on `X`: it assigns to `f : Y ⟶ X` and
 `a : Y ⟶ V` the image in `𝒫_V/H` of the point of `𝒫_V` classifying the pull-back of `α`. -/
 @[simp]
-theorem ofFlatFamilyEquiv_affineQuotientπ_app {X Y V : EllObj B} (α : P.obj (op X)) (f : Y ⟶ X)
+theorem ofFamilyOverFlatEquiv_affineQuotientπ_app {X Y V : EllObj B} (α : P.obj (op X)) (f : Y ⟶ X)
     (a : Y ⟶ V) (hV : V.IsFlat) :
-    (ofFlatFamilyEquiv _ _ X ((affineQuotientπ ρ hD).app (op X) α)).app f a hV =
+    (ofFamilyOverFlatEquiv _ _ X ((affineQuotientπ ρ hD).app (op X) α)).app f a hV =
       D.classifyingPoint a (P.map f.op α) ≫
         InvariantQuotient.projection _ (hD.hasInvariantAffineCover_of_isAffineHom ρ V) := by
-  rw [affineQuotientπ, ofFlatFamilyEquiv_ofFlatFamilyLift_app, affineQuotientSection]
+  rw [affineQuotientπ, ofFamilyOverFlatEquiv_ofFamilyOverFlatLift_app, affineQuotientSection]
 
 /-- The projection `𝒫 ⟶ 𝒫/H` is `H`-invariant. -/
 @[reassoc (attr := simp)]
@@ -142,11 +142,11 @@ theorem asIso_hom_comp_affineQuotientπ (h : H) :
     (ρ h).asIso.hom ≫ affineQuotientπ ρ hD = affineQuotientπ ρ hD := by
   ext X α
   obtain ⟨X⟩ := X
-  refine (ofFlatFamilyEquiv _ _ X).injective (FlatFamilySection.ext fun f a hV ↦ ?_)
-  have key := ofFlatFamilyEquiv_affineQuotientπ_app ρ hD ((ρ h).asIso.hom.app (op X) α) f a hV
+  refine (ofFamilyOverFlatEquiv _ _ X).injective (FamilyOverFlatSection.ext fun f a hV ↦ ?_)
+  have key := ofFamilyOverFlatEquiv_affineQuotientπ_app ρ hD ((ρ h).asIso.hom.app (op X) α) f a hV
   rw [← NatTrans.naturality_apply, ← classifyingPoint_comp_mapRep_left D D,
     ← schemeAction_asIso_hom, Category.assoc, InvariantQuotient.asIso_hom_projection] at key
-  exact key.trans (ofFlatFamilyEquiv_affineQuotientπ_app ρ hD α f a hV).symm
+  exact key.trans (ofFamilyOverFlatEquiv_affineQuotientπ_app ρ hD α f a hV).symm
 
 section Flat
 
@@ -156,7 +156,7 @@ variable {V : EllObj B} (hV : V.IsFlat)
 scheme representing `𝒫/H` over `V` is the quotient `𝒫_V/H`. -/
 noncomputable def affineQuotientRepIso :
     (affineQuotientRelRepData ρ hD).rep V ≅ Over.mk (D.quotientToBase ρ V) :=
-  ofFlatFamilyRepIso (isPullback_quotientFunctor_map_of_flat ρ hD)
+  ofFamilyOverFlatRepIso (isPullback_quotientFunctor_map_of_flat ρ hD)
     (fun _ _ ↦ quotientFunctor_map_quotientToBase ρ hD) _ hV
 
 /-- Over an object flat over `Ell/B`, the projection `𝒫 ⟶ 𝒫/H` induces the quotient projection of
@@ -166,12 +166,21 @@ theorem mapRep_affineQuotientπ_left_comp_affineQuotientRepIso_hom :
     (D.mapRep (affineQuotientRelRepData ρ hD) (affineQuotientπ ρ hD) V).left ≫
         (affineQuotientRepIso ρ hD hV).hom.left =
       InvariantQuotient.projection _ (hD.hasInvariantAffineCover_of_isAffineHom ρ V) := by
-  refine (comp_ofFlatFamilyRepIso_hom_left _ _ _ hV _).trans ?_
+  refine (comp_ofFamilyOverFlatRepIso_hom_left _ _ _ hV _).trans ?_
   rw [homEquiv_mapRep]
-  refine (ofFlatFamilyEquiv_affineQuotientπ_app ρ hD _ _ _ hV).trans ?_
+  refine (ofFamilyOverFlatEquiv_affineQuotientπ_app ρ hD _ _ _ hV).trans ?_
   rw [op_id, Functor.map_id_apply, classifyingPoint_universal]
   -- the base of `V.baseChangeFunctor.obj T` is `T.left` by definition of `baseChangeFunctor`
   exact Category.id_comp _
+
+/-- The identifications of the schemes representing `𝒫/H` with the quotients `𝒫_V/H` are compatible
+with arrows between objects flat over `Ell/B`. -/
+@[reassoc]
+theorem repBaseChange_comp_affineQuotientRepIso_hom_left {V' : EllObj B} (hV' : V'.IsFlat)
+    (v : V ⟶ V') :
+    (affineQuotientRelRepData ρ hD).repBaseChange v ≫ (affineQuotientRepIso ρ hD hV').hom.left =
+      (affineQuotientRepIso ρ hD hV).hom.left ≫ (quotientFunctor ρ hD).map v :=
+  repBaseChange_comp_ofFamilyOverFlatRepIso_hom_left _ _ _ hV hV' v
 
 include hV in
 /-- **The projection is a categorical quotient over flat objects**: for an object `V` flat over

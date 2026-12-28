@@ -35,8 +35,10 @@ For an invariant affine open `U`, the action on `Γ(X, U)` is the one whose affi
 * `AlgebraicGeometry.Scheme.appLE_smul`: pullback of sections along an equivariant morphism is
   equivariant, and `AlgebraicGeometry.Scheme.smul_app_apply`: sections pulled back along an
   invariant morphism are fixed.
-* `AlgebraicGeometry.Scheme.Opens.IsInvariant.preimage`: preimages of opens under an invariant
-  morphism are invariant.
+* `AlgebraicGeometry.Scheme.Opens.IsInvariant.preimage`: preimages of invariant opens under an
+  equivariant morphism are invariant, and
+  `AlgebraicGeometry.Scheme.Opens.IsInvariant.preimage_of_comp_eq`: so are preimages of arbitrary
+  opens under an invariant morphism.
 * `AlgebraicGeometry.Scheme.Opens.IsInvariant.basicOpen`: basic opens of invariant sections are
   invariant.
 -/
@@ -78,9 +80,15 @@ lemma inf {U V : X.Opens} (hU : U.IsInvariant σ) (hV : V.IsInvariant σ) :
     (U ⊓ V).IsInvariant σ := fun g ↦ by
   rw [Scheme.Hom.preimage_inf, hU.preimage_eq g, hV.preimage_eq g]
 
+/-- The preimage of an invariant open under an equivariant morphism is invariant. -/
+lemma preimage {X' : Scheme.{u}} {σ' : G →* Aut X'} {U : X.Opens} (hU : U.IsInvariant σ)
+    {f : X' ⟶ X} (hf : ∀ g, (σ' g).asIso.hom ≫ f = f ≫ (σ g).asIso.hom) :
+    (f ⁻¹ᵁ U).IsInvariant σ' := fun g ↦ by
+  rw [← Scheme.Hom.comp_preimage, hf, Scheme.Hom.comp_preimage, hU.preimage_eq]
+
 /-- The preimage of an open under a `G`-invariant morphism is invariant. -/
-lemma preimage {Y : Scheme.{u}} {p : X ⟶ Y} (hp : ∀ g, (σ g).asIso.hom ≫ p = p) (W : Y.Opens) :
-    (p ⁻¹ᵁ W).IsInvariant σ := fun g ↦ by
+lemma preimage_of_comp_eq {Y : Scheme.{u}} {p : X ⟶ Y} (hp : ∀ g, (σ g).asIso.hom ≫ p = p)
+    (W : Y.Opens) : (p ⁻¹ᵁ W).IsInvariant σ := fun g ↦ by
   rw [← Scheme.Hom.comp_preimage, hp]
 
 /-- A point lies in an invariant open exactly when its image under `σ g` does. -/
@@ -168,7 +176,7 @@ lemma Scheme.presheaf_map_smul {U V : X.Opens} (hU : U.IsInvariant σ) (hV : V.I
 /-- The pullback of a section along a `G`-invariant morphism is fixed by `G`. -/
 lemma Scheme.smul_app_apply {Y : Scheme.{u}} {p : X ⟶ Y} (hp : ∀ g, (σ g).asIso.hom ≫ p = p)
     (W : Y.Opens) (g : G) (s : Γ(Y, W)) :
-    letI := Scheme.sectionsMulSemiringAction σ (.preimage hp W)
+    letI := Scheme.sectionsMulSemiringAction σ (.preimage_of_comp_eq hp W)
     g • p.app W s = p.app W s := by
   rw [Scheme.sectionsMulSemiringAction_smul_def, Scheme.Hom.app_eq_appLE, ← CommRingCat.comp_apply,
     Scheme.Hom.appLE_comp_appLE]

@@ -22,20 +22,21 @@ to be cartesian when `f.base` is flat, such as the quotients `𝒫_{E/M}/H` of t
 of a moduli problem `𝒫` by a finite group `H`, whose formation commutes with flat base change but
 not with arbitrary base change.
 
-Such a family determines a moduli problem `𝒬` (`ModuliProblem.ofFlatFamily`) through its values on
-the objects `V` which are flat over `Ell/B` (`EllObj.IsFlat`). Its elements over `X` are the natural
-families of points `s(f, a) : Y ⟶ F V` indexed by the pairs of arrows `f : Y ⟶ X` and `a : Y ⟶ V`
-with `V` flat (`ModuliProblem.FlatFamilySection`). They have the following properties.
+Such a family determines a moduli problem `𝒬` (`ModuliProblem.ofFamilyOverFlat`) through its values
+on the objects `V` which are flat over `Ell/B` (`EllObj.IsFlat`). Its elements over `X` are the
+natural families of points `s(f, a) : Y ⟶ F V` indexed by the pairs of arrows `f : Y ⟶ X` and
+`a : Y ⟶ V` with `V` flat (`ModuliProblem.FamilyOverFlatSection`). They have the following
+properties.
 
 * If `X` has an arrow `a` to a flat object `V`, an element of `𝒬` over `X` is determined by its
-  value at `a`, which can be any point of `F V` over `a` (`FlatFamilySection.equivHom`). The proof
-  compares two flat objects `V` and `V'` through their product, whose projections are flat. Hence
-  `𝒬` is represented over `X` by the base change of `F V` (`ofFlatFamilyRepresentableBy`), and over
-  a flat object `V` by `F V` itself (`ofFlatFamilyRepIso`).
-* `𝒬` satisfies fpqc descent (`satisfiesFpqcDescent_ofFlatFamily`).
+  value at `a`, which can be any point of `F V` over `a` (`FamilyOverFlatSection.equivHom`). The
+  proof compares two flat objects `V` and `V'` through their product, whose projections are flat.
+  Hence `𝒬` is represented over `X` by the base change of `F V` (`ofFamilyOverFlatRepresentableBy`),
+  and over a flat object `V` by `F V` itself (`ofFamilyOverFlatRepIso`).
+* `𝒬` satisfies fpqc descent (`satisfiesFpqcDescent_ofFamilyOverFlat`).
 * If the schemes `F V` are affine over the bases, then `𝒬` is relatively representable and affine
-  over `Ell/B` (`exists_relRepData_ofFlatFamily`). This follows by descent of affine schemes, since
-  every object of `Ell/B` has an fpqc cover by an object with an arrow to a flat object
+  over `Ell/B` (`exists_relRepData_ofFamilyOverFlat`). This follows by descent of affine schemes,
+  since every object of `Ell/B` has an fpqc cover by an object with an arrow to a flat object
   (`exists_hom_isFlat`).
 
 Katz and Mazur construct quotients of moduli problems by descent from the objects representing a
@@ -64,7 +65,7 @@ variable (F : EllObj B ⥤ Scheme.{u}) (π : ∀ X : EllObj B, F.obj X ⟶ X.bas
 `Ell/B`. A **section over `X`** of the family `F` assigns to every pair of arrows `f : Y ⟶ X` and
 `a : Y ⟶ V`, with `V` flat over `Ell/B`, a point of `F V` with values in the base of `Y`, lying over
 the morphism of bases of `a`, and compatibly with arrows `Z ⟶ Y` and `V ⟶ V'`. -/
-structure FlatFamilySection (X : EllObj B) : Type (u + 1) where
+structure FamilyOverFlatSection (X : EllObj B) : Type (u + 1) where
   /-- The point of `F V` assigned to `f` and `a`. -/
   app {Y V : EllObj B} (f : Y ⟶ X) (a : Y ⟶ V) (hV : V.IsFlat) : Y.base ⟶ F.obj V
   /-- The point assigned to `f` and `a` lies over the morphism of bases of `a`. -/
@@ -77,15 +78,15 @@ structure FlatFamilySection (X : EllObj B) : Type (u + 1) where
   app_map {Y V V' : EllObj B} (f : Y ⟶ X) (a : Y ⟶ V) (v : V ⟶ V') (hV : V.IsFlat)
     (hV' : V'.IsFlat) : app f (a ≫ v) hV' = app f a hV ≫ F.map v
 
-attribute [reassoc (attr := simp)] FlatFamilySection.app_over
+attribute [reassoc (attr := simp)] FamilyOverFlatSection.app_over
 
-namespace FlatFamilySection
+namespace FamilyOverFlatSection
 
 variable {F π}
 
 /-- The pull-back of a section along an arrow of `Ell/B`. -/
-def pullback {X' X : EllObj B} (h : X' ⟶ X) (s : FlatFamilySection F π X) :
-    FlatFamilySection F π X' where
+def pullback {X' X : EllObj B} (h : X' ⟶ X) (s : FamilyOverFlatSection F π X) :
+    FamilyOverFlatSection F π X' where
   app f a hV := s.app (f ≫ h) a hV
   app_over f a hV := s.app_over _ a hV
   app_comp g f a hV := by rw [Category.assoc, s.app_comp]
@@ -93,19 +94,19 @@ def pullback {X' X : EllObj B} (h : X' ⟶ X) (s : FlatFamilySection F π X) :
 
 /-- The value of a pull-back at `f` and `a` is the value of the section at `f ≫ h` and `a`. -/
 @[simp]
-theorem pullback_app {X' X Y V : EllObj B} (h : X' ⟶ X) (s : FlatFamilySection F π X) (f : Y ⟶ X')
-    (a : Y ⟶ V) (hV : V.IsFlat) : (s.pullback h).app f a hV = s.app (f ≫ h) a hV :=
+theorem pullback_app {X' X Y V : EllObj B} (h : X' ⟶ X) (s : FamilyOverFlatSection F π X)
+    (f : Y ⟶ X') (a : Y ⟶ V) (hV : V.IsFlat) : (s.pullback h).app f a hV = s.app (f ≫ h) a hV :=
   (rfl)
 
 /-- The value of a pull-back at an identity arrow. -/
-theorem pullback_app_id {X' X V : EllObj B} (h : X' ⟶ X) (s : FlatFamilySection F π X) {a : X ⟶ V}
-    {b : X' ⟶ V} (hb : h ≫ a = b) (hV : V.IsFlat) :
+theorem pullback_app_id {X' X V : EllObj B} (h : X' ⟶ X) (s : FamilyOverFlatSection F π X)
+    {a : X ⟶ V} {b : X' ⟶ V} (hb : h ≫ a = b) (hV : V.IsFlat) :
     (s.pullback h).app (𝟙 X') b hV = h.base ≫ s.app (𝟙 X) a hV := by
   rw [← s.app_comp, pullback_app, Category.id_comp, Category.comp_id, hb]
 
 /-- Two sections with the same values are equal. -/
 @[ext]
-theorem ext {X : EllObj B} {s t : FlatFamilySection F π X}
+theorem ext {X : EllObj B} {s t : FamilyOverFlatSection F π X}
     (h : ∀ {Y V : EllObj B} (f : Y ⟶ X) (a : Y ⟶ V) (hV : V.IsFlat), s.app f a hV = t.app f a hV) :
     s = t := by
   cases s; cases t
@@ -118,16 +119,16 @@ variable (hF : ∀ ⦃X Y : EllObj B⦄ (f : X ⟶ Y) [Flat f.base],
 
 include hF in
 /-- If `F` is cartesian along flat arrows and `X` has an arrow `a` to a flat object `V`, a section
-over `X` is determined by the single point of `F V` which it assigns to `a`. Indeed the point
-assigned to `f : Y ⟶ X` and `b : Y ⟶ V'` comes from the point of `F (V' × V)` assigned to `f` and
-`(b, f ≫ a)`, and the latter is determined by its image in `F V`. -/
-theorem ext_of_app_id {X V : EllObj B} {s t : FlatFamilySection F π X} (a : X ⟶ V) (hV : V.IsFlat)
-    (h : s.app (𝟙 X) a hV = t.app (𝟙 X) a hV) : s = t := by
+over `X` is determined by the single point of `F V` which it assigns to `a`. -/
+theorem ext_of_app_id {X V : EllObj B} {s t : FamilyOverFlatSection F π X} (a : X ⟶ V)
+    (hV : V.IsFlat) (h : s.app (𝟙 X) a hV = t.app (𝟙 X) a hV) : s = t := by
   ext Y V' f b hV'
-  have key (r : FlatFamilySection F π X) :
+  -- The point assigned to `f` and `b` comes from the point of `F (V' × V)` assigned to `f` and
+  -- `(b, f ≫ a)`, which is determined by its image in `F V`.
+  have key (r : FamilyOverFlatSection F π X) :
       r.app f b hV' = r.app f (hV'.lift (f ≫ a) b) (hV'.isFlat_prod hV) ≫ F.map (hV'.snd V) := by
     rw [← r.app_map _ _ _ _ hV', hV'.lift_snd]
-  have hfa (r : FlatFamilySection F π X) :
+  have hfa (r : FamilyOverFlatSection F π X) :
       r.app f (hV'.lift (f ≫ a) b) (hV'.isFlat_prod hV) ≫ F.map (hV'.fst V) =
         f.base ≫ r.app (𝟙 X) a hV := by
     rw [← r.app_map _ _ _ _ hV, hV'.lift_fst, ← r.app_comp, Category.comp_id]
@@ -159,7 +160,7 @@ private theorem liftProd_over {Y V' : EllObj B} (f : Y ⟶ X) (b : Y ⟶ V') (hV
 
 /-- The section over `X` with value `c` at an arrow `a : X ⟶ V` to a flat object
 (`ofHom_app_id`). -/
-noncomputable def ofHom : FlatFamilySection F π X where
+noncomputable def ofHom : FamilyOverFlatSection F π X where
   app f b hV' := liftProd hF a c hc f b hV' ≫ F.map (hV'.snd V)
   app_over f b hV' := by
     rw [Category.assoc, hπ, liftProd_over_assoc, ← EllObj.comp_base, hV'.lift_snd]
@@ -193,11 +194,11 @@ theorem ofHom_app_id (hV : V.IsFlat) : (ofHom hF hπ a c hc).app (𝟙 X) a hV =
 
 end OfHom
 
-/-- **Sections over an object with an arrow to a flat object.** If `F` is cartesian along flat
-arrows and `a : X ⟶ V` is an arrow to a flat object, the sections over `X` are the points of `F V`
-over the morphism of bases of `a`. -/
+/-- **Sections over an object with an arrow to a flat object.** If `π` is natural, `F`
+is cartesian along flat arrows and `a : X ⟶ V` is an arrow to a flat object, the sections over `X`
+are the points of `F V` over the morphism of bases of `a`. -/
 noncomputable def equivHom {X V : EllObj B} (a : X ⟶ V) (hV : V.IsFlat) :
-    FlatFamilySection F π X ≃ {c : X.base ⟶ F.obj V // c ≫ π V = a.base} where
+    FamilyOverFlatSection F π X ≃ {c : X.base ⟶ F.obj V // c ≫ π V = a.base} where
   toFun s := ⟨s.app (𝟙 X) a hV, s.app_over _ _ _⟩
   invFun c := ofHom hF hπ a c.val c.property
   left_inv _ := ext_of_app_id hF a hV (ofHom_app_id hF hπ _ _ _ _)
@@ -205,55 +206,56 @@ noncomputable def equivHom {X V : EllObj B} (a : X ⟶ V) (hV : V.IsFlat) :
 
 /-- The point corresponding to a section is its value at `a`. -/
 @[simp]
-theorem coe_equivHom {X V : EllObj B} (a : X ⟶ V) (hV : V.IsFlat) (s : FlatFamilySection F π X) :
+theorem coe_equivHom {X V : EllObj B} (a : X ⟶ V) (hV : V.IsFlat)
+    (s : FamilyOverFlatSection F π X) :
     (equivHom hF hπ a hV s).val = s.app (𝟙 X) a hV :=
   (rfl)
 
-end FlatFamilySection
+end FamilyOverFlatSection
 
 /-- The **moduli problem of a family of schemes over flat objects**: its value on `X` is the type of
-sections `FlatFamilySection F π X`, which pull back along arrows of `Ell/B`. -/
-def ofFlatFamily : ModuliProblem B where
-  obj X := FlatFamilySection F π X.unop
-  map h := TypeCat.ofHom (FlatFamilySection.pullback h.unop)
-  map_id X := by ext s : 3; exact FlatFamilySection.ext (by simp)
-  map_comp f g := by ext s : 3; exact FlatFamilySection.ext (by simp)
+sections `FamilyOverFlatSection F π X`, which pull back along arrows of `Ell/B`. -/
+def ofFamilyOverFlat : ModuliProblem B where
+  obj X := FamilyOverFlatSection F π X.unop
+  map h := TypeCat.ofHom (FamilyOverFlatSection.pullback h.unop)
+  map_id X := by ext s : 3; exact FamilyOverFlatSection.ext (by simp)
+  map_comp f g := by ext s : 3; exact FamilyOverFlatSection.ext (by simp)
 
 /-- The elements over `X` of the moduli problem of a family are its sections over `X`. -/
-noncomputable def ofFlatFamilyEquiv (X : EllObj B) :
-    (ofFlatFamily F π).obj (op X) ≃ FlatFamilySection F π X :=
+noncomputable def ofFamilyOverFlatEquiv (X : EllObj B) :
+    (ofFamilyOverFlat F π).obj (op X) ≃ FamilyOverFlatSection F π X :=
   Equiv.refl _
 
 variable {F π}
 
 /-- Restriction in the moduli problem of a family is pull-back of sections. -/
 @[simp]
-theorem ofFlatFamilyEquiv_map {X Y : EllObj B} (f : X ⟶ Y)
-    (s : (ofFlatFamily F π).obj (op Y)) :
-    ofFlatFamilyEquiv F π X ((ofFlatFamily F π).map f.op s) =
-      (ofFlatFamilyEquiv F π Y s).pullback f :=
+theorem ofFamilyOverFlatEquiv_map {X Y : EllObj B} (f : X ⟶ Y)
+    (s : (ofFamilyOverFlat F π).obj (op Y)) :
+    ofFamilyOverFlatEquiv F π X ((ofFamilyOverFlat F π).map f.op s) =
+      (ofFamilyOverFlatEquiv F π Y s).pullback f :=
   (rfl)
 
 /-- A natural assignment of sections to the elements of a moduli problem `𝒫` is a morphism from `𝒫`
 to the moduli problem of the family. -/
-noncomputable def ofFlatFamilyLift {P : ModuliProblem B}
-    (s : ∀ X : EllObj B, P.obj (op X) → FlatFamilySection F π X)
+noncomputable def ofFamilyOverFlatLift {P : ModuliProblem B}
+    (s : ∀ X : EllObj B, P.obj (op X) → FamilyOverFlatSection F π X)
     (hs : ∀ ⦃X Y : EllObj B⦄ (f : X ⟶ Y) (α : P.obj (op Y)),
-      s X (P.map f.op α) = (s Y α).pullback f) : P ⟶ ofFlatFamily F π where
-  app X := TypeCat.ofHom fun α ↦ (ofFlatFamilyEquiv F π X.unop).symm (s X.unop α)
+      s X (P.map f.op α) = (s Y α).pullback f) : P ⟶ ofFamilyOverFlat F π where
+  app X := TypeCat.ofHom fun α ↦ (ofFamilyOverFlatEquiv F π X.unop).symm (s X.unop α)
   naturality X Y f := by
     ext α
-    refine (ofFlatFamilyEquiv F π Y.unop).injective ?_
-    -- both sides are given by `s` by definition of `TypeCat.ofHom` and `ofFlatFamilyEquiv`
+    refine (ofFamilyOverFlatEquiv F π Y.unop).injective ?_
+    -- both sides are given by `s` by definition of `TypeCat.ofHom` and `ofFamilyOverFlatEquiv`
     exact hs f.unop α
 
-/-- The section given by `ofFlatFamilyLift s hs` at `α` is `s α`. -/
+/-- The section given by `ofFamilyOverFlatLift s hs` at `α` is `s α`. -/
 @[simp]
-theorem ofFlatFamilyEquiv_ofFlatFamilyLift_app {P : ModuliProblem B}
-    (s : ∀ X : EllObj B, P.obj (op X) → FlatFamilySection F π X)
+theorem ofFamilyOverFlatEquiv_ofFamilyOverFlatLift_app {P : ModuliProblem B}
+    (s : ∀ X : EllObj B, P.obj (op X) → FamilyOverFlatSection F π X)
     (hs : ∀ ⦃X Y : EllObj B⦄ (f : X ⟶ Y) (α : P.obj (op Y)),
       s X (P.map f.op α) = (s Y α).pullback f) {X : EllObj B} (α : P.obj (op X)) :
-    ofFlatFamilyEquiv F π X ((ofFlatFamilyLift s hs).app (op X) α) = s X α :=
+    ofFamilyOverFlatEquiv F π X ((ofFamilyOverFlatLift s hs).app (op X) α) = s X α :=
   (rfl)
 
 section Representable
@@ -281,36 +283,38 @@ private noncomputable def pointsEquiv {X V : EllObj B} {a : X ⟶ V} {Z : Over X
     ((hr.lift_snd _ _ _).trans (Over.w t).symm))
   right_inv c := Subtype.ext (hr.lift_fst _ _ _)
 
-/-- **Representability over an object with an arrow to a flat object.** If `F` is cartesian along
-flat arrows and `a : X ⟶ V` is an arrow to a flat object, the fibre over `X` of the moduli problem
-of the family is represented by the base change of `F V` along the morphism of bases of `a`. -/
-noncomputable def ofFlatFamilyRepresentableBy {X V : EllObj B} (hV : V.IsFlat) {a : X ⟶ V}
+/-- **Representability over an object with an arrow to a flat object.** If `π` is natural,
+`F` is cartesian along flat arrows and `a : X ⟶ V` is an arrow to a flat object, the fibre over `X`
+of the moduli problem of the family is represented by the base change of `F V` along the morphism of
+bases of `a`. -/
+noncomputable def ofFamilyOverFlatRepresentableBy {X V : EllObj B} (hV : V.IsFlat) {a : X ⟶ V}
     {Z : Over X.base} {r : Z.left ⟶ F.obj V} (hr : IsPullback r Z.hom (π V) a.base) :
-    ((ofFlatFamily F π).fibre X).RepresentableBy Z where
+    ((ofFamilyOverFlat F π).fibre X).RepresentableBy Z where
   homEquiv {T} := (pointsEquiv hr T).trans <|
-    (FlatFamilySection.equivHom hF hπ (X.baseChangeFunctorHom T ≫ a) hV).symm.trans
-      (ofFlatFamilyEquiv F π (X.baseChangeFunctor.obj T)).symm
+    (FamilyOverFlatSection.equivHom hF hπ (X.baseChangeFunctorHom T ≫ a) hV).symm.trans
+      (ofFamilyOverFlatEquiv F π (X.baseChangeFunctor.obj T)).symm
   homEquiv_comp {T T'} g t := by
     -- By definition, `homEquiv t` is the section `ofHom` with value `t.left ≫ r`, and restriction
     -- along `g` is the pull-back of sections along `X.baseChangeFunctor.map g`, with base `g.left`.
-    refine (ofFlatFamilyEquiv F π (X.baseChangeFunctor.obj T)).injective
-      (FlatFamilySection.ext_of_app_id hF (X.baseChangeFunctorHom T ≫ a) hV ?_)
-    refine (FlatFamilySection.ofHom_app_id hF hπ _ _ _ hV).trans ?_
-    refine .trans ?_ (FlatFamilySection.pullback_app_id (X.baseChangeFunctor.map g) _
+    refine (ofFamilyOverFlatEquiv F π (X.baseChangeFunctor.obj T)).injective
+      (FamilyOverFlatSection.ext_of_app_id hF (X.baseChangeFunctorHom T ≫ a) hV ?_)
+    refine (FamilyOverFlatSection.ofHom_app_id hF hπ _ _ _ hV).trans ?_
+    refine .trans ?_ (FamilyOverFlatSection.pullback_app_id (X.baseChangeFunctor.map g) _
       (EllObj.baseChangeFunctor_map_baseChangeFunctorHom_assoc g a) hV).symm
-    refine .trans ?_ (congrArg (g.left ≫ ·) (FlatFamilySection.ofHom_app_id hF hπ _ _ _ hV)).symm
+    refine .trans ?_
+      (congrArg (g.left ≫ ·) (FamilyOverFlatSection.ofHom_app_id hF hπ _ _ _ hV)).symm
     exact Category.assoc _ _ _
 
 /-- The section classified by a point `t` of the base change of `F V` has value the image of `t` in
 `F V`. -/
-theorem ofFlatFamilyRepresentableBy_homEquiv {X V : EllObj B} (hV : V.IsFlat) {a : X ⟶ V}
+theorem ofFamilyOverFlatRepresentableBy_homEquiv {X V : EllObj B} (hV : V.IsFlat) {a : X ⟶ V}
     {Z : Over X.base} {r : Z.left ⟶ F.obj V} (hr : IsPullback r Z.hom (π V) a.base)
     {T : Over X.base} (t : T ⟶ Z) :
-    (ofFlatFamilyEquiv F π (X.baseChangeFunctor.obj T)
-      ((ofFlatFamilyRepresentableBy hF hπ hV hr).homEquiv t)).app (𝟙 _)
+    (ofFamilyOverFlatEquiv F π (X.baseChangeFunctor.obj T)
+      ((ofFamilyOverFlatRepresentableBy hF hπ hV hr).homEquiv t)).app (𝟙 _)
         (X.baseChangeFunctorHom T ≫ a) hV = t.left ≫ r :=
   -- the section classified by `t` is `ofHom` with value `t.left ≫ r` by definition
-  FlatFamilySection.ofHom_app_id hF hπ _ _ _ _
+  FamilyOverFlatSection.ofHom_app_id hF hπ _ _ _ _
 
 private theorem isPullback_id_self (V : EllObj B) :
     IsPullback (𝟙 (F.obj V)) (Over.mk (π V)).hom (π V) (EllObj.Hom.base (𝟙 V)) :=
@@ -318,26 +322,45 @@ private theorem isPullback_id_self (V : EllObj B) :
 
 /-- **Over a flat object `V` the moduli problem of the family is represented by `F V`**: every
 scheme representing its fibre over `V` is identified with `F V`. -/
-noncomputable def ofFlatFamilyRepIso (D : (ofFlatFamily F π).RelRepData) {V : EllObj B}
+noncomputable def ofFamilyOverFlatRepIso (D : (ofFamilyOverFlat F π).RelRepData) {V : EllObj B}
     (hV : V.IsFlat) : D.rep V ≅ Over.mk (π V) :=
-  ((ofFlatFamilyRepresentableBy hF hπ hV (isPullback_id_self V)).uniqueUpToIso
+  ((ofFamilyOverFlatRepresentableBy hF hπ hV (isPullback_id_self V)).uniqueUpToIso
     (D.representableBy V)).symm
 
-/-- The identification `ofFlatFamilyRepIso` sends the point classifying a section to the value of
-the section. -/
-theorem comp_ofFlatFamilyRepIso_hom_left (D : (ofFlatFamily F π).RelRepData) {V : EllObj B}
+/-- The identification `ofFamilyOverFlatRepIso` sends the point classifying a section to the value
+of the section. -/
+theorem comp_ofFamilyOverFlatRepIso_hom_left (D : (ofFamilyOverFlat F π).RelRepData) {V : EllObj B}
     (hV : V.IsFlat) {T : Over V.base} (t : T ⟶ D.rep V) :
-    t.left ≫ (ofFlatFamilyRepIso hF hπ D hV).hom.left =
-      (ofFlatFamilyEquiv F π (V.baseChangeFunctor.obj T) ((D.representableBy V).homEquiv t)).app
+    t.left ≫ (ofFamilyOverFlatRepIso hF hπ D hV).hom.left =
+      (ofFamilyOverFlatEquiv F π (V.baseChangeFunctor.obj T) ((D.representableBy V).homEquiv t)).app
         (𝟙 _) (V.baseChangeFunctorHom T) hV := by
-  have h := ofFlatFamilyRepresentableBy_homEquiv hF hπ hV (isPullback_id_self V)
-    (t ≫ (ofFlatFamilyRepIso hF hπ D hV).hom)
+  have h := ofFamilyOverFlatRepresentableBy_homEquiv hF hπ hV (isPullback_id_self V)
+    (t ≫ (ofFamilyOverFlatRepIso hF hπ D hV).hom)
   rw [Category.comp_id] at h
-  -- `ofFlatFamilyRepIso` is by definition the inverse of the comparison `uniqueUpToIso`
+  -- `ofFamilyOverFlatRepIso` is by definition the inverse of the comparison `uniqueUpToIso`
   exact (Category.comp_id _).symm.trans <| h.symm.trans <|
-    congrArg (fun s ↦ (ofFlatFamilyEquiv F π (V.baseChangeFunctor.obj T) s).app (𝟙 _)
+    congrArg (fun s ↦ (ofFamilyOverFlatEquiv F π (V.baseChangeFunctor.obj T) s).app (𝟙 _)
       (V.baseChangeFunctorHom T) hV)
       (Functor.RepresentableBy.homEquiv_comp_uniqueUpToIso_inv _ (D.representableBy V) t)
+
+/-- The identifications `ofFamilyOverFlatRepIso` are compatible with arrows between flat objects:
+the morphism of representing schemes induced by `v : V ⟶ V'` corresponds to `F v`. -/
+@[reassoc]
+theorem repBaseChange_comp_ofFamilyOverFlatRepIso_hom_left
+    (D : (ofFamilyOverFlat F π).RelRepData) {V V' : EllObj B} (hV : V.IsFlat) (hV' : V'.IsFlat)
+    (v : V ⟶ V') :
+    D.repBaseChange v ≫ (ofFamilyOverFlatRepIso hF hπ D hV').hom.left =
+      (ofFamilyOverFlatRepIso hF hπ D hV).hom.left ≫ F.map v := by
+  have key {W : EllObj B} (hW : W.IsFlat) : (ofFamilyOverFlatRepIso hF hπ D hW).hom.left =
+      (ofFamilyOverFlatEquiv F π _ (D.universal W)).app (𝟙 _) (W.baseChangeFunctorHom (D.rep W))
+        hW := by
+    rw [← RelRepData.representableBy_homEquiv_id, ← comp_ofFamilyOverFlatRepIso_hom_left hF hπ]
+    exact (Category.id_comp _).symm
+  rw [key hV, key hV', RelRepData.repBaseChange_eq_universalMap_base,
+    ← FamilyOverFlatSection.app_map _ _ _ _ _ hV', ← D.map_universalMap_universal v,
+    ofFamilyOverFlatEquiv_map]
+  exact (FamilyOverFlatSection.pullback_app_id _ _
+    (D.universalMap_comp_baseChangeFunctorHom v) hV').symm
 
 end Representable
 
@@ -346,8 +369,8 @@ end Representable
 /-- Descent of the value of a section at `g : Y ⟶ X` and `a : Y ⟶ V` along an fpqc arrow
 `f : X' ⟶ X`: there is a unique point of `F V` with values in the base of `Y` which induces the
 values of `s` over all `Z ⟶ Y` which lift to `X'`. -/
-private theorem FlatFamilySection.existsUnique_descent {X X' : EllObj B} (f : X' ⟶ X)
-    [Surjective f.base] [Flat f.base] [QuasiCompact f.base] (s : FlatFamilySection F π X')
+private theorem FamilyOverFlatSection.existsUnique_descent {X X' : EllObj B} (f : X' ⟶ X)
+    [Surjective f.base] [Flat f.base] [QuasiCompact f.base] (s : FamilyOverFlatSection F π X')
     (hs : ∀ ⦃Z : EllObj B⦄ (k l : Z ⟶ X'), k ≫ f = l ≫ f → s.pullback k = s.pullback l)
     {Y V : EllObj B} (g : Y ⟶ X) (a : Y ⟶ V) (hV : V.IsFlat) :
     ∃! d : Y.base ⟶ F.obj V, ∀ ⦃Z : EllObj B⦄ (k : Z ⟶ Y) (l : Z ⟶ X'), k ≫ g = l ≫ f →
@@ -373,42 +396,45 @@ private theorem FlatFamilySection.existsUnique_descent {X X' : EllObj B} (f : X'
     rw [← hm, EllObj.comp_base, Category.assoc, EffectiveEpi.fac, ← s.app_comp, hml, Category.assoc]
   · exact EffectiveEpi.uniq p.base _ hd d (hd' p g' hg')
 
-/-- **The moduli problem of a family satisfies fpqc descent**, since morphisms to the schemes `F V`
-glue in the fpqc topology. -/
-theorem satisfiesFpqcDescent_ofFlatFamily : (ofFlatFamily F π).SatisfiesFpqcDescent where
+/-- **The moduli problem of a family satisfies fpqc descent.** -/
+theorem satisfiesFpqcDescent_ofFamilyOverFlat : (ofFamilyOverFlat F π).SatisfiesFpqcDescent where
   isSheafFor X' X f _ _ _ := by
+    -- The values of a section are obtained by gluing morphisms to `F V` in the fpqc topology.
     rw [Presieve.isSheafFor_singleton]
     intro s hs
     choose d hd hdu using fun (Y V : EllObj B) (g : Y ⟶ X) (a : Y ⟶ V) (hV : V.IsFlat) ↦
-      FlatFamilySection.existsUnique_descent f (ofFlatFamilyEquiv F π X' s)
+      FamilyOverFlatSection.existsUnique_descent f (ofFamilyOverFlatEquiv F π X' s)
         (fun Z k l h ↦ by
-          simpa only [ofFlatFamilyEquiv_map] using congrArg (ofFlatFamilyEquiv F π Z) (hs k l h))
+          simpa only [ofFamilyOverFlatEquiv_map] using
+            congrArg (ofFamilyOverFlatEquiv F π Z) (hs k l h))
         g a hV
-    let t : FlatFamilySection F π X :=
+    let t : FamilyOverFlatSection F π X :=
       { app {Y V} g a hV := d Y V g a hV
         app_over {Y V} g a hV := by
           obtain ⟨Y', p, g', hg', hsq⟩ := EllObj.exists_isPullback_base g f
           have : EffectiveEpi p.base := Scheme.effectiveEpi_of_isPullback_of_flat hsq
           rw [← cancel_epi p.base, reassoc_of% hd _ _ _ _ hV p g' hg',
-            FlatFamilySection.app_over, EllObj.comp_base]
+            FamilyOverFlatSection.app_over, EllObj.comp_base]
         app_comp {Z Y V} h g a hV := by
           refine (hdu _ _ _ _ hV _ fun W k l hkl ↦ ?_).symm
           rw [← Category.assoc, ← EllObj.comp_base, hd _ _ _ _ hV (k ≫ h) l (by simpa using hkl),
             Category.assoc]
         app_map {Y V V'} g a v hV hV' := by
           refine (hdu _ _ _ _ hV' _ fun W k l hkl ↦ ?_).symm
-          rw [reassoc_of% hd _ _ _ _ hV k l hkl, ← FlatFamilySection.app_map _ _ _ _ _ hV',
+          rw [reassoc_of% hd _ _ _ _ hV k l hkl, ← FamilyOverFlatSection.app_map _ _ _ _ _ hV',
             Category.assoc] }
-    refine ⟨(ofFlatFamilyEquiv F π X).symm t, ?_, fun t' ht' ↦ ?_⟩
-    · refine (ofFlatFamilyEquiv F π X').injective (FlatFamilySection.ext fun {Y V} g a hV ↦ ?_)
+    refine ⟨(ofFamilyOverFlatEquiv F π X).symm t, ?_, fun t' ht' ↦ ?_⟩
+    · refine (ofFamilyOverFlatEquiv F π X').injective <| FamilyOverFlatSection.ext
+        fun {Y V} g a hV ↦ ?_
       have := hd Y V (g ≫ f) a hV (𝟙 Y) g (Category.id_comp _)
       rw [EllObj.id_base, Category.id_comp, Category.id_comp] at this
-      rw [ofFlatFamilyEquiv_map, FlatFamilySection.pullback_app, Equiv.apply_symm_apply]
+      rw [ofFamilyOverFlatEquiv_map, FamilyOverFlatSection.pullback_app, Equiv.apply_symm_apply]
       exact this
-    · refine (ofFlatFamilyEquiv F π X).injective (FlatFamilySection.ext fun {Y V} g a hV ↦ ?_)
+    · refine (ofFamilyOverFlatEquiv F π X).injective <| FamilyOverFlatSection.ext
+        fun {Y V} g a hV ↦ ?_
       refine hdu _ _ _ _ hV _ fun Z k l hkl ↦ ?_
-      rw [← FlatFamilySection.app_comp, hkl, ← ht', ofFlatFamilyEquiv_map,
-        FlatFamilySection.pullback_app]
+      rw [← FamilyOverFlatSection.app_comp, hkl, ← ht', ofFamilyOverFlatEquiv_map,
+        FamilyOverFlatSection.pullback_app]
 
 section RelRepData
 
@@ -417,19 +443,20 @@ variable (hF : ∀ ⦃X Y : EllObj B⦄ (f : X ⟶ Y) [Flat f.base],
   (hπ : ∀ ⦃X Y : EllObj B⦄ (f : X ⟶ Y), F.map f ≫ π Y = π X ≫ f.base)
 
 include hF hπ in
-/-- **Relative representability of the moduli problem of a family.** Let `F` be cartesian along flat
-arrows, with `F V` affine over the base of `V` for every flat object `V`. Then the moduli problem of
-the family is relatively representable, by schemes affine over the bases. -/
-theorem exists_relRepData_ofFlatFamily (haff : ∀ V, V.IsFlat → IsAffineHom (π V)) :
-    ∃ D : (ofFlatFamily F π).RelRepData, D.HasProperty @IsAffineHom := by
+/-- **Relative representability of the moduli problem of a family.** Let `π` be natural and
+let `F` be cartesian along flat arrows, with `F V` affine over the base of `V` for every flat object
+`V`. Then the moduli problem of the family is relatively representable, by schemes affine over the
+bases. -/
+theorem exists_relRepData_ofFamilyOverFlat (haff : ∀ V, V.IsFlat → IsAffineHom (π V)) :
+    ∃ D : (ofFamilyOverFlat F π).RelRepData, D.HasProperty @IsAffineHom := by
   have h (X : EllObj B) : ∃ Z : Over X.base, IsAffineHom Z.hom ∧
-      Nonempty (((ofFlatFamily F π).fibre X).RepresentableBy Z) := by
+      Nonempty (((ofFamilyOverFlat F π).fibre X).RepresentableBy Z) := by
     obtain ⟨X', V, f, a, hV, _, _, _⟩ := exists_hom_isFlat X
     have hsq := IsPullback.of_hasPullback (π V) a.base
     have : IsAffineHom (Over.mk (pullback.snd (π V) a.base)).hom :=
       MorphismProperty.of_isPullback hsq (haff V hV)
-    exact satisfiesFpqcDescent_ofFlatFamily.exists_representableBy_fibre f
-      (ofFlatFamilyRepresentableBy hF hπ hV (Z := Over.mk (pullback.snd (π V) a.base)) hsq)
+    exact satisfiesFpqcDescent_ofFamilyOverFlat.exists_representableBy_fibre f
+      (ofFamilyOverFlatRepresentableBy hF hπ hV (Z := Over.mk (pullback.snd (π V) a.base)) hsq)
   choose Z hZ e using h
   exact ⟨⟨Z, fun X ↦ (e X).some⟩, (RelRepData.hasProperty_iff _).mpr hZ⟩
 

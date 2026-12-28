@@ -111,11 +111,11 @@ end EllObj
 
 namespace ModuliProblem
 
-/-- **An object representing a flat moduli problem is flat over `Ell/B`.** If `𝒬` is represented by
-`V`, the product of `X = (E/S)` with `V` is the base change of `E` to `𝒬_{E/S}`, since an arrow to
-`V` is a `𝒬`-structure. -/
+/-- **An object representing a flat moduli problem is flat over `Ell/B`.** -/
 theorem RelRepData.HasProperty.isFlat {Q : ModuliProblem B} {D : Q.RelRepData}
     (hD : D.HasProperty @Flat) {V : EllObj B} (R : Q.RepresentableBy V) : V.IsFlat := fun X ↦ by
+  -- An arrow to `V` is a `𝒬`-structure, so the product of `X = (E/S)` with `V` is the base change
+  -- of `E` to `𝒬_{E/S}`.
   refine ⟨_, X.baseChangeFunctorHom (D.rep X), R.homEquiv.symm (D.universal X),
     ⟨BinaryFan.isLimitMk (fun s ↦ D.classify s.fst (R.homEquiv s.snd)) (fun s ↦ by simp)
       (fun s ↦ R.homEquiv.injective ?_) fun s m h₁ h₂ ↦ D.hom_ext_universal (by simp [h₁]) ?_⟩, ?_⟩

@@ -81,6 +81,9 @@ also constructed relatively in `TauCeti.AlgebraicGeometry.Quotient.FiniteGroup.R
   `TauCeti.InvariantQuotient.isCategoricalQuotient_projection`.
 * `TauCeti.InvariantQuotient.isFinite_projection_of_locallyOfFiniteType`: the projection is finite
   if X admits an invariant morphism locally of finite type.
+* `TauCeti.InvariantQuotient.isIso_desc_of_forall_exists`: an affine invariant morphism `X ⟶ Y`
+  identifies `Y` with `X/G` if, locally on `Y`, the sections of `Y` are the invariant sections of
+  `X`.
 * `TauCeti.InvariantQuotient.isPullback_map_of_isIso_desc`: the quotient commutes with a base change
   if the base change of the projection is again a quotient by `G`.
 * `TauCeti.InvariantQuotient.isAffineHom_desc`: if `X` is affine over a base `S` and `G` acts over
@@ -511,7 +514,7 @@ preimages of the affine opens of `S` form an invariant affine cover. -/
 lemma hasInvariantAffineCover_of_isAffineHom {S : Scheme.{u}} (π : X ⟶ S) [IsAffineHom π]
     (hπ : ∀ g, (σ g).asIso.hom ≫ π = π) : HasInvariantAffineCover σ := fun x ↦ by
   obtain ⟨V, hV, hx, -⟩ := exists_isAffineOpen_mem_and_subset (TopologicalSpace.Opens.mem_top (π x))
-  exact ⟨⟨π ⁻¹ᵁ V, hV.preimage π, .preimage hπ V⟩, hx⟩
+  exact ⟨⟨π ⁻¹ᵁ V, hV.preimage π, .preimage_of_comp_eq hπ V⟩, hx⟩
 
 /-- **Invariant affine covers pull back.** If the invariant affine opens cover `X`, and `X'` is the
 base change along `g : S' ⟶ S` of `X` over `S`, with an action of `G` over `S'` for which
@@ -545,9 +548,8 @@ lemma HasInvariantAffineCover.of_isPullback (hσ : HasInvariantAffineCover σ) {
   have : IsAffine U.val := U.property.1
   have hA : IsAffineOpen (f ⁻¹ᵁ U.val ⊓ π' ⁻¹ᵁ W) :=
     .of_isIso (Scheme.Hom.isPullback_resLE sq hWV hUV rfl).isoPullback.hom
-  refine ⟨⟨f ⁻¹ᵁ U.val ⊓ π' ⁻¹ᵁ W, hA, .inf ?_ (.preimage hπ' W)⟩, hxU, hxW⟩
-  refine Scheme.Opens.isInvariant_iff.mpr fun a ↦ ?_
-  rw [← Scheme.Hom.comp_preimage, hf a, Scheme.Hom.comp_preimage, U.property.2.preimage_eq a]
+  exact ⟨⟨f ⁻¹ᵁ U.val ⊓ π' ⁻¹ᵁ W, hA, (U.property.2.preimage hf).inf (.preimage_of_comp_eq hπ' W)⟩,
+    hxU, hxW⟩
 
 variable (σ) in
 /-- The open cover of `X` by the spectra `Spec Γ(X, U)` of its invariant affine opens. -/
@@ -925,6 +927,52 @@ theorem isAffineHom_desc {S : Scheme.{u}} (π : X ⟶ S) [IsAffineHom π]
     have h₂ : projection σ hσ ⁻¹' ((chartι σ U).opensRange : Set (quotient σ)) = U.val := by
       rw [← Scheme.Hom.coe_preimage, projection_preimage_opensRange_chartι]
     exact h₁.trans h₂.symm
+
+/-- **Recognition of the quotient by a finite group.** Let `p : X ⟶ Y` be an affine `G`-invariant
+morphism. If every point of `Y` has an affine open neighbourhood `W` such that pullback identifies
+the sections over `W` with the `G`-invariant sections over `p⁻¹(W)`, then `p` induces an isomorphism
+`X/G ≅ Y`. -/
+theorem isIso_desc_of_forall_exists {Y : Scheme.{u}} (p : X ⟶ Y) [IsAffineHom p]
+    (hp : ∀ g, (σ g).asIso.hom ≫ p = p)
+    (h : ∀ y : Y, ∃ W : Y.Opens, y ∈ W ∧ IsAffineOpen W ∧ Function.Injective (p.app W) ∧
+      letI := Scheme.sectionsMulSemiringAction σ (.preimage_of_comp_eq hp W)
+      ∀ a : Γ(X, p ⁻¹ᵁ W), (∀ g : G, g • a = a) → a ∈ Set.range (p.app W)) :
+    IsIso (desc σ p hp) := by
+  choose W hyW hW hinj hinv using h
+  have hσ : HasInvariantAffineCover σ := hasInvariantAffineCover_of_isAffineHom p hp
+  let 𝒰 : Y.OpenCover := .mkOfCovers Y (fun y ↦ Spec Γ(Y, W y)) (fun y ↦ (hW y).fromSpec)
+    (fun y ↦ ⟨y, (hW y).range_fromSpec.ge (hyW y)⟩) inferInstance
+  refine IsZariskiLocalAtTarget.of_openCover (P := MorphismProperty.isomorphisms Scheme) 𝒰
+    fun (y : Y) ↦ ?_
+  let U : InvariantAffineOpens σ := ⟨p ⁻¹ᵁ W y, (hW y).preimage p, .preimage_of_comp_eq hp (W y)⟩
+  let := Scheme.sectionsMulSemiringAction σ U.property.2
+  let φ : Γ(Y, W y) →+* FixedPoints.subring Γ(X, U.val) G :=
+    (p.app (W y)).hom.codRestrict _ fun s g ↦ Scheme.smul_app_apply hp (W y) g s
+  have hφ : Function.Bijective φ :=
+    ⟨fun a b hab ↦ hinj y congr(($hab).val), fun a ↦
+      have ⟨s, hs⟩ := hinv y a.val a.property
+      ⟨s, Subtype.ext hs⟩⟩
+  have : IsIso (CommRingCat.ofHom φ) := (ConcreteCategory.isIso_iff_bijective _).mpr hφ
+  -- On the chart of `p⁻¹(W)`, the descent of `p` is the spectrum of the bijection `φ`.
+  have hw : chartι σ U ≫ desc σ p hp = Spec.map (CommRingCat.ofHom φ) ≫ (hW y).fromSpec := by
+    apply AffineInvariantQuotient.hom_ext_of_finite (A := Γ(X, U.val)) (G := G)
+    rw [chartι_desc, AffineInvariantQuotient.projection_descOfFinite,
+      AffineInvariantQuotient.projection_def, ← Spec.map_comp_assoc,
+      ← IsAffineOpen.SpecMap_appLE_fromSpec p (hW y) U.property.1 le_rfl, ← Scheme.Hom.app_eq_appLE]
+    -- the composite of `φ` with the inclusion of the invariants is `p.app (W y)` by definition
+    rfl
+  have hsq : IsPullback (chartι σ U) (Spec.map (CommRingCat.ofHom φ)) (desc σ p hp)
+      (hW y).fromSpec := by
+    refine (IsOpenImmersion.isPullback _ _ _ _ hw ?_).flip
+    ext z
+    obtain ⟨x, rfl⟩ := (projection σ hσ).surjective z
+    rw [IsAffineOpen.opensRange_fromSpec, SetLike.mem_coe, SetLike.mem_coe,
+      ← Scheme.Hom.mem_preimage (projection σ hσ), ← Scheme.Hom.mem_preimage (projection σ hσ),
+      projection_preimage_opensRange_chartι, ← Scheme.Hom.comp_preimage, projection_desc]
+  have : IsIso (pullback.snd (desc σ p hp) (hW y).fromSpec) := by
+    rw [← hsq.isoPullback_inv_snd]
+    infer_instance
+  exact (MorphismProperty.isomorphisms.iff _).mpr this
 
 end UniversalProperty
 
