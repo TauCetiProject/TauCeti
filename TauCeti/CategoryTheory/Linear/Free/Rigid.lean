@@ -125,6 +125,7 @@ theorem embedding_mapLeftDualIso (X : C) [HasLeftDual X] :
     (embedding R C).mapLeftDualIso X = Iso.refl _ := by
   apply Iso.ext
   rw [Functor.mapLeftDualIso_hom_eq_leftMate]
+  -- Both pairings coincide since instHasLeftDual uses mapExactPairing by definition.
   exact ExactPairing.leftMate_id ((embedding R C).mapExactPairing (ᘁX) X)
 
 /-- The right dual comparison of the embedding is the identity. -/
@@ -133,6 +134,7 @@ theorem embedding_mapRightDualIso (X : C) [HasRightDual X] :
     (embedding R C).mapRightDualIso X = Iso.refl _ := by
   apply Iso.ext
   rw [Functor.mapRightDualIso_hom_eq_rightMate]
+  -- Both pairings coincide since instHasRightDual uses mapExactPairing by definition.
   exact ExactPairing.rightMate_id ((embedding R C).mapExactPairing X Xᘁ)
 
 /-- Taking the left mate commutes with embedding a morphism. -/
@@ -256,6 +258,9 @@ private theorem lift_μ_comp_map_evaluation_comp_η (X Y : C) [ExactPairing X Y]
         μ F Y X ≫ F.map (ε_ X Y) ≫ Functor.OplaxMonoidal.η F := by
   have h := congrArg (lift R F).map (embedding_mapExactPairing_evaluation R X Y)
   have he := h.trans (lift_map_embedding_map R F (ε_ X Y))
+  -- rw cannot match lift_μ at the embedded objects. Congruence lets Lean reduce
+  -- (lift R F).obj ((embedding R C).obj X) to F.obj X and the tensor and unit
+  -- of Free R C to those of C when matching the endpoints.
   exact congrArg₂ (· ≫ ·) (lift_μ (R := R) F Y X)
     (congrArg₂ (· ≫ ·) he (lift_η (R := R) F))
 
@@ -272,6 +277,7 @@ theorem lift_mapLeftDualIso (X : C) [HasLeftDual X]
   refine (Functor.whiskerLeft_mapLeftDualIso_hom_evaluation (F := lift R F)
     ((embedding R C).obj X)).trans ?_
   refine Eq.trans ?_ (Functor.whiskerLeft_mapLeftDualIso_hom_evaluation (F := F) X).symm
+  -- instHasLeftDual chooses the embedded left dual and mapExactPairing by definition.
   exact lift_μ_comp_map_evaluation_comp_η R F (ᘁX) X
 
 /-- The right dual comparison of the linear extension is the original comparison. -/
@@ -287,6 +293,7 @@ theorem lift_mapRightDualIso (X : C) [HasRightDual X]
   refine (Functor.mapRightDualIso_hom_whiskerRight_evaluation (F := lift R F)
     ((embedding R C).obj X)).trans ?_
   refine Eq.trans ?_ (Functor.mapRightDualIso_hom_whiskerRight_evaluation (F := F) X).symm
+  -- instHasRightDual chooses the embedded right dual and mapExactPairing by definition.
   exact lift_μ_comp_map_evaluation_comp_η R F X Xᘁ
 
 /-- The bidual comparison of the linear extension is the original comparison. -/

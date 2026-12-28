@@ -84,6 +84,8 @@ theorem pivotalIsoApp_embedding_obj (X : C) :
 instance isPivotal_embedding : (embedding R C).IsPivotal :=
   Functor.isPivotal_iff_map_pivotalIsoApp_hom_comp_mapDoubleRightDualIso_hom.mpr fun X => by
     rw [embedding_mapDoubleRightDualIso, Iso.refl_hom, pivotalIsoApp_embedding_obj]
+    -- The bidual of the image is definitionally the image of the bidual, so
+    -- Category.comp_id applies directly at this common endpoint.
     exact Category.comp_id _
 
 variable {D : Type u} [Category.{v} D] [Preadditive D] [Linear R D] [MonoidalCategory D]
