@@ -73,6 +73,9 @@ lengths over the two-dimensional local ring `𝒪_z`
   not vanish at the generic points of the fibres of `p`;
 * `Chow.principalIntersection_mem_cyclesOfDimension`: over a field, `f · α` has dimension one less
   than `α`;
+* `Chow.principalIntersection_locallyFiniteSum`: `α ↦ f · α` commutes with locally finite sums;
+* `Chow.map_div_eq_principalIntersection_sub`: if `r = f / g` on the closure of `v`, then the
+  pushforward of `div r` to `X` is `f · [closure {v}] - g · [closure {v}]`;
 * `Chow.principalIntersection_comm`: `f · (g · α) = g · (f · α)` when `f`, `g` and `α` meet
   properly.
 
@@ -305,6 +308,87 @@ theorem principalIntersection_mul {f g : Γ(X, ⊤)} {α : AlgebraicCycle X ℤ}
     exact Units.ext (by simp only [Units.val_mk0, Units.val_mul, map_mul])
   rw [principalIntersection, cartierIntersection_congr hD, cartierIntersection_add,
     add_apply, principalIntersection, principalIntersection]
+
+/-- For functions `f` and `g` on `X`, the cycle `f · α - g · α` is the cycle of a rational
+equivalence `RatEquivFamily.ofSupport α r`. The rational function `r v` is `f / g` if neither `f`
+nor `g` vanishes at `v`, and it is `1` if both vanish there. -/
+theorem RatEquivFamily.exists_cycle_ofSupport_eq_principalIntersection_sub {k : ℤ}
+    (α : cyclesOfDimension X (k + 1)) (f g : Γ(X, ⊤)) :
+    ∃ r : ∀ v : X, (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subscheme.functionFieldˣ,
+      (RatEquivFamily.ofSupport α r).cycle =
+          principalIntersection f (α : AlgebraicCycle X ℤ) - principalIntersection g α ∧
+        ∀ v, (v ∈ X.basicOpen f → v ∈ X.basicOpen g →
+            Scheme.germToFunctionField _ ⊤
+                ((vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subschemeι.appTop g) * r v =
+              Scheme.germToFunctionField _ ⊤
+                ((vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subschemeι.appTop f)) ∧
+          (v ∉ X.basicOpen f → v ∉ X.basicOpen g → r v = 1) := by
+  classical
+  -- the restriction of `h` to the closure of `v`, replaced by `1` if it vanishes
+  let c (h : Γ(X, ⊤)) (v : X) :
+      (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subscheme.functionFieldˣ :=
+    if h0 : Scheme.germToFunctionField _ ⊤
+      ((vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subschemeι.appTop h) = 0 then 1
+    else .mk0 _ h0
+  have hc (h : Γ(X, ⊤)) (v : X) : Scheme.principalCartierDivisor _ (c h v) =
+      restrictDivisor h v := by
+    simp only [c, restrictDivisor]
+    split_ifs
+    · exact Scheme.principalCartierDivisor_one _
+    · rfl
+  refine ⟨fun v ↦ c f v / c g v, ?_, fun v ↦ ⟨fun hf hg ↦ ?_, fun hf hg ↦ ?_⟩⟩
+  · rw [principalIntersection, principalIntersection, ← _root_.sub_apply,
+      ← cartierIntersection_sub]
+    refine RatEquivFamily.cycle_ofSupport _ α fun v _ ↦ ?_
+    rw [Pi.sub_apply, eq_sub_iff_add_eq, ← hc g, ← Scheme.principalCartierDivisor_mul,
+      div_mul_cancel, hc]
+  · have hf' := mt germToFunctionField_vanishingIdeal_closure_singleton_eq_zero_iff.mp
+      (not_not.mpr hf)
+    have hg' := mt germToFunctionField_vanishingIdeal_closure_singleton_eq_zero_iff.mp
+      (not_not.mpr hg)
+    simp only [c, dite_eq_right hf', dite_eq_right hg', Units.val_div_eq_div_val, Units.val_mk0]
+    exact mul_div_cancel₀ _ hg'
+  · rw [← germToFunctionField_vanishingIdeal_closure_singleton_eq_zero_iff] at hf hg
+    simp only [c, dite_eq_left hf, dite_eq_left hg, div_one]
+
+/-- Let `i : W ⟶ X` be an integral closed subscheme and `r` a rational function on `W` which is the
+quotient `f / g` of the restrictions of two functions on `X`, with `f` not zero on `W`. Then
+`i_* div r = f · [W] - g · [W]`. -/
+theorem map_div_eq_principalIntersection_sub [DecidableEq X] {W : Scheme.{u}} [IsIntegral W]
+    [IsLocallyNoetherian W] (i : W ⟶ X) [IsClosedImmersion i] (r : W.functionFieldˣ)
+    {f g : Γ(X, ⊤)} (hf : W.germToFunctionField ⊤ (i.appTop f) ≠ 0)
+    (hr : W.germToFunctionField ⊤ (i.appTop g) * r = W.germToFunctionField ⊤ (i.appTop f)) :
+    AlgebraicCycle.map i height height (AlgebraicCycle.div r) =
+      principalIntersection f (Function.locallyFinsuppWithin.single (i (genericPoint W)) 1) -
+        principalIntersection g (Function.locallyFinsuppWithin.single (i (genericPoint W)) 1) := by
+  have hg := left_ne_zero_of_mul (hr ▸ hf)
+  ext x
+  rw [Function.locallyFinsuppWithin.coe_sub, Pi.sub_apply]
+  by_cases hx : x ∈ Set.range i
+  · obtain ⟨w, rfl⟩ := hx
+    rw [AlgebraicCycle.map_height_apply_of_isClosedImmersion, AlgebraicCycle.div_apply,
+      principalIntersection_single_apply, principalIntersection_single_apply, ← hr,
+      Scheme.ord_mul hg r.ne_zero, add_sub_cancel_left]
+  · have h : ¬ i (genericPoint W) ⤳ x := fun h ↦
+      hx (h.mem_closed i.isClosedEmbedding.isClosed_range ⟨_, rfl⟩)
+    rw [AlgebraicCycle.map_apply_eq_zero_of_notMem_range _ _ _ _ hx,
+      principalIntersection_single_apply_of_not_specializes f h,
+      principalIntersection_single_apply_of_not_specializes g h, sub_zero]
+
+/-- The intersections of a function with a locally finite family of cycles form a locally finite
+family. -/
+lemma locallyFinite_support_principalIntersection (f : Γ(X, ⊤)) {ι : Type*}
+    {α : ι → AlgebraicCycle X ℤ} (hα : LocallyFinite fun i ↦ (α i).support) :
+    LocallyFinite fun i ↦ (principalIntersection f (α i)).support :=
+  locallyFinite_support_cartierIntersection _ hα
+
+/-- The intersection with a function commutes with locally finite sums of cycles. -/
+lemma principalIntersection_locallyFiniteSum (f : Γ(X, ⊤)) {ι : Type*}
+    (α : ι → AlgebraicCycle X ℤ) (hα : LocallyFinite fun i ↦ (α i).support) :
+    principalIntersection f (Function.locallyFinsupp.locallyFiniteSum α hα) =
+      Function.locallyFinsupp.locallyFiniteSum (fun i ↦ principalIntersection f (α i))
+        (locallyFinite_support_principalIntersection f hα) :=
+  cartierIntersection_locallyFiniteSum _ α hα
 
 /-- The intersection with the zero function is zero. -/
 @[simp]

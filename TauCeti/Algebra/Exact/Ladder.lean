@@ -28,6 +28,24 @@ the same image as `y` under `g`
 the snake lemma at `ker γ` when `coker α = 0`. The maps `f` and `f'` need not be injective, and
 only `N₂` has to be an additive group, not necessarily commutative.
 
+## Kernels and images of one map of a ladder
+
+In the four lemma one deduces that a vertical map is injective or surjective from hypotheses on its
+three neighbours. Two versions with fewer hypotheses describe what is left when a neighbour is not
+controlled. Given a commutative ladder
+
+```text
+M₁ --f--> M₂ --g--> M₃ --h--> M₄
+|α        |β        |γ        |δ
+N₁ --f'-> N₂ --g'-> N₃ --h'-> N₄
+```
+
+with exact rows and `α` surjective, if `β` is injective then `ker γ` meets `ker h` trivially
+(`Function.Exact.eq_zero_of_surjective_of_injective`), and if `δ` is injective then `y ∈ N₂` lies in
+the range of `β` as soon as `g' y` lies in the range of `γ`
+(`Function.Exact.mem_range_of_surjective_of_injective`). When `h` or `g` is multiplication by a
+scalar `r` these say that `ker γ` has no `r`-torsion and that `coker β` has none.
+
 ## The Mayer–Vietoris sequence of a ladder
 
 Given a commutative ladder of additive groups with exact rows in which every third vertical map is
@@ -77,6 +95,57 @@ theorem Function.Exact.exists_apply_eq_zero_and_apply_eq_of_surjective
   obtain ⟨x, hx⟩ := (hfg' (-β y)).1 <| by simpa [h] using (map_add g' (-β y) (β y)).symm
   obtain ⟨w, rfl⟩ := hα x
   exact ⟨w, by simp [hαβ, hx], by simp [hfg]⟩
+
+/-- **The kernel of a map of a ladder, without its right neighbour.** Given a commutative diagram of
+additive homomorphisms
+
+```text
+M₁ --f--> M₂ --g--> M₃ --h--> M₄
+|α        |β        |γ
+N₁ --f'-> N₂ --g'-> N₃
+```
+
+whose top row is exact at `M₃` and composes to zero at `M₂`, and whose bottom row is exact, if `α`
+is surjective and `β` is injective, then `ker γ` and `ker h` meet trivially. With an injective map
+`M₄ → N₄` completing the ladder, `ker γ ≤ ker h` and this is the four lemma. -/
+theorem Function.Exact.eq_zero_of_surjective_of_injective
+    {M₁ M₂ M₃ M₄ N₁ N₂ N₃ : Type*} [AddZeroClass M₁] [AddZeroClass M₂] [AddZeroClass M₃]
+    [AddZeroClass M₄] [AddZeroClass N₁] [AddZeroClass N₂] [AddZeroClass N₃] {f : M₁ →+ M₂}
+    {g : M₂ →+ M₃} {h : M₃ →+ M₄} {f' : N₁ →+ N₂} {g' : N₂ →+ N₃} {α : M₁ →+ N₁} {β : M₂ →+ N₂}
+    {γ : M₃ →+ N₃} (hgh : Exact g h) (hfg : ∀ x, g (f x) = 0) (hfg' : Exact f' g')
+    (hα : Surjective α) (hβ : Injective β) (hαβ : ∀ x, β (f x) = f' (α x))
+    (hβγ : ∀ y, γ (g y) = g' (β y)) {x : M₃} (hx : h x = 0) (hγ : γ x = 0) : x = 0 := by
+  obtain ⟨y, rfl⟩ := (hgh x).1 hx
+  obtain ⟨z, hz⟩ := (hfg' (β y)).1 <| by rw [← hβγ, hγ]
+  obtain ⟨w, rfl⟩ := hα z
+  rw [← hβ ((hαβ w).trans hz), hfg]
+
+/-- **The image of a map of a ladder.** Given a commutative diagram of additive homomorphisms
+
+```text
+M₁ --f--> M₂ --g--> M₃ --h--> M₄
+|α        |β        |γ        |δ
+N₁ --f'-> N₂ --g'-> N₃ --h'-> N₄
+```
+
+whose top row is exact at `M₃` and whose bottom row is exact at `N₂` and composes to zero at `N₃`,
+if `α` is surjective and `δ` is injective, then `y ∈ N₂` lies in the range of `β` as soon as `g' y`
+lies in the range of `γ`. For `γ` surjective this is the four lemma. -/
+theorem Function.Exact.mem_range_of_surjective_of_injective
+    {M₁ M₂ M₃ M₄ N₁ N₂ N₃ N₄ : Type*} [AddZeroClass M₁] [AddZeroClass M₂] [AddZeroClass M₃]
+    [AddZeroClass M₄] [AddZeroClass N₁] [AddGroup N₂] [AddZeroClass N₃] [AddZeroClass N₄]
+    {f : M₁ →+ M₂} {g : M₂ →+ M₃} {h : M₃ →+ M₄} {f' : N₁ →+ N₂} {g' : N₂ →+ N₃} {h' : N₃ →+ N₄}
+    {α : M₁ →+ N₁} {β : M₂ →+ N₂} {γ : M₃ →+ N₃} {δ : M₄ →+ N₄}
+    (hgh : Exact g h) (hfg' : Exact f' g') (hgh' : ∀ y, h' (g' y) = 0)
+    (hα : Surjective α) (hδ : Injective δ) (hαβ : ∀ x, β (f x) = f' (α x))
+    (hβγ : ∀ y, γ (g y) = g' (β y)) (hγδ : ∀ z, δ (h z) = h' (γ z)) {y : N₂}
+    (hy : g' y ∈ Set.range γ) : y ∈ Set.range β := by
+  obtain ⟨x, hx⟩ := hy
+  obtain ⟨x, rfl⟩ := (hgh x).1 <| hδ <| by rw [hγδ, hx, hgh', map_zero]
+  obtain ⟨z, hz⟩ := (hfg' (-β x + y)).1 <| by
+    rw [map_add, ← hx, hβγ, ← map_add, neg_add_cancel, map_zero]
+  obtain ⟨w, rfl⟩ := hα z
+  exact ⟨x + f w, by rw [map_add, hαβ, hz, add_neg_cancel_left]⟩
 
 namespace Function.Exact
 
