@@ -51,9 +51,14 @@ namespace Ideal
 
 variable {I : Ideal R}
 
-/-- If the integral closure of the Rees algebra `R[It]` in `R[t]` is a finite `R[It]`-module, there
-is `ℓ` such that `(I ^ (n + ℓ))‾ = I ^ n * (I ^ ℓ)‾` for every `n`. -/
-theorem exists_forall_integralClosure_pow_add_eq_of_finite
+/-- The identification of `R[X]` with `PolynomialModule R R` preserves coefficients. -/
+private theorem coeff_equivPolynomialSelf_symm (f : R[X]) (n : ℕ) :
+    (PolynomialModule.equivPolynomialSelf.symm f).coeff n = f.coeff n :=
+  rfl
+
+/-- Over a Noetherian ring, if the integral closure of the Rees algebra `R[It]` in `R[t]` is a
+finite `R[It]`-module, there is `ℓ` such that `(I ^ (n + ℓ))‾ = I ^ n * (I ^ ℓ)‾` for every `n`. -/
+theorem exists_forall_integralClosure_pow_add_eq_of_finite [IsNoetherianRing R]
     [h : Module.Finite (reesAlgebra I) (_root_.integralClosure (reesAlgebra I) R[X])] :
     ∃ ℓ, ∀ n, (I ^ (n + ℓ)).integralClosure = I ^ n * (I ^ ℓ).integralClosure := by
   -- the integral closures of the powers form an `I`-filtration of `R`
@@ -67,21 +72,15 @@ theorem exists_forall_integralClosure_pow_add_eq_of_finite
   have hF : F.submodule.map e.toLinearMap =
       (_root_.integralClosure (reesAlgebra I) R[X]).toSubmodule := by
     ext f
-    rw [Submodule.mem_map_equiv, Subalgebra.mem_toSubmodule, mem_integralClosure_reesAlgebra_iff]
-    rfl
+    rw [Submodule.mem_map_equiv, Subalgebra.mem_toSubmodule, mem_integralClosure_reesAlgebra_iff,
+      Filtration.mem_submodule]
+    simp only [e, F, LinearEquiv.restrictScalars_symm_apply, coeff_equivPolynomialSelf_symm]
   have hfg : F.submodule.FG := (Submodule.fg_map_iff e.toLinearMap e.injective).mp
     (hF ▸ Module.Finite.iff_fg.mp h)
-  -- so it is generated in bounded degrees, that is, the filtration is stable
-  let G (n : ℕ) : Submodule (reesAlgebra I) (PolynomialModule R R) :=
-    Submodule.span _ (⋃ i ≤ n, PolynomialModule.single R i '' (F.N i : Set R))
-  have hG : Monotone G := fun _ _ hle ↦
-    Submodule.span_mono (Set.iUnion₂_mono' fun i hi ↦ ⟨i, hi.trans hle, subset_rfl⟩)
-  have hsup : ⨆ n, G n = F.submodule := by
-    rw [← Submodule.span_iUnion, ← F.submodule_span_single, Set.biUnion_le_eq_iUnion]
-  obtain ⟨n₀, hn₀⟩ := hfg.stabilizes_of_iSup_eq ⟨G, hG⟩ hsup
-  obtain ⟨ℓ, hℓ⟩ := Filtration.Stable.exists_pow_smul_eq
-    ⟨n₀, (F.submodule_eq_span_le_iff_stable_ge n₀).mp hn₀⟩
-  exact ⟨ℓ, fun n ↦ add_comm ℓ n ▸ hℓ n⟩
+  -- so the filtration is stable
+  obtain ⟨ℓ, hℓ⟩ :=
+    ((F.submodule_fg_iff_stable fun _ ↦ IsNoetherian.noetherian _).mp hfg).exists_pow_smul_eq
+  exact ⟨ℓ, fun n ↦ by simpa only [F, smul_eq_mul, add_comm] using hℓ n⟩
 
 /-- Over a Noetherian ring, if `(I ^ (n + k))‾ ≤ I ^ n` for every `n`, then the integral closure of
 the Rees algebra `R[It]` in `R[t]` is a finite `R[It]`-module: it lies in the `R[It]`-submodule of
