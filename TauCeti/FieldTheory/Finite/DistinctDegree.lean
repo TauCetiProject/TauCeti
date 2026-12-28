@@ -71,6 +71,16 @@ behind `Polynomial.isUnit_distinctDegreeRemainder`.
   Press, 2013. Used: Theorem 14.2, p. 380; Algorithm 14.3 and Theorem 14.4, p. 381.
 * V. Shoup, *A Computational Introduction to Number Theory and Algebra*, version 2, 2008.
   Used: Theorem 19.10, p. 513; section 20.4.1, pp. 530-531.
+* B. J. Braams, `lean-POLY` (<https://github.com/bjbraams/lean-POLY>), commit `be3d095`,
+  `POLY/FactorizationAlgorithms/DistinctDegree.lean` and `Basic.lean`, a prior formalization.
+  The definitions `distinctDegreeRemainder` and `distinctDegreeFactor` and the statements of
+  `distinctDegreeRemainder_eq_prod`, `distinctDegreeFactor_eq_prod`,
+  `distinctDegreeRemainder_eq_one` and `prod_distinctDegreeFactor` for monic squarefree `f`
+  follow it. It has the same induction on the remainders, through products of filtered
+  normalized factors. `TauCeti.RingTheory.UniqueFactorizationDomain.GCDMonoid` generalizes the
+  gcd formula of its `Basic.lean`. Its `DistinctDegree.lean` also has counterparts of
+  `Polynomial.gcd_X_pow_card_pow_sub_X_eq_prod` (in `TauCeti.FieldTheory.Finite.Irreducible`) and
+  `Polynomial.card_roots_toFinset_eq_natDegree_gcd` (in `TauCeti.FieldTheory.Finite.ProdXSubC`).
 -/
 
 public section

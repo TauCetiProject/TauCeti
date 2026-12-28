@@ -19,6 +19,13 @@ duplicates, then the gcd of `P` with `f` is their product. In particular, this h
 
 * `UniqueFactorizationMonoid.gcd_eq_prod_filter_normalizedFactors`: for `f ≠ 0`, `gcd P f` is the
   product of the normalized factors of `f` that divide `P`, when these have no duplicates.
+
+## References
+
+* B. J. Braams, `lean-POLY` (<https://github.com/bjbraams/lean-POLY>), commit `be3d095`,
+  `POLY/FactorizationAlgorithms/Basic.lean`, a prior formalization. Its theorem
+  `gcd_eq_prod_filter_normalizedFactors` is the statement for a squarefree polynomial over a
+  field, and the theorem of this file generalizes it.
 -/
 
 public section
