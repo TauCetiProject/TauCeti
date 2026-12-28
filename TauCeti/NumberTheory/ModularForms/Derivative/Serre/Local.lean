@@ -14,6 +14,7 @@ public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.Iterate
 import TauCeti.Analysis.Complex.UpperHalfPlane.Smoothness
 import TauCeti.NumberTheory.ModularForms.Basic
 import TauCeti.NumberTheory.ModularForms.Derivative.Basic
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 
 /-!
 # Local changing-weight Serre calculus
@@ -238,9 +239,13 @@ theorem serreIter_slash_eqOn (k : ℤ) {F : ℍ → ℂ} {U : Set ℍ}
     ∀ j : ℕ, Set.EqOn (serreIter k j F ∣[k + 2 * (j : ℤ)] γ)
       (serreIter k j (F ∣[k] γ)) ((fun z : ℍ ↦ γ • z) ⁻¹' U) := by
   have hcont : Continuous (fun z : ℍ ↦ γ • z) := by
-    have hdet : 0 < (Matrix.SpecialLinearGroup.mapGL ℝ γ).val.det := by simp
-    simpa only [Matrix.SpecialLinearGroup.mapGL_smul] using
-      (mdifferentiable_smul hdet).continuous
+    have hdet : (γ : GL (Fin 2) ℝ).val.det = 1 := by
+      rw [← Matrix.GeneralLinearGroup.val_det_apply]
+      simp
+    simpa only [Matrix.SpecialLinearGroup.coe_GL_eq_mapGL,
+      Matrix.SpecialLinearGroup.mapGL_smul] using
+      (mdifferentiable_smul (g := (γ : GL (Fin 2) ℝ))
+        (by rw [hdet]; norm_num)).continuous
   intro j
   induction j with
   | zero =>
@@ -272,8 +277,9 @@ theorem serreIter_one_slash_eqOn_of_character (w : ℤ) {F : ℍ → ℂ} {U : S
     ((hF.mdifferentiableAt (hU.mem_nhds hz)).const_smul χ).congr_of_eventuallyEq
       (h.eventuallyEq_of_mem (hU.mem_nhds hz))
   have htrans : MDiffAt F (γ • z) := by
-    simpa only [Matrix.SpecialLinearGroup.mapGL_smul] using
-      (mdifferentiableAt_smul_of_slash (g := Matrix.SpecialLinearGroup.mapGL ℝ γ)
+    simpa only [Matrix.SpecialLinearGroup.coe_GL_eq_mapGL,
+      Matrix.SpecialLinearGroup.mapGL_smul] using
+      (mdifferentiableAt_smul_of_slash (g := (γ : GL (Fin 2) ℝ))
         (by simpa only [ModularForm.SL_slash] using hslash))
   have hs : (serreIter w 1 F ∣[w + 2] γ) z = serreIter w 1 (F ∣[w] γ) z := by
     simpa only [serreIter_one] using serreDerivative_slash_equivariant_at (k := w) htrans
