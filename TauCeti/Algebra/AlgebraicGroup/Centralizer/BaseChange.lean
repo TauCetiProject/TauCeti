@@ -43,10 +43,14 @@ variable {R S H C : Type*} [CommRing R] [CommRing S] [Algebra R S] [CommRing H] 
 
 /-- Let `A` be an `S`-algebra. An `A`-valued point `g` of `G` centralizes `L → G` if and only if the
 corresponding point of `G_S` centralizes `L_S → G_S`. -/
+@[simp]
 theorem baseChangePointsMulEquiv_mem_centralizerPointsSubgroup_iff (π : H →ₐc[R] C) {A : Type*}
     [CommRing A] [Algebra R A] [Algebra S A] [IsScalarTower R S A] (g : WithConv (H →ₐ[R] A)) :
-    AlgHom.baseChangePointsMulEquiv (k := R) (K := S) g ∈
-        centralizerPointsSubgroup (Bialgebra.TensorProduct.map (.id S S) π) (.of S A) ↔
+    -- `no_index` hides the carriers of `.of S A` and `.of S (S ⊗[R] H)` from the index of `simp`,
+    -- which does not match them with `A` and `S ⊗[R] H`. The statement is a plain `_ ∈ _`.
+    Membership.mem (γ := no_index _)
+        (no_index (centralizerPointsSubgroup (Bialgebra.TensorProduct.map (.id S S) π) (.of S A)))
+        (AlgHom.baseChangePointsMulEquiv (k := R) (K := S) g) ↔
       g ∈ centralizerPointsSubgroup π (.of R A) := by
   -- `e` identifies the value algebras `A ⊗[S] (S ⊗[R] C)` and `A ⊗[R] C` of the universal points.
   let e := Algebra.TensorProduct.cancelBaseChange R S S A C
@@ -75,7 +79,8 @@ theorem baseChangePointsMulEquiv_mem_centralizerPointsSubgroup_iff (π : H →�
 centralizer of `L → G` is the centralizer of `L_S → G_S`. -/
 @[simp]
 theorem baseChangeHopfIdeal_centralizerHopfIdeal (π : H →ₐc[R] C) :
-    CommHopfAlgCat.baseChangeHopfIdeal (H := .of R H) (K := S) (centralizerHopfIdeal π) =
+    CommHopfAlgCat.baseChangeHopfIdeal (H := .of R H) (K := S)
+        (centralizerHopfIdeal (H := H) π) =
       centralizerHopfIdeal (Bialgebra.TensorProduct.map (.id S S) π) := by
   refine HopfIdeal.eq_of_forall_quotientPointsSubgroup_eq ?_
   rintro ⟨A, _, _⟩

@@ -516,11 +516,6 @@ theorem exists_baseChange_sigmaCentralizer_iso_mkQuotient_comp_inv_eq
   let i := sigmaCentralizerIsoFrobeniusCentralizer h hv
   let e := (CommHopfAlgCat.baseChangeFunctor (K := Breve E)).mapIso i ≪≫
     frobeniusCentralizerBaseChangeIso hπ hϖ h
-  have he : _root_.CommHopfAlgCat.mkQuotient (.of (Breve E) (Breve E ⊗[E] H)) _ ≫ e.inv =
-      (_root_.CommHopfAlgCat.mkQuotient (.of (Breve E) (Breve E ⊗[E] H)) _ ≫
-        (frobeniusCentralizerBaseChangeIso hπ hϖ h).inv) ≫
-          CommHopfAlgCat.baseChangeMap (K := Breve E) i.inv := by
-    rw [Iso.trans_inv, Functor.mapIso_inv, CommHopfAlgCat.baseChangeFunctor_map, Category.assoc]
   -- On points, the left side is the embedding of the `σ`-centralizer into `G_{Breve E}`.
   have key {A : Type u} [CommRing A] [Algebra E A] [Algebra (Breve E) A]
       [IsScalarTower E (Breve E) A] (y : WithConv (CommHopfAlgCat.baseChange (K := Breve E)
@@ -532,11 +527,23 @@ theorem exists_baseChange_sigmaCentralizer_iso_mkQuotient_comp_inv_eq
               (IsScalarTower.toAlgHom E (Breve E) A))
             (sigmaCentralizerPointsMulEquiv _ A
               ((AlgHom.baseChangePointsMulEquiv (k := E)).symm y))) := by
-    rw [he, _root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp, MonoidHom.comp_apply,
-      mapDomain_mkQuotient_comp_frobeniusCentralizerBaseChangeIso_inv,
-      CommHopfAlgCat.hom_baseChangeMap, BialgHom.baseChangePointsMulEquiv_symm_mapDomain,
-      BialgHom.mapDomain_apply,
-      frobeniusCentralizerPointsMulEquiv_comp_sigmaCentralizerIsoFrobeniusCentralizer_inv]
+    -- The points of the two groups over `E` that correspond to `y` give the same `g`.
+    have hy : (frobeniusCentralizerPointsMulEquiv h hv A
+        ((AlgHom.baseChangePointsMulEquiv (k := E)).symm (BialgHom.mapDomain
+          (CommHopfAlgCat.baseChangeMap (K := Breve E) i.inv).hom y)) :
+            WithConv (H →ₐ[E] A ⊗[E] Breve E)) =
+        sigmaCentralizerPointsMulEquiv _ A ((AlgHom.baseChangePointsMulEquiv (k := E)).symm y) := by
+      rw [CommHopfAlgCat.hom_baseChangeMap, BialgHom.baseChangePointsMulEquiv_symm_mapDomain,
+        BialgHom.mapDomain_apply]
+      exact frobeniusCentralizerPointsMulEquiv_comp_sigmaCentralizerIsoFrobeniusCentralizer_inv ..
+    calc
+      _ = BialgHom.mapDomain (_root_.CommHopfAlgCat.mkQuotient (.of (Breve E) (Breve E ⊗[E] H)) _ ≫
+              (frobeniusCentralizerBaseChangeIso hπ hϖ h).inv).hom
+            (BialgHom.mapDomain (CommHopfAlgCat.baseChangeMap (K := Breve E) i.inv).hom y) := by
+        simp only [e, Iso.trans_inv, Functor.mapIso_inv, _root_.CommHopfAlgCat.hom_comp,
+          BialgHom.mapDomain_comp, MonoidHom.comp_apply]
+      _ = _ := mapDomain_mkQuotient_comp_frobeniusCentralizerBaseChangeIso_inv hπ hϖ h _
+      _ = _ := by rw [hy]
   refine ⟨e, _root_.CommHopfAlgCat.hom_ext <| BialgHom.ext fun x ↦ ?_⟩
   -- Evaluate at the universal point of the `σ`-centralizer over `Breve E`.
   have huniv := key (toConv (.id (Breve E) _))
