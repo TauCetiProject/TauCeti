@@ -79,8 +79,6 @@ representation need neither.
   nondegeneracy of the trace pairing tested on the spanning operators.
 * `Representation.invariants_charTwist_trivial_eq_bot`: if `χ g - 1` acts injectively on `V` for
   some `g`, then `G` acting on `V` through `χ` has no nonzero invariant vector.
-* `Representation.mem_invariants_charTwist_dual_iff`: the invariants of the twist of a dual
-  representation by `χ` are the linear forms `ψ` with `ψ (ρ g v) = χ g * ψ v`.
 * `Representation.isEmpty_equiv_charTwist_trivial`: under the same hypothesis on a nonzero `V`,
   `G` acting on `V` through `χ` is not equivalent to the trivial representation.
 * `Representation.ker_inf_stabilizer_le_stabilizer_charTwist`: the kernel of `χ` meets the
@@ -481,20 +479,6 @@ theorem invariants_charTwist_trivial_eq_bot {g : G} (hg : IsSMulRegular V ((χ g
   refine eq_bot_iff.2 fun v hv ↦ (Submodule.mem_bot k).2 <| hg ?_
   have hv' : (χ g : k) • v = v := by simpa [charTwist_apply_apply] using hv g
   simp only [smul_zero, sub_smul, one_smul, hv', sub_self]
-
-/-- **The invariants of a twisted dual representation** are the linear forms `ψ` such that
-precomposition with each `ρ g` scales `ψ` by `χ g`. Equivalently, the dual action of `g`, which is
-precomposition with `ρ g⁻¹`, scales `ψ` by `(χ g)⁻¹`. -/
-theorem mem_invariants_charTwist_dual_iff {U : Type*} [AddCommMonoid U] [Module k U]
-    {χ : G →* kˣ} {ρ : Representation k G U} {ψ : Module.Dual k U} :
-    ψ ∈ (charTwist χ ρ.dual).invariants ↔ ∀ g v, ψ (ρ g v) = χ g * ψ v := by
-  -- The criterion for intertwining maps is stated for additive commutative groups.
-  let _ : AddCommGroup U := Module.addCommMonoidToAddCommGroup k
-  have h := mem_linHom_invariants_iff_isIntertwining (ρ := ρ) (σ := ofLinearCharacter χ) ψ
-  simp only [isIntertwiningMap_iff, ofLinearCharacter_apply] at h
-  rw [mem_invariants, ← h]
-  simp only [charTwist_apply_apply, dual_apply, Module.Dual.transpose_apply,
-    ofLinearCharacter_eq_smul_one, LinearMap.smul_comp, Module.End.one_eq_id, LinearMap.id_comp]
 
 end Invariants
 

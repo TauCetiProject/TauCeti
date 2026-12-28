@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Transfer
+import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Index
 
 /-!
@@ -68,7 +69,7 @@ theorem _root_.MonoidHom.weilInertiaDegree_def (f : WeilGroup K →* G) :
 theorem _root_.MonoidHom.exists_apply_eq_one_and_toAdd_weilDegree_eq_iff (f : WeilGroup K →* G)
     {m : ℤ} : (∃ w, f w = 1 ∧ (weilDegree K w).toAdd = m) ↔ (f.weilInertiaDegree : ℤ) ∣ m := by
   have h1 : Subgroup.zpowers (Multiplicative.ofAdd (1 : ℤ)) = ⊤ :=
-    Subgroup.index_eq_one.mp (by rw [Subgroup.index_zpowers_ofAdd, Int.natAbs_one])
+    (MulEquiv.refl _).zpowers_eq_top_of_apply_eq_ofAdd_one (MulEquiv.refl_apply _)
   rw [MonoidHom.weilInertiaDegree_def, ← (f.ker.map (weilDegree K)).zpow_mem_iff_index_dvd h1]
   simp only [← ofAdd_zsmul, smul_eq_mul, mul_one, Subgroup.mem_map, MonoidHom.mem_ker,
     ← Equiv.eq_symm_apply, Multiplicative.toAdd_symm_eq]

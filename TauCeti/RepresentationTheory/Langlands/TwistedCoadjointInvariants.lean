@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.InertiaDegree
 public import TauCeti.NumberTheory.GaloisRepresentation.Unramified.WeilCharacter
 public import TauCeti.RepresentationTheory.Character.Twist
 import TauCeti.Algebra.Regular.NatCast
+import TauCeti.RepresentationTheory.LinearCharacter.Eigenspace
 
 /-!
 # Nilpotence of the twisted coadjoint invariants of Langlands parameters
@@ -131,8 +132,11 @@ theorem twistedCoadjointInvariants_def (c : CrossedCocycle ((pointsAction ρ A).
 theorem mem_twistedCoadjointInvariants {ψ : Module.Dual A (A ⊗[R] 𝔤)} :
     ψ ∈ c.twistedCoadjointInvariants hq ↔ ∀ w z, ψ (semidirectAdjoint ρ A (c.toSemidirectHom w) z) =
       ((hq.unit ^ (weilDegree K w).toAdd : Aˣ) : A) * ψ z := by
-  simp only [twistedCoadjointInvariants_def, Representation.mem_invariants_charTwist_dual_iff,
-    weilUnramifiedHom_apply, MonoidHom.comp_apply]
+  -- The invariants of the twist are the eigenvectors of the dual for the inverse character.
+  rw [twistedCoadjointInvariants_def, ← inv_inv (weilUnramifiedHom K hq.unit),
+    ← Representation.charEigenspace_eq_invariants_charTwist,
+    Representation.mem_charEigenspace_dual_iff]
+  simp only [_root_.inv_apply, inv_inv, weilUnramifiedHom_apply, MonoidHom.comp_apply]
 
 /-- A linear form `ψ` is a twisted invariant if and only if, for each `w`, precomposition
 with the adjoint action of `w` through the cocycle scales `ψ` by `q ^ deg w`. The dual action of `w`
