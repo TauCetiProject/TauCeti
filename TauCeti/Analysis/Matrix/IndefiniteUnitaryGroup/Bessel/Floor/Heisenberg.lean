@@ -18,7 +18,6 @@ import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Data.Matrix.ExtendByZero
 import TauCeti.Data.Matrix.Mul
-import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Unipotent
 import TauCeti.Logic.Function.Extend
 import TauCeti.MeasureTheory.Group.Arithmetic
 import TauCeti.MeasureTheory.Group.Convolution.LIntegral
@@ -577,25 +576,7 @@ theorem besselSimpleRootSum_conj_floorHeisenbergParam (hT : T.IsHermitian) (a : 
     (p : ({i : BesselIndex ϱ κ // a + 1 ≤ splitFloor i} → A) × skewAdjoint A) :
     besselSimpleRootSum (σ * P.floorHeisenbergParam hT a p * σ⁻¹) =
       -(star (Function.extend Subtype.val p.1 0) ⬝ᵥ splitGram ϱ T *ᵥ frameOrbitPoint a.succ σ) := by
-  -- `σ⁻¹ f_{a+1}` has no coordinate at `e_a` and at `e*_a`, as `σ⁻¹` fixes the floor `a`
-  have h_floor : besselFloor (besselFrame (κ := κ) a.succ) = a + 1 := by
-    rw [besselFloor_besselFrame, Fin.val_succ]
-  have h_inl : frameOrbitPoint a.succ σ (.inl a) = 0 := by
-    rw [frameOrbitPoint_def,
-      mulVec_apply_inl_of_mem_floorFixingSubgroup (inv_mem hσ) (Nat.lt_succ_self _)]
-    have hne : (.inl a : BesselIndex ϱ κ) ≠ besselFrame a.succ := fun h ↦ by
-      rw [← h, besselFloor_inl] at h_floor; omega
-    simp [hne]
-  have h_eStar : frameOrbitPoint a.succ σ (.inr (.inr a)) = 0 := by
-    rw [frameOrbitPoint_def,
-      mulVec_apply_eStar_of_mem_floorFixingSubgroup (inv_mem hσ) (Nat.lt_succ_self _)]
-    have hne : (.inr (.inr a) : BesselIndex ϱ κ) ≠ besselFrame a.succ := fun h ↦ by
-      rw [← h, besselFloor_eStar] at h_floor; omega
-    simp [hne]
-  rw [besselSimpleRootSum_conj_of_mem_floorUnipotent hσ
-    (P.floorHeisenbergParam_mem_floorUnipotent hT a p), floorHeisenbergParam_def,
-    floorHeisenbergElement_mulVec]
-  simp [h_inl, h_eStar]
+  rw [floorHeisenbergParam_def, besselSimpleRootSum_conj_floorHeisenbergElement hT _ a _ _ hσ]
 
 /-- For Hermitian `T` on `κ ⊕ Unit` and `s ∈ H_{a+1}` with unitary determinant, `dirac s` commutes
 with `TauCeti.HermitianPlace.floorHeisenbergMeasure hT a` under convolution. -/

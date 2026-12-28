@@ -9,7 +9,8 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Congrue
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Section.Point
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.SiegelTransvection
 import TauCeti.Algebra.Star.Pi
-import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Unipotent
+import TauCeti.Data.Matrix.Mul
+import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.SiegelTransvection
 
 /-!
 # The Heisenberg groups of the floors of the split unitary group
@@ -71,11 +72,9 @@ the unitary group and the invariant measures on `U` are built; that `S` normalis
 * `TauCeti.floorHeisenbergElement_mem_floorUnipotent`,
   `TauCeti.mem_floorUnipotent_iff_exists_eq_floorHeisenbergElement`: `𝒩_a` is the set of the
   `ν_a(v, β)` with `v ∈ V_{a+1}`.
-* `TauCeti.apply_besselFrame_castSucc_besselFrame_succ_of_mem_floorUnipotent`,
-  `TauCeti.besselSimpleRootSum_of_mem_floorUnipotent`, `TauCeti.conj_mem_floorUnipotent`,
-  `TauCeti.besselSimpleRootSum_conj_of_mem_floorUnipotent`: on `𝒩_a` the sum `σ₀` of the entries
-  just above the diagonal of the frame block is the entry `(e_a, f_{a+1})`; `H_{a+1}` normalises
-  `𝒩_a`, and `σ₀(σ n σ⁻¹)` is the coordinate at `e_a` of `n σ⁻¹ f_{a+1}`.
+* `TauCeti.besselSimpleRootSum_conj_floorHeisenbergElement`: for `σ ∈ H_{a+1}`, the sum `σ₀` of the
+  entries just above the diagonal of the frame block of `σ ν_a(v, β) σ⁻¹` is
+  `-h(v, σ⁻¹ f_{a+1})`.
 * `TauCeti.bijOn_mulVec_eStar_floorUnipotent`: `u ↦ u e*_a` maps `𝒩_a` bijectively onto the
   isotropic `y ∈ V_a` with `h(e_a, y) = 1`.
 * `TauCeti.bijOn_smul_mulVec_eStar_floorUnipotent`,
@@ -494,76 +493,29 @@ theorem floorHeisenbergElement_mem_floorUnipotent (hT : T.IsHermitian) {τ : R}
     floorHeisenbergElement hT hτ a hv hβ ∈ floorUnipotent ϱ T a :=
   siegelTransvection_single_inl_mem_floorUnipotent _ _ _ _ hv_lt
 
-/-- An element of `𝒩_a` has no entry `(f_b, f_{b+1})` just above the diagonal of the frame block
-other than the one at `b = a`: the columns `f_c`, `c ≤ a`, are those of `1`, and so are the
-entries between basis vectors of floor above `a`. -/
-theorem apply_besselFrame_castSucc_besselFrame_succ_of_mem_floorUnipotent {a b : Fin ϱ}
-    {s : unitaryGroupOf (splitGram ϱ T)} (hs : s ∈ floorUnipotent ϱ T a) (hba : b ≠ a) :
-    ((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)
-      (besselFrame b.castSucc) (besselFrame b.succ) = 0 := by
-  obtain ⟨hH, hU⟩ := mem_floorUnipotent.1 hs
-  have h_ne : besselFrame (κ := κ) b.castSucc ≠ besselFrame b.succ :=
-    besselFrame_injective.ne (Fin.castSucc_lt_succ (i := b)).ne
-  rcases lt_or_gt_of_ne hba with hlt | hgt
-  · -- the column `f_{b+1} = e_{b+1}`, `b + 1 ≤ a`, is that of `1`
-    have hb : (b : ℕ) + 1 < ϱ := lt_of_le_of_lt (Fin.lt_def.1 hlt) a.isLt
-    have h_frame : besselFrame (κ := κ) b.succ = .inl ⟨b + 1, hb⟩ := by
-      rw [← besselFrame_castSucc]
-      exact congrArg besselFrame (Fin.ext (by simp))
-    rcases (Nat.succ_le_of_lt (Fin.lt_def.1 hlt)).lt_or_eq with hlt' | heq
-    · rw [(mem_floorFixingSubgroup ϱ T).1 hH _ _ (by simpa [h_frame] using hlt'),
-        Matrix.one_apply_ne h_ne]
-    · have ha : (⟨b + 1, hb⟩ : Fin ϱ) = a := Fin.ext heq
-      rw [h_frame, ha, apply_inl_of_mem_floorUnipotent hs, ← ha, ← h_frame,
-        Matrix.one_apply_ne h_ne]
-  · -- both basis vectors have floor above `a`, where `𝒩_{<a+1}` agrees with `1`
-    refine (mem_unipotentBelow.1 hU _ _ ?_).trans (Matrix.one_apply_ne h_ne)
-    have h₁ : ¬besselFloor (besselFrame (κ := κ) b.succ) < a + 1 := by
-      rw [besselFloor_besselFrame]
-      simp only [Fin.val_succ]
-      omega
-    have h₂ : ¬besselFloor (besselFrame (κ := κ) b.castSucc) < a + 1 := by
-      rw [besselFloor_besselFrame]
-      simp only [Fin.val_castSucc]
-      omega
-    simp only [h₁, h₂, ite_false, le_refl]
-
-/-- On `𝒩_a` the sum `σ₀` of the entries just above the diagonal of the frame block is its entry
-`(e_a, f_{a+1})`. -/
-theorem besselSimpleRootSum_of_mem_floorUnipotent {a : Fin ϱ} {s : unitaryGroupOf (splitGram ϱ T)}
-    (hs : s ∈ floorUnipotent ϱ T a) :
-    besselSimpleRootSum s =
-      ((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) (.inl a)
-        (besselFrame a.succ) := by
-  rw [besselSimpleRootSum_def, Finset.sum_eq_single a
-    (fun b _ hba ↦ apply_besselFrame_castSucc_besselFrame_succ_of_mem_floorUnipotent hs hba)
-    (by simp), besselFrame_castSucc]
-
-/-- `H_{l+1}` normalises `𝒩_l`. -/
-theorem conj_mem_floorUnipotent {l : ℕ} {σ n : unitaryGroupOf (splitGram ϱ T)}
-    (hσ : σ ∈ floorFixingSubgroup ϱ T (l + 1)) (hn : n ∈ floorUnipotent ϱ T l) :
-    σ * n * σ⁻¹ ∈ floorUnipotent ϱ T l := by
-  obtain ⟨hH, hU⟩ := mem_floorUnipotent.1 hn
-  have hσ' : σ ∈ floorFixingSubgroup ϱ T l := floorFixingSubgroup_antitone (Nat.le_succ _) hσ
-  exact mem_floorUnipotent.2 ⟨mul_mem (mul_mem hσ' hH) (inv_mem hσ'),
-    conj_mem_unipotentBelow_of_mem_floorFixingSubgroup hσ hU⟩
-
-/-- Let `σ ∈ H_{a+1}` and `n ∈ 𝒩_a`. The sum `σ₀` of the entries just above the diagonal of the
-frame block of `σ n σ⁻¹` is the coordinate at `e_a` of `n σ⁻¹ f_{a+1}`. -/
-theorem besselSimpleRootSum_conj_of_mem_floorUnipotent {a : Fin ϱ}
-    {σ n : unitaryGroupOf (splitGram ϱ T)} (hσ : σ ∈ floorFixingSubgroup ϱ T (a + 1))
-    (hn : n ∈ floorUnipotent ϱ T a) :
-    besselSimpleRootSum (σ * n * σ⁻¹) =
-      (((n : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) *ᵥ
-        frameOrbitPoint a.succ σ) (.inl a) := by
-  have h_conj : σ * n * σ⁻¹ ∈ floorUnipotent ϱ T a := conj_mem_floorUnipotent hσ hn
-  have h_entry (M : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) (i j : BesselIndex ϱ κ) :
-      M i j = (M *ᵥ Pi.single j 1) i := by
-    simp
-  rw [besselSimpleRootSum_of_mem_floorUnipotent h_conj, frameOrbitPoint_def,
-    h_entry ((σ * n * σ⁻¹ : unitaryGroupOf (splitGram ϱ T)) : GL (BesselIndex ϱ κ) R).val,
-    Subgroup.coe_mul, Subgroup.coe_mul, Units.val_mul, Units.val_mul, ← mulVec_mulVec,
-    ← mulVec_mulVec, mulVec_apply_inl_of_mem_floorFixingSubgroup hσ (Nat.lt_succ_self _)]
+/-- For `σ` fixing the basis vectors of floor at most `a` and a vector `v` with no coordinate at
+`e*_a`, the sum `σ₀` of the entries just above the diagonal of the frame block of
+`σ ν_a(v, β) σ⁻¹` is `-h(v, σ⁻¹ f_{a+1})`, for the frame vector `f_{a+1}`. -/
+theorem besselSimpleRootSum_conj_floorHeisenbergElement (hT : T.IsHermitian) {τ : R}
+    (hτ : τ + star τ = 1) (a : Fin ϱ) {v : BesselIndex ϱ κ → R} (hv : v (.inr (.inr a)) = 0)
+    {β : R} (hβ : star β = -β) {σ : unitaryGroupOf (splitGram ϱ T)}
+    (hσ : σ ∈ floorFixingSubgroup ϱ T (a + 1)) :
+    besselSimpleRootSum (σ * floorHeisenbergElement hT hτ a hv hβ * σ⁻¹) =
+      -(star v ⬝ᵥ splitGram ϱ T *ᵥ frameOrbitPoint a.succ σ) := by
+  have hσ_ea : ((σ : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) *ᵥ
+      Pi.single (.inl a) 1 = Pi.single (.inl a) 1 :=
+    Matrix.mulVec_single_one_eq_single_one_iff.2 fun i ↦
+      (mem_floorFixingSubgroup ϱ T).1 hσ i (.inl a) (by simp)
+  have h_orbit : ((σ : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) *ᵥ
+      frameOrbitPoint a.succ σ = Pi.single (besselFrame a.succ) 1 := by
+    rw [frameOrbitPoint_def, mulVec_mulVec, ← Units.val_mul, ← Subgroup.coe_mul, mul_inv_cancel,
+      Subgroup.coe_one, Units.val_one, one_mulVec]
+  -- `σ ν_a(v, β) σ⁻¹ = ν_a(σ v, β)`, and `h(σ v, f_{a+1}) = h(v, σ⁻¹ f_{a+1})`
+  rw [hT.mul_floorHeisenbergElement hτ a hσ_ea hv hβ, mul_inv_cancel_right,
+    floorHeisenbergElement, besselSimpleRootSum_siegelTransvection _ _ _ _ (by simp),
+    Finset.sum_eq_single a (fun b _ hba ↦ by simp [hba]) (by simp), Pi.single_eq_same, one_mul,
+    ← mem_unitaryGroupOf_iff_forall_dotProduct.1 σ.property v, h_orbit, dotProduct_mulVec,
+    dotProduct_single_one]
 
 end FloorUnipotent
 

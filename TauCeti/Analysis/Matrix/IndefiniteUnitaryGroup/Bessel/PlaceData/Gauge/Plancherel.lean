@@ -26,17 +26,24 @@ of the next floor. The kernel bound between solved measures
 and the quadric of that floor, then bounds the integral over `𝒩_a` of the squared correlation
 (Parseval's inequality).
 
+## Notation
+
+In the bounds, `c_P` is the Plancherel constant `P.plancherelConst` of the place, `|·|` is the
+modulus `distribHaarChar A` of a unit, and `X'` is the space of the free orthonormal vectors
+(`TauCeti.HyperbolicBasis.freeVectors`), so `dim X' = Fintype.card (FreeIndex ι m)`. The number of
+basis vectors of floor above `a` is `r_a`, and `|u|^{r_a + 1/2}` is `TauCeti.floorModulus ϱ κ a u`.
+
 ## Main results
 
-* `TauCeti.PlaceData.IsPairingKernel.setLIntegral_enorm_integral_ψ_mul_partialCorrelation_sq_le`:
+* `TauCeti.PlaceData.IsPairingKernel.setLIntegral_eNorm_integral_ψ_mul_partialCorrelation_sq_le`:
   the Fourier transform on floor `b` of the partial correlation from floor `b + 1` on, read through
   the orbit point `t σ⁻¹ f_b`, has squared norm on the vectors of size `j` at most
-  `Λ^{99n(j+6)} Λ^{99n(i+12)} (c_P / |ξ|)^{dim X'}` times that of the correlation.
+  `Λ^{99(ϱ+1)(j+6)} Λ^{99(ϱ+1)(i+12)} (c_P / |ξ|)^{dim X'}` times that of the correlation.
 * `TauCeti.PlaceData.IsPairingKernel.partialCorrelation_floorHeisenbergParam_eq_integral`: if the
   characters of `n^ε x` and `n y` differ on `𝒩_a` by the frequency `ξ`, the partial correlation at
   `(n^ε x, n y)` for `n = ν(ω, β)` is the integral over floor `a + 1` of `ψ(-ξ h(ω, σ⁻¹ f_{a+1}))`
   times the partial correlation of the next floor.
-* `TauCeti.PlaceData.IsPairingKernel.partialCorrelation_floorHeisenbergParam_splitWeyl_eq_integral`:
+* `TauCeti.PlaceData.IsPairingKernel.partialCorrelation_floorHeisenbergParam_eq_integral_of_splitWeylElement`:
   the frequency for the quotient `w_q⁻¹ w_p` of two Weyl elements of length `j ≤ a + 1`.
 * `TauCeti.PlaceData.IsPairingKernel.lintegral_floorHeisenbergMeasure_le`: Parseval's inequality
   along `𝒩_a`.
@@ -140,10 +147,9 @@ private theorem exists_eq_comp_mulVec_frameOrbitPoint (hk : F.IsPairingKernel l 
     have h_cancel : ⟪t⁻¹⟫ *ᵥ (⟪t⟫ *ᵥ frameOrbitPoint b σ) = frameOrbitPoint b σ := by
       simp [mulVec_mulVec]
     by_cases h_mem : ⟪t⟫ *ᵥ frameOrbitPoint b σ ∈ Γ.vecsOfSize (i + 6)
-    · rw [show f _ = f₀ (⟪t⁻¹⟫ *ᵥ (⟪t⟫ *ᵥ frameOrbitPoint b σ)) from
-        Set.indicator_of_mem h_mem _, h_cancel]
+    · simp only [f, Set.indicator_of_mem h_mem, h_cancel]
       exact hf₀ σ hσ
-    · rw [show f _ = 0 from Set.indicator_of_notMem h_mem _]
+    · simp only [f, Set.indicator_of_notMem h_mem]
       exact not_not.1 (mt h_supp h_mem)
   refine ⟨f, hf_meas, (h_law.integrable_comp hf_meas.aestronglyMeasurable).1
     (hk.integrable_partialCorrelation_succ.congr h_eq), fun v hv ↦ ?_, h_eq⟩
@@ -154,9 +160,9 @@ floor `l ≤ b`, let `t ∈ H_b` with `t⁻¹ q ∈ 𝒩_{<b}`, let `q x` have s
 on floor `b` (for instance the volume of `V_b` or the quadric measure of floor `b`). Integrate the
 partial correlation from floor `b + 1` on at `(σ x, σ y)` against `ψ(ξ h(v + v₀, t σ⁻¹ f_b))` over
 `σ` on floor `b`. The squared norm of this transform on the vectors `v` of size `j`, for `ρ`, is at
-most `Λ^{99n(j+6)} Λ^{99n(i+12)} (c_P / |ξ|)^{dim X'}` times the squared `L²` norm of the
-correlation on floor `b`, where `n = ϱ + 1`. -/
-theorem setLIntegral_enorm_integral_ψ_mul_partialCorrelation_sq_le
+most `Λ^{99(ϱ+1)(j+6)} Λ^{99(ϱ+1)(i+12)} (c_P / |ξ|)^{dim X'}` times the squared `L²` norm of the
+correlation on floor `b`. The symbols are defined in the module docstring. -/
+theorem setLIntegral_eNorm_integral_ψ_mul_partialCorrelation_sq_le
     (hk : F.IsPairingKernel l k w) {b : Fin (ϱ + 1)} (hl : l ≤ b) {i j : ℕ}
     {t q x : unitaryGroupOf (splitGram ϱ T)} (ht : t ∈ floorFixingSubgroup ϱ T b)
     (hq : t⁻¹ * q ∈ unipotentBelow ϱ T b) (hx : ⟪q * x⟫ ∈ Γ.matsOfSize i)
@@ -236,15 +242,16 @@ theorem partialCorrelation_floorHeisenbergParam_eq_integral (hk : F.IsPairingKer
   rw [h_twist _ hs, P.besselSimpleRootSum_conj_floorHeisenbergParam hT a hσ p, conj_pow] at h_law
   simpa only [mul_assoc, inv_mul_cancel_left, mul_neg, neg_mul] using h_law
 
-/-- **The character law for two Weyl elements.** Let `j ≤ a + 1`, `ε ≤ 1`, and let `k` be a
+/-- **The character law for two Weyl elements.** Let `j ≤ a + 1`, `ε : ℕ`, and let `k` be a
 pairing kernel for the quotient `w_q⁻¹ w_p` of the Weyl elements of length `j` of `p` and `q`. Then
 the partial correlation from floor `a + 1` on at `(n^ε x, n y)`, for `n = ν_a(ω, β)`, is the
 integral over `σ` on floor `a + 1` of `ψ(-ξ h(ω, σ⁻¹ f_{a+1}))` times the partial correlation from
 floor `a + 2` on at `(σ x, σ y)`, with `ξ = (p_a / q_a - ε) / M` if `a < j` and `ξ = (1 - ε) / M`
 otherwise. -/
-theorem partialCorrelation_floorHeisenbergParam_splitWeyl_eq_integral {j : ℕ} {p q : Fin ϱ → Aˣ}
+theorem partialCorrelation_floorHeisenbergParam_eq_integral_of_splitWeylElement {j : ℕ}
+    {p q : Fin ϱ → Aˣ}
     (hk : F.IsPairingKernel l k ((splitWeylElement j q T)⁻¹ * splitWeylElement j p T))
-    {a : Fin ϱ} (hj : j ≤ a + 1) {ε : ℕ} (hε : ε ≤ 1)
+    {a : Fin ϱ} (hj : j ≤ a + 1) {ε : ℕ}
     (t : ({i : BesselIndex ϱ κ // (a : ℕ) + 1 ≤ splitFloor i} → A) × skewAdjoint A)
     (x y : unitaryGroupOf (splitGram ϱ T)) :
     F.partialCorrelation (a + 1) k (P.floorHeisenbergParam hT a t ^ ε * x)
@@ -253,11 +260,9 @@ theorem partialCorrelation_floorHeisenbergParam_splitWeyl_eq_integral {j : ℕ} 
           ((if (a : ℕ) < j then ((p a / q a : Aˣ) : A) else 1) - ε)) *
             (star (ext0 t.1) ⬝ᵥ splitGram ϱ T *ᵥ frameOrbitPoint a.succ σ)) : ℂ) *
         F.partialCorrelation (a + 1 + 1) k (σ * x) (σ * y) ∂F.floorMeasure (a + 1) := by
-  refine hk.partialCorrelation_floorHeisenbergParam_eq_integral a (fun s hs ↦ ?_) t x y
-  have h_pow : besselSimpleRootSum (s ^ ε) = ε * besselSimpleRootSum s := by
-    obtain rfl | rfl := Nat.le_one_iff_eq_zero_or_eq_one.1 hε <;> simp [besselSimpleRootSum_one]
-  rw [besselSimpleRootSum_conj_inv_splitWeylElement_mul_splitWeylElement hj p q hs, h_pow]
-  ring
+  exact hk.partialCorrelation_floorHeisenbergParam_eq_integral a (fun s hs ↦
+    mul_besselSimpleRootSum_conj_inv_splitWeylElement_mul_splitWeylElement_sub_pow hj p q _ ε hs)
+    t x y
 
 /-! ### Parseval's inequality along a Heisenberg group -/
 
@@ -362,7 +367,7 @@ private theorem mul_setLIntegral_floorVolume_le (hk : F.IsPairingKernel l k w) {
         floorModulus ϱ κ a u * (Γ.loss : ℝ≥0∞) ^ (100 * (ϱ + 1) * (i + j + 31)) *
         ∫⁻ σ in {σ | IsFloorNear F.box (a + 2) (σ * x)},
           ‖F.partialCorrelation (a + 2) k (σ * x) (σ * y)‖ₑ ^ 2 ∂F.floorMeasure (a + 1) := by
-  have h_fourier := hk.setLIntegral_enorm_integral_ψ_mul_partialCorrelation_sq_le Γ
+  have h_fourier := hk.setLIntegral_eNorm_integral_ψ_mul_partialCorrelation_sq_le Γ
     (b := a.succ) (j := j) hl ht hq hx y (-ξ * star u) v₀
     (Γ.isSolvedOnFloor_floorVolume (b := a.succ) a.succ.is_le)
   simp only [Fin.val_succ] at h_fourier
@@ -402,9 +407,9 @@ partial correlation from floor `a + 1` on at `(n^ε x, n y)`. Suppose that for e
 are `t ∈ Q_{a+1} ∩ H_a` and `q ∈ 𝒩_{<a+1}` such that `t q x` has size `i` and, for each `n ∈ S`,
 `v / u` has size `j` for some `v` congruent modulo the `e_b` with `b < a` to
 `(t n₀ (t n)⁻¹ - 1) e*_a`. Then the integral of `Φ` over `𝒩_a` is at most
-`C (c_P / |ξ u|)^{dim X'} |u|^{r_a + 1/2} Λ^{100n(i+j+31)}` times the integral over the `σ` on floor
-`a + 1` with `σ x` near at `a + 2` of the squared partial correlation from floor `a + 2` on at
-`(σ x, σ y)`, where `n = ϱ + 1`. -/
+`C (c_P / |ξ u|)^{dim X'} |u|^{r_a + 1/2} Λ^{100(ϱ+1)(i+j+31)}` times the integral over the `σ` on
+floor `a + 1` with `σ x` near at `a + 2` of the squared partial correlation from floor `a + 2` on at
+`(σ x, σ y)`. The symbols are defined in the module docstring. -/
 theorem lintegral_floorHeisenbergMeasure_le (hk : F.IsPairingKernel l k w) {a : Fin ϱ}
     (hl : l ≤ a + 1) {ε : ℕ} {ξ : Aˣ}
     (h_twist : ∀ s ∈ floorUnipotent ϱ T a,

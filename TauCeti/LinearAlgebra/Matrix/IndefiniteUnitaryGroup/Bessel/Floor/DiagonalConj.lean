@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.SplitWeyl
-import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Heisenberg
+import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Unipotent
 
 /-!
 # Conjugation of the Bessel unipotent group by a diagonal isometry
@@ -16,10 +16,20 @@ Conjugation by `D` scales the entry `(f_a, f_{a+1})` of an isometry `v` by the t
 entries (`TauCeti.besselSimpleRootSum_conj_diagonal`), and it maps the Bessel unipotent group
 `besselU ϱ T` into itself (`TauCeti.conj_mem_besselU_of_diagonal`). The quotients `w_q⁻¹ w_p` of two
 split Weyl elements of the same length are such isometries
-(`TauCeti.coe_inv_splitWeylElement_mul_splitWeylElement`). For `j ≤ a + 1`, conjugation by the
-quotient of two Weyl elements of length `j` multiplies `σ` on the Heisenberg group `𝒩_a` of floor
-`a` by `p_a / q_a` if `a < j`, and by `1` otherwise
-(`TauCeti.besselSimpleRootSum_conj_inv_splitWeylElement_mul_splitWeylElement`).
+(`TauCeti.coe_inv_splitWeylElement_mul_splitWeylElement`). For `j ≤ a + 1` and `s` in the
+Heisenberg group `𝒩_a` of floor `a`, conjugation by the quotient of two Weyl elements of length `j`
+multiplies the sum `σ₀(s)` of the entries just above the diagonal of the frame block
+(`TauCeti.besselSimpleRootSum`) by `p_a / q_a` if `a < j`, and by `1` otherwise
+(`TauCeti.besselSimpleRootSum_conj_inv_splitWeylElement_mul_splitWeylElement`). This gives the
+frequency on `𝒩_a` of a character twisted by such a quotient
+(`TauCeti.mul_besselSimpleRootSum_conj_inv_splitWeylElement_mul_splitWeylElement_sub_pow`).
+
+## Attribution
+
+The statements on the quotients `w_q⁻¹ w_p` and `𝒩_a` are adapted from
+leanprover-community/riemann-hypothesis at commit bc0e48a9c6 (Apache 2.0, descended from
+https://github.com/lsernau/grh-lean), file `src/New/Spanning/Frames/QuadricPlancherel.lean`
+(`New.Floors.Gauge.simpleRootSum_weylRatio_conj`).
 -/
 
 @[expose] public section
@@ -63,8 +73,8 @@ theorem conj_mem_besselU_of_diagonal {D u : unitaryGroupOf (splitGram ϱ T)}
     (inv_mem_iff.1 (mem_normalizer_besselU_of_mem_blockTriangularGroup h_tri)) u).1 hu
 
 /-- Let `j ≤ a + 1` and `s ∈ 𝒩_a`. Conjugation by the quotient `w_q⁻¹ w_p` of two Weyl elements
-of length `j` multiplies the sum `σ(s)` of the entries just above the diagonal of the frame block by
-`p_a / q_a` if `a < j`, and by `1` otherwise. -/
+of length `j` multiplies the sum `σ₀(s)` of the entries just above the diagonal of the frame block
+by `p_a / q_a` if `a < j`, and by `1` otherwise. -/
 theorem besselSimpleRootSum_conj_inv_splitWeylElement_mul_splitWeylElement {j : ℕ} {a : Fin ϱ}
     (hj : j ≤ a + 1) (p q : Fin ϱ → Rˣ) {s : unitaryGroupOf (splitGram ϱ T)}
     (hs : s ∈ floorUnipotent ϱ T a) :
@@ -86,9 +96,24 @@ theorem besselSimpleRootSum_conj_inv_splitWeylElement_mul_splitWeylElement {j : 
   rw [besselSimpleRootSum_conj_diagonal
     (coe_inv_splitWeylElement_mul_splitWeylElement j p T q) hD',
     Finset.sum_eq_single a (fun b _ hba ↦ by
-      rw [apply_besselFrame_castSucc_besselFrame_succ_of_mem_floorUnipotent hs hba, mul_zero,
-        zero_mul]) (by simp),
+      rw [apply_besselFrame_castSucc_besselFrame_succ_eq_zero_of_mem_floorUnipotent_of_ne hs hba,
+        mul_zero, zero_mul]) (by simp),
     besselSimpleRootSum_of_mem_floorUnipotent hs, h_succ, mul_one, besselFrame_castSucc,
     splitWeylRatio_inl]
+
+/-- **The frequency of a quotient of Weyl elements.** Let `j ≤ a + 1`, let `w = w_q⁻¹ w_p` be the
+quotient of two Weyl elements of length `j`, and let `σ₀` be the sum of the entries just above the
+diagonal of the frame block. For `s ∈ 𝒩_a`, `c (σ₀(w s w⁻¹) - σ₀(s^ε))` is
+`c (p_a / q_a - ε) σ₀(s)` if `a < j`, and `c (1 - ε) σ₀(s)` otherwise. -/
+theorem mul_besselSimpleRootSum_conj_inv_splitWeylElement_mul_splitWeylElement_sub_pow {j : ℕ}
+    {a : Fin ϱ} (hj : j ≤ a + 1) (p q : Fin ϱ → Rˣ) (c : R) (ε : ℕ)
+    {s : unitaryGroupOf (splitGram ϱ T)} (hs : s ∈ floorUnipotent ϱ T a) :
+    c * (besselSimpleRootSum ((splitWeylElement j q T)⁻¹ * splitWeylElement j p T * s *
+        ((splitWeylElement j q T)⁻¹ * splitWeylElement j p T)⁻¹) - besselSimpleRootSum (s ^ ε)) =
+      c * ((if (a : ℕ) < j then ((p a / q a : Rˣ) : R) else 1) - ε) * besselSimpleRootSum s := by
+  rw [besselSimpleRootSum_conj_inv_splitWeylElement_mul_splitWeylElement hj p q hs,
+    besselSimpleRootSum_pow (unipotentBelow_le_partialUnitriangularSubgroup _ _
+      (mem_floorUnipotent.1 hs).2)]
+  ring
 
 end TauCeti

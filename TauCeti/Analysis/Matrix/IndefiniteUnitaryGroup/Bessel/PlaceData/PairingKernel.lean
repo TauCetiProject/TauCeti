@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.PlaceData.Gr
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Near
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.PlaceData.Invariance
 import Mathlib.MeasureTheory.Group.IntegralConvolution
+import Mathlib.Probability.IdentDistrib
 import TauCeti.MeasureTheory.Constructions.Polish.Units
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
 
@@ -322,8 +323,7 @@ theorem partialCorrelation_mul_left (hk : F.IsPairingKernel j k w) (hl : j ≤ l
     have h_top : ϱ + 1 < l := by omega
     have h_eq (g y : unitaryGroupOf (splitGram ϱ T)) :
         F.partialCorrelation l k g y = F.partialCorrelation (ϱ + 1 + 1) k g y := by
-      simp only [partialCorrelation_def, F.quotientMeasureFrom_of_gt h_top,
-        F.quotientMeasureFrom_of_gt (show ϱ + 1 < ϱ + 1 + 1 by omega)]
+      rw [F.partialCorrelation_of_gt h_top, F.partialCorrelation_of_gt (by omega)]
     have hsU : s ∈ unipotentBelow ϱ T (ϱ + 1) := by
       rw [unipotentBelow_eq_besselU (Nat.le_succ ϱ)]
       rwa [partialUnitriangularSubgroup_eq_besselU (T := T) (l := l) (by omega)] at hsQ
@@ -340,17 +340,13 @@ theorem partialCorrelation_mul_left (hk : F.IsPairingKernel j k w) (hl : j ≤ l
       refine Measure.ext_of_lintegral _ fun φ hφ ↦ ?_
       rw [lintegral_map hφ hΦs, lintegral_map hφ hΦ]
       refine F.lintegral_mul_right_floorMeasure_of_mem_partialUnitriangularSubgroup
-        (floorFixingSubgroup_antitone hl) (hφ.comp hΦ) (fun t htQ htH σ ↦ ?_) hsQ hsH
+        (floorFixingSubgroup_antitone hl) (hφ.comp hΦ) (fun t htQ htH σ _ ↦ ?_) hsQ hsH
       simp only [Function.comp_apply, Φ, mul_assoc]
       rw [ih (hl.trans (Nat.le_succ l)) htQ htH _ _ (by omega)]
     rw [hk.partialCorrelation_eq_integral_floorMeasure,
       hk.partialCorrelation_eq_integral_floorMeasure]
-    calc ∫ σ, F.partialCorrelation (l + 1) k (σ * (s * g)) (σ * (s * y)) ∂F.floorMeasure l
-        = ∫ σ, Φ (σ * s) ∂F.floorMeasure l := by simp only [Φ, mul_assoc]
-      _ = ∫ z, z ∂(F.floorMeasure l).map (fun σ ↦ Φ (σ * s)) :=
-          (integral_map hΦs.aemeasurable aestronglyMeasurable_id).symm
-      _ = ∫ z, z ∂(F.floorMeasure l).map Φ := by rw [h_map]
-      _ = ∫ σ, Φ σ ∂F.floorMeasure l := integral_map hΦ.aemeasurable aestronglyMeasurable_id
+    simpa only [Φ, mul_assoc] using
+      (ProbabilityTheory.IdentDistrib.mk hΦs.aemeasurable hΦ.aemeasurable h_map).integral_eq
 
 end IsPairingKernel
 

@@ -36,13 +36,13 @@ an integral over a quadric of floor `b`, whose measure `G_b` preserves.
 
 * `TauCeti.exists_measurable_comp_frameOrbitPoint`: a measurable function on `G`, left invariant
   under `Q_{b+1} ∩ G_b`, is on `G_b` a measurable function of `σ⁻¹ f_b`.
+* `TauCeti.PlaceData.measurePreserving_mulVec_frameOrbitPoint`: for `t ∈ G_b`, the map
+  `σ ↦ t σ⁻¹ f_b` carries `θ_b` to the quadric measure of floor `b`.
 * `TauCeti.PlaceData.lintegral_mul_right_floorMeasure`: the integral against `θ_l` of a function
   that is left invariant under `Q_{l+1} ∩ G_l` is invariant under right translation by `G_l`.
 * `TauCeti.PlaceData.lintegral_mul_right_floorMeasure_of_mem_partialUnitriangularSubgroup`: for a
   subgroup `S ⊇ G_l`, the integral against `θ_l` of a function that is left invariant under
   `Q_{l+1} ∩ S` is invariant under right translation by `Q_l ∩ S`.
-* `TauCeti.PlaceData.measurePreserving_mulVec_frameOrbitPoint`: for `t ∈ G_b`, the map
-  `σ ↦ t σ⁻¹ f_b` carries `θ_b` to the quadric measure of floor `b`.
 * `TauCeti.PlaceData.partialGroupMeasure_mconv_dirac`: the convolution of the factors of the floors
   from `l` on is invariant under right translation by `G_l`.
 * `TauCeti.PlaceData.isMulRightInvariant_groupMeasure`: the measure of the group is right invariant.
@@ -113,47 +113,6 @@ namespace PlaceData
 
 variable {hT : T.IsHermitian} (F : PlaceData P ϱ hT ι m) {l : ℕ}
 
-/-- If `f` is left invariant under `Q_{l+1} ∩ G_l`, its integral against the measure `θ_l` of floor
-`l` does not change under right translation by an element of `G_l`. -/
-theorem lintegral_mul_right_floorMeasure {f : unitaryGroupOf (splitGram ϱ T) → ℝ≥0∞}
-    (hf : Measurable f)
-    (h_inv : ∀ t ∈ partialUnitriangularSubgroup ϱ T (l + 1), t ∈ floorFixingSubgroup ϱ T l →
-      ∀ g ∈ floorFixingSubgroup ϱ T l, f (t * g) = f g)
-    {s : unitaryGroupOf (splitGram ϱ T)} (hs : s ∈ floorFixingSubgroup ϱ T l) :
-    ∫⁻ x, f (x * s) ∂F.floorMeasure l = ∫⁻ x, f x ∂F.floorMeasure l := by
-  rcases lt_trichotomy l (ϱ + 1) with hl | rfl | hl
-  · -- on `G_l`, `f` is a function `f₀` of the orbit point, on which `s` acts by `s⁻¹`
-    obtain ⟨b, rfl⟩ : ∃ b : Fin (ϱ + 1), (b : ℕ) = l := ⟨⟨l, hl⟩, rfl⟩
-    obtain ⟨f₀, hf₀, h_eq⟩ := exists_measurable_comp_frameOrbitPoint hf h_inv
-    obtain ⟨u, hu, h_mod⟩ := F.exists_det_eq
-    let M : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) A :=
-      ((s⁻¹ : unitaryGroupOf (splitGram ϱ T)) : GL (BesselIndex ϱ κ) A)
-    have hM : Measurable (M *ᵥ ·) := (continuous_const.matrix_mulVec continuous_id).measurable
-    calc ∫⁻ x, f (x * s) ∂F.floorMeasure b
-        = ∫⁻ x, f₀ (M *ᵥ frameOrbitPoint b x) ∂F.floorMeasure b :=
-          lintegral_congr_ae <| (F.ae_floorMeasure_mem_floorFixingSubgroup b).mono fun x hx ↦ by
-            dsimp only
-            rw [h_eq _ (mul_mem hx hs), frameOrbitPoint_mul]
-      _ = ∫⁻ v, f₀ v ∂((F.floorMeasure b).map (frameOrbitPoint b)).map (M *ᵥ ·) := by
-          rw [lintegral_map hf₀ hM]
-          exact (lintegral_map (hf₀.comp hM) (measurable_frameOrbitPoint b)).symm
-      _ = ∫⁻ x, f₀ (frameOrbitPoint b x) ∂F.floorMeasure b := by
-          rw [F.map_frameOrbitPoint_floorMeasure,
-            F.toHyperbolicBasis.map_mulVec_floorQuadricMeasure_of_mem_floorFixingSubgroup P
-              b.is_le hu h_mod
-              (inv_mem hs),
-            ← F.map_frameOrbitPoint_floorMeasure,
-            lintegral_map hf₀ (measurable_frameOrbitPoint b)]
-      _ = ∫⁻ x, f x ∂F.floorMeasure b :=
-          lintegral_congr_ae <| (F.ae_floorMeasure_mem_floorFixingSubgroup b).mono fun x hx ↦
-            (h_eq x hx).symm
-  · -- the last floor carries the right invariant measure of `H`
-    rw [floorMeasure_succ_top, ← lintegral_map hf (measurable_mul_const s),
-      F.map_mul_right_measureH s hs]
-  · -- the group of a higher floor is trivial
-    have h1 : s = 1 := Subgroup.mem_bot.1 (floorFixingSubgroup_eq_bot (T := T) hl ▸ hs)
-    simp [h1]
-
 /-- **Translating the orbit point.** For `t ∈ G_b`, the map `σ ↦ t σ⁻¹ f_b` carries the measure
 `θ_b` of floor `b` to the quadric measure of floor `b`, the one of the quadric
 `h(y, y) = h(f_b, f_b)` in `V_b`. -/
@@ -170,13 +129,45 @@ theorem measurePreserving_mulVec_frameOrbitPoint (b : Fin (ϱ + 1))
         h_mod ht _⟩
   exact hM.comp ⟨measurable_frameOrbitPoint b, F.map_frameOrbitPoint_floorMeasure b⟩
 
-/-- Let `S` be a subgroup containing `G_l`. If `f` is left invariant under `Q_{l+1} ∩ S`, its
-integral against the measure `θ_l` of floor `l` does not change under right translation by an
-element of `Q_l ∩ S`. -/
+/-- If `f` is left invariant under `Q_{l+1} ∩ G_l`, its integral against the measure `θ_l` of floor
+`l` does not change under right translation by an element of `G_l`. -/
+theorem lintegral_mul_right_floorMeasure {f : unitaryGroupOf (splitGram ϱ T) → ℝ≥0∞}
+    (hf : Measurable f)
+    (h_inv : ∀ t ∈ partialUnitriangularSubgroup ϱ T (l + 1), t ∈ floorFixingSubgroup ϱ T l →
+      ∀ g ∈ floorFixingSubgroup ϱ T l, f (t * g) = f g)
+    {s : unitaryGroupOf (splitGram ϱ T)} (hs : s ∈ floorFixingSubgroup ϱ T l) :
+    ∫⁻ x, f (x * s) ∂F.floorMeasure l = ∫⁻ x, f x ∂F.floorMeasure l := by
+  rcases lt_trichotomy l (ϱ + 1) with hl | rfl | hl
+  · -- on `G_l`, `f` is a function `f₀` of the orbit point, on which `s` acts by `s⁻¹`
+    obtain ⟨b, rfl⟩ : ∃ b : Fin (ϱ + 1), (b : ℕ) = l := ⟨⟨l, hl⟩, rfl⟩
+    obtain ⟨f₀, hf₀, h_eq⟩ := exists_measurable_comp_frameOrbitPoint hf h_inv
+    calc ∫⁻ x, f (x * s) ∂F.floorMeasure b
+        = ∫⁻ x, f₀ ((s⁻¹ : unitaryGroupOf (splitGram ϱ T)).val.val *ᵥ frameOrbitPoint b x)
+            ∂F.floorMeasure b :=
+          lintegral_congr_ae <| (F.ae_floorMeasure_mem_floorFixingSubgroup b).mono fun x hx ↦ by
+            dsimp only
+            rw [h_eq _ (mul_mem hx hs), frameOrbitPoint_mul]
+      _ = ∫⁻ x, f₀ (frameOrbitPoint b x) ∂F.floorMeasure b := by
+          rw [(F.measurePreserving_mulVec_frameOrbitPoint b (inv_mem hs)).lintegral_comp hf₀,
+            ← F.map_frameOrbitPoint_floorMeasure, lintegral_map hf₀ (measurable_frameOrbitPoint b)]
+      _ = ∫⁻ x, f x ∂F.floorMeasure b :=
+          lintegral_congr_ae <| (F.ae_floorMeasure_mem_floorFixingSubgroup b).mono fun x hx ↦
+            (h_eq x hx).symm
+  · -- the last floor carries the right invariant measure of `H`
+    rw [floorMeasure_succ_top, ← lintegral_map hf (measurable_mul_const s),
+      F.map_mul_right_measureH s hs]
+  · -- the group of a higher floor is trivial
+    have h1 : s = 1 := Subgroup.mem_bot.1 (floorFixingSubgroup_eq_bot (T := T) hl ▸ hs)
+    simp [h1]
+
+/-- Let `S` be a subgroup containing `G_l`. If `f (t g) = f g` for `t ∈ Q_{l+1} ∩ S` and `g ∈ G_l`,
+the integral of `f` against the measure `θ_l` of floor `l` does not change under right translation
+by an element of `Q_l ∩ S`. -/
 theorem lintegral_mul_right_floorMeasure_of_mem_partialUnitriangularSubgroup
     {S : Subgroup (unitaryGroupOf (splitGram ϱ T))} (hS : floorFixingSubgroup ϱ T l ≤ S)
     {f : unitaryGroupOf (splitGram ϱ T) → ℝ≥0∞} (hf : Measurable f)
-    (h_inv : ∀ t ∈ partialUnitriangularSubgroup ϱ T (l + 1), t ∈ S → ∀ g, f (t * g) = f g)
+    (h_inv : ∀ t ∈ partialUnitriangularSubgroup ϱ T (l + 1), t ∈ S →
+      ∀ g ∈ floorFixingSubgroup ϱ T l, f (t * g) = f g)
     {s : unitaryGroupOf (splitGram ϱ T)} (hsQ : s ∈ partialUnitriangularSubgroup ϱ T l)
     (hsS : s ∈ S) :
     ∫⁻ x, f (x * s) ∂F.floorMeasure l = ∫⁻ x, f x ∂F.floorMeasure l := by
@@ -190,9 +181,9 @@ theorem lintegral_mul_right_floorMeasure_of_mem_partialUnitriangularSubgroup
       have h_conj := conj_mem_unipotentBelow_of_mem_floorFixingSubgroup hxγ hν
       calc f (x * (γ * ν)) = f (x * γ * ν * (x * γ)⁻¹ * (x * γ)) := by group
         _ = f (x * γ) := h_inv _ (unipotentBelow_le_partialUnitriangularSubgroup _ _ h_conj)
-            (mul_mem (mul_mem (hS hxγ) hνS) (inv_mem (hS hxγ))) _
+            (mul_mem (mul_mem (hS hxγ) hνS) (inv_mem (hS hxγ))) _ hxγ
   rw [lintegral_congr_ae h_drop]
-  exact F.lintegral_mul_right_floorMeasure hf (fun t htQ htG g _ ↦ h_inv t htQ (hS htG) g) hγ
+  exact F.lintegral_mul_right_floorMeasure hf (fun t htQ htG ↦ h_inv t htQ (hS htG)) hγ
 
 /-- If `μ` is invariant under right translation by `G_{l+1}`, then `μ ∗ η_l` is invariant under
 right translation by `Q_{l+1} ∩ G_l`, which is the product of `G_{l+1}` and the Heisenberg group of
