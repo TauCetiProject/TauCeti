@@ -161,8 +161,7 @@ theorem exists_abs_sub_setAverage_le_log (k : ℕ) (σ : ℝ) :
   have hinf := hinv M s hσ h hh hhs v hv
   rw [← hVs, ENNReal.toReal_natCast, div_self (by positivity), Real.rpow_neg_one] at hinf
   have hV0 : 0 < volume.real V := ENNReal.toReal_pos
-    ((isOpen_interior.measure_pos _ hne).trans_le (measure_mono interior_subset)).ne'
-    hVc.measure_lt_top.ne
+    (Measure.measure_pos_of_nonempty_interior volume hne).ne' hVc.measure_lt_top.ne
   have hlog := Real.log_nonneg hhD
   have hfin := (ofReal_lpNorm ((M.memLp_gradient_of_mem_lagrangeSpace hv d).mono_measure
     (Measure.restrict_mono_set _ hsub))).symm

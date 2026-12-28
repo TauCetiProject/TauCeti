@@ -16,6 +16,7 @@ import TauCeti.Analysis.Convex.Combination
 import TauCeti.Geometry.Euclidean.Volume.Measure
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Measure.Hausdorff
+import TauCeti.MeasureTheory.Measure.OpenPos
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.Analysis.Normed.Lp.MeasurableSpace
@@ -583,8 +584,7 @@ theorem cellDiam_pow_div_measureReal_closedInterior_le [NormedAddCommGroup V]
     have hn : Module.finrank ℝ V = n := by
       have h := K.independent.affineSpan_eq_top_iff_card_eq_finrank_add_one.1 hspan
       simpa using h.symm
-    have hω : 0 < μ.real (ball (0 : V) 1) :=
-      ENNReal.toReal_pos (measure_ball_pos _ _ one_pos).ne' measure_ball_lt_top.ne
+    have hω := measureReal_ball_pos μ (0 : V) one_pos
     have hvol : K.inradius ^ n * μ.real (ball (0 : V) 1) ≤ μ.real K.closedInterior := by
       have h := μ.addHaar_real_ball_of_pos K.incenter hr
       rw [hn] at h

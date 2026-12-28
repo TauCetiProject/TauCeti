@@ -8,11 +8,13 @@ module
 public import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
 public import TauCeti.MeasureTheory.Function.Lp.Dilation
 public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
+public import Mathlib.Analysis.Calculus.Gradient.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.MeasureTheory.Function.LpSeminorm.Monotonicity
 import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import Mathlib.MeasureTheory.Function.LpSpace.Indicator
+import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
@@ -71,7 +73,9 @@ derivative has the `Lᵖ` norm of the function and lies in `Lᵖ`, or is integra
 the function does (`TauCeti.eLpNorm_iteratedFDeriv_zero`, `TauCeti.lpNorm_iteratedFDeriv_zero`,
 `TauCeti.memLp_iteratedFDeriv_zero_iff`, `TauCeti.integrable_iteratedFDeriv_zero_iff`). If a
 function and its derivative are in `Lᵖ`, so are its iterated derivatives through order one
-(`TauCeti.memLp_iteratedFDeriv_le_one`).
+(`TauCeti.memLp_iteratedFDeriv_le_one`). On a Hilbert space, the gradient of a scalar function has
+the `Lᵖ` norm of the first iterated derivative
+(`TauCeti.eLpNorm_gradient_eq_eLpNorm_iteratedFDeriv_one`).
 -/
 
 public section
@@ -423,6 +427,16 @@ theorem memLp_iteratedFDeriv_fderiv_iff {f : E → F} {n : ℕ} {p : ENNReal} {�
   rw [h]
   exact (L.lipschitzWith.memLp_comp_iff_of_antilipschitz L.antilipschitzWith
     L.toLinearEquiv.map_zero).symm
+
+/-- The gradient of a scalar function has the `eLpNorm` of its first iterated derivative, for any
+function and any measure, since the two differ by isometric equivalences. -/
+theorem eLpNorm_gradient_eq_eLpNorm_iteratedFDeriv_one {𝕜 E : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E] [MeasurableSpace E]
+    (f : E → 𝕜) (p : ENNReal) (μ : Measure E) :
+    eLpNorm (gradient f) p μ = eLpNorm (iteratedFDeriv 𝕜 1 f) p μ := by
+  rw [gradient_eq_toDual_symm_comp_fderiv, fderiv_eq_continuousMultilinearCurryFin1_comp]
+  exact ((InnerProductSpace.toDual 𝕜 E).symm.eLpNorm_comp _ p μ).trans
+    ((continuousMultilinearCurryFin1 𝕜 E 𝕜).eLpNorm_comp _ p μ)
 
 /-- If a function and its derivative belong to `Lᵖ`, so do its iterated derivatives of order at
 most one. -/

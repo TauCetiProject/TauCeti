@@ -61,9 +61,11 @@ theorem exists_eLpNorm_gradient_top_le (k : ℕ) {p : ℝ≥0∞} (hp : 1 ≤ p)
           ENNReal.ofReal (C * h ^ (-((d : ℝ) / p.toReal))) *
             eLpNorm (∇ v) p (volume.restrict (⋃ i ∈ s, (M.cell i).closedInterior)) := by
   obtain ⟨C, hC, hCM⟩ := exists_eLpNorm_top_le_of_ae_eq_gradient (d := d) k hp σ
-  exact ⟨C, hC, fun M s hσ h hh hhs v hv => hCM M s hσ h hh hhs _ fun i _ =>
-    ⟨_, (M.cellPolynomial k i ⟨v, hv⟩).property,
-      M.gradient_coe_ae_eq_gradient_cellPolynomial ⟨v, hv⟩ i⟩⟩
+  refine ⟨C, hC, fun M s hσ h hh hhs v hv => ?_⟩
+  simp only [biUnion_eq_iUnion]
+  exact hCM (fun i : s => M.cell i) (fun i => hσ i i.property) h hh (fun i => hhs i i.property) _
+    fun i => ⟨_, (M.cellPolynomial k i ⟨v, hv⟩).property,
+      M.gradient_coe_ae_eq_gradient_cellPolynomial ⟨v, hv⟩ i⟩
 
 /-- **Global inverse estimate.** For a positive dimension, `1 ≤ p ≤ ∞`, a polynomial degree bound
 `k`, and real shape-regularity and quasi-uniformity parameters `σ` and `τ`, there is a nonnegative
@@ -91,11 +93,8 @@ theorem exists_global_inverse_estimate {p : ℝ≥0∞} [Fact (1 ≤ p)] (σ τ 
     let hK := (T n).cell i
     have hlocal' := hlocal hK (by simpa only [Affine.Simplex.cellDiam_def,
       Affine.Simplex.cellInball_def] using isShapeRegular_iff.mp hT n i) q hq
-    have hdiff := contDiff_of_mem_polynomialsDegLE (n := 1) hq
     rw [eLpNorm_congr_ae hg, eLpNorm_congr_ae hv,
-      eLpNorm_congr_norm_ae (hdiff.continuous_gradient one_ne_zero).aestronglyMeasurable
-        (hdiff.continuous_iteratedFDeriv le_rfl).aestronglyMeasurable
-        (ae_of_all _ fun x => by simp [norm_gradient_eq_norm_fderiv])]
+      eLpNorm_gradient_eq_eLpNorm_iteratedFDeriv_one]
     refine hlocal'.trans (mul_le_mul_left (ENNReal.ofReal_le_ofReal ?_) _)
     have hinv : hK.cellDiam⁻¹ ≤ |τ| * (T n).meshSize⁻¹ := by
       simpa only [Affine.Simplex.cellDiam_def] using hτ.inv_diam_le_mul_inv_meshSize n i
