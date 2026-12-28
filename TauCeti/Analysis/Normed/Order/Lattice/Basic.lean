@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Normed.Operator.NNNorm
 public import Mathlib.Topology.ContinuousMap.Compact
 public import Mathlib.Topology.ContinuousMap.Ordered
 import TauCeti.Algebra.Order.Group.Lattice
+import TauCeti.Topology.ContinuousMap.Compact
 
 /-!
 # Norm inequalities in normed lattices
@@ -95,5 +96,5 @@ theorem ContinuousLinearMap.opNorm_eq_norm_apply_one_of_monotone
     [NormedAddCommGroup F] [Lattice F] [HasSolidNorm F] [NormedSpace ℝ F]
     (T : C(K, ℝ) →L[ℝ] F) (hT : Monotone T) : ‖T‖ = ‖T 1‖ :=
   T.opNorm_eq_norm_apply_of_monotone hT
-    (fun f ↦ ContinuousMap.le_def.2 fun x ↦ by simpa using f.apply_le_norm x)
+    ContinuousMap.le_norm_smul_one
     ((ContinuousMap.norm_le _ zero_le_one).2 fun _ ↦ by simp)

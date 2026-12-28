@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Positive
 public import Mathlib.Topology.ContinuousMap.Compact
 public import Mathlib.Topology.ContinuousMap.Lattice
+import TauCeti.Analysis.Normed.Order.Lattice.Basic
 import TauCeti.Analysis.Normed.Order.OrderUnit
 import TauCeti.Analysis.Normed.Order.PositiveLinearMap
 import TauCeti.Topology.ContinuousMap.Compact
@@ -85,6 +86,5 @@ theorem PositiveContinuousLinearMap.opNorm_eq_norm_apply_one {X Y : Type*} [Topo
     rw [Subsingleton.elim L.toContinuousLinearMap 0, ContinuousLinearMap.opNorm_zero,
       Subsingleton.elim (L 1) 0, norm_zero]
   | inr h =>
-    have h1 : ‖(1 : C(X, ℝ))‖ ≤ 1 := (ContinuousMap.norm_le _ zero_le_one).mpr fun x ↦ by simp
-    exact (TauCeti.isOrderUnitNorm_continuousMap_one (K := Y)).opNorm_eq_norm_apply
-      ContinuousMap.le_norm_smul_one h1 L.toContinuousLinearMap (OrderHomClass.mono L)
+    have := (TauCeti.isOrderUnitNorm_continuousMap_one (K := Y)).hasSolidNorm
+    exact L.toContinuousLinearMap.opNorm_eq_norm_apply_one_of_monotone (OrderHomClass.mono L)
