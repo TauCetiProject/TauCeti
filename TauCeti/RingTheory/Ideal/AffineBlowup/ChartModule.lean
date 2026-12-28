@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Lift
 public import Mathlib.RingTheory.Localization.Module
 public import TauCeti.RingTheory.Ideal.AffineBlowup.Basic
+import TauCeti.Algebra.Module.LocalizedModule.BaseChange
 import TauCeti.Algebra.Module.LocalizedModule.Kernel
 
 /-!
@@ -66,8 +67,10 @@ This file develops the basic theory of chart modules:
   and some `x ∈ IᵏM`.
 * `Ideal.isSMulRegular_chartModule`: `a` is a nonzerodivisor on `M_(a)`.
 * `Ideal.mem_annihilator_chartModule_iff`: the annihilator criterion.
-* `Ideal.surjective_chartModuleTensorMap`, `Ideal.isLocalizedModule_liftBaseChange_affineBlowup`
-  and `Ideal.mem_ker_chartModuleTensorMap_iff`: the comparison with `R[I/a] ⊗_R M`.
+* `Ideal.chartModule_eq_range_liftBaseChange`, `Ideal.surjective_chartModuleTensorMap` and
+  `Ideal.mem_ker_chartModuleTensorMap_iff`: the comparison with `R[I/a] ⊗_R M`. That `M[1/a]` is
+  the localization of `R[I/a] ⊗_R M` away from `a` is the case `A = R[I/a]` of
+  `Subalgebra.isLocalizedModule_liftBaseChange`.
 * `Ideal.chartModule_linearMap_ext`: linear maps out of `M_(a)` are determined on the image of
   `M`.
 * `Ideal.chartModuleMap_toChartModule`, `Ideal.chartModuleMap_id` and
@@ -117,8 +120,7 @@ theorem apply_mem_chartModule (m : M) : f m ∈ I.chartModule a S f :=
 of `M`. -/
 theorem chartModule_le_iff {N : Submodule (I.affineBlowup a S) M'} :
     I.chartModule a S f ≤ N ↔ ∀ m, f m ∈ N := by
-  rw [chartModule_def, Submodule.span_le, Set.range_subset_iff]
-  rfl
+  simp only [chartModule_def, Submodule.span_le, Set.range_subset_iff, SetLike.mem_coe]
 
 /-- Induction principle for the chart module: a property of elements of `M[1/a]` that holds on the
 image of `M` and is preserved by sums and by the action of `R[I/a]` holds on all of `M_(a)`. -/
@@ -179,13 +181,12 @@ variable (I a S f) in
 /-- The chart module is spanned over `R[I/a]` by the image of `M`. -/
 theorem span_range_toChartModule :
     Submodule.span (I.affineBlowup a S) (Set.range (I.toChartModule a S f)) = ⊤ := by
-  rw [eq_top_iff]
-  rintro ⟨y, hy⟩ -
-  induction hy using chartModule_induction with
-  | mem m => exact Submodule.subset_span ⟨m, rfl⟩
-  | zero => exact zero_mem _
-  | add y z _ _ hpy hpz => exact add_mem hpy hpz
-  | smul c y _ hpy => exact Submodule.smul_mem _ c hpy
+  have h : Set.range (I.toChartModule a S f) = (↑) ⁻¹' Set.range f := by
+    ext y
+    simp [Subtype.ext_iff]
+  rw [h]
+  -- By definition, `I.chartModule a S f` is the span of `Set.range f`.
+  exact Submodule.span_span_coe_preimage
 
 /-- Two `R[I/a]`-linear maps out of the chart module agree when they agree on the image of `M`. -/
 @[ext]
@@ -198,11 +199,9 @@ theorem chartModule_linearMap_ext {Q : Type*} [AddCommMonoid Q] [Module (I.affin
 contains `M_(a)`. Hence the blowing-up of a module has no nonzero sections supported on the
 exceptional divisor. -/
 theorem isSMulRegular_chartModule : IsSMulRegular (I.chartModule a S f) a := by
-  intro y z h
-  have hu : IsUnit (algebraMap R S a) := IsLocalization.Away.algebraMap_isUnit a
-  refine Subtype.ext (hu.smul_left_cancel.1 ?_)
-  rw [algebraMap_smul, algebraMap_smul]
-  exact congr_arg Subtype.val h
+  have h : IsSMulRegular M' a := (isSMulRegular_algebraMap_iff S).1
+    ((IsLocalization.Away.algebraMap_isUnit a).isSMulRegular M')
+  exact h.submodule ((I.chartModule a S f).restrictScalars R) a
 
 /-- **Elements of the chart module.** For `a ∈ I`, an element `y` of `M[1/a]` lies in the chart
 module `M_(a)` exactly when `aᵏ y` is the image of an element of `IᵏM` for some `k`, that is, when
@@ -217,32 +216,35 @@ theorem mem_chartModule_iff (ha : a ∈ I) {y : M'} :
       obtain ⟨k, x, hx, hxy⟩ := hpy
       obtain ⟨l, x', hx', hxz⟩ := hpz
       refine ⟨k + l, a ^ l • x + a ^ k • x', add_mem ?_ ?_, ?_⟩
-      · rw [pow_add, mul_comm, mul_smul]
+      · rw [add_comm k l, pow_add, mul_smul]
         exact Submodule.smul_mem_smul (pow_mem_pow ha l) hx
       · rw [pow_add, mul_smul]
         exact Submodule.smul_mem_smul (pow_mem_pow ha k) hx'
-      · rw [smul_add, map_add, map_smul, map_smul, ← hxy, ← hxz, smul_smul, smul_smul, ← pow_add,
-          ← pow_add, add_comm l k]
+      · simp only [map_add, map_smul, ← hxy, ← hxz]
+        module
     | smul c y _ hpy =>
       obtain ⟨k, x, hx, hxy⟩ := hpy
       obtain ⟨l, i, hi, hci⟩ := (mem_affineBlowup_iff ha).1 c.property
       refine ⟨l + k, i • x, ?_, ?_⟩
       · rw [pow_add, Submodule.mul_smul]
         exact Submodule.smul_mem_smul hi hx
-      rw [map_smul, ← hxy, Subalgebra.smul_def, ← algebraMap_smul S i, ← hci, pow_add, mul_smul,
-        smul_comm (a ^ k), ← algebraMap_smul S (a ^ l), smul_smul, map_pow]
+      calc a ^ (l + k) • c • y = a ^ l • c • a ^ k • y := by
+            rw [pow_add, mul_smul, smul_comm (a ^ k) c y]
+        _ = (algebraMap R S a ^ l * c) • f x := by
+            rw [hxy, mul_smul, ← map_pow, algebraMap_smul, Subalgebra.smul_def]
+        _ = f (i • x) := by rw [hci, algebraMap_smul, map_smul]
   · -- Divide `aᵏ y = f x` by `aᵏ`, writing `x` as a sum of terms `i • m` with `i ∈ Iᵏ`.
+    have hinv : algebraMap R S a ^ k * IsLocalization.Away.invSelf a ^ k = 1 := by
+      rw [← mul_pow, IsLocalization.Away.mul_invSelf, one_pow]
     have hy : y = (IsLocalization.Away.invSelf a : S) ^ k • f x := by
-      rw [← hxy, ← algebraMap_smul S (a ^ k), smul_smul, map_pow, ← mul_pow, mul_comm,
-        IsLocalization.Away.mul_invSelf, one_pow, one_smul]
+      rw [← hxy, smul_comm, ← algebraMap_smul S (a ^ k), map_pow, smul_smul, hinv, one_smul]
     rw [hy]
     clear hy hxy
     induction hx using Submodule.smul_induction_on' with
     | smul i hi m _ =>
       have hmem : (IsLocalization.Away.invSelf a : S) ^ k * algebraMap R S i ∈
           I.affineBlowup a S :=
-        (mem_affineBlowup_iff ha).2 ⟨k, i, hi, by
-          rw [← mul_assoc, ← mul_pow, IsLocalization.Away.mul_invSelf, one_pow, one_mul]⟩
+        (mem_affineBlowup_iff ha).2 ⟨k, i, hi, by rw [← mul_assoc, hinv, one_mul]⟩
       have := Submodule.smul_mem (I.chartModule a S f) (⟨_, hmem⟩ : I.affineBlowup a S)
         (apply_mem_chartModule m)
       rwa [Subalgebra.smul_def, mul_smul, algebraMap_smul, ← map_smul] at this
@@ -256,19 +258,19 @@ section TensorProduct
 
 variable [IsScalarTower R S M']
 
+/-- The chart module is the image of the multiplication map `R[I/a] ⊗_R M → M[1/a]`,
+`c ⊗ m ↦ c • f m`. -/
+theorem chartModule_eq_range_liftBaseChange :
+    I.chartModule a S f = LinearMap.range (f.liftBaseChange (I.affineBlowup a S)) := by
+  rw [LinearMap.range_liftBaseChange, LinearMap.coe_range, chartModule_def]
+
 /-- The multiplication map `R[I/a] ⊗_R M → M_(a)`, `c ⊗ m ↦ c • f m`. It is surjective
 (`Ideal.surjective_chartModuleTensorMap`), and when `f` is a localization away from `a` its kernel
 is the `a`-power torsion of `R[I/a] ⊗_R M` (`Ideal.mem_ker_chartModuleTensorMap_iff`). -/
 noncomputable def chartModuleTensorMap :
     I.affineBlowup a S ⊗[R] M →ₗ[I.affineBlowup a S] I.chartModule a S f :=
-  (f.liftBaseChange (I.affineBlowup a S)).codRestrict (I.chartModule a S f) fun x ↦ by
-    induction x using TensorProduct.inductionOn with
-    | tmul c m =>
-      rw [LinearMap.liftBaseChange_tmul]
-      exact Submodule.smul_mem _ c (apply_mem_chartModule m)
-    | add x y hx hy =>
-      rw [map_add]
-      exact add_mem hx hy
+  (f.liftBaseChange (I.affineBlowup a S)).codRestrict (I.chartModule a S f) fun x ↦
+    (chartModule_eq_range_liftBaseChange I a S f).ge (LinearMap.mem_range_self _ x)
 
 variable {I a S f}
 
@@ -284,62 +286,16 @@ theorem chartModuleTensorMap_tmul (c : I.affineBlowup a S) (m : M) :
 
 /-- The chart module is the image of `R[I/a] ⊗_R M`. -/
 theorem surjective_chartModuleTensorMap : Function.Surjective (I.chartModuleTensorMap a S f) := by
-  rw [← LinearMap.range_eq_top, eq_top_iff, ← span_range_toChartModule I a S f, Submodule.span_le]
-  rintro _ ⟨m, rfl⟩
-  exact ⟨1 ⊗ₜ m, by rw [chartModuleTensorMap_tmul, one_smul]⟩
-
-/-- Every element of `R[I/a] ⊗_R M` becomes a pure tensor `1 ⊗ y` after multiplication by a power
-of `a`. -/
-private theorem exists_pow_smul_eq_one_tmul (x : I.affineBlowup a S ⊗[R] M) :
-    ∃ (k : ℕ) (y : M), a ^ k • x = 1 ⊗ₜ y := by
-  induction x using TensorProduct.inductionOn with
-  | tmul c m =>
-    -- In the localization `S`, the element `aᵏ c` lies in the image of `R` for some `k`.
-    obtain ⟨k, r, h⟩ := IsLocalization.Away.surj a (c : S)
-    have hc : algebraMap R _ a ^ k * c = algebraMap R (I.affineBlowup a S) r :=
-      Subtype.ext (by simpa [mul_comm] using h)
-    refine ⟨k, r • m, ?_⟩
-    rw [smul_tmul', Algebra.smul_def, map_pow, hc, Algebra.algebraMap_eq_smul_one, smul_tmul]
-  | add x x' hx hx' =>
-    obtain ⟨k, y, hy⟩ := hx
-    obtain ⟨l, y', hy'⟩ := hx'
-    refine ⟨k + l, a ^ l • y + a ^ k • y', ?_⟩
-    rw [smul_add, pow_add, mul_comm, mul_smul, hy, mul_comm, mul_smul, hy', tmul_add, tmul_smul,
-      tmul_smul]
-
-/-- **`M[1/a]` is the localization of `R[I/a] ⊗_R M` away from `a`.** The multiplication map
-`R[I/a] ⊗_R M → M[1/a]` becomes an isomorphism after inverting `a`. -/
-theorem isLocalizedModule_liftBaseChange_affineBlowup
-    [IsLocalizedModule (Submonoid.powers a) f] :
-    IsLocalizedModule (Submonoid.powers a)
-      ((f.liftBaseChange (I.affineBlowup a S)).restrictScalars R) where
-  map_units := IsLocalizedModule.map_units f
-  surj y := by
-    obtain ⟨⟨m, s⟩, h⟩ := IsLocalizedModule.surj (Submonoid.powers a) f y
-    exact ⟨⟨1 ⊗ₜ m, s⟩, by simp [h]⟩
-  exists_of_eq {x x'} h := by
-    obtain ⟨k, y, hy⟩ := exists_pow_smul_eq_one_tmul x
-    obtain ⟨l, y', hy'⟩ := exists_pow_smul_eq_one_tmul x'
-    -- Clear denominators: `aᵏ⁺ˡ x = 1 ⊗ aˡ y` and `aᵏ⁺ˡ x' = 1 ⊗ aᵏ y'` have equal images.
-    have hk : a ^ (k + l) • x = 1 ⊗ₜ (a ^ l • y) := by
-      rw [pow_add, mul_comm, mul_smul, hy, tmul_smul]
-    have hl : a ^ (k + l) • x' = 1 ⊗ₜ (a ^ k • y') := by
-      rw [pow_add, mul_smul, hy', tmul_smul]
-    have himage : f (a ^ l • y) = f (a ^ k • y') := by
-      have := congr_arg (a ^ (k + l) • ·) h
-      simp only [← map_smul, hk, hl] at this
-      simpa using this
-    obtain ⟨⟨_, n, rfl⟩, hc⟩ := IsLocalizedModule.exists_of_eq (S := Submonoid.powers a) himage
-    simp only [Submonoid.smul_def] at hc
-    refine ⟨⟨a ^ (n + (k + l)), n + (k + l), rfl⟩, ?_⟩
-    simp only [Submonoid.mk_smul, pow_add a n, mul_smul, hk, hl, ← tmul_smul, hc]
+  rw [← LinearMap.range_eq_top, chartModuleTensorMap, LinearMap.range_codRestrict,
+    ← chartModule_eq_range_liftBaseChange, Submodule.comap_subtype_self]
 
 /-- **The kernel of the multiplication map.** An element of `R[I/a] ⊗_R M` maps to zero in the
-chart module exactly when a power of `a` kills it. -/
+chart module exactly when a power of `a` kills it: `M[1/a]` is the localization of `R[I/a] ⊗_R M`
+away from `a`. -/
 theorem mem_ker_chartModuleTensorMap_iff [IsLocalizedModule (Submonoid.powers a) f]
     {x : I.affineBlowup a S ⊗[R] M} :
     x ∈ LinearMap.ker (I.chartModuleTensorMap a S f) ↔ ∃ k : ℕ, a ^ k • x = 0 := by
-  have := isLocalizedModule_liftBaseChange_affineBlowup (I := I) (a := a) (S := S) (f := f)
+  have := (I.affineBlowup a S).isLocalizedModule_liftBaseChange (Submonoid.powers a) f
   rw [LinearMap.mem_ker, ← Submodule.coe_eq_zero, coe_chartModuleTensorMap,
     ← LinearMap.restrictScalars_apply R, ← LinearMap.mem_ker,
     IsLocalizedModule.mem_ker_iff (Submonoid.powers a)]
@@ -437,8 +393,19 @@ noncomputable def chartModuleEquivRange (h : I ≤ span {a}) :
 variable {I a S f} in
 @[simp]
 theorem chartModuleEquivRange_toChartModule (h : I ≤ span {a}) (m : M) :
-    I.chartModuleEquivRange a S f h (I.toChartModule a S f m) = ⟨f m, m, rfl⟩ :=
-  (rfl)
+    I.chartModuleEquivRange a S f h (I.toChartModule a S f m) =
+      ⟨f m, LinearMap.mem_range_self f m⟩ := by
+  ext
+  rw [chartModuleEquivRange, LinearEquiv.trans_apply]
+  -- `Submodule.restrictScalarsEquiv` does not change the underlying element of `M[1/a]`.
+  exact LinearEquiv.coe_ofEq_apply _ _
+
+variable {I a S f} in
+@[simp]
+theorem chartModuleEquivRange_symm_apply (h : I ≤ span {a}) (m : M) :
+    (I.chartModuleEquivRange a S f h).symm ⟨f m, LinearMap.mem_range_self f m⟩ =
+      I.toChartModule a S f m := by
+  rw [LinearEquiv.symm_apply_eq, chartModuleEquivRange_toChartModule]
 
 /-- **The chart module at a unit.** If `a` is a unit and `f` is a localization away from `a`, then
 the chart module `M_(a)` is `M` itself, for every ideal `I`; for instance `M_(1) = M` for
@@ -459,6 +426,13 @@ theorem chartModuleEquivOfIsUnit_toChartModule [IsLocalizedModule (Submonoid.pow
   rw [chartModuleEquivOfIsUnit, LinearEquiv.trans_apply, chartModuleEquivRange_toChartModule,
     LinearEquiv.symm_apply_eq]
   exact Subtype.ext (LinearEquiv.ofInjective_apply f m).symm
+
+variable {I a S f} in
+@[simp]
+theorem chartModuleEquivOfIsUnit_symm_apply [IsLocalizedModule (Submonoid.powers a) f]
+    (ha : IsUnit a) (m : M) :
+    (I.chartModuleEquivOfIsUnit a S f ha).symm m = I.toChartModule a S f m := by
+  rw [LinearEquiv.symm_apply_eq, chartModuleEquivOfIsUnit_toChartModule]
 
 end PrincipalCase
 
@@ -484,8 +458,16 @@ variable {I a S f} in
 @[simp]
 theorem chartModuleEquivQuotTorsion_toChartModule (h : I ≤ span {a}) (m : M) :
     I.chartModuleEquivQuotTorsion a S f h (I.toChartModule a S f m) =
-      Submodule.Quotient.mk m :=
-  congr_arg (Submodule.quotEquivOfEq _ _ (IsLocalizedModule.ker_eq_torsion' _ f))
-    (LinearMap.quotKerEquivRange_symm_apply_image f m (LinearMap.mem_range_self f m))
+      Submodule.Quotient.mk m := by
+  rw [chartModuleEquivQuotTorsion, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
+    chartModuleEquivRange_toChartModule, LinearMap.quotKerEquivRange_symm_apply_image,
+    Submodule.mkQ_apply, Submodule.quotEquivOfEq_mk]
+
+variable {I a S f} in
+@[simp]
+theorem chartModuleEquivQuotTorsion_symm_mk (h : I ≤ span {a}) (m : M) :
+    (I.chartModuleEquivQuotTorsion a S f h).symm (Submodule.Quotient.mk m) =
+      I.toChartModule a S f m := by
+  rw [LinearEquiv.symm_apply_eq, chartModuleEquivQuotTorsion_toChartModule]
 
 end Ideal
