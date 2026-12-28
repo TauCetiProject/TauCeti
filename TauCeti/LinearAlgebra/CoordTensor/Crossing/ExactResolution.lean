@@ -61,13 +61,13 @@ variable {X : Type*} [DecidableEq X]
 square terms `τ l` of height `H` and load at most `L`, with rational coefficients `c l` whose
 numerators and denominators are at most `2 ^ H` in absolute value. -/
 def HasExactCrossingResolution (X : Type*) [DecidableEq X] (H L N : ℕ) : Prop :=
-  ∃ (m : ℕ) (c : Fin m → ℚ) (τ : Fin m → SquareTerm X), m ≤ N ∧
+  ∃ (m : ℕ) (c : Fin m → ℚ) (τ : Fin m → SquareTerm ℤ X), m ≤ N ∧
     (∀ l, |(c l).num| ≤ 2 ^ H ∧ (c l).den ≤ 2 ^ H ∧ (τ l).IsOfHeight H ∧ (τ l).load ≤ L) ∧
     ∀ x : Fin 4 → X, (crossingCoeff x : ℚ) = ∑ l, c l * (τ l).coeff x
 
 theorem hasExactCrossingResolution_iff {H L N : ℕ} :
     HasExactCrossingResolution X H L N ↔
-      ∃ (m : ℕ) (c : Fin m → ℚ) (τ : Fin m → SquareTerm X), m ≤ N ∧
+      ∃ (m : ℕ) (c : Fin m → ℚ) (τ : Fin m → SquareTerm ℤ X), m ≤ N ∧
         (∀ l, |(c l).num| ≤ 2 ^ H ∧ (c l).den ≤ 2 ^ H ∧ (τ l).IsOfHeight H ∧ (τ l).load ≤ L) ∧
         ∀ x : Fin 4 → X, (crossingCoeff x : ℚ) = ∑ l, c l * (τ l).coeff x :=
   Iff.rfl

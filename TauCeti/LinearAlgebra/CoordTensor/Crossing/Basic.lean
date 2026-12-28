@@ -18,13 +18,14 @@ the wire between `0` and `2` and the wire between `1` and `3`: its coordinate at
 (`TauCeti.crossingCoeff`). For `X = Fin w → Fin 2` it is the crossing tensor `X_w`, the product
 of two wires of `w` bits each.
 
-A square term of widths `(u, v)` is the contraction
+A square term of widths `(u, v)` with coefficients in `R` is the contraction
 `∑ i j a b, t₀(x₀, i, b) t₁(x₁, i, a) t₂(x₂, j, a) t₃(x₃, j, b)` of four tables, with `i, j`
 ranging over `u`-bit labels and `a, b` over `v`-bit labels (`TauCeti.SquareTerm`). The labels
 `i` and `j` run along the sides `0–1` and `2–3` of the square `0, 1, 2, 3`, and `a` and `b` along
 the sides `1–2` and `3–0`, so a square term routes `u + v` bits, its load, around the square
-instead of across its diagonals. The tables here are integral, and a square term has height `h`
-when all entries of its tables are at most `2 ^ h` in absolute value.
+instead of across its diagonals. The two-error crossing rule uses integral square terms, with
+`R = ℤ`, and an integral square term has height `h` when all entries of its tables are at most
+`2 ^ h` in absolute value.
 
 The two-error crossing rule (`TauCeti.TwoErrorCrossingRule`) asks that the crossing tensor be
 approximated, under the two errors of `P`-closeness (`TauCeti.IsPClose`), by sums of few square
@@ -37,9 +38,10 @@ precision, the height, the load and the number of terms as parameters.
 ## Main definitions
 
 * `TauCeti.crossingCoeff`: the coordinates of the crossing tensor.
-* `TauCeti.SquareTerm`: square terms with integral tables, with their load
-  (`TauCeti.SquareTerm.load`), coordinates (`TauCeti.SquareTerm.coeff`) and heights
-  (`TauCeti.SquareTerm.IsOfHeight`). Integers act by scaling the first table.
+* `TauCeti.SquareTerm`: square terms with coefficients in `R`, with their load
+  (`TauCeti.SquareTerm.load`) and coordinates (`TauCeti.SquareTerm.coeff`). Coefficients act by
+  scaling the first table.
+* `TauCeti.SquareTerm.IsOfHeight`: heights of integral square terms.
 * `TauCeti.HasCloseCrossingResolution`: the crossing tensor is `P`-close to a sum of at most `N`
   terms `2 ^ e τ` with `|e| ≤ H`, `τ` of height `H` and load at most `L`.
 * `TauCeti.TwoErrorCrossingRule`: the two-error crossing rule.
@@ -82,128 +84,147 @@ theorem crossingCoeff_eq_zero [DecidableEq X] {x : Fin 4 → X} (h : ¬(x 0 = x 
 
 /-! ### Square terms -/
 
-/-- A square term with integral tables on four parties with index type `X`. It has widths `u` and
-`v` and four tables `table k : X → (Fin u → Fin 2) → (Fin v → Fin 2) → ℤ`, one for each party
+/-- A square term with coefficients in `R` on four parties with index type `X`. It has widths `u`
+and `v` and four tables `table k : X → (Fin u → Fin 2) → (Fin v → Fin 2) → R`, one for each party
 `k`. Its coordinates are the contraction
 `∑ i j a b, table 0 x₀ i b * table 1 x₁ i a * table 2 x₂ j a * table 3 x₃ j b`
 (`TauCeti.SquareTerm.coeff`): the `u`-bit labels `i` and `j` join the parties `0, 1` and
 `2, 3`, and the `v`-bit labels `a` and `b` join the parties `1, 2` and `3, 0`. -/
-structure SquareTerm (X : Type*) where
+structure SquareTerm (R : Type*) (X : Type*) where
   /-- The width of the labels joining the parties `0, 1` and the parties `2, 3`. -/
   u : ℕ
   /-- The width of the labels joining the parties `1, 2` and the parties `3, 0`. -/
   v : ℕ
-  /-- The table of each party: an integer for every index at that party, every `u`-bit label and
-  every `v`-bit label. -/
-  table : Fin 4 → X → (Fin u → Fin 2) → (Fin v → Fin 2) → ℤ
+  /-- The table of each party: a coefficient for every index at that party, every `u`-bit label
+  and every `v`-bit label. -/
+  table : Fin 4 → X → (Fin u → Fin 2) → (Fin v → Fin 2) → R
 
 namespace SquareTerm
 
+variable {R : Type*}
+
 /-- The load `u + v` of a square term: the number of bits it routes around the square. -/
-def load (τ : SquareTerm X) : ℕ :=
+def load (τ : SquareTerm R X) : ℕ :=
   τ.u + τ.v
 
-theorem load_def (τ : SquareTerm X) : τ.load = τ.u + τ.v :=
+theorem load_def (τ : SquareTerm R X) : τ.load = τ.u + τ.v :=
   (rfl)
 
 /-- The coordinate of a square term at `x : Fin 4 → X`, the contraction of its four tables. -/
-def coeff (τ : SquareTerm X) (x : Fin 4 → X) : ℤ :=
+def coeff [Mul R] [AddCommMonoid R] (τ : SquareTerm R X) (x : Fin 4 → X) : R :=
   ∑ i, ∑ j, ∑ a, ∑ b,
     τ.table 0 (x 0) i b * τ.table 1 (x 1) i a * τ.table 2 (x 2) j a * τ.table 3 (x 3) j b
 
-theorem coeff_def (τ : SquareTerm X) (x : Fin 4 → X) :
+theorem coeff_def [Mul R] [AddCommMonoid R] (τ : SquareTerm R X) (x : Fin 4 → X) :
     τ.coeff x = ∑ i, ∑ j, ∑ a, ∑ b,
       τ.table 0 (x 0) i b * τ.table 1 (x 1) i a * τ.table 2 (x 2) j a * τ.table 3 (x 3) j b :=
   (rfl)
 
-/-- A square term has height `h` when every entry of its tables has absolute value at most
-`2 ^ h`. -/
-def IsOfHeight (τ : SquareTerm X) (h : ℕ) : Prop :=
-  ∀ k y i a, |τ.table k y i a| ≤ 2 ^ h
+/-! #### The zero square term -/
 
-theorem isOfHeight_iff {τ : SquareTerm X} {h : ℕ} :
-    τ.IsOfHeight h ↔ ∀ k y i a, |τ.table k y i a| ≤ 2 ^ h :=
-  Iff.rfl
+section Zero
 
-theorem IsOfHeight.mono {τ : SquareTerm X} {h h' : ℕ} (hτ : τ.IsOfHeight h) (hh : h ≤ h') :
-    τ.IsOfHeight h' := fun k y i a =>
-  (hτ k y i a).trans (pow_le_pow_right₀ one_le_two hh)
+variable [Zero R]
 
 /-- The zero square term, of widths `(0, 0)` with zero tables. -/
-instance : Zero (SquareTerm X) :=
+instance : Zero (SquareTerm R X) :=
   ⟨⟨0, 0, 0⟩⟩
 
 @[simp]
-theorem u_zero : (0 : SquareTerm X).u = 0 :=
+theorem u_zero : (0 : SquareTerm R X).u = 0 :=
   (rfl)
 
 @[simp]
-theorem v_zero : (0 : SquareTerm X).v = 0 :=
+theorem v_zero : (0 : SquareTerm R X).v = 0 :=
   (rfl)
 
 @[simp]
-theorem table_zero : (0 : SquareTerm X).table = 0 :=
+theorem table_zero : (0 : SquareTerm R X).table = 0 :=
   (rfl)
 
 @[simp]
-theorem load_zero : (0 : SquareTerm X).load = 0 := by
+theorem load_zero : (0 : SquareTerm R X).load = 0 := by
   simp [load_def]
 
+end Zero
+
 @[simp]
-theorem coeff_zero (x : Fin 4 → X) : (0 : SquareTerm X).coeff x = 0 := by
+theorem coeff_zero [NonUnitalNonAssocSemiring R] (x : Fin 4 → X) : (0 : SquareTerm R X).coeff x = 0 := by
   simp [coeff_def]
 
-@[simp]
-theorem isOfHeight_zero (h : ℕ) : (0 : SquareTerm X).IsOfHeight h := fun _ _ _ _ => by
-  simp
+/-! #### Scaling a square term -/
 
-/-- Integers act on square terms by scaling the table of the party `0`, which scales every
-coordinate (`TauCeti.SquareTerm.coeff_smul`). -/
-instance : SMul ℤ (SquareTerm X) :=
+section SMul
+
+variable [Mul R]
+
+/-- The coefficients act on square terms by scaling the table of the party `0`, which scales
+every coordinate (`TauCeti.SquareTerm.coeff_smul`). -/
+instance : SMul R (SquareTerm R X) :=
   ⟨fun c τ => ⟨τ.u, τ.v, Function.update τ.table 0 (c • τ.table 0)⟩⟩
 
 @[simp]
-theorem u_smul (c : ℤ) (τ : SquareTerm X) : (c • τ).u = τ.u :=
+theorem u_smul (c : R) (τ : SquareTerm R X) : (c • τ).u = τ.u :=
   (rfl)
 
 @[simp]
-theorem v_smul (c : ℤ) (τ : SquareTerm X) : (c • τ).v = τ.v :=
+theorem v_smul (c : R) (τ : SquareTerm R X) : (c • τ).v = τ.v :=
   (rfl)
 
 @[simp]
-theorem load_smul (c : ℤ) (τ : SquareTerm X) : (c • τ).load = τ.load := by
+theorem load_smul (c : R) (τ : SquareTerm R X) : (c • τ).load = τ.load := by
   simp [load_def]
 
 /-- The tables of `c • τ`: the table of the party `0` is scaled by `c`. -/
-theorem table_smul (c : ℤ) (τ : SquareTerm X) :
+theorem table_smul (c : R) (τ : SquareTerm R X) :
     (c • τ).table = Function.update τ.table 0 (c • τ.table 0) :=
   (rfl)
 
 /-- The table of the party `0` of `c • τ` is that of `τ` scaled by `c`. -/
 @[simp]
-theorem table_smul_zero (c : ℤ) (τ : SquareTerm X) : (c • τ).table 0 = c • τ.table 0 := by
+theorem table_smul_zero (c : R) (τ : SquareTerm R X) : (c • τ).table 0 = c • τ.table 0 := by
   rw [table_smul, Function.update_self]
 
 /-- The tables of the parties other than `0` are the same in `c • τ` and in `τ`. -/
 @[simp]
-theorem table_smul_of_ne {k : Fin 4} (hk : k ≠ 0) (c : ℤ) (τ : SquareTerm X) :
+theorem table_smul_of_ne {k : Fin 4} (hk : k ≠ 0) (c : R) (τ : SquareTerm R X) :
     (c • τ).table k = τ.table k := by
   rw [table_smul, Function.update_of_ne hk]
 
+end SMul
+
 @[simp]
-theorem coeff_smul (c : ℤ) (τ : SquareTerm X) (x : Fin 4 → X) :
+theorem coeff_smul [NonUnitalSemiring R] (c : R) (τ : SquareTerm R X) (x : Fin 4 → X) :
     (c • τ).coeff x = c * τ.coeff x := by
   simp only [coeff_def, table_smul_zero, table_smul_of_ne (show (1 : Fin 4) ≠ 0 by decide),
     table_smul_of_ne (show (2 : Fin 4) ≠ 0 by decide),
-    table_smul_of_ne (show (3 : Fin 4) ≠ 0 by decide), Finset.mul_sum]
-  refine Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ =>
-    Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => ?_
-  simp only [Pi.smul_apply, smul_eq_mul]
-  ring
+    table_smul_of_ne (show (3 : Fin 4) ≠ 0 by decide), Finset.mul_sum, Pi.smul_apply, smul_eq_mul,
+    mul_assoc]
+  -- The two sides differ only in the label types `Fin (c • τ).v` and `Fin τ.v`, equal by `v_smul`.
+  rfl
+
+/-! #### Heights of integral square terms -/
+
+/-- An integral square term has height `h` when every entry of its tables has absolute value at
+most `2 ^ h`. -/
+def IsOfHeight (τ : SquareTerm ℤ X) (h : ℕ) : Prop :=
+  ∀ k y i a, |τ.table k y i a| ≤ 2 ^ h
+
+theorem isOfHeight_iff {τ : SquareTerm ℤ X} {h : ℕ} :
+    τ.IsOfHeight h ↔ ∀ k y i a, |τ.table k y i a| ≤ 2 ^ h :=
+  Iff.rfl
+
+theorem IsOfHeight.mono {τ : SquareTerm ℤ X} {h h' : ℕ} (hτ : τ.IsOfHeight h) (hh : h ≤ h') :
+    τ.IsOfHeight h' := fun k y i a =>
+  (hτ k y i a).trans (pow_le_pow_right₀ one_le_two hh)
+
+@[simp]
+theorem isOfHeight_zero (h : ℕ) : (0 : SquareTerm ℤ X).IsOfHeight h := fun _ _ _ _ => by
+  simp
 
 /-- Scaling a square term of height `h` by an integer of absolute value at most `2 ^ a` gives a
 square term of height `a + h`. -/
-theorem IsOfHeight.smul {τ : SquareTerm X} {h a : ℕ} (hτ : τ.IsOfHeight h) {c : ℤ}
+theorem IsOfHeight.smul {τ : SquareTerm ℤ X} {h a : ℕ} (hτ : τ.IsOfHeight h) {c : ℤ}
     (hc : |c| ≤ 2 ^ a) : (c • τ).IsOfHeight (a + h) := by
   intro k y i b
   rw [pow_add]
@@ -221,14 +242,14 @@ end SquareTerm
 `2 ^ e l * τ l`, where each `τ l` is a square term of height `H` and load at most `L`, and each
 exponent `e l` has `|e l| ≤ H`. -/
 def HasCloseCrossingResolution (X : Type*) [DecidableEq X] (P H L N : ℕ) : Prop :=
-  ∃ (m : ℕ) (e : Fin m → ℤ) (τ : Fin m → SquareTerm X), m ≤ N ∧
+  ∃ (m : ℕ) (e : Fin m → ℤ) (τ : Fin m → SquareTerm ℤ X), m ≤ N ∧
     (∀ l, |e l| ≤ H ∧ (τ l).IsOfHeight H ∧ (τ l).load ≤ L) ∧
     ∀ x : Fin 4 → X,
       IsPClose P (crossingCoeff x) (∑ l, (2 : ℂ) ^ e l * ((τ l).coeff x : ℂ))
 
 theorem hasCloseCrossingResolution_iff [DecidableEq X] {P H L N : ℕ} :
     HasCloseCrossingResolution X P H L N ↔
-      ∃ (m : ℕ) (e : Fin m → ℤ) (τ : Fin m → SquareTerm X), m ≤ N ∧
+      ∃ (m : ℕ) (e : Fin m → ℤ) (τ : Fin m → SquareTerm ℤ X), m ≤ N ∧
         (∀ l, |e l| ≤ H ∧ (τ l).IsOfHeight H ∧ (τ l).load ≤ L) ∧
         ∀ x : Fin 4 → X,
           IsPClose P (crossingCoeff x) (∑ l, (2 : ℂ) ^ e l * ((τ l).coeff x : ℂ)) :=

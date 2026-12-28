@@ -67,7 +67,7 @@ private noncomputable def restr (S : Finset (Fin w)) (y : Fin w → Fin 2) : Fin
 
 /-- The square term of the resolution in which the bits at the positions in `S` are resolved by
 the signs and the others are routed around the square. -/
-private noncomputable def term (S : Finset (Fin w)) : SquareTerm (Fin w → Fin 2) :=
+private noncomputable def term (S : Finset (Fin w)) : SquareTerm ℤ (Fin w → Fin 2) :=
   ⟨S.card, Sᶜ.card, ![fun y i b => if restr S y = i ∧ restr Sᶜ y = b then 1 else 0,
     fun y i a => (∏ k, sign (i k) (restr S y k)) * if restr Sᶜ y = a then 1 else 0,
     fun y j a => if restr S y = j ∧ restr Sᶜ y = a then 1 else 0,
@@ -128,7 +128,7 @@ The terms come from expanding the binor identity over the bits: they are indexed
 bit positions, with the bits in `S` resolved by the sign matrix and the others routed around the
 square. -/
 theorem exists_sum_coeff_eq_crossingCoeff (w : ℕ) :
-    ∃ τ : Fin (2 ^ w) → SquareTerm (Fin w → Fin 2),
+    ∃ τ : Fin (2 ^ w) → SquareTerm ℤ (Fin w → Fin 2),
       (∀ l, (τ l).IsOfHeight 0 ∧ (τ l).load = w) ∧
         ∀ x, ∑ l, (τ l).coeff x = crossingCoeff x := by
   let E : Finset (Fin w) ≃ Fin (2 ^ w) := Fintype.equivFinOfCardEq (by simp)

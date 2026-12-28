@@ -50,18 +50,18 @@ namespace SquareTerm
 /-- The sub-term of a square term of widths `(u + 1, v)` in which the first bit of the label `i`
 is `β` and that of the label `j` is `β'`. -/
 private def subU {u v : ℕ} (t : Fin 4 → X → (Fin (u + 1) → Fin 2) → (Fin v → Fin 2) → ℤ)
-    (β β' : Fin 2) : SquareTerm X :=
+    (β β' : Fin 2) : SquareTerm ℤ X :=
   ⟨u, v, fun k y i a => t k y (Fin.cons (![β, β, β', β'] k) i) a⟩
 
 /-- The sub-term of a square term of widths `(u, v + 1)` in which the first bit of the label `a`
 is `γ` and that of the label `b` is `γ'`. -/
 private def subV {u v : ℕ} (t : Fin 4 → X → (Fin u → Fin 2) → (Fin (v + 1) → Fin 2) → ℤ)
-    (γ γ' : Fin 2) : SquareTerm X :=
+    (γ γ' : Fin 2) : SquareTerm ℤ X :=
   ⟨u, v, fun k y i a => t k y i (Fin.cons (![γ', γ, γ, γ'] k) a)⟩
 
 private theorem sum_coeff_subU {u v : ℕ}
     (t : Fin 4 → X → (Fin (u + 1) → Fin 2) → (Fin v → Fin 2) → ℤ) (x : Fin 4 → X) :
-    ∑ p : Fin 2 × Fin 2, (subU t p.1 p.2).coeff x = (⟨u + 1, v, t⟩ : SquareTerm X).coeff x := by
+    ∑ p : Fin 2 × Fin 2, (subU t p.1 p.2).coeff x = (⟨u + 1, v, t⟩ : SquareTerm ℤ X).coeff x := by
   simp only [coeff_def, subU, Fintype.sum_prod_type]
   simp only [Matrix.cons_val, ← (Fin.consEquiv fun _ : Fin (u + 1) => Fin 2).sum_comp,
     Fintype.sum_prod_type, Fin.consEquiv_apply]
@@ -70,7 +70,7 @@ private theorem sum_coeff_subU {u v : ℕ}
 
 private theorem sum_coeff_subV {u v : ℕ}
     (t : Fin 4 → X → (Fin u → Fin 2) → (Fin (v + 1) → Fin 2) → ℤ) (x : Fin 4 → X) :
-    ∑ p : Fin 2 × Fin 2, (subV t p.1 p.2).coeff x = (⟨u, v + 1, t⟩ : SquareTerm X).coeff x := by
+    ∑ p : Fin 2 × Fin 2, (subV t p.1 p.2).coeff x = (⟨u, v + 1, t⟩ : SquareTerm ℤ X).coeff x := by
   simp only [coeff_def, subV, Fintype.sum_prod_type]
   simp only [Matrix.cons_val, ← (Fin.consEquiv fun _ : Fin (v + 1) => Fin 2).sum_comp,
     Fintype.sum_prod_type, Fin.consEquiv_apply]
@@ -84,8 +84,8 @@ private theorem sum_coeff_subV {u v : ℕ}
 
 /-- A square term is the sum of four square terms of the same height and of load at most its load
 minus one. If its load is `0`, take the term itself and three zero terms. -/
-private theorem exists_sum_coeff_eq_load_le_pred (τ : SquareTerm X) :
-    ∃ f : Fin 2 × Fin 2 → SquareTerm X, (∀ p, (f p).load ≤ τ.load - 1) ∧
+private theorem exists_sum_coeff_eq_load_le_pred (τ : SquareTerm ℤ X) :
+    ∃ f : Fin 2 × Fin 2 → SquareTerm ℤ X, (∀ p, (f p).load ≤ τ.load - 1) ∧
       (∀ p h, τ.IsOfHeight h → (f p).IsOfHeight h) ∧ ∀ x, ∑ p, (f p).coeff x = τ.coeff x := by
   obtain ⟨_ | u, v, t⟩ := τ
   · cases v with
@@ -110,8 +110,8 @@ private theorem exists_sum_coeff_eq_load_le_pred (τ : SquareTerm X) :
 
 /-- A square term is the sum of `4 ^ s` square terms, indexed by `Fin s → Fin 2 × Fin 2`, of the
 same height and of load at most its load minus `s`. -/
-theorem exists_sum_coeff_eq_load_le_sub (τ : SquareTerm X) (s : ℕ) :
-    ∃ f : (Fin s → Fin 2 × Fin 2) → SquareTerm X, (∀ r, (f r).load ≤ τ.load - s) ∧
+theorem exists_sum_coeff_eq_load_le_sub (τ : SquareTerm ℤ X) (s : ℕ) :
+    ∃ f : (Fin s → Fin 2 × Fin 2) → SquareTerm ℤ X, (∀ r, (f r).load ≤ τ.load - s) ∧
       (∀ r h, τ.IsOfHeight h → (f r).IsOfHeight h) ∧ ∀ x, ∑ r, (f r).coeff x = τ.coeff x := by
   -- Fix one bit of the labels at a time (`exists_sum_coeff_eq_load_le_pred`).
   induction s generalizing τ with
