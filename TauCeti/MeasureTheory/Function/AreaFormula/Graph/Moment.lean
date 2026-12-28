@@ -78,9 +78,9 @@ theorem norm_setIntegral_normalGraphEmbedding_image_sub_setIntegral_le_mul_integ
   · -- Neither integrand is measurable, so both integrals are zero.
     have hj := measurable_sqrt_one_add_norm_fderiv_sq u
     have hm' : ¬AEStronglyMeasurable (fun x ↦ √(1 + ‖fderiv ℝ u x‖ ^ 2) •
-        g (TauCeti.normalGraphEmbedding u x)) (volume.restrict D) := fun h ↦ hm <| by
-      refine (hj.inv.aestronglyMeasurable.smul h).congr (ae_of_all _ fun x ↦ ?_)
-      exact inv_smul_smul₀ (Real.sqrt_pos.2 (by positivity)).ne' _
+        g (TauCeti.normalGraphEmbedding u x)) (volume.restrict D) :=
+      mt (aestronglyMeasurable_fun_smul_iff₀ hj.aestronglyMeasurable
+        (ae_of_all _ fun x ↦ (Real.sqrt_pos.2 (by positivity)).ne')).1 hm
     rw [integral_non_aestronglyMeasurable hm, integral_non_aestronglyMeasurable hm', sub_zero,
       norm_zero]
     have hD : volume D ≠ 0 := fun h ↦ hm <| by
