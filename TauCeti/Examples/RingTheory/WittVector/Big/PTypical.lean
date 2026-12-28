@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.Algebra.CharP.Invertible
-import Mathlib.NumberTheory.Padics.RingHoms
+import Mathlib.NumberTheory.Padics.PadicIntegers
 import TauCeti.RingTheory.WittVector.Big.PTypical.Decomposition
 
 /-!

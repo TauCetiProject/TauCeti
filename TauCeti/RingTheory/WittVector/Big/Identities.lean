@@ -62,18 +62,6 @@ theorem frobenius_verschiebung (n : ℕ) (x : BigWittVector (S / n) R) :
   simpa only [← verschiebung_map, ← frobenius_map, map_mul, map_natCast] using
     map_counit_eq_of_ghostMap_eq hghost
 
-/-- If the coordinates of `x` at the proper divisors of `k` vanish, multiplication by a natural
-number `n` multiplies the coordinate at `k` by `n`. -/
-theorem coeff_natCast_mul_of_forall_dvd {k : ℕ} (n : ℕ) {x : BigWittVector S R}
-    (h : ∀ d, d ∣ k → d ≠ k → x.coeff d = 0) : ((n : BigWittVector S R) * x).coeff k =
-      n * x.coeff k := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [Nat.cast_succ, add_mul, one_mul,
-      coeff_add_of_forall_dvd fun d hd hne ↦ Or.inr (h d hd hne), ih, Nat.cast_succ, add_mul,
-      one_mul]
-
 /-- If the coordinates of `x` at the proper divisors of `n * k` vanish, the coordinate of `F_n x` at
 `k` is `n * x_{nk}`. -/
 theorem coeff_frobenius_of_forall_dvd {n k : ℕ} {x : BigWittVector S R}

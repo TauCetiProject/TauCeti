@@ -20,11 +20,13 @@ import TauCeti.NumberTheory.Divisors
 
 Let `S` be a truncation set and `p` a prime. Every positive integer is `d * p ^ j` for a unique
 `d` prime to `p` and a unique `j`, so `S` is the disjoint union over `d` of the sets
-`{d * p ^ j ∈ S}`. Each of these is an initial segment `d, d * p, …, d * p ^ (s - 1)`, and its size
-`s = s_S(d)` is the *`p`-typical length* of `S` at `d`. When every prime other than `p` is
-invertible in `R`, the big Witt ring `W_S(R)` splits as the product of the `p`-typical Witt rings
-of length `s_S(d)` over the `d ∈ S` prime to `p`; the lengths are how formulas in big Witt vectors
-become formulas in `p`-typical ones. The splitting is `TauCeti.BigWittVector.pTypicalEquiv`.
+`{d * p ^ j ∈ S}`. If such a set is finite, it is an initial segment `d, d * p, …, d * p ^ (s - 1)`,
+and its size `s = s_S(d)` is the *`p`-typical length* of `S` at `d`. When every prime other than `p`
+is invertible in `R` and `S` is finite, the big Witt ring `W_S(R)` splits as the product of the
+`p`-typical Witt rings of length `s_S(d)` over the `d ∈ S` prime to `p`
+(`TauCeti.BigWittVector.pTypicalTruncatedEquiv`); the lengths are how formulas in big Witt vectors
+become formulas in `p`-typical ones. For general `S`, the infinite sets contribute factors `W(R)`
+(`TauCeti.BigWittVector.pTypicalProdEquiv`).
 
 For `S = {1, …, m}` and `1 ≤ d ≤ m` the length is the unique `s ≥ 1` with
 `d * p ^ (s - 1) ≤ m < d * p ^ s`. Most statements hold for every natural number `p ≠ 1`.
@@ -46,8 +48,8 @@ The length is a natural number. If `d * p ^ j` lies in `S` for every `j`, it tak
 * `TauCeti.BigWitt.TruncationSet.pTypicalLength_eq_add_one_iff`: `s_S(d) = s + 1` iff
   `d * p ^ s ∈ S` and `d * p ^ (s + 1) ∉ S`.
 * `TauCeti.BigWitt.TruncationSet.ncard_pTypicalPart`, `pTypicalPart_eq_divisors` and
-  `pTypicalPart_eq_powers_iff`: the `p`-typical part at `d` has `s_S(d)` elements, and it is
-  `{1, p, …, p ^ (s_S(d) - 1)}` or the set of all powers of `p`.
+  `pTypicalPart_eq_powers_iff`: if the `p`-typical part at `d` is finite, it has `s_S(d)` elements
+  and is `{1, p, …, p ^ (s_S(d) - 1)}`; otherwise it is the set of all powers of `p`.
 * `TauCeti.BigWitt.TruncationSet.pTypicalLength_Ioc`: for `S = {1, …, m}` and `1 ≤ d ≤ m`, the
   length is `⌊log_p (m / d)⌋ + 1`.
 * `TauCeti.BigWitt.TruncationSet.pTypicalLength_Ioc_of_mul_pow_eq` and
@@ -255,7 +257,8 @@ variable [hp : Fact p.Prime]
 
 variable (S p d) in
 /-- The `p`-typical part `P_S(d) = {p ^ j | d * p ^ j ∈ S}` of a truncation set `S` at `d`. It is
-again a truncation set, and it has `s_S(d)` elements (`ncard_pTypicalPart`). -/
+again a truncation set. If it is finite, it has `s_S(d)` elements (`ncard_pTypicalPart`); otherwise
+it consists of all powers of `p`, and `s_S(d) = 0`. -/
 def pTypicalPart : TruncationSet :=
   S / d ⊓ powers p
 

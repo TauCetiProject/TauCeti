@@ -28,6 +28,8 @@ facts split a big Witt vector according to divisibility properties of its indice
   coordinatewise.
 * `TauCeti.BigWittVector.coeff_add_of_forall_dvd`: the coordinates at `n` add if the supports are
   disjoint on the proper divisors of `n`.
+* `TauCeti.BigWittVector.coeff_natCast_mul_of_forall_dvd`: the coordinate of `n * x` at `k` is
+  `n * x_k` if the coordinates of `x` at the proper divisors of `k` vanish.
 
 ## References
 
@@ -165,5 +167,17 @@ theorem coeff_add_of_forall_dvd {x y : BigWittVector S R} {n : ℕ}
           hm (Nat.dvd_antisymm (TruncationSet.mem_divisors.1 hmn).1 hd)
         exact Or.inl (coeff_eq_zero_of_notMem _ m hmn)
       · exact Or.inl (coeff_verschiebung_of_not_dvd n _ hd)
+
+/-- If the coordinates of `x` at the proper divisors of `k` vanish, multiplication by a natural
+number `n` multiplies the coordinate at `k` by `n`. -/
+theorem coeff_natCast_mul_of_forall_dvd {k : ℕ} (n : ℕ) {x : BigWittVector S R}
+    (h : ∀ d, d ∣ k → d ≠ k → x.coeff d = 0) : ((n : BigWittVector S R) * x).coeff k =
+      n * x.coeff k := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Nat.cast_succ, add_mul, one_mul,
+      coeff_add_of_forall_dvd fun d hd hne ↦ Or.inr (h d hd hne), ih, Nat.cast_succ, add_mul,
+      one_mul]
 
 end TauCeti.BigWittVector

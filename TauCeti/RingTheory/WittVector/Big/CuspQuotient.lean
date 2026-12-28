@@ -123,6 +123,34 @@ theorem coeff_cuspQuotientPTypicalEquiv_mk (hb : ¬ p ∣ b) (hab : a.Coprime b)
     coeff_pTypicalTruncatedEquiv, frobenius_restrict,
     coeff_restrict_of_mem _ _ (TruncationSet.mem_div.2 hi)]
 
+/-- The `i`-th ghost component of the factor at `m` of the class of `x` is the ghost component of
+`x` at `m * p ^ i`. -/
+@[simp]
+theorem ghostComponent_cuspQuotientPTypicalEquiv_mk (hb : ¬ p ∣ b) (hab : a.Coprime b) (r : ℕ)
+    (hR : ∀ m ∈ (cuspCoprimeSet a b r).withoutMultiples {p}, IsUnit (m : R))
+    (x : BigWittVector (cuspTruncationSet a b r) R)
+    (m : (cuspCoprimeSet a b r).withoutMultiples {p}) (i : Fin (cuspPTypicalIndex a b r p m)) :
+    TruncatedWittVector.ghostComponent i
+        (cuspQuotientPTypicalEquiv hb hab r hR (Ideal.Quotient.mk _ x) m) =
+      ghostMap x ⟨m * p ^ (i : ℕ), cuspCoprimeSet_le_cuspTruncationSet a b r <|
+        (mul_pow_mem_cuspCoprimeSet_iff hp.out hb hab
+          ((TruncationSet.mem_withoutMultiples.1 m.property).2 p rfl) r i).2 i.is_lt⟩ := by
+  rw [cuspQuotientPTypicalEquiv, RingEquiv.trans_apply, cuspQuotientEquiv_mk,
+    ghostComponent_pTypicalTruncatedEquiv, ghostMap_restrict]
+
+/-- The inverse of the decomposition: the element with factors `z m` is the one whose image `y` in
+`W_T(R)` has the coordinates of `z m` as those of `F_m y` at the powers of `p`. -/
+@[simp]
+theorem coeff_frobenius_cuspQuotientPTypicalEquiv_symm (hb : ¬ p ∣ b) (hab : a.Coprime b) (r : ℕ)
+    (hR : ∀ m ∈ (cuspCoprimeSet a b r).withoutMultiples {p}, IsUnit (m : R))
+    (z : ∀ m : (cuspCoprimeSet a b r).withoutMultiples {p},
+      TruncatedWittVector p (cuspPTypicalIndex a b r p m) R)
+    (m : (cuspCoprimeSet a b r).withoutMultiples {p}) (i : Fin (cuspPTypicalIndex a b r p m)) :
+    (frobenius (m : ℕ) (cuspQuotientEquiv R a b r
+      ((cuspQuotientPTypicalEquiv hb hab r hR).symm z))).coeff (p ^ (i : ℕ)) = (z m).coeff i := by
+  rw [cuspQuotientPTypicalEquiv, RingEquiv.symm_trans_apply, RingEquiv.apply_symm_apply,
+    coeff_frobenius_pTypicalTruncatedEquiv_symm]
+
 end PTypical
 
 end TauCeti.BigWittVector

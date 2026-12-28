@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.WittVector.Big.Identities
 public import TauCeti.RingTheory.WittVector.Big.PTypical.Basic
 public import TauCeti.RingTheory.WittVector.Big.TruncationSet.PTypicalLength
 import Mathlib.Data.Nat.PadicValNat
+import TauCeti.RingTheory.WittVector.Big.Divisors
 
 /-!
 # The decomposition of big Witt vectors into `p`-typical Witt vectors
@@ -21,10 +22,10 @@ Let `p` be a prime and `S` a truncation set. Every element of `S` is `d * p ^ j`
 `W_S(R) →+* ∏ d, W_{P_S(d)}(R)`, where `d` runs over the elements of `S` prime to `p`. If all these
 `d` are units of `R`, for instance if `R` is a `ℤ_(p)`-algebra, it is an isomorphism.
 
-Each factor is a ring of `p`-typical Witt vectors, of length the number `s_S(d)` of elements of
-`P_S(d)`. So a finite `S` gives `W_S(R) ≃ ∏ d, W_{s_S(d)}(R)` with truncated `p`-typical Witt
-vectors on the right. If `P_S(d)` is infinite the factor is the ring `W(R)` of `p`-typical Witt
-vectors of infinite length.
+Each factor is a ring of `p`-typical Witt vectors. If `P_S(d)` is finite, their length is the number
+`s_S(d)` of its elements, so a finite `S` gives `W_S(R) ≃ ∏ d, W_{s_S(d)}(R)` with truncated
+`p`-typical Witt vectors on the right. If `P_S(d)` is infinite, the factor is the ring `W(R)` of
+`p`-typical Witt vectors of infinite length.
 
 On ghost components the decomposition is the reindexing `w_{p ^ j}(x_d) = w_{d p ^ j}(x)`. On
 coordinates it is not a reindexing: the coordinate of `F_d x` at `p ^ j` is `d` times the coordinate
@@ -95,6 +96,7 @@ theorem pTypicalComponent_apply (d : ℕ) (x : BigWittVector S R) :
   (rfl)
 
 /-- The coordinates of the component at `d` are those of `F_d x` at the powers of `p`. -/
+@[simp]
 theorem coeff_pTypicalComponent_pow (d j : ℕ) (x : BigWittVector S R) :
     (pTypicalComponent p d x).coeff (p ^ j) = (frobenius d x).coeff (p ^ j) := by
   rw [pTypicalComponent_apply]
@@ -173,11 +175,8 @@ theorem pTypicalComponent_verschiebung_of_not_dvd {n d : ℕ} (hn : n.Coprime p)
 theorem pTypicalComponent_frobenius_self (d : ℕ) (x : BigWittVector S R) :
     pTypicalComponent p d (frobenius p x) =
       restrict (S.pTypicalPart_div_self p d).ge (frobenius p (pTypicalComponent p d x)) := by
-  have hcomm {a b : ℕ} (hab : a = b) {U : TruncationSet} (ha : U ≤ S / a) (hb : U ≤ S / b) :
-      restrict ha (frobenius a x) = restrict hb (frobenius b x) := by
-    subst hab; rfl
   simp only [pTypicalComponent_apply, frobenius_restrict, frobenius_frobenius, restrict_restrict]
-  exact hcomm (mul_comm p d) _ _
+  exact restrict_frobenius_congr (mul_comm p d) _ _ x
 
 /-- For `d` prime to `p`, the Verschiebung `V_p` acts on the component at `d` as `V_p`. -/
 theorem pTypicalComponent_verschiebung_self {d : ℕ} (hd : ¬ p ∣ d)
@@ -314,6 +313,16 @@ def pTypicalTruncatedEquiv {s : ℕ → ℕ}
     truncatedWittVectorEquivOfMemIff (S.pTypicalPart_le_powers p d)
       fun j ↦ pow_mem_pTypicalPart.trans (hs d d.property j)
 
+/-- The factor at `d` is the component at `d`, read as a truncated `p`-typical Witt vector. -/
+theorem pTypicalTruncatedEquiv_apply {s : ℕ → ℕ}
+    (hs : ∀ d ∈ S.withoutMultiples {p}, ∀ j, d * p ^ j ∈ S ↔ j < s d)
+    (hS : ∀ d ∈ S.withoutMultiples {p}, IsUnit (d : R)) (x : BigWittVector S R)
+    (d : S.withoutMultiples {p}) :
+    pTypicalTruncatedEquiv hs hS x d =
+      truncatedWittVectorEquivOfMemIff (S.pTypicalPart_le_powers p d)
+        (fun j ↦ pow_mem_pTypicalPart.trans (hs d d.property j)) (pTypicalComponent p d x) := by
+  simp [pTypicalTruncatedEquiv]
+
 /-- The coordinates of the `p`-typical factor at `d` are those of `F_d x` at the powers of `p`. -/
 @[simp]
 theorem coeff_pTypicalTruncatedEquiv {s : ℕ → ℕ}
@@ -321,7 +330,19 @@ theorem coeff_pTypicalTruncatedEquiv {s : ℕ → ℕ}
     (hS : ∀ d ∈ S.withoutMultiples {p}, IsUnit (d : R)) (x : BigWittVector S R)
     (d : S.withoutMultiples {p}) (i : Fin (s d)) :
     (pTypicalTruncatedEquiv hs hS x d).coeff i = (frobenius (d : ℕ) x).coeff (p ^ (i : ℕ)) := by
-  simp [pTypicalTruncatedEquiv, coeff_pTypicalComponent_pow]
+  simp [pTypicalTruncatedEquiv]
+
+/-- The inverse of the decomposition: the vector with factors `z d` is the one for which the
+coordinates of `F_d` at the powers of `p` are those of `z d`. -/
+@[simp]
+theorem coeff_frobenius_pTypicalTruncatedEquiv_symm {s : ℕ → ℕ}
+    (hs : ∀ d ∈ S.withoutMultiples {p}, ∀ j, d * p ^ j ∈ S ↔ j < s d)
+    (hS : ∀ d ∈ S.withoutMultiples {p}, IsUnit (d : R))
+    (z : ∀ d : S.withoutMultiples {p}, TruncatedWittVector p (s d) R)
+    (d : S.withoutMultiples {p}) (i : Fin (s d)) :
+    (frobenius (d : ℕ) ((pTypicalTruncatedEquiv hs hS).symm z)).coeff (p ^ (i : ℕ)) =
+      (z d).coeff i := by
+  rw [← coeff_pTypicalTruncatedEquiv hs hS, RingEquiv.apply_symm_apply]
 
 /-- The `i`-th ghost component of the `p`-typical factor at `d` is the big ghost component at
 `d * p ^ i`. -/
@@ -360,6 +381,16 @@ theorem coeff_pTypicalWittVectorEquiv (h : ∀ d ∈ S.withoutMultiples {p}, ∀
     (pTypicalWittVectorEquiv h hS x d).coeff i = (frobenius (d : ℕ) x).coeff (p ^ i) := by
   rw [pTypicalWittVectorEquiv_apply, coeff_toWittVector, coeff_pTypicalComponent_pow]
 
+/-- The inverse of the decomposition: the vector with factors `z d` is the one for which the
+coordinates of `F_d` at the powers of `p` are those of `z d`. -/
+@[simp]
+theorem coeff_frobenius_pTypicalWittVectorEquiv_symm
+    (h : ∀ d ∈ S.withoutMultiples {p}, ∀ j, d * p ^ j ∈ S)
+    (hS : ∀ d ∈ S.withoutMultiples {p}, IsUnit (d : R))
+    (z : S.withoutMultiples {p} → _root_.WittVector p R) (d : S.withoutMultiples {p}) (i : ℕ) :
+    (frobenius (d : ℕ) ((pTypicalWittVectorEquiv h hS).symm z)).coeff (p ^ i) = (z d).coeff i := by
+  rw [← coeff_pTypicalWittVectorEquiv h hS, RingEquiv.apply_symm_apply]
+
 /-- The `i`-th ghost component of the `p`-typical factor at `d` is the big ghost component at
 `d * p ^ i`. -/
 @[simp]
@@ -396,7 +427,7 @@ theorem coeff_pTypicalProdEquiv_fst (hS : ∀ d ∈ S.withoutMultiples {p}, IsUn
     (d : {d : S.withoutMultiples {p} // {j | (d : ℕ) * p ^ j ∈ S}.Finite})
     (i : Fin (S.pTypicalLength p d)) :
     ((pTypicalProdEquiv hS x).1 d).coeff i = (frobenius (d : ℕ) x).coeff (p ^ (i : ℕ)) := by
-  simp [pTypicalProdEquiv, coeff_pTypicalComponent_pow]
+  simp [pTypicalProdEquiv]
 
 /-- The coordinates of an infinite factor are those of `F_d x` at the powers of `p`. -/
 @[simp]
@@ -404,6 +435,55 @@ theorem coeff_pTypicalProdEquiv_snd (hS : ∀ d ∈ S.withoutMultiples {p}, IsUn
     (x : BigWittVector S R)
     (d : {d : S.withoutMultiples {p} // ¬ {j | (d : ℕ) * p ^ j ∈ S}.Finite}) (i : ℕ) :
     ((pTypicalProdEquiv hS x).2 d).coeff i = (frobenius (d : ℕ) x).coeff (p ^ i) := by
-  simp [pTypicalProdEquiv, coeff_pTypicalComponent_pow]
+  simp [pTypicalProdEquiv]
+
+/-- The `i`-th ghost component of the finite factor at `d` is the big ghost component at
+`d * p ^ i`. -/
+@[simp]
+theorem ghostComponent_pTypicalProdEquiv_fst (hS : ∀ d ∈ S.withoutMultiples {p}, IsUnit (d : R))
+    (x : BigWittVector S R)
+    (d : {d : S.withoutMultiples {p} // {j | (d : ℕ) * p ^ j ∈ S}.Finite})
+    (i : Fin (S.pTypicalLength p d)) :
+    TruncatedWittVector.ghostComponent i ((pTypicalProdEquiv hS x).1 d) =
+      ghostMap x ⟨d * p ^ (i : ℕ), (mul_pow_mem_iff_of_finite d.property).2 i.is_lt⟩ := by
+  simp [pTypicalProdEquiv]
+
+/-- The `i`-th ghost component of the infinite factor at `d` is the big ghost component at
+`d * p ^ i`. -/
+@[simp]
+theorem ghostComponent_pTypicalProdEquiv_snd (hS : ∀ d ∈ S.withoutMultiples {p}, IsUnit (d : R))
+    (x : BigWittVector S R)
+    (d : {d : S.withoutMultiples {p} // ¬ {j | (d : ℕ) * p ^ j ∈ S}.Finite}) (i : ℕ) :
+    _root_.WittVector.ghostComponent i ((pTypicalProdEquiv hS x).2 d) =
+      ghostMap x ⟨d * p ^ i, forall_mul_pow_mem_of_infinite d.property i⟩ := by
+  simp [pTypicalProdEquiv]
+
+/-- The inverse of the decomposition at a finite factor: the coordinates of `F_d` at the powers of
+`p` are those of the factor at `d`. -/
+@[simp]
+theorem coeff_frobenius_pTypicalProdEquiv_symm_fst
+    (hS : ∀ d ∈ S.withoutMultiples {p}, IsUnit (d : R))
+    (z : (∀ d : {d : S.withoutMultiples {p} // {j | (d : ℕ) * p ^ j ∈ S}.Finite},
+        TruncatedWittVector p (S.pTypicalLength p d) R) ×
+      ({d : S.withoutMultiples {p} // ¬ {j | (d : ℕ) * p ^ j ∈ S}.Finite} →
+        _root_.WittVector p R))
+    (d : {d : S.withoutMultiples {p} // {j | (d : ℕ) * p ^ j ∈ S}.Finite})
+    (i : Fin (S.pTypicalLength p d)) :
+    (frobenius (d : ℕ) ((pTypicalProdEquiv hS).symm z)).coeff (p ^ (i : ℕ)) =
+      (z.1 d).coeff i := by
+  rw [← coeff_pTypicalProdEquiv_fst hS, RingEquiv.apply_symm_apply]
+
+/-- The inverse of the decomposition at an infinite factor: the coordinates of `F_d` at the powers
+of `p` are those of the factor at `d`. -/
+@[simp]
+theorem coeff_frobenius_pTypicalProdEquiv_symm_snd
+    (hS : ∀ d ∈ S.withoutMultiples {p}, IsUnit (d : R))
+    (z : (∀ d : {d : S.withoutMultiples {p} // {j | (d : ℕ) * p ^ j ∈ S}.Finite},
+        TruncatedWittVector p (S.pTypicalLength p d) R) ×
+      ({d : S.withoutMultiples {p} // ¬ {j | (d : ℕ) * p ^ j ∈ S}.Finite} →
+        _root_.WittVector p R))
+    (d : {d : S.withoutMultiples {p} // ¬ {j | (d : ℕ) * p ^ j ∈ S}.Finite}) (i : ℕ) :
+    (frobenius (d : ℕ) ((pTypicalProdEquiv hS).symm z)).coeff (p ^ i) = (z.2 d).coeff i := by
+  rw [← coeff_pTypicalProdEquiv_snd hS, RingEquiv.apply_symm_apply]
 
 end TauCeti.BigWittVector
