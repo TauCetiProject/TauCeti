@@ -909,12 +909,7 @@ stabilizer of the coset `g U` is the open subgroup `g U g⁻¹`. Unlike the inst
 `G`-sets with a continuous action, this needs only separately continuous multiplication. -/
 instance isSmooth_ofMulAction_quotient [SeparatelyContinuousMul G] (U : OpenSubgroup G) :
     IsSmooth (ofMulAction A G (G ⧸ (U : Subgroup G))) :=
-  isSmooth_ofMulAction fun x ↦ by
-    obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective x
-    have hg : ((g : G ⧸ (U : Subgroup G))) = g • ((1 : G) : G ⧸ (U : Subgroup G)) := by simp
-    rw [hg, MulAction.stabilizer_smul_eq_stabilizer_map_conj, MulAction.stabilizer_quotient,
-      MulEquiv.toMonoidHom_eq_coe, Subgroup.isOpen_map_conj_iff]
-    exact U.isOpen
+  isSmooth_ofMulAction U.isOpen_stabilizer_quotient
 
 /-- Over a nontrivial semiring, the left regular representation on `A[G]` is smooth exactly when
 `G` is discrete. -/
