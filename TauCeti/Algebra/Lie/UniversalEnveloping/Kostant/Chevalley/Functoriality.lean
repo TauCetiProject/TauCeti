@@ -35,10 +35,12 @@ A bialgebra homomorphism of Hopf algebras commutes with the antipodes
 ## Main results
 
 * `TauCeti.CartanDatum.Hom.coe_kostantFormMap_apply`: it restricts the map of enveloping algebras.
-* `TauCeti.CartanDatum.Hom.kostantFormMap_root`,
-  `TauCeti.CartanDatum.Hom.kostantFormMap_root_reflectionPerm`,
-  `TauCeti.CartanDatum.Hom.kostantFormMap_ringChoose_cartan`: its values on the divided powers and
-  the binomial coefficients.
+* `TauCeti.CartanDatum.Hom.kostantFormMap_kostantGenerator_inl`,
+  `TauCeti.CartanDatum.Hom.kostantFormMap_kostantGenerator_inl_reflectionPerm`: its values on the
+  divided powers of the root vectors of the simple roots and their negatives.
+* `TauCeti.CartanDatum.Hom.kostantFormMap_ringChoose_cartan`,
+  `TauCeti.CartanDatum.Hom.kostantFormMap_kostantGenerator_inr`: its values on the binomial
+  coefficients.
 * `TauCeti.CartanDatum.Hom.kostantFormMap_id`, `TauCeti.CartanDatum.Hom.kostantFormMap_comp`:
   functoriality.
 
@@ -113,7 +115,7 @@ theorem coe_kostantFormMap_apply (x : UniversalEnvelopingAlgebra.kostantForm E[c
 
 /-- The homomorphism of Kostant forms preserves the divided powers of the simple root vectors. -/
 @[simp]
-theorem kostantFormMap_root (i : ι) (n : ℕ) :
+theorem kostantFormMap_kostantGenerator_inl (i : ι) (n : ℕ) :
     φ.kostantFormMap σ σ' c c' bY bY'
         (UniversalEnvelopingAlgebra.kostantGenerator E[c] H[c, bY] (.inl (σ i)) n) =
       UniversalEnvelopingAlgebra.kostantGenerator E[c'] H[c', bY'] (.inl (σ' i)) n :=
@@ -122,7 +124,7 @@ theorem kostantFormMap_root (i : ι) (n : ℕ) :
 /-- The homomorphism of Kostant forms preserves the divided powers of the root vectors of the
 negatives of the simple roots. -/
 @[simp]
-theorem kostantFormMap_root_reflectionPerm (i : ι) (n : ℕ) :
+theorem kostantFormMap_kostantGenerator_inl_reflectionPerm (i : ι) (n : ℕ) :
     φ.kostantFormMap σ σ' c c' bY bY' (UniversalEnvelopingAlgebra.kostantGenerator E[c] H[c, bY]
         (.inl (P.reflectionPerm (σ i) (σ i))) n) =
       UniversalEnvelopingAlgebra.kostantGenerator E[c'] H[c', bY']
