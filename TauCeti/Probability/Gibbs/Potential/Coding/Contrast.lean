@@ -21,14 +21,15 @@ configuration `ω`, this file defines
 
 * the log-pseudolikelihood `pseudoLogLik Φ ρ D θ ω = ∑_{i ∈ D} log π_i(ω_i | ω; θ)`;
 * the coding log-likelihood `codingLogLik Φ ρ C D θ ω`, the same sum over the sites of `C ∩ D`;
-* for `Θ = ℝ^p`, the conditional information `codingInformation Φ ρ C D θ ω`, the sum over the
-  sites of `C ∩ D` of the covariance matrices of the scores `∇_θ log π_i(y | ω; θ)` under the
-  single-site laws.
+* for `Θ = ℝ^ι` with `ι` finite, the conditional information `codingInformation Φ ρ C D θ ω`,
+  the sum over `C ∩ D` of the covariance matrices of the scores `∇_θ log π_i(y | ω; θ)` under
+  the single-site laws.
 
 For a nearest-neighbour potential `Φ θ`, the pseudolikelihood depends on `ω` only through the
 spins in `D` and at their neighbours. The pseudolikelihood is the sum of the coding
 log-likelihoods of the fibres of any map `c` on the sites, such as the colour classes of a
-colouring of the graph. When `C` is an independent set of the graph, the coding log-likelihood is
+colouring of the graph. Suppose further that the sites are countable, `ρ` is nonzero and
+σ-finite, and `Φ θ` is admissible. If `C ∩ D` is independent, the coding log-likelihood is
 the conditional log-likelihood of the spins in `C ∩ D` given the others: the law of these spins
 under the Gibbs distribution in `C ∩ D` has the density `exp (codingLogLik Φ ρ C D θ ·)` with
 respect to the product of copies of `ρ` (Besag's coding likelihood). The conditional information
@@ -47,10 +48,12 @@ is positive semidefinite when the scores are square integrable.
   nearest-neighbour potential.
 * `TauCeti.Potential.pseudoLogLik_eq_sum_codingLogLik`: the decomposition of the
   pseudolikelihood into the coding log-likelihoods of the fibres of a map on the sites.
-* `TauCeti.Potential.map_restrict_gibbsDistributionWith_eq_withDensity_codingLogLik`: the coding
-  log-likelihood is the conditional log-density of the spins in an independent set.
+* `TauCeti.Potential.map_restrict_gibbsDistributionWith_eq_withDensity_codingLogLik`: for an
+  admissible nearest-neighbour potential on countably many sites and a nonzero σ-finite `ρ`,
+  the coding log-likelihood is the conditional log-density of the spins in `C ∩ D` when this
+  set is independent.
 * `TauCeti.Potential.posSemidef_codingInformation`: the conditional information is positive
-  semidefinite.
+  semidefinite for square-integrable scores.
 
 ## References
 
@@ -58,8 +61,8 @@ is positive semidefinite when the scores are square integrable.
   Statist. Soc. Ser. B 36 (1974), §6.1, p. 211.
 * C. Gaetan and X. Guyon, *Spatial Statistics and Modeling*, Springer (2010), §5.4.2, p. 191,
   and §5.4.3, pp. 198–199.
-* M. N. M. van Lieshout, *Markov Point Processes and Their Applications*, Imperial College Press
-  (2000), p. 64.
+* M. N. M. van Lieshout, *Theory of Spatial Statistics: A Concise Introduction*, CRC Press
+  (2019), p. 64.
 -/
 
 public section
@@ -101,15 +104,15 @@ theorem codingLogLik_def (Φ : Θ → Potential I E) (ρ : Measure E) (C : Set I
 /-- The conditional information of the coding sites in `D`: the sum over `i ∈ C ∩ D` of the
 covariance matrices of the scores `y ↦ ∇_θ log π_i(y | ω; θ)` under the single-site laws
 `π_i(· | ω; θ) ρ`. -/
-def codingInformation {p : ℕ} (Φ : EuclideanSpace ℝ (Fin p) → Potential I E) (ρ : Measure E)
-    (C : Set I) [DecidablePred (· ∈ C)] (D : Finset I) (θ : EuclideanSpace ℝ (Fin p))
-    (ω : I → E) : Matrix (Fin p) (Fin p) ℝ :=
+def codingInformation {ι : Type*} [Fintype ι] (Φ : EuclideanSpace ℝ ι → Potential I E)
+    (ρ : Measure E) (C : Set I) [DecidablePred (· ∈ C)] (D : Finset I) (θ : EuclideanSpace ℝ ι)
+    (ω : I → E) : Matrix ι ι ℝ :=
   ∑ i ∈ D with i ∈ C, TauCeti.covMatrix (((Φ θ).singleSiteLaw ρ i ω).map fun y ↦
     gradient (fun θ' ↦ Real.log ((Φ θ').singleSiteDensity ρ i (update ω i y) y)) θ)
 
-theorem codingInformation_def {p : ℕ} (Φ : EuclideanSpace ℝ (Fin p) → Potential I E)
+theorem codingInformation_def {ι : Type*} [Fintype ι] (Φ : EuclideanSpace ℝ ι → Potential I E)
     (ρ : Measure E) (C : Set I) [DecidablePred (· ∈ C)] (D : Finset I)
-    (θ : EuclideanSpace ℝ (Fin p)) (ω : I → E) :
+    (θ : EuclideanSpace ℝ ι) (ω : I → E) :
     codingInformation Φ ρ C D θ ω =
       ∑ i ∈ D with i ∈ C, TauCeti.covMatrix (((Φ θ).singleSiteLaw ρ i ω).map fun y ↦
         gradient (fun θ' ↦ Real.log ((Φ θ').singleSiteDensity ρ i (update ω i y) y)) θ) := by
@@ -151,18 +154,18 @@ theorem pseudoLogLik_eq_sum_codingLogLik {α : Type*} [DecidableEq α] (c : I �
 /-! ### Conditional likelihood and information -/
 
 /-- **The coding likelihood.** Let `Φ θ` be an admissible nearest-neighbour potential for the
-graph `G` on countably many sites, with a σ-finite nonzero a priori measure `ρ`, and let `C` be an
-independent set of `G`. Under the Gibbs distribution `γ_{C ∩ D}(· | ω)`, the spins in `C ∩ D`
+graph `G` on countably many sites, with a σ-finite nonzero a priori measure `ρ`, and suppose
+`C ∩ D` is independent. Under the Gibbs distribution `γ_{C ∩ D}(· | ω)`, the spins in `C ∩ D`
 have the density `ζ ↦ exp (codingLogLik Φ ρ C D θ (ζ ω_{(C ∩ D)ᶜ}))` with respect to the product
 of copies of `ρ`. -/
 theorem map_restrict_gibbsDistributionWith_eq_withDensity_codingLogLik [Countable I]
     [SigmaFinite ρ] [NeZero ρ] {G : SimpleGraph I} (hΦ : (Φ θ).IsAdmissible ρ)
-    (hnn : (Φ θ).IsNearestNeighbour G) (hC : G.IsIndepSet C) (ω : I → E) :
+    (hnn : (Φ θ).IsNearestNeighbour G)
+    (hΛ : G.IsIndepSet (↑({i ∈ D | i ∈ C} : Finset I) : Set I)) (ω : I → E) :
     ((Φ θ).gibbsDistributionWith ρ {i ∈ D | i ∈ C} ω).map (Finset.restrict {i ∈ D | i ∈ C}) =
       (Measure.pi fun _ : ({i ∈ D | i ∈ C} : Finset I) ↦ ρ).withDensity fun ζ ↦
         ENNReal.ofReal (Real.exp (codingLogLik Φ ρ C D θ (updateFinset ω {i ∈ D | i ∈ C} ζ))) := by
   set Λ : Finset I := {i ∈ D | i ∈ C}
-  have hΛ : G.IsIndepSet (Λ : Set I) := hC.mono fun i hi ↦ (Finset.mem_filter.mp hi).2
   have : ∀ i : Λ, SigmaFinite (ρ.withDensity fun y ↦
       ENNReal.ofReal ((Φ θ).singleSiteDensity ρ i ω y)) := fun i ↦ by
     rw [← singleSiteLaw_def]
@@ -170,7 +173,7 @@ theorem map_restrict_gibbsDistributionWith_eq_withDensity_codingLogLik [Countabl
   rw [map_restrict_gibbsDistributionWith_of_isIndepSet ρ hΦ hnn hΛ ω,
     funext fun i : Λ ↦ singleSiteLaw_def (Φ θ) ρ i ω,
     pi_withDensity (fun _ : Λ ↦ ρ) fun i : Λ ↦
-      (measurable_singleSiteDensity ρ hΦ i ω).ennreal_ofReal]
+      ((Φ θ).measurable_singleSiteDensity ρ (hΦ.measurable_hamiltonian {i.val}) ω).ennreal_ofReal]
   congr 1
   funext ζ
   rw [codingLogLik_eq_pseudoLogLik, pseudoLogLik_def, ← Finset.sum_coe_sort Λ, Real.exp_sum,
@@ -186,8 +189,9 @@ theorem map_restrict_gibbsDistributionWith_eq_withDensity_codingLogLik [Countabl
 /-- **The conditional information is positive semidefinite** when the scores
 `y ↦ ∇_θ log π_i(y | ω; θ)` of the coding sites in `D` are square integrable under the
 single-site laws. -/
-theorem posSemidef_codingInformation {p : ℕ} {Φ : EuclideanSpace ℝ (Fin p) → Potential I E}
-    {θ : EuclideanSpace ℝ (Fin p)} {ω : I → E}
+theorem posSemidef_codingInformation {ι : Type*} [Fintype ι]
+    {Φ : EuclideanSpace ℝ ι → Potential I E}
+    {θ : EuclideanSpace ℝ ι} {ω : I → E}
     (h : ∀ i ∈ D, i ∈ C → MemLp id 2 (((Φ θ).singleSiteLaw ρ i ω).map fun y ↦
       gradient (fun θ' ↦ Real.log ((Φ θ').singleSiteDensity ρ i (update ω i y) y)) θ)) :
     (codingInformation Φ ρ C D θ ω).PosSemidef :=
