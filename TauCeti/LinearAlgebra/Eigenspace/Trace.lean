@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.DirectSum.Basic
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.Trace
@@ -318,6 +319,27 @@ theorem trace_restrict_eq_mul_finrank_of_le_maxGenEigenspace {p : Submodule K V}
     isNilpotent_iff_of_finite.2 fun v ↦ mem_genEigenspace_top.1
       ((genEigenspace_restrict b p ⊤ c h_stable).ge (hp_le v.property))
   simpa [sub_eq_zero] using isNilpotent_trace_of_isNilpotent h_nil
+
+/-- If an endomorphism acts by a scalar on each summand of an internal direct sum, its trace is
+the sum of those scalars weighted by the dimensions of the summands. -/
+theorem trace_eq_finsum_finrank_mul_of_isInternal {ι : Type*} [DecidableEq ι]
+    [FiniteDimensional K V] {N : ι → Submodule K V} {B : End K V} (hN : DirectSum.IsInternal N)
+    (c : ι → K) (hle : ∀ i, N i ≤ B.eigenspace (c i)) :
+    trace K V B = ∑ᶠ i, (finrank K (N i) : K) * c i := by
+  classical
+  have hfin : {i | N i ≠ ⊥}.Finite :=
+    WellFoundedGT.finite_ne_bot_of_iSupIndep hN.submodule_iSupIndep
+  have hstable (i : ι) : Set.MapsTo B (N i) (N i) :=
+    fun _ hx ↦ (mem_eigenspace_iff.mp (hle i hx)) ▸ (N i).smul_mem _ hx
+  rw [trace_eq_sum_trace_restrict' hN hfin hstable,
+    finsum_eq_sum_of_support_subset _ (s := hfin.toFinset)]
+  · refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [trace_restrict_eq_mul_finrank_of_le_maxGenEigenspace
+      ((hle i).trans eigenspace_le_maxGenEigenspace) (hstable i), mul_comm]
+  · intro i hi
+    refine Finset.mem_coe.mpr (hfin.mem_toFinset.mpr fun hbot ↦ hi ?_)
+    change (finrank K (N i) : K) * c i = 0
+    rw [Submodule.finrank_eq_zero.mpr hbot, Nat.cast_zero, zero_mul]
 
 /-- If `p ≠ ⊥` is finite dimensional, stable under `b` and contained in the generalized eigenspace
 of `b` for `c ≠ 0`, then `b` has non-zero trace on `p`, in characteristic zero. -/
