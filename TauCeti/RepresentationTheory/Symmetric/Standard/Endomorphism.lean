@@ -11,9 +11,10 @@ public import TauCeti.RepresentationTheory.Symmetric.Standard
 # Endomorphisms of the standard representation of the symmetric group
 
 Over a commutative ring `k`, every equivariant endomorphism of the sum-zero submodule of
-`k[α]` is a scalar (`TauCeti.exists_eq_smul_id_standardRepresentation`). The label type `α`
-need not be finite, and the representation need not be irreducible. In particular this works
-for `S₃` in characteristic `3`, when the standard representation contains the invariant line.
+`k[α]` is a scalar (`Representation.IntertwiningMap.exists_eq_smul_id_standardRepresentation`).
+The label type `α` need not be finite, and the representation need not be irreducible. In
+particular this works for `S₃` in characteristic `3`, when the standard representation contains
+the invariant line.
 
 Fix a label `x`. The stabilizer of `x` permutes the differences `δᵢ - δₓ` for `i ≠ x`
 transitively. These form a basis by `Module.Basis.sumCoordsKerBasis`. For an equivariant `f`
@@ -38,7 +39,7 @@ variable {k : Type*} [CommRing k] {α : Type*}
 
 /-- Every equivariant endomorphism of the standard representation is a scalar, even when
 the representation is zero. -/
-theorem exists_eq_smul_id_standardRepresentation
+theorem _root_.Representation.IntertwiningMap.exists_eq_smul_id_standardRepresentation
     (f : IntertwiningMap (standardRepresentation k α) (standardRepresentation k α)) :
     ∃ a : k, f = a • IntertwiningMap.id _ := by
   classical
@@ -76,7 +77,7 @@ variable [Nontrivial α]
 
 /-- With at least two labels, the scalar map onto the endomorphisms of the standard
 representation is bijective. -/
-theorem bijective_algebraMap_intertwiningMap_standardRepresentation :
+theorem algebraMap_intertwiningMap_standardRepresentation_bijective :
     Function.Bijective (algebraMap k
       (IntertwiningMap (standardRepresentation k α) (standardRepresentation k α))) := by
   refine ⟨fun a b h ↦ ?_, fun f ↦ ?_⟩
@@ -84,7 +85,7 @@ theorem bijective_algebraMap_intertwiningMap_standardRepresentation :
     have hv := DFunLike.congr_fun h
       ⟨_, single_sub_single_mem_augmentationSubrepresentation (G := Equiv.Perm α) x y⟩
     simpa [hxy] using congrArg (MonoidAlgebra.coeff · x) (congrArg Subtype.val hv)
-  · obtain ⟨a, rfl⟩ := exists_eq_smul_id_standardRepresentation f
+  · obtain ⟨a, rfl⟩ := f.exists_eq_smul_id_standardRepresentation
     exact ⟨a, by ext; simp⟩
 
 variable (k α) in
@@ -93,7 +94,7 @@ representation on at least two labels. -/
 noncomputable def endAlgEquivStandardRepresentation :
     k ≃ₐ[k] IntertwiningMap (standardRepresentation k α) (standardRepresentation k α) :=
   AlgEquiv.ofBijective (Algebra.ofId _ _)
-    bijective_algebraMap_intertwiningMap_standardRepresentation
+    algebraMap_intertwiningMap_standardRepresentation_bijective
 
 /-- The endomorphism corresponding to `a` is multiplication by `a`. -/
 @[simp]
