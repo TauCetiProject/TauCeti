@@ -511,40 +511,20 @@ theorem exists_thickeningLift_restrict_of_formallySmooth_appLE [IsClosedImmersio
   let U₀ : T'.Opens := ⟨i '' (a ⁻¹ᵁ V),
     (IsUniversalHomeomorphism.isHomeomorph i).isOpenMap _ (a ⁻¹ᵁ V).isOpen⟩
   obtain ⟨U, hU, hxU, hUle⟩ := exists_isAffineOpen_mem_and_subset
-    (show i t ∈ U₀ ⊓ h ⁻¹ᵁ W from ⟨⟨t, htV, rfl⟩, hxW⟩)
+    (show i t ∈ U₀ from ⟨t, htV, rfl⟩)
   have : IsAffine U := hU
-  have : IsAffine V := hV
-  have : IsAffine W := hW
   have hiU : i ⁻¹ᵁ U ≤ a ⁻¹ᵁ V := fun t' ht' ↦ by
-    obtain ⟨t'', ht'', he⟩ := (hUle ht').left
+    obtain ⟨t'', ht'', he⟩ := hUle ht'
     rwa [← i.isClosedEmbedding.injective he]
-  have hg : Set.range ((i ⁻¹ᵁ U).ι ≫ a) ⊆ Set.range V.ι := by
-    rw [Scheme.Opens.range_ι]
-    rintro _ ⟨t', rfl⟩
-    exact hiU t'.property
-  have hh : Set.range (U.ι ≫ h) ⊆ Set.range W.ι := by
-    rw [Scheme.Opens.range_ι]
-    rintro _ ⟨x', rfl⟩
-    exact (hUle x'.property).right
-  let g' : (i ⁻¹ᵁ U).toScheme ⟶ V := IsOpenImmersion.lift V.ι ((i ⁻¹ᵁ U).ι ≫ a) hg
-  let h' : U.toScheme ⟶ W := IsOpenImmersion.lift W.ι (U.ι ≫ h) hh
-  have hf' : (f.resLE W V hVW).appTop.hom.FormallySmooth :=
-    (RingHom.FormallySmooth.respectsIso.arrow_mk_iso_iff
-      (arrowResLEAppIso f W V hVW)).mpr (hf W V hW hV hVW)
   have hi' : IsNilpotent (RingHom.ker (i ∣_ U).appTop.hom) := by
     rw [Scheme.Hom.ker_appTop_eq_ideal_ker, Scheme.ker_morphismRestrict_ideal]
     exact Scheme.IdealSheafData.isNilpotent_ideal hi _
-  obtain ⟨l, hl₁, hl₂⟩ := exists_lift_of_formallySmooth_appTop
-    (i ∣_ U) g' (f.resLE W V hVW) hi' hf' h' (by
-      rw [← cancel_mono W.ι, Category.assoc, Category.assoc, Scheme.Hom.resLE_comp_ι]
-      simp only [g', h']
-      rw [IsOpenImmersion.lift_fac_assoc, IsOpenImmersion.lift_fac, morphismRestrict_ι_assoc,
-        Category.assoc, ha])
-  refine ⟨U, hxU, ⟨⟨l ≫ V.ι, ?_, ?_⟩⟩⟩
-  · rw [← Category.assoc, hl₁]
-    exact IsOpenImmersion.lift_fac _ _ _
-  · rw [Category.assoc, ← f.resLE_comp_ι hVW, ← Category.assoc, hl₂]
-    exact IsOpenImmersion.lift_fac _ _ _
+  obtain ⟨l, hl, hlf⟩ := exists_lift_of_formallySmooth_appLE (i ∣_ U) ((i ⁻¹ᵁ U).ι ≫ a) f hi'
+    hW hV hVW (hf W V hW hV hVW) (U.ι ≫ h)
+    (by rw [Category.assoc, ha, morphismRestrict_ι_assoc]) (by
+      rintro _ ⟨t', rfl⟩
+      exact hiU t'.property)
+  exact ⟨U, hxU, ⟨⟨l, hl, hlf⟩⟩⟩
 
 /-- **Local existence of lifts.** For `f` smooth, `i : T ⟶ T'` a nilpotent closed immersion and
 `a : T ⟶ X` lying over `h : T' ⟶ S`, every point of `T'` has an open neighbourhood `U` over which

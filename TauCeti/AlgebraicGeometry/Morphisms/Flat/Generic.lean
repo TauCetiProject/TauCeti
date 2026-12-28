@@ -9,6 +9,8 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
 public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
 public import Mathlib.AlgebraicGeometry.Noetherian
 public import TauCeti.RingTheory.Spectrum.Prime.GenericFreeness
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.GenericFlatness
+import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
 import TauCeti.AlgebraicGeometry.Restrict
 
 /-!
@@ -19,10 +21,12 @@ flat over a dense open subset of the target. The source need not be reduced. Thi
 initial open set from which flatness of a homogeneous orbit morphism can be propagated by
 translations.
 
-The argument uses generic freeness (`Module.freeLocus_mem_nhds_of_mem_minimalPrimes`, and
-`Module.freeLocus_mem_nhds_bot` over a domain) on a finite affine
-cover of the source above each affine open of the target. Freeness over the base at a prime
-implies flatness of all source stalks above that prime.
+Over a reduced Noetherian base, the argument uses generic freeness
+(`Module.freeLocus_mem_nhds_of_mem_minimalPrimes`) on a finite affine cover of the source above
+each affine open of the target. Freeness over the base at a prime implies flatness of all source
+stalks above that prime. Over an integral base, the result is the case `M = 𝒪_X` of generic
+flatness of a quasi-coherent module of finite type,
+`AlgebraicGeometry.Scheme.Modules.exists_dense_open_flat_stalk_of_isIntegral`.
 
 ## Main declarations
 
@@ -121,16 +125,6 @@ theorem exists_dense_open_flat_of_target_spec
   exists_dense_open_flat_of_target_spec_of_freeLocus
     (fun B _ _ _ _ hp ↦ Module.freeLocus_mem_nhds_of_mem_minimalPrimes (B := B) B hp) f
 
-/-- A finite-type morphism to the spectrum of a domain is flat over a dense open subset of the
-spectrum. The domain need not be Noetherian. -/
-private theorem exists_dense_open_flat_of_target_spec_of_isDomain
-    {X : Scheme.{u}} {R : CommRingCat.{u}} [IsDomain R]
-    (f : X ⟶ Spec R) [QuasiCompact f] [LocallyOfFiniteType f] :
-    ∃ U : (Spec R).Opens, Dense (U : Set (Spec R)) ∧ Flat (f ∣_ U) :=
-  exists_dense_open_flat_of_target_spec_of_freeLocus (fun B _ _ _ _ hp ↦ by
-    obtain rfl : _ = ⊥ := by simpa [IsDomain.minimalPrimes_eq_singleton_bot] using hp
-    exact Module.freeLocus_mem_nhds_bot (B := B) B) f
-
 /-- A finite-type morphism to a reduced locally Noetherian affine scheme is flat
 over a dense open subset of the target. -/
 theorem exists_dense_open_flat_of_isAffine
@@ -174,18 +168,21 @@ theorem exists_dense_open_flat_of_isIntegral
     {X Y : Scheme.{u}} [IsIntegral Y]
     (f : X ⟶ Y) [QuasiCompact f] [LocallyOfFiniteType f] :
     ∃ U : Y.Opens, Dense (U : Set Y) ∧ Flat (f ∣_ U) := by
-  obtain ⟨y⟩ := (inferInstance : Nonempty Y)
-  obtain ⟨A, hA, hy, -⟩ := exists_isAffineOpen_mem_and_subset (x := y) (U := ⊤) trivial
-  have : Nonempty A := ⟨⟨y, hy⟩⟩
-  -- Generic flatness over the nonempty affine open `A ≅ Spec Γ(Y, A)` of the integral scheme.
-  obtain ⟨V, hV, hflat⟩ := (f ∣_ A).exists_dense_open_of_comp_iso @Flat hA.isoSpec
-    (exists_dense_open_flat_of_target_spec_of_isDomain (f ∣_ A ≫ hA.isoSpec.hom))
-  -- A nonempty open subset of the irreducible scheme `Y` is dense.
-  refine ⟨A.ι ''ᵁ V, (A.ι ''ᵁ V).isOpen.dense ?_, ?_⟩
-  · obtain ⟨z, hz⟩ := hV.nonempty
-    exact ⟨A.ι z, z, hz, rfl⟩
-  · exact (MorphismProperty.arrow_mk_iso_iff (@Flat : MorphismProperty Scheme.{u})
-      (morphismRestrictRestrict f A V)).mp hflat
+  -- This is generic flatness of the structure sheaf `𝒪_X`, viewed as an `𝒪_X`-module.
+  let O : X.Modules := SheafOfModules.unit X.ringCatSheaf
+  have : O.IsQuasicoherent := TauCeti.AlgebraicGeometry.isQuasicoherent_structureSheaf X
+  have : O.IsFiniteType := TauCeti.AlgebraicGeometry.isFiniteType_unit X
+  obtain ⟨U, hU, hflat⟩ := Scheme.Modules.exists_dense_open_flat_stalk_of_isIntegral f O
+  refine ⟨U, hU, (flat_restrict_iff f U).mpr fun x hx ↦ ?_⟩
+  let := Scheme.Modules.stalkModule O x
+  let := Module.compHom (O.presheaf.stalk x) (f.stalkMap x).hom
+  have := hflat x hx
+  let := (f.stalkMap x).hom.toAlgebra
+  have : IsScalarTower (Y.presheaf.stalk (f x)) (X.presheaf.stalk x) (O.presheaf.stalk x) :=
+    IsScalarTower.of_compHom _ _ _
+  -- The stalk of `𝒪_X` as a module is the local ring `𝒪_{X, x}`.
+  exact Module.Flat.of_linearEquiv
+    ((Scheme.Modules.unitStalkLinearEquiv x).restrictScalars (Y.presheaf.stalk (f x)))
 
 end Scheme.Hom
 

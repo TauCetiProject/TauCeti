@@ -6,12 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import TauCeti.Analysis.Holder.Bilinear
 import Mathlib.Analysis.Asymptotics.Lemmas
 import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Calculus.ContDiff.FTaylorSeries
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.MeanValue
+import Mathlib.Analysis.Normed.Module.FiniteDimension
+import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
+import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.FDeriv.Remainder
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Topology.MetricSpace.Holder
@@ -46,12 +50,14 @@ parameters.
   `≥ 2` gives a smooth operator. The derivative of the operator of `G` is the operator of `DG`
   followed by a continuous linear map, which gives the induction on `n`.
 
-All constants are explicit and global. The theorem
-`IsCompact.exists_contDiff_hasCompactSupport_eqOn_thickening` gives a compactly supported
-`C^n` representative that agrees with the coefficient on a positive thickening of a compact
-set. Its derivatives through order `n` are bounded. The lemmas `TauCeti.HolderSpace.coe_compLeft`
-and `Set.EqOn.comp_right` identify postcomposition by this representative with postcomposition
-by the coefficient on fields valued in the thickening.
+* **Localization** (`TauCeti.HolderSpace.exists_contDiff_eventually_apply_eq`). If `Y` is
+  finite-dimensional and `G` is only assumed `C^(n+2)` at the points of the closure of the values
+  of one field `f₀`, then near `f₀` postcomposition by `G` is the restriction of a `C^n` operator:
+  replace `G` by a compactly supported representative
+  (`IsCompact.exists_contDiff_hasCompactSupport_eqOn_thickening`). Its derivative at `f₀` is again
+  `v ↦ (x ↦ DG(f₀ x) (v x))` (`TauCeti.HolderSpace.fderiv_apply_of_eventually_apply_eq`).
+
+All constants of the first three results are explicit and global.
 
 The estimates are mean value inequalities for maps with Lipschitz derivatives
 (`LipschitzWith.norm_add_sub_sub_fderiv_le` and its companions, the second-difference estimate
@@ -63,8 +69,9 @@ remainder of the increment `v x - v y` at `f y`. The derivative of `ψ` is a fir
 remainder of `DG`, of size `L ‖v x‖²` because the second derivative of `G` is symmetric and
 `L`-Lipschitz.
 
-The smoothness theorems take `Y` and `Z` in one universe: their proof is an induction on `n` in
-which `Z` is replaced by `Y →L[ℝ] Z`.
+The smoothness theorems are proved by an induction on `n` in which `Z` is replaced by
+`Y →L[ℝ] Z`, so that induction takes `Y` and `Z` in one universe. The theorems themselves have no
+universe restriction: they lift `Y` and `Z` to a common universe through `ULift` linear isometries.
 
 ## Main declarations
 
@@ -86,7 +93,7 @@ public section
 noncomputable section
 
 open Asymptotics Filter Metric Set
-open scoped ContDiff NNReal
+open scoped ContDiff NNReal Topology
 
 namespace TauCeti
 
@@ -267,15 +274,15 @@ end Lipschitz
 
 section Smooth
 
-universe u
+universe u v w
 
-variable {α : ℝ≥0} {X : Type*} [MetricSpace X] {Y Z : Type u} [NormedAddCommGroup Y]
+variable {α : ℝ≥0} {X : Type*} [MetricSpace X] {Y : Type v} {Z : Type w} [NormedAddCommGroup Y]
   [NormedSpace ℝ Y] [NormedAddCommGroup Z] [NormedSpace ℝ Z]
 
-/-- **Postcomposition is `C^n`.** If `G` is `C^(n+2)` and its iterated derivatives of orders
-`2, …, n + 2` are bounded, then postcomposition by `G` is a `C^n` map of bounded Hölder
-functions. -/
-theorem contDiff_compLeft {n : ℕ} {K : ℝ≥0} {G : Y → Z} (hG : LipschitzWith K G)
+/-- Smoothness of postcomposition between spaces in one universe, where the induction replaces `Z`
+by `Y →L[ℝ] Z`. The public statement `contDiff_compLeft` has no universe restriction. -/
+private theorem contDiff_compLeft_aux {Y Z : Type u} [NormedAddCommGroup Y] [NormedSpace ℝ Y]
+    [NormedAddCommGroup Z] [NormedSpace ℝ Z] {n : ℕ} {K : ℝ≥0} {G : Y → Z} (hG : LipschitzWith K G)
     (hGn : ContDiff ℝ (n + 2 : ℕ) G)
     (hbdd : ∀ i, 2 ≤ i → i ≤ n + 2 → ∃ C, ∀ y, ‖iteratedFDeriv ℝ i G y‖ ≤ C) :
     ContDiff ℝ n (compLeft (α := α) (X := X) G hG) := by
@@ -297,6 +304,29 @@ theorem contDiff_compLeft {n : ℕ} {K : ℝ≥0} {G : Y → Z} (hG : LipschitzW
       (hGn.fderiv_right (by norm_cast)) fun i hi hin ↦ ?_)
     simpa only [norm_iteratedFDeriv_fderiv] using hbdd (i + 1) (by omega) (by omega)
 
+/-- **Postcomposition is `C^n`.** If `G` is `C^(n+2)` and its iterated derivatives of orders
+`2, …, n + 2` are bounded, then postcomposition by `G` is a `C^n` map of bounded Hölder
+functions. -/
+theorem contDiff_compLeft {n : ℕ} {K : ℝ≥0} {G : Y → Z} (hG : LipschitzWith K G)
+    (hGn : ContDiff ℝ (n + 2 : ℕ) G)
+    (hbdd : ∀ i, 2 ≤ i → i ≤ n + 2 → ∃ C, ∀ y, ‖iteratedFDeriv ℝ i G y‖ ≤ C) :
+    ContDiff ℝ n (compLeft (α := α) (X := X) G hG) := by
+  -- Lift both spaces to a common universe by linear isometries.
+  let eY : ULift.{w} Y ≃ₗᵢ[ℝ] Y := LinearIsometryEquiv.ulift ℝ Y
+  let eZ : ULift.{v} Z ≃ₗᵢ[ℝ] Z := LinearIsometryEquiv.ulift ℝ Z
+  have hG₁ : LipschitzWith K (eZ.symm ∘ G ∘ eY) := by
+    simpa using eZ.symm.lipschitzWith.comp (hG.comp eY.lipschitzWith)
+  have h := contDiff_compLeft_aux (α := α) (X := X) hG₁
+    (eZ.symm.contDiff.comp (hGn.comp eY.contDiff)) fun i hi hin ↦ by
+      obtain ⟨C, hC⟩ := hbdd i hi hin
+      refine ⟨C, fun y ↦ ?_⟩
+      rw [eZ.symm.norm_iteratedFDeriv_comp_left, eY.norm_iteratedFDeriv_comp_right]
+      exact hC _
+  convert ((compLeftL (α := α) (X := X) (eZ : ULift.{v} Z →L[ℝ] Z)).contDiff.comp h).comp
+    (compLeftL (α := α) (X := X) (eY.symm : Y →L[ℝ] ULift.{w} Y)).contDiff using 1
+  ext f x
+  simp
+
 /-- **Postcomposition by a smooth map is smooth.** If `G` is smooth and its iterated derivatives
 of every order at least `2` are bounded, then postcomposition by `G` is a smooth map of bounded
 Hölder functions. -/
@@ -307,6 +337,46 @@ theorem contDiff_infty_compLeft {K : ℝ≥0} {G : Y → Z} (hG : LipschitzWith 
     fun i hi _ ↦ hbdd i hi
 
 end Smooth
+
+/-! ### Postcomposition by a map smooth near the values of a field -/
+
+section Local
+
+variable {α : ℝ≥0} {X : Type*} [MetricSpace X] {Y Z : Type*} [NormedAddCommGroup Y]
+  [NormedSpace ℝ Y] [NormedAddCommGroup Z] [NormedSpace ℝ Z]
+
+/-- **Postcomposition by a map defined near the values of a field.** Let `f₀` be a bounded
+Hölder function with values in a finite-dimensional space, and let `G` be `C^(n+2)` at every point
+of the closure of its values. Then `f ↦ G ∘ f` is, for `f` near `f₀`, the restriction of a `C^n`
+map of bounded Hölder functions. No growth or Lipschitz condition is imposed on `G`. -/
+theorem exists_contDiff_eventually_apply_eq [FiniteDimensional ℝ Y] {n : ℕ} {G : Y → Z}
+    (f₀ : HolderSpace α X Y)
+    (hG : ∀ y ∈ closure (range f₀), ContDiffAt ℝ (n + 2 : ℕ) G y) :
+    ∃ T : HolderSpace α X Y → HolderSpace α X Z, ContDiff ℝ n T ∧
+      ∀ᶠ f in 𝓝 f₀, ∀ x, T f x = G (f x) := by
+  obtain ⟨g, δ, hδ, hg, hgc, hgG⟩ :=
+    f₀.isCompact_closure_range.exists_contDiff_hasCompactSupport_eqOn_thickening (n + 2) hG
+  obtain ⟨K, hgK⟩ := hg.lipschitzWith_of_hasCompactSupport hgc (by simp)
+  obtain ⟨C, -, hC⟩ := hgc.exists_bound_iteratedFDeriv_of_contDiff hg
+  refine ⟨compLeft g hgK, contDiff_compLeft hgK hg fun i _ hi ↦ ⟨C, hC i hi⟩, ?_⟩
+  filter_upwards [f₀.eventually_forall_apply_mem
+    (isOpen_thickening.mem_nhdsSet.2 (self_subset_thickening hδ _))] with f hf x
+  rw [compLeft_apply, hgG (hf x)]
+
+/-- If a differentiable operator `T` of bounded Hölder functions is postcomposition by `G` near
+`f₀`, then its derivative at `f₀` is `h ↦ (x ↦ DG(f₀ x) (h x))`. -/
+theorem fderiv_apply_of_eventually_apply_eq {G : Y → Z} {f₀ : HolderSpace α X Y}
+    {T : HolderSpace α X Y → HolderSpace α X Z} (hT : DifferentiableAt ℝ T f₀)
+    (hTG : ∀ᶠ f in 𝓝 f₀, ∀ x, T f x = G (f x)) {x : X} (hG : DifferentiableAt ℝ G (f₀ x))
+    (h : HolderSpace α X Y) : fderiv ℝ T f₀ h x = fderiv ℝ G (f₀ x) (h x) := by
+  have h₁ : HasFDerivAt (fun f ↦ evalCLM x (T f)) (evalCLM x ∘L fderiv ℝ T f₀) f₀ :=
+    (evalCLM x).hasFDerivAt.comp f₀ hT.hasFDerivAt
+  have h₂ : HasFDerivAt (fun f ↦ G (evalCLM x f)) (fderiv ℝ G (f₀ x) ∘L evalCLM x) f₀ :=
+    HasFDerivAt.comp f₀ (by simpa using hG.hasFDerivAt) (evalCLM x).hasFDerivAt
+  have h₃ := h₁.unique (h₂.congr_of_eventuallyEq (hTG.mono fun f hf ↦ by simp [hf x]))
+  simpa using DFunLike.congr_fun h₃ h
+
+end Local
 
 end HolderSpace
 

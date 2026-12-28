@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.Sl2.Casimir.Basic
 public import Mathlib.Algebra.Lie.OfAssociative
 public import Mathlib.Basic.Complex.Basic
+import TauCeti.Algebra.Lie.GeneralLinear.Basic
 
 /-!
 # The compact Cartan basis of `𝔤𝔩₂(ℂ)`
@@ -39,6 +40,7 @@ is a basis of `𝔤𝔩₂(ℂ)`; this file gives the coordinates in that basis,
   coordinates; `TauCeti.compactCoordH_lie` and its siblings compute the coordinates of a bracket.
 * `TauCeti.compactCoordX_compactCartanReflection_mul_mul` and its siblings: conjugation by `A`
   exchanges `X_c` and `Y_c` and negates `H_c`.
+* `TauCeti.lie_gl2Casimir`: the Casimir operator commutes with the action of `𝔤𝔩₂(ℂ)`.
 * `TauCeti.coe_gl2Casimir_lieSubmodule`: the Casimir operator of a Lie submodule is the
   restriction of that of the ambient module.
 
@@ -349,6 +351,22 @@ theorem gl2Casimir_apply (v : V) :
 theorem coe_gl2Casimir_lieSubmodule {N : LieSubmodule ℂ (Matrix (Fin 2) (Fin 2) ℂ) V}
     (v : N) : (gl2Casimir N v : V) = gl2Casimir V (v : V) := by
   simp [gl2Casimir_apply]
+
+/-- **The Casimir operator commutes with the action of `𝔤𝔩₂(ℂ)`.** -/
+theorem lie_gl2Casimir (M : Matrix (Fin 2) (Fin 2) ℂ) (v : V) :
+    ⁅M, gl2Casimir V v⁆ = gl2Casimir V ⁅M, v⁆ := by
+  have t := isSl2Triple_compactCartan
+  have hone : ⁅(1 : Matrix (Fin 2) (Fin 2) ℂ), gl2Casimir V v⁆ =
+      gl2Casimir V ⁅(1 : Matrix (Fin 2) (Fin 2) ℂ), v⁆ := by
+    have h1 (N : Matrix (Fin 2) (Fin 2) ℂ) (w : V) :
+        ⁅(1 : Matrix (Fin 2) (Fin 2) ℂ), ⁅N, w⁆⁆ = ⁅N, ⁅(1 : Matrix (Fin 2) (Fin 2) ℂ), w⁆⁆ :=
+      LinearMap.congr_fun (LieModule.commute_toEnd_of_mem_center_left V
+        (one_mem_center_matrix ℂ (Fin 2)) N).eq w
+    simp only [gl2Casimir_apply, lie_smul, lie_add, h1]
+  rw [eq_compactCoord M]
+  simp only [add_lie, smul_lie, map_add, map_smul, hone]
+  simp only [gl2Casimir, LinearMap.smul_apply, lie_smul, lie_h_sl2Casimir t, lie_e_sl2Casimir t,
+    lie_f_sl2Casimir t]
 
 end GlTwoCasimir
 

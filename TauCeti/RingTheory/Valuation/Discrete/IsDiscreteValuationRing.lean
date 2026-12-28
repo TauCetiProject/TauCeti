@@ -7,8 +7,10 @@ module
 
 public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 public import Mathlib.RingTheory.Valuation.ValuativeRel.Basic
+public import TauCeti.RingTheory.Valuation.Discrete.Order
 public import TauCeti.RingTheory.Valuation.ValuationRing.Basic
 import TauCeti.Algebra.GroupWithZero.Range
+import TauCeti.RingTheory.Valuation.Discrete.Basic
 
 /-!
 # The valuation of a discrete valuation ring on its own elements
@@ -39,6 +41,8 @@ nontrivial cyclic group, as for a normalized `ℤᵐ⁰`-valuation.
 * `Irreducible.valuation_algebraMap_lt_one_iff_dvd` and
   `Irreducible.valuation_algebraMap_eq_one_iff_not_dvd`: for a uniformiser `ϖ`, `v r < 1` exactly
   when `ϖ ∣ r`, and `v r = 1` exactly when `ϖ ∤ r`.
+* `TauCeti.IsDiscreteValuationRing.maximalIdeal_valuation_isEquiv_of_eq_integer`: the valuation of
+  a discrete valuation ring that is the valuation ring of `v` is equivalent to `v`.
 * `TauCeti.isEquiv_comap_valuation_maximalIdeal_of_isLocalHom`: a discrete valuation ring
   dominating the valuation ring of `K` restricts to the valuation class of `K`.
 * `Valuation.valuationSubring_isDiscreteValuationRing_of_surjective`: for a surjective valuation
@@ -48,6 +52,8 @@ nontrivial cyclic group, as for a normalized `ℤᵐ⁰`-valuation.
   along a ring homomorphism of fields is a discrete valuation ring is proper.
 * `Valuation.irreducible_iff_isUniformizer`: for a rank-one discrete valuation on a field, the
   irreducible elements of its valuation ring are its uniformisers.
+* `Valuation.irreducible_iff_ord_eq_one`: for a surjective `ℤᵐ⁰`-valued valuation on a field, the
+  irreducible elements of its valuation ring are those of order one.
 -/
 
 public section
@@ -86,6 +92,20 @@ theorem intValuation_le_intValuation_iff_dvd (x y : R) :
   · exact (intValuation_lt_one_iff_mem _ a).mpr ((IsLocalRing.mem_maximalIdeal a).mpr ha)
   · by_contra h
     exact intValuation_ne_zero _ a h ha
+
+variable {K} in
+/-- The adic valuation of a discrete valuation ring `S` that is the valuation ring of `v` is
+equivalent to `v`. This is `IsDiscreteValuationRing.maximalIdeal_valuation_isEquiv` for a
+valuation ring given as a `Subring`, such as `Valuation.integer`. -/
+theorem maximalIdeal_valuation_isEquiv_of_eq_integer {Γ₀ : Type*}
+    [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation K Γ₀} {S : Subring K} (h : S = v.integer)
+    [_root_.IsDiscreteValuationRing S] [IsFractionRing S K] :
+    ((_root_.IsDiscreteValuationRing.maximalIdeal S).valuation K).IsEquiv v :=
+  Valuation.isEquiv_of_val_le_one fun {x} ↦ by
+    rw [← v.mem_integer_iff, ← h]
+    refine ⟨fun hx ↦ ?_, fun hx ↦ valuation_le_one _ (⟨x, hx⟩ : S)⟩
+    obtain ⟨r, rfl⟩ := _root_.IsDiscreteValuationRing.exists_lift_of_le_one hx
+    exact r.property
 
 end TauCeti.IsDiscreteValuationRing
 
@@ -171,6 +191,16 @@ theorem irreducible_iff_isUniformizer (v : Valuation K Γ₀) [v.IsRankOneDiscre
     (π : v.valuationSubring) : Irreducible π ↔ v.IsUniformizer (π : K) :=
   ⟨fun h ↦ isUniformizer_of_maximalIdeal_eq_span v h.maximalIdeal_eq,
     fun h ↦ (IsDiscreteValuationRing.irreducible_iff_uniformizer π).2 h.is_generator⟩
+
+open scoped WithZero
+
+/-- For a surjective `ℤᵐ⁰`-valued valuation on a field, an element of the valuation ring is
+irreducible exactly when it has order one. -/
+theorem irreducible_iff_ord_eq_one (v : Valuation K ℤᵐ⁰) (hv : Function.Surjective v)
+    (x : v.valuationSubring) : Irreducible x ↔ v.ord (x : K) = 1 := by
+  have := IsRankOneDiscrete.of_surjective hv
+  rw [irreducible_iff_isUniformizer, isUniformizer_iff_ord_eq_one_of_valueGroup_eq_top v
+    (v.valueGroup_eq_top_of_surjective hv)]
 
 end Valuation
 

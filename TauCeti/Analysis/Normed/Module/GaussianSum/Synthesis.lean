@@ -6,27 +6,24 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Module.GaussianSum.Cotype.Basic
-import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
-import Mathlib.MeasureTheory.SpecificCodomains.WithLp
-import TauCeti.Analysis.InnerProductSpace.PiL2
-import TauCeti.Analysis.Normed.Operator.AbsolutelySumming.Gaussian
-import TauCeti.Analysis.Normed.Operator.AbsolutelySumming.Pietsch
-import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
-import TauCeti.MeasureTheory.Function.LpSeminorm.Support
+public import TauCeti.Analysis.Normed.Module.TypeCotype.Synthesis.Gaussian
+public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
+import TauCeti.Analysis.Normed.Module.TypeCotype.SecondMoment
+import TauCeti.Data.ENNReal.Mul
 
 /-!
-# Gaussian cotype bounds for scalar synthesis
+# Real Gaussian cotype bounds for scalar synthesis
 
-Suppose a finite family of real square-integrable functions defines a scalar
-synthesis operator of norm at most `A` from Euclidean space into `L²(μ)`.
-In a space of Gaussian cotype two with constant `C`, the same synthesis applied
-to vectors `x i` has `L²` norm at most `C * A * gaussianSecondMoment x`.
-The measure is arbitrary, and the vector space need not be complete.
+For a finite family of real functions `f i`, write `Sx = ∑ i, f i • x i`.
+A scalar upper bound `A` and Gaussian cotype two with constant `C` give
+`‖Sx‖₂ ≤ C * A * gaussianSecondMoment x` on arbitrary measure spaces.
+The extended seminorm bound implies the real-valued bound for square-integrable columns.
 
-The proof uses the Gaussian cotype bound for the absolutely two-summing norm
-of `gaussianSumCLM x`, followed by integrated Pietsch domination. Restricting
-to a sigma-finite support of the coefficient vector removes any finiteness
-assumption on the original measure.
+These are the real cotype specializations of the standard Gaussian synthesis estimates in
+`TauCeti.Analysis.Normed.Module.TypeCotype.Synthesis.Gaussian`. For the reverse estimate use
+`MeasureTheory.Measure.IsStandardGaussianLaw.mul_lawNorm_le_tau_mul_eLpNorm_sum_smul`
+with `MeasureTheory.Measure.isStandardGaussianLaw_gaussianReal` and rewrite by
+`MeasureTheory.Measure.lawNorm_gaussianReal_two`.
 
 ## References
 
@@ -36,7 +33,7 @@ assumption on the original measure.
 
 public noncomputable section
 
-open MeasureTheory
+open MeasureTheory MeasureTheory.Measure
 open scoped ENNReal NNReal
 
 namespace TauCeti
@@ -44,39 +41,18 @@ namespace TauCeti
 variable {Ω ι E : Type*} [MeasurableSpace Ω] [Fintype ι]
   [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure Ω} {C : ℝ≥0}
 
-private theorem integral_norm_sq_synthesis_le [SFinite μ]
-    (hE : HasGaussianCotype E 2 C) {f : ι → Ω → ℝ}
-    (hf : ∀ i, MemLp (f i) 2 μ) (x : ι → E) {A : ℝ} (hA : 0 ≤ A)
+/-- The extended-seminorm form of the Gaussian cotype synthesis estimate.
+Only the upper scalar synthesis bound is needed. -/
+theorem HasGaussianCotype.eLpNorm_sum_smul_le (hE : HasGaussianCotype E 2 C)
+    {f : ι → Ω → ℝ} (x : ι → E) {A : ℝ≥0}
     (h : ∀ a : EuclideanSpace ℝ ι,
-      lpNorm (fun ω ↦ ∑ i, f i ω * a i) 2 μ ≤ A * ‖a‖) :
-    (∫ ω, ‖∑ i, f i ω • x i‖ ^ 2 ∂μ) ≤
-      (C * gaussianSecondMoment x) ^ 2 * A ^ 2 := by
-  classical
-  let F : Ω → EuclideanSpace ℝ ι := fun ω ↦ WithLp.toLp 2 (fun i ↦ f i ω)
-  have hF : MemLp F 2 μ := MemLp.of_eval_piLp hf
-  have hsum : (gaussianSumCLM x).summingENorm 2 ≤
-      ENNReal.ofReal (C * gaussianSecondMoment x) := by
-    simpa only [gaussianSumCLM_basisFun] using
-      (gaussianSumCLM x).summingENorm_two_le_of_hasGaussianCotype
-        (EuclideanSpace.basisFun ι ℝ) hE
-  have hscalar (φ : StrongDual ℝ (EuclideanSpace ℝ ι)) (hφ : ‖φ‖ ≤ 1) :
-      (∫ ω, ‖φ (F ω)‖ ^ (2 : ℝ≥0∞).toReal ∂μ) ≤ A ^ 2 := by
-    let a := (InnerProductSpace.toDual ℝ (EuclideanSpace ℝ ι)).symm φ
-    have ha : ‖a‖ ≤ 1 := by simpa only [a, LinearIsometryEquiv.norm_map] using hφ
-    have heq (ω : Ω) : φ (F ω) = ∑ i, f i ω * a i := by
-      rw [← (EuclideanSpace.basisFun ι ℝ).sum_repr (F ω), map_sum]
-      simp [F, a, EuclideanSpace.toDual_symm_apply]
-    have hm : AEStronglyMeasurable (fun ω ↦ φ (F ω)) μ :=
-      (φ.comp_memLp' hF).aestronglyMeasurable
-    simp only [ENNReal.toReal_ofNat, Real.rpow_two]
-    rw [← lpNorm_natCast_pow_eq_integral_norm_pow hm (n := 2) (by decide)]
-    have hnorm : lpNorm (fun ω ↦ φ (F ω)) 2 μ ≤ A := by
-      simp_rw [heq]
-      exact (h a).trans ((mul_le_mul_of_nonneg_left ha hA).trans_eq (mul_one A))
-    exact pow_le_pow_left₀ (lpNorm_nonneg) hnorm 2
-  simpa only [gaussianSumCLM_apply, ENNReal.toReal_ofNat, Real.rpow_two] using
-    (gaussianSumCLM x).integral_norm_apply_rpow_le_of_summingENorm_le (p := 2)
-      (by simp) (mul_nonneg C.coe_nonneg (gaussianSecondMoment_nonneg x)) hsum hF hscalar
+      eLpNorm (fun ω ↦ ∑ i, f i ω * a i) 2 μ ≤ A * ENNReal.ofReal ‖a‖) :
+    eLpNorm (fun ω ↦ ∑ i, f i ω • x i) 2 μ ≤
+      C * A * ENNReal.ofReal (gaussianSecondMoment x) := by
+  have hc := TypeCotype.cot_gaussianReal_two_le_iff_hasGaussianCotype.mpr hE
+  have hb := isStandardGaussianLaw_gaussianReal.eLpNorm_sum_smul_le_cot_mul_lawNorm x h
+  rw [lawNorm_gaussianReal_two] at hb
+  exact hb.trans (mul_le_mul' (mul_le_mul' hc le_rfl) le_rfl)
 
 /-- A scalar `L²` synthesis bound gives the corresponding vector-valued bound
 in a space of Gaussian cotype two. The measure can be arbitrary, the index type
@@ -87,56 +63,16 @@ theorem HasGaussianCotype.lpNorm_sum_smul_le (hE : HasGaussianCotype E 2 C)
     (h : ∀ a : EuclideanSpace ℝ ι,
       lpNorm (fun ω ↦ ∑ i, f i ω * a i) 2 μ ≤ A * ‖a‖) :
     lpNorm (fun ω ↦ ∑ i, f i ω • x i) 2 μ ≤ C * A * gaussianSecondMoment x := by
-  classical
-  let F : Ω → EuclideanSpace ℝ ι := fun ω ↦ WithLp.toLp 2 (fun i ↦ f i ω)
-  have hF : MemLp F 2 μ := MemLp.of_eval_piLp hf
-  obtain ⟨s, hs, hzero, hfinite⟩ := hF.aefinStronglyMeasurable (by simp) |>.exists_set_sigmaFinite
-  have := hfinite
-  have hzero' : ∀ᵐ ω ∂μ, ω ∉ s → ∀ i, f i ω = 0 := by
-    have hzero := (ae_restrict_iff' hs.compl).mp hzero
-    filter_upwards [hzero] with ω hω hωs i
-    exact congrArg (fun v : EuclideanSpace ℝ ι ↦ v i) (hω hωs)
+  lift A to ℝ≥0 using hA
   have hscalar (a : EuclideanSpace ℝ ι) :
-      lpNorm (fun ω ↦ ∑ i, f i ω * a i) 2 (μ.restrict s) =
-        lpNorm (fun ω ↦ ∑ i, f i ω * a i) 2 μ := by
-    rw [lpNorm, lpNorm, eLpNorm_restrict_eq_of_ae_compl_eq_zero]
-    filter_upwards [hzero'] with ω hω hωs
-    simp [hω hωs]
-  have hbound := integral_norm_sq_synthesis_le hE (fun i ↦ (hf i).restrict s) x hA
-    (fun a ↦ by rw [hscalar]; exact h a)
-  rw [setIntegral_eq_integral_of_ae_compl_eq_zero] at hbound
-  swap
-  · filter_upwards [hzero'] with ω hω hωs
-    simp [hω hωs]
-  have hm := Finset.aestronglyMeasurable_fun_sum Finset.univ
-    (fun i _ ↦ (hf i).aestronglyMeasurable.smul_const (x i))
-  rw [lpNorm_two_eq_sqrt_integral_norm_sq hm]
-  apply Real.sqrt_le_iff.mpr
-  refine ⟨mul_nonneg (mul_nonneg C.coe_nonneg hA) (gaussianSecondMoment_nonneg x),
-    hbound.trans_eq ?_⟩
-  ring
-
-/-- The extended-seminorm form of the Gaussian cotype synthesis estimate.
-Only the upper scalar synthesis bound is needed. -/
-theorem HasGaussianCotype.eLpNorm_sum_smul_le (hE : HasGaussianCotype E 2 C)
-    {f : ι → Ω → ℝ} (hf : ∀ i, MemLp (f i) 2 μ) (x : ι → E) {A : ℝ≥0}
-    (h : ∀ a : EuclideanSpace ℝ ι,
-      eLpNorm (fun ω ↦ ∑ i, f i ω * a i) 2 μ ≤ A * ENNReal.ofReal ‖a‖) :
-    eLpNorm (fun ω ↦ ∑ i, f i ω • x i) 2 μ ≤
-      C * A * ENNReal.ofReal (gaussianSecondMoment x) := by
-  have hF : MemLp (fun ω ↦ WithLp.toLp 2 (fun i ↦ f i ω)) 2 μ :=
-    MemLp.of_eval_piLp hf
-  have hS : MemLp (fun ω ↦ ∑ i, f i ω • x i) 2 μ := by
-    simpa only [gaussianSumCLM_apply, Function.comp_def] using
-      (gaussianSumCLM x).comp_memLp' hF
-  have hreal (a : EuclideanSpace ℝ ι) :
-      lpNorm (fun ω ↦ ∑ i, f i ω * a i) 2 μ ≤ A * ‖a‖ := by
-    simpa only [toReal_eLpNorm, ENNReal.toReal_mul, ENNReal.coe_toReal,
-      ENNReal.toReal_ofReal (norm_nonneg a)] using
-      ENNReal.toReal_mono (ENNReal.mul_ne_top (by simp) ENNReal.ofReal_ne_top) (h a)
-  rw [← ofReal_lpNorm hS, ← ENNReal.ofReal_coe_nnreal,
-    ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul C.coe_nonneg,
-    ← ENNReal.ofReal_mul (mul_nonneg C.coe_nonneg A.coe_nonneg)]
-  exact ENNReal.ofReal_le_ofReal (hE.lpNorm_sum_smul_le hf x A.coe_nonneg hreal)
+      eLpNorm (fun ω ↦ ∑ i, f i ω * a i) 2 μ ≤ A * ENNReal.ofReal ‖a‖ := by
+    have hm : MemLp (fun ω ↦ ∑ i, f i ω * a i) 2 μ :=
+      memLp_finsetSum _ fun i _ ↦ (hf i).mul_const (a i)
+    rw [← ofReal_lpNorm hm, ENNReal.ofReal_le_coe_mul_ofReal_iff (norm_nonneg _)]
+    exact h a
+  have hb := hE.eLpNorm_sum_smul_le x hscalar
+  simpa only [toReal_eLpNorm, ENNReal.toReal_mul, ENNReal.coe_toReal,
+    ENNReal.toReal_ofReal (gaussianSecondMoment_nonneg x)] using
+    ENNReal.toReal_mono (by finiteness) hb
 
 end TauCeti

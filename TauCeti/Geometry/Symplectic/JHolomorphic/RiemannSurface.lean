@@ -12,6 +12,7 @@ public import Mathlib.Topology.DiscreteSubset
 import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.Connected
 import TauCeti.Geometry.Manifold.ExtChartAt
+import TauCeti.Geometry.Manifold.ModelWithCorners.Perfect
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.LocalInjectivity
 import TauCeti.Geometry.Symplectic.JHolomorphic.Coincidence
@@ -80,7 +81,9 @@ image of `u₀` accumulate, then the points at which the germ of `u₁` factors 
 `u₀` form a nonempty open and closed set, so `u₁` takes all its values in the image of `u₀`
 (`TauCeti.range_subset_range_of_accPt`). For a compact source of `u₁` this says that
 `u₁` meets the image of `u₀` at finitely many points or lies in it
-(`TauCeti.finite_preimage_range_or_range_subset_range`).
+(`TauCeti.finite_preimage_range_or_range_subset_range`). In particular, if the image of `u₀` is
+infinite and contained in that of `u₁`, the two images are equal
+(`TauCeti.range_eq_range_of_range_subset_range`).
 
 Finite fibres also bound the reparametrizations preserving a curve. On a connected Hausdorff `S`,
 a continuous self-map `φ` with `u ∘ φ = u` that fixes one point at which `u` is
@@ -148,6 +151,8 @@ common value; the local factor `φ'` of the coordinate expressions gives the fac
 * `TauCeti.range_subset_range_of_accPt`, `TauCeti.finite_preimage_range_or_range_subset_range`:
   a closed curve meets the image of an immersed closed curve at finitely many points or lies in
   it.
+* `TauCeti.range_eq_range_of_range_subset_range`: an infinite immersed closed curve contained in
+  the image of a closed curve has the same image.
 
 ## References
 
@@ -700,6 +705,22 @@ theorem finite_preimage_range_or_range_subset_range [CompactSpace S] [T2Space N]
     (subset_univ _)
   exact range_subset_range_of_accPt hu₀ hJu₀ hdu₀ hu₁ hJu₁ hb₀
 
+/-- **An infinite immersed closed curve inside a closed curve has the same image.** Let
+`u₀ : S → N` be a pseudoholomorphic immersion of class `C²` from a compact Riemann surface into a
+Hausdorff almost complex manifold, and `u₁ : S' → N` a pseudoholomorphic map of class `C¹` from a
+compact connected Riemann surface. If the image of `u₀` is infinite and contained in the image of
+`u₁`, the two images are equal. -/
+theorem range_eq_range_of_range_subset_range [CompactSpace S] [T2Space N]
+    [CompactSpace S'] [PreconnectedSpace S'] (hu₀ : ContMDiff 𝓘(ℝ, ℂ) I 2 u₀)
+    (hJu₀ : IsPseudoholomorphic (ofComplexManifold ℂ S) J u₀)
+    (hdu₀ : ∀ a, mfderiv 𝓘(ℝ, ℂ) I u₀ a ≠ 0) (hu₁ : ContMDiff 𝓘(ℝ, ℂ) I 1 u₁)
+    (hJu₁ : IsPseudoholomorphic (ofComplexManifold ℂ S') J u₁) (h : range u₀ ⊆ range u₁)
+    (hinf : (range u₀).Infinite) : range u₀ = range u₁ :=
+  -- If `u₁` met the image of `u₀` finitely often, that image, the image of those points under
+  -- `u₁`, would be finite.
+  h.antisymm <| (finite_preimage_range_or_range_subset_range hu₀ hJu₀ hdu₀ hu₁ hJu₁).resolve_left
+    fun hfin ↦ hinf <| by simpa only [image_preimage_eq_of_subset h] using hfin.image u₁
+
 end Coincidence
 
 /-! ### The preimage of the critical values -/
@@ -898,7 +919,7 @@ theorem finite_setOf_comp_eq_of_isPseudoholomorphic [CompactSpace S] [Preconnect
   -- Such a `φ` is determined by the image of one immersed point `z`, which lies in the finite
   -- fibre `u⁻¹(u z)`.
   have : Nonempty S := ⟨hne.choose⟩
-  have := infinite_of_nontrivial_model (E := ℂ) (X := S)
+  have := 𝓘(ℝ, ℂ).infinite_of_nontrivial (M := S)
   obtain ⟨z, hz⟩ :=
     (finite_setOf_mfderiv_eq_zero_of_isPseudoholomorphic hu hJu hne).infinite_compl.nonempty
   refine Set.Finite.of_finite_image (f := fun φ : S ≃ₜ S ↦ φ z)

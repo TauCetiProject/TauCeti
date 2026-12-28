@@ -105,6 +105,16 @@ theorem singularChainsRepresentation_simplexChain {n : ℕ} (g : G)
   rw [singularChainsRepresentation_apply, singularChains_map_f_simplexChain,
     TauCeti.TopCat.toSSetObj_smul_def]
 
+/-- An element `g` sends the chain of a point `x` to the chain of the point `g • x`. -/
+-- High priority: `pointChain` is an abbreviation for the chain of a simplex, so that
+-- `singularChainsRepresentation_simplexChain` applies as well.
+@[simp high]
+theorem singularChainsRepresentation_pointChain (g : G) (x : E) :
+    singularChainsRepresentation k E G 0 g (pointChain k x) = pointChain k (g • x) := by
+  rw [singularChainsRepresentation_simplexChain, TauCeti.TopCat.toSSetObj_smul_def,
+    TopCat.toSSet_map_app_toSSetObj₀Equiv_symm]
+  simp only [TopCat.hom_ofHom, ContinuousMap.coe_mk]
+
 variable (k E G)
 
 /-- The singular boundary is `G`-equivariant, so it is a morphism of representations. -/
@@ -196,6 +206,15 @@ def singularAugmentRep :
 lemma singularAugmentRep_hom_toLinearMap :
     (singularAugmentRep k E G).hom.toLinearMap = singularAugment k E :=
   (rfl)
+
+/-- The chain of a point has augmentation `1`. -/
+-- `simp` reduces the carriers `Rep.of _` in implicit arguments before it looks a term up, so the
+-- left-hand side is stated through `dsimp% only`.
+@[simp]
+lemma singularAugmentRep_hom_pointChain (x : E) :
+    (dsimp% only ((singularAugmentRep k E G).hom (pointChain k x))) = (1 : k) := by
+  rw [← Representation.IntertwiningMap.toLinearMap_apply, singularAugmentRep_hom_toLinearMap,
+    pointChain, singularAugment_simplexChain]
 
 /-- The **augmentation** of the equivariant singular chains: the chain map to the trivial
 representation, placed in degree `0`, that sums the coefficients of a `0`-chain. -/

@@ -167,7 +167,6 @@ theorem measureReal_gueMeasure_particleCount_mul_sub_orderedEigenvalues_eq_zero_
       ∑' k : ℕ, (-1 : ℝ) ^ k / k.factorial *
         ∫ x in univ.pi fun _ : Fin k ↦ B, ((Matrix.of fun y z ↦
           |c|⁻¹ * hermiteKernel n (a + c⁻¹ * y) (a + c⁻¹ * z)).submatrix x x).det := by
-  classical
   set K : ℝ → ℝ → ℝ := fun y z ↦ |c|⁻¹ * hermiteKernel n (a + c⁻¹ * y) (a + c⁻¹ * z) with hK
   have hcont : Continuous fun y ↦ K y y := by
     simp only [hK, hermiteKernel_eq_sum]
@@ -181,8 +180,7 @@ theorem measureReal_gueMeasure_particleCount_mul_sub_orderedEigenvalues_eq_zero_
   rw [hK, ← h]
   congr 1
   ext H
-  simp only [mem_ofPred_eq, PointMeasure.count_ofTuple _ hB, Nat.cast_eq_zero,
-    particleCount_def]
+  simp only [mem_ofPred_eq, PointMeasure.count_ofTuple_eq_particleCount _ hB, Nat.cast_eq_zero]
 
 
 /-- The gap probability of the bounded window `B ∩ (-R, R]` as the Fredholm determinant of the

@@ -87,7 +87,8 @@ linear interpolation of forms is replaced by an interpolation of hyperplanes.
   in the namespace `TauCeti`: two hyperplane fields which agree to first order along a set, along
   which they are contact, are related near it by a partial diffeomorphism fixing it and inducing
   the identity on the contact lines along it.
-* `IsContMDiffDistribution.exists_partialDiffeomorph_map_mfderiv_eq_mfderiv_apply_eq_self_of_distributionLeviForm_eq`,
+*
+  `IsContMDiffDistribution.exists_partialDiffeomorph_map_mfderiv_eq_mfderiv_apply_eq_self_of_distributionLeviForm_eq`,
   in the namespace `TauCeti`: along a closed isotropic submanifold, this partial diffeomorphism can
   moreover be chosen with identity differential on the contact hyperplanes.
 

@@ -22,7 +22,8 @@ indecomposable finitely generated projective module is `A` itself, and its only 
 
 shows that `A` has two composition factors, both isomorphic to `S`. Hence the Cartan map
 `K₀(proj A) ⟶ G₀(mod A)` sends `[A]` to `2 • [S]`, and the Cartan matrix of `A` is the
-one-by-one matrix `2`. Its determinant is `2`, so it is not invertible over `ℤ`.
+one-by-one matrix `2`. Its determinant is `2`, so it is not invertible over `ℤ`, but it becomes
+invertible over `ℚ`, and more generally over every commutative ring in which `2` is a unit.
 
 This is the example showing that unimodularity of the Cartan matrix needs finite projective
 resolutions: every class in the image of the Cartan map has even `S`-coordinate, while `[S]` has
@@ -36,6 +37,9 @@ projective modules.
 * `TauCeti.cartanMap_dualNumberFreeProj`: the Cartan map sends `[A]` to `2 • [S]`.
 * `TauCeti.cartanMatrix_dualNumber`: the Cartan matrix of `A` is `2`, with
   `TauCeti.det_cartanMatrix_dualNumber` and `TauCeti.not_isUnit_cartanMatrix_dualNumber`.
+* `TauCeti.isUnit_map_cartanMatrix_dualNumber_iff`: over a commutative ring `K` the Cartan matrix
+  is invertible exactly when `2` is a unit of `K`. In particular it is invertible over `ℚ`
+  (`TauCeti.isUnit_map_rat_cartanMatrix_dualNumber`).
 * `TauCeti.cartanMap_dualNumber_ne_dualNumberResidueFG`: `[S]` is not in the image of the
   Cartan map, so `TauCeti.not_surjective_cartanMap_dualNumber`: the Cartan map is not surjective.
 * `TauCeti.not_admitsFiniteResolution_dualNumberResidue`: `S` has no finite resolution by finitely
@@ -131,6 +135,28 @@ theorem not_isUnit_cartanMatrix_dualNumber :
       (isExhaustiveSimpleFamily_dualNumberResidueFG k)) := by
   rw [Matrix.isUnit_iff_isUnit_det, det_cartanMatrix_dualNumber, Int.isUnit_iff]
   decide
+
+/-- **The Cartan matrix of `k[ε]` is invertible over a commutative ring `K` exactly when `2` is a
+unit of `K`.** -/
+theorem isUnit_map_cartanMatrix_dualNumber_iff {K : Type*} [CommRing K] :
+    IsUnit ((cartanMatrix (fun _ : Unit ↦ dualNumberFreeProj k)
+      (fun _ : Unit ↦ dualNumberResidueFG k)
+      (fun _ ↦ isIndecomposableModule_self (DualNumber k)) Subsingleton.pairwise
+      (isExhaustiveIndecomposableProjectiveFamily_dualNumberFreeProj k) Subsingleton.pairwise
+      (isExhaustiveSimpleFamily_dualNumberResidueFG k)).map (Int.castRingHom K)) ↔
+      IsUnit (2 : K) := by
+  rw [Matrix.isUnit_iff_isUnit_det, ← RingHom.mapMatrix_apply, ← RingHom.map_det,
+    det_cartanMatrix_dualNumber, map_ofNat]
+
+/-- **The Cartan matrix of `k[ε]` is invertible over `ℚ`**, although it is not invertible over `ℤ`
+(`TauCeti.not_isUnit_cartanMatrix_dualNumber`). -/
+theorem isUnit_map_rat_cartanMatrix_dualNumber :
+    IsUnit ((cartanMatrix (fun _ : Unit ↦ dualNumberFreeProj k)
+      (fun _ : Unit ↦ dualNumberResidueFG k)
+      (fun _ ↦ isIndecomposableModule_self (DualNumber k)) Subsingleton.pairwise
+      (isExhaustiveIndecomposableProjectiveFamily_dualNumberFreeProj k) Subsingleton.pairwise
+      (isExhaustiveSimpleFamily_dualNumberResidueFG k)).map (Int.castRingHom ℚ)) :=
+  (isUnit_map_cartanMatrix_dualNumber_iff k).mpr (isUnit_iff_ne_zero.mpr two_ne_zero)
 
 /-! ### The residue field has no finite projective resolution -/
 

@@ -14,6 +14,12 @@ public import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.One.Basic
 For a quotient covering with contractible total space, the chain comparison
 `IsQuotientCoveringMap.singularChainsRepCoinvariantsTensorIso` identifies the
 Hurewicz class of a loop with the class of any lifted chain in coinvariants.
+If the lifted chain has boundary `h • e - e`, the class of the loop goes to the class of the
+`1`-cycle `h` (`IsQuotientCoveringMap.singularHomologyIsoGroupHomology_loopClass_eq_H1π`).
+
+## References
+
+* K. S. Brown, *Cohomology of Groups*, GTM 87, Springer, 1982, Section II.4, Proposition 4.1.
 -/
 
 public section
@@ -60,3 +66,34 @@ theorem IsQuotientCoveringMap.singularHomologyIsoGroupHomology_loopClass
     exact congrArg (fun t ↦ (groupHomologyIso (Rep.trivial k G k) 1
       (singularChainsResolution k E G)).inv t) (ConcreteCategory.congr_hom
       (HomologicalComplex.homologyπ_naturality e.inv 1) y)
+
+/-- **The comparison of a loop through a lifted chain.** Let `p : E ⟶ B` be the quotient covering
+map of an action of `G`, with `E` contractible, and let `c` be a singular `1`-chain of `E` that
+projects to the chain of a loop `γ` and has boundary `h • e - e`, for a point `e` of `E` and
+`h : G`. Then the comparison of the homology of `B` with the group homology of `G` sends the class
+of `γ` to the class of the `1`-cycle `h` with coefficient `1`. -/
+theorem IsQuotientCoveringMap.singularHomologyIsoGroupHomology_loopClass_eq_H1π
+    {E B : TopCat.{u}} {p : E ⟶ B} {G : Type u} [Group G] [MulAction G E]
+    [ContractibleSpace E] (hG : IsQuotientCoveringMap p G) (k : Type u) [CommRing k]
+    {x : B} (γ : Path x x) {c : ((singularChains k).obj E).X 1}
+    (hc : ((singularChains k).map p).f 1 c = pathChain k γ.toContinuousMap) {h : G} {e : E}
+    (hd : ((singularChains k).obj E).d 1 0 c = pointChain k (h • e) - pointChain k e) :
+    (hG.singularHomologyIsoGroupHomology k 1).hom (H₁AddEquivHomology k B (loopClass k γ)) =
+      groupHomology.H1π (Rep.trivial k G k)
+        ((groupHomology.cycles₁IsoOfIsTrivial (Rep.trivial k G k)).inv (Finsupp.single h 1)) := by
+  have := hG.toContinuousConstSMul
+  have := hG.isCancelSMul
+  obtain ⟨z, hz, hγ⟩ := hG.singularHomologyIsoGroupHomology_loopClass k γ c hc
+  let P := singularChainsResolution k E G
+  let e₀ : P.complex.X 0 := pointChain k e
+  have he : (P.π.f 0).hom e₀ = (1 : k) := by
+    rw [singularChainsResolution_π, singularChainsRepAugmentation_f_zero]
+    exact singularAugmentRep_hom_pointChain k E G _
+  -- `P.complex` is `singularChainsRep k E G` by definition (`singularChainsResolution_complex`).
+  -- The type of `c` depends on it, so the lemmas on `singularChainsRep` are applied as terms.
+  have hd₀ : (P.complex.d 1 0).hom c = (P.complex.X 0).ρ h e₀ - e₀ :=
+    ((singularChainsRep_d_hom_apply k E G 1 0 c).trans hd).trans
+      (congrArg (· - e₀) (singularChainsRepresentation_pointChain h _).symm)
+  rw [hγ, TauCeti.groupHomology.cycles₁IsoOfIsTrivial_inv_single,
+    ← Rep.groupHomologyIso_hom_H1π_single (Rep.trivial k G k) P (Rep.trivial_ρ_apply _ _) he hd₀ hz]
+  exact (groupHomologyIso (Rep.trivial k G k) 1 P).hom_inv_id_apply _

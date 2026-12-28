@@ -101,12 +101,17 @@ homology isomorphism directly, without requiring Poincaré duality.
   restricting to the orientation at every point.
 * `TauCeti.HomologicalOrientation.fundamentalClass_neg`: the fundamental class of the reversed
   orientation is the negated fundamental class.
+* `TauCeti.HomologicalOrientation.mapFundamentalClass_mem_range`: the class `f_*[M]` is carried by
+  the image of `f`.
 * `TauCeti.HomologicalOrientation.mapFundamentalClass_eq_of_homotopic`: homotopic maps carry the
   fundamental class to the same class.
 * `TauCeti.HomologicalOrientation.mapFundamentalClass_const`: in positive dimension, constant maps
   carry the fundamental class to zero.
 * `TauCeti.HomologicalOrientation.singularHomologyπ_mapFundamentalClass`: the image of `f_*[M]`
   in `Hₙ(X, X ∖ X; ℤ)` is the image of the fundamental class along `M` under the map of pairs `f`.
+* `TauCeti.HomologicalOrientation.mapFundamentalClass_eq_fundamentalClass_of_localHomologyMap`: a
+  homeomorphism matching the local orientations carries the fundamental class to the fundamental
+  class.
 * `TauCeti.HomologicalOrientation.mapFundamentalClass_comap`: a homeomorphism carries the
   fundamental class of the pulled-back orientation to the fundamental class.
 * `TauCeti.HomologicalOrientation.mapFundamentalClass_comap_comp`: pushing the fundamental class
@@ -119,9 +124,10 @@ homology isomorphism directly, without requiring Poincaré duality.
 * `TopPair.uliftIntSingularHomologyIso`: the coefficients `ULift ℤ` of fundamental classes and
   the coefficient ring `ℤ` give naturally isomorphic relative singular homology, as
   `TauCeti.uliftIntHomologyIso` does for absolute singular homology.
-* `TauCeti.tensorHom_uliftIntIso_hom_comp_leftUnitor_hom`: the isomorphism `ULift ℤ ≅ ℤ`
-  carries the multiplication `ULift ℤ ⊗ ULift ℤ ≅ ULift ℤ` (`ModuleCat.uliftTensorSelfIso`) to
-  the multiplication of `ℤ`.
+* `TauCeti.HomologicalOrientation.singularHomologyToLocalHomology_intFundamentalClass`,
+  `TauCeti.HomologicalOrientation.singularHomologyπ_intFundamentalClass`: the image of the integral
+  fundamental class in the local homology at `x` is the local orientation `o x`, read with chain
+  coefficients `ℤ`.
 * `TauCeti.HomologicalOrientation.map_uliftIntIso_mapFundamentalClass`: read with integer
   coefficients, `f_*[M]` is the image of the integral fundamental class under `f`.
 * `TauCeti.localHomologyMap_uliftInt_eq_smul_iff`: a self-map acts on integral local homology by
@@ -577,6 +583,18 @@ theorem mapFundamentalClass_comp (g : C(X, Y)) (f : C(M, X)) :
   -- The fundamental class lives in `SSet.homology`, which `rw` does not see through.
   rfl
 
+/-- **The image of the fundamental class is carried by the image of the map**: `f_*[M]` is the
+image of a class of `Hₙ(f(M); ℤ)` under the inclusion, since `f` factors through its image. -/
+theorem mapFundamentalClass_mem_range (f : C(M, X)) :
+    o.mapFundamentalClass hn f ∈ range
+      (((singularHomologyFunctor (ModuleCat.{0} ℤ) n).obj (ModuleCat.of ℤ (ULift.{0} ℤ))).map
+        (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩ :
+          TopCat.of (range f) ⟶ TopCat.of X)).hom := by
+  let g : C(M, range f) := ⟨rangeFactorization f, f.continuous.subtype_mk _⟩
+  have hg : (⟨Subtype.val, continuous_subtypeVal⟩ : C(range f, X)).comp g = f :=
+    ContinuousMap.ext fun _ ↦ rfl
+  exact ⟨o.mapFundamentalClass hn g, by rw [← mapFundamentalClass_comp, hg]⟩
+
 /-- **Homotopy invariance**: homotopic maps carry the fundamental class to the same class. -/
 theorem mapFundamentalClass_eq_of_homotopic {f g : C(M, X)} (h : f.Homotopic g) :
     o.mapFundamentalClass hn f = o.mapFundamentalClass hn g := by
@@ -610,6 +628,26 @@ theorem singularHomologyπ_mapFundamentalClass (f : C(M, X)) :
     singularHomologyFunctor_obj_map_hom_apply]
   exact singularHomologyπ_univ_singularHomologyMap _ f _
 
+/-- **Homeomorphisms matching the local orientations preserve fundamental classes.** If a
+homeomorphism `e : M ≃ₜ N` of compact manifolds carries the local orientation of `o` at every
+point `x` to that of `o'` at `e x`, then it carries the fundamental class of `o` to that of `o'`. -/
+theorem mapFundamentalClass_eq_fundamentalClass_of_localHomologyMap
+    {N F : Type} [TopologicalSpace N] [T2Space N] [CompactSpace N] [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [FiniteDimensional ℝ F] [ChartedSpace F N] (o' : HomologicalOrientation N F n)
+    (hn' : finrank ℝ F = n) (e : M ≃ₜ N)
+    (he : ∀ x (hx : e.toContinuousMap ⁻¹' {e x} ⊆ {x}),
+      localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) e.toContinuousMap hx n (o x).val =
+        (o' (e x)).val) :
+    o.mapFundamentalClass hn e.toContinuousMap = o'.fundamentalClass hn' := by
+  -- `e_*[M]` lies in the singular homology of `TopCat.of N`, read as `SSet.homology` here.
+  refine o'.eq_fundamentalClass hn' (γ := o.mapFundamentalClass hn e.toContinuousMap) fun y ↦ ?_
+  obtain ⟨x, rfl⟩ : ∃ x, e.toContinuousMap x = y := e.surjective y
+  have hx : e.toContinuousMap ⁻¹' {e.toContinuousMap x} ⊆ {x} := fun z hz ↦ e.injective hz
+  rw [mapFundamentalClass_def, singularHomologyFunctor_obj_map_hom_apply,
+    singularHomologyToLocalHomology_singularHomologyMap _ _ hx,
+    singularHomologyToLocalHomology_fundamentalClass]
+  exact he x hx
+
 /-- **Fundamental classes are natural under homeomorphisms**: a homeomorphism `e : N ≃ₜ M`
 carries the fundamental class of the pulled-back orientation `o.comap` of `N` to the fundamental
 class of `o`. -/
@@ -617,16 +655,11 @@ class of `o`. -/
 theorem mapFundamentalClass_comap {N : Type} [TopologicalSpace N] [T2Space N] [ChartedSpace E N]
     [CompactSpace N] (e : N ≃ₜ M) :
     (o.comap e.isOpenEmbedding).mapFundamentalClass hn e.toContinuousMap =
-      o.fundamentalClass hn := by
-  -- `f_*[N]` lies in the singular homology of `TopCat.of M`, read as `SSet.homology` here.
-  refine o.eq_fundamentalClass hn
-    (γ := (o.comap e.isOpenEmbedding).mapFundamentalClass hn e.toContinuousMap) fun y ↦ ?_
-  obtain ⟨x, rfl⟩ : ∃ x, e.toContinuousMap x = y := e.surjective y
-  have hx : e.toContinuousMap ⁻¹' {e.toContinuousMap x} ⊆ {x} := fun z hz ↦ e.injective hz
-  rw [mapFundamentalClass_def, singularHomologyFunctor_obj_map_hom_apply,
-    singularHomologyToLocalHomology_singularHomologyMap _ _ hx,
-    singularHomologyToLocalHomology_fundamentalClass, comap_apply]
-  exact e.isOpenEmbedding.localHomologyMap_localOrientationEquiv_symm x (o (e x)) hx
+      o.fundamentalClass hn :=
+  (o.comap e.isOpenEmbedding).mapFundamentalClass_eq_fundamentalClass_of_localHomologyMap hn o hn
+    e fun x hx ↦ by
+      rw [comap_apply]
+      exact e.isOpenEmbedding.localHomologyMap_localOrientationEquiv_symm x (o (e x)) hx
 
 /-- The image of the fundamental class of the pulled-back orientation `o.comap` under a composite
 `f ∘ e`, for a homeomorphism `e : N ≃ₜ M`, is the image of the fundamental class of `o` under
@@ -791,21 +824,6 @@ end HomologicalOrientation
 
 /-! ### Integer coefficients -/
 
-open MonoidalCategory in
-/-- Forgetting the lifts and multiplying is multiplying `ULift ℤ` coefficients and forgetting the
-lift. -/
-@[reassoc]
-theorem tensorHom_uliftIntIso_hom_comp_leftUnitor_hom :
-    (uliftIntIso.hom ⊗ₘ uliftIntIso.hom) ≫ (λ_ (ModuleCat.of ℤ ℤ)).hom =
-      (ModuleCat.uliftTensorSelfIso ℤ).hom ≫ uliftIntIso.hom := by
-  refine ModuleCat.MonoidalCategory.tensor_ext fun a b ↦ ?_
-  simp only [ConcreteCategory.comp_apply]
-  -- `erw`: the carriers of `of ℤ (ULift ℤ) ⊗ of ℤ (ULift ℤ)` and `𝟙_ (ModuleCat ℤ)` are
-  -- `ULift ℤ ⊗[ℤ] ULift ℤ` and `ℤ` only after unfolding the monoidal structure.
-  erw [ModuleCat.MonoidalCategory.leftUnitor_hom_apply, ModuleCat.uliftTensorSelfIso_hom_tmul,
-    uliftIntIso_hom_apply, uliftIntIso_hom_apply, uliftIntIso_hom_apply]
-  exact smul_eq_mul _ _
-
 namespace HomologicalOrientation
 
 variable {M E : Type} [TopologicalSpace M] [T2Space M] [CompactSpace M]
@@ -862,6 +880,28 @@ theorem uliftIntHomologyIso_hom_fundamentalClass :
   -- `exact` matches the coefficient module `ModuleCat.of ℤ ℤ` of `uliftIntHomologyIso` with the
   -- unit `𝟙_ (ModuleCat ℤ)` in the type of `intFundamentalClass`; the two agree definitionally.
   exact (o.intFundamentalClass_def hn).symm
+
+/-- The image of the integral fundamental class in the local homology at `x` is the local
+orientation `o x`, read with chain coefficients `ℤ`. -/
+@[simp]
+theorem singularHomologyToLocalHomology_intFundamentalClass (x : M) :
+    singularHomologyToLocalHomology (𝟙_ (ModuleCat.{0} ℤ)) x n (o.intFundamentalClass hn) =
+      (TopPair.ofSubset ({x}ᶜ : Set (TopCat.of M))).singularHomologyCoefficientMap
+        uliftIntIso.hom n (o x).val :=
+  (singularHomologyToLocalHomology_singularHomologyFunctor_map _ uliftIntIso.hom x
+    (o.fundamentalClass hn)).trans
+    (congrArg _ (o.singularHomologyToLocalHomology_fundamentalClass hn x))
+
+/-- The image of the integral fundamental class in `Hₙ(M, M ∖ {x}; ℤ)` is the local orientation
+`o x`, read with chain coefficients `ℤ`. -/
+theorem singularHomologyπ_intFundamentalClass (x : M) :
+    (TopPair.ofSubset ({x}ᶜ : Set (TopCat.of M))).singularHomologyπ (𝟙_ (ModuleCat.{0} ℤ)) n
+        (o.intFundamentalClass hn) =
+      (TopPair.ofSubset ({x}ᶜ : Set (TopCat.of M))).singularHomologyCoefficientMap
+        uliftIntIso.hom n (o x).val :=
+  (singularHomologyToLocalHomology_eq_singularHomologyπ (𝟙_ (ModuleCat.{0} ℤ)) x
+    (o.intFundamentalClass hn)).symm.trans
+    (o.singularHomologyToLocalHomology_intFundamentalClass hn x)
 
 variable [ConnectedSpace M]
 

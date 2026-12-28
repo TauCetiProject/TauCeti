@@ -14,11 +14,13 @@ import TauCeti.Algebra.Homology.Homotopy
 This file constructs the prism operator `P` of barycentric subdivision `S` and proves the chain
 homotopy formula `∂ P + P ∂ = 1 - S`, first on affine chains and then on singular chains with
 coefficients in an object `R` of a preadditive category with coproducts. On the standard simplex
-`Δᵏ`, the operator is given by Hatcher's recursion `P Δᵏ = b · (Δᵏ - S Δᵏ - P ∂Δᵏ)`, where `b` is
-the cone from the barycenter of `Δᵏ`; it is extended to all affine chains, and to singular chains,
-by naturality. Consequently barycentric subdivision induces the identity on singular homology.
-This is the step of the small-chains theorem that replaces a singular chain by its iterated
-subdivision without changing its homology class.
+`Δᵏ`, the operator is zero for `k = 0` and is given for `k ≥ 1` by the recursion
+`P Δᵏ = b · (Δᵏ - S Δᵏ - P ∂Δᵏ)`, where `b` is the cone from the barycenter of `Δᵏ`. This is a
+variant of the operator of Hatcher, whose recursion `T Δᵏ = b · (Δᵏ - T ∂Δᵏ)` has no subdivision
+term and starts in degree `-1`; both satisfy the same homotopy formula. The operator is extended to
+all affine chains, and to singular chains, by naturality. Consequently barycentric subdivision
+induces the identity on singular homology. This is the step of the small-chains theorem that
+replaces a singular chain by its iterated subdivision without changing its homology class.
 
 ## Main definitions and results
 
@@ -54,9 +56,12 @@ section Prism
 
 variable [ConvexSpace ℝ E] [ConvexSpace ℝ F]
 
-/-- The prism operator on the standard simplex, defined by Hatcher's recursion
-`P Δᵏ = b · (Δᵏ - S Δᵏ - P ∂Δᵏ)`, where `b` is the barycenter of `Δᵏ`, `S` is the barycentric
-subdivision and `P ∂Δᵏ` is computed from `P Δᵏ⁻¹` through the facet inclusions. -/
+/-- The prism operator on the standard simplex: zero for `k = 0`, and for `k ≥ 1` defined by the
+recursion `P Δᵏ = b · (Δᵏ - S Δᵏ - P ∂Δᵏ)`, where `b` is the barycenter of `Δᵏ`, `S` is the
+barycentric subdivision and `P ∂Δᵏ` is computed from `P Δᵏ⁻¹` through the facet inclusions.
+
+Hatcher's operator `T Δᵏ = b · (Δᵏ - T ∂Δᵏ)`, with no subdivision term, is a different one: it does
+not vanish on a `0`-simplex. Both satisfy the same homotopy formula. -/
 def prismModel (k : ℕ) : (Fin (k + 2) → StdSimplex ℝ (Fin (k + 1))) →₀ ℤ :=
   match k with
   | 0 => 0

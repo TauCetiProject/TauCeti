@@ -9,6 +9,8 @@ public import Mathlib.Order.Sum.Order
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.IsotropicFlag.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similitude.KlingenLevel
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similitude.SiegelParabolic
+import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
+import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 
 /-!
 # The Borel subgroup of the symplectic similitude group
@@ -42,6 +44,8 @@ vanish (`TauCeti.GSp.exists_mem_borel_mulVec_single_eq_iff`).
 * `TauCeti.GSp.map_mem_borel`, `TauCeti.GSp.comap_borel`, `TauCeti.GSp.borelDiag_map`: change of
   ring.
 * `TauCeti.GSp.exists_mem_borel_mulVec_single_eq_iff`: the orbits of the basis vectors.
+* `TauCeti.GSp.exists_mem_borel_mulVec_single_eq`: an element of the Borel subgroup with prescribed
+  value at a basis vector that preserves the line of the paired basis vector.
 * `TauCeti.GSp.inclusion_mulEquivGLSymplectic_mem_borel_iff`: for `l = Fin m`, a symplectic matrix
   lies in the Borel subgroup exactly when it lies in
   `TauCeti.GLSymplecticFin.IsotropicFlag.matrixSubgroup m`.
@@ -240,59 +244,98 @@ section Orbits
 
 variable {l R : Type*} [Fintype l] [LinearOrder l] [CommRing R] {x : l ⊕ l → R}
 
-/-- The vectors with a unit at `inl a` and zeros after it in flag order are reached from the basis
-vector `e_a`, through the matrix `1` with its `a`-th column replaced. -/
-private theorem exists_mem_borel_mulVec_single_inl_eq {a : l} (ha : IsUnit (x (Sum.inl a)))
-    (hx : ∀ i, flagRank l (Sum.inl a) < flagRank l i → x i = 0) :
-    ∃ b ∈ borel l R,
-      ((b : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) *ᵥ Pi.single (Sum.inl a) 1 = x := by
-  have hA : (updateCol 1 a (x ∘ Sum.inl)).IsUpperTriangular := by
-    intro i c (hci : c < i)
-    obtain rfl | hc := eq_or_ne c a
-    · simpa using hx (Sum.inl i) (by simpa using hci)
-    · simp [hc, Matrix.one_apply_ne' hci.ne]
-  have hdet : IsUnit (updateCol 1 a (x ∘ Sum.inl)).det := by
-    rw [det_of_isUpperTriangular hA]
-    simpa [updateCol_apply, Finset.prod_ite_eq'] using ha
-  refine ⟨blockUpperTriangularOf l R (GeneralLinearGroup.mk'' _ hdet) 0 isSymm_zero,
-    mem_borel_iff.2 ⟨by simpa using hA, by simp⟩, ?_⟩
-  rw [mulVec_single_one]
-  ext (i | i)
-  · simp
-  · simpa using (hx (Sum.inr i) (by simp)).symm
-
-/-- The vectors with a unit at `inr a` and zeros after it in flag order are reached from the basis
-vector `f_a`, through `(B⁻¹, B⁻¹ S; 0, Bᵀ)` for the matrix `B`, which is `1` with its `a`-th row
-replaced by the lower half of `x`, and a symmetric `S` whose `a`-th column gives the upper half. -/
-private theorem exists_mem_borel_mulVec_single_inr_eq {a : l} (ha : IsUnit (x (Sum.inr a)))
-    (hx : ∀ i, flagRank l (Sum.inr a) < flagRank l i → x i = 0) :
-    ∃ b ∈ borel l R,
-      ((b : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) *ᵥ Pi.single (Sum.inr a) 1 = x := by
-  have hB : (updateRow 1 a (x ∘ Sum.inr)).IsUpperTriangular := by
-    intro i c (hci : c < i)
-    obtain rfl | hi := eq_or_ne i a
-    · simpa using hx (Sum.inr c) (by simpa using hci)
-    · simp [hi, Matrix.one_apply_ne' hci.ne]
-  have hdet : IsUnit (updateRow 1 a (x ∘ Sum.inr)).det := by
-    rw [det_of_isUpperTriangular hB]
-    simpa [updateRow_apply, Finset.prod_ite_eq'] using ha
-  set B : GL l R := GeneralLinearGroup.mk'' _ hdet with hBx
-  have hB' : B⁻¹ ∈ upperTriangularGroup l R := inv_mem (UpperTriangularGroup.mem_iff.2 hB)
+/-- **Similitudes with a prescribed value at `f_a`.** If the coordinate of a vector `x` at `inr a`
+is a unit `u`, then some similitude `γ` maps the basis vector `f_a` to `x` and `e_a` to `u⁻¹ e_a`.
+If the coordinates of `x` after `inr a` in flag order vanish, then `γ` can be taken in the Borel
+subgroup. -/
+theorem exists_mulVec_single_inr_eq {a : l} (u : Rˣ) (ha : x (Sum.inr a) = u) :
+    ∃ γ : GSp l R,
+      ((γ : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) *ᵥ Pi.single (Sum.inr a) 1 = x ∧
+      ((γ : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) *ᵥ Pi.single (Sum.inl a) 1 =
+        Pi.single (Sum.inl a) (↑u⁻¹ : R) ∧
+      ((∀ i, flagRank l (Sum.inr a) < flagRank l i → x i = 0) → γ ∈ borel l R) := by
+  -- Take `γ = (B⁻¹, B⁻¹ S; 0, Bᵀ)` for the matrix `B`, which is `1` with its `a`-th row replaced by
+  -- the lower half of `x`, and a symmetric `S` whose `a`-th column gives the upper half.
+  have hdet : (updateRow 1 a (x ∘ Sum.inr)).det = u := (det_updateRow_one a _).trans ha
+  set B : GL l R := GeneralLinearGroup.mk'' _ (hdet ▸ u.isUnit) with hBx
   set s : l → R := (B : Matrix l l R) *ᵥ (x ∘ Sum.inl) with hs
   set S : Matrix l l R := of fun i j ↦ if j = a then s i else if i = a then s j else 0 with hSs
   have hS : S.IsSymm := by
     ext i j
     simp only [hSs, transpose_apply, of_apply]
     split_ifs <;> simp_all
-  have hSa : S.col a = s := by ext i; simp [hSs]
   have hcol : (((B⁻¹ : GL l R) : Matrix l l R) * S).col a = x ∘ Sum.inl := by
-    rw [col_mul_eq_mulVec_col, hSa, hs, mulVec_mulVec, Units.inv_mul, one_mulVec]
-  refine ⟨blockUpperTriangularOf l R B⁻¹ S hS, mem_borel_iff.2
-    ⟨by simpa using UpperTriangularGroup.mem_iff.1 hB', by simp⟩, ?_⟩
-  rw [mulVec_single_one]
-  ext (i | i)
-  · simpa using congrFun hcol i
-  · simp [hBx]
+    rw [col_mul_eq_mulVec_col, show S.col a = s by ext i; simp [hSs], hs, mulVec_mulVec,
+      Units.inv_mul, one_mulVec]
+  have hBa : (B⁻¹ : GL l R).val *ᵥ Pi.single a 1 = Pi.single a (↑u⁻¹ : R) := by
+    rw [show Pi.single a 1 = (B : Matrix l l R) *ᵥ Pi.single a (↑u⁻¹ : R) by
+      ext i
+      obtain rfl | hi := eq_or_ne i a
+      · simp [hBx, ha]
+      · simp [hBx, hi, Matrix.one_apply_ne hi], mulVec_mulVec, Units.inv_mul, one_mulVec]
+  refine ⟨blockUpperTriangularOf l R B⁻¹ S hS, ?_, ?_, fun hx ↦ mem_borel_iff.2 ⟨?_, by simp⟩⟩
+  · rw [mulVec_single_one]
+    ext (i | i)
+    · simpa using congrFun hcol i
+    · simp [hBx]
+  · rw [mulVec_single_one] at hBa ⊢
+    ext (i | i)
+    · simpa [Pi.single_apply] using congrFun hBa i
+    · simp
+  · have hB : (updateRow 1 a (x ∘ Sum.inr)).IsUpperTriangular := by
+      intro i c (hci : c < i)
+      obtain rfl | hi := eq_or_ne i a
+      · simpa using hx (Sum.inr c) (by simpa using hci)
+      · simp [hi, Matrix.one_apply_ne' hci.ne]
+    simpa using UpperTriangularGroup.mem_iff.1 (inv_mem (UpperTriangularGroup.mem_iff.2 hB) :
+      B⁻¹ ∈ upperTriangularGroup l R)
+
+/-- The case `j = inl a` of `TauCeti.GSp.exists_mem_borel_mulVec_single_eq`, through the matrix
+`(A 0; 0 (A⁻¹)ᵀ)` where `A` is `1` with its `a`-th column replaced by the upper half of `x`. -/
+private theorem exists_mem_borel_mulVec_single_inl_eq {a : l} (u : Rˣ) (ha : x (Sum.inl a) = u)
+    (hx : ∀ i, flagRank l (Sum.inl a) < flagRank l i → x i = 0) :
+    ∃ b ∈ borel l R,
+      ((b : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) *ᵥ Pi.single (Sum.inl a) 1 = x ∧
+      ((b : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) *ᵥ Pi.single (Sum.inr a) 1 =
+        Pi.single (Sum.inr a) (↑u⁻¹ : R) := by
+  have hA : (updateCol 1 a (x ∘ Sum.inl)).IsUpperTriangular := by
+    intro i c (hci : c < i)
+    obtain rfl | hc := eq_or_ne c a
+    · simpa using hx (Sum.inl i) (by simpa using hci)
+    · simp [hc, Matrix.one_apply_ne' hci.ne]
+  have hdet : (updateCol 1 a (x ∘ Sum.inl)).det = u := (det_one_updateCol a _).trans ha
+  set A : GL l R := GeneralLinearGroup.mk'' _ (hdet ▸ u.isUnit) with hAx
+  have hAa : Pi.single a 1 ᵥ* ((A⁻¹ : GL l R) : Matrix l l R) = Pi.single a (↑u⁻¹ : R) := by
+    rw [show Pi.single a 1 = Pi.single a (↑u⁻¹ : R) ᵥ* (A : Matrix l l R) by
+      ext i
+      obtain rfl | hi := eq_or_ne i a
+      · simp [hAx, ha]
+      · simp [hAx, hi, Matrix.one_apply_ne' hi], vecMul_vecMul, Units.mul_inv, vecMul_one]
+  refine ⟨blockUpperTriangularOf l R A 0 isSymm_zero,
+    mem_borel_iff.2 ⟨by simpa [hAx] using hA, by simp⟩, ?_, ?_⟩
+  · rw [mulVec_single_one]
+    ext (i | i)
+    · simp [hAx]
+    · simpa using (hx (Sum.inr i) (by simp)).symm
+  · rw [mulVec_single_one]
+    rw [single_one_vecMul] at hAa
+    ext (i | i)
+    · simp
+    · simpa [Pi.single_apply] using congrFun hAa i
+
+/-- If the coordinate of a vector `x` at `j` is a unit `u` and the coordinates of `x` after `j` in
+flag order vanish, then some element of the Borel subgroup maps the `j`-th basis vector to `x` and
+the paired basis vector to its multiple by `u⁻¹`. -/
+theorem exists_mem_borel_mulVec_single_eq {j : l ⊕ l} (u : Rˣ) (hj : x j = u)
+    (hx : ∀ i, flagRank l j < flagRank l i → x i = 0) :
+    ∃ b ∈ borel l R,
+      ((b : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) *ᵥ Pi.single j 1 = x ∧
+      ((b : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) *ᵥ Pi.single j.swap 1 =
+        Pi.single j.swap (↑u⁻¹ : R) := by
+  rcases j with a | a
+  · exact exists_mem_borel_mulVec_single_inl_eq u hj hx
+  · obtain ⟨b, h₁, h₂, h₃⟩ := exists_mulVec_single_inr_eq u hj
+    exact ⟨b, h₃ hx, h₁, h₂⟩
 
 /-- **The orbits of the basis vectors under the Borel subgroup.** The images of the `j`-th basis
 vector under the Borel subgroup are the vectors whose coordinate at `j` is a unit and whose
@@ -304,9 +347,8 @@ theorem exists_mem_borel_mulVec_single_eq_iff {j : l ⊕ l} :
   · rintro ⟨b, hb, rfl⟩
     rw [mulVec_single_one]
     exact ⟨isUnit_apply_self_of_mem_borel hb j, fun i hi ↦ mem_borel_iff_blockTriangular.1 hb hi⟩
-  · rcases j with a | a
-    · exact exists_mem_borel_mulVec_single_inl_eq hj hx
-    · exact exists_mem_borel_mulVec_single_inr_eq hj hx
+  · obtain ⟨b, hb, hbx, -⟩ := exists_mem_borel_mulVec_single_eq hj.unit hj.unit_spec.symm hx
+    exact ⟨b, hb, hbx⟩
 
 end Orbits
 

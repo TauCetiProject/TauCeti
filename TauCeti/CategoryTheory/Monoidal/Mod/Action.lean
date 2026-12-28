@@ -16,6 +16,11 @@ public import TauCeti.CategoryTheory.Monoidal.Mod.InternalHom
 The existing right tensor functors define a right action on left internal modules, without
 braiding. Passing to the monoidal opposite gives the left action on right internal modules.
 
+For this left action, the action `M ⊗ A ⟶ M` of `A` on a right `A`-module `M` is a morphism of
+right modules out of the free right module `M ⊗ A`, the action of the underlying object of `M` on
+the regular right module (`CategoryTheory.Mod.rightModSmulHom`). For the regular module itself
+this is the multiplication `A ⊗ A ⟶ A` (`CategoryTheory.Mod.rightModMulHom`).
+
 ## References
 
 * [P. Etingof, S. Gelaki, D. Nikshych, V. Ostrik, *Tensor categories*][egno15], §7.8.
@@ -244,5 +249,105 @@ theorem rightModLeftAction_actionObj_smul (X : C) (M : Mod Cᴹᵒᵖ (mop A)) :
   change ((tensorLeft M).obj (mop X)).mod.smul.unmop = _
   rw [tensorLeft_smul]
   rfl
+
+/-- A morphism of right modules out of `X ⊗ M` is compatible with the actions of `A`, written in
+the ambient category. -/
+theorem rightModLeftAction_smul_comp_hom_unmop {X : C} {M N : Mod Cᴹᵒᵖ (mop A)}
+    (f : (letI := rightModLeftAction (C := C) (A := A); X ⊙ₗ M) ⟶ N) :
+    (α_ X (unmop M.X) A).hom ≫ X ◁ γ[mop A, M.X].unmop ≫ f.hom.unmop =
+      f.hom.unmop ▷ A ≫ γ[mop A, N.X].unmop := by
+  let _ := rightModLeftAction (C := C) (A := A)
+  have h := congrArg Quiver.Hom.unmop (IsModHom.smul_hom (A := mop A) (f := f.hom))
+  rw [unmop_comp, unmop_comp, rightModLeftAction_actionObj_smul, Category.assoc] at h
+  exact h
+
+section SmulHom
+
+attribute [local instance] rightModLeftAction
+
+/-- The action `M ⊗ A ⟶ M` of `A` on a right module `M`, as a morphism of right modules from the
+free right module `M ⊗ A`. This is the counit of the free right-module adjunction
+`TauCeti.freeRightModAdjunction`, with the free module written as the action of the underlying
+object of `M` on the regular module, the form to which the lineators of module functors apply. -/
+def rightModSmulHom (M : Mod Cᴹᵒᵖ (mop A)) : unmop M.X ⊙ₗ regular (mop A) ⟶ M :=
+  Hom.mk' γ[mop A, M.X] (by
+    rw [tensorLeft_smul]
+    exact (Category.assoc _ _ _).trans
+      ((Iso.inv_comp_eq _).2 (ModObj.mul_smul_self (mop A) M.X)))
+
+/-- The underlying morphism of `rightModSmulHom M` is the action of `A` on `M`. -/
+@[simp]
+theorem rightModSmulHom_hom_unmop (M : Mod Cᴹᵒᵖ (mop A)) :
+    (rightModSmulHom M).hom.unmop = γ[mop A, M.X].unmop := (rfl)
+
+variable (A) in
+/-- The multiplication `A ⊗ A ⟶ A`, as a morphism of right modules from the free right module
+`A ⊗ A` to the regular right module. It is `rightModSmulHom` for the regular module, with source
+written as the action of `A` itself. -/
+def rightModMulHom : A ⊙ₗ regular (mop A) ⟶ regular (mop A) :=
+  rightModSmulHom (regular (mop A))
+
+/-- For the regular module, `rightModSmulHom` is the multiplication `rightModMulHom`. -/
+theorem rightModSmulHom_regular : rightModSmulHom (regular (mop A)) = rightModMulHom A := (rfl)
+
+/-- The underlying morphism of `rightModMulHom A` is the multiplication of `A`. -/
+@[simp]
+theorem rightModMulHom_hom_unmop : (rightModMulHom A).hom.unmop = μ[A] := (rfl)
+
+/-- `rightModSmulHom` is natural in the right module. -/
+@[reassoc]
+theorem actionHomLeft_rightModSmulHom {M N : Mod Cᴹᵒᵖ (mop A)} (f : M ⟶ N) :
+    f.hom.unmop ⊵ₗ regular (mop A) ≫ rightModSmulHom N = rightModSmulHom M ≫ f := by
+  ext
+  exact (IsModHom.smul_hom (A := mop A) (f := f.hom)).symm
+
+/-- Associativity of the action of `A` on a right module `M`, as an identity of morphisms of
+right modules `(M ⊗ A) ⊗ A ⟶ M`. -/
+@[reassoc]
+theorem actionHomLeft_smul_rightModSmulHom (M : Mod Cᴹᵒᵖ (mop A)) :
+    γ[mop A, M.X].unmop ⊵ₗ regular (mop A) ≫ rightModSmulHom M =
+      (αₗ (unmop M.X) A (regular (mop A))).hom ≫
+        unmop M.X ⊴ₗ rightModMulHom A ≫ rightModSmulHom M := by
+  ext
+  apply Quiver.Hom.unmop_inj
+  simp only [Mod.comp_hom', unmop_comp, rightModLeftAction_actionAssocIso_hom_hom,
+    rightModLeftAction_actionHomRight_hom, rightModLeftAction_actionHomLeft_hom,
+    rightModSmulHom_hom_unmop, rightModMulHom_hom_unmop]
+  have h := congrArg Quiver.Hom.unmop (ModObj.mul_smul_self (mop A) M.X)
+  simp only [unmop_comp, unmop_whiskerRight, unmop_hom_associator, unmop_whiskerLeft] at h
+  exact (Iso.inv_comp_eq _).1 h.symm
+
+variable (A) in
+/-- Associativity of the multiplication of `A`, as an identity of morphisms of right modules
+`(A ⊗ A) ⊗ A ⟶ A`. -/
+@[reassoc]
+theorem actionHomLeft_mul_rightModMulHom :
+    μ[A] ⊵ₗ regular (mop A) ≫ rightModMulHom A =
+      (αₗ A A (regular (mop A))).hom ≫ A ⊴ₗ rightModMulHom A ≫ rightModMulHom A :=
+  actionHomLeft_smul_rightModSmulHom (regular (mop A))
+
+variable (A) in
+/-- The unit of `A` acts trivially on the regular right module, as an identity of morphisms of
+right modules `𝟙 ⊗ A ⟶ A`. -/
+@[reassoc]
+theorem actionHomLeft_one_rightModMulHom :
+    η[A] ⊵ₗ regular (mop A) ≫ rightModMulHom A = (λₗ (regular (mop A))).hom := by
+  ext
+  apply Quiver.Hom.unmop_inj
+  simp only [Mod.comp_hom', unmop_comp, rightModLeftAction_actionUnitIso_hom_hom,
+    rightModLeftAction_actionHomLeft_hom, rightModMulHom_hom_unmop]
+  exact MonObj.one_mul A
+
+/-- The action of `A` on `X ⊗ M` is `X` tensored with the action on `M`. -/
+theorem rightModSmulHom_actionObj (X : C) (M : Mod Cᴹᵒᵖ (mop A)) :
+    rightModSmulHom (X ⊙ₗ M) =
+      (αₗ X (unmop M.X) (regular (mop A))).hom ≫ X ⊴ₗ rightModSmulHom M := by
+  ext
+  apply Quiver.Hom.unmop_inj
+  simp only [Mod.comp_hom', unmop_comp, rightModLeftAction_actionAssocIso_hom_hom,
+    rightModLeftAction_actionHomRight_hom, rightModSmulHom_hom_unmop]
+  exact rightModLeftAction_actionObj_smul X M
+
+end SmulHom
 
 end CategoryTheory.Mod

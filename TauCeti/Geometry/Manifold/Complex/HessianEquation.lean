@@ -82,11 +82,7 @@ structure IsNormalizedSolution (κ : SmoothTwoForm 𝓘(ℝ, E) X) (χ : RoughFo
 theorem IsAdmissiblePotential.add_const (hφ : IsAdmissiblePotential κ χ Γ φ) (a : ℝ) :
     IsAdmissiblePotential κ χ Γ (φ + fun _ ↦ a) := by
   refine ⟨hφ.contMDiff.add contMDiff_const, fun x ↦ ?_⟩
-  have hform : ddbarHermitianForm E χ (φ + fun _ ↦ a) x = ddbarHermitianForm E χ φ x := by
-    ext u v
-    rw [ddbarHermitianForm_add hφ.contMDiff.contMDiffAt contMDiff_const.contMDiffAt]
-    simp
-  rw [relEigenvalueFunction_def, hform, ← relEigenvalueFunction_def]
+  rw [relEigenvalueFunction_add_const κ χ hφ.contMDiff.contMDiffAt]
   exact hφ.mem_cone x
 
 /-- An admissible potential satisfies `Δ_κ φ > -tr_κ χ` at each point where the background

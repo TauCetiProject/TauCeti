@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Comp
 public import Mathlib.Topology.MetricSpace.Thickening
 public import Mathlib.Topology.UniformSpace.HeineCantor
 public import TauCeti.Analysis.Calculus.ContinuousMap.Basic
+import TauCeti.Topology.ContinuousMap.MkD
 
 /-!
 # Local superposition on continuous maps
@@ -110,6 +111,8 @@ theorem hasFDerivAt_of_eventually_apply_eq {f : E → F} {s : Set E} (hs : IsOpe
 
 end FirstOrder
 
+section FiniteOrder
+
 -- The finite-order induction replaces the codomain by its space of linear maps.
 variable {F : Type (max u v)} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
 
@@ -132,10 +135,8 @@ private theorem contDiffAt_of_eventually_apply_eq_nat (n : ℕ) {f : E → F} {s
       hf.fderiv_of_isOpen hs (by simp)
     let D : C(K, E) → C(K, E →L[𝕜] F) :=
       fun h ↦ mkD (fun t ↦ fderiv 𝕜 f (h t)) 0
-    have hD : ∀ᶠ h in 𝓝 g, ∀ t, D h t = fderiv 𝕜 f (h t) := by
-      filter_upwards [eventually_mapsTo isCompact_univ hs (fun t _ ↦ hg t)] with h hh t
-      exact mkD_apply_of_continuous
-        (hdf.continuousOn.comp_continuous h.continuous (fun t ↦ hh (mem_univ t)))
+    have hD : ∀ᶠ h in 𝓝 g, ∀ t, D h t = fderiv 𝕜 f (h t) :=
+      eventually_mkD_comp_apply hs hdf.continuousOn hg 0
     rw [Nat.cast_add, Nat.cast_one, contDiffAt_succ_iff_hasFDerivAt]
     have hA : ContDiff 𝕜 n
         (applyContinuousLinearMap (𝕜 := 𝕜) (K := K) (E := E) (F := F) :
@@ -150,35 +151,41 @@ private theorem contDiffAt_of_eventually_apply_eq_nat (n : ℕ) {f : E → F} {s
     congr 1
     exact ContinuousMap.ext hd
 
+end FiniteOrder
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+
 /-- A superposition operator on compact-domain continuous maps is `C^n` at an input whose range
 lies in an open set where the outer map is `C^n`. The operator need only agree with pointwise
-composition near that input. No global regularity or completeness is assumed.
-
-The codomain universe must be at least the domain universe, as required by the induction
-through spaces of continuous linear maps. -/
+composition near that input. No global regularity or completeness is assumed. -/
 theorem contDiffAt_of_eventually_apply_eq (n : ℕ∞) {f : E → F} {s : Set E}
     (hs : IsOpen s) (hf : ContDiffOn 𝕜 (n : ℕ∞ω) f s) {g : C(K, E)} (hg : ∀ t, g t ∈ s)
     {Θ : C(K, E) → C(K, F)} (hΘ : ∀ᶠ h in 𝓝 g, ∀ t, Θ h t = f (h t)) :
     ContDiffAt 𝕜 (n : ℕ∞ω) Θ g := by
-  induction n using ENat.recTopCoe with
-  | top =>
-    rw [contDiffAt_infty]
-    exact fun m ↦ contDiffAt_of_eventually_apply_eq_nat m hs
-      (hf.of_le (by simp)) hg hΘ
-  | coe n => exact contDiffAt_of_eventually_apply_eq_nat n hs hf hg hΘ
+  -- The induction needs a codomain in a universe containing that of `E`, so lift `F` to one.
+  let e : ULift.{u} F ≃L[𝕜] F := ContinuousLinearEquiv.ulift
+  let Θ' : C(K, E) → C(K, ULift.{u} F) := e.symm.toContinuousLinearMap.compLeftContinuous 𝕜 K ∘ Θ
+  have hΘ' : ∀ᶠ h in 𝓝 g, ∀ t, Θ' h t = (e.symm ∘ f) (h t) :=
+    hΘ.mono fun h hh t ↦ congrArg e.symm (hh t)
+  have hf' : ContDiffOn 𝕜 (n : ℕ∞ω) (e.symm ∘ f) s := e.symm.contDiff.comp_contDiffOn hf
+  have key : ContDiffAt 𝕜 (n : ℕ∞ω) Θ' g := by
+    induction n using ENat.recTopCoe with
+    | top =>
+      rw [contDiffAt_infty]
+      exact fun m ↦ contDiffAt_of_eventually_apply_eq_nat m hs (hf'.of_le (by simp)) hg hΘ'
+    | coe n => exact contDiffAt_of_eventually_apply_eq_nat n hs hf' hg hΘ'
+  have h := (e.toContinuousLinearMap.compLeftContinuous 𝕜 K).contDiff.contDiffAt.comp g key
+  refine h.congr_of_eventuallyEq (.of_forall fun h ↦ ContinuousMap.ext fun t ↦ ?_)
+  simp [Θ']
 
 /-- If `f` is `C^n` on an open set, the totalized composition operator
-`h ↦ mkD (f ∘ h) default` is `C^n` at every continuous map whose range lies in that set.
-The codomain universe must be at least the domain universe, as in
-`contDiffAt_of_eventually_apply_eq`. -/
+`h ↦ mkD (f ∘ h) default` is `C^n` at every continuous map whose range lies in that set. -/
 theorem contDiffAt_mkD_comp (n : ℕ∞) {f : E → F} {s : Set E} (hs : IsOpen s)
     (hf : ContDiffOn 𝕜 (n : ℕ∞ω) f s) {g : C(K, E)} (hg : ∀ t, g t ∈ s)
     (default : C(K, F)) :
-    ContDiffAt 𝕜 (n : ℕ∞ω) (fun h : C(K, E) ↦ mkD (fun t ↦ f (h t)) default) g := by
-  apply contDiffAt_of_eventually_apply_eq n hs hf hg
-  filter_upwards [eventually_mapsTo isCompact_univ hs (fun t _ ↦ hg t)] with h hh t
-  exact mkD_apply_of_continuous
-    (hf.continuousOn.comp_continuous h.continuous (fun t ↦ hh (mem_univ t)))
+    ContDiffAt 𝕜 (n : ℕ∞ω) (fun h : C(K, E) ↦ mkD (fun t ↦ f (h t)) default) g :=
+  contDiffAt_of_eventually_apply_eq n hs hf hg
+    (eventually_mkD_comp_apply hs hf.continuousOn hg default)
 
 /-- Pointwise postcomposition by a `C¹` map is Fréchet differentiable. Its derivative applies
 the derivative of the original map pointwise along the input function. -/
@@ -192,8 +199,7 @@ theorem hasFDerivAt_postcomp (f : C(E, F)) (hf : ContDiff 𝕜 1 f) (g : C(K, E)
     (fun _ ↦ mem_univ _) (.of_forall fun _ _ ↦ rfl)
 
 /-- Pointwise postcomposition by a `C^n` map is `C^n` on a compact-domain continuous-map space,
-for every finite or infinite differentiability order `n`. The codomain universe must be at
-least the domain universe, as in `contDiffAt_of_eventually_apply_eq`. -/
+for every finite or infinite differentiability order `n`. -/
 theorem contDiff_postcomp (n : ℕ∞) (f : C(E, F)) (hf : ContDiff 𝕜 (n : ℕ∞ω) f) :
     ContDiff 𝕜 (n : ℕ∞ω) (fun g : C(K, E) ↦ f.comp g) := by
   exact contDiff_iff_contDiffAt.2 fun _ ↦ contDiffAt_of_eventually_apply_eq n

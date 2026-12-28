@@ -112,9 +112,8 @@ theorem finrank_le_index_range_ideleClassNormMap :
   have : IsCyclic (NormalLayer.ofOpenNormal (fixingOpenNormalSubgroup K L)).Gal :=
     e.isCyclic.2 ‹_›
   calc Module.finrank K L
-      = (NormalLayer.ofOpenNormal (fixingOpenNormalSubgroup K L)).degree := by
-        rw [NormalLayer.degree_eq_natCard_gal, Nat.card_congr e.toEquiv,
-          IsGalois.card_aut_eq_finrank]
+      = (NormalLayer.ofOpenNormal (fixingOpenNormalSubgroup K L)).degree :=
+        (degree_ofOpenNormal_fixingOpenNormalSubgroup K L).symm
     _ ≤ Nat.card ((NormalLayer.ofOpenNormal (fixingOpenNormalSubgroup K L)).NormQuotient
           (globalFormation K)) :=
         degree_le_natCard_normQuotient_of_isCyclic _

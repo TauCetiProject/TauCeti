@@ -97,7 +97,7 @@ theorem isInvertible_fderiv_adaptedNormalExtension_zero_iff [CompleteSpace V] [C
       (fderiv 𝕜 γ x).toLinearMap)) = ⇑D := by
     funext p
     simp [D, ContinuousLinearMap.coprod_apply]
-  rw [← bijective_coprod_iff_isMaximalTotallyReal_range hinj (hJinj.comp hinj), hD,
+  rw [← bijective_coprod_iff_isMaximalTotallyReal_range (hJinj.comp hinj), hD,
     fderiv_adaptedNormalExtension_zero hγ hJ]
   refine ⟨ContinuousLinearMap.IsInvertible.bijective, fun h ↦ ?_⟩
   exact ⟨ContinuousLinearEquiv.ofBijective D (LinearMap.ker_eq_bot.mpr h.1)

@@ -22,13 +22,15 @@ from the minimal vectors of the E₈ and Leech lattices.
 
 For any 240-point spherical code in ℝ⁸ with bound `1 / 2`,
 `IsSphericalCode.inner_of_card_eq_240` determines the inner products of distinct
-points and their multiplicities at each point. We use the equality case
+points and their multiplicities at each point; in particular the code is antipodal
+(`IsSphericalCode.neg_mem_of_card_eq_240`). We use the equality case
 (`IsSphericalCode.eval_eq_zero_of_zonalPolynomial_factorization_of_card_eq`) of the linear
 programming bound of Delsarte, Goethals and Seidel, *Spherical codes and designs* (1977).
 
 For any 196560-point spherical code in ℝ²⁴ with bound `1 / 2`,
 `IsSphericalCode.inner_of_card_eq_196560` gives the six inner products of distinct
-points and their multiplicities at each point.
+points and their multiplicities at each point, and such a code is antipodal as well
+(`IsSphericalCode.neg_mem_of_card_eq_196560`).
 -/
 
 public section
@@ -164,6 +166,16 @@ theorem IsSphericalCode.inner_of_card_eq_240 {C : Finset (EuclideanSpace ℝ (Fi
   intro y hy hxy
   simpa only [mem_insert, mem_singleton] using hroot x hx y hy hxy
 
+open scoped InnerProductSpace in
+/-- A 240-point spherical code in ℝ⁸ with bound `1 / 2` is antipodal: with every point `x`
+it contains `-x`. -/
+theorem IsSphericalCode.neg_mem_of_card_eq_240 {C : Finset (EuclideanSpace ℝ (Fin 8))}
+    (hC : IsSphericalCode C (1 / 2)) (hcard : C.card = 240) {x : EuclideanSpace ℝ (Fin 8)}
+    (hx : x ∈ C) : -x ∈ C := by
+  have h : (C.filter fun y ↦ ⟪x, y⟫_ℝ = -1).card = 1 := ((hC.inner_of_card_eq_240 hcard).2 x hx).1
+  obtain ⟨y, hy⟩ := card_pos.mp (h ▸ one_pos)
+  exact (hC.neg_mem_iff_exists_inner_eq_neg_one (hC.norm_eq_one hx)).mpr ⟨y, mem_filter.mp hy⟩
+
 /-- The zonal coefficients of the linear programming polynomial
 `(t + 1) (t + 1 / 2) ^ 2 (t + 1 / 4) ^ 2 t ^ 2 (t - 1 / 4) ^ 2 (t - 1 / 2)` in dimension
 twenty-four. They vanish above degree ten. -/
@@ -266,5 +278,16 @@ theorem IsSphericalCode.inner_of_card_eq_196560 {C : Finset (EuclideanSpace ℝ 
       (by decide) (fun _ _ hk ↦ zonalCoeffTwentyFour_pos (by omega))
     intro y hy hxy
     simpa only [mem_insert, mem_singleton] using hroot x hx y hy hxy
+
+open scoped InnerProductSpace in
+/-- A 196560-point spherical code in ℝ²⁴ with bound `1 / 2` is antipodal: with every point `x`
+it contains `-x`. -/
+theorem IsSphericalCode.neg_mem_of_card_eq_196560 {C : Finset (EuclideanSpace ℝ (Fin 24))}
+    (hC : IsSphericalCode C (1 / 2)) (hcard : C.card = 196560) {x : EuclideanSpace ℝ (Fin 24)}
+    (hx : x ∈ C) : -x ∈ C := by
+  have h : (C.filter fun y ↦ ⟪x, y⟫_ℝ = -1).card = 1 :=
+    ((hC.inner_of_card_eq_196560 hcard).2 x hx).1
+  obtain ⟨y, hy⟩ := card_pos.mp (h ▸ one_pos)
+  exact (hC.neg_mem_iff_exists_inner_eq_neg_one (hC.norm_eq_one hx)).mpr ⟨y, mem_filter.mp hy⟩
 
 end TauCeti

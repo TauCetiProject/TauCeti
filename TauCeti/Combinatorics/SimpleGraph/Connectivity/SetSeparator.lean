@@ -211,11 +211,7 @@ theorem IsVertexSetSeparator.not_adj (h : G.IsVertexSetSeparator S A B) (ha : a 
 /-- If `S` separates `A` from `B`, then a common neighbour `c` of a vertex `a ∈ A` and a vertex
 `b ∈ B` outside `S` lies in `S`. -/
 theorem IsVertexSetSeparator.mem_of_adj_of_adj (h : G.IsVertexSetSeparator S A B) (ha : a ∈ A)
-    (hb : b ∈ B) (haS : a ∉ S) (hbS : b ∉ S) (hac : G.Adj a c) (hcb : G.Adj c b) : c ∈ S := by
-  obtain ⟨v, hv, hvS⟩ := h.exists_mem_support ha hb (.cons hac (.cons hcb .nil))
-  simp only [Walk.support_cons, Walk.support_nil, List.mem_cons, List.not_mem_nil,
-    or_false] at hv
-  rcases hv with rfl | rfl | rfl
-  exacts [(haS hvS).elim, hvS, (hbS hvS).elim]
+    (hb : b ∈ B) (haS : a ∉ S) (hbS : b ∉ S) (hac : G.Adj a c) (hcb : G.Adj c b) : c ∈ S :=
+  (h.isSeparator ha hb haS hbS).mem_of_adj_of_adj hac hcb
 
 end SimpleGraph

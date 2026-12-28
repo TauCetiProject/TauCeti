@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Alternating.Basic
+import Mathlib.GroupTheory.Perm.Fin
 
 /-!
 # Coefficient extraction, cyclic invariance and adjacent exchanges for alternating maps
@@ -24,6 +25,8 @@ under each exchange of two adjacent arguments vanishes when two of its arguments
 
 * `AlternatingMap.map_update_sum_smul`: putting `∑ j ∈ s, e j • v j` in place of `v i`, for
   `i ∈ s`, multiplies the value of an alternating map by `e i`.
+* `AlternatingMap.map_insertNth_of_semiring`: moving the initial argument to slot `p` contributes
+  a sign of `(-1) ^ p` whenever the codomain is an additive group.
 * `AlternatingMap.map_perm_of_sign_eq_one`: an alternating map is invariant under a permutation of
   its arguments of sign `1`.
 * `AlternatingMap.map_fin_four_cycle`: an alternating map of four arguments is invariant under a
@@ -35,8 +38,15 @@ under each exchange of two adjacent arguments vanishes when two of its arguments
   `n + 1` arguments that changes sign under adjacent exchanges vanishes when two arguments agree.
 * `AlternatingMap.map_vecCons_self` and `AlternatingMap.map_vecCons_swap`: an alternating map of
   a pair vanishes on `![x, x]` and changes sign when the two vectors are exchanged.
+* `AlternatingMap.map_update_eq_smul_of_map_update_zero_eq_smul`: a rule for applying a self-map
+  to the first argument of an alternating map, multiplying its value by a scalar, holds for every
+  argument.
 * `AlternatingMap.constLinearEquivOfIsEmpty_symm_apply_nil`: the inverse constant-map equivalence
   evaluates an alternating map indexed by `Fin 0` on the empty tuple.
+* `AlternatingMap.domDomCongr_neg`, `AlternatingMap.domDomCongr_sub` and
+  `AlternatingMap.domDomCongr_finCongr_domDomCongr_finCongr`: reindexing the arguments commutes
+  with negation and subtraction, and successive identifications of `Fin n` with `Fin m` along
+  equalities compose.
 -/
 
 public section
@@ -55,6 +65,15 @@ theorem map_update_sum_smul [DecidableEq ι] (f : M [⋀^ι]→ₗ[R] N) (v : ι
   rw [f.map_update_sum, Finset.sum_eq_single_of_mem i hi fun j _ hji ↦ by
     rw [f.map_update_smul, f.map_update_self _ hji.symm, smul_zero], f.map_update_smul,
     Function.update_eq_self]
+
+/-- Moving the first argument to slot `p` multiplies the value by `(-1) ^ p`.
+This extends Mathlib's `AlternatingMap.map_insertNth` to arbitrary semirings. Only the
+codomain needs additive inverses for the sign action. -/
+theorem map_insertNth_of_semiring {N : Type*} [AddCommGroup N] [Module R N] {n : ℕ}
+    (f : M [⋀^Fin (n + 1)]→ₗ[R] N) (p : Fin (n + 1)) (x : M) (v : Fin n → M) :
+    f (p.insertNth x v) = (-1 : ℤ) ^ (p : ℕ) • f (Matrix.vecCons x v) := by
+  simpa [Fin.cons_comp_cycleRange, Units.smul_def, Matrix.vecCons] using
+    f.map_perm (Fin.cons x v) (Fin.cycleRange p)
 
 /-- An alternating map is invariant under a permutation of its arguments of sign `1`. -/
 theorem map_perm_of_sign_eq_one {N : Type*} [AddCommGroup N] [Module R N] [DecidableEq ι]
@@ -107,6 +126,42 @@ theorem constLinearEquivOfIsEmpty_symm_apply_nil {R M N : Type*}
     (ω : M [⋀^Fin 0]→ₗ[R] N) :
     (constLinearEquivOfIsEmpty (ι := Fin 0)).symm ω = ω ![] := by
   rw [constLinearEquivOfIsEmpty_symm_apply, Subsingleton.elim (0 : Fin 0 → M) ![]]
+
+/-- Reindexing the arguments commutes with negation. -/
+@[simp]
+theorem domDomCongr_neg {N ι' : Type*} [AddCommGroup N] [Module R N] (σ : ι ≃ ι')
+    (f : M [⋀^ι]→ₗ[R] N) : (-f).domDomCongr σ = -f.domDomCongr σ :=
+  map_neg (domDomCongrEquiv σ) f
+
+/-- Reindexing the arguments commutes with subtraction. -/
+@[simp]
+theorem domDomCongr_sub {N ι' : Type*} [AddCommGroup N] [Module R N] (σ : ι ≃ ι')
+    (f g : M [⋀^ι]→ₗ[R] N) : (f - g).domDomCongr σ = f.domDomCongr σ - g.domDomCongr σ :=
+  map_sub (domDomCongrEquiv σ) f g
+
+/-- Two successive identifications of `Fin n` with `Fin m` and of `Fin m` with `Fin p` along
+equalities of the numbers of arguments compose to the identification along `n = p`. -/
+@[simp]
+theorem domDomCongr_finCongr_domDomCongr_finCongr {n m p : ℕ} (h₁ : n = m) (h₂ : m = p)
+    (f : M [⋀^Fin n]→ₗ[R] N) :
+    (f.domDomCongr (finCongr h₁)).domDomCongr (finCongr h₂) =
+      f.domDomCongr (finCongr (h₁.trans h₂)) :=
+  (rfl)
+
+/-- A rule for applying a self-map `J` to the first argument of an alternating map, multiplying its
+value by a scalar `c`, holds for every argument: a transposition moves argument `i` to the first
+place and changes the sign on both sides. -/
+theorem map_update_eq_smul_of_map_update_zero_eq_smul {N S : Type*} [AddCommGroup N] [Module R N]
+    [Monoid S] [DistribMulAction S N] {k : ℕ} (f : M [⋀^Fin (k + 1)]→ₗ[R] N) {J : M → M} {c : S}
+    (h : ∀ v : Fin (k + 1) → M, f (Function.update v 0 (J (v 0))) = c • f v)
+    (v : Fin (k + 1) → M) (i : Fin (k + 1)) :
+    f (Function.update v i (J (v i))) = c • f v := by
+  rcases eq_or_ne i 0 with rfl | hi
+  · exact h v
+  · have := h (v ∘ Equiv.swap 0 i)
+    rw [f.map_swap v hi.symm, Function.comp_apply, Equiv.swap_apply_left, smul_neg] at this
+    rw [← neg_inj, ← this, ← f.map_swap _ hi.symm, Function.update_comp_equiv]
+    simp
 
 end AlternatingMap
 

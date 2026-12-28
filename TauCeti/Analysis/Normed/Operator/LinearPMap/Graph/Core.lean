@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
 public import Mathlib.Analysis.Normed.Group.Uniform
+public import Mathlib.Analysis.Normed.Lp.ProdLp
+import TauCeti.Analysis.Normed.Operator.LinearPMap.CommonDomain
 import TauCeti.Topology.MetricSpace.Pseudo.Basic
 
 /-!
@@ -15,6 +17,13 @@ import TauCeti.Topology.MetricSpace.Pseudo.Basic
 If the norm of a closed partial operator with complete target is bounded on a graph core by the
 norm of the first operator, its domain contains the first operator's domain. Equality of norms
 on the core extends to equality on that domain.
+
+A partial operator `A` is also identified by a norm bound: if bounded maps `ι : X → H` and
+`T : X → Z` out of a complete space send every `x` to a pair `(ι x, T x)` of the graph of `A`, the
+range of `ι` contains a core of `A`, and the norm of `X` is bounded by the graph norm on a dense
+subset, then the graph of `A` consists exactly of these pairs
+(`LinearPMap.HasCore.mem_graph_iff_of_norm_le`). For `A` out of an `L²` product `H₀ × H₁` and
+`ι = ι₀ × ι₁`, a bound on squared norms suffices (`LinearPMap.HasCore.mem_graph_iff_of_norm_sq_le`).
 -/
 
 public section
@@ -76,5 +85,87 @@ theorem norm_apply_eq_of_norm_eq
     (isClosed_eq (continuous_norm.comp continuous_fst) (continuous_norm.comp continuous_snd)) h
   rintro _ ⟨z, rfl⟩
   exact hn z
+
+omit hT hU hle
+
+section GraphNorm
+
+variable {𝕜 X Y H H₀ H₁ Z : Type*} [NontriviallyNormedField 𝕜]
+  [NormedAddCommGroup X] [NormedSpace 𝕜 X] [CompleteSpace X]
+  [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] [CompleteSpace Y]
+  [NormedAddCommGroup H] [NormedSpace 𝕜 H] [NormedAddCommGroup H₀] [NormedSpace 𝕜 H₀]
+  [NormedAddCommGroup H₁] [NormedSpace 𝕜 H₁] [NormedAddCommGroup Z] [NormedSpace 𝕜 Z]
+
+/-- **A graph-norm bound identifies the graph.** Let `S` be a core of `A`, and let `ι : X → H` and
+`T : X → Z` be bounded maps out of a complete space `X` with `(ι x, T x)` in the graph of `A` for
+every `x` and with `S` inside the range of `ι`. If the norm of `X` is bounded by the graph norm,
+`‖x‖ ≤ C (‖ι x‖ + ‖T x‖)`, on a dense subset of `X`, then the graph of `A` consists exactly of the
+pairs `(ι x, T x)`. -/
+theorem mem_graph_iff_of_norm_le {A : H →ₗ.[𝕜] Z} {S : Submodule 𝕜 H} (hS : A.HasCore S)
+    {ι : X →L[𝕜] H} {T : X →L[𝕜] Z} (hT : ∀ x, (ι x, T x) ∈ A.graph)
+    (hSι : S ≤ LinearMap.range ι.toLinearMap) {D : Set X} (hD : Dense D) {C : ℝ}
+    (hC : ∀ x ∈ D, ‖x‖ ≤ C * (‖ι x‖ + ‖T x‖)) {z : H} {w : Z} :
+    (z, w) ∈ A.graph ↔ ∃ x, ι x = z ∧ T x = w := by
+  -- The bound extends from `D` to `X` by continuity, so the range of `x ↦ (ι x, T x)` is closed.
+  have hcl : _root_.IsClosed (LinearMap.range (ι.prod T).toLinearMap : Set (H × Z)) := by
+    rw [LinearMap.coe_range, ContinuousLinearMap.coe_coe]
+    exact ContinuousLinearMap.isClosed_range_prod_of_norm_le fun x ↦
+      hD.induction hC (isClosed_le (by fun_prop) (by fun_prop)) x
+  -- By the core property, this closed subspace of the graph of `A` is the whole graph.
+  have hG := hS.graph_eq_of_isClosed hcl (by rintro _ ⟨x, rfl⟩; exact hT x) fun z hz ↦ ?_
+  · rw [hG, LinearMap.mem_range]
+    exact ⟨fun ⟨x, hx⟩ ↦ ⟨x, congrArg Prod.fst hx, congrArg Prod.snd hx⟩,
+      fun ⟨x, hx, hy⟩ ↦ ⟨x, Prod.ext hx hy⟩⟩
+  · obtain ⟨x, rfl⟩ := hSι hz
+    exact ⟨(ι x, T x), ⟨x, rfl⟩, rfl⟩
+
+/-- **A graph-norm bound identifies the graph, `L²` product form.** Let the span of `s` be a core
+of a partial map `A` out of the `L²` product of `H₀` and `H₁`, and let `ι₀ : X → H₀`,
+`ι₁ : Y → H₁` and `T : X × Y → Z` be bounded maps out of complete spaces with
+`((ι₀ x, ι₁ y), T (x, y))` in the graph of `A` for all `x` and `y`, and every vector of `s` of the
+form `(ι₀ x, ι₁ y)`. If
+`‖x‖² + ‖y‖² ≤ C (‖ι₀ x‖² + ‖ι₁ y‖² + ‖T (x, y)‖²)` on a product of dense subsets, then the
+graph of `A` consists exactly of the pairs `((ι₀ x, ι₁ y), T (x, y))`. -/
+theorem mem_graph_iff_of_norm_sq_le {A : WithLp 2 (H₀ × H₁) →ₗ.[𝕜] Z}
+    {s : Set (WithLp 2 (H₀ × H₁))} (hs : A.HasCore (Submodule.span 𝕜 s)) {ι₀ : X →L[𝕜] H₀}
+    {ι₁ : Y →L[𝕜] H₁} {T : X × Y →L[𝕜] Z}
+    (hT : ∀ x y, (WithLp.toLp 2 (ι₀ x, ι₁ y), T (x, y)) ∈ A.graph)
+    (hsι : ∀ z ∈ s, ∃ x y, WithLp.toLp 2 (ι₀ x, ι₁ y) = z) {D₀ : Set X} {D₁ : Set Y}
+    (hD₀ : Dense D₀) (hD₁ : Dense D₁) {C : ℝ}
+    (hC : ∀ x ∈ D₀, ∀ y ∈ D₁,
+      ‖x‖ ^ 2 + ‖y‖ ^ 2 ≤ C * (‖ι₀ x‖ ^ 2 + ‖ι₁ y‖ ^ 2 + ‖T (x, y)‖ ^ 2))
+    {z : WithLp 2 (H₀ × H₁)} {w : Z} :
+    (z, w) ∈ A.graph ↔ ∃ x y, WithLp.toLp 2 (ι₀ x, ι₁ y) = z ∧ T (x, y) = w := by
+  let ι : X × Y →L[𝕜] WithLp 2 (H₀ × H₁) :=
+    (WithLp.prodContinuousLinearEquiv 2 𝕜 H₀ H₁).symm.toContinuousLinearMap ∘L ι₀.prodMap ι₁
+  have hι (x : X) (y : Y) : ι (x, y) = WithLp.toLp 2 (ι₀ x, ι₁ y) := rfl
+  -- Since `‖(ι₀ x, ι₁ y)‖² = ‖ι₀ x‖² + ‖ι₁ y‖²`, the bound gives
+  -- `‖(x, y)‖ ≤ (C⁺ + 1) (‖ι (x, y)‖ + ‖T (x, y)‖)`.
+  have hb : ∀ p ∈ D₀ ×ˢ D₁, ‖p‖ ≤ (max C 0 + 1) * (‖ι p‖ + ‖T p‖) := by
+    rintro ⟨x, y⟩ ⟨hx, hy⟩
+    have hsq : C * (‖ι₀ x‖ ^ 2 + ‖ι₁ y‖ ^ 2 + ‖T (x, y)‖ ^ 2) ≤
+        (max C 0 + 1) ^ 2 * (‖ι (x, y)‖ + ‖T (x, y)‖) ^ 2 := by
+      have hn : ‖ι (x, y)‖ ^ 2 = ‖ι₀ x‖ ^ 2 + ‖ι₁ y‖ ^ 2 := by
+        rw [hι, WithLp.prod_norm_sq_eq_of_L2, WithLp.toLp_fst, WithLp.toLp_snd]
+      rw [← hn]
+      calc C * (‖ι (x, y)‖ ^ 2 + ‖T (x, y)‖ ^ 2)
+          ≤ max C 0 * (‖ι (x, y)‖ ^ 2 + ‖T (x, y)‖ ^ 2) := by gcongr; exact le_max_left _ _
+        _ ≤ max C 0 * (‖ι (x, y)‖ + ‖T (x, y)‖) ^ 2 := by
+          gcongr; nlinarith [norm_nonneg (ι (x, y)), norm_nonneg (T (x, y))]
+        _ ≤ (max C 0 + 1) ^ 2 * (‖ι (x, y)‖ + ‖T (x, y)‖) ^ 2 := by
+          gcongr; nlinarith [le_max_right C 0]
+    have h := (hC x hx y hy).trans hsq
+    rw [Prod.norm_mk, max_le_iff]
+    constructor <;>
+    · refine (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).1 ?_
+      rw [mul_pow]
+      nlinarith [sq_nonneg ‖x‖, sq_nonneg ‖y‖]
+  rw [hs.mem_graph_iff_of_norm_le (ι := ι) (fun p ↦ hT p.1 p.2)
+    (Submodule.span_le.2 fun z hz ↦ ?_) (hD₀.prod hD₁) hb]
+  · exact ⟨fun ⟨p, hp⟩ ↦ ⟨p.1, p.2, hp⟩, fun ⟨x, y, hp⟩ ↦ ⟨(x, y), hp⟩⟩
+  · obtain ⟨x, y, rfl⟩ := hsι z hz
+    exact ⟨(x, y), rfl⟩
+
+end GraphNorm
 
 end LinearPMap.HasCore

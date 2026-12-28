@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Normed.Lp.ProdLp
 public import TauCeti.Geometry.Euclidean.Inversion
 public import TauCeti.Geometry.Manifold.Riemannian.Hyperbolic.UpperHalfSpace.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Ext
+import TauCeti.Analysis.InnerProductSpace.ProdL2.LinearIsometry
 
 /-!
 # The isometry group of the upper half-space model
@@ -289,29 +290,12 @@ private theorem exists_eq_similarity_of_mfderivBase
     {Φ : Isom 𝓘(ℝ, WithLp 2 (E × ℝ)) (UpperHalfSpace E)} (he : Φ basePoint = basePoint)
     (hv : mfderivBase Φ (WithLp.toLp 2 (0, 1)) = WithLp.toLp 2 (0, 1)) :
     ∃ A : E ≃ₗᵢ[ℝ] E, Φ = similarity 1 one_pos A 0 := by
-  -- The differential maps the horizontal hyperplane `E × {0}`, orthogonal to the vertical
-  -- vector, to itself.
-  have hsnd (x : E) : (mfderivBase Φ (WithLp.toLp 2 (x, 0))).snd = 0 := by
-    have h := inner_mfderivBase he (WithLp.toLp 2 (x, 0)) (WithLp.toLp 2 (0, 1))
-    rw [hv] at h
-    simpa using h
-  let B₀ : E →ₗ[ℝ] E :=
-    { toFun x := (mfderivBase Φ (WithLp.toLp 2 (x, 0))).fst
-      map_add' x y := by
-        rw [← WithLp.add_fst, ← map_add, ← WithLp.toLp_add, Prod.mk_add_mk, add_zero]
-      map_smul' c x := by
-        rw [RingHom.id_apply, ← WithLp.smul_fst, ← map_smul, ← WithLp.toLp_smul, Prod.smul_mk,
-          smul_zero] }
-  have hB₀ (x y : E) : inner ℝ (B₀ x) (B₀ y) = inner ℝ x y := by
-    have h := inner_mfderivBase he (WithLp.toLp 2 (x, 0)) (WithLp.toLp 2 (y, 0))
-    simpa [hsnd, B₀] using h
-  let B : E ≃ₗᵢ[ℝ] E := (B₀.isometryOfInner hB₀).toLinearIsometryEquiv rfl
+  obtain ⟨U, hU⟩ := LinearIsometry.exists_apply_eq_toLp_of_apply_toLp_zero_one
+    ((mfderivBase Φ).toLinearMap.isometryOfInner (inner_mfderivBase he)) hv
+  let B : E ≃ₗᵢ[ℝ] E := U.toLinearIsometryEquiv rfl
   have hL (p : WithLp 2 (E × ℝ)) :
       mfderivBase Φ p = LinearIsometryEquiv.withLpProdCongr 2 B (.refl ℝ ℝ) p := by
-    have hp : p = WithLp.toLp 2 (p.fst, 0) + p.snd • WithLp.toLp 2 (0, 1) :=
-      (WithLp.ext_iff 2).2 (Prod.ext (by simp) (by simp))
-    rw [hp, map_add, map_smul, hv]
-    exact (WithLp.ext_iff 2).2 (Prod.ext (by simp [B, B₀]) (by simp [hsnd]))
+    simpa [B] using hU p
   refine ⟨B, RiemannianIsometry.ext_of_mfderiv_eq Φ _ (p := basePoint) ?_ ?_⟩
   · rw [he]
     exact ext_fst_height (by simp [coe_basePoint]) (by simp [height_basePoint])

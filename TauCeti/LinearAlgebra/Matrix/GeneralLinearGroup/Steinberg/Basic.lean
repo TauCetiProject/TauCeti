@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.PresentedGroup
+public import Mathlib.Order.Interval.Finset.Defs
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stable
 import Mathlib.Algebra.Group.Equiv.Opposite
 import Mathlib.Algebra.Group.Units.Opposite
 import Mathlib.Data.Fintype.EquivFin
+import Mathlib.Order.Interval.Finset.Basic
 
 /-!
 # Steinberg groups over a ring
@@ -74,6 +76,8 @@ the finite-rank groups `Stₙ(R)` along the index inclusions `Fin m ↪ Fin n`.
 * `TauCeti.IndexedSteinbergGroup.induction_on`: generator induction on `St_ι(R)`.
 * `TauCeti.IndexedSteinbergGroup.exists_list_prod_map_x_eq`: every element of `St_ι(ℤ)` is a
   product of signed unit roots `x_{ij}(±1)`.
+* `TauCeti.IndexedSteinbergGroup.subgroup_eq_top_of_covBy`: for index types such as `Fin n`, `ℕ`
+  and `ℤ`, the generators `x_{ij}(a)` and `x_{ji}(a)` with `i ⋖ j` generate `St_ι(R)`.
 * `TauCeti.IndexedSteinbergGroup.mem_center_iff_forall_commute_x`: an element is central exactly
   when it commutes with every generator `x_{ij}(a)`.
 * `TauCeti.IndexedSteinbergGroup.isPerfect_of_three_le_card`,
@@ -90,6 +94,8 @@ the finite-rank groups `Stₙ(R)` along the index inclusions `Fin m ↪ Fin n`.
 * `TauCeti.SteinbergGroup.exists_ofFin_of_mem_iSup_map`: for subgroups of the `Stₙ(R)` that the
   stabilization maps carry into each other, an element of the union of their images in `St(R)`
   comes from one of them, in arbitrarily large rank.
+* `TauCeti.SteinbergGroup.exists_ofFin_of_toStableGL_eq_one`: an element of the kernel of
+  `toStableGL R` comes from the kernel of `Stₙ(R) →* GLₙ(R)`, in arbitrarily large rank.
 * `TauCeti.SteinbergGroup.range_toStableGL`: the image of `toStableGL R` in `GL_∞(R)` is
   `TauCeti.StableGeneralLinearGroup.elementarySubgroup R`.
 * `TauCeti.SteinbergGroup.exists_toStableGL_eq_of`: an elementary matrix lifts to `St(R)`.
@@ -219,6 +225,10 @@ theorem xHom_apply {i j : ι} (hij : i ≠ j) (a : Multiplicative R) :
     xHom hij a = x hij a.toAdd :=
   (rfl)
 
+/-- Each generator `x_{ij}(a)` lies in the root subgroup, the range of `xHom hij`. -/
+theorem x_mem_range_xHom {i j : ι} (hij : i ≠ j) (a : R) : x hij a ∈ (xHom (R := R) hij).range :=
+  ⟨Multiplicative.ofAdd a, by rw [xHom_apply, toAdd_ofAdd]⟩
+
 /-- Powers of a Steinberg generator: `x_{ij}(a)^m = x_{ij}(m • a)`. -/
 @[simp]
 theorem x_pow {i j : ι} (hij : i ≠ j) (a : R) (m : ℕ) : x hij a ^ m = x hij (m • a) := by
@@ -324,6 +334,30 @@ theorem subgroup_eq_top_iff {H : Subgroup (IndexedSteinbergGroup ι R)} :
     H = ⊤ ↔ ∀ ⦃i j : ι⦄ (hij : i ≠ j) (a : R), x hij a ∈ H :=
   ⟨fun h _ _ _ _ ↦ h ▸ Subgroup.mem_top _,
     fun h ↦ top_unique fun z _ ↦ PresentedGroup.generated_by _ H (fun ⟨_, a⟩ ↦ h _ a) z⟩
+
+/-- **The generators at neighbouring indices generate.** For a locally finite linear order on the
+index type `ι`, such as that of `Fin n`, `ℕ` or `ℤ`, a subgroup of `St_ι(R)` containing `x_{ij}(a)`
+and `x_{ji}(a)` for all `i ⋖ j` and `a ∈ R` is everything. -/
+theorem subgroup_eq_top_of_covBy [LinearOrder ι] [LocallyFiniteOrder ι]
+    {H : Subgroup (IndexedSteinbergGroup ι R)}
+    (hup : ∀ ⦃i j : ι⦄ (hij : i ⋖ j) (a : R), x hij.lt.ne a ∈ H)
+    (hdown : ∀ ⦃i j : ι⦄ (hij : i ⋖ j) (a : R), x hij.lt.ne' a ∈ H) : H = ⊤ := by
+  -- Induct on a chain of neighbours from `p` to `q`.
+  have key {p q : ι} (hpq : Relation.TransGen (· ⋖ ·) p q) :
+      ∀ (h : p < q) (a : R), x h.ne a ∈ H ∧ x h.ne' a ∈ H := by
+    induction hpq with
+    | single hpq => exact fun _ a ↦ ⟨hup hpq a, hdown hpq a⟩
+    | tail hpm hmq ih =>
+      intro hpq a
+      have hpm := lt_iff_transGen_covBy.2 hpm
+      rw [← mul_one a, ← commutatorElement_x hpm.ne hmq.lt.ne hpq.ne,
+        ← commutatorElement_x hmq.lt.ne' hpm.ne' hpq.ne']
+      exact ⟨H.commutator_le_self (Subgroup.commutator_mem_commutator (ih hpm a).1 (hup hmq 1)),
+        H.commutator_le_self (Subgroup.commutator_mem_commutator (hdown hmq a) (ih hpm 1).2)⟩
+  refine subgroup_eq_top_iff.2 fun i j hij a ↦ ?_
+  rcases hij.lt_or_gt with h | h
+  · exact (key (transGen_covBy_of_lt h) h a).1
+  · exact (key (transGen_covBy_of_lt h) h a).2
 
 /-- An element of `IndexedSteinbergGroup ι R` is central if and only if it commutes with every
 Steinberg generator `x hij a`. -/
@@ -876,12 +910,9 @@ theorem exists_ofFin_of_mem_iSup_map {F : ∀ n, Subgroup (IndexedSteinbergGroup
     (hF : ∀ ⦃m n : ℕ⦄ (h : m ≤ n), (F m).map (stabilize h) ≤ F n) (N : ℕ)
     {x : SteinbergGroup R} (hx : x ∈ ⨆ n, (F n).map (ofFin R n)) :
     ∃ n, N ≤ n ∧ ∃ g ∈ F n, ofFin R n g = x := by
-  -- The images increase with `n`, so `x` lies in one of them, and stabilizing raises `n`.
-  have hmono : Monotone fun n ↦ (F n).map (ofFin R n) := fun m n hmn ↦ by
-    dsimp only
-    rw [← ofFin_comp_stabilize hmn, ← Subgroup.map_map]
-    exact Subgroup.map_mono (hF hmn)
-  obtain ⟨n, g, hg, rfl⟩ := (Subgroup.mem_iSup_of_directed hmono.directed_le).1 hx
+  -- The element `x` lies in one of the images, and stabilizing raises `n`.
+  obtain ⟨n, g, hg, rfl⟩ :=
+    (DirectLimit.mem_iSup_map_iff (fun _ _ ↦ ofFin_comp_stabilize) fun _ _ h ↦ hF h).1 hx
   exact ⟨n + N, by omega, stabilize (by omega) g, hF _ ⟨g, hg, rfl⟩, ofFin_stabilize _ g⟩
 
 /-- Every element of the stable Steinberg group `St(R)` lies in the image of `Stₙ(R)` for some
@@ -988,6 +1019,17 @@ theorem directLimitEquiv_symm_ofFin (n : ℕ) (u : IndexedSteinbergGroup (Fin n)
     (directLimitEquiv R).symm (ofFin R n u) = ⟦⟨n, u⟩⟧ :=
   (directLimitEquiv R).symm_apply_eq.mpr (directLimitEquiv_mk n u).symm
 
+/-- An element of `Stₘ(R)` and one of `Stₙ(R)` have the same image in `St(R)` exactly when they
+become equal after stabilizing to some finite rank. -/
+theorem ofFin_eq_ofFin_iff {m n : ℕ} {u : IndexedSteinbergGroup (Fin m) R}
+    {v : IndexedSteinbergGroup (Fin n) R} :
+    ofFin R m u = ofFin R n v ↔
+      ∃ k, ∃ hm : m ≤ k, ∃ hn : n ≤ k, stabilize hm u = stabilize hn v := by
+  refine ⟨fun h ↦ ?_, fun ⟨k, hm, hn, huv⟩ ↦ by
+    rw [← ofFin_stabilize hm u, huv, ofFin_stabilize]⟩
+  rw [← directLimitEquiv_mk, ← directLimitEquiv_mk, (directLimitEquiv R).injective.eq_iff] at h
+  exact Quotient.eq.1 h
+
 /-- **Colimit universal property of `St(R)`**: a compatible family of homomorphisms out of the
 finite-rank Steinberg groups `Stₙ(R)` induces a homomorphism out of `St(R)`. -/
 def liftFin {G : Type*} [MulOneClass G] (f : ∀ n, IndexedSteinbergGroup (Fin n) R →* G)
@@ -1042,6 +1084,16 @@ theorem toStableGL_ofFin (n : ℕ) (u : IndexedSteinbergGroup (Fin n) R) :
     toStableGL R (ofFin R n u) =
       StableGeneralLinearGroup.of R n (IndexedSteinbergGroup.toGL u) :=
   DFunLike.congr_fun (toStableGL_comp_ofFin n) u
+
+/-- **Lifting kernel elements to finite rank.** Every element of `St(R)` with trivial image in
+`GL_∞(R)` is the image of an element of `Stₙ(R)` with trivial image in `GLₙ(R)`, for some `n` above
+any given bound `N`. -/
+theorem exists_ofFin_of_toStableGL_eq_one {z : SteinbergGroup R} (hz : toStableGL R z = 1)
+    (N : ℕ) : ∃ n, N ≤ n ∧ ∃ u, IndexedSteinbergGroup.toGL u = 1 ∧ ofFin R n u = z := by
+  obtain ⟨m, u, rfl⟩ := exists_ofFin z
+  refine ⟨m + N, by omega, stabilize (by omega) u, ?_, ofFin_stabilize _ u⟩
+  apply StableGeneralLinearGroup.of_injective (m + N)
+  rw [← toStableGL_ofFin, ofFin_stabilize, hz, map_one]
 
 /-- The image of `toStableGL R` in `GL_∞(R)` is the stable elementary subgroup `E_∞(R)`. -/
 theorem range_toStableGL :

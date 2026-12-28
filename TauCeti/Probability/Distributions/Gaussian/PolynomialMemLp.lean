@@ -130,14 +130,6 @@ theorem integrable_eval_mul_gaussianEnvelope (μ : ℝ) (q : ℝ[X]) {w : ℝ≥
   simp only [gaussianPDFReal_def]
   field_simp
 
-/-- A real polynomial times the envelope `exp(-x²)` is Lebesgue-integrable — the centered
-`v = ½` case of `integrable_eval_mul_gaussianEnvelope`. -/
-theorem integrable_eval_mul_exp_neg_sq (q : ℝ[X]) :
-    Integrable (fun x : ℝ => q.eval x * Real.exp (-x ^ 2)) volume := by
-  have h := integrable_eval_mul_gaussianEnvelope 0 q (w := 2⁻¹) (by norm_num)
-  have he : (2 : ℝ) * ((2⁻¹ : ℝ≥0) : ℝ) = 1 := by push_cast; norm_num
-  simpa only [sub_zero, he, div_one] using h
-
 end TauCeti
 
 namespace ProbabilityTheory.HasGaussianLaw

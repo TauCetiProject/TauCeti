@@ -349,8 +349,8 @@ private theorem eLpNorm_jet_weight_smul_le {M : ℝ × ℝ → F × F × F →L[
   set δ : ℝ≥0 := (2 * C₀ + 1)⁻¹
   have hξ1 : ContDiff ℝ 1 ξ := (mem_testSection_iff.1 hξ).1.of_le (by norm_num)
   set η : ℝ × ℝ → F := fun z ↦ weight δ (z.1 - c) • ξ z
-  have hη : η ∈ testSection F := smul_comp_fst_mem_testSection
-    (((contDiff_weight δ).comp (contDiff_id.sub contDiff_const)).of_le le_top) hξ
+  have hη : η ∈ testSection F := smul_fst_mem_testSection hξ
+    (((contDiff_weight δ).comp (contDiff_id.sub contDiff_const)).of_le le_top)
   set d : ℝ × ℝ → F := fun z ↦ (-(2 * δ * (δ * (z.1 - c))) * weight δ (z.1 - c) ^ 2) • ξ z
   have hdc : Continuous d := by
     have := continuous_weight δ

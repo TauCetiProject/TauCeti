@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.Topology.VectorBundle.Trivialization
 public import TauCeti.Topology.VectorBundle.Coordinates
+import TauCeti.Algebra.Algebra.Tower
+import TauCeti.Topology.Instances.RealVectorSpace
 
 /-!
 # Scalar restriction and linearity upgrades of topological vector bundles
@@ -15,7 +18,9 @@ Along a normed field extension `𝕜' ⊆ 𝕜`, scalar restriction `(G →L[�
 isometry. Consequently, any `VectorBundle 𝕜 G W` restricts to a `VectorBundle 𝕜' G W` sharing the
 exact same total-space topology and trivialization atlas (`VectorBundle.restrictScalars`), and
 conversely any `VectorBundle 𝕜' G W` whose atlas trivializations are `𝕜`-linear upgrades to a
-`VectorBundle 𝕜 G W` (`VectorBundle.ofLinear`).
+`VectorBundle 𝕜 G W` (`VectorBundle.ofLinear`). On a bundle that is both a real and a complex
+vector bundle, the real scalar multiplication of every fibre is the restriction of the complex one
+(`VectorBundle.moduleReal_eq_complexToReal`).
 
 For a vector-bundle core `Z` over `𝕜'`, the restricted structure has the same fibres and atlas
 (`VectorBundleCore.vectorBundleRestrictScalars`, with the opt-in fibre action
@@ -62,6 +67,23 @@ theorem ofLinear [VectorBundle 𝕜' G W]
       ).isometry.isUniformEmbedding.isInducing.continuousOn_iff]
     exact (continuousOn_coordChange 𝕜' e e').congr fun b _ ↦
       Trivialization.restrictScalars_coordChangeL 𝕜' 𝕜 e e'
+
+/-- **The real structure of a complex vector bundle.** If `W` is both a real and a complex
+topological vector bundle with model fibre `G`, the real scalar multiplication of every fibre is the
+restriction of the complex one, since both are continuous and the fibres are Hausdorff. -/
+theorem moduleReal_eq_complexToReal {B : Type*} [TopologicalSpace B] (G : Type*)
+    [NormedAddCommGroup G] [NormedSpace ℝ G] [NormedSpace ℂ G] (W : B → Type*)
+    [∀ x, AddCommGroup (W x)] [mW : ∀ x, Module ℝ (W x)] [∀ x, Module ℂ (W x)]
+    [TopologicalSpace (TotalSpace G W)] [∀ x, TopologicalSpace (W x)] [FiberBundle G W]
+    [VectorBundle ℝ G W] [VectorBundle ℂ G W] :
+    mW = fun x ↦ Module.complexToReal (W x) := by
+  funext x
+  have := VectorBundle.isTopologicalAddGroup ℝ G W x
+  have := VectorBundle.continuousSMul ℝ G W x
+  have := VectorBundle.continuousSMul ℂ G W x
+  have := FiberBundle.t2Space G W x
+  exact Module.ext_of_isScalarTower (S := ℂ) _ _ (ContinuousSMul.isScalarTower_real ℂ (W x))
+    inferInstance
 
 end VectorBundle
 

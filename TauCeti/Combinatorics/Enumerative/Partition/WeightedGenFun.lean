@@ -12,7 +12,7 @@ public import TauCeti.RingTheory.QCalculus.FormalProduct
 
 import Mathlib.Combinatorics.Enumerative.Partition.GenFun
 import TauCeti.Data.Finsupp.Multiset
-import TauCeti.RingTheory.PowerSeries.Jet
+import TauCeti.RingTheory.PowerSeries.Jet.Basic
 
 /-!
 # Part-count weighted partition series
@@ -92,6 +92,13 @@ theorem partCountGenFun_mul_formalQPochhammerTail {R : Type*} [CommRing R] (a : 
   have h₂ : jet R D (formalQPochhammerTail a) = jet R D (qPochhammer (C a * X) X D) :=
     jet_eq_jet_iff.mpr fun _ hn ↦ coeff_formalQPochhammerTail_of_le a hn.le
   rw [map_mul, h₁, h₂, ← map_mul, boundedPartGenFun_mul_qPochhammer]
+
+/-- The unrestricted weighted partition series inverts the infinite product
+`∏_{j ≥ 1} (1 - a X ^ j)`, taken in the coefficientwise topology. -/
+theorem partCountGenFun_mul_tprod_one_sub {R : Type*} [CommRing R] [TopologicalSpace R]
+    [T2Space R] (a : R) :
+    partCountGenFun a * ∏' j : ℕ, (1 - C a * X ^ (j + 1)) = 1 := by
+  rw [(hasProd_formalQPochhammerTail a).tprod_eq, partCountGenFun_mul_formalQPochhammerTail]
 
 /-- The partition series and the Euler product are inverse: `Π E = 1`. -/
 theorem partCountGenFun_one_mul_pentagonalSeries (R : Type*) [CommRing R] :

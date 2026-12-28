@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Monoidal.Braided.Ribbon
+public import TauCeti.CategoryTheory.Monoidal.Braided.Ribbon.Basic
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.OfBalanced
 
 /-!

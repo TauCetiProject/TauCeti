@@ -8,8 +8,11 @@ module
 public import Mathlib.RingTheory.TensorProduct.Pi
 public import TauCeti.RingTheory.TensorProduct.Maps
 public import Mathlib.RingTheory.IsTensorProduct
+public import TauCeti.LinearAlgebra.TensorProduct.Pi.RightComm
+public import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
+import TauCeti.LinearAlgebra.TensorProduct.Pi.TensorPi
 
 /-!
 # Tensor products of algebras and products
@@ -39,6 +42,8 @@ both legs, is computed in `A j ⊗[R] A j`.
 * `Algebra.TensorProduct.piScalarRight_symm_single`: the inverse of Mathlib's
   `Algebra.TensorProduct.piScalarRight` on `Pi.single i x`.
 * `Algebra.TensorProduct.piLeft`: `(∀ i, A i) ⊗[R] B ≃ₐ[R] ∀ i, A i ⊗[R] B` for finite `ι`.
+* `Algebra.TensorProduct.bijective_pi_map_evalAlgHom`: for finite `ι` and `κ`, the coordinate
+  projections identify `(∀ i, A i) ⊗[R] (∀ j, B j)` with the product of the `A i ⊗[R] B j`.
 * `Algebra.TensorProduct.mul_map_single_single`, `Algebra.TensorProduct.map_single_single_mul`:
   in `(∀ i, A i) ⊗[R] (∀ i, A i)`, a product with an element of `A j ⊗[R] A j` placed in the
   `j`-th components only sees the `j`-th components of the other factor.
@@ -47,6 +52,10 @@ both legs, is computed in `A j ⊗[R] A j`.
   products `(x ⊗ 1)(1 ⊗ y)` and `(1 ⊗ y)(x ⊗ 1)` in `(∀ i, A i)^{⊗ 3}`.
 * `TauCeti.isPushout_pi`: pointwise pushouts of finitely many algebras along a common map give a
   pushout of the products, since base change commutes with finite products.
+* `Algebra.IsPushout.isBaseChange_compLeft`: if `B' = B ⊗[R] R'`, then the power `B'ᶥ` is the base
+  change of `Bᶥ` to `R'`.
+* `Algebra.IsPushout.piRightComm_cancelBaseChange`: the coordinates `TensorProduct.piRightComm` of
+  a vector of `T ⊗[R'] B'ᶥ = T ⊗[R] Bᶥ` over `B'` and over `B` agree.
 * `AlgHom.sectionBaseChange_comp_evalAlgHom`: the base change of an `A`-algebra map
   `s : B k →ₐ[A] A`, composed with the projection onto `B k`, through Mathlib's
   `Algebra.TensorProduct.piRight`.
@@ -203,6 +212,22 @@ theorem piLeft_map {C : Type*} [Semiring C] [Algebra R C]
 
 end piLeft
 
+/-- The tensor product of two finite products of algebras is the product of the tensor products of
+the factors, by the tensor products of the coordinate projections. -/
+theorem bijective_pi_map_evalAlgHom (R : Type*) [CommSemiring R] {ι κ : Type*} [Finite ι]
+    [Finite κ] (A : ι → Type*) (B : κ → Type*) [∀ i, Semiring (A i)] [∀ i, Algebra R (A i)]
+    [∀ j, Semiring (B j)] [∀ j, Algebra R (B j)] :
+    Function.Bijective (RingHom.pi fun ij : ι × κ ↦
+      (map (Pi.evalAlgHom R A ij.1) (Pi.evalAlgHom R B ij.2)).toRingHom) := by
+  classical
+  -- As a linear map, this is `TauCeti.piTensorPi` for the identity indexing of the pairs.
+  convert (TauCeti.piTensorPi R A B (l := Prod.fst) (r := Prod.snd) Function.bijective_id).bijective
+    using 1
+  funext x
+  induction x with
+  | tmul a b => funext ij; simp
+  | add x y hx hy => rw [map_add, map_add, hx, hy]
+
 section single
 
 variable {R ι : Type*} {A : ι → Type*} [CommSemiring R] [∀ i, Semiring (A i)]
@@ -335,3 +360,32 @@ theorem isPushout_pi {ι : Type*} [_root_.Finite ι] {R R' : Type*} [CommSemirin
   exact this.symm
 
 end TauCeti
+
+namespace Algebra.IsPushout
+
+/-- If `B' = B ⊗[R] R'`, then `B'ᶥ` is the base change of `Bᶥ` to `R'`. -/
+theorem isBaseChange_compLeft (R B R' B' ι : Type*) [CommSemiring R] [CommSemiring B]
+    [CommSemiring R'] [CommSemiring B'] [Algebra R B] [Algebra R R'] [Algebra R' B'] [Algebra R B']
+    [Algebra B B'] [IsScalarTower R R' B'] [IsScalarTower R B B'] [Algebra.IsPushout R B R' B']
+    [_root_.Finite ι] :
+    IsBaseChange R' ((IsScalarTower.toAlgHom R B B').toLinearMap.compLeft ι) :=
+  .finitePow ι (Algebra.IsPushout.symm ‹Algebra.IsPushout R B R' B'›).out
+
+/-- The coordinates over `B` of a vector of `T ⊗[R'] B'ᶥ = T ⊗[R] Bᶥ` are its coordinates over `B'`,
+under the identification `B' ⊗[R'] T = B ⊗[R] T`. -/
+theorem piRightComm_cancelBaseChange {R B R' B' T ι : Type*} [CommSemiring R] [CommSemiring B]
+    [CommRing R'] [CommRing B'] [CommRing T] [Algebra R B] [Algebra R R'] [Algebra R' B']
+    [Algebra R B'] [Algebra B B'] [IsScalarTower R R' B'] [IsScalarTower R B B']
+    [Algebra.IsPushout R B R' B'] [Algebra R' T] [Algebra R T] [IsScalarTower R R' T] [Fintype ι]
+    [DecidableEq ι] (y : T ⊗[R'] (ι → B')) (i : ι) :
+    TensorProduct.piRightComm R T (fun _ ↦ B)
+        ((isBaseChange_compLeft R B R' B' ι).cancelBaseChange T T y) i =
+      cancelBaseChangeAlg R B R' B' T (TensorProduct.piRightComm R' T (fun _ ↦ B') y i) := by
+  induction y using (isBaseChange_compLeft R B R' B' ι).tensorProduct_induction T with
+  | add x y hx hy => simp only [map_add, Pi.add_apply, hx, hy]
+  | tmul t v =>
+    rw [IsBaseChange.cancelBaseChange_tmul, TensorProduct.piRightComm_tmul,
+      TensorProduct.piRightComm_tmul, ← AlgEquiv.symm_apply_eq, cancelBaseChangeAlg_symm_tmul]
+    simp
+
+end Algebra.IsPushout

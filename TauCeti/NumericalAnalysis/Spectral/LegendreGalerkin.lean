@@ -9,6 +9,7 @@ public import TauCeti.Analysis.OrthogonalPolynomials.Zeros
 public import TauCeti.Analysis.SpecialFunctions.Jacobi.Measure
 import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Analysis.OrthogonalPolynomials.Jacobi
+import TauCeti.LinearAlgebra.BilinearForm.Restrict
 import TauCeti.Order.Fin.Basic
 
 /-!
@@ -272,27 +273,12 @@ theorem existsUnique_legendreGalerkin {α : ℝ} (hα : 0 ≤ α) (n : ℕ) (f :
     exact (degreeLTEquiv ℝ _).symm.finiteDimensional
   have : FiniteDimensional ℝ V :=
     Submodule.finiteDimensional_of_le (inf_le_left.trans inf_le_left)
-  -- The form is positive definite on the trial space, hence nondegenerate.
-  let B : LinearMap.BilinForm ℝ V := (galerkinForm α).comp V.subtype V.subtype
-  have hB : B.Nondegenerate := by
-    have hpos (p : V) (hp : p ≠ 0) : 0 < B p p := by
-      simp only [B, LinearMap.BilinForm.comp_apply, Submodule.subtype_apply]
-      exact galerkinForm_self_pos hα (fun h ↦ hp (Subtype.ext h)) ((hV p).1 p.property).2.1
-    constructor <;> intro p hp <;> by_contra h <;> exact (hpos p h).ne' (hp p)
-  -- The load is a linear functional on the trial space.
-  let L : Module.Dual ℝ V := (legendreForm (lglInterpolant n f)).comp V.subtype
-  have hsol (U : V) : IsLegendreGalerkinSolution α n f U ↔ B.toDual hB U = L := by
-    obtain ⟨hdeg, hl, hr⟩ := (hV U).1 U.property
-    simp only [isLegendreGalerkinSolution_iff, hdeg, hl, hr, true_and, integral_eq_galerkinForm,
-      ← pairing_jacobiMeasure_zero_zero, LinearMap.ext_iff, LinearMap.BilinForm.toDual_def,
-      B, LinearMap.BilinForm.comp_apply, L, LinearMap.comp_apply, Submodule.subtype_apply,
-      legendreForm_apply]
-    refine ⟨fun h v ↦ ?_, fun h v hv hvl hvr ↦ ?_⟩
-    · obtain ⟨hv, hvl, hvr⟩ := (hV v).1 v.property
-      exact h v hv hvl hvr
-    · exact h ⟨v, (hV v).2 ⟨hv, hvl, hvr⟩⟩
-  refine ⟨(B.toDual hB).symm L, (hsol _).2 ((B.toDual hB).apply_symm_apply L), fun U hU ↦ ?_⟩
-  have hUV : U ∈ V := (hV U).2 ⟨hU.1, hU.2.1, hU.2.2.1⟩
-  exact congrArg Subtype.val ((B.toDual hB).eq_symm_apply.2 ((hsol ⟨U, hUV⟩).1 hU))
+  -- The form is positive on nonzero polynomials of the trial space, so it separates them.
+  refine (existsUnique_congr fun U ↦ ?_).1 ((galerkinForm α).existsUnique_mem_forall_apply_eq V
+    (fun w hw h ↦ ?_) (legendreForm (lglInterpolant n f)))
+  · simp only [isLegendreGalerkinSolution_iff, hV, integral_eq_galerkinForm,
+      ← pairing_jacobiMeasure_zero_zero, ← legendreForm_apply, and_assoc, and_imp]
+  · by_contra h0
+    exact (galerkinForm_self_pos hα h0 ((hV w).1 hw).2.1).ne' (h w hw)
 
 end TauCeti

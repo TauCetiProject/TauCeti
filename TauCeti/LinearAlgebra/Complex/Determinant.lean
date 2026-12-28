@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Complex
 public import Mathlib.RingTheory.Norm.Transitivity
 
 import Mathlib.Analysis.InnerProductSpace.TwoDim
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.LinearAlgebra.Complex.Finrank
 
 /-!
@@ -20,7 +21,8 @@ The real determinant of a real-linear endomorphism of the complex plane is the t
 determinant of its values at `1` and `I` in the basis `(1,I)`.
 
 The real determinant of a complex-linear endomorphism of a complex module is the squared modulus
-of its complex determinant (`LinearMap.det_restrictScalars_eq_normSq`). In particular it is
+of its complex determinant (`LinearMap.det_restrictScalars_eq_normSq`, and
+`LinearMap.abs_det_restrictScalars_eq_normSq` for its absolute value). In particular it is
 nonnegative, and positive for complex-linear automorphisms; this is why complex-linear maps
 preserve real orientations. On a finite-dimensional complex vector space it is positive exactly
 for the injective complex-linear endomorphisms
@@ -28,22 +30,28 @@ for the injective complex-linear endomorphisms
 
 Two complex numbers `ω₁`, `ω₂` are linearly independent over `ℝ` exactly when their real
 determinant, the oriented area `Im (conj ω₁ ω₂)` of the parallelogram they span, is nonzero
-(`TauCeti.linearIndependent_pair_iff_im_conj_mul_ne_zero`). Passing to the real combinations
-`a ω₁ + b ω₂`, `c ω₁ + d ω₂` multiplies this oriented area by the determinant `a d - b c`
-(`TauCeti.im_conj_ofReal_mul_add_mul_ofReal_mul_add`), so a change of basis with nonzero
-determinant keeps the pair independent
+(`TauCeti.linearIndependent_pair_iff_im_conj_mul_ne_zero`), equivalently when the complex matrix
+`(ω₁, conj ω₁; ω₂, conj ω₂)` is invertible, its determinant being `-2 i Im (conj ω₁ ω₂)`
+(`TauCeti.linearIndependent_pair_iff_mul_conj_sub_conj_mul_ne_zero`). Passing to the real
+combinations `a ω₁ + b ω₂`, `c ω₁ + d ω₂` multiplies this oriented area by the determinant
+`a d - b c` (`TauCeti.im_conj_ofReal_mul_add_mul_ofReal_mul_add`), so a change of basis with
+nonzero determinant keeps the pair independent
 (`TauCeti.im_conj_ofReal_mul_add_mul_ofReal_mul_add_ne_zero`). Oriented areas also give the
 coordinates of any `x` in the frame `u, v` (`TauCeti.im_mul_conj_mul`).
 
 For a real-linear map `L : E → ℂ` on a complex module, the oriented area
 `Im (conj (L ξ) L (I • ξ))` is the real determinant of `w ↦ L (w • ξ)`, the restriction of `L` to
 the complex line through `ξ`. If `L` is onto and its kernel is not a complex subspace, this area
-is negative for some `ξ` (`TauCeti.exists_im_conj_mul_apply_I_smul_neg`). For a real-linear map
-`L` of `ℂ` itself, the oriented area of the images of `c` and `I c` is `det L` times `|c|²`
-(`LinearMap.im_conj_apply_mul_apply_I_mul`). Consequently, if `E` is split into two copies of `ℂ`
-by `Du` and `W` intertwining `I` with some `J₀`, a real-linear `L : E → ℂ` vanishing on the line
-`Du` whose oriented area at some vector is positive has positive determinant on the normal
-line `W` (`TauCeti.det_comp_pos_of_im_conj_mul_pos`).
+is negative for some `ξ`. The same holds with any real endomorphism `A` of `E` in place of
+multiplication by `I` (`TauCeti.exists_im_conj_mul_apply_neg`); if `A² = -1` and the kernel is
+stable under `A`, the area `Im (conj (L v) L (A v))` is nonzero whenever `L v ≠ 0`
+(`TauCeti.im_conj_mul_apply_ne_zero`). For a real-linear map `L` of `ℂ` itself, the oriented area
+of the images of `c` and `I c` is `det L` times `|c|²`
+(`LinearMap.im_conj_apply_mul_apply_I_mul`); for `c = 1` this computes `det L` from `L 1` and
+`L I` (`LinearMap.det_eq_im_conj_apply_one_mul_apply_I`). Consequently, if `E` is split into two
+copies of `ℂ` by `Du` and `W` intertwining `I` with some `J₀`, a real-linear `L : E → ℂ` vanishing
+on the line `Du` whose oriented area at some vector is positive has positive determinant on the
+normal line `W` (`TauCeti.det_comp_pos_of_im_conj_mul_pos`).
 
 ## Provenance
 
@@ -74,6 +82,12 @@ determinant. -/
 theorem det_restrictScalars_eq_normSq (f : E →ₗ[ℂ] E) :
     (f.restrictScalars ℝ).det = Complex.normSq f.det := by
   rw [det_restrictScalars, Algebra.norm_complex_apply]
+
+/-- The absolute value of the real determinant of a complex-linear endomorphism is the squared
+modulus of its complex determinant. -/
+theorem abs_det_restrictScalars_eq_normSq (f : E →ₗ[ℂ] E) :
+    |(f.restrictScalars ℝ).det| = Complex.normSq f.det := by
+  rw [det_restrictScalars_eq_normSq, abs_of_nonneg (Complex.normSq_nonneg _)]
 
 /-- The real determinant of a complex-linear endomorphism is nonnegative. -/
 theorem det_restrictScalars_nonneg (f : E →ₗ[ℂ] E) : 0 ≤ (f.restrictScalars ℝ).det := by
@@ -132,6 +146,18 @@ theorem linearIndependent_pair_iff_im_conj_mul_ne_zero {ω₁ ω₂ : ℂ} :
   rw [← hD, ← isUnit_iff_ne_zero, ← Module.Basis.is_basis_iff_det, and_iff_left_of_imp]
   exact fun h ↦ h.span_eq_top_of_card_eq_finrank (by simp)
 
+/-- Two complex numbers `ω₁`, `ω₂` are linearly independent over `ℝ` exactly when the complex
+matrix `(ω₁, conj ω₁; ω₂, conj ω₂)` is invertible: its determinant `ω₁ conj ω₂ - conj ω₁ ω₂` is
+`-2 i Im (conj ω₁ ω₂)`. -/
+theorem linearIndependent_pair_iff_mul_conj_sub_conj_mul_ne_zero {ω₁ ω₂ : ℂ} :
+    LinearIndependent ℝ ![ω₁, ω₂] ↔ ω₁ * conj ω₂ - conj ω₁ * ω₂ ≠ 0 := by
+  have h : ω₁ * conj ω₂ - conj ω₁ * ω₂ = -(2 * I * (conj ω₁ * ω₂).im) := by
+    rw [two_mul_I_mul_im_conj_mul]
+    ring
+  rw [linearIndependent_pair_iff_im_conj_mul_ne_zero, h, neg_ne_zero, mul_ne_zero_iff,
+    ofReal_ne_zero]
+  simp [I_ne_zero]
+
 /-- Swapping which factor is conjugated negates the imaginary part:
 `Im (u conj v) = -Im (conj u v)`. -/
 theorem im_mul_conj_eq_neg_im_conj_mul (u v : ℂ) : (u * conj v).im = -(conj u * v).im := by
@@ -165,25 +191,27 @@ theorem im_conj_ofReal_mul_add_mul_ofReal_mul_add_ne_zero {ω₁ ω₂ : ℂ}
 
 section RealLinear
 
-variable {E : Type*} [AddCommGroup E] [Module ℂ E] [Module ℝ E] [IsScalarTower ℝ ℂ E]
+variable {E : Type*} [AddCommGroup E] [Module ℝ E] {L : E →ₗ[ℝ] ℂ} {A : E →ₗ[ℝ] E}
 
-/-- **A real-linear map onto `ℂ` whose kernel is not a complex subspace reverses a complex line.**
-Let `L : E → ℂ` be real-linear and onto, and let `k` be a vector of its kernel with `L (I • k) ≠ 0`.
-Then some `ξ` has negative oriented area `Im (conj (L ξ) L (I • ξ)) < 0`: the restriction of `L`
-to the complex line through `ξ`, the map `w ↦ L (w • ξ)`, reverses the orientation of `ℂ`. -/
-theorem exists_im_conj_mul_apply_I_smul_neg {L : E →ₗ[ℝ] ℂ} (hL : Function.Surjective L) {k : E}
-    (hk : L k = 0) (hIk : L (I • k) ≠ 0) : ∃ ξ, (conj (L ξ) * L (I • ξ)).im < 0 := by
-  -- Along `ξ = k + t η`, with `L η = I L (I • k)`, the oriented area is
-  -- `-t |L (I • k)|² + O(t²)`, which is negative for small `t > 0`.
-  set w := L (I • k)
+/-- **A real-linear map onto `ℂ` whose kernel is not stable under `A` reverses some pair
+`ξ, A ξ`.** Let `L : E → ℂ` be real-linear and onto, let `A` be an endomorphism of `E`, for instance
+multiplication by `i` or an almost complex structure at a point, and let `k` be a vector of the
+kernel of `L` with `L (A k) ≠ 0`. Then some `ξ` has negative oriented area
+`Im (conj (L ξ) L (A ξ)) < 0`. When `A` is multiplication by `i`, this says that the restriction of
+`L` to the complex line through `ξ`, the map `w ↦ L (w • ξ)`, reverses the orientation of `ℂ`. -/
+theorem exists_im_conj_mul_apply_neg (hL : Function.Surjective L) {k : E}
+    (hk : L k = 0) (hAk : L (A k) ≠ 0) : ∃ ξ, (conj (L ξ) * L (A ξ)).im < 0 := by
+  -- Along `ξ = k + t η`, with `L η = I L (A k)`, the oriented area is
+  -- `-t |L (A k)|² + O(t²)`, which is negative for small `t > 0`.
+  set w := L (A k)
   obtain ⟨η, hη⟩ := hL (I * w)
-  set s := L (I • η)
+  set s := L (A η)
   set n := w.re ^ 2 + w.im ^ 2
   set c := w.re * s.re + w.im * s.im
   have hn : 0 < n := by
     have : w.re ≠ 0 ∨ w.im ≠ 0 := by
       by_contra! h
-      exact hIk (Complex.ext h.1 h.2)
+      exact hAk (Complex.ext h.1 h.2)
     rcases this with h | h <;> positivity
   -- The step `t = n / (|c| + 1)` makes the quadratic term smaller than the linear one.
   set t := n / (|c| + 1)
@@ -194,13 +222,36 @@ theorem exists_im_conj_mul_apply_I_smul_neg {L : E →ₗ[ℝ] ℂ} (hL : Functi
   refine ⟨k + t • η, ?_⟩
   have h1 : L (k + t • η) = (t : ℂ) * (I * w) := by
     rw [map_add, L.map_smul t η, hk, hη, zero_add, Complex.real_smul]
-  have h2 : L (I • (k + t • η)) = w + (t : ℂ) * s := by
-    rw [smul_add, smul_comm I t η, map_add, L.map_smul t (I • η), Complex.real_smul]
+  have h2 : L (A (k + t • η)) = w + (t : ℂ) * s := by
+    rw [map_add, map_add, A.map_smul t η, L.map_smul t (A η), Complex.real_smul]
   rw [h1, h2]
   simp only [Complex.mul_im, Complex.mul_re, Complex.conj_re, Complex.conj_im, Complex.add_re,
     Complex.add_im, Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im]
   nlinarith [neg_abs_le c, mul_pos ht ht,
     mul_le_mul_of_nonneg_left (neg_abs_le c) (mul_pos ht ht).le]
+
+/-- **A real-linear map to `ℂ` whose kernel is a complex subspace is nondegenerate on the complex
+lines outside it.** Let `A² = -1` on `E` and let the kernel of the real-linear map `L : E → ℂ` be
+stable under `A`. If `L v ≠ 0`, then `L v` and `L (A v)` span `ℂ`: their oriented area
+`Im (conj (L v) L (A v))` is nonzero. -/
+theorem im_conj_mul_apply_ne_zero (hA : ∀ v, A (A v) = -v) (hker : ∀ k, L k = 0 → L (A k) = 0)
+    {v : E} (hv : L v ≠ 0) : (conj (L v) * L (A v)).im ≠ 0 := by
+  intro h
+  -- Otherwise `L (A v) = c L v` with `c` real, so `A v - c v`, and with it `(1 + c²) v`, is in the
+  -- kernel.
+  obtain ⟨c, hc⟩ : ∃ c : ℝ, L (A v) = c • L v := by
+    refine ⟨(conj (L v) * L (A v)).re / normSq (L v), ?_⟩
+    have hn : (normSq (L v) : ℂ) ≠ 0 := ofReal_ne_zero.2 (normSq_pos.2 hv).ne'
+    have hre : (((conj (L v) * L (A v)).re : ℝ) : ℂ) = conj (L v) * L (A v) :=
+      Complex.ext (by simp) (by rw [h, ofReal_im])
+    rw [real_smul, ofReal_div, hre, div_mul_eq_mul_div, eq_div_iff hn, ← mul_conj]
+    ring
+  have hk := hker (A v - c • v) (by rw [map_sub, L.map_smul, hc, sub_self])
+  rw [map_sub, hA, A.map_smul, map_sub, map_neg, L.map_smul, hc, smul_smul] at hk
+  have h' : (-(1 + c * c)) • L v = 0 := by
+    rw [← hk]
+    module
+  exact (smul_ne_zero (by nlinarith [mul_self_nonneg c]) hv) h'
 
 end RealLinear
 
@@ -227,6 +278,11 @@ theorem im_conj_apply_mul_apply_I_mul (L : ℂ →ₗ[ℝ] ℂ) (c : ℂ) :
   rw [h₁, h₂, TauCeti.im_conj_ofReal_mul_add_mul_ofReal_mul_add, det_complex, normSq_apply]
   simp only [mul_im, conj_re, conj_im]
   ring
+
+/-- The real determinant of a map of the complex plane is the oriented area
+`Im (conj (L 1) L I)` of the images of `1` and `I`. -/
+theorem det_eq_im_conj_apply_one_mul_apply_I (L : ℂ →ₗ[ℝ] ℂ) : L.det = (conj (L 1) * L I).im := by
+  simpa using (L.im_conj_apply_mul_apply_I_mul 1).symm
 
 end LinearMap
 

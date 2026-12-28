@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Sl2.Weyl.Automorphism
-public import TauCeti.Algebra.Lie.Sl2.WeightString
+import TauCeti.Algebra.Lie.Sl2.Weyl.ExtremeVector
 
 /-!
 # Weyl normalization on a four-element root string
@@ -18,8 +18,9 @@ both root signs at a triple bond, rather than merely identifying the reflected w
 The corresponding conjugation identities apply to nilpotent operators in any rational
 associative algebra.
 
-The construction uses `TauCeti.weylAut` and its alternative lowering–raising–lowering
-factorization. The four string vectors need not be independent or nonzero.
+These are the cases `n = 3` of `IsSl2Triple.weylAut_apply_of_weight_neg_nat` and
+`IsSl2Triple.weylAut_apply_of_weight_nat`. The four string vectors need not be independent or
+nonzero.
 
 ## References
 
@@ -43,50 +44,9 @@ theorem weylAut_apply_of_weight_neg_three (t : IsSl2Triple h e f)
     (hyh : ⁅h, y⁆ = (-3 : ℚ) • y) (hyf : ⁅f, y⁆ = 0) :
     TauCeti.weylAut t he.exists_pow_apply_eq_zero hf.exists_pow_apply_eq_zero y =
       (6⁻¹ : ℚ) • ⁅e, ⁅e, ⁅e, y⁆⁆⁆ := by
-  let y₁ := ⁅e, y⁆
-  let y₂ := ⁅e, y₁⁆
-  let y₃ := ⁅e, y₂⁆
-  -- Specialize the string coefficients to 3, 4, 3.
-  have hf₁ : ⁅f, y₁⁆ = (3 : ℚ) • y := by
-    simpa using t.lie_f_pow_succ_toEnd_e hyh hyf 0
-  have hf₂ : ⁅f, y₂⁆ = (4 : ℚ) • y₁ := by
-    convert t.lie_f_pow_succ_toEnd_e hyh hyf 1 using 1 <;>
-      norm_num [y₁, y₂, pow_succ', mul_apply_eq_comp]
-  have hf₃ : ⁅f, y₃⁆ = (3 : ℚ) • y₂ := by
-    convert t.lie_f_pow_succ_toEnd_e hyh hyf 2 using 1 <;>
-      norm_num [y₁, y₂, y₃, pow_succ', mul_apply_eq_comp]
-  have hye : ⁅e, ⁅e, ⁅e, ⁅e, y⁆⁆⁆⁆ = 0 := by
-    simpa [pow_succ', mul_apply_eq_comp] using
-      t.pow_ad_apply_eq_zero_of_weight_neg_nat he 3 hyh hyf
-  have hnf : IsNilpotent (ad K L (-f)) := by simpa using hf.neg
-  have he' := he.exists_pow_apply_eq_zero
-  have hnf' := hnf.exists_pow_apply_eq_zero
-  have h₀ : TauCeti.expAd (-f) hnf' y = y :=
-    TauCeti.expAd_apply_of_lie_eq_zero hnf' (by simp [hyf])
-  have h₁ : TauCeti.expAd (-f) hnf' y₁ = y₁ - (3 : ℚ) • y := by
-    rw [TauCeti.expAd_apply_of_lie_lie_eq_zero hnf' (by simp [hf₁, hyf]),
-      neg_lie, hf₁]
-    module
-  have h₂ : TauCeti.expAd (-f) hnf' y₂ =
-      y₂ - (4 : ℚ) • y₁ + (6 : ℚ) • y := by
-    rw [TauCeti.expAd_apply_of_lie_lie_lie_eq_zero hnf'
-      (by simp [hf₂, hf₁, hyf])]
-    simp only [neg_lie, lie_neg, lie_smul, hf₂, hf₁]
-    module
-  -- Expand only on these vectors: no global nilpotency exponent is needed.
-  have h₃ : TauCeti.expAd (-f) hnf' y₃ =
-      y₃ - (3 : ℚ) • y₂ + (6 : ℚ) • y₁ - (6 : ℚ) • y := by
-    rw [TauCeti.expAd_apply_of_lie_lie_lie_lie_eq_zero hnf'
-      (by simp [hf₃, hf₂, hf₁, hyf])]
-    simp only [neg_lie, lie_neg, lie_smul, hf₃, hf₂, hf₁]
-    module
-  have he₀ : TauCeti.expAd e he' y =
-      y + y₁ + (2⁻¹ : ℚ) • y₂ + (6⁻¹ : ℚ) • y₃ :=
-    TauCeti.expAd_apply_of_lie_lie_lie_lie_eq_zero he' hye
-  rw [TauCeti.weylAut_apply_eq_expAd_neg_expAd_expAd_neg he' hf.exists_pow_apply_eq_zero hnf' t,
-    h₀, he₀]
-  simp only [map_add, map_rat_smul, h₀, h₁, h₂, h₃]
-  module
+  rw [t.weylAut_apply_of_weight_neg_nat (n := 3) _ _
+    (by rw [hyh, neg_smul, ofNat_smul_eq_nsmul ℚ 3 y]) hyf]
+  simp [pow_succ', mul_apply_eq_comp, Nat.factorial]
 
 /-- On a highest-weight vector of weight three, the pinned Weyl automorphism is minus
 one sixth of its third lowering bracket. The sign is opposite to the lowest-weight formula. -/
@@ -95,12 +55,9 @@ theorem weylAut_apply_of_weight_three (t : IsSl2Triple h e f)
     (hyh : ⁅h, y⁆ = (3 : ℚ) • y) (hye : ⁅e, y⁆ = 0) :
     TauCeti.weylAut t he.exists_pow_apply_eq_zero hf.exists_pow_apply_eq_zero y =
       -(6⁻¹ : ℚ) • ⁅f, ⁅f, ⁅f, y⁆⁆⁆ := by
-  have hnf : IsNilpotent (ad K L (-f)) := by simpa using hf.neg
-  have hne : IsNilpotent (ad K L (-e)) := by simpa using he.neg
-  rw [← t.weylAut_neg_symm he.exists_pow_apply_eq_zero hf.exists_pow_apply_eq_zero
-    hnf.exists_pow_apply_eq_zero hne.exists_pow_apply_eq_zero]
-  simpa only [neg_lie, lie_neg, neg_neg, smul_neg, neg_smul] using
-    t.neg_symm.weylAut_apply_of_weight_neg_three hnf hne (by simp [hyh]) (by simp [hye])
+  rw [t.weylAut_apply_of_weight_nat (n := 3) _ _
+    (by rw [hyh, ofNat_smul_eq_nsmul ℚ 3 y]) hye]
+  simp [pow_succ', mul_apply_eq_comp, Nat.factorial]
 
 section Associative
 

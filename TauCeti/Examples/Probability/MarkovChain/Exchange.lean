@@ -14,6 +14,7 @@ The deterministic exchange chain is `TauCeti.Probability.cycleKernel 2`. Its sta
 `uniformOn Set.univ`, by `TauCeti.Probability.cycleKernel_invariant_uniformOn`. The normalized
 worst-case distances `Kernel.tvToStationary` and `Kernel.tvBetweenStarts` stay at `1 / 2` and
 `1`, respectively: even though the uniform law is stationary, the chain does not mix.
+From every start `Kernel.sepDist` is `1` and a strong stationary time is almost surely infinite.
 -/
 
 public section
@@ -31,5 +32,17 @@ theorem tvToStationary_eq_half (t : ℕ) :
 /-- At every time the exchange chain has normalized worst-case distance `1` between starts. -/
 theorem tvBetweenStarts_eq_one (t : ℕ) : (cycleKernel 2).tvBetweenStarts t = 1 :=
   cycleKernel_tvBetweenStarts 2 (by norm_num) t
+
+/-- From every start and at every time the exchange chain is at separation `1` from uniform. -/
+theorem sepDist_eq_one (x : Fin 2) (t : ℕ) :
+    (cycleKernel 2).sepDist (uniformOn (Set.univ : Set (Fin 2))) x t = 1 :=
+  cycleKernel_sepDist 2 (by norm_num) _ x t
+
+/-- From any start, a strong stationary time of the exchange chain for uniform is a.s. infinite. -/
+theorem ae_eq_top_of_isStrongStationaryTime {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
+    [IsProbabilityMeasure μ] {ℱ : Filtration ℕ mΩ} {X : ℕ → Ω → Fin 2} {τ : Ω → WithTop ℕ}
+    {x : Fin 2} (h : IsStrongStationaryTime ℱ X (uniformOn Set.univ) τ μ)
+    (hX : IsMarkovChain ℱ X (cycleKernel 2) μ) (h₀ : ∀ᵐ ω ∂μ, X 0 ω = x) : ∀ᵐ ω ∂μ, τ ω = ⊤ :=
+  h.ae_eq_top_cycleKernel (by norm_num) hX h₀
 
 end TauCeti.Examples.ExchangeChain
