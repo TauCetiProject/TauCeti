@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Convex.Separation
 public import Mathlib.Analysis.InnerProductSpace.Orthogonal
 public import Mathlib.Topology.MetricSpace.Thickening
+import Mathlib.Analysis.Normed.Module.Ball.Pointwise
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.Convex.Recession.Basic
 import TauCeti.Topology.MetricSpace.Thickening
@@ -91,27 +92,22 @@ neighborhood radius added to the half-width. -/
 theorem TauCeti.cthickening_setOf_abs_inner_le (hν : ‖ν‖ = 1) (hw : 0 ≤ w)
     {r : ℝ} (hr : 0 ≤ r) :
     cthickening r {x | |⟪x, ν⟫| ≤ w} = {x | |⟪x, ν⟫| ≤ w + r} := by
-  have hne : {x | |⟪x, ν⟫| ≤ w}.Nonempty := ⟨0, by simpa⟩
-  ext x
-  simp only [Set.mem_ofPred_eq]
-  constructor
-  · intro hx
-    have hd := (TauCeti.mem_cthickening_iff_infDist_le hne hr).1 hx
-    rw [add_comm, ← sub_le_iff_le_add]
-    refine le_trans ((le_infDist hne).2 ?_) hd
-    intro y hy
-    rw [mem_ofPred_eq] at hy
-    have h := abs_real_inner_le_norm (x - y) ν
-    rw [inner_sub_left, hν, mul_one, ← dist_eq_norm] at h
-    exact (sub_le_sub_left hy _).trans ((abs_sub_abs_le_abs_sub _ _).trans h)
-  · intro hx
-    -- Clip the normal coordinate to the interval [-w,w].
-    let t := ⟪x, ν⟫ - max (-w) (min w ⟪x, ν⟫)
-    refine mem_cthickening_of_dist_le x (x - t • ν) r _ ?_ ?_
-    · rw [mem_ofPred_eq, inner_sub_left, real_inner_smul_left, real_inner_self_eq_norm_sq, hν]
-      simp only [one_pow, mul_one, t, sub_sub_cancel, abs_le]
-      exact ⟨le_max_left _ _, max_le (by linarith) (min_le_left _ _)⟩
-    · rw [dist_eq_norm, sub_sub_cancel, norm_smul, hν, mul_one, Real.norm_eq_abs]
-      rw [abs_le] at hx ⊢
-      unfold t
-      grind
+  have hstrip (s : ℝ) : {x | |⟪x, ν⟫| ≤ s} = innerSL ℝ ν ⁻¹' closedBall 0 s := by
+    ext x
+    simp [mem_closedBall, Real.norm_eq_abs, real_inner_comm ν]
+  rw [hstrip, hstrip]
+  refine Subset.antisymm ?_ fun x hx ↦ ?_
+  · have hlip : LipschitzWith 1 (innerSL ℝ ν) := by
+      apply ContinuousLinearMap.lipschitzWith_of_opNorm_le
+      rw [innerSL_apply_norm, hν, NNReal.coe_one]
+    simpa only [NNReal.coe_one, div_one, cthickening_closedBall hr hw, add_comm r] using
+      hlip.cthickening_preimage_subset_preimage_cthickening (R := r) (closedBall 0 w)
+  · have hsum := closedBall_add_closedBall hw hr (0 : ℝ) 0
+    rw [add_zero] at hsum
+    rw [mem_preimage, ← hsum] at hx
+    obtain ⟨a, ha, b, hb, hab⟩ := hx
+    refine mem_cthickening_of_dist_le x (x - b • ν) r _ ?_ ?_
+    · rw [mem_preimage, map_sub, ← hab, innerSL_apply_apply, real_inner_smul_right,
+        real_inner_self_eq_norm_sq, hν, one_pow, mul_one, add_sub_cancel_right]
+      exact ha
+    · simpa [dist_eq_norm, norm_smul, hν, mem_closedBall] using hb

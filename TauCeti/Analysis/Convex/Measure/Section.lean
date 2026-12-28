@@ -28,7 +28,8 @@ open Set Filter MeasureTheory Topology
 under `y ↦ t • v + L y` is left continuous at every positive `t`. No transversality
 or injectivity assumption on `L` is needed. -/
 theorem Convex.tendsto_measure_preimage_smul_add_nhdsLT
-    {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {E F : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
+    [IsTopologicalAddGroup E] [ContinuousSMul ℝ E]
     [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
     [MeasurableSpace F] [BorelSpace F]
     {μ η : Measure F} [IsFiniteMeasure μ] [Measure.IsAddHaarMeasure η] (hμ : μ ≪ η)

@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Probability.Distributions.Gaussian.Section
 public import TauCeti.Probability.Distributions.Gaussian.Planar.Deformation
-import TauCeti.Probability.Distributions.Gaussian.Planar.Mass
+import TauCeti.Probability.Cdf.Hypograph
+import TauCeti.Probability.Cdf
 
 /-!
 # An equal-mass planar profile for a symmetric convex set
@@ -40,41 +41,56 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
   {ν : E} {C : Set E} {w a : ℝ}
 
-/-- Replacing each transverse section by a half-line of the same Gaussian mass
-preserves the total mass. The two boundary sections need not be represented. -/
+/-- Replacing transverse sections by half-lines of equal probability preserves the total
+mass. The vertical law is arbitrary and only almost-everywhere matching on the open
+interval is required, even if the height is not measurable on plateaus of the cdf. -/
 theorem measureReal_prod_gaussianReal_hypograph_eq_of_cdf_eq_gaussianSectionMass
     (hν : ‖ν‖ = 1) (hC : MeasurableSet C) (hsub : C ⊆ {x | |⟪x, ν⟫| ≤ w})
-    {f : ℝ → ℝ} (hf : AEMeasurable f ((gaussianReal 0 1).restrict (Ioo (-w) w)))
-    (hm : ∀ t ∈ Ioo (-w) w, cdf (gaussianReal 0 1) (f t) = gaussianSectionMass ν C t) :
-    ((gaussianReal 0 1).prod (gaussianReal 0 1)).real
+    {ρ : Measure ℝ} [IsProbabilityMeasure ρ] {f : ℝ → ℝ}
+    (hm : ∀ᵐ t ∂(gaussianReal 0 1).restrict (Ioo (-w) w),
+      cdf ρ (f t) = gaussianSectionMass ν C t) :
+    ((gaussianReal 0 1).prod ρ).real
       {z : ℝ × ℝ | z.1 ∈ Ioo (-w) w ∧ z.2 ≤ f z.1} = (stdGaussian E).real C := by
   have : NullSingletonClass (gaussianReal 0 1) := nullSingletonClass_gaussianReal one_ne_zero
-  rw [Measure.real_prod_hypograph _ _ measurableSet_Ioo hf,
-    measureReal_stdGaussian_eq_integral_gaussianSectionMass hν hC]
+  have hρ := (monotone_cdf ρ).measurable
+  have hg := measurable_gaussianSectionMass ν hC
+  -- Outside a single null set, comparison of cdf values detects every upper bound.
+  have hle : ∀ᵐ y ∂ρ, ∀ x, cdf ρ y ≤ cdf ρ x ↔ y ≤ x := by
+    have hq : ∀ᵐ y ∂ρ, ∀ q : ℚ, ¬ ((q : ℝ) < y ∧ cdf ρ q = cdf ρ y) :=
+      ae_all_iff.2 fun q ↦ ρ.ae_not_of_lt_of_cdf_eq q
+    filter_upwards [hq] with y hy x
+    refine ⟨fun h ↦ le_of_not_gt fun hxy ↦ ?_, fun h ↦ monotone_cdf ρ h⟩
+    obtain ⟨q, hxq, hqy⟩ := exists_rat_btwn hxy
+    exact hy q ⟨hqy, le_antisymm (monotone_cdf ρ hqy.le) (h.trans (monotone_cdf ρ hxq.le))⟩
+  rw [measureReal_stdGaussian_eq_integral_gaussianSectionMass hν hC]
   calc
-    _ = ∫ t in Ioo (-w) w, gaussianSectionMass ν C t ∂gaussianReal 0 1 :=
-      setIntegral_congr_fun measurableSet_Ioo hm
+    _ = ((gaussianReal 0 1).prod (ρ.map (cdf ρ))).real
+        {z : ℝ × ℝ | z.1 ∈ Ioo (-w) w ∧ z.2 ≤ gaussianSectionMass ν C z.1} := by
+      have hmap := Measure.map_prod_map (gaussianReal 0 1) ρ measurable_id hρ
+      rw [Measure.map_id] at hmap
+      have hs : MeasurableSet {z : ℝ × ℝ | z.1 ∈ Ioo (-w) w ∧
+          z.2 ≤ gaussianSectionMass ν C z.1} :=
+        (measurableSet_Ioo.preimage measurable_fst).inter
+          (measurableSet_le measurable_snd (hg.comp measurable_fst))
+      rw [hmap, map_measureReal_apply (measurable_id.prodMap hρ) hs]
+      refine measureReal_congr (eventuallyEqSet_iff.2 ?_)
+      have hm' := (ae_restrict_iff' measurableSet_Ioo).1 hm
+      filter_upwards [Measure.quasiMeasurePreserving_fst.ae hm',
+        Measure.quasiMeasurePreserving_snd.ae hle] with z hz hy
+      simp only [mem_ofPred_eq, mem_preimage, Prod.map_fst, Prod.map_snd, id_eq]
+      exact and_congr_right fun ht ↦ by rw [← hz ht, hy]
+    _ = ∫ t in Ioo (-w) w, gaussianSectionMass ν C t ∂gaussianReal 0 1 := by
+      rw [Measure.real_prod_hypograph _ _ measurableSet_Ioo hg.aemeasurable]
+      refine integral_congr_ae (hm.mono fun t ht ↦ ?_)
+      dsimp only
+      rw [← ht, Measure.cdf_map ρ _ hρ.aemeasurable]
+      conv_rhs => rw [cdf_eq_real]
+      exact measureReal_congr (eventuallyEqSet_iff.2 (hle.mono fun y hy ↦ hy (f t)))
     _ = _ := by
       rw [Measure.restrict_congr_set Ioo_ae_eq_Icc]
       refine setIntegral_eq_integral_of_forall_compl_eq_zero fun t ht ↦
         gaussianSectionMass_eq_zero_of_lt_abs hν hsub ?_
       exact lt_of_not_ge fun h ↦ ht (abs_le.mp h)
-
-namespace GaussianPlanar
-
-/-- An even planar hypograph of Gaussian mass `2 Φ(a) - 1` has initial strip radius `a`. -/
-theorem stripRadius_zero_eq_of_measureReal_hypograph {f : ℝ → ℝ} (hw : 0 ≤ w)
-    (hf : AEMeasurable f (volume.restrict (Ioo (-w) w)))
-    (he : ∀ᵐ t ∂volume.restrict (Ioo (-w) w), f (-t) = f t)
-    (hm : ((gaussianReal 0 1).prod (gaussianReal 0 1)).real
-      {z : ℝ × ℝ | z.1 ∈ Ioo (-w) w ∧ z.2 ≤ f z.1} = 2 * cdf (gaussianReal 0 1) a - 1) :
-    stripRadius w f 0 = a := by
-  rw [measureReal_prod_gaussianReal_even_hypograph one_ne_zero hw hf he] at hm
-  apply (strictMono_cdf_gaussianReal 0 one_ne_zero).injective
-  simp only [cdf_stripRadius, stripLevel_def, cdf_gaussianReal_self 0 one_ne_zero]
-  linarith
-
-end GaussianPlanar
 
 open GaussianPlanar
 
@@ -135,7 +151,8 @@ theorem _root_.Convex.exists_eq_strip_or_gaussianSectionMass_profile
       cdf (gaussianReal 0 1) (f t) = gaussianSectionMass ν C t :=
     cdf_quantile_gaussianReal 0 one_ne_zero (hC.gaussianSectionMass_mem_Ioo hc hν hss hb ht)
   have hmass := measureReal_prod_gaussianReal_hypograph_eq_of_cdf_eq_gaussianSectionMass
-    hν hc.measurableSet hsub hf.aemeasurable hmatch
+    (ρ := gaussianReal 0 1) (f := f) hν hc.measurableSet hsub
+    ((ae_restrict_mem measurableSet_Ioo).mono hmatch)
   refine .inr ⟨f, hf, he, hmatch, hmass, ?_, ?_⟩
   · exact stripRadius_zero_eq_of_measureReal_hypograph hw.le hf.aemeasurable
       (ae_of_all _ he) (hmass.trans hm)

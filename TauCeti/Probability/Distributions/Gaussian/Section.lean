@@ -50,6 +50,18 @@ theorem gaussianSectionMass_def (ν : E) (C : Set E) (t : ℝ) :
     gaussianSectionMass ν C t =
       (stdGaussian (ℝ ∙ ν)ᗮ).real {y | t • ν + (y : E) ∈ C} := (rfl)
 
+/-- Every transverse Gaussian section has nonnegative mass. -/
+@[simp] theorem gaussianSectionMass_nonneg (ν : E) (C : Set E) (t : ℝ) :
+    0 ≤ gaussianSectionMass ν C t := by
+  rw [gaussianSectionMass_def]
+  exact measureReal_nonneg
+
+/-- Every transverse Gaussian section has mass at most one. -/
+@[simp] theorem gaussianSectionMass_le_one (ν : E) (C : Set E) (t : ℝ) :
+    gaussianSectionMass ν C t ≤ 1 := by
+  rw [gaussianSectionMass_def]
+  exact measureReal_le_one
+
 /-- All sections of the empty set have mass zero. -/
 @[simp] theorem gaussianSectionMass_empty (ν : E) (t : ℝ) :
     gaussianSectionMass ν ∅ t = 0 := by
@@ -61,18 +73,6 @@ theorem gaussianSectionMass_def (ν : E) (C : Set E) (t : ℝ) :
   simp [gaussianSectionMass_def]
 
 variable [BorelSpace E]
-
-/-- A standard normal along a unit vector plus an independent standard Gaussian
-in its orthogonal complement is standard Gaussian. -/
-theorem map_smul_add_prod_stdGaussian (hν : ‖ν‖ = 1) :
-    ((gaussianReal 0 1).prod (stdGaussian (ℝ ∙ ν)ᗮ)).map
-      (fun p ↦ p.1 • ν + (p.2 : E)) = stdGaussian E := by
-  let e := LinearIsometryEquiv.toSpanUnitSingleton (𝕜 := ℝ) ν hν
-  have he := e.measurePreserving_stdGaussian.prod (MeasurePreserving.id (stdGaussian (ℝ ∙ ν)ᗮ))
-  have hadd : MeasurePreserving (fun p : (ℝ ∙ ν) × (ℝ ∙ ν)ᗮ ↦ (p.1 : E) + p.2)
-      ((stdGaussian (ℝ ∙ ν)).prod (stdGaussian (ℝ ∙ ν)ᗮ)) (stdGaussian E) :=
-    ⟨by fun_prop, Submodule.map_add_prod_stdGaussian _⟩
-  simpa [e, Function.comp_def, stdGaussian_real] using (hadd.comp he).map_eq
 
 /-- Transverse Gaussian section masses of a Borel set are measurable in the base coordinate. -/
 @[fun_prop]
@@ -130,7 +130,7 @@ theorem gaussianSectionMass_pos_of_mem_interior (ht : t • ν ∈ interior C) :
 
 /-- For a closed set, a section has mass one precisely if the set contains
 the entire translate of the orthogonal complement. -/
-theorem gaussianSectionMass_eq_one_iff (hc : IsClosed C) :
+theorem _root_.IsClosed.gaussianSectionMass_eq_one_iff (hc : IsClosed C) :
     gaussianSectionMass ν C t = 1 ↔ ∀ y ∈ (ℝ ∙ ν)ᗮ, t • ν + y ∈ C := by
   have hs : IsClosed {y : (ℝ ∙ ν)ᗮ | t • ν + (y : E) ∈ C} :=
     hc.preimage (by fun_prop : Continuous (fun y : (ℝ ∙ ν)ᗮ ↦ t • ν + (y : E)))
@@ -144,9 +144,9 @@ theorem _root_.Convex.gaussianSectionMass_lt_one (hC : Convex ℝ C)
     (hc : IsClosed C) (hν : ‖ν‖ = 1) (hsub : C ⊂ {x | |⟪x, ν⟫| ≤ w})
     (hseg : ∀ s : ℝ, |s| ≤ w → s • ν ∈ C) (t : ℝ) :
     gaussianSectionMass ν C t < 1 := by
-  refine lt_of_le_of_ne (by rw [gaussianSectionMass_def]; exact measureReal_le_one) fun heq ↦ ?_
+  refine lt_of_le_of_ne (gaussianSectionMass_le_one ν C t) fun heq ↦ ?_
   exact hsub.ne (hC.eq_setOf_abs_inner_le_of_add_orthogonal_subset hc hν hsub.1 hseg
-    ((gaussianSectionMass_eq_one_iff hc).1 heq))
+    (hc.gaussianSectionMass_eq_one_iff.1 heq))
 
 /-- Between a centered ball and its tangent strip, a closed convex set distinct
 from the strip has nondegenerate Gaussian section masses on the open base interval. -/
