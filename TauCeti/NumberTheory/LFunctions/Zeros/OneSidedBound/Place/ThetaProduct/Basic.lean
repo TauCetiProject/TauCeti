@@ -113,7 +113,7 @@ theorem exists_isResolutionProduct
           ‖ι (θ ((P.hostWeilData s).dataHeisenbergRep 1 ((P.hostWeilData s).finVec y) F))‖ ≤ 1 := by
   classical
   have hC : L.IsCMLattice P.d t a₁ := ⟨hnp, hcm⟩
-  have hΛ := P.baseField_int_mul_mem_lattice hcm
+  have hΛ := P.baseField_int_mul_mem (fun _ ↦ hcm.cmOmega_mul_mem)
   obtain ⟨F, hF, hinv⟩ := (P.hostWeilData s).exists_isResolutionProduct_monomialSection (b := b)
     (w := w) (m := m) (M := M) hcm P.d_mod_eight
     (fun τ ↦ P.apply_traceOne_hostWeilData s ((P.hostCMType s).embedding_mem τ))
@@ -163,7 +163,8 @@ theorem exists_isResolutionProduct_pow_of_isPrimitiveRoot
           ‖ι (θ ((P.hostWeilData s).dataHeisenbergRep 1 ((P.hostWeilData s).finVec y) F))‖ ≤ 1 := by
   classical
   exact P.exists_isResolutionProduct s hcm hnp
-    (fun k : Fin (P.q₁ s) ↦ P.pow_mem_toFractionalIdeal_of_isPrimitiveRoot s hz (k : ℕ))
+    (fun k : Fin (P.q₁ s) ↦ P.mem_toFractionalIdeal_of_isIntegral s
+      ((hz.isIntegral (A := ℤ) (P.q₁_pos s)).pow (k : ℕ)))
     (m := fun _ ↦ 1) (M := (P.q₁ s : ℝ))
     (fun τ₁ τ₂ ↦ by
       simp only [Nat.cast_one, one_mul]
@@ -203,7 +204,8 @@ theorem exists_isResolutionProduct_pow_prod_of_isPrimitiveRoot {κ : Type*} [Fin
           ‖ι (θ ((P.hostWeilData s).dataHeisenbergRep 1 ((P.hostWeilData s).finVec y) F))‖ ≤ 1 := by
   classical
   exact P.exists_isResolutionProduct s hcm hnp
-    (fun i : Fin (P.q₁ s) × κ ↦ P.pow_mem_toFractionalIdeal_of_isPrimitiveRoot s hz (i.1 : ℕ))
+    (fun i : Fin (P.q₁ s) × κ ↦ P.mem_toFractionalIdeal_of_isIntegral s
+      ((hz.isIntegral (A := ℤ) (P.q₁_pos s)).pow (i.1 : ℕ)))
     (m := fun _ ↦ 1) (M := (Fintype.card κ : ℝ) * (P.q₁ s : ℝ))
     (fun τ₁ τ₂ ↦ by
       simp only [Nat.cast_one, one_mul, Fintype.sum_prod_type_right, Finset.sum_const,

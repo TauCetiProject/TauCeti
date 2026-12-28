@@ -216,7 +216,8 @@ private theorem not_isReal_and_mul_mem (hp : d.Prime)
   · have h' := congr($(ComplexEmbedding.isReal_iff.mp h) (y₀ : K))
     rw [ComplexEmbedding.conjugate_coe_eq, hy₀, conj_eq_iff_im] at h'
     simp [cmOmega_def, hp.ne_zero] at h'
-  · exact hM.isCMPoint.mul_mem_of_exists_int_add_mul_cmOmega ((hι _).1 ⟨y, rfl⟩) hl
+  · exact mul_mem_of_exists_int_add_mul_cmOmega (fun _ ↦ hM.isCMPoint.cmOmega_mul_mem)
+      ((hι _).1 ⟨y, rfl⟩) hl
 
 /-- Apply the class mean to a family of scaled ideal lattices indexed by a translate
 of the ideal classes. The norm product fixes the scale of the base lattice. -/
