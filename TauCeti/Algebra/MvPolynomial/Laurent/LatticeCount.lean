@@ -124,12 +124,12 @@ theorem finite_setOf_newtonConeMonoid_gauge_le (φ : LaurentRing R K) (a : ℝ) 
   ((finite_setOf_mem_hull_newtonPolytope_and_gauge_le φ a).preimage
     Subtype.val_injective.injOn).subset fun m hm ↦ ⟨mem_newtonConeMonoid.1 m.property, hm⟩
 
-/-- **Induction on the Newton height.** For finitely many variables, a property of submodules that
-holds for `0`, and holds for `F_b` as soon as it holds for every `F_c` with `c < b`, holds for every
-`F_b`. This is well-founded because only finitely many exponents have height at most `b`: `F_b`
-equals `F_{b₀}` for the largest height `b₀ ≤ b` of an exponent in the cone, and every `F_c` with
-`c < b₀` misses the monomials of height `b₀`. -/
-theorem newtonFiltration_induction [Finite K] {φ : LaurentRing R K}
+/-- **Induction on the Newton height.** A property of submodules that holds for `0`, and holds for
+`F_b` as soon as it holds for every `F_c` with `c < b`, holds for every `F_b`. This is well-founded
+because only finitely many exponents have height at most `b`: `F_b` equals `F_{b₀}` for the largest
+height `b₀ ≤ b` of an exponent in the cone, and every `F_c` with `c < b₀` misses the monomials of
+height `b₀`. There may be infinitely many variables. -/
+theorem newtonFiltration_induction {φ : LaurentRing R K}
     {P : Submodule R (LaurentRing R K) → Prop} (hbot : P ⊥)
     (hstep : ∀ b, (∀ c < b, P (newtonFiltration φ c)) → P (newtonFiltration φ b)) (b : ℝ) :
     P (newtonFiltration φ b) := by
