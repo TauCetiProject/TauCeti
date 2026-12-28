@@ -130,7 +130,8 @@ theorem gasKernel_of_ne_zero {s : ℝ} (hs : s ≠ 0) {x : E} (hx : x ≠ 0) :
 
 /-- For `1 ≤ ‖z‖`, the absolute value of the real kernel is bounded by `C * ‖z‖ ^ β`
 for some `C ≥ 0` independent of `z`. Any `β ≥ -s` works, with `β > 0` required when `s = 0`. -/
-theorem gasKernel_toReal_tail {s β : ℝ} (hβ : -s ≤ β) (hlog : s = 0 → 0 < β) :
+theorem exists_norm_gasKernel_toReal_le_mul_rpow {s β : ℝ}
+    (hβ : -s ≤ β) (hlog : s = 0 → 0 < β) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ z : E, 1 ≤ ‖z‖ → ‖(gasKernel s z).toReal‖ ≤ C * ‖z‖ ^ β := by
   by_cases hs0 : s = 0
   · subst s

@@ -101,7 +101,8 @@ private theorem exists_gasKernel_sub_bound {E : Type*} [SeminormedAddCommGroup E
     rcases hm with hs0 | ⟨β, hβ, hβs, hm⟩
     · exact ⟨0, le_rfl, (neg_neg_of_pos hs0).le, fun h ↦ (hs0.ne h.symm).elim, hzero⟩
     · exact ⟨β, hβ.le, hβs, fun _ ↦ hβ, hm⟩
-  obtain ⟨C, hC, hbound⟩ := gasKernel_toReal_tail (E := E) hβs hlog
+  obtain ⟨C, hC, hbound⟩ :=
+    exists_norm_gasKernel_toReal_le_mul_rpow (E := E) hβs hlog
   refine ⟨β, C * 2 ^ β, hβ, fun x y hy hx ↦ ?_⟩
   have hlow : 1 ≤ ‖x - y‖ := by linarith [norm_sub_norm_le x y]
   have hupp : ‖x - y‖ ≤ 2 * ‖x‖ := by linarith [norm_sub_le x y]
