@@ -42,6 +42,8 @@ is equivalent to generation of the coordinate ring by matrix coefficients and th
 * `TauCeti.Comodule.IsFaithful.finite`: a faithful comodule is finite over the base ring.
 * `TauCeti.Comodule.coordinateBialgHom_surjective_iff_isFaithful`: faithfulness is surjectivity
   of the coordinate morphism for any basis.
+* `TauCeti.Comodule.IsFaithful.finiteType`: a commutative Hopf algebra with a faithful comodule is
+  of finite type.
 * `TauCeti.Comodule.isFaithful_iff_matrixCoefficientSubalgebra_sup_antipode_eq_top`: the
   matrix-coefficient criterion for faithfulness.
 * `TauCeti.Comodule.IsFaithful.matrixCoefficientSubalgebra_sup_antipode_eq_top`: the generation
@@ -50,6 +52,8 @@ is equivalent to generation of the coordinate ring by matrix coefficients and th
   bialgebra morphism preserves faithfulness.
 * `TauCeti.Comodule.pointsAction_injective_of_isFaithful`: a faithful comodule separates
   algebra-valued points.
+* `TauCeti.Comodule.IsFaithful.subsingleton_points`: a group with a faithful representation on the
+  zero module has only one point.
 * `TauCeti.Comodule.eq_one_of_ofLinearEquiv_pointsAction_eq_one_of_isFaithful`: a point acting
   trivially on a faithful comodule is the identity point.
 * `TauCeti.Comodule.isClosedImmersion_coordinateGroupSchemeHom_iff_of_bases`: faithfulness is
@@ -298,6 +302,13 @@ theorem coordinateBialgHom_surjective_iff_isFaithful (b : Basis (Fin d) k V) :
   rw [isFaithful_iff_isClosedImmersion_coordinateGroupSchemeHom b,
     isClosedImmersion_coordinateGroupSchemeHom_iff]
 
+/-- A commutative Hopf algebra with a faithful comodule is of finite type. -/
+theorem IsFaithful.finiteType (hV : IsFaithful (k := k) (H := H) (V := V)) :
+    Algebra.FiniteType k H := by
+  obtain ⟨_, b, -⟩ := isFaithful_def.mp hV
+  exact .of_surjective (coordinateBialgHom (H := H) b).toAlgHom
+    ((coordinateBialgHom_surjective_iff_isFaithful b).mpr hV)
+
 /-- Corestricting a faithful finite free comodule along a surjective bialgebra morphism gives a
 faithful comodule over the codomain. Geometrically, restricting a faithful representation to a
 closed subgroup remains faithful. -/
@@ -347,6 +358,12 @@ theorem pointsAction_injective_of_isFaithful
   refine eq_of_endOfPoint_eq_of_matrixCoefficientSubalgebra_sup_antipode_eq_top _ _ ?_
     hV.matrixCoefficientSubalgebra_sup_antipode_eq_top
   simpa only [pointsAction_toLinearMap] using congrArg LinearEquiv.toLinearMap haction
+
+/-- An affine group with a faithful representation on the zero module has only one point. -/
+theorem IsFaithful.subsingleton_points [Subsingleton V]
+    (hV : IsFaithful (k := k) (H := H) (V := V)) (K : Type*) [CommSemiring K] [Algebra k K] :
+    Subsingleton (WithConv (H →ₐ[k] K)) :=
+  (pointsAction_injective_of_isFaithful (K := K) hV).subsingleton
 
 /-- A point acting as the identity of the general linear group of a faithful comodule is the
 identity point. -/

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.MonopoleMap
+public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.MonopoleMap.Basic
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Sobolev.MonopoleMap.Basic
 
 /-!

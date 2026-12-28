@@ -39,7 +39,7 @@ equations whose coefficients involve curvature, such as the Jacobi equation alon
 * `CovariantDerivative.eventually_norm_curvatureTensor_le`: the curvature tensor is bounded near
   each point.
 * `CovariantDerivative.exists_norm_curvatureTensor_le_of_isCompact`: the curvature tensor is
-  bounded on each compact set.
+  bounded on each compact set, by a nonnegative constant.
 * `IsCompact.exists_pos_mul_norm_sq_le_ricciTensor`: positive Ricci curvature has a uniform
   positive lower bound on each compact set.
 * `CovariantDerivative.exists_pos_mul_norm_sq_le_ricciTensor_of_compactSpace`: the corresponding
@@ -139,19 +139,22 @@ theorem eventually_norm_curvatureTensor_le (x₀ : M) :
     _ = _ := by ring
 
 /-- On a compact set, the curvature tensor of a smooth connection is bounded for continuous fibre
-metrics: `‖R(u, v)w‖ ≤ C ‖u‖ ‖v‖ ‖w‖` at every point of the set. -/
+metrics: `‖R(u, v)w‖ ≤ C ‖u‖ ‖v‖ ‖w‖` at every point of the set, with `C ≥ 0`. -/
 theorem exists_norm_curvatureTensor_le_of_isCompact {K : Set M} (hK : IsCompact K) :
-    ∃ C, ∀ x ∈ K, ∀ (u v : TangentSpace I x) (w : V x),
+    ∃ C, 0 ≤ C ∧ ∀ x ∈ K, ∀ (u v : TangentSpace I x) (w : V x),
       ‖cov.curvatureTensor x u v w‖ ≤ C * ‖u‖ * ‖v‖ * ‖w‖ := by
-  refine hK.induction_on ⟨0, by simp⟩ (fun _ _ hst ⟨C, hC⟩ ↦ ⟨C, fun x hx ↦ hC x (hst hx)⟩)
-    (fun _ _ ⟨C, hC⟩ ⟨C', hC'⟩ ↦ ⟨max C C', fun x hx u v w ↦ ?_⟩) fun x _ ↦ ?_
+  refine hK.induction_on ⟨0, le_rfl, by simp⟩
+    (fun _ _ hst ⟨C, hC0, hC⟩ ↦ ⟨C, hC0, fun x hx ↦ hC x (hst hx)⟩)
+    (fun _ _ ⟨C, hC0, hC⟩ ⟨C', _, hC'⟩ ↦ ⟨max C C', le_max_of_le_left hC0, fun x hx u v w ↦ ?_⟩)
+    fun x _ ↦ ?_
   · rcases hx with hx | hx
     · exact (hC x hx u v w).trans (by gcongr; exact le_max_left C C')
     · exact (hC' x hx u v w).trans (by gcongr; exact le_max_right C C')
   · obtain ⟨C, hC⟩ := cov.eventually_norm_curvatureTensor_le x
     exact ⟨{y | ∀ (u v : TangentSpace I y) (w : V y),
-      ‖cov.curvatureTensor y u v w‖ ≤ C * ‖u‖ * ‖v‖ * ‖w‖}, mem_nhdsWithin_of_mem_nhds hC, C,
-      fun _ hy ↦ hy⟩
+      ‖cov.curvatureTensor y u v w‖ ≤ C * ‖u‖ * ‖v‖ * ‖w‖}, mem_nhdsWithin_of_mem_nhds hC,
+      max C 0, le_max_right C 0,
+      fun _ hy u v w ↦ (hy u v w).trans (by gcongr; exact le_max_left C 0)⟩
 
 end CovariantDerivative
 

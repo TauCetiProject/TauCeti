@@ -504,7 +504,7 @@ theorem sub_smul_mem_sectionClassicalPseudodifferentialOperators_of_forall_apply
     (mem_sectionClassicalPseudodifferentialOperators_of_forall_apply_eq_integral ν hρ hΦ hΨ hσ hP
       hQ) (Submodule.smul_mem _ _ hP) fun x ξ ↦ by
     rw [sectionClassicalPrincipalSymbol_eq_measureReal_univ_smul_of_forall_eq ν hρ hΦ hΨ hσ hP hQ
-      hinv, sectionClassicalPrincipalSymbol_smul hP]
+      hinv, sectionClassicalPrincipalSymbol_smul]
 
 end Average
 

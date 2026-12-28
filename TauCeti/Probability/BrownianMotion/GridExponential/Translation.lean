@@ -177,11 +177,7 @@ theorem map_add_eq_map_withDensity_gridExponential (hB : IsPreBrownianReal B P)
         fun ω (j : Fin (n + 1)) ↦ B (τ j) ω := by
   rw [← hB.map_add_sum_eq_map_withDensity_gridExponential hτ]
   congr with ω j
-  have hsum : ∑ i ∈ Finset.range j, (h (τ (i + 1)) - h (τ i)) / ((τ (i + 1) : ℝ) - τ i) *
-      ((τ (i + 1) : ℝ) - τ i) = ∑ i ∈ Finset.range j, (h (τ (i + 1)) - h (τ i)) := by
-    refine Finset.sum_congr rfl fun i _ ↦ div_mul_cancel_of_imp fun hi0 ↦ ?_
-    rw [NNReal.coe_injective (sub_eq_zero.1 hi0), sub_self]
-  rw [hsum, Finset.sum_range_sub fun i ↦ h (τ i), h0, sub_zero]
+  rw [sum_slope_mul, h0, sub_zero]
 
 /-- The law of the values of `B + h` along a grid is absolutely continuous with respect to the law
 of the values of `B`. -/
