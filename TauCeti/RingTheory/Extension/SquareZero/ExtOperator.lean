@@ -380,9 +380,8 @@ theorem mk₀_comp_extTwoClass {N N' : ModuleCat.{v} B} (f : N ⟶ N') (x : Exal
 `Exal_A(B, M)` by pushout along multiplication by `b`. -/
 theorem extTwoClass_map_lsmul (N : ModuleCat.{v} B) (b : B) (x : Exal A B M) :
     extTwoClass.{w} N (Exal.map (LinearMap.lsmul B M b) x) = b • extTwoClass N x := by
-  have h : ModuleCat.ofHom (LinearMap.lsmul B M b) = b • 𝟙 (ModuleCat.of B M) := by
-    ext
-    simp
+  have h : ModuleCat.ofHom (LinearMap.lsmul B M b) = b • 𝟙 (ModuleCat.of B M) :=
+    ModuleCat.lsmul_eq_smul_id (.of B M) b
   rw [extTwoClass_map, h, MonoidalLinear.smul_whiskerRight, id_whiskerRight, Ext.mk₀_smul,
     Ext.comp_smul, Ext.comp_mk₀_id]
 
