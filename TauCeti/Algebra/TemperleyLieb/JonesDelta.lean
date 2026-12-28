@@ -50,6 +50,16 @@ theorem jonesDelta_eq_neg_inv_sq_add_sq (a : Rˣ) :
 theorem jonesDelta_inv (a : Rˣ) : jonesDelta a⁻¹ = jonesDelta a := by
   rw [jonesDelta_def, inv_inv, ← jonesDelta_eq_neg_inv_sq_add_sq]
 
+/-- The Jones loop value at `a = 1` is `-2`. -/
+theorem jonesDelta_one : jonesDelta (1 : Rˣ) = -2 := by
+  rw [jonesDelta_def, inv_one, Units.val_one]
+  norm_num
+
+/-- The Jones loop value at `a = -1` is `-2`. -/
+theorem jonesDelta_neg_one : jonesDelta (-1 : Rˣ) = -2 := by
+  rw [jonesDelta_def, inv_neg_one, Units.val_neg, Units.val_one]
+  norm_num
+
 /-- The Jones loop value is `p + p⁻¹` for the unit `p = -a⁻²`, which is the Hecke parameter whose
 Temperley-Lieb quotient carries the Jones representation
 (`TauCeti.TypeAHeckeAlgebra.toTemperleyLieb_braidHom`). -/

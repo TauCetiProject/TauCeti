@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Monoidal.Rigid.Basic
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Monoidal
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Preadditive
+public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Symmetric
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Matrix.Basic
 public import TauCeti.LinearAlgebra.Determinant.FinTwoPairing
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Tensor.Product
@@ -37,6 +38,8 @@ The standard representation of `SL₂` is the main example, in
   `TauCeti.FGComoduleCat.detPairing_evaluation_tmul`: its coevaluation and its evaluation.
 * `TauCeti.FGComoduleCat.detPairing_circle`: its closed circle is `-2`.
 * `TauCeti.FGComoduleCat.detPairing_evaluation_surjective`: its evaluation is surjective.
+* `TauCeti.FGComoduleCat.braiding_hom_eq_id_add_detPairing`: the flip of `M ⊗ M` is the identity
+  plus the evaluation followed by the coevaluation.
 
 ## References
 
@@ -178,6 +181,17 @@ theorem detPairing_circle (h : (Comodule.coefficientMatrix (C := C) b).det = 1) 
 theorem detPairing_evaluation_surjective (h : (Comodule.coefficientMatrix (C := C) b).det = 1) :
     Function.Surjective (@ExactPairing.evaluation _ _ _ _ _ (detPairing h)) := fun c ↦
   ⟨b 0 ⊗ₜ[R] (c • b 1), (detPairing_evaluation_tmul h _ _).trans <| by simp⟩
+
+/-- **The flip of `M ⊗ M`, for a rank two comodule `M` of determinant one**, is the identity plus
+the evaluation of `detPairing` followed by its coevaluation. -/
+theorem braiding_hom_eq_id_add_detPairing
+    (h : (Comodule.coefficientMatrix (C := C) b).det = 1) :
+    (β_ (of (R := R) (C := C) M : FGComoduleCat.{u, v, u} R C) (of (R := R) (C := C) M)).hom =
+      𝟙 _ + @ExactPairing.evaluation _ _ _ _ _ (detPairing h) ≫
+        @ExactPairing.coevaluation _ _ _ _ _ (detPairing h) :=
+  hom_ext_toLinearMap <| TensorProduct.ext' fun v w ↦
+    (braiding_hom_apply v w).trans <|
+      LinearMap.congr_fun b.comm_eq_id_add_detCup_comp_detCap (v ⊗ₜ[R] w)
 
 end FGComoduleCat
 
