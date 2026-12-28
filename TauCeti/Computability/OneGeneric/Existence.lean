@@ -167,16 +167,20 @@ theorem exists_isOneGeneric_turingJoin_jump_empty_turingEquivalent {D : Set ℕ}
   -- stage `s` moves into the `s`-th c.e. set if possible, and then adds the bit `s ∈ D`
   let stage (s : ℕ) : List Bool :=
     Nat.rec (motive := fun _ => List Bool) [] (fun s σ => meet s σ ++ [decide (s ∈ D)]) s
-  have hstage : ∀ s, meet s (stage s) <+: stage (s + 1) := fun s => List.prefix_append _ _
+  have hstage_succ : ∀ s, stage (s + 1) = meet s (stage s) ++ [decide (s ∈ D)] := fun _ => rfl
+  have hstage : ∀ s, meet s (stage s) <+: stage (s + 1) := fun s =>
+    hstage_succ s ▸ List.prefix_append _ _
   have hpref : ∀ s, stage s <+: stage (s + 1) := fun s => (hmeet s _).trans (hstage s)
   have hlen : ∀ s, (stage s).length < (stage (s + 1)).length := fun s =>
-    (hmeet s _).length_le.trans_lt (by simp [stage])
+    (hmeet s _).length_le.trans_lt (by simp [hstage_succ])
   have hcovers : ∀ x, ∃ s, x < (stage s).length := fun x =>
     ⟨x + 1, (Nat.lt_succ_self x).trans_le ((strictMono_nat_of_lt_succ hlen).id_le (x + 1))⟩
   set G := TauCeti.bitLimit stage
   -- the bit added at stage `s` can be read off from `G`, given the string it was added to
   have hcode : ∀ s, (meet s (stage s)).length ∈ G ↔ s ∈ D := fun s => by
-    rw [(extendsBits_concat.1 (TauCeti.extendsBits_bitLimit hpref (s + 1))).2, decide_eq_true_iff]
+    have h := TauCeti.extendsBits_bitLimit hpref (s + 1)
+    rw [hstage_succ] at h
+    rw [(extendsBits_concat.1 h).2, decide_eq_true_iff]
   refine ⟨G, isOneGeneric_bitLimit hmeet hW hstage,
     oracle_turingJoin_turingReducible_iff.2 ⟨?_, hD⟩, ?_⟩
   · refine TauCeti.turingReducible_bitLimit_of_computableIn hpref hcovers ?_
@@ -197,8 +201,7 @@ theorem exists_isOneGeneric_turingJoin_jump_empty_turingEquivalent {D : Set ℕ}
       | zero => rfl
       | succ s ih =>
         simp only [id_eq] at ih ⊢
-        simp only [ih, hcode]
-        rfl
+        simp only [ih, hcode, hstage_succ]
     refine (D.turingReducible_iff_computableIn_indicator O).2 <|
       (((G.turingReducible_iff_computableIn_indicator O).1
         (oracle_turingReducible_turingJoin_left _ _)).comp <| Primrec.list_length.computableIn.comp
