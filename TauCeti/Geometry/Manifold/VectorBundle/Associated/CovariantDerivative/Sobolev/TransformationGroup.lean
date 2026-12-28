@@ -78,6 +78,10 @@ consequences.
   same equation shows that the limit is `A`. So `g` fixes the smooth connections, which are dense.
   Hence `g = 1`, and `sobolevGaugeAction` is well defined.
 
+In the first case the sections `ξ` need not be smooth. For `G = SU(2)`, `P` trivial and a map
+`ν : M → 𝔰𝔲(2)` of class `H^(s + 1)` with values in the sphere of the `X` with `X² = -1`, the
+section `ξ = 2 π ν` has gauge function `1`, whether or not `ν` is smooth.
+
 ## References
 
 * S. K. Donaldson and P. B. Kronheimer, *The Geometry of Four-Manifolds*, Oxford University Press,
@@ -355,9 +359,10 @@ private theorem isSmoothLimit_of_mem_sobolevGaugeActionGraph {hs : finrank ℝ E
 `sobolevGaugeActionGraph`. -/
 private theorem bijective_fst_sobolevGaugeActionGraph (hs : finrank ℝ E < 2 * s) :
     Function.Bijective (Prod.fst ∘ (sobolevGaugeActionGraph hΘ A B hs).subtype) := by
-  refine ⟨(injective_iff_map_eq_one ((MonoidHom.fst _ _).comp
-    (sobolevGaugeActionGraph hΘ A B hs).subtype)).2 fun p hp ↦ ?_, fun ⟨u, hu⟩ ↦ ?_⟩
-  · have hp₁ : p.val.1 = 1 := hp
+  rw [← MonoidHom.coe_fst, ← MonoidHom.coe_comp]
+  refine ⟨(injective_iff_map_eq_one _).2 fun p hp ↦ ?_, fun ⟨u, hu⟩ ↦ ?_⟩
+  · have hp₁ : p.val.1 = 1 := by
+      rwa [MonoidHom.comp_apply, MonoidHom.coe_fst, Subgroup.subtype_apply] at hp
     have h := isSmoothLimit_of_mem_sobolevGaugeActionGraph hΘ A B p.property
     rw [hp₁] at h
     exact Subtype.ext (Prod.ext hp₁ (Subtype.ext

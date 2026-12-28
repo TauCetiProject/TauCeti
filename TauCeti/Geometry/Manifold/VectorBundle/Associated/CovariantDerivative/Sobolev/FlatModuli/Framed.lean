@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.FlatModuli.Homeomorph
+import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
 import TauCeti.Geometry.Manifold.Topology
 import TauCeti.Topology.Algebra.ConstMulAction.Invariant
 
@@ -186,15 +187,18 @@ private theorem eventually_exists_gaugeGroup_apply_eq (a : B.sobolevSpace s)
       (congrArg _ (LinearEquiv.map_zero _)).trans (LinearMap.map_zero _)
   have hact := ((covariantDerivative (F := AdjointModule IG G) Θ).contDiff_sobolevGaugeExp A B
     (oneFormAction I₀ IG P (AdjointModule IG G)) hs (n := 0)).continuous
-  have hF := hact.comp (hσ.neg.prodMk (hact.comp (.prodMk_left a)))
+  have hF : Continuous fun ξ ↦ (covariantDerivative (F := AdjointModule IG G) Θ).sobolevGaugeExp A B
+      (oneFormAction I₀ IG P (AdjointModule IG G)) hs (-σ' ξ)
+        ((covariantDerivative (F := AdjointModule IG G) Θ).sobolevGaugeExp A B
+          (oneFormAction I₀ IG P (AdjointModule IG G)) hs ξ a) :=
+    hact.comp (hσ.neg.prodMk (hact.comp (.prodMk_left a)))
   have hF0 : (covariantDerivative (F := AdjointModule IG G) Θ).sobolevGaugeExp A B
       (oneFormAction I₀ IG P (AdjointModule IG G)) hs (-σ' 0)
         ((covariantDerivative (F := AdjointModule IG G) Θ).sobolevGaugeExp A B
           (oneFormAction I₀ IG P (AdjointModule IG G)) hs 0 a) = a := by
     rw [hσ'0, neg_zero, CovariantDerivative.sobolevGaugeExp_zero,
       CovariantDerivative.sobolevGaugeExp_zero]
-  refine mem_of_superset (hF.continuousAt.preimage_mem_nhds (x := 0) (t := V)
-    ((congrArg (V ∈ 𝓝 ·) hF0).mpr hV)) fun ξ hξ ↦ ?_
+  filter_upwards [(hF.tendsto' 0 a hF0).eventually_mem hV] with ξ hξ
   have hv : sobolevGaugeFunction (P := P) A hs' (σ' ξ) ∈ gaugeGroup G P I₀ IG := by
     rw [sobolevGaugeFunction_ofContMDiffSection]
     exact mulInvariantExp_mem_gaugeGroup (mem_adTensorialForms.1 (σ ξ).property)
@@ -220,8 +224,9 @@ theorem exists_based_smul_eq_weaklyFlatConnectionsOfSmooth
   let u₁ : sobolevGaugeGroup (P := P) A hs' := ⟨v, gaugeGroup_le_sobolevGaugeGroup A _ v.property⟩
   let u₂ : sobolevGaugeGroup (P := P) A hs' :=
     ⟨_, sobolevGaugeFunction_mem_sobolevGaugeGroup A hs' (-ξ)⟩
-  have hu : (u₁ * u₂).val y₀ = 1 :=
-    (congrArg₂ (· * ·) hv (congrFun (sobolevGaugeFunction_neg A hs' ξ) y₀)).trans (mul_inv_cancel _)
+  have hu₂ : u₂.val = (sobolevGaugeFunction A hs' ξ)⁻¹ := sobolevGaugeFunction_neg A hs' ξ
+  have hu : (u₁ * u₂).val y₀ = 1 := by
+    rw [Subgroup.coe_mul, Pi.mul_apply, hv, hu₂, Pi.inv_apply, mul_inv_cancel]
   have h₂ : sobolevGaugeAction hΘ A B hs u₂ • a =
       weaklyFlatConnectionsOfSmooth hβ hΘ A B C hs ht α := by
     refine Subtype.ext ?_
@@ -229,9 +234,8 @@ theorem exists_based_smul_eq_weaklyFlatConnectionsOfSmooth
       CovariantDerivative.sobolevGaugeExpHomeomorph_apply, neg_neg, hα]
   have h₁ := sobolevGaugeAction_smul_weaklyFlatConnectionsOfSmooth hβ hΘ A B C hs ht v.property α
   have hg : sobolevGaugeAction hΘ A B hs (u₁ * u₂) • a =
-      weaklyFlatConnectionsOfSmooth hβ hΘ A B C hs ht (v • α) :=
-    (congrArg (· • a) (MonoidHom.map_mul _ u₁ u₂)).trans
-      ((mul_smul _ _ a).trans ((congrArg (sobolevGaugeAction hΘ A B hs u₁ • ·) h₂).trans h₁))
+      weaklyFlatConnectionsOfSmooth hβ hΘ A B C hs ht (v • α) := by
+    rw [map_mul, mul_smul, h₂, h₁]
   refine ⟨⟨_, (mem_basedSobolevGaugeTransformationGroup_iff hΘ A B).2 ⟨_, hu, rfl⟩⟩, ?_, v • α, ?_⟩
   · rw [basedSobolevGaugeTransformationGroup_smul_def, hg, ← h₁]
     refine hVU ?_
@@ -245,23 +249,18 @@ sending the class of a smooth flat connection to its class under the based Sobol
 bijection. -/
 def framedFlatModuliEquivFramedSobolevFlatModuli :
     framedFlatModuli I₀ IG hβ y₀ ≃ framedSobolevFlatModuli hβ hΘ A B C hs ht y₀ :=
-  .ofBijective (Quotient.map' (weaklyFlatConnectionsOfSmooth hβ hΘ A B C hs ht) fun _ _ h ↦
-      (weaklyFlatConnectionsOfSmooth_mem_orbit_based_iff hβ hΘ A B C hs ht y₀).2 h) <| by
-    refine ⟨?_, ?_⟩
-    · rintro ⟨α⟩ ⟨α'⟩ h
-      exact Quotient.sound' ((weaklyFlatConnectionsOfSmooth_mem_orbit_based_iff hβ hΘ A B C hs ht
-        y₀).1 (Quotient.exact' h))
-    · rintro ⟨a⟩
-      obtain ⟨g, -, α, hα⟩ := exists_based_smul_eq_weaklyFlatConnectionsOfSmooth hβ hΘ A B C hs ht
-        y₀ a univ_mem
-      exact ⟨Quotient.mk'' α, Quotient.sound' ⟨g, hα.symm⟩⟩
+  MulAction.orbitRelQuotientEquivOfIff (weaklyFlatConnectionsOfSmooth hβ hΘ A B C hs ht)
+    (fun _ _ ↦ weaklyFlatConnectionsOfSmooth_mem_orbit_based_iff hβ hΘ A B C hs ht y₀) fun a ↦ by
+      obtain ⟨g, -, α, hα⟩ :=
+        exists_based_smul_eq_weaklyFlatConnectionsOfSmooth hβ hΘ A B C hs ht y₀ a univ_mem
+      exact ⟨α, g⁻¹, inv_smul_eq_iff.2 hα⟩
 
 /-- The bijection sends the class of `α` to the framed Sobolev class of `α`. -/
 @[simp]
 theorem framedFlatModuliEquivFramedSobolevFlatModuli_mk (α : flatConnectionForms G P I₀ IG hβ) :
     framedFlatModuliEquivFramedSobolevFlatModuli hβ hΘ A B C hs ht y₀ (Quotient.mk'' α) =
       Quotient.mk'' (weaklyFlatConnectionsOfSmooth hβ hΘ A B C hs ht α) :=
-  (rfl)
+  MulAction.orbitRelQuotientEquivOfIff_mk _ _ _ α
 
 /-- The inverse of the bijection sends the framed Sobolev class of a smooth flat connection `α` to
 the class of `α`. -/

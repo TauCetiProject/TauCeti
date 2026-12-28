@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.FlatModuli
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.TransformationGroup
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.WeaklyFlat
+import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.Gauge.Invariance.Curvature
 
 /-!
@@ -308,23 +309,18 @@ bijection from smooth flat connections modulo smooth gauge transformations to we
 connections of class `H^s` modulo `sobolevGaugeTransformationGroup`. -/
 def flatModuliEquivSobolevFlatModuli :
     flatModuli G P I₀ IG hβ ≃ sobolevFlatModuli hβ hΘ A B C hs ht :=
-  .ofBijective (Quotient.map' (weaklyFlatConnectionsOfSmooth hβ hΘ A B C hs ht) fun _ _ h ↦
-      (weaklyFlatConnectionsOfSmooth_mem_orbit_iff hβ hΘ A B C hs ht).2 h) <| by
-    refine ⟨?_, ?_⟩
-    · rintro ⟨α⟩ ⟨α'⟩ h
-      exact Quotient.sound' ((weaklyFlatConnectionsOfSmooth_mem_orbit_iff hβ hΘ A B C hs ht).1
-        (Quotient.exact' h))
-    · rintro ⟨a⟩
+  MulAction.orbitRelQuotientEquivOfIff (weaklyFlatConnectionsOfSmooth hβ hΘ A B C hs ht)
+    (fun _ _ ↦ weaklyFlatConnectionsOfSmooth_mem_orbit_iff hβ hΘ A B C hs ht) fun a ↦ by
       obtain ⟨g, -, α, hα⟩ := exists_smul_eq_weaklyFlatConnectionsOfSmooth hβ hΘ A B C hs ht a
         univ_mem
-      exact ⟨Quotient.mk'' α, Quotient.sound' ⟨g, hα.symm⟩⟩
+      exact ⟨α, g⁻¹, inv_smul_eq_iff.2 hα⟩
 
 /-- The bijection sends the class of `α` to the Sobolev class of `α`. -/
 @[simp]
 theorem flatModuliEquivSobolevFlatModuli_mk (α : flatConnectionForms G P I₀ IG hβ) :
     flatModuliEquivSobolevFlatModuli hβ hΘ A B C hs ht (Quotient.mk'' α) =
       Quotient.mk'' (weaklyFlatConnectionsOfSmooth hβ hΘ A B C hs ht α) :=
-  (rfl)
+  MulAction.orbitRelQuotientEquivOfIff_mk _ _ _ α
 
 /-- The inverse of the bijection sends the Sobolev class of a smooth flat connection `α` to the
 class of `α`. -/

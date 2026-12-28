@@ -188,7 +188,10 @@ theorem exists_continuous_sobolevGaugeFunction_apply_eq [ContMDiffFiberBundle �
   refine ⟨fun ξ ↦ Z (X ξ), ?_, by simp only [hX0, map_zero], fun ξ ↦ ?_⟩
   · exact (A.ofContMDiffSection r ∘ₗ adTensorialZeroFormsEquivSection.toLinearMap ∘ₗ
       Z).continuous_of_finiteDimensional.comp hX
-  · rw [sobolevGaugeFunction_ofContMDiffSection, sobolevGaugeFunction_apply]
-    exact congrArg _ ((evalAdTensorialForms_apply y₀ _).symm.trans (LinearMap.congr_fun hZ (X ξ)))
+  · have hZX : (Z (X ξ)).val.val y₀ 0 = X ξ := by
+      rw [← evalAdTensorialForms_apply, ← LinearMap.comp_apply, hZ, LinearMap.id_apply]
+    rw [sobolevGaugeFunction_ofContMDiffSection, sobolevGaugeFunction_apply]
+    -- The values in `hZX` lie in the model space `EG`, which is the Lie algebra by definition.
+    exact congrArg _ hZX
 
 end TauCeti.AssociatedBundle
