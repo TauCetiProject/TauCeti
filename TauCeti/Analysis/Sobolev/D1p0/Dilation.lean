@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Sobolev.D1p0.Basic
+public import TauCeti.Analysis.Sobolev.D1p0.Translation
 
 /-!
 # Dilations of homogeneous Sobolev functions
@@ -38,6 +38,7 @@ Sobolev inequality, so its extremals form families invariant under them.
   `φ ↦ r ^ (1 - n / p) • φ (r⁻¹ • ·)`.
 * `TauCeti.D1p0.dilate_one`, `TauCeti.D1p0.dilate_mul`, `TauCeti.D1p0.dilate_symm`: the action
   laws.
+* `TauCeti.D1p0.translate_dilate`: translating a dilate is dilating a translate.
 * `TauCeti.D1p0.sobolevEmbeddingL_dilate`: the Sobolev embedding intertwines the dilations.
 
 ## References
@@ -141,6 +142,13 @@ theorem dilate_symm (hr : 0 < r) :
     (dilate mu p r hr).symm = dilate mu p r⁻¹ (inv_pos.2 hr) :=
   LinearIsometryEquiv.ext fun u ↦ Subtype.ext <| (coe_ofLpEquiv_symm _ _ _ u).trans <| by
     rw [Measure.dilateLp_symm hr, coe_dilate]
+
+/-- **Translating a dilate is dilating a translate** on the whole-space homogeneous Sobolev space:
+`T_h D_r = D_r T_{r⁻¹ h}`, since `u (r⁻¹ • (x + h)) = u (r⁻¹ • x + r⁻¹ • h)`. -/
+theorem translate_dilate (hr : 0 < r) (h : E) (u : D1p0 mu ⊤ p) :
+    translate mu p h (dilate mu p r hr u) = dilate mu p r hr (translate mu p (r⁻¹ • h) u) := by
+  apply Subtype.ext
+  rw [coe_translate, coe_dilate, coe_dilate, coe_translate, Measure.translateLp_dilateLp hr]
 
 /-- **The Sobolev embedding intertwines the dilations**: it sends the dilation of `u` by `r` on
 the homogeneous Sobolev space to the normalized dilation by `r` of the represented function in

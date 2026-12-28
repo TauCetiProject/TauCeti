@@ -16,6 +16,14 @@ holds for the norms exactly when it holds for the extended norms
 of a compatible couple have this form, and Hölder's inequality takes them for extended norms.
 Likewise a linear bound `‖a‖ ≤ M ‖b‖` with `M : ℝ≥0` holds for the norms exactly when it holds
 for the extended norms (`TauCeti.enorm_le_coe_mul_enorm_iff`).
+
+A bound `‖u‖ ≤ A dist(x, x') ^ β (a + b)` on an increment, such as that of a singular kernel between
+two poles `x` and `x'`, gives the same bound for the extended norm and the extended distance
+(`TauCeti.eNorm_le_mul_edist_rpow_mul_add`). Hölder conditions are stated in extended distances.
+
+For `s ≥ 0` the product `‖x‖ₑ ^ s * ‖x + z‖ₑ ^ (-s)` is at most
+`2 ^ s * (1 + ‖z‖ₑ ^ s * ‖x + z‖ₑ ^ (-s))` (`TauCeti.enorm_rpow_mul_enorm_add_rpow_neg_le`). This
+moves the weight from `x` to `z` in estimates of negative powers of the norm of a translate.
 -/
 
 public section
@@ -42,5 +50,42 @@ theorem enorm_le_coe_mul_enorm_iff {E F : Type*} [SeminormedAddGroup E] [Seminor
     (a : E) (b : F) (M : ℝ≥0) : ‖a‖ₑ ≤ M * ‖b‖ₑ ↔ ‖a‖ ≤ M * ‖b‖ := by
   rw [← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul M.coe_nonneg,
     ENNReal.ofReal_le_ofReal_iff (by positivity)]
+
+/-- A bound `‖u‖ ≤ A dist(x, x') ^ β (a + b)` on a norm passes to the extended norm and the extended
+distance. The exponent `β` and the numbers `a` and `b` can have any sign. -/
+theorem eNorm_le_mul_edist_rpow_mul_add {X E : Type*} [PseudoMetricSpace X] [SeminormedAddGroup E]
+    {x x' : X} {u : E} {A : ℝ≥0} {a b β : ℝ} (h : ‖u‖ ≤ A * dist x x' ^ β * (a + b)) :
+    ‖u‖ₑ ≤ A * edist x x' ^ β * (ENNReal.ofReal a + ENNReal.ofReal b) := by
+  have hd : ENNReal.ofReal (dist x x' ^ β) ≤ edist x x' ^ β := by
+    rw [edist_dist]
+    rcases (dist_nonneg (x := x) (y := x')).eq_or_lt with h0 | h0
+    · rcases le_or_gt 0 β with hβ | hβ
+      · exact (ENNReal.ofReal_rpow_of_nonneg dist_nonneg hβ).ge
+      · simp [← h0, ENNReal.zero_rpow_of_neg hβ]
+    · exact (ENNReal.ofReal_rpow_of_pos h0).ge
+  calc ‖u‖ₑ ≤ ENNReal.ofReal (A * dist x x' ^ β * (a + b)) := by
+        rw [← ofReal_norm]
+        exact ENNReal.ofReal_le_ofReal h
+    _ = A * ENNReal.ofReal (dist x x' ^ β) * ENNReal.ofReal (a + b) := by
+        rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul A.coe_nonneg,
+          ENNReal.ofReal_coe_nnreal]
+    _ ≤ _ := by gcongr; exact ENNReal.ofReal_add_le
+
+/-- For `s ≥ 0`, `‖x‖ ^ s * ‖x + z‖ ^ (-s) ≤ 2 ^ s * (1 + ‖z‖ ^ s * ‖x + z‖ ^ (-s))`, with extended
+norms and powers in `ℝ≥0∞`. -/
+theorem enorm_rpow_mul_enorm_add_rpow_neg_le {E : Type*} [SeminormedAddGroup E] {s : ℝ}
+    (hs : 0 ≤ s) (x z : E) :
+    ‖x‖ₑ ^ s * ‖x + z‖ₑ ^ (-s) ≤ 2 ^ s * (1 + ‖z‖ₑ ^ s * ‖x + z‖ₑ ^ (-s)) := by
+  have h : ‖x‖ₑ ≤ ‖x + z‖ₑ + ‖z‖ₑ := by simpa using eNorm_sub_le (a := x + z) (b := z)
+  calc ‖x‖ₑ ^ s * ‖x + z‖ₑ ^ (-s)
+      ≤ 2 ^ s * (‖x + z‖ₑ ^ s + ‖z‖ₑ ^ s) * ‖x + z‖ₑ ^ (-s) := by
+        gcongr
+        exact (ENNReal.rpow_le_rpow h hs).trans
+          (ENNReal.add_rpow_le_two_rpow_mul_rpow_add_rpow _ _ hs)
+    _ = 2 ^ s * (‖x + z‖ₑ ^ s * ‖x + z‖ₑ ^ (-s) + ‖z‖ₑ ^ s * ‖x + z‖ₑ ^ (-s)) := by ring
+    _ ≤ 2 ^ s * (1 + ‖z‖ₑ ^ s * ‖x + z‖ₑ ^ (-s)) := by
+        gcongr
+        rw [ENNReal.rpow_neg]
+        exact ENNReal.mul_inv_le_one _
 
 end TauCeti

@@ -23,8 +23,11 @@ import TauCeti.CategoryTheory.Sites.Over.Basic
 Isomorphisms form singleton coverings in `AlgebraicGeometry.Scheme.fppfPrecoverage`
 (`AlgebraicGeometry.Scheme.hasIsos_fppfPrecoverage`), and the fppf precoverage of `Scheme.{u}` is
 `u`-small (`AlgebraicGeometry.Scheme.small_fppfPrecoverage`) and jointly surjective
-(`AlgebraicGeometry.Scheme.jointlySurjective_fppfPrecoverage`). A finite map between field spectra
-is a singleton fppf cover. The pullback of a singleton fppf cover is again a cover, so sheaves
+(`AlgebraicGeometry.Scheme.jointlySurjective_fppfPrecoverage`). The property defining it, being flat
+and locally of finite presentation, is stable under base change and multiplicative, so Mathlib's
+`AlgebraicGeometry.Scheme.exists_cover_of_mem_grothendieckTopology` extracts a cover from every
+covering sieve of the fppf topology. A finite map between field spectra is
+a singleton fppf cover. The pullback of a singleton fppf cover is again a cover, so sheaves
 satisfy the sheaf condition for the base change counit.
 
 Two morphisms from `yoneda.obj T` to a presheaf `F` lift, over the members of an fppf covering of
@@ -76,6 +79,19 @@ theorem Cover.isOpen_iff_of_fppf {S : Scheme.{u}} (𝒰 : Cover.{v} fppfPrecover
   obtain ⟨hf, hp⟩ := Cover.map_prop (P := @Flat ⊓ @LocallyOfFinitePresentation) 𝒰 i
   exact ⟨_, Set.image_preimage_subset (𝒰.f i) U, (𝒰.f i).isOpenMap _ (hU i), t, hs, rfl⟩
 
+/-- Flat morphisms locally of finite presentation are stable under base change. Instance search does
+not find this from the instance for an infimum of two properties. -/
+instance isStableUnderBaseChange_flat_inf_locallyOfFinitePresentation :
+    (@Flat ⊓ @LocallyOfFinitePresentation : MorphismProperty Scheme.{u}).IsStableUnderBaseChange :=
+  .inf (P := @Flat) (Q := @LocallyOfFinitePresentation)
+
+/-- Flat morphisms locally of finite presentation contain the identities and are stable under
+composition. Instance search does not find this from the instance for an infimum of two
+properties. -/
+instance isMultiplicative_flat_inf_locallyOfFinitePresentation :
+    (@Flat ⊓ @LocallyOfFinitePresentation : MorphismProperty Scheme.{u}).IsMultiplicative :=
+  .inf (P := @Flat) (Q := @LocallyOfFinitePresentation)
+
 section Singleton
 
 variable {S : Scheme.{u}}
@@ -124,11 +140,6 @@ theorem exists_fppfCover_yoneda_map_comp_eq {F : Scheme.{u}ᵒᵖ ⥤ Type u} {U
     (x y : yoneda.obj T ⟶ F) :
     ∃ 𝒰 : Scheme.Cover.{u} fppfPrecoverage T, ∀ i, ∃ v w : 𝒰.X i ⟶ U,
       yoneda.map v ≫ a = yoneda.map (𝒰.f i) ≫ x ∧ yoneda.map w ≫ a = yoneda.map (𝒰.f i) ≫ y := by
-  -- Instance search does not find these for the infimum of the two unbundled properties.
-  have : (@Flat ⊓ @LocallyOfFinitePresentation :
-      MorphismProperty Scheme.{u}).IsStableUnderBaseChange := .inf
-  have : (@Flat ⊓ @LocallyOfFinitePresentation :
-      MorphismProperty Scheme.{u}).IsMultiplicative := .inf
   obtain ⟨𝒰, h𝒰⟩ := exists_cover_of_mem_grothendieckTopology
     (P := @Flat ⊓ @LocallyOfFinitePresentation)
     (fppfTopology.intersection_covering

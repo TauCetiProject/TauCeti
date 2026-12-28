@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Sard.Basic
 public import Mathlib.Geometry.Manifold.Instances.Real
-import TauCeti.Geometry.Manifold.Boundary.Charts
+import TauCeti.Geometry.Manifold.Sard.Region
 
 /-!
 # Sard's theorem for manifolds with boundary
@@ -17,15 +17,8 @@ are chartwise null, and the regular values are dense. The target may have corner
 model may have any finite dimension. The regularity bound is the sharp Sard bound
 `k > dim M - dim N`, with `k ≥ 1`; in particular smooth maps satisfy it.
 
-The interior critical values are null by
-`TauCeti.isNullSet_image_of_not_isRegularPoint_of_isInteriorPoint`. At a boundary
-critical point the restriction to the boundary is also critical, because its derivative
-factors through the nonsurjective ambient derivative. The boundary carries the canonical
-charts of `TauCeti.boundaryChartedSpace` and is a `C^k` manifold of dimension one less by
-`TauCeti.isManifold_boundary`. It is Lindelöf as a closed subspace. Applying the boundaryless
-Sard theorem to this restriction and taking a union proves the result.
-The converse implication on critical points is false: the identity on the half-line is
-regular at its endpoint, while its restriction to that endpoint is critical.
+These are the half-space cases of the Sard theorems over region models in
+`TauCeti/Geometry/Manifold/Sard/Region.lean`.
 
 ## Main results
 
@@ -37,8 +30,7 @@ regular at its endpoint, while its restriction to that endpoint is critical.
 ## References
 
 * J. M. Lee, *Introduction to Smooth Manifolds*, second edition, Springer GTM 218 (2013),
-  Theorem 6.10, including the reduction from manifolds with boundary to their interior and
-  boundary.
+  Theorem 6.10.
 -/
 
 public section
@@ -64,29 +56,9 @@ when `k > d - dim N` and `k ≥ 1`. -/
 theorem isNullSet_image_of_not_isRegularPoint_halfSpace
     (hk : ((d - finrank ℝ E + 1 : ℕ) : ℕ∞ω) ≤ k)
     (hf : ∀ x ∈ s, ContMDiffAt (𝓡∂ d) J k f x)
-    (hs : ∀ x ∈ s, ¬ IsRegularPoint (𝓡∂ d) J f x) : IsNullSet J (f '' s) := by
-  rcases d with _ | d
-  · exact (NeZero.ne 0 rfl).elim
-  have hk0 : k ≠ 0 := by rintro rfl; simp at hk
-  let : IsManifold (𝓡∂ (d + 1)) 1 M :=
-    .of_le (ENat.one_le_iff_ne_zero_withTop.2 hk0)
-  let : IsManifold J 1 N := .of_le (ENat.one_le_iff_ne_zero_withTop.2 hk0)
-  let := isManifold_boundary (n := d) (k := k) M
-  let : LindelofSpace ↥((𝓡∂ (d + 1)).boundary M) :=
-    ((𝓡∂ (d + 1)).isClosed_boundary hk0).isClosedEmbedding_subtypeVal.LindelofSpace
-  have hi : IsNullSet J (f '' (s ∩ (𝓡∂ (d + 1)).interior M)) :=
-    isNullSet_image_of_not_isRegularPoint_of_isInteriorPoint (by simpa using hk)
-      (fun x hx ↦ hf x hx.1) (fun x hx ↦ hs x hx.1) (fun _ hx ↦ hx.2)
-  have hb : IsNullSet J ((f ∘ Subtype.val) ''
-      {x : ↥((𝓡∂ (d + 1)).boundary M) | (x : M) ∈ s}) := by
-    exact isNullSet_image_comp_of_not_isRegularPoint
-      (isSmoothEmbedding_subtypeVal_boundary (n := d) (k := k) M).contMDiff
-      (by simp) hk hf hs
-  apply (hi.union hb).mono
-  rintro _ ⟨x, hx, rfl⟩
-  by_cases hxi : (𝓡∂ (d + 1)).IsInteriorPoint x
-  · exact Or.inl ⟨x, ⟨hx, hxi⟩, rfl⟩
-  · exact Or.inr ⟨⟨x, ((𝓡∂ (d + 1)).isBoundaryPoint_iff_not_isInteriorPoint x).2 hxi⟩, hx, rfl⟩
+    (hs : ∀ x ∈ s, ¬ IsRegularPoint (𝓡∂ d) J f x) : IsNullSet J (f '' s) :=
+  isNullSet_image_of_not_isRegularPoint_of_range_eq
+    (ModelWithCorners.range_modelWithCornersEuclideanHalfSpace_eq d) hk hf hs
 
 /-- The critical values of a `C^k` map from a Lindelöf half-space `C^k` manifold of dimension
 `d` to a finite-dimensional real `C^k` manifold `N` are null when `k > d - dim N` and `k ≥ 1`.

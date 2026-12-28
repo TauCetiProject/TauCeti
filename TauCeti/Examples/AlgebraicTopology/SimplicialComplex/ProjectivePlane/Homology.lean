@@ -319,20 +319,11 @@ noncomputable abbrev cycles₁ :=
 noncomputable local instance cycles₁Module : Module ℤ cycles₁ :=
   (LinearMap.ker ((orderedSimplicialChainComplex K ℤ).d 1 0).hom).module
 
-/-- Local shorthand for the canonical identification `orderedSimplicialChainComplexXLinearEquiv`
-of chain-complex objects with concrete ordered chains. Proofs in this file convert between the
-two representations only by rewriting with this definition,
-`orderedSimplicialChainComplexXLinearEquiv_d_apply` and the inverse laws. Public statements use
-`orderedSimplicialChainComplexXLinearEquiv` itself. -/
-private noncomputable def chainEquiv (n : ℕ) :
-    (orderedSimplicialChainComplex K ℤ).X n ≃ₗ[ℤ] OrderedSimplicialChain K ℤ n :=
-  orderedSimplicialChainComplexXLinearEquiv ℤ n
-
 /-- The ordered chain underlying a cycle in degree one. -/
 noncomputable def cycleChain :
     LinearMap.ker ((orderedSimplicialChainComplex K ℤ).d 1 0).hom →ₗ[ℤ]
       OrderedSimplicialChain K ℤ 1 :=
-  { toFun := fun c ↦ chainEquiv 1 c.val
+  { toFun := fun c ↦ orderedSimplicialChainComplexXLinearEquiv ℤ 1 c.val
     map_add' := by simp
     map_smul' := by simp }
 
@@ -358,11 +349,11 @@ noncomputable def cocycleEvalCycles :
 /-- The generator `z` as a cycle. -/
 noncomputable def zCycle :
     LinearMap.ker ((orderedSimplicialChainComplex K ℤ).d 1 0).hom :=
-  ⟨(chainEquiv 1).symm z, by
+  ⟨(orderedSimplicialChainComplexXLinearEquiv ℤ 1).symm z, by
     rw [LinearMap.mem_ker]
-    apply (chainEquiv 0).injective
-    rw [map_zero, chainEquiv, orderedSimplicialChainComplexXLinearEquiv_d_apply,
-      chainEquiv, LinearEquiv.apply_symm_apply, boundary_z]⟩
+    apply (orderedSimplicialChainComplexXLinearEquiv ℤ 0).injective
+    rw [map_zero, orderedSimplicialChainComplexXLinearEquiv_d_apply,
+      LinearEquiv.apply_symm_apply, boundary_z]⟩
 
 /-- The chain-complex element underlying `zCycle` is the preimage of `z` under the canonical
 identification `orderedSimplicialChainComplexXLinearEquiv` with concrete chains. -/
@@ -395,16 +386,16 @@ private theorem cocycleEvalCycles_eq_zero_iff (c : cycles₁) :
   constructor
   · intro h
     obtain ⟨y, hy⟩ := (exists_boundary_eq_iff hc).2 h
-    refine ⟨(chainEquiv 2).symm y, ?_⟩
-    apply (chainEquiv 1).injective
-    rw [chainEquiv, orderedSimplicialChainComplexXLinearEquiv_d_apply,
-      chainEquiv, LinearEquiv.apply_symm_apply]
+    refine ⟨(orderedSimplicialChainComplexXLinearEquiv ℤ 2).symm y, ?_⟩
+    apply (orderedSimplicialChainComplexXLinearEquiv ℤ 1).injective
+    rw [orderedSimplicialChainComplexXLinearEquiv_d_apply,
+      LinearEquiv.apply_symm_apply]
     exact hy
   · rintro ⟨y, hy⟩
     apply (exists_boundary_eq_iff hc).1
-    refine ⟨chainEquiv 2 y, ?_⟩
-    have h := congrArg (chainEquiv 1) hy
-    rw [chainEquiv, orderedSimplicialChainComplexXLinearEquiv_d_apply] at h
+    refine ⟨orderedSimplicialChainComplexXLinearEquiv ℤ 2 y, ?_⟩
+    have h := congrArg (orderedSimplicialChainComplexXLinearEquiv ℤ 1) hy
+    rw [orderedSimplicialChainComplexXLinearEquiv_d_apply] at h
     exact h
 
 /-- **The first ordered simplicial homology of the projective plane is `ℤ/2`.** -/
@@ -552,12 +543,12 @@ theorem isZero_orderedSimplicialHomology_two :
   apply (orderedSimplicialChainComplex K ℤ).isZero_homology_of_injective_d
     (n := 2) (m := 1) (by simp)
   intro a b h
-  apply (chainEquiv 2).injective
+  apply (orderedSimplicialChainComplexXLinearEquiv ℤ 2).injective
   apply sub_eq_zero.mp
   apply eq_zero_of_boundary_eq_zero
   rw [map_sub, sub_eq_zero]
-  have h' := congrArg (chainEquiv 1) h
-  rw [chainEquiv, orderedSimplicialChainComplexXLinearEquiv_d_apply,
+  have h' := congrArg (orderedSimplicialChainComplexXLinearEquiv ℤ 1) h
+  rw [orderedSimplicialChainComplexXLinearEquiv_d_apply,
     orderedSimplicialChainComplexXLinearEquiv_d_apply] at h'
   exact h'
 

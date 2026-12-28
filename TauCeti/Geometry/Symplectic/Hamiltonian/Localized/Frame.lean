@@ -26,6 +26,9 @@ frame.
   (`TauCeti.SmoothTwoForm.IsNondegenerate.continuousOn_inverse_apply_hamiltonianVectorField`).
 * It is in every `Lᵖ` when the family has compact support over `Ω`
   (`TauCeti.SmoothTwoForm.IsNondegenerate.memLp_inverse_apply_hamiltonianVectorField`).
+* The frame recovers the field from its reading at every point, also where it is not invertible,
+  when the family is supported over `Ω`
+  (`TauCeti.SmoothTwoForm.apply_inverse_hamiltonianVectorField_of_tsupport_subset`).
 * These fields detect every locally integrable field `η` of covectors on `F`: if
   `∫ η z ((Φ z)⁻¹ X_{K z}(u z)) dμ = 0` for all smooth compactly supported `K` localized in a
   prescribed neighbourhood of the graph of `u` over `Ω`, then `η = 0` almost everywhere on `Ω`
@@ -62,6 +65,21 @@ namespace TauCeti.SmoothTwoForm
 variable {E H M P F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   [IsManifold I ∞ M]
+
+/-- **A frame recovers a localized Hamiltonian field from its reading.** Let the frame `Φ` along `u`
+be invertible over `Ω`, and let the family `K` of Hamiltonians be supported over `Ω`. Then
+`Φ z ((Φ z)⁻¹ X_{K z}(u z)) = X_{K z}(u z)` for every `z`: over `Ω` since `Φ z` is invertible, and
+off `Ω` since both sides vanish there. -/
+theorem apply_inverse_hamiltonianVectorField_of_tsupport_subset [TopologicalSpace P]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] (σ : SmoothTwoForm I M) {u : P → M} {Ω : Set P}
+    {Φ : ∀ z, F →L[ℝ] TangentSpace I (u z)} (hΦi : ∀ z ∈ Ω, (Φ z).IsInvertible) {K : P → M → ℝ}
+    (hKΩ : tsupport (Function.uncurry K) ⊆ Ω ×ˢ univ) (z : P) :
+    Φ z ((Φ z).inverse (σ.hamiltonianVectorField (K z) (u z))) =
+      σ.hamiltonianVectorField (K z) (u z) := by
+  by_cases hz : z ∈ Ω
+  · rw [(hΦi z hz).self_apply_inverse]
+  · rw [σ.hamiltonianVectorField_eq_zero_of_notMem_tsupport_uncurry fun h ↦ hz (hKΩ h).1,
+      map_zero, map_zero]
 
 namespace IsNondegenerate
 

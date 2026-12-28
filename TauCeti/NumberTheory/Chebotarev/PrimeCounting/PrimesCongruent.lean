@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Chebotarev.PrimeCounting.FrobeniusPrimeCount
-public import TauCeti.NumberTheory.Chebotarev.PrimesCongruent
+public import TauCeti.NumberTheory.Chebotarev.Primes.Congruent
 import TauCeti.NumberTheory.Chebotarev.Density.PrimesCongruent
 import TauCeti.NumberTheory.Cyclotomic.Aut
 

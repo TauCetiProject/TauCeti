@@ -19,7 +19,7 @@ ordered-simplicial/singular homology comparison.
 
 public section
 
-open AbstractSimplicialComplex CategoryTheory CategoryTheory.Limits Metric Set
+open AbstractSimplicialComplex CategoryTheory CategoryTheory.Limits
 
 universe u
 
@@ -35,12 +35,8 @@ theorem IsCombinatorialSphere.isZero_orderedSimplicialHomology_of_ne
     IsZero ((TauCeti.orderedSimplicialChainComplex A R).homology (q + 1)) := by
   let r : Realization A ≃ₜ
       {x : Realization A // x.val.support ∈ A.toPreAbstractSimplicialComplex} :=
-    (Homeomorph.Set.univ (Realization A)).symm.trans
-      (Homeomorph.setCongr (show (Set.univ : Set (Realization A)) =
-        {x | x.val.support ∈ A.toPreAbstractSimplicialComplex} from
-          Set.ext fun x ↦ by
-            simp only [Set.mem_univ, Set.mem_ofPred_eq, true_iff]
-            exact support_mem A x))
+    A.toPreAbstractSimplicialComplex.realizationRelabelingHomeomorph (Function.Embedding.refl ι)
+      (by rw [Function.Embedding.coe_refl]; exact map_id) rfl le_rfl
   obtain ⟨s⟩ := h.nonempty_homeomorph_sphere (A := A) le_rfl
   let e : Realization A ≃ₜ TopCat.sphere.{u} n :=
     (r.trans s).trans (TauCeti.sphereHomeomorphTopCatSphere (by simp))
