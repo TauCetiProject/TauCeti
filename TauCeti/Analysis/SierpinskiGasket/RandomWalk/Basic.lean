@@ -18,8 +18,9 @@ The level network `levelNetwork n` puts the same conductance `(5/3)^n` on every 
 level-`n` graph and has no loops, so its random walk is the simple random walk on that graph:
 from a vertex `x` it moves to each of the neighbours of `x` with probability one over their
 number (`levelNetwork_walk_apply_singleton`), which is `1/2` at the three corners and `1/4` at
-every other vertex. `walkLaw n x` is the law of its path started at `x`, a probability measure on
-paths `ℕ → V_n`. Almost every path moves along an edge at every step
+every other vertex. So one step of the walk averages a function over the neighbours
+(`integral_levelNetwork_walk`). `walkLaw n x` is the law of its path started at `x`, a probability
+measure on paths `ℕ → V_n`. Almost every path moves along an edge at every step
 (`ae_walkLaw_forall_mem_edges`), in particular to a different vertex.
 
 `crossingTime n ω` is the first time at which the path `ω` is at the corner `p₁` or at the corner
@@ -44,6 +45,8 @@ generation `n` of the Galton–Watson process whose offspring law is
 
 * `TauCeti.SierpinskiGasket.levelNetwork_walk_apply_singleton`: the transition probabilities of
   the walk of the level network.
+* `TauCeti.SierpinskiGasket.integral_levelNetwork_walk`: one step of the walk averages a function
+  over the neighbours.
 * `TauCeti.SierpinskiGasket.ae_walkLaw_forall_mem_edges`: almost surely the walk moves along an
   edge at every step.
 * `TauCeti.SierpinskiGasket.map_crossingTime_zero`: on the triangle the crossing time from `p₀`
@@ -90,6 +93,19 @@ theorem levelNetwork_walk_apply_singleton_self (x : ↥(vertices n)) :
     (levelNetwork n).walk x {x} = 0 := by
   rw [levelNetwork_walk_apply_singleton]
   simp [mk_self_notMem_edges]
+
+/-- The mean of a function of the plane after one step of the walk of the level network from `x` is
+its mean over the neighbours of `x`. -/
+theorem integral_levelNetwork_walk (n : ℕ) (f : Plane → ℝ) (x : ↥(vertices n)) :
+    ∫ y, f y ∂(levelNetwork n).walk x =
+      (∑ y ∈ neighbors n x, f y) / (neighbors n x).card := by
+  classical
+  have hc : (0 : ℝ) < (neighbors n x).card := Nat.cast_pos.2 (card_neighbors_pos x.property)
+  rw [(levelNetwork n).integral_walk (fun y : ↥(vertices n) ↦ f y)
+    (by rw [levelNetwork_weight]; positivity), levelNetwork_weight, finsum_eq_sum_of_fintype]
+  simp only [levelNetwork_cond, ite_mul, zero_mul]
+  rw [← Finset.sum_filter, ← Finset.mul_sum, sum_filter_mem_edges_eq_sum_neighbors,
+    mul_div_mul_left _ _ (by positivity)]
 
 /-! ### The path law -/
 
