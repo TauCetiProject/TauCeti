@@ -211,6 +211,16 @@ theorem insertionTaylor_succ_apply_one (α : A) (n : ℕ) :
   rw [insertionTaylor_apply, insertions_apply_one, cons_pow_apply_one_eq_of,
     reducedProjection_of_of_pos]
 
+/-- On the empty word, inserting `n` copies of a degree-one element gives zero under the
+Taylor map exactly when the corresponding operation vanishes on those copies. -/
+theorem insertionTaylor_apply_one_eq_zero_iff {α : A} (hα : α ∈ 𝒜.grading.piece 1) (n : ℕ) :
+    𝒜.insertionTaylor α n 1 = 0 ↔ 𝒜.m n (fun _ ↦ α) = 0 := by
+  cases n with
+  | zero => simp [𝒜.m_zero]
+  | succ n =>
+    rw [insertionTaylor_succ_apply_one, 𝒜.taylor_of_tprod_const hα _ n.succ_pos,
+      negOnePowCast_smul_eq_zero_iff]
+
 /-- The Maurer–Cartan equation cancels the constant term at any cutoff beyond which the
 operations on copies of `α` vanish. No bound on insertions into nonempty words is needed. -/
 theorem IsMaurerCartan.sum_insertionTaylor_one_of_m_eq_zero {α : A} (hα : 𝒜.IsMaurerCartan α)
@@ -228,11 +238,8 @@ theorem IsInsertionBound.sum_insertionTaylor_one {α : A} {T : ℕ}
     (hT : 𝒜.IsInsertionBound α T) (hα : 𝒜.IsMaurerCartan α) :
     ∑ v ∈ Finset.range T, 𝒜.insertionTaylor α v 1 = 0 := by
   have hm (n : ℕ) (hn : T + 1 ≤ n) : 𝒜.m n (fun _ ↦ α) = 0 := by
-    obtain ⟨n, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
-    have h := LinearMap.congr_fun (hT (n + 1) (by omega)) 1
-    rw [insertionTaylor_succ_apply_one, 𝒜.taylor_of_tprod_const hα.mem_piece_one _ n.succ_pos,
-      LinearMap.zero_apply, negOnePowCast_smul_eq_zero_iff] at h
-    exact h
+    rw [← insertionTaylor_apply_one_eq_zero_iff hα.mem_piece_one, hT n (by omega),
+      LinearMap.zero_apply]
   rw [← Finset.eventually_constant_sum (fun v hv ↦ by rw [hT v hv, LinearMap.zero_apply])
     (Nat.le_succ T), ← LinearMap.sum_apply]
   exact hα.sum_insertionTaylor_one_of_m_eq_zero hm
