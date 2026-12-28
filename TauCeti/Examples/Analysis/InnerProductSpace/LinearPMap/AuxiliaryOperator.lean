@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.AuxiliaryOperator.Projection
-import Mathlib.Analysis.InnerProductSpace.Projection.Minimal
 
 /-!
 # Worked examples: auxiliary operators

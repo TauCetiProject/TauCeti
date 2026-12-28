@@ -10,6 +10,7 @@ public import TauCeti.Analysis.InnerProductSpace.LinearPMap.AuxiliaryOperator.Ba
 public import TauCeti.LinearAlgebra.LinearPMap.Comap
 import Mathlib.Analysis.InnerProductSpace.ProdL2
 import Mathlib.Analysis.InnerProductSpace.Projection.Submodule
+import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
 
 /-!
 # The auxiliary operator of an antisymmetric operator composed with a projection
@@ -33,6 +34,8 @@ the statement `A.IsFormalAdjoint (-A)`. Unbounded operators are evaluated throug
 The others are in the namespace `LinearPMap.IsAuxiliaryOperator`.
 
 * `apply_mem_of_comap_starProjection`: `B` takes values in `K`.
+* `mem_graph_comap_starProjection_iff`, `inner_add_inner_of_comap_starProjection`: `A ∘ P` and `A`
+  agree at `B h`, and the variational identity of `B` on the graph of `A`.
 * `norm_apply_le_norm_sub_starProjection`, `norm_le_norm_sub_starProjection`: if `P A P = 0` on a
   dense set, then `‖B h‖ ≤ ‖h - P h‖ / 2` and `‖A (B h)‖ ≤ ‖h - P h‖` for every `h`.
 * `apply_eq_smul_apply`, `norm_apply_le_of_starProjection_eq_smul`: if `P A y = c • P A x`, then
@@ -61,13 +64,6 @@ namespace LinearPMap
 variable {𝕜 H : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
   {A : H →ₗ.[𝕜] H} {K : Submodule 𝕜 H} [K.HasOrthogonalProjection] {B : H →L[𝕜] H}
 
-/-- Antisymmetry of `A`, for points of the graph. -/
-private theorem inner_eq_neg_inner (hA : A.IsFormalAdjoint (-A)) {x y v w : H}
-    (hx : (x, y) ∈ A.graph) (hv : (v, w) ∈ A.graph) : ⟪y, v⟫_𝕜 = -⟪x, w⟫_𝕜 := by
-  obtain ⟨x, rfl, rfl⟩ := A.mem_graph_iff.1 hx
-  obtain ⟨v, rfl, rfl⟩ := A.mem_graph_iff.1 hv
-  simpa using hA x v
-
 /-- The graph of `A ∘ P`. -/
 private theorem mem_graph_comap_starProjection {x y : H} :
     (x, y) ∈ (A.comap (K.starProjection : H →ₗ[𝕜] H) LinearMap.id).graph ↔
@@ -78,7 +74,7 @@ private theorem mem_graph_comap_starProjection {x y : H} :
 private theorem inner_starProjection_add_inner (hA : A.IsFormalAdjoint (-A)) {x y y' z' : H}
     (hx : (K.starProjection x, y) ∈ A.graph) (hz : (y', z') ∈ A.graph) :
     ⟪x, K.starProjection z'⟫_𝕜 + ⟪y, y'⟫_𝕜 = 0 := by
-  rw [← K.inner_starProjection_left_eq_right, inner_eq_neg_inner hA hx hz, add_neg_cancel]
+  rw [← K.inner_starProjection_left_eq_right, hA.inner_eq_neg_of_mem_graph hx hz, add_neg_cancel]
 
 /-- **Macroscopic coercivity extends from a core.** Let `A` be antisymmetric and let `D` be a
 subspace such that the vectors `x - P A² P x`, for `x ∈ D` with `P x` and `A P x` in the domain of
@@ -96,13 +92,17 @@ theorem mul_norm_sq_starProjection_le [CompleteSpace H]
   let M : Submodule 𝕜 (WithLp 2 (H × H)) :=
     ((A.comap (K.starProjection : H →ₗ[𝕜] H) LinearMap.id).graph ⊓ D.prod A.domain).comap
       (WithLp.linearEquiv 2 𝕜 (H × H)).toLinearMap
+  have hM {w : WithLp 2 (H × H)} : w ∈ M ↔
+      (K.starProjection w.fst, w.snd) ∈ A.graph ∧ w.fst ∈ D ∧ w.snd ∈ A.domain := by
+    simp [M, mem_graph_comap_iff (c := LinearMap.id) Function.injective_id, -mem_graph_iff]
   let a : WithLp 2 (H × H) := WithLp.toLp 2 (x, y)
   let q := M.topologicalClosure.starProjection a
   have hq : q ∈ _root_.closure (M : Set (WithLp 2 (H × H))) :=
     M.topologicalClosure.starProjection_apply_mem a
-  have hqa (w) (hw : w ∈ M) : ⟪x - q.fst, w.fst⟫_𝕜 + ⟪y - q.snd, w.snd⟫_𝕜 = 0 :=
-    (WithLp.prod_inner_apply _ _).symm.trans <|
-      M.topologicalClosure.starProjection_inner_eq_zero a w (M.le_topologicalClosure hw)
+  have hqa (w) (hw : w ∈ M) : ⟪x - q.fst, w.fst⟫_𝕜 + ⟪y - q.snd, w.snd⟫_𝕜 = 0 := by
+    have h := M.topologicalClosure.starProjection_inner_eq_zero a w (M.le_topologicalClosure hw)
+    rwa [WithLp.prod_inner_apply, WithLp.ofLp_fst, WithLp.ofLp_snd, WithLp.ofLp_fst,
+      WithLp.ofLp_snd, WithLp.sub_fst, WithLp.sub_snd, WithLp.toLp_fst, WithLp.toLp_snd] at h
   -- By antisymmetry, `⟪b, P A y'⟫ + ⟪c, y'⟫ = 0` for `(b, c)` in the closure of the graph.
   have hanti : ∀ y' z', (y', z') ∈ A.graph →
       ⟪q.fst, K.starProjection z'⟫_𝕜 + ⟪q.snd, y'⟫_𝕜 = 0 := by
@@ -110,13 +110,14 @@ theorem mul_norm_sq_starProjection_le [CompleteSpace H]
     refine closure_minimal (s := (M : Set (WithLp 2 (H × H))))
       (t := {w | ⟪w.fst, K.starProjection z'⟫_𝕜 + ⟪w.snd, y'⟫_𝕜 = 0}) (fun w hw ↦ ?_)
       (isClosed_eq (by fun_prop) continuous_const) hq
-    exact inner_starProjection_add_inner hA (mem_graph_comap_starProjection.1 hw.1) hz
+    exact inner_starProjection_add_inner hA (hM.1 hw).1 hz
   -- Hence the first component of `(x, y)` is unchanged by the projection.
   have hfst : q.fst = x := by
     refine (sub_eq_zero.1 (hD.eq_zero_of_inner_left 𝕜 ?_)).symm
     rintro _ ⟨x', hx', y', z', hy, hz, rfl⟩
-    have h1 : ⟪x - q.fst, x'⟫_𝕜 + ⟪y - q.snd, y'⟫_𝕜 = 0 := hqa (WithLp.toLp 2 (x', y'))
-      ⟨mem_graph_comap_starProjection.2 hy, hx', mem_domain_of_mem_graph hz⟩
+    have h1 : ⟪x - q.fst, x'⟫_𝕜 + ⟪y - q.snd, y'⟫_𝕜 = 0 := by
+      simpa only [WithLp.toLp_fst, WithLp.toLp_snd] using
+        hqa (WithLp.toLp 2 (x', y')) (hM.2 ⟨hy, hx', mem_domain_of_mem_graph hz⟩)
     have h2 := inner_starProjection_add_inner hA hx hz
     have h3 := hanti y' z' hz
     rw [inner_sub_left, inner_sub_left] at h1
@@ -125,7 +126,7 @@ theorem mul_norm_sq_starProjection_le [CompleteSpace H]
   have hcl : Λ * ‖K.starProjection q.fst‖ ^ 2 ≤ ‖q.snd‖ ^ 2 :=
     closure_minimal (s := (M : Set (WithLp 2 (H × H))))
       (t := {w | Λ * ‖K.starProjection w.fst‖ ^ 2 ≤ ‖w.snd‖ ^ 2})
-      (fun w hw ↦ hΛ w.fst hw.2.1 w.snd hw.2.2 (mem_graph_comap_starProjection.1 hw.1))
+      (fun w hw ↦ hΛ w.fst (hM.1 hw).2.1 w.snd (hM.1 hw).2.2 (hM.1 hw).1)
       (isClosed_le (by fun_prop) (by fun_prop)) hq
   -- The projection does not increase the norm, so it does not increase that of the second one.
   have hnorm : ‖q‖ ^ 2 ≤ ‖a‖ ^ 2 := by
@@ -149,8 +150,9 @@ theorem apply_mem_of_comap_starProjection (h : H) : B h ∈ K := by
     K.starProjection_apply_eq_zero_iff.2 hg]
   exact zero_mem _
 
-/-- The point `(B h, A (B h))` lies on the graph of `A` exactly when it lies on that of `A ∘ P`. -/
-private theorem mem_graph_comap_iff_mem_graph {h y : H} :
+/-- A point `(B h, y)` lies on the graph of `A ∘ P` exactly when it lies on the graph of `A`, for
+the auxiliary operator `B` of `A ∘ P`. -/
+theorem mem_graph_comap_starProjection_iff {h y : H} :
     (B h, y) ∈ (A.comap (K.starProjection : H →ₗ[𝕜] H) LinearMap.id).graph ↔
       (B h, y) ∈ A.graph := by
   rw [mem_graph_comap_starProjection,
@@ -158,13 +160,15 @@ private theorem mem_graph_comap_iff_mem_graph {h y : H} :
 
 /-- The auxiliary operator of `A ∘ P` takes values in the domain of `A`. -/
 theorem apply_mem_domain_of_comap_starProjection (h : H) : B h ∈ A.domain :=
-  mem_domain_of_mem_graph <| hB.mem_graph_comap_iff_mem_graph.1 <|
+  mem_domain_of_mem_graph <| hB.mem_graph_comap_starProjection_iff.1 <|
     mem_graph _ ⟨B h, hB.apply_mem_domain h⟩
 
-/-- The variational identity of the auxiliary operator of `A ∘ P`, on the graph of `A`. -/
-private theorem inner_add_inner_of_comap {h y g z : H} (hy : (B h, y) ∈ A.graph)
+/-- The variational identity of the auxiliary operator `B` of `A ∘ P`, on the graph of `A`:
+`⟪B h, g⟫ + ⟪A (B h), A (P g)⟫ = ⟪h, A (P g)⟫` whenever `P g` lies in the domain of `A`. -/
+theorem inner_add_inner_of_comap_starProjection {h y g z : H} (hy : (B h, y) ∈ A.graph)
     (hz : (K.starProjection g, z) ∈ A.graph) : ⟪B h, g⟫_𝕜 + ⟪y, z⟫_𝕜 = ⟪h, z⟫_𝕜 :=
-  hB.inner_add_inner (hB.mem_graph_comap_iff_mem_graph.2 hy) (mem_graph_comap_starProjection.2 hz)
+  hB.inner_add_inner (hB.mem_graph_comap_starProjection_iff.2 hy)
+    (mem_graph_comap_starProjection.2 hz)
 
 /-! ### Bounds by the distance to the range of the projection -/
 
@@ -177,7 +181,7 @@ theorem apply_eq_smul_apply (hA : A.IsFormalAdjoint (-A)) {x w y z : H} {c : �
   rw [← sub_eq_zero, ← _root_.map_smul, ← _root_.map_sub, hB.apply_eq_zero_iff]
   intro g u hu
   have hd := A.graph.sub_mem hy (A.graph.smul_mem c hx)
-  have h0 := inner_eq_neg_inner hA hd (mem_graph_comap_starProjection.1 hu)
+  have h0 := hA.inner_eq_neg_of_mem_graph hd (mem_graph_comap_starProjection.1 hu)
   rw [← K.inner_starProjection_left_eq_right] at h0
   simpa [hc] using h0.symm
 
@@ -239,7 +243,7 @@ theorem norm_le_norm_sub_starProjection {h y : H} (hy : (B h, y) ∈ A.graph) :
     ‖y‖ ≤ ‖h - K.starProjection h‖ := by
   refine hB.norm_le_of_mem_graph ?_
   rw [hB.apply_sub_starProjection hA hD hPAP]
-  exact hB.mem_graph_comap_iff_mem_graph.2 hy
+  exact hB.mem_graph_comap_starProjection_iff.2 hy
 
 end Dense
 
@@ -253,7 +257,8 @@ theorem inner_apply_sub_starProjection (hA : A.IsFormalAdjoint (-A)) (h : H) {x 
   have hu := A.mem_graph ⟨B h, hB.apply_mem_domain_of_comap_starProjection h⟩
   rw [inner_sub_right, ← K.inner_starProjection_left_eq_right,
     K.starProjection_eq_self_iff.2 (hB.apply_mem_of_comap_starProjection h),
-    ← hB.inner_add_inner_of_comap hu hy, inner_eq_neg_inner hA hu hz, sub_eq_add_neg]
+    ← hB.inner_add_inner_of_comap_starProjection hu hy, hA.inner_eq_neg_of_mem_graph hu hz,
+    sub_eq_add_neg]
 
 /-- **Second criterion.** Let `A` be antisymmetric, and suppose that the vectors `x - P A² P x`,
 for `x ∈ D` with `P x` and `A P x` in the domain of `A`, are dense and satisfy
@@ -271,7 +276,7 @@ theorem norm_apply_le_mul_of_dense (hA : A.IsFormalAdjoint (-A)) {D : Set H}
     refine hD.induction (P := fun w ↦ ‖⟪B u, w⟫_𝕜‖ ≤ c * ‖v‖ * ‖w‖) ?_
       (isClosed_le (by fun_prop) (by fun_prop)) w
     rintro _ ⟨x, hx, y, z, hy, hz, rfl⟩
-    rw [hB.inner_apply_sub_starProjection hA u hy hz, inner_eq_neg_inner hA hv hz, norm_neg]
+    rw [hB.inner_apply_sub_starProjection hA u hy hz, hA.inner_eq_neg_of_mem_graph hv hz, norm_neg]
     calc ‖⟪v, z⟫_𝕜‖ ≤ ‖v‖ * ‖z‖ := norm_inner_le_norm _ _
       _ ≤ ‖v‖ * (c * ‖x - K.starProjection z‖) := by gcongr; exact hc x hx y z hy hz
       _ = c * ‖v‖ * ‖x - K.starProjection z‖ := by ring
@@ -307,7 +312,7 @@ theorem le_re_inner_apply_starProjection [CompleteSpace H]
     K.starProjection_eq_self_iff.2 <|
       K.sub_mem (K.starProjection_apply_mem x) (hB.apply_mem_of_comap_starProjection y)
   have henergy : ‖p - B y‖ ^ 2 + ‖y - u‖ ^ 2 = RCLike.re ⟪p, p - B y⟫_𝕜 := by
-    have h1 := hB.inner_add_inner_of_comap hu (hPv.symm ▸ hv)
+    have h1 := hB.inner_add_inner_of_comap_starProjection hu (hPv.symm ▸ hv)
     have h2 : ⟪p - B y, p - B y⟫_𝕜 + ⟪y - u, y - u⟫_𝕜 = ⟪p, p - B y⟫_𝕜 := by
       rw [inner_sub_left p, inner_sub_left y, ← h1]
       ring
