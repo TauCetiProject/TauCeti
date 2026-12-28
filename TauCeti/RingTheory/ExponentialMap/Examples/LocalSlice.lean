@@ -88,11 +88,14 @@ theorem not_transcendental_X_ofSqEqZero :
   have hb : C e * X ∈ (ofSqEqZero e he).invariants := mem_invariants_iff.2 <| by
     have he' : (C (C e) : R[X][Y]) * C (C e) = 0 := by
       rw [← C_mul, ← C_mul, ← sq, he, C_0, C_0]
-    have hC : ofSqEqZero e he (C e) = C (C e) := AlgHomClass.commutes _ e
+    have hC : ofSqEqZero e he (C e) = C (C e) := by
+      rw [← Polynomial.algebraMap_eq, AlgHomClass.commutes, Polynomial.algebraMap_apply,
+        Polynomial.algebraMap_eq]
     rw [map_mul, ofSqEqZero_X, hC, C_mul]
     linear_combination (C X * Y : R[X][Y]) * he'
   intro h
-  have ha' : algebraMap _ R[X] a = C e := (IsScalarTower.algebraMap_apply R _ R[X] e).symm
+  have ha' : algebraMap _ R[X] a = C e := by
+    rw [← IsScalarTower.algebraMap_apply, Polynomial.algebraMap_eq]
   have h0 := transcendental_iff.1 h (C a * X - C ⟨_, hb⟩) <| by
     rw [map_sub, map_mul, aeval_C, aeval_X, aeval_C, ha', Subalgebra.algebraMap_def,
       Algebra.algebraMap_self_apply, sub_self]

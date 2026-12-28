@@ -285,7 +285,7 @@ theorem exists_apply_eq_C_add_map : ∃ f : φ.invariants[X],
     rw [hcoeff]
     split_ifs with hi
     · exact ⟨0, map_zero _⟩
-    · exact ⟨⟨_, hs.coeff_mem_invariants hi⟩, rfl⟩
+    · exact ⟨⟨_, hs.coeff_mem_invariants hi⟩, Subalgebra.algebraMap_apply _ _⟩
   have hfi (i : ℕ) : algebraMap φ.invariants A (f.coeff i) = if i = 0 then 0 else φ.coeff i s := by
     rw [← coeff_map, hf, hcoeff]
   refine ⟨f, aeval_C_X_add_Y_eq_iff.2 ⟨hinj (by simp [hfi]), fun i j hi hj ↦ hinj ?_⟩, ?_, ?_⟩
@@ -411,7 +411,9 @@ theorem natDegree_aeval (p : φ.invariants[X]) :
   -- `φ` fixes the coefficients of `p`, so `φ (p(s))` is the composition of `p` with `φ s`.
   have h : φ (aeval s p) = (p.map (algebraMap φ.invariants A)).comp (φ s) := by
     rw [aeval_def, ← RingHom.coe_coe φ, hom_eval₂, comp, eval₂_map]
-    exact eval₂_congr (RingHom.ext fun b ↦ mem_invariants_iff.1 b.property) rfl rfl
+    refine eval₂_congr (RingHom.ext fun b ↦ ?_) rfl rfl
+    rw [RingHom.comp_apply, RingHom.comp_apply, Subalgebra.algebraMap_apply, RingHom.coe_coe,
+      mem_invariants_iff.1 b.property]
   rw [natDegree_def, h, natDegree_comp_eq_of_mul_ne_zero, natDegree_map_eq_of_injective hinj,
     ← natDegree_def, hs.natDegree_eq]
   rw [leadingCoeff_map_of_injective hinj, ← leadingCoeff_def]
@@ -554,7 +556,8 @@ theorem IsLocalSlice.adjoin_eq_top (hs : φ.IsLocalSlice s) :
   set L := IntermediateField.adjoin K₀ {algebraMap A K s}
   have hinv (b : φ.invariants) : algebraMap A K b ∈ L := by
     have := L.algebraMap_mem (algebraMap φ.invariants K₀ b)
-    rwa [← IsScalarTower.algebraMap_apply, IsScalarTower.algebraMap_apply φ.invariants A K] at this
+    rwa [← IsScalarTower.algebraMap_apply, IsScalarTower.algebraMap_apply φ.invariants A K,
+      Subalgebra.algebraMap_apply] at this
   -- Every `a` in `A` is a quotient `p(s) / c ^ N`, hence lies in the subfield.
   have hA (a : A) : algebraMap A K a ∈ L := by
     obtain ⟨N, p, hp⟩ :=
@@ -564,7 +567,7 @@ theorem IsLocalSlice.adjoin_eq_top (hs : φ.IsLocalSlice s) :
     have hmem : algebraMap A K (aeval s p) ∈ L := by
       rw [aeval_eq_sum_range, map_sum]
       refine sum_mem fun i _ ↦ ?_
-      rw [Algebra.smul_def, map_mul, map_pow]
+      rw [Algebra.smul_def, map_mul, map_pow, Subalgebra.algebraMap_apply]
       exact mul_mem (hinv _) (pow_mem (IntermediateField.mem_adjoin_simple_self K₀ _) _)
     rw [hp, map_mul, map_pow] at hmem
     have := mul_mem (inv_mem (pow_mem (hinv ⟨_, φ.leadingCoeff_mem_invariants s⟩) N)) hmem
@@ -586,14 +589,18 @@ theorem trdeg_over_invariants_eq_one (hφ : φ ≠ trivial R A) : Algebra.trdeg 
   have hc := hs.leadingCoeff_mem_nonZeroDivisors
   refine le_antisymm ?_ ?_
   · -- `A` is algebraic over `A^φ[s]`, since `c ^ N a` lies in `A^φ[s]` for every `a`.
+    have halg {x : A} (hx : x ∈ Algebra.adjoin φ.invariants {s}) :
+        IsAlgebraic (Algebra.adjoin φ.invariants {s}) x := by
+      simpa only [Subalgebra.algebraMap_apply] using
+        isAlgebraic_algebraMap (A := A) (⟨x, hx⟩ : Algebra.adjoin φ.invariants {s})
+    have hcs : φ.leadingCoeff s ∈ Algebra.adjoin φ.invariants {s} := by
+      simpa only [Subalgebra.algebraMap_apply] using
+        (Algebra.adjoin φ.invariants {s}).algebraMap_mem ⟨_, φ.leadingCoeff_mem_invariants s⟩
     have : Algebra.IsAlgebraic (Algebra.adjoin φ.invariants {s}) A := ⟨fun a ↦ by
       obtain ⟨N, p, hp⟩ := hs.exists_aeval_eq_leadingCoeff_pow_mul hc a
-      let c : φ.invariants := ⟨φ.leadingCoeff s, φ.leadingCoeff_mem_invariants s⟩
-      refine IsAlgebraic.of_mul (pow_mem hc N) ?_ (hp ▸ ?_)
-      · exact isAlgebraic_algebraMap (⟨_, Subalgebra.algebraMap_mem _ (c ^ N)⟩ :
-          Algebra.adjoin φ.invariants {s})
-      · exact isAlgebraic_algebraMap (⟨_, aeval_mem_adjoin_singleton _ s⟩ :
-          Algebra.adjoin φ.invariants {s})⟩
+      refine IsAlgebraic.of_mul (pow_mem hc N) (halg (pow_mem hcs N)) ?_
+      rw [← hp]
+      exact halg (aeval_mem_adjoin_singleton _ s)⟩
     simpa using Algebra.IsAlgebraic.trdeg_le_cardinalMk φ.invariants {s}
   · simpa using ((algebraicIndependent_unique_type_iff (ι := PUnit) (x := fun _ ↦ s)).2
       (hs.transcendental hc)).cardinalMk_le_trdeg
