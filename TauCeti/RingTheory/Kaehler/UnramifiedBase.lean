@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Unramified.Basic
+import TauCeti.RingTheory.Kaehler.BaseChange
 
 /-!
 # Kähler differentials over a formally unramified base
@@ -13,7 +14,16 @@ public import Mathlib.RingTheory.Unramified.Basic
 For a scalar tower `R → S → A`, formal unramifiedness of `S/R` identifies
 `Ω[A⁄R]` with `Ω[A⁄S]`. Thus differentials, and their Fitting ideals, do not depend on
 which of these two base rings is used. In particular this applies to changing affine
-base charts along an open immersion.
+base charts along an open immersion. More generally the differentials do not change as soon as the
+image of `S` in `A` consists of elements with `da = 0` in `Ω[A⁄R]`. For a field `A` of
+characteristic `p` this allows every base ring whose image lies in `A ^ p`.
+
+## Main results
+
+* `KaehlerDifferential.map_bijective_of_forall_D_algebraMap_eq_zero`: `Ω[A⁄R] → Ω[A⁄S]` is
+  bijective when `d` over `R` vanishes on the image of `S`.
+* `KaehlerDifferential.map_bijective_of_formallyUnramified_base`: this holds when `S/R` is formally
+  unramified, and `KaehlerDifferential.equivOfFormallyUnramifiedBase` is the resulting equivalence.
 
 ## References
 
@@ -28,17 +38,25 @@ namespace KaehlerDifferential
 
 variable (R S A : Type*) [CommRing R] [CommRing S] [CommRing A]
   [Algebra R S] [Algebra R A] [Algebra S A] [IsScalarTower R S A]
-  [Algebra.FormallyUnramified R S]
+
+/-- Enlarging the base from `R` to `S` does not change the Kähler differentials of `A` when the
+image of `S` in `A` consists of constants, that is of elements with `da = 0` in `Ω[A⁄R]`. -/
+theorem map_bijective_of_forall_D_algebraMap_eq_zero (h : ∀ s : S, D R A (algebraMap S A s) = 0) :
+    Function.Bijective (map R S A A) := by
+  have h0 : mapBaseChange R S A = 0 :=
+    TauCeti.kaehlerBaseChange_linearMap_ext fun s ↦ by simp [h]
+  refine ⟨(injective_iff_map_eq_zero _).2 fun x hx ↦ ?_, map_surjective R S A⟩
+  obtain ⟨y, rfl⟩ := (exact_mapBaseChange_map R S A x).1 hx
+  rw [h0, LinearMap.zero_apply]
+
+variable [Algebra.FormallyUnramified R S]
 
 /-- Enlarging the base through a formally unramified algebra makes the canonical map
 on Kähler differentials bijective. -/
 theorem map_bijective_of_formallyUnramified_base :
     Function.Bijective (map R S A A) := by
-  refine ⟨?_, map_surjective R S A⟩
-  rw [injective_iff_map_eq_zero]
-  intro x hx
-  obtain ⟨y, rfl⟩ := (exact_mapBaseChange_map R S A x).mp hx
-  rw [Subsingleton.elim y 0, map_zero]
+  refine map_bijective_of_forall_D_algebraMap_eq_zero R S A fun s ↦ ?_
+  rw [← map_D R R S A, Subsingleton.elim (D R S s) 0, map_zero]
 
 /-- The canonical identification `Ω[A⁄R] ≃ₗ[A] Ω[A⁄S]` when `S/R` is formally
 unramified. -/

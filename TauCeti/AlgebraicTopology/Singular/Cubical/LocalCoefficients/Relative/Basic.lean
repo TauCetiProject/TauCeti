@@ -621,8 +621,8 @@ theorem d_twistedCubicalChainOfCube {m : ℕ} {c : SingularCube P.fst (m + 1)}
     hc ⟨i, by rcases ht with rfl | rfl <;> simp⟩
   rw [map_zsmul, map_sub]
   exact (congrArg₂ (fun x y ↦ (-1 : ℤ) ^ (i : ℕ) • (x - y))
-    (twistedCubicalChainOfCube_eq_zero (hface 0 (.inl rfl)) _)
-    (twistedCubicalChainOfCube_eq_zero (hface 1 (.inr rfl)) _)).trans (by simp)
+    (twistedCubicalChainOfCube_eq_zero (hface 1 (.inr rfl)) _)
+    (twistedCubicalChainOfCube_eq_zero (hface 0 (.inl rfl)) _)).trans (by simp)
 
 /-- A singular cube sending the boundary of the cube into the subspace, with a coefficient at its
 origin, as a relative cycle of the cubical chains with coefficients in `L`. -/

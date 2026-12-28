@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import Mathlib.Probability.Independence.BoundedContinuousFunction
 import Mathlib.Probability.Independence.Integration
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Pi
 
 /-!
-# Independence of an almost sure limit
+# Independence of a limit
 
 Independence from a fixed sigma-algebra is preserved under almost sure limits along a countably
 generated nontrivial filter, both for stochastic processes
@@ -20,12 +22,16 @@ makes the process-level limit work for an arbitrary index type without moment as
 second countability of the target spaces, and without `HasOuterApproxClosed` on product spaces. In
 particular, it allows future increments of a right-continuous process to remain independent after
 right-continuation of its filtration.
+
+Mutual independence of a finite family passes to joint limits in distribution
+(`ProbabilityTheory.iIndepFun.of_tendstoInDistribution`), even on varying probability spaces: the
+joint laws are product measures, and a product measure depends continuously on its factors.
 -/
 
 public section
 
 open MeasureTheory Filter
-open scoped BoundedContinuousFunction
+open scoped BoundedContinuousFunction Topology
 
 namespace ProbabilityTheory
 
@@ -102,5 +108,34 @@ theorem indep_comap_of_ae_tendsto {E : Type*} [TopologicalSpace E] [MeasurableSp
   rw [hcomp, ← MeasurableSpace.comap_comp]
   exact indep_of_indep_of_le_right hpi
     (MeasurableSpace.comap_mono (measurable_pi_apply ()).comap_le)
+
+/-- **Independence passes to limits in distribution.** If the finite families `(X i k)_k` of
+independent random variables converge jointly in distribution to `(Y k)_k`, then the `Y k` are
+independent. The families may live on different probability spaces. -/
+theorem iIndepFun.of_tendstoInDistribution {ι : Type*} {l : Filter ι} [l.NeBot] {Ω : ι → Type*}
+    {Ω' : Type*} [∀ i, MeasurableSpace (Ω i)] [MeasurableSpace Ω'] {P : ∀ i, Measure (Ω i)}
+    [∀ i, IsProbabilityMeasure (P i)] {Q : Measure Ω'} [IsProbabilityMeasure Q]
+    {κ : Type*} [Finite κ] {E : κ → Type*}
+    [∀ k, TopologicalSpace (E k)] [∀ k, SecondCountableTopology (E k)]
+    [∀ k, TopologicalSpace.PseudoMetrizableSpace (E k)] [∀ k, MeasurableSpace (E k)]
+    [∀ k, BorelSpace (E k)] {X : ∀ i k, Ω i → E k} {Y : ∀ k, Ω' → E k}
+    (hX : ∀ i, iIndepFun (X i) (P i))
+    (h : TendstoInDistribution (fun i ω k ↦ X i k ω) l (fun ω k ↦ Y k ω) P Q) :
+    iIndepFun Y Q := by
+  have := Fintype.ofFinite κ
+  have hmX (i : ι) (k : κ) : AEMeasurable (X i k) (P i) := (h.forall_aemeasurable i).eval k
+  have hmY (k : κ) : AEMeasurable (Y k) Q := h.aemeasurable_limit.eval k
+  have hk (k : κ) : TendstoInDistribution (fun i ↦ X i k) l (Y k) P Q :=
+    h.continuous_comp (continuous_apply k)
+  -- The joint laws are the products of the marginal laws, which converge to those of `Y`.
+  have hpi : Tendsto (fun i ↦ ProbabilityMeasure.pi fun k ↦
+      ((P i).map (X i k)).toProbabilityMeasure) l
+      (𝓝 (ProbabilityMeasure.pi fun k ↦ (Q.map (Y k)).toProbabilityMeasure)) :=
+    ProbabilityMeasure.tendsto_pi fun k ↦ (hk k).tendsto
+  have hXpi (i : ι) : ((P i).map fun ω k ↦ X i k ω).toProbabilityMeasure =
+      ProbabilityMeasure.pi fun k ↦ ((P i).map (X i k)).toProbabilityMeasure :=
+    Subtype.ext ((iIndepFun_iff_map_fun_eq_pi_map (hmX i)).1 (hX i))
+  have heq := tendsto_nhds_unique (h.tendsto.congr hXpi) hpi
+  exact (iIndepFun_iff_map_fun_eq_pi_map hmY).2 (congrArg ProbabilityMeasure.toMeasure heq)
 
 end ProbabilityTheory

@@ -28,6 +28,11 @@ Weber's equation and its oscillatory form.
   `exp (±π i / 4) ^ 2 = ±i`;
 * `Complex.exp_pi_mul_I_div_four_pow_four`, `Complex.exp_neg_pi_mul_I_div_four_pow_four`:
   `exp (±π i / 4) ^ 4 = -1`;
+* `Complex.exp_neg_pi_mul_I_div_four_mul_exp_pi_mul_I_div_four`:
+  `exp (-π i / 4) exp (π i / 4) = 1`;
+* `Complex.exp_pi_mul_I_div_four_eq_I_mul_exp_neg_pi_mul_I_div_four`:
+  `exp (π i / 4) = i exp (-π i / 4)`;
+* `Complex.conj_exp_neg_pi_mul_I_div_four`: `conj (exp (-π i / 4)) = exp (π i / 4)`;
 * `Complex.exp_two_pi_mul_I_div_three`, `Complex.exp_neg_two_pi_mul_I_div_three`:
   `exp (±2 π i / 3) = -1/2 ± (√3/2) i`;
 * `Complex.exp_pi_mul_I_div_three`, `Complex.exp_neg_pi_mul_I_div_three`:
@@ -119,6 +124,21 @@ theorem exp_pi_mul_I_div_four_pow_four : cexp (π * I / 4) ^ 4 = -1 := by
 /-- `(e^{−πi/4})⁴ = −1`. -/
 theorem exp_neg_pi_mul_I_div_four_pow_four : cexp (-(π * I / 4)) ^ 4 = -1 := by
   rw [exp_neg, inv_pow, exp_pi_mul_I_div_four_pow_four, inv_neg_one]
+
+/-- `e^{−πi/4} e^{πi/4} = 1`. -/
+theorem exp_neg_pi_mul_I_div_four_mul_exp_pi_mul_I_div_four :
+    cexp (-(π * I / 4)) * cexp (π * I / 4) = 1 := by
+  rw [← exp_add, neg_add_cancel, exp_zero]
+
+/-- `e^{πi/4} = i e^{−πi/4}`. -/
+theorem exp_pi_mul_I_div_four_eq_I_mul_exp_neg_pi_mul_I_div_four :
+    cexp (π * I / 4) = I * cexp (-(π * I / 4)) := by
+  linear_combination cexp (-(π * I / 4)) * exp_pi_mul_I_div_four_sq -
+    cexp (π * I / 4) * exp_neg_pi_mul_I_div_four_mul_exp_pi_mul_I_div_four
+
+/-- `e^{−πi/4}` and `e^{πi/4}` are complex conjugates. -/
+theorem conj_exp_neg_pi_mul_I_div_four : conj (cexp (-(π * I / 4))) = cexp (π * I / 4) := by
+  simp [← exp_conj, neg_div, map_ofNat]
 
 /-- `ω = e^{2πi/3} = −1/2 + (√3/2) i`. -/
 theorem exp_two_pi_mul_I_div_three : cexp (2 * π * I / 3) = -1 / 2 + √3 / 2 * I := by

@@ -13,7 +13,6 @@ import TauCeti.Combinatorics.Graph.Connectivity.EdgeCut.Basic
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 import TauCeti.GroupTheory.GroupAction.Closure
 import TauCeti.GroupTheory.GroupAction.Orbit.Basic
-import TauCeti.GroupTheory.Perm.Cycle.Enumeration
 import TauCeti.GroupTheory.Perm.SwapFactors
 
 /-!
@@ -40,6 +39,11 @@ and `α d` lie in one face, so the bridges of a planar map are the loops of its 
 * `TauCeti.CombinatorialMap.reachable_vertexOf_iff`: the components of the graph correspond to the
   orbits of the cartographic group.
 * `TauCeti.CombinatorialMap.isConnected_iff_graph_connected`: a map is connected iff its graph is.
+* `TauCeti.CombinatorialMap.IsConnected.rootDist_eq_dist`: in a connected map, the extended
+  distance from the root is the graph distance.
+* `TauCeti.CombinatorialMap.isConnected_of_forall_exists_apply_α_lt`: if a map has finitely
+  many vertices, with labels that decrease along some edge at each vertex other than `v`, then it is
+  connected.
 * `TauCeti.CombinatorialMap.faceOf_α_eq_of_isBridge`: a finite face with a bridge on its boundary
   lies on both sides of it.
 * `TauCeti.CombinatorialMap.IsPlanar.isBridge_edgeOf_iff`: in a planar map, an edge is a bridge iff
@@ -115,6 +119,27 @@ theorem isConnected_iff_graph_connected : M.IsConnected ↔ M.graph.Connected :=
 theorem IsConnected.graph_connected (hM : M.IsConnected) : M.graph.Connected :=
   M.isConnected_iff_graph_connected.1 hM
 
+/-- In a connected map, the extended distance from the root to a dart is the graph distance between
+their vertices. -/
+theorem IsConnected.rootDist_eq_dist (hM : M.IsConnected) (ρ d : D) :
+    M.rootDist ρ d = M.graph.dist (M.vertexOf ρ) (M.vertexOf d) := by
+  rw [rootDist_def, (hM.graph_connected.preconnected _ _).coe_dist_eq_edist]
+
+/-- If labels on the darts of a map with finitely many vertices are constant around each vertex, and
+every vertex other than `v` has a neighbour with a smaller label, then the map is connected. -/
+theorem isConnected_of_forall_exists_apply_α_lt [Finite M.Vertex] {β : Type*} [Preorder β]
+    {ℓ : D → β} {v : M.Vertex} (hσ : ∀ x, ℓ (M.σ x) = ℓ x)
+    (hv : ∀ x, M.vertexOf x ≠ v → ∃ y, M.vertexOf y = M.vertexOf x ∧ ℓ (M.α y) < ℓ y) :
+    M.IsConnected := by
+  obtain ⟨c, rfl⟩ := M.comp_σ_eq_self_iff.1 (funext hσ)
+  let _ : Preorder M.Vertex := Preorder.lift c
+  rw [isConnected_iff_graph_connected]
+  refine SimpleGraph.connected_of_exists_adj_lt v (M.vertexOf_surjective.forall.2 fun x hx ↦ ?_)
+  obtain ⟨y, hyx, hy⟩ := hv x hx
+  have hlt : c (M.vertexOf (M.α y)) < c (M.vertexOf x) := by simpa [hyx] using hy
+  exact ⟨_, hlt, M.graph_adj_iff_exists_dart.2
+    ⟨fun h ↦ hlt.ne (congrArg c h), M.α y, rfl, by rw [α_α, hyx]⟩⟩
+
 /-! ### Bridges -/
 
 variable (M) in
@@ -189,9 +214,8 @@ same face. -/
 theorem IsPlanar.isBridge_edgeOf_iff [Finite D] (hM : M.IsPlanar) {d : D} :
     M.multigraph.IsBridge (M.edgeOf d) ↔ M.faceOf (M.α d) = M.faceOf d := by
   classical
-  refine ⟨fun h ↦ M.faceOf_α_eq_of_isBridge h ?_, fun h ↦ ?_⟩
-  · rw [faceDegree_def]
-    exact (M.facePerm.minimalPeriod_pos d).ne'
+  refine ⟨fun h ↦ M.faceOf_α_eq_of_isBridge h
+    (M.faceDegree_pos_iff.2 (M.facePerm.injective.mem_periodicPts d)).ne', fun h ↦ ?_⟩
   -- The cut of the set of vertices that `d` reaches without crossing its edge.
   let τ := M.α * swap d (M.α d)
   let K := Subgroup.closure {M.σ, τ}

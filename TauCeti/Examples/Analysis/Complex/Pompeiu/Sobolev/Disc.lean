@@ -97,14 +97,14 @@ theorem indicator_beurling (hp : 1 < p) (hp_top : p ≠ ∞) :
   exact (wirtingerPartsCLM_inj.mp hD).1.trans (by simpa [f] using hw)
 
 /-- The nonzero scalar Cauchy transform is not globally `Lᵖ` at the lower test exponents. -/
-theorem indicator_not_global (q : ℝ≥0∞) (hq : q ≠ 0) (hq_top : q ≠ ∞)
+theorem indicator_not_global (q : ℝ≥0∞) (hq_top : q ≠ ∞)
     (hq2 : q.toReal ≤ 2) : ¬ MemLp (cauchyTransform (discDatum (1 : ℂ))) q volume := by
   have hT : cauchyTransform (discDatum (1 : ℂ)) =
       fun w ↦ (Real.pi : ℂ)⁻¹ * ∫ z in ball (0 : ℂ) 1, (w - z)⁻¹ := by
     funext w
     rw [discDatum_one_transform]
     exact (Complex.pi_inv_mul_integral_sub_inv_unit_ball w).symm
-  rw [hT, memLp_pi_inv_mul_integral_sub_inv_ball_iff zero_lt_one 0 hq hq_top]
+  rw [hT, memLp_pi_inv_mul_integral_sub_inv_ball_iff zero_lt_one 0 hq_top]
   exact not_lt.mpr hq2
 
 private theorem one_lt_fourThirds : 1 < (4 / 3 : ℝ≥0∞) := by
@@ -150,8 +150,7 @@ theorem fourThirds_graph_value :
 /-- The same p=4/3 source has no global Cauchy value class. -/
 theorem fourThirds_not_global :
     ¬ MemLp (cauchyTransform (discDatum (1 : ℂ))) (4 / 3 : ℝ≥0∞) volume :=
-  indicator_not_global _ (ne_of_gt (zero_lt_one.trans one_lt_fourThirds))
-    fourThirds_ne_top (by norm_num [ENNReal.toReal_div])
+  indicator_not_global _ fourThirds_ne_top (by norm_num [ENNReal.toReal_div])
 
 end TauCeti.CauchyTransform.Examples
 
