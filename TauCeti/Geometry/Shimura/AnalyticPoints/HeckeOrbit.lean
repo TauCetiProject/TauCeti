@@ -47,17 +47,21 @@ for `a ∈ G(𝔸_f)`. -/
 def heckeOrbit : Set (AnalyticPoints D K) :=
   Set.range (mk K x)
 
+variable (K x) in
+/-- The Hecke orbit of `x` is the range of the map `a ↦ [x, a]_K`. -/
+theorem heckeOrbit_def : heckeOrbit K x = Set.range (mk K x) := (rfl)
+
 /-- The points of the Hecke orbit of `x` are the classes `[x, a]_K`. -/
-theorem mem_heckeOrbit {s : AnalyticPoints D K} : s ∈ heckeOrbit K x ↔ ∃ a, mk K x a = s :=
-  Iff.rfl
+theorem mem_heckeOrbit {s : AnalyticPoints D K} : s ∈ heckeOrbit K x ↔ ∃ a, mk K x a = s := by
+  rw [heckeOrbit_def, Set.mem_range]
 
 /-- The class `[x, a]_K` lies in the Hecke orbit of `x`. -/
-@[simp]
 theorem mk_mem_heckeOrbit (x : D.Point) (a : D.FiniteAdelicPoints) : mk K x a ∈ heckeOrbit K x :=
   mem_heckeOrbit.2 ⟨a, rfl⟩
 
 /-- The class `[y, b]_K` lies in the Hecke orbit of `x` exactly when `y` is in the orbit of `x`
 under `G(ℚ)`. -/
+@[simp]
 theorem mk_mem_heckeOrbit_iff {b : D.FiniteAdelicPoints} :
     mk K y b ∈ heckeOrbit K x ↔ y ∈ MulAction.orbit D.RationalPoints x := by
   refine ⟨fun h ↦ ?_, ?_⟩
@@ -92,20 +96,21 @@ theorem heckeOrbit_eq_of_mem {s : AnalyticPoints D K} (hx : s ∈ heckeOrbit K x
 @[simp]
 theorem image_levelMap_heckeOrbit (h : K' ≤ K) (x : D.Point) :
     levelMap h '' heckeOrbit K' x = heckeOrbit K x := by
-  simp only [heckeOrbit, ← Set.range_comp, Function.comp_def, levelMap_mk]
+  simp only [heckeOrbit_def, ← Set.range_comp, Function.comp_def, levelMap_mk]
 
 /-- Right translation maps the Hecke orbit of `x` onto the Hecke orbit of `x`. -/
 @[simp]
 theorem image_rightTranslation_heckeOrbit {g : D.FiniteAdelicPoints}
     (hg : ∀ k ∈ K, g⁻¹ * k * g ∈ K') (x : D.Point) :
     rightTranslation g hg '' heckeOrbit K x = heckeOrbit K' x := by
-  simp only [heckeOrbit, ← Set.range_comp, Function.comp_def, rightTranslation_mk]
+  simp only [heckeOrbit_def, ← Set.range_comp, Function.comp_def, rightTranslation_mk]
   exact (mul_right_surjective g).range_comp (mk K' x)
 
 /-- A morphism `f` of data maps the Hecke orbit of `x` into the Hecke orbit of `f x`. -/
 theorem mapsTo_map_heckeOrbit (f : D ⟶ E) (hf : ∀ k ∈ K, f.mapFiniteAdelicPoints k ∈ L)
     (x : D.Point) : Set.MapsTo (map f hf) (heckeOrbit K x) (heckeOrbit L (f.mapPoint x)) := by
-  rintro _ ⟨a, rfl⟩
+  intro s hs
+  obtain ⟨a, rfl⟩ := mem_heckeOrbit.1 hs
   simp
 
 /-- If a morphism of data sends one point `[x, a]_K` to a point `[y, b]_L`, then it maps the Hecke

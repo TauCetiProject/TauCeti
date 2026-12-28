@@ -209,7 +209,7 @@ theorem galoisConj_mem_heckeOrbit
 /-- **The reciprocity action at a special point.** For an open subgroup `K` of `G(𝔸_f)` and a
 special pair `(T, h)` with reflex field `E`, the group `G_E^ab` acts on the set of the points
 `[h, a]_K` by `σ · [h, a]_K = σ[h, a]_K`. In particular `art_E(s)` sends `[h, a]_K` to
-`[h, i(r_h(s)) a]_K`, where `i : T → G` is the inclusion. -/
+`[h, r_h(s) a]_K`, where `r_h : Res_{E/ℚ} 𝔾ₘ → G` is the reflex norm followed by `T → G`. -/
 def galoisAction : Field.absoluteGaloisGroupAbelianization P.datum.reflexField →*
     Equiv.Perm (heckeOrbit K P.point) :=
   MonoidHom.toHomPerm

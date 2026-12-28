@@ -60,7 +60,8 @@ def conj (q : D.RationalPoints) : D ⟶ D where
       ← coe_rational_smul]
     exact (q • x).property
 
-/-- The coordinate map of conjugation by `q` is the inner automorphism of the coordinate algebra. -/
+/-- The coordinate map of conjugation by `q` is the automorphism of the coordinate Hopf algebra of
+`G` induced by the inner automorphism `g ↦ q g q⁻¹` of the group `G`. -/
 @[simp]
 theorem conj_comap (q : D.RationalPoints) :
     (conj q).comap = (D.G.obj.obj.innerConjugationIso q).hom := (rfl)
@@ -99,9 +100,9 @@ theorem conj_mul (q q' : D.RationalPoints) : conj (q * q') = conj q' ≫ conj q 
       _root_.CommHopfAlgCat.innerConjugationIso_mul, Iso.trans_hom]
 
 /-- Conjugation by `q` is an isomorphism of data. -/
-instance (q : D.RationalPoints) : IsIso (conj q) :=
-  ⟨conj q⁻¹, by rw [← conj_mul, inv_mul_cancel, conj_one],
-    by rw [← conj_mul, mul_inv_cancel, conj_one]⟩
+instance (q : D.RationalPoints) : IsIso (conj q) := by
+  rw [isIso_iff_isIso_comap, conj_comap]
+  infer_instance
 
 /-- The inverse of conjugation by `q` is conjugation by `q⁻¹`. -/
 @[simp]
