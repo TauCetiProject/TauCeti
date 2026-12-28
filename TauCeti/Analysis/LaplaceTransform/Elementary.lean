@@ -33,10 +33,12 @@ of exponential functions on `Re s ≤ Re c`.
   `t ↦ exp (w * t)` has Laplace transform `(s - w)⁻¹` if and only if `w.re < s.re`, and
   `t ↦ exp (w * t) • a` has Laplace transform `z` if and only if
   `(a = 0 ∨ w.re < s.re) ∧ z = (s - w)⁻¹ • a`.
-* `TauCeti.hasLaplace_cosh` and `TauCeti.hasLaplace_sinh` follow from the exponential pair
-  at `±a` for `|Re a| < Re s`.
-* `TauCeti.hasLaplace_cos` and `TauCeti.hasLaplace_sin` follow from the hyperbolic pairs
-  at `i a` for `|Im a| < Re s`.
+* `TauCeti.hasLaplace_cosh` and `TauCeti.hasLaplace_sinh` give the Laplace transforms of
+  `t ↦ cosh (a * t)` and `t ↦ sinh (a * t)` for `|Re a| < Re s` as
+  `s / (s ^ 2 - a ^ 2)` and `a / (s ^ 2 - a ^ 2)`, respectively.
+* `TauCeti.hasLaplace_cos` and `TauCeti.hasLaplace_sin` give the Laplace transforms of
+  `t ↦ cos (a * t)` and `t ↦ sin (a * t)` for `|Im a| < Re s` as
+  `s / (s ^ 2 + a ^ 2)` and `a / (s ^ 2 + a ^ 2)`, respectively.
 * `TauCeti.hasLaplace_cpow_sub_one`: for `0 < w.re` and `0 < s.re`, the power `t ^ (w - 1)` has
   Laplace transform `Γ(w) * s ^ (-w)`.
 * `TauCeti.hasLaplace_pow`, `TauCeti.hasLaplace_cexp_mul_pow`, and `TauCeti.hasLaplace_exp_mul_pow`:
