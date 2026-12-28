@@ -37,6 +37,8 @@ chains of an interval `[a, b]` are recognized by covers alone.
   exactly when it is saturated.
 * `IsMaxChain.image_val_union_image_val`: a maximal chain of `Set.Iic t` and a maximal chain of
   `Set.Ici t` together form a maximal chain.
+* `IsMaxChain.isMin_or_exists_covBy`, `IsMaxChain.isMax_or_exists_covBy`: an element of a finite
+  maximal chain is minimal or covers an element of the chain, and dually.
 * `IsMaxChain.insert_image_inclusion`: if `s ⋖ t`, adding `t` to a maximal chain of `Set.Iic s`
   gives a maximal chain of `Set.Iic t`.
 * `TauCeti.wellFoundedGT_of_forall_isMaxChain_finite`: `>` is well-founded if all maximal chains
@@ -133,6 +135,33 @@ end Preorder
 section PartialOrder
 
 variable {α : Type*} [PartialOrder α] {a b : α}
+
+/-- An element of a finite maximal chain is minimal in the whole order or covers an element of the
+chain. -/
+theorem IsMaxChain.isMin_or_exists_covBy {C : Set α} (hC : IsMaxChain (· ≤ ·) C)
+    (hfin : C.Finite) (ha : a ∈ C) : IsMin a ∨ ∃ x ∈ C, x ⋖ a := by
+  by_cases h : ∃ c ∈ C, c < a
+  · obtain ⟨x, ⟨hx, hxa⟩, hge⟩ := (hC.isChain.mono (sep_subset C (· < a))).exists_isGreatest
+      (hfin.sep _) h
+    -- `x ⋖ a` holds in the chain, and covers in a maximal chain are covers of the whole order
+    exact .inr ⟨x, hx, Flag.coe_covBy_coe (s := .ofIsMaxChain C hC) (a := ⟨x, hx⟩) (b := ⟨a, ha⟩)
+      |>.2 ⟨hxa, fun z hxz hza => hxz.not_ge (hge ⟨z.property, hza⟩)⟩⟩
+  · refine .inl (hC.isMin_of_isLeast ⟨ha, fun c hc => ?_⟩)
+    exact (hC.isChain.total ha hc).elim id fun hca => (hca.eq_or_lt.resolve_right
+      fun hlt => h ⟨c, hc, hlt⟩).ge
+
+/-- An element of a finite maximal chain is maximal in the whole order or is covered by an element
+of the chain. -/
+theorem IsMaxChain.isMax_or_exists_covBy {C : Set α} (hC : IsMaxChain (· ≤ ·) C)
+    (hfin : C.Finite) (ha : a ∈ C) : IsMax a ∨ ∃ x ∈ C, a ⋖ x := by
+  by_cases h : ∃ c ∈ C, a < c
+  · obtain ⟨x, ⟨hx, hax⟩, hle⟩ := (hC.isChain.mono (sep_subset C (a < ·))).exists_isLeast
+      (hfin.sep _) h
+    exact .inr ⟨x, hx, Flag.coe_covBy_coe (s := .ofIsMaxChain C hC) (a := ⟨a, ha⟩) (b := ⟨x, hx⟩)
+      |>.2 ⟨hax, fun z haz hzx => hzx.not_ge (hle ⟨z.property, haz⟩)⟩⟩
+  · refine .inl (hC.isMax_of_isGreatest ⟨ha, fun c hc => ?_⟩)
+    exact (hC.isChain.total hc ha).elim id fun hac => (hac.eq_or_lt.resolve_right
+      fun hlt => h ⟨c, hc, hlt⟩).ge
 
 /-- A finite chain from a minimal to a maximal element is a maximal chain exactly when it is
 saturated: any two of its elements with no element of the chain strictly between them are related
