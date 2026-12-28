@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.MarkovChain.CycleSum
 import TauCeti.MeasureTheory.Integral.Bind
+import TauCeti.Probability.MarkovChain.Reachability
 import TauCeti.Probability.Process.HittingTime.Basic
 
 /-!
@@ -44,6 +45,15 @@ finite from every state reachable from `x`. Applied to the function that is `∞
 and `0` off it, this also shows that cycle sums and entrance sums from such a state depend on `h`
 only up to a `λ_x`-null set.
 
+The expected entrance sums also describe the functions whose cycle sums vanish. On a countable
+state space, if `h` is a coboundary along the transitions, `h y = u y - u z` whenever
+`κ y {z} > 0`, then its cycle sum from `x` vanishes almost surely, by telescoping along the path.
+Conversely, if `x` is recurrent and the cycle sum of `h` from `x` vanishes almost surely, then
+`h y = g y - g z` along every transition `y → z` of positive mass from a state reachable from `x`.
+Indeed the cycle sum from every such state `y` is then almost surely the constant `g y`: this holds
+at `x`, and it passes along every transition of positive mass, because the cycle sum from `y` is
+`h y` plus the entrance sum of the path seen from time one.
+
 ## Main definitions
 
 * `TauCeti.Probability.entranceSum`: the sum of a function along a path before its first entrance
@@ -64,6 +74,10 @@ only up to a `λ_x`-null set.
 * `ProbabilityTheory.Kernel.integrable_integral_entranceSum_of_reaches`: at such a state `y`, the
   expected entrance sum is integrable for `κ y`.
 * `ProbabilityTheory.Kernel.IsRecurrent.integral_entranceSum_sub_integral`: the first-step equation.
+* `ProbabilityTheory.Kernel.cycleSum_ae_eq_zero_of_eq_sub`: the cycle sum of a coboundary along
+  the transitions vanishes almost surely.
+* `ProbabilityTheory.Kernel.IsRecurrent.eq_integral_entranceSum_sub_of_cycleSum_ae_eq_zero`: if the
+  cycle sum of `h` vanishes almost surely, then `h y = g y - g z` whenever `κ y {z} > 0`.
 
 ## References
 
@@ -386,13 +400,7 @@ theorem IsRecurrent.integral_cycleSum_eq_add_integral [CompleteSpace E] (hx : κ
     (hh : Integrable h (κ.cycleOccupation x)) (hxy : κ.Reaches x y) :
     ∫ w, cycleSum x h w ∂markovChainLaw (Measure.dirac y) κ =
       h y + ∫ z, ∫ w, entranceSum x h w ∂markovChainLaw (Measure.dirac z) κ ∂κ y := by
-  have hret : ∀ᵐ w ∂markovChainLaw (Measure.dirac y) κ, Function.hittingAfter w {x} 1 ≠ ⊤ := by
-    rcases eq_or_ne y x with rfl | hyx
-    · exact hx.ae_hittingAfter_one_ne_top
-    · filter_upwards [hx.ae_hittingAfter_ne_top_of_reaches hxy,
-        markovChainLaw_dirac_ae_apply_zero κ y] with w hw h0
-      rwa [hittingAfter_succ_of_notMem (u := fun n (w : ℕ → α) => w n) (s := {x}) (m := 0)
-        (h0.trans_ne hyx)]
+  have hret := hx.ae_hittingAfter_one_ne_top_of_reaches hxy
   have hcomp := integrable_entranceSum_comp hh hxy
   have hshift : Integrable (fun w => entranceSum x h (shift α w))
       (markovChainLaw (Measure.dirac y) κ) := by
@@ -430,5 +438,94 @@ theorem IsRecurrent.integral_entranceSum_sub_integral [CompleteSpace E] (hx : κ
     simp
 
 end Integrable
+
+/-! ### Cycle sums that vanish almost surely -/
+
+section Coboundary
+
+variable [Countable α]
+
+variable (x) in
+/-- **Coboundaries have vanishing cycle sums.** On a countable state space, if `h y = u y - u z`
+along every transition `y → z` of positive mass, then the cycle sum of `h` from `x` vanishes almost
+surely for the chain started at `x`: on a path that returns to `x` it telescopes to `u x - u x`, and
+on a path that does not return it is the empty sum. -/
+theorem cycleSum_ae_eq_zero_of_eq_sub {G : Type*} [AddCommGroup G] {h u : α → G}
+    (hu : ∀ y z, 0 < κ y {z} → h y = u y - u z) :
+    cycleSum x h =ᵐ[markovChainLaw (Measure.dirac x) κ] 0 := by
+  filter_upwards [κ.ae_forall_sum_range_eq_sub hu (Measure.dirac x),
+    markovChainLaw_dirac_ae_apply_zero κ x] with w hw h0
+  by_cases hT : Function.hittingAfter w {x} 1 = ⊤
+  · exact cycleSum_of_hittingAfter_eq_top hT h
+  obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.mp hT
+  have hwn : w n = x := by
+    have hmem := Function.hittingAfter_mem_of_ne_top hT
+    rwa [← hn, WithTop.untopA_eq_untop WithTop.coe_ne_top, WithTop.untop_coe] at hmem
+  rw [cycleSum_of_hittingAfter_eq hn.symm, hw n, h0, hwn, sub_self, Pi.zero_apply]
+
+variable [NormedAddCommGroup E] {h : α → E}
+
+/-- If the chain started at `y` returns to `x` almost surely and its cycle sum of `h` is almost
+surely the constant `c`, then after a step `y → z` of positive mass the entrance sum of `h` to `x`
+is almost surely `c - h y`. -/
+private theorem entranceSum_ae_eq_sub_of_cycleSum_ae_eq
+    (hret : ∀ᵐ w ∂markovChainLaw (Measure.dirac y) κ, Function.hittingAfter w {x} 1 ≠ ⊤) {c : E}
+    (hc : cycleSum x h =ᵐ[markovChainLaw (Measure.dirac y) κ] fun _ => c) {z : α}
+    (hyz : 0 < κ y {z}) :
+    entranceSum x h =ᵐ[markovChainLaw (Measure.dirac z) κ] fun _ => c - h y := by
+  set S := {v : ℕ → α | entranceSum x h v ≠ c - h y}
+  have hS : MeasurableSet S :=
+    ((stronglyMeasurable_entranceSum x StronglyMeasurable.of_discrete).measurableSet_eq_fun
+      stronglyMeasurable_const).compl
+  have hshift :
+      ∀ᵐ w ∂markovChainLaw (Measure.dirac y) κ, entranceSum x h (shift α w) = c - h y := by
+    filter_upwards [hret, hc, markovChainLaw_dirac_ae_apply_zero κ y] with w hw hcw h0
+    rw [← hcw, cycleSum_eq_add_entranceSum_shift hw, h0, add_sub_cancel_left]
+  have hstep := markovChainLaw_dirac_preimage_shift_iterate (κ := κ) 1 hS y
+  rw [Function.iterate_one, pow_one] at hstep
+  have hzero : (fun z => markovChainLaw (Measure.dirac z) κ S) =ᵐ[κ y] 0 :=
+    (lintegral_eq_zero_iff Measurable.of_discrete).mp (hstep.symm.trans (ae_iff.mp hshift))
+  exact ae_iff.mpr (ae_iff_of_countable.mp hzero z hyz.ne')
+
+variable [NormedSpace ℝ E] [CompleteSpace E]
+
+/-- **Vanishing cycle sums make a coboundary.** Let `x` be a recurrent state of a chain on a
+countable state space, and `h` a function with values in a Banach space whose cycle sum from `x`
+vanishes almost surely. Write `g y = E_y ∑_{k < H_x} h (X_k)` for the expected entrance sum of `h`
+to `x` from `y`. Then `h y = g y - g z` along every transition `y → z` of positive mass from a state
+`y` reachable from `x`. No integrability of `h` is assumed: the entrance sums are almost surely
+constant. -/
+theorem IsRecurrent.eq_integral_entranceSum_sub_of_cycleSum_ae_eq_zero (hx : κ.IsRecurrent x)
+    (h0 : cycleSum x h =ᵐ[markovChainLaw (Measure.dirac x) κ] 0) (hxy : κ.Reaches x y) {z : α}
+    (hyz : 0 < κ y {z}) :
+    h y = ∫ w, entranceSum x h w ∂markovChainLaw (Measure.dirac y) κ -
+      ∫ w, entranceSum x h w ∂markovChainLaw (Measure.dirac z) κ := by
+  set g : α → E := fun y => ∫ w, entranceSum x h w ∂markovChainLaw (Measure.dirac y) κ
+  have hmean : ∀ {y : α} {c : E}, entranceSum x h =ᵐ[markovChainLaw (Measure.dirac y) κ]
+      (fun _ => c) → g y = c := fun hc => by
+    simp only [g, integral_congr_ae hc, integral_const, probReal_univ, one_smul]
+  have hgx : g x = 0 := hmean (entranceSum_ae_eq_zero κ x h)
+  -- The set of states `y` reachable from `x` whose cycle sum is almost surely `g y` contains `x`
+  -- and is closed, so it contains every state reachable from `x`.
+  set s := {y | κ.Reaches x y ∧ cycleSum x h =ᵐ[markovChainLaw (Measure.dirac y) κ] fun _ => g y}
+  have hxs : x ∈ s := ⟨Reaches.refl x, by rw [hgx]; exact h0⟩
+  have hstep : ∀ y ∈ s, ∀ z, 0 < κ y {z} →
+      entranceSum x h =ᵐ[markovChainLaw (Measure.dirac z) κ] fun _ => g y - h y :=
+    fun y hy _ hyz => entranceSum_ae_eq_sub_of_cycleSum_ae_eq
+      (hx.ae_hittingAfter_one_ne_top_of_reaches hy.1) hy.2 hyz
+  have hs : κ.IsClosedSet s := by
+    refine (isClosedSet_def κ s).mpr fun y hy => ?_
+    refine ae_iff.mp (ae_iff_of_countable.mpr fun z hz => ?_)
+    have hyz : 0 < κ y {z} := pos_iff_ne_zero.mpr hz
+    rcases eq_or_ne z x with rfl | hzx
+    · exact hxs
+    refine ⟨hy.1.trans (reaches_of_pos hyz), ?_⟩
+    filter_upwards [entranceSum_ae_eq_cycleSum κ hzx h, hstep y hy z hyz] with w hw hw'
+    rw [← hw, hw', hmean (hstep y hy z hyz)]
+  have hy : y ∈ s := hs.mem_of_reaches (Set.to_countable s).measurableSet hxs hxy
+  have hg : ∀ y, ∫ w, entranceSum x h w ∂markovChainLaw (Measure.dirac y) κ = g y := fun _ => rfl
+  rw [hg, hg, hmean (hstep y hy z hyz), sub_sub_cancel]
+
+end Coboundary
 
 end ProbabilityTheory.Kernel
