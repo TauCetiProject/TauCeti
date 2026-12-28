@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.GradedObject.VecTwisted
+public import TauCeti.CategoryTheory.GradedObject.VecTwisted.Braided
 import TauCeti.CategoryTheory.Monoidal.Rigid.Mate
 
 /-!
@@ -20,7 +20,10 @@ unitors.
 On the lines `δ_g` the coherence isomorphisms become scalars: with `δ_g ⊗ δ_h ≅ δ_{gh}` and
 `𝟙_ ≅ δ_1` (`VecTwisted.tensorUnitIsoDelta`), the associator is multiplication by `ω(g, h, l)`
 (`VecTwisted.deltaTensorIso_hom_whiskerRight_comp`) and the unitors are the multiplications
-`δ_1 ⊗ δ_g ⟶ δ_g` and `δ_g ⊗ δ_1 ⟶ δ_g`.
+`δ_1 ⊗ δ_g ⟶ δ_g` and `δ_g ⊗ δ_1 ⟶ δ_g`. For the braiding of `Vec^ω_G` given by an abelian
+`3`-cocycle `(ω, c)`, the braiding of `x ⊗ y` is `c(i, j)` times `y ⊗ x`
+(`VecTwisted.braiding_hom_hom_tmul`), and on lines it is multiplication by `c(g, h)`
+(`VecTwisted.braiding_hom_comp_deltaTensorIso_hom`).
 
 A morphism `f : X ⊗ Y ⟶ 𝟙_` is then determined by a family of bilinear forms
 `VecTwisted.homForm f : X i × Y j → R` for `i + j = 0`. The evaluation of a dual is such a morphism.
@@ -39,6 +42,7 @@ element of `Xᘁ` in degree `-j` (`VecTwisted.exists_homForm_rightDual_evaluatio
   twisted associator on homogeneous elements.
 * `TauCeti.VecTwisted.tensorUnitIsoDelta`: the isomorphism of the tensor unit with `δ_1`.
 * `TauCeti.VecTwisted.deltaTensorIso_hom_whiskerRight_comp`: the associator on three lines `δ_g`.
+* `TauCeti.VecTwisted.braiding_hom_comp_deltaTensorIso_hom`: the braiding on two lines `δ_g`.
 * `TauCeti.VecTwisted.homForm`, `TauCeti.VecTwisted.homForm_ext`: the bilinear forms of a morphism
   `X ⊗ Y ⟶ 𝟙_`.
 
@@ -388,6 +392,40 @@ theorem homForm_tensor_evaluation_of_ne {i j k l p q : Additive G} (hkl : k + l 
 end Tensor
 
 end Monoid
+
+section CommMonoid
+
+variable [CommMonoid G] [DecidableEq G] {σ : GradedObject.AbelianCocycle (Additive G) R}
+
+/-- The braiding of `Vec^ω_G` given by an abelian `3`-cocycle `σ` exchanges the factors of `x ⊗ y`,
+for `x` and `y` homogeneous of degrees `i` and `j`, and multiplies the result by `σ.c i j`. -/
+theorem braiding_hom_hom_tmul (X Y : VecTwisted R G σ.toTwistingCocycle) {i j n : Additive G}
+    (hij : i + j = n) (hji : j + i = n) (x : X.obj i) (y : Y.obj j) :
+    ((@BraidedCategory.braiding _ _ _ (braidedCategory σ) X Y).hom.hom n).hom (tmul X Y hij x y) =
+      (σ.c i j : R) • tmul Y X hji y x :=
+  congr(($(ι_braiding_hom_hom X Y i j n hij)).hom (x ⊗ₜ y))
+
+/-- The braiding on the lines `δ_g` and `δ_h` is multiplication by `σ.c g h`, after both tensor
+products are identified with `δ_{hg}`. -/
+theorem braiding_hom_comp_deltaTensorIso_hom (g h : G) :
+    (@BraidedCategory.braiding _ _ _ (braidedCategory σ) (delta g) (delta h)).hom ≫
+        (deltaTensorIso h g).hom =
+      (σ.c (.ofMul g) (.ofMul h) : R) •
+        (deltaTensorIso g h).hom ≫ eqToHom (congrArg delta (mul_comm g h)) := by
+  obtain ⟨n, hn⟩ : ∃ n, Additive.ofMul g + Additive.ofMul h = n := ⟨_, rfl⟩
+  have hn' : n = Additive.ofMul (h * g) := by rw [← hn, ← ofMul_mul, mul_comm]
+  have hz : (((deltaTensorIso (c := σ.toTwistingCocycle) g h).hom ≫
+      eqToHom (congrArg delta (mul_comm g h))).hom n).hom
+        (tmul _ _ hn (gen g rfl) (gen h rfl)) = gen (h * g) hn' := by
+    rw [comp_hom_hom_apply, deltaTensorIso_hom_hom_tmul_gen, eqToHom_hom_gen (mul_comm g h)]
+  refine hom_ext_of_iso_delta (deltaTensorIso g h ≪≫ eqToIso (congrArg delta (mul_comm g h)))
+    hn' hz ?_
+  rw [ObjectProperty.smul_hom, TwistedGradedObject.smul_apply, ModuleCat.hom_smul,
+    LinearMap.smul_apply, hz, comp_hom_hom_apply,
+    braiding_hom_hom_tmul _ _ hn ((add_comm _ _).trans hn), map_smul,
+    deltaTensorIso_hom_hom_tmul_gen]
+
+end CommMonoid
 
 section Group
 

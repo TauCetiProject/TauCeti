@@ -65,6 +65,6 @@ theorem existsUnique_mulEquiv_mapDomainBialgHom_comp_eq_of_surjective
       (by rw [mapDomainBialgHom_comp, comp_assoc, hv, hu])
       (by rw [mapDomainBialgHom_id, id_comp])
   refine ⟨u.toMulEquiv v hl hr, hu, fun e he ↦ ?_⟩
-  exact MulEquiv.ext fun y ↦ DFunLike.congr_fun (uniq e.toMonoidHom he) y
+  exact MulEquiv.toMonoidHom_injective (uniq e.toMonoidHom he)
 
 end BialgHom
