@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Constructions.HaarToSphere
 import Mathlib.Analysis.InnerProductSpace.Dual
 import Mathlib.Analysis.InnerProductSpace.Projection.Reflection
+import TauCeti.Analysis.InnerProductSpace.UnitVector
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
@@ -90,8 +91,7 @@ theorem lintegral_toSphere_eNorm_inner_rpow_ne_zero (p : ℝ) (he : e ≠ 0) :
   intro h
   -- The integrand is `‖e‖^p` at the unit vector in the direction of `e`.
   have hin : ⟪e, ‖e‖⁻¹ • e⟫ = ‖e‖ := by
-    rw [real_inner_smul_right, real_inner_self_eq_norm_mul_norm,
-      inv_mul_cancel_left₀ (norm_ne_zero_iff.2 he)]
+    rw [real_inner_comm, real_inner_inv_norm_smul_self]
   simpa [hin, he] using congrFun h ⟨‖e‖⁻¹ • e, by simp [norm_smul, he]⟩
 
 /-- The integral of `|⟪w, v⟫|^p` over the unit sphere is finite for `p ≥ 0`. -/
@@ -99,8 +99,8 @@ theorem lintegral_toSphere_eNorm_inner_rpow_ne_top (hp : 0 ≤ p) (w : E) :
     ∫⁻ v : sphere (0 : E) 1, ‖⟪w, (v : E)⟫‖ₑ ^ p ∂μ.toSphere ≠ ⊤ := by
   refine (lt_of_le_of_lt (lintegral_mono (g := fun _ ↦ ‖w‖ₑ ^ p) fun v ↦
     ENNReal.rpow_le_rpow ?_ hp) ?_).ne
-  · have hv : ‖(v : E)‖ = 1 := by simp
-    simpa [eNorm_eq_nnNorm, ← NNReal.coe_le_coe, hv] using abs_real_inner_le_norm w (v : E)
+  · have hv : ‖(v : E)‖ₑ = 1 := by simp [← ofReal_norm]
+    simpa [hv] using eNorm_inner_le_eNorm (𝕜 := ℝ) w (v : E)
   · rw [lintegral_const]
     exact ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg hp eNorm_ne_top) (measure_lt_top _ _)
 
