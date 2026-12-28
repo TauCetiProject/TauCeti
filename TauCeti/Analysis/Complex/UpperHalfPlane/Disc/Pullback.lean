@@ -87,8 +87,9 @@ theorem analyticOnNhd_discPullback [CompleteSpace E] (z : ℍ) (k : ℤ) {f : �
   have hq : AnalyticAt ℂ q w := analyticOnNhd_discCoordinateHomeomorph_symm z w hw
   have hw' : ‖w‖ < 1 := by simpa only [Metric.mem_ball, dist_zero_right] using hw
   have hqpos : 0 < (q w).im := by
-    simpa only [coe_discCoordinateHomeomorph_symm_apply, Complex.UnitDisc.coe_mk, q] using
-      ((discCoordinateHomeomorph z).symm (Complex.UnitDisc.mk w hw')).im_pos
+    have hpos := ((discCoordinateHomeomorph z).symm (Complex.UnitDisc.mk w hw')).im_pos
+    rw [← coe_im, coe_discCoordinateHomeomorph_symm_apply, Complex.UnitDisc.coe_mk] at hpos
+    simpa only [q] using hpos
   have hF : AnalyticAt ℂ (fun w ↦ f (ofComplex (q w))) w := by
     have hfq := (TauCeti.UpperHalfPlane.analyticAt_comp_ofComplex hf
       hqpos).comp hq
