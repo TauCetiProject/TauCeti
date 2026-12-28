@@ -134,19 +134,17 @@ theorem exists_mem_isotropy_eq_of_mem_extremePoints (h : σ.IsToricOrbifoldPrese
       (smul_eq_zero_of_right t (hcS (Submodule.mem_map_of_mem hξ)))
   exact hc (LinearMap.toContinuousLinearMap.map_eq_zero_iff.1 hc₀)
 
-omit [IP.Boundaryless] in
+omit [I.Boundaryless] [CompactSpace T] [IP.Boundaryless] in
 /-- If `T` is connected and `dπ` maps the isotropy algebra `𝔤_x` onto `𝔱`, then `π` maps the
 stabilizer of `x` onto `T`: the class of `x` in the orbifold is fixed by `T`. By
 `TauCeti.SmoothTwoForm.IsToricOrbifoldPresentation.exists_mem_isotropy_eq_of_mem_extremePoints` this
 holds for every point over a vertex of the image of the moment map. -/
-theorem map_stabilizer_eq_top [BoundarylessManifold IP P] [PreconnectedSpace T]
+theorem map_stabilizer_eq_top [PreconnectedSpace T]
     (h : σ.IsToricOrbifoldPresentation I π μ) {x : P} (hx : ∀ τ : GroupLieAlgebra IT T,
       ∃ ξ ∈ (InfinitesimalAction.fundamental I G IP P).isotropy x,
         π.groupLieAlgebraMap I IT ξ = τ) : (stabilizer G x).map π = ⊤ := by
   have : T2Space G := I.t2Space_of_lieGroup ∞
   have : T2Space T := IT.t2Space_of_lieGroup ∞
-  have := h.properSMul
-  have : T2Space P := t2Space_of_properSMul_of_t1Group (G := G)
   have : IsMulCommutative T := ⟨⟨mul_comm⟩⟩
   have : IsTopologicalGroup T := topologicalGroup_of_lieGroup IT ∞
   refine eq_top_iff.2 fun t _ ↦ ?_

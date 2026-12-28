@@ -454,12 +454,13 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E
 
 /-- **The exponential flow of a linear action.** The curve `t ↦ exp (t ξ) • v` solves the linear
 differential equation `x' = ξ_V x`. This is the case of a linear action of
-`TauCeti.isMIntegralCurve_mulInvariantExp_smul_smul`, read as a derivative in the vector space
-`V`. -/
+`GroupLieAlgebra.isMIntegralCurve_mulInvariantExp_smul_smul`, read as a derivative in the vector
+space `V`. -/
 theorem hasDerivAt_mulInvariantExp_smul_smul (ξ : GroupLieAlgebra I G) (v : V) (t : ℝ) :
     HasDerivAt (fun s : ℝ ↦ mulInvariantExp (I := I) (s • ξ) • v)
       (fundamentalLinearMap I G V ξ (mulInvariantExp (I := I) (t • ξ) • v)) t := by
-  have h := isMIntegralCurve_mulInvariantExp_smul_smul (I := I) (I' := 𝓘(ℝ, V)) ξ v t
+  have h := ξ.isMIntegralCurve_mulInvariantExp_smul_smul (I' := 𝓘(ℝ, V)) v
+    (fun _ ↦ ContMDiffSMul.mdifferentiableAt_smul_const (n := 1) one_ne_zero _ 1) t
   refine hasDerivAt_iff_hasFDerivAt.2 ((hasMFDerivAt_iff_hasFDerivAt.1 h).congr_fderiv ?_)
   exact congrArg (ContinuousLinearMap.smulRight (1 : ℝ →L[ℝ] ℝ))
     (fundamentalLinearMap_apply_eq_fundamentalVectorField (I := I) (V := V) ξ _).symm

@@ -228,9 +228,8 @@ theorem mem_criticalPoints_iff (h : σ.IsToricOrbifoldPresentation I π μ) {x :
 `y ↦ ⟨μ y, τ⟩` of the moment map of a toric orbifold presentation is constant, then `τ = 0`. Indeed
 `τ` then lies in the image of every isotropy algebra, so its one-parameter subgroup in `T` fixes
 every point of the orbifold, on which `T` acts effectively. -/
-theorem eq_zero_of_forall_apply_eq [BoundarylessManifold IP P] [T2Space P]
-    (h : σ.IsToricOrbifoldPresentation I π μ) {τ : GroupLieAlgebra IT T}
-    (hτ : ∀ x y : P, μ x τ = μ y τ) : τ = 0 := by
+theorem eq_zero_of_forall_apply_eq (h : σ.IsToricOrbifoldPresentation I π μ)
+    {τ : GroupLieAlgebra IT T} (hτ : ∀ x y : P, μ x τ = μ y τ) : τ = 0 := by
   have : T2Space G := I.t2Space_of_lieGroup ∞
   have : T2Space T := IT.t2Space_of_lieGroup ∞
   obtain ⟨ζ, rfl⟩ := h.surjective_groupLieAlgebraMap τ
@@ -308,8 +307,7 @@ theorem ker_bilinFormAt_eq_orbitTangent (h : σ.IsToricOrbifoldPresentation I π
 omit [FiniteDimensional ℝ ET] [LieGroup IT ∞ T] [I.Boundaryless] in
 /-- **The kernel acts locally freely**: its isotropy algebras in a toric orbifold presentation are
 trivial, because its stabilizers are finite. -/
-theorem isotropy_ker_eq_bot [BoundarylessManifold IP P] [T2Space P]
-    (h : σ.IsToricOrbifoldPresentation I π μ) (x : P) :
+theorem isotropy_ker_eq_bot (h : σ.IsToricOrbifoldPresentation I π μ) (x : P) :
     letI := d.chartedSpace
     haveI := d.lieGroup
     haveI := d.contMDiffSMul (I'' := IP) (M := P)
@@ -325,13 +323,10 @@ omit d in
 /-- **The torus sees the isotropy algebras.** The differential of `π` is injective on the isotropy
 algebra `𝔤_x` of every point `x` of a toric orbifold presentation, because the kernel of `π` acts
 locally freely. -/
-theorem injOn_groupLieAlgebraMap_isotropy [IP.Boundaryless]
-    (h : σ.IsToricOrbifoldPresentation I π μ) (x : P) :
+theorem injOn_groupLieAlgebraMap_isotropy (h : σ.IsToricOrbifoldPresentation I π μ) (x : P) :
     InjOn (π.groupLieAlgebraMap I IT)
       ((InfinitesimalAction.fundamental I G IP P).isotropy x) := by
   have : T2Space G := I.t2Space_of_lieGroup ∞
-  have := h.properSMul_ker
-  have : T2Space P := t2Space_of_properSMul_of_t1Group (G := π.ker)
   let d := Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) h.isClosed_ker
   let _ := d.chartedSpace
   have := d.lieGroup
@@ -380,7 +375,7 @@ every orbit of `K`, whose slice map `(k, u) ↦ k • s u` is a local diffeomorp
 `s^* σ` is a symplectic form. So the `U z` are the slices of an étale presentation of `P / K`, and
 `s^* σ` is its symplectic form read on these slices. -/
 theorem exists_isLocalDiffeomorph_smul_sigma_and_isSymplectic [IP.Boundaryless]
-    [T2Space P] [SecondCountableTopology P]
+    [SecondCountableTopology P]
     (h : σ.IsToricOrbifoldPresentation I π μ)
     {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F'] [FiniteDimensional ℝ F']
     (hF' : finrank ℝ F' = 2 * finrank ℝ ET) :
