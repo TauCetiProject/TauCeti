@@ -36,6 +36,7 @@ variable {X S : Scheme.{u}} (f : X ⟶ S)
 
 /-- The sheaf of relative differentials of a morphism vanishes if and only if the morphism is
 formally unramified. -/
+@[simp]
 theorem isZero_relativeDifferentials_iff :
     IsZero f.relativeDifferentials ↔ FormallyUnramified f := by
   refine ⟨fun h ↦ ⟨fun {U} hU {V} hV e ↦ ?_⟩, fun _ ↦ f.isZero_relativeDifferentials⟩
@@ -45,6 +46,8 @@ theorem isZero_relativeDifferentials_iff :
       (f.relativeDifferentialsRestrictFromSpecIso hU hV e).symm
   have hΩ : IsZero (CommRingCat.KaehlerDifferential (f.appLE U V e)) :=
     IsZero.of_full_of_faithful_of_isZero (tilde.functor Γ(X, V)) _ htilde
+  -- For φ : A ⟶ B, CommRingCat.KaehlerDifferential φ is Ω[B⁄A] for φ.hom.toAlgebra.
+  unfold CommRingCat.KaehlerDifferential at hΩ
   exact RingHom.formallyUnramified_algebraMap.mpr ⟨ModuleCat.subsingleton_of_isZero hΩ⟩
 
 /-- The universal derivation `d : 𝒪_X → Ω_{X/S}` is `𝒪_X`-linear if and only if `X ⟶ S` is formally

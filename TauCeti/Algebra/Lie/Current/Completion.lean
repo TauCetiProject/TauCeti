@@ -97,8 +97,14 @@ completion of `U(ĝ_κ₀) / (K - k)`.
   the unit are the classes of `1`.
 * `TauCeti.CurrentAlgebra.limπ_toCompletedEnveloping`: the coordinates of the image of `b ∈ U` are
   the classes of `b`.
+* `TauCeti.CurrentAlgebra.toCompletedEnveloping_mk_mem_completedOrderLeftIdeal_iff`: the preimage in
+  `U(ĝ)` of the kernel of a projection is a left ideal induced from a character.
+* `TauCeti.CurrentAlgebra.exists_sub_toCompletedEnveloping_mem`: every element of `Û` agrees modulo
+  the kernel of a projection with the image of an element of `U`.
 * `TauCeti.CurrentAlgebra.exists_forall_mul_mem_completedOrderLeftIdeal`: the right-shift estimate
   in `Û`.
+* `TauCeti.CurrentAlgebra.mul_toCompletedEnveloping_envelopingι_mem_completedOrderLeftIdeal`: right
+  multiplication by a current without poles preserves the kernels of the projections `Û → U / I_n`.
 * `TauCeti.CurrentAlgebra.tendsto_toCompletedEnveloping_envelopingι_ofLoop_trunc`: in `Û`, a
   current is the limit of its truncations.
 * `TauCeti.CurrentAlgebra.toCompletedEnveloping_envelopingι_mem_of_isClosed`: a closed submodule
@@ -137,6 +143,8 @@ section Completion
 
 variable (Φ : LinearMap.BilinForm R L) (hΦ : Φ.lieInvariant L) (hΦs : Φ.IsSymm) (a : R)
 
+local notation "E" => LieAlgebra.ofTwoCocycle (twoCocycleOfBilinear R L Φ hΦ hΦs)
+local notation "UE" => UniversalEnvelopingAlgebra R E
 local notation "UK" => CentralQuotient R (centralElement (twoCocycleOfBilinear R L Φ hΦ hΦs)) a
 
 /-- The tower `U / I_0 ← U / I_1 ← U / I_2 ← ⋯` of the quotients of `U(ĝ) / (ι K - a)` by the left
@@ -309,6 +317,45 @@ theorem toCompletedEnveloping_mem_completedOrderLeftIdeal_iff {n : ℕ} {b : UK}
   rw [coe_toCompletedEnveloping]
   exact ModuleTower.toLimQuotients_mem_limLeftIdeal_iff _
 
+/-- **The preimage of `ker (Û → U / I_n)` in `U(ĝ)` is induced from a character.** The image in `Û`
+of `w : U(ĝ)` lies in the kernel of the projection to `U / I_n` exactly when `w` lies in the left
+ideal induced from the character `TauCeti.CurrentAlgebra.orderCharacter` of the currents of order at
+least `n` and the central line. This is the completed counterpart of
+`TauCeti.CurrentAlgebra.mk_mem_orderLeftIdeal_iff`. -/
+theorem toCompletedEnveloping_mk_mem_completedOrderLeftIdeal_iff {n : ℕ} {w : UE} :
+    toCompletedEnveloping Φ hΦ hΦs a (CentralQuotient.mk (centralElement _) a w) ∈
+        completedOrderLeftIdeal Φ hΦ hΦs a n ↔
+      w ∈ Submodule.span UE (Set.range fun x : orderExtensionLieSubalgebra Φ hΦ hΦs n ↦
+        UniversalEnvelopingAlgebra.ι R (x : E) -
+          algebraMap R UE (orderCharacter Φ hΦ hΦs a n x)) :=
+  toCompletedEnveloping_mem_completedOrderLeftIdeal_iff.trans (mk_mem_orderLeftIdeal_iff Φ hΦ hΦs a)
+
+variable (Φ hΦ hΦs a) in
+/-- The left ideals `ker (Û → U / I_n)` decrease as `n` grows. -/
+theorem completedOrderLeftIdeal_antitone : Antitone (completedOrderLeftIdeal Φ hΦ hΦs a) :=
+  fun _ _ h _ hx ↦ mem_completedOrderLeftIdeal.2 <| LinearMap.mem_ker.1 <|
+    (orderQuotientTower Φ hΦ hΦs a).ker_limπ_antitone h <|
+      LinearMap.mem_ker.2 (mem_completedOrderLeftIdeal.1 hx)
+
+/-- Every element of `Û` agrees modulo `ker (Û → U / I_n)` with the image of an element of `U`. -/
+theorem exists_sub_toCompletedEnveloping_mem (y : CompletedEnveloping Φ hΦ hΦs a) (n : ℕ) :
+    ∃ b, y - toCompletedEnveloping Φ hΦ hΦs a b ∈ completedOrderLeftIdeal Φ hΦ hΦs a n := by
+  obtain ⟨b, hb⟩ := ModuleTower.quotientsπ_surjective _
+    (orderLeftIdeal_natCast_antitone Φ hΦ hΦs a) n ((orderQuotientTower Φ hΦ hΦs a).limπ n y)
+  exact ⟨b, by rw [mem_completedOrderLeftIdeal, map_sub, limπ_toCompletedEnveloping, hb, sub_self]⟩
+
+/-- Every element of `ker (Û → U / I_n)` agrees modulo `ker (Û → U / I_m)`, for every `m`, with the
+image of an element of `I_n`. -/
+theorem exists_sub_toCompletedEnveloping_mem_of_mem {n : ℕ} {y : CompletedEnveloping Φ hΦ hΦs a}
+    (hy : y ∈ completedOrderLeftIdeal Φ hΦ hΦs a n) (m : ℕ) :
+    ∃ b ∈ orderLeftIdeal Φ hΦ hΦs a n,
+      y - toCompletedEnveloping Φ hΦ hΦs a b ∈ completedOrderLeftIdeal Φ hΦ hΦs a m := by
+  rcases le_total m n with hmn | hnm
+  · exact ⟨0, zero_mem _, by simpa using completedOrderLeftIdeal_antitone Φ hΦ hΦs a hmn hy⟩
+  obtain ⟨b, hb⟩ := exists_sub_toCompletedEnveloping_mem y m
+  exact ⟨b, toCompletedEnveloping_mem_completedOrderLeftIdeal_iff.1
+    ((Submodule.sub_mem_iff_right _ hy).1 (completedOrderLeftIdeal_antitone Φ hΦ hΦs a hnm hb)), hb⟩
+
 /-- **The right-shift estimate in the completed enveloping algebra.** For every `y ∈ Û` and every
 `n` there is `m` such that `x y` lies in the kernel of the projection to `U / I_n` whenever `x` lies
 in that of the projection to `U / I_m`. -/
@@ -316,6 +363,24 @@ theorem exists_forall_mul_mem_completedOrderLeftIdeal (y : CompletedEnveloping �
     (n : ℕ) : ∃ m, ∀ x ∈ completedOrderLeftIdeal Φ hΦ hΦs a m,
       x * y ∈ completedOrderLeftIdeal Φ hΦ hΦs a n :=
   ModuleTower.exists_forall_mul_mem_limLeftIdeal _ y n
+
+/-- **Right multiplication by a current without poles preserves the left ideals
+`ker (Û → U / I_n)`.** This is the completed counterpart of
+`TauCeti.CurrentAlgebra.mul_envelopingι_mem_orderLeftIdeal`. -/
+theorem mul_toCompletedEnveloping_envelopingι_mem_completedOrderLeftIdeal {n : ℕ}
+    {x : currentAlgebra R L} (hx : x ∈ orderSubmodule R L 0) {y : CompletedEnveloping Φ hΦ hΦs a}
+    (hy : y ∈ completedOrderLeftIdeal Φ hΦ hΦs a n) :
+    y * toCompletedEnveloping Φ hΦ hΦs a
+        (envelopingι (twoCocycleOfBilinear R L Φ hΦ hΦs) a x) ∈
+      completedOrderLeftIdeal Φ hΦ hΦs a n := by
+  obtain ⟨m, hm⟩ := exists_forall_mul_mem_completedOrderLeftIdeal
+    (toCompletedEnveloping Φ hΦ hΦs a (envelopingι (twoCocycleOfBilinear R L Φ hΦ hΦs) a x)) n
+  -- approximate `y` by an element `b` of `U`, closely enough for the right-shift estimate
+  obtain ⟨b, hbn, hyb⟩ := exists_sub_toCompletedEnveloping_mem_of_mem hy (max m n)
+  rw [← sub_add_cancel y (toCompletedEnveloping Φ hΦ hΦs a b), add_mul, ← map_mul]
+  exact add_mem (hm _ (completedOrderLeftIdeal_antitone Φ hΦ hΦs a (le_max_left m n) hyb))
+    (toCompletedEnveloping_mem_completedOrderLeftIdeal_iff.2
+      (mul_envelopingι_mem_orderLeftIdeal hx hbn))
 
 variable (Φ hΦ hΦs a)
 

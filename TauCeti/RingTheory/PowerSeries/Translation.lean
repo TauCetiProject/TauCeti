@@ -257,6 +257,25 @@ theorem adicTaylorAlgHom_adicTaylorAlgHom {d : B} (hc : c ∈ I.radical) (hd : d
   obtain ⟨_, _, _, _, _, _, _, h⟩ := exists_adicTaylorAlgHom_eq_taylorAlgHom I
   rw [h hc, h hd, h (add_mem hd hc), taylorAlgHom_taylorAlgHom]
 
+/-- Translation by an element of the radical of `I` is an algebra automorphism, with inverse
+translation by the negative constant. -/
+noncomputable def adicTaylorEquiv (hc : c ∈ I.radical) : B⟦X⟧ ≃ₐ[B] B⟦X⟧ :=
+  AlgEquiv.ofAlgHom (adicTaylorAlgHom I hc) (adicTaylorAlgHom I (neg_mem hc))
+    (AlgHom.ext fun f ↦ by simp [adicTaylorAlgHom_adicTaylorAlgHom])
+    (AlgHom.ext fun f ↦ by simp [adicTaylorAlgHom_adicTaylorAlgHom])
+
+/-- The forward map is the translation `adicTaylorAlgHom`. -/
+@[simp]
+theorem adicTaylorEquiv_apply (hc : c ∈ I.radical) (f : B⟦X⟧) :
+    adicTaylorEquiv I hc f = adicTaylorAlgHom I hc f := by
+  rw [adicTaylorEquiv, AlgEquiv.ofAlgHom_apply]
+
+/-- The inverse translates by the negative constant. -/
+@[simp]
+theorem adicTaylorEquiv_symm_apply (hc : c ∈ I.radical) (f : B⟦X⟧) :
+    (adicTaylorEquiv I hc).symm f = adicTaylorAlgHom I (neg_mem hc) f := by
+  rw [adicTaylorEquiv, AlgEquiv.ofAlgHom_symm_apply]
+
 /-- **The coefficients of an adic translate.** If `c ^ n ∈ I`, then modulo `I ^ k` the coefficient
 of degree `j` of the translate by `c` is the binomial sum of its first `n * k` terms. -/
 theorem coeff_adicTaylorAlgHom_sub_sum_mem {n : ℕ} (hn : c ^ n ∈ I) (f : B⟦X⟧) (j k : ℕ) :
