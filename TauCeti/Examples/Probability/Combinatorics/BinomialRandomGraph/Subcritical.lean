@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Probability.Combinatorics.BinomialRandomGraph.EdgeProb
 import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Subcritical
 import Mathlib.Analysis.Complex.ExponentialBounds
 
@@ -38,14 +39,10 @@ example (p : I) (hp : (p : ℝ) = 1 / 2000) :
 
 -- The edge probabilities `c / n`.
 example {c a : ℝ} (hc0 : 0 < c) (hc1 : c < 1) (ha : 1 / (c - 1 - log c) < a) :
-    Tendsto (fun n : ℕ ↦ G(Fin n, Set.projIcc 0 1 zero_le_one (c / n)).real
-      {G | a < G.maxComponentSize / log n}) atTop (𝓝 0) := by
-  refine tendsto_binomialRandom_real_lt_maxComponentSize_div_log hc0 hc1 ha ?_
-  filter_upwards [eventually_gt_atTop 0] with n hn
-  have hn0 : (0 : ℝ) < n := Nat.cast_pos.2 hn
-  rw [Set.coe_projIcc, max_eq_right (le_min zero_le_one (by positivity))]
-  calc n * min 1 (c / n) ≤ n * (c / n) := by gcongr; exact min_le_right _ _
-    _ = c := mul_div_cancel₀ _ hn0.ne'
+    Tendsto (fun n : ℕ ↦ G(Fin n, TauCeti.RandomGraph.edgeProb c n).real
+      {G | a < G.maxComponentSize / log n}) atTop (𝓝 0) :=
+  tendsto_binomialRandom_real_lt_maxComponentSize_div_log hc0 hc1 ha
+    (.of_forall (TauCeti.RandomGraph.natCast_mul_edgeProb_le hc0.le))
 
 -- The edgeless and the complete graph on two vertices.
 example : (⊥ : SimpleGraph (Fin 2)).maxComponentSize = 1 :=

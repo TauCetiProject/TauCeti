@@ -110,28 +110,6 @@ local notation "E" => EuclideanSpace ℝ (Fin (n + 1))
 
 variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-/-- If `u ∈ W^{2,p}(Ω)` solves `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f`, and its copy in `W^{2,s}(Ω)`,
-`s ≤ p`, satisfies `tr (Ã ∘ D²u) + ⟪b, ∇u⟫ + c u = g`, then `g = f + tr ((Ã - A) ∘ D²u)`. -/
-private theorem ae_traceCLM_comp_ofExponentLEL_add_inner_add_mul_eq {p s : ℝ≥0∞} [Fact (1 ≤ p)]
-    [Fact (1 ≤ s)] (hsp : s ≤ p) {Omega : Opens E}
-    [IsFiniteMeasure (volume.restrict (Omega : Set E))] {A Ã : E → E →L[ℝ] E} {b : E → E}
-    {c₀ : E → ℝ} {u : Wkp volume Omega p 2} {f : Lp ℝ p (volume.restrict (Omega : Set E))}
-    {g : E → ℝ}
-    (heq : ∀ᵐ x ∂volume.restrict (Omega : Set E),
-      traceCLM ℝ E (A x ∘L iteratedGradient 1 u x) +
-        ⟪b x, iteratedGradient 0 (lowerOrder 1 u) x⟫_ℝ + c₀ x * value 2 u x = f x)
-    (hg : ∀ᵐ x ∂volume.restrict (Omega : Set E),
-      traceCLM ℝ E (Ã x ∘L iteratedGradient 1 (ofExponentLEL hsp 2 u) x) +
-        ⟪b x, iteratedGradient 0 (lowerOrder 1 (ofExponentLEL hsp 2 u)) x⟫_ℝ +
-          c₀ x * value 2 (ofExponentLEL hsp 2 u) x = g x) :
-    g =ᵐ[volume.restrict (Omega : Set E)] fun x =>
-      f x + traceCLM ℝ E ((Ã x - A x) ∘L iteratedGradient 1 u x) := by
-  filter_upwards [hg, heq, iteratedGradient_ofExponentLEL_ae hsp 1 u,
-    iteratedGradient_lowerOrder_ofExponentLEL_ae hsp 0 u,
-    value_ofExponentLEL_ae hsp 2 u] with x h₁ h₂ h₃ h₄ h₅
-  rw [← h₁, h₃, h₄, h₅, ← h₂, ContinuousLinearMap.sub_comp, map_sub]
-  ring
-
 /-- **Changing the principal coefficient at a lower exponent.** Let `1 ≤ s ≤ p < ∞` with
 `1/s = 1/N + 1/p`, let `Ω` have finite measure, and let `u ∈ W^{2,p}(Ω)` solve
 `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f` almost everywhere on `Ω`. Then `u`, as an element of
@@ -166,8 +144,13 @@ private theorem exists_traceCLM_comp_ofExponentLEL_add_inner_add_mul_eq_and_norm
   obtain ⟨T, hT⟩ := exists_continuousLinearMap_traceCLM_comp_add_inner_add_mul (p := s)
     (μ := volume) (Omega := Omega) hÃm hÃΛ hb hbβ hc hcκ
   refine ⟨T v, (hT v).mono fun _ hx => hx.symm, ?_⟩
-  have hTv := ae_traceCLM_comp_ofExponentLEL_add_inner_add_mul_eq hsp heq
-    (((hT v).mono fun _ hx => hx.symm))
+  -- The datum at the exponent `s` is `f + tr ((Ã - A) ∘ D²u)`.
+  have hTv : T v =ᵐ[volume.restrict (Omega : Set E)] fun x =>
+      f x + traceCLM ℝ E ((Ã x - A x) ∘L iteratedGradient 1 u x) := by
+    filter_upwards [hT v, heq, ae_traceCLM_comp_ofExponentLEL_add_inner_add_mul_eq hsp (A := Ã)
+      (ae_of_all _ fun _ => rfl)] with x h₁ h₂ h₃
+    rw [h₁, h₃, ← h₂, ContinuousLinearMap.sub_comp, map_sub]
+    ring
   -- The error term, by Hölder's inequality with `1/s = 1/N + 1/p`.
   have herr : eLpNorm (fun x => traceCLM ℝ E ((Ã x - A x) ∘L iteratedGradient 1 u x)) s
       (volume.restrict (Omega : Set E)) ≤ ((n + 1 : ℕ) : ℝ≥0) * ENNReal.ofReal ε *
