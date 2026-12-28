@@ -394,7 +394,8 @@ instance isLinear_trivialization (b : B) (φ : Trivialization V (π V E)) [φ.Is
 variable (𝕜 G P V E) in
 /-- **The Borel construction is a vector bundle.** If `G` acts linearly on the fibres of a vector
 bundle `E → Y` over a complete field, with finite-dimensional model fibre `V`, continuously on its
-total space, then the Borel construction `P ×_G E → B × Y` is a vector bundle with model fibre `V`. -/
+total space, then the Borel construction `P ×_G E → B × Y` is a vector bundle with model fibre
+`V`. -/
 instance instVectorBundle [CompleteSpace 𝕜] [FiniteDimensional 𝕜 V] [VectorBundle 𝕜 V E] :
     VectorBundle 𝕜 V (BorelVectorBundle G P E) where
   trivialization_linear' e he := by
