@@ -311,7 +311,9 @@ private theorem stoppedValue_bestOrWorstReward_countAbove_ae_eq
         then (1 : ℝ) else 0) τ := by
   classical
   refine (stoppedValue_finalRankReward_countAbove_ae_eq hind hid hcont _ τ).trans ?_
-  filter_upwards [hind.ae_injective_of_identDistrib (fun i ↦ hid i i.isLt) hcont] with ω hω
+  have := hind.isProbabilityMeasure
+  filter_upwards [ae_injective_of_pairwise_indepFun_of_identDistrib
+    (fun _ _ hij ↦ hind.indepFun hij) (fun i ↦ hid i i.isLt) hcont] with ω hω
   simp only [stoppedValue, Set.indicator_apply, Set.mem_ofPred_eq, Pi.one_apply]
   refine if_congr (and_congr_right fun hi ↦ ?_) rfl rfl
   have hworst := countAbove_eq_card_sub_one_iff (X := X) (ω := ω) (Finset.mem_range.2 hi)

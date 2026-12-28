@@ -205,7 +205,9 @@ theorem ae_rankAfter_countAbove_eq [TopologicalSpace α] [OrderClosedTopology α
     (hl : i + l < n) :
     ∀ᵐ ω ∂μ, rankAfter (fun j ↦ countAbove X (range j) j) i l ω =
       countAbove X (range (i + l + 1)) i ω := by
-  filter_upwards [hind.ae_injective_of_identDistrib (fun i ↦ hid i i.isLt) hcont] with ω hω
+  have := hind.isProbabilityMeasure
+  filter_upwards [ae_injective_of_pairwise_indepFun_of_identDistrib
+    (fun _ _ hij ↦ hind.indepFun hij) (fun i ↦ hid i i.isLt) hcont] with ω hω
   exact rankAfter_countAbove fun j hj hjl h ↦
     hj.ne (congrArg Fin.val (@hω ⟨i, by omega⟩ ⟨j, by omega⟩ h))
 

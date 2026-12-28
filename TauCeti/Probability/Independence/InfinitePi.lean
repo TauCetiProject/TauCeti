@@ -340,7 +340,9 @@ theorem ae_injective_infinitePi {ι β : Type*} [Countable ι] [MeasurableSpace 
   have (i : ι) : NullSingletonClass ((Measure.infinitePi P).map fun x ↦ x i) := by
     rw [Measure.infinitePi_map_eval]
     infer_instance
-  exact (iIndepFun_eval_infinitePi P).ae_injective fun i ↦ (measurable_pi_apply i).aemeasurable
+  exact ae_injective_of_pairwise_indepFun
+    (fun _ _ hij ↦ (iIndepFun_eval_infinitePi P).indepFun hij)
+    fun i ↦ (measurable_pi_apply i).aemeasurable
 
 /-- A finite product sample of σ-finite measures with null singletons has pairwise distinct
 coordinates almost everywhere. Each factor is equivalent to a probability measure with null
