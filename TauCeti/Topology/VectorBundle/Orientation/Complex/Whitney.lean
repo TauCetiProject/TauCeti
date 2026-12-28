@@ -132,7 +132,8 @@ theorem complexEulerClass_hermitianSum (hF₁ : finrank ℂ F₁ = r₁ + 1)
         (complexEulerClass F₁ E₁ hF₁) (complexEulerClass F₂ E₂ hF₂) := by
   -- `HermitianSum ℂ E₁ E₂` is a copy of `E₁ ×ᵇ E₂`, with the same fibre and total-space topologies.
   rw [← complexEulerClass_prod hF₁ hF₂ hF]
-  exact complexEulerClass_eq_of_fiberwise (φ := HermitianSum.toProdL) hF hF continuous_id
+  exact complexEulerClass_eq_of_fiberwise (φ := HermitianSum.toProdL) hF hF
+    HermitianSum.continuous_totalSpaceMk_toProdL
 
 end HermitianSum
 

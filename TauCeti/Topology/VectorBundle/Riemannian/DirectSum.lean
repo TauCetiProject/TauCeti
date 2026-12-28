@@ -43,7 +43,8 @@ in `TauCeti.Geometry.Manifold.VectorBundle.Riemannian.DirectSum`.
 * `TauCeti.HermitianSum 𝕜 E₁ E₂`: the direct sum of two bundles with inner products over `𝕜` on
   their fibres, with the orthogonal sum of their metrics.
 * `TauCeti.HermitianSum.toProd`: the identity of a fibre, onto `E₁ x × E₂ x`.
-* `TauCeti.HermitianSum.toProdL`: the same, as a continuous linear equivalence.
+* `TauCeti.HermitianSum.toProdL`: the same, as a continuous linear equivalence, continuous on
+  total spaces (`TauCeti.HermitianSum.continuous_totalSpaceMk_toProdL`).
 * `TauCeti.HermitianSum.inl`, `TauCeti.HermitianSum.inr`: the isometric inclusions `v ↦ (v, 0)`
   and `v ↦ (0, v)` of the fibres of the summands, continuous on total spaces
   (`TauCeti.HermitianSum.continuous_totalSpaceMk_inl`,
@@ -278,7 +279,7 @@ variable [RCLike 𝕜] [∀ x, NormedAddCommGroup (E₁ x)] [∀ x, InnerProduct
 
 /-- The identity of a fibre of `HermitianSum 𝕜 E₁ E₂`, as a continuous linear equivalence onto the
 product `E₁ x × E₂ x`: the topology of the norm of the fibre is the product topology. -/
-@[expose] def toProdL (x : B) : HermitianSum 𝕜 E₁ E₂ x ≃L[𝕜] E₁ x × E₂ x where
+def toProdL (x : B) : HermitianSum 𝕜 E₁ E₂ x ≃L[𝕜] E₁ x × E₂ x where
   toLinearEquiv := toProd x
   continuous_toFun := continuous_id
   continuous_invFun := continuous_id
@@ -385,6 +386,17 @@ theorem continuous_totalSpaceMk_inr :
   (FiberBundle.Prod.isInducing_diag V₁ E₁ V₂ E₂).continuous_iff.2
     (((Trivialization.continuous_zeroSection (R := 𝕜) (F := V₁) (E := E₁)).comp
       (FiberBundle.continuous_proj V₂ E₂)).prodMk continuous_id)
+
+omit [TopologicalSpace B] [NormedAddCommGroup V₁] [NormedAddCommGroup V₂] [NormedSpace 𝕜 V₁]
+  [NormedSpace 𝕜 V₂] [FiberBundle V₁ E₁] [FiberBundle V₂ E₂]
+  [VectorBundle 𝕜 V₁ E₁] [VectorBundle 𝕜 V₂ E₂] in
+/-- The identity `TauCeti.HermitianSum.toProdL` of the fibres is continuous on total spaces, from
+`HermitianSum 𝕜 E₁ E₂` to `E₁ ×ᵇ E₂`. -/
+theorem continuous_totalSpaceMk_toProdL :
+    Continuous fun v : TotalSpace (V₁ × V₂) (HermitianSum 𝕜 E₁ E₂) ↦
+      TotalSpace.mk' (V₁ × V₂) (E := E₁ ×ᵇ E₂) v.proj (toProdL v.proj v.snd) :=
+  -- The total space of `HermitianSum 𝕜 E₁ E₂` is that of `E₁ ×ᵇ E₂`, and `toProdL` is the identity.
+  continuous_id
 
 -- The total space of `HermitianSum 𝕜 E₁ E₂` is that of `E₁ ×ᵇ E₂`, embedded in the product of the
 -- total spaces of the summands.
