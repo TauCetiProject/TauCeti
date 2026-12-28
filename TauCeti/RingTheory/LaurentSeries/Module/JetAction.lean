@@ -12,26 +12,27 @@ public import TauCeti.RingTheory.PowerSeries.Trunc
 # Finite Laurent windows as modules over finite jets
 
 For a module `V` over a ring `R`, the finite-jet module `latticeQuotient R V a b` is the quotient
-`U_a(V) / U_b(V)` of module-valued Laurent series; it keeps the coefficients in degrees
-`a ≤ n < b`. The power-series action on it is
-`TauCeti.HahnModule.latticeQuotientPowerSeriesModule` from
+`U_a(V) / (U_a(V) ∩ U_b(V))` of module-valued Laurent series, which is `U_a(V) / U_b(V)` when
+`a ≤ b` and is zero when `b ≤ a`; it keeps the coefficients in degrees `a ≤ n < b`. The
+power-series action on it is `TauCeti.HahnModule.latticeQuotientPowerSeriesModule` from
 `TauCeti.RingTheory.LaurentSeries.Module.Lattice`, and `Xⁿ` kills it when `b ≤ a + n`. This file
 records what that action depends on and how it transforms.
 
 * **Finite jets.** If `b ≤ a + n`, the action factors through `R⟦X⟧ ⧸ (Xⁿ)`: series congruent
-  modulo `Xⁿ` act equally, and a series acts as its truncation `trunc n p`. For a commutative
-  ring `R`, the window `[-m, 1)`, that is `U₋ₘ(V) / U₁(V)`, is a module over
-  `R⟦X⟧ ⧸ (X ^ (m + 1))`. The jet must be taken modulo `X ^ (m + 1)`, not `X ^ m`, because the
-  window keeps the degree-`0` coefficient. For scalar coefficients, `V = R`, this window is
-  `X⁻ᵐ R⟦X⟧ / X R⟦X⟧`.
-* **Rescaling.** For a unit `u`, `X ↦ u X` preserves every lattice and induces
-  `latticeQuotientRescale V u`, from `TauCeti.RingTheory.LaurentSeries.Module.Rescale`. This
-  equivalence multiplies the coefficient in degree `k` by `uᵏ`, is semilinear along
+  modulo `Xⁿ` act equally, and a series acts as its truncation `trunc n p`. Since `X` is
+  central, `(Xⁿ)` is a two-sided ideal over any ring, and the window `[-m, 1)`, that is
+  `U₋ₘ(V) / U₁(V)`, is a module over `R⟦X⟧ ⧸ (X ^ (m + 1))`. The jet must be taken modulo
+  `X ^ (m + 1)`, not `X ^ m`, because the window keeps the degree-`0` coefficient. For scalar
+  coefficients, `V = R`, this window is `X⁻ᵐ R⟦X⟧ / X R⟦X⟧`.
+* **Rescaling.** For a commutative ring `R` and a unit `u`, `X ↦ u X` preserves every lattice
+  and induces `latticeQuotientRescale V u`, from `TauCeti.RingTheory.LaurentSeries.Module.Rescale`.
+  This equivalence multiplies the coefficient in degree `k` by `uᵏ`, is semilinear along
   `PowerSeries.rescale u`, and is multiplicative in `u`.
-* **Expansion, for scalar coefficients.** For `V = R`, the substitution `X ↦ Xᵈ` sends the window
-  `[a, b)` of `R⸨X⸩` to the window `[d a, b')` whenever `b' ≤ d b`, inducing
-  `latticeQuotientExpand`. It places the coordinate in degree `j` in degree `d j`, has zero
-  coordinates in degrees not divisible by `d`, and is semilinear along `PowerSeries.expand d`.
+* **Expansion, for scalar coefficients.** For a commutative ring `R` and `V = R`, the
+  substitution `X ↦ Xᵈ` sends the window `[a, b)` of `R⸨X⸩` to the window `[d a, b')` whenever
+  `b' ≤ d b`, inducing `latticeQuotientExpand`. It keeps the coordinate in degree `j` at degree
+  `d j` when `d j < b'` and discards the higher ones, has zero coordinates in degrees not
+  divisible by `d`, and is semilinear along `PowerSeries.expand d`.
 
 ## Main results
 
@@ -83,11 +84,18 @@ theorem trunc_smul_latticeQuotient {a b : ℤ} {n : ℕ} (h : b ≤ a + n) (p : 
   exact (smul_latticeQuotient_eq_of_sub_mem h
     (Ideal.mem_span_singleton'.mpr ⟨c, (commute_X_pow c n).eq.trans hc.symm⟩) x).symm
 
+/-- Since `X` is central in `R⟦X⟧`, the ideal `(Xⁿ)` is two-sided over any ring. -/
+instance isTwoSided_span_X_pow (n : ℕ) : (Ideal.span {(X : R⟦X⟧) ^ n}).IsTwoSided :=
+  ⟨fun b ha ↦ by
+    obtain ⟨c, rfl⟩ := Ideal.mem_span_singleton'.mp ha
+    exact Ideal.mem_span_singleton'.mpr
+      ⟨c * b, by rw [mul_assoc, (commute_X_pow b n).eq, mul_assoc]⟩⟩
+
 end Jet
 
 section JetModule
 
-variable (R V : Type*) [CommRing R] [AddCommGroup V] [Module R V]
+variable (R V : Type*) [Ring R] [AddCommGroup V] [Module R V]
 
 /-- **Principal parts as modules over finite jets.** The window `[-m, 1)`, that is
 `U₋ₘ(V) / U₁(V)` with the degree-`0` coefficient kept, is a module over the jets
