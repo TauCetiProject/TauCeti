@@ -88,17 +88,11 @@ theorem mul_pow_mul_recurrence_charpoly {m p : Type*}
     (A : Matrix n n R) (B : Matrix n m R) (C : Matrix p n R) (k : ℕ) :
     C * A ^ (k + Fintype.card n) * B =
       ∑ j : Fin (Fintype.card n), -(A.charpoly.coeff j) • (C * A ^ (k + j.val) * B) := by
-  set d := Fintype.card n
-  have h := A.sum_coeff_charpolyRev_smul_pow_eq_zero (m := d) le_rfl
-  rw [← Finset.sum_range_reflect, Finset.sum_range_succ] at h
-  simp only [Nat.add_sub_cancel, Nat.sub_self, Nat.sub_zero, coeff_charpolyRev_zero, one_smul] at h
-  have hsum : ∑ j ∈ range d, A.charpolyRev.coeff (d - j) • A ^ (d - (d - j)) =
-      ∑ j ∈ range d, A.charpoly.coeff j • A ^ j := by
-    refine Finset.sum_congr rfl fun j hj ↦ ?_
-    have hj' := (Finset.mem_range.mp hj).le
-    rw [A.coeff_charpolyRev_card_sub hj', Nat.sub_sub_self hj']
-  rw [hsum, add_comm, add_eq_zero_iff_eq_neg, ← Fin.sum_univ_eq_sum_range,
-    ← Finset.sum_neg_distrib] at h
+  nontriviality R
+  have h := A.aeval_self_charpoly
+  rw [aeval_eq_sum_range, Finset.sum_range_succ, A.charpoly_monic.coeff_natDegree,
+    one_smul, A.charpoly_natDegree_eq_dim, add_comm, add_eq_zero_iff_eq_neg,
+    ← Fin.sum_univ_eq_sum_range, ← Finset.sum_neg_distrib] at h
   simp only [← neg_smul] at h
   rw [pow_add, h]
   simp only [pow_add, Matrix.mul_sum, Matrix.sum_mul, Matrix.smul_mul, Matrix.mul_smul,

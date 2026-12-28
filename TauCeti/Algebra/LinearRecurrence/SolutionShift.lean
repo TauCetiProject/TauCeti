@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.LinearRecurrence
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 import TauCeti.Algebra.LinearRecurrence.NatShift
+import TauCeti.LinearAlgebra.Dual.Basis
 
 /-!
 # The forward shift on the solution space of a recurrence
@@ -53,9 +54,9 @@ theorem sum_solutionShift_pow_repr (k : ℕ) (u : E.solSpace) :
     ∑ i, (E.basis i).val 0 * (A ^ k *ᵥ ⇑(E.basis.repr u)) i = u.val k := by
   dsimp only
   rw [LinearMap.toMatrix_pow, LinearMap.toMatrix_mulVec_repr]
-  have h := congrArg (fun v : E.solSpace ↦ v.val 0)
-    (E.basis.sum_repr ((E.solutionShift ^ k) u))
-  simpa only [Submodule.coe_sum, Submodule.coe_smul_of_tower, Finset.sum_apply, Pi.smul_apply,
-    smul_eq_mul, mul_comm, solutionShift_pow_apply, zero_add] using h
+  simpa only [LinearMap.comp_apply, LinearMap.proj_apply, Submodule.subtype_apply,
+    solutionShift_pow_apply, zero_add, mul_comm] using
+    E.basis.sum_repr_mul_apply ((LinearMap.proj 0).comp E.solSpace.subtype)
+      ((E.solutionShift ^ k) u)
 
 end LinearRecurrence
