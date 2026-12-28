@@ -11,7 +11,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Parameter
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.ConleyZehnder
-import TauCeti.Analysis.Calculus.ContDiff.Slice
+import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Fredholm.Parametric
 import TauCeti.Data.Set.Infinite
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Chain

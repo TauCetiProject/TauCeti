@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.PrescribedAction
-import TauCeti.Analysis.Calculus.ContDiff.Slice
+import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Geometry.Symplectic.Floer.Compactness.NoBubbling.Family
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
 

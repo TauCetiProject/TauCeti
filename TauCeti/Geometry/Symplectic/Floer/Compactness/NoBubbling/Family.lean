@@ -6,15 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Limit
-import TauCeti.Analysis.Calculus.ContDiff.Slice
+import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
+import TauCeti.Geometry.Symplectic.AlmostComplex.Topology
 import TauCeti.Geometry.Symplectic.Floer.Chart
-import TauCeti.Geometry.Symplectic.Floer.Manifold.Regularity
+import TauCeti.Geometry.Symplectic.Floer.Compactness.NoBubbling.Subsequence
 import TauCeti.Geometry.Symplectic.Floer.Rescaling.Limit
 import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 import TauCeti.Geometry.Symplectic.JHolomorphic.Regularity
-import TauCeti.Topology.ContinuousMap.Ascoli
 
 /-!
 # Compactness of Floer solutions for families of data in a symplectic vector space
@@ -33,8 +33,8 @@ varies along the sequence.
   for the frozen structure `J(p₀, z₀, ·)`. There is none in a symplectic vector space
   (`TauCeti.SymplecticForm.exists_eq_const_of_isComplexLinearMap_of_lintegral_ne_top`).
 * **Uniform bounds.** So the derivatives of the solutions are bounded on compact sets, uniformly in
-  the parameter, and the theorem of Arzelà–Ascoli and the parametric `C¹` limit theorem
-  `TauCeti.Floer.tendstoLocallyUniformlyOn_fderiv_of_stdComplexLineImag_sub_parametric` apply.
+  the parameter, and the theorem of Arzelà–Ascoli and the parametric `C¹` limit theorem apply
+  (`SymplecticForm.exists_subseq_tendstoLocallyUniformlyOn_fderiv_of_norm_fderiv_le_family`).
 
 For data that do not depend on a parameter, tameness is only needed on the compact set containing
 the values: see `TauCeti.Geometry.Symplectic.Floer.Compactness.NoBubbling.Subsequence`. Here it is
@@ -93,13 +93,9 @@ private theorem exists_pos_forall_mem_bounds (ω : SymplecticForm V) (hW : IsOpe
           ‖fderiv ℝ u q.2‖ ^ 2 ≤
             A * ω.floerEnergyDensity (Ks q.1) (Kt q.1) u q.2 + 2 * (B + B) ^ 2 := by
   have hsub : Q ×ˢ K ⊆ W ×ˢ univ := prod_mono hQW (subset_univ _)
-  obtain ⟨c, hc, hJc⟩ := (hQ.prod hK).exists_pos_forall_mul_norm_sq_le
-    (b := fun q ↦ ((ContinuousLinearMap.compL ℝ V V ℝ).flip
-      (J q.1.1 q.1.2 q.2).toLinearMap.toContinuousLinearMap).comp
-        ω.toBilinForm.toContinuousBilinearMap)
-    (((ContinuousLinearMap.compL ℝ V V ℝ).flip.continuous.comp_continuousOn
-      (hJ.continuousOn.mono hsub)).clm_comp continuousOn_const)
-    (fun q hq v hv ↦ by simpa using htame q.1 (hQW hq.1) q.2 v hv)
+  obtain ⟨c, hc, _, -, hJc⟩ := ω.exists_pos_forall_mul_norm_sq_le_associatedBilinForm
+    (J := fun q : (P × (ℝ × ℝ)) × V ↦ J q.1.1 q.1.2 q.2) (hQ.prod hK) (hJ.continuousOn.mono hsub)
+    fun q hq ↦ htame q.1 (hQW hq.1) q.2
   obtain ⟨Bs, hBs⟩ := (hQ.prod hK).exists_bound_of_continuousOn
     ((ω.contDiffOn_hamiltonianVectorField_uncurry (K := uncurry Ks) (n := 1)
       (hW.prod isOpen_univ) hKs).continuousOn.mono hsub)
@@ -108,10 +104,11 @@ private theorem exists_pos_forall_mem_bounds (ω : SymplecticForm V) (hW : IsOpe
       (hW.prod isOpen_univ) hKt).continuousOn.mono hsub)
   obtain ⟨M, hM⟩ := (hQ.prod hK).exists_bound_of_continuousOn (hJ.continuousOn.mono hsub)
   refine ⟨c, hc, max Bs Bt, 2 * ((1 + |M|) ^ 2 / c), by positivity, fun q hq ↦ ⟨fun x hx ↦
-    ⟨hJc (q, x) ⟨hq, hx⟩, (hBs (q, x) ⟨hq, hx⟩).trans (le_max_left _ _),
+    ⟨fun v ↦ by simpa using (hJc (q, x) ⟨hq, hx⟩ v).1,
+      (hBs (q, x) ⟨hq, hx⟩).trans (le_max_left _ _),
       (hBt (q, x) ⟨hq, hx⟩).trans (le_max_right _ _)⟩, fun u hu hsol ↦ ?_⟩⟩
   have hqu : (q, u q.2) ∈ Q ×ˢ K := ⟨hq, hu⟩
-  have hP := ω.mul_opNorm_sq_le_of_isComplexLinearMap hc (fun a ↦ hJc _ hqu a)
+  have hP := ω.mul_opNorm_sq_le_of_isComplexLinearMap hc (fun a ↦ by simpa using (hJc _ hqu a).1)
     (fun a ↦ ContinuousLinearMap.le_of_opNorm_le _ ((hM _ hqu).trans (le_abs_self M)) a) hsol
   have hs := (hBs _ hqu).trans (le_max_left _ Bt)
   have ht := (hBt _ hqu).trans (le_max_right Bs _)
@@ -184,6 +181,10 @@ private theorem exists_ne_const_of_tendsto_floerEnergyDensity_atTop (ω : Symple
       (fun q hq x ↦ by
         rw [isNondegenerate_constSmooth_symplecticFormAt]
         exact htame q hq x) (c := c) (B := B) hc
+      -- In the next three goals the chart map is `id`, so `fderiv_id` leaves the vectors under
+      -- `ContinuousLinearMap.id ℝ V`. They are vectors of `TangentSpace 𝓘(ℝ, V) x`, which is `V` by
+      -- definition, so `ContinuousLinearMap.id_apply` does not rewrite them, and `exact` removes
+      -- the identity by unfolding it.
       (fun q hq x hx v ↦ by
         rw [isNondegenerate_constSmooth_symplecticFormAt, mvfderiv_eq_fderiv_apply, fderiv_id]
         exact (hb q hq x hx).1 v)
@@ -308,23 +309,6 @@ theorem exists_forall_norm_fderiv_le_of_isCompact_of_setLIntegral_floerEnergyDen
   exact tendsto_atTop_mono (fun n ↦ (Nat.cast_le.2 (hψ.id_le n)).trans (hz (ψ n)).le)
     tendsto_natCast_atTop_atTop
 
-omit [FiniteDimensional ℝ P] in
-/-- **Elliptic regularity at one parameter.** For a smooth family of data, `C¹` solutions of the
-Floer equation at a parameter are smooth. -/
-private theorem contDiffOn_of_isComplexLinearMap_perturbedFDeriv_family (ω : SymplecticForm V)
-    (hKs : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry (uncurry Ks)) (W ×ˢ univ))
-    (hKt : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry (uncurry Kt)) (W ×ˢ univ))
-    (hJ : ContDiffOn ℝ (⊤ : ℕ∞) (fun q : (P × (ℝ × ℝ)) × V ↦
-      (J q.1.1 q.1.2 q.2).toLinearMap.toContinuousLinearMap) (W ×ˢ univ)) {C : Set P}
-    {U : Set (ℝ × ℝ)} (hU : IsOpen U) (hCU : C ×ˢ U ⊆ W) {p : P} (hp : p ∈ C) {f : ℝ × ℝ → V}
-    (hf : ContDiffOn ℝ 1 f U)
-    (hfl : ∀ z ∈ U, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J p z (f z))
-      (ω.perturbedFDeriv (Ks p) (Kt p) f z : ℝ × ℝ →ₗ[ℝ] V)) : ContDiffOn ℝ (⊤ : ℕ∞) f U := by
-  have hm : MapsTo (Prod.mk p) U W := fun _ hz ↦ hCU ⟨hp, hz⟩
-  exact ω.contDiffOn_of_isComplexLinearMap_perturbedFDeriv (J := J p) hU (hU.prod isOpen_univ)
-    (hJ.comp_prodMap_prodMk_right hm) ((hKs.comp_prodMap_prodMk_right hm).of_le (by simp))
-    ((hKt.comp_prodMap_prodMk_right hm).of_le (by simp)) (fun _ hz ↦ ⟨hz, mem_univ _⟩) hf hfl
-
 /-- **Compactness of Floer solutions for a family of data.** Let the perturbation
 `K_s ds + K_t dt` and `J(p, z, x)` be smooth on `W × V`, for an open set `W` of pairs `(p, z)` of a
 parameter and a point of the plane, with `J(p, z, x)` tamed by `ω` for all `(p, z) ∈ W` and
@@ -360,48 +344,20 @@ theorem exists_subseq_tendstoLocallyUniformlyOn_fderiv_of_setLIntegral_floerEner
       TendstoLocallyUniformlyOn (fun n ↦ u (φ n)) v atTop U ∧
       TendstoLocallyUniformlyOn (fun n ↦ fderiv ℝ (u (φ n))) (fderiv ℝ v) atTop U := by
   have hle {n : ℕ} : ((n : WithTop ℕ∞)) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
-  have hsm {q : P} (hq : q ∈ C) {f : ℝ × ℝ → V} (hf : ContDiffOn ℝ 1 f U) :=
-    ω.contDiffOn_of_isComplexLinearMap_perturbedFDeriv_family hKs hKt hJ hU hCU hq hf
+  refine ω.exists_subseq_tendstoLocallyUniformlyOn_fderiv_of_norm_fderiv_le_family hW hKs hKt hJ hK
+    hC hU hCU hp hu huK hfl fun D hD hDU ↦ ?_
   -- The derivatives are bounded on compact sets, as the energies are.
-  have hbd (D : Set (ℝ × ℝ)) (hD : IsCompact D) (hDU : D ⊆ U) :
-      ∃ M, ∀ n, ∀ z ∈ D, ‖fderiv ℝ (u n) z‖ ≤ M := by
-    obtain ⟨L, hL, -, hDL, hLU⟩ := exists_compact_closed_between hD hU hDU
-    obtain ⟨E, hE⟩ := hE L hLU hL
-    obtain ⟨M, hM⟩ :=
-      ω.exists_forall_norm_fderiv_le_of_isCompact_of_setLIntegral_floerEnergyDensity_le_family
-      hW (hKs.of_le (hle (n := 2))) (hKt.of_le (hle (n := 2))) (hJ.of_le (hle (n := 2))) htame hK hC
-      isOpen_interior ((prod_mono subset_rfl (interior_subset.trans hLU)).trans hCU) hD hDL E
-    exact ⟨M, fun n ↦ hM (p n) (hp n) ((hsm (hp n) (hu n) (hfl n)).mono (interior_subset.trans hLU))
-      ((huK n).mono_left (interior_subset.trans hLU))
-      (fun z hz ↦ hfl n z (hLU (interior_subset hz)))
-      ((lintegral_mono_set interior_subset).trans (hE n))⟩
-  -- By Arzelà–Ascoli a subsequence converges to a map `v`, and its parameters to `p₀ ∈ C`.
-  obtain ⟨p₀, hp₀, φ₀, hφ₀, hpφ₀⟩ := hC.tendsto_subseq hp
-  obtain ⟨φ₁, hφ₁, v, -, hconv⟩ := exists_strictMono_tendstoLocallyUniformlyOn_of_equicontinuousOn
-    hU (equicontinuousOn_of_forall_isCompact_norm_fderiv_le hU
-      (fun n ↦ (hu (φ₀ n)).differentiableOn one_ne_zero)
-      fun D hD hDU ↦ (hbd D hD hDU).imp fun M hM n ↦ hM (φ₀ n)) fun z hz ↦ ⟨K, hK, fun n ↦ huK _ hz⟩
-  set φ : ℕ → ℕ := φ₀ ∘ φ₁
-  have hpφ : Tendsto (fun n ↦ p (φ n)) atTop (𝓝 p₀) := hpφ₀.comp hφ₁.tendsto_atTop
-  have hconv' : TendstoLocallyUniformlyOn (fun n ↦ u (φ n)) v atTop U := hconv
-  have hvK : MapsTo v U K := fun z hz ↦
-    hK.isClosed.mem_of_tendsto (hconv'.tendsto_at hz) (.of_forall fun n ↦ huK (φ n) hz)
-  have hX := ω.contDiffOn_hamiltonianOneForm_family (Ks := Ks) (Kt := Kt) (n := 1) hW
-    (hKs.of_le (hle (n := 2))) (hKt.of_le (hle (n := 2)))
-  have hvW (z : ℝ × ℝ) (hz : z ∈ U) : ((p₀, z), v z) ∈ W ×ˢ (univ : Set V) :=
-    ⟨hCU ⟨hp₀, hz⟩, mem_univ _⟩
-  obtain ⟨hv, hdconv, hvfl⟩ := tendstoLocallyUniformlyOn_fderiv_of_stdComplexLineImag_sub_parametric
-    (hW.prod isOpen_univ) (hJ.of_le (hle (n := 1))) hX hU hpφ hvW
-    (fun n ↦ hsm (hp _) (hu (φ n)) (hfl (φ n))) (fun n z _ w ↦ by simp)
-    (fun n z hz ↦ (ω.isComplexLinearMap_perturbedFDeriv_iff_fderiv_stdComplexLineImag_sub
-      (J := J (p (φ n)))).1 (hfl (φ n) z hz))
-    (fun D hD hDU ↦ (hbd D hD hDU).imp fun M hM n ↦ hM (φ n)) fun z hz ↦ hconv'.tendsto_at hz
-  have hvfl' (z : ℝ × ℝ) (hz : z ∈ U) :=
-    (ω.isComplexLinearMap_perturbedFDeriv_iff_fderiv_stdComplexLineImag_sub (J := J p₀)).2
-      (hvfl z hz)
-  refine ⟨φ, p₀, v, hφ₀.comp hφ₁, hp₀, hpφ, hsm hp₀ hv hvfl', hvK, hvfl',
-    fun S hSU hS ↦ ω.setLIntegral_floerEnergyDensity_le_liminf_family hW hU hCU
-      (hKs.of_le (hle (n := 2))) (hKt.of_le (hle (n := 2))) (fun n ↦ hp _) hp₀ hpφ
-      (fun n ↦ hu (φ n)) hconv' hdconv hSU hS, hconv', hdconv⟩
+  obtain ⟨L, hL, -, hDL, hLU⟩ := exists_compact_closed_between hD hU hDU
+  obtain ⟨E, hE⟩ := hE L hLU hL
+  obtain ⟨M, hM⟩ :=
+    ω.exists_forall_norm_fderiv_le_of_isCompact_of_setLIntegral_floerEnergyDensity_le_family
+    hW (hKs.of_le (hle (n := 2))) (hKt.of_le (hle (n := 2))) (hJ.of_le (hle (n := 2))) htame hK hC
+    isOpen_interior ((prod_mono subset_rfl (interior_subset.trans hLU)).trans hCU) hD hDL E
+  exact ⟨M, fun n ↦ hM (p n) (hp n) ((ω.contDiffOn_of_isComplexLinearMap_perturbedFDeriv_family
+    hJ (hKs.of_le (by simp)) (hKt.of_le (by simp)) hU (fun _ hz ↦ hCU ⟨hp n, hz⟩) (hu n)
+    (hfl n)).mono (interior_subset.trans hLU))
+    ((huK n).mono_left (interior_subset.trans hLU))
+    (fun z hz ↦ hfl n z (hLU (interior_subset hz)))
+    ((lintegral_mono_set interior_subset).trans (hE n))⟩
 
 end TauCeti.SymplecticForm
