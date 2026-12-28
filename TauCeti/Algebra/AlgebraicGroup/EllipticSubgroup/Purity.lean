@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.RealPart.Point
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Adjoint
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Basic
-public import TauCeti.Algebra.AlgebraicGroup.Semisimple.Basic
 public import TauCeti.GroupTheory.Subgroup.Elliptic
 public import TauCeti.LinearAlgebra.Eigenspace.Weight.Filtration
 public import TauCeti.NumberTheory.WeilNumber.GradedPure
@@ -35,28 +34,31 @@ suppose that `Γ` preserves the weight filtration of `γ` on one faithful repres
 file proves:
 
 * `γ` has a single weight on every simple representation of `J`;
-* if `N` is semisimple, **then `γ` is pure of weight `0` on every representation of `J`**, and the
-  real part of its semisimple part vanishes. For a parameter `σ` the second statement says that the
-  Satake parameter at the place is tempered.
+* if only finitely many points of `N` are central in `J(k)`, for example if `N` is semisimple, **then
+  `γ` is pure of weight `0` on every representation of `J`**, and the real part of its semisimple
+  part vanishes. For a parameter `σ` the second statement says that the Satake parameter at the
+  place is tempered.
 
 A cocharacter `λ` of `J` takes values in `N`, because `kˣ` is divisible and `N(k)` has finite index.
 If `Γ` lies in the dynamic parabolic subgroup `P(λ)`, then `λ` is central by
 `Subgroup.IsEllipticIn.levi_eq_top_of_le_parabolic`. So the subgroup `Γ` is irreducible in `J`, and
-the results of `TauCeti.Algebra.AlgebraicGroup.Dynamic.Purity` apply. If `N` is semisimple, it has
-finite centre, so only finitely many points of `N` commute with `Γ`, and `λ` is trivial.
+the results of `TauCeti.Algebra.AlgebraicGroup.Dynamic.Purity` apply. If moreover only finitely many
+points of `N` are central in `J(k)`, then only finitely many points of `N` commute with `Γ`, and `λ`
+is trivial.
 
-Semisimplicity of `N` cannot be omitted in the second statement. For `J = N = 𝔾ₘ` every subgroup is
-elliptic and acts trivially on `Lie N`, and the point `q` has weight `2` on the standard
-representation. If `N` is reductive with finite centralizer of `Γ` in `N(k)`, then the argument
-still works: combine `Subgroup.eq_trivialCocharacter_of_finite_centralizer_of_le_parabolic` with
-`TauCeti.HopfAlgebra.isPure_zero_of_forall_le_parabolic_imp_eq_trivialCocharacter`.
+The condition on central points cannot be omitted in the second statement. For `J = N = 𝔾ₘ` every
+subgroup is elliptic and acts trivially on `Lie N`, and the point `q` has weight `2` on the standard
+representation. The condition holds for `N` semisimple
+(`TauCeti.semisimpleCommHopfAlgProperty.finite_center_inf_quotientPointsSubgroup`), but also for
+some reductive `N` with infinite centre. An example is `N = GLₙ` in the `L`-group `GLₙ ⋊ ℤ/2` of a
+unitary group, where only the scalars `±1` are central.
 
 ## Main results
 
 * `Subgroup.IsEllipticIn.exists_isIotaPure` and `Subgroup.IsEllipticIn.exists_isPure`: a single
   weight on each simple representation.
 * `Subgroup.IsEllipticIn.isIotaPure_zero` and `Subgroup.IsEllipticIn.isPure_zero`: weight zero if
-  `N` is semisimple.
+  only finitely many points of `N` are central in `J(k)`.
 * `Subgroup.IsEllipticIn.eq_zero_of_hasRealPart`: the vanishing of the real part.
 
 ## References
@@ -112,12 +114,14 @@ theorem exists_isIotaPure (hI : I.IsNormal)
   exists_isIotaPure_of_forall_le_parabolic_imp_eq_bot ι q
     (fun _ ↦ h.parabolicDefiningHopfIdeal_eq_bot_of_le_parabolic hI hΓ) hV hγ M
 
-/-- **Ellipticity in a semisimple group implies `ι`-purity of weight zero.** Let `Γ` be elliptic in
-the semisimple normal subgroup `N` of finite index in `J`, with semisimple action on `Lie N`. If `Γ`
-preserves the filtration by `ι`-weights of the point `γ` on a faithful representation of `J`, then
-`γ` is `ι`-pure of weight zero on every representation of `J`. -/
+/-- **Ellipticity implies `ι`-purity of weight zero.** Let `Γ` be elliptic in the normal subgroup
+`N` of finite index in `J`, with semisimple action on `Lie N`, and let only finitely many points of
+`N` be central in `J(k)`, for example `N` semisimple. If `Γ` preserves the filtration by `ι`-weights
+of the point `γ` on a faithful representation of `J`, then `γ` is `ι`-pure of weight zero on every
+representation of `J`. -/
 theorem isIotaPure_zero (hI : I.IsNormal)
-    (hN : semisimpleCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H I))
+    (hZ : Finite ↥(center (WithConv (H →ₐ[k] k)) ⊓
+      CommHopfAlgCat.quotientPointsSubgroup H.obj I (CommAlgCat.of k k)))
     (hΓ : Representation.IsSemisimpleRepresentation ((hI.adjointRepresentation k).comp Γ.subtype))
     (h : IsEllipticIn Γ (CommHopfAlgCat.quotientPointsSubgroup H.obj I (CommAlgCat.of k k)))
     (hV : Comodule.IsFaithful (k := k) (H := H) (V := V))
@@ -131,15 +135,16 @@ theorem isIotaPure_zero (hI : I.IsNormal)
     IsIotaPure ι q 0 μ :=
   have : CharZero k := ι.charZero
   isIotaPure_zero_of_forall_le_parabolic_imp_eq_trivialCocharacter ι q
-    (fun _ ↦ h.eq_trivialCocharacter_of_le_parabolic hI hN hΓ) hV hγ hμ
+    (fun _ ↦ h.eq_trivialCocharacter_of_le_parabolic hI hZ hΓ) hV hγ hμ
 
-/-- **Ellipticity in a semisimple group forces the real part to vanish.** Let `Γ` be elliptic in
-the semisimple normal subgroup `N` of finite index in `J`, with semisimple action on `Lie N`, and
-let `Γ` preserve the filtration by `ι`-weights of the point `γ` on a faithful representation of `J`.
-If a conjugate of the semisimple part of `γ` has real part `ν` along a closed diagonalizable
-subgroup of `J`, then `ν = 0`. -/
+/-- **Ellipticity forces the real part to vanish.** Let `Γ` be elliptic in the normal subgroup `N`
+of finite index in `J`, with semisimple action on `Lie N`, and let only finitely many points of `N`
+be central in `J(k)`, for example `N` semisimple. Let `Γ` preserve the filtration by `ι`-weights of
+the point `γ` on a faithful representation of `J`. If a conjugate of the semisimple part of `γ` has
+real part `ν` along a closed diagonalizable subgroup of `J`, then `ν = 0`. -/
 theorem eq_zero_of_hasRealPart (hI : I.IsNormal)
-    (hN : semisimpleCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H I))
+    (hZ : Finite ↥(center (WithConv (H →ₐ[k] k)) ⊓
+      CommHopfAlgCat.quotientPointsSubgroup H.obj I (CommAlgCat.of k k)))
     (hΓ : Representation.IsSemisimpleRepresentation ((hI.adjointRepresentation k).comp Γ.subtype))
     (h : IsEllipticIn Γ (CommHopfAlgCat.quotientPointsSubgroup H.obj I (CommAlgCat.of k k)))
     (hV : Comodule.IsFaithful (k := k) (H := H) (V := V))
@@ -160,7 +165,7 @@ theorem eq_zero_of_hasRealPart (hI : I.IsNormal)
     Comodule.hasEigenvalue_endOfPoint_mul_mul_inv_iff,
     Comodule.hasEigenvalue_endOfPoint_iff_basePointsRepresentation,
     hasEigenvalue_basePointsRepresentation_semisimplePart_iff] at hμ
-  exact h.isIotaPure_zero hI hN hΓ hV hγ hμ
+  exact h.isIotaPure_zero hI hZ hΓ hV hγ hμ
 
 end Iota
 
@@ -190,13 +195,15 @@ theorem exists_isPure [FiniteDimensional k V] (hq : 1 < q) (hI : I.IsNormal)
   exists_isPure_of_forall_le_parabolic_imp_eq_bot hq
     (fun _ ↦ h.parabolicDefiningHopfIdeal_eq_bot_of_le_parabolic hI hΓ) hV hF ha₀ hb₀ hγ hΓF M
 
-/-- **Ellipticity in a semisimple group implies purity of weight zero.** Let `q > 1`, and let `Γ` be
-elliptic in the semisimple normal subgroup `N` of finite index in `J`, with semisimple action on
-`Lie N`. On a faithful finite-dimensional representation of `J` let the point `γ` be pure on the
-graded pieces of a finite increasing filtration that `Γ` preserves. Then `γ` is pure of weight zero
-on every finite-dimensional representation of `J`. -/
+/-- **Ellipticity implies purity of weight zero.** Let `q > 1`, and let `Γ` be elliptic in the
+normal subgroup `N` of finite index in `J`, with semisimple action on `Lie N`. Let only finitely
+many points of `N` be central in `J(k)`, for example `N` semisimple. On a faithful
+finite-dimensional representation of `J` let the point `γ` be pure on the graded pieces of a finite
+increasing filtration that `Γ` preserves. Then `γ` is pure of weight zero on every
+finite-dimensional representation of `J`. -/
 theorem isPure_zero [FiniteDimensional k V] (hq : 1 < q) (hI : I.IsNormal)
-    (hN : semisimpleCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H I))
+    (hZ : Finite ↥(center (WithConv (H →ₐ[k] k)) ⊓
+      CommHopfAlgCat.quotientPointsSubgroup H.obj I (CommAlgCat.of k k)))
     (hΓ : Representation.IsSemisimpleRepresentation ((hI.adjointRepresentation k).comp Γ.subtype))
     (h : IsEllipticIn Γ (CommHopfAlgCat.quotientPointsSubgroup H.obj I (CommAlgCat.of k k)))
     (hV : Comodule.IsFaithful (k := k) (H := H) (V := V)) (hF : Monotone F)
@@ -208,7 +215,7 @@ theorem isPure_zero [FiniteDimensional k V] (hq : 1 < q) (hI : I.IsNormal)
     IsPure q 0 (Comodule.basePointsRepresentation (R := k) (H := H) M γ) :=
   have : CharZero k := algebraRat.charZero k
   isPure_zero_of_forall_le_parabolic_imp_eq_trivialCocharacter hq
-    (fun _ ↦ h.eq_trivialCocharacter_of_le_parabolic hI hN hΓ) hV hF ha₀ hb₀ hγ hΓF M
+    (fun _ ↦ h.eq_trivialCocharacter_of_le_parabolic hI hZ hΓ) hV hF ha₀ hb₀ hγ hΓF M
 
 end WeilNumber
 

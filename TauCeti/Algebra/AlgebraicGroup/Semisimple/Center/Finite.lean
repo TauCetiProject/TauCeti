@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Semisimple.Center.Basic
 import TauCeti.Algebra.AlgebraicGroup.Center.Connected
 import TauCeti.Algebra.AlgebraicGroup.Center.Finite
@@ -25,7 +26,8 @@ the component group and of the nilpotent thickening then gives finiteness of the
 finiteness descends to the ground field.
 
 Over an algebraically closed field the points of the scheme-theoretic center are the elements of the
-center of the group of points, so the latter is a finite group.
+center of the group of points, so the latter is a finite group. Hence a semisimple closed subgroup of
+an affine group has only finitely many points that are central in the ambient group.
 
 ## References
 
@@ -78,5 +80,20 @@ theorem finite_center_points [IsAlgClosed k] (hH : semisimpleCommHopfAlgProperty
     isReduced_of_smooth k H.obj
   exact .of_equiv _ ((CommHopfAlgCat.centerPointsEquiv H.obj).toEquiv.symm.trans
     (WithConv.equiv _)).symm
+
+/-- Over an algebraically closed field, only finitely many points of a semisimple closed subgroup
+are central in the ambient group. -/
+theorem finite_center_inf_quotientPointsSubgroup [IsAlgClosed k] {I : HopfIdeal k H}
+    (hN : semisimpleCommHopfAlgProperty k (quotient H I)) :
+    Finite ↥(Subgroup.center (WithConv (H →ₐ[k] k)) ⊓
+      CommHopfAlgCat.quotientPointsSubgroup H.obj I (CommAlgCat.of k k)) := by
+  -- Points of the subgroup that are central in the ambient group are central in the subgroup.
+  have := hN.finite_center_points
+  let f := (CommHopfAlgCat.quotientPointsHom H.obj I (CommAlgCat.of k k)).hom
+  refine Set.finite_coe_iff.mpr ((Set.toFinite (Subgroup.center (WithConv
+    (quotient H I →ₐ[k] k)) : Set _)).image f |>.subset ?_)
+  rintro _ ⟨hz, y, rfl⟩
+  have hf := CommHopfAlgCat.quotientPointsHom_injective H.obj I (CommAlgCat.of k k)
+  exact ⟨y, Subgroup.comap_center_le_center (f := f) hf (Subgroup.mem_comap.mpr hz), rfl⟩
 
 end TauCeti.semisimpleCommHopfAlgProperty
