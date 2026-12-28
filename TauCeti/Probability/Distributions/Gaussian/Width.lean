@@ -43,8 +43,8 @@ by `R √(2 log #K)`. The unit-ball bound `√(2 log #K)` is the case `R = 1`.
   width `0`.
 * `Set.gaussianWidth_convexHull`, `Set.gaussianWidth_closure`: the width does not change under
   convex hull and closure.
-* `Set.integrable_realSupportFunction_stdGaussian`: for bounded `K` the supremum of `⟪g, u⟫` over
-  `u ∈ K` is integrable.
+* `MeasureTheory.Integrable.realSupportFunction`: for bounded `K` and integrable `X`,
+  the support function of `K` evaluated at `X` is integrable.
 * `DenseRange.tendsto_integral_sup'_inner_gaussianWidth`: finite samples of a dense sequence
   recover the width of a bounded set.
 * `Submodule.gaussianWidth_inter_sphere`, `Set.gaussianWidth_sphere`: the width of the unit sphere
@@ -67,6 +67,17 @@ noncomputable section
 
 open MeasureTheory ProbabilityTheory Real Module TauCeti TauCeti.Probability
 open scoped RealInnerProductSpace
+
+/-- The support function of a bounded set evaluated at an integrable vector is integrable. -/
+theorem MeasureTheory.Integrable.realSupportFunction {Ω E : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    {X : Ω → E} {K : Set E} (hX : Integrable X μ) (hK : Bornology.IsBounded K) :
+    Integrable (K.realSupportFunction ∘ X) μ := by
+  obtain ⟨R, hR0, hR⟩ := hK.subset_closedBall_lt 0 0
+  refine (hX.norm.const_mul R).mono'
+    ((Set.continuous_realSupportFunction hK).comp_aestronglyMeasurable hX.aestronglyMeasurable)
+    (ae_of_all _ fun ω ↦ ?_)
+  simpa using Set.abs_realSupportFunction_sub_le_of_subset_closedBall hR hR0.le (X ω) 0
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
@@ -106,14 +117,6 @@ theorem gaussianWidth_singleton (x : E) : ({x} : Set E).gaussianWidth = 0 := by
   simpa [gaussianWidth_eq_integral_realSupportFunction] using
     integral_strongDual_stdGaussian (innerSL ℝ x)
 
-/-- The support function of a bounded set is integrable under the standard Gaussian measure. -/
-theorem integrable_realSupportFunction_stdGaussian {K : Set E} (hK : Bornology.IsBounded K) :
-    Integrable K.realSupportFunction (stdGaussian E) := by
-  obtain ⟨R, hR0, hR⟩ := hK.subset_closedBall_lt 0 0
-  refine (IsGaussian.integrable_id.norm.const_mul R).mono'
-    (continuous_realSupportFunction hK).aestronglyMeasurable (ae_of_all _ fun g ↦ ?_)
-  simpa using abs_realSupportFunction_sub_le_of_subset_closedBall hR hR0.le g 0
-
 /-- A bounded set has nonnegative Gaussian width: each of its points gives a centred
 linear functional below the support function. -/
 theorem gaussianWidth_nonneg {K : Set E} (hK : Bornology.IsBounded K) : 0 ≤ K.gaussianWidth := by
@@ -123,7 +126,7 @@ theorem gaussianWidth_nonneg {K : Set E} (hK : Bornology.IsBounded K) : 0 ≤ K.
   have hz : ∫ g, ⟪a, g⟫ ∂stdGaussian E = 0 := integral_strongDual_stdGaussian (innerSL ℝ a)
   rw [← hz]
   exact integral_mono (IsGaussian.integrable_id.const_inner a)
-    (integrable_realSupportFunction_stdGaussian hK) fun g ↦
+    (IsGaussian.integrable_id.realSupportFunction hK) fun g ↦
       le_realSupportFunction ha (hK.image_inner g).bddAbove
 
 omit [BorelSpace E] in

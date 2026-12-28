@@ -65,9 +65,23 @@ noncomputable section
 open MeasureTheory ProbabilityTheory Metric Finset
 open scoped Matrix Matrix.Norms.L2Operator RealInnerProductSpace NNReal
 
-namespace TauCeti.Probability
-
 open EuclideanSpace
+
+/-- The maximum of finitely many bilinear forms `⟪vₚ, G uₚ⟫` of an integrable random
+matrix `G` is integrable. -/
+theorem MeasureTheory.Integrable.sup'_inner_toEuclideanLin_toMatrix
+    {Ω ι m n : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    [Fintype ι] [Fintype m] [Fintype n] [Nonempty ι] [DecidableEq n]
+    {X : Ω → EuclideanSpace ℝ (m × n)} (hX : Integrable X μ)
+    (u : ι → EuclideanSpace ℝ n) (v : ι → EuclideanSpace ℝ m) :
+    Integrable (fun ω ↦ univ.sup' univ_nonempty fun p ↦
+      ⟪v p, (toMatrix (X ω)).toEuclideanLin (u p)⟫) μ := by
+  refine integrable_finset_sup' univ_nonempty fun p _ ↦ ?_
+  simp only [Matrix.inner_toEuclideanLin_eq_sum_prod, toMatrix_apply]
+  exact integrable_finsetSum _ fun q _ ↦
+    (integrable_piLp_iff.1 hX q).const_mul _
+
+namespace TauCeti.Probability
 
 variable {ι m n : Type*} [Fintype ι] [Fintype m] [Fintype n]
 
@@ -118,17 +132,6 @@ theorem integral_sup'_inner_toEuclideanLin_toMatrix_le [Nonempty ι] [DecidableE
           IsGaussian.integrable_id.sup'_eval_piLp.aestronglyMeasurable]
       simp only [Matrix.toEuclideanLin_of_apply]
 
-/-- The maximum of finitely many bilinear forms `⟪vₚ, G uₚ⟫` of a Gaussian matrix `G` is
-integrable. -/
-theorem integrable_sup'_inner_toEuclideanLin_toMatrix [Nonempty ι] [DecidableEq n]
-    (u : ι → EuclideanSpace ℝ n) (v : ι → EuclideanSpace ℝ m) :
-    Integrable (fun x ↦ univ.sup' univ_nonempty fun p ↦ ⟪v p, (toMatrix x).toEuclideanLin (u p)⟫)
-      (stdGaussian (EuclideanSpace ℝ (m × n))) := by
-  refine integrable_finset_sup' univ_nonempty fun p _ ↦ ?_
-  simp only [Matrix.inner_toEuclideanLin_eq_sum_prod, toMatrix_apply]
-  exact integrable_finsetSum _ fun q _ ↦
-    (integrable_piLp_iff.1 IsGaussian.integrable_id q).const_mul _
-
 /-- The net bound integrated: for every `η ∈ (0, 1/2)`, `(1 - 2η) E ‖G‖ ≤ E ‖h‖ + E ‖g‖`. -/
 private theorem one_sub_two_mul_integral_l2_opNorm_toMatrix_le [DecidableEq n] [Nonempty m]
     [Nonempty n] {η : ℝ≥0} (hη0 : 0 < η) (hη1 : η < 1 / 2) :
@@ -160,7 +163,8 @@ private theorem one_sub_two_mul_integral_l2_opNorm_toMatrix_le [DecidableEq n] [
     have h := le_sup' (fun p : N ×ˢ P ↦ ⟪v p, (toMatrix x).toEuclideanLin (u p)⟫)
       (mem_univ ⟨p, hp⟩)
     simpa only [u, v, LinearMap.coe_toContinuousLinearMap'] using h
-  have hΦ : Integrable Φ _ := integrable_sup'_inner_toEuclideanLin_toMatrix u v
+  have hΦ : Integrable Φ (stdGaussian (EuclideanSpace ℝ (m × n))) :=
+    IsGaussian.integrable_id.sup'_inner_toEuclideanLin_toMatrix u v
   have hint : Integrable (fun x ↦ (1 - 2 * (η : ℝ)) * ‖toMatrix x‖)
       (stdGaussian (EuclideanSpace ℝ (m × n))) := integrable_l2_opNorm_toMatrix.const_mul _
   rw [← integral_const_mul, add_comm]
