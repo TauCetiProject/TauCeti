@@ -8,17 +8,21 @@ module
 public import Mathlib.CategoryTheory.Bicategory.Strict.Basic
 
 /-!
-# Whiskering coherence in strict bicategories
+# Coherence in strict bicategories
 
 In a strict bicategory, whiskering identities involving associators reduce to
 heterogeneous equalities (`HEq`) because the boundary `1`-cells coincide up to
-definitional or propositional associativity.
+definitional or propositional associativity. The composites of the two unitors of a `1`-cell are
+equality morphisms.
 
 ## Main results
 
 * `CategoryTheory.Bicategory.whiskerLeft_whiskerLeft_whiskerRight_heq`: left
   whiskering a doubly whiskered `2`-cell agrees heterogeneously with merging the
   two left-whiskering `1`-cells.
+* `CategoryTheory.Bicategory.Strict.leftUnitor_hom_comp_rightUnitor_inv` and
+  `CategoryTheory.Bicategory.Strict.rightUnitor_hom_comp_leftUnitor_inv`: the composite of one
+  unitor and the inverse of the other is an equality morphism.
 
 ## References
 
@@ -32,6 +36,24 @@ universe w v u
 namespace CategoryTheory.Bicategory
 
 variable {B : Type u} [Bicategory.{w, v} B] [Bicategory.Strict B]
+
+namespace Strict
+
+/-- In a strict bicategory, the composite of the left unitor and the inverse right unitor of `f` is
+the equality morphism between `𝟙 a ≫ f` and `f ≫ 𝟙 b`. -/
+theorem leftUnitor_hom_comp_rightUnitor_inv {a b : B} (f : a ⟶ b) :
+    (λ_ f).hom ≫ (ρ_ f).inv = eqToHom ((Strict.id_comp f).trans (Strict.comp_id f).symm) := by
+  rw [Strict.leftUnitor_eqToIso, Strict.rightUnitor_eqToIso, eqToIso.hom, eqToIso.inv,
+    eqToHom_trans]
+
+/-- In a strict bicategory, the composite of the right unitor and the inverse left unitor of `f` is
+the equality morphism between `f ≫ 𝟙 b` and `𝟙 a ≫ f`. -/
+theorem rightUnitor_hom_comp_leftUnitor_inv {a b : B} (f : a ⟶ b) :
+    (ρ_ f).hom ≫ (λ_ f).inv = eqToHom ((Strict.comp_id f).trans (Strict.id_comp f).symm) := by
+  rw [Strict.rightUnitor_eqToIso, Strict.leftUnitor_eqToIso, eqToIso.hom, eqToIso.inv,
+    eqToHom_trans]
+
+end Strict
 
 /-- In a strict bicategory, left whiskering a doubly whiskered `2`-cell agrees
 heterogeneously with merging the two left-whiskering `1`-cells. -/

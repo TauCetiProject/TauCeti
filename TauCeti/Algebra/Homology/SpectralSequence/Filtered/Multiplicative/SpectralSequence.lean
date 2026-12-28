@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.AlmostCycle.Comparison.Naturality
+public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.AlmostCycle.Comparison.PageHomology
 public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.Multiplicative
 
 /-!
@@ -19,10 +20,13 @@ filtration degree `s` and the total degree `n`. This file reads them on the obje
 through the identifications `CochainComplex.SubmoduleFiltration.spectralSequencePageXIso`, and
 states the Leibniz rule for the differentials `d_r : E_r^{s,t} → E_r^{s+r,t-r+1}`.
 
-The passage from the product on page `r` to that on page `r + 1` is
-`CochainComplex.SubmoduleFiltration.pageSuccEquiv_pageProduct`, on the pages of almost cycles. The
-isomorphism there between page `r + 1` and the cohomology of page `r` is not compared here with the
-one which is part of the structure of a spectral sequence.
+The identification of the cohomology of page `r` with page `r + 1` which is part of the structure
+of the spectral sequence carries the cohomology classes of the classes of almost cycles of depth
+`r + 1`, and of their products, to their classes on page `r + 1`, compatibly with the product on
+page `r + 1`
+(`CochainComplex.SubmoduleFiltration.spectralSequenceProduct_liftCycles_homologyπ_iso_hom`). On the
+pages of almost cycles, the same passage is
+`CochainComplex.SubmoduleFiltration.pageSuccEquiv_pageProduct`.
 
 ## Main definitions
 
@@ -35,6 +39,8 @@ one which is part of the structure of a spectral sequence.
   pages of almost cycles it is `CochainComplex.SubmoduleFiltration.pageProduct`.
 * `CochainComplex.SubmoduleFiltration.spectralSequence_d_spectralSequenceProduct`: the Leibniz rule
   `d_r (x y) = d_r(x) y + (-1)^(s+t) x d_r(y)` for `x ∈ E_r^{s,t}`.
+* `CochainComplex.SubmoduleFiltration.spectralSequenceProduct_liftCycles_homologyπ_iso_hom`: the
+  next-page identification is multiplicative on classes of almost cycles of depth `r + 1`.
 * `CochainComplex.SubmoduleFiltration.spectralSequenceMap_spectralSequenceProduct`: filtered maps
   carrying one product to another induce morphisms of spectral sequences that are multiplicative on
   every page.
@@ -135,6 +141,48 @@ theorem spectralSequence_d_spectralSequenceProduct {s t s' t' s'' t'' : ℤ} (hs
     spectralSequencePageXIso_hom_spectralSequenceProduct (h := by omega),
     spectralSequencePageXIso_hom_d_apply _ _ hs₁ hp (by push_cast; omega),
     spectralSequencePageXIso_hom_d_apply _ _ hs₁' hq (by push_cast; omega)]
+
+/-- **The next-page identification is multiplicative on classes of almost cycles of depth
+`r + 1`.** For almost cycles `a` and `b` of depth `r + 1`, whose classes on page `r` are
+`d_r`-cycles, the identification of the cohomology of page `r` with page `r + 1` which is part of
+the structure of the spectral sequence carries the cohomology class of the class of the product
+`a b` to the product on page `r + 1` of the images of the cohomology classes of the classes of `a`
+and `b`. -/
+theorem spectralSequenceProduct_liftCycles_homologyπ_iso_hom {s t s' t' s'' t'' : ℤ}
+    (hs : s + s' = s'') (ht : t + t' = t'') {p q : ℕ} (hp : s + t = p) (hq : s' + t' = q)
+    (a : 𝓕₁.almostCycles (r + 1) s p) (b : 𝓕₂.almostCycles (r + 1) s' q) :
+    spectralSequenceProduct μ hμ hμF (r := r + 1) (by omega) hs ht hp hq
+        (((𝓕₁.spectralSequence.page r).liftCycles
+            (ModuleCat.ofHom (Submodule.mkQ _ ∘ₗ
+                Submodule.inclusion (𝓕₁.almostCycles_succ_le r s p)) ≫
+              (𝓕₁.spectralSequencePageXIso hr s p t hp).inv) _ rfl
+            (𝓕₁.ofHom_mkQ_comp_inclusion_spectralSequencePageXIso_inv_d hr s p t hp _) ≫
+          (𝓕₁.spectralSequence.page r).homologyπ (s, t) ≫
+          (𝓕₁.spectralSequence.iso r (r + 1) (s, t) rfl hr).hom).hom a)
+        (((𝓕₂.spectralSequence.page r).liftCycles
+            (ModuleCat.ofHom (Submodule.mkQ _ ∘ₗ
+                Submodule.inclusion (𝓕₂.almostCycles_succ_le r s' q)) ≫
+              (𝓕₂.spectralSequencePageXIso hr s' q t' hq).inv) _ rfl
+            (𝓕₂.ofHom_mkQ_comp_inclusion_spectralSequencePageXIso_inv_d hr s' q t' hq _) ≫
+          (𝓕₂.spectralSequence.page r).homologyπ (s', t') ≫
+          (𝓕₂.spectralSequence.iso r (r + 1) (s', t') rfl hr).hom).hom b) =
+      ((𝓕₀.spectralSequence.page r).liftCycles
+          (ModuleCat.ofHom (Submodule.mkQ _ ∘ₗ
+              Submodule.inclusion (𝓕₀.almostCycles_succ_le r s'' (p + q))) ≫
+            (𝓕₀.spectralSequencePageXIso hr s'' (p + q) t'' (by push_cast; omega)).inv) _ rfl
+          (𝓕₀.ofHom_mkQ_comp_inclusion_spectralSequencePageXIso_inv_d hr s'' (p + q) t''
+            (by push_cast; omega) _) ≫
+        (𝓕₀.spectralSequence.page r).homologyπ (s'', t'') ≫
+        (𝓕₀.spectralSequence.iso r (r + 1) (s'', t'') rfl hr).hom).hom
+        (almostCyclesProduct μ hμ hμF (r + 1) s s' s'' hs p q (p + q) rfl a b) := by
+  -- Both sides agree in the almost-cycle page of total degree `p + q`, where they are the class of
+  -- the product `a b`.
+  refine 𝓕₀.spectralSequencePageXIso_hom_injective (r := r + 1) (by omega) (n := p + q)
+    (by push_cast; omega) ?_
+  rw [spectralSequencePageXIso_hom_spectralSequenceProduct μ hμ hμF _ hs ht hp hq rfl,
+    liftCycles_homologyπ_spectralSequence_iso_hom_apply,
+    liftCycles_homologyπ_spectralSequence_iso_hom_apply,
+    liftCycles_homologyπ_spectralSequence_iso_hom_apply, pageProduct_mk]
 
 end SpectralSequence
 

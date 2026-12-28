@@ -15,6 +15,7 @@ import TauCeti.Data.ENNReal.Holder
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.LpSeminorm.Restrict
 
 /-!
 # The convective form against a velocity in `Lᵖ`
@@ -452,7 +453,7 @@ gradients in `L²(L²)`, and agrees almost everywhere with a family `v ∈ L^q(L
 lies in `L²((H¹_σ)*)`. For a field in the energy class alone the exponent is only `4 / d`
 (`TauCeti.SolenoidalW1p.memLp_convectiveFormL_comp`). -/
 theorem memLp_convectiveFormL_comp_of_memLp (hr : (finrank ℝ E : ℝ≥0∞) < r)
-    (hqr : 2 / (q : ℝ) + finrank ℝ E / r.toReal = 1) (hu : AEStronglyMeasurable u ν)
+    (hqr : 2 / (q : ℝ) + finrank ℝ E / r.toReal = 1)
     (hu2 : MemLp (fun t ↦ (toLpL E 2 volume (u t) : Lp E 2 (volume : Measure E))) ∞ ν)
     (hU : MemLp (fun t ↦ weakFDerivL E 2 volume (u t)) 2 ν)
     {v : α → Lp E r (volume : Measure E)} (hv : MemLp v q ν)
@@ -472,7 +473,7 @@ theorem memLp_convectiveFormL_comp_of_memLp (hr : (finrank ℝ E : ℝ≥0∞) <
   obtain ⟨K, hK, hKu⟩ := exists_norm_convectiveFormL_apply_self_le hd hr
   refine hg.of_le_mul (c := K * lpNorm (fun t ↦ (toLpL E 2 volume (u t) :
       Lp E 2 (volume : Measure E))) ∞ ν ^ (1 - θ))
-    (memLp_convectiveFormL_comp hd hu hu2 hU).aestronglyMeasurable ?_
+    (memLp_convectiveFormL_comp hd hu2 hU hu2 hU).aestronglyMeasurable ?_
   filter_upwards [huv, ae_le_lpNorm_exponent_top hu2] with t ht hM
   rw [Submodule.norm_coe] at hM
   refine (hKu (u t) ((Lp.memLp (v t)).ae_eq ht.symm)).trans ?_
