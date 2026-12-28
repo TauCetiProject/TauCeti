@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.ExtChartAt.Image
 public import TauCeti.Geometry.Manifold.MFDeriv.Chart.TangentHom
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Norm
 public import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Topology.VectorBundle.Coordinates.Apply
 
 /-!
@@ -316,6 +317,19 @@ theorem _root_.ContMDiff.continuous_norm_mfderiv (hf : ContMDiff I J 1 f) :
     Continuous fun x ↦ ‖mfderiv I J f x‖ :=
   continuous_iff_continuousAt.2 fun x ↦ (hf x).continuousAt_norm_mfderiv
 
+omit [IsManifold I 1 M] [IsContinuousRiemannianBundle E fun x : M ↦ TangentSpace I x] in
+/-- For a map `f` into a normed space, with the Riemannian norms on the source and the norm of `E'`
+on the target, the norm of the differential along `f` is the operator norm of `mvfderiv I f x`,
+which is `mfderiv I 𝓘(ℝ, E') f x` composed with `NormedSpace.fromTangentSpace`. -/
+private theorem mfderivNorm_mfderiv_eq_norm_mvfderiv (f : M → E') (x : M) :
+    mfderivNorm (J := 𝓘(ℝ, E')) (fun x ↦ normSeminorm ℝ (TangentSpace I x))
+      (fun _ ↦ normSeminorm ℝ E') f (fun x ↦ mfderiv I 𝓘(ℝ, E') f x) x = ‖mvfderiv I f x‖ := by
+  refine (mfderivNorm_apply x).trans ?_
+  rw [← Seminorm.opNorm_normSeminorm]
+  exact congrArg _ (LinearMap.ext fun v ↦
+    ((mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply f x v).trans
+      (NormedSpace.fromTangentSpace_apply (f x) _)).symm)
+
 /-- For a continuous Riemannian metric on the source, the operator norm of the differential
 `mvfderiv I f` of a map `f` into a normed space is continuous at each point where `f` is `C¹`. The
 norm of the target need not come from an inner product. -/
@@ -323,7 +337,7 @@ theorem _root_.ContMDiffAt.continuousAt_norm_mvfderiv {f : M → E'} {x₀ : M}
     (hf : ContMDiffAt I 𝓘(ℝ, E') 1 f x₀) : ContinuousAt (fun x ↦ ‖mvfderiv I f x‖) x₀ :=
   (hf.continuousAt_mfderivNorm (isContinuousTangentNorm_norm I M)
     (isContinuousTangentNorm_modelSpace E')).congr
-      (.of_forall fun x ↦ Seminorm.opNorm_normSeminorm (W := E') (mvfderiv I f x))
+      (.of_forall (mfderivNorm_mfderiv_eq_norm_mvfderiv f))
 
 end Riemannian
 
