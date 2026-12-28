@@ -221,15 +221,15 @@ variable [∀ X : C, (tensorLeft X).CommShift ℤ] [∀ X : C, (tensorLeft X).Is
 
 include hT hE
 
-/-- Let `P` be closed under isomorphisms and absorb tensor factors. If the unit has a distinguished
-triangle `E ⟶ 𝟙 ⟶ F ⟶ E⟦1⟧` with `E` in `P`, and `F ⊗ -` kills `P`, then `P` is the kernel of
-`F ⊗ -`. -/
-theorem eq_kernel_tensorLeft_of_le [P.IsClosedUnderIsomorphisms] (h : P ≤ (tensorLeft F).kernel) :
-    P = (tensorLeft F).kernel := by
-  refine h.antisymm fun X hX ↦ ?_
-  -- `X` is isomorphic to `E ⊗ X`, which lies in `P`.
+/-- Let `P` absorb tensor factors. If the unit has a distinguished triangle `E ⟶ 𝟙 ⟶ F ⟶ E⟦1⟧` with
+`E` in `P`, and `F ⊗ -` kills `P`, then the kernel of `F ⊗ -` is the closure of `P` under
+isomorphisms. -/
+theorem isoClosure_eq_kernel_tensorLeft_of_le (h : P ≤ (tensorLeft F).kernel) :
+    P.isoClosure = (tensorLeft F).kernel := by
+  refine ((isoClosure_le_iff _ _).2 h).antisymm fun X hX ↦ ?_
+  -- `X` is isomorphic to `X ⊗ E`, which lies in `P`.
   have : IsIso (ε ▷ X) := ((Triangle.mk ε η δ).isIso_whiskerRight_mor₁_iff hT X).2 hX
-  exact P.prop_of_iso (asIso (ε ▷ X) ≪≫ λ_ X) (prop_tensor_right hE X)
+  exact ⟨X ⊗ E, prop_tensor_of_tensorLE_top X hE, ⟨(β_ X E ≪≫ asIso (ε ▷ X) ≪≫ λ_ X).symm⟩⟩
 
 variable [TensorLE (⊤ : ObjectProperty C) P.rightOrthogonal P.rightOrthogonal]
   (hF : P.rightOrthogonal F)
@@ -242,7 +242,7 @@ orthogonal to `P`, then `P` is the kernel of `F ⊗ -`. The triangle is then ide
 `CategoryTheory.ObjectProperty.isZero_tensorObj_of_rightOrthogonal`. -/
 theorem eq_kernel_tensorLeft_of_distTriang [P.IsClosedUnderIsomorphisms] :
     P = (tensorLeft F).kernel :=
-  eq_kernel_tensorLeft_of_le hT hE fun X hX ↦
+  P.isoClosure_eq_self.symm.trans <| isoClosure_eq_kernel_tensorLeft_of_le hT hE fun X hX ↦
     (isZero_tensorObj_of_rightOrthogonal hX hF).of_iso (β_ F X)
 
 /-- Let `P` and its right orthogonal absorb tensor factors. If the unit has a distinguished triangle
@@ -368,11 +368,18 @@ variable [∀ X : C, (tensorLeft X).CommShift ℤ] [∀ X : C, (tensorLeft X).Is
   [BraidedCategory C] [TensorLE (⊤ : ObjectProperty C) P P]
   [TensorLE (⊤ : ObjectProperty C) P.rightOrthogonal P.rightOrthogonal]
 
+/-- If `P` and its right orthogonal absorb tensor factors, then the closure of `P` under
+isomorphisms is the kernel of the tensor product with a right idempotent of `P`. -/
+theorem IsRightIdempotent.isoClosure_eq_kernel_tensorLeft (hF : P.IsRightIdempotent F) :
+    P.isoClosure = (tensorLeft F).kernel := by
+  obtain ⟨_, _, _, _, hT, hE, hF⟩ := hF
+  exact isoClosure_eq_kernel_tensorLeft_of_le hT hE fun X hX ↦
+    (isZero_tensorObj_of_rightOrthogonal hX hF).of_iso (β_ F X)
+
 /-- A smashing ideal is the kernel of the tensor product with its right idempotent. -/
 theorem IsRightIdempotent.eq_kernel_tensorLeft [P.IsClosedUnderIsomorphisms]
-    (hF : P.IsRightIdempotent F) : P = (tensorLeft F).kernel := by
-  obtain ⟨_, _, _, _, hT, hE, hF⟩ := hF
-  exact eq_kernel_tensorLeft_of_distTriang hT hE hF
+    (hF : P.IsRightIdempotent F) : P = (tensorLeft F).kernel :=
+  P.isoClosure_eq_self.symm.trans hF.isoClosure_eq_kernel_tensorLeft
 
 /-- The right orthogonal of a smashing ideal is the kernel of the tensor product with its left
 idempotent. -/
@@ -381,13 +388,23 @@ theorem IsLeftIdempotent.rightOrthogonal_eq_kernel_tensorLeft (hE : P.IsLeftIdem
   obtain ⟨_, _, _, _, hT, hE, hF⟩ := hE
   exact rightOrthogonal_eq_kernel_tensorLeft_of_distTriang hT hE hF
 
-/-- Tensoring an object of a smashing ideal with the left idempotent does not change it. -/
+/-- Tensoring an object of a smashing ideal with the left idempotent does not change it. In
+particular `E ⊗ E ≅ E` for a left idempotent `E`. -/
 theorem IsLeftIdempotent.nonempty_tensorObj_iso (hE : P.IsLeftIdempotent E) {X : C} (hX : P X) :
     Nonempty (E ⊗ X ≅ X) := by
   obtain ⟨F, ε, η, δ, hT, _, hF⟩ := hE
   have : IsIso (ε ▷ X) := ((Triangle.mk ε η δ).isIso_whiskerRight_mor₁_iff hT X).2
     ((isZero_tensorObj_of_rightOrthogonal hX hF).of_iso (β_ F X))
   exact ⟨asIso (ε ▷ X) ≪≫ λ_ X⟩
+
+/-- Tensoring an object of the right orthogonal of a smashing ideal with the right idempotent does
+not change it. In particular `F ⊗ F ≅ F` for a right idempotent `F`. -/
+theorem IsRightIdempotent.nonempty_tensorObj_iso (hF : P.IsRightIdempotent F) {X : C}
+    (hX : P.rightOrthogonal X) : Nonempty (F ⊗ X ≅ X) := by
+  obtain ⟨E, ε, η, δ, hT, hE, _⟩ := hF
+  have : IsIso (η ▷ X) := ((Triangle.mk ε η δ).isIso_whiskerRight_mor₂_iff hT X).2
+    (isZero_tensorObj_of_rightOrthogonal hE hX)
+  exact ⟨(asIso (η ▷ X)).symm ≪≫ λ_ X⟩
 
 variable {Q : ObjectProperty C} [TensorLE (⊤ : ObjectProperty C) Q Q]
   [TensorLE (⊤ : ObjectProperty C) Q.rightOrthogonal Q.rightOrthogonal]
@@ -405,18 +422,19 @@ theorem IsLeftIdempotent.isZero_tensorObj_iff [Q.IsClosedUnderIsomorphisms]
   exact Q.prop_of_iso e (prop_tensor_right hQ X)
 
 /-- For left idempotents `E` and `E'` of smashing ideals `P` and `Q`, the intersection of `P` and
-`Q` is the kernel of the tensor product with the third object of a distinguished triangle on
-`E ⊗ E' ⟶ 𝟙`. -/
-private lemma IsLeftIdempotent.exists_inf_eq_kernel_tensorLeft [P.IsClosedUnderIsomorphisms]
-    [Q.IsClosedUnderIsomorphisms] (hE : P.IsLeftIdempotent E) (hE' : Q.IsLeftIdempotent E') :
+`Q` is, up to isomorphism, the kernel of the tensor product with the third object of a distinguished
+triangle on `E ⊗ E' ⟶ 𝟙`. -/
+private lemma IsLeftIdempotent.exists_isoClosure_inf_eq_kernel_tensorLeft
+    [P.IsClosedUnderIsomorphisms] (hE : P.IsLeftIdempotent E) (hE' : Q.IsLeftIdempotent E') :
     ∃ (G : C) (e : E ⊗ E' ⟶ 𝟙_ C) (g : 𝟙_ C ⟶ G) (h : G ⟶ (E ⊗ E')⟦(1 : ℤ)⟧),
-      Triangle.mk e g h ∈ distTriang C ∧ (P ⊓ Q) (E ⊗ E') ∧ P ⊓ Q = (tensorLeft G).kernel := by
+      Triangle.mk e g h ∈ distTriang C ∧ (P ⊓ Q) (E ⊗ E') ∧
+        (P ⊓ Q).isoClosure = (tensorLeft G).kernel := by
   have hEE' : (P ⊓ Q) (E ⊗ E') :=
     ⟨prop_tensor_right hE.prop E', prop_tensor_of_tensorLE_top E hE'.prop⟩
   obtain ⟨F, ε, η, δ, hT, _, hF⟩ := hE
   obtain ⟨F', ε', η', δ', hT', _, hF'⟩ := hE'
   obtain ⟨G, g, h, hG⟩ := distinguished_cocone_triangle ((ε ⊗ₘ ε') ≫ (λ_ (𝟙_ C)).hom)
-  refine ⟨G, _, g, h, hG, hEE', eq_kernel_tensorLeft_of_le hG hEE' fun X hX ↦ ?_⟩
+  refine ⟨G, _, g, h, hG, hEE', isoClosure_eq_kernel_tensorLeft_of_le hG hEE' fun X hX ↦ ?_⟩
   -- Both `X ◁ ε` and `X ◁ ε'` are isomorphisms for `X` in `P ⊓ Q`.
   have : IsIso (X ◁ ε) := ((Triangle.mk ε η δ).isIso_whiskerLeft_mor₁_iff hT X).2
     (isZero_tensorObj_of_rightOrthogonal hX.1 hF)
@@ -427,11 +445,11 @@ private lemma IsLeftIdempotent.exists_inf_eq_kernel_tensorLeft [P.IsClosedUnderI
 
 /-- **Intersections of smashing ideals.** The tensor product of left idempotents of two smashing
 ideals is a left idempotent of their intersection. -/
-theorem IsLeftIdempotent.tensorObj [P.IsClosedUnderIsomorphisms] [Q.IsClosedUnderIsomorphisms]
-    (hE : P.IsLeftIdempotent E) (hE' : Q.IsLeftIdempotent E') :
-    (P ⊓ Q).IsLeftIdempotent (E ⊗ E') := by
-  obtain ⟨G, e, g, h, hG, hEE', hPQ⟩ := hE.exists_inf_eq_kernel_tensorLeft hE'
-  refine ⟨G, e, g, h, hG, hEE', ?_⟩
+theorem IsLeftIdempotent.tensorObj [P.IsClosedUnderIsomorphisms] (hE : P.IsLeftIdempotent E)
+    (hE' : Q.IsLeftIdempotent E') : (P ⊓ Q).IsLeftIdempotent (E ⊗ E') := by
+  obtain ⟨G, e, g, h, hG, hEE', hPQ⟩ := hE.exists_isoClosure_inf_eq_kernel_tensorLeft hE'
+  refine ⟨G, e, g, h, hG, hEE', antitone_rightOrthogonal (le_isoClosure _) _ ?_⟩
+  replace hEE' := le_isoClosure _ _ hEE'
   rw [hPQ] at hEE' ⊢
   exact TauCeti.kernel_tensorLeft_le_rightOrthogonal hG G (hEE'.of_iso (β_ _ _))
 
@@ -439,33 +457,45 @@ theorem IsLeftIdempotent.tensorObj [P.IsClosedUnderIsomorphisms] [Q.IsClosedUnde
 product with `E ⊗ E'`, where `E` and `E'` are left idempotents of the two ideals. So it absorbs
 tensor factors, and the intersection is again a smashing ideal. -/
 theorem IsLeftIdempotent.rightOrthogonal_inf_eq_kernel_tensorLeft [P.IsClosedUnderIsomorphisms]
-    [Q.IsClosedUnderIsomorphisms] (hE : P.IsLeftIdempotent E) (hE' : Q.IsLeftIdempotent E') :
+    (hE : P.IsLeftIdempotent E) (hE' : Q.IsLeftIdempotent E') :
     (P ⊓ Q).rightOrthogonal = (tensorLeft (E ⊗ E')).kernel := by
-  obtain ⟨G, e, g, h, hG, hEE', hPQ⟩ := hE.exists_inf_eq_kernel_tensorLeft hE'
-  rw [hPQ] at hEE' ⊢
-  exact TauCeti.rightOrthogonal_kernel_tensorLeft hG (hEE'.of_iso (β_ _ _))
+  obtain ⟨G, e, g, h, hG, hEE', hPQ⟩ := hE.exists_isoClosure_inf_eq_kernel_tensorLeft hE'
+  replace hEE' := le_isoClosure _ _ hEE'
+  rw [hPQ] at hEE'
+  rw [← TauCeti.rightOrthogonal_kernel_tensorLeft hG (hEE'.of_iso (β_ _ _)), ← hPQ]
+  -- A class and its closure under isomorphisms have the same right orthogonal.
+  exact le_antisymm ((le_leftOrthogonal_iff_le_rightOrthogonal _ _).1
+    ((isoClosure_le_iff _ _).2 (le_leftOrthogonal_rightOrthogonal _)))
+    (antitone_rightOrthogonal (le_isoClosure _))
 
 /-- **Joins of smashing ideals.** Let `F` and `F'` be right idempotents of two smashing ideals `P`
 and `Q`. The extensions of objects of `Q` by objects of `P` are the kernel of the tensor product
 with `F ⊗ F'`. So they form the smallest thick tensor ideal that contains `P` and `Q`. -/
-theorem IsRightIdempotent.extensionProduct_eq_kernel_tensorLeft [P.IsClosedUnderIsomorphisms]
-    [Q.IsClosedUnderIsomorphisms] (hF : P.IsRightIdempotent F) (hF' : Q.IsRightIdempotent F') :
+theorem IsRightIdempotent.extensionProduct_eq_kernel_tensorLeft
+    (hF : P.IsRightIdempotent F) (hF' : Q.IsRightIdempotent F') :
     P.extensionProduct Q = (tensorLeft (F ⊗ F')).kernel := by
-  rw [hF.eq_kernel_tensorLeft, hF'.eq_kernel_tensorLeft]
+  rw [← extensionProduct_isoClosure_left, ← extensionProduct_isoClosure_right,
+    hF.isoClosure_eq_kernel_tensorLeft, hF'.isoClosure_eq_kernel_tensorLeft]
   obtain ⟨_, _, _, _, hT, hE, hF⟩ := hF
   exact (TauCeti.kernel_tensorLeft_tensorObj hT (isZero_tensorObj_of_rightOrthogonal hE hF) F').symm
 
 /-- **Joins of smashing ideals.** The tensor product of right idempotents of two smashing ideals `P`
 and `Q` is a right idempotent of the ideal of all extensions of objects of `Q` by objects of `P`,
 the smallest thick tensor ideal that contains `P` and `Q`. -/
-theorem IsRightIdempotent.tensorObj [P.IsClosedUnderIsomorphisms] [Q.IsClosedUnderIsomorphisms]
-    [P.ContainsZero] [Q.ContainsZero] (hF : P.IsRightIdempotent F)
-    (hF' : Q.IsRightIdempotent F') : (P.extensionProduct Q).IsRightIdempotent (F ⊗ F') := by
+theorem IsRightIdempotent.tensorObj (hF : P.IsRightIdempotent F) (hF' : Q.IsRightIdempotent F') :
+    (P.extensionProduct Q).IsRightIdempotent (F ⊗ F') := by
   have hker := hF.extensionProduct_eq_kernel_tensorLeft hF'
   have hP : P.rightOrthogonal (F ⊗ F') := prop_tensor_right hF.rightOrthogonal F'
   have hQ : Q.rightOrthogonal (F ⊗ F') := prop_tensor_of_tensorLE_top F hF'.rightOrthogonal
-  obtain ⟨E, ε, η, δ, hT, hE, -⟩ := hF
-  obtain ⟨E', ε', η', δ', hT', hE', -⟩ := hF'
+  obtain ⟨E, ε, η, δ, hT, hE, hF⟩ := hF
+  obtain ⟨E', ε', η', δ', hT', hE', hF'⟩ := hF'
+  -- `P` and `Q` contain the zero objects `F ⊗ E` and `F' ⊗ E'`.
+  have : P.ContainsZero := ⟨F ⊗ E,
+    (isZero_tensorObj_of_rightOrthogonal hE hF).of_iso (β_ F E),
+    prop_tensor_of_tensorLE_top F hE⟩
+  have : Q.ContainsZero := ⟨F' ⊗ E',
+    (isZero_tensorObj_of_rightOrthogonal hE' hF').of_iso (β_ F' E'),
+    prop_tensor_of_tensorLE_top F' hE'⟩
   obtain ⟨D, d, h, hD⟩ := distinguished_cocone_triangle₁ ((λ_ (𝟙_ C)).inv ≫ (η ⊗ₘ η'))
   refine ⟨D, d, _, h, hD, ?_, by rw [rightOrthogonal_extensionProduct]; exact ⟨hP, hQ⟩⟩
   -- `F ⊗ F'` is right orthogonal to `P` and `Q`, so both units become isomorphisms on it.
