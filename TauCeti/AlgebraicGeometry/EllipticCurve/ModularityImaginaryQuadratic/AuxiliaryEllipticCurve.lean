@@ -10,16 +10,15 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.PicZero
 import TauCeti.AlgebraicGeometry.Curves.Genus.One.Weierstrass
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Translation
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.VariableChange.Basic
-import TauCeti.AlgebraicGeometry.Geometrically.Irreducible
 
 /-!
 # The auxiliary elliptic curve of the cubic cover
 
-Let `W` be an elliptic curve over a perfect field `F` in which `2` and `3` are invertible, let `R`
+Let `W` be an elliptic curve over a field `F` in which `2` and `3` are invertible, let `R`
 be a rational point and `n` an integer divisible by `3`, and put `S = n • R`, assumed distinct from
 `-S`, `R` and `-R`. Let `C₃ : Y ^ 3 = f` be the cubic cyclic cover of `W` defined by the normalized
 cover function, with divisor `(S) - (-S) - n(R) + n(-R)`, and let `w(P, Y) = (-P, Y⁻¹)` be its
-reflection. The quotient `D = C₃ / ⟨w⟩` is a smooth proper geometrically integral curve of genus one
+reflection. The quotient `D = C₃ / ⟨w⟩` is a regular proper curve of genus one
 over `F` (`WeierstrassCurve.Affine.genus_coverReflectionQuotient_eq_one`), and the image of the
 point `(O, 1)` of `C₃` is a rational point of `D`
 (`WeierstrassCurve.Affine.coverReflectionQuotientOrigin`).
@@ -60,7 +59,7 @@ universe u
 
 namespace WeierstrassCurve.Affine
 
-variable {F : Type u} [Field F] [PerfectField F] [NeZero (2 : F)] [NeZero ((3 : ℕ) : F)]
+variable {F : Type u} [Field F] [NeZero (2 : F)] [NeZero (3 : F)]
   {W : Affine F} [W.IsElliptic] [DecidableEq F]
   {L : Type u} [Field L] [Algebra W.FunctionField L] [Algebra F L]
   [IsScalarTower F W.FunctionField L] {n : ℤ} {R : W.Point} {y : L}
@@ -76,7 +75,8 @@ private theorem exists_auxiliaryEllipticCurve :
       e.hom ≫ A.projModelOver =
           (coverReflectionQuotient hgen hy hS hR hnegR).toScheme ↘ Spec (.of F) ∧
         coverReflectionQuotientOrigin hgen hy hS hR hnegR ≫ e.hom = A.projModelZero := by
-  obtain ⟨A, hA, e, he⟩ := exists_iso_projModel_of_genus_eq_one F _
+  obtain ⟨A, hA, e, he⟩ := RegularProperCurveCat.exists_iso_projModel_of_genus_eq_one _
+    (NeZero.ne 2) (NeZero.ne 3)
     (genus_coverReflectionQuotient_eq_one hgen hy hS hR hnegR rfl (NeZero.ne 2) (by simpa))
     _ (coverReflectionQuotientOrigin_over hgen hy hS hR hnegR)
   exact ⟨A, hA, A.exists_pointed_iso_projModel_of_iso _ _

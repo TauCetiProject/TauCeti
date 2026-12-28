@@ -68,7 +68,8 @@ equality. Every statement here holds in any characteristic, including two and th
 * `WeierstrassCurve.Affine.Δ_mem_sq_of_equation`: at a solution `(x, y)` whose two partial
   values lie in `I`, `Δ ∈ I²`; for `I = 0` this is `IsSingular.Δ_eq_zero`.
 * `WeierstrassCurve.Affine.exists_isSingular_of_Δ_eq_zero`: over a perfect field, vanishing of the
-  discriminant produces a rational singular point.
+  discriminant produces a rational singular point. If `2` and `3` are invertible, perfectness is not
+  needed (`WeierstrassCurve.Affine.exists_isSingular_of_Δ_eq_zero_of_two_ne_zero_of_three_ne_zero`).
 * `WeierstrassCurve.Affine.Δ_eq_zero_iff_exists_isSingular`: the resulting characterization of
   singular Weierstrass models over a perfect field.
 * `WeierstrassCurve.Affine.exists_isSingular_and_tangent_root_of_Δ_eq_zero`: over an algebraically
@@ -483,26 +484,34 @@ private theorem exists_isSingular_of_Δ_eq_zero_of_c₄_ne_zero {F : Type*} [Fie
   exact ⟨x, -(W.a₁ * x + W.a₃) / 2,
     isSingular_of_twoTorsionPolynomial_eq_zero W h2 x hD hD'⟩
 
+/-- **A Weierstrass model of discriminant zero over a field in which `2` and `3` are invertible has
+a rational singular point.** The field need not be perfect. -/
+theorem exists_isSingular_of_Δ_eq_zero_of_two_ne_zero_of_three_ne_zero {F : Type*} [Field F]
+    (W : WeierstrassCurve.Affine F) (h2 : (2 : F) ≠ 0) (h3 : (3 : F) ≠ 0) (hΔ : W.Δ = 0) :
+    ∃ x y : F, W.IsSingular x y := by
+  by_cases hc₄ : W.c₄ = 0
+  · have hc₆ : W.c₆ = 0 := by
+      have h := W.c_relation
+      rw [hΔ, hc₄] at h
+      apply (pow_eq_zero_iff two_ne_zero).mp
+      simpa using (congrArg Neg.neg h).symm
+    exact exists_isSingular_of_Δ_eq_zero_of_c₄_eq_zero_of_three_ne_zero W h2 h3 hc₄ hc₆
+  · exact exists_isSingular_of_Δ_eq_zero_of_c₄_ne_zero W h2
+      (by rw [W.twoTorsionPolynomial_discr, hΔ, mul_zero]) hc₄
+
 /-- **A Weierstrass model of discriminant zero over a perfect field has a rational singular
 point.** The perfectness hypothesis is used only for the inseparable residual cases in
 characteristics two and three; in particular, the theorem applies to every finite field. -/
 theorem exists_isSingular_of_Δ_eq_zero {F : Type*} [Field F] [PerfectField F]
     (W : WeierstrassCurve.Affine F) (hΔ : W.Δ = 0) : ∃ x y : F, W.IsSingular x y := by
-  classical
   by_cases h2 : (2 : F) = 0
   · exact exists_isSingular_of_Δ_eq_zero_of_two_eq_zero W h2 hΔ
-  · have hdisc : W.twoTorsionPolynomial.discr = 0 := by
-      rw [W.twoTorsionPolynomial_discr, hΔ, mul_zero]
-    by_cases hc₄ : W.c₄ = 0
-    · have hc₆ : W.c₆ = 0 := by
-        have h := W.c_relation
-        rw [hΔ, hc₄] at h
-        apply (pow_eq_zero_iff two_ne_zero).mp
-        simpa using (congrArg Neg.neg h).symm
-      by_cases h3 : (3 : F) = 0
-      · exact exists_isSingular_of_Δ_eq_zero_of_c₄_eq_zero_of_three_eq_zero W h2 h3 hc₄ hΔ
-      · exact exists_isSingular_of_Δ_eq_zero_of_c₄_eq_zero_of_three_ne_zero W h2 h3 hc₄ hc₆
-    · exact exists_isSingular_of_Δ_eq_zero_of_c₄_ne_zero W h2 hdisc hc₄
+  by_cases h3 : (3 : F) = 0
+  · by_cases hc₄ : W.c₄ = 0
+    · exact exists_isSingular_of_Δ_eq_zero_of_c₄_eq_zero_of_three_eq_zero W h2 h3 hc₄ hΔ
+    · exact exists_isSingular_of_Δ_eq_zero_of_c₄_ne_zero W h2
+        (by rw [W.twoTorsionPolynomial_discr, hΔ, mul_zero]) hc₄
+  · exact exists_isSingular_of_Δ_eq_zero_of_two_ne_zero_of_three_ne_zero W h2 h3 hΔ
 
 /-- **Over a perfect field, a Weierstrass model is singular exactly when its discriminant
 vanishes.** -/

@@ -59,11 +59,12 @@ So the relation reads `1 + 2g' = m`.
 
 ## Main results
 
-* `WeierstrassCurve.Affine.fixedField_coverRotationGroup`: the rotations fix exactly `F(W)`, so
-  their quotient has genus one (`WeierstrassCurve.Affine.genus_fixedField_coverRotationGroup`).
+* `WeierstrassCurve.Affine.fixedField_coverRotationGroup`: if `F` contains a primitive `m`-th root
+  of unity, the rotations fix exactly `F(W)`, so their quotient has genus one
+  (`WeierstrassCurve.Affine.genus_fixedField_coverRotationGroup`).
 * `WeierstrassCurve.Affine.fixedField_coverDihedralGroup` and
-  `WeierstrassCurve.Affine.natCard_coverDihedralGroup`: the dihedral group has order `2m` and
-  fixes exactly `F(x)`, so its quotient has genus zero
+  `WeierstrassCurve.Affine.natCard_coverDihedralGroup`: if `F` contains a primitive `m`-th root of
+  unity, the dihedral group has order `2m` and fixes exactly `F(x)`, so its quotient has genus zero
   (`WeierstrassCurve.Affine.genus_fixedField_coverDihedralGroup`).
 * `WeierstrassCurve.Affine.coverReflection_notMem_coverRotationGroup`: the reflection is not a
   rotation.
