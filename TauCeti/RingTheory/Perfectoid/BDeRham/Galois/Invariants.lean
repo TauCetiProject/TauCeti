@@ -11,7 +11,7 @@ import TauCeti.FieldTheory.Galois.Restriction
 public import TauCeti.RingTheory.Perfectoid.BDeRham.PadicComplex
 public import TauCeti.NumberTheory.Padics.UnitsDecomposition.UnitLog
 import TauCeti.NumberTheory.Padics.Complex.DeRhamInvariants
-import TauCeti.NumberTheory.Padics.Complex.LogCyclotomic
+import TauCeti.NumberTheory.Padics.Complex.LogCyclotomic.Basic
 
 /-!
 # Galois invariants of `B_dR`
@@ -139,7 +139,7 @@ theorem not_forall_smul_bDeRham_sub_eq_padicUnitLog [FiniteDimensional ℚ_[p] K
       IsScalarTower.algebraMap_apply ℚ_[p] (BDeRhamPlus O p) (BDeRham O p)]
   have hθ := congrArg (bDeRhamPlusResidue O p ℂ_[p]) hz
   rw [map_sub, bDeRhamPlusResidue_smul] at hθ
-  rw [← PadicAlgCl.toBDeRhamPlus_algebraMap_padic, PadicAlgCl.bDeRhamPlusResidue_toBDeRhamPlus,
+  rw [← PadicAlgCl.toBDeRhamPlus_padic, PadicAlgCl.bDeRhamPlusResidue_toBDeRhamPlus,
     PadicComplex.coe_eq, ← IsScalarTower.algebraMap_apply] at hθ
   rw [AlgEquiv.restrictScalarsHom_apply, AlgEquiv.toRingEquiv_restrictScalars,
     UniformSpace.Completion.algEquiv_restrictScalars_smul]

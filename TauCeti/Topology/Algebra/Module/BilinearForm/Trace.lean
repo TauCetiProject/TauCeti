@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.BilinearForm.Trace
+public import TauCeti.LinearAlgebra.BilinearForm.Trace.Basic
 public import TauCeti.Topology.Algebra.Module.Trace
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import TauCeti.Topology.Algebra.Module.BilinearForm

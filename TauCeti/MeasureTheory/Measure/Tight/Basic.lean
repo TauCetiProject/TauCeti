@@ -29,14 +29,20 @@ the finitely many exceptional members of a family for which a uniform tail bound
   set.
 * `IsProperMap.isTightMeasureSet_of_map`: a set of measures is tight if its image under a proper
   map is.
-* `TauCeti.isTightMeasureSet_of_forall_exists_isCompact_closure`: a set of measures is tight if
-  countably many events of arbitrarily small mass can be removed so that what remains is relatively
-  compact.
+* `TauCeti.isTightMeasureSet_of_forall_exists_isCompact`: a set of measures is tight if countably
+  many events of arbitrarily small mass can be removed so that what remains lies in a compact set.
+  `TauCeti.isTightMeasureSet_of_forall_exists_isCompact_closure` is the case where what remains is
+  relatively compact.
+* `TauCeti.isTightMeasureSet_of_forall_map`: a set of measures is tight if its images under
+  countably many almost everywhere measurable maps are, provided that the points sent by all these
+  maps into given compact sets lie in a compact set.
 * `TauCeti.isTightMeasureSet_of_finite`: a finite set of finite measures is tight.
 * `TauCeti.isTightMeasureSet_range_of_finite`: a family of finite measures indexed by a finite type
   has tight range.
 * `TauCeti.isTightMeasureSet_range_of_eventually_eq`: a family of finite measures that is equal to
   a fixed measure off finitely many indices has tight range.
+* `MeasureTheory.IsTightMeasureSet.map_of_r1Space`: the images of a tight set of measures under a
+  continuous map to an R₁ space, for instance a pseudo-metrizable one, are tight.
 * `MeasureTheory.IsTightMeasureSet.of_map`: a set of measures is tight if its images under a map
   that tends to infinity at infinity, such as a closed embedding, are tight.
 * `MeasureTheory.IsTightMeasureSet.exists_isCompact_forall_mem_of_dirac`,
@@ -91,21 +97,51 @@ theorem _root_.IsProperMap.isTightMeasureSet_of_map {X Y : Type*} [MeasurableSpa
 
 /-- **Tightness by removing countably many events.** A set `S` of measures is tight if, for every
 family of positive bounds `ε i` indexed by a countable type, there are events `B i` with
-`P (B i) ≤ ε i` for every `P ∈ S` such that the complement of their union is relatively compact. -/
+`P (B i) ≤ ε i` for every `P ∈ S` such that the complement of their union is contained in a compact
+set. -/
+theorem isTightMeasureSet_of_forall_exists_isCompact {ι β : Type*} [Countable ι]
+    [MeasurableSpace β] [TopologicalSpace β] {S : Set (Measure β)}
+    (h : ∀ ε : ι → ℝ≥0∞, (∀ i, 0 < ε i) → ∃ B : ι → Set β,
+      (∀ P ∈ S, ∀ i, P (B i) ≤ ε i) ∧ ∃ C, IsCompact C ∧ (⋃ i, B i)ᶜ ⊆ C) :
+    IsTightMeasureSet S := by
+  refine isTightMeasureSet_iff_exists_isCompact_measure_compl_le.2 fun η hη ↦ ?_
+  obtain ⟨ε, hε, hsum⟩ := ENNReal.exists_pos_sum_of_countable' hη.ne' ι
+  obtain ⟨B, hBS, C, hC, hBC⟩ := h ε hε
+  refine ⟨C, hC, fun P hP ↦ ?_⟩
+  calc P Cᶜ ≤ P (⋃ i, B i) := measure_mono (compl_subset_comm.1 hBC)
+    _ ≤ ∑' i, P (B i) := measure_iUnion_le B
+    _ ≤ ∑' i, ε i := tsum_le_tsum (hBS P hP)
+    _ ≤ η := hsum.le
+
+/-- **Tightness by removing countably many events, with a relatively compact complement.** This is
+`TauCeti.isTightMeasureSet_of_forall_exists_isCompact` when the complement of the union of the
+events `B i` has compact closure. -/
 theorem isTightMeasureSet_of_forall_exists_isCompact_closure {ι β : Type*} [Countable ι]
     [MeasurableSpace β] [TopologicalSpace β] {S : Set (Measure β)}
     (h : ∀ ε : ι → ℝ≥0∞, (∀ i, 0 < ε i) → ∃ B : ι → Set β,
       (∀ P ∈ S, ∀ i, P (B i) ≤ ε i) ∧ IsCompact (closure (⋃ i, B i)ᶜ)) :
-    IsTightMeasureSet S := by
-  refine isTightMeasureSet_iff_exists_isCompact_measure_compl_le.2 fun η hη ↦ ?_
-  obtain ⟨ε, hε, hsum⟩ := ENNReal.exists_pos_sum_of_countable' hη.ne' ι
-  obtain ⟨B, hBS, hB⟩ := h ε hε
-  refine ⟨_, hB, fun P hP ↦ ?_⟩
-  calc P (closure (⋃ i, B i)ᶜ)ᶜ ≤ P (⋃ i, B i) :=
-        measure_mono (compl_subset_comm.1 subset_closure)
-    _ ≤ ∑' i, P (B i) := measure_iUnion_le B
-    _ ≤ ∑' i, ε i := tsum_le_tsum (hBS P hP)
-    _ ≤ η := hsum.le
+    IsTightMeasureSet S :=
+  isTightMeasureSet_of_forall_exists_isCompact fun ε hε ↦
+    (h ε hε).imp fun _ hB ↦ ⟨hB.1, _, hB.2, subset_closure⟩
+
+/-- **Tightness from countably many images.** Let `g k` be countably many maps, almost everywhere
+measurable for every measure of a set `S`, such that the points sent by every `g k` into a compact
+set `K k` lie in a compact set, whatever the `K k`. If the images of `S` under every `g k` are
+tight, then so is `S`. The condition holds for a single proper map, and for the coordinates of a
+countable product. -/
+theorem isTightMeasureSet_of_forall_map {κ β : Type*} {γ : κ → Type*} [Countable κ]
+    [MeasurableSpace β] [TopologicalSpace β] [∀ k, MeasurableSpace (γ k)]
+    [∀ k, TopologicalSpace (γ k)] {g : ∀ k, β → γ k} {S : Set (Measure β)}
+    (hgm : ∀ k, ∀ P ∈ S, AEMeasurable (g k) P)
+    (hg : ∀ K : ∀ k, Set (γ k), (∀ k, IsCompact (K k)) →
+      ∃ C, IsCompact C ∧ ⋂ k, g k ⁻¹' K k ⊆ C)
+    (hS : ∀ k, IsTightMeasureSet (Measure.map (g k) '' S)) : IsTightMeasureSet S := by
+  refine isTightMeasureSet_of_forall_exists_isCompact (ι := κ) fun ε hε ↦ ?_
+  choose K hK hKS using fun k ↦
+    isTightMeasureSet_iff_exists_isCompact_measure_compl_le.1 (hS k) (ε k) (hε k)
+  refine ⟨fun k ↦ g k ⁻¹' (K k)ᶜ, fun P hP k ↦
+    (Measure.le_map_apply (hgm k P hP) _).trans (hKS k _ (mem_image_of_mem _ hP)), ?_⟩
+  simpa only [compl_iUnion, preimage_compl, compl_compl] using hg K hK
 
 /-- **A finite set of finite measures is tight.** Singletons are tight and tightness is closed
 under unions; the empty case routes through an arbitrary singleton, as Mathlib has no dedicated
@@ -139,6 +175,34 @@ theorem _root_.MeasureTheory.IsTightMeasureSet.of_map {β : Type*} [TopologicalS
   obtain ⟨K', hK', hsub⟩ := mem_cocompact.1 (hg hK.compl_mem_cocompact)
   exact ⟨K', hK', fun ν hν ↦ (measure_mono hsub).trans <|
     (Measure.le_map_apply (hgm ν hν) Kᶜ).trans (hKS _ (mem_image_of_mem _ hν))⟩
+
+/-- The images of a tight set of measures under a continuous map to an R₁ space are tight. Mathlib's
+`MeasureTheory.IsTightMeasureSet.map` is the case of a Hausdorff space. The open sets of the domain
+need not be measurable: the image of `P ≠ 0` under a map that is not a.e.-measurable for `P` is by
+convention the Dirac mass at a point that does not depend on `P`. -/
+theorem _root_.MeasureTheory.IsTightMeasureSet.map_of_r1Space {X Y : Type*} [TopologicalSpace X]
+    [MeasurableSpace X] [TopologicalSpace Y] [R1Space Y] [MeasurableSpace Y]
+    [OpensMeasurableSpace Y] {S : Set (Measure X)} (hS : IsTightMeasureSet S) {f : X → Y}
+    (hf : Continuous f) : IsTightMeasureSet (Measure.map f '' S) := by
+  rw [isTightMeasureSet_iff_exists_isCompact_measure_compl_le] at hS ⊢
+  intro ε hε
+  obtain ⟨K, hK, hKS⟩ := hS ε hε
+  cases isEmpty_or_nonempty Y
+  · exact ⟨∅, isCompact_empty, by simp [Measure.eq_zero_of_isEmpty]⟩
+  let z : Y := Classical.ofNonempty
+  have hsub : insert z (f '' K) ⊆ closure (insert z (f '' K)) := subset_closure
+  refine ⟨closure (insert z (f '' K)), ((hK.image hf).insert z).closure,
+    forall_mem_image.2 fun P hP ↦ ?_⟩
+  have hm := (isClosed_closure (s := insert z (f '' K))).measurableSet.compl
+  by_cases hfP : AEMeasurable f P
+  · rw [Measure.map_apply_of_aemeasurable hfP hm, preimage_compl]
+    refine (measure_mono (compl_subset_compl.2 fun x hx ↦ ?_)).trans (hKS P hP)
+    exact hsub (mem_insert_of_mem z (mem_image_of_mem f hx))
+  · obtain rfl | hP0 := eq_or_ne P 0
+    · simp
+    · rw [Measure.map_of_not_aemeasurable_of_ne_zero hfP hP0, Measure.dirac_apply' _ hm,
+        indicator_of_notMem (notMem_compl_iff.2 (hsub (mem_insert z _)))]
+      exact zero_le
 
 /-- **Eventually constant families of finite measures are tight.** A family of finite measures
 that equals a fixed measure `ν` off finitely many indices has finite range, so it is tight. No

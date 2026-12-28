@@ -46,8 +46,9 @@ holds for the handle slide over a curve oriented oppositely along the region of 
 `H.alphaLeft (H.alphaNext.symm q)` to the left of the `α₂`-arc ending at `q`.
 
 This is the part of the twisted hat complex of the new diagram among old generators. The
-generators using the copies of the points of `α₂`, and the comparison of the twisted homologies of
-the two diagrams, are not treated here.
+generators using the copies of the points of `α₂` are cancelled, and the twisted homologies of the
+two diagrams compared for a slide through a basepoint region, in
+`TauCeti.LowDimTopology.Heegaard.Twisted.HandleSlide.Cancellation`.
 
 ## Main definitions
 
@@ -140,13 +141,18 @@ theorem handleSlideDomainTransport_periodicDomainsHom :
       (handleSlidePeriodicDomainsEquiv h).toAddMonoidHom :=
   AddMonoidHom.ext fun _ => Subtype.ext <| by simp
 
+/-- The periodic domains of the diagram after a handle slide are the transports of the old ones. -/
+theorem handleSlideDomainTransport_periodicDomainsHom_surjective :
+    Function.Surjective (handleSlideDomainTransport h).periodicDomainsHom := by
+  rw [handleSlideDomainTransport_periodicDomainsHom]
+  exact (handleSlidePeriodicDomainsEquiv h).surjective
+
 /-- The map of the group rings of the periodic domains induced by the handle slide is
 bijective. -/
 theorem handleSlideDomainTransport_twistedRingHom_bijective :
     Function.Bijective (handleSlideDomainTransport h).twistedRingHom :=
-  (handleSlideDomainTransport h).twistedRingHom_bijective <| by
-    rw [handleSlideDomainTransport_periodicDomainsHom]
-    exact (handleSlidePeriodicDomainsEquiv h).surjective
+  (handleSlideDomainTransport h).twistedRingHom_bijective
+    (handleSlideDomainTransport_periodicDomainsHom_surjective h)
 
 variable [Fintype Point] [DecidableEq Region] [Fintype Region] {r : H.ReferenceDomains}
   {r' : (H.handleSlide h).ReferenceDomains}
@@ -256,13 +262,19 @@ theorem oppositeHandleSlideDomainTransport_periodicDomainsHom :
       (H.oppositeHandleSlidePeriodicDomainsEquiv h).toAddMonoidHom :=
   AddMonoidHom.ext fun _ => Subtype.ext <| by simp
 
+/-- The periodic domains of the diagram after a handle slide over an oppositely oriented curve are
+the transports of the old ones. -/
+theorem oppositeHandleSlideDomainTransport_periodicDomainsHom_surjective :
+    Function.Surjective (H.oppositeHandleSlideDomainTransport h).periodicDomainsHom := by
+  rw [oppositeHandleSlideDomainTransport_periodicDomainsHom]
+  exact (H.oppositeHandleSlidePeriodicDomainsEquiv h).surjective
+
 /-- The map of the group rings of the periodic domains induced by the handle slide over an
 oppositely oriented curve is bijective. -/
 theorem oppositeHandleSlideDomainTransport_twistedRingHom_bijective :
     Function.Bijective (H.oppositeHandleSlideDomainTransport h).twistedRingHom :=
-  (H.oppositeHandleSlideDomainTransport h).twistedRingHom_bijective <| by
-    rw [oppositeHandleSlideDomainTransport_periodicDomainsHom]
-    exact (H.oppositeHandleSlidePeriodicDomainsEquiv h).surjective
+  (H.oppositeHandleSlideDomainTransport h).twistedRingHom_bijective
+    (oppositeHandleSlideDomainTransport_periodicDomainsHom_surjective h)
 
 variable [Fintype Point] [DecidableEq Region] [Fintype Region] {r : H.ReferenceDomains}
   {r' : (H.oppositeHandleSlide h).ReferenceDomains}

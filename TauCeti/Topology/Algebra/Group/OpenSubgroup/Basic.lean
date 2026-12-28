@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.OpenSubgroup
+public import Mathlib.Topology.LocallyConstant.Basic
 import Mathlib.Topology.Compactness.LocallyCompact
-import Mathlib.Topology.LocallyConstant.Basic
 import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.Topology.Algebra.Group.Quotient.Basic
 import TauCeti.Topology.Algebra.Group.LocallyConstant
@@ -48,6 +48,8 @@ cosets takes only finitely many values at points coming from a compact set
 * `OpenSubgroup.directedOn_ge_isCompact_and_le`, `OpenSubgroup.isCoinitial_isCompact_and_le`:
   compact open subgroups below a given open subgroup `U₀` are downward-directed, and when `U₀` is
   compact they form a coinitial family in `OpenSubgroup G`.
+* `OpenSubgroup.isLocallyConstant_of_forall_mul_eq`: a function invariant under left
+  multiplication by an open subgroup is locally constant.
 * `MonoidHom.continuous_iff_continuous_comp_of_isOpenEmbedding`, with its additive version:
   continuity of a homomorphism out of a group can be tested after composition with a homomorphism
   that is an open embedding. `MonoidHom.continuous_iff_continuous_domRestrict_of_isOpen` is the
@@ -153,6 +155,17 @@ theorem isCoinitial_isCompact_and_le [SeparatelyContinuousMul G] {U₀ : OpenSub
     IsCoinitial {V : OpenSubgroup G | IsCompact (V : Set G) ∧ V ≤ U₀} :=
   fun W ↦ ⟨U₀ ⊓ W, ⟨hU₀.of_isClosed_subset (U₀ ⊓ W).isClosed inf_le_left, inf_le_left⟩,
     inf_le_right⟩
+
+/-- A function on `G` invariant under left multiplication by an open subgroup is locally
+constant. -/
+@[to_additive /-- A function on `G` invariant under left addition by an open additive subgroup is
+locally constant. -/]
+theorem isLocallyConstant_of_forall_mul_eq [SeparatelyContinuousMul G] (U : OpenSubgroup G)
+    {α : Type*} {f : G → α} (hf : ∀ u ∈ U, ∀ g, f (u * g) = f g) : IsLocallyConstant f := by
+  refine (IsLocallyConstant.iff_eventually_eq f).2 fun x ↦ ?_
+  filter_upwards [(continuous_mul_const x⁻¹).continuousAt.preimage_mem_nhds
+    (by simpa using U.mem_nhds_one)] with y hy
+  simpa using hf _ hy x
 
 variable {H X : Type*} [Group H] [TopologicalSpace H] [TopologicalSpace X]
 

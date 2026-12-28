@@ -24,7 +24,8 @@ Galois group.
 * `PadicAlgCl.toBDeRhamPlus`: the embedding `PadicAlgCl p → B_dR⁺`.
 * `PadicAlgCl.bDeRhamPlusResidue_toBDeRhamPlus`, `PadicAlgCl.toBDeRhamPlus_padicInt`,
   `PadicAlgCl.eq_toBDeRhamPlus`: its two defining properties and its uniqueness.
-* `PadicAlgCl.toBDeRhamPlus_algebraMap_padic`: it extends the structure map `ℚ_p → B_dR⁺`.
+* `PadicAlgCl.toBDeRhamPlus_padic`, `PadicAlgCl.isIntegral_toBDeRhamPlus`: it is `ℚ_p`-linear and
+  its values are integral over `ℚ_p`.
 * `PadicAlgCl.smul_toBDeRhamPlus`: it commutes with `Gal(PadicAlgCl p / K)`.
 * `TauCeti.PadicComplexInt.smulCommClass_bDeRham_of_algebraMap_eq`: the action of
   `Gal(PadicAlgCl p / K)` on `B_dR` is `K`-linear.
@@ -108,21 +109,18 @@ noncomputable def toBDeRhamPlus : PadicAlgCl p →+* BDeRhamPlus O p :=
   (existsUnique_toBDeRhamPlus p).choose
 
 /-- The embedding `PadicAlgCl p → B_dR⁺` is the structure map on `ℤ_p`. -/
-@[simp]
 theorem toBDeRhamPlus_padicInt (c : ℤ_[p]) :
     toBDeRhamPlus p (algebraMap ℚ_[p] (PadicAlgCl p) c) =
       TauCeti.toBDeRhamPlus O p (TauCeti.WittVector.padicIntHom p (PreTilt O p) c) :=
   (existsUnique_toBDeRhamPlus p).choose_spec.1.1 c
 
--- Not `@[simp]`: on `ℤ_p` the simp normal form is that of `toBDeRhamPlus_padicInt`.
 /-- The embedding `PadicAlgCl p → B_dR⁺` is the structure map on `ℚ_p`. -/
-theorem toBDeRhamPlus_algebraMap_padic (x : ℚ_[p]) :
-    toBDeRhamPlus p (algebraMap ℚ_[p] (PadicAlgCl p) x) = algebraMap ℚ_[p] (BDeRhamPlus O p) x := by
-  have h : (toBDeRhamPlus p).comp (algebraMap ℚ_[p] (PadicAlgCl p)) =
-      algebraMap ℚ_[p] (BDeRhamPlus O p) :=
-    IsLocalization.ringHom_ext (nonZeroDivisors ℤ_[p]) <| RingHom.ext fun c ↦ by
-      simp [algebraMap_bDeRhamPlus_padicInt]
-  exact RingHom.congr_fun h x
+@[simp]
+theorem toBDeRhamPlus_padic (r : ℚ_[p]) :
+    toBDeRhamPlus p (algebraMap ℚ_[p] (PadicAlgCl p) r) = algebraMap ℚ_[p] (BDeRhamPlus O p) r :=
+  RingHom.congr_fun (f := (toBDeRhamPlus p).comp (algebraMap ℚ_[p] (PadicAlgCl p)))
+    (IsLocalization.ringHom_ext (nonZeroDivisors ℤ_[p]) (RingHom.ext fun a ↦ by
+      simp [toBDeRhamPlus_padicInt, algebraMap_bDeRhamPlus_padicInt])) r
 
 /-- The embedding into `B_dR⁺` lifts the inclusion of `PadicAlgCl p` in `ℂ_p` along `θ`. -/
 @[simp]
@@ -131,6 +129,11 @@ theorem bDeRhamPlusResidue_toBDeRhamPlus (a : PadicAlgCl p) :
   (existsUnique_toBDeRhamPlus p).choose_spec.1.2 a
 
 variable {p}
+
+/-- The image of `PadicAlgCl p` in `B_dR⁺` is integral over `ℚ_p`. -/
+theorem isIntegral_toBDeRhamPlus (a : PadicAlgCl p) : IsIntegral ℚ_[p] (toBDeRhamPlus p a) :=
+  (Algebra.IsIntegral.isIntegral (R := ℚ_[p]) a).map_of_comp_eq (RingHom.id _) (toBDeRhamPlus p)
+    (RingHom.ext fun r ↦ (toBDeRhamPlus_padic p r).symm)
 
 /-- The embedding `PadicAlgCl p → B_dR⁺` is determined by its values on `ℤ_p` and modulo the
 kernel of `θ`. -/

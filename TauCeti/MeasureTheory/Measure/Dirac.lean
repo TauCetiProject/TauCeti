@@ -124,6 +124,7 @@ masses `f ω / Σ_{ω' ∈ S} f ω'`.
   for a weight nonnegative on `S` with positive sum the finite Boltzmann measure is a probability
   measure; it gives `ω ∈ S` the mass `ENNReal.ofReal (f ω / Σ_{ω' ∈ S} f ω')` and is carried
   by `S`.
+* `TauCeti.isFiniteMeasure_finiteBoltzmannMeasure` — every finite Boltzmann measure is finite.
 * `Multiset.measure_apply_sum_map_dirac` — the mass of a set counts the multiset entries it
   contains, with multiplicity.
 * `Multiset.measureReal_univ_sum_map_dirac`, `Multiset.sum_map_dirac_apply_eq_zero` — the
@@ -605,6 +606,15 @@ theorem isProbabilityMeasure_finiteBoltzmannMeasure {S : Set α} (hS : S.Finite)
     measure_univ, smul_eq_mul, mul_one]
   rw [← ENNReal.ofReal_sum_of_nonneg fun ω hω => div_nonneg (hf ω (hS.mem_toFinset.1 hω)) hZ.le,
     ← Finset.sum_div, div_self hZ.ne', ENNReal.ofReal_one]
+
+/-- Every finite Boltzmann measure is finite, whatever the sign of the weight. -/
+instance isFiniteMeasure_finiteBoltzmannMeasure {S : Set α} (hS : S.Finite) (f : α → ℝ) :
+    IsFiniteMeasure (finiteBoltzmannMeasure hS f) := by
+  have (ω : α) : IsFiniteMeasure
+      (ENNReal.ofReal (f ω / ∑ ω' ∈ hS.toFinset, f ω') • Measure.dirac ω) :=
+    Measure.smul_finite _ ENNReal.ofReal_ne_top
+  rw [finiteBoltzmannMeasure_def]
+  infer_instance
 
 /-- **For a nonzero constant weight the finite Boltzmann measure is uniform** on `S`: it is the
 sum of the Dirac measures at the points of `S`, scaled by `1 / #S`. -/

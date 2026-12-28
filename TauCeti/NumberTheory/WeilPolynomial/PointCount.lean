@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.WeilPolynomial.Symmetric
 public import TauCeti.NumberTheory.WeilPolynomial.Power
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Algebra.Polynomial.Splits
 import TauCeti.Analysis.Normed.Ring.Multiset
 import TauCeti.Analysis.Normed.Ring.CyclicResultant
-import TauCeti.NumberTheory.WeilPolynomial.RealWeil
+import TauCeti.NumberTheory.WeilPolynomial.RealWeil.Basic
 
 /-!
 # Point counts determined by a Weil polynomial
@@ -98,6 +99,12 @@ theorem virtualCurveCount_zero (q : ℕ) (hP : P.Monic) :
     virtualCurveCount q hP 0 = 2 - P.natDegree := by
   rw [virtualCurveCount_def, weilPowerSum_zero]
   ring
+
+/-- The curve count `N_r` is `q ^ r + 1` plus the next-to-leading coefficient of the `r`-th Weil
+power of `P`. -/
+theorem virtualCurveCount_eq_add_nextCoeff (q : ℕ) (hP : P.Monic) (r : ℕ) :
+    virtualCurveCount q hP r = q ^ r + 1 + (weilPower hP r).nextCoeff := by
+  rw [virtualCurveCount_def, weilPowerSum_eq_neg_nextCoeff, sub_neg_eq_add]
 
 /-- The first curve count is `q + 1 + nextCoeff P`. For `P = X ^ 2 - a X + q` it is
 `q + 1 - a`. -/

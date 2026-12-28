@@ -64,6 +64,7 @@ decomposition `ℂ^{ι'} = L ℂ^p + I ℂ^ι + K ℂ^p`: a vector `v` is read a
 `a ↦ slice a v`. The Heisenberg operator of `L a' + I w + K b` translates the argument by `a'`, acts
 by `w` on the value and multiplies by `β₁(2a + a', b)`; the vacuum is read as `exp (-|a|²)` times
 the vacuum. -/
+@[ext]
 structure MixedModel (ε' : ι' → ℤˣ) (ε : ι → ℤˣ) where
   /-- The directions that translate the argument in `ℂ^p`. -/
   L : Matrix ι' p ℂ

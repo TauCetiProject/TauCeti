@@ -123,7 +123,7 @@ theorem DegenerateArnoldCriticalNumberStatement.minCriticalCount_le_encard_fixed
 
 namespace IsNondegenerate
 
-variable [FiniteDimensional ℝ E] [T2Space M] [BoundarylessManifold I M] (h : σ.IsNondegenerate)
+variable [FiniteDimensional ℝ E] [T2Space M] (h : σ.IsNondegenerate)
 include h
 
 /-- **Common critical points are fixed by a time-dependent Hamiltonian flow.** For a jointly `C²`
@@ -134,7 +134,7 @@ theorem timeDependentFlowOf_hamiltonianVectorField_eq_self {H : ℝ → M → �
     (hx : ∀ u, x ∈ criticalPoints I (H u)) (s t : ℝ) :
     timeDependentFlowOf (fun u ↦ σ.hamiltonianVectorField (H u)) s t x = x :=
   timeDependentFlowOf_eq_self_of_forall_eq_zero
-    (h.contMDiff_hamiltonianVectorField_uncurry (n := 1) (by simp) hH)
+    (fun _ ↦ (h.contMDiff_hamiltonianVectorField_uncurry (n := 1) (by simp) hH).contMDiffAt)
     (fun u ↦ h.hamiltonianVectorField_eq_zero_iff.2 (mem_criticalPoints.1 (hx u))) s t
 
 /-- **The critical points of an autonomous Hamiltonian are fixed points of its flow.** For a `C²`

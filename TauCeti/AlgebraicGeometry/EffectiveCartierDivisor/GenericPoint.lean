@@ -67,7 +67,6 @@ namespace AlgebraicGeometry.Scheme.IdealSheafData
 variable {X : Scheme} {I : X.IdealSheafData}
 
 /-- An integral effective Cartier divisor has order one at its generic point. -/
-@[simp]
 theorem IsEffectiveCartier.stalkOrder_subschemeι_genericPoint (hI : I.IsEffectiveCartier)
     [IsIntegral I.subscheme] :
     I.stalkOrder (I.subschemeι (genericPoint I.subscheme)) = 1 := by

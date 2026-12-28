@@ -163,9 +163,10 @@ closed unit ball is one. -/
 theorem successiveMin_lattice (h : 0 < finrank ℝ (ℝ^n)) :
     ZLattice.successiveMin (lattice n) (ConvexBody.closedUnitBall (ℝ^n)) ⟨0, h⟩ = 1 := by
   have hn : 0 < n := by rwa [finrank_euclideanSpace_fin] at h
-  refine le_antisymm ?_ (ZLattice.le_firstMinimum_of_forall_le_norm (lattice n) h
-    fun _ hx hx0 ↦ one_le_norm_of_mem_lattice hx hx0)
   have hb0 : EuclideanSpace.single (⟨0, hn⟩ : Fin n) ((1 : ℤ) : ℝ) ≠ 0 := by simp
+  refine le_antisymm ?_ (ZLattice.le_firstMinimum_of_forall_le_norm (lattice n)
+    ((lattice n).ne_bot_iff.2 ⟨_, single_mem_lattice ⟨0, hn⟩ 1, hb0⟩) h
+    fun _ hx hx0 ↦ one_le_norm_of_mem_lattice hx hx0)
   simpa using ZLattice.firstMinimum_le_norm (lattice n) h (single_mem_lattice ⟨0, hn⟩ 1) hb0
 
 end FlatTorus

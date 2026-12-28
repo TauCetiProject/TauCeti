@@ -11,8 +11,9 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalSobolev
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Distribution.TestFunction.Postcomp
 import TauCeti.Analysis.Distribution.TestFunction.SmulLeft
-import TauCeti.Analysis.Normed.Operator.Banach
+import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
+import TauCeti.Topology.Algebra.OpenMapping.FSpace
 
 /-!
 # Interior estimates for functionals on bundle tests
@@ -129,7 +130,8 @@ theorem exists_localization_apply (v : F) (f : 𝓢(E, ℂ)) :
   refine ⟨g (TestFunction.postcompCLM reCLM χf), g (TestFunction.postcompCLM imCLM χf), hg _, hg _,
     fun T ↦ ?_⟩
   rw [localization_apply, cutoffTempered_def, complexPairing_apply,
-    Bundle.Trivialization.chartComponent_apply, Bundle.Trivialization.chartComponent_apply]
+    Bundle.Trivialization.chartComponent_apply, Bundle.Trivialization.chartComponent_apply,
+    coe_algebraMap]
 
 /-- If a functional satisfies an invariant notion of local regularity near the support of the
 cutoff, then so does its component along `v` near every point of the support of `ψ`. -/

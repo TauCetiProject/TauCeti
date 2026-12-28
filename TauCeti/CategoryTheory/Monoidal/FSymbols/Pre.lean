@@ -26,6 +26,8 @@ internal channel quantified. `TauCeti.PreFSymbols.pentagonAt_unit_fourth` and
 respectively first, slot when the F-matrices with the unit in the third, respectively first, slot
 are identity matrices. `TauCeti.PreFSymbols.ext` says that the forward matrices determine
 all the data, because their two-sided inverses are unique.
+`TauCeti.PreFSymbols.F_congr` and `TauCeti.PreFSymbols.Finv_congr` say that entries agree when their
+labels are equal and their multiplicity indices have equal values.
 
 ## References
 
@@ -213,6 +215,30 @@ structure PreFSymbols (R : Type v) [CommSemiring R] (N : FusionRules ι) where
 namespace PreFSymbols
 
 variable {R : Type v} [CommSemiring R] {N : FusionRules ι}
+
+/-- Entries of the F-matrices agree when their outer indices are equal and their inner indices have
+equal values. -/
+theorem F_congr (P : PreFSymbols R N) {a b c d e f a' b' c' d' e' f' : ι}
+    (ha : a = a') (hb : b = b') (hc : c = c') (hd : d = d') (he : e = e') (hf : f = f')
+    {i : Fin (N.N a b e)} {j : Fin (N.N e c d)} {k : Fin (N.N b c f)} {l : Fin (N.N a f d)}
+    {i' : Fin (N.N a' b' e')} {j' : Fin (N.N e' c' d')} {k' : Fin (N.N b' c' f')}
+    {l' : Fin (N.N a' f' d')} (hi : (i : ℕ) = i') (hj : (j : ℕ) = j') (hk : (k : ℕ) = k')
+    (hl : (l : ℕ) = l') :
+    P.F a b c d ⟨e, i, j⟩ ⟨f, k, l⟩ = P.F a' b' c' d' ⟨e', i', j'⟩ ⟨f', k', l'⟩ := by
+  subst ha hb hc hd he hf
+  rw [Fin.ext hi, Fin.ext hj, Fin.ext hk, Fin.ext hl]
+
+/-- Entries of the inverse F-matrices agree when their outer indices are equal and their inner
+indices have equal values. -/
+theorem Finv_congr (P : PreFSymbols R N) {a b c d e f a' b' c' d' e' f' : ι}
+    (ha : a = a') (hb : b = b') (hc : c = c') (hd : d = d') (he : e = e') (hf : f = f')
+    {i : Fin (N.N a b e)} {j : Fin (N.N e c d)} {k : Fin (N.N b c f)} {l : Fin (N.N a f d)}
+    {i' : Fin (N.N a' b' e')} {j' : Fin (N.N e' c' d')} {k' : Fin (N.N b' c' f')}
+    {l' : Fin (N.N a' f' d')} (hi : (i : ℕ) = i') (hj : (j : ℕ) = j') (hk : (k : ℕ) = k')
+    (hl : (l : ℕ) = l') :
+    P.Finv a b c d ⟨f, k, l⟩ ⟨e, i, j⟩ = P.Finv a' b' c' d' ⟨f', k', l'⟩ ⟨e', i', j'⟩ := by
+  subst ha hb hc hd he hf
+  rw [Fin.ext hi, Fin.ext hj, Fin.ext hk, Fin.ext hl]
 
 /-- The pentagon at five fixed outer indices, for all internal fusion channels.
 The two sides correspond to `α_{AB,C,D} ≫ α_{A,B,CD}` and

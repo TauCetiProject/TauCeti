@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Module.Submodule.Map
 public import Mathlib.Algebra.Module.Submodule.RestrictScalars
 public import Mathlib.Algebra.Ring.GeomSum
 public import Mathlib.LinearAlgebra.Pi
+public import TauCeti.LinearAlgebra.Submodule.Filtration
 
 /-!
 # Complete separated filtrations and inverting `1 + T`
@@ -34,6 +35,10 @@ perturbation lemma for complete filtered contractions, where the series need not
 
 ## Main results
 
+* `TauCeti.IsCompleteFiltration.bijOn_of_graded` gives bijectivity on initial submodules
+  from injectivity and surjectivity on graded pieces for a semilinear map.
+* `TauCeti.IsCompleteFiltration.bijOn_of_unit_scalar`: unit scalar action on graded pieces
+  gives a bijection on the initial submodule of a complete separated filtration.
 * `TauCeti.IsCompleteFiltration.bijOn_one_sub`: if `T` raises a complete separated filtration,
   then `1 - T` is bijective on its initial submodule, which may be proper.
 
@@ -46,8 +51,9 @@ perturbation lemma for complete filtered contractions, where the series need not
 * `Module.End.ringInverse_one_add_apply_mem`: the inverse preserves the filtration.
 * `TauCeti.IsCompleteFiltration.comp_sub_right`: delaying a complete filtration by `d` steps,
   `n ↦ F (n - d)`, keeps it complete and separated.
-* `TauCeti.IsCompleteFiltration.surjOn`: a map sending a complete filtration into a separated one
-  compatibly, and surjective on the associated graded modules, maps `F 0` onto `G 0`.
+* `TauCeti.IsCompleteFiltration.surjOn`: a semilinear map from a complete filtration `F` to a
+  separated filtration `G` that preserves filtration steps and is surjective on the associated
+  graded modules maps `F 0` onto `G 0`.
 * `TauCeti.IsCompleteFiltration.of_eq_bot`: a decreasing filtration reaching `⊥` is complete and
   separated.
 * `TauCeti.IsCompleteFiltration.pi`: a product of complete separated filtrations, filtered
@@ -160,29 +166,18 @@ theorem comp_sub_right (d : ℕ) : IsCompleteFiltration fun n ↦ F (n - d) wher
     · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
       simpa using hL m
 
-/-- **Successive approximation.** Let `f` map a complete filtration `F` into a separated
+/-- **Successive approximation.** Let `f` be semilinear over `σ : R →+* S`. For `σ = RingHom.id R`
+this includes linear maps. Suppose `f` sends a complete filtration `F` into a separated
 filtration `G`, with `f (F n) ⊆ G n`. If `f` is surjective on the associated graded modules, in
 the sense that every element of `G n` is the image of an element of `F n` up to an element of
 `G (n + 1)`, then `f` maps `F 0` onto `G 0`. This is the analogue, for filtrations which need not
 come from the powers of an ideal, of Mathlib's `surjective_of_mkQ_comp_surjective`. -/
-theorem surjOn {N : Type*} [AddCommGroup N] [Module R N] {G : ℕ → Submodule R N}
-    (hG : ∀ y, (∀ n, y ∈ G n) → y = 0) (f : M →ₗ[R] N) (hf : ∀ n, (F n).map f ≤ G n)
+theorem surjOn {S N : Type*} [Ring S] [AddCommGroup N] [Module S N] {σ : R →+* S}
+    {G : ℕ → Submodule S N}
+    (hG : ∀ y, (∀ n, y ∈ G n) → y = 0) (f : M →ₛₗ[σ] N) (hf : ∀ n, F n ≤ (G n).comap f)
     (h : ∀ n, ∀ z ∈ G n, ∃ x ∈ F n, z - f x ∈ G (n + 1)) :
-    Set.SurjOn f (F 0) (G 0) := by
-  intro y hy
-  -- Correct `y` one filtration step at a time: `x n` satisfies `y - f (x n) ∈ G n`.
-  let x : (n : ℕ) → {x : M // y - f x ∈ G n} := fun n ↦ Nat.rec ⟨0, by simpa using hy⟩
-    (fun n xn ↦ ⟨xn.val + (h n _ xn.property).choose, by
-      rw [map_add, ← sub_sub]
-      exact (h n _ xn.property).choose_spec.2⟩) n
-  have hx (n : ℕ) : (x (n + 1)).val - (x n).val = (h n _ (x n).property).choose
-      := add_sub_cancel_left _ _
-  obtain ⟨L, hL⟩ := hF.exists_limit (fun n ↦ (x n).val) fun n ↦ by
-    rw [hx]
-    exact (h n _ (x n).property).choose_spec.1
-  refine ⟨L, by simpa [x] using hL 0, (sub_eq_zero.1 (hG _ fun n ↦ ?_)).symm⟩
-  rw [← sub_sub_sub_cancel_right y (f L) (f (x n).val), ← map_sub]
-  exact sub_mem (x n).property (hf n ⟨_, hL n, rfl⟩)
+    Set.SurjOn f (F 0) (G 0) :=
+  f.surjOn_of_graded_of_exists_limit hF.exists_limit hG hf h
 
 end IsCompleteFiltration
 
@@ -231,15 +226,14 @@ namespace Module.End
 
 variable {F : ℕ → Submodule R M} {T : Module.End R M}
 
-/-- If `T` raises a decreasing filtration with `F 0 = ⊤`, then `(1 + T) u ∈ F k` forces
+/-- If `T` raises the steps below `k` of a decreasing filtration with `F 0 = ⊤`, then
+`(1 + T) u ∈ F k` forces
 `u ∈ F k`.  No completeness is needed. -/
 theorem mem_of_one_add_apply_mem (hanti : Antitone F) (hF0 : F 0 = ⊤)
-    (hT : ∀ n, (F n).map T ≤ F (n + 1)) {u : M} {k : ℕ} (hu : (1 + T) u ∈ F k) : u ∈ F k := by
-  induction k with
-  | zero => simp [hF0]
-  | succ k ih =>
-    have huk : u ∈ F k := ih (hanti (Nat.le_succ k) hu)
-    simpa using sub_mem hu (hT k ⟨u, huk, rfl⟩)
+    {k : ℕ} (hT : ∀ n < k, (F n).map T ≤ F (n + 1)) {u : M} (hu : (1 + T) u ∈ F k) :
+    u ∈ F k := by
+  exact hanti.comap_le_of_graded (1 + T) (by simp [hF0])
+    k (fun n hn x hx he ↦ by simpa using sub_mem he (hT n hn ⟨x, hx, rfl⟩)) hu
 
 /-- **The inverse of `1 + T` is the sum of the geometric series.**  If `T` raises a decreasing
 filtration with `F 0 = ⊤` and `1 + T` is invertible, then on `y ∈ F m` the inverse of `1 + T`
@@ -249,7 +243,7 @@ needed once invertibility is known; on a complete filtration it is supplied by
 theorem ringInverse_one_add_apply_sub_sum_mem (hanti : Antitone F) (hF0 : F 0 = ⊤)
     (hT : ∀ n, (F n).map T ≤ F (n + 1)) (hu : IsUnit (1 + T)) {m : ℕ} {y : M} (hy : y ∈ F m)
     (n : ℕ) : Ring.inverse (1 + T) y - ∑ k ∈ Finset.range n, ((-T) ^ k) y ∈ F (m + n) := by
-  refine mem_of_one_add_apply_mem hanti hF0 hT ?_
+  refine mem_of_one_add_apply_mem hanti hF0 (fun n _ ↦ hT n) ?_
   have hinv : (1 + T) (Ring.inverse (1 + T) y) = y := by
     rw [← mul_apply_eq_comp, Ring.mul_inverse_cancel _ hu, one_apply_eq_self]
   have hgeom := LinearMap.congr_fun (mul_neg_geom_sum (-T) n) y
@@ -273,26 +267,42 @@ namespace TauCeti.IsCompleteFiltration
 
 variable {F : ℕ → Submodule R M} (hF : IsCompleteFiltration F) (hF0 : F 0 = ⊤)
   {T : Module.End R M} (hT : ∀ n, (F n).map T ≤ F (n + 1))
-include hF hT
+include hF
+
+/-- A filtration-preserving semilinear map from a complete separated filtration to a separated
+filtration that is bijective on successive quotients is bijective on the initial submodules.
+The initial submodules can be proper. -/
+theorem bijOn_of_graded {S N : Type*} [Ring S] [AddCommGroup N] [Module S N]
+    {σ : R →+* S} {G : ℕ → Submodule S N}
+    (hG : ∀ y, (∀ n, y ∈ G n) → y = 0) (f : M →ₛₗ[σ] N) (hf : ∀ n, F n ≤ (G n).comap f)
+    (hi : ∀ n, ∀ x ∈ F n, f x ∈ G (n + 1) → x ∈ F (n + 1))
+    (hs : ∀ n, ∀ z ∈ G n, ∃ x ∈ F n, z - f x ∈ G (n + 1)) :
+    Set.BijOn f (F 0) (G 0) := by
+  refine ⟨fun _ hx ↦ hf 0 hx, ?_, hF.surjOn hG f hf hs⟩
+  rw [Set.injOn_iff_map_eq_zero]
+  intro x hx he
+  exact hF.eq_zero_of_forall_mem x fun n ↦
+    f.mem_of_graded n (fun i _ ↦ hi i) hx fun i _ ↦ by rw [he]; exact (G (i + 1)).zero_mem
+
+/-- An endomorphism acting by a unit scalar on each graded piece of a complete separated
+filtration is bijective on its initial submodule, which may be proper. -/
+theorem bijOn_of_unit_scalar (B : Module.End R M) (c : ℕ → Rˣ)
+    (hB : ∀ n, ∀ x ∈ F n, B x - (c n : R) • x ∈ F (n + 1)) :
+    Set.BijOn B (F 0) (F 0) := by
+  refine hF.bijOn_of_graded hF.eq_zero_of_forall_mem B
+    (fun n ↦ B.le_comap_of_scalar (hF.antitone (Nat.le_succ n)) (c n) (hB n))
+    (fun n ↦ B.mem_of_apply_mem_of_unit_scalar (c n) (hB n)) fun n y hy ↦ ?_
+  obtain ⟨x, hx, hxy⟩ := B.exists_sub_mem_of_unit_scalar (c n) (hB n) y hy
+  exact ⟨x, hx, by simpa only [neg_sub] using (F (n + 1)).neg_mem hxy⟩
+
+include hT
 
 /-- If `T` raises a complete separated filtration, then `1 - T` is bijective on `F 0`,
 even when this initial submodule is proper. -/
 theorem bijOn_one_sub : Set.BijOn ⇑(1 - T) (F 0) (F 0) := by
-  have hle (n : ℕ) : (F n).map (1 - T) ≤ F n := by
-    rintro _ ⟨x, hx, rfl⟩
-    rw [LinearMap.sub_apply, one_apply_eq_self]
-    exact (F n).sub_mem hx (hF.antitone n.le_succ (hT n ⟨_, hx, rfl⟩))
-  refine ⟨fun x hx ↦ hle 0 ⟨x, hx, rfl⟩, ?_, hF.surjOn hF.eq_zero_of_forall_mem (1 - T) hle ?_⟩
-  · rw [Set.injOn_iff_map_eq_zero]
-    intro x hx he
-    have hh : T x = x := (sub_eq_zero.mp he).symm
-    apply hF.eq_zero_of_forall_mem
-    intro n
-    simpa [pow_apply_eq_iterate, Function.iterate_fixed hh] using
-      Module.End.pow_apply_mem_of_map_le hT hx n
-  · intro n z hz
-    refine ⟨z, hz, ?_⟩
-    simpa using hT n ⟨z, hz, rfl⟩
+  apply hF.bijOn_of_unit_scalar (1 - T) (fun _ ↦ 1)
+  intro n x hx
+  simpa [sub_right_comm] using (F (n + 1)).neg_mem (hT n ⟨x, hx, rfl⟩)
 
 include hF0
 /-- **Inverting `1 + T` on a complete filtered module.**  If `T` raises a complete separated

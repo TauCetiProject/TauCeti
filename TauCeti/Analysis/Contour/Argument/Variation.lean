@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.LogDeriv
 public import Mathlib.MeasureTheory.Function.AbsolutelyContinuous
+public import TauCeti.Analysis.Contour.Winding.Integrand
 public import TauCeti.Analysis.Contour.Winding.Number.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import TauCeti.Analysis.Contour.Argument.Lift
@@ -14,6 +15,8 @@ import TauCeti.Analysis.Contour.LogDerivFTC
 import TauCeti.Analysis.Contour.Winding.Number.AbsolutelyContinuous
 import TauCeti.Analysis.Contour.Winding.SegmentSum
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Comp
+import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Log
+import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 
 /-!
 # The variation of a continuous argument along a curve
@@ -38,9 +41,21 @@ a continuous argument of `γ - w` divided by `2π`
 (`AbsolutelyContinuousOnInterval.windingNumber_eq_sub_div_two_pi`). These identities hold for
 either order of the endpoints, with the hypotheses stated on `[[a, b]] = uIcc a b`.
 
-These are the forms in which the argument principle is used to count zeros by following the
-argument of a function along a contour, as in the classical proof of the Riemann–von Mangoldt
-formula, where only the difference of the argument at two points of a path enters.
+Taking imaginary parts, the variation of a continuous argument of `c` is the angular integral
+`∫_a^b Im (c' / c)` (`AbsolutelyContinuousOnInterval.integral_realWindingIntegrand_eq_sub`). A
+argument `θ` of `W` can be compared with an absolutely continuous arc `z` when `W / z` is
+nonzero and `θ - arg (W / z)` is continuous. Then the variation of `θ` is the angular integral
+of `z` plus the change of the principal argument of `W / z`
+(`AbsolutelyContinuousOnInterval.sub_eq_integral_realWindingIntegrand_add_arg_div_sub_arg_div`).
+At a corner, if `w / a` and `w / b` are nonzero and `arg (w / a) - arg (w / b)` lies in
+`(-π, π]`, that difference is `arg (b / a)` by `Complex.arg_div_eq_sub_arg_iff` and quotient
+cancellation. These identities compare
+the lifted tangent angle along arcs with absolutely continuous, nowhere-zero velocity and across
+their corners.
+
+The logarithmic-integral and winding-number identities are used to count zeros by following
+the argument of a function along a contour, as in the classical proof of the
+Riemann–von Mangoldt formula.
 
 ## References
 
@@ -131,6 +146,41 @@ theorem windingNumber_eq_sub_div_two_pi {γ : ℝ → ℂ} {w : ℂ}
   rw [h, hclosed]
   push_cast
   field_simp
+  ring
+
+/-- **The angular integral is the variation of a continuous argument.** For `c` absolutely
+continuous and nowhere zero on `[[a, b]]`, and any continuous argument `θ` of `c` there,
+`∫_a^b Im (c' / c) = θ b - θ a`. -/
+theorem integral_realWindingIntegrand_eq_sub (hc : AbsolutelyContinuousOnInterval c a b)
+    (hne : ∀ t ∈ uIcc a b, c t ≠ 0) (hθ : ContinuousOn θ (uIcc a b))
+    (hlift : ∀ t ∈ uIcc a b, c t = ‖c t‖ * exp (I * θ t)) :
+    ∫ t in a..b, realWindingIntegrand (c t) (deriv c t) = θ b - θ a := by
+  have h := congrArg im (hc.integral_deriv_div_eq_log_norm_add_I_mul_sub hne hθ hlift)
+  rw [← RCLike.im_to_complex,
+    ← intervalIntegral.intervalIntegral_im (hc.intervalIntegrable_deriv_div hne)] at h
+  simpa only [RCLike.im_to_complex, realWindingIntegrand_def, inv_mul_eq_div, add_im, ofReal_im,
+    I_mul_im, ofReal_re, zero_add] using h
+
+/-- Let `z` be absolutely continuous on `[[a, b]]` and let `θ` be an argument of `W` there.
+If `W / z` is nonzero and `θ - arg (W / z)` is continuous, then `θ` varies by the angular
+integral of `z` plus the change of the principal argument of `W / z`. -/
+theorem sub_eq_integral_realWindingIntegrand_add_arg_div_sub_arg_div {z W : ℝ → ℂ}
+    (hz : AbsolutelyContinuousOnInterval z a b)
+    (hlift : ∀ t ∈ uIcc a b, W t = ‖W t‖ * exp (I * θ t))
+    (hne : ∀ t ∈ uIcc a b, W t / z t ≠ 0)
+    (hdiff : ContinuousOn (fun t ↦ θ t - (W t / z t).arg) (uIcc a b)) :
+    θ b - θ a = (∫ t in a..b, realWindingIntegrand (z t) (deriv z t)) +
+      (W b / z b).arg - (W a / z a).arg := by
+  let ψ := fun t ↦ θ t - (W t / z t).arg
+  have hz_ne (t : ℝ) (ht : t ∈ uIcc a b) : z t ≠ 0 :=
+    (div_ne_zero_iff.mp (hne t ht)).2
+  have hψ (t : ℝ) (ht : t ∈ uIcc a b) : z t = ‖z t‖ * exp (I * ψ t) := by
+    have hpolar : W t / z t = ‖W t / z t‖ * exp (I * (W t / z t).arg) := by
+      rw [mul_comm I]
+      exact (norm_mul_exp_arg_mul_I (W t / z t)).symm
+    have h := Complex.div_eq_norm_mul_exp_sub (hlift t ht) hpolar
+    simpa only [div_div_cancel₀ (div_ne_zero_iff.mp (hne t ht)).1, ψ] using h
+  rw [hz.integral_realWindingIntegrand_eq_sub hz_ne hdiff hψ]
   ring
 
 end AbsolutelyContinuousOnInterval

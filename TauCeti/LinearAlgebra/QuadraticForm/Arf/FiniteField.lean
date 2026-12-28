@@ -16,6 +16,7 @@ import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
 import TauCeti.LinearAlgebra.Dimension.Basis
 import TauCeti.LinearAlgebra.QuadraticForm.Binary.FiniteField
 import TauCeti.LinearAlgebra.QuadraticForm.Prod
+import TauCeti.LinearAlgebra.QuadraticForm.UInvariant.TotallyIsotropic
 import TauCeti.LinearAlgebra.QuadraticForm.Witt.Nonsingular
 import TauCeti.LinearAlgebra.Trace.RestrictScalars
 import TauCeti.RingTheory.Finite.ArtinSchreier
@@ -198,13 +199,18 @@ variable {k : Type*} [Field k] [Finite k] [Algebra (ZMod 2) k]
   [AddCommGroup V₁] [Module k V₁] [AddCommGroup V₂] [Module k V₂]
 
 /-- **The absolute-trace Arf invariant detects quadratic Lagrangians.** Over a finite field `k` of
-characteristic two, a finite-dimensional quadratic form `Q` with nondegenerate polar form has
-`Q.traceArf = 0` if and only if `Q` vanishes on a subspace of half the dimension of `V`. -/
-theorem traceArf_eq_zero_iff_exists_isTotallyIsotropic_two_mul_finrank_eq [FiniteDimensional k V]
+characteristic two, a quadratic form `Q` with nondegenerate polar form has `Q.traceArf = 0` if and
+only if `Q` vanishes on a subspace of half the dimension of `V`. In infinite dimension both sides
+hold, by the values `0` of `Q.traceArf` and `Module.finrank k V`. -/
+theorem traceArf_eq_zero_iff_exists_isTotallyIsotropic_two_mul_finrank_eq
     {Q : QuadraticForm k V} (hQ : Q.polarBilin.Nondegenerate) :
     Q.traceArf = 0 ↔
       ∃ U : Submodule k V, Q.IsTotallyIsotropic U ∧
         2 * Module.finrank k U = Module.finrank k V := by
+  by_cases hV : FiniteDimensional k V
+  swap
+  · exact iff_of_true (Q.traceArf_of_not_finiteDimensional hV)
+      ⟨⊥, isTotallyIsotropic_bot, by simp [Module.finrank_of_not_finite hV]⟩
   obtain ⟨m, b, hb⟩ := Q.exists_basis_toMatrix_polarBilin_eq_J hQ
   have hdim : Module.finrank k V = 2 * m := by
     simpa using Module.finrank_eq_two_mul_card_of_basis_sum b
@@ -236,16 +242,20 @@ theorem traceArf_eq_zero_iff_equivalent_pi_binaryQuadraticForm_zero [FiniteDimen
       hdim]
 
 /-- **Quadratic Lagrangian criterion for `Q.traceArf = 0` (fixed half-dimension `m`).** Over a
-finite field `k` of characteristic two, a finite-dimensional quadratic form `Q` of dimension
-`2 * m` with nondegenerate polar form has `Q.traceArf = 0` if and only if `V` contains an
-`m`-dimensional `Q`-totally-isotropic subspace. -/
-theorem traceArf_eq_zero_iff_exists_isTotallyIsotropic_finrank_eq [FiniteDimensional k V]
-    {Q : QuadraticForm k V} (hQ : Q.polarBilin.Nondegenerate) {m : ℕ}
-    (hdim : Module.finrank k V = 2 * m) :
+finite field `k` of characteristic two, a quadratic form `Q` on a space `V` with
+`Module.finrank k V = 2 * m` has `Q.traceArf = 0` if and only if `V` contains an `m`-dimensional
+`Q`-totally-isotropic subspace. If the polar form is degenerate, then `Q.traceArf = 0` by
+convention, and such a subspace exists. -/
+theorem traceArf_eq_zero_iff_exists_isTotallyIsotropic_finrank_eq
+    {Q : QuadraticForm k V} {m : ℕ} (hdim : Module.finrank k V = 2 * m) :
     Q.traceArf = 0 ↔
       ∃ U : Submodule k V, Q.IsTotallyIsotropic U ∧ Module.finrank k U = m := by
-  rw [traceArf_eq_zero_iff_equivalent_pi_binaryQuadraticForm_zero hQ hdim,
-    equivalent_pi_binaryQuadraticForm_zero_iff_exists_isTotallyIsotropic_finrank_eq hQ hdim]
+  by_cases hQ : Q.polarBilin.Nondegenerate
+  · rw [traceArf_eq_zero_iff_exists_isTotallyIsotropic_two_mul_finrank_eq hQ, hdim]
+    simp only [mul_right_inj' (two_ne_zero (α := ℕ))]
+  exact iff_of_true (Q.traceArf_of_not_nondegenerate_polarBilin hQ)
+    (QuadraticForm.exists_isTotallyIsotropic_finrank_eq_of_finite_of_not_nondegenerate_polarBilin hQ
+      (natCast_le_rank_iff.2 (exists_linearIndependent_of_le_finrank hdim.ge)))
 
 /-- **Quadratic Lagrangian criterion for `Q.traceArf = 0` (self-orthogonal form).** Over a finite
 field `k` of characteristic two, a finite-dimensional quadratic form `Q` with nondegenerate polar

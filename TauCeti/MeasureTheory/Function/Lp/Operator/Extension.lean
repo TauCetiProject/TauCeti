@@ -355,7 +355,7 @@ theorem strongTypeExtension_unique_of_ae (T : Lp E q μ →ₗ[𝕜] Lp F q' ν)
     (S : Lp E p μ →L[𝕜] Lp F p' ν)
     (hS : ∀ (f : Lp E q μ) (hf : MemLp f p μ), (S (hf.toLp f) : β → F) =ᵐ[ν] T f) :
     S = strongTypeExtension T C hT := by
-  refine Lp.continuousLinearMap_ext_of_memLp hp (r := q) fun g hg => Lp.ext ?_
+  refine Lp.continuousLinearMap_ext_of_memLp (absurd · hp) (r := q) fun g hg => Lp.ext ?_
   have hp' : MemLp (hg.toLp g : α → E) p μ := (Lp.memLp g).ae_eq hg.coeFn_toLp.symm
   have heq : hp'.toLp (hg.toLp g : α → E) = g := Lp.ext (hp'.coeFn_toLp.trans hg.coeFn_toLp)
   have hSg := hS _ hp'

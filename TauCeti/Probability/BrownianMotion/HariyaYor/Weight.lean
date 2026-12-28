@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.BrownianMotion.WienerMeasure
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Topology.ContinuousMap.SecondCountableSpace
+import TauCeti.Analysis.Convex.Integral
 import TauCeti.MeasureTheory.Integral.Prod.Rpow
 import TauCeti.Probability.BrownianMotion.ExponentialMartingale
 
@@ -43,6 +44,8 @@ Cauchy–Schwarz inequality then combines `A` with the exponential of the endpoi
 * `TauCeti.integral_hariyaYorWeight_of_add_eq_zero`: for `u + v = 0` the mean is `exp (u² L)`.
 * `TauCeti.integral_hariyaYorWeight_neg_one_zero`: the mean of the exponential functional `A`, which
   is the weight with parameters `-1` and `0`, is `exp L - 1`.
+* `TauCeti.integral_hariyaYorWeight_one_zero_ge`: the reciprocal functional has mean at least
+  `(exp L - 1)⁻¹`.
 
 ## References
 
@@ -237,5 +240,39 @@ theorem integral_hariyaYorWeight_neg_one_zero (hL : 0 ≤ L) :
   simp_rw [hW.integral_exp_mul_eval_sub_eval_prod hW]
   rw [← intervalIntegral.integral_of_le hL, intervalIntegral.integral_congr hexp, integral_exp,
     exp_zero]
+
+/-- Scaling both boundary parameters by a convex power exponent gives a mean at least as
+large as that power of the original mean. -/
+theorem rpow_integral_hariyaYorWeight_le (hL : 0 ≤ L) (u v : ℝ) {p : ℝ}
+    (hp : p ≤ 0 ∨ 1 ≤ p) :
+    (∫ ω, hariyaYorWeight L u v ω ∂(wienerMeasure.prod wienerMeasure)) ^ p ≤
+      ∫ ω, hariyaYorWeight L (p * u) (p * v) ω ∂(wienerMeasure.prod wienerMeasure) := by
+  simp_rw [← rpow_hariyaYorWeight hL]
+  rcases hL.eq_or_lt with rfl | hL
+  · have h := hariyaYorWeight_ae_eq_const (L := 0) le_rfl u v
+    have hpw := h.fun_comp (fun x : ℝ ↦ x ^ p)
+    simp only [Function.comp_def] at hpw
+    rw [integral_congr_ae h, integral_congr_ae hpw]
+    simp
+  have hi' : Integrable (fun ω ↦ hariyaYorWeight L u v ω ^ p)
+      (wienerMeasure.prod wienerMeasure) := by
+    simp_rw [rpow_hariyaYorWeight hL.le]
+    exact integrable_hariyaYorWeight L (p * u) (p * v)
+  simpa only [average_eq_integral] using
+    Real.rpow_average_le_average_rpow hp
+      (Filter.Eventually.of_forall (hariyaYorWeight_pos hL u v)) hi'
+
+/-- The Hariya–Yor weight with parameters `1` and `0` has mean at least `(exp L - 1)⁻¹`.
+For `0 ≤ L`, this lower bound is the reciprocal of the mean of the Brownian exponential
+functional. -/
+theorem integral_hariyaYorWeight_one_zero_ge (L : ℝ) :
+    (exp L - 1)⁻¹ ≤ ∫ ω, hariyaYorWeight L 1 0 ω ∂(wienerMeasure.prod wienerMeasure) := by
+  rcases le_or_gt 0 L with hL | hL
+  · simpa [integral_hariyaYorWeight_neg_one_zero hL, Real.rpow_neg_one] using
+      rpow_integral_hariyaYorWeight_le hL (-1) 0 (p := -1) (Or.inl (by norm_num))
+  rw [integral_congr_ae (hariyaYorWeight_ae_eq_const hL.le 1 0)]
+  simpa [Real.rpow_neg_one] using
+    (inv_le_inv_of_neg (sub_neg.mpr (exp_lt_one_iff.mpr hL)) hL).mpr
+      (le_sub_iff_add_le.mpr (add_one_le_exp L))
 
 end TauCeti

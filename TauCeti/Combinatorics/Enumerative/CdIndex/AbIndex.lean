@@ -9,8 +9,11 @@ public import Mathlib.Algebra.FreeAlgebra
 public import Mathlib.Data.Finset.Interval
 public import Mathlib.Data.List.Intervals
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.MobiusChains
+public import TauCeti.LinearAlgebra.FreeAlgebra
+public import TauCeti.RingTheory.GradedAlgebra.Generators
 import TauCeti.Algebra.BigOperators.Ring.List
 import TauCeti.Data.Finset.Basic
+import TauCeti.Data.Finset.Image
 
 /-!
 # The ab-index of a graded poset
@@ -25,6 +28,11 @@ The substitution `a ↦ a + b` turns the flag h-vector into the flag f-vector:
 (`TauCeti.abIndex_eq_abChainSum`). Such sums over the chains from `⊥` to any element satisfy a
 recursion, obtained by removing the last step of a chain (`TauCeti.abChainSum_eq_add_sum_Ioo`).
 
+The linear map `flagPolynomial R n` encodes any function on rank sets by the same word
+expansion. Its coefficients recover the interior entries, so it is injective on functions
+extended by zero outside the interior rank sets. Every image is homogeneous of degree `n - 1`,
+and the flag h-vector of a graded poset maps to its ab-index.
+
 Words and chain sums are defined for two elements `a` and `b` of any monoid or semiring, so that
 the substitutions are instances of the general statements.
 
@@ -32,6 +40,7 @@ the substitutions are instances of the general statements.
 
 * `TauCeti.abWord a b n S`: the word `e₁ ⋯ e_{n-1}` with `e_i = b` for `i ∈ S` and `e_i = a`
   otherwise.
+* `TauCeti.flagPolynomial R n`: the linear polynomial encoding of functions on rank sets.
 * `TauCeti.abIndex P R`: the ab-index of `P`, with coefficients in `R`.
 * `TauCeti.abChainSum a b u`: the sum of the words of the grade sets of the chains from `⊥` to `u`.
 
@@ -39,6 +48,8 @@ the substitutions are instances of the general statements.
 
 * `TauCeti.abWord_add_self_left`: `u_S(a + b, b) = ∑_{S ⊆ T ⊆ (0, n)} u_T(a, b)` for
   `S ⊆ (0, n)`.
+* `TauCeti.abWord_union_image_add`: the word of `S₁ ∪ (S₂ + (p - 1))` is the product of the words of
+  `S₁` and `S₂`.
 * `TauCeti.sum_flagH_smul_abWord_add_self_left`: `∑_S β(S) u_S(a + b, b) = ∑_S α(S) u_S(a, b)`.
 * `TauCeti.abIndex_eq_abChainSum`: `Ψ_P` is the sum over the chains from `⊥` to `⊤` of the words of
   their grade sets in `a - b` and `b`.
@@ -46,7 +57,8 @@ the substitutions are instances of the general statements.
 
 ## References
 
-* R. P. Stanley, *Enumerative Combinatorics*, Volume 1, second edition, §3.17, (3.80) and (3.81).
+* R. P. Stanley, *Enumerative Combinatorics*, Volume 1, second edition, §3.17, (3.80), (3.81),
+  and the proof of Theorem 3.17.2.
 * The definition of the ab-index is adapted from `posetABIndex` in
   `EnumerativeCombinatorics/Definitions.lean`, and the statements and proofs from the files
   `EnumerativeCombinatorics/Poset/Eulerian/ABIndex.lean` and
@@ -59,7 +71,8 @@ public section
 
 namespace TauCeti
 
-open Finset
+open Finset FreeAlgebra
+open TauCeti.GradedAlgebra (wordSpan prod_mem_wordSpan_of_eq)
 
 section Words
 
@@ -88,6 +101,31 @@ theorem abWord_congr (a b : M) {n : ℕ} {S T : Finset ℕ} (h : ∀ i ∈ Ioo 0
   congr 1
   refine List.map_congr_left fun i hi => ?_
   simp only [h i (mem_Ioo.2 (List.Ico.mem.1 hi))]
+
+/-- The free-monoid word of a rank set, written as a list of letters. -/
+@[simp]
+theorem toList_abWord (n : ℕ) (S : Finset ℕ) :
+    (abWord (FreeMonoid.of (0 : Fin 2)) (FreeMonoid.of 1) n S).toList =
+      (List.Ico 1 n).map (fun i => if i ∈ S then (1 : Fin 2) else 0) := by
+  simp only [abWord_def, FreeMonoid.toList_prod, List.map_map, Function.comp_def]
+  generalize List.Ico 1 n = l
+  induction l with
+  | nil => rfl
+  | cons i l ih =>
+    by_cases hi : i ∈ S <;> simp_all
+
+/-- Distinct subsets of the interior ranks give distinct free-monoid words. -/
+theorem abWord_freeMonoid_injOn (n : ℕ) :
+    Set.InjOn (abWord (FreeMonoid.of (0 : Fin 2)) (FreeMonoid.of 1) n)
+      {S | S ⊆ Ioo 0 n} := by
+  intro S hS T hT h
+  have hletters := congrArg FreeMonoid.toList h
+  rw [toList_abWord, toList_abWord, List.map_inj_left] at hletters
+  ext i
+  by_cases hi : i ∈ Ioo 0 n
+  · have he := hletters i (List.Ico.mem.2 (mem_Ioo.1 hi))
+    by_cases hiS : i ∈ S <;> by_cases hiT : i ∈ T <;> simp_all
+  · exact iff_of_false (fun h => hi (hS h)) (fun h => hi (hT h))
 
 /-- Restricting `S` to `(0, n)` does not change its word. -/
 @[simp]
@@ -118,7 +156,44 @@ theorem abWord_insert_of_lt (a b : M) {m n : ℕ} {S : Finset ℕ} (hm : 0 < m) 
   simp [abWord_def, hIco, List.map_congr_left hlt, List.map_congr_left hgt, mul_assoc,
     Nat.sub_sub, -mem_insert, mem_insert_self]
 
+/-- **Words of joined rank sets.** If `q ≥ 1`, every element of `S₁` is less than `p`, and
+`0 ∉ S₂`, then the word of length `p - 1 + q - 1` of `S₁ ∪ (S₂ + (p - 1))` is the word of length
+`p - 1` of `S₁` followed by the word of length `q - 1` of `S₂`. The grade sets of a join of posets
+of ranks `p` and `q` have this form. -/
+theorem abWord_union_image_add (a b : M) {p q : ℕ} (hq : 0 < q) {S₁ S₂ : Finset ℕ}
+    (h₁ : ∀ i ∈ S₁, i < p) (h₂ : 0 ∉ S₂) :
+    abWord a b (p - 1 + q) (S₁ ∪ S₂.image (· + (p - 1))) = abWord a b p S₁ * abWord a b q S₂ := by
+  obtain rfl | hp := p.eq_zero_or_pos
+  · obtain rfl : S₁ = ∅ := eq_empty_of_forall_notMem fun i hi => (h₁ i hi).not_ge (Nat.zero_le _)
+    simp [abWord_def]
+  have hIco : List.Ico 1 (p - 1 + q) = List.Ico 1 p ++ (List.Ico 1 q).map ((p - 1) + ·) := by
+    rw [List.Ico.map_add, show 1 + (p - 1) = p by omega, show q + (p - 1) = p - 1 + q by omega,
+      List.Ico.append_consecutive hp (by omega)]
+  rw [abWord_def, hIco, List.map_append, List.prod_append, List.map_map, abWord_def, abWord_def]
+  congr 1
+  · refine congrArg List.prod (List.map_congr_left fun i hi => ?_)
+    have hi := List.Ico.mem.1 hi
+    simp only [mem_union_image_add_iff_of_le h₂ (Nat.le_sub_one_of_lt hi.2)]
+  · refine congrArg List.prod (List.map_congr_left fun i hi => ?_)
+    have hi := List.Ico.mem.1 hi
+    simp only [Function.comp_apply, add_comm (p - 1) i,
+      add_mem_union_image_add_iff (fun j hj => Nat.le_sub_one_of_lt (h₁ j hj)) hi.1]
+
 end Monoid
+
+/-- A rank-set word in the free generators is the corresponding free-monoid basis vector. -/
+theorem abWord_eq_basisFreeMonoid (R : Type*) [CommSemiring R] (n : ℕ) (S : Finset ℕ) :
+    abWord (ι R (0 : Fin 2)) (ι R 1) n S =
+      basisFreeMonoid R (Fin 2) (abWord (FreeMonoid.of 0) (FreeMonoid.of 1) n S) := by
+  rw [basisFreeMonoid_apply, toList_abWord]
+  simp only [List.map_map, Function.comp_def, apply_ite, abWord_def]
+
+/-- Rank-set words in the free generators are homogeneous of degree `n - 1`. -/
+theorem abWord_mem_wordSpan (R : Type*) [CommSemiring R] (n : ℕ) (S : Finset ℕ) :
+    abWord (ι R (0 : Fin 2)) (ι R 1) n S ∈ wordSpan R (ι R) (fun _ => 1) (n - 1) := by
+  rw [abWord_eq_basisFreeMonoid, basisFreeMonoid_apply]
+  apply prod_mem_wordSpan_of_eq
+  simp [toList_abWord, Function.comp_def]
 
 /-- For `S ⊆ (0, n)`, substituting `a + b` for `a` in the word of `S` gives the sum of the words of
 all sets `T` with `S ⊆ T ⊆ (0, n)`. -/
@@ -150,6 +225,71 @@ theorem abWord_add_self_left {A : Type*} [Semiring A] (a b : A) {n : ℕ} {S : F
 
 end Words
 
+/-- The linear map encoding a function on rank sets by its noncommutative generating polynomial.
+Only the values on subsets of `(0, n)` contribute. -/
+noncomputable def flagPolynomial (R : Type*) [CommSemiring R] (n : ℕ) :
+    (Finset ℕ → R) →ₗ[R] FreeAlgebra R (Fin 2) :=
+  ∑ S ∈ (Ioo 0 n).powerset,
+    (LinearMap.proj S).smulRight (abWord (ι R 0) (ι R 1) n S)
+
+/-- The rank-set expansion of `flagPolynomial`. -/
+theorem flagPolynomial_apply (R : Type*) [CommSemiring R] (n : ℕ) (v : Finset ℕ → R) :
+    flagPolynomial R n v = ∑ S ∈ (Ioo 0 n).powerset,
+      v S • abWord (ι R 0) (ι R 1) n S := by
+  simp [flagPolynomial]
+
+/-- The coefficient of the word of `S` recovers the value at `S` for every interior rank set. -/
+@[simp]
+theorem basisFreeMonoid_repr_flagPolynomial (R : Type*) [CommSemiring R] (n : ℕ)
+    (v : Finset ℕ → R) {S : Finset ℕ} (hS : S ⊆ Ioo 0 n) :
+    (basisFreeMonoid R (Fin 2)).repr (flagPolynomial R n v)
+      (abWord (FreeMonoid.of 0) (FreeMonoid.of 1) n S) = v S := by
+  classical
+  rw [flagPolynomial_apply]
+  simp only [map_sum, map_smul, sum_apply, smul_apply, abWord_eq_basisFreeMonoid,
+    Module.Basis.repr_self_apply]
+  rw [sum_eq_single S]
+  · simp
+  · intro T hT hTS
+    have hne : abWord (FreeMonoid.of (0 : Fin 2)) (FreeMonoid.of 1) n T ≠
+        abWord (FreeMonoid.of 0) (FreeMonoid.of 1) n S :=
+      fun h => hTS (abWord_freeMonoid_injOn n (mem_powerset.1 hT) hS h)
+    rw [ite_eq_right hne, smul_zero]
+  · simp [mem_powerset.2 hS]
+
+/-- Two generating polynomials agree precisely when their interior rank-set entries agree. -/
+theorem flagPolynomial_eq_iff (R : Type*) [CommSemiring R] (n : ℕ)
+    (v w : Finset ℕ → R) :
+    flagPolynomial R n v = flagPolynomial R n w ↔ ∀ S ⊆ Ioo 0 n, v S = w S := by
+  constructor
+  · intro h S hS
+    have hc := congrArg
+      (fun f => (basisFreeMonoid R (Fin 2)).repr f
+        (abWord (FreeMonoid.of 0) (FreeMonoid.of 1) n S)) h
+    simpa only [basisFreeMonoid_repr_flagPolynomial R n v hS,
+      basisFreeMonoid_repr_flagPolynomial R n w hS] using hc
+  · intro h
+    simp only [flagPolynomial_apply]
+    exact sum_congr rfl fun S hS => by rw [h S (mem_powerset.1 hS)]
+
+/-- Encoding is injective on functions extended by zero outside the interior rank sets. -/
+theorem flagPolynomial_injOn (R : Type*) [CommSemiring R] (n : ℕ) :
+    Set.InjOn (flagPolynomial R n)
+      {v | ∀ S, ¬S ⊆ Ioo 0 n → v S = 0} := by
+  intro v hv w hw h
+  ext S
+  by_cases hS : S ⊆ Ioo 0 n
+  · exact (flagPolynomial_eq_iff R n v w).1 h S hS
+  · rw [hv S hS, hw S hS]
+
+/-- Every flag generating polynomial is homogeneous of degree `n - 1`. -/
+theorem flagPolynomial_mem_wordSpan (R : Type*) [CommSemiring R] (n : ℕ)
+    (v : Finset ℕ → R) :
+    flagPolynomial R n v ∈ wordSpan R (ι R) (fun _ => 1) (n - 1) := by
+  rw [flagPolynomial_apply]
+  exact Submodule.sum_mem _ fun S _ =>
+    Submodule.smul_mem _ _ (abWord_mem_wordSpan R n S)
+
 section FlagVectors
 
 variable (P : Type*) [PartialOrder P] [GradeOrder ℕ P]
@@ -179,6 +319,30 @@ theorem abIndex_def (R : Type*) [CommRing R] [OrderTop P] :
   rw [abIndex]
 
 end FlagVectors
+
+/-- Encoding the flag h-vector of a graded poset gives its ab-index. -/
+@[simp]
+theorem flagPolynomial_flagH (P R : Type*) [PartialOrder P] [GradeOrder ℕ P]
+    [OrderTop P] [CommRing R] :
+    flagPolynomial R (grade ℕ (⊤ : P)) (fun S => (flagH P S : R)) = abIndex P R := by
+  simp only [flagPolynomial_apply, abIndex_def, Int.cast_smul_eq_zsmul]
+
+/-- Encoding the flag h-vector of a graded poset, extended by zero outside the interior rank sets,
+gives its ab-index. -/
+@[simp]
+theorem flagPolynomial_ite_flagH (P R : Type*) [PartialOrder P] [GradeOrder ℕ P]
+    [OrderTop P] [CommRing R] :
+    flagPolynomial R (grade ℕ (⊤ : P))
+      (fun S => if S ⊆ Ioo 0 (grade ℕ (⊤ : P)) then (flagH P S : R) else 0) = abIndex P R := by
+  rw [← flagPolynomial_flagH, flagPolynomial_eq_iff]
+  exact fun S hS => ite_eq_left hS
+
+/-- The ab-index is homogeneous of degree one less than the rank. -/
+theorem abIndex_mem_wordSpan (P R : Type*) [PartialOrder P] [GradeOrder ℕ P]
+    [OrderTop P] [CommRing R] :
+    abIndex P R ∈ wordSpan R (ι R) (fun _ => 1) (grade ℕ (⊤ : P) - 1) := by
+  rw [← flagPolynomial_flagH]
+  exact flagPolynomial_mem_wordSpan R _ _
 
 section ChainSums
 

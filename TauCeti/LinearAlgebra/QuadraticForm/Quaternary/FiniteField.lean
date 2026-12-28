@@ -168,8 +168,8 @@ private theorem equivalent_iff_exists_isTotallyIsotropic_finrank_eq_two_iff_of_t
   have hp₂ : Q₂.polarBilin.Nondegenerate :=
     (nondegenerate_polar_iff_of_even_finrank (by rw [hW]; decide)).mpr h₂
   rw [equivalent_iff_finrank_eq_and_traceArf_eq hp₁ hp₂,
-    ← traceArf_eq_zero_iff_exists_isTotallyIsotropic_finrank_eq hp₁ (by rw [hV]),
-    ← traceArf_eq_zero_iff_exists_isTotallyIsotropic_finrank_eq hp₂ (by rw [hW]),
+    ← traceArf_eq_zero_iff_exists_isTotallyIsotropic_finrank_eq (by rw [hV]),
+    ← traceArf_eq_zero_iff_exists_isTotallyIsotropic_finrank_eq (by rw [hW]),
     hV, hW, eq_self_iff_true, true_and]
   generalize Q₁.traceArf = a
   generalize Q₂.traceArf = b

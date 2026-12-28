@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.ConjugatesBy.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Centralizer
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Weights
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
@@ -77,11 +78,8 @@ subgroup of each cocharacter through `D(X)`. No surjectivity of `π` is needed. 
 @[simp↓]
 theorem mapDomain_mem_levi_cocharacter {A : Type*} [CommRing A] [Algebra R A]
     (ψ : X →* Multiplicative ℤ) (t : WithConv (MonoidAlgebra R X →ₐ[R] A)) :
-    BialgHom.mapDomain π t ∈ Cocharacter.levi A (π.cocharacter ψ) := by
-  rw [← cocharacter_id_comp]
-  refine Cocharacter.mapDomain_mem_levi π _ ?_
-  rw [Cocharacter.levi_eq_top]
-  exact Subgroup.mem_top t
+    BialgHom.mapDomain π t ∈ Cocharacter.levi A (π.cocharacter ψ) :=
+  (conjugatesBy_mapDomain t).mem_levi ψ.comp_id
 
 /-- The homomorphism `D(X) → G` factors through the dynamic Levi subgroup of each cocharacter
 through `D(X)`: the functions vanishing there restrict to zero on `D(X)`. No surjectivity of `π` is

@@ -156,7 +156,7 @@ theorem flowTopologicalPressure_eq_iSup_expGrowthSup_flowPressureNetSum [Compact
   refine (iSup₂_mono fun U _ ↦ expGrowthSup_monotone fun n ↦
     pressureNetSum_timeOne_le_flowPressureNetSum ϕ F U n).antisymm (iSup₂_le fun U hU ↦ ?_)
   obtain ⟨V, hV, hcontrol⟩ :=
-    exists_mem_uniformity_forall_mem_flow_mem_of_isCompact ϕ isCompact_Icc hU
+    ϕ.exists_mem_uniformity_forall_mem_flow_mem_of_isCompact isCompact_Icc hU
   refine le_iSup₂_of_le V hV (expGrowthSup_eventually_monotone ?_)
   filter_upwards [eventually_gt_atTop (0 : ℕ)] with n hn
   exact flowPressureNetSum_le_pressureNetSum_timeOne ϕ F hcontrol hn

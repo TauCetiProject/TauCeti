@@ -95,7 +95,8 @@ namespace BilinForm
 
 variable (B v) in
 /-- The endomorphisms that are self-adjoint for the bilinear form `B`, have trace zero and
-annihilate the vector `v`. -/
+annihilate the vector `v`. If `M` has no finite basis, the trace is `0` by convention and the
+condition on it is empty. -/
 noncomputable def tracelessSelfAdjointSubmodule : Submodule R (Module.End R M) :=
   B.selfAdjointSubmodule ⊓ LinearMap.ker (LinearMap.trace R M) ⊓
     LinearMap.ker (LinearMap.applyₗ v)

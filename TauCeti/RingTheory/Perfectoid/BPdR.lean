@@ -59,6 +59,7 @@ Changing the compatible system `ε` multiplies `t` by some `u ∈ ℤ_pˣ`, and 
 * `TauCeti.BPdR.smul_algebraMap`, `TauCeti.BPdR.smul_polynomialEquiv`: `σ` acts on `B_dR` as before,
   and `σ(f(log t)) = (σ f)(log t + log χ(σ))`.
 * `TauCeti.BPdR.monodromy_polynomialEquiv`: `ν(f(log t)) = -f'(log t)`.
+* `TauCeti.BPdR.monodromy_algebraMap`: `ν` vanishes on scalars, in particular on `ℚ_p`.
 * `TauCeti.BPdR.monodromy_smul`: `ν` commutes with the Galois action.
 * `TauCeti.BPdR.monodromy_eq_zero_iff`, `TauCeti.BPdR.monodromy_surjective`,
   `TauCeti.BPdR.exists_iterate_monodromy_eq_zero`: `ν` has kernel `B_dR`, is surjective and is
@@ -274,6 +275,12 @@ theorem monodromy_polynomialEquiv (f : BdR[X]) :
 theorem monodromy_logT : monodromy p (logT p) = -1 := by
   rw [← polynomialEquiv_X, monodromy_polynomialEquiv, derivative_X, map_one]
 
+/-- `ν` vanishes on scalars from any ring over which `B_dR` is an algebra, such as `ℚ_p`. -/
+@[simp]
+theorem monodromy_algebraMap {R : Type*} [CommSemiring R] [Algebra R BdR] (r : R) :
+    monodromy p (algebraMap R (BPdR p) r) = 0 := by
+  rw [IsScalarTower.algebraMap_apply R BdR (BPdR p), Derivation.map_algebraMap]
+
 /-- `ν` is the only `B_dR`-linear derivation of `B_pdR` with `ν(log t) = -1`. -/
 theorem eq_monodromy {D : Derivation BdR (BPdR p) (BPdR p)} (h : D (logT p) = -1) :
     D = monodromy p := by
@@ -316,8 +323,7 @@ theorem monodromy_smul (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) (x : BPdR p) :
     monodromy p (σ • x) = σ • monodromy p x := by
   refine (monodromy p).map_smul_of_adjoin_eq_top (adjoin_logT p) ?_ x
   rintro _ rfl
-  rw [smul_logT, map_add, IsScalarTower.algebraMap_apply ℚ_[p] BdR (BPdR p),
-    Derivation.map_algebraMap, add_zero, monodromy_logT, smul_neg, smul_one]
+  rw [smul_logT, map_add, monodromy_algebraMap, add_zero, monodromy_logT, smul_neg, smul_one]
 
 end Monodromy
 

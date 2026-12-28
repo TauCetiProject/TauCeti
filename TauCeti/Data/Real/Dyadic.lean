@@ -7,7 +7,10 @@ module
 
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Algebra.Order.Field.Power
+public import Mathlib.Order.Filter.AtTopBot.Defs
+import Mathlib.Order.Filter.AtTopBot.Basic
 import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
 /-!
@@ -21,7 +24,9 @@ closed under addition, negation, subtraction, multiplication, multiplication by 
 Dyadic numbers are the breakpoints of the piecewise linear maps of Thompson's group `F`, and the
 endpoints of the intervals `[a / 2 ^ n, (a + 1) / 2 ^ n]` of dyadic subdivisions of `[0, 1]`.
 A standard dyadic interval (`Real.IsDyadicInterval`) has consecutive grid points as endpoints.
-Both halves are standard, and a shorter standard interval cannot straddle its midpoint.
+Both halves are standard, and a shorter standard interval cannot straddle its midpoint, so two
+adjacent standard intervals with a standard union are its halves. The ratio of the lengths of two
+standard intervals is a power of `2`.
 -/
 
 public section
@@ -90,6 +95,15 @@ theorem two_zpow_mul (ht : t.IsDyadic) (k : ℤ) : ((2 : ℝ) ^ k * t).IsDyadic 
 /-- Dyadic numbers are closed under division by powers of `2`. -/
 theorem div_two_pow (ht : t.IsDyadic) (n : ℕ) : (t / 2 ^ n).IsDyadic := by
   simpa [div_eq_inv_mul] using ht.two_zpow_mul (-n)
+
+/-- A dyadic number is a multiple of `1 / 2 ^ n` for every large enough `n`. -/
+theorem eventually_exists_mul_two_pow_eq (ht : t.IsDyadic) :
+    ∀ᶠ n : ℕ in Filter.atTop, ∃ c : ℤ, t * 2 ^ n = c := by
+  obtain ⟨a, m, rfl⟩ := ht
+  refine Filter.eventually_atTop.2 ⟨m, fun n hn ↦ ⟨a * 2 ^ (n - m), ?_⟩⟩
+  rw [← pow_sub_mul_pow (2 : ℝ) hn]
+  push_cast
+  field_simp
 
 end IsDyadic
 
@@ -173,6 +187,26 @@ theorem le_add_div_two_or_add_div_two_le (h : IsDyadicInterval a b) (hcd : IsDya
     ring
   rw [heq]
   exact hcd.le_div_two_pow_or_div_two_pow_le_of_sub_le hle _
+
+/-- If two adjacent standard dyadic intervals have a standard dyadic interval as their union, then
+they are its halves. -/
+theorem eq_add_div_two (hab : IsDyadicInterval a b) (hbc : IsDyadicInterval b c)
+    (hac : IsDyadicInterval a c) : b = (a + c) / 2 := by
+  have h₁ := hac.le_add_div_two_or_add_div_two_le hab (by linarith [hbc.lt])
+  have h₂ := hac.le_add_div_two_or_add_div_two_le hbc (by linarith [hab.lt])
+  have := hab.lt
+  have := hbc.lt
+  rcases h₁ with h₁ | h₁ <;> rcases h₂ with h₂ | h₂ <;> linarith
+
+/-- The ratio of the lengths of two standard dyadic intervals is a power of `2`. -/
+theorem exists_div_eq_two_zpow (hab : IsDyadicInterval a b) (hcd : IsDyadicInterval c d) :
+    ∃ k : ℤ, (d - c) / (b - a) = (2 : ℝ) ^ k := by
+  obtain ⟨i, m, rfl, rfl⟩ := hab
+  obtain ⟨j, n, rfl, rfl⟩ := hcd
+  refine ⟨m - n, ?_⟩
+  rw [zpow_sub₀ two_ne_zero, zpow_natCast, zpow_natCast]
+  field_simp
+  ring
 
 end IsDyadicInterval
 

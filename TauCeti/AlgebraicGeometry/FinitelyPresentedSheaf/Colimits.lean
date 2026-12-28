@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.Basic
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Coherent.Presentation
 import TauCeti.AlgebraicGeometry.Modules.Biprod
-import TauCeti.AlgebraicGeometry.Modules.Restriction.FinitePresentation
 import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
 import TauCeti.CategoryTheory.ObjectProperty.Kernels
 

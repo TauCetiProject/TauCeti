@@ -7,6 +7,8 @@ module
 
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
+public import TauCeti.Data.Fin.Tuple.Standardize
+public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.PPartition.Fundamental
 import TauCeti.Algebra.BigOperators.Group.Finset.Piecewise
 import TauCeti.Data.Fin.Basic
 import TauCeti.Data.Finset.Card
@@ -48,9 +50,21 @@ intermediate positions; it is included here, as their preceding inversion count 
 * `IsAttackSet`: interval-closed sets of attacks.
 * `twoLetterSum`: the generating function of the words in two letters.
 
+## Main results
+
+* `attackCharacteristic_isSymmetric`: symmetry of the characteristic function with weighted
+  corners.
+* `attackCharacteristic_eq_sum_fundamentalQuasisymmetric`: when all attacks and corners point
+  forwards in a reading order, grouping words by their standardization in that order expands the
+  characteristic function in fundamental quasisymmetric polynomials, indexed by inverse descent
+  sets. This needs neither interval closure nor symmetry; the standardization classes are
+  evaluated by `TauCeti.sum_prod_X_filter_standardize_eq`.
+
 ## References
 
 * E. Carlsson and A. Mellit, *A proof of the shuffle conjecture*, arXiv:1508.06239v3, §3.
+* I. M. Gessel, *Multipartite P-partitions and inner products of skew Schur functions*,
+  Contemporary Mathematics 34 (1984).
 * J. Haglund, M. Haiman and N. Loehr, *A combinatorial formula for Macdonald polynomials*,
   arXiv:math/0409538v1, §10.
 -/
@@ -521,6 +535,76 @@ theorem attackCharacteristic_isSymmetric [CommRing R] (hE : IsAttackSet p E)
   rwa [hq, hwt] at h
 
 end Symmetry
+
+/-! ### Fundamental expansion in a reading order -/
+
+section Fundamental
+
+variable {n : ℕ}
+
+/-- Standardization preserves attack inversions if all attacks point forwards in the
+reading order `ρ`. Here `ρ` sends reading positions to the original positions. -/
+theorem attackInv_standardize_comp_symm {α : Type*} [LinearOrder α]
+    (E : Finset (ι × ι)) (ρ : Fin n ≃ ι)
+    (hE : ∀ e ∈ E, ρ.symm e.1 ≤ ρ.symm e.2) (w : ι → α) :
+    attackInv E (Tuple.standardize (w ∘ ρ) ∘ ρ.symm) = attackInv E w := by
+  classical
+  simp only [attackInv_def]
+  congr 1
+  apply filter_congr
+  intro e he
+  exact Tuple.standardize_comp_lt_standardize_comp_iff_of_symm_le w ρ (hE e he)
+
+/-- The fundamental expansion of an attack characteristic function with weighted corners.
+The enumeration `ρ` sends reading positions to original positions; both attacks and corners
+must point forwards in this order. No interval-closure or symmetry hypothesis is required. -/
+theorem attackCharacteristic_eq_sum_fundamentalQuasisymmetric
+    [Fintype ι] [DecidableEq ι] [CommSemiring R]
+    (E K : Finset (ι × ι)) (wt : ι × ι → R) (q : R) (ρ : Fin n ≃ ι)
+    (hE : ∀ e ∈ E, ρ.symm e.1 ≤ ρ.symm e.2)
+    (hK : ∀ e ∈ K, ρ.symm e.1 ≤ ρ.symm e.2) :
+    attackCharacteristic m E K wt q = ∑ σ : Equiv.Perm (Fin n),
+      C (q ^ attackInv E (σ ∘ ρ.symm) *
+        ∏ c ∈ K with σ (ρ.symm c.1) ≤ σ (ρ.symm c.2), wt c) *
+      fundamentalQuasisymmetric (Fin m) R
+        (Composition.ofDescentSet n (descentSet ⇑σ⁻¹)) := by
+  classical
+  have hweight (w : ι → Fin m) :
+      (∏ c ∈ K with Tuple.standardize (w ∘ ρ) (ρ.symm c.1) ≤
+          Tuple.standardize (w ∘ ρ) (ρ.symm c.2), wt c) =
+        ∏ c ∈ K with w c.1 ≤ w c.2, wt c := by
+    apply prod_congr
+    · apply filter_congr
+      intro c hc
+      exact Tuple.standardize_comp_le_standardize_comp_iff_of_symm_le (hK c hc)
+    · intros; rfl
+  rw [attackCharacteristic_def, ← sum_fiberwise univ (fun w : ι → Fin m =>
+    Tuple.standardize (w ∘ ρ))]
+  apply sum_congr rfl
+  intro σ _
+  calc
+    _ = C (q ^ attackInv E (σ ∘ ρ.symm) *
+          ∏ c ∈ K with σ (ρ.symm c.1) ≤ σ (ρ.symm c.2), wt c) *
+        ∑ w : ι → Fin m with Tuple.standardize (w ∘ ρ) = σ, ∏ i, X (w i) := by
+      rw [mul_sum]
+      apply sum_congr rfl
+      intro w hw
+      rw [← (mem_filter_univ _).mp hw, attackInv_standardize_comp_symm E ρ hE, hweight]
+    _ = _ := by
+      congr 1
+      rw [← sum_prod_X_filter_standardize_eq]
+      have harrow (w : ι → Fin m) :
+          Equiv.arrowCongr ρ.symm (Equiv.refl (Fin m)) w = w ∘ ρ := by
+        ext i
+        rw [Equiv.arrowCongr_apply, Equiv.symm_symm, Equiv.coe_refl, Function.id_comp]
+      refine sum_equiv (Equiv.arrowCongr ρ.symm (Equiv.refl (Fin m))) ?_ ?_
+      · intro w
+        rw [mem_filter_univ, mem_filter_univ, harrow]
+      · intro w _
+        rw [harrow]
+        exact (Equiv.prod_comp ρ fun i => X (w i)).symm
+
+end Fundamental
 
 end
 

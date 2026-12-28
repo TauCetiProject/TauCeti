@@ -6,10 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.AlgebraMap
+public import Mathlib.RingTheory.PolynomialAlgebra
 public import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
-# Polynomial evaluation on scalar-extended modules
+# Polynomials and extension of scalars
+
+For a tower `R → A → B`, the image in `B[X]` of a polynomial over `R` can be computed through `A[X]`
+(`Polynomial.algebraMap_map_algebraMap`).
 
 Evaluation at `X = 1` sends the line `a + X • b` through constant tensors over `S[X]`
 to `a + b` over `S`.
@@ -20,6 +24,14 @@ public section
 open TensorProduct
 
 namespace Polynomial
+
+attribute [local instance] Polynomial.algebra in
+/-- The image in `B[X]` of a polynomial over `R` does not depend on whether it is computed through
+`A[X]`, for a tower `R → A → B`. -/
+theorem algebraMap_map_algebraMap {R A : Type*} (B : Type*) [CommSemiring R] [CommSemiring A]
+    [Semiring B] [Algebra R A] [Algebra R B] [Algebra A B] [IsScalarTower R A B] (p : R[X]) :
+    algebraMap A[X] B[X] (p.map (algebraMap R A)) = p.map (algebraMap R B) := by
+  rw [algebraMap_def, coe_mapRingHom, map_map, ← IsScalarTower.algebraMap_eq]
 
 /-- Evaluation at `X = 1` sends the line `a + X • b` through the constants `a, b ∈ S ⊗[A] M`,
 viewed in `S[X] ⊗[A] M`, to `a + b`. -/
