@@ -37,7 +37,8 @@ with `C` and `δ` depending only on `n`, `p`, `r`, `θ`, `λ` and `Λ`
 (`TauCeti.PDE.exists_memLp_gradient_ball_and_eLpNorm_le_of_vmoModulus_le_of_w1p`). For coefficients
 of vanishing mean oscillation the threshold is reached below some radius, so `u` and `∇u` lie in
 `Lʳ_loc(Ω)` as soon as `f` and `G` do
-(`TauCeti.PDE.memLpLoc_value_and_memLpLoc_gradient_of_memVMO`).
+(`TauCeti.PDE.memLpLoc_value_and_memLpLoc_gradient_of_memVMO`). The regularity up to a `C¹` boundary
+is `TauCeti.PDE.exists_memLp_inter_and_eLpNorm_le_of_memVMO_of_contDiff_graph`.
 
 For `p < 2` the solution need not have locally finite energy, and the integrability of `∇u` cannot
 be reached by testing the equation with `u`. The case `r = 2` says that such a solution lies in
