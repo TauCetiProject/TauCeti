@@ -98,8 +98,8 @@ theorem IsStable.flipF_mem [LinearMap.CompatibleSMul V V A K] {γ : I →₀ ℕ
 
 /-- **The string family at an index.** If the lattices of all degrees at most `β` are stable, then
 those of the degrees `β - βᵢ αᵢ + j αᵢ`, `j ≤ βᵢ`, form a string family for the operators at `i`. -/
-theorem isStringFamily_lattice [SMul A K] [IsScalarTower A K V] [LinearMap.CompatibleSMul V V A K]
-    {β : I →₀ ℕ} (hst : ∀ γ ≤ β, IsStable S A γ) (i : I) :
+theorem isStringFamily_lattice [SMul A K] [IsScalarTower A K V] {β : I →₀ ℕ}
+    (hst : ∀ γ ≤ β, IsStable S A γ) (i : I) :
     IsStringFamily (S.boson i) (S.F i) (S.E i) (S.flipF i) (S.flipE i)
       (fun j => S.lattice A (β.erase i + single i j)) (S.wt i (β.erase i)) (β i) := by
   have hle {j : ℕ} (hj : j ≤ β i) : β.erase i + single i j ≤ β := by

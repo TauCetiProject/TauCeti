@@ -161,7 +161,7 @@ theorem contentWordLattice_le_iff {β : I →₀ ℕ} {N : Submodule A V} :
     contentWordLattice A F u β ≤ N ↔ ∀ x, IsOperatorWord F u β x → x ∈ N := Submodule.span_le
 
 /-- The words that start from the zero vector span the zero module. -/
-@[simp] theorem contentWordLattice_zero_right (β : I →₀ ℕ) : contentWordLattice A F 0 β = ⊥ := by
+@[simp] theorem contentWordLattice_zero_vector (β : I →₀ ℕ) : contentWordLattice A F 0 β = ⊥ := by
   refine eq_bot_iff.2 (contentWordLattice_le_iff.2 fun x hx => ?_)
   obtain ⟨w, -, rfl⟩ := isOperatorWord_iff_exists_list.1 hx
   simp
