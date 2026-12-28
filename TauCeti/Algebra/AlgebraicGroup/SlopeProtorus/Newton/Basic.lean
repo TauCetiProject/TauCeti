@@ -15,6 +15,7 @@ public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.BaseChange
 public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
 public import TauCeti.RingTheory.Isocrystal.SlopeSpace.Basic
 import Mathlib.RingTheory.GradedAlgebra.Basic
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Regular
 import TauCeti.Algebra.AlgebraicGroup.Hopf.Translation
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.SlopeSpace.Basic
@@ -64,6 +65,9 @@ field; see `TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.Existence`.
 * `TauCeti.SlopeProtorus.slopeSpace_le_weightSpace_newtonHom`,
   `TauCeti.SlopeProtorus.weightSpace_newtonHom`: vectors of slope `q` in `L ⊗[E] V` have weight `q`
   for `ν_b`, and conversely.
+* `newtonHom_eq_unitBialgHom_comp_counitBialgHom_iff_slopeSpace_eq_top` in the namespace
+  `TauCeti.SlopeProtorus`: `ν_b` is trivial exactly when the slope space of slope `0` of the
+  regular representation is everything.
 * `TauCeti.SlopeProtorus.hasNewtonSlopes_of_forall_mem_weightSpace_newtonHom`: the weights of a
   basis of weight vectors for `ν_b` are the Newton slopes.
 * `TauCeti.SlopeProtorus.eq_newtonHom`: `ν_b` is the only homomorphism for which the functions of
@@ -258,6 +262,16 @@ theorem weightSpace_newtonHom (q : ℚ) :
   simpa only [hV, top_inf_eq, Function.comp_apply] using
     hind.iSup_inf_eq_of_le (slopeSpace_le_weightSpace_newtonHom V hπ hσπ h) q
 
+/-- **The Newton morphism is trivial exactly when the slope space of slope `0` of the regular
+representation is everything.** -/
+theorem newtonHom_eq_unitBialgHom_comp_counitBialgHom_iff_slopeSpace_eq_top :
+    newtonHom hπ hσπ h =
+        (Bialgebra.unitBialgHom L (CoordinateRing L)).comp
+          (Bialgebra.counitBialgHom L (L ⊗[E] H)) ↔
+      (Comodule.semilinearEndOfPoint H σ b).slopeSpace π 0 = ⊤ := by
+  rw [← weightSpace_newtonHom H hπ hσπ h, ofAdd_zero, Comodule.baseChange_self,
+    DiagonalizableGroup.weightSpace_self_one_eq_top_iff]
+
 /-- **Newton slopes from the Newton morphism.** If `L ⊗[E] V` has a finite basis of vectors of
 weights `s i` for `ν_b`, then the `s i` are the Newton slopes of the semilinear endomorphism
 `b ∘ (σ ⊗ id)` of `L ⊗[E] V`. -/
@@ -395,13 +409,13 @@ theorem newtonHom_one
     newtonHom hπ hσπ h =
       (Bialgebra.unitBialgHom L (CoordinateRing L)).comp
         (Bialgebra.counitBialgHom L (L ⊗[E] H)) := by
-  refine BialgHom.coe_toAlgHom_injective (Algebra.TensorProduct.ext' fun a x ↦ ?_)
-  have hmem : a ⊗ₜ x ∈
-      (Comodule.semilinearEndOfPoint H σ (1 : WithConv (H →ₐ[E] L))).slopeSpace π 0 := by
+  refine (newtonHom_eq_unitBialgHom_comp_counitBialgHom_iff_slopeSpace_eq_top hπ hσπ h).2
+    (Submodule.eq_top_iff'.2 fun x ↦ ?_)
+  induction x using TensorProduct.inductionOn with
+  | add x y hx hy => exact add_mem hx hy
+  | tmul a x =>
     rw [TensorProduct.tmul_eq_smul_one_tmul]
     exact Submodule.smul_mem _ a (LinearMap.mem_slopeSpace_zero_of_apply_eq (by simp))
-  refine (newtonHom_apply_of_mem hπ hσπ h hmem).trans ?_
-  simp [MonoidAlgebra.coe_algebraMap]
 
 /-- **The Newton morphism on characters**: if `x` is a character of `G`, that is, a group-like
 element of `H`, whose value at `b` is `π ^ m` up to a `σ`-conjugation, `σ(u) x(b) u⁻¹ = π ^ m` with

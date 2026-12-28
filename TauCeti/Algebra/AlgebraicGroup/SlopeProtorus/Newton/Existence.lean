@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.SlopeSp
 public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.Basic
 public import TauCeti.NumberTheory.LocalField.Unramified.DiscreteValuation
 public import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Regular
 import TauCeti.RingTheory.Isocrystal.SlopeSpace.LocalField
 
 /-!
@@ -141,9 +140,10 @@ theorem newtonHom_eq_unitBialgHom_comp_counitBialgHom_iff_slopeSpace_eq_top (π 
           (Bialgebra.counitBialgHom (Breve E) (Breve E ⊗[E] H)) ↔
       (Comodule.semilinearEndOfPoint H (frobenius E : Breve E →ₐ[E] Breve E) b).slopeSpace π 0 =
         ⊤ := by
-  rw [← b.weightSpace_newtonHom_one, Comodule.baseChange_self]
-  exact (DiagonalizableGroup.weightSpace_self_one_eq_top_iff (R := Breve E)
-    (C := Breve E ⊗[E] H)).symm
+  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[E]
+  rw [newtonHom_eq_of_irreducible b hϖ, LinearMap.slopeSpace_zero _ π,
+    ← LinearMap.slopeSpace_zero _ (algebraMap E (Breve E) ϖ)]
+  exact SlopeProtorus.newtonHom_eq_unitBialgHom_comp_counitBialgHom_iff_slopeSpace_eq_top _ _ _
 
 /-- **Uniqueness of the Newton morphism**: `ν_b` is the only homomorphism `ν : D → G_{Breve E}` such
 that the functions of slope `q` on `G_{Breve E}` have weight `q` for `ν`. -/
