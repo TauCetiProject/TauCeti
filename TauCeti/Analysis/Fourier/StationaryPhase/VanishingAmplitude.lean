@@ -262,6 +262,24 @@ private theorem exists_bound_iteratedFDeriv_of_forall_notMem_eq_zero {f : P → 
     exact hB0
 
 omit [MeasurableSpace E] [BorelSpace E] in
+/-- A continuous family of maps that is invertible on `T × {x₀}`, for a compact set `T`, is
+invertible on a tube around it. -/
+private theorem exists_isOpen_ball_forall_isInvertible {M : P × E → E →L[ℝ] E →L[ℝ] ℝ}
+    (hM : Continuous M) {T : Set P} (hT : IsCompact T) {x₀ : E}
+    (hinv : ∀ p ∈ T, (M (p, x₀)).IsInvertible) :
+    ∃ u : Set P, IsOpen u ∧ T ⊆ u ∧ ∃ ρ > 0, ∀ p ∈ u, ∀ x ∈ ball x₀ ρ,
+      (M (p, x)).IsInvertible := by
+  have hU : IsOpen {q | (M q).IsInvertible} :=
+    ContinuousLinearMap.isOpen_setOfPred_isInvertible.preimage hM
+  have hTU : T ×ˢ {x₀} ⊆ {q | (M q).IsInvertible} := by
+    rintro ⟨p, x⟩ ⟨hp, hx⟩
+    rw [mem_setOf_eq, mem_singleton_iff.1 hx]
+    exact hinv p hp
+  obtain ⟨u, V, hu, hV, hTu, hxV, huV⟩ := generalized_tube_lemma hT isCompact_singleton hU hTU
+  obtain ⟨ρ, hρ, hρV⟩ := Metric.isOpen_iff.1 hV x₀ (hxV rfl)
+  exact ⟨u, hu, hTu, ρ, hρ, fun p hp x hx ↦ huV ⟨hp, hρV hx⟩⟩
+
+omit [MeasurableSpace E] [BorelSpace E] in
 /-- **Division by the gradient.** Near a common nondegenerate critical point `x₀` of the phases
 `Φ p`, `p ∈ T`, there are smooth compactly supported fields `v i p` with
 `∑ᵢ ∂ᵢ(Φ p)(x) v i p x = x - x₀`, whose derivatives are bounded uniformly in `p ∈ T`. The fields
@@ -276,22 +294,10 @@ private theorem exists_fields_sum_fderiv_smul_eq {Φ : P → E → ℝ}
       (∀ x ∈ closedBall x₀ r, ψ x = 1) ∧
       ∀ p ∈ T, ∀ x, ∑ i, fderiv ℝ (Φ p) x (finBasis ℝ E i) • v i p x = ψ x • (x - x₀) := by
   obtain ⟨M, hM, hMx₀, hgrad⟩ := exists_contDiff_fderiv_eq_apply_sub hΦ x₀
-  -- A tube around `T × {x₀}` on which `M` is invertible.
-  let U : Set (P × E) := {q | (M q).IsInvertible}
-  have hU : IsOpen U := ContinuousLinearMap.isOpen_setOfPred_isInvertible.preimage hM.continuous
-  have hTU : T ×ˢ {x₀} ⊆ U := by
-    rintro ⟨p, x⟩ ⟨hp, hx⟩
-    have hx' : x = x₀ := hx
-    -- Membership in `U` is invertibility of `M`, by definition of `U`.
-    change (M (p, x)).IsInvertible
-    rw [hx', hMx₀ p]
-    exact hinv p hp
-  obtain ⟨u, V, hu, hV, hTu, hxV, huV⟩ := generalized_tube_lemma hT isCompact_singleton hU hTU
-  obtain ⟨ρ, hρ, hρV⟩ := Metric.isOpen_iff.1 hV x₀ (hxV rfl)
+  obtain ⟨u, hu, hTu, ρ, hρ, hinvM⟩ := exists_isOpen_ball_forall_isInvertible hM.continuous hT
+    (x₀ := x₀) fun p hp ↦ by rw [hMx₀ p]; exact hinv p hp
   refine ⟨ρ, hρ, fun r hr ↦ ?_⟩
   obtain ⟨r', hrr', hr'⟩ := exists_between hr
-  have hOU : u ×ˢ ball x₀ r' ⊆ U :=
-    (Set.prod_mono_right ((ball_subset_ball hr'.le).trans hρV)).trans huV
   obtain ⟨ψ, hψ, -, hψ1, -, hψr'⟩ :=
     (isCompact_closedBall x₀ r).exists_contDiff_cutoff_eventuallyEq_one isOpen_ball
       (closedBall_subset_ball hrr')
@@ -306,7 +312,7 @@ private theorem exists_fields_sum_fderiv_smul_eq {Φ : P → E → ℝ}
       ((tsupport_comp_subset_preimage ψ continuous_snd).trans fun _ h ↦ ⟨mem_univ _, hψr' h⟩)
     have hinvq : ContDiffAt ℝ ∞ (fun q ↦ (M q).inverse) q :=
       (ContinuousLinearMap.IsInvertible.contDiffAt_map_inverse
-        (hOU ⟨hq.1.1, hq.2.2⟩)).comp q hM.contDiffAt
+        (hinvM q.1 hq.1.1 q.2 (ball_subset_ball hr'.le hq.2.2))).comp q hM.contDiffAt
     exact (hinvq.clm_apply contDiffAt_const).contDiffWithinAt
   have hv0 (i p) (x) (hx : x ∉ closedBall x₀ r') : v i p x = 0 := by
     have hψx : ψ x = 0 :=
@@ -319,7 +325,8 @@ private theorem exists_fields_sum_fderiv_smul_eq {Φ : P → E → ℝ}
       (isCompact_closedBall x₀ r') (Set.prod_mono hTu (subset_univ _)) (fun p _ ↦ hv0 i p) n
   · by_cases hx : x ∈ ball x₀ r'
     · have hMinv : (M (p, x)).inverse (fderiv ℝ (Φ p) x) = x - x₀ :=
-        (hOU ⟨hTu hp, hx⟩ : (M (p, x)).IsInvertible).inverse_apply_eq.2 (hgrad p (hcrit p hp) x)
+        (hinvM p (hTu hp) x (ball_subset_ball hr'.le hx)).inverse_apply_eq.2
+          (hgrad p (hcrit p hp) x)
       calc ∑ i, fderiv ℝ (Φ p) x (finBasis ℝ E i) • v i p x
           = ψ x • (M (p, x)).inverse (∑ i, fderiv ℝ (Φ p) x (finBasis ℝ E i) • c i) := by
             rw [map_sum, Finset.smul_sum]
