@@ -140,32 +140,33 @@ degree `d` has weight `d - 2i` for the cocharacter `t ↦ diag(t, t⁻¹)` of `S
 theorem binaryFormsMonomialBasis_mem_cocharacterWeightSpace (d : ℕ) (i : Fin (d + 1)) :
     binaryFormsMonomialBasis R d i ∈
       (simpleCorootCocharacter 1 R 0).cocharacterWeightSpace (binaryForms R d) (d - 2 * i) := by
-  have hT : (pointsMulEquiv (R := R) (A := LaurentPolynomial R) 2
-      (WithConv.toConv (simpleCorootCocharacter 1 R 0).toAlgHom) : Matrix (Fin 2) (Fin 2) _) =
-        !![(LaurentPolynomial.genericUnit R : LaurentPolynomial R), 0;
-          0, ((LaurentPolynomial.genericUnit R)⁻¹ : (LaurentPolynomial R)ˣ)] := by
-    rw [pointsMulEquiv_toConv_simpleCorootCocharacter_zero,
-      ← Matrix.SpecialLinearGroup.coe_GL_coe_matrix,
-      Matrix.SpecialLinearGroup.toGL_diag2nUnit_zero_one, TauCeti.coe_diagInvGL]
   rw [BialgHom.cocharacterWeightSpace_eq_comap_of_injective _ (Subcomodule.subtype _)
-    (Subcomodule.subtype_injective _), Submodule.mem_comap,
-    BialgHom.mem_cocharacterWeightSpace_iff_endOfPoint]
+    (Subcomodule.subtype_injective _), Submodule.mem_comap]
+  let m : Fin 2 →₀ ℕ := Finsupp.single 0 (i : ℕ) + Finsupp.single 1 (d - i : ℕ)
   have hb : (Subcomodule.subtype (binaryForms R d)).toLinearMap (binaryFormsMonomialBasis R d i) =
-      X 0 ^ (i : ℕ) * X 1 ^ (d - i : ℕ) := by
+      basisMonomials (Fin 2) R m := by
     rw [Comodule.Hom.coe_toLinearMap, Subcomodule.subtype_apply, binaryFormsMonomialBasis_apply,
       coe_binaryFormsMonomial, polynomialMonomial_of_le (Nat.sub_le _ _), Nat.sub_sub_self i.is_le]
-  have hw : (((LaurentPolynomial.genericUnit R)⁻¹ : (LaurentPolynomial R)ˣ) :
-      LaurentPolynomial R) ^ (i : ℕ) * (LaurentPolynomial.genericUnit R : LaurentPolynomial R) ^
-        (d - i : ℕ) = LaurentPolynomial.T (d - 2 * i) := by
-    rw [LaurentPolynomial.genericUnit_val, LaurentPolynomial.genericUnit_inv,
-      LaurentPolynomial.T_pow, LaurentPolynomial.T_pow, ← LaurentPolynomial.T_add]
-    congr 1
-    have := i.is_le
-    push_cast [this]
-    ring
-  rw [hb, ← WithConv.ofConv_toConv (simpleCorootCocharacter 1 R 0).toAlgHom,
-    endOfPoint_binaryForm_monomial_of_diagonal _ _ hT, hw, TensorProduct.smul_tmul', smul_eq_mul,
-    mul_one]
+    simp [m, X_pow_eq_monomial, monomial_mul_monomial]
+  have hw : basisMonomials (Fin 2) R m ∈ DiagonalizableGroup.weightSpace (MvPolynomial (Fin 2) R)
+      (diagonalTorusCoordinateMap 1 R).hom.toCoalgHom
+      (SplitTorus.weightCharacter fun _ ↦ (m 1 : ℤ) - m 0) := by
+    rw [DiagonalizableGroup.weightSpace_eq_comoduleWeightSpace,
+      corestrict_polynomialComodule_two_diagonalTorusCoordinateMap_eq_ofWeights]
+    exact Comodule.basis_mem_weightSpace_ofWeights (basisMonomials (Fin 2) R)
+      (fun m ↦ SplitTorus.weightCharacter fun _ : ULift.{u} (Fin 1) ↦ (m 1 : ℤ) - m 0) m
+  rw [hb, simpleCorootCocharacter_def]
+  convert BialgHom.weightSpace_le_cocharacterWeightSpace_cocharacter _ _
+    (FunLike.evalAddMonoidHom (ULift.{u} (Fin 1) →₀ ℤ) (ULift.up 0)).toMultiplicative _ hw using 1
+  simp only [DiagonalizableGroup.pairing_def, AddMonoidHom.coe_toMultiplicative,
+    Function.comp_apply, SplitTorus.toAdd_weightCharacter, FunLike.evalAddMonoidHom_apply,
+    toAdd_ofAdd]
+  -- The weight `m 1 - m 0` is `(d - i) - i`.
+  have hm : (d : ℤ) - 2 * i = m 1 - m 0 := by
+    have h₀ : m 0 = i := by simp [m]
+    have h₁ : m 1 = d - i := by simp [m]
+    omega
+  rw [hm]
 
 end Monomial
 

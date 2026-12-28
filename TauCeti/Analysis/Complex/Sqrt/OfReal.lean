@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.Analysis.Complex.Sqrt
 public import TauCeti.Analysis.Real.Sqrt
 public import TauCeti.Analysis.SpecialFunctions.Complex.CpowCharacter
+public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # The square root of a positive real number as a complex unit
@@ -66,7 +67,7 @@ theorem sqrtUnit_ofReal (h : (d : ℂ) ≠ 0) : sqrtUnit h = ofRealSqrtUnit hd :
 `ℂˣ`: the restriction of the character `x ↦ ‖x‖ ^ (1 / 2)` of `ℝˣ`. -/
 noncomputable def ofRealSqrtHom : Units.posSubgroup ℝ →ₜ* ℂˣ :=
   (TauCeti.normCpowCharacter ℝ (1 / 2)).comp
-    ⟨(Units.posSubgroup ℝ).subtype, continuous_subtypeVal⟩
+    (TauCeti.ContinuousMonoidHom.subgroupSubtype (Units.posSubgroup ℝ))
 
 /-- The complex number underlying `Complex.ofRealSqrtHom r` is the real square root of `r`. -/
 @[simp]
@@ -74,9 +75,8 @@ theorem val_ofRealSqrtHom (r : Units.posSubgroup ℝ) :
     (ofRealSqrtHom r : ℂ) = (√(r.val : ℝ) : ℝ) := by
   have h : (0 : ℝ) ≤ (r.val : ℝ) := ((Units.mem_posSubgroup _).mp r.property).le
   have h' : (ofRealSqrtHom r : ℂ) = (‖(r.val : ℝ)‖ : ℂ) ^ (1 / 2 : ℂ) := by
-    rw [ofRealSqrtHom, ContinuousMonoidHom.comp_toFun, TauCeti.coe_normCpowCharacter_apply]
-    -- The inclusion of the positive units is bundled by its underlying homomorphism.
-    rfl
+    rw [ofRealSqrtHom, ContinuousMonoidHom.comp_toFun, TauCeti.coe_normCpowCharacter_apply,
+      TauCeti.ContinuousMonoidHom.subgroupSubtype_apply]
   rw [h', Real.norm_of_nonneg h, Real.sqrt_eq_rpow, ofReal_cpow h]
   simp
 

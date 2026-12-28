@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Langlands.AdmissibleParameter.Tempered
-public import TauCeti.RepresentationTheory.Langlands.ArthurParameter.Basic
+public import TauCeti.RepresentationTheory.Langlands.Arthur.Parameter.Basic
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
 
 /-!
@@ -96,7 +96,7 @@ theorem isBounded_iff {ψ : ArthurParameter σ I} :
 
 /-- Conjugate Arthur parameters are simultaneously bounded. -/
 @[simp]
-theorem isBounded_smul_iff [IsTopologicalRing k] [SeparatelyContinuousMul (LGroup σ k)]
+theorem isBounded_smul_iff [SeparatelyContinuousMul (LGroup σ k)]
     (x : (rightHom : LGroup σ k →* W).ker) (ψ : ArthurParameter σ I) :
     (x • ψ).IsBounded ↔ ψ.IsBounded := by
   rw [← isTempered_restrict_iff, restrict_smul, AdmissibleParameter.isTempered_smul_iff,
@@ -113,8 +113,8 @@ theorem AdmissibleParameter.isBounded_toArthurParameter_iff {φ : AdmissiblePara
 /-- Whether `(x, s) ↦ φ x * θ s` is bounded does not depend on `θ`. -/
 @[simp]
 theorem AdmissibleParameter.isBounded_coprodSL2_iff [IsTopologicalRing k]
-    [ContinuousMul (LGroup σ k)] {φ : AdmissibleParameter σ I} {θ : SL(2, k) →* LGroup σ k}
-    (hθ : LGroup.IsAlgebraic θ) (h : ∀ x s, Commute (φ x) (θ s)) :
+    {φ : AdmissibleParameter σ I} {θ : SL(2, k) →* LGroup σ k} (hθ : LGroup.IsAlgebraic θ)
+    (h : ∀ x s, Commute (φ x) (θ s)) :
     (φ.coprodSL2 θ hθ h).IsBounded ↔ φ.IsTempered := by
   rw [← ArthurParameter.isTempered_restrict_iff, restrict_coprodSL2]
 
@@ -136,12 +136,12 @@ namespace ArthurParameterClass
 Weil group and inertia group of a nonarchimedean local field the set of bounded classes is usually
 called `Ψ(G)`. For an archimedean local field `Ψ(G)` is the set, for `I = ⊥`, of the bounded classes
 which are trivial on the first factor `SL₂(ℂ)`. -/
-def IsBounded [IsTopologicalRing k] : ArthurParameterClass σ I → Prop :=
+def IsBounded : ArthurParameterClass σ I → Prop :=
   MulAction.orbitRelQuotientLift ArthurParameter.IsBounded fun x ψ ↦
     propext (ψ.isBounded_smul_iff x)
 
 @[simp]
-theorem isBounded_mk [IsTopologicalRing k] (ψ : ArthurParameter σ I) :
+theorem isBounded_mk (ψ : ArthurParameter σ I) :
     IsBounded (Quotient.mk _ ψ) ↔ ψ.IsBounded :=
   (MulAction.orbitRelQuotientLift_mk (f := ArthurParameter.IsBounded) ψ).to_iff
 
@@ -243,8 +243,6 @@ theorem isTrivialOnDeligneSL2_arthurClass_admissibleClass_iff (χ : W →ₜ* k�
     (arthurClass (c.admissibleClass χ hχ)).IsTrivialOnDeligneSL2 ↔ c.IsTrivialOnDeligneSL2 := by
   induction c using Quotient.inductionOn with
   | h ψ => simp
-
-variable [IsTopologicalRing k]
 
 @[simp]
 theorem isBounded_arthurClass_iff {c : AdmissibleParameterClass σ I} :

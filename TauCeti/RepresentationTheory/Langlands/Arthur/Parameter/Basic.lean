@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Langlands.AdmissibleParameter.Basic
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Weyl
-public import TauCeti.RepresentationTheory.Langlands.ArthurRestriction
+public import TauCeti.RepresentationTheory.Langlands.Arthur.Restriction
 import TauCeti.Algebra.Group.Prod
 import TauCeti.Topology.Algebra.Matrix.SpecialLinearGroup
 
@@ -51,6 +51,8 @@ values lie in the points of an affine group, and which involve one factor `SL₂
 
 ## Main results
 
+* `TauCeti.Langlands.ArthurParameter.restrict_mul_arthurSL2`: an Arthur parameter is the product of
+  its restrictions to `W × SL₂(k)` and to the Arthur `SL₂`, whose values commute.
 * `TauCeti.Langlands.ArthurParameter.admissibleParameter_smul`: `ψ ↦ φ_ψ` respects conjugation.
 * `TauCeti.Langlands.ArthurParameter.admissibleParameter_inv`: the character `χ⁻¹` gives the
   conjugate of `φ_ψ` by the value of `ψ` at the Weyl element of the Arthur `SL₂`.
@@ -175,13 +177,23 @@ theorem arthurSL2_apply (ψ : ArthurParameter σ I) (s : SL(2, k)) : ψ.arthurSL
 theorem isAlgebraic_arthurSL2 (ψ : ArthurParameter σ I) : LGroup.IsAlgebraic ψ.arthurSL2 :=
   ψ.isAlgebraic_comp_inr
 
+/-- The values of the two restrictions of an Arthur parameter commute. -/
+theorem commute_restrict_arthurSL2 (ψ : ArthurParameter σ I) (x : W × SL(2, k)) (s : SL(2, k)) :
+    Commute (ψ.restrict x) (ψ.arthurSL2 s) := by
+  simpa using ψ.toMonoidHom.commute_apply_mk_one_apply_one_mk x s
+
+/-- The value of an Arthur parameter at `(x, s)` is the product of the values of its two
+restrictions at `x` and `s`. -/
+theorem restrict_mul_arthurSL2 (ψ : ArthurParameter σ I) (x : W × SL(2, k)) (s : SL(2, k)) :
+    ψ.restrict x * ψ.arthurSL2 s = ψ (x, s) := by
+  simpa using ψ.toMonoidHom.apply_mk_one_mul_apply_one_mk x s
+
 /-- An Arthur parameter which is trivial on the Arthur `SL₂` is determined by its restriction to
 `W × SL₂(k)`. -/
 theorem apply_of_arthurSL2_eq_one {ψ : ArthurParameter σ I} (h : ψ.arthurSL2 = 1)
     (x : (W × SL(2, k)) × SL(2, k)) : ψ x = ψ.restrict x.1 := by
-  have hx := ψ.toMonoidHom.apply_mk_one_mul_apply_one_mk x.1 x.2
-  rw [coe_toMonoidHom, ← arthurSL2_apply, h, one_apply, mul_one] at hx
-  rw [restrict_apply, hx]
+  simpa using ψ.toMonoidHom.apply_eq_apply_symm_fst_of_forall
+    (MulEquiv.refl ((W × SL(2, k)) × SL(2, k))) (fun s ↦ by simpa using DFunLike.congr_fun h s) x
 
 /-! ### Conjugation by the kernel of the projection -/
 
@@ -254,9 +266,9 @@ def admissibleParameter (ψ : ArthurParameter σ I) (χ : W →ₜ* kˣ) (hχ : 
     refine (Set.image_congr fun w hw ↦ ?_).symm ▸ ψ.finite_image_left
     simp [hχ w hw]
   isSemisimple_toMonoidHom w := by
-    rw [MonoidHom.mk'_apply, ← coe_toMonoidHom, ← MonoidHom.apply_mk_one_mul_apply_one_mk]
+    rw [MonoidHom.mk'_apply, ← restrict_mul_arthurSL2]
     exact (ψ.isAlgebraic_arthurSL2.isSemisimple_mul_diag2nUnit_iff
-      (ψ.toMonoidHom.commute_apply_mk_one_apply_one_mk (w, 1) _)).mpr (ψ.isSemisimple_toMonoidHom w)
+      (ψ.commute_restrict_arthurSL2 _ _)).mpr (ψ.restrict.isSemisimple_toMonoidHom w)
   isAlgebraic_comp_inr := by
     convert ψ.isAlgebraic_comp_inl_comp_inr using 1
     exact MonoidHom.ext fun s ↦ by simp
@@ -334,7 +346,7 @@ variable {σ : W →* Aut H} [Finite σ.range] {I : Subgroup W}
 
 section Prod
 
-variable [IsTopologicalRing k] [ContinuousMul (LGroup σ k)]
+variable [IsTopologicalRing k]
 
 /-- The Arthur parameter `(x, s) ↦ φ x * θ s` of an admissible parameter `φ` and an algebraic
 homomorphism `θ` from `SL₂(k)` to the L-group whose values commute with those of `φ`. -/
@@ -342,8 +354,17 @@ def coprodSL2 (φ : AdmissibleParameter σ I) (θ : SL(2, k) →* LGroup σ k) (
     (h : ∀ x s, Commute (φ x) (θ s)) : ArthurParameter σ I where
   toMonoidHom := φ.toMonoidHom.noncommCoprod θ h
   rightHom_comp_toMonoidHom := MonoidHom.ext fun x ↦ by simp [hθ.right_apply]
-  continuous_toMonoidHom :=
-    (φ.continuous_toMonoidHom.comp continuous_fst).mul (hθ.continuous.comp continuous_snd)
+  continuous_toMonoidHom := by
+    -- The values of `θ` have trivial `W`-coordinate, so in the order `θ s * φ x` the action of `W`
+    -- does not enter.
+    have hmul (x : (W × SL(2, k)) × SL(2, k)) : φ.toMonoidHom.noncommCoprod θ h x =
+        θ x.2 * φ x.1 := (h x.1 x.2).eq
+    refine SemidirectProduct.continuous_iff.mpr ⟨?_, ?_⟩
+    · simpa [hmul, hθ.right_apply, Function.comp_def, Pi.mul_def] using
+        (SemidirectProduct.continuous_left.comp (hθ.continuous.comp continuous_snd)).mul
+          (SemidirectProduct.continuous_left.comp (φ.continuous_toMonoidHom.comp continuous_fst))
+    · simpa [hmul, hθ.right_apply, Function.comp_def] using
+        continuous_fst.comp (continuous_fst (X := W × SL(2, k)) (Y := SL(2, k)))
   finite_image_left := by simpa using φ.finite_image_left
   isSemisimple_toMonoidHom w := by simpa using φ.isSemisimple_toMonoidHom w
   isAlgebraic_comp_inl_comp_inr := by
@@ -436,11 +457,10 @@ instance [NeZero (Nat.card σ.range : k)] : Inhabited (ArthurParameter σ I) :=
 /-- Every Arthur parameter is the product of its restrictions to `W × SL₂(k)` and to the Arthur
 `SL₂`. -/
 @[simp]
-theorem coprodSL2_restrict_arthurSL2 [IsTopologicalRing k] [ContinuousMul (LGroup σ k)]
-    (ψ : ArthurParameter σ I) :
-    ψ.restrict.coprodSL2 ψ.arthurSL2 ψ.isAlgebraic_arthurSL2
-      (fun x s ↦ by simpa using ψ.toMonoidHom.commute_apply_mk_one_apply_one_mk x s) = ψ :=
-  ext fun x ↦ by simpa using ψ.toMonoidHom.apply_mk_one_mul_apply_one_mk x.1 x.2
+theorem coprodSL2_restrict_arthurSL2 [IsTopologicalRing k] (ψ : ArthurParameter σ I) :
+    ψ.restrict.coprodSL2 ψ.arthurSL2 ψ.isAlgebraic_arthurSL2 ψ.commute_restrict_arthurSL2 = ψ :=
+  ext fun x ↦ (AdmissibleParameter.coprodSL2_apply _ _ _ _ x).trans
+    (ψ.restrict_mul_arthurSL2 x.1 x.2)
 
 end ArthurParameter
 

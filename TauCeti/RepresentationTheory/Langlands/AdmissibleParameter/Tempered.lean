@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Langlands.AdmissibleParameter.Basic
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 public import TauCeti.RepresentationTheory.Langlands.Tempered.Basic
+import TauCeti.Topology.Algebra.PointTopology.Separation
 
 /-!
 # Tempered admissible parameters
@@ -79,9 +80,8 @@ theorem isTempered_iff {φ : AdmissibleParameter σ I} :
 
 /-- The standard parameter `(w, s) ↦ (1, w)` is tempered. -/
 @[simp]
-theorem isTempered_standard [IsTopologicalRing k] [NeZero (Nat.card σ.range : k)] :
-    (standard σ I).IsTempered := by
-  simpa [isTempered_iff] using isCompact_singleton.closure
+theorem isTempered_standard [NeZero (Nat.card σ.range : k)] : (standard σ I).IsTempered := by
+  simpa [isTempered_iff] using isCompact_closure_singleton
 
 section Conj
 
@@ -97,8 +97,10 @@ theorem weilCocycle_smul (x : (rightHom : LGroup σ k →* W).ker) (φ : Admissi
 
 /-- Conjugate admissible parameters are simultaneously tempered. -/
 @[simp]
-theorem isTempered_smul_iff [IsTopologicalRing k] (x : (rightHom : LGroup σ k →* W).ker)
-    (φ : AdmissibleParameter σ I) : (x • φ).IsTempered ↔ φ.IsTempered := by
+theorem isTempered_smul_iff (x : (rightHom : LGroup σ k →* W).ker) (φ : AdmissibleParameter σ I) :
+    (x • φ).IsTempered ↔ φ.IsTempered := by
+  have : SeparatelyContinuousMul (WithConv (H →ₐ[k] k)) :=
+    isEmbedding_inl.isInducing.separatelyContinuousMul (inl : _ →* LGroup σ k)
   rw [← isTempered_weilCocycle_iff, weilCocycle_smul]
   refine CrossedCocycle.isTempered_smul_iff_of_finite_range ?_ _
   exact finite_range_pointsAction (by simpa using (σ.range : Set (Aut H)).toFinite) k
@@ -109,7 +111,7 @@ end AdmissibleParameter
 
 namespace AdmissibleParameterClass
 
-variable [SeparatelyContinuousMul (LGroup σ k)] [IsTopologicalRing k]
+variable [SeparatelyContinuousMul (LGroup σ k)]
 
 /-- A conjugacy class of admissible parameters is **tempered** if its members are. -/
 def IsTempered : AdmissibleParameterClass σ I → Prop :=

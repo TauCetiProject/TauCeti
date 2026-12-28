@@ -214,26 +214,6 @@ theorem pointsMulEquiv_pointsHom_simpleCorootCocharacter_zero {A : Type v} [Comm
   simpa only [Fin.castSucc_zero, Fin.succ_zero_eq_one] using
     pointsMulEquiv_pointsHom_simpleCorootCocharacter (R := R) (0 : Fin 1) u
 
-/-- The `i`-th simple coroot, as a point of `SL_{r+1}` with values in the Laurent polynomials, is
-the diagonal matrix with entries `T` and `T⁻¹` in the places `i.castSucc` and `i.succ`. -/
-theorem pointsMulEquiv_toConv_simpleCorootCocharacter (i : Fin r) :
-    pointsMulEquiv (R := R) (A := LaurentPolynomial R) (r + 1)
-      (toConv (simpleCorootCocharacter r R i).toAlgHom) =
-      Matrix.SpecialLinearGroup.diag2nUnit (Fin.castSucc_lt_succ (i := i)).ne
-        (LaurentPolynomial.genericUnit R) := by
-  rw [← BialgHom.genericPoint_self, genericPoint_eq_pointsHom,
-    pointsMulEquiv_pointsHom_simpleCorootCocharacter]
-
-/-- The simple coroot of `SL₂`, as a point of `SL₂` with values in the Laurent polynomials, is the
-matrix `diag(T, T⁻¹)`: the form of `pointsMulEquiv_toConv_simpleCorootCocharacter` with the indices
-`0` and `1` of `Fin 2`. -/
-theorem pointsMulEquiv_toConv_simpleCorootCocharacter_zero :
-    pointsMulEquiv (R := R) (A := LaurentPolynomial R) 2
-      (toConv (simpleCorootCocharacter 1 R 0).toAlgHom) =
-      Matrix.SpecialLinearGroup.diag2nUnit zero_ne_one (LaurentPolynomial.genericUnit R) := by
-  simpa only [Fin.castSucc_zero, Fin.succ_zero_eq_one] using
-    pointsMulEquiv_toConv_simpleCorootCocharacter (R := R) (0 : Fin 1)
-
 /-- The differential of `simpleCorootCocharacter r R i` sends a tangent vector of `𝔾ₘ` with
 parameter `c` to `c` times the tangent vector of `SL_{r+1}` with matrix
 `singleSubSingle i.castSucc i.succ 1`. -/
