@@ -43,6 +43,7 @@ weights.
 * `TauCeti.Langlands.ArthurHom.charpoly_basePointsRepresentation_langlandsHom`: the factorization
   of the characteristic polynomial over the weight spaces.
 * `ArthurHom.map_iotaWeight_aroots_charpoly_basePointsRepresentation_langlandsHom`,
+  `ArthurHom.map_iotaWeight_aroots_charpoly_basePointsRepresentation_langlandsHom_of_isIotaPure`,
   `ArthurHom.count_map_iotaWeight_aroots_charpoly_basePointsRepresentation_langlandsHom`:
   the `ι`-weights.
 * `TauCeti.Langlands.ArthurHom.weightMultiset_basePointsRepresentation_langlandsHom`,
@@ -154,6 +155,34 @@ section Iota
 
 variable {Ω : Type*} [Field Ω] [IsAlgClosed Ω] [Algebra k Ω] {ι : Ω →+* ℂ} {q : ℝ}
 
+/-- **The `ι`-weights of the Langlands homomorphism, for `χ w` of any weight.** Take characteristic
+roots in an algebraically closed field with an embedding `ι` into `ℂ`. If `χ w` has `ι`-weight `β`
+and all characteristic roots of `ψ(w)` on `V` have `ι`-weight zero, then the `ι`-weights of the
+characteristic roots of `ψ(w, diag(χ w, (χ w)⁻¹))` on `V` are the numbers `i * β` for the weights
+`i` of the cocharacter of `ψ`, each repeated `dim V_i` times. If `χ` is a square root of
+`w ↦ q ^ deg w` for a positive rational `q ≠ 1`, then `β = deg w`
+(`TauCeti.isIotaPure_of_sq_eq_zpow`). -/
+theorem map_iotaWeight_aroots_charpoly_basePointsRepresentation_langlandsHom_of_isIotaPure {β : ℝ}
+    (hχ : IsIotaPure ι q β (algebraMap k Ω (χ w)))
+    (hw : ∀ α ∈ (Comodule.basePointsRepresentation (R := k) (H := H) V
+      (ψ.weil w)).charpoly.aroots Ω, IsIotaPure ι q 0 α) :
+    ((Comodule.basePointsRepresentation (R := k) (H := H) V
+      (ψ.langlandsHom χ w)).charpoly.aroots Ω).map (iotaWeight ι q) =
+      ∑ᶠ i : ℤ, Multiset.replicate
+        (finrank k (ψ.cocharacter.cocharacterWeightSpace V i)) (i * β) := by
+  refine ψ.map_aroots_charpoly_basePointsRepresentation_langlandsHom χ w _ _ fun i α hα ↦ ?_
+  have hi : IsIotaPure ι q (i * β) (algebraMap k Ω (χ w ^ i : kˣ)) := by
+    simpa using hχ.zpow i
+  have hd : ((Comodule.basePointsRepresentation (R := k) (H := H) V (ψ.weil w)).restrict
+      (ψ.mapsTo_basePointsRepresentation_weil_cocharacterWeightSpace w i)).charpoly ∣
+        (Comodule.basePointsRepresentation (R := k) (H := H) V (ψ.weil w)).charpoly :=
+    LinearMap.charpoly_dvd_of_injective_of_comp_eq_comp _ _ (Submodule.subtype _)
+      (Submodule.subtype_injective _) (LinearMap.subtype_comp_restrict _)
+  have h := (forall_isIotaPure_aroots_charpoly_smul_iff hi (β := 0)).mpr fun β hβ ↦ hw β <|
+    Multiset.mem_of_le (roots.le_of_dvd ((LinearMap.charpoly_monic _).map _).ne_zero <|
+      Polynomial.map_dvd _ hd) hβ
+  simpa using (h α hα).iotaWeight_eq
+
 /-- **The `ι`-weights of the Langlands homomorphism.** If `χ w` has `ι`-weight one and all
 characteristic roots of `ψ(w)` on `V` have `ι`-weight zero, then the `ι`-weights of the
 characteristic roots of `ψ(w, diag(χ w, (χ w)⁻¹))` on `V` are the weights `i` of the cocharacter of
@@ -166,18 +195,8 @@ theorem map_iotaWeight_aroots_charpoly_basePointsRepresentation_langlandsHom
       (ψ.langlandsHom χ w)).charpoly.aroots Ω).map (iotaWeight ι q) =
       ∑ᶠ i : ℤ, Multiset.replicate
         (finrank k (ψ.cocharacter.cocharacterWeightSpace V i)) (i : ℝ) := by
-  refine ψ.map_aroots_charpoly_basePointsRepresentation_langlandsHom χ w _ _ fun i α hα ↦ ?_
-  have hi : IsIotaPure ι q i (algebraMap k Ω (χ w ^ i : kˣ)) := by
-    simpa using hχ.zpow i
-  have hd : ((Comodule.basePointsRepresentation (R := k) (H := H) V (ψ.weil w)).restrict
-      (ψ.mapsTo_basePointsRepresentation_weil_cocharacterWeightSpace w i)).charpoly ∣
-        (Comodule.basePointsRepresentation (R := k) (H := H) V (ψ.weil w)).charpoly :=
-    LinearMap.charpoly_dvd_of_injective_of_comp_eq_comp _ _ (Submodule.subtype _)
-      (Submodule.subtype_injective _) (LinearMap.subtype_comp_restrict _)
-  have h := (forall_isIotaPure_aroots_charpoly_smul_iff hi (β := 0)).mpr fun β hβ ↦ hw β <|
-    Multiset.mem_of_le (roots.le_of_dvd ((LinearMap.charpoly_monic _).map _).ne_zero <|
-      Polynomial.map_dvd _ hd) hβ
-  simpa using (h α hα).iotaWeight_eq
+  simpa only [mul_one] using
+    ψ.map_iotaWeight_aroots_charpoly_basePointsRepresentation_langlandsHom_of_isIotaPure χ w V hχ hw
 
 /-- The integer `i` is the `ι`-weight of exactly `dim V_i` characteristic roots of the Langlands
 homomorphism at `w`. -/
