@@ -48,8 +48,10 @@ general theory of symplectic toric manifolds applies to `M_Δ`.
   (`TauCeti.Toric.IsDelzant.contMDiffVAdd_residualTorus`): `[v] ∈ T` acts as the angles `[r v]`
   for a linear right inverse `r` of `β_ℝ : ℝ^ι → V`, `t ↦ Σ_j t_j i(u_j)`.
 * **The moment map.** The derivative of `π` is `β_ℝ` at every point
-  (`TauCeti.Toric.hasMFDerivAt_facetTorusHom`), and `β_ℝ^* μ_Δ` is the moment map of the action of
-  `(ℝ / 2πℤ)^ι` (`TauCeti.Toric.IsDelzant.hamiltonianTorusData_delzantQuotientSymplecticForm`). So
+  (`TauCeti.Toric.hasMFDerivAt_facetTorusHom`), so it is the map induced by `π` on Lie algebras
+  (`TauCeti.Toric.groupLieAlgebraMap_toMultiplicative_facetTorusHom`), and `β_ℝ^* μ_Δ` is the
+  moment map of the action of `(ℝ / 2πℤ)^ι`
+  (`TauCeti.Toric.IsDelzant.hamiltonianTorusData_delzantQuotientSymplecticForm`). So
   `μ_Δ` itself is an invariant moment map of the action of `T` by symplectomorphisms
   (`TauCeti.Toric.IsDelzant.hamiltonianTorusData_residualTorus`); its image is `Δ`
   (`TauCeti.Toric.DelzantQuotient.range_reducedMomentMap`).
@@ -149,6 +151,23 @@ theorem hasMFDerivAt_facetTorusHom [DiscreteTopology (p • i).range] (θ : ι �
   refine (hsmooth.mdifferentiableAt (by simp)).hasMFDerivAt.congr_mfderiv ?_
   ext v
   exact congrArg (fun L : (ι → ℝ) →L[ℝ] V ↦ L v) h
+
+/-- **The Lie algebra map of the torus homomorphism.** Read on the multiplicative copies of the
+tori, the homomorphism `(ℝ / pℤ)^ι → V / p i(N)`, for a discrete rescaled lattice `p i(N)`, induces
+on Lie algebras the map `β_ℝ : ℝ^ι → V`, `t ↦ Σ_j t_j i(u_j)`. -/
+theorem groupLieAlgebraMap_toMultiplicative_facetTorusHom [DiscreteTopology (p • i).range] :
+    (AddMonoidHom.toMultiplicative (facetTorusHom i u p)).groupLieAlgebraMap
+        (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) 𝓘(ℝ, V) =
+      LinearMap.toContinuousLinearMap (Fintype.linearCombination ℝ fun j ↦ i (u j)) := by
+  -- The homomorphism is `facetTorusHom` read through the type synonym `Multiplicative`, whose
+  -- charted space (`Multiplicative.chartedSpace`) is that of the underlying type, and
+  -- `1 = ofAdd 0`; so its derivative at `1` is, by definition, that of `facetTorusHom` at `0`.
+  have h : HasMFDerivAt (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) 𝓘(ℝ, V)
+      (AddMonoidHom.toMultiplicative (facetTorusHom i u p)) 1
+      (LinearMap.toContinuousLinearMap (Fintype.linearCombination ℝ fun j ↦ i (u j))) :=
+    hasMFDerivAt_facetTorusHom (u := u) (0 : ι → AddCircle p)
+  ext ξ
+  exact (MonoidHom.groupLieAlgebraMap_apply _ _ ξ).trans (congrArg (· ξ) h.mfderiv)
 
 end Derivative
 
@@ -336,15 +355,11 @@ theorem hamiltonianTorusData_residualTorus
   have hT := hΔ.hamiltonianTorusData_delzantQuotientSymplecticForm hi hβ
   set φ := AddMonoidHom.toMultiplicative (facetTorusHom i u (2 * π))
   -- `φ` is `facetTorusHom` read through the type synonym `Multiplicative`, whose charted space
-  -- (`Multiplicative.chartedSpace`) is that of the underlying type, and `1 = ofAdd 0`; so the
-  -- derivative of `φ` at `1` is, by definition, that of `facetTorusHom` at `0`.
-  have hφ : HasMFDerivAt (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) 𝓘(ℝ, V) φ 1
-      (LinearMap.toContinuousLinearMap (Fintype.linearCombination ℝ fun j ↦ i (u j))) :=
-    hasMFDerivAt_facetTorusHom (u := u) (0 : ι → AddCircle (2 * π))
-  have hdφ : φ.groupLieAlgebraMap (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) 𝓘(ℝ, V) =
-      LinearMap.toContinuousLinearMap (Fintype.linearCombination ℝ fun j ↦ i (u j)) := by
-    ext ξ
-    exact (φ.groupLieAlgebraMap_apply _ ξ).trans (congrArg (· ξ) hφ.mfderiv)
+  -- (`Multiplicative.chartedSpace`) is that of the underlying type; so its smoothness is, by
+  -- definition, that of `facetTorusHom`.
+  have hφ : ContMDiff (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) 𝓘(ℝ, V) ∞ φ :=
+    contMDiff_facetTorusHom
+  have hdφ := groupLieAlgebraMap_toMultiplicative_facetTorusHom (i := i) (u := u) (p := 2 * π)
   have hsmul (g : Multiplicative (ι → AddCircle (2 * π))) (x : DelzantQuotient i u c) :
       g • x = φ g • x := by
     rw [← toAdd_vadd, ← toAdd_vadd, AddMonoidHom.coe_toMultiplicative, Function.comp_apply,
@@ -354,10 +369,8 @@ theorem hamiltonianTorusData_residualTorus
     ⟨Multiplicative.ofAdd θ, by
       rw [AddMonoidHom.coe_toMultiplicative, Function.comp_apply, Function.comp_apply, toAdd_ofAdd,
         hθ, ofAdd_toAdd]⟩
-  refine ⟨SmoothTwoForm.IsEquivariantMomentMap.of_comp_monoidHom φ hφ.mdifferentiableAt hsmul hφs
-    (by rw [hdφ]; exact hβ) (by rw [hdφ]; exact hT.toIsEquivariantMomentMap), fun q ↦ ?_⟩
-  obtain ⟨g, rfl⟩ := hφs q
-  simpa only [hsmul] using hT.mpullback_smul g
+  exact SmoothTwoForm.HamiltonianTorusData.of_comp_monoidHom φ (hφ.mdifferentiableAt (by simp))
+    hsmul hφs (by rw [hdφ]; exact hβ) (by rw [hdφ]; exact hT)
 
 end IsDelzant
 

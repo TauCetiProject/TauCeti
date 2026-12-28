@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Topology
 public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 public import TauCeti.Geometry.Manifold.Morse.Hessian
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Differential
+import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.ManifoldFamily
 import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Topology.Sets.Compacts
 
@@ -52,7 +53,9 @@ balls cover `K`. Consequently, for `n ≥ 2`, the `C^n` functions with only nond
 points in `K` form an open set (`TauCeti.isOpen_setOf_forall_isManifoldNondegenerateCriticalPoint`),
 and so do the smooth functions which are Morse on `K` (`TauCeti.isOpen_setOf_isMorseOn`); on a
 compact manifold so do the Morse functions (`TauCeti.isOpen_setOf_isMorse`). This is the openness
-half of the genericity of Morse functions.
+half of the genericity of Morse functions. Pulled back along a jointly `C²` family of functions, the
+same open condition says that nondegeneracy of the critical points in `K` persists for nearby
+parameters (`ContMDiff.eventually_forall_isManifoldNondegenerateCriticalPoint_curry`).
 
 The size of the perturbation can be read off a single compact coordinate set. If `K` is a compact
 subset of a chart target over which all critical points of `f` are nondegenerate, then every `g`
@@ -418,6 +421,27 @@ theorem isOpen_setOf_forall_isManifoldNondegenerateCriticalPoint (hn : 2 ≤ n) 
     IsOpen {f : C^n⟮I, M; 𝓘(ℝ), ℝ⟯ |
       ∀ x ∈ K, x ∈ criticalPoints I f → IsManifoldNondegenerateCriticalPoint I f x} :=
   isOpen_iff_mem_nhds.2 fun _ hf ↦ eventually_forall_isManifoldNondegenerateCriticalPoint hn hK hf
+
+/-- **Nondegeneracy on a compact set persists in a family.** Let `F` be a jointly `C²` family of
+functions on a boundaryless finite-dimensional manifold and `K` a compact set. If every critical
+point in `K` of the member at `p₀` is nondegenerate, then so is every critical point in `K` of the
+members at parameters close to `p₀`. -/
+theorem _root_.ContMDiff.eventually_forall_isManifoldNondegenerateCriticalPoint_curry
+    {E' H' P : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+    {J : ModelWithCorners ℝ E' H'} [TopologicalSpace P] [ChartedSpace H' P]
+    [IsManifold I 2 M] [IsManifold J 2 P] {F : P × M → ℝ} (hF : ContMDiff (J.prod I) 𝓘(ℝ) 2 F)
+    {K : Set M} (hK : IsCompact K) {p₀ : P}
+    (h : ∀ x ∈ K, x ∈ criticalPoints I (fun x ↦ F (p₀, x)) →
+      IsManifoldNondegenerateCriticalPoint I (fun x ↦ F (p₀, x)) x) :
+    ∀ᶠ p in 𝓝 p₀, ∀ x ∈ K, x ∈ criticalPoints I (fun x ↦ F (p, x)) →
+      IsManifoldNondegenerateCriticalPoint I (fun x ↦ F (p, x)) x := by
+  let f := ContMDiffMap.manifoldWeakWhitneyCurry
+    (⟨F, hF⟩ : C^2⟮J.prod I, P × M; 𝓘(ℝ), ℝ⟯)
+  have he (p : P) : ⇑(f p) = fun x ↦ F (p, x) :=
+    funext fun x ↦ ContMDiffMap.manifoldWeakWhitneyCurry_apply ⟨F, hF⟩ p x
+  simp only [← he] at h ⊢
+  exact f.continuous.continuousAt.eventually_mem
+    ((isOpen_setOf_forall_isManifoldNondegenerateCriticalPoint le_rfl hK).mem_nhds h)
 
 /-- On a compact manifold and for `n ≥ 2`, the `C^n` functions all of whose critical points are
 nondegenerate form an open set in the weak Whitney topology. -/

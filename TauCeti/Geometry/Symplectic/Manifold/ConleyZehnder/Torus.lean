@@ -57,7 +57,7 @@ sphere glued from two caps replaced by the torus glued from two cylinders.
   by a loop `k` of unitary maps, and the index read in them changes by twice the winding of
   `det k` (`TauCeti.SmoothTwoForm.frameConleyZehnderIndex_mul_two_pi_eq_of_complex`).
 * **Reference frames.** Changing the reference frame shifts the indices through `u` and `u'` by the
-  same amount (`TauCeti.IsSmoothCylinder.conleyZehnderIndex_eq_add_maslovIndex`), so the law for a
+  same amount (`TauCeti.IsSmoothCylinder.conleyZehnderIndex_eq_sub_maslovIndex`), so the law for a
   unitary reference frame gives it for every reference frame.
 
 ## Main results
@@ -280,8 +280,8 @@ theorem IsSmoothCylinder.conleyZehnderIndex_eq_sub_two_mul_torusClutchingNumber
     (((φ₀ 0).toLinearEquiv.finrank_eq).trans (ψ₀ 0).toLinearEquiv.finrank_eq.symm)
   have he' : ∀ v w, imInnerSymplecticForm G₀ (e.toContinuousLinearEquiv v)
       (e.toContinuousLinearEquiv w) = ω₀ v w := he.apply
-  rw [hu'.conleyZehnderIndex_eq_add_maslovIndex h (hψ₀.trans _ he') (fun v ↦ hψ₀₁ _) hφ₀ hφ₀₁ hΦ
-      hΦσ, hu.conleyZehnderIndex_eq_add_maslovIndex h (hψ₀.trans _ he') (fun v ↦ hψ₀₁ _) hφ₀ hφ₀₁
+  rw [hu'.conleyZehnderIndex_eq_sub_maslovIndex h (hψ₀.trans _ he') (fun v ↦ hψ₀₁ _) hφ₀ hφ₀₁ hΦ
+      hΦσ, hu.conleyZehnderIndex_eq_sub_maslovIndex h (hψ₀.trans _ he') (fun v ↦ hψ₀₁ _) hφ₀ hφ₀₁
       hΦ hΦσ, hu'.conleyZehnderIndex_trans h hψ₀ hψ₀₁ _ he',
     hu.conleyZehnderIndex_trans h hψ₀ hψ₀₁ _ he', hu'.conleyZehnderIndex_eq h hψ₀ hψ₀₁ hχ',
     hu.conleyZehnderIndex_eq h hψ₀ hψ₀₁ hχ, hlaw]

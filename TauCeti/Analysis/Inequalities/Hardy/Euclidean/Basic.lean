@@ -11,6 +11,7 @@ import TauCeti.Analysis.Calculus.SegmentIncrement
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.MeasureTheory.Integral.Hardy
+import TauCeti.MeasureTheory.Integral.Lebesgue.Semicontinuity
 import TauCeti.MeasureTheory.Integral.NormRpow
 
 /-!
@@ -212,27 +213,15 @@ private theorem lintegral_inv_enorm_sq_mul_sq_eq_top_of_nontrivial
     (μ : Measure E) [μ.IsAddHaarMeasure]
     (hn : finrank ℝ E ≤ 2) {ζ : E → ℝ} (hζ : ContinuousAt ζ 0) (h0 : ζ 0 ≠ 0) :
     ∫⁻ x, ‖x‖ₑ⁻¹ ^ 2 * ENNReal.ofReal (ζ x ^ 2) ∂μ = ∞ := by
-  set c : ℝ := ζ 0 ^ 2 / 4 with hc_def
-  have hc : 0 < c := by positivity
-  obtain ⟨δ, hδ, hball⟩ : ∃ δ > 0, ∀ x ∈ ball (0 : E) δ, c ≤ ζ x ^ 2 := by
-    have hlim : Filter.Tendsto (fun x ↦ ζ x ^ 2) (𝓝 0) (𝓝 (ζ 0 ^ 2)) := (hζ.pow 2).tendsto
-    have hlt : c < ζ 0 ^ 2 := by rw [hc_def]; linarith [pow_pos (abs_pos.2 h0) 2, sq_abs (ζ 0)]
-    obtain ⟨δ, hδ, h⟩ := Metric.eventually_nhds_iff_ball.1 (hlim.eventually (lt_mem_nhds hlt))
-    exact ⟨δ, hδ, fun x hx ↦ (h x hx).le⟩
-  have hkernel : ∫⁻ x in ball (0 : E) δ, ‖x‖ₑ⁻¹ ^ 2 ∂μ = ∞ := by
-    have hs : (-2 : ℝ) ≤ -(finrank ℝ E : ℝ) := by
-      have : (finrank ℝ E : ℝ) ≤ 2 := by exact_mod_cast hn
-      linarith
-    have h := setLIntegral_enorm_sub_rpow_eq_top_of_mem_interior (mu := μ)
-      (Ω := ball (0 : E) δ) (x := 0) hs (by rw [isOpen_ball.interior_eq]; exact mem_ball_self hδ)
-    simpa only [zero_sub, eNorm_neg, ENNReal.rpow_neg, ENNReal.rpow_two, ENNReal.inv_pow] using h
-  have htop : ∫⁻ x in ball (0 : E) δ, ‖x‖ₑ⁻¹ ^ 2 * ENNReal.ofReal c ∂μ = ∞ := by
-    rw [lintegral_mul_const' _ _ ENNReal.ofReal_ne_top, hkernel,
-      ENNReal.top_mul (ENNReal.ofReal_pos.mpr hc).ne']
-  refine eq_top_mono ?_ htop
-  exact (setLIntegral_mono' measurableSet_ball fun x hx ↦
-    mul_le_mul' le_rfl (ENNReal.ofReal_le_ofReal (hball x hx))).trans
-      (setLIntegral_le_lintegral _ _)
+  refine LowerSemicontinuousAt.lintegral_mul_eq_top (b := (0 : E))
+    (ENNReal.continuous_ofReal.continuousAt.comp (hζ.pow 2)).lowerSemicontinuousAt
+    (ENNReal.ofReal_pos.2 (sq_pos_of_ne_zero h0)).ne' fun S hS ↦ ?_
+  have hs : (-2 : ℝ) ≤ -(finrank ℝ E : ℝ) := by
+    have : (finrank ℝ E : ℝ) ≤ 2 := by exact_mod_cast hn
+    linarith
+  have h := setLIntegral_enorm_sub_rpow_eq_top_of_mem_interior (mu := μ) hs
+    (mem_interior_iff_mem_nhds.2 hS)
+  simpa only [zero_sub, eNorm_neg, ENNReal.rpow_neg, ENNReal.rpow_two, ENNReal.inv_pow] using h
 
 omit [Nontrivial E] in
 /-- **Divergence of the inverse-square integral in dimension at most two.** If `ζ` is

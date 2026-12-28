@@ -17,6 +17,7 @@ public import TauCeti.Topology.Discrete
 import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.Topology.Algebra.Group.OpenQuotient
 import TauCeti.Topology.Algebra.Group.Quotient.RightRel
+import TauCeti.Topology.Algebra.GroupAction.Minimal
 
 /-!
 # Quotients of topological groups by subgroups
@@ -207,17 +208,13 @@ dense subgroup, normal or not, is indiscrete. -/]
 theorem indiscreteTopology_of_dense {G : Type*} [Group G] [TopologicalSpace G]
     [SeparatelyContinuousMul G] {N : Subgroup G} (hN : Dense (N : Set G)) :
     IndiscreteTopology (G ⧸ N) := by
-  refine ⟨top_unique fun U hU ↦ (TopologicalSpace.isOpen_top_iff U).2 ?_⟩
-  rcases U.eq_empty_or_nonempty with rfl | ⟨u, hu⟩
-  · exact .inl rfl
-  refine .inr (Set.eq_univ_of_forall fun y ↦ ?_)
-  induction y using QuotientGroup.induction_on with | _ y
-  induction u using QuotientGroup.induction_on with | _ u
-  -- The left translates `y * n` lying over `U` form an open set, which meets the dense `N`.
-  have hV : IsOpen (((↑) ∘ (y * ·) : G → G ⧸ N) ⁻¹' U) :=
-    hU.preimage (continuous_mk.comp SeparatelyContinuousMul.continuous_const_mul)
-  obtain ⟨n, hnV, hnN⟩ := hN.inter_open_nonempty _ hV ⟨y⁻¹ * u, by simpa using hu⟩
-  rwa [Set.mem_preimage, Function.comp_apply, QuotientGroup.mk_mul_of_mem _ hnN] at hnV
+  have : MulAction.IsMinimal N.op G := by
+    refine ⟨fun x ↦ ?_⟩
+    have hr : DenseRange (x * ·) := (Equiv.mulLeft x).surjective.denseRange
+    refine Dense.mono ?_ (hr.dense_image SeparatelyContinuousMul.continuous_const_mul hN)
+    rintro _ ⟨g, hg, he⟩
+    exact ⟨⟨MulOpposite.op g, hg⟩, he⟩
+  exact TauCeti.indiscreteTopology_orbitRelQuotient_of_isMinimal N.op G
 
 end QuotientGroup
 

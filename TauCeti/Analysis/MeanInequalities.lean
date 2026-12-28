@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
 import Mathlib.Algebra.QuadraticDiscriminant
 import Mathlib.Data.Multiset.Fintype
 import TauCeti.Algebra.Order.Field.Basic
+import TauCeti.Analysis.SpecialFunctions.Log.NegMulLog
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 import TauCeti.RingTheory.MvPolynomial.Symmetric.NewtonMaclaurin
@@ -89,11 +90,15 @@ inequality of arithmetic and geometric means.
   in a bound `M ≤ A + B M^θ N^(1 - θ)`.
 * `Real.mul_rpow_mul_rpow_le_half_add`: Young's inequality
   `K X^θ F^(1 - θ) ≤ F / 2 + (2 K)^(1/θ) X`, which absorbs half of `F`.
+* `Real.le_mul_add_mul_rpow_mul_of_le_rpow_mul_rpow`: its consequence for interpolation,
+  `x ≤ z^(1 - τ) y^τ` and `y ≤ K g + x` give `x ≤ ε g + C ε^(-τ / (1 - τ)) z` for `0 < ε ≤ 1`.
 * `Real.mul_rpow_sub_one_le_sub_one_mul_rpow_add_one`: Young's inequality with the conjugate
   exponent `p / (p - 1)`, in the form `p x^(p - 1) ≤ (p - 1) x^p + 1` for `1 < p` and `0 ≤ x`.
 * `Real.sq_le_four_mul_mul_of_forall_le`: minimizing over `r > 0`, a bound
   `0 ≤ d ≤ a / r + r b` for every `r > 0` gives `d ^ 2 ≤ 4 a b`, as in pointwise interpolation
   inequalities.
+* `NNReal.sq_le_mul_of_forall_two_mul_le`: the case `2 r ≤ q a + q⁻¹ b` in `ℝ≥0`, which gives
+  `r ^ 2 ≤ a b`.
 * `Real.mul_rpow_one_add_le_mul_sq_add`: Young's inequality
   `x y^(1 + θ) ≤ ν y^2 + ν^(1 - q) x^q`, `q = 2 / (1 - θ)`, `-1 ≤ θ < 1`, which absorbs `ν y^2`.
 * `Real.mul_le_mul_rpow_add_div_mul_rpow`: Young's inequality with a parameter,
@@ -125,6 +130,9 @@ inequality of arithmetic and geometric means.
   `σ i` agree).
 * `Real.prod_le_sum_div_card_pow`: AM-GM with natural powers,
   `∏ i ∈ s, a i ≤ ((∑ i ∈ s, a i) / #s) ^ #s` for nonnegative `a i`.
+* `Finset.sum_div_card_pow_sum_le_prod_pow_self`: the exponential form, for natural
+  numbers, of the entropy bound `Real.sum_negMulLog_le`: `(S / #s) ^ S ≤ ∏ i ∈ s, a i ^ a i` with
+  `S = ∑ i ∈ s, a i`.
 * `Multiset.esymm_div_choose_rpow_le_rpow`,
   `Multiset.esymm_div_choose_rpow_le_rpow_of_nonneg`: Maclaurin's inequalities in root form, on
   the cone `σ_1, …, σ_l > 0` and for nonnegative reals.
@@ -354,6 +362,45 @@ theorem mul_rpow_mul_rpow_le_half_add {K X F θ : ℝ} (hK : 0 ≤ K) (hX : 0 �
         · exact mul_le_of_le_one_left hp₂ (by linarith)
     _ = _ := by ring
 
+/-- **Young's inequality for interpolation with a small parameter.** Let `0 ≤ τ < 1` and
+`0 < ε ≤ 1`. If `x ≤ z ^ (1 - τ) * y ^ τ` and `y ≤ K g + x`, then `x` is at most `ε g` plus a
+multiple of `z` that grows like the power `ε ^ (-(τ / (1 - τ)))`. This turns a multiplicative
+interpolation inequality, whose stronger norm `y` is controlled by `g` and `x`, into an additive
+one. -/
+theorem le_mul_add_mul_rpow_mul_of_le_rpow_mul_rpow {x y z g K τ ε : ℝ} (hy : 0 ≤ y) (hz : 0 ≤ z)
+    (hg : 0 ≤ g) (hK : 0 ≤ K) (hτ0 : 0 ≤ τ) (hτ1 : τ < 1) (hε : 0 < ε) (hε1 : ε ≤ 1)
+    (hxyz : x ≤ z ^ (1 - τ) * y ^ τ) (hyg : y ≤ K * g + x) :
+    x ≤ ε * g + 4 * (2 * K + 2) ^ (τ / (1 - τ)) * ε ^ (-(τ / (1 - τ))) * z := by
+  rcases le_total x 0 with hx | hx
+  · exact hx.trans (by positivity)
+  have hτ : 0 < 1 - τ := sub_pos.2 hτ1
+  -- Young's inequality with the factor `(K + 1) / ε` absorbs `x / 2`, as `1 ≤ (K + 1) / ε`.
+  have h := mul_rpow_mul_rpow_le_half_add (K := (K + 1) / ε) (by positivity) hz hy hτ
+    (sub_le_self 1 hτ0)
+  rw [sub_sub_cancel] at h
+  have hP : (2 * ((K + 1) / ε)) ^ (1 - τ)⁻¹ =
+      2 * ((K + 1) / ε) * ((2 * K + 2) ^ (τ / (1 - τ)) * ε ^ (-(τ / (1 - τ)))) := by
+    have e : (1 - τ)⁻¹ = 1 + τ / (1 - τ) := by field_simp; ring
+    have e' : 2 * ((K + 1) / ε) = (2 * K + 2) / ε := by ring
+    rw [e, rpow_add (by positivity), rpow_one, e', div_rpow (by positivity) hε.le,
+      rpow_neg hε.le, ← div_eq_mul_inv]
+  rw [hP] at h
+  set P := (2 * K + 2) ^ (τ / (1 - τ)) * ε ^ (-(τ / (1 - τ)))
+  have hx' : ε * x ≤ x := mul_le_of_le_one_left hx hε1
+  have h1 := (mul_le_mul_of_nonneg_left hxyz (by positivity : 0 ≤ (K + 1) / ε)).trans h
+  have h2 : (K + 1) * x ≤ ε * (y / 2) + 2 * (K + 1) * P * z := by
+    calc (K + 1) * x = ε * ((K + 1) / ε * x) := by field_simp
+      _ ≤ ε * (y / 2 + 2 * ((K + 1) / ε) * P * z) := by gcongr
+      _ = _ := by field_simp
+  have h3 : (K + 1) * x ≤ (K + 1) * (ε * g + 4 * P * z) := by
+    have : ε * y ≤ ε * (K * g + x) := by gcongr
+    have : 0 ≤ K * x := by positivity
+    have : 0 ≤ ε * g := by positivity
+    have : 0 ≤ K * (ε * g) := by positivity
+    linarith
+  calc x ≤ ε * g + 4 * P * z := le_of_mul_le_mul_left h3 (by positivity)
+    _ = _ := by ring
+
 /-- Young's inequality `1 · y ≤ 1 / p + y ^ q / q` for `y = x ^ (p - 1)` and the conjugate
 exponent `q = p / (p - 1)`, in the form `p x ^ (p - 1) ≤ (p - 1) x ^ p + 1`. -/
 theorem mul_rpow_sub_one_le_sub_one_mul_rpow_add_one {p x : ℝ} (hp : 1 < p) (hx : 0 ≤ x) :
@@ -438,6 +485,23 @@ theorem mul_le_mul_rpow_add_div_mul_rpow {a b p q ε : ℝ} (ha : 0 ≤ a) (hb :
         field_simp [hpq.ne_zero, hpq.symm.ne_zero]
 
 end Real
+
+namespace NNReal
+
+open scoped NNReal
+
+/-- If `2 r ≤ q a + q⁻¹ b` for all `q > 0`, then `r ^ 2 ≤ a b`. This is a converse of
+`two_mul_le_add_of_sq_le_mul`. -/
+theorem sq_le_mul_of_forall_two_mul_le {r a b : ℝ≥0}
+    (h : ∀ q : ℝ≥0, q ≠ 0 → 2 * r ≤ q * a + q⁻¹ * b) : r ^ 2 ≤ a * b := by
+  have key : (2 * r : ℝ) ^ 2 ≤ 4 * b * a := by
+    refine Real.sq_le_four_mul_mul_of_forall_le (by positivity) fun q hq ↦ ?_
+    lift q to ℝ≥0 using hq.le
+    have hq' : (2 * r : ℝ) ≤ q * a + (q : ℝ)⁻¹ * b := mod_cast h q (mod_cast hq.ne')
+    rwa [add_comm, div_eq_inv_mul]
+  exact_mod_cast (by linarith : (r : ℝ) ^ 2 ≤ a * b)
+
+end NNReal
 
 namespace ENNReal
 
@@ -792,6 +856,30 @@ theorem prod_le_sum_div_card_pow {ι : Type*} (s : Finset ι) (a : ι → ℝ)
           div_pow, sq_sqrt (Finset.sum_nonneg ha), sq_sqrt (Nat.cast_nonneg _)]
 
 end Real
+
+namespace Finset
+
+open Real
+
+/-- By convexity of `x log x`, a product `∏ i ∈ s, a i ^ a i` of natural numbers is at least its
+value at the balanced point: `(S / #s) ^ S ≤ ∏ i ∈ s, a i ^ a i` with `S = ∑ i ∈ s, a i`. -/
+theorem sum_div_card_pow_sum_le_prod_pow_self {ι : Type*} (s : Finset ι) (a : ι → ℕ) :
+    ((∑ i ∈ s, a i : ℕ) / #s : ℝ) ^ (∑ i ∈ s, a i) ≤ ∏ i ∈ s, (a i : ℝ) ^ a i := by
+  rcases Nat.eq_zero_or_pos (∑ i ∈ s, a i) with hS | hS
+  · rw [hS, pow_zero]
+    exact (prod_eq_one fun i hi ↦ by rw [sum_eq_zero_iff.1 hS i hi, pow_zero]).ge
+  have hS' : (0 : ℝ) < (∑ i ∈ s, a i : ℕ) := mod_cast hS
+  have hcard : (0 : ℝ) < #s := mod_cast (nonempty_of_sum_ne_zero hS.ne').card_pos
+  have hpos : 0 < ∏ i ∈ s, (a i : ℝ) ^ a i := prod_pos fun i _ ↦ mod_cast Nat.pow_self_pos
+  -- The logarithm of the claim is the entropy bound `∑ negMulLog (a i) ≤ negMulLog S + S * log #s`.
+  have h := sum_negMulLog_le (s := s) (x := fun i ↦ (a i : ℝ)) fun _ _ ↦ Nat.cast_nonneg _
+  simp only [negMulLog, neg_mul, sum_neg_distrib] at h
+  rw [← log_le_log_iff (pow_pos (div_pos hS' hcard) _) hpos, log_pow, log_div hS'.ne' hcard.ne',
+    log_prod fun i _ ↦ (mod_cast Nat.pow_self_pos.ne' : (a i : ℝ) ^ a i ≠ 0),
+    sum_congr rfl fun i _ ↦ log_pow (a i : ℝ) (a i), Nat.cast_sum]
+  linarith
+
+end Finset
 
 namespace Multiset
 

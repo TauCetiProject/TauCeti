@@ -5,44 +5,43 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Group.Integral
-public import TauCeti.MeasureTheory.Group.Convolution.Power
+public import TauCeti.Probability.MarkovChain.Harmonic
+public import TauCeti.Probability.MarkovChain.RandomWalk
+public import TauCeti.Probability.RandomWalk.Group.Speed
 import TauCeti.Algebra.Order.Hom.GroupNorm
 import TauCeti.MeasureTheory.Group.Convolution.Integrable
+import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Group.IntegralConvolution
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Topology.Sequences
 
 /-!
-# The linear drift of a random walk and additive functions (Karlsson–Ledrappier)
+# The speed of a random walk and additive functions (Karlsson–Ledrappier)
 
 Let `μ` be a probability measure on a countable discrete group `Γ`, the step law of the random
-walk that multiplies its position on the right by independent steps of law `μ`, so that started
-at the identity its position at time `n` has law `μ^{*n} = μ.mconvolutionPower n`. Let `ℓ` be a
-symmetric subadditive function on `Γ` (for instance a word length) with finite first moment
-`∫ ℓ dμ`. Karlsson and Ledrappier showed that the linear drift of `ℓ` along the walk is
-carried by a function `φ` with `|φ (a * b) - φ b| ≤ ℓ a`: the expected increment of `φ` along one
-step from any point is the constant `∫ φ dμ`, and this constant is a limit point of the averaged
-expected lengths `E ℓ(X_n) / n = (∫ ℓ dμ^{*n}) / n`.
+walk `μ.multiplicativeWalk` that multiplies its position on the right by independent steps of law
+`μ`, so that started at the identity its position `X_n` at time `n` has law
+`μ^{*n} = μ.mconvolutionPower n`. Let `ℓ` be a symmetric subadditive function on `Γ` (for instance
+a word length) with finite first moment `∫ ℓ dμ`, and let `l(μ, ℓ) = lim E ℓ(X_n) / n` be the speed
+`μ.walkSpeed ℓ` of the walk. Karlsson and Ledrappier showed that the speed is carried by a function
+`φ` with `|φ (a * b) - φ b| ≤ ℓ a`: the expected increment of `φ` along one step from any point is
+the speed.
 
 The function `φ` is a limit, along a subsequence, of the Cesàro averages of
 `a ↦ E ℓ(a X_k) - E ℓ(X_k)`; such a subsequence exists by Tychonoff's theorem, since `Γ` is
 countable. For each `a`, the function `x ↦ φ (a * x) - φ x` is then bounded and harmonic for the
 walk. When every bounded harmonic function is constant (the Liouville property of the walk), `φ`
-is additive, and for a symmetric step law the averaged expected lengths have `0` as a limit point.
-Together with the convergence of `E ℓ(X_n) / n` to the speed of the walk, this shows that the
-speed is the mean `∫ φ dμ` of an additive function, and that a symmetric walk with the Liouville
-property has speed `0`.
+is additive. So the speed of a walk with the Liouville property is the mean `∫ φ dμ` of an additive
+function, and it is `0` when the step law is symmetric.
 
 ## Main results
 
-* `MeasureTheory.Measure.exists_forall_integral_mul_eq_add_integral`: there is `φ` with
-  `φ 1 = 0`, `|φ (a * b) - φ b| ≤ ℓ a`, `∫ φ (a * g) dμ(g) = φ a + ∫ φ dμ` for every `a`, and
-  `∫ φ dμ` a limit point of `(∫ ℓ dμ^{*n}) / n`.
-* `MeasureTheory.Measure.exists_hom_mapClusterPt_integral_of_liouville`: if every bounded
-  harmonic function of the walk is constant, then `φ` can be taken additive with `|φ| ≤ ℓ`.
-* `MeasureTheory.Measure.mapClusterPt_zero_integral_div_of_liouville`: if moreover `μ` is
-  invariant under inversion, then `0` is a limit point of `(∫ ℓ dμ^{*n}) / n`.
+* `MeasureTheory.Measure.exists_forall_integral_mul_eq_add_walkSpeed`: there is `φ` with
+  `φ 1 = 0`, `|φ (a * b) - φ b| ≤ ℓ a` and `∫ φ (a * g) dμ(g) = φ a + l(μ, ℓ)` for every `a`.
+* `MeasureTheory.Measure.exists_hom_integral_eq_walkSpeed`: if the walk has the Liouville
+  property, then `φ` can be taken additive with `|φ| ≤ ℓ`, and `∫ φ dμ = l(μ, ℓ)`.
+* `MeasureTheory.Measure.walkSpeed_eq_zero_of_hasLiouvilleProperty`: if moreover `μ` is symmetric,
+  then `l(μ, ℓ) = 0`.
 
 ## References
 
@@ -204,16 +203,15 @@ variable [Countable Γ]
 /-- **The Karlsson–Ledrappier function.** Let `μ` be a probability measure on a countable discrete
 group and `ℓ` a symmetric subadditive, `μ`-integrable function. There is a function `φ` with
 `φ 1 = 0` and `|φ (a * b) - φ b| ≤ ℓ a` whose expected increment along one step of the walk is the
-same constant `∫ φ dμ` from every point `a`, and this constant is a limit point of the averaged
-expected lengths `(∫ ℓ dμ^{*n}) / n`. -/
-theorem exists_forall_integral_mul_eq_add_integral (μ : Measure Γ) [IsProbabilityMeasure μ]
+speed `l(μ, ℓ)` from every point `a`. In particular (`a = 1`) the speed is the mean `∫ φ dμ`. -/
+theorem exists_forall_integral_mul_eq_add_walkSpeed (μ : Measure Γ) [IsProbabilityMeasure μ]
     (hmul : ∀ a b, ℓ (a * b) ≤ ℓ a + ℓ b) (hinv : ∀ a, ℓ a⁻¹ = ℓ a)
     (hℓ : Integrable ℓ μ) :
     ∃ φ : Γ → ℝ, φ 1 = 0 ∧ (∀ a b, |φ (a * b) - φ b| ≤ ℓ a) ∧
-      (∀ a, ∫ g, φ (a * g) ∂μ = φ a + ∫ g, φ g ∂μ) ∧
-      MapClusterPt (∫ g, φ g ∂μ) atTop (fun n : ℕ ↦ (∫ g, ℓ g ∂μ.mconvolutionPower n) / n) := by
-  have hint := integrable_mconvolutionPower_of_le_add Measurable.of_discrete
-    (fun a ↦ (abs_nonneg _).trans (abs_map_mul_sub_le_of_map_mul_le_add hmul hinv a 1)) hmul hℓ
+      ∀ a, ∫ g, φ (a * g) ∂μ = φ a + μ.walkSpeed ℓ := by
+  have hℓ0 (a : Γ) : 0 ≤ ℓ a :=
+    (abs_nonneg _).trans (abs_map_mul_sub_le_of_map_mul_le_add hmul hinv a 1)
+  have hint := integrable_mconvolutionPower_of_le_add Measurable.of_discrete hℓ0 hmul hℓ
   -- The Cesàro averages lie in the compact set of functions bounded by `ℓ`, which is sequentially
   -- compact because `Γ` is countable.
   obtain ⟨φ, -, ψ, hψ, hlim⟩ :=
@@ -221,62 +219,56 @@ theorem exists_forall_integral_mul_eq_add_integral (μ : Measure Γ) [IsProbabil
       (x := fun n ↦ ces μ ℓ n) fun n b _ ↦ abs_le.1 (abs_ces_le hmul hinv n b)
   have hφ (b : Γ) : Tendsto (fun j ↦ ces μ ℓ (ψ j) b) atTop (𝓝 (φ b)) :=
     tendsto_pi_nhds.1 hlim b
-  have hφ1 : φ 1 = 0 := tendsto_nhds_unique (hφ 1) (by simp)
-  have hbd (a b : Γ) : |φ (a * b) - φ b| ≤ ℓ a :=
-    le_of_tendsto' ((hφ (a * b)).sub (hφ b)).abs fun j ↦ abs_ces_mul_sub_le hmul hinv _ a b
+  have hψ' : Tendsto (fun j ↦ ((ψ j : ℕ) : ℝ)⁻¹) atTop (𝓝 0) :=
+    tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_atTop.comp hψ.tendsto_atTop)
+  refine ⟨φ, tendsto_nhds_unique (hφ 1) (by simp), fun a b ↦
+    le_of_tendsto' ((hφ (a * b)).sub (hφ b)).abs fun j ↦ abs_ces_mul_sub_le hmul hinv _ a b,
+    fun a ↦ ?_⟩
   -- Dominated convergence passes the integrals against one step to the limit.
-  have hstep (a : Γ) :
-      Tendsto (fun j ↦ ∫ g, ces μ ℓ (ψ j) (a * g) ∂μ) atTop (𝓝 (∫ g, φ (a * g) ∂μ)) :=
+  have hstep : Tendsto (fun j ↦ ∫ g, ces μ ℓ (ψ j) (a * g) ∂μ) atTop (𝓝 (∫ g, φ (a * g) ∂μ)) :=
     tendsto_integral_of_dominated_convergence (fun g ↦ ℓ a + ℓ g)
       (fun _ ↦ Measurable.of_discrete.aestronglyMeasurable) ((integrable_const _).add hℓ)
       (fun _ ↦ ae_of_all _ fun g ↦
         (Real.norm_eq_abs _).symm ▸ (abs_ces_le hmul hinv _ _).trans (hmul a g))
       (ae_of_all _ fun g ↦ hφ (a * g))
-  have hmean : Tendsto (fun j ↦ ∫ g, ces μ ℓ (ψ j) g ∂μ) atTop (𝓝 (∫ g, φ g ∂μ)) := by
-    simpa using hstep 1
-  have hψ' : Tendsto (fun j ↦ ((ψ j : ℕ) : ℝ)⁻¹) atTop (𝓝 0) :=
-    tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_atTop.comp hψ.tendsto_atTop)
-  have herr (a : Γ) :
+  -- The means of the Cesàro averages converge to the speed.
+  have hmean : Tendsto (fun j ↦ ∫ g, ces μ ℓ (ψ j) g ∂μ) atTop (𝓝 (μ.walkSpeed ℓ)) := by
+    have h := ((tendsto_integral_div_walkSpeed Measurable.of_discrete hℓ0 hmul hℓ).comp
+      hψ.tendsto_atTop).sub (hψ'.mul_const (∫ g, ℓ g ∂μ.mconvolutionPower 0))
+    rw [zero_mul, sub_zero] at h
+    refine h.congr fun j ↦ ?_
+    rw [integral_ces hmul hinv hint, Function.comp_apply]
+    ring
+  have herr :
       Tendsto (fun j ↦ ((ψ j : ℕ) : ℝ)⁻¹ * (incr μ ℓ (ψ j) a - incr μ ℓ 0 a)) atTop (𝓝 0) := by
     refine squeeze_zero_norm (fun j ↦ ?_) (by simpa using hψ'.mul_const (2 * ℓ a))
     rw [Real.norm_eq_abs, abs_mul, abs_inv, Nat.abs_cast]
     gcongr
     linarith [abs_sub (incr μ ℓ (ψ j) a) (incr μ ℓ 0 a), abs_incr_le (μ := μ) hmul hinv (ψ j) a,
       abs_incr_le (μ := μ) hmul hinv 0 a]
-  refine ⟨φ, hφ1, hbd, fun a ↦ tendsto_nhds_unique (hstep a) ?_, ?_⟩
-  · simp_rw [integral_ces_mul hmul hinv hℓ]
-    simpa using ((hφ a).add (herr a)).add hmean
-  · refine MapClusterPt.of_comp hψ.tendsto_atTop (Tendsto.mapClusterPt ?_)
-    have h (n : ℕ) : (∫ g, ℓ g ∂μ.mconvolutionPower n) / n =
-        ∫ g, ces μ ℓ n g ∂μ + (n : ℝ)⁻¹ * ∫ g, ℓ g ∂μ.mconvolutionPower 0 := by
-      rw [integral_ces hmul hinv hint]
-      ring
-    simp only [Function.comp_def, h]
-    simpa using hmean.add (hψ'.mul_const (∫ g, ℓ g ∂μ.mconvolutionPower 0))
+  refine tendsto_nhds_unique hstep ?_
+  simp_rw [integral_ces_mul hmul hinv hℓ]
+  simpa using ((hφ a).add herr).add hmean
 
 /-- **Karlsson–Ledrappier.** Let `μ` be a probability measure on a countable discrete group and
-`ℓ` a symmetric subadditive, `μ`-integrable function. If the walk with step law `μ` has the
-Liouville property, that is, every bounded function `u` with `∫ u (x * g) dμ(g) = u x` for all
-`x` is constant, then there is an additive function `φ` with
-`|φ| ≤ ℓ` whose mean `∫ φ dμ` is a limit point of the averaged expected lengths
-`(∫ ℓ dμ^{*n}) / n`. -/
-theorem exists_hom_mapClusterPt_integral_of_liouville (μ : Measure Γ) [IsProbabilityMeasure μ]
+`ℓ` a symmetric subadditive, `μ`-integrable function, such as the word length of a generating
+family. If the random walk with step law `μ` has the Liouville property, then its speed for `ℓ` is
+the mean `∫ φ dμ` of an additive function `φ` with `|φ| ≤ ℓ`. -/
+theorem exists_hom_integral_eq_walkSpeed (μ : Measure Γ) [IsProbabilityMeasure μ]
     (hmul : ∀ a b, ℓ (a * b) ≤ ℓ a + ℓ b) (hinv : ∀ a, ℓ a⁻¹ = ℓ a)
-    (hℓ : Integrable ℓ μ)
-    (hL : ∀ u : Γ → ℝ, (∃ C, ∀ x, |u x| ≤ C) → (∀ x, ∫ g, u (x * g) ∂μ = u x) →
-      ∀ x y, u x = u y) :
+    (hℓ : Integrable ℓ μ) (hL : (multiplicativeWalk μ).HasLiouvilleProperty) :
     ∃ φ : Γ → ℝ, (∀ a b, φ (a * b) = φ a + φ b) ∧ (∀ g, |φ g| ≤ ℓ g) ∧
-      MapClusterPt (∫ g, φ g ∂μ) atTop (fun n : ℕ ↦ (∫ g, ℓ g ∂μ.mconvolutionPower n) / n) := by
-  obtain ⟨φ, hφ1, hbd, hstep, hcl⟩ := exists_forall_integral_mul_eq_add_integral μ hmul hinv hℓ
+      ∫ g, φ g ∂μ = μ.walkSpeed ℓ := by
+  obtain ⟨φ, hφ1, hbd, hstep⟩ := exists_forall_integral_mul_eq_add_walkSpeed μ hmul hinv hℓ
   have hφℓ (b : Γ) : |φ b| ≤ ℓ b := by simpa [hφ1] using hbd b 1
   have hφint (c : Γ) : Integrable (fun g ↦ φ (c * g)) μ :=
     ((integrable_const (ℓ c)).add hℓ).mono' Measurable.of_discrete.aestronglyMeasurable
-      (ae_of_all _ fun g ↦ by
-        simp only [Real.norm_eq_abs, Pi.add_apply]
-        linarith [abs_sub_abs_le_abs_sub (φ (c * g)) (φ g), hbd c g, hφℓ g])
-  refine ⟨φ, fun a b ↦ ?_, hφℓ, hcl⟩
+      (ae_of_all _ fun g ↦ (hφℓ (c * g)).trans (hmul c g))
+  refine ⟨φ, fun a b ↦ ?_, hφℓ, by simpa [hφ1] using hstep 1⟩
   -- `x ↦ φ (a * x) - φ x` is bounded and harmonic, hence constant.
-  have hu := hL (fun x ↦ φ (a * x) - φ x) ⟨ℓ a, hbd a⟩ (fun x ↦ by
+  have hu := ProbabilityTheory.Kernel.hasLiouvilleProperty_iff.1 hL (fun x ↦ φ (a * x) - φ x)
+    .of_discrete ⟨ℓ a, hbd a⟩ (ProbabilityTheory.Kernel.isHarmonic_iff.2 fun x ↦ by
+    rw [integral_multiplicativeWalk _ _ Measurable.of_discrete.aestronglyMeasurable]
     simp_rw [← mul_assoc]
     rw [integral_sub (hφint (a * x)) (hφint x), hstep, hstep]
     ring) b 1
@@ -284,16 +276,17 @@ theorem exists_hom_mapClusterPt_integral_of_liouville (μ : Measure Γ) [IsProba
   linarith
 
 /-- **Karlsson–Ledrappier, symmetric case.** Let `μ` be a probability measure on a countable
-discrete group, invariant under inversion, and `ℓ` a symmetric subadditive, `μ`-integrable
-function. If the walk with step law `μ` has the Liouville property, then `0` is a limit point of
-the averaged expected lengths `(∫ ℓ dμ^{*n}) / n`. -/
-theorem mapClusterPt_zero_integral_div_of_liouville (μ : Measure Γ) [IsProbabilityMeasure μ]
-    [μ.IsInvInvariant] (hmul : ∀ a b, ℓ (a * b) ≤ ℓ a + ℓ b) (hinv : ∀ a, ℓ a⁻¹ = ℓ a)
-    (hℓ : Integrable ℓ μ)
-    (hL : ∀ u : Γ → ℝ, (∃ C, ∀ x, |u x| ≤ C) → (∀ x, ∫ g, u (x * g) ∂μ = u x) →
-      ∀ x y, u x = u y) :
-    MapClusterPt 0 atTop (fun n : ℕ ↦ (∫ g, ℓ g ∂μ.mconvolutionPower n) / n) := by
-  obtain ⟨φ, hadd, -, hcl⟩ := exists_hom_mapClusterPt_integral_of_liouville μ hmul hinv hℓ hL
+discrete group with `μ {g⁻¹} = μ {g}` for every `g`, and `ℓ` a symmetric subadditive,
+`μ`-integrable function. If the random walk with step law `μ` has the Liouville property, then its
+speed for `ℓ` is zero. -/
+theorem walkSpeed_eq_zero_of_hasLiouvilleProperty (μ : Measure Γ) [IsProbabilityMeasure μ]
+    (hsymm : ∀ g : Γ, μ {g⁻¹} = μ {g}) (hmul : ∀ a b, ℓ (a * b) ≤ ℓ a + ℓ b)
+    (hinv : ∀ a, ℓ a⁻¹ = ℓ a) (hℓ : Integrable ℓ μ)
+    (hL : (multiplicativeWalk μ).HasLiouvilleProperty) :
+    μ.walkSpeed ℓ = 0 := by
+  obtain ⟨φ, hadd, -, hφ⟩ := exists_hom_integral_eq_walkSpeed μ hmul hinv hℓ hL
+  have : μ.IsInvInvariant := ⟨ext_of_singleton fun g ↦ by
+    rw [inv_apply, Set.inv_singleton, hsymm]⟩
   have hφinv (g : Γ) : φ g⁻¹ = -φ g := by
     have h1 : φ 1 = 0 := by simpa using hadd 1 1
     have h := hadd g⁻¹ g
@@ -301,7 +294,7 @@ theorem mapClusterPt_zero_integral_div_of_liouville (μ : Measure Γ) [IsProbabi
     linarith
   have h := integral_inv_eq_self φ μ
   simp only [hφinv, integral_neg] at h
-  rwa [show ∫ g, φ g ∂μ = 0 by linarith] at hcl
+  linarith
 
 end Drift
 

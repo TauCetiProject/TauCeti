@@ -39,7 +39,9 @@ neighbourhood whose generic points all specialize to it
 (`AlgebraicGeometry.Scheme.exists_opens_forall_genericPoints_specializes`), and every irreducible
 component of a locally Noetherian scheme has nonempty interior.
 Hence a dense open of a locally Noetherian scheme contains the generic point of every irreducible
-component (`AlgebraicGeometry.Scheme.Opens.genericPoints_subset_of_dense`), so a nowhere dense
+component (`AlgebraicGeometry.Scheme.Opens.genericPoints_subset_of_dense`), so the points outside it
+have codimension at least one
+(`AlgebraicGeometry.Scheme.Opens.one_le_coheight_of_notMem`), a nowhere dense
 subset contains none of these generic points
 (`AlgebraicGeometry.Scheme.disjoint_genericPoints_of_isNowhereDense`), and a
 dense open meets every
@@ -200,6 +202,12 @@ theorem Opens.genericPoints_subset_of_dense {X : Scheme.{u}} [IsLocallyNoetheria
     (fun _ hx ↦ TauCeti.AlgebraicGeometry.nonempty_interior_of_mem_irreducibleComponents
       (TauCeti.bijOn_closure_singleton_genericPoints.mapsTo hx))
     U.isOpen.stableUnderGeneralization
+
+/-- In a locally Noetherian scheme, a point outside a dense open has codimension at least one. -/
+theorem Opens.one_le_coheight_of_notMem {X : Scheme.{u}} [IsLocallyNoetherian X]
+    {U : X.Opens} (hU : Dense (U : Set X)) {x : X} (hx : x ∉ U) : 1 ≤ Order.coheight x :=
+  Order.one_le_iff_pos.mpr <| Order.coheight_pos.mpr fun hmax ↦
+    hx (U.genericPoints_subset_of_dense hU (TauCeti.isMax_iff_mem_genericPoints.mp hmax))
 
 open TopologicalSpace in
 /-- The irreducible components of a locally Noetherian scheme, the closures of its generic points,

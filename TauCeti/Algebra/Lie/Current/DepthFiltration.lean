@@ -149,7 +149,7 @@ theorem depthSubmodule_mono (M : ℤ) : Monotone (depthSubmodule Φ hΦ hΦs a M
 
 omit [LieRing L] in
 /-- The depth of a word of modes of order below `M` is nonnegative. -/
-private theorem sum_depth_nonneg {M : ℤ} {l : List (ℤ × L)} (hl : ∀ p ∈ l, p.1 < M) :
+theorem sum_depth_nonneg {M : ℤ} {l : List (ℤ × L)} (hl : ∀ p ∈ l, p.1 < M) :
     0 ≤ (l.map fun p ↦ M - p.1).sum :=
   List.sum_nonneg fun _ hd ↦ by
     obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hd
@@ -332,6 +332,26 @@ theorem list_prod_smul_eq_zero_of_mem_depthSubmodule {M n : ℤ} (hM : 0 ≤ M) 
     (us.map (envelopingι c a)).prod • q = 0 := by
   have h := list_prod_smul_mem_depthSubmodule hM hus hq
   rwa [depthSubmodule_eq_bot (by omega), Submodule.mem_bot] at h
+
+/-- **On a depth submodule a current is a finite sum of modes.** If `u` has order at least `m` and
+`0 ≤ M ≤ m + N`, then `u` acts on the vectors of depth less than `m + N` as the sum of its modes of
+orders `m, …, m + N - 1`. -/
+theorem envelopingι_smul_eq_sum_of_mem_depthSubmodule {M n m : ℤ} {N : ℕ} (hM : 0 ≤ M)
+    (hN : M ≤ m + N) (hn : n < m + N) {u : C} (hu : u ∈ orderSubmodule R L m)
+    {q : U ⧸ orderLeftIdeal Φ hΦ hΦs a M} (hq : q ∈ depthSubmodule Φ hΦ hΦs a M n) :
+    envelopingι c a u • q = ∑ i ∈ Finset.range N,
+      envelopingι c a (HahnSeries.single (m + i) 1 ⊗ₜ coeff R L (m + i) u) • q := by
+  rw [← Finset.sum_smul, ← map_sum, ← sub_eq_zero, ← sub_smul, ← map_sub]
+  refine envelopingι_smul_eq_zero_of_mem_depthSubmodule hM hN hn ?_ hq
+  refine (mem_orderSubmodule_iff R L _ _).2 fun k hk ↦ ?_
+  rw [map_sub, map_sum, sub_eq_zero]
+  simp only [coeff_tmul, HahnSeries.coeff_single, ite_smul, one_smul, zero_smul]
+  by_cases hkm : k < m
+  · rw [coeff_eq_zero_of_mem_orderSubmodule R L hu hkm]
+    exact (Finset.sum_eq_zero fun i _ ↦ by rw [ite_eq_right (by omega)]).symm
+  · rw [Finset.sum_eq_single_of_mem (k - m).toNat (by simp; omega)
+      fun i _ hi ↦ by rw [ite_eq_right (by omega)]]
+    rw [Int.toNat_of_nonneg (by omega), add_sub_cancel, ite_eq_left rfl]
 
 /-- Every current raises the depth by a bounded amount, when `M ≥ 0`. -/
 theorem exists_forall_envelopingι_smul_mem_depthSubmodule {M : ℤ} (hM : 0 ≤ M) (u : C) :

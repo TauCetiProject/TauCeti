@@ -9,6 +9,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.BigOperators.Ring.List
 
 /-!
 # Diagonal, polarization, and absorption identities for linear operators
@@ -28,6 +29,8 @@ This module collects operator identities independent of projection-valued measur
   `c`, then `‖T x‖² = c ‖x‖²`.
 * `ContinuousLinearMap.adjoint_smul_comp_smul`: multiplying `T` by a scalar `c` multiplies
   `T† T` by `‖c‖²`.
+* `ContinuousLinearMap.adjoint_comp_self_sum_smul_pow` expands `(T† T)ⁿ` into words when `T` is a
+  finite linear combination of operators.
 * `ContinuousLinearMap.adjoint_ofReal_smul_comp_ofReal_smul` and
   `ContinuousLinearMap.ofReal_smul_comp_adjoint_ofReal_smul`: if `T† T` (respectively `T T†`)
   is a real scalar `s`, then the same product for `c T` is `c² s`.
@@ -174,6 +177,21 @@ theorem norm_apply_sq_of_adjoint_comp_eq_smul {T : E →L[𝕜] F} {c : ℝ}
 theorem adjoint_smul_comp_smul (c : 𝕜) (T : E →L[𝕜] F) :
     (c • T).adjoint ∘L (c • T) = ((‖c‖ ^ 2 : ℝ) : 𝕜) • (T.adjoint ∘L T) := by
   rw [map_smulₛₗ, smul_comp, comp_smul, smul_smul, RCLike.conj_mul, RCLike.ofReal_pow]
+
+open scoped ComplexConjugate in
+/-- The expansion of `(T† T)ⁿ` into words for a finite linear combination `T = ∑ᵢ zᵢ Xᵢ`. -/
+theorem adjoint_comp_self_sum_smul_pow {ι : Type*} [Fintype ι] (z : ι → 𝕜)
+    (X : ι → E →L[𝕜] F) (n : ℕ) :
+    ((∑ i, z i • X i)† ∘L ∑ i, z i • X i) ^ n =
+      ∑ w : Fin n → ι × ι, (∏ k, conj (z (w k).1) * z (w k).2) •
+        (List.ofFn fun k ↦ (X (w k).1)† ∘L X (w k).2).prod := by
+  have h : (∑ i, z i • X i)† ∘L ∑ i, z i • X i =
+      ∑ q : ι × ι, (conj (z q.1) * z q.2) • ((X q.1)† ∘L X q.2) := by
+    simp only [map_sum, map_smulₛₗ, finsetSum_comp, comp_finsetSum, smul_comp, comp_smul,
+      smul_smul, Fintype.sum_prod_type_right, Finset.smul_sum, mul_comm (z _) (conj _)]
+  rw [h, TauCeti.sum_pow_eq_sum_prod_ofFn]
+  exact Finset.sum_congr rfl fun w _ ↦
+    (MultilinearMap.mkPiAlgebraFin 𝕜 n (E →L[𝕜] E)).map_smul_univ _ _
 
 /-- If `T† T = s` for a real scalar `s`, then `(c T)† (c T) = c² s` for real `c`. -/
 theorem adjoint_ofReal_smul_comp_ofReal_smul {T : E →L[𝕜] F} {s : ℝ}

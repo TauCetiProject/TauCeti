@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 
 /-!
-# Linear independence of a family from a rescaled family
+# Linear independence and scalar multiples
 
 If the rescaled family `w • v` is linearly independent over a semiring `R`, then so is `v`
 (`LinearIndependent.of_smul`). The rescaling may use any scalars whose action on the module
@@ -18,6 +18,10 @@ rescaling by elements of a commutative semiring itself and by integers over any 
 Mathlib has the converse directions, `LinearIndependent.smul_of_isRightRegular` and
 `LinearIndependent.units_smul`, and the equivalence `LinearIndependent.units_smul_iff` for unit
 scalars.
+
+If a member of a linearly independent family is a multiple `c • w` of a vector `w` in the span of
+the family, then `c` is a unit (`LinearIndependent.isUnit_of_eq_smul_of_mem_span`): the members of
+a basis of a lattice are primitive vectors.
 -/
 
 public section
@@ -60,3 +64,13 @@ theorem LinearIndependent.of_smul {ι R S M : Type*} [Semiring R] [AddCommMonoid
   intro s a b hab
   apply linearIndependent_iff'ₛ.mp (hu s) s a b
   simpa +contextual [u] using hab
+
+/-- If a member `v i` of a linearly independent family is a multiple `c • w` of a vector `w` in the
+span of the family, then `c` is a unit. -/
+theorem LinearIndependent.isUnit_of_eq_smul_of_mem_span {ι R M : Type*} [CommSemiring R]
+    [AddCommMonoid M] [Module R M] {v : ι → M} (hv : LinearIndependent R v) {i : ι} {c : R}
+    {w : M} (hw : w ∈ Submodule.span R (Set.range v)) (h : v i = c • w) : IsUnit c := by
+  obtain ⟨a, rfl⟩ := Finsupp.mem_span_range_iff_exists_finsupp.1 hw
+  have hca : Finsupp.single i 1 = c • a := hv (by
+    simpa [Finsupp.linearCombination_apply] using h)
+  exact .of_mul_eq_one (a i) (by simpa using (DFunLike.congr_fun hca i).symm)

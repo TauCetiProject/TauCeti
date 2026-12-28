@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Combinatorics.Matroid.IndepAxioms
 public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
-public import TauCeti.Combinatorics.Matroid.Flat.Lattice
+public import TauCeti.Combinatorics.Matroid.Flat.Map
 import TauCeti.LinearAlgebra.LinearIndependent.Exchange
 
 /-!
@@ -22,12 +22,18 @@ The matroid notions become those of linear algebra: closure is linear span, rank
 loops are the indices of the zero vector, and the flats are the preimages of subspaces, so that the
 lattice of flats is isomorphic to the poset of the subspaces spanned by subfamilies of `v`.
 
+Reindexing the family corresponds to pulling back the matroid. Hence the lattice of flats only
+depends on the set of vectors of the family: it is that of the restriction of any larger family to
+a set of indices with the same vectors.
+
 ## Main definitions
 
 * `Matroid.IsLinearMatroid K M v`: `M` is the linear matroid of the family `v`.
 * `TauCeti.linearMatroid K v`: the linear matroid of `v`.
 * `Matroid.IsLinearMatroid.flatOrderIso`: the order isomorphism from the lattice of flats to the
   subspaces spanned by subfamilies of `v`.
+* `Matroid.IsLinearMatroid.flatOrderIsoRestrict`: reindexing a family of vectors along a
+  surjection onto a set of indices does not change the lattice of flats.
 
 ## Main results
 
@@ -38,7 +44,12 @@ lattice of flats is isomorphic to the poset of the subspaces spanned by subfamil
 * `Matroid.IsLinearMatroid.eRk_eq_toENat_rank`: the rank of `A` is the dimension of the span of the
   vectors of `A`, and `Matroid.IsLinearMatroid.eRk_eq_finrank`: the same with `Module.finrank` when
   that span is finite-dimensional.
-* `Matroid.IsLinearMatroid.isFlat_iff`: the flats are the preimages of subspaces.
+* `Matroid.IsLinearMatroid.isFlat_iff`: the flats are the preimages of subspaces, and
+  `Matroid.IsLinearMatroid.isFlat_restrict_iff`: the flats of the restriction to `S` are the
+  intersections of `S` with these.
+* `Matroid.IsLinearMatroid.isFlat_of_forall_exists_linearMap`: a set is a flat if linear forms
+  separate it from every other index.
+* `Matroid.IsLinearMatroid.comap`: reindexing a family of vectors pulls back its linear matroid.
 
 ## References
 
@@ -63,7 +74,7 @@ open Set Submodule
 
 namespace Matroid
 
-variable {K V W ι : Type*} [DivisionRing K] [AddCommGroup V] [Module K V] [AddCommGroup W]
+variable {K V W ι κ : Type*} [DivisionRing K] [AddCommGroup V] [Module K V] [AddCommGroup W]
   [Module K W] {M M' : Matroid ι} {v : ι → V} {A F : Set ι} {i : ι}
 
 /-- `M` is the linear matroid of the family of vectors `v`: its ground set is everything, and a set
@@ -100,6 +111,25 @@ theorem _root_.LinearMap.isLinearMatroid_comp_iff (f : V →ₗ[K] W)
     f.linearIndepOn_iff_of_injOn (hf.mono (span_mono (image_subset_range v I)))
   exact ⟨fun hM ↦ ⟨hM.ground_eq, hM.indep_iff.trans (h _)⟩,
     fun hM ↦ ⟨hM.ground_eq, hM.indep_iff.trans (h _).symm⟩⟩
+
+/-- Reindexing a family of vectors along `p` pulls back its linear matroid along `p`. -/
+theorem comap (h : M.IsLinearMatroid K v) (p : κ → ι) :
+    (M.comap p).IsLinearMatroid K (v ∘ p) where
+  ground_eq := by rw [comap_ground_eq, h.ground_eq, preimage_univ]
+  indep_iff {I} := by
+    rw [comap_indep_iff, h.indep_iff]
+    exact ⟨fun ⟨hI, hp⟩ ↦ hI.comp_of_image hp,
+      fun hI ↦ ⟨hI.image_of_comp p v, hI.injOn.of_comp⟩⟩
+
+/-- If `p` takes values in `S`, then the linear matroid of the family `v ∘ p` is pulled back along
+`p` from the restriction to `S` of the linear matroid of `v`. -/
+theorem eq_comap_restrict {N : Matroid κ} {p : κ → ι} {S : Set ι} (h : M.IsLinearMatroid K v)
+    (hN : N.IsLinearMatroid K (v ∘ p)) (hS : range p ⊆ S) : N = (M ↾ S).comap p := by
+  rw [hN.eq (h.comap p)]
+  refine ext_indep ?_ fun I _ ↦ ?_
+  · rw [comap_ground_eq, h.ground_eq, preimage_univ, comap_ground_eq, restrict_ground_eq,
+      preimage_eq_univ_iff.2 hS]
+  · simp [(image_subset_range p I).trans hS]
 
 /-! ### Closure and rank -/
 
@@ -192,6 +222,74 @@ theorem coe_flatOrderIso_symm_apply (h : M.IsLinearMatroid K v)
 theorem mem_flatOrderIso_symm_apply (h : M.IsLinearMatroid K v)
     (U : range fun A : Set ι ↦ span K (v '' A)) :
     i ∈ h.flatOrderIso.symm U ↔ v i ∈ (U : Submodule K V) := (Iff.rfl)
+
+/-- A set of indices is a flat of a linear matroid if every other index is separated from it by a
+linear form vanishing on the vectors of the set. -/
+theorem isFlat_of_forall_exists_linearMap (h : M.IsLinearMatroid K v)
+    (hF : ∀ i ∉ F, ∃ f : V →ₗ[K] K, (∀ j ∈ F, f (v j) = 0) ∧ f (v i) ≠ 0) : M.IsFlat F := by
+  rw [h.isFlat_iff_eq_preimage_span]
+  refine Subset.antisymm (fun i hi ↦ subset_span (mem_image_of_mem v hi)) fun i hi ↦ ?_
+  by_contra hiF
+  obtain ⟨f, hf, hfi⟩ := hF i hiF
+  have hle : span K (v '' F) ≤ LinearMap.ker f := span_le.2 (image_subset_iff.2 hf)
+  exact hfi (hle hi)
+
+/-! ### Restriction to a set of indices -/
+
+variable {N : Matroid κ} {p : κ → ι} {S : Set ι}
+
+/-- The flats of the restriction of a linear matroid to a set `S` of indices are the intersections
+of `S` with the preimages of the linear subspaces. -/
+theorem isFlat_restrict_iff (h : M.IsLinearMatroid K v) :
+    (M ↾ S).IsFlat F ↔ ∃ U : Submodule K V, F = S ∩ v ⁻¹' U := by
+  rw [isFlat_restrict_iff_exists (h.ground_eq ▸ subset_univ S)]
+  simp_rw [h.isFlat_iff, inter_comm S]
+  exact ⟨fun ⟨_, ⟨U, hU⟩, hF⟩ ↦ ⟨U, hU ▸ hF⟩, fun ⟨U, hF⟩ ↦ ⟨_, ⟨U, rfl⟩, hF⟩⟩
+
+/-- An index is in the closure of `A` in the restriction of a linear matroid to a set `S` of indices
+exactly when it is in `S` and its vector is in the span of the vectors of `A ∩ S`. -/
+theorem mem_closure_restrict_iff (h : M.IsLinearMatroid K v) :
+    i ∈ (M ↾ S).closure A ↔ i ∈ S ∧ v i ∈ span K (v '' (A ∩ S)) := by
+  simp [h.ground_eq, h.mem_closure_iff, and_comm]
+
+/-- **Reindexing a family of vectors does not change the lattice of flats.** If `p` maps `κ` onto
+the set `S`, then the flats of the linear matroid of the family `v ∘ p` correspond to the flats of
+the restriction to `S` of the linear matroid of `v`, a flat going to its image under `p`. This is
+`Matroid.Flat.comapOrderIso` for linear matroids. -/
+def flatOrderIsoRestrict (h : M.IsLinearMatroid K v) (hN : N.IsLinearMatroid K (v ∘ p))
+    (hS : range p = S) : N.Flat ≃o (M ↾ S).Flat :=
+  (Flat.orderIsoOfEq (h.eq_comap_restrict hN hS.subset)).trans
+    (Flat.comapOrderIso (by rw [restrict_ground_eq, hS]))
+
+/-- The flat of the restriction corresponding to a flat `F` is the image of `F`. -/
+@[simp]
+theorem coe_flatOrderIsoRestrict_apply (h : M.IsLinearMatroid K v)
+    (hN : N.IsLinearMatroid K (v ∘ p)) (hS : range p = S) (F : N.Flat) :
+    (h.flatOrderIsoRestrict hN hS F : Set ι) = p '' F := by
+  simp [flatOrderIsoRestrict]
+
+/-- The elements of the flat of the restriction corresponding to a flat `F` are the images of the
+elements of `F`. -/
+@[simp]
+theorem mem_flatOrderIsoRestrict_apply (h : M.IsLinearMatroid K v)
+    (hN : N.IsLinearMatroid K (v ∘ p)) (hS : range p = S) {F : N.Flat} :
+    i ∈ h.flatOrderIsoRestrict hN hS F ↔ ∃ k ∈ F, p k = i := by
+  simp [flatOrderIsoRestrict]
+
+/-- The flat corresponding to a flat `F` of the restriction is the preimage of `F`. -/
+@[simp]
+theorem coe_flatOrderIsoRestrict_symm_apply (h : M.IsLinearMatroid K v)
+    (hN : N.IsLinearMatroid K (v ∘ p)) (hS : range p = S) (F : (M ↾ S).Flat) :
+    ((h.flatOrderIsoRestrict hN hS).symm F : Set κ) = p ⁻¹' F := by
+  simp [flatOrderIsoRestrict]
+
+/-- An index is in the flat corresponding to a flat `F` of the restriction exactly when its image
+is in `F`. -/
+@[simp]
+theorem mem_flatOrderIsoRestrict_symm_apply (h : M.IsLinearMatroid K v)
+    (hN : N.IsLinearMatroid K (v ∘ p)) (hS : range p = S) {F : (M ↾ S).Flat} {k : κ} :
+    k ∈ (h.flatOrderIsoRestrict hN hS).symm F ↔ p k ∈ F := by
+  simp [flatOrderIsoRestrict]
 
 end IsLinearMatroid
 

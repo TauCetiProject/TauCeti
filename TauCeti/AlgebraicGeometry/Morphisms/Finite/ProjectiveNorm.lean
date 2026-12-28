@@ -11,7 +11,6 @@ public import TauCeti.RingTheory.Norm.Projective
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 
 public import TauCeti.AlgebraicGeometry.Morphisms.Finite.Basic
-import TauCeti.AlgebraicGeometry.Morphisms.Affine.BaseChange
 import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 /-!
@@ -208,24 +207,13 @@ theorem sectionProjectiveNorm_restrict [IsFinite π] [Flat π]
     (a : Γ(Y, π ⁻¹ᵁ V.val)) :
     π.sectionProjectiveNorm W (Y.presheaf.map (homOfLE (π.preimage_mono hWV)).op a) =
       X.presheaf.map (homOfLE hWV).op (π.sectionProjectiveNorm V a) := by
-  let r := X.presheaf.map (homOfLE hWV).op
-  let s := Y.presheaf.map (homOfLE (π.preimage_mono hWV)).op
-  have h := π.isPushout_app_restrict V.property W.property hWV
   let := (π.app V.val).hom.toAlgebra
-  let := r.hom.toAlgebra
   let := (π.app W.val).hom.toAlgebra
-  let := s.hom.toAlgebra
-  let := (r ≫ π.app W.val).hom.toAlgebra
-  have : IsScalarTower Γ(X, V.val) Γ(X, W.val) Γ(Y, π ⁻¹ᵁ W.val) :=
-    .of_algebraMap_eq' rfl
-  have : IsScalarTower Γ(X, V.val) Γ(Y, π ⁻¹ᵁ V.val) Γ(Y, π ⁻¹ᵁ W.val) :=
-    .of_algebraMap_eq' (congrArg CommRingCat.Hom.hom h.w)
-  have : Algebra.IsPushout Γ(X, V.val) Γ(X, W.val) Γ(Y, π ⁻¹ᵁ V.val) Γ(Y, π ⁻¹ᵁ W.val) :=
-    CommRingCat.isPushout_iff_isPushout.mp h
-  have : Module.Finite Γ(X, V.val) Γ(Y, π ⁻¹ᵁ V.val) := π.finite_app V.val V.property
-  have : Module.Finite Γ(X, W.val) Γ(Y, π ⁻¹ᵁ W.val) := π.finite_app W.val W.property
-  have := π.projective_app V
-  have := π.projective_app W
+  let := (X.presheaf.map (homOfLE hWV).op).hom.toAlgebra
+  let := (Y.presheaf.map (homOfLE (π.preimage_mono hWV)).op).hom.toAlgebra
+  let := (X.presheaf.map (homOfLE hWV).op ≫ π.app W.val).hom.toAlgebra
+  obtain ⟨_, _, _, ⟨_, _⟩, _, _⟩ :=
+    π.isPushout_and_projective_app_restrict V.property W.property hWV
   exact Algebra.projectiveNorm_algebraMap_of_isPushout a
 
 /-- The norm of a section after restriction to the inverse image of an affine open. -/

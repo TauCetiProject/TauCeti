@@ -27,7 +27,8 @@ Everything that the mod-two Morse complex is built from therefore splits:
   points, and the Morse index is additive (`TauCeti.Analysis.Calculus.Morse.Prod`);
 * the stable and unstable sets of a pair of critical points are the products of the stable and
   unstable sets of its components;
-* if `f` and `g` have compact sublevels, so has `separatedSum f g`;
+* if `f` and `g` have compact sublevels, so has `separatedSum f g`
+  (`TauCeti.Analysis.Calculus.Morse.Prod`);
 * if `f` and `g` are Morse–Smale, so is `separatedSum f g`, because the span of the tangent cone of
   a product contains the product of the spans of the tangent cones of the factors.
 
@@ -41,7 +42,6 @@ the tensor product of the complexes of `f` and `g`, in
   sum is the product of the two flows.
 * `TauCeti.mem_stableSet_separatedSum` and `TauCeti.mem_unstableSet_separatedSum`: stable and
   unstable sets of pairs are products.
-* `TauCeti.isCompact_sublevel_separatedSum`: compact sublevels.
 * `TauCeti.IsMorseSmale.separatedSum`: the separated sum of Morse–Smale functions is Morse–Smale.
 
 ## References
@@ -112,33 +112,6 @@ theorem mem_unstableSet_separatedSum (hfd : Differentiable ℝ f) (hgd : Differe
   simp [negativeGradientFlow_separatedSum_apply hfd hgd hf hg hh]
 
 end Flow
-
-/-- **A separated sum of functions with compact sublevels has compact sublevels.** -/
-theorem isCompact_sublevel_separatedSum (hfc : Continuous f) (hgc : Continuous g)
-    (hcf : ∀ c, IsCompact {x | f x ≤ c}) (hcg : ∀ c, IsCompact {y | g y ≤ c}) (c : ℝ) :
-    IsCompact {z : WithLp 2 (E × F) | separatedSum f g z ≤ c} := by
-  -- Compact sublevels make `f` and `g` bounded below: they exceed `f 0` and `g 0` off a compact.
-  obtain ⟨xf, hxf⟩ := hfc.exists_forall_le' 0
-    (Filter.mem_of_superset (hcf (f 0)).compl_mem_cocompact fun x hx ↦ (not_le.1 hx).le)
-  obtain ⟨xg, hxg⟩ := hgc.exists_forall_le' 0
-    (Filter.mem_of_superset (hcg (g 0)).compl_mem_cocompact fun y hy ↦ (not_le.1 hy).le)
-  set mf := f xf
-  set mg := g xg
-  have hcont : Continuous (separatedSum f g) := by
-    rw [separatedSum_eq_comp]
-    exact ((hfc.comp continuous_fst).add (hgc.comp continuous_snd)).comp
-      (WithLp.prodContinuousLinearEquiv 2 ℝ E F).continuous
-  refine (((hcf (c - mg)).prod (hcg (c - mf))).image
-    (WithLp.prodContinuousLinearEquiv 2 ℝ E F).symm.continuous).of_isClosed_subset
-    (isClosed_le hcont continuous_const) fun z hz ↦ ?_
-  rw [mem_ofPred_eq, separatedSum_apply] at hz
-  refine ⟨(z.fst, z.snd), mk_mem_prod ?_ ?_, ?_⟩
-  · rw [mem_ofPred_eq]
-    linarith [hxg z.snd]
-  · rw [mem_ofPred_eq]
-    linarith [hxf z.fst]
-  · apply WithLp.ofLp_injective
-    ext <;> simp
 
 section MorseSmale
 

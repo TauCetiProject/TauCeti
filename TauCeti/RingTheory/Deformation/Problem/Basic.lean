@@ -72,6 +72,8 @@ problem back along restriction gives a deformation problem for the global residu
   lies in `D` exactly when one, equivalently every, representative does.
 * `TauCeti.Deformation.DeformationProblem.mem_comap_strictClassSubfunctor_obj_iff`: a strict class
   satisfies the pullback of `D` exactly when its restriction satisfies `D`.
+* `TauCeti.Deformation.DeformationProblem.comap_fixedDet`: along a surjection, the pullback of the
+  fixed-determinant problem for `χ ∘ ι` is the one for `χ`.
 
 ## References
 
@@ -505,6 +507,17 @@ theorem mem_comap_strictClassSubfunctor_obj_iff {ι : H →ₜ* G}
     c ∈ (D.comap ι).strictClassSubfunctor.obj A ↔ c.restrict ι ∈ D.strictClassSubfunctor.obj A := by
   obtain ⟨ρ, rfl⟩ := StrictClass.mk_surjective c
   simp
+
+/-- Pulling back the fixed-determinant problem for `χ ∘ ι` along a surjective `ι` gives the
+fixed-determinant problem for `χ`. -/
+theorem comap_fixedDet {ι : H →ₜ* G} (hι : Function.Surjective ι) (χ : G →* Λˣ)
+    (hχ : ∀ g, GeneralLinearGroup.det (ρbar g) = Units.map (algebraMap Λ k) (χ g)) :
+    (fixedDet (χ.comp (ι : H →* G)) fun x ↦ hχ (ι x)).comap ι = fixedDet χ hχ :=
+  ext fun A ρ ↦ by
+    simp only [mem_comap_obj_iff, mem_fixedDet_obj_iff, mem_fixedDetLifts_iff, Lift.restrict_apply,
+      MonoidHom.comp_apply, MonoidHom.coe_ofClass]
+    exact (hι.forall (p := fun g ↦ GeneralLinearGroup.det (ρ g) =
+      Units.map (algebraMap Λ A.obj.left : Λ →* A.obj.left) (χ g))).symm
 
 end Comap
 
