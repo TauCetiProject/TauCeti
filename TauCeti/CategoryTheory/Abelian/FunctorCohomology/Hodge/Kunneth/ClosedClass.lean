@@ -17,7 +17,7 @@ Hodge pairs lie in every closed class containing the free functors `ℤ[h_c]`, t
 Hodge classes on `N` and on `N'`. This follows from the Leray–Hirsch property of the products with
 the Hodge classes of `N` (`lerayHirsch_crossClass_bijective`), since a Leray–Hirsch product is an
 external product (`comp_map_of_crossClass`). The objectwise tensor product `M ⊗ M'` of two
-functors in every such closed class, with `M'` having flat values, is again in every such class.
+functors in every such closed class, with `M` having flat values, is again in every such class.
 
 ## Main results
 
@@ -132,11 +132,11 @@ namespace TauCeti.CommAlgCat.HodgePair
 variable {k : Type u} [CommRing k]
 
 /-- The objectwise tensor product `M ⊗ M'` of two functors in every closed class containing the
-free functors `ℤ[h_c]`, where `M'` has flat values, is again in every such class:
+free functors `ℤ[h_c]`, where `M` has flat values, is again in every such class:
 `ℤ[h_c] ⊗ ℤ[h_c'] ≅ ℤ[h_c × h_c']` is `ℤ[h_(c ⊔ c')]` for the coproduct `c ⊔ c'` of Hodge
 pairs. -/
 theorem prop_tensor_of_forall_isClosedClass
-    {M M' : HodgePair.{u} k ⥤ AddCommGrpCat.{u}} [M'.HasFlatValues]
+    {M M' : HodgePair.{u} k ⥤ AddCommGrpCat.{u}} [M.HasFlatValues]
     (hM : ∀ (P : ObjectProperty (HodgePair.{u} k ⥤ AddCommGrpCat.{u})) [P.IsClosedClass],
       (∀ c, P (coyoneda.obj (op c) ⋙ AddCommGrpCat.free)) → P M)
     (hM' : ∀ (P : ObjectProperty (HodgePair.{u} k ⥤ AddCommGrpCat.{u})) [P.IsClosedClass],
@@ -144,13 +144,14 @@ theorem prop_tensor_of_forall_isClosedClass
     (P : ObjectProperty (HodgePair.{u} k ⥤ AddCommGrpCat.{u})) [P.IsClosedClass]
     (hP : ∀ c, P (coyoneda.obj (op c) ⋙ AddCommGrpCat.free)) :
     P (((objectwiseTensor _).obj M).obj M') := by
-  have h₁ (c : HodgePair.{u} k) :
-      P (((objectwiseTensor _).obj (coyoneda.obj (op c) ⋙ AddCommGrpCat.free)).obj M') :=
-    hM' (P.inverseImage ((objectwiseTensor _).obj (coyoneda.obj (op c) ⋙ AddCommGrpCat.free)))
-      fun c' ↦ P.prop_of_iso ((Functor.isoWhiskerRight
+  have h₁ (c' : HodgePair.{u} k) :
+      P (((objectwiseTensor _).obj M).obj (coyoneda.obj (op c') ⋙ AddCommGrpCat.free)) :=
+    hM (P.inverseImage ((objectwiseTensor _).flip.obj
+      (coyoneda.obj (op c') ⋙ AddCommGrpCat.free)))
+      fun c ↦ P.prop_of_iso ((Functor.isoWhiskerRight
         (coprodCorepresentableBy c c').toIso.symm AddCommGrpCat.free).symm ≪≫
           Functor.freeProdToTensorIso _ _) (hP _)
-  exact hM (P.inverseImage ((objectwiseTensor _).flip.obj M')) h₁
+  exact hM' (P.inverseImage ((objectwiseTensor _).obj M)) h₁
 
 end TauCeti.CommAlgCat.HodgePair
 
@@ -160,13 +161,13 @@ variable {k : Type u} [Field k] [CharZero k]
   [HasExt.{t'} (HodgePair.{u} k ⥤ AddCommGrpCat.{u + 1})]
 
 /-- **The Künneth formula for functors built from corepresentable ones, with raised
-coefficients.** If `N` and `N'` have flat values on Hodge pairs and their restrictions to Hodge
-pairs lie in every closed class containing the free abelian functors `ℤ[h_c]`, then every raised
-Hodge class of degree `n` on `N ⊗ N'` is a finite sum of raised cross products `x × y` of raised
-Hodge classes on `N` and on `N'` of degrees `a` and `b` with `a + b = n`. -/
+coefficients.** If the restrictions of `N` and `N'` to Hodge pairs lie in every closed class
+containing the free abelian functors `ℤ[h_c]`, the restriction of `N` having flat values, then every
+raised Hodge class of degree `n` on `N ⊗ N'` is a finite sum of raised cross products `x × y` of
+raised Hodge classes on `N` and on `N'` of degrees `a` and `b` with `a + b = n`. -/
 theorem mem_closure_raisedHodgeCohomologyCross
     {N N' : _root_.CommAlgCat.{u} k ⥤ AddCommGrpCat.{u}}
-    [(sqZeroExt ⋙ N).HasFlatValues] [(sqZeroExt ⋙ N').HasFlatValues]
+    [(sqZeroExt ⋙ N).HasFlatValues]
     (hN : ∀ (P : ObjectProperty (HodgePair.{u} k ⥤ AddCommGrpCat.{u})) [P.IsClosedClass],
       (∀ c, P (coyoneda.obj (op c) ⋙ AddCommGrpCat.free)) → P (sqZeroExt ⋙ N))
     (hN' : ∀ (P : ObjectProperty (HodgePair.{u} k ⥤ AddCommGrpCat.{u})) [P.IsClosedClass],
