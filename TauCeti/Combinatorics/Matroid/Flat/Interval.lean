@@ -44,6 +44,8 @@ flats of `M` contained in `R` (`Matroid.IsFlat.isFlat_restrict_iff`).
   `(M ↾ G) ／ F`.
 * `Matroid.Flat.iicOrderIso`, `Matroid.Flat.iciOrderIso`: the order isomorphisms from the flats
   below `G` to the flats of `M ↾ G`, and from the flats above `F` to the flats of `M ／ F`.
+* `Matroid.Flat.iciOrderIso_mk_top`, `Matroid.Flat.coe_iciOrderIso_symm_top`: these
+  isomorphisms match the top flats.
 * `Matroid.Flat.instFiniteContract`: contracting a flat keeps the lattice of flats finite.
 * `Matroid.Flat.eRk_iccOrderIso_add_eRk`: it shifts ranks by the rank of `F`, additively.
 * `Matroid.Flat.grade_iccOrderIso`: for a matroid of finite rank, it shifts the grading down by
@@ -143,6 +145,15 @@ def iciOrderIso (F : M.Flat) : Ici F ≃o (M ／ (F : Set α)).Flat where
 @[simp] lemma mem_iciOrderIso_symm {X : (M ／ (F : Set α)).Flat} {e : α} :
     e ∈ ((iciOrderIso F).symm X : M.Flat) ↔ e ∈ X ∨ e ∈ F := by
   rw [← SetLike.mem_coe, coe_iciOrderIso_symm, mem_union, SetLike.mem_coe, SetLike.mem_coe]
+
+/-- The top flat `E` of `M`, viewed as a flat above `F`, corresponds to the top flat of
+`M ／ F`. -/
+lemma iciOrderIso_mk_top : iciOrderIso F ⟨⊤, mem_Ici.2 le_top⟩ = ⊤ := by
+  simp
+
+/-- The top flat of `M ／ F` corresponds to the top flat of `M`. -/
+lemma coe_iciOrderIso_symm_top : ((iciOrderIso F).symm ⊤ : M.Flat) = ⊤ := by
+  simp
 
 /-- A contraction of a matroid with finitely many flats by a flat has finitely many flats, as
 these are the flats of the matroid containing it. -/

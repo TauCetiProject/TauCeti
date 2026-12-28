@@ -329,13 +329,11 @@ theorem map_mem_of_x_mem_of_y_mem {A : Type*} [CommSemiring A] [Algebra R A]
     (hx : ∀ F : M.Flat, f (x F) ∈ 𝒜 1) (hy : ∀ e : α, f (y e) ∈ 𝒜 1) {k : ℕ}
     {c : M.AugmentedChowRing R} (hc : c ∈ M.augmentedChowGrading R k) : f c ∈ 𝒜 k := by
   obtain ⟨p, hp, rfl⟩ := (TauCeti.GradedAlgebra.mem_quotientPiece_iff _ _).1 hc
-  -- `IsHomogeneous` is by definition `IsWeightedHomogeneous 1`.
-  have hw : p.IsWeightedHomogeneous 1 k := (mem_homogeneousSubmodule _ _).1 hp
   have h := DFunLike.congr_fun
     (aeval_unique (f.comp (Ideal.Quotient.mkₐ R (M.augmentedChowIdeal R).toIdeal))) p
   simp only [AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk] at h
   rw [h]
-  refine hw.aeval_mem fun v ↦ ?_
+  refine ((mem_homogeneousSubmodule _ _).1 hp).aeval_mem fun v ↦ ?_
   rcases v with F | e
   · simpa using hx F.val
   · simpa using hy e.val

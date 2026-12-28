@@ -168,10 +168,7 @@ private theorem contractPullbackAlgHom_x (G : M.Flat) :
       (contractPullbackX F G : (M ／ (F : Set α)).AugmentedChowRing R) := by
   by_cases hG : G = ⊤
   · subst hG
-    rw [x_top, map_zero, contractPullbackX_of_le F le_top,
-      show iciOrderIso F ⟨⊤, mem_Ici.2 le_top⟩ = ⊤ by
-        rw [← (iciOrderIso F).map_top]
-        exact congrArg _ (Subtype.ext (Ici.coe_top F).symm), x_top]
+    rw [x_top, map_zero, contractPullbackX_of_le F le_top, Flat.iciOrderIso_mk_top, x_top]
   · exact lift_x hG
 
 private theorem contractPullbackAlgHom_y (e : α) :
@@ -332,8 +329,7 @@ private theorem contractSection_x (G : (M ／ (F : Set α)).Flat) :
       Ideal.Quotient.mk (annYFlat (R := R) F) (x ((iciOrderIso F).symm G : M.Flat)) := by
   by_cases hG : G = ⊤
   · subst hG
-    rw [x_top, map_zero, show ((iciOrderIso F).symm ⊤ : M.Flat) = ⊤ by
-      rw [(iciOrderIso F).symm.map_top, Ici.coe_top], x_top, map_zero]
+    rw [x_top, map_zero, Flat.coe_iciOrderIso_symm_top, x_top, map_zero]
   · exact lift_x hG
 
 private theorem contractSection_contractPullback (a : M.AugmentedChowRing R) :
@@ -362,8 +358,8 @@ characterizes the pushforward. -/
 @[simp]
 theorem contractPushforward_contractPullback (a : M.AugmentedChowRing R) :
     contractPushforward R F (contractPullback R F a) = yFlat F * a := by
-  rw [contractPushforward, LinearMap.comp_apply, AlgHom.toLinearMap_apply,
-    contractSection_contractPullback, ← Ideal.Quotient.mk_eq_mk, LinearMap.restrictScalars_apply,
+  simp only [contractPushforward, LinearMap.comp_apply, AlgHom.toLinearMap_apply,
+    contractSection_contractPullback, LinearMap.restrictScalars_apply, ← Ideal.Quotient.mk_eq_mk,
     Submodule.liftQ_apply, LinearMap.mulLeft_apply]
 
 /-- The pushforward is the only linear map sending the pullback of each class `a` to `y_F a`. -/
@@ -410,10 +406,8 @@ theorem isHomogeneous_contractPushforward :
   obtain ⟨p, hp, rfl⟩ := (TauCeti.GradedAlgebra.mem_quotientPiece_iff _ _).1 hb
   rw [← contractPullback_liftPoly, contractPushforward_contractPullback, add_comm]
   refine SetLike.GradedMul.mul_mem (yFlat_mem_augmentedChowGrading F) ?_
-  -- `IsHomogeneous` is by definition `IsWeightedHomogeneous 1`.
-  have hw : p.IsWeightedHomogeneous 1 k := (mem_homogeneousSubmodule _ _).1 hp
   rw [liftPoly]
-  refine hw.aeval_mem fun v ↦ ?_
+  refine ((mem_homogeneousSubmodule _ _).1 hp).aeval_mem fun v ↦ ?_
   rcases v with G | e
   exacts [x_mem_augmentedChowGrading _, y_mem_augmentedChowGrading _]
 
