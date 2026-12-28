@@ -25,12 +25,14 @@ half, the boundary homeomorphism fixes the original boundary arc and matches the
 equal parameters. Schoenflies extends the boundary homeomorphisms to the closed halves, which
 glue along the crosscut. Alexander's trick gives the boundary-fixed isotopy of the unit disc.
 Transport by a Schoenflies homeomorphism gives the isotopy of an arbitrary planar Jordan disc.
+Taking the Jordan curve to be a circle gives the isotopy for crosscuts of any round disc.
 
 ## Main results
 
-* `Path.IsCrosscut.exists_ambientIsotopy_closedBall` gives the isotopy of the closed unit disc.
 * `TauCeti.IsJordanCurve.exists_ambientIsotopy_filledHull_of_proper_arcs` gives the isotopy of the
   filled hull of a planar Jordan curve, with pointwise agreement at the original arc parameters.
+* `Path.IsCrosscut.exists_ambientIsotopy_closedBall` gives the isotopy for crosscuts of any open
+  disc, fixing the boundary circle and matching the original crosscut parameters.
 
 ## References
 
@@ -137,12 +139,10 @@ private theorem exists_homeomorph_closedBall_of_crosscuts {x y : ℂ} {α β : P
     simpa only [e, Homeomorph.unionOfIsClosed_apply_left, coe_inclusion, he₁α] using
       hf (inclusion subset_union_left ⟨α t, ht⟩)
 
-namespace Path
-
 /-- Two crosscuts of the open unit disc with the same ordered endpoints are joined by an ambient
 isotopy of the closed disc. It fixes the unit circle throughout and matches the crosscut
 parametrizations pointwise at time one. -/
-theorem IsCrosscut.exists_ambientIsotopy_closedBall {x y : ℂ} {α β : Path x y}
+private theorem exists_ambientIsotopy_unitDisc_of_crosscuts {x y : ℂ} {α β : Path x y}
     (hα : α.IsCrosscut (ball (0 : ℂ) 1)) (hβ : β.IsCrosscut (ball (0 : ℂ) 1)) :
     ∃ Φ : AmbientIsotopy (closedBall (0 : ℂ) 1),
       (∀ s : I, ∀ z : closedBall (0 : ℂ) 1, (z : ℂ) ∈ sphere (0 : ℂ) 1 →
@@ -157,8 +157,6 @@ theorem IsCrosscut.exists_ambientIsotopy_closedBall {x y : ℂ} {α β : Path x 
   refine ⟨ht, ?_⟩
   rw [AmbientIsotopy.finalHomeomorph_apply, f.alexanderIsotopyClosedBall_final hfix]
   exact heq
-
-end Path
 
 namespace TauCeti
 
@@ -188,7 +186,7 @@ theorem IsJordanCurve.exists_ambientIsotopy_filledHull_of_proper_arcs {C : Set �
     hB ▸ hp.map_homeomorph g.symm
   have hqB : (q.map g.symm.continuous).IsCrosscut (ball (0 : ℂ) 1) :=
     hB ▸ hq.map_homeomorph g.symm
-  obtain ⟨Φ, hfix, hmatch⟩ := hpB.exists_ambientIsotopy_closedBall hqB
+  obtain ⟨Φ, hfix, hmatch⟩ := exists_ambientIsotopy_unitDisc_of_crosscuts hpB hqB
   let gD : closedBall (0 : ℂ) 1 ≃ₜ filledHull C := g.sets (by rw [← hgD, g.preimage_image])
   have hgDcoe (z : closedBall (0 : ℂ) 1) : (gD z : ℂ) = g z := by
     simp only [gD, Homeomorph.subtype_apply_coe]
@@ -214,3 +212,28 @@ theorem IsJordanCurve.exists_ambientIsotopy_filledHull_of_proper_arcs {C : Set �
       hgDcoe, hin, h, hqmap, g.apply_symm_apply]
 
 end TauCeti
+
+namespace Path
+
+/-- Two crosscuts of `ball c r` with the same ordered endpoints are joined by an ambient isotopy
+of `closedBall c r`. It fixes `sphere c r` throughout and sends `α t` to `β t` at time one for
+every parameter `t`. -/
+theorem IsCrosscut.exists_ambientIsotopy_closedBall {c x y : ℂ} {r : ℝ} {α β : Path x y}
+    (hα : α.IsCrosscut (ball c r)) (hβ : β.IsCrosscut (ball c r)) :
+    ∃ Φ : AmbientIsotopy (closedBall c r),
+      (∀ s : I, ∀ z : closedBall c r, (z : ℂ) ∈ sphere c r → Φ.toContinuousMap (s, z) = z) ∧
+      ∀ t : I, ∃ ht : α t ∈ closedBall c r, (Φ.finalHomeomorph ⟨α t, ht⟩ : ℂ) = β t := by
+  have hr := hα.radius_pos
+  have hfr := frontier_ball c hr.ne'
+  have hD := filledHull_sphere c hr.le
+  have hB : filledHull (sphere c r) \ sphere c r = ball c r := by
+    rw [hD, closedBall_sdiff_sphere]
+  rw [← hD]
+  exact (isJordanCurve_sphere c hr).exists_ambientIsotopy_filledHull_of_proper_arcs
+    α.continuous hα.injective β.continuous hβ.injective
+    (α.source.trans β.source.symm) (α.target.trans β.target.symm)
+    (by simpa only [α.source, hfr] using hα.source_mem_frontier)
+    (by simpa only [α.target, hfr] using hα.target_mem_frontier)
+    (hB.symm ▸ hα.mapsTo_interior) (hB.symm ▸ hβ.mapsTo_interior)
+
+end Path
