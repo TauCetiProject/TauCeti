@@ -53,6 +53,8 @@ it is of finite type if `Γ` is finitely generated and `B` is of finite type.
   corepresents the crossed cocycles is of finite type, or finitely presented.
 * `TauCeti.crossedCocycleFunctor.exists_corepresentableBy_and_finitePresentation`: such an algebra
   exists.
+* `TauCeti.crossedCocycleFunctor.exists_finiteType_corepresentableBy`: for a finitely generated
+  group, an algebra of finite type corepresents the crossed cocycles.
 
 ## References
 
@@ -296,18 +298,28 @@ variable {k : Type v} [CommRing k] [Small.{u} k] {Γ : Type w} [Group Γ]
 
 include E e
 
+variable (φ hφ) in
+omit E in
+/-- **Representability for finitely generated groups.** Let `B` corepresent the points of `P`. If
+`Γ` is finitely generated and `B` is of finite type, then an algebra of finite type corepresents the
+crossed cocycles of `Γ` with values in `P`. -/
+theorem exists_finiteType_corepresentableBy [Group.FG Γ] [Algebra.FiniteType k B] :
+    ∃ A : CommAlgCat.{u} k, Algebra.FiniteType k A ∧
+      Nonempty ((crossedCocycleFunctor P φ hφ).CorepresentableBy A) := by
+  obtain ⟨I, _, f, hf⟩ := Group.fg_iff_exists_freeGroup_hom_surjective_finite.1 ‹Group.FG Γ›
+  have : Algebra.FiniteType k (∐ fun _ : I ↦ B : CommAlgCat.{u} k) :=
+    (coproductIsCoproduct fun _ : I ↦ B).finiteType_pt
+  let E₀ := corepresentableBySigma P (fun X ↦ (φ X).comp f) (fun _ _ g δ n ↦ hφ g (f δ) n) e
+  exact ⟨_, inferInstance, ⟨corepresentableByRelatorQuotient P φ hφ e hf E₀
+    (Subgroup.normalClosure_eq_self f.ker).symm⟩⟩
+
 /-- **The algebra of crossed cocycles is of finite type.** Let `B` corepresent the points of `P`,
 and let `A` corepresent the crossed cocycles of `Γ` with values in `P`. If `Γ` is finitely generated
 and `B` is of finite type, then `A` is of finite type. -/
 theorem finiteType_of_corepresentableBy [Group.FG Γ] [Algebra.FiniteType k B] :
     Algebra.FiniteType k A := by
-  obtain ⟨I, _, f, hf⟩ := Group.fg_iff_exists_freeGroup_hom_surjective_finite.1 ‹Group.FG Γ›
-  have : Algebra.FiniteType k (∐ fun _ : I ↦ B : CommAlgCat.{u} k) :=
-    (coproductIsCoproduct fun _ : I ↦ B).finiteType_pt
-  let E₀ := corepresentableBySigma P (fun X ↦ (φ X).comp f) (fun _ _ g δ n ↦ hφ g (f δ) n) e
-  exact .equiv inferInstance <| CommAlgCat.algEquivOfIso <|
-    (corepresentableByRelatorQuotient P φ hφ e hf E₀
-      (Subgroup.normalClosure_eq_self f.ker).symm).uniqueUpToIso E
+  obtain ⟨_, _, ⟨E'⟩⟩ := exists_finiteType_corepresentableBy φ hφ e
+  exact .equiv inferInstance (CommAlgCat.algEquivOfIso (E'.uniqueUpToIso E))
 
 omit E in
 variable (P φ hφ) in

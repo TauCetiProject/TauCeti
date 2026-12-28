@@ -88,15 +88,11 @@ local notation "B^I" => IntervalRing p hv hϖ hϖ' hρ₁ hρ₂
 theorem comap_algebraMap_intervalRing_mem_spaY [TopologicalSpace (𝕎 O)]
     (hI : IsAdic (Ideal.span {(p : 𝕎 O), teichmuller p ϖ})) {w : Spv B^I}
     (hw : w ∈ spa (powerBoundedSubring B^I)) :
-    comap (algebraMap (𝕎 O) B^I) w ∈ spaY p ϖ := by
-  -- a unit lies in no prime ideal, in particular not in the support of `w`
-  have hunit {a : B^I} (ha : IsUnit a) : a ∉ w.supp := fun h ↦
-    Ideal.IsPrime.ne_top inferInstance (Ideal.eq_top_of_isUnit_mem _ h ha)
-  rw [mem_spaY_iff, supp_comap, Ideal.mem_comap, Ideal.mem_comap, map_natCast]
-  exact ⟨comap_mem_spa (continuous_algebraMap_intervalRing p hv hϖ hϖ' hρ₁ hρ₂ hI)
-    (fun a _ ↦ algebraMap_mem_powerBoundedSubring_intervalRing p hv hϖ hϖ' hρ₁ hρ₂ a) hw,
-    hunit (isPseudoUniformizer_natCast_intervalRing p hv hϖ hϖ' hρ₁ hρ₂).isUnit,
-    hunit (isPseudoUniformizer_teichmuller_intervalRing p hv hϖ hϖ' hρ₁ hρ₂).isUnit⟩
+    comap (algebraMap (𝕎 O) B^I) w ∈ spaY p ϖ :=
+  comap_mem_spaY (isPseudoUniformizer_natCast_intervalRing p hv hϖ hϖ' hρ₁ hρ₂).isUnit
+    (isPseudoUniformizer_teichmuller_intervalRing p hv hϖ hϖ' hρ₁ hρ₂).isUnit
+    (comap_mem_spa (continuous_algebraMap_intervalRing p hv hϖ hϖ' hρ₁ hρ₂ hI)
+      (fun a _ ↦ algebraMap_mem_powerBoundedSubring_intervalRing p hv hϖ hϖ' hρ₁ hρ₂ a) hw)
 
 /-- If `x = z y` in `B^I` with `z` in the unit ball, then `w(x) ≤ w(y)` at every point `w` of
 `Spa(B^I, B^{I,+})`. -/

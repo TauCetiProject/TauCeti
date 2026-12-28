@@ -19,11 +19,11 @@ import TauCeti.CategoryTheory.Linear.SplitSimpleFamily.Generation
 /-!
 # The semisimple quotient of the Temperley–Lieb category at a root of unity
 
-The negligible morphisms of the Temperley–Lieb category `TLCat R δ` form a tensor ideal, which
-extends to the additive and idempotent envelope `Karoubi (Mat_ (TLCat R δ))`. This file describes
-the quotient of the envelope by this ideal when `[1], …, [n]` are units and `[n + 1] = 0`, in terms
-of the images of the objects `X_0, …, X_(n - 1)` cut out by the Jones–Wenzl projections
-`f_0, …, f_(n - 1)`.
+The negligible morphisms of the Temperley–Lieb category `TLCat R δ` form a tensor ideal
+(`TauCeti.TLCat.negligibleIdeal`), which extends to the additive and idempotent envelope
+`Karoubi (Mat_ (TLCat R δ))`. This file describes the quotient of the envelope by this ideal when
+`[1], …, [n]` are units and `[n + 1] = 0`, in terms of the images of the objects `X_0, …, X_(n - 1)`
+cut out by the Jones–Wenzl projections `f_0, …, f_(n - 1)`.
 
 Over a local ring these images form a split simple family: they have only scalar endomorphisms,
 there are no nonzero morphisms between distinct ones, and every object is a finite biproduct of
@@ -89,7 +89,7 @@ variable (R δ) in
 /-- The negligible ideal of the Temperley–Lieb category, extended to its additive and idempotent
 envelope: the morphisms whose matrix entries are negligible. -/
 noncomputable abbrev envelopeNegligibleIdeal : MonoidalIdeal (Karoubi (Mat_ (TLCat R δ))) :=
-  (negligibleIdeal (leftNegligibleIdeal_eq_rightNegligibleIdeal (TLCat R δ))).mat.karoubi
+  (negligibleIdeal R δ).mat.karoubi
 
 variable (R δ) in
 /-- **The quotient of the Temperley–Lieb category by its negligible morphisms**, taken in the
@@ -112,7 +112,7 @@ theorem toMonoidalQuotient_map_toEnvelope_map_eq_zero_iff {P Q : Karoubi (TLCat 
     (toMonoidalQuotient (envelopeNegligibleIdeal R δ)).map
       ((Karoubi.toEnvelope (TLCat R δ)).map f) = 0 ↔ IsLeftNegligible f.f := by
   rw [MorphismIdeal.quotientFunctor_map_eq_zero_iff, MonoidalIdeal.toEnvelope_map_mem_iff,
-    mem_negligibleIdeal_hom]
+    mem_negligibleIdeal_iff_isLeftNegligible]
 
 /-- When `[1], …, [n]` are units, the image of `X_n` in the quotient is zero exactly when
 `[n + 1] = 0`. -/
@@ -121,9 +121,9 @@ theorem isZero_toMonoidalQuotient_toEnvelope_jonesWenzlObj_iff
     IsZero ((toMonoidalQuotient (envelopeNegligibleIdeal R δ)).obj
       ((Karoubi.toEnvelope (TLCat R δ)).obj (jonesWenzlObj n h))) ↔ qInt R δ (n + 1) = 0 := by
   rw [MorphismIdeal.isZero_quotientFunctor_obj_iff, ← CategoryTheory.Functor.map_id,
-    MonoidalIdeal.toEnvelope_map_mem_iff, mem_negligibleIdeal_hom, Karoubi.id_f]
+    MonoidalIdeal.toEnvelope_map_mem_iff, Karoubi.id_f]
   -- The idempotent of the formal summand `X_n` is `f_n` by definition (`jonesWenzlObj_p`).
-  exact isLeftNegligible_jonesWenzlHom_iff h
+  exact jonesWenzlHom_mem_negligibleIdeal_iff h
 
 /-- **The endomorphisms of `X_a` in the quotient are the scalars**, for `a < n`, when `[1], …, [n]`
 are units. -/
@@ -173,12 +173,10 @@ private theorem prop_quotient_of (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R �
     obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hm
     rw [← tensorObj_of]
     let F := toKaroubi (TLCat R δ) ⋙ Karoubi.toEnvelope (TLCat R δ) ⋙ Q
-    have hmemN := mem_negligibleIdeal_hom (leftNegligibleIdeal_eq_rightNegligibleIdeal (TLCat R δ))
-      (f := jonesWenzlHom δ n)
     have hF : F.map (jonesWenzlHom δ n ▷ of k) = 0 :=
-      toMonoidalQuotient_map_toEnvelope_map_eq_zero_iff.2 <| (mem_negligibleIdeal_hom _).1 <|
-        MonoidalIdeal.whiskerRight_mem _ _ <|
-          hmemN.2 ((isLeftNegligible_jonesWenzlHom_iff h).2 h0)
+      toMonoidalQuotient_map_toEnvelope_map_eq_zero_iff.2 <|
+        mem_negligibleIdeal_iff_isLeftNegligible.1 <|
+          MonoidalIdeal.whiskerRight_mem _ _ ((jonesWenzlHom_mem_negligibleIdeal_iff h).2 h0)
     have hmem := MorphismIdeal.le_def.1
       (ObjectProperty.factorIdeal_le_comap (Q := P) F fun Z hZ ↦ ih Z.as hZ) _
       (id_sub_jonesWenzlHom_whiskerRight_mem_factorIdeal (δ := δ) n k)
