@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.FieldTheory.FunctionField.Hermitian.Basic
 public import TauCeti.FieldTheory.FunctionField.Hermitian.Equiv
 public import Mathlib.Algebra.CharP.Lemmas
 import TauCeti.Algebra.CharP.Lemmas
@@ -202,10 +201,10 @@ private theorem translate {a b : K} (ha : a ^ (p ^ n) ^ 2 = a)
     (hb : b ^ p ^ n + b = a ^ (p ^ n + 1)) :
     IsHermitianCoordinates K (p ^ n) (x + algebraMap K F a)
       (y + algebraMap K F (a ^ p ^ n) * x + algebraMap K F b) := by
-  have hu := IntermediateField.subset_adjoin K {x + algebraMap K F a,
-    y + algebraMap K F (a ^ p ^ n) * x + algebraMap K F b} (Set.mem_insert _ _)
-  have hw := IntermediateField.subset_adjoin K {x + algebraMap K F a,
-    y + algebraMap K F (a ^ p ^ n) * x + algebraMap K F b} (Set.mem_insert_of_mem _ rfl)
+  have hu := IntermediateField.mem_adjoin_pair_left K (x + algebraMap K F a)
+    (y + algebraMap K F (a ^ p ^ n) * x + algebraMap K F b)
+  have hw := IntermediateField.mem_adjoin_pair_right K (x + algebraMap K F a)
+    (y + algebraMap K F (a ^ p ^ n) * x + algebraMap K F b)
   have hx : x ∈ K⟮x + algebraMap K F a, y + algebraMap K F (a ^ p ^ n) * x + algebraMap K F b⟯ := by
     convert sub_mem hu (IntermediateField.algebraMap_mem _ a) using 1
     ring

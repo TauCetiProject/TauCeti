@@ -12,6 +12,7 @@ import TauCeti.Algebra.GroupWithZero.Units.Finite
 import TauCeti.FieldTheory.Finite.PowAddSelf
 import TauCeti.FieldTheory.FunctionField.Hermitian.Genus
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
+import TauCeti.RingTheory.Algebraic.Basic
 import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
@@ -57,11 +58,13 @@ determined by a second pair of Hermitian coordinates on `F`.
 * `TauCeti.IsHermitianCoordinates.smul_eq_of_apply_x_eq`: an automorphism mapping `x` to
   `c x + a` fixes the pole of `x`.
 * `TauCeti.IsHermitianCoordinates.le_natCard_stabilizer`: the stabilizer of the pole of `x` has
-  at least `q³ (q² - 1)` elements.
+  at least `q³ (q² - 1)` elements, if it is finite.
 * `TauCeti.IsHermitianCoordinates.le_ncard_orbit`: the orbit of the pole of `x` has at least
-  `q³ + 1` elements.
+  `q³ + 1` elements, if it is finite.
 * `TauCeti.IsHermitianCoordinates.le_natCard_algEquiv`: `F / K` has at least
-  `q³ (q² - 1) (q³ + 1)` automorphisms.
+  `q³ (q² - 1) (q³ + 1)` automorphisms, if it has finitely many.
+* `TauCeti.IsHermitianCoordinates.six_thousand_forty_eight_le_natCard_algEquiv`: the case
+  `q = 3`, with `6048` automorphisms.
 
 ## References
 
@@ -88,10 +91,10 @@ private theorem scale {c : K} (hc : c ^ q ^ 2 = c) (hc0 : c ≠ 0) :
     IsHermitianCoordinates K q (algebraMap K F c * x) (algebraMap K F (c ^ (q + 1)) * y) := by
   have hd : (c ^ (q + 1)) ^ q = c ^ (q + 1) := by
     rw [← pow_mul, show (q + 1) * q = q ^ 2 + q by ring, pow_add, hc, pow_succ, mul_comm]
-  have hu := IntermediateField.subset_adjoin K
-    {algebraMap K F c * x, algebraMap K F (c ^ (q + 1)) * y} (Set.mem_insert _ _)
-  have hw := IntermediateField.subset_adjoin K
-    {algebraMap K F c * x, algebraMap K F (c ^ (q + 1)) * y} (Set.mem_insert_of_mem _ rfl)
+  have hu := IntermediateField.mem_adjoin_pair_left K (algebraMap K F c * x)
+    (algebraMap K F (c ^ (q + 1)) * y)
+  have hw := IntermediateField.mem_adjoin_pair_right K (algebraMap K F c * x)
+    (algebraMap K F (c ^ (q + 1)) * y)
   refine h.of_mem_adjoin (fun halg ↦ h.transcendental_x ?_) ?_ ?_ ?_
   · exact IsAlgebraic.of_smul (z := x) (mem_nonZeroDivisors_of_ne_zero hc0)
       (by rwa [Algebra.smul_def])
@@ -107,8 +110,8 @@ include h in
 private theorem invert (hq : 1 < q) : IsHermitianCoordinates K q (x / y) y⁻¹ := by
   have hx0 := h.transcendental_x.ne_zero
   have hy0 := h.transcendental_y.ne_zero
-  have hu := IntermediateField.subset_adjoin K {x / y, y⁻¹} (Set.mem_insert _ _)
-  have hw := IntermediateField.subset_adjoin K {x / y, y⁻¹} (Set.mem_insert_of_mem _ rfl)
+  have hu := IntermediateField.mem_adjoin_pair_left K (x / y) y⁻¹
+  have hw := IntermediateField.mem_adjoin_pair_right K (x / y) y⁻¹
   refine h.of_mem_adjoin ?_ ?_ ?_ ?_
   · -- `x / y` has order `-q + (q + 1) = 1` at the pole of `x`, so it is not a constant.
     obtain ⟨P, hP, -⟩ := h.existsUnique_ord_x_neg hq
@@ -158,22 +161,11 @@ theorem inversion_apply_x : h.inversion hq x = x / y :=
 theorem inversion_apply_y : h.inversion hq y = y⁻¹ :=
   h.algEquiv_apply_y _ hq
 
-/-- The inversion maps `x / y` back to `x`. -/
-theorem inversion_apply_div : h.inversion hq (x / y) = x := by
-  rw [map_div₀, inversion_apply_x, inversion_apply_y, div_inv_eq_mul,
-    div_mul_cancel₀ _ h.transcendental_y.ne_zero]
-
-/-- The inversion maps `1 / y` back to `y`. -/
-theorem inversion_apply_inv : h.inversion hq y⁻¹ = y := by
-  rw [map_inv₀, inversion_apply_y, inv_inv]
-
 /-- **The inversion is an involution.** -/
 @[simp]
 theorem inversion_mul_self : h.inversion hq * h.inversion hq = 1 := by
   refine IntermediateField.algEquiv_ext_of_adjoin_eq_top h.adjoin_eq_top ?_
-  rintro z (rfl | rfl)
-  · rw [AlgEquiv.mul_apply, inversion_apply_x, inversion_apply_div, AlgEquiv.one_apply]
-  · rw [AlgEquiv.mul_apply, inversion_apply_y, inversion_apply_inv, AlgEquiv.one_apply]
+  rintro z (rfl | rfl) <;> simp [h.transcendental_y.ne_zero]
 
 end Automorphisms
 
@@ -203,39 +195,13 @@ private theorem ord_inversion_smul {P : Place K F} (hP : P.ord x < 0) :
   have hy0 := h.transcendental_y.ne_zero
   have hdiv := Place.ord_smul_apply (h.inversion hq) P (x / y)
   have hinv := Place.ord_smul_apply (h.inversion hq) P y⁻¹
-  rw [inversion_apply_div] at hdiv
-  rw [inversion_apply_inv] at hinv
+  simp only [map_div₀, map_inv₀, inversion_apply_x, inversion_apply_y, div_inv_eq_mul,
+    div_mul_cancel₀ _ hy0, inv_inv] at hdiv hinv
   rw [hdiv, hinv, P.ord_div hx0 hy0, P.ord_inv, h.ord_x_eq_of_ord_x_neg hq hP,
     h.ord_y_eq_of_ord_x_neg hq hP]
   constructor <;> ring
 
 end Place
-
-/-- If `f + a` and `f + a'` both vanish at a place, for constants `a` and `a'`, then `a = a'`. This
-is `TauCeti.Place.eq_of_valuation_sub_lt_one`, stated with orders. -/
-private theorem eq_of_ord_add_pos {Q : Place K F} {f : F} {a a' : K}
-    (ha : 0 < Q.ord (f + algebraMap K F a)) (ha' : 0 < Q.ord (f + algebraMap K F a')) : a = a' := by
-  have hv {b : K} (hb : 0 < Q.ord (f + algebraMap K F b)) :
-      Q.valuation (f - algebraMap K F (-b)) < 1 := by
-    rw [map_neg, sub_neg_eq_add]
-    exact (Q.valuation_lt_one_iff_ord_pos fun h0 ↦ by simp [h0] at hb).mpr hb
-  exact neg_inj.mp (Q.eq_of_valuation_sub_lt_one (hv ha) (hv ha'))
-
-/-- A function `c x + a` determines `c` and `a`, since `x` is transcendental. -/
-private theorem eq_and_eq_of_mul_add_eq (hx : Transcendental K x) {a c a' c' : K}
-    (he : algebraMap K F c * x + algebraMap K F a = algebraMap K F c' * x + algebraMap K F a') :
-    c = c' ∧ a = a' := by
-  obtain rfl : c = c' := by
-    by_contra hne
-    have hne' : algebraMap K F c - algebraMap K F c' ≠ 0 :=
-      sub_ne_zero.mpr ((algebraMap K F).injective.ne hne)
-    apply hx
-    have hxe : x = algebraMap K F ((a' - a) / (c - c')) := by
-      rw [map_div₀, map_sub, map_sub, eq_div_iff hne']
-      linear_combination he
-    rw [hxe]
-    exact isAlgebraic_algebraMap _
-  exact ⟨rfl, (algebraMap K F).injective (add_left_cancel he)⟩
 
 section Count
 
@@ -254,23 +220,14 @@ private theorem algebraMap_pow_add_self {a b : k₀} (hab : b ^ p ^ n + b = a ^ 
     algebraMap k₀ K b ^ p ^ n + algebraMap k₀ K b = algebraMap k₀ K a ^ (p ^ n + 1) := by
   rw [← map_pow, ← map_pow, ← map_add, hab]
 
-omit [ExpChar K p] in
-/-- `x + a` has a pole at the pole of `x`. -/
-private theorem ord_add_algebraMap_neg {P : Place K F} (hP : P.ord x < 0) (a : K) :
-    P.ord (x + algebraMap K F a) < 0 := by
-  refine not_le.mp fun hxa ↦ ?_
-  have := P.mem_integers_iff_ord_nonneg.mp
-    (sub_mem (P.mem_integers_iff_ord_nonneg.mpr hxa) (P.algebraMap_mem_integers a))
-  rw [add_sub_cancel_right] at this
-  omega
-
 include h
 
-/-- **The stabilizer of the pole of `x`** has at least `q³ (q² - 1)` elements when `K` contains a
-field `k₀` with `q²` elements: the scalings by the `q² - 1` nonzero elements of `k₀`, composed
-with the `q³` translations with parameters in `k₀`, are pairwise distinct and fix the pole. -/
-theorem le_natCard_stabilizer [Finite (F ≃ₐ[K] F)] (hk₀ : Nat.card k₀ = (p ^ n) ^ 2)
-    {P : Place K F} (hP : P.ord x < 0) :
+/-- **The stabilizer of the pole of `x`** has at least `q³ (q² - 1)` elements when it is finite
+and `K` contains a field `k₀` with `q²` elements: the scalings by the `q² - 1` nonzero elements of
+`k₀`, composed with the `q³` translations with parameters in `k₀`, are pairwise distinct and fix
+the pole. -/
+theorem le_natCard_stabilizer {P : Place K F} [Finite (MulAction.stabilizer (F ≃ₐ[K] F) P)]
+    (hk₀ : Nat.card k₀ = (p ^ n) ^ 2) (hP : P.ord x < 0) :
     (p ^ n) ^ 3 * ((p ^ n) ^ 2 - 1) ≤ Nat.card (MulAction.stabilizer (F ≃ₐ[K] F) P) := by
   have hq : 1 < p ^ n := one_lt_of_natCard_eq_pow (expChar_pow_pos K p n).ne' hk₀
   -- The automorphism `x ↦ c x + a`, `y ↦ c ^ (q + 1) y + a ^ q c x + b`.
@@ -287,17 +244,14 @@ theorem le_natCard_stabilizer [Finite (F ≃ₐ[K] F)] (hk₀ : Nat.card k₀ = 
   have hf : Function.Injective f := by
     rintro ⟨c, ⟨a, b⟩, hab⟩ ⟨c', ⟨a', b'⟩, hab'⟩ heq
     have heq' : σ c ⟨(a, b), hab⟩ = σ c' ⟨(a', b'), hab'⟩ := congrArg Subtype.val heq
-    -- The values on `x` determine `c` and `a`, and then the values on `y` determine `b`.
+    -- The values on `x` determine `c`, and then the translations determine `a` and `b`.
     have hx := hσx c ⟨(a, b), hab⟩
     rw [heq', hσx] at hx
-    obtain ⟨hc, ha⟩ := eq_and_eq_of_mul_add_eq h.transcendental_x hx
-    obtain rfl := Units.ext ((algebraMap k₀ K).injective hc)
+    obtain rfl := Units.ext ((algebraMap k₀ K).injective
+      (h.transcendental_x.eq_and_eq_of_mul_add_eq hx).1)
+    obtain ⟨ha, hb⟩ := (h.translation_inj hq _ _ _ _).mp (mul_left_cancel heq')
     obtain rfl := (algebraMap k₀ K).injective ha
-    have hy := congrArg (· y) heq'
-    simp only [σ, AlgEquiv.mul_apply, translation_apply_y, map_add, map_mul, AlgEquiv.commutes,
-      scaling_apply_x, scaling_apply_y, add_right_inj] at hy
-    rw [(algebraMap K F).injective.eq_iff, (algebraMap k₀ K).injective.eq_iff] at hy
-    subst hy
+    obtain rfl := (algebraMap k₀ K).injective hb
     rfl
   calc (p ^ n) ^ 3 * ((p ^ n) ^ 2 - 1)
     _ = Nat.card (k₀ˣ × {ab : k₀ × k₀ // ab.2 ^ p ^ n + ab.2 = ab.1 ^ (p ^ n + 1)}) := by
@@ -305,16 +259,14 @@ theorem le_natCard_stabilizer [Finite (F ≃ₐ[K] F)] (hk₀ : Nat.card k₀ = 
         mul_comm]
     _ ≤ _ := Nat.card_le_card_of_injective f hf
 
-/-- **The orbit of the pole of `x`** has at least `q³ + 1` elements when `K` contains a field
-`k₀` with `q²` elements: besides the pole itself, it contains, for each of the `q³` translations
-`σ_{a,b}` with parameters in `k₀`, the image under `σ_{a,b}` and the inversion, at which `x + a`
-and `y + a ^ q x + b` vanish. -/
-theorem le_ncard_orbit [Finite (F ≃ₐ[K] F)] (hk₀ : Nat.card k₀ = (p ^ n) ^ 2)
-    {P : Place K F} (hP : P.ord x < 0) :
+/-- **The orbit of the pole of `x`** has at least `q³ + 1` elements when it is finite and `K`
+contains a field `k₀` with `q²` elements: besides the pole itself, it contains, for each of the
+`q³` translations `σ_{a,b}` with parameters in `k₀`, the image under `σ_{a,b}` and the inversion,
+at which `x + a` and `y + a ^ q x + b` vanish. -/
+theorem le_ncard_orbit {P : Place K F} [Finite (MulAction.orbit (F ≃ₐ[K] F) P)]
+    (hk₀ : Nat.card k₀ = (p ^ n) ^ 2) (hP : P.ord x < 0) :
     (p ^ n) ^ 3 + 1 ≤ (MulAction.orbit (F ≃ₐ[K] F) P).ncard := by
-  have := finite_of_natCard_eq_pow (expChar_pow_pos K p n).ne' hk₀
   have hq : 1 < p ^ n := one_lt_of_natCard_eq_pow (expChar_pow_pos K p n).ne' hk₀
-  have := (Finite.finite_mulAction_orbit (M := F ≃ₐ[K] F) P).to_subtype
   let τ (ab : {ab : k₀ × k₀ // ab.2 ^ p ^ n + ab.2 = ab.1 ^ (p ^ n + 1)}) : F ≃ₐ[K] F :=
     h.translation hq (algebraMap_pow_eq_self hk₀ ab.val.1) (algebraMap_pow_add_self ab.property) *
       h.inversion hq
@@ -331,31 +283,29 @@ theorem le_ncard_orbit [Finite (F ≃ₐ[K] F)] (hk₀ : Nat.card k₀ = (p ^ n)
     rw [translation_apply_x, ← mul_smul] at htx
     rw [translation_apply_y, ← mul_smul] at hty
     exact ⟨htx ▸ hx ▸ one_pos, by rw [hty, hy]; positivity⟩
-  let g (o : Option {ab : k₀ × k₀ // ab.2 ^ p ^ n + ab.2 = ab.1 ^ (p ^ n + 1)}) :
+  let g (ab : {ab : k₀ × k₀ // ab.2 ^ p ^ n + ab.2 = ab.1 ^ (p ^ n + 1)}) :
       MulAction.orbit (F ≃ₐ[K] F) P :=
-    o.elim ⟨P, MulAction.mem_orbit_self P⟩ fun ab ↦ ⟨τ ab • P, MulAction.mem_orbit P (τ ab)⟩
+    ⟨τ ab • P, MulAction.mem_orbit P (τ ab)⟩
   have hg : Function.Injective g := by
-    rintro (_ | ⟨⟨a, b⟩, hab⟩) (_ | ⟨⟨a', b'⟩, hab'⟩) heq
-    · rfl
-    · have hQ : P = τ ⟨(a', b'), hab'⟩ • P := congrArg Subtype.val heq
-      have := (hτ ⟨(a', b'), hab'⟩).1
-      rw [← hQ] at this
-      exact absurd this (ord_add_algebraMap_neg hP _).not_gt
-    · have hQ : τ ⟨(a, b), hab⟩ • P = P := congrArg Subtype.val heq
-      have := (hτ ⟨(a, b), hab⟩).1
-      rw [hQ] at this
-      exact absurd this (ord_add_algebraMap_neg hP _).not_gt
-    · have hQ : τ ⟨(a, b), hab⟩ • P = τ ⟨(a', b'), hab'⟩ • P := congrArg Subtype.val heq
-      obtain ⟨hxa, hyb⟩ := hτ ⟨(a, b), hab⟩
-      obtain ⟨hxa', hyb'⟩ := hτ ⟨(a', b'), hab'⟩
-      rw [← hQ] at hxa' hyb'
-      obtain rfl := (algebraMap k₀ K).injective (eq_of_ord_add_pos hxa hxa')
-      obtain rfl := (algebraMap k₀ K).injective (eq_of_ord_add_pos hyb hyb')
-      rfl
+    rintro ⟨⟨a, b⟩, hab⟩ ⟨⟨a', b'⟩, hab'⟩ heq
+    have hQ : τ ⟨(a, b), hab⟩ • P = τ ⟨(a', b'), hab'⟩ • P := congrArg Subtype.val heq
+    obtain ⟨hxa, hyb⟩ := hτ ⟨(a, b), hab⟩
+    obtain ⟨hxa', hyb'⟩ := hτ ⟨(a', b'), hab'⟩
+    rw [← hQ] at hxa' hyb'
+    obtain rfl := (algebraMap k₀ K).injective (Place.eq_of_ord_add_pos _ hxa hxa')
+    obtain rfl := (algebraMap k₀ K).injective (Place.eq_of_ord_add_pos _ hyb hyb')
+    rfl
+  -- The pole itself is not among these places, since `x + a` has a pole there.
+  have hP' : (⟨P, MulAction.mem_orbit_self P⟩ : MulAction.orbit (F ≃ₐ[K] F) P) ∉ Set.range g := by
+    rintro ⟨ab, hab⟩
+    have := (hτ ab).1
+    rw [show τ ab • P = P from congrArg Subtype.val hab] at this
+    exact (P.ord_add_algebraMap_neg hP _).not_gt this
   calc (p ^ n) ^ 3 + 1
-    _ = Nat.card (Option {ab : k₀ × k₀ // ab.2 ^ p ^ n + ab.2 = ab.1 ^ (p ^ n + 1)}) := by
-      rw [Finite.card_option, FiniteField.natCard_pow_add_self_eq_pow_succ hk₀]
-    _ ≤ Nat.card (MulAction.orbit (F ≃ₐ[K] F) P) := Nat.card_le_card_of_injective g hg
+    _ = Nat.card {ab : k₀ × k₀ // ab.2 ^ p ^ n + ab.2 = ab.1 ^ (p ^ n + 1)} + 1 := by
+      rw [FiniteField.natCard_pow_add_self_eq_pow_succ hk₀]
+    _ ≤ Nat.card (MulAction.orbit (F ≃ₐ[K] F) P) :=
+      Nat.card_lt_card_of_injective_of_notMem g hg hP'
     _ = _ := Nat.card_coe_set_eq _
 
 /-- **A lower bound for the automorphism group of the Hermitian function field**: if `K`
@@ -367,10 +317,20 @@ theorem le_natCard_algEquiv [Finite (F ≃ₐ[K] F)] (hk₀ : Nat.card k₀ = (p
     (p ^ n) ^ 3 * ((p ^ n) ^ 2 - 1) * ((p ^ n) ^ 3 + 1) ≤ Nat.card (F ≃ₐ[K] F) := by
   obtain ⟨P, hP, -⟩ := h.existsUnique_ord_x_neg
     (one_lt_of_natCard_eq_pow (expChar_pow_pos K p n).ne' hk₀)
+  have := (Finite.finite_mulAction_orbit (M := F ≃ₐ[K] F) P).to_subtype
   rw [← (MulAction.stabilizer (F ≃ₐ[K] F) P).card_mul_index, MulAction.index_stabilizer]
   exact Nat.mul_le_mul (h.le_natCard_stabilizer hk₀ hP) (h.le_ncard_orbit hk₀ hP)
 
 end Count
 
+/-- **The Hermitian curve `y ^ 3 + y = x ^ 4` has at least `6048` automorphisms**, the order of
+`PGU₃(3)`, when `K` has characteristic `3` and contains a field `k₀` with `9` elements, and
+`F / K` has finitely many automorphisms. This is
+`TauCeti.IsHermitianCoordinates.le_natCard_algEquiv` for `q = 3`. -/
+theorem six_thousand_forty_eight_le_natCard_algEquiv [ExpChar K 3] [Finite (F ≃ₐ[K] F)]
+    {k₀ : Type*} [Field k₀] [Algebra k₀ K] (h : IsHermitianCoordinates K 3 x y)
+    (hk₀ : Nat.card k₀ = 9) : 6048 ≤ Nat.card (F ≃ₐ[K] F) := by
+  have h' : IsHermitianCoordinates K (3 ^ 1) x y := by rwa [pow_one]
+  simpa using h'.le_natCard_algEquiv (p := 3) (n := 1) (by rw [hk₀]; norm_num)
 
 end TauCeti.IsHermitianCoordinates

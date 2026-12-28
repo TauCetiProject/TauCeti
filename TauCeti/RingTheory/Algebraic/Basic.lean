@@ -19,7 +19,8 @@ in an arbitrary ring algebra (`TauCeti.transcendental_add_algebraMap_iff`). Neit
 injective algebra homomorphism (`TauCeti.transcendental_algHom_iff`), the transcendental counterpart
 of Mathlib's `isAlgebraic_algHom_iff`, nor, in a field, inversion
 (`TauCeti.transcendental_inv_iff`, `Transcendental.inv`). A transcendental element over a nontrivial
-ring is not a root of unity (`Transcendental.pow_ne_one`).
+ring is not a root of unity (`Transcendental.pow_ne_one`), and determines the coefficients of
+`c x + a` (`Transcendental.eq_and_eq_of_mul_add_eq`).
 An algebraic extension of scalars without zero divisors also preserves transcendence
 under an injective algebra map into a common overring, and so does a nonconstant polynomial
 with coefficients in a field, mapped into an algebra (`Transcendental.aeval_map`).
@@ -120,6 +121,20 @@ theorem inv {K : Type*} [Field K] [Algebra R K] {y : K} (hy : Transcendental R y
 commutative ring `R`, then `x ^ n ≠ 1` for every `n > 0`. -/
 theorem pow_ne_one [Nontrivial R] (hx : Transcendental R x) {n : ℕ} (hn : 0 < n) : x ^ n ≠ 1 :=
   fun h ↦ hx.pow hn (h ▸ isAlgebraic_one)
+
+/-- **Affine coefficients at a transcendental element are unique**: if `x` is transcendental over
+`R`, then `c x + a` determines the constants `c` and `a`. -/
+theorem eq_and_eq_of_mul_add_eq (hx : Transcendental R x) {a c a' c' : R}
+    (he : algebraMap R A c * x + algebraMap R A a = algebraMap R A c' * x + algebraMap R A a') :
+    c = c' ∧ a = a' := by
+  have hp := transcendental_iff.mp hx (C (c - c') * X + C (a - a')) <| by
+    rw [← sub_eq_zero] at he
+    simp only [map_add, map_mul, aeval_C, aeval_X, map_sub, sub_mul, ← he]
+    abel
+  have h1 := congrArg (fun p : R[X] ↦ p.coeff 1) hp
+  have h0 := congrArg (fun p : R[X] ↦ p.coeff 0) hp
+  simp only [coeff_add, coeff_C_mul_X, coeff_C, coeff_zero] at h1 h0
+  exact ⟨sub_eq_zero.mp (by simpa using h1), sub_eq_zero.mp (by simpa using h0)⟩
 
 /-- An algebraic extension of scalars without zero divisors preserves transcendence after an
 injective algebra map into a common overring. -/

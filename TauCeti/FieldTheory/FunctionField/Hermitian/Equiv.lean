@@ -39,6 +39,9 @@ maps to `L` by `T ↦ w`, and this map is onto because `u` and `w` generate `L`.
   rational functions of them.
 * `TauCeti.IsHermitianCoordinates.algEquiv_apply_x` and
   `TauCeti.IsHermitianCoordinates.algEquiv_apply_y`: the values on the coordinates.
+* `TauCeti.IsHermitianCoordinates.eq_algEquiv_iff`: an isomorphism is
+  `TauCeti.IsHermitianCoordinates.algEquiv` exactly when it has these values, and
+  `TauCeti.IsHermitianCoordinates.algEquiv_self`: for `u, w = x, y` it is the identity.
 * `TauCeti.IsHermitianCoordinates.algEquiv_symm` and
   `TauCeti.IsHermitianCoordinates.algEquiv_trans`: the inverse and the composite of these
   isomorphisms are again of this form.
@@ -140,6 +143,18 @@ theorem algEquiv_apply_x : h.algEquiv h' hq x = u :=
 @[simp]
 theorem algEquiv_apply_y : h.algEquiv h' hq y = w :=
   h.liftAlgHom_apply_y hq h'.transcendental_x h'.equation
+
+/-- **Uniqueness of the coordinate isomorphism**: a `K`-algebra isomorphism `F ≃ₐ[K] L` is
+`TauCeti.IsHermitianCoordinates.algEquiv` exactly when it sends `x` to `u` and `y` to `w`. -/
+theorem eq_algEquiv_iff {σ : F ≃ₐ[K] L} : σ = h.algEquiv h' hq ↔ σ x = u ∧ σ y = w := by
+  refine ⟨by rintro rfl; simp, fun ⟨hx, hy⟩ ↦ ?_⟩
+  refine IntermediateField.algEquiv_ext_of_adjoin_eq_top h.adjoin_eq_top ?_
+  rintro z (rfl | rfl) <;> simp [hx, hy]
+
+/-- The isomorphism `x ↦ x`, `y ↦ y` is the identity. -/
+@[simp]
+theorem algEquiv_self : h.algEquiv h hq = 1 :=
+  ((h.eq_algEquiv_iff h hq).mpr ⟨rfl, rfl⟩).symm
 
 /-- The inverse of the isomorphism `x ↦ u`, `y ↦ w` is the isomorphism `u ↦ x`, `w ↦ y`. -/
 @[simp]

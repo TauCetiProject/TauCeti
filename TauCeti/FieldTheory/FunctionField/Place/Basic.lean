@@ -72,7 +72,9 @@ equality of valuations (`TauCeti.Place.eq_of_isEquiv`).
   (`TauCeti.Place.mem_integers_of_mem_algebraicClosure`).
 * `TauCeti.Place.eq_of_valuation_sub_lt_one`: a function agrees with at most one constant to first
   order at a place. If that constant is nonzero, the function is a unit there
-  (`TauCeti.Place.ord_eq_zero_of_valuation_sub_algebraMap_lt_one`).
+  (`TauCeti.Place.ord_eq_zero_of_valuation_sub_algebraMap_lt_one`). In terms of orders, `f + a`
+  vanishes at `P` for at most one constant `a` (`TauCeti.Place.eq_of_ord_add_pos`), and adding a
+  constant does not remove a pole (`TauCeti.Place.ord_add_algebraMap_neg`).
 * `TauCeti.Place.integers_injective`: a place is determined by its valuation ring
   (Stichtenoth, Theorem 1.1.13), and `TauCeti.Place.eq_of_integers_le`: the valuation ring of a
   place is a maximal proper subring of `F`, so a place whose valuation ring contains that of
@@ -541,6 +543,25 @@ theorem valuation_lt_one_iff_ord_pos {f : F} (hf : f ≠ 0) :
 theorem mem_maximalIdeal_iff_ord_pos {f : P.integers} (hf : (f : F) ≠ 0) :
     f ∈ IsLocalRing.maximalIdeal P.integers ↔ 0 < P.ord (f : F) :=
   Valuation.mem_maximalIdeal_iff_ord_pos P.valuation hf
+
+/-- If `f + a` and `f + a'` both vanish at `P`, for constants `a` and `a'`, then `a = a'`. This is
+`TauCeti.Place.eq_of_valuation_sub_lt_one`, stated with orders. -/
+theorem eq_of_ord_add_pos {f : F} {a a' : k} (ha : 0 < P.ord (f + algebraMap k F a))
+    (ha' : 0 < P.ord (f + algebraMap k F a')) : a = a' := by
+  have hv {b : k} (hb : 0 < P.ord (f + algebraMap k F b)) :
+      P.valuation (f - algebraMap k F (-b)) < 1 := by
+    rw [_root_.map_neg, sub_neg_eq_add]
+    exact (P.valuation_lt_one_iff_ord_pos fun h0 ↦ by simp [h0] at hb).mpr hb
+  exact neg_inj.mp (P.eq_of_valuation_sub_lt_one (hv ha) (hv ha'))
+
+/-- Adding a constant to a function with a pole at `P` leaves a function with a pole at `P`. -/
+theorem ord_add_algebraMap_neg {f : F} (hf : P.ord f < 0) (a : k) :
+    P.ord (f + algebraMap k F a) < 0 := by
+  refine not_le.mp fun hfa ↦ ?_
+  have := P.mem_integers_iff_ord_nonneg.mp
+    (sub_mem (P.mem_integers_iff_ord_nonneg.mpr hfa) (P.algebraMap_mem_integers a))
+  rw [add_sub_cancel_right] at this
+  omega
 
 /-- Multiplying by a function `s` of order `d` at `P` clears exactly the poles of order at most
 `d`: `s * x ∈ 𝒪_P` if and only if `v_P(x) ≤ exp d`. -/
