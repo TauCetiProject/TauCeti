@@ -125,6 +125,12 @@ lemma homotopyClass₂_surjective : Function.Surjective (homotopyClass₂ (f := 
     (comp_eqToHom_iff _ _ _).1 ((eqToHom_comp_iff _ _ _).1 he.symm)
   exact (Category.assoc _ _ _).symm.trans hα.symm
 
+/-- Each 2-morphism is the class of an edge in the internal hom. -/
+lemma homotopyClass₂_ihomEdgeEquiv_surjective :
+    Function.Surjective (fun e ↦ homotopyClass₂ (f := f) (g := g)
+      (ihomEdgeEquiv f.hom g.hom e)) :=
+  homotopyClass₂_surjective.comp (ihomEdgeEquiv f.hom g.hom).surjective
+
 -- `eHomEquiv SSet` is by definition the currying `curry'` of the closed structure, so
 -- `ihomObj₀Equiv_symm_eq_unitHomEquiv` identifies the endpoints below.
 /-- The homotopy representing a 2-morphism, expressed at the vertices of the enriched hom. -/
