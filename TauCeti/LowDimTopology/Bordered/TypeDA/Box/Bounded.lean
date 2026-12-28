@@ -72,12 +72,13 @@ with every type `A` module. -/
 theorem IsLeftBounded.isBounded_boxTypeD (hP : P.IsLeftBounded) (hN : N.IsBounded)
     (hdB : IsUngradedDGAlgebra dB) : (P.boxTypeD N hdB (Or.inl hN)).IsBounded := by
   obtain ⟨J, hJ⟩ := N.isBounded_iff.mp hN
-  have h := hP.isNilpotent_map_ι_sum_pathCoeff N.coeff (N.isBounded_iff_isNilpotent.mp hN) J
-  rw [TypeDStructure.isBounded_iff_isNilpotent, boxTypeD_coeff]
-  convert h using 3
-  ext p q
-  exact P.boxCoeff_eq_sum_pathCoeff N (fun len hlen => Matrix.ext fun x x' => by
-    simp [pathCoeff_coeff_apply, hJ len hlen]) p q
+  have hC : (Matrix.of fun (p q : Y × X) =>
+      ∑ len ∈ range J, P.pathCoeff N.coeff len p.2 q.2 p.1 q.1) = P.boxCoeff N := by
+    ext p q
+    rw [Matrix.of_apply, P.boxCoeff_eq_sum_pathCoeff N fun len hlen => Matrix.ext fun x x' => by
+      simp [pathCoeff_coeff_apply, hJ len hlen]]
+  rw [TypeDStructure.isBounded_iff_isNilpotent, boxTypeD_coeff, ← hC]
+  exact hP.isNilpotent_map_ι_sum_pathCoeff N.coeff (N.isBounded_iff_isNilpotent.mp hN) J
 
 /-- **`P ⊠_I N` is bounded** when `P` is left bounded and `N` is bounded. -/
 theorem IsLeftBounded.isBounded_boxTensorTypeD [DecidableEq T] {idemA : Y → T}

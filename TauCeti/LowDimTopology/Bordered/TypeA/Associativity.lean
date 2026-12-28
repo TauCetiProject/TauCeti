@@ -341,6 +341,20 @@ private theorem sum_pathCoeff_eq_zero_of_map_ι_pow_eq_zero {W : Type*} [AddComm
   exact congrArg₂ Γ (congrArg x (Fin.ext (he ⟨t, l⟩)))
     (congrArg x (Fin.ext (congrArg (· + 1) (he ⟨t, l⟩))))
 
+/-- **Long paths of a nilpotent matrix contribute nothing to the path sums.** If the power of `Γ`
+of exponent `j₀ + ⋯ + j_{k-1}` over the tensor algebra vanishes, so do the path sums over `X` of a
+multilinear map on the matrices `pathCoeff Γ (j t)`. -/
+private theorem ungradedMatrixAct_pathCoeff_eq_zero_of_map_ι_pow_eq_zero [DecidableEq Y]
+    {M M' : Type*} [AddCommGroup M] [Module R M] [AddCommGroup M'] [Module R M'] {k : ℕ}
+    (j : Fin k → ℕ)
+    (hj : Γ.map (TensorAlgebra.ι R) ^ Fin.partialSum j (Fin.last k) = 0)
+    (f : MultilinearMap (RingHom.id R) (fun _ : Fin k => Matrix Y Y B) (M →ₗ[R] M')) :
+    (ungradedMatrixAct X k f fun t => P.pathCoeff Γ (j t)) = 0 := by
+  refine LinearMap.ext fun φ => funext fun z => ?_
+  rw [ungradedMatrixAct_apply_eq_sum_apply]
+  refine Finset.sum_eq_zero fun a _ => ?_
+  rw [P.sum_pathCoeff_eq_zero_of_map_ι_pow_eq_zero Γ j hj, LinearMap.zero_apply]
+
 /-- **Many blocks of a short path contain a run of empty ones.** If the iterate `δ^K` of the type
 `D` structure underlying `P` vanishes, then so do the evaluations of the path sums over `Y` of a
 multilinear map in `k ≥ (j₀ + ⋯ + j_{k-1} + 1) * K` variables on the matrices `pathCoeff Γ (j t)`:
@@ -384,14 +398,14 @@ private theorem IsLeftBounded.exists_ungradedMatrixAct_pathCoeff_eq_zero [Decida
         P.pathCoeff Γ (j t)) = 0 := by
   obtain ⟨L, hL⟩ := hΓ
   obtain ⟨K, hK⟩ := P.toTypeD.isBounded_iff.mp (P.isLeftBounded_iff.mp hP)
-  refine ⟨L * K, fun f hk j => LinearMap.ext fun φ => funext fun z => ?_⟩
+  refine ⟨L * K, fun f hk j => ?_⟩
+  rcases le_or_gt L (Fin.partialSum j (Fin.last _)) with hj | hj
+  · exact P.ungradedMatrixAct_pathCoeff_eq_zero_of_map_ι_pow_eq_zero Γ j (pow_eq_zero_of_le hj hL) _
+  refine LinearMap.ext fun φ => funext fun z => ?_
   rw [ungradedMatrixAct_apply_eq_sum_apply]
   refine Finset.sum_eq_zero fun a _ => ?_
-  rcases le_or_gt L (Fin.partialSum j (Fin.last _)) with hj | hj
-  · rw [P.sum_pathCoeff_eq_zero_of_map_ι_pow_eq_zero Γ j (pow_eq_zero_of_le hj hL),
-      LinearMap.zero_apply]
-  · rw [P.sum_pathCoeff_eq_zero_of_mul_le Γ (hK K le_rfl) j
-      ((Nat.mul_le_mul_right K hj).trans hk), LinearMap.zero_apply]
+  rw [P.sum_pathCoeff_eq_zero_of_mul_le Γ (hK K le_rfl) j ((Nat.mul_le_mul_right K hj).trans hk),
+    LinearMap.zero_apply]
 
 /-- **The truncation at `J` of `P ⊠ Γ` is nilpotent over the tensor algebra** when `P` is left
 bounded and `Γ` is nilpotent over the tensor algebra, whatever `J` is. Here the truncation is the
@@ -550,11 +564,9 @@ private theorem exists_matrixAct_pathCoeff_eq_zero
   · obtain ⟨L, hL⟩ := id hΓ
     have hlong (k : ℕ) (j : Fin k → ℕ) (hj : L ≤ Fin.partialSum j (Fin.last k)) :
         ((Mm.matrix Y).matrixAct X k fun t => P.pathCoeff Γ (j t)) = 0 := by
-      refine LinearMap.ext fun φ => funext fun z => ?_
-      rw [UngradedAInfinityRightModule.matrixAct_def, ungradedMatrixAct_apply_eq_sum_apply]
-      refine Finset.sum_eq_zero fun a _ => ?_
-      rw [P.sum_pathCoeff_eq_zero_of_map_ι_pow_eq_zero Γ j (pow_eq_zero_of_le hj hL),
-        LinearMap.zero_apply]
+      rw [UngradedAInfinityRightModule.matrixAct_def]
+      exact P.ungradedMatrixAct_pathCoeff_eq_zero_of_map_ι_pow_eq_zero Γ j
+        (pow_eq_zero_of_le hj hL) _
     rcases hMP with hP | ⟨K, hK⟩
     · obtain ⟨K, hK⟩ := hP.exists_ungradedMatrixAct_pathCoeff_eq_zero Γ hΓ
       refine ⟨K, L, fun k j h => h.elim (fun hk => ?_) (hlong k j)⟩
