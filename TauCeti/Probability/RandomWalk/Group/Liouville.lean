@@ -9,9 +9,7 @@ public import TauCeti.Probability.MarkovChain.Harmonic
 public import TauCeti.Probability.RandomWalk.Group.FundamentalInequality
 public import TauCeti.Probability.RandomWalk.Group.TailEntropy
 import TauCeti.GroupTheory.Finiteness
-import TauCeti.Probability.MarkovChain.Lazy
-import TauCeti.Probability.MarkovChain.TailInvariants
-import TauCeti.Probability.RandomWalk.Group.Lazy
+import TauCeti.Probability.RandomWalk.Group.InvariantEvents
 
 /-!
 # The theorem of Kaimanovich, Vershik and Derriennic
@@ -31,13 +29,10 @@ The first two are equivalent for any irreducible Markov kernel on a countable sp
 (`ProbabilityTheory.Kernel.hasLiouvilleProperty_iff_invariants_trivial`), and the last two by the
 entropy criterion for the tail
 (`MeasureTheory.Measure.forall_pathTail_markovChainLaw_eq_zero_or_one_iff_avezEntropy_eq_zero`).
-The link between them goes through the lazy step law `(δ₁ + μ) / 2`
-(`MeasureTheory.Measure.lazyStep`), whose walk is the lazy version of the walk of `μ`
-(`MeasureTheory.Measure.multiplicativeWalk_lazyStep`). The lazy walk has the same bounded harmonic
-functions as the walk of `μ`; its tail events agree almost surely with invariant events, because it
-is lazy; and its Avez entropy is `h(μ) / 2` (`MeasureTheory.Measure.avezEntropy_lazyStep`). So the
-Liouville property of the walk of `μ` is triviality of the tail of the lazy walk, which by the
-entropy criterion is the vanishing of its Avez entropy, that is, `h(μ) = 0`.
+The link between them is that every tail event of the walk started at a point agrees almost surely
+with an invariant event
+(`MeasureTheory.Measure.exists_measurableSet_invariants_ae_eq_multiplicativeWalk`), so that one of
+the two σ-algebras is trivial exactly when the other is.
 
 Neither direction between the Liouville property and `h(μ) = 0` needs all the hypotheses. The
 Liouville property gives `h(μ) = 0` without irreducibility, provided `H(μ) < ∞`; and `h(μ) = 0`,
@@ -70,7 +65,8 @@ All declarations are in the namespace `MeasureTheory.Measure`, except the last, 
 ## References
 
 * R. Lyons and Y. Peres, *Probability on Trees and Networks*, Cambridge University Press, 2016,
-  §14.2, Theorem 14.20 and its proof, p. 481.
+  §14.2, Theorem 14.20 and its proof, p. 481. The proof there passes to the lazy walk, whose tail
+  events are invariant events; here the tail and invariant events of the walk itself are compared.
 * V. A. Kaimanovich and A. M. Vershik, Random walks on discrete groups: boundary and entropy,
   *Ann. Probab.* 11 (1983), 457–490, cited through Lyons and Peres.
 * Y. Derriennic, Quelques applications du théorème ergodique sous-additif, *Astérisque* 74 (1980),
@@ -92,25 +88,11 @@ monoid, if the step law `μ` has finite entropy and every bounded harmonic funct
 constant, then the Avez entropy of `μ` is zero. Irreducibility is not needed. -/
 theorem avezEntropy_eq_zero_of_hasLiouvilleProperty (hH : countablePartitionEntropy μ id ≠ ∞)
     (hL : μ.multiplicativeWalk.HasLiouvilleProperty) : μ.avezEntropy = 0 := by
-  -- The lazy step law has finite entropy, since its Avez entropy `h(μ) / 2` is finite.
-  have hH' : countablePartitionEntropy μ.lazyStep id ≠ ∞ := by
-    rw [ne_eq, ← avezEntropy_eq_top_iff, avezEntropy_lazyStep, ENNReal.div_eq_top_iff]
-    simpa [avezEntropy_eq_top_iff] using hH
-  -- The lazy walk has the same bounded harmonic functions, so its invariant σ-algebra is
-  -- trivial; since it is lazy, so is its tail σ-algebra.
-  have htail : ∀ A, MeasurableSet[pathTail M] A →
-      markovChainLaw (dirac 1) μ.lazyStep.multiplicativeWalk A = 0 ∨
-        markovChainLaw (dirac 1) μ.lazyStep.multiplicativeWalk A = 1 := by
-    simp only [multiplicativeWalk_lazyStep]
-    rw [pathTail_trivial_iff_invariants_trivial_of_tendsto_tvDist
-      (tendsto_tvDist_pow_apply_pow_succ_apply_of_lazy fun _ ↦
-        inv_two_le_lazyKernel_apply_of_mem _ rfl)]
-    exact fun _ hA ↦ invariants_trivial_of_hasLiouvilleProperty
-      (hasLiouvilleProperty_lazyKernel_iff.2 hL) _ hA
-  have h := (forall_pathTail_markovChainLaw_eq_zero_or_one_iff_avezEntropy_eq_zero
-    μ.lazyStep 1 hH').1 htail
-  rw [avezEntropy_lazyStep, ENNReal.div_eq_zero_iff] at h
-  exact h.resolve_right ENNReal.ofNat_ne_top
+  -- The invariant σ-algebra of the walk started at `1` is trivial, hence so is its tail σ-algebra.
+  have : MeasurableMul₂ M := ⟨measurable_of_countable _⟩
+  exact (forall_pathTail_markovChainLaw_eq_zero_or_one_iff_avezEntropy_eq_zero μ 1 hH).1
+    ((pathTail_trivial_iff_invariants_trivial_multiplicativeWalk μ (IsLeftRegular.all 1)).2
+      fun _ hA ↦ invariants_trivial_of_hasLiouvilleProperty hL _ hA)
 
 /-- **Zero entropy gives the Liouville property.** On a countable discrete left-cancellative
 monoid, if the walk with step law `μ` is irreducible and the Avez entropy of `μ` is zero, then
@@ -118,11 +100,10 @@ every bounded harmonic function of the walk is constant. -/
 theorem hasLiouvilleProperty_multiplicativeWalk_of_avezEntropy_eq_zero
     [IsIrreducible count μ.multiplicativeWalk] (h : μ.avezEntropy = 0) :
     μ.multiplicativeWalk.HasLiouvilleProperty := by
-  -- The lazy walk has Avez entropy `h(μ) / 2 = 0`, so its tail σ-algebra is trivial.
-  rw [hasLiouvilleProperty_iff_pathTail_lazyKernel_trivial 1]
-  simp only [← multiplicativeWalk_lazyStep]
-  exact fun _ hA ↦ markovChainLaw_eq_zero_or_one_of_avezEntropy_eq_zero μ.lazyStep 1
-    (by rw [avezEntropy_lazyStep, h, ENNReal.zero_div]) hA
+  -- The tail σ-algebra of the walk started at `1` is trivial, and invariant events are tail events.
+  have : MeasurableMul₂ M := ⟨measurable_of_countable _⟩
+  exact (hasLiouvilleProperty_iff_invariants_trivial 1).2 fun A hA ↦
+    markovChainLaw_eq_zero_or_one_of_avezEntropy_eq_zero μ 1 h (invariants_shift_le_pathTail A hA)
 
 /-- **The entropy criterion for the Liouville property** (Kaimanovich–Vershik, Derriennic). On a
 countable discrete left-cancellative monoid, if the walk with step law `μ` is irreducible and `μ`

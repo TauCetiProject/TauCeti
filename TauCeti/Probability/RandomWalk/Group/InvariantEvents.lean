@@ -8,10 +8,8 @@ module
 public import Mathlib.Algebra.Regular.Basic
 public import TauCeti.Probability.MarkovChain.Harmonic
 public import TauCeti.Probability.MarkovChain.RandomWalk
-public import TauCeti.Probability.RandomWalk.Group.AvezEntropy
 import TauCeti.MeasureTheory.Integral.Bochner.Markov
 import TauCeti.Probability.MarkovChain.TailInvariants
-import TauCeti.Probability.RandomWalk.Group.TailEntropy
 
 /-!
 # Tail events of a random walk are invariant events
@@ -56,22 +54,15 @@ All declarations are in the namespace `MeasureTheory.Measure`.
   at a left-regular point agrees almost surely with a shift-invariant event.
 * `pathTail_trivial_iff_invariants_trivial_multiplicativeWalk`: the tail σ-algebra is trivial
   exactly when the invariant σ-algebra is.
-* `tfae_hasLiouvilleProperty_multiplicativeWalk`: the theorem of Kaimanovich, Vershik and
-  Derriennic. For an irreducible walk on a countable group whose step law has finite entropy, the
-  following are equivalent: triviality of the invariant σ-algebra, the Liouville property, vanishing
-  of the Avez entropy, and triviality of the tail σ-algebra.
-* `hasLiouvilleProperty_iff_pathTail_trivial_multiplicativeWalk`: the equivalence of the Liouville
-  property with triviality of the tail, which does not need finite entropy.
+* `hasLiouvilleProperty_iff_pathTail_trivial_multiplicativeWalk`: an irreducible walk on a countable
+  group has the Liouville property exactly when its tail σ-algebra is trivial. The step law may have
+  infinite entropy.
 
 ## References
 
 * V. A. Kaimanovich, Measure-theoretic boundaries of Markov chains, 0–2 laws and entropy, in
   *Harmonic Analysis and Discrete Potential Theory* (Frascati, 1991), Plenum, 1992, 145–180, for
   the coincidence of the tail and invariant σ-algebras of a random walk started at a point.
-* Y. Derriennic, Lois « zéro ou deux » pour les processus de Markov. Applications aux marches
-  aléatoires, *Ann. Inst. H. Poincaré Sect. B* 12 (1976), 111–129.
-* V. A. Kaimanovich and A. M. Vershik, Random walks on discrete groups: boundary and entropy,
-  *Ann. Probab.* 11 (1983), 457–490.
 * R. Lyons and Y. Peres, *Probability on Trees and Networks*, Cambridge University Press, 2016,
   §14.2, Example 14.15 and Theorem 14.20, pp. 479–481. The proof of Theorem 14.20 there passes to
   the lazy walk; the comparison of tail and invariant events here replaces that step.
@@ -288,27 +279,6 @@ theorem hasLiouvilleProperty_iff_pathTail_trivial_multiplicativeWalk (x : G) :
   have : MeasurableMul₂ G := ⟨measurable_of_countable _⟩
   exact (Kernel.hasLiouvilleProperty_iff_invariants_trivial x).trans
     (pathTail_trivial_iff_invariants_trivial_multiplicativeWalk μ (IsLeftRegular.all x)).symm
-
-/-- **Kaimanovich–Vershik, Derriennic.** For an irreducible random walk on a countable group whose
-step law `μ` has finite entropy, and for any start `x`, the following are equivalent: every
-shift-invariant event has probability `0` or `1`; every bounded harmonic function is constant; the
-Avez entropy of `μ` is `0`; every tail event has probability `0` or `1`. -/
-theorem tfae_hasLiouvilleProperty_multiplicativeWalk
-    (hH : countablePartitionEntropy μ id ≠ ∞) (x : G) :
-    List.TFAE [
-      ∀ A, MeasurableSet[MeasurableSpace.invariants (shift G)] A →
-        markovChainLaw (dirac x) (multiplicativeWalk μ) A = 0 ∨
-          markovChainLaw (dirac x) (multiplicativeWalk μ) A = 1,
-      (multiplicativeWalk μ).HasLiouvilleProperty,
-      μ.avezEntropy = 0,
-      ∀ A, MeasurableSet[pathTail G] A →
-        markovChainLaw (dirac x) (multiplicativeWalk μ) A = 0 ∨
-          markovChainLaw (dirac x) (multiplicativeWalk μ) A = 1] := by
-  have : MeasurableMul₂ G := ⟨measurable_of_countable _⟩
-  tfae_have 2 ↔ 1 := Kernel.hasLiouvilleProperty_iff_invariants_trivial x
-  tfae_have 2 ↔ 4 := hasLiouvilleProperty_iff_pathTail_trivial_multiplicativeWalk μ x
-  tfae_have 4 ↔ 3 := forall_pathTail_markovChainLaw_eq_zero_or_one_iff_avezEntropy_eq_zero μ x hH
-  tfae_finish
 
 end Group
 
