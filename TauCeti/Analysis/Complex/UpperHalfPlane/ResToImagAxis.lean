@@ -47,8 +47,9 @@ constant is not determined by the goal.
 * `UpperHalfPlane.differentiableAt_resToImagAxis`: the restriction is real-differentiable at
   `t > 0` when `F ∘ ofComplex` is, and `differentiableAt_resToImagAxis_of_mDiffAt`: the same
   from manifold differentiability at the corresponding point.
-* `UpperHalfPlane.tendsto_ofComplex_I_mul_atTop_atImInfty`: `i t → i∞` as `t → ∞`, and
-  `Asymptotics.IsBigO.resToImagAxis`: an asymptotic bound at `i∞` restricts to a bound on the
+* `UpperHalfPlane.tendsto_ofComplex_add_mul_I_atTop_atImInfty`: `x + i t → i∞` as `t → ∞`, and
+  its case `x = 0`, `UpperHalfPlane.tendsto_ofComplex_I_mul_atTop_atImInfty`.
+* `Asymptotics.IsBigO.resToImagAxis`: an asymptotic bound at `i∞` restricts to a bound on the
   imaginary axis at `+∞`.
 * `UpperHalfPlane.isBigO_aeval_num_denom`: along the imaginary axis, a polynomial in the
   numerator and denominator of a Möbius transformation grows at most polynomially.
@@ -153,14 +154,15 @@ theorem resToImagAxis_smul {α : Type*} [SMulZeroClass α ℂ] (c : α) (F : ℍ
 
 /-! ### Behaviour at `i∞` -/
 
+/-- Along a vertical line, `x + i t` tends to `i∞` as `t → ∞`. -/
+theorem tendsto_ofComplex_add_mul_I_atTop_atImInfty (x : ℝ) :
+    Tendsto (fun t : ℝ ↦ ofComplex (x + t * Complex.I)) atTop atImInfty :=
+  tendsto_comap_im_ofComplex.comp <| tendsto_comap_iff.mpr <| tendsto_id.congr fun t ↦ by simp
+
 /-- Along the imaginary axis, `i t` tends to `i∞` as `t → ∞`. -/
 theorem tendsto_ofComplex_I_mul_atTop_atImInfty :
     Tendsto (fun t : ℝ ↦ ofComplex (Complex.I * t)) atTop atImInfty := by
-  -- the argument of the private lemma behind Mathlib's `ModularForm.weakFEPair`
-  rw [atImInfty, tendsto_comap_iff]
-  refine tendsto_id.congr' ?_
-  filter_upwards [eventually_gt_atTop 0] with t ht
-  simp [ofComplex_apply_of_im_pos, ht, ← coe_im]
+  simpa [mul_comm] using tendsto_ofComplex_add_mul_I_atTop_atImInfty 0
 
 /-- **An asymptotic bound at `i∞` restricts to the imaginary axis**: if `F = O(G)` along
 `atImInfty`, then `resToImagAxis F = O(t ↦ G (i t))` along `atTop`. -/
