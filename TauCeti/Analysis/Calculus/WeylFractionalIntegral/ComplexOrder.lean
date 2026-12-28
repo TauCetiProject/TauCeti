@@ -59,6 +59,11 @@ integral `∫_0^∞ t^(α - 1) (x + t)^(-μ) dt = Γ(α) Γ(μ - α) / Γ(μ) x^
   `0 < Re α < Re μ`.
 * `TauCeti.weylIntegral_cexp_neg_mul`: the exponential pair `I^α_- e^(-a y) = a^(-α) e^(-a x)`
   for `Re α, Re a > 0`.
+* `TauCeti.integrableOn_weylIntegrand_of_hasCompactSupport`: for `Re α > 0` the defining
+  integral converges absolutely for continuous compactly supported data.
+* `TauCeti.weylIntegral_add_one_deriv`, `TauCeti.weylIntegral_add_natCast_iterate_deriv`:
+  integration by parts, `I^(α + 1)_- f' = -I^α_- f` and `I^(α + k)_- f⁽ᵏ⁾ = (-1)ᵏ I^α_- f` for
+  `Re α > 0` and compactly supported `f` of class `C¹`, respectively `C^k`.
 
 ## References
 
@@ -524,5 +529,84 @@ theorem weylIntegral_cexp_neg_mul {α a : ℂ} (hα : 0 < α.re) (ha : 0 < a.re)
     ring
   rw [weylIntegral_def, smul_eq_mul, h, integral_cpow_mul_exp_neg_mul_Ioi_of_re_pos hα ha]
   field_simp [Gamma_ne_zero_of_re_pos hα]
+
+/-! ### Compactly supported data and differentiation -/
+
+open scoped Topology ContDiff
+
+/-- For `0 < Re α`, the integral defining `I^α_- g(x)` converges absolutely when `g` is continuous
+with compact support. -/
+theorem integrableOn_weylIntegrand_of_hasCompactSupport {α : ℂ} (hα : 0 < α.re) {g : ℝ → E}
+    (hg : Continuous g) (hgc : HasCompactSupport g) (x : ℝ) :
+    IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ (α - 1) • g (x + t)) (Ioi 0) := by
+  have hgx : HasCompactSupport fun t ↦ g (x + t) := hgc.comp_homeomorph (Homeomorph.addLeft x)
+  obtain ⟨R, hR⟩ := hgx.isCompact.isBounded.subset_closedBall (0 : ℝ)
+  have hR0 : 0 ≤ max R 0 := le_max_right _ _
+  have hpow : IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ (α - 1)) (Ioc 0 (max R 0)) :=
+    (intervalIntegrable_iff_integrableOn_Ioc_of_le hR0).1
+      (intervalIntegral.intervalIntegrable_cpow' (by simp only [sub_re, one_re]; linarith))
+  have hgx' : Continuous fun t ↦ g (x + t) := hg.comp (continuous_const.add continuous_id)
+  refine (hpow.smul_continuousOn_of_subset hgx'.continuousOn measurableSet_Ioc isCompact_Icc
+    Ioc_subset_Icc_self).of_forall_sdiff_eq_zero measurableSet_Ioi fun t ht ↦ ?_
+  have htR : max R 0 < t := lt_of_not_ge fun h ↦ ht.2 ⟨ht.1, h⟩
+  have ht' : t ∉ tsupport fun t ↦ g (x + t) := fun h ↦ by
+    have := mem_closedBall_zero_iff.1 (hR h)
+    rw [Real.norm_of_nonneg (hR0.trans htR.le)] at this
+    linarith [le_max_left R 0]
+  simp [image_eq_zero_of_notMem_tsupport ht']
+
+/-- **Integration by parts**: for `0 < Re α` and a `C¹` compactly supported `g`,
+`I^(α + 1)_- g' = -I^α_- g`. -/
+theorem weylIntegral_add_one_deriv [CompleteSpace E] {α : ℂ} (hα : 0 < α.re) {g : ℝ → E}
+    (hg : ContDiff ℝ 1 g) (hgc : HasCompactSupport g) (x : ℝ) :
+    weylIntegral (α + 1) (deriv g) x = -weylIntegral α g x := by
+  have hα0 : α ≠ 0 := fun h ↦ by simp [h] at hα
+  set v : ℝ → E := fun t ↦ g (x + t)
+  -- `t ↦ t^α • g(x + t)` vanishes at `0` and near `+∞`, so its derivative integrates to `0`.
+  have hF : ∀ t ∈ Ioi (0 : ℝ), HasDerivAt (fun t : ℝ ↦ (t : ℂ) ^ α • v t)
+      ((t : ℂ) ^ (α + 1 - 1) • deriv g (x + t) + α • (t : ℂ) ^ (α - 1) • v t) t := fun t ht ↦ by
+    have h := (hasDerivAt_ofReal_cpow_const (ne_of_gt ht) hα0).smul
+      (((hg.differentiable one_ne_zero (x + t)).hasDerivAt).comp_const_add x t)
+    exact h.congr_deriv (by simp only [add_sub_cancel_right, mul_smul, v])
+  have h₁ := integrableOn_weylIntegrand_of_hasCompactSupport (α := α + 1)
+    (by simp only [add_re, one_re]; linarith) (hg.continuous_deriv le_rfl) hgc.deriv x
+  have h₂ : IntegrableOn (fun t : ℝ ↦ α • (t : ℂ) ^ (α - 1) • v t) (Ioi 0) :=
+    (integrableOn_weylIntegrand_of_hasCompactSupport hα hg.continuous hgc x).smul α
+  have hcont : ContinuousWithinAt (fun t : ℝ ↦ (t : ℂ) ^ α • v t) (Ici 0) 0 :=
+    ((continuousAt_ofReal_cpow_const 0 α (Or.inl hα)).smul
+      (hg.continuous.comp (continuous_const.add continuous_id)).continuousAt).continuousWithinAt
+  have h_infty : Tendsto (fun t : ℝ ↦ (t : ℂ) ^ α • v t) atTop (𝓝 0) := by
+    have hvc : HasCompactSupport v := hgc.comp_homeomorph (Homeomorph.addLeft x)
+    rw [hasCompactSupport_iff_eventuallyEq, coclosedCompact_eq_cocompact] at hvc
+    refine tendsto_const_nhds.congr' ?_
+    filter_upwards [hvc.filter_mono atTop_le_cocompact] with t ht
+    simp [ht]
+  have h := integral_Ioi_of_hasDerivAt_of_tendsto hcont hF (h₁.add h₂) h_infty
+  rw [integral_add h₁ h₂, integral_smul] at h
+  simp only [ofReal_zero, zero_cpow hα0, zero_smul, sub_zero] at h
+  rw [weylIntegral_def, weylIntegral_def, add_eq_zero_iff_eq_neg.1 h, Gamma_add_one α hα0,
+    smul_neg, smul_smul, mul_inv, mul_comm α⁻¹, mul_assoc, inv_mul_cancel₀ hα0, mul_one]
+
+/-- **Repeated integration by parts**: for `0 < Re α` and a `C^k` compactly supported `g`,
+`I^(α + k)_- g⁽ᵏ⁾ = (-1)ᵏ I^α_- g`. -/
+theorem weylIntegral_add_natCast_iterate_deriv [CompleteSpace E] {α : ℂ} (hα : 0 < α.re)
+    {g : ℝ → E} {k : ℕ} (hg : ContDiff ℝ k g) (hgc : HasCompactSupport g) (x : ℝ) :
+    weylIntegral (α + k) (deriv^[k] g) x = (-1 : ℂ) ^ k • weylIntegral α g x := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    have hk : 0 < (α + k).re := by
+      simp only [add_re, natCast_re]
+      positivity
+    have hgk : HasCompactSupport (deriv^[k] g) := by
+      clear ih hk hg
+      induction k with
+      | zero => exact hgc
+      | succ k ihk => simpa only [Function.iterate_succ_apply'] using ihk.deriv
+    have hg1 : ContDiff ℝ 1 (deriv^[k] g) :=
+      ContDiff.iterate_deriv' 1 k (by simpa [add_comm] using hg)
+    rw [Function.iterate_succ_apply', Nat.cast_succ, ← add_assoc,
+      weylIntegral_add_one_deriv hk hg1 hgk, ih (hg.of_le (by simp)), pow_succ, mul_neg_one,
+      neg_smul]
 
 end TauCeti
