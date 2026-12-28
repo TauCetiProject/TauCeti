@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Basis
+import TauCeti.LinearAlgebra.Basis.Basic
 
 /-!
 # Matrices of families under linear maps
@@ -24,24 +25,25 @@ variable {E F : Type*} [AddCommMonoid E] [AddCommMonoid F]
   {K : Type*} [CommSemiring K] [Module K E] [Module K F]
   {ι ι' κ κ' : Type*} [Fintype κ] [Finite κ'] [DecidableEq κ]
 
-namespace LinearMap
+namespace Module.Basis
 
 /-- Left multiplication applies a linear map to each vector of a family. -/
 theorem toMatrix_mul_basis_toMatrix (e : Basis κ K E) (d : Basis κ' K F)
     (f : E →ₗ[K] F) (v : ι → E) :
-    toMatrix e d f * e.toMatrix v = d.toMatrix (f ∘ v) := by
+    LinearMap.toMatrix e d f * e.toMatrix v = d.toMatrix (f ∘ v) := by
   ext i j
-  exact congrFun (toMatrix_mulVec_repr e d f (v j)) i
+  exact congrFun (LinearMap.toMatrix_mulVec_repr e d f (v j)) i
 
 /-- A linear map is determined by the product of its matrix with the coordinates
 of any spanning family. -/
 theorem eq_of_toMatrix_mul_toMatrix_eq {f g : E →ₗ[K] F} (e : Basis κ K E)
     (d : Basis κ' K F) (v : ι → E) (hv : Submodule.span K (Set.range v) = ⊤)
-    (h : toMatrix e d f * e.toMatrix v = toMatrix e d g * e.toMatrix v) : f = g := by
+    (h : LinearMap.toMatrix e d f * e.toMatrix v = LinearMap.toMatrix e d g * e.toMatrix v) :
+    f = g := by
   rw [toMatrix_mul_basis_toMatrix, toMatrix_mul_basis_toMatrix] at h
-  exact ext_on_range hv fun j => d.ext_elem fun i => congrArg (fun A => A i j) h
+  exact LinearMap.ext_on_range hv fun j => d.ext_elem fun i => congrArg (fun A => A i j) h
 
-end LinearMap
+end Module.Basis
 
 namespace Submodule
 
@@ -56,7 +58,7 @@ theorem toMatrix_mul_toMatrix_eq_mul_map_iff (M : Submodule R F) (v : ι → E)
     LinearMap.toMatrix e d f * e.toMatrix v =
       d.toMatrix (M.subtype ∘ c) * ρ.map (algebraMap R K) ↔
       ∀ j, f (v j) = (c.equivFun.symm (ρ.col j) : F) := by
-  rw [LinearMap.toMatrix_mul_basis_toMatrix]
+  rw [e.toMatrix_mul_basis_toMatrix]
   have right (i : κ') (j : ι) :
       (d.toMatrix (M.subtype ∘ c) * ρ.map (algebraMap R K)) i j =
         d.repr (c.equivFun.symm (ρ.col j) : F) i := by
@@ -89,8 +91,7 @@ theorem toMatrix_mul_toMatrix_eq_mul_map_toMatrix_iff [Fintype ι] [DecidableEq 
   simp only [col, LinearEquiv.symm_apply_apply]
   constructor
   · intro h
-    have hu : (f.restrictScalars R).comp L.subtype = M.subtype.comp u := b.ext h
-    exact fun x => DFunLike.congr_fun hu x
+    exact b.comp_apply_eq_of_apply (f.restrictScalars R) L.subtype M.subtype u h
   · exact fun h j => h (b j)
 
 /-- A linear map carries the source submodule into the target exactly when its matrix
