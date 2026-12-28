@@ -40,7 +40,7 @@ following sense: if `f(a), f(b) < 1`, then `‖Θ(a) - Θ(b)‖ = ‖Θ(a - b)�
 
 ## Main definitions
 
-* `TauCeti.RamifiedWittVector.lubinTateSeries`: the series `Θ(a)` in `B_[r,s]`, for perfect `A`.
+* `TauCeti.RamifiedWittVector.teichmullerSeries`: the series `Θ(a)` in `B_[r,s]`, for perfect `A`.
 
 ## Main results
 
@@ -48,15 +48,15 @@ following sense: if `f(a), f(b) < 1`, then `‖Θ(a) - Θ(b)‖ = ‖Θ(a - b)�
   interval ring if and only if `f (x 0) < 1`.
 * `IsPowMul.intervalRingFrobenius_tsum_teichmullerMonomial`: it has the eigenvalue `π` under the
   Frobenius from `[q r, q s]` to `[r, s]`.
-* `TauCeti.RamifiedWittVector.norm_lubinTateSeries_eq_iSup`: `‖Θ(a)‖` is the supremum of the
+* `TauCeti.RamifiedWittVector.norm_teichmullerSeries_eq_iSup`: `‖Θ(a)‖` is the supremum of the
   norms of the terms.
-* `IsPowMul.exists_apply_le_of_norm_lubinTateSeries_le`: for `f(a) < 1`, a bound for `‖Θ(a)‖` gives
-  a uniform bound `m < 1` for `f(a)`.
-* `IsPowMul.exists_norm_lubinTateSeries_add_sub_sub_le`: a uniform estimate for
+* `IsPowMul.exists_apply_le_of_norm_teichmullerSeries_le`: for `f(a) < 1`, a bound for `‖Θ(a)‖`
+  gives a uniform bound `m < 1` for `f(a)`.
+* `IsPowMul.exists_norm_teichmullerSeries_add_sub_sub_le`: a uniform estimate for
   `Θ(a + b) - Θ(a) - Θ(b)`.
-* `TauCeti.RamifiedWittVector.norm_lubinTateSeries_sub_lubinTateSeries`:
+* `TauCeti.RamifiedWittVector.norm_teichmullerSeries_sub_teichmullerSeries`:
   `‖Θ(a) - Θ(b)‖ = ‖Θ(a - b)‖` for `f(a), f(b) < 1`.
-* `TauCeti.RamifiedWittVector.lubinTateSeries_injOn`: if `f` is a norm, then `Θ` is injective on
+* `TauCeti.RamifiedWittVector.teichmullerSeries_injOn`: if `f` is a norm, then `Θ` is injective on
   `{f < 1}`.
 
 ## References
@@ -148,24 +148,24 @@ local notation "ψ" => powMulEquiv A q
 
 /-- **The Teichmüller series** `Θ(a) = ∑ᵢ πⁱ [a ^ (q⁻ⁱ)]` over `i : ℤ` in the interval ring
 `B_[r,s]`, for an element `a` of a perfect algebra. It converges for `f(a) < 1`. -/
-noncomputable def lubinTateSeries (a : A) : B :=
+noncomputable def teichmullerSeries (a : A) : B :=
   ∑' i : ℤ, t i ((ψ ^ (-i)) a)
 
-local notation "Θ" => lubinTateSeries hpow hπ hc hr hs
+local notation "Θ" => teichmullerSeries hpow hπ hc hr hs
 
 variable {hpow hπ hc hr hs} {a b : A}
 
 /-- The defining equation of the series `Θ(a)`. -/
-theorem lubinTateSeries_def (a : A) : Θ a = ∑' i : ℤ, t i ((ψ ^ (-i)) a) :=
+theorem teichmullerSeries_def (a : A) : Θ a = ∑' i : ℤ, t i ((ψ ^ (-i)) a) :=
   (rfl)
 
 @[simp]
-theorem lubinTateSeries_zero : Θ 0 = 0 := by
-  simp [lubinTateSeries_def]
+theorem teichmullerSeries_zero : Θ 0 = 0 := by
+  simp [teichmullerSeries_def]
 
 variable (hpow hπ hc hr hs) in
 /-- The series `Θ(a)` converges if and only if `f(a) < 1`. -/
-theorem _root_.IsPowMul.summable_lubinTateSeries_iff :
+theorem _root_.IsPowMul.summable_teichmullerSeries_iff :
     (Summable fun i : ℤ ↦ t i ((ψ ^ (-i)) a)) ↔ f a < 1 := by
   have h := hpow.summable_teichmullerMonomial_iff hπ hc hr hs (fun i ↦ (ψ ^ (-i)) a)
     (zpow_powMulEquiv_neg_add_one_pow a)
@@ -173,56 +173,57 @@ theorem _root_.IsPowMul.summable_lubinTateSeries_iff :
 
 variable (hpow hπ hc hr hs) in
 /-- The series `Θ(a)` converges for `f(a) < 1`. -/
-theorem _root_.IsPowMul.summable_lubinTateSeries (ha : f a < 1) :
+theorem _root_.IsPowMul.summable_teichmullerSeries (ha : f a < 1) :
     Summable fun i : ℤ ↦ t i ((ψ ^ (-i)) a) :=
-  (hpow.summable_lubinTateSeries_iff hπ hc hr hs).2 ha
+  (hpow.summable_teichmullerSeries_iff hπ hc hr hs).2 ha
 
 /-- For `f(a) ≥ 1` the series does not converge, and `Θ(a)` is zero by convention. -/
-theorem lubinTateSeries_eq_zero_of_one_le (ha : 1 ≤ f a) : Θ a = 0 :=
-  tsum_eq_zero_of_not_summable (ha.not_gt ∘ (hpow.summable_lubinTateSeries_iff hπ hc hr hs).1)
+theorem teichmullerSeries_eq_zero_of_one_le (ha : 1 ≤ f a) : Θ a = 0 :=
+  tsum_eq_zero_of_not_summable (ha.not_gt ∘ (hpow.summable_teichmullerSeries_iff hπ hc hr hs).1)
 
 /-- The restriction of the series `Θ(a)` to a smaller annulus is the series `Θ(a)`. -/
 @[simp]
-theorem intervalRingRestrict_lubinTateSeries {r' s' : ℝ} (h₁ : r ≤ r') (h₁₂ : r' ≤ s')
+theorem intervalRingRestrict_teichmullerSeries {r' s' : ℝ} (h₁ : r ≤ r') (h₁₂ : r' ≤ s')
     (h₂ : s' ≤ s) (a : A) :
-    intervalRingRestrict hpow hπ hc hr hs h₁ h₁₂ h₂ (Θ a) = lubinTateSeries hpow hπ hc _ _ a := by
+    intervalRingRestrict hpow hπ hc hr hs h₁ h₁₂ h₂ (Θ a) = teichmullerSeries hpow hπ hc _ _ a := by
   rcases lt_or_ge (f a) 1 with ha | ha
-  · rw [lubinTateSeries_def, (hpow.summable_lubinTateSeries hπ hc hr hs ha).map_tsum _
-      (continuous_intervalRingRestrict h₁ h₁₂ h₂), lubinTateSeries_def]
+  · rw [teichmullerSeries_def, (hpow.summable_teichmullerSeries hπ hc hr hs ha).map_tsum _
+      (continuous_intervalRingRestrict h₁ h₁₂ h₂), teichmullerSeries_def]
     simp only [intervalRingRestrict_teichmullerMonomial]
-  · rw [lubinTateSeries_eq_zero_of_one_le ha, lubinTateSeries_eq_zero_of_one_le ha, map_zero]
+  · rw [teichmullerSeries_eq_zero_of_one_le ha, teichmullerSeries_eq_zero_of_one_le ha, map_zero]
 
 /-- **The series `Θ(a)` is an eigenvector of the Frobenius for the eigenvalue `π`.** -/
 @[simp]
-theorem intervalRingFrobenius_lubinTateSeries (a : A) :
-    intervalRingFrobenius hpow hπ hc hr hs (lubinTateSeries hpow hπ hc _ _ a) =
+theorem intervalRingFrobenius_teichmullerSeries (a : A) :
+    intervalRingFrobenius hpow hπ hc hr hs (teichmullerSeries hpow hπ hc _ _ a) =
       algebraMap O B π * Θ a :=
   hpow.intervalRingFrobenius_tsum_teichmullerMonomial hπ hc hr hs _
     (zpow_powMulEquiv_neg_add_one_pow a)
 
 /-- Multiplication by `π` on the series corresponds to the `q`-th power on `A`. -/
-theorem lubinTateSeries_pow_natCard_residueField (a : A) : Θ (a ^ q) = algebraMap O B π * Θ a := by
-  rw [← intervalRingFrobenius_lubinTateSeries]
+theorem teichmullerSeries_pow_natCard_residueField (a : A) :
+    Θ (a ^ q) = algebraMap O B π * Θ a := by
+  rw [← intervalRingFrobenius_teichmullerSeries]
   rcases lt_or_ge (f a) 1 with ha | ha
-  · rw [lubinTateSeries_def, lubinTateSeries_def,
-      (hpow.summable_lubinTateSeries hπ hc _ _ ha).map_tsum _ continuous_intervalRingFrobenius]
+  · rw [teichmullerSeries_def, teichmullerSeries_def,
+      (hpow.summable_teichmullerSeries hπ hc _ _ ha).map_tsum _ continuous_intervalRingFrobenius]
     simp only [intervalRingFrobenius_teichmullerMonomial, map_pow]
-  · rw [lubinTateSeries_eq_zero_of_one_le ha, map_zero, lubinTateSeries_eq_zero_of_one_le]
+  · rw [teichmullerSeries_eq_zero_of_one_le ha, map_zero, teichmullerSeries_eq_zero_of_one_le]
     rw [hpow a Nat.card_pos]
     exact one_le_pow₀ ha
 
 /-- For `f(a) < 1` the series `Θ(a)` is natural in the coefficient algebra. -/
-theorem intervalRingMap_lubinTateSeries {A' : Type*} [CommRing A'] [Algebra O A'] {F' : Type*}
+theorem intervalRingMap_teichmullerSeries {A' : Type*} [CommRing A'] [Algebra O A'] {F' : Type*}
     [FunLike F' A' ℝ] [RingSeminormClass F' A' ℝ] {f' : F'} {hpow' : IsPowMul f'}
     {hπ' : algebraMap O A' π = 0} [PerfectRing A' q] {g : A →ₐ[O] A'} (hg : ∀ a, f' (g a) ≤ f a)
     (ha : f a < 1) :
     intervalRingMap hpow hπ hc hr hs hpow' hπ' g hg (Θ a) =
-      lubinTateSeries hpow' hπ' hc hr hs (g a) := by
+      teichmullerSeries hpow' hπ' hc hr hs (g a) := by
   have h (i : ℤ) : g ((ψ ^ (-i)) a) = (powMulEquiv A' q ^ (-i)) (g a) := by
     simpa only [MulAut.smul_def] using apply_zpow_smul (f := g) (a := ψ) (b := powMulEquiv A' q)
       (fun x ↦ by simp) (-i) a
-  rw [lubinTateSeries_def, (hpow.summable_lubinTateSeries hπ hc hr hs ha).map_tsum _
-    (continuous_intervalRingMap hg), lubinTateSeries_def]
+  rw [teichmullerSeries_def, (hpow.summable_teichmullerSeries hπ hc hr hs ha).map_tsum _
+    (continuous_intervalRingMap hg), teichmullerSeries_def]
   simp only [intervalRingMap_teichmullerMonomial, h]
 
 /-! ### The norm of the series -/
@@ -235,20 +236,20 @@ theorem norm_teichmullerMonomial_zpow_powMulEquiv (i : ℤ) (a : A) :
     ← Real.rpow_mul (apply_nonneg f a), ← Real.rpow_mul (apply_nonneg f a), mul_comm r, mul_comm s]
 
 /-- For `f(a) < 1` the norm of `Θ(a)` is at least the norm of each term. -/
-theorem norm_teichmullerMonomial_le_norm_lubinTateSeries (ha : f a < 1) (i : ℤ) :
+theorem norm_teichmullerMonomial_le_norm_teichmullerSeries (ha : f a < 1) (i : ℤ) :
     ‖t i ((ψ ^ (-i)) a)‖ ≤ ‖Θ a‖ := by
-  refine ge_of_tendsto (hpow.summable_lubinTateSeries hπ hc hr hs ha).hasSum.norm ?_
+  refine ge_of_tendsto (hpow.summable_teichmullerSeries hπ hc hr hs ha).hasSum.norm ?_
   filter_upwards [eventually_ge_atTop {i}] with S hS
   exact norm_teichmullerMonomial_le_norm_sum (fun i ↦ (ψ ^ (-i)) a)
     (hS (Finset.mem_singleton_self i))
 
 /-- **The norm of `Θ(a)`** is the supremum of the norms of its terms. For `f(a) ≥ 1` the terms are
 unbounded, and both sides are zero by convention. -/
-theorem norm_lubinTateSeries_eq_iSup (a : A) : ‖Θ a‖ = ⨆ i : ℤ, ‖t i ((ψ ^ (-i)) a)‖ := by
+theorem norm_teichmullerSeries_eq_iSup (a : A) : ‖Θ a‖ = ⨆ i : ℤ, ‖t i ((ψ ^ (-i)) a)‖ := by
   rcases lt_or_ge (f a) 1 with ha | ha
   · exact (IsUltrametricDist.norm_tsum_le _).antisymm <|
-      ciSup_le (norm_teichmullerMonomial_le_norm_lubinTateSeries ha)
-  rw [lubinTateSeries_eq_zero_of_one_le ha, norm_zero, Real.iSup_of_not_bddAbove]
+      ciSup_le (norm_teichmullerMonomial_le_norm_teichmullerSeries ha)
+  rw [teichmullerSeries_eq_zero_of_one_le ha, norm_zero, Real.iSup_of_not_bddAbove]
   rintro ⟨K, hK⟩
   obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt K ((one_lt_inv₀ hc.1).2 hc.2)
   refine ((hK ⟨-n, rfl⟩).trans_lt hn).not_ge ?_
@@ -258,15 +259,15 @@ theorem norm_lubinTateSeries_eq_iSup (a : A) : ‖Θ a‖ = ⨆ i : ℤ, ‖t i 
     (le_max_of_le_left (Real.one_le_rpow ha (mul_nonneg hr.le (by positivity))))
 
 /-- For `f(a) < 1` the term of index `0` gives a lower bound for the norm of `Θ(a)`. -/
-theorem max_rpow_le_norm_lubinTateSeries (ha : f a < 1) : max (f a ^ r) (f a ^ s) ≤ ‖Θ a‖ := by
-  have h := norm_teichmullerMonomial_le_norm_lubinTateSeries (hpow := hpow) (hπ := hπ) (hc := hc)
+theorem max_rpow_le_norm_teichmullerSeries (ha : f a < 1) : max (f a ^ r) (f a ^ s) ≤ ‖Θ a‖ := by
+  have h := norm_teichmullerMonomial_le_norm_teichmullerSeries (hpow := hpow) (hπ := hπ) (hc := hc)
     (hr := hr) (hs := hs) ha 0
   rwa [norm_teichmullerMonomial, zpow_zero, one_mul, neg_zero, zpow_zero, MulAut.one_apply] at h
 
 variable (hpow hπ hc hr hs) in
 /-- For `f(a) < 1`, a bound for the norm of `Θ(a)` gives a uniform bound for `f(a)` which is less
 than one. -/
-theorem _root_.IsPowMul.exists_apply_le_of_norm_lubinTateSeries_le (K : ℝ) :
+theorem _root_.IsPowMul.exists_apply_le_of_norm_teichmullerSeries_le (K : ℝ) :
     ∃ m ∈ Set.Ioo (0 : ℝ) 1, ∀ a, f a < 1 → ‖Θ a‖ ≤ K → f a ≤ m := by
   have hc0 := hc.1
   obtain ⟨n, hn⟩ := exists_mul_pow_lt K hc.2 one_half_pos
@@ -274,7 +275,7 @@ theorem _root_.IsPowMul.exists_apply_le_of_norm_lubinTateSeries_le (K : ℝ) :
   refine ⟨(1 / 2) ^ (r * (q : ℝ) ^ n)⁻¹, ⟨by positivity, Real.rpow_lt_one (by norm_num)
     (by norm_num) (inv_pos.2 he)⟩, fun a ha hK ↦ ?_⟩
   -- Use the term of index `-n` of the series.
-  have h := (norm_teichmullerMonomial_le_norm_lubinTateSeries (hpow := hpow) (hπ := hπ) (hc := hc)
+  have h := (norm_teichmullerMonomial_le_norm_teichmullerSeries (hpow := hpow) (hπ := hπ) (hc := hc)
     (hr := hr) (hs := hs) ha (-n)).trans hK
   rw [norm_teichmullerMonomial_zpow_powMulEquiv, neg_neg, zpow_natCast, zpow_neg, zpow_natCast,
     inv_mul_le_iff₀ (by positivity)] at h
@@ -284,7 +285,7 @@ theorem _root_.IsPowMul.exists_apply_le_of_norm_lubinTateSeries_le (K : ℝ) :
 /-! ### Additivity up to a smaller error -/
 
 /-- The estimate for the coordinates of a term of `Θ(a + b) - Θ(a) - Θ(b)`. -/
-private theorem lubinTateSeries_defect_term_le {c m x y r ρ Q : ℝ} {i J : ℤ} {k : ℕ} {T : ℝ}
+private theorem teichmullerSeries_defect_term_le {c m x y r ρ Q : ℝ} {i J : ℤ} {k : ℕ} {T : ℝ}
     (hc : c ∈ Set.Ioo 0 1) (hm : m ∈ Set.Ioo 0 1) (hQ : 1 < Q) (hk : k ≠ 0) (hx : 0 ≤ x)
     (hxm : x ≤ m) (hy : 0 ≤ y) (hym : y ≤ m) (hr : 0 < r) (hrρ : r ≤ ρ)
     (hT : c ^ (i + k) * y ^ (ρ * Q ^ (-(i + k))) ≤ T) :
@@ -325,7 +326,7 @@ variable (hpow hπ hc hr hs) in
 /-- **The defect of additivity of `Θ`.** For `m < 1` and `J : ℤ` there is a constant `η < 1` such
 that the norm of `Θ(a + b) - Θ(a) - Θ(b)` is at most `max (c ^ J) (η * ‖Θ(b)‖)` for all `a, b`
 with `f(a), f(b) ≤ m`. -/
-theorem _root_.IsPowMul.exists_norm_lubinTateSeries_add_sub_sub_le {m : ℝ} (hm : m < 1) (J : ℤ) :
+theorem _root_.IsPowMul.exists_norm_teichmullerSeries_add_sub_sub_le {m : ℝ} (hm : m < 1) (J : ℤ) :
     ∃ η ∈ Set.Ico (0 : ℝ) 1, ∀ a b : A, f a ≤ m → f b ≤ m →
       ‖Θ (a + b) - Θ a - Θ b‖ ≤ max (c ^ J) (η * ‖Θ b‖) := by
   wlog hm0 : 0 < m generalizing m
@@ -344,25 +345,25 @@ theorem _root_.IsPowMul.exists_norm_lubinTateSeries_add_sub_sub_le {m : ℝ} (hm
   have ha1 := ha.trans_lt hm.2
   have hb1 := hb.trans_lt hm.2
   have hab1 : f (a + b) < 1 := (hf a b).trans_lt (max_lt ha1 hb1)
-  have hsab := hpow.summable_lubinTateSeries hπ hc hr hs hab1
-  have hsa := hpow.summable_lubinTateSeries hπ hc hr hs ha1
-  have hsb := hpow.summable_lubinTateSeries hπ hc hr hs hb1
+  have hsab := hpow.summable_teichmullerSeries hπ hc hr hs hab1
+  have hsa := hpow.summable_teichmullerSeries hπ hc hr hs ha1
+  have hsb := hpow.summable_teichmullerSeries hπ hc hr hs hb1
   have hdefect : Θ (a + b) - Θ a - Θ b = ∑' i : ℤ,
       (t i ((ψ ^ (-i)) (a + b)) - t i ((ψ ^ (-i)) a) - t i ((ψ ^ (-i)) b)) := by
-    simp only [lubinTateSeries_def, (hsab.sub hsa).tsum_sub hsb, hsab.tsum_sub hsa]
+    simp only [teichmullerSeries_def, (hsab.sub hsa).tsum_sub hsb, hsab.tsum_sub hsa]
   rw [hdefect]
   refine IsUltrametricDist.norm_tsum_le_of_forall_le_of_nonneg
     (le_max_of_le_left (zpow_nonneg hc.1.le J)) fun i ↦ ?_
   rw [IsLocalRing.zpow_powMulEquiv_add (R := O)
     ((le_of_eq Fact.out).trans ((Ideal.span_singleton_le_iff_mem _).2 hπ))]
   refine norm_teichmullerMonomial_add_sub_sub_le_of_forall i _ _ fun k hk ρ hρ ↦ ?_
-  have hT := norm_teichmullerMonomial_le_norm_lubinTateSeries (hpow := hpow) (hπ := hπ) (hc := hc)
+  have hT := norm_teichmullerMonomial_le_norm_teichmullerSeries (hpow := hpow) (hπ := hπ) (hc := hc)
     (hr := hr) (hs := hs) hb1 (i + k)
   rw [norm_teichmullerMonomial_zpow_powMulEquiv,
     mul_max_of_nonneg _ _ (zpow_nonneg hc.1.le _)] at hT
   rw [hpow.apply_zpow_powMulEquiv Nat.card_pos (apply_nonneg f),
     hpow.apply_zpow_powMulEquiv Nat.card_pos (apply_nonneg f)]
-  refine lubinTateSeries_defect_term_le hc hm hq hk (apply_nonneg f a) ha (apply_nonneg f b) hb
+  refine teichmullerSeries_defect_term_le hc hm hq hk (apply_nonneg f a) ha (apply_nonneg f b) hb
     (lt_min hr hs) ?_ ?_
   · rcases hρ with rfl | rfl <;> simp
   · rcases hρ with rfl | rfl
@@ -371,7 +372,7 @@ theorem _root_.IsPowMul.exists_norm_lubinTateSeries_add_sub_sub_le {m : ℝ} (hm
 
 /-- **`Θ` is an isometry for the differences**: `‖Θ(a) - Θ(b)‖ = ‖Θ(a - b)‖` if
 `f(a), f(b) < 1`. -/
-theorem norm_lubinTateSeries_sub_lubinTateSeries (ha : f a < 1) (hb : f b < 1) :
+theorem norm_teichmullerSeries_sub_teichmullerSeries (ha : f a < 1) (hb : f b < 1) :
     ‖Θ a - Θ b‖ = ‖Θ (a - b)‖ := by
   have hf : IsNonarchimedean f :=
     hpow.isNonarchimedean_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ
@@ -382,7 +383,7 @@ theorem norm_lubinTateSeries_sub_lubinTateSeries (ha : f a < 1) (hb : f b < 1) :
     · exact lt_max_of_lt_right ((norm_nonneg _).trans_lt h)
     · exact lt_max_of_lt_left ((norm_nonneg _).trans_lt h)
   obtain ⟨J, hJ⟩ := exists_pow_lt_of_lt_one hpos hc.2
-  obtain ⟨η, hη, h⟩ := hpow.exists_norm_lubinTateSeries_add_sub_sub_le hπ hc hr hs
+  obtain ⟨η, hη, h⟩ := hpow.exists_norm_teichmullerSeries_add_sub_sub_le hπ hc hr hs
     (max_lt ha hb) J
   have h := h b (a - b) (le_max_right _ _) hab
   rw [add_sub_cancel, zpow_natCast] at h
@@ -395,16 +396,16 @@ theorem norm_lubinTateSeries_sub_lubinTateSeries (ha : f a < 1) (hb : f b < 1) :
     _ < _ := mul_lt_of_lt_one_left hpos hη.2
 
 /-- If `f` is a norm, then `Θ` is injective on `{f < 1}`. -/
-theorem lubinTateSeries_injOn (hdef : ∀ a, f a = 0 → a = 0) :
-    Set.InjOn (lubinTateSeries hpow hπ hc hr hs) {a | f a < 1} := by
+theorem teichmullerSeries_injOn (hdef : ∀ a, f a = 0 → a = 0) :
+    Set.InjOn (teichmullerSeries hpow hπ hc hr hs) {a | f a < 1} := by
   intro a ha b hb hab
   have hf : IsNonarchimedean f :=
     hpow.isNonarchimedean_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ
   have hd : f (a - b) < 1 := lt_of_le_of_lt (by simpa [sub_eq_add_neg] using hf a (-b))
     (max_lt ha hb)
-  have h := (le_max_left _ _).trans (max_rpow_le_norm_lubinTateSeries (hpow := hpow) (hπ := hπ)
+  have h := (le_max_left _ _).trans (max_rpow_le_norm_teichmullerSeries (hpow := hpow) (hπ := hπ)
     (hc := hc) (hr := hr) (hs := hs) hd)
-  rw [← norm_lubinTateSeries_sub_lubinTateSeries ha hb, hab, sub_self, norm_zero] at h
+  rw [← norm_teichmullerSeries_sub_teichmullerSeries ha hb, hab, sub_self, norm_zero] at h
   refine sub_eq_zero.1 (hdef _ ?_)
   exact (Real.rpow_eq_zero (apply_nonneg f _) hr.ne').1
     (h.antisymm (Real.rpow_nonneg (apply_nonneg f _) r))

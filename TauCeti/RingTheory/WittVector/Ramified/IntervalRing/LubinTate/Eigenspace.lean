@@ -17,7 +17,7 @@ import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Injective
 import TauCeti.Topology.MetricSpace.Ultra.Completion
 
 /-!
-# Lubin–Tate series and the eigenspace of the Frobenius for the eigenvalue `π`
+# Teichmüller series and the eigenspace of the Frobenius for the eigenvalue `π`
 
 Let `O` be a local ring with finite residue field of cardinality `q` and maximal ideal generated
 by a nonzerodivisor `π`. Let `A` be a commutative `O`-algebra with `π = 0` and a
@@ -42,8 +42,8 @@ one annulus at a time; eigenvectors extend uniquely to larger annuli by
 
 ## Method
 
-Injectivity is `TauCeti.RamifiedWittVector.lubinTateSeries_injOn`. For surjectivity, the norm of an
-eigenvector `b` for the eigenvalue `π` is attained on the inner boundary circle, since `φ` is
+Injectivity is `TauCeti.RamifiedWittVector.teichmullerSeries_injOn`. For surjectivity, the norm of
+an eigenvector `b` for the eigenvalue `π` is attained on the inner boundary circle, since `φ` is
 isometric and `‖π‖ ≤ 1`. Approximate `b` by a finite sum `∑ᵢ πⁱ [dᵢ]`. The equation
 `φ(b) = π b` shows that `dᵢ ^ q` is close to `dᵢ₋₁`, and it follows that all `dᵢ` are close to
 `x ^ (q⁻ⁱ)` for one `x`. So `b` is approximated by `Θ(x)` up to the factor `c ^ (1 / q)`. Since
@@ -52,14 +52,14 @@ isometric and `‖π‖ ≤ 1`. Approximate `b` by a finite sum `∑ᵢ πⁱ [d
 
 ## Main definitions
 
-* `TauCeti.RamifiedWittVector.lubinTateSeriesEquiv`: the equivalence `x ↦ Θ(x)` between `{f < 1}`
+* `TauCeti.RamifiedWittVector.teichmullerSeriesEquiv`: the equivalence `x ↦ Θ(x)` between `{f < 1}`
   and the eigenspace for the eigenvalue `π`.
 
 ## Main results
 
-* `TauCeti.RamifiedWittVector.surjOn_lubinTateSeries`: if `A` is perfect and complete for the
+* `TauCeti.RamifiedWittVector.surjOn_teichmullerSeries`: if `A` is perfect and complete for the
   seminorm `f`, then every eigenvector for the eigenvalue `π` is a series `Θ(x)` with `f(x) < 1`.
-* `TauCeti.RamifiedWittVector.bijOn_lubinTateSeries`: if `A` is perfect and complete for the norm
+* `TauCeti.RamifiedWittVector.bijOn_teichmullerSeries`: if `A` is perfect and complete for the norm
   `f`, then `x ↦ Θ(x)` is a bijection from `{f < 1}` to the eigenspace for the eigenvalue `π`.
 
 ## References
@@ -91,7 +91,7 @@ local notation "B[" hr ", " hs "]" => IntervalRing hpow hπ hc hr hs
 local notation "t[" hr ", " hs "]" => teichmullerMonomial hpow hπ hc hr hs
 
 /-- The Teichmüller series in the interval ring of an interval. -/
-local notation "Θ[" hr ", " hs "]" => lubinTateSeries hpow hπ hc hr hs
+local notation "Θ[" hr ", " hs "]" => teichmullerSeries hpow hπ hc hr hs
 
 /-- Multiplication by `q` preserves positive exponents. -/
 local notation "q*" hr:max => mul_pos (Iff.mpr Nat.cast_pos (Nat.card_pos (α := ResidueField O))) hr
@@ -115,10 +115,10 @@ local notation "ψ" => powMulEquiv A q
 
 /-- **The series `Θ(a)` is an eigenvector of the Frobenius for the eigenvalue `π`.** -/
 @[simp]
-theorem lubinTateSeries_mem_frobeniusEigenspace (a : A) :
+theorem teichmullerSeries_mem_frobeniusEigenspace (a : A) :
     Θ[hr, q*(hr.trans_le hrs)] a ∈ frobeniusEigenspace hpow hπ hc hr hrs π := by
-  rw [mem_frobeniusEigenspace, intervalRingRestrict_lubinTateSeries,
-    intervalRingRestrict_lubinTateSeries, intervalRingFrobenius_lubinTateSeries]
+  rw [mem_frobeniusEigenspace, intervalRingRestrict_teichmullerSeries,
+    intervalRingRestrict_teichmullerSeries, intervalRingFrobenius_teichmullerSeries]
 
 omit [PerfectRing A (Nat.card (ResidueField O))] in
 /-- An element `g` close to an eigenvector `b` is almost an eigenvector. -/
@@ -306,7 +306,7 @@ private theorem exists_norm_teichmullerMonomial_sub_le {M : ℝ} (hM : 0 < M) {d
 variable (hpow hπ hc hr) in
 /-- **Every eigenvector is close to a Teichmüller series**: for `b` in the eigenspace there is an
 `x` such that the norm of `b - Θ(x)` is at most `c ^ (1 / q) * ‖b‖`. -/
-private theorem exists_norm_sub_lubinTateSeries_le {b : B[hr, q*hr]}
+private theorem exists_norm_sub_teichmullerSeries_le {b : B[hr, q*hr]}
     (hb : b ∈ frobeniusEigenspace hpow hπ hc hr le_rfl π) :
     ∃ x, f x < 1 ∧ ‖b - Θ[hr, q*hr] x‖ ≤ c ^ (1 / q : ℝ) * ‖b‖ := by
   rcases (norm_nonneg b).eq_or_lt with hb0 | hb0
@@ -321,14 +321,14 @@ private theorem exists_norm_sub_lubinTateSeries_le {b : B[hr, q*hr]}
     fun n ↦ (h n).2.2
   refine ⟨x, hx1, ?_⟩
   rw [← norm_intervalRingRestrict_of_mem_frobeniusEigenspace
-    (sub_mem hb (lubinTateSeries_mem_frobeniusEigenspace x)), map_sub,
-    intervalRingRestrict_lubinTateSeries]
+    (sub_mem hb (teichmullerSeries_mem_frobeniusEigenspace x)), map_sub,
+    intervalRingRestrict_teichmullerSeries]
   have hsum : HasSum (fun n ↦ t[hr, hr] n (d n)) (∑ n ∈ S, t[hr, hr] n (d n)) :=
     hasSum_sum_of_ne_finset_zero fun n hn ↦ by simp [hd n hn]
   refine IsUltrametricDist.norm_le_of_norm_sub_le
     (x := ∑ n ∈ S, t[hr, hr] n (d n) - Θ[hr, hr] x) ?_ ?_
-  · rw [← hsum.tsum_eq, lubinTateSeries_def,
-      ← hsum.summable.tsum_sub (hpow.summable_lubinTateSeries hπ hc hr hr hx1)]
+  · rw [← hsum.tsum_eq, teichmullerSeries_def,
+      ← hsum.summable.tsum_sub (hpow.summable_teichmullerSeries hπ hc hr hr hx1)]
     refine IsUltrametricDist.norm_tsum_le_of_forall_le_of_nonneg (by positivity) fun n ↦ ?_
     have h1 : ‖t[hr, hr] n (d n)‖ ≤ ‖b‖ := by
       refine le_trans ?_ (h n).1
@@ -348,9 +348,9 @@ private theorem exists_norm_sub_lubinTateSeries_le {b : B[hr, q*hr]}
     exact norm_intervalRingRestrict_le ..
 
 /-- The improvement of an approximation `Θ(x)` of an eigenvector `b`. The hypotheses `hmK` and
-`hadd` are the uniform estimates of `IsPowMul.exists_apply_le_of_norm_lubinTateSeries_le` and
-`IsPowMul.exists_norm_lubinTateSeries_add_sub_sub_le`. -/
-private theorem exists_norm_sub_lubinTateSeries_le_max {b : B[hr, q*hr]}
+`hadd` are the uniform estimates of `IsPowMul.exists_apply_le_of_norm_teichmullerSeries_le` and
+`IsPowMul.exists_norm_teichmullerSeries_add_sub_sub_le`. -/
+private theorem exists_norm_sub_teichmullerSeries_le_max {b : B[hr, q*hr]}
     (hb : b ∈ frobeniusEigenspace hpow hπ hc hr le_rfl π) {K m η e : ℝ} (hbK : ‖b‖ ≤ K)
     (hmK : ∀ a, f a < 1 → ‖Θ[hr, q*hr] a‖ ≤ K → f a ≤ m)
     (hadd : ∀ a b : A, f a ≤ m → f b ≤ m → ‖Θ[hr, q*hr] (a + b) - Θ[hr, q*hr] a - Θ[hr, q*hr] b‖ ≤
@@ -360,8 +360,8 @@ private theorem exists_norm_sub_lubinTateSeries_le_max {b : B[hr, q*hr]}
   have hc0 := hc.1
   have hq0 : 0 < q := Nat.card_pos
   have hγ1 : c ^ (1 / q : ℝ) < 1 := Real.rpow_lt_one hc0.le hc.2 (by positivity)
-  obtain ⟨w, hw1, hw⟩ := exists_norm_sub_lubinTateSeries_le hpow hπ hc hr
-    (sub_mem hb (lubinTateSeries_mem_frobeniusEigenspace x))
+  obtain ⟨w, hw1, hw⟩ := exists_norm_sub_teichmullerSeries_le hpow hπ hc hr
+    (sub_mem hb (teichmullerSeries_mem_frobeniusEigenspace x))
   have hwx : ‖Θ[hr, q*hr] w‖ ≤ ‖b - Θ[hr, q*hr] x‖ :=
     (IsUltrametricDist.norm_eq_of_norm_sub_le_mul hγ1 ((norm_sub_rev _ _).trans_le hw)).le
   have hxm := hmK x hx1 (IsUltrametricDist.norm_le_of_norm_sub_le hbK
@@ -379,16 +379,16 @@ private theorem exists_norm_sub_lubinTateSeries_le_max {b : B[hr, q*hr]}
 
 variable (hpow hπ hc hr) in
 /-- **The Teichmüller series are dense in the eigenspace.** -/
-private theorem exists_norm_sub_lubinTateSeries_lt {b : B[hr, q*hr]}
+private theorem exists_norm_sub_teichmullerSeries_lt {b : B[hr, q*hr]}
     (hb : b ∈ frobeniusEigenspace hpow hπ hc hr le_rfl π) {ε : ℝ} (hε : 0 < ε) :
     ∃ x, f x < 1 ∧ ‖b - Θ[hr, q*hr] x‖ < ε := by
   have hc0 := hc.1
   have hq0 : 0 < q := Nat.card_pos
   obtain ⟨J, hJ⟩ := exists_pow_lt_of_lt_one hε hc.2
   -- A uniform bound for the elements that occur, and a uniform constant for the defect of `Θ`.
-  obtain ⟨m, hm, hmK⟩ := hpow.exists_apply_le_of_norm_lubinTateSeries_le hπ hc hr (q*hr)
+  obtain ⟨m, hm, hmK⟩ := hpow.exists_apply_le_of_norm_teichmullerSeries_le hπ hc hr (q*hr)
     (max (c ^ J) ‖b‖)
-  obtain ⟨η, hη, hadd⟩ := hpow.exists_norm_lubinTateSeries_add_sub_sub_le hπ hc hr (q*hr) hm.2 J
+  obtain ⟨η, hη, hadd⟩ := hpow.exists_norm_teichmullerSeries_add_sub_sub_le hπ hc hr (q*hr) hm.2 J
   rw [zpow_natCast] at hadd
   set θ := max (c ^ (1 / q : ℝ)) η
   have hθ0 : 0 < θ := lt_max_of_lt_left (by positivity)
@@ -398,7 +398,7 @@ private theorem exists_norm_sub_lubinTateSeries_lt {b : B[hr, q*hr]}
     | zero => exact ⟨0, by simp, by simp⟩
     | succ k ih =>
       obtain ⟨x, hx1, hx⟩ := ih
-      obtain ⟨y, hy1, hy⟩ := exists_norm_sub_lubinTateSeries_le_max hb (le_max_right _ _) hmK hadd
+      obtain ⟨y, hy1, hy⟩ := exists_norm_sub_teichmullerSeries_le_max hb (le_max_right _ _) hmK hadd
         hx1 (hx.trans (max_le_max_left _
           (mul_le_of_le_one_left (norm_nonneg _) (pow_le_one₀ hθ0.le hθ1.le))))
       refine ⟨y, hy1, hy.trans (max_le (le_max_left _ _) ?_)⟩
@@ -410,7 +410,7 @@ private theorem exists_norm_sub_lubinTateSeries_lt {b : B[hr, q*hr]}
   refine ⟨x, hx1, hx.trans_lt (max_lt hJ (by rwa [mul_comm]))⟩
 
 /-- The norm of `Θ` is lower semicontinuous: a bound for `Θ(z - xₙ)` passes to the limit. -/
-private theorem norm_lubinTateSeries_sub_le_of_tendsto {s : ℝ} {hs : 0 < s} {x : ℕ → A} {y z : A}
+private theorem norm_teichmullerSeries_sub_le_of_tendsto {s : ℝ} {hs : 0 < s} {x : ℕ → A} {y z : A}
     (hlim : Tendsto (fun n ↦ f (x n - y)) atTop (𝓝 0)) {K : ℝ}
     (hz : ∀ᶠ n in atTop, f (z - x n) < 1 ∧ ‖Θ[hr, hs] (z - x n)‖ ≤ K) :
     ‖Θ[hr, hs] (z - y)‖ ≤ K := by
@@ -419,7 +419,7 @@ private theorem norm_lubinTateSeries_sub_le_of_tendsto {s : ℝ} {hs : 0 < s} {x
       (fun n ↦ (abs_sub_map_le_sub f _ _).trans_eq ?_) hlim)
     rw [sub_sub_sub_cancel_left, map_sub_rev]
   obtain ⟨_, -, hK⟩ := hz.exists
-  rw [lubinTateSeries_def]
+  rw [teichmullerSeries_def]
   -- Estimate each term of `Θ(z - y)` by the corresponding terms of `Θ(z - xₙ)`.
   refine IsUltrametricDist.norm_tsum_le_of_forall_le_of_nonneg ((norm_nonneg _).trans hK) fun i ↦ ?_
   rw [norm_teichmullerMonomial_zpow_powMulEquiv]
@@ -428,7 +428,7 @@ private theorem norm_lubinTateSeries_sub_le_of_tendsto {s : ℝ} {hs : 0 < s} {x
     (hlim'.rpow_const (.inr (by positivity)))).const_mul (c ^ i)) (hz.mono fun n hn ↦ ?_)
   rw [← norm_teichmullerMonomial_zpow_powMulEquiv (hpow := hpow) (hπ := hπ) (hc := hc) (hr := hr)
     (hs := hs)]
-  exact (norm_teichmullerMonomial_le_norm_lubinTateSeries hn.1 i).trans hn.2
+  exact (norm_teichmullerMonomial_le_norm_teichmullerSeries hn.1 i).trans hn.2
 
 /-! ### The comparison -/
 
@@ -438,7 +438,7 @@ variable [UniformSpace A] [IsUniformAddGroup A] [CompleteSpace A]
 
 /-- If `b` can be approximated arbitrarily closely by series `Θ(x)` with `f(x) < 1`, then
 `b = Θ(x)` for some `x` with `f(x) < 1`. -/
-private theorem exists_lubinTateSeries_eq_of_forall_exists_lt {s : ℝ} {hs : 0 < s}
+private theorem exists_teichmullerSeries_eq_of_forall_exists_lt {s : ℝ} {hs : 0 < s}
     (hf : (𝓝 (0 : A)).HasBasis (fun ε : ℝ ↦ 0 < ε) fun ε ↦ {a | f a < ε}) {b : B[hr, hs]}
     (hb : ∀ ε > 0, ∃ x, f x < 1 ∧ ‖b - Θ[hr, hs] x‖ < ε) : ∃ x, f x < 1 ∧ Θ[hr, hs] x = b := by
   have hna := hpow.isNonarchimedean_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ
@@ -446,7 +446,7 @@ private theorem exists_lubinTateSeries_eq_of_forall_exists_lt {s : ℝ} {hs : 0 
     simpa [sub_eq_add_neg] using hna y (-z)
   choose x hx1 hx using fun n : ℕ ↦ hb ((1 / 2) ^ n) (by positivity)
   have hxx {N m n : ℕ} (hm : N ≤ m) (hn : N ≤ n) : ‖Θ[hr, hs] (x m - x n)‖ ≤ (1 / 2) ^ N := by
-    rw [← norm_lubinTateSeries_sub_lubinTateSeries (hx1 m) (hx1 n),
+    rw [← norm_teichmullerSeries_sub_teichmullerSeries (hx1 m) (hx1 n),
       ← sub_sub_sub_cancel_left _ _ b]
     refine (IsUltrametricDist.norm_sub_le_max _ _).trans (max_le ((hx n).le.trans ?_)
       ((hx m).le.trans ?_)) <;>
@@ -458,7 +458,7 @@ private theorem exists_lubinTateSeries_eq_of_forall_exists_lt {s : ℝ} {hs : 0 
       (show (1 / 2 : ℝ) < 1 by norm_num)
     refine ⟨N, fun m hm n hn ↦ ?_⟩
     refine (Real.rpow_lt_rpow_iff (apply_nonneg f _) hε.le hr).1 (lt_of_le_of_lt ?_ hN)
-    exact ((le_max_left _ _).trans (max_rpow_le_norm_lubinTateSeries (hx_sub n m))).trans
+    exact ((le_max_left _ _).trans (max_rpow_le_norm_teichmullerSeries (hx_sub n m))).trans
       (hxx hn hm)
   obtain ⟨y, hy⟩ := cauchySeq_tendsto_of_complete hcau
   have hlim : Tendsto (fun n ↦ f (x n - y)) atTop (𝓝 0) := by
@@ -472,58 +472,58 @@ private theorem exists_lubinTateSeries_eq_of_forall_exists_lt {s : ℝ} {hs : 0 
   refine ge_of_tendsto' (tendsto_pow_atTop_nhds_zero_of_lt_one (r := (1 / 2 : ℝ)) (by norm_num)
     (by norm_num)) fun N ↦ ?_
   refine IsUltrametricDist.norm_le_of_norm_sub_le (hx N).le ?_
-  rw [sub_sub_sub_cancel_left, norm_lubinTateSeries_sub_lubinTateSeries (hx1 N) hy1]
-  exact norm_lubinTateSeries_sub_le_of_tendsto hlim
+  rw [sub_sub_sub_cancel_left, norm_teichmullerSeries_sub_teichmullerSeries (hx1 N) hy1]
+  exact norm_teichmullerSeries_sub_le_of_tendsto hlim
     ((eventually_ge_atTop N).mono fun n hn ↦ ⟨hx_sub N n, hxx le_rfl hn⟩)
 
 /-- **Every eigenvector of the Frobenius for the eigenvalue `π` is a series `Θ(a)`** with
 `f(a) < 1`, if `A` is perfect and complete for the seminorm `f`. -/
-theorem surjOn_lubinTateSeries
+theorem surjOn_teichmullerSeries
     (hf : (𝓝 (0 : A)).HasBasis (fun ε : ℝ ↦ 0 < ε) fun ε ↦ {a | f a < ε}) :
     Set.SurjOn Θ[hr, q*(hr.trans_le hrs)] {a | f a < 1}
       (frobeniusEigenspace hpow hπ hc hr hrs π) := by
   intro b hb
   -- It suffices to find the series on the annulus with exponents in `[r, q r]`.
-  obtain ⟨x, hx1, hx⟩ := exists_lubinTateSeries_eq_of_forall_exists_lt hf fun ε hε ↦
-    exists_norm_sub_lubinTateSeries_lt hpow hπ hc hr
+  obtain ⟨x, hx1, hx⟩ := exists_teichmullerSeries_eq_of_forall_exists_lt hf fun ε hε ↦
+    exists_norm_sub_teichmullerSeries_lt hpow hπ hc hr
       (intervalRingRestrict_mem_frobeniusEigenspace hb le_rfl le_rfl hrs) hε
   refine ⟨x, hx1, intervalRingRestrict_injective le_rfl (≤q*hr) (mono hrs) ?_⟩
-  rw [intervalRingRestrict_lubinTateSeries, hx]
+  rw [intervalRingRestrict_teichmullerSeries, hx]
 
 variable [T0Space A]
 
 /-- **Every eigenvector of the Frobenius for the eigenvalue `π` is a unique series `Θ(a)`.** If `A`
 is perfect and complete for the norm `f`, then `a ↦ Θ(a)` is a bijection from `{f < 1}` to the
 eigenspace of the Frobenius for the eigenvalue `π` on every annulus with exponents in `[r, q s]`. -/
-theorem bijOn_lubinTateSeries
+theorem bijOn_teichmullerSeries
     (hf : (𝓝 (0 : A)).HasBasis (fun ε : ℝ ↦ 0 < ε) fun ε ↦ {a | f a < ε}) :
     Set.BijOn Θ[hr, q*(hr.trans_le hrs)] {a | f a < 1}
       (frobeniusEigenspace hpow hπ hc hr hrs π) := by
-  refine ⟨fun a _ ↦ lubinTateSeries_mem_frobeniusEigenspace a,
-    lubinTateSeries_injOn fun a ha ↦ ?_, surjOn_lubinTateSeries hf⟩
+  refine ⟨fun a _ ↦ teichmullerSeries_mem_frobeniusEigenspace a,
+    teichmullerSeries_injOn fun a ha ↦ ?_, surjOn_teichmullerSeries hf⟩
   exact (specializes_iff_pure.2 (hf.ge_iff.2 fun ε hε ↦ by simpa [ha] using hε)).eq
 
 variable (hpow hπ hc hr hrs) in
-/-- The bijection of `TauCeti.RamifiedWittVector.bijOn_lubinTateSeries` as an equivalence between
+/-- The bijection of `TauCeti.RamifiedWittVector.bijOn_teichmullerSeries` as an equivalence between
 `{f < 1}` and the eigenspace of the Frobenius for the eigenvalue `π`. -/
-noncomputable def lubinTateSeriesEquiv
+noncomputable def teichmullerSeriesEquiv
     (hf : (𝓝 (0 : A)).HasBasis (fun ε : ℝ ↦ 0 < ε) fun ε ↦ {a | f a < ε}) :
     {a // f a < 1} ≃ frobeniusEigenspace hpow hπ hc hr hrs π :=
-  (bijOn_lubinTateSeries hf).equiv
+  (bijOn_teichmullerSeries hf).equiv
 
 @[simp]
-theorem coe_lubinTateSeriesEquiv
+theorem coe_teichmullerSeriesEquiv
     (hf : (𝓝 (0 : A)).HasBasis (fun ε : ℝ ↦ 0 < ε) fun ε ↦ {a | f a < ε}) (a : {a // f a < 1}) :
-    (lubinTateSeriesEquiv hpow hπ hc hr hrs hf a : B[hr, q*(hr.trans_le hrs)]) =
+    (teichmullerSeriesEquiv hpow hπ hc hr hrs hf a : B[hr, q*(hr.trans_le hrs)]) =
       Θ[hr, q*(hr.trans_le hrs)] a :=
   (rfl)
 
 @[simp]
-theorem lubinTateSeries_lubinTateSeriesEquiv_symm
+theorem teichmullerSeries_teichmullerSeriesEquiv_symm
     (hf : (𝓝 (0 : A)).HasBasis (fun ε : ℝ ↦ 0 < ε) fun ε ↦ {a | f a < ε})
     (b : frobeniusEigenspace hpow hπ hc hr hrs π) :
-    Θ[hr, q*(hr.trans_le hrs)] ((lubinTateSeriesEquiv hpow hπ hc hr hrs hf).symm b) = b := by
-  rw [← coe_lubinTateSeriesEquiv hf, Equiv.apply_symm_apply]
+    Θ[hr, q*(hr.trans_le hrs)] ((teichmullerSeriesEquiv hpow hπ hc hr hrs hf).symm b) = b := by
+  rw [← coe_teichmullerSeriesEquiv hf, Equiv.apply_symm_apply]
 
 end Complete
 

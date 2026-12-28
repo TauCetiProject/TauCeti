@@ -16,9 +16,8 @@ import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Data.Fintype.Order
 import Mathlib.Order.ConditionallyCompleteLattice.Finset
 import TauCeti.Algebra.MvPolynomial.Degrees
-import TauCeti.Analysis.Normed.Unbundled.RingSeminorm
+import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.Data.Finsupp.Interval
-import TauCeti.Data.Finsupp.Multiset
 
 /-!
 # Absolute values of values of polynomials
@@ -354,17 +353,45 @@ theorem IsNonarchimedean.apply_aeval_sub_aeval_le_of_isWeightedHomogeneous {O A 
     (hy : ∀ i, w i ≤ m → f (y i) ≤ D ^ w i)
     (hxy : ∀ i, w i ≤ m → f (x i - y i) ≤ E * D ^ (w i - 1)) :
     f (aeval x P - aeval y P) ≤ E * D ^ (m - 1) := by
+  -- For `D = 0` pass to the limit in the estimates for `D' > 0`.
+  wlog hD0 : 0 < D generalizing D
+  · obtain rfl : D = 0 := hD.antisymm' (not_lt.1 hD0)
+    have hlim := ((continuous_const.mul (continuous_pow (m - 1))).tendsto (0 : ℝ)).mono_left
+      (nhdsWithin_le_nhds (s := Set.Ioi 0)) (f := fun D ↦ E * D ^ (m - 1))
+    refine ge_of_tendsto hlim (eventually_mem_nhdsWithin.mono fun D' (hD' : 0 < D') ↦ ?_)
+    exact this hD'.le (fun i hi ↦ (hx i hi).trans (by gcongr)) (fun i hi ↦ (hy i hi).trans
+      (by gcongr)) (fun i hi ↦ (hxy i hi).trans (by gcongr)) hD'
   rcases P.support.eq_empty_or_nonempty with hs | hs
   · simpa [support_eq_empty.mp hs] using by positivity
   rw [aeval_def, aeval_def, eval₂_eq, eval₂_eq, ← sum_sub_distrib]
   refine (hf.apply_sum_le_sup hs).trans (sup'_le hs _ fun s hs ↦ ?_)
-  have hsm : Finsupp.weight w s = m := hP (mem_support_iff.mp hs)
-  have hwm (i : σ) (hi : i ∈ Finsupp.toMultiset s) : w i ≤ m :=
-    hsm ▸ Finsupp.le_weight_of_ne_zero' w (by simpa using hi)
-  have h := hf.apply_multiset_prod_sub_le (fun i hi ↦ hw i (hwm i hi)) hE
-    (fun i hi ↦ hx i (hwm i hi)) (fun i hi ↦ hy i (hwm i hi)) fun i hi ↦ hxy i (hwm i hi)
-  rw [Finsupp.sum_map_toMultiset, ← Finsupp.weight_apply, hsm, Finsupp.prod_map_toMultiset,
-    Finsupp.prod_map_toMultiset] at h
+  have hsm : ∑ i ∈ s.support, w i * s i = m := by
+    simpa [Finsupp.weight_apply, Finsupp.sum, mul_comm] using hP (mem_support_iff.mp hs)
+  have hwm (i : σ) (hi : i ∈ s.support) : w i ≤ m := calc
+    w i ≤ w i * s i := Nat.le_mul_of_pos_right _ (Finsupp.mem_support_iff.mp hi).bot_lt
+    _ ≤ m := hsm ▸ single_le_sum (f := fun i ↦ w i * s i) (fun _ _ ↦ Nat.zero_le _) hi
   rw [← mul_sub]
-  exact (map_mul_le_mul f _ _).trans <|
-    (mul_le_of_le_one_left (apply_nonneg f _) (hO _)).trans h
+  refine (map_mul_le_mul f _ _).trans
+    ((mul_le_of_le_one_left (apply_nonneg f _) (hO _)).trans ?_)
+  rcases s.support.eq_empty_or_nonempty with hs0 | ⟨j, hj⟩
+  · simpa [hs0] using by positivity
+  have hdiv {k : ℕ} (hk : k ≠ 0) : E * D ^ (k - 1) = E / D * D ^ k := by
+    rw [← mul_pow_sub_one hk D]
+    field_simp
+  -- Apply the estimate for products in the ring `A` with the seminorm `f`.
+  let _ : SeminormedCommRing A :=
+    { (RingSeminorm.ofClass f).toSeminormedRing with mul_comm := mul_comm }
+  have : IsUltrametricDist A := IsUltrametricDist.isUltrametricDist_of_isNonarchimedean_norm hf
+  have hpow {z : A} {i : σ} (hi : i ∈ s.support) (hz : f z ≤ D ^ w i) :
+      f (z ^ s i) ≤ (D ^ w i) ^ s i :=
+    (map_pow_le_pow f z (Finsupp.mem_support_iff.1 hi)).trans
+      (pow_le_pow_left₀ (apply_nonneg f z) hz _)
+  have h := TauCeti.norm_prod_sub_prod_le_mul_prod (s := s.support) (f := fun i ↦ x i ^ s i)
+    (g := fun i ↦ y i ^ s i) (M := fun i ↦ (D ^ w i) ^ s i) (δ := E / D) (by positivity)
+    (fun i hi ↦ hpow hi (hx i (hwm i hi))) (fun i hi ↦ hpow hi (hy i (hwm i hi)))
+    fun i hi ↦ TauCeti.norm_pow_sub_pow_le_mul_pow (by positivity)
+      (hx i (hwm i hi)) (hy i (hwm i hi))
+      ((hxy i (hwm i hi)).trans_eq (hdiv (hw i (hwm i hi)))) (s i)
+  simp only [← pow_mul, prod_pow_eq_pow_sum, hsm] at h
+  rw [hdiv ((Nat.pos_of_ne_zero (hw j (hwm j hj))).trans_le (hwm j hj)).ne']
+  exact h
