@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Current.AdjointLift.Basic
+public import TauCeti.Algebra.Category.CommAlgCat.PowerSeries
 public import TauCeti.Algebra.Lie.Current.BaseChange.Basic
 
 /-!
@@ -28,7 +29,8 @@ identifies this Lie algebra with the formal currents `S((t)) ⊗[S] (S ⊗[R] �
   (`TauCeti.CurrentAlgebra.vectorFieldDerivation_one_baseChangeLoopAdjoint`);
 * the loops preserving a form `Φ` on `𝔤` thus form a Maurer–Cartan action for its extension to
   `S ⊗[R] 𝔤` (`TauCeti.CurrentAlgebra.baseChangeLoopMaurerCartanAction`), so that they act on the
-  residue central extension over `S` and on its enveloping algebras.
+  residue central extension over `S` and on its enveloping algebras. They form a group functor in
+  `S` (`TauCeti.CurrentAlgebra.loopStabilizerFunctor`).
 
 Both the adjoint action and the logarithmic derivative are natural in `S`, and for a loop over `R`
 they are the coefficient extensions of `TauCeti.CurrentAlgebra.loopAdjoint` and
@@ -47,7 +49,7 @@ public section
 
 noncomputable section
 
-open scoped LaurentSeries TensorProduct
+open scoped CategoryTheory LaurentSeries TensorProduct
 open TauCeti.LieAlgebra.ExtendScalars (cancelBaseChange)
 open WithConv
 
@@ -246,5 +248,19 @@ theorem residueProductPairing_baseChangeLoopLogDeriv_mapValue {T : Type*} [CommR
     cancelBaseChange_baseChangeHom_rTensor, ← Derivation.rTensor_adjointLieAut,
     LinearMap.BilinForm.baseChange_rTensor_rTensor, HahnSeries.coeff_mapAlgHom,
     cancelBaseChange_baseChangeLoopAdjoint]
+
+/-! ### The group functor of the loops preserving a form -/
+
+/-- The group functor `S ↦ G(S((t)))_Φ` of the loops preserving `Φ`, on commutative
+`R`-algebras `S`. -/
+abbrev loopStabilizerFunctor (Φ : LinearMap.BilinForm R 𝔤) : CommAlgCat R ⥤ GrpCat :=
+  CommAlgCat.laurentSeries R ⋙ Derivation.adjointFormStabilizerFunctor Φ
+
+/-- The group functor of the loops preserving `Φ` acts on arrows by change of coefficients. -/
+theorem loopStabilizerFunctor_map (Φ : LinearMap.BilinForm R 𝔤) {S T : CommAlgCat R} (f : S ⟶ T) :
+    (loopStabilizerFunctor Φ).map f =
+      GrpCat.ofHom (Derivation.adjointFormStabilizerMap Φ (HahnSeries.mapAlgHom f.hom)) := by
+  rw [CategoryTheory.Functor.comp_map, Derivation.adjointFormStabilizerFunctor_map,
+    CommAlgCat.laurentSeries_map_hom]
 
 end TauCeti.CurrentAlgebra

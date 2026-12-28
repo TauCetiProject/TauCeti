@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Manifold.Immersion
 public import Mathlib.Geometry.Manifold.Submersion
 public import TauCeti.Geometry.Manifold.Flow.Ordered
 public import TauCeti.Geometry.Manifold.VectorField.Chart.Spanning
 import TauCeti.Geometry.Manifold.Submersion.Split
 import TauCeti.Geometry.Manifold.Flow.Complete
+import TauCeti.Geometry.Manifold.Immersion.Differential
 import TauCeti.Geometry.Manifold.RegularValue.Partial
 
 /-!
@@ -38,6 +40,10 @@ file shows that the family is a submersion near the times zero.
   fields this gives, for every smooth `f`, compactly supported fields whose flow family is a
   submersion near the times zero over all of `f⁻¹(K)`
   (`TauCeti.exists_forall_eventually_isSubmersionAt_orderedFlowOf_comp`).
+* **Independent fields.** Dually, for complete `C^n` fields, `1 ≤ n`, whose values at `x` are
+  linearly independent, `t ↦ orderedFlowOf V t x` is an immersion near the times zero
+  (`TauCeti.eventually_isImmersionAt_orderedFlowOf`): its derivative there is injective
+  (`TauCeti.injective_mfderiv_orderedFlowOf_zero`).
 
 On a compact manifold the fields can be taken spanning everywhere, and then the derivative of
 `t ↦ orderedFlowOf V t x` in the times is onto for all `x` and all `t` near zero, not only at
@@ -62,6 +68,8 @@ reconstruction of pseudoholomorphic curves from Seiberg–Witten solutions.
   at the times zero over the points where the fields span.
 * `TauCeti.eventually_isSubmersionAt_orderedFlowOf_comp`: the flow family of a smooth map is a
   submersion near the times zero over those points.
+* `TauCeti.eventually_isImmersionAt_orderedFlowOf`: the ordered flow of fields linearly
+  independent at a point is an immersion near the times zero.
 * `TauCeti.exists_forall_eventually_isSubmersionAt_orderedFlowOf_comp`: compactly supported
   fields whose flow family of a smooth map is a submersion near the times zero over a compact set.
 * `TauCeti.exists_eventually_forall_surjective_mfderiv_orderedFlowOf`: on a compact manifold,
@@ -144,6 +152,23 @@ theorem eventually_isSubmersionAt_orderedFlowOf_comp [FiniteDimensional ℝ E]
   exact Eventually.mono (isOpen_isSubmersionAtOfComplement.mem_nhds
     (hF.contMDiffOn.isSubmersionAtOfComplement_of_surjective_mfderiv isOpen_univ (mem_univ _)
       hn1 hs)) fun _ hp ↦ hp.isSubmersionAt
+
+/-- **The ordered flow of independent fields is an immersion near time zero.** For complete
+`C^n` fields, `1 ≤ n`, whose values at `x` are linearly independent, the map
+`t ↦ orderedFlowOf V t x` is a `C^n` immersion at every time `t` near zero. -/
+theorem eventually_isImmersionAt_orderedFlowOf [FiniteDimensional ℝ E] [I.Boundaryless]
+    {n : ℕ∞} (hn : 1 ≤ n) [IsManifold I n M]
+    (hV : ∀ i, ContMDiff I I.tangent n fun y ↦ (⟨y, V i y⟩ : TangentBundle I M))
+    (hc : ∀ i, IsCompleteVectorField (V i)) {x : M} (hli : LinearIndependent ℝ fun i ↦ V i x) :
+    ∀ᶠ t in 𝓝 (0 : Fin k → ℝ),
+      IsImmersionAt 𝓘(ℝ, Fin k → ℝ) I n (fun s ↦ orderedFlowOf V s x) t := by
+  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
+  have hn1 : ((1 : ℕ∞) : WithTop ℕ∞) ≤ n := by exact_mod_cast hn
+  have hφ : ContMDiff 𝓘(ℝ, Fin k → ℝ) I n (fun s ↦ orderedFlowOf V s x) :=
+    (contMDiff_orderedFlowOf_uncurry hn hV hc).comp (contMDiff_id.prodMk contMDiff_const)
+  exact IsOpen.isImmersionAt.mem_nhds
+    ((hφ.contMDiffOn.isImmersionAt_iff_injective_mfderiv isOpen_univ (mem_univ _) hn1).2
+      (injective_mfderiv_orderedFlowOf_zero (fun i ↦ (hV i).of_le hn1) hc hli))
 
 /-- **A submersive flow family along a compact set.** Let `M` be a finite-dimensional Hausdorff
 boundaryless smooth manifold, `K ⊆ U ⊆ M` with `K` compact and `U` open, and `f : N → M` a smooth

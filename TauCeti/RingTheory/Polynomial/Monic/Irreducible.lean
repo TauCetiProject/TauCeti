@@ -27,12 +27,19 @@ monic quadratic factors, in the domain itself.
 ## Main definitions
 
 * `Polynomial.monicIrreduciblesOfDegree`: the monic irreducible polynomials of degree `d`.
+* `TauCeti.Polynomial.MonicIrreducible`: the type of monic irreducible polynomials.
+* `TauCeti.Polynomial.monicIrreducibleX`, `TauCeti.Polynomial.monicIrreducibleXSubC`: the
+  polynomials `X` and `X - C a` over a domain, as elements of this type.
 
 ## Main results
 
 * `Polynomial.mem_monicIrreduciblesOfDegree_iff`: the defining membership condition.
 * `Polynomial.finite_monicIrreduciblesOfDegree`: over a finite coefficient ring there are
   finitely many.
+* `TauCeti.Polynomial.monicIrreducible_dvd_iff_eq`: a monic irreducible polynomial divides another
+  one exactly when they are equal.
+* `TauCeti.Polynomial.isCoprime_of_monicIrreducible_ne`: distinct monic irreducible polynomials over
+  a field are coprime.
 * `TauCeti.finite_monicIrreducible_natDegree_le`: over a finite semiring there are finitely many
   monic irreducibles of bounded degree.
 * `TauCeti.ncard_setOf_monicIrreducible_natDegree_eq`: counting the monic irreducibles of degree
@@ -235,6 +242,53 @@ open _root_.Polynomial
 
 /-- Monic irreducible polynomials over a semiring. -/
 abbrev MonicIrreducible (R : Type*) [Semiring R] := {q : R[X] // q.Monic ∧ Irreducible q}
+
+/-- A monic irreducible polynomial divides another one exactly when they are equal. -/
+theorem monicIrreducible_dvd_iff_eq {R : Type*} [Semiring R] {p q : MonicIrreducible R} :
+    p.val ∣ q.val ↔ p = q :=
+  ⟨fun h ↦ Subtype.ext <| eq_of_monic_of_associated p.property.1 q.property.1 <|
+    p.property.2.associated_of_dvd q.property.2 h, fun h ↦ h ▸ dvd_rfl⟩
+
+/-- Distinct monic irreducible polynomials over a field are coprime. -/
+theorem isCoprime_of_monicIrreducible_ne {K : Type*} [Field K] {p q : MonicIrreducible K}
+    (h : p ≠ q) : IsCoprime p.val q.val :=
+  p.property.2.coprime_iff_not_dvd.2 (mt monicIrreducible_dvd_iff_eq.1 h)
+
+section Domain
+
+variable (R : Type*) [CommRing R] [IsDomain R]
+
+/-- The polynomial `X` over a domain, as a monic irreducible polynomial. -/
+noncomputable def monicIrreducibleX : MonicIrreducible R :=
+  ⟨X, monic_X, irreducible_X⟩
+
+/-- The polynomial underlying `monicIrreducibleX R` is `X`. -/
+@[simp]
+theorem val_monicIrreducibleX : (monicIrreducibleX R).val = X :=
+  (rfl)
+
+variable {R}
+
+/-- The polynomial `X - C a` over a domain, as a monic irreducible polynomial. -/
+noncomputable def monicIrreducibleXSubC (a : R) : MonicIrreducible R :=
+  ⟨X - C a, monic_X_sub_C a, irreducible_X_sub_C a⟩
+
+/-- The polynomial underlying `monicIrreducibleXSubC a` is `X - C a`. -/
+@[simp]
+theorem val_monicIrreducibleXSubC (a : R) : (monicIrreducibleXSubC a).val = X - C a :=
+  (rfl)
+
+/-- At `a = 0` the monic irreducible polynomial `X - C a` is `X`. -/
+@[simp]
+theorem monicIrreducibleXSubC_zero : monicIrreducibleXSubC (0 : R) = monicIrreducibleX R :=
+  Subtype.ext <| by simp
+
+/-- The monic irreducible polynomials `X - C a` are distinct for distinct `a`. -/
+theorem monicIrreducibleXSubC_injective :
+    Function.Injective (monicIrreducibleXSubC : R → MonicIrreducible R) := fun a b h ↦ by
+  simpa using congrArg Subtype.val h
+
+end Domain
 
 variable (R : Type*) [Semiring R]
 

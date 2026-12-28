@@ -6,14 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Semisimple
-public import TauCeti.RepresentationTheory.BaseChange
+public import TauCeti.RepresentationTheory.BaseChange.DefinedOver
 public import TauCeti.RepresentationTheory.Irreducible.Absolute
 import TauCeti.RepresentationTheory.GFinite
 import TauCeti.RepresentationTheory.Intertwining
 import TauCeti.RepresentationTheory.Intertwining.Transport
 import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.Irreducible.Absolute.BaseChange
-import TauCeti.RepresentationTheory.RestrictScalars
+import TauCeti.RingTheory.TensorProduct.IsBaseChange
 import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 
 /-!
@@ -41,6 +41,9 @@ cyclic group, but its character on `K = k(t)` sending a generator to `t` is not 
 
 ## Main statements
 
+* `Representation.isBaseChange_subtype_of_isAbsolutelyIrreducible`: in an irreducible
+  representation over `K`, a stable `k`-subspace which is absolutely irreducible over `k` is a
+  `k`-form.
 * `Representation.exists_equiv_baseChange_of_isIrreducible`: an irreducible representation over
   `K` is the extension of scalars of an absolutely irreducible representation over `k`.
 * `Representation.exists_equiv_baseChange_of_isSemisimpleRepresentation`: a finite-dimensional
@@ -62,7 +65,32 @@ namespace Representation
 
 variable {k H : Type*} [Field k] [Monoid H]
 
-variable {K : Type*} [Field K] [Algebra k K] [Finite H]
+variable {K : Type*} [Field K] [Algebra k K]
+
+/-- **An absolutely irreducible `k`-subrepresentation is a `k`-form.** Let `σ` be an irreducible
+representation over an extension `K` of `k`, and let `S` be a `k`-subspace of its space which is
+stable under the action and absolutely irreducible over `k`. Then `K ⊗[k] S → W` is bijective. -/
+theorem isBaseChange_subtype_of_isAbsolutelyIrreducible {W : Type*} [AddCommGroup W] [Module K W]
+    [Module k W] [IsScalarTower k K W] {σ : Representation K H W} [σ.IsIrreducible]
+    {S : Subrepresentation (σ.restrictScalars k)}
+    (hS : S.toRepresentation.IsAbsolutelyIrreducible) :
+    IsBaseChange K S.toSubmodule.subtype := by
+  have : (S.toRepresentation.baseChange K).IsIrreducible :=
+    (isAbsolutelyIrreducible_baseChange_iff (K := K) |>.mpr hS).isIrreducible
+  -- The `K`-linear extension of the inclusion of `S` is a nonzero intertwining map.
+  let f : IntertwiningMap (S.toRepresentation.baseChange K) σ :=
+    LinearMap.intertwiningMap_of_isIntertwiningMap _ _ (S.toSubmodule.subtype.liftBaseChange K)
+      ((LinearMap.isIntertwiningMap_liftBaseChange_iff _ σ _).mpr fun h x ↦ by
+        simp [Subrepresentation.toRepresentation_apply]).isIntertwining
+  have := hS.isIrreducible.nontrivial
+  obtain ⟨s, hs⟩ := exists_ne (0 : S.toSubmodule)
+  have hf : f ≠ 0 := fun hf ↦ hs <| by
+    have h1 : f (1 ⊗ₜ s) = 0 := by simp [hf]
+    simpa [f] using h1
+  exact IsBaseChange.iff_liftBaseChange_bijective.mpr
+    ((IsIrreducible.bijective_or_eq_zero f).resolve_right hf)
+
+variable [Finite H]
 
 /-- **An irreducible representation descends to a splitting field.** Let `H` be a finite monoid
 whose irreducible representations over `k` are absolutely irreducible. Then every irreducible
@@ -85,26 +113,11 @@ theorem exists_equiv_baseChange_of_isIrreducible
       ((isGFinite_iff _ _).mpr (FiniteDimensional.span_of_finite k (Set.finite_range _))) ht
   have : FiniteDimensional k S.toSubmodule :=
     hS.finiteDimensional_of_finite_range (Set.finite_range _)
-  -- Transport `S` to a coordinate space, where it is absolutely irreducible by hypothesis.
-  let e := (Module.finBasis k S.toSubmodule).equivFun
-  let σ₀ := S.toRepresentation.transport e
-  have h₀ : σ₀.IsAbsolutelyIrreducible :=
-    hsplit _ σ₀ ((S.toRepresentation.transportEquiv e).isIrreducible hS)
-  have : (σ₀.baseChange K).IsIrreducible :=
-    (isAbsolutelyIrreducible_baseChange_iff (K := K) |>.mpr h₀).isIrreducible
-  -- The `K`-linear extension of the inclusion of `S` is a nonzero intertwining map.
-  let c : (Fin _ → k) →ₗ[k] W := S.toSubmodule.subtype ∘ₗ e.symm.toLinearMap
-  have hc (h : H) (x : Fin _ → k) : c (σ₀ h x) = σ h (c x) := by
-    simp [c, σ₀, transport_apply, Subrepresentation.toRepresentation_apply]
-  let f : IntertwiningMap (σ₀.baseChange K) σ :=
-    LinearMap.intertwiningMap_of_isIntertwiningMap _ _ (c.liftBaseChange K)
-      ((LinearMap.isIntertwiningMap_liftBaseChange_iff σ₀ σ c).mpr hc).isIntertwining
-  have := hS.nontrivial
-  obtain ⟨s, hs⟩ := exists_ne (0 : S.toSubmodule)
-  have hf : f ≠ 0 := fun hf ↦ hs <| by
-    have h1 : f (1 ⊗ₜ e s) = 0 := by simp [hf]
-    simpa [f, c] using h1
-  exact ⟨_, σ₀, h₀, IsIrreducible.nonempty_equiv_of_ne_zero f hf⟩
+  have hS' := hS.isAbsolutelyIrreducible_of_forall_fin hsplit
+  -- Transport `S` to a coordinate space.
+  let e := S.toRepresentation.transportEquiv (Module.finBasis k S.toSubmodule).equivFun
+  exact ⟨_, _, e.isAbsolutelyIrreducible_iff.mp hS', ⟨(e.symm.baseChange K).trans
+    (S.baseChangeEquivOfIsBaseChange (isBaseChange_subtype_of_isAbsolutelyIrreducible hS'))⟩⟩
 
 /-- **A semisimple representation descends to a splitting field.** Let `H` be a finite monoid
 whose irreducible representations over `k` are absolutely irreducible. Then every

@@ -32,6 +32,9 @@ words, for `j ≤ t` the `j`-th one from the right lies at least `t - j` wires t
 wire `k - j`, or on a wire from `n - j` on. After `n` rounds this says `P w + min k (n - w) ≤ k`
 for every `w`, so all ones lie on the last `k` wires and the output is monotone.
 
+The comparators of a round share no wire, so each round adds at most one to the depth. On at least
+three wires every round has a comparator on the wire `1`, so the depth is the number `n` of rounds.
+
 ## Main definitions
 
 * `TauCeti.ComparatorNetwork.transpositionRound`: round `r` of the odd-even transposition network.
@@ -44,6 +47,8 @@ for every `w`, so all ones lie on the last `k` wires and the output is monotone.
 * `TauCeti.ComparatorNetwork.length_oddEvenTransposition`: it has `n.choose 2` comparators.
 * `TauCeti.ComparatorNetwork.sorts_oddEvenTransposition`: it sorts every linear order.
 * `TauCeti.ComparatorNetwork.isStandard_oddEvenTransposition`: it is standard.
+* `TauCeti.ComparatorNetwork.depth_oddEvenTransposition`: its depth is `n` for `n ≥ 3`, and `n - 1`
+  for `n = 1` and `n = 2`; on no wires it is `0`.
 
 ## References
 
@@ -325,6 +330,84 @@ theorem sorts_oddEvenTransposition (n : ℕ) (β : Type*) [LinearOrder β] :
 /-- The odd-even transposition network is standard. -/
 theorem isStandard_oddEvenTransposition (n : ℕ) : (oddEvenTransposition n).IsStandard :=
   (isPrimitive_oddEvenTransposition n).isStandard
+
+/-! ### Depth -/
+
+/-- The comparators of a round are pairwise different. -/
+@[simp]
+theorem nodup_transpositionRound (n r : ℕ) : (transpositionRound n r).Nodup := by
+  rw [transpositionRound_def]
+  refine List.Nodup.filterMap (fun a a' p ha ha' => ?_) (List.nodup_finRange n)
+  simp only [Option.mem_def, Option.dite_none_right_eq_some, Option.some.injEq] at ha ha'
+  obtain ⟨_, rfl⟩ := ha
+  obtain ⟨_, h⟩ := ha'
+  exact (congrArg Prod.fst h).symm
+
+/-- The comparators of a round share no wire, so a round has depth at most one. -/
+theorem depth_transpositionRound_le (n r : ℕ) : (transpositionRound n r).depth ≤ 1 := by
+  refine (depth_le_iff_exists_stage _ _).2 ⟨fun _ => 0, fun i j hij k hi hj => ?_⟩
+  obtain ⟨hi₁, hi₂⟩ := mem_transpositionRound.1 (List.getElem_mem i.isLt)
+  obtain ⟨hj₁, hj₂⟩ := mem_transpositionRound.1 (List.getElem_mem j.isLt)
+  simp only [Fin.getElem_fin, Fin.ext_iff] at hi hj
+  -- Two comparators of a round with a common wire have the same first wire, so they are equal.
+  have h : (transpositionRound n r)[(i : ℕ)] = (transpositionRound n r)[(j : ℕ)] :=
+    Prod.ext (Fin.ext (by omega)) (Fin.ext (by omega))
+  exact absurd (Fin.ext ((nodup_transpositionRound n r).getElem_inj_iff.1 h)) hij.ne
+
+/-- The rounds `0, 1, …, N - 1` have depth at most `N` together. -/
+private theorem depth_rounds_le (n N : ℕ) :
+    depth ((List.range N).flatMap (transpositionRound n)) ≤ N := by
+  induction N with
+  | zero => simp
+  | succ N ih =>
+    rw [List.range_succ, List.flatMap_append, List.flatMap_singleton]
+    exact (depth_append_le _ _).trans (Nat.add_le_add ih (depth_transpositionRound_le n N))
+
+/-- On at least three wires, every round has a comparator that meets the wire `1`: it is `(0, 1)`
+in the rounds of even number and `(1, 2)` in the others. -/
+private theorem exists_mem_transpositionRound (hn : 3 ≤ n) (r : ℕ) :
+    ∃ p ∈ transpositionRound n r, (⟨1, by omega⟩ : Fin n) = p.1 ∨ ⟨1, by omega⟩ = p.2 := by
+  rcases Nat.mod_two_eq_zero_or_one r with hr | hr
+  · exact ⟨(⟨0, by omega⟩, ⟨1, by omega⟩), by simp [hr], Or.inr rfl⟩
+  · exact ⟨(⟨1, by omega⟩, ⟨2, by omega⟩), by simp [hr], Or.inl rfl⟩
+
+/-- On at least three wires, the wire `1` has depth at least `N` after the rounds
+`0, 1, …, N - 1`. -/
+private theorem le_wireDepth_rounds (hn : 3 ≤ n) (N : ℕ) :
+    N ≤ wireDepth ((List.range N).flatMap (transpositionRound n)) ⟨1, by omega⟩ := by
+  induction N with
+  | zero => exact Nat.zero_le _
+  | succ N ih =>
+    rw [List.range_succ, List.flatMap_append, List.flatMap_singleton]
+    exact ih.trans_lt (wireDepth_lt_wireDepth_append _ (exists_mem_transpositionRound hn N))
+
+/-- **The depth of the odd-even transposition network.** On `n ≥ 3` wires the depth is the number
+`n` of rounds. The second round on two wires and the only round on one wire are empty, so there
+the depth is `1` and `0`; on no wires it is `0`. -/
+@[simp]
+theorem depth_oddEvenTransposition (n : ℕ) :
+    (oddEvenTransposition n).depth = if 3 ≤ n then n else n - 1 := by
+  split_ifs with hn
+  · rw [oddEvenTransposition_def]
+    exact le_antisymm (depth_rounds_le n n)
+      ((le_wireDepth_rounds hn n).trans (wireDepth_le_depth _ _))
+  · have : n = 0 ∨ n = 1 ∨ n = 2 := by omega
+    rcases this with rfl | rfl | rfl
+    · have h : oddEvenTransposition 0 = [] := by decide
+      rw [h, depth_nil]
+    · have h : oddEvenTransposition 1 = [] := by decide
+      rw [h, depth_nil]
+    · have h : oddEvenTransposition 2 = [(0, 1)] := by decide
+      rw [h, depth_singleton]
+
+example : oddEvenTransposition 4 = [(0, 1), (2, 3), (1, 2), (0, 1), (2, 3), (1, 2)] := by
+  decide
+
+example : (oddEvenTransposition 4).depth = 4 := by
+  simp
+
+example : (oddEvenTransposition 2).depth = 1 := by
+  simp
 
 end ComparatorNetwork
 

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.Conjugation
-public import TauCeti.LinearAlgebra.RootSystem.Weyl.Levi
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.Levi.Basic
 import TauCeti.LinearAlgebra.RootSystem.Coxeter.BasedAut
 
 /-!
@@ -149,6 +149,11 @@ theorem leviExtendedAffineWeylGroup_univ :
 theorem leviExtendedAffineWeylGroup_le :
     b.leviExtendedAffineWeylGroup J ≤ P.extendedAffineWeylGroup :=
   (b.leviExtendedAffineWeylGroup_mono (subset_univ J)).trans b.leviExtendedAffineWeylGroup_univ.le
+
+/-- The translation part of an element of `P∨ ⋊ W_J` lies in the coweight lattice. -/
+theorem apply_zero_mem_coweightLattice_of_mem_leviExtendedAffineWeylGroup
+    (hf : f ∈ b.leviExtendedAffineWeylGroup J) : f 0 ∈ P.coweightLattice :=
+  (P.mem_extendedAffineWeylGroup_iff.mp (leviExtendedAffineWeylGroup_le hf)).2
 
 /-- **A based automorphism `δ` conjugates `P∨ ⋊ W_J` to `P∨ ⋊ W_{δ J}`.** -/
 @[simp]

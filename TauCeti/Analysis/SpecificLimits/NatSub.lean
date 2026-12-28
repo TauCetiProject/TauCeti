@@ -13,11 +13,14 @@ import Mathlib.Order.Filter.AtTopBot.Archimedean
 
 Let `k : ℕ → ℕ` satisfy `k n / n → a`. If `a ≤ 1`, the truncated differences satisfy
 `(n - k n) / n → 1 - a`. If `a < 1`, then moreover `k n < n` for large `n`, and `n - k n → ∞`; for
-`a = 1` these two statements can fail, as `k n = n` shows.
+`a = 1` these two statements can fail, as `k n = n` shows. The bound `k n < n` holds more generally
+for a proportion `k i / m i → a < 1` of natural numbers `m i` that are eventually nonzero, along any
+filter.
 
 ## Main results
 
-* `Filter.Tendsto.eventually_lt_of_natCast_div`: `k n < n` for large `n`, if `a < 1`.
+* `Filter.Tendsto.eventually_lt_of_natCast_div`: if `k i / m i → a` with `a < 1`, and `m i ≠ 0`
+  eventually, then eventually `k i < m i`.
 * `Filter.Tendsto.natCast_sub_div`: `(n - k n) / n → 1 - a`, if `a ≤ 1`.
 * `Filter.Tendsto.sub_atTop_of_natCast_div`: `n - k n → ∞`, if `a < 1`.
 -/
@@ -28,13 +31,16 @@ open Filter Topology
 
 namespace Filter.Tendsto
 
-variable {k : ℕ → ℕ} {a : ℝ}
+/-- If `k i / m i → a` with `a < 1`, for natural numbers `k i` and `m i` with `m i ≠ 0` eventually,
+then eventually `k i < m i`. -/
+theorem eventually_lt_of_natCast_div {ι 𝕜 : Type*} [Semifield 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [TopologicalSpace 𝕜] [ClosedIciTopology 𝕜] {l : Filter ι}
+    {k m : ι → ℕ} {a : 𝕜} (hk : Tendsto (fun i ↦ (k i : 𝕜) / m i) l (𝓝 a)) (ha : a < 1)
+    (hm : ∀ᶠ i in l, m i ≠ 0) : ∀ᶠ i in l, k i < m i := by
+  filter_upwards [hk.eventually_lt_const ha, hm] with i hi hi0
+  rwa [div_lt_one (Nat.cast_pos.2 (Nat.pos_of_ne_zero hi0)), Nat.cast_lt] at hi
 
-/-- If `k n / n → a` with `a < 1`, then `k n < n` for large `n`. -/
-theorem eventually_lt_of_natCast_div (hk : Tendsto (fun n : ℕ ↦ (k n : ℝ) / n) atTop (𝓝 a))
-    (ha : a < 1) : ∀ᶠ n in atTop, k n < n := by
-  filter_upwards [hk.eventually_lt_const ha, eventually_gt_atTop 0] with n hn hn0
-  rwa [div_lt_one (Nat.cast_pos.2 hn0), Nat.cast_lt] at hn
+variable {k : ℕ → ℕ} {a : ℝ}
 
 /-- If `k n / n → a` with `a ≤ 1`, then `(n - k n) / n → 1 - a`, where `n - k n` is the truncated
 difference of natural numbers. For `a > 1` the limit is `0`. -/

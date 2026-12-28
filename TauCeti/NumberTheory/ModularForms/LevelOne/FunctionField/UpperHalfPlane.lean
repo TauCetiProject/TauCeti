@@ -37,16 +37,13 @@ open TauCeti.ModularForm
 
 /-- The transform `τ ↦ j(gτ)` as a meromorphic function on the upper half-plane. -/
 def meromorphicJTransform (g : GL (Fin 2) ℝ) (hg : 0 < g.det.val) : MeromorphicFunction ℍ :=
-  ofMeromorphic (h := fun τ : ℍ ↦ j (g • τ)) fun _ ↦
-    meromorphicAt_of_eventually_mdifferentiableAt
-      (.of_forall (j_mdifferentiable.comp (mdifferentiable_smul hg)))
+  ofMDifferentiable (h := fun τ : ℍ ↦ j (g • τ)) (j_mdifferentiable.comp (mdifferentiable_smul hg))
 
 /-- The value of the meromorphic transform is the value of `j` at the translated point. -/
 @[simp]
 theorem meromorphicJTransform_apply (g : GL (Fin 2) ℝ) (hg : 0 < g.det.val) (τ : ℍ) :
     g.meromorphicJTransform hg τ = (j (g • τ) : ℂ) :=
-  ofMeromorphic_apply_of_continuousAt _
-    ((j_mdifferentiable.comp (mdifferentiable_smul hg)) τ).continuousAt
+  ofMDifferentiable_apply _ τ
 
 end Matrix.GeneralLinearGroup
 

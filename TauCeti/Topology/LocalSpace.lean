@@ -68,17 +68,31 @@ theorem isLocalSpace_iff_forall_univ_mem :
     obtain ⟨U, hU, hxU, hyU⟩ := not_specializes_iff_exists_open.1 hy
     exact ⟨U, ⟨hU, fun h ↦ hyU (h ▸ mem_univ y)⟩, hxU⟩
 
+/-- In a local T0 space the closed points are precisely the common specializations.
+This pointwise criterion requires no compactness. -/
+theorem IsLocalSpace.isClosed_singleton_iff [IsLocalSpace X] [T0Space X] {x : X} :
+    IsClosed ({x} : Set X) ↔ ∀ y : X, y ⤳ x := by
+  constructor
+  · intro h
+    obtain ⟨z, hz⟩ := IsLocalSpace.exists_forall_specializes (X := X)
+    have e : z = x := (hz x).mem_closed h rfl
+    exact e ▸ hz
+  · exact fun h ↦ isClosed_of_closure_subset fun y hy ↦
+      (h y).antisymm (specializes_iff_mem_closure.2 hy) |>.eq
+
 variable (X) in
 /-- **Local spaces and closed points.** A compact T0 space is local exactly when it has a unique
 closed point. -/
 theorem isLocalSpace_iff_existsUnique_isClosed_singleton [CompactSpace X] [T0Space X] :
     IsLocalSpace X ↔ ∃! x : X, IsClosed ({x} : Set X) := by
-  rw [isLocalSpace_iff]
-  refine ⟨fun ⟨x, hx⟩ ↦ ⟨x, ?_, fun y hy ↦ ?_⟩, fun ⟨x, _, hx⟩ ↦ ⟨x, fun y ↦ ?_⟩⟩
-  · exact isClosed_of_closure_subset fun y hy ↦
-      (hx y).antisymm (specializes_iff_mem_closure.2 hy) |>.eq
-  · exact ((hx y).mem_closed hy rfl).symm
-  · obtain ⟨z, hz, hz'⟩ := isClosed_closure.exists_closed_singleton
+  constructor
+  · intro h
+    obtain ⟨x, hx⟩ := h.exists_forall_specializes
+    exact ⟨x, IsLocalSpace.isClosed_singleton_iff.2 hx, fun y hy ↦
+      ((hx y).mem_closed hy rfl).symm⟩
+  · rintro ⟨x, _, hx⟩
+    refine ⟨x, fun y ↦ ?_⟩
+    obtain ⟨z, hz, hz'⟩ := isClosed_closure.exists_closed_singleton
       (closure_nonempty_iff.2 (singleton_nonempty y))
     exact specializes_iff_mem_closure.2 (hx z hz' ▸ hz)
 

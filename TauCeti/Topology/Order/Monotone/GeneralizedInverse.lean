@@ -17,7 +17,9 @@ nonempty and bounded below, then the infimum is at most `t` exactly when `a ≤ 
 
 Convergence of monotone functions at the points of a dense set passes to the infima of their upper
 level sets, for a level that the limit crosses strictly (`Dense.tendsto_csInf_setOf_le`). This
-applies to nondecreasing càdlàg clocks converging at the continuity times of the limit.
+applies to nondecreasing càdlàg clocks converging at the continuity times of the limit. If order
+isomorphisms converge pointwise to an order isomorphism, then so do their inverses
+(`OrderIso.tendsto_symm_apply`).
 -/
 
 public section
@@ -72,3 +74,14 @@ theorem Dense.tendsto_csInf_setOf_le {ι X Y : Type*} [ConditionallyCompleteLine
   · obtain ⟨c, hcS, huc, hcb⟩ := hS.exists_between hub
     filter_upwards [hb, (hfg c hcS).eventually_const_lt (hgt c hcS huc)] with i hi hc
     exact (csInf_le hi hc.le).trans_lt hcb
+
+/-- If order isomorphisms converge pointwise to an order isomorphism, then so do their inverses. -/
+theorem OrderIso.tendsto_symm_apply {ι X Y : Type*} [Preorder X] [TopologicalSpace X]
+    [OrderTopology X] [LinearOrder Y] [TopologicalSpace Y] [OrderClosedTopology Y] {l : Filter ι}
+    {e : ι → X ≃o Y} {e₀ : X ≃o Y} (he : ∀ t, Tendsto (fun i ↦ e i t) l (𝓝 (e₀ t))) (t : Y) :
+    Tendsto (fun i ↦ (e i).symm t) l (𝓝 (e₀.symm t)) :=
+  tendsto_order.2
+    ⟨fun _ ha ↦ ((he _).eventually_lt_const (e₀.lt_symm_apply.1 ha)).mono
+        fun i ↦ (e i).lt_symm_apply.2,
+      fun _ hb ↦ ((he _).eventually_const_lt (e₀.symm_apply_lt.1 hb)).mono
+        fun i ↦ (e i).symm_apply_lt.2⟩

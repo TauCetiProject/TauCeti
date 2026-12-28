@@ -19,6 +19,9 @@ functor `CategoryTheory.Functor.liftOfFaithful : J ⥤ C`, whose composite with 
 (for the first two, if `W` is too), and `CategoryTheory.Functor.full_liftOfFaithful_iff` says when
 it is full.
 
+If `W` is also injective on objects, then a functor `F : J ⥤ C` is determined by the composite
+`F ⋙ W` (`CategoryTheory.Functor.eq_of_comp_eq_comp_of_faithful`).
+
 Mathlib's `Functor.Faithful.div` is the case in which `W.obj (obj X)` is equal to `G.obj X`, and
 `Functor.essImage.liftFunctor` the one in which `W` is also full. For monoidal structures on a lift,
 see `CategoryTheory.Functor.CoreMonoidal.ofFaithful`.
@@ -27,6 +30,14 @@ see `CategoryTheory.Functor.CoreMonoidal.ofFaithful`.
 public section
 
 namespace CategoryTheory.Functor
+
+/-- Two functors to `C` are equal when their composites with a faithful functor `W : C ⥤ D` that is
+injective on objects are equal. -/
+theorem eq_of_comp_eq_comp_of_faithful {J C D : Type*} [Category* J] [Category* C] [Category* D]
+    {W : C ⥤ D} [W.Faithful] (hW : Function.Injective W.obj) {F F' : J ⥤ C}
+    (h : F ⋙ W = F' ⋙ W) : F = F' :=
+  Functor.ext (fun X ↦ hW (Functor.congr_obj h X)) fun _ _ f ↦ W.map_injective <| by
+    simpa [eqToHom_map] using Functor.congr_hom h f
 
 variable {J C D : Type*} [Category* J] [Category* C] [Category* D] (G : J ⥤ D) (W : C ⥤ D)
   [W.Faithful] (obj : J → C) (i : ∀ X, W.obj (obj X) ≅ G.obj X)

@@ -192,8 +192,7 @@ theorem intervalSignVariations_eq_countP_of_separated {f : R[X]} (hf : Squarefre
     intervalSignVariations f a b ≤ 1 ∧
       intervalSignVariations f a b = f.roots.countP (fun x => a < x ∧ x < b) := by
   have hle := intervalSignVariations_le_one_of_separated hf hsep
-  obtain ⟨k, hk⟩ := exists_intervalSignVariations_eq_countP_add_two_mul f hab
-  exact ⟨hle, by omega⟩
+  exact ⟨hle, (countP_roots_Ioo_eq_intervalSignVariations_of_le_one hab hle).symm⟩
 
 end RealClosed
 

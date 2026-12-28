@@ -97,13 +97,8 @@ theorem firstVariationMeasure_restrictOpens [IsFiniteMeasureOnCompacts V]
     (hV : HasLocallyBoundedFirstVariation V) (h : W' ≤ W) :
     firstVariationMeasure (restrictOpens V h) =
       (firstVariationMeasure V).comap (inclusion h) := by
-  -- `Distribution.massMeasure_comp_monoCLM` is stated for linear maps; pass to them.
-  rw [firstVariationMeasure_def, firstVariationMeasure_def, firstVariation_restrictOpens h,
-    massMeasure_congr (S := (firstVariation V : 𝓓^{1}(W, E) →ₗ[ℝ] ℝ).comp
-      (monoCLM (n₁ := 1) ℝ : 𝓓^{1}(W', E) →L[ℝ] 𝓓^{1}(W, E)).toLinearMap)
-      (by simp [ContinuousLinearMap.coe_comp]),
-    massMeasure_congr (T := firstVariation V) (ContinuousLinearMap.coe_coe _).symm]
-  exact massMeasure_comp_monoCLM hV.hasLocallyFiniteMass h
+  rw [firstVariationMeasure_def, firstVariationMeasure_def, firstVariation_restrictOpens h]
+  exact massMeasure_clm_comp_monoCLM hV.hasLocallyFiniteMass h
 
 /-- In particular `‖δ(V ⌞ W')‖` and `‖δV‖` agree on every subset of `W'`. -/
 theorem firstVariationMeasure_restrictOpens_apply [IsFiniteMeasureOnCompacts V]

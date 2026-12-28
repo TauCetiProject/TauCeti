@@ -11,6 +11,7 @@ public import Mathlib.Topology.Algebra.InfiniteSum.Real
 import Mathlib.Analysis.Normed.Group.InfiniteSum
 import Mathlib.MeasureTheory.Measure.Real
 import Mathlib.Order.Filter.EventuallyConst
+import TauCeti.MeasureTheory.OuterMeasure.AE
 
 /-!
 # Borel--Cantelli consequences for sequences
@@ -112,14 +113,11 @@ theorem ae_tendsto_of_tsum_dist_ge_ne_top {E : Type*} [PseudoMetricSpace E]
     {f : ℕ → α → E} {g : α → E}
     (h : ∀ ⦃ε : ℝ⦄, 0 < ε → (∑' n, μ {x | ε ≤ dist (f n x) (g x)}) ≠ ∞) :
     ∀ᵐ x ∂μ, Tendsto (fun n ↦ f n x) atTop (𝓝 (g x)) := by
-  have hbc (m : ℕ) : ∀ᵐ x ∂μ, ∀ᶠ n in atTop, dist (f n x) (g x) < (m + 1 : ℝ)⁻¹ := by
-    simpa only [Set.mem_ofPred_eq, not_le] using
-      ae_eventually_notMem (h (inv_pos.mpr (by positivity)))
-  filter_upwards [ae_all_iff.2 hbc] with x hx
-  refine Metric.tendsto_nhds.2 fun ε hε ↦ ?_
-  obtain ⟨m, hm⟩ := exists_nat_one_div_lt hε
-  filter_upwards [hx m] with n hn
-  exact hn.trans (by simpa only [one_div] using hm)
+  simp only [Metric.tendsto_nhds]
+  refine ae_forall_gt_of_frequently_nhdsGT
+    (fun x _ _ hle hx ↦ hx.mono fun _ hn ↦ hn.trans_le hle)
+    (eventually_mem_nhdsWithin.mono fun ε hε ↦ ?_).frequently
+  simpa only [Set.mem_ofPred_eq, not_le] using ae_eventually_notMem (h hε)
 
 /-- **First Borel--Cantelli criterion for an almost-everywhere upper bound.** If for every
 `c > L` the outer measures of the sets `{x | c ≤ f n x}` are eventually bounded by a series with
@@ -128,14 +126,11 @@ is, `limsup f n x ≤ L`. -/
 theorem ae_forall_eventually_lt_of_eventually_measure_le {f : ℕ → α → ℝ} {L : ℝ}
     (h : ∀ c > L, ∃ b : ℕ → ℝ≥0∞, (∑' n, b n) < ∞ ∧ ∀ᶠ n in atTop, μ {x | c ≤ f n x} ≤ b n) :
     ∀ᵐ x ∂μ, ∀ c > L, ∀ᶠ n in atTop, f n x < c := by
-  have hbc (m : ℕ) : ∀ᵐ x ∂μ, ∀ᶠ n in atTop, f n x < L + (m + 1 : ℝ)⁻¹ := by
-    obtain ⟨b, hb, hle⟩ := h (L + (m + 1 : ℝ)⁻¹) (lt_add_of_pos_right L (by positivity))
-    simpa only [Set.mem_ofPred_eq, not_le] using
-      ae_eventually_notMem_of_eventually_measure_le hb hle
-  filter_upwards [ae_all_iff.2 hbc] with x hx c hc
-  obtain ⟨m, hm⟩ := exists_nat_one_div_lt (sub_pos.2 hc)
-  filter_upwards [hx m] with n hn
-  rw [one_div] at hm
-  linarith
+  refine ae_forall_gt_of_frequently_nhdsGT
+    (fun x _ _ hle hx ↦ hx.mono fun _ hn ↦ hn.trans_le hle)
+    (eventually_mem_nhdsWithin.mono fun c hc ↦ ?_).frequently
+  obtain ⟨b, hb, hle⟩ := h c hc
+  simpa only [Set.mem_ofPred_eq, not_le] using
+    ae_eventually_notMem_of_eventually_measure_le hb hle
 
 end TauCeti.MeasureTheory

@@ -28,6 +28,9 @@ point of `Spec S`. If `S` is Noetherian, a single denominator suffices to write 
 there is an `s` in `R` whose image is not a zero divisor in `S` and for which `s • a` comes from `R`
 (`Algebra.IsEpi.exists_algebraMap_mem_nonZeroDivisors_mul_eq`).
 
+Every ideal of `S` is extended from its contraction to `R` (`Algebra.IsEpi.map_comap_eq`). So if `R`
+is a principal ideal ring, then so is `S` (`Algebra.IsEpi.isPrincipalIdealRing_of_flat`).
+
 If `R` is a domain and `S` is not zero, then `S` is a domain (`Algebra.IsEpi.isDomain_of_flat`) with
 the same field of fractions as `R` (`Algebra.IsEpi.isFractionRing_of_flat`). If `R` is a normal
 ring, one whose localizations at prime ideals are integrally closed domains, then every element of
@@ -99,6 +102,26 @@ theorem exists_algebraMap_mem_nonZeroDivisors_mul_eq [IsNoetherianRing S] (a : S
       simpa using hs₀
   exact hP.isPrime.ne_top (top_unique ((map_denIdeal_eq_top R a).ge.trans
     (Ideal.map_le_iff_le_comap.mpr hle)))
+
+/-- Every ideal of a flat epimorphic extension of `R` is extended from its contraction to `R`. -/
+theorem map_comap_eq (I : Ideal S) : (I.comap (algebraMap R S)).map (algebraMap R S) = I := by
+  refine le_antisymm Ideal.map_comap_le fun a ha ↦ ?_
+  -- The denominators of `a` multiply `a` into the extended ideal, and they generate `S`.
+  suffices (Algebra.denIdeal S a).map (algebraMap R S) ≤
+      Submodule.colon ((I.comap (algebraMap R S)).map (algebraMap R S)) {a} by
+    rw [map_denIdeal_eq_top, top_le_iff, Ideal.eq_top_iff_one] at this
+    simpa using this
+  refine Ideal.map_le_iff_le_comap.mpr fun s hs ↦ ?_
+  obtain ⟨r, hr⟩ := (Algebra.mem_denIdeal_iff S).mp hs
+  rw [Ideal.mem_comap, Submodule.mem_colon_singleton, smul_eq_mul, hr]
+  exact Ideal.mem_map_of_mem _ (Ideal.mem_comap.mpr (hr ▸ I.mul_mem_left _ ha))
+
+include R in
+/-- A flat epimorphic extension of a principal ideal ring is a principal ideal ring. -/
+theorem isPrincipalIdealRing_of_flat [IsPrincipalIdealRing R] : IsPrincipalIdealRing S where
+  principal I := by
+    rw [← map_comap_eq R I]
+    exact (IsPrincipalIdealRing.principal _).map_ringHom _
 
 section IsDomain
 

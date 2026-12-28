@@ -76,7 +76,7 @@ The detour through length `L + 1` avoids dividing by a length that could be zero
 ## References
 
 * J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Floer homology with DG coefficients.
-  Applications to cotangent bundles*, arXiv:2404.07953, §7.1.
+  Applications to cotangent bundles*, arXiv:2404.07953, §1.4 (Moore paths and loops).
 * G. W. Whitehead, *Elements of Homotopy Theory*, GTM 61, Springer, 1978, Chapter III.
 -/
 

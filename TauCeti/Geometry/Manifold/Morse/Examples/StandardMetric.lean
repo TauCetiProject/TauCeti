@@ -94,7 +94,8 @@ theorem maximalIntegralCurve_neg_mgradient_neg_sq_add_sq (v : EuclideanSpace ℝ
   have hf : ContDiff ℝ 2 (fun v : EuclideanSpace ℝ (Fin 2) ↦ -v 0 ^ 2 + v 1 ^ 2) :=
     ((contDiff_piLp_apply (𝕜 := ℝ) (p := 2) (i := 0)).pow 2).neg.add
       ((contDiff_piLp_apply (𝕜 := ℝ) (p := 2) (i := 1)).pow 2)
-  simpa using Manifold.eqOn_maximalIntegralCurve_neg_mgradient_of_hasDerivAt hf
+  simpa using Manifold.eqOn_maximalIntegralCurve_neg_mgradient_of_hasDerivAt
+    (fun _ _ ↦ hf.contDiffAt)
     (γ := fun t ↦ normalizedLinearFlow 1 t v) (a := -(|t| + 1)) (b := |t| + 1)
     ⟨neg_lt_zero.2 hb, hb⟩
     (fun s _ ↦ (hasDerivAt_normalizedLinearFlow 1 v s).congr_deriv (by

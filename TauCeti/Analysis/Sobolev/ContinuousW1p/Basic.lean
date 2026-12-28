@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.GraphStep.Basic
+public import TauCeti.Analysis.Sobolev.GraphStep.ScalarProjection
 public import TauCeti.MeasureTheory.Function.Lp.ClosureToLp
 import TauCeti.Analysis.Sobolev.GraphStep.Map
 import TauCeti.MeasureTheory.Measure.Restrict
@@ -45,6 +46,9 @@ here.
   its continuous function.
 * `TauCeti.ContinuousW1p.isOpen_mapsToSet`: the elements with values in an open set form an open
   set.
+* `TauCeti.ContinuousW1p.coeFn_value_toW1pL`: the scalar Sobolev function
+  `TauCeti.WeakDerivStep.toW1pL` defined by a continuous linear functional `ℓ` and an element `u` is
+  `ℓ ∘ u`.
 -/
 
 public section
@@ -143,6 +147,20 @@ theorem weakFDeriv_postcompL (L : F →L[ℝ] G) (u : ContinuousW1p μ Ω p F) :
       (ContinuousLinearMap.compL ℝ E F G L).compLpL p (μ.restrict (Ω : Set E))
         (weakFDeriv _ u) := by
   simp [postcompL]
+
+/-! ### Scalar projections -/
+
+/-- The scalar Sobolev function obtained by applying a continuous linear functional `ℓ` to an
+element `u` of `W^{1,p} ∩ C⁰` is `ℓ ∘ u` almost everywhere. -/
+theorem coeFn_value_toW1pL {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E}
+    [μ.IsAddHaarMeasure] {Ω : Opens E} [CompactSpace (closure (Ω : Set E))] (ℓ : F →L[ℝ] ℝ)
+    (u : ContinuousW1p μ Ω p F) :
+    W1p.value (toW1pL _ ℓ u) =ᵐ[μ.restrict Ω] fun y ↦ ℓ ((prev _ u).extendZero y) := by
+  rw [value_toW1pL]
+  filter_upwards [ℓ.coeFn_compLpL (closureToLp μ p ℝ (prev _ u)),
+    ContinuousMap.coeFn_closureToLp μ p ℝ (prev _ u)] with y h₁ h₂
+  rw [h₁, h₂]
 
 end ContinuousW1p
 

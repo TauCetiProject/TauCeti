@@ -31,7 +31,7 @@ minimizing geodesics between `x` and `y` in `M`. Recall from
 (`TauCeti.Manifold.IsUniformlyNormal`) if there exists a single positive radius `r` such that at
 every `q ∈ U`, the tangent ball `B(0, r)` is a normal domain whose exponential image contains `U`.
 
-Following Whitehead's argument in the presentation of Lee (Lemma 6.16 and Theorem 6.17), this file
+Following Whitehead's argument in the presentation of Lee (Problem 6-5 and Theorem 6.17), this file
 proves that sufficiently small Riemannian balls around any point are both strongly geodesically
 convex and uniformly normal, with locally uniform positive normal and strong-convexity radii, and
 consequently uniform positive radii over any compact set:
@@ -72,7 +72,7 @@ provided alongside.
   (`IsStronglyGeodesicallyConvex.inter`, `IsStronglyGeodesicallyConvex.iInter`,
   `IsStronglyGeodesicallyConvex.biInter`) and implying path-connectedness when nonempty.
 * `TauCeti.Manifold.exists_isOpen_mem_strictConvexOn_toReal_edist_sq`: strict convexity of squared
-  distance along nonconstant short geodesics (Lee, Lemma 6.16).
+  distance along nonconstant short geodesics (cf. Lee, Problem 6-5(b)).
 * `TauCeti.Manifold.exists_isOpen_mem_le_iteratedDeriv_two_riemannianLog_sq`: the local second
   derivative bound along exponential rays used for strict convexity and Hessian estimates.
 * `TauCeti.Manifold.exists_isOpen_mem_isStronglyGeodesicallyConvex_eball`,
@@ -87,7 +87,7 @@ provided alongside.
 ## References
 
 * J. M. Lee, *Introduction to Riemannian Manifolds*, 2nd ed., Springer GTM 176, 2018, Ch. 6,
-  Lemma 6.16 and Theorem 6.17.
+  Problem 6-5 and Theorem 6.17.
 * M. P. do Carmo, *Riemannian Geometry*, Birkhäuser, 1992, Ch. 3, §4, Theorem 4.2 (Whitehead).
 * Related formalizations: <https://github.com/frenzymath/lean-eval-submissions> and
   <https://github.com/frenzymath/PoincareConjecture>.
@@ -429,7 +429,7 @@ private theorem strictConvexOn_norm_riemannianLog_sq_comp_geodesic {W : Set M} {
           (fun u : ℝ ↦ f (riemannianExp I M (γ t₀) (u • curveVelocity I γ t₀))) 0 :=
         hderiv2 (γ t₀) (hγW (Ioo_subset_Icc_self ht₀)) (curveVelocity I γ t₀)
 
-/-- **Strict convexity of squared radial distance along short geodesics (Lee, Lemma 6.16).**
+/-- **Strict convexity of squared radial distance along short geodesics (cf. Lee, Problem 6-5(b)).**
 Every point `p₀` has a radius `R > 0` and an open neighbourhood `W` such that at each `p ∈ W` the
 tangent ball `B(0, R)` is a normal domain and `W ⊆ Metric.eball p (ENNReal.ofReal R)`, and along
 any nonconstant geodesic `γ` on `[a, b]` staying in `W` the squared distance

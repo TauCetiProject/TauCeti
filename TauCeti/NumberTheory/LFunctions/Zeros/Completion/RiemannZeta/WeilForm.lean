@@ -30,9 +30,13 @@ real. If `g` and `h` are of class `C^N` and `C^M` on `(0, ∞)` with compact clo
 defining `W(g, h)` is summable. Finally `𝓜g(s) conj (𝓜h(1 - conj s))` is the Mellin transform of the
 autocorrelation `x ↦ ∫₀^∞ conj (h t) g(xt) dt`, so `W(g, h)` is the sum over the zeros of the Mellin
 transform of a single function, the form in which it enters Weil's explicit formula.
+If either argument is zero, the form vanishes.
 
 Under the Riemann hypothesis every zero is fixed by `ρ ↦ 1 - conj ρ`, so `W(g, g)` is the sum of
-the nonnegative terms `m_ρ ‖𝓜g(ρ)‖²`. In the other direction, smoothing does not lose negative
+the nonnegative terms `m_ρ ‖𝓜g(ρ)‖²`. These terms are summable for `C¹` functions with compact
+positive closed support even without the Riemann hypothesis.
+
+In the other direction, smoothing does not lose negative
 values: Mellin convolution with the delta spikes `ν_ε` of `TauCeti.deltaSpike` multiplies the
 transforms by `mellin ν (εs)`, which is bounded on the critical strip and tends to the
 `dx/x`-mass `c` of `ν`, so `W(ν_ε ⋆ g, ν_ε ⋆ h) → c² W(g, h)` as `ε → 0⁺`, for `ν` vanishing on
@@ -47,12 +51,17 @@ summable.
 ## Main results
 
 * `TauCeti.LFunctions.weilForm_conj_symm`: `conj (W(h, g)) = W(g, h)`.
+* `TauCeti.LFunctions.weilForm_zero_left`, `TauCeti.LFunctions.weilForm_zero_right`:
+  `W(0, g) = W(g, 0) = 0`.
 * `TauCeti.LFunctions.weilForm_self_im`, `TauCeti.LFunctions.weilForm_self_ofReal_re`: `W(g, g)`
   is real.
 * `TauCeti.LFunctions.summable_weilForm`: the family defining `W(g, h)` is summable for test
   functions of total smoothness at least `2` with compact support in `(0, ∞)`.
 * `TauCeti.LFunctions.weilForm_eq_tsum_mellin`: `W(g, h)` is the sum over the zeros of the Mellin
   transform of the autocorrelation of `g` against `h`.
+* `ContDiffOn.summable_zetaZeroMult_mul_norm_mellin_sq`: the squared norms of the Mellin
+  transform of a `C¹` function with compact positive closed support are summable over the zeros
+  with multiplicity.
 * `TauCeti.LFunctions.weilForm_self_eq_tsum_of_riemannHypothesis`,
   `TauCeti.LFunctions.re_weilForm_self_nonneg_of_riemannHypothesis`: under the Riemann hypothesis
   `W(g, g) = ∑_ρ m_ρ ‖𝓜g(ρ)‖²`, so `Re W(g, g) ≥ 0`, for every `g`.
@@ -94,6 +103,16 @@ theorem weilForm_conj_symm (g h : ℝ → ℂ) : conj (weilForm h g) = weilForm 
   refine tsum_congr fun ρ ↦ ?_
   simp only [map_mul, map_natCast, conj_conj, map_sub, map_one, sub_sub_cancel]
   ring
+
+/-- Weil's form vanishes when its first argument is zero. -/
+@[simp, to_fun (attr := simp) weilForm_fun_zero_left]
+theorem weilForm_zero_left (g : ℝ → ℂ) : weilForm 0 g = 0 := by
+  simp [weilForm_def]
+
+/-- Weil's form vanishes when its second argument is zero. -/
+@[simp, to_fun (attr := simp) weilForm_fun_zero_right]
+theorem weilForm_zero_right (g : ℝ → ℂ) : weilForm g 0 = 0 := by
+  rw [← weilForm_conj_symm, weilForm_zero_left, map_zero]
 
 /-- The diagonal value `W(g, g)` of Weil's form is real. -/
 @[simp]
@@ -145,6 +164,21 @@ theorem weilForm_eq_tsum_mellin {g h : ℝ → ℂ}
   obtain ⟨h0, h1⟩ := re_mem_Ioo_of_zetaZeroMult_ne_zero hρ
   rw [(hasMellin_integral_conj_mul_comp_mul (hg ρ ⟨h0, h1⟩)
     (hh _ (by simp only [sub_re, one_re, conj_re, mem_Ioo]; grind))).2]
+
+/-- For a `C¹` function on the positive ray with values in a normed complex space and compact
+positive closed support, the Mellin transform is square summable over the nontrivial zeros,
+counted with multiplicity. -/
+theorem _root_.ContDiffOn.summable_zetaZeroMult_mul_norm_mellin_sq
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {g : ℝ → E}
+    (hg : ContDiffOn ℝ 1 g (Ioi 0)) (hc : IsCompact (tsupport g ∩ Ioi 0)) :
+    Summable fun ρ : ℂ ↦ (zetaZeroMult ρ : ℝ) * ‖mellin g ρ‖ ^ 2 := by
+  obtain ⟨C, -, hC⟩ := exists_one_add_abs_im_pow_mul_norm_mellin_le (N := 1) hg hc
+    (isCompact_Icc (a := (0 : ℝ)) (b := 1))
+  simp only [← nsmul_eq_mul]
+  refine summable_zetaZeroMult_smul_of_one_add_abs_im_sq_mul_norm_le (C := C ^ 2) fun ρ hρ ↦ ?_
+  rw [Real.norm_of_nonneg (sq_nonneg _), ← mul_pow]
+  exact pow_le_pow_left₀ (by positivity)
+    (by simpa using hC ρ (Ioo_subset_Icc_self (re_mem_Ioo_of_zetaZeroMult_ne_zero hρ))) 2
 
 /-- Under the Riemann hypothesis, Weil's form on the diagonal is the sum
 `W(g, g) = ∑_ρ m_ρ ‖𝓜g(ρ)‖²` over the zeros, for every `g`: each zero is fixed by the reflection

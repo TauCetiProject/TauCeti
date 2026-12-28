@@ -101,6 +101,9 @@ the two bracketings of the cup products of cocycles `a`, `b` and `c` differ by t
   homotopy of a tree family, and the homotopy.
 * `TauCeti.morseLeftBrokenTreeSet`, `TauCeti.morseRightBrokenTreeSet`: the trees broken along their
   internal edge.
+* `TauCeti.IsAdaptedPseudoGradient.injOn_snd_morseRightBrokenTreeSet`,
+  `TauCeti.IsAdaptedPseudoGradient.injOn_snd_morseLeftBrokenTreeSet`: for the Y-slices, a tree
+  broken along its internal edge is determined by its two vertices.
 * `TauCeti.morseRootBrokenTreeSet`, `TauCeti.morseFirstLeafBrokenTreeSet`,
   `TauCeti.morseSecondLeafBrokenTreeSet`, `TauCeti.morseThirdLeafBrokenTreeSet`: the trees broken
   at the root and at the leaves.
@@ -576,6 +579,42 @@ end Definitions
 variable [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M]
   {f₀ f₁ f₂ f₃ g g' : M → ℝ} {X₀ X₁ X₂ X₃ : (x : M) → TangentSpace 𝓘(ℝ, E) x}
   {Sₗ Sₗ' Sᵣ Sᵣ' : M → M → M → Set α} {T : M → M → M → M → Set β}
+
+/-! ### Trees broken along the internal edge are determined by their vertices -/
+
+namespace IsAdaptedPseudoGradient
+
+variable {Z : (x : M) → TangentSpace 𝓘(ℝ, E) x} {hX₀ : IsAdaptedPseudoGradient f₀ X₀}
+  {hX₁ : IsAdaptedPseudoGradient f₁ X₁} {hX₂ : IsAdaptedPseudoGradient f₂ X₂}
+  {hX₃ : IsAdaptedPseudoGradient f₃ X₃} {hZ : IsAdaptedPseudoGradient g Z}
+
+/-- **A tree broken along the internal edge of the second shape is determined by its two vertices**:
+the critical point `e` is the limit of the forward orbit of the root vertex. -/
+theorem injOn_snd_morseRightBrokenTreeSet {p : criticalPoints 𝓘(ℝ, E) f₀}
+    {q : criticalPoints 𝓘(ℝ, E) f₁} {r : criticalPoints 𝓘(ℝ, E) f₂}
+    {s : criticalPoints 𝓘(ℝ, E) f₃} :
+    InjOn Prod.snd (morseRightBrokenTreeSet f₀ f₁ f₂ f₃ g (hX₀.morseYSlice hX₁ hZ)
+      (hZ.morseYSlice hX₂ hX₃) p q r s) := by
+  intro b hb b' hb' hbb'
+  have he := ((hX₀.mem_morseYSlice hX₁ hZ).1 (mem_morseRightBrokenTreeSet.1 hb).2.2.1).2.2
+  have he' := ((hX₀.mem_morseYSlice hX₁ hZ).1 (mem_morseRightBrokenTreeSet.1 hb').2.2.1).2.2
+  rw [show b.2.1 = b'.2.1 from congrArg Prod.fst hbb'] at he
+  exact Prod.ext (Subtype.ext (tendsto_nhds_unique (Flow.mem_stableSet.1 he)
+    (Flow.mem_stableSet.1 he'))) hbb'
+
+/-- **A tree broken along the internal edge of the first shape is determined by its two vertices**:
+the critical point `e` is the limit of the forward orbit of the root vertex. -/
+theorem injOn_snd_morseLeftBrokenTreeSet {p : criticalPoints 𝓘(ℝ, E) f₀}
+    {q : criticalPoints 𝓘(ℝ, E) f₁} {r : criticalPoints 𝓘(ℝ, E) f₂}
+    {s : criticalPoints 𝓘(ℝ, E) f₃} :
+    InjOn Prod.snd (morseLeftBrokenTreeSet f₀ f₁ f₂ f₃ g (hX₀.morseYSlice hZ hX₃)
+      (hZ.morseYSlice hX₁ hX₂) p q r s) := by
+  have hS : hX₀.morseYSlice hX₃ hZ = fun a e b ↦ hX₀.morseYSlice hZ hX₃ a b e :=
+    funext₃ fun a e b ↦ hX₀.morseYSlice_comm hZ hX₃ a b e
+  rw [← morseRightBrokenTreeSet_eq_morseLeftBrokenTreeSet, ← hS]
+  exact injOn_snd_morseRightBrokenTreeSet
+
+end IsAdaptedPseudoGradient
 
 /-! ### Broken trees -/
 
