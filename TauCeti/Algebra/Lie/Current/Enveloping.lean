@@ -567,7 +567,6 @@ theorem envelopingCongr_symm :
   AlgEquiv.coe_toAlgHom_injective <| algHom_ext_envelopingι cΨ a fun u ↦ by simp
 
 /-- The algebra morphism underlying the transport along `e` is the one induced by `e`. -/
-@[simp]
 theorem envelopingCongr_toAlgHom :
     (envelopingCongr hΦ hΦs hΨ hΨs a e h).toAlgHom =
       envelopingMap hΦ hΦs hΨ hΨs a e.toLieHom (by ext; simp [← h]) :=
@@ -586,7 +585,7 @@ theorem envelopingCongr_trans {L'' : Type*} [LieRing L''] [LieAlgebra R L'']
     (envelopingCongr hΦ hΦs hΨ hΨs a e h).trans (envelopingCongr hΨ hΨs hΘ hΘs a e' h') =
       envelopingCongr hΦ hΦs hΘ hΘs a (e.trans e') (by ext; simp [← h, ← h']) :=
   AlgEquiv.coe_toAlgHom_injective <| algHom_ext_envelopingι cΦ a fun u ↦ by
-    simp [-envelopingCongr_toAlgHom, LieEquiv.baseChange_trans]
+    simp [LieEquiv.baseChange_trans]
 
 end Functoriality
 

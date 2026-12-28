@@ -27,7 +27,8 @@ For an alternating form `ω`, the symmetric form `ω ⊗ ω` pairs `x ⊗ y - y 
 soon as `2 ω(x, y)² ≠ 0`, for instance over a domain with `2 ≠ 0` and `ω(x, y) ≠ 0`.
 
 The tensor product is compatible with composing both forms, or only the second one, with linear maps
-(`LinearMap.BilinForm.tmul_compl₁₂` and `LinearMap.BilinForm.tmul_compl₁₂_right`).
+(`LinearMap.BilinForm.tmul_compl₁₂` and `LinearMap.BilinForm.tmul_compl₁₂_right`). The first
+statement holds for bilinear maps with values in any modules (`LinearMap.BilinMap.tmul_compl₁₂`).
 
 The Gram matrix of a tensor product of two forms in a product basis is the Kronecker product of
 their Gram matrices (`LinearMap.BilinForm.toMatrix_tmul`). The tensor product of two
@@ -69,6 +70,17 @@ theorem tmul_isAlt {B : BilinMap A M₁ N₁} {C : BilinMap R M₂ N₂}
     simp only [map_add, LinearMap.add_apply, hx, hy, zero_add, add_zero]
     simpa using congr($hskew y x)
 
+/-- The tensor product of two bilinear maps, each composed with linear maps on both sides, is the
+tensor product composed with the tensor products of the maps. -/
+theorem tmul_compl₁₂ {M₁' M₂' : Type*} [AddCommMonoid M₁'] [Module R M₁'] [Module A M₁']
+    [IsScalarTower R A M₁'] [AddCommMonoid M₂'] [Module R M₂'] (B : BilinMap A M₁ N₁)
+    (C : BilinMap R M₂ N₂) (f f' : M₁' →ₗ[A] M₁) (g g' : M₂' →ₗ[R] M₂) :
+    BilinMap.tmul (B.compl₁₂ f f') (C.compl₁₂ g g') =
+      (BilinMap.tmul B C).compl₁₂ (TensorProduct.AlgebraTensorModule.map f g)
+        (TensorProduct.AlgebraTensorModule.map f' g') := by
+  ext
+  simp
+
 end BilinMap
 
 namespace BilinForm
@@ -94,8 +106,10 @@ theorem tmul_compl₁₂ {M' N' : Type*} [AddCommMonoid M'] [Module R M'] [Modul
     BilinForm.tmul (B.compl₁₂ f f') (C.compl₁₂ g g') =
       (B.tmul C).compl₁₂ (TensorProduct.AlgebraTensorModule.map f g)
         (TensorProduct.AlgebraTensorModule.map f' g') := by
-  ext
-  simp
+  refine LinearMap.ext₂ fun x y ↦ ?_
+  simpa [BilinForm.tmul, BilinForm.tensorDistrib] using
+    congr(TensorProduct.AlgebraTensorModule.rid R A A
+      ($(BilinMap.tmul_compl₁₂ B C f f' g g') x y))
 
 /-- Composing the second factor of a tensor product of forms with linear maps on both sides is
 composing the tensor product form with the maps they induce on the tensor products. -/

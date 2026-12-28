@@ -806,6 +806,19 @@ def completedEnvelopingCongr :
     (fun n ↦ ⟨n, envelopingCongr_envelopingι_mem hΦ hΦs hΨ hΨs a e h n⟩)
     (fun n ↦ ⟨n, envelopingCongr_symm_envelopingι_mem hΦ hΦs hΨ hΨs a e h n⟩)
 
+/-- The transport of completions is `TauCeti.CurrentAlgebra.completedEnvelopingEquiv` of the
+transport of enveloping algebras. The continuity hypotheses are arguments, so this is stated for
+`rw` rather than `simp`. -/
+theorem completedEnvelopingCongr_def
+    (he : ∀ n : ℕ, ∃ m : ℕ, ∀ u ∈ orderSubmodule R L m,
+      envelopingCongr hΦ hΦs hΨ hΨs a e h (envelopingι cΦ a u) ∈ orderLeftIdeal Ψ hΨ hΨs a n)
+    (he' : ∀ n : ℕ, ∃ m : ℕ, ∀ u ∈ orderSubmodule R L' m,
+      (envelopingCongr hΦ hΦs hΨ hΨs a e h).symm (envelopingι cΨ a u) ∈
+        orderLeftIdeal Φ hΦ hΦs a n) :
+    completedEnvelopingCongr hΦ hΦs hΨ hΨs a e h =
+      completedEnvelopingEquiv (envelopingCongr hΦ hΦs hΨ hΨs a e h) he he' :=
+  (rfl)
+
 /-- The transport of completions extends the transport of enveloping algebras. -/
 @[simp]
 theorem completedEnvelopingCongr_toLimQuotients (x : CentralQuotient R (centralElement cΦ) a) :

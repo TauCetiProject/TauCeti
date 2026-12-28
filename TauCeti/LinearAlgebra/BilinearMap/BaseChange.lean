@@ -88,13 +88,8 @@ theorem BilinMap.baseChange_compl₁₂ (C : BilinMap R M P) (f g : M' →ₗ[R]
     [CommSemiring S] [Algebra R S] :
     BilinMap.baseChange S (C.compl₁₂ f g) =
       (BilinMap.baseChange S C).compl₁₂ (f.baseChange S) (g.baseChange S) := by
-  refine LinearMap.ext fun x ↦ LinearMap.ext fun y ↦ ?_
-  induction x using TensorProduct.inductionOn with
-  | add x x' hx hx' => simp only [map_add, LinearMap.add_apply, hx, hx']
-  | tmul s m =>
-    induction y using TensorProduct.inductionOn with
-    | add y y' hy hy' => simp only [map_add, hy, hy']
-    | tmul t n => simp
+  simpa only [BilinMap.baseChange, LinearMap.baseChange, LinearMap.compl₁₂_id_id] using
+    BilinMap.tmul_compl₁₂ (LinearMap.mul S S) C LinearMap.id LinearMap.id f g
 
 /-- The base change of a bilinear map commutes with postcomposition by a linear map of its
 target. -/
