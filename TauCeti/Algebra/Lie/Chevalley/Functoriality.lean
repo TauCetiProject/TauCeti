@@ -39,6 +39,8 @@ generated too, so that the homomorphism of that morphism is defined.
 
 * `TauCeti.CartanDatum.Hom.chevalleyMap_cartan`, `TauCeti.CartanDatum.Hom.chevalleyMap_root` and
   `TauCeti.CartanDatum.Hom.chevalleyMap_root_reflectionPerm`: its values on the generators.
+* `TauCeti.CartanDatum.Hom.chevalleyMap_extendScalars`: it commutes with a change of the coefficient
+  algebra. So it is the extension of scalars of the homomorphism over `ℚ`.
 * `TauCeti.CartanDatum.Hom.chevalleyMap_id`, `TauCeti.CartanDatum.Hom.chevalleyMap_comp`:
   functoriality.
 
@@ -78,7 +80,7 @@ private theorem isSerreSystem_cartanMap :
       (fun i ↦ 1 ⊗ₜ ChevalleyLieAlgebra.root c' (σ' (σ.toEquiv.symm i)))
       (fun i ↦ 1 ⊗ₜ ChevalleyLieAlgebra.root c' (P'.reflectionPerm (σ' (σ.toEquiv.symm i))
         (σ' (σ.toEquiv.symm i)))) := by
-  have h := (b'.isSerreSystem_root c' ℚ).submatrix (f := σ' ∘ σ.toEquiv.symm)
+  have h := (b'.isSerreSystem_tmul_root c' ℚ).submatrix (f := σ' ∘ σ.toEquiv.symm)
     (σ'.injective.comp σ.toEquiv.symm.injective)
   convert h using 1
   · ext i j
@@ -177,6 +179,24 @@ theorem chevalleyMap_root_reflectionPerm (i : ι) :
     φ.chevalleyMap σ σ' c c' K (1 ⊗ₜ ChevalleyLieAlgebra.root c (P.reflectionPerm (σ i) (σ i))) =
       1 ⊗ₜ ChevalleyLieAlgebra.root c' (P'.reflectionPerm (σ' i) (σ' i)) := by
   simp [chevalleyMap_apply]
+
+/-- **The homomorphism commutes with a change of the coefficient algebra** along `g : K → K'`. For
+`K = ℚ` this determines the homomorphism over every `K'` from the one over `ℚ`, since the elements
+`1 ⊗ x` span `K' ⊗ ChevalleyLieAlgebra c`. -/
+theorem chevalleyMap_extendScalars {K' : Type*} [CommRing K'] [Algebra ℚ K'] (g : K →ₐ[ℤ] K')
+    (x : K ⊗[ℤ] ChevalleyLieAlgebra c) :
+    φ.chevalleyMap σ σ' c c' K' (LieAlgebra.ExtendScalars.map g LieHom.id x) =
+      LieAlgebra.ExtendScalars.map g LieHom.id (φ.chevalleyMap σ σ' c c' K x) := by
+  have h (a : K) (z : ℚ ⊗[ℤ] ChevalleyLieAlgebra c') :
+      TauCeti.LieAlgebra.ExtendScalars.cancelBaseChange ℤ ℚ K' _ (g a ⊗ₜ z) =
+        LieAlgebra.ExtendScalars.map g LieHom.id
+          (TauCeti.LieAlgebra.ExtendScalars.cancelBaseChange ℤ ℚ K _ (a ⊗ₜ z)) := by
+    induction z with
+    | tmul s y => simp [map_rat_smul]
+    | add y z hy hz => simp only [TensorProduct.tmul_add, map_add, hy, hz]
+  induction x with
+  | tmul a x => simp [chevalleyMap_apply, h]
+  | add x y hx hy => simp only [map_add, hx, hy]
 
 /-- The identity morphism of a Cartan datum induces the identity, for one table of constants. -/
 @[simp]

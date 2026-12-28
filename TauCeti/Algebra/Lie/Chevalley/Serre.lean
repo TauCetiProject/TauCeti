@@ -38,7 +38,9 @@ matrix `b.cartanMatrix` (`RootPairing.Base.chevalleyLieBasis`), so Serre's theor
 
 ## Main results
 
-* `RootPairing.Base.isSerreSystem_root`: Serre's relations, over every commutative ring.
+* `RootPairing.Base.isSerreSystem_root`: Serre's relations in `ChevalleyLieAlgebra c`, over `ℤ`.
+* `RootPairing.Base.isSerreSystem_tmul_root`: Serre's relations in `A ⊗ ChevalleyLieAlgebra c`, over
+  every commutative ring `A`.
 
 ## References
 
@@ -69,7 +71,11 @@ private theorem isSerreSystem_root_rat :
   rw [chevalleyLieBasis_A] at h
   convert h using 1 <;> ext i <;> simp
 
-private theorem isSerreSystem_root_int :
+/-- **Serre's relations in the integral Chevalley Lie algebra.** The simple coroots and the root
+vectors of the simple roots and their negatives satisfy Serre's relations over `ℤ` for the
+transposed Cartan matrix of the base. The root datum is finite, and its cocharacter lattice need not
+be finitely generated. -/
+theorem isSerreSystem_root :
     IsSerreSystem ℤ b.cartanMatrixᵀ (fun i ↦ ChevalleyLieAlgebra.cartan c (P.coroot i))
       (fun i ↦ ChevalleyLieAlgebra.root c i)
       (fun i ↦ ChevalleyLieAlgebra.root c (P.reflectionPerm i i)) := by
@@ -77,16 +83,16 @@ private theorem isSerreSystem_root_int :
     (ChevalleyLieAlgebra.frameHom_injective c _) ?_
   simpa [Function.comp_def] using (b.isSerreSystem_root_rat c).changeScalars (S := ℤ)
 
-/-- **Serre's relations in the Chevalley Lie algebra.** Over every commutative ring `A`, the simple
-coroots and the root vectors of the simple roots and their negatives satisfy Serre's relations for
-the transposed Cartan matrix of the base. The root datum is finite, and its cocharacter lattice need
-not be finitely generated. -/
-theorem isSerreSystem_root (A : Type*) [CommRing A] :
+/-- **Serre's relations in the scalar extensions of the Chevalley Lie algebra.** Over every
+commutative ring `A`, the simple coroots and the root vectors of the simple roots and their
+negatives satisfy Serre's relations for the transposed Cartan matrix of the base. The root datum is
+finite, and its cocharacter lattice need not be finitely generated. -/
+theorem isSerreSystem_tmul_root (A : Type*) [CommRing A] :
     IsSerreSystem A b.cartanMatrixᵀ
       (fun i ↦ 1 ⊗ₜ[ℤ] ChevalleyLieAlgebra.cartan c (P.coroot i))
       (fun i ↦ (1 : A) ⊗ₜ[ℤ] ChevalleyLieAlgebra.root c i)
       (fun i ↦ 1 ⊗ₜ[ℤ] ChevalleyLieAlgebra.root c (P.reflectionPerm i i)) := by
-  simpa [Function.comp_def] using ((b.isSerreSystem_root_int c).map
+  simpa [Function.comp_def] using ((b.isSerreSystem_root c).map
     (TauCeti.LieAlgebra.includeRight ℤ (ChevalleyLieAlgebra c) A)).changeScalars (S := A)
 
 variable (K : Type*) [Field K] [CharZero K] [Module.Finite ℤ Y]

@@ -19,8 +19,8 @@ import Mathlib.RingTheory.Flat.Equalizer
 
 Scalar extension retains the full cocharacter lattice of the integral Chevalley algebra.
 Its derived algebra is spanned by all root vectors and the coroot Cartan vectors when two
-is invertible, and it is a finitely generated module over every coefficient ring. Over every
-coefficient ring its center is the common kernel of the roots in the
+is invertible; over `ℤ` it is contained in their span. It is a finitely generated module over every
+coefficient ring. Over every coefficient ring its center is the common kernel of the roots in the
 toral module. Over a `ℚ`-algebra the center and the derived ideal are complementary.
 No splitting of the integral cocharacter lattice is required.
 
@@ -112,7 +112,7 @@ theorem lie_mem_span_cartan_coroot_root (x y : ChevalleyLieAlgebra c) :
 
 /-- The derived ideal over `ℤ` is contained in the span of the coroot Cartan vectors and the root
 vectors. -/
-private theorem derivedSeries_one_le_span :
+theorem derivedSeries_one_le_span :
     (LieAlgebra.derivedSeries ℤ (ChevalleyLieAlgebra c) 1).toSubmodule ≤
       Submodule.span ℤ (range (fun i ↦ cartan c (P.coroot i)) ∪ range (root c)) := by
   rw [← LieIdeal.toLieSubalgebra_toSubmodule, LieAlgebra.coe_derivedSeries_one_eq]
