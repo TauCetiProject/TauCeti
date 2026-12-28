@@ -25,8 +25,9 @@ over opens `U i`, that have no common zero along `φ`, and `w i` are holomorphic
 at each `z` the values of the sections `q i` are one multiple `c` of the numbers `w i z`, then
 `c` is an entire function of `z` without zeros.
 
-This is how a trivialization is computed in practice, for instance from products of sections of two
-line bundles, from pull-backs of sections, or from theta functions.
+This is how a trivialization is computed in practice, for instance from theta functions. The file
+provides the hypothesis for two families: the products `s ⊗ t` of sections of two line bundles, and
+the pull-backs of sections along a morphism of schemes.
 
 ## Main results
 
@@ -52,8 +53,8 @@ variable {k : Type} [CommRing k] [Algebra k ℂ] {X : Scheme.{0}} {f : X ⟶ Spe
   {M : X.Modules} [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X M]
 
 omit [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X M] in
-/-- If a section `s` is the multiple `r • σ` of a section `σ` over an open containing `φ z`, then its
-value at `z` is the value of `r` times the value of `σ`. -/
+/-- If a section `s` is the multiple `r • σ` of a section `σ` over an open containing `φ z`, then
+its value at `z` is the value of `r` times the value of `σ`. -/
 theorem value_eq_sectionValue_mul (T : AnalyticTrivialization M φ) {U O W : X.Opens} {s : Γ(M, U)}
     {σ : Γ(M, O)} {r : Γ(X, W)} (i : W ⟶ U) (j : W ⟶ O)
     (hr : r • M.presheaf.map j.op σ = M.presheaf.map i.op s) {z : V}
@@ -161,9 +162,9 @@ variable {k : Type} [CommRing k] [Algebra k ℂ] {X Y : Scheme.{0}} {f : X ⟶ S
   [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible Y N]
 
 /-- **Values of pull-backs of sections.** Let `g : X ⟶ Y` carry the point `φ z` to the point `ψ w`.
-For holomorphic trivializations `T` of `g^* N` along `φ` and `T'` of `N` along `ψ`, the values at `z`
-of the pull-backs of sections defined at `ψ w` are one multiple of the values of the sections at
-`w`. -/
+For holomorphic trivializations `T` of `g^* N` along `φ` and `T'` of `N` along `ψ`, the values at
+`z` of the pull-backs of sections defined at `ψ w` are one multiple of the values of the sections
+at `w`. -/
 theorem exists_value_pullbackSections_eq_mul {g : X ⟶ Y}
     (T : AnalyticTrivialization ((Scheme.Modules.pullback g).obj N) φ)
     (T' : AnalyticTrivialization N ψ) {z : V} {w : V'} (h : (ψ w).val = (φ z).val ≫ g) :
