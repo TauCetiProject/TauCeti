@@ -13,8 +13,9 @@ public import TauCeti.Data.Tree.Basic
 For a labeled binary tree `t`, the relation `t.IsParent a b` holds when a vertex labeled `a` has a
 child labeled `b`. It does not record whether the child is a left or a right child. If the labels of
 `t` are distinct, this relation together with the set of labels of `t` represents the unordered
-rooted tree underlying `t`: the root is the only label without a parent. The relation alone does not
-determine the labels: it is empty both for the empty tree and for every tree with one vertex.
+rooted tree underlying `t`: the root is the only label without a parent, and every other label has
+exactly one parent. The relation alone does not determine the labels: it is empty both for the empty
+tree and for every tree with one vertex.
 
 ## Main definitions
 
@@ -24,6 +25,7 @@ determine the labels: it is empty both for the empty tree and for every tree wit
 
 * `BinaryTree.root?_eq_some_iff_forall_not_isParent`: in a tree with distinct labels, the root is
   the only label without a parent.
+* `BinaryTree.IsParent.left_unique`: in a tree with distinct labels, a label has at most one parent.
 
 ## References
 
@@ -33,7 +35,8 @@ determine the labels: it is empty both for the empty tree and for every tree wit
   AxiomMath/EnumerativeCombinatorics by Colin Defant (Apache-2.0), commit
   21382f1a5df31de0b713e59fd2bd0f8318cd6bfa, which is the finite set of
   these pairs. The statements follow `mem_of_mem_treeEdges`, `children_node_root`,
-  `children_node_left`, `children_node_right`, `snd_ne_rootLabel` and `exists_mem_treeEdges` there.
+  `children_node_left`, `children_node_right`, `snd_ne_rootLabel`, `exists_mem_treeEdges` and
+  `eq_of_mem_treeEdges` there.
 -/
 
 public section
@@ -113,5 +116,17 @@ theorem root?_eq_some_iff_forall_not_isParent {t : BinaryTree α} (ht : t.inorde
     refine ⟨?_, by grind⟩
     rintro rfl
     grind
+
+/-- In a tree with distinct labels, a label has at most one parent. -/
+theorem IsParent.left_unique {t : BinaryTree α} (ht : t.inorder.Nodup) {a b c : α}
+    (ha : t.IsParent a c) (hb : t.IsParent b c) : a = b := by
+  induction t with
+  | nil => exact absurd ha (not_isParent_nil a c)
+  | node d l r ihl ihr =>
+    obtain ⟨hl, hr, -, -, hlr⟩ := nodup_inorder_node_iff.1 ht
+    have hl' := root?_eq_some_iff_forall_not_isParent hl (a := c)
+    have hr' := root?_eq_some_iff_forall_not_isParent hr (a := c)
+    rw [isParent_node] at ha hb
+    grind [List.Disjoint]
 
 end BinaryTree

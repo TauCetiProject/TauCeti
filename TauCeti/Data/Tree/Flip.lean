@@ -30,6 +30,7 @@ simultaneous flip at a finite set of labels. This is the operation defined here.
 ## Main results
 
 * `BinaryTree.flip_flip`: flipping at `S` and then at `T` is flipping at their symmetric difference.
+* `BinaryTree.flipEquiv_node_iff`: flip equivalence of two trees in terms of their subtrees.
 * `BinaryTree.flipEquiv_iff_reflTransGen`: two trees are flip equivalent exactly when a finite
   sequence of flips at single labels leads from one to the other.
 * `BinaryTree.flipEquiv_iff`: a tree with distinct labels is flip equivalent to another tree exactly
@@ -94,6 +95,10 @@ theorem flip_congr {t : BinaryTree α} (h : ∀ a ∈ t.inorder, a ∈ S ↔ a �
 @[simp]
 theorem flip_empty (t : BinaryTree α) : t.flip ∅ = t := by
   induction t <;> simp_all
+
+/-- A flip at labels that do not occur in the tree does nothing. -/
+theorem flip_eq_self {t : BinaryTree α} (h : ∀ a ∈ t.inorder, a ∉ S) : t.flip S = t :=
+  (flip_congr (by simpa using h)).trans (flip_empty t)
 
 /-- **Flips compose by symmetric difference.** -/
 @[simp]
@@ -243,13 +248,43 @@ theorem node_swap {a : α} {l r : BinaryTree α} (hal : a ∉ l.inorder) (har : 
     (node a l r).FlipEquiv (node a r l) := by
   refine ⟨{a}, ?_⟩
   rw [flip_node_of_mem (Finset.mem_singleton_self a)]
-  congr 1 <;> exact (flip_congr (T := ∅) (by grind)).trans (flip_empty _)
+  congr 1 <;> exact flip_eq_self (by grind)
+
+/-- Flip equivalent trees have the same root label, and their subtrees are flip equivalent in one of
+the two orders. -/
+theorem of_node {a b : α} {l l' r r' : BinaryTree α} (h : (node a l r).FlipEquiv (node b l' r')) :
+    a = b ∧ (l.FlipEquiv l' ∧ r.FlipEquiv r' ∨ l.FlipEquiv r' ∧ r.FlipEquiv l') := by
+  obtain ⟨S, hS⟩ := h
+  rw [flip_node] at hS
+  split_ifs at hS <;> obtain ⟨rfl, rfl, rfl⟩ := node.inj hS <;> simp
 
 /-- Flip equivalence is an equivalence relation. -/
 protected theorem equivalence : Equivalence (FlipEquiv (α := α)) :=
   ⟨.refl, .symm, .trans⟩
 
 end FlipEquiv
+
+/-- Only the empty tree is flip equivalent to the empty tree. -/
+@[simp]
+theorem flipEquiv_nil_iff {t : BinaryTree α} : t.FlipEquiv nil ↔ t = nil := by
+  simp [flipEquiv_def]
+
+/-- Only the empty tree is flip equivalent to the empty tree. -/
+@[simp]
+theorem nil_flipEquiv_iff {t : BinaryTree α} : (nil : BinaryTree α).FlipEquiv t ↔ t = nil := by
+  simp [flipEquiv_def, eq_comm]
+
+/-- If `l` and `r` have no common label and `a` is not among their labels, then `node a l r` is flip
+equivalent to `node b l' r'` exactly when `a = b` and the subtrees are flip equivalent in one of the
+two orders. -/
+theorem flipEquiv_node_iff {a b : α} {l l' r r' : BinaryTree α} (hal : a ∉ l.inorder)
+    (har : a ∉ r.inorder) (hlr : l.inorder.Disjoint r.inorder) :
+    (node a l r).FlipEquiv (node b l' r') ↔
+      a = b ∧ (l.FlipEquiv l' ∧ r.FlipEquiv r' ∨ l.FlipEquiv r' ∧ r.FlipEquiv l') := by
+  refine ⟨FlipEquiv.of_node, ?_⟩
+  rintro ⟨rfl, ⟨hl, hr⟩ | ⟨hl, hr⟩⟩
+  · exact .node hal har hlr hl hr
+  · exact (FlipEquiv.node_swap hal har).trans (.node har hal hlr.symm hr hl)
 
 /-- **Flip equivalence through sequences of flips**: two trees are flip equivalent exactly when a
 finite sequence of flips at single labels leads from one to the other. -/
@@ -307,10 +342,9 @@ private theorem flipEquiv_of_forall_isParent_iff (E : α → α → Prop) {s t :
           cases hy' : r'.root? <;> grind [hne hlr, hne hlr']
       obtain ⟨hlE, hrE⟩ := forall_isParent_iff_of_node hs hsE
       obtain ⟨hlE', hrE'⟩ := forall_isParent_iff_of_node ht htE
-      rcases hroots with ⟨hxl, hxr⟩ | ⟨hxl, hxr⟩
-      · exact .node hal har hlr (ihl hl hl' hxl hlE hlE') (ihr hr hr' hxr hrE hrE')
-      · exact (FlipEquiv.node hal har hlr (ihl hl hr' hxl hlE hrE')
-          (ihr hr hl' hxr hrE hlE')).trans (.node_swap har' hal')
+      exact (flipEquiv_node_iff hal har hlr).2 ⟨rfl, hroots.imp
+        (fun ⟨hxl, hxr⟩ ↦ ⟨ihl hl hl' hxl hlE hlE', ihr hr hr' hxr hrE hrE'⟩)
+        fun ⟨hxl, hxr⟩ ↦ ⟨ihl hl hr' hxl hlE hrE', ihr hr hl' hxr hrE hlE'⟩⟩
 
 /-- **Flips forget left and right, and nothing else**: a tree with distinct labels is flip
 equivalent to another tree exactly when both have the same labels and the same pairs of a parent and
