@@ -178,16 +178,11 @@ theorem map_id :
       (RingHom.ext fun _ ↦ rfl))
     (RingHom.finiteProjectiveModulesExtendScalarsIdIso (RingHom.op (RingHom.id S))
       (RingHom.ext fun _ ↦ rfl))
-    fun P ↦ ObjectProperty.hom_ext _ (ModuleCat.hom_ext ?_)).trans RelativeK0.map_id
-  -- The components of the unitors are identities, and on underlying modules the condition is
-  -- `TauCeti.BalancedExtension.map_lid_comp_commSqEquiv`.
+    fun P ↦ ?_).trans RelativeK0.map_id
+  -- The components of the unitors are identities.
   simp only [Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app, Functor.rightUnitor_hom_app,
-    Functor.leftUnitor_inv_app, Functor.id_obj, Functor.comp_obj, Category.comp_id,
-    ObjectProperty.FullSubcategory.comp_hom, ModuleCat.hom_comp,
-    RingHom.finiteProjectiveModulesExtendScalars_map_hom_hom,
-    RingHom.finiteProjectiveModulesExtendScalarsIdIso_hom_app_hom_hom,
-    RingHom.finiteProjectiveModulesExtendScalarsCompIso_hom_app_hom_eq_commSqEquiv]
-  exact BalancedExtension.map_lid_comp_commSqEquiv _ _ _ _ _
+    Functor.leftUnitor_inv_app, Functor.id_obj, Functor.comp_obj, Category.comp_id]
+  exact RingHom.finiteProjectiveModulesExtendScalarsCompIso_hom_app_comp_map_idIso _ _ _ _
 
 /-- **Functoriality of the maps of relative groups.** The square `(h' ∘ h) ∘ f = f'' ∘ (g' ∘ g)`
 pasted from `h ∘ f = f' ∘ g` and `h' ∘ f' = f'' ∘ g'` induces the composite of their maps. -/
@@ -197,28 +192,20 @@ theorem map_comp {R'' S'' : Type u} [Ring R''] [Ring S''] {f'' : R'' →+* S''} 
     map (g'.comp g) (h'.comp h)
         (by rw [RingHom.comp_assoc, hsq, ← RingHom.comp_assoc, hsq', RingHom.comp_assoc]) =
       (map g' h' hsq').comp (map g h hsq) := by
-  -- Compose on the left with the identity of `K₀(f'')`, induced by the identity square, so that
-  -- both sides are induced by pasted squares. Their functors are compared by extension of scalars
-  -- around the squares `id ∘ (g' ∘ g) = g' ∘ g` and `id ∘ (h' ∘ h) = h' ∘ h`.
-  refine (AddMonoidHom.id_comp _).symm.trans ?_
-  rw [← map_id f'']
-  refine ((RelativeK0.map_comp.{u, u, u} _ _ _ _ _ _).symm.trans
-    (RelativeK0.map_congr.{u, u} _ _ _ _
-      (RingHom.finiteProjectiveModulesExtendScalarsCompIso _ _ _ _
-        (RingHom.op_comp_op_eq_op_comp_op (RingHom.id_comp (g'.comp g))))
-      (RingHom.finiteProjectiveModulesExtendScalarsCompIso _ _ _ _
-        (RingHom.op_comp_op_eq_op_comp_op (RingHom.id_comp (h'.comp h))))
-      fun X ↦ ObjectProperty.hom_ext _ (ModuleCat.hom_ext ?_))).trans
-    (RelativeK0.map_comp.{u, u, u} _ _ _ _ _ _)
-  -- The components of the associators are identities, and on underlying modules the condition is
-  -- `TauCeti.BalancedExtension.commSqEquiv_paste`.
+  -- Extension of scalars along the composites is isomorphic to repeated extension, compatibly with
+  -- the isomorphisms of the squares.
+  refine (RelativeK0.map_congr.{u, u} _ _ _ _
+    (RingHom.finiteProjectiveModulesExtendScalarsOfCompIso (RingHom.op g) (RingHom.op g') _
+      (RingHom.ext fun _ ↦ rfl))
+    (RingHom.finiteProjectiveModulesExtendScalarsOfCompIso (RingHom.op h) (RingHom.op h') _
+      (RingHom.ext fun _ ↦ rfl))
+    fun X ↦ ?_).trans (RelativeK0.map_comp.{u, u, u} _ _ _ _ _ _)
+  -- The components of the associators are identities.
   simp only [Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app, Functor.associator_hom_app,
     Functor.associator_inv_app, Functor.isoWhiskerLeft_hom, Functor.isoWhiskerRight_hom,
     Functor.whiskerLeft_app, Functor.whiskerRight_app, Functor.comp_obj, Category.id_comp,
-    Category.comp_id, Category.assoc, ObjectProperty.FullSubcategory.comp_hom, ModuleCat.hom_comp,
-    RingHom.finiteProjectiveModulesExtendScalars_map_hom_hom,
-    RingHom.finiteProjectiveModulesExtendScalarsCompIso_hom_app_hom_eq_commSqEquiv]
-  exact BalancedExtension.commSqEquiv_paste _ _ _ _ _ _ _
+    Category.comp_id]
+  exact RingHom.finiteProjectiveModulesExtendScalarsCompIso_paste _ _ _ _ _
 
 end Map
 

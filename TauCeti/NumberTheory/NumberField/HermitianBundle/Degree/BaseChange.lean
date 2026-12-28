@@ -40,8 +40,10 @@ More generally, if the base change `Ē_{𝓞 L}` is a sublattice of finite index
 * `TauCeti.HermitianMetric.sectionDegree_baseChange`: `deg(1 ⊗ s) = [L : K] deg(s)`.
 * `TauCeti.HermitianMetric.lineDegree_baseChange`: `deg^(Ē_{𝓞 L}) = [L : K] deg^(Ē)` for a
   hermitian line `Ē`.
-* `TauCeti.HermitianMetric.sectionDegree_map_baseChange`: for a norm-preserving embedding
-  `f : 𝓞 L ⊗ E → F` of finite cokernel, `deg(f (1 ⊗ s)) = [L : K] deg(s) + log #(F / f(𝓞 L ⊗ E))`.
+* `TauCeti.HermitianMetric.sectionDegree_map_baseChange`: for an injective
+  `f : 𝓞 L ⊗ E → F` of finite cokernel that preserves the norms of `1 ⊗ s`, where `s` generates a
+  sublattice of `E` of finite index,
+  `deg(f (1 ⊗ s)) = [L : K] deg(s) + log #(F / f(𝓞 L ⊗ E))`.
 
 ## References
 
@@ -95,17 +97,19 @@ theorem lineDegree_baseChange [Module.Invertible (𝓞 K) E] :
     h.lineDegree_eq_sectionDegree_of_invertible hs]
 
 /-- **The degree of a lattice containing a base change**. Let `f : 𝓞 L ⊗ E → F` be an injective
-`𝓞 L`-linear map preserving the norms, with `F / f(𝓞 L ⊗ E)` finite. For a section `s` with
-`E / 𝓞 K s` finite, `deg(f (1 ⊗ s)) = [L : K] deg(s) + log #(F / f(𝓞 L ⊗ E))`. When `s` is a
-nonzero section of a hermitian line, this is `deg(F) = [L : K] deg(Ē) + log #(F / f(𝓞 L ⊗ E))`. -/
+`𝓞 L`-linear map with `F / f(𝓞 L ⊗ E)` finite, and `s` a section with `E / 𝓞 K s` finite such that
+`f` preserves the norms of `1 ⊗ s`. Then
+`deg(f (1 ⊗ s)) = [L : K] deg(s) + log #(F / f(𝓞 L ⊗ E))`. When `s` is a nonzero section of a
+hermitian line `Ē` and `F` is also a hermitian line, this is
+`deg(F) = [L : K] deg(Ē) + log #(F / f(𝓞 L ⊗ E))`. -/
 theorem sectionDegree_map_baseChange {F : Type*} [AddCommGroup F] [Module (𝓞 L) F]
     {g : HermitianMetric L F} (f : 𝓞 L ⊗[𝓞 K] E →ₗ[𝓞 L] F) (hf : Function.Injective f)
-    (hnorm : ∀ τ x, g.norm τ (1 ⊗ₜ f x) = h.baseChange.norm τ (1 ⊗ₜ x)) (s : E)
+    (s : E) (hnorm : ∀ τ, g.norm τ (1 ⊗ₜ f (1 ⊗ₜ s)) = h.baseChange.norm τ (1 ⊗ₜ (1 ⊗ₜ s)))
     [Finite (E ⧸ Submodule.span (𝓞 K) {s})] [Finite (F ⧸ LinearMap.range f)] :
     g.sectionDegree (f ((1 : 𝓞 L) ⊗ₜ s)) =
       Module.finrank K L * h.sectionDegree s + Real.log (LinearMap.range f).cardQuot := by
   have := finite_quotient_span_one_tmul (R := 𝓞 K) (𝓞 L) (s := s)
-  rw [h.baseChange.sectionDegree_map_eq_add_log_cardQuot_range f hf hnorm,
+  rw [h.baseChange.sectionDegree_map_eq_add_log_cardQuot_range_of_injective f hf _ hnorm,
     sectionDegree_baseChange]
 
 end HermitianMetric

@@ -7,9 +7,11 @@ module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.Localization
 public import Mathlib.CategoryTheory.Sites.IsSheafFor
+public import Mathlib.CategoryTheory.Sites.Spaces
 
 import TauCeti.CategoryTheory.Sites.IsSheafFor
 import TauCeti.CategoryTheory.Sites.IsSheafForTrans
+import TauCeti.Topology.Category.TopCommRingCat.Sheaf
 import TauCeti.Topology.Homeomorph.Inducing
 
 /-!
@@ -33,8 +35,14 @@ condition for a cover of the whole adic spectrum of a complete ring, where eleme
 nowhere on the rational subset become units. This is how Wedhorn's proof of Lemma 8.34 passes
 between a rational subset and its coordinate ring.
 
+If `𝒪` is a sheaf, then for every open cover `W = ⋃ i, U i` it satisfies the sheaf condition as a
+presheaf of sets, and the sections over `W` carry the topology induced by restriction to the `U i`.
+
 ## Main results
 
+* `TauCeti.ValuationSpectrum.isSheafFor_ofArrows_of_isSheaf` and
+  `TauCeti.ValuationSpectrum.isInducing_presentationLimitMap_of_isSheaf` : the two consequences of
+  the sheaf property for an open cover.
 * `TauCeti.ValuationSpectrum.isSheafFor_ofArrows_iff_existsUnique_presentationLimitMap` : the
   sheaf condition for a family of opens, in terms of `presentationLimitMap`.
 * `TauCeti.ValuationSpectrum.isSheafFor_ofArrows_iff_locOpensComap` : the sheaf condition for a
@@ -133,6 +141,38 @@ theorem isSheafFor_ofArrows_iff_existsUnique_presentationLimitMap {W : Opens ↥
       exact congrArg _ ((Presieve.Arrows.compatible_homOfLE_iff hUW x).1 hx i j)
     refine ⟨τ' W a, fun i ↦ hτ _ (by rw [hmap, hττ', ha]), fun t ht ↦ ?_⟩
     rw [← hu (τ W t) fun i ↦ by rw [← hmap, ht i], hτ'τ]
+
+variable {P} (hF : Presheaf.IsSheaf (Opens.grothendieckTopology ↥(spa Aplus))
+    (presentationLimitPresheaf P Aplus))
+  {ι : Type*} {W : Opens ↥(spa Aplus)} {U : ι → Opens ↥(spa Aplus)} (hUW : ∀ i, U i ≤ W)
+  (hcov : ∀ x ∈ W, ∃ i, x ∈ U i)
+
+include hF hcov
+
+/-- **Sections of a sheaf glue over an open cover.** If the presentation-limit presheaf is a sheaf,
+then its presheaf of sets satisfies the sheaf condition for every family of opens `U i ≤ W` that
+covers `W`. -/
+theorem isSheafFor_ofArrows_of_isSheaf :
+    (Presieve.ofArrows U fun i ↦ homOfLE (hUW i)).IsSheafFor
+      (presentationLimitPresheaf P Aplus ⋙ TopCommRingCat.isCompleteSeparated.ι ⋙
+        forget _root_.TopCommRingCat) :=
+  ((isSheaf_iff_isSheaf_of_type _ _).mp <| Presheaf.isSheaf_comp_of_isSheaf _ _
+    (TopCommRingCat.isCompleteSeparated.ι ⋙ forget _root_.TopCommRingCat) hF).isSheafFor _
+      ((TauCeti.TopologicalSpace.Opens.ofArrows_mem_grothendieckTopology_iff _).mpr hcov)
+
+/-- **Sections of a sheaf over an open cover carry the topology induced by restriction.** If the
+presentation-limit presheaf is a sheaf and the opens `U i ≤ W` cover `W`, then restriction of
+sections over `W` to all the `U i` is inducing for the product topology. -/
+theorem isInducing_presentationLimitMap_of_isSheaf :
+    Topology.IsInducing fun (x : presentationLimit (P := P) Aplus W) (i : ι) ↦
+      (presentationLimitMap (P := P) (hUW i)).hom.val x := by
+  have h := TopCommRingCat.isInducing_restrictionMap_of_isSheafFor
+    (presentationLimitPresheaf P Aplus ⋙ TopCommRingCat.isCompleteSeparated.ι)
+    (Sieve.ofArrows U fun i ↦ homOfLE (hUW i)).arrows fun E ↦
+      Presheaf.isSheaf_comp_of_isSheaf _ _ TopCommRingCat.isCompleteSeparated.ι hF E _
+        ((TauCeti.TopologicalSpace.Opens.ofArrows_mem_grothendieckTopology_iff _).mpr hcov)
+  exact (isInducing_restrictionMap_iff_isInducing_presentationLimitMap P hUW).mp
+    ((TopCommRingCat.isInducing_restrictionMap_ofArrows_iff _ U _).mp h)
 
 end Characterization
 

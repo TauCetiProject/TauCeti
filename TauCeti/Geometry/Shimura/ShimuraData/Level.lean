@@ -36,6 +36,9 @@ levels exist, and the category of levels is cofiltered; both are found by instan
 ## Main definitions
 
 * `TauCeti.Shimura.PureDatum.FiniteAdelicPoints D`: the group `G(𝔸_f)`.
+* `TauCeti.Shimura.PureDatum.Hom.mapFiniteAdelicPoints f`: the continuous homomorphism
+  `G(𝔸_f) → G'(𝔸_f)` of a morphism of data.
+* `TauCeti.Shimura.PureDatum.rationalClosure D`: the closure of `G(ℚ)` in `G(𝔸_f)`.
 * `TauCeti.Shimura.PureDatum.Level D`: the levels of `D`.
 
 ## Main results
@@ -59,6 +62,52 @@ namespace TauCeti.Shimura.PureDatum
 /-- The group `G(𝔸_f)` of finite adelic points of a pure Shimura datum `(G, X)`. -/
 abbrev FiniteAdelicPoints (D : PureDatum) : Type :=
   AdelicPoints.FiniteAdelicPoints ℤ ℚ D.G.obj.obj
+
+section FiniteAdelicPoints
+
+variable {D E F : PureDatum}
+
+/-- The continuous homomorphism `G(𝔸_f) → G'(𝔸_f)` induced by a morphism `(G, X) ⟶ (G', X')` of pure
+Shimura data. -/
+noncomputable def Hom.mapFiniteAdelicPoints (f : D ⟶ E) :
+    D.FiniteAdelicPoints →ₜ* E.FiniteAdelicPoints where
+  toMonoidHom := BialgHom.mapDomain f.comap.hom
+  continuous_toFun := f.comap.hom.continuous_mapDomain
+
+/-- The map on finite adelic points is composition with the coordinate morphism. -/
+theorem Hom.mapFiniteAdelicPoints_apply (f : D ⟶ E) (a : D.FiniteAdelicPoints) :
+    f.mapFiniteAdelicPoints a = BialgHom.mapDomain f.comap.hom a :=
+  (rfl)
+
+/-- The identity morphism of a datum induces the identity on finite adelic points. -/
+@[simp]
+theorem id_mapFiniteAdelicPoints (a : D.FiniteAdelicPoints) :
+    Hom.mapFiniteAdelicPoints (𝟙 D) a = a := by
+  simp only [Hom.mapFiniteAdelicPoints_apply, id_comap, CommHopfAlgCat.hom_id_eq_bialgHom_id,
+    BialgHom.mapDomain_id, MonoidHom.id_apply]
+
+/-- The map on finite adelic points respects composition of morphisms of data. -/
+@[simp]
+theorem comp_mapFiniteAdelicPoints (f : D ⟶ E) (g : E ⟶ F) (a : D.FiniteAdelicPoints) :
+    Hom.mapFiniteAdelicPoints (f ≫ g) a =
+      g.mapFiniteAdelicPoints (f.mapFiniteAdelicPoints a) := by
+  simp only [Hom.mapFiniteAdelicPoints_apply, comp_comap, CommHopfAlgCat.hom_comp,
+    BialgHom.mapDomain_comp, MonoidHom.comp_apply]
+
+/-- The maps on rational and on finite adelic points commute with the diagonals. -/
+@[simp]
+theorem Hom.mapFiniteAdelicPoints_finiteDiagonal (f : D ⟶ E) (q : D.RationalPoints) :
+    f.mapFiniteAdelicPoints (AdelicPoints.finiteDiagonal ℤ ℚ D.G.obj.obj q) =
+      AdelicPoints.finiteDiagonal ℤ ℚ E.G.obj.obj (f.mapRationalPoints q) := by
+  rw [mapFiniteAdelicPoints_apply, AdelicPoints.mapDomain_finiteDiagonal,
+    mapRationalPoints_apply]
+
+/-- The closure of `G(ℚ)` in `G(𝔸_f)`. It can be larger than `G(ℚ)`, for example when `G` is a torus
+with an infinite arithmetic subgroup. -/
+noncomputable abbrev rationalClosure (D : PureDatum) : Subgroup D.FiniteAdelicPoints :=
+  (AdelicPoints.finiteDiagonal ℤ ℚ D.G.obj.obj).range.topologicalClosure
+
+end FiniteAdelicPoints
 
 /-- **The levels of a pure Shimura datum** `(G, X)`: the compact open subgroups of `G(𝔸_f)`, ordered
 by inclusion. As a category it has a unique arrow `K' ⟶ K` when `K' ≤ K`, and none otherwise. -/

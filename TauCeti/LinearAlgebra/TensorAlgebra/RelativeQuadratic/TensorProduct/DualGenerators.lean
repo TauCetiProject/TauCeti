@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.TensorAlgebra.RelativeQuadratic.TensorProduct.Module
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.RightDual.External
+import TauCeti.LinearAlgebra.FreeModule.RegularRightModule
 
 /-!
 # Right dual of the generating bimodule of a tensor product
@@ -133,10 +134,6 @@ respectively, the product of the dual generators identifies with the right dual 
 the product generators. -/
 def generatorDualEquiv : Gd ≃ₗ[k] BimoduleRightDual C G := by
   refine LinearEquiv.ofBijective e ?_
-  let : Module.Finite Aᵐᵒᵖ A := .equiv (opLinearEquiv Aᵐᵒᵖ).symm
-  let : Module.Free Aᵐᵒᵖ A := .of_equiv (opLinearEquiv Aᵐᵒᵖ).symm
-  let : Module.Finite Bᵐᵒᵖ B := .equiv (opLinearEquiv Bᵐᵒᵖ).symm
-  let : Module.Free Bᵐᵒᵖ B := .of_equiv (opLinearEquiv Bᵐᵒᵖ).symm
   rw [coe_generatorDualMap]
   exact (LinearEquiv.bijective _).comp
     (((external_bijective k A B V B).prodMap (external_bijective k A B A W)).comp

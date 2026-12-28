@@ -37,6 +37,8 @@ the last term contributes `-3`.
 * `TauCeti.ProjectiveGeneralLinear.operCoordChange φ`: the map `q ↦ q^φ`, a permutation of `R⸨X⸩`.
 * `TauCeti.ProjectiveGeneralLinear.operCoordChangeHom`: these maps as a right action of the group of
   formal coordinates.
+* `TauCeti.ProjectiveGeneralLinear.operCoordMulAction`: the corresponding left action
+  `φ • q = q^(φ⁻¹)`.
 * `TauCeti.ProjectiveGeneralLinear.operLieDeriv a`: the map `q ↦ δ_a q`.
 
 ## Main results
@@ -111,6 +113,32 @@ noncomputable def operCoordChangeHom : FormalCoordinate R →* (Equiv.Perm R⸨X
 @[simp]
 theorem operCoordChangeHom_apply (φ : FormalCoordinate R) :
     operCoordChangeHom φ = .op (operCoordChange φ) := (rfl)
+
+variable (R) in
+/-- The left action of the group of formal coordinates on `PGL₂`-opers in canonical form,
+`φ • q = q^(φ⁻¹)`. The inverse turns the right action `q ↦ q^φ` into a left action, as for the
+action of formal coordinates on loops. This is not an instance, since Laurent series also model
+functions and differentials, on which formal coordinates act differently; use it with
+`attribute [local instance]`. -/
+noncomputable abbrev operCoordMulAction : MulAction (FormalCoordinate R) R⸨X⸩ where
+  smul φ q := operCoordChange φ⁻¹ q
+  -- in both laws `show` unfolds the field `smul` just defined
+  one_smul q := show operCoordChange (1 : FormalCoordinate R)⁻¹ q = q by simp
+  mul_smul φ ψ q := show operCoordChange (φ * ψ)⁻¹ q =
+    operCoordChange φ⁻¹ (operCoordChange ψ⁻¹ q) by simp
+
+section MulAction
+
+attribute [local instance] operCoordMulAction
+
+/-- A formal coordinate `φ` moves the oper with coordinate `q` to the one with coordinate
+`q^(φ⁻¹)`. -/
+theorem operCoordMulAction_smul_def (φ : FormalCoordinate R) (q : R⸨X⸩) :
+    φ • q = operCoordChange φ⁻¹ q :=
+  -- by definition of the action
+  rfl
+
+end MulAction
 
 /-- The change of coordinate is natural in the coefficient ring. -/
 theorem mapRingHom_operCoordChange {S : Type*} [CommRing S] [Invertible (2 : S)] (σ : R →+* S)
@@ -221,6 +249,14 @@ theorem operLieDeriv_neg (a q : R⸨X⸩) : operLieDeriv (-a) q = -operLieDeriv 
 theorem operLieDeriv_sub (a b q : R⸨X⸩) :
     operLieDeriv (a - b) q = operLieDeriv a q - operLieDeriv b q := by
   rw [sub_eq_add_neg, operLieDeriv_add, operLieDeriv_neg, sub_eq_add_neg]
+
+/-- The infinitesimal change of coordinate is natural in the coefficient ring. -/
+theorem mapRingHom_operLieDeriv {S : Type*} [CommRing S] [Invertible (2 : S)] (σ : R →+* S)
+    (a q : R⸨X⸩) :
+    mapRingHom σ (operLieDeriv a q) = operLieDeriv (mapRingHom σ a) (mapRingHom σ q) := by
+  simp only [operLieDeriv_def, LaurentSeries.lieDerivForm_apply, Function.iterate_succ,
+    Function.iterate_zero, Function.comp_apply, id_eq, map_sub, map_add, map_mul,
+    _root_.LaurentSeries.derivative_mapRingHom, map_invOf_ofNat, map_ofNat]
 
 /-- **`δ_a` is the first-order part of the change of coordinate**: along `X + e a`, `e² = 0`, it is
 `q ↦ q + e δ_a q`. -/

@@ -10,11 +10,12 @@ public import TauCeti.AlgebraicTopology.RationalHomotopy.Polynomial.Interval
 /-!
 # Periodic polynomial functions and their periods
 
-Identifying the endpoints of the polynomial interval imposes `p(0) = p(1)` on functions,
-while every polynomial one-form `q dt` is allowed. This file computes the resulting two-term
-complex: the kernel of the derivative consists of constants, and integration identifies its
-cokernel with the coefficient field. It supplies the algebraic circle computation for polynomial
-forms, without identifying this complex with the compatible-family algebra of a simplicial set.
+Identifying the endpoints of the polynomial interval imposes `p(0) = p(1)` on functions, while every
+polynomial one-form `q dt` is allowed. Over a field of characteristic zero, this file computes the
+resulting two-term complex: the kernel of the derivative consists of constants, and integration
+identifies its cokernel with the coefficient field. It supplies the algebraic circle computation for
+polynomial forms, without identifying this complex with the compatible-family algebra of a
+simplicial set.
 -/
 
 public section
@@ -53,7 +54,8 @@ variable {R}
 theorem differential_apply (p : functions R) : differential R p = derivative (p : R[X]) := by
   simp [differential]
 
-/-- The only periodic functions with zero derivative are constants. -/
+/-- The only periodic functions with zero derivative are constants, when multiplication by each
+nonzero natural number is injective on `R`, as over a field of characteristic zero. -/
 theorem differential_eq_zero_iff [HasUniqueDiv R] (p : functions R) :
     differential R p = 0 ↔ ∃ c : R, (p : R[X]) = C c := by
   constructor
@@ -70,7 +72,8 @@ section Period
 
 variable (K : Type*) [Field K]
 
-/-- Integration of a polynomial one-form over the identified interval. -/
+/-- Integration of a polynomial one-form over the identified interval. In characteristic `p`, a
+monomial `t ^ n dt` with `p ∣ n + 1` has value `0`, because division by zero gives `0`. -/
 noncomputable def period : K[X] →ₗ[K] K where
   toFun q := PolynomialInterval.integral 0 1 (inr q)
   map_add' p q := by rw [inr_add, map_add]
@@ -99,13 +102,14 @@ theorem period_surjective : Function.Surjective (period K) := fun c ↦ ⟨C c, 
 
 variable [CharZero K]
 
-/-- Exact one-forms on the circle have period zero. -/
+/-- In characteristic zero, exact one-forms on the circle have period zero. -/
 @[simp]
 theorem period_derivative (p : functions K) : period K (derivative (p : K[X])) = 0 := by
   rw [period_apply]
   rw [PolynomialInterval.integral_inr_derivative, ← (mem_functions _).mp p.property, sub_self]
 
-/-- A polynomial one-form has a periodic primitive exactly when its period vanishes. -/
+/-- In characteristic zero, a polynomial one-form has a periodic primitive exactly when its period
+vanishes. -/
 theorem exists_primitive_iff (q : K[X]) :
     (∃ p : functions K, differential K p = q) ↔ period K q = 0 := by
   constructor
@@ -120,20 +124,22 @@ theorem exists_primitive_iff (q : K[X]) :
       exact (sub_eq_zero.mp h).symm
     exact ⟨⟨p, he⟩, hp⟩
 
-/-- Integration detects precisely the quotient by derivatives of periodic functions. -/
+/-- In characteristic zero, integration detects precisely the quotient by derivatives of periodic
+functions. -/
 theorem range_differential_eq_ker_period :
     LinearMap.range (differential K) = LinearMap.ker (period K) := by
   ext q
   exact exists_primitive_iff q
 
-/-- Every one-form is a periodic derivative plus its period times `dt`. -/
+/-- In characteristic zero, every one-form is a periodic derivative plus its period times `dt`. -/
 theorem exists_primitive_add_period (q : K[X]) :
     ∃ p : functions K, q = differential K p + C (period K q) := by
   have h : period K (q - C (period K q)) = 0 := by simp
   obtain ⟨p, hp⟩ := (exists_primitive_iff _).mpr h
   exact ⟨p, by rw [hp, sub_add_cancel]⟩
 
-/-- Period is the canonical coordinate on the one-dimensional cokernel of the derivative. -/
+/-- In characteristic zero, period is the canonical coordinate on the one-dimensional cokernel of
+the derivative. -/
 noncomputable def cohomologyOneEquiv :
     (K[X] ⧸ LinearMap.range (differential K)) ≃ₗ[K] K :=
   (Submodule.quotEquivOfEq
@@ -142,7 +148,7 @@ noncomputable def cohomologyOneEquiv :
       range_differential_eq_ker_period).trans
     ((period K).quotKerEquivOfSurjective period_surjective)
 
-/-- The cokernel coordinate of a one-form is its period. -/
+/-- In characteristic zero, the cokernel coordinate of a one-form is its period. -/
 @[simp]
 theorem cohomologyOneEquiv_mk (q : K[X]) :
     cohomologyOneEquiv (K := K) (Submodule.Quotient.mk q) = period K q := by
