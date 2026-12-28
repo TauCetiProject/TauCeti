@@ -185,6 +185,13 @@ theorem shift_factorialShiftRatio (s t : ℤ) (abc : ℤ × ℤ × K) (s' t' : �
   rw [factorialShiftRatio_def, ← AlgHom.coe_toRingHom, map_factorialRatio, AlgHom.coe_toRingHom,
     shift_algebraMap_linearForm]
 
+/-- Reversing a shift inverts the forward factorial ratio evaluated at the shifted point. -/
+theorem factorialShiftRatio_neg (abc : ℤ × ℤ × K) (s t : ℤ) :
+    factorialShiftRatio abc (-s) (-t) =
+      (RatFunc₂.shift (-s) (-t) (factorialShiftRatio abc s t))⁻¹ := by
+  rw [shift_factorialShiftRatio, factorialShiftRatio_def, mul_neg, mul_neg, ← neg_add,
+    factorialRatio_neg, Int.cast_neg, sub_eq_add_neg]
+
 /-- In characteristic zero, a factorial ratio `(ℓ + d)! / ℓ!` with `ℓ = a n + b k + c` does not
 vanish, provided `d = 0` when `a = b = 0`. -/
 theorem factorialRatio_linearForm_ne_zero [CharZero K] (abc : ℤ × ℤ × K) {d : ℤ}
