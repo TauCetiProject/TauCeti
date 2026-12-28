@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Free
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.LeftResolution.Basic
+import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.EssImage
 
 /-!
 # Left resolutions by free comodules over a finite subcoalgebra

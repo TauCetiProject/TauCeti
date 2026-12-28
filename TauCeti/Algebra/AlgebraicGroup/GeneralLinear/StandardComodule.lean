@@ -113,10 +113,9 @@ theorem standardComodule_coact :
         (map_counit_genericMatrix R n))
 
 /-- The direct sum of copies of the standard comodule indexed by a finite type `ι`, as a comodule
-structure on `ι → Fin n → R`. It is `Comodule.pi` by definition, and the body is exposed so that the
-inclusions, the projections and the other lemmas on `Comodule.pi` apply to it. -/
-@[expose, instance_reducible]
-noncomputable def piStandardComodule (ι : Type*) [Fintype ι] [DecidableEq ι] :
+structure on `ι → Fin n → R`. It is an abbreviation for `Comodule.pi`, so the inclusions, the
+projections and the other lemmas on `Comodule.pi` apply to it. -/
+noncomputable abbrev piStandardComodule (ι : Type*) [Fintype ι] [DecidableEq ι] :
     Comodule R (coordinateHopfAlgebra R n) (ι → Fin n → R) :=
   Comodule.pi (R := R) (C := coordinateHopfAlgebra R n) (fun _ : ι ↦ Fin n → R) fun _ ↦
     standardComodule R n
@@ -128,7 +127,7 @@ theorem piStandardComodule_coact_single {ι : Type*} [Fintype ι] [DecidableEq �
     (piStandardComodule R n ι).coact (Pi.single i (Pi.single j 1)) =
       ∑ k, (Pi.single i (Pi.single k 1) : ι → Fin n → R) ⊗ₜ[R]
         coordinateHopfAlgebraAlgEquiv R n (coordinateRingMap R n (MvPolynomial.X (k, j))) := by
-  rw [piStandardComodule, Comodule.pi_coact]
+  rw [Comodule.pi_coact]
   refine (Comodule.piCoact_single (fun _ : ι ↦ Fin n → R) (fun _ ↦ standardComodule R n) i
     (Pi.single j 1)).trans ?_
   rw [standardComodule_coact, standardCoact_apply_basisFun]
