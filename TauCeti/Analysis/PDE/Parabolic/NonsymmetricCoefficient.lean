@@ -65,20 +65,22 @@ Both conclusions are quantitative. Let every `a(t, ·)`, `t ∈ [t₀, t₁]`, b
 with constants `λ, Λ` and `K`-Lipschitz in space, let `a` be `L`-Lipschitz in time, and let
 `‖b‖ ≤ β`, `|c| ≤ γ` and `t₁ - t₀ ≤ T`. Then
 
-`ess sup_t ‖u(t)‖²_{H¹} + ∫ ‖∂ₜu‖²_{L²} + ∫ ‖u‖²_{W^{2,2}(V)} ≤ C (‖u₀‖²_{H¹} + ∫ ‖F‖²_{L²})`
+`ess sup_t ‖u(t)‖²_{H¹} + ∫ ‖∂ₜu‖²_{L²} ≤ C (‖u₀‖²_{H¹} + ∫ ‖F‖²_{L²})` and
+`∫ ‖u‖²_{W^{2,2}(V)} ≤ C (‖u₀‖²_{H¹} + ∫ ‖F‖²_{L²})`
 
 for every open `V` whose `δ`-thickening lies in `Ω`, with one constant `C` depending only on `n`,
 `λ`, `Λ`, `β`, `γ`, `K`, `L`, `T` and `δ`
-(`exists_forall_norm_sq_add_integral_le_and_integral_norm_sq_le_of_lipschitz`). For such
+(`exists_forall_norm_sq_add_integral_le_and_integral_norm_sq_le_of_lipschitz`), so the sum of the
+three terms on the left is at most `2 C (‖u₀‖²_{H¹} + ∫ ‖F‖²_{L²})`. For such
 coefficients the weak solution with these properties exists for all data `u₀ ∈ H¹₀(Ω)` and
 `F ∈ L²(t₀, t₁; L²(Ω))`
 (`exists_hasWeakLineDerivOn_memLp_top_and_lowerOrder_eq_restrictL_of_lipschitz`). The constants are
 explicit, and need only the antisymmetric part of `a` to be Lipschitz on all of `Ω`, in
 
-* `exists_hasWeakLineDerivOn_valueL_norm_sq_add_integral_le_of_lipschitzOnWith_of_lipschitz` for
+* `exists_hasWeakLineDerivOn_and_ae_mul_norm_sq_add_integral_le_of_lipschitzOnWith_of_lipschitz` for
   `∂ₜu` and `ess sup_t ‖u(t)‖_{H¹}`;
-* `exists_memLp_lowerOrder_eq_restrictL_integral_norm_sq_le_of_lipschitzOnWith_of_lipschitz` for the
-  `L²(H²)` norm.
+* `exists_memLp_lowerOrder_eq_restrictL_and_integral_norm_sq_le_of_lipschitzOnWith_of_lipschitz` for
+  the `L²(H²)` norm.
 
 They are the constants for symmetric coefficients with the drift bound `β` replaced by `β + n² N`,
 where `N` is the Lipschitz constant of `a - aₛ`.
@@ -87,13 +89,14 @@ where `N` is the Lipschitz constant of `a - aₛ`.
 
 The second energy estimate, which gives `∂ₜu ∈ L²(t₀, t₁; L²(Ω))`, tests the equation against
 `∂ₜu`, and it needs the symmetry of the principal part: `∫ a ∇u · ∇∂ₜu` is
-`(1/2) d/dt ∫ a ∇u · ∇u` only for symmetric `a`. The antisymmetric part `K = a - aₛ` is a drift:
-for `K` with Lipschitz entries and bounded row divergence `gᵢ = ∑ⱼ ∂ⱼ Kᵢⱼ`,
-`∫ K ∇u · ∇v = ∫ ⟪g, ∇u⟫ v` on `H¹(Ω) × H¹₀(Ω)` (`TauCeti.PDE.energyFormH1_eq_of_transpose_eq_neg`).
-Rademacher's theorem gives `g` almost everywhere, and the Lipschitz constant `L` of `K` bounds it
-by `n² L`. So `u` is a weak solution of the equation with the symmetric principal coefficient
-`aₛ`, which is uniformly elliptic with the same constants, the bounded drift `b + g` and the same
-`c` (`TauCeti.PDE.exists_energyFormH1_eq_coefficientSymmetricPart`), and the theorems for
+`(1/2) d/dt ∫ a ∇u · ∇u` only for symmetric `a`. The antisymmetric part `a - aₛ` is a drift: for
+`a - aₛ` with Lipschitz entries and bounded row divergence `gᵢ = ∑ⱼ ∂ⱼ (a - aₛ)ᵢⱼ`,
+`∫ (a - aₛ) ∇u · ∇v = ∫ ⟪g, ∇u⟫ v` on `H¹(Ω) × H¹₀(Ω)`
+(`TauCeti.PDE.energyFormH1_eq_of_transpose_eq_neg`). Rademacher's theorem gives `g` almost
+everywhere, and the Lipschitz constant `N` of `a - aₛ` bounds it by `n² N`. So `u` is a weak
+solution of the equation with the symmetric principal coefficient `aₛ`, which is uniformly elliptic
+with the same constants, the bounded drift `b + g` and the same `c`
+(`TauCeti.PDE.exists_energyFormH1_eq_coefficientSymmetricPart`), and the theorems for
 symmetric coefficients apply to it.
 
 For coefficients depending on time the drift `g(t, x)` must moreover be jointly measurable in
@@ -540,7 +543,7 @@ estimate for symmetric coefficients with the drift bound `β` replaced by `B`: t
 of `a` enters only through its Lipschitz constant `N`, as a drift of size at most `n² N`. No
 regularity of `∂Ω`, no continuity of the symmetric part of `a` in space, no boundedness of `Ω` and
 no sign condition on `c` is needed. -/
-theorem exists_hasWeakLineDerivOn_valueL_norm_sq_add_integral_le_of_lipschitzOnWith_of_lipschitz
+theorem exists_hasWeakLineDerivOn_and_ae_mul_norm_sq_add_integral_le_of_lipschitzOnWith_of_lipschitz
     {L : ℝ} {N : ℝ≥0} (ht : t₀ ≤ t₁)
     (ha : ∀ t ∈ Icc t₀ t₁, AEStronglyMeasurable (a t) (mu.restrict Omega))
     (hell : ∀ t ∈ Icc t₀ t₁, UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) (a t) lam Lam)
@@ -615,14 +618,14 @@ time is the restriction of `u(t)` to `V`, with
 
 `∫_{t₀}^{t₁} ‖U‖²_{W^{2,2}(V)} ≤ 3 C² (1 + δ⁻²)² (δ⁴ λ⁻² (‖F‖² + E) + I)`,
 
-where `‖F‖² = ∫_{t₀}^{t₁} ‖F‖²_{L²}`, and `I` and `E`, the bounds of
-`exists_hasWeakLineDerivOn_valueL_norm_sq_add_integral_le_of_lipschitzOnWith_of_lipschitz` for
-`∫ ‖u‖²_{H¹}` and `∫ ‖∂ₜu‖²_{L²}`, are `I = (λ/2)⁻¹ e^{2κT} (‖u₀‖²_{H¹} + (λ/2)⁻¹ ‖F‖²)` with
-`T = t₁ - t₀` and `κ = λ/2 + |γ| + B²/(2λ)`, and
+where `‖F‖² = ∫_{t₀}^{t₁} ‖F‖²_{L²}`, `I = (λ/2)⁻¹ e^{2κT} (‖u₀‖²_{H¹} + (λ/2)⁻¹ ‖F‖²)` with
+`T = t₁ - t₀` and `κ = λ/2 + |γ| + B²/(2λ)` is the energy-estimate quantity, which bounds
+`∫_{t₀}^{t₁} ‖u‖²_{H¹}` for the symmetric coefficient `aₛ` with drift bound `B`, and
 `E = 2 e^{2 L₊ T / λ} ((Λ + λ/2) ‖u₀‖²_{H¹} + 2 ‖F‖² + 2 (|B| + |γ| + λ/2)² I)` with
-`L₊ = max L 0`. No regularity of `∂Ω`, no boundedness of `Ω` or `V` and no sign condition on `c` is
-needed. -/
-theorem exists_memLp_lowerOrder_eq_restrictL_integral_norm_sq_le_of_lipschitzOnWith_of_lipschitz
+`L₊ = max L 0` is the bound on `(λ/2) ‖u(t)‖²_{H¹} + ∫_{t₀}^{t₁} ‖∂ₜu‖²_{L²}` of
+`exists_hasWeakLineDerivOn_and_ae_mul_norm_sq_add_integral_le_of_lipschitzOnWith_of_lipschitz`. No
+regularity of `∂Ω`, no boundedness of `Ω` or `V` and no sign condition on `c` is needed. -/
+theorem exists_memLp_lowerOrder_eq_restrictL_and_integral_norm_sq_le_of_lipschitzOnWith_of_lipschitz
     (M : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (mu : Measure (EuclideanSpace ℝ ι)) [mu.IsAddHaarMeasure]
       ⦃Omega V : Opens (EuclideanSpace ℝ ι)⦄ ⦃a : ℝ → EuclideanSpace ℝ ι → Matrix ι ι ℝ⦄
@@ -788,8 +791,8 @@ and on every open `V` whose `δ`-thickening is contained in `Ω` it lies in `L²
 
 No symmetry of `a`, no regularity of `∂Ω`, no boundedness of `Ω` or `V` and no sign condition on
 `c` is needed. The dependence of the constants on the parameters is explicit in
-`exists_hasWeakLineDerivOn_valueL_norm_sq_add_integral_le_of_lipschitzOnWith_of_lipschitz` and
-`exists_memLp_lowerOrder_eq_restrictL_integral_norm_sq_le_of_lipschitzOnWith_of_lipschitz`. -/
+`exists_hasWeakLineDerivOn_and_ae_mul_norm_sq_add_integral_le_of_lipschitzOnWith_of_lipschitz` and
+`exists_memLp_lowerOrder_eq_restrictL_and_integral_norm_sq_le_of_lipschitzOnWith_of_lipschitz`. -/
 theorem exists_forall_norm_sq_add_integral_le_and_integral_norm_sq_le_of_lipschitz
     (lam Lam beta gamma L T : ℝ) (K : ℝ≥0) {δ : ℝ} (hδ : 0 < δ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (mu : Measure (EuclideanSpace ℝ ι)) [mu.IsAddHaarMeasure]
@@ -841,7 +844,7 @@ theorem exists_forall_norm_sq_add_integral_le_and_integral_norm_sq_le_of_lipschi
   set B : ℝ := beta + Fintype.card ι ^ 2 * K
   set M : ℝ := (|Lam| + δ * |B| + δ * K + δ ^ 2 * |gamma|) / lam
   obtain ⟨C₀, -, hest⟩ :=
-    exists_memLp_lowerOrder_eq_restrictL_integral_norm_sq_le_of_lipschitzOnWith_of_lipschitz
+    exists_memLp_lowerOrder_eq_restrictL_and_integral_norm_sq_le_of_lipschitzOnWith_of_lipschitz
       (ι := ι) M
   obtain ⟨C, hC, hdata⟩ := exists_forall_le_mul_data (δ := δ) hlam C₀ Lam B gamma L T
   refine ⟨C, hC, fun mu _ Omega a b c t₀ t₁ F u₀ u u' w ht hT hell hK hLip hb hc hb_bound hc_bound
@@ -854,8 +857,8 @@ theorem exists_forall_norm_sq_add_integral_le_and_integral_norm_sq_le_of_lipschi
     (integral_nonneg (μ := volume.restrict (Ioo t₀ t₁)) fun s => sq_nonneg ‖F s‖) rfl rfl
   constructor
   · obtain ⟨d, hd, hdd, hu'd, hdE⟩ :=
-      exists_hasWeakLineDerivOn_valueL_norm_sq_add_integral_le_of_lipschitzOnWith_of_lipschitz ht
-        ha hell hN hLip hb hc hb_bound hc_bound hF h hu hu' heq hw hae h₀
+      exists_hasWeakLineDerivOn_and_ae_mul_norm_sq_add_integral_le_of_lipschitzOnWith_of_lipschitz
+        ht ha hell hN hLip hb hc hb_bound hc_bound hF h hu hu' heq hw hae h₀
     exact ⟨d, hd, hdd, hu'd, hdE.mono fun t htE =>
       hzD (sq_nonneg _) (integral_nonneg fun _ => sq_nonneg _) htE⟩
   · intro V hΩ
