@@ -16,12 +16,16 @@ Fix filling data `S` over a CM field `E` (`TauCeti.SecondMoment.Filling`), with 
 planes, definite index set `κ` of cardinality `k = #κ`, `f` infinite places, and a Bessel system
 at each infinite place of degree `deg_v`.
 
-This file defines two constants of the second-moment estimate that appear in the main inequality
-of the route.
+This file defines two numerical constants attached to filling data. They are the quantities that
+will appear, elsewhere, as the dimension of the forms of the level and as the main term of the
+second-moment bound; this file only introduces them and records that they are positive, and
+proves none of those downstream statements.
 
-* `TauCeti.SecondMoment.Filling.sourceDim`: the dimension `D_X = #Classes · #BesselCoord` of the
-  source forms, the product of the number of rational classes `S.Classes` of the level and the
-  number `#BesselCoord` of index tuples of the local Bessel systems.
+* `TauCeti.SecondMoment.Filling.sourceDim`: the natural number `D_X = #Classes · #BesselCoord`,
+  the product of the number of rational classes `S.Classes` of the level and the number
+  `#BesselCoord` of index tuples of the local Bessel systems. By `finrank_levelForms`, this is the
+  dimension of the forms of the level `S.levelForms ρ` once the coefficient space `W` has
+  dimension `#BesselCoord` (the weight carried by the Bessel systems).
 * `TauCeti.SecondMoment.Filling.mainSecondMoment`: the real number
   `D_X² / (deg · mass_r)`, with `deg = S.besselDegree` the product of the local Bessel degrees and
   `mass_r = TauCeti.standardGenusMass E r` the mass of the genus of the standard hermitian lattice
@@ -34,10 +38,14 @@ of the route.
 
 ## Mathematical context
 
-In the second-moment estimate for the scaled Poincaré map `P` over the finite group, the sum of
-`‖P* s P‖²` is bounded by `(1 + 9 b⁻⁴) · D_X² / (deg · mass_r)`. Here `D_X = S.sourceDim` is the
-dimension of the space of source forms, and `S.mainSecondMoment = D_X² / (deg · mass_r)` is the
-main term in that upper bound.
+These constants are the inputs to a second-moment estimate proved elsewhere, not in this file.
+In that estimate, under the admissible and Weil data carried by `S` and for the scaled Poincaré
+map `P` built from the unitary representation with its amplitude blocks, the Hilbert–Schmidt
+second moment `∑ ‖P* s P‖²` over the finite group of the level is bounded above by
+`(1 + 9 · S.b⁻⁴) · S.mainSecondMoment`, where `S.b` is the bound of the chosen places. The
+constant `S.mainSecondMoment = D_X² / (deg · mass_r)` is the main term of that bound and
+`D_X = S.sourceDim` is the dimension of the forms of the level. Only the definitions and their
+positivity are established here.
 
 ## References
 
@@ -45,8 +53,7 @@ main term in that upper bound.
   `New.Filling.besselDegree` in `grh-lean` (https://github.com/lsernau/grh-lean, Apache 2.0,
   Copyright 2026 Anthropic PBC), revision `72fead102f663d5c7a407964a13dc0cf9d977207`, file
   `grh/src/New/Spanning/Unfolding/Setup.lean`. The mass of the standard genus is
-  `TauCeti.standardGenusMass`, following `New.mass` of
-  `grh/src/New/Spanning/Unfolding/FrameMass.lean`.
+  `TauCeti.standardGenusMass`, defined and credited in its own module.
 -/
 
 public section
@@ -63,7 +70,9 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ϱ : ℕ}
 
 /-- The **source dimension** `D_X = #Classes · #BesselCoord` of filling data: the number of
 rational classes `S.Classes` of the level times the number `#BesselCoord` of index tuples of the
-local Bessel systems. It is the dimension of the source forms. -/
+local Bessel systems. By `finrank_levelForms`, it equals the dimension of the forms of the level
+`S.levelForms ρ` whenever the coefficient space `W` has dimension `#BesselCoord` (not proved
+here). -/
 noncomputable def sourceDim : ℕ := Nat.card S.Classes * Nat.card S.BesselCoord
 
 /-- Unfolds `sourceDim` as the product `#Classes · #BesselCoord`. -/
@@ -77,9 +86,9 @@ theorem sourceDim_pos : 0 < S.sourceDim :=
 /-- The **main second moment** `D_X² / (deg · mass_r)` of filling data: the square of the source
 dimension `D_X = S.sourceDim` over the product of the Bessel degree `deg = S.besselDegree` and the
 mass `mass_r = TauCeti.standardGenusMass E r` of the genus of the standard hermitian lattice
-`𝒪_E^r` of rank `r = #(BesselIndex ϱ κ)`. It is the main term in the upper bound
-`(1 + 9 b⁻⁴) · S.mainSecondMoment` for the second moment of the scaled Poincaré map over the
-finite group. -/
+`𝒪_E^r` of rank `r = #(BesselIndex ϱ κ)`. It is the intended main term of the upper bound
+`(1 + 9 · S.b⁻⁴) · S.mainSecondMoment` for the second moment of the scaled Poincaré map over the
+finite group, a bound established elsewhere and not in this file. -/
 noncomputable def mainSecondMoment : ℝ :=
   (S.sourceDim : ℝ) ^ 2 / (S.besselDegree * (standardGenusMass E (Fintype.card (BesselIndex ϱ κ))))
 
