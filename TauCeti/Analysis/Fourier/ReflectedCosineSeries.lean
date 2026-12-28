@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Fourier.AddCircle
+import TauCeti.Algebra.Order.Interval.Set.Group
 import TauCeti.Analysis.Fourier.FourierCoeffOn
 
 /-!
@@ -13,9 +14,12 @@ import TauCeti.Analysis.Fourier.FourierCoeffOn
 
 For a real function `f` continuous on `[a, b]`, the function `f(x) + f(a + b − x)` takes the same
 value at `a` and at `b`, so its `(b − a)`-periodic extension is continuous. That extension is even
-about `a`, and its Fourier series is a series of the cosines `cos(2πk(x − a)/(b − a))` with the
-integrals of `f` against them as coefficients. If these coefficients are summable, the series
-converges to `f(x) + f(a + b − x)` on `[a, b]`. At the midpoint this gives the value of `f` itself.
+about `a`, and its Fourier series is a cosine series: the constant term is
+`(2/(b − a)) ∫_a^b f(t) dt`, and the coefficient of `cos(2πk(x − a)/(b − a))` for `k ≥ 1` is
+`(4/(b − a)) ∫_a^b f(t) cos(2πk(t − a)/(b − a)) dt`. If these coefficients are summable, the series
+converges to `f(x) + f(a + b − x)` on `[a, b]`. The theorems below state this for the unnormalized
+integrals, that is, multiplied by `(b − a)/4` and with the constant term on the other side. At the
+midpoint this gives the value of `f` itself.
 
 ## Main results
 
@@ -70,7 +74,7 @@ private theorem fourierCoeffOn_add_reflect (hab : a < b) (hf : ContinuousOn f (I
   have hfr : ContinuousOn (fun t ↦ (f (a + b - t) : ℂ)) (uIcc a b) := by
     refine hfc.comp (by fun_prop) fun t ht ↦ ?_
     rw [uIcc_of_le hab.le] at ht ⊢
-    exact ⟨by linarith [ht.2], by linarith [ht.1]⟩
+    exact add_sub_mem_Icc ht
   have h₁ : IntervalIntegrable (fun t ↦ e t * (f t : ℂ)) volume a b :=
     (he.continuousOn.mul hfc).intervalIntegrable
   have h₂ : IntervalIntegrable (fun t ↦ e t * (f (a + b - t) : ℂ)) volume a b :=
@@ -114,8 +118,8 @@ private theorem norm_fourierCoeffOn_add_reflect (hab : a < b) (hf : ContinuousOn
   have h : ‖cexp (-(2 * π * I * n * a / (b - a)))‖ = 1 := by
     rw [show -(2 * π * I * n * a / (b - a)) = (-(2 * π * n * a / (b - a)) : ℝ) * I by
       push_cast; ring, norm_exp_ofReal_mul_I]
-  rw [fourierCoeffOn_add_reflect hab hf, norm_mul, norm_mul, h, norm_real, norm_real, norm_inv,
-    norm_mul, Real.norm_ofNat, Real.norm_eq_abs, Real.norm_eq_abs]
+  simp only [fourierCoeffOn_add_reflect hab hf, norm_mul, h, norm_real, norm_inv, Real.norm_ofNat,
+    Real.norm_eq_abs]
   ring
 
 /-- **The cosine series of a reflected function.** If `f` is continuous on `[a, b]` and its
@@ -141,7 +145,7 @@ theorem hasSum_cos_mul_integral_mul_cos (hab : a < b) (hf : ContinuousOn f (Icc 
   have hsum := hasSum_fourier_smul_fourierCoeffOn hab
     (f := fun t ↦ ((f t + f (a + b - t) : ℝ) : ℂ))
     (continuous_ofReal.comp_continuousOn (hf.add (hf.comp (by fun_prop)
-      fun t ht ↦ ⟨by linarith [ht.2], by linarith [ht.1]⟩)))
+      fun t ht ↦ add_sub_mem_Icc ht)))
     ((hCZ.abs.mul_left (2 * |b - a|⁻¹)).congr fun n ↦
       (norm_fourierCoeffOn_add_reflect hab hf n).symm)
     hx
@@ -155,13 +159,15 @@ theorem hasSum_cos_mul_integral_mul_cos (hab : a < b) (hf : ContinuousOn f (Icc 
   rw [← hasSum_ofReal]
   convert h using 1
   · ext k
-    have hcos := two_cos ((k + 1 : ℕ) * (2 * π * (x - a) / (b - a) : ℝ))
-    rw [← hCk, hCneg, Int.cast_neg, Int.cast_natCast, neg_mul, ← mul_assoc, ← neg_mul, ← mul_add,
-      ← hcos, show 2 * π * (k + 1) * (x - a) / (b - a) =
-        (k + 1 : ℕ) * (2 * π * (x - a) / (b - a)) by push_cast; ring]
-    push_cast
-    field_simp
-    ring
+    have harg : 2 * π * (k + 1) * (x - a) / (b - a) =
+        (k + 1 : ℕ) * (2 * π * (x - a) / (b - a)) := by push_cast; ring
+    rw [← hCk, harg]
+    generalize 2 * π * (x - a) / (b - a) = θ
+    have hcos := two_cos ((k + 1 : ℕ) * (θ : ℂ))
+    simp only [hCneg, Int.cast_neg, Int.cast_natCast, ofReal_mul, ofReal_cos, ofReal_natCast,
+      neg_mul, mul_assoc] at hcos ⊢
+    linear_combination ((b - a : ℂ) * (b - a : ℂ)⁻¹ * C (k + 1 : ℕ) / 2) * hcos -
+      cos ((k + 1 : ℕ) * θ) * C (k + 1 : ℕ) * mul_inv_cancel₀ hba
   · have hC0 : ∫ t in a..b, f t = C 0 := by simp [hC]
     rw [hC0]
     simp only [Finset.sum_range_one, Nat.cast_zero, neg_zero, Int.cast_zero, zero_mul,

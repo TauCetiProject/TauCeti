@@ -64,6 +64,9 @@ inequality, which gives DLMF 6.2.11 as an improper integral. In the right half-p
 * `TauCeti.sinIntegral_conj` and its companions: `Si`, `Cin`, `Shi` commute with conjugation,
   and `Ci`, `Chi` do so on `slitPlane`; all five are real on the closed positive real axis, and
   `TauCeti.sinIntegral_ofReal`: `Si(x) = Real.sineIntegral x`.
+* `TauCeti.hasDerivAt_re_cosIntegral`, `TauCeti.hasDerivAt_re_sinIntegralTail`,
+  `TauCeti.hasDerivAt_re_cosIntegralCin`: the derivatives of the real functions `Re Ci(x)`,
+  `Re si(x)` (both for `x ≠ 0`) and `Re Cin(x)`.
 * `TauCeti.norm_cosIntegral_le`, `TauCeti.norm_sinIntegralTail_le`: both `Ci` and `si` are at most
   `e^{|Im z|}/Re z` in norm for `Re z > 0`.
 * `TauCeti.tendsto_sinIntegral_ofReal_atTop`, `TauCeti.tendsto_cosIntegral_ofReal_atTop`:
@@ -558,11 +561,33 @@ theorem cosIntegral_ofReal_im {x : ℝ} (hx : 0 ≤ x) : (cosIntegral x).im = 0 
 theorem ofReal_re_cosIntegral {x : ℝ} (hx : 0 ≤ x) : ((cosIntegral x).re : ℂ) = cosIntegral x :=
   Complex.ext rfl (cosIntegral_ofReal_im hx).symm
 
-/-- The real function `x ↦ Re Ci(x)` has derivative `cos x / x` at every `x > 0`. -/
-theorem hasDerivAt_re_cosIntegral {x : ℝ} (hx : 0 < x) :
+/-- The real function `x ↦ Re Cin(x)` is continuous. -/
+@[fun_prop]
+theorem continuous_re_cosIntegralCin : Continuous fun x : ℝ ↦ (cosIntegralCin x).re :=
+  Complex.continuous_re.comp (differentiable_cosIntegralCin.continuous.comp continuous_ofReal)
+
+/-- The real function `x ↦ Re Cin(x)` has derivative `(1 − cos x)/x`. At `x = 0` the junk value
+`0/0 = 0` is the true derivative. -/
+theorem hasDerivAt_re_cosIntegralCin (x : ℝ) :
+    HasDerivAt (fun x : ℝ ↦ (cosIntegralCin x).re) ((1 - Real.cos x) / x) x := by
+  have h := (hasDerivAt_cosIntegralCin x).real_of_complex
+  rwa [← ofReal_cos, ← ofReal_one, ← ofReal_sub, ← ofReal_div, ofReal_re] at h
+
+/-- On the whole real axis `Re Ci(x) = γ + ln |x| − Re Cin(x)`, where `Real.log x = ln |x|`. -/
+theorem re_cosIntegral_ofReal (x : ℝ) :
+    (cosIntegral x).re =
+      Real.eulerMascheroniConstant + Real.log x - (cosIntegralCin x).re := by
+  simp only [cosIntegral_def, add_re, neg_re, ofReal_re, log_ofReal_re]
+  ring
+
+/-- The real function `x ↦ Re Ci(x)` has derivative `cos x / x` at every `x ≠ 0`. -/
+theorem hasDerivAt_re_cosIntegral {x : ℝ} (hx : x ≠ 0) :
     HasDerivAt (fun x : ℝ ↦ (cosIntegral x).re) (Real.cos x / x) x := by
-  have := (hasDerivAt_cosIntegral (Complex.ofReal_mem_slitPlane.2 hx)).real_of_complex
-  rwa [← Complex.ofReal_cos, ← Complex.ofReal_div, Complex.ofReal_re] at this
+  rw [funext re_cosIntegral_ofReal]
+  refine (((Real.hasDerivAt_log hx).const_add _).sub
+    (hasDerivAt_re_cosIntegralCin x)).congr_deriv ?_
+  field_simp
+  ring
 
 /-- The real function `x ↦ Re si(x)` has derivative `sin x / x` at every `x ≠ 0`. -/
 theorem hasDerivAt_re_sinIntegralTail {x : ℝ} (hx : x ≠ 0) :

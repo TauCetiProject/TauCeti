@@ -8,11 +8,12 @@ module
 public import TauCeti.Analysis.LaplaceTransform.Basic
 public import TauCeti.Analysis.SpecialFunctions.ExpIntegral.SinCosIntegral.Basic
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arctan
-import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.LaplaceTransform.Elementary
 import TauCeti.Analysis.LaplaceTransform.PowerLog
-import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.Analysis.SpecialFunctions.Complex.Arctan
+import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
+import TauCeti.Analysis.SpecialFunctions.ExpIntegral.LaplaceTransform
 
 /-!
 # Definite integrals of the sine and cosine integrals
@@ -20,14 +21,14 @@ import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 The Laplace transforms of `Ci` and `si` and the integrals over `(0, ∞)` of their products with
 each other and with `cos` and `sin` (DLMF §6.14).
 
-The Laplace transform of `t ↦ Ein(ct)` is `(ln(s + c) − ln s)/s`, by Fubini's theorem. Those of
-`Cin` and `Si` are its combinations at `c = ±i`, and the transform of the logarithm gives those
+The Laplace transform of `t ↦ Ein(ct)` is `(ln(s + c) − ln s)/s`
+(`TauCeti.hasLaplace_expIntegralEin_mul`). Those of `Cin` and `Si` are its combinations at `c = ±i`,
+and the transform of the logarithm gives those
 of `Ci` and `si`. The other integrals come from explicit antiderivatives, such as
 `t Ci(t)² − 2 sin t Ci(t) + Si(2t)` for `Ci(t)²`, and the bounds `|Ci(t)|, |si(t)| ≤ 1/t`.
 
 ## Main results
 
-* `TauCeti.hasLaplace_expIntegralEin_mul`: the Laplace transform of `t ↦ Ein(ct)`.
 * `TauCeti.hasLaplace_cosIntegral`: `∫₀^∞ e^{−st} Ci(t) dt = −ln(1 + s²)/(2s)` (DLMF 6.14.2).
 * `TauCeti.hasLaplace_sinIntegralTail`: `∫₀^∞ e^{−st} si(t) dt = −(arctan s)/s` (DLMF 6.14.3).
 * `TauCeti.tendsto_integral_cos_mul_cosIntegral`,
@@ -41,6 +42,17 @@ of `Ci` and `si`. The other integrals come from explicit antiderivatives, such a
 
 * NIST *Digital Library of Mathematical Functions*, §6.14, <https://dlmf.nist.gov/6.14>.
 * F. W. J. Olver, *Asymptotics and Special Functions*, A K Peters, 1997, Ch. 2, Ex. 3.4, p. 43.
+
+The evaluations follow B. Braams, `lean-DLMF` (<https://github.com/bjbraams/lean-DLMF>). The
+statements of DLMF 6.14.2, 6.14.3 and 6.14.5–6.14.7 are those of `cosIntegral_laplace`,
+`sinIntegralTail_laplace`, `cosIntegral_fourier_integral`, `trigIntegral_squared_integrals` and
+`trigIntegral_product_integral` in `DLMF/ExpIntegrals/ZerosIntegrals.lean`. The antiderivatives
+and integrations by parts behind 6.14.5–6.14.7 follow those in
+`DLMF/ExpIntegrals/TransformTools/LaplaceAndFourier.lean`
+(`tendsto_integral_cos_mul_cosIntegral`, `tendsto_integral_sin_mul_sinIntegralTail`) and
+`DLMF/ExpIntegrals/TransformTools/CosIntegralMoments.lean` (`integral_cosIntegral_sq`,
+`integral_sinIntegralTail_sq`, `integral_cosIntegral_mul_sinIntegralTail`). There the Laplace
+transforms are obtained from those of `E₁`, `cos` and `sin`; here they come from that of `Ein`.
 -/
 
 public section
@@ -54,130 +66,17 @@ namespace TauCeti
 
 /-! ### Laplace transforms -/
 
-/-- `‖e^{−st} (1 − e^{−ctu})/u‖ ≤ ‖c‖ t e^{−δt}` for `0 < u ≤ 1`, when `δ` is at most the real parts
-of `s` and `s + c`. -/
-private theorem norm_exp_mul_one_sub_exp_div_le {c s : ℂ} {δ t u : ℝ} (hδ : δ ≤ s.re)
-    (hδ' : δ ≤ (s + c).re) (ht : 0 ≤ t) (hu : u ∈ Ioc (0 : ℝ) 1) :
-    ‖cexp (-s * t) * ((1 - cexp (-(c * t * u))) / u)‖ ≤ ‖c‖ * (t * Real.exp (-δ * t)) := by
-  have hderiv (r : ℝ) : HasDerivAt (fun r : ℝ ↦ cexp (-(s + c * r) * t))
-      (cexp (-(s + c * r) * t) * (-c * t)) r := by
-    have h : HasDerivAt (fun r : ℂ ↦ -(s + c * r) * t) (-c * t) (r : ℂ) := by
-      simpa using ((((hasDerivAt_id (r : ℂ)).const_mul c).const_add s).neg.mul_const (t : ℂ))
-    exact h.cexp.comp_ofReal
-  have hbound (r : ℝ) (hr : r ∈ Ico 0 u) :
-      ‖cexp (-(s + c * r) * t) * (-c * t)‖ ≤ ‖c‖ * t * Real.exp (-δ * t) := by
-    have hre : (-(s + c * r) * t).re ≤ -δ * t := by
-      have hr1 : r ≤ 1 := hr.2.le.trans hu.2
-      simp only [add_re] at hδ'
-      simp only [mul_re, neg_re, add_re, ofReal_re, ofReal_im, mul_zero, sub_zero]
-      exact mul_le_mul_of_nonneg_right (by nlinarith [hr.1]) ht
-    rw [norm_mul, norm_mul, norm_neg, norm_real, Real.norm_of_nonneg ht, norm_exp, mul_comm]
-    gcongr
-  have h := norm_image_sub_le_of_norm_deriv_le_segment' (a := 0) (b := u)
-    (fun r _ ↦ (hderiv r).hasDerivWithinAt) hbound u (right_mem_Icc.2 hu.1.le)
-  have heq : cexp (-s * t) * ((1 - cexp (-(c * t * u))) / u) =
-      -(cexp (-(s + c * u) * t) - cexp (-(s + c * (0 : ℝ)) * t)) / u := by
-    rw [show -(s + c * u) * t = -s * t + -(c * t * u) by ring, Complex.exp_add]
-    simp only [ofReal_zero, mul_zero, add_zero]
-    ring
-  rw [heq, norm_div, norm_neg, norm_real, Real.norm_of_nonneg hu.1.le, div_le_iff₀ hu.1]
-  linarith
-
-/-- The kernel of the double integral for the Laplace transform of `t ↦ Ein(ct)` is integrable on
-`(0, ∞) × (0, 1]`. -/
-private theorem integrable_exp_mul_one_sub_exp_div {c s : ℂ} (hs : 0 < s.re)
-    (hsc : 0 < (s + c).re) :
-    Integrable (Function.uncurry fun t u : ℝ ↦ cexp (-s * t) * ((1 - cexp (-(c * t * u))) / u))
-      ((volume.restrict (Ioi 0)).prod (volume.restrict (Ioc (0 : ℝ) 1))) := by
-  have hg : IntegrableOn (fun t : ℝ ↦ t * Real.exp (-min s.re (s + c).re * t)) (Ioi 0) := by
-    simpa using integrableOn_rpow_mul_exp_neg_mul_rpow (s := 1) (p := 1) (by norm_num) one_pos
-      (lt_min hs hsc)
-  refine ((hg.const_mul ‖c‖).mul_prod (integrable_const (1 : ℝ))).mono'
-    (Measurable.aestronglyMeasurable (by fun_prop)) ?_
-  rw [Measure.prod_restrict]
-  filter_upwards [ae_restrict_mem (measurableSet_Ioi.prod measurableSet_Ioc)] with p hp
-  rw [mul_one]
-  exact norm_exp_mul_one_sub_exp_div_le (min_le_left _ _) (min_le_right _ _) hp.1.le hp.2
-
-/-- If `s` and `s + c` lie in the open right half-plane, so does `s + cu` for `u ∈ [0, 1]`. -/
-private theorem re_add_mul_ofReal_pos {c s : ℂ} (hs : 0 < s.re) (hsc : 0 < (s + c).re) {u : ℝ}
-    (hu : u ∈ Icc (0 : ℝ) 1) : 0 < (s + c * u).re := by
-  simp only [add_re, mul_re, ofReal_re, ofReal_im, mul_zero, sub_zero] at hsc ⊢
-  rcases le_total 0 c.re with h | h
-  · linarith [mul_nonneg h hu.1]
-  · linarith [mul_le_mul_of_nonpos_left hu.2 h]
-
-/-- The inner integral over `t` of the double integral for the Laplace transform of
-`t ↦ Ein(ct)`. -/
-private theorem integral_exp_mul_one_sub_exp_div {c s : ℂ} (hs : 0 < s.re)
-    (hsc : 0 < (s + c).re) {u : ℝ} (hu : u ∈ Ioc (0 : ℝ) 1) :
-    ∫ t in Ioi (0 : ℝ), cexp (-s * t) * ((1 - cexp (-(c * t * u))) / u) =
-      c / (s + c * u) / s := by
-  have hs0 : s ≠ 0 := fun h ↦ by simp [h] at hs
-  have hu0 : (u : ℂ) ≠ 0 := ofReal_ne_zero.2 hu.1.ne'
-  have hsu := re_add_mul_ofReal_pos hs hsc (Ioc_subset_Icc_self hu)
-  have hne : s + c * u ≠ 0 := fun h ↦ by simp [h] at hsu
-  have h₂ := hasLaplace_cexp_mul (w := -(c * u)) (s := s)
-    (by simp only [add_re] at hsu; rw [neg_re]; linarith)
-  rw [sub_neg_eq_add] at h₂
-  calc _ = (u : ℂ)⁻¹ • (s⁻¹ - (s + c * u)⁻¹) := by
-        rw [← (((hasLaplace_one hs).sub h₂).const_smul (u : ℂ)⁻¹).integral_eq]
-        refine integral_congr_ae (.of_forall fun t ↦ ?_)
-        simp only [Pi.smul_apply, Pi.sub_apply, smul_eq_mul]
-        ring_nf
-    _ = _ := by rw [smul_eq_mul, inv_sub_inv hs0 hne]; field_simp; ring
-
-/-- For `Re s > 0` and `Re (s + c) > 0`, the function `t ↦ Ein(ct)` has Laplace transform
-`(ln(s + c) − ln s)/s`. -/
-theorem hasLaplace_expIntegralEin_mul {c s : ℂ} (hs : 0 < s.re) (hsc : 0 < (s + c).re) :
-    HasLaplace (fun t : ℝ ↦ expIntegralEin (c * t)) s ((log (s + c) - log s) / s) := by
-  have hF := integrable_exp_mul_one_sub_exp_div hs hsc
-  have hinner (t : ℝ) :
-      ∫ u in Ioc (0 : ℝ) 1, cexp (-s * t) * ((1 - cexp (-(c * t * u))) / u) =
-        cexp (-s * t) • expIntegralEin (c * t) := by
-    rw [expIntegralEin_def, smul_eq_mul, ← intervalIntegral.integral_const_mul,
-      intervalIntegral.integral_of_le zero_le_one]
-  refine .intro (hF.integral_prod_left.congr (.of_forall hinner)) ?_
-  simp only [← hinner]
-  rw [integral_integral_swap hF,
-    setIntegral_congr_fun measurableSet_Ioc fun u hu ↦ integral_exp_mul_one_sub_exp_div hs hsc hu,
-    ← intervalIntegral.integral_of_le zero_le_one]
-  have hre {u : ℝ} (hu : u ∈ uIcc (0 : ℝ) 1) : 0 < (s + c * u).re :=
-    re_add_mul_ofReal_pos hs hsc (by rwa [uIcc_of_le zero_le_one] at hu)
-  have hderiv (u : ℝ) (hu : u ∈ uIcc (0 : ℝ) 1) :
-      HasDerivAt (fun u : ℝ ↦ log (s + c * u) / s) (c / (s + c * u) / s) u := by
-    have h : HasDerivAt (fun u : ℂ ↦ s + c * u) c (u : ℂ) := by
-      simpa using ((hasDerivAt_id (u : ℂ)).const_mul c).const_add s
-    exact ((h.clog (mem_slitPlane_iff.2 (.inl (hre hu)))).comp_ofReal).div_const s
-  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv
-    (ContinuousOn.intervalIntegrable fun u hu ↦ ?_)]
-  · simp [sub_div]
-  · have hne : s + c * u ≠ 0 := fun h ↦ by simpa [h] using hre hu
-    exact ContinuousAt.continuousWithinAt (by fun_prop (disch := exact hne))
-
 /-- For `Re s > 0`, the function `Cin` has Laplace transform `(ln(1 + s²) − 2 ln s)/(2s)`. -/
 theorem hasLaplace_cosIntegralCin {s : ℂ} (hs : 0 < s.re) :
     HasLaplace (fun t : ℝ ↦ cosIntegralCin t) s ((log (1 + s ^ 2) - 2 * log s) / (2 * s)) := by
   have h₁ := hasLaplace_expIntegralEin_mul (c := I) hs (by simpa using hs)
   have h₂ := hasLaplace_expIntegralEin_mul (c := -I) hs (by simpa using hs)
-  have hre (c : ℂ) (hc : c.re = 0) : 0 < (s + c).re := by simpa [hc] using hs
-  have hne {c : ℂ} (hc : c.re = 0) : s + c ≠ 0 := fun h ↦ by simpa [h] using hre c hc
-  -- The arguments of `s ± i` lie in `(−π/2, π/2)`.
-  have harg {c : ℂ} (hc : c.re = 0) : |arg (s + c)| < π / 2 :=
-    abs_arg_lt_pi_div_two_iff.2 (.inl (hre c hc))
-  have hlog : log (1 + s ^ 2) = log (s + I) + log (s + -I) := by
-    have ha := abs_lt.1 (harg I_re)
-    have hb := abs_lt.1 (harg (c := -I) (by simp))
-    rw [← log_mul (hne I_re) (hne (by simp)) ⟨by linarith [ha.1, hb.1], by linarith [ha.2, hb.2]⟩]
-    congr 1
-    linear_combination I_sq
-  have h := (h₁.add h₂).const_smul (1 / 2 : ℂ)
-  have hs0 : s ≠ 0 := by simpa using hne zero_re
-  convert h using 1
+  have hs0 := ne_zero_of_re_pos hs
+  convert (h₁.add h₂).const_smul (1 / 2 : ℂ) using 1
   · ext t
     simp only [Pi.smul_apply, Pi.add_apply, smul_eq_mul, cosIntegralCin_eq_expIntegralEin]
     ring
-  · rw [hlog, smul_eq_mul]
+  · rw [log_one_add_sq_of_re_pos hs, ← sub_eq_add_neg, smul_eq_mul]
     field_simp
     ring
 
@@ -186,44 +85,21 @@ theorem hasLaplace_sinIntegral {s : ℂ} (hs : 0 < s.re) :
     HasLaplace (fun t : ℝ ↦ sinIntegral t) s ((π / 2 - arctan s) / s) := by
   have h₁ := hasLaplace_expIntegralEin_mul (c := I) hs (by simpa using hs)
   have h₂ := hasLaplace_expIntegralEin_mul (c := -I) hs (by simpa using hs)
-  have hre (c : ℂ) (hc : c.re = 0) : 0 < (s + c).re := by simpa [hc] using hs
-  have hne {c : ℂ} (hc : c.re = 0) : s + c ≠ 0 := fun h ↦ by simpa [h] using hre c hc
-  -- `(1 + is)/(1 − is) = e^{ln(s − i) − ln(s + i) + πi}`, with the exponent in the principal strip.
-  have harctan : arctan s = π / 2 + I / 2 * (log (s + I) - log (s + -I)) := by
-    have hexp : (1 + s * I) / (1 - s * I) =
-        cexp (log (s + -I) - log (s + I) + π * I) := by
-      have h1 : 1 - s * I ≠ 0 := by
-        rw [show 1 - s * I = -I * (s + I) by linear_combination I_sq]
-        exact mul_ne_zero (neg_ne_zero.2 I_ne_zero) (hne I_re)
-      rw [Complex.exp_add, Complex.exp_sub, exp_log (hne I_re), exp_log (hne (by simp)),
-        exp_pi_mul_I, div_mul_eq_mul_div, div_eq_div_iff h1 (hne I_re)]
-      linear_combination 2 * s * I_sq
-    have ha := abs_lt.1 (abs_arg_lt_pi_div_two_iff.2 (.inl (hre I I_re)))
-    have hb := abs_lt.1 (abs_arg_lt_pi_div_two_iff.2 (.inl (hre (-I) (by simp))))
-    have hlt : arg (s + -I) ≤ arg (s + I) := by
-      rw [arg_eq_arctan_of_re_pos (hre _ (by simp)), arg_eq_arctan_of_re_pos (hre _ I_re)]
-      refine Real.arctan_mono ?_
-      simp only [add_im, neg_im, I_im, add_re, neg_re, I_re, neg_zero, add_zero]
-      gcongr
-      norm_num
-    rw [arctan, hexp, log_exp (by simp [log_im]; linarith) (by simp [log_im]; linarith)]
-    linear_combination (-(π : ℂ) / 2) * I_sq
-  have h := (h₁.sub h₂).const_smul (1 / (2 * I) : ℂ)
-  have hs0 : s ≠ 0 := by simpa using hne zero_re
-  convert h using 1
+  have hs0 := ne_zero_of_re_pos hs
+  convert (h₁.sub h₂).const_smul (1 / (2 * I) : ℂ) using 1
   · ext t
     simp only [Pi.smul_apply, Pi.sub_apply, smul_eq_mul, sinIntegral_eq_expIntegralEin]
     ring
-  · rw [harctan, smul_eq_mul]
+  · rw [arctan_eq_log_add_I_sub_log_sub_I hs, ← sub_eq_add_neg, smul_eq_mul]
     field_simp
-    linear_combination (-(log (s + I) - log (s + -I))) * I_sq
+    linear_combination (-(log (s + I) - log (s - I))) * I_sq
 
 /-- **DLMF 6.14.2**: `∫₀^∞ e^{−st} Ci(t) dt = −ln(1 + s²)/(2s)` for `Re s > 0`. -/
 theorem hasLaplace_cosIntegral {s : ℂ} (hs : 0 < s.re) :
     HasLaplace (fun t : ℝ ↦ cosIntegral t) s (-log (1 + s ^ 2) / (2 * s)) := by
   have h := ((hasLaplace_cosIntegralCin hs).neg.add (hasLaplace_log hs)).add
     (hasLaplace_const (Real.eulerMascheroniConstant : ℂ) hs)
-  have hs0 : s ≠ 0 := fun h ↦ by simp [h] at hs
+  have hs0 := ne_zero_of_re_pos hs
   convert (hasLaplace_congr_Ioi (g := fun t : ℝ ↦ cosIntegral t) fun t ht ↦ ?_).1 h using 1
   · rw [smul_eq_mul]
     field_simp
@@ -250,12 +126,14 @@ private def ci (x : ℝ) : ℝ := (cosIntegral x).re
 /-- The real function `si`. -/
 private def sit (x : ℝ) : ℝ := Real.sineIntegral x - π / 2
 
-private theorem hasDerivAt_sineIntegral {x : ℝ} (hx : 0 < x) :
+private theorem hasDerivAt_sineIntegral {x : ℝ} (hx : x ≠ 0) :
     HasDerivAt Real.sineIntegral (Real.sin x / x) x :=
-  Real.sinc_of_ne_zero hx.ne' ▸ Real.hasDerivAt_sineIntegral x
+  Real.sinc_of_ne_zero hx ▸ Real.hasDerivAt_sineIntegral x
 
-private theorem hasDerivAt_sit {x : ℝ} (hx : 0 < x) : HasDerivAt sit (Real.sin x / x) x :=
-  (hasDerivAt_sineIntegral hx).sub_const _
+private theorem hasDerivAt_sit {x : ℝ} (hx : x ≠ 0) : HasDerivAt sit (Real.sin x / x) x := by
+  have h := hasDerivAt_re_sinIntegralTail hx
+  simp only [sinIntegralTail_ofReal, ofReal_re] at h
+  exact h
 
 private theorem continuous_sit : Continuous sit :=
   Real.continuous_sineIntegral.sub continuous_const
@@ -277,21 +155,16 @@ private theorem tendsto_sit_atTop : Tendsto sit atTop (𝓝 0) := by
   refine ((continuous_re.tendsto _).comp tendsto_sinIntegralTail_ofReal_atTop).congr fun x ↦ ?_
   rw [Function.comp_apply, sinIntegralTail_ofReal, ofReal_re, sit]
 
-/-- `ci(x) = γ + ln x − Cin(x)`. -/
-private theorem ci_eq {x : ℝ} (hx : 0 ≤ x) :
-    ci x = Real.eulerMascheroniConstant + Real.log x - (cosIntegralCin x).re := by
-  simp only [ci, cosIntegral_def, ← ofReal_log hx, add_re, neg_re, ofReal_re]
-  ring
+/-- `ci(x) = γ + ln |x| − Cin(x)`. -/
+private theorem ci_eq (x : ℝ) :
+    ci x = Real.eulerMascheroniConstant + Real.log x - (cosIntegralCin x).re :=
+  re_cosIntegral_ofReal x
 
-private theorem continuous_re_cosIntegralCin : Continuous fun x : ℝ ↦ (cosIntegralCin x).re :=
-  continuous_re.comp (differentiable_cosIntegralCin.continuous.comp continuous_ofReal)
-
-private theorem intervalIntegrable_ci {T : ℝ} (hT : 0 ≤ T) : IntervalIntegrable ci volume 0 T := by
-  refine ((intervalIntegrable_const (c := Real.eulerMascheroniConstant)).add
+private theorem intervalIntegrable_ci (a b : ℝ) : IntervalIntegrable ci volume a b := by
+  rw [funext ci_eq]
+  exact ((intervalIntegrable_const (c := Real.eulerMascheroniConstant)).add
     intervalIntegral.intervalIntegrable_log').sub
-    (continuous_re_cosIntegralCin.intervalIntegrable 0 T) |>.congr fun x hx ↦ ?_
-  rw [uIoc_of_le hT] at hx
-  exact (ci_eq hx.1.le).symm
+    (continuous_re_cosIntegralCin.intervalIntegrable a b)
 
 /-- The logarithmic singularity of `ci` at `0` is weaker than every power. -/
 private theorem tendsto_rpow_mul_ci {r : ℝ} (hr : 0 < r) :
@@ -305,8 +178,8 @@ private theorem tendsto_rpow_mul_ci {r : ℝ} (hr : 0 < r) :
   have h := (h₁.mul h₂).add (tendsto_log_mul_rpow_nhdsGT_zero hr)
   rw [zero_mul, zero_add] at h
   refine h.congr' ?_
-  filter_upwards [self_mem_nhdsWithin] with x hx
-  rw [ci_eq (mem_Ioi.1 hx).le]
+  filter_upwards with x
+  rw [ci_eq]
   ring
 
 /-- If `|g(x)| ≤ |x|` for all `x`, then `g(x) ci(x) → 0` as `x → 0+`. -/
@@ -334,14 +207,9 @@ private theorem abs_mul_sit_le {x : ℝ} (hx : 0 < x) : |x * sit x| ≤ 1 := by
   rw [abs_mul, abs_of_pos hx, ← le_div_iff₀' hx]
   exact abs_sit_le hx
 
-private theorem hasDerivAt_re_cosIntegralCin (x : ℝ) :
-    HasDerivAt (fun x : ℝ ↦ (cosIntegralCin x).re) ((1 - Real.cos x) / x) x := by
-  have h := (hasDerivAt_cosIntegralCin x).real_of_complex
-  rwa [← ofReal_cos, ← ofReal_one, ← ofReal_sub, ← ofReal_div, ofReal_re] at h
-
-private theorem hasDerivAt_sineIntegral_two_mul {x : ℝ} (hx : 0 < x) :
+private theorem hasDerivAt_sineIntegral_two_mul {x : ℝ} (hx : x ≠ 0) :
     HasDerivAt (fun x ↦ Real.sineIntegral (2 * x)) (Real.sin (2 * x) / x) x := by
-  refine ((hasDerivAt_sineIntegral (by positivity : 0 < 2 * x)).comp x
+  refine ((hasDerivAt_sineIntegral (mul_ne_zero two_ne_zero hx)).comp x
     ((hasDerivAt_id x).const_mul 2)).congr_deriv ?_
   field_simp
 
@@ -354,7 +222,7 @@ private theorem tendsto_sineIntegral_two_mul :
 private theorem integral_cos_mul_ci {T : ℝ} (hT : 0 ≤ T) :
     ∫ t in (0 : ℝ)..T, Real.cos t * ci t =
       Real.sin T * ci T - Real.sineIntegral (2 * T) / 2 := by
-  have hderiv {x : ℝ} (hx : 0 < x) :
+  have hderiv {x : ℝ} (hx : x ≠ 0) :
       HasDerivAt (fun x ↦ Real.sin x * ci x - Real.sineIntegral (2 * x) / 2)
         (Real.cos x * ci x) x := by
     have h : HasDerivAt ci (Real.cos x / x) x := hasDerivAt_re_cosIntegral hx
@@ -368,12 +236,12 @@ private theorem integral_cos_mul_ci {T : ℝ} (hT : 0 ≤ T) :
     simpa using (tendsto_mul_ci fun _ ↦ Real.abs_sin_le_abs).sub
       ((h.tendsto 0).mono_left nhdsWithin_le_nhds)
   rw [intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le hT (fun x hx ↦ ?_)
-    (fun x hx ↦ hderiv hx.1)
-    ((intervalIntegrable_ci hT).continuousOn_mul Real.continuous_cos.continuousOn)]
+    (fun x hx ↦ hderiv hx.1.ne')
+    ((intervalIntegrable_ci 0 T).continuousOn_mul Real.continuous_cos.continuousOn)]
   · simp
   · rcases hx.1.eq_or_lt with rfl | hx0
     · exact (continuousWithinAt_Ioi_iff_Ici.1 h0).mono Icc_subset_Ici_self
-    · exact (hderiv hx0).continuousAt.continuousWithinAt
+    · exact (hderiv hx0.ne').continuousAt.continuousWithinAt
 
 /-- `∫₀ᵀ sin t si(t) dt = Si(2T)/2 − cos T si(T) − π/2`. -/
 private theorem integral_sin_mul_sit {T : ℝ} (hT : 0 ≤ T) :
@@ -384,8 +252,8 @@ private theorem integral_sin_mul_sit {T : ℝ} (hT : 0 ≤ T) :
     (f := fun x ↦ Real.sineIntegral (2 * x) / 2 - Real.cos x * sit x) (by fun_prop)
     (fun x hx ↦ ?_) (Continuous.intervalIntegrable (by fun_prop) _ _)]
   · simp [sit]
-  · refine (((hasDerivAt_sineIntegral_two_mul hx.1).div_const 2).sub
-      ((Real.hasDerivAt_cos x).mul (hasDerivAt_sit hx.1))).congr_deriv ?_
+  · refine (((hasDerivAt_sineIntegral_two_mul hx.1.ne').div_const 2).sub
+      ((Real.hasDerivAt_cos x).mul (hasDerivAt_sit hx.1.ne'))).congr_deriv ?_
     rw [Real.sin_two_mul]
     ring
 
@@ -424,7 +292,7 @@ private theorem integrableOn_ci_sq_and_integral_eq :
   have hderiv (x : ℝ) (hx : x ∈ Ioi 0) :
       HasDerivAt (fun x ↦ x * ci x * ci x - 2 * (Real.sin x * ci x) + Real.sineIntegral (2 * x))
         (ci x ^ 2) x := by
-    have hx : 0 < x := hx
+    have hx : x ≠ 0 := (mem_Ioi.1 hx).ne'
     have h : HasDerivAt ci (Real.cos x / x) x := hasDerivAt_re_cosIntegral hx
     refine ((((hasDerivAt_id x).mul h).mul h).sub
       (((Real.hasDerivAt_sin x).mul h).const_mul 2) |>.add
@@ -459,7 +327,7 @@ private theorem integrableOn_sit_sq_and_integral_eq :
   have hderiv (x : ℝ) (hx : x ∈ Ioi 0) :
       HasDerivAt (fun x ↦ x * sit x * sit x + 2 * (Real.cos x * sit x) - Real.sineIntegral (2 * x))
         (sit x ^ 2) x := by
-    have hx : 0 < x := hx
+    have hx : x ≠ 0 := (mem_Ioi.1 hx).ne'
     have h := hasDerivAt_sit hx
     refine ((((hasDerivAt_id x).mul h).mul h).add
       (((Real.hasDerivAt_cos x).mul h).const_mul 2) |>.sub
@@ -485,7 +353,7 @@ private theorem integrableOn_sit_sq_and_integral_eq :
 
 private theorem integrableOn_ci_mul_sit : IntegrableOn (fun t ↦ ci t * sit t) (Ioi 0) := by
   have hc : ContinuousOn ci (Ioi 0) := fun x hx ↦
-    (hasDerivAt_re_cosIntegral hx).continuousAt.continuousWithinAt
+    (hasDerivAt_re_cosIntegral (mem_Ioi.1 hx).ne').continuousAt.continuousWithinAt
   have hci : MemLp ci 2 (volume.restrict (Ioi 0)) :=
     (memLp_two_iff_integrable_sq (hc.aestronglyMeasurable measurableSet_Ioi)).2
       integrableOn_ci_sq_and_integral_eq.1
@@ -499,7 +367,7 @@ private def ciMulSitPrimitive (x : ℝ) : ℝ :=
   x * ci x * sit x - Real.sin x * sit x + (Real.cos x - 1) * ci x - (cosIntegralCin x).re +
     (cosIntegralCin (2 * x : ℝ)).re
 
-private theorem hasDerivAt_ciMulSitPrimitive {x : ℝ} (hx : 0 < x) :
+private theorem hasDerivAt_ciMulSitPrimitive {x : ℝ} (hx : x ≠ 0) :
     HasDerivAt ciMulSitPrimitive (ci x * sit x) x := by
   have hc : HasDerivAt ci (Real.cos x / x) x := hasDerivAt_re_cosIntegral hx
   have hs := hasDerivAt_sit hx
@@ -539,8 +407,8 @@ private theorem tendsto_ciMulSitPrimitive_atTop :
   simp only [sub_zero, add_zero, zero_add] at h
   refine h.congr' ?_
   filter_upwards [eventually_gt_atTop 0] with x hx
-  have h₁ := ci_eq hx.le
-  have h₂ := ci_eq (by positivity : 0 ≤ 2 * x)
+  have h₁ := ci_eq x
+  have h₂ := ci_eq (2 * x)
   rw [Real.log_mul two_ne_zero hx.ne'] at h₂
   simp only [ciMulSitPrimitive, Function.comp_apply, id]
   linear_combination h₁ - h₂
@@ -566,7 +434,7 @@ theorem integral_cosIntegral_mul_sinIntegralTail :
   have h := integral_Ioi_of_hasDerivAt_of_tendsto
     (continuousWithinAt_Ioi_iff_Ici.1
       (tendsto_ciMulSitPrimitive_zero.trans_eq (congrArg 𝓝 h0.symm)))
-    (fun x hx ↦ hasDerivAt_ciMulSitPrimitive hx) integrableOn_ci_mul_sit
+    (fun x hx ↦ hasDerivAt_ciMulSitPrimitive (mem_Ioi.1 hx).ne') integrableOn_ci_mul_sit
     tendsto_ciMulSitPrimitive_atTop
   rw [h0, sub_zero] at h
   rw [← h, ← integral_complex_ofReal]

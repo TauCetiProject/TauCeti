@@ -8,9 +8,12 @@ module
 public import TauCeti.Analysis.SpecialFunctions.ExpIntegral.SinCosIntegral.Basic
 public import TauCeti.Analysis.SpecialFunctions.Gamma.Real
 import Mathlib.Analysis.PSeries
+import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Fourier.ReflectedCosineSeries
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Raabe
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Orthogonality
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.TwoMulIntMulPi
 
 /-!
 # Sums of the sine and cosine integrals at multiples of `π`
@@ -45,6 +48,11 @@ All sums run over `n ≥ 1`, written `n = k + 1`, and converge absolutely.
 ## References
 
 * NIST *Digital Library of Mathematical Functions*, §6.15, <https://dlmf.nist.gov/6.15>.
+
+The statements of DLMF 6.15.1–6.15.4 follow B. Braams, `lean-DLMF`
+(<https://github.com/bjbraams/lean-DLMF>), file `DLMF/ExpIntegrals/ZerosIntegrals.lean`, where they
+have the same names and are proved from Binet's formulas. The general expansions for `b > 0` and
+the proofs by cosine series are new here.
 -/
 
 public section
@@ -65,10 +73,10 @@ that vanishes at infinity. -/
 private def ciPhase (φ x : ℝ) : ℝ :=
   Real.cos φ * (cosIntegral x).re + Real.sin φ * (sinIntegralTail x).re
 
-private theorem hasDerivAt_ciPhase (φ : ℝ) {x : ℝ} (hx : 0 < x) :
+private theorem hasDerivAt_ciPhase (φ : ℝ) {x : ℝ} (hx : x ≠ 0) :
     HasDerivAt (ciPhase φ) (Real.cos (x - φ) / x) x := by
   refine (((hasDerivAt_re_cosIntegral hx).const_mul (Real.cos φ)).add
-    ((hasDerivAt_re_sinIntegralTail hx.ne').const_mul (Real.sin φ))).congr_deriv ?_
+    ((hasDerivAt_re_sinIntegralTail hx).const_mul (Real.sin φ))).congr_deriv ?_
   rw [Real.cos_sub]
   ring
 
@@ -78,10 +86,6 @@ private theorem tendsto_ciPhase (φ : ℝ) : Tendsto (ciPhase φ) atTop (𝓝 0)
   have h := (hc.const_mul (Real.cos φ)).add (hs.const_mul (Real.sin φ))
   rw [Complex.zero_re, mul_zero, mul_zero, add_zero] at h
   exact h.congr fun x ↦ by simp only [ciPhase, Function.comp_apply]
-
-private theorem ciPhase_add_pi (φ x : ℝ) : ciPhase (φ + π) x = -ciPhase φ x := by
-  simp only [ciPhase, Real.cos_add_pi, Real.sin_add_pi]
-  ring
 
 /-- `|cos φ Ci(x) + sin φ si(x)| ≤ 2/x`. -/
 private theorem abs_ciPhase_le (φ : ℝ) {x : ℝ} (hx : 0 < x) : |ciPhase φ x| ≤ 2 / x := by
@@ -100,62 +104,47 @@ private theorem abs_ciPhase_le (φ : ℝ) {x : ℝ} (hx : 0 < x) : |ciPhase φ x
 
 /-- One integration by parts more: `cos φ Ci(x) + sin φ si(x)` differs from
 `sin(x − φ)/x − cos(x − φ)/x²` by at most `1/x²`. -/
-private theorem ciPhase_sub_le (φ : ℝ) {x : ℝ} (hx : 0 < x) :
-    ciPhase φ x - Real.sin (x - φ) / x + Real.cos (x - φ) / x ^ 2 ≤ 1 / x ^ 2 := by
-  let R : ℝ → ℝ := fun x ↦
-    ciPhase φ x - Real.sin (x - φ) / x + Real.cos (x - φ) / x ^ 2 - 1 / x ^ 2
-  have hderiv (y : ℝ) (hy : 0 < y) : HasDerivAt R (2 * (1 - Real.cos (y - φ)) / y ^ 3) y := by
+private theorem abs_ciPhase_sub_le (φ : ℝ) {x : ℝ} (hx : 0 < x) :
+    |ciPhase φ x - Real.sin (x - φ) / x + Real.cos (x - φ) / x ^ 2| ≤ 1 / x ^ 2 := by
+  have hpow : Tendsto (fun x : ℝ ↦ x ^ 2) atTop atTop := tendsto_pow_atTop two_ne_zero
+  refine abs_le_of_abs_deriv_le_neg_deriv
+    (f := fun y ↦ ciPhase φ y - Real.sin (y - φ) / y + Real.cos (y - φ) / y ^ 2)
+    (f' := fun y ↦ -2 * Real.cos (y - φ) / y ^ 3)
+    (G := fun y ↦ 1 / y ^ 2) (G' := fun y ↦ -2 / y ^ 3)
+    (fun y hy ↦ ?_) (fun y hy ↦ ?_) (fun y hy ↦ ?_) ?_ (tendsto_const_nhds.div_atTop hpow) x le_rfl
+  · have hy₀ : y ≠ 0 := (hx.trans_le hy).ne'
     have hid := (hasDerivAt_id y).sub_const φ
-    refine (((hasDerivAt_ciPhase φ hy).sub (hid.sin.div (hasDerivAt_id y) hy.ne')).add
-      (hid.cos.div (hasDerivAt_pow 2 y) (by positivity)) |>.sub
-      ((hasDerivAt_const y (1 : ℝ)).div (hasDerivAt_pow 2 y) (by positivity))).congr_deriv ?_
+    refine (((hasDerivAt_ciPhase φ hy₀).sub (hid.sin.div (hasDerivAt_id y) hy₀)).add
+      (hid.cos.div (hasDerivAt_pow 2 y) (pow_ne_zero 2 hy₀))).congr_deriv ?_
     simp only [id]
     field_simp
     ring
-  have hmono : MonotoneOn R (Ioi 0) := monotoneOn_of_deriv_nonneg (convex_Ioi 0)
-    (fun y hy ↦ (hderiv y hy).continuousAt.continuousWithinAt)
-    (fun y hy ↦ (hderiv y (interior_subset hy)).differentiableAt.differentiableWithinAt)
-    fun y hy ↦ by
-      have hy : 0 < y := interior_subset hy
-      rw [(hderiv y hy).deriv]
-      have := Real.cos_le_one (y - φ)
-      exact div_nonneg (by linarith) (by positivity)
-  have hlim : Tendsto R atTop (𝓝 0) := by
-    have hpow : Tendsto (fun x : ℝ ↦ x ^ 2) atTop atTop := tendsto_pow_atTop two_ne_zero
-    have h₁ : Tendsto (fun x ↦ Real.sin (x - φ) / x) atTop (𝓝 0) :=
+  · have hy₀ : y ≠ 0 := (hx.trans_le hy).ne'
+    refine ((hasDerivAt_const y (1 : ℝ)).div (hasDerivAt_pow 2 y)
+      (pow_ne_zero 2 hy₀)).congr_deriv ?_
+    field_simp
+    ring
+  · have hy₀ : 0 < y := hx.trans_le hy
+    rw [neg_div, neg_neg, abs_div, abs_mul, abs_neg, abs_two, abs_of_pos (pow_pos hy₀ 3)]
+    gcongr
+    exact mul_le_of_le_one_right zero_le_two (Real.abs_cos_le_one _)
+  · have h₁ : Tendsto (fun x ↦ Real.sin (x - φ) / x) atTop (𝓝 0) :=
       tendsto_bdd_div_atTop_nhds_zero (.of_forall fun _ ↦ Real.neg_one_le_sin _)
         (.of_forall fun _ ↦ Real.sin_le_one _) tendsto_id
     have h₂ : Tendsto (fun x ↦ Real.cos (x - φ) / x ^ 2) atTop (𝓝 0) :=
       tendsto_bdd_div_atTop_nhds_zero (.of_forall fun _ ↦ Real.neg_one_le_cos _)
         (.of_forall fun _ ↦ Real.cos_le_one _) hpow
-    simpa using (((tendsto_ciPhase φ).sub h₁).add h₂).sub (tendsto_const_nhds.div_atTop hpow)
-  have h : R x ≤ 0 := ge_of_tendsto hlim <| by
-    filter_upwards [eventually_ge_atTop x] with y hy
-    exact hmono hx (hx.trans_le hy) hy
-  exact sub_nonpos.1 h
+    simpa using ((tendsto_ciPhase φ).sub h₁).add h₂
 
 /-- `|cos x Ci(x) + sin x si(x)| ≤ 2/x²`. -/
 private theorem abs_ciPhase_self_le {x : ℝ} (hx : 0 < x) : |ciPhase x x| ≤ 2 / x ^ 2 := by
-  have h₁ := ciPhase_sub_le x hx
-  have h₂ := ciPhase_sub_le (x + π) hx
+  have h := abs_ciPhase_sub_le x hx
+  simp only [sub_self, Real.sin_zero, Real.cos_zero, zero_div, sub_zero] at h
   have hp : (0 : ℝ) < 1 / x ^ 2 := by positivity
-  rw [ciPhase_add_pi, show x - (x + π) = -π by ring, Real.sin_neg, Real.cos_neg, Real.sin_pi,
-    Real.cos_pi, neg_div, neg_div] at h₂
-  rw [sub_self, Real.sin_zero, Real.cos_zero] at h₁
-  rw [abs_le, show 2 / x ^ 2 = 2 * (1 / x ^ 2) by ring]
-  constructor <;> simp only [neg_zero, zero_div, sub_zero] at h₁ h₂ <;> linarith
+  rw [show 2 / x ^ 2 = 2 * (1 / x ^ 2) by ring]
+  exact abs_le.2 ⟨by linarith [(abs_le.1 h).1], by linarith [(abs_le.1 h).2]⟩
 
 /-! ### Fourier coefficients of `ψ` and `ln Γ` -/
-
-private theorem continuousOn_digamma : ContinuousOn Real.digamma (Ioi 0) := fun _ hx ↦
-  (Real.differentiableAt_digamma (Real.ne_neg_natCast_of_pos hx)).continuousAt.continuousWithinAt
-
-private theorem integral_cos_phase {n : ℕ} (hn : n ≠ 0) (b φ : ℝ) :
-    ∫ v in b..b + 1, Real.cos (2 * π * n * v - φ) = 0 := by
-  have hn' : 2 * π * n ≠ 0 := by positivity
-  rw [intervalIntegral.integral_comp_mul_sub (fun x ↦ Real.cos x) hn', integral_cos,
-    show 2 * π * n * (b + 1) - φ = 2 * π * n * b - φ + n * (2 * π) by ring,
-    Real.sin_add_nat_mul_two_pi, sub_self, smul_zero]
 
 /-- `∫_b^{b+1} ψ(v) cos(2πnv − φ) dv → 0` as `b → ∞`. -/
 private theorem tendsto_integral_digamma_mul_cos {n : ℕ} (hn : n ≠ 0) (φ : ℝ) :
@@ -168,12 +157,15 @@ private theorem tendsto_integral_digamma_mul_cos {n : ℕ} (hn : n ≠ 0) (φ : 
   have heq : ∫ v in b..b + 1, Real.digamma v * Real.cos (2 * π * n * v - φ) =
       ∫ v in b..b + 1, (Real.digamma v - Real.digamma b) * Real.cos (2 * π * n * v - φ) := by
     have hint : IntervalIntegrable (fun v ↦ Real.digamma v * Real.cos (2 * π * n * v - φ)) volume
-        b (b + 1) := ((continuousOn_digamma.mono
+        b (b + 1) := ((contDiffOn_digamma_Ioi.continuousOn.mono
       (ordConnected_Ioi.uIcc_subset (mem_Ioi.2 hb) (mem_Ioi.2 hb1))).mul
         hcos.continuousOn).intervalIntegrable
     simp only [sub_mul]
     rw [intervalIntegral.integral_sub hint ((hcos.const_mul _).intervalIntegrable _ _),
-      intervalIntegral.integral_const_mul, integral_cos_phase hn, mul_zero, sub_zero]
+      intervalIntegral.integral_const_mul,
+      show ∫ v in b..b + 1, Real.cos (2 * π * n * v - φ) = 0 from
+        mod_cast integral_cos_two_pi_mul_int_mul_sub (Int.natCast_ne_zero.2 hn) b φ,
+      mul_zero, sub_zero]
   rw [heq]
   refine (intervalIntegral.norm_integral_le_of_norm_le_const (C := 1 / b) fun v hv ↦ ?_).trans
     (by simp)
@@ -191,7 +183,7 @@ private theorem integral_digamma_mul_cos {n : ℕ} (hn : n ≠ 0) (φ : ℝ) {b 
       ciPhase φ (2 * π * n * b) := by
   have hc : 0 < 2 * π * n := by positivity
   let g : ℝ → ℝ := fun v ↦ Real.digamma v * Real.cos (2 * π * n * v - φ)
-  have hg : ContinuousOn g (Ioi 0) := continuousOn_digamma.mul (by fun_prop)
+  have hg : ContinuousOn g (Ioi 0) := contDiffOn_digamma_Ioi.continuousOn.mul (by fun_prop)
   have hint {x y : ℝ} (hx : 0 < x) (hy : 0 < y) : IntervalIntegrable g volume x y :=
     (hg.mono (ordConnected_Ioi.uIcc_subset (mem_Ioi.2 hx) (mem_Ioi.2 hy))).intervalIntegrable
   let P : ℝ → ℝ := fun x ↦ ∫ v in (1 : ℝ)..x, g v
@@ -201,7 +193,7 @@ private theorem integral_digamma_mul_cos {n : ℕ} (hn : n ≠ 0) (φ : ℝ) {b 
   let D : ℝ → ℝ := fun x ↦ P (x + 1) - P x - ciPhase φ (2 * π * n * x)
   have hD (x : ℝ) (hx : 0 < x) : HasDerivAt D 0 x := by
     refine (((hP (by positivity : 0 < x + 1)).comp_add_const x 1).sub (hP hx) |>.sub
-      ((hasDerivAt_ciPhase φ (mul_pos hc hx)).comp x
+      ((hasDerivAt_ciPhase φ (mul_pos hc hx).ne').comp x
         ((hasDerivAt_id x).const_mul (2 * π * n)))).congr_deriv ?_
     simp only [g]
     rw [Real.digamma_apply_add_one (Real.ne_neg_natCast_of_pos hx),
@@ -239,12 +231,12 @@ private theorem integral_log_Gamma_mul_cos {n : ℕ} (hn : n ≠ 0) {b : ℝ} (h
     field_simp
   rw [intervalIntegral.integral_mul_deriv_eq_deriv_mul (u := fun v ↦ Real.log (Real.Gamma v))
     (fun v hv ↦ Real.hasDerivAt_log_Gamma (Real.ne_neg_natCast_of_pos (hsub hv)))
-    (fun v _ ↦ hsin v) (continuousOn_digamma.mono hsub).intervalIntegrable
+    (fun v _ ↦ hsin v) (contDiffOn_digamma_Ioi.continuousOn.mono hsub).intervalIntegrable
     (Continuous.intervalIntegrable (by fun_prop) _ _),
     ← integral_digamma_mul_cos hn _ hb, neg_div, ← intervalIntegral.integral_div]
   have h₁ : Real.sin (2 * π * n * (b + 1 - b)) = 0 := by
     rw [show 2 * π * n * (b + 1 - b) = (2 * n : ℕ) * π by push_cast; ring, Real.sin_nat_mul_pi]
-  rw [h₁, sub_self, mul_zero, Real.sin_zero, zero_div, mul_zero, mul_zero, sub_zero, zero_sub]
+  simp only [h₁, sub_self, mul_zero, Real.sin_zero, zero_div, zero_sub]
   congr 1
   refine intervalIntegral.integral_congr fun v _ ↦ ?_
   rw [show 2 * π * n * v - (2 * π * n * b + π / 2) = 2 * π * n * (v - b) - π / 2 by ring,
@@ -263,8 +255,6 @@ private theorem hasSum_ciPhase_digamma {b : ℝ} (hb : 0 < b) :
     HasSum (fun k : ℕ ↦ (-1) ^ (k + 1) *
         ciPhase (2 * π * (k + 1) * b) (2 * π * (k + 1) * b))
       ((Real.digamma (b + 1 / 2) - Real.log b) / 2) := by
-  have hsub : uIcc b (b + 1) ⊆ Ioi 0 :=
-    ordConnected_Ioi.uIcc_subset (mem_Ioi.2 hb) (mem_Ioi.2 (by positivity))
   have hcoeff (k : ℕ) : ∫ v in b..b + 1, Real.digamma v *
       Real.cos (2 * π * (k + 1) * (v - b) / (b + 1 - b)) =
         ciPhase (2 * π * (k + 1) * b) (2 * π * (k + 1) * b) := by
@@ -278,17 +268,11 @@ private theorem hasSum_ciPhase_digamma {b : ℝ} (hb : 0 < b) :
     refine (abs_ciPhase_self_le (by positivity)).trans_eq ?_
     field_simp
   have hcont : ContinuousOn Real.digamma (Icc b (b + 1)) :=
-    continuousOn_digamma.mono fun v hv ↦ hb.trans_le hv.1
+    contDiffOn_digamma_Ioi.continuousOn.mono fun v hv ↦ hb.trans_le hv.1
   have h := hasSum_neg_one_pow_mul_integral_mul_cos (lt_add_one b) hcont (by simpa only [hcoeff])
-  have hmean : ∫ v in b..b + 1, Real.digamma v = Real.log b := by
-    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt
-      (fun v hv ↦ Real.hasDerivAt_log_Gamma (Real.ne_neg_natCast_of_pos (hsub hv)))
-      (continuousOn_digamma.mono hsub).intervalIntegrable]
-    simp only [Function.comp_apply]
-    rw [Real.Gamma_add_one hb.ne', Real.log_mul hb.ne' (Real.Gamma_pos_of_pos hb).ne',
-      add_sub_cancel_right]
   simp only [hcoeff] at h
-  rwa [hmean, add_sub_cancel_left, one_mul, show (b + (b + 1)) / 2 = b + 1 / 2 by ring] at h
+  rwa [Real.integral_digamma_add_one hb, add_sub_cancel_left, one_mul,
+    show (b + (b + 1)) / 2 = b + 1 / 2 by ring] at h
 
 /-- The real form of the expansion of `ln Γ(b + 1/2)`. -/
 private theorem hasSum_ciPhase_log_Gamma {b : ℝ} (hb : 0 < b) :
@@ -313,7 +297,7 @@ private theorem hasSum_ciPhase_log_Gamma {b : ℝ} (hb : 0 < b) :
       (hb.trans_le hv.1))).continuousAt.continuousWithinAt
   have h := (hasSum_neg_one_pow_mul_integral_mul_cos (lt_add_one b) hcont
     (by simpa only [hcoeff])).mul_left (2 * π)
-  simp only [hcoeff, Real.integral_log_Gamma_add_one hb.le] at h
+  simp only [hcoeff, Real.integral_log_Gamma_add_one] at h
   convert h using 1
   · ext k
     field_simp
@@ -324,7 +308,7 @@ private theorem ofReal_ciPhase (φ : ℝ) {x : ℝ} (hx : 0 ≤ x) :
     (ciPhase φ x : ℂ) = Complex.cos φ * cosIntegral x + Complex.sin φ * sinIntegralTail x := by
   have hs : ((sinIntegralTail x).re : ℂ) = sinIntegralTail x := by
     rw [sinIntegralTail_ofReal, Complex.ofReal_re]
-  rw [ciPhase, Complex.ofReal_add, Complex.ofReal_mul, Complex.ofReal_mul, Complex.ofReal_cos,
+  simp only [ciPhase, Complex.ofReal_add, Complex.ofReal_mul, Complex.ofReal_cos,
     Complex.ofReal_sin, ofReal_re_cosIntegral hx, hs]
 
 /-- **The expansion of `ψ(b + 1/2)` in values of `Ci` and `si`.** For `b > 0`, with
@@ -365,12 +349,6 @@ theorem hasSum_cosIntegral_sub_sinIntegralTail_log_Gamma {b : ℝ} (hb : 0 < b) 
 
 /-! ### The sums of DLMF §6.15 -/
 
-private theorem complex_cos_nat_mul_pi (n : ℕ) : Complex.cos (n * π) = (-1) ^ n := by
-  exact_mod_cast congrArg Complex.ofReal (Real.cos_nat_mul_pi n)
-
-private theorem complex_sin_nat_mul_two_pi (n : ℕ) : Complex.sin (n * (2 * π)) = 0 := by
-  simpa [mul_assoc, mul_left_comm] using Complex.sin_nat_mul_pi (2 * n)
-
 /-- **DLMF 6.15.1**: `∑_{n ≥ 1} Ci(πn) = (ln 2 − γ)/2`. -/
 theorem hasSum_cosIntegral_pi_mul :
     HasSum (fun k : ℕ ↦ cosIntegral (π * (k + 1)))
@@ -378,7 +356,7 @@ theorem hasSum_cosIntegral_pi_mul :
   convert hasSum_cosIntegral_add_sinIntegralTail_digamma one_half_pos using 1
   · ext k
     rw [show (2 * π * (k + 1) * ((1 / 2 : ℝ) : ℂ) : ℂ) = (k + 1 : ℕ) * π by push_cast; ring,
-      complex_cos_nat_mul_pi, Complex.sin_nat_mul_pi, zero_mul, add_zero, ← mul_assoc, ← mul_pow]
+      Complex.cos_nat_mul_pi, Complex.sin_nat_mul_pi, zero_mul, add_zero, ← mul_assoc, ← mul_pow]
     push_cast
     norm_num
     ring_nf
@@ -393,7 +371,7 @@ theorem hasSum_sinIntegralTail_pi_mul_div :
   · ext k
     have h1 : (-1 : ℂ) ^ (k + 1) * (-1) ^ (k + 1) = 1 := by rw [← mul_pow]; norm_num
     rw [show (2 * π * (k + 1) * ((1 / 2 : ℝ) : ℂ) : ℂ) = (k + 1 : ℕ) * π by push_cast; ring,
-      complex_cos_nat_mul_pi, Complex.sin_nat_mul_pi]
+      Complex.cos_nat_mul_pi, Complex.sin_nat_mul_pi]
     rw [show (π * (k + 1) : ℂ) = (k + 1 : ℕ) * π by push_cast; ring]
     linear_combination (-sinIntegralTail ((k + 1 : ℕ) * π) / (k + 1)) * h1
   · rw [add_halves, Real.Gamma_one, Real.log_one, one_div, Real.log_inv,
@@ -407,9 +385,9 @@ theorem hasSum_neg_one_pow_mul_cosIntegral_two_pi_mul :
       (1 - Real.log 2 - Real.eulerMascheroniConstant / 2) := by
   convert hasSum_cosIntegral_add_sinIntegralTail_digamma one_pos using 1
   · ext k
-    rw [Complex.ofReal_one, mul_one,
-      show (2 * π * (k + 1) : ℂ) = (k + 1 : ℕ) * (2 * π) by push_cast; ring,
-      Complex.cos_nat_mul_two_pi, complex_sin_nat_mul_two_pi, one_mul, zero_mul, add_zero]
+    have hk : (2 * π * (k + 1) : ℂ) = (k + 1 : ℕ) * (2 * π) := by push_cast; ring
+    simp only [Complex.ofReal_one, mul_one, hk, Complex.cos_nat_mul_two_pi,
+      Complex.sin_nat_mul_two_pi, one_mul, zero_mul, add_zero]
   · rw [show (1 + 1 / 2 : ℝ) = 3 / 2 by norm_num, Real.digamma_three_halves, Real.log_one]
     push_cast
     ring
@@ -420,9 +398,9 @@ theorem hasSum_neg_one_pow_mul_sinIntegralTail_two_pi_mul_div :
       (π * (3 / 2 * Real.log 2 - 1)) := by
   convert (hasSum_cosIntegral_sub_sinIntegralTail_log_Gamma one_pos).neg using 1
   · ext k
-    rw [Complex.ofReal_one, mul_one,
-      show (2 * π * (k + 1) : ℂ) = (k + 1 : ℕ) * (2 * π) by push_cast; ring,
-      Complex.cos_nat_mul_two_pi, complex_sin_nat_mul_two_pi]
+    have hk : (2 * π * (k + 1) : ℂ) = (k + 1 : ℕ) * (2 * π) := by push_cast; ring
+    simp only [Complex.ofReal_one, mul_one, hk, Complex.cos_nat_mul_two_pi,
+      Complex.sin_nat_mul_two_pi]
     ring
   · rw [show (1 + 1 / 2 : ℝ) = 1 / 2 + 1 by norm_num, Real.Gamma_add_one one_half_pos.ne',
       Real.Gamma_one_half_eq, Real.log_mul one_half_pos.ne' (by positivity),
