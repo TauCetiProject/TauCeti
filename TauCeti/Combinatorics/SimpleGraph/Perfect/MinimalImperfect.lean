@@ -13,6 +13,7 @@ import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 import TauCeti.Combinatorics.SimpleGraph.Coloring.Constructions
 import TauCeti.Combinatorics.SimpleGraph.Maps
 import TauCeti.Combinatorics.SimpleGraph.Perfect.Complement
+import TauCeti.Combinatorics.SimpleGraph.Perfect.Decomposition.Basic
 
 /-!
 # Minimal and minimum imperfect graphs
@@ -37,10 +38,8 @@ disjoint from `S`, since otherwise `S` could take a colour of its own.
 
 A minimum imperfect graph is minimal imperfect, its complement is minimum imperfect, and one exists,
 on some `Fin n`, as soon as some Berge graph is not perfect. Odd cycles on at least five vertices
-are minimal imperfect, and are not Berge, so not minimum imperfect. Since a minimal imperfect
-graph has at least five vertices, every graph on at most four vertices is perfect; since a
-triangle-free minimal imperfect graph is an odd cycle, the pentagon is the only imperfect graph on
-five vertices.
+are minimal imperfect, and are not Berge, so not minimum imperfect. Since a triangle-free minimal
+imperfect graph is an odd cycle, the pentagon is the only imperfect graph on five vertices.
 
 ## Main definitions
 
@@ -70,9 +69,8 @@ five vertices.
 * `SimpleGraph.IsMinimalImperfect.exists_iso_cycleGraph_of_degree_eq_two`: a minimal imperfect
   graph with a vertex of degree two is an odd cycle on at least five vertices. This applies when
   one side of a 2-join is a path with an internal vertex and no attachments to its interior.
-* `SimpleGraph.isPerfect_of_natCard_le_four`,
-  `SimpleGraph.not_isPerfect_iff_nonempty_iso_cycleGraph_five`: every graph on at most four
-  vertices is perfect, and the only imperfect graph on five vertices is the pentagon.
+* `SimpleGraph.not_isPerfect_iff_nonempty_iso_cycleGraph_five`: the only imperfect graph on five
+  vertices is the pentagon.
 
 ## References
 
@@ -387,15 +385,7 @@ theorem IsMinimalImperfect.exists_iso_cycleGraph_of_degree_eq_two (hG : G.IsMini
   rw [hs.card_eq, hv] at hcard
   omega
 
-/-! ### Graphs on at most five vertices -/
-
-/-- A graph on at most four vertices is perfect. -/
-theorem isPerfect_of_natCard_le_four [Finite V] (hV : Nat.card V ≤ 4) : G.IsPerfect := by
-  by_contra hG
-  obtain ⟨s, hs⟩ := exists_finset_isMinimalImperfect_induce hG
-  have := hs.five_le_natCard
-  have : Nat.card (s : Set V) ≤ Nat.card V := Finite.card_subtype_le _
-  omega
+/-! ### Graphs on five vertices -/
 
 /-- A graph on five vertices is imperfect exactly when it is a pentagon. -/
 theorem not_isPerfect_iff_nonempty_iso_cycleGraph_five (hV : Nat.card V = 5) :
@@ -404,10 +394,10 @@ theorem not_isPerfect_iff_nonempty_iso_cycleGraph_five (hV : Nat.card V = 5) :
   refine ⟨fun hG ↦ ?_, fun ⟨e⟩ ↦ e.isPerfect_iff.not.2
     (not_isPerfect_cycleGraph_of_odd le_rfl (by decide))⟩
   -- every proper induced subgraph has at most four vertices, so `G` is minimal imperfect
-  have hmin : G.IsMinimalImperfect := ⟨hG, fun s hs ↦ isPerfect_of_natCard_le_four (by
+  have hmin : G.IsMinimalImperfect := ⟨hG, fun s hs ↦ (isBasic_of_natCard_le_four (by
     rw [Nat.card_coe_set_eq]
     have := Set.ncard_lt_card hs
-    omega)⟩
+    omega)).isPerfect⟩
   -- then `ω(G) + α(G) < 5` with both at least two, so `G` has no triangle
   have := hmin.two_le_cliqueNum
   have h₂ := hmin.compl.two_le_cliqueNum

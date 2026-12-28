@@ -18,6 +18,7 @@ import TauCeti.Combinatorics.SimpleGraph.Join
 import TauCeti.Combinatorics.SimpleGraph.Matching.Numbers
 import TauCeti.Combinatorics.SimpleGraph.Perfect.Comparability
 import TauCeti.Combinatorics.SimpleGraph.Perfect.Complement
+import TauCeti.Combinatorics.SimpleGraph.Perfect.Decomposition.Basic
 import TauCeti.Combinatorics.SimpleGraph.Perfect.MinimalImperfect
 import TauCeti.Combinatorics.SimpleGraph.StronglyRegular.Uniqueness
 
@@ -77,7 +78,7 @@ example : Nonempty (cycleGraph 5 ≃g (cycleGraph 5)ᶜ) ∧ ¬(cycleGraph 5)ᶜ
 
 /-- Every graph on four vertices is perfect. -/
 example (G : SimpleGraph (Fin 4)) : G.IsPerfect :=
-  isPerfect_of_natCard_le_four (by simp)
+  (isBasic_of_natCard_le_four (by simp)).isPerfect
 
 /-- A graph on five vertices is perfect exactly when it is not a pentagon. -/
 example (G : SimpleGraph (Fin 5)) : G.IsPerfect ↔ IsEmpty (G ≃g cycleGraph 5) := by
