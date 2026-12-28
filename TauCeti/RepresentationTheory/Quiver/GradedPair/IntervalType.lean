@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Quiver.GradedPair.Window
+public import TauCeti.RepresentationTheory.Quiver.GradedPair.BlockCoordinates
 public import TauCeti.RepresentationTheory.Quiver.GradedPair.Reconstruction
 public import TauCeti.RepresentationTheory.Quiver.TypeA.Classification
 public import TauCeti.RepresentationTheory.Quiver.Representation.KrullSchmidt
@@ -77,18 +78,19 @@ variable {n : ℕ}
 
 /-! ### Degree intervals of window vertices -/
 
-/-- The integer interval of degrees between the degrees of two vertices of a window. -/
+/-- The integer interval of degrees between the degrees of two vertices of a window: the join of
+the two point intervals. -/
 def windowInterval (a : ℤ) (d : StepDirection) (v w : LineQuiver n) : IntInterval :=
-  ⟨(min (v.windowDegree a d) (w.windowDegree a d), max (v.windowDegree a d) (w.windowDegree a d)),
-    min_le_max⟩
+  NonemptyInterval.pure (v.windowDegree a d) ⊔ NonemptyInterval.pure (w.windowDegree a d)
 
 /-- Membership in the degree interval of two window vertices compares with the smaller and the
 larger of their degrees. -/
 theorem mem_windowInterval_iff (a : ℤ) (d : StepDirection) (v w : LineQuiver n) (b : ℤ) :
     b ∈ windowInterval a d v w ↔
       min (v.windowDegree a d) (w.windowDegree a d) ≤ b ∧
-        b ≤ max (v.windowDegree a d) (w.windowDegree a d) :=
-  NonemptyInterval.mem_def
+        b ≤ max (v.windowDegree a d) (w.windowDegree a d) := by
+  rw [windowInterval, NonemptyInterval.mem_def, NonemptyInterval.fst_sup, NonemptyInterval.snd_sup]
+  rfl
 
 /-- For vertices `v ≤ w` of a window, the degree of a vertex lies in their degree interval
 exactly when the vertex lies between them, in either direction of the window. -/
@@ -124,55 +126,19 @@ variable {m : Multisegment}
 
 /-! ### Coordinates of the standard space -/
 
-variable (m) in
-/-- The coefficient of the standard vector of `(i, b)` in the standard basis, or zero for an
-invalid label. -/
-private noncomputable def standardCoord (i : Fin m.card) (b : ℤ) :
-    (standardSpace m).Carrier →ₗ[ℂ] ℂ :=
-  if h : b ∈ occurrenceInterval m i then (standardBasis m).coord (StandardIndex.mk i b h) else 0
-
-private theorem standardCoord_of_notMem {i : Fin m.card} {b : ℤ}
-    (h : b ∉ occurrenceInterval m i) : standardCoord m i b = 0 := by
-  simp [standardCoord, h]
-
-private theorem standardCoord_standardVector (i j : Fin m.card) (b c : ℤ) :
-    standardCoord m i b (standardVector m j c) =
-      if j = i ∧ c = b ∧ b ∈ occurrenceInterval m i then 1 else 0 := by
-  by_cases hb : b ∈ occurrenceInterval m i
-  · simp only [standardCoord, hb, dite_true, Basis.coord_apply, standardBasis_repr_apply,
-      standardVector_standardIndexEquiv, StandardIndex.fst_mk, StandardIndex.coe_snd_mk, and_true]
-  · simp [standardCoord_of_notMem hb, hb]
-
-private theorem standardCoord_comp_operator (d : StepDirection) (i : Fin m.card) (b : ℤ) :
-    standardCoord m i (b + d.step) ∘ₗ (standardPair m d).operator =
-      if b + d.step ∈ occurrenceInterval m i then standardCoord m i b else 0 := by
-  apply (standardBasis m).ext
-  intro z
-  rw [LinearMap.comp_apply, standardPair_operator_standardBasis, standardCoord_standardVector,
-    standardBasis_eq_standardVector]
-  have hz := z.mem_occurrenceInterval
-  split_ifs with h₁ h₂ h₂
-  · obtain ⟨rfl, h₃, -⟩ := h₁
-    have h₄ : (z.2 : ℤ) = b := by omega
-    rw [standardCoord_standardVector, ite_eq_left_iff.2 fun h ↦ (h ⟨rfl, h₄, h₄ ▸ hz⟩).elim]
-  · exact (h₂ h₁.2.2).elim
-  · rw [standardCoord_standardVector, ite_eq_right_iff.2 fun h ↦ (h₁ ⟨h.1, by omega, h₂⟩).elim]
-  · rfl
-
+/-- A vector of degree `b` is the combination of the standard vectors of degree `b` weighted by its
+coordinates. -/
 private theorem sum_standardCoord_smul_standardVector {b : ℤ} {x : (standardSpace m).Carrier}
     (hx : x ∈ (standardSpace m).grade b) :
     ∑ i, standardCoord m i b x • standardVector m i b = x := by
-  ext k
-  obtain ⟨z, rfl⟩ := (standardIndexEquiv m).surjective k
-  rw [mem_grade_standardSpace_iff] at hx
-  simp only [Finset.sum_apply, Pi.smul_apply, standardVector_standardIndexEquiv, smul_eq_mul,
-    mul_ite, mul_one, mul_zero]
-  by_cases hb : (z.2 : ℤ) = b
-  · subst hb
-    simp only [and_true, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
-    simp [standardCoord, z.mem_occurrenceInterval]
-  · rw [← standardBasis_repr_apply m x z, hx z hb]
-    exact Finset.sum_eq_zero fun i _ ↦ ite_eq_right_iff.2 fun h ↦ (hb h.2.symm).elim
+  refine ext_standardCoord fun k c ↦ ?_
+  simp only [map_sum, map_smul, standardCoord_standardVector, smul_eq_mul, mul_ite, mul_one,
+    mul_zero]
+  by_cases hc : c = b
+  · subst hc
+    by_cases hk : c ∈ occurrenceInterval m k <;> simp [hk]
+  · rw [Finset.sum_eq_zero fun i _ ↦ ite_eq_right fun h ↦ hc h.2.1.symm]
+    exact (standardCoord_eq_zero_of_mem_grade hx hc k).symm
 
 /-! ### The standard pair in a window -/
 
@@ -258,7 +224,8 @@ private theorem standardCoord_operator_smul_intervalRepGenerator (i : Fin m.card
         (standardCoord m i (v.windowDegree a d) y • intervalRepGenerator ℂ (lo i) (hi i) v) := by
   rw [map_smul, intervalRep_map_intervalRepGenerator]
   by_cases hw : lo i ≤ w ∧ w ≤ hi i
-  · have h := LinearMap.congr_fun (standardCoord_comp_operator d i (v.windowDegree a d)) y
+  · have h := LinearMap.congr_fun
+      (standardCoord_comp_standardPair_operator d i (v.windowDegree a d)) y
     rw [LinearMap.comp_apply, ← windowDegree_target a d e, ite_eq_left ((hI i w).2 hw)] at h
     by_cases hv : lo i ≤ v
     · rw [h, ite_eq_left ⟨hv, hw.2⟩]
