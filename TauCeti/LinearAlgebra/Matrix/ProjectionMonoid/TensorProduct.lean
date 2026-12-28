@@ -85,13 +85,11 @@ private theorem tensorFun_add_left (x x' : ProjectionMonoid A) (y : ProjectionMo
   induction x using ind with | mk _ p hp => ?_
   induction x' using ind with | mk _ p' hp' => ?_
   induction y using ind with | mk _ q hq => ?_
-  -- write `p ⊕ p'` as the sum of the orthogonal projections `p ⊕ 0` and `0 ⊕ p'`
-  rw [← mk_fromBlocks_zero (n := Fin _) hp, ← mk_zero_fromBlocks (n := Fin _) hp',
-    ← mk_add_of_mul_eq_zero _ _ (by simp [fromBlocks_multiply]), tensorFun_mk, tensorFun_mk,
-    tensorFun_mk, ← mk_add_of_mul_eq_zero _ _ (by
-      rw [← mul_kroneckerTMul_mul, fromBlocks_multiply]; simp)]
+  -- up to reindexing, `(p ⊕ p') ⊗ q` is `(p ⊗ q) ⊕ (p' ⊗ q)`
+  rw [← mk_fromBlocks, tensorFun_mk, tensorFun_mk, tensorFun_mk, ← mk_fromBlocks,
+    ← mk_reindex _ (Equiv.sumProdDistrib _ _ _)]
   congr 1
-  exact kroneckerMap_add_left _ (TensorProduct.add_tmul (R := R)) _ _ _
+  ext (_ | _) (_ | _) <;> simp
 
 variable {A B} in
 private theorem tensorFun_add_right (x : ProjectionMonoid A) (y y' : ProjectionMonoid B) :
@@ -99,12 +97,10 @@ private theorem tensorFun_add_right (x : ProjectionMonoid A) (y y' : ProjectionM
   induction x using ind with | mk _ p hp => ?_
   induction y using ind with | mk _ q hq => ?_
   induction y' using ind with | mk _ q' hq' => ?_
-  rw [← mk_fromBlocks_zero (n := Fin _) hq, ← mk_zero_fromBlocks (n := Fin _) hq',
-    ← mk_add_of_mul_eq_zero _ _ (by simp [fromBlocks_multiply]), tensorFun_mk, tensorFun_mk,
-    tensorFun_mk, ← mk_add_of_mul_eq_zero _ _ (by
-      rw [← mul_kroneckerTMul_mul, fromBlocks_multiply]; simp)]
+  rw [← mk_fromBlocks, tensorFun_mk, tensorFun_mk, tensorFun_mk, ← mk_fromBlocks,
+    ← mk_reindex _ (Equiv.prodSumDistrib _ _ _)]
   congr 1
-  exact kroneckerMap_add_right _ (TensorProduct.tmul_add (R := R)) _ _ _
+  ext (_ | _) (_ | _) <;> simp
 
 /-- **The tensor product of projection monoids.** The biadditive map
 `V(A) × V(B) → V(A ⊗[R] B)`, `([p], [q]) ↦ [p ⊗ q]`. -/
@@ -127,6 +123,8 @@ noncomputable def tensor :
 
 variable {R A B}
 
+/-- The tensor product of the classes `[p]` and `[q]` is the class of the Kronecker product `p ⊗ q`.
+-/
 @[simp]
 theorem tensor_mk_mk {p : Matrix m m A} {q : Matrix n n B} (hp : IsStarProjection p)
     (hq : IsStarProjection q) :
@@ -175,11 +173,15 @@ noncomputable def tensor :
 
 variable {R A B}
 
+/-- On the images of `V(A)` and `V(B)`, `TauCeti.ProjectionKZero.tensor` is
+`TauCeti.ProjectionMonoid.tensor`. -/
 theorem tensor_of_of (x : ProjectionMonoid A) (y : ProjectionMonoid B) :
     tensor R A B (GrothendieckAddGroup.of x) (GrothendieckAddGroup.of y) =
       GrothendieckAddGroup.of (ProjectionMonoid.tensor R A B x y) :=
   GrothendieckAddGroup.lift₂_of_of _ x y
 
+/-- The tensor product of the `K₀`-classes `[p]` and `[q]` is the class of the Kronecker product
+`p ⊗ q`. -/
 theorem tensor_of_mk {p : Matrix m m A} {q : Matrix n n B} (hp : IsStarProjection p)
     (hq : IsStarProjection q) :
     tensor R A B (GrothendieckAddGroup.of (.mk p hp)) (GrothendieckAddGroup.of (.mk q hq)) =

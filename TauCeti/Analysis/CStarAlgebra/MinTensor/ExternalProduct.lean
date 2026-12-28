@@ -10,6 +10,7 @@ public import TauCeti.Analysis.CStarAlgebra.MinTensor.Scalar
 public import TauCeti.Analysis.CStarAlgebra.MinTensor.Unital
 public import TauCeti.LinearAlgebra.Matrix.ProjectionMonoid.ProjectionClass
 public import TauCeti.LinearAlgebra.Matrix.ProjectionMonoid.TensorProduct
+import TauCeti.Algebra.Star.StarAlgHom
 
 /-!
 # The external product in operator `K₀`
@@ -29,9 +30,9 @@ projections (`TauCeti.ProjectionKZero.tensor`) followed by the map induced by `A
 This settles the unital case. In general `K₀(A)` is the kernel of `K₀(A⁺) → K₀(ℂ)`, where `A⁺` is
 the unitization. The unitization extensions are split, so `K₀(A ⊗min B) → K₀(A⁺ ⊗min B⁺)` is
 injective, and its image consists of the elements that vanish in `K₀(ℂ ⊗min B⁺)` and in
-`K₀(A⁺ ⊗min ℂ)` (`TauCeti.UnitizationKZero.range_map_minTensorMap`). By naturality the product over
-the unitizations of `x ∈ K₀(A)` and `y ∈ K₀(B)` vanishes in both, and `x × y` is its preimage in
-`K₀(A ⊗min B)`.
+`K₀(A⁺ ⊗min ℂ)` (`TauCeti.UnitizationKZero.range_map_minTensorProductMap`). By naturality the
+product over the unitizations of `x ∈ K₀(A)` and `y ∈ K₀(B)` vanishes in both, and `x × y` is its
+preimage in `K₀(A ⊗min B)`.
 
 ## Main definitions
 
@@ -171,39 +172,33 @@ open Unitization (exact_inrNonUnitalStarAlgHom_fstStarAlgHom fstStarAlgHom_comp_
 variable (A B) in
 /-- The homomorphism `K₀(A ⊗min B) → K₀(A⁺ ⊗min B⁺)` induced by the inclusions of `A` and `B` in
 their unitizations is injective. -/
-theorem map_minTensorMap_inr_injective :
+theorem map_minTensorProductMap_inr_injective :
     Function.Injective (map (MinTensorProduct.map (inrNonUnitalStarAlgHom ℂ A)
       (inrNonUnitalStarAlgHom ℂ B))) :=
-  map_minTensorMap_injective
+  map_minTensorProductMap_injective
     inr_injective (exact_inrNonUnitalStarAlgHom_fstStarAlgHom ℂ A) (fstStarAlgHom_comp_ofId ℂ A)
     inr_injective (exact_inrNonUnitalStarAlgHom_fstStarAlgHom ℂ B) (fstStarAlgHom_comp_ofId ℂ B)
-
-private theorem map_fst_coe (x : UnitizationKZero ℂ A) :
-    ProjectionKZero.map (.ofClass (Unitization.fstStarAlgHom ℂ A).toNonUnitalStarAlgHom)
-      (x : ProjectionKZero (Unitization ℂ A)) = 0 := by
-  rw [← (mem_iff _).1 x.property, augmentation_def]
-  -- the two sides bundle the augmentation as a star ring homomorphism in two ways, which agree
-  -- definitionally
-  congr 1
 
 private theorem mem_range (x : UnitizationKZero ℂ A) (y : UnitizationKZero ℂ B) :
     ofProjectionKZero ℂ _
         (ProjectionKZero.externalProduct (Unitization ℂ A) (Unitization ℂ B) x y) ∈
       (map (MinTensorProduct.map (inrNonUnitalStarAlgHom ℂ A)
         (inrNonUnitalStarAlgHom ℂ B))).range := by
-  rw [range_map_minTensorMap
+  rw [range_map_minTensorProductMap
     inr_injective (exact_inrNonUnitalStarAlgHom_fstStarAlgHom ℂ A) (fstStarAlgHom_comp_ofId ℂ A)
     inr_injective (exact_inrNonUnitalStarAlgHom_fstStarAlgHom ℂ B) (fstStarAlgHom_comp_ofId ℂ B),
     AddSubgroup.mem_inf, AddMonoidHom.mem_ker, AddMonoidHom.mem_ker, map_ofProjectionKZero,
     map_ofProjectionKZero, ProjectionKZero.map_externalProduct,
-    ProjectionKZero.map_externalProduct, map_fst_coe, map_fst_coe]
+    ProjectionKZero.map_externalProduct, StarAlgHom.ofClass_toNonUnitalStarAlgHom,
+    StarAlgHom.ofClass_toNonUnitalStarAlgHom, ← augmentation_def, ← augmentation_def,
+    augmentation_coe, augmentation_coe]
   simp
 
 /-- The external product with a fixed first argument `x`: the preimage in `K₀(A ⊗min B)` of the
 product over the unitizations. -/
 private def externalProductRight (x : UnitizationKZero ℂ A) :
     UnitizationKZero ℂ B →+ UnitizationKZero ℂ (MinTensorProduct A B) :=
-  (AddMonoidHom.ofInjective (map_minTensorMap_inr_injective A B)).symm.toAddMonoidHom.comp <|
+  (AddMonoidHom.ofInjective (map_minTensorProductMap_inr_injective A B)).symm.toAddMonoidHom.comp <|
     ((ofProjectionKZero ℂ _).comp ((ProjectionKZero.externalProduct (Unitization ℂ A)
       (Unitization ℂ B) x).comp (UnitizationKZero ℂ B).subtype)).codRestrict _ (mem_range x)
 
@@ -212,22 +207,22 @@ private theorem map_inr_externalProductRight (x : UnitizationKZero ℂ A) (y : U
         (inrNonUnitalStarAlgHom ℂ B)) (externalProductRight x y) =
       ofProjectionKZero ℂ _
         (ProjectionKZero.externalProduct (Unitization ℂ A) (Unitization ℂ B) x y) :=
-  AddMonoidHom.apply_ofInjective_symm (map_minTensorMap_inr_injective A B) ⟨_, mem_range x y⟩
+  AddMonoidHom.apply_ofInjective_symm (map_minTensorProductMap_inr_injective A B) ⟨_, mem_range x y⟩
 
 variable (A B) in
 /-- **The external product in operator `K₀`.** The biadditive map
 `K₀(A) × K₀(B) → K₀(A ⊗min B)` for arbitrary C⋆-algebras `A` and `B`. It is determined by its image
 in `K₀(A⁺ ⊗min B⁺)`, which is the external product over the unitizations
-(`TauCeti.UnitizationKZero.map_minTensorMap_inr_externalProduct`). -/
+(`TauCeti.UnitizationKZero.map_minTensorProductMap_inr_externalProduct`). -/
 def externalProduct :
     UnitizationKZero ℂ A →+ UnitizationKZero ℂ B →+ UnitizationKZero ℂ (MinTensorProduct A B) :=
   AddMonoidHom.mk' externalProductRight fun x x' ↦ AddMonoidHom.ext fun y ↦
-    map_minTensorMap_inr_injective A B <| by
+    map_minTensorProductMap_inr_injective A B <| by
       simp only [add_apply, map_add, map_inr_externalProductRight, AddSubgroup.coe_add]
 
 /-- The image of the external product of `x` and `y` in `K₀(A⁺ ⊗min B⁺)` is the external product of
 the elements `x` and `y` of `K₀(A⁺)` and `K₀(B⁺)`. -/
-theorem map_minTensorMap_inr_externalProduct (x : UnitizationKZero ℂ A)
+theorem map_minTensorProductMap_inr_externalProduct (x : UnitizationKZero ℂ A)
     (y : UnitizationKZero ℂ B) :
     map (MinTensorProduct.map (inrNonUnitalStarAlgHom ℂ A)
         (inrNonUnitalStarAlgHom ℂ B)) (externalProduct A B x y) =
@@ -240,22 +235,21 @@ theorem map_externalProduct (φ : A →⋆ₙₐ[ℂ] A') (ψ : B →⋆ₙₐ[�
     (y : UnitizationKZero ℂ B) :
     map (MinTensorProduct.map φ ψ) (externalProduct A B x y) =
       externalProduct A' B' (map φ x) (map ψ y) := by
-  refine map_minTensorMap_inr_injective A' B' ?_
+  refine map_minTensorProductMap_inr_injective A' B' ?_
   rw [map_map, ← MinTensorProduct.map_comp, inrNonUnitalStarAlgHom_comp,
     inrNonUnitalStarAlgHom_comp, MinTensorProduct.map_comp, ← map_map,
-    map_minTensorMap_inr_externalProduct, map_minTensorMap_inr_externalProduct,
-    map_ofProjectionKZero, ProjectionKZero.map_externalProduct, coe_map, coe_map]
-  -- the two sides differ only in how the star ring homomorphisms underlying `starMap φ` and
-  -- `starMap ψ` are bundled, and these bundlings agree definitionally
-  rfl
+    map_minTensorProductMap_inr_externalProduct, map_minTensorProductMap_inr_externalProduct,
+    map_ofProjectionKZero, ProjectionKZero.map_externalProduct, coe_map, coe_map,
+    StarAlgHom.ofClass_toNonUnitalStarAlgHom, StarAlgHom.ofClass_toNonUnitalStarAlgHom]
 
 /-- On classes of matrix projections over `A` and `B` themselves, the external product is the
 product `[p] × [q] = [p ⊗ q]` of `TauCeti.ProjectionKZero.externalProduct`. -/
+@[simp]
 theorem externalProduct_ofProjectionKZero (x : ProjectionKZero A) (y : ProjectionKZero B) :
     externalProduct A B (ofProjectionKZero ℂ A x) (ofProjectionKZero ℂ B y) =
       ofProjectionKZero ℂ _ (ProjectionKZero.externalProduct A B x y) := by
-  refine map_minTensorMap_inr_injective A B ?_
-  rw [map_minTensorMap_inr_externalProduct, map_ofProjectionKZero, coe_ofProjectionKZero,
+  refine map_minTensorProductMap_inr_injective A B ?_
+  rw [map_minTensorProductMap_inr_externalProduct, map_ofProjectionKZero, coe_ofProjectionKZero,
     coe_ofProjectionKZero, ProjectionKZero.map_externalProduct]
 
 /-- For unital C⋆-algebras the external product corresponds to
@@ -271,14 +265,14 @@ theorem unitalEquiv_externalProduct {A B : Type*} [CStarAlgebra A] [CStarAlgebra
 theorem map_comm_externalProduct (x : UnitizationKZero ℂ A) (y : UnitizationKZero ℂ B) :
     map (commHom (minCStarTensorNorm_comm (A := A) (B := B))) (externalProduct A B x y) =
       externalProduct B A y x := by
-  refine map_minTensorMap_inr_injective B A ?_
+  refine map_minTensorProductMap_inr_injective B A ?_
   rw [map_map, ← MinTensorProduct.commHom_comp_map, ← map_map,
-    map_minTensorMap_inr_externalProduct, map_minTensorMap_inr_externalProduct,
+    map_minTensorProductMap_inr_externalProduct, map_minTensorProductMap_inr_externalProduct,
     map_ofProjectionKZero, ProjectionKZero.map_comm_externalProduct]
 
 variable (A B C) in
 /-- `K₀(A ⊗min (B ⊗min C)) → K₀(A⁺ ⊗min (B⁺ ⊗min C⁺))` is injective. -/
-private theorem map_minTensorMap_inr_map_inr_inr_injective :
+private theorem map_minTensorProductMap_inr_map_inr_inr_injective :
     Function.Injective (map (MinTensorProduct.map (inrNonUnitalStarAlgHom ℂ A)
       (MinTensorProduct.map (inrNonUnitalStarAlgHom ℂ B)
         (inrNonUnitalStarAlgHom ℂ C)))) := by
@@ -292,14 +286,14 @@ private theorem map_minTensorMap_inr_map_inr_inr_injective :
     simp only [← MinTensorProduct.map_comp, NonUnitalStarAlgHom.id_comp,
       NonUnitalStarAlgHom.comp_id]
   -- tensoring the unitization extension of `B` or `C` with an algebra gives a split extension
-  have hB := map_minTensorMap_id_left_injective A
+  have hB := map_minTensorProductMap_id_left_injective A
     (MinTensorProduct.map_injective_left (B := Unitization ℂ C) inr_injective)
     (MinTensorProduct.exact_map_id_right _
       (exact_inrNonUnitalStarAlgHom_fstStarAlgHom ℂ B) (fstStarAlgHom_comp_ofId ℂ B))
     (s₁ := MinTensorProduct.map (StarAlgHom.ofId ℂ _).toNonUnitalStarAlgHom (.id ℂ _))
     (by rw [← MinTensorProduct.map_comp, fstStarAlgHom_comp_ofId, NonUnitalStarAlgHom.id_comp,
       MinTensorProduct.map_id])
-  have hC := map_minTensorMap_id_left_injective A
+  have hC := map_minTensorProductMap_id_left_injective A
     (MinTensorProduct.map_injective_right (A := B) inr_injective)
     (MinTensorProduct.exact_map_id_left _
       (exact_inrNonUnitalStarAlgHom_fstStarAlgHom ℂ C) (fstStarAlgHom_comp_ofId ℂ C))
@@ -307,7 +301,7 @@ private theorem map_minTensorMap_inr_map_inr_inr_injective :
     (by rw [← MinTensorProduct.map_comp, fstStarAlgHom_comp_ofId, NonUnitalStarAlgHom.id_comp,
       MinTensorProduct.map_id])
   rw [h, map_comp, map_comp]
-  exact (map_minTensorMap_id_right_injective _ inr_injective
+  exact (map_minTensorProductMap_id_right_injective _ inr_injective
     (exact_inrNonUnitalStarAlgHom_fstStarAlgHom ℂ A) (fstStarAlgHom_comp_ofId ℂ A)).comp
     (hB.comp hC)
 
@@ -327,14 +321,11 @@ theorem map_assoc_externalProduct (x : UnitizationKZero ℂ A) (y : UnitizationK
         (MinTensorProduct.assoc _ _ _).toNonUnitalStarAlgHom.comp
           (MinTensorProduct.map (MinTensorProduct.map ιA ιB) ιC) :=
     NonUnitalStarAlgHom.ext fun u ↦ (MinTensorProduct.assoc_map ιA ιB ιC u).symm
-  refine map_minTensorMap_inr_map_inr_inr_injective A B C ?_
+  refine map_minTensorProductMap_inr_map_inr_inr_injective A B C ?_
   rw [map_map, h, ← map_map]
   simp only [map_externalProduct, ιA, ιB, ιC, map_inr, externalProduct_ofProjectionKZero,
-    map_ofProjectionKZero]
-  rw [← ProjectionKZero.map_assoc_externalProduct]
-  -- the two sides differ only in how the star ring homomorphism underlying the associator is
-  -- bundled, and these bundlings agree definitionally
-  rfl
+    map_ofProjectionKZero, StarAlgEquiv.ofClass_toNonUnitalStarAlgHom,
+    ProjectionKZero.map_assoc_externalProduct]
 
 /-- The external product with the class of a projection `q : B` is induced by the star homomorphism
 `a ↦ a ⊗ q`. For a rank-one projection `q` of `K(H)` this homomorphism is the stability isomorphism
@@ -347,9 +338,10 @@ theorem externalProduct_projectionClass (x : UnitizationKZero ℂ A) {q : B}
       (MinTensorProduct.tmulProjection (hq.inr (R := ℂ))).comp
         (inrNonUnitalStarAlgHom ℂ A) :=
     NonUnitalStarAlgHom.ext fun a ↦ by simp
-  refine map_minTensorMap_inr_injective A B ?_
-  rw [map_map, h, ← map_map, map_inr, map_ofProjectionKZero, map_minTensorMap_inr_externalProduct,
-    coe_projectionClass, ProjectionKZero.externalProduct_of_mk_diagonal]
+  refine map_minTensorProductMap_inr_injective A B ?_
+  rw [map_map, h, ← map_map, map_inr, map_ofProjectionKZero,
+    map_minTensorProductMap_inr_externalProduct, coe_projectionClass,
+    ProjectionKZero.externalProduct_of_mk_diagonal]
 
 /-- The external product with the class of a projection `p : A` is induced by the star homomorphism
 `b ↦ p ⊗ b`. -/
