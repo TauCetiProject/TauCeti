@@ -55,7 +55,11 @@ theorem norm_gradient_sub_fullMultigrid_le {r : ℕ} (hr : 2 * ζ ^ r < 1)
       (fullMultigrid (fun j ↦ Submodule.inclusion (hV j)) step r (U 0) k).val : W1p μ Ω 2)‖ ≤
       2 * D * ζ ^ r / (1 - 2 * ζ ^ r) * h k := by
   let G := W1p.gradient.toLinearMap.domRestrict (W1p0 μ Ω 2)
-  refine G.norm_map_sub_fullMultigrid_le (u := u) (U := U) ?_ hV hζ hstep hr hh herr k
+  have hmg := G.norm_map_sub_fullMultigrid_le (u := u) (U := U) (step := step)
+    (ζ := ζ) (r := r) (h := h) (D := D)
+  -- Express the restricted gradient on differences in the ambient Sobolev space.
+  simp only [G, LinearMap.domRestrict_apply, ContinuousLinearMap.coe_coe, Submodule.coe_sub] at hmg
+  refine hmg ?_ hV hζ hstep hr hh herr k
   intro j v hv
   have h := (hU j).energyFormH1_sub_eq_zero (memLp_energyIntegrand_const_zero_zero 1) hu hv
   rwa [energyFormH1_one_zero_zero_eq_inner] at h

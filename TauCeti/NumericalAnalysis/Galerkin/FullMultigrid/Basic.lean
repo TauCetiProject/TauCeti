@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import TauCeti.Analysis.Matrix.IterativeMethods.FullMultigrid
+import TauCeti.NumericalAnalysis.Galerkin.QuasiOptimality
 
 /-!
 # Full multigrid for nested Galerkin spaces
@@ -37,16 +38,6 @@ open TauCeti
 variable {𝕜 E H : Type*} [RCLike 𝕜] [AddCommGroup E] [Module 𝕜 E]
   [SeminormedAddCommGroup H] [InnerProductSpace 𝕜 H] (G : E →ₗ[𝕜] H)
   {u : E} {W : Submodule 𝕜 E} {w : W} {ζ : ℝ}
-
-/-- **Galerkin error splitting.** If `u - w` is orthogonal to the trial space in the
-energy induced by `G`, the squared total error of a trial vector is the sum of the squared
-discretization and solver errors. -/
-theorem norm_map_sub_sq_eq_of_orthogonal (horth : ∀ v ∈ W, ⟪G (u - w.val), G v⟫_𝕜 = 0)
-    (x : W) :
-    ‖G (u - x.val)‖ ^ 2 = ‖G (u - w.val)‖ ^ 2 + ‖G (w.val - x.val)‖ ^ 2 := by
-  simpa only [← map_add, sub_add_sub_cancel, sq] using
-    norm_add_sq_eq_norm_sq_add_norm_sq_of_inner_eq_zero _ _
-      (horth _ (W.sub_mem w.property x.property))
 
 /-- Under Galerkin orthogonality, if each step contracts the solver error by `ζ ≥ 0`,
 after `r` steps the squared solver error is at most `ζ^(2r)` times the difference between
