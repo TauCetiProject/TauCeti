@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Dynamics.Ergodic.Ergodic
 public import TauCeti.Dynamics.Cocycle.LyapunovExponent
+import Mathlib.Dynamics.Ergodic.Function
 import Mathlib.Probability.HasLaw
 import TauCeti.Analysis.Normed.Module.FiniteDimension.MatrixEntries
 import TauCeti.Analysis.SpecificLimits.Cesaro.Basic
@@ -46,6 +48,8 @@ function `h`, and `h(A(T^{n-1} x)) / n → 0` almost everywhere by Birkhoff's th
   and in `L¹`, and that exponent is integrable and invariant.
 * `MeasureTheory.MeasurePreserving.tendsto_log_repr_cocycle`: the entries of a cocycle with
   positive entries grow at the rate of the top Lyapunov exponent, almost everywhere and in `L¹`.
+* `Ergodic.tendsto_log_repr_cocycle`: over an ergodic map of a probability space, that rate is the
+  constant `∫ λ_0`.
 
 ## References
 
@@ -240,11 +244,11 @@ private theorem log_norm_mul_mul_sub_log_repr_le [Fintype ι] {K : ℝ} (hK : 0 
     refine (hnorm C).trans_eq ?_
     simp only [Real.norm_eq_abs, abs_of_nonneg (hC _ _)]
     rw [Finset.sum_comm]
-  set eG := Real.exp (sumAbsLogRepr b G) with heG
-  set eH := Real.exp (sumAbsLogRepr b H) with heH
-  set Y := max 1 ‖G‖ * max 1 ‖H‖ * K * (eG * eH) with hYdef
+  set Y := max 1 ‖G‖ * max 1 ‖H‖ * K *
+    (Real.exp (sumAbsLogRepr b G) * Real.exp (sumAbsLogRepr b H)) with hYdef
   have hY : 0 < Y := by positivity
-  have hexp : Real.exp (-sumAbsLogRepr b G) * Real.exp (-sumAbsLogRepr b H) * (eG * eH) = 1 := by
+  have hexp : Real.exp (-sumAbsLogRepr b G) * Real.exp (-sumAbsLogRepr b H) *
+      (Real.exp (sumAbsLogRepr b G) * Real.exp (sumAbsLogRepr b H)) = 1 := by
     rw [← Real.exp_add, ← Real.exp_add, ← Real.exp_add, ← Real.exp_zero]
     congr 1
     ring
@@ -264,15 +268,21 @@ private theorem log_norm_mul_mul_sub_log_repr_le [Fintype ι] {K : ℝ} (hK : 0 
   -- Expand `log Y` factor by factor.
   have hlogY : Real.log Y = Real.posLog ‖G‖ + Real.posLog ‖H‖ + Real.log K +
       (sumAbsLogRepr b G + sumAbsLogRepr b H) := by
-    have hGm : max 1 ‖G‖ ≠ 0 := (lt_max_of_lt_left one_pos).ne'
-    have hHm : max 1 ‖H‖ ≠ 0 := (lt_max_of_lt_left one_pos).ne'
-    have hGH : max 1 ‖G‖ * max 1 ‖H‖ ≠ 0 := mul_ne_zero hGm hHm
-    have heGH : eG * eH ≠ 0 := mul_ne_zero (Real.exp_pos _).ne' (Real.exp_pos _).ne'
-    rw [hYdef, Real.log_mul (mul_ne_zero hGH hK.ne') heGH, Real.log_mul hGH hK.ne',
-      Real.log_mul hGm hHm, heG, heH, Real.log_mul (Real.exp_pos _).ne' (Real.exp_pos _).ne',
-      Real.log_exp, Real.log_exp, Real.posLog_eq_log_max_one (norm_nonneg G),
-      Real.posLog_eq_log_max_one (norm_nonneg H)]
+    simp (disch := positivity) only [hYdef, Real.log_mul, Real.log_exp,
+      Real.posLog_eq_log_max_one]
   linarith [hlog, hlogY]
+
+/-- If the entries of every operator `u` are at most `K ‖u‖`, an operator `P` with a positive entry
+`P_{ij}` has positive norm, and `log P_{ij} ≤ log K + log ‖P‖`. -/
+private theorem norm_pos_and_log_repr_le {K : ℝ} (hK : 0 < K)
+    (hentry : ∀ (u : E →L[ℝ] E) i k, ‖b.repr (u (b i)) k‖ ≤ K * ‖u‖) {P : E →L[ℝ] E} {i j : ι}
+    (hP : 0 < b.repr (P (b j)) i) :
+    0 < ‖P‖ ∧ Real.log (b.repr (P (b j)) i) ≤ Real.log K + Real.log ‖P‖ := by
+  have hPle : b.repr (P (b j)) i ≤ K * ‖P‖ := (Real.le_norm_self _).trans (hentry P j i)
+  have hPn : 0 < ‖P‖ := pos_of_mul_pos_right (hP.trans_le hPle) hK.le
+  refine ⟨hPn, ?_⟩
+  rw [← Real.log_mul hK.ne' hPn.ne']
+  exact Real.log_le_log hP hPle
 
 /-- The error term in the comparison of the entries of a cocycle with its norm: a constant `K`,
 plus `log⁺ ‖B‖`, plus the sum of the absolute logarithms of the entries of `B`. -/
@@ -294,12 +304,8 @@ private theorem exists_abs_log_norm_sub_log_repr_le [Fintype ι] :
   have hD (B : E →L[ℝ] E) : 0 ≤ Real.posLog ‖B‖ + sumAbsLogRepr b B :=
     add_nonneg Real.posLog_nonneg (sumAbsLogRepr_nonneg b B)
   set P := cocycle A T n x
-  have hP : 0 < b.repr (P (b j)) i := repr_cocycle_pos b hn hpos i j
-  have hPle : b.repr (P (b j)) i ≤ K₁ * ‖P‖ := (Real.le_norm_self _).trans (hentry P j i)
-  have hPn : 0 < ‖P‖ := pos_of_mul_pos_right (hP.trans_le hPle) hK₁.le
-  have hup : Real.log (b.repr (P (b j)) i) ≤ Real.log K₁ + Real.log ‖P‖ := by
-    rw [← Real.log_mul hK₁.ne' hPn.ne']
-    exact Real.log_le_log hP hPle
+  obtain ⟨hPn, hup⟩ :=
+    norm_pos_and_log_repr_le b hK₁ hentry (P := P) (repr_cocycle_pos b hn hpos i j)
   have hdown : Real.log ‖P‖ - Real.log (b.repr (P (b j)) i) ≤ |Real.log K₂| +
       (Real.posLog ‖A (T^[n - 1] x)‖ + sumAbsLogRepr b (A (T^[n - 1] x))) +
         (Real.posLog ‖A x‖ + sumAbsLogRepr b (A x)) := by
@@ -307,8 +313,8 @@ private theorem exists_abs_log_norm_sub_log_repr_le [Fintype ι] :
     · omega
     · -- `n = 1`: compare the entries of `A x` with its norm directly.
       have h := log_norm_sub_log_repr_le b (A x) i j
-      simp only [P, zero_add, cocycle_one] at h ⊢
-      linarith [abs_nonneg (Real.log K₂), hD (A (T^[0 + 1 - 1] x))]
+      simp only [P, zero_add, Nat.sub_self, Function.iterate_zero_apply, cocycle_one]
+      linarith [abs_nonneg (Real.log K₂), hD (A x)]
     · -- `n = m + 2`: `A_n(x) = A(T^{m+1} x) A_m(T x) A(x)`, a triple product.
       have hPGCH : P = A (T^[m + 1] x) * cocycle A T m (T x) * A x :=
         (cocycle_succ A T (m + 1) x).trans <|
@@ -363,12 +369,7 @@ private theorem exists_abs_log_norm_cocycle_le [Fintype ι] :
     linarith [abs_nonneg (Real.log K₁)]
   have hup : Real.log ‖P‖ ≤ birkhoffSum T (fun y ↦ Real.posLog ‖A y‖) n x :=
     (le_max_right _ _).trans (posLog_norm_cocycle_le_birkhoffSum A T hn x)
-  have hP : 0 < b.repr (P (b i)) i := repr_cocycle_pos b hn hpos i i
-  have hPle : b.repr (P (b i)) i ≤ K₁ * ‖P‖ := (Real.le_norm_self _).trans (hentry P i i)
-  have hPn : 0 < ‖P‖ := pos_of_mul_pos_right (hP.trans_le hPle) hK₁.le
-  have hlow : Real.log (b.repr (P (b i)) i) ≤ Real.log K₁ + Real.log ‖P‖ := by
-    rw [← Real.log_mul hK₁.ne' hPn.ne']
-    exact Real.log_le_log hP hPle
+  have hlow := (norm_pos_and_log_repr_le b hK₁ hentry (P := P) (repr_cocycle_pos b hn hpos i i)).2
   rw [abs_le]
   constructor <;> linarith [neg_birkhoffSum_le_log_repr_cocycle b hn hpos i i,
     le_abs_self (Real.log K₁), neg_abs_le (Real.log K₁)]
@@ -615,3 +616,38 @@ theorem tendsto_log_repr_cocycle (hT : MeasurePreserving T μ μ) (b : Basis ι 
           rw [integral_add hI₁ hI₂, integral_const_mul, integral_add hhT hh, hcomp, two_mul]
 
 end MeasureTheory.MeasurePreserving
+
+namespace Ergodic
+
+open TauCeti
+
+variable {Ω E ι : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ] {T : Ω → Ω}
+  [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] {A : Ω → E →L[ℝ] E}
+
+/-- **Entries of a cocycle with positive entries, ergodic case.** Let `T` be an ergodic map of a
+probability space. Suppose that, in a basis `b`, the matrix of the generator `A(x)` has positive
+entries for almost every `x`, and that the logarithm of each entry is integrable. Then for every
+pair of indices `(i, j)`, `(1 / n) log (A_n(x))_{ij}` converges, almost everywhere and in `L¹`, to
+the constant `∫ λ_0`, the integral of the top Lyapunov exponent. No invertibility is assumed. -/
+theorem tendsto_log_repr_cocycle (hT : Ergodic T μ) (b : Basis ι ℝ E)
+    (hpos : ∀ᵐ x ∂μ, ∀ k l, 0 < b.repr (A x (b l)) k)
+    (hlog : ∀ k l, Integrable (fun x ↦ Real.log (b.repr (A x (b l)) k)) μ) :
+    (∀ᵐ x ∂μ, ∀ i j, Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ * Real.log (b.repr (cocycle A T n x (b j)) i))
+      atTop (𝓝 (∫ y, lyapunovExponent A T 0 y ∂μ))) ∧
+    ∀ i j, Tendsto (fun n : ℕ ↦ ∫ x, |(n : ℝ)⁻¹ * Real.log (b.repr (cocycle A T n x (b j)) i) -
+      ∫ y, lyapunovExponent A T 0 y ∂μ| ∂μ) atTop (𝓝 0) := by
+  obtain ⟨hae, hL1⟩ := hT.toMeasurePreserving.tendsto_log_repr_cocycle b hpos hlog
+  -- The top exponent is invariant, hence almost everywhere equal to its integral by ergodicity.
+  obtain ⟨-, hint, hinvar, -⟩ :=
+    hT.toMeasurePreserving.tendsto_log_norm_cocycle_of_repr_pos b hpos hlog
+  obtain ⟨c, hc⟩ := hT.ae_eq_const_of_ae_eq_comp_ae hint.aestronglyMeasurable hinvar
+  have hI : ∫ y, lyapunovExponent A T 0 y ∂μ = c := by
+    simp only [integral_congr_ae hc, Function.const_apply, integral_const, probReal_univ, one_smul]
+  rw [hI]
+  refine ⟨?_, fun i j ↦ (hL1 i j).congr fun n ↦ integral_congr_ae ?_⟩
+  · filter_upwards [hae, hc] with x hx hcx i j
+    simpa only [hcx, Function.const_apply] using hx i j
+  · filter_upwards [hc] with x hcx
+    rw [hcx, Function.const_apply]
+
+end Ergodic

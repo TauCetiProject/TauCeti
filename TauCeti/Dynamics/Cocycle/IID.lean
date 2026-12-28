@@ -8,7 +8,6 @@ module
 public import Mathlib.Probability.ProductMeasure
 public import TauCeti.Dynamics.Cocycle.PositiveEntries
 public import TauCeti.Probability.Process.PathLaw.Basic
-import Mathlib.Dynamics.Ergodic.Function
 import TauCeti.Dynamics.Cocycle.FurstenbergKesten
 import TauCeti.Probability.Ergodic.Bernoulli.Shift
 
@@ -115,25 +114,8 @@ theorem tendsto_log_repr_cocycle_iid {ι : Type*} (b : Basis ι ℝ E)
         Real.log (b.repr (cocycle (fun ω : ℕ → E →L[ℝ] E ↦ ω 0) (shift _) n ω (b j)) i) -
         ∫ ω, lyapunovExponent (fun ω : ℕ → E →L[ℝ] E ↦ ω 0) (shift _) 0 ω
           ∂(infinitePi fun _ : ℕ ↦ ν)| ∂(infinitePi fun _ : ℕ ↦ ν)) atTop (𝓝 0) := by
-  have hT := ergodic_shift_infinitePi_const ν
   have h₀ := measurePreserving_eval_infinitePi (fun _ : ℕ ↦ ν) 0
-  have hpos' := h₀.quasiMeasurePreserving.ae hpos
-  have hlog' k l := h₀.integrable_comp_of_integrable (hlog k l)
-  obtain ⟨hae, hL1⟩ := hT.toMeasurePreserving.tendsto_log_repr_cocycle b hpos' hlog'
-  -- The top exponent is invariant, hence almost surely equal to its integral by ergodicity.
-  obtain ⟨-, hint, hinvar, -⟩ :=
-    hT.toMeasurePreserving.tendsto_log_norm_cocycle_of_repr_pos b hpos' hlog'
-  obtain ⟨c, hc⟩ := hT.ae_eq_const_of_ae_eq_comp_ae hint.aestronglyMeasurable hinvar
-  have hc' : ∀ᵐ ω ∂(infinitePi fun _ : ℕ ↦ ν),
-      lyapunovExponent (fun ω : ℕ → E →L[ℝ] E ↦ ω 0) (shift _) 0 ω = c := hc
-  have hI : ∫ ω, lyapunovExponent (fun ω : ℕ → E →L[ℝ] E ↦ ω 0) (shift _) 0 ω
-      ∂(infinitePi fun _ : ℕ ↦ ν) = c := by
-    rw [integral_congr_ae hc', integral_const, probReal_univ, one_smul]
-  refine ⟨?_, fun i j ↦ (hL1 i j).congr fun n ↦ integral_congr_ae ?_⟩
-  · filter_upwards [hae, hc'] with ω hω hcω i j
-    rw [hI, ← hcω]
-    exact hω i j
-  · filter_upwards [hc'] with ω hcω
-    rw [hI, hcω]
+  exact (ergodic_shift_infinitePi_const ν).tendsto_log_repr_cocycle b
+    (h₀.quasiMeasurePreserving.ae hpos) fun k l ↦ h₀.integrable_comp_of_integrable (hlog k l)
 
 end MeasureTheory.Measure
