@@ -48,6 +48,8 @@ with `endOfPoint M`.
   `K ⊗[k] M`, for a `K`-valued point `b`, are computed by the twisted norms of `b`.
 * `TauCeti.HopfAlgebra.rightTranslationAlgHom_baseChangePointsMulEquiv`: on the regular comodule,
   the scalar-extended action of a point is right translation by the lifted point.
+* `WithConv.ofConv_endOfPoint_regular`: the value of `g` at the translate of a function by
+  `p` is the value of `g p` at the function.
 -/
 
 public section
@@ -252,5 +254,24 @@ theorem _root_.TauCeti.HopfAlgebra.rightTranslationAlgHom_baseChangePointsMulEqu
   rw [← lid_endOfPoint_regular, ← basePointsRepresentation_apply, h]
 
 end Regular
+
+/-- The value of a point `g` of `K ⊗[k] H` at the translate of a function `x` by a `K`-valued point
+`p` of `H` is the value of `g p` at `x`. -/
+@[simp]
+theorem _root_.WithConv.ofConv_endOfPoint_regular {k : Type u} {H : Type v} {K : Type x}
+    [CommSemiring k] [Semiring H] [Bialgebra k H] [CommSemiring K] [Algebra k K]
+    (g : WithConv (K ⊗[k] H →ₐ[K] K)) (p : WithConv (H →ₐ[k] K)) (x : K ⊗[k] H) :
+    g.ofConv (endOfPoint H p.ofConv x) = (g * AlgHom.baseChangePointsMulEquiv p).ofConv x := by
+  obtain ⟨g, rfl⟩ := AlgHom.baseChangePointsMulEquiv.surjective g
+  rw [← map_mul]
+  induction x with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul s h =>
+    rw [endOfPoint_tmul, map_smul, instSelf_coact, AlgHom.baseChangePointsMulEquiv_apply_ofConv,
+      AlgHom.baseChangePointsMulEquiv_apply_ofConv, AlgHom.liftEquiv_tmul, AlgHom.convMul_apply]
+    congr 1
+    induction Coalgebra.comul (R := k) h with
+    | add a b ha hb => simp only [map_add, ha, hb]
+    | tmul a b => simp [mul_comm]
 
 end TauCeti.Comodule

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Basic
-public import Mathlib.Analysis.Real.Sqrt
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Adjoint.Intertwining
 public import TauCeti.RepresentationTheory.Charpoly
 

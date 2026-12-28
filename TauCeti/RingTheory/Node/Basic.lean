@@ -234,36 +234,62 @@ section MapAlg
 
 variable {k B B' : Type*} [CommSemiring k] [CommRing B] [CommRing B'] [Algebra k B] [Algebra k B']
 
+/-- Universal property of `NodeAlgebra B q` for homomorphisms of algebras over a ring `k` below
+`B`: a `k`-algebra map `φ : B →ₐ[k] C` and elements `x, y : C` with `x * y = φ q` determine a
+`k`-algebra homomorphism `NodeAlgebra B q →ₐ[k] C`. -/
+def liftAlgHom {C : Type*} [CommSemiring C] [Algebra k C] {q : B} (φ : B →ₐ[k] C) (x y : C)
+    (hxy : x * y = φ q) : NodeAlgebra B q →ₐ[k] C where
+  toRingHom := liftRingHom φ.toRingHom x y hxy
+  commutes' r := by simp [IsScalarTower.algebraMap_apply k B (NodeAlgebra B q)]
+
+/-- `liftAlgHom` restricts on scalars to the given coefficient homomorphism. -/
+@[simp] lemma liftAlgHom_algebraMap {C : Type*} [CommSemiring C] [Algebra k C] {q : B}
+    (φ : B →ₐ[k] C) (x y : C) (hxy : x * y = φ q) (b : B) :
+    liftAlgHom φ x y hxy (algebraMap B (NodeAlgebra B q) b) = φ b :=
+  liftRingHom_algebraMap φ.toRingHom x y hxy b
+
+/-- `liftAlgHom` sends each coordinate to the corresponding chosen element. -/
+@[simp] lemma liftAlgHom_coord {C : Type*} [CommSemiring C] [Algebra k C] {q : B}
+    (φ : B →ₐ[k] C) (x y : C) (hxy : x * y = φ q) (i : Fin 2) :
+    liftAlgHom φ x y hxy (coord q i) = ![x, y] i :=
+  liftRingHom_coord φ.toRingHom x y hxy i
+
+/-- The ring homomorphism underlying `liftAlgHom` is `liftRingHom`. -/
+@[simp] lemma toRingHom_liftAlgHom {C : Type*} [CommSemiring C] [Algebra k C] {q : B}
+    (φ : B →ₐ[k] C) (x y : C) (hxy : x * y = φ q) :
+    (liftAlgHom φ x y hxy : NodeAlgebra B q →+* C) = liftRingHom φ.toRingHom x y hxy := (rfl)
+
 /-- Functorial `k`-algebra homomorphism `NodeAlgebra B q →ₐ[k] NodeAlgebra B' q'` along a
 `k`-algebra homomorphism `φ : B →ₐ[k] B'` sending `q` to `q'`. -/
 def mapAlgHom (φ : B →ₐ[k] B') {q : B} {q' : B'} (hq : φ q = q') :
-    NodeAlgebra B q →ₐ[k] NodeAlgebra B' q' where
-  toRingHom := mapRingHom φ.toRingHom hq
-  commutes' r := by
-    simp [IsScalarTower.algebraMap_apply k B (NodeAlgebra B q),
-      IsScalarTower.algebraMap_apply k B' (NodeAlgebra B' q')]
+    NodeAlgebra B q →ₐ[k] NodeAlgebra B' q' :=
+  liftAlgHom ((IsScalarTower.toAlgHom k B' (NodeAlgebra B' q')).comp φ) (coord q' 0) (coord q' 1)
+    (by simp [hq])
 
 @[simp] lemma toRingHom_mapAlgHom (φ : B →ₐ[k] B') {q : B} {q' : B'} (hq : φ q = q') :
     (mapAlgHom φ hq : NodeAlgebra B q →+* NodeAlgebra B' q') =
-      mapRingHom φ.toRingHom hq := (rfl)
+      mapRingHom φ.toRingHom hq :=
+  ringHom_ext (fun _ ↦ by simp [mapAlgHom]) (by simp [mapAlgHom]) (by simp [mapAlgHom])
 
 @[simp] lemma mapAlgHom_algebraMap (φ : B →ₐ[k] B') {q : B} {q' : B'} (hq : φ q = q')
     (b : B) :
     mapAlgHom φ hq (algebraMap B (NodeAlgebra B q) b) =
-      algebraMap B' (NodeAlgebra B' q') (φ b) := mapRingHom_algebraMap φ.toRingHom hq b
+      algebraMap B' (NodeAlgebra B' q') (φ b) := by
+  simp [mapAlgHom]
 
 @[simp] lemma mapAlgHom_coord (φ : B →ₐ[k] B') {q : B} {q' : B'} (hq : φ q = q') (i : Fin 2) :
-    mapAlgHom φ hq (coord q i) = coord q' i := mapRingHom_coord φ.toRingHom hq i
+    mapAlgHom φ hq (coord q i) = coord q' i := by
+  fin_cases i <;> simp [mapAlgHom]
 
 @[simp] lemma mapAlgHom_id (q : B) :
     mapAlgHom (AlgHom.id k B) (rfl : AlgHom.id k B q = q) = AlgHom.id k (NodeAlgebra B q) :=
-  AlgHom.toRingHom_injective (mapRingHom_id q)
+  AlgHom.toRingHom_injective ((toRingHom_mapAlgHom _ _).trans (mapRingHom_id q))
 
 lemma mapAlgHom_comp {B'' : Type*} [CommRing B''] [Algebra k B''] (ψ : B' →ₐ[k] B'')
     (φ : B →ₐ[k] B') {q : B} {q' : B'} {q'' : B''} (hq : φ q = q') (hq' : ψ q' = q'') :
     (mapAlgHom ψ hq').comp (mapAlgHom φ hq) =
       mapAlgHom (ψ.comp φ) (by rw [AlgHom.comp_apply, hq, hq']) :=
-  AlgHom.toRingHom_injective (mapRingHom_comp ψ.toRingHom φ.toRingHom hq hq')
+  algHom_ext_of_algebra (fun _ ↦ by simp) (by simp) (by simp)
 
 /-- Functorial `k`-algebra equivalence `NodeAlgebra B q ≃ₐ[k] NodeAlgebra B' q'` along a
 `k`-algebra equivalence `φ : B ≃ₐ[k] B'` sending `q` to `q'`. -/
@@ -276,7 +302,7 @@ def mapAlgEquiv (φ : B ≃ₐ[k] B') {q : B} {q' : B'} (hq : φ q = q') :
 
 @[simp] lemma mapAlgEquiv_apply (φ : B ≃ₐ[k] B') {q : B} {q' : B'} (hq : φ q = q')
     (u : NodeAlgebra B q) : mapAlgEquiv φ hq u = mapRingHom φ.toRingHom (by simpa using hq) u :=
-  AlgEquiv.ofAlgHom_apply _ _ _ _ u
+  (AlgEquiv.ofAlgHom_apply _ _ _ _ u).trans (RingHom.congr_fun (toRingHom_mapAlgHom _ _) u)
 
 @[simp] lemma mapAlgEquiv_symm (φ : B ≃ₐ[k] B') {q : B} {q' : B'} (hq : φ q = q') :
     (mapAlgEquiv φ hq).symm = mapAlgEquiv φ.symm (φ.symm_apply_eq.mpr hq.symm) :=

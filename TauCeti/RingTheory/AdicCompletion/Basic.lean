@@ -231,15 +231,45 @@ theorem ker_of (M : Type*) [AddCommGroup M] [Module R M] :
     simpa [of_apply, Submodule.Quotient.mk_eq_zero] using this
   · simpa [of_apply, Submodule.Quotient.mk_eq_zero] using hx n
 
+/-- Evaluation identifies the reduction of the completion modulo `I ^ n` with that of `M`. -/
+noncomputable def evalQuotientEquiv {I : Ideal R} (hI : I.FG)
+    (M : Type*) [AddCommGroup M] [Module R M] (n : ℕ) :
+    (AdicCompletion I M ⧸ (I ^ n • ⊤ : Submodule R (AdicCompletion I M))) ≃ₗ[R]
+      M ⧸ (I ^ n • ⊤ : Submodule R M) :=
+  (Submodule.quotEquivOfEq _ _ (pow_smul_top_eq_ker_eval hI)).trans
+    ((eval I M n).quotKerEquivOfSurjective (eval_surjective I M n))
+
+/-- On representatives the reduction equivalence is evaluation. -/
+@[simp] theorem evalQuotientEquiv_mk {I : Ideal R} (hI : I.FG)
+    (M : Type*) [AddCommGroup M] [Module R M] (n : ℕ) (x : AdicCompletion I M) :
+    evalQuotientEquiv hI M n (Submodule.Quotient.mk x) = eval I M n x := by
+  rw [evalQuotientEquiv, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
+    LinearMap.quotKerEquivOfSurjective_apply_mk]
+
+/-- The inverse sends a residue class to the class of its canonical image. -/
+@[simp] theorem evalQuotientEquiv_symm_mk {I : Ideal R} (hI : I.FG)
+    (M : Type*) [AddCommGroup M] [Module R M] (n : ℕ) (m : M) :
+    (evalQuotientEquiv hI M n).symm (Submodule.Quotient.mk m) =
+      Submodule.Quotient.mk (of I M m) := by
+  rw [LinearEquiv.symm_apply_eq, evalQuotientEquiv_mk, eval_of, Submodule.mkQ_apply]
+
+variable {I} in
+/-- A completed element is congruent modulo the corresponding ideal power to the image
+of any representative of its residue. -/
+theorem _root_.Ideal.FG.smodEq_of_eval_eq (hI : I.FG) (M : Type*) [AddCommGroup M] [Module R M]
+    {n : ℕ} {x : AdicCompletion I M} {m : M}
+    (hm : eval I M n x = Submodule.Quotient.mk m) :
+    x ≡ of I M m [SMOD (I ^ n • ⊤ : Submodule R (AdicCompletion I M))] := by
+  rw [SModEq.def, ← evalQuotientEquiv_symm_mk hI M n, LinearEquiv.eq_symm_apply,
+    evalQuotientEquiv_mk, hm]
+
 /-- For a finitely generated ideal `I`, the image of `M` and `I M̂` span the `I`-adic
 completion `M̂`. -/
 theorem range_of_sup_smul_top_eq_top {I : Ideal R} (hI : I.FG) (M : Type*) [AddCommGroup M]
     [Module R M] : LinearMap.range (of I M) ⊔ I • ⊤ = ⊤ := by
   refine eq_top_iff.mpr fun y _ ↦ ?_
   obtain ⟨m, hm⟩ := Submodule.Quotient.mk_surjective _ (eval I M 1 y)
-  have hy : y - of I M m ∈ I ^ 1 • (⊤ : Submodule R (AdicCompletion I M)) := by
-    rw [pow_smul_top_eq_ker_eval hI, LinearMap.mem_ker, map_sub, eval_of, ← hm, mkQ_apply,
-      sub_self]
+  have hy := SModEq.sub_mem.mp (hI.smodEq_of_eval_eq M hm.symm)
   simpa using add_mem_sup (LinearMap.mem_range_self (of I M) m) hy
 
 /-- For a finitely generated ideal `I`, an element of `M` whose image in the `I`-adic completion

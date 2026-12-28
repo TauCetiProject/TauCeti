@@ -46,7 +46,8 @@ irreducible exactly when `V` is.
 
 Under the same hypothesis on `G`, the smooth dual of an admissible representation is admissible by
 `Representation.IsAdmissible.smoothDual`, and the isomorphism `V ≅ V^∨∨` for admissible `V` is
-`Representation.smoothDualEval_bijective_iff_isAdmissible`. The simplicity of `V^K` over the Hecke
+`Representation.smoothBidualEquiv`, with `TauCeti.SmoothRep.smoothBidualIso` for bundled smooth
+representations. The simplicity of `V^K` over the Hecke
 algebra of level `K` is `TauCeti.HeckeAlgebraLevel.isSimpleModule_invariants`.
 
 ## References
