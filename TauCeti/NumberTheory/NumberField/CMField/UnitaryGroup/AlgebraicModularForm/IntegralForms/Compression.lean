@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Compression
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.InnerProduct
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.IntegralForms.Lattice
 import TauCeti.Analysis.InnerProductSpace.Projection.FullLattice
 
@@ -21,7 +20,8 @@ character `χ` form a full lattice over the valuation ring `j.integralScalarSubr
 
 This file applies the full-lattice orthogonal-compression determinant bound
 (`RingHom.norm_det_orthogonalCompression_le_of_isFullLattice`) to `Φ.integralFormsOfLevel`
-equipped with the class inner product (`TauCeti.FramedHermitianSpace.levelClassInnerProductSpace`):
+for any inner product space structure on the space of algebraic modular forms (for instance, the
+stabilizer-weighted class-sum inner product or the unweighted class inner product at a free level):
 
 * `TauCeti.CMType.norm_det_orthogonalCompression_le_of_integralFormsOfLevel`: if an auxiliary
   endomorphism `Λ` on a subspace `Z` clears `Z.orthogonalProjectionOnto (U z)` into
@@ -47,22 +47,20 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] [DecidableEq (Infin
   [∀ τ, DecidableEq (BoundedSSYT n (μ τ))] {F : Type*} [NormedField F] [IsUltrametricDist F]
   (p : ℕ) [Fact p.Prime] [NormedAlgebra ℚ_[p] F] (j : ℂ →+* F)
   {K : Subgroup (finiteAdelicUnitaryGroup E (Fin n))}
-  [Fintype (DoubleCoset.Quotient
-    ((FramedHermitianSpace.standard E (Fin n)).finiteRationalPoints :
-      Set (finiteAdelicUnitaryGroup E (Fin n)))
-    (K : Set (finiteAdelicUnitaryGroup E (Fin n))))]
 
 local notation "X" => FramedHermitianSpace.standard E (Fin n)
 local notation "ρ" => Φ.schurWeightRep n μ e
 
-/-- If an auxiliary operator `Λ` on a subspace `Z` clears the orthogonal projection of `U z` into
-the gauge-based integral forms `Φ.integralFormsOfLevel μ e p j K χ` for all integral `z ∈ Z`, then
+/-- For any inner product on the space of algebraic modular forms of open level `(K, χ)`, if an
+auxiliary operator `Λ` on a subspace `Z` clears the orthogonal projection of `U z` into the
+gauge-based integral forms `Φ.integralFormsOfLevel μ e p j K χ` for all integral `z ∈ Z`, then
 `exp (-c) ≤ ‖j (det Λ)‖` bounds `‖j (det (Z.orthogonalCompression U))‖` by `exp c`. -/
 theorem norm_det_orthogonalCompression_le_of_integralFormsOfLevel
     (hK : IsOpen (K : Set (finiteAdelicUnitaryGroup E (Fin n)))) (χ : K →* ℂ)
+    (hI : InnerProductSpace.Core ℂ ((X).algebraicModularFormsOfLevel ρ K χ))
     (Z : Submodule ℂ ((X).algebraicModularFormsOfLevel ρ K χ)) :
-    letI := (X).levelClassNormedAddCommGroup ρ K χ
-    letI := (X).levelClassInnerProductSpace ρ K χ
+    letI := hI.toNormedAddCommGroup
+    letI := InnerProductSpace.ofCore hI.toCore
     ∀ [Z.HasOrthogonalProjection] (U : Module.End ℂ ((X).algebraicModularFormsOfLevel ρ K χ))
       (Λ : Module.End ℂ Z) (c : ℝ), Real.exp (-c) ≤ ‖j (LinearMap.det Λ)‖ →
       (∀ z : Z, (z : (X).algebraicModularFormsOfLevel ρ K χ) ∈
@@ -71,8 +69,8 @@ theorem norm_det_orthogonalCompression_le_of_integralFormsOfLevel
             (X).algebraicModularFormsOfLevel ρ K χ) ∈
           Φ.integralFormsOfLevel μ e p j K χ) →
       ‖j (LinearMap.det (Z.orthogonalCompression U))‖ ≤ Real.exp c :=
-  let := (X).levelClassNormedAddCommGroup ρ K χ
-  let := (X).levelClassInnerProductSpace ρ K χ
+  let := hI.toNormedAddCommGroup
+  let := InnerProductSpace.ofCore hI.toCore
   fun U Λ c hdet hΛ ↦
     have := Φ.isFullLattice_integralFormsOfLevel μ e p j hK χ
     j.norm_det_orthogonalCompression_le_of_isFullLattice
