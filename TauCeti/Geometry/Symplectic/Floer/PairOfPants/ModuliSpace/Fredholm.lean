@@ -380,12 +380,8 @@ theorem IsFloerPairOfPants.isFredholm_jetOperator_W1p_floerFrameConformalJetCoef
       (fun t ↦ ((hHs q).comp (contMDiff_const (c := t) |>.prodMk contMDiff_id)).of_le (by simp))
       hc ⟨x q, κ q⟩
     D.IsFredholm ∧
-      D.index = 2 * PeriodGroup.chern _ _ (SphericalCapClass.pairOfPantsGlue hχ.continuousOn_map
-          (hχ.tendsto_map_input (by decide)) (hχ.tendsto_map_input (by decide))
-          hχ.tendsto_map_output (OrbitCapClass.toSphericalCapClass (κ .zero))
-          (OrbitCapClass.toSphericalCapClass (κ .one)) -ᵥ
-            OrbitCapClass.toSphericalCapClass (κ .inf)) +
-        μ .zero + μ .one - μ .inf - Module.finrank ℂ F := by
+      D.index = 2 * PeriodGroup.chern _ _ (hu.productClass κ) + μ .zero + μ .one - μ .inf -
+        Module.finrank ℂ F := by
   have h := hu.isFredholm_jetOperator_W1p_floerFrameConformalJetCoeff_and_index_eq_index
     hσ.isNondegenerate cov htor hK hKH hH hHs hJ hJt hJe hx hχ hχJ hΘ hχe hp hpt
   exact ⟨h.1, h.2.trans (hu.isFredholm_jetOperator_floerFrameConformalJetCoeff_and_index_eq hσ hc
