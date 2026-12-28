@@ -14,9 +14,11 @@ import Mathlib.Tactic.Group
 # Comparing homomorphisms of group extensions
 
 For two homomorphisms over the same quotient and with the same restriction to the kernel,
-`GroupExtension.exists_unique_cocycle_of_comp_inl_eq` identifies their difference with a unique
+`GroupExtension.InducesAction.exists_unique_cocycle_of_comp_inl_eq` identifies their difference
+with a unique
 multiplicative 1-cocycle when the target extension induces the given action on its abelian kernel.
-Under the same action hypothesis, `GroupExtension.exists_hom_of_isMulCocycle₁` constructs the
+Under the same action hypothesis,
+`GroupExtension.InducesAction.exists_hom_of_isMulCocycle₁` constructs the
 second homomorphism from the first and a cocycle.
 
 ## References
@@ -32,7 +34,6 @@ namespace GroupExtension
 
 variable {Γ A B E E' : Type*} [Group Γ] [Group A] [CommGroup B] [Group E] [Group E']
   [MulDistribMulAction Γ B] {S : GroupExtension A E Γ} {T : GroupExtension B E' Γ}
-  {f : A →* B}
 
 /-- For a map over the quotient and a target inducing the given action, the product of two
 twisted values has kernel factor given by the ordered product in the cocycle law. -/
@@ -45,32 +46,34 @@ private theorem twist_product (hT : T.InducesAction) (φ : E →* E')
   rw [← (T.inducesAction_iff.mp hT) (φ x) (u (S.rightHom y)), inl_conjAct_comm, map_mul φ]
   group
 
-/-- Two homomorphisms over the identity of the quotient that restrict to the same kernel map
+/-- Two homomorphisms over the identity of the quotient with equal kernel restrictions
 differ by left multiplication by a unique 1-cocycle, if the target induces the given action. -/
-theorem exists_unique_cocycle_of_comp_inl_eq (hT : T.InducesAction) (φ φ' : E →* E')
-    (hφ : φ.comp S.inl = T.inl.comp f) (hφ' : φ'.comp S.inl = T.inl.comp f)
+theorem InducesAction.exists_unique_cocycle_of_comp_inl_eq (hT : T.InducesAction) (φ φ' : E →* E')
+    (hφ : φ.comp S.inl = φ'.comp S.inl)
     (hr : T.rightHom.comp φ = S.rightHom) (hr' : T.rightHom.comp φ' = S.rightHom) :
     ∃! u : {u : Γ → B // IsMulCocycle₁ u}, ∀ e, φ' e = T.inl (u.val (S.rightHom e)) * φ e := by
   -- The section comparison, cocycle law and uniqueness use the same choice of section.
-  obtain ⟨s, hs⟩ := S.rightHom_surjective.hasRightInverse
-  let σ : S.Section := ⟨s, hs⟩
+  let σ := S.surjInvRightHom
   let u := TauCeti.GroupExtension.sectionDiff (σ.monoidHomComp φ' hr') (σ.monoidHomComp φ hr)
   have he (e : E) : φ' e = T.inl (u (S.rightHom e)) * φ e := by
     obtain ⟨a, ha⟩ := σ.exists_eq_inl_mul_section e
-    have h₁ : φ (S.inl a) = T.inl (f a) := DFunLike.congr_fun hφ a
-    have h₂ : φ' (S.inl a) = T.inl (f a) := DFunLike.congr_fun hφ' a
+    have hk : φ (S.inl a) ∈ T.inl.range := by
+      rw [T.range_inl_eq_ker_rightHom, MonoidHom.mem_ker]
+      exact (DFunLike.congr_fun hr (S.inl a)).trans (S.rightHom_inl a)
+    obtain ⟨b, hb⟩ := hk
+    have h₂ : φ' (S.inl a) = T.inl b := (DFunLike.congr_fun hφ a).symm.trans hb.symm
     have hs' : T.inl (u (S.rightHom e)) * φ (σ (S.rightHom e)) = φ' (σ (S.rightHom e)) := by
       simp only [u, TauCeti.GroupExtension.inl_sectionDiff, Section.monoidHomComp_apply,
         inv_mul_cancel_right]
     calc
-      φ' e = T.inl (f a) * φ' (σ (S.rightHom e)) := by
+      φ' e = T.inl b * φ' (σ (S.rightHom e)) := by
         rw [ha, map_mul φ', h₂]
         simp only [map_mul S.rightHom, S.rightHom_inl, Section.rightHom_section, one_mul]
-      _ = T.inl (f a) * (T.inl (u (S.rightHom e)) * φ (σ (S.rightHom e))) := by rw [hs']
-      _ = T.inl (u (S.rightHom e)) * (T.inl (f a) * φ (σ (S.rightHom e))) := by
-        rw [← mul_assoc, ← map_mul T.inl, mul_comm (f a), map_mul T.inl, mul_assoc]
+      _ = T.inl b * (T.inl (u (S.rightHom e)) * φ (σ (S.rightHom e))) := by rw [hs']
+      _ = T.inl (u (S.rightHom e)) * (T.inl b * φ (σ (S.rightHom e))) := by
+        rw [← mul_assoc, ← map_mul T.inl, mul_comm b, map_mul T.inl, mul_assoc]
       _ = T.inl (u (S.rightHom e)) * φ e := by
-        rw [ha, map_mul φ, h₁]
+        rw [ha, map_mul φ, ← hb]
         simp only [map_mul S.rightHom, S.rightHom_inl, Section.rightHom_section, one_mul]
   have hc : IsMulCocycle₁ u := by
     intro g h
@@ -89,10 +92,10 @@ theorem exists_unique_cocycle_of_comp_inl_eq (hT : T.InducesAction) (φ φ' : E 
 
 /-- For an extension inducing the given action, twisting a homomorphism over the identity
 of the quotient by a multiplicative 1-cocycle preserves the quotient and kernel maps. -/
-theorem exists_hom_of_isMulCocycle₁ (hT : T.InducesAction) (φ : E →* E')
-    (hφ : φ.comp S.inl = T.inl.comp f) (hr : T.rightHom.comp φ = S.rightHom)
+theorem InducesAction.exists_hom_of_isMulCocycle₁ (hT : T.InducesAction) (φ : E →* E')
+    (hr : T.rightHom.comp φ = S.rightHom)
     {u : Γ → B} (hu : IsMulCocycle₁ u) :
-    ∃ φ' : E →* E', φ'.comp S.inl = T.inl.comp f ∧ T.rightHom.comp φ' = S.rightHom ∧
+    ∃ φ' : E →* E', φ'.comp S.inl = φ.comp S.inl ∧ T.rightHom.comp φ' = S.rightHom ∧
       ∀ e, φ' e = T.inl (u (S.rightHom e)) * φ e := by
   let ψ : E →* E' := MonoidHom.mk' (fun e ↦ T.inl (u (S.rightHom e)) * φ e) fun x y ↦ by
     rw [map_mul S.rightHom, hu _ _]
@@ -100,7 +103,6 @@ theorem exists_hom_of_isMulCocycle₁ (hT : T.InducesAction) (φ : E →* E')
   refine ⟨ψ, ?_, ?_, fun _ ↦ (rfl)⟩
   · apply MonoidHom.ext
     intro a
-    rw [← hφ]
     simp [ψ, map_one_of_isMulCocycle₁ hu]
   · apply MonoidHom.ext
     intro e
