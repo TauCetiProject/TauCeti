@@ -67,8 +67,19 @@ open FinAbPGroupClass
 `u_{(1^{r+1})}` of the elementary abelian groups, `u_{(1^{r+1})}` taken `s r` times, multiplied
 from the left in increasing order of `r`, starting from the unit `u_∅`. -/
 noncomputable def monomialProduct (p : ℕ) (s : ℕ →₀ ℕ) : FinAbPGroupClass →₀ ℤ :=
-  ((s.toMultiset.sort (· ≤ ·)).map fun r ↦ single (columnClass (r + 1)) (1 : ℤ)).foldl
-    (fun f g ↦ hallMul p f g) (single 0 1)
+  columnProduct p ((s.toMultiset.sort (· ≤ ·)).map (· + 1))
+
+/-- The image of the monomial `1` is the class `u_∅` of the trivial group. -/
+@[simp]
+theorem monomialProduct_zero (p : ℕ) : monomialProduct p 0 = single 0 1 := by
+  simp [monomialProduct]
+
+/-- The image of the variable `X_r` is the class `u_{(1^{r+1})}` of the elementary abelian group
+of rank `r + 1`. -/
+@[simp]
+theorem monomialProduct_single_one {p : ℕ} (hp : 1 < p) (r : ℕ) :
+    monomialProduct p (Finsupp.single r 1) = single (columnClass (r + 1)) 1 := by
+  simp [monomialProduct, hp]
 
 /-- **Steinitz's map** from the integer polynomial ring in the variables `X_0, X_1, …` to the
 Hall algebra: the `ℤ`-linear map sending each monomial `∏_r X_r ^ (s r)` to the ordered Hall
@@ -88,17 +99,14 @@ theorem steinitzMap_monomial (p : ℕ) (s : ℕ →₀ ℕ) (a : ℤ) :
 /-- Steinitz's map sends `1` to the class `u_∅` of the trivial group. -/
 @[simp]
 theorem steinitzMap_one (p : ℕ) : steinitzMap p 1 = single 0 1 := by
-  rw [← C_1, C_apply, steinitzMap_monomial, one_smul, monomialProduct]
-  simp
+  rw [← C_1, C_apply, steinitzMap_monomial, one_smul, monomialProduct_zero]
 
 /-- Steinitz's map sends the variable `X_r` to the class `u_{(1^{r+1})}` of the elementary
 abelian group of rank `r + 1`. -/
 @[simp]
 theorem steinitzMap_X {p : ℕ} (hp : 1 < p) (r : ℕ) :
     steinitzMap p (X r) = single (columnClass (r + 1)) 1 := by
-  rw [X, steinitzMap_monomial, one_smul, monomialProduct, toMultiset_single, one_smul,
-    Multiset.sort_singleton]
-  simp [hallMul_single_zero_left hp]
+  rw [X, steinitzMap_monomial, one_smul, monomialProduct_single_one hp]
 
 /-! ### Multiplicativity -/
 
@@ -106,36 +114,15 @@ section Multiplicativity
 
 variable {p : ℕ}
 
-/-- For `p` prime the Hall product is right-commutative, so ordered products of its factors do
-not depend on their order. -/
-private theorem rightCommutative_hallMul (hp : p.Prime) :
-    RightCommutative fun f g : FinAbPGroupClass →₀ ℤ ↦ hallMul p f g := by
-  have : NeZero p := ⟨hp.ne_zero⟩
-  exact ⟨fun a x y ↦ by rw [hallMul_assoc hp, hallMul_comm p x y, ← hallMul_assoc hp]⟩
-
-/-- An ordered product starting from `a` is `a` times the ordered product starting from the
-unit. -/
-private theorem foldl_hallMul (hp : p.Prime) (a : FinAbPGroupClass →₀ ℤ)
-    (l : List (FinAbPGroupClass →₀ ℤ)) :
-    l.foldl (fun f g ↦ hallMul p f g) a =
-      hallMul p a (l.foldl (fun f g ↦ hallMul p f g) (single 0 1)) := by
-  induction l generalizing a with
-  | nil => simp [hallMul_single_zero_right hp.one_lt]
-  | cons x l ih =>
-    rw [List.foldl_cons, List.foldl_cons, ih, ih (hallMul p (single 0 1) x),
-      hallMul_single_zero_left hp.one_lt, one_smul, hallMul_assoc hp]
-
 /-- **Multiplicativity on monomials.** The image of a product of monomials is the Hall product of
 their images. -/
 theorem monomialProduct_add (hp : p.Prime) (s t : ℕ →₀ ℕ) :
     monomialProduct p (s + t) = hallMul p (monomialProduct p s) (monomialProduct p t) := by
-  have := rightCommutative_hallMul hp
-  have hperm : ((s + t).toMultiset.sort (· ≤ ·)).Perm
-      (s.toMultiset.sort (· ≤ ·) ++ t.toMultiset.sort (· ≤ ·)) := by
-    rw [← Multiset.coe_eq_coe, ← Multiset.coe_add, Multiset.sort_eq, Multiset.sort_eq,
-      Multiset.sort_eq, toMultiset_add]
-  rw [monomialProduct, (hperm.map _).foldl_eq, List.map_append, List.foldl_append,
-    foldl_hallMul hp, ← monomialProduct, ← monomialProduct]
+  rw [monomialProduct, monomialProduct, monomialProduct, ← columnProduct_append hp,
+    ← List.map_append]
+  refine columnProduct_perm hp (List.Perm.map _ ?_)
+  rw [← Multiset.coe_eq_coe, ← Multiset.coe_add, Multiset.sort_eq, Multiset.sort_eq,
+    Multiset.sort_eq, toMultiset_add]
 
 /-- **Multiplicativity of Steinitz's map.** For `p` prime, Steinitz's map sends products of
 polynomials to Hall products. -/
@@ -185,13 +172,10 @@ private theorem conjugate_parts_monomialEquiv (s : ℕ →₀ ℕ) :
 corresponding class. -/
 private theorem monomialProduct_eq_elementaryProduct {p : ℕ} (hp : p.Prime) (s : ℕ →₀ ℕ) :
     monomialProduct p s = elementaryProduct p (monomialEquiv s) := by
-  have := rightCommutative_hallMul hp
-  have hperm : ((s.toMultiset.sort (· ≤ ·)).map (· + 1)).Perm
-      ((monomialEquiv s).2.conjugate.parts.sort (· ≥ ·)) := by
-    rw [← Multiset.coe_eq_coe, ← Multiset.map_coe, Multiset.sort_eq, Multiset.sort_eq,
-      conjugate_parts_monomialEquiv]
-  rw [elementaryProduct_eq_foldl, ← (hperm.map _).foldl_eq, List.map_map, monomialProduct,
-    Function.comp_def]
+  rw [monomialProduct, elementaryProduct_eq_columnProduct]
+  refine columnProduct_perm hp ?_
+  rw [← Multiset.coe_eq_coe, ← Multiset.map_coe, Multiset.sort_eq, Multiset.sort_eq,
+    conjugate_parts_monomialEquiv]
 
 /-- The rank of a class: the number of partitions of the same size that it strictly dominates. -/
 private noncomputable def dominanceRank (A : FinAbPGroupClass) : ℕ :=
