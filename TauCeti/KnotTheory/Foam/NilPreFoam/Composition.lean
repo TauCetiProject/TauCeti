@@ -420,13 +420,14 @@ theorem twist_comp_of_isGluedOrientation {K : (F.comp G).Component}
 
 /-- Let `e` identify the components of `F.comp G` with those of `H`, compatibly with boundary
 circles and orientability. If a single system `s` of boundary parities is compatible on every
-component of the glued surface and restricts on the boundary of the composite to parities `σ`
-computing the relative attachment parities of `H`, then `H` and `F.comp G` have the same relative
-attachment parities. -/
+orientable component of the glued surface and restricts on the boundary of the composite to
+parities `σ` computing the relative attachment parities of `H`, then `H` and `F.comp G` have the
+same relative attachment parities. -/
 theorem twist_eq_twist_comp {H : NilPreFoam (A ⊕ C)} (e : (F.comp G).Component ≃ H.Component)
     (he : ∀ c, H.component c = e ((F.comp G).component c))
     (ho : ∀ K, (H.surface (e K)).IsOrientable ↔ ((F.comp G).surface K).IsOrientable)
-    {s : (A ⊕ B) ⊕ (B ⊕ C) → Bool} (hs : ∀ K, F.IsGluedOrientation G K s) {σ : A ⊕ C → Bool}
+    {s : (A ⊕ B) ⊕ (B ⊕ C) → Bool}
+    (hs : ∀ K, F.IsGluedOrientable G K → F.IsGluedOrientation G K s) {σ : A ⊕ C → Bool}
     (hσ : ∀ a b, H.component a = H.component b → H.twist a b = (σ a ^^ σ b))
     (hsσ : ∀ c, s (Sum.map .inl .inr c) = σ c) (a b : A ⊕ C) :
     H.twist a b = (F.comp G).twist a b := by
@@ -434,8 +435,8 @@ theorem twist_eq_twist_comp {H : NilPreFoam (A ⊕ C)} (e : (F.comp G).Component
   · have hab' : (F.comp G).component b = (F.comp G).component a :=
       e.injective (by rw [← he, ← he, hab])
     by_cases hK : ((F.comp G).surface ((F.comp G).component a)).IsOrientable
-    · rw [twist_comp_of_isGluedOrientation (isOrientable_surface_comp_iff.mp hK) (hs _) rfl hab',
-        hsσ, hsσ, hσ a b hab]
+    · have hK' := isOrientable_surface_comp_iff.mp hK
+      rw [twist_comp_of_isGluedOrientation hK' (hs _ hK') rfl hab', hsσ, hsσ, hσ a b hab]
     · rw [(F.comp G).twist_eq_false_of_not_isOrientable a b hK,
         H.twist_eq_false_of_not_isOrientable a b (by rwa [he, ho])]
   · rw [H.twist_eq_false_of_component_ne a b hab,

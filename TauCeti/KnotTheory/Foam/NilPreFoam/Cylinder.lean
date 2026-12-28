@@ -179,7 +179,8 @@ def compCylinderIso : (F.comp (cylinder B)).Iso F :=
     (by
       obtain ⟨σ, hσ⟩ := F.exists_sign
       exact twist_eq_twist_comp _ (component_compCylinderEquiv F)
-        (isOrientable_surface_compCylinder_iff F) (isGluedOrientation_compCylinderSign F hσ) hσ
+        (isOrientable_surface_compCylinder_iff F)
+        (fun K _ ↦ isGluedOrientation_compCylinderSign F hσ K) hσ
         (by rintro (a | b) <;> simp [compCylinderSign]))
 
 /-- The isomorphism of the right unit law sends the class of a component of `F` to itself. -/
@@ -276,7 +277,8 @@ def cylinderCompIso : ((cylinder A).comp F).Iso F :=
     (by
       obtain ⟨σ, hσ⟩ := F.exists_sign
       exact twist_eq_twist_comp _ (component_cylinderCompEquiv F)
-        (isOrientable_surface_cylinderComp_iff F) (isGluedOrientation_cylinderCompSign F hσ) hσ
+        (isOrientable_surface_cylinderComp_iff F)
+        (fun K _ ↦ isGluedOrientation_cylinderCompSign F hσ K) hσ
         (by rintro (a | b) <;> simp [cylinderCompSign]))
 
 /-- The isomorphism of the left unit law sends the class of the annulus of the cylinder over the
