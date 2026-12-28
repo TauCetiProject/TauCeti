@@ -23,7 +23,9 @@ the Frobenius lifts (`TauCeti.DeltaRing.IsPerfect.exists_ringEquiv_wittVector`).
 
 Conversely let `A` be any `p`-torsion-free, `p`-adically complete ring with `A ⧸ (p)` perfect. Then
 `A` has exactly one `δ`-structure, and it is perfect (`TauCeti.DeltaRing.existsUnique_isPerfect`,
-`TauCeti.DeltaRing.subsingleton_of_surjective_pow_quotient`). Every ring homomorphism from a perfect
+`TauCeti.DeltaRing.subsingleton_of_surjective_pow_quotient`).
+Equivalently, it admits a unique Frobenius lift
+(`TauCeti.DeltaRing.existsUnique_isFrobeniusLift`). Every ring homomorphism from a perfect
 `δ`-ring to a `p`-adically separated `δ`-ring is a `δ`-map
 (`TauCeti.DeltaRing.IsPerfect.isDeltaMap`). So a perfect `p`-adically complete `δ`-ring is the same
 as a `p`-torsion-free, `p`-adically complete ring with perfect reduction, with the same
@@ -141,6 +143,18 @@ theorem existsUnique_isPerfect [PerfectRing (A ⧸ span {(p : A)}) p]
     refine ⟨ofFrobeniusLift hA φ hφ, ?_⟩
     rw [@isPerfect_iff, frobenius_ofFrobeniusLift]
     exact (e.bijective.comp (WittVector.frobenius_bijective p _)).comp e.symm.bijective
+
+/-- A strict `p`-ring has a unique endomorphism lifting Frobenius modulo `p`. -/
+theorem existsUnique_isFrobeniusLift [PerfectRing (A ⧸ span {(p : A)}) p]
+    [IsAdicComplete (span {(p : A)}) A] (hA : IsRegular (p : A)) :
+    ∃! φ : A →+* A, IsFrobeniusLift p φ := by
+  obtain ⟨d, _⟩ := (existsUnique_isPerfect hA).exists
+  have := subsingleton_of_surjective_pow_quotient (PerfectRing.bijective_frobenius
+    (R := A ⧸ span {(p : A)}) (p := p)).surjective
+  let e := equivFrobeniusLift hA
+  refine ⟨(e d).val, (e d).property, fun φ hφ ↦ ?_⟩
+  exact congrArg Subtype.val (e.symm.injective (Subsingleton.elim _ _) :
+    (⟨φ, hφ⟩ : {ψ : A →+* A // IsFrobeniusLift p ψ}) = e d)
 
 /-- **A perfect `p`-adically complete `δ`-ring `A` is the ring of Witt vectors of `A ⧸ (p)`**
 (Bhatt and Scholze, Corollary 2.31), by an isomorphism whose zeroth coordinate is the reduction

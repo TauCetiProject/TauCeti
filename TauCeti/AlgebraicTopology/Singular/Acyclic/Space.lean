@@ -92,7 +92,7 @@ theorem isAcyclicSpace_iff_isIso_singularHomologyMap :
         (TopCat.isTerminalPUnit.from (TopCat.of X))) := by
   refine ⟨fun h n ↦ ?_, fun h ↦ ?_⟩
   · rcases n with _ | n
-    · exact IsIso.of_isIso_fac_right (singularHomologyMap_singularHomology₀ε _ _)
+    · exact isIso_singularHomologyMap_zero_of_pathConnectedSpace _ _
     · exact (h.isZero_singularHomology n).isIso
         (isZero_singularHomologyFunctor_of_contractibleSpace _ _ n.succ_ne_zero) _
   -- the augmentation of `X` is its map to a point followed by the augmentation of the point

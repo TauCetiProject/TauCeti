@@ -153,7 +153,7 @@ theorem dominates_of_intertwiningMap_ne_zero (μ : lam.card.Partition)
   obtain ⟨t⟩ := YoungTableau.nonempty lam
   obtain ⟨e, he, hbe⟩ := exists_mem_asAlgebraHom_columnAntisymmetrizer_eq_polytabloid t
   have : (spechtSubrepresentation (R := ℚ) lam).toRepresentation.IsIrreducible :=
-    isIrreducible_spechtSubrepresentation lam
+    isIrreducible_spechtSubrepresentation (isCompl_orthogonalSubrepresentation _).disjoint
   have hinj : Function.Injective f :=
     (Representation.IsIrreducible.injective_or_eq_zero f).resolve_right hf
   -- the signed sum of the column translates of `e` is the polytabloid, hence nonzero

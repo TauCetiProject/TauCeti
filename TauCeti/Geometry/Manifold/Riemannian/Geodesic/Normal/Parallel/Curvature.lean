@@ -5,9 +5,10 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Parallel.Joint
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.AlongCurve
+public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Parallel.Connection
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Smoothness
+import TauCeti.Analysis.Calculus.LineDeriv.Basic
 
 /-!
 # Curvature components in the radial parallel frame
@@ -16,6 +17,7 @@ Transporting tangent vectors from the centre of a normal domain gives smooth cur
 components on its fixed initial tangent space. Their first derivative consists of the intrinsic
 covariant derivative of curvature and one connection correction for each of the four slots.
 The frame is the actual radial parallel frame constructed from the native transport equation.
+Bounds along a normal ray control both the curvature components and their first derivative.
 
 ## References
 
@@ -231,6 +233,158 @@ theorem hasDerivAt_radialCurvatureComponent_radial (h : IsNormalDomain I M p U)
   simpa only [h.alongCurve_radialParallelEndpoint_eq_zero b ht,
     inner_zero_left, map_zero, LinearMap.zero_apply, inner_zero_right, zero_add, add_zero]
     using hd
+
+local notation "V" => TangentSpace I p
+local notation "∇" => leviCivitaConnection I M
+
+variable (h : IsNormalDomain I M p U) (b : OrthonormalBasis ι ℝ (TangentSpace I p))
+
+/-- The intrinsic curvature norm bounds each evaluation in the radial parallel frame. -/
+theorem abs_radialCurvatureComponent_le {x : V} (hx : x ∈ U) {K : ℝ}
+    (hK : ∇.riemannCurvatureNorm (riemannianExp I M p x) ≤ K) (a u v z : V) :
+    |h.radialCurvatureComponent b a u v z x| ≤ K * ‖a‖ * ‖u‖ * ‖v‖ * ‖z‖ := by
+  rw [radialCurvatureComponent_apply]
+  simpa only [h.norm_radialParallelEndpoint b hx] using
+    ∇.abs_inner_curvatureTensor_le _ hK (h.radialParallelEndpoint b x a)
+      (h.radialParallelEndpoint b x u) (h.radialParallelEndpoint b x v)
+      (h.radialParallelEndpoint b x z)
+
+private theorem alongCurve_radialEndpoint_add_smul_eq (x w a : V)
+    (hx : x + (0 : ℝ) • w ∈ U) :
+    ∇.alongCurve (fun s : ℝ ↦ riemannianExp I M p (x + s • w))
+      (fun s ↦ h.radialParallelEndpoint b (x + s • w) a) 0 =
+      ∇.alongMap 𝓘(ℝ, V) (riemannianExp I M p)
+        (fun y ↦ h.radialParallelEndpoint b y a) (x + (0 : ℝ) • w) w := by
+  have hs := ((h.contMDiffOn_radialParallelEndpoint_apply b a).contMDiffAt
+    (h.isOpen.mem_nhds hx)).mdifferentiableAt (by simp)
+  have hd : HasDerivAt (fun s : ℝ ↦ x + s • w) w 0 := by
+    simpa using (hasFDerivAt_id (𝕜 := ℝ) x).hasDerivAt_add_smul_zero w
+  have heq := ∇.alongMap_curveVelocity (f := riemannianExp I M p)
+    (γ := fun s : ℝ ↦ x + s • w) (fun y ↦ h.radialParallelEndpoint b y a)
+    hd.differentiableAt.mdifferentiableAt hs
+  simpa only [Function.comp_def, curveVelocity_eq_deriv, hd.deriv] using heq.symm
+
+private def radialCurvatureVariation (w a u v z y : V) : ℝ :=
+  let q := riemannianExp I M p y
+  let P := h.radialParallelEndpoint b y
+  let e := mfderiv 𝓘(ℝ, V) I (riemannianExp I M p) y w
+  let F (c : V) := ∇.alongMap 𝓘(ℝ, V) (riemannianExp I M p)
+    (fun y ↦ h.radialParallelEndpoint b y c) y w
+  ⟪P a, ∇.derivCurvatureTensor ∇ q e (P u) (P v) (P z)⟫_ℝ +
+    (⟪F a, ∇.curvatureTensor q (P u) (P v) (P z)⟫_ℝ +
+    ⟪P a, ∇.curvatureTensor q (F u) (P v) (P z)⟫_ℝ +
+    ⟪P a, ∇.curvatureTensor q (P u) (F v) (P z)⟫_ℝ +
+    ⟪P a, ∇.curvatureTensor q (P u) (P v) (F z)⟫_ℝ)
+
+private theorem fderiv_radialCurvatureComponent_apply {x : V} (hx : x ∈ U) (w a u v z : V) :
+    fderiv ℝ (h.radialCurvatureComponent b a u v z) x w =
+      h.radialCurvatureVariation b w a u v z x := by
+  have hzero : x + (0 : ℝ) • w = x := by simp
+  have hx₀ : x + (0 : ℝ) • w ∈ U := by simpa only [zero_smul, add_zero] using hx
+  have hpath : HasDerivAt (fun s : ℝ ↦ x + s • w) w 0 := by
+    simpa using (hasFDerivAt_id (𝕜 := ℝ) x).hasDerivAt_add_smul_zero w
+  have hg₀ : HasDerivAt (fun s : ℝ ↦ h.radialCurvatureComponent b a u v z (x + s • w))
+      (h.radialCurvatureVariation b w a u v z (x + (0 : ℝ) • w)) 0 := by
+    have hd := h.hasDerivAt_radialCurvatureComponent b a u v z hpath.differentiableAt hx₀
+    dsimp only at hd ⊢
+    simp only [h.alongCurve_radialEndpoint_add_smul_eq b x w _ hx₀,
+      curveVelocity_riemannianExp_add_smul (h.subset_expDomain hx₀)] at hd
+    dsimp only [radialCurvatureVariation]
+    rw [← add_assoc, ← add_assoc, ← add_assoc,
+      add_comm ⟪_, ∇.derivCurvatureTensor ∇ (riemannianExp I M p (x + (0 : ℝ) • w))
+        _ _ _ _⟫_ℝ _]
+    exact hd
+  have hs := (h.contDiffOn_radialCurvatureComponent b a u v z).contDiffAt (h.isOpen.mem_nhds hx)
+  rw [hzero] at hg₀
+  exact (hs.differentiableAt (by simp)).fderiv_apply_eq_of_hasDerivAt_add_smul hg₀ (by simp)
+
+omit [I.Boundaryless] in
+private theorem abs_frameCorrections_le (q : M) {K L : ℝ} (hK : ∇.riemannCurvatureNorm q ≤ K)
+    (P F : V → TangentSpace I q) (hP : ∀ c, ‖P c‖ = ‖c‖) (hF : ∀ c, ‖F c‖ ≤ L * ‖c‖)
+    (a u v z : V) :
+    |⟪F a, ∇.curvatureTensor q (P u) (P v) (P z)⟫_ℝ +
+      ⟪P a, ∇.curvatureTensor q (F u) (P v) (P z)⟫_ℝ +
+      ⟪P a, ∇.curvatureTensor q (P u) (F v) (P z)⟫_ℝ +
+      ⟪P a, ∇.curvatureTensor q (P u) (P v) (F z)⟫_ℝ| ≤
+      4 * K * L * ‖a‖ * ‖u‖ * ‖v‖ * ‖z‖ := by
+  have hK₀ := (∇.riemannCurvatureNorm_nonneg q).trans hK
+  let B := K * L * ‖a‖ * ‖u‖ * ‖v‖ * ‖z‖
+  have hbound (a' u' v' z' : TangentSpace I q)
+      (hb : K * ‖a'‖ * ‖u'‖ * ‖v'‖ * ‖z'‖ ≤ B) :
+      |⟪a', ∇.curvatureTensor q u' v' z'⟫_ℝ| ≤ B :=
+    (∇.abs_inner_curvatureTensor_le q hK _ _ _ _).trans hb
+  calc
+    _ ≤ B + B + B + B := by
+      refine (abs_add_le _ _).trans (add_le_add ?_ ?_)
+      · refine (abs_add_le _ _).trans (add_le_add ?_ ?_)
+        · refine (abs_add_le _ _).trans (add_le_add ?_ ?_)
+          · apply hbound
+            simp only [hP, B]
+            calc
+              _ ≤ K * (L * ‖a‖) * ‖u‖ * ‖v‖ * ‖z‖ := by gcongr; exact hF a
+              _ = _ := by ring
+          · apply hbound
+            simp only [hP, B]
+            calc
+              _ ≤ K * ‖a‖ * (L * ‖u‖) * ‖v‖ * ‖z‖ := by gcongr; exact hF u
+              _ = _ := by ring
+        · apply hbound
+          simp only [hP, B]
+          calc
+            _ ≤ K * ‖a‖ * ‖u‖ * (L * ‖v‖) * ‖z‖ := by gcongr; exact hF v
+            _ = _ := by ring
+      · apply hbound
+        simp only [hP, B]
+        calc
+          _ ≤ K * ‖a‖ * ‖u‖ * ‖v‖ * (L * ‖z‖) := by gcongr; exact hF z
+          _ = _ := by ring
+    _ = _ := by dsimp only [B]; ring
+
+/-- Along an affine variation through `x`, differentiating transported curvature costs the
+intrinsic derivative and four frame corrections. The exponential differential bound is
+required only in the direction of the variation along the segment to `x`. -/
+theorem abs_fderiv_radialCurvatureComponent_le {x : V} (hx : x ∈ U) (w a u v z : V)
+    {K A D : ℝ}
+    (hK : ∀ t ∈ Icc (0 : ℝ) 1, ∇.riemannCurvatureNorm
+      (riemannianExp I M p (t • x)) ≤ K)
+    (hA : ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖mfderiv 𝓘(ℝ, V) I (riemannianExp I M p) (t • x) w‖ ≤ A * ‖w‖)
+    (hD : ∀ d a₁ a₂ a₃ : TangentSpace I (riemannianExp I M p x),
+      ‖∇.derivCurvatureTensor ∇ (riemannianExp I M p x) d a₁ a₂ a₃‖ ≤
+        D * ‖d‖ * ‖a₁‖ * ‖a₂‖ * ‖a₃‖) :
+    |fderiv ℝ (h.radialCurvatureComponent b a u v z) x w| ≤
+      (D * A + 2 * K ^ 2 * A * ‖x‖) * ‖w‖ * ‖a‖ * ‖u‖ * ‖v‖ * ‖z‖ := by
+  by_cases hw : w = 0
+  · simp [hw]
+  let : Nontrivial V := nontrivial_of_ne _ _ hw
+  have hD₀ := ∇.nonneg_of_norm_derivCurvatureTensor_le (p := p) ∇ hD
+  let q := riemannianExp I M p x
+  let P := h.radialParallelEndpoint b x
+  let e := mfderiv 𝓘(ℝ, V) I (riemannianExp I M p) x w
+  have hKx : ∇.riemannCurvatureNorm q ≤ K := by
+    simpa only [one_smul, q] using hK 1 (right_mem_Icc.mpr zero_le_one)
+  have he : ‖e‖ ≤ A * ‖w‖ := by
+    exact (congrArg (fun y : V ↦ ‖mfderiv 𝓘(ℝ, V) I (riemannianExp I M p) y w‖)
+      (one_smul ℝ x).symm).trans_le (hA 1 (right_mem_Icc.mpr zero_le_one))
+  have hP (c : V) : ‖P c‖ = ‖c‖ := h.norm_radialParallelEndpoint b hx c
+  let Dp (c : V) : TangentSpace I q := ∇.alongMap 𝓘(ℝ, V) (riemannianExp I M p)
+    (fun y ↦ h.radialParallelEndpoint b y c) x w
+  have hDp (c : V) : ‖Dp c‖ ≤ (K * A * ‖x‖ * ‖w‖ / 2) * ‖c‖ := by
+    rw [div_mul_eq_mul_div]
+    exact h.norm_alongMap_radialParallelEndpoint_le b w c hx hK hA
+  rw [h.fderiv_radialCurvatureComponent_apply b hx]
+  have hderiv : |⟪P a, ∇.derivCurvatureTensor ∇ q e (P u) (P v) (P z)⟫_ℝ| ≤
+      D * A * ‖w‖ * ‖a‖ * ‖u‖ * ‖v‖ * ‖z‖ := by
+    refine (abs_real_inner_le_norm _ _).trans ?_
+    refine (mul_le_mul_of_nonneg_left (hD e (P u) (P v) (P z)) (norm_nonneg _)).trans ?_
+    simp only [hP]
+    calc
+      _ ≤ ‖a‖ * (D * (A * ‖w‖) * ‖u‖ * ‖v‖ * ‖z‖) := by gcongr
+      _ = _ := by ring
+  dsimp only [radialCurvatureVariation]
+  refine (abs_add_le _ _).trans (add_le_add hderiv
+    (abs_frameCorrections_le q hKx P Dp hP hDp a u v z) |>.trans_eq ?_)
+  ring
 
 end IsNormalDomain
 

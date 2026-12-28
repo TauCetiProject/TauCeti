@@ -43,7 +43,10 @@ faithful (`DescentDatum.baseChangeHomEquiv`). This is the uniqueness half of eff
 objects: an object `X` over `S` with an isomorphism of descent data `baseChange p X ≅ D` is unique
 up to a unique isomorphism compatible with the descent data (`DescentDatum.Hom.descendIso`). This
 isomorphism carries a section of one object to a section of the other if their base changes
-correspond (`DescentDatum.Hom.comp_descendIso_hom_left`).
+correspond (`DescentDatum.Hom.comp_descendIso_hom_left`). More generally, a morphism `h : D ⟶ E`
+of descent data between effective descent data, with descended objects `X` and `Y`, descends to a
+unique morphism `X ⟶ Y` over `S` (`DescentDatum.Hom.descendMap`), functorially in `h`; on the
+quotient maps it is induced by `h` (`DescentDatum.Hom.hom_left_comp_inv_hom_left_comp_fst`).
 In particular, if every base change of `p` is an effective epimorphism, then base change along `p`
 reflects isomorphisms (`TauCeti.reflectsIsomorphisms_pullback`).
 
@@ -67,6 +70,8 @@ effective fpqc (and fppf) descent of sections and morphisms of schemes.
   canonical descent data are isomorphic to the same descent datum, unique by
   `DescentDatum.Hom.eq_descendIso`, and compatible with sections by
   `DescentDatum.Hom.comp_descendIso_hom_left`.
+* `TauCeti.DescentDatum.Hom.descendMap`: the morphism between descended objects induced by a
+  morphism of effective descent data, unique by `DescentDatum.Hom.eq_descendMap`.
 * `TauCeti.reflectsIsomorphisms_pullback`: base change along `p` reflects isomorphisms.
 
 ## References
@@ -361,6 +366,61 @@ theorem baseChangeHomEquiv_symm_apply (φ : Hom (baseChange p X) (baseChange p Y
     (baseChangeHomEquiv p X Y).symm φ = φ.descend :=
   (rfl)
 
+section Map
+
+variable {V W : Over S'} {D : DescentDatum p V} {E : DescentDatum p W}
+  (h : Hom D E) (f : Hom (baseChange p X) D) (g : Hom (baseChange p Y) E) [IsIso g.hom]
+
+/-- **Descent of morphisms of effective descent data.** Let `f` and `g` exhibit `X` and `Y` over
+`S` as descended objects of the descent data `D` and `E` (with `g` an isomorphism). A morphism
+`h : D ⟶ E` of descent data descends to a morphism `X ⟶ Y` over `S`, whose base change is `h`
+under `f` and `g` (`Hom.comp_baseChangeHom_descendMap`), and which is the only such morphism
+(`Hom.eq_descendMap`). -/
+noncomputable def Hom.descendMap : X ⟶ Y :=
+  (g.inv.comp (h.comp f)).descend
+
+/-- The base change of the descended morphism `h.descendMap f g`, followed by `g`, is `f` followed
+by `h`. -/
+@[simp]
+theorem Hom.comp_baseChangeHom_descendMap :
+    g.comp (baseChangeHom p (h.descendMap f g)) = h.comp f := by
+  rw [descendMap, baseChangeHom_descend, comp_inv_self_comp]
+
+/-- `h.descendMap f g` is the only morphism over `S` whose base change, followed by `g`, is `f`
+followed by `h`. -/
+theorem Hom.eq_descendMap (u : X ⟶ Y) (hu : g.comp (baseChangeHom p u) = h.comp f) :
+    u = h.descendMap f g := by
+  rw [descendMap, ← hu, inv_comp_self_comp, descend_baseChangeHom]
+
+/-- On the quotient maps `X' ≅ X ×_S S' ⟶ X` and `Y' ≅ Y ×_S S' ⟶ Y` of the two effective descent
+data, the descended morphism `h.descendMap f g` is induced by `h`: the square
+`h ≫ (Y' ⟶ Y) = (X' ⟶ X) ≫ h.descendMap f g` commutes. -/
+@[reassoc]
+theorem Hom.hom_left_comp_inv_hom_left_comp_fst [IsIso f.hom] :
+    h.hom.left ≫ CategoryTheory.inv g.hom.left ≫ pullback.fst Y.hom p =
+      CategoryTheory.inv f.hom.left ≫ pullback.fst X.hom p ≫ (h.descendMap f g).left := by
+  have hw : ((Over.pullback p).map (h.descendMap f g)).left ≫ g.hom.left =
+      f.hom.left ≫ h.hom.left := by
+    rw [← Over.comp_left, ← Over.comp_left, ← baseChangeHom_hom, ← Hom.comp_hom, ← Hom.comp_hom,
+      Hom.comp_baseChangeHom_descendMap]
+  rw [IsIso.eq_inv_comp, ← reassoc_of% hw, IsIso.hom_inv_id_assoc]
+  simp
+
+/-- Descent of morphisms preserves identities. -/
+@[simp]
+theorem Hom.descendMap_id [IsIso f.hom] : (Hom.id D).descendMap f f = 𝟙 X :=
+  ((Hom.id D).eq_descendMap f f (𝟙 X) (by simp [Hom.id_comp, Hom.comp_id])).symm
+
+/-- Descent of morphisms preserves composition. -/
+theorem Hom.descendMap_comp [EffectiveEpi (pullback.fst Y.hom p)] {Z : Over S} {U : Over S'}
+    {F : DescentDatum p U} (k : Hom E F) (g' : Hom (baseChange p Z) F) [IsIso g'.hom] :
+    (k.comp h).descendMap f g' = h.descendMap f g ≫ k.descendMap g g' := by
+  refine ((k.comp h).eq_descendMap f g' _ ?_).symm
+  rw [baseChangeHom_comp, ← Hom.comp_assoc, Hom.comp_baseChangeHom_descendMap, Hom.comp_assoc,
+    Hom.comp_baseChangeHom_descendMap, Hom.comp_assoc]
+
+end Map
+
 section Iso
 
 variable [EffectiveEpi (pullback.fst Y.hom p)] {W : Over S'} {D : DescentDatum p W}
@@ -389,16 +449,25 @@ theorem Hom.descendIso_hom : (f.descendIso g).hom = (g.inv.comp f).descend :=
 theorem Hom.descendIso_inv : (f.descendIso g).inv = (f.inv.comp g).descend :=
   (rfl)
 
+/-- The forward map of `Hom.descendIso f g` is the morphism descended from the identity of `D`. -/
+theorem Hom.descendIso_hom_eq_descendMap : (f.descendIso g).hom = (Hom.id D).descendMap f g := by
+  rw [descendIso_hom, descendMap, Hom.id_comp]
+
+/-- The inverse map of `Hom.descendIso f g` is the morphism descended from the identity of `D`. -/
+theorem Hom.descendIso_inv_eq_descendMap : (f.descendIso g).inv = (Hom.id D).descendMap g f := by
+  rw [descendIso_inv, descendMap, Hom.id_comp]
+
 /-- The isomorphism `Hom.descendIso f g : X ≅ Y` carries `f` to `g`. -/
 theorem Hom.comp_baseChangeHom_descendIso :
     g.comp (baseChangeHom p (f.descendIso g).hom) = f := by
-  simp [← Hom.comp_assoc]
+  rw [descendIso_hom_eq_descendMap, comp_baseChangeHom_descendMap, Hom.id_comp]
 
 /-- `Hom.descendIso f g` is the only isomorphism `X ≅ Y` carrying `f` to `g`. -/
 theorem Hom.eq_descendIso (e : X ≅ Y) (he : g.comp (baseChangeHom p e.hom) = f) :
     e = f.descendIso g := by
   ext1
-  rw [descendIso_hom, ← he, ← Hom.comp_assoc, inv_comp_self, Hom.id_comp, descend_baseChangeHom]
+  rw [descendIso_hom_eq_descendMap]
+  exact (Hom.id D).eq_descendMap f g e.hom (by rw [he, Hom.id_comp])
 
 /-- **Uniqueness of effective descent, with sections.** Let `x` and `y` be sections of `X` and `Y`
 over `S` whose base changes to `S'` correspond to the same section under `f` and `g`. Then the

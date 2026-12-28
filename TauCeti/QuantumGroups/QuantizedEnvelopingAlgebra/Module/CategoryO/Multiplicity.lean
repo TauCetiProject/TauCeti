@@ -114,16 +114,16 @@ theorem isPositiveLocallyFinite_of_forall_exists_sub_mem_closure (hM : IsTypeOne
     simp only [Set.mem_union, Set.mem_ofPred_eq, not_or, not_exists, not_and, not_not] at hγ
     exact h (by rw [smul_add, hγ.1 x hx, hγ.2 x hx, add_zero])
   | mem mu m hm =>
-    have hinj : Function.Injective fun γ : ι →₀ ℕ => mu + Finsupp.linearCombination ℕ D.root γ :=
-      (add_right_injective mu).comp
-        (D.linearIndependent_root.restrict_scalars' ℕ).finsuppLinearCombination_injective
+    have hinj : Function.Injective fun γ : ι →₀ ℕ => mu + D.degreeWeight γ :=
+      (add_right_injective mu).comp D.degreeWeight_injective
     refine (hS.biUnion fun lam _ => (D.finite_setOf_exists_add_eq_and_exists_eq_sub lam
       mu).preimage hinj.injOn).subset fun γ ⟨x, hx, hxm⟩ => ?_
     obtain ⟨lam, hlam, hsub⟩ := hcone _ ((Submodule.ne_bot_iff _).mpr
       ⟨_, positiveHalf_smul_mem_weightSpace hm hx rfl, hxm⟩)
-    obtain ⟨δ, hδ⟩ := AddSubmonoid.mem_closure_range_iff.mp hsub
-    refine Set.mem_biUnion hlam ⟨⟨δ, ?_⟩, γ, (add_sub_cancel_left _ _).symm⟩
-    rw [Finsupp.linearCombination_apply ℕ δ, ← hδ, add_sub_cancel]
+    obtain ⟨δ, hδ⟩ := D.mem_closure_range_root_iff.mp hsub
+    refine Set.mem_biUnion hlam ⟨⟨δ, ?_⟩, γ, ?_⟩
+    · rw [← D.degreeWeight_def, hδ, add_sub_cancel]
+    · rw [← D.degreeWeight_def, add_sub_cancel_left]
 
 end IsTypeOneWeightModule
 

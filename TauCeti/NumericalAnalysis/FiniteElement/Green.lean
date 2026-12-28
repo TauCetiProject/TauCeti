@@ -6,14 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Green
-public import TauCeti.NumericalAnalysis.FiniteElement.BoundaryFacet
-public import TauCeti.NumericalAnalysis.FiniteElement.Neighbor
+public import TauCeti.NumericalAnalysis.FiniteElement.FacetTrace
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.Measure
-import TauCeti.MeasureTheory.Function.Holder
-import TauCeti.Geometry.Euclidean.Volume.Measure
 import TauCeti.NumericalAnalysis.FiniteElement.Cell.Basic
-import TauCeti.NumericalAnalysis.FiniteElement.FacetTrace
 
 /-!
 # Green's formula on a simplicial mesh
@@ -39,10 +35,9 @@ Two facts about the traces of `v` make the boundary terms of the cellwise formul
 * on an interior facet the traces from its two cells agree almost everywhere
   (`TauCeti.SimplicialMesh.facetTrace_restrictL_ae_eq_of_neighborFacet_eq_some`).
 
-The first holds for test functions supported in `Ω`, and extends to their closure `W^{1,p}_0(Ω)`
-because the traces are continuous; the second holds for all of `W^{1,p}(Ω)`. With `w_i = A ∇u_h` for
-a piecewise polynomial `u_h`, the formula expresses the Galerkin error of a finite element method
-through cell and facet residuals.
+Only the boundary facets require zero boundary values. With `w_i = A ∇u_h` for a piecewise
+polynomial `u_h`, the formula expresses the Galerkin error of a finite element method through
+cell and facet residuals.
 
 ## References
 
@@ -62,17 +57,6 @@ open scoped ENNReal RealInnerProductSpace
 namespace TauCeti.SimplicialMesh
 
 variable {n : ℕ} (M : SimplicialMesh (n + 1)) {p : ℝ≥0∞} [Fact (1 ≤ p)]
-
-/-- **Zero trace on boundary facets.** On a boundary facet of a mesh, the trace of the restriction
-to the cell of a function in `W^{1,p}_0` of the open mesh domain vanishes. -/
-theorem facetTrace_restrictL_eq_zero_of_isBoundaryFacet (hp : p ≠ ⊤) {i : Fin M.numCells}
-    {a : Fin (n + 2)} (h : M.IsBoundaryFacet i a) {v : W1p volume M.domainOpens p}
-    (hv : v ∈ w1p0Submodule volume M.domainOpens p) :
-    (M.cell i).facetTrace finrank_euclideanSpace_fin hp a
-      (W1p.restrictL (M.cellOpen_le_domainOpens i) v) = 0 :=
-  (M.cell i).facetTrace_restrictL_eq_zero_of_mem_w1p0Submodule finrank_euclideanSpace_fin hp a
-    (M.cellOpen_le_domainOpens i)
-    (by rw [coe_domainOpens, frontier_interior_domain]; exact h.closedInterior_subset_frontier) hv
 
 variable {w : Fin M.numCells → EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
 

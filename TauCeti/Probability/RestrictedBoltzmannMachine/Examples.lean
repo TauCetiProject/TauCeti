@@ -538,6 +538,28 @@ theorem parityLaw_real_singleton (v : Fin 2 → Bool) :
   obtain ⟨a, b, rfl⟩ : ∃ a b, v = ![a, b] := ⟨v 0, v 1, by ext i; fin_cases i <;> rfl⟩
   cases a <;> cases b <;> simp [parityLaw, measureReal_def, ENNReal.toReal_inv]
 
+/-- The mass that the parity law gives to a set of configurations: `1/2` for each of `00` and `11`
+that it contains. -/
+theorem parityLaw_real_apply (s : Set (Fin 2 → Bool)) :
+    parityLaw.real s =
+      (s.indicator 1 (fun _ ↦ true) + s.indicator 1 (fun _ ↦ false)) / 2 := by
+  classical
+  rw [← s.coe_toFinset, ← sum_measureReal_singleton, ← Finset.sum_ite_mem_eq,
+    ← (finTwoArrowEquiv Bool).symm.sum_comp]
+  simp [Fintype.sum_prod_type, Matrix.cons_fin_one, Matrix.vecCons_const, Set.indicator_apply,
+    add_div, ite_div]
+
+/-- Under the parity law, each unit is on with probability `1/2`. -/
+@[simp]
+theorem parityLaw_real_setOf_eq_true (i : Fin 2) :
+    parityLaw.real {x | x i = true} = 1 / 2 := by
+  simp [parityLaw_real_apply]
+
+/-- Under the parity law, the two units are almost surely equal. -/
+theorem ae_eq_parityLaw (i j : Fin 2) : ∀ᵐ x ∂parityLaw, x i = x j := by
+  rw [ae_iff, ← measureReal_eq_zero_iff, parityLaw_real_apply]
+  simp
+
 /-- **A hidden unit is needed for the parity law.** On two visible units, the visible law of every
 machine without hidden units is at relative entropy at least `log 2` from the parity law. One
 hidden unit suffices (`tendsto_klDiv_parityLaw_visibleLaw_parityMachine`). -/

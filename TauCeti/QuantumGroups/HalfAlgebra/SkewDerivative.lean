@@ -30,8 +30,11 @@ linear maps `Lᵢ`, `Rᵢ` of `T` with `Lᵢ θⱼ = Rᵢ θⱼ = δᵢⱼ` and,
 The factor `χ(αᵢ, |x|)` is the action on `x` of the diagonal scaling `θⱼ ↦ χ i j θⱼ`
 (`FreeAlgebra.diagScale`, from `TauCeti.Algebra.FreeAlgebra.Rescale`), so `Lᵢ` is a
 skew derivation of `T` twisted by an algebra endomorphism, and `Rᵢ` is its mirror image under word
-reversal. They are the components of the braided coproduct `r(x)` along `θᵢ ⊗ T` and `T ⊗ θᵢ`,
-and they compute the bilinear form whose radical defines the positive part `f` of the quantum
+reversal. For symmetric `χ` they are the components of the braided coproduct `r(x)` along `θᵢ ⊗ T`
+and `T ⊗ θᵢ`. In general the component along `T ⊗ θᵢ` is `Rᵢ`, and the component along `θᵢ ⊗ T` is
+`Lᵢ` for the transpose of `χ`
+(`TauCeti.freeBraidedComul_contract_right`, `TauCeti.freeBraidedComul_contract_left`). The skew
+derivatives compute the bilinear form whose radical defines the positive part `f` of the quantum
 group.
 
 ## Main definitions

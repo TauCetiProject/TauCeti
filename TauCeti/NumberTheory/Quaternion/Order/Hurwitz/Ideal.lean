@@ -40,7 +40,7 @@ order with principal left ideals in a division algebra, applied to `O_H`.
 ## References
 
 * J. Voight, *Quaternion algebras*, Graduate Texts in Mathematics 288 (2021), Section 11.3,
-  Corollary 11.3.4 and Proposition 11.3.7.
+  Proposition 11.3.4 (stated for right ideals) and Proposition 11.3.7.
 -/
 
 public section

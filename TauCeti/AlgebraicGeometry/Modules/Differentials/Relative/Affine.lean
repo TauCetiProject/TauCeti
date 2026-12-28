@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Relative.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Spec
 public import Mathlib.AlgebraicGeometry.Morphisms.FormallyUnramified
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Modules.Restriction.Basic
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver
@@ -20,7 +21,9 @@ to the sheaf of differentials over the constant base ring `R`. This comparison p
 the existing affine calculations to be applied to restrictions of arbitrary scheme morphisms.
 On compatible affine charts the sheaf is associated to the module of Kähler differentials
 of the corresponding ring map. In particular, the sheaf vanishes for a formally unramified
-morphism.
+morphism. For a morphism `f : X ⟶ S` and an affine open `V` of `S`, the restriction of `Ω_{X/S}`
+to `f⁻¹(V)` is the sheaf of differentials of `f⁻¹(V) ⟶ Spec Γ(S, V)`
+(`AlgebraicGeometry.IsAffineOpen.relativeDifferentialsRestrictPreimageIso`).
 -/
 
 public section
@@ -280,3 +283,63 @@ theorem isZero_relativeDifferentials [FormallyUnramified f] : IsZero f.relativeD
 end
 
 end AlgebraicGeometry.Scheme.Hom
+
+namespace AlgebraicGeometry.IsAffineOpen
+
+universe u
+
+noncomputable section
+
+variable {X S : Scheme.{u}} {V : S.Opens} (hV : IsAffineOpen V) (f : X ⟶ S)
+
+/-- **Relative differentials over an affine open of the base.** For a morphism `f : X ⟶ S` and an
+affine open `V` of `S`, the restriction of `Ω_{X/S}` to `f⁻¹(V)` is the sheaf of relative
+differentials of the structure morphism `f⁻¹(V) ⟶ Spec Γ(S, V)`. -/
+def relativeDifferentialsRestrictPreimageIso :
+    letI := f.preimageOverAffineOpen hV
+    f.relativeDifferentials.restrict (f ⁻¹ᵁ V).ι ≅
+      ((f ⁻¹ᵁ V).toScheme ↘ Spec (.of Γ(S, V))).relativeDifferentials :=
+  letI := f.preimageOverAffineOpen hV
+  f.relativeDifferentialsRestrictIso (f ⁻¹ᵁ V).ι ≪≫
+    eqToIso (congrArg Scheme.Hom.relativeDifferentials (by
+      rw [f.preimageOverAffineOpen_over hV, f.morphismRestrict_isoSpec_hom_fromSpec hV])) ≪≫
+    Scheme.Hom.relativeDifferentialsCompIso _ _
+      hV.fromSpec.isZero_relativeDifferentials_of_isOpenImmersion
+
+/-- The comparison over an affine open of the base sends the differential of a function on the
+image open to the differential of the corresponding function on `f⁻¹(V)`. -/
+@[simp↓]
+lemma relativeDifferentialsRestrictPreimageIso_hom_app_d (W : (f ⁻¹ᵁ V).toScheme.Opens)
+    (s : Γ(X, (f ⁻¹ᵁ V).ι ''ᵁ W)) :
+    letI := f.preimageOverAffineOpen hV
+    (hV.relativeDifferentialsRestrictPreimageIso f).hom.val.app (op W)
+      (f.universalDerivation.d s) =
+        ((f ⁻¹ᵁ V).toScheme ↘ Spec (.of Γ(S, V))).universalDerivation.d
+          (((f ⁻¹ᵁ V).ι.appIso W).hom s) := by
+  unfold relativeDifferentialsRestrictPreimageIso
+  rw [Iso.trans_hom, Iso.trans_hom]
+  exact Scheme.Modules.Hom.comp_val_app_apply_of_eq W
+    (f.relativeDifferentialsRestrictIso_hom_app_d (f ⁻¹ᵁ V).ι W s)
+    (Scheme.Modules.Hom.comp_val_app_apply_of_eq W
+      (Scheme.Hom.relativeDifferentials_congr_hom_app_d _ (by
+        rw [f.preimageOverAffineOpen_over hV, f.morphismRestrict_isoSpec_hom_fromSpec hV]) _)
+      (Scheme.Hom.relativeDifferentialsCompIso_hom_app_d _ _ _ _))
+
+/-- The inverse comparison over an affine open of the base sends the differential of a function on
+`f⁻¹(V)` to the differential of the corresponding function on the image open. -/
+@[simp↓]
+lemma relativeDifferentialsRestrictPreimageIso_inv_app_d (W : (f ⁻¹ᵁ V).toScheme.Opens)
+    (t : Γ((f ⁻¹ᵁ V).toScheme, W)) :
+    letI := f.preimageOverAffineOpen hV
+    (hV.relativeDifferentialsRestrictPreimageIso f).inv.val.app (op W)
+      (((f ⁻¹ᵁ V).toScheme ↘ Spec (.of Γ(S, V))).universalDerivation.d t) =
+        f.universalDerivation.d (((f ⁻¹ᵁ V).ι.appIso W).inv t) := by
+  have h := hV.relativeDifferentialsRestrictPreimageIso_hom_app_d f W
+    (((f ⁻¹ᵁ V).ι.appIso W).inv t)
+  rw [Iso.inv_hom_id_apply] at h
+  rw [← h]
+  exact (hV.relativeDifferentialsRestrictPreimageIso f).modules_hom_inv_id_app_apply W _
+
+end
+
+end AlgebraicGeometry.IsAffineOpen

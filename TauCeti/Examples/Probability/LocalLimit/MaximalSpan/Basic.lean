@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.LocalLimit.MaximalSpan.One
-public import Mathlib.Probability.UniformOn
 
 /-!
 # Examples of integer laws of maximal span `d`
@@ -17,12 +16,15 @@ public import Mathlib.Probability.UniformOn
 * The uniform law on `{0, 2, 3}` has maximal span `1`.
 * The uniform law on `{1, 4, 7}` has maximal span `3`, carried by `1 + 3ℤ`: the differences of its
   atoms generate `3ℤ`.
-* A point mass has no maximal span.
+* A point mass has no maximal span, and neither has a multiple of a point mass. The uniform law on a
+  finite set with at least two elements has one.
+* For `0 < p < 1`, the image of `Ber(1, -1, p)` in `ℝ` is carried by no coset `x + hℤ` with real `x`
+  and `h > 2`.
 -/
 
 open MeasureTheory Measure ProbabilityTheory unitInterval
 
-open scoped Pointwise
+open scoped ENNReal Pointwise
 
 namespace TauCeti.Examples.MaximalSpan
 
@@ -71,5 +73,28 @@ example : (uniformOn ({1, 4, 7} : Set ℤ)).HasMaximalSpan 1 3 := by
 /-- A point mass has no maximal span. -/
 example (b c : ℤ) (d : ℕ) : ¬ (dirac b).HasMaximalSpan c d := by
   simp
+
+/-- The uniform law on a finite set with two distinct elements has a maximal span. -/
+example {s : Set ℤ} (hs : s.Finite) {k l : ℤ} (hk : k ∈ s) (hl : l ∈ s) (hkl : k ≠ l) :
+    ∃ c d, (uniformOn s).HasMaximalSpan c d := by
+  refine exists_hasMaximalSpan_iff.2 fun b h ↦ hkl ?_
+  rw [uniformOn_eq_zero_iff hs, ← Set.disjoint_iff_inter_eq_empty,
+    Set.disjoint_compl_right_iff_subset] at h
+  exact (h hk).trans (h hl).symm
+
+/-- No multiple `r δ_b` of a point mass has a maximal span. For `r = 2` it is not a point mass: for
+measures that are not probability measures, the criterion is that no single point carries them. -/
+example (b : ℤ) : (∀ r : ℝ≥0∞, ¬ ∃ c d, (r • dirac b).HasMaximalSpan c d) ∧
+    ¬ IsDegenerate ((2 : ℝ≥0∞) • dirac b) := by
+  refine ⟨fun r h ↦ exists_hasMaximalSpan_iff.1 h b (by simp), fun h ↦ ?_⟩
+  obtain ⟨c, hc⟩ := isDegenerate_iff.1 h
+  simpa using congrArg (· Set.univ) hc
+
+/-- For `0 < p < 1`, no coset `x + hℤ` of the real line with `h > 2` carries the law
+`Ber(1, -1, p)`. -/
+example (hp₀ : 0 < (p : ℝ)) (hp₁ : (p : ℝ) < 1) {x h : ℝ} (hh : 2 < h) :
+    (Ber((1 : ℤ), -1, p)).map (Int.cast : ℤ → ℝ) {y | ¬ ∃ j : ℤ, y = x + h * j} ≠ 0 :=
+  (hasMaximalSpan_iff_map_intCast.1 (hasMaximalSpan_bernoulliMeasure (by norm_num) hp₀ hp₁)).2.2
+    x h (by norm_num [hh])
 
 end TauCeti.Examples.MaximalSpan

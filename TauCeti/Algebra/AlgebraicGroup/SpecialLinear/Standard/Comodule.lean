@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Basic
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule.Scalar
 import TauCeti.Algebra.Coalgebra.Subcomodule.Finrank
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonzeroVectors
 
@@ -32,6 +33,8 @@ theory.
 * `TauCeti.SpecialLinear.coefficientMatrix_basisFun`: its coefficient matrix is the generic
   matrix of `SL_n`; `map_antipode_coefficientMatrix` identifies its antipode with the adjugate,
   and `antipode_coefficientMatrix_zero_zero` and its siblings spell this out for `SL₂`.
+* `TauCeti.SpecialLinear.det_coefficientMatrix_basisFun`: the coefficient matrix has determinant
+  one; `coefficientMatrix_mul_sub_mul_eq_one` is the equation `a d - b c = 1` for `SL₂`.
 * `TauCeti.SpecialLinear.matrixCoefficientSubalgebra_standard`: the matrix coefficients of the
   standard representation generate `O(SL_n)`.
 * `TauCeti.SpecialLinear.ofConv_coefficientMatrix`: a point evaluates the coefficient matrix to
@@ -128,6 +131,15 @@ theorem det_coefficientMatrix_basisFun :
       1 := by
   rw [coefficientMatrix_basisFun, det_map_genericMatrix_coordinateMap]
 
+/-- The determinant equation `a d - b c = 1` for the coordinates `[[a, b], [c, d]]` of `SL₂`. -/
+theorem coefficientMatrix_mul_sub_mul_eq_one :
+    Comodule.coefficientMatrix (C := coordinateHopfAlgebra R 2) (Pi.basisFun R (Fin 2)) 0 0 *
+        Comodule.coefficientMatrix (C := coordinateHopfAlgebra R 2) (Pi.basisFun R (Fin 2)) 1 1 -
+      Comodule.coefficientMatrix (C := coordinateHopfAlgebra R 2) (Pi.basisFun R (Fin 2)) 0 1 *
+        Comodule.coefficientMatrix (C := coordinateHopfAlgebra R 2) (Pi.basisFun R (Fin 2)) 1 0 =
+      1 := by
+  rw [← Matrix.det_fin_two, det_coefficientMatrix_basisFun]
+
 /-- In `O(SL_n)` the antipode of the coefficient matrix of the standard comodule is its adjugate:
 the inverse of a determinant-one matrix. -/
 theorem map_antipode_coefficientMatrix :
@@ -217,14 +229,10 @@ theorem endOfPoint_eq_smul_id {g : WithConv (coordinateHopfAlgebra R n →ₐ[R]
     (hg : (pointsMulEquiv (R := R) (A := A) n g : Matrix (Fin n) (Fin n) A) =
       Matrix.scalar (Fin n) c) :
     Comodule.endOfPoint (Fin n → R) g.ofConv = c • LinearMap.id := by
-  have hc : (Matrix.scalar (Fin n) c).mulVecLin = c • LinearMap.id :=
-    LinearMap.ext fun v ↦ funext fun i ↦ by simp [Matrix.mulVec_diagonal]
-  have h := piScalarRight_comp_endOfPoint R n g
-  rw [Matrix.GeneralLinearGroup.coe_toLin, Matrix.SpecialLinearGroup.coe_GL_coe_matrix, hg, hc] at h
-  refine (LinearMap.cancel_left (LinearEquiv.injective
-    (TensorProduct.piScalarRight R A A (Fin n)))).mp ?_
-  simpa only [LinearMap.smul_comp, LinearMap.id_comp, LinearMap.comp_smul, LinearMap.comp_id]
-    using h
+  rw [Comodule.endOfPoint_corestrict]
+  refine GeneralLinear.endOfPoint_eq_smul_id (g := toConv (g.ofConv.comp
+    ((coordinateMap R n).hom : GeneralLinear.coordinateHopfAlgebra R n →ₐ[R] _))) ?_
+  rw [← toGL_pointsMulEquiv, Matrix.SpecialLinearGroup.coe_GL_coe_matrix, hg]
 
 variable {R n} in
 /-- A point of `SL_n` takes the coefficient matrix of the standard comodule to its matrix. -/

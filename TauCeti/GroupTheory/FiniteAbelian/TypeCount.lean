@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Combinatorics.Enumerative.Partition.YoungDiagram
 public import TauCeti.Combinatorics.Enumerative.Partition.Basic
-public import TauCeti.GroupTheory.FiniteAbelian.PGroupClass
+public import TauCeti.GroupTheory.FiniteAbelian.PGroupClass.Basic
 public import TauCeti.RingTheory.Polynomial.GaussianBinomial.Basic
 
 import TauCeti.Algebra.Group.Hom.InjectionCount

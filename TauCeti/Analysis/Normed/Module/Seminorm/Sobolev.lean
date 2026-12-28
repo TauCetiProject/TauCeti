@@ -31,8 +31,8 @@ the spanning half of the Poincaré–Birkhoff–Witt theorem.
 
 ## Main definitions
 
-* `TauCeti.SobolevIndex.toBoundedWord`: the ordered monomial word of an index in
-  `TauCeti.SobolevIndex m k`, as a word of length at most `k`.
+* `TauCeti.MultiIndex.toBoundedWord`: the ordered monomial word of an index in
+  `TauCeti.MultiIndex m k`, as a word of length at most `k`.
 * `LinearMap.endSobolevSeminorm f D k`: the Sobolev seminorm `Q^D_k`.
 
 ## Main results
@@ -59,26 +59,26 @@ namespace TauCeti
 
 variable {m : ℕ}
 
-/-- The ordered monomial word of an index in `SobolevIndex m k`, as a word of length at most
+/-- The ordered monomial word of an index in `MultiIndex m k`, as a word of length at most
 `k`. -/
-def SobolevIndex.toBoundedWord {k : ℕ} (α : SobolevIndex m k) : BoundedWord (Fin m) k :=
+def MultiIndex.toBoundedWord {k : ℕ} (α : MultiIndex m k) : BoundedWord (Fin m) k :=
   ⟨⟨(monomialWord α.exponent).length, by
-      simpa only [length_monomialWord, SobolevIndex.exponent_apply] using
+      simpa only [length_monomialWord, MultiIndex.exponent_apply] using
         Nat.lt_succ_of_le α.property⟩,
     (monomialWord α.exponent).get⟩
 
-/-- The word `SobolevIndex.toBoundedWord α` spells the ordered monomial word of `α`. -/
+/-- The word `MultiIndex.toBoundedWord α` spells the ordered monomial word of `α`. -/
 @[simp]
-theorem SobolevIndex.ofFn_toBoundedWord {k : ℕ} (α : SobolevIndex m k) :
+theorem MultiIndex.ofFn_toBoundedWord {k : ℕ} (α : MultiIndex m k) :
     List.ofFn α.toBoundedWord.2 = monomialWord α.exponent :=
   List.ofFn_get _
 
 /-- Distinct ordered monomials give distinct words. -/
-theorem SobolevIndex.toBoundedWord_injective {k : ℕ} :
-    Function.Injective (SobolevIndex.toBoundedWord (m := m) (k := k)) := fun α β h ↦ by
+theorem MultiIndex.toBoundedWord_injective {k : ℕ} :
+    Function.Injective (MultiIndex.toBoundedWord (m := m) (k := k)) := fun α β h ↦ by
   have := congrArg (fun w : BoundedWord (Fin m) k ↦ List.ofFn w.2) h
-  simp only [SobolevIndex.ofFn_toBoundedWord] at this
-  exact SobolevIndex.exponent_injective (monomialWord_injective this)
+  simp only [MultiIndex.ofFn_toBoundedWord] at this
+  exact MultiIndex.exponent_injective (monomialWord_injective this)
 
 end TauCeti
 
@@ -96,7 +96,7 @@ operators, summed over the ordered monomials `D^α = D₁^{α₁} ∘ ⋯ ∘ D_
 `k`: the norm of the vector `(f(D^α x))_{|α| ≤ k}` in the `ℓ²` product. For the smooth vectors and
 `D i = dπ(X_i)` this is `ContRepresentation.sobolevSeminorm`. -/
 def endSobolevSeminorm (f : M →ₗ[𝕜] F) (D : Fin m → Module.End 𝕜 M) (k : ℕ) : Seminorm 𝕜 M :=
-  (normSeminorm 𝕜 (PiLp 2 fun _ : SobolevIndex m k ↦ F)).comp
+  (normSeminorm 𝕜 (PiLp 2 fun _ : MultiIndex m k ↦ F)).comp
     ((WithLp.linearEquiv 2 𝕜 _).symm.toLinearMap ∘ₗ
       LinearMap.pi fun α ↦ f ∘ₗ ((monomialWord α.exponent).map D).prod)
 
@@ -105,7 +105,7 @@ def endSobolevSeminorm (f : M →ₗ[𝕜] F) (D : Fin m → Module.End 𝕜 M) 
 theorem endSobolevSeminorm_eq_norm (f : M →ₗ[𝕜] F) (D : Fin m → Module.End 𝕜 M) (k : ℕ)
     (x : M) :
     endSobolevSeminorm f D k x =
-      ‖WithLp.toLp 2 fun α : SobolevIndex m k ↦ f (((monomialWord α.exponent).map D).prod x)‖ := by
+      ‖WithLp.toLp 2 fun α : MultiIndex m k ↦ f (((monomialWord α.exponent).map D).prod x)‖ := by
   simp only [endSobolevSeminorm, Seminorm.comp_apply, coe_normSeminorm, coe_comp,
     LinearEquiv.coe_toLinearMap, Function.comp_apply, WithLp.linearEquiv_symm_apply]
   exact congrArg (‖WithLp.toLp 2 ·‖) (funext fun α ↦ pi_apply _ x α)
@@ -114,13 +114,13 @@ theorem endSobolevSeminorm_eq_norm (f : M →ₗ[𝕜] F) (D : Fin m → Module.
 squares. -/
 theorem endSobolevSeminorm_apply (f : M →ₗ[𝕜] F) (D : Fin m → Module.End 𝕜 M) (k : ℕ) (x : M) :
     endSobolevSeminorm f D k x =
-      √(∑ α : SobolevIndex m k, ‖f (((monomialWord α.exponent).map D).prod x)‖ ^ 2) := by
+      √(∑ α : MultiIndex m k, ‖f (((monomialWord α.exponent).map D).prod x)‖ ^ 2) := by
   simp [endSobolevSeminorm_eq_norm, PiLp.norm_eq_of_L2]
 
 /-- The term of an ordered monomial is bounded by the Sobolev seminorm:
 `‖f(D^α x)‖ ≤ Q^D_k(x)` for `|α| ≤ k`. -/
 theorem norm_apply_le_endSobolevSeminorm (f : M →ₗ[𝕜] F) (D : Fin m → Module.End 𝕜 M) {k : ℕ}
-    (α : SobolevIndex m k) (x : M) :
+    (α : MultiIndex m k) (x : M) :
     ‖f (((monomialWord α.exponent).map D).prod x)‖ ≤ endSobolevSeminorm f D k x :=
   (PiLp.norm_apply_le _ α).trans_eq (endSobolevSeminorm_eq_norm f D k x).symm
 
@@ -131,18 +131,18 @@ theorem endSobolevSeminorm_le_endWordSeminorm (f : M →ₗ[𝕜] F) (D : Fin m 
     endSobolevSeminorm f D k x ≤ ((normSeminorm 𝕜 F).comp f).endWordSeminorm D k x := by
   classical
   set b : BoundedWord (Fin m) k → ℝ := fun w ↦ ‖f (((List.ofFn w.2).map D).prod x)‖
-  have hb : ∀ α : SobolevIndex m k,
+  have hb : ∀ α : MultiIndex m k,
       ‖f (((monomialWord α.exponent).map D).prod x)‖ = b α.toBoundedWord := fun α ↦ by
-    simp only [b, SobolevIndex.ofFn_toBoundedWord]
-  have hsum : ∑ α : SobolevIndex m k, b α.toBoundedWord ≤ ∑ w, b w :=
-    Finset.sum_le_sum_of_injOn SobolevIndex.toBoundedWord
-      SobolevIndex.toBoundedWord_injective.injOn (Finset.subset_univ _) (fun _ _ ↦ le_rfl)
+    simp only [b, MultiIndex.ofFn_toBoundedWord]
+  have hsum : ∑ α : MultiIndex m k, b α.toBoundedWord ≤ ∑ w, b w :=
+    Finset.sum_le_sum_of_injOn MultiIndex.toBoundedWord
+      MultiIndex.toBoundedWord_injective.injOn (Finset.subset_univ _) (fun _ _ ↦ le_rfl)
       fun _ _ _ ↦ norm_nonneg _
   rw [endSobolevSeminorm_apply, Seminorm.endWordSeminorm_apply, Real.sqrt_le_iff]
   refine ⟨Finset.sum_nonneg fun _ _ ↦ apply_nonneg _ _, ?_⟩
   simp_rw [hb]
-  calc ∑ α : SobolevIndex m k, b α.toBoundedWord ^ 2
-    _ ≤ (∑ α : SobolevIndex m k, b α.toBoundedWord) ^ 2 :=
+  calc ∑ α : MultiIndex m k, b α.toBoundedWord ^ 2
+    _ ≤ (∑ α : MultiIndex m k, b α.toBoundedWord) ^ 2 :=
         Finset.sum_sq_le_sq_sum_of_nonneg fun _ _ ↦ norm_nonneg _
     _ ≤ (∑ w, b w) ^ 2 := pow_le_pow_left₀ (Finset.sum_nonneg fun _ _ ↦ norm_nonneg _) hsum 2
 
@@ -152,7 +152,7 @@ of degree at most `k`, then there is `C_k` with `P^D_k ≤ C_k Q^D_k`. -/
 theorem exists_endWordSeminorm_le_mul_endSobolevSeminorm (f : M →ₗ[𝕜] F)
     (D : Fin m → Module.End 𝕜 M) {k : ℕ}
     (hD : ∀ w : List (Fin m), w.length ≤ k → (w.map D).prod ∈ Submodule.span 𝕜
-      (Set.range fun α : SobolevIndex m k ↦ ((monomialWord α.exponent).map D).prod)) :
+      (Set.range fun α : MultiIndex m k ↦ ((monomialWord α.exponent).map D).prod)) :
     ∃ C : ℝ, ∀ x : M,
       ((normSeminorm 𝕜 F).comp f).endWordSeminorm D k x ≤ C * endSobolevSeminorm f D k x := by
   classical
