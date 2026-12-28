@@ -8,17 +8,18 @@ module
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.NumberTheory.Padics.PadicNumbers
-import Mathlib.Algebra.CharP.Lemmas
+import Mathlib.Data.Nat.Choose.Dvd
+import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Analysis.Normed.Group.Ultra
 import TauCeti.NumberTheory.Padics.Basic
 
 /-!
-# The distance from `1` of `p`-power powers in a `p`-adic algebra
+# The distance from `1` of `p`-power powers in a normed ring over `ℚ_[p]`
 
-Let `R` be an ultrametric seminormed algebra over `ℚ_[p]`. Raising an element `x` to the `p`-th
-power moves it to distance `‖x ^ p - 1‖ ≤ max (‖x - 1‖ ^ p) (p⁻¹ ‖x - 1‖)` from `1`: in
-`(1 + t) ^ p - 1 = t ^ p + p S`, every term of `S` is a natural multiple of `t ^ k` with
-`0 < k < p`. Written additively, with
+Let `R` be an ultrametric seminormed ring with a bounded action of `ℚ_[p]`. Raising an element `x`
+to the `p`-th power moves it to distance `‖x ^ p - 1‖ ≤ max (‖x - 1‖ ^ p) (p⁻¹ ‖x - 1‖)` from
+`1`: in `(1 + t) ^ p - 1 = t ^ p + ∑_{0 < i < p} (p choose i) tⁱ`, every middle coefficient is
+divisible by `p`, so each middle term has norm at most `p⁻¹ ‖t‖ⁱ`. Written additively, with
 `‖x - 1‖ ≤ p ^ (-a)`, the exponent `a` passes to at least `min (p a) (a + 1)`.
 
 Iterating, `‖x ^ p ^ k - 1‖ ≤ p ^ (-c)` as soon as `c ≤ p ^ j a + (k - j)` for every `j ≤ k`
@@ -31,6 +32,9 @@ Yu's *Linear forms in p-adic logarithms II*.
 
 ## Main results
 
+* `TauCeti.one_add_pow_prime_sub_one_sub_pow`: the middle binomial terms,
+  `(1 + t) ^ p - 1 - t ^ p = ∑_{0 < i < p} (p choose i) tⁱ`.
+* `TauCeti.norm_choose_smul_pow_le`: each middle term has norm at most `p⁻¹ ‖t‖ⁱ`.
 * `TauCeti.norm_pow_prime_sub_one_le`: `‖x ^ p - 1‖ ≤ max (‖x - 1‖ ^ p) (p⁻¹ ‖x - 1‖)`.
 * `TauCeti.norm_pow_prime_pow_sub_one_le_rpow`: if `‖x - 1‖ ≤ p ^ (-a)`, then
   `‖x ^ p ^ k - 1‖ ≤ p ^ (-c)` whenever `c ≤ p ^ j a + (k - j)` for all `j ≤ k`.
@@ -48,36 +52,56 @@ open Finset
 
 namespace TauCeti
 
-variable {p : ℕ} [hp : Fact p.Prime] {R : Type*} [SeminormedRing R] [NormedAlgebra ℚ_[p] R]
-  [IsUltrametricDist R]
+variable {p : ℕ} [hp : Fact p.Prime] {R : Type*}
 
-/-- **The `p`-th power step.** In an ultrametric seminormed `ℚ_[p]`-algebra,
+section Ring
+
+variable [Ring R] [Module ℚ_[p] R]
+
+/-- The middle binomial terms: `(1 + t) ^ p - 1 - t ^ p = ∑_{0 < i < p} (p choose i) tⁱ`. -/
+theorem one_add_pow_prime_sub_one_sub_pow (t : R) :
+    (1 + t) ^ p - 1 - t ^ p = ∑ i ∈ Ico 1 p, ((p.choose i : ℕ) : ℚ_[p]) • t ^ i := by
+  rw [add_comm, (Commute.one_right t).add_pow, sum_range_succ, sum_range_eq_add_Ico _ hp.out.pos]
+  simp only [one_pow, mul_one, pow_zero, Nat.choose_zero_right, Nat.choose_self, Nat.cast_one,
+    Nat.cast_smul_eq_nsmul, nsmul_eq_mul, Nat.cast_comm]
+  abel
+
+end Ring
+
+variable [SeminormedRing R] [Module ℚ_[p] R] [IsBoundedSMul ℚ_[p] R]
+
+/-- Each middle binomial term has norm at most `p⁻¹ ‖t‖ⁱ`, since `p` divides `p choose i`. -/
+theorem norm_choose_smul_pow_le {i : ℕ} (hi : i ∈ Ico 1 p) (t : R) :
+    ‖((p.choose i : ℕ) : ℚ_[p]) • t ^ i‖ ≤ (p : ℝ)⁻¹ * ‖t‖ ^ i := by
+  rw [mem_Ico] at hi
+  obtain ⟨m, hm⟩ := hp.out.dvd_choose_self (by omega) hi.2
+  have hnorm : ‖((p.choose i : ℕ) : ℚ_[p])‖ ≤ (p : ℝ)⁻¹ := by
+    rw [hm, Nat.cast_mul, norm_mul, Padic.norm_p]
+    exact mul_le_of_le_one_right (by positivity) (by simpa using Padic.norm_int_le_one m)
+  exact (norm_smul_le _ _).trans
+    (mul_le_mul hnorm (norm_pow_le' t hi.1) (norm_nonneg _) (by positivity))
+
+variable [IsUltrametricDist R]
+
+/-- **The `p`-th power step.** In an ultrametric seminormed ring with a bounded `ℚ_[p]`-action,
 `‖x ^ p - 1‖ ≤ max (‖x - 1‖ ^ p) (p⁻¹ ‖x - 1‖)`. -/
 theorem norm_pow_prime_sub_one_le (x : R) :
     ‖x ^ p - 1‖ ≤ max (‖x - 1‖ ^ p) ((p : ℝ)⁻¹ * ‖x - 1‖) := by
-  set t := x - 1
-  have hxt : x = t + 1 := (sub_add_cancel x 1).symm
-  -- Each middle term `C(p, k) tᵏ` is `p` times a natural multiple of `tᵏ`, `0 < k < p`.
-  have hS : ‖∑ k ∈ Ioo 0 p, t ^ k * 1 ^ (p - k) * ((p.choose k / p : ℕ) : R)‖ ≤
-      max ‖t‖ (‖t‖ ^ p) := by
-    refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg
-      ((norm_nonneg t).trans (le_max_left _ _)) fun k hk ↦ ?_
-    obtain ⟨hk0, hkp⟩ := mem_Ioo.1 hk
-    rw [one_pow, mul_one, ← Nat.cast_comm, ← nsmul_eq_mul]
-    refine (IsUltrametricDist.norm_nsmul_le _ _).trans ((norm_pow_le' t hk0).trans ?_)
-    rcases le_total ‖t‖ 1 with ht | ht
-    · exact (pow_le_of_le_one (norm_nonneg t) ht hk0.ne').trans (le_max_left _ _)
-    · exact (pow_le_pow_right₀ ht hkp.le).trans (le_max_right _ _)
-  have hp0 : (0 : ℝ) ≤ (p : ℝ)⁻¹ := by positivity
+  obtain ⟨t, rfl⟩ : ∃ t, x = 1 + t := ⟨x - 1, (add_sub_cancel 1 x).symm⟩
   have hp1 : (p : ℝ)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (by exact_mod_cast hp.out.one_le)
-  rw [hxt, (Commute.one_right t).add_pow_prime_eq' hp.out, one_pow, add_assoc, add_sub_assoc,
-    add_sub_cancel_left]
+  rw [add_sub_cancel_left, ← sub_add_cancel ((1 + t) ^ p - 1) (t ^ p)]
   refine (IsUltrametricDist.norm_add_le_max _ _).trans
-    (max_le ((norm_pow_le' t hp.out.pos).trans (le_max_left _ _)) ?_)
-  rw [norm_natCast_mul (p := p), Padic.norm_p]
-  refine (mul_le_mul_of_nonneg_left hS hp0).trans ?_
-  rw [mul_max_of_nonneg _ _ hp0, max_comm]
-  exact max_le_max_right _ (mul_le_of_le_one_left (by positivity) hp1)
+    (max_le ?_ ((norm_pow_le' t hp.out.pos).trans (le_max_left _ _)))
+  rw [one_add_pow_prime_sub_one_sub_pow]
+  refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (by positivity) fun i hi ↦
+    (norm_choose_smul_pow_le hi t).trans ?_
+  -- `p⁻¹ ‖t‖ⁱ ≤ p⁻¹ ‖t‖` when `‖t‖ ≤ 1`, and `p⁻¹ ‖t‖ⁱ ≤ ‖t‖ ^ p` when `1 ≤ ‖t‖`.
+  obtain ⟨hi1, hip⟩ := mem_Ico.1 hi
+  rcases le_total ‖t‖ 1 with ht | ht
+  · exact (mul_le_mul_of_nonneg_left (pow_le_of_le_one (norm_nonneg t) ht (by omega))
+      (by positivity)).trans (le_max_right _ _)
+  · exact ((mul_le_of_le_one_left (by positivity) hp1).trans
+      (pow_le_pow_right₀ ht hip.le)).trans (le_max_left _ _)
 
 /-- **Iterated `p`-th powers.** If `‖x - 1‖ ≤ p ^ (-a)`, then
 `‖x ^ p ^ k - 1‖ ≤ p ^ (-c)` for every `c` with `c ≤ p ^ j a + (k - j)` for all `j ≤ k`. Each
