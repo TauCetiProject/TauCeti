@@ -146,6 +146,7 @@ theorem algebraMap_comp_algebraMap (R S T : Type u) [CommRing R] [CommRing S] [C
 
 /-- A ring homomorphism `f : A → B` over a ring homomorphism `R → S` gives a commutative square of
 spectra: `Spec B ⟶ Spec A ⟶ Spec R` is `Spec B ⟶ Spec S ⟶ Spec R`. -/
+@[reassoc]
 theorem map_comp_algebraMap_eq {R S A B : Type u} [CommRing R] [CommRing S] [CommRing A]
     [CommRing B] [Algebra R S] [Algebra R A] [Algebra S B] (f : A →+* B)
     (hf : f.comp (algebraMap R A) = (algebraMap S B).comp (algebraMap R S)) :
