@@ -306,12 +306,13 @@ theorem IsTotallyUnimodular.isUnit_det_submatrix {A : Matrix m n R} (hA : A.IsTo
 /-- Let `u i = ∑ j, A i j • e j` be combinations of the vectors `e j` whose coefficients form a
 totally unimodular matrix with at least as many rows as columns. If the `u i` are linearly
 independent, they span the same submodule as the `e j`. -/
-theorem IsTotallyUnimodular.span_range_sum_smul_eq [IsDomain R] [Fintype m] [Fintype n]
+theorem IsTotallyUnimodular.span_range_sum_smul_eq [Fintype m] [Fintype n]
     {A : Matrix m n R} (hA : A.IsTotallyUnimodular) (hcard : Fintype.card n ≤ Fintype.card m)
     {M : Type*} [AddCommGroup M] [Module R M] {e : n → M}
     (h : LinearIndependent R fun i ↦ ∑ j, A i j • e j) :
     Submodule.span R (Set.range fun i ↦ ∑ j, A i j • e j) = Submodule.span R (Set.range e) := by
   classical
+  nontriviality R
   -- The combinations are the images of the rows of `A` under `f : c ↦ ∑ j, c j • e j`.
   let f := Fintype.linearCombination R e
   have hf : (fun i ↦ ∑ j, A i j • e j) = f ∘ A.row := by
@@ -327,10 +328,12 @@ theorem IsTotallyUnimodular.span_range_sum_smul_eq [IsDomain R] [Fintype m] [Fin
   have hBrow : B.row = A.row ∘ ε := by
     ext
     simp [B]
-  have hB : IsUnit B.det := hA.isUnit_det_submatrix
-    (nonsingular_iff_det_ne_zero.1 (linearIndependent_row_iff.1 (hBrow ▸ hrow.comp ε ε.injective)))
-  have hspan : Submodule.span R (Set.range B.row) = ⊤ :=
-    (GeneralLinearGroup.mk'' B hB).span_range_row_eq_top
+  have hB : IsUnit B.det := hA.isUnit_det_submatrix <| nonZeroDivisors.ne_zero <|
+    nonsingular_iff_det_mem_nonZeroDivisors.1 <|
+      linearIndependent_row_iff.1 (hBrow ▸ hrow.comp ε ε.injective)
+  have hspan : Submodule.span R (Set.range B.row) = ⊤ := by
+    simpa only [GeneralLinearGroup.val_mk''] using
+      (GeneralLinearGroup.mk'' B hB).span_range_row_eq_top
   rw [hBrow, ε.surjective.range_comp] at hspan
   rw [Set.range_comp, ← Submodule.map_span, hspan, Submodule.map_top,
     Fintype.range_linearCombination]

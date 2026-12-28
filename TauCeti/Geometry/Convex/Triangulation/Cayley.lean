@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.TopologicalCombinatorics.Cells
 public import TauCeti.Geometry.Convex.LatticeIndex
 import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 import Mathlib.LinearAlgebra.Dimension.OrzechProperty
+import TauCeti.Algebra.Group.Submonoid.Telescoping
 import TauCeti.GroupTheory.Index.Sup.ZMultiples
 import TauCeti.LinearAlgebra.AffineSpace.Span
 import TauCeti.LinearAlgebra.Dimension.Submodule
@@ -109,10 +110,11 @@ private theorem vectorSpan_int_sup_of_le_finrank
   have hcardu : Fintype.card (↥(S \ {x₀} : Set E) ⊕ ↥(T \ {y₀} : Set E)) ≤ n := by
     have := card_pos.2 hSne
     have := card_pos.2 hTne
-    rw [Fintype.card_sum, Fintype.card_eq_nat_card, Fintype.card_eq_nat_card, Nat.card_coe_set_eq,
-      Nat.card_coe_set_eq, Set.ncard_sdiff_singleton_of_mem (mem_coe.2 hx₀),
-      Set.ncard_sdiff_singleton_of_mem (mem_coe.2 hy₀), Set.ncard_coe_finset,
-      Set.ncard_coe_finset]
+    have hsdiff {U : Finset E} {z : E} (hz : z ∈ U) :
+        Fintype.card ↥(U \ {z} : Set E) = #U - 1 := by
+      rw [← Set.ncard_coe_finset U, ← Set.ncard_sdiff_singleton_of_mem (mem_coe.2 hz),
+        Fintype.card_eq_nat_card, Nat.card_coe_set_eq]
+    rw [Fintype.card_sum, hsdiff hx₀, hsdiff hy₀]
     omega
   have hle : n ≤ (Set.range u).finrank 𝕜 := by
     rwa [Set.finrank, span_range_sumElim_vsub (mem_coe.2 hx₀) (mem_coe.2 hy₀)]
@@ -123,8 +125,10 @@ private theorem vectorSpan_int_sup_of_le_finrank
     (Sum.map (fun x : ↥(S \ {x₀} : Set E) ↦ t x) fun y : ↥(T \ {y₀} : Set E) ↦ t' y) id
   have hu : u = fun i ↦ ∑ j, M i j • (v j.castSucc - v j.succ) := by
     ext (x | y)
-    · exact hAS x x.property.1
-    · exact hBT y y.property.1
+    · simpa only [u, M, Sum.elim_inl, Matrix.submatrix_apply, Sum.map_inl,
+        Matrix.fromRows_apply_inl, id_eq, vsub_eq_sub] using hAS x x.property.1
+    · simpa only [u, M, Sum.elim_inr, Matrix.submatrix_apply, Sum.map_inr,
+        Matrix.fromRows_apply_inr, id_eq, vsub_eq_sub] using hBT y y.property.1
   have hM : M.IsTotallyUnimodular :=
     (Matrix.isTotallyUnimodular_fromRows_of_col_eq_indicator_isUpperSet hA hB).submatrix _ _
   have key := hM.span_range_sum_smul_eq
@@ -134,14 +138,12 @@ private theorem vectorSpan_int_sup_of_le_finrank
   refine le_antisymm (Submodule.span_le.2 ?_) ?_
   · rintro _ ⟨j, rfl⟩
     exact vsub_mem_vectorSpan ℤ (Set.mem_range_self _) (Set.mem_range_self _)
-  · -- The differences `v j - v 0` telescope.
-    rw [vectorSpan_range_eq_span_range_vsub_right ℤ v 0, Submodule.span_le]
+  · -- The differences `v 0 - v j` telescope.
+    rw [vectorSpan_range_eq_span_range_vsub_left ℤ v 0, Submodule.span_le]
     rintro _ ⟨j, rfl⟩
-    induction j using Fin.induction with
-    | zero => simp
-    | succ j ih =>
-      have h := Submodule.sub_mem _ ih (Submodule.subset_span (Set.mem_range_self j))
-      simpa using h
+    refine sub_mem_of_consecutive_sub_mem_fin v (fun a b hab ↦ ?_) (Fin.zero_le j)
+    have hb : (⟨a, by omega⟩ : Fin n).succ = b := Fin.ext hab
+    exact Submodule.subset_span ⟨⟨a, by omega⟩, by simp [hb]⟩
 
 /-- The differences of vertices of a translated staircase are parallel to the points `v i`. -/
 private theorem vectorSpan_le_of_subset_image_kuhnCellVertices (R : Type*) [Ring R] [Module R E]
