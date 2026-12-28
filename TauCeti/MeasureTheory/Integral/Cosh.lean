@@ -196,8 +196,9 @@ theorem integrable_inv_cosh : Integrable fun x : ℝ ↦ (Real.cosh x)⁻¹ := b
   refine ((integrable_exp_neg_mul_abs one_pos).const_mul 2).mono' (by fun_prop)
     (.of_forall fun x ↦ ?_)
   rw [Real.norm_of_nonneg (inv_pos.2 (Real.cosh_pos x)).le, one_mul, ← Real.cosh_abs,
-    Real.exp_neg, ← div_eq_mul_inv, le_div_iff₀ (Real.exp_pos _), inv_mul_eq_div,
-    div_le_iff₀ (Real.cosh_pos _)]
+    Real.exp_neg]
+  have := Real.cosh_pos |x|
+  field_simp
   linarith [Real.exp_le_two_mul_cosh |x|]
 
 /-- `∫ₐ^∞ dx / cosh x = π - 2 arctan (exp a)`: the Gudermannian `2 arctan (exp x)` is a
