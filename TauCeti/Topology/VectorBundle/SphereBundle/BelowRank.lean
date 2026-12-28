@@ -13,11 +13,12 @@ public import TauCeti.Topology.VectorBundle.SphereBundle.Basic
 
 For a real vector bundle `E → B` with fibre norms, the pullback `Hⁿ(B) ⟶ Hⁿ(S(E))` along the
 projection of the unit sphere bundle is injective for `n` less than the rank of `E`
-(`TauCeti.injective_singularCohomologyMap_sphereBundleProj`): by exactness of the Gysin sequence its
-kernel is the image of `Hⁿ(E, E₀)`, which vanishes below the rank. So a class of low degree on the
-base can be computed after pulling back to `S(E)`, where the bundle has a tautological unit section.
-The corresponding statement for the nonzero vectors in place of `S(E)` is
-`TauCeti.injective_singularCohomologyMap_zeroSectionComplProjHom`.
+(`TauCeti.injective_singularCohomologyMap_sphereBundleProj`). This follows from the corresponding
+statement for the nonzero vectors `E₀`
+(`TauCeti.injective_singularCohomologyMap_zeroSectionComplProjHom`), since the inclusion
+`S(E) → E₀` induces isomorphisms on cohomology. So a class of low degree on the base can be computed
+after pulling back to `S(E)`, where the bundle has a tautological unit section
+(`TauCeti.sphereBundleTautologicalSection`).
 
 ## Main results
 
@@ -51,10 +52,12 @@ theorem injective_singularCohomologyMap_sphereBundleProj {B : Type w} [Topologic
     Function.Injective (TopCat.singularCohomologyMap (R := R) (k := k) (M := M)
       (TopCat.ofHom (sphereBundleProj F E)) n) := by
   have : FiniteDimensional ℝ F := Module.finite_of_finrank_pos (n.zero_le.trans_lt hn)
-  refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
-  obtain ⟨u, rfl⟩ :=
-    (exact_eulerClass_singularCohomologyMap_sphereBundleProj F E hnorm R k M n x).1 hx
-  rw [(ModuleCat.isZero_iff_subsingleton.1 (isZero_singularCohomology_thomPair R M hn)).elim u 0,
-    map_zero]
+  -- The projection factors as `S(E) → E₀ → B`, and `S(E) → E₀` is an isomorphism on cohomology.
+  have := isIso_singularCohomologyMap_sphereBundleInclusion F E hnorm R k M n
+  intro x y hxy
+  rw [← sphereBundleInclusion_comp_zeroSectionComplProjHom, TopCat.singularCohomologyMap_comp,
+    ConcreteCategory.comp_apply, ConcreteCategory.comp_apply] at hxy
+  exact injective_singularCohomologyMap_zeroSectionComplProjHom R M hn
+    ((ConcreteCategory.bijective_of_isIso _).injective hxy)
 
 end TauCeti

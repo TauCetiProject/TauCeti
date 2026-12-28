@@ -50,9 +50,9 @@ variable {X : Type} [TopologicalSpace X] {F : Type*} {E : X → Type}
   (hT : Continuous fun x ↦ (⟨x, T x⟩ : TotalSpace F' E'))
   (hι : Continuous fun v : TotalSpace F E ↦ (⟨v.proj, ι v.proj v.snd⟩ : TotalSpace F' E'))
 
-/-- **Stabilization keeps the first Chern class.** The stabilization `Spinᶜ(n) → Spinᶜ(n + 1)`
-preserves the determinant character, and `p ↦ [p, 1]` maps the principal bundle of `𝔰` equivariantly
-to that of its stabilization. -/
+/-- **Stabilization keeps the first Chern class.** For a `Spinᶜ` structure `s` on `E` and a bundle
+`E' = ℝ T ⊕ ι E`, where `T` is a unit section orthogonal to the isometric image `ι E` of `E`, the
+stabilization of `s` to `E'` has first Chern class `c₁(s)`. -/
 @[simp]
 theorem firstChernClass_stabilize (s : SpinCStructure F E n) :
     (s.stabilize hT₁ hTι hF' hT hι).firstChernClass = s.firstChernClass := by
@@ -73,10 +73,7 @@ theorem firstChernClass_stabilize (s : SpinCStructure F E n) :
   rw [firstChernClass_eq_characterFirstChernClass, firstChernClass_eq_characterFirstChernClass,
     ← hdet]
   -- The principal bundle of the stabilization is this extension by `stabilize_P`.
-  exact (PrincipalBundle.characterFirstChernClass_comp_of_equivariant s.P
-    (PrincipalBundle.Extend s.P (realCliffordSpinCFirstInclusion n) ρ.continuous) ρ _
-    (fun _ ↦ PrincipalBundle.Extend.inl (realCliffordSpinCFirstInclusion n) ρ.continuous)
-    (fun _ _ _ ↦ PrincipalBundle.Extend.inl_smul _ _ _ _)
-    (PrincipalBundle.Extend.continuous_inl _ _ _)).symm
+  exact PrincipalBundle.characterFirstChernClass_extend s.P (realCliffordSpinCFirstInclusion n)
+    ρ.continuous _
 
 end TauCeti.SpinCStructure

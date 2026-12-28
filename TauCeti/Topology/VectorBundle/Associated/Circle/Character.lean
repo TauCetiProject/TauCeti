@@ -106,6 +106,8 @@ So the line of `ψ ∘ ρ` on `P` and the line of `ψ` on `Q` have the same clas
 * `TauCeti.PrincipalBundle.characterFirstChernClass_comp_of_equivariant`,
   `TauCeti.PrincipalBundle.characterFirstChernClass_eq_of_equivariant`: lines of characters along
   equivariant maps of principal bundles.
+* `TauCeti.PrincipalBundle.characterFirstChernClass_extend`: the line of `ψ` on the extension
+  `P ×_ρ H` has the class of the line of `ψ ∘ ρ` on `P`.
 * `TauCeti.PrincipalBundle.characterFirstChernClass_eq_singularCohomologyMap_of_equivariant`: an
   equivariant map of principal bundles covering `f` pulls the class of the line of a character back
   along `f`.
@@ -410,6 +412,15 @@ theorem characterFirstChernClass_comp_of_equivariant {H : Type} [Group H] [Topol
     (map_continuous ψ)).symm.trans ((Extend.principalEquivOfEquivariant (ρ : G →* H)
       (map_continuous ρ) φ hφ hφc).extend (ψ : H →* Circle)
         (map_continuous ψ))).lineFirstChernClass_eq
+
+/-- **Lines of characters of an extension.** For a continuous homomorphism `ρ : G → H` and a
+character `ψ` of `H`, the line of `ψ` on the extension `P ×_ρ H` has the first Chern class of the
+line of `ψ ∘ ρ` on `P`. -/
+theorem characterFirstChernClass_extend {H : Type} [Group H] [TopologicalSpace H]
+    [IsTopologicalGroup H] (ρ : G →* H) (hρ : Continuous ρ) (ψ : H →ₜ* Circle) :
+    characterFirstChernClass (Extend P ρ hρ) ψ = characterFirstChernClass P (ψ.comp ⟨ρ, hρ⟩) :=
+  (characterFirstChernClass_comp_of_equivariant P (Extend P ρ hρ) ⟨ρ, hρ⟩ ψ
+    (fun _ ↦ Extend.inl ρ hρ) (fun _ ↦ Extend.inl_smul ρ hρ) (Extend.continuous_inl P ρ hρ)).symm
 
 /-- **The line of a character along an equivariant map to a circle bundle.** If `φ : P → Q` is a
 continuous fibrewise map to a principal `U(1)`-bundle `Q` with `φ (p · g) = φ p · ρ g` for a

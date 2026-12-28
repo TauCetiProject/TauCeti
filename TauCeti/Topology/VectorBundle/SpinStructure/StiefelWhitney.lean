@@ -12,6 +12,7 @@ public import TauCeti.Topology.VectorBundle.SpinStructure.DeterminantComparison
 public import TauCeti.Topology.VectorBundle.SpinStructure.FirstChernClass
 import TauCeti.AlgebraicTopology.Cohomology.Point
 import TauCeti.Topology.FiberBundle.Separation
+import TauCeti.Topology.FiberBundle.Trivial
 import TauCeti.Topology.VectorBundle.OrthonormalFrame.Lift.Orientation.Continuous
 import TauCeti.Topology.VectorBundle.Projectivization.ModelChange
 import TauCeti.Topology.VectorBundle.Projectivization.Realification.StiefelWhitney
@@ -19,6 +20,7 @@ import TauCeti.Topology.VectorBundle.Projectivization.StiefelWhitney.Nonvanishin
 import TauCeti.Topology.VectorBundle.Riemannian.DirectSum
 import TauCeti.Topology.VectorBundle.SphereBundle.BelowRank
 import TauCeti.Topology.VectorBundle.SphereBundle.Compact
+import TauCeti.Topology.VectorBundle.SphereBundle.TautologicalSection
 import TauCeti.Topology.VectorBundle.SpinStructure.PlaneField.Determinant
 import TauCeti.Topology.VectorBundle.SpinStructure.PlaneField.Orientation
 import TauCeti.Topology.VectorBundle.SpinStructure.Restriction
@@ -66,7 +68,7 @@ public section
 
 noncomputable section
 
-open Bundle CategoryTheory MonoidalCategory Module Function
+open Bundle CategoryTheory MonoidalCategory Module
 open scoped InnerProductSpace
 
 namespace TauCeti.SpinCStructure
@@ -96,51 +98,6 @@ private theorem modTwo_add_two_nsmul (X : TopCat.{0})
   have h2 : ((2 : ℕ) : ZMod 2) = 0 := by decide
   rw [modTwo, map_add, map_add, map_nsmul, map_nsmul, ← Nat.cast_smul_eq_nsmul (ZMod 2) 2, h2,
     zero_smul, add_zero, modTwo]
-
-/-! ### The tautological section over the sphere bundle -/
-
-section SphereBundle
-
-variable {X : Type} [TopologicalSpace X] (F : Type) [NormedAddCommGroup F]
-  (E : X → Type) [∀ x, NormedAddCommGroup (E x)]
-  [TopologicalSpace (TotalSpace F E)] [FiberBundle F E]
-
-/-- The projection `S(E) → X`, as a map whose values unfold, so that the pullback of `E` along it
-has the tautological section. -/
-private def sphereProj : C(sphereBundle F E, X) :=
-  ⟨fun v ↦ v.val.proj, (FiberBundle.continuous_proj F E).comp continuous_subtypeVal⟩
-
-/-- The tautological unit section of the pullback of `E` to `S(E)`. -/
-private def tautologicalSection (v : sphereBundle F E) : ((sphereProj F E : _ → X) *ᵖ E) v :=
-  v.val.snd
-
-private theorem norm_tautologicalSection (v : sphereBundle F E) :
-    ‖tautologicalSection F E v‖ = 1 :=
-  mem_sphereBundle.1 v.property
-
-private theorem continuous_tautologicalSection :
-    Continuous fun v : sphereBundle F E ↦
-      (⟨v, tautologicalSection F E v⟩ : TotalSpace F ((sphereProj F E : _ → X) *ᵖ E)) :=
-  -- The lift of the tautological section to the total space of `E` is the inclusion of `S(E)`.
-  Bundle.Pullback.continuous_iff.2 ⟨continuous_id, continuous_subtypeVal⟩
-
-/-- Pullback to the sphere bundle is injective on `H²(–; 𝔽₂)` in rank at least three. -/
-private theorem injective_map_sphereProj [NormedSpace ℝ F]
-    [∀ x, InnerProductSpace ℝ (E x)] [VectorBundle ℝ F E] [ContinuousFiberNorm F E]
-    (hF : 2 < finrank ℝ F) :
-    Injective (fun a : ModTwoCohomology (TopCat.of X) 2 ↦
-      (TopCat.singularCohomologyMap (TopCat.ofHom (sphereProj F E)) 2 a :
-        ModTwoCohomology (TopCat.of (sphereBundle F E)) 2)) := by
-  have hp : sphereBundleProj F E = sphereProj F E :=
-    ContinuousMap.ext fun v ↦ sphereBundleProj_apply F E v
-  -- The unit coefficients are `ZMod 2` as a module over itself.
-  have : Module.Projective (ZMod 2) (𝟙_ (ModuleCat.{0} (ZMod 2))) :=
-    inferInstanceAs (Module.Projective (ZMod 2) (ZMod 2))
-  rw [← hp]
-  exact injective_singularCohomologyMap_sphereBundleProj F E ContinuousFiberNorm.continuous_norm
-    (𝟙_ (ModuleCat.{0} (ZMod 2))) (𝟙_ (ModuleCat.{0} (ZMod 2))) hF
-
-end SphereBundle
 
 /-! ### The `Spinᶜ` structure of a plane field -/
 
@@ -191,38 +148,60 @@ private def Holds (n : ℕ) [NeZero n] : Prop :=
     modTwo (TopCat.of X) s.firstChernClass =
       stiefelWhitneyClass F E (EuclideanSpace ℝ (Fin n)) 2
 
-/-- In rank three, pull back to the sphere bundle and compare with the `Spinᶜ` structure of the
-tautological plane field: two `Spinᶜ` structures with the same orientation have first Chern classes
-differing by twice a class. -/
+/-- In rank at least three, the comparison `c₁ ≡ w₂` for a `Spinᶜ` structure follows from the
+comparison for its pullback to the sphere bundle. -/
+private theorem modTwo_firstChernClass_eq_of_pullback_sphereBundleProj {X : Type}
+    [TopologicalSpace X] [CompactSpace X] {F : Type} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [FiniteDimensional ℝ F] {E : X → Type} [∀ x, NormedAddCommGroup (E x)]
+    [∀ x, InnerProductSpace ℝ (E x)] [TopologicalSpace (TotalSpace F E)] [FiberBundle F E]
+    [VectorBundle ℝ F E] [ContinuousFiberNorm F E] [CompactSpace (sphereBundle F E)] {V : Type}
+    [NormedAddCommGroup V] [InnerProductSpace ℝ V] [CompleteSpace V] [FiniteDimensional ℝ V]
+    [Fact (finrank ℝ V = finrank ℝ F)] {n : ℕ} [NeZero n] (hF : 2 < finrank ℝ F)
+    (s : SpinCStructure F E n)
+    (h : modTwo (TopCat.of (sphereBundle F E))
+        (SpinCStructure.firstChernClass (s.pullback (sphereBundleProj F E))) =
+      stiefelWhitneyClass F ((sphereBundleProj F E : sphereBundle F E → X) *ᵖ E) V 2) :
+    modTwo (TopCat.of X) s.firstChernClass = stiefelWhitneyClass F E V 2 := by
+  -- The unit coefficients are `ZMod 2` as a module over itself.
+  have : Module.Projective (ZMod 2) (𝟙_ (ModuleCat.{0} (ZMod 2))) :=
+    inferInstanceAs (Module.Projective (ZMod 2) (ZMod 2))
+  refine injective_singularCohomologyMap_sphereBundleProj F E ContinuousFiberNorm.continuous_norm
+    (𝟙_ (ModuleCat.{0} (ZMod 2))) (𝟙_ (ModuleCat.{0} (ZMod 2))) hF ?_
+  rw [← modTwo_map, ← firstChernClass_pullback, h]
+  exact stiefelWhitneyClass_pullback (sphereBundleProj F E) 2
+
+/-- The comparison `c₁ ≡ w₂` holds in rank three. -/
 private theorem holds_three : Holds 3 := by
   intro X _ _ _ F _ _ _ E _ _ _ _ _ _ hfact s
   have hF : finrank ℝ F = 3 := by simpa using hfact.out.symm
   have : CompactSpace (sphereBundle F E) := compactSpace_sphereBundle ℝ F E
-  let p := sphereProj F E
+  -- Compare the pullback of `s` to the sphere bundle with the `Spinᶜ` structure `t` of the
+  -- tautological plane field: they have the same orientation, so their first Chern classes differ
+  -- by twice a class.
+  refine modTwo_firstChernClass_eq_of_pullback_sphereBundleProj (by omega) s ?_
+  let p := sphereBundleProj F E
   let o := (EuclideanSpace.basisFun (Fin 3) ℝ).toBasis.orientation
   let t := OrthonormalFrameBundle.planeFieldSpinCStructure
     ((s.orientation det_toSpecialOrthogonal_pos o).pullback p) o
-    (continuous_tautologicalSection F E) (norm_tautologicalSection F E) hF
+    (continuous_sphereBundleTautologicalSection F E) (norm_sphereBundleTautologicalSection F E)
+    hF
   obtain ⟨v, hv⟩ := exists_firstChernClass_eq_add_two_nsmul t (s.pullback p) o fun y ↦ by
     rw [s.fiberOrientation_pullback det_toSpecialOrthogonal_pos p o y,
       OrthonormalFrameBundle.fiberOrientation_planeFieldSpinCStructure,
       VectorBundleOrientation.pullback_apply, OrthonormalFrameLift.orientation_apply]
-  refine injective_map_sphereProj F E (by omega) ?_
-  dsimp only
-  rw [← modTwo_map, ← firstChernClass_pullback, hv, modTwo_add_two_nsmul,
+  rw [hv, modTwo_add_two_nsmul,
     modTwo_firstChernClass_planeFieldSpinCStructure (V := EuclideanSpace ℝ (Fin 3))]
-  exact stiefelWhitneyClass_pullback p 2
 
-/-- The comparison passes from rank `n ≥ 2` to rank `n + 1`: pull back to the sphere bundle and
-restrict to the complement of the tautological section, which changes neither class. -/
+/-- The comparison passes from rank `n ≥ 2` to rank `n + 1`. -/
 private theorem Holds.succ {n : ℕ} [NeZero n] (hn : 1 < n) (h : Holds n) : Holds (n + 1) := by
   intro X _ _ _ F _ _ _ E _ _ _ _ _ _ hfact s
   have hF : finrank ℝ F = n + 1 := by simpa using hfact.out.symm
   have : CompactSpace (sphereBundle F E) := compactSpace_sphereBundle ℝ F E
-  let p := sphereProj F E
-  let R := tautologicalSection F E
-  have hR := continuous_tautologicalSection F E
-  have hR₁ := norm_tautologicalSection F E
+  refine modTwo_firstChernClass_eq_of_pullback_sphereBundleProj (by omega) s ?_
+  let p := sphereBundleProj F E
+  let R := sphereBundleTautologicalSection F E
+  have hR := continuous_sphereBundleTautologicalSection F E
+  have hR₁ := norm_sphereBundleTautologicalSection F E
   have hR₀ (y : sphereBundle F E) : R y ≠ 0 := norm_ne_zero_iff.1 ((hR₁ y).trans_ne one_ne_zero)
   -- The complement `W = R^⊥`, a subbundle of rank `n` of the pullback of `E` to `S(E)`.
   let W (y : sphereBundle F E) : Submodule ℝ (((p : _ → X) *ᵖ E) y) := (ℝ ∙ R y)ᗮ
@@ -234,16 +213,14 @@ private theorem Holds.succ {n : ℕ} [NeZero n] (hn : 1 < n) (h : Holds n) : Hol
   have := continuousFiberNorm_subbundle F (Fin n → ℝ) W
   have : Fact (finrank ℝ (EuclideanSpace ℝ (Fin n)) = finrank ℝ (Fin n → ℝ)) := ⟨by simp⟩
   have hι := isEmbedding_totalSpace_subbundle F (Fin n → ℝ) W
-  refine injective_map_sphereProj F E (by omega) ?_
-  dsimp only
-  rw [← modTwo_map, ← firstChernClass_pullback,
-    ← firstChernClass_restrict (E := fun y ↦ W y) (F := Fin n → ℝ) hR hR₁
+  -- Restricting to `W` changes neither class.
+  rw [← firstChernClass_restrict (E := fun y ↦ W y) (F := Fin n → ℝ) hR hR₁
       (ι := fun y ↦ LinearIsometryEquiv.refl ℝ (W y)) hι.isInducing (s.pullback p),
     h _ (Fin n → ℝ) (fun y ↦ W y)]
   exact (stiefelWhitneyClass_eq_of_inner_eq_zero (φ := fun y ↦ (W y).subtype) hR hR₀ hι.continuous
     (fun y ↦ (W y).injective_subtype)
     (fun y v ↦ Submodule.mem_orthogonal_singleton_iff_inner_right.1 v.property)
-    (by simp [hF]) 2).symm.trans (stiefelWhitneyClass_pullback p 2)
+    (by simp [hF]) 2).symm
 
 private theorem holds_add_three (k : ℕ) : Holds (k + 3) := by
   induction k with
@@ -267,7 +244,7 @@ private theorem Holds.of_succ {n : ℕ} [NeZero n] (h : Holds (n + 1)) : Holds n
     rw [HermitianSum.inner_apply, HermitianSum.toProd_inl, HermitianSum.toProd_inr,
       inner_zero_right, inner_zero_left, add_zero]
   have hone : Continuous fun x : X ↦ (⟨x, (1 : ℝ)⟩ : TotalSpace ℝ (Trivial X ℝ)) :=
-    (Trivial.homeomorphProd X ℝ).symm.continuous.comp (continuous_id.prodMk continuous_const)
+    Trivial.continuous_section_iff.2 continuous_const
   have hT : Continuous fun x ↦ (⟨x, T x⟩ : TotalSpace (ℝ × F) (HermitianSum ℝ (Trivial X ℝ) E)) :=
     (HermitianSum.continuous_totalSpaceMk_inl F).comp hone
   have hι : Continuous fun v : TotalSpace F E ↦
@@ -315,8 +292,7 @@ end TauCeti.SpinCStructure
 
 namespace TauCeti.SpinStructure
 
-/-- **A bundle with a Spin structure has `w₂(E) = 0`**, over a compact Hausdorff base: the induced
-`Spinᶜ` structure has first Chern class `0`. -/
+/-- **A bundle with a Spin structure has `w₂(E) = 0`**, over a compact Hausdorff base. -/
 theorem stiefelWhitneyClass_two_eq_zero {X : Type} [TopologicalSpace X]
     [CompactSpace X] [T2Space X] {F : Type} [NormedAddCommGroup F] [NormedSpace ℝ F]
     [FiniteDimensional ℝ F] {E : X → Type} [∀ x, NormedAddCommGroup (E x)]
