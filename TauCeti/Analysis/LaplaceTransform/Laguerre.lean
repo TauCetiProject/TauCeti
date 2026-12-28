@@ -40,7 +40,7 @@ namespace TauCeti
 theorem hasLaplace_laguerre (n : ℕ) {s : ℂ} (hs : 0 < s.re) :
     HasLaplace (fun t : ℝ ↦ (laguerre (0 : ℂ) n).eval (t : ℂ)) s
       ((s - 1) ^ n / s ^ (n + 1)) := by
-  have hs0 : s ≠ 0 := fun h ↦ by simp [h] at hs
+  have hs0 : s ≠ 0 := Complex.ne_zero_of_re_pos hs
   have h := hasLaplace_sum (u := range (n + 1)) fun m _ ↦
     (hasLaplace_pow (n - m) hs).const_smul ((n.choose m : ℂ) * (-1) ^ (n - m) / (n - m)!)
   convert h using 1
