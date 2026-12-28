@@ -54,7 +54,7 @@ theorem t2Quotient_mk_eq_iff {x y : spa Aplus} :
         (isAnalyticPoint_of_isTateRing _) (hm b).2)
     obtain ⟨N, hN, han, hbn⟩ := exists_mem_spaRationalFamily_notMem_closure (hm a).2 hn
     have ho := (isTopologicalBasis_spaRationalFamily Aplus).isOpen hN
-    obtain ⟨M, hM, ham, hmN⟩ := (hm a).2.exists_mem_spaRationalFamily_closure_subset ho han
+    obtain ⟨M, hM, ham, hmN⟩ := exists_mem_spaRationalFamily_closure_subset (hm a).2 ho han
     have hopen := (isTopologicalBasis_spaRationalFamily Aplus).isOpen hM
     refine ⟨M ×ˢ (closure M)ᶜ, ?_, hopen.prod isClosed_closure.isOpen_compl,
       ham (specializes_iff_mem_closure.mp (hm a).1), fun hb ↦ hbn ?_⟩
