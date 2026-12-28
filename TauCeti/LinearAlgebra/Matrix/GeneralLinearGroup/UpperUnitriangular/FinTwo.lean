@@ -121,11 +121,12 @@ theorem zpowers_upperRightHom_one_eq_upperUnitriangularGroup (n : ℕ) :
       upperUnitriangularGroup (Fin 2) (ZMod n) := by
   refine le_antisymm (Subgroup.zpowers_le.mpr (upperRightHom_mem_upperUnitriangularGroup _)) ?_
   intro g hg
-  change g ∈ Subgroup.zpowers
-    (GeneralLinearGroup.upperRightHom.toMonoidHom (Multiplicative.ofAdd (1 : ZMod n)))
-  rw [← MonoidHom.map_zpowers]
-  exact ⟨finTwoCoord ⟨g, hg⟩, Multiplicative.mem_zpowers_ofAdd_one _,
-    upperRightHom_toAdd_finTwoCoord ⟨g, hg⟩⟩
+  have hmap := MonoidHom.map_zpowers GeneralLinearGroup.upperRightHom.toMonoidHom
+    (Multiplicative.ofAdd (1 : ZMod n))
+  simp only [AddChar.toMonoidHom_apply, toAdd_ofAdd] at hmap
+  rw [← hmap]
+  refine ⟨finTwoCoord ⟨g, hg⟩, Multiplicative.mem_zpowers_ofAdd_one _, ?_⟩
+  simpa only [AddChar.toMonoidHom_apply] using upperRightHom_toAdd_finTwoCoord ⟨g, hg⟩
 
 end UpperUnitriangularGroup
 
