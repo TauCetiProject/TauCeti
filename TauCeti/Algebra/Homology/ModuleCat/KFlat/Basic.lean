@@ -9,9 +9,6 @@ public import TauCeti.Algebra.Homology.Monoidal.KFlat.Basic
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Closed
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.CategoryTheory.Monoidal.Closed.Braided
-import Mathlib.Algebra.Homology.SingleHomology
-import TauCeti.Algebra.Homology.HomologicalComplex.QuasiIso
-import TauCeti.Algebra.Homology.HomotopyCategory.ShortExact
 import TauCeti.CategoryTheory.Abelian.Exact
 import TauCeti.Algebra.Category.ModuleCat.AB
 import Mathlib.RingTheory.Flat.CategoryTheory
@@ -53,37 +50,9 @@ in degree `-1` detects whether tensoring preserves the original monomorphism. -/
 @[simp] theorem _root_.ModuleCat.isKFlat_single_iff_flat (M : ModuleCat.{u} R) (n : ℤ) :
     IsKFlat ((single (ModuleCat.{u} R) (.up ℤ) n).obj M) ↔ Module.Flat R M := by
   refine ⟨fun hK ↦ ?_, fun _ ↦ isKFlat_single_of_flat_moduleCat M n⟩
-  let T := tensorLeft M
-  let G := T.mapHomologicalComplex (.up ℤ)
-  have hG {A B : CochainComplex (ModuleCat.{u} R) ℤ} (π : A ⟶ B) (hπ : QuasiIso π) :
-      QuasiIso (G.map π) := by
-    apply (quasiIso_shift_iff (G.map π) (-n)).mp
-    apply (NatIso.quasiIso_map_iff ((curriedTensor _).mapBifunctorSingleRowNatIso M n) π).mp
-    exact quasiIso_id_tensorHom ((single (ModuleCat.{u} R) (.up ℤ) n).obj M) π
-  have : T.PreservesMonomorphisms := by
-    constructor
-    intro X Y f hf
-    let S := single (ModuleCat.{u} R) (.up ℤ) 0
-    have hs := (TauCeti.cokernelSequence_shortExact f).map_of_exact S
-    have hπ := hG _ (mappingCone.quasiIso_descShortComplex hs)
-    have hz : (G.obj (S.obj (Limits.cokernel f))).ExactAt (-1) :=
-      ExactAt.of_iso (exactAt_single_obj (.up ℤ) 0 _ (-1) (by decide))
-        ((singleMapHomologicalComplex T (.up ℤ) 0).app _).symm
-    have he : (G.obj (mappingCone (S.map f))).ExactAt (-1) :=
-      (quasiIsoAt_iff_exactAt' _ (-1) hz).mp (hπ.quasiIsoAt (-1))
-    have hm := ((exactAt_mappingCone_iff (G.map (S.map f)) (-1)).mp
-      (ExactAt.of_iso he (mappingCone.mapHomologicalComplexIso (S.map f) T))).2
-    rw [neg_add_cancel] at hm
-    let H := HomologicalComplex.homologyFunctor (ModuleCat.{u} R) (.up ℤ) 0
-    let e : (S ⋙ G) ⋙ H ≅ T :=
-      Functor.isoWhiskerRight (singleMapHomologicalComplex T (.up ℤ) 0) H ≪≫
-        Functor.associator T S H ≪≫
-        Functor.isoWhiskerLeft T (homologyFunctorSingleIso _ _ _) ≪≫ T.rightUnitor
-    have : Mono (((S ⋙ G) ⋙ H).map f) := hm
-    rw [← NatIso.naturality_1 e f]
-    infer_instance
+  have := hK.preservesMonomorphisms_tensorLeft
   exact (Module.Flat.iff_preservesFiniteLimits_tensorLeft M).mpr
-    (Functor.preservesFiniteLimits_of_preservesMonomorphisms T)
+    (Functor.preservesFiniteLimits_of_preservesMonomorphisms (tensorLeft M))
 
 /-- A bounded-above cochain complex of flat `R`-modules is K-flat. -/
 theorem isKFlat_of_boundedAbove_flat_moduleCat (P : CochainComplex (ModuleCat.{u} R) ℤ) (b : ℤ)

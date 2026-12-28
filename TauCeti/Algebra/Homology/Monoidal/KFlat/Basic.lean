@@ -17,6 +17,8 @@ public import Mathlib.CategoryTheory.Monoidal.Subcategory
 public import Mathlib.CategoryTheory.ObjectProperty.Shift
 import Mathlib.Algebra.Homology.HomotopyCategory.DegreewiseSplit
 import Mathlib.Algebra.Homology.BifunctorShift
+import Mathlib.Algebra.Homology.SingleHomology
+import TauCeti.Algebra.Homology.HomologicalComplex.QuasiIso
 import TauCeti.Algebra.Homology.HomologySequenceLemmas
 import TauCeti.Algebra.Homology.HomotopyCategory.ShortExact
 import TauCeti.Algebra.Homology.HomotopyCofiber
@@ -318,6 +320,40 @@ theorem isKFlat_iff_quasiIso_id_tensorHom (K : CochainComplex C ℤ) :
     ((curriedTensor C).mapBifunctorLeft (.up ℤ) (.up ℤ) K).map_isZero (isZero_zero _)
   exact (quasiIsoAt_iff_exactAt' (tensorHom (𝟙 K) (0 : A ⟶ 0)) i
     (acyclic_of_isZero _ hz i)).1 inferInstance
+
+/-- If the complex concentrated at `M` in degree `n` is K-flat, tensoring on the left by
+`M` preserves monomorphisms. Apply tensor product to the cone resolution of a cokernel.
+Cohomology in degree `-1` detects whether the original monomorphism remains monic. -/
+theorem IsKFlat.preservesMonomorphisms_tensorLeft {M : C} {n : ℤ}
+    (hK : IsKFlat ((single C (.up ℤ) n).obj M)) : (tensorLeft M).PreservesMonomorphisms := by
+  let T := tensorLeft M
+  let G := T.mapHomologicalComplex (.up ℤ)
+  have hG {A B : CochainComplex C ℤ} (π : A ⟶ B) (hπ : QuasiIso π) :
+      QuasiIso (G.map π) := by
+    apply (quasiIso_shift_iff (G.map π) (-n)).mp
+    apply (NatIso.quasiIso_map_iff ((curriedTensor _).mapBifunctorSingleRowNatIso M n) π).mp
+    exact quasiIso_id_tensorHom ((single C (.up ℤ) n).obj M) π
+  constructor
+  intro X Y f hf
+  let S := single C (.up ℤ) 0
+  have hs := (TauCeti.cokernelSequence_shortExact f).map_of_exact S
+  have hπ := hG _ (mappingCone.quasiIso_descShortComplex hs)
+  have hz : (G.obj (S.obj (Limits.cokernel f))).ExactAt (-1) :=
+    ExactAt.of_iso (exactAt_single_obj (.up ℤ) 0 _ (-1) (by decide))
+      ((singleMapHomologicalComplex T (.up ℤ) 0).app _).symm
+  have he : (G.obj (mappingCone (S.map f))).ExactAt (-1) :=
+    (quasiIsoAt_iff_exactAt' _ (-1) hz).mp (hπ.quasiIsoAt (-1))
+  have hm := ((exactAt_mappingCone_iff (G.map (S.map f)) (-1)).mp
+    (ExactAt.of_iso he (mappingCone.mapHomologicalComplexIso (S.map f) T))).2
+  rw [neg_add_cancel] at hm
+  let H := HomologicalComplex.homologyFunctor C (.up ℤ) 0
+  let e : (S ⋙ G) ⋙ H ≅ T :=
+    Functor.isoWhiskerRight (singleMapHomologicalComplex T (.up ℤ) 0) H ≪≫
+      Functor.associator T S H ≪≫
+      Functor.isoWhiskerLeft T (homologyFunctorSingleIso _ _ _) ≪≫ T.rightUnitor
+  have : Mono (((S ⋙ G) ⋙ H).map f) := hm
+  rw [← NatIso.naturality_1 e f]
+  infer_instance
 
 section Colimit
 
