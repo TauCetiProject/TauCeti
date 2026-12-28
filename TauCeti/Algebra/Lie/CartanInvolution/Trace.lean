@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.CartanInvolution.Decomposition
-import Mathlib.Algebra.DirectSum.LinearMap
+import TauCeti.LinearAlgebra.Trace.Submodule
 
 /-!
 # The Killing form on `𝔭` as a trace over `𝔭`
@@ -65,11 +65,6 @@ theorem trace_adAdCartanP_add_trace_adAdCartanP (h2 : IsUnit (2 : K)) (hθ : Fun
     (x y : θ.cartanP) :
     LinearMap.trace K θ.cartanP (θ.adAdCartanP x y) +
       LinearMap.trace K θ.cartanP (θ.adAdCartanP y x) = killingForm K L x y := by
-  -- `𝔭` and `𝔨`, indexed by `Bool`.
-  let N : Bool → Submodule K L := fun b ↦ cond b θ.cartanP θ.toLieHom.fixedSubalgebra.toSubmodule
-  have hN : DirectSum.IsInternal N :=
-    (DirectSum.isInternal_submodule_iff_isCompl N (i := true) (j := false) (by simp)
-      (by ext b; cases b <;> simp)).2 (θ.isCompl_fixedSubalgebra_cartanP h2 hθ).symm
   -- `ad x` and `ad y` exchange `𝔨` and `𝔭`.
   have hkp (z : θ.cartanP) : ∀ w ∈ θ.toLieHom.fixedSubalgebra.toSubmodule,
       LieAlgebra.ad K L z w ∈ θ.cartanP := fun w hw ↦ by
@@ -78,28 +73,20 @@ theorem trace_adAdCartanP_add_trace_adAdCartanP (h2 : IsUnit (2 : K)) (hθ : Fun
   have hpk (z : θ.cartanP) : ∀ w ∈ θ.cartanP,
       LieAlgebra.ad K L z w ∈ θ.toLieHom.fixedSubalgebra.toSubmodule := fun w hw ↦
     lie_mem_fixedSubalgebra_of_mem_cartanP z.property hw
-  have hmaps : ∀ b, Set.MapsTo (LieAlgebra.ad K L x ∘ₗ LieAlgebra.ad K L y) (N b) (N b) := by
-    rintro (_ | _) w hw
-    · exact hpk x _ (hkp y w hw)
-    · exact hkp x _ (hpk y w hw)
-  -- Over `N true = 𝔭` the restriction of `ad x ∘ ad y` is `adAdCartanP x y` by definition.
-  have htrue : LinearMap.trace K (N true)
-      ((LieAlgebra.ad K L x ∘ₗ LieAlgebra.ad K L y).restrict (hmaps true)) =
-      LinearMap.trace K θ.cartanP (θ.adAdCartanP x y) :=
-    congrArg (LinearMap.trace K θ.cartanP) (LinearMap.ext fun _ ↦ Subtype.ext rfl)
-  -- Over `N false = 𝔨` it is the composite of `ad y : 𝔨 → 𝔭` and `ad x : 𝔭 → 𝔨`, whose composite
-  -- in the other order is `adAdCartanP y x`.
-  have hfalse : LinearMap.trace K (N false)
-      ((LieAlgebra.ad K L x ∘ₗ LieAlgebra.ad K L y).restrict (hmaps false)) =
-      LinearMap.trace K θ.cartanP (θ.adAdCartanP y x) := by
-    have hk : (LieAlgebra.ad K L x ∘ₗ LieAlgebra.ad K L y).restrict (hmaps false) =
-        (LieAlgebra.ad K L x).restrict (hpk x) ∘ₗ (LieAlgebra.ad K L y).restrict (hkp y) :=
-      LinearMap.ext fun _ ↦ Subtype.ext rfl
-    have hp : (LieAlgebra.ad K L y).restrict (hkp y) ∘ₗ (LieAlgebra.ad K L x).restrict (hpk x) =
-        θ.adAdCartanP y x :=
-      LinearMap.ext fun _ ↦ Subtype.ext rfl
-    exact (congrArg _ hk).trans ((LinearMap.trace_comp_comm' _ _).trans (congrArg _ hp))
-  rw [killingForm_apply_apply, LinearMap.trace_eq_sum_trace_restrict hN hmaps, Fintype.sum_bool,
-    htrue, hfalse]
+  have hp : ∀ w ∈ θ.cartanP, (LieAlgebra.ad K L x ∘ₗ LieAlgebra.ad K L y) w ∈ θ.cartanP :=
+    fun w hw ↦ hkp x _ (hpk y w hw)
+  have hk : ∀ w ∈ θ.toLieHom.fixedSubalgebra.toSubmodule,
+      (LieAlgebra.ad K L x ∘ₗ LieAlgebra.ad K L y) w ∈ θ.toLieHom.fixedSubalgebra.toSubmodule :=
+    fun w hw ↦ hpk x _ (hkp y w hw)
+  -- Over `𝔨` the restriction of `ad x ∘ ad y` is the composite of `ad y : 𝔨 → 𝔭` and
+  -- `ad x : 𝔭 → 𝔨`, whose composite in the other order is `adAdCartanP y x`.
+  have htrace : LinearMap.trace K θ.toLieHom.fixedSubalgebra.toSubmodule
+      ((LieAlgebra.ad K L x ∘ₗ LieAlgebra.ad K L y).restrict hk) =
+      LinearMap.trace K θ.cartanP (θ.adAdCartanP y x) :=
+    LinearMap.trace_comp_comm' ((LieAlgebra.ad K L y).restrict (hkp y))
+      ((LieAlgebra.ad K L x).restrict (hpk x))
+  -- Over `𝔭` the restriction of `ad x ∘ ad y` is `adAdCartanP x y` by definition.
+  rw [killingForm_apply_apply, LinearMap.trace_eq_trace_restrict_add_trace_restrict
+    (θ.isCompl_fixedSubalgebra_cartanP h2 hθ).symm _ hp hk, htrace, adAdCartanP]
 
 end LieEquiv
