@@ -416,9 +416,14 @@ private theorem multiWeightHilbertPolynomial_le_of_waldschmidtTranslateSup_le
     waldschmidtWeight_le_one exists_forall_ne_waldschmidtWeight_eq_zero
     exists_waldschmidtWeight_ne_zero waldschmidtWeight_one_ne_zero_iff W hW' hJL hL
     fun q hq hJq hYq ↦ he q hq hYq hJq
+  have hcard : Nat.card (Option (Fin (n + 1))) = n + 2 := by
+    rw [Finite.card_option, Nat.card_fin]
   rw [add_pi_single_one_eq] at hdeg hcoeff
+  rw [hcard, Nat.cast_one, one_pow, one_mul,
+    factorial_mul_coeff_multiWeightHilbertPolynomial_waldschmidtWeight_bot] at hcoeff
   exact ⟨hdeg, by
-    simpa [factorial_mul_coeff_multiWeightHilbertPolynomial_waldschmidtWeight_bot] using hcoeff⟩
+    simpa only [Matrix.cons_val_zero, Matrix.cons_val_one, Nat.cast_mul, Nat.cast_ofNat]
+      using hcoeff⟩
 
 /-- **The Hilbert–Samuel polynomial of the ideal of translates, away from `Y = 0`.** Let `K` be
 infinite, let `F` have bidegree at most `(T₀, 2T₁)`, and let `J = (τ_v I(A, N) : v ∈ V)` be the

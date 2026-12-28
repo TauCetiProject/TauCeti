@@ -114,7 +114,7 @@ theorem multiWeightFiltration_le_iff_forall_monomial_mem {D : κ → ℕ}
       ∀ u : σ →₀ ℕ, (∀ k, Finsupp.weight (w k) u ≤ D k) → monomial u 1 ∈ S := by
   rw [multiWeightFiltration_eq_restrictSupport, restrictSupport_eq_span, Submodule.span_le,
     Set.image_subset_iff]
-  rfl
+  simp only [Set.subset_def, Set.mem_ofPred_eq, Set.mem_preimage, SetLike.mem_coe]
 
 theorem C_mem_multiWeightFiltration (r : R) (D : κ → ℕ) :
     C r ∈ multiWeightFiltration R w D := by

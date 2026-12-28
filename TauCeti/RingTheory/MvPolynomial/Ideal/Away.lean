@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPolynomial.Ideal.Philippon
-import Mathlib.RingTheory.KrullDimension.NonZeroDivisors
 import TauCeti.Algebra.MvPolynomial.Equiv
 import TauCeti.RingTheory.MvPolynomial.Ideal
 
@@ -48,7 +47,8 @@ it lies in every saturated `L ⊇ (F)` (`Ideal.comap_rename_some_map_rename_some
 Philippon's bound for the complete intersection `(Y T - 1)` of `K[X, T]`
 (`TauCeti.MvPolynomial.natDegree_multiWeightHilbertPolynomial_ofList_sup_span_le_of_natDegree_le`,
 `factorial_mul_coeff_multiWeightHilbertPolynomial_ofList_sup_span_le_of_natDegree_le`) applies to
-`J'`, whose primes correspond to the primes `q ⊇ (F)` of `K[X]` with `Y ∉ q`. The Hilbert–Samuel
+`J'`, whose primes correspond to the primes `q ⊇ (F)` of `K[X]` with `Y ∉ q`
+(`Ideal.ringKrullDim_quotient_le_of_rename_some_mul_X_none_sub_one_mem`). The Hilbert–Samuel
 polynomial of `(Y T - 1)` is that of `0 ⊆ K[X]` along `t • D̂`.
 
 In the zero estimate (W00 §8.4; Philippon, §5, Lemma 5.1) on `G = 𝔾ₐ^d × 𝔾ₘ`, written on
@@ -60,8 +60,6 @@ this bound lets the dimension count of the zero estimate ignore them.
 * `TauCeti.MvPolynomial.multiWeightHilbertFunction_optionWeight`,
   `TauCeti.MvPolynomial.multiWeightHilbertPolynomial_optionWeight`: the Hilbert function of an ideal
   of `K[X, T]` containing `Y T - 1` is that of its contraction along the doubled multidegree.
-* `TauCeti.MvPolynomial.ringKrullDim_quotient_le_of_forall_isPrime`: the dimension of
-  `R[X, T] ⧸ J` for `J ∋ Y T - 1` is bounded by the primes of `R[X]` not containing `Y`.
 * `TauCeti.MvPolynomial.optionWeight_le_one`,
   `TauCeti.MvPolynomial.exists_forall_ne_optionWeight_eq_zero`,
   `TauCeti.MvPolynomial.exists_optionWeight_ne_zero`: the weights `optionWeight w y` inherit the
@@ -120,16 +118,6 @@ private theorem X_pow_mul_sub_rename_mem {j b : ℕ} (hjb : j ≤ b) (p : MvPoly
     ring
   rw [h]
   exact (sub_dvd_pow_sub_pow _ _ _).mul_left _
-
-/-- `Y` is a unit modulo every ideal containing `Y T - 1`. -/
-private theorem mem_of_X_pow_mul_mem {J : Ideal (MvPolynomial (Option σ) R)}
-    (hQ : X (some y) * X none - 1 ∈ J) {b : ℕ} {g : MvPolynomial (Option σ) R}
-    (hg : X (some y) ^ b * g ∈ J) : g ∈ J := by
-  have h : g = X none ^ b * (X (some y) ^ b * g) - g * ((X (some y) * X none) ^ b - 1 ^ b) := by
-    rw [one_pow, mul_pow]; ring
-  rw [h]
-  exact J.sub_mem (J.mul_mem_left _ hg) (J.mul_mem_left _ (J.mem_of_dvd
-    (sub_dvd_pow_sub_pow _ _ _) hQ))
 
 end TorusEquation
 
@@ -374,79 +362,6 @@ theorem exists_optionWeight_ne_zero (hpos : ∀ i, ∃ k, w k i ≠ 0) (o : Opti
 
 end Positivity
 
-section Dimension
-
-variable {y : σ}
-
-/-- Two ideals `P ≤ P'` of `R[X, T]` with `Y T - 1 ∈ P` and the same contraction to `R[X]` are
-equal. -/
-private theorem le_of_comap_le {P P' : Ideal (MvPolynomial (Option σ) R)}
-    (hQ : X (some y) * X none - 1 ∈ P) (hPP' : P ≤ P')
-    (h : P'.comap (rename (R := R) (Option.some : σ → Option σ) :
-        MvPolynomial σ R →+* MvPolynomial (Option σ) R) ≤
-      P.comap (rename (R := R) (Option.some : σ → Option σ) :
-        MvPolynomial σ R →+* MvPolynomial (Option σ) R)) :
-    P' ≤ P := by
-  classical
-  intro g hg
-  -- Weigh `Y` alone, so that `Y^b g ≡ f mod Y T - 1` for some `f ∈ K[X]`.
-  let w₀ : Unit → σ → ℕ := fun _ i ↦ if i = y then 1 else 0
-  obtain ⟨D, hD⟩ := exists_mem_multiWeightFiltration (optionWeight w₀ y) g
-  obtain ⟨f, -, hf⟩ := exists_X_pow_mul_sub_rename_mem (k₀ := ())
-    (fun _ i ↦ by dsimp only [w₀]; split_ifs <;> omega)
-    (fun _ ↦ ⟨(), fun k' hk' ↦ absurd rfl hk'⟩)
-    (fun i ↦ by simp [w₀]) hD
-  have hspan : Ideal.span {(X (some y) * X none - 1 : MvPolynomial (Option σ) R)} ≤ P :=
-    Ideal.span_singleton_le_iff_mem _ |>.mpr hQ
-  have h₁ : rename some f ∈ P' := by
-    have := P'.sub_mem (P'.mul_mem_left (X (some y) ^ D ()) hg) (hPP' (hspan hf))
-    rwa [sub_sub_cancel] at this
-  have h₂ : rename some f ∈ P := h h₁
-  refine mem_of_X_pow_mul_mem hQ (b := D ()) ?_
-  have := P.add_mem (hspan hf) h₂
-  rwa [sub_add_cancel] at this
-
-/-- **Dimension away from `Y = 0`.** Over a commutative ring `R`, let `J` be an ideal of `R[X, T]`
-containing `Y T - 1`. If every prime `q` of `R[X]` containing the contraction of `J` and not
-containing `Y` has `dim R[X] ⧸ q ≤ r`, then `dim R[X, T] ⧸ J ≤ r`. -/
-theorem ringKrullDim_quotient_le_of_forall_isPrime {J : Ideal (MvPolynomial (Option σ) R)}
-    (hQ : X (some y) * X none - 1 ∈ J) {r : WithBot ℕ∞}
-    (h : ∀ q : Ideal (MvPolynomial σ R), q.IsPrime →
-      J.comap (rename (R := R) (Option.some : σ → Option σ) :
-        MvPolynomial σ R →+* MvPolynomial (Option σ) R) ≤ q →
-      X y ∉ q → ringKrullDim (MvPolynomial σ R ⧸ q) ≤ r) :
-    ringKrullDim (MvPolynomial (Option σ) R ⧸ J) ≤ r := by
-  let ι : MvPolynomial σ R →+* MvPolynomial (Option σ) R :=
-    rename (R := R) (Option.some : σ → Option σ)
-  rw [ringKrullDim_quotient]
-  refine iSup_le fun l ↦ ?_
-  have hQl (i : Fin (l.length + 1)) : X (some y) * X none - 1 ∈ (l i).val.asIdeal :=
-    (l i).property hQ
-  -- Contracting the chain gives a chain of primes over the first contraction `q₀`.
-  have hmono {i j : Fin (l.length + 1)} (hij : i ≤ j) :
-      (l i).val.asIdeal.comap ι ≤ (l j).val.asIdeal.comap ι :=
-    Ideal.comap_mono (l.strictMono.monotone hij)
-  have hstrict {i j : Fin (l.length + 1)} (hij : i < j) :
-      (l i).val.asIdeal.comap ι < (l j).val.asIdeal.comap ι :=
-    lt_of_le_of_ne (hmono hij.le) fun heq ↦ (l.strictMono hij).ne <|
-      le_antisymm (l.strictMono.monotone hij.le) <| Subtype.coe_le_coe.mp <|
-        (PrimeSpectrum.asIdeal_le_asIdeal _ _).mp <|
-          le_of_comap_le (hQl i) (l.strictMono.monotone hij.le) heq.ge
-  let q₀ : Ideal (MvPolynomial σ R) := (l 0).val.asIdeal.comap ι
-  let m : LTSeries (PrimeSpectrum.zeroLocus (R := MvPolynomial σ R) q₀) :=
-    .mk l.length (fun i ↦ ⟨⟨(l i).val.asIdeal.comap ι, inferInstance⟩, hmono (Fin.zero_le i)⟩)
-      fun _ _ hij ↦ hstrict hij
-  refine (Order.LTSeries.length_le_krullDim m).trans ?_
-  rw [← ringKrullDim_quotient]
-  refine h q₀ inferInstance (Ideal.comap_mono (l 0).property) fun hY ↦ ?_
-  -- `Y` is a unit modulo `Y T - 1`.
-  have h₁ : X (some y) * X none ∈ (l 0).val.asIdeal :=
-    Ideal.mul_mem_right _ _ (by simpa [q₀, ι] using hY)
-  exact (l 0).val.isPrime.ne_top ((Ideal.eq_top_iff_one _).mpr (by
-    simpa using (l 0).val.asIdeal.sub_mem h₁ (hQl 0)))
-
-end Dimension
-
 section Philippon
 
 variable [Infinite K] [Finite σ] [DecidableEq κ] {y : σ} {k₀ : κ}
@@ -479,9 +394,10 @@ private theorem ofList_sup_span_eq (hw₁ : ∀ k i, w k i ≤ 1)
   obtain ⟨g, hg, hgf⟩ := exists_X_pow_mul_sub_rename_mem_of_mem hw₁ hw hy hf'
   have hfJ : rename some f ∈ J' :=
     Ideal.mem_sup_left (Ideal.mem_map_of_mem _ (Ideal.subset_span hf))
-  have hgJ : g ∈ J' := mem_of_X_pow_mul_mem hQ (b := (c • D) k₀) (by
-    have := J'.add_mem (Ideal.mem_sup_right hgf) hfJ
-    rwa [sub_add_cancel] at this)
+  have hgJ : g ∈ J' := Ideal.mem_of_rename_some_pow_mul_mem (f := X y) (by rwa [rename_X])
+    (n := (c • D) k₀) (by
+      have := J'.add_mem (Ideal.mem_sup_right hgf) hfJ
+      rwa [sub_add_cancel, ← rename_X (R := K)] at this)
   let F' : Submodule K (MvPolynomial (Option σ) K) :=
     multiWeightFiltration K (optionWeight w y) (c • D) ⊓ J'.restrictScalars K
   have hYg : X (some y) ^ (c • D) k₀ * g ∈ Ideal.span (F' : Set (MvPolynomial (Option σ) K)) :=
@@ -519,7 +435,9 @@ private theorem multiWeightHilbertPolynomial_le_of_forall_X_mul_mem_imp_mem
   have hr' : ringKrullDim (MvPolynomial (Option σ) K ⧸
       Ideal.ofList [Q] ⊔ Ideal.span (F' : Set (MvPolynomial (Option σ) K))) ≤ r := by
     rw [hJ']
-    exact ringKrullDim_quotient_le_of_forall_isPrime hQ fun q hq hJq hYq ↦
+    refine Ideal.ringKrullDim_quotient_le_of_rename_some_mul_X_none_sub_one_mem (f := X y)
+      (by rwa [rename_X]) fun q hq hJq hYq ↦ ?_
+    exact
       hr q hq ((Ideal.map_le_iff_le_comap.mp le_sup_left).trans hJq) hYq
   have hQne : Q ≠ 0 := fun h ↦ by
     have := congrArg (eval fun _ ↦ (0 : K)) h

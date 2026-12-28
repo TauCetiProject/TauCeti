@@ -8,7 +8,9 @@ module
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.MvPolynomial.Ideal
 public import Mathlib.Algebra.MvPolynomial.Equiv
+public import Mathlib.RingTheory.KrullDimension.Basic
 public import TauCeti.RingTheory.Polynomial.Ideal
+import Mathlib.RingTheory.KrullDimension.NonZeroDivisors
 import TauCeti.Algebra.MvPolynomial.Monomial
 import TauCeti.RingTheory.Localization.Ideal
 
@@ -108,6 +110,12 @@ its graph equations `Y i - f i`. These formulas need no monomial order.
   the contraction of an ideal in one more variable, and the contraction from the localization.
 * `Ideal.comap_rename_some_map_rename_some_sup_span_le`: this contraction lies in every ideal
   containing `I` and saturated with respect to `f`.
+* `Ideal.le_of_comap_rename_some_le`: an ideal containing `f X_none - 1` is determined by its
+  contraction among the ideals above it, since modulo `f X_none - 1` a power of `f` moves every
+  polynomial into the image of `rename some`
+  (`Ideal.exists_pow_mul_sub_rename_some_mem_span`).
+* `Ideal.ringKrullDim_quotient_le_of_rename_some_mul_X_none_sub_one_mem`: so the dimension of a
+  quotient by an ideal containing `f X_none - 1` is bounded by the primes not containing `f`.
 * `Ideal.mem_radical_iff_map_rename_some_sup_span_eq_top` and
   `Ideal.mem_radical_span_iff_one_mem_span`: membership in the radical of an ideal is the equality
   of an ideal in one more variable with the unit ideal.
@@ -819,6 +827,116 @@ theorem comap_rename_some_map_rename_some_sup_span (I : Ideal (MvPolynomial σ R
   ext g
   rw [mem_comap_rename_some_map_rename_some_sup_span_iff, mem_comap,
     IsLocalization.Away.algebraMap_mem_map_algebraMap_iff f]
+
+/-- Modulo `f X_none - 1`, some power of `f` multiplies every polynomial in one more variable into
+the image of `rename some`. -/
+theorem exists_pow_mul_sub_rename_some_mem_span (f : MvPolynomial σ R)
+    (g : MvPolynomial (Option σ) R) :
+    ∃ (n : ℕ) (a : MvPolynomial σ R),
+      rename some f ^ n * g - rename some a ∈ span {rename some f * X none - 1} := by
+  induction g using MvPolynomial.induction_on with
+  | C r => exact ⟨0, C r, by simp⟩
+  | add p q hp hq =>
+    obtain ⟨m, a, ha⟩ := hp
+    obtain ⟨n, b, hb⟩ := hq
+    refine ⟨m + n, f ^ n * a + f ^ m * b, ?_⟩
+    have h : rename some f ^ (m + n) * (p + q) - rename some (f ^ n * a + f ^ m * b) =
+        rename some f ^ n * (rename some f ^ m * p - rename some a) +
+          rename some f ^ m * (rename some f ^ n * q - rename some b) := by
+      simp only [map_add, map_mul, map_pow]
+      ring
+    rw [h]
+    exact add_mem (mul_mem_left _ _ ha) (mul_mem_left _ _ hb)
+  | mul_X p i hp =>
+    obtain ⟨n, a, ha⟩ := hp
+    cases i with
+    | none =>
+      -- `f X_none ≡ 1`, so one more factor `f` absorbs `X none`.
+      refine ⟨n + 1, a, ?_⟩
+      have h : rename some f ^ (n + 1) * (p * X none) - rename some a =
+          rename some f ^ n * p * (rename some f * X none - 1) +
+            (rename some f ^ n * p - rename some a) := by
+        ring
+      rw [h]
+      exact add_mem (mul_mem_left _ _ (mem_span_singleton_self _)) ha
+    | some j =>
+      refine ⟨n, a * X j, ?_⟩
+      have h : rename some f ^ n * (p * X (some j)) - rename some (a * X j) =
+          X (some j) * (rename some f ^ n * p - rename some a) := by
+        rw [map_mul, rename_X]
+        ring
+      rw [h]
+      exact mul_mem_left _ _ ha
+
+/-- **`f` is a unit modulo `f X_none - 1`.** If an ideal `J` contains `f X_none - 1` and
+`f ^ n * g`, then it contains `g`. -/
+theorem mem_of_rename_some_pow_mul_mem {J : Ideal (MvPolynomial (Option σ) R)}
+    {f : MvPolynomial σ R} (hJ : rename some f * X none - 1 ∈ J) {n : ℕ}
+    {g : MvPolynomial (Option σ) R} (hg : rename some f ^ n * g ∈ J) : g ∈ J := by
+  induction n generalizing g with
+  | zero => simpa using hg
+  | succ n ih =>
+    have hfg : rename some f * g ∈ J := ih (by rwa [pow_succ, mul_assoc] at hg)
+    have h : g = X none * (rename some f * g) - g * (rename some f * X none - 1) := by ring
+    rw [h]
+    exact J.sub_mem (J.mul_mem_left _ hfg) (J.mul_mem_left _ hJ)
+
+/-- **Ideals over `f X_none - 1` are determined by their contractions.** If `P ≤ P'` are ideals
+in one more variable, `P` contains `f X_none - 1`, and the contraction of `P'` along
+`rename some` lies in that of `P`, then `P' ≤ P`. -/
+theorem le_of_comap_rename_some_le {P P' : Ideal (MvPolynomial (Option σ) R)}
+    {f : MvPolynomial σ R} (hP : rename some f * X none - 1 ∈ P) (hPP' : P ≤ P')
+    (h : P'.comap (rename (R := R) (σ := σ) some : MvPolynomial σ R →+* _) ≤
+      P.comap (rename (R := R) (σ := σ) some : MvPolynomial σ R →+* _)) :
+    P' ≤ P := by
+  intro g hg
+  obtain ⟨n, a, ha⟩ := exists_pow_mul_sub_rename_some_mem_span f g
+  replace ha : rename some f ^ n * g - rename some a ∈ P :=
+    (span_singleton_le_iff_mem _ |>.mpr hP) ha
+  have ha' : rename some a ∈ P' := by
+    rw [← sub_sub_cancel (rename some f ^ n * g) (rename some a)]
+    exact P'.sub_mem (P'.mul_mem_left _ hg) (hPP' ha)
+  replace ha' : rename some a ∈ P := h ha'
+  refine mem_of_rename_some_pow_mul_mem hP (n := n) ?_
+  rw [← sub_add_cancel (rename some f ^ n * g) (rename some a)]
+  exact P.add_mem ha ha'
+
+/-- **Dimension away from `f = 0`.** Let `J` be an ideal of `R[X_none, X]` containing
+`f X_none - 1`. If every prime `q` of `R[X]` containing the contraction of `J` along `rename some`
+and not containing `f` has `dim R[X] ⧸ q ≤ r`, then `dim R[X_none, X] ⧸ J ≤ r`. -/
+theorem ringKrullDim_quotient_le_of_rename_some_mul_X_none_sub_one_mem
+    {J : Ideal (MvPolynomial (Option σ) R)} {f : MvPolynomial σ R}
+    (hJ : rename some f * X none - 1 ∈ J) {r : WithBot ℕ∞}
+    (h : ∀ q : Ideal (MvPolynomial σ R), q.IsPrime →
+      J.comap (rename (R := R) (σ := σ) some : MvPolynomial σ R →+* _) ≤ q → f ∉ q →
+        ringKrullDim (MvPolynomial σ R ⧸ q) ≤ r) :
+    ringKrullDim (MvPolynomial (Option σ) R ⧸ J) ≤ r := by
+  let ι : MvPolynomial σ R →+* MvPolynomial (Option σ) R := rename (R := R) (σ := σ) some
+  rw [ringKrullDim_quotient]
+  refine iSup_le fun l ↦ ?_
+  have hJl (i : Fin (l.length + 1)) : rename some f * X none - 1 ∈ (l i).val.asIdeal :=
+    (l i).property hJ
+  -- Contracting the chain gives a chain of primes over the first contraction `q₀`.
+  have hmono {i j : Fin (l.length + 1)} (hij : i ≤ j) :
+      (l i).val.asIdeal.comap ι ≤ (l j).val.asIdeal.comap ι :=
+    comap_mono (l.strictMono.monotone hij)
+  have hstrict {i j : Fin (l.length + 1)} (hij : i < j) :
+      (l i).val.asIdeal.comap ι < (l j).val.asIdeal.comap ι :=
+    lt_of_le_of_ne (hmono hij.le) fun heq ↦ (l.strictMono hij).ne <|
+      le_antisymm (l.strictMono.monotone hij.le) <| Subtype.coe_le_coe.mp <|
+        (PrimeSpectrum.asIdeal_le_asIdeal _ _).mp <|
+          le_of_comap_rename_some_le (hJl i) (l.strictMono.monotone hij.le) heq.ge
+  let q₀ : Ideal (MvPolynomial σ R) := (l 0).val.asIdeal.comap ι
+  let m : LTSeries (PrimeSpectrum.zeroLocus (R := MvPolynomial σ R) q₀) :=
+    .mk l.length (fun i ↦ ⟨⟨(l i).val.asIdeal.comap ι, inferInstance⟩, hmono (Fin.zero_le i)⟩)
+      fun _ _ hij ↦ hstrict hij
+  refine (Order.LTSeries.length_le_krullDim m).trans ?_
+  rw [← ringKrullDim_quotient]
+  refine h q₀ inferInstance (comap_mono (l 0).property) fun hf ↦ ?_
+  -- `f` is a unit modulo `f X_none - 1`.
+  have h₁ : rename some f * X none ∈ (l 0).val.asIdeal := mul_mem_right _ _ hf
+  exact (l 0).val.isPrime.ne_top ((eq_top_iff_one _).mpr (by
+    simpa using (l 0).val.asIdeal.sub_mem h₁ (hJl 0)))
 
 /-- **Radical membership (Rabinowitsch's trick).** A polynomial `f` lies in the radical of `I` if
 and only if `I` and `f X_none - 1` generate the unit ideal after adjoining the variable `X none`. -/
