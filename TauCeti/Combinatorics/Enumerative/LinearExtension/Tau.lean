@@ -126,6 +126,12 @@ theorem val_tau_apply_of_ne (w : LinExt P n) {i : ℕ} {a : Fin n} (h : (a : ℕ
         simpa [Fin.ext_iff]
   · rw [w.tau_of_le hi]
 
+/-- A word in the `τ_i` does not move the element in a position that none of its letters moves. -/
+theorem val_foldl_tau_apply_of_forall_ne (w : LinExt P n) {l : List ℕ} {a : Fin n}
+    (h : ∀ i ∈ l, (a : ℕ) ≠ i ∧ (a : ℕ) ≠ i + 1) : (l.foldl tau w).val a = w.val a :=
+  List.foldlRecOn l tau (motive := fun v => v.val a = w.val a) rfl fun v hv i hi =>
+    (v.val_tau_apply_of_ne (h i hi).1 (h i hi).2).trans hv
+
 /-- `τ_i` is an involution. -/
 @[simp]
 theorem tau_tau (w : LinExt P n) (i : ℕ) : (w.tau i).tau i = w := by

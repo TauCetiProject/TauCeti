@@ -56,7 +56,7 @@ integral and carries no meaning.
   at nonnegative real arguments, at most one of the symmetric ones zero.
 * `Complex.carlsonRC_eq_integral` — the defining integral of `R_C` (DLMF 19.2.17).
 * `Complex.carlsonRC_ofReal_eq_arccos`, `Complex.carlsonRC_ofReal_eq_arcosh` — the
-  elementary evaluation of `R_C` at real arguments (DLMF 19.2.19, 19.2.20):
+  elementary evaluation of `R_C` at real arguments (DLMF 19.2.18, 19.2.19):
   `R_C(x, y) = arccos √(x/y) / √(y - x)` for `0 ≤ x < y`, and
   `R_C(x, y) = arcosh √(x/y) / √(x - y)` for `0 < y < x`.
 * `Complex.carlsonRF_ofReal_eq_integral` — at nonnegative real arguments, `R_F` is the real
@@ -366,7 +366,7 @@ private theorem carlsonRC_ofReal_eq_of_hasDerivAt {x y : ℝ} (hx : 0 ≤ x) (hy
   push_cast
   ring
 
-/-- **Elementary `R_C`, circular case** (DLMF 19.2.19): for real `0 ≤ x < y`,
+/-- **Elementary `R_C`, circular case** (DLMF 19.2.18): for real `0 ≤ x < y`,
 `R_C(x, y) = arccos (√(x / y)) / √(y - x)`. -/
 theorem carlsonRC_ofReal_eq_arccos {x y : ℝ} (hx : 0 ≤ x) (hxy : x < y) :
     carlsonRC x y = ((Real.arccos (√(x / y)) / √(y - x) : ℝ) : ℂ) := by
@@ -407,7 +407,8 @@ theorem carlsonRC_ofReal_eq_arccos {x y : ℝ} (hx : 0 ≤ x) (hxy : x < y) :
     rw [Real.sqrt_one] at h1
     simpa using ((Real.continuous_arccos.tendsto 1).comp h1).const_mul (-(2 / √(y - x)))
 
-/-- **Elementary `R_C`, hyperbolic case** (DLMF 19.2.20): for real `0 < y < x`,
+/-- **Elementary `R_C`, hyperbolic case** (DLMF 19.2.19, stated there with `arctanh` and a
+logarithm): for real `0 < y < x`,
 `R_C(x, y) = arcosh (√(x / y)) / √(x - y)`. -/
 theorem carlsonRC_ofReal_eq_arcosh {x y : ℝ} (hy : 0 < y) (hyx : y < x) :
     carlsonRC x y = ((Real.arcosh (√(x / y)) / √(x - y) : ℝ) : ℂ) := by

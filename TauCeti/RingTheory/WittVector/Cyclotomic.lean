@@ -96,9 +96,9 @@ theorem map_cyclotomicMu (f : S →+* T) (ε : S) :
     map f (cyclotomicMu p ε) = cyclotomicMu p (f ε) := by
   simp [cyclotomicMu_def, map_teichmuller]
 
-/-- In characteristic `p`, the Frobenius of `μ(ε) = [ε] - 1` is `μ(ε ^ p) = [ε ^ p] - 1`. -/
+/-- The Frobenius of `μ(ε) = [ε] - 1` is `μ(ε ^ p) = [ε ^ p] - 1`. -/
 @[simp]
-theorem frobenius_cyclotomicMu [CharP S p] (ε : S) :
+theorem frobenius_cyclotomicMu (ε : S) :
     frobenius (cyclotomicMu p ε) = cyclotomicMu p (ε ^ p) := by
   simp [cyclotomicMu_def]
 
