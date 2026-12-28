@@ -56,8 +56,8 @@ lemma laurentTwist_def (m : ℤ) :
   rw [← (ObjectProperty.fullyFaithfulι _).nonempty_iso_obj_iff]
   exact nonempty_iso_twistingSheaf_iff_eq R m d
 
-/-- In particular, the underlying line bundle for the shift on the pullback of
-`𝒪(1)` is nontrivial over every nonzero ring. -/
+/-- Over a nonzero ring, the underlying line bundle of `laurentTwist R q m` is trivial
+exactly when `m = 0`. In particular, the pullback of `𝒪(1)` is nontrivial. -/
 @[simp] theorem nonempty_iso_laurentTwist_free_iff [Nontrivial R] (m : ℤ) :
     Nonempty ((laurentTwist R q m).sheaf ≅ FiniteLocallyFreeSheaf.free _ PUnit.{u+1}) ↔
       m = 0 := by
