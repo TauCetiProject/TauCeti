@@ -187,7 +187,8 @@ theorem nonempty_equiv_indFDRep_sign_stabilizer_perm_fin_three [NeZero (3 : k)] 
       rcases parity g with ⟨hs, h, h'⟩ | ⟨hs, h, h'⟩ <;> rw [hs, h, h']
       · simp
       · rw [Units.val_neg, Units.val_one, Int.cast_neg, Int.cast_one]
-        exact (neg_one_smul k _).trans (neg_sub _ _)⟩
+        exact (neg_one_smul k (ρ (g * c⁻¹) - ρ (g * c))).trans
+          (neg_sub (ρ (g * c⁻¹)) (ρ (g * c)))⟩
   have hD : D ≠ 0 := by
     intro h
     have he : ρ c - ρ c⁻¹ = 0 := congrArg (·.toLinearMap) h
@@ -209,7 +210,7 @@ theorem nonempty_equiv_indFDRep_sign_stabilizer_perm_fin_three [NeZero (3 : k)] 
   let t := (indFDRepSignStabilizerEquivFinThree k a).trans (e.charTwist ε)
   refine ⟨(t.trans (.ofEq ?_)).trans
     ((Representation.Equiv.refl (Representation.ofLinearCharacter ε)).prodCongr d)⟩
-  exact MonoidHom.ext fun _ => LinearMap.ext fun _ => by simp [smul_eq_mul]
+  exact MonoidHom.ext fun _ => LinearMap.ext fun _ => by simp [ρ, smul_eq_mul]
 
 /-! ### The alternating subgroup -/
 
