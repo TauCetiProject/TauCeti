@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Lattice.Basic
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.GroupTheory.Index
 public import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Defs
 public import Mathlib.LinearAlgebra.AffineSpace.Independent
 public import Mathlib.LinearAlgebra.StdBasis
+import TauCeti.Algebra.Module.Lattice.RelIndex
 import TauCeti.GroupTheory.Index.Basic
 import TauCeti.LinearAlgebra.AffineSpace.Combination
 import TauCeti.LinearAlgebra.Basis.IntSpan
@@ -54,6 +56,11 @@ the index of the simplex (Haase–Paffenholz–Piechnik–Santos, §4.3).
   its direction lattice.
 * `Submodule.latticeIndex_ne_one_of_mem_directionLattice_of_notMem`: a criterion for an index
   different from `1`, by a subgroup that contains the edge lattice.
+* `Submodule.latticeIndex_ne_zero`: for `[L.IsLattice ℝ]`, a finite set of lattice points has
+  finite index.
+* `Submodule.sum_smul_mem_edgeLattice_iff`: for an affinely independent set `s` of lattice points,
+  a combination of the points of `s` with weights of sum `0` lies in the edge lattice exactly when
+  the weights are integers.
 * `Submodule.latticeIndex_eq_one_of_subsingleton`: a set with at most one point has index `1`.
 * `Submodule.edgeLattice_inf_directionLattice_of_subset`: for an affinely independent set `s` of
   lattice points and `t ⊆ s`, the vectors of the edge lattice of `s` parallel to `t` form the edge
@@ -185,6 +192,39 @@ theorem latticeIndex_empty : L.latticeIndex ∅ = 1 :=
 @[simp]
 theorem latticeIndex_singleton (p : E) : L.latticeIndex {p} = 1 :=
   L.latticeIndex_eq_one_of_subsingleton {p} (by simp)
+
+/-- In a lattice `L`, a finite set of lattice points has nonzero, that is finite, index. -/
+theorem latticeIndex_ne_zero [L.IsLattice ℝ] (hs : (s : Set E) ⊆ L) : L.latticeIndex s ≠ 0 := by
+  have hE := L.edgeLattice_eq_vectorSpan_int s hs
+  have hD : L.directionLattice s =
+      (L ⊓ (vectorSpan ℝ (s : Set E)).restrictScalars ℤ).toAddSubgroup := by
+    ext z
+    simp
+  rw [latticeIndex_def, hE, hD]
+  refine IsLattice.relIndex_ne_zero ℝ ?_ fun z hz ↦ ?_
+  · rw [← toAddSubgroup_le, ← hE, ← hD]
+    exact L.edgeLattice_le_directionLattice s
+  · rw [vectorSpan_def ℤ, span_span_of_tower, ← vectorSpan_def]
+    exact hz.2
+
+/-- Let `s` be an affinely independent set of lattice points. A combination `∑ x ∈ s, a x • x`
+whose weights sum to `0` lies in the edge lattice of `s` exactly when its weights are integers. -/
+theorem sum_smul_mem_edgeLattice_iff (hs : (s : Set E) ⊆ L)
+    (hind : AffineIndependent ℝ ((↑) : s → E)) {a : E → ℝ} (ha : ∑ x ∈ s, a x = 0) :
+    ∑ x ∈ s, a x • x ∈ L.edgeLattice s ↔ ∀ x ∈ s, ∃ n : ℤ, a x = n := by
+  rw [L.edgeLattice_eq_vectorSpan_int s hs, Submodule.mem_toAddSubgroup,
+    TauCeti.mem_vectorSpan_finset_iff]
+  constructor
+  · rintro ⟨n, hn, h⟩ x hx
+    refine ⟨n x, hind.eq_of_sum_eq_sum_subtype (w₂ := fun x ↦ (n x : ℝ)) ?_ ?_ x hx⟩
+    · rw [ha, ← Int.cast_sum, hn, Int.cast_zero]
+    · simpa [Int.cast_smul_eq_zsmul] using h.symm
+  · intro h
+    choose! n hn using h
+    refine ⟨n, ?_, Finset.sum_congr rfl fun x hx ↦ ?_⟩
+    · rw [Finset.sum_congr rfl hn] at ha
+      exact_mod_cast ha
+    · rw [hn x hx, Int.cast_smul_eq_zsmul]
 
 /-- Let `s` be an affinely independent set of lattice points and `t ⊆ s`. The vectors of the edge
 lattice of `s` that are parallel to `t` form the edge lattice of `t`. -/
