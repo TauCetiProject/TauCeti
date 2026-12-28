@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Abelian
-public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Exactness
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pushforward.Exactness
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.ExtensionByZero
 public import TauCeti.CategoryTheory.Adjunction.Additive
-public import TauCeti.CategoryTheory.Sites.Continuous
 public import TauCeti.Algebra.Homology.DerivedCategory.Adjunction
 public import TauCeti.Algebra.Homology.DerivedCategory.ExactFunctor
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Basic
@@ -30,26 +29,6 @@ open CategoryTheory Limits DerivedCategory
 namespace SheafOfModules
 
 universe u v w a b c
-
-/-- A right adjoint pushforward along a continuous and cocontinuous functor of sites
-preserves finite colimits of sheaves of modules. -/
-instance preservesFiniteColimits_pushforward {C D : Type*} [Category* C] [Category* D]
-    {J : GrothendieckTopology C} {K : GrothendieckTopology D} {F : C ⥤ D}
-    [F.IsContinuous J K] [F.IsCocontinuous J K]
-    [HasSheafify J AddCommGrpCat.{a}] [J.WEqualsLocallyBijective AddCommGrpCat.{a}]
-    [HasSheafify K AddCommGrpCat.{a}] [K.WEqualsLocallyBijective AddCommGrpCat.{a}]
-    {S : Sheaf J RingCat.{w}} {R : Sheaf K RingCat.{w}}
-    (φ : S ⟶ (F.sheafPushforwardContinuous RingCat.{w} J K).obj R)
-    [(pushforward.{a} φ).IsRightAdjoint] :
-    PreservesFiniteColimits (pushforward.{a} φ) := by
-  have : (pushforward.{a} φ).PreservesEpimorphisms :=
-    ⟨fun f _ ↦ by
-      apply (toSheaf.{a} S).epi_of_epi_map
-      change Epi ((F.sheafPushforwardContinuous AddCommGrpCat.{a} J K).map
-        ((toSheaf.{a} R).map f))
-      infer_instance⟩
-  have := Functor.preservesHomology_of_preservesEpis_and_kernels (pushforward.{a} φ)
-  exact Functor.preservesFiniteColimits_of_preservesHomology _
 
 variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
   (R : Sheaf J RingCat.{w}) (U : C) [∀ X : C, Small.{a} (X ⟶ U)]
