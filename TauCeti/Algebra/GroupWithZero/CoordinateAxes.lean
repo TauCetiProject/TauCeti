@@ -292,6 +292,15 @@ theorem mul_ne_zero_iff_forall_mem_word {a b : CoordinateAxesMonoid ι} :
     a * b ≠ 0 ↔ a ≠ 0 ∧ b ≠ 0 ∧ ∀ i ∈ (word a).toList, ∀ j ∈ (word b).toList, i = j := by
   cases a <;> cases b <;> simp [X_pow_succ_mul_X_pow_succ, List.mem_replicate]
 
+/-- An element whose product with the coordinate `xᵢ` is nonzero is a power of `xᵢ`. -/
+theorem exists_eq_X_pow_of_X_mul_ne_zero {i : ι} {y : CoordinateAxesMonoid ι} (h : X i * y ≠ 0) :
+    ∃ n, y = X i ^ n := by
+  by_cases hy : y = 1
+  · exact ⟨0, by rw [hy, pow_zero]⟩
+  obtain ⟨k, n, rfl⟩ := exists_eq_X_pow_succ (right_ne_zero_of_mul h) hy
+  obtain rfl : i = k := (mul_ne_zero_iff_forall_mem_word.1 h).2.2 i (by simp) k (by simp)
+  exact ⟨n + 1, rfl⟩
+
 /-- If the products of consecutive factors of `a * (b * c)` are nonzero and the middle factor is not
 `1`, then the product is nonzero. -/
 theorem mul_mul_ne_zero {a b c : CoordinateAxesMonoid ι} (hab : a * b ≠ 0) (hb : b ≠ 1)

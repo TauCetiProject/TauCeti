@@ -336,15 +336,6 @@ lemma full_injective : Function.Injective (full : RepetitionCell ω → _) := by
     obtain ⟨h₁, h₂, h₃⟩ := (isFirstBad_full hc).eq (isFirstBad_full hd) h
     exact RepetitionCell.ext h₁ h₂ (List.cons.inj h₃).1 (List.cons.inj h₃).2
 
-/-- An element whose product with the coordinate `xᵢ` is nonzero is a power of `xᵢ`. -/
-lemma exists_eq_X_pow_of_X_mul_ne_zero {i : ι} {y : CoordinateAxesMonoid ι} (h : X i * y ≠ 0) :
-    ∃ n, y = X i ^ n := by
-  by_cases hy : y = 1
-  · exact ⟨0, by rw [hy, pow_zero]⟩
-  obtain ⟨k, n, rfl⟩ := exists_eq_X_pow_succ (right_ne_zero_of_mul h) hy
-  obtain rfl : i = k := (mul_ne_zero_iff_forall_mem_word.1 h).2.2 i (by simp) k (by simp)
-  exact ⟨n + 1, rfl⟩
-
 /-- A nonzero element is in at most one way the product of a coordinate and another element. -/
 lemma eq_and_eq_of_mul_eq_mul {x y x' y' : CoordinateAxesMonoid ι} (hx : IsShort x)
     (hx' : IsShort x') (hx₁ : x ≠ 1) (hx'₁ : x' ≠ 1) (h₀ : x * y ≠ 0) (h : x * y = x' * y') :
@@ -415,8 +406,8 @@ lemma exists_mem_full_X_mul_eq_zero (hω : ω.Nontrivial) (a : ι) : ∃ r ∈ c
   obtain ⟨x, y, hxy, hx, hy⟩ := hω
   exact hxy ((hmem x hx).trans (hmem y hy).symm)
 
-/-- The number of entries at the end of a list, up to the first exception, which have a nonzero
-product with the first entry. -/
+/-- The number of entries at the end of a list after its first entry, up to the first exception,
+which have a nonzero product with the first entry. -/
 def _root_.TauCeti.CoordinateAxesMonoid.tailRank : List (CoordinateAxesMonoid ι) → ℕ
   | [] => 0
   | u :: L => (L.rtakeWhile (u * · ≠ 0)).length
@@ -636,12 +627,13 @@ theorem rank_lt (hω : ω.Nontrivial) (hrep : ¬ ω.Chain (· ≠ ·)) {i : ℕ}
 
 end RepetitionCell
 
-/-- If the first bad entry of a list is not short, then the list is the smaller list of a pair,
-which splits this entry `xᵢⁿ⁺²` as the product of `xᵢ` and `xᵢⁿ⁺¹`. -/
+/-- If the first bad entry of a list of nonzero elements with cyclic word `ω`, whose entries after
+the first one are different from `1`, is not short, then the list is the smaller list of a pair. -/
 lemma exists_eq_merged_of_not_isShort {ω : Cycle ι} {P S : List (CoordinateAxesMonoid ι)}
     (h : IsFirstBad P u S) (hu : ¬ IsShort u) (h₀ : ∀ v ∈ P ++ u :: S, v ≠ 0)
     (h₁ : ∀ v ∈ (P ++ u :: S).tail, v ≠ 1) (hL : (entriesWord (P ++ u :: S) : Cycle ι) = ω) :
     ∃ c : RepetitionCell ω, P ++ u :: S = c.merged := by
+  -- The pair splits the entry `u = xᵢⁿ⁺²` as the product of `xᵢ` and `xᵢⁿ⁺¹`.
   obtain ⟨i, n, rfl⟩ := exists_eq_X_pow_succ (h₀ u (by simp)) fun h ↦ hu (.inl h)
   rcases n with - | n
   · exact absurd (.inr ⟨i, by simp⟩) hu
@@ -770,7 +762,8 @@ lemma length_eq (hz : IsEntries z L) : L.length = n + 1 := by
   obtain ⟨x, -, rfl⟩ := hz
   simp
 
-/-- Simplices of the same degree are equal exactly when their entries are. -/
+/-- Simplices of the same degree given by lists, the first of which has nonzero entries, are equal
+exactly when the lists are. -/
 lemma eq_iff (hz : IsEntries z L) (hz' : IsEntries z' L') (hL : ∀ u ∈ L, u ≠ 0) :
     z = z' ↔ L = L' := by
   obtain ⟨x, hz, rfl⟩ := hz
@@ -778,7 +771,8 @@ lemma eq_iff (hz : IsEntries z L) (hz' : IsEntries z' L') (hL : ∀ u ∈ L, u �
   rw [List.ofFn_injective.eq_iff]
   exact hz.eq_iff hz' fun i ↦ hL _ (List.mem_ofFn.2 ⟨i, rfl⟩)
 
-/-- Simplices of arbitrary degrees are equal exactly when their entries are. -/
+/-- Simplices of arbitrary degrees given by lists, the first of which has nonzero entries, are equal
+exactly when the lists are. -/
 lemma mk_eq_mk_iff {z' : (wordSSet ω) _⦋m⦌} (hz : IsEntries z L) (hz' : IsEntries z' L')
     (hL : ∀ u ∈ L, u ≠ 0) : S.mk z = S.mk z' ↔ L = L' := by
   constructor
@@ -863,7 +857,7 @@ lemma isEntries_face : IsEntries ((wordSSet ω).δ c.index c.simplex) c.merged :
   exact c.eq_merged_of_face h ▸ hL
 
 /-- The pairing on the nondegenerate simplices of `B(ω)` other than the basepoint. -/
-noncomputable def pairingCore (hω : ω.Nontrivial) : (pointSubcomplex ω).PairingCore where
+noncomputable def pairingCore (hω : ω ≠ Cycle.nil) : (pointSubcomplex ω).PairingCore where
   ι := RepetitionCell ω
   dim := dim
   simplex := simplex
@@ -882,18 +876,14 @@ noncomputable def pairingCore (hω : ω.Nontrivial) : (pointSubcomplex ω).Pairi
     full_ne_merged
   surjective' x := by
     obtain ⟨L, h₀, hL, hx⟩ := exists_isEntries_of_notMem x.notMem
-    have hnil : ω ≠ Cycle.nil := fun h ↦ by
-      obtain ⟨x, -, -, hx, -⟩ := hω
-      rw [h] at hx
-      exact Cycle.notMem_nil x hx
-    obtain ⟨c, h⟩ := exists_eq_full_or_eq_merged hnil h₀
+    obtain ⟨c, h⟩ := exists_eq_full_or_eq_merged hω h₀
       ((hx.mem_nonDegenerate_iff h₀).1 x.nonDegenerate) hL
     exact ⟨c, h.imp (hx.mk_eq_mk_iff c.isEntries_simplex h₀).2
       (hx.mk_eq_mk_iff c.isEntries_face h₀).2⟩
 
 /-- The rank is a rank function for the pairing. -/
-noncomputable def weakRankFunction (hω : ω.Nontrivial) (hrep : ¬ ω.Chain (· ≠ ·)) :
-    (pairingCore hω).WeakRankFunction ℕ where
+noncomputable def weakRankFunction {hnil : ω ≠ Cycle.nil} (hω : ω.Nontrivial) (hrep : ¬ ω.Chain (· ≠ ·)) :
+    (pairingCore hnil).WeakRankFunction ℕ where
   rank := rank
   lt {c d} h hdim := by
     obtain ⟨hne, h⟩ := h
@@ -920,15 +910,16 @@ into the underlying simplicial set of `B(ω)` is an anodyne extension. -/
 theorem anodyneExtensions_ofSimplex_point_ι (hω : ω.Nontrivial) (hrep : ¬ ω.Chain (· ≠ ·)) :
     anodyneExtensions (Subcomplex.ofSimplex (X := (wordPartCyclic ω).toSimplicial ⋙ forget Pointed)
       ((wordPartCyclic ω).toSimplicial _⦋0⦌).point).ι := by
+  have hnil : ω ≠ Cycle.nil := fun h ↦ by simpa [h] using Cycle.length_nontrivial hω
   -- The smaller simplex of a pair is a face of the larger one for a single index.
-  have : (RepetitionCell.pairingCore hω).IsProper :=
+  have : (RepetitionCell.pairingCore hnil).IsProper :=
     ⟨fun c ↦ (S.IsUniquelyCodimOneFace.iff _ _).2 ⟨c.index, rfl, fun i hi ↦ by
       obtain ⟨L, hface, hL⟩ := c.isEntries_simplex.exists_face i
       obtain rfl := (c.isEntries_face.eq_iff hL c.merged_ne_zero).1 hi.symm
       by_contra hne
       exact (RepetitionCell.rank_lt hω hrep hface fun h ↦ hne (Fin.ext h)).false⟩⟩
-  have := (RepetitionCell.weakRankFunction hω hrep).isRegular
-  exact (RepetitionCell.pairingCore hω).pairing.anodyneExtensions
+  have := (RepetitionCell.weakRankFunction (hnil := hnil) hω hrep).isRegular
+  exact (RepetitionCell.pairingCore hnil).pairing.anodyneExtensions
 
 /-- **Contractibility of the word parts with a cyclic repetition.** If `ω` has two different letters
 and a cyclic repetition, then the underlying simplicial set of `B(ω)` is weakly contractible. -/
