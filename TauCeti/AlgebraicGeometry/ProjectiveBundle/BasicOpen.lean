@@ -212,9 +212,8 @@ theorem basicOpen_eq_image (U : S.AffineZariskiSite) (e : Γ(E, U.toOpens)) :
 /-- **Standard opens over affine opens are affine.** -/
 theorem isAffineOpen_basicOpen (U : S.AffineZariskiSite) (e : Γ(E, U.toOpens)) :
     IsAffineOpen (basicOpen S E U.toOpens e) := by
-  rw [basicOpen_eq_image]
-  exact (Proj.isAffineOpen_basicOpen _ _ (chartDegreeOne S E U e).property
-    one_pos).image_of_isOpenImmersion (H := (symAlg S E).isOpenImmersion_relativeProjCover_f U) _
+  rw [basicOpen_eq_relativeProjBasicOpen]
+  exact CommMon.isAffineOpen_relativeProjBasicOpen U one_pos _
 
 /-- **The standard opens over affine opens cover the projective bundle.** Every point lies on a
 chart `Proj (Sym Γ(E, U))`, which is covered by the standard opens of its elements of degree one,
