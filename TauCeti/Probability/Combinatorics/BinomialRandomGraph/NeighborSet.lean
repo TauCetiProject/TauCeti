@@ -376,7 +376,7 @@ theorem variance_isolatedCount_pos [Nontrivial V] (hp₀ : 0 < (p : ℝ)) (hp₁
 
 /-- **The variance of the number of isolated vertices of a sparse random graph.** If `n → ∞` and
 `n p → 0`, the number of isolated vertices of `G(V, p)` on `n` vertices has variance asymptotic to
-`2 n² p`, four times the mean number of edges. -/
+`2 n² p`, and so to four times the mean number `n (n - 1) p / 2` of edges. -/
 theorem isEquivalent_variance_isolatedCount {ι : Type*} {l : Filter ι} {V : ι → Type*}
     [∀ i, Fintype (V i)] {p : ι → I} (hV : Tendsto (fun i ↦ Fintype.card (V i)) l atTop)
     (h : Tendsto (fun i ↦ (Fintype.card (V i) : ℝ) * p i) l (𝓝 0)) :

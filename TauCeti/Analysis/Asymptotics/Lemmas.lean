@@ -164,6 +164,8 @@ resolvent-type functions, which are `O(1 / y)` there.
 * `Asymptotics.IsEquivalent.eventually_ne_zero`: if `u ~ v` and `v` is eventually nonzero, then
   so is `u`.
 * `Asymptotics.IsEquivalent.mul_of_tendsto_one`: if `u ~ v` and `f → 1`, then `u * f ~ v`.
+* `Asymptotics.IsEquivalent.eventually_le_div`: for real functions, if `f ~ g`, `g * w → c` and `w`
+  is eventually positive, then `f x ≤ K / w x` eventually, for every `K > c`.
 * `Asymptotics.IsBigO.exists_norm_le_div_log`: `f = O((log x)⁻¹)` at `atTop` gives a uniform bound
   `‖f x‖ ≤ C / log x` on `[a, ∞)` (`a > 1`) when `f` is bounded on each `[a, b]`.
 * `Asymptotics.exists_forall_norm_le_mul_rpow_of_isBigO`: finitely many bounds `O(t ^ e k)` as
@@ -550,6 +552,16 @@ theorem IsEquivalent.mul_of_tendsto_one {α β : Type*} [NormedRing β] {l : Fil
   rw [dist_eq_norm] at hx
   rw [Pi.sub_apply, Pi.mul_apply, ← mul_sub_one, mul_comm c]
   exact (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_left hx.le (norm_nonneg _))
+
+/-- **An asymptotic equivalent with a scaled limit gives an eventual upper bound.** For real
+functions, if `f ~[l] g`, `g * w` tends to `c` and `w` is eventually positive along `l`, then
+eventually `f x ≤ K / w x`, for every `K > c`. -/
+theorem IsEquivalent.eventually_le_div {α : Type*} {l : Filter α} {f g w : α → ℝ} {c K : ℝ}
+    (hfg : f ~[l] g) (hw : ∀ᶠ x in l, 0 < w x) (hg : Tendsto (fun x ↦ g x * w x) l (𝓝 c))
+    (hK : c < K) : ∀ᶠ x in l, f x ≤ K / w x := by
+  have hf : Tendsto (f * w) l (𝓝 c) := (hfg.mul .refl).symm.tendsto_nhds hg
+  filter_upwards [hw, hf.eventually_le_const hK] with x h₀ h₁
+  exact (le_div_iff₀ h₀).2 h₁
 
 /-- **An eventual `O((log x)⁻¹)` bound holds on a whole half-line `[a, ∞)` (`a > 1`).** If
 `f = O((log x)⁻¹)` at `atTop` and `f` is bounded on every compact interval `[a, b]`, then there is

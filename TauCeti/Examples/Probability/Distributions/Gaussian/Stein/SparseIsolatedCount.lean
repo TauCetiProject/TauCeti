@@ -27,40 +27,6 @@ open Real TauCeti.Probability
 
 namespace TauCeti.Examples.SteinSparseIsolatedCount
 
-/-- An enclosure of `(1 - p) ^ m` by Taylor polynomials, for `y₀ ≤ m p`, `p ≤ p₁` and
-`m p₁ / (1 - p₁) ≤ y₁`. -/
-private theorem one_sub_pow_mem_Icc {m : ℕ} {p p₁ y₀ y₁ : ℝ} (hp₀ : 0 < p) (hp : p ≤ p₁)
-    (hp₁ : p₁ < 1) (hy₀ : 0 ≤ y₀) (hy : y₀ ≤ m * p) (hy₁ : m * (p₁ / (1 - p₁)) ≤ y₁)
-    (hy₁' : y₁ ≤ 1) :
-    (1 - p) ^ m ∈ Set.Icc (1 - y₁ + y₁ ^ 2 / 2 - y₁ ^ 3 / 6 - y₁ ^ 4 * (5 / 96))
-      (1 - y₀ + y₀ ^ 2 / 2 - y₀ ^ 3 / 6 + y₀ ^ 4 * (5 / 96)) := by
-  have hr : 0 < 1 - p₁ := sub_pos.2 hp₁
-  have hy₀₁ : m * p ≤ y₁ := by
-    refine le_trans ?_ hy₁
-    gcongr
-    exact hp.trans (le_div_self (hp₀.le.trans hp) hr (by linarith))
-  have hp₁₀ : 0 ≤ p₁ := hp₀.le.trans hp
-  have taylor {y : ℝ} (h₀ : 0 ≤ y) (h₁ : y ≤ 1) := abs_le.1 (Real.exp_bound (x := -y)
-    (by rwa [abs_neg, abs_of_nonneg h₀]) (n := 4) (by norm_num))
-  constructor
-  · have h := (taylor (hy₀.trans (hy.trans hy₀₁)) hy₁').1
-    have hexp : exp (-y₁) ≤ (1 - p) ^ m := by
-      refine le_trans ?_ (exp_neg_mul_div_one_sub_le_one_sub_pow (hp.trans_lt hp₁) m)
-      gcongr
-      exact le_trans (by gcongr) hy₁
-    rw [abs_neg, abs_of_nonneg (hy₀.trans (hy.trans hy₀₁))] at h
-    norm_num [Finset.sum_range_succ, Nat.factorial] at h
-    linarith
-  · have h := (taylor hy₀ (hy.trans (hy₀₁.trans hy₁'))).2
-    have hexp : (1 - p) ^ m ≤ exp (-y₀) := by
-      refine (pow_le_pow_left₀ (by linarith) (one_sub_le_exp_neg p) m).trans ?_
-      rw [← exp_natCast_mul]
-      gcongr
-      linarith
-    rw [abs_neg, abs_of_nonneg hy₀] at h
-    norm_num [Finset.sum_range_succ, Nat.factorial] at h
-    linarith
-
 section Enclosure
 
 variable {n p p₀ p₁ a a₀ a₁ : ℝ}
@@ -79,7 +45,7 @@ private theorem k_mem_Icc (hn : 0 < n) (hp₀ : 0 < p₀) (hp : p ∈ Set.Icc p�
   constructor <;> gcongr
 
 /-- An enclosure of the factor `v` of `isolatedCountNormalBound_eq_div`. -/
-private theorem v_mem_Icc (hn : 1 ≤ n) (hp₀ : 0 < p₀) (hp : p ∈ Set.Icc p₀ p₁) (hp₁ : p₁ < 1)
+private theorem v_mem_Icc (hn : 1 ≤ n) (hp₀ : 0 < p₀) (hp : p ∈ Set.Icc p₀ p₁)
     (ha : a ∈ Set.Icc a₀ a₁) (ha₀ : 0 < a₀) (ha₁ : a₁ ≤ 1) (hd : n * p₁ ≤ 1 / 2)
     (hd₀ : p₁ ≤ n * p₀) :
     a * (1 - 1 / n) * (1 - n * p * a * (1 - 1 / n)) +
@@ -97,7 +63,7 @@ private theorem v_mem_Icc (hn : 1 ≤ n) (hp₀ : 0 < p₀) (hp : p ∈ Set.Icc 
   have ha₁_pos : 0 < a₁ := ha_pos.trans_le ha'
   have ht₀ : 0 ≤ 1 - 1 / n := sub_nonneg.2 ((div_le_one (by linarith)).2 hn)
   have ht₁ : 1 - 1 / n ≤ 1 := sub_le_self 1 (by positivity)
-  have : 0 < 1 - p₁ := sub_pos.2 hp₁
+  have : 0 < 1 - p₁ := by linarith [le_mul_of_one_le_left hp₁_pos.le hn]
   have : 0 < 1 - p := by linarith
   have : 0 < n := by linarith
   have hone : n * p₁ * a₁ * (1 - 1 / n) ≤ 1 := by
@@ -180,8 +146,8 @@ end Enclosure
 `isolatedCountNormalBound_eq_div`. The numbers `z₀, z₁` and `q₀, q₁` enclose the two square roots
 there, and `w₀, w₁` enclose `n √p`. -/
 private theorem abs_isolatedCountNormalBound_sub_lt {n : ℕ}
-    {p c ε p₀ p₁ a₀ a₁ k₀ k₁ v₀ v₁ e₀ e₁ z₀ z₁ q₀ q₁ w₀ w₁ : ℝ} (hn : 3 ≤ n) (hp₀ : 0 < p₀)
-    (hp : p ∈ Set.Icc p₀ p₁) (hp₁ : p₁ < 1) (hd : n * p₁ ≤ 1 / 2) (hd₀ : p₁ ≤ n * p₀)
+    {p c ε p₀ p₁ a₀ a₁ k₀ k₁ v₀ v₁ e₀ e₁ z₀ z₁ q₀ q₁ w₀ w₁ : ℝ} (hn : 2 ≤ n) (hp₀ : 0 < p₀)
+    (hp : p ∈ Set.Icc p₀ p₁) (hd : n * p₁ ≤ 1 / 2) (hd₀ : p₁ ≤ n * p₀)
     (ha₀ : 0 < a₀) (ha : (1 - p) ^ (n - 2) ∈ Set.Icc a₀ a₁) (ha₁ : a₁ ≤ 1)
     (hk₀ : 0 < k₀) (hk : k₀ ≤ (1 - a₁) / (n * p₁) + a₀) (hk' : (1 - a₀) / (n * p₀) + a₁ ≤ k₁)
     (hv : v₀ ≤ a₀ * (1 - 1 / n) * (1 - n * p₁ * a₁ * (1 - 1 / n)) +
@@ -200,9 +166,11 @@ private theorem abs_isolatedCountNormalBound_sub_lt {n : ℕ}
     (hup : (0.797885 * z₁ / k₀ + e₁ / (k₀ * q₀)) / w₀ < c + ε) :
     |isolatedCountNormalBound n p - c| < ε := by
   have hp_pos : 0 < p := hp₀.trans_le hp.1
-  have hn₂ : (3 : ℝ) ≤ n := by exact_mod_cast hn
+  have hn₂ : (2 : ℝ) ≤ n := by exact_mod_cast hn
+  have hp₁ : p₁ < 1 := by
+    linarith [le_mul_of_one_le_left (hp_pos.le.trans hp.2) (one_le_two.trans hn₂)]
   have hkm := k_mem_Icc (n := (n : ℝ)) (by linarith) hp₀ hp ha ha₁
-  have hvm := v_mem_Icc (n := (n : ℝ)) (by linarith) hp₀ hp hp₁ ha ha₀ ha₁ hd hd₀
+  have hvm := v_mem_Icc (n := (n : ℝ)) (by linarith) hp₀ hp ha ha₀ ha₁ hd hd₀
   have hem := e_mem_Icc (n := (n : ℝ)) (by linarith) hp₀ hp hp₁ ha ha₀ ha₁
   rw [isolatedCountNormalBound_eq_div hn hp_pos (hp.2.trans_lt hp₁)]
   generalize (1 - p) ^ (n - 2) = a at *
@@ -249,64 +217,72 @@ private theorem rpow_mem_Icc {n p₀ p₁ w₀ w₁ : ℝ} (hn : 0 < n) (hp₁ :
   · exact le_of_pow_le_pow_left₀ four_ne_zero (by positivity) (hw.trans_eq h₂.symm)
   · exact le_of_pow_le_pow_left₀ four_ne_zero hw₁ (h₂.trans_le hw')
 
+/-- An enclosure of `isolatedCountNormalBound n p` at `p = n ^ (-3/2)` from numerical inequalities
+between the endpoints. The numbers `p₀, p₁` enclose `p`, the numbers `w₀, w₁` enclose
+`n √p = n ^ (1/4)`, and `y₀, y₁` give the Taylor enclosure `a₀, a₁` of `(1 - p) ^ (n - 2)`. The
+other endpoints are those of `abs_isolatedCountNormalBound_sub_lt`. -/
+private theorem abs_isolatedCountNormalBound_rpow_sub_lt {n : ℕ}
+    {c ε p₀ p₁ y₀ y₁ a₀ a₁ k₀ k₁ v₀ v₁ e₀ e₁ z₀ z₁ q₀ q₁ w₀ w₁ : ℝ} (hn : 2 ≤ n) (hp₀ : 0 < p₀)
+    (hp₁ : 0 ≤ p₁) (hp : p₀ ^ 2 * n ^ 3 ≤ 1) (hp' : 1 ≤ p₁ ^ 2 * n ^ 3)
+    (hd : n * p₁ ≤ 1 / 2) (hd₀ : p₁ ≤ n * p₀)
+    (hy₀ : 0 ≤ y₀) (hy : y₀ ≤ (n - 2 : ℕ) * p₀) (hy' : (n - 2 : ℕ) * (p₁ / (1 - p₁)) ≤ y₁)
+    (hy₁ : y₁ ≤ 1) (ha₀ : 0 < a₀)
+    (ha : a₀ ≤ 1 - y₁ + y₁ ^ 2 / 2 - y₁ ^ 3 / 6 - y₁ ^ 4 * (5 / 96))
+    (ha' : 1 - y₀ + y₀ ^ 2 / 2 - y₀ ^ 3 / 6 + y₀ ^ 4 * (5 / 96) ≤ a₁) (ha₁ : a₁ ≤ 1)
+    (hk₀ : 0 < k₀) (hk : k₀ ≤ (1 - a₁) / (n * p₁) + a₀) (hk' : (1 - a₀) / (n * p₀) + a₁ ≤ k₁)
+    (hv : v₀ ≤ a₀ * (1 - 1 / n) * (1 - n * p₁ * a₁ * (1 - 1 / n)) +
+      (1 - 1 / n) * a₀ ^ 2 / (1 - p₀) * (1 + 2 * p₀ - 2 * (n * p₁) + (n * p₀ - p₁) ^ 2))
+    (hv' : a₁ * (1 - 1 / n) * (1 - n * p₀ * a₀ * (1 - 1 / n)) +
+      (1 - 1 / n) * a₁ ^ 2 / (1 - p₁) * (1 + 2 * p₁ - 2 * (n * p₀) + (n * p₁ - p₀) ^ 2) ≤ v₁)
+    (he₀ : 0 ≤ e₀) (he : e₀ ≤ 3 * a₀ * (1 - 1 / n) + n * p₀ * (1 - 1 / n) * (1 - 2 / n) *
+      a₀ ^ 2 / (1 - p₀) + (1 - a₁) / (n * p₁) + a₀ / n)
+    (he' : 3 * a₁ * (1 - 1 / n) + n * p₁ * (1 - 1 / n) * (1 - 2 / n) * a₁ ^ 2 / (1 - p₁) +
+      (1 - a₀) / (n * p₀) + a₁ / n ≤ e₁)
+    (hz₀ : 0 ≤ z₀) (hz : z₀ ^ 2 ≤ 2 * (v₀ + (1 - p₁) * a₀ * k₀))
+    (hz₁ : 0 ≤ z₁) (hz' : 2 * (v₁ + a₁ * k₁) ≤ z₁ ^ 2)
+    (hq₀ : 0 < q₀) (hq : q₀ ^ 2 ≤ (1 - p₁) * a₀ * k₀) (hq₁ : 0 ≤ q₁) (hq' : a₁ * k₁ ≤ q₁ ^ 2)
+    (hw₀ : 0 < w₀) (hw₁ : 0 ≤ w₁) (hw : w₀ ^ 4 ≤ n) (hw' : n ≤ w₁ ^ 4)
+    (hlow : c - ε < (0.797884 * z₀ / k₁ + e₀ / (k₁ * q₁)) / w₁)
+    (hup : (0.797885 * z₁ / k₀ + e₁ / (k₀ * q₀)) / w₀ < c + ε) :
+    |isolatedCountNormalBound n ((n : ℝ) ^ (-(3 / 2) : ℝ)) - c| < ε := by
+  obtain ⟨hpm, hwm⟩ := rpow_mem_Icc (by positivity) hp₁ hw₁ hp hp' hw hw'
+  generalize (n : ℝ) ^ (-(3 / 2) : ℝ) = p at *
+  have hr : 0 < 1 - p₁ := by
+    linarith [le_mul_of_one_le_left hp₁ (by exact_mod_cast one_le_two.trans hn : (1 : ℝ) ≤ n)]
+  have ham := one_sub_pow_mem_Icc (m := n - 2) (u := p) (by linarith [hpm.2]) hy₀
+    (hy.trans (by gcongr; exact hpm.1))
+    (le_trans (by gcongr; exacts [hpm.2, hpm.2]) hy') hy₁
+  exact abs_isolatedCountNormalBound_sub_lt hn hp₀ hpm hd hd₀ ha₀ (Set.Icc_subset_Icc ha ha' ham)
+    ha₁ hk₀ hk hk' hv hv' he₀ he he' hz₀ hz hz₁ hz' hq₀ hq hq₁ hq' hw₀ hwm hlow hup
+
 /-- At `n = 10³` and `p = n ^ (-3/2)` the bound is `0.458`, to three significant digits. -/
 theorem abs_isolatedCountNormalBound_ten_pow_three_sub_lt :
     |isolatedCountNormalBound (10 ^ 3) ((10 ^ 3 : ℝ) ^ (-(3 / 2) : ℝ)) - 0.458| < 5e-4 := by
-  obtain ⟨hp, hw⟩ := rpow_mem_Icc (n := 10 ^ 3) (p₀ := 0.000031622776)
-    (p₁ := 0.000031622777) (w₀ := 5.623413) (w₁ := 5.623414) (by norm_num)
-    (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  generalize (10 ^ 3 : ℝ) ^ (-(3 / 2) : ℝ) = p at *
-  have hp_pos : 0 < p := lt_of_lt_of_le (by norm_num) hp.1
-  have ha := one_sub_pow_mem_Icc (m := 10 ^ 3 - 2) (y₀ := 0.03155953)
-    (y₁ := 0.03156053) hp_pos hp.2 (by norm_num) (by norm_num)
-    (by norm_num; linarith [hp.1]) (by norm_num) (by norm_num)
-  replace ha := Set.Icc_subset_Icc (a₂ := 0.9689322) (b₂ := 0.9689333) (by norm_num)
-    (by norm_num) ha
-  replace hw : ((10 ^ 3 : ℕ) : ℝ) * √p ∈ Set.Icc 5.623413 5.623414 := by exact_mod_cast hw
-  refine abs_isolatedCountNormalBound_sub_lt (k₀ := 1.951347) (k₁ := 1.951384)
-    (v₀ := 1.81793) (v₁ := 1.817934) (e₀ := 3.916874) (e₁ := 3.916913)
-    (z₀ := 2.723451) (z₁ := 2.723489) (q₀ := 1.375013) (q₁ := 1.37505)
-    ?_ ?_ hp ?_ ?_ ?_ ?_ ha ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
-    hw ?_ ?_ <;> norm_num
+  rw [show (10 ^ 3 : ℝ) = ((10 ^ 3 : ℕ) : ℝ) by norm_num]
+  apply abs_isolatedCountNormalBound_rpow_sub_lt (p₀ := 0.000031622776) (p₁ := 0.000031622777)
+    (y₀ := 0.03155953) (y₁ := 0.03156053) (a₀ := 0.9689322) (a₁ := 0.9689333) (k₀ := 1.951347)
+    (k₁ := 1.951384) (v₀ := 1.81793) (v₁ := 1.817934) (e₀ := 3.916874) (e₁ := 3.916913)
+    (z₀ := 2.723451) (z₁ := 2.723489) (q₀ := 1.375013) (q₁ := 1.37505) (w₀ := 5.623413)
+    (w₁ := 5.623414) <;> norm_num
 
 /-- At `n = 10⁵` and `p = n ^ (-3/2)` the bound is `0.143`, to three significant digits. -/
 theorem abs_isolatedCountNormalBound_ten_pow_five_sub_lt :
     |isolatedCountNormalBound (10 ^ 5) ((10 ^ 5 : ℝ) ^ (-(3 / 2) : ℝ)) - 0.143| < 5e-4 := by
-  obtain ⟨hp, hw⟩ := rpow_mem_Icc (n := 10 ^ 5) (p₀ := 0.000000031622776)
-    (p₁ := 0.000000031622777) (w₀ := 17.782794) (w₁ := 17.782795) (by norm_num)
-    (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  generalize (10 ^ 5 : ℝ) ^ (-(3 / 2) : ℝ) = p at *
-  have hp_pos : 0 < p := lt_of_lt_of_le (by norm_num) hp.1
-  have ha := one_sub_pow_mem_Icc (m := 10 ^ 5 - 2) (y₀ := 0.00316221435)
-    (y₁ := 0.00316221456) hp_pos hp.2 (by norm_num) (by norm_num)
-    (by norm_num; linarith [hp.1]) (by norm_num) (by norm_num)
-  replace ha := Set.Icc_subset_Icc (a₂ := 0.996842779) (b₂ := 0.996842781) (by norm_num)
-    (by norm_num) ha
-  replace hw : ((10 ^ 5 : ℕ) : ℝ) * √p ∈ Set.Icc 17.782794 17.782795 := by exact_mod_cast hw
-  refine abs_isolatedCountNormalBound_sub_lt (k₀ := 1.995243) (k₁ := 1.995244)
-    (v₀ := 1.981101) (v₁ := 1.981102) (e₀ := 3.99205) (e₁ := 3.992052)
-    (z₀ := 2.817816) (z₁ := 2.817818) (q₀ := 1.410299) (q₁ := 1.4103)
-    ?_ ?_ hp ?_ ?_ ?_ ?_ ha ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
-    hw ?_ ?_ <;> norm_num
+  rw [show (10 ^ 5 : ℝ) = ((10 ^ 5 : ℕ) : ℝ) by norm_num]
+  apply abs_isolatedCountNormalBound_rpow_sub_lt (p₀ := 0.000000031622776) (p₁ := 0.000000031622777)
+    (y₀ := 0.00316221435) (y₁ := 0.00316221456) (a₀ := 0.996842779) (a₁ := 0.996842781)
+    (k₀ := 1.995243) (k₁ := 1.995244) (v₀ := 1.981101) (v₁ := 1.981102) (e₀ := 3.99205)
+    (e₁ := 3.992052) (z₀ := 2.817816) (z₁ := 2.817818) (q₀ := 1.410299) (q₁ := 1.4103)
+    (w₀ := 17.782794) (w₁ := 17.782795) <;> norm_num
 
 /-- At `n = 10⁷` and `p = n ^ (-3/2)` the bound is `0.0452`, to three significant digits. -/
 theorem abs_isolatedCountNormalBound_ten_pow_seven_sub_lt :
     |isolatedCountNormalBound (10 ^ 7) ((10 ^ 7 : ℝ) ^ (-(3 / 2) : ℝ)) - 0.0452| < 5e-5 := by
-  obtain ⟨hp, hw⟩ := rpow_mem_Icc (n := 10 ^ 7) (p₀ := 0.000000000031622776)
-    (p₁ := 0.000000000031622777) (w₀ := 56.234132) (w₁ := 56.234133) (by norm_num)
-    (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  generalize (10 ^ 7 : ℝ) ^ (-(3 / 2) : ℝ) = p at *
-  have hp_pos : 0 < p := lt_of_lt_of_le (by norm_num) hp.1
-  have ha := one_sub_pow_mem_Icc (m := 10 ^ 7 - 2) (y₀ := 0.000316227696)
-    (y₁ := 0.000316227707) hp_pos hp.2 (by norm_num) (by norm_num)
-    (by norm_num; linarith [hp.1]) (by norm_num) (by norm_num)
-  replace ha := Set.Icc_subset_Icc (a₂ := 0.9996838222) (b₂ := 0.9996838223) (by norm_num)
-    (by norm_num) ha
-  replace hw : ((10 ^ 7 : ℕ) : ℝ) * √p ∈ Set.Icc 56.234132 56.234133 := by exact_mod_cast hw
-  refine abs_isolatedCountNormalBound_sub_lt (k₀ := 1.999525) (k₁ := 1.999526)
-    (v₀ := 1.998103) (v₁ := 1.998104) (e₀ := 3.999208) (e₁ := 3.99921)
-    (z₀ := 2.827364) (z₁ := 2.827366) (q₀ := 1.413822) (q₁ := 1.413823)
-    ?_ ?_ hp ?_ ?_ ?_ ?_ ha ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
-    hw ?_ ?_ <;> norm_num
+  rw [show (10 ^ 7 : ℝ) = ((10 ^ 7 : ℕ) : ℝ) by norm_num]
+  apply abs_isolatedCountNormalBound_rpow_sub_lt (p₀ := 0.000000000031622776)
+    (p₁ := 0.000000000031622777) (y₀ := 0.000316227696) (y₁ := 0.000316227707) (a₀ := 0.9996838222)
+    (a₁ := 0.9996838223) (k₀ := 1.999525) (k₁ := 1.999526) (v₀ := 1.998103) (v₁ := 1.998104)
+    (e₀ := 3.999208) (e₁ := 3.99921) (z₀ := 2.827364) (z₁ := 2.827366) (q₀ := 1.413822)
+    (q₁ := 1.413823) (w₀ := 56.234132) (w₁ := 56.234133) <;> norm_num
 
 end TauCeti.Examples.SteinSparseIsolatedCount

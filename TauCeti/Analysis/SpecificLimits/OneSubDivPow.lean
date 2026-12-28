@@ -100,12 +100,10 @@ theorem isEquivalent_one_sub_one_sub_pow_sub {ι : Type*} {l : Filter ι} {n : �
     (fun i ↦ 1 - (1 - u i) ^ (n i - k)) ~[l] fun i ↦ n i * u i := by
   have hn' : Tendsto (fun i ↦ (n i : ℝ)) l atTop := tendsto_natCast_atTop_atTop.comp hn
   have hsub : (fun i ↦ ((n i - k : ℕ) : ℝ)) ~[l] fun i ↦ (n i : ℝ) := by
-    have hk : (fun _ ↦ -(k : ℝ)) =o[l] fun i ↦ (n i : ℝ) :=
-      isLittleO_const_left.2 (.inr (tendsto_norm_atTop_atTop.comp hn'))
-    refine hk.congr' ?_ .rfl
+    refine (IsEquivalent.refl.add_const_of_norm_tendsto_atTop (c := -(k : ℝ))
+      (tendsto_norm_atTop_atTop.comp hn')).congr_left ?_
     filter_upwards [hn.eventually_ge_atTop k] with i hi
-    rw [Pi.sub_apply, Nat.cast_sub hi]
-    ring
+    rw [Nat.cast_sub hi, sub_eq_add_neg]
   have hmul : (fun i ↦ ((n i - k : ℕ) : ℝ) * u i) ~[l] fun i ↦ n i * u i :=
     hsub.mul (.refl (u := u))
   exact (isEquivalent_one_sub_one_sub_pow (hmul.symm.tendsto_nhds h)).trans hmul
