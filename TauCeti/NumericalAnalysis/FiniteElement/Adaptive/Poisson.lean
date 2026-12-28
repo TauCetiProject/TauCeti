@@ -59,18 +59,13 @@ theorem IsGalerkinSolution.nonempty_and_mul_sum_le_sum_of_norm_gradient_sub_sq_l
     rw [huf.norm_gradient_sub_sq_eq_add hu hv] at hlt
     linarith only [hlt, huf.norm_gradient_sub_sq_eq_add hu huh, hrel,
       sq_nonneg ‖W1p.gradient ((uf : W1p μ Ω 2) - (v : W1p μ Ω 2))‖]
-  constructor
-  · by_contra! h
-    rw [h, sum_empty, mul_zero] at hjump
-    exact hjump.not_ge (by positivity)
-  · have hpos : 0 < D := hD.lt_of_ne fun h ↦ by
-      rw [← h, zero_mul] at hjump
-      exact hjump.not_ge (by positivity)
-    apply (mul_le_mul_iff_right₀ hpos).mp
-    calc D * (θ ^ 2 * ∑ i, η i) ≤ D * (θ ^ 2 * (B * e)) := by gcongr
-      _ = θ ^ 2 * B * D * e := by ring
-      _ ≤ 1 / 2 * e := by gcongr
-      _ ≤ _ := by linarith only [hjump]
+  obtain ⟨hD0, hS⟩ := ne_zero_and_ne_zero_of_mul ((show 0 ≤ e / 2 by positivity).trans_lt hjump).ne'
+  refine ⟨Finset.nonempty_of_sum_ne_zero hS, ?_⟩
+  apply (mul_le_mul_iff_right₀ (hD.lt_of_ne hD0.symm)).mp
+  calc D * (θ ^ 2 * ∑ i, η i) ≤ D * (θ ^ 2 * (B * e)) := by gcongr
+    _ = θ ^ 2 * B * D * e := by ring
+    _ ≤ 1 / 2 * e := by gcongr
+    _ ≤ _ := by linarith only [hjump]
 
 namespace SimplicialMesh
 
@@ -81,7 +76,8 @@ Assume efficiency with constant `B` for the squared indicators `η`. On admissib
 in cell count. With the overlay and cumulative closure bounds, quasi-minimal marking gives
 the rate `s` whenever `θ² B D ≤ 1/2`.
 
-The overlay assumption only asks that the overlay retain the competitor's trial space.
+The overlay must contain the competitor's trial space and add no more cells to `T n`
+than the competitor adds to `T 0`.
 The estimate includes the initial mesh, with weight one. -/
 theorem exists_enorm_gradient_sub_le_mul_approxClassNorm_of_discrete_reliability
     {s ρ K B D θ : ℝ} (hs : 0 < s) (hρ : ρ < 1) (hD : 0 ≤ D)
