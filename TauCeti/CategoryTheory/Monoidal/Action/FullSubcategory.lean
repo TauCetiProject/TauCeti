@@ -38,8 +38,8 @@ The comparison functors of full subcategories are then equivariant, in the sense
   again with the lineators of `F`.
 
 One can also restrict the acting category: a full monoidal subcategory `Q.FullSubcategory` of `C`
-acts on `D` through the inclusion, by Mathlib's
-`MonoidalLeftAction.actionOfMonoidalFunctorToEndofunctorMop`, with the associators and unitors of
+acts on `D` through the inclusion by `CategoryTheory.Functor.restrictMonoidalLeftAction`
+along `Q.ι`, with the associators and unitors of
 the action of `C`. Combining the two restrictions, `Q.FullSubcategory` acts on
 `P.FullSubcategory` as soon as `P (c ⊙ₗ d)` holds whenever `Q c` and `P d` do.
 
@@ -231,6 +231,7 @@ theorem restrictMonoidalLeftAction_actionAssocIso (c c' : Q.FullSubcategory) (d 
     αₗ c c' d = αₗ c.obj c'.obj d := by
   ext
   rw [Functor.restrictMonoidalLeftAction_actionAssocIso_hom, ι_δ, id_actionHomLeft]
+  -- Unfolding Q.ι and the restricted action identifies the source with the one for C.
   exact Category.id_comp _
 
 /-- The unitor of the restricted action is that of the action of `C`. -/
@@ -239,6 +240,7 @@ theorem restrictMonoidalLeftAction_actionUnitIso (d : D) :
     λₗ[Q.FullSubcategory] d = λₗ[C] d := by
   ext
   rw [Functor.restrictMonoidalLeftAction_actionUnitIso_hom, ι_η, id_actionHomLeft]
+  -- Unfolding Q.ι and the restricted action identifies the source with the one for C.
   exact Category.id_comp _
 
 end Restrict

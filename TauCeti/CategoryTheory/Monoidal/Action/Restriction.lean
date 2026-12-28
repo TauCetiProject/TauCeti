@@ -64,6 +64,7 @@ theorem restrictMonoidalLeftAction_actionAssocIso_hom (b b' : B) (X : D) :
     letI := G.restrictMonoidalLeftAction D
     (αₗ b b' X).hom = OplaxMonoidal.δ G b b' ⊵ₗ X ≫ (αₗ (G.obj b) (G.obj b') X).hom := by
   simp only [actionOfMonoidalFunctorToEndofunctorMop_actionAssocIso_hom, OplaxMonoidal.comp_δ]
+  -- The component of the unmopped composite is the composite of the components.
   rfl
 
 /-- The inverse of the associator of the restricted action is that of the action of `C`, followed by
@@ -72,6 +73,7 @@ theorem restrictMonoidalLeftAction_actionAssocIso_inv (b b' : B) (X : D) :
     letI := G.restrictMonoidalLeftAction D
     (αₗ b b' X).inv = (αₗ (G.obj b) (G.obj b') X).inv ≫ LaxMonoidal.μ G b b' ⊵ₗ X := by
   simp only [actionOfMonoidalFunctorToEndofunctorMop_actionAssocIso_inv, LaxMonoidal.comp_μ]
+  -- The component of the unmopped composite is the composite of the components.
   rfl
 
 /-- The unitor of the restricted action is that of the action of `C`, after the comparison
@@ -80,6 +82,7 @@ theorem restrictMonoidalLeftAction_actionUnitIso_hom (X : D) :
     letI := G.restrictMonoidalLeftAction D
     (λₗ[B] X).hom = OplaxMonoidal.η G ⊵ₗ X ≫ (λₗ[C] X).hom := by
   simp only [actionOfMonoidalFunctorToEndofunctorMop_actionUnitIso_hom, OplaxMonoidal.comp_η]
+  -- The component of the unmopped composite is the composite of the components.
   rfl
 
 /-- The inverse of the unitor of the restricted action is that of the action of `C`, followed by the
@@ -88,6 +91,7 @@ theorem restrictMonoidalLeftAction_actionUnitIso_inv (X : D) :
     letI := G.restrictMonoidalLeftAction D
     (λₗ[B] X).inv = (λₗ[C] X).inv ≫ LaxMonoidal.ε G ⊵ₗ X := by
   simp only [actionOfMonoidalFunctorToEndofunctorMop_actionUnitIso_inv, LaxMonoidal.comp_ε]
+  -- The component of the unmopped composite is the composite of the components.
   rfl
 
 end Action
@@ -97,7 +101,7 @@ variable {D E : Type*} [Category* D] [Category* E] [MonoidalLeftAction C D]
 
 /-- A lax left-linear functor for the action of `C` is lax left-linear for the restricted actions of
 `B`, with the same lineators. -/
-@[expose, instance_reducible]
+@[instance_reducible]
 def restrictLaxLeftLinear [F.LaxLeftLinear C] :
     letI := G.restrictMonoidalLeftAction D
     letI := G.restrictMonoidalLeftAction E
@@ -115,6 +119,7 @@ def restrictLaxLeftLinear [F.LaxLeftLinear C] :
         rw [F.map_comp, ← μₗ_naturality_left_assoc, μₗ_associativity, Category.assoc]
       rw [restrictMonoidalLeftAction_actionAssocIso_hom,
         restrictMonoidalLeftAction_actionAssocIso_hom]
+      -- Rewriting the constraint leaves the action of b, definitionally that of G.obj b.
       exact h
     μₗ_unitality X := by
       have h : OplaxMonoidal.η G ⊵ₗ F.obj X ≫ (λₗ (F.obj X)).hom =
@@ -122,11 +127,12 @@ def restrictLaxLeftLinear [F.LaxLeftLinear C] :
         rw [F.map_comp, ← μₗ_naturality_left_assoc, ← μₗ_unitality]
       rw [restrictMonoidalLeftAction_actionUnitIso_hom,
         restrictMonoidalLeftAction_actionUnitIso_hom]
+      -- Rewriting the constraint leaves the action of b, definitionally that of G.obj b.
       exact h }
 
 /-- An oplax left-linear functor for the action of `C` is oplax left-linear for the restricted
 actions of `B`, with the same lineators. -/
-@[expose, instance_reducible]
+@[instance_reducible]
 def restrictOplaxLeftLinear [F.OplaxLeftLinear C] :
     letI := G.restrictMonoidalLeftAction D
     letI := G.restrictMonoidalLeftAction E
@@ -144,6 +150,7 @@ def restrictOplaxLeftLinear [F.OplaxLeftLinear C] :
         rw [F.map_comp, ← δₗ_naturality_left_assoc, δₗ_associativity, Category.assoc]
       rw [restrictMonoidalLeftAction_actionAssocIso_hom,
         restrictMonoidalLeftAction_actionAssocIso_hom]
+      -- Rewriting the constraint leaves the action of b, definitionally that of G.obj b.
       exact h
     δₗ_unitality_inv X := by
       have h : (λₗ (F.obj X)).inv ≫ LaxMonoidal.ε G ⊵ₗ F.obj X =
@@ -151,11 +158,12 @@ def restrictOplaxLeftLinear [F.OplaxLeftLinear C] :
         rw [F.map_comp, Category.assoc, δₗ_naturality_left, δₗ_unitality_inv, Category.assoc]
       rw [restrictMonoidalLeftAction_actionUnitIso_inv,
         restrictMonoidalLeftAction_actionUnitIso_inv]
+      -- Rewriting the constraint leaves the action of b, definitionally that of G.obj b.
       exact h }
 
 /-- A left-linear functor for the action of `C` is left-linear for the restricted actions of `B`,
 with the same lineators. -/
-@[expose, instance_reducible]
+@[instance_reducible]
 def restrictLeftLinear [F.LeftLinear C] :
     letI := G.restrictMonoidalLeftAction D
     letI := G.restrictMonoidalLeftAction E
@@ -165,5 +173,39 @@ def restrictLeftLinear [F.LeftLinear C] :
   { G.restrictLaxLeftLinear F, G.restrictOplaxLeftLinear F with
     μₗ_comp_δₗ b X := LeftLinear.μₗ_comp_δₗ F (G.obj b) X
     δₗ_comp_μₗ b X := LeftLinear.δₗ_comp_μₗ F (G.obj b) X }
+
+/-- The μₗ lineator at `b` is the original lineator at `G.obj b`. -/
+@[simp]
+theorem restrictLaxLeftLinear_μₗ [F.LaxLeftLinear C] (b : B) (X : D) :
+    letI := G.restrictMonoidalLeftAction D
+    letI := G.restrictMonoidalLeftAction E
+    letI := G.restrictLaxLeftLinear F
+    μₗ F b X = μₗ F (G.obj b) X := by
+  rfl
+
+/-- The δₗ lineator at `b` is the original lineator at `G.obj b`. -/
+@[simp]
+theorem restrictOplaxLeftLinear_δₗ [F.OplaxLeftLinear C] (b : B) (X : D) :
+    letI := G.restrictMonoidalLeftAction D
+    letI := G.restrictMonoidalLeftAction E
+    letI := G.restrictOplaxLeftLinear F
+    δₗ F b X = δₗ F (G.obj b) X := by
+  rfl
+
+/-- The μₗ lineator at `b` is the original lineator at `G.obj b`. -/
+theorem restrictLeftLinear_μₗ [F.LeftLinear C] (b : B) (X : D) :
+    letI := G.restrictMonoidalLeftAction D
+    letI := G.restrictMonoidalLeftAction E
+    letI := G.restrictLeftLinear F
+    μₗ F b X = μₗ F (G.obj b) X := by
+  rfl
+
+/-- The δₗ lineator at `b` is the original lineator at `G.obj b`. -/
+theorem restrictLeftLinear_δₗ [F.LeftLinear C] (b : B) (X : D) :
+    letI := G.restrictMonoidalLeftAction D
+    letI := G.restrictMonoidalLeftAction E
+    letI := G.restrictLeftLinear F
+    δₗ F b X = δₗ F (G.obj b) X := by
+  rfl
 
 end CategoryTheory.Functor

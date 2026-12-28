@@ -47,6 +47,7 @@ def restrict :
                 G.obj k ⊴ₗ (X.iso (G.obj k')).hom ≫ (X.iso (G.obj k)).hom := by
             rw [Category.assoc, ← X.iso_tensor, X.iso_naturality]
           rw [restrictMonoidalLeftAction_actionAssocIso_hom]
+          -- The restricted action of k is definitionally the action of φ k.
           exact h }
     map f :=
       { hom := f.hom
@@ -97,6 +98,7 @@ theorem full_restrict (hφ : Function.Surjective φ) :
       refine ⟨{ hom := f.hom, comm := ?_ }, hom_ext rfl⟩
       rintro ⟨h⟩
       obtain ⟨k, rfl⟩ := hφ h
+      -- The action of k in the restricted category is definitionally that of φ k.
       exact f.comm ⟨k⟩ }
 
 end TauCeti.EquivariantObject
