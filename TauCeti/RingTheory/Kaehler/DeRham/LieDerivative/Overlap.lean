@@ -12,6 +12,11 @@ public import TauCeti.RingTheory.Kaehler.DeRham.LieDerivative.Basic
 
 After restriction to the intersection, the Čech differential is the difference
 of the two components. The involution supplies the sign in form degree.
+
+On a double intersection, contraction by the difference of two local lifts corrects the
+Lie derivative in the Čech–de Rham action. For this signed action see Katz–Oda (1968),
+§3, Theorem 2 and Katz (1972), (3.4.1.5), as cited in §3.3 of the Gauss–Manin roadmap.
+We check commutation with the total differential for this two-open specialization.
 -/
 
 public section

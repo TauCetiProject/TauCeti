@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.AsymptoticallyEuclidean.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Distance
 import Mathlib.Algebra.Order.Chebyshev
+import TauCeti.Analysis.Normed.Module.Ball.Retraction
 
 /-!
 # The Riemannian distance on an asymptotically Euclidean end
@@ -43,6 +44,8 @@ metric, `φ` tends to infinity along the cobounded filter of `ℝⁿ`.
 * `TauCeti.IsAsymptoticallyEuclideanEnd.dist_le_of_norm_mfderiv_le`: the distance between the
   images of the endpoints of a segment in the exterior is at most the maximal length of the
   differential applied to the segment's direction.
+* `TauCeti.IsAsymptoticallyEuclideanEnd.exists_norm_eq_dist_le`: a radial distance bound from
+  a coordinate sphere under an upper bound on the differential.
 * `TauCeti.IsAsymptoticallyEuclideanEnd.isLittleO_dist_sub_norm`: for `t > 0` and every point `p`,
   `d(p, φ x) = ‖x‖ + o(‖x‖)` as `‖x‖ → ∞`, and
   `TauCeti.IsAsymptoticallyEuclideanEnd.tendsto_dist_div_norm`: `d(p, φ x) / ‖x‖ → 1`.
@@ -313,6 +316,32 @@ theorem dist_le_of_norm_mfderiv_le (h : IsAsymptoticallyEuclideanEnd I t R φ)
         (hseg hz))).of_le (by simp)) hK)
 
 omit [IsManifold I ∞ M] in
+/-- If the differential stretches lengths by at most a factor of `K` on the closed annulus
+`a ≤ ‖z‖ ≤ ‖x‖`, then some point `y` on the sphere of radius `a` satisfies
+`dist (φ y) (φ x) ≤ K * (‖x‖ - a)`. -/
+theorem exists_norm_eq_dist_le (h : IsAsymptoticallyEuclideanEnd I t R φ)
+    {a K : ℝ} {x : EuclideanSpace ℝ (Fin n)} (ha : R < a) (hx : a ≤ ‖x‖)
+    (hK : ∀ z, a ≤ ‖z‖ → ‖z‖ ≤ ‖x‖ → ∀ v : EuclideanSpace ℝ (Fin n),
+      ‖mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ z v‖ ≤ K * ‖v‖) :
+    ∃ y, ‖y‖ = a ∧ dist (φ y) (φ x) ≤ K * (‖x‖ - a) := by
+  have ha0 := h.radius_pos.trans ha
+  let x₀ := radialRetraction a x
+  have hx₀ : ‖x₀‖ = a := (norm_radialRetraction ha0.le x).trans (min_eq_right hx)
+  have hnorm : ‖x - x₀‖ = ‖x‖ - a :=
+    (norm_sub_radialRetraction ha0.le x).trans (max_eq_left (sub_nonneg.mpr hx))
+  have hseg {z} (hz : z ∈ segment ℝ x₀ x) : a ≤ ‖z‖ := by
+    rw [segment_symm] at hz
+    have hz' := norm_sub_le_of_mem_segment hz
+    rw [norm_sub_rev x₀ x, hnorm] at hz'
+    linarith [norm_le_norm_add_norm_sub z x]
+  have hball : segment ℝ x₀ x ⊆ closedBall 0 ‖x‖ :=
+    (convex_closedBall _ _).segment_subset (by simpa [hx₀] using hx) (by simp)
+  refine ⟨x₀, hx₀, ?_⟩
+  rw [← hnorm]
+  exact h.dist_le_of_norm_mfderiv_le (fun z hz ↦ by simpa using ha.trans_le (hseg hz))
+    fun z hz ↦ hK z (hseg hz) (mem_closedBall_zero_iff.mp (hball hz)) _
+
+omit [IsManifold I ∞ M] in
 /-- The upper half of the asymptotics: for `ε > 0`, the distance from a fixed point is at most
 `(1 + ε) ‖x‖` up to an additive constant, outside a large ball. -/
 private theorem exists_dist_le (h : IsAsymptoticallyEuclideanEnd I t R φ) (ht : 0 < t) (p : M)
@@ -333,31 +362,9 @@ private theorem exists_dist_le (h : IsAsymptoticallyEuclideanEnd I t R φ) (ht :
     (hp.comp_continuousOn (h.contMDiffOn.continuousOn.mono
       fun y hy ↦ (hext (mem_sphere_zero_iff_norm.1 hy).ge).2))
   refine ⟨a, K, fun x hx ↦ ?_⟩
-  have hx0 : 0 < ‖x‖ := ha0.trans hx
-  -- The radial segment from `x₀ = (a / ‖x‖) x` on the sphere of radius `a` to `x`.
-  set x₀ := (a / ‖x‖) • x
-  have hq0 : 0 ≤ a / ‖x‖ := div_nonneg ha0.le hx0.le
-  have hq1 : a / ‖x‖ ≤ 1 := (div_le_one hx0).2 hx.le
-  have hx₀ : ‖x₀‖ = a := by
-    rw [norm_smul, Real.norm_of_nonneg hq0, div_mul_cancel₀ _ hx0.ne']
-  have hseg {z} (hz : z ∈ segment ℝ x₀ x) : a ≤ ‖z‖ := by
-    rw [segment_eq_image'] at hz
-    obtain ⟨θ, hθ, rfl⟩ := hz
-    have hz : x₀ + θ • (x - x₀) = (a / ‖x‖ + θ * (1 - a / ‖x‖)) • x := by
-      simp only [x₀]
-      module
-    have hθq : 0 ≤ θ * (1 - a / ‖x‖) := mul_nonneg hθ.1 (by linarith)
-    beta_reduce
-    rw [hz, norm_smul, Real.norm_of_nonneg (by linarith), add_mul, div_mul_cancel₀ _ hx0.ne']
-    nlinarith
-  have hnorm : ‖x - x₀‖ = ‖x‖ - a := by
-    rw [show x - x₀ = (1 - a / ‖x‖) • x by simp only [x₀]; module, norm_smul,
-      Real.norm_of_nonneg (by linarith), sub_mul, one_mul, div_mul_cancel₀ _ hx0.ne']
-  have hseg_dist : dist (φ x₀) (φ x) ≤ (1 + ε) * ‖x‖ - (1 + ε) * a := by
-    rw [← mul_sub, ← hnorm]
-    refine h.dist_le_of_norm_mfderiv_le (fun z hz ↦ (hext (hseg hz)).2) fun z hz ↦ ?_
-    linarith [le_abs_self (‖mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ z (x - x₀)‖ - ‖x - x₀‖),
-      hr (hext (hseg hz)).1 (x - x₀)]
+  have ha : R < a := by linarith [le_max_right r R]
+  obtain ⟨x₀, hx₀, hseg_dist⟩ := h.exists_norm_eq_dist_le ha hx.le (K := 1 + ε)
+    fun z hz _ v ↦ by linarith [(abs_le.mp (hr (hext hz).1 v)).2]
   have hKx : dist p (φ x₀) ≤ K := (Real.le_norm_self _).trans (hK x₀ (by simp [hx₀]))
   linarith [dist_triangle p (φ x₀) (φ x), mul_nonneg (by linarith : (0 : ℝ) ≤ 1 + ε) ha0.le]
 

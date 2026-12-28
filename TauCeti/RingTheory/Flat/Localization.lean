@@ -9,6 +9,8 @@ public import Mathlib.RingTheory.Flat.Localization
 public import Mathlib.RingTheory.RingHom.Flat
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 import Mathlib.RingTheory.Flat.Tensor
+import TauCeti.RingTheory.Flat.Tower
+import TauCeti.RingTheory.LocalRing.Localization
 import TauCeti.RingTheory.Localization.Module.TensorProduct
 
 /-!
@@ -46,6 +48,8 @@ since the localized ring is flat over `S`.
   for each prime `q ≤ m`.
 * `Module.Flat.localization_atPrime_tensorProduct`: for a prime `q` of `R' ⊗[R] S` over `q₀` in `S`
   with `S_{q₀}` flat over `R`, the local ring at `q` is flat over `R'`.
+* `Module.Flat.of_isLocalization_atPrime_of_flat`: if a local ring `T` is flat over `R` and over an
+  `R`-algebra `S`, and lies over the prime `q` of `S`, then `S_q` is flat over `R`.
 * `IsLocalizedModule.flat`: a localization of a flat module is flat over the base ring.
 -/
 
@@ -189,6 +193,27 @@ theorem localization_atPrime_tensorProduct {R' : Type*} [CommSemiring R'] [Algeb
     rintro _ ⟨x, hx, rfl⟩
     exact hx
   exact of_isLocalization_of_le hle (Localization M) (Localization.AtPrime q)
+
+/-- **Flatness of a local ring descends along a flat map out of it.** Let `T` be a local ring over
+an `R`-algebra `S`, flat over both `R` and `S`, whose maximal ideal lies over the prime `q` of `S`.
+Then `S_q` is flat over `R`, because the local homomorphism `S_q → T` is faithfully flat. -/
+theorem of_isLocalization_atPrime_of_flat (R S T : Type*) [CommRing R] [CommRing S] [CommRing T]
+    [Algebra R S] [Algebra S T] [Algebra R T] [IsScalarTower R S T] [IsLocalRing T] [Flat R T]
+    [Flat S T] (q : Ideal S) [q.IsPrime] [(IsLocalRing.maximalIdeal T).LiesOver q] (K : Type*)
+    [CommRing K] [Algebra S K] [Algebra R K] [IsScalarTower R S K] [IsLocalization.AtPrime K q] :
+    Flat R K := by
+  have : IsLocalRing K := IsLocalization.AtPrime.isLocalRing K q
+  have hu (s : q.primeCompl) : IsUnit (algebraMap S T s) := by
+    by_contra h
+    exact s.property ((Ideal.mem_of_liesOver (IsLocalRing.maximalIdeal T) q _).2 h)
+  let : Algebra K T := (IsLocalization.lift hu).toAlgebra
+  have : IsScalarTower S K T := .of_algebraMap_eq' (IsLocalization.lift_comp hu).symm
+  have : IsScalarTower R K T := .to₁₃₄ R S K T
+  have : Flat K T := (Module.flat_iff_of_isLocalization K q.primeCompl T).2 ‹_›
+  have : IsLocalHom (algebraMap K T) :=
+    IsLocalization.AtPrime.isLocalHom_lift q hu (Ideal.over_def (IsLocalRing.maximalIdeal T) q).le
+  have : Module.FaithfullyFlat K T := .of_flat_of_isLocalHom
+  exact .of_faithfullyFlat_of_flat R K T
 
 end Module.Flat
 
