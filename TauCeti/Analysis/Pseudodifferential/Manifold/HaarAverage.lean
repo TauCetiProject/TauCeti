@@ -18,6 +18,7 @@ import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Pseudodifferential.CoordinateChange.Average
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Pseudodifferential.OutputSupport.Classical
+import TauCeti.Geometry.Diffeomorphism.Action
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.Splitting
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
@@ -87,7 +88,7 @@ A Lie group acting smoothly on `M` satisfies the smoothness hypothesis on the in
 ## The argument
 
 Since `G` is compact, every compact set `K ⊆ M` lies in a compact set invariant under the action
-(`TauCeti.exists_isCompact_superset_forall_apply_mem_iff`). Over `K` the average of a classical
+(`Diffeomorph.exists_isCompact_superset_forall_apply_mem_iff`). Over `K` the average of a classical
 operator `P` is therefore that of `f P θ`, for compactly supported smooth functions `f` and `θ` with
 `f = 1` near the invariant compact set and `f P θ = f P`. This operator is split exactly into
 finitely many pieces `r P χ` between cutoffs in charts

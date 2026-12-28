@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.HaarAverage
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Basic
+import TauCeti.Geometry.Diffeomorphism.Action
 import TauCeti.Geometry.Manifold.VectorBundle.Section.CutoffFrame.Action
 import TauCeti.Geometry.Manifold.VectorBundle.Section.CutoffFrame.Square
 import TauCeti.Topology.VectorBundle.Dual
@@ -49,9 +50,10 @@ not computed here.
 ## The argument
 
 The average is first computed over a compact set. Since `G` is compact, every compact set lies in
-one invariant under the action (`TauCeti.exists_isCompact_superset_forall_apply_mem_iff`), and the
-outputs of the moved operators over a compact set `K₁` only depend on inputs on an invariant compact
-set `K₂ ⊇ K₁` (`TauCeti.IsSectionProperlySupported.exists_isCompact_superset_forall_apply_symm_eq`).
+one invariant under the action (`Diffeomorph.exists_isCompact_superset_forall_apply_mem_iff`), and
+the outputs of the moved operators over a compact set `K₁` only depend on inputs on an invariant
+compact set `K₂ ⊇ K₁`
+(`TauCeti.IsSectionProperlySupported.exists_isCompact_superset_forall_apply_symm_eq`).
 Choose finitely many trivializations `tₖ` of `F`, smooth functions `gₖ` supported in their base sets
 with `∑ₖ gₖ² = 1` on `K₂` (`IsCompact.exists_sum_sq_eq_one_trivializationAt`), and a basis `(bⱼ)` of
 the model fibre; likewise for `E`. Over `K₂` every section `h` of `F` is
@@ -273,9 +275,11 @@ theorem IsSectionProperlySupported.exists_isCompact_superset_forall_apply_symm_e
     ∃ K' : Set M, IsCompact K' ∧ K ⊆ K' ∧ (∀ g x, ρ g x ∈ K' ↔ x ∈ K') ∧
       ∀ x ∈ K, ∀ g, ∀ u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯, (∀ y ∈ K', u y = v y) →
         P u ((ρ g).symm x) = P v ((ρ g).symm x) := by
-  obtain ⟨K₁, hK₁, hKK₁, hK₁ρ⟩ := exists_isCompact_superset_forall_apply_mem_iff hρ hK
+  obtain ⟨K₁, hK₁, hKK₁, hK₁ρ⟩ :=
+    Diffeomorph.exists_isCompact_superset_forall_apply_mem_iff hρ hK
   obtain ⟨L, hL, hPL⟩ := hP.exists_isCompact_forall_eqOn hK₁
-  obtain ⟨K₂, hK₂, hLK₂, hK₂ρ⟩ := exists_isCompact_superset_forall_apply_mem_iff hρ (hL.union hK₁)
+  obtain ⟨K₂, hK₂, hLK₂, hK₂ρ⟩ :=
+    Diffeomorph.exists_isCompact_superset_forall_apply_mem_iff hρ (hL.union hK₁)
   exact ⟨K₂, hK₂, fun x hx ↦ hLK₂ (.inr (hKK₁ hx)), hK₂ρ, fun x hx g u v huv ↦
     hPL u v (fun y hy ↦ huv y (hLK₂ (.inl hy))) _ ((hK₁ρ g _).1 (by simpa using hKK₁ hx))⟩
 
@@ -372,9 +376,11 @@ private theorem exists_isCompact_forall_apply_eq_zero [T2Space M] [CompactSpace 
     ∃ K' : Set M, IsCompact K' ∧
       (∀ s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯, s.tsupport ⊆ K → ∀ x ∉ K', T s x = 0) ∧
         ∀ s, (∀ᶠ y in 𝓝ˢ K', s y = 0) → ∀ x ∈ K, T s x = 0 := by
-  obtain ⟨K₁, hK₁, hKK₁, hK₁ρ⟩ := exists_isCompact_superset_forall_apply_mem_iff hρ hK
+  obtain ⟨K₁, hK₁, hKK₁, hK₁ρ⟩ :=
+    Diffeomorph.exists_isCompact_superset_forall_apply_mem_iff hρ hK
   obtain ⟨K₂, hK₂, hP₁, hP₂⟩ := isSectionProperlySupported_iff.1 hP K₁ hK₁
-  obtain ⟨K', hK', hK₂K', hK'ρ⟩ := exists_isCompact_superset_forall_apply_mem_iff hρ hK₂
+  obtain ⟨K', hK', hK₂K', hK'ρ⟩ :=
+    Diffeomorph.exists_isCompact_superset_forall_apply_mem_iff hρ hK₂
   -- `T s` vanishes at `x` when all the `P (σ_g s)` vanish at `(ρ g)⁻¹ x`.
   have hT0 (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (x : M)
       (h : ∀ g, P (σ g s) ((ρ g).symm x) = 0) : T s x = 0 := by
