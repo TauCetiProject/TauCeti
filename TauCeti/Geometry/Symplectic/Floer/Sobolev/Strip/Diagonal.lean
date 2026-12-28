@@ -65,28 +65,16 @@ theorem diagonalCauchyRiemannJetCoeff_apply (lam : ι → ℝ → ℝ) (z : ℝ 
       v.2.1 j + Complex.I * v.2.2 j - lam j z.1 * v.1 j := by
   simp [diagonalCauchyRiemannJetCoeff, sub_eq_add_neg]
 
-/-- The zeroth-order term of `∂s + i ∂t - diag (λ s)` as a sum over the coordinates. -/
-private theorem pi_neg_smul_proj_eq_sum [DecidableEq ι] (lam : ι → ℝ → ℝ) (z : ℝ × ℝ) :
-    (ContinuousLinearMap.pi fun j ↦ -lam j z.1 • .proj j : (ι → ℂ) →L[ℝ] (ι → ℂ)) =
-      ∑ j, -lam j z.1 • (ContinuousLinearMap.single ℝ (fun _ : ι ↦ ℂ) j).comp (.proj j) := by
-  ext x i
-  simp [Finset.sum_apply, Pi.single_apply]
-
 /-- For measurable and bounded `λ` the coefficients of `∂s + i ∂t - diag (λ s)` are essentially
 bounded. -/
 theorem memLp_diagonalCauchyRiemannJetCoeff {lam : ι → ℝ → ℝ} (hlam : ∀ j, Measurable (lam j))
     {K : ℝ} (hK : ∀ j s, ‖lam j s‖ ≤ K) :
     MemLp (diagonalCauchyRiemannJetCoeff lam) ∞ stripMeasure := by
-  classical
   refine memLp_top_firstOrderJetCoeff (memLp_top_const _) ?_
-  simp only [pi_neg_smul_proj_eq_sum]
-  refine memLp_top_of_bound
-    (C := ∑ j, K * ‖(ContinuousLinearMap.single ℝ (fun _ : ι ↦ ℂ) j).comp
-      (.proj j : (ι → ℂ) →L[ℝ] ℂ)‖)
-    (Finset.aestronglyMeasurable_fun_sum _ fun j _ ↦
-      ((hlam j).comp measurable_fst).neg.aestronglyMeasurable.smul_const _)
-    (.of_forall fun z ↦ ?_)
-  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ ↦ ?_)
+  refine (ContinuousLinearMap.piEquivL ℝ (ι → ℂ) fun _ : ι ↦ ℂ).toContinuousLinearMap.comp_memLp'
+    (memLp_pi_iff.2 fun j ↦ memLp_top_of_bound (C := K * ‖(.proj j : (ι → ℂ) →L[ℝ] ℂ)‖)
+      (((hlam j).comp measurable_fst).neg.aestronglyMeasurable.smul_const _)
+      (.of_forall fun z ↦ ?_))
   rw [norm_smul, norm_neg]
   gcongr
   exact hK j _

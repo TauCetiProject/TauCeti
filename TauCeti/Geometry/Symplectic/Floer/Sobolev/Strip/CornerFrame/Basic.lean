@@ -150,21 +150,13 @@ private theorem exp_neg_cornerWeight_mul_le {B C : ℝ} (hC : 0 ≤ C) {α β : 
   gcongr
   linarith
 
-/-- The map `v ↦ (x ↦ x j • v)`. -/
-private def coordSMulL (j : ι) : E →L[ℝ] (ι → ℂ) →L[ℝ] E :=
-  (ContinuousLinearMap.compL ℝ (ι → ℂ) ℂ E |>.flip (.proj j)).comp
-    (ContinuousLinearMap.lsmul ℝ ℂ).flip
-
-private theorem coordSMulL_apply (j : ι) (v : E) (x : ι → ℂ) : coordSMulL j v x = x j • v := by
-  simp [coordSMulL]
-
 /-- The frame `x ↦ ∑ x_j exp(-w_j) a_j` of `E`. -/
 private def frameCLM (a : ι → ℝ × ℝ → E) (α β : ι → ℝ) (z : ℝ × ℝ) : (ι → ℂ) →L[ℝ] E :=
-  ∑ j, coordSMulL j (unitFrame a α β j z)
+  ∑ j, ContinuousLinearMap.smulRightL ℝ ℝ ℂ (ι → ℂ) E (.proj j) (unitFrame a α β j z)
 
 private theorem frameCLM_apply (z : ℝ × ℝ) (x : ι → ℂ) :
     frameCLM a α β z x = ∑ j, x j • unitFrame a α β j z := by
-  simp [frameCLM, coordSMulL_apply]
+  simp [frameCLM]
 
 private theorem frameCLM_apply_eq_sum_smul (z : ℝ × ℝ) (x : ι → ℂ) :
     frameCLM a α β z x = ∑ j, (rexp (-cornerWeight (α j) (β j) z.1) • x j) • a j z := by
@@ -182,13 +174,16 @@ theorem finiteDimensional : FiniteDimensional ℂ E := Module.finite_of_rank_eq_
 /-- The frame is `C²`. -/
 private theorem contDiff_frameCLM : ContDiff ℝ 2 (frameCLM a α β) :=
   ContDiff.sum fun j _ ↦
-    (contDiff_unitFrame (h.contDiff j)).continuousLinearMap_comp (coordSMulL (ι := ι) (E := E) j)
+    (contDiff_unitFrame (h.contDiff j)).continuousLinearMap_comp
+      (ContinuousLinearMap.smulRightL ℝ ℝ ℂ (ι → ℂ) E (.proj j))
 
 /-- The derivative of the frame is the frame of the derivatives. -/
 private theorem hasFDerivAt_frameCLM (z : ℝ × ℝ) : HasFDerivAt (frameCLM a α β)
-    (∑ j, (coordSMulL (ι := ι) (E := E) j).comp (fderiv ℝ (unitFrame a α β j) z)) z :=
-  HasFDerivAt.fun_sum fun j _ ↦ (coordSMulL (ι := ι) (E := E) j).hasFDerivAt.comp z
-    (f := unitFrame a α β j)
+    (∑ j, (ContinuousLinearMap.smulRightL ℝ ℝ ℂ (ι → ℂ) E (.proj j)).comp
+      (fderiv ℝ (unitFrame a α β j) z)) z :=
+  HasFDerivAt.fun_sum fun j _ ↦
+    (ContinuousLinearMap.smulRightL ℝ ℝ ℂ (ι → ℂ) E (.proj j)).hasFDerivAt.comp z
+      (f := unitFrame a α β j)
     ((contDiff_unitFrame (h.contDiff j)).differentiable two_ne_zero z).hasFDerivAt
 
 /-- The scaled frame and its derivative are bounded, and it is bounded below. -/
@@ -241,9 +236,10 @@ private theorem exists_bounds_frameCLM : ∃ c > 0, ∃ B : ℝ, ∀ z,
     (∀ x : ι → ℂ, c * ‖x‖ ≤ ‖frameCLM a α β z x‖) ∧ ‖frameCLM a α β z‖ ≤ B ∧
       ‖fderiv ℝ (frameCLM a α β) z‖ ≤ B := by
   obtain ⟨c, hc, B, hbd⟩ := h.exists_bounds_unitFrame
-  refine ⟨c, hc, ∑ j, ‖coordSMulL (ι := ι) (E := E) j‖ * B, fun z ↦ ⟨(hbd z).1, ?_, ?_⟩⟩
+  refine ⟨c, hc, ∑ j, ‖ContinuousLinearMap.smulRightL ℝ ℝ ℂ (ι → ℂ) E (.proj j)‖ * B,
+    fun z ↦ ⟨(hbd z).1, ?_, ?_⟩⟩
   · refine norm_sum_le_of_le _ fun j _ ↦ ?_
-    exact ((coordSMulL (ι := ι) (E := E) j).le_opNorm _).trans (by gcongr; exact ((hbd z).2 j).1)
+    exact (ContinuousLinearMap.le_opNorm _ _).trans (by gcongr; exact ((hbd z).2 j).1)
   · rw [(h.hasFDerivAt_frameCLM z).fderiv]
     refine norm_sum_le_of_le (E := ℝ × ℝ →L[ℝ] (ι → ℂ) →L[ℝ] E) _ fun j _ ↦ ?_
     exact (ContinuousLinearMap.opNorm_comp_le _ _).trans (by gcongr; exact ((hbd z).2 j).2)
@@ -268,14 +264,14 @@ private theorem cauchyRiemannJetCoeff_comp_frameJetCoeff_ae_eq [FiniteDimensiona
   refine ContinuousLinearMap.ext fun v ↦ ?_
   simp only [ContinuousLinearMap.comp_apply, frameJetCoeff_apply, cauchyRiemannJetCoeff_apply,
     (h.hasFDerivAt_frameCLM z).fderiv, AlmostComplexStructure.ofComplexModule_apply, sum_apply,
-    frameCLM_apply, coordSMulL_apply, diagonalCauchyRiemannJetCoeff_apply, ← Finset.sum_add_distrib,
-    Finset.smul_sum]
+    frameCLM_apply, ContinuousLinearMap.smulRightL_apply_apply,
+    diagonalCauchyRiemannJetCoeff_apply, ← Finset.sum_add_distrib, Finset.smul_sum]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [(hasFDerivAt_unitFrame (h.contDiff j) z).fderiv]
   have hj := eq_neg_of_add_eq_zero_left (hCR j)
   simp only [smul_apply, sub_apply, ContinuousLinearMap.smulRight_apply,
-    ContinuousLinearMap.coe_fst', smul_eq_mul, mul_one, mul_zero, zero_smul, sub_zero, hj,
-    unitFrame, ← Complex.coe_smul]
+    ContinuousLinearMap.proj_apply, ContinuousLinearMap.coe_fst', smul_eq_mul, mul_one, mul_zero,
+    zero_smul, sub_zero, hj, unitFrame, ← Complex.coe_smul]
   module
 
 omit h in

@@ -112,13 +112,10 @@ local notation "𝕊" ε:max => Complex.im ⁻¹' Ioo (-ε) (1 + ε)
 /-- The derivative of the elementary symmetric coordinates of `v : ℂ → Sym ℂ 2`. -/
 local notation:max "𝒟" v:max z:max => deriv (fun t ↦ Sym.coeffEquiv ℂ 2 (v t)) z
 
-/-- The determinant of two vectors in `ℂ²`. -/
-private def det₂ (u w : Fin 2 → ℂ) : ℂ := u 0 * w 1 - u 1 * w 0
-
 /-- The vectors `u` and `w` are at most of the sizes `E` and `E'`, and their determinant is at least
 of the size `E E'`, up to the constant `C`. -/
 private abbrev FrameBounds (u w : Fin 2 → ℂ) (C E E' : ℝ) : Prop :=
-  ‖u‖ ≤ C * E ∧ ‖w‖ ≤ C * E' ∧ ‖(det₂ u w)⁻¹‖ ≤ C * (E * E')⁻¹
+  ‖u‖ ≤ C * E ∧ ‖w‖ ≤ C * E' ∧ ‖(Matrix.of ![u, w]).det⁻¹‖ ≤ C * (E * E')⁻¹
 
 /-! ### The strip -/
 
@@ -422,18 +419,18 @@ private theorem IsCornerEnd.exists_norm_det_inv_le {v : ℂ → Sym ℂ 2} {H : 
     {p : Fin 2 → ℂ → ℂ} {θ : Fin 2 → ℝ} (h : IsCornerEnd v H p θ) (hH : IsOpen H) {g k : ℂ → ℂ}
     {L : ℂ → ℝ} {c : ℝ} (hc : 0 < c) (hL : ∀ z ∈ H, c * L z ≤ ‖g z * (p 0 z - p 1 z)‖)
     (hL₀ : ∀ z ∈ H, 0 < L z) :
-    ∃ C, ∀ z ∈ H, ‖(det₂ (𝒟 v z) (shiftFrame v g k z))⁻¹‖ ≤
+    ∃ C, ∀ z ∈ H, ‖(Matrix.of ![𝒟 v z, shiftFrame v g k z]).det⁻¹‖ ≤
       C * (rexp (-(θ 0 * |z.re|)) * (L z * rexp (-(θ 1 * |z.re|))))⁻¹ := by
   obtain ⟨c', hc', B, hb⟩ := h.exists_bounds
   refine ⟨(2 * c * c' ^ 3)⁻¹, fun z hz ↦ ?_⟩
   obtain ⟨hsep, hbi⟩ := hb z hz
   have hLz := hL₀ z hz
   have hw := h.deriv_eq hH hz
-  have hdet : det₂ (𝒟 v z) (shiftFrame v g k z) =
+  have hdet : (Matrix.of ![𝒟 v z, shiftFrame v g k z]).det =
       2 * (g z * (p 0 z - p 1 z)) * (p 1 z - p 0 z) * (deriv (p 0) z * deriv (p 1) z) := by
     rw [shiftFrame_eq (h.eq_cons z hz) hw, hw]
-    simp only [pairVec, det₂, Pi.add_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
-      Matrix.cons_val_zero, Matrix.cons_val_one]
+    simp only [pairVec, Matrix.det_fin_two, Matrix.of_apply, Pi.add_apply,
+      Pi.sub_apply, Pi.smul_apply, smul_eq_mul, Matrix.cons_val_zero, Matrix.cons_val_one]
     ring
   rw [hdet, norm_inv, ← mul_inv]
   gcongr
@@ -597,14 +594,14 @@ private theorem exists_root : ∃ ε₁ > 0, ε₁ ≤ ε ∧ ∃ g : ℂ → �
 
 /-- The determinant of the frame does not vanish. -/
 private theorem det_ne_zero {z : ℂ} (hz : z ∈ 𝕊 ε) {g k : ℂ → ℂ} (hg : g z ≠ 0) :
-    det₂ (𝒟 v z) (shiftFrame v g k z) ≠ 0 := by
+    (Matrix.of ![𝒟 v z, shiftFrame v g k z]).det ≠ 0 := by
   obtain ⟨x, y, hxy⟩ := Sym.exists_eq_pair (v z)
   have hx := h.transverse_coeffEquiv hz (x := x) (by simp [hxy])
   have hy := h.transverse_coeffEquiv hz (x := y) (by simp [hxy])
   refine ne_of_eq_of_ne ?_ (mul_ne_zero (mul_ne_zero two_ne_zero hg) (mul_ne_zero hx hy))
-  rw [det₂, shiftFrame, hxy, Sym.coeffEquiv_pair]
-  simp only [rootShift, Pi.sub_apply, Pi.smul_apply, smul_eq_mul, Matrix.cons_val_zero,
-    Matrix.cons_val_one]
+  rw [Matrix.det_fin_two, shiftFrame, hxy, Sym.coeffEquiv_pair]
+  simp only [rootShift, Matrix.of_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
+    Matrix.cons_val_zero, Matrix.cons_val_one]
   ring
 
 /-- The second member of the frame is holomorphic. -/
@@ -759,9 +756,10 @@ private theorem IsCornerEnd.exists_frame_bounds_atTop {v : ℂ → Sym ℂ 2} {�
 /-- A bound of the inverse determinant by `exp (-S)`, where `S` is the sum of two corner exponents,
 bounds the product of the two weights by the determinant. -/
 private theorem exp_mul_exp_le_of_norm_det_inv_le {u w : Fin 2 → ℂ} {α β α' β' C s : ℝ}
-    (h₀ : det₂ u w ≠ 0)
-    (h : ‖(det₂ u w)⁻¹‖ ≤ C * rexp (cornerExponent (-(α + α')) (-(β + β')) s)) :
-    rexp (cornerExponent α β s) * rexp (cornerExponent α' β' s) ≤ C * ‖det₂ u w‖ := by
+    (h₀ : (Matrix.of ![u, w]).det ≠ 0)
+    (h : ‖(Matrix.of ![u, w]).det⁻¹‖ ≤ C * rexp (cornerExponent (-(α + α')) (-(β + β')) s)) :
+    rexp (cornerExponent α β s) * rexp (cornerExponent α' β' s) ≤
+      C * ‖(Matrix.of ![u, w]).det‖ := by
   have hS : cornerExponent (-(α + α')) (-(β + β')) s =
       -(cornerExponent α β s + cornerExponent α' β' s) := by
     simp only [cornerExponent_eq_add_abs]
@@ -773,7 +771,7 @@ private theorem exp_mul_exp_le_of_norm_det_inv_le {u w : Fin 2 → ℂ} {α β �
 nonvanishing determinant, form a holomorphic corner frame on a smaller strip. -/
 private theorem isHolomorphicCornerFrame_of_ends {a₀ a₁ : ℂ → Fin 2 → ℂ} {θ φ : Fin 2 → ℝ}
     {ε R C C' : ℝ} (hε : 0 < ε) (hR : 0 ≤ R) (h₀ : DifferentiableOn ℂ a₀ (𝕊 ε))
-    (h₁ : DifferentiableOn ℂ a₁ (𝕊 ε)) (hdet : ∀ z ∈ 𝕊 ε, det₂ (a₀ z) (a₁ z) ≠ 0)
+    (h₁ : DifferentiableOn ℂ a₁ (𝕊 ε)) (hdet : ∀ z ∈ 𝕊 ε, (Matrix.of ![a₀ z, a₁ z]).det ≠ 0)
     (hbot : ∀ z ∈ 𝕊 ε, z.re < -R → FrameBounds (a₀ z) (a₁ z) C (rexp (-(θ 0 * |z.re|)))
       (1 * rexp (-(θ 1 * |z.re|))))
     (htop : ∀ z ∈ 𝕊 ε, R < z.re → FrameBounds (a₀ z) (a₁ z) C' (rexp (-(φ 0 * |z.re|)))
@@ -799,10 +797,12 @@ private theorem isHolomorphicCornerFrame_of_ends {a₀ a₁ : ℂ → Fin 2 → 
       simpa only [one_mul] using (hbot z (hsub' hz) hzR).2.1)
     fun z hz hzR ↦ (htop z (hsub' hz) hzR).2.1.trans_eq (by
       rw [ht _ _ hzR, sub_mul, sub_eq_add_neg, exp_add])
-  have hdc : ContinuousOn (fun z ↦ (det₂ (a₀ z) (a₁ z))⁻¹) (𝕊 ε) := by
+  have hdc : ContinuousOn (fun z ↦ (Matrix.of ![a₀ z, a₁ z]).det⁻¹) (𝕊 ε) := by
     have h₀' := continuousOn_pi.1 h₀.continuousOn
     have h₁' := continuousOn_pi.1 h₁.continuousOn
-    exact (((h₀' 0).mul (h₁' 1)).sub ((h₀' 1).mul (h₁' 0))).inv₀ hdet
+    refine ContinuousOn.inv₀ ?_ hdet
+    simp only [Matrix.det_fin_two, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one]
+    exact ((h₀' 0).mul (h₁' 1)).sub ((h₀' 1).mul (h₁' 0))
   obtain ⟨C₂, hC₂⟩ := exists_norm_le_mul_exp_cornerExponent (α := -(θ 0 + θ 1))
     (β := -(-φ 0 + (π - φ 1))) (hdc.mono hsub')
     (fun z hz hzR ↦ (hbot z (hsub' hz) hzR).2.2.trans_eq (by
@@ -817,10 +817,9 @@ private theorem isHolomorphicCornerFrame_of_ends {a₀ a₁ : ℂ → Fin 2 → 
       (hC₁ z (Ioo_subset_Icc_self hz)).trans ?_⟩) fun z hz ↦ ?_
   · exact mul_le_mul_of_nonneg_right (le_max_left _ _) (exp_pos _).le
   · exact mul_le_mul_of_nonneg_right (le_max_right _ _) (exp_pos _).le
-  · have hdet₂ : (Matrix.of fun j ↦ (![a₀, a₁] : Fin 2 → ℂ → Fin 2 → ℂ) j z).det =
-        det₂ (a₀ z) (a₁ z) := by
-      simp [Matrix.det_fin_two, det₂]
-    rw [Fin.prod_univ_two, hdet₂]
+  · have hrows : (fun j ↦ (![a₀, a₁] : Fin 2 → ℂ → Fin 2 → ℂ) j z) = ![a₀ z, a₁ z] :=
+      funext (Fin.forall_fin_two.2 ⟨rfl, rfl⟩)
+    rw [Fin.prod_univ_two, hrows]
     exact exp_mul_exp_le_of_norm_det_inv_le (hdet z (hsub hz)) (hC₂ z (Ioo_subset_Icc_self hz))
 
 /-! ### The boundary -/
