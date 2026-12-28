@@ -45,6 +45,8 @@ of the latter is the localization of `k[v]` at `v`.
 
 ## Main results
 
+* `TauCeti.IsCrystalBasis.isotypicCoord_mem_multiplicityLattice`: the coefficients of the members of
+  `B` at the members of `β_λ` lie in `T_λ`.
 * `TauCeti.IsCrystalBasis.nonempty_basis_isotypicHighest`,
   `TauCeti.IsCrystalBasis.finrank_eq_card_isotypicHighest`: the dimension of `H_λ` is the number of
   members of `B` in `isotypicHighest`, if `O` is a principal ideal ring or `H_λ` is
@@ -116,12 +118,12 @@ private theorem mem_smul_iff_coord_mem {x : ⨁ l, V l ⊗[K] H l} :
   mem_smul_iff_forall_isotypicCoord_mem hβ hwt h.F_mem h.E_mem h.le_iSup
 
 /-- Let `(L, B)` be a crystal basis of `⨁ V_λ ⊗ H_λ` over a local ring `O`, where each `V_λ` has a
-raising basis with distinguished member `u_λ`, and the weights of the `u_λ` are different. For every
-member of `isotypicHighest`, the coefficient `h` at `u_λ` satisfies `u_λ ⊗ h ∈ L`. -/
-theorem IsCrystalBasis.isotypicCoord_mem_multiplicityLattice {l : Λ} {b : ⨁ l, V l ⊗[K] H l}
-    (hb : b ∈ isotypicHighest E β wt u L B l) :
-    isotypicCoord β l (u l) b ∈ multiplicityLattice β u L l :=
-  (mem_iff_coord_mem hβ hwt h).mp (h.subset (isotypicHighest_subset l hb)) l (u l)
+raising basis `β_λ` with distinguished member `u_λ`, and the weights of the `u_λ` are different. The
+coefficients of every member of `B` at the members of `β_λ` lie in `T_λ = {h ∈ H_λ | u_λ ⊗ h ∈ L}`
+(`TauCeti.multiplicityLattice`). -/
+theorem IsCrystalBasis.isotypicCoord_mem_multiplicityLattice {b : ⨁ l, V l ⊗[K] H l} (hb : b ∈ B)
+    (l : Λ) (j : ι l) : isotypicCoord β l j b ∈ multiplicityLattice β u L l :=
+  (mem_iff_coord_mem hβ hwt h).mp (h.subset hb) l j
 
 /-- A highest member `b` is `u_λ ⊗ t` modulo `𝔪 L`, where `t ∈ T_λ` is its coefficient at `u_λ`. -/
 private theorem sub_isotypicIncl_mem {l : Λ} {b : ⨁ l, V l ⊗[K] H l}
@@ -193,7 +195,7 @@ private theorem multiplicityLattice_le_span_sup (l : Λ) :
       exact hbh (mem_isotypicHighest_iff.mpr ⟨b.property, hμ, hall⟩)
     exact Submodule.mem_sup_right (Submodule.smul_mem_smul
       (h.mem_maximalIdeal_of_E_sum_mem k (hE k) hk)
-      ((mem_iff_coord_mem hβ hwt h).mp (h.subset b.property) l (u l)))
+      (h.isotypicCoord_mem_multiplicityLattice hβ hwt b.property l (u l)))
 
 /-- **The residue basis of a multiplicity lattice.** Let `(L, B)` be a crystal basis of
 `⨁ V_λ ⊗ H_λ` over a local ring `O` with maximal ideal `𝔪`, where each `V_λ` has a raising basis
@@ -205,10 +207,12 @@ noncomputable def IsCrystalBasis.multiplicityResidueBasis (l : Λ) :
       (multiplicityLattice β u L l ⧸
         (maximalIdeal O • ⊤ : Submodule O (multiplicityLattice β u L l))) :=
   .mk ((Submodule.linearIndependent_mk_smul_top_iff fun b : isotypicHighest E β wt u L B l =>
-      h.isotypicCoord_mem_multiplicityLattice hβ hwt b.property).mpr
+      h.isotypicCoord_mem_multiplicityLattice hβ hwt (isotypicHighest_subset l b.property) l
+        (u l)).mpr
         (mem_maximalIdeal_of_sum_coord_mem hβ hwt h))
     ((Submodule.top_le_span_mk_smul_top_iff fun b : isotypicHighest E β wt u L B l =>
-      h.isotypicCoord_mem_multiplicityLattice hβ hwt b.property).mpr
+      h.isotypicCoord_mem_multiplicityLattice hβ hwt (isotypicHighest_subset l b.property) l
+        (u l)).mpr
         (multiplicityLattice_le_span_sup hβ hwt h l))
 
 /-- The member of `multiplicityResidueBasis` at `b` is the class of the coefficient of `b` at
@@ -217,7 +221,8 @@ noncomputable def IsCrystalBasis.multiplicityResidueBasis (l : Λ) :
 theorem IsCrystalBasis.multiplicityResidueBasis_apply (l : Λ)
     (b : isotypicHighest E β wt u L B l) :
     h.multiplicityResidueBasis hβ hwt l b = Submodule.Quotient.mk
-      ⟨_, h.isotypicCoord_mem_multiplicityLattice hβ hwt b.property⟩ :=
+      ⟨_, h.isotypicCoord_mem_multiplicityLattice hβ hwt (isotypicHighest_subset l b.property) l
+        (u l)⟩ :=
   Basis.mk_apply _ _ b
 
 /-- If `H_λ` is finite-dimensional, then `T_λ` is finitely generated. -/
@@ -306,7 +311,8 @@ private theorem exists_basis_sub_mem {l : Λ}
     · exact b'.exists_basis_mk_eq_of_section σ hσ
     · have := finite_multiplicityLattice hβ hwt h l
       exact ⟨.liftOfLeJacobson (ringJacobson_eq_maximalIdeal O).ge b'
-        (fun b => ⟨_, h.isotypicCoord_mem_multiplicityLattice hβ hwt b.property⟩)
+        (fun b => ⟨_, h.isotypicCoord_mem_multiplicityLattice hβ hwt
+          (isotypicHighest_subset l b.property) l (u l)⟩)
         fun b => (hb' b).symm, fun b => by rw [Basis.liftOfLeJacobson_apply, hb']⟩
   let t := basisOfMultiplicityLattice hβ hwt h e
   have ht (b) : t b = e b := basisOfMultiplicityLattice_apply hβ hwt h e b
@@ -340,7 +346,7 @@ private theorem exists_isotypicIncl_sub_mem {l : Λ} {b : ⨁ l, V l ⊗[K] H l}
   have hbB := isotypicHighest_subset l hb
   have htT : t ∈ multiplicityLattice β u L l := by
     simpa only [sub_add_cancel] using add_mem (Submodule.smul_le_right ht)
-      (h.isotypicCoord_mem_multiplicityLattice hβ hwt hb)
+      (h.isotypicCoord_mem_multiplicityLattice hβ hwt hbB l (u l))
   have hu := isotypicIncl_sub_mem hβ hwt h hb ht
   obtain ⟨w, hw⟩ := hgen
   -- `c ⊗ t` is the word `w` applied to `b`.

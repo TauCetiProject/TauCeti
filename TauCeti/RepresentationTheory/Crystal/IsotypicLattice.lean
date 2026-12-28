@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Module.Projective
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 public import TauCeti.LinearAlgebra.End.LocallyNilpotent
+import Mathlib.LinearAlgebra.DirectSum.Basis
 import TauCeti.LinearAlgebra.End.TensorProduct
 import TauCeti.LinearAlgebra.Matrix.Module.Submodule
 import TauCeti.LinearAlgebra.Matrix.Residue.Basic
@@ -56,10 +57,10 @@ uniqueness of crystal bases.
   nilpotent operators on `⨁ V_λ ⊗ H_λ`.
 * `TauCeti.isotypicCoord_mem_of_forall_isotypicMap`: if the coefficients of all `Eₖ x` lie in a
   submodule, so do those of `x` at members that the `Eₖ` detect modulo `𝔪`.
+* `TauCeti.IsRaisingBasis.isotypicCoord_mem_of_wt_ne`: if `x` has a weight other than that of `u_λ`
+  and the coefficients of all `Eₖ x` at `V_λ` lie in a submodule, so do those of `x`.
 * `TauCeti.mem_of_forall_isotypicCoord_mem_multiplicityLattice`: an element whose coefficients lie
   in the `T_λ` lies in `L`.
-* `TauCeti.IsRaisingBasis.isotypicCoord_mem_of_wt_ne`: this holds for the elements of every weight
-  other than that of `u_λ`.
 * `TauCeti.IsRaisingBasis.raising_apply_eq_zero`: if `K` has no zero divisors, then the
   raising operators kill `u_λ`.
 * `TauCeti.mem_iff_forall_isotypicCoord_mem`: an element lies in `L` if and only if its
@@ -606,7 +607,7 @@ raising operators, then so is `u ⊗ 1`. Here `V ⊗ K` is a direct sum with one
 private theorem IsRaisingBasis.lof_tmul_one_mem_wordKer (hβ : IsRaisingBasis O F E shift β wt u)
     (n : ℕ) : ∀ μ, ∀ x ∈ isotypicWeightSpace (fun _ : Unit => K) (fun _ => β) (fun _ => wt) μ,
       x ≠ 0 → x ∈ End.wordKer (fun k => isotypicMap (fun _ : Unit => K) fun _ => E k) n →
-        lof K Unit (fun _ => V ⊗[K] K) () (β u ⊗ₜ 1) ∈
+        isotypicIncl (fun _ : Unit => β) () u (1 : K) ∈
           End.wordKer (fun k => isotypicMap (fun _ : Unit => K) fun _ => E k) n := by
   induction n with
   | zero => exact fun μ x _ hx0 hx => absurd (by simpa using hx) hx0
@@ -626,25 +627,22 @@ private theorem IsRaisingBasis.lof_tmul_one_mem_wordKer (hβ : IsRaisingBasis O 
       exact IsRaisingBasis.isotypicCoord_mem_of_wt_ne (F := fun _ : Unit => F) (E := fun _ => E)
         (β := fun _ => β) (wt := fun _ => wt) (u := fun _ => u) (l := l) hβ hμ hxμ
         (fun k j => by rw [hE k, map_zero]; exact zero_mem _) j
-    -- So `x` is a nonzero multiple of `u ⊗ 1`, and the raising operators also kill `u ⊗ 1`.
-    let a : K := isotypicCoord (fun _ => β) () u x
-    have hxa : x = a • lof K Unit (fun _ => V ⊗[K] K) () (β u ⊗ₜ 1) := by
-      refine isotypicCoord_ext (fun _ => β) fun l j => ?_
-      rw [map_smul, isotypicCoord_lof_tmul_self, Basis.repr_self]
-      rcases eq_or_ne j u with rfl | hj
-      · simp [a]
-      · rw [Finsupp.single_eq_of_ne hj, zero_smul, smul_zero]
-        exact mem_isotypicWeightSpace_iff.mp hxμ () j fun h =>
-          hj (hβ.eq_of_wt_eq j (h.trans hμ.symm))
-    have ha : a ≠ 0 := fun ha => hx0 (by rw [hxa, ha, zero_smul])
+    subst hμ
+    -- So `x` is `u ⊗ a` with `a ≠ 0`, and the raising operators also kill `u ⊗ 1`.
+    obtain ⟨a, rfl⟩ : ∃ a, x = isotypicIncl (fun _ : Unit => β) () u a :=
+      ⟨isotypicCoord (fun _ => β) () u x, sub_eq_zero.mp <|
+        isotypicCoord_ext (fun _ => β) fun l j => by
+          rw [map_zero]
+          exact (Submodule.mem_bot K).mp <| isotypicCoord_sub_isotypicIncl_mem (l := ())
+            (wt := fun _ : Unit => wt) (T := fun _ => ⊥) hβ.eq_of_wt_eq hxμ
+            (fun l' hl => absurd (Subsingleton.elim () l') hl) l j⟩
+    have ha : a ≠ 0 := fun ha => hx0 (by rw [ha, map_zero])
     refine (End.mem_wordKer_succ _).mpr fun k => ?_
+    have := Module.Free.of_basis β
     have hk : isotypicMap (fun _ : Unit => K) (fun _ => E k)
-        (lof K Unit (fun _ => V ⊗[K] K) () (β u ⊗ₜ 1)) = 0 :=
-      isotypicCoord_ext (fun _ => β) fun l j => by
-        have h := congrArg (isotypicCoord (fun _ => β) l j) (hE k)
-        rw [hxa, map_smul, map_smul, map_zero, smul_eq_mul] at h
-        rw [map_zero]
-        exact (mul_eq_zero.mp h).resolve_left ha
+        (isotypicIncl (fun _ : Unit => β) () u (1 : K)) = 0 :=
+      (smul_eq_zero_iff_right ha).mp <| by
+        rw [← map_smul, ← map_smul, smul_eq_mul, mul_one, hE k]
     rw [hk]
     exact zero_mem _
 
@@ -663,25 +661,20 @@ theorem IsRaisingBasis.raising_apply_eq_zero (hβ : IsRaisingBasis O F E shift �
   -- all words of length `n - 1`, and hence so is `u ⊗ 1`.
   have hex := (End.iSup_wordKer_eq_top_iff _).mp
     (iSup_wordKer_isotypicMap_eq_top (H := fun _ : Unit => K) fun _ => hβ.iSup_wordKer_eq_top)
-    (lof K Unit (fun _ => V ⊗[K] K) () (β u ⊗ₜ 1))
+    (isotypicIncl (fun _ : Unit => β) () u (1 : K))
   classical
-  obtain ⟨n, hn, hmin⟩ : ∃ n, lof K Unit (fun _ => V ⊗[K] K) () (β u ⊗ₜ 1) ∈
-      End.wordKer (fun k => isotypicMap (fun _ : Unit => K) fun _ => E k) n ∧
-        ∀ m < n, lof K Unit (fun _ => V ⊗[K] K) () (β u ⊗ₜ 1) ∉
-          End.wordKer (fun k => isotypicMap (fun _ : Unit => K) fun _ => E k) m :=
-    ⟨Nat.find hex, Nat.find_spec hex, fun _ => Nat.find_min hex⟩
+  obtain ⟨n, hn, hmin⟩ := Nat.findX hex
   cases n with
-  | zero => exact β.ne_zero u (hinj (by simpa using hn))
+  | zero => exact β.ne_zero u (hinj (by simpa [isotypicIncl_apply] using hn))
   | succ n =>
-    have hu : lof K Unit (fun _ => V ⊗[K] K) () (β u ⊗ₜ 1) ∈
+    have hu : isotypicIncl (fun _ : Unit => β) () u (1 : K) ∈
         isotypicWeightSpace (fun _ : Unit => K) (fun _ => β) (fun _ => wt) (wt u) :=
-      mem_isotypicWeightSpace_iff.mpr fun l j hj => by
-        rw [isotypicCoord_lof_tmul_self, Basis.repr_self,
-          Finsupp.single_eq_of_ne fun h => hj (congrArg wt h), zero_smul]
+      mem_isotypicWeightSpace_iff.mpr fun _ _ hj =>
+        isotypicCoord_isotypicIncl_of_ne _ (fun h => hj (congrArg wt h)) 1
     refine hmin n n.lt_succ_self (hβ.lof_tmul_one_mem_wordKer n _ _
       (isotypicMap_mem_isotypicWeightSpace (fun _ => hβ.wt_eq_shift k) hu) (fun h0 => hk ?_)
       ((End.mem_wordKer_succ _).mp hn k))
-    exact hinj (by rwa [isotypicMap_lof_tmul] at h0)
+    exact hinj (by rwa [isotypicIncl_apply, isotypicMap_lof_tmul] at h0)
 
 end NoZeroDivisors
 
