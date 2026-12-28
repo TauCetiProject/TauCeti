@@ -17,13 +17,16 @@ The transfer current `Y(e, f)` between two ordered pairs `e` and `f` of vertices
 current from `e.1` to `e.2`, evaluated across `f` from `f.1` to `f.2`. It is
 `c(f) (v_e(f.1) - v_e(f.2))`, where `v_e` is the voltage of the unit current from `e.1` to `e.2`.
 
-By the four-point reciprocity of voltages, also `Y(e, f) = c(f) (v_f(e.1) - v_f(e.2))`. Green's
-identity and the Poisson equation `L v_f = δ_{f.1} - δ_{f.2}` then give the projection identity
-`½ ∑_{x, y} Y(e, (x, y)) Y((x, y), f) = Y(e, f)`, where the sum runs over all ordered pairs. On
-a connected network, in the basis of the edges, `Y` is the matrix of the projection onto the star
-space that is orthogonal for the inner product weighted by the resistances.
+By the four-point reciprocity of voltages, also `Y(e, f) = c(f) (v_f(e.1) - v_f(e.2))`. On a
+connected network Green's identity and the Poisson equation `L v_f = δ_{f.1} - δ_{f.2}` then give
+the projection identity `½ ∑_{x, y} Y(e, (x, y)) Y((x, y), f) = Y(e, f)`, where the sum runs over
+all ordered pairs; on a disconnected network both sides are `0`. On a connected network, take the
+unit flows along the edges of `N.graph`, each with one orientation, as a basis of the antisymmetric
+functions on these edges. In this basis the projection onto the star space that is orthogonal for
+the inner product weighted by the resistances sends the unit flow along `e` to the function
+`Y(e, ·)`, so its matrix, acting on column vectors, is the transpose of `Y`.
 
-The matrix `Y` is not symmetric, but rescaling by the square roots of the conductances makes it
+The matrix `Y` need not be symmetric, but rescaling by the square roots of the conductances makes it
 so: the symmetrized transfer current `K(e, f) = √c(e) √c(f) (v_e(f.1) - v_e(f.2))` is symmetric
 by the reciprocity of voltages, satisfies the same projection identity, and is therefore positive
 semidefinite, being half its own Gram matrix. For pairs of positive conductance

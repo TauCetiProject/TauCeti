@@ -99,7 +99,7 @@ variable {q : BelyiRecord m} {r : PassportRecord n} {t : ConnectedTriple n}
 
 /-- The stored triples of the primitivization of a valid passport row denote primitive triples:
 the quotient by a maximal proper block is primitive, and in degree one the quotient by the only
-block has degree one. -/
+nonempty block has degree one. -/
 theorem isPrimitive_toTriple (hr : r.IsValidAt t) (h : q.IsPrimitivizationOf r t)
     {s : StoredTriple m} (hs : s ∈ q.triples) : s.toTriple.IsPrimitive := by
   obtain ⟨e, hq⟩ := h.exists_isValidFor
