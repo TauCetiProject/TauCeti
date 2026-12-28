@@ -216,7 +216,7 @@ theorem multiplicativeGroupCocharacter_comp_cocharacterProd
   · intro ρ _ hρ
     rw [BialgHom.convPostcomp_apply, ofConv_toConv, ← BialgHom.comp_assoc,
       multiplicativeGroupCocharacter_comp_groupLikeMulEquivBialgHom, ite_eq_right hρ.symm]
-    simpa using map_one (BialgHom.convPrecomp L[T;T⁻¹] (μ ρ))
+    simp
   · simp
 
 /-- **The product decomposition of the identity.** Over a field that splits `B`, the identity of

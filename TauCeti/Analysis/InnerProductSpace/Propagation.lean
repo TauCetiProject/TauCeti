@@ -12,8 +12,14 @@ public import TauCeti.Analysis.Normed.Lp.Propagation
 /-!
 # Finite propagation on Hilbert sums
 
+The projection onto a line has propagation equal to the extended diameter of the
+spanning vector’s support. Thus even rank-one projections can have infinite propagation.
+
 For Hilbert spaces the adjoint interchanges the two indices of each block and preserves
 propagation. Thus finite propagation defines a star-subalgebra.
+
+For scalar Hilbert sums, a propagation bound is equivalent to vanishing of matrix
+coefficients beyond the given radius.
 
 ## References
 
@@ -25,6 +31,46 @@ public section
 open scoped ENNReal
 
 namespace ContinuousLinearMap
+
+/-- The orthogonal projection onto the span of `v` has propagation equal to the extended
+diameter of the support of `v`. Both sides vanish for the zero vector. -/
+@[simp]
+theorem propagation_starProjection_singleton {X : Type*} [EDist X] {E : X → Type*}
+    [∀ x, NormedAddCommGroup (E x)] (𝕜 : Type*) [RCLike 𝕜] [∀ x, InnerProductSpace 𝕜 (E x)]
+    (v : lp E 2) :
+    (𝕜 ∙ v).starProjection.propagation = Metric.ediam {x | v x ≠ 0} := by
+  classical
+  apply le_antisymm
+  · refine propagation_le_iff.mpr fun x y w h => ?_
+    rw [Submodule.starProjection_singleton, lp.inner_single_right, FunLike.coe_smul, Pi.smul_apply]
+    by_cases hx : v x = 0
+    · simp [hx]
+    by_cases hy : v y = 0
+    · simp [hy]
+    have hxy : edist x y ≤ Metric.ediam {x | v x ≠ 0} := by
+      simp only [Metric.ediam, Set.mem_ofPred_eq]
+      exact le_iSup_of_le x (le_iSup_of_le hx (le_iSup_of_le y (le_iSup_of_le hy le_rfl)))
+    exact (h.not_ge hxy).elim
+  · simp only [Metric.ediam, iSup_le_iff, Set.mem_ofPred_eq]
+    intro x hx y hy
+    have hv : v ≠ 0 := fun h => hx (by simp [h])
+    apply edist_le_propagation (v := v x)
+    rw [Submodule.starProjection_singleton, lp.inner_single_right, FunLike.coe_smul, Pi.smul_apply]
+    exact smul_ne_zero (div_ne_zero (inner_self_ne_zero.mpr hx)
+      (by simp [hv])) hy
+
+open Classical in
+open scoped InnerProductSpace in
+/-- A scalar operator has propagation at most a given radius exactly when its matrix
+coefficients vanish beyond that radius. The input index is the column index. -/
+theorem propagation_le_iff_inner_single_eq_zero {𝕜 : Type*} [RCLike 𝕜]
+    {X : Type*} [EDist X]
+    {T : lp (fun _ : X => 𝕜) 2 →L[𝕜] lp (fun _ : X => 𝕜) 2} {r : ℝ≥0∞} :
+    T.propagation ≤ r ↔ ∀ i j : X, r < edist j i →
+      ⟪lp.single 2 i (1 : 𝕜), T (lp.single 2 j 1)⟫_𝕜 = 0 := by
+  simp only [lp.inner_single_left, RCLike.inner_apply, map_one, mul_one]
+  rw [propagation_le_iff_single_one_eq_zero]
+  exact forall_comm
 
 variable {X 𝕜 : Type*} {E : X → Type*} [∀ x, NormedAddCommGroup (E x)]
 

@@ -63,8 +63,11 @@ The following declarations are in the namespace `TauCeti.SmoothTwoForm.IsMomentM
   chart of `μ'`.
 * `continuous_toContinuousLinearMap_isomorphismClasses`: `μ'` is continuous, read in the continuous
   dual `𝔤*`.
+* `map_nhds_isomorphismClasses_eq_nhdsWithin_vadd_localCone`: the local cones of `μ'` are those of
+  `μ`.
 * `convex_range_isomorphismClasses`: the image of `μ'` is convex.
 * `isPreconnected_preimage_singleton_isomorphismClasses`: the fibres of `μ'` are connected.
+* `isMinOn_of_isLocalMin_isomorphismClasses`: local minima of the components of `μ'` are global.
 * `range_subset_convexHull_image_fixedPoints_isomorphismClasses`: the image of `μ'` lies in the
   convex hull of its values at the points of the coarse space fixed by `G`; the coarse space need
   not be connected.
@@ -85,7 +88,7 @@ public section
 noncomputable section
 
 open CategoryTheory Function MulAction Set Topology
-open scoped ContDiff Manifold
+open scoped ContDiff Manifold Pointwise
 
 namespace TauCeti
 
@@ -152,6 +155,26 @@ theorem exists_isConvexChart_isomorphismClasses
     IsConvexChart.image_of_isOpenMap hπ.continuous hπ.isOpenMap ?_⟩
   simpa only [comp_def, hμ'] using hU
 
+omit [IsProperEtaleGroupoid I' J C] in
+/-- **The local cones of an orbifold moment map.** Let `C` be a Lie groupoid, not necessarily proper
+or étale, with a symplectic form `σ` on its objects, and let a compact commutative Lie group `G` act
+smoothly on the objects, preserving `σ`, with a moment map `μ` induced by a map `μ'` on the coarse
+space of `C`. Then `μ'`, read in the continuous dual `𝔤*`, maps the neighbourhood filter of the
+class of an object `x` onto the neighbourhood filter of `μ x` within `μ x + localCone I' μ x`. -/
+theorem map_nhds_isomorphismClasses_eq_nhdsWithin_vadd_localCone [IsLieGroupoid I' J C]
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' C) μ) (hσ : σ.IsSymplectic)
+    (hG : ∀ g : G, SmoothForm.mpullback (fun x : C ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
+    (hμ' : ∀ x : C, μ' (Quotient.mk _ x) = μ x) (x : C) :
+    Filter.map (fun q ↦ (LinearMap.toContinuousLinearMap (μ' q) : StrongDual ℝ E))
+        (𝓝 (Quotient.mk _ x)) =
+      𝓝[(LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) +ᵥ localCone I' μ x]
+        (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) := by
+  have := IsLieGroupoid.t2Space_objects (I := I') (J := J) (C := C)
+  rw [← h.map_nhds_eq_nhdsWithin_vadd_localCone hσ hG x,
+    ← (IsLieGroupoid.isOpenQuotientMap_isomorphismClassesMk I' J C).map_nhds_eq, Filter.map_map]
+  simp only [comp_def, hμ']
+
 variable [CompactSpace (Quotient (isIsomorphicSetoid C))]
 
 section Connected
@@ -194,6 +217,29 @@ theorem isPreconnected_preimage_singleton_isomorphismClasses
   ext q
   -- `GroupLieAlgebra I G` is the tangent space of `G` at `1`, which is `E` by definition.
   exact (LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := E) (F' := ℝ)).injective.eq_iff.symm
+
+/-- **Local minima of the components of an orbifold moment map are global.** Let `C` be a proper
+étale Lie groupoid with compact preconnected coarse space and a symplectic form `σ` on its objects.
+Let a compact commutative Lie group `G` act smoothly on the objects, preserving `σ`, with a moment
+map `μ` induced by a map `μ'` on the coarse space. If a component of `μ'` has a local minimum at
+`q`, then it attains its minimum at `q`. -/
+theorem isMinOn_of_isLocalMin_isomorphismClasses
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' C) μ) (hσ : σ.IsSymplectic)
+    (hG : ∀ g : G, SmoothForm.mpullback (fun x : C ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
+    (hμ' : ∀ x : C, μ' (Quotient.mk _ x) = μ x) {ξ : E} {q : Quotient (isIsomorphicSetoid C)}
+    (hq : IsLocalMin (fun q ↦ μ' q ξ) q) : IsMinOn (fun q ↦ μ' q ξ) univ q := by
+  have := IsProperEtaleGroupoid.t2Space_isomorphismClasses I' J (C := C)
+  let ℓ : StrongDual ℝ E →ₗ[ℝ] ℝ := (ContinuousLinearMap.apply ℝ ℝ ξ).toLinearMap
+  -- `μ'^ξ` is `ℓ ∘ μ'`: `LinearMap.toContinuousLinearMap` does not change values.
+  have hcomp : (fun q ↦ μ' q ξ) =
+      ℓ ∘ fun q ↦ (LinearMap.toContinuousLinearMap (μ' q) : StrongDual ℝ E) := rfl
+  rw [hcomp] at hq ⊢
+  refine IsProperMap.isMinOn_of_isLocalMin_of_isConvexChart
+    (ℓ.continuous_of_finiteDimensional.comp
+      (h.continuous_toContinuousLinearMap_isomorphismClasses J hμ')).isProperMap (fun p ↦ ?_) hq
+  obtain ⟨U, hpU, hU⟩ := h.exists_isConvexChart_isomorphismClasses J hσ hG hμ' p
+  exact ⟨U, hpU, hU.linearMap_comp ℓ⟩
 
 end Connected
 

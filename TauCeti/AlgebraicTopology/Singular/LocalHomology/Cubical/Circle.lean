@@ -15,14 +15,14 @@ import TauCeti.Topology.Circle.AddCircle
 # Fundamental chains of the circle and of the interval
 
 The cubical–simplicial comparison carries the class of the circuit `t ↦ [t p]` of the circle
-`ℝ / pℤ` (`AddCircle.circuitGenLoop`) to minus the circuit class `AddCircle.fundamentalClass p`, so
+`ℝ / pℤ` (`AddCircle.circuitGenLoop`) to the circuit class `AddCircle.fundamentalClass p`, so
 for `p > 0` it is a fundamental class of the circle
 (`AddCircle.isFundamentalClass_singularCubicalHomologyIso_inv_cubicalHurewicz_circuitGenLoop`):
 the circuit is a fundamental cycle of the circle. Relative to the complement of any set `S`, every
 class it represents generates the local homology at every point of `S`
 (`AddCircle.span_localHomologyRestriction_eq_top_of_isCubicalRepresentative_circuitGenLoop`).
 
-The `1`-cube `y ↦ y 0` of the unit interval, whose cubical boundary is `[0] - [1]`, is a
+The `1`-cube `y ↦ y 0` of the unit interval, whose cubical boundary is `[1] - [0]`, is a
 fundamental chain of `[0, 1]` relative to its endpoints: every class of `H₁([0, 1], {0, 1}; ℤ)` it
 represents generates the local homology `H₁([0, 1], [0, 1] ∖ {t}; ℤ)` at every interior point `t`
 (`TauCeti.span_localHomologyRestriction_eq_top_of_isCubicalRepresentative_funUnique`). The proof
@@ -65,7 +65,7 @@ theorem isFundamentalClass_singularCubicalHomologyIso_inv_cubicalHurewicz_circui
     IsFundamentalClass ((singularCubicalHomologyIso ℤ (TopCat.of (AddCircle p)) 1).inv
       (GenLoop.cubicalHurewicz ℤ (circuitGenLoop p))) := by
   rw [singularCubicalHomologyIso_inv_cubicalHurewicz_circuitGenLoop]
-  exact isFundamentalClass_neg_iff.2 (isFundamentalClass_fundamentalClass p)
+  exact isFundamentalClass_fundamentalClass p
 
 variable {p}
 

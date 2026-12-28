@@ -6,11 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.MixedComplex.DerivedCategory.Totalization
-public import TauCeti.Algebra.Homology.MixedComplex.NegativeCyclic.HomologySequence
-public import TauCeti.Algebra.Homology.MixedComplex.Periodic.Periodicity
+public import TauCeti.Algebra.Homology.MixedComplex.NormSequence
 
 /-!
-# The SBI sequences on the derived category of mixed complexes
+# The SBI and norm sequences on the derived category of mixed complexes
 
 The maps of Connes' `SBI` sequence and of its analogue for negative cyclic homology are natural in
 the mixed complex, so they are natural transformations between functors on the derived category of
@@ -28,7 +27,12 @@ For every object `X` of the derived category of mixed complexes of modules over 
 
 * `⋯ ⟶ HH_{n - 1} X ⟶ HC⁻_n X ⟶ HC⁻_{n - 2} X ⟶ HH_{n - 2} X ⟶ ⋯`, with maps `B`, `u` and `P`,
 
-is exact, and `u : HP_n X ⟶ HP_{n - 2} X` is an isomorphism.
+is exact, and `u : HP_n X ⟶ HP_{n - 2} X` is an isomorphism. The three theories are related by the
+norm sequence
+
+* `⋯ ⟶ HC_{n - 1} X ⟶ HC⁻_n X ⟶ HP_n X ⟶ HC_{n - 2} X ⟶ ⋯`,
+
+which is exact as well.
 
 ## Main definitions
 
@@ -38,6 +42,9 @@ is exact, and `u : HP_n X ⟶ HP_{n - 2} X` is an isomorphism.
   `negativeCyclicHomologyP`: the maps of the sequence for negative cyclic homology.
 * `TauCeti.MixedComplex.DerivedCategory.periodicCyclicHomologyU`: the map
   `u : HP_n ⟶ HP_{n - 2}`, an isomorphism.
+* `TauCeti.MixedComplex.DerivedCategory.cyclicHomologyNorm`,
+  `negativeCyclicToPeriodicCyclicHomology`, `periodicCyclicHomologyPrincipalPart`: the maps
+  of the norm sequence.
 
 ## Main results
 
@@ -48,6 +55,11 @@ is exact, and `u : HP_n X ⟶ HP_{n - 2} X` is an isomorphism.
   `exact_negativeCyclicHomologyU_negativeCyclicHomologyP`,
   `exact_negativeCyclicHomologyP_negativeCyclicHomologyB`: the exactness of the sequence for
   negative cyclic homology.
+* `TauCeti.MixedComplex.DerivedCategory`:
+  `exact_cyclicHomologyNorm_negativeCyclicToPeriodicCyclicHomology`,
+  `exact_negativeCyclicToPeriodicCyclicHomology_periodicCyclicHomologyPrincipalPart`,
+  `exact_periodicCyclicHomologyPrincipalPart_cyclicHomologyNorm`: the exactness of the norm
+  sequence.
 * `TauCeti.MixedComplex.DerivedCategory.isZero_of_isZero_cyclicHomologyFunctor_obj`: an object with
   vanishing cyclic homology is zero.
 
@@ -307,6 +319,108 @@ lemma exact_negativeCyclicHomologyP_negativeCyclicHomologyB :
     (fun M ↦ by
       simp only [whiskerRight_fromNegativeCyclicNatTrans_homologyFunctor_app]
       exact M.exact_homologyMap_fromNegativeCyclic_negativeCyclicHomologyB n) X
+
+/-! ### The norm sequence -/
+
+variable (R)
+
+/-- The norm map `HC_m ⟶ HC⁻_n`, where `n = m + 1`, on the derived category of mixed complexes of
+modules, induced by Connes' operator. -/
+noncomputable def cyclicHomologyNorm (m n : ℤ) (h : m + 1 = n) :
+    cyclicHomologyFunctor (ModuleCat.{v} R) m ⟶ negativeCyclicHomologyFunctor R n :=
+  homologyFunctorOfMap
+    { app M := M.cyclicHomologyNorm m n h
+      naturality _ _ f := (cyclicHomologyNorm_naturality f _ _ _).symm }
+
+/-- The canonical map `HC⁻_n ⟶ HP_n` on the derived category of mixed complexes of modules. -/
+noncomputable def negativeCyclicToPeriodicCyclicHomology :
+    negativeCyclicHomologyFunctor.{w, v} R n ⟶ periodicCyclicHomologyFunctor R n :=
+  homologyFunctorOfMap
+    { app M := HomologicalComplex.homologyMap M.negativeCyclicToPeriodicCyclic n
+      naturality _ _ f := homologyMap_negativeCyclicToPeriodicCyclic_naturality f n }
+
+/-- The map `HP_n ⟶ HC_{n - 2}` on the derived category of mixed complexes of modules, induced by
+the principal part of Laurent series. -/
+noncomputable def periodicCyclicHomologyPrincipalPart :
+    periodicCyclicHomologyFunctor.{w, v} R n ⟶ cyclicHomologyFunctor (ModuleCat.{v} R) (n - 2) :=
+  homologyFunctorOfMap
+    { app M := M.periodicCyclicHomologyPrincipalPart n
+      naturality _ _ f := (periodicCyclicHomologyPrincipalPart_naturality f n).symm }
+
+variable {R}
+
+/-- On mixed complexes, the norm map is the connecting map of the norm sequence. -/
+@[simp, reassoc]
+lemma cyclicHomologyNorm_app_Q_obj {m n : ℤ} (h : m + 1 = n) (M : MixedComplex (ModuleCat.{v} R)) :
+    (cyclicHomologyNorm R m n h).app ((Q _).obj M) =
+      (homologyFunctorOfFactors (cyclicLocalizerMorphism _) m).hom.app M ≫
+        M.cyclicHomologyNorm m n h ≫
+          (homologyFunctorOfFactors (negativeCyclicLocalizerMorphism R) n).inv.app M :=
+  homologyFunctorOfMap_app_Q_obj _ M
+
+/-- On mixed complexes, `HC⁻_n ⟶ HP_n` is induced by the inclusion `CC⁻(M) ⟶ CP(M)`. -/
+@[simp, reassoc]
+lemma negativeCyclicToPeriodicCyclicHomology_app_Q_obj (M : MixedComplex (ModuleCat.{v} R)) :
+    (negativeCyclicToPeriodicCyclicHomology R n).app ((Q _).obj M) =
+      (homologyFunctorOfFactors (negativeCyclicLocalizerMorphism R) n).hom.app M ≫
+        HomologicalComplex.homologyMap M.negativeCyclicToPeriodicCyclic n ≫
+          (homologyFunctorOfFactors (periodicCyclicLocalizerMorphism R) n).inv.app M :=
+  homologyFunctorOfMap_app_Q_obj _ M
+
+/-- On mixed complexes, `HP_n ⟶ HC_{n - 2}` is induced by the principal part of Laurent series. -/
+@[simp, reassoc]
+lemma periodicCyclicHomologyPrincipalPart_app_Q_obj (M : MixedComplex (ModuleCat.{v} R)) :
+    (periodicCyclicHomologyPrincipalPart R n).app ((Q _).obj M) =
+      (homologyFunctorOfFactors (periodicCyclicLocalizerMorphism R) n).hom.app M ≫
+        M.periodicCyclicHomologyPrincipalPart n ≫
+          (homologyFunctorOfFactors (cyclicLocalizerMorphism _) (n - 2)).inv.app M :=
+  homologyFunctorOfMap_app_Q_obj _ M
+
+@[reassoc (attr := simp)]
+lemma cyclicHomologyNorm_app_negativeCyclicToPeriodicCyclicHomology_app {m n : ℤ} (h : m + 1 = n) :
+    (cyclicHomologyNorm R m n h).app X ≫
+      (negativeCyclicToPeriodicCyclicHomology R n).app X = 0 :=
+  homologyFunctorOfMap_app_comp_homologyFunctorOfMap_app_eq_zero _ _
+    (fun M ↦ M.cyclicHomologyNorm_homologyMap_negativeCyclicToPeriodicCyclic m n h) X
+
+@[reassoc (attr := simp)]
+lemma negativeCyclicToPeriodicCyclicHomology_app_periodicCyclicHomologyPrincipalPart_app :
+    (negativeCyclicToPeriodicCyclicHomology R n).app X ≫
+      (periodicCyclicHomologyPrincipalPart R n).app X = 0 :=
+  homologyFunctorOfMap_app_comp_homologyFunctorOfMap_app_eq_zero _ _
+    (fun M ↦ M.homologyMap_negativeCyclicToPeriodicCyclic_principalPart n) X
+
+@[reassoc (attr := simp)]
+lemma periodicCyclicHomologyPrincipalPart_app_cyclicHomologyNorm_app :
+    (periodicCyclicHomologyPrincipalPart R n).app X ≫
+      (cyclicHomologyNorm R (n - 2) (n - 1) (by omega)).app X = 0 :=
+  homologyFunctorOfMap_app_comp_homologyFunctorOfMap_app_eq_zero _ _
+    (fun M ↦ M.periodicCyclicHomologyPrincipalPart_cyclicHomologyNorm n) X
+
+/-- The norm sequence of an object of the derived category is exact at `HC⁻_n`. -/
+lemma exact_cyclicHomologyNorm_negativeCyclicToPeriodicCyclicHomology {m n : ℤ} (h : m + 1 = n) :
+    (ShortComplex.mk _ _
+      (cyclicHomologyNorm_app_negativeCyclicToPeriodicCyclicHomology_app X h)).Exact :=
+  exact_homologyFunctorOfMap_app _ _
+    (fun M ↦ M.cyclicHomologyNorm_homologyMap_negativeCyclicToPeriodicCyclic m n h)
+    (fun M ↦ M.exact_cyclicHomologyNorm_homologyMap_negativeCyclicToPeriodicCyclic m n h) X
+
+/-- The norm sequence of an object of the derived category is exact at `HP_n`. -/
+lemma exact_negativeCyclicToPeriodicCyclicHomology_periodicCyclicHomologyPrincipalPart :
+    (ShortComplex.mk _ _
+      (negativeCyclicToPeriodicCyclicHomology_app_periodicCyclicHomologyPrincipalPart_app
+        n X)).Exact :=
+  exact_homologyFunctorOfMap_app _ _
+    (fun M ↦ M.homologyMap_negativeCyclicToPeriodicCyclic_principalPart n)
+    (fun M ↦ M.exact_homologyMap_negativeCyclicToPeriodicCyclic_principalPart n) X
+
+/-- The norm sequence of an object of the derived category is exact at `HC_{n - 2}`. -/
+lemma exact_periodicCyclicHomologyPrincipalPart_cyclicHomologyNorm :
+    (ShortComplex.mk _ _
+      (periodicCyclicHomologyPrincipalPart_app_cyclicHomologyNorm_app n X)).Exact :=
+  exact_homologyFunctorOfMap_app _ _
+    (fun M ↦ M.periodicCyclicHomologyPrincipalPart_cyclicHomologyNorm n)
+    (fun M ↦ M.exact_periodicCyclicHomologyPrincipalPart_cyclicHomologyNorm n) X
 
 end Module
 

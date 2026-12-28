@@ -9,13 +9,14 @@ public import TauCeti.Examples.Probability.GaltonWatson.LocalLimit.Basic
 public import TauCeti.Probability.GaltonWatson.LocalLimit.DomainOfAttraction
 import Mathlib.Order.Filter.AtTopBot.ModEq
 import Mathlib.Probability.CentralLimitTheorem
+import TauCeti.Examples.Probability.GaltonWatson.LocalLimit.Stable
 import TauCeti.MeasureTheory.Function.TendstoInDistribution
 import TauCeti.Probability.Distributions.Gaussian.Basic
 import TauCeti.Probability.Distributions.Gaussian.CharFun
 import TauCeti.Probability.Independence.IdenticallyDistributed
 
 /-!
-# Examples: the size of a BGW tree and the centering of the offspring sums
+# Examples: the size of a BGW tree in a stable domain of attraction
 
 For the offspring law `½ δ₀ + ½ δ₂`, of mean `1`, variance `1` and span `2`, let `Sₙ` be the sum of
 `n` independent offspring numbers.
@@ -27,11 +28,18 @@ For the offspring law `½ δ₀ + ½ δ₂`, of mean `1`, variance `1` and span 
   the role of the limit `y` of `(b n - n) / a n` in
   `ProbabilityTheory.iIndepFun.tendsto_mul_bgwLaw_vertexCount_of_tendstoInDistribution`, here with
   `b n = n + √n` and `a n = √n`.
+* `(Sₙ - n) / √(n / 2)` converges in distribution to `N(0, 2)`, of Laplace exponent `l ^ 2`, and
+  `n √(n / 2) P(|T| = n) → 2 / (2 Γ(1 / 2)) = 2 / (2 √π)` along the odd `n`: the constant depends on
+  the norming.
+
+For `1 < α < 2`, the offspring law with generating function `w + (1 - w) ^ α / α` lies in the domain
+of attraction of a stable law of index `α`, and `P(|T| = n)` is given by
+`ProbabilityTheory.iIndepFun.exists_isEquivalent_bgwLaw_vertexCount_of_isInDomainOfAttraction`.
 -/
 
 public section
 
-open MeasureTheory Measure ProbabilityTheory Filter TauCeti TauCeti.Probability
+open MeasureTheory Measure ProbabilityTheory Filter Asymptotics TauCeti TauCeti.Probability
 open scoped Topology
 
 namespace TauCeti.Examples.GaltonWatsonLocalLimitDomainOfAttraction
@@ -113,5 +121,72 @@ example (hindep : iIndepFun ξ P) (hlaw : ∀ i, HasLaw (ξ i) binary P) :
     frequently_mem_iff_neBot.1 (Nat.frequently_modEq two_ne_zero 1)
   have heq := tendsto_nhds_unique h hlim
   simp [gaussianPDFReal, Real.sqrt_eq_zero', Real.pi_pos.not_ge] at heq
+
+/-! ### The constant and the Laplace exponent -/
+
+/-- The norming `√(n / 2)` in place of `√n` gives the limit law `N(0, 2)` of the normalized sums for
+`½ δ₀ + ½ δ₂`. Its Laplace exponent is `l ^ 2`, and the constant `d / (α Γ(1 - 1 / α))` of the size
+of the tree is then `2 / (2 Γ(1 / 2)) = 2 / (2 √π)`. -/
+example (hindep : iIndepFun ξ P) (hlaw : ∀ i, HasLaw (ξ i) binary P) :
+    TendstoInDistribution
+        (fun (n : ℕ) ω ↦ (∑ i ∈ Finset.range n, (ξ i ω : ℝ) - n) / √(n / 2 : ℝ))
+        atTop id (fun _ ↦ P) (gaussianReal 0 2) ∧
+      (∀ l, cgf id (gaussianReal 0 2) (-l) = l ^ 2) ∧
+      (2 : ℝ) / (2 * Real.Gamma (1 - 1 / 2)) = 2 / (2 * √Real.pi) ∧
+      Tendsto (fun n : ℕ ↦ n * √(n / 2 : ℝ) *
+          (bgwLaw binary).real {T : LocallyFiniteTree | T.vertexCount = n})
+        (atTop ⊓ 𝓟 {n | n ≡ 1 [MOD 2]}) (𝓝 (2 / (2 * Real.Gamma (1 - 1 / 2)))) := by
+  have hG : (2 : ℝ) / (2 * Real.Gamma (1 - 1 / 2)) = 2 / (2 * √Real.pi) := by
+    rw [show (1 - 1 / 2 : ℝ) = 1 / 2 by norm_num, Real.Gamma_one_half_eq]
+  refine ⟨?_, fun l ↦ ?_, hG, ?_⟩
+  · refine ((tendstoInDistribution_sum_binary hindep hlaw 0).continuous_comp
+      (continuous_const_mul √2)).congr_map (fun n ↦ ?_) aemeasurable_id (.of_forall fun n ↦ ?_) ?_
+    · have (i : ℕ) : AEMeasurable (fun ω ↦ (ξ i ω : ℝ)) P :=
+        (Measurable.of_discrete (f := (Nat.cast : ℕ → ℝ))).comp_aemeasurable (hlaw i).aemeasurable
+      fun_prop
+    · congr 1 with ω
+      simp only [Function.comp_apply, zero_mul, sub_zero, Real.sqrt_div n.cast_nonneg]
+      field_simp
+    · simp only [Function.comp_id, Measure.map_id]
+      rw [gaussianReal_map_const_mul]
+      congr 1
+      · simp
+      · ext
+        simp
+  · rw [cgf_gaussianReal HasLaw.id]
+    norm_num
+  · rw [hG]
+    have hπ : 2 / √(2 * Real.pi) / √2 = 2 / (2 * √Real.pi) := by
+      rw [Real.sqrt_mul zero_le_two, div_div, mul_right_comm, Real.mul_self_sqrt zero_le_two]
+    refine hπ ▸ (tendsto_mul_bgwLaw_binary.div_const √2).congr fun n ↦ ?_
+    rw [Real.sqrt_div n.cast_nonneg]
+    ring
+
+/-! ### Offspring laws of infinite variance -/
+
+open GaltonWatsonLocalLimitStable
+
+/-- For `1 < α < 2`, the offspring law `stableOffspring α`, with generating function
+`w + (1 - w) ^ α / α`, is critical, of infinite variance, and lies in the domain of attraction of a
+stable law of index `α`. The size of its tree satisfies
+`P(|T| = n) ∼ 1 / (α Γ(1 - 1 / α)) / (n ^ (1 + 1 / α) L(n))` as `n → ∞`, with `L` slowly varying. -/
+example {α : ℝ} (hα : α ∈ Set.Ioo 1 2) :
+    ∃ L : ℝ → ℝ, IsRegularlyVarying 0 L ∧
+      (fun n : ℕ ↦ (bgwLaw (stableOffspring α)).real {T : LocallyFiniteTree | T.vertexCount = n})
+        ~[atTop] fun n ↦ 1 / (α * Real.Gamma (1 - 1 / α)) / ((n : ℝ) ^ (1 + α⁻¹) * L n) := by
+  have hα' : α ∈ Set.Ioc 1 2 := ⟨hα.1, hα.2.le⟩
+  have hα0 : 0 < α := zero_lt_one.trans hα.1
+  have hν := isLittleO_integral_pow_stableOffspring hα'
+  have := isProbabilityMeasure_of_isLittleO_integral_pow_sub_cpow hα0.ne' hν
+  have hiid := (stableOffspring α).isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ)
+  obtain ⟨_, hstable, hattr⟩ :=
+    isInDomainOfAttraction_map_natCast_of_isLittleO_integral_pow_sub_cpow hα.1
+      (by positivity) hν
+  obtain ⟨_, a, -, -, L, -, hL, -, h⟩ :=
+    hiid.iIndepFun.exists_isEquivalent_bgwLaw_vertexCount_of_isInDomainOfAttraction hiid.hasLaw
+      (offspringMean_eq_one_of_isLittleO_integral_pow_sub_cpow hα.1 hν)
+      hstable hα.1 hattr
+  refine ⟨L, hL, ?_⟩
+  simpa [offspringSpan_stableOffspring hα, Nat.modEq_one] using h
 
 end TauCeti.Examples.GaltonWatsonLocalLimitDomainOfAttraction

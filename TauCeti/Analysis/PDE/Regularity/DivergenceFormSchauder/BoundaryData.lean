@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.BoundedDoma
 import TauCeti.Analysis.Normed.Operator.Holder
 import TauCeti.Analysis.PDE.Regularity.FrozenCoefficient
 import TauCeti.Analysis.Sobolev.TestFunctionLp.Basic
+import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.LpSeminorm.HolderOnWith
 import TauCeti.Topology.MetricSpace.Bounded
 import TauCeti.Topology.MetricSpace.Holder
@@ -153,7 +154,7 @@ private theorem mul_add_add_le_mul {C₀ M Λ Dβ KG Ka Kg Mg F W : ℝ} (hC₀ 
 set with `C^{1,α}` boundary: for every frontier point `x` there are rigid coordinates `e` with
 `e x = 0` and a `C¹` function `γ` with `γ 0 = 0` and `α`-Hölder derivative such that, inside a
 normal cylinder, `Ω` is the region above the graph of `γ`. Let `0 < β < 1` with `β ≤ α`, let
-`2 ≤ q` with `β ≤ 1 - (n + 1) / q`, where `(n + 1) / ∞ = 0`, and let `λ, Λ, M` be given. Then
+`q > 0` with `β ≤ 1 - (n + 1) / q`, where `(n + 1) / ∞ = 0`, and let `λ, Λ, M` be given. Then
 there is a constant `C`, depending only on these data, with the following property.
 
 Let `u, g ∈ H¹(Ω)` with `u - g ∈ H¹₀(Ω)` and let `u` solve `-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G` weakly in
@@ -166,7 +167,7 @@ with Hölder constant and supremum at most
 `C (K_G + ‖f‖_{L^q(Ω)} + ‖u - g‖_{H¹(Ω)} + K_g + M_g)`. -/
 theorem exists_holderOnWith_gradient_closure_of_sub_mem_w1p0Submodule {E : Type*}
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] {α β : ℝ≥0} (hβ : 0 < β) (hβ1 : β < 1)
-    (hβα : β ≤ α) {q : ℝ≥0∞} (hq : 2 ≤ q) (hβq : (β : ℝ) ≤ 1 - ((n : ℝ) + 1) / q.toReal)
+    (hβα : β ≤ α) {q : ℝ≥0∞} (hq : q ≠ 0) (hβq : (β : ℝ) ≤ 1 - ((n : ℝ) + 1) / q.toReal)
     {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
     (hΩ : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
     (hchart : ∀ x ∈ frontier (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))),
@@ -252,7 +253,7 @@ attribute [local instance] W1p0.instNormedAddCommGroup W1p0.instInnerProductSpac
 solvable, with a gradient Hölder up to the boundary.** Let `Ω ⊆ ℝ^{n+1}` be a bounded open set with
 `C^{1,α}` boundary, given by rigid graph charts at its frontier points as in
 `TauCeti.PDE.exists_holderOnWith_gradient_closure_of_sub_mem_w1p0Submodule`, and let `0 < β < 1`
-with `β ≤ α` and `β ≤ 1 - (n + 1) / q`, `q ≥ 2`. Let `λ`, `Λ` and `M` be given. Then there is a
+with `β ≤ α` and `β ≤ 1 - (n + 1) / q`, `q > 0`. Let `λ`, `Λ` and `M` be given. Then there is a
 constant `C ≥ 0` with the following property.
 
 Let `a` be uniformly elliptic with constants `λ, Λ` and `α`-Hölder with constant `K_a ≤ M` on
@@ -270,7 +271,7 @@ supremum at most `C (K_G + ‖f‖_{L^q(Ω)} + ‖u - g‖_{H¹(Ω)} + K_g + M_g
 This is Gilbarg–Trudinger's Theorem 8.34 for the operator without lower-order terms. -/
 theorem existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq_and_holderOnWith_gradient_closure
     {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {α β : ℝ≥0} (hβ : 0 < β)
-    (hβ1 : β < 1) (hβα : β ≤ α) {q : ℝ≥0∞} (hq : 2 ≤ q)
+    (hβ1 : β < 1) (hβα : β ≤ α) {q : ℝ≥0∞} (hq : q ≠ 0)
     (hβq : (β : ℝ) ≤ 1 - ((n : ℝ) + 1) / q.toReal) {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
     (hΩ : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
     (hchart : ∀ x ∈ frontier (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))),
@@ -310,10 +311,14 @@ theorem existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq_and_holderOnWi
     Ω.isOpen.measurableSet subset_closure hα hKa
   have hG2 : MemLp G 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))) :=
     (hG.memLp_top hα hΩ.closure Ω.isOpen.measurableSet subset_closure).mono_exponent le_top
+  -- `β > 0` forces `n + 1 < q`, so `f` acts continuously on `H¹₀(Ω)`.
+  have hnq := ENNReal.natCast_add_one_lt_of_le_one_sub_div n (NNReal.coe_pos.2 hβ) hq hβq
   obtain ⟨u, ⟨hu0, hu'⟩, huniq⟩ :=
     hellΩ.existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq_of_isBounded (c := 0)
-      (gamma := 0) hΩ ha aestronglyMeasurable_const (fun _ _ => by simp) (fun _ _ => le_rfl)
-      (hf.mono_exponent hq) hG2 g
+      (gamma := 0) (le_add_self.trans hnq.le) (by
+        rw [mul_comm]
+        exact ENNReal.mul_lt_mul hnq (by norm_cast; omega)) hΩ ha
+      aestronglyMeasurable_const (fun _ _ => by simp) (fun _ _ => le_rfl) hf hG2 g
   -- The weak equation against `H¹₀(Ω)` gives it against the test functions.
   have htest : ∀ φ : 𝓓(Ω, ℝ), energyFormH1 a 0 0 u (W1p.ofTestFunctionₗ volume Ω 2 φ) =
       (∫ x in Ω, ⟪G x, ∇ (φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ) +

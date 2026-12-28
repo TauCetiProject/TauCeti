@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.EquivalenceRelation
 public import Mathlib.CategoryTheory.Limits.Shapes.IsTerminal
 public import Mathlib.CategoryTheory.Sites.Canonical
 public import Mathlib.CategoryTheory.Sites.LocallySurjective
@@ -19,6 +20,8 @@ the lifted morphisms `U.left ⟶ X` as its sections over `U`
 (`CategoryTheory.GrothendieckTopology.uliftYonedaOverObjEquiv`). A morphism of represented sheaves
 acts on these sections by composition with the morphism of `C` it comes from, and the global
 sections of the sheaf represented by `X` are the morphisms from a terminal object to `X`.
+A jointly monic pair of morphisms of `C` stays jointly monic between the represented sheaves
+(`CategoryTheory.GrothendieckTopology.jointlyMono₂_uliftYoneda_map`).
 
 The morphism of represented sheaves induced by a morphism `q` is locally surjective if and only if
 the singleton sieve of `q` is covering
@@ -28,6 +31,12 @@ Represented presheaves are separated, so morphisms into `X` that agree on a cove
 equal (`CategoryTheory.GrothendieckTopology.hom_ext_of_mem`), and their restrictions to a slice
 are sheaves for the induced topology
 (`CategoryTheory.GrothendieckTopology.isSheaf_over_forget_op_comp_yoneda_obj`).
+
+Conversely, let `Q` be a separated presheaf every section of which is locally a pull-back of one
+section `c ∈ Q(Y)`. Let `π : Y ⟶ Z` be a covering arrow for which `Q` satisfies the sheaf condition,
+and suppose that `π` identifies two points of `Y` exactly when they have the same pull-back of `c`.
+Then `Z` represents `Q`, and `π` corresponds to `c`
+(`CategoryTheory.GrothendieckTopology.exists_representableBy_of_isSheafFor_singleton`).
 -/
 
 public section
@@ -47,6 +56,19 @@ lemma down_hom_app_up_eq_comp_preimage {X Y : C}
     (F.hom.app (op T) (ULift.up z)).down = z ≫ J.fullyFaithfulUliftYoneda.preimage F := by
   conv_lhs => rw [← J.fullyFaithfulUliftYoneda.map_preimage F]
   rfl
+
+variable (J) in
+/-- The morphisms of represented sheaves induced by a jointly monic pair are jointly monic. -/
+instance jointlyMono₂_uliftYoneda_map {R X Y : C} (p : R ⟶ X) (q : R ⟶ Y) [JointlyMono₂ p q] :
+    JointlyMono₂ (J.uliftYoneda.{w}.map p) (J.uliftYoneda.{w}.map q) where
+  right_cancellation F f g hp hq := by
+    ext T x
+    refine ULift.down_injective
+      (JointlyMono₂.right_cancellation (p₁ := p) (p₂ := q) _ _ ?_ ?_)
+    -- Sheaf composition evaluates pointwise. By definition, the underlying map of
+    -- `J.uliftYoneda.map p` sends `z` to `ULift.up (z.down ≫ p)`, and likewise for `q`.
+    · exact congrArg (fun k ↦ (k.hom.app T x).down) hp
+    · exact congrArg (fun k ↦ (k.hom.app T x).down) hq
 
 variable (J) in
 /-- The sheaf represented by `X` has a global section if and only if there is a morphism from a
@@ -94,6 +116,51 @@ theorem isSheaf_over_forget_op_comp_yoneda_obj (U X : C) :
     Presieve.IsSheaf (J.over U) ((Over.forget U).op ⋙ CategoryTheory.yoneda.obj X) :=
   (isSheaf_iff_isSheaf_of_type _ _).1
     ((Over.forget U).op_comp_isSheaf (J.over U) J (J.yoneda.obj X))
+
+/-- **Presheaves generated locally by one section are representable.** Let `J` be a subcanonical
+topology, `Q` a `J`-separated presheaf, `π : Y ⟶ Z` a `J`-covering arrow for which `Q` satisfies
+the sheaf condition, and `c ∈ Q(Y)`. Suppose that two points of `Y` have the same pull-back of `c`
+exactly when they have the same image in `Z`, and that every section of `Q` is `J`-locally a
+pull-back of `c`. Then `Z` represents `Q`, and `π` corresponds to `c`. -/
+theorem exists_representableBy_of_isSheafFor_singleton {Q : Cᵒᵖ ⥤ Type w}
+    (hQ : Presieve.IsSeparated J Q) {Y Z : C} {π : Y ⟶ Z}
+    (hπ : Sieve.generate (Presieve.singleton π) ∈ J Z)
+    (hQπ : Presieve.IsSheafFor Q (Presieve.singleton π)) (c : Q.obj (op Y))
+    (hc : ∀ ⦃T : C⦄ (y₁ y₂ : T ⟶ Y), Q.map y₁.op c = Q.map y₂.op c ↔ y₁ ≫ π = y₂ ≫ π)
+    (hloc : ∀ ⦃T : C⦄ (q : Q.obj (op T)), ∃ R ∈ J T, ∀ ⦃U : C⦄ (f : U ⟶ T), R f →
+      ∃ y : U ⟶ Y, Q.map y.op c = Q.map f.op q) :
+    ∃ r : Q.RepresentableBy Z, r.homEquiv π = c := by
+  -- the section `c` descends to a section `z` over `Z`
+  obtain ⟨z, hz, -⟩ := Presieve.isSheafFor_singleton.1 hQπ c fun y₁ y₂ h ↦ (hc y₁ y₂).2 h
+  have hzπ {T : C} (y : T ⟶ Y) : Q.map (y ≫ π).op z = Q.map y.op c := by
+    rw [op_comp, Functor.map_comp_apply, hz]
+  have hbij (T : C) : Function.Bijective fun f : T ⟶ Z ↦ Q.map f.op z := by
+    refine ⟨fun f₁ f₂ (h : Q.map f₁.op z = Q.map f₂.op z) ↦ ?_, fun q ↦ ?_⟩
+    · -- two morphisms to `Z` both lift to `Y` on a covering sieve
+      refine J.hom_ext_of_mem (J.intersection_covering (J.pullback_stable f₁ hπ)
+        (J.pullback_stable f₂ hπ)) ?_
+      rintro U g ⟨⟨_, y₁, _, ⟨⟩, h₁⟩, ⟨_, y₂, _, ⟨⟩, h₂⟩⟩
+      have hy : Q.map y₁.op c = Q.map y₂.op c := by
+        rw [← hzπ y₁, ← hzπ y₂, h₁, h₂]
+        simp only [op_comp, Functor.map_comp_apply, h]
+      exact h₁.symm.trans (((hc y₁ y₂).1 hy).trans h₂)
+    · -- the local lifts of `q` to `Y` become compatible in `Z`
+      obtain ⟨R, hR, hRq⟩ := hloc q
+      choose y hy using hRq
+      obtain ⟨f, hf, -⟩ := Subcanonical.isSheaf_of_isRepresentable (J := J)
+        (CategoryTheory.yoneda.obj Z) R hR (fun U g hg ↦ y g hg ≫ π)
+        fun U₁ U₂ V g₁ g₂ f₁ f₂ h₁ h₂ e ↦ by
+          have hq {W : C} (g : V ⟶ W) (f : W ⟶ T) (hf : R f) :
+              Q.map (g ≫ y f hf).op c = Q.map (g ≫ f).op q := by
+            simp only [op_comp, Functor.map_comp_apply, hy]
+          have : (g₁ ≫ y f₁ h₁) ≫ π = (g₂ ≫ y f₂ h₂) ≫ π :=
+            (hc _ _).1 ((hq g₁ f₁ h₁).trans (e ▸ (hq g₂ f₂ h₂).symm))
+          simpa using this
+      refine ⟨f, (hQ R hR).ext fun U g hg ↦ ?_⟩
+      have hg' : g ≫ f = y g hg ≫ π := hf g hg
+      rw [← Functor.map_comp_apply, ← op_comp, hg', hzπ, hy]
+  exact ⟨{ homEquiv := .ofBijective _ (hbij _)
+           homEquiv_comp f g := by simp }, hz⟩
 
 end CategoryTheory.GrothendieckTopology
 

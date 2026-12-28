@@ -13,7 +13,7 @@ public import TauCeti.Data.List.MonomialWord
 
 Let `X₁, …, X_m` be a family in a Lie algebra `L`. The ordered PBW monomials of degree at most `k`
 in this family are exactly the monomials `X^α = X₁^{α₁} ⋯ X_m^{α_m}` of the exponent vectors `α`
-with `|α| ≤ k`, that is, of the indices in `TauCeti.SobolevIndex m k`. When the family spans `L`,
+with `|α| ≤ k`, that is, of the indices in `TauCeti.MultiIndex m k`. When the family spans `L`,
 the spanning half of the Poincaré–Birkhoff–Witt theorem then shows that under any algebra map `φ`
 out of `U(L)`, the image `φ(X_{i₁}) ⋯ φ(X_{iₙ})` of a word of length at most `k` is a linear
 combination of the images `φ(X^α)` of these ordered monomials.
@@ -36,20 +36,20 @@ public section
 namespace TauCeti.UniversalEnvelopingAlgebra
 
 /-- The ordered PBW monomials of degree at most `k` in a family `X₁, …, X_m` are exactly the
-monomials `X^α = X₁^{α₁} ⋯ X_m^{α_m}` of the exponent vectors `α` in `SobolevIndex m k`. -/
+monomials `X^α = X₁^{α₁} ⋯ X_m^{α_m}` of the exponent vectors `α` in `MultiIndex m k`. -/
 theorem range_pbwMonomial_monomialWord_eq_orderedPBWMonomials (R : Type*) (L : Type*)
     [CommRing R] [LieRing L] [LieAlgebra R L] {m : ℕ} (X : Fin m → L) (k : ℕ) :
-    Set.range (fun α : SobolevIndex m k ↦ pbwMonomial R L X (monomialWord α.exponent)) =
+    Set.range (fun α : MultiIndex m k ↦ pbwMonomial R L X (monomialWord α.exponent)) =
       orderedPBWMonomials R L X k := by
   ext a
   refine ⟨?_, ?_⟩
   · rintro ⟨α, rfl⟩
     refine pbwMonomial_mem_orderedPBWMonomials R L X (pairwise_monomialWord _) ?_
     rw [length_monomialWord]
-    simpa only [SobolevIndex.exponent_apply] using α.property
+    simpa only [MultiIndex.exponent_apply] using α.property
   · intro ha
     obtain ⟨word, hsorted, hlength, rfl⟩ := (mem_orderedPBWMonomials_iff R L X).1 ha
-    obtain ⟨α, hα⟩ := exists_sobolevIndex_monomialWord_eq hsorted hlength
+    obtain ⟨α, hα⟩ := exists_multiIndex_monomialWord_eq hsorted hlength
     exact ⟨α, congrArg (pbwMonomial R L X) hα⟩
 
 /-- **Words are combinations of ordered monomials in any representation of `U(L)`.** For an
@@ -61,14 +61,14 @@ theorem prod_map_mem_span_monomialWord (R : Type*) {L A : Type*} [CommRing R] [L
     {m : ℕ} (X : Fin m → L) (hX : Submodule.span R (Set.range X) = ⊤) {k : ℕ}
     {w : List (Fin m)} (hw : w.length ≤ k) :
     (w.map fun i ↦ φ (_root_.UniversalEnvelopingAlgebra.ι R (X i))).prod ∈ Submodule.span R
-      (Set.range fun α : SobolevIndex m k ↦
+      (Set.range fun α : MultiIndex m k ↦
         ((monomialWord α.exponent).map fun i ↦
           φ (_root_.UniversalEnvelopingAlgebra.ι R (X i))).prod) := by
   have hφ : ∀ w : List (Fin m), φ (pbwMonomial R L X w) =
       (w.map fun i ↦ φ (_root_.UniversalEnvelopingAlgebra.ι R (X i))).prod := fun w ↦ by
     simp [pbwMonomial_def, map_list_prod, List.map_map, Function.comp_def]
   have hmem : pbwMonomial R L X w ∈ Submodule.span R
-      (Set.range fun α : SobolevIndex m k ↦ pbwMonomial R L X (monomialWord α.exponent)) := by
+      (Set.range fun α : MultiIndex m k ↦ pbwMonomial R L X (monomialWord α.exponent)) := by
     rw [range_pbwMonomial_monomialWord_eq_orderedPBWMonomials,
       span_orderedPBWMonomials_eq_pbwFiltration R L X hX]
     exact pbwFiltration_mono R L hw (pbwMonomial_mem_pbwFiltration R L X w)

@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import Mathlib.Algebra.Category.ModuleCat.Presheaf.EpiMono
 import TauCeti.AlgebraicGeometry.Modules.GenericSections
+import TauCeti.AlgebraicGeometry.Modules.Sections
 public import TauCeti.AlgebraicGeometry.LineBundle.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Invertible.LocalTriviality
 public import TauCeti.AlgebraicGeometry.Modules.RationalFunctions
+public import TauCeti.AlgebraicGeometry.Modules.RationalFunctions.GenericStalk
 
 /-!
 # Sections of line bundles on integral schemes
@@ -20,6 +23,12 @@ local frame (`germ_ne_zero_of_smul_eq_map`). A rational section is regular on an
 exactly when it comes from the stalk at every point of that subset
 (`mem_range_genericPoint_germ_iff`). These are the uniqueness and gluing inputs for realizing a
 line bundle as a subsheaf of rational sections in the divisor--line-bundle correspondence.
+
+For a line bundle and an injective `K(X)`-linear map from its generic stalk to `K(X)`, for
+instance a trivialization, the induced morphism to the rational-function sheaf
+(`AlgebraicGeometry.Scheme.Modules.rationalFunctionsHomOfGenericStalkMap`) is injective on
+sections and hence a monomorphism
+(`AlgebraicGeometry.Scheme.Modules.mono_rationalFunctionsHomOfGenericStalkMap`).
 
 The statements require only integrality; no Noetherian, dimension, or properness
 hypotheses are needed.
@@ -133,3 +142,46 @@ theorem mem_range_genericPoint_germ_iff (L : InvertibleSheaf X) {U : X.Opens}
     (fun _ _ _ hx s ↦ ConcreteCategory.congr_hom (L.obj.presheaf.germ_stalkSpecializes hx _) s) q
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf
+
+namespace AlgebraicGeometry.Scheme.Modules
+
+open TauCeti.AlgebraicGeometry
+
+variable {X : Scheme.{u}} [IrreducibleSpace X]
+
+/-- On a line bundle over an integral scheme, the morphism induced by an injective generic-stalk
+map is injective on sections over every open subset. -/
+theorem rationalFunctionsHomOfGenericStalkMap_app_injective [IsIntegral X] (M : X.Modules)
+    [SheafOfModules.isInvertible X M]
+    {f : M.presheaf.stalk (genericPoint X) →ₗ[X.functionField] X.functionField}
+    (hf : Function.Injective f) (U : X.Opens) :
+    Function.Injective ((rationalFunctionsHomOfGenericStalkMap M f).app U) := by
+  intro s t h
+  by_cases hU : Nonempty U
+  · apply InvertibleSheaf.germ_injective_of_isIntegral ⟨M, ‹_›⟩ (genericPoint X)
+      (Scheme.genericPoint_mem U)
+    apply hf
+    rw [← rationalFunctionsEquiv_rationalFunctionsHomOfGenericStalkMap_app,
+      ← rationalFunctionsEquiv_rationalFunctionsHomOfGenericStalkMap_app, h]
+  · have := not_nonempty_iff.mp hU
+    exact section_ext_of_isEmpty s t
+
+/-- On a line bundle over an integral scheme, the morphism induced by an injective generic-stalk
+map is a monomorphism. -/
+theorem mono_rationalFunctionsHomOfGenericStalkMap [IsIntegral X] (M : X.Modules)
+    [SheafOfModules.isInvertible X M]
+    {f : M.presheaf.stalk (genericPoint X) →ₗ[X.functionField] X.functionField}
+    (hf : Function.Injective f) : Mono (rationalFunctionsHomOfGenericStalkMap M f) :=
+  (SheafOfModules.forget _).mono_of_mono_map
+    (PresheafOfModules.mono_of_injective fun U ↦
+      rationalFunctionsHomOfGenericStalkMap_app_injective M hf U.unop)
+
+/-- On a line bundle over an integral scheme, a trivialization of the generic stalk induces a
+monomorphism to rational functions. -/
+instance mono_rationalFunctionsHomOfGenericStalkMap_toLinearMap [IsIntegral X] (M : X.Modules)
+    [SheafOfModules.isInvertible X M]
+    (τ : M.presheaf.stalk (genericPoint X) ≃ₗ[X.functionField] X.functionField) :
+    Mono (rationalFunctionsHomOfGenericStalkMap M τ.toLinearMap) :=
+  mono_rationalFunctionsHomOfGenericStalkMap M τ.injective
+
+end AlgebraicGeometry.Scheme.Modules

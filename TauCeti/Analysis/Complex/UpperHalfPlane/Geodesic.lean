@@ -66,6 +66,8 @@ reverses the axis (`geodesicLine_mul_pslS`).
   `range_geodesicLine_mul_dilation` is the same fact at the level of the line as a set, which is
   unchanged. `geodesicLine_one_eq_dilation_smul_I` is the underlying description of the imaginary
   axis as the orbit of `I` under the dilations.
+* `TauCeti.UpperHalfPlane.conj_dilation_smul_geodesicLine` gives the signed shift of a conjugated
+  dilation along its geodesic line.
 * `TauCeti.UpperHalfPlane.exists_geodesicLine_zero_eq_and_dist_eq` — two-point transitivity:
   a geodesic line with `z` at parameter `0` and `w` at parameter `dist z w`, for any `z`, `w`;
   `exists_mem_range_geodesicLine_and_mem_range` is the same at the level of the line as a set.
@@ -228,6 +230,11 @@ theorem range_geodesicLine_mul_dilation (g : PSL(2, ℝ)) (s : ℝ) :
   have h : geodesicLine (g * ↑(dilation s)) = geodesicLine g ∘ (s + ·) :=
     funext (geodesicLine_mul_dilation g s)
   rw [h, (add_left_surjective s).range_comp]
+
+/-- Conjugating a dilation by `p` shifts the signed arclength parameter on `geodesicLine p`. -/
+theorem conj_dilation_smul_geodesicLine (p : PSL(2, ℝ)) (s t : ℝ) :
+    (p * ↑(dilation s) * p⁻¹) • geodesicLine p t = geodesicLine p (s + t) := by
+  rw [smul_geodesicLine, inv_mul_cancel_right, geodesicLine_mul_dilation]
 
 /-! ### Two-point transitivity -/
 

@@ -7,8 +7,10 @@ module
 
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import Mathlib.MeasureTheory.Function.ConditionalExpectation.LebesgueBochner
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.Order
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.MeasureTheory.Measure.WithDensity.Trim.Bochner
 
 /-!
 # Bayes' formula for integrable random variables
@@ -25,6 +27,12 @@ identities to be transported across a change of measure. We use native condition
 expectation, its integral characterization and its unbounded-multiplier pull-out rule.
 For equivalent finite measures, the conditional mean of the reciprocal terminal density
 is the reciprocal conditional density (`AEMeasurable.condExp_inv_toReal_withDensity`).
+
+For an observable known in `m`, the conditional density replaces the density itself: integrability
+and integrals over events of `m` under `Q` are those of the product with the conditional density
+under `μ` (`AEStronglyMeasurable.integrable_withDensity_iff_integrable_condExp_toReal_smul`,
+`AEStronglyMeasurable.setIntegral_condExp_toReal_smul`). This holds in every real normed space and
+is a case of the results for densities on a sub-σ-algebra.
 
 ## References
 
@@ -116,45 +124,55 @@ theorem condExp_withDensity_eq_div {f : Ω → ℝ} (hm : m ≤ mΩ)
         μ[fun y ↦ (w y).toReal | m] x := by
   simpa only [smul_eq_mul, div_eq_inv_mul] using condExp_withDensity hm hw hf
 
-/-- A variable known in `m` up to `μ`-almost-everywhere equality, integrable under the
-changed measure, remains integrable under the original measure after multiplication by the
+/-- On events in `m`, a finite measure `μ.withDensity w` is given by any version `g` of the
 conditional density. -/
-theorem AEStronglyMeasurable.integrable_condExp_toReal_smul
-    (hf : AEStronglyMeasurable[m] f μ)
-    (hw : AEMeasurable w μ) [IsFiniteMeasure (μ.withDensity w)]
-    (hint : Integrable f (μ.withDensity w)) :
-    Integrable (fun x ↦ μ[fun y ↦ (w y).toReal | m] x • f x) μ := by
+theorem withDensity_apply_eq_setLIntegral_of_ae_eq_condExp (hm : m ≤ mΩ)
+    [SigmaFinite (μ.trim hm)] (hw : AEMeasurable w μ) [IsFiniteMeasure (μ.withDensity w)]
+    {g : Ω → ℝ} (hg : g =ᵐ[μ] μ[fun y ↦ (w y).toReal | m]) {s : Set Ω} (hs : MeasurableSet[m] s) :
+    μ.withDensity w s = ∫⁻ x in s, ENNReal.ofReal (g x) ∂μ := by
   have hmass := isFiniteMeasure_withDensity_iff.mp
     (inferInstance : IsFiniteMeasure (μ.withDensity w))
-  have htop := ae_lt_top' hw hmass
-  have hweighted := (integrable_withDensity_iff_integrable_smul₀' hw htop).mp hint
-  exact integrable_condExp.congr
-    (condExp_smul_of_aestronglyMeasurable_right
-      (integrable_toReal_of_lintegral_ne_top hw hmass) hweighted hf)
+  rw [withDensity_apply _ (hm s hs), ← setLIntegral_condLExp hm μ w hs]
+  refine lintegral_congr_ae (ae_restrict_of_ae ?_)
+  filter_upwards [hg, toReal_condLExp m hw hmass, condLExp_lt_top hmass] with x h1 h2 h3
+  rw [h1, ← h2, ENNReal.ofReal_toReal h3.ne]
 
+omit [CompleteSpace E] in
+/-- For a finite measure `μ.withDensity w`, a function known in `m` up to `μ`-almost-everywhere
+equality is integrable under this measure if and only if its product with the conditional density
+is integrable under the original measure. -/
+theorem AEStronglyMeasurable.integrable_withDensity_iff_integrable_condExp_toReal_smul
+    (hf : AEStronglyMeasurable[m] f μ)
+    (hm : m ≤ mΩ) [SigmaFinite (μ.trim hm)] (hw : AEMeasurable w μ)
+    [IsFiniteMeasure (μ.withDensity w)] :
+    Integrable f (μ.withDensity w) ↔
+      Integrable (fun x ↦ μ[fun y ↦ (w y).toReal | m] x • f x) μ := by
+  rw [integrable_congr ((withDensity_absolutelyContinuous μ w).ae_le hf.ae_eq_mk),
+    integrable_iff_integrable_smul_of_forall_setLIntegral_eq hm
+      (stronglyMeasurable_condExp.mono hm).measurable.aemeasurable
+      (condExp_nonneg (.of_forall fun _ ↦ ENNReal.toReal_nonneg))
+      (fun _ ↦ withDensity_apply_eq_setLIntegral_of_ae_eq_condExp hm hw .rfl)
+      hf.stronglyMeasurable_mk]
+  exact integrable_congr (hf.ae_eq_mk.mono fun x hx ↦ by simp only [hx])
+
+omit [CompleteSpace E] in
 /-- On events in `m`, integration against the conditional density is integration
-under the changed measure, for an observable integrable under that measure and
-`m`-strongly measurable up to `μ`-almost-everywhere equality. -/
+under the finite measure `μ.withDensity w`, for an observable which is `m`-strongly measurable
+up to `μ`-almost-everywhere equality. No integrability is assumed. -/
 theorem AEStronglyMeasurable.setIntegral_condExp_toReal_smul
     (hf : AEStronglyMeasurable[m] f μ)
     (hm : m ≤ mΩ) [SigmaFinite (μ.trim hm)] (hw : AEMeasurable w μ)
-    [IsFiniteMeasure (μ.withDensity w)] (hint : Integrable f (μ.withDensity w))
-    {s : Set Ω} (hs : MeasurableSet[m] s) :
+    [IsFiniteMeasure (μ.withDensity w)] {s : Set Ω} (hs : MeasurableSet[m] s) :
     ∫ x in s, μ[fun y ↦ (w y).toReal | m] x • f x ∂μ = ∫ x in s, f x ∂μ.withDensity w := by
-  have hmass := isFiniteMeasure_withDensity_iff.mp
-    (inferInstance : IsFiniteMeasure (μ.withDensity w))
-  have htop := ae_lt_top' hw hmass
-  have hweighted := (integrable_withDensity_iff_integrable_smul₀' hw htop).mp hint
-  have hpull := condExp_smul_of_aestronglyMeasurable_right
-    (integrable_toReal_of_lintegral_ne_top hw hmass) hweighted hf
-  calc
-    ∫ x in s, μ[fun y ↦ (w y).toReal | m] x • f x ∂μ =
-        ∫ x in s, μ[fun y ↦ (w y).toReal • f y | m] x ∂μ :=
-      setIntegral_congr_ae (hm s hs) (hpull.symm.mono fun _ hx _ ↦ hx)
-    _ = ∫ x in s, (w x).toReal • f x ∂μ := setIntegral_condExp hm hweighted hs
-    _ = ∫ x in s, f x ∂μ.withDensity w :=
-      (setIntegral_withDensity_eq_setIntegral_toReal_smul₀ hw.restrict
-        (ae_restrict_of_ae htop) _ (hm s hs)).symm
+  have hmk : f =ᵐ[μ.withDensity w] hf.mk f :=
+    (withDensity_absolutelyContinuous μ w).ae_le hf.ae_eq_mk
+  rw [setIntegral_congr_ae (hm s hs) (hmk.mono fun _ h _ ↦ h),
+    setIntegral_eq_setIntegral_smul_of_forall_setLIntegral_eq hm
+      (stronglyMeasurable_condExp.mono hm).measurable.aemeasurable
+      (condExp_nonneg (.of_forall fun _ ↦ ENNReal.toReal_nonneg))
+      (fun _ ↦ withDensity_apply_eq_setLIntegral_of_ae_eq_condExp hm hw .rfl)
+      hf.stronglyMeasurable_mk hs]
+  exact setIntegral_congr_ae (hm s hs) (hf.ae_eq_mk.mono fun x hx _ ↦ by simp only [hx])
 
 /-- For an equivalent finite density change, the conditional expectation of the reciprocal
 terminal density is the reciprocal conditional density. This is the reverse density process;

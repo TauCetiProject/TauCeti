@@ -48,6 +48,8 @@ integrals with the exponents `α_k/p_k`.
 
 * `TauCeti.integral_simplex_dirichlet`: DLMF 5.14.2; `TauCeti.integrableOn_simplex_dirichlet`:
   its integrand is integrable on the simplex.
+* `TauCeti.lintegral_simplex_dirichlet`: DLMF 5.14.2 for real exponents, as an extended nonnegative
+  integral.
 * `TauCeti.integral_simplex_prod_cpow`, `TauCeti.integrableOn_simplex_prod_cpow`: DLMF 5.14.1.
 * `TauCeti.integral_power_simplex`: Liouville's integral, with the integrability of its integrand.
 
@@ -250,6 +252,34 @@ theorem integral_simplex_dirichlet {n : ℕ} (z : Fin (n + 1) → ℂ) (hz : ∀
   have h : coordinateSimplex (Fin n) = {t : Fin n → ℝ | (∀ i, 0 ≤ t i) ∧ ∑ i, t i ≤ 1} :=
     Set.ext (mem_coordinateSimplex (Fin n))
   exact h ▸ integral_coordinateSimplex_dirichletIntegrand hz
+
+/-- **Dirichlet's integral** (DLMF 5.14.2) for real exponents, in the form of an extended
+nonnegative integral: for `s : Fin (n + 1) → ℝ` with `s_k > 0`,
+`∫_{V_n} (1 − ∑_k t_k)^{s_n − 1} ∏_{k<n} t_k^{s_k − 1} dt = ∏_{k ≤ n} Γ(s_k) / Γ(∑_{k ≤ n} s_k)`
+over the simplex `V_n = {t | t_k ≥ 0, ∑_k t_k ≤ 1}`. -/
+theorem lintegral_simplex_dirichlet {n : ℕ} (s : Fin (n + 1) → ℝ) (hs : ∀ i, 0 < s i) :
+    ∫⁻ t in {t : Fin n → ℝ | (∀ i, 0 ≤ t i) ∧ ∑ i, t i ≤ 1},
+        ENNReal.ofReal ((1 - ∑ i, t i) ^ (s (Fin.last n) - 1) *
+          ∏ i : Fin n, t i ^ (s i.castSucc - 1)) =
+      ENNReal.ofReal ((∏ i, Real.Gamma (s i)) / Real.Gamma (∑ i, s i)) := by
+  set V := {t : Fin n → ℝ | (∀ i, 0 ≤ t i) ∧ ∑ i, t i ≤ 1}
+  have hV : MeasurableSet V := by measurability
+  have hs' : ∀ i, 0 < (s i : ℂ).re := by simpa using hs
+  -- On the simplex the integrand is the complex one at the exponents `s`.
+  have hcast : EqOn (fun t : Fin n → ℝ ↦ (1 - ∑ i, (t i : ℂ)) ^ ((s (Fin.last n) : ℂ) - 1) *
+      ∏ i : Fin n, (t i : ℂ) ^ ((s i.castSucc : ℂ) - 1))
+      (fun t ↦ (((1 - ∑ i, t i) ^ (s (Fin.last n) - 1) *
+        ∏ i : Fin n, t i ^ (s i.castSucc - 1) : ℝ) : ℂ)) V := fun t ht ↦ by
+    simp only [ofReal_mul, ofReal_prod, ofReal_cpow (sub_nonneg.2 ht.2), ofReal_cpow (ht.1 _),
+      ofReal_sub, ofReal_sum, ofReal_one]
+  have hint := ((integrableOn_simplex_dirichlet (fun i ↦ (s i : ℂ)) hs').congr_fun hcast hV).re
+  simp only [RCLike.re_eq_complex_re, ofReal_re] at hint
+  have hval := integral_simplex_dirichlet (fun i ↦ (s i : ℂ)) hs'
+  rw [setIntegral_congr_fun hV hcast, integral_complex_ofReal] at hval
+  simp only [Gamma_ofReal, ← ofReal_prod, ← ofReal_sum, ← ofReal_div, ofReal_inj] at hval
+  rw [← hval, ofReal_integral_eq_lintegral_ofReal hint (ae_restrict_of_forall_mem hV fun t ht ↦
+    mul_nonneg (Real.rpow_nonneg (sub_nonneg.2 ht.2) _)
+      (prod_nonneg fun i _ ↦ Real.rpow_nonneg (ht.1 i) _))]
 
 /-- The exponents of the second integral with `z_n = 1` appended. -/
 private theorem re_snoc_one_pos {n : ℕ} {z : Fin n → ℂ} (hz : ∀ i, 0 < (z i).re) :

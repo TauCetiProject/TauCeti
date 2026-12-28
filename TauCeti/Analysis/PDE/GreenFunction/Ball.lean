@@ -81,6 +81,8 @@ dimension two that kernel vanishes identically, so the planar case is instead
   `TauCeti.mul_ballPoissonKernel_zero_le_ballPoissonKernel`: on the unit sphere, the comparison of
   the Poisson kernel with pole `x` with the kernel with pole at the centre, the kernel bounds behind
   Harnack's inequality.
+* `TauCeti.ballPoissonKernel_smul_comm`: symmetry of the Poisson kernel, `K(r x, y) = K(r y, x)` for
+  `‖x‖ = ‖y‖`.
 * `TauCeti.contDiffOn_ballPoissonKernel`: joint smoothness of the Poisson kernel off the diagonal.
 * `TauCeti.harmonicAt_ballPoissonKernel_left`, `TauCeti.harmonicOnNhd_ballPoissonKernel_left`:
   for a boundary point `y`, the Poisson kernel is harmonic in its pole away from `y`.
@@ -589,6 +591,15 @@ theorem ballPoissonKernel_eq_zero_of_norm_eq_one_left {x : EuclideanSpace ℝ (F
     (hx : ‖x‖ = 1) (y : EuclideanSpace ℝ (Fin n)) : ballPoissonKernel n x y = 0 := by
   rw [ballPoissonKernel_def, hx]
   simp
+
+/-- **Symmetry of the Poisson kernel.** For two points `x` and `y` of the same norm, moving the
+radial factor `r` from one to the other does not change the kernel: `K(r x, y) = K(r y, x)`. -/
+theorem ballPoissonKernel_smul_comm {x y : EuclideanSpace ℝ (Fin n)} (h : ‖x‖ = ‖y‖) (r : ℝ) :
+    ballPoissonKernel n (r • x) y = ballPoissonKernel n (r • y) x := by
+  have hdist : ‖r • x - y‖ = ‖r • y - x‖ := by
+    rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), norm_sub_sq_real, norm_sub_sq_real,
+      norm_smul, norm_smul, inner_smul_left, inner_smul_left, real_inner_comm, h]
+  rw [ballPoissonKernel_def, ballPoissonKernel_def, hdist, norm_smul, norm_smul, h]
 
 /-- The Poisson kernel of the unit ball is positive for a pole in the open ball and any other
 point. -/

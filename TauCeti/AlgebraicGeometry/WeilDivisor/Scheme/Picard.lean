@@ -33,6 +33,9 @@ Hartogs' principle is the order bound defining `𝒪_X(D)`.
   trivialized line bundle;
 * `TauCeti.AlgebraicGeometry.SchemeWeilDivisor.isoSheafOfCoeffEq`: the isomorphism `L ≅ 𝒪_X(D)`
   through which the rational embedding of `L` factors (`isoSheafOfCoeffEq_hom_sheafι`);
+* `TauCeti.AlgebraicGeometry.SchemeWeilDivisor.exists_iso_sheaf_hom_sheafι`: every embedding of a
+  line bundle into `𝒦_X` is the inclusion of `𝒪_X(D)` for some Weil divisor `D`, up to
+  isomorphism;
 * `TauCeti.AlgebraicGeometry.SchemeWeilDivisor.toLineBundleClass_surjective` and
   `TauCeti.AlgebraicGeometry.SchemeWeilDivisor.classGroupToLineBundleClass_surjective`;
 * `TauCeti.AlgebraicGeometry.SchemeWeilDivisor.classGroupAddEquivLineBundleClass`, the additive
@@ -242,6 +245,33 @@ theorem exists_nonempty_iso_sheaf (L : InvertibleSheaf X) :
   obtain ⟨U, -, hU, ⟨e⟩⟩ := TauCeti.SheafOfModules.exists_dense_open_trivialization L.obj
   obtain ⟨D, hD⟩ := L.obj.exists_coeff_eq_neg_ord e hU
   exact ⟨D, ⟨isoSheafOfCoeffEq hX hD⟩⟩
+
+open Scheme.Modules in
+include hX in
+/-- **Every embedding of a line bundle into the rational functions is the inclusion of a divisor
+sheaf.** On a Noetherian integral scheme of dimension at most one whose codimension-one local
+rings are discrete valuation rings, a monomorphism `ι : M ⟶ 𝒦_X` from a line bundle factors as an
+isomorphism `M ≅ 𝒪_X(D)` followed by the inclusion `𝒪_X(D) ⟶ 𝒦_X`, for some Weil divisor `D`. -/
+theorem exists_iso_sheaf_hom_sheafι (M : X.Modules) [SheafOfModules.isInvertible X M]
+    (ι : M ⟶ Scheme.rationalFunctions X) [Mono ι] :
+    ∃ (D : SchemeWeilDivisor X) (φ : M ≅ sheaf D), φ.hom ≫ sheafι D = ι := by
+  obtain ⟨D₀, ⟨φ₀⟩⟩ := exists_nonempty_iso_sheaf hX ⟨M, ‹_›⟩
+  have hD₀ := isLocallyPrincipal_of_forall_coheight_le_one hX D₀
+  -- the embedding is a rational multiple `g` of the inclusion of `𝒪_X(D₀)`
+  obtain ⟨g, hg⟩ := hD₀.exists_rationalFunctionsMul_eq (φ₀.inv ≫ ι)
+  -- `g ≠ 0`, since otherwise the monomorphism `φ₀.inv ≫ ι` vanishes and so does `𝒪_X(D₀)`
+  have hg0 : g ≠ 0 := by
+    rintro rfl
+    rw [Scheme.rationalFunctionsMul_zero, Limits.comp_zero] at hg
+    have h1 : 𝟙 (sheaf D₀) = 0 :=
+      (cancel_mono (φ₀.inv ≫ ι)).mp (by rw [hg, Limits.comp_zero, Limits.zero_comp])
+    obtain ⟨U, s, hs⟩ := hD₀.exists_sheafι_app_ne_zero
+    rw [← Category.id_comp (sheafι D₀), h1, Limits.zero_comp, Hom.zero_app] at hs
+    exact hs rfl
+  refine ⟨D₀ - (WeilDivisor.OrderSystem.ofScheme X).principalDivisor (.ofMul (Units.mk0 g hg0)),
+    φ₀ ≪≫ sheafMulIso (.ofMul (Units.mk0 g hg0)) D₀, ?_⟩
+  rw [Iso.trans_hom, Category.assoc, sheafMulIso_hom, sheafMul_ι, toMul_ofMul, Units.val_mk0,
+    ← hg, Iso.hom_inv_id_assoc]
 
 include hX in
 /-- Every line-bundle class on such a curve is the class of `𝒪_X(D)` for a Weil divisor `D`. -/

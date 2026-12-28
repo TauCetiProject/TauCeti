@@ -798,8 +798,8 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglue_of_eventually_eq
       hper.2.1 hper.2.2 hw hwp ξ (Eventually.of_forall fun z ↦ hJ2 z _) hξ,
     fun z ↦ ?_⟩
   rw [add_sub_cancel_left]
-  calc ‖continuousValue p ξ z‖ ≤ ‖continuousValue p ξ‖ := (continuousValue p ξ).norm_coe_le_norm z
-    _ ≤ ‖continuousValue (V := V) p‖ * ‖ξ‖ := (continuousValue p).le_opNorm ξ
+  calc ‖continuousValue p ξ z‖ ≤ ‖continuousValue (V := V) p‖ * ‖ξ‖ :=
+      norm_continuousValue_apply_le_of_norm_le le_rfl z
     _ ≤ ‖continuousValue (V := V) p‖ * (C' * Real.exp (-(κ * R))) := by gcongr
     _ = _ := by ring
 

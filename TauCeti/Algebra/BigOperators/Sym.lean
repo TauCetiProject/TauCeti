@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Algebra.Ring.Defs
 public import Mathlib.Data.Finset.Sym
 import Mathlib.Algebra.BigOperators.Sym
 import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
 import Mathlib.Data.Fintype.BigOperators
+import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
 
 /-!
 # Sums over unordered pairs by their increasing representatives
@@ -24,9 +26,12 @@ is `Finset.card_eq_sum_sum_ite_lt_of_forall_mk_notMem`.
 
 Without an order, every unordered pair `s(a, b)` with `a ≠ b` comes from exactly the two ordered
 pairs `(a, b)` and `(b, a)`, so a double sum over ordered pairs of distinct points is twice the sum
-over the non-diagonal unordered pairs (`Finset.sum_sum_ite_eq_two_nsmul_sum_sym2`). Pair
-interactions written over unordered pairs, such as the Hamiltonian of a lattice spin system, are
-compared with their ordered-pair form through it.
+over the non-diagonal unordered pairs (`Finset.sum_sum_ite_eq_two_nsmul_sum_sym2`, or
+`Finset.sum_offDiag_eq_two_nsmul_sum_sym2` for a sum over `Finset.offDiag`). Pair interactions
+written over unordered pairs, such as the Hamiltonian of a lattice spin system, are compared with
+their ordered-pair form through these lemmas. In particular the square of a sum is the sum of the
+squares plus twice the sum of the products over the non-diagonal unordered pairs
+(`Finset.sq_sum_eq_sum_sq_add_two_mul_sum_sym2`).
 -/
 
 public section
@@ -104,5 +109,28 @@ theorem sum_sum_ite_eq_two_nsmul_sum_sym2 {M : Type*} [AddCommMonoid M] (s : Fin
         grind
       rw [hfib, sum_pair (by simpa [eq_comm] using hab)]
       simp [hab, Ne.symm hab, Sym2.eq_swap (a := b), two_nsmul]
+
+/-- A sum over the ordered pairs `(a, b)` of distinct points of `s` is twice the sum over the
+unordered pairs of `s` that are not on the diagonal. -/
+theorem sum_offDiag_eq_two_nsmul_sum_sym2 {M : Type*} [AddCommMonoid M] (s : Finset α)
+    (f : Sym2 α → M) :
+    ∑ p ∈ s.offDiag, f s(p.1, p.2) = 2 • ∑ e ∈ s.sym2 with ¬ e.IsDiag, f e := by
+  let g : α × α → M := fun p ↦ if p.1 = p.2 then 0 else f s(p.1, p.2)
+  calc ∑ p ∈ s.offDiag, f s(p.1, p.2)
+      = ∑ p ∈ s.offDiag, g p :=
+        sum_congr rfl fun p hp ↦ (ite_eq_right (mem_offDiag.1 hp).2.2).symm
+    _ = ∑ p ∈ s ×ˢ s, g p := sum_offDiag_eq_sum_product s fun _ _ ↦ ite_eq_left rfl
+    _ = ∑ a ∈ s, ∑ b ∈ s, g (a, b) := sum_product s s g
+    _ = 2 • ∑ e ∈ s.sym2 with ¬ e.IsDiag, f e := sum_sum_ite_eq_two_nsmul_sum_sym2 s f
+
+/-- **The square of a sum by unordered pairs:** the square of `∑ i ∈ s, f i` is the sum of the
+squares `f i ^ 2` plus twice the sum of the products `f i * f j` over the unordered pairs `s(i, j)`
+of distinct elements of `s`. -/
+theorem sq_sum_eq_sum_sq_add_two_mul_sum_sym2 {R : Type*} [CommSemiring R] (s : Finset α)
+    (f : α → R) :
+    (∑ i ∈ s, f i) ^ 2 = ∑ i ∈ s, f i ^ 2 + 2 * ∑ e ∈ s.sym2 with ¬ e.IsDiag, (e.map f).mul := by
+  have h : ∑ p ∈ s.offDiag, f p.1 * f p.2 = 2 * ∑ e ∈ s.sym2 with ¬ e.IsDiag, (e.map f).mul := by
+    simpa [two_nsmul, two_mul] using sum_offDiag_eq_two_nsmul_sum_sym2 s fun e ↦ (e.map f).mul
+  rw [sq_sum_eq_sum_sq_add_sum_offDiag, h]
 
 end Finset

@@ -295,8 +295,8 @@ variable (L : Type*) [CommRing L] [Algebra R L]
 
 /-- **Base change commutes with the action of a change of variables.** Base changing a curve and
 then acting by the base-changed variable change gives the same model as acting first and base
-changing the result, so a `VariableChange`-invariant statement over `R` transports to `L`. Stated
-in the `baseChange` spelling, so it rewrites directly in goals phrased that way. -/
+changing the result, so models equivalent over `R` stay equivalent over `L`. Stated in the
+`baseChange` spelling, so it rewrites directly in goals phrased that way. -/
 @[simp]
 lemma baseChange_smul_baseChange (C : VariableChange R) (V : WeierstrassCurve R) :
     (C.baseChange L) • V.baseChange L = (C • V).baseChange L :=

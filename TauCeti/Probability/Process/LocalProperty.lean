@@ -13,8 +13,10 @@ public import TauCeti.Probability.Process.StopIndicator
 public import TauCeti.Probability.Process.Stopping
 import TauCeti.Algebra.Notation.Indicator
 import Mathlib.Topology.Metrizable.Urysohn
+import TauCeti.MeasureTheory.Constructions.BorelSpace.RightContinuous
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
+import TauCeti.Probability.Process.StoppedValue
 
 /-!
 # Adapted representatives of local processes and filtration enlargement
@@ -33,6 +35,12 @@ therefore gives the adapted representative. Any almost-sure path property, such 
 continuity, transfers along this simultaneous-time equality. This does not by itself
 assert that the new representative satisfies the original local property: stopping a
 merely adapted replacement at a general stopping time requires additional measurability.
+
+In particular the value of such a process at time `t` is almost everywhere equal to a function which
+is strongly measurable for the past of `t` (`ProbabilityTheory.Locally.aestronglyMeasurable`), and
+the running supremum of the norm is almost everywhere measurable if almost every path is
+right-continuous and the time axis is second-countable
+(`ProbabilityTheory.Locally.aemeasurable_iSup_le_eNorm`).
 
 For any pre-localizing sequence or native local property, the stopped stages converge almost
 surely at each fixed time to the original process
@@ -57,9 +65,11 @@ under stopping (`MeasureTheory.Filtration.isStable_stronglyMeasurable_uncurry`).
 For strongly progressive processes with almost-surely continuous or right-continuous paths,
 adding these regularity requirements to any local property does not change locality.
 
-Stopping an adapted process with right-continuous paths gives an adapted process
-(`MeasureTheory.StronglyAdapted.stopIndicator`). If moreover the paths are nondecreasing and the
-process is integrable at every time, then so is the stopped process
+Stopping a strongly adapted process with right-continuous paths gives a strongly adapted process
+(`MeasureTheory.StronglyAdapted.stopIndicator`); for a stopping time with countable range no
+regularity is needed (`MeasureTheory.StronglyAdapted.stopIndicator_of_countable_range`). If the
+paths are right-continuous and nondecreasing and the process is integrable at every time, then so
+is the stopped process
 (`MeasureTheory.StronglyAdapted.integrable_stopIndicator_of_monotone`), so these processes form a
 stable class
 (`MeasureTheory.Filtration.isStable_stronglyAdapted_monotone_isRightContinuous_integrable`).
@@ -323,6 +333,45 @@ theorem IsStable.exists_monotone_localSeq_of_isComplete [ℱ.IsComplete P]
       simpa only [G.piecewise_eq_of_mem _ _ hω] using hmono
     · simpa only [G.piecewise_eq_of_notMem _ _ hω] using monotone_const
   · by_cases hω : ω ∈ G <;> simp [hω]
+
+/-- If a process locally has a property implying strong adaptation, its value at time `t` is almost
+everywhere equal to an `ℱ t`-strongly measurable function, although the process need not be adapted.
+For a local martingale, take `hp := fun _ h ↦ h.stronglyAdapted`. The state space need not be
+complete. -/
+theorem Locally.aestronglyMeasurable [TopologicalSpace E] [PseudoMetrizableSpace E]
+    {p : (ι → Ω → E) → Prop} (hX : Locally p ℱ X P) (hp : ∀ Y, p Y → StronglyAdapted ℱ Y) (t : ι) :
+    AEStronglyMeasurable[ℱ t] (X t) P := by
+  -- the stopped stages converge on the event `C` that `t` is eventually before the localizing times
+  let C := {ω | ∀ᶠ n in atTop, (t : WithTop ι) < hX.localSeq n ω}
+  have hC : MeasurableSet[ℱ t] C := by
+    have hCl : C = liminf (fun n ↦ {ω | (t : WithTop ι) < hX.localSeq n ω}) atTop := by
+      ext ω
+      simp only [C, mem_liminf_iff_eventually_mem, Set.mem_ofPred_eq]
+    let : MeasurableSpace Ω := ℱ t
+    exact hCl ▸ MeasurableSet.measurableSet_liminf fun n ↦
+      (hX.isLocalizingSequence_localSeq.isStoppingTime n).measurableSet_gt t
+  refine ⟨C.indicator (X t), stronglyMeasurable_of_tendsto atTop
+    (fun n ↦ (hp _ (hX.stopIndicator_localSeq n) t).indicator hC)
+    (tendsto_pi_nhds.2 fun ω ↦ ?_), ?_⟩
+  · by_cases hω : ω ∈ C
+    · simp only [Set.indicator_of_mem hω]
+      exact tendsto_const_nhds.congr' (hω.mono fun n hn ↦ (stopIndicator_apply_of_lt hn).symm)
+    · simp only [Set.indicator_of_notMem hω, tendsto_const_nhds]
+  · filter_upwards [hX.isLocalizingSequence_localSeq.tendsto_top] with ω hω
+    exact (Set.indicator_of_mem (s := C)
+      (hω.eventually (Ioi_mem_nhds (WithTop.coe_lt_top t))) (X t)).symm
+
+/-- The running supremum `⨆ t ≤ T, ‖X t ω‖ₑ` of a process which locally has a property implying
+strong adaptation, and whose paths are almost surely right-continuous before `T`, is almost
+everywhere measurable, for a second-countable time axis. For a local martingale, take
+`hp := fun _ h ↦ h.stronglyAdapted`. -/
+protected theorem Locally.aemeasurable_iSup_le_eNorm [SecondCountableTopology ι]
+    [TopologicalSpace E] [PseudoMetrizableSpace E] [ContinuousENorm E] {p : (ι → Ω → E) → Prop}
+    (hX : Locally p ℱ X P) (hp : ∀ Y, p Y → StronglyAdapted ℱ Y) {T : ι}
+    (hc : ∀ᵐ ω ∂P, ∀ t < T, ContinuousWithinAt (X · ω) (Set.Ioi t) t) :
+    AEMeasurable (fun ω ↦ ⨆ t ≤ T, ‖X t ω‖ₑ) P :=
+  MeasureTheory.aemeasurable_iSup_le_eNorm
+    (fun t _ ↦ ((hX.aestronglyMeasurable hp t).mono (ℱ.le t)).eNorm) hc
 
 end ProbabilityTheory
 
@@ -700,8 +749,8 @@ namespace MeasureTheory
 variable {ι Ω : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
   [SecondCountableTopology ι] {mΩ : MeasurableSpace Ω} {𝓕 : Filtration ι mΩ} {τ : Ω → WithTop ι}
 
-/-- If `X` is adapted with right-continuous paths, then `stopIndicator τ X` is adapted, for every
-stopping time `τ`. -/
+/-- If `X` is strongly adapted with right-continuous paths, then `stopIndicator τ X` is strongly
+adapted, for every stopping time `τ`. -/
 protected theorem StronglyAdapted.stopIndicator {E : Type*} [TopologicalSpace E]
     [PseudoMetrizableSpace E] [Zero E] {X : ι → Ω → E} (hX : StronglyAdapted 𝓕 X)
     (hX_rc : ∀ ω, _root_.IsRightContinuous (X · ω)) (hτ : IsStoppingTime 𝓕 τ) :
@@ -709,6 +758,16 @@ protected theorem StronglyAdapted.stopIndicator {E : Type*} [TopologicalSpace E]
   borelize ι
   exact (ProbabilityTheory.isStable_iff_stopIndicator.1 𝓕.isStable_isStronglyProgressive X
     (hX.isStronglyProgressive_of_isRightContinuous hX_rc) τ hτ).stronglyAdapted
+
+omit [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι] in
+/-- If `X` is strongly adapted, then `stopIndicator τ X` is strongly adapted, for every stopping
+time `τ` with countable range. No regularity of the paths is needed. -/
+theorem StronglyAdapted.stopIndicator_of_countable_range {E : Type*} [TopologicalSpace E] [Zero E]
+    {X : ι → Ω → E} (hX : StronglyAdapted 𝓕 X) (hτ : IsStoppingTime 𝓕 τ)
+    (hc : (Set.range τ).Countable) : StronglyAdapted 𝓕 (stopIndicator τ X) := fun t ↦ by
+  rw [stopIndicator_eq_indicator]
+  exact (hX.stoppedProcess_of_countable_range hτ hc t).indicator
+    (𝓕.mono bot_le _ (hτ.measurableSet_gt ⊥))
 
 /-- Stopping an adapted process with nondecreasing right-continuous paths which is integrable at
 every time gives a process which is integrable at every time. -/

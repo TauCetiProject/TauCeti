@@ -10,7 +10,7 @@ public import TauCeti.RingTheory.Huber.Pair
 public import Mathlib.Topology.Algebra.UniformRing
 
 import TauCeti.RingTheory.Huber.OpenIdeal
-import TauCeti.Topology.UniformSpace.Completion
+import TauCeti.Topology.UniformSpace.Completion.Basic
 
 /-!
 # Emptiness of the adic spectrum
