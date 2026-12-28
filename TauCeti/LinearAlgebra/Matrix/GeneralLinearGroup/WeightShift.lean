@@ -72,6 +72,7 @@ def weightShiftSubgroup (S : Set M) (hS : IsUpperSet S) (h0 : S ⊆ Set.Ici 0) :
   (weightShiftSubmonoid w S hS h0).units
 
 /-- Membership in `weightShiftSubgroup`. -/
+@[simp]
 theorem mem_weightShiftSubgroup {hS : IsUpperSet S} {h0 : S ⊆ Set.Ici 0} {g : GL n R} :
     g ∈ weightShiftSubgroup w S hS h0 ↔ HasWeightShift w S ((g : Matrix n n R) - 1) ∧
       HasWeightShift w S (((g⁻¹ : GL n R) : Matrix n n R) - 1) :=
