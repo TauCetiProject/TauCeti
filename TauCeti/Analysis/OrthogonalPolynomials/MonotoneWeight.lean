@@ -230,10 +230,8 @@ theorem sqrt_weight_mul_abs_le_of_antitoneOn (hs : s.OrdConnected) {a : ℝ} (ha
   have hp' : IsOrthogonal
       ((volume.restrict (Neg.neg ⁻¹' s)).withDensity fun t => ENNReal.ofReal (w (-t)))
       fun k => (p k).comp (-X) := by
-    refine ⟨fun k => natDegree_comp_neg_X.trans (hp.natDegree_eq k),
-      fun k h => hp.ne_zero k (comp_neg_X_eq_zero_iff.mp h), fun m k hmk => ?_⟩
-    rw [pairing_def, hmap, integral_map_equiv]
-    simpa [eval_comp, pairing_def] using hp.pairing_eq_zero m k hmk
+    rw [hmap]
+    exact hp.comp_neg_X
   have h := sqrt_weight_mul_abs_le (hs.preimage_anti fun _ _ h => neg_le_neg h) (b := -a)
     ⟨by simpa using ha.1, fun t ht => le_neg_of_le_neg (ha.2 ht)⟩
     (fun t ht u hu htu => hw hu ht (neg_le_neg htu)) hint' hp' n (x := -x) (by simpa using hx)
