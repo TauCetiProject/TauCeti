@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicTopology.AlternatingFaceMapComplex
 public import Mathlib.Data.Matrix.Basis
 public import Mathlib.LinearAlgebra.TensorPower.Basic
+public import TauCeti.Algebra.Algebra.BimoduleCommutator
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
 public import TauCeti.AlgebraicTopology.SimplexCategory.GeneratorsRelations
 public import TauCeti.LinearAlgebra.Multilinear.ContractNth
@@ -59,6 +60,8 @@ when their difference is the Hochschild boundary of a chain
 * `TauCeti.hochschildHomology`: Hochschild homology `HHₙ(A, M)`.
 * `TauCeti.hochschildChainsZeroEquiv`: the identification `C₀(A, M) ≃ M`.
 * `TauCeti.hochschildHomologyZeroMk`: the class map `M → HH₀(A, M)`.
+* `TauCeti.quotientBimoduleCommutatorEquivHochschildHomologyZero`: the identification
+  `M / [A, M] ≃ HH₀(A, M)`.
 * `TauCeti.hochschildHomologyZeroEquiv`: the identification `M ≃ HH₀(A, M)` for a symmetric
   bimodule.
 
@@ -74,10 +77,13 @@ when their difference is the Hochschild boundary of a chain
 * `TauCeti.hochschildChainsZeroEquiv_hochschildBoundary_zero`: `b(m ⊗ a) = m a - a m` in degree one.
 * `TauCeti.hochschildBoundary_hochschildBoundary`,
   `TauCeti.hochschildBoundary_comp_hochschildBoundary`: `b ∘ b = 0`.
+* `TauCeti.range_hochschildChainsZeroEquiv_comp_hochschildBoundary_zero`: the boundaries of degree
+  zero form the submodule `[A, M]` of `M`.
 * `TauCeti.hochschildBoundary_zero_eq_zero`: for a symmetric bimodule, such as a commutative
   algebra with coefficients in itself, the boundary out of degree one vanishes.
-* `TauCeti.hochschildHomologyZeroMk_surjective`, `TauCeti.hochschildHomologyZeroMk_injective`: every
-  class in `HH₀(A, M)` is the class of an element of `M`, which is unique for a symmetric bimodule.
+* `TauCeti.hochschildHomologyZeroMk_surjective`, `TauCeti.ker_hochschildHomologyZeroMk`: every class
+  in `HH₀(A, M)` is the class of an element of `M`, which is unique up to the commutators
+  `m a - a m`. It is unique for a symmetric bimodule (`TauCeti.hochschildHomologyZeroMk_injective`).
 * `TauCeti.hochschildChainsZeroEquiv_hochschildBoundary_matrix`: for `A = M = Mat₂(k)`,
   `b(E₁₂ ⊗ E₂₁) = E₁₁ - E₂₂`, which is nonzero when `k` is nontrivial.
 
@@ -612,14 +618,27 @@ theorem hochschildChainsZeroEquiv_hochschildBoundary_zero (m : M) (x : A) :
       op x • m - x • m := by
   simp [hochschildBoundary_tmul_tprod, sub_eq_add_neg]
 
+/-- The boundaries of degree zero are the elements of the submodule `[A, M]` spanned by the
+commutators `m a - a m`. -/
+theorem range_hochschildChainsZeroEquiv_comp_hochschildBoundary_zero :
+    LinearMap.range ((hochschildChainsZeroEquiv k A M).toLinearMap ∘ₗ hochschildBoundary k A M 0) =
+      bimoduleCommutator k A M := by
+  refine le_antisymm ?_ (bimoduleCommutator_le_iff.2 fun a m ↦
+    ⟨m ⊗ₜ tprod k fun _ ↦ a, hochschildChainsZeroEquiv_hochschildBoundary_zero k A M m a⟩)
+  rw [← (bimoduleCommutator k A M).ker_mkQ, LinearMap.range_le_ker_iff]
+  refine hochschildChains_hom_ext fun m a ↦ ?_
+  have ha : a = fun _ ↦ a 0 := funext fun i ↦ congrArg a (Fin.fin_one_eq_zero i)
+  rw [ha]
+  simp [hochschildChainsZeroEquiv_hochschildBoundary_zero, mk_op_smul_eq_mk_smul]
+
 /-- For a symmetric bimodule, one whose right action agrees with its left action, the Hochschild
 boundary out of degree one vanishes: `b(m ⊗ a) = m a - a m = 0`. This applies to a commutative
 algebra with coefficients in itself. -/
 theorem hochschildBoundary_zero_eq_zero [IsCentralScalar A M] : hochschildBoundary k A M 0 = 0 := by
-  refine hochschildChains_hom_ext fun m a ↦ (hochschildChainsZeroEquiv k A M).injective ?_
-  have ha : a = fun _ ↦ a 0 := funext fun i ↦ congrArg a (Fin.fin_one_eq_zero i)
-  rw [ha, hochschildChainsZeroEquiv_hochschildBoundary_zero, op_smul_eq_smul, sub_self,
-    LinearMap.zero_apply, map_zero]
+  have h := range_hochschildChainsZeroEquiv_comp_hochschildBoundary_zero k A M
+  rw [bimoduleCommutator_eq_bot, LinearMap.range_eq_bot] at h
+  exact LinearMap.ext fun x ↦ (hochschildChainsZeroEquiv k A M).map_eq_zero_iff.1
+    (LinearMap.congr_fun h x)
 
 section HomologyZero
 
@@ -665,17 +684,45 @@ theorem hochschildHomologyZeroMk_surjective :
   (hochschildChainComplex k A M).moduleCatHomologyClass_surjective _ _ _ fun x _ ↦
     ⟨hochschildChainsZeroEquiv k A M x, (hochschildChainsZeroEquiv k A M).symm_apply_apply x⟩
 
+variable (k A M) in
+/-- The kernel of the class map `M → HH₀(A, M)` is the submodule `[A, M]` spanned by the commutators
+`m a - a m`. -/
+@[simp]
+theorem ker_hochschildHomologyZeroMk :
+    LinearMap.ker (hochschildHomologyZeroMk k A M) = bimoduleCommutator k A M := by
+  ext m
+  rw [← range_hochschildChainsZeroEquiv_comp_hochschildBoundary_zero, LinearMap.mem_range]
+  refine ((hochschildChainComplex k A M).moduleCatHomologyClass_eq_zero_iff _ _ _
+    (ChainComplex.prev ℕ 0) m).trans ?_
+  rw [hochschildChainComplex_d]
+  -- the terms of the complex are the modules of chains by definition
+  exact exists_congr fun y ↦ (hochschildChainsZeroEquiv k A M).eq_symm_apply
+
+/-- In `HH₀(A, M)` the elements `m a` and `a m` have the same class. -/
+theorem hochschildHomologyZeroMk_op_smul (a : A) (m : M) :
+    hochschildHomologyZeroMk k A M (op a • m) = hochschildHomologyZeroMk k A M (a • m) :=
+  (bimoduleCommutator_le_ker_iff _).1 (ker_hochschildHomologyZeroMk k A M).ge a m
+
+variable (k A M) in
+/-- **Hochschild homology in degree zero** is the quotient of the module of coefficients by the
+commutators: `M / [A, M] ≃ HH₀(A, M)`. -/
+noncomputable def quotientBimoduleCommutatorEquivHochschildHomologyZero :
+    (M ⧸ bimoduleCommutator k A M) ≃ₗ[k] hochschildHomology k A M 0 :=
+  Submodule.quotEquivOfEq _ _ (ker_hochschildHomologyZeroMk k A M).symm ≪≫ₗ
+    (hochschildHomologyZeroMk k A M).quotKerEquivOfSurjective hochschildHomologyZeroMk_surjective
+
+/-- The identification `M / [A, M] ≃ HH₀(A, M)` sends the coset of an element to its class. -/
+@[simp]
+theorem quotientBimoduleCommutatorEquivHochschildHomologyZero_mk (m : M) :
+    quotientBimoduleCommutatorEquivHochschildHomologyZero k A M (Submodule.Quotient.mk m) =
+      hochschildHomologyZeroMk k A M m := by
+  rw [quotientBimoduleCommutatorEquivHochschildHomologyZero, LinearEquiv.trans_apply,
+    Submodule.quotEquivOfEq_mk, LinearMap.quotKerEquivOfSurjective_apply_mk]
+
 /-- For a symmetric bimodule, an element of `M` is determined by its class in `HH₀(A, M)`. -/
 theorem hochschildHomologyZeroMk_injective [IsCentralScalar A M] :
-    Function.Injective (hochschildHomologyZeroMk k A M) := by
-  refine (injective_iff_map_eq_zero _).2 fun m hm ↦ ?_
-  obtain ⟨y, hy⟩ := ((hochschildChainComplex k A M).moduleCatHomologyClass_eq_zero_iff _ _ _
-    (ChainComplex.prev ℕ 0) m).1 hm
-  have hd : ((hochschildChainComplex k A M).d (0 + 1) 0).hom y = 0 := by
-    rw [hochschildChainComplex_d, hochschildBoundary_zero_eq_zero k A M]
-    -- the morphism of modules attached to the zero map is the zero function
-    rfl
-  exact (hochschildChainsZeroEquiv k A M).symm.map_eq_zero_iff.1 (hy.symm.trans hd)
+    Function.Injective (hochschildHomologyZeroMk k A M) :=
+  LinearMap.ker_eq_bot.1 <| (ker_hochschildHomologyZeroMk k A M).trans (bimoduleCommutator_eq_bot k)
 
 variable (k A M) in
 /-- For a symmetric bimodule, such as a commutative algebra with coefficients in itself, Hochschild

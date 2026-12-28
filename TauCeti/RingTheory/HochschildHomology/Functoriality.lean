@@ -483,19 +483,16 @@ theorem hochschildHomologyMap_hochschildHomologyZeroMk (φ : A →ₐ[k] B) (f :
     (hr : ∀ (a : A) (m : M), f (op a • m) = op (φ a) • f m) (m : M) :
     hochschildHomologyMap φ f hl hr 0 (hochschildHomologyZeroMk k A M m) =
       hochschildHomologyZeroMk k B N (f m) := by
-  rw [hochschildHomologyZeroMk_apply, hochschildHomologyZeroMk_apply,
-    hochschildHomologyMap_homologyπ]
-  refine congrArg _ ((hochschildChainComplex k B N).moduleCat_iCycles_injective 0 ?_)
-  rw [HomologicalComplex.moduleCat_iCycles_cyclesMap_apply]
+  rw [hochschildHomologyZeroMk_apply, hochschildHomologyZeroMk_apply, hochschildHomologyMap_def]
   -- not rewrites, since the terms of degree zero of the complexes are the modules of chains only by
   -- definition
-  refine (congrArg _ (HomologicalComplex.iCycles_moduleCatCyclesMk _ _ _ _ _ _)).trans
-    (Eq.trans ?_ (HomologicalComplex.iCycles_moduleCatCyclesMk _ _ _ _ _ _).symm)
-  refine (congrArg (fun g : hochschildChains k A M 0 →ₗ[k] hochschildChains k B N 0 ↦
-    g ((hochschildChainsZeroEquiv k A M).symm m))
-      (hochschildChainComplexMap_f_hom φ f hl hr 0)).trans ?_
-  rw [hochschildChainsZeroEquiv_symm_apply, hochschildChainsMap_tmul_tprod,
-    hochschildChainsZeroEquiv_symm_apply, Subsingleton.elim (φ ∘ _) isEmptyElim]
+  refine (HomologicalComplex.homologyMap_homologyπ_moduleCatCyclesMk _ _ _ _ _).trans ?_
+  congr 2
+  have hf : hochschildChainsMap φ f 0 ((hochschildChainsZeroEquiv k A M).symm m) =
+      (hochschildChainsZeroEquiv k B N).symm (f m) := by
+    rw [hochschildChainsZeroEquiv_symm_apply, hochschildChainsMap_tmul_tprod,
+      hochschildChainsZeroEquiv_symm_apply, Subsingleton.elim (φ ∘ _) isEmptyElim]
+  exact (LinearMap.congr_fun (hochschildChainComplexMap_f_hom φ f hl hr 0) _).trans hf
 
 /-- The identities induce the identity on Hochschild homology. -/
 @[simp]

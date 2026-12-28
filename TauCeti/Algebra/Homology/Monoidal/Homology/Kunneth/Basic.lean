@@ -744,6 +744,16 @@ variable {R : Type u} [CommRing R] {I : Type*} [AddMonoid I] {c : ComplexShape I
   [c.TensorSigns] [DecidableEq I] (K L : HomologicalComplex (ModuleCat.{u} R) c)
   {M : HomologicalComplex (ModuleCat.{u} R) c} [HasTensor K L] (p q n : I) (h : p + q = n)
   [K.HasHomology p] [L.HasHomology q] [(tensorObj K L).HasHomology n] [M.HasHomology n]
+
+/-- Element-wise form of `HomologicalComplex.cyclesCross_iCycles`: the underlying chain of the
+tensor product of two cycles is the tensor product of their underlying chains. -/
+theorem moduleCat_iCycles_cyclesCross_tmul (z : K.cycles p) (w : L.cycles q) :
+    ((tensorObj K L).iCycles n).hom ((cyclesCross K L p q n h).hom (z ⊗ₜ w)) =
+      (ιTensorObj K L p q n h).hom (K.iCycles p z ⊗ₜ L.iCycles q w) := by
+  rw [← LinearMap.comp_apply, ← ModuleCat.hom_comp, cyclesCross_iCycles, ModuleCat.hom_comp,
+    LinearMap.comp_apply, ModuleCat.MonoidalCategory.tensorHom_tmul]
+
+variable
   [PreservesColimitsOfShape WalkingParallelPair (tensorLeft (K.homology p))]
   [PreservesColimitsOfShape WalkingParallelPair (tensorRight (L.cycles q))]
   [PreservesColimitsOfShape WalkingParallelPair (tensorRight (L.X (c.prev q)))]

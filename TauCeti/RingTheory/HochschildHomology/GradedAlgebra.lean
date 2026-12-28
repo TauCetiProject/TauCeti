@@ -29,21 +29,22 @@ commutative algebras induce homomorphisms of graded algebras.
 * `TauCeti.hochschildHomologyGRing`, `TauCeti.hochschildHomologyGAlgebra`: the graded algebra
   structure on Hochschild homology.
 * `TauCeti.gradedHochschildHomology`: the algebra `⨁ n, HHₙ(A)`.
-* `TauCeti.gradedHochschildHomologyOfAlgHom`: the inclusion of `A` as the part of degree zero.
+* `TauCeti.gradedHochschildHomologyZeroAlgHom`: the inclusion of `A` as the part of degree zero.
 * `AlgHom.gradedHochschildHomologyMap`: the functoriality of `⨁ n, HHₙ(A)` in `A`.
 
 ## Main results
 
 * `TauCeti.hochschildHomologyMul_assoc`, `TauCeti.hochschildHomologyMul_comm`: associativity and
   graded commutativity.
-* `TauCeti.hochschildHomologyMul_hochschildHomologyZeroMk_left`: the product with a class of degree
+* `TauCeti.hochschildHomologyMul_hochschildHomologyZeroMk_left`,
+  `TauCeti.hochschildHomologyMul_hochschildHomologyZeroMk_right`: the product with a class of degree
   zero.
 * `TauCeti.hochschildCommHomologyRestrictScalarsIso_hom_smul`: the product with the class of `a : A`
   is the action of `a`.
 * `TauCeti.of_mul_of_hochschildHomology`, `TauCeti.of_mul_of_hochschildHomology_comm`: the product
   of homogeneous elements of `⨁ n, HHₙ(A)`, and its graded commutativity.
-* `TauCeti.gradedHochschildHomologyOfAlgHom_injective`,
-  `TauCeti.range_gradedHochschildHomologyOfAlgHom`: the part of degree zero is `A`.
+* `TauCeti.gradedHochschildHomologyZeroAlgHom_injective`,
+  `TauCeti.range_gradedHochschildHomologyZeroAlgHom`: the part of degree zero is `A`.
 
 ## References
 
@@ -149,8 +150,10 @@ on the coefficients. -/
 theorem hochschildHomologyMul_hochschildHomologyZeroMk_right {n : ℕ}
     (x : hochschildHomology k A A n) (a : A) :
     hochschildHomologyMul k A n 0 n (add_zero n) x (hochschildHomologyZeroMk k A A a) =
-      hochschildHomologyMul k A 0 n n (zero_add n) (hochschildHomologyZeroMk k A A a) x := by
-  rw [hochschildHomologyMul_comm, mul_zero, pow_zero, one_smul]
+      hochschildHomologyMap (AlgHom.id k A) (LinearMap.mulLeft k a) (by simp [mul_left_comm])
+        (by simp [mul_assoc]) n x := by
+  rw [hochschildHomologyMul_comm, mul_zero, pow_zero, one_smul,
+    hochschildHomologyMul_hochschildHomologyZeroMk_left]
 
 /-- The product of two classes of degree zero is the class of the product in `A`. -/
 @[simp]
@@ -171,7 +174,7 @@ theorem hochschildHomologyMul_one_left {n : ℕ} (x : hochschildHomology k A A n
 @[simp]
 theorem hochschildHomologyMul_one_right {n : ℕ} (x : hochschildHomology k A A n) :
     hochschildHomologyMul k A n 0 n (add_zero n) x (hochschildHomologyZeroMk k A A 1) = x := by
-  rw [hochschildHomologyMul_hochschildHomologyZeroMk_right, hochschildHomologyMul_one_left]
+  rw [hochschildHomologyMul_comm, mul_zero, pow_zero, one_smul, hochschildHomologyMul_one_left]
 
 /-- The action of `a : A` on the `A`-module `HHₙ(A)` (`TauCeti.hochschildCommHomology`) is the
 product with the class of `a`. -/
@@ -181,24 +184,12 @@ theorem hochschildCommHomologyRestrictScalarsIso_hom_smul {n : ℕ} (a : A)
       hochschildHomologyMul k A 0 n n (zero_add n) (hochschildHomologyZeroMk k A A a)
         ((hochschildCommHomologyRestrictScalarsIso k A A n).hom.hom x) := by
   obtain ⟨z, rfl⟩ := (hochschildCommChainComplex k A A).moduleCat_homologyπ_surjective n x
-  -- the cycle over `k` with the same underlying chain as `z`
-  let w := (hochschildChainComplex k A A).moduleCatCyclesMk _ _ rfl
-    ((hochschildCommChainComplex_d_apply_eq_zero_iff _).1
-      ((hochschildCommChainComplex k A A).moduleCat_d_iCycles_apply n _ z))
-  have hw : (hochschildChainComplex k A A).iCycles n w =
-      (hochschildCommChainComplex k A A).iCycles n z :=
-    HomologicalComplex.iCycles_moduleCatCyclesMk _ _ _ _ _ _
   have ha : LinearMap.mulLeft k a = DistribSMul.toLinearMap k A a := by ext; simp
   rw [hochschildHomologyMul_hochschildHomologyZeroMk_left, ← map_smul]
-  refine (hochschildCommHomologyRestrictScalarsIso_hom_homologyπ (a • z)
-    (HomologicalComplex.cyclesMap (hochschildChainComplexMap (AlgHom.id k A)
-      (LinearMap.mulLeft k a) (by simp [mul_left_comm]) (by simp [mul_assoc])) n w) ?_).trans ?_
-  · rw [HomologicalComplex.moduleCat_iCycles_cyclesMap_apply, hw, map_smul]
-    refine (LinearMap.congr_fun (hochschildChainComplexMap_f_hom _ _ _ _ n) _).trans ?_
-    rw [ha]
-    exact hochschildChainsMap_id_distribSMulToLinearMap_apply _ _
-  · rw [hochschildCommHomologyRestrictScalarsIso_hom_homologyπ z w hw,
-      hochschildHomologyMap_homologyπ]
+  refine (hochschildHomologyMap_hochschildCommHomologyRestrictScalarsIso_homologyπ (AlgHom.id k A)
+    (LinearMap.mulLeft k a) _ _ z (a • z) ?_).symm
+  rw [map_smul, ha]
+  exact (hochschildChainsMap_id_distribSMulToLinearMap_apply _ _).symm
 
 /-! ### The graded algebra -/
 
@@ -213,10 +204,16 @@ private abbrev hochschildHomologyMulHom (p q : ℕ) :
     hochschildHomology k A A p ⊗ hochschildHomology k A A q ⟶ hochschildHomology k A A (p + q) :=
   ModuleCat.ofHom (TensorProduct.lift (hochschildHomologyMul k A p q (p + q) rfl))
 
+/-- The unit sends `r` to the class of `r · 1`. -/
+private theorem hochschildHomologyUnit_apply (r : k) :
+    (hochschildHomologyUnit k A).hom r = hochschildHomologyZeroMk k A A (algebraMap k A r) :=
+  (ModuleCat.MonoidalCategory.ofHom_apply_tensorUnit _ r).trans <|
+    (LinearMap.comp_apply _ _ r).trans <| congrArg _ (Algebra.linearMap_apply k A r)
+
 /-- The unit sends `1` to the class of `1`. -/
 private theorem hochschildHomologyUnit_one :
-    (hochschildHomologyUnit k A).hom (1 : k) = hochschildHomologyZeroMk k A A 1 :=
-  congrArg (hochschildHomologyZeroMk k A A) (map_one (algebraMap k A))
+    (hochschildHomologyUnit k A).hom (1 : k) = hochschildHomologyZeroMk k A A 1 := by
+  rw [hochschildHomologyUnit_apply, map_one]
 
 /-- **The graded ring structure on the Hochschild homology of a commutative algebra.** The product
 is `TauCeti.hochschildHomologyMul` and the unit is the class of `1 : A`. -/
@@ -268,8 +265,8 @@ theorem hochschildHomologyGRing_gOne :
 theorem hochschildHomologyGAlgebra_toFun (r : k) :
     DirectSum.GAlgebra.toFun (R := k) (A := fun n ↦ hochschildHomology k A A n) r =
       hochschildHomologyZeroMk k A A (algebraMap k A r) :=
-  ModuleCat.gAlgebraOfHomogeneous_toFun _ (hochschildHomologyUnit k A)
-    (hochschildHomologyMulHom k A) _ _ _ r
+  (ModuleCat.gAlgebraOfHomogeneous_toFun _ (hochschildHomologyUnit k A)
+    (hochschildHomologyMulHom k A) _ _ _ r).trans (hochschildHomologyUnit_apply k A r)
 
 /-- The product of homogeneous elements in `⨁ n, HHₙ(A)`, in any degree `n = p + q`. -/
 theorem of_mul_of_hochschildHomology {p q n : ℕ} (h : p + q = n) (x : hochschildHomology k A A p)
@@ -297,30 +294,31 @@ theorem of_mul_of_hochschildHomology_comm {p q : ℕ} (x : hochschildHomology k 
 variable (k A) in
 /-- The inclusion of `A` into its Hochschild homology algebra `⨁ n, HHₙ(A)`, as the part of degree
 zero. -/
-def gradedHochschildHomologyOfAlgHom : A →ₐ[k] gradedHochschildHomology k A :=
+def gradedHochschildHomologyZeroAlgHom : A →ₐ[k] gradedHochschildHomology k A :=
   AlgHom.ofLinearMap
     (DirectSum.lof k ℕ (fun n ↦ hochschildHomology k A A n) 0 ∘ₗ hochschildHomologyZeroMk k A A)
-    (congrArg (DirectSum.of (fun n ↦ hochschildHomology k A A n) 0)
-      (hochschildHomologyGRing_gOne k A).symm)
-    fun a b ↦ ((of_mul_of_hochschildHomology (add_zero 0) _ _).trans
-      (congrArg _ (hochschildHomologyMul_hochschildHomologyZeroMk a b))).symm
+    (by rw [LinearMap.comp_apply, DirectSum.lof_eq_of, DirectSum.one_def,
+      hochschildHomologyGRing_gOne])
+    fun a b ↦ by
+      simp only [LinearMap.comp_apply, DirectSum.lof_eq_of]
+      rw [of_mul_of_hochschildHomology (add_zero 0), hochschildHomologyMul_hochschildHomologyZeroMk]
 
 /-- The inclusion of `A` sends `a` to its class in degree zero. -/
 @[simp]
-theorem gradedHochschildHomologyOfAlgHom_apply (a : A) :
-    gradedHochschildHomologyOfAlgHom k A a =
+theorem gradedHochschildHomologyZeroAlgHom_apply (a : A) :
+    gradedHochschildHomologyZeroAlgHom k A a =
       DirectSum.of (fun n ↦ hochschildHomology k A A n) 0 (hochschildHomologyZeroMk k A A a) :=
   (rfl)
 
 /-- `A` is a subalgebra of its Hochschild homology algebra. -/
-theorem gradedHochschildHomologyOfAlgHom_injective :
-    Function.Injective (gradedHochschildHomologyOfAlgHom k A) :=
+theorem gradedHochschildHomologyZeroAlgHom_injective :
+    Function.Injective (gradedHochschildHomologyZeroAlgHom k A) :=
   (DirectSum.of_injective (β := fun n ↦ hochschildHomology k A A n) 0).comp
     hochschildHomologyZeroMk_injective
 
 /-- The image of `A` in its Hochschild homology algebra is the part of degree zero. -/
-theorem range_gradedHochschildHomologyOfAlgHom :
-    LinearMap.range (gradedHochschildHomologyOfAlgHom k A).toLinearMap =
+theorem range_gradedHochschildHomologyZeroAlgHom :
+    LinearMap.range (gradedHochschildHomologyZeroAlgHom k A).toLinearMap =
       LinearMap.range (DirectSum.lof k ℕ (fun n ↦ hochschildHomology k A A n) 0) :=
   -- the linear map underlying the inclusion is the composite `A → HH₀(A) → ⨁ n, HHₙ(A)`
   (congrArg LinearMap.range (AlgHom.toLinearMap_ofLinearMap _ _ _)).trans
@@ -375,10 +373,10 @@ theorem _root_.AlgHom.gradedHochschildHomologyMap_comp (ψ : B →ₐ[k] C) (φ 
       AlgHom.hochschildHomologyMap_comp_apply]
 
 /-- The inclusion of the part of degree zero is natural in `A`. -/
-theorem _root_.AlgHom.gradedHochschildHomologyMap_comp_gradedHochschildHomologyOfAlgHom
+theorem _root_.AlgHom.gradedHochschildHomologyMap_comp_gradedHochschildHomologyZeroAlgHom
     (φ : A →ₐ[k] B) :
-    φ.gradedHochschildHomologyMap.comp (gradedHochschildHomologyOfAlgHom k A) =
-      (gradedHochschildHomologyOfAlgHom k B).comp φ :=
+    φ.gradedHochschildHomologyMap.comp (gradedHochschildHomologyZeroAlgHom k A) =
+      (gradedHochschildHomologyZeroAlgHom k B).comp φ :=
   AlgHom.ext fun a ↦ by simp
 
 end TauCeti

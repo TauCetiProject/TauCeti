@@ -276,16 +276,6 @@ lemma shuffle_naturality {A' B' : SimplicialObject C} (f : A ⟶ A') (g : B ⟶ 
     ← tensorHom_comp_tensorHom_assoc, evalChains_tensorHom_evalChains_shuffle,
     shuffle_coefficient_naturality_assoc]
 
-/-- In bidegree `(0, 0)` the shuffle map is the identity of `A _⦋0⦌ ⊗ B _⦋0⦌`. -/
-@[reassoc (attr := simp)]
-lemma ιTensorObj_shuffle_f_zero :
-    ιTensorObj ((alternatingFaceMapComplex C).obj A) ((alternatingFaceMapComplex C).obj B)
-        0 0 0 rfl ≫ (shuffle A B).f 0 = 𝟙 (A _⦋0⦌ ⊗ B _⦋0⦌) := by
-  rw [ιTensorObj_shuffle_f,
-    shuffleChain_zero_zero _ _ (SSet.yonedaEquiv (𝟙 _), SSet.yonedaEquiv (𝟙 _)),
-    ιChainComplex_evalProdChains_f, stdSimplex.objEquiv_yonedaEquiv_id, op_id,
-    CategoryTheory.Functor.map_id, CategoryTheory.Functor.map_id, id_tensorHom_id]
-
 /-- The shuffle product with a chain of degree zero on the left: in bidegree `(0, q)` the shuffle
 map applies the iterated degeneracy `A _⦋0⦌ ⟶ A _⦋q⦌` to the first factor. The morphism
 `f : ⦋q⦌ ⟶ ⦋0⦌` is unique. -/
@@ -319,6 +309,14 @@ lemma ιTensorObj_shuffle_f_zero_right {p : ℕ} (f : ⦋p⦌ ⟶ ⦋0⦌) :
       (stdSimplex.map f))).2 = SSet.yonedaEquiv (stdSimplex.map f) := rfl
   rw [h₁, h₂, SSet.yonedaEquiv_map, Equiv.apply_symm_apply, stdSimplex.objEquiv_yonedaEquiv_id,
     op_id, CategoryTheory.Functor.map_id, id_tensorHom]
+
+/-- In bidegree `(0, 0)` the shuffle map is the identity of `A _⦋0⦌ ⊗ B _⦋0⦌`. -/
+@[reassoc (attr := simp)]
+lemma ιTensorObj_shuffle_f_zero :
+    ιTensorObj ((alternatingFaceMapComplex C).obj A) ((alternatingFaceMapComplex C).obj B)
+        0 0 0 rfl ≫ (shuffle A B).f 0 = 𝟙 (A _⦋0⦌ ⊗ B _⦋0⦌) := by
+  rw [ιTensorObj_shuffle_f_zero_left A B (𝟙 ⦋0⦌), op_id, CategoryTheory.Functor.map_id,
+    id_whiskerRight]
 
 /-- In bidegree `(1, 1)` the shuffle map is `s₁ ⊗ s₀ - s₀ ⊗ s₁`. -/
 @[reassoc]

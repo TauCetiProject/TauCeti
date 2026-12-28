@@ -79,6 +79,8 @@ theorem hochschildHomologyCross_homologyπ {p q n : ℕ} (h : p + q = n)
         (cyclesMap (hochschildShuffle k A B) n
           (cyclesCross (hochschildChainComplex k A A) (hochschildChainComplex k B B) p q n h
             (z ⊗ₜ[k] w))) :=
+  -- by definition, the external product is the cross product of the complexes followed by the map
+  -- induced by the shuffle map, evaluated at a pure tensor
   moduleCat_homologyMap_homologyCross_tmul _ _ p q n h (hochschildShuffle k A B) z w
 
 /-- The morphism of homology induced by a morphism of simplicial modules. -/
@@ -206,20 +208,6 @@ theorem hochschildHomologyMap_comm_hochschildHomologyCross {p q n : ℕ} (h : p 
   -- the braiding of modules interchanges the factors of a pure tensor
   rfl
 
-/-- The underlying chain of the product of two Hochschild cycles is the tensor product of their
-underlying chains. -/
-private theorem iCycles_cyclesCross_tmul {p q n : ℕ} (h : p + q = n)
-    (z : (hochschildChainComplex k A A).cycles p) (w : (hochschildChainComplex k B B).cycles q) :
-    (hochschildChainComplex k A A ⊗ hochschildChainComplex k B B).iCycles n
-        (cyclesCross (hochschildChainComplex k A A) (hochschildChainComplex k B B) p q n h
-          (z ⊗ₜ[k] w)) =
-      ιTensorObj (hochschildChainComplex k A A) (hochschildChainComplex k B B) p q n h
-        ((hochschildChainComplex k A A).iCycles p z ⊗ₜ[k]
-          (hochschildChainComplex k B B).iCycles q w) :=
-  -- a tensor product of maps is evaluated on a pure tensor factor by factor, by definition
-  ConcreteCategory.congr_hom (cyclesCross_iCycles (hochschildChainComplex k A A)
-    (hochschildChainComplex k B B) p q n h) (z ⊗ₜ[k] w)
-
 /-- **The external product with a class of degree zero on the left** is the map induced by
 `b ↦ a ⊗ b` on coefficients and by the inclusion of `B` on the other entries of chains. -/
 theorem hochschildHomologyCross_hochschildHomologyZeroMk_left (a : A) {n : ℕ}
@@ -233,7 +221,7 @@ theorem hochschildHomologyCross_hochschildHomologyZeroMk_left (a : A) {n : ℕ}
   refine congrArg _ ((hochschildChainComplex k _ _).moduleCat_iCycles_injective n ?_)
   rw [moduleCat_iCycles_cyclesMap_apply, moduleCat_iCycles_cyclesMap_apply]
   -- not rewrites, since the terms of the complexes are the modules of chains only by definition
-  refine (congrArg _ ((iCycles_cyclesCross_tmul _ _ _).trans (congrArg
+  refine (congrArg _ ((moduleCat_iCycles_cyclesCross_tmul _ _ _ _ _ _ _ _).trans (congrArg
     (fun x : hochschildChains k A A 0 ↦ (ιTensorObj (hochschildChainComplex k A A)
       (hochschildChainComplex k B B) 0 n n (zero_add n)).hom
         (x ⊗ₜ[k] (hochschildChainComplex k B B).iCycles n w))
@@ -249,19 +237,17 @@ theorem hochschildHomologyCross_hochschildHomologyZeroMk_right {n : ℕ}
     hochschildHomologyCross k A B n 0 n (add_zero n) a (hochschildHomologyZeroMk k B B b) =
       hochschildHomologyMap (Algebra.TensorProduct.includeLeft : A →ₐ[k] A ⊗[k] B)
         ((TensorProduct.mk k A B).flip b) (by simp) (by simp) n a := by
-  obtain ⟨z, rfl⟩ := (hochschildChainComplex k A A).moduleCat_homologyπ_surjective n a
-  rw [hochschildHomologyZeroMk_apply, hochschildHomologyCross_homologyπ,
-    hochschildHomologyMap_homologyπ]
-  refine congrArg _ ((hochschildChainComplex k _ _).moduleCat_iCycles_injective n ?_)
-  rw [moduleCat_iCycles_cyclesMap_apply, moduleCat_iCycles_cyclesMap_apply]
-  -- as in the previous proof, not rewrites
-  refine (congrArg _ ((iCycles_cyclesCross_tmul _ _ _).trans (congrArg
-    (fun y : hochschildChains k B B 0 ↦ (ιTensorObj (hochschildChainComplex k A A)
-      (hochschildChainComplex k B B) n 0 n (add_zero n)).hom
-        ((hochschildChainComplex k A A).iCycles n z ⊗ₜ[k] y))
-    ((iCycles_moduleCatCyclesMk _ _ _ _ _ _).trans
-      (hochschildChainsZeroEquiv_symm_apply b))))).trans ?_
-  exact (hochschildShuffle_f_zero_right_tmul _ _ _).trans
-    (LinearMap.congr_fun (hochschildChainComplexMap_f_hom _ _ _ _ n) _).symm
+  -- interchange the factors, which reduces to a class of degree zero on the left
+  have h := hochschildHomologyMap_comm_hochschildHomologyCross (zero_add n)
+    (hochschildHomologyZeroMk k B B b) a
+  rw [zero_mul, pow_zero, one_smul, hochschildHomologyCross_hochschildHomologyZeroMk_left,
+    AlgHom.hochschildHomologyMap, ← LinearMap.comp_apply,
+    ← hochschildHomologyMap_comp (hl := fun _ _ ↦ by simp) (hr := fun _ _ ↦ by simp)] at h
+  have hb : (Algebra.TensorProduct.comm k B A).toAlgHom.toLinearMap ∘ₗ TensorProduct.mk k B A b =
+      (TensorProduct.mk k A B).flip b := by ext; simp
+  have hi : (Algebra.TensorProduct.comm k B A).toAlgHom.comp Algebra.TensorProduct.includeRight =
+      (Algebra.TensorProduct.includeLeft : A →ₐ[k] A ⊗[k] B) := by ext; simp
+  simp only [hb, hi] at h
+  exact h.symm
 
 end TauCeti

@@ -113,14 +113,6 @@ lemma homologyCross_naturality {A' B' : SimplicialObject C} (f : A ⟶ A') (g : 
   rw [homologyCross_def, homologyCross_def, Category.assoc, ← hs]
   exact HomologicalComplex.homologyCross_naturality_assoc _ _ p q n h _
 
-omit [∀ X : C, PreservesColimitsOfShape WalkingParallelPair (tensorLeft X)]
-  [∀ X : C, PreservesColimitsOfShape WalkingParallelPair (tensorRight X)] in
-/-- On homology, the shuffle map followed by the Alexander–Whitney map is the identity. -/
-@[reassoc (attr := simp)]
-lemma homologyMap_shuffle_comp_homologyMap_alexanderWhitney (n : ℕ) :
-    homologyMap (shuffle A B) n ≫ homologyMap (alexanderWhitney A B) n = 𝟙 _ := by
-  rw [← homologyMap_comp, (shuffleAlexanderWhitneyHomotopy A B).homologyMap_eq, homologyMap_id]
-
 /-- Under the Eilenberg–Zilber isomorphism, the homology cross product of simplicial objects is the
 cross product of their alternating face map complexes. -/
 @[reassoc]
@@ -160,27 +152,15 @@ lemma homologyCross_assoc (p q r pq qr n : ℕ) (hpq : p + q = pq) (hqr : q + r 
     ← cancel_mono (homologyMap ((alternatingFaceMapComplex C).obj A ◁ alexanderWhitney B D) n)]
   have hA := congrArg (homologyMap · n) (alexanderWhitney_coassoc A B D)
   simp only [homologyMap_comp] at hA
-  -- naturality of the algebraic cross product in each factor; the whiskerings of complexes are by
-  -- definition the tensor products with identities
-  have hL : HomologicalComplex.homologyCross _ _ pq r n hn ≫
-      homologyMap (alexanderWhitney A B ▷ (alternatingFaceMapComplex C).obj D) n =
-        homologyMap (alexanderWhitney A B) pq ▷ _ ≫
-          HomologicalComplex.homologyCross _ _ pq r n hn := by
-    have := HomologicalComplex.homologyCross_naturality (alexanderWhitney A B)
-      (𝟙 ((alternatingFaceMapComplex C).obj D)) pq r n hn
-    rw [homologyMap_id, tensorHom_id] at this
-    exact this.symm
-  have hR : HomologicalComplex.homologyCross _ _ p qr n hn' ≫
-      homologyMap ((alternatingFaceMapComplex C).obj A ◁ alexanderWhitney B D) n =
-        _ ◁ homologyMap (alexanderWhitney B D) qr ≫
-          HomologicalComplex.homologyCross _ _ p qr n hn' := by
-    have := HomologicalComplex.homologyCross_naturality
-      (𝟙 ((alternatingFaceMapComplex C).obj A)) (alexanderWhitney B D) p qr n hn'
-    rw [homologyMap_id, id_tensorHom] at this
-    exact this.symm
+  -- naturality of the algebraic cross product in each factor
+  have hL := HomologicalComplex.homologyCross_naturality_left pq r n hn (alexanderWhitney A B)
+    (L := (alternatingFaceMapComplex C).obj D)
+  have hR := HomologicalComplex.homologyCross_naturality_right p qr n hn' (alexanderWhitney B D)
+    (K := (alternatingFaceMapComplex C).obj A)
   simp only [Category.assoc]
   rw [← hA, homologyCross_comp_homologyMap_alexanderWhitney_assoc,
-    homologyCross_comp_homologyMap_alexanderWhitney_assoc, reassoc_of% hL, hR,
+    homologyCross_comp_homologyMap_alexanderWhitney_assoc, whiskerRight_eq_mapBifunctorMap,
+    whiskerLeft_eq_mapBifunctorMap, ← reassoc_of% hL, ← hR,
     ← comp_whiskerRight_assoc, ← whiskerLeft_comp_assoc,
     homologyCross_comp_homologyMap_alexanderWhitney,
     homologyCross_comp_homologyMap_alexanderWhitney]

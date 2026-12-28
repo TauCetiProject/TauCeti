@@ -47,8 +47,8 @@ Connes' operator.
   of the simplicial module of a tensor product is compatible with the interchange and the associator
   of tensor products of algebras.
 * `TauCeti.ιTensorObj_hochschildShuffle_f`: the shuffle map in bidegree `(p, q)`.
-* `TauCeti.hochschildShuffle_f_zero_left_tmul`, `TauCeti.hochschildShuffle_f_zero_right_tmul`: the
-  shuffle product with a chain of degree zero.
+* `TauCeti.hochschildShuffle_f_zero_left_tmul`: the shuffle product with a chain of degree zero on
+  the left.
 * `TauCeti.hochschildShuffle_f_zero_tmul`, `TauCeti.hochschildShuffle_f_one_one_tmul`: its values in
   bidegrees `(0, 0)` and `(1, 1)`.
 
@@ -288,20 +288,6 @@ theorem hochschildShuffle_naturality {A' B' : Type u} [Ring A'] [Algebra k A'] [
 
 /-! ### Low degrees -/
 
-/-- In bidegree `(0, 0)` the shuffle map sends `a₀ ⊗ b₀` to `a₀ ⊗ b₀`. -/
-theorem hochschildShuffle_f_zero_tmul (a₀ : A) (a : Fin 0 → A) (b₀ : B) (b : Fin 0 → B) :
-    ((hochschildShuffle k A B).f 0).hom
-        ((ιTensorObj (hochschildChainComplex k A A) (hochschildChainComplex k B B) 0 0 0 rfl).hom
-          ((a₀ ⊗ₜ[k] tprod k a) ⊗ₜ[k] (b₀ ⊗ₜ[k] tprod k b))) =
-      (a₀ ⊗ₜ[k] b₀) ⊗ₜ[k] tprod k fun i ↦ a i ⊗ₜ[k] b i := by
-  have h : ιTensorObj (hochschildChainComplex k A A) (hochschildChainComplex k B B) 0 0 0 rfl ≫
-      (hochschildShuffle k A B).f 0 = (hochschildSimplicialTensorIso k A B).hom.app (op ⦋0⦌) := by
-    rw [hochschildShuffle_def, HomologicalComplex.comp_f, alternatingFaceMapComplex_map_f]
-    -- `TauCeti.hochschildChainComplex` is an alternating face map complex by definition
-    exact SimplicialObject.ιTensorObj_shuffle_f_zero_assoc _ _ _
-  rw [← LinearMap.comp_apply, ← ModuleCat.hom_comp, h]
-  exact hochschildSimplicialTensorIso_hom_app_tmul a₀ a b₀ b
-
 /-- The shuffle product with a chain of degree zero on the left: it multiplies the coefficient and
 includes the other entries of a chain of `B` into `A ⊗[k] B`. -/
 theorem hochschildShuffle_f_zero_left_tmul (a₀ : A) (a : Fin 0 → A) {n : ℕ}
@@ -337,39 +323,16 @@ theorem hochschildShuffle_f_zero_left_tmul (a₀ : A) (a : Fin 0 → A) {n : ℕ
   -- the inclusion of an algebra into the tensor product computes on elements
   rfl
 
-/-- The shuffle product with a chain of degree zero on the right: it multiplies the coefficient and
-includes the other entries of a chain of `A` into `A ⊗[k] B`. -/
-theorem hochschildShuffle_f_zero_right_tmul (b₀ : B) (b : Fin 0 → B) {n : ℕ}
-    (x : hochschildChains k A A n) :
-    ((hochschildShuffle k A B).f n).hom
-        ((ιTensorObj (hochschildChainComplex k A A) (hochschildChainComplex k B B) n 0 n
-          (add_zero n)).hom (x ⊗ₜ[k] (b₀ ⊗ₜ[k] tprod k b))) =
-      hochschildChainsMap (Algebra.TensorProduct.includeLeft : A →ₐ[k] A ⊗[k] B)
-        ((TensorProduct.mk k A B).flip b₀) n x := by
-  have h : ιTensorObj (hochschildChainComplex k A A) (hochschildChainComplex k B B) n 0 n
-      (add_zero n) ≫ (hochschildShuffle k A B).f n =
-        _ ◁ (hochschildSimplicial k B B).map (SimplexCategory.const ⦋n⦌ ⦋0⦌ 0).op ≫
-          (hochschildSimplicialTensorIso k A B).hom.app (op ⦋n⦌) := by
-    rw [hochschildShuffle_def, HomologicalComplex.comp_f, alternatingFaceMapComplex_map_f]
-    -- `TauCeti.hochschildChainComplex` is an alternating face map complex by definition
-    exact SimplicialObject.ιTensorObj_shuffle_f_zero_right_assoc _ _ _ _
-  rw [← LinearMap.comp_apply, ← ModuleCat.hom_comp, h]
-  have hext {F : hochschildChains k A A n ⊗[k] hochschildChains k B B 0 →ₗ[k]
-      hochschildChains k (A ⊗[k] B) (A ⊗[k] B) n}
-      {G : hochschildChains k A A n →ₗ[k] hochschildChains k (A ⊗[k] B) (A ⊗[k] B) n}
-      (hF : ∀ a₀ a, F ((a₀ ⊗ₜ tprod k a) ⊗ₜ (b₀ ⊗ₜ tprod k b)) = G (a₀ ⊗ₜ tprod k a)) :
-      F (x ⊗ₜ (b₀ ⊗ₜ tprod k b)) = G x :=
-    LinearMap.congr_fun (f := F ∘ₗ (TensorProduct.mk k _ _).flip (b₀ ⊗ₜ tprod k b))
-      (hochschildChains_hom_ext hF) x
-  refine hext fun a₀ a ↦ ?_
-  -- as in the previous proof, not rewrites
-  refine (congrArg (fun y : hochschildChains k B B n ↦
-    ((hochschildSimplicialTensorIso k A B).hom.app (op ⦋n⦌)).hom ((a₀ ⊗ₜ[k] tprod k a) ⊗ₜ[k] y))
-      (hochschildSimplicial_map_op_tmul_tprod_of_zero _ b₀ b)).trans ?_
-  refine (hochschildSimplicialTensorIso_hom_app_tmul _ _ _ _).trans ?_
-  rw [hochschildChainsMap_tmul_tprod]
-  -- the inclusion of an algebra into the tensor product computes on elements
-  rfl
+/-- In bidegree `(0, 0)` the shuffle map sends `a₀ ⊗ b₀` to `a₀ ⊗ b₀`. -/
+theorem hochschildShuffle_f_zero_tmul (a₀ : A) (a : Fin 0 → A) (b₀ : B) (b : Fin 0 → B) :
+    ((hochschildShuffle k A B).f 0).hom
+        ((ιTensorObj (hochschildChainComplex k A A) (hochschildChainComplex k B B) 0 0 0 rfl).hom
+          ((a₀ ⊗ₜ[k] tprod k a) ⊗ₜ[k] (b₀ ⊗ₜ[k] tprod k b))) =
+      (a₀ ⊗ₜ[k] b₀) ⊗ₜ[k] tprod k fun i ↦ a i ⊗ₜ[k] b i := by
+  -- not a rewrite, since the terms of the complexes are the modules of chains only by definition
+  refine (hochschildShuffle_f_zero_left_tmul a₀ a (b₀ ⊗ₜ[k] tprod k b)).trans ?_
+  rw [hochschildChainsMap_tmul_tprod, TensorProduct.mk_apply,
+    Subsingleton.elim (_ ∘ b) fun i ↦ a i ⊗ₜ[k] b i]
 
 /-- In bidegree `(1, 1)` the shuffle map sends `(a₀ ⊗ a₁) ⊗ (b₀ ⊗ b₁)` to
 `(a₀ ⊗ b₀) ⊗ (a₁ ⊗ 1) ⊗ (1 ⊗ b₁) - (a₀ ⊗ b₀) ⊗ (1 ⊗ b₁) ⊗ (a₁ ⊗ 1)`. -/
