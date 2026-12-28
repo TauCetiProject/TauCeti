@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Probability.Distributions.Beta
 public import TauCeti.Analysis.PositiveDefinite.Isotropic.Basic
-public import TauCeti.Probability.RandomField.MaternSpectral
+public import TauCeti.Probability.RandomField.Matern.Spectral
+import Mathlib.Analysis.Convex.Deriv
+import TauCeti.Analysis.Convex.Integral
 import TauCeti.Analysis.CompletelyMonotone.Laplace.Representation
 import TauCeti.Probability.Distributions.Gamma.Beta
 
@@ -18,9 +20,9 @@ The Matérn correlation `φ_{ν,θ}` is a mixture of Gaussians in the lag, so `t
 Laplace transform and `φ_{ν,θ}` is the radial profile of a positive definite function on `ℝ^d` for
 every `d`. In the lag `t` itself it is completely monotone only for small orders:
 
-* for `ν < 1/2` a Gamma variable of shape `ν` is the product of independent variables with the laws
+* for `0 < ν < 1/2` a Gamma variable of shape `ν` is the product of independent variables with laws
   `Beta(ν, 1/2 - ν)` and `Gamma(1/2)`, so `φ_{ν,θ}` is a mixture of the exponentials
-  `φ_{1/2,s}(t) = e^{-t/s}`;
+  `φ_{1/2,s}(t) = e^{-t/s}` for `t ≥ 0`;
 * for `ν > 1/2` the function has the derivative `0` at `0`. A function convex on `[0, ∞)` with this
   property is at least its value `1` at `0` there, while `φ_{ν,θ} < 1` off `0`.
 
@@ -28,7 +30,8 @@ every `d`. In the lag `t` itself it is completely monotone only for small orders
 
 * `TauCeti.maternCorrelation_mem_isotropicClassInf`: `φ_{ν,θ}` is in `Φ_∞` for all `ν, θ > 0`.
 * `TauCeti.maternCorrelation_lt_one`: `φ_{ν,θ}(t) < 1` for `t ≠ 0`.
-* `TauCeti.maternCorrelation_eq_integral_betaMeasure`: the mixture of exponentials for `ν < 1/2`.
+* `TauCeti.maternCorrelation_eq_integral_betaMeasure`: the exponential mixture for
+  `0 < ν < 1/2` and `t ≥ 0`.
 * `TauCeti.hasDerivAt_maternCorrelation_zero`: the derivative at `0` vanishes for `ν > 1/2`.
 * `TauCeti.maternCorrelation_completelyMonotone_iff`: for `ν, θ > 0` the Matérn correlation is
   completely monotone exactly when `ν ≤ 1/2`.
@@ -65,19 +68,9 @@ theorem maternCorrelation_mem_isotropicClassInf (hν : 0 < ν) (hθ : 0 < θ) :
   · simp only [maternCorrelation_eq_integral_gammaMeasure hν hθ, sq_sqrt (mem_Ici.1 ht),
       div_eq_mul_inv]
 
-/-- The Gaussian kernel `u ↦ exp (-(t² / (4 θ² u)))` of the Gamma mixture of the Matérn
-correlation is integrable against `gammaMeasure ν 1`. -/
-private theorem integrable_exp_neg_sq_div_gammaMeasure (hν : 0 < ν) (θ t : ℝ) :
-    Integrable (fun u ↦ exp (-(t ^ 2 / (4 * θ ^ 2 * u)))) (gammaMeasure ν 1) := by
-  have := isProbabilityMeasure_gammaMeasure hν one_pos
-  refine (integrable_const (1 : ℝ)).mono' (by fun_prop : Measurable _).aestronglyMeasurable ?_
-  filter_upwards [ae_pos_gammaMeasure ν 1] with u hu
-  rw [norm_of_nonneg (exp_pos _).le, exp_le_one_iff, neg_nonpos]
-  positivity
-
 /-! ### Orders at most `1/2` -/
 
-/-- Below the order `1/2` the Matérn correlation is a mixture of exponentials. -/
+/-- For `0 < ν < 1/2` and nonnegative lags the Matérn correlation is a mixture of exponentials. -/
 theorem maternCorrelation_eq_integral_betaMeasure {t : ℝ} (hν : 0 < ν) (hν' : ν < 1 / 2)
     (hθ : 0 < θ) (ht : 0 ≤ t) :
     maternCorrelation ν θ t = ∫ u, exp (-(t * (θ * √u)⁻¹)) ∂betaMeasure ν (1 / 2 - ν) := by
@@ -86,13 +79,16 @@ theorem maternCorrelation_eq_integral_betaMeasure {t : ℝ} (hν : 0 < ν) (hν'
   have := isProbabilityMeasure_gammaMeasure (a := 1 / 2) (by norm_num) one_pos
   let k (x : ℝ) := exp (-(t ^ 2 / (4 * θ ^ 2 * x)))
   have hk : Measurable k := by fun_prop
+  have hi : Integrable k (gammaMeasure ν 1) := by
+    simpa only [k, div_mul_eq_div_div (b := 4 * θ ^ 2)] using
+      integrable_exp_neg_div_gammaMeasure hν one_pos (c := t ^ 2 / (4 * θ ^ 2)) (by positivity)
   have hprod := map_mul_prod_betaMeasure_gammaMeasure hν hβ one_pos
   rw [add_sub_cancel] at hprod
   -- `k (X Y)` is integrable since `X Y` has the law `gammaMeasure ν 1`.
   have hint : Integrable (fun z : ℝ × ℝ ↦ k (z.1 * z.2))
       ((betaMeasure ν (1 / 2 - ν)).prod (gammaMeasure (1 / 2) 1)) :=
     (integrable_map_measure hk.aestronglyMeasurable (by fun_prop)).1
-      (hprod ▸ integrable_exp_neg_sq_div_gammaMeasure hν θ t)
+      (hprod ▸ hi)
   rw [maternCorrelation_eq_integral_gammaMeasure hν hθ, ← hprod,
     integral_map (by fun_prop) hk.aestronglyMeasurable, integral_prod _ hint]
   refine integral_congr_ae ?_
@@ -104,15 +100,14 @@ theorem maternCorrelation_eq_integral_betaMeasure {t : ℝ} (hν : 0 < ν) (hν'
 
 /-! ### The behaviour at the origin -/
 
-/-- The deficit of the Matérn correlation as an integral against the Gamma law. The integrand is
-integrable. -/
-private theorem integrable_and_maternCorrelation_sub_one_eq (hν : 0 < ν) (hθ : 0 < θ) (t : ℝ) :
-    Integrable (fun u ↦ exp (-(t ^ 2 / (4 * θ ^ 2 * u))) - 1) (gammaMeasure ν 1) ∧
-      maternCorrelation ν θ t - 1 =
-        ∫ u, (exp (-(t ^ 2 / (4 * θ ^ 2 * u))) - 1) ∂gammaMeasure ν 1 := by
+/-- The deficit of the Matérn correlation as an integral against the Gamma law. -/
+private theorem maternCorrelation_sub_one_eq (hν : 0 < ν) (hθ : 0 < θ) (t : ℝ) :
+    maternCorrelation ν θ t - 1 =
+      ∫ u, (exp (-(t ^ 2 / (4 * θ ^ 2 * u))) - 1) ∂gammaMeasure ν 1 := by
   have := isProbabilityMeasure_gammaMeasure hν one_pos
-  have hi := integrable_exp_neg_sq_div_gammaMeasure hν θ t
-  refine ⟨hi.sub (integrable_const 1), ?_⟩
+  have hi := integrable_exp_neg_div_gammaMeasure hν one_pos
+    (c := t ^ 2 / (4 * θ ^ 2)) (by positivity)
+  simp_rw [← div_mul_eq_div_div] at hi
   rw [integral_sub hi (integrable_const 1), maternCorrelation_eq_integral_gammaMeasure hν hθ]
   simp
 
@@ -122,15 +117,13 @@ theorem maternCorrelation_lt_one {t : ℝ} (hν : 0 < ν) (θ : ℝ) (ht : t ≠
   rcases le_or_gt θ 0 with hθ | hθ
   · exact (maternCorrelation_of_nonpos ν hθ ht).trans_lt one_pos
   have := isProbabilityMeasure_gammaMeasure hν one_pos
-  obtain ⟨hi, heq⟩ := integrable_and_maternCorrelation_sub_one_eq hν hθ t
-  rw [← sub_neg, heq, ← neg_pos, ← integral_neg]
-  have hpos : ∀ᵐ u ∂gammaMeasure ν 1, 0 < -(exp (-(t ^ 2 / (4 * θ ^ 2 * u))) - 1) := by
-    filter_upwards [ae_pos_gammaMeasure ν 1] with u hu
-    rw [neg_pos, sub_neg, exp_lt_one_iff, neg_lt_zero]
+  rw [maternCorrelation_eq_integral_gammaMeasure hν hθ]
+  refine (convex_Iio (1 : ℝ)).integral_mem_of_isOpen isOpen_Iio ?_ ?_
+  · filter_upwards [ae_pos_gammaMeasure ν 1] with u hu
+    rw [mem_Iio, exp_lt_one_iff, neg_lt_zero]
     positivity
-  refine (integral_pos_iff_support_of_nonneg_ae (hpos.mono fun u hu ↦ hu.le) hi.neg).2 ?_
-  exact one_pos.trans_eq ((prob_compl_eq_zero_iff₀
-    hi.neg.aestronglyMeasurable.nullMeasurableSet_support).1 (hpos.mono fun u hu ↦ hu.ne')).symm
+  · simpa only [div_mul_eq_div_div (b := 4 * θ ^ 2)] using
+      integrable_exp_neg_div_gammaMeasure hν one_pos (c := t ^ 2 / (4 * θ ^ 2)) (by positivity)
 
 /-- **Flatness of the Matérn correlation at the origin.** For `1/2 < ν` the Matérn correlation has
 the derivative `0` at `0`. -/
@@ -141,7 +134,7 @@ theorem hasDerivAt_maternCorrelation_zero (hν : 1 / 2 < ν) (hθ : 0 < θ) :
     ((integrable_rpow_gammaMeasure_iff hν0 one_pos _).2 (by linarith)).const_mul _
   rw [hasDerivAt_iff_tendsto_slope]
   simp only [slope_fun_def_field, maternCorrelation_zero, sub_zero,
-    (integrable_and_maternCorrelation_sub_one_eq hν0 hθ _).2, ← integral_div]
+    maternCorrelation_sub_one_eq hν0 hθ, ← integral_div]
   have h0 : 𝓝 (0 : ℝ) = 𝓝 (∫ _, (0 : ℝ) ∂gammaMeasure ν 1) := by rw [integral_zero]
   rw [h0]
   refine tendsto_integral_filter_of_dominated_convergence _ (Eventually.of_forall fun t ↦
@@ -175,17 +168,10 @@ theorem hasDerivAt_maternCorrelation_zero (hν : 1 / 2 < ν) (hθ : 0 < θ) :
 theorem maternCorrelation_completelyMonotone_iff (hν : 0 < ν) (hθ : 0 < θ) :
     IsContinuousCompletelyMonotoneOnIoi (maternCorrelation ν θ) ↔ ν ≤ 1 / 2 := by
   refine ⟨fun h ↦ le_of_not_gt fun hν' ↦ ?_, fun h ↦ ?_⟩
-  · -- Convexity on `[0, 1]` gives `(φ t - 1) / t ≤ φ 1 - 1`, and the left side tends to `0`.
-    refine (maternCorrelation_lt_one hν θ one_ne_zero).not_ge ?_
-    have hlim := (hasDerivAt_iff_tendsto_slope.1
-      (hasDerivAt_maternCorrelation_zero hν' hθ)).mono_left (nhdsGT_le_nhdsNE 0)
-    refine sub_nonneg.1 (le_of_tendsto hlim ?_)
-    filter_upwards [Ioo_mem_nhdsGT zero_lt_one] with t ht
-    have hc := h.convexOn.2 self_mem_Ici (mem_Ici.2 zero_le_one) (sub_nonneg.2 ht.2.le) ht.1.le
-      (sub_add_cancel 1 t)
-    simp only [smul_eq_mul, mul_zero, mul_one, zero_add, maternCorrelation_zero] at hc
-    rw [slope_def_field, maternCorrelation_zero, sub_zero, div_le_iff₀ ht.1]
-    linarith
+  · refine (maternCorrelation_lt_one hν θ one_ne_zero).not_ge ?_
+    have hs := h.convexOn.le_slope_of_hasDerivAt self_mem_Ici (mem_Ici.2 zero_le_one)
+      zero_lt_one (hasDerivAt_maternCorrelation_zero hν' hθ)
+    simpa only [maternCorrelation_zero] using (slope_nonneg_iff_of_le zero_le_one).1 hs
   · rcases h.eq_or_lt with rfl | h
     · refine (IsContinuousCompletelyMonotoneOnIoi.of_isCompletelyMonotone
         (isCompletelyMonotone_exp_neg_mul (inv_pos.2 hθ).le)).congr fun t ht ↦ ?_
