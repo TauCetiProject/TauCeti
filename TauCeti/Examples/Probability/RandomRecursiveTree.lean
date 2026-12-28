@@ -29,17 +29,18 @@ open TauCeti.RandomRecursiveTree History
 variable {h : History}
 
 /-- After the vertex `2` is attached to the vertex `1`, the permutation is `0 ↦ 1 ↦ 0`. -/
-theorem cycles_two (h₁ : h 1 = 1) : h.cycles 2 = swap 0 1 := by
-  rw [cycles_succ_of_eq_succ (i := 0) (by simpa using h₁), Subsingleton.elim (h.cycles 1) 1]
+theorem cycleProcess_two (h₁ : h 1 = 1) : h.cycleProcess 2 = swap 0 1 := by
+  rw [cycleProcess_succ_of_eq_succ (i := 0) (by simpa using h₁),
+    Subsingleton.elim (h.cycleProcess 1) 1]
   refine Equiv.ext fun i ↦ ?_
   fin_cases i
   · exact (Perm.insertAfter_some_castSucc 1 0 0).trans (by decide)
   · exact (Perm.insertAfter_some_last 1 0).trans (by decide)
 
 /-- The histories starting with `(0, 1, 1)` give the cycle `0 ↦ 2 ↦ 1 ↦ 0`. -/
-theorem cycles_three (h₁ : h 1 = 1) (h₂ : h 2 = 1) :
-    h.cycles 3 0 = 2 ∧ h.cycles 3 2 = 1 ∧ h.cycles 3 1 = 0 := by
-  rw [cycles_succ_of_eq_succ (i := 0) (by simpa using h₂), cycles_two h₁]
+theorem cycleProcess_three (h₁ : h 1 = 1) (h₂ : h 2 = 1) :
+    h.cycleProcess 3 0 = 2 ∧ h.cycleProcess 3 2 = 1 ∧ h.cycleProcess 3 1 = 0 := by
+  rw [cycleProcess_succ_of_eq_succ (i := 0) (by simpa using h₂), cycleProcess_two h₁]
   exact ⟨(Perm.insertAfter_some_castSucc _ 0 0).trans (by decide),
     (Perm.insertAfter_some_last _ 0).trans (by decide),
     (Perm.insertAfter_some_castSucc _ 0 1).trans (by decide)⟩
@@ -47,9 +48,9 @@ theorem cycles_three (h₁ : h 1 = 1) (h₂ : h 2 = 1) :
 /-- Composing with the transposition of `0` and `2` on the left, instead of on the right, gives the
 inverse of the cycle `0 ↦ 2 ↦ 1 ↦ 0`. -/
 theorem swap_mul_insertAfter_none (h₁ : h 1 = 1) (h₂ : h 2 = 1) :
-    swap 0 2 * (h.cycles 2).insertAfter none = (h.cycles 3)⁻¹ := by
-  obtain ⟨h0, h2, h1⟩ := cycles_three h₁ h₂
-  rw [cycles_two h₁]
+    swap 0 2 * (h.cycleProcess 2).insertAfter none = (h.cycleProcess 3)⁻¹ := by
+  obtain ⟨h0, h2, h1⟩ := cycleProcess_three h₁ h₂
+  rw [cycleProcess_two h₁]
   refine Equiv.ext fun i ↦ (Perm.inv_eq_iff_eq.mpr ?_).symm
   have e0 : (swap (0 : Fin 2) 1).insertAfter none 0 = 1 := Perm.insertAfter_none_castSucc _ 0
   have e1 : (swap (0 : Fin 2) 1).insertAfter none 1 = 0 := Perm.insertAfter_none_castSucc _ 1

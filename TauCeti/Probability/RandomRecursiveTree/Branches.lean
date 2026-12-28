@@ -87,46 +87,36 @@ theorem branchRoot_parent (hi : h.parent i ≠ 0) : h.branchRoot (h.parent i) = 
 
 /-- The branch root of a label is no larger than the label. -/
 theorem branchRoot_le (h : History) (i : ℕ) : h.branchRoot i ≤ i := by
-  induction i using Nat.strong_induction_on with
-  | _ i ih =>
-    by_cases hi : h.parent i = 0
-    · exact (branchRoot_of_parent_eq_zero hi).le
-    · have h0 : i ≠ 0 := by rintro rfl; simp at hi
-      rw [← branchRoot_parent hi]
-      exact (ih _ (h.parent_lt h0)).trans (h.parent_le i)
+  fun_induction h.branchRoot i with
+  | case1 => exact le_rfl
+  | case2 => exact le_rfl
+  | case3 i _ ih => exact ih.trans (h i).isLt.le
 
 /-- The branch root of a label is a child of the root, or the root itself. -/
 @[simp]
 theorem parent_branchRoot (h : History) (i : ℕ) : h.parent (h.branchRoot i) = 0 := by
-  induction i using Nat.strong_induction_on with
-  | _ i ih =>
-    by_cases hi : h.parent i = 0
-    · rwa [branchRoot_of_parent_eq_zero hi]
-    · have h0 : i ≠ 0 := by rintro rfl; simp at hi
-      rw [← branchRoot_parent hi]
-      exact ih _ (h.parent_lt h0)
+  fun_induction h.branchRoot i with
+  | case1 => exact h.parent_zero
+  | case2 _ hi => rwa [parent_succ]
+  | case3 _ _ ih => exact ih
 
 /-- The branch root of a label lies on its ancestral line. -/
 theorem exists_iterate_parent_eq_branchRoot (h : History) (i : ℕ) :
     ∃ k, h.parent^[k] i = h.branchRoot i := by
-  induction i using Nat.strong_induction_on with
-  | _ i ih =>
-    by_cases hi : h.parent i = 0
-    · exact ⟨0, (branchRoot_of_parent_eq_zero hi).symm⟩
-    · have h0 : i ≠ 0 := by rintro rfl; simp at hi
-      obtain ⟨k, hk⟩ := ih _ (h.parent_lt h0)
-      exact ⟨k + 1, by rw [iterate_succ_apply, hk, branchRoot_parent hi]⟩
+  fun_induction h.branchRoot i with
+  | case1 => exact ⟨0, rfl⟩
+  | case2 => exact ⟨0, rfl⟩
+  | case3 i _ ih =>
+    obtain ⟨k, hk⟩ := ih
+    exact ⟨k + 1, by rw [iterate_succ_apply, parent_succ, hk]⟩
 
 /-- Only the root has branch root `0`. -/
 @[simp]
 theorem branchRoot_eq_zero_iff : h.branchRoot i = 0 ↔ i = 0 := by
-  refine ⟨fun hi ↦ ?_, fun hi ↦ hi ▸ h.branchRoot_zero⟩
-  induction i using Nat.strong_induction_on with
-  | _ i ih =>
-    by_cases h0 : h.parent i = 0
-    · rwa [branchRoot_of_parent_eq_zero h0] at hi
-    · by_contra hne
-      exact h0 (ih _ (h.parent_lt hne) (by rwa [branchRoot_parent h0]))
+  fun_induction h.branchRoot i with
+  | case1 => simp
+  | case2 => rfl
+  | case3 i hi ih => simp [ih, hi]
 
 /-- The labels that are their own branch roots are the root and its children. -/
 theorem branchRoot_eq_self_iff : h.branchRoot i = i ↔ h.parent i = 0 :=
@@ -162,7 +152,8 @@ def branches (h : History) : Setoid ℕ :=
   Setoid.ker fun i ↦ h.branchRoot (i + 1)
 
 /-- Two labels lie in the same branch when their vertices have the same branch root. -/
-theorem branches_iff : h.branches i j ↔ h.branchRoot (i + 1) = h.branchRoot (j + 1) := (Iff.rfl)
+theorem branches_iff : h.branches i j ↔ h.branchRoot (i + 1) = h.branchRoot (j + 1) := by
+  rw [branches, Setoid.ker_def]
 
 /-- **The branch of a new label.** The label `n` lies in the branch of an earlier label `j` exactly
 when the vertex `n + 1` is attached to a vertex `i + 1`, not the root, whose label `i` lies in the
