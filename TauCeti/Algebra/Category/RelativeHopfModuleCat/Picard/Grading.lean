@@ -79,7 +79,8 @@ namespace RelativeHopfModuleCat
 
 /-- **Homogeneous generators on a connected spectrum.** Over a commutative ring with an action
 of `𝔾_m` and connected prime spectrum, a relative Hopf module whose underlying module is free of
-rank one has a generator of some weight `d`. -/
+rank one has a generator of some weight `d`. In particular, every relative Hopf module structure on
+`A` itself has a homogeneous unit. -/
 theorem exists_bijective_smul_coact_eq_single [PreconnectedSpace (PrimeSpectrum A)]
     {X : RelativeHopfModuleCat.{w} R (AddMonoidAlgebra R ℤ) A} (e : X ≃ₗ[A] A) :
     ∃ d : ℤ, ∃ x : X, Function.Bijective (fun a : A ↦ a • x) ∧
