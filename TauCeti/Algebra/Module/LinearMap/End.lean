@@ -23,6 +23,8 @@ Supplements to `Mathlib.Algebra.Module.LinearMap.End`.
   function, multiplication by `s`.
 * `DistribSMul.toLinearMap_prod`: the scalar action on `M × N` is the product of the scalar
   actions on `M` and `N`.
+* `DistribSMul.toLinearMap_pow_apply`: the `n`-th power of `DistribSMul.toLinearMap R M s` is
+  multiplication by `s ^ n`.
 * `SMulCommClass.of_compatibleSMul`: a distributive action commuting with the `S`-scalars
   commutes with any action that commutes with every `S`-linear endomorphism.
 * `LinearEquiv.isUnit_apply_one`: a linear automorphism of the free module `A` of rank one sends
@@ -52,6 +54,15 @@ theorem toLinearMap_prod {N : Type*} [AddCommMonoid N] [Module R N] [DistribSMul
     [SMulCommClass S R N] (s : S) :
     toLinearMap R (M × N) s = (toLinearMap R M s).prodMap (toLinearMap R N s) :=
   LinearMap.ext fun _ ↦ Prod.smul_def _ _
+
+/-- The `n`-th power of the endomorphism `DistribSMul.toLinearMap R M s` is multiplication by
+`s ^ n`. -/
+@[simp]
+theorem toLinearMap_pow_apply {R M S : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    [Monoid S] [DistribMulAction S M] [SMulCommClass S R M] (s : S) (n : ℕ) (x : M) :
+    (toLinearMap R M s ^ n) x = s ^ n • x := by
+  rw [← DistribMulAction.toModuleEnd_apply, ← map_pow, DistribMulAction.toModuleEnd_apply,
+    toLinearMap_apply]
 
 end DistribSMul
 
