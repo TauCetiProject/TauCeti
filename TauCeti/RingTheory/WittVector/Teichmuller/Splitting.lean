@@ -20,11 +20,11 @@ Let `S` be a perfect ring of characteristic `p`. Every vector `v` of `W(S)^ι` i
 position `1` of `[a] + [b]` need not vanish.
 
 Let `K` be a submodule of `S^ι` and let `L ⊆ W(S)^ι` consist of the vectors with `v₀ ∈ K`
-(`WittVector.coeffZeroPreimage`). If `K` is an invertible `S`-module, then for `a, b ∈ K` the vector
-of the coordinates in position `1` of `[aᵢ] + [bᵢ]` lies in `K` again
-(`WittVector.teichmullerCoeff_teichmuller_add_teichmuller_one_mem`), since locally `a` and `b` are
-multiples of one vector. So `v ↦ (v₀, v₁ mod K)` is additive on `L`. It induces an isomorphism
-`L ⧸ p L ≃ K × S^ι ⧸ K`, which is canonical and thus splits the extension
+(`TauCeti.WittVector.coeffZeroPreimage`). If `K` is an invertible `S`-module, then for `a, b ∈ K`
+the vector of the coordinates in position `1` of `[aᵢ] + [bᵢ]` lies in `K` again
+(`TauCeti.WittVector.teichmuller_add_teichmuller_teichmullerCoeff_one_mem`), since locally `a` and
+`b` are multiples of one vector. So `v ↦ (v₀, v₁ mod K)` is additive on `L`. It induces an
+isomorphism `L ⧸ p L ≃ K × S^ι ⧸ K`, which is canonical and thus splits the extension
 `0 → S^ι ⧸ K → L ⧸ p L → K → 0`.
 
 The hypothesis on `K` is needed. For `p = 2`, the coordinate in position `1` of `[a] + [b]` is the
@@ -33,18 +33,21 @@ square root of `a b`. The vectors `(1, 0, 1)` and `(0, 1, 1)` span a submodule `
 
 ## Main definitions
 
-* `WittVector.coeffZeroPreimage p K`: the vectors of `W(S)^ι` whose zeroth coordinates lie in `K`.
-* `WittVector.teichmullerSplitting p K`: the map `v ↦ (v₀, v₁ mod K)`, for `K` invertible.
+* `TauCeti.WittVector.coeffZeroPreimage p K`: the vectors of `W(S)^ι` whose zeroth coordinates lie
+  in `K`.
+* `TauCeti.WittVector.teichmullerSplitting p K`: the map `v ↦ (v₀, v₁ mod K)`, for `K` invertible.
 
 ## Main results
 
-* `WittVector.teichmullerSplitting_surjective`, `WittVector.ker_teichmullerSplitting`: the splitting
-  is surjective with kernel `p L`.
+* `TauCeti.WittVector.teichmullerSplitting_surjective`,
+  `TauCeti.WittVector.ker_teichmullerSplitting`: the splitting is surjective with kernel `p L`.
 -/
 
 public section
 
-namespace WittVector
+namespace TauCeti.WittVector
+
+open _root_.WittVector
 
 variable {p : ℕ} [Fact p.Prime] {S ι : Type*} [CommRing S]
 
@@ -59,15 +62,18 @@ noncomputable def coeffZeroPreimage (K : Submodule S (ι → S)) : Submodule (�
 /-- Membership in `coeffZeroPreimage p K` is membership of the zeroth coordinates in `K`. -/
 @[simp]
 theorem mem_coeffZeroPreimage {K : Submodule S (ι → S)} {v : ι → 𝕎 S} :
-    v ∈ coeffZeroPreimage p K ↔ (fun i ↦ (v i).coeff 0) ∈ K :=
-  iff_of_eq (congrArg (· ∈ K) (funext fun i ↦ LinearMap.compLeftSemilinear_apply _ v i))
+    v ∈ coeffZeroPreimage p K ↔ (fun i ↦ (v i).coeff 0) ∈ K := by
+  have h : constantCoeff.toSemilinearMap.compLeftSemilinear ι v = fun i ↦ (v i).coeff 0 := by
+    ext i
+    simp
+  rw [coeffZeroPreimage, Submodule.mem_comap, h]
 
 variable [CharP S p] [PerfectRing S p] {K : Submodule S (ι → S)}
 
 /-- **The carry of two vectors of a line lies in the line.** Let `K ⊆ S^ι` be an invertible module
 and `x, y ∈ K`. The vector of the Teichmüller coordinates in position `1` of `[xᵢ] + [yᵢ]` lies
 in `K`. -/
-theorem teichmullerCoeff_teichmuller_add_teichmuller_one_mem [Module.Invertible S K]
+theorem teichmuller_add_teichmuller_teichmullerCoeff_one_mem [Module.Invertible S K]
     {x y : ι → S} (hx : x ∈ K) (hy : y ∈ K) :
     (fun i ↦ (teichmuller p (x i) + teichmuller p (y i)).teichmullerCoeff 1) ∈ K := by
   set c : ι → S := fun i ↦ (teichmuller p (x i) + teichmuller p (y i)).teichmullerCoeff 1
@@ -92,13 +98,9 @@ theorem teichmullerCoeff_teichmuller_add_teichmuller_one_mem [Module.Invertible 
         _ = _ := mul_comm ..
     exact this ▸ K.smul_mem _ m.property
   -- The values `ξ m` generate the unit ideal.
-  have hmem (t : TensorProduct S (Module.Dual S K) K) :
-      Module.Invertible.linearEquiv S K t • c ∈ K := by
-    induction t using TensorProduct.inductionOn with
-    | tmul ξ m => simpa using key ξ m
-    | add t₁ t₂ h₁ h₂ => simpa [add_smul] using K.add_mem h₁ h₂
-  obtain ⟨t, ht⟩ := (Module.Invertible.linearEquiv S K).surjective 1
-  simpa [ht] using hmem t
+  obtain ⟨s, hs⟩ := Module.Invertible.exists_finset_sum_apply_eq_one (R := S) (M := K)
+  rw [← one_smul S c, ← hs, Finset.sum_smul]
+  exact K.sum_mem fun q _ ↦ key q.1 q.2
 
 variable (p K) in
 /-- **The Teichmüller splitting.** For an invertible submodule `K` of `S^ι`, the map
@@ -108,17 +110,19 @@ noncomputable def teichmullerSplitting [Module.Invertible S K] :
   toFun v := (⟨fun i ↦ (v.val i).coeff 0, mem_coeffZeroPreimage.mp v.property⟩,
     Submodule.Quotient.mk fun i ↦ (v.val i).teichmullerCoeff 1)
   map_add' v w := by
-    refine Prod.ext (Subtype.ext <| funext fun i ↦ map_add constantCoeff (v.val i) (w.val i)) ?_
-    refine (Submodule.Quotient.eq K).mpr ?_
-    convert teichmullerCoeff_teichmuller_add_teichmuller_one_mem (p := p)
+    refine Prod.ext (Subtype.ext <| funext fun i ↦ by simp [add_coeff_zero]) ?_
+    rw [Prod.mk_add_mk, ← Submodule.Quotient.mk_add, Submodule.Quotient.eq]
+    convert teichmuller_add_teichmuller_teichmullerCoeff_one_mem (p := p)
       (mem_coeffZeroPreimage.mp v.property) (mem_coeffZeroPreimage.mp w.property) using 1
-    exact funext fun i ↦ sub_eq_of_eq_add' (teichmullerCoeff_add_one (v.val i) (w.val i))
+    funext i
+    simp only [Submodule.coe_add, Pi.add_apply, Pi.sub_apply]
+    rw [add_teichmullerCoeff_one, add_sub_cancel_left]
   map_smul' a v := by
-    refine Prod.ext (Subtype.ext <| funext fun i ↦ map_mul constantCoeff a (v.val i)) ?_
-    refine (Submodule.Quotient.eq K).mpr ?_
+    refine Prod.ext (Subtype.ext <| funext fun i ↦ by simp [mul_coeff_zero]) ?_
+    rw [Prod.smul_mk, ← Submodule.Quotient.mk_smul, Submodule.Quotient.eq]
     convert K.smul_mem (a.teichmullerCoeff 1) (mem_coeffZeroPreimage.mp v.property) using 1
     funext i
-    simp [teichmullerCoeff_mul_one]
+    simp [mul_teichmullerCoeff_one]
 
 variable [Module.Invertible S K]
 
@@ -156,4 +160,4 @@ theorem ker_teichmullerSplitting :
   · rintro ⟨w, -, rfl⟩
     rw [LinearMap.mem_ker, map_smulₛₗ, map_natCast, CharP.cast_eq_zero, zero_smul]
 
-end WittVector
+end TauCeti.WittVector

@@ -41,6 +41,7 @@ variable (ψ) in
 `A ⊗[R] Q → A ⊗[R'] M` sending `a ⊗ q` to `a ⊗ ψ q`. -/
 noncomputable def restrictScalarsTensorMap (A : CommAlgCat.{w} R') :
     (CommAlgCat.restrictScalars σ).obj A ⊗[R] Q →ₛₗ[σ] A ⊗[R'] M :=
+  -- By definition `(CommAlgCat.restrictScalars σ).obj A` is `A`, with `R` acting through `σ`.
   TensorProduct.map
     { toFun a := a
       map_add' _ _ := rfl
@@ -74,6 +75,7 @@ private noncomputable def functorIsoOfIsBaseChange
       have : IsScalarTower R R' B := .of_algebraMap_eq' rfl
       apply ConcreteCategory.hom_ext
       intro N
+      -- By definition both functors send `φ` to `Module.Grassmannian.map φ.hom`.
       refine (Equiv.symm_apply_eq _).mpr (.trans ?_ (hf.grassmannianEquiv_map φ.hom _).symm)
       exact congrArg _ ((hf.grassmannianEquiv A).apply_symm_apply N).symm
 
@@ -87,6 +89,7 @@ private theorem mem_functorIsoOfIsBaseChange_iff
         ((functorIsoOfIsBaseChange hf k).hom.app A g).toSubmodule ↔ z ∈ g.toSubmodule := by
   let : Algebra R A := Algebra.compHom A (algebraMap R R')
   have : IsScalarTower R R' A := .of_algebraMap_eq' rfl
+  -- By definition `(CommAlgCat.restrictScalars _).obj A` is `A` with the action of `R` above.
   have hz : hf.cancelBaseChange A A (restrictScalarsTensorMap f A z) = z := by
     induction z using TensorProduct.inductionOn with
     | tmul a q =>
@@ -123,8 +126,12 @@ theorem restrictScalarsTensorMap_mem_iff {hσ : Function.Surjective σ}
     {z : (CommAlgCat.restrictScalars σ).obj A ⊗[R] Q} :
     restrictScalarsTensorMap ψ A z ∈
         ((restrictScalarsFunctorIso hσ hψ hker k).hom.app A g).toSubmodule ↔
-      z ∈ g.toSubmodule :=
-  letI : Algebra R R' := σ.toAlgebra
-  mem_functorIsoOfIsBaseChange_iff (f := ψ) _
+      z ∈ g.toSubmodule := by
+  -- The instances are those in the definition of `restrictScalarsFunctorIso`.
+  let : Algebra R R' := σ.toAlgebra
+  let : Module R M := Module.compHom M σ
+  have : IsScalarTower R R' M := .of_compHom R R' M
+  rw [restrictScalarsFunctorIso]
+  exact mem_functorIsoOfIsBaseChange_iff (f := ψ) (.toLinearMapOfCompHom hσ hψ hker.le)
 
 end TauCeti.Grassmannian

@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Module.ProjectiveLattice.Demazure.Truncation
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Demazure.Resolution.Basic
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.Fibration
+public import TauCeti.RingTheory.Grassmannian.Perfect
 public import TauCeti.RingTheory.Grassmannian.RestrictScalars
 public import TauCeti.RingTheory.Grassmannian.WittVector
 import TauCeti.Algebra.Category.CommAlgCat.Perfect.Colimits
@@ -282,6 +283,7 @@ theorem mem_wittDemazureResolutionFiberIso_inv_iff {T : PerfectFpAlgCat.{u} p S.
   have h : (wittDemazureResolutionFiberIso y hψ hker).hom.app T
       ((wittDemazureResolutionFiberIso y hψ hker).inv.app T g) = g := by simp
   conv_rhs => rw [← h]
+  rw [wittDemazureResolutionFiberIso, Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app]
   exact Grassmannian.restrictScalarsTensorMap_mem_iff.symm
 
 /-- **The fibre of the truncation in terms of `M ≅ Λ ⧸ p Λ`, mapped to `D_μ`.** Over a perfect

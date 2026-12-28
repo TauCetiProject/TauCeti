@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.CommAlgCat.Perfect.Colimits
-public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Demazure.Resolution.Truncation
+public import TauCeti.Algebra.Module.ProjectiveLattice.Demazure.Truncation
 public import TauCeti.RingTheory.WittVector.Teichmuller.Splitting
+import TauCeti.RingTheory.Grassmannian.Basic
 import TauCeti.RingTheory.PicardGroup.RankOne
 
 /-!
@@ -29,8 +29,11 @@ nonzero. Then the Teichmüller expansion splits the reduction of `L 1`: writing
 `L 1 ⧸ p L 1 ≃ K × Sⁿ ⧸ K` (`TauCeti.AffineGrassmannian.wittFirstStepSplitting`). So `L 2` is given
 by a quotient of `K × Sⁿ ⧸ K` of rank `#{j | 1 < μ j}`
 (`TauCeti.AffineGrassmannian.wittSecondStep`), and if all parts of `μ` are at most two, the fibres
-of `D_μ → D_{min(μ, 1)}` are the Grassmannians of `K × Sⁿ ⧸ K`
-(`isFiber_wittDemazureResolutionReductionFiberMap_wittLatticeSplitting`).
+of `D_μ → D_{min(μ, 1)}` are the Grassmannians of `K × Sⁿ ⧸ K`. This is
+`TauCeti.AffineGrassmannian.isFiber_wittDemazureResolutionReductionFiberMap`, applied to the
+splitting on the lattice of a point of `D_{min(μ, 1)}`
+(`TauCeti.AffineGrassmannian.wittLatticeSplitting_surjective`,
+`TauCeti.AffineGrassmannian.ker_wittLatticeSplitting`).
 
 ## Main definitions
 
@@ -52,8 +55,9 @@ of `D_μ → D_{min(μ, 1)}` are the Grassmannians of `K × Sⁿ ⧸ K`
 * `TauCeti.AffineGrassmannian.ker_wittFirstStepSplitting`: the kernel of the splitting is `p L 1`.
 * `TauCeti.AffineGrassmannian.step_two_eq_smul_step_zero_iff`: `L 2 = p L 0` exactly when the second
   step is the summand `S^ι ⧸ K`.
-* `isFiber_wittDemazureResolutionReductionFiberMap_wittLatticeSplitting`: the fibres
-  of `D_μ → D_{min(μ, 1)}`.
+* `TauCeti.AffineGrassmannian.wittLatticeSplitting_surjective`,
+  `TauCeti.AffineGrassmannian.ker_wittLatticeSplitting`: the splitting on the lattice `Λ` of a point
+  with parts at most one is surjective with kernel `p Λ`.
 
 ## References
 
@@ -65,7 +69,7 @@ of `D_μ → D_{min(μ, 1)}` are the Grassmannians of `K × Sⁿ ⧸ K`
 
 public section
 
-open CategoryTheory Finset Module TensorProduct CommAlgCat TauCeti.CommAlgCat WittVector
+open Finset Module WittVector TauCeti.WittVector
 open scoped Module.Grassmannian
 
 namespace TauCeti.AffineGrassmannian
@@ -75,8 +79,6 @@ open ProjectiveLattice
 variable {p : ℕ} [Fact p.Prime]
 
 local notation "𝕎" => WittVector p
-
-section Ring
 
 variable {S ι : Type*} [CommRing S] [Fintype ι]
   [FaithfulSMul (WittVector p S) (Localization.Away (p : WittVector p S))] {μ : ι → ℕ}
@@ -300,7 +302,7 @@ theorem wittFirstStepSplitting_mk {w : ι → 𝕎 S}
         Submodule.Quotient.mk fun i ↦ (w i).teichmullerCoeff 1) := by
   have : (coeffZeroPreimageEquiv x).symm ⟨_, hw⟩ =
       ⟨w, mem_coeffZeroPreimage.mpr (coeff_zero_mem_wittFirstStep_iff.mpr hw)⟩ :=
-    (LinearEquiv.symm_apply_eq _).mpr 
+    (LinearEquiv.symm_apply_eq _).mpr
       (Subtype.ext (coe_coeffZeroPreimageEquiv_apply x ⟨w, _⟩).symm)
   rw [wittFirstStepSplitting, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, this,
     teichmullerSplitting_apply]
@@ -332,8 +334,8 @@ step. -/
 @[simp]
 theorem wittFirstStepSplitting_mem_wittSecondStep_iff {v : x.step 1} :
     wittFirstStepSplitting x v ∈ (wittSecondStep x).toSubmodule ↔
-      (v : ι → Localization.Away (p : 𝕎 S)) ∈ x.step 2 :=
-  x.apply_mem_stepGrassmannian_iff ..
+      (v : ι → Localization.Away (p : 𝕎 S)) ∈ x.step 2 := by
+  rw [wittSecondStep, DemazureSublattice.apply_mem_stepGrassmannian_iff]
 
 /-- The member `L 2` of the chain is `p L 0` exactly when the second step is the summand `S^ι ⧸ K`
 of `K × S^ι ⧸ K`. -/
@@ -399,31 +401,5 @@ theorem ker_wittLatticeSplitting :
   simp [Submodule.map_smul'']
 
 end Lattice
-
-end Ring
-
-section Fiber
-
-universe u
-
-variable {n : ℕ} {μ : Fin n → ℕ} {k : Type u} [CommRing k] {S : PerfectFpAlgCat.{u} p k}
-  [CharP S.obj p]
-
-/-- **The fibres of the second step.** Let all parts of `μ` be at most two, and let `y` be a point
-of `D_{min(μ, 1)}` over `S` whose first step `K` is invertible. The fibre over `y` of
-`D_μ → D_{min(μ, 1)}` is the functor on perfect `S`-algebras `T` of the quotients of
-`T ⊗ (K × Sⁿ ⧸ K)` which are finite projective of rank `#{j | 1 < μ j}` over `T`. The chain attached
-to a quotient is described by
-`TauCeti.AffineGrassmannian.mem_step_wittDemazureResolutionReductionFiberMap_iff`. -/
-theorem isFiber_wittDemazureResolutionReductionFiberMap_wittLatticeSplitting (hμ : ∀ j, μ j ≤ 2)
-    (y : DemazureSublattice (Ideal.span {(p : 𝕎 S.obj)}) (fun j ↦ min (μ j) 1)
-      (standard (𝕎 S.obj) (Localization.Away (p : 𝕎 S.obj)) (Fin n)))
-    [Module.Invertible S.obj (wittFirstStep y).toSubmodule] :
-    FunctorOfPoints.Perfect.IsFiber (perfectAlgebraWittDemazureResolutionTruncation p n μ 1 k) y
-      (wittDemazureResolutionReductionFiberMap hμ y (wittLatticeSplitting_surjective y)
-        (ker_wittLatticeSplitting y)) :=
-  isFiber_wittDemazureResolutionReductionFiberMap ..
-
-end Fiber
 
 end TauCeti.AffineGrassmannian

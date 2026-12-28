@@ -305,9 +305,11 @@ noncomputable def stepGrassmannian : G(#{j | i < μ j}, M; S) :=
 vector lies in `L (i + 1)`. -/
 @[simp]
 theorem apply_mem_stepGrassmannian_iff {v : x.step i} :
-    ψ v ∈ (x.stepGrassmannian hσ hI hψ hker).toSubmodule ↔ (v : V) ∈ x.step (i + 1) :=
-  haveI : RingHomSurjective σ := ⟨hσ⟩
-  SetLike.ext_iff.mp (Submodule.comap_map_eq_self hker) v
+    ψ v ∈ (x.stepGrassmannian hσ hI hψ hker).toSubmodule ↔ (v : V) ∈ x.step (i + 1) := by
+  have : RingHomSurjective σ := ⟨hσ⟩
+  simp only [stepGrassmannian]
+  rw [← Submodule.mem_comap, Submodule.comap_map_eq_self hker, Submodule.mem_comap,
+    Submodule.subtype_apply]
 
 end Grassmannian
 

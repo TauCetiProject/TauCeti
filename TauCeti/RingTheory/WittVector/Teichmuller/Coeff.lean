@@ -43,7 +43,7 @@ valuations on `A_inf = W(𝒪_F)`.
   `WittVector.p_pow_two_dvd_teichmuller_mul_sub_teichmuller_mul_add_iff` : divisibility by `p ^ 2`
   of `[a] - [b] + p x` and of `[a] x - [b] y + p z`, in Teichmüller coordinates.
 * `WittVector.teichmullerCoeff_teichmuller_mul` : `[c] x` has Teichmüller coordinates `c xₙ`.
-* `WittVector.teichmullerCoeff_add_one`, `WittVector.teichmullerCoeff_mul_one` : the coordinates in
+* `WittVector.add_teichmullerCoeff_one`, `WittVector.mul_teichmullerCoeff_one` : the coordinates in
   position `1` of a sum and of a product.
 * `WittVector.teichmullerCoeff_injective` : a Witt vector is determined by its Teichmüller
   coordinates.
@@ -255,7 +255,7 @@ theorem isRegular_natCast : IsRegular (p : 𝕎 R) :=
 
 /-- The Teichmüller coordinate in position `1` of `x + p y` is `x₁ + y₀`. -/
 @[simp]
-theorem teichmullerCoeff_add_natCast_mul_one (x y : 𝕎 R) :
+theorem add_natCast_mul_teichmullerCoeff_one (x y : 𝕎 R) :
     (x + (p : 𝕎 R) * y).teichmullerCoeff 1 = x.teichmullerCoeff 1 + y.coeff 0 := by
   obtain ⟨s, hs, hs'⟩ := exists_eq_teichmuller_add_natCast_mul x
   obtain ⟨t, ht, ht'⟩ := exists_eq_teichmuller_add_natCast_mul (x + (p : 𝕎 R) * y)
@@ -270,7 +270,7 @@ theorem teichmullerCoeff_add_natCast_mul_one (x y : 𝕎 R) :
 
 /-- **The Teichmüller coordinate in position `1` of a sum.** It differs from the sum of the
 coordinates by the coordinate of `[x₀] + [y₀]`, a function of the zeroth coordinates. -/
-theorem teichmullerCoeff_add_one (x y : 𝕎 R) :
+theorem add_teichmullerCoeff_one (x y : 𝕎 R) :
     (x + y).teichmullerCoeff 1 = x.teichmullerCoeff 1 + y.teichmullerCoeff 1 +
       (teichmuller p (x.coeff 0) + teichmuller p (y.coeff 0)).teichmullerCoeff 1 := by
   obtain ⟨s, hs, hs'⟩ := exists_eq_teichmuller_add_natCast_mul x
@@ -278,19 +278,19 @@ theorem teichmullerCoeff_add_one (x y : 𝕎 R) :
   have h : x + y = teichmuller p (x.coeff 0) + teichmuller p (y.coeff 0) + p * (s + t) := by
     rw [← teichmullerCoeff_zero, ← teichmullerCoeff_zero]
     linear_combination hs + ht
-  rw [h, teichmullerCoeff_add_natCast_mul_one, ← hs' 0, ← ht' 0]
+  rw [h, add_natCast_mul_teichmullerCoeff_one, ← hs' 0, ← ht' 0]
   simp only [teichmullerCoeff_zero, ← constantCoeff_apply, map_add]
   ring
 
 /-- **The Teichmüller coordinate in position `1` of a product** is `x₀ y₁ + x₁ y₀`. -/
-theorem teichmullerCoeff_mul_one (x y : 𝕎 R) :
+theorem mul_teichmullerCoeff_one (x y : 𝕎 R) :
     (x * y).teichmullerCoeff 1 =
       x.coeff 0 * y.teichmullerCoeff 1 + x.teichmullerCoeff 1 * y.coeff 0 := by
   obtain ⟨s, hs, hs'⟩ := exists_eq_teichmuller_add_natCast_mul x
   have h : x * y = teichmuller p (x.coeff 0) * y + p * (s * y) := by
     rw [← teichmullerCoeff_zero]
     linear_combination y * hs
-  rw [h, teichmullerCoeff_add_natCast_mul_one, teichmullerCoeff_teichmuller_mul, ← hs' 0,
+  rw [h, add_natCast_mul_teichmullerCoeff_one, teichmullerCoeff_teichmuller_mul, ← hs' 0,
     mul_coeff_zero, teichmullerCoeff_zero]
 
 /-- **Two-term congruences modulo `p ^ 2`.** Over a perfect ring, `p ^ 2` divides
