@@ -85,7 +85,7 @@ theorem martingale_of_uniformIntegrable_stopIndicator
   -- On a finite measure space, Lᵖ convergence with p ≥ 1 implies L¹ convergence.
   have hconv₁ (t : ι) :
       Tendsto (fun n ↦ eLpNorm (Y n t - X t) 1 P) atTop (𝓝 0) :=
-    TauCeti.MeasureTheory.tendsto_eLpNorm_one_of_tendsto_eLpNorm hp (hconv t)
+    MeasureTheory.tendsto_eLpNorm_zero_of_exponent_le hp (hconv t)
   exact martingale_of_tendsto_eLpNorm_one hM hX hconv₁
 
 end MeasureTheory.StronglyAdapted

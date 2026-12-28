@@ -75,14 +75,14 @@ theorem norm_iteratedFDeriv_one_riemannianExpPullbackMetric_le {x : V} (hx : x �
       ‖iteratedFDeriv ℝ j (fun y ↦ h.radialJacobiCurvatureFamily b hlr.le (t, y)) x‖ ≤ C := by
     rcases Nat.le_one_iff_eq_zero_or_eq_one.mp hj with rfl | rfl
     · rw [norm_iteratedFDeriv_zero, h.radialJacobiCurvatureFamily_eq b hlr.le (z := (t, x)) hsx]
-      exact ((h.norm_radialJacobiCurvature_le b hlr hzero hsx (htime _ (hxW t ht))).trans
+      exact ((h.norm_radialJacobiCurvature_le b hzero hsx (htime _ (hxW t ht))).trans
         (mul_le_mul_of_nonneg_right (hK t ht) (sq_nonneg _))).trans (le_max_left _ _)
     · rw [norm_iteratedFDeriv_one]
-      exact (h.norm_fderiv_radialJacobiCurvatureFamily_le b hlr hzero
+      exact (h.norm_fderiv_radialJacobiCurvatureFamily_le b hzero
         (htime _ (hxW t ht)) ht hsx hK hA (hD t ht)).trans (le_max_right _ _)
   simpa only [pow_one] using
     h.norm_iteratedFDeriv_riemannianExpPullbackMetric_le_of_radialJacobiCurvatureFamily
-      b hlr 1 hW hxW htime hseg hcoef
+      b 1 hW hxW htime hseg hcoef
 
 include h in
 /-- Bounds on curvature and its first covariant derivative along a normal ray control

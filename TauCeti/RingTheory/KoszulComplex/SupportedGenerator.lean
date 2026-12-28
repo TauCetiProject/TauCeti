@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.KoszulComplex.Derived
 public import Mathlib.Algebra.Module.Torsion.Basic
 import Mathlib.Algebra.GroupWithZero.Action.Regular
+import TauCeti.Algebra.Homology.DerivedCategory.Separating
 import TauCeti.Algebra.Homology.ModuleCat.DerivedCategory.Generator
 import TauCeti.CategoryTheory.Generator.GeneratorCogenerator
 
@@ -79,7 +80,7 @@ theorem isZero_of_forall_shift_hom_eq_zero (f : Fin r → A)
   | zero =>
     have hA : IsSeparator (ModuleCat.of A A) :=
       (ModuleCat.isSeparator.{u} A).of_iso (Shrink.linearEquiv A A).toModuleIso
-    apply isZero_of_isSeparator_of_forall_shift_projective_hom_eq_zero E (ModuleCat.of A A) hA
+    apply isZero_of_isSeparator_of_forall_shift_hom_eq_zero hA
     intro n a
     let b := (shiftFunctor _ n).mapIso (isoSingle f)
     exact (cancel_epi b.hom).1 (by simpa using h n (b.hom ≫ a))

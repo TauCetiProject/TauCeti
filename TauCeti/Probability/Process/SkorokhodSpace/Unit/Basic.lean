@@ -28,8 +28,10 @@ with the half-line `D([0,∞); E)`, where evaluation at `1` is discontinuous at 
 at `1`.
 
 The same formula with extended distances makes sense for an extended pseudometric state space, and
-is where the triangle inequality is proved. The metric `d` is not complete, even when `E` is: the
-paths `1_{[0,2⁻ⁿ)}` are Cauchy and do not converge.
+is where the triangle inequality is proved. For separated `E`, the metric `d` is complete only when
+`E` has at most one point (`TauCeti.CadlagUnit.completeSpace_iff_subsingleton`, in
+`TauCeti.Probability.Process.SkorokhodSpace.Unit.Complete`): for `a ≠ b`, the paths equal to `a`
+before time `u` and to `b` from `u` on are Cauchy as `u ↓ 0` and do not converge.
 
 J1 convergence is expressed by time changes: `x i → y` exactly when some time changes `r i` tend
 uniformly to the identity and `x i ∘ r i → y` uniformly

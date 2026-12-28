@@ -47,6 +47,8 @@ each Fourier coefficient is a continuous linear functional of norm at most one.
 * `TauCeti.UnitAddTorus.norm_mFourierCoeff_le_norm`: `‖f̂(n)‖ ≤ ‖f‖` in `Lᵖ(𝕋ᵈ)`, `1 ≤ p ≤ ∞`.
 * `TauCeti.UnitAddTorus.mFourierCoeffCLM`: the `n`-th Fourier coefficient as a continuous linear
   functional on `Lᵖ(𝕋ᵈ)`.
+* `TauCeti.UnitAddTorus.mFourierCoeffLpₗ`: all Fourier coefficients on `Lᵖ(𝕋ᵈ)` together, as a
+  linear map to the formal Fourier series `ℤᵈ → ℂ`.
 * `TauCeti.UnitAddTorus.mFourierCoeffContinuousMapCLM`: the `n`-th Fourier coefficient as a
   continuous linear functional of norm at most one on `C(𝕋ᵈ, ℂ)` with the supremum norm.
 * `TauCeti.UnitAddTorus.hasSum_mFourierCoeff_mul`: the Fourier coefficients of the product of a
@@ -330,6 +332,17 @@ noncomputable def mFourierCoeffCLM (p : ℝ≥0∞) [Fact (1 ≤ p)] (n : d → 
 theorem mFourierCoeffCLM_apply {p : ℝ≥0∞} [Fact (1 ≤ p)]
     (f : Lp ℂ p (volume : Measure (UnitAddTorus d))) (n : d → ℤ) :
     mFourierCoeffCLM p n f = mFourierCoeff f n := (rfl)
+
+/-- The Fourier coefficients of functions in `Lᵖ(𝕋ᵈ)`, `1 ≤ p ≤ ∞`, as a linear map to the formal
+Fourier series `ℤᵈ → ℂ`. -/
+noncomputable def mFourierCoeffLpₗ (p : ℝ≥0∞) [Fact (1 ≤ p)] :
+    Lp ℂ p (volume : Measure (UnitAddTorus d)) →ₗ[ℂ] (d → ℤ) → ℂ :=
+  LinearMap.pi fun n ↦ (mFourierCoeffCLM p n).toLinearMap
+
+@[simp]
+theorem mFourierCoeffLpₗ_apply {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (f : Lp ℂ p (volume : Measure (UnitAddTorus d))) : mFourierCoeffLpₗ p f = mFourierCoeff f :=
+  (rfl)
 
 /-- The `n`-th Fourier coefficient of a continuous function on the torus, as a continuous linear
 functional for the supremum norm. -/
