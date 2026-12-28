@@ -103,8 +103,8 @@ theorem SmoothAtlas.exists_etale_lift {X : SchPseudofunctor.{u}} {U : Scheme.{u}
 smooth atlas `a : h_U ⟶ X`, every morphism to `X` from a scheme is representable by algebraic
 spaces. -/
 theorem IsRepresentableBySpaces.of_smoothAtlas {X : StackInGroupoids.{u}} {U : Scheme.{u}}
-    {a : (StackInGroupoids.ofScheme U).toSchPseudofunctor ⟶ X.toSchPseudofunctor} (ha : SmoothAtlas a)
-    {T : Scheme.{u}}
+    {a : (StackInGroupoids.ofScheme U).toSchPseudofunctor ⟶ X.toSchPseudofunctor}
+    (ha : SmoothAtlas a) {T : Scheme.{u}}
     (x : (StackInGroupoids.ofScheme T).toSchPseudofunctor ⟶ X.toSchPseudofunctor) :
     IsRepresentableBySpaces x := (isRepresentableBySpaces_iff x).2 fun S y ↦ by
   -- The sheaf `F` over `S` presents `S ×_X T`; it is an algebraic space étale locally on `S`.
