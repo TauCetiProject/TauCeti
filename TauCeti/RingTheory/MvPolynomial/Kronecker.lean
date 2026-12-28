@@ -45,6 +45,8 @@ evaluated at `(a ^ eₛ)ₛ`.
   supported there.
 * `MvPolynomial.map_aeval_X_pow`: the substitution commutes with ring homomorphisms of the
   coefficients.
+* `MvPolynomial.support_ofKronecker_subset`: `MvPolynomial.ofKronecker e D` takes values in the
+  polynomials supported in `D`.
 * `MvPolynomial.ofKronecker_aeval_X_pow`: `MvPolynomial.ofKronecker e D` undoes the substitution on
   the polynomials supported in `D` when `weight e` is injective on `D`.
 * `MvPolynomial.taylor_aeval_X_pow`: the substitution intertwines the Taylor expansions at `a`
@@ -120,9 +122,8 @@ theorem map_aeval_X_pow {S : Type*} [CommSemiring S] (φ : R →+* S) (e : σ �
     (f : MvPolynomial σ R) :
     (aeval (fun s ↦ (Polynomial.X : Polynomial R) ^ e s) f).map φ =
       aeval (fun s ↦ (Polynomial.X : Polynomial S) ^ e s) (map φ f) := by
-  induction f using MvPolynomial.induction_on' with
-  | monomial d a => simp [aeval_X_pow_left_monomial]
-  | add p q hp hq => simp [hp, hq]
+  simpa using map_aeval_eq_aeval_map φ (Polynomial.mapRingHom φ) (by ext; simp) f
+    fun s ↦ (Polynomial.X : Polynomial R) ^ e s
 
 /-- The Kronecker substitution `Xₛ ↦ T ^ eₛ` is injective on the polynomials supported in a set
 of exponent vectors on which `weight e` is injective. -/
@@ -162,6 +163,12 @@ theorem coeff_ofKronecker (e : σ → ℕ) (D : Finset (σ →₀ ℕ)) (q : Pol
     (ofKronecker e D q).coeff μ = if μ ∈ D then q.coeff (weight e μ) else 0 := by
   classical
   simp [ofKronecker, coeff_monomial]
+
+/-- `ofKronecker e D q` is supported in `D`. -/
+theorem support_ofKronecker_subset (e : σ → ℕ) (D : Finset (σ →₀ ℕ)) (q : Polynomial R) :
+    (ofKronecker e D q).support ⊆ D := by
+  classical
+  exact fun μ hμ ↦ not_not.mp fun h ↦ mem_support_iff.mp hμ (by simp [h])
 
 /-- `ofKronecker` takes multiplication by a constant to multiplication by that constant. -/
 @[simp]
