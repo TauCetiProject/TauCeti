@@ -25,8 +25,10 @@ the closed subscheme `L` of Hopf ideals of the relative Grassmannian `G(k, π_* 
 (`CategoryTheory.Over.isPullback_pullbackGrassmannianHom_grassmannianHopfIdealLocus`). No
 finiteness, flatness or Noetherian hypothesis is used.
 
-Direct image along the affine morphism `π` commutes with base change, so the function algebra of
-`G'` is `π'_* 𝒪_{G'} ≅ f^* π_* 𝒪_G` (`CategoryTheory.IsPullback.pullbackPushforwardUnitIso`). The
+Direct image along the affine morphism `π` commutes with base change, so the underlying sheaf of
+modules of the function algebra of `G'` is `π'_* 𝒪_{G'} ≅ f^* π_* 𝒪_G`
+(`CategoryTheory.IsPullback.pullbackPushforwardUnitIso`; compatibility with multiplication is not
+asserted). The
 Grassmannian `G(k, f^* π_* 𝒪_G)` is the base change of `G(k, π_* 𝒪_G)` along `f`
 (`AlgebraicGeometry.Scheme.Hom.isPullback_pullbackGrassmannianHom`), so the composite
 `CategoryTheory.Over.pullbackGrassmannianHom G f k : G(k, π'_* 𝒪_{G'}) ⟶ G(k, π_* 𝒪_G)` exhibits

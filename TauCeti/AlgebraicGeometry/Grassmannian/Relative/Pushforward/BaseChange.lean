@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Pushforward
 public import TauCeti.AlgebraicGeometry.Modules.Algebra.Pushforward.BaseChange
 
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
-import TauCeti.AlgebraicGeometry.Scheme.HomExt
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
 
 /-!
 # Base change of the universal quotient closed subscheme of an affine morphism
@@ -145,29 +145,19 @@ theorem grassmannianι_pullbackGrassmannianHom (k : ℕ) :
   let := pullbackAffineOpensAlgebra G f V.property h
   have := isScalarTower_pullbackAffineOpensAlgebra G f V.property h
   let E := G.hom.pushforwardStructureAlgebra.X
-  let p := (pullbackFunctionAlgebraIso G f).hom
   -- the sections of `f^* π_* 𝒪_G ≅ π'_* 𝒪_{G ×_X Y}` over `V`
   let ε := Scheme.Modules.sectionsLinearEquiv (pullbackFunctionAlgebraIso G f) V.val
   let := Module.compHom Γ((Scheme.Modules.pullback f).obj E, V.val) (f.appLE U.val V.val h).hom
   have := IsScalarTower.of_compHom Γ(X, U.val) Γ(Y, V.val)
     Γ((Scheme.Modules.pullback f).obj E, V.val)
   have hs := f.isBaseChange_pullbackSectionsLE_appLE E U.property V.property h
-  -- the closed immersion induced by the isomorphism `p` on sections is the isomorphism induced by
-  -- the inverse of `ε`
-  have hp : (p.appₗ V.val).grassmannianComap
-      (p.appₗ_surjective_of_epi_of_isAffineOpen V.val V.property) k =
-        (schemeIsoOfLinearEquiv k ε.symm).hom := by
-    rw [← schemeIsoOfLinearEquiv_hom_comp_grassmannianComap (LinearEquiv.refl _ _) ε.symm
-      (p.appₗ V.val) _ (LinearMap.ext fun x ↦ ?_), schemeIsoOfLinearEquiv_refl, Iso.refl_hom,
-      Category.id_comp]
-    exact (Scheme.Modules.Hom.appₗ_apply p V.val _).trans
-      ((Scheme.Modules.sectionsLinearEquiv_apply _ _ _).symm.trans (ε.apply_symm_apply x))
   have key := IsBaseChange.grassmannianSchemeHom_comp_schemeIsoOfLinearEquiv_hom hs
     (isBaseChange_pullbackAffineOpensAlgHom G f U.property V.property h) (k := k)
     (G.hom.pushforwardSectionsLinearEquiv U.property)
     (ε.trans (((Over.pullback f).obj G).hom.pushforwardSectionsLinearEquiv V.property))
     fun s ↦ (pullbackAffineOpensAlgHom_apply G f U.property V.property h _).trans
-      (pullbackAffineOpensMap_appTop_eq G f U.property V.property h s)
+      (pullbackAffineOpensMap_appTop_pushforwardSectionsLinearEquiv_eq_trans_apply G f U.property
+        V.property h s)
   have key' : hs.grassmannianSchemeHom k =
       (schemeIsoOfLinearEquiv k
           (ε.trans (((Over.pullback f).obj G).hom.pushforwardSectionsLinearEquiv V.property))).hom ≫
@@ -177,7 +167,9 @@ theorem grassmannianι_pullbackGrassmannianHom (k : ℕ) :
     ((Iso.eq_comp_inv _).mpr key).trans (Category.assoc _ _ _)
   rw [pullbackGrassmannianHom_def, Scheme.Modules.Hom.grassmannianPullbackHom_def,
     Scheme.Modules.Hom.grassmannianι_grassmannianComap_assoc,
-    f.grassmannianι_pullbackGrassmannianHom E k h, hp, key']
+    f.grassmannianι_pullbackGrassmannianHom E k h,
+    Scheme.Modules.grassmannianComap_appₗ_hom_eq_schemeIsoOfLinearEquiv_hom
+      (pullbackFunctionAlgebraIso G f) V.property k, key']
   -- `G(k, ε)⁻¹ ≫ G(k, ε ≫ e) = G(k, e)`, proved for arbitrary modules: on the sections of
   -- `π'_* 𝒪_{G ×_X Y}` the module structure from the sheaf of modules and the one from the sheaf of
   -- algebras agree only up to unfolding, which blocks rewriting in the goal
@@ -229,12 +221,9 @@ theorem pullbackGrassmannianPullbackHom_snd :
 its target along the comparison of Grassmannians `CategoryTheory.Over.pullbackGrassmannianHom`. -/
 theorem isPullback_pullbackGrassmannianPullbackHom_fst :
     IsPullback (G.pullbackGrassmannianPullbackHom f k) (Limits.pullback.fst _ _)
-      (Limits.pullback.fst _ _) (G.pullbackGrassmannianHom f k) := by
-  have H := (IsPullback.of_hasPullback (Scheme.Modules.grassmannianToBase
-      ((Over.pullback f).obj G).hom.pushforwardStructureAlgebra.X k)
-      ((Over.pullback f).obj G).hom).flip.paste_horiz (IsPullback.of_hasPullback G.hom f)
-  rw [← pullbackGrassmannianPullbackHom_snd, ← pullbackGrassmannianHom_toBase] at H
-  exact H.of_right (pullbackGrassmannianPullbackHom_fst G f k) (IsPullback.of_hasPullback _ _).flip
+      (Limits.pullback.fst _ _) (G.pullbackGrassmannianHom f k) :=
+  IsPullback.pullback_map_fst (pullbackGrassmannianHom_toBase G f k).symm
+    (IsPullback.of_hasPullback G.hom f).flip
 
 variable {f} {U : X.affineOpens} {V : Y.affineOpens} (h : V.val ≤ f ⁻¹ᵁ U.val)
 
@@ -256,7 +245,7 @@ private noncomputable def pullbackGrassmannianChartHom :
 /-- `CategoryTheory.Over.grassmannianι_pullbackGrassmannianHom`, through the comparison of
 charts. -/
 @[reassoc]
-private theorem grassmannianι_pullbackGrassmannianHom_eq :
+private theorem grassmannianι_pullbackGrassmannianHom_eq_pullbackGrassmannianChartHom_comp :
     Scheme.Modules.grassmannianι ((Over.pullback f).obj G).hom.pushforwardStructureAlgebra.X k V ≫
         G.pullbackGrassmannianHom f k =
       pullbackGrassmannianChartHom G k h ≫
@@ -279,7 +268,7 @@ private theorem pullbackGrassmannianChartHom_toSpec :
   have := isScalarTower_pullbackAffineOpensAlgebra G f V.property h
   -- each of the three factors lies over the corresponding morphism of spectra; the steps are
   -- explicit because `rw [Category.assoc]` fails, the target not being type-correct at implicit
-  -- transparency (see `grassmannianι_pullbackGrassmannianHom_eq`)
+  -- transparency (see `grassmannianι_pullbackGrassmannianHom_eq_pullbackGrassmannianChartHom_comp`)
   exact (Category.assoc _ _ _).trans <|
     (congrArg (_ ≫ ·) ((Category.assoc _ _ _).trans (congrArg (_ ≫ ·)
       ((Iso.inv_comp_eq _).mpr (schemeIsoOfLinearEquiv_hom_toSpec _).symm)))).trans <|
@@ -300,7 +289,8 @@ private theorem pullbackGrassmannianChartHom_schemeIsoOfLinearEquiv_hom :
         (isBaseChange_pullbackAffineOpensAlgHom G f U.property V.property h).grassmannianSchemeHom
           k :=
   -- cancel `G(k, e_U)⁻¹ ≫ G(k, e_U)` by explicit steps: `simp` makes no progress, the target not
-  -- being type-correct at implicit transparency (see `grassmannianι_pullbackGrassmannianHom_eq`)
+  -- being type-correct at implicit transparency (see
+  -- `grassmannianι_pullbackGrassmannianHom_eq_pullbackGrassmannianChartHom_comp`)
   (Category.assoc _ _ _).trans (congrArg (_ ≫ ·) ((Category.assoc _ _ _).trans
     ((congrArg (_ ≫ ·) (Iso.inv_hom_id _)).trans (Category.comp_id _))))
 
@@ -318,7 +308,7 @@ private noncomputable def pullbackGrassmannianPullbackChartMap :
   Limits.pullback.lift (Limits.pullback.fst _ _ ≫ G.pullbackGrassmannianPullbackHom f k)
     (Limits.pullback.snd _ _ ≫ pullbackGrassmannianChartHom G k h) <| by
     rw [Category.assoc, pullbackGrassmannianPullbackHom_fst, Limits.pullback.condition_assoc,
-      grassmannianι_pullbackGrassmannianHom_eq, Category.assoc]
+      grassmannianι_pullbackGrassmannianHom_eq_pullbackGrassmannianChartHom_comp, Category.assoc]
 
 /-- The comparison of parts is `CategoryTheory.Over.pullbackGrassmannianPullbackHom` on the first
 factors. -/
@@ -370,7 +360,8 @@ private theorem pullbackGrassmannianPullbackChartMap_grassmannianPullbackChartHo
   · rw [Category.assoc, Category.assoc, Scheme.Hom.grassmannianPullbackChartHom_fst,
       IsBaseChange.grassmannianPullbackHom_fst, Scheme.Hom.grassmannianPullbackChartHom_fst_assoc]
     -- explicit steps: `rw` with the `_assoc` forms of these lemmas fails, the target not being
-    -- type-correct at implicit transparency (see `grassmannianι_pullbackGrassmannianHom_eq`)
+    -- type-correct at implicit transparency (see
+    -- `grassmannianι_pullbackGrassmannianHom_eq_pullbackGrassmannianChartHom_comp`)
     exact (Category.assoc _ _ _).symm.trans <|
       (congrArg (· ≫ _) (pullbackGrassmannianPullbackChartMap_snd G k h)).trans <|
       (Category.assoc _ _ _).trans <|

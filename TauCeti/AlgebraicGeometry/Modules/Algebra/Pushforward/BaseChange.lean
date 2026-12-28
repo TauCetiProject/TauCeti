@@ -18,10 +18,11 @@ import TauCeti.AlgebraicGeometry.Scheme.HomExt
 # Functions on base changes of an affine morphism over affine opens
 
 For an affine morphism `π : G ⟶ X` and a morphism `f : Y ⟶ X`, write `π' : G ×_X Y ⟶ Y` for the
-base change. Direct image along `π` commutes with base change, so the function algebra of
-`G ×_X Y` is `π'_* 𝒪_{G ×_X Y} ≅ f^* π_* 𝒪_G`
+base change. Direct image along `π` commutes with base change, so the underlying sheaf of modules
+of the function algebra of `G ×_X Y` is `π'_* 𝒪_{G ×_X Y} ≅ f^* π_* 𝒪_G`
 (`CategoryTheory.Over.pullbackFunctionAlgebraIso`, a case of
-`CategoryTheory.IsPullback.pullbackPushforwardUnitIso`).
+`CategoryTheory.IsPullback.pullbackPushforwardUnitIso`). Compatibility of this isomorphism with
+multiplication is not asserted.
 
 Over affine opens `U` of `X` and `V ≤ f⁻¹ U` of `Y`, this file compares the coordinate algebras of
 `G ×_X Spec Γ(X, U)` and of `(G ×_X Y) ×_Y Spec Γ(Y, V)`. Through the identifications of sections
@@ -35,7 +36,7 @@ of functions along `(G ×_X Y) ×_Y Spec Γ(Y, V) ⟶ G ×_X Spec Γ(X, U)` is p
 ## Main definitions
 
 * `CategoryTheory.Over.pullbackFunctionAlgebraIso G f`: the isomorphism
-  `f^* π_* 𝒪_G ≅ π'_* 𝒪_{G ×_X Y}` of function algebras.
+  `f^* π_* 𝒪_G ≅ π'_* 𝒪_{G ×_X Y}` of the underlying sheaves of modules of the function algebras.
 * `CategoryTheory.Over.pullbackAffineOpensMap G f hU hV h`: for affine opens `U` of `X` and
   `V ≤ f⁻¹ U` of `Y`, the morphism `(G ×_X Y) ×_Y Spec Γ(Y, V) ⟶ G ×_X Spec Γ(X, U)`.
 * `CategoryTheory.Over.pullbackAffineOpensAlgHom G f hU hV h`: pullback of functions along it, as
@@ -65,8 +66,10 @@ namespace CategoryTheory.Over
 
 variable {X Y : Scheme.{u}} (G : Over X) (f : Y ⟶ X)
 
-/-- The function algebra of the base change `G ×_X Y` is the pullback of the function algebra of
-`G`: `f^* π_* 𝒪_G ≅ π'_* 𝒪_{G ×_X Y}`, because `π` is affine. -/
+/-- The underlying module of the function algebra of the base change `G ×_X Y` is the pullback of
+that of `G`: `f^* π_* 𝒪_G ≅ π'_* 𝒪_{G ×_X Y}` in `Y.Modules`, because `π` is affine. This is an
+isomorphism of the underlying sheaves of modules only; compatibility with multiplication is not
+asserted. -/
 noncomputable def pullbackFunctionAlgebraIso [IsAffineHom G.hom] :
     (Scheme.Modules.pullback f).obj G.hom.pushforwardStructureAlgebra.X ≅
       ((Over.pullback f).obj G).hom.pushforwardStructureAlgebra.X :=
@@ -109,15 +112,10 @@ include h in
 theorem top_le_preimage_pullbackFst_comp_pullbackFst :
     ⊤ ≤ (Limits.pullback.fst ((Over.pullback f).obj G).hom hV.fromSpec ≫
       Limits.pullback.fst G.hom f) ⁻¹ᵁ (G.hom ⁻¹ᵁ U) := by
-  -- `π'⁻¹ V ≤ g'⁻¹ (π⁻¹ U)` for the projection `g' : G ×_X Y ⟶ G`
-  have hV' : ((Over.pullback f).obj G).hom ⁻¹ᵁ V ≤
-      Limits.pullback.fst G.hom f ⁻¹ᵁ (G.hom ⁻¹ᵁ U) := by
-    rw [← Scheme.Hom.comp_preimage, Limits.pullback.condition, Scheme.Hom.comp_preimage]
-    exact Scheme.Hom.preimage_mono _ h
   rw [Scheme.Hom.comp_preimage]
-  refine le_trans ?_ (Scheme.Hom.preimage_mono _ hV')
-  rw [← Scheme.Hom.comp_preimage, Limits.pullback.condition, Scheme.Hom.comp_preimage,
-    hV.fromSpec_preimage_self, Scheme.Hom.preimage_top]
+  exact (Scheme.Hom.isPullback_pullbackFst_fromSpec _ hV).toCommSq.top_le_preimage_preimage.trans
+    (Scheme.Hom.preimage_mono _
+      ((IsPullback.of_hasPullback G.hom f).toCommSq.preimage_le_preimage_of_le h))
 
 variable [IsAffineHom G.hom]
 
@@ -216,7 +214,7 @@ theorem pullbackAffineOpensMap_appTop_pushforwardSectionsLinearEquiv
 /-- `CategoryTheory.Over.pullbackAffineOpensMap_appTop_pushforwardSectionsLinearEquiv`, with the
 pullback of sections as a `Γ(X, U)`-linear map and the two identifications of sections over `V`
 composed. -/
-theorem pullbackAffineOpensMap_appTop_eq
+theorem pullbackAffineOpensMap_appTop_pushforwardSectionsLinearEquiv_eq_trans_apply
     (s : Γ(G.hom.pushforwardStructureAlgebra.X, U)) :
     letI := Module.compHom
       Γ((Scheme.Modules.pullback f).obj G.hom.pushforwardStructureAlgebra.X, V) (f.appLE U V h).hom
@@ -254,7 +252,8 @@ theorem isBaseChange_pullbackAffineOpensAlgHom :
   exact (IsBaseChange.iff_of_equiv_comm (G.hom.pushforwardSectionsLinearEquiv hU)
     ((Scheme.Modules.sectionsLinearEquiv (pullbackFunctionAlgebraIso G f) V).trans
       (((Over.pullback f).obj G).hom.pushforwardSectionsLinearEquiv hV))
-    (LinearMap.ext fun s ↦ pullbackAffineOpensMap_appTop_eq G f hU hV h s)).mp
+    (LinearMap.ext fun s ↦
+      pullbackAffineOpensMap_appTop_pushforwardSectionsLinearEquiv_eq_trans_apply G f hU hV h s)).mp
     (f.isBaseChange_pullbackSectionsLE_appLE G.hom.pushforwardStructureAlgebra.X hU
       hV h)
 
