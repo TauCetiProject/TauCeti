@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Adjunction.Basic
+public import Mathlib.CategoryTheory.Adjunction.Whiskering
 public import Mathlib.CategoryTheory.Monoidal.Category
 
 /-!
@@ -68,18 +68,15 @@ lemma twistedPullbackTraceAt_def (X : C) :
   (rfl)
 
 /-- The adjoint trace with arbitrary first tensor factor. -/
-def twistedPullbackAt : P ⋙ tensorLeft (R.obj A) ⟶ tensorLeft A ⋙ R where
-  app X := a.homEquiv _ _ (a.twistedPullbackTraceAt P A e X)
-  naturality {X Y} f := by
-    apply a.homEquiv_naturality_left_square
-    rw [twistedPullbackTraceAt_def, twistedPullbackTraceAt_def, Functor.comp_map]
-    erw [reassoc_of% (e.naturality f)]
-    simp only [tensorLeft, curriedTensor_obj_map, whisker_exchange, Functor.id_obj, Category.assoc]
+def twistedPullbackAt : P ⋙ tensorLeft (R.obj A) ⟶ tensorLeft A ⋙ R :=
+  (a.whiskerRight C).homEquiv (P ⋙ tensorLeft (R.obj A)) (tensorLeft A)
+    (e ≫ (curriedTensor C).map (a.counit.app A))
 
 /-- Each component is obtained by the adjunction hom equivalence. -/
 lemma twistedPullbackAt_app (X : C) :
-    (a.twistedPullbackAt P A e).app X = a.homEquiv _ _ (a.twistedPullbackTraceAt P A e X) :=
-  (rfl)
+    (a.twistedPullbackAt P A e).app X = a.homEquiv _ _ (a.twistedPullbackTraceAt P A e X) := by
+  rw [twistedPullbackAt, (a.whiskerRight C).homEquiv_unit, a.homEquiv_unit]
+  simp [twistedPullbackTraceAt_def]
 
 /-- The trace equation characterizes the adjoint at an arbitrary first factor. -/
 lemma eq_twistedPullbackAt_app_iff (X : C) (g : R.obj A ⊗ P.obj X ⟶ R.obj (A ⊗ X)) :
@@ -94,12 +91,12 @@ variable (e : P ⋙ tensorLeft (R.obj (𝟙_ C)) ⋙ L ⟶ tensorLeft (L.obj (R.
 /-- Apply the projection comparison and then the trace on the unit. -/
 def twistedPullbackTrace (X : C) :
     L.obj (R.obj (𝟙_ C) ⊗ P.obj X) ⟶ X :=
-  e.app X ≫ (a.counit.app (𝟙_ C) ▷ X) ≫ (λ_ X).hom
+  a.twistedPullbackTraceAt P (𝟙_ C) e X ≫ (λ_ X).hom
 
 /-- The trace composite in terms of the projection comparison and counit. -/
 lemma twistedPullbackTrace_def (X : C) :
-    a.twistedPullbackTrace P e X = e.app X ≫ (a.counit.app (𝟙_ C) ▷ X) ≫ (λ_ X).hom :=
-  (rfl)
+    a.twistedPullbackTrace P e X = e.app X ≫ (a.counit.app (𝟙_ C) ▷ X) ≫ (λ_ X).hom := by
+  rw [twistedPullbackTrace, twistedPullbackTraceAt_def, Category.assoc]
 
 /-- The adjoint of the trace composite is natural in the coefficient object. -/
 def twistedPullback : P ⋙ tensorLeft (R.obj (𝟙_ C)) ⟶ R :=
@@ -109,9 +106,7 @@ def twistedPullback : P ⋙ tensorLeft (R.obj (𝟙_ C)) ⟶ R :=
 lemma twistedPullback_app (X : C) :
     (a.twistedPullback P e).app X = a.homEquiv _ _ (a.twistedPullbackTrace P e X) := by
   rw [twistedPullback, NatTrans.comp_app, Functor.whiskerRight_app, leftUnitorNatIso_hom_app,
-    twistedPullbackAt_app, twistedPullbackTraceAt_def, twistedPullbackTrace_def,
-    ← Category.assoc]
-  exact (a.homEquiv_naturality_right (e.app X ≫ (a.counit.app (𝟙_ C) ▷ X)) (λ_ X).hom).symm
+    twistedPullbackAt_app, twistedPullbackTrace, a.homEquiv_naturality_right]
 
 /-- The trace equation characterizes the twisted pullback component. -/
 lemma eq_twistedPullback_app_iff (X : C) (g : R.obj (𝟙_ C) ⊗ P.obj X ⟶ R.obj X) :
