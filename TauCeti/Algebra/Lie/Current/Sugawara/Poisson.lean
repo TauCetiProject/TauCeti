@@ -51,6 +51,8 @@ which is not used here.
 
 ## Main results
 
+* `TauCeti.CurrentAlgebra.sugawaraCenterHom_coord`: the homomorphism
+  `TauCeti.CurrentAlgebra.sugawaraCenterHom` sends `q_j` to the critical mode `S_{-j-2}`.
 * `TauCeti.CurrentAlgebra.comp_sugawaraOperHom`: `χ ∘ ψ` is evaluation at `q_χ`.
 * `TauCeti.CurrentAlgebra.isPoissonHom_sugawaraOperHom`: the Poisson property of `ψ`.
 * `TauCeti.CurrentAlgebra.characterDeformation_comp_sugawaraOperHom`,
@@ -88,6 +90,22 @@ local notation "Z" => Subalgebra.center K Û
 
 /-! ### The normalized homomorphism to the critical center -/
 
+/-- The homomorphism `TauCeti.CurrentAlgebra.sugawaraCenterHom` sends the coordinate `q_j` to the
+critical Segal--Sugawara mode `S_{-j-2}`. -/
+@[simp]
+theorem sugawaraCenterHom_coord (j : ℤ) :
+    sugawaraCenterHom h (coord () j) = criticalSugawaraMode hΦ hΦs h (-j - 2) :=
+  Subtype.ext (by rw [coe_sugawaraCenterHom_coord, coe_criticalSugawaraMode])
+
+variable {hΦ hΦs} in
+/-- The inverse of `TauCeti.CurrentAlgebra.sugawaraCenterEquiv` sends the critical Segal--Sugawara
+mode `Sₙ` to the coordinate `q_{-n-2}`. -/
+@[simp]
+theorem sugawaraCenterEquiv_symm_criticalSugawaraMode [Nontrivial L]
+    (hs : Function.Surjective (sugawaraCenterHom (hΦ := hΦ) (hΦs := hΦs) h)) (n : ℤ) :
+    (sugawaraCenterEquiv h hs).symm (criticalSugawaraMode hΦ hΦs h n) = coord () (-n - 2) := by
+  rw [criticalSugawaraMode_def, sugawaraCenterEquiv_symm_sugawaraMode]
+
 /-- The normalized modes `(6 / dim L) S_{-j-2}` tend to zero in the center as `j → -∞`. -/
 private theorem exists_smul_criticalSugawaraMode_mem (V : Set Z) (hV : V ∈ 𝓝 0) :
     ∃ N : ℕ, ∀ _ : Unit, ∀ j < -(N : ℤ),
@@ -100,9 +118,7 @@ private theorem exists_smul_criticalSugawaraMode_mem (V : Set Z) (hV : V ∈ �
     (hc.tendsto' 0 0 (by simp) hV)
   refine ⟨N, fun _ j hj ↦ ?_⟩
   have hmem := hN (show proj N (coord (k := K) () j) = 0 from proj_coord_of_lt () hj)
-  rw [Set.mem_preimage, map_smul] at hmem
-  convert hmem using 2
-  exact Subtype.ext (by simp)
+  rwa [Set.mem_preimage, map_smul, sugawaraCenterHom_coord] at hmem
 
 /-- **The functions on `PGL₂`-opers in the critical center.** At the critical level `2 a Φ = κ_L`,
 the continuous homomorphism from the functions of a Laurent series `q` to the center of `Û` which
@@ -131,8 +147,7 @@ theorem comp_sugawaraOperHom [TopologicalSpace K] [DiscreteTopology K] (χ : Z �
   refine algHom_ext_of_continuous (hχ.comp (continuous_sugawaraOperHom hΦ hΦs h))
     (continuous_eval (exists_isPoleBound _)) fun _ j ↦ ?_
   rw [AlgHom.comp_apply, sugawaraOperHom_coord, AlgHom.map_smul_of_tower, eval_coord,
-    coeff_sugawaraOperCoordinate, smul_eq_mul]
-  exact congrArg _ (congrArg χ (Subtype.ext (coe_criticalSugawaraMode ..)))
+    coeff_sugawaraOperCoordinate, smul_eq_mul, criticalSugawaraMode_def]
 
 /-! ### The Poisson property -/
 

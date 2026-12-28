@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.SpecialLinear.CoordinateAction
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Adjoint.Exponential
-public import TauCeti.Algebra.Lie.Current.AdjointLift.Enveloping
+public import TauCeti.Algebra.Lie.Current.AdjointLift.Coordinate
 public import TauCeti.Algebra.Lie.Current.CompletedModules.CentralCharacter.Twist
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.LinearlyReductive.Basic
 import TauCeti.Algebra.Lie.Current.AdjointLift.Center
@@ -44,6 +45,10 @@ is not used here, and the results hold at every level.
 
 * `TauCeti.CurrentAlgebra.specialLinearLoopEquiv`: the matrices in `SLₙ(S⸨t⸩)` as loops preserving
   `Φ`.
+* `TauCeti.CurrentAlgebra.specialLinearLoopSemidirectEquiv`: the semidirect product of `SLₙ(R⸨t⸩)`
+  and the formal coordinates, which substitute in the matrix entries
+  (`TauCeti.SpecialLinear.loopCoordinateAut`), as the semidirect product of loops and formal
+  coordinates.
 * `TauCeti.CurrentAlgebra.specialLinearLoopCompletedEnvelopingAut`: the action of `SLₙ(R⸨t⸩)` on
   `Û`, over a commutative `ℚ`-algebra `R`.
 * `TauCeti.CurrentAlgebra.specialLinearLoopDiscreteCentralCharacterMonoidalLeftAction` and
@@ -126,6 +131,77 @@ theorem adjointFormStabilizerMap_specialLinearLoopEquiv {T : Type*} [CommRing T]
     MulEquiv.apply_symm_apply]
 
 end Coefficients
+
+/-! ### Coordinate changes -/
+
+section Coordinate
+
+variable {R : Type*} [CommRing R] [Algebra ℚ R] {n : ℕ} {Φ : LinearMap.BilinForm R
+    (Module.Dual R (Bialgebra.CotangentSpace R (coordinateHopfAlgebra R n)))}
+  (hΦ : Φ.lieInvariant (Module.Dual R (Bialgebra.CotangentSpace R (coordinateHopfAlgebra R n))))
+
+/-- The action of a formal coordinate on loops is substitution in the matrix entries. -/
+theorem specialLinearLoopEquiv_loopCoordinateAut (φ : FormalCoordinate R)
+    (g : SpecialLinearGroup (Fin n) R⸨X⸩) :
+    specialLinearLoopEquiv R hΦ (loopCoordinateAut R (Fin n) φ g) =
+      φ • specialLinearLoopEquiv R hΦ g := by
+  apply (specialLinearLoopEquiv R hΦ).symm.injective
+  rw [MulEquiv.symm_apply_apply, specialLinearLoopEquiv_symm_apply, coe_smul_adjointFormStabilizer,
+    pointsMulEquiv_smul, coe_specialLinearLoopEquiv, MulEquiv.apply_symm_apply]
+
+/-- **The semidirect product of `SLₙ(R⸨t⸩)` and the formal coordinates**, acting by substitution in
+the matrix entries, as the semidirect product of the loops preserving `Φ` and the formal
+coordinates. -/
+def specialLinearLoopSemidirectEquiv :
+    SpecialLinearGroup (Fin n) R⸨X⸩ ⋊[loopCoordinateAut R (Fin n)] FormalCoordinate R ≃*
+      Derivation.adjointFormStabilizer R⸨X⸩ Φ ⋊[MulDistribMulAction.toMulAut _ _]
+        FormalCoordinate R :=
+  SemidirectProduct.congr (specialLinearLoopEquiv R hΦ) (.refl _) fun φ ↦ MulEquiv.ext fun g ↦ by
+    simpa using specialLinearLoopEquiv_loopCoordinateAut hΦ φ g
+
+@[simp]
+theorem specialLinearLoopSemidirectEquiv_apply_left
+    (p : SpecialLinearGroup (Fin n) R⸨X⸩ ⋊[loopCoordinateAut R (Fin n)] FormalCoordinate R) :
+    (specialLinearLoopSemidirectEquiv hΦ p).left = specialLinearLoopEquiv R hΦ p.left :=
+  (rfl)
+
+@[simp]
+theorem specialLinearLoopSemidirectEquiv_apply_right
+    (p : SpecialLinearGroup (Fin n) R⸨X⸩ ⋊[loopCoordinateAut R (Fin n)] FormalCoordinate R) :
+    (specialLinearLoopSemidirectEquiv hΦ p).right = p.right :=
+  (rfl)
+
+@[simp]
+theorem specialLinearLoopSemidirectEquiv_symm_apply_left
+    (p : Derivation.adjointFormStabilizer R⸨X⸩ Φ ⋊[MulDistribMulAction.toMulAut _ _]
+      FormalCoordinate R) :
+    ((specialLinearLoopSemidirectEquiv hΦ).symm p).left =
+      (specialLinearLoopEquiv R hΦ).symm p.left :=
+  (rfl)
+
+@[simp]
+theorem specialLinearLoopSemidirectEquiv_symm_apply_right
+    (p : Derivation.adjointFormStabilizer R⸨X⸩ Φ ⋊[MulDistribMulAction.toMulAut _ _]
+      FormalCoordinate R) :
+    ((specialLinearLoopSemidirectEquiv hΦ).symm p).right = p.right :=
+  (rfl)
+
+/-- A matrix, as an element of the semidirect product, goes to the corresponding loop. -/
+@[simp]
+theorem specialLinearLoopSemidirectEquiv_inl (g : SpecialLinearGroup (Fin n) R⸨X⸩) :
+    specialLinearLoopSemidirectEquiv hΦ (SemidirectProduct.inl g) =
+      SemidirectProduct.inl (specialLinearLoopEquiv R hΦ g) :=
+  SemidirectProduct.ext (specialLinearLoopSemidirectEquiv_apply_left hΦ _)
+    (specialLinearLoopSemidirectEquiv_apply_right hΦ _)
+
+/-- The equivalence of semidirect products is the identity on formal coordinates. -/
+@[simp]
+theorem specialLinearLoopSemidirectEquiv_inr (φ : FormalCoordinate R) :
+    specialLinearLoopSemidirectEquiv hΦ (SemidirectProduct.inr φ) = SemidirectProduct.inr φ :=
+  SemidirectProduct.ext ((specialLinearLoopSemidirectEquiv_apply_left hΦ _).trans (map_one _))
+    (specialLinearLoopSemidirectEquiv_apply_right hΦ _)
+
+end Coordinate
 
 /-! ### The action of `SLₙ(R⸨t⸩)` -/
 
