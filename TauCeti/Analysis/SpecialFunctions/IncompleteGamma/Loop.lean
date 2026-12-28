@@ -24,6 +24,13 @@ integral orders, where the lower incomplete Gamma function has poles.
 
 * NIST Digital Library of Mathematical Functions, [§8.6](https://dlmf.nist.gov/8.6),
   equations 8.6.8 and 8.6.1.
+
+Evaluating the circle integral by the increment of a primitive from `-π` to `π` follows
+B. Braams, `lean-DLMF` (<https://github.com/bjbraams/lean-DLMF>), file
+`DLMF/Gamma/HankelAndPrymConvergence.lean`
+(`HankelContour.hasDerivAt_upperIncompleteGammaOnLog_circle`,
+`HankelContour.integral_circle_eq_upperIncompleteGammaOnLog`). Here the primitive uses
+Tricomi's `γ*`, and continuity extends the identity to all orders.
 -/
 
 open scoped Real
