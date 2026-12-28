@@ -37,11 +37,11 @@ The parameters `n i : ℕ` and `p i : ℝ` run along any filter, and the positio
   `p ≥ 0`, then `n p² → 0` and `p → 0`;
 * `Real.tendsto_atTop_of_tendsto_natCast_mul_sub_log_atBot`: if `n p - log n → -∞` and `p ≥ 0`, then
   `n → ∞`;
-* `TauCeti.Real.tendsto_natCast_mul_exp_neg_nhds_exp_neg`: if `n p - log n → c`, then
-  `n exp (-n p) → exp (-c)`, where `n` need not tend to `∞`;
-* `TauCeti.Real.isEquivalent_natCast_mul_exp_neg_sub`: if `n p - log n → c`, then `n exp (-n p)`
-  exceeds `n (1 - p) ^ (n - 1)` by asymptotically `exp (-c) (log n)² / (2 n)`, so the two have the
-  same limit but differ by more than `log n / n`;
+* `TauCeti.Real.tendsto_natCast_mul_exp_neg_nhds_exp_neg`: if `n` is eventually positive and
+  `n p - log n → c`, then `n exp (-n p) → exp (-c)`, where `n` need not tend to `∞`;
+* `TauCeti.Real.isEquivalent_natCast_mul_exp_neg_sub`: if `n → ∞` and `n p - log n → c`, then
+  `n exp (-n p)` exceeds `n (1 - p) ^ (n - 1)` by asymptotically `exp (-c) (log n)² / (2 n)`, so the
+  two have the same limit but differ by more than `log n / n`;
 * `Real.isEquivalent_one_sub_pow_add_sub_one_mul_one_sub_pow`: if `n p - log n → c`, then the
   probability `(1 - p) ^ (n - 1) + (n - 1) p (1 - p) ^ (n - 2)` of at most one success in `n - 1`
   trials is asymptotic to `exp (-c) log n / n`, and
