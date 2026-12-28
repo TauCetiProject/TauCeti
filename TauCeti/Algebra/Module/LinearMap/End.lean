@@ -98,8 +98,20 @@ theorem Module.End.bijOn_sub_one_of_pow_sub_one
   have he (U : Module.End R M) (hu : ∀ x ∈ S, U x ∈ S)
       (hm : Set.MapsTo ⇑(U - 1) (S : Set M) S) :
       hm.restrict _ _ _ = ⇑((U.restrict hu : Module.End R S) - 1) := by
-    exact congrArg DFunLike.coe (LinearMap.restrict_sub (f := U) (g := (1 : Module.End R M))
-      (p := S) (q := S) hu (fun _ hx ↦ hx) hm).symm
+    have h₁ : (1 : Module.End R M).restrict (p := S) (q := S) (fun _ hx ↦ hx) =
+        (1 : Module.End R S) := by
+      apply LinearMap.ext
+      intro x
+      apply Subtype.ext
+      rw [LinearMap.coe_restrict_apply, one_apply_eq_self, one_apply_eq_self]
+    have hsub := LinearMap.restrict_sub (f := U) (g := (1 : Module.End R M))
+      (p := S) (q := S) hu (fun _ hx ↦ hx) hm
+    rw [h₁] at hsub
+    rw [hsub]
+    funext x
+    apply Subtype.ext
+    exact (hm.val_restrict_apply x).trans
+      (LinearMap.coe_restrict_apply (f := U - 1) (p := S) (q := S) hm x).symm
   have hr : Function.Bijective ⇑((T.restrict hS : Module.End R S) ^ r - 1) := by
     rw [Module.End.pow_restrict, ← he _ _ h.mapsTo]
     exact h.bijective
