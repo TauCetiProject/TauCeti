@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.Perm.ControlledToggle.Basic
-import Mathlib.Data.Set.Card
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.BigOperators.Group.Finset.Basic
+import TauCeti.Data.Finset.Image
+import TauCeti.Data.Finset.Range
 
 /-!
 # Toggles controlled by many bits as words of Toffoli gates with borrowed bits
@@ -35,8 +37,8 @@ In a product of permutations the last factor acts first.
 ## Main definitions
 
 * `TauCeti.toffoliLadder v c k`: the word `A k, …, A 1, A 0, A 1, …, A k` of `2 k + 1` gates, where
-  `A 0` is the Toffoli gate of `c 0` by `v 0` and `v 1`, and `A (j + 1)` is that of `c (j + 1)` by
-  `v (j + 2)` and `c j`.
+  `A 0` is the controlled NOT of `c 0` by `v 0` and `v 1`, and `A (j + 1)` is that of `c (j + 1)` by
+  `v (j + 2)` and `c j`. These are Toffoli gates when the positions `v i` and `c j` are distinct.
 * `TauCeti.toffoliLadderGate v c j`: the gate `A j`.
 
 ## Main results
@@ -48,9 +50,12 @@ In a product of permutations the last factor acts first.
   Toffoli gates, with `m - 2` prescribed borrowed bits.
 * `TauCeti.exists_toffoli_word_controlledNot`: the `Cᵏ`-NOT for `k ≥ 3`, with one prescribed
   borrowed bit.
-* `TauCeti.exists_toffoli_word_controlledNot_of_two_mul_sub_one_le_card` and
-  `TauCeti.exists_toffoli_word_controlledNot_of_add_two_le_card`: the same on every set of at least
-  `2 m - 1`, respectively `k + 2`, positions.
+* `TauCeti.exists_toffoli_word_controlledNot_of_two_mul_sub_one_le_card`: on at least `2 m - 1`
+  positions, `m ≥ 3`, there are `m - 2` positions such that the `Cᵐ`-NOT is a word of `4 (m - 2)`
+  Toffoli gates borrowing their bits.
+* `TauCeti.exists_toffoli_word_controlledNot_of_add_two_le_card`: on at least `k + 2` positions,
+  `k ≥ 5`, there is a position such that the `Cᵏ`-NOT is a word of `8 (k - 3)` Toffoli gates
+  borrowing its bit.
 
 ## References
 
@@ -114,31 +119,6 @@ end Doubling
 The words below move positions between the roles of target, control and borrowed bit, so their gates
 are written with controls in a `Finset W`, restricted to the positions other than the target. -/
 
-private theorem controlledNot_subtype_apply_self {u : W} {S : Finset W} (hu : u ∉ S)
-    (x : W → ZMod 2) :
-    controlledNot u (S.subtype (· ≠ u)) x u = x u + ∏ v ∈ S, x v := by
-  rw [controlledNot_apply_self,
-    prod_subtype_of_mem (fun v ↦ x v) fun v hv ↦ ne_of_mem_of_not_mem hv hu]
-
-private theorem actsWithin_controlledNot_subtype (u : W) (S : Finset W) :
-    ActsWithin (insert u (S : Set W)) (controlledNot u (S.subtype (· ≠ u))) := by
-  refine (actsWithin_controlledNot u _).mono (Set.insert_subset_insert ?_)
-  rintro _ ⟨v, hv, rfl⟩
-  exact mem_subtype.1 hv
-
-private theorem controlledNot_subtype_mem_toffoliGates {u : W} {S : Finset W} (hu : u ∉ S)
-    (hS : #S = 2) : controlledNot u (S.subtype (· ≠ u)) ∈ toffoliGates W := by
-  refine controlledNot_mem_toffoliGates ?_
-  rw [card_subtype, filter_true_of_mem fun v hv ↦ ne_of_mem_of_not_mem hv hu, hS]
-
-/-- A product of two bits, without assuming that their positions differ. -/
-private theorem prod_pair_zmod_two (x : W → ZMod 2) (a b : W) :
-    ∏ v ∈ ({a, b} : Finset W), x v = x a * x b := by
-  obtain rfl | hab := eq_or_ne a b
-  · have h (z : ZMod 2) : z = z * z := by decide +revert
-    simpa using h (x a)
-  · exact prod_pair hab
-
 /-- Doubling for `Cᵏ`-NOT gates: splitting the controls into `S` and `T`. -/
 private theorem sq_controlledNot_mul_controlledNot {b t : W} (h : b ≠ t) {S T : Finset W}
     (hbS : b ∉ S) (htS : t ∉ S) (hbT : b ∉ T) (htT : t ∉ T) (hST : Disjoint S T) :
@@ -173,8 +153,9 @@ section Ladder
 
 variable (v c : ℕ → W)
 
-/-- The gates of the ladder: the `Cᵏ`-NOT of `c 0` by the positions `v 0` and `v 1`, and that of
-`c (j + 1)` by `v (j + 2)` and `c j`. -/
+/-- The gates of the ladder: the `C²`-NOT of `c 0` by the positions `v 0` and `v 1`, and that of
+`c (j + 1)` by `v (j + 2)` and `c j`. They have two controls, and so are Toffoli gates, when the
+positions are distinct: see `TauCeti.toffoliLadderGate_mem_toffoliGates`. -/
 def toffoliLadderGate : ℕ → Perm (W → ZMod 2)
   | 0 => controlledNot (c 0) (({v 0, v 1} : Finset W).subtype (· ≠ c 0))
   | j + 1 => controlledNot (c (j + 1)) (({v (j + 2), c j} : Finset W).subtype (· ≠ c (j + 1)))
@@ -244,14 +225,17 @@ for every `j ≤ k`. -/
 theorem prod_toffoliLadder_apply {k : ℕ} (hc : Set.InjOn c (Set.Iic k))
     (hvc : ∀ i ≤ k + 1, ∀ j ≤ k, v i ≠ c j) {j : ℕ} (hj : j ≤ k) (x : W → ZMod 2) :
     (toffoliLadder v c k).prod x (c j) = x (c j) + ∏ i ∈ range (j + 2), x (v i) := by
+  have hidem (z : ZMod 2) : IsIdempotentElem z := by
+    change z * z = z
+    decide +revert
   induction k generalizing j x with
   | zero =>
     obtain rfl : j = 0 := by omega
     have h0 := hvc 0 (by omega) 0 le_rfl
     have h1 := hvc 1 (by omega) 0 le_rfl
     rw [toffoliLadder_zero, List.prod_singleton, toffoliLadderGate_zero,
-      controlledNot_subtype_apply_self (by simp [h0.symm, h1.symm]), prod_pair_zmod_two,
-      prod_range_succ, prod_range_one]
+      controlledNot_subtype_apply_self (by simp [h0.symm, h1.symm]),
+      prod_pair_of_isIdempotentElem (hidem _), prod_range_succ, prod_range_one]
   | succ k ih =>
     have hcne (i : ℕ) (hi : i ≤ k) : c i ≠ c (k + 1) := fun h ↦ by
       have := hc (Set.mem_Iic.2 (by omega)) (Set.mem_Iic.2 le_rfl) h
@@ -263,7 +247,8 @@ theorem prod_toffoliLadder_apply {k : ℕ} (hc : Set.InjOn c (Set.Iic k))
     set A := toffoliLadderGate v c (k + 1) with hA
     have hAself (y : W → ZMod 2) : A y (c (k + 1)) = y (c (k + 1)) + y (v (k + 2)) * y (c k) := by
       rw [hA, toffoliLadderGate_succ, controlledNot_subtype_apply_self
-        (by simp [(hcne k le_rfl).symm, (hvne (k + 2) le_rfl).symm]), prod_pair_zmod_two]
+        (by simp [(hcne k le_rfl).symm, (hvne (k + 2) le_rfl).symm]),
+        prod_pair_of_isIdempotentElem (hidem _)]
     have hAne (y : W → ZMod 2) {w : W} (hw : w ≠ c (k + 1)) : A y w = y w := by
       rw [hA, toffoliLadderGate_succ, controlledNot_apply_of_ne _ hw]
     have hprod (l : ℕ) (hl : l ≤ k) :
@@ -354,13 +339,6 @@ end Ladder
 
 /-! ### Words with borrowed bits -/
 
-/-- A set of `n` positions is listed without repetition by the first `n` natural numbers. -/
-private theorem exists_injOn_image_range_eq [Nonempty W] {S : Finset W} {n : ℕ} (hS : #S = n) :
-    ∃ v : ℕ → W, Set.InjOn v (range n) ∧ (range n).image v = S := by
-  obtain ⟨v, hv⟩ := (range n).finite_toSet.exists_bijOn_of_encard_eq (t := (S : Set W))
-    (by rw [Set.encard_coe_eq_coe_finsetCard, Set.encard_coe_eq_coe_finsetCard, card_range, hS])
-  exact ⟨v, hv.injOn, by exact_mod_cast hv.image_eq⟩
-
 /-- The ladder with controls `S` and borrowed bits in `D`. -/
 private theorem exists_ladder_word {u : W} {S D : Finset W} (huS : u ∉ S) (huD : u ∉ D)
     (hSD : Disjoint S D) (h3 : 3 ≤ #S) (hD : #S ≤ #D + 2) :
@@ -428,13 +406,7 @@ private theorem exists_word_of_two_le_card {u : W} {S D : Finset W} (huS : u ∉
 
 section Controls
 
-variable {u : W} (C : Finset {v // v ≠ u})
-
-private theorem subtype_map_val : (C.map (Embedding.subtype _)).subtype (· ≠ u) = C := by
-  ext v
-  simp [v.property]
-
-variable {C}
+variable {u : W} {C : Finset {v // v ≠ u}}
 
 /-- **The ladder with prescribed borrowed bits.** For a set `C` of `m ≥ 3` controls and a set `D` of
 at least `m - 2` further positions, the `Cᵐ`-NOT of `u` is a word of `4 (m - 2)` Toffoli gates which
@@ -449,7 +421,7 @@ theorem exists_toffoli_word_controlledNot_of_card_le_card_add_two {D : Finset W}
     (disjoint_left.2 fun w hw ↦ by
       obtain ⟨v, hv, rfl⟩ := mem_map.1 hw
       exact hCD v hv) (by rwa [card_map]) (by rwa [card_map])
-  rwa [card_map, subtype_map_val, coe_map] at this
+  rwa [card_map, subtype_map_subtype, coe_map] at this
 
 /-- **One borrowed bit.** For a set `C` of `k ≥ 3` controls and one further position `b`, the
 `Cᵏ`-NOT of `u` is a word of Toffoli gates which act within `u`, `b` and `C`, and borrow the bit
@@ -498,7 +470,7 @@ theorem exists_toffoli_word_controlledNot {b : W} (hb : b ≠ u) (hbC : ∀ v �
     · exact ⟨(hg₂ g hg).1, (hg₂ g hg).2.mono hI₂⟩
   · rw [List.prod_append, List.prod_append, hp₁, hp₂, ← sq,
       sq_controlledNot_mul_controlledNot hb hbS huS hbT huT disjoint_sdiff,
-      union_sdiff_of_subset hSA, subtype_map_val]
+      union_sdiff_of_subset hSA, subtype_map_subtype]
 
 variable [Fintype W]
 

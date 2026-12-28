@@ -34,6 +34,9 @@ and the Toffoli gate of reversible circuits.
   multiply by adding their controlling functions, which they determine.
 * `TauCeti.actsWithin_controlledToggle`, `TauCeti.actsWithin_controlledNot`: a controlled toggle
   acts within its target and the positions its control reads.
+* `TauCeti.controlledNot_subtype_apply_self`, `TauCeti.actsWithin_controlledNot_subtype`,
+  `TauCeti.controlledNot_subtype_mem_toffoliGates`: the action of a `Cᵏ`-NOT, the positions it acts
+  within, and the case `k = 2`, for controls given as a finite set of positions in `W`.
 
 ## References
 
@@ -119,6 +122,12 @@ theorem controlledToggle_injective : Injective (controlledToggle u) := by
   have hx : controlledToggle u f x u = controlledToggle u g x u := by rw [h]
   rwa [controlledToggle_apply_self, controlledToggle_apply_self, hy, add_right_inj] at hx
 
+variable {u f g} in
+/-- Two toggles of the same bit are equal exactly when their controls are. -/
+@[simp]
+theorem controlledToggle_inj : controlledToggle u f = controlledToggle u g ↔ f = g :=
+  (controlledToggle_injective u).eq_iff
+
 variable {u f} in
 /-- If the control depends only on the bits in `V`, the toggle acts within `V` and its target. -/
 theorem actsWithin_controlledToggle {V : Set {v // v ≠ u}} (hf : DependsOn f V) :
@@ -188,6 +197,22 @@ theorem actsWithin_controlledNot :
     ActsWithin (insert u (Subtype.val '' (C : Set {v // v ≠ u}))) (controlledNot u C) :=
   actsWithin_controlledToggle fun _ _ h ↦ Finset.prod_congr rfl h
 
+variable {u} in
+/-- A `Cᵏ`-NOT whose controls are given as a set `S` of positions without the target adds the
+product of the bits in `S` to the target. -/
+theorem controlledNot_subtype_apply_self {S : Finset W} (hu : u ∉ S) (x : W → ZMod 2) :
+    controlledNot u (S.subtype (· ≠ u)) x u = x u + ∏ v ∈ S, x v := by
+  rw [controlledNot_apply_self,
+    Finset.prod_subtype_of_mem (fun v ↦ x v) fun v hv ↦ ne_of_mem_of_not_mem hv hu]
+
+/-- A `Cᵏ`-NOT whose controls are given as a set `S` of positions acts within its target
+and `S`. -/
+theorem actsWithin_controlledNot_subtype (S : Finset W) :
+    ActsWithin (insert u (S : Set W)) (controlledNot u (S.subtype (· ≠ u))) := by
+  refine (actsWithin_controlledNot u _).mono (Set.insert_subset_insert ?_)
+  rintro _ ⟨v, hv, rfl⟩
+  exact Finset.mem_subtype.1 hv
+
 end ControlledNot
 
 variable (W) in
@@ -205,5 +230,13 @@ theorem mem_toffoliGates {g : Perm (W → ZMod 2)} :
 theorem controlledNot_mem_toffoliGates {u : W} {C : Finset {v // v ≠ u}} (hC : C.card = 2) :
     controlledNot u C ∈ toffoliGates W :=
   ⟨u, C, hC, rfl⟩
+
+/-- A `Cᵏ`-NOT whose controls are given as a set of two positions without the target is a Toffoli
+gate. -/
+theorem controlledNot_subtype_mem_toffoliGates {u : W} {S : Finset W} (hu : u ∉ S)
+    (hS : S.card = 2) : controlledNot u (S.subtype (· ≠ u)) ∈ toffoliGates W := by
+  refine controlledNot_mem_toffoliGates ?_
+  rw [Finset.card_subtype,
+    Finset.filter_true_of_mem fun v hv ↦ ne_of_mem_of_not_mem hv hu, hS]
 
 end TauCeti
