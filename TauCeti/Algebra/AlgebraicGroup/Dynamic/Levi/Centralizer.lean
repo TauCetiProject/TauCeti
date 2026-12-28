@@ -95,11 +95,8 @@ theorem mem_levi_of_infinite_commute_pointsHom [IsDomain A]
   refine RingHom.laurent_eval₂_family_injective (RingHom.id A) Function.injective_id
     (Subtype.val : {t : Aˣ | Commute g (pointsHom A l t)} → Aˣ) (by rwa [Subtype.range_coe])
     (funext fun ⟨t, ht⟩ ↦ ?_)
-  let ψ : LaurentPolynomial A →ₐ[R] A := (laurentEval (R := A) t).restrictScalars R
-  have hc : AlgHom.mapValue (H := H) ψ (conjugate A l g) = g := by
-    rw [l.mapValue_laurentEval_conjugate t g, ht.symm.eq, mul_inv_cancel_right]
   have ha : laurentEval (R := A) t ((conjugate A l g).ofConv a) = g.ofConv a := by
-    simpa [AlgHom.mapValue_apply, ψ] using DFunLike.congr_fun (congrArg WithConv.ofConv hc) a
+    rw [← l.ofConv_pointsHom_mul_mul_inv_apply, ht.symm.eq, mul_inv_cancel_right]
   rw [laurentEval_eq_eval₂] at ha
   simpa [constPoint_apply] using ha
 

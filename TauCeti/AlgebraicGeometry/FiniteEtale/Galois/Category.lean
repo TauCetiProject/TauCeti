@@ -42,6 +42,8 @@ two points of `Y` with values in a field and the same image in the quotient diff
 
 * `PreservesColimitsOfShape (SingleObj G) (FiniteEtaleScheme.fiber x)` for a finite group `G`:
   geometric fibre functors preserve quotients by finite groups.
+* `PreservesColimitsOfShape (SingleObj G) (FiniteEtaleScheme.pullback f)` for a finite group `G`:
+  base change preserves quotients by finite groups.
 * `PreGaloisCategory.FiberFunctor (FiniteEtaleScheme.fiber x)` when `S` is connected.
 * `GaloisCategory (FiniteEtaleScheme S)` when `S` is connected.
 * `TauCeti.FiniteEtaleScheme.nonempty_fiber_iso`: when `S` is connected, any two geometric fibre
@@ -99,6 +101,25 @@ instance (x : Spec (.of Ω) ⟶ S) : PreservesColimitsOfShape (SingleObj G) (fib
   preservesColimit {F} := preservesColimit_of_preserves_colimit_cocone
     (isColimitQuotientCocone F)
     (isColimitOfReflects FintypeCat.incl (isColimitInclMapCoconeFiber F x))
+
+/-- **Base change preserves quotients by finite groups.** The base change of the quotient of a
+finite étale `S`-scheme by a finite group is the quotient of its base change. -/
+instance {T : Scheme.{u}} (f : T ⟶ S) : PreservesColimitsOfShape (SingleObj G) (pullback f) where
+  preservesColimit {F} := by
+    -- The comparison morphism is an isomorphism on all geometric fibres.
+    have : IsIso (colimit.post F (pullback f)) := by
+      refine isIso_of_forall_isIso_pullback_map _ T.fromSpecAlgebraicClosure
+        (fun _ _ ⟨t, ht⟩ ↦ ⟨t, default, by rwa [T.fromSpecAlgebraicClosure_apply]⟩) fun t ↦ ?_
+      let x := T.fromSpecAlgebraicClosure t
+      have : PreservesColimit F (pullback f ⋙ fiber x) :=
+        preservesColimit_of_natIso F (pullbackCompFiberIso f x).symm
+      have h := colimit.post_post F (pullback f) (fiber x)
+      have : IsIso ((fiber x).map (colimit.post F (pullback f))) := by
+        rw [← isIso_comp_left_iff (colimit.post (F ⋙ pullback f) (fiber x)), h]
+        infer_instance
+      rw [fiber_def, Functor.comp_map] at this
+      exact isIso_of_reflects_iso _ (equivOfIsSepClosed _).functor
+    exact preservesColimit_of_isIso_post (pullback f) F
 
 end TauCeti.FiniteEtaleScheme
 
