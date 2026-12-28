@@ -19,9 +19,10 @@ Swapping twice is the identity enriched functor, in either order.
 
 ## Main results
 
-* `TauCeti.tensorSwap`: the enriched swap from `C × D` to `D × C`.
-* `TauCeti.tensorSwap_map`: its map on each whole enriched Hom object.
-* `TauCeti.tensorSwap_comp`, `TauCeti.tensorSwap_comp_reverse`: the two involutivity laws.
+* `TauCeti.tensorEnrichedSwap`: the enriched swap from `C × D` to `D × C`.
+* `TauCeti.tensorEnrichedSwap_map`: its map on each whole enriched Hom object.
+* `TauCeti.tensorEnrichedSwap_comp`, `TauCeti.tensorEnrichedSwap_comp_reverse`: the two
+  involutivity laws.
 
 ## References
 
@@ -58,7 +59,7 @@ theorem tensorUnit_braiding (A B : V) (u : 𝟙_ V ⟶ A) (v : 𝟙_ V ⟶ B) :
 
 /-- Swap two factors of the tensor product of enriched categories. On every whole Hom object this
 is the forward symmetry in the enriching category. -/
-def tensorSwap : EnrichedFunctor V (C × D) (D × C) where
+def tensorEnrichedSwap : EnrichedFunctor V (C × D) (D × C) where
   obj := Prod.swap
   map X Y := (β_ (X.1 ⟶[V] Y.1) (X.2 ⟶[V] Y.2)).hom
   map_id X := by
@@ -74,20 +75,20 @@ def tensorSwap : EnrichedFunctor V (C × D) (D × C) where
     simp [Prod.swap]
 
 @[simp]
-theorem tensorSwap_obj (X : C × D) :
-    (tensorSwap (V := V) (C := C) (D := D)).obj X = X.swap := rfl
+theorem tensorEnrichedSwap_obj (X : C × D) :
+    (tensorEnrichedSwap (V := V) (C := C) (D := D)).obj X = X.swap := rfl
 
 /-- The enriched swap is the forward base symmetry on the entire tensor-product Hom object. -/
 @[simp]
-theorem tensorSwap_map (X Y : C × D) :
-    (tensorSwap (V := V) (C := C) (D := D)).map X Y =
+theorem tensorEnrichedSwap_map (X Y : C × D) :
+    (tensorEnrichedSwap (V := V) (C := C) (D := D)).map X Y =
       (β_ (X.1 ⟶[V] Y.1) (X.2 ⟶[V] Y.2)).hom := rfl
 
 /-- Swapping the tensor factors and then swapping them back is the identity enriched functor. -/
 @[simp]
-theorem tensorSwap_comp :
-    (tensorSwap (V := V) (C := C) (D := D)).comp V
-      (tensorSwap (V := V) (C := D) (D := C)) = EnrichedFunctor.id V (C × D) := by
+theorem tensorEnrichedSwap_comp :
+    (tensorEnrichedSwap (V := V) (C := C) (D := D)).comp V
+      (tensorEnrichedSwap (V := V) (C := D) (D := C)) = EnrichedFunctor.id V (C × D) := by
   apply EnrichedFunctor.ext V (fun X ↦ Prod.swap_swap X)
   intro X Y
   change ((β_ (X.1 ⟶[V] Y.1) (X.2 ⟶[V] Y.2)).hom ≫
@@ -97,9 +98,9 @@ theorem tensorSwap_comp :
 
 /-- The double swap in the reverse order is also the identity enriched functor. -/
 @[simp]
-theorem tensorSwap_comp_reverse :
-    (tensorSwap (V := V) (C := D) (D := C)).comp V
-      (tensorSwap (V := V) (C := C) (D := D)) = EnrichedFunctor.id V (D × C) :=
-  tensorSwap_comp (V := V) (C := D) (D := C)
+theorem tensorEnrichedSwap_comp_reverse :
+    (tensorEnrichedSwap (V := V) (C := D) (D := C)).comp V
+      (tensorEnrichedSwap (V := V) (C := C) (D := D)) = EnrichedFunctor.id V (D × C) :=
+  tensorEnrichedSwap_comp (V := V) (C := D) (D := C)
 
 end TauCeti
