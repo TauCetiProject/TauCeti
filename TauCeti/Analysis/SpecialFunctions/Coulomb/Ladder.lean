@@ -7,12 +7,14 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Coulomb.Wave
 
+import Mathlib.Analysis.Calculus.Deriv.Star
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Relations
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Contiguous
 import TauCeti.Basic.Complex.Basic
+import TauCeti.Data.Nat.Factorial.NatCast
 
 /-!
 # Recurrence in `ℓ` and ladder relations for the Coulomb waves
@@ -64,8 +66,7 @@ private def IsLadder (r s : ℝ) (X Y : ℝ → ℂ) (ρ : ℝ) : Prop :=
 
 private theorem IsLadder.conj {r s ρ : ℝ} {X Y : ℝ → ℂ} (h : IsLadder r s X Y ρ) :
     IsLadder r s (fun x => conj (X x)) (fun x => conj (Y x)) ρ :=
-  ⟨(conjCLE.hasFDerivAt.comp_hasDerivAt ρ h.1).congr_deriv (by simp),
-    (conjCLE.hasFDerivAt.comp_hasDerivAt ρ h.2).congr_deriv (by simp)⟩
+  ⟨h.1.star.congr_deriv (by simp), h.2.star.congr_deriv (by simp)⟩
 
 private theorem IsLadder.average {r s ρ : ℝ} {X Y X' Y' : ℝ → ℂ} (h : IsLadder r s X Y ρ)
     (h' : IsLadder r s X' Y' ρ) :
@@ -170,19 +171,16 @@ private theorem isLadder_coulombF (ℓ : ℕ) (η : ℝ) {ρ : ℝ} (hρ : ρ �
   have hk : k (ℓ + 1) = I * (ℓ + 1) * √(1 + η ^ 2 / ((ℓ : ℝ) + 1) ^ 2) * k ℓ := by
     have hL : (ℓ : ℂ) + 1 ≠ 0 := Nat.cast_add_one_ne_zero ℓ
     have h3 : 2 * (ℓ : ℂ) + 3 ≠ 0 := by exact_mod_cast (2 * ℓ + 2).succ_ne_zero
-    have hfac : ((2 * (ℓ + 1) + 1)! : ℂ) = (2 * ℓ + 3) * (2 * (ℓ + 1)) * (2 * ℓ + 1)! := by
-      rw [show 2 * (ℓ + 1) + 1 = (2 * ℓ + 1) + 1 + 1 by ring, Nat.factorial_succ,
-        Nat.factorial_succ]
-      push_cast
-      ring
     simp only [k]
-    rw [hfac, coulombC_succ, Real.sqrt_sq_add_eq_mul_sqrt (Nat.cast_add_one_pos ℓ),
+    rw [Nat.cast_factorial_two_mul_succ_add_one, coulombC_succ,
+      Real.sqrt_sq_add_eq_mul_sqrt (Nat.cast_add_one_ne_zero ℓ),
+      abs_of_pos (Nat.cast_add_one_pos ℓ),
       pow_succ (I / 2) (ℓ + 1)]
     push_cast
     rw [div_mul_eq_mul_div, div_mul_eq_mul_div, div_mul_eq_mul_div,
       div_eq_iff (mul_ne_zero hL h3)]
     ring
-  have hrr := mul_self_ofReal_sqrt_one_add_sq_div_sq_mul_sq (Nat.cast_add_one_pos ℓ) η
+  have hrr := mul_self_ofReal_sqrt_one_add_sq_div_sq_mul_sq (Nat.cast_add_one_ne_zero ℓ) η
   rw [ofReal_add, ofReal_natCast, ofReal_one] at hrr
   set z : ℂ := -2 * ρ * I
   have h₁ := regularizedHGFun_singleton_sub_mul_add_one_left ((ℓ : ℂ) + 1 + η * I) (2 * ℓ + 2) z
@@ -214,8 +212,9 @@ private theorem exp_coulombPhase_succ (ℓ : ℕ) (η : ℝ) :
         ((-I) ^ ℓ * cexp ((π * η / 2 : ℝ) + (coulombPhase ℓ η : ℂ) * I)) := by
   have h := Complex.norm_mul_exp_arctan_natCast_add_one_add_mul_I ℓ η
   have hn : ‖(ℓ : ℂ) + 1 + η * I‖ = (ℓ + 1) * √(1 + η ^ 2 / ((ℓ : ℝ) + 1) ^ 2) := by
-    rw [← Real.sqrt_sq_add_eq_mul_sqrt (Nat.cast_add_one_pos ℓ)]
-    simpa using Complex.norm_add_mul_I ((ℓ : ℝ) + 1) η
+    simpa [Real.sqrt_sq_add_eq_mul_sqrt (Nat.cast_add_one_ne_zero ℓ),
+      abs_of_pos (Nat.cast_add_one_pos ℓ : (0 : ℝ) < ℓ + 1)] using
+      Complex.norm_add_mul_I ((ℓ : ℝ) + 1) η
   rw [hn] at h
   push_cast at h
   have he : cexp ((π * η / 2 : ℝ) + (coulombPhase (ℓ + 1) η : ℂ) * I) =
@@ -245,7 +244,7 @@ private theorem isLadder_coulombHPlus_of_pos (ℓ : ℕ) (η : ℝ) {ρ : ℝ} (
     simp only [k]
     ring
   have hk := exp_coulombPhase_succ ℓ η
-  have hrr := mul_self_ofReal_sqrt_one_add_sq_div_sq_mul_sq (Nat.cast_add_one_pos ℓ) η
+  have hrr := mul_self_ofReal_sqrt_one_add_sq_div_sq_mul_sq (Nat.cast_add_one_ne_zero ℓ) η
   rw [ofReal_add, ofReal_natCast, ofReal_one] at hrr
   have ha₀ : (ℓ : ℂ) + 1 + η * I ≠ 0 :=
     ne_zero_of_re_pos (re_natCast_add_one_add_mul_I_pos ℓ η)

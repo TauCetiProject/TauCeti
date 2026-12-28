@@ -52,11 +52,12 @@ theorem mul_self_ofReal_sqrt {x : ℝ} (hx : 0 ≤ x) : (√x : ℂ) * √x = x 
   exact_mod_cast Real.mul_self_sqrt hx
 
 /-- Factoring the scaled square of `√(1 + y² / x²)` into conjugate complex factors. -/
-theorem mul_self_ofReal_sqrt_one_add_sq_div_sq_mul_sq {x : ℝ} (hx : 0 < x) (y : ℝ) :
+theorem mul_self_ofReal_sqrt_one_add_sq_div_sq_mul_sq {x : ℝ} (hx : x ≠ 0) (y : ℝ) :
     (√(1 + y ^ 2 / x ^ 2) : ℂ) * √(1 + y ^ 2 / x ^ 2) * (x : ℂ) ^ 2 =
       (x + y * I) * (x - y * I) := by
   have h := mul_conj (x + y * I)
-  rw [normSq_eq_norm_sq, norm_add_mul_I, Real.sqrt_sq_add_eq_mul_sqrt hx] at h
+  rw [normSq_eq_norm_sq, norm_add_mul_I, Real.sqrt_sq_add_eq_mul_sqrt hx,
+    mul_pow, sq_abs] at h
   simp only [ofReal_pow, ofReal_mul, map_add, map_mul, conj_ofReal, conj_I, mul_neg,
     ← sub_eq_add_neg] at h
   rw [h]
