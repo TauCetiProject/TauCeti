@@ -14,8 +14,8 @@ import TauCeti.Analysis.PDE.Regularity.VanishingMeanOscillation.Basic
 import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.Sobolev
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
-import TauCeti.MeasureTheory.Function.LpSeminorm.Ball
-import TauCeti.MeasureTheory.Function.LpSeminorm.BallCover
+import TauCeti.MeasureTheory.Function.LpSeminorm.Ball.Basic
+import TauCeti.MeasureTheory.Function.LpSeminorm.Ball.Cover
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
@@ -489,9 +489,10 @@ private theorem exists_memLp_half_ball_and_eLpNorm_gradient_le {p r : ℝ≥0∞
       ENNReal.ofReal δ := by
     refine (vmoModulus_le_bmoSeminorm _ _ _).trans (hbmo.trans ?_)
     refine (mul_le_mul_right ((monotone_vmoModulus _ _ hsr).trans hη) _).trans_eq ?_
-    have e : δ = D * (δ / D) := by field_simp
-    rw [e, ENNReal.ofReal_mul hD0.le, ← e, hD]
-    norm_cast
+    have hcoe : (2 + 20 * 8 ^ finrank ℝ E : ℝ≥0∞) = ENNReal.ofReal D := by
+      rw [hD]
+      norm_cast
+    rw [hcoe, ← ENNReal.ofReal_mul hD0.le, mul_div_cancel₀ δ hD0.ne']
   -- On `B(y, s)` the solution solves the equation with the coefficient `a'`.
   have hΩ : volume.restrict (ball y s) ≤ volume.restrict (Ω : Set E) :=
     Measure.restrict_mono hball le_rfl
@@ -614,7 +615,7 @@ theorem exists_memLp_gradient_ball_and_eLpNorm_le_of_vmoModulus_le_of_w1p {p r :
     ring
   rw [hc, finrank_euclideanSpace_fin] at hcov
   refine hcov.trans_eq ?_
-  simp only [ENNReal.coe_mul, ENNReal.ofReal, mul_assoc]
+  simp only [ENNReal.coe_mul, ENNReal.ofNNReal_toNNReal, mul_assoc]
 
 /-- **Interior `W^{1,r}` regularity of `W^{1,p}` solutions for coefficients of vanishing mean
 oscillation.** Let `1 < p`, `r < ∞`, `0 < θ < 1` and `0 < λ ≤ Λ`. There is a constant `C`, depending
