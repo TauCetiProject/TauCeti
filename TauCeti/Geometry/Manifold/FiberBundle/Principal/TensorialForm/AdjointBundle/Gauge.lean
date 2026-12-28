@@ -86,7 +86,9 @@ theorem adjointBundleForm_mpullback_gaugeMap {k : ℕ}
         adjointBundleForm IB η b
           (fun i ↦ mfderiv (IB.prod IG) IB (proj G P) (homeomorph G P ⟨b, p⟩) (v i)) by
     exact key _ ((ManifoldTotalSpace.smul_homeomorph _ (⟨b, p⟩ : TotalSpace G P)).symm.trans
-      (gaugeMap_apply _ _).symm) _ fun i ↦ mfderiv_proj_mfderiv_gaugeMap u _ (v i)
+      (gaugeMap_apply _ _).symm) _ fun i ↦ mfderiv_proj_mfderiv_gaugeMap
+        ((contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup u.property)).mdifferentiableAt
+          (by simp)) (v i)
   rintro _ rfl v' hv'
   rw [← adjointBundleForm_apply_mfderiv hη]
   exact congrArg (adjointBundleForm IB η b) (funext hv')

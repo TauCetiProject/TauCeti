@@ -148,12 +148,8 @@ theorem stabilizerMoment_gaugePullback (u : gaugeGroup G P IB IG)
         ⟨gaugePullback u (ξ : adTensorialForms G P IB IG 0),
           gaugePullback_mem_ker_adCovariantDeriv hβ hΘ u ξ.property⟩ =
       stabilizerMoment hβ hΘ hκ o hκs η ξ := by
-  have h : adBracket hβ (gaugePullback u η) (gaugePullback u η) =
-      gaugePullback u (adBracket hβ η η) :=
-    Subtype.ext <| by
-      simp only [coe_adBracket, coe_gaugePullback, SmoothForm.mpullback_wedgeWith]
-  rw [stabilizerMoment_apply_eq_adBracket, stabilizerMoment_apply_eq_adBracket, h,
-    adPairing_gaugePullback]
+  rw [stabilizerMoment_apply_eq_adBracket, stabilizerMoment_apply_eq_adBracket,
+    adBracket_gaugePullback, adPairing_gaugePullback]
 
 /-- **Equivariance.** For a gauge transformation `u` in the stabilizer of `Θ`,
 `⟨m(Φ_u^* η), Φ_u^* ξ⟩ = ⟨m(η), ξ⟩`. -/

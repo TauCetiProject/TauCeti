@@ -260,11 +260,10 @@ a gauge transformation `u` corresponds, under the Hodge isomorphisms, to the pul
 harmonic one-forms. -/
 theorem gaugeEquiv_adHarmonicOneFormsEquiv
     (hF : ∀ p v z, β ((gaugeCurvature β Θ).val p v) z = 0) (u : gaugeGroup G P I₀ IG)
-    (hF' : ∀ p v z, β ((gaugeCurvature β (SmoothForm.mpullback (gaugeMap u)
-      (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup u.property)) Θ)).val p v) z = 0)
     (η : adHarmonicOneForms hΘ (leviCivitaConnection I₀ M)) :
     adCohomologyOne.gaugeEquiv hβ hΘ u (adHarmonicOneFormsEquiv hβ hΘ hF η) =
-      adHarmonicOneFormsEquiv hβ (hΘ.mpullback_gaugeMap u.property) hF'
+      adHarmonicOneFormsEquiv hβ (hΘ.mpullback_gaugeMap u.property)
+        (gaugeCurvature_mpullback_bracket_eq_zero _ hF)
         ⟨gaugePullback u η, (gaugePullback_mem_adHarmonicOneForms_iff hΘ _ u).2 η.property⟩ := by
   rw [adHarmonicOneFormsEquiv_apply, adHarmonicOneFormsEquiv_apply, adCohomologyOne.gaugeEquiv_mk]
 
