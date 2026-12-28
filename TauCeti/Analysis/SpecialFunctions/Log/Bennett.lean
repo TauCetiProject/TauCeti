@@ -29,6 +29,8 @@ comparison `u ^ 2 / (2 * (1 + u / 3)) ≤ u.bennettH` for `u ≥ -1`.
 * `Real.mul_sub_le_bennettH` and `Real.isGreatest_bennettH`: the Fenchel–Young inequality
   `t u - (exp t - t - 1) ≤ h (u)` for `u ≥ -1`, and for `u > -1` the identification of `h (u)` as
   the largest value of `t u - (exp t - t - 1)`, attained at `t = log (1 + u)`;
+* `Real.rpow_mul_exp_le_exp_neg_mul_mul_exp`: the optimized Chernoff expression
+  `(m / t)^t e^(t - m)` is at most `e^(-s t) exp (m (e^s - 1))` at any `s`;
 * `Real.sq_div_le_bennettH`: Bernstein comparison `u² / (2 * (1 + u / 3)) ≤ u.bennettH` for
   `u ≥ -1`.
 
@@ -101,6 +103,24 @@ theorem mul_sub_le_bennettH {u : ℝ} (hu : -1 ≤ u) (t : ℝ) :
   have hs := add_one_le_exp (t - log (1 + u))
   rw [hexp]
   nlinarith [mul_le_mul_of_nonneg_left hs hy.le]
+
+/-- **Optimality of the Chernoff parameter.** The optimized Poisson Chernoff expression
+`(m / t)^t e^(t - m)` is at most the expression `e^(-s t) exp (m (e^s - 1))` at any real
+parameter `s`. -/
+theorem rpow_mul_exp_le_exp_neg_mul_mul_exp {m t : ℝ} (hm : 0 ≤ m) (ht : 0 ≤ t) (s : ℝ) :
+    (m / t) ^ t * exp (t - m) ≤ exp (-s * t) * exp (m * (exp s - 1)) := by
+  rcases hm.eq_or_lt with rfl | hm
+  · rcases ht.eq_or_lt with rfl | ht
+    · simp
+    · rw [zero_div, zero_rpow ht.ne', zero_mul]
+      positivity
+  rw [rpow_mul_exp_eq_exp_neg_mul_bennettH hm ht, ← exp_add, exp_le_exp]
+  have hu : -1 ≤ (t - m) / m := by
+    rw [le_div_iff₀ hm]
+    linarith
+  have h := mul_le_mul_of_nonneg_left (mul_sub_le_bennettH hu s) hm.le
+  rw [mul_sub, mul_left_comm, mul_div_cancel₀ _ hm.ne'] at h
+  linarith
 
 /-- **Bennett's function is the Legendre transform of `exp t - t - 1`.** For `u > -1`, `h (u)` is
 the greatest value of `t u - (exp t - t - 1)` over real `t`, attained at `t = log (1 + u)`. -/

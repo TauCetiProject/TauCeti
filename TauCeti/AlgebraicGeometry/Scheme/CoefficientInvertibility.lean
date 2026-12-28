@@ -19,7 +19,8 @@ and the existence of the structure morphism to `Spec ℤ[1/n]`. On a nonempty sc
 over a field, invertibility is equivalent to the order being nonzero in that field.
 The local tests impose no Noetherian or quasi-compactness assumptions and apply also
 to the empty scheme. In general, `n` is invertible on the basic open set of the global
-function `n`, which consists of the points with `n` nonzero in the residue field.
+function `n`, which consists of the points with `n` nonzero in the residue field, and it is
+invertible on `Spec R[1/n]` for every ring `R`.
 
 Invertibility pulls back along every scheme morphism, also for an integer
 (`AlgebraicGeometry.Scheme.Hom.isUnit_intCast`). It is detected by surjective
@@ -139,6 +140,19 @@ theorem isInvertibleOn_iff_forall_ringChar_not_dvd :
 theorem isInvertibleOn_Spec_iff (R : CommRingCat.{u}) :
     IsInvertibleOn n (Spec R) ↔ IsUnit (n : R) := by
   exact (isInvertibleOn_iff_isUnit n (Spec R)).trans (CommRingCat.isUnit_natCast_ΓSpec_iff R n)
+
+/-- The order `n` is invertible on `Spec R[1/n]`, for every commutative ring `R`. -/
+instance isInvertibleOn_Spec_localizationAway {R : Type u} [CommRing R] :
+    IsInvertibleOn n (Spec (.of (Localization.Away (n : R)))) :=
+  (isInvertibleOn_Spec_iff _ _).mpr <| by
+    simpa using IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (n : R)) (n : R)
+
+variable {n} in
+/-- The natural number `n` is nonzero in every residue field of `Spec R[1/n]`. -/
+theorem natCast_residueField_Spec_localizationAway_ne_zero {R : Type u} [CommRing R]
+    (x : Spec (.of (Localization.Away (n : R)))) :
+    (n : (Spec (.of (Localization.Away (n : R)))).residueField x) ≠ 0 :=
+  (isInvertibleOn_iff_forall_residueField_ne_zero _ _).mp inferInstance x
 
 variable {n X}
 
@@ -270,10 +284,6 @@ theorem isInvertibleOn_iff_nonempty_hom_Spec_intLocalization :
   · intro h
     exact ⟨X.toSpecIntLocalization n⟩
   · rintro ⟨f⟩
-    have : IsInvertibleOn n (Spec (.of (Localization.Away (n : ULift.{u} ℤ)))) := by
-      rw [isInvertibleOn_Spec_iff]
-      simpa using IsLocalization.Away.algebraMap_isUnit (S := Localization.Away
-        (n : ULift.{u} ℤ)) (n : ULift.{u} ℤ)
     exact IsInvertibleOn.of_hom f
 
 end AlgebraicGeometry.Scheme

@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.AffineScheme
+public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import Mathlib.Algebra.Ring.ULift
 public import Mathlib.Data.ZMod.Basic
+import TauCeti.AlgebraicGeometry.Frobenius.Basic
 
 /-!
 # The structure morphism to `Spec ℤ/n`
@@ -29,11 +30,14 @@ the structure morphism `X ⟶ Spec 𝔽_p` of a scheme in characteristic `p`.
 
 * `AlgebraicGeometry.Scheme.subsingleton_hom_spec_zmod`: there is at most one morphism
   `X ⟶ Spec ℤ/n`.
+* `AlgebraicGeometry.Scheme.exists_isClosedImmersion_natCast_eq_zero`: the base change of `X` to
+  `ℤ/n` is a closed subscheme of `X` through which every morphism from a scheme in which `n`
+  vanishes factors.
 -/
 
 public section
 
-open CategoryTheory
+open CategoryTheory Limits
 
 universe u
 
@@ -56,5 +60,23 @@ instance subsingleton_hom_spec_zmod : Subsingleton (X ⟶ Spec (.of (ULift.{u} (
   ext ⟨x⟩
   exact DFunLike.congr_fun (RingHom.ext_zmod (φ.hom.comp ULift.ringEquiv.symm.toRingHom)
     (ψ.hom.comp ULift.ringEquiv.symm.toRingHom)) x
+
+/-- **The locus where `n` vanishes.** Every scheme `X` has a closed subscheme `X₀`, its base change
+to `ℤ/n`, in which `n` vanishes and through which every morphism to `X` from a scheme in which `n`
+vanishes factors. -/
+theorem exists_isClosedImmersion_natCast_eq_zero (n : ℕ) :
+    ∃ (X₀ : Scheme.{u}) (i : X₀ ⟶ X), IsClosedImmersion i ∧ (n : Γ(X₀, ⊤)) = 0 ∧
+      ∀ {Y : Scheme.{u}} (f : Y ⟶ X), (n : Γ(Y, ⊤)) = 0 → ∃ g : Y ⟶ X₀, g ≫ i = f := by
+  let φ : CommRingCat.of (ULift.{u} ℤ) ⟶ .of (ULift.{u} (ZMod n)) :=
+    CommRingCat.ofHom (ULift.ringEquiv.symm.toRingHom.comp
+      ((Int.castRingHom (ZMod n)).comp ULift.ringEquiv.toRingHom))
+  have hφ : Function.Surjective φ := fun ⟨x⟩ ↦
+    (ZMod.intCast_surjective x).elim fun m hm ↦ ⟨⟨m⟩, ULift.ext hm⟩
+  have : IsClosedImmersion (Spec.map φ) := .spec_of_surjective φ hφ
+  refine ⟨pullback (specULiftZIsTerminal.from X) (Spec.map φ), pullback.fst _ _, inferInstance, ?_,
+    fun f hf ↦ ⟨pullback.lift f (toSpecZMod _ hf) (specULiftZIsTerminal.hom_ext _ _),
+      pullback.lift_fst _ _ _⟩⟩
+  exact natCast_eq_zero_of_hom (pullback.snd (specULiftZIsTerminal.from X) (Spec.map φ))
+    (natCast_spec_eq_zero (.of (ULift.{u} (ZMod n))))
 
 end AlgebraicGeometry.Scheme

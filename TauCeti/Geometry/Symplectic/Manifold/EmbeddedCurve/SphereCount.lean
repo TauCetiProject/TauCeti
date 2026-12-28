@@ -33,12 +33,17 @@ and no integrability is assumed
   (`TauCeti.SmoothAlmostComplexStructure.taubesCount_embeddedCurveClass_eq_embeddedCurveWeight`).
 * **The sign of a sphere is `1`.** An embedded sphere through `[S] · [S] + 1` distinct points has
   incidence sign `1`, whatever `J`
-  (`TauCeti.EmbeddedPseudoholomorphicCurve.incidenceSign_eq_one_of_genus_eq_zero`).
+  (`TauCeti.EmbeddedPseudoholomorphicCurve.incidenceSign_eq_one_of_genus_eq_zero`). So it has sign
+  `1` as a component of a configuration, if `[S] · [S] + 1` of the given points lie on it and these
+  are distinct
+  (`TauCeti.SmoothAlmostComplexStructure.pointIncidenceSign_range_eq_one_of_genus_eq_zero`). In
+  particular, an exceptional sphere through none of the points has sign `1`
+  (`TauCeti.SmoothAlmostComplexStructure.pointIncidenceSign_eq_one_of_mem_exceptionalImages`).
 
 The case `[S] · [S] = -1`, without points, is that of the exceptional spheres: the count of the
-class of an exceptional sphere is `1`
-(`TauCeti.SmoothAlmostComplexStructure.`
-`taubesCount_embeddedCurveClass_eq_one_of_mem_exceptionalImages`).
+class of an exceptional sphere is `1`. This is the case of a single sphere of
+`TauCeti.SmoothAlmostComplexStructure.taubesCount_sum_embeddedCurveClass_eq_one`, in
+`TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.TaubesCount.SplitOff`.
 For `[S] · [S] = 0` the count through a point of `S` is `1`, as for the fibres of a ruled surface,
 and for `[S] · [S] = 1` the count through two points of `S` is `1`, as for the lines of `CP²`
 (`TauCeti.ComplexProjectiveSpace.taubesCount_lineHomologyClass_eq_one`).
@@ -150,6 +155,23 @@ theorem taubesCount_embeddedCurveClass_eq_embeddedCurveWeight (hσ : SmoothTwoFo
   exact pointConfigurationCount_eq_of_pointConfigurations_eq_singleton
     (pointConfigurations_embeddedCurveClass_eq_singleton hσ hS hyS hcard) one_ne_zero
 
+/-- **An embedded sphere through the right number of points has sign `1`.** Let `C` be an embedded
+pseudoholomorphic sphere. If those of the points `y i` which lie on `C` are distinct, and there are
+`[C] · [C] + 1` of them, then the sign of `C` through them is `1`. Other points may be given off
+`C`. -/
+theorem pointIncidenceSign_range_eq_one_of_genus_eq_zero (C : EmbeddedPseudoholomorphicCurve J)
+    (hg : RiemannSurface.genus C.carrier = 0) (hy : InjOn y {i | y i ∈ range C.toFun})
+    (hcard : ({i | y i ∈ range C.toFun}.ncard : ℤ) = BJ C.homologyClass C.homologyClass + 1) :
+    J.pointIncidenceSign hE y (range C.toFun) = 1 := by
+  choose x hx using fun i : {i // y i ∈ range C.toFun} ↦ i.property
+  have hxy : (fun i : {i // y i ∈ range C.toFun} ↦ y i) = C.toFun ∘ x :=
+    funext fun i ↦ (hx i).symm
+  rw [pointIncidenceSign_def, hxy, embeddedCurveIncidenceSign_range]
+  refine C.incidenceSign_eq_one_of_genus_eq_zero hE hg
+    (fun i j hij ↦ Subtype.ext (hy i.property j.property (by rw [← hx i, ← hx j, hij]))) ?_
+  rw [← C.intersectionForm_homologyClass_self_eq_normalChernNumber hE, ← hcard,
+    ← Nat.card_coe_set_eq, coe_ofPred]
+
 /-- **Taubes's count in the class of an embedded sphere is `1`.** On a closed four-manifold oriented
 by an almost complex structure `J` tamed by a closed two-form, let `C` be an embedded
 pseudoholomorphic sphere, and let `[C] · [C] + 1` distinct points be given on it. Then the count of
@@ -164,28 +186,20 @@ theorem taubesCount_homologyClass_eq_one_of_genus_eq_zero (hσ : SmoothTwoForm.T
   rw [← embeddedCurveClass_range, taubesCount_embeddedCurveClass_eq_embeddedCurveWeight hσ
     C.isEmbeddedPseudoholomorphicImage hyC
       (by rw [embeddedCurveClass_range, ncard_range_of_injective hy]; omega),
-    embeddedCurveWeight_one_of_notMem hT, pointIncidenceSign_def]
-  choose x hx using hyC
-  have hxy : (fun i : {i // y i ∈ range C.toFun} ↦ y i) = C.toFun ∘ fun i ↦ x i.val :=
-    funext fun i ↦ (hx i).symm
-  rw [hxy, embeddedCurveIncidenceSign_range, C.incidenceSign_eq_one_of_genus_eq_zero hE hg,
+    embeddedCurveWeight_one_of_notMem hT,
+    pointIncidenceSign_range_eq_one_of_genus_eq_zero C hg hy.injOn
+      (by rw [show {i | y i ∈ range C.toFun} = univ from eq_univ_of_forall hyC, ncard_univ, hcard]),
     SignType.coe_one]
-  · exact fun i j hij ↦ Subtype.ext (hy (by rw [← hx i, ← hx j, hij]))
-  · rw [← C.intersectionForm_homologyClass_self_eq_normalChernNumber hE, ← hcard,
-      Nat.card_congr (Equiv.subtypeUnivEquiv fun i ↦ ⟨x i, hx i⟩)]
 
-/-- **Exceptional spheres are counted once.** On a closed four-manifold oriented by an almost
-complex structure `J` tamed by a closed two-form, the count without points in the class of an
-exceptional sphere is `1`. -/
-theorem taubesCount_embeddedCurveClass_eq_one_of_mem_exceptionalImages {ι : Type*} [IsEmpty ι]
-    {y : ι → X} (hσ : SmoothTwoForm.Tames σ.val J) (hS : S ∈ exceptionalImages J BJ) :
-    J.taubesCount hE y (embeddedCurveClass J S) = 1 := by
+/-- **An exceptional sphere through none of the points has sign `1`.** -/
+theorem pointIncidenceSign_eq_one_of_mem_exceptionalImages (hS : S ∈ exceptionalImages J BJ)
+    (hyS : ∀ i, y i ∉ S) : J.pointIncidenceSign hE y S = 1 := by
   obtain ⟨C, rfl⟩ := isEmbeddedPseudoholomorphicImage_iff.1
     (isEmbeddedPseudoholomorphicImage_of_mem_exceptionalImages hS)
   obtain ⟨⟨e⟩, hsq⟩ := C.range_mem_exceptionalImages_iff.1 hS
-  rw [embeddedCurveClass_range]
-  exact taubesCount_homologyClass_eq_one_of_genus_eq_zero hσ C e.toHomotopyEquiv.genus_eq_zero
-    (injective_of_subsingleton y) isEmptyElim (by simp [hsq])
+  have hy : {i | y i ∈ range C.toFun} = ∅ := eq_empty_of_forall_notMem hyS
+  exact pointIncidenceSign_range_eq_one_of_genus_eq_zero C e.toHomotopyEquiv.genus_eq_zero
+    (by rw [hy]; exact injOn_empty y) (by rw [hy, hsq, ncard_empty]; norm_num)
 
 end SmoothAlmostComplexStructure
 

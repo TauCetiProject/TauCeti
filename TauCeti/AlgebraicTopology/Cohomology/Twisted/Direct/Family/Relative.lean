@@ -1,0 +1,236 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.Excision
+import TauCeti.Algebra.Homology.HomologySequenceLemmas
+
+/-!
+# Cochains relative to a family of subsets, with values in a local system
+
+Let `L` be a local coefficient system on a space `X` and `U` a family of subsets of `X`. The
+cochains of `X` with values in `L` which restrict to zero on every member of `U` form a complex
+`TauCeti.LocalCoefficientSystem.familyRelativeCochainComplex`. For two subsets it is the complex
+`TauCeti.LocalCoefficientSystem.smallRelativeCochainComplex`
+by definition for `Bool.rec U V`. It contains the
+relative cochains of `(X, ⋃ᵢ Uᵢ)`, which vanish on all the singular simplices of the union, also
+those lying in no single member
+(`TauCeti.LocalCoefficientSystem.directCochainComplexToFamilyRelative`).
+
+This inclusion is a quasi-isomorphism as soon as the family is excisive for twisted chains: if for
+every point `x` of `X` the twisted chains subordinate to `U` include into those supported in
+`⋃ᵢ Uᵢ` by a quasi-isomorphism, with coefficients in the system of path classes ending at `x`
+(`TauCeti.LocalCoefficientSystem.pathClassSystem`), then the inclusion of relative cochains is a
+quasi-isomorphism for every `L`
+(`TauCeti.LocalCoefficientSystem.quasiIso_directCochainComplexToFamilyRelative_of_quasiIso`). The
+subsets need not be open, and nothing is assumed on the fibres of `L`.
+
+The proof uses the small path-class chains `P(U)`
+(`TauCeti.LocalCoefficientSystem.smallPathChainComplex`), a complex of projective functors on the
+fundamental groupoid which is a degreewise retract of all path-class chains. The cochains of `X`
+with values in `L` are the maps from all path-class chains to `L`, and those relative to `U` are the
+maps vanishing on `P(U)`, so there is a short exact sequence
+
+`0 ⟶ C*(X, U; L) ⟶ C*(X; L) ⟶ Hom(P(U), L) ⟶ 0`
+
+of complexes of abelian groups. The sequence for the single subset `⋃ᵢ Uᵢ` maps to that for `U`. On
+the third terms the map is `Hom(-, L)` of a quasi-isomorphism between complexes of projectives, so
+it is a quasi-isomorphism, and then so is the map on the first terms.
+
+## Main definitions and results
+
+* `TauCeti.LocalCoefficientSystem.directCochainComplexToFamilyRelative`: the inclusion of the
+  relative cochains of `(X, ⋃ᵢ Uᵢ)` into the cochains restricting to zero on every `Uᵢ`
+  (`TauCeti.LocalCoefficientSystem.familyRelativeCochainComplex`).
+* `TauCeti.LocalCoefficientSystem.quasiIso_directCochainComplexToFamilyRelative_of_quasiIso`: it is
+  a quasi-isomorphism for families which are excisive for twisted chains.
+
+## References
+
+* A. Hatcher, *Algebraic Topology*, Cambridge University Press, 2002, Section 3.2, relative cup
+  products, and Section 3.H, local coefficients.
+* E. H. Spanier, *Algebraic Topology*, McGraw-Hill, 1966, Chapter 5, Section 6, the relative cup
+  product of an excisive couple.
+-/
+
+public section
+
+noncomputable section
+
+open CategoryTheory Limits
+open scoped Simplicial
+
+universe u v w
+
+namespace TauCeti.LocalCoefficientSystem
+
+variable {R : Type u} [Ring R] {X : TopCat.{v}}
+
+section Complex
+
+variable (L : LocalCoefficientSystem.{u, v, max v w} R X) {ι : Type*} (U : ι → Set X)
+
+/-- The relative cochains of `(X, ⋃ᵢ Uᵢ)` restrict to zero on every `Uᵢ`. -/
+@[reassoc (attr := simp)]
+lemma directCochainComplexι_comp_cochainComplexPullback_of_iUnion (i : ι) :
+    (TopPair.ofSubset (⋃ i, U i)).directCochainComplexι L ≫
+      cochainComplexPullback (TopCat.ofHom (ContinuousMap.subtypeVal (U i))) L = 0 := by
+  rw [← cochainComplexPullback_comp_subsetCochainComplexPullback L (Set.subset_iUnion U i)]
+  exact (TopPair.directCochainComplexι_comp_cochainComplexPullback_assoc
+    (TopPair.ofSubset (⋃ i, U i)) L _).trans zero_comp
+
+/-- **The inclusion of the relative cochains of `(X, ⋃ᵢ Uᵢ)`** into the cochains relative to the
+family `U`. -/
+def directCochainComplexToFamilyRelative :
+    (TopPair.ofSubset (⋃ i, U i)).directCochainComplex L ⟶ familyRelativeCochainComplex L U :=
+  familyRelativeCochainComplexLift _
+    (directCochainComplexι_comp_cochainComplexPullback_of_iUnion L U)
+
+/-- In the cochains of `X`, the inclusion of the relative cochains of `(X, ⋃ᵢ Uᵢ)` into the cochains
+relative to the family `U` is the identity. -/
+@[reassoc (attr := simp)]
+lemma directCochainComplexToFamilyRelative_ι :
+    directCochainComplexToFamilyRelative L U ≫ familyRelativeCochainComplexι L U =
+      (TopPair.ofSubset (⋃ i, U i)).directCochainComplexι L :=
+  familyRelativeCochainComplexLift_ι _ _
+
+end Complex
+
+section QuasiIso
+
+variable (L : LocalCoefficientSystem.{u, v, max u v w} R X) {ι : Type*} (U : ι → Set X)
+
+/-- The restriction `C*(X; L) ⟶ Hom(P(U), L)` of the cochains of `X`, read as maps out of the
+path-class chains, to the path-class chains subordinate to `U`. -/
+private def cochainsToSmallPathChainHom :
+    (forgetCochains R).obj L.cochainComplex ⟶
+      (TauCeti.ChainComplex.linearYonedaFunctor ℤ L).obj
+        (Opposite.op (smallPathChainComplex.{u, v, w} (R := R) U)) :=
+  (pathChainLinearYonedaObjIso.{u, v, w} (𝟭 _) L).inv ≫
+    (TauCeti.ChainComplex.linearYonedaFunctor ℤ L).map (smallPathChainι.{u, v, w} U).op
+
+/-- Restriction to smaller supports factors through restriction to the larger supports. -/
+private lemma cochainsToSmallPathChainHom_comp {κ : Type*} (V : κ → Set X)
+    (h : ∀ x n, smallTwistedChains.{u, v, max u w}
+      ((pathClassSystem.{u, v, w} (R := R)).obj x) U n ≤
+      smallTwistedChains ((pathClassSystem (R := R)).obj x) V n) :
+    cochainsToSmallPathChainHom.{u, v, w} L V ≫
+      (TauCeti.ChainComplex.linearYonedaFunctor ℤ L).map (smallPathChainInclusion h).op =
+        cochainsToSmallPathChainHom L U := by
+  -- The Yoneda complex agrees with the cochain complex after unfolding scalar restriction.
+  erw [cochainsToSmallPathChainHom, Category.assoc, ← Functor.map_comp, ← op_comp,
+    smallPathChainInclusion_smallPathChainι, cochainsToSmallPathChainHom]
+
+/-- A cochain of `X` restricts to zero on the path-class chains subordinate to `U` exactly when it
+restricts to zero on every member of `U`. -/
+private lemma cochainsToSmallPathChainHom_f_eq_zero_iff {n : ℕ} (c : L.cochainComplex.X n) :
+    (cochainsToSmallPathChainHom.{u, v, w} L U).f n c = 0 ↔
+      ∀ i, (cochainComplexPullback (TopCat.ofHom (ContinuousMap.subtypeVal (U i))) L).f n c =
+        0 := by
+  obtain ⟨φ, hφ⟩ : ∃ φ : (pathChainComplex.{u, v, w} (R := R) (𝟭 (FundamentalGroupoid X))).X n ⟶ L,
+    φ = (pathChainLinearYonedaObjIso.{u, v, w} (𝟭 _) L).inv.f n c := ⟨_, rfl⟩
+  have hc : pathChainHomCochain (𝟭 _) L φ = c := by
+    rw [hφ]
+    exact pathChainHomCochain_pathChainLinearYonedaObjIso_inv_f_apply
+      (𝟭 (FundamentalGroupoid X)) L n c
+  have hr : (cochainsToSmallPathChainHom.{u, v, w} L U).f n c = 0 ↔
+      (smallPathChainι U).f n ≫ φ = 0 := by
+    rw [hφ]
+    -- `Hom(-, L)` takes the inclusion of the small path-class chains to precomposition with it.
+    exact iff_of_eq (congrArg (· = 0)
+      (TauCeti.ChainComplex.linearYonedaFunctor_map_f_hom_apply ℤ L (smallPathChainι U).op n _))
+  have hi (i : ι) : (subspaceSmallPathChainMap U i).f n ≫ (smallPathChainι U).f n ≫ φ = 0 ↔
+      (cochainComplexPullback (TopCat.ofHom (ContinuousMap.subtypeVal (U i))) L).f n c = 0 := by
+    rw [← hc, ← pathChainHomCochain_smallPathChainι_subspaceSmallPathChainMap]
+    exact (pathChainHomCochain_eq_zero_iff _ L _).symm
+  simp only [hr, ← hi]
+  exact ⟨fun h i ↦ by rw [h, comp_zero], smallPathChainComplex_X_hom_eq_zero_of_subspace⟩
+
+/-- Restriction to the path-class chains subordinate to `U` is surjective, since these are a
+degreewise retract of all path-class chains. -/
+private lemma epi_cochainsToSmallPathChainHom :
+    Epi (cochainsToSmallPathChainHom.{u, v, w} L U) := by
+  have : Epi ((TauCeti.ChainComplex.linearYonedaFunctor ℤ L).map
+      (smallPathChainι.{u, v, w} (R := R) U).op) :=
+    HomologicalComplex.epi_of_epi_f _ fun n ↦ (ModuleCat.epi_iff_surjective _).2 fun ψ ↦
+      ⟨smallPathChainRetraction U n ≫ ψ,
+        (TauCeti.ChainComplex.linearYonedaFunctor_map_f_hom_apply ℤ L
+          (smallPathChainι U).op n _).trans
+          (smallPathChainι_f_comp_smallPathChainRetraction_assoc U n ψ)⟩
+  exact epi_comp' inferInstance this
+
+variable {L U} in
+/-- A complex `K` of cochains of `X` consisting of those restricting to zero on every member of `U`
+gives a short exact sequence `0 ⟶ K ⟶ C*(X; L) ⟶ Hom(P(U), L) ⟶ 0`. -/
+private lemma shortExact_cochainsToSmallPathChainHom
+    {K : CochainComplex (ModuleCat.{max u v w} R) ℕ}
+    (g : K ⟶ L.cochainComplex) (hg : ∀ n, Function.Injective (g.f n))
+    (hK : ∀ n c, (∃ c', g.f n c' = c) ↔
+      ∀ i, (cochainComplexPullback (TopCat.ofHom (ContinuousMap.subtypeVal (U i))) L).f n c = 0) :
+    ∃ h, (ShortComplex.mk ((forgetCochains R).map g)
+      (cochainsToSmallPathChainHom.{u, v, w} L U) h).ShortExact := by
+  refine ⟨?_, ?_⟩
+  · refine HomologicalComplex.hom_ext _ _ fun n ↦ ModuleCat.hom_ext (LinearMap.ext fun c ↦ ?_)
+    exact (cochainsToSmallPathChainHom_f_eq_zero_iff L U _).2 ((hK n _).1 ⟨c, rfl⟩)
+  · have := epi_cochainsToSmallPathChainHom.{u, v, w} L U
+    refine HomologicalComplex.shortExact_of_degreewise_shortExact _ fun n ↦ ?_
+    exact {
+      exact := (ShortComplex.moduleCat_exact_iff _).2 fun c hc ↦
+        (hK n c).2 ((cochainsToSmallPathChainHom_f_eq_zero_iff L U c).1 hc)
+      mono_f := (ModuleCat.mono_iff_injective _).2 (hg n)
+      epi_g := inferInstanceAs (Epi ((cochainsToSmallPathChainHom.{u, v, w} L U).f n)) }
+
+/-- **Excisive families compute relative cohomology with local coefficients.** Let `U` be a family
+of subsets of `X` such that, for every point `x`, the twisted chains subordinate to `U` include into
+those supported in `⋃ᵢ Uᵢ` by a quasi-isomorphism, with coefficients in the system of path classes
+ending at `x`. Then for every local system `L`, the inclusion of the relative cochains of
+`(X, ⋃ᵢ Uᵢ)` with values in `L` into the cochains restricting to zero on every `Uᵢ` is a
+quasi-isomorphism. -/
+theorem quasiIso_directCochainComplexToFamilyRelative_of_quasiIso
+    (h : ∀ x, QuasiIso (smallTwistedChainComplexInclusion (V := fun _ : Unit ↦ ⋃ i, U i)
+      fun n ↦ smallTwistedChains_mono.{u, v, max u w}
+        ((pathClassSystem.{u, v, w} (R := R)).obj x) U _ (fun _ ↦ ()) (Set.subset_iUnion U) n)) :
+    QuasiIso (directCochainComplexToFamilyRelative.{u, v, max u w} L U) := by
+  have hsub := fun x n ↦ smallTwistedChains_mono.{u, v, max u w}
+      ((pathClassSystem.{u, v, w} (R := R)).obj x) U (fun _ : Unit ↦ ⋃ i, U i)
+        (fun _ ↦ ()) (Set.subset_iUnion U) n
+  let r : smallPathChainComplex.{u, v, w} (R := R) U ⟶
+      smallPathChainComplex.{u, v, w} (R := R) fun _ : Unit ↦ ⋃ i, U i :=
+    smallPathChainInclusion hsub
+  have hr : QuasiIso r := (quasiIso_smallPathChainInclusion_iff _).2 h
+  have hr' := ChainComplex.quasiIso_linearYonedaFunctor_map_of_projective r ℤ L
+  obtain ⟨w₁, h₁⟩ := shortExact_cochainsToSmallPathChainHom (U := fun _ : Unit ↦ ⋃ i, U i)
+    ((TopPair.ofSubset (⋃ i, U i)).directCochainComplexι.{u, v, max u w} L)
+    ((TopPair.ofSubset (⋃ i, U i)).directCochainComplexι_f_injective.{u, v, max u w} L) fun n c ↦ by
+      rw [TopPair.exists_directCochainComplexι_f_apply_eq_iff_cochainComplexPullback.{
+        u, v, max u w}]
+      exact (forall_const Unit).symm
+  obtain ⟨w₂, h₂⟩ := shortExact_cochainsToSmallPathChainHom (U := U)
+    (familyRelativeCochainComplexι.{u, v, max u w} L U)
+    (familyRelativeCochainComplexι_f_injective.{u, v, max u w} L U)
+    (exists_familyRelativeCochainComplexι_f_apply_eq_iff.{u, v, max u w} L U)
+  let φ : ShortComplex.mk _ _ w₁ ⟶ ShortComplex.mk _ _ w₂ :=
+    { τ₁ := (forgetCochains R).map (directCochainComplexToFamilyRelative.{u, v, max u w} L U)
+      τ₂ := 𝟙 _
+      τ₃ := (TauCeti.ChainComplex.linearYonedaFunctor ℤ L).map r.op
+      comm₁₂ := by
+        dsimp only
+        rw [← Functor.map_comp, directCochainComplexToFamilyRelative_ι, Category.comp_id]
+      comm₂₃ := by
+        dsimp only
+        -- The source of the identity is expressed via forgetCochains, while the
+        -- restriction uses the same complex via linearYonedaFunctor on path chains.
+        erw [Category.id_comp]
+        exact Eq.symm <| cochainsToSmallPathChainHom_comp.{u, v, w} L U (fun _ : Unit ↦ ⋃ i, U i)
+          hsub }
+  have key : QuasiIso φ.τ₁ := HomologicalComplex.HomologySequence.quasiIso_τ₁ φ h₁ h₂
+    (inferInstanceAs (QuasiIso (𝟙 _))) hr'
+  exact (HomologicalComplex.quasiIso_map_iff_of_preservesHomology _
+    (ModuleCat.restrictScalars (algebraMap ℤ R))).1 key
+
+end QuasiIso
+
+end TauCeti.LocalCoefficientSystem

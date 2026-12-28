@@ -44,6 +44,8 @@ integer `D` has norm `√|D|` (`RingHom.norm_apply_eq_sqrt_abs_of_sq_eq_intCast`
   `x ± y i` in coordinates, `x / (x² + y²) ∓ (y / (x² + y²)) i`.
 * `Complex.one_lt_norm_div_sub_one_iff`: the modulus of `z / (z - 1)` exceeds one precisely
   to the right of the line `re z = 1 / 2`, except at the pole.
+* `Complex.one_lt_norm_add_one_div_sub_one_iff`: the modulus of the Cayley transform
+  `(z + 1) / (z - 1)` exceeds one precisely on the open right half-plane, except at the pole.
 * `TauCeti.setOf_norm_lt_and_norm_div_sub_one_lt`: a disc intersected with a bound on
   `‖z / (z - 1)‖` is a disc intersected with an Apollonius region.
 * `Complex.norm_div_sub_one_lt_one_of_re_lt_half`: the corresponding bound in the left half-plane.
@@ -173,6 +175,19 @@ theorem one_lt_norm_div_sub_one_iff (z : ℂ) : 1 < ‖z / (z - 1)‖ ↔ z ≠ 
   rw [and_iff_right hz, hnorm, ← sq_lt_sq₀ (norm_nonneg _) (norm_nonneg _),
     Complex.sq_norm, Complex.sq_norm]
   rw [← ofReal_one, normSq_sub_ofReal, normSq_apply z]
+  constructor <;> intro h <;> nlinarith only [h]
+
+/-- The Cayley transformation `z ↦ (z + 1) / (z - 1)` has modulus greater than one precisely on the
+open right half-plane, except at `1`, where Lean's division by zero gives zero. -/
+theorem one_lt_norm_add_one_div_sub_one_iff (z : ℂ) :
+    1 < ‖(z + 1) / (z - 1)‖ ↔ z ≠ 1 ∧ 0 < z.re := by
+  by_cases hz : z = 1
+  · subst z
+    simp
+  rw [and_iff_right hz, norm_div, one_lt_div (norm_pos_iff.mpr (sub_ne_zero.mpr hz)),
+    ← sq_lt_sq₀ (norm_nonneg _) (norm_nonneg _), Complex.sq_norm, Complex.sq_norm, normSq_apply,
+    normSq_apply]
+  simp only [sub_re, one_re, sub_im, one_im, add_re, add_im]
   constructor <;> intro h <;> nlinarith only [h]
 
 /-- The modulus of `z / (z - 1)` is less than one to the left of `re z = 1 / 2`. -/

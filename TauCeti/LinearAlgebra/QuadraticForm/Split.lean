@@ -30,6 +30,9 @@ coefficients are integers, so base change carries `q_l` over `R` to `q_l` over e
 * `TauCeti.QuadraticForm.splitForm_two_mul_add_one_apply`,
   `TauCeti.QuadraticForm.splitFormTwoMulAddOneIsometryEquivProdSq`: `q_{2n+1}` is the orthogonal
   sum of `q_{2n}` in the outer coordinates and the square of the middle coordinate.
+* `TauCeti.QuadraticForm.splitForm_add_two_apply`: `q_{l+2}(x) = x₀ x_{l+1} + q_l(x₁, …, x_l)`.
+* `TauCeti.QuadraticForm.map_splitForm`, `TauCeti.QuadraticForm.map_polar_splitForm`: `q_l` and its
+  polar form commute with ring homomorphisms.
 -/
 
 public section
@@ -176,5 +179,46 @@ theorem splitForm_single (j : Fin l) (b : R) :
   · simp
 
 end Single
+
+/-! ### Rank `l + 2`, and ring homomorphisms -/
+
+section Map
+
+variable {A : Type*} [CommRing A] {l : ℕ}
+
+/-- **The split form of rank `l + 2`** is `x₀ x_{l+1} + q_l(x₁, …, x_l)`. -/
+theorem splitForm_add_two_apply (x : Fin (l + 2) → A) :
+    splitForm A (l + 2) x =
+      x 0 * x (Fin.last (l + 1)) + splitForm A l fun i ↦ x i.castSucc.succ := by
+  rw [splitForm_apply, splitForm_apply, Fin.sum_univ_succ, Fin.sum_univ_castSucc]
+  have hlast : ¬ 2 * (((Fin.last l).succ : Fin (l + 2)) : ℕ) < l + 2 := by
+    simp only [Fin.val_succ, Fin.val_last]
+    omega
+  rw [ite_eq_right hlast, add_zero, ite_eq_left (by simp), Fin.rev_zero]
+  refine congrArg _ (Finset.sum_congr rfl fun i _ ↦ ?_)
+  have hrev : (i.castSucc.succ : Fin (l + 2)).rev = i.rev.castSucc.succ := by
+    ext
+    simp only [Fin.val_rev, Fin.val_succ, Fin.val_castSucc]
+    omega
+  rw [hrev]
+  refine if_congr ?_ rfl rfl
+  simp only [Fin.val_succ, Fin.val_castSucc]
+  omega
+
+/-- The split form commutes with ring homomorphisms. -/
+theorem map_splitForm {B : Type*} [CommRing B] (f : A →+* B) (x : Fin l → A) :
+    f (splitForm A l x) = splitForm B l (f ∘ x) := by
+  simp only [splitForm_apply, map_sum, Function.comp_apply]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  split_ifs <;> simp
+
+/-- The polar form of the split form commutes with ring homomorphisms. -/
+theorem map_polar_splitForm {B : Type*} [CommRing B] (f : A →+* B) (x y : Fin l → A) :
+    f (QuadraticMap.polar (splitForm A l) x y) =
+      QuadraticMap.polar (splitForm B l) (f ∘ x) (f ∘ y) := by
+  have hadd : f ∘ (x + y) = f ∘ x + f ∘ y := funext fun i ↦ map_add f _ _
+  simp only [QuadraticMap.polar, map_sub, map_splitForm, hadd]
+
+end Map
 
 end TauCeti.QuadraticForm

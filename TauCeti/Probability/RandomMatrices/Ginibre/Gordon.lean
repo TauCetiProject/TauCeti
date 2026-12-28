@@ -170,7 +170,7 @@ theorem integral_sup'_inner_sub_integral_sup'_inner_le_integral_inf'_norm_toEucl
     simp [U, V, W, hu, hv, add_comm]
   · intro i l _ j k
     have h := Matrix.gram_hadamard_gram_increment_le_gram_add_gram_increment
-      (u := U) (v := V) (fun p ↦ hu p.1) (fun p ↦ hv p.2) (i, j) (l, k)
+      (u := U) (v := V) (fun p ↦ (hu p.1).le) (fun p ↦ hv p.2) (i, j) (l, k)
     simp only [Matrix.add_apply, Matrix.gram_apply, Matrix.hadamard_apply, W] at h ⊢
     linarith
 

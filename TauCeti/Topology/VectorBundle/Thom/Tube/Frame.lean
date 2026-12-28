@@ -123,7 +123,8 @@ theorem singularCohomologyMap_frame_singularRelativeCupPullback_thomClass
           hq (preimage_singleton_zeroSection_subset_of_frame φ hφb Ψ hΨ h)) (p + 2)
         (TopCat.singularRelativeCupPullback ℤ (ModuleCat.uliftTensorSelfIso ℤ).inv
           (ModuleCat.uliftTensorSelfIso ℤ).hom (thomPairProj ℂ E) (𝟙 _) isOpen_compl_singleton
-          (isOpen_zeroSectionCompl ℂ E) (compl_singleton_zeroSection_subset_preimage_union ℂ E b)
+          (isOpen_zeroSectionCompl ℝ ℂ E)
+          (compl_singleton_zeroSection_subset_preimage_union ℂ E b)
           p 2 (p + 2) rfl ℓ (o.thomClass Complex.finrank_real_complex)) =
       complZeroPairCross ℤ W ℂ (ModuleCat.uliftTensorSelfIso ℤ).inv
         (ModuleCat.uliftTensorSelfIso ℤ).hom p 2 (p + 2) rfl
@@ -206,7 +207,8 @@ theorem singularKronecker_singularRelativeCupPullback_thomClass_frame
         (p + 2)
         (TopCat.singularRelativeCupPullback ℤ (ModuleCat.uliftTensorSelfIso ℤ).inv
           (ModuleCat.uliftTensorSelfIso ℤ).hom (thomPairProj ℂ E) (𝟙 _) isOpen_compl_singleton
-          (isOpen_zeroSectionCompl ℂ E) (compl_singleton_zeroSection_subset_preimage_union ℂ E b)
+          (isOpen_zeroSectionCompl ℝ ℂ E)
+          (compl_singleton_zeroSection_subset_preimage_union ℂ E b)
           p 2 (p + 2) rfl ℓ (o.thomClass Complex.finrank_real_complex))
         (localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) ⟨_, hΨ⟩
           (preimage_singleton_zeroSection_subset_of_frame φ hφb Ψ hΨ) (p + 2)
