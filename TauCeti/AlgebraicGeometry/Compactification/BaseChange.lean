@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Compactification.SourceIso
+import TauCeti.AlgebraicGeometry.Pullback.Carrier
 
 /-!
 # Base change of scheme compactifications
@@ -52,17 +53,16 @@ theorem isEmpty_pullback_localizationAway {R A : CommRingCat.{u}}
     IsEmpty ↑(pullback (localizationAway r).j (Spec.map (CommRingCat.ofHom φ))) := by
   -- Normalize the dependent endpoints of the compactification before using the affine API.
   dsimp only [localizationAway, j, Xbar, ofHom]
-  apply Scheme.isEmpty_pullback
-  rw [Set.disjoint_left]
-  rintro _ ⟨x, rfl⟩ ⟨y, hy⟩
-  have hx : r ∉ (PrimeSpectrum.comap (algebraMap R (Localization.Away r)) x).asIdeal := by
-    have : x.asIdeal.IsPrime := x.isPrime
-    exact x.asIdeal.notMem_of_isUnit (IsLocalization.Away.algebraMap_isUnit r)
-  have hy' := congrArg (fun p : Spec (CommRingCat.of R) ↦ p.asIdeal) hy
-  simp only [Spec.map_apply, CommRingCat.hom_ofHom] at hy'
-  have hy0 : r ∈ (PrimeSpectrum.comap φ y).asIdeal :=
-    (PrimeSpectrum.comap_asIdeal φ y).symm ▸ Ideal.mem_comap.mpr (hφ ▸ y.asIdeal.zero_mem)
-  exact hx (hy' ▸ hy0)
+  -- The pullback in the other order is empty since `φ` kills `r`; the point
+  -- `Spec.map φ x` is `PrimeSpectrum.comap φ x` by `rfl` (`Spec.map_apply`).
+  have : IsEmpty ↑(pullback (Spec.map (CommRingCat.ofHom φ))
+      (Spec.map (CommRingCat.ofHom (algebraMap R (Localization.Away r))))) :=
+    (Scheme.isEmpty_pullback_SpecMap_localizationAway_iff r (Localization.Away r)
+      (Spec.map (CommRingCat.ofHom φ))).2
+      fun x => (Ideal.mem_comap (f := φ)).2 (hφ ▸ x.asIdeal.zero_mem)
+  exact ⟨fun z => isEmptyElim ((pullbackSymmetry
+    (Spec.map (CommRingCat.ofHom (algebraMap R (Localization.Away r))))
+    (Spec.map (CommRingCat.ofHom φ))).hom z)⟩
 
 /-- The open interior map induced on the pullbacks of a compactification. -/
 private def baseChangeJ (C : Compactification f) (g : T ⟶ S) :
