@@ -31,7 +31,7 @@ theorem IsCompact.finite_of_isOpen_pair {s : Set X} (hs : IsCompact s)
     fun x _ ↦ (finite_singleton x).insert η).subset ht
 
 /-- A space covered by open pairs with one common point is quasi-separated. -/
-theorem QuasiSeparatedSpace.of_isOpen_pair (ho : ∀ x : X, IsOpen ({η, x} : Set X)) :
+theorem TauCeti.quasiSeparatedSpace_of_isOpen_pair (ho : ∀ x : X, IsOpen ({η, x} : Set X)) :
     QuasiSeparatedSpace X where
   inter_isCompact _ V _ hU _ _ :=
     ((hU.finite_of_isOpen_pair fun x _ ↦ ho x).inter_of_left V).isCompact
