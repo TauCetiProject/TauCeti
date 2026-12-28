@@ -190,14 +190,8 @@ the two inclusions, followed by the tensor map of the restriction to the diagona
 theorem diagonalExternalTensorIso_inv (V : PowerRep R H I) (W : PowerRep R H J) :
     (diagonalExternalTensorIso V W).inv =
       ((diagonalComp R H Sum.inl).inv.app V ⊗ₘ (diagonalComp R H Sum.inr).inv.app W) ≫
-        μ (diagonal R H (I ⊕ J)) _ _ := by
-  have h : ((diagonalComp R H (Sum.inl : I → I ⊕ J)).hom.app V ⊗ₘ
-        (diagonalComp R H (Sum.inr : J → I ⊕ J)).hom.app W) ≫
-      ((diagonalComp R H Sum.inl).inv.app V ⊗ₘ (diagonalComp R H Sum.inr).inv.app W) = 𝟙 _ := by
-    rw [tensorHom_comp_tensorHom, Iso.hom_inv_id_app, Iso.hom_inv_id_app, id_tensorHom_id]
-  refine Iso.inv_ext ?_
-  rw [diagonalExternalTensorIso_hom, Category.assoc, reassoc_of% h]
-  exact Functor.Monoidal.δ_μ _ _ _
+        μ (diagonal R H (I ⊕ J)) _ _ :=
+  (rfl)
 
 /-- The comparison `diagonalExternalTensorIso` is natural in the two representations. -/
 @[reassoc]
@@ -273,13 +267,10 @@ theorem ofDiagonalExternalTensor_def (b : V ⊗ W ⟶ 𝟙_ _) :
 @[simp]
 theorem toDiagonalExternalTensor_toLinearMap (a : 𝟙_ _ ⟶ V ⊗ W) :
     (toDiagonalExternalTensor a).hom.hom.toLinearMap = a.hom.hom.toLinearMap := by
-  rw [toDiagonalExternalTensor_def, ObjectProperty.FullSubcategory.comp_hom,
-    FGComoduleCat.toLinearMap_comp, ObjectProperty.FullSubcategory.comp_hom,
-    FGComoduleCat.toLinearMap_comp, ObjectProperty.FullSubcategory.comp_hom,
-    FGComoduleCat.toLinearMap_comp]
   refine LinearMap.ext fun r ↦ ?_
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.comp_apply,
-    diagonalExternalTensorIso_inv_toLinearMap, repPullbackProjective_δ_hom,
+  simp only [toDiagonalExternalTensor_def, ObjectProperty.FullSubcategory.comp_hom,
+    ComoduleCat.toLinearMap_comp, LinearMap.comp_apply]
+  simp only [diagonalExternalTensorIso_inv_toLinearMap, repPullbackProjective_δ_hom,
     repPullback_δ_toLinearMap, repPullbackProjective_map_hom, repPullback_map_toLinearMap,
     repPullbackProjective_ε_hom, repPullback_ε_toLinearMap]
   -- `LinearMap.id_apply`: the restriction keeps the modules, by definition, so the other maps are
@@ -290,13 +281,10 @@ theorem toDiagonalExternalTensor_toLinearMap (a : 𝟙_ _ ⟶ V ⊗ W) :
 @[simp]
 theorem ofDiagonalExternalTensor_toLinearMap (b : V ⊗ W ⟶ 𝟙_ _) :
     (ofDiagonalExternalTensor b).hom.hom.toLinearMap = b.hom.hom.toLinearMap := by
-  rw [ofDiagonalExternalTensor_def, ObjectProperty.FullSubcategory.comp_hom,
-    FGComoduleCat.toLinearMap_comp, ObjectProperty.FullSubcategory.comp_hom,
-    FGComoduleCat.toLinearMap_comp, ObjectProperty.FullSubcategory.comp_hom,
-    FGComoduleCat.toLinearMap_comp]
   refine LinearMap.ext fun x ↦ ?_
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.comp_apply,
-    diagonalExternalTensorIso_hom_toLinearMap, repPullbackProjective_μ_hom,
+  simp only [ofDiagonalExternalTensor_def, ObjectProperty.FullSubcategory.comp_hom,
+    ComoduleCat.toLinearMap_comp, LinearMap.comp_apply]
+  simp only [diagonalExternalTensorIso_hom_toLinearMap, repPullbackProjective_μ_hom,
     repPullback_μ_toLinearMap, repPullbackProjective_map_hom, repPullback_map_toLinearMap,
     repPullbackProjective_η_hom, repPullback_η_toLinearMap]
   -- `LinearMap.id_apply`: the restriction keeps the modules, by definition, so the other maps are
