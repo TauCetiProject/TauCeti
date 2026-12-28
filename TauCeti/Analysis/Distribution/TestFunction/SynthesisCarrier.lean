@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Distribution.TestFunction.Frechet
 public import TauCeti.Analysis.Distribution.TestFunction.Separable
 public import TauCeti.Analysis.LocallyConvex.WeightedSynthesis
+import TauCeti.Analysis.Calculus.ContDiff.OperatorFamily
 
 /-!
 # A separable Banach space of functions supported in a compact set
@@ -46,6 +47,8 @@ carrier vanishes identically.
   `TopologicalSpace.denseSeq 𝓓^{n}_{K}(E, F)` on which the carrier is built lies in its range.
 * `TauCeti.exists_seminorm_supportedInCarrierMap_le`: every defining seminorm of
   `𝓓^{n}_{K}(E, F)` is bounded on the carrier.
+* `TauCeti.contDiff_supportedInCarrierMap_apply`: evaluation `(x, y) ↦ x(y)` is jointly `C^n` on the
+  product of the carrier with `E`.
 
 ## References
 
@@ -118,5 +121,25 @@ theorem exists_seminorm_supportedInCarrierMap_le (m : ℕ) :
     ∃ C : ℝ≥0, ∀ x : SupportedInCarrier E F n K,
       ContDiffMapSupportedIn.seminorm ℝ E F n K m (supportedInCarrierMap E F n K x) ≤ C * ‖x‖ :=
   ⟨_, seminorm_synthesisCarrierMap_le _ _ m⟩
+
+/-- **Evaluation on the carrier is jointly smooth.** The map `(x, y) ↦ x(y)`, for `x` in the
+carrier of `C^n` functions supported in `K` and `y ∈ E`, is `C^n` on the product: each derivative of
+`x` of order at most `n` is bounded on `E` by a multiple of the norm of `x`. -/
+theorem contDiff_supportedInCarrierMap_apply :
+    ContDiff ℝ n fun q : SupportedInCarrier E F n K × E ↦
+      supportedInCarrierMap E F n K q.1 q.2 := by
+  -- Evaluation at `y`, as a continuous linear map on the carrier.
+  let Φ (y : E) : SupportedInCarrier E F n K →L[ℝ] F :=
+    (BoundedContinuousFunction.evalCLM ℝ y).comp
+      ((ContDiffMapSupportedIn.toBoundedContinuousFunctionCLM ℝ).comp
+        (supportedInCarrierMap E F n K))
+  refine contDiff_iff_forall_nat_le.2 fun k hk ↦ ?_
+  have h := contDiffOn_apply_of_forall_norm_iteratedFDeriv_le (Φ := Φ) isOpen_univ (k := k)
+    (fun x ↦ ((supportedInCarrierMap E F n K x).contDiff.of_le (by exact_mod_cast hk)).contDiffOn)
+    fun m hm y _ ↦ ?_
+  · rwa [Set.univ_prod_univ, contDiffOn_univ] at h
+  · obtain ⟨C, hC⟩ := exists_seminorm_supportedInCarrierMap_le E F n K m
+    exact ⟨C, .of_forall fun z x ↦ (ContDiffMapSupportedIn.norm_iteratedFDeriv_apply_le_seminorm ℝ
+      ((Nat.cast_le.2 hm).trans hk)).trans (hC x)⟩
 
 end TauCeti

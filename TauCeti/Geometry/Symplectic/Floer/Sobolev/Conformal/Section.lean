@@ -886,6 +886,16 @@ theorem floerConformalW1pOperator_def (ω : SymplecticForm V) (J : ℝ × ℝ �
         (W1p V U ρ p).subtypeL :=
   (rfl)
 
+/-- **The linearized operator only sees the map on `U`.** Along maps that agree on the open set `U`,
+the `W^{1,p}` realizations of the linearized Floer operator of a conformal metric agree. -/
+theorem floerConformalW1pOperator_congr_of_eqOn (ω : SymplecticForm V) (hU : IsOpen U)
+    (J : ℝ × ℝ → V → V →L[ℝ] V) (Ks Kt : ℝ × ℝ → V → ℝ) {u u' : ℝ × ℝ → V} (h : Set.EqOn u u' U) :
+    ω.floerConformalW1pOperator U ρ p J Ks Kt u = ω.floerConformalW1pOperator U ρ p J Ks Kt u' := by
+  rw [floerConformalW1pOperator_def, floerConformalW1pOperator_def, jetOperator_congr_ae]
+  filter_upwards [ae_areaMeasure_mem hU.measurableSet] with z hz
+  exact ω.floerConformalJetCoeff_congr_of_eventuallyEq ρ J Ks Kt
+    (h.eventuallyEq_of_mem (hU.mem_nhds hz))
+
 /-- When the coefficient field on conformal jets is essentially bounded for the area measure, the
 `W^{1,p}` realization of the linearized Floer operator of a conformal metric acts pointwise on an
 orthonormal `Lᵖ` jet `x ∈ W^{1,p}` by the coefficient field. -/
