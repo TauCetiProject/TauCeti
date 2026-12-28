@@ -14,6 +14,7 @@ import TauCeti.Algebra.Category.FGModuleCat.Injective
 import TauCeti.Algebra.Category.ModuleCat.MatlisDuality.Projectivization
 import TauCeti.Algebra.Subalgebra.Center.Basic
 import TauCeti.CategoryTheory.Preadditive.Projectivization.SelfInjective
+import TauCeti.LinearAlgebra.FreeModule.RegularRightModule
 import TauCeti.RingTheory.Artinian.FiniteLength
 import TauCeti.RingTheory.Artinian.Subalgebra
 import TauCeti.RingTheory.MatlisDuality.ArtinAlgebra
@@ -89,7 +90,6 @@ theorem _root_.CategoryTheory.IsCoseparator.injective_end {A : Type v} [Ring A] 
   obtain ⟨E, _, _, f, hf, -⟩ := exists_isInjectiveEnvelope_quotient_jacobson.{v, v} C
   have := hf.moduleInjective
   -- The dual `D_C A`, shrunk to the universe `w`, is a finitely generated injective module.
-  have : Module.Finite Aᵐᵒᵖ A := .equiv (MulOpposite.opLinearEquiv Aᵐᵒᵖ).symm
   have : Module.Finite A (MatlisDual C E A) := hf.finite_matlisDual_of_finite_op
   have : Small.{w} (MatlisDual C E A) := Module.Finite.small A _
   let e := Shrink.linearEquiv.{w} A (MatlisDual C E A)

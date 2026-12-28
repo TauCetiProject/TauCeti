@@ -206,7 +206,7 @@ private theorem norm_sq_le_and_energy_le {L : Submodule ℝ V} {S₀ S : H →L[
           ‖P.inclusion (y + S (μ • P.inclusion e))‖ ^ 2 := by
   have hkey := energy_add_sub_mul_norm_sq_le hS hg he hyL hy
   have hgap := P.norm_solutionMap_apply_sub_le_directedGap hα hcoer hS he
-  have hS₀e := h₀.apply_smul_inclusion_of_mem_formEigenspace hα hcoer he
+  have hS₀e := h₀.apply_smul_inclusion_of_mem_formEigenspace he
   set x := S (μ • P.inclusion e)
   set z := y + x
   set K' := P.defectConst μ g
@@ -360,8 +360,8 @@ theorem rayleighMinMax_le_eigenvalue_add_sq_directedGap (P : CompactFormPair ℝ
   -- The Galerkin approximations of `u₀, …, u_{k₀-1}` converge to them.
   have hlim : Tendsto (fun i ↦ fun j : Fin (Nat.find hex) ↦ S i (lam j • P.inclusion (u j))) l
       (𝓝 fun j ↦ u j) := tendsto_pi_nhds.2 fun j ↦ by
-    simpa only [hS₀.apply_smul_inclusion_of_mem_formEigenspace hα hcoer
-      (heq j (j.isLt.trans_le hk₀).le), Function.comp_def, ContinuousLinearMap.apply_apply] using
+    simpa only [hS₀.apply_smul_inclusion_of_mem_formEigenspace (heq j (j.isLt.trans_le hk₀).le),
+      Function.comp_def, ContinuousLinearMap.apply_apply] using
       ((ContinuousLinearMap.apply ℝ V (lam j • P.inclusion (u j))).continuous.tendsto S₀).comp
         hSconv
   have huE : Orthonormal ℝ fun j : Fin (k + 1 - Nat.find hex) ↦
@@ -378,30 +378,6 @@ theorem rayleighMinMax_le_eigenvalue_add_sq_directedGap (P : CompactFormPair ℝ
     (hlam' le_rfl (by omega)).antisymm ((Nat.find_spec hex).symm.le.trans (hlam' (by omega)
       (by omega)))
   simpa [hj] using heq (Nat.find hex + j) (by omega)
-
-/-- If `H` is finite dimensional, norm convergence of the solution operators forces `L i = V`
-eventually along `l`. -/
-private theorem eventually_eq_top_of_finiteDimensional [FiniteDimensional ℝ H] {ι : Type*}
-    {l : Filter ι} {L : ι → Submodule ℝ V} {S₀ : H →L[ℝ] V} (hS₀ : P.IsSolutionMap ⊤ S₀)
-    {S : ι → H →L[ℝ] V} (hS : ∀ i, P.IsSolutionMap (L i) (S i))
-    (hconv : Tendsto (fun i ↦ ‖P.inclusion ∘L S₀ - P.inclusion ∘L S i‖) l (𝓝 0)) :
-    ∀ᶠ i in l, L i = ⊤ := by
-  -- `j ∘ S₀` is injective: `S₀ f = 0` makes `f` orthogonal to the dense range of `j`. Hence its
-  -- perturbations `j ∘ S i` are eventually injective, so surjective, and `range (S i) ≤ L i`.
-  have hinj : Function.Injective (P.inclusion ∘L S₀) := by
-    refine (injective_iff_map_eq_zero _).2 fun f hf ↦ ?_
-    have h0 : S₀ f = 0 := P.injective (by simpa using hf)
-    exact P.denseRange.eq_zero_of_inner_left ℝ fun v ↦ by
-      rw [← hS₀.form_apply f Submodule.mem_top, h0, map_zero, zero_apply]
-  have hT : Tendsto (fun i ↦ P.inclusion ∘L S i) l (𝓝 (P.inclusion ∘L S₀)) :=
-    tendsto_iff_norm_sub_tendsto_zero.2 (by simpa only [norm_sub_rev] using hconv)
-  filter_upwards [hT.eventually (ContinuousLinearMap.isOpen_injective.mem_nhds hinj)] with i hinj'
-  have hsurj :=
-    (LinearMap.injective_iff_surjective (f := (P.inclusion ∘L S i : H →ₗ[ℝ] H))).1 hinj'
-  refine eq_top_iff.2 fun v _ ↦ ?_
-  obtain ⟨f, hf⟩ := hsurj (P.inclusion v)
-  have hfv : S i f = v := P.injective hf
-  exact hfv ▸ (hS i).apply_mem f
 
 /-- **Double order of convergence of the Ritz values** (Boffi, Theorem 9.12). Let `P` be a real
 compact form pair on Hilbert spaces with coercive form, `α ‖u‖² ≤ a(u, u)` with `α > 0`, and let
@@ -423,7 +399,7 @@ theorem rayleighMinMax_le_add_sq_directedGap [CompleteSpace V] [CompleteSpace H]
   -- Finite-dimensional `H`: `L i = V` eventually. Otherwise: the eigen-family version applied to
   -- the ordered eigenbasis of the pair.
   by_cases hH : FiniteDimensional ℝ H
-  · refine ⟨0, (eventually_eq_top_of_finiteDimensional hS₀ hS hconv).mono fun i hi ↦ ?_⟩
+  · refine ⟨0, (P.eventually_eq_top_of_finiteDimensional hS₀ hS hconv).mono fun i hi ↦ ?_⟩
     rw [hi, zero_mul, add_zero]
   obtain ⟨b, u, lam, hb, hmono, -, heq⟩ := P.exists_ordered_eigenbasis hH
   rw [← eigenvalue_eq_rayleighMinMax b hb hmono heq k]

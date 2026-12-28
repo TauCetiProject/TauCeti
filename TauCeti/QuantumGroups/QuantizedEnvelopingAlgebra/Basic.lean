@@ -72,8 +72,8 @@ The quotient is defined for every `q : K` (forcing `Eᵢ = Fᵢ = 0` at `q = 0`)
   `TauCeti.QuantizedEnvelopingAlgebra.reverse` is word reversal as a linear automorphism of `U`.
 * `TauCeti.QuantizedEnvelopingAlgebra.halfEquiv`: the isomorphism of half algebras along
   `CartanDatum.Hom`, compatible with `map` by `map_negativeHalf` and `map_positiveHalf`.
-* `TauCeti.QuantizedEnvelopingAlgebra.k_mul_positiveHalf`, `positiveHalf_mul_k`: moving `K_y` past
-  an element of the positive half.
+* `TauCeti.QuantizedEnvelopingAlgebra.k_mul_positiveHalf`, `positiveHalf_mul_k`,
+  `k_mul_negativeHalf`: moving `K_y` past an element of the positive or the negative half.
 
 The opposite-algebra construction of reversal follows the pattern of
 `TauCeti.KLR.QuiverHeckeAlgebra.reverseOpEquiv`.
@@ -166,6 +166,30 @@ theorem normalizedF_def (i : ι) : normalizedF D q i = f D q i * simpleK D q i :
 @[simp] theorem generator_e (i : ι) : generator D q (.e i) = e D q i := (rfl)
 @[simp] theorem generator_f (i : ι) : generator D q (.f i) = f D q i := (rfl)
 @[simp] theorem generator_k (y : Y) : generator D q (.k y) = k D q y := (rfl)
+
+section Cast
+
+variable {q₁ q₂ : K} (h : q₁ = q₂)
+
+/-- Transporting along an equality of parameters sends `Eᵢ` to `Eᵢ`. -/
+theorem cast_e (i : ι) :
+    AlgEquiv.cast (R := K) (A := QuantizedEnvelopingAlgebra D) h (e D q₁ i) = e D q₂ i := by
+  subst h
+  rfl
+
+/-- Transporting along an equality of parameters sends `Fᵢ` to `Fᵢ`. -/
+theorem cast_f (i : ι) :
+    AlgEquiv.cast (R := K) (A := QuantizedEnvelopingAlgebra D) h (f D q₁ i) = f D q₂ i := by
+  subst h
+  rfl
+
+/-- Transporting along an equality of parameters sends `K_y` to `K_y`. -/
+theorem cast_k (y : Y) :
+    AlgEquiv.cast (R := K) (A := QuantizedEnvelopingAlgebra D) h (k D q₁ y) = k D q₂ y := by
+  subst h
+  rfl
+
+end Cast
 
 /-! ### The quotient map from the algebra without Serre relations -/
 
@@ -497,6 +521,25 @@ theorem f_pow_mul_k (y : Y) (i : ι) (n : ℕ) :
     f D q i ^ n * k D q y = (q ^ D.pairing (D.root i) y) ^ n • (k D q y * f D q i ^ n) :=
   pow_mul_of_mul_eq_smul_mul (f_mul_k D q y i) n
 
+/-- If a ring endomorphism of `U` maps `Fᵢ` to `Fᵢ K_y`, it maps every power `Fᵢⁿ` into the left
+ideal `U Fᵢⁿ`. -/
+theorem map_f_pow_mem_span_of_map_f
+    {σ : QuantizedEnvelopingAlgebra D q →+* QuantizedEnvelopingAlgebra D q} {i : ι} {y : Y}
+    (hσ : σ (f D q i) = f D q i * k D q y) (n : ℕ) :
+    σ (f D q i ^ n) ∈ Submodule.span (QuantizedEnvelopingAlgebra D q) {f D q i ^ n} := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.1 ih
+    have h : f D q i ^ (n + 1) * k D q y ∈
+        Submodule.span (QuantizedEnvelopingAlgebra D q) {f D q i ^ (n + 1)} := by
+      rw [f_pow_mul_k, ← smul_mul_assoc]
+      exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _)
+    have h' : σ (f D q i ^ (n + 1)) = a • (f D q i ^ (n + 1) * k D q y) := by
+      rw [pow_succ, map_mul, ← ha, hσ]
+      simp only [smul_eq_mul, mul_assoc]
+    exact h' ▸ Submodule.smul_mem _ a h
+
 end RankOne
 
 /-! ### The negative, toral and positive parts -/
@@ -593,6 +636,40 @@ theorem positiveHalf_mul_k (y : Y)
       k D q y * positiveHalf D q (halfScale _ (cartanBraiding_symm D q)
         (fun i => q ^ D.pairing (D.root i) (-y)) v) := by
   rw [← k_mul_positiveHalf_mul_k_neg, neg_neg, ← mul_assoc, ← mul_assoc, k_mul_k_neg, one_mul]
+
+/-- Moving `Kᵢ` to the right of an element of the positive half applies the scaling `θⱼ ↦ χ i j θⱼ`
+of the skew Leibniz rules. -/
+theorem simpleK_mul_positiveHalf (i : ι)
+    (v : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
+    simpleK D q i * positiveHalf D q v =
+      positiveHalf D q (halfScale _ (cartanBraiding_symm D q) (cartanBraiding D q i) v) *
+        simpleK D q i := by
+  rw [simpleK_def, k_mul_positiveHalf, zpow_pairing_root_simpleTorus_eq_cartanBraiding]
+
+/-- Moving `Kᵢ` to the left of an element of the positive half applies the scaling
+`θⱼ ↦ (χ i j)⁻¹ θⱼ`. -/
+theorem positiveHalf_mul_simpleK (i : ι)
+    (v : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
+    positiveHalf D q v * simpleK D q i =
+      simpleK D q i *
+        positiveHalf D q (halfScale _ (cartanBraiding_symm D q) (cartanBraiding D q i)⁻¹ v) := by
+  rw [simpleK_def, positiveHalf_mul_k, ← zpow_pairing_root_simpleTorus_eq_cartanBraiding]
+  simp only [map_neg, zpow_neg]
+  rfl
+
+/-- Conjugating the positive half by `Kᵢ` applies the scaling `θⱼ ↦ χ i j θⱼ`. -/
+theorem simpleK_mul_positiveHalf_mul_simpleKInv (i : ι)
+    (v : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
+    simpleK D q i * positiveHalf D q v * simpleKInv D q i =
+      positiveHalf D q (halfScale _ (cartanBraiding_symm D q) (cartanBraiding D q i) v) := by
+  rw [simpleK_mul_positiveHalf, mul_assoc, simpleK_mul_simpleKInv, mul_one]
+
+/-- Conjugating the positive half by `Kᵢ⁻¹` applies the scaling `θⱼ ↦ (χ i j)⁻¹ θⱼ`. -/
+theorem simpleKInv_mul_positiveHalf_mul_simpleK (i : ι)
+    (v : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
+    simpleKInv D q i * positiveHalf D q v * simpleK D q i =
+      positiveHalf D q (halfScale _ (cartanBraiding_symm D q) (cartanBraiding D q i)⁻¹ v) := by
+  rw [mul_assoc, positiveHalf_mul_simpleK, simpleKInv_mul_simpleK_assoc]
 
 /-- The commutator of a raising generator with an element of the negative half, in terms of
 the left and right skew derivatives of that element. -/
@@ -1036,6 +1113,18 @@ noncomputable def chevalleyInvolution :
     (z : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
     chevalleyInvolution D q (positiveHalf D q z) = negativeHalf D q z := by
   rw [← chevalleyInvolution_negativeHalf, chevalleyInvolution_chevalleyInvolution]
+
+/-- Moving `K_y` from left to right past an element of the negative half rescales each generator
+`θᵢ` by `q^(-⟨αᵢ, y⟩)`. -/
+theorem k_mul_negativeHalf (y : Y) (x : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
+    k D q y * negativeHalf D q x =
+      negativeHalf D q (halfScale _ (cartanBraiding_symm D q) (torusScale D q y) x) *
+        k D q y := by
+  have h := congrArg (chevalleyInvolution D q) (k_mul_positiveHalf_mul_k_neg D q (-y) x)
+  simp only [map_mul, chevalleyInvolution_k, chevalleyInvolution_positiveHalf, neg_neg] at h
+  rw [show torusScale D q y = fun i => q ^ D.pairing (D.root i) (-y) from
+    funext fun i => by rw [torusScale_apply, map_neg], ← h, mul_assoc _ (k D q (-y)), k_neg_mul_k,
+    mul_one]
 
 /-- The Chevalley involution carries `u` into `U⁻` if and only if `u ∈ U⁺`. -/
 theorem chevalleyInvolution_mem_range_negativeHalf_iff

@@ -87,6 +87,16 @@ theorem coxeterMatrix_apply_of_not_adj {i j : V} (hij : i ≠ j) (h : ¬ G.Adj i
   classical
   simp [coxeterMatrix, hij, h]
 
+/-- Every entry of the graph Coxeter matrix is at most three. -/
+theorem coxeterMatrix_le_three (i j : V) : G.coxeterMatrix i j ≤ 3 := by
+  rcases eq_or_ne i j with rfl | hij
+  · rw [CoxeterMatrix.diagonal]
+    decide
+  by_cases h : G.Adj i j
+  · exact (G.coxeterMatrix_apply_of_adj h).le
+  rw [G.coxeterMatrix_apply_of_not_adj hij h]
+  decide
+
 /-- **A graph isomorphism preserves the simply laced Coxeter matrix**: the entry at the images of
 two vertices is the entry at the vertices. So a graph automorphism is a diagram automorphism of the
 Coxeter matrix of the graph. -/

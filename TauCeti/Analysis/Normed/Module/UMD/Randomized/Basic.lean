@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Martingale.Difference.Finite
 public import TauCeti.MeasureTheory.Function.LpSeminorm.Rademacher
 public import TauCeti.Analysis.Normed.Module.FinitelyRepresentable.Lp
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import Mathlib.Analysis.LocallyConvex.HahnBanach
 
 /-!
@@ -16,8 +17,9 @@ import Mathlib.Analysis.LocallyConvex.HahnBanach
 `TauCeti.UMD.RandomBound` tests either direction of the comparison between a finite
 martingale difference sum and its independent real-sign randomization. The underlying finite
 probability space has arbitrary atom masses; these tests are distinct from the one-sided
-dyadic tests. Each bound passes separately to finitely representable spaces with exactly the
-same constant, without assuming the other direction of the comparison.
+dyadic tests. Each bound pulls back along a linear embedding at the cost of its distortion
+and passes to finitely representable spaces with the same constant. Neither transfer assumes
+the other direction of the comparison.
 
 On a nonzero space, a one-step test forces either bound to be at least one at every nonzero
 exponent. Real linear finite representability suffices, so the results also apply to the underlying
@@ -35,7 +37,7 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace TauCeti.UMD
 
@@ -112,6 +114,32 @@ theorem RandomBound.one_le [Nontrivial E] {upper : Bool} {p K : ℝ≥0∞}
   all_goals
     exact (ENNReal.mul_le_mul_iff_left (by simpa using hx) ENNReal.coe_ne_top).mp
       (by simpa using htest : (1 : ℝ≥0∞) * ‖x‖₊ ≤ K * ‖x‖₊)
+
+/-- Either randomized bound pulls back along a continuous linear embedding with loss
+at most the operator norm times a Lipschitz constant of the inverse on the range. -/
+theorem RandomBound.of_antilipschitz {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace ℝ G] [CompleteSpace G] {upper : Bool} {p C : ℝ≥0∞}
+    (h : RandomBound G upper p C) (T : E →L[ℝ] G)
+    {K : ℝ≥0} (hT : AntilipschitzWith K T) :
+    RandomBound E upper p (K * C * ‖T‖ₑ) := by
+  rw [randomBound_iff]
+  intro N μ _ F n d hd
+  have hpull {Ω Ω' : Type} [MeasurableSpace Ω] [MeasurableSpace Ω']
+      [Finite Ω] [MeasurableSingletonClass Ω] {ν : Measure Ω} {ν' : Measure Ω'}
+      {f : Ω → E} {g : Ω' → E}
+      (ht : eLpNorm (fun ω ↦ T (f ω)) p ν ≤ C * eLpNorm (fun ω ↦ T (g ω)) p ν') :
+      eLpNorm f p ν ≤ K * C * ‖T‖ₑ * eLpNorm g p ν' := by
+    have hlo := eLpNorm_le_mul_eLpNorm_of_ae_le_mul (μ := ν) (f := f)
+      (g := fun ω ↦ T (f ω)) .of_discrete
+      (.of_forall fun ω ↦ T.bound_of_antilipschitz hT (f ω)) p
+    rw [ENNReal.ofReal_coe_nnreal] at hlo
+    rw [mul_assoc, mul_assoc]
+    exact hlo.trans (mul_le_mul_right (ht.trans (mul_le_mul_right T.eLpNorm_comp_le _)) _)
+  have ht := (randomBound_iff upper p C).mp h N μ F n _ (hd.map T)
+  rw [rademacherELpNorm_eq_eLpNorm_prod _ p μ (fun _ ↦ .of_discrete)] at ht ⊢
+  simp only [Units.smul_def] at ht ⊢
+  simp only [← map_sum, ← map_zsmul] at ht
+  cases upper <;> simp only [Bool.false_eq_true, ↓reduceIte] at ht ⊢ <;> exact hpull ht
 
 /-- Each finite-probability randomized bound passes to real finitely representable spaces,
 with the same constant. This applies separately to the upper and lower bounds. -/

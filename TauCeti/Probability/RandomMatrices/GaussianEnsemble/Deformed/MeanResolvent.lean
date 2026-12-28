@@ -325,7 +325,7 @@ theorem integral_norm_normalizedResolventTrace_add_smul_gaussianEnsemble_sub_le
     (hF.continuous.sub continuous_const).norm.aestronglyMeasurable
   simp only [Function.comp_def] at hmean hdev
   have hsq := (poincareInequality_stdGaussian (EuclideanSpace ℝ (Fin n × Fin n)))
-    |>.integral_norm_sub_integral_sq_le_of_lipschitzWith zero_le_one hF hL
+    |>.integral_norm_sub_integral_sq_le_of_lipschitzWith zero_le_one hF
   have hcs := Integrable.abs_integral_le_sqrt_integral_sq
     (hL.sub (memLp_const (∫ y, F y ∂stdGaussian _))).norm.integrable_sq prob_le_one
   refine (Eq.trans ?_ hdev).trans_le

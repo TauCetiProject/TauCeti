@@ -18,7 +18,7 @@ Let `Y` be a Hilbert-valued martingale with square-integrable values, and let `A
 nondecreasing right-continuous paths such that `‖Y‖² - A` is a martingale. When `A` is predictable,
 it is the predictable quadratic variation `⟨Y⟩`, up to its initial value. This file bounds the
 increments of `A` by those of a process `K` with nondecreasing right-continuous paths such that
-`K - A` is predictable. It is enough that
+`K - A` is predictable and the increments `K t - K ⊥` are integrable. It is enough that
 
 `E[1_S ‖Y b - Y a‖²] ≤ E[1_S (K b - K a)]` for all `a ≤ b` and `S ∈ 𝓕 a`.
 
@@ -39,6 +39,8 @@ increments follow from the Itô isometry, and the comparison bounds `⟨Y⟩` pa
   the right side of the assumption is the mass of `(a, b] × S` for the Doléans measure of `K`.
 * `MeasureTheory.Martingale.ae_monotone_sub_of_setIntegral_norm_sub_sq_le`: the comparison under the
   assumption displayed above.
+
+Both statements assume that `K t - K ⊥` is integrable for every `t`.
 
 ## References
 

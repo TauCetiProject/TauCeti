@@ -171,12 +171,10 @@ theorem IsStronglyPredictable.ae_monotone_sub_iff_trim_doleansMeasureOfMono_le
     (∀ᵐ ω ∂P, Monotone ((B - A) · ω)) ↔
       (P.doleansMeasureOfMono A).trim 𝓕.predictable_le_prod
         ≤ (P.doleansMeasureOfMono B).trim 𝓕.predictable_le_prod := by
-  refine ⟨fun h ↦ trim_mono 𝓕.predictable_le_prod (Measure.le_iff.2 fun S hS ↦ ?_),
+  refine ⟨fun h ↦ trim_mono 𝓕.predictable_le_prod (Measure.doleansMeasureOfMono_mono
+      (measurable_stieltjesMeasureOfMono hB hB_mono hB_rc) le_rfl (h.mono fun ω hω ↦
+        (hA_mono ω).stieltjesMeasureOfMono_le_of_monotone_sub (hA_rc ω) (hB_rc ω) hω)),
     hBA.ae_monotone_sub_of_trim_doleansMeasureOfMono_le hA hA_mono hA_rc hA_int hB hB_mono hB_rc⟩
-  rw [Measure.doleansMeasureOfMono_apply (measurable_stieltjesMeasureOfMono hA hA_mono hA_rc) hS,
-    Measure.doleansMeasureOfMono_apply (measurable_stieltjesMeasureOfMono hB hB_mono hB_rc) hS]
-  exact lintegral_mono_ae (h.mono fun ω hω ↦
-    (hA_mono ω).stieltjesMeasureOfMono_le_of_monotone_sub (hA_rc ω) (hB_rc ω) hω _)
 
 /-- **A predictable submartingale of finite variation is nondecreasing.** Let `A` and `B` have
 nondecreasing right-continuous paths and let the increments `A t - A ⊥` be integrable. If `B - A` is
