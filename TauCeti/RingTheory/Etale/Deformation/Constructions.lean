@@ -14,8 +14,9 @@ public import TauCeti.RingTheory.Etale.Idempotent
 /-!
 # The unit, products and localizations of marked étale deformations
 
-Let `I` be an ideal of `B`. This file constructs marked étale deformations directly and computes
-their reductions and completions.
+Let `I` be an ideal of `B`. This file constructs three kinds of marked étale deformations: the unit,
+products and localizations. It computes their markings, and the completions of the unit and of a
+product.
 
 * The unit `TauCeti.EtaleDeformation.unit I` is `B`, as a lift of `B ⧸ I`. Its completion is the
   `I`-adic completion of `B`.

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.AdicCompletion.LocalRing
 public import Mathlib.RingTheory.TensorProduct.Quotient
-public import TauCeti.RingTheory.AdicCompletion.Extended
+public import TauCeti.RingTheory.AdicCompletion.Algebra
 public import TauCeti.RingTheory.Etale.AdicCompletion
 public import TauCeti.RingTheory.Etale.Deformation.Basic
 import TauCeti.RingTheory.AdicCompletion.Basic
@@ -151,9 +151,8 @@ theorem marking_factorₐ_quotientTensorEquiv (hI : I.FG) {K : Ideal B} (hK : �
 theorem algebraMap_completion_bijective (hI : IsNilpotent I) :
     Function.Bijective (algebraMap L.carrier L.completion) := by
   obtain ⟨k, hk⟩ := hI
-  have : IsAdicComplete (I.map (algebraMap B L.carrier)) L.carrier :=
-    isAdicComplete_of_pow_smul_eq_bot (k := k) (by simp [← Ideal.map_pow, hk])
-  exact AdicCompletion.of_bijective _ _
+  -- The structure map of the completion is the canonical map `AdicCompletion.of`.
+  exact AdicCompletion.of_bijective_of_pow_smul_eq_bot (k := k) (by simp [← Ideal.map_pow, hk])
 
 /-- The completed lift of `D` is zero exactly when `D` is. -/
 theorem subsingleton_completion_iff : Subsingleton L.completion ↔ Subsingleton D := by

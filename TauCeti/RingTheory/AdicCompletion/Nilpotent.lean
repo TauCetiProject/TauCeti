@@ -12,9 +12,11 @@ import Mathlib.Algebra.Module.Torsion.Basic
 # Completeness for a terminating adic filtration
 
 If a power of an ideal annihilates a module, its adic filtration terminates and every Cauchy
-sequence is eventually constant. In particular, the quotients `M / IᵏM` are `I`-adically complete
-(`TauCeti.isAdicComplete_quotient_pow_smul_top`), and quotients by powers of an ideal are complete
-for the image ideal, so Mathlib's completeness criterion makes these pairs henselian.
+sequence is eventually constant, so the module is its own completion
+(`AdicCompletion.of_bijective_of_pow_smul_eq_bot`). In particular, the quotients `M / IᵏM` are
+`I`-adically complete (`TauCeti.isAdicComplete_quotient_pow_smul_top`), and quotients by powers of
+an ideal are complete for the image ideal, so Mathlib's completeness criterion makes these pairs
+henselian.
 -/
 
 public section
@@ -34,6 +36,12 @@ theorem isAdicComplete_of_pow_smul_eq_bot {k : ℕ}
     · exact hf h
     · have heq : f k = f n := by simpa [hk] using hf h
       rw [heq]
+
+/-- The canonical map from a module annihilated by a power of `I` to its `I`-adic completion is
+bijective. -/
+theorem _root_.AdicCompletion.of_bijective_of_pow_smul_eq_bot {k : ℕ}
+    (hk : I ^ k • (⊤ : Submodule R M) = ⊥) : Function.Bijective (AdicCompletion.of I M) :=
+  AdicCompletion.of_bijective_iff.2 (isAdicComplete_of_pow_smul_eq_bot hk)
 
 /-- The quotient `M / IᵏM` is `I`-adically complete. -/
 instance isAdicComplete_quotient_pow_smul_top (k : ℕ) :

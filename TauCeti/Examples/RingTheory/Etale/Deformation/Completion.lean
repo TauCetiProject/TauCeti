@@ -82,8 +82,8 @@ variable (E A : Type*) [CommRing E] [Algebra ℤ[X] E] [IsLocalization.Away (2 :
 
 include A in
 private theorem isUnit_algebraMap_two : IsUnit (algebraMap ℤ[X] A⟦X⟧ 2) := by
-  have h := (IsLocalization.Away.algebraMap_isUnit (S := A) (2 : ℤ)).map (PowerSeries.C (R := A))
-  rwa [map_ofNat, map_ofNat, ← map_ofNat (algebraMap ℤ[X] A⟦X⟧) 2] at h
+  simpa only [map_ofNat] using
+    (IsLocalization.Away.algebraMap_isUnit (S := A) (2 : ℤ)).map (PowerSeries.C (R := A))
 
 /-- The map `ℤ[X][1/2] → ℤ[1/2]⟦X⟧` of `ℤ[X]`-algebras. -/
 private noncomputable def toPowerSeries : E →ₐ[ℤ[X]] A⟦X⟧ :=
@@ -124,8 +124,8 @@ private theorem exists_X_dvd_sub_toPowerSeries (y : A⟦X⟧) :
       algebraMap ℤ[X] A⟦X⟧ (Polynomial.C m) := by
     rw [← (toPowerSeries E A).commutes, ← (toPowerSeries E A).commutes, hx, map_mul, map_pow,
       mul_comm]
-  rw [sub_mul, h, PowerSeries.X_dvd_iff, map_sub, map_mul, map_pow, constantCoeff_algebraMap,
-    constantCoeff_algebraMap, Polynomial.coeff_C_zero, ← hm, Polynomial.coeff_ofNat_zero, sub_self]
+  rw [sub_mul, h, PowerSeries.X_dvd_iff]
+  simpa [constantCoeff_algebraMap, sub_eq_zero] using hm
 
 private theorem bijective_liftOfComplete_toPowerSeries {J : Ideal E}
     (hJ : J = Ideal.span {algebraMap ℤ[X] E Polynomial.X})
@@ -170,12 +170,14 @@ example (N : ℕ) (g : ℤ⟦X⟧) :
   have h2 : (2 : A) * IsLocalization.Away.invSelf (2 : ℤ) = 1 := by
     simpa using IsLocalization.Away.mul_invSelf (S := A) (2 : ℤ)
   -- Compare the coefficients of `X ^ (N + 1)`.
-  have h' := congrArg (2 * PowerSeries.coeff (N + 1) ·) h
-  rw [← map_ofNat (PowerSeries.C (R := A)) 2, ← map_pow] at h'
-  simp only [PowerSeries.coeff_C_mul, PowerSeries.coeff_mk, PowerSeries.coeff_map] at h'
-  rw [← mul_assoc, ← pow_succ', ← mul_pow, h2, one_pow, ← map_ofNat (algebraMap ℤ A) 2, ← map_mul,
-    ← map_one (algebraMap ℤ A)] at h'
-  have : (1 : ℤ) = 2 * PowerSeries.coeff (N + 1) g := IsLocalization.injective A
+  have hc : (2 : A) ^ N * IsLocalization.Away.invSelf (2 : ℤ) ^ (N + 1) =
+      algebraMap ℤ A (PowerSeries.coeff (N + 1) g) := by
+    have hC : (2 : A⟦X⟧) ^ N = PowerSeries.C (2 ^ N) := by simp only [map_pow, map_ofNat]
+    simpa [hC, PowerSeries.coeff_C_mul, -map_pow] using congrArg (PowerSeries.coeff (N + 1)) h
+  have h' : algebraMap ℤ A 1 = algebraMap ℤ A (2 * PowerSeries.coeff (N + 1) g) := by
+    rw [map_mul, ← hc]
+    simp [← mul_assoc, ← pow_succ', ← mul_pow, h2]
+  have := IsLocalization.injective A
     (powers_le_nonZeroDivisors_of_noZeroDivisors (two_ne_zero (α := ℤ))) h'
   omega
 
