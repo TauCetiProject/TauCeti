@@ -12,7 +12,7 @@ import TauCeti.RingTheory.Invariant.Coinvariant
 /-!
 # Smoothness of fixed-point closed subgroup schemes under tame finite group actions
 
-For a commutative Hopf algebra `H` over `R` and a finite group action `ρ : Θ →* Aut H` with
+For a commutative Hopf algebra `H` over `R` and a group action `ρ : Θ →* Aut H` with
 `IsUnit (Nat.card Θ : R)`, Edixhoven's theorem (`TauCeti.smooth_quotient_of_eq_iSup_span_range_sub`,
 Edixhoven 1992, Propositions 3.1 and 3.4) shows that `fixedPoints (fun θ ↦ (ρ θ).asIso.hom)`
 preserves formal smoothness and smoothness over `R`.
@@ -22,8 +22,6 @@ preserves formal smoothness and smoothness over `R`.
 * `TauCeti.CommHopfAlgCat.formallySmooth_fixedPoints`,
   `TauCeti.CommHopfAlgCat.smoothCommHopfAlgProperty_fixedPoints`: formal smoothness and smoothness
   of `fixedPoints (fun θ ↦ (ρ θ).asIso.hom)` when `IsUnit (Nat.card Θ : R)`.
-* `TauCeti.FiniteTypeCommHopfAlgCat.smoothCommHopfAlgProperty_fixedPoints`: the finite-type
-  counterpart.
 
 ## References
 
@@ -61,22 +59,5 @@ theorem smoothCommHopfAlgProperty_fixedPoints {H : _root_.CommHopfAlgCat.{v} R}
   simp [_root_.CommHopfAlgCat.autToAlgEquiv_apply, fixedPointsHopfIdeal_toIdeal]
 
 end CommHopfAlgCat
-
-namespace FiniteTypeCommHopfAlgCat
-
-variable {k : Type u} [CommRing k]
-
-/-- **Edixhoven's smoothness theorem** in `FiniteTypeCommHopfAlgCat`. -/
-theorem smoothCommHopfAlgProperty_fixedPoints (H : FiniteTypeCommHopfAlgCat.{u, v} k)
-    (hH : smoothCommHopfAlgProperty k H.obj) {Θ : Type w} [Group Θ]
-    (ρ : Θ →* Aut H) (hΘ : IsUnit (Nat.card Θ : k)) :
-    smoothCommHopfAlgProperty k (fixedPoints fun θ ↦ (ρ θ).asIso.hom).obj := by
-  simpa only [MonoidHom.comp_apply, Functor.mapAut_apply_asIso, Functor.mapIso_hom,
-    forget₂_commHopfAlgCat_map] using
-    CommHopfAlgCat.smoothCommHopfAlgProperty_fixedPoints hH
-      (((forget₂ (FiniteTypeCommHopfAlgCat.{u, v} k)
-        (_root_.CommHopfAlgCat.{v} k)).mapAut H).comp ρ) hΘ
-
-end FiniteTypeCommHopfAlgCat
 
 end TauCeti
