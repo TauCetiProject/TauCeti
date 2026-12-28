@@ -13,9 +13,9 @@ public import TauCeti.RepresentationTheory.Quiver.PathAlgebra.Monomial.Basis
 # Permitted paths of a quadratic monomial presentation
 
 Read a path in traversal order, retaining the indexed arrows even for parallel edges.
-A word of positive length comes from a surviving path exactly when its adjacent
-pairs are composable and survive. Thus admissibility bounds the lengths of chains
-in the permitted successor relation.
+Over a nontrivial ring a word of positive length comes from a surviving path exactly
+when its adjacent pairs are composable and survive. Thus admissibility bounds the
+lengths of chains in the permitted successor relation.
 
 This is the path description used for the maximal paths in Schroll,
 *Brauer graph algebras*, §3 (arXiv:1612.00061).
