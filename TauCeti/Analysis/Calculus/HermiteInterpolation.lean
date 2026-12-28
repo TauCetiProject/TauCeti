@@ -75,10 +75,8 @@ theorem exists_polynomial_degree_lt_eval_iterate_derivative_eq_of_weights
       (Nat.cast_ne_zero.2 k.factorial_ne_zero).isUnit).surjective fun y k ↦ jet k y
   refine ⟨p, (mem_degreeLT.mp p.property).trans_eq (by rw [hsum]), fun y k hk ↦ ?_⟩
   have hy : y ∈ s.image v := by
-    by_contra h
-    have he : {i ∈ s | v i = y} = ∅ :=
-      filter_eq_empty_iff.mpr fun i hi e ↦ h (mem_image.mpr ⟨i, hi, e⟩)
-    simp [he] at hk
+    rw [← Finset.fiber_nonempty_iff_mem_image]
+    exact Finset.nonempty_of_sum_ne_zero ((Nat.zero_le k).trans_lt hk).ne'
   simpa only [ordinaryHermiteJet_apply] using congr_fun (congr_fun hp ⟨y, hy⟩) ⟨k, hk⟩
 
 /-- At any tuple of real nodes, repeated or unordered, a polynomial of degree less than

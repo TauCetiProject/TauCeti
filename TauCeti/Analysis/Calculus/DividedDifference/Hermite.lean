@@ -9,7 +9,8 @@ public import TauCeti.Analysis.Calculus.DividedDifference.MeanValue
 import TauCeti.Analysis.Calculus.DividedDifference.Leibniz
 public import TauCeti.Analysis.Calculus.Deriv.Polynomial
 public import TauCeti.Analysis.Calculus.HermiteInterpolation
-import TauCeti.Algebra.Polynomial.BigOperators
+import Mathlib.Data.Fin.Tuple.Take
+import TauCeti.Algebra.Polynomial.OfFn
 import TauCeti.LinearAlgebra.Matrix.LDU
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.Topology.Instances.Matrix
@@ -35,15 +36,8 @@ namespace TauCeti
 
 variable {n : ℕ}
 
-private def initialNodes (x : Fin n → ℝ) (i : Fin n) : Fin (i.val + 1) → ℝ :=
-  fun j => x (Fin.castLE i.isLt j)
-
-private theorem initialNodes_mono {x : Fin n → ℝ} (hx : Monotone x) (i : Fin n) :
-    Monotone (initialNodes x i) :=
-  fun _ _ h => hx ((Fin.castLE_le_castLE_iff i.isLt).mpr h)
-
 private noncomputable def prefixDiff (f : ℝ → ℝ) (x : Fin n → ℝ) (i : Fin n) : ℝ :=
-  dividedDifference f i (initialNodes x i)
+  dividedDifference f i (Fin.take (i.val + 1) i.isLt x)
 
 private noncomputable def prefixMatrix (x : Fin n → ℝ) : Matrix (Fin n) (Fin n) ℝ :=
   Matrix.of fun i j => prefixDiff (fun t => t ^ j.val) x i
@@ -54,7 +48,8 @@ private theorem det_prefixMatrix {x : Fin n → ℝ} (hx : Monotone x) :
     (Matrix.blockUnitriangular_iff_forall_le.mpr ?_)
   intro i j hji
   have e := dividedDifference_polynomial (X ^ j.val) i.val
-    (by simpa using (Fin.le_iff_val_le_val.mp hji)) (initialNodes_mono hx i)
+    (by simpa using (Fin.le_iff_val_le_val.mp hji)) (x := Fin.take (i.val + 1) i.isLt x)
+    (hx.comp (Fin.strictMono_castLE i.isLt).monotone)
   simpa [prefixMatrix, prefixDiff, Matrix.one_apply, coeff_X_pow, Fin.val_inj, eq_comm] using e
 
 /-- Monomial coefficients of the Hermite interpolant on a nondecreasing tuple of nodes,
@@ -66,9 +61,12 @@ private theorem continuousOn_prefixDiff {U : Set ℝ} (hU : IsOpen U) {f : ℝ �
     (hf : ContDiffOn ℝ (n - 1 : ℕ) f U) (i : Fin n) :
     ContinuousOn (fun x => prefixDiff f x i) {x | Monotone x ∧ ∀ j, x j ∈ U} := by
   have hi : i.val ≤ n - 1 := by omega
-  exact (continuousOn_dividedDifference f i hU (hf.of_le (by exact_mod_cast hi))).comp
-    (f := fun x => initialNodes x i) (by unfold initialNodes; fun_prop)
-    fun _ hx => ⟨initialNodes_mono hx.1 i, fun _ => hx.2 _⟩
+  refine (continuousOn_dividedDifference f i hU (hf.of_le (by exact_mod_cast hi))).comp
+    (f := fun x : Fin n → ℝ => Fin.take (i.val + 1) i.isLt x) ?_ ?_
+  · unfold Fin.take
+    fun_prop
+  · intro x hx
+    exact ⟨hx.1.comp (Fin.strictMono_castLE i.isLt).monotone, fun j => hx.2 (j.castLE i.isLt)⟩
 
 /-- The coefficients of the Hermite interpolant vary continuously when sorted nodes move
 in an open set, even when their multiplicities change. -/
@@ -93,10 +91,12 @@ private theorem prefixDiff_eq_mulVec (f : ℝ → ℝ) {x : Fin n → ℝ} (hx :
   funext i
   have heval : (fun t => p.eval t) = fun t => ∑ j : Fin n, p.coeff j * t ^ j.val := by
     exact funext (Polynomial.eval_eq_sum_degreeLTEquiv (mem_degreeLT.mpr hp))
+  have hm : Monotone (Fin.take (i.val + 1) i.isLt x) :=
+    hx.comp (Fin.strictMono_castLE i.isLt).monotone
   unfold prefixDiff
-  rw [(initialNodes_mono hx i).dividedDifference_congr (g := fun t => p.eval t) ?_,
+  rw [hm.dividedDifference_congr (g := fun t => p.eval t) ?_,
     heval, dividedDifference_sum univ (fun j : Fin n ↦ fun t ↦ p.coeff j * t ^ j.val)
-      (x := initialNodes x i) (fun _ _ _ ↦ by fun_prop)]
+      (x := Fin.take (i.val + 1) i.isLt x) (fun _ _ _ ↦ by fun_prop)]
   · simp only [dividedDifference_const_mul]
     exact sum_congr rfl fun _ _ ↦ mul_comm _ _
   intro j k hk
@@ -122,7 +122,10 @@ theorem eval_iterate_derivative_hermiteCoeffs (f : ℝ → ℝ) {x : Fin n → �
     (derivative^[k] (∑ j : Fin n, C (hermiteCoeffs f x j) * X ^ j.val)).eval a =
       iteratedDeriv k f a := by
   obtain ⟨p, hp, he⟩ := exists_polynomial_degree_lt_eval_iterate_derivative_eq f x
-  rw [hermiteCoeffs_eq_coeff f hx hp he, Polynomial.sum_fin_C_mul_X_pow_eq hp]
+  have hsum : ∑ j : Fin n, C (p.coeff j) * X ^ j.val = p := by
+    simpa only [ofFn_eq_sum_monomial, toFn_apply, C_mul_X_pow_eq_monomial] using
+      ofFn_comp_toFn_eq_id_of_degree_lt hp
+  rw [hermiteCoeffs_eq_coeff f hx hp he, hsum]
   exact he a k hk
 
 end TauCeti

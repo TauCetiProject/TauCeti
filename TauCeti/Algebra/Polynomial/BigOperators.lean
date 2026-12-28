@@ -111,11 +111,6 @@ theorem natDegree_sum_fin_monomial_le {n : ℕ} (f : Fin (n + 1) → R) :
   natDegree_sum_le_of_forall_le _ _ fun i _ =>
     (natDegree_monomial_le _).trans (Nat.lt_succ_iff.mp i.isLt)
 
-/-- A polynomial of degree less than `n` is the sum of its first `n` monomial terms. -/
-theorem sum_fin_C_mul_X_pow_eq {n : ℕ} {p : R[X]} (hp : p.degree < (n : WithBot ℕ)) :
-    ∑ j : Fin n, C (p.coeff j) * X ^ j.val = p :=
-  (Polynomial.sum_fin (fun i a ↦ C a * X ^ i) (by simp) hp).trans p.sum_C_mul_X_pow_eq
-
 /-- The polynomial `d₀ + d₁X + ⋯ + dₙ₋₁Xⁿ⁻¹` has degree less than `n`. -/
 theorem degree_sum_C_mul_X_pow_lt (d : ℕ → R) (n : ℕ) :
     (∑ j ∈ range n, C (d j) * X ^ j).degree < (n : WithBot ℕ) := by
