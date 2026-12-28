@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.WeakArithmeticForm
 public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.Weierstrass
 import TauCeti.AlgebraicGeometry.GroupScheme.RootsOfUnity.Coprime
 import TauCeti.AlgebraicGeometry.GroupScheme.RootsOfUnity.FiniteFlat
@@ -18,7 +19,8 @@ For `d ∣ N`, a homomorphism `α : μ_N ⟶ E[N]` of group schemes restricts to
 immersion restricts to a closed immersion. So a `μ_N`-marked Weierstrass curve has an underlying
 `μ_d`-marked one (`MuMarkedWeierstrassCurve.restrict`). In terms of points of exact order, this is
 the map `(E, P) ↦ (E, (N / d) P)`. Restriction commutes with pullback along a pullback square of
-elliptic curves, hence with base change and with changes of variables.
+elliptic curves, hence with base change and with changes of variables. So a weak arithmetic modular
+form of level `d` gives one of level `N` (`TauCeti.weakArithmeticFormsRestrict`).
 
 For coprime `N` and `M`, a `μ_{NM}`-marking is the same as a pair of a `μ_N`-marking and a
 `μ_M`-marking on the same curve. No hypothesis on the invertibility of the levels is needed for any
@@ -29,6 +31,8 @@ of this.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.muHomRestrict`: the restriction `μ_d ⟶ E[d]` of a
   homomorphism `μ_N ⟶ E[N]`.
 * `TauCeti.MuMarkedWeierstrassCurve.restrict`: the `μ_d`-marked curve underlying a `μ_N`-marked one.
+* `TauCeti.weakArithmeticFormsRestrict`: the linear map from weak arithmetic modular forms of level
+  `d` to those of level `N`, for `d ∣ N`, given by restriction of markings.
 
 ## Main results
 
@@ -280,5 +284,59 @@ theorem exists_restrict_eq (h : N.Coprime M) (X : MuMarkedWeierstrassCurve A N)
   exact ⟨⟨W, δ⟩, by simp only [restrict, hN'], by simp only [restrict, hM']⟩
 
 end MuMarkedWeierstrassCurve
+
+/-! ### Restriction of forms -/
+
+open MuMarkedWeierstrassCurve TauCeti.WeierstrassCurve
+
+variable {K : Type u} [CommRing K] {d N : ℕ} [NeZero d] [NeZero N] {k : ℤ}
+
+/-- A weak arithmetic modular form `f` of level `d` gives one of every multiple `N` of `d`: its
+value at a `μ_N`-marked curve is the value of `f` at the restriction of the marking to `μ_d`. -/
+theorem IsWeakArithmeticForm.comp_restrict
+    {f : ∀ A : CommAlgCat.{u} K, MuMarkedWeierstrassCurve A d → A} (hf : IsWeakArithmeticForm k f)
+    (h : d ∣ N) : IsWeakArithmeticForm k fun A (X : MuMarkedWeierstrassCurve A N) ↦
+      f A (X.restrict h) where
+  hasWeight A := hasWeight_iff.mpr fun C X ↦ by rw [restrict_smul, (hf.hasWeight A).apply_smul]
+  apply_map φ X := by rw [restrict_map, hf.apply_map]
+
+variable (K) in
+/-- **Restriction of the marking on weak arithmetic modular forms**: for `d ∣ N`, the `K`-linear map
+from forms of level `d` to forms of level `N` which precomposes with the restriction of markings
+from `μ_N` to `μ_d`. -/
+noncomputable def weakArithmeticFormsRestrict (h : d ∣ N) (k : ℤ) :
+    weakArithmeticForms K d k →ₗ[K] weakArithmeticForms K N k where
+  toFun f := ⟨fun A X ↦ f.val A (X.restrict h),
+    mem_weakArithmeticForms.mpr ((mem_weakArithmeticForms.mp f.property).comp_restrict h)⟩
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+/-- The rule underlying the restriction of a form `f` sends a marked curve to the value of `f` at
+its restriction. -/
+@[simp]
+theorem coe_weakArithmeticFormsRestrict (h : d ∣ N) (f : weakArithmeticForms K d k) :
+    (weakArithmeticFormsRestrict K h k f).val = fun A X ↦ f.val A (X.restrict h) := (rfl)
+
+/-- The value of the restriction of a form `f` at `X` is the value of `f` at the restriction of
+`X`. -/
+@[simp]
+theorem MuMarkedWeierstrassCurve.eval_weakArithmeticFormsRestrict {A : Type u} [CommRing A]
+    [Algebra K A] (X : MuMarkedWeierstrassCurve A N) (h : d ∣ N) (f : weakArithmeticForms K d k) :
+    X.eval K k (weakArithmeticFormsRestrict K h k f) = (X.restrict h).eval K k f := by
+  rw [eval_apply, eval_apply, coe_weakArithmeticFormsRestrict]
+
+/-- Restriction to the same level is the identity. -/
+@[simp]
+theorem weakArithmeticFormsRestrict_self (k : ℤ) :
+    weakArithmeticFormsRestrict K (dvd_refl N) k = LinearMap.id :=
+  LinearMap.ext fun f ↦ Subtype.ext <| funext₂ fun A X ↦ by simp
+
+/-- Restriction from level `e` to level `d` and then to level `N` is restriction from level `e` to
+level `N`. -/
+@[simp]
+theorem weakArithmeticFormsRestrict_comp {e : ℕ} [NeZero e] (h : d ∣ N) (h' : e ∣ d) (k : ℤ) :
+    weakArithmeticFormsRestrict K h k ∘ₗ weakArithmeticFormsRestrict K h' k =
+      weakArithmeticFormsRestrict K (h'.trans h) k :=
+  LinearMap.ext fun f ↦ Subtype.ext <| funext₂ fun A X ↦ by simp
 
 end TauCeti
