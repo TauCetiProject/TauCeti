@@ -89,14 +89,17 @@ theorem hasSum_mgf_sum_mul_dirichletMeasure_one (b : ι → ℝ) (t : ℝ) :
   rw [integral_sum_mul_pow_dirichletMeasure_one]
   field_simp
 
+omit [Nonempty ι] in
 /-- **The moment-generating function of a linear form with distinct coefficients of a uniform point
 of the simplex** with `n` coordinates is `(n - 1)! ∑ j, exp (t b_j) / ∏_{i ≠ j} (t (b_j - b_i))`
-at `t ≠ 0`. -/
+at `t ≠ 0`. For an empty index type the measure is zero and both sides vanish. -/
 theorem mgf_sum_mul_dirichletMeasure_one {b : ι → ℝ} (hb : Function.Injective b) {t : ℝ}
     (ht : t ≠ 0) :
     mgf (fun x ↦ ∑ i, b i * x i) (dirichletMeasure fun _ : ι ↦ 1) t =
       (Fintype.card ι - 1)! *
         ∑ j, Real.exp (t * b j) / ∏ i ∈ univ.erase j, (t * (b j - b i)) := by
+  rcases isEmpty_or_nonempty ι with h | h
+  · simp [mgf]
   set n := Fintype.card ι - 1 with hn
   have hprod (j : ι) : (∏ i ∈ univ.erase j, (t * (b j - b i)))⁻¹ =
       (t ^ n)⁻¹ * Lagrange.nodalWeight univ b j := by
