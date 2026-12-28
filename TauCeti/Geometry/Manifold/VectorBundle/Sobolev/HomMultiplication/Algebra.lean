@@ -47,6 +47,8 @@ fibrewise bilinear map `Q` and a `W^{k,p}` section `f` this places `x ↦ Q x (f
 `W^{k,p}`, the step by which quadratic elliptic equations are bootstrapped through the orders of
 `W^{k,p}` once `k p > n`. Below that threshold the factors must be bounded, as in the Moser
 estimate `TauCeti.SobolevSection.exists_represents_multilinear_apply_and_norm_le_of_ae_bound`.
+These products are continuous multilinear maps of Sobolev sections, depending continuously on the
+coefficient (`HomMultiplication/Multilinear.lean`).
 
 ## The argument
 
