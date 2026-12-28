@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Function.LpSection.Basic
 public import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
 import TauCeti.MeasureTheory.Function.LpSection.BundleMap
 import TauCeti.Topology.VectorBundle.BundleMap.Hom
+import TauCeti.Topology.VectorBundle.FiniteDimensional
 import TauCeti.Topology.VectorBundle.Hom
 import TauCeti.Topology.VectorBundle.Riemannian.Hermitian.OpNorm
 
@@ -25,7 +26,7 @@ operator `Lᵖ(E, μ) → Lᵖ(E', μ)` for every `1 ≤ p ≤ ∞` (`TauCeti.Lp
 most any `C ≥ 0` with `‖K x‖ ≤ C` for all `x` (`TauCeti.LpSection.norm_clmApplyL_le`). It is the
 transport along the bundle map `K` over the identity (`TauCeti.LpSection.compBundleMap`).
 
-If `G x : E x ≃L[𝕜] E' x` is a bundle isomorphism and `E'` has finite rank as well, then
+If `G x : E x ≃L[𝕜] E' x` is a bundle isomorphism, then
 `s ↦ (x ↦ G x (s x))` is a continuous linear equivalence `Lᵖ(E, μ) ≃L Lᵖ(E', μ)`
 (`TauCeti.LpSection.clmEquivL`). When `E` and `E'` are one bundle with two continuous metrics and
 `G` is the identity, this says that the `Lᵖ` norms for the two metrics are equivalent
@@ -94,15 +95,48 @@ theorem norm_clmApplyL_le (hK : Continuous fun x ↦
 
 section Equiv
 
-variable [FiniteDimensional 𝕜 F'] {G : ∀ x, E x ≃L[𝕜] E' x}
+variable {G : ∀ x, E x ≃L[𝕜] E' x}
 
 omit [CompactSpace M] [MeasurableSpace M] [OpensMeasurableSpace M] [SecondCountableTopology M]
-  [ContinuousFiberNorm F E] [ContinuousFiberNorm F' E'] [FiniteDimensional 𝕜 F'] in
+  [ContinuousFiberNorm F E] [ContinuousFiberNorm F' E'] in
 private theorem continuous_hom_mk
     (hG : Continuous fun z : TotalSpace F E ↦ TotalSpace.mk' F' z.proj (G z.proj z.snd)) :
     Continuous fun x ↦ TotalSpace.mk' (F →L[𝕜] F') (E := fun x ↦ E x →L[𝕜] E' x) x
       (G x : E x →L[𝕜] E' x) :=
   (continuous_hom_bundle_iff fun x ↦ (G x : E x →L[𝕜] E' x)).2 hG
+
+omit [MeasurableSpace M] [OpensMeasurableSpace M] [SecondCountableTopology M] in
+private theorem exists_norm_symm_le
+    (hG : Continuous fun z : TotalSpace F E ↦ TotalSpace.mk' F' z.proj (G z.proj z.snd)) :
+    ∃ C, 0 ≤ C ∧ ∀ x, ‖((G x).symm : E' x →L[𝕜] E x)‖ ≤ C := by
+  rcases isEmpty_or_nonempty M with _ | ⟨⟨x⟩⟩
+  · exact ⟨0, le_rfl, fun x ↦ isEmptyElim x⟩
+  · have : FiniteDimensional 𝕜 F' := finiteDimensional_of_equiv_fiber (F := F) (G x).toLinearEquiv
+    exact exists_forall_opNorm_le_of_continuous_bundle
+      (continuous_hom_mk (G := fun x ↦ (G x).symm) (continuous_bundle_symm G hG))
+
+variable (p μ) in
+/-- The bounded operator `t ↦ (x ↦ (G x)⁻¹ (t x))` from `Lᵖ(E', μ)` to `Lᵖ(E, μ)`. -/
+private def clmSymmL
+    (hG : Continuous fun z : TotalSpace F E ↦ TotalSpace.mk' F' z.proj (G z.proj z.snd)) :
+    LpSection 𝕜 F' E' p μ →L[𝕜] LpSection 𝕜 F E p μ :=
+  compBundleMap p (.id μ) (fun x ↦ ((G x).symm : E' x →L[𝕜] E x))
+    (isContinuousBundleMap_id_of_continuous (continuous_bundle_symm G hG))
+    ((exists_norm_symm_le hG).imp fun _ hC ↦ .of_forall hC.2)
+
+private theorem coeFn_clmSymmL
+    (hG : Continuous fun z : TotalSpace F E ↦ TotalSpace.mk' F' z.proj (G z.proj z.snd))
+    (t : LpSection 𝕜 F' E' p μ) : ∀ᵐ x ∂μ, clmSymmL p μ hG t x = (G x).symm (t x) :=
+  coeFn_compBundleMap (.id μ) (isContinuousBundleMap_id_of_continuous (continuous_bundle_symm G hG))
+    ((exists_norm_symm_le hG).imp fun _ hC ↦ .of_forall hC.2) t
+
+private theorem norm_clmSymmL_le
+    (hG : Continuous fun z : TotalSpace F E ↦ TotalSpace.mk' F' z.proj (G z.proj z.snd))
+    {C : ℝ} (hC₀ : 0 ≤ C) (hC : ∀ x, ‖((G x).symm : E' x →L[𝕜] E x)‖ ≤ C) :
+    ‖clmSymmL p μ hG‖ ≤ C :=
+  norm_compBundleMap_le (.id μ)
+    (isContinuousBundleMap_id_of_continuous (continuous_bundle_symm G hG))
+    ((exists_norm_symm_le hG).imp fun _ hC ↦ .of_forall hC.2) hC₀ (.of_forall hC)
 
 variable (p μ) in
 /-- **Bundle isomorphisms act invertibly on `Lᵖ` sections.** The continuous linear equivalence
@@ -112,23 +146,17 @@ def clmEquivL
     (hG : Continuous fun z : TotalSpace F E ↦ TotalSpace.mk' F' z.proj (G z.proj z.snd)) :
     LpSection 𝕜 F E p μ ≃L[𝕜] LpSection 𝕜 F' E' p μ :=
   .ofContinuousLinearMap (clmApplyL p μ (fun x ↦ (G x : E x →L[𝕜] E' x)) (continuous_hom_mk hG))
-    (clmApplyL p μ (fun x ↦ ((G x).symm : E' x →L[𝕜] E x))
-      (continuous_hom_mk (G := fun x ↦ (G x).symm) (continuous_bundle_symm G hG)))
+    (clmSymmL p μ hG)
     (ContinuousLinearMap.ext fun t ↦ (ext_iff _ _).2 <| by
-      filter_upwards [coeFn_clmApplyL (continuous_hom_mk hG) (clmApplyL p μ _
-          (continuous_hom_mk (G := fun x ↦ (G x).symm) (continuous_bundle_symm G hG)) t),
-        coeFn_clmApplyL (continuous_hom_mk (G := fun x ↦ (G x).symm)
-          (continuous_bundle_symm G hG)) t] with x h₁ h₂
+      filter_upwards [coeFn_clmApplyL (continuous_hom_mk hG) (clmSymmL p μ hG t),
+        coeFn_clmSymmL hG t] with x h₁ h₂
       rw [ContinuousLinearMap.comp_apply, h₁, h₂, ContinuousLinearEquiv.coe_coe,
-        ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.apply_symm_apply,
-        ContinuousLinearMap.id_apply])
+        ContinuousLinearEquiv.apply_symm_apply, ContinuousLinearMap.id_apply])
     (ContinuousLinearMap.ext fun s ↦ (ext_iff _ _).2 <| by
-      filter_upwards [coeFn_clmApplyL (continuous_hom_mk (G := fun x ↦ (G x).symm)
-          (continuous_bundle_symm G hG)) (clmApplyL p μ _ (continuous_hom_mk hG) s),
+      filter_upwards [coeFn_clmSymmL hG (clmApplyL p μ _ (continuous_hom_mk hG) s),
         coeFn_clmApplyL (continuous_hom_mk hG) s] with x h₁ h₂
       rw [ContinuousLinearMap.comp_apply, h₁, h₂, ContinuousLinearEquiv.coe_coe,
-        ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.symm_apply_apply,
-        ContinuousLinearMap.id_apply])
+        ContinuousLinearEquiv.symm_apply_apply, ContinuousLinearMap.id_apply])
 
 variable (hG : Continuous fun z : TotalSpace F E ↦ TotalSpace.mk' F' z.proj (G z.proj z.snd))
 
@@ -141,7 +169,7 @@ theorem coeFn_clmEquivL (s : LpSection 𝕜 F E p μ) :
 almost everywhere. -/
 theorem coeFn_clmEquivL_symm (t : LpSection 𝕜 F' E' p μ) :
     ∀ᵐ x ∂μ, (clmEquivL p μ hG).symm t x = (G x).symm (t x) :=
-  coeFn_clmApplyL (continuous_hom_mk (G := fun x ↦ (G x).symm) (continuous_bundle_symm G hG)) t
+  coeFn_clmSymmL hG t
 
 /-- **Equivalence of the `Lᵖ` norms.** Over a compact base, a continuous bundle isomorphism between
 bundles of finite rank changes `Lᵖ` norms at most by a constant factor in each direction. For one
@@ -150,16 +178,15 @@ equivalent. The constant depends neither on `p` nor on `μ`. -/
 theorem exists_norm_clmEquivL_le_and_le :
     ∃ C : ℝ, 0 < C ∧ ∀ (p : ℝ≥0∞) [Fact (1 ≤ p)] (μ : Measure M) (s : LpSection 𝕜 F E p μ),
       C⁻¹ * ‖s‖ ≤ ‖clmEquivL p μ hG s‖ ∧ ‖clmEquivL p μ hG s‖ ≤ C * ‖s‖ := by
-  have hG' := continuous_hom_mk (G := fun x ↦ (G x).symm) (continuous_bundle_symm G hG)
   obtain ⟨C₁, hC₁, h₁⟩ := exists_forall_opNorm_le_of_continuous_bundle (continuous_hom_mk hG)
-  obtain ⟨C₂, hC₂, h₂⟩ := exists_forall_opNorm_le_of_continuous_bundle hG'
+  obtain ⟨C₂, hC₂, h₂⟩ := exists_norm_symm_le hG
   have hC : 0 < C₁ + C₂ + 1 := by positivity
   refine ⟨C₁ + C₂ + 1, hC, fun p _ μ s ↦ ⟨?_, ?_⟩⟩
   · rw [inv_mul_le_iff₀ hC]
-    calc ‖s‖ = ‖clmApplyL p μ _ hG' (clmEquivL p μ hG s)‖ :=
+    calc ‖s‖ = ‖clmSymmL p μ hG (clmEquivL p μ hG s)‖ :=
           congrArg norm ((clmEquivL p μ hG).symm_apply_apply s).symm
       _ ≤ C₂ * ‖clmEquivL p μ hG s‖ :=
-          (clmApplyL p μ _ hG').le_of_opNorm_le (norm_clmApplyL_le hG' hC₂ (.of_forall h₂)) _
+          (clmSymmL p μ hG).le_of_opNorm_le (norm_clmSymmL_le hG hC₂ h₂) _
       _ ≤ (C₁ + C₂ + 1) * ‖clmEquivL p μ hG s‖ := by gcongr; linarith
   · calc ‖clmEquivL p μ hG s‖ ≤ C₁ * ‖s‖ :=
           (clmApplyL p μ _ (continuous_hom_mk hG)).le_of_opNorm_le

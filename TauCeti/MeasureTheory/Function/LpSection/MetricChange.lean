@@ -57,7 +57,7 @@ namespace TauCeti
 
 variable {𝕜 B F F' : Type*} [RCLike 𝕜] [TopologicalSpace B]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F] [FiniteDimensional 𝕜 F]
-  [NormedAddCommGroup F'] [NormedSpace 𝕜 F'] [FiniteDimensional 𝕜 F']
+  [NormedAddCommGroup F'] [NormedSpace 𝕜 F']
   {E : B → Type*} [TopologicalSpace (TotalSpace F E)] [∀ x, NormedAddCommGroup (E x)]
   [∀ x, InnerProductSpace 𝕜 (E x)] [∀ x, CompleteSpace (E x)] [FiberBundle F E]
   [VectorBundle 𝕜 F E] [ContinuousFiberNorm F E]
@@ -67,7 +67,6 @@ variable {𝕜 B F F' : Type*} [RCLike 𝕜] [TopologicalSpace B]
   {G : ∀ x, E x ≃L[𝕜] E' x}
   (hG : Continuous fun z : TotalSpace F E ↦ TotalSpace.mk' F' z.proj (G z.proj z.snd))
 
-omit [FiniteDimensional 𝕜 F'] in
 include hG in
 /-- The metric change unitaries of a continuous bundle isomorphism are continuous in charts. -/
 theorem isContinuousBundleMap_metricChangeUnitary :
