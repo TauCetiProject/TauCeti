@@ -7,8 +7,15 @@ module
 
 public import TauCeti.Probability.LevyProcesses.LargeJumpSum
 public import TauCeti.Probability.LevyProcesses.ShellSum
+import Mathlib.MeasureTheory.Measure.LevyConvergence
+import Mathlib.Probability.Independence.CharacteristicFunction
+import TauCeti.MeasureTheory.Measure.Measurability
 import TauCeti.Probability.BrownianMotion.LevyTriplet
+import TauCeti.Probability.Independence.Sup
+import TauCeti.Probability.LevyProcesses.CompensatedSmallJumps
+import TauCeti.Probability.LevyProcesses.Limit
 import TauCeti.Probability.PointProcess.Poisson.Independence
+import TauCeti.Topology.UniformSpace.LocallyUniformConvergence.Order
 
 /-!
 # Lévy processes from a Brownian motion and a Poisson random measure
@@ -19,13 +26,23 @@ synthesis assembles a Lévy process with triplet `T` from the independent parts 
 large-jump sum `L_t = ∫_{(0,t] × {|r| > 1}} r N(ds, dr)` and the compensated sum `M_t` of the marks
 of size at most `1`.
 
-This file proves two facts about these parts. The process `b t + σ B_t + L_t` is a Lévy process,
-with triplet `(b, σ², ν|_{|r| > 1})`; no moment of the large jumps is needed. And `M` and `L` have
-independent paths, since they are built from the points of `N` with marks in the disjoint sets
-`{|r| ≤ 1}` and `{|r| > 1}`.
+This file proves that `Y_t = b t + σ B_t + M_t + L_t` is a Lévy process and that the law of `Y_1`
+has the triplet `T`. The integral defining `M` need not converge absolutely, so `M` is only an
+almost sure locally uniform limit of the compensated sums over the marks with
+`(n + 1)⁻¹ < |r| ≤ 1`. Both facts about `M`, that it is a Lévy process and the characteristic
+function of `M_1`, pass to this limit. The summands of `Y` are independent: `B` does not depend on
+`N`, and `M` and `L` are built from the points of `N` with marks in the disjoint sets `{|r| ≤ 1}`
+and `{|r| > 1}`.
+
+The process `b t + σ B_t + L_t` without the small jumps is treated on the way. It is a Lévy process
+with triplet `(b, σ², ν|_{|r| > 1})`; no moment of the large jumps is needed.
 
 ## Main results
 
+* `TauCeti.Probability.IsPoissonRandomMeasure.isLevyProcess_drift_add_brownian_add_jumps`:
+  `b t + σ B_t + M_t + L_t` is a Lévy process.
+* `TauCeti.Probability.IsPoissonRandomMeasure.hasLevyTriplet_map_drift_add_brownian_add_jumps`:
+  its law at time `1` has the triplet `(b, σ², ν)`.
 * `TauCeti.Probability.IsPoissonRandomMeasure.isLevyProcess_drift_add_brownian_add_largeJumpSum`:
   `b t + σ B_t + L_t` is a Lévy process.
 * `IsPoissonRandomMeasure.hasLevyTriplet_map_drift_add_brownian_add_largeJumpSum`:
@@ -43,7 +60,7 @@ independent paths, since they are built from the points of `N` with marks in the
 
 public section
 
-open Filter MeasureTheory ProbabilityTheory Set
+open Complex Filter MeasureTheory ProbabilityTheory Set
 open scoped NNReal Topology
 
 namespace TauCeti.Probability
@@ -77,21 +94,39 @@ private theorem compensatedSmallJumps_eq_restrict (ν : Measure ℝ) (t : ℝ≥
   · rw [compensatedSmallJumps_eq_zero_of_not_exists_tendsto hc,
       compensatedSmallJumps_eq_zero_of_not_exists_tendsto (by simpa only [h] using hc)]
 
+/-- If `Z` is independent of the Poisson random measure `N`, then the path of the large-jump sum of
+`N` and `Z` are jointly independent of the path of the compensated sum of the small marks of `N`. -/
+private theorem indepFun_largeJumpSum_prodMk_compensatedSmallJumps {β : Type*} [MeasurableSpace β]
+    {Λ : Measure (ℝ≥0 × ℝ)} (hN : IsPoissonRandomMeasure P N Λ) {Z : Ω → β}
+    (hZ : AEMeasurable Z P) (hZN : IndepFun Z N P) (ν : Measure ℝ) :
+    IndepFun (fun ω ↦ ((fun t ↦ largeJumpSum N t ω), Z ω))
+      (fun ω t ↦ compensatedSmallJumps N ν t ω) P := by
+  have := hN.isProbabilityMeasure
+  have hS : MeasurableSet ((univ : Set ℝ≥0) ×ˢ {r : ℝ | |r| ≤ 1}) :=
+    MeasurableSet.univ.prod (measurableSet_le measurable_norm measurable_const)
+  have hL : MeasurableSet ((univ : Set ℝ≥0) ×ˢ {r : ℝ | 1 < |r|}) :=
+    MeasurableSet.univ.prod (measurableSet_lt measurable_const measurable_norm)
+  have hd : Disjoint {r : ℝ | 1 < |r|} {r : ℝ | |r| ≤ 1} :=
+    disjoint_left.2 fun _ h₁ h₂ ↦ (mem_ofPred.1 h₁).not_ge (mem_ofPred.1 h₂)
+  have hr {A : Set (ℝ≥0 × ℝ)} (hA : MeasurableSet A) := Measure.measurable_restrict hA
+  -- `N` on the large marks and `Z` are together independent of `N` on the small marks.
+  have hind := (hN.indepFun_restrict hL hS (hd.set_prod_right univ univ)).prodMk_left
+    (hZN.comp measurable_id ((hr hL).prodMk (hr hS))) ((hr hL).comp hN.measurable).aemeasurable hZ
+    ((hr hS).comp hN.measurable).aemeasurable
+  simp only [compensatedSmallJumps_eq_restrict (N := N), largeJumpSum_eq_restrict (N := N)]
+  exact hind.comp
+    ((Measurable.of_eval fun t ↦ measurable_largeJumpSum measurable_id t).prodMap measurable_id)
+    (Measurable.of_eval fun t ↦ measurable_compensatedSmallJumps measurable_id ν t)
+
 /-- **The small and the large jumps are independent.** For a Poisson random measure `N` on
 `ℝ≥0 × ℝ`, of any intensity, the path of the compensated sum `M` of its marks of size at most `1`
 is independent of the path of the sum `L` of its marks of size larger than `1`. -/
 theorem IsPoissonRandomMeasure.indepFun_compensatedSmallJumps_largeJumpSum
     {Λ : Measure (ℝ≥0 × ℝ)} (hN : IsPoissonRandomMeasure P N Λ) (ν : Measure ℝ) :
     IndepFun (fun ω t ↦ compensatedSmallJumps N ν t ω) (fun ω t ↦ largeJumpSum N t ω) P := by
-  have hd : Disjoint {r : ℝ | |r| ≤ 1} {r : ℝ | 1 < |r|} :=
-    disjoint_left.2 fun _ h₁ h₂ ↦ (mem_ofPred.1 h₂).not_ge (mem_ofPred.1 h₁)
-  simp only [compensatedSmallJumps_eq_restrict (N := N), largeJumpSum_eq_restrict (N := N)]
-  exact (hN.indepFun_restrict
-      (MeasurableSet.univ.prod (measurableSet_le measurable_norm measurable_const))
-      (MeasurableSet.univ.prod (measurableSet_lt measurable_const measurable_norm))
-      (hd.set_prod_right univ univ)).comp
-    (Measurable.of_eval fun t ↦ measurable_compensatedSmallJumps measurable_id ν t)
-    (Measurable.of_eval fun t ↦ measurable_largeJumpSum measurable_id t)
+  have := hN.isProbabilityMeasure
+  exact ((indepFun_largeJumpSum_prodMk_compensatedSmallJumps hN (Z := fun _ ↦ ())
+    aemeasurable_const (indepFun_const_left () N) ν).comp measurable_fst measurable_id).symm
 
 /-! ### Drift, Brownian motion and large jumps -/
 
@@ -154,6 +189,70 @@ theorem IsPoissonRandomMeasure.hasLevyTriplet_map_drift_add_brownian_add_largeJu
   simpa only [Function.comp_def, NNReal.coe_one, mul_one] using
     (indepFun_drift_add_brownian_largeJumpSum hBN T.drift √(T.gaussVar : ℝ)).comp
       (measurable_pi_apply 1) (measurable_pi_apply 1)
+
+/-! ### Adding the compensated small jumps -/
+
+/-- **The Lévy–Itô synthesis.** Let `T = (b, σ², ν)` be a triplet, `N` a Poisson random measure of
+intensity `ds ⊗ ν` and `B` a Brownian motion with measurable coordinates whose path is independent
+of `N`. Then `b t + σ B_t + M_t + L_t` is a Lévy process, where `M` is the compensated sum of the
+marks of `N` of size at most `1` and `L` is the sum of its marks of size larger than `1`. -/
+theorem IsPoissonRandomMeasure.isLevyProcess_drift_add_brownian_add_jumps
+    (hN : IsPoissonRandomMeasure P N (nnvolume.prod T.levyMeasure)) (hB : IsBrownianReal B P)
+    (hBm : ∀ t, Measurable (B t)) (hBN : IndepFun (fun ω t ↦ B t ω) N P) :
+    IsLevyProcess (fun t ω ↦ T.drift * t + √(T.gaussVar : ℝ) * B t ω +
+      compensatedSmallJumps N T.levyMeasure t ω + largeJumpSum N t ω) P := by
+  have hν := T.setLIntegral_sq_lt_top
+  -- The compensated small jumps are a locally uniform limit of Lévy processes.
+  have hM : IsLevyProcess (compensatedSmallJumps N T.levyMeasure) P :=
+    .of_ae_tendstoLocallyUniformly
+      (fun n ↦ hN.isLevyProcess_compensatedShellSum (measure_smallJumpShell_lt_top hν n))
+      (measurable_compensatedSmallJumps hN.measurable _)
+      ((hN.ae_tendstoUniformlyOn_compensatedShellSum hν).mono fun _ h ↦
+        tendstoLocallyUniformly_of_forall_tendstoUniformlyOn_Iic h)
+  have hφ : Measurable fun (x : (ℝ≥0 → ℝ) × (ℝ≥0 → ℝ)) (t : ℝ≥0) ↦
+      T.drift * t + √(T.gaussVar : ℝ) * x.2 t + x.1 t := by fun_prop
+  have hind := (indepFun_largeJumpSum_prodMk_compensatedSmallJumps hN
+    (Measurable.of_eval hBm).aemeasurable hBN T.levyMeasure).comp hφ measurable_id
+  convert (hN.isLevyProcess_drift_add_brownian_add_largeJumpSum hB hBm hBN).add hM hind using 3
+  exact add_right_comm _ _ _
+
+/-- **The triplet of the Lévy–Itô synthesis.** Let `T = (b, σ², ν)` be a triplet, `N` a Poisson
+random measure of intensity `ds ⊗ ν` and `B` a pre-Brownian motion whose path is independent of
+`N`. Then the law at time `1` of `b t + σ B_t + M_t + L_t` has the triplet `T`, where `M` is the
+compensated sum of the marks of `N` of size at most `1` and `L` is the sum of its marks of size
+larger than `1`. -/
+theorem IsPoissonRandomMeasure.hasLevyTriplet_map_drift_add_brownian_add_jumps
+    (hN : IsPoissonRandomMeasure P N (nnvolume.prod T.levyMeasure)) (hB : IsPreBrownianReal B P)
+    (hBN : IndepFun (fun ω t ↦ B t ω) N P) :
+    HasLevyTriplet (P.map fun ω ↦ T.drift + √(T.gaussVar : ℝ) * B 1 ω +
+      compensatedSmallJumps N T.levyMeasure 1 ω + largeJumpSum N 1 ω) T := by
+  have := hN.isProbabilityMeasure
+  have hν := T.setLIntegral_sq_lt_top
+  have hMm := measurable_compensatedSmallJumps hN.measurable T.levyMeasure 1
+  have hLm := measurable_largeJumpSum hN.measurable 1
+  have hB1 := hB.aemeasurable 1
+  have hφ : Measurable fun x : (ℝ≥0 → ℝ) × ℝ ↦
+      T.drift + √(T.gaussVar : ℝ) * x.2 + x.1 1 := by fun_prop
+  have hind : IndepFun (fun ω ↦ T.drift + √(T.gaussVar : ℝ) * B 1 ω + largeJumpSum N 1 ω)
+      (compensatedSmallJumps N T.levyMeasure 1) P :=
+    (indepFun_largeJumpSum_prodMk_compensatedSmallJumps hN hB1
+      (hBN.comp (measurable_pi_apply 1) measurable_id) T.levyMeasure).comp hφ
+      (measurable_pi_apply 1)
+  refine hasLevyTriplet_iff.2 fun u ↦ ?_
+  -- The characteristic function of the compensated small jumps is the limit of those of the shells.
+  have hM : charFun (P.map (compensatedSmallJumps N T.levyMeasure 1)) u =
+      cexp (∫ r in {r : ℝ | |r| ≤ 1}, (cexp ((u * r : ℝ) * I) - 1 - (u * r : ℝ) * I)
+        ∂T.levyMeasure) := by
+    have hlim := tendstoInDistribution_of_ae_tendsto (l := atTop)
+      (fun n ↦ (measurable_compensatedShellSum hN.measurable T.levyMeasure n 1).aemeasurable)
+      hMm.aemeasurable ((hN.ae_tendstoUniformlyOn_compensatedShellSum hν).mono fun _ h ↦
+        (h 1).tendsto_at self_mem_Iic)
+    simpa using tendsto_nhds_unique (hlim.tendsto_charFun u)
+      (hN.tendsto_charFun_map_compensatedShellSum hν 1 u)
+  simp only [add_right_comm _ (compensatedSmallJumps N T.levyMeasure 1 _)]
+  rw [IndepFun.charFun_map_fun_add_eq_mul (by fun_prop) hMm.aemeasurable hind, Pi.mul_apply, hM,
+    (hN.hasLevyTriplet_map_drift_add_brownian_add_largeJumpSum hB hBN).charFun_eq,
+    ← Complex.exp_add, T.exponent_restrict_one_lt_abs_add]
 
 end Synthesis
 

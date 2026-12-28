@@ -132,6 +132,17 @@ theorem TauCeti.Examples.GromovHausdorffProkhorov.not_tendsto_rootedGHPEDist_ver
 
 section Classes
 
+/-- No subsequence of the rooted classes of `n + 1` points at mutual distances `1` converges,
+whatever the roots and the probability measures. -/
+theorem TauCeti.Examples.GromovHausdorffProkhorov.not_tendsto_toRootedGHPSpace_vertices
+    (x : ∀ n, Vertices (n + 1)) (μ : ∀ n, ProbabilityMeasure (Vertices (n + 1))) {φ : ℕ → ℕ}
+    (hφ : StrictMono φ) (p : RootedGHPSpace) :
+    ¬ Tendsto (fun n ↦ toRootedGHPSpace (Vertices (φ n + 1)) (x (φ n)) (μ (φ n))) atTop (𝓝 p) :=
+  fun hlim ↦ not_tendsto_rootedGHPEDist_vertices x (fun n ↦ (μ n : Measure (Vertices (n + 1)))) hφ
+    (p.measure : Measure p.Rep) p.root <| by
+      simpa only [← edist_toRootedGHPSpace, RootedGHPSpace.toRootedGHPSpace_rep] using
+        tendsto_iff_edist_tendsto_0.1 hlim
+
 /-- The rooted classes that give one unrooted class form a compact set. -/
 example (q : GHPSpace) : IsCompact {p : RootedGHPSpace | p.forgetRoot = q} :=
   isCompact_singleton.preimage_forgetRoot
@@ -154,10 +165,7 @@ theorem TauCeti.Examples.GromovHausdorffProkhorov.not_isCompact_closure_toRooted
     ¬ IsCompact (closure (range fun n ↦ toRootedGHPSpace (Vertices (n + 1)) (x n) (μ n))) := by
   intro h
   obtain ⟨p, -, φ, hφ, hlim⟩ := h.tendsto_subseq fun n ↦ subset_closure (mem_range_self n)
-  refine not_tendsto_rootedGHPEDist_vertices x (fun n ↦ (μ n : Measure (Vertices (n + 1)))) hφ
-    (p.measure : Measure p.Rep) p.root ?_
-  simpa only [← edist_toRootedGHPSpace, RootedGHPSpace.toRootedGHPSpace_rep, Function.comp_apply]
-    using tendsto_iff_edist_tendsto_0.1 hlim
+  exact not_tendsto_toRootedGHPSpace_vertices x μ hφ p hlim
 
 /-- The covering hypothesis is needed: the rooted classes of `n + 1` points at mutual distances `1`
 have diameters at most `1`, but their closure is not compact, whatever the roots and the

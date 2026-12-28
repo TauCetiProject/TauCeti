@@ -21,7 +21,7 @@ For a commutative ring `k` (nontrivial where the statement needs it, e.g. a fiel
   immersion `Spec k ⟶ Spec A` with every `x_n ↦ 0` is a thickening, but its ideal `I` is not
   nilpotent: `x_{m+1}^m` is a nonzero element of `I^m` for every `m`. A definition of thickenings
   asking for a nilpotent ideal would reject it. Every finitely generated subideal of `I` is
-  nilpotent (`isNilpotent_of_fg_le_ker_evalZero`).
+  nilpotent (`isNilpotent_of_fg_of_le_ker_evalZero`).
 * **Affine spaces are formally smooth.** For a scheme `S`, `𝔸(σ; S) ⟶ S` is formally smooth: it is
   the base change of `Spec ℤ[x_i, i ∈ σ] ⟶ Spec ℤ`, and a lift across a square-zero thickening
   amounts to lifting the coordinates. For `σ` empty it is an isomorphism, hence formally étale.
@@ -100,7 +100,7 @@ theorem ker_evalZero_le_nilradical : RingHom.ker (evalZero k) ≤ nilradical (A 
   exact hle hp
 
 /-- Every finitely generated subideal of the kernel of evaluation at zero is nilpotent. -/
-theorem isNilpotent_of_fg_le_ker_evalZero {J : Ideal (A k)} (hJ : J.FG)
+theorem isNilpotent_of_fg_of_le_ker_evalZero {J : Ideal (A k)} (hJ : J.FG)
     (h : J ≤ RingHom.ker (evalZero k)) : IsNilpotent J :=
   hJ.isNilpotent_iff_le_nilradical.mpr (h.trans (ker_evalZero_le_nilradical k))
 

@@ -12,7 +12,6 @@ import Mathlib.MeasureTheory.Constructions.BorelSpace.WithTop
 import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import TauCeti.MeasureTheory.Measure.Count.Enumeration
 import TauCeti.MeasureTheory.Measure.Measurability
-import TauCeti.Probability.Process.OscillationExit
 import TauCeti.Probability.Process.SkorokhodSpace.Filtration
 import TauCeti.Probability.Process.SkorokhodSpace.Measurable
 import TauCeti.Topology.Order.Cadlag.Jumps
@@ -29,7 +28,9 @@ the jumps against it.
 
 The measure of a measurable set `A` counts the jump times `s` with `(s, x s - x (s-)) ∈ A`
 (`TauCeti.Cadlag.jumpPointMeasure_apply`), and the measure vanishes exactly at the continuous
-paths (`TauCeti.Cadlag.jumpPointMeasure_eq_zero_iff`). Integrals against the measure are sums over
+paths (`TauCeti.Cadlag.jumpPointMeasure_eq_zero_iff`). If `A` contains no point `(s, 0)`, its
+measure is `0` exactly when `(s, x s - x (s-)) ∉ A` for every time `s`
+(`TauCeti.Cadlag.jumpPointMeasure_apply_eq_zero_iff`). Integrals against the measure are sums over
 the jumps (`TauCeti.Cadlag.lintegral_jumpPointMeasure`). Over a window `(a, b]` of times, the sum of
 a function vanishing near `0` is a finite sum
 (`TauCeti.Cadlag.setLIntegral_jumpPointMeasure_Ioc_prod` and, for functions with values in a Banach
@@ -126,6 +127,16 @@ theorem lintegral_jumpPointMeasure [TopologicalSpace E] [AddGroup E] [Measurable
   refine tsum_subtype_eq_of_support_subset (f := fun s ↦ f (s, x s - leftLim x s))
     (s := {s | leftLim x s ≠ x s}) fun s hs h ↦ hs ?_
   simp only [h, sub_self, hf0]
+
+/-- The jump point measure does not charge a measurable set `A` which contains no point `(s, 0)` if
+and only if `(s, x s - x (s-)) ∉ A` for every time `s`. -/
+theorem jumpPointMeasure_apply_eq_zero_iff [TopologicalSpace E] [AddGroup E] [MeasurableSpace E]
+    (x : Cadlag E) {A : Set (ℝ≥0 × E)} (hA : MeasurableSet A) (hA0 : ∀ s, (s, 0) ∉ A) :
+    x.jumpPointMeasure A = 0 ↔ ∀ s, (s, x s - leftLim x s) ∉ A := by
+  rw [jumpPointMeasure_apply x hA, ENat.toENNReal_eq_zero, encard_eq_zero,
+    eq_empty_iff_forall_notMem]
+  refine forall_congr' fun s ↦ ⟨fun h hs ↦ h ⟨fun h0 ↦ hA0 s ?_, hs⟩, fun h hs ↦ h hs.2⟩
+  simpa [h0] using hs
 
 /-- A càdlàg path has no jump at time `0`. -/
 @[simp]
@@ -344,9 +355,7 @@ function of the path, for the Giry σ-algebra on measures. -/
 theorem measurable_jumpPointMeasure :
     Measurable (jumpPointMeasure : Cadlag E → Measure (ℝ≥0 × E)) := by
   have hterm (m n : ℕ) : Measurable (bandJumpMeasure (E := E) m n) := by
-    have hτ : Measurable (bandExit (E := E) m n) :=
-      ((adapted_canonicalFiltration E).isStoppingTime_oscillationExit (fun x ↦ x.isCadlag)
-        (by positivity) n).measurable'
+    have hτ : Measurable (bandExit (E := E) m n) := measurable_oscillationExit (by positivity) n
     have hj : Measurable fun y : Cadlag E ↦
         y (bandExit m n y).untopA - Function.leftLim y (bandExit m n y).untopA :=
       (measurable_eval₂.sub measurable_leftLim₂).comp (measurable_id.prodMk hτ.untopA)
