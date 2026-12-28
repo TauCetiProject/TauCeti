@@ -800,9 +800,8 @@ theorem eLpNorm_apply_le_of_forall_simpleFunc {T : Lp E r μ → Lp F s ν} (hT 
   have hTf := tendstoInMeasure_of_tendsto_Lp ((hT.tendsto f).comp hgf')
   have hle {b : ℝ≥0∞} (hb : Tendsto (fun n ↦ C * eLpNorm (g n) p μ) atTop (𝓝 b)) :
       eLpNorm (T f) q ν ≤ b :=
-    le_of_forall_gt_imp_ge_of_dense fun _ hc ↦
-      hTf.eLpNorm_le (.of_forall fun _ ↦ Lp.aestronglyMeasurable _)
-        ((hb.eventually_le_const hc).mono fun n ↦ (h _ (hgr n)).trans)
+    hTf.eLpNorm_le_of_tendsto (.of_forall fun _ ↦ Lp.aestronglyMeasurable _)
+      (.of_forall fun n ↦ h _ (hgr n)) hb
   by_cases hC : eLpNorm f p μ ≠ 0 ∨ C ≠ ∞
   · exact hle (ENNReal.Tendsto.const_mul (hgp p) hC)
   -- Otherwise `C = ∞` and `‖f‖_p = 0`, where multiplication by `C` is not continuous.
@@ -859,10 +858,9 @@ theorem eLpNorm_apply_le_of_forall_simpleFunc
       _ = M * eLpNorm (⇑(g n) - ⇑f.val) r μ := by
           rw [Submodule.coe_sub, eLpNorm_congr_ae ((Lp.coeFn_sub _ _).trans ((hu n).sub .rfl))]
   have hb := ENNReal.Tendsto.const_mul (a := (C : ℝ≥0∞)) (hgp p) (.inr ENNReal.coe_ne_top)
-  exact le_of_forall_gt_imp_ge_of_dense fun _ hc ↦
-    (tendstoInMeasure_of_tendsto_eLpNorm hs hlim).eLpNorm_le
-      (.of_forall fun _ ↦ AEEqFun.aestronglyMeasurable _)
-      ((hb.eventually_le_const hc).mono fun n ↦ (h _ _ (hμg n) (hu n)).trans)
+  exact (tendstoInMeasure_of_tendsto_eLpNorm hs hlim).eLpNorm_le_of_tendsto
+    (.of_forall fun _ ↦ AEEqFun.aestronglyMeasurable _)
+    (.of_forall fun n ↦ h _ _ (hμg n) (hu n)) hb
 
 end LinearMap
 

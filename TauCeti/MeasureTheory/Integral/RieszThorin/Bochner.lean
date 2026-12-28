@@ -192,9 +192,8 @@ private theorem eLpNorm_add_le_of_ne_top (hp_top : p ≠ ∞) {M₀ M₁ : ℝ�
       (.of_forall fun x ↦ by simp)
   have hb := ENNReal.Tendsto.const_mul (a := (↑(M₀ ^ (1 - θ) * M₁ ^ θ) : ℝ≥0∞)) (hgn p)
     (.inr ENNReal.coe_ne_top)
-  refine le_of_forall_gt_imp_ge_of_dense fun _ hc ↦
-    hmeas'.eLpNorm_le (.of_forall fun _ ↦ Lp.aestronglyMeasurable _)
-      ((hb.eventually_le_const hc).mono fun n ↦ le_trans ?_)
+  refine hmeas'.eLpNorm_le_of_tendsto (.of_forall fun _ ↦ Lp.aestronglyMeasurable _)
+    (.of_forall fun n ↦ ?_) hb
   rw [← eLpNorm_congr_ae (hg₀ n).coeFn_toLp]
   exact eLpNorm_apply_le_of_memLp T₀ T₁ h hθ hp hq h₀ h₁ _
     ((hgr n p₁).ae_eq (hg₀ n).coeFn_toLp.symm)
