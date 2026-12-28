@@ -39,7 +39,7 @@ variable {X Y : Scheme.{u}} (p : ℕ) [Fact p.Prime]
 
 section PerfectRing
 
-variable {R : Type u} [CommRing R] [CharP R p] [PerfectRing R p]
+variable {R : Type u} [CommRing R] [ExpChar R p] [PerfectRing R p]
 
 /-- Let `X` be locally of finite type over a perfect ring of characteristic `p`.
 For positive length, a morphism `f : X ⟶ Y` is locally of finite type if and only if

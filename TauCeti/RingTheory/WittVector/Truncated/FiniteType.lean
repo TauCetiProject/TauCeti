@@ -150,11 +150,12 @@ theorem finiteType_map_iff {n : ℕ} [NeZero n] (f : B →+* A)
 
 /-- Truncated Witt vectors preserve finite type over a perfect base of characteristic
 `p`. This includes the zero algebra, as needed for sections over empty opens. -/
-theorem finiteType_map [CharP B p] [PerfectRing B p] (n : ℕ) (f : B →+* A)
+theorem finiteType_map [ExpChar B p] [PerfectRing B p] (n : ℕ) (f : B →+* A)
     (hf : f.FiniteType) : (map (p := p) n f).FiniteType := by
   cases n with
   | zero => exact .of_surjective _ fun _ => ⟨0, Subsingleton.elim _ _⟩
   | succ n =>
+    have : CharP B p := (expChar_prime_iff B Fact.out).mp inferInstance
     have hp : (p : A) = 0 := by rw [← map_natCast f, CharP.cast_eq_zero B p, map_zero]
     exact (finiteType_map_iff f hp (powRingHom_finite hp f hf)).mpr hf
 
