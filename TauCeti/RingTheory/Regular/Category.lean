@@ -50,7 +50,8 @@ instance smulShortComplex_X₂_projective : Projective (M.smulShortComplex r).X�
   inferInstanceAs (Projective M)
 
 omit [Projective M] in
-/-- The first map of `ModuleCat.smulShortComplex M r` is multiplication by `r`, on elements. -/
+/-- The first map of `ModuleCat.smulShortComplex M r` is multiplication by `r`, on elements. This is
+not a `simp` lemma because `ModuleCat.smulShortComplex_f_eq_smul_id` rewrites the left-hand side. -/
 theorem smulShortComplex_f_apply (x : M) : (M.smulShortComplex r).f x = r • x := by
   rw [smulShortComplex_f_eq_smul_id]
   exact LinearMap.congr_fun ((hom_smul r (𝟙 M)).trans (congrArg (r • ·) hom_id)) x
