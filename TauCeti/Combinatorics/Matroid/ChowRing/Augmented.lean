@@ -324,7 +324,7 @@ theorem algHom_ext {A : Type*} [Semiring A] [Algebra R A]
 
 /-- An algebra map out of the augmented Chow ring into a graded algebra respects the gradings as
 soon as it sends every generator `x_F` and `y_e` into degree one. -/
-theorem map_mem_of_x_mem_of_y_mem {A : Type*} [CommRing A] [Algebra R A]
+theorem map_mem_of_x_mem_of_y_mem {A : Type*} [CommSemiring A] [Algebra R A]
     {𝒜 : ℕ → Submodule R A} [SetLike.GradedMonoid 𝒜] (f : M.AugmentedChowRing R →ₐ[R] A)
     (hx : ∀ F : M.Flat, f (x F) ∈ 𝒜 1) (hy : ∀ e : α, f (y e) ∈ 𝒜 1) {k : ℕ}
     {c : M.AugmentedChowRing R} (hc : c ∈ M.augmentedChowGrading R k) : f c ∈ 𝒜 k := by

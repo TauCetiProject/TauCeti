@@ -9,7 +9,6 @@ public import TauCeti.Combinatorics.Matroid.ChowRing.Augmented
 public import TauCeti.Combinatorics.Matroid.ChowRing.Basic
 
 import TauCeti.Algebra.BigOperators.Finprod
-import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 
 /-!
 # The augmented Chow ring modulo the classes `y_e` is the Chow ring

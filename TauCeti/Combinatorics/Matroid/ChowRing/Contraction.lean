@@ -36,7 +36,9 @@ what the pullback forgets. It raises degrees by the rank of `F`, and it satisfie
   on `C(M ／ F)` given by the pullback;
 * `φ(ψ(b)) = φ(y_F) b`, so that `φ ∘ ψ = 0` when `F` has positive rank.
 
-For the flat of loops `⊥`, `y_⊥ = 1`, and the two maps are mutually inverse.
+For the flat of loops `⊥`, `y_⊥ = 1`, and the two maps are mutually inverse
+(`Matroid.AugmentedChowRing.contractPushforward_bot_contractPullback` and
+`Matroid.AugmentedChowRing.contractPullback_bot_contractPushforward`).
 
 No looplessness is needed. These are the pullback and Gysin pushforward attached to a flat by
 Braden–Huh–Matherne–Proudfoot–Wang, through which the augmented Chow rings of the contractions of
@@ -52,21 +54,23 @@ pullback for the degree maps; neither statement is proved here.
 ## Main results
 
 * `Matroid.AugmentedChowRing.contractPullback_x_of_le`,
-  `Matroid.AugmentedChowRing.contractPullback_x_of_not_le`,
+  `Matroid.AugmentedChowRing.contractPullback_x_eq_zero_of_not_le`,
   `Matroid.AugmentedChowRing.contractPullback_y`: the values of the pullback on generators.
 * `Matroid.AugmentedChowRing.contractPullback_surjective`: the pullback is surjective.
 * `Matroid.AugmentedChowRing.contractPullback_yFlat_of_eRk_add_eq`,
-  `Matroid.AugmentedChowRing.contractPullback_yFlat_of_eRk_add_ne`: the pullback of `y_G`.
+  `Matroid.AugmentedChowRing.contractPullback_yFlat_eq_zero_of_eRk_add_ne`: the pullback of `y_G`.
 * `Matroid.AugmentedChowRing.contractPushforward_contractPullback`: `ψ(φ(a)) = y_F a`, and
   `Matroid.AugmentedChowRing.contractPushforward_unique`: this characterizes the pushforward.
 * `Matroid.AugmentedChowRing.contractPushforward_contractPullback_mul`: the projection formula.
 * `Matroid.AugmentedChowRing.contractPullback_contractPushforward`: `φ(ψ(b)) = φ(y_F) b`, and
-  `Matroid.AugmentedChowRing.contractPullback_contractPushforward_of_ne_bot`: `φ ∘ ψ = 0` for
-  `F ≠ ⊥`.
+  `Matroid.AugmentedChowRing.contractPullback_contractPushforward_eq_zero_of_ne_bot`:
+  `φ ∘ ψ = 0` for `F ≠ ⊥`.
 * `Matroid.AugmentedChowRing.isHomogeneous_contractPushforward`: the pushforward raises degrees
   by the rank of `F`.
-* `Matroid.AugmentedChowRing.contractPullback_bot_bijective`: for the flat of loops, the pullback
-  is an isomorphism, with inverse the pushforward.
+* `Matroid.AugmentedChowRing.contractPushforward_bot_contractPullback`,
+  `Matroid.AugmentedChowRing.contractPullback_bot_contractPushforward` and
+  `Matroid.AugmentedChowRing.contractPullback_bot_bijective`: for the flat of loops, the pullback
+  is bijective, with inverse the pushforward.
 
 ## References
 
@@ -165,7 +169,9 @@ private theorem contractPullbackAlgHom_x (G : M.Flat) :
   by_cases hG : G = ⊤
   · subst hG
     rw [x_top, map_zero, contractPullbackX_of_le F le_top,
-      show iciOrderIso F ⟨⊤, mem_Ici.2 le_top⟩ = ⊤ from (iciOrderIso F).map_top, x_top]
+      show iciOrderIso F ⟨⊤, mem_Ici.2 le_top⟩ = ⊤ by
+        rw [← (iciOrderIso F).map_top]
+        exact congrArg _ (Subtype.ext (Ici.coe_top F).symm), x_top]
   · exact lift_x hG
 
 private theorem contractPullbackAlgHom_y (e : α) :
@@ -199,14 +205,14 @@ theorem contractPullback_x_of_le {G : M.Flat} (h : F ≤ G) :
   (contractPullbackAlgHom_x F G).trans (contractPullbackX_of_le F h)
 
 @[simp]
-theorem contractPullback_x_of_not_le {G : M.Flat} (h : ¬F ≤ G) :
+theorem contractPullback_x_eq_zero_of_not_le {G : M.Flat} (h : ¬F ≤ G) :
     contractPullback R F (x G) = 0 :=
   (contractPullbackAlgHom_x F G).trans (contractPullbackX_of_not_le F h)
 
 /-- The pullback sends the class `x_{G ∪ F}` of the flat of `M` corresponding to a flat `G` of
 `M ／ F` to `x_G`. -/
 @[simp]
-theorem contractPullback_x_symm (G : (M ／ (F : Set α)).Flat) :
+theorem contractPullback_x_iciOrderIso_symm (G : (M ／ (F : Set α)).Flat) :
     contractPullback R F (x ((iciOrderIso F).symm G)) = x G := by
   rw [contractPullback_x_of_le F ((iciOrderIso F).symm G).property]
   simp
@@ -229,7 +235,7 @@ private theorem contractPullback_liftPoly
     MvPolynomial.algHom_ext fun v ↦ by
       rcases v with G | e <;>
         simp only [AlgHom.comp_apply, liftPoly, aeval_X, Sum.elim_inl, Sum.elim_inr,
-          GradedAlgHom.coe_toAlgHom, contractPullback_x_symm, contractPullback_y,
+          GradedAlgHom.coe_toAlgHom, contractPullback_x_iciOrderIso_symm, contractPullback_y,
           Ideal.Quotient.mkₐ_eq_mk, mk_X_inl, mk_X_inr]
   exact DFunLike.congr_fun this p
 
@@ -269,7 +275,7 @@ theorem contractPullback_yFlat_of_eRk_add_eq {G : M.Flat}
 
 /-- When the ranks of `G` and `F` do not add up to the rank of `G ⊔ F`, the pullback kills
 `y_G`. -/
-theorem contractPullback_yFlat_of_eRk_add_ne {G : M.Flat}
+theorem contractPullback_yFlat_eq_zero_of_eRk_add_ne {G : M.Flat}
     (h : M.eRk G + M.eRk F ≠ M.eRk (G ⊔ F : M.Flat)) :
     contractPullback R F (yFlat G) = 0 := by
   classical
@@ -283,9 +289,9 @@ theorem contractPullback_yFlat_of_eRk_add_ne {G : M.Flat}
   exact Finset.disjoint_coe.1 (hIF.mono_left hJ.subset).symm
 
 /-- The pullback kills `y_F` unless `F` is the flat of loops. -/
-theorem contractPullback_yFlat_self_of_ne_bot (hF : F ≠ ⊥) :
+theorem contractPullback_yFlat_self_eq_zero_of_ne_bot (hF : F ≠ ⊥) :
     contractPullback R F (yFlat F) = 0 := by
-  refine contractPullback_yFlat_of_eRk_add_ne F fun h ↦ hF (Flat.eRk_eq_zero_iff.1 ?_)
+  refine contractPullback_yFlat_eq_zero_of_eRk_add_ne F fun h ↦ hF (Flat.eRk_eq_zero_iff.1 ?_)
   rw [sup_idem] at h
   have htop : M.eRk F ≠ ⊤ := (M.isRkFinite_set (F : Set α)).eRk_lt_top.ne
   lift M.eRk F to ℕ using htop with r
@@ -300,7 +306,9 @@ private noncomputable abbrev annYFlat : Ideal (M.AugmentedChowRing R) :=
 
 private theorem mk_x_eq_zero_of_not_le {G : M.Flat} (h : ¬F ≤ G) :
     Ideal.Quotient.mk (annYFlat (R := R) F) (x G) = 0 :=
-  Ideal.Quotient.eq_zero_iff_mem.2 (yFlat_mul_x_eq_zero_of_not_le h)
+  Ideal.Quotient.eq_zero_iff_mem.2 <| LinearMap.mem_ker.2 <| by
+    rw [LinearMap.mulLeft_apply]
+    exact yFlat_mul_x_eq_zero_of_not_le h
 
 /-- The algebra map `C(M ／ F) → C(M) / ann(y_F)` sending `x_G` to the class of `x_{G ∪ F}` and
 `y_e` to the class of `y_e`. -/
@@ -336,7 +344,7 @@ private theorem contractSection_contractPullback (a : M.AugmentedChowRing R) :
       · simp only [AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk, GradedAlgHom.coe_toAlgHom,
           contractPullback_x_of_le F hG, contractSection_x, OrderIso.symm_apply_apply]
       · simp only [AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk, GradedAlgHom.coe_toAlgHom,
-          contractPullback_x_of_not_le F hG, map_zero, mk_x_eq_zero_of_not_le F hG]
+          contractPullback_x_eq_zero_of_not_le F hG, map_zero, mk_x_eq_zero_of_not_le F hG]
   exact DFunLike.congr_fun this a
 
 variable (R) in
@@ -388,10 +396,11 @@ theorem contractPullback_contractPushforward (b : (M ／ (F : Set α)).Augmented
 
 /-- For a flat `F` other than the flat of loops, the pushforward followed by the pullback is
 zero. -/
-theorem contractPullback_contractPushforward_of_ne_bot (hF : F ≠ ⊥)
+theorem contractPullback_contractPushforward_eq_zero_of_ne_bot (hF : F ≠ ⊥)
     (b : (M ／ (F : Set α)).AugmentedChowRing R) :
     contractPullback R F (contractPushforward R F b) = 0 := by
-  rw [contractPullback_contractPushforward, contractPullback_yFlat_self_of_ne_bot F hF, zero_mul]
+  rw [contractPullback_contractPushforward, contractPullback_yFlat_self_eq_zero_of_ne_bot F hF,
+    zero_mul]
 
 /-- The pushforward raises degrees by the rank of `F`. -/
 theorem isHomogeneous_contractPushforward :
@@ -403,16 +412,30 @@ theorem isHomogeneous_contractPushforward :
   refine SetLike.GradedMul.mul_mem (yFlat_mem_augmentedChowGrading F) ?_
   -- `IsHomogeneous` is by definition `IsWeightedHomogeneous 1`.
   have hw : p.IsWeightedHomogeneous 1 k := (mem_homogeneousSubmodule _ _).1 hp
+  rw [liftPoly]
   refine hw.aeval_mem fun v ↦ ?_
   rcases v with G | e
   exacts [x_mem_augmentedChowGrading _, y_mem_augmentedChowGrading _]
 
-/-- For the flat of loops `⊥`, the pullback `C(M) → C(M ／ ⊥)` is bijective; its inverse is the
-pushforward, as `y_⊥ = 1`. -/
+/-- For the flat of loops `⊥`, the pushforward is a left inverse of the pullback, as
+`y_⊥ = 1`. -/
+theorem contractPushforward_bot_contractPullback (a : M.AugmentedChowRing R) :
+    contractPushforward R ⊥ (contractPullback R (⊥ : M.Flat) a) = a := by
+  rw [contractPushforward_contractPullback, yFlat_bot, one_mul]
+
+/-- For the flat of loops `⊥`, the pushforward is a right inverse of the pullback, as
+`y_⊥ = 1`. -/
+theorem contractPullback_bot_contractPushforward
+    (b : (M ／ ((⊥ : M.Flat) : Set α)).AugmentedChowRing R) :
+    contractPullback R (⊥ : M.Flat) (contractPushforward R ⊥ b) = b := by
+  rw [contractPullback_contractPushforward, yFlat_bot, map_one, one_mul]
+
+/-- For the flat of loops `⊥`, the pullback `C(M) → C(M ／ ⊥)` is bijective, with inverse the
+pushforward. -/
 theorem contractPullback_bot_bijective :
-    Function.Bijective (contractPullback R (⊥ : M.Flat)) := by
-  refine ⟨fun a b h ↦ ?_, contractPullback_surjective ⊥⟩
-  simpa using congrArg (contractPushforward R ⊥) h
+    Function.Bijective (contractPullback R (⊥ : M.Flat)) :=
+  Function.bijective_iff_has_inverse.2 ⟨contractPushforward R ⊥,
+    contractPushforward_bot_contractPullback, contractPullback_bot_contractPushforward⟩
 
 end AugmentedChowRing
 
