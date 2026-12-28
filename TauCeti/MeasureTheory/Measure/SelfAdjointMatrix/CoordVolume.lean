@@ -61,12 +61,103 @@ public section
 
 noncomputable section
 
-open MeasureTheory Module
+open MeasureTheory Module Matrix
 open scoped ENNReal ComplexOrder TauCeti.SelfAdjointMatrix
 
 namespace TauCeti.SelfAdjointMatrix
 
-variable {𝕜 : Type*} [RCLike 𝕜] {m : ℕ}
+variable (𝕜 : Type*) [RCLike 𝕜] (m : ℕ)
+
+/-- Half the real dimension of the scalar field: `1 / 2` for `ℝ` and `1` for `ℂ`. -/
+def theta : ℝ := (finrank ℝ 𝕜 : ℝ) / 2
+
+/-- The constant `θ` is half the real dimension of the field. -/
+theorem theta_def : theta 𝕜 = (finrank ℝ 𝕜 : ℝ) / 2 :=
+  (rfl)
+
+/-- Over the real numbers `θ = 1 / 2`. -/
+@[simp]
+theorem theta_real : theta ℝ = 1 / 2 := by
+  rw [theta_def, finrank_self, Nat.cast_one]
+
+/-- Over the complex numbers `θ = 1`. -/
+@[simp]
+theorem theta_complex : theta ℂ = 1 := by
+  rw [theta_def, Complex.finrank_real_complex, Nat.cast_ofNat, div_self two_ne_zero]
+
+/-- The cone of positive definite matrices, in the real space of self-adjoint matrices. -/
+def posCone : Set (selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) :=
+  {X | (X : Matrix (Fin m) (Fin m) 𝕜).PosDef}
+
+/-- The cone of positive definite matrices as a set. -/
+theorem posCone_def :
+    posCone 𝕜 m = {X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) |
+      (X : Matrix (Fin m) (Fin m) 𝕜).PosDef} :=
+  (rfl)
+
+variable {𝕜 m}
+
+/-- Membership in the cone is positive definiteness. -/
+@[simp]
+theorem mem_posCone {X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)} :
+    X ∈ posCone 𝕜 m ↔ (X : Matrix (Fin m) (Fin m) 𝕜).PosDef :=
+  Iff.rfl
+
+/-- The cone of positive definite matrices is open. -/
+theorem isOpen_posCone : IsOpen (posCone 𝕜 m) :=
+  isOpen_setOfPred_posDef_selfAdjoint
+
+/-- The cone of positive definite matrices is measurable. -/
+theorem measurableSet_posCone [MeasurableSpace 𝕜] [BorelSpace 𝕜] :
+    MeasurableSet (posCone 𝕜 m) :=
+  isOpen_posCone.measurableSet
+
+/-! ### The real determinant -/
+
+/-- The determinant of a self-adjoint matrix, as a real number. -/
+def hdet (X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) : ℝ :=
+  RCLike.re (X : Matrix (Fin m) (Fin m) 𝕜).det
+
+/-- The defining formula of `hdet`. -/
+theorem hdet_def (X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) :
+    hdet X = RCLike.re (X : Matrix (Fin m) (Fin m) 𝕜).det :=
+  (rfl)
+
+/-- The determinant of a self-adjoint matrix is the real number `hdet X`. -/
+@[simp]
+theorem ofReal_hdet (X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) :
+    (hdet X : 𝕜) = (X : Matrix (Fin m) (Fin m) 𝕜).det :=
+  (selfAdjoint.isHermitian_coe X).ofReal_re_det
+
+/-- The norm of the determinant of a self-adjoint matrix. -/
+theorem norm_det_coe (X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) :
+    ‖(X : Matrix (Fin m) (Fin m) 𝕜).det‖ = |hdet X| := by
+  rw [← ofReal_hdet, RCLike.norm_ofReal]
+
+/-- The determinant is positive on the cone. -/
+theorem hdet_pos {X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)}
+    (hX : X ∈ posCone 𝕜 m) : 0 < hdet X := by
+  rw [← RCLike.ofReal_pos (K := 𝕜), ofReal_hdet]
+  exact (mem_posCone.1 hX).det_pos
+
+/-- The congruence by `C` multiplies the determinant by `|det C| ^ 2`. -/
+@[simp]
+theorem hdet_selfAdjointConjugate (C : Matrix (Fin m) (Fin m) 𝕜)
+    (X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) :
+    hdet (selfAdjointConjugate ℝ C X) = ‖C.det‖ ^ 2 * hdet X := by
+  rw [hdet_def, hdet_def, re_det_coe_selfAdjointConjugate_apply]
+
+/-- The determinant is continuous on the self-adjoint matrices. -/
+@[fun_prop]
+theorem continuous_hdet : Continuous (hdet (𝕜 := 𝕜) (m := m)) :=
+  RCLike.continuous_re.comp continuous_subtypeVal.matrix_det
+
+/-- Congruence by an invertible matrix preserves the cone. -/
+theorem selfAdjointConjugate_mem_posCone_iff {C : Matrix (Fin m) (Fin m) 𝕜} (hC : C.det ≠ 0)
+    {X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)} :
+    selfAdjointConjugate ℝ C X ∈ posCone 𝕜 m ↔ X ∈ posCone 𝕜 m := by
+  rw [mem_posCone, mem_posCone, coe_selfAdjointConjugate_apply, ← star_eq_conjTranspose]
+  exact ((isUnit_iff_isUnit_det C).2 hC.isUnit).posDef_star_right_conjugate_iff
 
 variable (𝕜 m) in
 /-- The exponent `h = n / m = 1 + d (m - 1) / 2` of the self-adjoint `m × m` matrices over `𝕜`,
@@ -78,6 +169,12 @@ def dimDivRank : ℝ :=
 /-- The defining formula of `dimDivRank`. -/
 theorem dimDivRank_def : dimDivRank 𝕜 m = 1 + finrank ℝ 𝕜 * ((m : ℝ) - 1) / 2 :=
   (rfl)
+
+/-- The exponent of the determinant density in terms of the field constant. -/
+theorem dimDivRank_eq_one_add_theta_mul :
+    dimDivRank 𝕜 m = 1 + theta 𝕜 * (m - 1) := by
+  rw [dimDivRank_def, theta_def]
+  ring
 
 /-- For real symmetric matrices, `h = (m + 1) / 2`. -/
 @[simp]
@@ -165,15 +262,14 @@ variable (𝕜 m) in
 with `h = dimDivRank 𝕜 m` and `dX = coordVolume 𝕜 m`; it vanishes off the cone. It is invariant
 under every invertible congruence (`map_selfAdjointConjugate_invMeasure`). -/
 def invMeasure : Measure (selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) :=
-  ((coordVolume 𝕜 m).restrict {X | (X : Matrix (Fin m) (Fin m) 𝕜).PosDef}).withDensity
-    fun X ↦ ENNReal.ofReal (RCLike.re (X : Matrix (Fin m) (Fin m) 𝕜).det ^ (-dimDivRank 𝕜 m))
+  ((coordVolume 𝕜 m).restrict (posCone 𝕜 m)).withDensity
+    fun X ↦ ENNReal.ofReal (hdet X ^ (-dimDivRank 𝕜 m))
 
 /-- The defining formula of `invMeasure`. -/
 theorem invMeasure_def :
     invMeasure 𝕜 m =
-      ((coordVolume 𝕜 m).restrict {X | (X : Matrix (Fin m) (Fin m) 𝕜).PosDef}).withDensity
-        fun X ↦ ENNReal.ofReal (RCLike.re (X : Matrix (Fin m) (Fin m) 𝕜).det ^
-          (-dimDivRank 𝕜 m)) :=
+      ((coordVolume 𝕜 m).restrict (posCone 𝕜 m)).withDensity
+        fun X ↦ ENNReal.ofReal (hdet X ^ (-dimDivRank 𝕜 m)) :=
   (rfl)
 
 /-- The invariant measure is σ-finite. -/
@@ -185,13 +281,12 @@ instance sigmaFinite_invMeasure : SigmaFinite (invMeasure 𝕜 m) := by
 `(det X) ^ (-h) dX`. -/
 theorem lintegral_invMeasure (f : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) → ℝ≥0∞) :
     ∫⁻ X, f X ∂invMeasure 𝕜 m =
-      ∫⁻ X in {X | (X : Matrix (Fin m) (Fin m) 𝕜).PosDef},
-        ENNReal.ofReal (RCLike.re (X : Matrix (Fin m) (Fin m) 𝕜).det ^ (-dimDivRank 𝕜 m)) * f X
+      ∫⁻ X in posCone 𝕜 m,
+        ENNReal.ofReal (hdet X ^ (-dimDivRank 𝕜 m)) * f X
           ∂coordVolume 𝕜 m := by
   have hmeas : Measurable fun X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) ↦
-      ENNReal.ofReal (RCLike.re (X : Matrix (Fin m) (Fin m) 𝕜).det ^ (-dimDivRank 𝕜 m)) :=
-    (RCLike.continuous_re.comp (continuous_subtypeVal.matrix_det)).measurable.pow_const
-      _ |>.ennreal_ofReal
+      ENNReal.ofReal (hdet X ^ (-dimDivRank 𝕜 m)) :=
+    continuous_hdet.measurable.pow_const _ |>.ennreal_ofReal
   rw [invMeasure_def, lintegral_withDensity_eq_lintegral_mul_non_measurable _ hmeas
     (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top)]
   simp only [Pi.mul_apply]
@@ -200,29 +295,24 @@ theorem lintegral_invMeasure (f : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin
 measure of the cone is preserved by the congruence `X ↦ C * X * Cᴴ`. -/
 theorem map_selfAdjointConjugate_invMeasure {C : Matrix (Fin m) (Fin m) 𝕜} (hC : C.det ≠ 0) :
     (invMeasure 𝕜 m).map (Matrix.selfAdjointConjugate ℝ C) = invMeasure 𝕜 m := by
-  set P := {X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) |
-    (X : Matrix (Fin m) (Fin m) 𝕜).PosDef}
+  set P := posCone 𝕜 m
   set ρ : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) → ℝ≥0∞ := fun X ↦
-    ENNReal.ofReal (RCLike.re (X : Matrix (Fin m) (Fin m) 𝕜).det ^ (-dimDivRank 𝕜 m))
+    ENNReal.ofReal (hdet X ^ (-dimDivRank 𝕜 m))
   have hpos : 0 < ‖C.det‖ := norm_pos_iff.2 hC
-  have hunit : IsUnit C := (Matrix.isUnit_iff_isUnit_det C).2 (isUnit_iff_ne_zero.2 hC)
   have hP (X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) :
-      Matrix.selfAdjointConjugate ℝ C X ∈ P ↔ X ∈ P := by
-    simp only [P, Set.mem_ofPred_eq, Matrix.coe_selfAdjointConjugate_apply,
-      ← Matrix.star_eq_conjTranspose]
-    exact Matrix.IsUnit.posDef_star_right_conjugate_iff hunit
+      Matrix.selfAdjointConjugate ℝ C X ∈ P ↔ X ∈ P :=
+    selfAdjointConjugate_mem_posCone_iff hC
   -- On the cone, the density at `X` is `|det C| ^ (2 h)` times the density at `C * X * Cᴴ`.
   have hρ (X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) (hX : X ∈ P) :
       ρ X = ENNReal.ofReal (‖C.det‖ ^ (2 * dimDivRank 𝕜 m)) *
         ρ (Matrix.selfAdjointConjugate ℝ C X) := by
-    have hdet : 0 ≤ RCLike.re (X : Matrix (Fin m) (Fin m) 𝕜).det :=
-      Matrix.PosSemidef.re_det_nonneg (Matrix.PosDef.posSemidef hX)
-    simp only [ρ, Matrix.re_det_coe_selfAdjointConjugate_apply]
-    rw [← ENNReal.ofReal_mul (by positivity), Real.mul_rpow (by positivity) hdet, ← mul_assoc,
+    have hnonneg := (hdet_pos hX).le
+    simp only [ρ, hdet_selfAdjointConjugate]
+    rw [← ENNReal.ofReal_mul (by positivity), Real.mul_rpow (by positivity) hnonneg,
+      ← mul_assoc,
       ← Real.rpow_natCast, ← Real.rpow_mul hpos.le, ← Real.rpow_add hpos, Nat.cast_ofNat,
       mul_neg, add_neg_cancel, Real.rpow_zero, one_mul]
-  have hPm : MeasurableSet P :=
-    (Matrix.isOpen_setOfPred_posDef_selfAdjoint (n := Fin m) (𝕜 := 𝕜)).measurableSet
+  have hPm : MeasurableSet P := measurableSet_posCone
   -- The congruence is a linear bijection whose derivative is itself.
   have habs := Matrix.abs_det_selfAdjointConjugate C
   set L := Matrix.selfAdjointConjugate ℝ C

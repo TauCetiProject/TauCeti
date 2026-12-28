@@ -58,7 +58,10 @@ theorem map_hermInv_symmetricLebesgue (p : ℕ) :
     lintegral_withDensity_eq_lintegral_mul _ hg hf]
   refine (SelfAdjointMatrix.lintegral_posCone_comp_hermInv (symmetricLebesgue p) f).trans
     (setLIntegral_congr_fun SelfAdjointMatrix.measurableSet_posCone fun A _ ↦ ?_)
-  simp only [SelfAdjointMatrix.two_mul_dimDivRank_real, SelfAdjointMatrix.hdet_def,
+  have hexp : 2 * SelfAdjointMatrix.dimDivRank ℝ p = p + 1 := by
+    rw [SelfAdjointMatrix.dimDivRank_real]
+    ring
+  simp only [hexp, SelfAdjointMatrix.hdet_def,
     RCLike.re_to_real, Pi.mul_apply]
 
 end TauCeti
