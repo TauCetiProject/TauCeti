@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.AtkinLehner.LevelOne
-public import TauCeti.NumberTheory.ModularForms.Fricke.OldSpace
+public import TauCeti.NumberTheory.ModularForms.Fricke.Normalized
 
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
 
