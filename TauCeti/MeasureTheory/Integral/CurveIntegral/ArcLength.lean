@@ -38,7 +38,8 @@ integrals, as in the definition of the modulus of a path family.
 * `TauCeti.arcLengthMeasure_Ioc`: for a continuous path, the arc-length measure gives a
   subinterval `(s, t]` of `[0, 1]` the length of `γ` on `[s, t]`.
 * `TauCeti.lineIntegral_const`: `∫_γ c ds = c · length(γ)`.
-* `TauCeti.lineIntegral_sq_le`: the Cauchy–Schwarz inequality `(∫_γ ρ ds)² ≤ length(γ) ∫_γ ρ² ds`.
+* `TauCeti.sq_lineIntegral_le_mul_lineIntegral_sq`: the Cauchy–Schwarz inequality
+  `(∫_γ ρ ds)² ≤ length(γ) ∫_γ ρ² ds`.
 * `TauCeti.arcLengthMeasure_lineMap`: the arc-length measure of a segment `t ↦ p + t (q - p)` is
   `|q - p|` times Lebesgue measure on `[0, 1]`.
 * `TauCeti.lineIntegral_lineMap`, `TauCeti.lineIntegral_lineMap_add_smul`: the line integral along
@@ -315,7 +316,7 @@ theorem lineIntegral_const_path (x : E) (ρ : E → ℝ≥0∞) : lineIntegral (
 
 /-- The Cauchy–Schwarz inequality for line integrals: `(∫_γ ρ ds)² ≤ length(γ) · ∫_γ ρ² ds`. No
 measurability of `ρ` is needed. Both sides are `∞` for a path of infinite length. -/
-theorem lineIntegral_sq_le (γ : ℝ → E) (ρ : E → ℝ≥0∞) :
+theorem sq_lineIntegral_le_mul_lineIntegral_sq (γ : ℝ → E) (ρ : E → ℝ≥0∞) :
     lineIntegral γ ρ ^ 2 ≤ arcLength γ 0 1 * lineIntegral γ (fun x => ρ x ^ 2) := by
   by_cases h : arcLength γ 0 1 = ∞
   · simp [h]
@@ -404,7 +405,7 @@ theorem inv_le_setLIntegral_sq_of_one_le_lineIntegral {v : V} (hv : ‖v‖ = 1)
     (hℓ : 0 < ℓ) {ρ : V → ℝ≥0∞}
     (h : 1 ≤ lineIntegral (AffineMap.lineMap p (p + ℓ • v) : ℝ → V) ρ) :
     (ENNReal.ofReal ℓ)⁻¹ ≤ ∫⁻ s in Icc 0 ℓ, ρ (p + s • v) ^ 2 := by
-  have hcs := lineIntegral_sq_le (AffineMap.lineMap p (p + ℓ • v) : ℝ → V) ρ
+  have hcs := sq_lineIntegral_le_mul_lineIntegral_sq (AffineMap.lineMap p (p + ℓ • v) : ℝ → V) ρ
   rw [arcLength, (isGeodesicSegment_lineMap _ _).eVariationOn_eq, edist_dist, dist_self_add_right,
     norm_smul, hv, mul_one, Real.norm_of_nonneg hℓ.le,
     lineIntegral_lineMap_add_smul hv p hℓ.le fun x => ρ x ^ 2] at hcs
