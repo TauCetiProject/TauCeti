@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.LinearAlgebra.Trace
 import Mathlib.Analysis.InnerProductSpace.Trace
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Sum
 
 /-!
 # The trace of `[T, T*]` on an invariant subspace
@@ -17,7 +18,8 @@ Let `T` be an endomorphism of an inner product space with an adjoint `T*`, and `
 finite-dimensional subspace invariant under `T` and under `[T, T*] = T T* - T* T`. The trace of
 `[T, T*]` on `W` is positive unless `W` is invariant under `T*`: in an orthonormal basis `b` of `W`
 it is `∑ i, (‖T* (b i)‖² - ‖T (b i)‖²)`, and the Hilbert-Schmidt norm of `T` on `W` equals that of
-the compression of `T*` to `W`.
+the compression of `T*` to `W`
+(`OrthonormalBasis.sum_norm_sq_apply_eq_sum_norm_sq_starProjection`).
 
 The operators `T` and `S = T*` are given by the relation `⟪T x, y⟫ = ⟪x, S y⟫`, so that the result
 also applies to an adjoint pair for a positive definite bilinear form on a space without a chosen
@@ -25,8 +27,6 @@ norm.
 
 ## Main results
 
-* `OrthonormalBasis.sum_norm_sq_apply_eq_sum_norm_sq_starProjection`: the equality of the two
-  Hilbert-Schmidt norms.
 * `LinearMap.trace_restrict_commutator_pos`: positivity, for an inner product space over `ℝ` or
   `ℂ`.
 * `LinearMap.BilinForm.trace_restrict_commutator_pos`: positivity, for a real vector space with a
@@ -41,21 +41,6 @@ open scoped InnerProductSpace
 section InnerProductSpace
 
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
-
-/-- For an operator `T` mapping `W` to itself, with adjoint `S`, the Hilbert-Schmidt norm of `T` on
-`W` is that of the compression of `S` to `W`. -/
-theorem OrthonormalBasis.sum_norm_sq_apply_eq_sum_norm_sq_starProjection {ι : Type*} [Fintype ι]
-    {W : Submodule 𝕜 E} [W.HasOrthogonalProjection] (b : OrthonormalBasis ι 𝕜 W)
-    {T S : E →ₗ[𝕜] E} (hTS : ∀ x y, ⟪T x, y⟫_𝕜 = ⟪x, S y⟫_𝕜) (hT : ∀ x ∈ W, T x ∈ W) :
-    ∑ i, ‖T (b i)‖ ^ 2 = ∑ i, ‖W.starProjection (S (b i))‖ ^ 2 := by
-  have h1 (i) : ‖T (b i)‖ ^ 2 = ∑ j, ‖⟪T (b i), (b j : E)⟫_𝕜‖ ^ 2 :=
-    (b.sum_sq_norm_inner_left ⟨T (b i), hT _ (b i).property⟩).symm
-  have h2 (j) : ‖W.starProjection (S (b j))‖ ^ 2 = ∑ i, ‖⟪(b i : E), S (b j)⟫_𝕜‖ ^ 2 := by
-    refine (b.sum_sq_norm_inner_right (W.orthogonalProjectionOnto (S (b j)))).symm.trans ?_
-    exact Finset.sum_congr rfl fun i _ ↦ by
-      rw [Submodule.inner_orthogonalProjectionOnto_eq_of_mem_left]
-  simp only [h1, h2, hTS]
-  exact Finset.sum_comm
 
 /-- **The trace of `[T, T*]` on an invariant subspace is positive** unless the subspace is also
 invariant under `T*`. Here `S` is the adjoint of `T`, and the finite-dimensional subspace `W` is

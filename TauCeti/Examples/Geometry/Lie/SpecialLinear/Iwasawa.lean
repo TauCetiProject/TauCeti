@@ -149,20 +149,14 @@ theorem coe_diagonalElt : (diagonalElt I : LeftInvariantDerivation I SL₂) = el
 /-- `𝔞 = ℝ · diag(1, -1)` is maximal abelian in `𝔭`. -/
 theorem isMaximalAbelianInP_diagonalLine :
     (θ₂).differential.IsMaximalAbelianInP (diagonalLine I) := by
-  refine LieEquiv.isMaximalAbelianInP_of_ker_ad_inf_cartanP_le (H := elt I 1 0 0) ?_ ?_
-    (diagonalElt I).property ?_
-  · intro X hX
-    obtain ⟨t, rfl⟩ := (mem_diagonalLine I).1 hX
-    exact (elt_mem_cartanP_iff I).2 rfl
-  · intro X hX Y hY
-    obtain ⟨t, rfl⟩ := (mem_diagonalLine I).1 hX
-    obtain ⟨s, rfl⟩ := (mem_diagonalLine I).1 hY
-    simp [lie_elt]
-  · rintro X ⟨hX, -⟩
-    obtain ⟨a, b, c, rfl⟩ := exists_eq_elt I X
-    rw [SetLike.mem_coe, LinearMap.mem_ker, LieAlgebra.ad_apply, lie_elt, ← elt_zero,
-      elt_inj] at hX
-    refine (mem_diagonalLine I).2 ⟨a, (elt_inj I).2 ⟨rfl, ?_, ?_⟩⟩ <;> linarith [hX.2.1, hX.2.2]
+  -- `𝔞` consists of the trace-zero diagonal matrices
+  convert CartanInvolution.isMaximalAbelianInP_comap_specialLinearDiagonal I 1
+  ext X
+  obtain ⟨a, b, c, rfl⟩ := exists_eq_elt I X
+  refine Iff.trans ?_ (mem_specialLinearDiagonal_iff 1 ℝ
+    (realSpecialLinearLieEquiv I (Fin 2) (elt I a b c))).symm
+  rw [mem_diagonalLine, coe_realSpecialLinearLieEquiv_elt]
+  simp [Matrix.IsDiag, Pairwise, Fin.forall_fin_two]
 
 /-- **The restricted root spaces of `SL₂(ℝ)`**: `[[a, b], [c, -a]]` lies in `𝔤_μ` exactly when
 `μ(diag(1, -1)) a = 0`, `μ(diag(1, -1)) b = 2 b` and `μ(diag(1, -1)) c = -2 c`. So `𝔤_μ` is `ℝE₁₂`
