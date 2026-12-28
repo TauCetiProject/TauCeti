@@ -220,6 +220,18 @@ theorem eventually_modelLattice_eq_span (hX : topologicalKrullDim X ≤ 1)
   simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.restrictScalars_apply]
   exact congrArg (Submodule.span (X.stalkSubring x)) (e.toEquiv.image_symm_image s)
 
+/-- On an integral scheme with Noetherian underlying space of dimension at most one,
+two bundle models of the same rational vector space agree at all but finitely many points. -/
+theorem eventually_modelLattice_eq (F : FiniteLocallyFreeSheaf X)
+    (f : ((genericFiber X).obj F).obj ≃ₗ[X.functionField] V) (hX : topologicalKrullDim X ≤ 1) :
+    ∀ᶠ x in cofinite, modelLattice E e x = modelLattice F f x := by
+  have := Module.Finite.equiv e
+  let b := Module.Free.chooseBasis X.functionField V
+  have hb := Set.finite_range b
+  filter_upwards [E.eventually_modelLattice_eq_span e hX hb b.span_eq,
+    F.eventually_modelLattice_eq_span f hX hb b.span_eq] with x he hf
+  exact he.trans hf.symm
+
 end
 
 section Curve
@@ -239,12 +251,8 @@ theorem exists_open_forall_eq_modelLattice (hX : topologicalKrullDim X ≤ 1) (x
       ∀ y ∈ U, L y = modelLattice E f y := by
   obtain ⟨f, hf⟩ := exists_modelLattice_eq E e x (L x)
   have he : ∀ᶠ y in cofinite, L y = modelLattice E f y := by
-    have := Module.Finite.equiv e
-    let b := Module.Free.chooseBasis X.functionField V
-    have hb := Set.finite_range b
-    filter_upwards [hfin, E.eventually_modelLattice_eq_span e hX hb b.span_eq,
-      E.eventually_modelLattice_eq_span f hX hb b.span_eq] with y hy h₁ h₂
-    exact hy.trans (h₁.trans h₂.symm)
+    filter_upwards [hfin, E.eventually_modelLattice_eq e E f hX] with y hy he
+    exact hy.trans he
   let S := {y | L y ≠ modelLattice E f y}
   have hs : S.Finite := Filter.eventually_cofinite.mp he
   have hc : IsClosed S := by

@@ -93,28 +93,27 @@ theorem relativeDegree_determinantDivisor (hd : topologicalKrullDim X ≤ 1) :
   classical
   choose L hf hl he hg heq using exists_common_lattice g
   let e := ((finiteProjectiveModules _).ι.mapIso g.symm).toLinearEquiv
-  let b := Module.Free.chooseBasis X.functionField ((genericFiber X).obj E).obj
-  have hb := Set.finite_range b
   obtain ⟨H, f, h⟩ := exists_forall_modelLattice_eq_of_eventually_eq L E
     (LinearEquiv.refl _ _) hd (by
-      filter_upwards [E.eventually_modelLattice_eq_span (LinearEquiv.refl _ _) hd hb b.span_eq,
-        F.eventually_modelLattice_eq_span e hd hb b.span_eq] with x hx hy
+      filter_upwards [E.eventually_modelLattice_eq (LinearEquiv.refl _ _) F e hd] with x hx
       rw [modelLattice_refl] at hx ⊢
       apply heq
       rw [modifiedLattice_eq_modelLattice]
-      exact (hx.trans hy.symm).le)
+      exact hx.le)
   let i := (finiteProjectiveModules _).isoMk f.toModuleIso
   have hi (x : X) : modifiedLattice i.symm x = L x := by
-    rw [modifiedLattice_eq_modelLattice]
-    exact h x
+    rw [modifiedLattice_symm]
+    unfold i
+    rw [ModuleCat.fullSubcategory_isoMk_restrictScalars, ← modelLattice_def, h]
   obtain ⟨u, hu, -⟩ := (existsUnique_genericFiber_map_eq_iff_forall_point i.hom).mpr
     fun x ↦ (modifiedLattice_symm_le_iff i x).mp ((hi x).le.trans (he x))
-  have hm (x : X) : Set.MapsTo i.hom.hom (H.localLattice x) (modifiedLattice g x) := by
+  obtain ⟨v, hv, -⟩ := (existsUnique_genericFiber_map_eq_iff_forall_point (i ≪≫ g).hom).mpr (by
+    intro x w hw
+    rw [Iso.trans_hom, ObjectProperty.FullSubcategory.comp_hom, ModuleCat.comp_apply,
+      ← mem_modifiedLattice_iff]
     have hh := (hi x).le.trans (hg x)
-    rw [modifiedLattice_symm] at hh
-    exact fun _ hv ↦ hh (Submodule.mem_map_of_mem hv)
-  obtain ⟨v, hv, -⟩ := (existsUnique_genericFiber_map_eq_iff_forall_point (i ≪≫ g).hom).mpr
-    fun x w hw ↦ (mem_modifiedLattice_iff g x _).mp (hm x hw)
+    rw [modifiedLattice_symm, Submodule.map_le_iff_le_comap] at hh
+    simpa only [Submodule.mem_comap, LinearMap.restrictScalars_apply] using hh hw)
   have : IsIso ((genericFiber X).map u) := hu.symm ▸ i.isIso_hom
   have : IsIso ((genericFiber X).map v) := hv.symm ▸ (i ≪≫ g).isIso_hom
   have hu' := relativeDegree_determinantDivisor_of_map k hd u
