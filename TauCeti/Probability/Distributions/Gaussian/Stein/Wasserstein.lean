@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 public import Mathlib.Topology.EMetricSpace.Lipschitz
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Basic
 public import TauCeti.Probability.Distributions.Gaussian.Stein.Solution
 import TauCeti.Analysis.Calculus.MeanValue.Quadratic
 import TauCeti.Analysis.Calculus.FDeriv.Remainder
 import TauCeti.Analysis.Calculus.Taylor.LipschitzDeriv
+import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Gaussian.Real
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.KantorovichRubinstein
 import TauCeti.Probability.Distributions.Gaussian.Integrable
@@ -50,6 +52,8 @@ against `μ` are controlled by the supremum, while they increase to `∫ |x| dμ
 * `TauCeti.Probability.integrable_deriv_comp_of_mem_steinClass`,
   `TauCeti.Probability.integrable_mul_comp_of_mem_steinClass`: for `f` in the Stein class,
   `f′(Y)` is integrable for a finite measure, and `X f(Y)` is integrable for integrable `X`.
+* `TauCeti.Probability.integral_mul_deriv_comp_eq_condExp_of_mem_steinClass`: for `f` in the Stein
+  class and `W` measurable with respect to `m`, `E[S f′(W)] = E[E[S | m] f′(W)]`.
 * `TauCeti.Probability.abs_integral_deriv_comp_mul_le_of_mem_steinClass`: for `f` in the Stein
   class and integrable `Z`, `|∫ f′(W) Z| ≤ √(2/π) ∫ |Z|`.
 * `TauCeti.Probability.abs_integral_deriv_mul_sub_le_of_mem_steinClass`: for `f` in the Stein
@@ -145,6 +149,20 @@ theorem integrable_mul_comp_of_mem_steinClass {Ω : Type*} {mΩ : MeasurableSpac
   obtain ⟨hfd, hf1, -, -⟩ := mem_steinClass.1 hf
   exact hX.mul_bdd (hfd.continuous.comp_aestronglyMeasurable hY.aestronglyMeasurable)
     (.of_forall fun ω => (Real.norm_eq_abs _).trans_le (hf1 _))
+
+/-- **Conditioning in Stein's method.** For `f` in the Stein class and `W` measurable with respect
+to a σ-algebra `m`, `f′(W)` is `m`-measurable and bounded, so it does not distinguish an integrable
+`S` from its conditional expectation: `E[S f′(W)] = E[E[S | m] f′(W)]`. -/
+theorem integral_mul_deriv_comp_eq_condExp_of_mem_steinClass {Ω : Type*} {m mΩ : MeasurableSpace Ω}
+    {P : Measure Ω} {f : ℝ → ℝ} (hf : f ∈ steinClass) (hm : m ≤ mΩ) [SigmaFinite (P.trim hm)]
+    {W S : Ω → ℝ} (hW : AEStronglyMeasurable[m] W P) (hS : Integrable S P) :
+    ∫ ω, S ω * deriv f (W ω) ∂P = ∫ ω, P[S | m] ω * deriv f (W ω) ∂P := by
+  obtain ⟨-, -, hf2, hf3⟩ := mem_steinClass.1 hf
+  have hd := hf3.continuous.comp_aestronglyMeasurable hW
+  have h := TauCeti.MeasureTheory.integral_condExp_smul hm hS hd
+    (hS.mul_bdd (hd.mono hm) (.of_forall fun ω => (Real.norm_eq_abs _).trans_le (hf2 (W ω))))
+  simp only [smul_eq_mul] at h
+  exact h.symm
 
 /-- For `f` in the Stein class, `|f′| ≤ √(2/π)` gives `|∫ f′(W) Z| ≤ √(2/π) ∫ |Z|` for every
 integrable `Z`. -/

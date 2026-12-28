@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.DividedPower
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Differential
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Map
@@ -25,7 +26,9 @@ repeating matrix calculations after scalar extension.
 More generally, let `φ` be a homomorphism from a vector group to an affine group `G`. The
 differential of `φ` takes values in tangent vectors that act nilpotently on every finitely generated
 representation of `G`, over any commutative ring
-(`TauCeti.AdditiveGroup.isNilpotent_comoduleDifferential_derivationComp`).
+(`TauCeti.AdditiveGroup.isNilpotent_comoduleDifferential_derivationComp`). If `φ` is a homomorphism
+from `𝔾ₐ`, then the image of the unit tangent vector acts by the first divided-power operator of `φ`
+(`TauCeti.AdditiveGroup.dividedPower_one_eq_differential`).
 
 The tangent normalization is `TauCeti.AdditiveGroup.gaTangentLinearEquiv`. The application to
 root subgroups follows `TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Root.Adjoint`. The
@@ -72,6 +75,22 @@ theorem gaTangentLinearEquiv_symm_eq_smul_symm_one (c : B) :
       c • (gaTangentLinearEquiv (R := R) (B := B)).symm 1 := by
   rw [gaTangentLinearEquiv_symm_eq_smul_mapValue,
     gaTangentLinearEquiv_symm_eq_smul_mapValue (1 : B), one_smul]
+
+/-- The tangent vector with parameter `c` takes a coordinate function of `𝔾ₐ` to `c` times its
+linear coefficient. -/
+theorem algEquivSelf_gaTangentLinearEquiv_symm_apply (c : B) (a : SymmetricAlgebra R R) :
+    Bialgebra.CounitAlgebra.algEquivSelf R (SymmetricAlgebra R R) B
+      ((gaTangentLinearEquiv (R := R) (B := B)).symm c a) = coeff R 1 a • c := by
+  suffices h : (Bialgebra.CounitAlgebra.algEquivSelf R (SymmetricAlgebra R R) B).toLinearMap ∘ₗ
+      ((gaTangentLinearEquiv (R := R) (B := B)).symm c).toLinearMap =
+        (coeff R 1).smulRight c from LinearMap.congr_fun h a
+  refine (monomialBasis R).ext fun n ↦ ?_
+  rw [LinearMap.comp_apply, Derivation.coeFn_coe, AlgEquiv.toLinearMap_apply, monomialBasis_apply,
+    LinearMap.smulRight_apply, coeff_pow]
+  obtain rfl | hn := eq_or_ne n 1
+  · rw [pow_one, ite_eq_left rfl, one_smul, ← gaTangentLinearEquiv_apply,
+      LinearEquiv.apply_symm_apply]
+  · rw [tangent_ι_pow_eq_zero _ _ hn, map_zero, ite_eq_right hn, zero_smul]
 
 end Semiring
 
@@ -138,6 +157,21 @@ theorem range_derivationCompLieHom_eq_span (B : Type v) [CommRing B] [Algebra R 
     exact ⟨(gaTangentLinearEquiv (R := R) (B := B)).symm c,
       by rw [gaTangentLinearEquiv_symm_eq_smul_symm_one, map_smul,
         derivationCompLieHom_apply]⟩
+
+/-- **The first divided-power operator of an additive one-parameter subgroup** is the action of its
+derivative, the image of the unit tangent vector under the differential. -/
+theorem dividedPower_one_eq_differential (V : Type*) [AddCommGroup V] [Module R V] [Comodule R H V]
+    (φ : H →ₐc[R] SymmetricAlgebra R R) :
+    dividedPower V φ.toCoalgHom 1 = Comodule.differential (R := R) (H := H) (M := V)
+      (derivationComp (B := R) φ ((gaTangentLinearEquiv (R := R) (B := R)).symm 1)) := by
+  ext v
+  rw [dividedPower_apply, Comodule.differential_apply]
+  refine congrArg (fun f ↦ LinearMap.tensorComponent f _) (LinearMap.ext fun h ↦ ?_)
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, Derivation.coeFn_coe, AlgEquiv.toLinearMap_apply,
+    algEquivSelf_derivationComp_apply, algEquivSelf_gaTangentLinearEquiv_symm_apply]
+  -- Both sides are the linear coefficient of `φ h`, for two coercions of `φ`.
+  simp only [CoalgHom.toLinearMap_eq_ofClass, LinearMap.coe_ofClass, BialgHom.coe_toCoalgHom,
+    BialgHom.coe_toAlgHom, smul_eq_mul, mul_one]
 
 /-- The image of a tangent vector under the differential of a homomorphism from a vector group acts
 nilpotently on every representation on a finitely generated module. -/
