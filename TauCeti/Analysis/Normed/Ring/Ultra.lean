@@ -79,6 +79,7 @@ In an ultrametric ring with multiplicative seminorm, if `‖x + y‖ ≤ 1` and 
   ring.
 * `Subring.unitClosedBall`: the closed unit ball of an ultrametric seminormed ring with
   `‖1‖ = 1`, an open subring.
+* `RingHom.unitClosedBallMap`: a contractive ring homomorphism restricts to the closed unit balls.
 * `Subring.leftContractive`: the subring of the elements of an ultrametric seminormed ring by which
   left multiplication does not increase norms, even if `‖1‖ ≠ 1`. It contains the elements of norm
   at most one (`Subring.mem_leftContractive_of_norm_le_one`), and it is `Subring.unitClosedBall` if
@@ -112,6 +113,7 @@ In an ultrametric ring with multiplicative seminorm, if `‖x + y‖ ≤ 1` and 
 * `TauCeti.norm_one_add_pow_eq_one`: if `‖2‖ = 1` and `‖q‖ < 1`, then `‖1 + q ^ m‖ = 1` for
   every `m`; `TauCeti.one_le_norm_one_add_inv_pow_mul_pow`: if `‖q‖ < 1` and `n < k`, then
   `1 ≤ ‖1 + (q ^ k)⁻¹ * q ^ n‖`.
+* `TauCeti.unitsBallSubgroup` and `TauCeti.mem_unitsBallSubgroup`: units near one.
 * `TauCeti.norm_mul_sub_one_le` and `TauCeti.norm_mul_sub_one_lt`: binary multiplication bounds
   near `1` (closed for `0 ≤ B ≤ 1`, strict for `0 < ε ≤ 1`) over any ultrametric seminormed ring
   (without commutativity).
@@ -342,6 +344,39 @@ theorem Subring.isOpen_unitClosedBall : IsOpen (Subring.unitClosedBall R : Set R
   (IsUltrametricDist.closedBall_openAddSubgroup R one_pos).isOpen'
 
 end UnitClosedBall
+
+section UnitClosedBallMap
+
+variable {R S T : Type*} [SeminormedRing R] [IsUltrametricDist R] [NormOneClass R]
+  [SeminormedRing S] [IsUltrametricDist S] [NormOneClass S]
+  [SeminormedRing T] [IsUltrametricDist T] [NormOneClass T]
+
+/-- The restriction of a contractive ring homomorphism to the closed unit balls. -/
+def RingHom.unitClosedBallMap (f : R →+* S) (hf : ∀ a, ‖f a‖ ≤ ‖a‖) :
+    Subring.unitClosedBall R →+* Subring.unitClosedBall S :=
+  f.restrict _ _ fun a ha ↦
+    Subring.mem_unitClosedBall.mpr ((hf a).trans (Subring.mem_unitClosedBall.mp ha))
+
+/-- The restriction of `f` to the closed unit balls takes the values of `f`. -/
+@[simp]
+theorem RingHom.coe_unitClosedBallMap (f : R →+* S) (hf : ∀ a, ‖f a‖ ≤ ‖a‖)
+    (a : Subring.unitClosedBall R) : (f.unitClosedBallMap hf a : S) = f a :=
+  (rfl)
+
+/-- The identity restricts to the identity of the closed unit ball. -/
+@[simp]
+theorem RingHom.unitClosedBallMap_id :
+    (RingHom.id R).unitClosedBallMap (fun _ ↦ le_rfl) = RingHom.id (Subring.unitClosedBall R) :=
+  RingHom.ext fun _ ↦ Subtype.ext (by simp)
+
+/-- Restriction to the closed unit balls commutes with composition. -/
+theorem RingHom.unitClosedBallMap_comp (g : S →+* T) (hg : ∀ b, ‖g b‖ ≤ ‖b‖) (f : R →+* S)
+    (hf : ∀ a, ‖f a‖ ≤ ‖a‖) :
+    (g.comp f).unitClosedBallMap (fun a ↦ (hg (f a)).trans (hf a)) =
+      (g.unitClosedBallMap hg).comp (f.unitClosedBallMap hf) :=
+  RingHom.ext fun _ ↦ Subtype.ext (by simp)
+
+end UnitClosedBallMap
 
 /-- The subring of the elements of an ultrametric seminormed ring by which left multiplication does
 not increase norms, even if `‖1‖ ≠ 1`. -/
@@ -692,6 +727,24 @@ theorem norm_mul_sub_one_lt {R : Type*} [SeminormedRing R] [IsUltrametricDist R]
     {ε : ℝ} (hε : ε ≤ 1) (ha : ‖a - 1‖ < ε) (hb : ‖b - 1‖ < ε) : ‖a * b - 1‖ < ε :=
   (norm_mul_sub_one_le ((max_le ha.le hb.le).trans hε) (le_max_left _ _)
     (le_max_right _ _)).trans_lt (max_lt ha hb)
+
+/-- Units at distance less than `r` from one form a subgroup for `0 < r ≤ 1`. -/
+def unitsBallSubgroup (K : Type*) [SeminormedRing K] [IsUltrametricDist K]
+    {r : ℝ} (hr₀ : 0 < r) (hr₁ : r ≤ 1) : Subgroup Kˣ where
+  carrier := {u | ‖(u : K) - 1‖ < r}
+  mul_mem' {u v} hu hv := by simpa using norm_mul_sub_one_lt hr₁ hu hv
+  one_mem' := by simpa using hr₀
+  inv_mem' {u} hu := by
+    have he := norm_one_add_mul_of_norm_lt_one (hu.trans_le hr₁) ((↑u⁻¹ : K) - 1)
+    simp only [add_comm 1 ((u : K) - 1), sub_add_cancel, mul_sub, Units.mul_inv, mul_one] at he
+    exact he.symm.trans_lt ((norm_sub_rev _ _).trans_lt hu)
+
+/-- Membership in the unit ball subgroup is the strict distance bound at one. -/
+@[simp]
+theorem mem_unitsBallSubgroup {K : Type*} [SeminormedRing K] [IsUltrametricDist K]
+    {r : ℝ} {hr₀ : 0 < r} {hr₁ : r ≤ 1} {u : Kˣ} :
+    u ∈ unitsBallSubgroup K hr₀ hr₁ ↔ ‖(u : K) - 1‖ < r :=
+  Iff.rfl
 
 /-- In an ultrametric normed ring, the group law `a ⊕ b = a + b + a b` keeps the closed ball of
 radius `ε ≤ 1` about `0`, since `a ⊕ b = (1 + a) (1 + b) - 1`. -/

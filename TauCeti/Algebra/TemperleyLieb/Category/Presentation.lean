@@ -18,8 +18,8 @@ The algebra map `TauCeti.TemperleyLieb.toTLAlg` from the presented Temperley–L
 `e δ i` to the diagram `TLAlg.e R δ i`, is an isomorphism, over every commutative ring `R` and at
 every loop value `δ`: this is `TauCeti.TemperleyLieb.presentedTLEquiv`. So the Temperley–Lieb
 relations present the diagram algebras, and the presented algebra is free over `R` with a basis
-indexed by the planar matchings of `n + n` points (`TauCeti.TemperleyLieb.basisPlanarMatching`),
-of rank `catalan n` (`TauCeti.TemperleyLieb.finrank_eq_catalan`).
+indexed by the planar matchings of `n + n` points (`TauCeti.TemperleyLieb.basisPlanarMatching`), of
+rank `catalan n` when `R` is nontrivial (`TauCeti.TemperleyLieb.finrank_eq_catalan`).
 
 Surjectivity is proved by induction on the number of strands, along the tower decomposition of
 diagrams
@@ -44,7 +44,8 @@ the Jones reduced words over every commutative ring
   Temperley–Lieb generators.
 * `TauCeti.TemperleyLieb.aug_presentedTLEquiv_symm_inclMid`: adding straight strands on both sides
   preserves the augmentation.
-* `TauCeti.TemperleyLieb.finrank_eq_catalan`: the presented algebra has rank `catalan n`.
+* `TauCeti.TemperleyLieb.finrank_eq_catalan`: over a nontrivial `R`, the presented algebra has rank
+  `catalan n`.
 * `TauCeti.TemperleyLieb.linearIndependent_jonesWord_eval`: the Jones normal form.
 
 ## References

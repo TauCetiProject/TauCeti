@@ -1,0 +1,190 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Probability.LevyProcesses.SmallJumpLaw
+import TauCeti.MeasureTheory.Integral.Bochner.Dirac
+import TauCeti.MeasureTheory.Integral.Lebesgue.Dirac
+import TauCeti.Probability.Distributions.Affine
+
+/-!
+# Examples: the law of the compensated sum of small marks
+
+Let `N` be a Poisson random measure on `ℝ≥0 × ℝ` of intensity `Leb ⊗ ν`, with `ν` s-finite and
+`∫_{|x| ≤ 1} x² dν < ∞`, and `M` the compensated sum of its marks of size at most `1`. The law of
+`M_t` has the characteristic function `exp (t ∫_{|x| ≤ 1} (e^{iux} - 1 - iux) dν)` and the second
+moment `t ∫_{|x| ≤ 1} x² dν`. This file evaluates both formulas in two cases.
+
+* All marks are equal to `a`, that is, `ν = r δ_a`. If `|a| ≤ 1`, then `M_t` has the law of
+  `a (K - r t)`, where `K` is Poisson of mean `r t`, and `E M_t² = r t a²`. For `a = r = 1` this is
+  the law of the compensated Poisson process, with characteristic function
+  `exp (t (e^{iu} - 1 - iu))` and second moment `t`: the mark `1` lies on the threshold and is
+  counted. If `|a| > 1`, then almost surely `M_t = 0` for all `t`.
+* The measure `ν`, as above, gets additional mass at `0`. Both integrands vanish at `x = 0`, so the
+  law of `M_t` does not change. The additional mass may be infinite. For example, if `ν = ∞ δ₀`,
+  then for each fixed `t > 0`, almost surely `N` gives infinite mass to the window `(0, t] × ℝ`, and
+  yet `M_t = 0`.
+
+## References
+
+* R. L. Schilling, *An introduction to Lévy and Feller processes*, arXiv:1603.00251v2,
+  Corollaries 9.10 and 9.11 and the proof of Theorem 9.12.
+-/
+
+public section
+
+open MeasureTheory ProbabilityTheory Set Complex TauCeti.Probability
+open scoped ENNReal NNReal
+
+namespace TauCeti.Examples.SmallJumpLaw
+
+variable {Ω Ω' : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω'] {P : Measure Ω} {P' : Measure Ω'}
+  {N : Ω → Measure (ℝ≥0 × ℝ)} {N' : Ω' → Measure (ℝ≥0 × ℝ)}
+
+/-! ### Marks of one size -/
+
+section Dirac
+
+variable {r : ℝ≥0} {a : ℝ}
+
+/-- For `ν = r δ_a`, the marks of size at most `1` have a finite second moment. -/
+private theorem setLIntegral_sq_smul_dirac_lt_top (r : ℝ≥0) (a : ℝ) :
+    ∫⁻ x in {x : ℝ | |x| ≤ 1}, ENNReal.ofReal (x ^ 2) ∂(r • Measure.dirac a) < ∞ :=
+  setLIntegral_smul_dirac_lt_top (c := r) ENNReal.coe_ne_top (by simp) _
+
+/-- **Marks of one size.** If all marks are equal to `a`, with `|a| ≤ 1`, and arrive at rate `r`,
+then the compensated sum `M_t` has the law of `a (K - r t)`, where `K` is Poisson of mean `r t`. -/
+theorem map_compensatedSmallJumps_of_smul_dirac (ha : |a| ≤ 1)
+    (hN : IsPoissonRandomMeasure P N (nnvolume.prod (r • Measure.dirac a))) (t : ℝ≥0) :
+    P.map (compensatedSmallJumps N (r • Measure.dirac a) t) =
+      (poissonMeasure (r * t)).map fun k : ℕ ↦ a * ((k : ℝ) - r * t) := by
+  classical
+  have := hN.isProbabilityMeasure
+  have hmap : (poissonMeasure (r * t)).map (fun k : ℕ ↦ a * ((k : ℝ) - r * t)) =
+      ((poissonMeasure (r * t)).map (Nat.cast : ℕ → ℝ)).map fun x ↦ -(a * (r * t)) + a * x := by
+    rw [Measure.map_map (by fun_prop) (by fun_prop)]
+    congr 1 with k
+    simp only [Function.comp_apply]
+    ring
+  rw [hmap]
+  refine Measure.ext_of_charFun (funext fun u ↦ ?_)
+  rw [hN.charFun_map_compensatedSmallJumps (setLIntegral_sq_smul_dirac_lt_top r a),
+    charFun_map_affine, charFun_map_cast_poissonMeasure, ← Complex.exp_add]
+  congr 1
+  simp [setIntegral_dirac, ha, NNReal.smul_def, Complex.real_smul]
+  ring_nf
+
+/-- The second moment of the compensated sum of marks equal to `a`, with `|a| ≤ 1`, arriving at rate
+`r`: `E M_t² = r t a²`. -/
+theorem integral_compensatedSmallJumps_sq_of_smul_dirac (ha : |a| ≤ 1)
+    (hN : IsPoissonRandomMeasure P N (nnvolume.prod (r • Measure.dirac a))) (t : ℝ≥0) :
+    ∫ ω, compensatedSmallJumps N (r • Measure.dirac a) t ω ^ 2 ∂P = r * t * a ^ 2 := by
+  classical
+  rw [hN.integral_compensatedSmallJumps_sq (setLIntegral_sq_smul_dirac_lt_top r a)]
+  simp [setIntegral_dirac, ha, NNReal.smul_def]
+  ring
+
+/-- **The compensated Poisson process.** For marks equal to `1` arriving at rate `1`,
+`E e^{iuM_t} = exp (t (e^{iu} - 1 - iu))`. -/
+example (hN : IsPoissonRandomMeasure P N (nnvolume.prod (Measure.dirac 1))) (t : ℝ≥0) (u : ℝ) :
+    charFun (P.map (compensatedSmallJumps N (Measure.dirac 1) t)) u =
+      cexp (t * (cexp (u * I) - 1 - u * I)) := by
+  classical
+  rw [hN.charFun_map_compensatedSmallJumps (by simpa using setLIntegral_sq_smul_dirac_lt_top 1 1)]
+  simp [setIntegral_dirac]
+
+/-- For marks equal to `1` arriving at rate `1`, `M_t` has the law of `K - t`, where `K` is Poisson
+of mean `t`. -/
+example (hN : IsPoissonRandomMeasure P N (nnvolume.prod (Measure.dirac 1))) (t : ℝ≥0) :
+    P.map (compensatedSmallJumps N (Measure.dirac 1) t) =
+      (poissonMeasure t).map fun k : ℕ ↦ (k : ℝ) - t := by
+  simpa using map_compensatedSmallJumps_of_smul_dirac (r := 1) (a := 1) (by simp) (by simpa) t
+
+/-- For marks equal to `1` arriving at rate `1`, `E M_t² = t`. -/
+example (hN : IsPoissonRandomMeasure P N (nnvolume.prod (Measure.dirac 1))) (t : ℝ≥0) :
+    ∫ ω, compensatedSmallJumps N (Measure.dirac 1) t ω ^ 2 ∂P = t := by
+  simpa using
+    integral_compensatedSmallJumps_sq_of_smul_dirac (r := 1) (a := 1) (by simp) (by simpa) t
+
+/-- **Beyond the threshold.** Marks of one size `|a| > 1` do not contribute: almost surely,
+`M_t = 0` for all `t`. -/
+example (ha : 1 < |a|)
+    (hN : IsPoissonRandomMeasure P N (nnvolume.prod (r • Measure.dirac a))) :
+    ∀ᵐ ω ∂P, ∀ t, compensatedSmallJumps N (r • Measure.dirac a) t ω = 0 :=
+  hN.ae_compensatedSmallJumps_eq_zero
+    (Measure.ae_smul_measure (by simp [ae_dirac_eq, ha.not_ge]) r)
+
+end Dirac
+
+/-! ### Mass at `0` -/
+
+section MassAtZero
+
+variable {ν : Measure ℝ} {c : ℝ≥0∞}
+
+/-- Additional mass of `ν` at `0` keeps the second moment of the marks of size at most `1`
+finite. -/
+private theorem setLIntegral_sq_add_smul_dirac_zero_lt_top
+    (hν : ∫⁻ x in {x : ℝ | |x| ≤ 1}, ENNReal.ofReal (x ^ 2) ∂ν < ∞) :
+    ∫⁻ x in {x : ℝ | |x| ≤ 1}, ENNReal.ofReal (x ^ 2) ∂(ν + c • Measure.dirac 0) < ∞ := by
+  rwa [setLIntegral_add_smul_dirac_of_eq_zero c (by simp)]
+
+variable [SFinite ν]
+
+/-- **Mass at `0` does not matter for the characteristic function.** Let `ν` be s-finite with
+`∫_{|x| ≤ 1} x² dν < ∞`. If `N` has the intensity `Leb ⊗ (ν + c δ₀)`, then `E e^{iuM_t}` is given by
+the formula for `ν`. The mass `c` may be infinite. -/
+theorem charFun_map_compensatedSmallJumps_of_add_smul_dirac_zero
+    (hN : IsPoissonRandomMeasure P N (nnvolume.prod (ν + c • Measure.dirac 0)))
+    (hν : ∫⁻ x in {x : ℝ | |x| ≤ 1}, ENNReal.ofReal (x ^ 2) ∂ν < ∞) (t : ℝ≥0) (u : ℝ) :
+    charFun (P.map (compensatedSmallJumps N (ν + c • Measure.dirac 0) t)) u =
+      cexp ((t : ℂ) *
+        ∫ x in {x : ℝ | |x| ≤ 1}, (cexp ((u * x : ℝ) * I) - 1 - (u * x : ℝ) * I) ∂ν) := by
+  rw [hN.charFun_map_compensatedSmallJumps (setLIntegral_sq_add_smul_dirac_zero_lt_top hν),
+    setIntegral_add_smul_dirac_of_eq_zero c (by simp)]
+
+/-- **Mass at `0` does not matter for the second moment**: if `ν` is s-finite with
+`∫_{|x| ≤ 1} x² dν < ∞` and `N` has the intensity `Leb ⊗ (ν + c δ₀)`, then
+`E M_t² = t ∫_{|x| ≤ 1} x² dν`. -/
+theorem integral_compensatedSmallJumps_sq_of_add_smul_dirac_zero
+    (hN : IsPoissonRandomMeasure P N (nnvolume.prod (ν + c • Measure.dirac 0)))
+    (hν : ∫⁻ x in {x : ℝ | |x| ≤ 1}, ENNReal.ofReal (x ^ 2) ∂ν < ∞) (t : ℝ≥0) :
+    ∫ ω, compensatedSmallJumps N (ν + c • Measure.dirac 0) t ω ^ 2 ∂P =
+      t * ∫ x in {x : ℝ | |x| ≤ 1}, x ^ 2 ∂ν := by
+  rw [hN.integral_compensatedSmallJumps_sq (setLIntegral_sq_add_smul_dirac_zero_lt_top hν),
+    setIntegral_add_smul_dirac_of_eq_zero c (by simp)]
+
+/-- **Mass at `0` does not matter for the law**: if `ν` is s-finite with `∫_{|x| ≤ 1} x² dν < ∞`,
+then the compensated sums for the intensities `Leb ⊗ (ν + c δ₀)` and `Leb ⊗ ν` have the same law at
+every time. -/
+example (hN : IsPoissonRandomMeasure P N (nnvolume.prod (ν + c • Measure.dirac 0)))
+    (hN' : IsPoissonRandomMeasure P' N' (nnvolume.prod ν))
+    (hν : ∫⁻ x in {x : ℝ | |x| ≤ 1}, ENNReal.ofReal (x ^ 2) ∂ν < ∞) (t : ℝ≥0) :
+    P.map (compensatedSmallJumps N (ν + c • Measure.dirac 0) t) =
+      P'.map (compensatedSmallJumps N' ν t) := by
+  have := hN.isProbabilityMeasure
+  have := hN'.isProbabilityMeasure
+  refine Measure.ext_of_charFun (funext fun u ↦ ?_)
+  rw [charFun_map_compensatedSmallJumps_of_add_smul_dirac_zero hN hν,
+    hN'.charFun_map_compensatedSmallJumps hν]
+
+/-- **Infinite mass at `0`.** If `N` has the intensity `Leb ⊗ (∞ δ₀)`, then for each fixed `t > 0`,
+almost surely `N` gives infinite mass to the window `(0, t] × ℝ`, and yet `M_t = 0`. -/
+example (hN : IsPoissonRandomMeasure P N (nnvolume.prod ((∞ : ℝ≥0∞) • Measure.dirac 0)))
+    {t : ℝ≥0} (ht : 0 < t) :
+    ∀ᵐ ω ∂P, N ω (Ioc 0 t ×ˢ univ) = ∞ ∧
+      compensatedSmallJumps N ((∞ : ℝ≥0∞) • Measure.dirac 0) t ω = 0 := by
+  have h0 := hN.ae_compensatedSmallJumps_eq_zero
+    (Measure.ae_smul_measure (by simp [ae_dirac_eq]) ∞)
+  have htop : nnvolume.prod ((∞ : ℝ≥0∞) • Measure.dirac (0 : ℝ)) (Ioc 0 t ×ˢ univ) = ∞ := by
+    rw [Measure.nnvolume_prod_Ioc]
+    simp [ENNReal.mul_top, ht.ne']
+  filter_upwards [h0, hN.ae_eq_top (measurableSet_Ioc.prod .univ) htop] with ω hω hω'
+  exact ⟨hω', hω t⟩
+
+end MassAtZero
+
+end TauCeti.Examples.SmallJumpLaw

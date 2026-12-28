@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Bicategory.Adjunction.Basic
 public import Mathlib.CategoryTheory.Bicategory.Strict.Basic
+import TauCeti.CategoryTheory.Bicategory.Strict.Basic
 
 /-!
 # Triangle identities in strict bicategories
@@ -20,7 +21,9 @@ public section
 
 universe w v u
 
-namespace CategoryTheory.Bicategory.Adjunction
+namespace CategoryTheory.Bicategory
+
+namespace Adjunction
 
 open Bicategory
 
@@ -32,16 +35,14 @@ morphism between `𝟙 a ≫ f` and `f ≫ 𝟙 b`. -/
 theorem leftZigzag_eq_eqToHom :
     leftZigzag adj.unit adj.counit =
       eqToHom ((Strict.id_comp f).trans (Strict.comp_id f).symm) := by
-  rw [adj.left_triangle, Strict.leftUnitor_eqToIso, Strict.rightUnitor_eqToIso,
-    eqToIso.hom, eqToIso.inv, eqToHom_trans]
+  rw [adj.left_triangle, Strict.leftUnitor_hom_comp_rightUnitor_inv]
 
 /-- In a strict bicategory, the right zigzag composite of an adjunction equals the equality
 morphism between `g ≫ 𝟙 a` and `𝟙 b ≫ g`. -/
 theorem rightZigzag_eq_eqToHom :
     rightZigzag adj.unit adj.counit =
       eqToHom ((Strict.comp_id g).trans (Strict.id_comp g).symm) := by
-  rw [adj.right_triangle, Strict.rightUnitor_eqToIso, Strict.leftUnitor_eqToIso,
-    eqToIso.hom, eqToIso.inv, eqToHom_trans]
+  rw [adj.right_triangle, Strict.rightUnitor_hom_comp_leftUnitor_inv]
 
 /-- In a strict bicategory, the left zigzag composite of an adjunction is heterogeneously
 equal to the identity `2`-cell on the left adjoint. -/
@@ -61,4 +62,6 @@ theorem rightZigzag_heq_id :
   exact (eqToHom_heq_id_dom (g ≫ 𝟙 a) (𝟙 b ≫ g) _).trans
     (congr_arg_heq (fun x : b ⟶ a ↦ 𝟙 x) hg)
 
-end CategoryTheory.Bicategory.Adjunction
+end Adjunction
+
+end CategoryTheory.Bicategory

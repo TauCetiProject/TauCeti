@@ -5,19 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.Grp.Basic
+public import Mathlib.Algebra.Group.Hom.Defs
+public import Mathlib.CategoryTheory.ConcreteCategory.Basic
 public import Mathlib.CategoryTheory.Sites.Spaces
 
 /-!
 # Simultaneous local vanishing of presheaf sections
 
-For a family of abelian presheaves, a common vanishing neighbourhood at each point gives a
-covering sieve on which all the sections restrict to zero.
+For presheaves with zero-preserving restrictions, a common vanishing neighbourhood at each point
+gives a covering sieve on which all the sections restrict to zero.
 -/
 
 public section
-
-universe v
 
 open CategoryTheory Opposite TopologicalSpace
 
@@ -25,8 +24,11 @@ namespace TopCat.Presheaf
 
 /-- A family of sections that vanish near each point of `V` vanishes on a covering sieve of `V`. -/
 theorem exists_sieve_map_eq_zero {X : Type*} [TopologicalSpace X] {V : Opens X}
-    {ι : Type*} (P : ι → (Opens X)ᵒᵖ ⥤ AddCommGrpCat.{v})
-    (y : ∀ k, (P k).obj (op V))
+    {A : Type*} [Category* A] {FC : A → A → Type*} {CC : A → Type*}
+    [∀ M N, FunLike (FC M N) (CC M) (CC N)] [ConcreteCategory A FC]
+    [∀ M, Zero (CC M)] [∀ M N, ZeroHomClass (FC M N) (CC M) (CC N)]
+    {ι : Type*} (P : ι → (Opens X)ᵒᵖ ⥤ A)
+    (y : ∀ k, CC ((P k).obj (op V)))
     (h : ∀ x ∈ V, ∃ W, x ∈ W ∧ ∃ h : W ≤ V, ∀ k,
       (P k).map (homOfLE h).op (y k) = 0) :
     ∃ S ∈ Opens.grothendieckTopology X V, ∀ ⦃W⦄ (f : W ⟶ V), S f → ∀ k,

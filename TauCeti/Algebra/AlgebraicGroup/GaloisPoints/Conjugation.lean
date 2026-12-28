@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.ScalarConjugation
-public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Basic
+public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.BaseChange
 
 /-!
 # Conjugation by a point over an extension
@@ -45,34 +45,6 @@ open TauCeti.CommHopfAlgCat
 
 variable {k L : Type u} [CommRing k] [CommRing L] [Algebra k L] {H H' : _root_.CommHopfAlgCat.{u} k}
 
-variable (k L H) in
-/-- The identification of `G(L)` with the group of `L`-valued points of the extended group `G_L`,
-whose coordinate algebra is `L ⊗[k] O(G)`. -/
-noncomputable def baseChangeEquiv : GaloisPoints k H L ≃* WithConv (L ⊗[k] H →ₐ[L] L) :=
-  (equiv k H L).symm.trans AlgHom.baseChangePointsMulEquiv
-
-/-- The value on a pure tensor of the extension to `G_L` of a point of `G`. -/
-@[simp]
-theorem baseChangeEquiv_apply_tmul (g : GaloisPoints k H L) (s : L) (a : H) :
-    (baseChangeEquiv k L H g).ofConv (s ⊗ₜ a) = s * ((equiv k H L).symm g).ofConv a := by
-  rw [baseChangeEquiv, MulEquiv.trans_apply, AlgHom.baseChangePointsMulEquiv_apply_ofConv,
-    AlgHom.liftEquiv_tmul, smul_eq_mul]
-
-/-- The point of `G` corresponding to a point of `G_L` is its restriction to `O(G)`. -/
-@[simp]
-theorem equiv_symm_baseChangeEquiv_symm_apply (x : WithConv (L ⊗[k] H →ₐ[L] L)) (a : H) :
-    ((equiv k H L).symm ((baseChangeEquiv k L H).symm x)).ofConv a = x.ofConv (1 ⊗ₜ a) := by
-  obtain ⟨g, rfl⟩ := (baseChangeEquiv k L H).surjective x
-  rw [MulEquiv.symm_apply_apply, baseChangeEquiv_apply_tmul, one_mul]
-
-/-- The extension to `G_L` of a rational point is its base change. -/
-@[simp]
-theorem baseChangeEquiv_ofRational (g : WithConv (H →ₐ[k] k)) :
-    baseChangeEquiv k L H (ofRational k H L g) = AlgHom.pointsBaseChange L g := by
-  rw [baseChangeEquiv, MulEquiv.trans_apply, ofRational_apply, MulEquiv.symm_apply_apply,
-    AlgHom.pointsBaseChange_def, MonoidHom.comp_apply, MulEquiv.toMonoidHom_eq_coe,
-    MonoidHom.coe_ofClass]
-
 /-- The automorphism of the coordinate Hopf algebra of `G_L` given by the inner automorphism
 `x ↦ g x g⁻¹` of `G_L`, for a point `g ∈ G(L)`. -/
 noncomputable def conjIso (g : GaloisPoints k H L) :
@@ -105,9 +77,8 @@ theorem conjIso_inv (g : GaloisPoints k H L) : conjIso g⁻¹ = (conjIso g).symm
 extension of `g` at `x`. -/
 theorem baseChangeEquiv_smul_apply_smul (σ : L ≃ₐ[k] L) (g : GaloisPoints k H L) (x : L ⊗[k] H) :
     (baseChangeEquiv k L H (σ • g)).ofConv (σ • x) = σ ((baseChangeEquiv k L H g).ofConv x) := by
-  induction x using TensorProduct.inductionOn with
-  | tmul s a => simp [ScalarAut.smul_tmul]
-  | add x y hx hy => rw [ScalarAut.smul_add_tensor, map_add, hx, hy, map_add, map_add]
+  rw [baseChangeEquiv_apply, baseChangeEquiv_apply, equiv_symm_smul]
+  exact σ.baseChangePointsMulEquiv_mapValue_smul _ x
 
 /-- Scalar conjugation of the extension of `g` to `G_L` is the extension of `σ g`. -/
 @[simp]

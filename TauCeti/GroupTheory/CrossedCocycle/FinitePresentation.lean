@@ -51,6 +51,8 @@ it is of finite type if `Γ` is finitely generated and `B` is of finite type.
 * `TauCeti.crossedCocycleFunctor.finiteType_of_corepresentableBy` and
   `TauCeti.crossedCocycleFunctor.finitePresentation_of_corepresentableBy`: each algebra that
   corepresents the crossed cocycles is of finite type, or finitely presented.
+* `TauCeti.crossedCocycleFunctor.exists_corepresentableBy_and_finitePresentation`: such an algebra
+  exists.
 
 ## References
 
@@ -271,6 +273,16 @@ theorem corepresentableByRelatorQuotient_homEquiv_apply {X : CommAlgCat.{v} k}
   exact (CrossedCocycle.comap_apply z f δ).symm.trans <|
     congrArg (fun y : CrossedCocycle ((φ X).comp f) ↦ y δ) ((Equiv.eq_symm_apply _).1 h).symm
 
+/-- Restriction along `f`, as a morphism of the corepresenting objects, is the quotient map. -/
+@[simp]
+theorem comapHom_corepresentableByRelatorQuotient :
+    comapHom E (corepresentableByRelatorQuotient P φ hφ e hf E hrels) f (fun _ ↦ rfl) =
+      CommAlgCat.quotientMk (relatorIdeal P _ _ e E rels) := by
+  refine E.homEquiv.injective (CrossedCocycle.ext fun δ ↦ ?_)
+  refine (homEquiv_comapHom_apply E _ f _ δ).trans ?_
+  refine (corepresentableByRelatorQuotient_homEquiv_apply P φ hφ e hf E hrels (𝟙 _) δ).trans ?_
+  rw [Category.comp_id]
+
 end Corepresentable
 
 section Finiteness
@@ -297,20 +309,31 @@ theorem finiteType_of_corepresentableBy [Group.FG Γ] [Algebra.FiniteType k B] :
     (corepresentableByRelatorQuotient P φ hφ e hf E₀
       (Subgroup.normalClosure_eq_self f.ker).symm).uniqueUpToIso E
 
-/-- **The algebra of crossed cocycles is finitely presented.** Let `B` corepresent the points of
-`P`, and let `A` corepresent the crossed cocycles of `Γ` with values in `P`. If the group `Γ` and
-the algebra `B` are finitely presented, then `A` is finitely presented. -/
-theorem finitePresentation_of_corepresentableBy [Group.IsFinitelyPresented Γ]
-    [Algebra.FinitePresentation k B] : Algebra.FinitePresentation k A := by
+omit E in
+variable (P φ hφ) in
+/-- **Crossed cocycles are corepresented by a finitely presented algebra** if the group `Γ` and the
+algebra `B` that corepresents the points of `P` are finitely presented. By
+`TauCeti.crossedCocycleFunctor.finitePresentation_of_corepresentableBy`, each algebra that
+corepresents them is then finitely presented. -/
+theorem exists_corepresentableBy_and_finitePresentation [Group.IsFinitelyPresented Γ]
+    [Algebra.FinitePresentation k B] :
+    ∃ A : CommAlgCat.{u} k, Nonempty ((crossedCocycleFunctor P φ hφ).CorepresentableBy A) ∧
+      Algebra.FinitePresentation k A := by
   obtain ⟨n, f, hf, rels, hfin, hrels⟩ := Group.IsFinitelyPresented.out (G := Γ)
   have := hfin.to_subtype
   have : Algebra.FinitePresentation k (∐ fun _ : Fin n ↦ B : CommAlgCat.{u} k) :=
     (coproductIsCoproduct fun _ : Fin n ↦ B).finitePresentation_pt
   let E₀ := corepresentableBySigma P (fun X ↦ (φ X).comp f) (fun _ _ g δ n ↦ hφ g (f δ) n) e
-  have := finitePresentation_quotient_relatorIdeal P _ _ e E₀ rels
-  exact .equiv <| CommAlgCat.algEquivOfIso <|
-    (corepresentableByRelatorQuotient P φ hφ e hf E₀
-      hrels.symm).uniqueUpToIso E
+  exact ⟨_, ⟨corepresentableByRelatorQuotient P φ hφ e hf E₀ hrels.symm⟩,
+    finitePresentation_quotient_relatorIdeal P _ _ e E₀ rels⟩
+
+/-- **The algebra of crossed cocycles is finitely presented.** Let `B` corepresent the points of
+`P`, and let `A` corepresent the crossed cocycles of `Γ` with values in `P`. If the group `Γ` and
+the algebra `B` are finitely presented, then `A` is finitely presented. -/
+theorem finitePresentation_of_corepresentableBy [Group.IsFinitelyPresented Γ]
+    [Algebra.FinitePresentation k B] : Algebra.FinitePresentation k A := by
+  obtain ⟨_, ⟨E'⟩, h⟩ := exists_corepresentableBy_and_finitePresentation P φ hφ e
+  exact .equiv <| CommAlgCat.algEquivOfIso <| E'.uniqueUpToIso E
 
 end Finiteness
 

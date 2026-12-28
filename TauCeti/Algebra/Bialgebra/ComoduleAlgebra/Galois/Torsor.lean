@@ -8,8 +8,7 @@ module
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.BaseChange
 
 import TauCeti.Algebra.Bialgebra.FaithfullyFlat
-import TauCeti.LinearAlgebra.TensorProduct.Tower
-import TauCeti.RingTheory.TensorProduct.Maps
+import TauCeti.Algebra.TensorProduct.MapLinear
 
 /-!
 # Affine torsors as comodule algebras
@@ -39,6 +38,8 @@ map of `A'`. So the base change of `f` along the faithfully flat map `B → A'` 
   ring.
 * `TauCeti.ComoduleAlgebra.IsTorsor.bijective_of_coact_eq`: a map of torsors over the same base
   is bijective.
+* `TauCeti.ComoduleAlgebra.IsTorsor.bijective_algebraMap_of_trivial`: a torsor under the trivial
+  group is trivial.
 
 ## References
 
@@ -101,33 +102,27 @@ theorem bijective_of_coact_eq (hA' : IsTorsor R H B A')
       Algebra.TensorProduct.map (f.restrictScalars R) (AlgHom.id R H)
         (Comodule.coact (R := R) (C := H) a)) : Function.Bijective f := by
   have := hA'.faithfullyFlat
-  let := f.toRingHom.toAlgebra
-  have : IsScalarTower B A A' := .of_algebraMap_eq fun b ↦ (f.commutes b).symm
-  have : IsScalarTower R A A' := .of_algebraMap_eq fun r ↦ ((f.restrictScalars R).commutes r).symm
-  -- The base change along `f` of the Galois map of `A` is `a' ⊗ a ↦ a' • coact (f a)`.
-  let β := LinearEquiv.ofBijective (galoisMap B hB).toLinearMap hβ
-  have hβ' (a : A) : β (1 ⊗ₜ a) = Comodule.coact (R := R) (C := H) a :=
-    (galoisMap_tmul _ 1 a).trans (one_mul _)
-  let e : A' ⊗[B] A ≃ₗ[A'] A' ⊗[R] H :=
-    (TensorProduct.AlgebraTensorModule.cancelBaseChange B A A' A' A).symm ≪≫ₗ
-      TensorProduct.AlgebraTensorModule.congr (.refl A' A') β ≪≫ₗ
-      TensorProduct.AlgebraTensorModule.cancelBaseChange R A A' A' H
-  have hcancel (x : A ⊗[R] H) :
-      TensorProduct.AlgebraTensorModule.cancelBaseChange R A A' A' H (1 ⊗ₜ x) =
-        Algebra.TensorProduct.map (f.restrictScalars R) (AlgHom.id R H) x := by
-    have hA : IsScalarTower.toAlgHom R A A' = f.restrictScalars R := by
-      ext
-      simp [RingHom.algebraMap_toAlgebra]
-    rw [TensorProduct.AlgebraTensorModule.cancelBaseChange_tmul_eq_smul_rTensor, one_smul,
-      AlgHom.rTensor_toLinearMap_apply, hA]
+  let e := (isBaseChange_map_comp_coactAlgHomOver hβ f).equiv
   have he : e.toLinearMap =
       (galoisMap B hA'.algebraMap_mem).toLinearMap ∘ₗ f.toLinearMap.baseChange A' := by
     ext a
-    simp [e, hcancel, hβ', hf, ← Algebra.TensorProduct.one_def]
+    simp [e, hf, ← Algebra.TensorProduct.one_def, -Algebra.TensorProduct.toLinearMap_map]
   refine (Module.FaithfullyFlat.lTensor_bijective_iff_bijective B A' f.toLinearMap).1 <|
     (Function.Bijective.of_comp_iff' hA'.bijective_galoisMap _).1 ?_
   have := e.bijective
   rwa [← LinearEquiv.coe_toLinearMap, he] at this
+
+/-- **A torsor under the trivial group is trivial**: if a comodule algebra `A` over the Hopf algebra
+`R` is a torsor over `B`, then the structure map `B → A` is bijective. -/
+theorem bijective_algebraMap_of_trivial {R B A : Type*} [CommSemiring R] [CommRing B] [Algebra R B]
+    [CommRing A] [Algebra R A] [ComoduleAlgebra R R A] [Algebra B A] [IsScalarTower R B A]
+    (hA : IsTorsor R R B A) : Function.Bijective (algebraMap B A) := by
+  have := hA.faithfullyFlat
+  refine ⟨FaithfulSMul.algebraMap_injective B A, fun a ↦ ?_⟩
+  -- Every element of `A` is invariant under the trivial group.
+  have ha : a ∈ coinvariants R R A := mem_coinvariants.2 <|
+    Comodule.fixedSubcomodule_eq_top_iff.1 (Comodule.fixedSubcomodule_self_eq_top R A) a
+  rwa [coinvariants_eq_range hA.algebraMap_mem hA.bijective_galoisMap.injective] at ha
 
 end IsTorsor
 

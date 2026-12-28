@@ -517,10 +517,7 @@ theorem coulombEnergyFReduced_eq_kummer {ε : ℝ} {κ : ℂ} (hεκ : (ε : ℂ
     differentiable_regularizedHGFun_of_card_le (by simp)
   refine (congrFun (eq_coulombEnergyFReduced_of_ode (by fun_prop) ?_
     (coulombKummer_ode hεκ ℓ)) z).symm
-  have hG : Gamma (2 * (ℓ : ℂ) + 2) = ((2 * ℓ + 1 : ℕ) ! : ℂ) := by
-    rw [show 2 * (ℓ : ℂ) + 2 = ((2 * ℓ + 1 : ℕ) : ℂ) + 1 by push_cast; ring,
-      Gamma_nat_eq_factorial]
-  simp [regularizedHGFun_zero, hG, div_eq_mul_inv]
+  simp [regularizedHGFun_zero, Gamma_two_mul_natCast_add_two, div_eq_mul_inv]
 
 /-! ### The regular Coulomb function -/
 
@@ -766,11 +763,9 @@ theorem pow_mul_coulombEnergyFReduced_eq_whittakerM {ε : ℝ} {κ : ℂ}
   have hp : 1 / 2 + ((ℓ : ℂ) + 1 / 2) = ((ℓ + 1 : ℕ) : ℂ) := by
     push_cast
     ring
-  have hG : Gamma (2 * (ℓ : ℂ) + 2) = ((2 * ℓ + 1)! : ℂ) := by
-    rw [show 2 * (ℓ : ℂ) + 2 = ((2 * ℓ + 1 : ℕ) : ℂ) + 1 by push_cast; ring,
-      Gamma_nat_eq_factorial]
   funext z
-  rw [coulombEnergyFReduced_eq_kummer hεκ, whittakerM_def, ha, hb, hG, hp, cpow_natCast,
+  rw [coulombEnergyFReduced_eq_kummer hεκ, whittakerM_def, ha, hb, Gamma_two_mul_natCast_add_two,
+    hp, cpow_natCast,
     show -(2 * z / κ / 2) = -z / κ by ring, div_pow]
   field_simp
   ring
@@ -858,7 +853,7 @@ theorem coulombEnergyA_eq_gamma {ε : ℝ} (hε : ε ≠ 0) (ℓ : ℕ) :
   -- `Γ(1 + ℓ + κ)/Γ(κ - ℓ) = (κ - ℓ)_{2ℓ+1} = κ (κ² - 1²) ⋯ (κ² - ℓ²)`
   have hP : Gamma (1 + ℓ + κ) / Gamma (κ - ℓ) =
       κ * ∏ m ∈ range ℓ, (κ ^ 2 - ((m : ℂ) + 1) ^ 2) := by
-    rw [div_eq_mul_inv, inv_Gamma_eq_ascPochhammer_eval_mul_inv_Gamma_add_natCast _ (2 * ℓ + 1),
+    rw [div_eq_mul_inv, inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add _ (2 * ℓ + 1),
       mul_prod_sq_sub_sq_eq_descPochhammer_eval, descPochhammer_eval_eq_ascPochhammer]
     rw [show κ - ℓ + ((2 * ℓ + 1 : ℕ) : ℂ) = 1 + ℓ + κ by push_cast; ring,
       show κ + ℓ - ((2 * ℓ + 1 : ℕ) : ℂ) + 1 = κ - ℓ by push_cast; ring]

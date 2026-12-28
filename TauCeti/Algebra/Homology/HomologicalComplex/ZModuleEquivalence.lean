@@ -41,4 +41,37 @@ noncomputable def intModHomologyIso (j : ι) :
       (Functor.isoWhiskerRight (forget₂ (ModuleCat.{u} ℤ) AddCommGrpCat.{u}).asEquivalence.counitIso
         (CategoryTheory.forget AddCommGrpCat))
 
+/-- The forward map applies the homology comparison followed by the counit. -/
+@[simp]
+lemma intModHomologyIso_hom_app_apply (j : ι) (K : HomologicalComplex AddCommGrpCat.{u} c)
+    (x : (((forget₂ (ModuleCat.{u} ℤ) AddCommGrpCat.{u}).inv.mapHomologicalComplex c).obj
+      K).homology j) :
+    ConcreteCategory.hom (C := Type u)
+      (X := ToType ((((forget₂ (ModuleCat.{u} ℤ) AddCommGrpCat.{u}).inv.mapHomologicalComplex c).obj
+        K).homology j))
+      (Y := ToType (K.homology j)) ((intModHomologyIso j).hom.app K) x =
+      (forget₂ (ModuleCat.{u} ℤ) AddCommGrpCat.{u}).asEquivalence.counitIso.hom.app (K.homology j)
+        ((Functor.mapHomologicalComplexCompHomologyFunctorIso
+          (forget₂ (ModuleCat.{u} ℤ) AddCommGrpCat.{u}).inv
+          c j).hom.app K x) := by
+  -- Unfold the composite to expose the counit and homology comparison on elements.
+  unfold intModHomologyIso
+  rfl
+
+/-- The inverse applies the inverse counit followed by the inverse homology comparison. -/
+@[simp]
+lemma intModHomologyIso_inv_app_apply (j : ι) (K : HomologicalComplex AddCommGrpCat.{u} c)
+    (x : K.homology j) :
+    ConcreteCategory.hom (C := Type u)
+      (Y := ToType ((((forget₂ (ModuleCat.{u} ℤ) AddCommGrpCat.{u}).inv.mapHomologicalComplex c).obj
+        K).homology j))
+      (X := ToType (K.homology j)) ((intModHomologyIso j).inv.app K) x =
+      ((forget₂ (ModuleCat.{u} ℤ) AddCommGrpCat.{u}).inv.mapHomologicalComplexCompHomologyFunctorIso
+        c j).inv.app K
+        ((forget₂ (ModuleCat.{u} ℤ) AddCommGrpCat.{u}).asEquivalence.counitIso.inv.app
+          (K.homology j) x) := by
+  -- Unfold the composite to expose the counit and homology comparison on elements.
+  unfold intModHomologyIso
+  rfl
+
 end HomologicalComplex

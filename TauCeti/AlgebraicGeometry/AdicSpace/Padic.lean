@@ -49,6 +49,12 @@ morphism `X → Spa(ℤ_p, ℤ_p)` factors through `Spa(ℚ_p, ℤ_p)` as soon a
   morphism to `Spa(ℤ_p, ℤ_p)` factors uniquely through `Spa(ℚ_p, ℤ_p)`.
 * `TauCeti.PreAdicSpace.isUnit_natCast_of_hom_spaPadic`: over `Spa(ℚ_p, ℤ_p)`, `p` is a unit in
   the ring of global sections.
+* `TauCeti.PreAdicSpace.isTopologicallyNilpotent_natCast_of_hom_spaPadicInt`: over
+  `Spa(ℤ_p, ℤ_p)`, `p` is topologically nilpotent in the ring of global sections.
+* `TauCeti.PreAdicSpace.isEmpty_hom_spaPadic_of_ne`: a pre-adic space with nontrivial global
+  sections in which `p` is topologically nilpotent has no morphism to `Spa(ℚ_ℓ, ℤ_ℓ)` for `ℓ ≠ p`.
+* `TauCeti.PreAdicSpace.isEmpty_hom_spaPadic_spaPadicInt_of_ne`: for distinct primes `ℓ` and
+  `p`, there is no morphism from `Spa(ℚ_ℓ, ℤ_ℓ)` to `Spa(ℤ_p, ℤ_p)`.
 
 ## References
 
@@ -159,4 +165,43 @@ theorem isUnit_natCast_of_hom_spaPadic (f : X ⟶ spaPadic p) :
     isUnit_iff_ne_zero.mpr (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)
   simpa using hp.map (presentationLimitAppTop _ _ _ _ f)
 
+/-- If a pre-adic space `X` has a morphism to `Spa(ℤ_p, ℤ_p)`, then `p` is topologically
+nilpotent in the ring of global sections of `X`. -/
+theorem isTopologicallyNilpotent_natCast_of_hom_spaPadicInt (f : X ⟶ spaPadicInt p) :
+    IsTopologicallyNilpotent (p : (X.toPresheafedSpace.presheaf.obj (Opposite.op ⊤)).obj) := by
+  have hp : IsTopologicallyNilpotent (p : ℤ_[p]) :=
+    Huber.PadicInt.isTopologicallyNilpotent_iff_dvd.mpr dvd_rfl
+  simpa using hp.map (continuous_presentationLimitAppTop _ _ _ _ f)
+
+variable {ℓ : ℕ} [Fact ℓ.Prime]
+
+/-- A pre-adic space with nontrivial global sections in which `p` is topologically nilpotent
+has no morphism to `Spa(ℚ_ℓ, ℤ_ℓ)` for a prime `ℓ ≠ p`. -/
+theorem isEmpty_hom_spaPadic_of_ne (h : ℓ ≠ p)
+    [Nontrivial (X.toPresheafedSpace.presheaf.obj (Opposite.op ⊤)).obj]
+    (hp : IsTopologicallyNilpotent (p : (X.toPresheafedSpace.presheaf.obj (Opposite.op ⊤)).obj)) :
+    IsEmpty (X ⟶ spaPadic ℓ) := by
+  refine ⟨fun f ↦ ?_⟩
+  have he : ‖(p : ℚ_[ℓ])‖ = 1 :=
+    Padic.norm_natCast_eq_one_iff.mpr ((Nat.coprime_primes Fact.out Fact.out).mpr h)
+  have hb : IsPowerBounded (p : ℚ_[ℓ])⁻¹ := by
+    rw [isPowerBounded_iff_norm_le_one, norm_inv, he, inv_one]
+  have hb' := hb.map_of_isTateRing
+    (continuous_presentationLimitAppTop _ _ _ _ f).continuousAt
+  have hn := hb'.isTopologicallyNilpotent_mul hp
+  rw [← map_natCast (presentationLimitAppTop _ _ _ _ f) p, ← map_mul,
+    inv_mul_cancel₀ (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero), map_one] at hn
+  exact not_isTopologicallyNilpotent_one _ hn
+
+/-- For distinct primes `ℓ` and `p`, there is no morphism from `Spa(ℚ_ℓ, ℤ_ℓ)` to
+`Spa(ℤ_p, ℤ_p)`. -/
+theorem isEmpty_hom_spaPadic_spaPadicInt_of_ne (h : ℓ ≠ p) :
+    IsEmpty (spaPadic ℓ ⟶ spaPadicInt p) := by
+  let _ := (presentationLimitPreAdicSpaceTopIso (Padic.pairOfDefinition (p := ℓ))
+    (powerBoundedSubring ℚ_[ℓ]) (fun _ ha ↦ mem_powerBoundedSubring.mp ha)
+    Padic.pairOfDefinition.le_powerBoundedSubring).hom.val.domain_nontrivial
+  exact ⟨fun f ↦ (isEmpty_hom_spaPadic_of_ne h
+    (isTopologicallyNilpotent_natCast_of_hom_spaPadicInt f)).false (𝟙 _)⟩
+
 end TauCeti.PreAdicSpace
+
