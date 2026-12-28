@@ -13,11 +13,13 @@ public import TauCeti.Analysis.SierpinskiGasket.Neighbors
 public import TauCeti.Combinatorics.ElectricalNetwork.RandomWalk
 public import TauCeti.Probability.Process.Markov.Chain
 public import TauCeti.Topology.UnitInterval.Quarter
+import TauCeti.Analysis.SierpinskiGasket.RandomWalk.Basic
 import TauCeti.Analysis.SierpinskiGasket.Renormalisation
 import TauCeti.Data.Set.Image
 import TauCeti.MeasureTheory.MeasurableSpace.Eval
 import TauCeti.MeasureTheory.Measure.Domination
 import TauCeti.Probability.Distributions.Geometric.Basic
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 import TauCeti.Probability.MarkovChain.HitBefore
 
 /-!
@@ -58,29 +60,6 @@ open MeasureTheory ProbabilityTheory TauCeti.Probability
 
 namespace TauCeti.SierpinskiGasket
 
-/-! ### One step of the walk -/
-
-/-- The mean of a function of the plane after one step of the walk of the level network from `x` is
-its mean over the neighbours of `x`. -/
-private theorem integral_levelNetwork_walk {n : ℕ} (f : Plane → ℝ) (x : ↥(vertices n)) :
-    ∫ y, f y ∂(levelNetwork n).walk x =
-      (∑ y ∈ neighbors n x, f y) / (neighbors n x).card := by
-  classical
-  have hw : (levelNetwork n).weight x = (5 / 3 : ℝ) ^ n * (neighbors n x).card := by
-    simp only [ElectricalNetwork.weight_def, finsum_eq_sum_of_fintype, levelNetwork_cond]
-    rw [← Finset.sum_filter, sum_filter_mem_edges_eq_sum_neighbors x.val fun _ ↦ (5 / 3 : ℝ) ^ n]
-    simp [mul_comm]
-  have hc : 0 < (neighbors n x).card := by
-    by_cases hx₀ : x.val ∈ vertices 0
-    · obtain ⟨i, hi⟩ := mem_vertices_zero.1 hx₀
-      simp [← hi]
-    · simp [card_neighbors_of_notMem_vertices_zero x.property hx₀]
-  rw [(levelNetwork n).integral_walk (fun y : ↥(vertices n) ↦ f y) (by rw [hw]; positivity),
-    hw, finsum_eq_sum_of_fintype]
-  simp only [levelNetwork_cond, ite_mul, zero_mul]
-  rw [← Finset.sum_filter, ← Finset.mul_sum, sum_filter_mem_edges_eq_sum_neighbors,
-    mul_div_mul_left _ _ (by positivity)]
-
 /-! ### Sums over neighbours at level one -/
 
 private theorem sum_neighbors_one_corner_zero (g : Plane → ℝ) :
@@ -90,7 +69,7 @@ private theorem sum_neighbors_one_corner_zero (g : Plane → ℝ) :
     simpa using neighbors_corner 1 0
   rw [h, Finset.sum_pair ((cellMap_injective 0).ne (corner_injective.ne (by decide))),
     cellMap_apply, cellMap_apply, midpoint_comm (corner 0) (corner 2)]
-  rfl
+  simp only [sideMidpoint, Fin.isValue, Fin.reduceAdd]
 
 private theorem sum_neighbors_one_midpoint (i : Fin 3) (g : Plane → ℝ) :
     ∑ y ∈ neighbors 1 (sideMidpoint i), g y =
@@ -123,7 +102,7 @@ private theorem exitProb_succ (z : ↥(vertices 1)) (d : ℕ) {x : Plane} (hx : 
   have h := markovChainLaw_dirac_hittingAfter_eq_add_one_and_mem_of_notMem
     (κ := (levelNetwork 1).walk) .of_discrete (measurableSet_singleton z) hxA d
   simp only [Set.mem_singleton_iff] at h
-  rw [← integral_levelNetwork_walk (exitProb z d) ⟨x, hx⟩]
+  rw [← integral_levelNetwork_walk 1 (exitProb z d) ⟨x, hx⟩]
   refine (exitProb_coe z (d + 1) ⟨x, hx⟩).trans ?_
   rw [measureReal_def, h, ← integral_toReal
     (measurable_of_countable _).aemeasurable (.of_forall fun _ ↦ measure_lt_top _ _)]
@@ -229,16 +208,13 @@ private theorem exitProb_add_exitProb {z : ↥(vertices 1)}
 
 /-! ### The joint law of the crossing time and the exit point -/
 
-private theorem quarter_ne_zero : unitInterval.quarter ≠ 0 := by
-  simp [← unitInterval.coe_ne_zero]
-
 private theorem map_geometricMeasure_singleton (k : ℕ) :
     ((geometricMeasure unitInterval.quarter).map fun j ↦ ((j + 2 : ℕ) : WithTop ℕ))
       {((k + 2 : ℕ) : WithTop ℕ)} = ENNReal.ofReal (1 / 4 * (3 / 4) ^ k) := by
   have hk : (fun j : ℕ ↦ ((j + 2 : ℕ) : WithTop ℕ)) ⁻¹' {((k + 2 : ℕ) : WithTop ℕ)} = {k} :=
     ((Nat.cast_injective (R := WithTop ℕ)).comp (add_left_injective 2)).preimage_singleton k
   rw [Measure.map_apply (measurable_of_countable _) (measurableSet_singleton _), hk]
-  refine (geometricMeasure_singleton quarter_ne_zero k).trans ?_
+  refine (geometricMeasure_singleton unitInterval.quarter_ne_zero k).trans ?_
   norm_num [mul_comm]
 
 private theorem measurable_crossing :
@@ -262,8 +238,8 @@ private theorem uniformOn_exit_singleton {z : ↥(vertices 1)}
   have hne : cornerVertex 1 1 ≠ cornerVertex 1 2 :=
     fun h ↦ corner_injective.ne (by decide : (1 : Fin 3) ≠ 2) (by
       simpa using congrArg Subtype.val h)
-  have h := uniformOn_apply_finset (s := {cornerVertex 1 1, cornerVertex 1 2}) (t := {z})
-  rw [Finset.card_pair hne, Finset.inter_singleton_of_mem (by simpa using hz)] at h
+  have h := Finset.uniformOn_coe_finset_apply_singleton {cornerVertex 1 1, cornerVertex 1 2} z
+  rw [ite_eq_left (by simpa using hz), Finset.card_pair hne] at h
   simpa using h
 
 /-- For the walk on the level-`1` graph started at `p₀`, the probability that the first hit of
@@ -285,7 +261,7 @@ private theorem crossing_preimage (d : ℕ) (z : ↥(vertices 1)) :
       {ω | Function.hittingAfter ω {cornerVertex 1 1, cornerVertex 1 2} 0 = d ∧ ω d = z} := by
   ext ω
   simp only [Set.mem_preimage, Set.mem_prod, Set.mem_singleton_iff, Set.mem_ofPred_eq]
-  exact and_congr_right fun h ↦ by rw [h]; rfl
+  exact and_congr_right fun h ↦ by rw [h, Nat.cast_withTop, WithTop.untopD_coe]
 
 /-- **The level-one crossing.** For the walk on the level-`1` graph started at `p₀`, the time of the
 first hit of `{p₁, p₂}` and the point `p₁` or `p₂` that is hit have as joint law the product of the
@@ -368,7 +344,7 @@ theorem indepFun_hittingAfter_exit_levelNetwork_one_walk :
 
 private theorem cast_untopD_add_two :
     (fun k : ℕ ↦ ((((k + 2 : ℕ) : WithTop ℕ).untopD 0 : ℕ) : ℝ)) = fun k : ℕ ↦ (k : ℝ) + 2 :=
-  funext fun k ↦ Nat.cast_add k 2
+  funext fun k ↦ by rw [Nat.cast_withTop, WithTop.untopD_coe, Nat.cast_add, Nat.cast_ofNat]
 
 /-- The mean of the time in which the walk on the level-`1` graph started at `p₀` first hits
 `{p₁, p₂}` is `5`. -/
@@ -376,14 +352,12 @@ theorem integral_hittingAfter_levelNetwork_one_walk :
     ∫ ω, (((Function.hittingAfter ω {cornerVertex 1 1, cornerVertex 1 2} 0).untopD 0 : ℕ) : ℝ)
       ∂markovChainLaw (Measure.dirac (cornerVertex 1 0)) (levelNetwork 1).walk = 5 := by
   have hf : Measurable fun t : WithTop ℕ ↦ ((t.untopD 0 : ℕ) : ℝ) := measurable_of_countable _
-  have h := integral_id_map_cast_geometricMeasure (p := unitInterval.quarter)
-  rw [integral_map (measurable_of_countable _).aemeasurable (by fun_prop)] at h
   rw [← integral_map (f := fun t : WithTop ℕ ↦ ((t.untopD 0 : ℕ) : ℝ))
     measurable_crossing.aemeasurable hf.aestronglyMeasurable,
     map_hittingAfter_levelNetwork_one_walk,
     integral_map (measurable_of_countable _).aemeasurable hf.aestronglyMeasurable,
-    cast_untopD_add_two, integral_add integrable_cast_geometricMeasure (integrable_const _)]
-  refine (congrArg (· + _) h).trans ?_
+    cast_untopD_add_two, integral_add integrable_cast_geometricMeasure (integrable_const _),
+    integral_natCast_geometricMeasure]
   norm_num
 
 /-- The variance of the time in which the walk on the level-`1` graph started at `p₀` first hits

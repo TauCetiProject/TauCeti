@@ -58,12 +58,11 @@ example : (markovChainLaw (Measure.dirac (cornerVertex 1 0)) (levelNetwork 1).wa
 `5`, so it is not the law of the crossing time. -/
 example (p : unitInterval) (hp : (p : ℝ) = 1 / 4) :
     ∫ k, (k : ℝ) ∂(geometricMeasure p).map (fun k : ℕ ↦ k + 1) = 4 := by
-  have h := integral_id_map_cast_geometricMeasure (p := p)
-  rw [integral_map (measurable_of_countable _).aemeasurable (by fun_prop)] at h
   rw [integral_map (measurable_of_countable _).aemeasurable
     (measurable_of_countable _).aestronglyMeasurable]
   simp only [Nat.cast_add]
-  rw [integral_add integrable_cast_geometricMeasure (integrable_const _), h, hp]
+  rw [integral_add integrable_cast_geometricMeasure (integrable_const _),
+    integral_natCast_geometricMeasure, hp]
   norm_num
 
 end TauCeti.Examples.SierpinskiGasketLevelOneCrossing
