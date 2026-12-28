@@ -111,8 +111,8 @@ variable [Semiring E] [Module ℚ E] (μ : S →ₗ[ℚ] E) (p : Fin n → S) (k
 /-- The coefficients of the Witten genus. -/
 theorem coeff_wittenGenus (m : ℕ) :
     coeff m (wittenGenus μ p k) = μ (coeff m (MvPolynomial.eval (fun j ↦ C (p j))
-      ((cartier S⟦X⟧ 2 0 (wittenSeries S)).multiplicativeSequence n k))) :=
-  MvPowerSeries.coeff_mapLinearMap μ _ _
+      ((cartier S⟦X⟧ 2 0 (wittenSeries S)).multiplicativeSequence n k))) := by
+  rw [wittenGenus_def, PowerSeries.coeff_mapLinearMap]
 
 /-- **At `q = 0` the Witten genus is the Â-genus**: the constant term is the value of `μ` on the
 `k`-th Â polynomial. -/
@@ -194,19 +194,19 @@ theorem wittenGenus_two_right [Ring E] [Algebra ℚ E] (μ : S →ₗ[ℚ] E) (p
     rw [h₂, two_mul]
     module
   ext m
-  have hG₂ (x : S) : μ (coeff m (C x * eisensteinGSeries S 2 ^ 2)) =
+  have hG₂ (x : S) : μ (coeff m (eisensteinGSeries S 2 ^ 2 * C x)) =
       coeff m (C (μ x) * eisensteinGSeries E 2 ^ 2) := by
-    rw [← (algebraMap ℚ S).map_eisensteinGSeries, ← (algebraMap ℚ E).map_eisensteinGSeries,
-      ← _root_.map_pow, ← _root_.map_pow, map_coeff_C_mul_map_algebraMap]
-  have hG₄ (x : S) : μ (coeff m (C x * eisensteinGSeries S 4)) =
-      coeff m (C (μ x) * eisensteinGSeries E 4) := by
-    rw [← (algebraMap ℚ S).map_eisensteinGSeries, ← (algebraMap ℚ E).map_eisensteinGSeries,
+    rw [mul_comm, ← (algebraMap ℚ S).map_eisensteinGSeries,
+      ← (algebraMap ℚ E).map_eisensteinGSeries, ← _root_.map_pow, ← _root_.map_pow,
       map_coeff_C_mul_map_algebraMap]
+  have hG₄ (x : S) : μ (coeff m (eisensteinGSeries S 4 * C x)) =
+      coeff m (C (μ x) * eisensteinGSeries E 4) := by
+    rw [mul_comm, ← (algebraMap ℚ S).map_eisensteinGSeries,
+      ← (algebraMap ℚ E).map_eisensteinGSeries, map_coeff_C_mul_map_algebraMap]
   rw [coeff_wittenGenus, multiplicativeSequence_two_right n hP, h₁, h₃, h₂]
-  rw [map_add, map_mul, map_mul, map_pow, MvPolynomial.eval_C, MvPolynomial.eval_C,
-    MvPolynomial.eval_X, MvPolynomial.eval_X, neg_mul, ← sub_eq_add_neg, mul_comm _ (C (p 0) ^ 2),
-    mul_comm _ (C (p 1)), ← _root_.map_pow]
-  simp only [mul_add, mul_smul_comm, map_add, map_sub, coeff_smul, map_smul, hG₂, hG₄]
+  simp only [map_add, map_mul, map_pow, MvPolynomial.eval_C, MvPolynomial.eval_X]
+  simp only [← map_pow C, neg_mul, ← sub_eq_add_neg, add_mul, mul_add, smul_mul_assoc,
+    mul_smul_comm, map_add, map_sub, map_neg, coeff_smul, map_smul, hG₂, hG₄]
 
 /-! ### Linearity and naturality -/
 
@@ -241,7 +241,8 @@ theorem wittenGenus_comp_algHom {S' : Type*} [CommRing S'] [Algebra ℚ S'] (f :
     (μ : S' →ₗ[ℚ] E) : wittenGenus μ (f ∘ p) k = wittenGenus (μ ∘ₗ f.toLinearMap) p k := by
   have hf (F : S⟦X⟧) : MvPowerSeries.mapLinearMap Unit f.toLinearMap F = map (f : S →+* S') F := by
     ext m
-    exact MvPowerSeries.coeff_mapLinearMap _ _ _
+    rw [PowerSeries.coeff_mapLinearMap, PowerSeries.coeff_map, AlgHom.toLinearMap_apply,
+      RingHom.coe_coe]
   rw [wittenGenus_def, wittenGenus_def, MvPowerSeries.mapLinearMap_comp, LinearMap.comp_apply, hf,
     MvPolynomial.map_eval, map_multiplicativeSequence, map_cartier, RingHom.map_wittenSeries]
   simp [Function.comp_def]

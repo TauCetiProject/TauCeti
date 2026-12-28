@@ -56,6 +56,8 @@ ring of integers of a finite extension of `ℚ_p`, which is finite and free over
 * `MvPowerSeries.mapLinearMap_zero`, `MvPowerSeries.mapLinearMap_add`,
   `MvPowerSeries.mapLinearMap_smul`, `MvPowerSeries.mapLinearMap_comp`: `mapLinearMap σ g` is linear
   and functorial in `g`.
+* `PowerSeries.coeff_mapLinearMap`: the coefficients of `mapLinearMap Unit g F` for a power series
+  `F` in one variable.
 * `MvPowerSeries.instModuleFinite` and `PowerSeries.instModuleFinite`: if `S` is finite over `R`,
   then `S⟦σ⟧` is finite over `R⟦σ⟧` and `S⟦X⟧` is finite over `R⟦X⟧`.
 * `MvPowerSeries.toLinearMap_baseChange`: `baseChange σ R S` is `TensorProduct.piScalarRightHom`.
@@ -302,6 +304,15 @@ variable {R : Type*} [CommSemiring R] {S : Type*} [CommSemiring S] [Algebra R S]
 /-- If `S` is finite over `R`, then `S⟦X⟧` is finite over `R⟦X⟧`. -/
 instance instModuleFinite [Module.Finite R S] : Module.Finite R⟦X⟧ S⟦X⟧ :=
   MvPowerSeries.instModuleFinite (σ := Unit)
+
+/-- The coefficients of `mapLinearMap Unit g F` are the images under `g` of those of the power
+series `F` in one variable. -/
+@[simp]
+theorem coeff_mapLinearMap {A B : Type*} [Semiring A] [Module R A] [Semiring B] [Module R B]
+    (g : A →ₗ[R] B) (F : A⟦X⟧) (n : ℕ) :
+    coeff n (MvPowerSeries.mapLinearMap Unit g F) = g (coeff n F) := by
+  have h : Finsupp.single () n () = n := Finsupp.single_eq_same
+  rw [coeff_def h, coeff_def h, MvPowerSeries.coeff_mapLinearMap]
 
 section FiniteFree
 

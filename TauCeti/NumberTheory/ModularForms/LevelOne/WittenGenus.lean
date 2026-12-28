@@ -87,6 +87,16 @@ theorem exists_qExpansion_eq_map_coeff_multiplicativeSequence_cartier_wittenSeri
   exact Submodule.smul_mem _ _ (mem_rationalQExpansion.2
     ⟨_, ModularForm.qExpansion_smul_E_eq_map_eisensteinGSeries (by omega) (even_two_mul b)⟩)
 
+/-- If `p₁ = 0`, then the coefficient in the `k`-th Witten polynomial of every monomial with a
+nonzero value at the classes `p` is the `q`-expansion of a modular form of weight `2k`. -/
+private theorem exists_qExpansion_eq_map_coeff_of_prod_ne_zero {S : Type*}
+    [CommMonoidWithZero S] {n : ℕ} {p : Fin (n + 1) → S} (hp : p 0 = 0) (k : ℕ)
+    {d : Fin (n + 1) →₀ ℕ} (hd : ∏ j, p j ^ d j ≠ 0) :
+    ∃ f : ModularForm 𝒮ℒ ((2 * k : ℕ) : ℤ), qExpansion 1 f = map (algebraMap ℚ ℂ)
+      (((cartier ℚ⟦X⟧ 2 0 (wittenSeries ℚ)).multiplicativeSequence (n + 1) k).coeff d) :=
+  exists_qExpansion_eq_map_coeff_multiplicativeSequence_cartier_wittenSeries (n + 1) k fun j hj ↦
+    Finset.eq_zero_of_prod_pow_ne_zero hd (Finset.mem_univ j) (by rwa [show j = 0 from Fin.ext hj])
+
 end TauCeti
 
 namespace LinearMap
@@ -108,10 +118,7 @@ theorem exists_qExpansion_eq_wittenGenus (μ : S →ₗ[ℚ] ℂ) {p : Fin (n + 
   rw [← smul_eq_C_mul]
   by_cases hd : ∏ j, p j ^ d j = 0
   · simp [hd]
-  · obtain ⟨f, hf⟩ := exists_qExpansion_eq_map_coeff_multiplicativeSequence_cartier_wittenSeries
-      (n + 1) k fun j hj ↦
-        Finset.eq_zero_of_prod_pow_ne_zero hd (Finset.mem_univ j)
-          (by rwa [show j = 0 from Fin.ext hj])
+  · obtain ⟨f, hf⟩ := exists_qExpansion_eq_map_coeff_of_prod_ne_zero hp k hd
     exact Submodule.smul_mem _ _ ⟨f, by simpa using hf⟩
 
 /-- **The Witten genus in low dimensions**: if the first Pontryagin class vanishes and `k < 6` or
@@ -140,10 +147,7 @@ theorem wittenGenus_eq_C_mul_eisensteinQExpansionRat [Semiring E] [Algebra ℚ E
   refine Finset.sum_congr rfl fun d _ ↦ ?_
   by_cases hd : ∏ j, p j ^ d j = 0
   · simp [hd]
-  · obtain ⟨f, hf⟩ := exists_qExpansion_eq_map_coeff_multiplicativeSequence_cartier_wittenSeries
-      (n + 1) k fun j hj ↦
-        Finset.eq_zero_of_prod_pow_ne_zero hd (Finset.mem_univ j)
-          (by rwa [show j = 0 from Fin.ext hj])
+  · obtain ⟨f, hf⟩ := exists_qExpansion_eq_map_coeff_of_prod_ne_zero hp k hd
     conv_lhs => rw [ModularForm.eq_C_mul_eisensteinQExpansionRat hf]
     rw [map_mul, map_mul, map_C, mul_assoc]
 
