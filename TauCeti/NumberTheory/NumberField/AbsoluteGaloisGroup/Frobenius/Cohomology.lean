@@ -15,6 +15,7 @@ import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Basic
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Cocycle
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Transitivity
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Conjugation.Restriction
+import TauCeti.RepresentationTheory.Homological.ContCohomology.Conjugation.Vanishing
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Procyclic
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Unramified
 
@@ -185,10 +186,9 @@ theorem explicitRes1_inertiaGroup_eq_zero_of_explicitRes1_decompositionGroup_eq_
     (Q : Ideal (integralClosure (𝓞 E) (AlgebraicClosure E)))
     {x : H1 (Field.absoluteGaloisGroup E) M}
     (hx : explicitRes1 (Field.absoluteGaloisGroup E) M (decompositionGroup E Q) x = 0) :
-    explicitRes1 (Field.absoluteGaloisGroup E) M (inertiaGroup E Q) x = 0 := by
-  have h := (Subgroup.explicitRes1_explicitRes1_eq_zero_iff (decompositionGroup E Q)
-    ((inertiaGroup E Q).subgroupOf (decompositionGroup E Q)) x).1 (by rw [hx, map_zero])
-  rwa [Subgroup.map_subgroupOf_eq_of_le (Ideal.inertia_le_stabilizer Q)] at h
+    explicitRes1 (Field.absoluteGaloisGroup E) M (inertiaGroup E Q) x = 0 :=
+  explicitRes1_eq_zero_of_forall_conj_mem M (g := 1)
+    (fun σ hσ ↦ by simpa using Ideal.inertia_le_stabilizer Q hσ) hx
 
 end LocallyTrivial
 
@@ -223,6 +223,26 @@ def locallyTrivialH1 (U : Set (HeightOneSpectrum (𝓞 E))) :
     (_ : Q.under (𝓞 E) = v.asIdeal),
       LinearMap.ker ((decompositionGroup E Q).explicitRes1Linear (k := k))
 
+/-- `unramifiedOutsideH1 E k M T` is the intersection, over the maximal ideals `Q` above the
+height-one primes outside `T`, of the kernels of restriction to `I_Q`. -/
+theorem unramifiedOutsideH1_def (T : Set (HeightOneSpectrum (𝓞 E))) :
+    unramifiedOutsideH1 E k M T =
+      ⨅ (v : HeightOneSpectrum (𝓞 E)) (_ : v ∉ T)
+        (Q : Ideal (integralClosure (𝓞 E) (AlgebraicClosure E))) (_ : Q.IsMaximal)
+        (_ : Q.under (𝓞 E) = v.asIdeal),
+          LinearMap.ker ((inertiaGroup E Q).explicitRes1Linear (k := k)) :=
+  (rfl)
+
+/-- `locallyTrivialH1 E k M U` is the intersection, over the maximal ideals `Q` above the primes of
+`U`, of the kernels of restriction to `D_Q`. -/
+theorem locallyTrivialH1_def (U : Set (HeightOneSpectrum (𝓞 E))) :
+    locallyTrivialH1 E k M U =
+      ⨅ (v : HeightOneSpectrum (𝓞 E)) (_ : v ∈ U)
+        (Q : Ideal (integralClosure (𝓞 E) (AlgebraicClosure E))) (_ : Q.IsMaximal)
+        (_ : Q.under (𝓞 E) = v.asIdeal),
+          LinearMap.ker ((decompositionGroup E Q).explicitRes1Linear (k := k)) :=
+  (rfl)
+
 variable {E k M} {T U : Set (HeightOneSpectrum (𝓞 E))} {x : H1 (Field.absoluteGaloisGroup E) M}
 
 /-- A class is unramified outside `T` exactly when it vanishes on the inertia group of every
@@ -233,7 +253,7 @@ theorem mem_unramifiedOutsideH1_iff :
       ∀ Q : Ideal (integralClosure (𝓞 E) (AlgebraicClosure E)), Q.IsMaximal →
         Q.under (𝓞 E) = v.asIdeal →
           explicitRes1 (Field.absoluteGaloisGroup E) M (inertiaGroup E Q) x = 0 := by
-  simp [unramifiedOutsideH1]
+  simp [unramifiedOutsideH1_def]
 
 /-- A class is locally trivial at `U` exactly when it vanishes on the decomposition group of every
 maximal ideal above every place of `U`. -/
@@ -243,7 +263,7 @@ theorem mem_locallyTrivialH1_iff :
       ∀ Q : Ideal (integralClosure (𝓞 E) (AlgebraicClosure E)), Q.IsMaximal →
         Q.under (𝓞 E) = v.asIdeal →
           explicitRes1 (Field.absoluteGaloisGroup E) M (decompositionGroup E Q) x = 0 := by
-  simp [locallyTrivialH1]
+  simp [locallyTrivialH1_def]
 
 /-- Every class is unramified outside the set of all places. -/
 @[simp]
