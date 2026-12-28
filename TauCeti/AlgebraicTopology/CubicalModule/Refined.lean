@@ -205,4 +205,12 @@ def refinedComplexFunctorι : refinedComplexFunctor ⟶ normalizedComplexFunctor
 theorem refinedComplexFunctorι_app : refinedComplexFunctorι.app A = A.refinedComplexι :=
   (rfl)
 
+/-- The inclusion of the refined complex commutes with the maps induced by a morphism of cubical
+modules. -/
+@[reassoc]
+theorem refinedComplexι_naturality (φ : A ⟶ B) :
+    refinedComplexFunctor.map φ ≫ B.refinedComplexι =
+      A.refinedComplexι ≫ normalizedComplexFunctor.map φ :=
+  refinedComplexFunctorι.naturality φ
+
 end TauCeti.CubicalModule

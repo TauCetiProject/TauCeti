@@ -18,6 +18,7 @@ to chain homotopy: `Homotopy.shiftedConjugate` carries a homotopy between `r` an
 between their shifted conjugates, through the shift of homotopies (`Homotopy.shift`) composed
 on both sides (`Homotopy.compLeftRightOfEq`). In
 particular, homotopic cochain maps have shifted conjugates inducing the same maps on homology.
+The components of the shift of a homotopy are given by `Homotopy.shift_hom`.
 -/
 
 public section
@@ -27,6 +28,13 @@ open CategoryTheory
 namespace Homotopy
 
 variable {C : Type*} [Category C] [Preadditive C]
+
+/-- The shift by `n` of a homotopy between cochain maps has the components of the homotopy, with the
+sign `(-1)^n`. -/
+@[simp]
+lemma shift_hom {K L : CochainComplex C ℤ} {φ₁ φ₂ : K ⟶ L} (h : Homotopy φ₁ φ₂) (n p q : ℤ) :
+    (h.shift n).hom p q = n.negOnePow • h.hom (p + n) (q + n) :=
+  (rfl)
 
 /-- A homotopy between cochain maps `r` and `r'` gives a homotopy between their shifted
 conjugates (`CategoryTheory.Iso.shiftedConjugate`) by `D₁ : Y₁ ≅ X₁⟦d₁⟧` and

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.HomotopyCategory.MappingCocone.Relative
+import TauCeti.Algebra.Homology.HomotopyCategory.ShiftedConjugate
 
 /-!
 # Fibre maps from specified square homotopies
@@ -147,24 +148,28 @@ mapping fibres. In relative coordinates it is `(x, y) ↦ (hu x, -hv y)`. -/
 def mapHomotopy : Homotopy (map f₁ f₂ u v comm) (map f₁ f₂ u' v' comm') :=
   (mappingCone.mapHomotopy f₁ f₂ u v comm comm' hu hv h).shift (-1)
 
+/-- The homotopy of maps of mapping fibres is, in each pair of degrees, the negative of the homotopy
+of maps of mapping cones. This is stated for composites, so that the right-hand side only mentions
+the objects of the mapping cones. -/
+private lemma mapHomotopy_hom_comp (p q : ℤ) {A : C} (g : (mappingCone f₂).X (q + -1) ⟶ A) :
+    (mapHomotopy comm comm' hu hv h).hom p q ≫ g =
+      -((mappingCone.mapHomotopy f₁ f₂ u v comm comm' hu hv h).hom (p + -1) (q + -1) ≫ g) := by
+  rw [mapHomotopy, Homotopy.shift_hom, Int.negOnePow_neg, Int.negOnePow_one, Units.neg_smul,
+    one_smul]
+  exact Preadditive.neg_comp ..
+
 /-- The first projection of the homotopy of maps of mapping fibres is the homotopy `hu` of the maps
 between the sources. -/
 @[reassoc (attr := simp)]
 lemma mapHomotopy_hom_fst_f (p q : ℤ) :
     (mapHomotopy comm comm' hu hv h).hom p q ≫ (fst f₂).f q = (fst f₁).f p ≫ hu.hom p q := by
-  by_cases hpq : p + -1 = q
-  · subst hpq
-    have hc : (mappingCone.mapHomotopy f₁ f₂ u v comm comm' hu hv h).hom (p + -1) (p + -1 + -1) ≫
+  obtain rfl | hpq := eq_or_ne (p + -1) q
+  · have hc : (mappingCone.mapHomotopy f₁ f₂ u v comm comm' hu hv h).hom (p + -1) (p + -1 + -1) ≫
           (mappingCone.fst f₂).val.v (p + -1 + -1) (p + -1) (by lia) =
         -((mappingCone.fst f₁).val.v (p + -1) p (by lia) ≫ hu.hom p (p + -1)) := by
       apply mappingCone.ext_from _ p (p + -1) (by lia) <;> simp
     rw [fst_f, fst_f]
-    -- The homotopy of the shifted cones is by definition the negative of that of the cones.
-    change ((-1 : ℤ).negOnePow • (mappingCone.mapHomotopy f₁ f₂ u v comm comm' hu hv h).hom
-      (p + -1) (p + -1 + -1)) ≫ (mappingCone.fst f₂).val.v (p + -1 + -1) (p + -1) (by lia) =
-        (mappingCone.fst f₁).val.v (p + -1) p (by lia) ≫ hu.hom p (p + -1)
-    rw [Int.negOnePow_neg, Int.negOnePow_one, Units.neg_smul, one_smul, Preadditive.neg_comp, hc,
-      neg_neg]
+    exact (mapHomotopy_hom_comp ..).trans (neg_eq_iff_eq_neg.mpr hc)
   · rw [Homotopy.zero _ p q (by simp; lia), hu.zero p q (by simp; lia), Limits.zero_comp,
       Limits.comp_zero]
 
@@ -174,20 +179,14 @@ the maps between the targets. -/
 lemma mapHomotopy_hom_snd_v (p q : ℤ) :
     (mapHomotopy comm comm' hu hv h).hom p q ≫ (snd f₂).v q (q + -1) rfl =
       -((snd f₁).v p (p + -1) rfl ≫ hv.hom (p + -1) (q + -1)) := by
-  by_cases hpq : p + -1 = q
-  · subst hpq
-    have hc : (mappingCone.mapHomotopy f₁ f₂ u v comm comm' hu hv h).hom (p + -1) (p + -1 + -1) ≫
+  obtain rfl | hpq := eq_or_ne (p + -1) q
+  · have hc : (mappingCone.mapHomotopy f₁ f₂ u v comm comm' hu hv h).hom (p + -1) (p + -1 + -1) ≫
           (mappingCone.snd f₂).v (p + -1 + -1) (p + -1 + -1) (add_zero _) =
         (mappingCone.snd f₁).v (p + -1) (p + -1) (add_zero _) ≫
           hv.hom (p + -1) (p + -1 + -1) := by
       apply mappingCone.ext_from _ p (p + -1) (by lia) <;> simp
     rw [snd_v, snd_v]
-    -- The homotopy of the shifted cones is by definition the negative of that of the cones.
-    change ((-1 : ℤ).negOnePow • (mappingCone.mapHomotopy f₁ f₂ u v comm comm' hu hv h).hom
-      (p + -1) (p + -1 + -1)) ≫
-        (mappingCone.snd f₂).v (p + -1 + -1) (p + -1 + -1) (add_zero _) =
-      -((mappingCone.snd f₁).v (p + -1) (p + -1) (add_zero _) ≫ hv.hom (p + -1) (p + -1 + -1))
-    rw [Int.negOnePow_neg, Int.negOnePow_one, Units.neg_smul, one_smul, Preadditive.neg_comp, hc]
+    exact (mapHomotopy_hom_comp ..).trans (congrArg _ hc)
   · rw [Homotopy.zero _ p q (by simp; lia), hv.zero (p + -1) (q + -1) (by simp; lia),
       Limits.zero_comp, Limits.comp_zero, neg_zero]
 

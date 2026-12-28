@@ -20,6 +20,8 @@ homological degree `-1`, so it is not a chain complex indexed by `ℕ`. This fil
 cochain complex indexed by `ℤ`: the mapping cocone of `f`, where `K` and `L` are regarded as cochain
 complexes in nonpositive degrees, with the term of degree `n` placed in degree `-n`. In degree `-n`
 it consists of the pairs `(x, y)` of `Kₙ` and `Lₙ₊₁`, with differential `(x, y) ↦ (d x, f x - d y)`.
+Mathlib's `HomologicalComplex.homotopyFiber f` is a different complex: it is again indexed by `ℕ`,
+so it has no term in homological degree `-1`.
 
 The homotopy fibre is functorial in commutative squares, and homotopies of the two vertical maps of
 a square which are compatible with the horizontal maps induce a homotopy of maps of homotopy fibres.
@@ -30,19 +32,19 @@ the closed complement.
 
 ## Main definitions
 
-* `ChainComplex.homotopyFiber`: the homotopy fibre of a map of chain complexes.
-* `ChainComplex.homotopyFiber.map`: the map of homotopy fibres induced by a commutative square.
-* `ChainComplex.homotopyFiber.mapHomotopy`: the homotopy of maps of homotopy fibres induced by
+* `ChainComplex.intHomotopyFiber`: the homotopy fibre of a map of chain complexes.
+* `ChainComplex.intHomotopyFiber.map`: the map of homotopy fibres induced by a commutative square.
+* `ChainComplex.intHomotopyFiber.mapHomotopy`: the homotopy of maps of homotopy fibres induced by
   compatible homotopies.
-* `CategoryTheory.Functor.homotopyFiber`: the homotopy fibre of `F.map φ`, as a functor of the
+* `CategoryTheory.Functor.intHomotopyFiber`: the homotopy fibre of `F.map φ`, as a functor of the
   arrow `φ`.
-* `CategoryTheory.NatTrans.homotopyFiber`: the map of homotopy fibres induced by a natural
+* `CategoryTheory.NatTrans.intHomotopyFiber`: the map of homotopy fibres induced by a natural
   transformation of functors to chain complexes.
 
 ## Main results
 
-* `ChainComplex.acyclic_homotopyFiber_iff_quasiIso`: the homotopy fibre of a map is acyclic exactly
-  when the map is a quasi-isomorphism.
+* `ChainComplex.acyclic_intHomotopyFiber_iff_quasiIso`: the homotopy fibre of a map is acyclic
+  exactly when the map is a quasi-isomorphism.
 -/
 
 public section
@@ -59,16 +61,16 @@ namespace ChainComplex
 
 /-- The **homotopy fibre** of a map of chain complexes indexed by `ℕ`: the mapping cocone of the
 map, for chain complexes regarded as cochain complexes in nonpositive degrees. -/
-abbrev homotopyFiber {K L : ChainComplex C ℕ} (f : K ⟶ L) : CochainComplex C ℤ :=
+abbrev intHomotopyFiber {K L : ChainComplex C ℕ} (f : K ⟶ L) : CochainComplex C ℤ :=
   mappingCocone (extendMap f embeddingDownNat)
 
-namespace homotopyFiber
+namespace intHomotopyFiber
 
 variable {K₁ L₁ K₂ L₂ K₃ L₃ : ChainComplex C ℕ} {f₁ : K₁ ⟶ L₁} {f₂ : K₂ ⟶ L₂} {f₃ : K₃ ⟶ L₃}
 
 /-- The map of homotopy fibres induced by a commutative square. -/
 def map (a : K₁ ⟶ K₂) (b : L₁ ⟶ L₂) (comm : f₁ ≫ b = a ≫ f₂) :
-    homotopyFiber f₁ ⟶ homotopyFiber f₂ :=
+    intHomotopyFiber f₁ ⟶ intHomotopyFiber f₂ :=
   mappingCocone.map _ _ (extendMap a embeddingDownNat) (extendMap b embeddingDownNat) (by
     rw [← extendMap_comp, ← extendMap_comp, comm])
 
@@ -82,7 +84,7 @@ lemma map_def (a : K₁ ⟶ K₂) (b : L₁ ⟶ L₂) (comm : f₁ ≫ b = a ≫
 @[simp]
 lemma map_id {K L : ChainComplex C ℕ} (f : K ⟶ L) :
     map (𝟙 K) (𝟙 L) ((Category.comp_id f).trans (Category.id_comp f).symm) =
-      𝟙 (homotopyFiber f) := by
+      𝟙 (intHomotopyFiber f) := by
   simp [map_def]
 
 /-- Maps of homotopy fibres are compatible with the composition of commutative squares. -/
@@ -124,13 +126,13 @@ lemma mapHomotopy_hom_snd_v {a a' : K₁ ⟶ K₂} {b b' : L₁ ⟶ L₂} (comm 
         (hb.extend embeddingDownNat).hom (p + -1) (q + -1)) :=
   mappingCocone.mapHomotopy_hom_snd_v ..
 
-end homotopyFiber
+end intHomotopyFiber
 
 /-- The homotopy fibre of a map of chain complexes is acyclic exactly when the map is a
 quasi-isomorphism. -/
-theorem acyclic_homotopyFiber_iff_quasiIso {C : Type*} [Category* C] [Abelian C]
-    {K L : ChainComplex C ℕ} (f : K ⟶ L) : (homotopyFiber f).Acyclic ↔ QuasiIso f := by
-  rw [homotopyFiber, mappingCocone, CochainComplex.acyclic_shift_iff,
+theorem acyclic_intHomotopyFiber_iff_quasiIso {C : Type*} [Category* C] [Abelian C]
+    {K L : ChainComplex C ℕ} (f : K ⟶ L) : (intHomotopyFiber f).Acyclic ↔ QuasiIso f := by
+  rw [intHomotopyFiber, mappingCocone, CochainComplex.acyclic_shift_iff,
     ← CochainComplex.quasiIso_iff_acyclic_mappingCone, quasiIso_extendMap_iff]
 
 end ChainComplex
@@ -143,33 +145,44 @@ variable {D : Type*} [Category* D]
 
 /-- The **homotopy fibre** of the map of chain complexes `F.map φ`, as a functor of the arrow
 `φ`. -/
-@[expose, simps] def Functor.homotopyFiber (F : D ⥤ ChainComplex C ℕ) :
-    Arrow D ⥤ CochainComplex C ℤ where
-  obj φ := ChainComplex.homotopyFiber (F.map φ.hom)
-  map α := homotopyFiber.map (F.map α.left) (F.map α.right)
-    (by rw [← F.map_comp, ← F.map_comp, Arrow.w])
-  map_id φ := by simp
-  map_comp α β := by simp [← homotopyFiber.map_comp]
+@[expose] def Functor.intHomotopyFiber (F : D ⥤ ChainComplex C ℕ) :
+    Arrow D ⥤ CochainComplex C ℤ :=
+  NatTrans.mappingCoconeFunctor
+    (Functor.whiskerRight Arrow.leftToRight (F ⋙ embeddingDownNat.extendFunctor C))
+
+@[simp]
+theorem Functor.intHomotopyFiber_obj (F : D ⥤ ChainComplex C ℕ) (φ : Arrow D) :
+    F.intHomotopyFiber.obj φ = ChainComplex.intHomotopyFiber (F.map φ.hom) :=
+  (rfl)
+
+@[simp]
+theorem Functor.intHomotopyFiber_map (F : D ⥤ ChainComplex C ℕ) {φ ψ : Arrow D} (α : φ ⟶ ψ) :
+    F.intHomotopyFiber.map α =
+      intHomotopyFiber.map (f₁ := F.map φ.hom) (f₂ := F.map ψ.hom) (F.map α.left) (F.map α.right)
+        (by rw [← F.map_comp, ← F.map_comp, Arrow.w]) :=
+  (NatTrans.mappingCoconeFunctor_map _ α).trans (intHomotopyFiber.map_def ..).symm
 
 /-- The map of homotopy fibres induced by a natural transformation of functors to chain
 complexes. -/
-@[expose, simps] def NatTrans.homotopyFiber {F G : D ⥤ ChainComplex C ℕ} (τ : F ⟶ G) :
-    F.homotopyFiber ⟶ G.homotopyFiber where
-  app φ := homotopyFiber.map (τ.app φ.left) (τ.app φ.right) (τ.naturality φ.hom)
-  naturality φ ψ α :=
-    (homotopyFiber.map_comp ..).symm.trans <| Eq.trans
-      (by congr 1 <;> exact τ.naturality _) (homotopyFiber.map_comp ..)
+@[expose, simps] def NatTrans.intHomotopyFiber {F G : D ⥤ ChainComplex C ℕ} (τ : F ⟶ G) :
+    F.intHomotopyFiber ⟶ G.intHomotopyFiber where
+  app φ := intHomotopyFiber.map (τ.app φ.left) (τ.app φ.right) (τ.naturality φ.hom)
+  naturality φ ψ α := by
+    rw [Functor.intHomotopyFiber_map, Functor.intHomotopyFiber_map]
+    exact (intHomotopyFiber.map_comp ..).symm.trans <| Eq.trans
+      (by congr 1 <;> exact τ.naturality _) (intHomotopyFiber.map_comp ..)
 
 @[simp]
-theorem NatTrans.homotopyFiber_id (F : D ⥤ ChainComplex C ℕ) :
-    NatTrans.homotopyFiber (𝟙 F) = 𝟙 F.homotopyFiber := by
+theorem NatTrans.intHomotopyFiber_id (F : D ⥤ ChainComplex C ℕ) :
+    NatTrans.intHomotopyFiber (𝟙 F) = 𝟙 F.intHomotopyFiber := by
   ext φ : 2
-  exact homotopyFiber.map_id _
+  exact intHomotopyFiber.map_id _
 
 @[reassoc]
-theorem NatTrans.homotopyFiber_comp {F G H : D ⥤ ChainComplex C ℕ} (τ : F ⟶ G) (σ : G ⟶ H) :
-    NatTrans.homotopyFiber (τ ≫ σ) = NatTrans.homotopyFiber τ ≫ NatTrans.homotopyFiber σ := by
+theorem NatTrans.intHomotopyFiber_comp {F G H : D ⥤ ChainComplex C ℕ} (τ : F ⟶ G) (σ : G ⟶ H) :
+    NatTrans.intHomotopyFiber (τ ≫ σ) =
+      NatTrans.intHomotopyFiber τ ≫ NatTrans.intHomotopyFiber σ := by
   ext φ : 2
-  exact homotopyFiber.map_comp _ _ (τ.naturality φ.hom) _ _ (σ.naturality φ.hom)
+  exact intHomotopyFiber.map_comp _ _ (τ.naturality φ.hom) _ _ (σ.naturality φ.hom)
 
 end CategoryTheory

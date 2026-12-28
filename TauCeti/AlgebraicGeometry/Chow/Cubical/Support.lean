@@ -45,8 +45,8 @@ coefficients.
 
 ## Main results
 
-* `Chow.homotopyFiber_map_cubicalCycleRestrictionArrowPullback_comp_inv` and
-  `Chow.homotopyFiber_map_cubicalCycleRestrictionArrowMap_comp_inv`: the retractions onto the
+* `Chow.intHomotopyFiber_map_cubicalCycleRestrictionArrowPullback_comp_inv` and
+  `Chow.intHomotopyFiber_map_cubicalCycleRestrictionArrowMap_comp_inv`: the retractions onto the
   refined versions commute with these operations.
 * `Chow.acyclic_cubicalCycleSupportComplex_top`: with empty support, the complex is acyclic.
 
@@ -61,7 +61,8 @@ public section
 noncomputable section
 
 open AlgebraicGeometry CategoryTheory
-open TauCeti.CubicalModule (normalizedComplexFunctor refinedComplexFunctor refinedComplexFunctorι)
+open TauCeti.CubicalModule (normalizedComplexFunctor refinedComplexFunctor refinedComplexFunctorι
+  refinedComplexFunctorι_app)
 
 universe u
 
@@ -98,13 +99,13 @@ theorem cubicalCycleRestrictionArrow_hom :
 /-- The **complex of cubical cycles with supports** in the closed complement of an open subscheme
 `U` of `X`: the homotopy fibre of the restriction of cubical cycles from `X` to `U`. -/
 abbrev cubicalCycleSupportComplex : CochainComplex (ModuleCat.{u} ℤ) ℤ :=
-  normalizedComplexFunctor.homotopyFiber.obj (cubicalCycleRestrictionArrow k X U j)
+  normalizedComplexFunctor.intHomotopyFiber.obj (cubicalCycleRestrictionArrow k X U j)
 
 /-- The **complex of refined cubical cycles with supports** in the closed complement of an open
 subscheme `U` of `X`: the homotopy fibre of the restriction of refined cubical cycles from `X` to
 `U`. -/
 abbrev refinedCubicalCycleSupportComplex : CochainComplex (ModuleCat.{u} ℤ) ℤ :=
-  refinedComplexFunctor.homotopyFiber.obj (cubicalCycleRestrictionArrow k X U j)
+  refinedComplexFunctor.intHomotopyFiber.obj (cubicalCycleRestrictionArrow k X U j)
 
 /-- The inclusion of the refined cubical cycles with supports into all normalized cubical cycles
 with supports is a **homotopy equivalence**, with integral coefficients and over every field. -/
@@ -114,15 +115,19 @@ def refinedCubicalCycleSupportHomotopyEquiv :
   CubicalModule.Connection.refinedFiberHomotopyEquiv (φ := cubicalCycleRestrictionArrow k X U j)
     (cubicalCycleConnection_conn_cubicalCycleModulePullback k U.ι 0 (add_zero j))
 
-@[simp]
+/-- The homotopy equivalence is the map of homotopy fibres induced by the inclusion of the refined
+complexes. This is not a `simp` lemma: `simp` keeps the two maps of the equivalence, for which
+`refinedCubicalCycleSupportHomotopyEquiv_hom_comp_inv` is stated. -/
 theorem refinedCubicalCycleSupportHomotopyEquiv_hom :
     (refinedCubicalCycleSupportHomotopyEquiv k X U j).hom =
-      (NatTrans.homotopyFiber refinedComplexFunctorι).app (cubicalCycleRestrictionArrow k X U j) :=
+      (NatTrans.intHomotopyFiber refinedComplexFunctorι).app
+        (cubicalCycleRestrictionArrow k X U j) :=
   CubicalModule.Connection.refinedFiberHomotopyEquiv_hom
     (cubicalCycleConnection_conn_cubicalCycleModulePullback k U.ι 0 (add_zero j))
 
 /-- The homotopy inverse is the retraction onto the refined cycles given by the connections on the
-cubical cycles of `X` and `U`. -/
+cubical cycles of `X` and `U`. Like `refinedCubicalCycleSupportHomotopyEquiv_hom`, this is not a
+`simp` lemma. -/
 theorem refinedCubicalCycleSupportHomotopyEquiv_inv :
     (refinedCubicalCycleSupportHomotopyEquiv k X U j).inv =
       CubicalModule.Connection.refinedFiberRetraction (φ := cubicalCycleRestrictionArrow k X U j)
@@ -132,13 +137,15 @@ theorem refinedCubicalCycleSupportHomotopyEquiv_inv :
 
 /-- The retraction onto the refined cubical cycles with supports is a left inverse of the inclusion,
 and not only up to homotopy. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem refinedCubicalCycleSupportHomotopyEquiv_hom_comp_inv :
     (refinedCubicalCycleSupportHomotopyEquiv k X U j).hom ≫
       (refinedCubicalCycleSupportHomotopyEquiv k X U j).inv = 𝟙 _ := by
-  rw [refinedCubicalCycleSupportHomotopyEquiv_hom, refinedCubicalCycleSupportHomotopyEquiv_inv]
+  rw [refinedCubicalCycleSupportHomotopyEquiv_hom, refinedCubicalCycleSupportHomotopyEquiv_inv,
+    NatTrans.intHomotopyFiber_app]
+  simp only [refinedComplexFunctorι_app]
   exact
-    CubicalModule.Connection.homotopyFiber_refinedComplexFunctorι_app_comp_refinedFiberRetraction _
+    CubicalModule.Connection.intHomotopyFiber_map_refinedComplexι_comp_refinedFiberRetraction _
 
 end Defs
 
@@ -153,7 +160,9 @@ theorem acyclic_cubicalCycleSupportComplex_top :
   have : IsIso (⊤ : X.Opens).ι := X.topIso_hom ▸ inferInstance
   have : IsIso (cubicalCycleRestrictionArrow k X ⊤ j).hom :=
     isIso_cubicalCycleModulePullback (Scheme.Opens.ι ⊤) (add_zero j)
-  exact (ChainComplex.acyclic_homotopyFiber_iff_quasiIso _).mpr inferInstance
+  rw [cubicalCycleSupportComplex, Functor.intHomotopyFiber_obj,
+    ChainComplex.acyclic_intHomotopyFiber_iff_quasiIso]
+  infer_instance
 
 /-! ### Flat pullback and enlargement of supports -/
 
@@ -181,7 +190,8 @@ theorem cubicalCycleRestrictionArrowPullback_left :
   (rfl)
 
 @[simp]
-theorem cubicalCycleRestrictionArrowPullback_right [LocallyOfFiniteType f] :
+theorem cubicalCycleRestrictionArrowPullback_right :
+    haveI := f.locallyOfFiniteType_of_isOver (Spec (.of k))
     (cubicalCycleRestrictionArrowPullback k f e h hV).right =
       cubicalCycleModulePullback k (f.resLE U V hV) e h :=
   (rfl)
@@ -221,11 +231,12 @@ theorem cubicalCycleRestrictionArrowPullback_comp (g : X ⟶ Z) [Flat g] [g.IsOv
 /-- Flat pullback of cubical cycles with supports commutes with the retractions onto the refined
 cycles. -/
 @[reassoc]
-theorem homotopyFiber_map_cubicalCycleRestrictionArrowPullback_comp_inv :
-    normalizedComplexFunctor.homotopyFiber.map (cubicalCycleRestrictionArrowPullback k f e h hV) ≫
+theorem intHomotopyFiber_map_cubicalCycleRestrictionArrowPullback_comp_inv :
+    normalizedComplexFunctor.intHomotopyFiber.map
+          (cubicalCycleRestrictionArrowPullback k f e h hV) ≫
         (refinedCubicalCycleSupportHomotopyEquiv k Y V j').inv =
       (refinedCubicalCycleSupportHomotopyEquiv k X U j).inv ≫
-        refinedComplexFunctor.homotopyFiber.map
+        refinedComplexFunctor.intHomotopyFiber.map
           (cubicalCycleRestrictionArrowPullback k f e h hV) := by
   have := f.locallyOfFiniteType_of_isOver (Spec (.of k))
   rw [refinedCubicalCycleSupportHomotopyEquiv_inv, refinedCubicalCycleSupportHomotopyEquiv_inv]
@@ -285,11 +296,11 @@ theorem cubicalCycleRestrictionArrowMap_comp (g : Y ⟶ Z) [IsProper g] (W : Z.O
 /-- Proper pushforward of cubical cycles with supports commutes with the retractions onto the
 refined cycles. -/
 @[reassoc]
-theorem homotopyFiber_map_cubicalCycleRestrictionArrowMap_comp_inv :
-    normalizedComplexFunctor.homotopyFiber.map (cubicalCycleRestrictionArrowMap k f U j) ≫
+theorem intHomotopyFiber_map_cubicalCycleRestrictionArrowMap_comp_inv :
+    normalizedComplexFunctor.intHomotopyFiber.map (cubicalCycleRestrictionArrowMap k f U j) ≫
         (refinedCubicalCycleSupportHomotopyEquiv k Y U j).inv =
       (refinedCubicalCycleSupportHomotopyEquiv k X (f ⁻¹ᵁ U) j).inv ≫
-        refinedComplexFunctor.homotopyFiber.map (cubicalCycleRestrictionArrowMap k f U j) := by
+        refinedComplexFunctor.intHomotopyFiber.map (cubicalCycleRestrictionArrowMap k f U j) := by
   rw [refinedCubicalCycleSupportHomotopyEquiv_inv, refinedCubicalCycleSupportHomotopyEquiv_inv]
   exact CubicalModule.Connection.refinedFiberRetraction_naturality _ _ _
     (cubicalCycleConnection_conn_cubicalCycleModuleMap k f)
