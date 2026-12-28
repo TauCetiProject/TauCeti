@@ -18,7 +18,8 @@ import TauCeti.Topology.OpenPartialHomeomorph.Constructions
 
 Around any point `x` of an open set `U` in a space `X` charted on a real seminormed space `E`,
 reparametrizing a coordinate ball inside `U` by `OpenPartialHomeomorph.univBall` gives an open
-embedding `E → U` sending `0` to `x`.
+embedding `E → U` sending `0` to `x`. Restricted to a closed ball it is an embedding of the closed
+unit ball of any normed space isomorphic to `E`, with the open unit ball going to an open set.
 
 Let `X` be a Hausdorff space charted on a real normed space `E`. Finitely many points of `X` have
 pairwise disjoint coordinate balls about them: for a finite `S ⊆ X` and `r > 0`, there is an open
@@ -42,6 +43,8 @@ single trivialization, so that the bundle is trivial over each of the nested cov
 
 * `IsOpen.exists_isOpenEmbedding_apply_zero_eq`: an open embedding `E → U` sending `0` to a given
   point of an open set `U`.
+* `IsOpen.exists_isEmbedding_closedBall`: an embedding of a closed ball in an open set `U`, centred
+  at a given point.
 * `Set.Finite.exists_isOpenEmbedding_prod_ball`: the open embedding of `S × ball 0 r`.
 * `TauCeti.exists_finite_preimageBall_cover`: the finite cover by coordinate balls.
 * `TauCeti.exists_finite_preimageBall_cover_baseSet`: for a fibre bundle over `X`, the finite
@@ -78,6 +81,31 @@ theorem exists_isOpenEmbedding_apply_zero_eq {E X : Type*} [SeminormedAddCommGro
   let κ : E → U := fun v ↦ ⟨e.symm (b v), (hb v).2⟩
   exact ⟨κ, (hU.isOpenEmbedding_subtypeVal.of_comp_iff κ).1 hκX, by
     simp [κ, b, OpenPartialHomeomorph.univBall_apply_zero, e.left_inv hxe]⟩
+
+/-- **Embedded closed coordinate balls.** Let `X` be a space charted on a real normed space `E`, and
+let `G` be a real normed space isomorphic to `E`. Around any point `x` of an open set `U` of `X`
+there is an embedding of the closed unit ball of `G` in `X`, with image in `U`, sending `0` to `x`
+and the open unit ball to an open set. -/
+theorem exists_isEmbedding_closedBall {E G X : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [NormedAddCommGroup G] [NormedSpace ℝ G] (e : G ≃L[ℝ] E) [TopologicalSpace X]
+    [ChartedSpace E X] {U : Set X} (hU : IsOpen U) {x : X} (hx : x ∈ U) :
+    ∃ φ : closedBall (0 : G) 1 → X, IsEmbedding φ ∧ IsOpen (φ '' {v | ‖(v : G)‖ < 1}) ∧
+      range φ ⊆ U ∧ φ ⟨0, mem_closedBall_self zero_le_one⟩ = x := by
+  obtain ⟨κ, hκ, hκx⟩ := hU.exists_isOpenEmbedding_apply_zero_eq (E := E) hx
+  have hκ' : IsOpenEmbedding fun v : G ↦ (κ (e v) : X) :=
+    hU.isOpenEmbedding_subtypeVal.comp (hκ.comp e.toHomeomorph.isOpenEmbedding)
+  refine ⟨fun v ↦ κ (e v), hκ'.isEmbedding.comp .subtypeVal, ?_, ?_, by simpa using hκx⟩
+  · have hball : (fun v : closedBall (0 : G) 1 ↦ (κ (e v) : X)) '' {v | ‖(v : G)‖ < 1} =
+        (fun v : G ↦ (κ (e v) : X)) '' ball 0 1 := by
+      ext y
+      constructor
+      · rintro ⟨v, hv, rfl⟩
+        exact ⟨v, mem_ball_zero_iff.2 hv, rfl⟩
+      · rintro ⟨v, hv, rfl⟩
+        exact ⟨⟨v, ball_subset_closedBall hv⟩, mem_ball_zero_iff.1 hv, rfl⟩
+    exact hball ▸ hκ'.isOpenMap _ isOpen_ball
+  · rintro _ ⟨v, rfl⟩
+    exact (κ (e v)).property
 
 end IsOpen
 

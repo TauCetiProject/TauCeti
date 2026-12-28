@@ -17,6 +17,10 @@ the difference of the graph of a point and the graph of the section defines a mo
 degree-zero Picard component whenever it is representable. It sends the given section to
 the identity and commutes with base change of the family and the section.
 
+For any scheme representing the degree-zero Picard fppf sheaf, the represented Abel–Jacobi
+morphism of the base-changed family is the base change of the represented Abel–Jacobi morphism
+(`isPullback_abelJacobi_baseChange`).
+
 ## References
 
 * S. Kleiman, *The Picard scheme*, in *Fundamental Algebraic Geometry: Grothendieck's FGA
@@ -38,7 +42,50 @@ noncomputable section
 
 variable {S S' X : Scheme.{u}} (f : X ⟶ S)
   [IsProper f] [SmoothOfRelativeDimension 1 f] [GeometricallyConnected f]
-  [HasPicardComponent f 0] {x₀ : S ⟶ X} (hx₀ : x₀ ≫ f = 𝟙 S)
+  {x₀ : S ⟶ X} (hx₀ : x₀ ≫ f = 𝟙 S)
+
+section Represented
+
+variable {J : Over S}
+  (hPic : ((relativePicardDegreeZeroFppfSheaf f).obj ⋙ forget AddCommGrpCat).RepresentableBy J)
+  (g : S' ⟶ S)
+
+/-- If `J` represents the degree-zero Picard fppf sheaf, the Abel–Jacobi image in the pullback of
+`J` of a point of the pulled-back curve corresponds to the Abel–Jacobi image in `J` of the same
+point over the original base. -/
+theorem homEquiv_symm_comp_abelJacobi_baseChangeRepresentableBy {T : Over S'}
+    (x : T ⟶ Over.mk (pullback.fst g f)) :
+    ((Over.mapPullbackAdj g).homEquiv T J).symm
+        (x ≫ abelJacobi (pullback.fst g f) (baseChangeSection_fst f x₀ hx₀ (Over.mk g))
+          (relativePicardDegreeZeroFppfSheafBaseChangeRepresentableBy f g hPic)) =
+      baseChangePointToBase f g x ≫ abelJacobi f hx₀ hPic := by
+  apply hPic.homEquiv.injective
+  refine (relativePicardDegreeZeroFppfSheafBaseChangeRepresentableBy_homEquiv f g hPic _).symm.trans
+    ?_
+  rw [homEquiv_comp_abelJacobi, homEquiv_comp_abelJacobi]
+  exact relativePicardDegreeZeroFppfSheafBaseChangeIso_hom_app_abelJacobiMapToPicZeroFppf
+    f g hx₀ x
+
+/-- **The represented Abel–Jacobi morphism commutes with base change.** If `J` represents the
+degree-zero Picard fppf sheaf of `f`, the Abel–Jacobi morphism of the pulled-back family, into the
+pullback of `J` with its induced representation, is the base change of the Abel–Jacobi morphism
+of `f`. -/
+theorem isPullback_abelJacobi_baseChange :
+    IsPullback (pullback.snd g f)
+      (abelJacobi (pullback.fst g f) (baseChangeSection_fst f x₀ hx₀ (Over.mk g))
+        (relativePicardDegreeZeroFppfSheafBaseChangeRepresentableBy f g hPic)).left
+      (abelJacobi f hx₀ hPic).left (pullback.fst J.hom g) := by
+  have h := congrArg (fun φ ↦ φ.left)
+    (homEquiv_symm_comp_abelJacobi_baseChangeRepresentableBy f hx₀ hPic g (𝟙 _))
+  rw [Over.mapPullbackAdj_homEquiv_symm_left, Category.id_comp, Over.comp_left,
+    baseChangePointToBase_left, Over.id_left, Category.id_comp] at h
+  refine .of_bot ?_ h.symm (IsPullback.of_hasPullback J.hom g)
+  rw [Over.w, ← Over.pullback_obj_hom, Over.w]
+  exact (IsPullback.of_hasPullback g f).flip
+
+end Represented
+
+variable [HasPicardComponent f 0]
 
 /-- The chosen section maps to the identity of the degree-zero Picard component. -/
 @[simp]

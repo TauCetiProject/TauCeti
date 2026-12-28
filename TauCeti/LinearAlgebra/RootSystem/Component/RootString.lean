@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.Component.Basic
+public import TauCeti.LinearAlgebra.RootSystem.Restrict
 public import Mathlib.LinearAlgebra.RootSystem.Chain
 
 /-!
@@ -34,40 +35,43 @@ variable {ι R M N : Type*} [CommRing R]
 /-- The roots and coroots of one component, retaining the full ambient modules and pairing.
 Unlike `RootPairing.componentPairing`, this construction needs no field or integral splitting. -/
 noncomputable def ambientComponentPairing (P : RootPairing ι R M N) (C : P.Component) :
-    RootPairing C.supp R M N where
-  toLinearMap := P.toLinearMap
-  root := (Function.Embedding.subtype _).trans P.root
-  coroot := (Function.Embedding.subtype _).trans P.coroot
-  root_coroot_two i := P.root_coroot_two i
-  reflectionPerm i := (P.reflectionPerm i).subtypeEquiv fun j ↦ by
+    RootPairing C.supp R M N :=
+  P.restrictIdx (· ∈ C.supp) fun i _ j ↦ by
     simp only [SimpleGraph.ConnectedComponent.mem_supp_iff, componentOf_reflectionPerm]
-  reflectionPerm_root i j := P.reflectionPerm_root i j
-  reflectionPerm_coroot i j := P.reflectionPerm_coroot i j
 
 variable (P : RootPairing ι R M N) (C : P.Component)
 
+/-- The root pairing of a component on the ambient spaces is the restriction of `P` to the roots of
+this component. -/
+theorem ambientComponentPairing_def : P.ambientComponentPairing C =
+    P.restrictIdx (· ∈ C.supp) fun i _ j ↦ by
+      simp only [SimpleGraph.ConnectedComponent.mem_supp_iff, componentOf_reflectionPerm] :=
+  (rfl)
+
 @[simp] theorem ambientComponentPairing_root (i : C.supp) :
-    (P.ambientComponentPairing C).root i = P.root i := (rfl)
+    (P.ambientComponentPairing C).root i = P.root i := P.restrictIdx_root _ _ i
 
 @[simp] theorem ambientComponentPairing_coroot (i : C.supp) :
-    (P.ambientComponentPairing C).coroot i = P.coroot i := (rfl)
+    (P.ambientComponentPairing C).coroot i = P.coroot i := P.restrictIdx_coroot _ _ i
 
 @[simp] theorem ambientComponentPairing_toLinearMap :
-    (P.ambientComponentPairing C).toLinearMap = P.toLinearMap := (rfl)
+    (P.ambientComponentPairing C).toLinearMap = P.toLinearMap := P.restrictIdx_toLinearMap _ _
 
 @[simp] theorem ambientComponentPairing_pairing (i j : C.supp) :
-    (P.ambientComponentPairing C).pairing i j = P.pairing i j := (rfl)
+    (P.ambientComponentPairing C).pairing i j = P.pairing i j := P.restrictIdx_pairing _ _ i j
 
 @[simp] theorem coe_ambientComponentPairing_reflectionPerm (i j : C.supp) :
-    ((P.ambientComponentPairing C).reflectionPerm i j : ι) = P.reflectionPerm i j := (rfl)
+    ((P.ambientComponentPairing C).reflectionPerm i j : ι) = P.reflectionPerm i j :=
+  P.coe_restrictIdx_reflectionPerm _ _ i j
 
 instance {S : Type*} [CommRing S] [Algebra S R] [P.IsValuedIn S] :
-    (P.ambientComponentPairing C).IsValuedIn S where
-  exists_value i j := P.exists_value i j
+    (P.ambientComponentPairing C).IsValuedIn S :=
+  inferInstanceAs ((P.restrictIdx _ _).IsValuedIn S)
 
 @[simp] theorem ambientComponentPairing_pairingIn {S : Type*} [CommRing S] [Algebra S R]
     [P.IsValuedIn S] (i j : C.supp) :
-    (P.ambientComponentPairing C).pairingIn S i j = P.pairingIn S i j := (rfl)
+    (P.ambientComponentPairing C).pairingIn S i j = P.pairingIn S i j :=
+  P.restrictIdx_pairingIn _ _ i j
 
 section Components
 

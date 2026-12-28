@@ -36,6 +36,7 @@ data, which need not be integrable, and needs the joint limit in `(t, x)`.
 
 ## Main declarations
 
+* `TauCeti.tendsto_heatKernel_nhdsGT_zero`: `K_t(x) → 0` as `t → 0⁺` for `x ≠ 0`.
 * `TauCeti.tendsto_setIntegral_compl_ball_heatKernel`: the mass of `K_t` outside any ball about
   the origin tends to zero as `t → 0⁺`.
 * `TauCeti.norm_heatKernel_convolution_le`: `‖(K_t ⋆ g)(x)‖ ≤ M` when `‖g‖ ≤ M` a.e.
@@ -63,6 +64,20 @@ open scoped BoundedContinuousFunction Convolution
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [NormedAddCommGroup F]
   [NormedSpace ℝ F]
+
+/-- Away from the origin the heat kernel tends to zero as the time tends to zero. -/
+theorem tendsto_heatKernel_nhdsGT_zero {x : E} (hx : x ≠ 0) :
+    Tendsto (fun t ↦ heatKernel t x) (𝓝[>] 0) (𝓝 0) := by
+  have hb : 0 < ‖x‖ ^ 2 / 4 := by positivity
+  have h := (((tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero ((finrank ℝ E : ℝ) / 2) _ hb).comp
+    tendsto_inv_nhdsGT_zero).const_mul ((4 * π) ^ (-(finrank ℝ E : ℝ) / 2)))
+  rw [mul_zero] at h
+  refine h.congr' ?_
+  filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
+  rw [heatKernel_apply, mul_rpow (by positivity) ht.le, Function.comp_apply, inv_rpow ht.le,
+    ← rpow_neg ht.le, neg_div, mul_assoc]
+  congr 3
+  field_simp
 
 /-- At unit time the heat kernel decays faster than any power: `‖x‖ ^ k K_1(x) → 0` as
 `‖x‖ → ∞` for every `k`. For `k = dim E` this is the decay hypothesis of Mathlib's peak-function

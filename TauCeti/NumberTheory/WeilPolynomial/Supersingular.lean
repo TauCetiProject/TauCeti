@@ -38,7 +38,7 @@ public section
 
 namespace TauCeti
 
-open Polynomial Complex
+open _root_.Polynomial Complex
 
 /-- `P` is supersingular with respect to `q = p ^ r`, where `p = q.minFac`: every nonzero
 coefficient `cⱼ` of `P` satisfies `r * (natDegree P - j) ≤ 2 * v_p(cⱼ)`. The definition is meant
