@@ -113,8 +113,9 @@ theorem coe_realLocalOrientation_zero_eq_increasingPath :
     (realLocalOrientation 0).val =
       (cubeRelClass (ModuleCat.of ℤ (ULift.{0} ℤ)) ≫ TopPair.singularHomologyMap
         (pathPairHom (X := TopCat.of ℝ) (B := {0}ᶜ) increasingPath
-          (Set.mem_compl_singleton_iff.2 (by norm_num))
-          (Set.mem_compl_singleton_iff.2 (by norm_num))) _ 1).hom (ULift.up 1) :=
+          (Set.mem_compl_singleton_iff.2 ((increasingPath_apply 0).trans_ne (by norm_num)))
+          (Set.mem_compl_singleton_iff.2 ((increasingPath_apply 1).trans_ne (by norm_num)))) _
+            1).hom (ULift.up 1) :=
   coe_realLocalOrientation_eq_pathPairHom increasingPath (by simp) (by simp)
 
 end TauCeti.Examples
