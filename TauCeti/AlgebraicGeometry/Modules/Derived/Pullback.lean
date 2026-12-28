@@ -11,8 +11,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Derived.Tensor
 public import TauCeti.AlgebraicGeometry.Modules.Derived.TotalDirectImage
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.KFlat
 import Mathlib.CategoryTheory.Triangulated.Adjunction
-import TauCeti.CategoryTheory.Functor.Derived.LeftDerived.Precomp
-import TauCeti.CategoryTheory.Localization.DerivabilityStructure.Derives
+import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedFunctor
 
 /-!
 # The derived pullback of complexes of module sheaves
@@ -26,9 +25,11 @@ resolutions: on a K-flat complex `P`, `Lf^* P ≅ f^* P`
 (`AlgebraicGeometry.Scheme.Hom.derivedPullbackKFlatIso`). It exists because `f^*` sends
 quasi-isomorphisms between K-flat complexes to quasi-isomorphisms
 (`AlgebraicGeometry.Scheme.Modules.quasiIso_mapHomologicalComplex_pullback_of_isKFlat`) and K-flat
-complexes form a left derivability structure on complexes of `𝒪_Y`-modules. It is an absolute left
-derived functor: `Lf^* ⋙ G` is a left derived functor of `f^* ⋙ G` for every functor `G`
-(`AlgebraicGeometry.Scheme.Hom.isLeftDerivedFunctor_derivedPullback_comp`).
+complexes form a left derivability structure on complexes of `𝒪_Y`-modules, so the general results
+for such functors apply
+(`CategoryTheory.Functor.hasLeftDerivedFunctor_mapHomotopyCategory_comp_Qh_of_isKFlat`). It is an
+absolute left derived functor: `Lf^* ⋙ G` is a left derived functor of `f^* ⋙ G` for every functor
+`G` (`AlgebraicGeometry.Scheme.Hom.isLeftDerivedFunctor_derivedPullback_comp`).
 
 The derived pullback is left adjoint to the total direct image:
 `Lf^* ⊣ Rf_*` (`AlgebraicGeometry.Scheme.Hom.derivedPullbackTotalDirectImageAdjunction`). It is
@@ -63,58 +64,16 @@ open Scheme.Modules
 
 variable {X Y : Scheme.{u}} (f : X ⟶ Y)
 
-section Derives
-
-variable {H : Type*} [Category* H] (G : CochainComplex X.Modules ℤ ⥤ H)
-  (hG : (HomologicalComplex.quasiIso X.Modules (.up ℤ)).IsInvertedBy G)
-
-include hG in
-/-- The K-flat localizer morphism on complexes of `𝒪_Y`-modules derives termwise pullback
-followed by any functor `G` inverting quasi-isomorphisms of complexes of `𝒪_X`-modules. -/
-theorem derives_pullback_of_inverts :
-    (CochainComplex.KFlat.localizerMorphism Y.Modules).Derives
-      ((pullback f).mapHomologicalComplex (.up ℤ) ⋙ G) := by
-  rw [LocalizerMorphism.Derives, CochainComplex.KFlat.localizerMorphism_functor]
-  intro P P' g hg
-  have : QuasiIso g.hom := (CochainComplex.KFlat.quasiIso_iff g).1 hg
-  exact hG _ ((HomologicalComplex.mem_quasiIso_iff _).2
-    (quasiIso_mapHomologicalComplex_pullback_of_isKFlat f g.hom))
-
-end Derives
-
 variable [HasDerivedCategory.{w} X.Modules] [HasDerivedCategory.{w'} Y.Modules]
-
-/-- The quotient functor to the homotopy category followed by `DerivedCategory.Qh` is a
-localization functor for the quasi-isomorphisms of complexes. -/
-private lemma isLocalization_quotient_comp_Qh (C : Type*) [Category C] [Abelian C]
-    [HasDerivedCategory C] :
-    (HomotopyCategory.quotient C (.up ℤ) ⋙ Qh).IsLocalization
-      (HomologicalComplex.quasiIso C (.up ℤ)) :=
-  Functor.IsLocalization.of_iso _ (quotientCompQhIso C).symm
-
-attribute [local instance] isLocalization_quotient_comp_Qh
-
-omit [HasDerivedCategory Y.Modules] in
-/-- The K-flat localizer morphism derives the quotient functor to the homotopy category followed
-by pullback on homotopy categories and `DerivedCategory.Qh`. -/
-private lemma derives_quotient_comp_pullback :
-    (CochainComplex.KFlat.localizerMorphism Y.Modules).Derives
-      (HomotopyCategory.quotient Y.Modules (.up ℤ) ⋙
-        (pullback f).mapHomotopyCategory (.up ℤ) ⋙ Qh) :=
-  derives_pullback_of_inverts f (HomotopyCategory.quotient _ _ ⋙ Qh) (Localization.inverts _ _)
 
 omit [HasDerivedCategory Y.Modules] in
 /-- Pullback on homotopy categories, followed by `DerivedCategory.Qh`, has a left derived functor
 with respect to quasi-isomorphisms. -/
 instance hasLeftDerivedFunctor_pullback_mapHomotopyCategory :
     ((pullback f).mapHomotopyCategory (.up ℤ) ⋙ Qh).HasLeftDerivedFunctor
-      (HomotopyCategory.quasiIso Y.Modules (.up ℤ)) := by
-  -- Existence does not depend on the model of `D(𝒪_Y)`; compare with the standard one.
-  let := HasDerivedCategory.standard Y.Modules
-  rw [Functor.hasLeftDerivedFunctor_iff_precomp_of_isLocalization (HomotopyCategory.quotient _ _)
-    (HomologicalComplex.homotopyEquivalences _ _) Qh _ _ (HomologicalComplex.quasiIso _ _)]
-  have := (derives_quotient_comp_pullback f).hasPointwiseLeftDerivedFunctor
-  infer_instance
+      (HomotopyCategory.quasiIso Y.Modules (.up ℤ)) :=
+  (pullback f).hasLeftDerivedFunctor_mapHomotopyCategory_comp_Qh_of_isKFlat
+    (quasiIso_mapHomologicalComplex_pullback_of_isKFlat f)
 
 /-- The derived pullback `Lf^* : D(𝒪_Y) ⥤ D(𝒪_X)` along a morphism of schemes `f : X ⟶ Y`: the
 left derived functor of the pullback of module sheaves, on unbounded complexes. -/
@@ -134,17 +93,6 @@ instance : f.derivedPullback.IsLeftDerivedFunctor f.derivedPullbackCounit
   dsimp only [derivedPullback, derivedPullbackCounit]
   infer_instance
 
-/-- The derived pullback is also a left derived functor on cochain complexes, along the quotient
-functor to the homotopy category followed by `DerivedCategory.Qh`. -/
-private lemma isLeftDerivedFunctor_derivedPullback_precomp :
-    f.derivedPullback.IsLeftDerivedFunctor
-      ((Functor.associator _ _ _).hom ≫
-        Functor.whiskerLeft (HomotopyCategory.quotient _ _) f.derivedPullbackCounit)
-      (HomologicalComplex.quasiIso Y.Modules (.up ℤ)) :=
-  (Functor.isLeftDerivedFunctor_iff_precomp_of_isLocalization (HomotopyCategory.quotient _ _)
-    (HomologicalComplex.homotopyEquivalences _ _) (HomotopyCategory.quasiIso _ _) _ _).1
-    inferInstance
-
 /-- **The derived pullback is absolute.** For every functor `G` out of `D(𝒪_X)`, the composite
 `Lf^* ⋙ G` is a left derived functor of the pullback on homotopy categories followed by
 `DerivedCategory.Qh ⋙ G`. -/
@@ -152,30 +100,16 @@ theorem isLeftDerivedFunctor_derivedPullback_comp {E : Type*} [Category* E]
     (G : DerivedCategory X.Modules ⥤ E) :
     (f.derivedPullback ⋙ G).IsLeftDerivedFunctor
       ((Functor.associator _ _ _).inv ≫ Functor.whiskerRight f.derivedPullbackCounit G)
-      (HomotopyCategory.quasiIso Y.Modules (.up ℤ)) := by
-  rw [Functor.isLeftDerivedFunctor_iff_precomp_of_isLocalization (HomotopyCategory.quotient _ _)
-    (HomologicalComplex.homotopyEquivalences _ _) _ (HomologicalComplex.quasiIso _ _)]
-  have := isLeftDerivedFunctor_derivedPullback_precomp f
-  have h := (derives_quotient_comp_pullback f).isLeftDerivedFunctor_comp
-    ((Functor.associator _ _ _).hom ≫
-      Functor.whiskerLeft (HomotopyCategory.quotient _ _) f.derivedPullbackCounit) G
-  convert h using 1
-  · rfl
-  · ext K
-    simp
+      (HomotopyCategory.quasiIso Y.Modules (.up ℤ)) :=
+  Functor.isLeftDerivedFunctor_comp_of_isKFlat
+    (quasiIso_mapHomologicalComplex_pullback_of_isKFlat f) _ G
 
 /-- On a K-flat complex `P`, the comparison `Lf^* P ⟶ f^* P` is an isomorphism. -/
 instance isIso_derivedPullbackCounit_app_quotient_obj (P : CochainComplex Y.Modules ℤ)
     [P.IsKFlat] :
-    IsIso (f.derivedPullbackCounit.app ((HomotopyCategory.quotient _ _).obj P)) := by
-  have := isLeftDerivedFunctor_derivedPullback_precomp f
-  have h := (derives_quotient_comp_pullback f).isIso' ((Functor.associator _ _ _).hom ≫
-    Functor.whiskerLeft (HomotopyCategory.quotient _ _) f.derivedPullbackCounit)
-    (CochainComplex.KFlat.mk P)
-  rw [CochainComplex.KFlat.localizerMorphism_functor] at h
-  simp only [NatTrans.comp_app, Functor.associator_hom_app, Functor.whiskerLeft_app,
-    Category.id_comp, ObjectProperty.ι_obj] at h
-  rwa [CochainComplex.KFlat.mk_obj] at h
+    IsIso (f.derivedPullbackCounit.app ((HomotopyCategory.quotient _ _).obj P)) :=
+  Functor.isIso_app_quotient_obj_of_isKFlat
+    (quasiIso_mapHomologicalComplex_pullback_of_isKFlat f) _ P
 
 /-- On a K-flat complex `P`, the derived pullback is the termwise pullback: `Lf^* P ≅ f^* P`. -/
 def derivedPullbackKFlatIso (P : CochainComplex Y.Modules ℤ) [P.IsKFlat] :
@@ -183,7 +117,31 @@ def derivedPullbackKFlatIso (P : CochainComplex Y.Modules ℤ) [P.IsKFlat] :
   f.derivedPullback.mapIso ((quotientCompQhIso _).app P).symm ≪≫
     asIso (f.derivedPullbackCounit.app ((HomotopyCategory.quotient _ _).obj P)) ≪≫
     Qh.mapIso (((pullback f).mapHomotopyCategoryFactors (.up ℤ)).app P).symm ≪≫
-    (quotientCompQhIso _).app _
+    (quotientCompQhIso _).app (((pullback f).mapHomologicalComplex (.up ℤ)).obj P)
+
+/-- The forward morphism of `derivedPullbackKFlatIso` is the comparison `Lf^* P ⟶ f^* P`, between
+the identifications of `DerivedCategory.Q` with the quotient functor followed by
+`DerivedCategory.Qh`. -/
+@[simp]
+lemma derivedPullbackKFlatIso_hom (P : CochainComplex Y.Modules ℤ) [P.IsKFlat] :
+    (f.derivedPullbackKFlatIso P).hom =
+      f.derivedPullback.map ((quotientCompQhIso _).inv.app P) ≫
+        f.derivedPullbackCounit.app ((HomotopyCategory.quotient _ _).obj P) ≫
+        Qh.map (((pullback f).mapHomotopyCategoryFactors (.up ℤ)).inv.app P) ≫
+        (quotientCompQhIso _).hom.app (((pullback f).mapHomologicalComplex (.up ℤ)).obj P) :=
+  (rfl)
+
+/-- The inverse morphism of `derivedPullbackKFlatIso` is the inverse of the comparison
+`Lf^* P ⟶ f^* P`, between the identifications of `DerivedCategory.Q` with the quotient functor
+followed by `DerivedCategory.Qh`. -/
+@[simp]
+lemma derivedPullbackKFlatIso_inv (P : CochainComplex Y.Modules ℤ) [P.IsKFlat] :
+    (f.derivedPullbackKFlatIso P).inv =
+      (quotientCompQhIso _).inv.app (((pullback f).mapHomologicalComplex (.up ℤ)).obj P) ≫
+        Qh.map (((pullback f).mapHomotopyCategoryFactors (.up ℤ)).hom.app P) ≫
+        inv (f.derivedPullbackCounit.app ((HomotopyCategory.quotient _ _).obj P)) ≫
+        f.derivedPullback.map ((quotientCompQhIso _).hom.app P) := by
+  simp [derivedPullbackKFlatIso]
 
 /-- **The derived pullback is left adjoint to the total direct image**: `Lf^* ⊣ Rf_*` on the
 unbounded derived categories of module sheaves, for every morphism of schemes `f`. It is induced
