@@ -87,11 +87,13 @@ fractional colouring. -/
 theorem IsFractionalClique.sum_le_sum (hy : G.IsFractionalClique y)
     (hw : G.IsFractionalColoring w) : ∑ v, y v ≤ ∑ s, w s := by
   classical
-  have hsum := hw.sum_isIndepSet_filter fun _ ↦ True
-  simp only [filter_true] at hsum
-  simpa [biUnion_isIndepSet, hsum] using
-    hw.isFractionalCover_isIndepSet.sum_le_sum_mul (c := fun _ ↦ 1) (fun v _ ↦ hy.nonneg v)
-      fun s ↦ hy.sum_le_one s.property
+  -- A fractional colouring vanishes off the cocliques, so its total weight is a sum over them.
+  have hsum : ∑ s : {s : Finset V // G.IsIndepSet (s : Set V)}, w s = ∑ s, w s := by
+    simpa only [filter_true] using hw.sum_isIndepSet_filter fun _ ↦ True
+  have h := hw.isFractionalCover_isIndepSet.sum_le_sum_mul (c := fun _ ↦ 1)
+    (fun v _ ↦ hy.nonneg v) fun s ↦ hy.sum_le_one s.property
+  rw [biUnion_isIndepSet] at h
+  simpa only [one_mul, hsum] using h
 
 /-- The total weight of a fractional clique is at most the fractional chromatic number. -/
 theorem IsFractionalClique.sum_le_fractionalChromaticNumber (hy : G.IsFractionalClique y) :
@@ -110,10 +112,14 @@ theorem exists_isFractionalClique_sum_eq :
     (c := fun _ ↦ 1) fun _ ↦ zero_le_one
   have hyG : G.IsFractionalClique y := ⟨hy, fun hs ↦ hle ⟨_, hs⟩⟩
   refine ⟨y, hyG, hyG.sum_le_fractionalChromaticNumber.antisymm ?_⟩
-  have hS : univ.biUnion S = univ := biUnion_isIndepSet
   obtain ⟨w, hw, hsum⟩ := exists_isFractionalColoring_sum_eq_of_cover S x hx.nonneg
     (fun s _ ↦ s.property) fun v ↦ hx.one_le_sum ⟨{v}, by simp⟩ v (mem_singleton_self v)
-  simpa [← hS, heq, ← hsum] using fractionalChromaticNumber_le_sum hw
+  have hS : univ.biUnion S = univ := biUnion_isIndepSet
+  calc
+    G.fractionalChromaticNumber ≤ ∑ s, w s := fractionalChromaticNumber_le_sum hw
+    _ = ∑ s, x s := hsum
+    _ = ∑ v ∈ univ.biUnion S, y v := by simp only [heq, one_mul]
+    _ = ∑ v, y v := by rw [hS]
 
 /-- The fractional chromatic number is the largest total weight of a fractional clique. -/
 theorem isGreatest_fractionalChromaticNumber :
