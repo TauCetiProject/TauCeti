@@ -263,9 +263,10 @@ theorem H0π_eq_iff {M : Rep R G} (y z : M.ρ.invariants) :
     (dsimp% only (H0π M y = H0π M z)) ↔ y - z ∈ (range M.ρ.norm).submoduleOf M.ρ.invariants := by
   rw [← sub_eq_zero, ← map_sub, H0π_eq_zero_iff]
 
-/-- If the order of `G` kills `A`, then every element of `A` represents exactly one class in the
-degree-zero Tate cohomology of `A` with the trivial action. -/
-theorem bijective_H0π_trivial {A : Type u} [AddCommGroup A] [Module R A]
+/-- If the order of `G` kills `A`, then `a ↦ [a]` is a bijection from `A` to the degree-zero Tate
+cohomology of `A` with the trivial action: every class is represented by exactly one element
+of `A`. -/
+theorem H0π_trivial_bijective {A : Type u} [AddCommGroup A] [Module R A]
     (hA : ∀ a : A, (Nat.card G : R) • a = 0) :
     Function.Bijective fun a : A ↦ H0π (Rep.trivial R G A) ⟨a, fun _ ↦ rfl⟩ := by
   refine ⟨fun a b h ↦ ?_, fun x ↦ ?_⟩

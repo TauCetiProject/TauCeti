@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.DirectSum.Module
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.Coinduced
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.Linear
+import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.GroupTheory.GroupAction.Free
 
 /-!
@@ -26,11 +27,14 @@ trivial stabilizer, then `f` induces an isomorphism on Tate cohomology in every 
 
 The proof exhibits `A` as a direct summand. The linear map `C → A` that kills the remaining basis
 vectors is a morphism of representations `r` (`TauCeti.TateCohomology.monomialRetraction`) with
-`f ≫ r = 𝟙 A`. The complementary idempotent `𝟙 C - r ≫ f` is the norm `x ↦ ∑ g, g φ(g⁻¹ x)` of the
-projection `φ` onto the basis vectors at chosen representatives of the free orbits, and a norm
-induces zero on Tate cohomology. No finiteness of `X` is needed. The same argument, with summands in
-place of basis vectors, shows that a direct sum of submodules permuted freely by `G` has no Tate
-cohomology (`TauCeti.TateCohomology.isZero_of_isInternal`).
+`f ≫ r = 𝟙 A`. The complementary idempotent `𝟙 C - r ≫ f` vanishes on the lines spanned by the basis
+vectors with a nontrivial stabilizer, and `G` permutes the other lines freely.
+
+More generally, let `C` be the internal direct sum of submodules permuted by `G`, not necessarily
+free of rank one. A morphism `φ` from `C` which vanishes on the summands with a nontrivial
+stabilizer is the norm `x ↦ ∑ g, g φ(π(g⁻¹ x))`, where `π` is the projection onto the summands at
+chosen representatives of the orbits, and a norm induces zero on Tate cohomology
+(`TauCeti.TateCohomology.map_eq_zero_of_isInternal`). No finiteness of `X` is needed.
 
 ## Main definitions
 
@@ -38,11 +42,15 @@ cohomology (`TauCeti.TateCohomology.isZero_of_isInternal`).
 
 ## Main results
 
+* `TauCeti.TateCohomology.map_eq_zero_of_isInternal`: a morphism which vanishes on the summands
+  with a nontrivial stabilizer induces zero on Tate cohomology.
+* `TauCeti.TateCohomology.isZero_of_isInternal`: a representation which is the direct sum of
+  submodules permuted freely by `G` has no Tate cohomology.
+* `TauCeti.TateCohomology.isIso_map_of_isInternal`: the inclusion of a direct summand which contains
+  the summands with a nontrivial stabilizer induces isomorphisms on Tate cohomology.
 * `TauCeti.TateCohomology.isIso_map_of_monomialBasis`: `f` induces isomorphisms on Tate cohomology.
 * `TauCeti.TateCohomology.map_monomialRetraction_comp_map`: the inverse is induced by the
   retraction.
-* `TauCeti.TateCohomology.isZero_of_isInternal`: a representation which is the direct sum of
-  submodules permuted freely by `G` has no Tate cohomology.
 
 ## References
 
@@ -58,15 +66,6 @@ universe u
 open CategoryTheory Limits MulAction Module
 
 namespace TauCeti.TateCohomology
-
-/-- For a point `x` with trivial stabilizer, exactly one of the translates `g⁻¹ • x` is the chosen
-representative of the orbit. -/
-private theorem sum_ite_out_eq {G X V : Type*} [Group G] [Fintype G] [MulAction G X]
-    [DecidableEq X] [AddCommMonoid V] {x : X} (hx : stabilizer G x = ⊥) (v : V) :
-    ∑ g : G, (if (⟦g⁻¹ • x⟧ : orbitRel.Quotient G X).out = g⁻¹ • x then v else 0) = v := by
-  obtain ⟨g₁, hg₁, huniq⟩ := existsUnique_out_mk_smul_eq hx
-  rw [Fintype.sum_eq_single g₁⁻¹ fun g hg ↦ ite_eq_right fun h ↦
-    hg (by rw [← huniq g⁻¹ h, inv_inv]), inv_inv, ite_eq_left hg₁]
 
 variable {k G : Type u} [CommRing k] [Group G] {A C : Rep.{u} k G} {X Y : Type*}
   (f : A ⟶ C) (a : Basis Y k A.V) (b : Basis X k C.V) {e : Y → X}
@@ -152,62 +151,88 @@ theorem comp_monomialRetraction : f ≫ monomialRetraction f a b he hf hb = 𝟙
   ext v
   exact retractionLinearMap_hom f a b he hf v
 
-variable (hfree : ∀ x ∉ Set.range e, stabilizer G x = ⊥)
-
-open scoped Classical in
-/-- The projection of `C` onto the basis vectors at the chosen representatives of the orbits
-outside the range of `e`. -/
-private def representativeProjection (e : Y → X) : C.V →ₗ[k] C.V :=
-  b.constr k fun x ↦
-    if x ∉ Set.range e ∧ (Quotient.mk (orbitRel G X) x).out = x then b x else 0
-
-include hf in
-private theorem representativeProjection_hom (v : A.V) :
-    representativeProjection b e (f.hom v) = 0 := by
-  have h : representativeProjection b e ∘ₗ f.hom.toLinearMap = 0 :=
-    a.ext fun y ↦ by simp [hf, representativeProjection]
-  exact LinearMap.congr_fun h v
-
 section Fintype
 
 variable [Fintype G]
 
-include hf hb hfree in
-/-- The norm of the projection onto representatives is the identity on the free orbits. -/
-private theorem sum_representativeProjection_of_notMem {x : X} (hx : x ∉ Set.range e) :
-    ∑ g : G, C.ρ g (representativeProjection b e (C.ρ g⁻¹ (b x))) = b x := by
+/-- **Freely permuted summands do not contribute to Tate cohomology.** Let the module of `C` be the
+internal direct sum of submodules `ℳ x` indexed by a `G`-set `X`, such that `g` maps `ℳ x` into
+`ℳ (g • x)`. A morphism from `C` which vanishes on the summands whose index has a nontrivial
+stabilizer induces zero on Tate cohomology in every degree. -/
+theorem map_eq_zero_of_isInternal [DecidableEq X] {D : Rep.{u} k G} (φ : C ⟶ D)
+    (ℳ : X → Submodule k C.V) (hℳ : DirectSum.IsInternal ℳ)
+    (hρ : ∀ g x, ∀ v ∈ ℳ x, C.ρ g v ∈ ℳ (g • x))
+    (hφ : ∀ x, stabilizer G x ≠ ⊥ → ∀ v ∈ ℳ x, φ.hom v = 0) (n : ℤ) :
+    (tateCohomologyFunctor n).map φ = 0 := by
   classical
-  refine (Finset.sum_congr rfl fun g _ ↦ ?_).trans (sum_ite_out_eq (hfree x hx) (b x))
-  obtain ⟨u, hu⟩ := hb g⁻¹ x
-  by_cases h : g⁻¹ • x ∈ Set.range e
-  · have h0 := basis_smul_eq_zero f a b hf hb g⁻¹ hx h
-    have hx0 : b x = 0 := by rw [← C.ρ.self_inv_apply g (b x), hu, h0, smul_zero, map_zero]
-    rw [hx0, map_zero, map_zero, map_zero, ite_self]
-  · have hproj : representativeProjection b e (C.ρ g⁻¹ (b x)) =
-        if (⟦g⁻¹ • x⟧ : orbitRel.Quotient G X).out = g⁻¹ • x then C.ρ g⁻¹ (b x) else 0 := by
-      rw [hu, map_smul, representativeProjection, Basis.constr_basis]
-      simp only [h, not_false_eq_true, true_and, smul_ite, smul_zero]
-    rw [hproj, apply_ite (C.ρ g), C.ρ.self_inv_apply, map_zero]
+  -- `φ` is the norm of `φ ∘ π`, for the projection `π` onto the summands at the representatives.
+  let π : C.V →ₗ[k] C.V := DirectSum.toModule k X C.V
+    (fun x ↦ if (⟦x⟧ : orbitRel.Quotient G X).out = x then (ℳ x).subtype else 0) ∘ₗ
+      (LinearEquiv.ofBijective (DirectSum.coeLinearMap ℳ) hℳ).symm.toLinearMap
+  have hπ {x : X} {v : C.V} (hv : v ∈ ℳ x) :
+      π v = if (⟦x⟧ : orbitRel.Quotient G X).out = x then v else 0 := by
+    have hsymm : (LinearEquiv.ofBijective (DirectSum.coeLinearMap ℳ) hℳ).symm v =
+        DirectSum.lof k X (fun x ↦ ℳ x) x ⟨v, hv⟩ :=
+      (LinearEquiv.symm_apply_eq _).2 (DirectSum.coeLinearMap_lof ℳ x ⟨v, hv⟩).symm
+    rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hsymm, DirectSum.toModule_lof]
+    split_ifs <;> rfl
+  refine map_eq_zero_of_hom_apply_eq_sum φ (φ.hom.toLinearMap ∘ₗ π) (fun v ↦ ?_) n
+  have hv : v ∈ ⨆ x, ℳ x := hℳ.submodule_iSup_eq_top ▸ Submodule.mem_top
+  induction hv using Submodule.iSup_induction' with
+  | mem x v hv =>
+    have hterm (g : G) : D.ρ g ((φ.hom.toLinearMap ∘ₗ π) (C.ρ g⁻¹ v)) =
+        if (⟦g⁻¹ • x⟧ : orbitRel.Quotient G X).out = g⁻¹ • x then φ.hom v else 0 := by
+      rw [LinearMap.comp_apply, hπ (hρ g⁻¹ x v hv), Representation.IntertwiningMap.coe_toLinearMap,
+        apply_ite φ.hom, apply_ite (D.ρ g), ← Rep.hom_comm_apply, C.ρ.self_inv_apply, map_zero,
+        map_zero]
+    simp only [hterm]
+    by_cases hx : stabilizer G x = ⊥
+    · exact (sum_ite_out_mk_inv_smul_eq hx _).symm
+    · simp [hφ x hx v hv]
+  | zero => simp
+  | add v w _ _ hv hw =>
+    simp only [map_add, Finset.sum_add_distrib]
+    rw [← hv, ← hw]
 
-include hfree in
-/-- The idempotent complementary to `f` is the norm of the projection onto representatives. -/
-private theorem id_sub_retraction_comp_hom_apply (v : C.V) :
-    (𝟙 C - monomialRetraction f a b he hf hb ≫ f).hom v =
-      ∑ g : G, C.ρ g (representativeProjection b e (C.ρ g⁻¹ v)) := by
-  let N : C.V →ₗ[k] C.V := ∑ g : G, C.ρ g ∘ₗ representativeProjection b e ∘ₗ C.ρ g⁻¹
-  have hsub (w : C.V) : (𝟙 C - monomialRetraction f a b he hf hb ≫ f).hom w =
-      w - f.hom ((monomialRetraction f a b he hf hb).hom w) := by
+/-- **Freely permuted summands have no Tate cohomology.** If the module of `C` is the internal
+direct sum of submodules `ℳ x` indexed by a `G`-set `X` with trivial stabilizers, and `g` maps
+`ℳ x` into `ℳ (g • x)`, then the Tate cohomology of `C` vanishes in every degree. -/
+theorem isZero_of_isInternal [DecidableEq X] (ℳ : X → Submodule k C.V)
+    (hℳ : DirectSum.IsInternal ℳ) (hρ : ∀ g x, ∀ v ∈ ℳ x, C.ρ g v ∈ ℳ (g • x))
+    (hfree : ∀ x : X, stabilizer G x = ⊥) (n : ℤ) : IsZero (tateCohomology C n) := by
+  rw [IsZero.iff_id_eq_zero, ← (tateCohomologyFunctor n).map_id]
+  exact map_eq_zero_of_isInternal (𝟙 C) ℳ hℳ hρ (fun x hx ↦ absurd (hfree x) hx) n
+
+/-- Let the module of `C` be the internal direct sum of submodules `ℳ x` indexed by a `G`-set `X`,
+such that `g` maps `ℳ x` into `ℳ (g • x)`. If `r : C ⟶ A` is a retraction of `f : A ⟶ C`, and
+`r ≫ f` is the identity on the summands whose index has a nontrivial stabilizer, then `r` induces a
+right inverse, hence the inverse, of the map induced by `f` on Tate cohomology. -/
+theorem map_comp_map_eq_id_of_isInternal [DecidableEq X] (r : C ⟶ A) (ℳ : X → Submodule k C.V)
+    (hℳ : DirectSum.IsInternal ℳ) (hρ : ∀ g x, ∀ v ∈ ℳ x, C.ρ g v ∈ ℳ (g • x))
+    (hr : ∀ x, stabilizer G x ≠ ⊥ → ∀ v ∈ ℳ x, f.hom (r.hom v) = v) (n : ℤ) :
+    (tateCohomologyFunctor n).map r ≫ (tateCohomologyFunctor n).map f =
+      𝟙 (tateCohomology C n) := by
+  have h := map_eq_zero_of_isInternal (𝟙 C - r ≫ f) ℳ hℳ hρ (fun x hx v hv ↦ by
     rw [Rep.sub_hom, Representation.IntertwiningMap.coe_sub, Pi.sub_apply, Rep.id_apply,
-      Rep.comp_apply]
-  have h : (𝟙 C - monomialRetraction f a b he hf hb ≫ f).hom.toLinearMap = N := by
-    refine b.ext fun x ↦ (hsub _).trans ?_
-    by_cases hx : x ∈ Set.range e
-    · obtain ⟨y, rfl⟩ := hx
-      rw [monomialRetraction_hom_of_mem, hf, sub_self]
-      simp [N, ← hf, ← Rep.hom_comm_apply, representativeProjection_hom f a b hf]
-    · rw [monomialRetraction_hom_of_notMem f a b he hf hb hx, map_zero, sub_zero]
-      simp [N, sum_representativeProjection_of_notMem f a b hf hb hfree hx]
-  simpa [N] using LinearMap.congr_fun h v
+      Rep.comp_apply, hr x hx v hv, sub_self]) n
+  rw [Functor.map_sub, sub_eq_zero, Functor.map_comp, CategoryTheory.Functor.map_id] at h
+  exact h.symm
+
+/-- **Freely permuted complements do not contribute to Tate cohomology.** Let the module of `C` be
+the internal direct sum of submodules `ℳ x` indexed by a `G`-set `X`, such that `g` maps `ℳ x` into
+`ℳ (g • x)`. If `f : A ⟶ C` has a retraction `r` such that `r ≫ f` is the identity on the summands
+whose index has a nontrivial stabilizer, then `f` induces an isomorphism on Tate cohomology in every
+degree. -/
+theorem isIso_map_of_isInternal [DecidableEq X] (r : C ⟶ A) (hfr : f ≫ r = 𝟙 A)
+    (ℳ : X → Submodule k C.V) (hℳ : DirectSum.IsInternal ℳ)
+    (hρ : ∀ g x, ∀ v ∈ ℳ x, C.ρ g v ∈ ℳ (g • x))
+    (hr : ∀ x, stabilizer G x ≠ ⊥ → ∀ v ∈ ℳ x, f.hom (r.hom v) = v) (n : ℤ) :
+    IsIso ((tateCohomologyFunctor n).map f) :=
+  ⟨(tateCohomologyFunctor n).map r, by
+    rw [← Functor.map_comp, hfr, CategoryTheory.Functor.map_id],
+    map_comp_map_eq_id_of_isInternal f r ℳ hℳ hρ hr n⟩
+
+variable (hfree : ∀ x ∉ Set.range e, stabilizer G x = ⊥)
 
 include hfree in
 /-- If the basis vectors of `C` outside the image of `f` have indices with trivial stabilizer, then
@@ -217,10 +242,20 @@ cohomology. -/
 theorem map_monomialRetraction_comp_map (n : ℤ) :
     (tateCohomologyFunctor n).map (monomialRetraction f a b he hf hb) ≫
       (tateCohomologyFunctor n).map f = 𝟙 (tateCohomology C n) := by
-  have h := map_eq_zero_of_hom_apply_eq_sum _ (representativeProjection b e)
-    (id_sub_retraction_comp_hom_apply f a b he hf hb hfree) n
-  rw [Functor.map_sub, sub_eq_zero, Functor.map_comp, CategoryTheory.Functor.map_id] at h
-  exact h.symm
+  classical
+  -- `C` is the direct sum of the lines spanned by the basis vectors.
+  refine map_comp_map_eq_id_of_isInternal f _ _ (b.isInternal_span_image_fiber id)
+    (fun g x v hv ↦ ?_) (fun x hx v hv ↦ ?_) n
+  · obtain ⟨u, hu⟩ := hb g x
+    simp only [id_eq, Set.ofPred_eq_eq_singleton, Set.image_singleton,
+      Submodule.mem_span_singleton] at hv ⊢
+    obtain ⟨c, rfl⟩ := hv
+    exact ⟨c * u, by rw [(C.ρ g).map_smul, hu, smul_smul]⟩
+  · obtain ⟨y, rfl⟩ := not_imp_comm.1 (hfree x) hx
+    simp only [id_eq, Set.ofPred_eq_eq_singleton, Set.image_singleton,
+      Submodule.mem_span_singleton] at hv
+    obtain ⟨c, rfl⟩ := hv
+    rw [map_smul (monomialRetraction ..).hom, map_smul f.hom, monomialRetraction_hom_of_mem, hf]
 
 include a b he hf hb hfree in
 /-- **Free orbits of a monomial basis do not contribute to Tate cohomology.** Let `C` be a
@@ -232,35 +267,6 @@ theorem isIso_map_of_monomialBasis (n : ℤ) : IsIso ((tateCohomologyFunctor n).
   ⟨(tateCohomologyFunctor n).map (monomialRetraction f a b he hf hb), by
     rw [← Functor.map_comp, comp_monomialRetraction, CategoryTheory.Functor.map_id],
     map_monomialRetraction_comp_map f a b he hf hb hfree n⟩
-
-/-- **Freely permuted summands have no Tate cohomology.** If the module of `C` is the internal
-direct sum of submodules `ℳ x` indexed by a `G`-set `X` with trivial stabilizers, and `g` maps
-`ℳ x` into `ℳ (g • x)`, then the Tate cohomology of `C` vanishes in every degree. -/
-theorem isZero_of_isInternal [DecidableEq X] (ℳ : X → Submodule k C.V)
-    (hℳ : DirectSum.IsInternal ℳ) (hρ : ∀ g x, ∀ v ∈ ℳ x, C.ρ g v ∈ ℳ (g • x))
-    (hfree : ∀ x : X, stabilizer G x = ⊥) (n : ℤ) : IsZero (tateCohomology C n) := by
-  classical
-  -- The identity is the norm of the projection `φ` onto the summands at the representatives.
-  let φ : C.V →ₗ[k] C.V := DirectSum.toModule k X C.V
-    (fun x ↦ if (⟦x⟧ : orbitRel.Quotient G X).out = x then (ℳ x).subtype else 0) ∘ₗ
-      (LinearEquiv.ofBijective (DirectSum.coeLinearMap ℳ) hℳ).symm.toLinearMap
-  have hφ {x : X} {v : C.V} (hv : v ∈ ℳ x) :
-      φ v = if (⟦x⟧ : orbitRel.Quotient G X).out = x then v else 0 := by
-    have hsymm : (LinearEquiv.ofBijective (DirectSum.coeLinearMap ℳ) hℳ).symm v =
-        DirectSum.lof k X (fun x ↦ ℳ x) x ⟨v, hv⟩ :=
-      (LinearEquiv.symm_apply_eq _).2 (DirectSum.coeLinearMap_lof ℳ x ⟨v, hv⟩).symm
-    rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hsymm, DirectSum.toModule_lof]
-    split_ifs <;> rfl
-  refine isZero_of_forall_eq_sum φ (fun v ↦ ?_) n
-  have hv : v ∈ ⨆ x, ℳ x := hℳ.submodule_iSup_eq_top ▸ Submodule.mem_top
-  induction hv using Submodule.iSup_induction' with
-  | mem x v hv =>
-    refine (sum_ite_out_eq (hfree x) v).symm.trans (Finset.sum_congr rfl fun g _ ↦ ?_)
-    rw [hφ (hρ g⁻¹ x v hv), apply_ite (C.ρ g), C.ρ.self_inv_apply, map_zero]
-  | zero => simp
-  | add v w _ _ hv hw =>
-    simp only [map_add, Finset.sum_add_distrib]
-    rw [← hv, ← hw]
 
 end Fintype
 

@@ -69,6 +69,12 @@ variable {k : Type u} (G ι : Type u) {M N : Type u} [CommRing k] [Group G] [Mul
 def diagonalClass (m : M) : tateCohomology (factorPermRep k G ι M) 0 :=
   H0π (factorPermRep k G ι M) ⟨⨂ₜ[k] _ : ι, m, fun g ↦ factorPermRep_ρ_tprod_const k G ι g m⟩
 
+/-- `diagonalClass G ι m` is the class of the invariant tensor `⨂ₜ i, m`. -/
+theorem diagonalClass_def (m : M) :
+    diagonalClass G ι m = H0π (factorPermRep k G ι M)
+      ⟨⨂ₜ[k] _ : ι, m, fun g ↦ factorPermRep_ρ_tprod_const k G ι g m⟩ :=
+  (rfl)
+
 /-- The class of a diagonal tensor is natural in the module. -/
 @[simp]
 theorem map_factorPermMap_diagonalClass (f : M →ₗ[k] N) (m : M) :
@@ -83,7 +89,7 @@ variable {G ι}
 /-- The class of a diagonal tensor satisfies the Frobenius law `Δ (r • m) = r ^ card ι • Δ m`. -/
 theorem diagonalClass_smul [Fintype ι] (r : k) (m : M) :
     diagonalClass (k := k) G ι (r • m) = r ^ Fintype.card ι • diagonalClass G ι m := by
-  rw [diagonalClass, diagonalClass, ← map_smul]
+  rw [diagonalClass_def, diagonalClass_def, ← map_smul]
   refine congrArg (H0π (factorPermRep k G ι M)) (Subtype.ext ?_)
   exact ((PiTensorProduct.tprod k).map_smul_univ (fun _ : ι ↦ r) fun _ ↦ m).trans (by simp)
 
@@ -153,7 +159,7 @@ theorem tateDiagonal_bijective [Fintype ι] [Module.Free k M] (hG : (Nat.card G)
   have hr := ConcreteCategory.bijective_of_isIso
     ((tateCohomologyFunctor 0).map (factorPermRetraction G ι b))
   refine (Function.Bijective.of_comp_iff' hr _).1 ?_
-  have h := (bijective_H0π_trivial (R := k) (G := G) (A := M) fun m ↦ by rw [hk, zero_smul]).comp
+  have h := (H0π_trivial_bijective (R := k) (G := G) (A := M) fun m ↦ by rw [hk, zero_smul]).comp
     (b.repr.symm.bijective.comp ((Finsupp.mapRange_bijective
       (fun r : k ↦ r ^ Fintype.card ι) (zero_pow Fintype.card_ne_zero) hpow).comp b.repr.bijective))
   exact (congrArg Function.Bijective
