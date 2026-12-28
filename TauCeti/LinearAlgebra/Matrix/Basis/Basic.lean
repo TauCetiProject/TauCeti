@@ -28,7 +28,7 @@ variable {E F : Type*} [AddCommMonoid E] [AddCommMonoid F]
 namespace Module.Basis
 
 /-- Left multiplication applies a linear map to each vector of a family. -/
-theorem toMatrix_mul_basis_toMatrix (e : Basis κ K E) (d : Basis κ' K F)
+theorem linearMap_toMatrix_mul_toMatrix (e : Basis κ K E) (d : Basis κ' K F)
     (f : E →ₗ[K] F) (v : ι → E) :
     LinearMap.toMatrix e d f * e.toMatrix v = d.toMatrix (f ∘ v) := by
   ext i j
@@ -36,11 +36,11 @@ theorem toMatrix_mul_basis_toMatrix (e : Basis κ K E) (d : Basis κ' K F)
 
 /-- A linear map is determined by the product of its matrix with the coordinates
 of any spanning family. -/
-theorem eq_of_toMatrix_mul_toMatrix_eq {f g : E →ₗ[K] F} (e : Basis κ K E)
+theorem eq_of_linearMap_toMatrix_mul_toMatrix_eq {f g : E →ₗ[K] F} (e : Basis κ K E)
     (d : Basis κ' K F) (v : ι → E) (hv : Submodule.span K (Set.range v) = ⊤)
     (h : LinearMap.toMatrix e d f * e.toMatrix v = LinearMap.toMatrix e d g * e.toMatrix v) :
     f = g := by
-  rw [toMatrix_mul_basis_toMatrix, toMatrix_mul_basis_toMatrix] at h
+  rw [linearMap_toMatrix_mul_toMatrix, linearMap_toMatrix_mul_toMatrix] at h
   exact LinearMap.ext_on_range hv fun j => d.ext_elem fun i => congrArg (fun A => A i j) h
 
 end Module.Basis
@@ -52,13 +52,13 @@ variable {R : Type*} [CommSemiring R] [Algebra R K] [Module R F]
 
 /-- Columnwise period test. The column of the coefficient matrix gives the coordinates
 of the image of the corresponding source generator in the target basis. -/
-theorem toMatrix_mul_toMatrix_eq_mul_map_iff (M : Submodule R F) (v : ι → E)
+theorem linearMap_toMatrix_mul_basis_toMatrix_eq_mul_map_iff (M : Submodule R F) (v : ι → E)
     (c : Basis ι' R M) (e : Basis κ K E) (d : Basis κ' K F)
     (f : E →ₗ[K] F) (ρ : Matrix ι' ι R) :
     LinearMap.toMatrix e d f * e.toMatrix v =
       d.toMatrix (M.subtype ∘ c) * ρ.map (algebraMap R K) ↔
       ∀ j, f (v j) = (c.equivFun.symm (ρ.col j) : F) := by
-  rw [e.toMatrix_mul_basis_toMatrix]
+  rw [e.linearMap_toMatrix_mul_toMatrix]
   have right (i : κ') (j : ι) :
       (d.toMatrix (M.subtype ∘ c) * ρ.map (algebraMap R K)) i j =
         d.repr (c.equivFun.symm (ρ.col j) : F) i := by
@@ -77,14 +77,14 @@ variable [Module R E] [IsScalarTower R K E]
 
 /-- The period equation characterizes agreement of a linear map with a base-semiring map on
 the source submodule. Neither submodule has to be discrete or span its ambient space. -/
-theorem toMatrix_mul_toMatrix_eq_mul_map_toMatrix_iff [Fintype ι] [DecidableEq ι]
+theorem linearMap_toMatrix_mul_basis_toMatrix_eq_mul_map_toMatrix_iff [Fintype ι] [DecidableEq ι]
     (L : Submodule R E) (M : Submodule R F)
     (b : Basis ι R L) (c : Basis ι' R M) (e : Basis κ K E) (d : Basis κ' K F)
     (f : E →ₗ[K] F) (u : L →ₗ[R] M) :
     LinearMap.toMatrix e d f * e.toMatrix (L.subtype ∘ b) =
       d.toMatrix (M.subtype ∘ c) * (LinearMap.toMatrix b c u).map (algebraMap R K) ↔
       ∀ x : L, f x = (u x : F) := by
-  simp only [M.toMatrix_mul_toMatrix_eq_mul_map_iff (L.subtype ∘ b) c e d,
+  simp only [M.linearMap_toMatrix_mul_basis_toMatrix_eq_mul_map_iff (L.subtype ∘ b) c e d,
     Function.comp_apply, subtype_apply]
   have col (j : ι) : (LinearMap.toMatrix b c u).col j = c.equivFun (u (b j)) :=
     LinearMap.toMatrix_transpose_apply b c u j
@@ -96,14 +96,14 @@ theorem toMatrix_mul_toMatrix_eq_mul_map_toMatrix_iff [Fintype ι] [DecidableEq 
 
 /-- A linear map carries the source submodule into the target exactly when its matrix
 satisfies the period equation for a unique coefficient matrix. -/
-theorem mapsTo_iff_existsUnique_toMatrix_mul_toMatrix_eq_mul_map
+theorem mapsTo_iff_existsUnique_linearMap_toMatrix_mul_basis_toMatrix_eq_mul_map
     (L : Submodule R E) (M : Submodule R F)
     (b : Basis ι R L) (c : Basis ι' R M) (e : Basis κ K E) (d : Basis κ' K F)
     (f : E →ₗ[K] F) :
     Set.MapsTo f L M ↔ ∃! ρ : Matrix ι' ι R,
       LinearMap.toMatrix e d f * e.toMatrix (L.subtype ∘ b) =
         d.toMatrix (M.subtype ∘ c) * ρ.map (algebraMap R K) := by
-  simp only [M.toMatrix_mul_toMatrix_eq_mul_map_iff (L.subtype ∘ b) c e d,
+  simp only [M.linearMap_toMatrix_mul_basis_toMatrix_eq_mul_map_iff (L.subtype ∘ b) c e d,
     Function.comp_apply, subtype_apply]
   constructor
   · intro h
