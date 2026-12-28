@@ -45,12 +45,13 @@ its children.
 
 * `TauCeti.ButcherTree.Valid.exists_family`: every valid splitting rule has a Markov branching
   family.
-* `TauCeti.ButcherTree.IsFamily.unique`: two Markov branching families with the same splitting
-  rule agree at every admissible size.
+* `TauCeti.ButcherTree.Valid.unique`, `TauCeti.ButcherTree.IsFamily.unique`: two solutions of the
+  branching equations of a valid splitting rule, in particular two Markov branching families with
+  the same splitting rule, agree at every admissible size.
 * `TauCeti.ButcherTree.IsFamily.eq_sum_map_iterate_unary`: the decomposition of `T n` along the
   length of its initial stem of unary vertices.
-* `TauCeti.ButcherTree.IsFamily.apply_one_iterate_unary`: in the leaf convention, a tree with a
-  single leaf is a path whose number of edges is geometric.
+* `TauCeti.ButcherTree.IsFamily.apply_one_tall`: a tree of size one is a path whose number of
+  edges is geometric.
 
 ## References
 
@@ -85,7 +86,7 @@ structure Valid (b : Size) (A : Set ℕ) (q : ℕ → Measure (Multiset ℕ)) : 
   /-- The size one is admissible. -/
   one_mem : 1 ∈ A
   /-- At an admissible size, the root split has a probability law. -/
-  isProbabilityMeasure : ∀ n ∈ A, IsProbabilityMeasure (q n)
+  isProbabilityMeasure_split : ∀ n ∈ A, IsProbabilityMeasure (q n)
   /-- At an admissible size, the root split is almost surely allowed. -/
   ae_allowed : ∀ n ∈ A, ∀ᵐ s ∂q n, Allowed b A n s
   /-- In the leaf convention, the unary split `(n)` has probability less than one. -/
@@ -97,7 +98,7 @@ independent with laws `T i` given the root split. -/
 structure IsFamily (b : Size) (A : Set ℕ) (q : ℕ → Measure (Multiset ℕ))
     (T : ℕ → Measure ButcherTree) : Prop extends Valid b A q where
   /-- At an admissible size, `T n` is a probability law. -/
-  isProbabilityMeasure_tree : ∀ n ∈ A, IsProbabilityMeasure (T n)
+  isProbabilityMeasure : ∀ n ∈ A, IsProbabilityMeasure (T n)
   /-- At an admissible size `n`, `T n` is carried by trees of size `n`. -/
   ae_size : ∀ n ∈ A, ∀ᵐ t ∂T n, size b t = n
   /-- The branching equation: `T n` is the mixture over the root split `s`, with law `q n`, of the
@@ -164,18 +165,24 @@ part of its branching equation without a unary root satisfies the branching equa
 private theorem eq_bind_of_eq_sum
     (h : T n = Measure.sum fun k : ℕ ↦ q n {{n}} ^ k • (rest q T n).map (unary^[k])) :
     T n = (q n).bind fun s ↦ graftLaw T s.toList := by
-  have hu : (fun t ↦ node {t}) = unary := funext fun t ↦ (unary_def t).symm
   refine Measure.ext fun E _ ↦ ?_
-  rw [Measure.bind_apply .of_discrete (measurable_of_countable _).aemeasurable,
-    ← lintegral_add_compl _ (measurableSet_singleton {n}), lintegral_singleton,
-    Multiset.toList_singleton, graftLaw_singleton, hu,
-    Measure.map_apply (measurable_of_countable _) .of_discrete, ← rest_apply, h,
-    sum_map_iterate_unary_apply, sum_map_iterate_unary_apply,
-    tsum_eq_zero_add' CompleteLattice.summable, ← ENNReal.tsum_mul_right, add_comm]
-  simp only [pow_zero, one_mul, Function.iterate_zero, preimage_id_eq, id_eq]
-  congr 1
-  refine tsum_congr fun k ↦ ?_
-  rw [Function.iterate_succ', preimage_comp, pow_succ, mul_right_comm]
+  -- The branching equation splits into the unary split `(n)` and the other splits.
+  have hsplit : ((q n).bind fun s ↦ graftLaw T s.toList) E =
+      T n (unary ⁻¹' E) * q n {{n}} + rest q T n E := by
+    rw [Measure.bind_apply .of_discrete (measurable_of_countable _).aemeasurable,
+      ← lintegral_add_compl _ (measurableSet_singleton {n}), lintegral_singleton,
+      Multiset.toList_singleton, graftLaw_singleton,
+      Measure.map_apply (measurable_of_countable _) .of_discrete, rest_apply]
+  -- The term `k = 0` of the geometric sum is the mass of `E` under the other splits, and the terms
+  -- `k ≥ 1` add up to `q n {(n)}` times the mass of `unary ⁻¹' E`.
+  have hpeel : T n E = rest q T n E + T n (unary ⁻¹' E) * q n {{n}} := by
+    rw [h, sum_map_iterate_unary_apply, sum_map_iterate_unary_apply,
+      tsum_eq_zero_add' CompleteLattice.summable, ← ENNReal.tsum_mul_right]
+    simp only [pow_zero, one_mul, Function.iterate_zero, preimage_id_eq, id_eq]
+    congr 1
+    refine tsum_congr fun k ↦ ?_
+    rw [Function.iterate_succ', preimage_comp, pow_succ, mul_right_comm]
+  exact hpeel.trans <| (add_comm _ _).trans hsplit.symm
 
 /-! ### Construction -/
 
@@ -192,7 +199,7 @@ private theorem isProbabilityMeasure_law_and_ae_size (h : Valid b A q) (hn : n �
     IsProbabilityMeasure (law q n) ∧ ∀ᵐ t ∂law q n, size b t = n := by
   induction n using Nat.strong_induction_on with
   | _ n ih =>
-  have := h.isProbabilityMeasure n hn
+  have := h.isProbabilityMeasure_split n hn
   rw [law]
   set L : ℕ → Measure ButcherTree := fun i ↦ if i < n then law q i else 0
   -- Along a split other than `(n)`, the graft is a probability carried by trees of size `n`.
@@ -239,7 +246,7 @@ private theorem law_branch (h : Valid b A q) (hn : n ∈ A) :
 /-- The constructed laws form a Markov branching family. -/
 private theorem isFamily_law (h : Valid b A q) : IsFamily b A q (law q) where
   toValid := h
-  isProbabilityMeasure_tree _ hn := (isProbabilityMeasure_law_and_ae_size h hn).1
+  isProbabilityMeasure _ hn := (isProbabilityMeasure_law_and_ae_size h hn).1
   ae_size _ hn := (isProbabilityMeasure_law_and_ae_size h hn).2
   branch _ hn := law_branch h hn
 
@@ -250,20 +257,28 @@ family, also in the leaf convention, where the initial stem of unary vertices is
 theorem Valid.exists_family (h : Valid b A q) : ∃ T, IsFamily b A q T :=
   ⟨law q, isFamily_law h⟩
 
-/-- **Uniqueness of Markov branching families.** Two Markov branching families with the same
-splitting rule agree at every admissible size. -/
-theorem IsFamily.unique (hT : IsFamily b A q T) (hU : IsFamily b A q U) : EqOn T U A := by
+/-- **Uniqueness of solutions of the branching equations.** For a valid splitting rule, two
+families of laws satisfying the branching equations agree at every admissible size, whether or not
+they are probabilities carried by trees of the right size. -/
+theorem Valid.unique (h : Valid b A q)
+    (hT : ∀ n ∈ A, T n = (q n).bind fun s ↦ graftLaw T s.toList)
+    (hU : ∀ n ∈ A, U n = (q n).bind fun s ↦ graftLaw U s.toList) : EqOn T U A := by
   suffices h : ∀ t, ∀ n ∈ A, T n {t} = U n {t} from
     fun n hn ↦ Measure.ext_of_singleton fun t ↦ h t n hn
   intro t
   induction t using induction_on with
   | h c ih =>
   intro n hn
-  rw [hT.branch n hn, hU.branch n hn,
+  rw [hT n hn, hU n hn,
     Measure.bind_apply .of_discrete (measurable_of_countable _).aemeasurable,
     Measure.bind_apply .of_discrete (measurable_of_countable _).aemeasurable]
-  exact lintegral_congr_ae <| (hT.ae_allowed n hn).mono fun s hs ↦
+  exact lintegral_congr_ae <| (h.ae_allowed n hn).mono fun s hs ↦
     graftLaw_singleton_node_congr fun i hi u hu ↦ ih u hu i (hs.mem (Multiset.mem_toList.1 hi))
+
+/-- **Uniqueness of Markov branching families.** Two Markov branching families with the same
+splitting rule agree at every admissible size. -/
+theorem IsFamily.unique (hT : IsFamily b A q T) (hU : IsFamily b A q U) : EqOn T U A :=
+  hT.toValid.unique hT.branch hU.branch
 
 /-- **The initial stem of a Markov branching tree.** At an admissible size `n`,
 `T n = ∑ₖ p ^ k • (unary^[k])_* Bₙ`, where `p = q n {(n)}` and `Bₙ` is the mixture, weighted by
@@ -273,18 +288,19 @@ independent tree with law `Bₙ / (1 - p)`. -/
 theorem IsFamily.eq_sum_map_iterate_unary (h : IsFamily b A q T) (hn : n ∈ A) :
     T n = Measure.sum fun k : ℕ ↦ q n {{n}} ^ k •
       (((q n).restrict {{n}}ᶜ).bind fun s ↦ graftLaw T s.toList).map (unary^[k]) := by
-  have hlaw : EqOn (law q) T A := (isFamily_law h.toValid).unique h
+  have hlaw : EqOn (law q) T A := h.toValid.unique (fun _ hn ↦ law_branch h.toValid hn) h.branch
   have hL : rest q (fun i ↦ if i < n then law q i else 0) n = rest q T n :=
     rest_congr h.toValid hn fun i hi hin ↦ (ite_eq_left hin).trans (hlaw hi)
   rw [← hlaw hn, law, hL, rest_def]
 
-/-- **A single leaf is a path of geometric length.** In the leaf convention, a tree with law `T 1`
-is the path `unary^[k] •` with `k + 1` vertices with probability `p ^ k (1 - p)`, where
-`p = q 1 {(1)}` is the probability of continuing the path. -/
-theorem IsFamily.apply_one_iterate_unary (h : IsFamily .leaves A q T) (k : ℕ) :
-    T 1 {unary^[k] (node 0)} = q 1 {{1}} ^ k * (1 - q 1 {{1}}) := by
-  have := h.isProbabilityMeasure 1 h.one_mem
-  -- At one leaf, the only allowed split other than `(1)` is the empty split of a single vertex.
+/-- **A tree of size one is a path of geometric length.** A tree with law `T 1` is the tall tree
+`tall k`, the path with `k` edges, with probability `p ^ k (1 - p)`, where `p = q 1 {(1)}` is the
+probability of continuing the path. In the vertex convention `p = 0`, and `T 1` is the point mass at
+the single vertex. -/
+theorem IsFamily.apply_one_tall (h : IsFamily b A q T) (k : ℕ) :
+    T 1 {tall k} = q 1 {{1}} ^ k * (1 - q 1 {{1}}) := by
+  have := h.isProbabilityMeasure_split 1 h.one_mem
+  -- At size one, the only allowed split other than `(1)` is the empty split of a single vertex.
   have hrest : ((q 1).restrict {{1}}ᶜ).bind (fun s ↦ graftLaw T s.toList) =
       (1 - q 1 {{1}}) • Measure.dirac (node 0) := by
     rw [← prob_compl_eq_one_sub (measurableSet_singleton _),
@@ -292,13 +308,14 @@ theorem IsFamily.apply_one_iterate_unary (h : IsFamily .leaves A q T) (k : ℕ) 
     refine Measure.bind_congr_right ?_
     filter_upwards [ae_restrict_mem (measurableSet_singleton _).compl,
       ae_restrict_of_ae (h.ae_allowed 1 h.one_mem)] with s hsn hs
-    obtain rfl : s = 0 :=
-      (((allowed_leaves_one_iff h.subset_Ioi h.one_mem).1 hs).resolve_right hsn)
+    obtain rfl : s = 0 := by
+      cases b
+      · exact (allowed_vertices_one_iff h.subset_Ioi).1 hs
+      · exact ((allowed_leaves_one_iff h.subset_Ioi h.one_mem).1 hs).resolve_right hsn
     rw [Multiset.toList_zero, graftLaw_nil]
-  have hinj : Function.Injective fun j : ℕ ↦ unary^[j] (node 0) := fun i j hij ↦ by
-    simpa using congrArg order hij
+  have hinj : Function.Injective tall := fun i j hij ↦ by simpa using congrArg order hij
   rw [h.eq_sum_map_iterate_unary h.one_mem, hrest, sum_map_iterate_unary_apply,
-    tsum_eq_single k fun j hj ↦ by simp [hinj.ne hj]]
-  simp
+    tsum_eq_single k fun j hj ↦ by simp [iterate_unary_node_zero, hinj.ne hj]]
+  simp [iterate_unary_node_zero]
 
 end TauCeti.ButcherTree

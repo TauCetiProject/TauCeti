@@ -21,10 +21,15 @@ Two families of rooted trees carry the simplest order conditions of a Runge–Ku
 Both families are indexed by the number of edges, so that every index gives a tree: the single
 vertex is `bushy 0 = tall 0`, and `bushy 1 = tall 1` is the tree `[•]` with two vertices.
 
+The tall trees are obtained by repeatedly adding a *unary root*: `unary t = [t]` is the tree with a
+new root whose single child is the root of `t`, and `tall k` is `unary` applied `k` times to the
+single vertex.
+
 ## Main declarations
 
 * `TauCeti.ButcherTree.bushy q`: the root with `q` leaves.
 * `TauCeti.ButcherTree.tall k`: the path with `k` edges.
+* `TauCeti.ButcherTree.unary t`: the tree `[t]` with a new root above `t`.
 
 ## Main results
 
@@ -34,6 +39,12 @@ vertex is `bushy 0 = tall 0`, and `bushy 1 = tall 1` is the tree `[•]` with tw
 * `TauCeti.ButcherTree.order_tall`, `TauCeti.ButcherTree.density_tall`: `|tall k| = k + 1` and
   `γ(tall k) = (k + 1)!`.
 * `TauCeti.ButcherTree.order_eq_two_iff`: the only tree of order two is `tall 1`.
+* `TauCeti.ButcherTree.order_unary`, `TauCeti.ButcherTree.leafCount_unary`: a unary root adds a
+  vertex and keeps the number of leaves.
+* `TauCeti.ButcherTree.iterate_unary_node_zero`: adding `k` unary roots over the single vertex gives
+  `tall k`.
+* `TauCeti.ButcherTree.eq_unary_iff`, `TauCeti.ButcherTree.mem_range_unary_iff`: the unary roots
+  are the trees whose root has a single child.
 
 ## References
 
@@ -130,6 +141,66 @@ theorem order_eq_two_iff {t : ButcherTree} : t.order = 2 ↔ t = tall 1 := by
     (le_antisymm (by simpa [hsum] using hcard) (Multiset.card_pos.2 hne))
   rw [hu, Multiset.map_singleton, Multiset.sum_singleton, order_eq_one_iff] at hsum
   rw [← node_children t, hu, hsum, tall_succ, tall_zero]
+
+/-! ### The unary root -/
+
+/-- The rooted tree `[t]` obtained from `t` by adding a new root whose single child is the root of
+`t`. -/
+noncomputable def unary (t : ButcherTree) : ButcherTree := node {t}
+
+/-- The unary root over `t` is the graft `[t]` of the single tree `t`. -/
+theorem unary_def (t : ButcherTree) : unary t = node {t} := (rfl)
+
+/-- The unary root over `t` has the single child `t`. -/
+@[simp] theorem children_unary (t : ButcherTree) : (unary t).children = {t} := by
+  rw [unary_def, children_node]
+
+/-- Adding a unary root is injective. -/
+theorem unary_injective : Function.Injective unary := fun t u h ↦ by
+  simpa using congrArg children h
+
+/-- Two unary roots are equal exactly when the trees below them are. -/
+@[simp] theorem unary_inj {t u : ButcherTree} : unary t = unary u ↔ t = u :=
+  unary_injective.eq_iff
+
+/-- A unary root adds one vertex. -/
+@[simp] theorem order_unary (t : ButcherTree) : (unary t).order = t.order + 1 := by
+  simp [unary_def, add_comm]
+
+/-- Adding `k` unary roots adds `k` vertices. -/
+@[simp] theorem order_iterate_unary (k : ℕ) (t : ButcherTree) :
+    (unary^[k] t).order = t.order + k := by
+  induction k with
+  | zero => rfl
+  | succ k ih => rw [Function.iterate_succ_apply', order_unary, ih, add_assoc]
+
+/-- A unary root does not change the number of leaves. -/
+@[simp] theorem leafCount_unary (t : ButcherTree) : (unary t).leafCount = t.leafCount := by
+  simp [unary_def]
+
+/-- Adding unary roots does not change the number of leaves. -/
+@[simp] theorem leafCount_iterate_unary (k : ℕ) (t : ButcherTree) :
+    (unary^[k] t).leafCount = t.leafCount := by
+  induction k with
+  | zero => rfl
+  | succ k ih => rw [Function.iterate_succ_apply', leafCount_unary, ih]
+
+/-- Adding `k` unary roots over the single vertex gives the tall tree with `k` edges. -/
+theorem iterate_unary_node_zero (k : ℕ) : unary^[k] (node 0) = tall k := by
+  induction k with
+  | zero => rw [Function.iterate_zero_apply, tall_zero]
+  | succ k ih => rw [Function.iterate_succ_apply', ih, unary_def, tall_succ]
+
+/-- A tree is the unary root over `u` exactly when `u` is its single child. -/
+theorem eq_unary_iff {t u : ButcherTree} : t = unary u ↔ t.children = {u} := by
+  refine ⟨fun h ↦ by rw [h, children_unary], fun h ↦ ?_⟩
+  rw [← node_children t, h, unary_def]
+
+/-- The unary roots are the trees whose root has a single child. -/
+theorem mem_range_unary_iff {t : ButcherTree} :
+    t ∈ Set.range unary ↔ Multiset.card t.children = 1 := by
+  rw [Multiset.card_eq_one]
+  exact ⟨fun ⟨u, hu⟩ ↦ ⟨u, eq_unary_iff.1 hu.symm⟩, fun ⟨u, hu⟩ ↦ ⟨u, (eq_unary_iff.2 hu).symm⟩⟩
 
 end ButcherTree
 

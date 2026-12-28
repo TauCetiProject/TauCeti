@@ -107,12 +107,12 @@ theorem graftPi_of_isEmpty [IsEmpty ι] (μ : ι → Measure ButcherTree) :
 
 /-- Grafting a single tree under a new root. -/
 theorem graftPi_of_unique [Unique ι] (μ : ι → Measure ButcherTree) :
-    graftPi μ = (μ default).map fun t ↦ node {t} := by
+    graftPi μ = (μ default).map unary := by
   rw [graftPi_def, ← (measurePreserving_piUnique μ).map_eq,
     Measure.map_map (measurable_of_countable _) (MeasurableEquiv.measurable _)]
   congr 1
   funext f
-  simp [univ_unique]
+  simp [univ_unique, unary_def]
 
 /-- Reindexing the occurrences does not change the graft. -/
 theorem graftPi_comp_equiv (μ : ι → Measure ButcherTree) (e : κ ≃ ι) :
@@ -203,7 +203,7 @@ theorem graftLaw_def (T : ℕ → Measure ButcherTree) (ℓ : List ℕ) :
 
 /-- The graft along a single size `i` adds a root above a tree with law `T i`. -/
 @[simp] theorem graftLaw_singleton (T : ℕ → Measure ButcherTree) (i : ℕ) :
-    graftLaw T [i] = (T i).map fun t ↦ node {t} := by
+    graftLaw T [i] = (T i).map unary := by
   have : Unique (Fin [i].length) := (finCongr List.length_singleton).unique
   rw [graftLaw_def, graftPi_of_unique]
   simp

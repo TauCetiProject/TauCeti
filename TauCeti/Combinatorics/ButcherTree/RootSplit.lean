@@ -40,8 +40,6 @@ by `Multiset.toFinset_sum_count_eq`, and `∑_j j m_j = ∑_{i ∈ s} i` is
 * `TauCeti.ButcherTree.size b t`: the order or the leaf count of `t`.
 * `TauCeti.ButcherTree.rootSplit b t`: the multiset of the sizes of the children of the root.
 * `TauCeti.ButcherTree.Allowed b A n s`: `s` is an allowed split of the size `n` with parts in `A`.
-* `TauCeti.ButcherTree.unary t`: the tree `[t]` with a new root above `t`, whose root split is the
-  single part `(size b t)`.
 
 ## Main results
 
@@ -61,8 +59,8 @@ by `Multiset.toFinset_sum_count_eq`, and `∑_j j m_j = ∑_{i ∈ s} i` is
 * `TauCeti.ButcherTree.Allowed.lt_of_mem`, `TauCeti.ButcherTree.Allowed.lt_of_mem_of_ne_singleton`:
   the parts of an allowed split are smaller than the size, except in the leaf split `(n)`; in the
   leaf convention this needs positive admissible sizes.
-* `TauCeti.ButcherTree.order_unary`, `TauCeti.ButcherTree.leafCount_unary`: a unary root adds a
-  vertex and keeps the number of leaves.
+* `TauCeti.ButcherTree.rootSplit_unary`: the root split of a unary root over `t` is the single
+  part `(size b t)`.
 
 ## References
 
@@ -258,49 +256,6 @@ theorem exists_rootSplit_eq_iff {b : Size} :
     ⟨fun i hi ↦ Set.mem_range.mp (by rwa [range_size])⟩
   lift s to Multiset ButcherTree using h.1 with s'
   exact ⟨node s', size_node_of_allowed h hn, rootSplit_node _ _⟩
-
-/-! ### The unary root -/
-
-/-- The rooted tree `[t]` obtained from `t` by adding a new root whose single child is the root of
-`t`. -/
-noncomputable def unary (t : ButcherTree) : ButcherTree := node {t}
-
-/-- The unary root over `t` is the graft `[t]` of the single tree `t`. -/
-theorem unary_def (t : ButcherTree) : unary t = node {t} := (rfl)
-
-/-- The unary root over `t` has the single child `t`. -/
-@[simp] theorem children_unary (t : ButcherTree) : (unary t).children = {t} := by
-  rw [unary_def, children_node]
-
-/-- Adding a unary root is injective. -/
-theorem unary_injective : Function.Injective unary := fun t u h ↦ by
-  simpa using congrArg children h
-
-/-- Two unary roots are equal exactly when the trees below them are. -/
-@[simp] theorem unary_inj {t u : ButcherTree} : unary t = unary u ↔ t = u :=
-  unary_injective.eq_iff
-
-/-- A unary root adds one vertex. -/
-@[simp] theorem order_unary (t : ButcherTree) : (unary t).order = t.order + 1 := by
-  simp [unary_def, add_comm]
-
-/-- Adding `k` unary roots adds `k` vertices. -/
-@[simp] theorem order_iterate_unary (k : ℕ) (t : ButcherTree) :
-    (unary^[k] t).order = t.order + k := by
-  induction k with
-  | zero => rfl
-  | succ k ih => rw [Function.iterate_succ_apply', order_unary, ih, add_assoc]
-
-/-- A unary root does not change the number of leaves. -/
-@[simp] theorem leafCount_unary (t : ButcherTree) : (unary t).leafCount = t.leafCount := by
-  simp [unary_def]
-
-/-- Adding unary roots does not change the number of leaves. -/
-@[simp] theorem leafCount_iterate_unary (k : ℕ) (t : ButcherTree) :
-    (unary^[k] t).leafCount = t.leafCount := by
-  induction k with
-  | zero => rfl
-  | succ k ih => rw [Function.iterate_succ_apply', leafCount_unary, ih]
 
 /-- The root split of the unary root over `t` is the single part `(size b t)`. -/
 @[simp] theorem rootSplit_unary (b : Size) (t : ButcherTree) :

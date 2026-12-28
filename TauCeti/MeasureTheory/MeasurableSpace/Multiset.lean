@@ -24,7 +24,6 @@ discrete space `Multiset ℕ`.
 ## Main declarations
 
 * `TauCeti.instMeasurableSpaceMultiset`: the quotient measurable structure on `Multiset α`.
-* `TauCeti.measurable_multiset_coe`: a list gives its multiset measurably.
 * `TauCeti.instDiscreteMeasurableSpaceMultiset`: discreteness when `α` is countable with
   measurable singletons.
 -/
@@ -38,17 +37,6 @@ variable {α : Type*} [MeasurableSpace α]
 /-- The measurable structure on multisets: the quotient of the measurable structure on lists. -/
 instance instMeasurableSpaceMultiset : MeasurableSpace (Multiset α) :=
   Quotient.instMeasurableSpace
-
-/-- A set of multisets is measurable when the lists representing its elements form a measurable
-set. -/
-theorem measurableSet_multiset_iff {s : Set (Multiset α)} :
-    MeasurableSet s ↔ MeasurableSet (((↑) : List α → Multiset α) ⁻¹' s) :=
-  Iff.rfl
-
-/-- The multiset of a list is a measurable function of the list. -/
-@[fun_prop]
-theorem measurable_multiset_coe : Measurable ((↑) : List α → Multiset α) :=
-  fun _ ↦ id
 
 /-- Multisets over a countable measurable space with measurable singletons form a discrete
 measurable space. -/
