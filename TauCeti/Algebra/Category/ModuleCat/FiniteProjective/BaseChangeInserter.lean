@@ -75,10 +75,10 @@ variable {a b} in
 are closed under tensor products. -/
 instance isMonoidal_baseChangeIdentifiedFiniteProjectiveModules :
     (baseChangeIdentifiedFiniteProjectiveModules a b).IsMonoidal where
-  prop_unit := ⟨(finiteProjectiveModules A).prop_unit, Inserter.isMonoidal_isIso_hom.prop_unit⟩
+  prop_unit := ⟨(finiteProjectiveModules A).prop_unit, Inserter.isMonoidalIsIsoHom.prop_unit⟩
   prop_tensor M N hM hN :=
     ⟨(finiteProjectiveModules A).prop_tensor hM.1 hN.1,
-      Inserter.isMonoidal_isIso_hom.prop_tensor M N hM.2 hN.2⟩
+      Inserter.isMonoidalIsIsoHom.prop_tensor M N hM.2 hN.2⟩
 
 /-- The category of pairs of a finite projective `A`-module `M` and an isomorphism
 `B ⊗[A, a] M ≅ B ⊗[A, b] M` of its base changes along two ring homomorphisms `a b : A →+* B`. It is

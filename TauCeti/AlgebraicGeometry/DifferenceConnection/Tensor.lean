@@ -454,27 +454,27 @@ instance instMonoidalToWithRationalHom : (toWithRationalHom σ).Monoidal := by
 -- Taking the tensor or unit before or after passage to rational maps gives definitionally
 -- equal objects. Use `erw` to cancel the identity comparisons across those presentations.
 /-- Tensoring regular maps commutes with passing to rational horizontal maps. -/
-@[simp] theorem toWithRationalHom_map_tensorHom (f : E ⟶ E') (g : F ⟶ F') :
+@[simp↓] theorem toWithRationalHom_map_tensorHom (f : E ⟶ E') (g : F ⟶ F') :
     (toWithRationalHom σ).map (f ⊗ₘ g) =
       (toWithRationalHom σ).map f ⊗ₘ (toWithRationalHom σ).map g := by
   simp only [map_tensor, toWithRationalHom_δ, toWithRationalHom_μ]
   erw [Category.id_comp, Category.comp_id]
 
-@[simp] theorem toWithRationalHom_map_whiskerLeft (E : RationalDifferenceConnection σ)
+@[simp↓] theorem toWithRationalHom_map_whiskerLeft (E : RationalDifferenceConnection σ)
     (g : F ⟶ F') :
     (toWithRationalHom σ).map (E ◁ g) =
       (toWithRationalHom σ).obj E ◁ (toWithRationalHom σ).map g := by
   simp only [map_whiskerLeft, toWithRationalHom_δ, toWithRationalHom_μ]
   erw [Category.id_comp, Category.comp_id]
 
-@[simp] theorem toWithRationalHom_map_whiskerRight (f : E ⟶ E')
+@[simp↓] theorem toWithRationalHom_map_whiskerRight (f : E ⟶ E')
     (F : RationalDifferenceConnection σ) :
     (toWithRationalHom σ).map (f ▷ F) =
       (toWithRationalHom σ).map f ▷ (toWithRationalHom σ).obj F := by
   simp only [map_whiskerRight, toWithRationalHom_δ, toWithRationalHom_μ]
   erw [Category.id_comp, Category.comp_id]
 
-@[simp] theorem toWithRationalHom_map_associator_hom (E F G : RationalDifferenceConnection σ) :
+@[simp↓] theorem toWithRationalHom_map_associator_hom (E F G : RationalDifferenceConnection σ) :
     (toWithRationalHom σ).map (α_ E F G).hom =
       (α_ ((toWithRationalHom σ).obj E) ((toWithRationalHom σ).obj F)
         ((toWithRationalHom σ).obj G)).hom := by
@@ -482,7 +482,7 @@ instance instMonoidalToWithRationalHom : (toWithRationalHom σ).Monoidal := by
   erw [id_whiskerRight, whiskerLeft_id, Category.id_comp, Category.id_comp,
     Category.comp_id]
 
-@[simp] theorem toWithRationalHom_map_associator_inv (E F G : RationalDifferenceConnection σ) :
+@[simp↓] theorem toWithRationalHom_map_associator_inv (E F G : RationalDifferenceConnection σ) :
     (toWithRationalHom σ).map (α_ E F G).inv =
       (α_ ((toWithRationalHom σ).obj E) ((toWithRationalHom σ).obj F)
         ((toWithRationalHom σ).obj G)).inv := by
