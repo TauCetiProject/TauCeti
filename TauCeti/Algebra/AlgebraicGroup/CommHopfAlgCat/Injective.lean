@@ -14,6 +14,7 @@ import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.FaithfullyFlat
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Nilpotent
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
+import TauCeti.RingTheory.Spectrum.Prime.Topology
 
 /-!
 # Faithful flatness of injective morphisms of commutative Hopf algebras
@@ -65,6 +66,8 @@ flat and finitely presented.
   algebras over a field is faithfully flat.
 * `CommHopfAlgCat.Hom.faithfullyFlat_iff_injective`: a morphism of commutative Hopf algebras over
   a field is faithfully flat exactly when it is injective.
+* `CommHopfAlgCat.Hom.faithfullyFlat_iff_dominant`: a homomorphism of affine groups over a field
+  with reduced target is faithfully flat exactly when it is dominant.
 * `CommHopfAlgCat.finiteType_of_injective_of_isNoetherianRing` and
   `CommHopfAlgCat.finiteType_of_injective`: a commutative Hopf algebra that embeds in a
   Noetherian, in particular in a finite-type, commutative Hopf algebra over a field is of finite
@@ -79,6 +82,7 @@ flat and finitely presented.
 * W. C. Waterhouse, *Introduction to Affine Group Schemes*, §§3.3 and 14.1–14.2.
 * M. Takeuchi, *A correspondence between Hopf ideals and sub-Hopf algebras*, Manuscripta Math.
   **7** (1972), 251–270, Theorem 3.1 and Corollary 3.11.
+* J. S. Milne, *Algebraic Groups* (2017), Propositions 1.65(a) and 1.70.
 * J. S. Milne, *Algebraic Groups, Lie Groups, and their Arithmetic Subgroups* (version 3.00,
   2011), Theorem 6.43 and Corollary 8.25.
 -/
@@ -183,6 +187,16 @@ injective. -/
 theorem _root_.CommHopfAlgCat.Hom.faithfullyFlat_iff_injective (f : H ⟶ K) :
     f.hom.toAlgHom.toRingHom.FaithfullyFlat ↔ Function.Injective f.hom :=
   ⟨fun h ↦ h.injective, f.faithfullyFlat_of_injective⟩
+
+/-- A homomorphism between affine groups over a field with reduced target is faithfully flat
+exactly when it is dominant. Neither group needs to be of finite type, and the source group may be
+nonreduced. -/
+theorem _root_.CommHopfAlgCat.Hom.faithfullyFlat_iff_dominant [IsReduced H] (f : H ⟶ K) :
+    f.hom.toAlgHom.toRingHom.FaithfullyFlat ↔
+      DenseRange (PrimeSpectrum.comap f.hom.toAlgHom.toRingHom) := by
+  rw [f.faithfullyFlat_iff_injective, RingHom.denseRange_comap_iff_injective]
+  exact iff_of_eq (congrArg Function.Injective
+    ((AlgHom.coe_toRingHom f.hom.toAlgHom).trans (BialgHom.coe_toAlgHom f.hom))).symm
 
 /-- A commutative Hopf algebra over a field that embeds in a Noetherian commutative Hopf algebra
 is of finite type; neither algebra needs to be reduced. In particular a Noetherian commutative
