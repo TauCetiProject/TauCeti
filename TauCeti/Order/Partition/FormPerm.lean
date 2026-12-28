@@ -59,6 +59,10 @@ The cycle of each part is Mathlib's `List.formPerm` of the increasing enumeratio
 * `Finpartition.formPerm_injective`: the partition is determined by its permutation.
 * `Finpartition.ofSetoid_sameCycle_formPerm`: the partition of a finite type into the cycles of
   `P.formPerm` is `P`.
+* `Finset.formPerm_sort_apply_eq_iff`, `Finset.isLeast_formPerm_sort_apply`,
+  `Finset.strictMonoOn_formPerm_sort`: the increasing cycle through a finite set sends each point to
+  the next one, the greatest point to the least one, and is increasing on the points other than the
+  greatest one.
 * `Finpartition.fullCycleType_formPerm`, `Finpartition.cycleType_formPerm`,
   `Finpartition.orbitCount_formPerm`: the cycle lengths of `P.formPerm` are the part sizes of
   `P`, and its number of cycles, fixed points included, is the number of parts.
@@ -398,3 +402,37 @@ theorem orbitCount_formPerm : TauCeti.orbitCount P.formPerm = #P.parts := by
 end Fintype
 
 end Finpartition
+
+/-! ### The increasing cycle through a finite set -/
+
+namespace Finset
+
+variable {α : Type*} [LinearOrder α] {s : Finset α} {a x z : α}
+
+/-- The increasing cycle through `s` sends a point `x` of `s` to the point `z` of `s` that follows
+`x` in increasing cyclic order: either `x < z` and no point of `s` lies strictly between them, or
+`x` is the last and `z` the first point of `s`. -/
+theorem formPerm_sort_apply_eq_iff (hx : x ∈ s) :
+    s.sort.formPerm x = z ↔ z ∈ s ∧ (x < z → ∀ w ∈ s, x < w → z ≤ w) ∧
+      (z ≤ x → ∀ w ∈ s, z ≤ w ∧ w ≤ x) := by
+  rw [← Finpartition.formPerm_top, Finpartition.formPerm_apply_eq_iff _ hx,
+    Finpartition.part_top hx]
+
+/-- The increasing cycle through `s` sends the greatest element of `s` to the least one. -/
+theorem isLeast_formPerm_sort_apply (h : IsGreatest (s : Set α) a) :
+    IsLeast (s : Set α) (s.sort.formPerm a) := by
+  obtain ⟨hmem, -, hle⟩ := (formPerm_sort_apply_eq_iff (mem_coe.1 h.1)).1 rfl
+  exact ⟨hmem, fun w hw => (hle (h.2 hmem) w hw).1⟩
+
+/-- The increasing cycle through `s` is strictly increasing on `s` without its greatest element. -/
+theorem strictMonoOn_formPerm_sort (h : IsGreatest (s : Set α) a) :
+    StrictMonoOn s.sort.formPerm (s \ {a}) := by
+  have key : ∀ x ∈ (s \ {a} : Set α), x < s.sort.formPerm x := fun x hx => by
+    by_contra! hle
+    have hmax := ((formPerm_sort_apply_eq_iff (mem_coe.1 hx.1)).1 rfl).2.2 hle
+    exact hx.2 (h.unique ⟨hx.1, fun w hw => (hmax w hw).2⟩).symm
+  intro x hx y hy hxy
+  exact (((formPerm_sort_apply_eq_iff (mem_coe.1 hx.1)).1 rfl).2.1 (key x hx) y hy.1 hxy).trans_lt
+    (key y hy)
+
+end Finset
