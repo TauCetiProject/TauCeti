@@ -657,15 +657,11 @@ private lemma principalIntersection_single_apply_eq_toNat_ord [DecidableEq X] (f
       trivial (i.appTop f) =
       i.stalkMap w (X.presheaf.germ ⊤ (i w) trivial f) :=
     (Scheme.Hom.germ_stalkMap_apply i ⊤ w trivial f).symm
-  have hI := stalkIdeal_vanishingIdeal_closure_singleton_of_specializes h
+  have hker := i.ker_stalkMap_of_isClosedImmersion w
+  rw [ker_subschemeι, stalkIdeal_vanishingIdeal_closure_singleton_of_specializes h] at hker
   rw [principalIntersection_single_subschemeι_apply,
-    ← Scheme.algebraMap_germ_eq_germToFunctionField _ (x := w) trivial,
-    Scheme.ord_algebraMap_stalk hw]
-  congr 2
-  exact (congrArg _ hgerm).trans <|
-    (congrArg _ (stalkQuotientStalkIdealEquiv_mk _ w _).symm).trans <|
-    (TauCeti.Ring.ord_ringEquiv (stalkQuotientStalkIdealEquiv _ w) _).trans <| by
-      rw [← TauCeti.Ring.ord_ringEquiv (Ideal.quotEquivOfEq hI), Ideal.quotEquivOfEq_mk]
+    ← Scheme.algebraMap_germ_eq_germToFunctionField _ (x := w) trivial, hgerm,
+    i.ord_algebraMap_stalkMap (i.stalkMap_surjective w) hw hker]
 
 section Comm
 
@@ -686,10 +682,9 @@ private lemma ord_mul_principalIntersection_single_fromSpecStalk [DecidableEq X]
   have h : X.fromSpecStalk z q ⤳ z := Scheme.range_fromSpecStalk.subset ⟨q, rfl⟩
   have hy : coheight (X.fromSpecStalk z q) = 1 := (X.coheight_fromSpecStalk z q).trans hq
   obtain ⟨w, hwz⟩ := (mem_range_subschemeι_vanishingIdeal_closure_singleton_iff _ z).mpr h
-  have hw : coheight w = 1 := by
-    have h2 := coheight_add_coheight_eq_coheight_subschemeι_vanishingIdeal_closure_singleton κ _ w
-    rw [hwz, hz, hy, ← one_add_one_eq_two] at h2
-    exact WithTop.add_right_cancel ENat.one_ne_top h2
+  have hw : coheight w = 1 :=
+    coheight_eq_of_coheight_subschemeι_vanishingIdeal_closure_singleton_eq_add_one κ hy
+      (by rw [hwz, hz, one_add_one_eq_two])
   have hq' := Scheme.comap_stalkSpecializes_maximalIdeal_fromSpecStalk q h
   -- The local ring of `X` at the point given by `q` is the localization at `q`.
   let := (X.presheaf.stalkSpecializes h).hom.toAlgebra
