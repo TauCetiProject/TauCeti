@@ -116,8 +116,8 @@ theorem asdim_eq_asdim [Finite ι] [Finite κ] (Q : Generators G κ) : P.asdim =
 
 /-- The asymptotic dimension of the product family is at most the sum of the asymptotic dimensions
 of the two families. -/
-@[to_additive /-- The asymptotic dimension of the product family is at most the sum of the
-asymptotic dimensions of the two families. -/]
+@[to_additive asdim_prod_le /-- The asymptotic dimension of the product family is at most the
+sum of the asymptotic dimensions of the two families. -/]
 theorem asdim_prod_le (Q : Generators H κ) : (P.prod Q).asdim ≤ P.asdim + Q.asdim :=
   (P.isCoarseEmbedding_prod Q).asdim_le.trans Metric.asdim_prod_le
 
@@ -227,8 +227,9 @@ theorem asdim_eq_of_quasiIsometric [IsMulFG G] [IsMulFG H] (P : Generators G ι)
 
 /-- **Product theorem.** The asymptotic dimension of a product of finitely generated groups is at
 most the sum of the asymptotic dimensions of the factors. -/
-@[to_additive /-- **Product theorem.** The asymptotic dimension of a product of finitely generated
-additive groups is at most the sum of the asymptotic dimensions of the summands. -/]
+@[to_additive asdim_prod_le /-- **Product theorem.** The asymptotic dimension of a product of
+finitely generated additive groups is at most the sum of the asymptotic dimensions of the
+summands. -/]
 theorem asdim_prod_le [IsMulFG G] [IsMulFG H] : asdim (G × H) ≤ asdim G + asdim H := by
   obtain ⟨_, ⟨P⟩⟩ := fg_iff_nonempty_finite_generators.1 ‹IsMulFG G›
   obtain ⟨_, ⟨Q⟩⟩ := fg_iff_nonempty_finite_generators.1 ‹IsMulFG H›
