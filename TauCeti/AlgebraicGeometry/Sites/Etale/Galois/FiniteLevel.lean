@@ -32,9 +32,9 @@ This file compares these pullbacks with the action `ρ(σ) = (σ_X)^♮` of `σ 
 * Consequently the classes pulled back from some finite level form a `Gal(Ω/k)`-stable subgroup
   (`TauCeti.smallEtaleFiniteLevelSubgroup`, `TauCeti.mem_smallEtaleFiniteLevelSubgroup_iff`,
   `TauCeti.smallEtaleGaloisAction_mem_smallEtaleFiniteLevelSubgroup`), each of whose elements has
-  an open stabiliser for the Krull topology (`TauCeti.isOpen_setOf_smallEtaleGaloisAction_eq_self`).
+  an open stabiliser for the Krull topology (`TauCeti.isOpen_smallEtaleGaloisStabilizer`).
   For the separable closure `Ω = k^sep`, the same holds for the absolute Galois group `G_k` acting
-  through restriction (`TauCeti.isOpen_setOf_smallEtaleAbsoluteGaloisAction_eq_self`).
+  through restriction (`TauCeti.isOpen_smallEtaleAbsoluteGaloisStabilizer`).
 
 When `X` is quasi-compact and quasi-separated and `Ω = k^sep`, the cocone is a colimit, because
 `X_{k^sep}` is the limit of the `X_E` along affine transition maps and étale cohomology commutes
@@ -90,10 +90,18 @@ def smallEtaleFiniteLevelDiagram (n : ℕ) : FiniteSubextension k Ω ⥤ AddComm
     ext x
     have h : _root_.IntermediateField.inclusion (leOfHom (f ≫ g)) =
         (_root_.IntermediateField.inclusion (leOfHom g)).comp
-          (_root_.IntermediateField.inclusion (leOfHom f)) := AlgHom.ext fun _ ↦ rfl
+          (_root_.IntermediateField.inclusion (leOfHom f)) :=
+      AlgHom.ext fun x ↦
+        (_root_.IntermediateField.inclusion_inclusion (leOfHom f) (leOfHom g) x).symm
     simp only [h, AddCommGrpCat.hom_comp, AddCommGrpCat.hom_ofHom, AddMonoidHom.coe_comp,
       Function.comp_apply]
     exact smallEtaleCoverMapOver_genericFiberMap_comp k toBase _ _ F x
+
+/-- The value of `TauCeti.smallEtaleFiniteLevelDiagram` at `E` is `Hⁿ(X_E, pr⁻¹ F)`. -/
+lemma smallEtaleFiniteLevelDiagram_obj {n : ℕ} (E : FiniteSubextension k Ω) :
+    (smallEtaleFiniteLevelDiagram k Ω toBase F n).obj E = AddCommGrpCat.of
+      (Sheaf.H (((genericFiberι k E.val toBase).smallEtalePullback AddCommGrpCat.{u}).obj F) n) :=
+  (rfl)
 
 /-- The transition maps of `TauCeti.smallEtaleFiniteLevelDiagram` are the pullbacks along the
 projections `X_{E'} ⟶ X_E`. -/
@@ -121,7 +129,7 @@ def smallEtaleFiniteLevelCocone (n : ℕ) : Cocone (smallEtaleFiniteLevelDiagram
       naturality {E E'} f := by
         ext x
         have h : E.val.val = E'.val.val.comp (_root_.IntermediateField.inclusion (leOfHom f)) :=
-          AlgHom.ext fun _ ↦ rfl
+          AlgHom.ext fun x ↦ (_root_.IntermediateField.coe_inclusion (leOfHom f) x).symm
         conv_rhs => simp only [h]
         exact (smallEtaleCoverMapOver_genericFiberMap_comp k toBase _ _ F x).symm }
 
@@ -187,7 +195,7 @@ theorem mem_smallEtaleFiniteLevelSubgroup_iff {n : ℕ}
       (genericFiberMap k (_root_.IntermediateField.inclusion h) toBase)
       (genericFiberMap_genericFiberι k _ toBase) F n y, ?_⟩
     have h' : E'.val.val.comp (_root_.IntermediateField.inclusion h) = E.val.val :=
-      AlgHom.ext fun _ ↦ rfl
+      AlgHom.ext fun x ↦ _root_.IntermediateField.coe_inclusion h x
     rw [← smallEtaleCoverMapOver_genericFiberMap_comp]
     simp only [h']
 
@@ -204,40 +212,25 @@ theorem smallEtaleGaloisAction_mem_smallEtaleFiniteLevelSubgroup (σ : Ω ≃ₐ
   refine (mem_smallEtaleFiniteLevelSubgroup_iff k Ω toBase F).2 ⟨E',
     (genericFiberι k E.val toBase).smallEtaleCoverMapOver (genericFiberι k E'.val toBase)
       (genericFiberMap k φ toBase) (genericFiberMap_genericFiberι k _ toBase) F n y, ?_⟩
-  have hφ : E'.val.val.comp φ = (σ : Ω →ₐ[k] Ω).comp E.val.val := AlgHom.ext fun _ ↦ rfl
+  have hφ : E'.val.val.comp φ = (σ : Ω →ₐ[k] Ω).comp E.val.val :=
+    AlgHom.ext fun x ↦ _root_.IntermediateField.coe_equivMap_apply E.val (σ : Ω →ₐ[k] Ω) x
   rw [smallEtaleGaloisAction_smallEtaleCoverMapOver_genericFiberMap_eq_comp,
     ← smallEtaleCoverMapOver_genericFiberMap_comp]
   simp only [hφ]
 
 /-- **Classes coming from a finite level have open stabilisers.** For a class `x` of
-`Hⁿ(X_Ω, pr⁻¹ F)` pulled back from some `X_E` with `E` finite over `k`, the set of
-`σ ∈ Gal(Ω/k)` with `ρ(σ) x = x` is open for the Krull topology: it is a subgroup containing the
-open subgroup `Gal(Ω/E)`. -/
-theorem isOpen_setOf_smallEtaleGaloisAction_eq_self {n : ℕ}
+`Hⁿ(X_Ω, pr⁻¹ F)` pulled back from some `X_E` with `E` finite over `k`, the stabiliser of `x` in
+`Gal(Ω/k)` is open for the Krull topology: it is a subgroup containing the open subgroup
+`Gal(Ω/E)`. -/
+theorem isOpen_smallEtaleGaloisStabilizer {n : ℕ}
     {x : Sheaf.H (((genericFiberι k Ω toBase).smallEtalePullback AddCommGrpCat.{u}).obj F) n}
     (hx : x ∈ smallEtaleFiniteLevelSubgroup k Ω toBase F n) :
-    IsOpen {σ : Ω ≃ₐ[k] Ω | smallEtaleGaloisAction k Ω toBase F n σ x = x} := by
+    IsOpen (smallEtaleGaloisStabilizer k Ω toBase F x : Set (Ω ≃ₐ[k] Ω)) := by
   obtain ⟨E, y, rfl⟩ := (mem_smallEtaleFiniteLevelSubgroup_iff k Ω toBase F).1 hx
   have := E.property
-  set ρ := smallEtaleGaloisAction k Ω toBase F n
-  set v := (genericFiberι k E.val toBase).smallEtaleCoverMapOver (genericFiberι k Ω toBase)
-    (genericFiberMap k E.val.val toBase) (genericFiberMap_genericFiberι k _ toBase) F n y
-  -- The stabiliser of `v` is a subgroup of `Gal(Ω/k)` containing the open subgroup `Gal(Ω/E)`.
-  let H : Subgroup (Ω ≃ₐ[k] Ω) :=
-    { carrier := {σ | ρ σ v = v}
-      mul_mem' := fun {a b} ha hb ↦ by
-        rw [Set.mem_ofPred_eq] at ha hb ⊢
-        rw [map_mul, AddMonoid.End.coe_mul, Function.comp_apply, hb, ha]
-      one_mem' := by
-        rw [Set.mem_ofPred_eq, map_one, AddMonoid.End.coe_one, id]
-      inv_mem' := fun {a} ha ↦ by
-        rw [Set.mem_ofPred_eq] at ha ⊢
-        conv_lhs => rw [← ha]
-        rw [← Function.comp_apply (f := ρ a⁻¹), ← AddMonoid.End.coe_mul, ← map_mul, inv_mul_cancel,
-          map_one, AddMonoid.End.coe_one, id] }
-  exact Subgroup.isOpen_mono (H₂ := H)
-    (fun σ hσ ↦ smallEtaleGaloisAction_smallEtaleCoverMapOver_val_of_mem_fixingSubgroup
-      k Ω toBase F hσ y) E.val.fixingSubgroup_isOpen
+  exact Subgroup.isOpen_mono (fun σ hσ ↦ (mem_smallEtaleGaloisStabilizer_iff k Ω toBase F).2
+    (smallEtaleGaloisAction_smallEtaleCoverMapOver_val_of_mem_fixingSubgroup k Ω toBase F hσ y))
+    E.val.fixingSubgroup_isOpen
 
 end FiniteLevel
 
@@ -255,14 +248,19 @@ variable (F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u})
 field `k` and a class `x` of `Hⁿ(X_{k^sep}, pr⁻¹ F)` pulled back from `X_E` for some finite
 subextension `E` of `k^sep/k`, the stabiliser of `x` for the action of the absolute Galois group
 `G_k` is open. -/
-theorem isOpen_setOf_smallEtaleAbsoluteGaloisAction_eq_self {n : ℕ}
+theorem isOpen_smallEtaleAbsoluteGaloisStabilizer {n : ℕ}
     {x : Sheaf.H (((genericFiberι k (SeparableClosure k) toBase).smallEtalePullback
       AddCommGrpCat.{u}).obj F) n}
     (hx : x ∈ smallEtaleFiniteLevelSubgroup k (SeparableClosure k) toBase F n) :
-    IsOpen {σ : Field.absoluteGaloisGroup k |
-      smallEtaleAbsoluteGaloisAction k toBase F n σ x = x} := by
-  simp only [smallEtaleAbsoluteGaloisAction_apply]
-  exact (isOpen_setOf_smallEtaleGaloisAction_eq_self k (SeparableClosure k) toBase F hx).preimage
+    IsOpen
+      (smallEtaleAbsoluteGaloisStabilizer k toBase F x : Set (Field.absoluteGaloisGroup k)) := by
+  have h : (smallEtaleAbsoluteGaloisStabilizer k toBase F x : Set (Field.absoluteGaloisGroup k)) =
+      absoluteGaloisGroupRestrictEquiv k ⁻¹'
+        smallEtaleGaloisStabilizer k (SeparableClosure k) toBase F x := Set.ext fun σ ↦ by
+    simp only [SetLike.mem_coe, Set.mem_preimage, mem_smallEtaleAbsoluteGaloisStabilizer_iff,
+      mem_smallEtaleGaloisStabilizer_iff, smallEtaleAbsoluteGaloisAction_apply]
+  rw [h]
+  exact (isOpen_smallEtaleGaloisStabilizer k (SeparableClosure k) toBase F hx).preimage
     (map_continuous (absoluteGaloisGroupRestrictEquiv k))
 
 end AbsoluteGaloisGroup

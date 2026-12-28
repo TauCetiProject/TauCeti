@@ -36,6 +36,15 @@ natural morphisms between scalar extensions are equivariant. Each is the map of 
   For a field extension `k ⊆ k'` and compatible separable closures this is the equivariance of
   `Hⁿ(X_{k^sep}, pr⁻¹ F) → Hⁿ((X_{k'})_{k'^sep}, pr⁻¹ F)` along restriction `G_{k'} → G_k`.
 
+The file also records how these pullbacks compose and how `ρ` acts on them.
+
+* **Functoriality of the pullbacks along comparison maps.** For `R`-algebra maps `φ : K → L` and
+  `ψ : L → M`, the pullback along the comparison map `X_M ⟶ X_K` of `ψ ∘ φ` is the composite of
+  the pullbacks along those of `φ` and `ψ`, and the identity algebra map gives the identity.
+* **`ρ(σ)` as a pullback.** `ρ(σ)` is the pullback along the comparison map `σ_X` of `σ`, so for
+  `φ : K → Ω` it sends the pullback `φ^* x` of `x ∈ Hⁿ(X_K, pr⁻¹ F)` to `(σ ∘ φ)^* x`. In
+  particular `ρ(σ)` fixes `φ^* x` whenever `σ ∘ φ = φ`.
+
 ## Main results
 
 * `TauCeti.smallEtaleGaloisAction_smallEtaleCoverMap_genericFiberMapOfHom`: pullback along a
@@ -46,6 +55,9 @@ natural morphisms between scalar extensions are equivariant. Each is the map of 
   `Ω` along an isomorphism `τ` intertwines `ρ(σ)` with `ρ(τ σ τ⁻¹)`.
 * `TauCeti.smallEtaleGaloisAction_smallEtaleCoverMap_genericFiberTowerIso`: pullback along a change
   of the base ring intertwines compatible automorphisms.
+* `TauCeti.smallEtaleCoverMapOver_genericFiberMap_comp`: pullbacks along comparison maps compose.
+* `TauCeti.smallEtaleGaloisAction_smallEtaleCoverMapOver_genericFiberMap_eq_comp`: the rule
+  `ρ(σ)(φ^* x) = (σ ∘ φ)^* x`.
 
 ## References
 
