@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.Basic
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.SmoothQuadraticTwoForm
 import TauCeti.Algebra.Lie.ExteriorPower
-import TauCeti.LinearAlgebra.ExteriorPower.Square
 
 /-!
 # Half-spinors on which Clifford multiplication is complex linear
@@ -94,7 +93,7 @@ private theorem I_smul_add_I_smul_eq {M : Type*} [AddCommGroup M] [Module ℂ M]
   obtain rfl := eq_sub_of_add_eq' hR
   obtain rfl := eq_sub_of_add_eq hP
   push_cast
-  match_scalars <;> linear_combination (0 : ℂ) * Complex.I_sq
+  match_scalars <;> ring
 
 /-- **The Clifford map and the action of `J`.** If `c(J v) ψ = i c(v) ψ` for every `v`, then
 `C(D_J α) ψ = 2 i (C(α) ψ - ⟨ω, α⟩ ψ)` for every two-vector `α`, where `D_J` is the derivation
@@ -166,7 +165,10 @@ theorem twoFormEquiv_symm_quadraticTwoFormPolarBundle_I_smul_right [FiniteDimens
     real_inner_smul_left, inner_lieMap_left (AlmostComplexStructure.inner_apply_left hJ),
     inner_twoFormEquiv_symm_quadraticTwoFormPolarBundle, s.cliffordRestriction_lieMap_apply hJ hψ,
     hre, inner_smul_left, inner_smul_right, inner_sub_right, inner_smul_right]
-  simp [Complex.mul_re, Complex.mul_im]
+  simp only [Complex.conj_I, neg_mul, Complex.neg_re, Complex.mul_re, Complex.I_re, zero_mul,
+    Complex.I_im, one_mul, zero_sub, neg_neg, Complex.re_ofNat, mul_zero, Complex.im_ofNat,
+    mul_one, sub_self, Complex.sub_re, Complex.ofReal_re, Complex.ofReal_im, sub_zero,
+    Complex.mul_im, add_zero, Complex.sub_im, mul_neg]
   ring
 
 end TauCeti.SpinCStructure

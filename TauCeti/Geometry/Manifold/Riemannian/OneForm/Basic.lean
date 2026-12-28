@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne
 public import TauCeti.Geometry.Manifold.DifferentialForm.LocalPrimitive.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Gradient.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Dual
 
 /-!
 # Metric duals of real one-forms
@@ -17,6 +18,8 @@ The metric dual `α.metricDual` represents a real one-form by the Riemannian inn
 It vanishes exactly at the zeros of the form and agrees with the gradient of every local
 primitive. A `Cⁿ` form has a `Cⁿ` dual for a `Cⁿ` metric. In particular, the negative dual of
 a smooth closed one-form is a smooth vector field even when no global potential exists.
+Conversely, a smooth vector field `X` is the metric dual of the smooth one-form `X♭ = ⟪X, ·⟫`
+(`TauCeti.SmoothForm.ofVectorField`, `TauCeti.SmoothForm.metricDual_ofVectorField`).
 
 The construction uses the fibrewise Riesz equivalence and the degree-one alternating-map
 identification. The potential comparison fixes the sign for descending trajectories:
@@ -208,6 +211,33 @@ point. -/
 theorem mdifferentiableAt_metricDual (σ : SmoothForm I M ℝ 1) (x : M) :
     MDiffAt (T% (RoughForm.metricDual σ.val)) x :=
   (σ.contMDiff_metricDual x).mdifferentiableAt (by simp)
+
+omit [IsManifold I ∞ M] [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
+/-- The metric dual of a smooth one-form is the Riesz representative of its section of the
+cotangent bundle. -/
+theorem metricDual_eq_rieszDual_degreeOneEquiv (σ : SmoothForm I M ℝ 1) (x : M) :
+    RoughForm.metricDual σ.val x = rieszDual x (degreeOneEquiv σ x) :=
+  ext_inner_right ℝ fun v ↦ by
+    rw [RoughForm.inner_metricDual, inner_rieszDual, degreeOneEquiv_apply_apply_vec]
+
+omit [FiniteDimensional ℝ E] in
+/-- The smooth one-form `X♭ = ⟪X, ·⟫` of a smooth vector field `X`. -/
+def ofVectorField (X : Cₛ^∞⟮I; E, fun x : M ↦ TangentSpace I x⟯) : SmoothForm I M ℝ 1 :=
+  degreeOneEquiv.symm ⟨fun x ↦ innerSL ℝ (X x),
+    IsContMDiffRiemannianBundle.contMDiff_innerSL.clm_bundle_apply X.contMDiff⟩
+
+omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] in
+@[simp]
+theorem ofVectorField_apply (X : Cₛ^∞⟮I; E, fun x : M ↦ TangentSpace I x⟯) (x : M)
+    (v : Fin 1 → TangentSpace I x) : (ofVectorField X).val x v = inner ℝ (X x) (v 0) :=
+  degreeOneEquiv_symm_apply_apply _ x v
+
+omit [IsManifold I ∞ M] in
+/-- The metric dual of `X♭` is `X`. -/
+@[simp]
+theorem metricDual_ofVectorField (X : Cₛ^∞⟮I; E, fun x : M ↦ TangentSpace I x⟯) :
+    RoughForm.metricDual (ofVectorField X).val = X :=
+  funext fun x ↦ (RoughForm.eq_metricDual_iff.2 fun v ↦ by simp).symm
 
 end SmoothForm
 

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.SmoothCanonicalSpinor
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.Linearization.ComplexLinear
-import TauCeti.Analysis.PDE.SeibergWitten.Bundle.CliffordIsomorphism
+import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Clifford.Isomorphism
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.NegativeHalfSpinor
 
 /-!
@@ -18,14 +18,15 @@ Let `(B, g, j)` be a closed almost Hermitian four-manifold with its canonical `S
 (`TauCeti.OrthonormalFrameBundle.canonicalSpinor`). When the Kähler form is closed, `(A₀, √r u₀)` is
 Taubes's canonical solution of the Seiberg–Witten equations with his perturbation, where `A₀` is his
 canonical connection. This file specializes the path `L_t`, `0 ≤ t ≤ 1`, of
-`TauCeti.SpinCStructure.complexLinearHomotopy` to `s_j` and `√r u₀`. The path starts at the
-gauge-fixed linearization at `(A, √r u₀)`, and
+`TauCeti.SpinCStructure.gaugeFixedLinearizationHomotopy` to `s_j` and `√r u₀`. The path starts at
+the gauge-fixed linearization at `(A, √r u₀)`, and
 
 * it ends at a complex-linear operator, because `c(j v) u₀ = i c(v) u₀`
-  (`TauCeti.OrthonormalFrameBundle.complexLinearHomotopy_one_sqrt_smul_canonicalSpinor`);
+  (`TauCeti.OrthonormalFrameBundle.`
+  `gaugeFixedLinearizationHomotopy_one_sqrt_smul_canonicalSpinor_covectorComplexStructure_I_smul`);
 * for every sufficiently large `r`, uniformly in `t`, no operator on it has a nonzero smooth
   variation in its kernel (`TauCeti.OrthonormalFrameBundle.`
-  `exists_forall_eq_zero_of_complexLinearHomotopy_sqrt_smul_canonicalSpinor_eq_zero`).
+  `exists_forall_eq_zero_of_gaugeFixedLinearizationHomotopy_sqrt_smul_canonicalSpinor_eq_zero`).
 
 This is the geometric input for the sign `+1` with which the canonical solution counts: the
 determinant line of the linearization is oriented by the complex orientation at the end of the path.
@@ -176,16 +177,19 @@ include hJV hu in
 spinor `u₀` of a model spinor on the canonical line, `L_1(j₁ θ, i φ) = (J_S(f, η), i χ)` at
 `(A, √r u₀)`, for `(f, η, χ) = L_1(θ, φ)`. Here `j₁` is the complex structure of `j` on one-forms
 and `J_S` the one on `ℝ ⊕ Λ⁺` (`TauCeti.SeibergWitten.rescaledDeformationComplexStructure`). -/
-theorem complexLinearHomotopy_one_sqrt_smul_canonicalSpinor (r : ℝ) (θ : SmoothForm IB B ℝ 1)
+theorem
+    gaugeFixedLinearizationHomotopy_one_sqrt_smul_canonicalSpinor_covectorComplexStructure_I_smul
+    (r : ℝ) (θ : SmoothForm IB B ℝ 1)
     {φ : ∀ y, (𝔰).halfSpinorBundle o hQ b ρ hρ 1 y} {x : B}
     (hφ : MDifferentiableAt IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ 1))
       (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ 1) y (φ y)) x) :
-    (𝔰).complexLinearHomotopy hs A' hjo 1 (√r • u₀)
+    (𝔰).gaugeFixedLinearizationHomotopy hs A' hjo 1 (√r • u₀)
         (j.covectorComplexStructure θ, fun y ↦ Complex.I • φ y) x =
-      (let L := (𝔰).complexLinearHomotopy hs A' hjo 1 (√r • u₀) (θ, φ) x
+      (let L := (𝔰).gaugeFixedLinearizationHomotopy hs A' hjo 1 (√r • u₀) (θ, φ) x
        let F := rescaledDeformationComplexStructure (j.almostComplexStructureAt x) (L.1, L.2.1)
        (F.1, F.2, Complex.I • L.2.2)) := by
-  refine (𝔰).complexLinearHomotopy_one_covectorComplexStructure_I_smul hs hjo θ (fun v ↦ ?_) hφ
+  refine (𝔰).gaugeFixedLinearizationHomotopy_one_covectorComplexStructure_I_smul hs hjo θ
+    (fun v ↦ ?_) hφ
   have h := cliffordMul_apply_apply_canonicalSpinor
     (j.continuous_totalSpaceMk_tangentLinearIsometryEquiv hj)
     (j.tangentLinearIsometryEquiv_apply_apply hj) hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu v
@@ -199,16 +203,17 @@ spinor of a nonzero model spinor `u` on the canonical line, and let `A` be a con
 determinant circle bundle, for instance Taubes's `A₀`. For every sufficiently large `r` and every
 `t ∈ [0, 1]`, a smooth variation `(θ, φ)` with `L_t(θ, φ) = 0` at `(A, √r u₀)` is zero. The
 threshold for `r` does not depend on `t`. At `t = 0` the operator is the gauge-fixed linearization
-(`TauCeti.SpinCStructure.complexLinearHomotopy_zero`). -/
-theorem exists_forall_eq_zero_of_complexLinearHomotopy_sqrt_smul_canonicalSpinor_eq_zero
+(`TauCeti.SpinCStructure.gaugeFixedLinearizationHomotopy_zero`). -/
+theorem exists_forall_eq_zero_of_gaugeFixedLinearizationHomotopy_sqrt_smul_canonicalSpinor_eq_zero
     [IB.Boundaryless] [CompactSpace B] (hoX : ∀ x, o[x] = oX.orientationAt x)
     (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2) (hu₀ : u ≠ 0) (hA' : IsConnectionForm A') :
     ∃ R, ∀ r ≥ R, ∀ t ∈ Set.Icc (0 : ℝ) 1, ∀ (θ : SmoothForm IB B ℝ 1)
       (φ : ∀ y, (𝔰).halfSpinorBundle o hQ b ρ hρ 1 y),
       ContMDiff IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ 1)) ∞
         (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ 1) y (φ y)) →
-      (∀ x, (𝔰).complexLinearHomotopy hs A' hjo t (√r • u₀) (θ, φ) x = 0) → θ = 0 ∧ φ = 0 :=
-  (𝔰).exists_forall_eq_zero_of_complexLinearHomotopy_sqrt_smul_eq_zero hs hjo hoX hW hA'
+      (∀ x, (𝔰).gaugeFixedLinearizationHomotopy hs A' hjo t (√r • u₀) (θ, φ) x = 0) →
+        θ = 0 ∧ φ = 0 :=
+  (𝔰).exists_forall_eq_zero_of_gaugeFixedLinearizationHomotopy_sqrt_smul_eq_zero hs hjo hoX hW hA'
     (contMDiff_canonicalSpinor (j.continuous_totalSpaceMk_tangentLinearIsometryEquiv hj)
       (j.tangentLinearIsometryEquiv_apply_apply hj) hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu)
     (canonicalSpinor_ne_zero (j.continuous_totalSpaceMk_tangentLinearIsometryEquiv hj)

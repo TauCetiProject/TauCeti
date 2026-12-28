@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Smooth
 public import TauCeti.Geometry.Manifold.Riemannian.OneForm.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne
 import TauCeti.Geometry.Manifold.Riemannian.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Dual
 import TauCeti.Geometry.Manifold.VectorBundle.Section.ParsevalFrame
 
 /-!
@@ -39,16 +38,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   [IsManifold I ∞ M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
-
-/-- The smooth one-form `X♭ = ⟪X, ·⟫` of a smooth vector field `X`. -/
-private def ofVectorField (X : Cₛ^∞⟮I; E, fun x : M ↦ TangentSpace I x⟯) : SmoothForm I M ℝ 1 :=
-  degreeOneEquiv.symm ⟨fun x ↦ innerSL ℝ (X x),
-    IsContMDiffRiemannianBundle.contMDiff_innerSL.clm_bundle_apply X.contMDiff⟩
-
-omit [FiniteDimensional ℝ E] in
-private theorem ofVectorField_apply (X : Cₛ^∞⟮I; E, fun x : M ↦ TangentSpace I x⟯) (x : M)
-    (v : Fin 1 → TangentSpace I x) : (ofVectorField X).val x v = ⟪X x, v 0⟫ :=
-  degreeOneEquiv_symm_apply_apply _ x v
 
 /-- **An operator of order zero on one-forms of a compact manifold is bounded.** Let `L` be a
 real-linear operator from the smooth real one-forms on a compact Riemannian manifold to sections of

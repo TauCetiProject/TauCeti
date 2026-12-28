@@ -245,18 +245,6 @@ theorem halfSpinorDiracOperator_smul (hε : ε' = -ε)
   rw [halfSpinorDiracOperator_def, halfSpinorDiracOperator_def,
     CovariantDerivative.diracOperator_smul _ _ hf hψ, cliffordMulL_apply_apply]
 
-/-- The chiral Dirac operator commutes with multiplication of a section, differentiable at `x`, by a
-real constant. -/
-theorem halfSpinorDiracOperator_const_smul (hε : ε' = -ε)
-    (hcov : CovariantDerivative.IsMetricCompatible (V := fun x : B ↦ TangentSpace IB x) cov)
-    {ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ ε y} {x : B} (a : ℝ)
-    (hψ : MDifferentiableAt IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ ε))
-      (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ ε) y (ψ y)) x) :
-    s.halfSpinorDiracOperator o hQ b ρ hρ hs A' cov hε hcov (a • ψ) x =
-      a • s.halfSpinorDiracOperator o hQ b ρ hρ hs A' cov hε hcov ψ x := by
-  rw [halfSpinorDiracOperator_def, halfSpinorDiracOperator_def,
-    CovariantDerivative.diracOperator_const_smul _ _ a hψ]
-
 /-- **The chiral Dirac operator is complex linear**: it commutes with multiplication of a section,
 differentiable at `x`, by a complex constant. -/
 theorem halfSpinorDiracOperator_complex_smul (hε : ε' = -ε)
@@ -273,6 +261,19 @@ theorem halfSpinorDiracOperator_complex_smul (hε : ε' = -ε)
     s.halfSpinorDiracOperator_eq_sum hs A' cov hε hcov _ x e, Finset.smul_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [AssociatedBundle.covariantDerivative_const_smul (𝕜 := ℂ) _ hψ c, _root_.map_smul]
+
+/-- The chiral Dirac operator commutes with multiplication of a section, differentiable at `x`, by a
+real constant. -/
+theorem halfSpinorDiracOperator_const_smul (hε : ε' = -ε)
+    (hcov : CovariantDerivative.IsMetricCompatible (V := fun x : B ↦ TangentSpace IB x) cov)
+    {ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ ε y} {x : B} (a : ℝ)
+    (hψ : MDifferentiableAt IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ ε))
+      (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ ε) y (ψ y)) x) :
+    s.halfSpinorDiracOperator o hQ b ρ hρ hs A' cov hε hcov (a • ψ) x =
+      a • s.halfSpinorDiracOperator o hQ b ρ hρ hs A' cov hε hcov ψ x := by
+  have h := s.halfSpinorDiracOperator_complex_smul hs A' cov hε hcov (a : ℂ) hψ
+  simp only [Complex.coe_smul] at h
+  exact h
 
 /-- **Changing the determinant connection by an imaginary one-form.** For a real one-form `θ` on
 `B`, translate the circle connection `A'` by the pullback of the `u(1)`-valued one-form

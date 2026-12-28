@@ -54,19 +54,19 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
 variable (V) in
 /-- The rescaling `(f, η) ↦ (2 f, (√2 / 2) η)` of `ℝ × ⋀² V`, the value at a point of
 `TauCeti.SeibergWitten.deformationTargetRescale`. -/
-def deformationFibreRescale : (ℝ × ⋀[ℝ]^2 V) ≃ₗ[ℝ] (ℝ × ⋀[ℝ]^2 V) :=
+def deformationFiberRescale : (ℝ × ⋀[ℝ]^2 V) ≃ₗ[ℝ] (ℝ × ⋀[ℝ]^2 V) :=
   (LinearEquiv.smulOfNeZero ℝ ℝ (2 : ℝ) two_ne_zero).prodCongr
     (LinearEquiv.smulOfNeZero ℝ (⋀[ℝ]^2 V) (√2 / 2 : ℝ) (by positivity))
 
 @[simp]
-theorem deformationFibreRescale_apply (p : ℝ × ⋀[ℝ]^2 V) :
-    deformationFibreRescale V p = (2 * p.1, (√2 / 2) • p.2) :=
+theorem deformationFiberRescale_apply (p : ℝ × ⋀[ℝ]^2 V) :
+    deformationFiberRescale V p = (2 * p.1, (√2 / 2) • p.2) :=
   (rfl)
 
 @[simp]
-theorem deformationFibreRescale_symm_apply (p : ℝ × ⋀[ℝ]^2 V) :
-    (deformationFibreRescale V).symm p = (p.1 / 2, √2 • p.2) := by
-  rw [LinearEquiv.symm_apply_eq, deformationFibreRescale_apply, smul_smul]
+theorem deformationFiberRescale_symm_apply (p : ℝ × ⋀[ℝ]^2 V) :
+    (deformationFiberRescale V).symm p = (p.1 / 2, √2 • p.2) := by
+  rw [LinearEquiv.symm_apply_eq, deformationFiberRescale_apply, smul_smul]
   refine Prod.ext (by simp; ring) ?_
   rw [show √2 / 2 * √2 = 1 by linear_combination Real.mul_self_sqrt zero_le_two / 2, one_smul]
 
@@ -79,13 +79,13 @@ attribute [local instance] finiteDimensional_of_finrank_eq_four
 `S(f, η) = (2 f, (√2 / 2) η)`. -/
 def rescaledDeformationComplexStructure (J : AlmostComplexStructure V) :
     ℝ × ⋀[ℝ]^2 V →ₗ[ℝ] ℝ × ⋀[ℝ]^2 V :=
-  (deformationFibreRescale V).conj (deformationComplexStructure J)
+  (deformationFiberRescale V).conj (deformationComplexStructure J)
 
 /-- `J_S S = S J′`. -/
-theorem rescaledDeformationComplexStructure_deformationFibreRescale (J : AlmostComplexStructure V)
+theorem rescaledDeformationComplexStructure_deformationFiberRescale (J : AlmostComplexStructure V)
     (p : ℝ × ⋀[ℝ]^2 V) :
-    rescaledDeformationComplexStructure J (deformationFibreRescale V p) =
-      deformationFibreRescale V (deformationComplexStructure J p) := by
+    rescaledDeformationComplexStructure J (deformationFiberRescale V p) =
+      deformationFiberRescale V (deformationComplexStructure J p) := by
   rw [rescaledDeformationComplexStructure, LinearEquiv.conj_apply_apply,
     LinearEquiv.symm_apply_apply]
 
@@ -98,7 +98,7 @@ theorem rescaledDeformationComplexStructure_apply (J : AlmostComplexStructure V)
         (p.1 / 4) • J.kahlerForm + (2⁻¹ : ℝ) • exteriorPower.lieMap 2 J.toLinearMap p.2) := by
   have h2 : √2 * √2 = 2 := Real.mul_self_sqrt zero_le_two
   rw [rescaledDeformationComplexStructure, LinearEquiv.conj_apply_apply,
-    deformationFibreRescale_symm_apply, deformationFibreRescale_apply]
+    deformationFiberRescale_symm_apply, deformationFiberRescale_apply]
   refine Prod.ext ?_ ?_
   · simp only [deformationComplexStructure_apply_fst, real_inner_smul_right]
     linear_combination -⟪J.kahlerForm, p.2⟫ * h2
@@ -112,13 +112,13 @@ theorem rescaledDeformationComplexStructure_rescaledDeformationComplexStructure
     (he : e.toBasis.orientation = o) {J : AlmostComplexStructure V} (h₀ : J (e 0) = e 1)
     (h₂ : J (e 2) = e 3) {p : ℝ × ⋀[ℝ]^2 V} (hp : o.hodgeStar hkl p.2 = p.2) :
     rescaledDeformationComplexStructure J (rescaledDeformationComplexStructure J p) = -p := by
-  obtain ⟨q, rfl⟩ := (deformationFibreRescale V).surjective p
+  obtain ⟨q, rfl⟩ := (deformationFiberRescale V).surjective p
   have hq : o.hodgeStar hkl q.2 = q.2 := by
     have hs : (√2 / 2 : ℝ) ≠ 0 := by positivity
-    rw [deformationFibreRescale_apply, map_smul] at hp
+    rw [deformationFiberRescale_apply, map_smul] at hp
     exact smul_right_injective _ hs hp
-  rw [rescaledDeformationComplexStructure_deformationFibreRescale,
-    rescaledDeformationComplexStructure_deformationFibreRescale,
+  rw [rescaledDeformationComplexStructure_deformationFiberRescale,
+    rescaledDeformationComplexStructure_deformationFiberRescale,
     deformationComplexStructure_deformationComplexStructure hkl he h₀ h₂ hq, map_neg]
 
 end Fibre
@@ -138,7 +138,7 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 theorem deformationTargetEval_deformationTargetRescale
     (p : SmoothForm I M ℝ 0 × SmoothForm.selfDualForms (I := I) (M := M) o) (x : M) :
     deformationTargetEval o x (deformationTargetRescale o p) =
-      deformationFibreRescale (TangentSpace I x) (deformationTargetEval o x p) := by
+      deformationFiberRescale (TangentSpace I x) (deformationTargetEval o x p) := by
   let _ := o.fact_finrank_tangentSpace x
   refine Prod.ext ?_ ?_ <;> simp
 
@@ -193,7 +193,7 @@ theorem deformationTargetEval_abelianDeformationHomotopy_one (a : SmoothForm I M
   rw [abelianDeformationHomotopy_apply, abelianDeformationHomotopy_apply, deformationHomotopy_one,
     h, deformationTargetEval_deformationTargetRescale,
     deformationTargetEval_deformationTargetRescale,
-    rescaledDeformationComplexStructure_deformationFibreRescale]
+    rescaledDeformationComplexStructure_deformationFiberRescale]
   refine congrArg _ ?_
   rw [deformationTargetEval_apply, deformationTargetEval_apply]
   exact deformationTargetComplexStructure_apply_eq o J hJo _ x
