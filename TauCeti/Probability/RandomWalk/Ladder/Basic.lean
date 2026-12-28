@@ -483,17 +483,23 @@ theorem ae_forall_ladderTime_ne_top
     rw [ladderTime_succ_eq_ladderTime_one_shift_iterate_add hm]
     exact WithTop.add_ne_top.2 ⟨hw', WithTop.natCast_ne_top m⟩
 
-/-- If a strict descent occurs almost surely, the increment law charges the negative half-line. -/
-theorem measure_Iio_pos_of_ae_ladderTime_false_one_ne_top
-    (hfin : ∀ᵐ w ∂Measure.infinitePi fun _ : ℕ ↦ μ, ladderTime false 1 w ≠ ⊤) :
+omit [IsProbabilityMeasure μ] in
+/-- If a strict descent has positive probability, the increment law charges the negative
+half-line. -/
+theorem measure_Iio_pos_of_frequently_ae_ladderTime_false_one_ne_top
+    (hfin : ∃ᵐ w ∂Measure.infinitePi fun _ : ℕ ↦ μ, ladderTime false 1 w ≠ ⊤) :
     0 < μ (Iio 0) := by
+  have : IsProbabilityMeasure μ := by
+    by_contra hμ
+    simp [TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure
+      (μ := fun _ : ℕ ↦ μ) fun h ↦ hμ (h 0)] at hfin
   by_contra! h
   have ha : ∀ᵐ w ∂Measure.infinitePi fun _ : ℕ ↦ μ, ∀ i, 0 ≤ w i := by
     refine ae_all_iff.2 fun i ↦ ?_
     have hi := (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ μ) i).quasiMeasurePreserving
     exact hi.ae ((measure_eq_zero_iff_ae_notMem.mp (nonpos_iff_eq_zero.mp h)).mono
       fun x hx ↦ not_lt.mp hx)
-  obtain ⟨w, hf, ha'⟩ := (hfin.and ha).exists
+  obtain ⟨w, hf, ha'⟩ := (hfin.and_eventually ha).exists
   obtain ⟨n, hn⟩ := WithTop.exists_eq_natCast hf
   have hs : w ∈ survives false 0 n := by
     refine mem_survives.2 fun j _ ↦ ?_

@@ -356,7 +356,7 @@ theorem recordMeasure_true_eq_inv_smul
     refine ne_top_of_le_ne_top hw ?_
     rw [ladderTime_one, ladderTime_one]
     exact Function.hittingAfter_set_antitone _ _ (compl_subset_compl.mpr (by simp))
-  have hneg := measure_Iio_pos_of_ae_ladderTime_false_one_ne_top hfin
+  have hneg := measure_Iio_pos_of_frequently_ae_ladderTime_false_one_ne_top hfin.frequently
   have h : μ.ladderDepthLaw true {0} < 1 := by
     rw [ladderDepthLaw_def]
     exact map_ladderDepth_one_singleton_zero_lt_one hneg
