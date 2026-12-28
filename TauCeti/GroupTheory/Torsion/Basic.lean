@@ -61,6 +61,8 @@ Unlike a bound on the exponent, the condition is elementwise: for prime `p`,
 * `AddEquiv.primaryComponent_eq_bot_iff`: an additive equivalence preserves the triviality of
   the `p`-primary component.
 * `IsAddPGroup.isAddTorsion`: a `p`-primary torsion group is torsion when `p ≠ 0`.
+* `IsAddTorsion.of_natCast_eq_zero`: a semiring in which a positive integer maps to `0` has
+  torsion underlying additive monoid.
 * `TauCeti.AddCommGroup.prime_dvd_natCard_torsion_iff`: a prime `p` divides the order of a finite
   torsion subgroup exactly when some nonzero element is killed by `p`.
 -/
@@ -244,6 +246,12 @@ positive natural number. The hypothesis is used, since `0 ^ k • m = 0` holds f
 every `m`. -/
 theorem _root_.IsAddPGroup.isAddTorsion {M : Type*} [AddGroup M] (h : IsAddPGroup p M)
     (hp : p ≠ 0) : IsAddTorsion M := fun m ↦ h.isOfFinAddOrder hp m
+
+/-- A semiring in which a positive integer `p` maps to `0` has torsion underlying additive monoid:
+every element is killed by `p`. -/
+theorem _root_.IsAddTorsion.of_natCast_eq_zero {S : Type*} [NonAssocSemiring S] (hp : 0 < p)
+    (h : (p : S) = 0) : IsAddTorsion S :=
+  fun z ↦ isOfFinAddOrder_iff_nsmul_eq_zero.mpr ⟨p, hp, by rw [nsmul_eq_mul, h, zero_mul]⟩
 
 /-- **Cauchy's theorem for the torsion subgroup.** For a prime `p` and an abelian group whose
 torsion subgroup is finite, `p` divides the order of the torsion subgroup exactly when some
