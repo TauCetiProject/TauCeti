@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Graded.Quadratic.Power.Relations
 import Mathlib.LinearAlgebra.Quotient.Bilinear
+import TauCeti.LinearAlgebra.LinearEquiv.Basic
 
 /-!
 # Composition modulo quadratic relations
@@ -32,13 +33,6 @@ section
 variable {R : Type*} [CommSemiring R] [∀ i j, Module R (V i j)]
   {L : ∀ i j, Submodule R (Square R V i j)}
 
-/-- Reindexing a tensor preserves membership in the homogeneous relations. -/
-theorem cast_mem_relations_iff (h : m = n) (u : Power R V m i j) :
-    LinearEquiv.cast (R := R) (M := fun d => ↥(Power R V d i j)) h u ∈ relations L n i j ↔
-      u ∈ relations L m i j := by
-  subst n
-  rfl
-
 /-- A relation followed by any tensor is a relation. -/
 theorem comp_mem_relations_right (u : Power R V m j k) {v : Power R V n i j}
     (hv : v ∈ relations L n i j) : comp u v ∈ relations L (n + 1 + m) i k := by
@@ -61,7 +55,7 @@ theorem comp_mem_relations_left {u : Power R V m j k} (hu : u ∈ relations L m 
     (v : Power R V n i j) : comp u v ∈ relations L (n + 1 + m) i k := by
   have first {x y : ι} {p : ℕ} {z : Power R V p y k} (hz : z ∈ relations L p y k)
       (a : V x y) : comp z (arrow R a) ∈ relations L (1 + p) x k := by
-    rw [← cast_mem_relations_iff (Nat.one_add p), comp_arrow]
+    rw [← LinearEquiv.cast_mem_iff (fun d => relations L d x k) (Nat.one_add p), comp_arrow]
     exact prepend_mem_relations a hz
   induction v using word_induction_on with
   | zero => simp
@@ -73,8 +67,9 @@ theorem comp_mem_relations_left {u : Power R V m j k} (hu : u ∈ relations L m 
     | single a =>
       rw [Word.eval_single]
       exact first hu a
-    | @cons n _ x _ a w ih =>
-      rw [Word.eval_cons, ← arrow_comp, ← cast_mem_relations_iff (Nat.add_assoc (n + 1) 1 m),
+    | @cons n src _ _ a w ih =>
+      rw [Word.eval_cons, ← arrow_comp,
+        ← LinearEquiv.cast_mem_iff (fun d => relations L d src k) (Nat.add_assoc (n + 1) 1 m),
         comp_assoc]
       exact ih (first hu a)
 
@@ -108,9 +103,8 @@ theorem quotientComp_mk (u : Power R V m j k) (v : Power R V n i j) :
 theorem cast_mk (h : m = n) (u : Power R V m i j) :
     LinearEquiv.cast (R := R) (M := fun d => Power R V d i j ⧸ relations L d i j) h
       (Submodule.Quotient.mk u) =
-    Submodule.Quotient.mk (LinearEquiv.cast (R := R) (M := fun d => ↥(Power R V d i j)) h u) := by
-  subst n
-  rfl
+    Submodule.Quotient.mk (LinearEquiv.cast (R := R) (M := fun d => ↥(Power R V d i j)) h u) :=
+  (LinearEquiv.map_cast (fun d => (relations L d i j).mkQ) h u).symm
 
 /-- Associativity in the positive components of the quadratic quotient. -/
 theorem quotientComp_assoc (u : Power R V l k t ⧸ relations L l k t)

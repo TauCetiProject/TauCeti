@@ -41,7 +41,9 @@ Following the identification of equal submodules by an inclusion is the other in
 `Submodule.subtype_comp_ofEq`.
 Index-cast equivalences `LinearEquiv.cast` satisfy generic reflexive, symmetry, and composition
 laws (`LinearEquiv.cast_refl`, `LinearEquiv.cast_refl_apply`, `LinearEquiv.cast_symm`,
-`LinearEquiv.cast_trans`, `LinearEquiv.cast_cast`).
+`LinearEquiv.cast_trans`, `LinearEquiv.cast_cast`). They commute with families of linear maps
+(`LinearEquiv.map_cast`) and preserve membership in indexed submodules
+(`LinearEquiv.cast_mem_iff`).
 Linear maps intertwined by linear equivalences are simultaneously bijective
 (`LinearEquiv.bijective_iff_of_comp_eq`).
 Every vector is its image under a linear equivalence `e : M ≃ₗ[R] R` times the generator
@@ -163,6 +165,27 @@ theorem cast_cast {i j k : ι} (h₁ : i = j) (h₂ : j = k) (x : M i) :
 /-- `LinearEquiv.cast` is independent of the equality proof. -/
 theorem cast_congr {i j : ι} (h₁ h₂ : i = j) (x : M i) :
     LinearEquiv.cast (R := R) (M := M) h₁ x = LinearEquiv.cast (R := R) (M := M) h₂ x := rfl
+
+/-- A family of linear maps commutes with transport along an equality of indices. -/
+theorem map_cast {N : ι → Type*} [∀ i, AddCommMonoid (N i)] [∀ i, Module R (N i)]
+    (g : ∀ i, M i →ₗ[R] N i) {i j : ι} (h : i = j) (x : M i) :
+    g j (LinearEquiv.cast (R := R) (M := M) h x) =
+      LinearEquiv.cast (R := R) (M := N) h (g i x) := by
+  subst j
+  rfl
+
+/-- Transport along an equality of indices preserves membership in a family of submodules. -/
+theorem cast_mem_iff (p : ∀ i, Submodule R (M i)) {i j : ι} (h : i = j) (x : M i) :
+    LinearEquiv.cast (R := R) (M := M) h x ∈ p j ↔ x ∈ p i := by
+  subst j
+  rfl
+
+/-- Casting along the image of an equality agrees with casting in the reindexed family. -/
+theorem cast_congrArg {κ : Type*} (f : κ → ι) {i j : κ} (h : i = j) (x : M (f i)) :
+    LinearEquiv.cast (R := R) (M := M) (congrArg f h) x =
+      LinearEquiv.cast (R := R) (M := fun a => M (f a)) h x := by
+  subst j
+  rfl
 
 end Cast
 

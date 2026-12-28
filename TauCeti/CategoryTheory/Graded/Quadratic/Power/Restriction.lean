@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Graded.Quadratic.Power.Map
 public import TauCeti.CategoryTheory.Graded.Quadratic.Restriction.Basic
+import TauCeti.LinearAlgebra.LinearEquiv.Basic
 
 /-!
 # Restriction of composable tensor powers
@@ -151,13 +152,14 @@ theorem proj_prepend (n : ℕ) (i j x : κ) (a : V (e i) (e x))
     (t : Power R V n (e x) (e j)) :
     proj e V R (n + 1) i j (prepend n (e j) a t) =
       prepend (V := restrictArrows e V) n j a (proj e V R n x j t) := by
-  rw [← comp_arrow, apply_cast (fun d => proj e V R d i j), proj_comp, proj_arrow, comp_arrow]
+  rw [← comp_arrow, LinearEquiv.map_cast (fun d => proj e V R d i j),
+    proj_comp, proj_arrow, comp_arrow]
 
 @[simp]
 theorem proj_prepend_of_notMem (n : ℕ) (i j : κ) {x : ι} (hx : x ∉ Set.range e)
     (a : V (e i) x) (t : Power R V n x (e j)) :
     proj e V R (n + 1) i j (prepend n (e j) a t) = 0 := by
-  rw [← comp_arrow, apply_cast (fun d => proj e V R d i j),
+  rw [← comp_arrow, LinearEquiv.map_cast (fun d => proj e V R d i j),
     proj_comp_of_notMem e V R hx, map_zero]
 
 /-- Projecting after inclusion preserves every tensor of the full subquiver. -/

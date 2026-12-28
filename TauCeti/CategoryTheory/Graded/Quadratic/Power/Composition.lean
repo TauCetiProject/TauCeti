@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Graded.Quadratic.Power.Basic
+import TauCeti.LinearAlgebra.LinearEquiv.Basic
 
 /-!
 # Composition of positive composable tensor powers
@@ -53,8 +54,8 @@ theorem cast_step (h : m = n) (a : V j k) (v : Power R V m i j) :
     LinearEquiv.cast (R := R) (M := fun d => ↥(Power R V d i k)) (congrArg Nat.succ h)
       (step R j a v) =
     step R j a (LinearEquiv.cast (R := R) (M := fun d => ↥(Power R V d i j)) h v) := by
-  subst n
-  rfl
+  rw [LinearEquiv.cast_congrArg]
+  exact (LinearEquiv.map_cast (fun d => step (n := d) R j a) h v).symm
 
 /-- Composition with a single initial arrow is `prepend`. -/
 theorem comp_arrow (u : Power R V m j k) (a : V i j) :

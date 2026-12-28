@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Graded.Quadratic.Power.Composition
+import TauCeti.LinearAlgebra.LinearEquiv.Basic
 
 /-!
 # Maps of composable tensor powers
@@ -43,14 +44,6 @@ theorem map_step (n : ℕ) (i j x : ι) (a : V x j) (b : Power R V n i x) :
     map f F (n + 1) i j (step R x a b) = step R (f x) (F x j a) (map f F n i x b) := by
   rw [map, lift_step, LinearMap.comp_apply, LinearMap.compl₂_apply]
 
-/-- A family of linear maps on powers commutes with reindexing the degree. -/
-theorem apply_cast {i j : ι} {k l : κ} (g : ∀ d, Power R V d i j →ₗ[R] Power R W d k l)
-    {m n : ℕ} (h : m = n) (u : Power R V m i j) :
-    g n (LinearEquiv.cast (R := R) (M := fun d => ↥(Power R V d i j)) h u) =
-      LinearEquiv.cast (R := R) (M := fun d => ↥(Power R W d k l)) h (g m u) := by
-  subst n
-  rfl
-
 /-- Applying the arrow maps to a concatenation preserves the product, even when
 the map of vertices identifies different vertices. -/
 @[simp]
@@ -74,7 +67,8 @@ theorem map_comp_apply {m n : ℕ} {i j k : ι} (u : Power R V m j k) (v : Power
 theorem map_prepend (n : ℕ) (i j x : ι) (a : V i x) (t : Power R V n x j) :
     map f F (n + 1) i j (prepend n j a t) =
       prepend n (f j) (F i x a) (map f F n x j t) := by
-  rw [← comp_arrow, apply_cast (fun d => map f F d i j), map_comp_apply, map_arrow, comp_arrow]
+  rw [← comp_arrow, LinearEquiv.map_cast (fun d => map f F d i j),
+    map_comp_apply, map_arrow, comp_arrow]
 
 @[simp]
 theorem map_id (n : ℕ) (i j : ι) :
