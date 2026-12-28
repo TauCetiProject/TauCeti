@@ -273,7 +273,21 @@ theorem finite_setOf_inter_nonempty (hT : IsTessellation T) {C : Set E} (hC : Is
   rintro K ⟨hK, hKC⟩
   exact ⟨⟨K, hK⟩, hKC, rfl⟩
 
-variable [IsTopologicalAddGroup E] [ContinuousSMul ℝ E]
+variable [IsTopologicalAddGroup E]
+
+private theorem locallyCompactSpace (hT : IsTessellation T) : LocallyCompactSpace E := by
+  obtain ⟨K, hK, _⟩ := hT.exists_mem 0
+  obtain ⟨x, hx⟩ := hT.interior_nonempty K hK
+  exact K.isCompact.locallyCompactSpace_of_mem_nhds_of_addGroup (mem_interior_iff_mem_nhds.1 hx)
+
+variable [ContinuousSMul ℝ E]
+
+/-- A tessellation of a real topological vector space has countably many cells. -/
+theorem countable (hT : IsTessellation T) : T.Countable := by
+  have := hT.locallyCompactSpace
+  have : SecondCountableTopology E := .of_locallyCompact_module ℝ E
+  exact countable_coe_iff.1 <| countable_univ_iff.1 <|
+    hT.locallyFinite.countable_univ fun K ↦ (K : NonemptyCompacts E).nonempty
 
 /-- A cell of a tessellation lies in the closure of its interior. -/
 theorem subset_closure_interior (hT : IsTessellation T) (hK : K ∈ T) :
@@ -411,18 +425,8 @@ theorem tessFaces_finrank (hT : IsTessellation T) : tessFaces (finrank ℝ E) T 
 
 /-- A Hausdorff real topological vector space admitting a tessellation is finite-dimensional. -/
 theorem finiteDimensional (hT : IsTessellation T) : FiniteDimensional ℝ E := by
-  obtain ⟨K, hK, _⟩ := hT.exists_mem 0
-  obtain ⟨x, hx⟩ := hT.interior_nonempty K hK
-  have := K.isCompact.locallyCompactSpace_of_mem_nhds_of_addGroup (mem_interior_iff_mem_nhds.1 hx)
+  have := hT.locallyCompactSpace
   exact .of_locallyCompactSpace ℝ
-
-/-- A tessellation of a Hausdorff real topological vector space has countably many cells. -/
-theorem countable (hT : IsTessellation T) : T.Countable := by
-  have := hT.finiteDimensional
-  have := LocallyCompactSpace.of_finiteDimensional_of_complete ℝ E
-  have : SecondCountableTopology E := .of_locallyCompact_module ℝ E
-  exact countable_coe_iff.1 <| countable_univ_iff.1 <|
-    hT.locallyFinite.countable_univ fun K ↦ (K : NonemptyCompacts E).nonempty
 
 /-- A tessellation of a Hausdorff real topological vector space has countably many `k`-faces:
 it has countably many cells, each a polyhedron with finitely many faces. -/

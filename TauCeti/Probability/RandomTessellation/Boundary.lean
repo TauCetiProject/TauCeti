@@ -12,6 +12,7 @@ public import TauCeti.MeasureTheory.Constructions.BorelSpace.Fell.Basic
 import Mathlib.Analysis.Convex.Measure
 import TauCeti.Probability.RandomClosedSet.Operations
 import TauCeti.Topology.Algebra.Module.SecondCountable
+import TauCeti.Topology.Closure
 
 /-!
 # The boundary of a random tessellation
@@ -170,12 +171,14 @@ section Random
 
 variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
 
-/-- The closed boundary of a configuration, formed from its top-dimensional face measure.
-On tessellations this is the union of the cell frontiers. -/
+/-- The closed boundary of a configuration, formed from its `finrank ℝ E`-face measure.
+In finite dimension this is the top-dimensional face measure. On Hausdorff real topological
+vector space tessellations the boundary is the union of the cell frontiers. -/
 def _root_.Set.tessellationBoundary (T : Set (NonemptyCompacts E)) : Closeds E :=
   (faceMeasure (finrank ℝ E) T).cellMeasureBoundary
 
-/-- The boundary of a configuration is recovered from its top-dimensional face measure. -/
+/-- The boundary of a configuration is recovered from its `finrank ℝ E`-face measure, which
+counts top-dimensional faces when `E` is finite-dimensional. -/
 theorem _root_.Set.tessellationBoundary_def (T : Set (NonemptyCompacts E)) :
     T.tessellationBoundary = (faceMeasure (finrank ℝ E) T).cellMeasureBoundary :=
   (rfl)
@@ -193,9 +196,25 @@ theorem _root_.Set.tessellationBoundary_image_map
   -- The underlying homeomorphism has the same forward and inverse functions as e.
   exact (faceMeasure (finrank ℝ E) T).cellMeasureBoundary_map e.toHomeomorph
 
-variable [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] [T2Space E]
-  {Ω : Type*} [MeasurableSpace Ω]
+/-- Translating every cell of a configuration translates its closed boundary. -/
+theorem _root_.Set.tessellationBoundary_image_shift
+    [ContinuousAdd E] [T2Space E] [LocallyCompactSpace E] [SecondCountableTopology E]
+    (T : Set (NonemptyCompacts E)) (x : E) :
+    ((fun K ↦ NonemptyCompacts.shift (x, K)) '' T).tessellationBoundary =
+      T.tessellationBoundary.preimage (Homeomorph.addRight x).symm.continuous := by
+  rw [Set.tessellationBoundary_def, faceMeasure_image_shift,
+    Measure.cellMeasureBoundary_map_shift, T.tessellationBoundary_def]
+
+variable {Ω : Type*} [MeasurableSpace Ω]
   {P : Measure Ω} {X : Ω → Set (NonemptyCompacts E)}
+
+/-- The boundary of a random tessellation is a random closed set. -/
+theorem IsRandomTessellation.measurable_tessellationBoundary
+    [T2Space E] [LocallyCompactSpace E] [SecondCountableTopology E]
+    (hX : IsRandomTessellation P X) : Measurable fun ω ↦ (X ω).tessellationBoundary :=
+  measurable_cellMeasureBoundary.comp (hX.measurable_faceMeasure _)
+
+variable [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] [T2Space E]
 
 /-- The closed boundary of a tessellation is the union of the frontiers of its cells. -/
 @[simp]
@@ -219,24 +238,6 @@ theorem IsTessellation.mem_tessellationBoundary_iff {T : Set (NonemptyCompacts E
 theorem IsRandomTessellation.ae_coe_tessellationBoundary (hX : IsRandomTessellation P X) :
     ∀ᵐ ω ∂P, ((X ω).tessellationBoundary : Set E) = ⋃ K ∈ X ω, frontier (K : Set E) :=
   hX.ae_isTessellation.mono fun _ hT ↦ hT.coe_tessellationBoundary
-
-variable [FiniteDimensional ℝ E] in
-/-- Translating every cell of a configuration translates its closed boundary. -/
-theorem _root_.Set.tessellationBoundary_image_shift (T : Set (NonemptyCompacts E)) (x : E) :
-    ((fun K ↦ NonemptyCompacts.shift (x, K)) '' T).tessellationBoundary =
-      T.tessellationBoundary.preimage (Homeomorph.addRight x).symm.continuous := by
-  have := LocallyCompactSpace.of_finiteDimensional_of_complete ℝ E
-  have : SecondCountableTopology E := .of_locallyCompact_module ℝ E
-  rw [Set.tessellationBoundary_def, faceMeasure_image_shift,
-    Measure.cellMeasureBoundary_map_shift, T.tessellationBoundary_def]
-
-variable [FiniteDimensional ℝ E] in
-/-- The boundary of a random tessellation is a random closed set. -/
-theorem IsRandomTessellation.measurable_tessellationBoundary (hX : IsRandomTessellation P X) :
-    Measurable fun ω ↦ (X ω).tessellationBoundary := by
-  have := LocallyCompactSpace.of_finiteDimensional_of_complete ℝ E
-  have : SecondCountableTopology E := .of_locallyCompact_module ℝ E
-  exact measurable_cellMeasureBoundary.comp (hX.measurable_faceMeasure _)
 
 /-- The law of the boundary of a stationary random tessellation is invariant under translation. -/
 theorem IsStationaryTessellation.map_shift_tessellationBoundary_eq
