@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.SimplicialSet.WeakEquivalence
+import Mathlib.CategoryTheory.Adhesive.Basic
 import TauCeti.AlgebraicTopology.SimplicialSet.CellAttachment
 import TauCeti.AlgebraicTopology.SimplicialSet.Realization.FilteredColimit
 import TauCeti.AlgebraicTopology.SimplicialSet.Subcomplex
 import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence.MappingSpace
-import TauCeti.CategoryTheory.Adhesive.Basic
 import TauCeti.CategoryTheory.Subfunctor.Pullback
 
 /-!
@@ -59,11 +59,15 @@ private lemma weakEquivalence_snd_of_finite
     infer_instance
   | @of_isPushout n A K t i b sq hbdry hA =>
     -- The base changes of `p` along the restrictions of `s` form a pushout square over `sq`.
-    have pt := (IsPullback.of_hasPullback p (t ≫ i ≫ s)).of_right' (.of_hasPullback p (i ≫ s))
     have pi := (IsPullback.of_hasPullback p (i ≫ s)).of_right' (.of_hasPullback p s)
     have pb := (IsPullback.of_hasPullback p (b ≫ s)).of_right' (.of_hasPullback p s)
-    obtain ⟨g, _, pι, sq'⟩ := Adhesive.exists_isPushout_of_isPullback sq pi pb pt
-    have := hbdry (t ≫ i ≫ s)
+    obtain ⟨_, _, g, r, pt, pι, sq'⟩ := (Adhesive.van_kampen' sq).exists_cube_filling pi pb
+    have : Mono g :=
+      (MorphismProperty.monomorphisms SSet.{u}).of_isPullback pι.flip (.infer_property _)
+    have : WeakEquivalence r := by
+      have := hbdry (t ≫ i ≫ s)
+      rw [← (pt.paste_horiz (.of_hasPullback p (i ≫ s))).isoPullback_hom_snd]
+      infer_instance
     have := hA (i ≫ s)
     have := hp (b ≫ s)
     exact weakEquivalence_of_isPushout_of_isPushout sq'.flip sq.flip pι.w pb.w pi.w

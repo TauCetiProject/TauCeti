@@ -7,12 +7,12 @@ module
 
 public import TauCeti.AlgebraicTopology.SimplicialSet.WeakEquivalence
 public import TauCeti.Topology.Homotopy.HomotopyPullback.Cartesian
+import Mathlib.CategoryTheory.Adhesive.Basic
 import TauCeti.AlgebraicTopology.GraphOfSpaces.Segment.Pushout
 import TauCeti.AlgebraicTopology.SimplicialSet.CellAttachment
 import TauCeti.AlgebraicTopology.SimplicialSet.Realization.Basic
 import TauCeti.AlgebraicTopology.SimplicialSet.Realization.CWComplex
 import TauCeti.AlgebraicTopology.SimplicialSet.Realization.PiZero
-import TauCeti.CategoryTheory.Adhesive.Basic
 import TauCeti.Topology.Homotopy.HomotopyPullback.OpenCover
 import TauCeti.Topology.Homotopy.HomotopyPullback.Pasting
 
@@ -113,8 +113,9 @@ private lemma FiberwiseWeak.vertexCartesian_of_finite (K : SSet.{u}) [K.Finite] 
     intro Y q hq
     have pi := IsPullback.of_hasPullback q i
     have pb := IsPullback.of_hasPullback q b
-    have pt := IsPullback.of_hasPullback (pullback.snd q i) t
-    obtain ⟨g, _, pg, sq'⟩ := Adhesive.exists_isPushout_of_isPullback sq pi pb pt
+    obtain ⟨_, _, g, _, pt, pg, sq'⟩ := (Adhesive.van_kampen' sq).exists_cube_filling pi pb
+    have : Mono g :=
+      (MorphismProperty.monomorphisms SSet.{u}).of_isPullback pg.flip (.infer_property _)
     -- Over a simplex, the inclusions of the fibre and of the vertex are weak equivalences.
     have hΔ : VertexCartesian (pullback.snd q b) := by
       intro v F f c h
