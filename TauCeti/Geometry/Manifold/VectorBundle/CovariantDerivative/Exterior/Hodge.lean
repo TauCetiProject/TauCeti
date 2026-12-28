@@ -32,6 +32,8 @@ with `ℋ¹` finite-dimensional, and the range of `Δ` contains that of `d_∇*`
   form a finite-dimensional space.
 * `IsMetricCompatible.range_smoothExteriorCodifferential_le_range_smoothOneFormLaplacian`:
   the coexact one-forms are in the range of `Δ`.
+* `IsMetricCompatible.exists_sub_smoothCovariantDerivative_mem_harmonicOneForms`: for a flat
+  connection, every closed one-form differs from a harmonic one by some `∇ σ`.
 
 ## References
 
@@ -119,6 +121,32 @@ theorem finiteDimensional_harmonicOneForms (hcov : cov.IsMetricCompatible) :
     (cov.smoothOneFormLaplacian_mem_differentialOperators_two (leviCivitaConnection I₀ M))
     (cov.isSectionLaplaceType_smoothOneFormLaplacian
       (leviCivitaConnection I₀ M)).isSectionElliptic
+
+/-- **Closed one-forms are cohomologous to harmonic ones**, for a flat metric connection on a
+compact Riemannian manifold: if `d_∇ α = 0`, then `α - ∇ σ` is harmonic for some section `σ`. -/
+theorem exists_sub_smoothCovariantDerivative_mem_harmonicOneForms (hcov : cov.IsMetricCompatible)
+    (hflat : ∀ x, cov.curvatureTensor x = 0)
+    {α : Cₛ^∞⟮I₀; CoordinateSpace n →L[ℝ] F, fun x : M ↦ TangentSpace I₀ x →L[ℝ] V x⟯}
+    (hα : cov.smoothExteriorCovDeriv α = 0) :
+    ∃ σ, α - cov.smoothCovariantDerivative σ ∈
+      cov.harmonicOneForms (leviCivitaConnection I₀ M) := by
+  obtain ⟨_, ⟨β, rfl⟩, h, hh, hsum⟩ := Submodule.mem_sup.1
+    (hcov.isCompl_range_ker_smoothOneFormLaplacian.sup_eq_top ▸ Submodule.mem_top (x := α))
+  rw [hcov.ker_smoothOneFormLaplacian] at hh
+  rw [smoothOneFormLaplacian_def, LinearMap.add_apply, LinearMap.comp_apply,
+    LinearMap.comp_apply] at hsum
+  set σ := cov.smoothFormalAdjoint (leviCivitaConnection I₀ M) β
+  set γ := cov.smoothExteriorCodifferential (leviCivitaConnection I₀ M)
+    (cov.smoothExteriorCovDeriv β) with hγ
+  -- The coexact part `γ` of `α` is closed, hence zero.
+  have hdσ : cov.smoothExteriorCovDeriv (cov.smoothCovariantDerivative σ) = 0 :=
+    LinearMap.congr_fun (cov.smoothExteriorCovDeriv_comp_smoothCovariantDerivative_eq_zero hflat) σ
+  have hdγ : cov.smoothExteriorCovDeriv γ = 0 := by
+    rwa [← hsum, map_add, map_add, hdσ, (mem_harmonicOneForms.1 hh).2, add_zero, add_zero] at hα
+  have hγ0 : γ = 0 := Submodule.disjoint_def.1
+    hcov.disjoint_range_smoothExteriorCodifferential_ker_smoothExteriorCovDeriv γ ⟨_, hγ.symm⟩ hdγ
+  refine ⟨σ, ?_⟩
+  rwa [← hsum, hγ0, zero_add, add_sub_cancel_left]
 
 /-- **The coexact one-forms `d_∇* η` are of the form `(d_∇* d_∇ + ∇ ∇*) β`**, for a metric
 connection on a compact Riemannian manifold. Indeed the harmonic part of `d_∇* η` is

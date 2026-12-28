@@ -1,0 +1,209 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.DeformationComplex
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer
+public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Exterior
+public import TauCeti.Geometry.Manifold.VectorBundle.Associated.Metric
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Exterior.Hodge
+import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Curvature
+import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Gauge.FormalAdjoint
+import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Metric
+
+/-!
+# Harmonic one-forms with values in the adjoint bundle
+
+Let `Θ` be a connection form on a principal `G`-bundle `P` over a Riemannian manifold. A tensorial
+one-form `η` of type `Ad` on the total space is harmonic if `d_Θ^* η = 0` and `d_Θ η = 0`, where
+`d_Θ^*` is the formal adjoint for the connection which `Θ` induces on `ad(P)`. The stabilizer of `Θ`
+in the gauge group preserves the space `ℋ¹_Θ` of harmonic one-forms.
+
+Suppose that the base is compact, that the Lie algebra carries an `Ad`-invariant inner product and
+that the curvature of `Θ` is central, for instance that `Θ` is flat. Then `Θ` induces a flat metric
+connection on `ad(P)`, and by Hodge theory every class of `H¹_Θ = ker d_Θ / im d_Θ` has exactly one
+harmonic representative: `ℋ¹_Θ ≃ H¹_Θ`.
+
+## Main definitions
+
+* `TauCeti.AssociatedBundle.adHarmonicOneForms`: the space `ℋ¹_Θ`.
+* `TauCeti.AssociatedBundle.adHarmonicOneFormsEquiv`: the isomorphism `ℋ¹_Θ ≃ H¹_Θ`.
+
+## Main results
+
+* `TauCeti.AssociatedBundle.mem_adHarmonicOneForms_iff`: `d_Θ^* η = 0` and `d_Θ η = 0`.
+* `TauCeti.AssociatedBundle.gaugePullback_mem_adHarmonicOneForms`: the stabilizer of `Θ` preserves
+  `ℋ¹_Θ`.
+
+## References
+
+* M. F. Atiyah and R. Bott, *The Yang–Mills equations over Riemann surfaces*, Philos. Trans.
+  Roy. Soc. London Ser. A 308 (1983), 523–615, §§4–5.
+* J. Huebschmann, *The singularities of Yang–Mills connections for bundles on a surface. I. The
+  local model*, Math. Z. 220 (1995), 595–609, §2.
+-/
+
+public section
+
+noncomputable section
+
+open Bundle Function Module TauCeti
+open scoped Manifold ContDiff
+open TauCeti.Lie (AdjointModule)
+open CovariantDerivative (leviCivitaConnection mem_harmonicOneForms)
+
+namespace TauCeti.AssociatedBundle
+
+open PrincipalBundle SmoothBundleForm
+
+section Definition
+
+variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [FiniteDimensional ℝ EB]
+  {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace HB M] [IsManifold IB ∞ M] [T2Space M]
+  {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [FiniteDimensional ℝ EG]
+  {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG}
+  {G : Type*} [Group G] [TopologicalSpace G] [ChartedSpace HG G] [LieGroup IG ∞ G]
+  {P : M → Type*} [TopologicalSpace (TotalSpace G P)] [∀ x, TopologicalSpace (P x)]
+  [FiberBundle G P] [∀ x, MulAction Gᵐᵒᵖ (P x)] [PrincipalBundle G P]
+  [ContMDiffFiberBundle ∞ G P IB IG]
+  [ContMDiffVectorBundle ∞ (AdjointModule IG G) (AdjointBundle IG G P) IB]
+  [RiemannianBundle (fun x : M ↦ TangentSpace IB x)]
+  [IsContMDiffRiemannianBundle IB ∞ EB (fun x : M ↦ TangentSpace IB x)]
+  {Θ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} (hΘ : IsConnectionForm Θ)
+  (covT : _root_.CovariantDerivative IB EB (TangentSpace IB : M → Type _))
+  [covT.ContMDiffCovariantDerivative ∞]
+
+/-- The space `ℋ¹_Θ` of **harmonic one-forms** of a connection form `Θ` on a principal bundle: the
+tensorial one-forms `η` of type `Ad` with `d_Θ^* η = 0` and `d_Θ η = 0`
+(`TauCeti.AssociatedBundle.mem_adHarmonicOneForms_iff`), those for which the `ad(P)`-valued one-form
+on the base is harmonic for the connection induced by `Θ`. The connection `covT` on the tangent
+bundle of the base, usually the Levi-Civita connection, enters the formula for `d_Θ^*`. -/
+def adHarmonicOneForms : Submodule ℝ (adTensorialForms G P IB IG 1) :=
+  haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+  ((covariantDerivative (F := AdjointModule IG G) Θ).harmonicOneForms covT).comap
+    adTensorialOneFormsEquivSection.toLinearMap
+
+variable [IB.Boundaryless] [IG.Boundaryless]
+  {β : EG →L[ℝ] EG →L[ℝ] EG} (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
+
+/-- A tensorial one-form `η` is harmonic if and only if `d_Θ^* η = 0` and `d_Θ η = 0`. -/
+theorem mem_adHarmonicOneForms_iff {η : adTensorialForms G P IB IG 1} :
+    haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+    η ∈ adHarmonicOneForms hΘ covT ↔
+      (covariantDerivative (F := AdjointModule IG G) Θ).smoothFormalAdjoint covT
+          (adTensorialOneFormsEquivSection η) = 0 ∧
+        adCovariantExtDeriv hβ hΘ η = 0 := by
+  have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+  rw [adHarmonicOneForms, Submodule.mem_comap, LinearEquiv.coe_toLinearMap, mem_harmonicOneForms,
+    smoothExteriorCovDeriv_adTensorialOneFormsEquivSection hβ hΘ, ← zero_toContMDiffSection,
+    toContMDiffSection_injective.eq_iff, LinearEquiv.map_eq_zero_iff]
+
+include hβ in
+/-- **The stabilizer preserves the harmonic one-forms**: if `Φ_u^* Θ = Θ` and `η` is harmonic, then
+so is `Φ_u^* η`. -/
+theorem gaugePullback_mem_adHarmonicOneForms {u : gaugeGroup G P IB IG}
+    (hu : u ∈ gaugeStabilizer Θ) {η : adTensorialForms G P IB IG 1}
+    (hη : η ∈ adHarmonicOneForms hΘ covT) : gaugePullback u η ∈ adHarmonicOneForms hΘ covT := by
+  have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+  rw [mem_adHarmonicOneForms_iff hΘ covT hβ] at hη ⊢
+  constructor
+  · ext x
+    have h := smoothFormalAdjoint_gaugePullback_apply covT hΘ u η x
+    simp only [mem_gaugeStabilizer_iff.1 hu, hη.1] at h
+    simpa using h
+  · have h := gaugePullback_adCovariantExtDeriv hβ hΘ u η
+    simp only [mem_gaugeStabilizer_iff.1 hu, hη.2, map_zero] at h
+    exact h.symm
+
+end Definition
+
+section Hodge
+
+variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
+  [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
+  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
+    (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
+  {EG : Type*} [NormedAddCommGroup EG] [InnerProductSpace ℝ EG] [FiniteDimensional ℝ EG]
+  {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG} [IG.Boundaryless]
+  {G : Type*} [Group G] [TopologicalSpace G] [ChartedSpace HG G] [LieGroup IG ∞ G]
+  {P : M → Type*} [TopologicalSpace (TotalSpace G P)] [∀ x, TopologicalSpace (P x)]
+  [FiberBundle G P] [∀ x, MulAction Gᵐᵒᵖ (P x)] [PrincipalBundle G P]
+  [ContMDiffFiberBundle ∞ G P 𝓘(ℝ, CoordinateSpace n) IG]
+  [IsIsometricSMul G (AdjointModule IG G)]
+  [ContMDiffVectorBundle ∞ (AdjointModule IG G) (AdjointBundle IG G P) 𝓘(ℝ, CoordinateSpace n)]
+  {β : EG →L[ℝ] EG →L[ℝ] EG} (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
+  {Θ : SmoothForm (𝓘(ℝ, CoordinateSpace n).prod IG) (ManifoldTotalSpace G P) EG 1}
+  (hΘ : IsConnectionForm Θ)
+
+attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
+  IsContMDiffRiemannianBundle.tangentOneOfInfty
+
+local notation "I₀" => 𝓘(ℝ, CoordinateSpace n)
+
+/-- The class in `H¹_Θ` of a harmonic one-form. -/
+private def adHarmonicOneFormsToCohomology :
+    adHarmonicOneForms hΘ (leviCivitaConnection I₀ M) →ₗ[ℝ] adCohomologyOne hβ hΘ :=
+  adCohomologyOne.mk hβ hΘ ∘ₗ Submodule.inclusion fun _ hη ↦
+    LinearMap.mem_ker.2 ((mem_adHarmonicOneForms_iff hΘ _ hβ).1 hη).2
+
+/-- A harmonic one-form with zero class is zero. -/
+private theorem injective_adHarmonicOneFormsToCohomology :
+    Injective (adHarmonicOneFormsToCohomology hβ hΘ) := by
+  have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+  refine (injective_iff_map_eq_zero _).2 fun η hη ↦ ?_
+  obtain ⟨ξ, hξ⟩ := (adCohomologyOne.mk_eq_zero_iff hβ hΘ _).1 hη
+  rw [Submodule.coe_inclusion] at hξ
+  refine Subtype.ext (adTensorialOneFormsEquivSection.map_eq_zero_iff.1 ?_)
+  refine Submodule.disjoint_def.1 (isMetricCompatible_covariantDerivative
+    hΘ).disjoint_range_smoothCovariantDerivative_ker_smoothFormalAdjoint _
+      ⟨adTensorialZeroFormsEquivSection ξ, ?_⟩
+        ((mem_adHarmonicOneForms_iff hΘ _ hβ).1 η.property).1
+  rw [smoothCovariantDerivative_adTensorialZeroFormsEquivSection hβ hΘ, hξ]
+
+/-- For a connection form with central curvature, every class in `H¹_Θ` has a harmonic
+representative. -/
+private theorem surjective_adHarmonicOneFormsToCohomology
+    (hF : ∀ p v z, β ((gaugeCurvature β Θ).val p v) z = 0) :
+    Surjective (adHarmonicOneFormsToCohomology hβ hΘ) := by
+  have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+  intro c
+  obtain ⟨⟨b, hb⟩, rfl⟩ := adCohomologyOne.mk_surjective hβ hΘ c
+  obtain ⟨σ, hσ⟩ := (isMetricCompatible_covariantDerivative
+    hΘ).exists_sub_smoothCovariantDerivative_mem_harmonicOneForms
+      (curvatureTensor_covariantDerivative_adjointModule_eq_zero hβ hΘ hF)
+      (α := adTensorialOneFormsEquivSection b) (by
+        rw [smoothExteriorCovDeriv_adTensorialOneFormsEquivSection hβ hΘ, LinearMap.mem_ker.1 hb,
+          LinearEquiv.map_zero, zero_toContMDiffSection])
+  obtain ⟨ξ, rfl⟩ := adTensorialZeroFormsEquivSection.surjective σ
+  rw [smoothCovariantDerivative_adTensorialZeroFormsEquivSection hβ hΘ] at hσ
+  have hmem : b - adCovariantDeriv hβ hΘ ξ ∈ adHarmonicOneForms hΘ (leviCivitaConnection I₀ M) := by
+    rw [adHarmonicOneForms, Submodule.mem_comap, LinearMap.map_sub]
+    exact hσ
+  refine ⟨⟨b - adCovariantDeriv hβ hΘ ξ, hmem⟩, (adCohomologyOne.mk_eq_mk_iff hβ hΘ _ _).2 ⟨-ξ, ?_⟩⟩
+  rw [Submodule.coe_inclusion, map_neg, sub_sub_cancel_left]
+
+/-- **The Hodge theorem for `H¹_Θ`.** Let `Θ` be a connection form with central curvature, for
+instance a flat one, on a principal `G`-bundle over a compact Riemannian manifold, with an
+`Ad`-invariant inner product on the Lie algebra. Sending a harmonic one-form to its class is an
+isomorphism `ℋ¹_Θ ≃ H¹_Θ`. -/
+def adHarmonicOneFormsEquiv (hF : ∀ p v z, β ((gaugeCurvature β Θ).val p v) z = 0) :
+    adHarmonicOneForms hΘ (leviCivitaConnection I₀ M) ≃ₗ[ℝ] adCohomologyOne hβ hΘ :=
+  .ofBijective (adHarmonicOneFormsToCohomology hβ hΘ)
+    ⟨injective_adHarmonicOneFormsToCohomology hβ hΘ,
+      surjective_adHarmonicOneFormsToCohomology hβ hΘ hF⟩
+
+@[simp]
+theorem adHarmonicOneFormsEquiv_apply (hF : ∀ p v z, β ((gaugeCurvature β Θ).val p v) z = 0)
+    (η : adHarmonicOneForms hΘ (leviCivitaConnection I₀ M)) :
+    adHarmonicOneFormsEquiv hβ hΘ hF η = adCohomologyOne.mk hβ hΘ
+      ⟨η, LinearMap.mem_ker.2 ((mem_adHarmonicOneForms_iff hΘ _ hβ).1 η.property).2⟩ :=
+  (rfl)
+
+end Hodge
+
+end TauCeti.AssociatedBundle
