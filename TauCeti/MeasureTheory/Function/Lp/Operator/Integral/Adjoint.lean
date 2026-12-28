@@ -33,10 +33,11 @@ composition of one such operator with the adjoint of another, as integral operat
   (`TauCeti.integralOperatorLp_comp_adjoint`).
 * More generally, on a pseudometric space with measure finite on bounded
   sets, let `T : L²(V; H) → L²(V; K)` be a bounded
-  operator that is integration against a kernel `k` only away from the support of its argument.
-  If `k` is bounded away from the diagonal for the first variable in a bounded set,
-  then `T†` is integration against the adjoint kernel
-  `(x, z) ↦ (k z x)†` away from the support of its argument
+  operator given by integration against `k` outside any bounded closed set carrying its input.
+  Suppose `g` vanishes almost everywhere outside a closed set `s` of finite measure.
+  If for each `r > 0` the kernel `k x y` is uniformly bounded for `x ∈ s` and `dist x y ≥ r`,
+  then `T† g` agrees almost everywhere outside `s` with
+  `x ↦ ∫ z, (k z x)† (g z) ∂μ`
   (`ContinuousLinearMap.ae_adjoint_apply_eq_integral`). No integral bound on `k` is needed, so
   this applies to singular integral operators.
 
@@ -56,7 +57,7 @@ the proof of the Calderón–Vaillancourt theorem.
 * `TauCeti.adjoint_comp_integralOperatorLp`, `TauCeti.integralOperatorLp_comp_adjoint`: the
   kernels of `T₂† ∘ T₁` and `T₁ ∘ T₂†`.
 * `ContinuousLinearMap.ae_adjoint_apply_eq_integral_of_forall_norm_le`: the adjoint kernel on a pair
-  of sets of finite measure, without metric assumptions.
+  of finite-measure sets in possibly different measure spaces, without metric assumptions.
 * `ContinuousLinearMap.ae_adjoint_apply_eq_integral`: the kernel of the adjoint of an operator
   given by a kernel only away from the support of its argument.
 
@@ -447,23 +448,25 @@ variable {𝕜 V H K : Type*} [RCLike 𝕜] [MeasurableSpace V] {μ : Measure V}
   [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H] [NormedSpace ℝ H]
   [NormedAddCommGroup K] [InnerProductSpace 𝕜 K] [CompleteSpace K] [NormedSpace ℝ K]
 
+variable {W : Type*} [MeasurableSpace W] {ν : Measure W} [SFinite ν]
+
 /-- The pairing identity behind `ContinuousLinearMap.ae_adjoint_apply_eq_integral`: against a test
 function `φ` vanishing outside `t` and `g` vanishing outside `s`, `T† g` pairs like the integral
 of the transposed kernel. -/
-private theorem integral_inner_adjoint_apply_eq (T : Lp H 2 μ →L[𝕜] Lp K 2 μ)
-    {k : V → V → H →L[𝕜] K} (hkm : AEStronglyMeasurable (Function.uncurry k) (μ.prod μ))
-    {s t : Set V} (hrep : ∀ f : Lp H 2 μ, (∀ᵐ x ∂μ, x ∉ t → f x = 0) →
-      ∀ᵐ x ∂μ, x ∈ s → T f x = ∫ z, k x z (f z) ∂μ)
-    (hs : μ s ≠ ∞) (ht : μ t ≠ ∞) {M : ℝ}
+private theorem integral_inner_adjoint_apply_eq (T : Lp H 2 ν →L[𝕜] Lp K 2 μ)
+    {k : V → W → H →L[𝕜] K} (hkm : AEStronglyMeasurable (Function.uncurry k) (μ.prod ν))
+    {s : Set V} {t : Set W} (hrep : ∀ f : Lp H 2 ν, (∀ᵐ x ∂ν, x ∉ t → f x = 0) →
+      ∀ᵐ x ∂μ, x ∈ s → T f x = ∫ z, k x z (f z) ∂ν)
+    (hs : μ s ≠ ∞) (ht : ν t ≠ ∞) {M : ℝ}
     (hM : ∀ x ∈ s, ∀ y ∈ t, ‖k x y‖ ≤ M) {g : Lp K 2 μ} (hg : ∀ᵐ x ∂μ, x ∉ s → g x = 0)
-    {φ : Lp H 2 μ} (hφ : ∀ᵐ x ∂μ, x ∉ t → φ x = 0) :
-    ∫ y, ⟪adjoint T g y, φ y⟫_𝕜 ∂μ = ∫ y, ⟪∫ z, adjoint (k z y) (g z) ∂μ, φ y⟫_𝕜 ∂μ := by
+    {φ : Lp H 2 ν} (hφ : ∀ᵐ x ∂ν, x ∉ t → φ x = 0) :
+    ∫ y, ⟪adjoint T g y, φ y⟫_𝕜 ∂ν = ∫ y, ⟪∫ z, adjoint (k z y) (g z) ∂μ, φ y⟫_𝕜 ∂ν := by
   have hgi := (Lp.memLp g).integrable_of_ae_notMem_eq_zero one_le_two hs hg
   have hφi := (Lp.memLp φ).integrable_of_ae_notMem_eq_zero one_le_two ht hφ
-  calc ∫ y, ⟪adjoint T g y, φ y⟫_𝕜 ∂μ = ⟪adjoint T g, φ⟫_𝕜 := (L2.inner_def _ _).symm
+  calc ∫ y, ⟪adjoint T g y, φ y⟫_𝕜 ∂ν = ⟪adjoint T g, φ⟫_𝕜 := (L2.inner_def _ _).symm
     _ = ⟪g, T φ⟫_𝕜 := adjoint_inner_left _ _ _
     _ = ∫ z, ⟪g z, T φ z⟫_𝕜 ∂μ := L2.inner_def _ _
-    _ = ∫ z, ∫ y, ⟪g z, k z y (φ y)⟫_𝕜 ∂μ ∂μ := by
+    _ = ∫ z, ∫ y, ⟪g z, k z y (φ y)⟫_𝕜 ∂ν ∂μ := by
       refine integral_congr_ae ?_
       filter_upwards [hg, hrep φ hφ, hkm.prodMk_left] with z hgz hTz hkz
       by_cases hz : z ∈ s
@@ -472,9 +475,9 @@ private theorem integral_inner_adjoint_apply_eq (T : Lp H 2 μ →L[𝕜] Lp K 2
           hkz (hM z hz) hφ)
           (g z)).symm
       · simp [hgz hz]
-    _ = ∫ y, ∫ z, ⟪g z, k z y (φ y)⟫_𝕜 ∂μ ∂μ := integral_integral_swap
+    _ = ∫ y, ∫ z, ⟪g z, k z y (φ y)⟫_𝕜 ∂μ ∂ν := integral_integral_swap
       (TauCeti.integrable_inner_apply_kernel_of_norm_le hkm hM hgi hg hφi hφ)
-    _ = ∫ y, ⟪∫ z, adjoint (k z y) (g z) ∂μ, φ y⟫_𝕜 ∂μ := by
+    _ = ∫ y, ⟪∫ z, adjoint (k z y) (g z) ∂μ, φ y⟫_𝕜 ∂ν := by
       refine integral_congr_ae ?_
       filter_upwards [hφ, (TauCeti.aestronglyMeasurable_uncurry_adjoint hkm).prodMk_left]
         with y hy hky
@@ -491,12 +494,13 @@ omit [NormedSpace ℝ K] in
 /-- If `s` and `t` have finite measure, `k` is bounded on `s × t` and `g` vanishes off `s`, the
 transposed kernel integral `x ↦ ∫ (k z x)† (g z) dz` is bounded on `t`, so its restriction
 to `t` lies in `L²`. -/
-private theorem memLp_indicator_integral_adjoint_apply {k : V → V → H →L[𝕜] K}
-    (hkm : AEStronglyMeasurable (Function.uncurry k) (μ.prod μ)) {s t : Set V} (hs : μ s ≠ ∞)
-    (ht : μ t ≠ ∞) (htm : MeasurableSet t) {M : ℝ}
+private theorem memLp_indicator_integral_adjoint_apply {k : V → W → H →L[𝕜] K}
+    (hkm : AEStronglyMeasurable (Function.uncurry k) (μ.prod ν))
+    {s : Set V} {t : Set W} (hs : μ s ≠ ∞)
+    (ht : ν t ≠ ∞) (htm : MeasurableSet t) {M : ℝ}
     (hM : ∀ x ∈ s, ∀ y ∈ t, ‖k x y‖ ≤ M) {g : Lp K 2 μ}
     (hg : ∀ᵐ x ∂μ, x ∉ s → g x = 0) :
-    MemLp (t.indicator fun x ↦ ∫ z, adjoint (k z x) (g z) ∂μ) 2 μ := by
+    MemLp (t.indicator fun x ↦ ∫ z, adjoint (k z x) (g z) ∂μ) 2 ν := by
   refine memLp_indicator_of_forall_norm_le
     (TauCeti.aestronglyMeasurable_integral_apply
       (TauCeti.aestronglyMeasurable_uncurry_adjoint hkm) (Lp.aestronglyMeasurable g))
@@ -513,21 +517,21 @@ private theorem memLp_indicator_integral_adjoint_apply {k : V → V → H →L[�
 /-- If `T` acts on inputs supported in `t` by integration on `s`, its adjoint acts on inputs
 supported in `s` by the transposed adjoint kernel on `t`. Both sets have finite measure,
 `t` is null-measurable and the kernel is bounded on their product. -/
-theorem ae_adjoint_apply_eq_integral_of_forall_norm_le (T : Lp H 2 μ →L[𝕜] Lp K 2 μ)
-    {k : V → V → H →L[𝕜] K} (hkm : AEStronglyMeasurable (Function.uncurry k) (μ.prod μ))
-    {s t : Set V} (hrep : ∀ f : Lp H 2 μ, (∀ᵐ x ∂μ, x ∉ t → f x = 0) →
-      ∀ᵐ x ∂μ, x ∈ s → T f x = ∫ z, k x z (f z) ∂μ)
-    (hs : μ s ≠ ∞) (ht : μ t ≠ ∞) (htm : NullMeasurableSet t μ) {M : ℝ}
+theorem ae_adjoint_apply_eq_integral_of_forall_norm_le (T : Lp H 2 ν →L[𝕜] Lp K 2 μ)
+    {k : V → W → H →L[𝕜] K} (hkm : AEStronglyMeasurable (Function.uncurry k) (μ.prod ν))
+    {s : Set V} {t : Set W} (hrep : ∀ f : Lp H 2 ν, (∀ᵐ x ∂ν, x ∉ t → f x = 0) →
+      ∀ᵐ x ∂μ, x ∈ s → T f x = ∫ z, k x z (f z) ∂ν)
+    (hs : μ s ≠ ∞) (ht : ν t ≠ ∞) (htm : NullMeasurableSet t ν) {M : ℝ}
     (hM : ∀ x ∈ s, ∀ y ∈ t, ‖k x y‖ ≤ M) {g : Lp K 2 μ} (hg : ∀ᵐ x ∂μ, x ∉ s → g x = 0) :
-    ∀ᵐ x ∂μ, x ∈ t → adjoint T g x = ∫ z, adjoint (k z x) (g z) ∂μ := by
+    ∀ᵐ x ∂ν, x ∈ t → adjoint T g x = ∫ z, adjoint (k z x) (g z) ∂μ := by
   obtain ⟨u, hut, hum, hu⟩ := htm.exists_measurable_subset_ae_eq
   have hψ := memLp_indicator_integral_adjoint_apply hkm hs (measure_ne_top_of_subset hut ht)
     hum (fun x hx y hy ↦ hM x hx y (hut hy)) hg
   set w := adjoint T g - hψ.toLp _
-  have hw : w =ᵐ[μ.restrict u] 0 := by
+  have hw : w =ᵐ[ν.restrict u] 0 := by
     refine L2.ae_restrict_eq_zero_of_forall_inner_eq_zero (𝕜 := 𝕜) hum w ?_
     intro φ hφ
-    have hφt : ∀ᵐ x ∂μ, x ∉ t → φ x = 0 :=
+    have hφt : ∀ᵐ x ∂ν, x ∉ t → φ x = 0 :=
       hφ.mono fun _ hx hxt ↦ hx (mt (@hut _) hxt)
     apply inner_eq_zero_symm.mp
     rw [inner_sub_left, L2.inner_def, L2.inner_def,
@@ -537,7 +541,7 @@ theorem ae_adjoint_apply_eq_integral_of_forall_norm_le (T : Lp H 2 μ →L[𝕜]
     by_cases hxu : x ∈ u
     · rw [hx, indicator_of_mem hxu]
     · rw [hxφ hxu, inner_zero_right, inner_zero_right]
-  have hsub : ∀ᵐ x ∂μ, w x = adjoint T g x - hψ.toLp _ x := Lp.coeFn_sub _ _
+  have hsub : ∀ᵐ x ∂ν, w x = adjoint T g x - hψ.toLp _ x := Lp.coeFn_sub _ _
   filter_upwards [(ae_restrict_iff' hum).1 hw, hu, hψ.coeFn_toLp, hsub]
     with x hx hxt hxψ hxw hxt'
   have hxu : x ∈ u := hxt.mpr hxt'
