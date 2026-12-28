@@ -6,15 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Differential
-import TauCeti.Analysis.Calculus.Deriv.PositivePart
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
-import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Chart
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Finite
 import TauCeti.Geometry.Symplectic.Hamiltonian.NormSq.PeriodicOrbit
 import TauCeti.Geometry.Symplectic.Liouville.Radial.Basic
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.ContMDiff
 import TauCeti.Geometry.Symplectic.Manifold.FloerMaximumPrinciple
+import TauCeti.Geometry.Symplectic.TameMetric
 
 /-!
 # The a priori bound for Floer trajectories of Hamiltonians quadratic at infinity
@@ -23,22 +22,26 @@ Let `ω` be a symplectic form on a finite-dimensional real inner product space `
 space the moduli spaces of Floer trajectories are compact only if the trajectories between given
 orbits stay in a fixed compact set. This file proves this for the Hamiltonians that are quadratic
 outside a ball, `H_z(x) = a(z) ‖x‖² + b(z)` for `‖x‖ > R`, and the almost complex structures that
-are of contact type there, `⟪x, J_z(x) v⟫ = -ω(x, v)`: a solution of the Floer equation whose loops
-converge to loops in the ball of radius `R` has all its values in that ball. The slope `a` may
-depend on both coordinates of the cylinder, provided it is differentiable and does not decrease
-along `s`, so the bound holds for Floer trajectories and for the solutions of continuation
-equations with nondecreasing slope.
+are of contact type there, `⟪x, J_z(x) v⟫ = -ω(x, v)`, and satisfy `ω(v, J_z(x) v) ≥ 0` there (for
+example, are tamed by `ω`): a solution of the Floer equation whose loops converge to loops in the
+ball of radius `R` has all its values in that ball. The slope `a` may depend on both coordinates of
+the cylinder, provided it is differentiable and does not decrease along `s`, so the bound holds for
+Floer trajectories and for the solutions of continuation equations with nondecreasing slope.
+Although `a ‖x‖²` is quadratic in the norm, it is linear at infinity with slope `a` in the Liouville
+radial coordinate (`TauCeti.isLinearAtInfinity_mul_norm_sq`), which is the class of Hamiltonians of
+the reference.
 
 ## The argument
 
 Let `ρ(x) = ‖x‖² / 4` and let `λ_x(v) = ω(x, v) / 2` be the radial primitive of `ω`. Outside the
 ball, the condition on `J` says `dρ ∘ J = -λ`, the Hamiltonian vector field of `H_z` is `4 a(z) X`
-for the Hamiltonian vector field `X` of `ρ`, and `λ(X) = -ρ`. These are the hypotheses of the
-maximum principle for the Floer equation,
+for the Hamiltonian vector field `X` of `ρ`, `λ(X) = -ρ`, and `ω(v, J v) ≥ 0`. These are the
+hypotheses of the maximum principle for the Floer equation,
 `TauCeti.Pseudoholomorphic.comp_le_of_mfderiv_eq_add_smul_of_comp_le_cylinder_ends`: where `u` is
-outside the ball, `Δ(ρ ∘ u) = ω(∂ₛu, J ∂ₛu) + 4 ∂ₛa ρ(u) ≥ 0`. The ends of the trajectory need not
-enter the ball of radius `R` in finite time, but they enter every larger ball, and the bound is
-applied to each of these.
+outside the ball, `Δ(ρ ∘ u) = ω(∂ₛu, J ∂ₛu) + 4 ∂ₛa ρ(u) ≥ 0`, the first term being nonnegative by
+the last condition and the second because `a` does not decrease along `s`. The ends of the
+trajectory need not enter the ball of radius `R` in finite time, but they enter every larger ball,
+and the bound is applied to each of these.
 
 If moreover the inner product is the metric `ω(·, J₀ ·)` of an almost complex structure `J₀`, and
 the slope is a constant that is not an integer multiple of `π`, the one-periodic orbits also lie in
@@ -323,12 +326,13 @@ end Trajectories
 
 section Global
 
-variable {L : ℝ≥0} {a b : ℝ → ℝ} {x₀ x₁ : ℝ → V}
+variable {L : ℝ≥0} {a : ℝ} {b : ℝ → ℝ} {x₀ x₁ : ℝ → V}
 
 /-- **The moduli space of all connecting trajectories is a manifold in the regular case.** Let `H`
 and `J` be smooth of period one in `t`, with `J` tamed by `ω`, with a globally Lipschitz suspended
 Hamiltonian vector field and with all one-periodic orbits nondegenerate in the closed ball of radius
-`R' > R`. Suppose that `H_t(x) = a(t) ‖x‖² + b(t)` and `⟪x, J_t(x) v⟫ = -ω(x, v)` for `‖x‖ > R`. Let
+`R' > R`. Suppose that `H_t(x) = a ‖x‖² + b(t)` and `⟪x, J_t(x) v⟫ = -ω(x, v)` for `‖x‖ > R`; the
+slope `a` is a constant, as a time-dependent slope would contradict the Lipschitz assumption. Let
 `x₀ ≠ x₁` be orbits in the closed ball of radius `R` such that, for some `2 < q < ∞` and `d`, the
 linearized operators on `W^{1,q}(ℝ × S¹, V)` of the connecting trajectories from `x₀` to `x₁` are
 onto with kernels of dimension `d + 1`. Then the moduli space of these trajectories is a topological
@@ -346,7 +350,7 @@ theorem nonempty_chartedSpace_connectingModuliSpace_univ {H : ℝ → V → ℝ}
     (hnd : ∀ y : ℝ → V, Periodic y 1 →
       (∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) → (∀ t, ‖y t‖ ≤ R') →
       IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H hL 0 1) (y 0))
-    (hHR : ∀ t x, R < ‖x‖ → H t x = a t * ‖x‖ ^ 2 + b t)
+    (hHR : ∀ t x, R < ‖x‖ → H t x = a * ‖x‖ ^ 2 + b t)
     (hJx : ∀ t x, R < ‖x‖ → ∀ v, ⟪x, J t x v⟫ = -ω x v)
     (hx₀ : ∀ t, HasDerivAt x₀ (ω.hamiltonianVectorField (H t) (x₀ t)) t)
     (hx₁ : ∀ t, HasDerivAt x₁ (ω.hamiltonianVectorField (H t) (x₁ t)) t) (hne : x₀ ≠ x₁)
@@ -362,22 +366,21 @@ theorem nonempty_chartedSpace_connectingModuliSpace_univ {H : ℝ → V → ℝ}
   have hJ' (t : ℝ) : ContDiff ℝ (⊤ : ℕ∞) fun x ↦ (J t x).toLinearMap.toContinuousLinearMap :=
     hJ.comp (contDiff_prodMk_right t)
   have hJ0 (t : ℝ) (x : V) (_ : R < ‖x‖) (v : V) : 0 ≤ ω v (J t x v) :=
-    symplecticForm_apply_apply_self_nonneg ((ω.tames_iff_associated_pos _).1 (hJt t x)) v
-  obtain ⟨a', b', ha', hHR'⟩ :=
-    exists_differentiable_eq_mul_norm_sq_add (hH.differentiable (by simp)) hHR
+    (hJt t x).symplecticForm_apply_apply_self_nonneg v
+  have ha' : Differentiable ℝ fun _ : ℝ ↦ a := differentiable_const a
   have hball : closedBall (0 : V) R ⊆ closedBall 0 R' := closedBall_subset_closedBall hR'.le
   have hS : ω.connectingTrajectorySpace H J univ x₀ x₁ =
       ω.connectingTrajectorySpace H J (closedBall 0 R') x₀ x₁ :=
-    (connectingTrajectorySpace_eq_of_closedBall_subset hHR' ha' hJ' hJx hJ0 hx₀R hx₁R
+    (connectingTrajectorySpace_eq_of_closedBall_subset hHR ha' hJ' hJx hJ0 hx₀R hx₁R
       (subset_univ _)).trans
-      (connectingTrajectorySpace_eq_of_closedBall_subset hHR' ha' hJ' hJx hJ0 hx₀R hx₁R hball).symm
+      (connectingTrajectorySpace_eq_of_closedBall_subset hHR ha' hJ' hJx hJ0 hx₀R hx₁R hball).symm
   unfold ConnectingModuliSpace
   rw [hS]
   refine nonempty_chartedSpace_connectingModuliSpace hq hqt hH hHper hJ hJper
     (isCompact_closedBall _ _) (fun t x _ ↦ hJt t x) hL
     (fun y hy hy' hyK ↦ hnd y hy hy' fun t ↦ mem_closedBall_zero_iff.1 (hyK t)) hx₀ hx₁ hne
     (fun w hw ↦ ⟨closedBall 0 R, isCompact_closedBall _ _, ?_, fun z ↦ mem_closedBall_zero_iff.2
-      (hw.norm_le hHR' ha' hJ' hJx hJ0 hx₀R hx₁R z)⟩)
+      (hw.norm_le hHR ha' hJ' hJx hJ0 hx₀R hx₁R z)⟩)
     fun w hw ↦ hreg w (hw.mono (subset_univ _))
   exact mem_of_superset (isOpen_ball.mem_nhdsSet.2 (closedBall_subset_ball hR'))
     ball_subset_closedBall
@@ -385,12 +388,12 @@ theorem nonempty_chartedSpace_connectingModuliSpace_univ {H : ℝ → V → ℝ}
 /-- **The moduli space of all connecting trajectories of index one is finite.** Let `H` and `J` be
 smooth and one-periodic in time, with `J` compatible with `ω = Im ⟪·, ·⟫`, with a globally Lipschitz
 suspended Hamiltonian vector field and with all one-periodic orbits in the closed ball of radius `R`
-nondegenerate. Suppose that `H_t(x) = a(t) ‖x‖² + b(t)` and that `J_t` is of contact type,
-`Re ⟪x, J_t(x) v⟫ = -ω(x, v)`, for `‖x‖ > R`, as is multiplication by `i`. Suppose that the
-linearized operator of every nonstationary connecting trajectory in that ball is surjective. If `x₀`
-and `x₁` are orbits in the closed ball of radius `R` and the Conley–Zehnder index of `x₁` is that of
-`x₀` plus one, then there are finitely many connecting trajectories from `x₀` to `x₁` modulo
-translation. -/
+nondegenerate. Suppose that `H_t(x) = a ‖x‖² + b(t)`, with a constant slope `a` as the Lipschitz
+assumption requires, and that `J_t` is of contact type, `Re ⟪x, J_t(x) v⟫ = -ω(x, v)`, for
+`‖x‖ > R`, as is multiplication by `i`. Suppose that the linearized operator of every nonstationary
+connecting trajectory in that ball is surjective. If `x₀` and `x₁` are orbits in the closed ball of
+radius `R` and the Conley–Zehnder index of `x₁` is that of `x₀` plus one, then there are finitely
+many connecting trajectories from `x₀` to `x₁` modulo translation. -/
 theorem finite_connectingModuliSpace_univ_of_orbitConleyZehnderIndex_eq {F : Type*}
     [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F] [FiniteDimensional ℝ F]
     {ω : SymplecticForm F} {H : ℝ → F → ℝ} {J : ℝ → F → AlmostComplexStructure F}
@@ -403,7 +406,7 @@ theorem finite_connectingModuliSpace_univ_of_orbitConleyZehnderIndex_eq {F : Typ
     (hnd : ∀ y : ℝ → F, Periodic y 1 →
       (∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) → (∀ t, ‖y t‖ ≤ R) →
       IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow H hL 0 1) (y 0))
-    (hHR : ∀ t x, R < ‖x‖ → H t x = a t * ‖x‖ ^ 2 + b t)
+    (hHR : ∀ t x, R < ‖x‖ → H t x = a * ‖x‖ ^ 2 + b t)
     (hJx : ∀ t x, R < ‖x‖ → ∀ v, (inner ℂ x (J t x v)).re = -ω x v)
     (hreg : ∀ y₀ y₁ v, ω.IsConnectingTrajectory H J (closedBall 0 R) y₀ y₁ v →
       (∃ s t, v (s, t) ≠ v (0, t)) →
@@ -423,9 +426,8 @@ theorem finite_connectingModuliSpace_univ_of_orbitConleyZehnderIndex_eq {F : Typ
   have hJx' (t : ℝ) (x : F) (hx : R < ‖x‖) (v : F) : ⟪x, J t x v⟫ = -ω x v := by
     rw [real_inner_eq_re_inner ℂ]
     exact hJx t x hx v
-  obtain ⟨a', b', ha', hHR'⟩ :=
-    exists_differentiable_eq_mul_norm_sq_add (hH.differentiable (by simp)) hHR
-  rw [ConnectingModuliSpace, connectingTrajectorySpace_eq_of_closedBall_subset hHR' ha' hJ' hJx'
+  have ha' : Differentiable ℝ fun _ : ℝ ↦ a := differentiable_const a
+  rw [ConnectingModuliSpace, connectingTrajectorySpace_eq_of_closedBall_subset hHR ha' hJ' hJx'
     (fun t x _ ↦ (hJc t x).symplecticForm_apply_apply_self_nonneg) hx₀R hx₁R (subset_univ _)]
   exact finite_connectingModuliSpace_of_orbitConleyZehnderIndex_eq hω hH hHper hJ hJper
     (isCompact_closedBall _ _) hJc hL

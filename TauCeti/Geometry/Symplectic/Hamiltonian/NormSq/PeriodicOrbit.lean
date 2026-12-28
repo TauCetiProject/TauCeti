@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.NormSq.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.TimeDependent
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Calculus.Deriv.PositivePart
+import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Geometry.Symplectic.CompatibleMetric
 
 /-!
@@ -17,7 +18,9 @@ import TauCeti.Geometry.Symplectic.CompatibleMetric
 Let `ω` be a symplectic form on a finite-dimensional real inner product space `V`, and let
 `H_t(x) = a ‖x‖² + b(t)` for `‖x‖ > R`. Outside the ball of radius `R` the Hamiltonian vector field
 of `H_t` is that of `a ‖x‖²`
-(`TauCeti.SymplecticForm.hamiltonianVectorField_eq_of_eq_mul_norm_sq_add`).
+(`TauCeti.SymplecticForm.hamiltonianVectorField_eq_of_eq_mul_norm_sq_add`). Although `a ‖x‖²` is
+quadratic in the norm, it is linear at infinity with slope `a` in the Liouville radial coordinate
+(`TauCeti.isLinearAtInfinity_mul_norm_sq`), which is the class of Hamiltonians of the reference.
 
 If moreover the inner product is the metric `ω(·, J₀ ·)` of an almost complex structure `J₀`, and
 the slope `a` is not an integer multiple of `π`, all one-periodic orbits of `H` lie in the closed
@@ -35,7 +38,7 @@ contained in the ball is an orbit of `a ‖x‖²`, whose flow at time one is th
 ## References
 
 * P. Seidel, *A biased view of symplectic cohomology*, Current Developments in Mathematics 2006,
-  Section 3, for the Hamiltonians quadratic at infinity.
+  Section 3, for the Hamiltonians linear at infinity.
 -/
 
 public section
@@ -79,7 +82,7 @@ private theorem lt_norm_of_lt_norm (hg : ∀ v w, ω v (J₀ w) = ⟪v, w⟫) (h
       simp [inner_smul_right, h0]
     · rw [hlt, not_lt] at h
       simp [le_antisymm h (le_max_right _ _)]
-  have hc := is_const_of_deriv_eq_zero (fun t ↦ (hd t).differentiableAt) (fun t ↦ (hd t).deriv) t t₀
+  have hc := is_const_of_hasDerivAt_zero hd t t₀
   rw [hlt] at h₀ ⊢
   have h := pow_pos h₀ 2
   rw [← hc] at h
