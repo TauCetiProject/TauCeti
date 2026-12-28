@@ -24,7 +24,10 @@ simplex, and in its interior if the dimension is positive.
 
 A closed simplex lies in another one iff its vertices do
 (`Affine.Simplex.closedInterior_subset_iff_forall_points_mem`), and nested simplices of the same
-dimension are parallel (`Affine.Simplex.vectorSpan_range_points_eq_of_closedInterior_subset`).
+dimension are parallel (`Affine.Simplex.vectorSpan_range_points_eq_of_closedInterior_subset`). If
+the smaller simplex does not lie in a facet of the larger one, then each of its points in that facet
+lies in one of its facets contained there, or in two different ones of its facets
+(`Affine.Simplex.exists_mem_closedInterior_faceOpposite_of_subset`).
 -/
 
 public section
@@ -104,6 +107,28 @@ theorem faceOppositeCentroid_mem_closedInterior_faceOpposite {𝕜 V P : Type*} 
     s.faceOppositeCentroid i ∈ (s.faceOpposite i).closedInterior :=
   (s.faceOpposite i).centroid_mem_closedInterior
 
+/-- An affine combination of the vertices of `s`, which are themselves affine combinations of the
+vertices of `t`, is the affine combination of the vertices of `t` with the averaged weights. -/
+private theorem affineCombination_points_eq_of_forall_eq {k V P : Type*} [Ring k]
+    [AddCommGroup V] [Module k V] [AddTorsor V P] {m n : ℕ} {s : Simplex k P m} {t : Simplex k P n}
+    {W : Fin (m + 1) → Fin (n + 1) → k} (hW1 : ∀ i, ∑ j, W i j = 1)
+    (hWs : ∀ i, univ.affineCombination k t.points (W i) = s.points i) {w : Fin (m + 1) → k}
+    (hw1 : ∑ i, w i = 1) :
+    ∑ j, ∑ i, w i * W i j = 1 ∧ univ.affineCombination k t.points (fun j ↦ ∑ i, w i * W i j) =
+      univ.affineCombination k s.points w := by
+  have hsum : ∑ j, ∑ i, w i * W i j = 1 := by
+    rw [sum_comm]
+    simp only [← mul_sum, hW1, mul_one, hw1]
+  refine ⟨hsum, ?_⟩
+  rw [univ.affineCombination_eq_weightedVSubOfPoint_vadd_of_sum_eq_one _ _ hsum (t.points 0),
+    univ.affineCombination_eq_weightedVSubOfPoint_vadd_of_sum_eq_one _ _ hw1 (t.points 0)]
+  congr 1
+  simp only [weightedVSubOfPoint_apply, sum_smul, mul_smul]
+  rw [sum_comm]
+  refine sum_congr rfl fun i _ ↦ ?_
+  rw [← smul_sum, ← hWs i, univ.affineCombination_eq_weightedVSubOfPoint_vadd_of_sum_eq_one _ _
+    (hW1 i) (t.points 0), vadd_vsub, weightedVSubOfPoint_apply]
+
 /-- A closed simplex lies in a second one iff its vertices do. -/
 theorem closedInterior_subset_iff_forall_points_mem {k V P : Type*} [Ring k] [PartialOrder k]
     [IsOrderedRing k] [AddCommGroup V] [Module k V] [AddTorsor V P] {m n : ℕ}
@@ -113,21 +138,55 @@ theorem closedInterior_subset_iff_forall_points_mem {k V P : Type*} [Ring k] [Pa
   choose W hW1 hW hWs using h
   obtain ⟨w, hw1, hw, rfl⟩ := hx
   -- The weights of `x` with respect to `t` are the averages of those of the vertices of `s`.
-  have hsum : ∑ j, ∑ i, w i * W i j = 1 := by
-    rw [sum_comm]
-    simp only [← mul_sum, hW1, mul_one, hw1]
+  obtain ⟨hsum, hcomb⟩ := affineCombination_points_eq_of_forall_eq hW1 hWs hw1
   have h0 (j : Fin (n + 1)) : 0 ≤ ∑ i, w i * W i j :=
     sum_nonneg fun i _ ↦ mul_nonneg (hw i).1 (hW i j).1
   refine ⟨fun j ↦ ∑ i, w i * W i j, hsum,
-    fun j ↦ ⟨h0 j, (single_le_sum (fun l _ ↦ h0 l) (mem_univ j)).trans_eq hsum⟩, ?_⟩
-  rw [univ.affineCombination_eq_weightedVSubOfPoint_vadd_of_sum_eq_one _ _ hsum (t.points 0),
-    univ.affineCombination_eq_weightedVSubOfPoint_vadd_of_sum_eq_one _ _ hw1 (t.points 0)]
-  congr 1
-  simp only [weightedVSubOfPoint_apply, sum_smul, mul_smul]
-  rw [sum_comm]
-  refine sum_congr rfl fun i _ ↦ ?_
-  rw [← smul_sum, ← hWs i, univ.affineCombination_eq_weightedVSubOfPoint_vadd_of_sum_eq_one _ _
-    (hW1 i) (t.points 0), vadd_vsub, weightedVSubOfPoint_apply]
+    fun j ↦ ⟨h0 j, (single_le_sum (fun l _ ↦ h0 l) (mem_univ j)).trans_eq hsum⟩, hcomb⟩
+
+/-- **Facets of nested simplices.** Let the closed simplex `s` lie in the closed simplex `t`, but
+not in the facet of `t` opposite `a`. Then a point of `s` on this facet lies in a facet of `s` that
+is contained in the facet of `t`, or in two different facets of `s`. -/
+theorem exists_mem_closedInterior_faceOpposite_of_subset {k V P : Type*} [Ring k] [PartialOrder k]
+    [IsStrictOrderedRing k] [AddCommGroup V] [Module k V] [AddTorsor V P] {m n : ℕ} [NeZero m]
+    [NeZero n] {s : Simplex k P m} {t : Simplex k P n} {a : Fin (n + 1)} {x : P}
+    (h : s.closedInterior ⊆ t.closedInterior)
+    (hs : ¬ s.closedInterior ⊆ (t.faceOpposite a).closedInterior) (hxs : x ∈ s.closedInterior)
+    (hx : x ∈ (t.faceOpposite a).closedInterior) :
+    (∃ b, (s.faceOpposite b).closedInterior ⊆ (t.faceOpposite a).closedInterior ∧
+        x ∈ (s.faceOpposite b).closedInterior) ∨
+      ∃ b c, b ≠ c ∧ x ∈ (s.faceOpposite b).closedInterior ∧
+        x ∈ (s.faceOpposite c).closedInterior := by
+  -- An affine combination of vertices lies in a closed facet iff the opposite weight vanishes.
+  have hface {l : ℕ} [NeZero l] (u : Simplex k P l) {w : Fin (l + 1) → k} (hw1 : ∑ i, w i = 1)
+      (hw : ∀ i, 0 ≤ w i) (i : Fin (l + 1)) :
+      univ.affineCombination k u.points w ∈ (u.faceOpposite i).closedInterior ↔ w i = 0 := by
+    rw [faceOpposite, u.affineCombination_mem_closedInterior_face_iff_nonneg _ hw1]
+    simp [hw]
+  choose W hW1 hW hWs using fun i ↦ h (s.point_mem_closedInterior i)
+  obtain ⟨w, hw1, hw, rfl⟩ := hxs
+  obtain ⟨hsum, hcomb⟩ := affineCombination_points_eq_of_forall_eq hW1 hWs hw1
+  have hnn (i : Fin (m + 1)) (j : Fin (n + 1)) : 0 ≤ w i * W i j :=
+    mul_nonneg (hw i).1 (hW i j).1
+  -- At `x` the weights of the vertices of `s` off the facet of `t` vanish.
+  have hzero (i : Fin (m + 1)) (hi : W i a ≠ 0) :
+      univ.affineCombination k s.points w ∈ (s.faceOpposite i).closedInterior := by
+    rw [← hcomb, hface t hsum (fun j ↦ sum_nonneg fun i _ ↦ hnn i j),
+      sum_eq_zero_iff_of_nonneg fun i _ ↦ hnn i a] at hx
+    rw [hface s hw1 fun i ↦ (hw i).1]
+    by_contra hwi
+    exact (mul_pos ((hw i).1.lt_of_ne' hwi) ((hW i a).1.lt_of_ne' hi)).ne' (hx i (mem_univ i))
+  have hmem (i : Fin (m + 1)) : s.points i ∈ (t.faceOpposite a).closedInterior ↔ W i a = 0 := by
+    rw [← hWs i, hface t (hW1 i) fun j ↦ (hW i j).1]
+  simp only [closedInterior_subset_iff_forall_points_mem, hmem, not_forall] at hs
+  obtain ⟨b, hb⟩ := hs
+  by_cases hc : ∃ c, b ≠ c ∧ W c a ≠ 0
+  · obtain ⟨c, hbc, hc⟩ := hc
+    exact .inr ⟨b, c, hbc, hzero b hb, hzero c hc⟩
+  · push Not at hc
+    refine .inl ⟨b, closedInterior_subset_iff_forall_points_mem.2 fun i ↦ ?_, hzero b hb⟩
+    obtain ⟨l, hl, hli⟩ := (s.range_faceOpposite_points b).subset (Set.mem_range_self i)
+    exact hli ▸ (hmem l).2 (hc l (Ne.symm hl))
 
 /-- Nested simplices of the same dimension are parallel: their vertices span the same direction. -/
 theorem vectorSpan_range_points_eq_of_closedInterior_subset {𝕜 V P : Type*} [DivisionRing 𝕜]

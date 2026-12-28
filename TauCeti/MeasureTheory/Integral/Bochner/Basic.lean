@@ -785,8 +785,8 @@ theorem setIntegral_norm_add_sq_le {X F : Type*} [MeasurableSpace X] {μ : Measu
   simpa only [Pi.add_apply, mul_add] using this
 
 /-- **Young's inequality for the squared `L²` norm of a sum**:
-`∫ ‖u + v‖² ≤ (1 + δ) ∫ ‖u‖² + (1 + δ⁻¹) ∫ ‖v‖²` for `v ∈ L²` and `δ > 0`. If `u` is not square
-integrable, both integrals containing it are zero. -/
+`∫ ‖u + v‖² ≤ (1 + δ) ∫ ‖u‖² + (1 + δ⁻¹) ∫ ‖v‖²` for `u` almost everywhere strongly measurable,
+`v ∈ L²` and `δ > 0`. If `u` is not square integrable, both integrals containing it are zero. -/
 theorem integral_norm_add_sq_le {X F : Type*} [MeasurableSpace X] {μ : Measure X}
     [NormedAddCommGroup F] {u v : X → F} (hu : AEStronglyMeasurable u μ) (hv : MemLp v 2 μ) {δ : ℝ}
     (hδ : 0 < δ) :
@@ -802,14 +802,9 @@ theorem integral_norm_add_sq_le {X F : Type*} [MeasurableSpace X] {μ : Measure 
     ← integral_add (hu'.const_mul _) (hv'.const_mul _)]
   refine integral_mono_of_nonneg (ae_of_all _ fun x ↦ sq_nonneg _)
     ((hu'.const_mul _).add (hv'.const_mul _)) (ae_of_all _ fun x ↦ ?_)
-  have h : 0 ≤ (δ * ‖u x‖ - ‖v x‖) ^ 2 * δ⁻¹ := by positivity
-  have h' : (δ * ‖u x‖ - ‖v x‖) ^ 2 * δ⁻¹ =
-      δ * ‖u x‖ ^ 2 - 2 * (‖u x‖ * ‖v x‖) + δ⁻¹ * ‖v x‖ ^ 2 := by
-    field_simp
-    ring
   have := pow_le_pow_left₀ (norm_nonneg _) (norm_add_le (u x) (v x)) 2
   dsimp only
-  linarith [add_sq ‖u x‖ ‖v x‖]
+  linarith [add_sq ‖u x‖ ‖v x‖, two_mul_le_add_mul_sq (a := ‖u x‖) (b := ‖v x‖) hδ]
 
 /-- **Transferring a square-mean decay estimate.** Let `s ⊆ S`, and suppose that `K` satisfies the
 decay estimate `∫_s ‖K - k‖² ≤ D q ∫_S ‖K - c‖²` with `0 ≤ D` and `0 ≤ q ≤ 1`, and that the

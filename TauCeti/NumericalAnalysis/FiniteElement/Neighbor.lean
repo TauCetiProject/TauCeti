@@ -236,17 +236,27 @@ theorem sum_elim_neighborFacet_le {K : Type*} [Field K] [LinearOrder K] [IsStric
 
 /-- For nonnegative data on the cells of a mesh in `ℝᵈ`, summing the data of the two cells of every
 interior facet over all oriented facets counts each cell at most `2 (d + 1)` times. -/
-theorem sum_elim_neighborFacet_add_le {K : Type*} [Field K] [LinearOrder K]
-    [IsStrictOrderedRing K] {E : Fin M.numCells → K} (hE : ∀ i, 0 ≤ E i) :
+theorem sum_elim_neighborFacet_add_le {K : Type*} [Semiring K] [PartialOrder K]
+    [IsOrderedAddMonoid K] {E : Fin M.numCells → K} (hE : ∀ i, 0 ≤ E i) :
     ∑ i, ∑ a, (M.neighborFacet i a).elim 0 (fun p ↦ E i + E p.1) ≤ 2 * (d + 1) * ∑ i, E i := by
-  have h := M.sum_elim_neighborFacet_mean fun p ↦ 2 * E p.1
+  -- Exchanging the two orientations turns the data of the neighbours into those of the cells.
+  have h := M.sum_elim_neighborFacet_comm fun _ q ↦ E q.1
   rw [Fintype.sum_prod_type, Fintype.sum_prod_type] at h
-  calc _ ≤ ∑ i, ∑ a, (M.neighborFacet i a).elim (2 * E i) (fun p ↦ (2 * E i + 2 * E p.1) / 2) := by
-        refine Finset.sum_le_sum fun i _ ↦ Finset.sum_le_sum fun a _ ↦ ?_
-        cases M.neighborFacet i a with
-        | none => exact mul_nonneg zero_le_two (hE i)
-        | some p => exact (by simp only [Option.elim_some]; ring : _ = _).le
-    _ = _ := h.trans (by simp [Finset.mul_sum, mul_left_comm, mul_assoc])
+  have hle : ∑ i, ∑ a, (M.neighborFacet i a).elim 0 (fun _ ↦ E i) ≤ (d + 1) * ∑ i, E i := by
+    calc _ ≤ ∑ i, ∑ _a : Fin (d + 1), E i := by
+          refine Finset.sum_le_sum fun i _ ↦ Finset.sum_le_sum fun a _ ↦ ?_
+          cases M.neighborFacet i a with
+          | none => exact hE i
+          | some p => exact le_rfl
+      _ = _ := by simp [Finset.mul_sum]
+  calc _ = ∑ i, ∑ a, (M.neighborFacet i a).elim 0 (fun _ ↦ E i) +
+        ∑ i, ∑ a, (M.neighborFacet i a).elim 0 (fun p ↦ E p.1) := by
+        simp only [← Finset.sum_add_distrib]
+        refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun a _ ↦ ?_
+        cases M.neighborFacet i a <;> simp
+    _ ≤ _ := by
+        rw [h, mul_assoc, two_mul]
+        exact add_le_add hle hle
 
 section
 

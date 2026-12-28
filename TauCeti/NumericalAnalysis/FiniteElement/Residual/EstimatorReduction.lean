@@ -325,15 +325,7 @@ private theorem IsRefinement.sum_setIntegral_jump_sq_le (h : M.IsRefinement M')
     · refine le_of_eq_of_le ?_ (Finset.single_le_sum (fun a _ ↦ h0 a) (Finset.mem_univ a))
       rw [ite_eq_left hF]
       simp only [T, ← hn, Option.elim_map, Function.comp_def, hν]
-  have hprod : ∑ j with h.parent j = i, ∑ b, (∫ x in ((M'.cell j).faceOpposite b).closedInterior,
-      jump(M', (D ∘ h.parent), (q ∘ h.parent), j, b, x) ^ 2 ∂μHE[d - 1]) =
-      ∑ p : Fin M'.numCells × Fin (d + 1) with h.parent p.1 = i,
-        ∫ x in ((M'.cell p.1).faceOpposite p.2).closedInterior, jump(M', (D ∘ h.parent),
-          (q ∘ h.parent), p.1, p.2, x) ^ 2 ∂μHE[d - 1] := by
-    simp only [Finset.sum_filter, Fintype.sum_prod_type]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    split_ifs <;> simp
-  rw [hprod]
+  rw [← Finset.sum_product', ← Finset.filter_product_left, Finset.univ_product_univ]
   refine (Finset.sum_le_sum fun p hp ↦ hle p (Finset.mem_filter.1 hp).2).trans ?_
   rw [Finset.sum_comm]
   refine Finset.sum_le_sum fun a _ ↦ ?_
@@ -425,9 +417,7 @@ theorem IsRefinement.sum_residualIndicatorSq_le (h : M.IsRefinement M')
           (h.closedInterior_subset_parent j)
           (M.cell _).isCompact_closedInterior.measure_lt_top.ne) hd
   rw [← Finset.sum_fiberwise Finset.univ h.parent]
-  have hite (g : Fin M.numCells → ℝ) : ∑ i ∈ S, g i = ∑ i, if i ∈ S then g i else 0 := by
-    rw [Finset.sum_ite_mem, Finset.univ_inter]
-  rw [hite, Finset.mul_sum, ← Finset.sum_sub_distrib]
+  rw [← Fintype.sum_ite_mem S, Finset.mul_sum, ← Finset.sum_sub_distrib]
   refine Finset.sum_le_sum fun i _ ↦ (hstep i).trans_eq ?_
   split_ifs <;> ring
 

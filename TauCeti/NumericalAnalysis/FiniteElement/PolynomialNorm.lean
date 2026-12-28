@@ -33,7 +33,7 @@ For a function `f` integrable on the simplex, `polynomialMoment` is the linear f
 
 The flux `B ∇r` of a polynomial `r` under a constant matrix `B` has components in every Lᵖ
 (`Affine.Simplex.memLp_euclideanHausdorffMeasure_inner_toEuclideanCLM_gradient`), and its squared
-`L²` norm is bounded by that of `∇r`
+`L²` norm is at most `Λ²` times that of `∇r` if `‖B‖ ≤ Λ`
 (`Affine.Simplex.setIntegral_norm_toEuclideanCLM_gradient_sq_le`).
 -/
 
