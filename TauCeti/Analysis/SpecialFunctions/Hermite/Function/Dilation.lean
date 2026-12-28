@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Orthonormal
 import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Ladder
+import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Oscillator
 
 /-!
 # Dilated Hermite functions
@@ -23,6 +24,7 @@ function `ψₖ` (`TauCeti.hermiteFunction`) under the dilation by `c`, normaliz
 
 * `TauCeti.hasDerivAt_dilatedHermiteFunction` (and its `deriv` form
   `TauCeti.deriv_dilatedHermiteFunction`): the derivative ladder relation.
+* `TauCeti.hasDerivAt_deriv_dilatedHermiteFunction`: the Hermite equation at the scale `c`.
 * `TauCeti.memLp_two_dilatedHermiteFunction`: the dilated Hermite functions are square
   integrable.
 * `TauCeti.integral_dilatedHermiteFunction_mul_dilatedHermiteFunction`: for `0 < c` the dilated
@@ -99,6 +101,20 @@ theorem deriv_dilatedHermiteFunction (c : ℝ) (k : ℕ) (x : ℝ) :
       c * √(k / 2) * dilatedHermiteFunction c (k - 1) x -
         c * √((k + 1) / 2) * dilatedHermiteFunction c (k + 1) x :=
   (hasDerivAt_dilatedHermiteFunction c k x).deriv
+
+/-- **The Hermite equation of the dilated Hermite functions**:
+`φₖ''(x) = c² ((c x)² - (2k + 1)) φₖ(x)`. -/
+theorem hasDerivAt_deriv_dilatedHermiteFunction (c : ℝ) (k : ℕ) (x : ℝ) :
+    HasDerivAt (deriv (dilatedHermiteFunction c k))
+      (c ^ 2 * ((c * x) ^ 2 - (2 * k + 1)) * dilatedHermiteFunction c k x) x := by
+  have hd : deriv (dilatedHermiteFunction c k) =
+      fun y ↦ √c * (c * deriv (hermiteFunction k) (c * y)) := funext fun y ↦ by
+    have h := deriv_const_mul_field (x := y) (v := fun y ↦ hermiteFunction k (c * y)) √c
+    rwa [deriv_comp_mul_left, smul_eq_mul] at h
+  rw [hd, dilatedHermiteFunction_def]
+  refine ((((hasDerivAt_deriv_hermiteFunction k (c * x)).comp x
+    ((hasDerivAt_id x).const_mul c)).const_mul c).const_mul √c).congr_deriv ?_
+  ring
 
 /-- The derivatives of the dilated Hermite functions are integrable. -/
 theorem integrable_deriv_dilatedHermiteFunction (c : ℝ) (k : ℕ) :

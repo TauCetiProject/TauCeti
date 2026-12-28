@@ -126,6 +126,17 @@ theorem goeKernel_apply_one_zero (m : ℕ) (x y : ℝ) :
     hermiteKernel_comm]
   ring
 
+/-- **The lower right entry of the GOE kernel is a primitive of the upper right one**, apart from
+its jump on the diagonal: `K(x, y)₁₁ = ∫_y^x K(t, y)₀₁ dt - sign(x - y) / 2`. -/
+theorem goeKernel_apply_one_one_eq_integral (m : ℕ) (x y : ℝ) :
+    goeKernel m x y 1 1 =
+      (∫ t in y..x, goeKernel m t y 0 1) - (SignType.sign (x - y) : ℝ) / 2 := by
+  rw [goeKernel_def, skewHermiteKernel_apply_one_one_eq_integral]
+
+/-- The GOE kernel is skew: `K(y, x)ᵀ = -K(x, y)`. -/
+theorem goeKernel_transpose (m : ℕ) (x y : ℝ) : (goeKernel m y x)ᵀ = -goeKernel m x y := by
+  rw [goeKernel_def, skewHermiteKernel_transpose]
+
 /-- The GOE kernel of size `2m` is a Pfaffian projection kernel of rank `2m`. -/
 theorem isPfaffianProjectionKernel_goeKernel (m : ℕ) :
     IsPfaffianProjectionKernel (goeKernel m) volume (2 * m) := by

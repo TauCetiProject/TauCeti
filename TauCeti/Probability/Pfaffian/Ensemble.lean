@@ -29,6 +29,8 @@ are the Pfaffians `pf [K (yᵢ, yⱼ)]` at `k` points. The probability that no p
 
 * `TauCeti.fredholmPfaffian_restrict`, `TauCeti.fredholmPfaffian_eq_sum_range`: the Fredholm
   Pfaffian on a set, and as a finite sum when the Pfaffians vanish at more than `n` points.
+* `TauCeti.fredholmPfaffian_map`, `TauCeti.fredholmPfaffian_smul_measure`: change of variables, and
+  scalings of the reference measure as gauge changes of the kernel.
 * `TauCeti.IsPfaffianProjectionKernel.isConsistentDensity`: the Pfaffians of `K` are the
   correlation functions of the ensemble.
 * `TauCeti.IsConsistentDensity.measureReal_particleCount_eq_zero_eq_fredholmPfaffian`: gap
@@ -47,7 +49,7 @@ public section
 noncomputable section
 
 open MeasureTheory Finset
-open scoped ENNReal Nat
+open scoped ENNReal NNReal Nat
 
 namespace TauCeti
 
@@ -94,6 +96,32 @@ theorem fredholmPfaffian_zero_measure {𝕜 : Type*} [RCLike 𝕜]
   · have : (Measure.pi fun _ : Fin k ↦ (0 : Measure E)) = 0 :=
       Measure.pi_eq_zero_of_eq_zero (k := ⟨0, hk⟩) rfl
     simp [this]
+
+/-- **Change of variables in the Fredholm Pfaffian.** The Fredholm Pfaffian of `K` with respect to
+the image of `μ` under a measurable equivalence `e` is that of `K (e x) (e y)` with respect to
+`μ`. -/
+theorem fredholmPfaffian_map {𝕜 F : Type*} [RCLike 𝕜] [MeasurableSpace F]
+    (K : F → F → Matrix (Fin 2) (Fin 2) 𝕜) (μ : Measure E) [SigmaFinite μ] (e : E ≃ᵐ F) :
+    fredholmPfaffian K (μ.map e) = fredholmPfaffian (fun x y ↦ K (e x) (e y)) μ := by
+  rw [fredholmPfaffian_def, fredholmPfaffian_def]
+  refine tsum_congr fun k ↦ congrArg _ ?_
+  have := e.sigmaFinite_map (μ := μ)
+  have h := Measure.pi_map_pi (μ := fun _ : Fin k ↦ μ) (f := fun _ ↦ e)
+    fun _ ↦ e.measurable.aemeasurable
+  simp only [← h, kernelPfaffian_comp K e]
+  exact integral_map_equiv (MeasurableEquiv.piCongrRight fun _ : Fin k ↦ e) _
+
+/-- **Scalings of the reference measure.** The Fredholm Pfaffian of `K` with respect to `c μ` is
+that of the gauge change `D * K x y * D`, `D = diagonal ![c, 1]`, with respect to `μ`. -/
+theorem fredholmPfaffian_smul_measure {𝕜 : Type*} [RCLike 𝕜]
+    (K : E → E → Matrix (Fin 2) (Fin 2) 𝕜) (μ : Measure E) [SigmaFinite μ] (c : ℝ≥0) :
+    fredholmPfaffian K (c • μ) = fredholmPfaffian (fun x y ↦
+      Matrix.diagonal ![((c : ℝ) : 𝕜), 1] * K x y * Matrix.diagonal ![((c : ℝ) : 𝕜), 1]) μ := by
+  rw [fredholmPfaffian_def, fredholmPfaffian_def]
+  refine tsum_congr fun k ↦ congrArg _ ?_
+  simp only [kernelPfaffian_diagonal_mul_mul_diagonal fun _ ↦ ![((c : ℝ) : 𝕜), 1]]
+  rw [Measure.pi_smul, integral_smul_nnreal_measure, integral_const_mul]
+  simp [NNReal.smul_def, RCLike.real_smul_eq_coe_mul]
 
 namespace IsPfaffianProjectionKernel
 
