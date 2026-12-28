@@ -378,7 +378,7 @@ theorem InOint.tensor (hM : InOint D q M) (hN : InOint D q N) :
     obtain ⟨r, hr⟩ := ht
     obtain ⟨s, hs⟩ := ht'
     exact ⟨r + s, fun w hw => by
-      rw [smul_add, list_prod_map_e_smul_eq_zero_of_le hr (by omega),
-        list_prod_map_e_smul_eq_zero_of_le hs (by omega), add_zero]⟩
+      rw [smul_add, list_prod_map_smul_eq_zero_of_le_length hr (by omega),
+        list_prod_map_smul_eq_zero_of_le_length hs (by omega), add_zero]⟩
 
 end TauCeti.QuantizedEnvelopingAlgebra

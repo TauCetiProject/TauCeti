@@ -25,6 +25,8 @@ This file records general-purpose facts about open subsets of schemes.
 * `AlgebraicGeometry.Scheme.Opens.preirreducibleSpace` and
   `AlgebraicGeometry.Scheme.Opens.irreducibleSpace`: an open subscheme of a preirreducible scheme
   is preirreducible, and a nonempty open subscheme of an irreducible scheme is irreducible.
+* `AlgebraicGeometry.Scheme.Opens.isIso_ι_top`: the inclusion of the open subscheme `⊤` is an
+  isomorphism.
 * `AlgebraicGeometry.IsAffineOpen.presheaf_map_fromSpec_appIso_hom` identifies restriction of
   structure-sheaf sections along the affine chart `Spec Γ(X, U)`.
 * `AlgebraicGeometry.Scheme.Hom.disjoint_preimage` and
@@ -936,6 +938,10 @@ lemma Scheme.opensRange_homOfLE_sup_eq_top {T V W : X.Opens} (hV : V ≤ T) (hW 
     (h : T ≤ V ⊔ W) : (X.homOfLE hV).opensRange ⊔ (X.homOfLE hW).opensRange = ⊤ := by
   simpa only [Scheme.opensRange_homOfLE, ← Scheme.Hom.preimage_sup, Scheme.Opens.ι_preimage_self,
     top_le_iff] using T.ι.preimage_mono h
+
+/-- The inclusion of the open subscheme `⊤` is an isomorphism. -/
+instance Scheme.Opens.isIso_ι_top : IsIso (⊤ : X.Opens).ι :=
+  X.topIso.isIso_hom
 
 /-- Intersecting a fixed open with two nested opens preserves their inclusion. -/
 theorem Scheme.Opens.ι_image_preimage_mono {V W : X.Opens} (h : W ≤ V) (T : X.Opens) :

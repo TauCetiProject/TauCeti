@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.CohomologicalDimension.Basic
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Additive
+import TauCeti.RepresentationTheory.Homological.ContCohomology.CohomologicalDimension.ClosedSubgroup
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Coinduced.Torsion
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Inflation.Acyclic
 
@@ -15,12 +16,14 @@ import TauCeti.RepresentationTheory.Homological.ContCohomology.Inflation.Acyclic
 
 For a closed normal subgroup `N` of a profinite group `G`, the `p`-cohomological dimensions satisfy
 `cd_p G ≤ cd_p N + cd_p (G ⧸ N)`. The bound reduces the cohomological dimension of a group to
-those of a normal subgroup and of the quotient by it.
+those of a normal subgroup and of the quotient by it. For a continuous homomorphism `f : G → H` of
+profinite groups it gives `cd_p G ≤ cd_p (ker f) + cd_p H`.
 
 ## Main results
 
 * `TauCeti.CohomologicalDimensionLE.of_subgroup_quotient`: the bound for the vanishing predicates.
 * `TauCeti.cohomologicalDimensionAt_le_add_quotient`: the inequality in `ℕ∞`.
+* `TauCeti.cohomologicalDimensionAt_le_ker_add`: the inequality for the kernel of a homomorphism.
 
 ## References
 
@@ -95,5 +98,17 @@ theorem cohomologicalDimensionAt_le_add_quotient (hN : IsClosed (N : Set G)) :
   rw [← ha, ← hb, ← Nat.cast_add, cohomologicalDimensionAt_le_iff]
   exact ((cohomologicalDimensionAt_le_iff p N a).1 ha.ge).of_subgroup_quotient
     ((cohomologicalDimensionAt_le_iff p (G ⧸ N) b).1 hb.ge) hN
+
+/-- **`cd_p G ≤ cd_p (ker f) + cd_p H`** for a continuous homomorphism `f : G → H` of profinite
+groups, which need not be surjective: `G ⧸ ker f` embeds in `H`. -/
+theorem cohomologicalDimensionAt_le_ker_add {H : Type u} [Group H] [TopologicalSpace H]
+    [IsTopologicalGroup H] [CompactSpace H] [TotallyDisconnectedSpace H] (f : G →ₜ* H) :
+    cohomologicalDimensionAt.{u} p G ≤
+      cohomologicalDimensionAt.{u} p f.toMonoidHom.ker + cohomologicalDimensionAt.{u} p H := by
+  have hker : IsClosed (f.toMonoidHom.ker : Set G) := isClosed_singleton.preimage f.continuous
+  refine (cohomologicalDimensionAt_le_add_quotient hker).trans (add_le_add_right ?_ _)
+  exact cohomologicalDimensionAt_le_of_injective
+    ⟨QuotientGroup.kerLift f.toMonoidHom, f.continuous.quotient_lift _⟩
+    (QuotientGroup.kerLift_injective _)
 
 end TauCeti

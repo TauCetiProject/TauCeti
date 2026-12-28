@@ -45,6 +45,8 @@ definitions with the model as an explicit argument, not global instances.
 ## Main definitions
 
 * `TauCeti.SpinCStructure.isoClassAddAction`: the action of `H²(M; ℤ)` by twisting.
+* `TauCeti.SpinCStructure.isoClassFiberOrientationAddAction`: the action on classes with a fixed
+  orientation.
 * `TauCeti.SpinCStructure.isoClassAddTorsor`: the torsor of classes with a fixed orientation.
 
 ## Main results
@@ -222,6 +224,30 @@ theorem vadd_left_injective (c : IsoClass F V n) :
   simp only [circleBundleTransitionClass_vadd_mk] at hab
   exact (nonempty_twist_equiv_twist_iff IM P Q s).1 (mk_eq_mk_iff.1 hab)
 
+/-- The action of `H²(M; ℤ)` by twisting on the isomorphism classes of `Spinᶜ` structures which
+induce a given orientation `σ` of `V`. It is not an instance, since the model with corners cannot
+be inferred. -/
+@[implicit_reducible]
+def isoClassFiberOrientationAddAction (o : Orientation ℝ (EuclideanSpace ℝ (Fin n)) (Fin n))
+    (σ : ∀ x, Orientation ℝ (V x) (Fin n)) :
+    AddAction (H²(M; ℤ))
+      {c : IsoClass F V n // c.fiberOrientation det_toSpecialOrthogonal_pos o = σ} :=
+  letI := isoClassAddAction IM (F := F) (V := V) (n := n)
+  { vadd a c := ⟨a +ᵥ c.val, (fiberOrientation_vadd IM a c.val o).trans c.property⟩
+    zero_vadd c := Subtype.ext (zero_vadd _ c.val)
+    add_vadd a b c := Subtype.ext (add_vadd a b c.val) }
+
+/-- The action on `Spinᶜ` structures with a fixed orientation is the action on classes. -/
+@[simp]
+theorem coe_vadd_isoClassFiberOrientationAddAction
+    (o : Orientation ℝ (EuclideanSpace ℝ (Fin n)) (Fin n)) (σ : ∀ x, Orientation ℝ (V x) (Fin n))
+    (a : H²(M; ℤ))
+    (c : {c : IsoClass F V n // c.fiberOrientation det_toSpecialOrthogonal_pos o = σ}) :
+    letI := isoClassAddAction IM (F := F) (V := V) (n := n)
+    letI := isoClassFiberOrientationAddAction IM (F := F) o σ
+    (a +ᵥ c).val = a +ᵥ c.val :=
+  (rfl)
+
 /-! ### The torsor -/
 
 section Torsor
@@ -268,9 +294,7 @@ def isoClassAddTorsor (σ : ∀ x, Orientation ℝ (V x) (Fin n))
     AddTorsor (H²(M; ℤ))
       {c : IsoClass F V n // c.fiberOrientation det_toSpecialOrthogonal_pos o = σ} :=
   letI := isoClassAddAction IM (F := F) (V := V) (n := n)
-  { vadd a c := ⟨a +ᵥ c.val, (fiberOrientation_vadd IM a c.val o).trans c.property⟩
-    zero_vadd c := Subtype.ext (zero_vadd _ c.val)
-    add_vadd a b c := Subtype.ext (add_vadd a b c.val)
+  { isoClassFiberOrientationAddAction IM o σ with
     vsub d c := (existsUnique_vadd_eq IM o (c.property.trans d.property.symm)).choose
     nonempty := hne
     vsub_vadd' d c := Subtype.ext
