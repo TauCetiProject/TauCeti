@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Module.DoubleDual
 public import TauCeti.Probability.RandomSums.Norm
 import Mathlib.Analysis.LocallyConvex.Bipolar
 import TauCeti.Analysis.LocallyConvex.WeakDual.Basic
+import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Analysis.Normed.Operator.Norming
 import TauCeti.Probability.RandomSums.Norm.Map
 import TauCeti.Probability.RandomSums.Norm.Semicontinuity
@@ -128,14 +129,15 @@ theorem lawNorm_inclusionInDoubleDual {V : Type*} [SeminormedAddCommGroup V] [No
 /-- The random norm is weakly lower semicontinuous: if every coordinate of a net of tuples
 converges weakly, then the random norm of the limit tuple is at most the lower limit of the random
 norms. The coefficient law and the exponent are arbitrary. -/
-theorem lawNorm_le_liminf_of_tendsto_dual {α : Type*} {l : Filter α} (ν : Measure 𝕜) (s : ℝ≥0∞)
-    {x : α → ι → E} {y : ι → E}
-    (hx : ∀ i (f : StrongDual 𝕜 E), Tendsto (fun a ↦ f (x a i)) l (𝓝 (f (y i)))) :
+theorem lawNorm_le_liminf_of_tendsto_dual {V : Type*} [SeminormedAddCommGroup V] [NormedSpace 𝕜 V]
+    {α : Type*} {l : Filter α} (ν : Measure 𝕜) (s : ℝ≥0∞) {x : α → ι → V} {y : ι → V}
+    (hx : ∀ i (f : StrongDual 𝕜 V), Tendsto (fun a ↦ f (x a i)) l (𝓝 (f (y i)))) :
     lawNorm ν s y ≤ l.liminf fun a ↦ lawNorm ν s (x a) := by
   -- Weak convergence is pointwise convergence of the images in the bidual.
+  let : NormedAddCommGroup (StrongDual 𝕜 V) := ContinuousLinearMap.normedAddCommGroup
   have h := lawNorm_le_liminf_of_tendsto_apply ν s
-    (f := fun a i ↦ NormedSpace.inclusionInDoubleDual 𝕜 E (x a i))
-    (g := fun i ↦ NormedSpace.inclusionInDoubleDual 𝕜 E (y i))
+    (f := fun a i ↦ NormedSpace.inclusionInDoubleDual 𝕜 V (x a i))
+    (g := fun i ↦ NormedSpace.inclusionInDoubleDual 𝕜 V (y i))
     (by simpa only [NormedSpace.dual_def] using hx)
   simpa only [lawNorm_inclusionInDoubleDual] using h
 
