@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Distribution.WaveFrontSet.Pushforward
 public import TauCeti.Geometry.Manifold.ContMDiffMap.ChartPreimage
+public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Opens
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.BundlePushforward
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
@@ -172,6 +173,27 @@ theorem ne_zero_of_mem_covectorPushforward (hΓ0 : ∀ p ∈ Γ, p.snd ≠ 0)
   · intro hp0
     exact hΓ0 _ h ((congrArg (· ∘L mfderiv I J f x) hp0).trans (ContinuousLinearMap.zero_comp _))
   · exact h.1
+
+/-- The covectors of an open subset `U` whose image in `T*X` lies in `Γ`, pushed forward along the
+inclusion of `U`, lie in `Γ`. -/
+theorem covectorPushforward_subtypeVal_subset (U : Opens X) (C : Set U) :
+    covectorPushforward (⟨Subtype.val, contMDiff_subtypeVal⟩ : C^∞⟮I, U; I, X⟯) C
+      (TauCeti.CotangentBundle.openInclusion U ⁻¹' Γ) ⊆ Γ := by
+  rintro ⟨y, η⟩ hp
+  obtain ⟨x, -, rfl, h⟩ := mem_covectorPushforward.1 hp
+  rw [coeFn_mk, TauCeti.Manifold.mfderiv_subtype_val] at h
+  have hη : TauCeti.CotangentBundle.openInclusion U (TotalSpace.mk x
+      (η ∘L (TauCeti.Manifold.tangentSpaceOpenEquiv (I := I) x).toContinuousLinearMap)) =
+        TotalSpace.mk (x : X) η :=
+    TauCeti.CotangentBundle.ext (TauCeti.CotangentBundle.proj_openInclusion U _) fun v ↦
+      (TauCeti.CotangentBundle.openInclusion_snd_apply U _ v).trans
+        (congrArg η ((TauCeti.Manifold.tangentSpaceOpenEquiv (I := I) x).apply_symm_apply v))
+  rcases h with h | ⟨h0, h⟩
+  · rwa [mem_preimage, hη] at h
+  · refine absurd ?_ h0
+    have := (TauCeti.CotangentBundle.openInclusion_snd_eq_zero_iff U (z := TotalSpace.mk x
+      (η ∘L (TauCeti.Manifold.tangentSpaceOpenEquiv (I := I) x).toContinuousLinearMap))).2 h
+    rwa [hη] at this
 
 end ContMDiffMap
 
