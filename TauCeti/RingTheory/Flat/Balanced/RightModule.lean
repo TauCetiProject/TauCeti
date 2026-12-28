@@ -31,7 +31,7 @@ left `A`-modules.
 * `TauCeti.Module.BalancedFlat.exists_isBalancedAlong_extension`: if `N` is flat, then balanced
   biadditive maps `N × L → P` into a divisible group extend from a submodule `L` of `M` to `N × M`.
 * `TauCeti.Module.balancedFlat_mulOpposite_of_exists_extension`: conversely, `N` is flat if balanced
-  biadditive maps `N × L → ℚ ⧸ ℤ` extend to `N × A` for every left ideal `L`.
+  biadditive maps `N × L → ℚ ⧸ ℤ` extend to `N × A` for every finitely generated left ideal `L`.
 * `TauCeti.BalancedTensorProduct.eq_zero_of_forall_rTensor_proj_eq_zero`: over a left noetherian
   ring, `(∏ i, N i) ⊗_A M → ∏ i, (N i ⊗_A M)` is injective for flat right modules `N i` and *every*
   left module `M`. For finitely presented `M` the map is bijective over any ring and for any right
@@ -120,16 +120,17 @@ theorem BalancedFlat.exists_isBalancedAlong_extension [BalancedFlat Aᵐᵒᵖ N
   exact (curryAddHom_apply χ n (l : M)).trans this
 
 /-- A right `A`-module `N` is flat if balanced biadditive maps `N × L → ℚ ⧸ ℤ` extend to `N × A` for
-every left ideal `L` of `A`. -/
+every finitely generated left ideal `L` of `A`. -/
 theorem balancedFlat_mulOpposite_of_exists_extension {N : Type v} [AddCommGroup N] [Module Aᵐᵒᵖ N]
-    (H : ∀ (L : Ideal A) (φ : N →+ L →+ AddCircle (1 : ℚ)), φ.IsBalancedAlong (RingHom.id A) →
-      ∃ ψ : N →+ A →+ AddCircle (1 : ℚ), ψ.IsBalancedAlong (RingHom.id A) ∧
-        ∀ n (l : L), ψ n l = φ n l) :
+    (H : ∀ L : Ideal A, L.FG → ∀ φ : N →+ L →+ AddCircle (1 : ℚ),
+      φ.IsBalancedAlong (RingHom.id A) →
+        ∃ ψ : N →+ A →+ AddCircle (1 : ℚ), ψ.IsBalancedAlong (RingHom.id A) ∧
+          ∀ n (l : L), ψ n l = φ n l) :
     BalancedFlat Aᵐᵒᵖ N := by
   -- Injectivity of `N ⊗ L → N ⊗ A` is surjectivity on characters.
-  refine balancedFlat_mulOpposite_of_injective_lTensor fun L _ ↦
+  refine balancedFlat_mulOpposite_of_injective_lTensor fun L hL ↦
     CharacterModule.dual_surjective_iff_injective.mp fun χ ↦ ?_
-  obtain ⟨ψ, hψ, hψχ⟩ := H L (curryAddHom χ)
+  obtain ⟨ψ, hψ, hψχ⟩ := H L hL (curryAddHom χ)
     (isBalancedAlong_curryAddHom (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) χ)
   let ψ' : BalancedTensorProduct ℤ A N A →+ AddCircle (1 : ℚ) :=
     liftAddHom ψ fun a n l ↦ hψ a n l

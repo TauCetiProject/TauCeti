@@ -19,7 +19,7 @@ it can be checked along two homomorphisms whose images generate `R`
 
 * `TauCeti.BalancedTensorProduct.curryAddHom`: an additive map out of `N ⊗_A M`, as a balanced
   biadditive map on `N × M`. It is inverse to `TauCeti.BalancedTensorProduct.liftAddHom`.
-* `AddMonoidHom.powerPairing`: the biadditive map `(n, m) ↦ χ (k ↦ t (n k) m)` on `N^I × M` induced
+* `AddMonoidHom.piPairing`: the biadditive map `(n, m) ↦ χ (k ↦ t (n k) m)` on `N^I × M` induced
   by a biadditive map `t : N × M → T` and an additive map `χ` out of `T^I`.
 -/
 
@@ -42,7 +42,7 @@ variable {T I : Type*} [AddCommMonoid T]
 
 /-- The biadditive map `(n, m) ↦ χ (k ↦ t (n k) m)` on `N^I × M` induced by an additive map `χ` out
 of `T^I` and a biadditive map `t : N × M → T`. -/
-def powerPairing (χ : (I → T) →+ P) (t : N →+ M →+ T) : (I → N) →+ M →+ P :=
+def piPairing (χ : (I → T) →+ P) (t : N →+ M →+ T) : (I → N) →+ M →+ P :=
   AddMonoidHom.flip
     { toFun := fun m ↦ χ.comp ((t.flip m).compLeft I)
       map_zero' := AddMonoidHom.ext fun n ↦ (congrArg χ (funext fun k ↦ (t (n k)).map_zero)).trans
@@ -51,13 +51,13 @@ def powerPairing (χ : (I → T) →+ P) (t : N →+ M →+ T) : (I → N) →+ 
         (congrArg χ (funext fun k ↦ (t (n k)).map_add m m')).trans (χ.map_add _ _) }
 
 @[simp]
-theorem powerPairing_apply (χ : (I → T) →+ P) (t : N →+ M →+ T) (n : I → N) (m : M) :
-    χ.powerPairing t n m = χ fun k ↦ t (n k) m := (rfl)
+theorem piPairing_apply (χ : (I → T) →+ P) (t : N →+ M →+ T) (n : I → N) (m : M) :
+    χ.piPairing t n m = χ fun k ↦ t (n k) m := (rfl)
 
-/-- `χ.powerPairing t` is balanced along `i` if `t` is. -/
-theorem IsBalancedAlong.powerPairing {i : A →+* R} {t : N →+ M →+ T} (ht : t.IsBalancedAlong i)
-    (χ : (I → T) →+ P) : (χ.powerPairing t).IsBalancedAlong i := fun a n m ↦ by
-  simp only [powerPairing_apply, Pi.smul_apply, ht a]
+/-- `χ.piPairing t` is balanced along `i` if `t` is. -/
+theorem IsBalancedAlong.piPairing {i : A →+* R} {t : N →+ M →+ T} (ht : t.IsBalancedAlong i)
+    (χ : (I → T) →+ P) : (χ.piPairing t).IsBalancedAlong i := fun a n m ↦ by
+  simp only [piPairing_apply, Pi.smul_apply, ht a]
 
 end IsBalancedAlong
 
@@ -98,6 +98,24 @@ def curryAddHom (χ : BalancedTensorProduct k A N M →+ P) : N →+ M →+ P :=
 theorem curryAddHom_apply (χ : BalancedTensorProduct k A N M →+ P) (n : N) (m : M) :
     curryAddHom χ n m = χ (tmul k A n m) :=
   congrArg χ (mk_apply k A n m)
+
+section Inverse
+
+variable [SMul k A] [IsScalarTower k Aᵐᵒᵖ N] [IsScalarTower k A M]
+
+@[simp]
+theorem liftAddHom_curryAddHom (χ : BalancedTensorProduct k A N M →+ P)
+    (h : ∀ (a : A) n m, curryAddHom χ (op a • n) m = curryAddHom χ n (a • m)) :
+    liftAddHom (curryAddHom χ) h = χ :=
+  addHom_ext fun n m ↦ by rw [liftAddHom_tmul, curryAddHom_apply]
+
+@[simp]
+theorem curryAddHom_liftAddHom (φ : N →+ M →+ P)
+    (hφ : ∀ (a : A) n m, φ (op a • n) m = φ n (a • m)) :
+    curryAddHom (liftAddHom (k := k) φ hφ) = φ :=
+  AddMonoidHom.ext fun n ↦ AddMonoidHom.ext fun m ↦ by rw [curryAddHom_apply, liftAddHom_tmul]
+
+end Inverse
 
 /-- The biadditive map of an additive map out of `N ⊗_A M` is balanced along `i : A →+* R`, if the
 actions of `A` on `N` and `M` are restricted along `i` from actions of `R`. -/

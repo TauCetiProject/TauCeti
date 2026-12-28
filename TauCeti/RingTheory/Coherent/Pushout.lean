@@ -9,7 +9,7 @@ public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Pushout
 public import TauCeti.RingTheory.Coherent.Basic
 public import TauCeti.RingTheory.Flat.Balanced.Basic
 
-import TauCeti.Algebra.Category.Ring.Pushout
+import TauCeti.Algebra.Category.Ring.Pushout.Generation
 import TauCeti.LinearAlgebra.TensorProduct.Balanced.Pairing
 import TauCeti.RingTheory.Flat.Balanced.Pi
 import TauCeti.RingTheory.Flat.Balanced.RightModule
@@ -36,7 +36,7 @@ power `N = R^I` is flat as a right `R`-module. It is flat over `A` and over `B`.
 is an extension property for characters: a balanced biadditive map `N × L → ℚ ⧸ ℤ`, for a submodule
 `L` of a left `R`-module `M`, must extend to `N × M`. It extends to maps balanced over `A` and over
 `B`. Their difference factors through `N × M ⧸ L` and is balanced over `C`, so by the
-Mayer–Vietoris injection (`CategoryTheory.IsPushout.injective_changeBase_prod`) it is a sum of a map
+Mayer–Vietoris injection (`CategoryTheory.IsPushout.injective_mapOfComp_prod`) it is a sum of a map
 balanced over `A` and one balanced over `B`, and this corrects the two extensions to a common one.
 That `C` is noetherian is used to pass from the injection for `R` to the one for the power `R^I`.
 
@@ -81,9 +81,9 @@ private theorem exists_extension_of_glue
   -- The difference of the two extensions descends to `N × M ⧸ L`.
   let δ : N →+ (M ⧸ L) →+ ℚ⧸ℤ := AddMonoidHom.mk'
     (fun n ↦ QuotientAddGroup.lift L.toAddSubgroup ((ψA - ψB) n) fun l hl ↦ by
-      have h₁ := hAφ n ⟨l, hl⟩
-      have h₂ := hBφ n ⟨l, hl⟩
-      simp_all)
+      have h₁ : ψA n l = φ n ⟨l, hl⟩ := hAφ n ⟨l, hl⟩
+      have h₂ : ψB n l = φ n ⟨l, hl⟩ := hBφ n ⟨l, hl⟩
+      rw [sub_apply, AddMonoidHom.mem_ker, sub_apply, h₁, h₂, sub_self])
     fun n n' ↦ AddMonoidHom.ext fun y ↦ by
       obtain ⟨m, rfl⟩ := L.mkQ_surjective y
       exact DFunLike.congr_fun (map_add (ψA - ψB) n n') m
@@ -132,9 +132,9 @@ private theorem exists_injective_of_isPushout [IsNoetherianRing C]
         (I → BalancedExtension i M × BalancedExtension j M), Function.Injective J ∧
       ∀ (n : I → R) (m : M), J (BalancedTensorProduct.tmul ℤ C (fun k ↦ Scalars.of h (n k)) m) =
         fun k ↦ (tmul i (n k) m, tmul j (n k) m) := by
-  let κ := (changeBase (M := M) hf hCA).prod (changeBase hg hCB)
+  let κ := (mapOfComp (M := M) hf hCA).prod (mapOfComp hg hCB)
   have hκ : Function.Injective κ :=
-    sq.injective_changeBase_prod hf hg hA hB hCA hCB
+    sq.injective_mapOfComp_prod hf hg hA hB hCA hCB
   let J : BalancedTensorProduct ℤ C (I → Scalars h) M →+
       (I → BalancedExtension i M × BalancedExtension j M) :=
     AddMonoidHom.pi fun k ↦ κ.toAddMonoidHom.comp (BalancedTensorProduct.rTensor ℤ M
@@ -146,7 +146,7 @@ private theorem exists_injective_of_isPushout [IsNoetherianRing C]
       funext fun k ↦ ?_⟩
   · rw [← hJ, hz, Pi.zero_apply, _root_.map_zero]
   · rw [hJ, BalancedTensorProduct.rTensor_tmul, LinearMap.proj_apply, ← tmul_def,
-      LinearMap.prod_apply, Function.prod_apply, changeBase_tmul, changeBase_tmul]
+      LinearMap.prod_apply, Function.prod_apply, mapOfComp_tmul, mapOfComp_tmul]
 
 /-- Let `R` be the pushout of `A` and `B` over a left noetherian ring `C`, flat as a right
 `C`-module. Then every character of `R^I × M` balanced over `C` is a sum of one balanced over `A`
@@ -185,14 +185,26 @@ private theorem exists_eq_add_of_isPushout [IsNoetherianRing C]
   have htB : tB.IsBalancedAlong j := fun b r m ↦ by
     simp only [tB, AddMonoidHom.compr₂_apply, tmulHom_apply, op_smul_eq_mul]
     exact congrArg _ (tmul_smul r b m).symm
-  refine ⟨χ.powerPairing tA, χ.powerPairing tB, htA.powerPairing χ, htB.powerPairing χ,
+  refine ⟨χ.piPairing tA, χ.piPairing tB, htA.piPairing χ, htB.piPairing χ,
     AddMonoidHom.ext fun n ↦ AddMonoidHom.ext fun m ↦ ?_⟩
   have h₁ := DFunLike.congr_fun hχ
     (BalancedTensorProduct.tmul ℤ C (fun k ↦ Scalars.of h (n k)) m)
   rw [AddMonoidHom.comp_apply, BalancedTensorProduct.liftAddHom_tmul, hφ', hJ_tmul] at h₁
-  rw [← h₁, add_apply, add_apply, AddMonoidHom.powerPairing_apply,
-    AddMonoidHom.powerPairing_apply, ← _root_.map_add]
+  rw [← h₁, add_apply, add_apply, AddMonoidHom.piPairing_apply,
+    AddMonoidHom.piPairing_apply, ← _root_.map_add]
   exact congrArg χ (funext fun k ↦ by simp [tA, tB])
+
+/-- Over a left coherent ring `A`, if `R` is flat as a right `A`-module through `i : A →+* R`, then
+so is every power `R^I`, for the right action of `A` restricted along `i`. -/
+private theorem balancedFlat_pi_of_scalars [IsCoherentRing A] [Module.BalancedFlat Aᵐᵒᵖ (Scalars i)]
+    (I : Type u) [Module Aᵐᵒᵖ (I → R)]
+    (hN : ∀ (a : A) (n : I → R), op a • n = op (i a) • n) : Module.BalancedFlat Aᵐᵒᵖ (I → R) :=
+  have := Module.BalancedFlat.pi_of_isCoherentRing (A := A) (M := fun _ : I ↦ Scalars i)
+  .of_linearEquiv (M := I → Scalars i)
+    { AddEquiv.piCongrRight fun _ : I ↦ Scalars.of i with
+      map_smul' := fun a n ↦ funext fun k ↦ by
+        induction a using MulOpposite.rec' with
+        | _ a => simp [hN, Scalars.op_smul_of] }
 
 /-- Powers of an amalgam are flat. Let `R` be the pushout of the left coherent rings `A` and `B`
 over a left noetherian ring `C`. If `R` is flat as a right module over `A`, `B` and `C`, then every
@@ -204,17 +216,17 @@ private theorem balancedFlat_pi_of_isPushout [IsCoherentRing A] [IsCoherentRing 
     [Module.BalancedFlat Cᵐᵒᵖ (Scalars (i.comp f))] (I : Type u) :
     Module.BalancedFlat Rᵐᵒᵖ (I → R) := by
   have hg : j.comp g = i.comp f := (congrArg RingCat.Hom.hom sq.w).symm
-  -- `R^I` with its right actions of `A` and `B` is the power of `Scalars i` and `Scalars j`.
-  let _ : Module Aᵐᵒᵖ (I → R) := inferInstanceAs (Module Aᵐᵒᵖ (I → Scalars i))
-  let _ : Module Bᵐᵒᵖ (I → R) := inferInstanceAs (Module Bᵐᵒᵖ (I → Scalars j))
-  have : Module.BalancedFlat Aᵐᵒᵖ (I → R) :=
-    Module.BalancedFlat.pi_of_isCoherentRing (M := fun _ : I ↦ Scalars i)
-  have : Module.BalancedFlat Bᵐᵒᵖ (I → R) :=
-    Module.BalancedFlat.pi_of_isCoherentRing (M := fun _ : I ↦ Scalars j)
-  exact Module.balancedFlat_mulOpposite_of_exists_extension fun L φ hφ ↦
+  -- `A` and `B` act on `R^I` on the right through `i` and `j`.
+  let _ : Module Aᵐᵒᵖ (I → R) := Module.compHom _ (RingHom.op i)
+  let _ : Module Bᵐᵒᵖ (I → R) := Module.compHom _ (RingHom.op j)
+  have hA (a : A) (n : I → R) : op a • n = op (i a) • n := rfl
+  have hB (b : B) (n : I → R) : op b • n = op (j b) • n := rfl
+  have := balancedFlat_pi_of_scalars I hA
+  have := balancedFlat_pi_of_scalars I hB
+  exact Module.balancedFlat_mulOpposite_of_exists_extension fun L _ φ hφ ↦
     exists_extension_of_glue (h := i.comp f) sq.closure_range_union_range_eq_top L
-      (fun ψ hψ ↦ Module.BalancedFlat.exists_isBalancedAlong_extension (fun _ _ ↦ rfl) L hψ)
-      (fun ψ hψ ↦ Module.BalancedFlat.exists_isBalancedAlong_extension (fun _ _ ↦ rfl) L hψ)
+      (fun ψ hψ ↦ Module.BalancedFlat.exists_isBalancedAlong_extension hA L hψ)
+      (fun ψ hψ ↦ Module.BalancedFlat.exists_isBalancedAlong_extension hB L hψ)
       (fun ψ hψ ↦ exists_eq_add_of_isPushout sq rfl hg hψ) (fun c ↦ ⟨f c, rfl⟩)
       (fun c ↦ ⟨g c, (RingHom.congr_fun hg c).symm⟩) hφ
 

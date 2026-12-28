@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Category.Ring.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Defs
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Extension
 
-import TauCeti.Algebra.Category.Ring.Pushout
+import TauCeti.Algebra.Category.Ring.Pushout.Generation
 
 /-!
 # The Mayer–Vietoris injection for a pushout of rings
@@ -19,13 +19,13 @@ Let `R = A *_C B` be a pushout of rings, not necessarily commutative, and let `M
 
 `R ⊗_C M → (R ⊗_A M) × (R ⊗_B M)`
 
-is injective (`CategoryTheory.IsPushout.injective_changeBase_prod`). It is the first map of the
+is injective (`CategoryTheory.IsPushout.injective_mapOfComp_prod`). It is the first map of the
 Mayer–Vietoris sequence `0 → R ⊗_C M → (R ⊗_A M) × (R ⊗_B M) → M → 0`, and an ingredient in the
 proof that amalgams of coherent rings are coherent. No flatness or injectivity of the maps `C → A`
 and `C → B` is needed.
 
 The two components are instances of the `R`-linear map `R ⊗_C M → R ⊗_A M`, `r ⊗ m ↦ r ⊗ m`, for a
-factorization `C → A → R` of a ring homomorphism, `TauCeti.BalancedExtension.changeBase`.
+factorization `C → A → R` of a ring homomorphism, `TauCeti.BalancedExtension.mapOfComp`.
 
 ## Implementation notes
 
@@ -75,8 +75,8 @@ private theorem exists_ringHom_of_isPushout
   let ρ' : R →+* Module.End ℤ (M × T) := (LinearEquiv.conjRingEquiv e).toRingHom.comp ρ
   have hρ' (r : R) (m : M) (t : T) :
       ρ' r (m, t) = (r • m, r • t + (tmul h r m - tmul h 1 (r • m))) := by
-    have : ρ' r (m, t) = (r • m, r • (t + tmul h 1 m) - tmul h 1 (r • m)) := rfl
-    rw [this, smul_add, smul_tmul, mul_one, add_sub_assoc]
+    have hr : r • (tmul h 1 m : T) = tmul h r m := (tmul_eq_smul_one_tmul r m).symm
+    simp [ρ', ρ, e, smul_add, add_sub_assoc, hr]
   have hfg : i.comp f = j.comp g := congrArg RingCat.Hom.hom sq.w
   -- The two actions agree on `C`, where the derivation vanishes.
   have hc (c : C) : ρ' (i (f c)) = ρ (j (g c)) := by
@@ -130,12 +130,12 @@ private theorem exists_biadditive_of_isPushout
 /-- **Mayer–Vietoris injection for a pushout of rings.** Let `R` be the pushout of the rings `A` and
 `B` over `C`, and let `M` be a left `R`-module, regarded as a module over `A`, `B` and `C` by
 restriction. Then the map `R ⊗_C M → (R ⊗_A M) × (R ⊗_B M)` is injective. -/
-theorem _root_.CategoryTheory.IsPushout.injective_changeBase_prod [Module A M] [Module B M]
+theorem _root_.CategoryTheory.IsPushout.injective_mapOfComp_prod [Module A M] [Module B M]
     (sq : IsPushout (RingCat.ofHom f) (RingCat.ofHom g) (RingCat.ofHom i) (RingCat.ofHom j))
     (hf : i.comp f = h) (hg : j.comp g = h)
     (hA : ∀ (a : A) (m : M), a • m = i a • m) (hB : ∀ (b : B) (m : M), b • m = j b • m)
     (hCA : ∀ (c : C) (m : M), c • m = f c • m) (hCB : ∀ (c : C) (m : M), c • m = g c • m) :
-    Function.Injective ((changeBase hf hCA).prod (changeBase hg hCB)) := by
+    Function.Injective ((mapOfComp hf hCA).prod (mapOfComp hg hCB)) := by
   obtain ⟨D, hDB, hDA⟩ := exists_biadditive_of_isPushout (M := M) sq hf fun c m ↦ by
     rw [hCA, hA, ← hf, RingHom.comp_apply]
   let sB : BalancedExtension j M →+ BalancedExtension h M :=
@@ -144,10 +144,10 @@ theorem _root_.CategoryTheory.IsPushout.injective_changeBase_prod [Module A M] [
     liftAddHom (D - tmulHom h M) fun r a m ↦ by rw [hDA, hA]
   -- `x` is recovered from its images as `sB x - sA x`.
   have hinv (x : BalancedExtension h M) :
-      sB (changeBase hg hCB x) - sA (changeBase hf hCA x) = x := by
+      sB (mapOfComp hg hCB x) - sA (mapOfComp hf hCA x) = x := by
     induction x using induction_on with
     | tmul r m =>
-      rw [changeBase_tmul, changeBase_tmul, liftAddHom_tmul, liftAddHom_tmul, sub_apply, sub_apply,
+      rw [mapOfComp_tmul, mapOfComp_tmul, liftAddHom_tmul, liftAddHom_tmul, sub_apply, sub_apply,
         tmulHom_apply, sub_sub_cancel]
     | add x y hx hy => simp only [_root_.map_add, add_sub_add_comm, hx, hy]
   refine Function.LeftInverse.injective (g := fun y ↦ sB y.2 - sA y.1) fun x ↦ ?_

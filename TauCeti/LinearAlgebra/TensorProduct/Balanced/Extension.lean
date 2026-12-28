@@ -50,7 +50,7 @@ commutativity is assumed.
   restricted from the `S`-action; it is not an instance.
 * `TauCeti.BalancedExtension.cancelBaseChange`: extension along a composite,
   `T ⊗_S (S ⊗_R P) ≃ T ⊗_R P`.
-* `TauCeti.BalancedExtension.changeBase`: for a composite `R → S → T` and an `S`-module `P`, the
+* `TauCeti.BalancedExtension.mapOfComp`: for a composite `R → S → T` and an `S`-module `P`, the
   surjection `T ⊗_R P → T ⊗_S P`, `t ⊗ p ↦ t ⊗ p`.
 * `TauCeti.BalancedExtension.rid`: extension of the regular module, `S ⊗_R R ≃ S`.
 * `TauCeti.BalancedExtension.tensorProductEquiv`: comparison with Mathlib's ordinary tensor
@@ -652,14 +652,14 @@ theorem hom_ext₂ {M : Type*} [AddCommGroup M] [Module T M]
 
 end Composition
 
-section ChangeBase
+section MapOfComp
 
 variable {g : S →+* T} {h : R →+* T} {M : Type*} [AddCommGroup M] [Module R M] [Module S M]
 
 /-- For a factorization `h = g ∘ f` of a ring homomorphism `h : R →+* T` through `S`, and an
 `S`-module `M` regarded as an `R`-module through `f`, the `T`-linear map `T ⊗_R M → T ⊗_S M` sending
 `t ⊗ m` to `t ⊗ m`. -/
-def changeBase (hf : g.comp f = h) (hM : ∀ (r : R) (m : M), r • m = f r • m) :
+def mapOfComp (hf : g.comp f = h) (hM : ∀ (r : R) (m : M), r • m = f r • m) :
     BalancedExtension h M →ₗ[T] BalancedExtension g M :=
   lift
     { toFun := fun m ↦ tmul g 1 m
@@ -667,22 +667,22 @@ def changeBase (hf : g.comp f = h) (hM : ∀ (r : R) (m : M), r • m = f r • 
       map_smul' := fun r m ↦ by rw [hM, one_tmul_smul, ← hf, RingHom.comp_apply] }
 
 @[simp]
-theorem changeBase_tmul (hf : g.comp f = h) (hM : ∀ (r : R) (m : M), r • m = f r • m) (t : T)
-    (m : M) : changeBase hf hM (tmul h t m) = tmul g t m := by
-  rw [changeBase, lift_tmul]
+theorem mapOfComp_tmul (hf : g.comp f = h) (hM : ∀ (r : R) (m : M), r • m = f r • m) (t : T)
+    (m : M) : mapOfComp hf hM (tmul h t m) = tmul g t m := by
+  rw [mapOfComp, lift_tmul]
   exact (tmul_eq_smul_one_tmul t m).symm
 
 /-- `T ⊗_R M → T ⊗_S M` is surjective: only the balancing relations change. -/
-theorem changeBase_surjective (hf : g.comp f = h) (hM : ∀ (r : R) (m : M), r • m = f r • m) :
-    Function.Surjective (changeBase hf hM) := fun x ↦ by
+theorem mapOfComp_surjective (hf : g.comp f = h) (hM : ∀ (r : R) (m : M), r • m = f r • m) :
+    Function.Surjective (mapOfComp hf hM) := fun x ↦ by
   induction x using induction_on with
-  | tmul t m => exact ⟨tmul h t m, changeBase_tmul hf hM t m⟩
+  | tmul t m => exact ⟨tmul h t m, mapOfComp_tmul hf hM t m⟩
   | add x y hx hy =>
     obtain ⟨x, rfl⟩ := hx
     obtain ⟨y, rfl⟩ := hy
     exact ⟨x + y, _root_.map_add _ x y⟩
 
-end ChangeBase
+end MapOfComp
 
 section RightUnit
 
