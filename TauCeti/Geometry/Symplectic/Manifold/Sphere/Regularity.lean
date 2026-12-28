@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Prod
 public import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.Operator
 import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.Sphere
+import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 import TauCeti.Geometry.Manifold.Instances.OnePoint.VectorField
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.SmoothCokernel
 import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.Constant
@@ -89,20 +90,8 @@ private theorem finrank_eq_two_mul_finrank_pi :
   rw [finrank_prod, Complex.finrank_real_complex] at h
   exact ⟨by rw [finrank_fin_fun]; omega⟩
 
-omit [FiniteDimensional ℝ F] [I'.Boundaryless] [IsManifold I' ∞ M] in
-/-- A curve in a product is the pair of its components. This replaces `u` by `f₁.prodMk f₂` in the
-types of the bundles and operators along `u`, where the results on products apply. -/
-private theorem exists_eq_prodMk (u : C^∞⟮𝓘(ℝ, ℂ), OnePoint ℂ; 𝓘(ℝ, ℂ).prod I', OnePoint ℂ × M⟯) :
-    ∃ (f₁ : C^∞⟮𝓘(ℝ, ℂ), OnePoint ℂ; 𝓘(ℝ, ℂ), OnePoint ℂ⟯)
-      (f₂ : C^∞⟮𝓘(ℝ, ℂ), OnePoint ℂ; I', M⟯), u = f₁.prodMk f₂ :=
-  ⟨ContMDiffMap.fst.comp u, ContMDiffMap.snd.comp u, ContMDiffMap.ext fun _ ↦ rfl⟩
-
 private theorem finrank_complex_eq : Fact (finrank ℝ ℂ = 2 * finrank ℂ ℂ) :=
   ⟨by rw [Complex.finrank_real_complex, finrank_self]⟩
-
-private theorem eulerChar_onePoint_complex_pos : 0 < eulerChar (OnePoint ℂ) := by
-  rw [eulerChar_onePoint, Complex.finrank_real_complex]
-  norm_num
 
 /-- **Horizontal spheres in `S² × M` are regular.** Let `u : S² → S² × M` be a pseudoholomorphic
 sphere for the product of the complex structure of the Riemann sphere and an almost complex
@@ -115,12 +104,17 @@ theorem linearizedCauchyRiemannSmoothL_surjective_of_snd_eq
     Function.Surjective (linearizedCauchyRiemannSmoothL G hu) := by
   have := finrank_eq_two_mul_finrank_pi (F := F) G
   have := finrank_complex_eq
-  obtain ⟨f₁, f₂, rfl⟩ := exists_eq_prodMk u
+  have hχ : 0 < eulerChar (OnePoint ℂ) := by
+    rw [eulerChar_onePoint_complex]
+    norm_num
+  -- Write `u` as the pair of its components, where the results on products apply.
+  obtain ⟨f₁, f₂, rfl⟩ : ∃ f₁ f₂, u = ContMDiffMap.prodMk f₁ f₂ :=
+    ⟨_, _, (ContMDiffMap.prodMk_fst_comp_snd_comp u).symm⟩
   obtain ⟨h₁, h₂⟩ := isPseudoholomorphic_prod_iff.1 hu
   exact linearizedCauchyRiemannSmoothL_prodMk_surjective ℂ (Fin (finrank ℂ G - 1) → ℂ) G h₁ h₂ hu
     (linearizedCauchyRiemannSmoothL_surjective_of_evalLinearMap_surjective ℂ
-      eulerChar_onePoint_complex_pos h₁ fun z ↦ OnePoint.evalLinearMap_tangentSpace_surjective ∞ _)
-    (linearizedCauchyRiemannSmoothL_surjective_of_forall_eq _ eulerChar_onePoint_complex_pos h₂ ht)
+      hχ h₁ fun z ↦ OnePoint.evalLinearMap_tangentSpace_surjective ∞ _)
+    (linearizedCauchyRiemannSmoothL_surjective_of_forall_eq _ hχ h₂ ht)
 
 /-- **Horizontal spheres in `S² × M` are regular, on Sobolev sections.** For a pseudoholomorphic
 sphere `u : S² → S² × M` for the product structure `i × L`, with constant component in `M`, and
@@ -146,7 +140,9 @@ theorem exists_mem_ker_linearizedCauchyRiemannSmoothL_apply_eq_of_snd_eq
     ∃ ξ ∈ LinearMap.ker (linearizedCauchyRiemannSmoothL G hu), ξ z = v := by
   have := finrank_eq_two_mul_finrank_pi (F := F) G
   have := finrank_complex_eq
-  obtain ⟨f₁, f₂, rfl⟩ := exists_eq_prodMk u
+  -- Write `u` as the pair of its components, where the results on products apply.
+  obtain ⟨f₁, f₂, rfl⟩ : ∃ f₁ f₂, u = ContMDiffMap.prodMk f₁ f₂ :=
+    ⟨_, _, (ContMDiffMap.prodMk_fst_comp_snd_comp u).symm⟩
   obtain ⟨h₁, h₂⟩ := isPseudoholomorphic_prod_iff.1 hu
   exact exists_mem_ker_linearizedCauchyRiemannSmoothL_prodMk_apply_eq ℂ
     (Fin (finrank ℂ G - 1) → ℂ) G h₁ h₂ hu
