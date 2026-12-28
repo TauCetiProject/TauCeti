@@ -133,7 +133,7 @@ private lemma refinedFiberHomotopy_hom (p q : ℤ) :
   exact key _ _ _
 
 /-- The first component of the homotopy is the homotopy for the source of `φ`. -/
-@[reassoc (attr := simp)]
+@[simp]
 theorem refinedFiberHomotopy_hom_fst_f (p q : ℤ) :
     (refinedFiberHomotopy hφ).hom p q ≫
         (mappingCocone.fst (extendMap (normalizedComplexFunctor.map φ.hom) embeddingDownNat)).f q =
@@ -143,7 +143,7 @@ theorem refinedFiberHomotopy_hom_fst_f (p q : ℤ) :
   exact intHomotopyFiber.mapHomotopy_hom_fst_f ..
 
 /-- The second component of the homotopy is minus the homotopy for the target of `φ`. -/
-@[reassoc (attr := simp)]
+@[simp]
 theorem refinedFiberHomotopy_hom_snd_v (p q : ℤ) :
     (refinedFiberHomotopy hφ).hom p q ≫
         (mappingCocone.snd (extendMap (normalizedComplexFunctor.map φ.hom) embeddingDownNat)).v q

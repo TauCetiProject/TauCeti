@@ -113,6 +113,8 @@ theorem mem_refined_cubicalCycleModule_succ_iff [IsLocallyNoetherian X]
     {α : cubicalCycles X j (n + 1)} :
     α ∈ (cubicalCycleModule k X j).refined (n + 1) ↔
       (∀ i, cubicalFace k j i true α = 0) ∧ ∀ i : Fin n, cubicalFace k j i.succ false α = 0 :=
+  -- The faces of `cubicalCycleModule k X j` are `cubicalFace` by definition
+  -- (`cubicalCycleModule_face_apply`), on cubical cycles which are its elements only by definition.
   CubicalModule.mem_refined_succ_iff _ |>.trans
     (and_congr (CubicalModule.mem_normalized_succ_iff _) Iff.rfl)
 
@@ -125,6 +127,8 @@ theorem exists_forall_cubicalFace_eq_zero_and_boundary_eq_sub [IsLocallyNoetheri
     ∃ β : cubicalCycles X j (n + 1), (∀ i ε, cubicalFace k j i ε β = 0) ∧
       ∃ γ : cubicalCycles X j (n + 2), (∀ i, cubicalFace k j i true γ = 0) ∧
         (cubicalCycleModule k X j).boundary (n + 1) γ = β - α := by
+  -- As in `mem_refined_cubicalCycleModule_succ_iff`, the faces of the cubical abelian group are
+  -- `cubicalFace` by definition.
   obtain ⟨β, -, hβ, γ, hγ, hγβ⟩ := (cubicalCycleConnection k X
     j).exists_forall_face_eq_zero_and_boundary_eq_sub_of_boundary_eq_zero
       ((CubicalModule.mem_normalized_succ_iff _).mpr hα) h

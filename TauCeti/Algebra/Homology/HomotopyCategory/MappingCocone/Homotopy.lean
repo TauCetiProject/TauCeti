@@ -156,6 +156,7 @@ private lemma mapHomotopy_hom_comp (p q : ℤ) {A : C} (g : (mappingCone f₂).X
       -((mappingCone.mapHomotopy f₁ f₂ u v comm comm' hu hv h).hom (p + -1) (q + -1) ≫ g) := by
   rw [mapHomotopy, Homotopy.shift_hom, Int.negOnePow_neg, Int.negOnePow_one, Units.neg_smul,
     one_smul]
+  -- `mappingCocone f` is `(mappingCone f)⟦-1⟧` only up to unfolding; `exact` sees through this.
   exact Preadditive.neg_comp ..
 
 /-- The first projection of the homotopy of maps of mapping fibres is the homotopy `hu` of the maps
@@ -169,6 +170,7 @@ lemma mapHomotopy_hom_fst_f (p q : ℤ) :
         -((mappingCone.fst f₁).val.v (p + -1) p (by lia) ≫ hu.hom p (p + -1)) := by
       apply mappingCone.ext_from _ p (p + -1) (by lia) <;> simp
     rw [fst_f, fst_f]
+    -- As in `mapHomotopy_hom_comp`, the terms of the cocone are those of the cone by unfolding.
     exact (mapHomotopy_hom_comp ..).trans (neg_eq_iff_eq_neg.mpr hc)
   · rw [Homotopy.zero _ p q (by simp; lia), hu.zero p q (by simp; lia), Limits.zero_comp,
       Limits.comp_zero]
@@ -186,6 +188,7 @@ lemma mapHomotopy_hom_snd_v (p q : ℤ) :
           hv.hom (p + -1) (p + -1 + -1) := by
       apply mappingCone.ext_from _ p (p + -1) (by lia) <;> simp
     rw [snd_v, snd_v]
+    -- As in `mapHomotopy_hom_comp`, the terms of the cocone are those of the cone by unfolding.
     exact (mapHomotopy_hom_comp ..).trans (congrArg _ hc)
   · rw [Homotopy.zero _ p q (by simp; lia), hv.zero (p + -1) (q + -1) (by simp; lia),
       Limits.zero_comp, Limits.comp_zero, neg_zero]

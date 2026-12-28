@@ -215,11 +215,13 @@ theorem cubicalCycleRestrictionArrowPullback_right :
 theorem cubicalCycleRestrictionArrowPullback_id (U : X.Opens) :
     cubicalCycleRestrictionArrowPullback k (𝟙 X) 0 (add_zero j) (Scheme.Hom.id_preimage U).ge =
       𝟙 _ := by
-  refine Arrow.hom_ext _ _ cubicalCycleModulePullback_id
-    ((cubicalCycleRestrictionArrowPullback_right ..).trans
-      (Eq.trans ?_ cubicalCycleModulePullback_id))
-  congr 1
-  exact (Scheme.Hom.resLE_id _).trans (X.homOfLE_rfl U)
+  refine Arrow.hom_ext _ _ ?_ ?_
+  · rw [cubicalCycleRestrictionArrowPullback_left, Arrow.id_left]
+    exact cubicalCycleModulePullback_id
+  · rw [cubicalCycleRestrictionArrowPullback_right, Arrow.id_right]
+    refine Eq.trans ?_ cubicalCycleModulePullback_id
+    congr 1
+    exact (Scheme.Hom.resLE_id _).trans (X.homOfLE_rfl U)
 
 /-- Flat pullback of cubical cycles with supports is functorial. -/
 @[reassoc]
@@ -235,12 +237,16 @@ theorem cubicalCycleRestrictionArrowPullback_comp (g : X ⟶ Z) [Flat g] [g.IsOv
   have := g.locallyOfFiniteType_of_isOver (Spec (.of k))
   have hr := f.resLE_comp_resLE hV g hU
   have : PureRelativeDimension d (f.resLE U V hV ≫ g.resLE W U hU) := hr ▸ inferInstance
-  refine Arrow.hom_ext _ _ (cubicalCycleModulePullback_comp f g e e' d hd hg h)
-    (Eq.trans ?_ (cubicalCycleModulePullback_comp (f.resLE U V hV) (g.resLE W U hU) e e' d hd hg
-      h))
-  rw [cubicalCycleRestrictionArrowPullback_right]
-  congr 1
-  exact hr.symm
+  refine Arrow.hom_ext _ _ ?_ ?_
+  · rw [Arrow.comp_left, cubicalCycleRestrictionArrowPullback_left,
+      cubicalCycleRestrictionArrowPullback_left, cubicalCycleRestrictionArrowPullback_left]
+    exact cubicalCycleModulePullback_comp f g e e' d hd hg h
+  · rw [Arrow.comp_right, cubicalCycleRestrictionArrowPullback_right,
+      cubicalCycleRestrictionArrowPullback_right, cubicalCycleRestrictionArrowPullback_right]
+    refine Eq.trans ?_
+      (cubicalCycleModulePullback_comp (f.resLE U V hV) (g.resLE W U hU) e e' d hd hg h)
+    congr 1
+    exact hr.symm
 
 /-- Flat pullback of cubical cycles with supports commutes with the retractions onto the refined
 cycles. -/
@@ -307,11 +313,13 @@ theorem cubicalCycleRestrictionArrowMap_right :
 @[simp]
 theorem cubicalCycleRestrictionArrowMap_id (U : X.Opens) :
     cubicalCycleRestrictionArrowMap k (𝟙 X) U j = 𝟙 _ := by
-  refine Arrow.hom_ext _ _ (cubicalCycleModuleMap_id k)
-    ((cubicalCycleRestrictionArrowMap_right ..).trans
-      (Eq.trans ?_ (cubicalCycleModuleMap_id k)))
-  congr 1
-  exact morphismRestrict_id U
+  refine Arrow.hom_ext _ _ ?_ ?_
+  · rw [cubicalCycleRestrictionArrowMap_left, Arrow.id_left]
+    exact cubicalCycleModuleMap_id k
+  · rw [cubicalCycleRestrictionArrowMap_right, Arrow.id_right]
+    refine Eq.trans ?_ (cubicalCycleModuleMap_id k)
+    congr 1
+    exact morphismRestrict_id U
 
 /-- Proper pushforward of cubical cycles with supports is functorial. -/
 @[reassoc]
@@ -319,11 +327,15 @@ theorem cubicalCycleRestrictionArrowMap_comp (g : Y ⟶ Z) [IsProper g] (W : Z.O
     cubicalCycleRestrictionArrowMap k (f ≫ g) W j =
       cubicalCycleRestrictionArrowMap k f (g ⁻¹ᵁ W) j ≫
         cubicalCycleRestrictionArrowMap k g W j := by
-  refine Arrow.hom_ext _ _ (cubicalCycleModuleMap_comp k f g)
-    (Eq.trans ?_ (cubicalCycleModuleMap_comp k (f ∣_ g ⁻¹ᵁ W) (g ∣_ W)))
-  rw [cubicalCycleRestrictionArrowMap_right]
-  congr 1
-  exact morphismRestrict_comp f g W
+  refine Arrow.hom_ext _ _ ?_ ?_
+  · rw [Arrow.comp_left, cubicalCycleRestrictionArrowMap_left,
+      cubicalCycleRestrictionArrowMap_left, cubicalCycleRestrictionArrowMap_left]
+    exact cubicalCycleModuleMap_comp k f g
+  · rw [Arrow.comp_right, cubicalCycleRestrictionArrowMap_right,
+      cubicalCycleRestrictionArrowMap_right, cubicalCycleRestrictionArrowMap_right]
+    refine Eq.trans ?_ (cubicalCycleModuleMap_comp k (f ∣_ g ⁻¹ᵁ W) (g ∣_ W))
+    congr 1
+    exact morphismRestrict_comp f g W
 
 /-- Proper pushforward of cubical cycles with supports commutes with the retractions onto the
 refined cycles. -/
