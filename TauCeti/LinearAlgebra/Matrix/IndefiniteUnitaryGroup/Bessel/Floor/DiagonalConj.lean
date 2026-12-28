@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Basic
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.SplitWeyl
+import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Heisenberg
 
 /-!
 # Conjugation of the Bessel unipotent group by a diagonal isometry
@@ -15,7 +16,10 @@ Conjugation by `D` scales the entry `(f_a, f_{a+1})` of an isometry `v` by the t
 entries (`TauCeti.besselSimpleRootSum_conj_diagonal`), and it maps the Bessel unipotent group
 `besselU ϱ T` into itself (`TauCeti.conj_mem_besselU_of_diagonal`). The quotients `w_q⁻¹ w_p` of two
 split Weyl elements of the same length are such isometries
-(`TauCeti.coe_inv_splitWeylElement_mul_splitWeylElement`).
+(`TauCeti.coe_inv_splitWeylElement_mul_splitWeylElement`). For `j ≤ a + 1`, conjugation by the
+quotient of two Weyl elements of length `j` multiplies `σ` on the Heisenberg group `𝒩_a` of floor
+`a` by `p_a / q_a` if `a < j`, and by `1` otherwise
+(`TauCeti.besselSimpleRootSum_conj_inv_splitWeylElement_mul_splitWeylElement`).
 -/
 
 @[expose] public section
@@ -57,5 +61,34 @@ theorem conj_mem_besselU_of_diagonal {D u : unitaryGroupOf (splitGram ϱ T)}
     exact blockTriangular_diagonal d'
   exact (Subgroup.mem_normalizer_iff.1
     (inv_mem_iff.1 (mem_normalizer_besselU_of_mem_blockTriangularGroup h_tri)) u).1 hu
+
+/-- Let `j ≤ a + 1` and `s ∈ 𝒩_a`. Conjugation by the quotient `w_q⁻¹ w_p` of two Weyl elements
+of length `j` multiplies the sum `σ(s)` of the entries just above the diagonal of the frame block by
+`p_a / q_a` if `a < j`, and by `1` otherwise. -/
+theorem besselSimpleRootSum_conj_inv_splitWeylElement_mul_splitWeylElement {j : ℕ} {a : Fin ϱ}
+    (hj : j ≤ a + 1) (p q : Fin ϱ → Rˣ) {s : unitaryGroupOf (splitGram ϱ T)}
+    (hs : s ∈ floorUnipotent ϱ T a) :
+    besselSimpleRootSum ((splitWeylElement j q T)⁻¹ * splitWeylElement j p T * s *
+        ((splitWeylElement j q T)⁻¹ * splitWeylElement j p T)⁻¹) =
+      (if (a : ℕ) < j then ((p a / q a : Rˣ) : R) else 1) * besselSimpleRootSum s := by
+  have hD' : ((((splitWeylElement j q T)⁻¹ * splitWeylElement j p T)⁻¹ :
+      unitaryGroupOf (splitGram ϱ T)) : GL (BesselIndex ϱ κ) R).val =
+        diagonal (splitWeylRatio j q p) := by
+    rw [_root_.mul_inv_rev, inv_inv, coe_inv_splitWeylElement_mul_splitWeylElement j q T p]
+  -- the diagonal entry of `w_p⁻¹ w_q` at `f_{a+1}` is `1`, as `f_{a+1}` is not exchanged
+  have h_succ : splitWeylRatio j q p (besselFrame (κ := κ) a.succ) = 1 := by
+    rcases Fin.eq_castSucc_or_eq_last a.succ with ⟨c, hc⟩ | hc
+    · have hc' : (c : ℕ) = a + 1 := by simpa using (congrArg Fin.val hc).symm
+      rw [hc, besselFrame_castSucc, splitWeylRatio_inl]
+      exact ite_eq_right_iff.2 fun h ↦ absurd h (by omega)
+    · rw [hc, besselFrame_last]
+      exact splitWeylRatio_middle j q p _
+  rw [besselSimpleRootSum_conj_diagonal
+    (coe_inv_splitWeylElement_mul_splitWeylElement j p T q) hD',
+    Finset.sum_eq_single a (fun b _ hba ↦ by
+      rw [apply_besselFrame_castSucc_besselFrame_succ_of_mem_floorUnipotent hs hba, mul_zero,
+        zero_mul]) (by simp),
+    besselSimpleRootSum_of_mem_floorUnipotent hs, h_succ, mul_one, besselFrame_castSucc,
+    splitWeylRatio_inl]
 
 end TauCeti

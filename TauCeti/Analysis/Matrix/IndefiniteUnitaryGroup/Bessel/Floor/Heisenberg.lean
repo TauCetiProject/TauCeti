@@ -18,6 +18,7 @@ import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Data.Matrix.ExtendByZero
 import TauCeti.Data.Matrix.Mul
+import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Unipotent
 import TauCeti.Logic.Function.Extend
 import TauCeti.MeasureTheory.Group.Arithmetic
 import TauCeti.MeasureTheory.Group.Convolution.LIntegral
@@ -89,6 +90,9 @@ elements of `H_{a+1}` when `IsUnit T`) commute with it under convolution when `�
   measurable-embedding, membership, and `H_{a+1}`-conjugation API at a place `P`.
 * `TauCeti.HermitianPlace.floorSectionPoint_floorHeisenbergParam`: the coordinates of the point
   `c n⁻¹ e*_a` for `n = ν_a(v, β)`.
+* `TauCeti.HermitianPlace.besselSimpleRootSum_conj_floorHeisenbergParam`: for `σ ∈ H_{a+1}`, the
+  sum `σ₀` of the entries just above the diagonal of the frame block of `σ ν_a(v, β) σ⁻¹` is
+  `-h(v, σ⁻¹ f_{a+1})`.
 * `TauCeti.HermitianPlace.floorHeisenbergMeasure_def`,
   `TauCeti.HermitianPlace.sFinite_floorHeisenbergMeasure`,
   `TauCeti.HermitianPlace.sigmaFinite_floorHeisenbergMeasure`,
@@ -106,6 +110,9 @@ elements of `H_{a+1}` when `IsUnit T`) commute with it under convolution when `�
   `TauCeti.floorUnipotent`, under `[ContinuousStar A] [PolishSpace A] [BorelSpace A]`), and
   `H_{a+1}`-conjugation commutation for unitary determinant (in particular `IsUnit T`, for
   `μ = κ ⊕ Unit`, under `[ContinuousStar A] [PolishSpace A] [BorelSpace A]`) at a place `P`.
+* `TauCeti.HermitianPlace.lintegral_floorHeisenbergMeasure_mul_conj_mul`: for invertible `T`, the
+  integral against the Heisenberg measure of floor `a` is invariant under `ν ↦ m γ⁻¹ ν γ m'` with
+  `γ ∈ H_{a+1}` and `m, m' ∈ 𝒩_a`.
 * `TauCeti.HermitianPlace.floorHeisenbergMeasureAt_of_lt`,
   `TauCeti.HermitianPlace.floorHeisenbergMeasureAt_of_ge`,
   `TauCeti.HermitianPlace.sFinite_floorHeisenbergMeasureAt`,
@@ -563,6 +570,33 @@ theorem mul_floorHeisenbergParam (hT : T.IsHermitian) (a : Fin ϱ)
   congr 1
   exact floorHeisenbergElement_congr hT P.τ_add_star a _ _ _ _ hs_vec rfl
 
+/-- Let `σ ∈ H_{a+1}`. The sum `σ₀` of the entries just above the diagonal of the frame block of
+`σ ν_a(v, β) σ⁻¹` is `-h(v, σ⁻¹ f_{a+1})`, for the frame vector `f_{a+1}`. -/
+theorem besselSimpleRootSum_conj_floorHeisenbergParam (hT : T.IsHermitian) (a : Fin ϱ)
+    {σ : unitaryGroupOf (splitGram ϱ T)} (hσ : σ ∈ floorFixingSubgroup ϱ T (a + 1))
+    (p : ({i : BesselIndex ϱ κ // a + 1 ≤ splitFloor i} → A) × skewAdjoint A) :
+    besselSimpleRootSum (σ * P.floorHeisenbergParam hT a p * σ⁻¹) =
+      -(star (Function.extend Subtype.val p.1 0) ⬝ᵥ splitGram ϱ T *ᵥ frameOrbitPoint a.succ σ) := by
+  -- `σ⁻¹ f_{a+1}` has no coordinate at `e_a` and at `e*_a`, as `σ⁻¹` fixes the floor `a`
+  have h_floor : besselFloor (besselFrame (κ := κ) a.succ) = a + 1 := by
+    rw [besselFloor_besselFrame, Fin.val_succ]
+  have h_inl : frameOrbitPoint a.succ σ (.inl a) = 0 := by
+    rw [frameOrbitPoint_def,
+      mulVec_apply_inl_of_mem_floorFixingSubgroup (inv_mem hσ) (Nat.lt_succ_self _)]
+    have hne : (.inl a : BesselIndex ϱ κ) ≠ besselFrame a.succ := fun h ↦ by
+      rw [← h, besselFloor_inl] at h_floor; omega
+    simp [hne]
+  have h_eStar : frameOrbitPoint a.succ σ (.inr (.inr a)) = 0 := by
+    rw [frameOrbitPoint_def,
+      mulVec_apply_eStar_of_mem_floorFixingSubgroup (inv_mem hσ) (Nat.lt_succ_self _)]
+    have hne : (.inr (.inr a) : BesselIndex ϱ κ) ≠ besselFrame a.succ := fun h ↦ by
+      rw [← h, besselFloor_eStar] at h_floor; omega
+    simp [hne]
+  rw [besselSimpleRootSum_conj_of_mem_floorUnipotent hσ
+    (P.floorHeisenbergParam_mem_floorUnipotent hT a p), floorHeisenbergParam_def,
+    floorHeisenbergElement_mulVec]
+  simp [h_inl, h_eStar]
+
 /-- For Hermitian `T` on `κ ⊕ Unit` and `s ∈ H_{a+1}` with unitary determinant, `dirac s` commutes
 with `TauCeti.HermitianPlace.floorHeisenbergMeasure hT a` under convolution. -/
 theorem dirac_mconv_floorHeisenbergMeasure_comm_of_det_mem_unitary [ContinuousStar A]
@@ -603,6 +637,24 @@ theorem dirac_mconv_floorHeisenbergMeasure_comm [ContinuousStar A] [PolishSpace 
     dirac s ∗ₘ P.floorHeisenbergMeasure hT a = P.floorHeisenbergMeasure hT a ∗ₘ dirac s :=
   P.dirac_mconv_floorHeisenbergMeasure_comm_of_det_mem_unitary hT a hs
     (det_mem_unitary_of_mem_unitaryGroupOf (isUnit_splitGram ϱ hTu) s.property)
+
+/-- For invertible Hermitian `T` on `κ ⊕ Unit`, the integral against the Heisenberg measure of floor
+`a` does not change under conjugation by `γ ∈ H_{a+1}` followed by translations by
+`m, m' ∈ 𝒩_a`: the integrals of `f (m γ⁻¹ ν γ m')` and of `f ν` agree. -/
+theorem lintegral_floorHeisenbergMeasure_mul_conj_mul [ContinuousStar A] [PolishSpace A]
+    [BorelSpace A] (hT : T.IsHermitian) (hTu : IsUnit T) (a : Fin ϱ)
+    {γ m m' : unitaryGroupOf (splitGram ϱ T)} (hγ : γ ∈ floorFixingSubgroup ϱ T (a + 1))
+    (hm : m ∈ floorUnipotent ϱ T a) (hm' : m' ∈ floorUnipotent ϱ T a)
+    (f : unitaryGroupOf (splitGram ϱ T) → ENNReal) :
+    ∫⁻ ν, f (m * (γ⁻¹ * ν * γ) * m') ∂P.floorHeisenbergMeasure hT a =
+      ∫⁻ ν, f ν ∂P.floorHeisenbergMeasure hT a := by
+  have h_unip : dirac m⁻¹ ∗ₘ P.floorHeisenbergMeasure hT a =
+      P.floorHeisenbergMeasure hT a ∗ₘ dirac m' := by
+    rw [P.dirac_mconv_floorHeisenbergMeasure hT a (inv_mem hm),
+      P.floorHeisenbergMeasure_mconv_dirac hT a hm']
+  refine (lintegral_eq_of_dirac_mconv_eq (f := fun ν ↦ f (m * ν * m'))
+    (P.dirac_mconv_floorHeisenbergMeasure_comm hT hTu a hγ)).symm.trans ?_
+  simpa only [inv_inv] using (lintegral_eq_of_dirac_mconv_eq (f := f) h_unip).symm
 
 /-- Each `TauCeti.HermitianPlace.floorHeisenbergMeasureAt` is supported on
 `TauCeti.floorUnipotent ϱ T l`. -/
