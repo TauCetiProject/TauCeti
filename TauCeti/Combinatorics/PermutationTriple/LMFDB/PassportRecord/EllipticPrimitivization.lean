@@ -235,10 +235,10 @@ theorem isValidAt_cyclicThreePassportRecord :
           automorphismGroup_cyclicPowTriple, Subgroup.zpowers_eq_closure] }
 
 /-- The map row `3T1-3_3_3-a`: the cyclic cover of degree three, whose curve has genus one, with
-base field stored as the root `1` of `X - 1`. The equations, the curve
-link and the labels of related objects are carrier data that validity does not read, and are left
-empty rather than reproduced; in particular `curveLabel` does not record the link of the stored row
-to an elliptic curve. -/
+base field stored as the root `(1 + √-3) / 2` of `X ^ 2 - X + 1`, whose complex value is given to
+the stored floating-point precision. The equations, the curve link and the labels of related objects
+are carrier data that validity does not read, and are left empty rather than reproduced; in
+particular `curveLabel` does not record the link of the stored row to an elliptic curve. -/
 @[expose] def cyclicThreeBelyiRecord : BelyiRecord 3 where
   label := "3T1-3_3_3-a"
   plabel := "3T1-3_3_3"
@@ -246,8 +246,8 @@ to an elliptic curve. -/
   lambdas := ({3}, {3}, {3})
   g := 1
   orbitSize := 1
-  baseField := [-1, 1]
-  embeddings := [(1, 0)]
+  baseField := [1, -1, 1]
+  embeddings := [(0.5, 0.8660254037844387)]
   triples := [cyclicThreeStoredTriple]
   triplesCyc := [([[0, 1, 2]], [[0, 1, 2]], [[0, 1, 2]])]
   curve := ""

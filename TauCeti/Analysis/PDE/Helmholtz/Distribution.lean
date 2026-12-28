@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Euclidean.Volume.Measure
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Analysis.PDE.Helmholtz.Kernel
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
@@ -27,7 +28,9 @@ for every complex function `φ` of class `C²` with compact support,
 that is, `(Δ + k²)Φ_k = -δ₀` in the sense of distributions
 (`TauCeti.integral_helmholtzKernel_mul_helmholtz`), and with the pole moved to `y`,
 `∫ Φ_k(x - y) (Δφ(x) + k²φ(x)) dx = -φ(y)`
-(`TauCeti.integral_helmholtzKernel_sub_mul_helmholtz`).
+(`TauCeti.integral_helmholtzKernel_sub_mul_helmholtz`). Along the way,
+`TauCeti.setIntegral_ball_sdiff_closedBall_helmholtzKernel_sub_mul_helmholtz` is Green's second
+identity for `Φ_k(· − x)` on a shell not containing the pole `x`.
 
 ## The argument
 
@@ -139,6 +142,36 @@ private theorem tendsto_integral_sphere_flux (hd : 2 ≤ finrank ℝ V) (hk : 0 
   filter_upwards [self_mem_nhdsWithin] with ε (hε : 0 < ε)
   rw [integral_sphere_flux_eq hφ hθ₀ hε, Function.comp_apply, Function.comp_apply]
 
+/-- **Green's second identity for the kernel on a shell.** Let `k > 0`, and let `φ` be `C²` on a
+closed shell `s₁ ≤ |y| ≤ s₂` that does not contain the pole `x`. Then the integral of
+`Φ_k(· − x) (Δφ + k²φ)` over the open shell is the flux
+`∫_{|y| = s} (Φ_k(· − x) ∂_r φ − φ ∂_r Φ_k(· − x)) dS` through the outer sphere minus that through
+the inner sphere. -/
+theorem setIntegral_ball_sdiff_closedBall_helmholtzKernel_sub_mul_helmholtz (hk : 0 < k) {x : V}
+    {φ : V → ℂ} {s₁ s₂ : ℝ} (hs₁ : 0 ≤ s₁) (hs : s₁ ≤ s₂)
+    (hx : x ∉ closedBall (0 : V) s₂ \ ball 0 s₁)
+    (hφ : ∀ y ∈ closedBall (0 : V) s₂ \ ball 0 s₁, ContDiffAt ℝ 2 φ y) :
+    ∫ y in ball (0 : V) s₂ \ closedBall 0 s₁,
+        helmholtzKernel V k (y - x) * (Δ φ y + (k : ℂ) ^ 2 * φ y) =
+      (∫ y in sphere (0 : V) s₂, (helmholtzKernel V k (y - x) * fderiv ℝ φ y (‖y‖⁻¹ • y) -
+        φ y * fderiv ℝ (fun z ↦ helmholtzKernel V k (z - x)) y (‖y‖⁻¹ • y))
+          ∂μHE[finrank ℝ V - 1]) -
+      ∫ y in sphere (0 : V) s₁, (helmholtzKernel V k (y - x) * fderiv ℝ φ y (‖y‖⁻¹ • y) -
+        φ y * fderiv ℝ (fun z ↦ helmholtzKernel V k (z - x)) y (‖y‖⁻¹ • y))
+          ∂μHE[finrank ℝ V - 1] := by
+  have hK := isHelmholtzOn_helmholtzKernel_sub hk x
+  have hne {y : V} (hy : y ∈ closedBall (0 : V) s₂ \ ball 0 s₁) : y ≠ x :=
+    fun h ↦ hx (h ▸ hy)
+  have h := setIntegral_ball_sdiff_closedBall_mul_laplacian_sub_mul_laplacian (c := (0 : V))
+    (u := fun y ↦ helmholtzKernel V k (y - x)) (w := φ) hs₁ hs
+    (fun y hy ↦ hK.contDiffAt isOpen_compl_singleton (hne hy)) hφ
+  simp only [sub_zero] at h
+  rw [← h]
+  refine setIntegral_congr_fun (measurableSet_ball.diff measurableSet_closedBall) fun y hy ↦ ?_
+  have hy' : y ≠ x := hne ⟨ball_subset_closedBall hy.1, fun h' ↦ hy.2 (ball_subset_closedBall h')⟩
+  simp only [hK.laplacian y hy']
+  ring
+
 /-- If `φ` is supported in the ball of radius `R` and `0 < ε < R`, the integral of
 `Φ_k (Δφ + k²φ)` over the shell `ε < |x| < R` is minus the flux
 `∫_{|x| = ε} (Φ_k ∂_r φ - φ ∂_r Φ_k) dS` through the inner sphere. -/
@@ -147,22 +180,13 @@ private theorem setIntegral_shell_eq_neg_flux (hk : 0 < k) {φ : V → ℂ} (hφ
     ∫ x in ball 0 R \ closedBall 0 ε, helmholtzKernel V k x * (Δ φ x + (k : ℂ) ^ 2 * φ x) =
       -∫ x in sphere (0 : V) ε, (helmholtzKernel V k x * fderiv ℝ φ x (‖x‖⁻¹ • x) -
         φ x * fderiv ℝ (helmholtzKernel V k) x (‖x‖⁻¹ • x)) ∂μHE[finrank ℝ V - 1] := by
-  have hne {x : V} (hx : x ∉ ball 0 ε) : x ≠ 0 := by
-    rintro rfl
-    exact hx (mem_ball_self hε.1)
-  have h := setIntegral_ball_sdiff_closedBall_mul_laplacian_sub_mul_laplacian (c := (0 : V))
-    hε.1.le hε.2.le (fun x hx ↦ contDiffAt_helmholtzKernel hk (hne hx.2))
-    fun x _ ↦ hφ.contDiffAt
+  have h := setIntegral_ball_sdiff_closedBall_helmholtzKernel_sub_mul_helmholtz (x := 0) hk
+    hε.1.le hε.2.le (fun h ↦ h.2 (mem_ball_self hε.1)) fun x _ ↦ hφ.contDiffAt
   simp only [sub_zero] at h
   -- The outer sphere lies outside the support of `φ`.
-  rw [setIntegral_eq_zero_of_forall_eq_zero (t := sphere (0 : V) R) fun x hx ↦ by
+  rw [h, setIntegral_eq_zero_of_forall_eq_zero (t := sphere (0 : V) R) fun x hx ↦ by
     have hx' : x ∉ tsupport φ := fun h' ↦ (mem_ball.1 (hRφ h')).ne (mem_sphere.1 hx)
-    simp [image_eq_zero_of_notMem_tsupport hx', fderiv_of_notMem_tsupport ℝ hx'],
-    zero_sub] at h
-  rw [← h]
-  refine setIntegral_congr_fun (measurableSet_ball.diff measurableSet_closedBall) fun x hx ↦ ?_
-  simp only [laplacian_helmholtzKernel hk (hne fun h' ↦ hx.2 (ball_subset_closedBall h'))]
-  ring
+    simp [image_eq_zero_of_notMem_tsupport hx', fderiv_of_notMem_tsupport ℝ hx'], zero_sub]
 
 /-- **The Helmholtz kernel is a fundamental solution of `-(Δ + k²)`.** Let `V` have dimension
 `d ≥ 2` and let `k > 0`. For every complex function `φ` of class `C²` with compact support,

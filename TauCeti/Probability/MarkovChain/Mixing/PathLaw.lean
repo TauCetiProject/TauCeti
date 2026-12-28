@@ -34,6 +34,9 @@ the chain started from a probability measure `π`. No finiteness of the state sp
 * `ProbabilityTheory.Kernel.abs_integral_comp_eval_markovChainLaw_sub_integral_le`: the
   mean of `g (X t)` is within `c d(t)` of the mean of `g` under `π` when `g` is measurable and has
   oscillation at most `c`.
+* `ProbabilityTheory.Kernel.tvDist_map_shift_iterate_markovChainKernel_le`: after `r` steps, the
+  laws of the future paths from two states are at distance at most twice the distance between
+  starts `Kernel.tvBetweenStarts κ r`.
 
 ## References
 
@@ -67,6 +70,17 @@ theorem tvDist_markovChainLaw (μ ν : Measure α) :
           rw [markovChainLaw_map_eval_zero, markovChainLaw_map_eval_zero]
       _ ≤ tvDist (markovChainLaw μ κ) (markovChainLaw ν κ) :=
           tvDist_map_le _ _ (measurable_pi_apply 0)
+
+/-- The laws of the path from time `r` on, for the chain started at two states, are at distance at
+most twice the distance between starts after `r` steps. -/
+theorem tvDist_map_shift_iterate_markovChainKernel_le (r : ℕ) (x y : α) :
+    tvDist ((κ.markovChainKernel x).map (shift α)^[r])
+      ((κ.markovChainKernel y).map (shift α)^[r]) ≤ 2 * κ.tvBetweenStarts r := by
+  rw [markovChainKernel_apply, markovChainKernel_apply,
+    Measure.markovChainLaw_map_shift_iterate, Measure.markovChainLaw_map_shift_iterate,
+    tvDist_markovChainLaw, Measure.dirac_bind (Kernel.measurable _),
+    Measure.dirac_bind (Kernel.measurable _)]
+  linarith [κ.tvDist_pow_apply_div_two_le_tvBetweenStarts_of_isFiniteKernel (t := r) x y]
 
 variable {κ} {π : Measure α} [IsProbabilityMeasure π]
 

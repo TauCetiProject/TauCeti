@@ -574,7 +574,7 @@ theorem curvature_rotateField {u : Circle} {x : ℂ → EuclideanSpace ℝ (Fin 
   linear_combination (fderiv ℝ (fun w ↦ x w 1) (u * z) 1 -
     fderiv ℝ (fun w ↦ x w 0) (u * z) I) * Circle.re_sq_add_im_sq u
 
-/-- Rotation transports the physical energy density. -/
+/-- Rotation transports the energy density. -/
 @[simp]
 theorem energyDensity_rotateField {u : Circle} {x : ℂ → EuclideanSpace ℝ (Fin 4)} {z : ℂ}
     (hb₀ : DifferentiableAt ℝ (fun w ↦ x w 0) (u * z))

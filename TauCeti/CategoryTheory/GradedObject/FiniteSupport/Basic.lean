@@ -18,6 +18,8 @@ import TauCeti.CategoryTheory.Limits.Preserves.Finite
 /-!
 # Finitely supported graded objects
 
+The equality `support_characterShift` computes the support after translation by a weight.
+
 The support of a graded object consists of its nonzero components, where zero means
 `Limits.IsZero`, so that support is invariant under isomorphism. Finite support is preserved
 by reindexing via coproducts and by convolution tensor products. In a category with finite
@@ -123,6 +125,14 @@ lemma support_single [DecidableEq I] [HasInitial C] [HasZeroMorphisms C]
 lemma hasFiniteSupport_single [DecidableEq I] [HasInitial C] [HasZeroMorphisms C]
     (i : I) (A : C) : ((single i).obj A).HasFiniteSupport :=
   (Set.finite_singleton i).subset (support_single_subset i A)
+
+/-- The support is translated by the weight of the character. -/
+lemma support_characterShift {M : Type*} [AddGroup M] (m : M) (X : GradedObject M C) :
+    ((characterShift C m).obj X).support = (· + m) '' X.support := by
+  ext n
+  rw [mem_support, characterShift_obj_apply, ← mem_support]
+  exact (Set.mem_image_iff_of_inverse (f := (· + m)) (g := (· - m))
+    (fun d => add_sub_cancel_right d m) (fun d => sub_add_cancel d m)).symm
 
 section Reindex
 

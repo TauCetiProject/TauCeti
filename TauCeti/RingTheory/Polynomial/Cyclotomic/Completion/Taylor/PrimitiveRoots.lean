@@ -64,9 +64,9 @@ series rings.
 
 * `TauCeti.CycloCompletion.taylorAtPrimitiveRoots_injective`: the joint expansion is injective for
   connected `S`, if `A` contains `R` and a primitive `n`-th root of unity.
-* `TauCeti.CycloCompletion.forall_X_pow_dvd_taylorAtPrimitiveRoots_iff`: at the single order `n`,
-  if `A` contains `R` and a primitive `n`-th root of unity, all expansions are divisible by `X ^ k`
-  if and only if `Φ_n ^ k` divides the element.
+* `TauCeti.CycloCompletion.forall_X_pow_dvd_taylorAtPrimitiveRoots_iff`: if `A` contains `R` and a
+  primitive `n`-th root of unity, all expansions are divisible by `X ^ k` if and only if `Φ_n ^ k`
+  divides the element.
 * `TauCeti.CycloCompletion.taylorAtPrimitiveRoots_singleton_surjective_iff`: over `A` and at the
   single order `n`, the joint expansion is surjective if and only if the differences of the
   primitive `n`-th roots of unity are units.
@@ -139,13 +139,13 @@ theorem continuous_taylorAtPrimitiveRoots [TopologicalSpace A] (hn : n ∈ S) :
 /-! ### Injectivity -/
 
 /-- **The order of the joint expansion.** Let `A` be a domain containing `R` and a primitive `n`-th
-root of unity. The expansions of `x ∈ R[q]^{n}` at all primitive `n`-th roots of unity of `A` are
-divisible by `X ^ k` exactly when `Φ_n ^ k` divides `x`. -/
+root of unity. The expansions of `x ∈ R[q]^S`, `n ∈ S`, at all primitive `n`-th roots of unity of
+`A` are divisible by `X ^ k` exactly when `Φ_n ^ k` divides `x`. -/
 theorem forall_X_pow_dvd_taylorAtPrimitiveRoots_iff [FaithfulSMul R A] {ζ : A}
-    (hζ : IsPrimitiveRoot ζ n) {x : CycloCompletion R {n}} {k : ℕ} :
-    (∀ ξ, PowerSeries.X ^ k ∣ taylorAtPrimitiveRoots A (Set.mem_singleton n) x ξ) ↔
-      fromPoly R {n} (cyclotomic n R) ^ k ∣ x := by
-  rw [← X_pow_dvd_taylorAt_iff (B := primitiveRoots n A → A) aeval_primitiveRoots_val_cyclotomic
+    (hζ : IsPrimitiveRoot ζ n) (hn : n ∈ S) {x : CycloCompletion R S} {k : ℕ} :
+    (∀ ξ, PowerSeries.X ^ k ∣ taylorAtPrimitiveRoots A hn x ξ) ↔
+      fromPoly R S (cyclotomic n R) ^ k ∣ x := by
+  rw [← X_pow_dvd_taylorAt_iff (B := primitiveRoots n A → A) hn aeval_primitiveRoots_val_cyclotomic
     (fun _ ↦ hζ.cyclotomic_dvd_iff_aeval_primitiveRoots_val_eq_zero.2)
     aeval_primitiveRoots_val_derivative_cyclotomic_mem_nonZeroDivisors]
   simp only [PowerSeries.X_pow_dvd_iff]
@@ -289,7 +289,7 @@ theorem continuous_taylorAtPrimitiveRootsEquiv_symm [TopologicalSpace A] [Discre
       (PowerSeries.WithPiTopology.continuous_coeff A m).comp (continuous_apply ξ)
     exact ((isOpen_discrete {0}).preimage hc).mem_nhds (by simp)
   filter_upwards [hev] with g hg
-  have hdvd := (forall_X_pow_dvd_taylorAtPrimitiveRoots_iff hζ (k := k)
+  have hdvd := (forall_X_pow_dvd_taylorAtPrimitiveRoots_iff hζ _ (k := k)
     (x := (taylorAtPrimitiveRootsEquiv hζ h).symm g)).1 fun ξ ↦ by
       rw [taylorAtPrimitiveRoots_taylorAtPrimitiveRootsEquiv_symm, PowerSeries.X_pow_dvd_iff]
       exact fun m hm ↦ hg ξ m (Finset.mem_range.2 hm)
