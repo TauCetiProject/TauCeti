@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 import TauCeti.Algebra.Group.Prod
+import TauCeti.Algebra.Group.Subgroup.Closure
 
 /-!
 # Relative elementary subgroups of `GL n R`
@@ -49,7 +50,7 @@ in `TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stable.Ideal`.
   along an embedding of index types preserves relatively elementary matrices.
 * `TauCeti.fromBlocksGL_inv_mem_relativeElementarySubgroupGL`: the relative Whitehead lemma,
   `g ⊕ g⁻¹ ∈ E₂ₙ(R, I)` for `g ∈ GLₙ(R, I)`.
-* `Matrix.GeneralLinearGroup.fromBlocksGL_conj_mem_relativeElementarySubgroupGL`:
+* `TauCeti.fromBlocksGL_conj_mem_relativeElementarySubgroupGL`:
   `geg⁻¹ ⊕ 1 ∈ E₂ₙ(R, I)` for `g ∈ GLₙ(R)` and `e ∈ Eₙ(R, I)`.
 
 ## References
@@ -124,14 +125,17 @@ theorem mem_relativeElementarySubgroupGL_iff {g : GL n R} :
     g ∈ relativeElementarySubgroupGL n I ↔
       ∃ l : List (GL n R), (∀ h ∈ l, ∃ e ∈ elementarySubgroup n R, ∃ (i j : n) (hij : i ≠ j),
         ∃ x ∈ I, e * transvectionUnit hij x * e⁻¹ = h) ∧ l.prod = g := by
-  rw [relativeElementarySubgroupGL_def, ← Subgroup.mem_toSubmonoid, Subgroup.closure_toSubmonoid,
-    Set.union_eq_self_of_subset_right, ← SetLike.mem_coe, Submonoid.closure_eq_image_prod,
-    Set.mem_image]
-  · simp only [Set.mem_ofPred_eq]
-  · rintro h ⟨e, he, i, j, hij, x, hx, hh⟩
-    refine ⟨e, he, i, j, hij, -x, neg_mem hx, ?_⟩
-    rw [← inv_inv h, ← hh, ← transvectionUnit_inv]
-    group
+  let S : Set (GL n R) := {h | ∃ e ∈ elementarySubgroup n R, ∃ (i j : n) (hij : i ≠ j),
+    ∃ x ∈ I, e * transvectionUnit hij x * e⁻¹ = h}
+  have hS : ∀ s : S, (s : GL n R)⁻¹ ∈ Set.range ((↑) : S → GL n R) := by
+    rintro ⟨_, e, he, i, j, hij, x, hx, rfl⟩
+    rw [Subtype.range_coe, conj_inv, transvectionUnit_inv]
+    exact ⟨e, he, i, j, hij, -x, neg_mem hx, rfl⟩
+  have h := Subgroup.mem_closure_range_iff_exists_list_prod hS (g := g)
+  -- Lists of elements of `S` are the same as lists of matrices which all lie in `S`.
+  rw [← Set.exists_range_iff (p := fun l : List (GL n R) ↦ l.prod = g), Set.range_list_map_coe,
+    Subtype.range_coe] at h
+  simpa only [relativeElementarySubgroupGL_def, S, Set.mem_ofPred_eq] using h
 
 /-- The elementary subgroup normalizes the relative elementary subgroup. -/
 theorem elementarySubgroup_le_normalizer_relativeElementarySubgroupGL :
@@ -412,22 +416,18 @@ theorem fromBlocksGL_inv_mem_relativeElementarySubgroupGL {g : GL m R}
   · simpa only [Matrix.sub_apply] using hg₂ a b
   · simpa only [Matrix.sub_apply, neg_sub] using neg_mem (hg₁ a b)
 
-end TauCeti
-
-namespace Matrix.GeneralLinearGroup
-
-open TauCeti
-
-variable {m : Type*} [DecidableEq m] [Fintype m] {R : Type*} [Ring R] {I : TwoSidedIdeal R}
-
 /-- **The relative elementary subgroup is stably normal.** For `e` relatively elementary and `g`
 invertible, the stabilized conjugate `g e g⁻¹ ⊕ 1` is relatively elementary, being the conjugate
 of `e ⊕ 1` by the elementary matrix `g ⊕ g⁻¹`. -/
-theorem fromBlocksGL_conj_mem_relativeElementarySubgroupGL (g : GL m R) {e : GL m R}
+theorem fromBlocksGL_conj_mem_relativeElementarySubgroupGL {g e : GL m R}
     (he : e ∈ relativeElementarySubgroupGL m I) :
     fromBlocksGL (g * e * g⁻¹, 1) ∈ relativeElementarySubgroupGL (m ⊕ m) I := by
-  simpa [← map_inv, ← map_mul] using
-    conj_mem_relativeElementarySubgroupGL (fromBlocksGL_inv_mem_elementarySubgroup g)
-      (map_relativeElementarySubgroupGL_le_relativeElementarySubgroupGL ⟨e, he, rfl⟩)
+  have h : fromBlocksGL (g * e * g⁻¹, 1) =
+      fromBlocksGL (g, g⁻¹) * fromBlocksGL (e, 1) * (fromBlocksGL (g, g⁻¹))⁻¹ := by
+    rw [← map_inv, ← map_mul, ← map_mul, Prod.inv_mk, Prod.mk_mul_mk, Prod.mk_mul_mk, mul_one,
+      mul_inv_cancel]
+  rw [h]
+  exact conj_mem_relativeElementarySubgroupGL (fromBlocksGL_inv_mem_elementarySubgroup g)
+    (map_relativeElementarySubgroupGL_le_relativeElementarySubgroupGL ⟨e, he, rfl⟩)
 
-end Matrix.GeneralLinearGroup
+end TauCeti
