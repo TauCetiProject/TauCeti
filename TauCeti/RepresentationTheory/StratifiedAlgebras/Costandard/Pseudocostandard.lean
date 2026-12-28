@@ -71,6 +71,13 @@ theorem pseudocostandardι_comp_eq_zero {j : I} (hij : i < j) (f : E i ⟶ E j) 
   @costandardι_comp_eq_zero R _ I (LE.ofLT I) E i j
     (by simpa only [LE.ofLT_le_iff, not_not] using hij) f
 
+/-- Every morphism from the pseudocostandard to the ambient module of a strictly
+higher label vanishes when that target is injective. -/
+theorem pseudocostandard_hom_eq_zero {j : I} (hij : i < j) [Injective (E j)]
+    (f : pseudocostandard E i ⟶ E j) : f = 0 :=
+  @costandard_hom_eq_zero R _ I (LE.ofLT I) E i j
+    (by simpa only [LE.ofLT_le_iff, not_not] using hij) _ f
+
 /-- Maps into the ambient module land in the pseudocostandard precisely when their
 composites into all strictly higher ambient modules vanish. -/
 theorem existsUnique_comp_pseudocostandardι_iff {M : ModuleCat.{v} R} (g : M ⟶ E i) :
