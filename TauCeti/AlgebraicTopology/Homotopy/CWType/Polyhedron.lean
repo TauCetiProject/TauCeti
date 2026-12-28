@@ -271,15 +271,13 @@ variable (f : SimplicialMap L.toPreAbstractSimplicialComplex
 
 variable (j : κ ↪ N)
 
-open scoped Classical in
 /-- The affine map which retracts the simplex on the labels of `f w` and the `j v` onto the simplex
 on the labels of `f w`, given on vertices: `j v` goes to the barycentre of `f v`. -/
-def joinVertex (b : N) : N →₀ ℝ :=
-  if h : ∃ v, j v = b then (f h.choose).bary else Finsupp.single b 1
+def joinVertex : N → N →₀ ℝ :=
+  Function.extend j (fun v ↦ (f v).bary) fun b ↦ Finsupp.single b 1
 
-theorem joinVertex_apply (v : κ) : joinVertex f j (j v) = (f v).bary := by
-  have h : ∃ w, j w = j v := ⟨v, rfl⟩
-  rw [joinVertex, dite_eq_left h, j.injective h.choose_spec]
+theorem joinVertex_apply (v : κ) : joinVertex f j (j v) = (f v).bary :=
+  j.injective.extend_apply _ _ v
 
 variable {f j}
 
@@ -287,7 +285,7 @@ theorem joinVertex_of_mem (hj : ∀ v w, j v ∉ (f w).verts)
     {s : Face L.toPreAbstractSimplicialComplex} {b : N} (hb : b ∈ (f.topVertex s).verts) :
     joinVertex f j b = Finsupp.single b 1 := by
   obtain ⟨w, -, hw⟩ := Finset.mem_image.1 (f.isGreatest_topVertex s |>.1)
-  exact dite_eq_right fun ⟨v, hv⟩ ↦ hj v w (by rwa [hv, hw])
+  exact Function.extend_apply' _ _ _ fun ⟨v, hv⟩ ↦ hj v w (by rwa [hv, hw])
 
 theorem joinVertex_mem (hj : ∀ v w, j v ∉ (f w).verts)
     (s : Face L.toPreAbstractSimplicialComplex) (b : N)

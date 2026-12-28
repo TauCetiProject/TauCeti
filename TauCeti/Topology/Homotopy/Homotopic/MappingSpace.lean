@@ -12,9 +12,10 @@ public import TauCeti.Topology.CompactOpen
 # Homotopic maps induce homotopic maps of mapping spaces
 
 A map `f : X → Y` induces the map `C(B, X) → C(B, Y)`, `k ↦ f ∘ k`, of mapping spaces with the
-compact-open topology (`ContinuousMap.compLeftContinuousMap`). A homotopy `H` from `f` to `g` induces the homotopy `(t, k) ↦ H (t, ·) ∘ k`
-between the maps induced by `f` and by `g`. Nothing is assumed about the spaces: the homotopy is
-continuous because `(t, k) ↦ (b ↦ (t, k b))` is continuous.
+compact-open topology (`ContinuousMap.compLeftContinuousMap`). A homotopy `H` from `f` to
+`g` induces the homotopy `(t, k) ↦ H (t, ·) ∘ k` between the maps induced by `f` and by `g`. Nothing
+is assumed about the spaces: the homotopy is continuous because `(t, k) ↦ (b ↦ (t, k b))` is
+continuous.
 
 ## Main definitions
 
