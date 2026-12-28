@@ -31,6 +31,10 @@ preconnected.
 For a coinducing map with preconnected fibres, for instance a quotient map with connected fibres,
 every clopen subset of the source is a union of fibres, hence the preimage of a clopen subset of
 the target (`Topology.IsCoinducing.exists_isClopen_preimage_eq_of_isPreconnected`).
+
+A map that is both open and closed sends clopen sets to clopen sets. Over a preconnected space, all
+its nonempty clopen subsets therefore meet every fibre, so a single preconnected fibre forces the
+source to be preconnected (`IsOpenMap.preconnectedSpace_of_isClosedMap`).
 -/
 
 public section
@@ -90,6 +94,23 @@ theorem Topology.IsCoinducing.exists_isClopen_preimage_eq_of_isPreconnected
     (hfib (f y)).subset_isClopen hs ⟨z, hzy, hz⟩ rfl
   exact ⟨f '' s, ⟨hf.isClosed_preimage.mp (h.symm ▸ hs.isClosed),
     hf.isOpen_preimage.mp (h.symm ▸ hs.isOpen)⟩, h⟩
+
+/-- **One preconnected fibre suffices for an open and closed map.** If `f` is an open and closed map
+to a preconnected space and one fibre of `f` is preconnected, then the source is preconnected: the
+image of a nonempty clopen set is clopen, hence everything, so a clopen set and its complement
+cannot both be nonempty without both meeting the given fibre. The map `f` need not be continuous,
+nor the fibre nonempty. -/
+theorem IsOpenMap.preconnectedSpace_of_isClosedMap {β : Type*} [TopologicalSpace β]
+    [PreconnectedSpace β] {f : α → β} (ho : IsOpenMap f) (hc : IsClosedMap f) {b : β}
+    (hb : IsPreconnected (f ⁻¹' {b})) : PreconnectedSpace α := by
+  have key {u : Set α} (hu : IsClopen u) (hne : u.Nonempty) : ((f ⁻¹' {b}) ∩ u).Nonempty := by
+    obtain ⟨x, hx, hxb⟩ : b ∈ f '' u :=
+      (IsClopen.eq_univ ⟨hc u hu.isClosed, ho u hu.isOpen⟩ (hne.image f)) ▸ mem_univ b
+    exact ⟨x, hxb, hx⟩
+  refine preconnectedSpace_iff_clopen.2 fun u hu ↦ ?_
+  by_contra! h
+  obtain ⟨x, hxb, hx⟩ := key hu.compl (nonempty_compl.2 h.2)
+  exact hx (hb.subset_isClopen hu (key hu h.1) hxb)
 
 namespace TauCeti
 
