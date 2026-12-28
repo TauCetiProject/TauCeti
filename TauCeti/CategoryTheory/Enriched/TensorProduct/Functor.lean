@@ -18,9 +18,9 @@ and hence defines an ordinary functor on pairs of bundled enriched categories.
 
 ## Main definitions
 
-* `TauCeti.tensorEnrichedFunctor`: the tensor product of two enriched functors, allowing
-  independent source and target object universes.
-* `TauCeti.enrichedCatTensorFunctor`: the ordinary tensor bifunctor on `EnrichedCat`.
+* `CategoryTheory.EnrichedFunctor.tensor`: the tensor product `F.tensor G` of two enriched
+  functors, allowing independent source and target object universes.
+* `CategoryTheory.EnrichedCat.tensorFunctor`: the ordinary tensor bifunctor on `EnrichedCat`.
 
 ## References
 
@@ -33,9 +33,9 @@ The ordinary functor construction requires only a braiding; symmetry is unnecess
 
 @[expose] public section
 
-open CategoryTheory MonoidalCategory
+namespace CategoryTheory
 
-namespace TauCeti
+open MonoidalCategory
 
 universe w v u₁ u₂ u₃ u₄ u₅ u₆ u
 
@@ -46,9 +46,13 @@ variable {V : Type v} [Category.{w} V] [MonoidalCategory V] [BraidedCategory V]
   [EnrichedCategory V C₂] [EnrichedCategory V D₂]
   [EnrichedCategory V C₃] [EnrichedCategory V D₃]
 
+namespace EnrichedFunctor
+
+open TauCeti
+
 /-- The tensor product of two enriched functors acts componentwise on objects and tensors their
 maps on Hom objects. -/
-def tensorEnrichedFunctor (F : EnrichedFunctor V C₁ C₂) (G : EnrichedFunctor V D₁ D₂) :
+def tensor (F : EnrichedFunctor V C₁ C₂) (G : EnrichedFunctor V D₁ D₂) :
     EnrichedFunctor V (C₁ × D₁) (C₂ × D₂) where
   obj X := (F.obj X.1, G.obj X.2)
   map X Y := F.map X.1 Y.1 ⊗ₘ G.map X.2 Y.2
@@ -63,63 +67,57 @@ def tensorEnrichedFunctor (F : EnrichedFunctor V C₁ C₂) (G : EnrichedFunctor
 
 /-- The object map of the tensor product pairs the original object maps. -/
 @[simp]
-lemma tensorEnrichedFunctor_obj (F : EnrichedFunctor V C₁ C₂)
-    (G : EnrichedFunctor V D₁ D₂) (X : C₁ × D₁) :
-    (tensorEnrichedFunctor F G).obj X = (F.obj X.1, G.obj X.2) :=
+lemma tensor_obj (F : EnrichedFunctor V C₁ C₂) (G : EnrichedFunctor V D₁ D₂) (X : C₁ × D₁) :
+    (F.tensor G).obj X = (F.obj X.1, G.obj X.2) :=
   rfl
 
 /-- The map on a tensor Hom object is the tensor of the original Hom-object arrows. -/
 @[simp]
-lemma tensorEnrichedFunctor_map (F : EnrichedFunctor V C₁ C₂)
-    (G : EnrichedFunctor V D₁ D₂) (X Y : C₁ × D₁) :
-    (tensorEnrichedFunctor F G).map X Y = F.map X.1 Y.1 ⊗ₘ G.map X.2 Y.2 :=
+lemma tensor_map (F : EnrichedFunctor V C₁ C₂) (G : EnrichedFunctor V D₁ D₂) (X Y : C₁ × D₁) :
+    (F.tensor G).map X Y = F.map X.1 Y.1 ⊗ₘ G.map X.2 Y.2 :=
   rfl
 
 /-- Tensoring two identity enriched functors gives the identity enriched functor. -/
 @[simp]
-lemma tensorEnrichedFunctor_id :
-    tensorEnrichedFunctor (EnrichedFunctor.id V C₁) (EnrichedFunctor.id V D₁) =
-      EnrichedFunctor.id V (C₁ × D₁) := by
-  refine EnrichedFunctor.ext V ?_ ?_
-  · intro X
-    rfl
-  intro X Y
-  change (𝟙 (X.1 ⟶[V] Y.1) ⊗ₘ 𝟙 (X.2 ⟶[V] Y.2)) ≫ 𝟙 _ = 𝟙 _
-  rw [Category.comp_id]
-  exact id_tensorHom_id (X.1 ⟶[V] Y.1) (X.2 ⟶[V] Y.2)
+lemma tensor_id :
+    (EnrichedFunctor.id V C₁).tensor (EnrichedFunctor.id V D₁) = EnrichedFunctor.id V (C₁ × D₁) :=
+  EnrichedFunctor.ext V (fun _ ↦ rfl) fun X Y ↦
+    -- Both object maps send `X` to `(X.1, X.2)`, so the transport `eqToHom` is the identity, and
+    -- the tensor Hom object is `(X.1 ⟶[V] Y.1) ⊗ (X.2 ⟶[V] Y.2)` by `eHom_tensor_eq`.
+    (Category.comp_id _).trans (id_tensorHom_id (X.1 ⟶[V] Y.1) (X.2 ⟶[V] Y.2))
 
 /-- Tensoring composites of enriched functors agrees exactly with composing their tensors. -/
-lemma tensorEnrichedFunctor_comp (F : EnrichedFunctor V C₁ C₂)
-    (G : EnrichedFunctor V D₁ D₂) (H : EnrichedFunctor V C₂ C₃)
-    (K : EnrichedFunctor V D₂ D₃) :
-    tensorEnrichedFunctor (F.comp V H) (G.comp V K) =
-      (tensorEnrichedFunctor F G).comp V (tensorEnrichedFunctor H K) := by
-  refine EnrichedFunctor.ext V ?_ ?_
-  · intro X
-    rfl
-  intro X Y
-  simp [tensorEnrichedFunctor, EnrichedFunctor.comp]
+lemma tensor_comp (F : EnrichedFunctor V C₁ C₂) (G : EnrichedFunctor V D₁ D₂)
+    (H : EnrichedFunctor V C₂ C₃) (K : EnrichedFunctor V D₂ D₃) :
+    (F.comp V H).tensor (G.comp V K) = (F.tensor G).comp V (H.tensor K) :=
+  EnrichedFunctor.ext V (fun _ ↦ rfl) fun X Y ↦ by
+    simp [tensor_map, EnrichedFunctor.comp, tensorHom_comp_tensorHom]
 
+end EnrichedFunctor
+
+namespace EnrichedCat
+
+variable (V) in
 /-- Tensor product as an ordinary bifunctor on bundled enriched categories. -/
-def enrichedCatTensorFunctor (V : Type v) [Category.{w} V] [MonoidalCategory V]
-    [BraidedCategory V] :
+def tensorFunctor :
     EnrichedCat.{w, v, u} V × EnrichedCat.{w, v, u} V ⥤ EnrichedCat.{w, v, u} V where
   obj C := EnrichedCat.of V (C.1 × C.2)
-  map F := tensorEnrichedFunctor F.1 F.2
-  map_id _C := tensorEnrichedFunctor_id
-  map_comp F G := tensorEnrichedFunctor_comp F.1 F.2 G.1 G.2
+  map F := F.1.tensor F.2
+  map_id _C := EnrichedFunctor.tensor_id
+  map_comp F G := EnrichedFunctor.tensor_comp F.1 F.2 G.1 G.2
 
 /-- The bundled tensor bifunctor has the product of the two object types as its object type. -/
 @[simp]
-lemma enrichedCatTensorFunctor_obj (C : EnrichedCat.{w, v, u} V × EnrichedCat.{w, v, u} V) :
-    (enrichedCatTensorFunctor V).obj C = EnrichedCat.of V (C.1 × C.2) :=
+lemma tensorFunctor_obj (C : EnrichedCat.{w, v, u} V × EnrichedCat.{w, v, u} V) :
+    (tensorFunctor V).obj C = EnrichedCat.of V (C.1 × C.2) :=
   rfl
 
 /-- The bundled tensor bifunctor maps a pair of enriched functors to their tensor product. -/
 @[simp]
-lemma enrichedCatTensorFunctor_map
-    {C D : EnrichedCat.{w, v, u} V × EnrichedCat.{w, v, u} V} (F : C ⟶ D) :
-    (enrichedCatTensorFunctor V).map F = tensorEnrichedFunctor F.1 F.2 :=
+lemma tensorFunctor_map {C D : EnrichedCat.{w, v, u} V × EnrichedCat.{w, v, u} V} (F : C ⟶ D) :
+    (tensorFunctor V).map F = F.1.tensor F.2 :=
   rfl
 
-end TauCeti
+end EnrichedCat
+
+end CategoryTheory
