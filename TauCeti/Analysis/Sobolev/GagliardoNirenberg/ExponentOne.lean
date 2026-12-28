@@ -13,11 +13,14 @@ public import Mathlib.MeasureTheory.Measure.Haar.Basic
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.DistLEIntegral
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.MeanInequalities
+import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.CauchySchwarz
 import TauCeti.MeasureTheory.Measure.Haar.Prod.Line
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # The one-step interpolation inequality with the second derivative in `L¹`
@@ -434,10 +437,8 @@ private theorem lintegral_enorm_fderiv_apply_rpow_le (μ : Measure E) [μ.IsAddH
   have hU1 : ContDiff ℝ 1 (fderiv ℝ U) := hU.fderiv_right (by norm_num)
   have hD2 : Continuous fun x ↦ fderiv ℝ (fderiv ℝ U) x v v :=
     ((hU1.continuous_fderiv one_ne_zero).clm_apply continuous_const).clm_apply continuous_const
-  have hline (x : E) (t : ℝ) : HasDerivAt (fun t : ℝ ↦ x + t • v) v t := by
-    simpa using ((hasDerivAt_id t).smul_const v).const_add x
   have hemb (x : E) : Topology.IsClosedEmbedding fun t : ℝ ↦ x + t • v :=
-    (Homeomorph.addLeft x).isClosedEmbedding.comp (isClosedEmbedding_smul_left hv)
+    isClosedEmbedding_add_smul_left x hv
   -- Tonelli's theorem in the coordinates `x = ι y + t • v`.
   have hton {f : E → ℝ≥0∞} (hf : Measurable f) :
       ∫⁻ x, f x ∂μ = ∫⁻ y, (∫⁻ t : ℝ, f (ι y + t • v)) ∂ν := by
@@ -455,9 +456,9 @@ private theorem lintegral_enorm_fderiv_apply_rpow_le (μ : Measure E) [μ.IsAddH
     (hD2.comp (hemb (ι y)).continuous) (hc.comp_isClosedEmbedding (hemb (ι y)))
     ((hg.comp (hemb (ι y)).continuous).integrable_of_hasCompactSupport
       (hgc.comp_isClosedEmbedding (hemb (ι y)))) (fun t ↦ hg0 _) hN hq hθ hqθ (hle (ι y))).trans ?_
-  · exact ((hU.differentiable two_ne_zero) _).hasFDerivAt.comp_hasDerivAt t (hline (ι y) t)
-  · exact ((((hU1.differentiable one_ne_zero) _).hasFDerivAt.comp_hasDerivAt t
-      (hline (ι y) t)).clm_apply (hasDerivAt_const t v)).congr_deriv (by simp)
+  · exact ((hU.differentiable two_ne_zero) _).hasFDerivAt.comp_hasDerivAt t
+      (by simpa using ((hasDerivAt_id t).smul_const v).const_add (ι y))
+  · exact hasDerivAt_fderiv_apply_line ((hU1.differentiable one_ne_zero) _) v
   · rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
     gcongr
     exact ENNReal.lintegral_mul_norm_pow_le (hmeas hgm).aemeasurable (hmeas hm2).aemeasurable
@@ -525,11 +526,8 @@ private theorem eLpNorm_fderiv_apply_sq_le_eLpNorm (μ : Measure E) [μ.IsAddHaa
   · obtain rfl : s = 1 := by simpa using hs.symm
     have hfin : eLpNorm U ∞ μ ≠ ∞ := (hU.continuous.memLp_of_hasCompactSupport hc).eLpNorm_ne_top
     have hsup (x : E) : ‖U x‖ ≤ (eLpNorm U ∞ μ).toReal := by
-      have h : ∀ x, ‖U x‖ₑ ≤ eLpNorm U ∞ μ := by
-        rw [eLpNorm_exponent_top hUm]
-        exact fun x ↦ (isClosed_le hU.continuous.eNorm continuous_const).closure_subset
-          (Measure.dense_of_ae ae_le_eLpNormEssSup x)
-      simpa using ENNReal.toReal_mono hfin (h x)
+      simpa using ENNReal.toReal_mono hfin
+        (hU.continuous.continuousAt.eNorm_le_eLpNorm_top (μ := μ) (x := x))
     have h := eLpNorm_fderiv_apply_sq_le (g := 0) (N := (eLpNorm U ∞ μ).toReal) (q := 2) (θ := 0) μ
       hU hc continuous_const .zero (fun _ ↦ le_rfl) ENNReal.toReal_nonneg one_le_two le_rfl
       (by norm_num) v fun v x s ℓ hℓ ↦ by
@@ -563,8 +561,8 @@ private theorem eLpNorm_fderiv_apply_sq_le_eLpNorm (μ : Measure E) [μ.IsAddHaa
     simpa [← ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hα0.le] using h
 
 /-- **The one-step interpolation inequality with `D²U` in `L¹`.** Let `1 ≤ a ≤ ∞` and
-`1 / s = 1 / a + 1`. There is a constant `C`, depending only on `E` and the target space `G`, such
-that every compactly supported `C²` map `U` from `E` to `G` satisfies
+`1 / s = 1 / a + 1`. There is a constant `C`, depending only on `μ`, `a` and the target space
+`G`, such that every compactly supported `C²` map `U` from `E` to `G` satisfies
 
 `‖DU‖_{2 s} ^ 2 ≤ C ‖U‖_a ‖D²U‖_1`.
 
