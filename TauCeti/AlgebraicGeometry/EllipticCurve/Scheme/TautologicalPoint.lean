@@ -103,6 +103,7 @@ theorem tautologicalPoint_projModelOver : W.tautologicalPoint ≫ W.projModelOve
 
 /-- The structure morphism sends the point of the affine chart given by a prime ideal `P` of the
 coordinate ring to `P ∩ R`. -/
+@[simp]
 theorem asIdeal_projModelOver_tautologicalPoint (P : Spec (.of W.toAffine.CoordinateRing)) :
     (W.projModelOver (W.tautologicalPoint P)).asIdeal = P.asIdeal.under R := by
   rw [← Scheme.Hom.comp_apply, tautologicalPoint_projModelOver, Spec.map_apply,
@@ -199,7 +200,7 @@ theorem SpecMap_laurentExpansion_tautologicalPoint :
 /-- **The tautological point under base change.** Along `f : R →+* R'`, the base change morphism of
 projective models restricts on the charts `D₊(Z)` to `Spec` of the map `R[W] → R'[W]` applying `f`
 to the coefficients. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem tautologicalPoint_projModelBaseChange {R' : Type u} [CommRing R'] (f : R →+* R') :
     (W.map f).tautologicalPoint ≫ W.projModelBaseChange f =
       Spec.map (CommRingCat.ofHom (Affine.CoordinateRing.map W.toAffine f)) ≫

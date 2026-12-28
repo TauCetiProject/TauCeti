@@ -60,6 +60,9 @@ equality. Every statement here holds in any characteristic, including two and th
 * `WeierstrassCurve.Affine.IsSingular.map`, `map_isSingular`, `IsSingular.baseChange` and
   `baseChange_isSingular`: singularity is carried along a coefficient map or a base change, and
   reflected by an injective one.
+* `WeierstrassCurve.Affine.IsSingular.evalEval_polynomialX_mem_ker` and
+  `IsSingular.evalEval_polynomialY_mem_ker`: at a point which a ring homomorphism maps to a singular
+  point, both partial values lie in its kernel.
 * `WeierstrassCurve.Affine.IsSingular.evalEval_polynomialX_mem_maximalIdeal` and
   `IsSingular.evalEval_polynomialY_mem_maximalIdeal`: over a local ring, at a solution reducing to
   a singular point both partial values lie in the maximal ideal.
@@ -283,16 +286,30 @@ theorem IsSingular.Δ_eq_zero {x y : R} (h : W.IsSingular x y) : W.Δ = 0 := by
   by_contra hΔ
   exact hn ((W.equation_iff_nonsingular_of_Δ_ne_zero hΔ).mp hE)
 
+/-- If `(x, y)` maps to a singular point under a ring homomorphism `f`, the value at `(x, y)` of the
+`X`-partial derivative of the Weierstrass polynomial lies in the kernel of `f`. -/
+theorem IsSingular.evalEval_polynomialX_mem_ker {S : Type*} [CommRing S] {W : WeierstrassCurve R}
+    {f : R →+* S} {x y : R} (h : (W.map f).toAffine.IsSingular (f x) (f y)) :
+    W.toAffine.polynomialX.evalEval x y ∈ RingHom.ker f := by
+  obtain ⟨-, hX, -⟩ := (isSingular_iff' _ _ _).mp h
+  rwa [← evalEval_polynomialX, map_polynomialX, map_mapRingHom_evalEval, ← RingHom.mem_ker] at hX
+
+/-- If `(x, y)` maps to a singular point under a ring homomorphism `f`, the value at `(x, y)` of the
+`Y`-partial derivative of the Weierstrass polynomial lies in the kernel of `f`. -/
+theorem IsSingular.evalEval_polynomialY_mem_ker {S : Type*} [CommRing S] {W : WeierstrassCurve R}
+    {f : R →+* S} {x y : R} (h : (W.map f).toAffine.IsSingular (f x) (f y)) :
+    W.toAffine.polynomialY.evalEval x y ∈ RingHom.ker f := by
+  obtain ⟨-, -, hY⟩ := (isSingular_iff' _ _ _).mp h
+  rwa [← evalEval_polynomialY, map_polynomialY, map_mapRingHom_evalEval, ← RingHom.mem_ker] at hY
+
 open IsLocalRing in
 /-- **At a solution reducing to a singular point, the `X`-partial lies in `𝔪`.** Over a local ring,
 if `(x, y)` reduces to a singular point of the reduced curve, the `X`-partial derivative of the
 Weierstrass polynomial takes a value at `(x, y)` in the maximal ideal. -/
 theorem IsSingular.evalEval_polynomialX_mem_maximalIdeal [IsLocalRing R] {W : WeierstrassCurve R}
     {x y : R} (h : (W.map (residue R)).toAffine.IsSingular (residue R x) (residue R y)) :
-    W.toAffine.polynomialX.evalEval x y ∈ maximalIdeal R := by
-  obtain ⟨-, hX, -⟩ := (isSingular_iff' _ _ _).mp h
-  rw [← residue_eq_zero_iff, evalEval_polynomialX]
-  simpa [map_ofNat] using hX
+    W.toAffine.polynomialX.evalEval x y ∈ maximalIdeal R :=
+  ker_residue (R := R) ▸ h.evalEval_polynomialX_mem_ker
 
 open IsLocalRing in
 /-- **At a solution reducing to a singular point, the `Y`-partial lies in `𝔪`.** Over a local ring,
@@ -300,10 +317,8 @@ if `(x, y)` reduces to a singular point of the reduced curve, the `Y`-partial de
 Weierstrass polynomial takes a value at `(x, y)` in the maximal ideal. -/
 theorem IsSingular.evalEval_polynomialY_mem_maximalIdeal [IsLocalRing R] {W : WeierstrassCurve R}
     {x y : R} (h : (W.map (residue R)).toAffine.IsSingular (residue R x) (residue R y)) :
-    W.toAffine.polynomialY.evalEval x y ∈ maximalIdeal R := by
-  obtain ⟨-, -, hY⟩ := (isSingular_iff' _ _ _).mp h
-  rw [← residue_eq_zero_iff, evalEval_polynomialY]
-  simpa [map_ofNat] using hY
+    W.toAffine.polynomialY.evalEval x y ∈ maximalIdeal R :=
+  ker_residue (R := R) ▸ h.evalEval_polynomialY_mem_ker
 
 end WeierstrassCurve.Affine
 
@@ -555,7 +570,8 @@ theorem exists_isSingular_of_Δ_eq_zero_of_c₄_ne_zero {F : Type*} [Field F]
   · exact exists_isSingular_of_discr_eq_zero_of_c₄_ne_zero W h2
       (by rw [W.twoTorsionPolynomial_discr, hΔ, mul_zero]) hc₄
 
-/-- **The discriminant detects regularity.** If `(x, y)` reduces to a singular point modulo an ideal
+/-- **If `I²` does not contain the discriminant, it does not contain the value at a singular point.**
+If `(x, y)` reduces to a singular point modulo an ideal
 `I` whose square does not contain the discriminant, then `I²` does not contain the value `F(x, y)`
 of the Weierstrass polynomial. -/
 theorem evalEval_notMem_sq_of_Δ_notMem_sq {I : Ideal R} {x y : R}
@@ -563,11 +579,8 @@ theorem evalEval_notMem_sq_of_Δ_notMem_sq {I : Ideal R} {x y : R}
       (Ideal.Quotient.mk I y)) (hΔ : W.Δ ∉ I ^ 2) : W.polynomial.evalEval x y ∉ I ^ 2 := by
   -- otherwise `(x, y)` solves the equation modulo `I ^ 2`, with partial derivatives in `I`
   refine fun hF ↦ hΔ ?_
-  obtain ⟨-, hX, hY⟩ := (isSingular_iff' _ _ _).mp h
-  rw [← evalEval_polynomialX] at hX
-  rw [← evalEval_polynomialY] at hY
-  rw [map_polynomialX, map_mapRingHom_evalEval, Ideal.Quotient.eq_zero_iff_mem] at hX
-  rw [map_polynomialY, map_mapRingHom_evalEval, Ideal.Quotient.eq_zero_iff_mem] at hY
+  have hX := Ideal.mk_ker (I := I) ▸ h.evalEval_polynomialX_mem_ker
+  have hY := Ideal.mk_ker (I := I) ▸ h.evalEval_polynomialY_mem_ker
   have := Δ_mem_sq_of_equation (W.map (Ideal.Quotient.mk (I ^ 2)))
     (I := I.map (Ideal.Quotient.mk (I ^ 2))) (x := Ideal.Quotient.mk _ x)
     (y := Ideal.Quotient.mk _ y)

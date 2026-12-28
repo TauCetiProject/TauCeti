@@ -12,7 +12,6 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.CoordinateRing.Sing
 import TauCeti.Algebra.Polynomial.Smooth
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.XYIdealMaximal
 import TauCeti.RingTheory.RegularLocalRing.Hypersurface
-import TauCeti.RingTheory.Smooth.Regular
 
 /-!
 # Regular points of a Weierstrass equation
@@ -27,7 +26,7 @@ If the local ring `R_p` is regular and the singular point is the reduction of a 
 elements of `R`, the scheme `Spec R[W]` is nevertheless regular at `P` as soon as `F(x, y)` does not
 lie in the square of the maximal ideal of `R_p`: evaluation at `(x, y)` shows that `F` does not lie
 in the square of the maximal ideal of the local ring of the plane at `P`, so `F = 0` is a regular
-hypersurface there. If `p` is maximal, the condition is `F(x, y) ∉ p²`, and it holds in particular
+hypersurface there (`Ideal.isRegularLocalRing_localization_of_algHom_notMem_sq`). If `p` is maximal, the condition is `F(x, y) ∉ p²`, and it holds in particular
 when `p²` does not contain the discriminant
 (`WeierstrassCurve.Affine.evalEval_notMem_sq_of_Δ_notMem_sq`).
 
@@ -67,37 +66,14 @@ theorem isRegularLocalRing_atPrime_of_evalEval_notMem_sq [P.IsPrime]
   -- the coordinate ring is by definition the quotient of `R[X, Y]` by `(F)`
   let P' : Ideal (R[X][Y] ⧸ Ideal.span {W.polynomial}) := P
   have : P'.IsPrime := ‹P.IsPrime›
-  -- the prime of `R[X, Y]` below `P` is the preimage of `p` under evaluation at `(x, y)`
-  have hQ : P'.comap (Ideal.Quotient.mk (Ideal.span {W.polynomial})) =
-      (P.under R).comap (evalEvalRingHom x y) := by
-    ext q
-    have h := P.add_mem_iff_right (b := algebraMap R W.CoordinateRing (q.evalEval x y))
-      (hP (mk_sub_algebraMap_evalEval_mem_XYIdeal x y q))
-    rw [sub_add_cancel] at h
-    rw [Ideal.mem_comap, Ideal.under_def, Ideal.mem_comap, Ideal.mem_comap, coe_evalEvalRingHom]
-    -- `CoordinateRing.mk W` is by definition the quotient map `R[X, Y] → R[X, Y] ⧸ (F)`
-    exact h
-  -- the plane over `R` is smooth, so it is regular at this prime, as `R` is regular at `p`
-  have : IsRegularLocalRing (Localization.AtPrime
-      (P'.comap (Ideal.Quotient.mk (Ideal.span {W.polynomial})))) := by
-    have : Algebra.Smooth R R[X][Y] := .comp R R[X] R[X][Y]
-    let q : PrimeSpectrum R[X][Y] :=
-      ⟨P'.comap (Ideal.Quotient.mk (Ideal.span {W.polynomial})), inferInstance⟩
-    have hq : PrimeSpectrum.comap (algebraMap R R[X][Y]) q = ⟨P.under R, inferInstance⟩ := by
-      ext r
-      simp [q, hQ, Polynomial.algebraMap_apply]
-    refine Excellence.mem_regularLocus.mp
-      (Excellence.mem_regularLocus_of_mem_smoothLocus (R := R) (q := q) ?_ ?_)
-    · rw [hq]
-      exact Excellence.mem_regularLocus.mpr ‹_›
-    · rw [Algebra.smoothLocus_eq_univ]
-      exact Set.mem_univ q
-  -- so evaluation induces a local homomorphism of the local rings, which sends `F` to `F(x, y)`
-  let φ := Localization.localRingHom _ _ (evalEvalRingHom x y) hQ
-  refine Ideal.isRegularLocalRing_localization_of_notMem_sq (f := W.polynomial) P' fun hF ↦ hxy ?_
-  have h := Ideal.mem_map_of_mem φ hF
-  rw [Ideal.map_pow, Localization.localRingHom_to_map, coe_evalEvalRingHom] at h
-  have : IsLocalHom φ := Localization.isLocalHom_localRingHom ..
-  exact Ideal.pow_right_mono (map_maximalIdeal_le φ) 2 h
+  have : IsRegularLocalRing (Localization.AtPrime (P'.under R)) :=
+    ‹IsRegularLocalRing (Localization.AtPrime (P.under R))›
+  have : Algebra.Smooth R R[X][Y] := .comp R R[X] R[X][Y]
+  refine Ideal.isRegularLocalRing_localization_of_algHom_notMem_sq (aevalAeval x y) P'
+    (fun q hq ↦ ?_) (by rw [coe_aevalAeval_eq_evalEval]; exact hxy)
+  rw [RingHom.mem_ker, RingHom.coe_coe, coe_aevalAeval_eq_evalEval] at hq
+  -- `CoordinateRing.mk W` is by definition the quotient map `R[X, Y] → R[X, Y] ⧸ (F)`
+  have h := hP (mk_sub_algebraMap_evalEval_mem_XYIdeal x y q)
+  rwa [hq, map_zero, sub_zero] at h
 
 end WeierstrassCurve.Affine.CoordinateRing
