@@ -20,7 +20,7 @@ the two sets span the tangent space of the manifold. For the negative gradient f
 with nondegenerate critical points this is the Morse–Smale condition.
 
 If the time maps of the flow are `C¹`, transversality at `y` is the same as transversality at any
-other point of the orbit of `y` (`Flow.span_mtangentConeAt_sup_eq_top_iff_apply`). For a flow with a
+other point of the orbit of `y` (`Flow.span_mtangentConeAt_apply_sup_eq_top_iff`). For a flow with a
 strict Lyapunov function and isolated rest points, the condition is therefore a conjunction of
 conditions on orbits confined to fixed compact neighbourhoods `N p` of the rest points: for each
 pair `p`, `q` of rest points and each `n : ℕ`, transversality at the points `y` whose orbit lies in
@@ -31,7 +31,7 @@ of orbits.
 ## Main declarations
 
 * `Flow.HasTransverseStableSets I φ`: all unstable and stable sets of `φ` meet transversally.
-* `Flow.span_mtangentConeAt_sup_eq_top_iff_apply`: transversality of invariant sets is invariant
+* `Flow.span_mtangentConeAt_apply_sup_eq_top_iff`: transversality of invariant sets is invariant
   under the flow.
 * `Flow.span_mtangentConeAt_le_range_mfderiv_comp`: the flow carries a parametrization reaching the
   tangent space of an invariant set to another one.
@@ -73,7 +73,7 @@ theorem hasTransverseStableSets_def :
 /-- **Transversality of invariant sets is invariant under the flow.** For a flow with `C¹` time
 maps, the tangent spaces of two invariant sets span the tangent space at `φ t y` exactly when they
 do at `y`. -/
-theorem span_mtangentConeAt_sup_eq_top_iff_apply (hφ : ∀ t, ContMDiff I I 1 (φ t)) {A B : Set M}
+theorem span_mtangentConeAt_apply_sup_eq_top_iff (hφ : ∀ t, ContMDiff I I 1 (φ t)) {A B : Set M}
     (hA : IsInvariant φ A) (hB : IsInvariant φ B) (t : ℝ) (y : M) :
     Submodule.span ℝ (mtangentConeAt I A (φ t y)) ⊔ Submodule.span ℝ (mtangentConeAt I B (φ t y)) =
         ⊤ ↔
@@ -129,7 +129,7 @@ theorem hasTransverseStableSets_iff [T2Space M] (hφ : ∀ t, ContMDiff I I 1 (�
     obtain ⟨b, hb⟩ := eventually_atTop.1 ((mem_stableSet.1 hyq).eventually (hN q hq).1)
     obtain ⟨n, hn⟩ := exists_nat_ge (b - a)
     -- Start the clock at time `a`.
-    rw [← span_mtangentConeAt_sup_eq_top_iff_apply hφ (isInvariant_unstableSet φ p)
+    rw [← span_mtangentConeAt_apply_sup_eq_top_iff hφ (isInvariant_unstableSet φ p)
       (isInvariant_stableSet φ q) a y]
     refine h p q hp hq n _ (fun t ht ↦ ?_) fun t ht ↦ ?_
     · rw [← map_add]

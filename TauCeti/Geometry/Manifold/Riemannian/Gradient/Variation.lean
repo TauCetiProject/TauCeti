@@ -82,10 +82,8 @@ theorem gradientNormSq_eq_mvfderiv_inverse
     g.gradientNormSq f x =
       mvfderiv I f x ((g.toNondegenerateMetric x).inverse (mvfderiv I f x)) := by
   let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
-  have h : g.toNondegenerateMetric x = g.inner x :=
-    ContinuousLinearMap.ext fun v ↦ ContinuousLinearMap.ext (g.toNondegenerateMetric_apply x v)
-  rw [h, g.inverse_inner_mvfderiv_eq_mgradient, gradientNormSq, ← real_inner_self_eq_norm_sq,
-    inner_mgradient]
+  rw [g.toNondegenerateMetric_eq_inner, g.inverse_inner_mvfderiv_eq_mgradient, gradientNormSq,
+    ← real_inner_self_eq_norm_sq, inner_mgradient]
 
 end Bundle.ContMDiffRiemannianMetric
 
@@ -128,8 +126,7 @@ theorem hasDerivAt_gradientNormSq
     (g t).toNondegenerateMetric.isStrong.apply_inverse_apply_comm x d e
   have hv : v = mgradient I (f t) x :=
     (congrArg (fun B : E →L[ℝ] E →L[ℝ] ℝ ↦ B.inverse (D t))
-      (ContinuousLinearMap.ext fun v ↦
-        ContinuousLinearMap.ext ((g t).toNondegenerateMetric_apply x v))).trans
+      ((g t).toNondegenerateMetric_eq_inner x)).trans
         ((g t).inverse_inner_mvfderiv_eq_mgradient _ _)
   simp only [ContMDiffRiemannianMetric.gradientNormSq_eq_mvfderiv_inverse]
   refine (hD.clm_apply (hA.clm_apply hD)).congr_deriv ?_

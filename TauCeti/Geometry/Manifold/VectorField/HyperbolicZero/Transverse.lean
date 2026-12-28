@@ -24,10 +24,11 @@ import TauCeti.Geometry.Manifold.Transversality.Open
 /-!
 # Transversality of stable and unstable manifolds persists along families
 
-Let `V c` be a family of complete vector fields on a manifold, jointly `C¹` in the parameter `c` and
-the point, and let `p` and `q` be hyperbolic zeros of `V c₀` which remain zeros for `c` near `c₀`.
-If the flow of `V c₀` has a strict Lyapunov function, transversality of the unstable manifold of `p`
-and the stable manifold of `q` is stable under perturbation of `c` in the following sense
+Let `V c` be a family of complete vector fields on a manifold, depending on a parameter `c` in a
+finite-dimensional real normed space and jointly `C¹` in `c` and the point. Let `p` and `q` be
+hyperbolic zeros of `V c₀` which remain zeros for `c` near `c₀`. If the flow of `V c₀` has a strict
+Lyapunov function, transversality of the unstable manifold of `p` and the stable manifold of `q` is
+stable under perturbation of `c` in the following sense
 (`TauCeti.eventually_forall_span_unstableSet_sup_span_stableSet_eq_top`). Fix compact sets `A` and
 `B` containing no other rest point than `p` and `q`, respectively, and times `a` and `b`. If the two
 manifolds are transverse for `V c₀` at each point whose orbit lies in `A` up to time `a` and in `B`
@@ -54,7 +55,8 @@ all `c` near `c₀`.
 ## Main results
 
 * `TauCeti.eventually_forall_span_unstableSet_sup_span_stableSet_eq_top`: transversality along
-  confined orbits is an open condition along `C¹` families of vector fields.
+  confined orbits is an open condition along `C¹` families of vector fields with a
+  finite-dimensional parameter space.
 
 ## References
 
@@ -438,14 +440,15 @@ private theorem IsGraphFamily.eventually_range_sup_range_eq_top [CompleteSpace �
   exact (hd₁.eventually_range_mfderiv_sup_range_mfderiv_eq_top hd₂ hqe
     (top_unique (hspan.ge.trans (sup_le_sup hle₁ hle₂)))).mono fun z hz _ hze ↦ hz hze
 
-/-- **Transversality of confined unstable and stable sets persists.** Let `V c` be a jointly `C¹`
-family of complete vector fields on a manifold with a boundaryless finite-dimensional model. Suppose
-that the flow of `V c₀` has a continuous strict Lyapunov function `f`. Let `p` and `q` be zeros of
-`V c` for all `c` near `c₀` at which the linearization of `V c₀` has no eigenvalue on the imaginary
-axis, and let `A` and `B` be compact sets containing no rest point of `V c₀` other than `p` and `q`,
-respectively. If the unstable set of `p` and the stable set of `q` are transverse for `V c₀` at
-every point whose orbit lies in `A` up to time `a` and in `B` from time `b` on, then the same holds
-for `V c`, for all `c` near `c₀`. -/
+/-- **Transversality of confined unstable and stable sets persists.** Let `V c` be a family
+of complete vector fields on a manifold with a boundaryless finite-dimensional model, depending on a
+parameter `c` in a finite-dimensional real normed space and jointly `C¹` in `c` and the point.
+Suppose that the flow of `V c₀` has a continuous strict Lyapunov function `f`. Let `p` and `q` be
+zeros of `V c` for all `c` near `c₀` at which the linearization of `V c₀` has no eigenvalue on the
+imaginary axis, and let `A` and `B` be compact sets containing no rest point of `V c₀` other than
+`p` and `q`, respectively. If the unstable set of `p` and the stable set of `q` are transverse for
+`V c₀` at every point whose orbit lies in `A` up to time `a` and in `B` from time `b` on, then the
+same holds for `V c`, for all `c` near `c₀`. -/
 theorem eventually_forall_span_unstableSet_sup_span_stableSet_eq_top {p q : M}
     (hp : ∀ᶠ c in 𝓝 c₀, V c p = 0) (hq : ∀ᶠ c in 𝓝 c₀, V c q = 0)
     (hpA : ∀ z : ℂ,
@@ -471,7 +474,7 @@ theorem eventually_forall_span_unstableSet_sup_span_stableSet_eq_top {p q : M}
   let φ (c : Λ) := globalFlow (V c) (hV.apply_param c) (hc c)
   have hφ : Continuous fun z : Λ × ℝ × M ↦ φ z.1 z.2.1 z.2.2 :=
     (contMDiff_globalFlow_param (n := 1) le_rfl hV hc).continuous
-  have hinv (c : Λ) (t : ℝ) (y : M) := Flow.span_mtangentConeAt_sup_eq_top_iff_apply
+  have hinv (c : Λ) (t : ℝ) (y : M) := Flow.span_mtangentConeAt_apply_sup_eq_top_iff
     (φ := φ c) (contMDiff_globalFlow_apply (hc c) (n := 1) le_rfl (hV.apply_param c))
     ((φ c).isInvariant_unstableSet p) ((φ c).isInvariant_stableSet q) t y
   obtain ⟨K₁, e₁, N₁, hN₁, G₁⟩ := exists_isGraphFamily_unstableSet hV hc hp hpA hf hlt
@@ -486,7 +489,8 @@ theorem eventually_forall_span_unstableSet_sup_span_stableSet_eq_top {p q : M}
   -- The confinement condition, for the point of the orbit at time `a - T₁`, is closed.
   let C : Set (Λ × M) := {z | (∀ t ≤ a, φ z.1 (t - (a - T₁)) z.2 ∈ A) ∧
     ∀ t ≥ b, φ z.1 (t - (a - T₁)) z.2 ∈ B}
-  have hC : IsClosed C := Flow.isClosed_setOf_confined hφ hA.isClosed hB.isClosed a b (a - T₁)
+  have hC : IsClosed C := Flow.isClosed_setOf_forall_le_apply_mem_and_forall_ge_apply_mem hφ
+    hA.isClosed hB.isClosed a b (a - T₁)
   have key := G₁.eventually_range_sup_range_eq_top hV hc G₂ ((φ c₀).isInvariant_unstableSet p)
     (b + T₂ - (a - T₁)) hC ?_
   · filter_upwards [key, hT₁, hT₂, G₁.exists_eq, G₂.exists_eq, G₁.eventually_mem,

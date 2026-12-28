@@ -684,6 +684,13 @@ theorem toNondegenerateMetric_apply
     g.toNondegenerateMetric x v w = g.inner x v w :=
   (rfl)
 
+/-- Viewing a Riemannian metric as a nondegenerate metric preserves the bilinear form on each
+tangent space. -/
+theorem toNondegenerateMetric_eq_inner
+    (g : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x)) (x : M) :
+    g.toNondegenerateMetric x = g.inner x :=
+  (rfl)
+
 /-- The chart metric of a Riemannian metric is nonnegative on the diagonal in the chart target. -/
 theorem chartMetric_apply_self_nonneg
     (g : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x))

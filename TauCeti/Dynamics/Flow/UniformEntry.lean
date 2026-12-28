@@ -31,8 +31,8 @@ applied to all orbits confined to a given isolating neighbourhood `N`.
   from time `a + T` on.
 * `Flow.exists_eventually_forall_apply_mem_of_forall_le`: orbits in `N` up to time `a` are in `W`
   up to time `a - T`.
-* `Flow.isClosed_setOf_confined`: the parameters and points whose orbit lies in given closed sets up
-  to one time and from another time on form a closed set.
+* `Flow.isClosed_setOf_forall_le_apply_mem_and_forall_ge_apply_mem`: the parameters and points whose
+  orbit lies in given closed sets up to one time and from another time on form a closed set.
 
 ## References
 
@@ -122,8 +122,9 @@ theorem exists_eventually_forall_apply_mem_of_forall_le
 /-- **Confinement is a closed condition.** Let `φ s` be a jointly continuous family of real flows
 and let `A` and `B` be closed sets. The pairs `(s, x)` such that the orbit of `x` under `φ s`, with
 time shifted by `c`, lies in `A` up to time `a` and in `B` from time `b` on form a closed set. -/
-theorem isClosed_setOf_confined (hφ : Continuous fun p : S × ℝ × X ↦ φ p.1 p.2.1 p.2.2)
-    {A B : Set X} (hA : IsClosed A) (hB : IsClosed B) (a b c : ℝ) :
+theorem isClosed_setOf_forall_le_apply_mem_and_forall_ge_apply_mem
+    (hφ : Continuous fun p : S × ℝ × X ↦ φ p.1 p.2.1 p.2.2) {A B : Set X} (hA : IsClosed A)
+    (hB : IsClosed B) (a b c : ℝ) :
     IsClosed {p : S × X | (∀ t ≤ a, φ p.1 (t - c) p.2 ∈ A) ∧ ∀ t ≥ b, φ p.1 (t - c) p.2 ∈ B} := by
   have hev (t : ℝ) : Continuous fun p : S × X ↦ φ p.1 t p.2 :=
     hφ.comp (continuous_fst.prodMk (continuous_const.prodMk continuous_snd))

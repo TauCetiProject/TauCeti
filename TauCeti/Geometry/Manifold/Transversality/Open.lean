@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Manifold.MFDeriv.Basic
 import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
 import TauCeti.Analysis.Normed.Operator.Surjective
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
 
 /-!
@@ -80,14 +81,11 @@ private theorem ContMDiffAt.continuousAt_fderiv_extChartAt_comp_slice {y : M}
   filter_upwards [hF.continuousAt.preimage_mem_nhds
     (extChartAt_source_mem_nhds (I := I) (F (s₀, a₀))),
     (contMDiffAt_iff_contMDiffAt_nhds (by simp)).1 hF] with z hz hFz
-  have hinr : MDifferentiableAt 𝓘(ℝ, V) 𝓘(ℝ, S × V) (fun a ↦ (z.1, a)) z.2 :=
-    (contDiffAt_const.prodMk contDiffAt_id).contMDiffAt.mdifferentiableAt one_ne_zero
-  have hslice : MDifferentiableAt 𝓘(ℝ, V) I (fun a ↦ F (z.1, a)) z.2 :=
-    (hFz.mdifferentiableAt one_ne_zero).comp z.2 hinr
+  have hcont : ContinuousAt (fun a ↦ F (z.1, a)) z.2 :=
+    hFz.continuousAt.comp (f := fun a ↦ (z.1, a)) (by fun_prop)
   refine ⟨hz, fun p hp ↦ ?_⟩
   subst hp
-  exact mfderiv_eq_fderiv.symm.trans (mfderiv_comp z.2 (mdifferentiableAt_extChartAt
-    (by rwa [← extChartAt_source I])) hslice)
+  exact ContinuousLinearMap.ext fun v ↦ hcont.fderiv_extChartAt_comp_apply hz v
 
 /-- **Transversality at a coincidence persists.** Let `F : S × V → M` and `G : S × W → M` be `C¹` at
 `(s₀, a₀)` and `(s₀, b₀)`, with `F (s₀, a₀) = G (s₀, b₀)`. If the ranges of the partial
