@@ -72,6 +72,10 @@ endomorphism of the free module `L`, is determined by its restriction to `R`
   realization of the Coxeter system.
 * `LinearMap.BilinForm.IsotropicTenSequence.reyeAction_injective`: the action is faithful.
 * `LinearMap.BilinForm.IsotropicTenSequence.range_reyeAction`: its image is `W`.
+* `LinearMap.BilinForm.IsotropicTenSequence.pos_or_neg_repr_reyeAction_reyeBasis`: every root
+  `w(βᵢ)` of `W` has all its `β`-coordinates `≥ 0` or all `≤ 0`, and
+  `LinearMap.BilinForm.IsotropicTenSequence.notMem_reyeReflectionGroup_of_repr_pos_of_repr_neg`:
+  an automorphism sending some `βᵢ` to a vector of mixed sign is not in `W`.
 * `LinearMap.BilinForm.IsotropicTenSequence.reyeReflectionGroup_le_isometryGroup`: `W` consists of
   isometries of the intersection form on `R`.
 * `LinearMap.BilinForm.IsotropicTenSequence.latticeAction_inclusion` and
@@ -149,6 +153,15 @@ noncomputable def reyeReflection (i : Fin 10) : s.reyeLattice ≃ₗ[ℤ] s.reye
 theorem coe_reyeReflection_apply (i : Fin 10) (x : s.reyeLattice) :
     (s.reyeReflection i x : M) = x + B x (s.reyeRoot i) • s.reyeRoot i := by
   simp [reyeReflection, Module.reflection_apply]
+
+/-- The reflection in `β₉` sends `β₈` to `β₈ + β₉`. -/
+theorem reyeReflection_nine_reyeBasis_eight :
+    s.reyeReflection 9 (s.reyeBasis 8) = s.reyeBasis 8 + s.reyeBasis 9 :=
+  have h : B (s.reyeRoot 8) (s.reyeRoot 9) = 1 := by
+    rw [apply_reyeRoot_reyeRoot]
+    decide
+  Subtype.ext (by simp only [coe_reyeReflection_apply, coe_reyeBasis, h, one_smul,
+    Submodule.coe_add])
 
 /-- The reflection in `βᵢ` negates `βᵢ`. -/
 @[simp]
@@ -242,6 +255,29 @@ theorem range_reyeAction : s.reyeAction.range = s.reyeReflectionGroup := by
 theorem mem_reyeReflectionGroup_iff {g : s.reyeLattice ≃ₗ[ℤ] s.reyeLattice} :
     g ∈ s.reyeReflectionGroup ↔ ∃ w, s.reyeAction w = g := by
   rw [← range_reyeAction, MonoidHom.mem_range]
+
+/-- **Every root of the reflection group `W` is positive or negative**: the coordinates of `w(βᵢ)`
+in the basis of roots `β` are all `≥ 0` or all `≤ 0` (and not all zero). -/
+theorem pos_or_neg_repr_reyeAction_reyeBasis (w : reyeDiagram.Group) (i : Fin 10) :
+    0 < s.reyeBasis.repr (s.reyeAction w (s.reyeBasis i)) ∨
+      s.reyeBasis.repr (s.reyeAction w (s.reyeBasis i)) < 0 := by
+  rw [repr_reyeAction, Basis.repr_self]
+  exact reyeDiagram.toCoxeterSystem.pos_or_neg_of_mem_reflectionRoots _ _
+    (fun a b h ↦ by simpa using (Int.cast_strictMono h : (a : ℝ) < b))
+    ((reyeDiagram.toCoxeterSystem.mem_reflectionRoots _ _).2 ⟨w, i, rfl⟩)
+
+/-- **A criterion for not lying in `W`**: an automorphism of the Reye lattice sending some root
+`βᵢ` to a vector with a positive and a negative coordinate in the basis `β` is not in `W`. -/
+theorem notMem_reyeReflectionGroup_of_repr_pos_of_repr_neg
+    {g : s.reyeLattice ≃ₗ[ℤ] s.reyeLattice} {i j k : Fin 10}
+    (hj : 0 < s.reyeBasis.repr (g (s.reyeBasis i)) j)
+    (hk : s.reyeBasis.repr (g (s.reyeBasis i)) k < 0) :
+    g ∉ s.reyeReflectionGroup := by
+  rw [mem_reyeReflectionGroup_iff]
+  rintro ⟨w, rfl⟩
+  rcases s.pos_or_neg_repr_reyeAction_reyeBasis w i with h | h
+  · exact hk.not_ge (Finsupp.le_def.1 h.le k)
+  · exact hj.not_ge (Finsupp.le_def.1 h.le j)
 
 /-- The T246 Coxeter group acts on the Reye lattice by isometries of the intersection form. -/
 @[simp]
