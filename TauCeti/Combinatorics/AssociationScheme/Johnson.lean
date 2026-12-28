@@ -59,6 +59,8 @@ contain.
   and for `j = 0`.
 * `TauCeti.neg_choose_lt_eberlein`: for `2k < n`, the smallest Eberlein value of class `k` is that
   of index `1`.
+* `TauCeti.mem_span_containsVec_of_adjMat_mulVec_eq_smul`: an eigenvector belongs to layer
+  `j` if its eigenvalue differs from all Eberlein values above that layer.
 * `TauCeti.adjMat_johnsonRel_mulVec_sub_eberlein_smul_mem_span_containsVec`: that scalar on
   `U_(j + 1) / U_j` is `eberlein n k i (j + 1)`.
 
@@ -383,10 +385,14 @@ theorem neg_choose_lt_eberlein {n k m : ℕ} (hn : 2 * k < n) (hmk : m ≤ k) (h
     have h : 0 < (n - k).choose k := Nat.choose_pos (by omega)
     omega
   · have h : (n - k - m).choose (k - m) < (n - k - 1).choose (k - 1) := by
-      have h := Nat.choose_lt_choose_add_add (a := n - k - m) (b := k - m) (r := m - 1)
-        (by omega) (by omega)
-      rwa [show n - k - m + (m - 1) = n - k - 1 by omega,
-        show k - m + (m - 1) = k - 1 by omega] at h
+      -- Complement both lower indices to fix the lower index at n - 2k.
+      rw [Nat.choose_symm_of_eq_add (a := k - m) (b := n - 2 * k)
+            (show n - k - m = k - m + (n - 2 * k) by omega),
+          Nat.choose_symm_of_eq_add (a := k - 1) (b := n - 2 * k)
+            (show n - k - 1 = k - 1 + (n - 2 * k) by omega)]
+      exact Nat.strictMonoOn_choose (k := n - 2 * k) (by omega)
+        (show n - 2 * k - 1 ≤ n - k - m by omega)
+        (show n - 2 * k - 1 ≤ n - k - 1 by omega) (by omega)
     refine neg_lt_of_abs_lt ?_
     rw [eberlein_self hmk, abs_mul, abs_neg_one_pow, one_mul, Nat.abs_cast]
     exact Nat.cast_lt.2 h
@@ -756,6 +762,14 @@ theorem adjMat_johnsonRel_mulVec_sub_eberlein_smul_mem_span_containsVec [Fintype
   rw [adjMat_johnsonRel_mulVec_pairVec_apply p ha hb, Pi.smul_apply,
     pairVec_apply_eq_one p ha hb, smul_eq_mul, mul_one, Fintype.card_fin] at hB
   exact hB ▸ hc v hv
+
+end TauCeti
+
+/-! ### Eigenvectors in the containment filtration -/
+
+namespace TauCeti
+
+variable {α : Type*} [DecidableEq α] {k : ℕ}
 
 /-- An eigenvector in `U_(j + 1)` lies in `U_j` unless its eigenvalue is the Eberlein value of
 index `j + 1`. -/
