@@ -326,9 +326,15 @@ private theorem mfderivNorm_mfderiv_eq_norm_mvfderiv (f : M → E') (x : M) :
       (fun _ ↦ normSeminorm ℝ E') f (fun x ↦ mfderiv I 𝓘(ℝ, E') f x) x = ‖mvfderiv I f x‖ := by
   refine (mfderivNorm_apply x).trans ?_
   rw [← Seminorm.opNorm_normSeminorm]
-  exact congrArg _ (LinearMap.ext fun v ↦
-    ((mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply f x v).trans
-      (NormedSpace.fromTangentSpace_apply (f x) _)).symm)
+  -- Read the target through `fromTangentSpace (f x)`, which turns `mfderiv` into `mvfderiv`.
+  refine Eq.trans ?_ (Seminorm.opNorm_comp_comp (e := LinearMap.id) Function.surjective_id
+    (e' := (NormedSpace.fromTangentSpace (f x)).toLinearMap)
+    fun v ↦ (mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply f x v).symm)
+  -- Composing the source norm with `id` and the target norm with `fromTangentSpace` changes
+  -- neither of them.
+  exact congrArg₂ (fun ν ν' ↦ Seminorm.opNorm ν ν' _) (Seminorm.comp_id _).symm
+    (Seminorm.ext fun v ↦ ((Seminorm.comp_apply _ _ v).trans
+      (congrArg _ (NormedSpace.fromTangentSpace_apply (f x) v))).symm)
 
 /-- For a continuous Riemannian metric on the source, the operator norm of the differential
 `mvfderiv I f` of a map `f` into a normed space is continuous at each point where `f` is `C¹`. The
