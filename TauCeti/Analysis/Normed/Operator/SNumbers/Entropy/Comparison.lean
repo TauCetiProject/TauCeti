@@ -172,7 +172,7 @@ theorem exists_flag_of_lt_kolmogorovNumber {T : E →L[𝕜] F} {n : ℕ} {γ : 
     ∃ x : Fin (n + 1) → E, (∀ j, ‖x j‖ ≤ 1) ∧
       ∀ j, ∀ w ∈ Submodule.span 𝕜 ((T ∘ x) '' Iio j), γ < ‖T (x j) + w‖ := by
   obtain ⟨x, hx⟩ := Fin.exists_tuple_forall_image_Iio (N := n + 1)
-    (Q := fun s a ↦ ‖a‖ ≤ 1 ∧ ∀ w ∈ Submodule.span 𝕜 (T '' s), γ < ‖T a + w‖) fun m hm y ↦ by
+    (Q := fun s a ↦ ‖a‖ ≤ 1 ∧ ∀ w ∈ Submodule.span 𝕜 (T '' s), γ < ‖T a + w‖) fun m hm y _ ↦ by
       set V := Submodule.span 𝕜 (T '' range y)
       have hV : Module.rank 𝕜 V ≤ n := by
         refine (rank_span_le _).trans ?_
@@ -203,7 +203,7 @@ theorem exists_flag_of_lt_gelfandNumber {T : E →L[𝕜] F} {n : ℕ} {γ : ℝ
       (∀ j, ‖ρ j‖ ≤ 1) ∧ (∀ j, γ < ‖ρ j (T (x j))‖) ∧ ∀ i j, i < j → ρ i (T (x j)) = 0 := by
   obtain ⟨p, hp⟩ := Fin.exists_tuple_forall_image_Iio (α := E × StrongDual 𝕜 F) (N := n + 1)
     (Q := fun s a ↦ ‖a.1‖ ≤ 1 ∧ ‖a.2‖ ≤ 1 ∧ γ < ‖a.2 (T a.1)‖ ∧ ∀ q ∈ s, q.2 (T a.1) = 0)
-    fun m hm y ↦ by
+    fun m hm y _ ↦ by
       -- The common kernel `M` of the functionals `(y i).2 ∘L T`, `i < m`, has codimension `≤ n`.
       let φ : E →L[𝕜] (Fin m → 𝕜) := ContinuousLinearMap.pi fun i ↦ (y i).2 ∘L T
       set M : Submodule 𝕜 E := LinearMap.ker (φ : E →ₗ[𝕜] Fin m → 𝕜)

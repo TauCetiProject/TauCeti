@@ -140,7 +140,7 @@ private theorem innerFace_sum_eq_zero (n : ℕ) (a₀ : A) (a : Fin (n + 1) → 
     rw [hochschildFace_succ_castSucc_cons, hochschildFace_succ_castSucc_cons,
       hochschildFace_castSucc, hochschildFace_castSucc]
     exact congrArg (fun w ↦ tensor R A (n + 1) (Fin.cons a₀ w))
-      (Fin.contractNth_castSucc_comp_swap (· * ·) mul_comm j (a ∘ σ))
+      (Fin.contractNth_castSucc_comp_swap (· * ·) j (a ∘ σ) (mul_comm _ _))
 
 private theorem firstFace_rotate (n : ℕ) (a₀ : A) (a : Fin (n + 1) → A) :
     hochschildFace 0 (Fin.cons a₀ (a ∘ (finRotate (n + 1)).symm)) =
