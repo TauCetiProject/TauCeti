@@ -59,6 +59,10 @@ theorem optionSubtypeNe_comp_fst_eq_eval (i : I) :
     subst h
     rfl
   rw [Pi.optionEquivalence_functor, Pi.equivalenceOfEquiv_inverse]
+  -- What stands before the last functor is now `Pi.eval C (Equiv.optionSubtypeNe i none)` by
+  -- definition of `Functor.pi'` and `Functor.prod'`. The unfolding is needed because Mathlib states
+  -- this only up to isomorphism (`Functor.pi'CompEval`, `Functor.prod'CompFst`), while an equality
+  -- describes the components of `evalIso` below.
   exact h _
 
 /-- Splitting off coordinate `i` identifies `Pi.eval C i` with a composite of equivalences and
@@ -126,7 +130,7 @@ variable {J : Type*} [Category* J] {F : J ⥤ ∀ i, C i}
 /-- Assemble componentwise cocones into a cocone in a product category. This is
 `CategoryTheory.pi.coconeOfCoconeCompEval` from `Mathlib.CategoryTheory.Limits.Pi`, with the family
 index and the diagram shape in independent universes. -/
-@[expose] def coconeOfComponents (c : ∀ i, Cocone (F ⋙ Pi.eval C i)) : Cocone F where
+@[expose] def coconeOfCoconeCompEval (c : ∀ i, Cocone (F ⋙ Pi.eval C i)) : Cocone F where
   pt i := (c i).pt
   ι :=
     { app := fun j i => (c i).ι.app j
@@ -134,17 +138,17 @@ index and the diagram shape in independent universes. -/
         funext i
         exact (c i).ι.naturality f }
 
-@[simp] lemma coconeOfComponents_pt (c : ∀ i, Cocone (F ⋙ Pi.eval C i)) (i : I) :
-    (coconeOfComponents c).pt i = (c i).pt := rfl
+@[simp] lemma coconeOfCoconeCompEval_pt (c : ∀ i, Cocone (F ⋙ Pi.eval C i)) (i : I) :
+    (coconeOfCoconeCompEval c).pt i = (c i).pt := rfl
 
-@[simp] lemma coconeOfComponents_ι_app (c : ∀ i, Cocone (F ⋙ Pi.eval C i)) (j : J) (i : I) :
-    (coconeOfComponents c).ι.app j i = (c i).ι.app j := rfl
+@[simp] lemma coconeOfCoconeCompEval_ι_app (c : ∀ i, Cocone (F ⋙ Pi.eval C i)) (j : J) (i : I) :
+    (coconeOfCoconeCompEval c).ι.app j i = (c i).ι.app j := rfl
 
 /-- The cocone assembled from colimit cocones of all components is a colimit cocone. -/
-def isColimitCoconeOfComponents {c : ∀ i, Cocone (F ⋙ Pi.eval C i)}
-    (hc : ∀ i, IsColimit (c i)) : IsColimit (coconeOfComponents c) :=
+def isColimitCoconeOfCoconeCompEval {c : ∀ i, Cocone (F ⋙ Pi.eval C i)}
+    (hc : ∀ i, IsColimit (c i)) : IsColimit (coconeOfCoconeCompEval c) :=
   -- The component at `i` of the assembled cocone is by definition `c i`.
-  (coconeOfComponents c).isColimitOfPiEval hc
+  (coconeOfCoconeCompEval c).isColimitOfPiEval hc
 
 /-- A diagram in a product category has a colimit if each of its components does; the colimit is
 computed componentwise, see `CategoryTheory.Limits.Cocone.isColimitOfPiEval`. This is
@@ -153,8 +157,8 @@ the family index and the diagram shape in independent universes. -/
 theorem hasColimit_of_forall_hasColimit_comp_eval [∀ i, HasColimit (F ⋙ Pi.eval C i)] :
     HasColimit F :=
   HasColimit.mk
-    { cocone := coconeOfComponents fun _ => colimit.cocone _
-      isColimit := isColimitCoconeOfComponents fun _ => colimit.isColimit _ }
+    { cocone := coconeOfCoconeCompEval fun _ => colimit.cocone _
+      isColimit := isColimitCoconeOfCoconeCompEval fun _ => colimit.isColimit _ }
 
 /-- A product of categories with colimits of shape `J` has such colimits. -/
 instance hasColimitsOfShape {I : Type w} {C : I → Type u} [∀ i, Category.{v} (C i)]
@@ -171,6 +175,8 @@ instance Functor.preservesColimitsOfShape_pi' {I : Type w} {C : I → Type u}
     (J : Type*) [Category* J] [∀ i, PreservesColimitsOfShape J (F i)] :
     PreservesColimitsOfShape J (Functor.pi' F) := by
   refine ⟨fun {D} => ⟨fun {c} hc => ?_⟩⟩
+  -- By definition of `Functor.pi'`, component `i` of `(Functor.pi' F).mapCocone c` is
+  -- `(F i).mapCocone c`.
   exact ⟨((Functor.pi' F).mapCocone c).isColimitOfPiEval fun i => isColimitOfPreserves (F i) hc⟩
 
 /-- A product of functors that preserve colimits of a given shape preserves them as well. -/

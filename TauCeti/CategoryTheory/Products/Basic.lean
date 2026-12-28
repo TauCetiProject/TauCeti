@@ -283,28 +283,52 @@ section Colimits
 
 open Limits
 
+namespace Prod
+
+variable {A C : Type*} [Category* A] [Category* C] {J : Type*} [Category* J] {D : J ⥤ A × C}
+
+/-- Assemble cocones over the two components of a diagram into a cocone in the product category.
+This is the binary analogue of `CategoryTheory.Pi.coconeOfCoconeCompEval`. -/
+@[expose] def coconeOfCoconeCompFstSnd (c₁ : Cocone (D ⋙ Prod.fst A C))
+    (c₂ : Cocone (D ⋙ Prod.snd A C)) : Cocone D where
+  pt := (c₁.pt, c₂.pt)
+  ι :=
+    { app := fun j => Prod.mkHom (c₁.ι.app j) (c₂.ι.app j)
+      naturality := fun _ _ f => Prod.hom_ext (c₁.ι.naturality f) (c₂.ι.naturality f) }
+
+@[simp] lemma coconeOfCoconeCompFstSnd_pt (c₁ : Cocone (D ⋙ Prod.fst A C))
+    (c₂ : Cocone (D ⋙ Prod.snd A C)) : (coconeOfCoconeCompFstSnd c₁ c₂).pt = (c₁.pt, c₂.pt) :=
+  rfl
+
+@[simp] lemma coconeOfCoconeCompFstSnd_ι_app (c₁ : Cocone (D ⋙ Prod.fst A C))
+    (c₂ : Cocone (D ⋙ Prod.snd A C)) (j : J) :
+    (coconeOfCoconeCompFstSnd c₁ c₂).ι.app j = Prod.mkHom (c₁.ι.app j) (c₂.ι.app j) :=
+  rfl
+
+/-- The cocone assembled from colimit cocones of both components is a colimit cocone. -/
+def isColimitCoconeOfCoconeCompFstSnd {c₁ : Cocone (D ⋙ Prod.fst A C)}
+    {c₂ : Cocone (D ⋙ Prod.snd A C)} (h₁ : IsColimit c₁) (h₂ : IsColimit c₂) :
+    IsColimit (coconeOfCoconeCompFstSnd c₁ c₂) :=
+  -- The two projections of the assembled cocone are by definition `c₁` and `c₂`.
+  (coconeOfCoconeCompFstSnd c₁ c₂).isColimitOfProd h₁ h₂
+
+end Prod
+
 /-- A diagram in a binary product of categories has a colimit if both of its components do; the
 colimit is computed componentwise, see `CategoryTheory.Limits.Cocone.isColimitOfProd`. -/
 theorem Prod.hasColimit_of_hasColimit_comp_fst_of_hasColimit_comp_snd
     {A C : Type*} [Category* A] [Category* C]
     {J : Type*} [Category* J] (D : J ⥤ A × C)
-    [HasColimit (D ⋙ Prod.fst A C)] [HasColimit (D ⋙ Prod.snd A C)] : HasColimit D := by
-  let c : Cocone D :=
-    { pt := (colimit (D ⋙ Prod.fst A C), colimit (D ⋙ Prod.snd A C))
-      ι :=
-        { app := fun j => Prod.mkHom (colimit.ι (D ⋙ Prod.fst A C) j)
-            (colimit.ι (D ⋙ Prod.snd A C) j)
-          naturality := fun _ _ f => Prod.hom_ext
-            ((colimit.cocone (D ⋙ Prod.fst A C)).ι.naturality f)
-            ((colimit.cocone (D ⋙ Prod.snd A C)).ι.naturality f) } }
-  -- Both projections of `c` are by definition the chosen colimit cocones.
-  exact HasColimit.mk ⟨c, c.isColimitOfProd (colimit.isColimit (D ⋙ Prod.fst A C))
-    (colimit.isColimit (D ⋙ Prod.snd A C))⟩
+    [HasColimit (D ⋙ Prod.fst A C)] [HasColimit (D ⋙ Prod.snd A C)] : HasColimit D :=
+  HasColimit.mk
+    { cocone := Prod.coconeOfCoconeCompFstSnd (colimit.cocone _) (colimit.cocone _)
+      isColimit := Prod.isColimitCoconeOfCoconeCompFstSnd (colimit.isColimit _)
+        (colimit.isColimit _) }
 
 /-- A binary product of categories with colimits of shape `J` has such colimits. -/
 instance hasColimitsOfShape_prod {A C : Type*} [Category* A] [Category* C]
     (J : Type*) [Category* J] [HasColimitsOfShape J A] [HasColimitsOfShape J C] :
-    HasColimitsOfShape J (A × C) := 
+    HasColimitsOfShape J (A × C) :=
   ⟨fun D => Prod.hasColimit_of_hasColimit_comp_fst_of_hasColimit_comp_snd D⟩
 
 /-- A functor into a binary product preserves colimits of a given shape when both components
@@ -315,6 +339,8 @@ instance Functor.preservesColimitsOfShape_prod'
     [PreservesColimitsOfShape J F] [PreservesColimitsOfShape J G] :
     PreservesColimitsOfShape J (F.prod' G) := by
   refine ⟨fun {D} => ⟨fun {c} hc => ?_⟩⟩
+  -- By definition of `Functor.prod'`, the projections of `(F.prod' G).mapCocone c` are
+  -- `F.mapCocone c` and `G.mapCocone c`.
   exact ⟨((F.prod' G).mapCocone c).isColimitOfProd (isColimitOfPreserves F hc)
     (isColimitOfPreserves G hc)⟩
 

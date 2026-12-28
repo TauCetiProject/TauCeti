@@ -61,19 +61,18 @@ variable (κ) (C : Type*) (D : Type*) [Category* C] [Category* D]
 /-- The first projection `C × D ⥤ C` preserves `κ`-presentable objects. -/
 instance Prod.preservesCardinalPresentable_fst : (Prod.fst C D).PreservesCardinalPresentable κ where
   le_inverseImage_isCardinalPresentable X hX := by
-    have : IsCardinalPresentable X κ := hX
-    change IsCardinalPresentable X.1 κ
+    rw [isCardinalPresentable_iff] at hX
+    rw [ObjectProperty.prop_inverseImage_iff, isCardinalPresentable_iff, Prod.fst_obj]
     apply IsCardinalPresentable.mk
     intro J _ _ F c hc
     have := isFiltered_of_isCardinalFiltered J κ
     have := IsFiltered.isConnected J
     -- Pair `F` with the constant diagram at `X.2`, whose colimit is `X.2` as `J` is connected.
+    -- By definition of `Functor.prod'`, the components of `F'` are `F` and the constant diagram.
     let F' : J ⥤ C × D := F.prod' ((Functor.const J).obj X.2)
-    let c' : Cocone F' :=
-      { pt := (c.pt, X.2)
-        ι := { app := fun j => Prod.mkHom (c.ι.app j) (𝟙 X.2)
-               naturality := fun _ _ f => Prod.hom_ext (c.ι.naturality f) (by simp [F']) } }
-    have hc' : IsColimit c' := c'.isColimitOfProd hc (isColimitConstCocone J X.2)
+    let c' : Cocone F' := Prod.coconeOfCoconeCompFstSnd (D := F') c (constCocone J X.2)
+    have hc' : IsColimit c' :=
+      Prod.isColimitCoconeOfCoconeCompFstSnd (D := F') hc (isColimitConstCocone J X.2)
     refine ⟨fun g => ?_, fun j f₁ f₂ h => ?_⟩
     · obtain ⟨j, f, hf⟩ := IsCardinalPresentable.exists_hom_of_isColimit κ hc'
         (Prod.mkHom g (𝟙 X.2) : X ⟶ c'.pt)
@@ -158,12 +157,14 @@ theorem isCardinalFilteredGenerator_pi {I : Type t} {C : I → Type u}
     have : Small.{w} (∀ i, J i) := inferInstance
     have : LocallySmall.{w} (∀ i, J i) :=
       ⟨fun A B => small_Pi (fun i => A i ⟶ B i)⟩
+    -- By definition of `Functor.pi`, component `i` of the product of the diagrams `(p i).diag` is
+    -- `Pi.eval J i ⋙ (p i).diag`, which is the diagram of `q i`.
     refine ⟨∀ i, J i, inferInstance, essentiallySmall_of_small_of_locallySmall _,
       inferInstance, ⟨{
         diag := Functor.pi (fun i => (p i).diag)
-        ι := (Pi.coconeOfComponents (F := Functor.pi (fun i => (p i).diag))
+        ι := (Pi.coconeOfCoconeCompEval (F := Functor.pi (fun i => (p i).diag))
           (fun i => (q i).cocone)).ι
-        isColimit := Pi.isColimitCoconeOfComponents (F := Functor.pi (fun i => (p i).diag))
+        isColimit := Pi.isColimitCoconeOfCoconeCompEval (F := Functor.pi (fun i => (p i).diag))
           (fun i => (q i).isColimit)
         prop_diag_obj := fun j =>
           (ObjectProperty.pi_iff Q _).2 fun i => (p i).prop_diag_obj (j i) }⟩⟩
@@ -273,10 +274,11 @@ instance preservesCardinalPresentable_prod' {K A C : Type*} [Category* K] [Categ
     [Category* C] (F : K ⥤ A) (G : K ⥤ C) (κ : Cardinal.{w}) [Fact κ.IsRegular]
     [F.PreservesCardinalPresentable κ] [G.PreservesCardinalPresentable κ] :
     (F.prod' G).PreservesCardinalPresentable κ where
-  le_inverseImage_isCardinalPresentable X hX :=
-    (isCardinalPresentable_prod_iff κ _).2
-      ⟨F.le_inverseImage_isCardinalPresentable κ X hX,
-        G.le_inverseImage_isCardinalPresentable κ X hX⟩
+  le_inverseImage_isCardinalPresentable X hX := by
+    rw [ObjectProperty.prop_inverseImage_iff, isCardinalPresentable_iff,
+      isCardinalPresentable_prod_iff]
+    exact ⟨F.le_inverseImage_isCardinalPresentable κ X hX,
+      G.le_inverseImage_isCardinalPresentable κ X hX⟩
 
 /-- The product `C × D ⥤ C' × D'` of two functors that preserve `κ`-presentable objects preserves
 them as well. -/
@@ -316,6 +318,7 @@ lemma preservesCardinalPresentable_pi' {I : Type t} {C : I → Type u₂}
     [∀ i, (F i).PreservesCardinalPresentable κ] :
     (Functor.pi' F).PreservesCardinalPresentable κ where
   le_inverseImage_isCardinalPresentable X hX := by
+    rw [ObjectProperty.prop_inverseImage_iff, isCardinalPresentable_iff]
     apply isCardinalPresentable_pi_of_forall hI
     intro i
     exact Functor.le_inverseImage_isCardinalPresentable (F i) κ X hX
@@ -361,6 +364,9 @@ private noncomputable def finiteSupportCocone : Cocone finiteSupportDiagram wher
         ext n x
         rfl }
 
+private lemma finiteSupportCocone_pt : finiteSupportCocone.pt = fun _ => PUnit.{1} :=
+  rfl
+
 /-- The finite-support subfamilies have the constant singleton family as their filtered colimit. -/
 private noncomputable def isColimitFiniteSupportCocone : IsColimit finiteSupportCocone := by
   refine finiteSupportCocone.isColimitOfPiEval fun n => ?_
@@ -389,7 +395,7 @@ component is (`isCardinalPresentable_punit`). So the bound on the index type in
 theorem not_isCardinalPresentable_pi_punit :
     ¬ IsCardinalPresentable (fun _ : ℕ => PUnit.{1}) Cardinal.aleph0.{0} := by
   intro h
-  have : IsCardinalPresentable finiteSupportCocone.pt Cardinal.aleph0.{0} := h
+  rw [← finiteSupportCocone_pt] at h
   obtain ⟨A, f, _⟩ := IsCardinalPresentable.exists_hom_of_isColimit
     Cardinal.aleph0.{0} isColimitFiniteSupportCocone (𝟙 _)
   obtain ⟨n, hn⟩ := exists_notMem A
