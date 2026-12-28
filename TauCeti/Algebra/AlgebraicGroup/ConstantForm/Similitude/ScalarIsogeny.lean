@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Basic
 public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Similitude
-public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.PointsIso
+public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Points.Iso
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Kernel
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.Functor
 public import TauCeti.Algebra.AlgebraicGroup.Isogeny.Basic

@@ -343,6 +343,8 @@ theorem coe_pointsMulEquiv_mapDomain_kernelInclusionCoordinateMap {A : Type*} [C
       ((GeneralLinear.hopfIdealPointsSubgroupMulEquiv n (ConstantForm.definingHopfIdeal R n C)
         (CommAlgCat.of R B) q₀ : GL (Fin n) B), 1) := by
     rw [BialgHom.mapDomain_apply]
+    -- The value of `HopfAlgebra.pointsFunctor` is the group of points only by definition, so the
+    -- equality of points is given with `exact`.
     exact (congrArg (fun p ↦ (pointsMulEquiv R n C (A := B) p).val)
       (CommHopfAlgCat.Hom.mapPointsFunctor_app_apply _ _ q₀).symm).trans
         (coe_pointsMulEquiv_mapPointsFunctor_kernelInclusionCoordinateMap R n C

@@ -221,6 +221,8 @@ theorem apply_comp_homOfPoints {A : CommAlgCat.{w} R} {G : Type*}
     rw [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_id, toConv_ofConv]
   rw [← CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, homOfPoints,
     mapPointsFunctor_homOfPointsMap_app]
+  -- The value of `HopfAlgebra.pointsFunctor` is the group of points only by definition, so the
+  -- equality of points is given with `exact`.
   exact (hED (CommAlgCat.of R H) x.ofConv _ _ hy).symm.trans (congrArg E hx)
 
 /-- **`homOfPoints` has the given effect on points**: precomposition with it sends a point `x` of

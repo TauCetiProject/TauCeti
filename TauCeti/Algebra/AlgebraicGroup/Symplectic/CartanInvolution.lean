@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.InnerConjugation
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.CartanInvolution.Subgroup
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Basic
-import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.PointsIso
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Points.Iso
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Cartan
 
 /-!
@@ -109,8 +109,8 @@ theorem inverseTransposeCoordinateIso_hom_mk (x : GeneralLinear.coordinateHopfAl
 /-- The inverse of inverse transpose on `Sp₂ₘ` is inverse transpose. -/
 @[simp]
 theorem inverseTransposeCoordinateIso_inv :
-    (inverseTransposeCoordinateIso R m).inv = (inverseTransposeCoordinateIso R m).hom :=
-  congrArg Iso.hom (inverseTransposeCoordinateIso_symm (R := R) (m := m))
+    (inverseTransposeCoordinateIso R m).inv = (inverseTransposeCoordinateIso R m).hom := by
+  rw [← Iso.symm_hom, inverseTransposeCoordinateIso_symm]
 
 /-- The inverse of inverse transpose on `Sp₂ₘ` sends the class of a coordinate function of `GL₂ₘ` to
 the class of its inverse transpose. -/
