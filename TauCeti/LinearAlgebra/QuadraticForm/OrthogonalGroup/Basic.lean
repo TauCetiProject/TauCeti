@@ -375,7 +375,12 @@ variable {R : Type u} {M : Type v} {N : Type w} [CommRing R]
 /-- The special orthogonal group: the orthogonal automorphisms of determinant one.
 
 The determinant is Mathlib's `LinearEquiv.det`, which is `1` by convention on a module that is not
-finite free; on such a module this subgroup is therefore all of `orthogonalGroup Q`. -/
+finite free; on such a module this subgroup is therefore all of `orthogonalGroup Q`.
+
+This is the usual special orthogonal group when `2` is invertible. Over a field of characteristic
+two every orthogonal automorphism of a nondegenerate form has determinant one, so this subgroup is
+the whole orthogonal group. The group usually called special orthogonal is then defined by the
+Dickson invariant instead. -/
 noncomputable def specialOrthogonalGroup (Q : QuadraticMap R M N) :
     Subgroup (M ≃ₗ[R] M) :=
   orthogonalGroup Q ⊓ (LinearEquiv.det (R := R) (M := M)).ker
