@@ -10,7 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import TauCeti.Algebra.Cellular.CellModule
-import TauCeti.Algebra.TensorProduct.Opposite
+import TauCeti.Algebra.TensorProduct.BaseChange
 
 /-!
 # Base change of cellular bases

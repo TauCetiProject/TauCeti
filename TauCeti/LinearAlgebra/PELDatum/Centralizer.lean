@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.TensorProduct.Opposite
+public import TauCeti.Algebra.TensorProduct.BaseChange
 public import TauCeti.LinearAlgebra.End.Centralizer.BaseChange
 public import TauCeti.LinearAlgebra.PELDatum.Rational
 public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Basic
