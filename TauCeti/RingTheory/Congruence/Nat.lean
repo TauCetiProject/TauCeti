@@ -26,7 +26,7 @@ that localization does not change.
   class.
 * Localizing `1 ~ 2` at the powers of `2` does not change the quotient: the map from the Boolean
   semifield `ℕ ⧸ (1 ~ 2)` to the quotient of `ℕ[1/2]` by the localized congruence is bijective
-  (`Nat.bijective_algebraMap_quotient_localization_ringConGen_one_two`), because `2` is already
+  (`Nat.algebraMap_quotient_localization_ringConGen_one_two_bijective`), because `2` is already
   the unit `1` in the Boolean semifield.
 
 ## References
@@ -90,7 +90,7 @@ theorem toRingCon_zeroIdeal_ringConGen_one_two_ne :
 /-- The quotient of `ℕ[1/2]` by the localization of the congruence `1 ~ 2` is the quotient of `ℕ`
 by `1 ~ 2`, the Boolean semifield: the map between them is bijective, because `2` already becomes
 the unit `1` in the Boolean semifield. -/
-theorem bijective_algebraMap_quotient_localization_ringConGen_one_two :
+theorem algebraMap_quotient_localization_ringConGen_one_two_bijective :
     Function.Bijective (algebraMap (ringConGen fun m n : ℕ ↦ m = 1 ∧ n = 2).Quotient
       ((ringConGen fun m n : ℕ ↦ m = 1 ∧ n = 2).localization (.powers 2)
         (Localization.Away 2)).Quotient) := by
