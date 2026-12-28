@@ -8,6 +8,10 @@ module
 public import TauCeti.Analysis.Fourier.AddCircle
 public import TauCeti.Topology.Algebra.PontryaginDual
 import Mathlib.Algebra.BigOperators.Pi
+import Mathlib.Algebra.Module.Submodule.Union
+import Mathlib.LinearAlgebra.Dual.Lemmas
+import Mathlib.RingTheory.Localization.Integer
+import TauCeti.Algebra.BigOperators.ZPow
 
 /-!
 # Integer characters of finite-dimensional tori
@@ -23,6 +27,10 @@ The one-circle classification is transported from the Fourier character classifi
 product step uses `Finset.univ_prod_mulSingle`, so no lifting of a torus character to a chosen
 real-valued argument is needed. The integer weight lattice, including negative weights, is
 identified with the character group of the torus.
+
+Finitely many nontrivial characters of the torus are all nontrivial on some circle `z ↦ (z ^ c i)ᵢ`
+in it (`TauCeti.exists_continuousMonoidHom_forall_comp_ne_one`): the integral vector `c` has to
+avoid finitely many hyperplanes.
 
 ## References
 
@@ -162,5 +170,49 @@ theorem _root_.PontryaginDual.apply_mulSingle_eq_zpow_finiteProductCircleCharact
   have h := DFunLike.congr_fun (circleProductCharacter_finiteProductCircleCharacters_symm χ)
     (Pi.mulSingle i z)
   exact h.symm.trans (circleProductCharacter_mulSingle _ i z)
+
+/-- Finitely many nonzero integral linear forms have a common integral nonzero. -/
+private theorem exists_forall_sum_mul_ne_zero {κ : Type*} [Finite κ] (m : κ → ι → ℤ)
+    (hm : ∀ j, m j ≠ 0) : ∃ c : ι → ℤ, ∀ j, ∑ i, c i * m j i ≠ 0 := by
+  classical
+  obtain ⟨x, hx⟩ := Module.Dual.exists_forall_ne_zero_of_forall_exists
+    (fun j ↦ ∑ i, (m j i : ℚ) • LinearMap.proj (R := ℚ) (φ := fun _ : ι ↦ ℚ) i) fun j ↦ by
+      obtain ⟨i, hi⟩ := Function.ne_iff.1 (hm j)
+      exact ⟨Pi.single i 1, by simpa [Pi.single_apply] using hi⟩
+  -- Clear the denominators of a rational solution.
+  obtain ⟨b, hb⟩ := IsLocalization.exist_integer_multiples_of_finite (nonZeroDivisors ℤ) x
+  choose c hc using hb
+  refine ⟨c, fun j h ↦ hx j ?_⟩
+  have hb₀ : ((b : ℤ) : ℚ) ≠ 0 := Int.cast_ne_zero.2 (nonZeroDivisors.coe_ne_zero b)
+  have h' : ((b : ℤ) : ℚ) * ∑ i, (m j i : ℚ) * x i = 0 := by
+    have := congrArg (Int.cast : ℤ → ℚ) h
+    push_cast at this
+    rw [Finset.mul_sum, ← this]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    have := hc i
+    simp only [algebraMap_int_eq, eq_intCast, zsmul_eq_mul] at this
+    rw [this]
+    ring
+  simpa using (mul_eq_zero.1 h').resolve_left hb₀
+
+omit [Fintype ι] in
+/-- **A circle in general position in a torus.** Given finitely many nontrivial continuous
+characters of the torus `ι → Circle`, there is a homomorphism from the circle to the torus on which
+none of them is trivial. -/
+theorem exists_continuousMonoidHom_forall_comp_ne_one [Finite ι] {κ : Type*} [Finite κ]
+    (χ : κ → (ι → Circle) →ₜ* Circle) (hχ : ∀ j, χ j ≠ 1) :
+    ∃ ψ : Circle →ₜ* (ι → Circle), ∀ j, (χ j).comp ψ ≠ 1 := by
+  have := Fintype.ofFinite ι
+  choose m hm using fun j ↦ circleProductCharacter_surjective (χ j)
+  obtain ⟨c, hc⟩ := exists_forall_sum_mul_ne_zero m fun j h ↦ hχ j <| by
+    rw [← hm j, h, circleProductCharacter_zero]
+    rfl
+  refine ⟨⟨MonoidHom.mk' (fun z i ↦ z ^ c i) fun z w ↦ funext fun i ↦ mul_zpow z w (c i),
+    continuous_pi fun i ↦ continuous_zpow (c i)⟩, fun j h ↦ hc j ?_⟩
+  have h₁ (z : Circle) : (1 : Circle →ₜ* Circle) z = z ^ ∑ i, c i * m j i := by
+    rw [← h, ← Finset.prod_zpow_eq_zpow_sum]
+    refine (congrArg (fun φ : PontryaginDual (ι → Circle) ↦ φ fun i ↦ z ^ c i) (hm j)).symm.trans ?_
+    simp [zpow_mul]
+  exact (1 : Circle →ₜ* Circle).existsUnique_circle_eq_zpow.unique h₁ fun z ↦ (zpow_zero z).symm
 
 end TauCeti
