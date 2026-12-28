@@ -18,8 +18,8 @@ Let `H` be a bialgebra over a commutative ring `R`. Tensoring with a finitely ge
 `H`-comodule, on the left or on the right, preserves finite colimits. If `R` is Noetherian and `H`
 is flat over `R`, then tensoring with a comodule which is flat over `R`, for example with one which
 is projective over `R`, also preserves finite limits, so it is exact. A short exact sequence whose
-last term is flat over `R` stays exact after the tensor product with every comodule. Neither
-commutativity of `H` nor an antipode is needed.
+last term is flat over `R` stays exact after the tensor product with every comodule, on the left or
+on the right. Neither commutativity of `H` nor an antipode is needed.
 
 The proof compares with the tensor product of `R`-modules along the forgetful functor.
 
@@ -29,7 +29,8 @@ The proof compares with the tensor product of `R`-modules along the forgetful fu
   finitely generated comodule `X`.
 * `PreservesFiniteLimits (tensorLeft X)` and `PreservesFiniteLimits (tensorRight X)` if `X` is flat
   over `R`.
-* `TauCeti.FGComoduleCat.shortExact_map_tensorRight`: a short exact sequence whose last term is flat
+* `TauCeti.FGComoduleCat.shortExact_map_tensorLeft` and
+  `TauCeti.FGComoduleCat.shortExact_map_tensorRight`: a short exact sequence whose last term is flat
   over `R` stays exact after the tensor product with every finitely generated comodule.
 
 ## References
@@ -109,9 +110,20 @@ section Flat
 
 variable [IsNoetherianRing R] [Module.Flat R H]
 
-/-- **Tensoring a short exact sequence with flat quotient.** If the last term of a short exact
-sequence of finitely generated comodules is flat over `R`, then the sequence stays exact after the
-tensor product with an arbitrary finitely generated comodule. -/
+/-- **Tensoring a short exact sequence with flat quotient on the left.** If the last term of a short
+exact sequence of finitely generated comodules is flat over `R`, then the sequence stays exact after
+the tensor product on the left with an arbitrary finitely generated comodule. -/
+theorem shortExact_map_tensorLeft {S : ShortComplex (FGComoduleCat.{u, v, u} R H)}
+    (hS : S.ShortExact) [Module.Flat R S.X₃] : (S.map (tensorLeft X)).ShortExact := by
+  obtain ⟨hf, hfg, hg⟩ := (shortExact_iff S).mp hS
+  -- The linear map underlying `X ◁ f` is `id ⊗ f`, by definition.
+  exact (shortExact_iff _).mpr ⟨LinearMap.lTensor_injective_of_exact_of_flat S.g.hom.toLinearMap hg
+    S.f.hom.toLinearMap hf hfg X, lTensor_exact X (f := S.f.hom.toLinearMap)
+    (g := S.g.hom.toLinearMap) hfg hg, LinearMap.lTensor_surjective X (g := S.g.hom.toLinearMap) hg⟩
+
+/-- **Tensoring a short exact sequence with flat quotient on the right.** If the last term of a
+short exact sequence of finitely generated comodules is flat over `R`, then the sequence stays exact
+after the tensor product on the right with an arbitrary finitely generated comodule. -/
 theorem shortExact_map_tensorRight {S : ShortComplex (FGComoduleCat.{u, v, u} R H)}
     (hS : S.ShortExact) [Module.Flat R S.X₃] : (S.map (tensorRight X)).ShortExact := by
   obtain ⟨hf, hfg, hg⟩ := (shortExact_iff S).mp hS

@@ -27,7 +27,7 @@ every factor is projective.
 An object with such a filtration is projective over `R`. If `H` is a Hopf algebra, its dual has the
 filtration by the duals of the factors, in the opposite order. If `H` is a bialgebra, tensor
 products of two filtered objects are filtered by the tensor products of the factors, if the factors
-of the first one are projective over `R`.
+of one of the two are projective over `R`.
 
 ## Main results
 
@@ -40,8 +40,9 @@ of the first one are projective over `R`.
   the `(Θ i)*`.
 * `TauCeti.FGComoduleCat.hasFiniteFlag_dual_dual_iff`: if the antipode of `H` is an involution,
   then `M*` is filtered by the `(Θ i)*` exactly when `M` is filtered by the `Θ i`.
-* `TauCeti.FGComoduleCat.hasFiniteFlag_tensor`: filtrations of tensor products, over a
-  bialgebra.
+* `TauCeti.FGComoduleCat.hasFiniteFlag_tensor` and
+  `TauCeti.FGComoduleCat.hasFiniteFlag_tensor_of_projective_right`: filtrations of tensor products,
+  over a bialgebra, if the factors of the first or of the second comodule are projective.
 
 ## References
 
@@ -66,12 +67,9 @@ theorem projective_of_hasFiniteFlag [AddCommMonoid H] [Module R H] [Coalgebra R 
     {ι : Type*} {Θ : ι → FGComoduleCat.{u, v, w} R H} [∀ i, Module.Projective R (Θ i)]
     {M : FGComoduleCat.{u, v, w} R H}
     (hM : (ExactStructure.abelian _).hasFiniteFlag (ObjectProperty.ofObj Θ).isoClosure M) :
-    Module.Projective R M := by
-  have h : (ObjectProperty.ofObj Θ).isoClosure ≤ isProjective R H := by
-    rw [ObjectProperty.isoClosure_le_iff, ObjectProperty.ofObj_le_iff]
-    exact fun i ↦ (isProjective_iff _).mpr inferInstance
-  exact (isProjective_iff _).mp
-    (ExactStructure.hasFiniteFlag_le_of_isClosedUnderExtensions h M hM)
+    Module.Projective R M :=
+  (isProjective_iff _).mp (ExactStructure.hasFiniteFlag_le_of_isClosedUnderExtensions
+    isoClosure_ofObj_le_isProjective M hM)
 
 section Dual
 
@@ -95,10 +93,10 @@ theorem hasFiniteFlag_dual {M : FGComoduleCat.{u, v, w} R H} [Module.Projective 
   · have := isZero_iff_subsingleton.mp hZ
     have : Subsingleton (dual R H Z) := by rw [dual_coe]; infer_instance
     exact ⟨inferInstance, ObjectProperty.prop_of_isZero _ (isZero_iff_subsingleton.mpr this)⟩
-  · obtain ⟨_, ⟨i⟩, ⟨e⟩⟩ := h₃
-    have hS' := (ExactStructure.abelian_conflation S).mp hS
-    have : Module.Projective R S.X₃ := (isProjective_iff _).mp
-      ((isProjective R H).prop_of_iso e.symm ((isProjective_iff _).mpr inferInstance))
+  · have hS' := (ExactStructure.abelian_conflation S).mp hS
+    have : Module.Projective R S.X₃ :=
+      (isProjective_iff _).mp (isoClosure_ofObj_le_isProjective _ h₃)
+    obtain ⟨_, ⟨i⟩, ⟨e⟩⟩ := h₃
     have : Module.Projective R S.X₂ := (isProjective_iff _).mp
       ((isProjective R H).prop_X₂_of_shortExact hS' ((isProjective_iff _).mpr inferInstance)
         ((isProjective_iff _).mpr inferInstance))
@@ -166,22 +164,54 @@ theorem hasFiniteFlag_tensor {ι κ : Type*} {Θ : ι → FGComoduleCat.{u, v, u
   have hΘ (i : ι) : (ExactStructure.abelian _).hasFiniteFlag P (Θ i ⊗ N) := by
     rw [← ExactStructure.hasFiniteFlag_hasFiniteFlag]
     refine hN.map_abelian (tensorLeft (Θ i)) ?_
-    rintro Y ⟨_, ⟨j⟩, ⟨f⟩⟩
-    rw [ObjectProperty.prop_inverseImage_iff]
-    refine ObjectProperty.prop_of_iso _ ((tensorLeft (Θ i)).mapIso f.symm) ?_
-    rw [curriedTensor_obj_obj]
-    exact h i j
+    rw [ObjectProperty.isoClosure_le_iff, ObjectProperty.ofObj_le_iff]
+    exact h i
+  have hle : (ObjectProperty.ofObj Θ).isoClosure ≤
+      ((ExactStructure.abelian _).hasFiniteFlag P).inverseImage (tensorRight N) := by
+    rw [ObjectProperty.isoClosure_le_iff, ObjectProperty.ofObj_le_iff]
+    exact hΘ
   -- The filtration of `M` stays exact after tensoring with `N`, since its factors are flat.
   refine hM.induction_on (motive := fun X ↦ (ExactStructure.abelian _).hasFiniteFlag P (X ⊗ N))
     (fun {Z} hZ ↦ ObjectProperty.prop_of_isZero _ ((tensorRight N).map_isZero hZ))
     fun {S} hS h₁ h₃ ↦ ?_
-  obtain ⟨_, ⟨i⟩, ⟨e⟩⟩ := h₃
-  have : Module.Projective R S.X₃ := (isProjective_iff _).mp
-    ((isProjective R H).prop_of_iso e.symm ((isProjective_iff _).mpr inferInstance))
+  have : Module.Projective R S.X₃ :=
+    (isProjective_iff _).mp (isoClosure_ofObj_le_isProjective _ h₃)
   exact (ExactStructure.isExtensionClosed_hasFiniteFlag _ _).prop_X₂
     ((ExactStructure.abelian_conflation _).mpr
       (shortExact_map_tensorRight N ((ExactStructure.abelian_conflation S).mp hS))) h₁
-    (ObjectProperty.prop_of_iso _ ((tensorRight N).mapIso e.symm) (hΘ i))
+    (hle _ h₃)
+
+/-- **The filtration of a tensor product**, with projective factors on the right. Let `M` have a
+finite filtration by arbitrary comodules `Θ i`, and let `N` have one by comodules `Ψ j` which are
+projective over `R`. If each `Θ i ⊗ Ψ j` has a finite filtration with factors in `P`, then so does
+`M ⊗ N`. -/
+theorem hasFiniteFlag_tensor_of_projective_right {ι κ : Type*}
+    {Θ : ι → FGComoduleCat.{u, v, u} R H} {Ψ : κ → FGComoduleCat.{u, v, u} R H}
+    [∀ j, Module.Projective R (Ψ j)]
+    {P : ObjectProperty (FGComoduleCat.{u, v, u} R H)} {M N : FGComoduleCat.{u, v, u} R H}
+    (hM : (ExactStructure.abelian _).hasFiniteFlag (ObjectProperty.ofObj Θ).isoClosure M)
+    (hN : (ExactStructure.abelian _).hasFiniteFlag (ObjectProperty.ofObj Ψ).isoClosure N)
+    (h : ∀ i j, (ExactStructure.abelian _).hasFiniteFlag P (Θ i ⊗ Ψ j)) :
+    (ExactStructure.abelian _).hasFiniteFlag P (M ⊗ N) := by
+  -- Filter first `M ⊗ Ψ j`, by the exactness of `- ⊗ Ψ j`.
+  have hΨ (j : κ) : (ExactStructure.abelian _).hasFiniteFlag P (M ⊗ Ψ j) := by
+    rw [← ExactStructure.hasFiniteFlag_hasFiniteFlag]
+    refine hM.map_abelian (tensorRight (Ψ j)) ?_
+    rw [ObjectProperty.isoClosure_le_iff, ObjectProperty.ofObj_le_iff]
+    exact fun i ↦ h i j
+  have hle : (ObjectProperty.ofObj Ψ).isoClosure ≤
+      ((ExactStructure.abelian _).hasFiniteFlag P).inverseImage (tensorLeft M) := by
+    rw [ObjectProperty.isoClosure_le_iff, ObjectProperty.ofObj_le_iff]
+    exact hΨ
+  -- The filtration of `N` stays exact after tensoring with `M`, since its factors are flat.
+  refine hN.induction_on (motive := fun X ↦ (ExactStructure.abelian _).hasFiniteFlag P (M ⊗ X))
+    (fun {Z} hZ ↦ ObjectProperty.prop_of_isZero _ ((tensorLeft M).map_isZero hZ))
+    fun {S} hS h₁ h₃ ↦ ?_
+  have : Module.Projective R S.X₃ :=
+    (isProjective_iff _).mp (isoClosure_ofObj_le_isProjective _ h₃)
+  exact (ExactStructure.isExtensionClosed_hasFiniteFlag _ _).prop_X₂
+    ((ExactStructure.abelian_conflation _).mpr
+      (shortExact_map_tensorLeft M ((ExactStructure.abelian_conflation S).mp hS))) h₁ (hle _ h₃)
 
 end Tensor
 
