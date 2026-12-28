@@ -172,8 +172,8 @@ theorem hasDerivAt_regularizedHGFun_neg_rpow_div_sq (m : ℝ) (b : ℂ) {t : ℝ
   · push_cast
     field_simp
 
-/-- The first series solution `Y(t) = 𝐅(1 − 1/m; −t^m/m²)` satisfies `Y′′ = −t^{m−2} Y` at
-`t ≠ 0`, in the form of the derivative of `Y′`. -/
+/-- The first series solution `Y(t) = 𝐅(1 − 1/m; −t^m/m²)` satisfies `Y′′ = −t^{m−2} Y` for
+`m ≠ 0` and `t ≠ 0`, in the form of the derivative of `Y′`. -/
 theorem hasDerivAt_deriv_regularizedHGFun_neg_rpow_div_sq {m : ℝ} (hm : m ≠ 0)
     {t : ℝ} (ht : t ≠ 0) :
     HasDerivAt (fun t : ℝ => -((t ^ (m - 1) / m : ℝ) : ℂ) *
@@ -218,8 +218,8 @@ theorem hasDerivAt_ofReal_mul_regularizedHGFun_neg_rpow_div_sq (m : ℝ) {t : �
   push_cast
   linear_combination (-A / m) * ec
 
-/-- The second series solution `Y(t) = t 𝐅(1 + 1/m; −t^m/m²)` satisfies `Y′′ = −t^{m−2} Y` at
-`t ≠ 0`, in the form of the derivative of `Y′`. -/
+/-- The second series solution `Y(t) = t 𝐅(1 + 1/m; −t^m/m²)` satisfies `Y′′ = −t^{m−2} Y` for
+`m ≠ 0` and `t ≠ 0`, in the form of the derivative of `Y′`. -/
 theorem hasDerivAt_deriv_ofReal_mul_regularizedHGFun_neg_rpow_div_sq {m : ℝ} (hm : m ≠ 0)
     {t : ℝ} (ht : t ≠ 0) :
     HasDerivAt (fun t : ℝ =>

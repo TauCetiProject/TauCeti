@@ -44,7 +44,7 @@ modified-Bessel development in
   `(2ν/z) J_ν(az) = a (J_{ν−1}(az) + J_{ν+1}(az))` (`Complex.two_mul_div_mul_besselJ_const_mul`,
   `HasDerivAt.besselJ_const_mul_sub_one_of_add_one`).
 * `Complex.sqrt_mul_besselJ_two_div_mul_rpow` gives the series form of
-  `√x J_ν((2/m) x^{m/2})` for real `x > 0`, `m` and `ν` (DLMF 10.13.3).
+  `√x J_ν((2/m) x^{m/2})` for real `x > 0`, `m` and `ν`.
 * Circle integrals: the full-period Hansen–Bessel representation
   `∫_{-π}^{π} e^{i z cos θ} e^{i n θ} dθ = 2 π i^n J_n(z)` for every `z ∈ ℂ` and `n ∈ ℤ`
   (`Complex.integral_exp_I_mul_cos_mul_exp`) and its `[0, 2π]` form
