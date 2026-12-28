@@ -121,7 +121,7 @@ private theorem fderivWithin_localRep_eq {s : ∀ y, V y} {i y : M} {S : Set M}
 
 /-- A point of the first-jet chart domain of `V` at `i` where the trivialization of `W` at `i` is
 defined lies in the first-jet chart domain of `Hom(V, W)` at `i`. -/
-private theorem mem_baseSet_hom {i y : M} (hV : y ∈ baseSet (H := H) F V i)
+theorem mem_baseSet_hom {i y : M} (hV : y ∈ baseSet (H := H) F V i)
     (hW : y ∈ (trivializationAt G W i).baseSet) :
     y ∈ baseSet (H := H) (F →L[𝕜] G) (fun y ↦ V y →L[𝕜] W y) i :=
   have hV' := (mem_baseSet_iff _ _).1 hV
