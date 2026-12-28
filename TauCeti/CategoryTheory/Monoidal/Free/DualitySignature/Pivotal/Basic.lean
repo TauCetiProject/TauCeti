@@ -211,7 +211,8 @@ private theorem rigidLift_map_tensor_relation (X Y : S.withPivotalCoupons.FreeRi
   let F := rigidLift fo fc
   -- `FreeRigid.lift_obj_tensor` and `FreeRigid.lift_obj_rightDual` are definitional:
   -- the image of a tensor or a bidual is the tensor or bidual of the images.
-  -- Compose the map, tensor and coupon equalities by congruence at these common endpoints.
+  -- Congruence composes the coupon and tensorator equalities at these common endpoints
+  -- without having to rewrite between compositions indexed by the two object expressions.
   refine (freeRigid_lift_map_homCoupon fo fc _).trans
     ((pivotalIsoApp_tensor_hom _ _).trans ?_)
   refine Eq.trans ?_ (F.map_comp (homCoupon X ⊗ₘ homCoupon Y)
@@ -235,7 +236,8 @@ private theorem rigidLift_map_relations {X Y : S.withPivotalCoupons.FreeRigid}
       (h.trans ((pivotalIsoApp _).hom_inv_id.trans ((rigidLift fo fc).map_id _).symm))
   | inv_hom X =>
     -- Applying `FreeRigid.lift_obj_rightDual` twice identifies the image of the formal
-    -- bidual with the target bidual definitionally, so we can compose the identity equalities.
+    -- bidual with the target bidual definitionally. Compose the equalities directly so
+    -- the target `inv_hom_id` and the source `map_id` can use their own object expressions.
     have h := congrArg₂ (· ≫ ·)
       (freeRigid_lift_map_invCoupon fo fc X) (freeRigid_lift_map_homCoupon fo fc X)
     have hid := (rigidLift fo fc).map_id ((Xᘁ : S.withPivotalCoupons.FreeRigid)ᘁ)
@@ -246,15 +248,16 @@ private theorem rigidLift_map_relations {X Y : S.withPivotalCoupons.FreeRigid}
     refine (F.map_comp _ _).trans (Eq.trans ?_ (F.map_comp _ _).symm)
     rw [freeRigid_lift_map_homCoupon, freeRigid_lift_map_homCoupon]
     -- The bidual functor maps by taking two right mates, and `FreeRigid.lift_obj_rightDual`
-    -- identifies their endpoints definitionally. Postcompose the pivotal component using
-    -- congruence on the double-mate comparison.
+    -- identifies their endpoints definitionally. Use congruence to paste the double-mate
+    -- comparison into the naturality square at the common bidual endpoint.
     exact (pivotalIsoApp_hom_naturality (F.map f)).trans
       (congrArg ((pivotalIsoApp (F.obj X)).hom ≫ ·)
         (FreeRigid.lift_map_rightAdjointMate_rightAdjointMate (S := S.withPivotalCoupons) fo
           (interpretCoupon fo fc) f).symm)
   | unit =>
     -- `FreeRigid.lift_obj_tensorUnit` and two applications of `FreeRigid.lift_obj_rightDual`
-    -- identify the unit and its bidual definitionally, so the comparison equalities compose.
+    -- identify the unit and its bidual definitionally. Chain the equations directly at
+    -- those endpoints, letting the pivotal unit law use the target's own unit object.
     exact (freeRigid_lift_map_homCoupon fo fc _).trans (pivotalIsoApp_unit_hom.trans
       (FreeRigid.lift_map_doubleRightDualFunctor_ε (S := S.withPivotalCoupons) fo
         (interpretCoupon fo fc)).symm)
@@ -305,6 +308,112 @@ theorem lift_obj_rightDual (X : S.FreePivotal) :
 theorem lift_obj_leftDual (X : S.FreePivotal) :
     (lift fo fc).obj (ᘁX) = ᘁ((lift fo fc).obj X) :=
   (rfl)
+
+-- State the transports explicitly for the sealed lift. After unfolding, the presented
+-- rigid lift preserves the tensor and unit objects definitionally, so they are identities.
+
+/-- The lift preserves left whiskering. -/
+@[simp]
+theorem lift_map_whiskerLeft (X : S.FreePivotal) {Y Z : S.FreePivotal} (f : Y ⟶ Z) :
+    (lift fo fc).map (X ◁ f) =
+      eqToHom (lift_obj_tensor fo fc X Y) ≫
+        ((lift fo fc).obj X ◁ (lift fo fc).map f) ≫
+          eqToHom (lift_obj_tensor fo fc X Z).symm := by
+  unfold lift
+  refine (PresentedRigid.lift_map_whiskerLeft ..).trans ?_
+  change _ = 𝟙 _ ≫ _ ≫ 𝟙 _
+  rw [Category.id_comp, Category.comp_id]
+
+/-- The lift preserves right whiskering. -/
+@[simp]
+theorem lift_map_whiskerRight {X Y : S.FreePivotal} (f : X ⟶ Y) (Z : S.FreePivotal) :
+    (lift fo fc).map (f ▷ Z) =
+      eqToHom (lift_obj_tensor fo fc X Z) ≫
+        ((lift fo fc).map f ▷ (lift fo fc).obj Z) ≫
+          eqToHom (lift_obj_tensor fo fc Y Z).symm := by
+  unfold lift
+  refine (PresentedRigid.lift_map_whiskerRight ..).trans ?_
+  change _ = 𝟙 _ ≫ _ ≫ 𝟙 _
+  rw [Category.id_comp, Category.comp_id]
+
+/-- The lift preserves tensor products of morphisms. -/
+@[simp]
+theorem lift_map_tensorHom {X Y X' Y' : S.FreePivotal} (f : X ⟶ Y) (g : X' ⟶ Y') :
+    (lift fo fc).map (f ⊗ₘ g) =
+      eqToHom (lift_obj_tensor fo fc X X') ≫
+        ((lift fo fc).map f ⊗ₘ (lift fo fc).map g) ≫
+          eqToHom (lift_obj_tensor fo fc Y Y').symm := by
+  unfold lift
+  refine (PresentedRigid.lift_map_tensorHom ..).trans ?_
+  change _ = 𝟙 _ ≫ _ ≫ 𝟙 _
+  rw [Category.id_comp, Category.comp_id]
+
+/-- The lift sends the forward associator to the forward associator of the target. -/
+@[simp]
+theorem lift_map_associator_hom (X Y Z : S.FreePivotal) :
+    (lift fo fc).map (α_ X Y Z).hom =
+      eqToHom ((lift_obj_tensor fo fc (X ⊗ Y) Z).trans
+        (congrArg (· ⊗ (lift fo fc).obj Z) (lift_obj_tensor fo fc X Y))) ≫
+        (α_ ((lift fo fc).obj X) ((lift fo fc).obj Y) ((lift fo fc).obj Z)).hom ≫
+          eqToHom ((lift_obj_tensor fo fc X (Y ⊗ Z)).trans
+            (congrArg ((lift fo fc).obj X ⊗ ·) (lift_obj_tensor fo fc Y Z))).symm := by
+  unfold lift
+  refine (PresentedRigid.lift_map_associator_hom ..).trans ?_
+  change _ = 𝟙 _ ≫ _ ≫ 𝟙 _
+  rw [Category.id_comp, Category.comp_id]
+
+/-- The lift sends the inverse associator to the inverse associator of the target. -/
+@[simp]
+theorem lift_map_associator_inv (X Y Z : S.FreePivotal) :
+    (lift fo fc).map (α_ X Y Z).inv =
+      eqToHom ((lift_obj_tensor fo fc X (Y ⊗ Z)).trans
+        (congrArg ((lift fo fc).obj X ⊗ ·) (lift_obj_tensor fo fc Y Z))) ≫
+        (α_ ((lift fo fc).obj X) ((lift fo fc).obj Y) ((lift fo fc).obj Z)).inv ≫
+          eqToHom ((lift_obj_tensor fo fc (X ⊗ Y) Z).trans
+            (congrArg (· ⊗ (lift fo fc).obj Z) (lift_obj_tensor fo fc X Y))).symm := by
+  unfold lift
+  refine (PresentedRigid.lift_map_associator_inv ..).trans ?_
+  change _ = 𝟙 _ ≫ _ ≫ 𝟙 _
+  rw [Category.id_comp, Category.comp_id]
+
+-- Use the unitor lemmas explicitly, as for the rigid lift: the monoidal functor
+-- unitality simp rules can rewrite target unitors back into mapped unitors.
+
+/-- The lift sends the forward left unitor to the forward left unitor of the target. -/
+theorem lift_map_leftUnitor_hom (X : S.FreePivotal) :
+    (lift fo fc).map (λ_ X).hom =
+      eqToHom ((lift_obj_tensor fo fc (𝟙_ _) X).trans
+        (congrArg (· ⊗ (lift fo fc).obj X) (lift_obj_tensorUnit fo fc))) ≫
+        (λ_ ((lift fo fc).obj X)).hom := by
+  unfold lift
+  exact (PresentedRigid.lift_map_leftUnitor_hom ..).trans (Category.id_comp _).symm
+
+/-- The lift sends the inverse left unitor to the inverse left unitor of the target. -/
+theorem lift_map_leftUnitor_inv (X : S.FreePivotal) :
+    (lift fo fc).map (λ_ X).inv =
+      (λ_ ((lift fo fc).obj X)).inv ≫
+        eqToHom ((lift_obj_tensor fo fc (𝟙_ _) X).trans
+          (congrArg (· ⊗ (lift fo fc).obj X) (lift_obj_tensorUnit fo fc))).symm := by
+  unfold lift
+  exact (PresentedRigid.lift_map_leftUnitor_inv ..).trans (Category.comp_id _).symm
+
+/-- The lift sends the forward right unitor to the forward right unitor of the target. -/
+theorem lift_map_rightUnitor_hom (X : S.FreePivotal) :
+    (lift fo fc).map (ρ_ X).hom =
+      eqToHom ((lift_obj_tensor fo fc X (𝟙_ _)).trans
+        (congrArg ((lift fo fc).obj X ⊗ ·) (lift_obj_tensorUnit fo fc))) ≫
+        (ρ_ ((lift fo fc).obj X)).hom := by
+  unfold lift
+  exact (PresentedRigid.lift_map_rightUnitor_hom ..).trans (Category.id_comp _).symm
+
+/-- The lift sends the inverse right unitor to the inverse right unitor of the target. -/
+theorem lift_map_rightUnitor_inv (X : S.FreePivotal) :
+    (lift fo fc).map (ρ_ X).inv =
+      (ρ_ ((lift fo fc).obj X)).inv ≫
+        eqToHom ((lift_obj_tensor fo fc X (𝟙_ _)).trans
+          (congrArg ((lift fo fc).obj X ⊗ ·) (lift_obj_tensorUnit fo fc))).symm := by
+  unfold lift
+  exact (PresentedRigid.lift_map_rightUnitor_inv ..).trans (Category.comp_id _).symm
 
 -- After unfolding the lift, it preserves unit, tensor and dual objects definitionally.
 -- The transports in the comparison lemmas below therefore reduce to identities.
