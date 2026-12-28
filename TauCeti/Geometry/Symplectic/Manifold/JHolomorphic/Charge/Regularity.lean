@@ -134,8 +134,10 @@ private theorem exists_charge_pos_and_zeroCharge_eq_sign (hf : ContMDiffAt I �
   set φ := extChartAt I y
   have hφy : φ y ∈ φ.target := mem_extChartAt_target y
   set L : E →L[ℝ] ℂ := fderiv ℝ (f ∘ φ.symm) (φ y)
-  have hL (w : TangentSpace I y) : mvfderiv I f y w = L w :=
-    mvfderiv_apply_eq_fderiv_comp_extChartAt_symm f y w
+  have hL (w : TangentSpace I y) : mvfderiv I f y w = L w := by
+    rw [mvfderiv_apply_eq_fderiv_comp_extChartAt_symm]
+    -- The cast `tangentSpaceCastModel I y` is the identity of `E` by definition.
+    rfl
   have hLJ : mvfderiv I f y (J y v) = L (J.inChart y (φ y) v) := by
     rw [hL, J.inChart_extChartAt_self]
     -- Both sides are `L (J y v)`: the tangent space `TangentSpace I y` is `E` by definition.
