@@ -80,12 +80,14 @@ theorem exists_stokes_rate {k m s : ℕ} (hm : 0 < m) (hk : s + 1 ≤ k) (hs : s
               Wkp.seminorm (s + 1) (s + 1) le_rfl p) := by
   obtain ⟨A, hA, hgal⟩ := exists_stokes_quasi_optimal_constant (Ω := Ω) hβ
   obtain ⟨U, hU, hvel⟩ :=
-    exists_lagrangeSubmoduleW1p0_norm_piLp_gradient_sub_le (d := d) (ι := Fin d) k σ
+    exists_lagrangeSubmoduleW1p0_norm_piLp_gradient_sub_le (d := d) (ι := Fin d)
+      (p := 2) (by norm_num) k σ
   obtain ⟨P, _, hpres⟩ :=
     exists_lagrangeSubmoduleW1p_integral_eq_zero_norm_value_sub_le (d := d) hm σ
   refine ⟨A * max U P, by positivity, fun M hΩ hσ hM S Q hS hQ hstable
     u uh w p ph hw hp hu hph hz h₁ h₂ ↦ ?_⟩
   obtain ⟨v, hv, hv'⟩ := hvel M hΩ hσ hM (s + 1) hk w u hw
+  simp only [EuclideanSpace.norm_eq, Real.norm_eq_abs, sq_abs] at hv'
   subst Ω
   obtain ⟨q, hq, hq₀, hq'⟩ := hpres M hσ hM s hs p hp
   let Q₀ := Q.map W1p.value.toLinearMap ⊓

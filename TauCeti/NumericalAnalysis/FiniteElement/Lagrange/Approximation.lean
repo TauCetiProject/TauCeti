@@ -35,7 +35,7 @@ the same approximant has error at most `C h^(s+1) |u|_{s+1,p}` in `Lᵖ`. In par
 in `W₀^{1,p}(Ω)` has an approximant with error at most `C h ‖∇u‖` in `Lᵖ` and `C ‖∇u‖` in the
 gradient, which is the approximation property of coarse spaces in domain decomposition methods.
 
-For `p = 2` the gradient bound extends to finite families of functions. For mean-zero data,
+The gradient bound extends to finite families with the product ℓᵖ norm. For mean-zero L² data,
 subtracting the mean of the Scott–Zhang interpolant preserves the degree and does not increase
 the L² error.
 
@@ -324,34 +324,31 @@ theorem exists_lagrangeSubmoduleW1p0_norm_gradient_sub_le {p : ℝ≥0∞} [Fact
     exact ⟨C, hC, fun M hΩ hσ hM s hs w u hw ↦
       (h M hΩ hσ hM s hs w u hw).imp fun _ hv ↦ ⟨hv.1, hv.2.2⟩⟩
 
-/-- **Vector-valued Dirichlet approximation.** On meshes with shape bound `σ` and
-facet-connected stars at every point, a finite family of zero-boundary functions in
-`H^{s+1}` admits degree-`k` Dirichlet Lagrange approximants for `s ≤ k`. The product L²
-norm of the gradient error satisfies the same bound as in the scalar estimate, with
-the component seminorms combined in the Euclidean norm. -/
+/-- **Vector-valued Dirichlet approximation.** For `1 ≤ p < ∞` on meshes with shape bound
+`σ` and facet-connected stars at every point, a finite family of zero-boundary functions
+in `W^{s+1,p}` admits degree-`k` Dirichlet Lagrange approximants for `s ≤ k`. The scalar
+gradient error bound holds with the ℓᵖ norm on both the component Lᵖ errors and the
+component seminorms. -/
 theorem exists_lagrangeSubmoduleW1p0_norm_piLp_gradient_sub_le {ι : Type*} [Fintype ι]
-    (k : ℕ) (σ : ℝ) :
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ ∞) (k : ℕ) (σ : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {Ω : Opens (EuclideanSpace ℝ (Fin d))} (M : SimplicialMesh d),
       M.domainOpens = Ω →
       (∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) → M.HasConnectedStars →
-      ∀ s ≤ k, ∀ (w : ι → Wkp volume Ω 2 (s + 1)) (u : ι → W1p0 volume Ω 2),
-        (∀ i, Wkp.firstOrder s (w i) = (u i : W1p volume Ω 2)) →
-        ∃ v : ι → W1p0 volume Ω 2, (∀ i, v i ∈ M.lagrangeSubmoduleW1p0 k Ω 2) ∧
-          ‖WithLp.toLp 2 (fun i ↦ W1p.gradient (u i : W1p volume Ω 2)) -
-            WithLp.toLp 2 (fun i ↦ W1p.gradient (v i : W1p volume Ω 2))‖ ≤
+      ∀ s ≤ k, ∀ (w : ι → Wkp volume Ω p (s + 1)) (u : ι → W1p0 volume Ω p),
+        (∀ i, Wkp.firstOrder s (w i) = (u i : W1p volume Ω p)) →
+        ∃ v : ι → W1p0 volume Ω p, (∀ i, v i ∈ M.lagrangeSubmoduleW1p0 k Ω p) ∧
+          ‖WithLp.toLp p (fun i ↦ W1p.gradient (u i : W1p volume Ω p)) -
+            WithLp.toLp p (fun i ↦ W1p.gradient (v i : W1p volume Ω p))‖ ≤
             C * M.meshSize ^ s *
-              Real.sqrt (∑ i, Wkp.seminorm (s + 1) (s + 1) le_rfl (w i) ^ 2) := by
+              ‖WithLp.toLp p (fun i ↦ Wkp.seminorm (s + 1) (s + 1) le_rfl (w i))‖ := by
   obtain ⟨C, hC, h⟩ := exists_lagrangeSubmoduleW1p0_norm_gradient_sub_le
-    (d := d) (p := 2) (by norm_num) k σ
+    (d := d) hp k σ
   refine ⟨C, hC, fun {Ω} M hΩ hσ hM s hs w u hw ↦ ?_⟩
   choose v hv he using fun i ↦ h M hΩ hσ hM s hs (w i) (u i) (hw i)
   refine ⟨v, hv, ?_⟩
-  let a : EuclideanSpace ℝ ι := WithLp.toLp 2 fun i ↦ Wkp.seminorm (s + 1) (s + 1) le_rfl (w i)
-  have ha : ‖a‖ = Real.sqrt (∑ i, Wkp.seminorm (s + 1) (s + 1) le_rfl (w i) ^ 2) := by
-    simp only [EuclideanSpace.norm_eq, a, Real.norm_eq_abs, sq_abs]
-  rw [← ha]
   refine PiLp.norm_le_mul_of_forall_norm_le_mul fun i ↦ ?_
-  rw [PiLp.sub_apply, PiLp.toLp_apply, PiLp.toLp_apply, ← map_sub,
+  simp only [PiLp.sub_apply]
+  rw [← map_sub,
     Real.norm_of_nonneg (apply_nonneg (Wkp.seminorm (s + 1) (s + 1) le_rfl) (w i))]
   exact he i
 

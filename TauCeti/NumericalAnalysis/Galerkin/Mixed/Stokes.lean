@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.W1p.Zero
 import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.Convex.Uniform.Basic
+import TauCeti.MeasureTheory.Function.L2Space.Integral
 import TauCeti.NumericalAnalysis.Galerkin.DiscreteInfSup
 import TauCeti.NumericalAnalysis.Galerkin.Mixed.Basic
 
@@ -58,16 +59,14 @@ private theorem stokesPressureForm_apply (v : Fin d → V) (q : Y) :
     stokesPressureForm G(v) q = -pair(v, q) := by
   let f (i : Fin d) := (EuclideanSpace.proj i : E →L[ℝ] ℝ).compLpL 2 μ (G(v) i)
   simp only [stokesPressureForm, neg_apply, ContinuousLinearMap.comp_apply,
-    sum_apply, innerSL_apply_apply, L2.inner_def]
+    sum_apply, innerSL_apply_apply]
   congr 1
-  apply integral_congr_ae
+  rw [real_inner_comm]
   have hf (i : Fin d) : f i =ᵐ[μ] fun x ↦ G(v) i x i :=
     (EuclideanSpace.proj i : E →L[ℝ] ℝ).coeFn_compLpL _
-  filter_upwards [Lp.coeFn_finsetSum Finset.univ f, ae_all_iff.mpr hf] with x hx he
-  rw [Finset.sum_apply] at hx
-  simp only [he] at hx
-  rw [Real.inner_apply]
-  exact congrArg (· * q x) hx
+  simpa only [f, PiLp.proj_apply, Finset.sum_fn, mul_comm] using
+    L2.inner_eq_integral_mul (f := q)
+      ((Lp.coeFn_finsetSum Finset.univ f).trans (eventuallyEq_sum fun i _ ↦ hf i))
 
 private theorem stokesPressureForm_infSup
     {S : Submodule ℝ V} {Q : Submodule ℝ Y} {β : ℝ} {R : Submodule ℝ X}
