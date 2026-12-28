@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Lie.RealReductive.Iwasawa.Decomposition
 public import TauCeti.Geometry.Lie.RealReductive.Iwasawa.Positive
 public import TauCeti.Geometry.Lie.RealReductive.SpecialLinear
+import Mathlib.NumberTheory.ModularForms.ArithmeticSubgroups
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.NormNum
 import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
@@ -498,24 +499,16 @@ theorem mem_integralUnipotent_iff {g : SL₂} :
   rw [← coe_unipotentElt_zpow, eq_comm]
   exact Subtype.val_inj.symm
 
-theorem isClosed_integralUnipotent : IsClosed (integralUnipotent : Set SL₂) := by
-  have hc (i j : Fin 2) : Continuous fun g : SL₂ ↦ (g : Matrix (Fin 2) (Fin 2) ℝ) i j :=
-    continuous_subtypeVal.matrix_elem i j
-  have h : (integralUnipotent : Set SL₂) =
-      {g : SL₂ | (g : Matrix (Fin 2) (Fin 2) ℝ) 0 0 = 1} ∩ {g : SL₂ | g.val 1 0 = 0} ∩
-        {g : SL₂ | g.val 1 1 = 1} ∩ (fun g : SL₂ ↦ g.val 0 1) ⁻¹' Set.range ((↑) : ℤ → ℝ) := by
-    ext g
-    rw [SetLike.mem_coe, mem_integralUnipotent_iff]
-    constructor
-    · rintro ⟨n, hn⟩
-      simp [hn]
-    · rintro ⟨⟨⟨h₁, h₂⟩, h₃⟩, n, hn⟩
-      rw [Set.mem_ofPred_eq] at h₁ h₂ h₃
-      exact ⟨n, by rw [eta_fin_two (g : Matrix (Fin 2) (Fin 2) ℝ), h₁, h₂, h₃, hn]⟩
-  rw [h]
-  exact (((isClosed_eq (hc 0 0) continuous_const).inter
-    (isClosed_eq (hc 1 0) continuous_const)).inter (isClosed_eq (hc 1 1) continuous_const)).inter
-      (Int.isClosedEmbedding_coe_real.isClosed_range.preimage (hc 0 1))
+/-- The integral upper unipotent group is discrete, as a subgroup of the image of `SL₂(ℤ)`. -/
+theorem isDiscrete_integralUnipotent : IsDiscrete (integralUnipotent : Set SL₂) := by
+  have h : integralUnipotent ≤ (SpecialLinearGroup.map (n := Fin 2) (Int.castRingHom ℝ)).range := by
+    rw [integralUnipotent, Subgroup.zpowers_le, unipotentElt]
+    exact ⟨ModularGroup.T, rfl⟩
+  exact (SetLike.isDiscrete_iff_discreteTopology.2 inferInstance).mono (SetLike.coe_subset_coe.2 h)
+
+/-- The integral upper unipotent group is closed. -/
+theorem isClosed_integralUnipotent : IsClosed (integralUnipotent : Set SL₂) :=
+  integralUnipotent.isClosed_of_isDiscrete isDiscrete_integralUnipotent
 
 /-- The Lie algebra of the integral upper unipotent group is zero. -/
 theorem lieSubalgebraOfSubgroup_integralUnipotent_eq_bot :
@@ -527,16 +520,10 @@ theorem lieSubalgebraOfSubgroup_integralUnipotent_eq_bot :
 /-- The integral upper unipotent group is not connected. -/
 theorem not_isConnected_integralUnipotent : ¬ IsConnected (integralUnipotent : Set SL₂) := by
   intro h
-  have himage := (h.isPreconnected.image (fun g : SL₂ ↦ (g : Matrix (Fin 2) (Fin 2) ℝ) 0 1)
-    (continuous_subtypeVal.matrix_elem 0 1).continuousOn).ordConnected
-  obtain ⟨g, hg, hg'⟩ := himage.out
-    ⟨1, one_mem integralUnipotent, by simp⟩
-    ⟨unipotentElt, mem_integralUnipotent_iff.2 ⟨1, by simp⟩, by simp⟩
-    (show (1 / 2 : ℝ) ∈ Set.Icc 0 1 by norm_num)
-  obtain ⟨n, hn⟩ := mem_integralUnipotent_iff.1 hg
-  have h2 : (n : ℝ) = 1 / 2 := by simpa [hn] using hg'
-  have h3 : (2 * n : ℤ) = 1 := by exact_mod_cast (by linarith : (2 * n : ℝ) = 1)
-  omega
+  have h1 : unipotentElt = 1 :=
+    h.isPreconnected.isDiscrete_iff_subsingleton.1 isDiscrete_integralUnipotent
+      (mem_integralUnipotent_iff.2 ⟨1, by simp⟩) (one_mem integralUnipotent)
+  simpa using congrArg (fun g : SL₂ ↦ (g : Matrix (Fin 2) (Fin 2) ℝ) 0 1) h1
 
 /-- The Lie algebra of the integral upper unipotent group is not a complement of `𝔨 + 𝔞`. -/
 theorem not_isCompl_integralUnipotent :

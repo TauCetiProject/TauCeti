@@ -16,11 +16,11 @@ import TauCeti.LinearAlgebra.BilinearForm.Basic
 /-!
 # The `𝔞`-stable complements of `𝔨 + 𝔞`
 
-Let `θ` be a reductive Cartan involution of a real Lie algebra `𝔤₀` with Cartan decomposition
-`𝔤₀ = 𝔨 ⊕ 𝔭`, and `𝔞` a maximal abelian subspace of `𝔭`. For a regular element `H₀` of `𝔞` the sum
-`𝔫₊` of the restricted root spaces positive at `H₀` is a Lie subalgebra normalized by `𝔞` with
-`𝔤₀ = (𝔨 + 𝔞) ⊕ 𝔫₊`. This file proves the converse: every Lie subalgebra `𝔫` normalized by `𝔞`
-with `𝔤₀ = (𝔨 + 𝔞) ⊕ 𝔫` is the `𝔫₊` of some regular element
+Let `θ` be a reductive Cartan involution of a finite-dimensional real Lie algebra `𝔤₀` with Cartan
+decomposition `𝔤₀ = 𝔨 ⊕ 𝔭`, and `𝔞` a maximal abelian subspace of `𝔭`. For a regular element `H₀`
+of `𝔞` the sum `𝔫₊` of the restricted root spaces positive at `H₀` is a Lie subalgebra normalized
+by `𝔞` with `𝔤₀ = (𝔨 + 𝔞) ⊕ 𝔫₊`. This file proves the converse: every Lie subalgebra `𝔫`
+normalized by `𝔞` with `𝔤₀ = (𝔨 + 𝔞) ⊕ 𝔫` is the `𝔫₊` of some regular element
 (`LieEquiv.IsReductiveCartanInvolution.exists_eq_positiveRestrictedRootSubalgebra`).
 
 ## Proof
@@ -159,7 +159,7 @@ theorem exists_eq_positiveRestrictedRootSubalgebra (hθ : θ.IsReductiveCartanIn
   have heq : 𝔫.toSubmodule = 𝔞.positiveRestrictedRootSpace H₀ :=
     eq_of_le_of_inf_le_of_sup_le hle (hd.symm.eq_bot.trans_le bot_le)
       (le_top.trans hc.symm.sup_eq_top.ge)
-  refine ⟨H₀, fun μ ↦ h𝔞.apply_ne_zero_of_codisjoint_positiveRestrictedRootSpace
+  refine ⟨H₀, fun μ ↦ apply_ne_zero_of_codisjoint_positiveRestrictedRootSpace h𝔞.le_cartanP hab
     (heq ▸ hc.codisjoint), ?_⟩
   rw [← LieSubalgebra.toSubmodule_inj, Submodule.toSubmodule_positiveRestrictedRootSubalgebra, heq]
 
