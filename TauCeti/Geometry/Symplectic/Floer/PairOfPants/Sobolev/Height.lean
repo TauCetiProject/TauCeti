@@ -333,6 +333,12 @@ private theorem measurable_bandDensity (x : ℝ) : Measurable (bandDensity x) :=
   unfold bandDensity
   fun_prop
 
+/-- Where `log |w|` is within `4` of `±x`, the band density is `2 |w|⁻²`. -/
+private theorem bandDensity_of_mem {x : ℝ} {w : ℂ}
+    (h : Real.log ‖w‖ ∈ closedBall x 4 ∪ closedBall (-x) 4) :
+    bandDensity x w = ENNReal.ofReal (2 * (‖w‖ ^ 2)⁻¹) := by
+  simp [bandDensity, indicator_of_mem h, ENNReal.ofReal_mul]
+
 /-- The integral of the band density over the plane is bounded independently of `x`. -/
 private theorem lintegral_bandDensity_le (x : ℝ) :
     ∫⁻ w, bandDensity x w ≤ 2 * (2 * volume (ball (0 : ℂ) 1) * 16) := by
@@ -358,9 +364,7 @@ private theorem ofReal_cylindricalWeight_le_bandDensity {x : ℝ} {z : ℝ × �
     rcases abs_cases (Real.log ‖w‖) with ⟨ha, -⟩ | ⟨ha, -⟩
     · exact Or.inl ⟨by linarith, by linarith⟩
     · exact Or.inr ⟨by linarith, by linarith⟩
-  rw [bandDensity, indicator_of_mem hmem, Pi.one_apply, mul_one, Complex.finrank_real_complex,
-    Nat.cast_two, Real.rpow_neg (norm_nonneg _), Real.rpow_two, ← ENNReal.ofReal_ofNat,
-    ← ENNReal.ofReal_mul zero_le_two]
+  rw [bandDensity_of_mem hmem]
   exact ENNReal.ofReal_le_ofReal h.1
 
 /-- The bands `|τ - x| ≤ 1` of the height function have area bounded independently of `x`. -/
