@@ -253,16 +253,22 @@ theorem pullbackMap_ofTop [∀ x, IsTopologicalAddGroup (V x)] [∀ x, Continuou
 
 /-! ### Functoriality -/
 
+/-- A map which is the identity in the charts at `x` and `f x` pulls jets back to themselves, as
+symmetric jets on the common model space. -/
+private theorem pullbackMap_eq_self {J : ModelWithCorners 𝕜 E H'} [J.Boundaryless]
+    [IsManifold J r N] (f : K) [ContMDiffVectorBundle r F ((f : N → M) *ᵖ V) J] {x : N}
+    (h : writtenInExtChartAt J I x f =ᶠ[𝓝 (extChartAt J x x)] id) (A : JetBundle I F V r (f x)) :
+    (pullbackMap I J F r f x A : SymmetricJet 𝕜 E F r) = A := by
+  refine (pullbackMap_apply f x A).trans ?_
+  rw [symmetricJetCoordChange_congr h .rfl, symmetricJetCoordChange_id]
+  exact ContinuousLinearMap.id_apply A
+
 /-- **The pullback of jets along the identity is the identity.** -/
 theorem pullbackMap_id (x : M) (A : JetBundle I F V r x) :
     pullbackMap I I F r (ContMDiffMap.id : C^r⟮I, M; I, M⟯) x A = A := by
-  have h : writtenInExtChartAt I I x (ContMDiffMap.id : C^r⟮I, M; I, M⟯)
-      =ᶠ[𝓝 (extChartAt I x x)] id := by
-    filter_upwards [extChartAt_target_mem_nhds (I := I) x] with z hz
-    exact (extChartAt I x).right_inv hz
-  refine (pullbackMap_apply (ContMDiffMap.id : C^r⟮I, M; I, M⟯) x A).trans ?_
-  rw [symmetricJetCoordChange_congr h .rfl, symmetricJetCoordChange_id]
-  exact ContinuousLinearMap.id_apply A
+  refine pullbackMap_eq_self (ContMDiffMap.id : C^r⟮I, M; I, M⟯) ?_ A
+  filter_upwards [extChartAt_target_mem_nhds (I := I) x] with z hz
+  exact (extChartAt I x).right_inv hz
 
 /-- **The pullback of jets is functorial**: pulling back along `f ∘ g` is pulling back along `f`
 and then along `g`. The jets of `(f ∘ g)*V = g*(f*V)` are compared in the same coordinates. -/
@@ -360,15 +366,11 @@ end LocalDiffeomorph
 theorem pullbackMap_subtypeVal (U : Opens M) (x : U) (A : JetBundle I F V r (x : M)) :
     pullbackMap I I F r (⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M)) x A =
       U.restrictJetEquiv I F V r x A := by
-  have h : writtenInExtChartAt I I x (⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M))
-      =ᶠ[𝓝 (extChartAt I x x)] id := by
-    filter_upwards [extChartAt_target_mem_nhds (I := I) x] with z hz
-    exact (U.extChartAt_apply x _).symm.trans ((extChartAt I x).right_inv hz)
   refine toJets_injective (Eq.trans (congrArg (toJets 𝕜 E F r) ?_)
     (U.toJets_restrictJetEquiv x A).symm)
-  refine (pullbackMap_apply (⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M)) x A).trans ?_
-  rw [symmetricJetCoordChange_congr h .rfl, symmetricJetCoordChange_id]
-  exact ContinuousLinearMap.id_apply A
+  refine pullbackMap_eq_self (⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M)) ?_ A
+  filter_upwards [extChartAt_target_mem_nhds (I := I) x] with z hz
+  exact (U.extChartAt_apply x _).symm.trans ((extChartAt I x).right_inv hz)
 
 /-! ### The pullback in coordinates -/
 
