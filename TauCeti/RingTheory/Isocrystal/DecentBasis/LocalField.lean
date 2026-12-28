@@ -50,6 +50,8 @@ Newton vectors of length `n`. This holds in both characteristics.
 * `TauCeti.MaxUnramifiedCompletion.newtonVectorEquiv_mk_toMatrixGLₛₗ_eq_iff`: the class of the
   matrix of a semilinear automorphism `Φ` in a basis corresponds to `ν` exactly when `ν` is a tuple
   of Newton slopes of `Φ`.
+* `TauCeti.MaxUnramifiedCompletion.ncard_ne_bot_le_card_of_hasBlockSlopes`: a decomposition into
+  stable subspaces has at most as many nonzero summands as there are blocks.
 * `twistedConjClassesMk_generalLinearGroup_eq_mk_one_of_twistedNorm_eq_one`, in the namespace
   `TauCeti.MaxUnramifiedCompletion`: an invertible matrix `b` with
   `b * σ b * ⋯ * σ ^ (r - 1) b = 1` for some `r ≠ 0` is `σ`-conjugate to `1`.
@@ -127,6 +129,20 @@ theorem existsUnique_hasBlockSlopes {π : 𝒪[E]} (hπ : Irreducible π)
     obtain ⟨ϖ, hϖ, hφϖ, hϖπ⟩ := h hπ
     rw [← hϖπ]
     exact LinearMap.existsUnique_hasBlockSlopes hσ hf hφ hϖ hφϖ hΦ
+
+/-- **Bound for the number of summands.** Let `Φ` be a semilinear endomorphism, for the arithmetic
+Frobenius, of a `Breve E`-vector space, and suppose that `Φ` is a direct sum of blocks. If the space
+is a direct sum of `Φ`-stable subspaces, then the number of nonzero summands is at most the number
+of blocks. -/
+theorem ncard_ne_bot_le_card_of_hasBlockSlopes {π : 𝒪[E]} (hπ : Irreducible π) {V : Type*}
+    [AddCommGroup V] [Module (Breve E) V] {Φ : V →ₛₗ[(frobenius E : Breve E →+* Breve E)] V}
+    {S : Multiset ℚ} (hS : Φ.HasBlockSlopes (algebraMap E (Breve E) π) S) {J : Type*}
+    [DecidableEq J] {W : J → Submodule (Breve E) V} (hW : DirectSum.IsInternal W)
+    (hstable : ∀ j, ∀ v ∈ W j, Φ v ∈ W j) : {j | W j ≠ ⊥}.ncard ≤ S.card :=
+  of_integer_breve fun hσ hf hφ h ↦ by
+    obtain ⟨ϖ, hϖ, hφϖ, hϖπ⟩ := h hπ
+    rw [← hϖπ] at hS
+    exact hS.ncard_ne_bot_le_card hσ hf hφ hϖ hφϖ hW hstable
 
 /-- Each `σ`-conjugacy class has exactly one Newton vector, and each Newton vector occurs for
 exactly one class. -/
