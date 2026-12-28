@@ -30,11 +30,13 @@ bijection of `ℤ × ℤ`.
   (`CochainComplex.decreasingFiltrationSpectralSequence_first_page_d_eq`). It is the spectral
   sequence of the increasing filtration `G_t = F^{-t}`, whose page `r + 1` has at
   `(2p + q + 1, -p - 1)` the object `E_r^{p,q}`, with the same differentials
-  (`CochainComplex.decreasingFiltrationSpectralSequencePageXIso_hom_d`). A morphism of complexes
-  sending each `F^p` into the stage `G^p` of a decreasing filtration of its target induces a
-  morphism of spectral sequences (`CochainComplex.decreasingFiltrationSpectralSequenceMap`),
-  functorially, which on the first page is the map in cohomology of the induced morphisms of graded
-  pieces
+  (`CochainComplex.decreasingFiltrationSpectralSequencePageXIso_hom_d`) and the same passage to the
+  next page on cycles
+  (`CochainComplex.decreasingFiltrationSpectralSequence_liftCycles_homologyπ_iso_hom`). A
+  morphism of complexes sending each `F^p` into the stage `G^p` of a decreasing filtration of its
+  target induces a morphism of spectral sequences
+  (`CochainComplex.decreasingFiltrationSpectralSequenceMap`), functorially, which on the first page
+  is the map in cohomology of the induced morphisms of graded pieces
   (`CochainComplex.decreasingFiltrationSpectralSequenceFirstPageXIso_hom_naturality`).
 * **Increasing filtrations of chain complexes.** A chain complex is regarded as a cochain complex
   `K` with `K^{-n} = C_n`. For an increasing filtration `F_p` of `K`,
@@ -165,6 +167,39 @@ lemma decreasingFiltrationSpectralSequencePageXIso_hom_d (r r' : ℤ) (hr : 1 �
         (decreasingFiltrationSpectralSequencePageXIso F hF r r' hr hr' p' q' _ _ rfl
           rfl).hom :=
   SpectralSequence.reindexPageXIso_hom_d _ _ _ _ _ r r' hr hr' (p, q) (p', q') _ _ _ _
+
+/-- On cycles, the identification of the cohomology of page `r` of the spectral sequence of a
+decreasing filtration `F` with page `s = r + 1` is that of `CochainComplex.spectralSequence` on the
+pages `r' = r + 1` and `r'' = r + 2`, through the identifications
+`CochainComplex.decreasingFiltrationSpectralSequencePageXIso`: the class of a cycle `x` at `(p, q)`
+is sent to the image of the class of the same cycle at `(2p + q + 1, -p - 1)`. -/
+@[reassoc]
+lemma decreasingFiltrationSpectralSequence_liftCycles_homologyπ_iso_hom {A : C} (r s r' r'' : ℤ)
+    (hr : 1 ≤ r) (hs : r + 1 = s) (hr' : r + 1 = r') (hr'' : r + 2 = r'') (p q : ℤ)
+    (x : A ⟶ ((decreasingFiltrationSpectralSequence F hF).page r).X (p, q))
+    (hx : x ≫ ((decreasingFiltrationSpectralSequence F hF).page r).d (p, q) (p + r, q + 1 - r) =
+      0) :
+    ((decreasingFiltrationSpectralSequence F hF).page r).liftCycles x (p + r, q + 1 - r)
+          ((ComplexShape.up' _).next_eq' (by simp; lia)) hx ≫
+        ((decreasingFiltrationSpectralSequence F hF).page r).homologyπ (p, q) ≫
+        ((decreasingFiltrationSpectralSequence F hF).iso r s (p, q) hs hr).hom ≫
+        (decreasingFiltrationSpectralSequencePageXIso F hF s r'' (by lia) (by lia) p q
+          _ _ rfl rfl).hom =
+      ((spectralSequence (filtrationFunctor _ (hF.comp fun _ _ h ↦ neg_le_neg h))).page r'
+          (by lia)).liftCycles
+          (x ≫ (decreasingFiltrationSpectralSequencePageXIso F hF r r' hr hr' p q _ _ rfl
+            rfl).hom) (2 * (p + r) + (q + 1 - r) + 1, -(p + r) - 1)
+          ((ComplexShape.up' _).next_eq' (by simp; lia))
+          (by rw [Category.assoc, decreasingFiltrationSpectralSequencePageXIso_hom_d,
+                reassoc_of% hx, Limits.zero_comp]) ≫
+        ((spectralSequence (filtrationFunctor _ (hF.comp fun _ _ h ↦ neg_le_neg h))).page r'
+          (by lia)).homologyπ (2 * p + q + 1, -p - 1) ≫
+        ((spectralSequence (filtrationFunctor _ (hF.comp fun _ _ h ↦ neg_le_neg h))).iso r' r''
+          (2 * p + q + 1, -p - 1) (by lia) (by lia)).hom := by
+  subst hs hr' hr''
+  exact SpectralSequence.liftCycles_homologyπ_reindex_iso_hom _ _ _ _ _ r (r + 1) rfl hr (r + 1)
+    (r + 2) rfl (by lia) (p, q) (p + r, q + 1 - r) (2 * p + q + 1, -p - 1)
+    (2 * (p + r) + (q + 1 - r) + 1, -(p + r) - 1) _ rfl _ x hx
 
 /-- The graded piece of the increasing filtration `t ↦ F^{-t}` at `-(p + 1) ≤ -p`, the cokernel of a
 transition map of its functor, is the graded piece `F^p/F^{p+1}` of `F`. -/
