@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.PowerSeries.Holonomic.Integral
 public import TauCeti.RingTheory.LaurentSeries.RatFunc
+import TauCeti.Algebra.Algebra.Subalgebra.Adjoin
 
 /-!
 # Scalar spans of holonomic power series with integral pullback
@@ -36,6 +37,8 @@ has integral coefficients, since then `X ∈ H`. For other `χ` the variable nee
 
 ## Main results
 
+* `TauCeti.integralHolonomicSpan_le_iff`: a `K`-subalgebra of `ℚ⸨X⸩` contains the span if and only
+  if it contains `H(U, χ, ℤ)`.
 * `TauCeti.mem_integralHolonomicSpan_iff`: the elements of the span are the finite `K`-linear
   combinations of elements of `H(U, χ, ℤ)`.
 * `TauCeti.toSubring_integralHolonomicSpan_le` and `TauCeti.span_integralHolonomicSpan`: comparison
@@ -76,6 +79,12 @@ theorem coe_mem_integralHolonomicSpan {f : ℚ⟦X⟧} (hf : f ∈ integralHolon
     (f : ℚ⸨X⸩) ∈ integralHolonomicSpan K U hχ :=
   Algebra.subset_adjoin ⟨f, hf, rfl⟩
 
+/-- A `K`-subalgebra of `ℚ⸨X⸩` contains the span of `H(U, χ, ℤ)` if and only if it contains the
+Laurent expansion of each element of `H(U, χ, ℤ)`. -/
+theorem integralHolonomicSpan_le_iff {S : Subalgebra K ℚ⸨X⸩} :
+    integralHolonomicSpan K U hχ ≤ S ↔ ∀ f ∈ integralHolonomicSeries U hχ, (f : ℚ⸨X⸩) ∈ S := by
+  simp [integralHolonomicSpan, Algebra.adjoin_le_iff, Set.subset_def]
+
 /-- The span of `H(U, χ, ℤ)` is the `K`-linear span of the Laurent expansions of its elements. -/
 theorem toSubmodule_integralHolonomicSpan :
     Subalgebra.toSubmodule (integralHolonomicSpan K U hχ) =
@@ -104,18 +113,16 @@ its `K'`-span. -/
 theorem toSubring_integralHolonomicSpan_le
     (h : (algebraMap K ℚ⸨X⸩).range ≤ (algebraMap K' ℚ⸨X⸩).range) :
     (integralHolonomicSpan K U hχ).toSubring ≤ (integralHolonomicSpan K' U hχ).toSubring := by
-  rw [toSubring_integralHolonomicSpan, toSubring_integralHolonomicSpan]
-  exact Subring.closure_mono (Set.union_subset_union_left _ h)
+  rw [← SetLike.coe_subset_coe, Subalgebra.coe_toSubring, Subalgebra.coe_toSubring]
+  exact Algebra.coe_adjoin_subset_coe_adjoin h _
 
 /-- If the image of `K` in `ℚ⸨X⸩` lies in that of `K'`, then the `K'`-span of the `K`-span of
 `H(U, χ, ℤ)` is the `K'`-span of `H(U, χ, ℤ)`. -/
 theorem span_integralHolonomicSpan
     (h : (algebraMap K ℚ⸨X⸩).range ≤ (algebraMap K' ℚ⸨X⸩).range) :
     Submodule.span K' (integralHolonomicSpan K U hχ : Set ℚ⸨X⸩) =
-      Subalgebra.toSubmodule (integralHolonomicSpan K' U hχ) := by
-  refine le_antisymm (Submodule.span_le.2 fun x hx ↦ toSubring_integralHolonomicSpan_le h hx) ?_
-  rw [toSubmodule_integralHolonomicSpan]
-  exact Submodule.span_mono (Set.image_subset_iff.2 fun f hf ↦ coe_mem_integralHolonomicSpan hf)
+      Subalgebra.toSubmodule (integralHolonomicSpan K' U hχ) :=
+  Algebra.span_adjoin_eq_of_range_subset h _
 
 /-- If the images of `K` and `K'` in `ℚ⸨X⸩` satisfy `K ⊆ K'`, and the image of `K'` lies in the
 `K`-span of `H(U, χ, ℤ)`, then the `K`-span and the `K'`-span of `H(U, χ, ℤ)` coincide. -/
@@ -123,11 +130,8 @@ theorem toSubring_integralHolonomicSpan_eq
     (h : (algebraMap K ℚ⸨X⸩).range ≤ (algebraMap K' ℚ⸨X⸩).range)
     (h' : (algebraMap K' ℚ⸨X⸩).range ≤ (integralHolonomicSpan K U hχ).toSubring) :
     (integralHolonomicSpan K U hχ).toSubring = (integralHolonomicSpan K' U hχ).toSubring := by
-  refine le_antisymm (toSubring_integralHolonomicSpan_le h) ?_
-  rw [toSubring_integralHolonomicSpan, Subring.closure_le]
-  rintro _ (hx | ⟨f, hf, rfl⟩)
-  · exact h' hx
-  · exact coe_mem_integralHolonomicSpan hf
+  rw [← SetLike.coe_set_eq, Subalgebra.coe_toSubring, Subalgebra.coe_toSubring]
+  exact Algebra.coe_adjoin_eq_coe_adjoin h h'
 
 /-- If `χ` has integral coefficients, then the variable belongs to the span of `H(U, χ, ℤ)`. -/
 theorem coe_X_mem_integralHolonomicSpan (h : IntegralSeries ℤ χ) :
@@ -143,14 +147,14 @@ its `ℚ(X)`-span `V(U, χ, ℤ)`. -/
 theorem toSubring_integralHolonomicSpan_adjoin_le (p : RatFunc ℚ) :
     (integralHolonomicSpan ℚ⟮(p : ℚ⸨X⸩)⟯ U hχ).toSubring ≤
       (integralHolonomicSpan (RatFunc ℚ) U hχ).toSubring :=
-  toSubring_integralHolonomicSpan_le (RatFunc.range_algebraMap_adjoin_le p)
+  toSubring_integralHolonomicSpan_le p.range_algebraMap_adjoin_le
 
 /-- **`V = ℚ(X) W`.** The `ℚ(X)`-span of `W(U, χ, p)`, for a rational function `p`, is
 `V(U, χ, ℤ)`. -/
 theorem span_integralHolonomicSpan_adjoin (p : RatFunc ℚ) :
     Submodule.span (RatFunc ℚ) (integralHolonomicSpan ℚ⟮(p : ℚ⸨X⸩)⟯ U hχ : Set ℚ⸨X⸩) =
       Subalgebra.toSubmodule (integralHolonomicSpan (RatFunc ℚ) U hχ) :=
-  span_integralHolonomicSpan (RatFunc.range_algebraMap_adjoin_le p)
+  span_integralHolonomicSpan p.range_algebraMap_adjoin_le
 
 /-- **`W = V` exactly when `X ∈ W`.** Let `p` be a nonconstant rational function. The `ℚ(p)`-span
 `W(U, χ, p)` of `H(U, χ, ℤ)` equals its `ℚ(X)`-span `V(U, χ, ℤ)` if and only if it contains the
@@ -161,29 +165,11 @@ theorem toSubring_integralHolonomicSpan_adjoin_eq_iff {p : RatFunc ℚ}
     (integralHolonomicSpan ℚ⟮(p : ℚ⸨X⸩)⟯ U hχ).toSubring =
         (integralHolonomicSpan (RatFunc ℚ) U hχ).toSubring ↔
       ((X : ℚ⟦X⟧) : ℚ⸨X⸩) ∈ integralHolonomicSpan ℚ⟮(p : ℚ⸨X⸩)⟯ U hχ := by
-  set W := integralHolonomicSpan ℚ⟮(p : ℚ⸨X⸩)⟯ U hχ
-  have hXV : ((X : ℚ⟦X⟧) : ℚ⸨X⸩) ∈ integralHolonomicSpan (RatFunc ℚ) U hχ := by
-    rw [PowerSeries.coe_X, ← _root_.RatFunc.coe_X]
-    exact Subalgebra.algebraMap_mem _ _
-  refine ⟨fun h ↦ (Subalgebra.mem_toSubring (S := W)).1 (h ▸ hXV), fun hX ↦
-    toSubring_integralHolonomicSpan_eq (RatFunc.range_algebraMap_adjoin_le p) ?_⟩
-  -- the elements of `W` that are expansions of rational functions form a subfield of `ℚ⸨X⸩`,
-  -- since they are algebraic over `ℚ(p)`
-  let F : Subfield ℚ⸨X⸩ :=
-    { W.toSubring ⊓ (algebraMap (RatFunc ℚ) ℚ⸨X⸩).range with
-      inv_mem' := fun y ⟨hyW, r, hr⟩ ↦
-        ⟨W.inv_mem_of_algebraic (x := ⟨y, hyW⟩) (hr ▸ RatFunc.isAlgebraic_adjoin_coe hp r),
-          r⁻¹, by rw [map_inv₀, hr]⟩ }
-  -- it contains the constants and `X`, hence all expansions of rational functions
-  have hle : (algebraMap (RatFunc ℚ) ℚ⸨X⸩).fieldRange ≤ F := by
-    rw [RatFunc.fieldRange_algebraMap_eq_closure, Subfield.closure_le]
-    rintro _ (⟨q, rfl⟩ | rfl)
-    · rw [eq_ratCast]
-      exact SubfieldClass.ratCast_mem F q
-    · refine ⟨?_, RatFunc.X, rfl⟩
-      rwa [_root_.RatFunc.coe_X, ← PowerSeries.coe_X]
-  rintro _ ⟨x, rfl⟩
-  exact (hle ⟨x, rfl⟩).1
+  rw [PowerSeries.coe_X, ← _root_.RatFunc.coe_X]
+  refine ⟨fun h ↦ ?_, fun hX ↦ toSubring_integralHolonomicSpan_eq p.range_algebraMap_adjoin_le
+    (RatFunc.range_algebraMap_le_of_coe_X_mem hp hX)⟩
+  rw [← Subalgebra.mem_toSubring, h, Subalgebra.mem_toSubring]
+  exact Subalgebra.algebraMap_mem _ _
 
 /-- **`W = V` for integral `χ`.** Let `p` be a nonconstant rational function. If `χ` has integral
 coefficients, then the `ℚ(p)`-span `W(U, χ, p)` of `H(U, χ, ℤ)` equals its `ℚ(X)`-span
