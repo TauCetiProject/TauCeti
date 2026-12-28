@@ -179,20 +179,15 @@ theorem iIndepFun.indepFun_pi_gaussianCoordResidual {Ω κ : Type*} [MeasurableS
     {μ : ∀ i, EuclideanSpace ℝ (ι i)} {S : ∀ i, Matrix (ι i) (ι i) ℝ}
     (hX : ∀ i, HasLaw (X i) (multivariateGaussian (μ i) (S i)) P) (k : ∀ i, ι i) :
     IndepFun (fun ω i ↦ gaussianCoordResidual (S i) (k i) (X i ω)) (fun ω i ↦ X i ω (k i)) P := by
-  classical
-  -- the residual of `X i` is placed in a space that does not depend on `i`
-  let L (i : κ) (x : EuclideanSpace ℝ (ι i)) : ∀ i, EuclideanSpace ℝ (ι i) :=
-    Function.update 0 i (gaussianCoordResidual (S i) (k i) x)
-  have hs (i : κ) : Measurable fun x : EuclideanSpace ℝ (ι i) ↦
-      (Function.update 0 i x : ∀ i, EuclideanSpace ℝ (ι i)) := measurable_update _
-  have hL (i : κ) : Measurable (L i) := (hs i).comp (gaussianCoordResidual (S i) (k i)).measurable
-  have h := iIndepFun.indepFun_pi_of_indepFun (P := P) (X := fun i ω ↦ L i (X i ω))
-    (Y := fun i ω ↦ X i ω (k i)) (fun i ↦ (hL i).comp_aemeasurable (hX i).aemeasurable)
-    (fun i ↦ (by fun_prop : Measurable fun x : EuclideanSpace ℝ (ι i) ↦ x (k i)).comp_aemeasurable
-      (hX i).aemeasurable)
-    (hind.comp (fun i x ↦ (L i x, x (k i))) fun i ↦ (hL i).prodMk (by fun_prop))
-    fun i ↦ ((hX i).indepFun_gaussianCoordResidual (k i)).comp (hs i) measurable_id
-  simpa [Function.comp_def, L] using h.comp
-    (φ := fun (z : κ → ∀ i, EuclideanSpace ℝ (ι i)) i ↦ z i i) (by fun_prop) measurable_id
+  have hR (i : κ) : Measurable (gaussianCoordResidual (S i) (k i)) :=
+    (gaussianCoordResidual (S i) (k i)).measurable
+  have hC (i : κ) : Measurable fun x : EuclideanSpace ℝ (ι i) ↦ x (k i) := by fun_prop
+  exact iIndepFun.indepFun_pi_of_indepFun
+    (X := fun i ω ↦ gaussianCoordResidual (S i) (k i) (X i ω)) (Y := fun i ω ↦ X i ω (k i))
+    (fun i ↦ (hR i).comp_aemeasurable (hX i).aemeasurable)
+    (fun i ↦ (hC i).comp_aemeasurable (hX i).aemeasurable)
+    (hind.comp (fun i x ↦ (gaussianCoordResidual (S i) (k i) x, x (k i)))
+      fun i ↦ (hR i).prodMk (hC i))
+    fun i ↦ (hX i).indepFun_gaussianCoordResidual (k i)
 
 end ProbabilityTheory

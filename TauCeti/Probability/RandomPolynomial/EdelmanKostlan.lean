@@ -8,7 +8,7 @@ module
 public import Mathlib.Data.Set.Card
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.Probability.RandomPolynomial.ZeroGram
-import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
+import TauCeti.MeasureTheory.Measure.Haar.EuclideanSpace
 import TauCeti.Probability.RandomPolynomial.CommonZeros
 
 /-!
@@ -66,10 +66,8 @@ theorem lintegral_encard_zeros_eq (hS : S.PosSemidef)
       ∫⁻ t in B, ENNReal.ofReal (S.zeroIntensity φ t) := by
   have := ha.hasGaussianLaw.isProbabilityMeasure
   -- the coordinate identifies `ℝ¹` with `ℝ`
-  let e : EuclideanSpace ℝ (Fin 1) ≃L[ℝ] ℝ :=
-    (EuclideanSpace.equiv (Fin 1) ℝ).trans (ContinuousLinearEquiv.funUnique (Fin 1) ℝ ℝ)
-  have he : MeasurePreserving e :=
-    (volume_preserving_funUnique (Fin 1) ℝ).comp (PiLp.volume_preserving_ofLp (Fin 1))
+  let e : EuclideanSpace ℝ (Fin 1) ≃L[ℝ] ℝ := PiLp.equivOfUnique 2 ℝ fun _ : Fin 1 ↦ ℝ
+  have he : MeasurePreserving e := volume_preserving_euclideanSpace_proj (default : Fin 1)
   have h := hS.lintegral_encard_commonZeros_eq (A := fun _ : Fin 1 ↦ a) (fun _ ↦ ha)
     .of_subsingleton (φ := fun i x ↦ φ i (e x)) (hU.preimage e.continuous)
     (fun i ↦ (hφ i).comp e.differentiable.differentiableOn (mapsTo_preimage e U))

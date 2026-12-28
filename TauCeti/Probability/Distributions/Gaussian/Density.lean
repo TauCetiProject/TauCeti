@@ -18,6 +18,7 @@ import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.Analysis.InnerProductSpace.Calculus
+import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Matrix.MeasurableSpace
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
@@ -211,9 +212,8 @@ theorem multivariateGaussianPDFReal_mul_mul_transpose {B : Matrix ι ι ℝ} (hB
       rw [Matrix.mul_inv_rev, Matrix.mul_inv_rev, Matrix.mul_assoc, Matrix.mul_assoc,
         Matrix.nonsing_inv_mul _ hu, Matrix.mul_one,
         Matrix.mul_nonsing_inv_cancel_left _ _ (by rwa [Matrix.det_transpose])]
-    simp only [EuclideanSpace.inner_eq_star_dotProduct, Matrix.ofLp_toLpLin, star_trivial, ← hB']
-    rw [Matrix.dotProduct_mulVec, ← Matrix.mulVec_transpose, Matrix.mulVec_mulVec,
-      Matrix.mulVec_mulVec, Matrix.mul_assoc]
+    rw [Matrix.inner_toEuclideanLin_toEuclideanLin, Matrix.conjTranspose_eq_transpose_of_trivial,
+      Matrix.mul_assoc, hB']
   rw [multivariateGaussianPDFReal_def, multivariateGaussianPDFReal_def]
   simp only [← map_sub, hquad, hdet, mul_rpow_of_nonneg_left (sq_nonneg _)]
   linear_combination ((2 * π) ^ (-(Fintype.card ι : ℝ) / 2) * S.det ^ (-(1 : ℝ) / 2) *
