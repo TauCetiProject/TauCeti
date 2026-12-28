@@ -280,11 +280,9 @@ exactly when `H ≤ H'`: the levels `K_H(I)` determine `H`. -/
 theorem lineCongruenceSubgroupOf_le_lineCongruenceSubgroupOf_iff [Nontrivial n] (i : n)
     (hI : I ≤ Ring.jacobson R) {H H' : Subgroup (R ⧸ I)ˣ} :
     lineCongruenceSubgroupOf i H ≤ lineCongruenceSubgroupOf i H' ↔ H ≤ H' := by
-  refine ⟨fun h u hu ↦ ?_, lineCongruenceSubgroupOf_mono i⟩
-  obtain ⟨g, rfl⟩ := normalizedDet_surjective i hI u
-  obtain ⟨_, hg⟩ := mem_lineCongruenceSubgroupOf_iff.mp
-    (h (mem_lineCongruenceSubgroupOf_iff.mpr ⟨g.property, hu⟩))
-  exact hg
+  rw [lineCongruenceSubgroupOf_def, lineCongruenceSubgroupOf_def,
+    Subgroup.map_le_map_iff_of_injective (lineCongruenceSubgroup i I).subtype_injective,
+    Subgroup.comap_le_comap_of_surjective (normalizedDet_surjective i hI)]
 
 /-- For `H = ⊤`, `K_H(I)` is the line congruence subgroup. -/
 @[simp]
