@@ -16,10 +16,10 @@ import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Topology
 /-!
 # Algebraic homomorphisms from `SL₂` to the L-group
 
-Let a group `W` act on an affine group `G = Spec H` over a field `k` through `σ : W →* Aut H`. A
-homomorphism `SL₂(k) →* G(k) ⋊ W` is *algebraic* if it comes from a homomorphism `SL₂ → G` of affine
-groups. Langlands parameters and Arthur parameters are required to be algebraic on their `SL₂`
-factors.
+Let a group `W` act on an affine group `G = Spec H` over a commutative ring `k` through
+`σ : W →* Aut H`. A homomorphism `SL₂(k) →* G(k) ⋊ W` is *algebraic* if it comes from a homomorphism
+`SL₂ → G` of affine groups. Langlands parameters and Arthur parameters are required to be algebraic
+on their `SL₂` factors.
 
 ## Main definitions
 
@@ -49,7 +49,7 @@ namespace TauCeti.Langlands.LGroup
 
 universe u v
 
-variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k} {W : Type v} [Group W]
+variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{u} k} {W : Type v} [Group W]
   {σ : W →* Aut H}
 
 variable (σ) in
@@ -139,10 +139,19 @@ theorem conj (hθ : IsAlgebraic θ) (x : LGroup σ k) :
   conv_rhs => rw [← inl_left_mul_inr_right x]
   simp only [MulEquiv.coe_toMonoidHom, MulAut.conj_apply, mul_inv_rev, mul_assoc]
 
+end IsAlgebraic
+
+/-! ### Semisimple elements over a field -/
+
+section Field
+
+variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k} {σ : W →* Aut H}
+  {θ : SL(2, k) →* LGroup σ k}
+
 /-- Let `θ` be an algebraic homomorphism from `SL₂(k)` to the L-group, and let `x` commute with its
 value at `diag(u, u⁻¹)`. The product of `x` with this value is semisimple exactly when `x` is. -/
-theorem isSemisimple_mul_diag2nUnit_iff [Finite σ.range] (hθ : IsAlgebraic θ) {x : LGroup σ k}
-    {u : kˣ} (hx : Commute x (θ (diag2nUnit zero_ne_one u))) :
+theorem IsAlgebraic.isSemisimple_mul_diag2nUnit_iff [Finite σ.range] (hθ : IsAlgebraic θ)
+    {x : LGroup σ k} {u : kˣ} (hx : Commute x (θ (diag2nUnit zero_ne_one u))) :
     IsSemisimple (x * θ (diag2nUnit zero_ne_one u)) ↔ IsSemisimple x := by
   obtain ⟨f, rfl⟩ := hθ
   -- In the finite form the value at `diag(u, u⁻¹)` is the value at `u` of a cocharacter.
@@ -157,6 +166,6 @@ theorem isSemisimple_mul_diag2nUnit_iff [Finite σ.range] (hθ : IsAlgebraic θ)
   rw [isSemisimple_def, isSemisimple_def, map_mul, hu]
   exact HopfAlgebra.isSemisimplePoint_mul_pointsHom_iff _ u h
 
-end IsAlgebraic
+end Field
 
 end TauCeti.Langlands.LGroup
