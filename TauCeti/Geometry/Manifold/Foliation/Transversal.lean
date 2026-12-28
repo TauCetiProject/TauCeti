@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Order.Filter.Germ.Basic
 public import TauCeti.Geometry.Manifold.Foliation.Chart
 public import TauCeti.Geometry.Manifold.Immersion.LocalDiffeomorph
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
@@ -151,6 +152,20 @@ theorem IsTransversal.finrank_add_eq [FiniteDimensional 𝕜 E] (h : F.IsTransve
   -- definition.
   exact hsum
 
+/-- On a manifold modelled on a finite-dimensional space, the model space of a `C^m` transversal,
+`m ≠ 0`, with nonempty source is finite-dimensional. -/
+theorem IsTransversal.finiteDimensional [FiniteDimensional 𝕜 E] (h : F.IsTransversal J m ι)
+    (hm : m ≠ 0) (z : N) : FiniteDimensional 𝕜 G :=
+  FiniteDimensional.of_injective (mfderiv J I ι z).toLinearMap (h.mfderiv_injective hm z)
+
+/-- The dimension count `finrank (Fin k → 𝕜) + finrank G = finrank E` of a `C^m` transversal,
+`m ≠ 0`, with nonempty source, in the form taken by foliation charts with leaf model `Fin k → 𝕜`
+and transverse model `G`. -/
+theorem IsTransversal.finrank_fin_fun_add_eq [FiniteDimensional 𝕜 E] (h : F.IsTransversal J m ι)
+    (hm : m ≠ 0) (z : N) : finrank 𝕜 (Fin k → 𝕜) + finrank 𝕜 G = finrank 𝕜 E := by
+  rw [finrank_fin_fun, add_comm]
+  exact h.finrank_add_eq hm z
+
 /-- **Transversality is a disjointness condition in the complementary dimension.** On a
 manifold modelled on a finite-dimensional space `E`, a `C^m` embedding `ι`, `m ≠ 0`, of a
 manifold modelled on `G` with `finrank G + k = finrank E` is a transversal of the foliation `F` of
@@ -232,6 +247,22 @@ theorem IsFoliationChart.exists_mem_nhds_injOn_snd_comp [FiniteDimensional ℝ G
   refine (injective_iff_map_eq_zero _).2 fun v hv ↦
     (hι.mfderiv_mem_distribution_iff hm').1 ?_
   exact (hφ.mem_distribution_iff hm hz).2 hv
+
+/-- Let `φ` be a foliation chart and `ι` a transversal, and let `h g : N₀ → N` be continuous at
+`z₀` with `h z₀ = g z₀` and `ι (h z₀)` in the chart source. If, for all points near `z₀`,
+`ι (h z)` and `ι (g z)` lie in the same plaque of `φ`, then `h` and `g` have the same germ at
+`z₀`: the transverse coordinate of `φ` is injective on `ι` near `h z₀`. -/
+theorem IsFoliationChart.germ_eq_of_eventually_snd_eq [FiniteDimensional ℝ G]
+    {N₀ : Type*} [TopologicalSpace N₀] {z₀ : N₀} {h g : N₀ → N}
+    (hφ : F.IsFoliationChart φ) (hm : m ≠ 0)
+    (hι : F.IsTransversal J m' ι) (hm' : m' ≠ 0) (hh : ContinuousAt h z₀)
+    (hg : ContinuousAt g z₀) (hbase : h z₀ = g z₀) (hφ₁ : ι (h z₀) ∈ φ.source)
+    (he : ∀ᶠ z in 𝓝 z₀, (φ (ι (h z))).2 = (φ (ι (g z))).2) :
+    (h : Germ (𝓝 z₀) N) = (g : Germ (𝓝 z₀) N) := by
+  obtain ⟨W, hW, hinj⟩ := hφ.exists_mem_nhds_injOn_snd_comp hι hm hm' hφ₁
+  refine Filter.Germ.coe_eq.2 ?_
+  filter_upwards [he, hh hW, hg (hbase ▸ hW)] with z he hhz hgz
+  exact hinj hhz hgz he
 
 end FoliationChart
 

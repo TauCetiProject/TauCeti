@@ -84,6 +84,9 @@ ranking of the indices, then `m_w(b) = ∏_a b_aa ^ w_a`
 * `Matrix.diagChar_add`, `Matrix.BlockTriangular.diagChar_mul`,
   `Matrix.BlockTriangular.diagChar_inv`: additivity of `diagChar` in the weight and
   multiplicativity / inversion on block-triangular matrices for an injective ranking.
+* `Matrix.BlockTriangular.inv_principalMinorProd_mul_right`: for injective `w`, right multiplication
+  by an invertible matrix `x` that is block triangular for `-w` multiplies `m_{-w}⁻¹` by
+  `diagChar w x`.
 
 ## References
 
@@ -197,6 +200,23 @@ theorem principalMinorProd_one (w : ι → ℤ) : (1 : Matrix ι ι K).principal
 theorem principalMinorProd_transpose (g : Matrix ι ι K) (w : ι → ℤ) :
     gᵀ.principalMinorProd w = g.principalMinorProd w := by
   simp [principalMinorProd_def]
+
+/-- The product of principal minors is unchanged by a renumbering of the indices. -/
+@[simp]
+theorem principalMinorProd_submatrix_equiv {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (g : Matrix ι ι K) (e : κ ≃ ι) (w : ι → ℤ) :
+    (g.submatrix e e).principalMinorProd (w ∘ e) = g.principalMinorProd w := by
+  have hsup : (univ.sup fun a ↦ ((w ∘ e) a).natAbs) = univ.sup fun a ↦ (w a).natAbs := by
+    rw [← map_univ_equiv e, sup_map]
+    rfl
+  rw [principalMinorProd_def, principalMinorProd_def, hsup, det_submatrix_equiv_self]
+  refine prod_congr rfl fun t _ ↦ ?_
+  have hset : (univ.filter fun a ↦ t ≤ w a) =
+      (univ.filter fun a ↦ t ≤ (w ∘ e) a).map e.toEmbedding := by
+    ext a
+    simp
+  rw [hset, ← principalMinor_submatrix]
+  rfl
 
 /-- A field homomorphism carries the product of principal minors to the product of principal
 minors of the mapped matrix. -/
@@ -545,5 +565,19 @@ theorem BlockTriangular.diagChar_inv {α : Type*} [LinearOrder α] {b : Matrix �
   refine eq_inv_of_mul_eq_one_right ?_
   rw [← hb.diagChar_mul (blockTriangular_inv_of_blockTriangular hb) ho,
     mul_nonsing_inv b hunit, diagChar_one]
+
+/-- For an injective weight `w`, right multiplication by an invertible matrix `x` that is triangular
+for the order of `-w` multiplies `m_{-w}(M)⁻¹` by `x ^ w = ∏ a, x a a ^ w a`. -/
+theorem BlockTriangular.inv_principalMinorProd_mul_right {w : ι → ℤ} {x : Matrix ι ι K}
+    (hxw : x.BlockTriangular (toDual ∘ (-w))) (hw : w.Injective) (hx : IsUnit x.det)
+    (M : Matrix ι ι K) :
+    ((M * x).principalMinorProd (-w))⁻¹ = diagChar w x * (M.principalMinorProd (-w))⁻¹ := by
+  have hinj : Function.Injective (toDual ∘ (-w)) := toDual.injective.comp (neg_injective.comp hw)
+  have hd (a : ι) : x a a ≠ 0 := fun h0 ↦ hx.ne_zero (by
+    rw [hxw.det_eq_prod_diag hinj]; exact Finset.prod_eq_zero (Finset.mem_univ a) h0)
+  have hchar : diagChar w x * diagChar (-w) x = 1 := by
+    rw [← diagChar_add hd, add_neg_cancel, diagChar_zero]
+  rw [hxw.principalMinorProd_mul_right, hxw.principalMinorProd_eq_diagChar hinj hd, mul_inv,
+    eq_inv_of_mul_eq_one_right hchar, inv_inv, mul_comm]
 
 end Matrix

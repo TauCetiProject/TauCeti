@@ -23,11 +23,17 @@ character of a vector in `M`. If restriction of duals is injective,
 `comap_range_restrict_dualMap_inclusion` identifies the preimage of the restricted pairing
 image with the image of `M` under the pairing on `S`.
 
+Over a field, a form `B` that separates a finite-dimensional subspace `W` on the left identifies
+`W` with its dual, so the variational problem `B u v = ℓ v` for all `v ∈ W` has exactly one
+solution `u ∈ W`.
+
 ## Main results
 
 * `LinearMap.BilinForm.IsRefl.restrict_span_range_nondegenerate_iff`: for a reflexive `B`, the
   restriction of `B` to `span R (range v)` is nondegenerate iff the only `x` in that span with
   `B x (v i) = 0` for every `i` is `0`.
+* `LinearMap.BilinForm.existsUnique_mem_forall_apply_eq`: unique solvability of `B u v = ℓ v` on a
+  finite-dimensional subspace that `B` separates on the left.
 -/
 
 public section
@@ -99,5 +105,26 @@ theorem comap_range_restrict_dualMap_inclusion
     Submodule.comap_map_eq_of_injective hinj, Submodule.submoduleOf]
 
 end Restriction
+
+/-- **Unique solvability of a finite-dimensional variational problem.** If `W` is a
+finite-dimensional subspace and `B w v = 0` for all `v ∈ W` forces `w = 0` for `w ∈ W`, then for
+every linear functional `ℓ` there is exactly one `u ∈ W` with `B u v = ℓ v` for all `v ∈ W`. The
+ambient space may be infinite-dimensional. -/
+theorem existsUnique_mem_forall_apply_eq {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
+    (B : LinearMap.BilinForm K V) (W : Submodule K V) [FiniteDimensional K W]
+    (hB : ∀ w ∈ W, (∀ v ∈ W, B w v = 0) → w = 0) (ℓ : V →ₗ[K] K) :
+    ∃! u, u ∈ W ∧ ∀ v ∈ W, B u v = ℓ v := by
+  -- The restricted form is an injective map `W → Dual W`; by dimension count it is onto.
+  have hinj : Function.Injective (B.restrict W) := (injective_iff_map_eq_zero _).2 fun w hw ↦
+    Subtype.ext (hB w w.property fun v hv ↦ by
+      simpa only [restrict_apply, LinearMap.domRestrict_apply, LinearMap.zero_apply] using
+        LinearMap.congr_fun hw ⟨v, hv⟩)
+  obtain ⟨w, hw⟩ := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
+    Subspace.dual_finrank_eq.symm).1 hinj (ℓ.domRestrict W)
+  have hw' : ∀ v ∈ W, B w v = ℓ v := fun v hv ↦ by
+    simpa only [restrict_apply, LinearMap.domRestrict_apply] using LinearMap.congr_fun hw ⟨v, hv⟩
+  refine ⟨w, ⟨w.property, hw'⟩, fun u hu ↦ sub_eq_zero.1 ?_⟩
+  exact hB _ (W.sub_mem hu.1 w.property) fun v hv ↦ by
+    rw [LinearMap.map_sub₂, hu.2 v hv, hw' v hv, sub_self]
 
 end LinearMap.BilinForm

@@ -218,8 +218,7 @@ theorem isAtom_leftWeightSubcomodule_weightParabolic_of_charZero [CharZero k]
   GroupLike.isAtom_leftWeightSubcomodule_of_isLinearlyReductive
     (UpperUnitriangular.unipotentCommHopfAlgProperty_coordinateHopfAlgebra n k)
     (injective_map_weightParabolic_upperUnitriangular_comp_comul k hw)
-    ((linearlyReductiveCommHopfAlgProperty_iff k _).mp
-      (linearlyReductiveCommHopfAlgProperty_coordinateHopfAlgebra k n)) hχ
+    (isLinearlyReductive_coordinateHopfAlgebra k n) hχ
 
 end Field
 

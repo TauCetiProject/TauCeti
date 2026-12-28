@@ -16,9 +16,9 @@ import TauCeti.RingTheory.Localization.FiniteDimensional
 Mathlib defines the rational-valued absolute norm `FractionalIdeal.absNorm` on fractional ideals of
 a Dedekind domain `R` with finite quotients, and proves `FractionalIdeal.absNorm_nonneg` and
 `FractionalIdeal.absNorm_eq_zero_iff`. This file records the corresponding strict positivity
-characterization for nonzero fractional ideals and bounds the field norm of a nonzero member
-from below by the ideal norm. It also computes the logarithmic norm of a product of integer
-powers of fractional ideals.
+characterization for nonzero fractional ideals, shows that a larger fractional ideal has a smaller
+norm, and bounds the field norm of a nonzero member from below by the ideal norm. It also computes
+the logarithmic norm of a product of integer powers of fractional ideals.
 
 Combining `FractionalIdeal.finprod_unitOfPrime_zpow_count` with `FractionalIdeal.absNorm` also
 expresses `FractionalIdeal.absNorm I` in `ℚ` for any nonzero fractional ideal `I` (and in
@@ -33,11 +33,15 @@ domain).
 * `FractionalIdeal.absNorm_pos`: `0 < FractionalIdeal.absNorm I` for `I ≠ 0`.
 * `FractionalIdeal.log_absNorm_prod_zpow`: the logarithmic norm of a product of integer powers
   is the exponent-weighted sum of the logarithmic norms of the factors.
+* `FractionalIdeal.absNorm_le_absNorm_of_le`: a fractional ideal containing a nonzero fractional
+  ideal `I` has absolute norm at most that of `I`.
 * `FractionalIdeal.absNorm_le_abs_norm_of_mem`: the absolute ideal norm is a lower bound for the
   absolute field norm of a nonzero member.
 * `FractionalIdeal.finprod_zpow_count_units_eq_absNorm` and
   `FractionalIdeal.finprod_zpow_count_eq_absNorm`: the rational norm of an invertible (or nonzero)
   fractional ideal equals `∏ᶠ v, (#(R ⧸ v)) ^ count K v I`.
+* `FractionalIdeal.log_absNorm_eq_finsum`: the logarithm of the norm of a fractional ideal is
+  `∑ᶠ v, count K v I * log #(R ⧸ v)`.
 * `IsDedekindDomain.HeightOneSpectrum.finprod_zpow_neg_log_valuation_eq_abs_norm`: when `K` is a
   finite `ℚ`-algebra, for any nonzero `a : K`,
   `∏ᶠ v, (#(R ⧸ v)) ^ (-WithZero.log (v.valuation K a)) = |Algebra.norm ℚ a|`.
@@ -89,6 +93,23 @@ theorem log_absNorm_prod_zpow {R K ι : Type*} [CommRing R] [IsDedekindDomain R]
     · rw [map_zpow₀, Rat.cast_zpow]
       exact zpow_ne_zero _ (Rat.cast_ne_zero.mpr (absNorm_eq_zero_iff.not.mpr (hI i hi hn)))
 
+/-- A larger fractional ideal has a smaller absolute norm: `N(J) ≤ N(I)` for `0 ≠ I ≤ J`. -/
+theorem absNorm_le_absNorm_of_le {R K : Type*} [CommRing R] [IsDedekindDomain R]
+    [Ring.HasFiniteQuotients R] [Field K] [Algebra R K] [IsFractionRing R K]
+    {I J : FractionalIdeal R⁰ K} (hI : I ≠ 0) (hIJ : I ≤ J) : absNorm J ≤ absNorm I := by
+  have hJ : J ≠ 0 := fun h ↦ hI (le_zero_iff.mp (h ▸ hIJ))
+  -- The quotient `I * J⁻¹` is a nonzero integral ideal, so its norm is at least one.
+  have hle : I * J⁻¹ ≤ 1 := by
+    rwa [← div_eq_mul_inv, div_le_iff₀ (pos_iff_ne_zero.mpr hJ), one_mul]
+  obtain ⟨A, hA⟩ := le_one_iff_exists_coeIdeal.mp hle
+  have hA₀ : A ≠ ⊥ := by
+    rintro rfl
+    exact mul_ne_zero hI (inv_ne_zero hJ) (by rw [← hA, coeIdeal_bot])
+  have hnorm : (1 : ℚ) ≤ A.absNorm := by
+    exact_mod_cast Nat.one_le_iff_ne_zero.mpr (Ideal.absNorm_eq_zero_iff.not.mpr hA₀)
+  rwa [← coeIdeal_absNorm (K := K), hA, map_mul, map_inv₀, ← div_eq_mul_inv,
+    one_le_div₀ (absNorm_pos hJ)] at hnorm
+
 /-- The absolute field norm of a nonzero element of a fractional ideal is at least the
 absolute ideal norm. -/
 theorem absNorm_le_abs_norm_of_mem {R K : Type*} [CommRing R] [IsDedekindDomain R]
@@ -96,22 +117,9 @@ theorem absNorm_le_abs_norm_of_mem {R K : Type*} [CommRing R] [IsDedekindDomain 
     [Algebra ℚ K] (I : FractionalIdeal R⁰ K) {x : K} (hx : x ∈ I) (hx₀ : x ≠ 0) :
     absNorm I ≤ |Algebra.norm ℚ x| := by
   have : Module.Finite ℚ K := TauCeti.IsFractionRing.finiteDimensional_of_finite ℤ R ℚ K
-  have hI : I ≠ 0 := by
-    rintro rfl
-    exact hx₀ ((mem_zero_iff _).mp hx)
-  have hXI : spanSingleton R⁰ x * I⁻¹ ≤ 1 := by
-    rw [← div_eq_mul_inv, div_le_iff₀ (pos_iff_ne_zero.mpr hI), one_mul]
-    exact spanSingleton_le_iff_mem.mpr hx
-  obtain ⟨J, hJ⟩ := le_one_iff_exists_coeIdeal.mp hXI
-  have hJ₀ : J ≠ ⊥ := by
-    intro h
-    rw [h, coeIdeal_bot] at hJ
-    exact mul_ne_zero (spanSingleton_ne_zero_iff.mpr hx₀) (inv_ne_zero hI) hJ.symm
-  have hnorm : (1 : ℚ) ≤ J.absNorm := by
-    exact_mod_cast Nat.one_le_iff_ne_zero.mpr (Ideal.absNorm_eq_zero_iff.not.mpr hJ₀)
-  rw [← coeIdeal_absNorm (K := K), hJ, map_mul, map_inv₀, absNorm_span_singleton,
-    ← div_eq_mul_inv] at hnorm
-  simpa only [one_mul] using (le_div_iff₀ (absNorm_pos hI)).mp hnorm
+  rw [← absNorm_span_singleton (R := R)]
+  exact absNorm_le_absNorm_of_le (spanSingleton_ne_zero_iff.mpr hx₀)
+    (spanSingleton_le_iff_mem.mpr hx)
 
 section Factorization
 
@@ -141,6 +149,24 @@ theorem finprod_zpow_count_eq_absNorm {I : FractionalIdeal R⁰ K} (hI : I ≠ 0
     (∏ᶠ v : HeightOneSpectrum R, (Nat.card (R ⧸ v.asIdeal) : ℚ) ^ count K v I) =
       absNorm I := by
   simpa using finprod_zpow_count_units_eq_absNorm (Units.mk0 I hI)
+
+/-- **Logarithmic form of the prime-factorization formula for the norm of a fractional ideal.**
+Both sides are `0` for the zero ideal. -/
+theorem log_absNorm_eq_finsum (I : FractionalIdeal R⁰ K) :
+    Real.log (absNorm I : ℝ) =
+      ∑ᶠ v : HeightOneSpectrum R, (count K v I : ℝ) * Real.log (Nat.card (R ⧸ v.asIdeal)) := by
+  rcases eq_or_ne I 0 with rfl | hI
+  · simp [count_zero]
+  have hpos (v : HeightOneSpectrum R) : (0 : ℝ) < Nat.card (R ⧸ v.asIdeal) := by
+    have := Ring.HasFiniteQuotients.finiteQuotient v.ne_bot
+    exact_mod_cast Nat.card_pos
+  have hcast : (absNorm I : ℝ) =
+      ∏ᶠ v : HeightOneSpectrum R, (Nat.card (R ⧸ v.asIdeal) : ℝ) ^ count K v I := by
+    rw [← finprod_zpow_count_eq_absNorm hI]
+    simpa using MonoidHom.map_finprod_of_injective (Rat.castHom ℝ).toMonoidHom Rat.cast_injective
+      fun v : HeightOneSpectrum R ↦ (Nat.card (R ⧸ v.asIdeal) : ℚ) ^ count K v I
+  rw [hcast, Real.log_finprod fun v ↦ zpow_pos (hpos v) _]
+  simp only [Real.log_zpow]
 
 end Factorization
 

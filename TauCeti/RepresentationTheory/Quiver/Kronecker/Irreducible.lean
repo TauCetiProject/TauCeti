@@ -55,7 +55,7 @@ private theorem end_eq_id_of_comp_kroneckerARSequence_f
       (indecProjRep k (Quiver.Kronecker A) src).obj (tgtObj A) =>
       m (indecProjRepBasis k src src Quiver.Path.nil))
     (u.naturality (arrowPath (default : A)))
-  apply indecProjRep_map_arrowPath_injective (k := k) (A := A) default
+  apply indecProjRep_map_injective src (arrowPath (default : A))
   -- Evaluate naturality on the trivial-path basis vector; the right vertex map is the identity.
   exact hnat.symm.trans (htgt _)
 

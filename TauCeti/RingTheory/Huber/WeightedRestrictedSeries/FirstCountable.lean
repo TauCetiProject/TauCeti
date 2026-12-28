@@ -6,6 +6,7 @@ Authors: Chris Birkbeck
 module
 
 public import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.Basic
+public import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.Polynomial
 public import TauCeti.Topology.Algebra.Group.FirstCountable
 public import TauCeti.Topology.Algebra.Nonarchimedean.FirstCountable
 
@@ -33,6 +34,8 @@ application: a Huber ring satisfies it, by
 ## Main results
 
 * `TauCeti.Huber.isCountablyGenerated_nhds_zero_weightedRestrictedSubring`.
+* `TauCeti.Huber.isCountablyGenerated_nhds_zero_weightedPolynomials`: the same for the subring of
+  polynomials.
 -/
 
 public section
@@ -60,5 +63,12 @@ instance isCountablyGenerated_nhds_zero_weightedRestrictedSubring
     exact ⟨n, trivial, weightedNhd_mono hn⟩
   · intro n _
     exact ⟨V n, trivial, le_rfl⟩
+
+/-- If `𝓝 (0 : A)` is countably generated, so is `𝓝 0` in the subring `A[X]` of `A⟨X⟩_T`. -/
+instance isCountablyGenerated_nhds_zero_weightedPolynomials
+    [(𝓝 (0 : A)).IsCountablyGenerated] {T : Fin k → Set A} {hT : IsWeightFamily T} :
+    (𝓝 (0 : weightedPolynomials T hT)).IsCountablyGenerated := by
+  rw [nhds_induced, ZeroMemClass.coe_zero]
+  infer_instance
 
 end TauCeti.Huber

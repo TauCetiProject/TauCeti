@@ -7,19 +7,24 @@ module
 
 public import TauCeti.Algebra.Order.BigOperators.GroupWithZero.Finset
 public import Mathlib.Data.Finset.Max
+public import Mathlib.Data.Fintype.Basic
+public import Mathlib.Order.Fin.Basic
 public import Mathlib.Logic.Equiv.Defs
 public import Mathlib.Basic.NNReal.Defs
 import Mathlib.Basic.NNReal.Basic
 import Mathlib.Algebra.Order.Chebyshev
+import TauCeti.Algebra.BigOperators.Finset.PartialSum
 
 /-!
 # Sums and products of antitone sequences over finite sets of indices
 
 For a nonnegative antitone sequence `f : ℕ → R` in an ordered commutative monoid with zero, the
 product of `f` over a finite set `s` of indices is largest when `s` is an initial segment: it is
-at most the product over `range #s` (`Finset.prod_le_prod_range_card`). More generally, the
-product over `s` is at most the product over any set `t` of the same size having, below every
-threshold, at least as many indices as `s` (`Finset.prod_le_prod_of_card_filter_lt_le`). If `s`
+at most the product over `range #s` (`Finset.prod_le_prod_range_card`), and for a finite sequence
+`f : Fin n → R` at most the product over the indices below `#s`
+(`Finset.prod_le_prod_filter_val_lt_card`). More generally, the product over `s` is at most the
+product over any set `t` of the same size having, below every threshold, at least as many indices
+as `s` (`Finset.prod_le_prod_of_card_filter_lt_le`). If `s`
 has `n + 1` elements and is not the initial segment `range (n + 1)`, then it contains an index at
 least `n + 1`, and its product is at most `(∏ i ∈ range n, f i) * f (n + 1)`
 (`Finset.prod_le_prod_range_mul_of_not_subset`). For a strictly decreasing positive sequence the
@@ -114,6 +119,26 @@ theorem prod_le_prod_range_card (hf₀ : ∀ i, 0 ≤ f i) (hf : Antitone f) (s 
   rw [hk, card_range]
   exact le_min (card_filter_le _ _)
     ((card_le_card fun i hi ↦ mem_range.2 (mem_filter.1 hi).2).trans_eq (card_range k))
+
+/-- For a finite nonnegative antitone sequence `f`, the product of `f` over a set `s` of indices is
+at most its product over the initial segment of the same size. -/
+theorem prod_le_prod_filter_val_lt_card {n : ℕ} {f : Fin n → R} (hf₀ : ∀ i, 0 ≤ f i)
+    (hf : Antitone f) (s : Finset (Fin n)) :
+    ∏ i ∈ s, f i ≤ ∏ i with i.val < #s, f i := by
+  -- Extend `f` by zero to `ℕ`.
+  let g : ℕ → R := fun i ↦ if h : i < n then f ⟨i, h⟩ else 0
+  have hg (i : Fin n) : g i = f i := by simp [g]
+  have h := prod_le_prod_range_card (f := g) (fun i ↦ by dsimp only [g]; split_ifs <;> simp [hf₀])
+    (fun i j hij ↦ by
+      dsimp only [g]
+      split_ifs with hj hi hi
+      · exact hf hij
+      · omega
+      · exact hf₀ _
+      · exact le_rfl) (s.map Fin.valEmbedding)
+  have hs : #s ≤ n := by simpa using card_le_univ s
+  rw [card_map, prod_map, ← min_eq_left hs, ← TauCeti.prod_filter_val_lt_eq_prod_range] at h
+  simpa [hg] using h
 
 /-- For a nonnegative antitone sequence `f`, a set `s` of `n + 1` indices that is not contained in
 the initial segment `range (n + 1)` has product at most `(∏ i ∈ range n, f i) * f (n + 1)`. -/

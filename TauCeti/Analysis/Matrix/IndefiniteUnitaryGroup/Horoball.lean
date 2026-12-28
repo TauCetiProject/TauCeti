@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import TauCeti.Analysis.Complex.SiegelDomain
+public import TauCeti.Analysis.InnerProductSpace.Euclidean.BallDist
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Ball
 import TauCeti.Analysis.InnerProductSpace.UnitVector
+import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Isometry
 
 /-!
 # Horoballs of the unit ball
@@ -45,6 +47,8 @@ that element: the level changes by a positive factor.
   to `0`, and have empty intersection.
 * `TauCeti.Matrix.indefiniteUnitaryGroup.horosphericalHeight_ballMap`: the transformation rule of
   the height.
+* `TauCeti.abs_log_horosphericalHeight_sub_le`: the logarithm of the height is Lipschitz for the
+  distance `TauCeti.ballDist`.
 * `TauCeti.Matrix.indefiniteUnitaryGroup.image_ballMap_horoball`: `U(1, q)` maps horoballs to
   horoballs.
 * `TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup.exists_image_ballMap_horoball_eq`: the
@@ -237,6 +241,72 @@ theorem image_ballMap_horoball (hg : g ∈ indefiniteUnitaryGroup (Fin 1) q 𝕜
     exact lt_of_mul_lt_mul_left h hd.le
 
 end Matrix.indefiniteUnitaryGroup
+
+section Lipschitz
+
+open Matrix.GeneralLinearGroup Matrix.indefiniteUnitaryGroup
+
+/-- At a point `b` of the unit sphere, the height of `w` is at most `exp (√2 * d(0, w))`. -/
+private theorem log_horosphericalHeight_le {𝕜 : Type*} [RCLike 𝕜] {q : Type*} [Fintype q]
+    {b w : EuclideanSpace 𝕜 q} (hb : ‖b‖ = 1) (hw : ‖w‖ < 1) :
+    Real.log (horosphericalHeight 𝕜 b w) ≤ √2 * ballDist 0 w := by
+  have h0 := norm_nonneg w
+  have h1 : 1 - ‖w‖ ≤ ‖1 - ⟪b, w⟫_𝕜‖ := by
+    have h := norm_sub_norm_le (1 : 𝕜) ⟪b, w⟫_𝕜
+    have h' := norm_inner_le_norm (𝕜 := 𝕜) b w
+    rw [norm_one] at h
+    rw [hb, one_mul] at h'
+    linarith
+  have h2 : √2 * ballDist 0 w = Real.log ((1 + ‖w‖) / (1 - ‖w‖)) := by
+    rw [ballDist_zero_left, ← mul_assoc, Real.mul_self_sqrt zero_le_two,
+      Real.artanh_eq_half_log ⟨by linarith, hw.le⟩]
+    ring
+  rw [h2, horosphericalHeight_def]
+  refine Real.log_le_log (by rw [← horosphericalHeight_def]; exact horosphericalHeight_pos hb.le hw)
+    ?_
+  calc (1 - ‖w‖ ^ 2) / ‖1 - ⟪b, w⟫_𝕜‖ ^ 2 ≤ (1 - ‖w‖ ^ 2) / (1 - ‖w‖) ^ 2 := by
+        have : 0 < 1 - ‖w‖ := by linarith
+        gcongr
+        nlinarith
+    _ = (1 + ‖w‖) / (1 - ‖w‖) := by
+        have : 1 - ‖w‖ ≠ 0 := by linarith
+        field_simp
+        ring
+
+/-- **The logarithm of the height is Lipschitz for the distance on the ball**: at a point `b` of the
+unit sphere, `|log h(w') - log h(w)| ≤ √2 * d(w, w')`. So the horospheres of heights `c` and `c'`
+have distance at least `|log (c' / c)| / √2`. -/
+theorem abs_log_horosphericalHeight_sub_le {𝕜 : Type*} [RCLike 𝕜] {q : Type*} [Fintype q]
+    {b w w' : EuclideanSpace 𝕜 q} (hb : ‖b‖ = 1) (hw : ‖w‖ < 1) (hw' : ‖w'‖ < 1) :
+    |Real.log (horosphericalHeight 𝕜 b w') - Real.log (horosphericalHeight 𝕜 b w)| ≤
+      √2 * ballDist w w' := by
+  classical
+  -- By symmetry one inequality is enough; move the first point to the origin.
+  have key {w w' : EuclideanSpace 𝕜 q} (hw : ‖w‖ < 1) (hw' : ‖w'‖ < 1) :
+      Real.log (horosphericalHeight 𝕜 b w') - Real.log (horosphericalHeight 𝕜 b w) ≤
+        √2 * ballDist w w' := by
+    obtain ⟨g, rfl⟩ := exists_ballMap_zero_eq hw
+    obtain ⟨x, hx, rfl⟩ := surjOn_ballMap_ball g.property (mem_ball_zero_iff.2 hw')
+    obtain ⟨a, ha, rfl⟩ : ∃ a, ‖a‖ = 1 ∧ ballMap (g : GL (Fin 1 ⊕ q) 𝕜) a = b := by
+      refine ⟨ballMap (g : GL (Fin 1 ⊕ q) 𝕜)⁻¹ b, ?_, ballMap_ballMap_inv_of_mem g.property hb.le⟩
+      exact mem_sphere_zero_iff_norm.1
+        (mapsTo_ballMap_sphere (inv_mem g.property) (mem_sphere_zero_iff_norm.2 hb))
+    rw [mem_ball_zero_iff] at hx
+    have h0 : ‖(0 : EuclideanSpace 𝕜 q)‖ < 1 := by simp
+    have hd := norm_ne_zero_iff.2 (ballMapDenom_ne_zero g.property ha.le)
+    rw [horosphericalHeight_ballMap g.property ha.le hx.le,
+      horosphericalHeight_ballMap g.property ha.le h0.le,
+      ballDist_ballMap g.property (ballMapDenom_ne_zero g.property h0.le)
+        (ballMapDenom_ne_zero g.property hx.le),
+      Real.log_mul (pow_ne_zero 2 hd) (horosphericalHeight_pos ha.le hx).ne',
+      Real.log_mul (pow_ne_zero 2 hd) (horosphericalHeight_pos ha.le h0).ne',
+      horosphericalHeight_def a 0]
+    simpa using log_horosphericalHeight_le ha hx
+  refine abs_sub_le_iff.2 ⟨key hw hw', ?_⟩
+  rw [ballDist_comm]
+  exact key hw' hw
+
+end Lipschitz
 
 namespace Matrix.ProjectiveIndefiniteUnitaryGroup
 

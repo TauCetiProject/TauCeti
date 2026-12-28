@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.BaseChange
 public import TauCeti.AlgebraicGeometry.Curves.Degree.LocallyConstant
+import TauCeti.AlgebraicGeometry.Pullback.FirstProjection
 
 /-!
 # Local constancy of the fibre degree over a locally Noetherian scheme
@@ -57,13 +58,13 @@ variable {S X : Scheme.{u}} (f : X ⟶ S)
 
 variable [IsProper f] [SmoothOfRelativeDimension 1 f]
 
+open scoped PullbackFirstProjection in
 /-- Over the spectrum of a Noetherian ring, the fibre degree of the class of a line bundle is
 locally constant. -/
 private lemma isLocallyConstant_relativePicardFiberDegree_spec {R : Type u} [CommRing R]
     [IsNoetherianRing R] (g : Spec (.of R) ⟶ S) (a : LineBundleClass (pullback g f)) :
     IsLocallyConstant fun q : Spec (.of R) ↦ relativePicardFiberDegree f (T := op (Over.mk g))
       ((Spec (.of R)).fromSpecResidueField q) (QuotientGroup.mk a) := by
-  let _ : (pullback g f).Over (Spec (.of R)) := ⟨pullback.fst g f⟩
   have : IsProper (pullback g f ↘ Spec (.of R)) := inferInstanceAs (IsProper (pullback.fst g f))
   have : SmoothOfRelativeDimension 1 (pullback g f ↘ Spec (.of R)) :=
     inferInstanceAs (SmoothOfRelativeDimension 1 (pullback.fst g f))
@@ -75,8 +76,12 @@ private lemma isLocallyConstant_relativePicardFiberDegree_spec {R : Type u} [Com
   funext q
   -- The residue field of `Spec R` at `q` is `κ(q)`.
   rw [← Scheme.Spec.map_residueFieldIso_inv_eq_fromSpecResidueField]
-  exact (relativePicardFiberDegree_comp f (Ω := (Spec (.of R)).residueField q) _ _ _).trans
-    (relativePicardFiberDegree_mk_eq_eulerDegree_pullback f g _ a)
+  simp only [PullbackFirstProjection.over_hom]
+  let p : PrimeSpectrum R := q
+  let ξ := Spec.algebraMap R p.asIdeal.ResidueField
+  exact (relativePicardFiberDegree_comp_of_quasiCompact_of_quasiSeparated f (T := op (Over.mk g))
+      (Ω := (Spec (.of R)).residueField q) _ ξ (QuotientGroup.mk a)).trans
+    (relativePicardFiberDegree_mk_eq_eulerDegree_pullback f (T := Over.mk g) _ a)
 
 /-- **The fibre degree is locally constant over a locally Noetherian scheme.** For a proper smooth
 morphism `f : X ⟶ S` of relative dimension one and a locally Noetherian scheme `T` over `S`, the
@@ -101,7 +106,8 @@ theorem isLocallyConstant_relativePicardFiberDegree (T : Over S) [IsLocallyNoeth
         relativePicardFiberDegree f (T := op (Over.mk (hU.fromSpec ≫ T.hom)))
           ((Spec Γ(T.left, U)).fromSpecResidueField q) (QuotientGroup.mk a) := by
     rw [ha]
-    exact (relativePicardFiberDegree_fromSpecResidueField_map f φ.op q c).symm
+    exact (relativePicardFiberDegree_fromSpecResidueField_map_of_quasiCompact_of_quasiSeparated
+      f φ.op q c).symm
   -- The fibre degree of `a` is constant near the point `q₀` over `t`, and `Spec Γ(T, U)` is open
   -- in `T`.
   obtain ⟨q₀, rfl⟩ : t ∈ Set.range hU.fromSpec := by rwa [hU.range_fromSpec]
@@ -121,7 +127,7 @@ theorem exists_locallyConstant_relativePicardFiberDegree_of_isLocallyNoetherian 
     ∃ d : LocallyConstant T.left ℤ, ∀ (Ω : Type u) [Field Ω] (ξ : Spec (.of Ω) ⟶ T.left)
       (p : Spec (.of Ω)), relativePicardFiberDegree f (T := op T) ξ c = d (ξ p) :=
   ⟨⟨_, isLocallyConstant_relativePicardFiberDegree f T c⟩,
-    fun _ _ ξ p ↦ relativePicardFiberDegree_eq_fromSpecResidueField f ξ p c⟩
+    fun _ _ ξ p ↦ relativePicardFiberDegree_eq_fromSpecResidueField f ξ p _ rfl c⟩
 
 /-- On a preconnected locally Noetherian test scheme, the relative Picard degree at one
 field-valued point determines the degree at every other field-valued point. -/

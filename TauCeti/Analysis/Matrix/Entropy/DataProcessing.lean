@@ -35,6 +35,8 @@ the linear map `Matrix.krausTraceDual K`.
   under the partial trace.
 * `Matrix.PosSemidef.relativeEntropy_sum_mul_mul_conjTranspose_le`: the data processing inequality
   for channels in Kraus form.
+* `Matrix.PosSemidef.relativeEntropy_diagonal_diag_le`: passing to the diagonals of `ρ` and `σ`, the
+  measurement in the standard basis, does not increase the relative entropy.
 
 ## References
 
@@ -114,5 +116,19 @@ theorem PosSemidef.relativeEntropy_sum_mul_mul_conjTranspose_le {J : Type*} [Fin
       ((conjTranspose_rowStack_mul_rowStack K K).trans hK) ρ σ]
   exact (hρ.mul_mul_conjTranspose_same _).relativeEntropy_partialTraceRight_le
     (hσ.mul_mul_conjTranspose_same _)
+
+/-- **Measurement in the standard basis does not increase the relative entropy.** For positive
+semidefinite complex matrices `ρ` and `σ`, the relative entropy of the diagonal parts of `ρ` and
+`σ` is at most that of `ρ` and `σ`. Either side may be `⊤`. -/
+theorem PosSemidef.relativeEntropy_diagonal_diag_le {ρ σ : Matrix n n ℂ} (hρ : ρ.PosSemidef)
+    (hσ : σ.PosSemidef) :
+    relativeEntropy (diagonal ρ.diag) (diagonal σ.diag) ≤ relativeEntropy ρ σ := by
+  have hdiag (τ : Matrix n n ℂ) :
+      ∑ j, single j j 1 * τ * (single j j 1)ᴴ = diagonal τ.diag := by
+    simp only [conjTranspose_single, star_one, single_mul_mul_single, one_mul, mul_one]
+    exact sum_single_eq_diagonal τ.diag
+  rw [← hdiag ρ, ← hdiag σ]
+  exact hρ.relativeEntropy_sum_mul_mul_conjTranspose_le
+    (by simp [conjTranspose_single, sum_single_one]) hσ
 
 end Matrix

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.Trace
 import TauCeti.Algebra.Polynomial.QuadraticDiscriminant
@@ -71,6 +72,11 @@ Frobenius at `q` are required to have ratio `q`.
   a `2 × 2` matrix of determinant `q s` has characteristic polynomial `(X - a) (X - q a)` exactly
   when `trace ^ 2 = (q + 1) ^ 2 s` and `s` is a square. It is read off from the quadratic
   criterion `Polynomial.exists_X_sub_C_mul_X_sub_C_mul_eq_iff`.
+* `Matrix.mem_spectrum_iff_of_card_eq_two`: over a field, `z` is an eigenvalue of a square matrix
+  `A` indexed by a two-element type exactly when `z ^ 2 - trace A z + det A = 0`;
+  `Matrix.spectrum_eq_pair_of_card_eq_two` reads off the spectrum `{μ, ν}` once
+  `trace A = μ + ν` and `det A = μ ν`. `Matrix.mem_spectrum_iff_fin_two` and
+  `Matrix.spectrum_eq_pair_fin_two` are the `Fin 2` cases.
 
 ## Provenance
 
@@ -238,5 +244,35 @@ theorem exists_charpoly_eq_X_sub_C_mul_X_sub_C_mul_iff_fin_two (A : Matrix (Fin 
       A.trace ^ 2 = (q + 1) ^ 2 * s ∧ IsSquare s := by
   rw [← Polynomial.exists_X_sub_C_mul_X_sub_C_mul_eq_iff hq, charpoly_fin_two, hA]
   exact exists_congr fun _ => eq_comm
+
+/-- An element `z` of a field `K` is an eigenvalue of a square matrix `A` over `K` indexed by a
+two-element type exactly when `z ^ 2 - trace A z + det A = 0`. -/
+theorem mem_spectrum_iff_of_card_eq_two {n : Type*} [Fintype n] [DecidableEq n]
+    (hn : Fintype.card n = 2) (A : Matrix n n K) (z : K) :
+    z ∈ spectrum K A ↔ z ^ 2 - A.trace * z + A.det = 0 := by
+  rw [mem_spectrum_iff_isRoot_charpoly, A.charpoly_of_card_eq_two hn]
+  simp
+
+/-- An element `z` of a field `K` is an eigenvalue of a `2 × 2` matrix `A` over `K` exactly when
+`z ^ 2 - trace A z + det A = 0`. -/
+theorem mem_spectrum_iff_fin_two (A : Matrix (Fin 2) (Fin 2) K) (z : K) :
+    z ∈ spectrum K A ↔ z ^ 2 - A.trace * z + A.det = 0 :=
+  mem_spectrum_iff_of_card_eq_two (Fintype.card_fin 2) A z
+
+/-- A square matrix over a field, indexed by a two-element type, with trace `μ + ν` and
+determinant `μ ν` has spectrum `{μ, ν}`. -/
+theorem spectrum_eq_pair_of_card_eq_two {n : Type*} [Fintype n] [DecidableEq n]
+    (hn : Fintype.card n = 2) {A : Matrix n n K} {μ ν : K}
+    (htr : A.trace = μ + ν) (hdet : A.det = μ * ν) : spectrum K A = {μ, ν} := by
+  ext z
+  rw [mem_spectrum_iff_of_card_eq_two hn, htr, hdet, Set.mem_insert_iff, Set.mem_singleton_iff,
+    show z ^ 2 - (μ + ν) * z + μ * ν = (z - μ) * (z - ν) by ring, mul_eq_zero, sub_eq_zero,
+    sub_eq_zero]
+
+/-- A `2 × 2` matrix over a field with trace `μ + ν` and determinant `μ ν` has spectrum
+`{μ, ν}`. -/
+theorem spectrum_eq_pair_fin_two {A : Matrix (Fin 2) (Fin 2) K} {μ ν : K}
+    (htr : A.trace = μ + ν) (hdet : A.det = μ * ν) : spectrum K A = {μ, ν} :=
+  spectrum_eq_pair_of_card_eq_two (Fintype.card_fin 2) htr hdet
 
 end Matrix

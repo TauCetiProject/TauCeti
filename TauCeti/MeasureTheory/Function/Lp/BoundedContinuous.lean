@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Function.LpSpace.ContinuousFunctions
 public import TauCeti.MeasureTheory.Function.Lp.One
 public import TauCeti.MeasureTheory.Measure.OpenPos
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Integral.Lebesgue.Indicator
 
 /-!
 # Bounded continuous functions in `L∞`
@@ -60,6 +61,8 @@ continuous scalar functions a bounded bilinear map, again for every measure
   class of a bounded function.
 * `BoundedContinuousFunction.toLpTop_one`: the constant function one goes to the constant one.
 * `BoundedContinuousFunction.coeFn_mulLpL`: `mulLpL μ p F f` is almost everywhere `F • f`.
+* `BoundedContinuousFunction.lintegral_indicator_smul_rpow_le`: the bound
+  `∫ ‖S.indicator (ψ • u)‖ₑ ^ q ≤ ‖ψ‖₊ ^ q ∫_S ‖u‖ₑ ^ q` on the mass of a cut-off product.
 * `ContinuousMap.norm_toLp_top`: on a compact finite-measure space whose measure is positive on
   open sets, `‖ContinuousMap.toLp ∞ μ 𝕜 f‖ = ‖f‖`.
 -/
@@ -212,6 +215,33 @@ theorem coeFn_mulLpL (F : α →ᵇ 𝕜) (f : Lp E p μ) :
     coeFn_toLpTop μ (𝕜 := 𝕜) F] with x h₁ h₂
   rw [mulLpL, ContinuousLinearMap.comp_apply, ContinuousLinearMap.holderL_apply_apply, h₁, h₂,
     ContinuousLinearMap.lsmul_apply]
+
+end BoundedContinuousFunction
+
+namespace BoundedContinuousFunction
+
+variable {α 𝕜 E : Type*} [TopologicalSpace α] [MeasurableSpace α] [SeminormedAddCommGroup 𝕜]
+  [SeminormedAddGroup E] [SMulZeroClass 𝕜 E] [IsBoundedSMul 𝕜 E]
+
+/-- The `q`-th power mass of a product with a bounded continuous function, cut off to a set `S`
+and extended by zero: `∫ ‖S.indicator (ψ • u)‖ₑ ^ q ≤ ‖ψ‖₊ ^ q ∫_S ‖u‖ₑ ^ q` for `q > 0`. Neither
+`S` nor `u` needs to be measurable. -/
+theorem lintegral_indicator_smul_rpow_le {μ : Measure α} {q : ℝ} (hq : 0 < q) (ψ : α →ᵇ 𝕜)
+    (S : Set α) (u : α → E) :
+    ∫⁻ x, ‖S.indicator (fun y ↦ ψ y • u y) x‖ₑ ^ q ∂μ ≤
+      (‖ψ‖₊ : ℝ≥0∞) ^ q * ∫⁻ x in S, ‖u x‖ₑ ^ q ∂μ :=
+  calc ∫⁻ x, ‖S.indicator (fun y ↦ ψ y • u y) x‖ₑ ^ q ∂μ
+      = ∫⁻ x, S.indicator (fun y ↦ ‖ψ y • u y‖ₑ ^ q) x ∂μ :=
+        lintegral_congr fun x ↦ TauCeti.eNorm_indicator_rpow S (fun y ↦ ψ y • u y) hq x
+    _ ≤ ∫⁻ x in S, ‖ψ x • u x‖ₑ ^ q ∂μ := lintegral_indicator_le _ _
+    _ ≤ ∫⁻ x in S, (‖ψ‖₊ : ℝ≥0∞) ^ q * ‖u x‖ₑ ^ q ∂μ := by
+        refine lintegral_mono fun x ↦ ?_
+        rw [← ENNReal.mul_rpow_of_nonneg _ _ hq.le]
+        gcongr
+        refine eNorm_smul_le.trans ?_
+        gcongr
+        exact_mod_cast ψ.nnNorm_coe_le_nnNorm x
+    _ = _ := lintegral_const_mul' _ _ (by finiteness)
 
 end BoundedContinuousFunction
 

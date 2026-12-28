@@ -17,12 +17,14 @@ vectors are those of `TauCeti.singleParityCheckCode ℝ ι`. A permutation `σ` 
 coordinates of this space by a linear isometry equivalence (`TauCeti.permSimplexTangent σ`).
 
 The open simplex, read in the tangent space by subtracting a vector `c`, is an intersection of open
-half-spaces, so it is convex (`TauCeti.simplexTangent.convex_setOf_forall_add_pos`).
+half-spaces, so it is convex (`TauCeti.simplexTangent.convex_setOf_forall_add_pos`). It contains a
+neighbourhood of `0` if `c` lies in the open simplex
+(`TauCeti.simplexTangent.eventually_forall_add_pos_and_sum_eq_one`).
 -/
 
 public noncomputable section
 
-open Module
+open Module Topology
 
 namespace TauCeti
 
@@ -87,6 +89,17 @@ theorem simplexTangent.convex_setOf_forall_add_pos (c : EuclideanSpace ℝ ι) :
     simp [f, neg_lt_iff_pos_add]
   rw [h]
   exact convex_iInter fun i => convex_halfSpace_gt (f i).isLinear (-c i)
+
+/-- Near a point `v` of the open simplex, the points `v + w` with `w` in the simplex tangent space
+lie in the open simplex. -/
+theorem simplexTangent.eventually_forall_add_pos_and_sum_eq_one {v : EuclideanSpace ℝ ι}
+    (hv : ∀ i, 0 < v i) (hv1 : ∑ i, v i = 1) :
+    ∀ᶠ w : simplexTangent ι in 𝓝 0, (∀ i, 0 < (v + w.val) i) ∧ ∑ i, (v + w.val) i = 1 := by
+  have hpos : ∀ᶠ w : simplexTangent ι in 𝓝 0, ∀ i, 0 < (v + w.val) i :=
+    Filter.eventually_all.2 fun i => (show Continuous fun w : simplexTangent ι =>
+      (v + w.val) i by fun_prop).continuousAt.eventually_const_lt (by simpa using hv i)
+  filter_upwards [hpos] with w hw
+  exact ⟨hw, by simp [Finset.sum_add_distrib, hv1, mem_simplexTangent.1 w.property]⟩
 
 /-- The permutation of coordinates `z ↦ z ∘ σ⁻¹` by a permutation `σ` of the labels, as a linear
 isometry equivalence of the simplex tangent space `simplexTangent ι`: Mathlib's coordinate

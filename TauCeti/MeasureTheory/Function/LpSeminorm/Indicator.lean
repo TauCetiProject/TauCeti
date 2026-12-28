@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
 import Mathlib.Analysis.MeanInequalities
 import Mathlib.MeasureTheory.Function.LpSpace.Complete
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
+import TauCeti.MeasureTheory.Function.LpSeminorm.SMul
 import TauCeti.MeasureTheory.Measure.WithDensity.Trim
 
 /-!
@@ -62,6 +63,17 @@ on `sᶜ`, the multiplier error `ψ • a - v • a`, and `‖1_s ψ‖_∞` tim
 For a null-measurable set `s` and an exponent `p < ∞`, the constant indicator
 `s.indicator (fun _ ↦ c)` lies in `Lᵖ` if and only if `c = 0` or `μ s ≠ ∞`
 (`TauCeti.memLp_indicator_const_iff`).
+
+For the normalised indicator `(μ.real W)⁻¹ • W.indicator 1`, its pointwise norm is at most
+`(μ.real W)⁻¹` (`MeasureTheory.norm_measureReal_inv_smul_indicator_one_le`). Sets that agree
+almost everywhere have normalised indicators that agree almost everywhere
+(`MeasureTheory.measureReal_inv_smul_indicator_one_ae_eq`). For a null-measurable set `W` with
+`μ W ≠ 0` and `q ≠ 0`, its `L^q` seminorm is `(μ W)⁻¹ * μ W ^ (1 / q.toReal)`
+(`MeasureTheory.eLpNorm_measureReal_inv_smul_indicator_one`; when `μ W = ∞`, both sides are `0`).
+
+For an almost everywhere measurable index `Y` with finitely many values and functions `h y` in
+`Lᵖ`, the function `ω ↦ h (Y ω) ω` is the sum of the restrictions of the `h y` to the sets
+`{Y = y}`, so it lies in `Lᵖ` (`MeasureTheory.memLp_eval_of_finite`).
 -/
 
 public section
@@ -306,3 +318,51 @@ theorem TauCeti.memLp_indicator_const_iff {α E : Type*} [MeasurableSpace α] [N
     MemLp (s.indicator fun _ ↦ c) p μ ↔ c = 0 ∨ μ s ≠ ∞ := by
   rw [memLp_indicator_iff_restrict hs, memLp_const_iff hp, Measure.restrict_apply_univ,
     lt_top_iff_ne_top]
+
+/-- Pointwise bound on a normalised indicator: `‖(μ.real W)⁻¹ • W.indicator 1 x‖ ≤ (μ.real W)⁻¹`. -/
+theorem MeasureTheory.norm_measureReal_inv_smul_indicator_one_le {α 𝕜 : Type*} [MeasurableSpace α]
+    [SeminormedAddCommGroup 𝕜] [NormedSpace ℝ 𝕜] [One 𝕜] [NormOneClass 𝕜]
+    {μ : Measure α} (W : Set α) (x : α) :
+    ‖(μ.real W)⁻¹ • W.indicator (1 : α → 𝕜) x‖ ≤ (μ.real W)⁻¹ := by
+  have hnn : 0 ≤ (μ.real W)⁻¹ := inv_nonneg.2 ENNReal.toReal_nonneg
+  rw [norm_smul, Real.norm_of_nonneg hnn]
+  simpa only [Pi.one_apply, norm_one, mul_one] using
+    mul_le_mul_of_nonneg_left (norm_indicator_le_norm_self (s := W) (1 : α → 𝕜) x) hnn
+
+/-- Sets that agree almost everywhere have normalised indicators that agree almost everywhere:
+`(μ.real s)⁻¹ • s.indicator 1 =ᵐ[μ] (μ.real t)⁻¹ • t.indicator 1` whenever `s =ᵐ[μ] t`. -/
+theorem MeasureTheory.measureReal_inv_smul_indicator_one_ae_eq {α 𝕜 : Type*} [MeasurableSpace α]
+    [Zero 𝕜] [One 𝕜] [SMul ℝ 𝕜] {μ : Measure α} {s t : Set α} (h : s =ᵐ[μ] t) :
+    (μ.real s)⁻¹ • s.indicator (1 : α → 𝕜) =ᵐ[μ]
+      (μ.real t)⁻¹ • t.indicator (1 : α → 𝕜) := by
+  rw [show μ.real s = μ.real t by simp [measureReal_def, measure_congr h]]
+  exact (indicator_ae_eq_of_ae_eq_set h).const_smul _
+
+/-- The `L^q` seminorm of the normalised indicator `(μ.real W)⁻¹ • W.indicator 1` of a
+null-measurable set `W` of positive measure is `(μ W)⁻¹ * μ W ^ (1 / q.toReal)` for every
+`q ≠ 0` (including `q = ∞`, where the second factor is `1`, and `μ W = ∞`, where both sides are
+`0`). -/
+theorem MeasureTheory.eLpNorm_measureReal_inv_smul_indicator_one {α 𝕜 : Type*} [MeasurableSpace α]
+    [SeminormedAddCommGroup 𝕜] [NormedSpace ℝ 𝕜] [One 𝕜] [NormOneClass 𝕜]
+    {μ : Measure α} {W : Set α} (hW : NullMeasurableSet W μ) (hW₀ : μ W ≠ 0)
+    {q : ℝ≥0∞} (hq : q ≠ 0) :
+    eLpNorm ((μ.real W)⁻¹ • W.indicator (1 : α → 𝕜)) q μ = (μ W)⁻¹ * μ W ^ (1 / q.toReal) := by
+  by_cases hW₁ : μ W = ∞
+  · simp [measureReal_def, hW₁]
+  rw [measureReal_def, eLpNorm_inv_smul_of_pos (ENNReal.toReal_pos hW₀ hW₁),
+    ENNReal.ofReal_toReal hW₁, ENNReal.div_eq_inv_mul, Pi.one_def,
+    eLpNorm_indicator_const' hW hW₀ hq, eNorm_one, one_mul]
+
+/-- Following the branch `h y` selected by an almost everywhere measurable finite index `Y`
+preserves membership in `Lᵖ`. -/
+theorem MeasureTheory.memLp_eval_of_finite {Ω β E : Type*} [MeasurableSpace Ω] [MeasurableSpace β]
+    [Finite β] [MeasurableSingletonClass β] [TopologicalSpace E] [ESeminormedAddCommMonoid E]
+    [ContinuousAdd E] {μ : Measure Ω} {p : ℝ≥0∞} {Y : Ω → β} (hY : AEMeasurable Y μ)
+    {h : β → Ω → E}
+    (hh : ∀ y, MemLp (h y) p μ) : MemLp (fun ω ↦ h (Y ω) ω) p μ := by
+  classical
+  have := Fintype.ofFinite β
+  have hsum := memLp_finsetSum Finset.univ fun y _ ↦
+    (hh y).indicator (hY.nullMeasurableSet_preimage (measurableSet_singleton y))
+  refine hsum.ae_eq (.of_forall fun ω ↦ ?_)
+  simp [Set.indicator_apply]

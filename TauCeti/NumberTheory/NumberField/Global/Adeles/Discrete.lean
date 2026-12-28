@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Basic
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
-import Mathlib.Analysis.Normed.Field.ProperSpace
+import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
 
@@ -121,9 +121,6 @@ theorem adeleBox_subset_closedAdeleBox (r : ℝ≥0) : adeleBox K r ⊆ closedAd
 
 /-- The closed box of radius `r` of adeles is compact. -/
 theorem isCompact_closedAdeleBox (r : ℝ≥0) : IsCompact (closedAdeleBox K r) := by
-  have hball (w : InfinitePlace K) : IsCompact (Metric.closedBall (0 : w.Completion) r) :=
-    haveI := ProperSpace.of_nontriviallyNormedField_of_weaklyLocallyCompactSpace w.Completion
-    isCompact_closedBall 0 r
   have hset : closedAdeleBox K r =
       ((Set.univ.pi fun w : InfinitePlace K ↦ Metric.closedBall (0 : w.Completion) r :
         Set (InfiniteAdeleRing K)) ×ˢ (FiniteAdeleRing.integralAdeles (𝓞 K) K : Set 𝔸ᶠ[K])) := by
@@ -132,7 +129,7 @@ theorem isCompact_closedAdeleBox (r : ℝ≥0) : IsCompact (closedAdeleBox K r) 
     rw [mem_closedAdeleBox, Set.mem_prod, Set.mem_univ_pi, SetLike.mem_coe]
     simp only [Metric.mem_closedBall, dist_zero_right]
   rw [hset]
-  exact (isCompact_univ_pi hball).prod FiniteAdeleRing.isCompact_integralAdeles
+  exact (isCompact_univ_pi_closedBall K r).prod FiniteAdeleRing.isCompact_integralAdeles
 
 variable {K} in
 /-- The only element of a number field whose adele has norm less than `1` at every infinite place

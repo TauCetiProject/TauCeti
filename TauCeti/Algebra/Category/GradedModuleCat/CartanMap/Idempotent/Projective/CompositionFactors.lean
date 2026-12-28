@@ -63,7 +63,7 @@ variable {k : Type uk} [Field k] {A : Type uA} [Ring A] [Algebra k A] [Module.Fi
 local notation "bP" => gradedIdempotentProjectiveBasisOfPrimitive he
   (fun i ↦ Ideal.isHomogeneous_span_singleton 𝒜
     (SetLike.isHomogeneousElem_coe (Subtype.mk (e i) (he₀ i) : 𝒜 0)))
-  hprim hnoniso
+  hprim hnoniso hneg
 
 /-- The basis `[Sᵢ]` of `G₀^gr(mod A)`. -/
 local notation "bS" => gradedIdempotentHeadBasisOfPrimitive hneg he he₀ hprim hnoniso
@@ -107,6 +107,6 @@ theorem
   coeff_gradedCartanMatrix_eq_jordanHolderMultiplicity
     (isExhaustiveGradedSimpleFamily_gradedPositiveMulQuotient_of_isPrimitiveIdempotent hneg he he₀
       hprim) (bP) (bS) (gradedIdempotentHeadBasisOfPrimitive_apply hneg he he₀ hprim hnoniso)
-    j (P j) (gradedIdempotentProjectiveBasisOfPrimitive_apply _ _ _ _ j) i d
+    j (P j) (gradedIdempotentProjectiveBasisOfPrimitive_apply _ _ _ _ hneg j) i d
 
 end TauCeti

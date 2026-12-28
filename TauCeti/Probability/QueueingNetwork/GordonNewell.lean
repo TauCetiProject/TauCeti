@@ -9,6 +9,7 @@ public import TauCeti.Probability.QueueingNetwork.Jackson.Basic
 public import TauCeti.LinearAlgebra.Matrix.Communication
 public import TauCeti.Data.Fin.Tuple.NatAntidiagonal
 public import TauCeti.Combinatorics.WeightedDigraph.OutLaplacian
+import TauCeti.LinearAlgebra.Matrix.StationaryLaw
 import TauCeti.Logic.Function.Update
 
 /-!
@@ -43,17 +44,24 @@ open migration process `TauCeti.Probability.jacksonRate` with no entries and no 
 * `TauCeti.Probability.isIrreducibleGenerator_closedGenerator`: if the routing matrix is an
   irreducible generator and the service rates are positive, so is the generator of the closed
   network with any number of customers.
+* `TauCeti.Probability.closedWeight_add_single`: one more customer at station `j` multiplies the
+  product weight by `α j / φ j (n j + 1)`.
 * `TauCeti.Probability.vecMul_closedLaw_closedGenerator_eq_zero`: if `α ≥ 0` solves the traffic
   equations `α j ∑_{k ≠ j} lam j k = ∑_{k ≠ j} α k lam k j`, the Gordon–Newell law is annihilated
   by the generator. With `α > 0` and at least one station it is a probability vector
   (`sum_closedLaw`, `closedLaw_nonneg`).
+* `TauCeti.Probability.stationary_iff_eq_closedLaw`: the **Gordon–Newell theorem**. With at least
+  one station, a Metzler routing matrix that is an irreducible generator, positive service rates
+  and a solution `α > 0` of the traffic equations, the Gordon–Newell law is the only stationary
+  probability vector of the closed network with `N` customers.
 
 The irreducibility proof moves one customer at a time along a chain of stations of positive
 routing rate, each move bringing the state closer to the target in `ℓ¹` distance. Stationarity is
 Jackson's theorem (`TauCeti.Probability.isBalanced_jacksonWeight`) for the open network with no
 entries and no exits, restricted to the closed class of states with `N` customers
 (`TauCeti.Probability.IsBalanced.subtype`), and read as `p ᵥ* Q = 0` through
-`TauCeti.Probability.isBalanced_ofReal_iff_vecMul_eq_zero`.
+`TauCeti.Probability.isBalanced_ofReal_iff_vecMul_eq_zero`. Uniqueness holds for every irreducible
+Q-matrix on a finite set of states (`Matrix.IsQMatrix.eq_of_vecMul_eq_zero`).
 
 ## References
 
@@ -278,6 +286,29 @@ theorem closedWeight_pos {α : Fin J → ℝ} (hα : ∀ j, 0 < α j) {φ : Fin 
     (hφ : ∀ j r, 1 ≤ r → 0 < φ j r) (n : Fin J → ℕ) : 0 < closedWeight α φ n :=
   prod_pos fun j _ ↦ div_pos (pow_pos (hα j) _) (prod_pos fun r hr ↦ hφ j r (mem_Icc.1 hr).1)
 
+/-- The empty state has weight `1`. -/
+@[simp]
+theorem closedWeight_zero (α : Fin J → ℝ) (φ : Fin J → ℕ → ℝ) : closedWeight α φ 0 = 1 := by
+  simp [closedWeight_def]
+
+/-- The weight of the state with `r` customers at station `j` and none elsewhere is the factor
+`α j ^ r / ∏_{i = 1}^{r} φ j i` of that station. -/
+@[simp]
+theorem closedWeight_single (α : Fin J → ℝ) (φ : Fin J → ℕ → ℝ) (j : Fin J) (r : ℕ) :
+    closedWeight α φ (Pi.single j r) = α j ^ r / ∏ i ∈ Icc 1 r, φ j i := by
+  rw [closedWeight_def, prod_eq_single j (fun k _ hk ↦ by simp [hk]) (by simp), Pi.single_eq_same]
+
+/-- One more customer at station `j` multiplies the product weight by `α j / φ j (n j + 1)`. -/
+theorem closedWeight_add_single (α : Fin J → ℝ) (φ : Fin J → ℕ → ℝ) (n : Fin J → ℕ) (j : Fin J) :
+    closedWeight α φ (n + Pi.single j 1) = closedWeight α φ n * (α j / φ j (n j + 1)) := by
+  have h (k : Fin J) : α k ^ (n + Pi.single j 1 : Fin J → ℕ) k /
+      ∏ r ∈ Icc 1 ((n + Pi.single j 1 : Fin J → ℕ) k), φ k r =
+      (α k ^ n k / ∏ r ∈ Icc 1 (n k), φ k r) * if k = j then α j / φ j (n j + 1) else 1 := by
+    rcases eq_or_ne k j with rfl | hk
+    · simp [prod_Icc_succ_top, pow_succ, mul_div_mul_comm]
+    · simp [hk]
+  simp only [closedWeight_def, h, prod_mul_distrib, prod_ite_eq', mem_univ, ite_true]
+
 /-- Through `Real.toNNReal`, the product weights of a closed migration process are the product
 weights `TauCeti.Probability.jacksonWeight` of the open migration process. -/
 theorem ofReal_closedWeight {α : Fin J → ℝ} (hα : ∀ j, 0 ≤ α j) {φ : Fin J → ℕ → ℝ}
@@ -304,6 +335,19 @@ noncomputable def normalizingConstant (α : Fin J → ℝ) (φ : Fin J → ℕ �
 /-- The defining formula of `normalizingConstant`. -/
 theorem normalizingConstant_def (α : Fin J → ℝ) (φ : Fin J → ℕ → ℝ) (N : ℕ) :
     normalizingConstant α φ N = ∑ n ∈ Nat.antidiagonalTuple J N, closedWeight α φ n := (rfl)
+
+/-- Without customers the normalising constant is `1`. -/
+@[simp]
+theorem normalizingConstant_zero (α : Fin J → ℝ) (φ : Fin J → ℕ → ℝ) :
+    normalizingConstant α φ 0 = 1 := by
+  rw [normalizingConstant_def, Nat.antidiagonalTuple_zero_right, sum_singleton, closedWeight_zero]
+
+/-- For `α ≥ 0` and nonnegative service rates, the normalising constant vanishes exactly when
+every state with `N` customers has weight `0`. -/
+theorem normalizingConstant_eq_zero_iff {α : Fin J → ℝ} (hα : ∀ j, 0 ≤ α j) {φ : Fin J → ℕ → ℝ}
+    (hφ : ∀ j r, 1 ≤ r → 0 ≤ φ j r) {N : ℕ} :
+    normalizingConstant α φ N = 0 ↔ ∀ n ∈ Nat.antidiagonalTuple J N, closedWeight α φ n = 0 := by
+  rw [normalizingConstant_def, sum_eq_zero_iff_of_nonneg fun n _ ↦ closedWeight_nonneg hα hφ n]
 
 /-- With at least one station, `α > 0` and positive service rates, the normalising constant is
 positive. -/
@@ -409,5 +453,50 @@ theorem vecMul_closedLaw_closedGenerator_eq_zero {lam : Fin J → Fin J → ℝ}
     funext n
     rw [closedLaw_of_mem α φ n.property, Pi.smul_apply, smul_eq_mul, div_eq_inv_mul]
   rw [h, smul_vecMul, vecMul_closedWeight_closedGenerator_eq_zero hlam hφ hα htraffic N, smul_zero]
+
+/-- **The Gordon–Newell theorem.** Let there be at least one station, let the routing matrix `lam`
+be Metzler and an irreducible generator, let `φ j r > 0` for `r ≥ 1`, and let `α` be positive with
+`α j ∑_{k ≠ j} lam j k = ∑_{k ≠ j} α k lam k j` for every `j`. Then, for every `N`, a vector on the
+states with `N` customers is nonnegative, sums to `1` and is annihilated by the generator of the
+closed migration process if and only if it is the Gordon–Newell law. -/
+theorem stationary_iff_eq_closedLaw [NeZero J] {lam : Fin J → Fin J → ℝ} (hlam : IsMetzler lam)
+    (hirr : IsIrreducibleGenerator lam) {φ : Fin J → ℕ → ℝ} (hφ : ∀ j r, 1 ≤ r → 0 < φ j r)
+    {α : Fin J → ℝ} (hα : ∀ j, 0 < α j)
+    (htraffic : ∀ j, α j * ∑ k ∈ univ.erase j, lam j k = ∑ k ∈ univ.erase j, α k * lam k j)
+    (N : ℕ) (p : ClosedState J N → ℝ) :
+    ((∀ n, 0 ≤ p n) ∧ ∑ n, p n = 1 ∧ p ᵥ* closedGenerator lam φ N = 0) ↔
+      p = fun n : ClosedState J N ↦ closedLaw α φ N n := by
+  have hφ' (j : Fin J) (r : ℕ) (hr : 1 ≤ r) : 0 ≤ φ j r := (hφ j r hr).le
+  have hsum := sum_closedLaw hα hφ N
+  have hstat := vecMul_closedLaw_closedGenerator_eq_zero hlam hφ (fun j ↦ (hα j).le) htraffic N
+  constructor
+  · rintro ⟨-, hp, hpQ⟩
+    exact (isQMatrix_closedGenerator hlam hφ' N).eq_of_vecMul_eq_zero
+      (isIrreducibleGenerator_closedGenerator hirr hφ N) hp hpQ hsum hstat
+  · rintro rfl
+    exact ⟨fun n ↦ closedLaw_nonneg (fun j ↦ (hα j).le) hφ' N n, hsum, hstat⟩
+
+section Examples
+
+/-! ### Examples
+
+With two stations, one customer, `φ = 1` and `α = (1, 1)`, the law is `1/2` at `(1, 0)` and at
+`(0, 1)`. So the station counts are not independent: both stations hold a customer with
+probability `0`, and each of them does with probability `1/2`. Without stations there is no state
+with one customer, so no vector on the states sums to `1`, and the Gordon–Newell theorem needs a
+station. -/
+
+example : closedLaw 1 (fun _ _ ↦ 1) 1 ![1, 0] = 1 / 2 ∧
+    closedLaw 1 (fun _ _ ↦ 1) 1 ![0, 1] = 1 / 2 := by
+  have hG : normalizingConstant (1 : Fin 2 → ℝ) (fun _ _ ↦ 1) 1 = 2 := by
+    simp [normalizingConstant_def, closedWeight_def, Nat.antidiagonalTuple_two,
+      Nat.antidiagonal_succ, one_add_one_eq_two]
+  constructor <;>
+    rw [closedLaw_of_mem _ _ (by simp [Nat.mem_antidiagonalTuple]), hG] <;> simp [closedWeight_def]
+
+example (p : ClosedState 0 1 → ℝ) : ∑ n, p n ≠ 1 := by
+  simp
+
+end Examples
 
 end TauCeti.Probability

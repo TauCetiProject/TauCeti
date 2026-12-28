@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Lie.EngelSubalgebra
 public import Mathlib.LinearAlgebra.Semisimple
 import Mathlib.Algebra.Lie.Weights.Cartan
 import Mathlib.LinearAlgebra.Eigenspace.Semisimple
+import TauCeti.Algebra.Lie.AdjointAction.Basic
 import TauCeti.Algebra.Lie.OfAssociative
 import TauCeti.LinearAlgebra.End.CommutingCubic
 
@@ -90,8 +91,7 @@ theorem lie_eq_zero_and_lie_eq_zero_of_mem_engel_add {K : LieSubalgebra R A} {x 
   have hP := ad_pow_three_eq_smul_ad (u := y) (c := (-1 : R)) (by rw [hy, neg_smul, one_smul])
   rw [mul_one] at hN
   rw [mul_neg_one, neg_smul] at hP
-  have hNP : Commute (LieAlgebra.ad R K x) (LieAlgebra.ad R K y) := by
-    rw [commute_iff_lie_eq, ← LieHom.map_lie, hxy, map_zero]
+  have hNP := TauCeti.LieAlgebra.commute_ad_of_lie_eq_zero (R := R) hxy
   obtain ⟨n, hn⟩ := (mem_engel_iff R (x + y) z).1 hz
   rw [map_add] at hn
   simpa only [LieAlgebra.ad_apply] using

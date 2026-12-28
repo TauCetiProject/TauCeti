@@ -164,23 +164,22 @@ theorem IsSRGWith.krein_conditions (h : G.IsSRGWith n k ℓ μ) (htop : G ≠ �
     (srgEigenvalueS k ℓ μ + 1) *
         (k + srgEigenvalueS k ℓ μ + 2 * srgEigenvalueR k ℓ μ * srgEigenvalueS k ℓ μ) ≤
       (k + srgEigenvalueS k ℓ μ) * (srgEigenvalueR k ℓ μ + 1) ^ 2 := by
-  obtain ⟨v, -, -⟩ := ne_bot_iff_exists_adj.1 hbot
-  have hn : 0 < n := h.card ▸ Fintype.card_pos_iff.2 ⟨v⟩
+  obtain ⟨v, w, hvw⟩ := ne_bot_iff_exists_adj.1 hbot
+  have : Nontrivial V := ⟨v, w, hvw.ne⟩
   obtain ⟨hN, e₁, e₂⟩ := h.krein_brackets_nonneg htop hbot
   set r := srgEigenvalueR k ℓ μ
   set s := srgEigenvalueS k ℓ μ
   set N : ℝ := n - k - 1
-  have h₁ : r + s = (ℓ : ℝ) - μ := srgEigenvalueR_add_srgEigenvalueS
   have h₂ : r * s = (μ : ℝ) - k :=
     srgEigenvalueR_mul_srgEigenvalueS (srgDiscriminant_nonneg (h.le_of_ne_top htop))
-  have hp : (k : ℝ) * ((k : ℝ) - ℓ - 1) = N * μ := h.param_eq_cast hn
   have hsr : s < r := h.srgEigenvalueS_lt_srgEigenvalueR htop hbot
   have hk : (1 : ℝ) ≤ k := by exact_mod_cast Nat.one_le_of_lt (h.lt_of_ne_bot hbot)
   have hμk : (μ : ℝ) ≤ k := by exact_mod_cast h.le_of_ne_top htop
   have hr : 0 ≤ r := by nlinarith
-  have hs : s ≤ 0 := by nlinarith
   have hμ' : (μ : ℝ) = k + r * s := by linear_combination -h₂
-  have hNμ : N * μ = -k * (r + 1) * (s + 1) := by linear_combination -hp + k * h₁ + k * h₂
+  have hNμ : N * μ = -k * (r + 1) * (s + 1) := by
+    dsimp [N]
+    linear_combination h.mul_mu_eq_sub_srgEigenvalueR_mul_sub_srgEigenvalueS + (k + 1 : ℝ) * h₂
   constructor
   · rcases Nat.eq_zero_or_pos μ with hμ | hμ
     · -- If `μ = 0`, then `s = -1` and `r = k`, and both sides vanish.
@@ -198,7 +197,8 @@ theorem IsSRGWith.krein_conditions (h : G.IsSRGWith n k ℓ μ) (htop : G ≠ �
       rw [hs1, zero_mul, show s = -1 by linear_combination hs1]
       nlinarith [mul_nonneg (sub_nonneg.2 hk) (sq_nonneg (r + 1))]
     · have := krein_condition_of_nonneg (y := r) (μ := μ) (by positivity) hN
-        (by linear_combination hμ') (by linear_combination hNμ) (by linarith) hs1 e₂
+        (by linear_combination hμ') (by linear_combination hNμ)
+        (srgEigenvalueS_lt (h.lt_of_ne_bot hbot)) hs1 e₂
       linear_combination this
 
 end SimpleGraph

@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
+public import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 
 /-!
 # Moving a matrix across the inner product of Euclidean space
@@ -22,6 +24,9 @@ product as `Lᴴ`: `⟪a, L u⟫ = ⟪Lᴴ a, u⟫`. For a real matrix `Lᴴ = L
 * `Matrix.adjoint_toEuclideanLin_eq_toEuclideanLin_transpose`: the adjoint of the map of a real
   matrix `L` is the map of `Lᵀ`.
 * `Matrix.norm_toEuclideanLin_sq_sub_norm_sq`: `‖L u‖² - ‖u‖² = re ⟪(Lᴴ * L - 1) u, u⟫`.
+* `Matrix.norm_toEuclideanLin_piLpExtendByZero_sq_sub_norm_sq`: the same identity for a vector
+  extended by zero along an embedding `f`, in terms of the submatrix of the columns in the range
+  of `f`.
 -/
 
 public section
@@ -62,5 +67,17 @@ theorem norm_toEuclideanLin_sq_sub_norm_sq (L : Matrix m n 𝕜) (u : EuclideanS
   simp only [toLpLin_one, LinearMap.id_apply, Matrix.mul_one, inner_self_eq_norm_sq] at h
   rw [map_sub, LinearMap.sub_apply, inner_sub_left, map_sub, toLpLin_one,
     LinearMap.id_apply, inner_self_eq_norm_sq, h, inner_re_symm]
+
+omit [DecidableEq m] in
+/-- At the extension by zero of `z` along an embedding `f`, the defect `‖L u‖² - ‖u‖²` is the
+quadratic form of `L_fᴴ * L_f - 1` at `z`, where `L_f` is the submatrix of the columns `f i`
+of `L`. -/
+theorem norm_toEuclideanLin_piLpExtendByZero_sq_sub_norm_sq {ι : Type*} [Fintype ι]
+    [DecidableEq ι] (L : Matrix m n 𝕜) (f : ι ↪ n) (z : EuclideanSpace 𝕜 ι) :
+    ‖L.toEuclideanLin (LinearIsometry.piLpExtendByZero 2 𝕜 𝕜 f z)‖ ^ 2 -
+        ‖LinearIsometry.piLpExtendByZero 2 𝕜 𝕜 f z‖ ^ 2 =
+      RCLike.re ⟪((L.submatrix id f)ᴴ * L.submatrix id f - 1).toEuclideanLin z, z⟫_𝕜 := by
+  rw [norm_toEuclideanLin_sq_sub_norm_sq, inner_toEuclideanLin_piLpExtendByZero,
+    submatrix_conjTranspose_mul_self_sub_one]
 
 end Matrix

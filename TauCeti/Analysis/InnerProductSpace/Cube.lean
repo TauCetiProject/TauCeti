@@ -19,7 +19,9 @@ and `r : ℝ`, the open cube of half-side `r` centred at `c` with edges parallel
 standard basis of `EuclideanSpace ℝ ι` these are the usual axis-parallel cubes. The condition
 `0 < r` only matters in dimension zero, where it makes a cube of nonpositive half-side empty, as
 in every other dimension; a cube of positive half-side is then the whole space
-(`OrthonormalBasis.cube_eq_univ`).
+(`OrthonormalBasis.cube_eq_univ`). In the coordinates `z ↦ (⟪b i, z⟫)ᵢ` of `b`, that is under
+`b.toBasis.equivFunL`, the cube `b.cube c r` is the ball of radius `r` about the coordinates of `c`
+for the sup norm on `ι → ℝ` (`OrthonormalBasis.cube_eq_preimage_ball`).
 
 A cube of half-side `r` contains the open ball of radius `r` about its centre
 (`OrthonormalBasis.ball_subset_cube`) and lies in the concentric closed ball of radius `√d r`,
@@ -38,6 +40,8 @@ about `c` (`OrthonormalBasis.setOf_forall_abs_inner_sub_le_subset_closedBall`), 
 
 * `OrthonormalBasis.cube`: the open cube with edges parallel to `b`, with `mem_cube` and
   `cube_eq_iInter`.
+* `OrthonormalBasis.cube_eq_preimage_ball`: in the coordinates of `b`, a cube is a ball for the
+  sup norm on `ι → ℝ`.
 * `OrthonormalBasis.ball_subset_cube`, `OrthonormalBasis.cube_subset_closedBall`,
   `OrthonormalBasis.cube_subset_ball`: the inscribed and circumscribed balls.
 * `OrthonormalBasis.setOf_forall_abs_inner_sub_le_subset_closedBall`: the circumscribed closed
@@ -93,6 +97,16 @@ theorem cube_eq_iInter (c : E) (hr : 0 < r) :
     b.cube c r = ⋂ i, (fun z => ⟪b i, z - c⟫) ⁻¹' Ioo (-r) r := by
   ext z
   simp [hr, abs_lt]
+
+/-- **In the coordinates of `b`, a cube is a ball for the sup norm.** The cube `b.cube c r` is
+the preimage, under the coordinate map `b.toBasis.equivFunL : E ≃L[ℝ] (ι → ℝ)`, of the ball of
+radius `r` about the coordinates of `c` for the sup norm on `ι → ℝ`. -/
+theorem cube_eq_preimage_ball (c : E) (r : ℝ) :
+    b.cube c r = b.toBasis.equivFunL ⁻¹' ball (b.toBasis.equivFunL c) r := by
+  ext z
+  rcases le_or_gt r 0 with hr | hr
+  · simp [b.cube_eq_empty.2 hr, ball_eq_empty.2 hr]
+  · simp [hr, dist_pi_lt_iff hr, Real.dist_eq, inner_sub_right, OrthonormalBasis.repr_apply_apply]
 
 theorem isOpen_cube (c : E) (r : ℝ) : IsOpen (b.cube c r) := by
   rcases le_or_gt r 0 with hr | hr

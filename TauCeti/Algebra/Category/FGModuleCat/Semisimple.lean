@@ -38,7 +38,7 @@ variable (K : Type u) [DivisionRing K]
 /-- Finite-dimensional vector spaces over a division ring form a finite semisimple category. -/
 noncomputable instance instIsFiniteSemisimpleCategoryFGModuleCat :
     IsFiniteSemisimpleCategory (FGModuleCat.{u} K) where
-  exists_biproduct_simples X := by
+  isSemisimpleObject X := by
     let ι := Fin (Module.finrank K X)
     let f : ι → FGModuleCat.{u} K := fun _ ↦ FGModuleCat.of K K
     let F := forget₂ (FGModuleCat.{u} K) (ModuleCat.{u} K)
@@ -48,12 +48,12 @@ noncomputable instance instIsFiniteSemisimpleCategoryFGModuleCat :
     let _ : ∀ j, Simple (f j) := hf
     let _ : HasFiniteBiproducts (FGModuleCat.{u} K) := Abelian.hasFiniteBiproducts
     let _ : HasBiproduct f := inferInstance
-    refine ⟨ι, inferInstance, f, hf, inferInstance, ?_⟩
+    refine IsSemisimpleObject.of_iso_biproduct (S := f) hf ?_
     have := preservesBiproduct_of_preservesProduct F (f := f)
     let e₁ : F.obj X ≅ ModuleCat.of K (ι → K) :=
       (Module.finBasis K X).equivFun.toModuleIso
     let e₂ : ModuleCat.of K (ι → K) ≅ ⨁ fun _ : ι ↦ ModuleCat.of K K :=
       (ModuleCat.biproductIsoPi fun _ : ι ↦ ModuleCat.of K K).symm
-    exact ⟨F.preimageIso (e₁ ≪≫ e₂ ≪≫ (F.mapBiproduct f).symm)⟩
+    exact F.preimageIso (e₁ ≪≫ e₂ ≪≫ (F.mapBiproduct f).symm)
 
 end TauCeti

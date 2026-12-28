@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Local.FirstOrder
+public import TauCeti.Geometry.Manifold.Measure.AE
 public import TauCeti.Geometry.Manifold.Measure.MemLpLoc
 import TauCeti.Analysis.Sobolev.Local.FirstOrder.ChangeOfVariables
 import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.ExtChartAt.ExtendCoordChange
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
+import TauCeti.Geometry.Manifold.Measure.Atlas
 
 /-!
 # First-order local Sobolev functions on a manifold
@@ -38,7 +40,10 @@ On a normed space seen as a manifold over itself, the class is the Euclidean cla
 space (`TauCeti.memW1pLocM_modelWithCornersSelf_iff`). On a manifold without boundary, a member
 is locally `Lᵖ` (`TauCeti.MemW1pLocM.memLpLocM`). The class is closed under the vector space
 operations and continuous linear maps `F → G`, decreases in the exponent, and contains the `C¹`
-functions (`ContMDiff.memW1pLocM`).
+functions (`ContMDiff.memW1pLocM`). It does not see changes on null sets
+(`TauCeti.MemW1pLocM.congr_ae`), and it is contained in `W^{1,1}_loc(M; F)` for every exponent, also
+`p < 1` (`TauCeti.MemW1pLocM.memW1pLocM_one`): a weak derivative is locally integrable by
+definition.
 
 ## References
 
@@ -113,6 +118,22 @@ theorem MemW1pLocM.clm_comp [OpensMeasurableSpace E] [CompleteSpace G] (hu : Mem
 theorem MemW1pLocM.mono_exponent [IsFiniteMeasureOnCompacts (volume : Measure E)]
     (hu : MemW1pLocM I p u) (hqp : q ≤ p) : MemW1pLocM I q u :=
   fun x ↦ (hu x).mono_exponent hqp
+
+/-- Every class `W^{1,p}_loc(M; F)`, also for `p < 1`, is contained in `W^{1,1}_loc(M; F)`: a weak
+derivative is locally integrable by definition. -/
+theorem MemW1pLocM.memW1pLocM_one [FiniteDimensional ℝ E] (hu : MemW1pLocM I p u) :
+    MemW1pLocM I 1 u := fun x ↦ by
+  obtain ⟨_, hD, -⟩ := (hu x).exists_hasWeakFDerivOn
+  exact hD.memW1pLoc_one
+
+/-- Changing a function on a null set of `M` keeps it in `W^{1,p}_loc(M; F)`. -/
+theorem MemW1pLocM.congr_ae [FiniteDimensional ℝ E] [BorelSpace E]
+    [(volume : Measure E).IsAddHaarMeasure] [IsManifold I 1 M] (hu : MemW1pLocM I p u)
+    (h : u =ᶠ[Manifold.ae I M] v) : MemW1pLocM I p v := fun x ↦ by
+  refine (hu x).congr_ae ((ae_restrict_iff' isOpen_interior.measurableSet).2 ?_)
+  filter_upwards [Manifold.ae_extend_of_ae h (IsManifold.chart_mem_maximalAtlas x) volume]
+    with y hy hyΩ
+  exact hy (interior_subset hyΩ)
 
 /-- On a normed space seen as a manifold over itself, `W^{1,p}_loc` membership is membership in
 the Euclidean class of the whole space. -/

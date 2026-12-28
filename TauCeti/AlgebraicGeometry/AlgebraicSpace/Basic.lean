@@ -38,6 +38,8 @@ an algebraic space, with no separatedness hypothesis.
 
 * `TauCeti.AlgebraicGeometry.Spaces.representableDiagonal_iff`: the diagonal of `F` is
   representable if and only if every morphism from a scheme to `F` is.
+* `TauCeti.AlgebraicGeometry.Spaces.RepresentableDiagonal.pullback_diagonal`: if `F` has
+  representable diagonal, so has every morphism `F ⟶ G`.
 * `TauCeti.AlgebraicGeometry.Spaces.RepresentableDiagonal.of_mono`: a presheaf with a monomorphism
   to a presheaf with representable diagonal has representable diagonal.
 * `TauCeti.AlgebraicGeometry.Spaces.RepresentableDiagonal.monomorphisms_diag`: a representable
@@ -105,6 +107,13 @@ theorem RepresentableDiagonal.relativelyRepresentable {F : SchemePresheaf.{u}}
     yoneda.relativelyRepresentable g :=
   representableDiagonal_iff.1 hF g
 
+/-- If `F` has representable diagonal, then so has every morphism `f : F ⟶ G`: the relative diagonal
+`F ⟶ F ×_G F` is representable by schemes. -/
+theorem RepresentableDiagonal.pullback_diagonal {F G : SchemePresheaf.{u}}
+    (hF : RepresentableDiagonal F) (f : F ⟶ G) :
+    yoneda.relativelyRepresentable (pullback.diagonal f) :=
+  (representableDiagonal_iff_diag.1 hF).pullback_diagonal f
+
 /-- The functor of points of a scheme has representable diagonal. No separatedness hypothesis
 is needed: the base changes of the diagonal are fibre products of schemes. -/
 theorem RepresentableDiagonal.yoneda_obj (X : Scheme.{u}) :
@@ -159,6 +168,12 @@ theorem etale_snd (ha : EtaleAtlas a) {T : Scheme.{u}} (g : yoneda.obj T ⟶ F) 
 theorem surjective_snd (ha : EtaleAtlas a) {T : Scheme.{u}} (g : yoneda.obj T ⟶ F) :
     Surjective (ha.relativelyRepresentable.snd g) :=
   ha.surjective.property_snd g
+
+/-- An étale atlas is representable by étale surjections. -/
+theorem presheaf_surjective_inf_etale (ha : EtaleAtlas a) :
+    MorphismProperty.presheaf (@Surjective ⊓ @Etale) a :=
+  ⟨ha.relativelyRepresentable, fun _ _ g fst snd sq ↦
+    ⟨ha.surjective.property g fst snd sq, ha.etale.property g fst snd sq⟩⟩
 
 /-- A morphism from a scheme that is representable by schemes, with étale and surjective base
 changes along every morphism from a scheme, is an étale atlas. -/

@@ -27,6 +27,9 @@ identifies these divisors with the places above `p`. If there is at least one di
 The continuous homomorphism `LocalUnitsAt.toIntegralAdelesUnits` extends a tuple by one at
 the other finite places. Composing with `integralUnitIdele` gives the continuous injection
 `LocalUnitsAt.toIdele` into the ideles, with value one at every infinite place.
+
+The integral projection formulas generalize the component calculation in
+`LocalUnitsAt.coe_reduction_eq_mk_iff` from Tau Ceti PR #65190 to Dedekind domains.
 -/
 
 public noncomputable section
@@ -63,12 +66,28 @@ theorem toIntegralAdelesUnits_apply_of_dvd (u : LocalUnitsAt R K p) (v : HeightO
     ((toIntegralAdelesUnits R K p u).val : FiniteAdeleRing R K) v = (u ⟨v, h⟩).val.val := by
   rw [toIntegralAdelesUnits_def, extendByOneIntegralUnits_apply_of_mem _ h]
 
+/-- Integral projection at a prime dividing `p` recovers the given local unit value. -/
+@[simp]
+theorem integralProj_toIntegralAdelesUnits_of_dvd (u : LocalUnitsAt R K p)
+    (v : HeightOneSpectrum R) (h : v.asIdeal ∣ Ideal.span {(p : R)}) :
+    integralProj K v (toIntegralAdelesUnits R K p u).val = (u ⟨v, h⟩).val := by
+  apply Subtype.ext
+  rw [coe_integralProj_apply, toIntegralAdelesUnits_apply_of_dvd _ _ h]
+
 /-- At any other prime the extended tuple has value one. -/
 @[simp]
 theorem toIntegralAdelesUnits_apply_of_not_dvd (u : LocalUnitsAt R K p) (v : HeightOneSpectrum R)
     (h : ¬ v.asIdeal ∣ Ideal.span {(p : R)}) :
     ((toIntegralAdelesUnits R K p u).val : FiniteAdeleRing R K) v = 1 := by
   rw [toIntegralAdelesUnits_def, extendByOneIntegralUnits_apply_of_notMem _ h]
+
+/-- Integral projection at a prime not dividing `p` gives one. -/
+@[simp]
+theorem integralProj_toIntegralAdelesUnits_of_not_dvd (u : LocalUnitsAt R K p)
+    (v : HeightOneSpectrum R) (h : ¬ v.asIdeal ∣ Ideal.span {(p : R)}) :
+    integralProj K v (toIntegralAdelesUnits R K p u).val = 1 := by
+  apply Subtype.ext
+  rw [coe_integralProj_apply, OneMemClass.coe_one, toIntegralAdelesUnits_apply_of_not_dvd _ _ h]
 
 variable (R K p) in
 /-- Extend by one at every place away from `p`, including the infinite places. -/

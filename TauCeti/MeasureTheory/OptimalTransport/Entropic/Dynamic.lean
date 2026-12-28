@@ -247,13 +247,13 @@ theorem klDiv_withDensity_exp_add_comp_eq_dynamicSchroedingerValue [IsFiniteMeas
     exact ENNReal.ofReal_ne_top
   rw [← hfit, hπ.klDiv_fitLaw_eq_dynamicSchroedingerValue he hval hfin]
 
-/-- **The dynamic minimiser for a bounded endpoint kernel.** Let `μ` and `ν` be finite measures of
-equal mass, and let the endpoint law of the reference measure `R` have density `exp g`
+/-- **The dynamic minimiser for a bounded endpoint kernel.** Let `μ` be a finite measure and `ν` a
+measure of the same mass, and let the endpoint law of the reference measure `R` have density `exp g`
 against `μ.prod ν`, for a bounded measurable `g`. Then there are bounded measurable potentials
 `φ` and `ψ` such that the measure with density `exp (φ (e ω).1 + ψ (e ω).2)` against `R` is
 feasible for the dynamic problem and attains its value, so that it is the dynamic minimiser. -/
 theorem exists_klDiv_withDensity_exp_add_comp_eq_dynamicSchroedingerValue [IsFiniteMeasure μ]
-    [IsFiniteMeasure ν] (hμν : μ univ = ν univ) (he : Measurable e)
+    (hμν : μ univ = ν univ) (he : Measurable e)
     {g : X × Y → ℝ} {M : ℝ} (hg : Measurable g) (hgM : ∀ z, |g z| ≤ M)
     (hR : R.map e = (μ.prod ν).withDensity fun z ↦ ENNReal.ofReal (Real.exp (g z))) :
     ∃ (φ : X → ℝ) (ψ : Y → ℝ) (C : ℝ), Measurable φ ∧ Measurable ψ ∧ (∀ x, |φ x| ≤ C) ∧
@@ -264,6 +264,7 @@ theorem exists_klDiv_withDensity_exp_add_comp_eq_dynamicSchroedingerValue [IsFin
         dynamicSchroedingerValue R e μ ν := by
   obtain ⟨φ, ψ, C, hφ, hψ, hφC, hψC, hσ⟩ :=
     exists_isCoupling_withDensity_exp_add_of_eq_withDensity hμν hg hgM hR
+  have : IsFiniteMeasure ν := ⟨hμν ▸ measure_lt_top μ univ⟩
   -- The reference measure is finite, since its endpoint law has a bounded density.
   have : IsFiniteMeasure (R.map e) := hR ▸ isFiniteMeasure_withDensity_ofReal_exp
     (ae_of_all _ fun z ↦ (abs_le.1 (hgM z)).2)

@@ -12,7 +12,6 @@ public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
 public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
-import Mathlib.LinearAlgebra.Matrix.Gershgorin
 import TauCeti.Analysis.Matrix.EntrywiseOpNorm
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.ScalarSquare
@@ -50,12 +49,12 @@ that bound is strict for a graph that is not regular
 (`SimpleGraph.two_mul_card_edgeFinset_lt_card_mul_largestEigenvalue`). The complete graph on `n`
 vertices has the sorted spectrum `n - 1, -1, …, -1` (`SimpleGraph.largestEigenvalue_top`,
 `SimpleGraph.adjEigenvalues_top_of_ne_zero`), so for `n ≥ 2` its nontrivial spectral radius is `1`
-(`SimpleGraph.nontrivialSpectralRadius_top`). A cycle on at least three vertices has largest
-eigenvalue `2` (`SimpleGraph.largestEigenvalue_cycleGraph`). Gershgorin’s theorem
-bounds the absolute value of every adjacency eigenvalue by the maximum degree
-(`SimpleGraph.abs_adjEigenvalues_le_maxDegree`). The same degree bound holds for the spectral
-norm of the adjacency matrix (`SimpleGraph.l2_opNorm_adjMatrix_le_maxDegree`).
-The two Rayleigh bounds together give
+(`SimpleGraph.nontrivialSpectralRadius_top`), and by monotonicity every graph on `n` vertices has
+largest eigenvalue at most `n - 1` (`SimpleGraph.largestEigenvalue_le_card_sub_one`). A cycle on
+at least three vertices has largest eigenvalue `2` (`SimpleGraph.largestEigenvalue_cycleGraph`).
+The maximum degree bounds the spectral norm of the adjacency matrix
+(`SimpleGraph.l2_opNorm_adjMatrix_le_maxDegree`) and hence the absolute value of each eigenvalue
+(`SimpleGraph.abs_adjEigenvalues_le_maxDegree`). The two Rayleigh bounds together give
 `‖A x‖² ≤ θ₁² ‖x‖²` (`SimpleGraph.adjMatrix_mulVec_dotProduct_adjMatrix_mulVec_le`); at the
 all-ones vector this is Hofmeister's bound `θ₁ ≥ √(∑ d(x)² / n)`
 (`SimpleGraph.sqrt_sum_sq_degree_le_largestEigenvalue`).
@@ -67,7 +66,9 @@ For a `d`-regular graph, every eigenvalue after the first entry of the sorted li
 eigenvector of coordinate sum zero
 (`SimpleGraph.IsRegularOfDegree.exists_sum_eq_zero_mulVec_eq_adjEigenvalues_smul`), and
 `SimpleGraph.card_adjEigenvalues_eq_degree` counts the occurrences of `d` by matching them with
-the zero entries of the Laplacian spectrum.
+the zero entries of the Laplacian spectrum. The lower Rayleigh bound improves on the constants:
+`λₙ ‖x‖² + (d - λₙ) (∑ v, x v)² / n ≤ xᵀ A x`
+(`SimpleGraph.IsRegularOfDegree.le_dotProduct_mulVec_adjMatrix`).
 For a real `c`, the matrix `c I - A`
 is positive definite exactly when the largest eigenvalue is below `c`, and positive semidefinite
 exactly when it is at most `c`; it is positive semidefinite and singular exactly when the largest
@@ -542,30 +543,27 @@ theorem l2_opNorm_adjMatrix_le_maxDegree (𝕜 : Type*) [RCLike 𝕜] :
       not_not, ← neighborFinset_eq_filter, card_neighborFinset_eq_degree]
     exact G.degree_le_maxDegree i
 
+open scoped Matrix.Norms.L2Operator in
 /-- The absolute value of each adjacency eigenvalue is at most the maximum vertex degree. -/
 theorem abs_adjEigenvalues_le_maxDegree (i : Fin (Fintype.card V)) :
-    |G.adjEigenvalues i| ≤ G.maxDegree := by
-  have hspec := G.adjEigenvalues_mem_spectrum i
-  have heig : Module.End.HasEigenvalue (G.adjMatrix ℝ).mulVecLin (G.adjEigenvalues i) := by
-    rwa [Module.End.hasEigenvalue_iff_mem_spectrum, Matrix.spectrum_mulVecLin]
-  obtain ⟨v, hv⟩ := eigenvalue_mem_ball heig
-  have hdiag : G.adjMatrix ℝ v v = 0 := by simp
-  have hnorm (w : V) : ‖G.adjMatrix ℝ v w‖ = G.adjMatrix ℝ v w :=
-    Real.norm_of_nonneg (G.adjMatrix_apply_nonneg v w)
-  have hrow : (∑ w ∈ univ.erase v, ‖G.adjMatrix ℝ v w‖) = (G.degree v : ℝ) := by
-    simp only [hnorm]
-    rw [sum_erase_eq_sub (mem_univ v), hdiag, sub_zero]
-    simpa only [adjMatrix_apply] using (G.degree_eq_sum_if_adj (R := ℝ) v).symm
-  rw [mem_closedBall_iff_norm, hdiag, sub_zero, hrow, Real.norm_eq_abs] at hv
-  exact hv.trans (by exact_mod_cast G.degree_le_maxDegree v)
+    |G.adjEigenvalues i| ≤ G.maxDegree :=
+  (spectrum.norm_le_norm_of_mem (G.adjEigenvalues_mem_spectrum i)).trans
+    (G.l2_opNorm_adjMatrix_le_maxDegree ℝ)
+
+variable {G} in
+/-- Every entry of the sorted adjacency spectrum of a `d`-regular graph has absolute value at
+most `d`. -/
+theorem abs_adjEigenvalues_le_of_isRegularOfDegree {d : ℕ} (hG : G.IsRegularOfDegree d)
+    (i : Fin (Fintype.card V)) : |G.adjEigenvalues i| ≤ d :=
+  (G.abs_adjEigenvalues_le_maxDegree i).trans
+    (by exact_mod_cast G.maxDegree_le_of_forall_degree_le d fun v ↦ (hG v).le)
 
 variable {G} in
 /-- Every adjacency eigenvalue of a `d`-regular graph has absolute value at most `d`. -/
 theorem abs_eigenvalues_le_of_isRegularOfDegree {d : ℕ} (hG : G.IsRegularOfDegree d) (v : V) :
     |(G.isHermitian_adjMatrix ℝ).eigenvalues v| ≤ d := by
-  have : Nonempty V := ⟨v⟩
-  rw [← IsHermitian.eigenvalues₀_equivOfCardEq_symm, ← G.adjEigenvalues_def, ← hG.maxDegree_eq]
-  exact G.abs_adjEigenvalues_le_maxDegree _
+  rw [← IsHermitian.eigenvalues₀_equivOfCardEq_symm, ← G.adjEigenvalues_def]
+  exact abs_adjEigenvalues_le_of_isRegularOfDegree hG _
 
 variable {G} in
 /-- Every adjacency eigenvalue of a `1`-regular graph has absolute value `1`. -/
@@ -583,7 +581,8 @@ theorem abs_eigenvalues_eq_one_of_isRegularOfDegree_one (hG : G.IsRegularOfDegre
     (G.isHermitian_adjMatrix ℝ).eigenvalues₀_sq_eq_of_mul_self_eq_smul_one hsq, Real.sqrt_one]
 
 /-- **The Ramanujan property** for the parameter `q` (Terras, Definition 4): every adjacency
-eigenvalue `λ` with `|λ| ≠ q + 1` (so both `±(q + 1)` are exempt) satisfies `|λ| ≤ 2 √q`. -/
+eigenvalue `λ` with `|λ| ≠ q + 1` (so both `±(q + 1)` are exempt) satisfies `|λ| ≤ 2 √q`. Only the
+spectral bound is required: a Ramanujan graph is moreover connected and `(q + 1)`-regular. -/
 def IsRamanujan (q : ℕ) : Prop :=
   ∀ v, |(G.isHermitian_adjMatrix ℝ).eigenvalues v| ≠ q + 1 →
     |(G.isHermitian_adjMatrix ℝ).eigenvalues v| ≤ 2 * √q
@@ -701,6 +700,36 @@ theorem IsRegularOfDegree.exists_sum_eq_zero_mulVec_eq_adjEigenvalues_smul {d : 
   · simp only [y, mulVec_sub, mulVec_smul, hu, hθ, hθ₀]
     module
 
+variable {G} in
+/-- **Lower Rayleigh bound for a regular graph.** In a `d`-regular graph on `n` vertices with
+smallest adjacency eigenvalue `λₙ`, the adjacency quadratic form satisfies
+`λₙ ‖x‖² + (d - λₙ) (∑ v, x v)² / n ≤ xᵀ A x`. On the constant vectors the form is `d ‖x‖²`, and on
+the vectors of coordinate sum zero it is at least `λₙ ‖x‖²`; equivalently, the matrix
+`A - λₙ I - ((d - λₙ) / n) J` is positive semidefinite, `J` the all-ones matrix. -/
+theorem IsRegularOfDegree.le_dotProduct_mulVec_adjMatrix [Nonempty V] {d : ℕ}
+    (hd : G.IsRegularOfDegree d) (x : V → ℝ) :
+    G.smallestEigenvalue * (x ⬝ᵥ x) +
+        (d - G.smallestEigenvalue) * (∑ v, x v) ^ 2 / Fintype.card V ≤
+      x ⬝ᵥ (G.adjMatrix ℝ *ᵥ x) := by
+  -- Apply the lower Rayleigh bound to the projection `z = x - c 𝟙` of `x` onto the vectors of
+  -- coordinate sum zero, where `c = S / n` is the mean of the coordinates `S = ∑ v, x v`.
+  set S := ∑ v, x v
+  set n : ℝ := (Fintype.card V : ℝ)
+  have hn : n ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
+  have hR := G.le_dotProduct_mulVec_adjMatrix (x - (S / n) • 1)
+  have h1A : 1 ⬝ᵥ (G.adjMatrix ℝ *ᵥ x) = d * S := by
+    rw [one_dotProduct, hd.sum_adjMatrix_mulVec]
+  have hz : ∑ v, (x - (S / n) • 1) v = 0 := by
+    simp only [Pi.sub_apply, Pi.smul_apply, Pi.one_apply, smul_eq_mul, mul_one,
+      Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+    field_simp [S, n]
+    ring
+  simp only [mulVec_sub, mulVec_smul, hd.adjMatrix_mulVec_one, sub_dotProduct, dotProduct_sub,
+    smul_dotProduct, dotProduct_smul, h1A, dotProduct_one, one_dotProduct, smul_eq_mul, hz] at hR
+  have hS : (d - G.smallestEigenvalue) * S ^ 2 / n =
+      S / n * (d * S) - G.smallestEigenvalue * (S / n * S) := by ring
+  linarith
+
 /-- **A cycle has index `2`.** The cycle graph on `n ≥ 3` vertices is `2`-regular, so its largest
 adjacency eigenvalue is `2`. -/
 theorem largestEigenvalue_cycleGraph {n : ℕ} (hn : 3 ≤ n) [Nonempty (Fin n)] :
@@ -715,6 +744,11 @@ theorem largestEigenvalue_top [Nonempty V] [DecidableRel (⊤ : SimpleGraph V).A
     (⊤ : SimpleGraph V).largestEigenvalue = Fintype.card V - 1 := by
   rw [IsRegularOfDegree.largestEigenvalue_eq (k := Fintype.card V - 1) fun v ↦ by simp,
     Nat.cast_pred Fintype.card_pos]
+
+/-- The index of a graph on `n` vertices is at most `n - 1`. -/
+theorem largestEigenvalue_le_card_sub_one [Nonempty V] :
+    G.largestEigenvalue ≤ Fintype.card V - 1 :=
+  (largestEigenvalue_mono le_top).trans_eq largestEigenvalue_top
 
 /-- Every adjacency eigenvalue of the complete graph other than the first entry of the sorted list
 is `-1`. -/

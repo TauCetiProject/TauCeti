@@ -43,6 +43,8 @@ group on the points over a separable closure, as a discrete module; here `K` is 
   automorphism to the coordinates of a torsion point.
 * `WeierstrassCurve.torsionGaloisRepresentation_eq_one_iff`: an automorphism acts trivially on
   `E[n]` exactly when it fixes every point killed by `n`.
+* `WeierstrassCurve.torsionGaloisRepresentation_eq_one_of_apply_algebraMap`: an automorphism acts
+  trivially on `E(K)[n]` if some extension of it to a larger field `L` acts trivially on `E(L)[n]`.
 
 ## References
 
@@ -98,5 +100,20 @@ theorem torsionGaloisRepresentation_eq_one_iff {σ : K ≃ₐ[F] K} :
     rwa [coe_torsionGaloisRepresentation_apply] at this
   · rw [coe_torsionGaloisRepresentation_apply, one_apply_eq_self]
     exact h P (AddSubgroup.torsionBy.nsmul_iff.mp P.property)
+
+/-- **Triviality on torsion descends to a smaller field**: if an automorphism `τ` of an extension
+`L` of `K` restricts to `σ` on `K` and acts trivially on `E(L)[n]`, then `σ` acts trivially on
+`E(K)[n]`. -/
+theorem torsionGaloisRepresentation_eq_one_of_apply_algebraMap {L : Type*} [Field L]
+    [DecidableEq L] [Algebra F L] [Algebra K L] [IsScalarTower F K L] {σ : K ≃ₐ[F] K}
+    {τ : L ≃ₐ[F] L} (h : ∀ x, τ (algebraMap K L x) = algebraMap K L (σ x))
+    (hτ : W.torsionGaloisRepresentation L n τ = 1) : W.torsionGaloisRepresentation K n σ = 1 := by
+  rw [torsionGaloisRepresentation_eq_one_iff] at hτ ⊢
+  intro P hP
+  let i : K →ₐ[F] L := IsScalarTower.toAlgHom F K L
+  have hi : i.comp σ.toAlgHom = τ.toAlgHom.comp i := AlgHom.ext fun x ↦ (h x).symm
+  refine Affine.Point.map_injective (W' := W) i ?_
+  rw [Affine.Point.map_map, hi, ← Affine.Point.map_map]
+  exact hτ _ (by rw [← map_nsmul, hP, map_zero])
 
 end WeierstrassCurve

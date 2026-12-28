@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Algebra.Defs
+public import Mathlib.Algebra.Algebra.Hom
 public import Mathlib.Algebra.Module.Opposite
 public import Mathlib.LinearAlgebra.Dual.Defs
 public import TauCeti.Algebra.Coalgebra.Comodule.Preadditive
@@ -28,6 +28,8 @@ division algebra which can be larger than the field.
 * `TauCeti.Comodule.Hom.instSemiring`, `TauCeti.Comodule.Hom.instRing`,
   `TauCeti.Comodule.Hom.instAlgebra`: the comodule endomorphisms of `M` form a semiring, a ring
   when the base ring is a ring, and an algebra over the base ring.
+* `TauCeti.Comodule.Hom.toEndAlgHom`: the inclusion of the comodule endomorphisms into the linear
+  endomorphisms of `M`, as an algebra homomorphism.
 * `TauCeti.Comodule.Hom.applyModule`: `M` is a left module over its comodule endomorphisms.
 * `TauCeti.Comodule.Hom.dualOppositeModule`: `M*` is a right module over the comodule
   endomorphisms of `M`.
@@ -99,6 +101,26 @@ instance instSemiring : Semiring (Hom R C M M) where
 /-- The comodule endomorphisms of a comodule form an algebra over the base ring. -/
 instance instAlgebra : Algebra R (Hom R C M M) :=
   Algebra.ofModule smul_comp comp_smul
+
+/-- The underlying linear map of a comodule endomorphism, as an algebra homomorphism. -/
+def toEndAlgHom : Hom R C M M →ₐ[R] Module.End R M where
+  toFun f := f.toLinearMap
+  map_one' := rfl
+  map_mul' _ _ := rfl
+  map_zero' := rfl
+  map_add' _ _ := rfl
+  commutes' r := by
+    rw [Algebra.algebraMap_eq_smul_one, Algebra.algebraMap_eq_smul_one]
+    rfl
+
+/-- The algebra homomorphism `toEndAlgHom` takes the underlying linear map. -/
+@[simp]
+theorem toEndAlgHom_apply (f : Hom R C M M) : toEndAlgHom f = f.toLinearMap := (rfl)
+
+/-- A comodule endomorphism is determined by its underlying linear map. -/
+theorem toEndAlgHom_injective :
+    Function.Injective (toEndAlgHom : Hom R C M M →ₐ[R] Module.End R M) :=
+  toLinearMap_injective
 
 /-- A comodule is a left module over its ring of comodule endomorphisms, which act by
 evaluation. -/

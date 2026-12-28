@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Orthogonal
 public import Mathlib.Analysis.InnerProductSpace.Orthonormal
+public import Mathlib.Analysis.InnerProductSpace.Projection.Submodule
 
 /-!
 # Splitting off the span of a finite orthonormal family
@@ -22,6 +23,8 @@ topological vector spaces `(ι → 𝕜) × (span 𝕜 (range v))ᗮ ≃L[𝕜] 
 
 * `Submodule.mem_orthogonal_span_range_iff`: a vector is orthogonal to the span of a family iff it
   is orthogonal to every member.
+* `Submodule.span_range_eq_top_iff_forall_inner_eq_zero`: a family spans the space iff `0` is the
+  only vector orthogonal to every member.
 * `Orthonormal.prodOrthogonalEquiv`: the isomorphism `(ι → 𝕜) × (span 𝕜 (range v))ᗮ ≃L[𝕜] E`,
   with `Orthonormal.prodOrthogonalEquiv_apply` and `Orthonormal.prodOrthogonalEquiv_symm_apply`.
 -/
@@ -42,6 +45,15 @@ family. -/
 theorem Submodule.mem_orthogonal_span_range_iff {w : E} :
     w ∈ (span 𝕜 (range v))ᗮ ↔ ∀ i, ⟪v i, w⟫_𝕜 = 0 :=
   (mem_orthogonalBilin_span (B := innerₛₗ 𝕜)).trans forall_mem_range
+
+omit [Fintype ι] in
+/-- A family whose span has an orthogonal projection (for instance a finite family) spans the
+space iff `0` is the only vector orthogonal to every member of the family. -/
+theorem Submodule.span_range_eq_top_iff_forall_inner_eq_zero
+    [(span 𝕜 (range v)).HasOrthogonalProjection] :
+    span 𝕜 (range v) = ⊤ ↔ ∀ u, (∀ i, ⟪v i, u⟫_𝕜 = 0) → u = 0 := by
+  rw [← orthogonal_eq_bot_iff, Submodule.eq_bot_iff]
+  simp only [mem_orthogonal_span_range_iff]
 
 namespace Orthonormal
 

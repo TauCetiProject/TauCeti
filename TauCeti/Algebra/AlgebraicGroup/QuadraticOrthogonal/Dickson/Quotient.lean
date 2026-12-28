@@ -11,7 +11,7 @@ public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Reflection
 import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.Reflection
 import TauCeti.LinearAlgebra.CliffordAlgebra.Even.Split.Reflection
 import TauCeti.LinearAlgebra.QuadraticForm.DiscrNondegenerate
-import TauCeti.LinearAlgebra.QuadraticForm.EtaleNormalForm
+import TauCeti.LinearAlgebra.QuadraticForm.FppfNormalForm
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
 /-!

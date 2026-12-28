@@ -232,7 +232,7 @@ theorem orthogonalLeftInverse_normalizedVortexKernelFrame_starProjection (c : Fi
   have h := hasLeftInverse_normalizedVortexKernelFrame hm c
   have := h.hasOrthogonalProjection_range
   simp only [← range_normalizedVortexKernelFrame hm c]
-  exact ContinuousLinearMap.orthogonalLeftInverse_starProjection_range h u
+  exact ContinuousLinearMap.orthogonalLeftInverse_starProjection_range u
 
 /-- **The kernel coordinates vanish exactly on the orthogonal complement of the weak kernel.** -/
 theorem orthogonalLeftInverse_normalizedVortexKernelFrame_eq_zero_iff (c : Fin m → ℂ) (u : L²ℝ⁴) :

@@ -7,6 +7,8 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Presentation
 public import TauCeti.GroupTheory.Coxeter.Length
+public import TauCeti.LinearAlgebra.RootSystem.Flip
+import TauCeti.LinearAlgebra.RootSystem.Inversions.Flip
 
 /-!
 # Length and descents in the marked Weyl presentation
@@ -18,7 +20,9 @@ not an isomorphism with an unspecified permutation of the simple generators.
 This file gives the generator and word equations in the reverse direction and identifies
 abstract presentation length with the number of positive roots sent negative. Reduced words
 and right descents are preserved and reflected; in particular a right descent is detected
-by the sign of the image of the corresponding positive simple root. The length function
+by the sign of the image of the corresponding positive simple root, and a left descent by the sign
+of its image under the inverse. The length is the same for the root pairing and for its flip
+(`RootPairing.length_weylGroupFlipEquiv`). The length function
 also agrees with that of any other Coxeter system with the same marked simple reflections,
 even if its Coxeter matrix is presented differently.
 
@@ -127,6 +131,13 @@ theorem isRightDescent_weylCoxeterSystem_iff (w : P.weylGroup) (i : b.support) :
     ncard_inversions_mul_ofIdx_lt_iff P b w (b.isPos_of_mem_support i.property),
     mem_inversions, and_iff_right (b.isPos_of_mem_support i.property)]
 
+/-- **Left descents are the simple roots made negative by the inverse**: `ℓ(sᵢ w) < ℓ(w)` exactly
+when `w⁻¹` sends the simple root `αᵢ` to a negative root. -/
+theorem isLeftDescent_weylCoxeterSystem_iff (w : P.weylGroup) (i : b.support) :
+    (weylCoxeterSystem P b).IsLeftDescent w i ↔
+      ¬ b.IsPos (P.weylGroupToPerm w⁻¹ (i : ι)) := by
+  rw [← CoxeterSystem.isRightDescent_inv_iff, isRightDescent_weylCoxeterSystem_iff]
+
 /-- The specified presentation homomorphism preserves and reflects right descents. -/
 theorem isRightDescent_presentation_iff
     (w : (coxeterMatrixOfBase P b).Group) (i : b.support) :
@@ -154,5 +165,14 @@ theorem length_eq_ncard_inversions_of_simple_eq {C : CoxeterMatrix b.support}
   exact (cs.length_eq_of_simple_eq (weylCoxeterSystem P b)
     (by simpa only [weylCoxeterSystem_simple] using hcs) w).trans
     (length_weylCoxeterSystem_eq P b w)
+
+-- Not `@[simp]`: `length_weylCoxeterSystem_eq` and `inversions_weylGroupFlipEquiv` are `@[simp]`,
+-- so `simp` already proves it by counting inversions on both sides.
+/-- **The Coxeter length is the same for the roots and for the coroots**: the isomorphism from the
+Weyl group of `P` to that of `P.flip` preserves length. -/
+theorem length_weylGroupFlipEquiv [P.flip.IsReduced] (w : P.weylGroup) :
+    (weylCoxeterSystem P.flip b.flip).length (P.weylGroupFlipEquiv w) =
+      (weylCoxeterSystem P b).length w := by
+  rw [length_weylCoxeterSystem_eq, length_weylCoxeterSystem_eq, inversions_weylGroupFlipEquiv]
 
 end RootPairing

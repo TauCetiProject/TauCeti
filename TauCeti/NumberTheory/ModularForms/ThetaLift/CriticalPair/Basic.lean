@@ -31,7 +31,8 @@ dividing a proper ideal `𝔪`, the character of a ramified pair is tame for `�
 ramified pair times a character whose tame part is nontrivial at every place of a set `Q'` disjoint
 from `Q`, for an ideal whose prime divisors are the places of `Q ∪ Q'`
 (`TauCeti.CriticalPair.IsRamified.exists_isTameFor_mul`). Lowering the point keeps a pair ramified
-(`TauCeti.CriticalPair.isRamified_lowerPoint`). The tame part is not shown to be unique, so
+(`TauCeti.CriticalPair.isRamified_lowerPoint`); so does `TauCeti.CriticalPair.atPoint`, which
+lowers the point when it can and does nothing otherwise. The tame part is not shown to be unique, so
 the presentation is part of the statement, as in `TauCeti.CMType.IsTameFor`.
 
 The definitions follow `New.Data.CriticalPair`, `New.Data.CriticalPair.lowerPoint` and
@@ -206,6 +207,24 @@ theorem isRamified_iff (p : CriticalPair Φ Q t B) : p.IsRamified ↔
 @[simp] theorem isRamified_lowerPoint (p : CriticalPair Φ Q t B) (z : ℕ) (hz : 0 < z)
     (hzp : z ≤ p.point) : (p.lowerPoint z hz hzp).IsRamified ↔ p.IsRamified := by
   simp only [isRamified_iff, lowerPoint_negWeight, lowerPoint_character]
+
+/-- The pair `p` lowered to the point `y` when `0 < y ≤ z`, and `p` itself otherwise. -/
+def atPoint (p : CriticalPair Φ Q t B) (y : ℕ) : CriticalPair Φ Q t B :=
+  if h : 0 < y ∧ y ≤ p.point then p.lowerPoint y h.1 h.2 else p
+
+@[simp] theorem atPoint_of_le (p : CriticalPair Φ Q t B) {y : ℕ} (hy : 0 < y) (hyp : y ≤ p.point) :
+    p.atPoint y = p.lowerPoint y hy hyp :=
+  by simp [atPoint, hy, hyp]
+
+@[simp] theorem atPoint_of_not (p : CriticalPair Φ Q t B) {y : ℕ} (h : ¬ (0 < y ∧ y ≤ p.point)) :
+    p.atPoint y = p :=
+  by simp [atPoint, h]
+
+/-- Lowering the point, or not, keeps a pair ramified. -/
+@[simp] theorem isRamified_atPoint (p : CriticalPair Φ Q t B) (y : ℕ) :
+    (p.atPoint y).IsRamified ↔ p.IsRamified := by
+  unfold atPoint
+  split_ifs <;> simp
 
 /-- If `Q` is the set of primes dividing a proper ideal `𝔪`, the character of a ramified pair is
 tame for `𝔪`, with the pair's weight and some character of `(𝓞_E ⧸ 𝔪)ˣ`. -/

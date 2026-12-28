@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Dynamics.HadamardPerron.GraphTransform
 public import TauCeti.Dynamics.HadamardPerron.Rates
+import Mathlib.Analysis.Normed.Module.RieszLemma
 import TauCeti.Topology.MetricSpace.WeightedContraction
 
 /-!
@@ -25,8 +26,9 @@ The conditions `RateConditions` are used in full for existence only: the other r
 inequalities between the rates that they need, which `RateConditions` implies.
 
 The rate `λ` may be larger than one: only the gap between `μ` and `max 1 λ` is used. The factors `U`
-and `S` are arbitrary normed spaces; completeness and surjectivity of the maps `A n` are used for
-the existence of the family only.
+and `S` are arbitrary normed spaces; completeness is not used for uniqueness and for the
+characterisation by backward orbits. Surjectivity of the maps `A n` is assumed for the existence of
+the family only, and follows from it when `U` is complete and `r > 0`.
 
 ## Main results
 
@@ -34,6 +36,9 @@ the existence of the family only.
   of the graph transform acting on sequences of graph maps, which under
   `RateConditions` contracts the distance `sup ‖φ n x - ψ n x‖ / ‖x‖`.
 * `TauCeti.HadamardPerron.IsInvariantFamily.eqOn`: uniqueness.
+* `TauCeti.HadamardPerron.IsPerturbedSplit.surjective_of_isInvariantFamily`: conversely, if `U` is
+  complete and there is an invariant family on a box of positive radius, then the maps `A n` are
+  surjective.
 * `TauCeti.HadamardPerron.IsInvariantFamily.mem_graphOn_of_backward`: a point with a backward orbit
   in the box whose norms are bounded by a multiple of `ν⁻¹ ^ L`, for a rate `ν > λ + δ (1 + γ)`,
   lies on the graph.
@@ -45,7 +50,7 @@ These orbits decay when the rates `ν` and `μ - (1 + γ) δ` exceed one, as the
 multiplies distances by at least `μ - (1 + γ) δ`
 (`TauCeti.HadamardPerron.IsPerturbedSplit.mul_norm_sub_le`).
 
-Differentiability of the graphs, when the maps `f n` are `C¹`, is not treated here.
+When the maps `f n` are `C¹`, so are the graphs: see `TauCeti.Dynamics.HadamardPerron.ContDiff`.
 
 ## References
 
@@ -191,12 +196,12 @@ namespace IsInvariantFamily
 /-- Each map of an invariant family is the graph transform of the preceding one. -/
 theorem eqOn_graphTransform (hφ : IsInvariantFamily f γ r φ) (n : ℤ)
     (hf : IsPerturbedSplit (A n) (B n) μ lam δ r (f n)) (hγ : γ ≤ 1)
-    (hsmall : δ * (1 + γ) ^ 2 ≤ γ * (μ - lam)) (hexp : 0 < μ - (1 + γ) * δ) :
+    (hexp : 0 < μ - (1 + γ) * δ) :
     EqOn (graphTransform (f n) r (φ n)) (φ (n + 1)) (ball 0 r) := by
   intro ξ hξ
   obtain ⟨x, hx, hfx⟩ := hφ.exists_apply_eq n hξ
   simpa only [hfx] using
-    hf.graphTransform_eq_of_fst_eq hγ hsmall (hφ.isGraphMap n) hexp hx hξ (by rw [hfx])
+    hf.graphTransform_eq_of_fst_eq hγ (hφ.isGraphMap n) hexp hx hξ (by rw [hfx])
 
 /-- **Uniqueness of the invariant graphs.** Consider a sequence of perturbed split maps with uniform
 constants, and a slope `γ ≤ 1` with `δ (1 + γ) ^ 2 ≤ γ (μ - λ)` and
@@ -208,32 +213,31 @@ theorem eqOn (hφ : IsInvariantFamily f γ r φ) (hψ : IsInvariantFamily f γ r
     (n : ℤ) : EqOn (φ n) (ψ n) (ball 0 r) := by
   have hθ : 0 ≤ lam + δ * (1 + (γ : ℝ)) := add_nonneg (hf 0).rate_nonneg (by positivity)
   have hexp := hθ.trans_lt hgap
-  set κ := (lam + δ * (1 + γ)) / (μ - (1 + γ) * δ)
-  have hpow (L : ℕ) : ∀ n, ∀ x ∈ ball (0 : U) r, ‖φ n x - ψ n x‖ ≤ κ ^ L * (2 * γ) * ‖x‖ := by
-    induction L with
-    | zero =>
-      intro n x hx
-      simpa using (hφ.isGraphMap n).norm_sub_apply_le (hψ.isGraphMap n) hx
-    | succ L ih =>
-      intro n x hx
-      obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by ring⟩
-      obtain ⟨u, hu, hfu⟩ := hφ.exists_apply_eq m hx
-      obtain ⟨v, hv, hfv⟩ := hψ.exists_apply_eq m hx
-      have := (hf m).norm_snd_sub_snd_le hγ hsmall (hφ.isGraphMap m) (hψ.isGraphMap m) hexp
-        hu hv (ih m v hv) (by rw [hfu, hfv])
-      rw [hfu, hfv] at this
-      exact this.trans_eq (by ring)
   intro x hx
-  refine sub_eq_zero.1 (norm_le_zero_iff.1 (ge_of_tendsto' (x := atTop) ?_ fun L ↦ hpow L n x hx))
-  simpa using ((tendsto_pow_atTop_nhds_zero_of_lt_one (div_nonneg hθ hexp.le)
-    ((div_lt_one hexp).2 hgap)).mul_const (2 * (γ : ℝ))).mul_const ‖x‖
+  have hr : 0 < r := pos_of_mem_ball hx
+  refine sub_eq_zero.1 (norm_le_zero_iff.1 (le_of_forall_pos_le_add fun ε hε ↦ ?_))
+  have key : ∀ x ∈ ball (0 : U) r, ‖φ n x - ψ n x‖ ≤ ε / r * ‖x‖ := by
+    refine contraction_induction
+      (P := fun n c ↦ ∀ x ∈ ball (0 : U) r, ‖φ n x - ψ n x‖ ≤ c * ‖x‖)
+      ((div_lt_one hexp).2 hgap) (C := 2 * γ) (fun n c hc x hx ↦ ?_)
+      (fun n c c' _ hP hcc' x hx ↦ ?_) (div_pos hε hr) n
+    · exact ((hφ.isGraphMap n).norm_sub_apply_le (hψ.isGraphMap n) hx).trans (by gcongr)
+    · obtain ⟨u, hu, hfu⟩ := hφ.exists_apply_eq n hx
+      obtain ⟨v, hv, hfv⟩ := hψ.exists_apply_eq n hx
+      have := (hf n).norm_snd_sub_snd_le hγ hsmall (hφ.isGraphMap n) (hψ.isGraphMap n) hexp
+        hu hv (hP v hv) (by rw [hfu, hfv])
+      rw [hfu, hfv] at this
+      exact this.trans (by gcongr)
+  refine (key x hx).trans ?_
+  rw [zero_add, div_mul_eq_mul_div, div_le_iff₀ hr]
+  exact mul_le_mul_of_nonneg_left (mem_ball_zero_iff.1 hx).le hε.le
 
 /-- Every point `w` of the graph of `φ n` has a backward orbit `z` in the preceding graphs with
 `‖z L‖ ≤ (μ - (1 + γ) δ)⁻¹ ^ L * ‖w‖`. This decays when `μ - (1 + γ) δ > 1`, as under
 `RateConditions`. -/
 theorem exists_backward (hφ : IsInvariantFamily f γ r φ)
     (hf : ∀ n, IsPerturbedSplit (A n) (B n) μ lam δ r (f n)) (hγ : γ ≤ 1)
-    (hsmall : δ * (1 + γ) ^ 2 ≤ γ * (μ - lam)) (hexp : 0 < μ - (1 + γ) * δ) {n : ℤ} {w : U × S}
+    (hexp : 0 < μ - (1 + γ) * δ) {n : ℤ} {w : U × S}
     (hw : w ∈ (ball 0 r).graphOn (φ n)) :
     ∃ z : ℕ → U × S, z 0 = w ∧ (∀ L : ℕ, z L ∈ (ball 0 r).graphOn (φ (n - L))) ∧
       (∀ L : ℕ, f (n - (L + 1 : ℕ)) (z (L + 1)) = z L) ∧
@@ -249,7 +253,7 @@ theorem exists_backward (hφ : IsInvariantFamily f γ r φ)
     have h0 : (0 : U × S) ∈ (ball (0 : U) r).graphOn (φ (n - (L + 1 : ℕ))) :=
       mem_graphOn.2 ⟨mem_ball_self (pos_of_mem_ball (mem_graphOn.1 hq).1),
         (hφ.isGraphMap _).map_zero⟩
-    have hle := (hf (n - (L + 1 : ℕ))).mul_norm_sub_le hγ hsmall (hφ.isGraphMap _) hq h0
+    have hle := (hf (n - (L + 1 : ℕ))).mul_norm_sub_le hγ (hφ.isGraphMap _) hq h0
     rw [(hf _).map_zero, sub_zero, sub_zero, hqp] at hle
     exact (le_inv_mul_iff₀ hexp).2 hle
   choose g hg hgn using hstep
@@ -322,7 +326,7 @@ theorem mem_graphOn_iff (hφ : IsInvariantFamily f γ r φ)
       ∀ L : ℕ, ‖z L‖ ≤ (μ - (1 + γ) * δ)⁻¹ ^ L * ‖w‖ := by
   constructor
   · intro hw
-    obtain ⟨z, hz0, hz, hfz, hzn⟩ := hφ.exists_backward hf hγ hsmall
+    obtain ⟨z, hz0, hz, hfz, hzn⟩ := hφ.exists_backward hf hγ
       ((add_nonneg (hf 0).rate_nonneg (by positivity)).trans_lt hgap) hw
     refine ⟨z, hz0, fun L ↦ ?_, hfz, hzn⟩
     obtain ⟨x, hx, hxz⟩ := hz L
@@ -332,6 +336,56 @@ theorem mem_graphOn_iff (hφ : IsInvariantFamily f γ r φ)
       fun L ↦ (hzn L).trans_eq (mul_comm _ _)
 
 end IsInvariantFamily
+
+/-- **Surjectivity of the unstable parts is necessary.** Let `U` be complete and `r > 0`. If `γ ≤ 1`
+and `(1 + γ) δ < μ - (1 + γ) δ`, as under `RateConditions`, the unstable linear parts of maps which
+have an invariant family of graphs are surjective. -/
+theorem IsPerturbedSplit.surjective_of_isInvariantFamily [CompleteSpace U] {n : ℤ}
+    (hf : IsPerturbedSplit (A n) (B n) μ lam δ r (f n)) (hφ : IsInvariantFamily f γ r φ)
+    (hγ : γ ≤ 1) (hgap : (1 + γ) * δ < μ - (1 + γ) * δ) (hr : 0 < r) : Surjective (A n) := by
+  have hd : 0 ≤ (1 + (γ : ℝ)) * δ := by positivity
+  have hexp := hd.trans_lt hgap
+  have hμ : 0 < μ := by linarith
+  have hclosed : IsClosed ((A n).range : Set U) := by
+    have hanti : AntilipschitzWith μ⁻¹.toNNReal (A n) := (A n).antilipschitz_of_bound fun x ↦ by
+      rw [Real.coe_toNNReal _ (inv_pos.2 hμ).le, le_inv_mul_iff₀ hμ]
+      exact hf.le_norm_apply x
+    rw [LinearMap.coe_range]
+    exact hanti.isClosed_range (A n).uniformContinuous
+  -- by Riesz's lemma the ball contains points far from the range of `A n`, and they are not the
+  -- unstable components of points of the image of the graph
+  by_contra hA
+  obtain ⟨ρ, hρ, hρ₁⟩ := exists_between ((div_lt_one hexp).2 hgap)
+  obtain ⟨x₀, hx₀, hdist⟩ := riesz_lemma hclosed (by simpa [Surjective] using hA) hρ₁
+  have hx₀' : 0 < ‖x₀‖ := norm_pos_iff.2 fun h ↦ hx₀ (h ▸ zero_mem _)
+  -- a multiple of `x₀` in the ball
+  obtain ⟨c, hc, hcr⟩ : ∃ c : ℝ, 0 < c ∧ c * ‖x₀‖ < r :=
+    ⟨r / 2 / ‖x₀‖, by positivity, by rw [div_mul_cancel₀ _ hx₀'.ne']; exact half_lt_self hr⟩
+  have hξ : ‖c • x₀‖ = c * ‖x₀‖ := by rw [norm_smul, Real.norm_of_nonneg hc.le]
+  obtain ⟨x, hx, hfx⟩ := hφ.exists_apply_eq n (mem_ball_zero_iff.2 (hξ.trans_lt hcr))
+  have h0 : (0 : U) ∈ ball 0 r := mem_ball_self hr
+  have hx' : (μ - (1 + γ) * δ) * ‖x‖ ≤ c * ‖x₀‖ := by
+    have := hf.mul_norm_sub_le_norm_fst_sub hγ (hφ.isGraphMap n) hx h0
+    rwa [hfx, (hφ.isGraphMap n).map_zero, Prod.mk_zero_zero, hf.map_zero, Prod.fst_zero, sub_zero,
+      sub_zero, hξ] at this
+  have hA' : ‖c • x₀ - A n x‖ ≤ (1 + γ) * δ * ‖x‖ := by
+    simpa [hfx, hf.map_zero] using hf.norm_fst_sub_sub_le (z' := 0)
+      ((hφ.isGraphMap n).mk_mem_ball hγ hx) (mem_ball_self hr)
+      (by simpa using (hφ.isGraphMap n).norm_apply_le hx)
+  have hfar : c * (ρ * ‖x₀‖) ≤ ‖c • x₀ - A n x‖ := by
+    have : c • x₀ - A n x = c • (x₀ - A n (c⁻¹ • x)) := by
+      rw [map_smul, smul_sub, smul_inv_smul₀ hc.ne']
+    rw [this, norm_smul, Real.norm_of_nonneg hc.le]
+    exact mul_le_mul_of_nonneg_left (hdist _ ⟨_, rfl⟩) hc.le
+  rw [div_lt_iff₀ hexp] at hρ
+  have hρ₀ : 0 < ρ := pos_of_mul_pos_left (hd.trans_lt hρ) hexp.le
+  have hx₁ : 0 < ‖x‖ := by
+    refine (norm_nonneg x).lt_of_ne fun h ↦ ?_
+    rw [← h, mul_zero] at hA'
+    exact (hfar.trans hA').not_gt (by positivity)
+  have h₁ := mul_lt_mul_of_pos_right hρ hx₁
+  have h₂ := mul_le_mul_of_nonneg_left hx' hρ₀.le
+  linarith
 
 /-- **The Hadamard–Perron theorem for sequences of maps, Lipschitz form.** Let `U` and `S` be
 complete. For a sequence of perturbed split maps with uniform constants and surjective unstable

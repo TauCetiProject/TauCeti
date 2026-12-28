@@ -13,7 +13,7 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.RowDeg
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.SchurMatrix
 import Mathlib.RingTheory.TensorProduct.IsBaseChangeFree
 import TauCeti.Algebra.MvPolynomial.Monomial
-import TauCeti.Data.Fintype.Fiber
+import TauCeti.Data.Fintype.Fiber.Basic
 import TauCeti.LinearAlgebra.Basis.Basic
 
 /-!

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Basic
 public import TauCeti.LinearAlgebra.Basis.DiagonalTorus.Basic
+import TauCeti.Algebra.Group.Subgroup.Closure
 
 /-!
 # Weights of the split torus as characters
@@ -32,6 +33,8 @@ faithful, so it is what turns a spanning set of weights into a closed immersion 
 
 ## Main results
 
+* `TauCeti.SplitTorus.prod_ofAdd_single_eq_weightCharacter`: a weight character is the product of
+  the powers of the coordinate characters given by its exponent vector.
 * `TauCeti.SplitTorus.apply_weightCharacter`: evaluation of a weight character under an
   arbitrary multiplicative character.
 * `TauCeti.SplitTorus.charOfPoint_weightCharacter`: the value of a weight character at a point.
@@ -75,6 +78,12 @@ theorem weightCharacter_def (μ : σ → ℤ) :
 theorem weightCharacter_coe (f : σ →₀ ℤ) :
     weightCharacter ⇑f = Multiplicative.ofAdd f := by
   rw [weightCharacter, Finsupp.equivFunOnFinite_symm_coe]
+
+/-- The product of the powers `x_j ^ μ j` of the coordinate characters of the split torus is the
+character with exponent vector `μ`. -/
+theorem prod_ofAdd_single_eq_weightCharacter (μ : σ → ℤ) :
+    ∏ j, Multiplicative.ofAdd (Finsupp.single j (μ j)) = weightCharacter μ := by
+  rw [weightCharacter, Finsupp.equivFunOnFinite_symm_eq_sum, ofAdd_sum]
 
 @[simp]
 theorem toAdd_weightCharacter (μ : σ → ℤ) (j : σ) :
@@ -148,25 +157,10 @@ theorem closure_range_weightCharacter_eq_top_iff {η : Type*} (wt : η → σ �
       (Submodule.span ℤ (Set.range wt)) = Submodule.span ℤ (Set.range f) := by
     rw [Submodule.map_span, ← Set.range_comp]
     rfl
-  have hpre : Multiplicative.toAdd ⁻¹' Set.range f =
-      Set.range fun x => weightCharacter (wt x) := by
-    ext y
-    simp only [Set.mem_preimage, Set.mem_range, weightCharacter, hf]
-    constructor
-    · rintro ⟨x, hx⟩
-      exact ⟨x, congrArg Multiplicative.ofAdd hx⟩
-    · rintro ⟨x, rfl⟩
-      exact ⟨x, rfl⟩
   have hgroup : Subgroup.closure (Set.range fun x => weightCharacter (wt x)) = ⊤ ↔
       AddSubgroup.closure (Set.range f) = ⊤ := by
-    constructor
-    · intro h
-      apply AddSubgroup.toSubgroup.injective
-      rw [AddSubgroup.toSubgroup_closure, hpre, h]
-      rfl
-    · intro h
-      rw [← hpre, ← AddSubgroup.toSubgroup_closure, h]
-      rfl
+    simpa only [weightCharacter, hf, Function.comp_def] using
+      Subgroup.closure_range_ofAdd_comp_eq_top_iff f
   have hadd : AddSubgroup.closure (Set.range f) = ⊤ ↔
       Submodule.span ℤ (Set.range f) = ⊤ := by
     constructor

@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MaximalCompact
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.GLPos.Basic
 import TauCeti.Topology.Algebra.OrthogonalGroup
 import TauCeti.Topology.Algebra.Star.Unitary
+import TauCeti.Topology.Connected.Sign
 
 /-!
 # The connected components of the general linear group
@@ -159,16 +160,8 @@ and those of negative determinant. -/
 theorem natCard_connectedComponents_real [Nonempty n] :
     Nat.card (ConnectedComponents (GL n ℝ)) = 2 := by
   obtain ⟨r, hr⟩ := det_surjective (n := n) (R := ℝ) (-1)
-  refine Nat.card_eq_two_iff.2 ⟨(1 : GL n ℝ), r, ?_, Set.eq_univ_of_forall fun c ↦ ?_⟩
-  · rw [Ne, ConnectedComponents.coe_eq_coe', mem_connectedComponent_iff_det_mul_pos, hr]
-    norm_num
-  obtain ⟨g, rfl⟩ := ConnectedComponents.surjective_coe c
-  rw [Set.mem_insert_iff, Set.mem_singleton_iff, ConnectedComponents.coe_eq_coe',
-    ConnectedComponents.coe_eq_coe', mem_connectedComponent_iff_det_mul_pos,
-    mem_connectedComponent_iff_det_mul_pos, map_one, hr]
-  rcases (det g).ne_zero.lt_or_gt with hg | hg
-  · exact Or.inr (by simpa using hg)
-  · exact Or.inl (by simpa using hg)
+  exact TauCeti.natCard_connectedComponents_eq_two_of_mem_connectedComponent_iff_mul_pos
+    (fun _ _ ↦ mem_connectedComponent_iff_det_mul_pos) (a := 1) (by simp) (b := r) (by simp [hr])
 
 end Real
 

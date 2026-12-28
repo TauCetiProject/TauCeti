@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Set.Card
 public import Mathlib.Logic.Equiv.Fin.Basic
 public import Mathlib.MeasureTheory.SetAlgebra
 public import Mathlib.Order.WithBot
 import Mathlib.Data.Set.Piecewise
+import Mathlib.Logic.Equiv.Fin.Rotate
+import TauCeti.Data.Set.Card
 
 /-!
 # O-minimal structures
@@ -50,6 +53,9 @@ first factor are read in `Fin.append` coordinates.
   definable set over a point `x` is definable.
 * `TauCeti.OMinimalStructure.Definable.setOf_cons_mem`: the vertical fibre `{t | Fin.cons t y ∈ A}`
   of a definable set over a point `y` is definable.
+* `TauCeti.OMinimalStructure.Definable.setOf_le_encard`: the points over which the vertical fibre of
+  a definable set has at least `k` elements form a definable set, and
+  (`TauCeti.OMinimalStructure.Definable.setOf_encard_eq`) so do those over which it has exactly `k`.
 * `TauCeti.OMinimalStructure.definable_singleton`, `TauCeti.OMinimalStructure.definable_of_finite`:
   points, hence finite sets, are definable, so definability allows parameters from `R`.
 * `TauCeti.OMinimalStructure.DefinableMapOn.definable_image`,
@@ -57,8 +63,12 @@ first factor are read in `Fin.append` coordinates.
   `TauCeti.OMinimalStructure.DefinableMapOn.comp`: for a map `f` definable on `A`, the image
   `f '' A` and, for definable `B`, the preimage `A ∩ f ⁻¹' B` taken within `A` are definable, and
   definable maps compose.
+* `TauCeti.OMinimalStructure.DefinableMapOn.exists_leftInvOn`: a definable map that is injective on
+  `A` has a definable left inverse on `A`.
 * `TauCeti.OMinimalStructure.definableMapOn_iff_forall_definableFunOn`: on a definable set, a map
   into `Rᵏ` is definable exactly when each of its coordinates is.
+* `TauCeti.OMinimalStructure.DefinableMapOn.append`: two definable maps are the blocks of a
+  definable map.
 * `TauCeti.OMinimalStructure.DefinableFunOn.definable_inter_setOf_lt`,
   `TauCeti.OMinimalStructure.DefinableFunOn.definable_inter_setOf_eq`: the part of `A` where one
   function definable on `A` is smaller than another, or equal to it, is definable.
@@ -68,6 +78,8 @@ first factor are read in `Fin.append` coordinates.
   `TauCeti.OMinimalStructure.DefinableFunOn.exists_eqOn_univ_one`: a function definable on `A`
   agrees on `A` with a function definable on the whole space, for functions of several variables and
   for functions `R → R`.
+* `TauCeti.OMinimalStructure.Definable.exists_isLeast_fiber`: the least elements of the vertical
+  fibres of a definable set, where they exist, are the values of a definable function.
 * `TauCeti.OMinimalStructure.DefinableFunOn.comp₂`: a binary operation with definable graph
   preserves definable functions; in particular (`TauCeti.OMinimalStructure.DefinableFunOn.add`,
   `TauCeti.OMinimalStructure.DefinableFunOn.mul`) sums and products of definable functions are
@@ -339,6 +351,13 @@ theorem Definable.image_comp {s : Set (Fin n → R)} (hs : S.Definable n s)
   exact ((hs.preimage_comp_castLE h).inter
     (Definable.iInter fun j => S.definable_setOf_eq _ _ _)).image_comp_addNat
 
+/-- For a definable `s`, the condition `Fin.cons (x i) (x ∘ ι) ∈ s` on `x` is definable: coordinate
+`i` of `x` is used as the height and the coordinates `ι` as the point of the base. -/
+theorem Definable.setOf_cons_comp_mem {s : Set (Fin (n + 1) → R)} (hs : S.Definable (n + 1) s)
+    (i : Fin m) (ι : Fin n → Fin m) :
+    S.Definable m {x | (Fin.cons (x i) (x ∘ ι) : Fin (n + 1) → R) ∈ s} := by
+  simpa only [preimage, Fin.comp_cons] using hs.preimage_comp (Fin.cons i ι)
+
 /-- A set is definable if and only if its preimage under a permutation of coordinates is. -/
 theorem definable_preimage_comp_equiv_iff {s : Set (Fin n → R)} (e : Fin n ≃ Fin m) :
     S.Definable m ((· ∘ e) ⁻¹' s) ↔ S.Definable n s := by
@@ -465,6 +484,31 @@ theorem Definable.setOf_cons_const {p : (Fin (n + 1) → R) → Prop}
     (hp : S.Definable (n + 1) {z | p z}) (c : R) : S.Definable n {x | p (Fin.cons c x)} := by
   simpa using ((S.definable_setOf_eq_const 0 c).inter hp).exists_cons (p := fun z => z 0 = c ∧ p z)
 
+/-- For a definable `s`, the points `x` whose vertical fibre `{t | Fin.cons t x ∈ s}` has at least
+`k` elements form a definable set. -/
+theorem Definable.setOf_le_encard {s : Set (Fin (n + 1) → R)}
+    (hs : S.Definable (n + 1) s) (k : ℕ) :
+    S.Definable n {x | (k : ℕ∞) ≤ {t : R | (Fin.cons t x : Fin (n + 1) → R) ∈ s}.encard} := by
+  induction k generalizing n with
+  | zero => simp
+  | succ k ih =>
+    have h := (hs.inter (ih ((hs.setOf_cons_comp_mem 0 fun j => j.succ.succ).inter
+      (S.definable_setOf_lt 1 0)))).exists_cons
+    convert h using 1
+    ext x
+    simp only [natCast_add_one_le_encard_iff_exists_mem, mem_ofPred_eq, Function.comp_def,
+      Fin.cons_zero, Fin.cons_one, Fin.cons_succ, inter_def, mem_Ioi]
+
+/-- For a definable `s`, the points `x` whose vertical fibre `{t | Fin.cons t x ∈ s}` has exactly
+`k` elements form a definable set. -/
+theorem Definable.setOf_encard_eq {s : Set (Fin (n + 1) → R)}
+    (hs : S.Definable (n + 1) s) (k : ℕ) :
+    S.Definable n {x | {t : R | (Fin.cons t x : Fin (n + 1) → R) ∈ s}.encard = k} := by
+  convert (hs.setOf_le_encard k).diff (hs.setOf_le_encard (k + 1)) using 1
+  ext x
+  rw [Set.mem_sdiff, mem_ofPred_eq, mem_ofPred_eq, mem_ofPred_eq, Nat.cast_add_one,
+    ENat.add_one_le_iff (ENat.natCast_ne_top k), not_lt, and_comm, ← le_antisymm_iff]
+
 end Points
 
 /-! ### Definable maps -/
@@ -531,6 +575,22 @@ theorem union (hA : S.DefinableMapOn f A) (hB : S.DefinableMapOn f B) :
     S.DefinableMapOn f (A ∪ B) := by
   rw [definableMapOn_def, image_union]
   exact hA.definable_graph.union hB.definable_graph
+
+/-- A map definable and injective on `A` has a left inverse on `A` that is definable on the image
+of `A`. -/
+theorem exists_leftInvOn [Nonempty R] (hf : S.DefinableMapOn f A) (hinj : InjOn f A) :
+    ∃ g : (Fin k → R) → Fin m → R, S.DefinableMapOn g (f '' A) ∧ LeftInvOn g f A := by
+  have hg := hinj.leftInvOn_invFunOn
+  refine ⟨Function.invFunOn f A, ?_, hg⟩
+  -- The graph of the left inverse is the graph of `f` with the two blocks exchanged.
+  rw [definableMapOn_def, image_image]
+  convert hf.definable_graph.preimage_comp (finAddFlip (m := m) (n := k)) using 1
+  have hflip (x : Fin m → R) (y : Fin k → R) (z : Fin (k + m) → R) :
+      Fin.append x y = z ∘ finAddFlip ↔ Fin.append y x = z := by
+    simp [funext_iff, Fin.forall_fin_add, and_comm]
+  ext z
+  simp only [mem_image, mem_preimage, hflip]
+  exact exists_congr fun x => and_congr_right fun hx => by rw [hg hx]
 
 end DefinableMapOn
 
@@ -651,6 +711,17 @@ theorem definableFunOn_iff {f : (Fin m → R) → R} :
   · rintro ⟨x, hx, rfl⟩
     simpa using hx
 
+/-- A function is definable on `A` exactly when its graph, read with the value as coordinate `0`, is
+definable. -/
+theorem definableFunOn_iff_tail {f : (Fin m → R) → R} {A : Set (Fin m → R)} :
+    S.DefinableFunOn f A ↔
+      S.Definable (m + 1) {z | Fin.tail z ∈ A ∧ z 0 = f (Fin.tail z)} := by
+  rw [definableFunOn_iff, ← definable_preimage_comp_equiv_iff (finRotate (m + 1))]
+  have h (z : Fin (m + 1) → R) : Fin.init (z ∘ finRotate (m + 1)) = Fin.tail z := by
+    ext i
+    simp [Fin.init, Fin.tail]
+  simp [preimage, h]
+
 /-- Every function is definable on the empty set. -/
 @[simp]
 theorem definableFunOn_empty (f : (Fin m → R) → R) : S.DefinableFunOn f ∅ :=
@@ -706,6 +777,12 @@ theorem comp_tail (hf : S.DefinableFunOn f A) :
     S.DefinableFunOn (fun x => f (Fin.tail x)) {x : Fin (m + 1) → R | Fin.tail x ∈ A} :=
   definableFunOn_def.mpr (definableFunOn_def.mp hf).comp_tail
 
+/-- A function definable on `A`, applied to a selection `z ∘ ι` of coordinates of `z`, is definable
+on the set of `z` with `z ∘ ι ∈ A`. -/
+theorem comp_reindex {l : ℕ} (hf : S.DefinableFunOn f A) (ι : Fin m → Fin l) :
+    S.DefinableFunOn (fun z => f (z ∘ ι)) {z | z ∘ ι ∈ A} :=
+  hf.comp (definableMapOn_precomp (hf.definable.preimage_comp ι) ι) fun _ hz => hz
+
 end DefinableFunOn
 
 /-- A coordinate function `x ↦ x i` is definable on every definable set. -/
@@ -739,6 +816,30 @@ theorem DefinableFunOn.exists_eqOn_univ_one {A : Set R} {f : R → R}
   obtain ⟨g, hg, hgf⟩ := hf.exists_eqOn_univ
   have hx (x : Fin 1 → R) : (fun _ => x 0) = x := funext fun i => by rw [Subsingleton.elim i 0]
   exact ⟨fun t => g fun _ => t, by simpa only [hx] using hg, fun t ht => hgf (x := fun _ => t) ht⟩
+
+/-- For a definable `s` there is a definable function whose value at `x` is the least element of the
+vertical fibre `{t | Fin.cons t x ∈ s}` whenever this fibre has a least element. -/
+theorem Definable.exists_isLeast_fiber [Nonempty R] {s : Set (Fin (n + 1) → R)}
+    (hs : S.Definable (n + 1) s) :
+    ∃ f : (Fin n → R) → R, S.DefinableFunOn f univ ∧
+      ∀ x : Fin n → R, (∃ t, IsLeast {t : R | (Fin.cons t x : Fin (n + 1) → R) ∈ s} t) →
+        IsLeast {t : R | (Fin.cons t x : Fin (n + 1) → R) ∈ s} (f x) := by
+  choose! f hf using fun (x : Fin n → R)
+    (h : ∃ t, IsLeast {t : R | (Fin.cons t x : Fin (n + 1) → R) ∈ s} t) => h
+  have hdef : S.DefinableFunOn f
+      {x | ∃ t, IsLeast {t : R | (Fin.cons t x : Fin (n + 1) → R) ∈ s} t} := by
+    rw [definableFunOn_iff_tail]
+    convert hs.inter (((hs.setOf_cons_comp_mem 0 fun j => j.succ.succ).setOf_imp
+      (S.definable_setOf_le 1 0)).forall_cons) using 1
+    ext z
+    obtain ⟨t, x, rfl⟩ : ∃ t x, z = Fin.cons t x := ⟨z 0, Fin.tail z, (Fin.cons_self_tail z).symm⟩
+    simp only [mem_ofPred_eq, mem_inter_iff, Fin.tail_cons, Fin.cons_zero, Fin.cons_one,
+      Function.comp_def, Fin.cons_succ]
+    refine ⟨fun ⟨hx, ht⟩ => ht ▸ hf x hx, fun h => ?_⟩
+    have ht : IsLeast {t : R | (Fin.cons t x : Fin (n + 1) → R) ∈ s} t := ⟨h.1, fun r => h.2 r⟩
+    exact ⟨⟨t, ht⟩, ht.unique (hf x ⟨t, ht⟩)⟩
+  obtain ⟨g, hg, hgf⟩ := hdef.exists_eqOn_univ
+  exact ⟨g, hg, fun x hx => hgf hx ▸ hf x hx⟩
 
 /-- Each coordinate of a map definable on `A` is definable on `A`. -/
 theorem DefinableMapOn.definableFunOn_apply {f : (Fin m → R) → Fin k → R}
@@ -787,6 +888,15 @@ theorem DefinableFunOn.definableMapOn_finCons {f : (Fin m → R) → R} {g : (Fi
     S.DefinableMapOn (fun x => (Fin.cons (f x) (g x) : Fin (k + 1) → R)) A :=
   (definableMapOn_iff_forall_definableFunOn hf.definable).mpr <|
     Fin.cases (by simpa using hf) fun i => by simpa using hg.definableFunOn_apply i
+
+/-- Two maps definable on `A` are the blocks of a map definable on `A`, read in `Fin.append`
+coordinates. -/
+theorem DefinableMapOn.append {l : ℕ} {f : (Fin m → R) → Fin k → R} {g : (Fin m → R) → Fin l → R}
+    (hf : S.DefinableMapOn f A) (hg : S.DefinableMapOn g A) :
+    S.DefinableMapOn (fun x => Fin.append (f x) (g x)) A :=
+  (definableMapOn_iff_forall_definableFunOn hf.definable).mpr <| Fin.addCases
+    (fun i => by simpa using hf.definableFunOn_apply i)
+    fun i => by simpa using hg.definableFunOn_apply i
 
 /-- The vertical fibre `{t | Fin.cons t y ∈ s}` of a definable set over a point `y`, read as a
 subset of `R¹`, is definable. -/
@@ -841,6 +951,15 @@ theorem DefinableFunOn.add [Add R] (hadd : S.Definable 3 {x | x 2 = x 0 + x 1})
     {f g : (Fin m → R) → R} (hf : S.DefinableFunOn f A) (hg : S.DefinableFunOn g A) :
     S.DefinableFunOn (fun x => f x + g x) A :=
   (definableFunOn_univ_iff_definable_graph.mpr hadd).comp₂ hf hg
+
+/-- The multiples `k • f` of a function `f` definable on `A` are definable on `A`, provided the
+graph of addition is definable. -/
+theorem DefinableFunOn.nsmul [AddMonoid R] (hadd : S.Definable 3 {x | x 2 = x 0 + x 1})
+    {f : (Fin m → R) → R} (hf : S.DefinableFunOn f A) (k : ℕ) :
+    S.DefinableFunOn (fun x => k • f x) A := by
+  induction k with
+  | zero => simpa using definableFunOn_const hf.definable 0
+  | succ k ih => simpa only [succ_nsmul] using ih.add hadd hf
 
 /-- The product of two functions definable on `A` is definable on `A`, provided the graph of
 multiplication is definable. -/

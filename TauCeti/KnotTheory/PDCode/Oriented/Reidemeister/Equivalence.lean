@@ -68,6 +68,8 @@ is not proved here.
   writhe-normalized Kauffman bracket, over every commutative ring.
 * `TauCeti.OrientedPDCode.ReidemeisterEquiv.componentCount_eq`: they have the same number of
   components.
+* `TauCeti.OrientedPDCode.reidemeisterEquiv_of_crossingSlot_rotations`: reading each
+  crossing from a chosen slot gives a Reidemeister equivalent code.
 * `TauCeti.OrientedPDCode.not_reidemeisterEquiv_rightHandedTrefoilPDCode_unknot` and
   `TauCeti.OrientedPDCode.not_reidemeisterEquiv_rightHandedTrefoilPDCode_mirror`: the right-handed
   trefoil is neither Reidemeister equivalent to the unknot nor to its mirror image.
@@ -247,6 +249,72 @@ theorem reidemeisterEquiv_adjoinTwoCircleClasp (D : OrientedPDCode n) (o₁ o₂
 theorem reidemeisterEquiv_reidemeisterThree (D : OrientedPDCode n) (c : Fin 3 ↪ Fin n)
     (h : D.HasReidemeisterThreeTriangle c) : ReidemeisterEquiv D (D.reidemeisterThree c) :=
   (IsReidemeisterMove.reidemeisterThree D c h).reidemeisterEquiv
+
+/-- The prescribed rotations on a finite set of crossings can be realized by Reidemeister moves. -/
+private theorem exists_crossingSlot_rotations (E : OrientedPDCode n) (k : Fin n → ℕ)
+    (S : Finset (Fin n)) :
+    ∃ G : OrientedPDCode n, ReidemeisterEquiv E G ∧
+      (∀ c s, G.halfEdge (PDCode.crossingSlotEquiv n (c, s)) =
+        E.halfEdge (PDCode.crossingSlotEquiv n (c, s + (if c ∈ S then k c else 0) • 1))) ∧
+      (∀ c, G.overPair c = (E.overPair c ^^ decide ((if c ∈ S then k c else 0) % 2 = 1))) ∧
+      G.edgePair = E.edgePair ∧ G.orientation = E.orientation ∧
+      G.crossinglessComponents = E.crossinglessComponents := by
+  classical
+  induction S using Finset.induction_on with
+  | empty => exact ⟨E, .refl _, by simp, by simp, rfl, rfl, rfl⟩
+  | insert i S hi ih =>
+    obtain ⟨G, hG, hhalf, hover, hedge, horient, hcircles⟩ := ih
+    let F := (fun D : OrientedPDCode n ↦ D.rotateCrossing i)^[k i] G
+    refine ⟨F, hG.trans (reidemeisterEquiv_iterate_rotateCrossing G i (k i)), ?_, ?_, ?_, ?_, ?_⟩
+    · intro c s
+      dsimp only [F]
+      rw [toPDCode_iterate_rotateCrossing]
+      by_cases hc : c = i
+      · subst c
+        rw [PDCode.iterate_rotateCrossing_crossing_self, hhalf]
+        simp [hi]
+      · rw [PDCode.iterate_rotateCrossing_crossing_of_ne _ _ _ hc, hhalf]
+        simp [hc]
+    · intro c
+      dsimp only [F]
+      rw [toPDCode_iterate_rotateCrossing]
+      by_cases hc : c = i
+      · subst c
+        rw [PDCode.iterate_rotateCrossing_overPair_self, hover]
+        simp [hi]
+      · rw [PDCode.iterate_rotateCrossing_overPair_of_ne _ _ _ hc, hover]
+        simp [hc]
+    · simpa [F] using hedge
+    · simpa [F] using horient
+    · simpa [F] using hcircles
+
+/-- If `F` reads each crossing of `E` from a chosen slot, with the corresponding over-pair
+indicator, and has the same arcs, half-edge directions and crossing-free circles, then `E` and
+`F` are Reidemeister equivalent. -/
+theorem reidemeisterEquiv_of_crossingSlot_rotations {E F : OrientedPDCode n} (k : Fin n → ℕ)
+    (hhalf : ∀ c s, F.halfEdge (PDCode.crossingSlotEquiv n (c, s)) =
+      E.halfEdge (PDCode.crossingSlotEquiv n (c, s + k c • 1)))
+    (hover : ∀ c, F.overPair c = (E.overPair c ^^ decide (k c % 2 = 1)))
+    (hedge : F.edgePair = E.edgePair) (horient : F.orientation = E.orientation)
+    (hcircles : F.crossinglessComponents = E.crossinglessComponents) :
+    ReidemeisterEquiv E F := by
+  obtain ⟨G, hG, hhalfG, hoverG, hedgeG, horientG, hcirclesG⟩ :=
+    exists_crossingSlot_rotations E k Finset.univ
+  have hFG : F = G := by
+    apply OrientedPDCode.ext
+    · apply PDCode.ext
+      · refine Equiv.ext fun x ↦ ?_
+        obtain ⟨⟨c, s⟩, rfl⟩ := (PDCode.crossingSlotEquiv n).surjective x
+        rw [hhalf]
+        simpa only [Finset.mem_univ, ↓reduceIte] using (hhalfG c s).symm
+      · exact hedge.trans hedgeG.symm
+      · rw [← F.card_crossinglessComponents, ← G.card_crossinglessComponents, hcircles, hcirclesG]
+      · funext c
+        rw [hover]
+        simpa only [Finset.mem_univ, ↓reduceIte] using (hoverG c).symm
+    · exact horient.trans horientG.symm
+    · exact hcircles.trans hcirclesG.symm
+  exact hFG.symm ▸ hG
 
 /-- Every generating move keeps the Jones polynomial. -/
 theorem IsReidemeisterMove.jonesPolynomial_eq {x y : Σ n, OrientedPDCode n}

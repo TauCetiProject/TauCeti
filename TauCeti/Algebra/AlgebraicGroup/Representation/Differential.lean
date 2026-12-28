@@ -66,17 +66,8 @@ noncomputable def differential :
     ext x
     exact algEquivSelf_derivation_smul_apply r d x
   map_lie' {d e} := by
-    let a := (Bialgebra.CounitAlgebra.algEquivSelf R H R).toAlgHom
-    have h : toConv (a.toLinearMap ∘ₗ (⁅d, e⁆).toLinearMap) =
-        toConv (a.toLinearMap ∘ₗ d.toLinearMap) *
-            toConv (a.toLinearMap ∘ₗ e.toLinearMap) -
-          toConv (a.toLinearMap ∘ₗ e.toLinearMap) *
-            toConv (a.toLinearMap ∘ₗ d.toLinearMap) := by
-      rw [Derivation.coe_bracket, LinearMap.comp_sub,
-        LinearMap.algHom_comp_convMul_distrib, LinearMap.algHom_comp_convMul_distrib,
-        toConv_sub, toConv_ofConv, toConv_ofConv]
-    simp only [a, AlgEquiv.toAlgHom_toLinearMap] at h
-    rw [h, map_sub, map_mul, map_mul, LieRing.of_associative_ring_bracket]
+    rw [Derivation.toConv_algEquivSelf_comp_lie, map_sub, map_mul, map_mul,
+      LieRing.of_associative_ring_bracket]
 
 end
 

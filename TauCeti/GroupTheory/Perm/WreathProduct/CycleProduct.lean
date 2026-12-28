@@ -27,6 +27,10 @@ cycle products, together with the lengths of the cycles, determine the cycle typ
 permutation of `ι × Λ` that `w` induces: a cycle of `v` of length `ℓ` with cycle product `g`
 contributes the parts `a * ℓ`, for `a` running over the cycle lengths of `g` on `Λ`.
 
+For `D` and `ι` finite and `v` fixed, the cycle products at one point of each cycle of `v` take
+every tuple of values in `D` for equally many `f : ι → D`. This turns a sum over the base group of a
+product of functions of the cycle products into a product of sums over `D`.
+
 `Equiv.Perm.cycleProduct` is the product of a family along a cycle of a permutation `σ` read in the
 direction `i, σ i, σ² i, …`. The cycle product of `w = (f, v)` is that of the family `f` along
 `v⁻¹` (`TauCeti.WreathProduct.cycleProduct_eq_cycleProduct_inv`).
@@ -44,6 +48,8 @@ direction `i, σ i, σ² i, …`. The cycle product of `w = (f, v)` is that of t
   conjugate.
 * `TauCeti.WreathProduct.isConj_cycleProduct_of_sameCycle`: the cycle products at two points of
   one cycle are conjugate.
+* `TauCeti.WreathProduct.sum_prod_cycleProduct`: the sum over the base group of a product of
+  functions of the cycle products.
 * `TauCeti.WreathProduct.fullCycleType_imprimitiveToPerm` and
   `TauCeti.WreathProduct.parts_partition_imprimitiveToPerm`: the cycle type of a block permutation.
 
@@ -51,6 +57,13 @@ direction `i, σ i, σ² i, …`. The cycle product of `w = (f, v)` is that of t
 
 * G. James, A. Kerber, *The Representation Theory of the Symmetric Group*, Chapter 4.
 * I. G. Macdonald, *Symmetric Functions and Hall Polynomials*, 2nd ed., Chapter I, Appendix B.
+* R. P. Stanley, *Enumerative Combinatorics, Vol. 2*, Chapter 7, Appendix 2, p. 449.
+* `TauCeti.WreathProduct.sum_prod_cycleProduct` follows the statement of
+  `sum_prod_wreathCycleProduct` in
+  `EnumerativeCombinatorics/SymmetricGroupCharacter/WreathCycles.lean` of
+  [AxiomMath/EnumerativeCombinatorics](https://github.com/AxiomMath/EnumerativeCombinatorics) by
+  Colin Defant (Apache-2.0), commit `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`, where `D` is a
+  symmetric group and the cycles are indexed by a set of representatives.
 -/
 
 public section
@@ -161,6 +174,25 @@ theorem isConj_cycleProduct_of_sameCycle {w : WreathProduct D ι} {i j : ι}
   have hconj := cycleProduct_conj (w ^ k) w i
   rw [((Commute.refl w).zpow_left k).eq, mul_inv_cancel_right, hright] at hconj
   exact isConj_iff.mpr ⟨_, hconj.symm⟩
+
+/-- **The sum over the base group.** Let `v` be a permutation of a finite set `ι` and let `D` be a
+finite group. For functions `F q` on `D` indexed by the cycles `q` of `v`, fixed points included,
+take the product over `q` of the values of `F q` at the cycle product of `(f, v)` at the
+representative `q.out`. Its sum over all `f : ι → D` is the product of the sums of the `F q` over
+`D`, multiplied by `|D| ^ (|ι| - c)` for `c` the number of cycles of `v`. -/
+theorem sum_prod_cycleProduct [Fintype ι] [DecidableEq ι] [Fintype D] {S : Type*} [CommSemiring S]
+    (v : Perm ι) [Fintype (orbitRel.Quotient (Subgroup.zpowers v) ι)]
+    (F : orbitRel.Quotient (Subgroup.zpowers v) ι → D → S) :
+    ∑ f : ι → D, ∏ q, F q (cycleProduct (⟨f, v⟩ : WreathProduct D ι) q.out) =
+      (Fintype.card D : S) ^
+          (Fintype.card ι - Fintype.card (orbitRel.Quotient (Subgroup.zpowers v) ι)) *
+        ∏ q, ∑ g, F q g := by
+  classical
+  have hr : Pairwise fun q q' : orbitRel.Quotient (Subgroup.zpowers v) ι ↦
+      ¬v⁻¹.SameCycle q.out q'.out := fun q q' hne h ↦
+    hne ((v.existsUnique_sameCycle_orbitRel_out q'.out).unique (sameCycle_inv.mp h) (.refl v _))
+  simp only [cycleProduct_eq_cycleProduct_inv, Finset.prod_univ_sum, Fintype.piFinset_univ]
+  rw [sum_comp_cycleProduct v⁻¹ hr fun g ↦ ∏ q, F q (g q), nsmul_eq_mul, Nat.cast_pow]
 
 section Imprimitive
 

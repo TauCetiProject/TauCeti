@@ -76,7 +76,9 @@ slope grows its degree leaves every bounded window, which is why `SH_*(D²ⁿ) =
 
 ## Main results
 
-* `TauCeti.hamiltonianVectorField_imInnerSymplecticForm_mul_norm_sq`: `X_{a ‖z‖²}(z) = -2 a i z`.
+* `TauCeti.hamiltonianVectorField_imInnerSymplecticForm_mul_norm_sq`: `X_{a ‖z‖²}(z) = -2 a i z`,
+  a linear vector field, its own derivative
+  (`TauCeti.fderiv_hamiltonianVectorField_mul_norm_sq`).
 * `TauCeti.timeDependentHamiltonianFlow_mul_norm_sq`: its evolution is `z ↦ e^{-2 i a (t - s)} z`,
   with derivative `TauCeti.fderiv_timeDependentHamiltonianFlow_mul_norm_sq`.
 * `TauCeti.isFixedPt_timeDependentHamiltonianFlow_mul_norm_sq_iff`: the fixed points of the
@@ -143,6 +145,17 @@ theorem hamiltonianVectorField_imInnerSymplecticForm_mul_norm_sq (a : ℝ) :
   rw [hamiltonianVectorField_imInnerSymplecticForm_mul_norm_sq_eq_smul]
   funext z
   simp [AlmostComplexStructure.ofComplexModule_apply, mul_smul, ← Complex.coe_smul]
+
+/-- The Hamiltonian vector field `-2 a i z` of `a ‖z‖²` is linear, so it is its own derivative. -/
+theorem fderiv_hamiltonianVectorField_mul_norm_sq (a : ℝ) (y : G) :
+    fderiv ℝ ((imInnerSymplecticForm G).hamiltonianVectorField fun y ↦ a * ‖y‖ ^ 2) y =
+      (((-2 * a : ℝ) : ℂ) * I) • ContinuousLinearMap.id ℝ G := by
+  have h : (imInnerSymplecticForm G).hamiltonianVectorField (fun y ↦ a * ‖y‖ ^ 2) =
+      ⇑((((-2 * a : ℝ) : ℂ) * I) • ContinuousLinearMap.id ℝ G) := by
+    rw [hamiltonianVectorField_imInnerSymplecticForm_mul_norm_sq]
+    ext
+    simp
+  rw [h, ContinuousLinearMap.fderiv]
 
 /-- The constant loop at the origin is a one-periodic orbit of `a ‖z‖²`: the vector field vanishes
 there. -/

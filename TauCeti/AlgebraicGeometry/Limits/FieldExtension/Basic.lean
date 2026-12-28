@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Limits.Descent
 public import TauCeti.FieldTheory.IntermediateField.TensorSquare
-import Mathlib.AlgebraicGeometry.Noetherian
+import TauCeti.AlgebraicGeometry.Limits.FieldExtension.DirectedUnion
 import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 
 /-!
@@ -312,33 +312,8 @@ theorem Scheme.Hom.exists_isPullback_finiteSubextension {X : Scheme.{u}}
     ∃ (E : FiniteSubextension K L) (Y : Scheme.{u}) (g : Y ⟶ Spec (.of E.val))
       (_ : LocallyOfFinitePresentation g) (_ : QuasiCompact g) (_ : QuasiSeparated g)
       (a : X ⟶ Y), IsPullback a f g (Spec.algebraMap E.val L) := by
-  have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian f
-  have : LocallyOfFinitePresentation f :=
-    LocallyOfFinitePresentation.iff_locallyOfFiniteType.mpr inferInstance
-  have : QuasiSeparated f := QuasiSeparated.of_quasiSeparatedSpace f
-  let I := (FiniteSubextension K L)ᵒᵖ
-  let D : I ⥤ Scheme.{u} := (finiteSubextensionDiagram K L).op ⋙ Scheme.Spec
-  let E₀ : FiniteSubextension K L := ⟨⊥, inferInstance⟩
-  have (i : I) : IsAffine (D.obj i) := inferInstanceAs (IsAffine (Spec _))
-  have {i j : I} (t : i ⟶ j) : IsAffineHom (D.map t) := isAffineHom_of_isAffine _
-  let f' : X ⟶ (finiteSubextensionSpecCone K L).pt := f
-  let : LocallyOfFinitePresentation f' := ‹LocallyOfFinitePresentation f›
-  let : QuasiCompact f' := ‹QuasiCompact f›
-  let : QuasiSeparated f' := ‹QuasiSeparated f›
-  obtain ⟨i, _, Y, g, hfp, hqc, hqs, a, h⟩ :=
-    (isLimitFiniteSubextensionSpecCone K L).exists_isPullback_of_finitePresentation
-      (.op E₀) f'
-  let e : D.obj i ≅ Spec (.of i.unop.val) :=
-    eqToIso (congrArg Spec (finiteSubextensionDiagram_obj K L i.unop))
-  have he : (finiteSubextensionSpecCone K L).π.app i ≫ e.hom =
-      Spec.algebraMap i.unop.val L := finiteSubextensionSpecCone_π_app K L i.unop
-  have : LocallyOfFinitePresentation g := hfp
-  have : QuasiCompact g := hqc
-  have : QuasiSeparated g := hqs
-  refine ⟨i.unop, Y, g ≫ e.hom, inferInstance, inferInstance, inferInstance, a, ?_⟩
-  exact h.of_iso (Iso.refl X) (Iso.refl Y) (Iso.refl _) e
-    (by simp) ((Category.comp_id f').trans (Category.id_comp f').symm)
-    (Category.id_comp _).symm
-    (he.trans (Category.id_comp _).symm)
+  -- A finitely generated intermediate field of an algebraic extension is finite.
+  obtain ⟨E, ⟨s, rfl⟩, h⟩ := Scheme.Hom.exists_fg_isPullback (K := K) f
+  exact ⟨⟨IntermediateField.adjoin K (s : Set L), inferInstance⟩, h⟩
 
 end AlgebraicGeometry

@@ -133,6 +133,29 @@ theorem coord_affineBasis_eq_inner (hs : affineSpan ℝ (range s.points) = ⊤) 
       s.inner_vsub_facetNormal_eq_zero (s.mem_affineSpan_image_iff.2 hji)
         (s.altitudeFoot_mem_affineSpan_image_compl i), neg_zero, zero_div]
 
+/-- An affine map carrying the vertices of one simplex to those of another
+scales the normal component of each vector parallel to the first simplex by the
+ratio of corresponding heights. Neither simplex needs to span its ambient space. -/
+theorem inner_linear_facetNormal_div_height {W Q : Type*} [NormedAddCommGroup W]
+    [InnerProductSpace ℝ W] [MetricSpace Q] [NormedAddTorsor W Q]
+    (t : Simplex ℝ Q n) (f : P →ᵃ[ℝ] Q) (hf : ∀ j, f (s.points j) = t.points j)
+    (i : Fin (n + 1)) {v : V} (hv : v ∈ vectorSpan ℝ (range s.points)) :
+    ⟪f.linear v, t.facetNormal i⟫ / t.height i = ⟪v, s.facetNormal i⟫ / s.height i := by
+  rw [vectorSpan_eq_span_vsub_set_left ℝ (mem_range_self i)] at hv
+  induction hv using Submodule.span_induction with
+  | mem v hv =>
+    obtain ⟨_, ⟨j, rfl⟩, rfl⟩ := hv
+    rcases eq_or_ne j i with rfl | hji
+    · simp
+    rw [f.linear_apply_vsub, hf, hf,
+      t.inner_points_vsub_facetNormal (t.mem_affineSpan_image_iff.mpr hji),
+      s.inner_points_vsub_facetNormal (s.mem_affineSpan_image_iff.mpr hji)]
+    simp [(s.height_pos i).ne', (t.height_pos i).ne']
+  | zero => simp
+  | add x y _ _ hx hy => rw [map_add, inner_add_left, inner_add_left, add_div, add_div, hx, hy]
+  | smul a x _ hx => rw [map_smul, real_inner_smul_left, real_inner_smul_left,
+      mul_div_assoc, mul_div_assoc, hx]
+
 section HalfSpace
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]

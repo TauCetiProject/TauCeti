@@ -28,7 +28,11 @@ A linear map from a finitely generated module to `P ⊗[R] Q` takes values in th
 for some finitely generated submodule `N` of `Q`. If a semiring `S` acts on `P`, commuting with `R`,
 this holds for `S`-linear maps from finitely generated `S`-modules.
 
-The tensor product of a finitely generated module with a finite module is a finite type.
+The values of an element of `M ⊗[R] N` at all linear maps `N → A` lie in one finitely generated
+submodule of `A ⊗[R] M` (`TensorProduct.exists_fg_forall_comm_lTensor_mem`).
+
+The tensor product of a finitely generated module with a finite module is a finite type, and its
+tensor product with a Noetherian module is Noetherian (`TensorProduct.isNoetherian_of_finite`).
 
 Along a faithfully flat extension of scalars, a Noetherian submodule of `L ⊗[K] M` has a finitely
 generated inverse image in `M` (`Submodule.finite_comap_mk_one`).
@@ -118,6 +122,19 @@ instance finite_tensorProduct {R M N : Type*} [CommSemiring R] [AddCommMonoid M]
       (TensorProduct.piScalarRight R R N (Fin n))).symm.toEquiv
   exact .of_surjective (f.rTensor N) (LinearMap.rTensor_surjective N hf)
 
+/-- The tensor product of a finitely generated module with a Noetherian module is Noetherian: it is
+a quotient of `N ⊗[R] (Fin n → R)`, that is of `Fin n → N`. This fails over semirings: `ℕ` is a
+Noetherian `ℕ`-module, but `(ℕ × ℕ) ⊗[ℕ] ℕ ≃ ℕ × ℕ` is not. -/
+instance _root_.TensorProduct.isNoetherian_of_finite {R Q N : Type*} [CommRing R]
+    [AddCommGroup Q] [Module R Q] [AddCommGroup N] [Module R N] [Module.Finite R Q]
+    [IsNoetherian R N] : IsNoetherian R (Q ⊗[R] N) := by
+  obtain ⟨n, s, hs⟩ := Module.Finite.exists_fin' R Q
+  have : IsNoetherian R (N ⊗[R] (Fin n → R)) :=
+    isNoetherian_of_linearEquiv (TensorProduct.piScalarRight R R N (Fin n)).symm
+  exact isNoetherian_of_surjective ((TensorProduct.comm R N Q).toLinearMap ∘ₗ s.lTensor N)
+    (LinearMap.range_eq_top.mpr
+      ((TensorProduct.comm R N Q).surjective.comp (LinearMap.lTensor_surjective N hs)))
+
 /-- The inverse image in `M` of a Noetherian submodule of a faithfully flat scalar extension
 `L ⊗[K] M` is a finite module. In particular, finite-dimensional subspaces pull back to
 finite-dimensional subspaces along a field extension. -/
@@ -131,5 +148,24 @@ theorem _root_.Submodule.finite_comap_mk_one {K L M : Type*} [CommRing K] [CommR
   have : Module.Finite L (L ⊗[K] A) :=
     Module.Finite.equiv (Submodule.toBaseChange.toLinearEquiv L A).symm
   exact Module.Finite.of_finite_tensorProduct_of_faithfullyFlat L
+
+/-- The values in `A ⊗[R] M` of a tensor `t : M ⊗[R] N` at all linear maps `φ : N → A` lie in one
+finitely generated submodule. -/
+theorem _root_.TensorProduct.exists_fg_forall_comm_lTensor_mem {R M N : Type*} (A : Type*)
+    [CommSemiring R] [Semiring A] [Algebra R A] [AddCommMonoid M] [Module R M] [AddCommMonoid N]
+    [Module R N] (t : M ⊗[R] N) :
+    ∃ P : Submodule A (A ⊗[R] M), P.FG ∧
+      ∀ φ : N →ₗ[R] A, TensorProduct.comm R M A (φ.lTensor M t) ∈ P := by
+  induction t with
+  | add x y hx hy =>
+    obtain ⟨P, hP, hx⟩ := hx
+    obtain ⟨Q, hQ, hy⟩ := hy
+    refine ⟨P ⊔ Q, hP.sup hQ, fun φ ↦ ?_⟩
+    rw [map_add, map_add]
+    exact Submodule.add_mem_sup (hx φ) (hy φ)
+  | tmul m n =>
+    refine ⟨.span A {(1 : A) ⊗ₜ[R] m}, Submodule.fg_span_singleton _, fun φ ↦ ?_⟩
+    rw [LinearMap.lTensor_tmul, TensorProduct.comm_tmul]
+    exact Submodule.mem_span_singleton.2 ⟨φ n, (TensorProduct.tmul_eq_smul_one_tmul _ _).symm⟩
 
 end TauCeti

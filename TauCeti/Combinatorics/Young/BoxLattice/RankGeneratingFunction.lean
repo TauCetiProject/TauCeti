@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Young.BoxLattice.Basic
+public import TauCeti.Order.Grade.RankGenFun
 public import TauCeti.RingTheory.Polynomial.GaussianBinomial.Basic
 
 import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Algebra.Polynomial.Coeff
 
 /-!
 # The rank-generating function of Young's lattice `L(m, n)`
@@ -27,7 +27,8 @@ These rank numbers are the coefficients whose symmetry and unimodality are Sylve
 
 ## Main results
 
-* `TauCeti.YoungBox.sum_X_pow_grade_eq_gaussianPoly`: `∑_λ t ^ |λ| = [m+n m]` over `L(m, n)`.
+* `TauCeti.YoungBox.rankGenFun_eq_gaussianPoly`: the rank-generating function `∑_λ t ^ |λ|` of
+  `L(m, n)` is `[m+n m]`.
 * `TauCeti.YoungBox.card_filter_grade_eq_coeff_gaussianPoly`: the number of partitions in
   `L(m, n)` with `j` boxes is the coefficient of `t ^ j` in `[m+n m]`.
 
@@ -108,8 +109,10 @@ private theorem grade_succParts (l : YoungBox (m + 1) n) :
 
 /-- **The rank-generating function of Young's lattice**: summing `t ^ |λ|` over the partitions
 `λ` in `L(m, n)` gives the Gaussian polynomial `[m+n m]`. -/
-theorem sum_X_pow_grade_eq_gaussianPoly (m n : ℕ) :
-    ∑ l : YoungBox m n, (X : ℕ[X]) ^ grade ℕ l = gaussianPoly (m + n) m := by
+@[simp]
+theorem rankGenFun_eq_gaussianPoly (m n : ℕ) :
+    rankGenFun ℕ (YoungBox m n) = gaussianPoly (m + n) m := by
+  simp only [rankGenFun_def]
   induction m generalizing n with
   | zero =>
     rw [Fintype.sum_subsingleton _ ⊥]
@@ -133,8 +136,7 @@ theorem sum_X_pow_grade_eq_gaussianPoly (m n : ℕ) :
 is the coefficient of `t ^ j` in the Gaussian polynomial `[m+n m]`. -/
 theorem card_filter_grade_eq_coeff_gaussianPoly (m n j : ℕ) :
     #{l : YoungBox m n | grade ℕ l = j} = (gaussianPoly (m + n) m).coeff j := by
-  rw [← sum_X_pow_grade_eq_gaussianPoly, finsetSum_coeff]
-  simp [coeff_X_pow, eq_comm]
+  rw [← rankGenFun_eq_gaussianPoly, coeff_rankGenFun, Nat.cast_id]
 
 end YoungBox
 

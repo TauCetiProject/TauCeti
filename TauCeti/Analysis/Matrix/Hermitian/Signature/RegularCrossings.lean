@@ -215,20 +215,6 @@ theorem sigNeg_sub_sigNeg_eq_finsum_sigPos_sub_sigNeg_crossingForm (hab : a ≤ 
 
 /-! ### Degenerate endpoints -/
 
-omit [FiniteDimensional ℝ E] in
-/-- Two nondegenerate symmetric forms with the same negative index have the same signature. -/
-private theorem sigPos_sub_sigNeg_eq_of_sigNeg_eq {B C : E →L[ℝ] E →L[ℝ] ℝ}
-    (hBs : B.toBilinForm.IsSymm) (hB : B.toBilinForm.Nondegenerate) (hCs : C.toBilinForm.IsSymm)
-    (hC : C.toBilinForm.Nondegenerate)
-    (h : sigNeg B.toBilinForm.toQuadraticMap = sigNeg C.toBilinForm.toQuadraticMap) :
-    (sigPos B.toBilinForm.toQuadraticMap : ℤ) - sigNeg B.toBilinForm.toQuadraticMap =
-      (sigPos C.toBilinForm.toQuadraticMap : ℤ) - sigNeg C.toBilinForm.toQuadraticMap := by
-  have hB' := QuadraticForm.sigPos_add_sigNeg_of_nondegenerate _
-    ((LinearMap.BilinForm.nondegenerate_toQuadraticMap_iff hBs).2 hB)
-  have hC' := QuadraticForm.sigPos_add_sigNeg_of_nondegenerate _
-    ((LinearMap.BilinForm.nondegenerate_toQuadraticMap_iff hCs).2 hC)
-  omega
-
 /-- Near a nondegenerate point `t₀` of a path continuous and symmetric on `s`, the path is
 nondegenerate, within `s`, and keeps the signature of `V t₀`. -/
 private theorem eventually_nhdsWithin_sigPos_sub_sigNeg_eq {s : Set ℝ} (hc : ContinuousOn V s)
@@ -238,16 +224,17 @@ private theorem eventually_nhdsWithin_sigPos_sub_sigNeg_eq {s : Set ℝ} (hc : C
         sigNeg (V t).toBilinForm.toQuadraticMap =
       (sigPos (V t₀).toBilinForm.toQuadraticMap : ℤ) - sigNeg (V t₀).toBilinForm.toQuadraticMap ∧
         (V t).toBilinForm.Nondegenerate := by
-  have hnd' : ∀ᶠ t in 𝓝[s] t₀, (V t).toBilinForm.Nondegenerate :=
-    (hc t₀ ht₀).eventually (isOpen_setOf_nondegenerate_toBilinForm.mem_nhds hnd)
-  -- The negative index is locally constant at `t₀` along the subspace `s`.
-  have hneg : ∀ᶠ t in 𝓝[s] t₀, sigNeg (V t).toBilinForm.toQuadraticMap =
-      sigNeg (V t₀).toBilinForm.toQuadraticMap := by
+  have h : ∀ᶠ t in 𝓝[s] t₀, (V t).toBilinForm.Nondegenerate ∧
+      sigPos (V t).toBilinForm.toQuadraticMap = sigPos (V t₀).toBilinForm.toQuadraticMap ∧
+      sigNeg (V t).toBilinForm.toQuadraticMap = sigNeg (V t₀).toBilinForm.toQuadraticMap := by
     rw [nhdsWithin_eq_map_subtypeVal ht₀, eventually_map]
-    exact eventually_sigNeg_toBilinForm_eq_of_continuousAt (V := s.domRestrict V) (x := ⟨t₀, ht₀⟩)
-      (hsymm t₀ ht₀) hc.domRestrict.continuousAt hnd
-  filter_upwards [hnd', hneg, self_mem_nhdsWithin] with t ht hnt hts
-  exact ⟨sigPos_sub_sigNeg_eq_of_sigNeg_eq (hsymm t hts) ht (hsymm t₀ ht₀) hnd hnt, ht⟩
+    have hc₀ : ContinuousAt (s.domRestrict V) ⟨t₀, ht₀⟩ := hc.domRestrict.continuousAt
+    have hs₀ : (s.domRestrict V ⟨t₀, ht₀⟩).toBilinForm.IsSymm := hsymm t₀ ht₀
+    exact (hc₀.eventually_toBilinForm_nondegenerate hnd).and
+      ((eventually_sigPos_toBilinForm_eq_of_continuousAt hs₀ hc₀ hnd).and
+        (eventually_sigNeg_toBilinForm_eq_of_continuousAt hs₀ hc₀ hnd))
+  filter_upwards [h] with t ⟨ht, hpos, hneg⟩
+  exact ⟨by rw [hpos, hneg], ht⟩
 
 /-- Just after the left endpoint of `[a, b]`, a path with a regular crossing or no crossing at `a`
 is nondegenerate, and its signature is that of `V a` plus the signature of the crossing form. -/

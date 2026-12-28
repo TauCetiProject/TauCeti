@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 public import TauCeti.Geometry.Manifold.Instances.Icc.CollaredSmoothTransition
 public import TauCeti.Geometry.Manifold.Diffeomorph.NormedSpace
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.Diffeomorph
+public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Prod
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.SmoothAmbientIsotopy.Basic
 public import TauCeti.Topology.Homotopy.CollaredTrack
 public import TauCeti.Geometry.Manifold.SmoothIsotopy.Track
@@ -314,47 +315,14 @@ theorem trans_apply_of_lt [FiniteDimensional ℝ E'] (F : Concordance f g) (G : 
 
 /-! ### Diffeotopies -/
 
-/-- The diffeomorphism `(y, t) ↦ (Φ (ρ t, y), t)` of `N × ℝ`, where `ρ` is the smooth transition
-from `0` to `1`. -/
-private def traceDiffeomorph (Φ : Diffeotopy J n N) (hn : n ≤ ∞) :
-    (N × ℝ) ≃ₘ^n⟮J.prod 𝓘(ℝ), J.prod 𝓘(ℝ)⟯ (N × ℝ) where
-  toFun p := (Φ (collaredSmoothTransitionUnit p.2, p.1), p.2)
-  invFun p := ((Φ.toDiffeomorph.symm (collaredSmoothTransitionUnit p.2, p.1)).2, p.2)
-  left_inv p := by
-    set q := (collaredSmoothTransitionUnit p.2, p.1)
-    have hp : (q.1, (Φ.toDiffeomorph q).2) = Φ.toDiffeomorph q := (Φ.toDiffeomorph_apply q).symm
-    ext
-    · simp only [Diffeotopy.coe_apply]
-      rw [hp, Φ.toDiffeomorph.symm_apply_apply]
-    · rfl
-  right_inv p := by
-    set q := (collaredSmoothTransitionUnit p.2, p.1)
-    have hp : (q.1, (Φ.toDiffeomorph.symm q).2) = Φ.toDiffeomorph.symm q :=
-      (Φ.toDiffeomorph_symm_apply q).symm
-    ext
-    · simp only [Diffeotopy.coe_apply]
-      rw [hp, Φ.toDiffeomorph.apply_symm_apply]
-    · rfl
-  contMDiff_toFun :=
-    (Φ.contMDiff.comp (((contMDiff_collaredSmoothTransitionUnit hn).comp contMDiff_snd).prodMk
-      contMDiff_fst)).prodMk contMDiff_snd
-  contMDiff_invFun :=
-    (contMDiff_snd.comp (Φ.toDiffeomorph.symm.contMDiff.comp
-      (((contMDiff_collaredSmoothTransitionUnit hn).comp contMDiff_snd).prodMk
-        contMDiff_fst))).prodMk contMDiff_snd
-
-omit [IsManifold J n N] in
-@[simp]
-private theorem traceDiffeomorph_apply (Φ : Diffeotopy J n N) (hn : n ≤ ∞) (p : N × ℝ) :
-    traceDiffeomorph Φ hn p = (Φ (collaredSmoothTransitionUnit p.2, p.1), p.2) :=
-  (rfl)
-
 /-- The **trace of a diffeotopy** `Φ` of `N`: the concordance `(x, t) ↦ (Φ (ρ t, f x), t)` from `f`
 to its image under the final diffeomorphism of `Φ`, where
 `ρ(t) = Real.smoothTransition (2 * t - 1 / 2)`. -/
 def ofDiffeotopy (hn : n ≤ ∞) (Φ : Diffeotopy J n N) (f : SmoothEmbedding I J n M N) :
     Concordance f (f.transDiffeomorph Φ.final) where
-  toSmoothEmbedding := (f.prodMap SmoothEmbedding.id).transDiffeomorph (traceDiffeomorph Φ hn)
+  toSmoothEmbedding :=
+    (f.prodMap SmoothEmbedding.id).transDiffeomorph
+      (Φ.sliceProdLeft (contMDiff_collaredSmoothTransitionUnit hn))
   isCollaredTrack_toSmoothEmbedding :=
     { exists_pos_apply_eq_left := by
         refine ⟨1 / 4, by norm_num, fun x t ht => ?_⟩
@@ -437,7 +405,9 @@ from `f` to its reparametrization by the final diffeomorphism of `Ψ`, where
 `ρ(t) = Real.smoothTransition (2 * t - 1 / 2)`. -/
 def ofSourceDiffeotopy (hn : n ≤ ∞) (Ψ : Diffeotopy I n M) (f : SmoothEmbedding I J n M N) :
     Concordance f (f.compDiffeomorph Ψ.final) where
-  toSmoothEmbedding := (f.prodMap SmoothEmbedding.id).compDiffeomorph (traceDiffeomorph Ψ hn)
+  toSmoothEmbedding :=
+    (f.prodMap SmoothEmbedding.id).compDiffeomorph
+      (Ψ.sliceProdLeft (contMDiff_collaredSmoothTransitionUnit hn))
   isCollaredTrack_toSmoothEmbedding :=
     { exists_pos_apply_eq_left := by
         refine ⟨1 / 4, by norm_num, fun x t ht => ?_⟩
@@ -469,7 +439,8 @@ def ofDiffeotopies (hn : n ≤ ∞) (Φ : Diffeotopy J n N) (Ψ : Diffeotopy I n
     (f : SmoothEmbedding I J n M N) :
     Concordance f ((f.transDiffeomorph Φ.final).compDiffeomorph Ψ.final) where
   toSmoothEmbedding := ((f.prodMap SmoothEmbedding.id).compDiffeomorph
-    (traceDiffeomorph Ψ hn)).transDiffeomorph (traceDiffeomorph Φ hn)
+    (Ψ.sliceProdLeft (contMDiff_collaredSmoothTransitionUnit hn))).transDiffeomorph
+      (Φ.sliceProdLeft (contMDiff_collaredSmoothTransitionUnit hn))
   isCollaredTrack_toSmoothEmbedding :=
     { exists_pos_apply_eq_left := by
         refine ⟨1 / 4, by norm_num, fun x t ht => ?_⟩

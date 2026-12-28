@@ -48,6 +48,9 @@ A primitive root of unity in an extension of a field pulls back: if `ζ` is a pr
 If `q²` is a primitive `l`-th root of unity, then `q^(l(l+1)) = (-1)^(l+1)`, the sign that appears
 when quantum binomial coefficients are evaluated at such a `q`.
 
+A primitive `r`-th root of unity with `3 ≤ r` gives an `r`-th root of unity avoiding `1` and any
+one prescribed value.
+
 The product of all `n`-th roots of unity is `(-1) ^ (n + 1)`, read off from the constant term of
 `X ^ n - 1`.
 
@@ -116,6 +119,8 @@ if `X ^ n - 1` splits over `K`.
   `n ≠ 0`, exactly `n` elements have `n`-th power `1`.
 * `IsPrimitiveRoot.pow_mul_add_one_eq_neg_one_pow`: if `q²` is a primitive `l`-th root of unity
   with `l > 0`, then `q^(l(l+1)) = (-1)^(l+1)`.
+* `IsPrimitiveRoot.neg_one_pow_mul_pow_mul_sub_one_eq_neg_one`: under the same hypotheses,
+  `(-1)^l q^(l(l-1)) = -1`.
 * `IsPrimitiveRoot.prod_range_pow_eq_neg_one_pow`: for a primitive `n`-th root of unity `ζ` in a
   domain with `0 < n`, the product of the `n`-th roots of unity is
   `∏ i ∈ range n, ζ ^ i = (-1) ^ (n + 1)`.
@@ -161,6 +166,17 @@ theorem _root_.IsPrimitiveRoot.pow_mul_eq_pow_mul_mod {M : Type*} [CommMonoid M]
     ζ ^ (a * k) = ζ ^ (a * (k % d)) := by
   rw [← pow_mod_orderOf ζ (a * k), ← hζ.eq_orderOf, ← had, Nat.mul_mod_mul_left]
 
+/-- A primitive `r`-th root of unity `ζ` with `3 ≤ r` yields an `r`-th root of unity different
+from `1` and from any prescribed `v`: one of `ζ` and `ζ ^ 2` will do. -/
+theorem _root_.IsPrimitiveRoot.exists_pow_eq_one_ne {M : Type*} [CommMonoid M] {r : ℕ} {ζ : M}
+    (hζ : IsPrimitiveRoot ζ r) (hr : 3 ≤ r) (v : M) : ∃ β : M, β ^ r = 1 ∧ β ≠ 1 ∧ β ≠ v := by
+  by_cases hv : ζ = v
+  · refine ⟨ζ ^ 2, by rw [← pow_mul, mul_comm, pow_mul, hζ.pow_eq_one, one_pow],
+      hζ.pow_ne_one_of_pos_of_lt (by norm_num) (by omega), fun h ↦ ?_⟩
+    exact absurd (hζ.pow_inj (i := 2) (j := 1) (by omega) (by omega) (by rw [pow_one, h, hv]))
+      (by norm_num)
+  · exact ⟨ζ, hζ.pow_eq_one, hζ.ne_one (by omega), hv⟩
+
 /-- **A primitive `n`-th root of unity is its own inverse exactly when `n ≤ 2`.** For `n ≠ 0` the
 root is a unit, so `ζ⁻¹ = ζ` means `ζ ^ 2 = 1`, that is `n ∣ 2`. -/
 theorem _root_.IsPrimitiveRoot.inv_eq_self_iff {G : Type*} [DivisionCommMonoid G] {ζ : G} {n : ℕ}
@@ -175,9 +191,9 @@ unity `ζ` with `2 < n`, the discriminant `(ζ + ζ⁻¹) ^ 2 - 4 = (ζ - ζ⁻�
 theorem _root_.IsPrimitiveRoot.add_inv_sq_sub_four_ne_zero {K : Type*} [Field K] {ζ : K} {n : ℕ}
     (hζ : IsPrimitiveRoot ζ n) (hn : 2 < n) : (ζ + ζ⁻¹) ^ 2 - 4 ≠ 0 := by
   have : NeZero n := ⟨by omega⟩
-  rw [sq_sub_four_eq_sub_inv_sq
+  rw [sub_ne_zero, Ne, sq_eq_four_iff_eq_inv
     (sq_sub_mul_add_one_eq_zero_iff.2 ⟨hζ.ne_zero (NeZero.ne n), rfl⟩)]
-  exact pow_ne_zero 2 (sub_ne_zero.2 fun h ↦ hn.not_ge (hζ.inv_eq_self_iff.1 h.symm))
+  exact fun h ↦ hn.not_ge (hζ.inv_eq_self_iff.1 h.symm)
 
 /-- The two signs give different powers of a primitive root of order greater than two. -/
 theorem _root_.IsPrimitiveRoot.zpow_intUnits_injective {R : Type*} [DivisionCommMonoid R] {r : R}
@@ -295,6 +311,14 @@ theorem _root_.IsPrimitiveRoot.pow_mul_add_one_eq_neg_one_pow {q : R} {l : ℕ}
   · -- For odd `l = 2k + 1`, `q^(l(l+1)) = ((q²)^l)^(k+1) = 1`, and `l + 1` is even.
     rw [show (2 * k + 1) * (2 * k + 1 + 1) = 2 * (2 * k + 1) * (k + 1) by ring, pow_mul, pow_mul,
       hq.pow_eq_one, one_pow, (show Even (2 * k + 1 + 1) from ⟨k + 1, by ring⟩).neg_one_pow]
+
+/-- If `q²` is a primitive `l`-th root of unity with `l > 0`, then `(-1)^l q^(l(l-1)) = -1`. -/
+theorem _root_.IsPrimitiveRoot.neg_one_pow_mul_pow_mul_sub_one_eq_neg_one {q : R} {l : ℕ}
+    (hq : IsPrimitiveRoot (q ^ 2) l) (hl : 0 < l) : (-1) ^ l * q ^ (l * (l - 1)) = -1 := by
+  have h : q ^ (l * (l - 1)) = (-1) ^ (l + 1) := by
+    rw [← hq.pow_mul_add_one_eq_neg_one_pow hl, show l + 1 = l - 1 + 2 by omega, mul_add, pow_add,
+      mul_comm l 2, pow_mul q 2, hq.pow_eq_one, mul_one]
+  rw [h, ← pow_add, Odd.neg_one_pow ⟨l, by ring⟩]
 
 /-- **The cyclotomic character from the action on `ζ`.** An automorphism has cyclotomic character
 `k` modulo `m` exactly when it raises the primitive `m`-th root of unity `ζ` to the `k`-th

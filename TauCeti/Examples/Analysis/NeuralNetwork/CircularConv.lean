@@ -17,12 +17,16 @@ Small circular convolution layers on `ZMod n × ZMod 1` test `TauCeti.circularCo
 `TauCeti.convSymbol`, `TauCeti.circularConvMatrix_mul_kronecker_fourier`,
 `TauCeti.charpoly_transpose_mul_circularConvMatrix` and `TauCeti.l2_opNorm_circularConvMatrix`.
 
+* One channel on a cycle `ZMod n`: the matrix is the circulant matrix of the reversed kernel
+  `r ↦ K(-r)`, the symbol at `u` is the `1 × 1` matrix of the Fourier coefficient
+  `P(u) = ∑_p K(p) e(u p / n)`, and the `ℓ²` operator norm of the layer is `max_u |P(u)|`.
 * The one-channel kernel `δ₁` on `ZMod 3`: the layer is the cyclic shift `x ↦ (r ↦ x (r + 1))`,
   the character `r ↦ e(u r / 3)` is an eigenvector with eigenvalue `e(u / 3)`, and the symbol at
   `u` is `e(u / 3)`. The sign of the exponent matters: with the conjugate symbols `e(-u / 3)` the
   block diagonalization fails, since `e(1 / 3) ≠ e(2 / 3)`.
 * The one-channel kernel `(a₀, a₁)` on `ZMod 2`: the matrix is symmetric, with rows `(a₀, a₁)` and
-  `(a₁, a₀)`, and the symbols are `a₀ + a₁` and `a₀ - a₁`.
+  `(a₁, a₀)`, the symbols are `a₀ + a₁` and `a₀ - a₁`, and the `ℓ²` operator norm is
+  `max (|a₀ + a₁|, |a₀ - a₁|)`.
 * The kernel from two input channels to one output channel on `ZMod 2` whose first channel is `δ₀`
   and whose second is `δ₁`: the layer is `x ↦ (r ↦ x₀ r + x₁ (r + 1))`, a `2 × 4` matrix. Its
   symbols are the rows `(1, 1)` and `(1, -1)`, each `PᴴP` has characteristic polynomial
@@ -30,6 +34,12 @@ Small circular convolution layers on `ZMod n × ZMod 1` test `TauCeti.circularCo
   values of `M` are `2, 2, 0, 0`. Both symbols have `ℓ²` operator norm `√2`, and so does `M`.
 
 Here `e(t) = exp(2πi t)`.
+
+## References
+
+* H. Sedghi, V. Gupta and P. M. Long, *The singular values of convolutional layers*, ICLR 2019,
+  arXiv:1805.10408v2: Theorems 5 and 6 (pp. 4–5) for the symbols and the singular values, and
+  §2.1 (p. 5) for the operator norm as the largest singular value.
 -/
 
 public section
@@ -38,6 +48,53 @@ open Finset Matrix Polynomial
 open scoped Kronecker Matrix.Norms.L2Operator ComplexConjugate
 
 namespace TauCeti.CircularConvExamples
+
+/-! ### One channel on a cycle -/
+
+section OneChannel
+
+variable {n : ℕ}
+
+/-- With one input and one output channel on `ZMod n × ZMod 1`, the circular convolution matrix
+is the circulant matrix of the reversed kernel `r ↦ K(-r)`. -/
+theorem circularConvMatrix_single_channel_apply {R : Type*}
+    (K : Fin 1 → Fin 1 → ZMod n → ZMod 1 → R)
+    (o c : Fin 1) (r r' : ZMod n) (t t' : ZMod 1) :
+    circularConvMatrix K (o, (r, t)) (c, (r', t')) = circulant (fun p ↦ K 0 0 (-p) 0) r r' := by
+  rw [circularConvMatrix_apply, circulant_apply, neg_sub, Fin.fin_one_eq_zero o,
+    Fin.fin_one_eq_zero c, Subsingleton.elim (t' - t) 0]
+
+/-- With one input and one output channel on `ZMod n × ZMod 1`, the symbol at `(u, v)` is the
+`1 × 1` matrix of the Fourier coefficient `∑_p K(p) e(u p / n)` of the kernel. -/
+theorem convSymbol_single_channel [NeZero n] (K : Fin 1 → Fin 1 → ZMod n → ZMod 1 → ℝ) (u : ZMod n)
+    (v : ZMod 1) :
+    convSymbol K u v = of fun _ _ ↦ ∑ p, (K 0 0 p 0 : ℂ) * ZMod.stdAddChar (u * p) := by
+  ext o c
+  simp only [convSymbol_apply, of_apply, Fin.fin_one_eq_zero o, Fin.fin_one_eq_zero c,
+    Fintype.sum_subsingleton _ (0 : ZMod 1), mul_zero, AddChar.map_zero_eq_one, mul_one]
+
+/-- With one input and one output channel on `ZMod n × ZMod 1`, the `ℓ²` operator norm of the
+circular convolution is the largest modulus of the Fourier coefficients
+`P(u) = ∑_p K(p) e(u p / n)` of the kernel. -/
+theorem l2_opNorm_circularConvMatrix_single_channel [NeZero n]
+    (K : Fin 1 → Fin 1 → ZMod n → ZMod 1 → ℝ) :
+    ‖circularConvMatrix K‖ =
+      ‖fun u : ZMod n ↦ ∑ p, (K 0 0 p 0 : ℂ) * ZMod.stdAddChar (u * p)‖ := by
+  set P := fun u : ZMod n ↦ ∑ p, (K 0 0 p 0 : ℂ) * ZMod.stdAddChar (u * p)
+  have h (f : ZMod n × ZMod 1) : ‖convSymbol K f.1 f.2‖ = ‖P f.1‖ := by
+    have hs : convSymbol K f.1 f.2 = single 0 0 (P f.1) := by
+      rw [convSymbol_single_channel]
+      ext o c
+      simp [P, Fin.fin_one_eq_zero]
+    rw [hs, l2_opNorm_single]
+  rw [l2_opNorm_circularConvMatrix]
+  refine le_antisymm ((pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun f ↦ ?_)
+    ((pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun u ↦ ?_)
+  · exact (h f).trans_le (norm_le_pi_norm P f.1)
+  · exact (h (u, 0)).symm.trans_le
+      (norm_le_pi_norm (fun f : ZMod n × ZMod 1 ↦ convSymbol K f.1 f.2) (u, 0))
+
+end OneChannel
 
 /-! ### The shift on `ZMod 3` and the sign of the exponent -/
 
@@ -133,9 +190,24 @@ theorem convSymbol_twoTapKernel_zero (a : ZMod 2 → ℝ) (v : ZMod 1) (o c : Fi
 /-- The symbol of `(a 0, a 1)` at the frequency `1` is `a 0 - a 1`. -/
 theorem convSymbol_twoTapKernel_one (a : ZMod 2 → ℝ) (v : ZMod 1) (o c : Fin 1) :
     convSymbol (twoTapKernel a) 1 v o c = a 0 - a 1 := by
-  have h₁ : ZMod.stdAddChar (1 : ZMod 2) = -1 := by simpa using ZMod.stdAddChar_natCast_self 1
   rw [convSymbol_apply, ZMod.sum_univ_two]
-  simp [Subsingleton.elim v 0, h₁, sub_eq_add_neg]
+  simp [Subsingleton.elim v 0, sub_eq_add_neg]
+
+/-- The `ℓ²` operator norm of the circular convolution with `(a 0, a 1)` is
+`max (|a 0 + a 1|, |a 0 - a 1|)`. -/
+theorem l2_opNorm_circularConvMatrix_twoTapKernel (a : ZMod 2 → ℝ) :
+    ‖circularConvMatrix (twoTapKernel a)‖ = max |a 0 + a 1| |a 0 - a 1| := by
+  rw [l2_opNorm_circularConvMatrix_single_channel]
+  set P := fun u : ZMod 2 ↦ ∑ p, (twoTapKernel a 0 0 p 0 : ℂ) * ZMod.stdAddChar (u * p)
+  have h₀ : ‖P 0‖ = |a 0 + a 1| := by
+    simp [P, ZMod.sum_univ_two, ← Complex.ofReal_add, Complex.norm_real]
+  have h₁ : ‖P 1‖ = |a 0 - a 1| := by
+    simp [P, ZMod.sum_univ_two, ← sub_eq_add_neg, ← Complex.ofReal_sub, Complex.norm_real]
+  refine le_antisymm ((pi_norm_le_iff_of_nonneg (le_max_of_le_left (abs_nonneg _))).2 fun u ↦ ?_)
+    (max_le (h₀ ▸ norm_le_pi_norm P 0) (h₁ ▸ norm_le_pi_norm P 1))
+  fin_cases u
+  · exact h₀.trans_le (le_max_left _ _)
+  · exact h₁.trans_le (le_max_right _ _)
 
 end TwoTap
 

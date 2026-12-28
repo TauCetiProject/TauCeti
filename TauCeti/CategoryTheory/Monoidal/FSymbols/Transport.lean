@@ -336,30 +336,6 @@ private theorem F_eq_ite_of_eq_unit (P : FSymbols R N) {a b c d : ι} (hb : b = 
   rw [Subsingleton.elim i (N.unitRight a), Subsingleton.elim k (N.unitLeft c)]
   exact P.triangle a c d j l
 
-/-- Entries of the F-matrices agree when their outer indices are equal and their inner indices have
-equal values. -/
-private theorem F_congr (P : FSymbols R N) {a b c d e f a' b' c' d' e' f' : ι}
-    (ha : a = a') (hb : b = b') (hc : c = c') (hd : d = d') (he : e = e') (hf : f = f')
-    {i : Fin (N.N a b e)} {j : Fin (N.N e c d)} {k : Fin (N.N b c f)} {l : Fin (N.N a f d)}
-    {i' : Fin (N.N a' b' e')} {j' : Fin (N.N e' c' d')} {k' : Fin (N.N b' c' f')}
-    {l' : Fin (N.N a' f' d')} (hi : (i : ℕ) = i') (hj : (j : ℕ) = j') (hk : (k : ℕ) = k')
-    (hl : (l : ℕ) = l') :
-    P.F a b c d ⟨e, i, j⟩ ⟨f, k, l⟩ = P.F a' b' c' d' ⟨e', i', j'⟩ ⟨f', k', l'⟩ := by
-  subst ha hb hc hd he hf
-  rw [Fin.ext hi, Fin.ext hj, Fin.ext hk, Fin.ext hl]
-
-/-- Entries of the inverse F-matrices agree when their outer indices are equal and their inner
-indices have equal values. -/
-private theorem Finv_congr (P : FSymbols R N) {a b c d e f a' b' c' d' e' f' : ι}
-    (ha : a = a') (hb : b = b') (hc : c = c') (hd : d = d') (he : e = e') (hf : f = f')
-    {i : Fin (N.N a b e)} {j : Fin (N.N e c d)} {k : Fin (N.N b c f)} {l : Fin (N.N a f d)}
-    {i' : Fin (N.N a' b' e')} {j' : Fin (N.N e' c' d')} {k' : Fin (N.N b' c' f')}
-    {l' : Fin (N.N a' f' d')} (hi : (i : ℕ) = i') (hj : (j : ℕ) = j') (hk : (k : ℕ) = k')
-    (hl : (l : ℕ) = l') :
-    P.Finv a b c d ⟨f, k, l⟩ ⟨e, i, j⟩ = P.Finv a' b' c' d' ⟨f', k', l'⟩ ⟨e', i', j'⟩ := by
-  subst ha hb hc hd he hf
-  rw [Fin.ext hi, Fin.ext hj, Fin.ext hk, Fin.ext hl]
-
 /-- **Relabeling** of F-symbols along an isomorphism of fusion rules `σ : N.Equiv N'`: the entry
 of `F^{abc}_d` for `N'` is the entry of the original F-matrix at `σ⁻¹ a, σ⁻¹ b, σ⁻¹ c, σ⁻¹ d`. -/
 def reindex (σ : N.Equiv N') (P : FSymbols R N) : FSymbols R N' where
@@ -462,7 +438,10 @@ instance instMulActionEquiv : MulAction (N.Equiv N) (FSymbols R N) where
 @[simp]
 theorem smul_eq_reindex (σ : N.Equiv N) (P : FSymbols R N) : σ • P = P.reindex σ := (rfl)
 
-/-- **Base change** of F-symbols along a ring homomorphism, applied entrywise. -/
+/-- **Base change** of F-symbols along a ring homomorphism, applied entrywise. The body is exposed
+because base change of the model needs that the pre-F-symbols of `P.map f` are the base change of
+those of `P` by definition. -/
+@[expose]
 def map (f : R →+* S) (P : FSymbols R N) : FSymbols S N where
   toPreFSymbols := P.toPreFSymbols.map f
   pentagon A B C D E := by
@@ -530,8 +509,11 @@ def reindex (σ : N.Equiv N') (Q : RSymbols P) : RSymbols (P.reindex σ) where
     (σ.symm.finCongr a b c)
   R_mul_Rinv a b c := by simp [Q.R_mul_Rinv]
   Rinv_mul_R a b c := by simp [Q.Rinv_mul_R]
-  hexagon_forward a b c d e g i j n o := by
-    have h := Q.hexagon_forward (σ.symm a) (σ.symm b) (σ.symm c) (σ.symm d) (σ.symm e)
+  hexagon_forward a b c := by
+    rw [PreRSymbols.hexagonForwardAt_iff]
+    intro d e g i j n o
+    have h := (PreRSymbols.hexagonForwardAt_iff ..).mp
+      (Q.hexagon_forward (σ.symm a) (σ.symm b) (σ.symm c)) (σ.symm d) (σ.symm e)
       (σ.symm g) (σ.symm.finCongr _ _ _ i) (σ.symm.finCongr _ _ _ j) (σ.symm.finCongr _ _ _ n)
       (σ.symm.finCongr _ _ _ o)
     simp only [FSymbols.reindex_F, Matrix.submatrix_apply, FusionRules.Equiv.leftCongr_mk,
@@ -543,8 +525,11 @@ def reindex (σ : N.Equiv N') (Q : RSymbols P) : RSymbols (P.reindex σ) where
         (fun _ ↦ σ.symm.finCongr _ _ _) (fun _ ↦ σ.symm.finCongr _ _ _) fun _ _ _ _ ↦ rfl
     · exact Fintype.sum_equiv₂ (σ.symm.finCongr _ _ _) (fun _ ↦ σ.symm.finCongr _ _ _)
         fun _ _ ↦ rfl
-  hexagon_reverse a b c d f g k l n o := by
-    have h := Q.hexagon_reverse (σ.symm a) (σ.symm b) (σ.symm c) (σ.symm d) (σ.symm f)
+  hexagon_reverse a b c := by
+    rw [PreRSymbols.hexagonReverseAt_iff]
+    intro d f g k l n o
+    have h := (PreRSymbols.hexagonReverseAt_iff ..).mp
+      (Q.hexagon_reverse (σ.symm a) (σ.symm b) (σ.symm c)) (σ.symm d) (σ.symm f)
       (σ.symm g) (σ.symm.finCongr _ _ _ k) (σ.symm.finCongr _ _ _ l) (σ.symm.finCongr _ _ _ n)
       (σ.symm.finCongr _ _ _ o)
     simp only [FSymbols.reindex_Finv, Matrix.submatrix_apply, FusionRules.Equiv.leftCongr_mk,
@@ -651,10 +636,16 @@ def map (f : K →+* L) (Q : RSymbols P) : RSymbols (P.map f) where
     rw [← Matrix.map_mul, Q.R_mul_Rinv, Matrix.map_one _ (map_zero f) (map_one f)]
   Rinv_mul_R a b c := by
     rw [← Matrix.map_mul, Q.Rinv_mul_R, Matrix.map_one _ (map_zero f) (map_one f)]
-  hexagon_forward a b c d e g i j n o := by
-    simpa [map_sum, map_mul] using congrArg f (Q.hexagon_forward a b c d e g i j n o)
-  hexagon_reverse a b c d e g i j n o := by
-    simpa [map_sum, map_mul] using congrArg f (Q.hexagon_reverse a b c d e g i j n o)
+  hexagon_forward a b c := by
+    have h := Q.hexagon_forward a b c
+    rw [PreRSymbols.hexagonForwardAt_iff] at h ⊢
+    intro d e g i j n o
+    simpa [map_sum, map_mul] using congrArg f (h d e g i j n o)
+  hexagon_reverse a b c := by
+    have h := Q.hexagon_reverse a b c
+    rw [PreRSymbols.hexagonReverseAt_iff] at h ⊢
+    intro d g e k l n o
+    simpa [map_sum, map_mul] using congrArg f (h d g e k l n o)
 
 @[simp]
 theorem map_R (f : K →+* L) (Q : RSymbols P) (a b c : ι) :

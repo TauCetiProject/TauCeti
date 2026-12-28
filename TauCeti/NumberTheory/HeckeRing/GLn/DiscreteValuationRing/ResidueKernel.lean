@@ -47,6 +47,8 @@ reduction `kⁿ → kⁿ` of an integral representative of `g`, written `ker g` 
   matrix `y g⁻¹` is integral exactly when `y` is integral and its reduction kills `ker g`.
 * `HeckeRing.GLn.map_det_eq_pow_finrank_residueKer`: a character `χ` of `Kˣ` trivial on `Rˣ` has the
   value `χ(π) ^ dim (ker g)` at `det g`.
+* `HeckeRing.GLn.exists_forall_map_eq_and_residueKer_eq`: over a discrete valuation ring, with
+  `R → K` injective, a choice of such `γ_U ∈ GL_n(K)` for all subspaces `U` of `kⁿ` at once.
 * `HeckeRing.GLn.isCosetSystem_minusculeDiag_transpose_reps`: for `j ≤ n` and each
   `j`-dimensional subspace `U` of `kⁿ` let `γ_U` be the image of an integral `A` with `A B = ϖ 1`
   for an integral `B` and with `ker Ā = U`; then the left cosets `γ_Uᵀ K₀` are distinct and their
@@ -209,6 +211,18 @@ theorem exists_residueKer_minusculeDiagLift_mul_eq (hϖ : Irreducible ϖ) {j : �
   refine exists_residueKer_mul_eq (minusculeDiagLift ϖ n j) ?_
   rw [hW, finrank_residueKer_eq_of_associated_det hϖ
     (minusculeDiagLift_mul_minusculeDiagLiftCompl ϖ n j) (by rw [det_minusculeDiagLift ϖ hj])]
+
+/-- **A family of representatives for all subspaces of the residue space.** For a uniformizer `ϖ`
+and an injective `R → K`, there are `γ_U ∈ GL_n(K)`, one for each subspace `U` of `kⁿ`, such
+that `γ_U` is the image of an integral `A` with `A B = ϖ 1` for an integral `B` and `ker Ā = U`. -/
+theorem exists_forall_map_eq_and_residueKer_eq (hϖ : Irreducible ϖ)
+    (hinj : Function.Injective (algebraMap R K)) (n : ℕ) :
+    ∃ γ : Submodule (ResidueField R) (Fin n → ResidueField R) → GL (Fin n) K,
+      ∀ U, ∃ A B : Matrix (Fin n) (Fin n) R,
+        A.map (algebraMap R K) = γ U ∧ A * B = ϖ • 1 ∧ A.residueKer = U := by
+  choose γ A B hA hAB hU using fun U ↦ exists_generalLinearGroup_residueKer_eq (ι := Fin n)
+    hϖ.not_isUnit ((map_ne_zero_iff _ hinj).2 hϖ.ne_zero) U
+  exact ⟨γ, fun U ↦ ⟨A U, B U, hA U, hAB U, hU U⟩⟩
 
 /-- **The double coset `K₀ η_j K₀`.** For `j ≤ n`, an element `g ∈ GL_n(K)` lies in
 `GL_n(R) η_j GL_n(R)` exactly when it is the image of an integral matrix `A` with

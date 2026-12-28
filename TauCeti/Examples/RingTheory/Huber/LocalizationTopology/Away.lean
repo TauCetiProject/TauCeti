@@ -35,14 +35,14 @@ include h
 /-- `ℚ_p` is a localisation of any of its rings of integral elements away from `p`. -/
 theorem isLocalizationAway : IsLocalization.Away (p : Aplus) ℚ_[p] :=
   Aplus.isLocalizationAway_of_isOpen h.isOpen _
-    (by simpa using (Padic.isPseudoUniformizer_p (p := p)).isTopologicallyNilpotent)
-    (by simpa using (Padic.isPseudoUniformizer_p (p := p)).isUnit)
+    (by simpa using (Padic.isPseudoUniformizer_natCast (p := p) ℚ_[p]).isTopologicallyNilpotent)
+    (by simpa using (Padic.isPseudoUniformizer_natCast (p := p) ℚ_[p]).isUnit)
 
 /-- The neighbourhoods of zero of `ℚ_p` have basis `pⁿ A⁺`. -/
 theorem hasBasis_nhds_zero :
     (𝓝 (0 : ℚ_[p])).HasBasis (fun _ : ℕ ↦ True)
       fun n ↦ (awayNhd (p : Aplus) ℚ_[p] n : Set ℚ_[p]) := by
-  have hp : IsPseudoUniformizer (p : ℚ_[p]) := Padic.isPseudoUniformizer_p
+  have hp : IsPseudoUniformizer (p : ℚ_[p]) := Padic.isPseudoUniformizer_natCast _
   have hmem : (p : ℚ_[p]) ∈ Aplus := natCast_mem Aplus p
   refine (hp.hasBasis_nhds_zero
     (PairOfDefinition.ofIsPseudoUniformizer Aplus h.isOpen h.isBounded hp hmem)).congr
@@ -72,7 +72,8 @@ example : IsTateRing ℚ_[p] ∧ IsPseudoUniformizer (p : ℚ_[p]) := by
 completeness of every ring of integral elements. -/
 example : T2Space ℚ_[p] ∧ CompleteSpace ℚ_[p] := by
   have := isLocalizationAway p h
-  have hp : IsPseudoUniformizer ((p : Aplus) : ℚ_[p]) := by simpa using Padic.isPseudoUniformizer_p
+  have hp : IsPseudoUniformizer ((p : Aplus) : ℚ_[p]) := by
+    simpa using Padic.isPseudoUniformizer_natCast (p := p) ℚ_[p]
   have : IsAdicComplete (Ideal.span {(p : Aplus)}) Aplus := h.isAdicComplete_span_singleton _ hp
   have hreg : (p : Aplus) ∈ (nonZeroDivisors Aplus) :=
     mem_nonZeroDivisors_of_ne_zero (fun h0 ↦ by simpa [h0] using hp.isUnit)

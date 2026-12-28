@@ -12,6 +12,7 @@ import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.PDE.Caccioppoli.Divergence
 import TauCeti.Analysis.PDE.EnergyForm.Measurability
 import TauCeti.Analysis.Sobolev.W1p.CompactSupport
+import TauCeti.Analysis.Sobolev.W1p.Exponent
 import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.MeasureTheory.Function.LpSeminorm.Absorption
 import TauCeti.MeasureTheory.Function.LpSeminorm.Ball
@@ -49,8 +50,9 @@ is finite. For uniformly elliptic coefficients the assumption is removed, by app
 
 If `a` is also uniformly elliptic on `B(x₀, 2R)`, Caccioppoli's inequality
 (`TauCeti.PDE.exists_eLpNorm_gradient_ball_le_of_forall_testFunction`) and Hölder's inequality
-(`TauCeti.measure_ball_rpow_mul_eLpNorm_restrict_ball_le`) turn the `L²` norm of `∇u` into the
-`Lᵖ` norm of `u` on a larger ball: if `B(x₀, 2R) ⊆ Ω`, `4 R ≤ r₀` and `∇u ∈ Lᵖ(B_R)`, then
+(`MeasureTheory.Measure.measure_ball_rpow_mul_eLpNorm_restrict_ball_le`) turn the `L²` norm of
+`∇u` into the `Lᵖ` norm of `u` on a larger ball: if `B(x₀, 2R) ⊆ Ω`, `4 R ≤ r₀` and
+`∇u ∈ Lᵖ(B_R)`, then
 
 `‖∇u‖_{Lᵖ(B_{R/2})} ≤ C (‖G‖_{Lᵖ(B_{2R})} + R⁻¹ ‖u‖_{Lᵖ(B_{2R})})`
 
@@ -112,6 +114,10 @@ functions whose gradient vanishes outside a small ball, so the work is the local
   whole-space equation whose scalar forcing has mean zero.
 * `TauCeti.PDE.setIntegral_matrixBilinearForm_eq_of_tsupport_subset`: the weak equation of a local
   weak solution, tested against a test function supported in `U ⊆ Ω`, as integrals over `U`.
+* `TauCeti.PDE.exists_w1p_forall_setIntegral_eq`: the restriction of a local weak solution to an
+  open `V ⊆ Ω` where it has another integrability solves the same equation there.
+* `TauCeti.PDE.setIntegral_matrixBilinearForm_smul_eq`: multiplying the coefficients and the
+  data of a weak solution by a constant.
 * `TauCeti.PDE.setIntegral_matrixBilinearForm_cutoff_eq`: the weak equation of a cutoff of a local
   weak solution as integrals over the support of the cutoff, for test functions on any open set.
 * `TauCeti.PDE.integral_matrixBilinearForm_add_mul_cutoff_eq`: for a local weak solution
@@ -300,6 +306,49 @@ theorem setIntegral_matrixBilinearForm_eq_of_tsupport_subset
     ← setIntegral_eq_of_subset_of_forall_sdiff_eq_zero hΩm hUΩ
       (fun x hx => by simp [(h0 x hx).2])]
   exact hu ψ
+
+/-- **Restricting a solution and changing its exponent.** Let `u ∈ W^{1,p}(Ω)` solve
+`-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G` weakly in `Ω`, and let the value and gradient of `u` lie in `Lˢ(V)` for
+an open `V ⊆ Ω`. Then the restriction of `u` to `V` is represented in `W^{1,s}(V)`, and it solves
+the same equation there. -/
+theorem exists_w1p_forall_setIntegral_eq {p s : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ s)]
+    {V : Set (EuclideanSpace ℝ (Fin (n + 1)))} (hVΩ : V ⊆ Ω) (hV : IsOpen V) (u : W1p volume Ω p)
+    (hvu : MemLp (W1p.value u) s (volume.restrict V))
+    (hgu : MemLp (W1p.gradient u) s (volume.restrict V))
+    {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
+    {f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}
+    (hu : ∀ φ : 𝓓(Ω, ℝ), ∫ x in Ω, matrixBilinearForm (a x) (∇ φ x) (W1p.gradient u x) =
+      (∫ x in Ω, f x * φ x) + ∫ x in Ω, ⟪G x, ∇ φ x⟫_ℝ) :
+    ∃ v : W1p volume (⟨V, hV⟩ : Opens (EuclideanSpace ℝ (Fin (n + 1)))) s,
+      W1p.value v =ᵐ[volume.restrict V] W1p.value u ∧
+      W1p.gradient v =ᵐ[volume.restrict V] W1p.gradient u ∧
+      ∀ φ : 𝓓((⟨V, hV⟩ : Opens (EuclideanSpace ℝ (Fin (n + 1)))), ℝ),
+        ∫ x in V, matrixBilinearForm (a x) (∇ φ x) (W1p.gradient v x) =
+          (∫ x in V, f x * φ x) + ∫ x in V, ⟪G x, ∇ φ x⟫_ℝ := by
+  have hle : (⟨V, hV⟩ : Opens (EuclideanSpace ℝ (Fin (n + 1)))) ≤ Ω := hVΩ
+  have h1 := W1p.value_restrictL_ae hle u
+  have h2 := W1p.gradient_restrictL_ae hle u
+  obtain ⟨v, hv1, hv2⟩ := W1p.exists_value_gradient_ae_eq_of_memLp (W1p.restrictL hle u)
+    (hvu.ae_eq h1.symm) (hgu.ae_eq h2.symm)
+  have hgrad := hv2.trans h2
+  refine ⟨v, hv1.trans h1, hgrad, fun φ => ?_⟩
+  have h := setIntegral_matrixBilinearForm_eq_of_tsupport_subset hVΩ hu
+    ⟨φ, φ.contDiff, φ.hasCompactSupport, φ.tsupport_subset.trans hVΩ⟩ φ.tsupport_subset
+  simp only [TestFunction.coe_mk] at h
+  rw [← h]
+  exact integral_congr_ae (hgrad.mono fun x hx => by simp only [hx])
+
+/-- Multiplying the coefficients and the data of a weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G` by
+`c` gives a weak solution of the multiplied equation. -/
+theorem setIntegral_matrixBilinearForm_smul_eq {p : ℝ≥0∞} [Fact (1 ≤ p)] {u : W1p volume Ω p}
+    {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
+    {f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}
+    (hu : ∀ φ : 𝓓(Ω, ℝ), ∫ x in Ω, matrixBilinearForm (a x) (∇ φ x) (W1p.gradient u x) =
+      (∫ x in Ω, f x * φ x) + ∫ x in Ω, ⟪G x, ∇ φ x⟫_ℝ) (c : ℝ) (φ : 𝓓(Ω, ℝ)) :
+    ∫ x in Ω, matrixBilinearForm ((c • a) x) (∇ φ x) (W1p.gradient u x) =
+      (∫ x in Ω, (c • f) x * φ x) + ∫ x in Ω, ⟪(c • G) x, ∇ φ x⟫_ℝ := by
+  simp only [Pi.smul_apply, matrixBilinearForm_smul_apply, smul_eq_mul, real_inner_smul_left,
+    mul_assoc, integral_const_mul, hu φ, mul_add]
 
 /-- The weak equation of `u ∈ W^{1,q}(Ω)` tested against `ζ φ`, for a test function `φ` on any open
 set, when `ζ φ` is supported in `U ⊆ Ω`. -/
@@ -1071,8 +1120,8 @@ theorem exists_eLpNorm_gradient_ball_le_eLpNorm_two_of_setAverage_le {p : ℝ≥
 section WholeSpace
 
 /-- The bookkeeping of the interior estimate: the `Lᵖ` norm of `G` on `B(x₀, R)`, together with
-the bounds of `TauCeti.measure_ball_rpow_mul_eLpNorm_restrict_ball_le` on the two `L²` terms of
-Caccioppoli's inequality, is at most `(1 + 2^(n+1) (β + α)) (Z + r Y)`. -/
+the bounds of `MeasureTheory.Measure.measure_ball_rpow_mul_eLpNorm_restrict_ball_le` on the two
+`L²` terms of Caccioppoli's inequality, is at most `(1 + 2^(n+1) (β + α)) (Z + r Y)`. -/
 private theorem add_mul_add_le {α β r Y Z : ℝ≥0∞} :
     Z + α * r * (2 ^ (n + 1) * Y) + β * (2 ^ (n + 1) * Z) ≤
       (1 + 2 ^ (n + 1) * (β + α)) * (Z + r * Y) := by
@@ -1159,8 +1208,6 @@ theorem exists_eLpNorm_gradient_ball_le_eLpNorm_value_of_setAverage_le {p : ℝ�
   · rw [ball_eq_empty.2 (by linarith), Measure.restrict_empty, eLpNorm_measure_zero]
     exact zero_le
   have hsub : ball x₀ R ⊆ ball x₀ (2 * R) := ball_subset_ball (by linarith)
-  have hval₂ : AEStronglyMeasurable (W1p.value u) (volume.restrict (ball x₀ (2 * R))) :=
-    (Lp.aestronglyMeasurable _).mono_measure (Measure.restrict_mono hball le_rfl)
   set Y := eLpNorm (W1p.value u) p (volume.restrict (ball x₀ (2 * R)))
   set Z := eLpNorm G p (volume.restrict (ball x₀ (2 * R)))
   set r := ENNReal.ofReal R⁻¹
@@ -1181,9 +1228,10 @@ theorem exists_eLpNorm_gradient_ball_le_eLpNorm_value_of_setAverage_le {p : ℝ�
   have hL2 := h₂ hell (ham.mono_measure Measure.restrict_le_self) (hG.mono_exponent hp.le) hu
     (show R < 2 * R by linarith) hball
   rw [show 2 * R - R = R by ring] at hL2
-  have hHu := measure_ball_rpow_mul_eLpNorm_restrict_ball_le one_le_two hp.le one_le_two hR hval₂
-  have hHG := measure_ball_rpow_mul_eLpNorm_restrict_ball_le one_le_two hp.le one_le_two hR
-    hG.aestronglyMeasurable
+  have hHu := volume.measure_ball_rpow_mul_eLpNorm_restrict_ball_le one_le_two hp.le one_le_two
+    x₀ R (W1p.value u)
+  have hHG := volume.measure_ball_rpow_mul_eLpNorm_restrict_ball_le one_le_two hp.le one_le_two
+    x₀ R G
   simp only [ENNReal.toReal_ofNat, ENNReal.ofReal_ofNat, finrank_euclideanSpace_fin] at hHu hHG
   exact le_mul_add_of_le_mul_add_mul hloc
     (eLpNorm_mono_measure _ (Measure.restrict_mono hsub le_rfl)) hL2 hHu hHG

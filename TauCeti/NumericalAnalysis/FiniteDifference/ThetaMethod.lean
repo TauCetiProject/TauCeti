@@ -67,6 +67,7 @@ theorem norm_thetaStep_pow_le_one (m : ℕ) {d h τ θ : ℝ} (hdτ : 0 ≤ d * 
   rw [h1, h2, ← smul_smul, ← smul_smul]
   obtain ⟨hu, hn⟩ := (isUnit_and_norm_thetaStep_le_one_iff (A := r • T) (θ := θ)).2 fun x ↦ by
     have hT := norm_sq_tridiagonalToeplitz_neg_two_one_le m x
+    rw [RCLike.re_to_real] at hT
     simp only [map_smul, _root_.smul_apply, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs,
       real_inner_smul_left, RCLike.re_to_real]
     set q := ⟪toEuclideanCLM (𝕜 := ℝ) T x, x⟫_ℝ

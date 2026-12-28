@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.Compactness.Closed
+public import TauCeti.Geometry.Symplectic.Floer.Compactness.CompactSet
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Capping
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
@@ -29,9 +29,9 @@ at `1` and a symplectic vector space target, with images in a fixed compact set.
 
 The general compactness theorem in a closed manifold,
 `IsNondegenerate.exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset` in the
-namespace `TauCeti.SmoothTwoForm` (`TauCeti.Geometry.Symplectic.Floer.Compactness.Closed`), is for
-fixed data, while `K_L` depends on `L`. On each of the two pieces the solutions are read so that the
-data no longer depend on `L`:
+namespace `TauCeti.SmoothTwoForm` (`TauCeti.Geometry.Symplectic.Floer.Compactness.CompactSet`), is
+for fixed data, while `K_L` depends on `L`. On each of the two pieces the solutions are read so that
+the data no longer depend on `L`:
 
 * **The pair of pants.** On the truncation `S_R`, for `L ≥ R + 2`, the capping datum is the
   pair-of-pants datum of the `H_q`
@@ -53,8 +53,8 @@ on a neighbourhood of a compact set
 (`integrableOn_and_setIntegral_floerEnergyDensity_pairOfPantsPerturbation_le`,
 `integrableOn_and_setIntegral_floerEnergyDensity_comp_realChart_plumbingMap_le`).
 
-As in `TauCeti.Geometry.Symplectic.Floer.Compactness.Closed`, sizes in `M` are measured through an
-injective differentiable map `e : M → F` into a normed space, such as the Whitney embedding of a
+As in `TauCeti.Geometry.Symplectic.Floer.Compactness.CompactSet`, sizes in `M` are measured through
+an injective differentiable map `e : M → F` into a normed space, such as the Whitney embedding of a
 closed manifold, with the structures uniformly tame with respect to `e` and the pushforwards
 through `e` of the Hamiltonian vector fields bounded.
 

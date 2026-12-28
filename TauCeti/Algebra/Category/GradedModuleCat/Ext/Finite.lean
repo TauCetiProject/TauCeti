@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.GradedModuleCat.HomLaurentSupport
-public import TauCeti.Algebra.Category.GradedModuleCat.Shift
-public import TauCeti.Algebra.Homology.EulerCharacteristic.ExtEuler.Graded.Basic
+public import TauCeti.Algebra.Homology.EulerCharacteristic.ExtEuler.Graded.Shift
 
 /-!
 # Finite internal support of Ext over a Noetherian graded algebra
@@ -61,7 +60,7 @@ theorem isGradedExtInternallyFinite_of_finite
   induction n generalizing X with
   | zero =>
     exact (hasFiniteLaurentSupport_hom_shiftObj X Y).of_equiv fun j ↦
-      (homShiftPowEquiv 𝒜 X Y j).symm.trans (Ext.linearEquiv₀ (R := k)).symm
+      (gradedExtZeroEquivHom X Y j).symm
   | succ n ih =>
     obtain ⟨I, _, d, π, hπ⟩ := exists_finite_free_surjection X
     have : Module.Finite A (kernelObj π) :=

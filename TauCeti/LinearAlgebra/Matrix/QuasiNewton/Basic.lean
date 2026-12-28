@@ -35,6 +35,11 @@ interchanged, and the file defines it in this way. This duality turns the secant
 the direct updates into the inverse secant equations, and the symmetry of the direct updates into
 that of the inverse updates.
 
+A change of variables `z = P z'` in the minimized function replaces a Hessian approximation `B`
+by `Pᵀ B P`, a step `s` by `P⁻¹ s` and a gradient change `y` by `Pᵀ y`; the BFGS update commutes
+with it. Nocedal and Wright use this with `P = ∇²f(x⋆)^(-1/2)` in the proof that BFGS converges
+superlinearly.
+
 The DFP update is also the congruence `Qᵀ B Q` of `B` by `Q = 1 - ρ s yᵀ` plus the rank-one term
 `ρ y yᵀ`. Its quadratic form is therefore `xᵀ B₊ x = zᵀ B z + ρ (yᵀ x)²` with `z = Q x`, which is
 what positive definiteness of the update rests on.
@@ -63,6 +68,8 @@ what positive definiteness of the update rests on.
   return `B`.
 * `Matrix.bfgsInvUpdate_zero`, `Matrix.dfpInvUpdate_zero`: with the gradient change `y = 0` both
   inverse updates return `H`.
+* `Matrix.bfgsUpdate_transpose_mul_mul`: the BFGS update commutes with the change of variables
+  `B ↦ Pᵀ B P`, `s ↦ P⁻¹ s`, `y ↦ Pᵀ y`, stated without inverting `P`.
 * `Matrix.dfpUpdate_eq_transpose_mul_mul_add`: the DFP update is `Qᵀ B Q + ρ y yᵀ` with
   `Q = 1 - ρ s yᵀ`.
 * `Matrix.dotProduct_dfpUpdate_mulVec`: the quadratic form of the DFP update,
@@ -72,6 +79,8 @@ what positive definiteness of the update rests on.
 
 * J. E. Dennis and J. J. Moré, *Quasi-Newton methods, motivation and theory*, SIAM Review 19
   (1977), 46-89: equations (7.18), (7.19) and (7.25), Theorem 7.8, and the duality (7.30).
+* J. Nocedal and S. J. Wright, *Numerical Optimization*, 2nd ed., Springer, 2006, proof of
+  Theorem 6.6, p. 158: the change of variables.
 -/
 
 public section
@@ -279,6 +288,25 @@ theorem IsSymm.dfpInvUpdate {H : Matrix ι ι 𝕜} (hH : H.IsSymm) (s y : ι �
     (H.dfpInvUpdate s y).IsSymm := by
   rw [dfpInvUpdate_eq_bfgsUpdate]
   exact hH.bfgsUpdate y s
+
+/-! ### Changes of variables -/
+
+/-- **The BFGS update commutes with changes of variables.** Replacing the matrix `B` by the
+congruent matrix `Pᵀ B P`, the step `P s` by `s` and the gradient change `y` by `Pᵀ y` turns the
+update into its congruence by `P`: `bfgsUpdate (Pᵀ B P) s (Pᵀ y) = Pᵀ (bfgsUpdate B (P s) y) P`.
+No invertibility of `P` is needed, and `P` may be rectangular. -/
+theorem bfgsUpdate_transpose_mul_mul {κ : Type*} [Fintype κ] (B : Matrix ι ι 𝕜)
+    (P : Matrix ι κ 𝕜) (s : κ → 𝕜) (y : ι → 𝕜) :
+    bfgsUpdate (Pᵀ * B * P) s (Pᵀ *ᵥ y) = Pᵀ * bfgsUpdate B (P *ᵥ s) y * P := by
+  have hBs : (Pᵀ * B * P) *ᵥ s = Pᵀ *ᵥ (B *ᵥ (P *ᵥ s)) := by
+    simp only [mulVec_mulVec, Matrix.mul_assoc]
+  have hsB : s ᵥ* (Pᵀ * B * P) = ((P *ᵥ s) ᵥ* B) ᵥ* P := by
+    simp only [← vecMul_transpose, vecMul_vecMul, Matrix.mul_assoc]
+  have hys : (Pᵀ *ᵥ y) ⬝ᵥ s = y ⬝ᵥ (P *ᵥ s) := by
+    rw [mulVec_transpose, dotProduct_mulVec]
+  rw [bfgsUpdate_def, bfgsUpdate_def, dotProduct_transpose_mul_mul_mulVec P B P s s, hys, hBs, hsB]
+  simp only [Matrix.mul_add, Matrix.mul_sub, Matrix.add_mul, Matrix.sub_mul, Matrix.mul_smul,
+    Matrix.smul_mul, mul_vecMulVec, vecMulVec_mul, mulVec_transpose]
 
 /-! ### The quadratic form of the DFP update -/
 

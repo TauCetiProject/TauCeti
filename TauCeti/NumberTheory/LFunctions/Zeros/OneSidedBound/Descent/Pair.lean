@@ -44,6 +44,8 @@ for `0 < i < r + t`, and `0` otherwise, with natural subtraction in the indices 
 * `TauCeti.OneSidedBound.AdmissibleData.descentPair_colsPlus`,
   `TauCeti.OneSidedBound.AdmissibleData.descentPair_colsMinus`: the column counts at the heights
   `0 < i < r + t`.
+* `TauCeti.OneSidedBound.AdmissibleData.descentPair_tamePart_apply`: the tame part of the `j`-th
+  descent pair at a level place `w` (chosen or twist) is `ω_w ^ j · ψ_ξ(w)`.
 
 ## Attribution
 
@@ -202,6 +204,27 @@ characters of `ξ`. -/
           (fun w : D.auxiliaryPrimePlaces ↦ D.completedAuxiliaryResidueChar w ^ j) *
         CMType.extendTamePart ξ.toTameCharacter.residueCharacter :=
   (rfl)
+
+/-- The tame part of the `j`-th descent pair at a level place `w` (chosen or twist) is `ω_w ^ j`
+times the residue character `ψ_ξ(w)` of `ξ` at `w`; here `ω_w = 1` off the auxiliary places and
+`ψ_ξ(w) = 1` off the modulus of `ξ`. -/
+theorem descentPair_tamePart_apply (W : WeilData (P.hostCMType s)) (j : ℕ)
+    (w : (D.descentPair ξ W j).chosen.disjUnion (D.descentPair ξ W j).twist
+      (D.descentPair ξ W j).disjoint) :
+    (D.descentPair ξ W j).tamePart w =
+      D.completedAuxiliaryResidueChar w.val ^ j * ξ.toTameCharacter.residueCharacterAt w.val := by
+  rw [descentPair_tamePart, Pi.mul_apply]
+  by_cases ha : w.val ∈ D.auxiliaryPrimePlaces
+  · have hq : w.val ∉ ξ.modulus :=
+      Finset.disjoint_left.1 (D.disjoint_auxiliaryPrimePlaces_modulus ξ) ha
+    rw [CMType.extendTamePart_of_mem _ ha, CMType.extendTamePart_of_notMem _ hq,
+      ξ.toTameCharacter.residueCharacterAt_of_notMem hq]
+  · rw [CMType.extendTamePart_of_notMem _ ha, D.completedAuxiliaryResidueChar_of_notMem ha,
+      one_pow, one_mul, one_mul]
+    by_cases hq : w.val ∈ ξ.modulus
+    · rw [CMType.extendTamePart_of_mem _ hq, ξ.toTameCharacter.residueCharacterAt_of_mem hq]
+    · rw [CMType.extendTamePart_of_notMem _ hq,
+        ξ.toTameCharacter.residueCharacterAt_of_notMem hq]
 
 /-- The character of the `j`-th descent pair is `μ_j⁰ ξ`. -/
 @[simp] theorem descentPair_character (W : WeilData (P.hostCMType s)) (j : ℕ) :

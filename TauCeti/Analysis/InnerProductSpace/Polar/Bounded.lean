@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Modulus
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
+import TauCeti.Analysis.InnerProductSpace.RelativeNormBound
+import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Sqrt.Basic
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
@@ -45,6 +47,9 @@ on `T`.
   and the range of `U` is the closure of the range of `T`.
 * `ContinuousLinearMap.adjoint_polarFactor_comp_polarFactor`,
   `ContinuousLinearMap.polarFactor_comp_adjoint_polarFactor`: the initial and final projections.
+* `ContinuousLinearMap.one_sub_adjoint_polarFactor_comp_polarFactor`,
+  `ContinuousLinearMap.one_sub_polarFactor_comp_adjoint_polarFactor`: the defects `1 - U† U` and
+  `1 - U U†` are the orthogonal projections onto `ker T` and `ker T†`.
 * `ContinuousLinearMap.adjoint_polarFactor_comp_polarFactor_of_injective`,
   `ContinuousLinearMap.polarFactor_comp_adjoint_polarFactor_of_denseRange`: `U` is an isometry
   when `T` is injective, and a coisometry when `T` has dense range.
@@ -64,6 +69,8 @@ on `T`.
 * `ContinuousLinearMap.IsInvertible.isInvertible_smul_add_smul_polarFactor`: for invertible `T`
   and `c > 0`, the operators `(1 - τ) T + τ c U`, `0 ≤ τ ≤ 1`, are invertible.
 * `ContinuousLinearMap.norm_sub_polarFactor_le`: `‖T - U‖ ≤ ‖|T| - 1‖` for an endomorphism `T`.
+* `ContinuousLinearMap.norm_inner_le_mul_re_inner_modulus`: a bound for the coefficient
+  `⟪T x, S x⟫` when `U† S` commutes with `|T|`.
 * `ContinuousLinearMap.continuousOn_polarFactor`: on real Hilbert spaces, `U` depends
   continuously on `T` where `|T|` is invertible.
 
@@ -159,6 +166,11 @@ theorem adjoint_polarFactor_comp_polarFactor :
     T.polarFactor† ∘L T.polarFactor = T.kerᗮ.starProjection :=
   adjoint_factorThru_comp_factorThru_of_isStarNormal (fun x ↦ (T.norm_modulus_apply x).symm)
     T.isSelfAdjoint_modulus.isStarNormal
+
+/-- The initial defect `1 - U† U` of the polar factor is the orthogonal projection onto `ker T`. -/
+theorem one_sub_adjoint_polarFactor_comp_polarFactor :
+    1 - T.polarFactor† ∘L T.polarFactor = T.ker.starProjection := by
+  rw [adjoint_polarFactor_comp_polarFactor, Submodule.starProjection_orthogonal', sub_sub_cancel]
 
 /-- The range of the polar factor is the closure of the range of `T`. -/
 @[simp]
@@ -359,6 +371,12 @@ theorem polarFactor_comp_eq_comp_polarFactor_of_mem_unitary {T T' : E →L[𝕜]
 theorem polarFactor_zero : (0 : E →L[𝕜] F).polarFactor = 0 :=
   (eq_polarFactor (by simp) fun _ _ ↦ rfl).symm
 
+/-- The polar factor of the identity is the identity. -/
+@[simp]
+theorem polarFactor_one : (1 : E →L[𝕜] E).polarFactor = 1 :=
+  (eq_polarFactor (by rw [isPositive_one.modulus_eq, ← mul_def, mul_one]) fun x hx ↦ by
+    simpa using hx).symm
+
 /-- Scaling an operator by `c` scales its polar factor by the phase `c / ‖c‖`, which is `0` when
 `c = 0`. -/
 @[simp]
@@ -417,6 +435,11 @@ theorem polarFactor_adjoint : (T†).polarFactor = T.polarFactor† := by
     have hy' : y ∈ (T.polarFactor†).ker := by
       rwa [← orthogonal_range, range_polarFactor, Submodule.orthogonal_closure, orthogonal_range]
     exact hy'
+
+/-- The final defect `1 - U U†` of the polar factor is the orthogonal projection onto `ker T†`. -/
+theorem one_sub_polarFactor_comp_adjoint_polarFactor :
+    1 - T.polarFactor ∘L T.polarFactor† = (T†).ker.starProjection := by
+  simpa using (T†).one_sub_adjoint_polarFactor_comp_polarFactor
 
 /-- **Left polar decomposition:** `|T†| U = T`. -/
 @[simp]
@@ -494,6 +517,36 @@ theorem IsInvertible.isInvertible_smul_add_smul_polarFactor {E F : Type*} [Norme
 /-- The polar factor `U` of an endomorphism `T` satisfies `‖T - U‖ ≤ ‖|T| - 1‖`. -/
 theorem norm_sub_polarFactor_le (T : E →L[𝕜] E) : ‖T - T.polarFactor‖ ≤ ‖T.modulus - 1‖ :=
   norm_sub_factorThru_le fun x ↦ (T.norm_modulus_apply x).ge
+
+section Coefficient
+
+open scoped InnerProductSpace
+attribute [local instance] realAlgebra realIsScalarTower
+
+/-- If `U† S` commutes with `|T|`, where `U` is the polar factor of `T`, then the diagonal
+coefficient of `|T|` controls the mixed coefficient of `T` and `S`. This is the estimate used
+in the separation argument of Rieffel and van Daele, *A bounded operator approach to
+Tomita–Takesaki theory* (1977), Lemma 4.3. -/
+theorem norm_inner_le_mul_re_inner_modulus (S : E →L[𝕜] F) (x : E)
+    (h : Commute T.modulus (T.polarFactor† ∘L S)) :
+    ‖⟪T x, S x⟫_𝕜‖ ≤ ‖S‖ * RCLike.re ⟪T.modulus x, x⟫_𝕜 := by
+  let b := CFC.sqrt T.modulus
+  have hb : b† = b := (CFC.sqrt_nonneg T.modulus).isSelfAdjoint.adjoint_eq
+  have hbb : b (b x) = T.modulus x :=
+    DFunLike.congr_fun (CFC.sqrt_mul_sqrt_self T.modulus T.modulus_nonneg) x
+  have e : b ((T.polarFactor†) (S x)) = (T.polarFactor†) (S (b x)) :=
+    DFunLike.congr_fun h.cfcSqrt.eq x
+  have eq : ⟪T x, S x⟫_𝕜 = ⟪b x, (T.polarFactor†) (S (b x))⟫_𝕜 := by
+    rw [← T.polarFactor_modulus_apply x, ← hbb, ← adjoint_inner_right,
+      ← adjoint_inner_right b, hb, e]
+  have hnorm : ‖(T.polarFactor†) (S (b x))‖ ≤ ‖S‖ * ‖b x‖ := by
+    rw [← polarFactor_adjoint]
+    exact ((T†).isPartialIsometry_polarFactor.norm_apply_le _).trans (S.le_opNorm _)
+  rw [← hbb, ← adjoint_inner_right b, hb, inner_self_eq_norm_sq, eq]
+  rw [norm_inner_symm]
+  exact TauCeti.norm_inner_le_mul_norm_sq_of_norm_le hnorm
+
+end Coefficient
 
 section Continuity
 

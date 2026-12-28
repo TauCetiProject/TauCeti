@@ -20,7 +20,8 @@ import TauCeti.LinearAlgebra.Matrix.BilinearForm
 The real inner product `innerₗ E` is a nondegenerate bilinear form on `E`
 (`TauCeti.nondegenerate_inner`): a vector orthogonal to every vector is orthogonal to itself, hence
 zero. This is the hypothesis under which Mathlib's bilinear-form constructions, such as the dual
-basis `LinearMap.BilinForm.dualBasis`, apply to the inner product. The inner product is also
+basis `LinearMap.BilinForm.dualBasis`, apply to the inner product. Its nonzero multiples are
+nondegenerate too (`TauCeti.nondegenerate_smul_innerₗ`). The inner product is also
 symmetric (`TauCeti.isSymm_innerₗ`) and positive definite
 (`TauCeti.posDef_toQuadraticMap_innerₗ`), and it is the bilinear form of the continuous inner
 product `innerSL ℝ` (`TauCeti.toBilinForm_innerSL`). In finite dimension it is
@@ -67,10 +68,16 @@ theorem toBilinForm_innerSL : (innerSL ℝ : E →L[ℝ] E →L[ℝ] ℝ).toBili
   simp [innerSL_apply_apply ℝ]
 
 /-- A nonzero scalar multiple of the real inner product is nondegenerate. -/
+theorem nondegenerate_smul_innerₗ {c : ℝ} (hc : c ≠ 0) :
+    (c • innerₗ E : LinearMap.BilinForm ℝ E).Nondegenerate :=
+  (BilinForm.nondegenerate_smul_iff (IsRegular.of_ne_zero hc)).2 nondegenerate_inner
+
+/-- The bilinear form of a nonzero scalar multiple of the continuous inner product `innerSL ℝ` is
+nondegenerate. -/
 theorem nondegenerate_toBilinForm_smul_innerSL {c : ℝ} (hc : c ≠ 0) :
     (c • innerSL ℝ (E := E)).toBilinForm.Nondegenerate := by
   rw [ContinuousLinearMap.toBilinForm_smul, toBilinForm_innerSL]
-  exact (BilinForm.nondegenerate_smul_iff (IsRegular.of_ne_zero hc)).2 nondegenerate_inner
+  exact nondegenerate_smul_innerₗ hc
 
 /-- In finite dimension the real inner product is a perfect pairing: `v ↦ ⟪v, ·⟫` is a bijection
 onto the dual. -/

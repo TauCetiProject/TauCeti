@@ -105,6 +105,12 @@ theorem pressureNetSum_def :
       ∑ x ∈ s, ENNReal.ofReal (Real.exp (birkhoffSum T φ n x)) :=
   (rfl)
 
+/-- A number below the pressure sum is below the sum over some net. -/
+theorem exists_isDynNetIn_of_lt_pressureNetSum {a : ℝ≥0∞} (h : a < pressureNetSum T φ U n) :
+    ∃ s : Finset X, IsDynNetIn T univ U n s ∧
+      a < ∑ x ∈ s, ENNReal.ofReal (Real.exp (birkhoffSum T φ n x)) := by
+  simpa only [pressureNetSum_def, lt_iSup_iff, exists_prop] using h
+
 /-- The pressure at an entourage is the upper exponential growth rate of the pressure sums. -/
 theorem netPressureEntourage_def :
     netPressureEntourage T φ U = expGrowthSup (pressureNetSum T φ U) :=

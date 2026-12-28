@@ -188,18 +188,13 @@ noncomputable def liftAdicCompletion (hI : I.FG) (D : Derivation R A N) :
     Derivation R (AdicCompletion I A) N :=
   haveI := IsScalarTower.to₁₃₄ R A (AdicCompletion I A) N
   haveI := IsScalarTower.to₁₃₄ R A (AdicCompletion I A) (AdicCompletion I N)
-  let e : AdicCompletion I N →ₗ[AdicCompletion I A] N :=
-    { toFun := (ofLinearEquiv I N).symm
-      map_add' := map_add _
-      map_smul' x m := (ofLinearEquiv I N).injective <| by
-        simp [AdicCompletion.of_smul hI] }
-  e.compDer (D.adicCompletion I)
+  (ofCompletionLinearEquiv hI N).symm.toLinearMap.compDer (D.adicCompletion I)
 
 /-- The image of `D.liftAdicCompletion I hI x` in the completion `N̂` is `D̂ x`. -/
 @[simp]
 theorem of_liftAdicCompletion (hI : I.FG) (D : Derivation R A N) (x : AdicCompletion I A) :
     of I N (D.liftAdicCompletion I hI x) = D.adicCompletion I x :=
-  of_ofLinearEquiv_symm I (D.adicCompletion I x)
+  by simp [liftAdicCompletion]
 
 /-- The extension of `D : A → N` to the completion agrees with `D` on `A`. -/
 @[simp]

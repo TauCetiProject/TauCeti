@@ -59,6 +59,8 @@ The gluing condition has the shape of Mathlib's `ContMDiffTransitions`, the hypo
   every map of a jointly surjective family a local diffeomorphism have the same maximal atlas.
 * `TauCeti.exists_contMDiffAt_transition_of_isLocalDiffeomorph`: maps that are local
   diffeomorphisms for a smooth structure on the target have smooth overlap transitions.
+* `TauCeti.exists_contMDiffAt_transition_of_comp_eventuallyEq`: a local diffeomorphism to one piece
+  and a smooth map to another, from a common manifold, give a smooth transition between the pieces.
 * `TauCeti.exists_contMDiffAt_transition_of_isLocalDiffeomorphAt`: a transition that is a local
   diffeomorphism gives a smooth transition in the opposite direction.
 * `TauCeti.maximalAtlas_chartedSpaceOfIsOpenEmbedding_eq`: uniqueness of the glued atlas.
@@ -135,20 +137,37 @@ theorem exists_contMDiffAt_transition_of_isLocalDiffeomorph {c : ChartedSpace H 
     rw [← hxy] at h2
     exact (hφc j x).contMDiffAt.continuousAt.eventually h2
 
+/-- **Transitions through a common piece.** If `f₁ : C → X` is a `C^n` local diffeomorphism at `z`,
+`f₂ : C → Y` is `C^n` at `z`, and maps `φ` of `X` and `ψ` of `Y` into a common space satisfy
+`φ ∘ f₁ = ψ ∘ f₂` near `z`, then there is a map `T : X → Y`, `C^n` at `f₁ z`, with `ψ ∘ T = φ` near
+`f₁ z`. The three manifolds may have different models. -/
+theorem exists_contMDiffAt_transition_of_comp_eventuallyEq
+    {E₁ H₁ E₂ H₂ C X Y P : Type*} [NormedAddCommGroup E₁] [NormedSpace 𝕜 E₁] [TopologicalSpace H₁]
+    {I₁ : ModelWithCorners 𝕜 E₁ H₁} [NormedAddCommGroup E₂] [NormedSpace 𝕜 E₂]
+    [TopologicalSpace H₂] {I₂ : ModelWithCorners 𝕜 E₂ H₂} [TopologicalSpace C] [ChartedSpace H C]
+    [TopologicalSpace X] [ChartedSpace H₁ X] [TopologicalSpace Y] [ChartedSpace H₂ Y]
+    {φ : X → P} {ψ : Y → P} {f₁ : C → X} {f₂ : C → Y} {z : C}
+    (h₁ : IsLocalDiffeomorphAt I I₁ n f₁ z) (h₂ : ContMDiffAt I I₂ n f₂ z)
+    (h : φ ∘ f₁ =ᶠ[𝓝 z] ψ ∘ f₂) :
+    ∃ T : X → Y, ContMDiffAt I₁ I₂ n T (f₁ z) ∧ ψ ∘ T =ᶠ[𝓝 (f₁ z)] φ := by
+  have hz := h₁.localInverse_left_inv h₁.localInverse_mem_target
+  refine ⟨f₂ ∘ h₁.localInverse, h₂.comp_of_eq h₁.contMDiffAt_localInverse hz, ?_⟩
+  have hS : Tendsto h₁.localInverse (𝓝 (f₁ z)) (𝓝 z) := by
+    have := h₁.continuousAt_localInverse
+    rwa [ContinuousAt, hz] at this
+  filter_upwards [hS.eventually h, h₁.localInverse_eventuallyEq_right] with w hw hw'
+  simp only [Function.comp_apply, id_eq] at hw hw' ⊢
+  rw [← hw, hw']
+
 /-- **Inverting a transition.** If a map `T` from a piece `Y` to a piece `X` is a `C^n` local
-diffeomorphism at `y` and intertwines their maps `g` and `f` into a common space near `y`, then a
-local inverse of `T` is a `C^n` transition from `X` to `Y` at `T y`. -/
+diffeomorphism at `y` and `f ∘ T = g` near `y`, for maps `f` of `X` and `g` of `Y` into a common
+space, then there is a map `S : X → Y`, `C^n` at `T y`, with `g ∘ S = f` near `T y`. -/
 theorem exists_contMDiffAt_transition_of_isLocalDiffeomorphAt {X Y P : Type*} [TopologicalSpace X]
     [ChartedSpace H X] [TopologicalSpace Y] [ChartedSpace H Y] {f : X → P} {g : Y → P}
     {T : Y → X} {y : Y} (hT : IsLocalDiffeomorphAt I I n T y) (h : f ∘ T =ᶠ[𝓝 y] g) :
-    ∃ S : X → Y, ContMDiffAt I I n S (T y) ∧ g ∘ S =ᶠ[𝓝 (T y)] f := by
-  refine ⟨hT.localInverse, hT.contMDiffAt_localInverse, ?_⟩
-  have hS : Tendsto hT.localInverse (𝓝 (T y)) (𝓝 y) := by
-    have := hT.continuousAt_localInverse
-    rwa [ContinuousAt, hT.localInverse_left_inv hT.localInverse_mem_target] at this
-  filter_upwards [hS.eventually h, hT.localInverse_eventuallyEq_right] with z hz hz'
-  simp only [Function.comp_apply, id_eq] at hz hz' ⊢
-  rw [← hz, hz']
+    ∃ S : X → Y, ContMDiffAt I I n S (T y) ∧ g ∘ S =ᶠ[𝓝 (T y)] f :=
+  exists_contMDiffAt_transition_of_comp_eventuallyEq hT contMDiffAt_id
+    (by rwa [Function.comp_id])
 
 /-- The charted-space structure on a space covered by open embeddings of charted spaces: the chart
 at a point is the inverse of the embedding of a piece containing it, followed by a chart of that

@@ -52,7 +52,8 @@ representation is the sign representation `TauCeti.intSignRep`.
 * `MonoidHom.TwistedConjClasses.toCoinvariants κ hκ`: for `κ` with `κ ∘ σ = τ ∘ κ`, the induced
   map from `σ`-conjugacy classes to the `τ`-coinvariants, the abstract Kottwitz invariant.
 * `AddEquiv.twistedConjClassesEquivCoinvariants τ`: the `τ`-conjugacy classes of
-  `Multiplicative A` are the `τ`-coinvariants of `A`.
+  `Multiplicative A` are the `τ`-coinvariants of `A`. This is an isomorphism of groups,
+  `AddEquiv.twistedConjClassesMulEquivCoinvariants τ`.
 * `TauCeti.zpowersRepresentationNegCoinvariantsEquiv A`: for the sign automorphism the
   coinvariants are `A ⧸ 2A`.
 * `TauCeti.intZPowersRepresentationNegCoinvariantsEquiv`: for the sign automorphism of `ℤ` the
@@ -85,6 +86,9 @@ representation is the sign representation `TauCeti.intSignRep`.
 * `MonoidHom.TwistedConjClasses.toCoinvariants_surjective` and
   `MonoidHom.TwistedConjClasses.map_toCoinvariants`: surjectivity for surjective `κ`,
   and naturality of the Kottwitz invariant on classes.
+* `MonoidHom.TwistedConjClasses.toCoinvariants_injective_iff`: for surjective `κ`, the Kottwitz
+  invariant separates the classes exactly when the kernel of `κ` consists of values of the Lang maps
+  of the twisted endomorphisms `x ↦ b * σ x * b⁻¹`.
 
 ## References
 
@@ -429,4 +433,64 @@ theorem twistedConjClassesEquivCoinvariants_symm_mk (a : A) :
       MonoidHom.TwistedConjClasses.mk _ (Multiplicative.ofAdd a) :=
   (Equiv.symm_apply_eq _).2 (τ.twistedConjClassesEquivCoinvariants_mk _).symm
 
+/-- The bijection from twisted conjugacy classes to coinvariants turns products into sums. -/
+@[simp]
+theorem twistedConjClassesEquivCoinvariants_mul
+    (c d : (τ.toMultiplicative : Multiplicative A →* Multiplicative A).TwistedConjClasses) :
+    τ.twistedConjClassesEquivCoinvariants (c * d) =
+      τ.twistedConjClassesEquivCoinvariants c + τ.twistedConjClassesEquivCoinvariants d := by
+  obtain ⟨a, rfl⟩ := MonoidHom.TwistedConjClasses.mk_surjective _ c
+  obtain ⟨b, rfl⟩ := MonoidHom.TwistedConjClasses.mk_surjective _ d
+  rw [← MonoidHom.TwistedConjClasses.mk_mul]
+  simp only [twistedConjClassesEquivCoinvariants_mk, toAdd_mul, map_add]
+
+/-- The trivial class goes to `0`. -/
+@[simp]
+theorem twistedConjClassesEquivCoinvariants_one :
+    τ.twistedConjClassesEquivCoinvariants 1 = 0 := by
+  rw [← MonoidHom.TwistedConjClasses.mk_one, twistedConjClassesEquivCoinvariants_mk, toAdd_one,
+    map_zero]
+
+/-- `AddEquiv.twistedConjClassesEquivCoinvariants` as an isomorphism of groups. -/
+noncomputable def twistedConjClassesMulEquivCoinvariants :
+    (τ.toMultiplicative : Multiplicative A →* Multiplicative A).TwistedConjClasses ≃*
+      Multiplicative τ.zpowersRepresentation.Coinvariants where
+  toEquiv := τ.twistedConjClassesEquivCoinvariants.trans Multiplicative.ofAdd
+  map_mul' c d := congrArg Multiplicative.ofAdd (τ.twistedConjClassesEquivCoinvariants_mul c d)
+
+@[simp]
+theorem twistedConjClassesMulEquivCoinvariants_apply
+    (c : (τ.toMultiplicative : Multiplicative A →* Multiplicative A).TwistedConjClasses) :
+    τ.twistedConjClassesMulEquivCoinvariants c =
+      Multiplicative.ofAdd (τ.twistedConjClassesEquivCoinvariants c) :=
+  (rfl)
+
+@[simp]
+theorem twistedConjClassesMulEquivCoinvariants_symm_apply
+    (x : Multiplicative τ.zpowersRepresentation.Coinvariants) :
+    τ.twistedConjClassesMulEquivCoinvariants.symm x =
+      τ.twistedConjClassesEquivCoinvariants.symm x.toAdd :=
+  (rfl)
+
 end AddEquiv
+
+namespace MonoidHom.TwistedConjClasses
+
+variable {G A : Type*} [Group G] [AddCommGroup A] {σ : G →* G} {τ : A ≃+ A}
+  {κ : G →* Multiplicative A}
+
+/-- **Injectivity of the Kottwitz invariant.** Let `κ : G →* Multiplicative A` be surjective with
+`κ ∘ σ = τ ∘ κ`. The Kottwitz invariant separates the `σ`-conjugacy classes of `G` exactly when,
+for every `b`, each element of the kernel of `κ` is a value of the Lang map of the twisted
+endomorphism `x ↦ b * σ x * b⁻¹`. -/
+theorem toCoinvariants_injective_iff (hκ : ∀ g, (κ (σ g)).toAdd = τ (κ g).toAdd)
+    (hs : Function.Surjective κ) :
+    Function.Injective (toCoinvariants κ hκ) ↔ ∀ b : G,
+      (κ.ker : Set G) ⊆ Set.range (commutatorMap ((MulAut.conj b : G →* G).comp σ)) := by
+  have hκ' : κ.comp σ = (τ.toMultiplicative : Multiplicative A →* Multiplicative A).comp κ :=
+    MonoidHom.ext fun g ↦ Multiplicative.toAdd.injective (by simp [hκ])
+  have h : toCoinvariants κ hκ = τ.twistedConjClassesEquivCoinvariants ∘ map κ hκ' :=
+    (eq_toCoinvariants hκ fun b ↦ by simp).symm
+  rw [h, Equiv.comp_injective, map_injective_iff hκ' hs]
+
+end MonoidHom.TwistedConjClasses

@@ -265,6 +265,15 @@ instance etale_isStableUnderComposition :
     CategoryTheory.MorphismProperty.IsStableUnderComposition @AlgebraicGeometry.Etale :=
   CategoryTheory.MorphismProperty.IsMultiplicative.toIsStableUnderComposition
 
+/-- Étale surjections are stable under composition. -/
+instance isStableUnderComposition_surjective_inf_etale :
+    (@AlgebraicGeometry.Surjective ⊓ @AlgebraicGeometry.Etale :
+      CategoryTheory.MorphismProperty AlgebraicGeometry.Scheme.{u}).IsStableUnderComposition :=
+  have : CategoryTheory.MorphismProperty.IsStableUnderComposition
+      @AlgebraicGeometry.Surjective.{u} :=
+    CategoryTheory.MorphismProperty.IsMultiplicative.toIsStableUnderComposition
+  CategoryTheory.MorphismProperty.IsStableUnderComposition.inf
+
 /-- Being étale is invariant under isomorphisms of source and target. -/
 instance etale_respectsIso :
     CategoryTheory.MorphismProperty.RespectsIso @AlgebraicGeometry.Etale :=

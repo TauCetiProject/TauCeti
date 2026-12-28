@@ -31,6 +31,8 @@ involution exchanges them.
 
 * `TauCeti.QuantizedEnvelopingAlgebra.isHopfSubalgebra_positiveBorel`,
   `isHopfSubalgebra_negativeBorel`: `B₊` and `B₋` are Hopf subalgebras.
+* `TauCeti.QuantizedEnvelopingAlgebra.positiveBorel_algHom_ext`, `negativeBorel_algHom_ext`:
+  algebra maps out of `B₊` and `B₋` are determined by their values on the generators.
 * `TauCeti.QuantizedEnvelopingAlgebra.map_chevalleyInvolution_positiveBorel`,
   `map_chevalleyInvolution_negativeBorel`: the Chevalley involution exchanges `B₊` and `B₋`.
 
@@ -104,6 +106,28 @@ theorem f_mem_negativeBorel (i : ι) : f D q i ∈ negativeBorel D q :=
 @[simp]
 theorem k_mem_negativeBorel (y : Y) : k D q y ∈ negativeBorel D q :=
   Algebra.subset_adjoin (Or.inr ⟨y, rfl⟩)
+
+/-- Two algebra maps out of `B₊` that agree on the `Eᵢ` and the `K_y` are equal. -/
+@[ext high]
+theorem positiveBorel_algHom_ext {A : Type*} [Semiring A] [Algebra K A]
+    {φ ψ : positiveBorel D q →ₐ[K] A}
+    (he : ∀ i, φ ⟨e D q i, e_mem_positiveBorel D q i⟩ = ψ ⟨e D q i, e_mem_positiveBorel D q i⟩)
+    (hk : ∀ y, φ ⟨k D q y, k_mem_positiveBorel D q y⟩ = ψ ⟨k D q y, k_mem_positiveBorel D q y⟩) :
+    φ = ψ := by
+  refine AlgHom.ext_of_eq_adjoin (positiveBorel_def D q) ?_
+  rintro _ (⟨i, rfl⟩ | ⟨y, rfl⟩)
+  exacts [he i, hk y]
+
+/-- Two algebra maps out of `B₋` that agree on the `Fᵢ` and the `K_y` are equal. -/
+@[ext high]
+theorem negativeBorel_algHom_ext {A : Type*} [Semiring A] [Algebra K A]
+    {φ ψ : negativeBorel D q →ₐ[K] A}
+    (hf : ∀ i, φ ⟨f D q i, f_mem_negativeBorel D q i⟩ = ψ ⟨f D q i, f_mem_negativeBorel D q i⟩)
+    (hk : ∀ y, φ ⟨k D q y, k_mem_negativeBorel D q y⟩ = ψ ⟨k D q y, k_mem_negativeBorel D q y⟩) :
+    φ = ψ := by
+  refine AlgHom.ext_of_eq_adjoin (negativeBorel_def D q) ?_
+  rintro _ (⟨i, rfl⟩ | ⟨y, rfl⟩)
+  exacts [hf i, hk y]
 
 @[simp]
 theorem simpleK_mem_positiveBorel (i : ι) : simpleK D q i ∈ positiveBorel D q := by

@@ -15,6 +15,7 @@ public import Mathlib.RingTheory.Polynomial.UniqueFactorization
 public import Mathlib.RingTheory.RegularLocalRing.Polynomial
 public import TauCeti.RingTheory.Derivation.Localization
 public import TauCeti.RingTheory.RegularLocalRing.Basic
+import TauCeti.RingTheory.Localization.AtPrime.Quotient
 
 /-!
 # The Jacobian criterion for hypersurfaces
@@ -78,14 +79,9 @@ theorem isRegularLocalRing_localization_of_derivation_notMem {f : A}
   -- `A_Q ⧸ (f)` is the localization of `A ⧸ (f)` at `P`
   have hspan : (span {f}).map (algebraMap A B) = span {algebraMap A B f} := by
     rw [Ideal.map_span, Set.image_singleton]
-  have hsub : Algebra.algebraMapSubmonoid (A ⧸ span {f}) Q.primeCompl = P.primeCompl := by
-    ext a
-    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective a
-    exact ⟨fun ⟨_, hb, hba⟩ ↦ hba ▸ hb, fun ha ↦ ⟨a, ha, rfl⟩⟩
-  have hloc : IsLocalization P.primeCompl (B ⧸ (span {f}).map (algebraMap A B)) :=
-    hsub ▸ inferInstance
-  exact .of_ringEquiv ((quotientEquivAlgOfEq A hspan).toRingEquiv.symm.trans
-    (IsLocalization.algEquiv P.primeCompl _ (Localization.AtPrime P)).toRingEquiv)
+  have : P.LiesOver Q := ⟨by rw [under_def, Ideal.Quotient.algebraMap_eq]⟩
+  exact .of_ringEquiv ((quotEquivOfEq hspan).symm.trans
+    (Localization.AtPrime.quotientEquiv _ Q P).toRingEquiv.symm)
 
 end Ideal
 

@@ -11,6 +11,7 @@ public import TauCeti.Algebra.HopfAlgebra.Augmentation
 public import Mathlib.RingTheory.Ideal.Height
 import TauCeti.Algebra.Coalgebra.Convolution
 import TauCeti.LinearAlgebra.End.Basic
+import TauCeti.LinearAlgebra.End.LocallyNilpotent
 import TauCeti.LinearAlgebra.End.TensorProduct
 
 /-!
@@ -33,6 +34,8 @@ the algebra automorphisms, and identifies its action on the prime spectrum.
   monoid homomorphism from the convolution group of points to algebra endomorphisms.
 * `TauCeti.Comodule.lid_endOfPoint_regular`: under the tensor unitor, a base-valued point acts
   on the regular comodule by right translation.
+* `TauCeti.Comodule.basePointsRepresentation_self_eq_rightTranslationAlgHom`: the representation
+  of the base-valued points on the regular comodule is right translation.
 * `TauCeti.HopfAlgebra.rightTranslationAlgAut`: right translation as a monoid homomorphism
   into the group of algebra automorphisms.
 * `TauCeti.HopfAlgebra.comp_rightTranslationAlgHom`: on points with values in any algebra,
@@ -49,6 +52,9 @@ the algebra automorphisms, and identifies its action on the prime spectrum.
 * `exists_pow_rightTranslationAlgHom_sub_one_apply_eq_zero_of_convolutionAction` in
   `TauCeti.HopfAlgebra`: if the functionals vanishing at `1` act locally nilpotently on the
   regular representation, every point is locally unipotent.
+* `exists_pow_rightTranslationAlgHom_pow_sub_one_apply_eq_zero` and
+  `exists_pow_rightTranslationAlgHom_inv_sub_one_apply_eq_zero` in `TauCeti.HopfAlgebra`: powers
+  and inverses of locally unipotent points are locally unipotent.
 * `BialgHom.exists_pow_rightTranslationAlgHom_mapDomain_sub_one_apply_eq_zero`: a homomorphism of
   affine groups carries locally unipotent points to locally unipotent points.
 * `BialgHom.exists_pow_rightTranslationAlgHom_sub_one_apply_eq_zero_of_surjective`: a point of a
@@ -159,6 +165,22 @@ theorem _root_.TauCeti.Comodule.lid_endOfPoint_regular (g : WithConv (H →ₐ[k
   rw [Comodule.endOfPoint_tmul, one_smul, Comodule.instSelf_coact,
     HopfAlgebra.rightTranslationAlgHom_apply]
   simp only [TensorProduct.lid_comm, LinearMap.lTensor_def]
+
+/-- The representation of the base-valued points on the regular comodule is right translation. -/
+@[simp]
+theorem _root_.TauCeti.Comodule.basePointsRepresentation_self_eq_rightTranslationAlgHom
+    (g : WithConv (H →ₐ[k] k)) :
+    Comodule.basePointsRepresentation (H := H) H g =
+      (HopfAlgebra.rightTranslationAlgHom g).toLinearMap :=
+  LinearMap.ext fun f ↦ by
+    rw [Comodule.basePointsRepresentation_apply, Comodule.lid_endOfPoint_regular,
+      AlgHom.toLinearMap_apply]
+
+/-- Base-valued points act on the regular comodule by right translation. -/
+theorem _root_.TauCeti.Comodule.basePointsRepresentation_regular (g : WithConv (H →ₐ[k] k))
+    (f : H) :
+    Comodule.basePointsRepresentation (H := H) H g f = HopfAlgebra.rightTranslationAlgHom g f := by
+  rw [Comodule.basePointsRepresentation_apply, Comodule.lid_endOfPoint_regular]
 
 /-- Right translation by a point contracts the comultiplication against the point:
 `ρ_g x = ∑ x₍₁₎ g(x₍₂₎)`. -/
@@ -420,6 +442,37 @@ theorem exists_pow_rightTranslationAlgHom_sub_one_apply_eq_zero_of_convolutionAc
     simp [rightTranslationAlgHom_apply_eq_tensorComponent]
   rw [hg]
   exact hH _ (by simp) x
+
+variable {g : WithConv (H →ₐ[R] R)}
+  (hg : ∀ x, ∃ n : ℕ, (((rightTranslationAlgHom g).toLinearMap - 1) ^ n) x = 0)
+
+include hg
+
+/-- **A power of a locally unipotent point is locally unipotent.** -/
+theorem exists_pow_rightTranslationAlgHom_pow_sub_one_apply_eq_zero (m : ℕ) (x : H) :
+    ∃ n : ℕ, (((rightTranslationAlgHom (g ^ m)).toLinearMap - 1) ^ n) x = 0 := by
+  have h : (rightTranslationAlgHom (g ^ m)).toLinearMap =
+      (rightTranslationAlgHom g).toLinearMap ^ m := by
+    rw [map_pow, ← AlgHom.toEnd_apply, map_pow, AlgHom.toEnd_apply]
+  rw [h, ← geom_sum_mul]
+  exact Module.End.exists_pow_mul_apply_eq_zero_of_commute
+    (.sum_left _ _ _ fun _ _ ↦ ((Commute.refl _).sub_right (.one_right _)).pow_left _) hg x
+
+/-- **The inverse of a locally unipotent point is locally unipotent.** -/
+theorem exists_pow_rightTranslationAlgHom_inv_sub_one_apply_eq_zero (x : H) :
+    ∃ n : ℕ, (((rightTranslationAlgHom g⁻¹).toLinearMap - 1) ^ n) x = 0 := by
+  simp only [← AlgHom.toEnd_apply] at hg ⊢
+  have e : AlgHom.toEnd (rightTranslationAlgHom g⁻¹) *
+      AlgHom.toEnd (rightTranslationAlgHom g) = 1 := by
+    rw [← map_mul, ← map_mul, inv_mul_cancel, map_one, map_one]
+  have h : AlgHom.toEnd (rightTranslationAlgHom g⁻¹) - 1 =
+      -AlgHom.toEnd (rightTranslationAlgHom g⁻¹) *
+        (AlgHom.toEnd (rightTranslationAlgHom g) - 1) := by
+    noncomm_ring [e]
+  have hc := (((Commute.refl g).inv_left.map rightTranslationAlgHom).map
+    (AlgHom.toEnd (R := R) (A := H))).sub_right (.one_right _)
+  rw [h]
+  exact Module.End.exists_pow_mul_apply_eq_zero_of_commute hc.neg_left hg x
 
 end TauCeti.HopfAlgebra
 

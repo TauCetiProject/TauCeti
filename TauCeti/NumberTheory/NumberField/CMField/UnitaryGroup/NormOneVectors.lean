@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PointLattice.Basic
-import Mathlib.Analysis.Normed.Field.ProperSpace
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Discrete
+import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
 
 /-!
 # Norm-one vectors of the lattices of finite adelic points
@@ -262,16 +262,13 @@ bounded at the infinite places, and their finite parts lie in the compact lattic
 theorem finite_normOneVectors (V : FramedHermitianSpace E (1 : ι → ℤˣ))
     (g : finiteAdelicUnitaryGroup E ι) : (V.normOneVectors g).Finite := by
   obtain ⟨B, hB⟩ := V.exists_norm_le_of_star_dotProduct_gram_mulVec_eq_one
-  have hball (w : InfinitePlace E) : IsCompact (Metric.closedBall (0 : w.Completion) B) :=
-    haveI := ProperSpace.of_nontriviallyNormedField_of_weaklyLocallyCompactSpace w.Completion
-    isCompact_closedBall 0 B
   -- The adelic vectors whose infinite parts are bounded by `B` at every place and whose finite
   -- parts lie in the lattice of `g`: a compact set containing every norm-one vector.
   let S : Set (ι → 𝔸[E]) :=
     (fun p : (ι → InfiniteAdeleRing E) × (ι → 𝔸ᶠ[E]) ↦ fun i ↦ ((p.1 i, p.2 i) : 𝔸[E])) ''
       ((Set.univ.pi fun _ ↦ Set.univ.pi fun w ↦ Metric.closedBall 0 B) ×ˢ V.finiteLattice g)
   have hS : IsCompact S :=
-    ((isCompact_univ_pi fun _ ↦ isCompact_univ_pi hball).prod
+    ((isCompact_univ_pi fun _ ↦ isCompact_univ_pi_closedBall E B).prod
       (V.isCompact_finiteLattice g)).image (by fun_prop)
   refine (TauCeti.GlobalNumberFields.finite_setOf_comp_mem_of_isCompact hS).subset
     fun y hy ↦ ⟨(algebraMap E (InfiniteAdeleRing E) ∘ y, algebraMap E 𝔸ᶠ[E] ∘ y),

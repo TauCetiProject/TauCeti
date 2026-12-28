@@ -38,6 +38,8 @@ The functional equation also reflects zeros: if `ζ(s) = 0` and `s` is not a tri
   equation `ζ(s) = ζ(1 - s) Γℝ(1 - s) / Γℝ(s)`.
 * `TauCeti.riemannZeta_one_sub_eq_zero`: the reflection `s ↦ 1 - s` sends a zero of `ζ` that is
   not a trivial zero to a zero.
+* `TauCeti.logDeriv_completedRiemannZeta_eq_riemannZeta_add_Gammaℝ`: `Λ'/Λ = ζ'/ζ + Γℝ'/Γℝ` away
+  from the pole and zeros.
 * `TauCeti.logDeriv_riemannZeta_add_one_sub` and
   `TauCeti.logDeriv_riemannZeta_add_one_sub_eq_digamma`: the symmetric functional equation for
   `ζ'/ζ`, with gamma or digamma terms.
@@ -117,6 +119,14 @@ theorem logDeriv_riemannZeta_eq_completedRiemannZeta_sub_Gammaℝ {s : ℂ} (hs�
   rw [(logDeriv_congr_nhds heq).eq_of_nhds,
     logDeriv_fun_div s hΛ hΓ (differentiableAt_completedZeta hs₀ hs₁)
       (analyticAt_Gammaℝ_of_ne_zero hΓ).differentiableAt]
+
+/-- Away from the pole and zeros, the logarithmic derivative of the completed zeta function is
+that of `ζ` plus the real-place gamma term: `Λ'/Λ = ζ'/ζ + Γℝ'/Γℝ`. -/
+theorem logDeriv_completedRiemannZeta_eq_riemannZeta_add_Gammaℝ {s : ℂ} (hs₀ : s ≠ 0)
+    (hs₁ : s ≠ 1) (hζ : riemannZeta s ≠ 0) :
+    logDeriv completedRiemannZeta s = logDeriv riemannZeta s + logDeriv Gammaℝ s := by
+  rw [logDeriv_riemannZeta_eq_completedRiemannZeta_sub_Gammaℝ hs₀ hs₁ hζ]
+  ring
 
 /-- **The symmetric logarithmic functional equation.** At every point off the zeros and poles
 of the two zeta factors, including admissible integers, their logarithmic derivatives sum to

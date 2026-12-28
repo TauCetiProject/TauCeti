@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Notation.Indicator
 public import Mathlib.Topology.UniformSpace.Equicontinuity
 public import Mathlib.Topology.OpenPartialHomeomorph.Defs
 import Mathlib.Topology.Compactness.LocallyCompact
@@ -42,14 +43,19 @@ value. The neighbourhood may also be taken inside each corresponding source wind
 A constant family is uniformly equicontinuous (`TauCeti.uniformEquicontinuous_const`), and
 composing every member of a uniformly equicontinuous family on the left with one uniformly
 continuous map keeps it uniformly equicontinuous
-(`UniformContinuous.comp_uniformEquicontinuous`).
+(`UniformContinuous.comp_uniformEquicontinuous`). So does replacing the members outside a set of
+indices by the constant map `1` or `0` (`UniformEquicontinuous.mulIndicator`,
+`UniformEquicontinuous.indicator`).
 
 An equicontinuous family `F t` whose values `F t x` depend continuously on `t` is jointly
 continuous in `t` and `x` (`Equicontinuous.continuousOn_uncurry`).
 
 Finally, uniform equicontinuity on a totally bounded set `s` (even restricted to a filter member
 `S ∈ l`) upgrades pointwise convergence on `s` to uniform convergence on `s`
-(`TauCeti.tendstoUniformlyOn_of_uniformEquicontinuousOn`).
+(`TauCeti.tendstoUniformlyOn_of_uniformEquicontinuousOn`). Conversely, a family that converges
+uniformly on `s` to a map uniformly continuous on `s` is asymptotically uniformly equicontinuous on
+`s`: for every entourage of the target, some entourage of the source works eventually along the
+filter (`TendstoUniformlyOn.exists_eventually_forall_mem_uniformity`).
 -/
 
 public section
@@ -113,6 +119,19 @@ theorem UniformContinuous.comp_uniformEquicontinuous {β γ : Type*} [UniformSpa
     [UniformSpace γ] {g : α → γ} (hg : UniformContinuous g) {F : ι → β → α}
     (hF : UniformEquicontinuous F) : UniformEquicontinuous fun i ↦ g ∘ F i :=
   fun _ hU ↦ hF _ (hg hU)
+
+/-- If the members `F i` with `i ∈ s` are uniformly equicontinuous, so is the whole family with the
+other members replaced by the constant map `1`. -/
+@[to_additive /-- If the members `F i` with `i ∈ s` are uniformly equicontinuous, so is the whole
+family with the other members replaced by the constant map `0`. -/]
+theorem UniformEquicontinuous.mulIndicator {β : Type*} [UniformSpace β] [One α] {F : ι → β → α}
+    {s : Set ι} (hF : UniformEquicontinuous fun i : s ↦ F i) :
+    UniformEquicontinuous (s.mulIndicator F) := by
+  intro U hU
+  filter_upwards [hF U hU] with x hx i
+  by_cases hi : i ∈ s
+  · simpa only [mulIndicator_of_mem hi] using hx ⟨i, hi⟩
+  · simpa only [mulIndicator_of_notMem hi, Pi.one_apply] using refl_mem_uniformity hU
 
 /-- **Joint continuity of an equicontinuous family.** Let `F t`, for `t ∈ S`, be an equicontinuous
 family of maps. If `F t x` is continuous in `t ∈ S` for every `x`, then `F` is jointly continuous
@@ -218,3 +237,16 @@ theorem tendstoUniformlyOn_of_uniformEquicontinuousOn {ι β α : Type*} [Unifor
   exact hVU ⟨_, ⟨_, h1, h2⟩, h3⟩
 
 end TauCeti
+
+/-- **Uniform convergence to a uniformly continuous limit gives asymptotic uniform equicontinuity.**
+If `F i → f` uniformly on `s` along `p` and `f` is uniformly continuous on `s`, then for every
+entourage `U` there is an entourage `V` such that, eventually along `p`, the map `F i` sends
+`V`-close points of `s` to `U`-close points. The maps `F i` need not be continuous. -/
+theorem TendstoUniformlyOn.exists_eventually_forall_mem_uniformity {β : Type*} [UniformSpace β]
+    {p : Filter ι} {F : ι → β → α} {f : β → α} {s : Set β} (h : TendstoUniformlyOn F f p s)
+    (hf : UniformContinuousOn f s) {U : Set (α × α)} (hU : U ∈ 𝓤 α) :
+    ∃ V ∈ 𝓤 β, ∀ᶠ i in p, ∀ x ∈ s, ∀ y ∈ s, (x, y) ∈ V → (F i x, F i y) ∈ U := by
+  obtain ⟨W, hW, hWsymm, hWU⟩ := comp_comp_symm_mem_uniformity_sets hU
+  refine ⟨_, mem_inf_principal.1 (hf hW), ?_⟩
+  filter_upwards [h W hW] with i hi x hx y hy hxy
+  exact hWU ⟨f y, ⟨f x, hWsymm.symm _ _ (hi x hx), hxy ⟨hx, hy⟩⟩, hi y hy⟩

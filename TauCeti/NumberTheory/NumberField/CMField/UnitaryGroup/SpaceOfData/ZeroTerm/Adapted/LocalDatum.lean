@@ -43,9 +43,13 @@ slice of a named datum (`TauCeti.IsotropicSplitting.sliceDatum`) is carried to `
 ## Main definitions
 
 * `TauCeti.WeilData.localDatum`: the local datum `v ⊗ ((Ψ ∘ π)·vac)`.
+* `TauCeti.WeilData.localFiniteDatum`: its finite datum `(Ψ ∘ π)·vac`. The local datum is the real
+  insertion of `v` into it (`TauCeti.WeilData.localDatum_eq_realIntegrated_localFiniteDatum`).
 
 ## Main results
 
+* `TauCeti.WeilData.localFiniteDatum_eq_smul_dataVacuum`: the finite datum of `c` times the
+  indicator function of `Oⁿ` is `c · vac`.
 * `TauCeti.WeilData.localDatum_eq_smul_realIntegrated_dataVacuum`: the local datum of `v` and of
   `c` times the indicator function of `Oⁿ` is `c · (v ⊗ vac)`.
 * `TauCeti.WeilData.localDatum_of_isEmpty`: on the zero space the local datum of `v` and `Ψ` is
@@ -86,7 +90,9 @@ preserves `μ^p`.
 The local datum of the indicator function of `Oⁿ` is adapted from
 `New.Exchange.namedVector_det_star_eq_vacElem` in `src/New/Determinant/Exchange/LargeTriple.lean` of
 the same repository and commit, which is Copyright 2026 Anthropic, PBC. There the function is the
-inverse of a character at a determinant.
+inverse of a character at a determinant. The finite datum `localFiniteDatum` separates the
+finite-vector step of that computation and of `New.Exchange.namedVector_det_fromCols_eq_boxProd`
+in the same file.
 -/
 
 public section
@@ -131,6 +137,65 @@ theorem localDatum_def (hc : indicatorOne (K := E) A * star (indicatorOne (K := 
 variable (s : n → ℤˣ) (hc : indicatorOne (K := E) A * star (indicatorOne (K := E) A) = 0)
   (h : ReadsAt O A π)
 
+omit [DecidableEq (InfinitePlace E)] in
+/-- The **finite datum** `(Ψ ∘ π)·vac` of a local datum: the vacuum named by `x ↦ Ψ (π ∘ x)`. -/
+def localFiniteDatum (Ψ : LocallyConstant.compactlySupported ℂ (n → F) ℂ) : W.spaceOfData s :=
+  W.schrodingerOp s hc ⟨fun x ↦ Ψ.val (π ∘ x), W.mem_range_schrodingerCombination hc
+    (h.isSchwartzBruhatAbove_comp Ψ.val.isLocallyConstant
+      (LocallyConstant.mem_compactlySupported.1 Ψ.property))⟩ (W.dataVacuum s)
+
+omit [DecidableEq (InfinitePlace E)] in
+/-- The defining formula of `TauCeti.WeilData.localFiniteDatum`. -/
+theorem localFiniteDatum_def (Ψ : LocallyConstant.compactlySupported ℂ (n → F) ℂ) :
+    W.localFiniteDatum s hc h Ψ = W.schrodingerOp s hc ⟨fun x ↦ Ψ.val (π ∘ x),
+      W.mem_range_schrodingerCombination hc (h.isSchwartzBruhatAbove_comp Ψ.val.isLocallyConstant
+        (LocallyConstant.mem_compactlySupported.1 Ψ.property))⟩ (W.dataVacuum s) :=
+  (rfl)
+
+/-- The local datum of `Ψ` and `v` is the real insertion of `v` into the finite datum of `Ψ`. -/
+theorem localDatum_eq_realIntegrated_localFiniteDatum
+    (Ψ : LocallyConstant.compactlySupported ℂ (n → F) ℂ)
+    (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) s)) :
+    W.localDatum s hc h Ψ v = W.realIntegrated s v (W.localFiniteDatum s hc h Ψ) :=
+  (rfl)
+
+omit [DecidableEq (InfinitePlace E)] in
+/-- The finite datum of the function `0` is `0`. -/
+@[simp]
+theorem localFiniteDatum_zero : W.localFiniteDatum s hc h 0 = 0 := by
+  calc W.localFiniteDatum s hc h 0 = W.schrodingerOp s hc 0 (W.dataVacuum s) :=
+        -- The function named by `0` is, by definition, the zero of the range.
+        (rfl)
+    _ = 0 := by simp
+
+omit [DecidableEq (InfinitePlace E)] in
+/-- The finite datum is additive in the function `Ψ`. -/
+theorem localFiniteDatum_add (Ψ Ψ' : LocallyConstant.compactlySupported ℂ (n → F) ℂ) :
+    W.localFiniteDatum s hc h (Ψ + Ψ') =
+      W.localFiniteDatum s hc h Ψ + W.localFiniteDatum s hc h Ψ' := by
+  rw [localFiniteDatum_def, localFiniteDatum_def, localFiniteDatum_def]
+  -- The function named by `Ψ + Ψ'` is, by definition, the sum of the ones named by `Ψ` and
+  -- `Ψ'`, and a sum `T + T'` of operators sends the vacuum to `T vac + T' vac`.
+  exact congrArg (fun T ↦ T (W.dataVacuum s)) ((W.schrodingerOp s hc).map_add
+    ⟨fun x ↦ Ψ.val (π ∘ x), W.mem_range_schrodingerCombination hc
+      (h.isSchwartzBruhatAbove_comp Ψ.val.isLocallyConstant
+        (LocallyConstant.mem_compactlySupported.1 Ψ.property))⟩
+    ⟨fun x ↦ Ψ'.val (π ∘ x), W.mem_range_schrodingerCombination hc
+      (h.isSchwartzBruhatAbove_comp Ψ'.val.isLocallyConstant
+        (LocallyConstant.mem_compactlySupported.1 Ψ'.property))⟩)
+
+omit [DecidableEq (InfinitePlace E)] in
+/-- The finite datum is homogeneous in the function `Ψ`. -/
+theorem localFiniteDatum_smul (Ψ : LocallyConstant.compactlySupported ℂ (n → F) ℂ) (c : ℂ) :
+    W.localFiniteDatum s hc h (c • Ψ) = c • W.localFiniteDatum s hc h Ψ := by
+  rw [localFiniteDatum_def, localFiniteDatum_def]
+  -- The function named by `c • Ψ` is, by definition, `c` times the one named by `Ψ`, and a
+  -- multiple `c • T` of an operator sends the vacuum to `c • T vac`.
+  exact congrArg (fun T ↦ T (W.dataVacuum s)) ((W.schrodingerOp s hc).map_smul c
+    ⟨fun x ↦ Ψ.val (π ∘ x), W.mem_range_schrodingerCombination hc
+      (h.isSchwartzBruhatAbove_comp Ψ.val.isLocallyConstant
+        (LocallyConstant.mem_compactlySupported.1 Ψ.property))⟩)
+
 /-- The local datum of the Fock vector `0` is `0`. -/
 @[simp]
 theorem localDatum_zero_right (Ψ : LocallyConstant.compactlySupported ℂ (n → F) ℂ) :
@@ -168,48 +233,28 @@ theorem localDatum_integral (Ψ : LocallyConstant.compactlySupported ℂ (n → 
 @[simp]
 theorem localDatum_zero_left (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) s)) :
     W.localDatum s hc h 0 v = 0 := by
-  calc W.localDatum s hc h 0 v = W.realIntegrated s v (W.schrodingerOp s hc 0 (W.dataVacuum s)) :=
-        -- The function named by `0` is, by definition, the zero of the range.
-        (rfl)
-    _ = 0 := by simp
+  rw [localDatum_eq_realIntegrated_localFiniteDatum, localFiniteDatum_zero, map_zero]
 
 /-- The local datum is additive in the function `Ψ`. -/
 theorem localDatum_add_left (Ψ Ψ' : LocallyConstant.compactlySupported ℂ (n → F) ℂ)
     (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) s)) :
     W.localDatum s hc h (Ψ + Ψ') v = W.localDatum s hc h Ψ v + W.localDatum s hc h Ψ' v := by
-  rw [localDatum_def, localDatum_def, localDatum_def, ← map_add]
-  -- The function named by `Ψ + Ψ'` is, by definition, the sum of the ones named by `Ψ` and
-  -- `Ψ'`, and a sum `T + T'` of operators sends the vacuum to `T vac + T' vac`.
-  exact congrArg (W.realIntegrated s v)
-    (congrArg (fun T ↦ T (W.dataVacuum s)) ((W.schrodingerOp s hc).map_add
-      ⟨fun x ↦ Ψ.val (π ∘ x), W.mem_range_schrodingerCombination hc
-        (h.isSchwartzBruhatAbove_comp Ψ.val.isLocallyConstant
-          (LocallyConstant.mem_compactlySupported.1 Ψ.property))⟩
-      ⟨fun x ↦ Ψ'.val (π ∘ x), W.mem_range_schrodingerCombination hc
-        (h.isSchwartzBruhatAbove_comp Ψ'.val.isLocallyConstant
-          (LocallyConstant.mem_compactlySupported.1 Ψ'.property))⟩))
+  simp only [localDatum_eq_realIntegrated_localFiniteDatum, localFiniteDatum_add, map_add]
 
 /-- The local datum is homogeneous in the function `Ψ`. -/
 theorem localDatum_smul_left (Ψ : LocallyConstant.compactlySupported ℂ (n → F) ℂ) (c : ℂ)
     (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) s)) :
     W.localDatum s hc h (c • Ψ) v = c • W.localDatum s hc h Ψ v := by
-  rw [localDatum_def, localDatum_def, ← map_smul]
-  -- The function named by `c • Ψ` is, by definition, `c` times the one named by `Ψ`, and a
-  -- multiple `c • T` of an operator sends the vacuum to `c • T vac`.
-  exact congrArg (W.realIntegrated s v)
-    (congrArg (fun T ↦ T (W.dataVacuum s)) ((W.schrodingerOp s hc).map_smul c
-      ⟨fun x ↦ Ψ.val (π ∘ x), W.mem_range_schrodingerCombination hc
-        (h.isSchwartzBruhatAbove_comp Ψ.val.isLocallyConstant
-          (LocallyConstant.mem_compactlySupported.1 Ψ.property))⟩))
+  simp only [localDatum_eq_realIntegrated_localFiniteDatum, localFiniteDatum_smul, map_smul]
 
+omit [DecidableEq (InfinitePlace E)] in
 open scoped Classical in
-/-- **The local datum of the integral points.** If `Ψ` is `c` on `Oⁿ` and `0` elsewhere, the local
-datum of `Ψ` and `v` is `c` times the real insertion `v ⊗ vac` of `v` into the vacuum. -/
-theorem localDatum_eq_smul_realIntegrated_dataVacuum {c : ℂ}
+/-- **The finite datum of the integral points.** If `Ψ` is `c` on `Oⁿ` and `0` elsewhere, its
+finite datum is `c` times the vacuum. -/
+theorem localFiniteDatum_eq_smul_dataVacuum {c : ℂ}
     {Ψ : LocallyConstant.compactlySupported ℂ (n → F) ℂ}
-    (hΨ : ∀ x, Ψ.val x = if ∀ i, x i ∈ O then c else 0)
-    (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) s)) :
-    W.localDatum s hc h Ψ v = c • W.realIntegrated s v (W.dataVacuum s) := by
+    (hΨ : ∀ x, Ψ.val x = if ∀ i, x i ∈ O then c else 0) :
+    W.localFiniteDatum s hc h Ψ = c • W.dataVacuum s := by
   have h_box : (integralBox (K := E) (ι := n) A : Set (n → 𝔸ᶠ[E])).indicator (fun _ ↦ (1 : ℂ)) ∈
       LinearMap.range (W.schrodingerCombination A) := by
     simpa only [OpenAddSubgroup.coe_toAddSubgroup] using
@@ -222,8 +267,19 @@ theorem localDatum_eq_smul_realIntegrated_dataVacuum {c : ℂ}
         (LocallyConstant.mem_compactlySupported.1 Ψ.property))⟩ :
       LinearMap.range (W.schrodingerCombination (n := n) A)) = c • ⟨_, h_box⟩ :=
     Subtype.ext (funext fun x ↦ by simp [hΨ, Set.indicator_apply, hx])
-  rw [localDatum_def, h_name, map_smul, _root_.smul_apply, schrodingerOp_indicator,
-    projOn_dataVacuum, map_smul]
+  rw [localFiniteDatum_def, h_name, map_smul, _root_.smul_apply, schrodingerOp_indicator,
+    projOn_dataVacuum]
+
+open scoped Classical in
+/-- **The local datum of the integral points.** If `Ψ` is `c` on `Oⁿ` and `0` elsewhere, the local
+datum of `Ψ` and `v` is `c` times the real insertion `v ⊗ vac` of `v` into the vacuum. -/
+theorem localDatum_eq_smul_realIntegrated_dataVacuum {c : ℂ}
+    {Ψ : LocallyConstant.compactlySupported ℂ (n → F) ℂ}
+    (hΨ : ∀ x, Ψ.val x = if ∀ i, x i ∈ O then c else 0)
+    (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) s)) :
+    W.localDatum s hc h Ψ v = c • W.realIntegrated s v (W.dataVacuum s) := by
+  rw [localDatum_eq_realIntegrated_localFiniteDatum,
+    W.localFiniteDatum_eq_smul_dataVacuum s hc h hΨ, map_smul]
 
 /-- On the zero space the local datum of the Fock vector `v` and the function `Ψ` is `v 0 Ψ 0`
 times the vacuum. -/

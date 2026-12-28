@@ -204,7 +204,7 @@ theorem curvaturePairing_exactPrequantumConnectionForm [I.Boundaryless]
     {β : 𝔲₁ →L[ℝ] 𝔲₁ →L[ℝ] 𝔲₁}
     (hβ : ∀ a b : GroupLieAlgebra (𝓡 1) Circle, β a b = ⁅a, b⁆) {σ : SmoothForm I M ℝ 2}
     (hθ : mextDerivₗ I 1 θ = -σ) {L : 𝔲₁ →L[ℝ] ℝ}
-    (hL : L (mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0 (1 : ℝ)) = 1) :
+    (hL : L circleGroupLieAlgebraGenerator = 1) :
     (isConnectionForm_exactPrequantumConnectionForm θ ℏ).curvaturePairing hβ (L := L)
         (fun g X ↦ by
           -- The adjoint action of the commutative circle is the identity.
@@ -215,7 +215,7 @@ theorem curvaturePairing_exactPrequantumConnectionForm [I.Boundaryless]
     gaugeCurvature_exactPrequantumConnectionForm hβ hθ, SmoothForm.mpullback_mapCoeff,
     SmoothForm.mapCoeff_mapCoeff]
   have hL' : L.comp ι₁ = ContinuousLinearMap.id ℝ ℝ := ContinuousLinearMap.ext_ring <|
-    (congrArg L (circleGroupLieAlgebraEquiv_symm_apply 1)).trans hL
+    (congrArg L circleGroupLieAlgebraEquiv_symm_one).trans hL
   rw [hL', SmoothForm.mapCoeff_id, LinearMap.id_apply]
 
 /-! ### Horizontal lifts and holonomy -/

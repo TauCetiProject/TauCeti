@@ -7,9 +7,11 @@ module
 
 public import TauCeti.Analysis.PDE.Schrodinger.FreeHamiltonian.Basic
 public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
+import TauCeti.Analysis.Distribution.TestFunction.Schwartz
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Constructions
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.KatoRellich
 import TauCeti.MeasureTheory.Function.EssSup.Basic
+import TauCeti.MeasureTheory.Function.L2Space.Integral
 import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.Star
 import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Shift
@@ -30,7 +32,11 @@ self-adjoint operator, so `H_V` has the domain and the cores of `-Δ`.
 ## Main results
 
 For any real potential `V`, `TauCeti.mem_domain_schrodingerOperator_iff` and
-`TauCeti.schrodingerOperator_apply` describe the domain and the action of `H_V`, and
+`TauCeti.schrodingerOperator_apply` describe the domain and the action of `H_V`,
+`TauCeti.coeFn_schrodingerOperator_toLp` and `TauCeti.coeFn_schrodingerOperator_ambientToLp`
+compute it on Schwartz functions and on test functions,
+`TauCeti.closure_eq_schrodingerOperator` identifies `H_V` with the closure of `-Δ + V` on smooth
+functions of compact support when test functions form a core, and
 `TauCeti.mul_norm_sq_le_re_inner_schrodingerOperator` shows that a lower bound `γ ≤ V` gives
 `H_V ≥ γ`, so that `H_V ≥ ess inf V` for a potential bounded below almost everywhere
 (`TauCeti.essInf_mul_norm_sq_le_re_inner_schrodingerOperator`). For a constant potential `c`,
@@ -57,8 +63,8 @@ noncomputable section
 
 namespace TauCeti
 
-open Filter InnerProductSpace MeasureTheory Set TemperedDistribution TopologicalSpace
-open scoped Distributions ENNReal FourierTransform SchwartzMap
+open Filter InnerProductSpace Laplacian MeasureTheory Set TemperedDistribution TopologicalSpace
+open scoped ContDiff Distributions ENNReal FourierTransform SchwartzMap
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [InnerProductSpace ℂ F]
@@ -94,6 +100,73 @@ theorem schrodingerOperator_apply (u : (schrodingerOperator F V).domain) :
           ⟨u, Lp.mem_domain_maximalMultiplication.2
             (mem_domain_schrodingerOperator_iff.1 u.property).2⟩ :=
   LinearPMap.add_apply _ _ u
+
+/-- On the class of a Schwartz function `f` in its domain, the operator `-Δ + V` is `-Δf + V f`. -/
+theorem coeFn_schrodingerOperator_toLp (f : 𝓢(E, F))
+    (hf : f.toLp 2 (volume : Measure E) ∈ (schrodingerOperator F V).domain) :
+    schrodingerOperator F V ⟨_, hf⟩ =ᵐ[volume] fun x ↦ -(Δ (f : E → F)) x + (V x : ℂ) • f x := by
+  have hdom := mem_domain_schrodingerOperator_iff.1 hf
+  have hH : freeHamiltonian F (1 / 2) ⟨f.toLp 2 (volume : Measure E), hdom.1⟩ =
+      -(Δ f).toLp 2 volume := by
+    rw [freeHamiltonian_toLp, show (-(2 * ((1 / 2 : ℝ) : ℂ)))⁻¹ = -1 by push_cast; norm_num,
+      neg_one_smul]
+  rw [schrodingerOperator_apply, hH]
+  filter_upwards [Lp.coeFn_add (-(Δ f).toLp 2 (volume : Measure E))
+      (Lp.maximalMultiplication 2 volume (fun x ↦ (V x : ℂ))
+        ⟨_, Lp.mem_domain_maximalMultiplication.2 hdom.2⟩),
+    Lp.coeFn_neg ((Δ f).toLp 2 (volume : Measure E)), (Δ f).coeFn_toLp two_ne_zero volume,
+    Lp.coeFn_maximalMultiplication (⟨_, Lp.mem_domain_maximalMultiplication.2 hdom.2⟩ :
+        (Lp.maximalMultiplication (E := F) 2 (volume : Measure E) fun x ↦ (V x : ℂ)).domain),
+    f.coeFn_toLp two_ne_zero volume] with x h₁ h₃ h₄ h₅ h₆
+  rw [h₁, Pi.add_apply, h₃, Pi.neg_apply, h₄, h₅, h₆, SchwartzMap.laplacian_apply]
+
+/-- On the class of a test function `φ` in its domain, the operator `-Δ + V` is `-Δφ + V φ`. -/
+theorem coeFn_schrodingerOperator_ambientToLp (φ : 𝓓((⊤ : Opens E), F))
+    (hφ : TestFunction.ambientToLp ℂ 2 (volume : Measure E) φ ∈ (schrodingerOperator F V).domain) :
+    schrodingerOperator F V ⟨_, hφ⟩ =ᵐ[volume] fun x ↦ -(Δ (φ : E → F)) x + (V x : ℂ) • φ x := by
+  have hf : TestFunction.ambientToLp ℂ 2 (volume : Measure E) φ =
+      (TestFunction.toSchwartzMapCLM ℝ φ).toLp 2 volume :=
+    TestFunction.ambientToLp_eq_toLp_toSchwartzMapCLM φ
+  have h := coeFn_schrodingerOperator_toLp _ (hf ▸ hφ)
+  rw [TestFunction.coe_toSchwartzMapCLM] at h
+  simpa only [hf] using h
+
+/-- **The closure of `-Δ + V` on smooth functions of compact support.** Let `V` be a real potential
+such that test functions form a core for `-Δ + V`. If the domain of `T` consists of the classes of
+smooth compactly supported functions and `T f = -Δf + V f` there, then the closure of `T` is
+`-Δ + V`. -/
+theorem closure_eq_schrodingerOperator
+    (hcore : (schrodingerOperator F V).HasCore
+      (LinearMap.range (TestFunction.ambientToLp ℂ 2 (volume : Measure E) :
+        𝓓((⊤ : Opens E), F) →L[ℂ] Lp F 2 (volume : Measure E)).toLinearMap))
+    {T : Lp F 2 (volume : Measure E) →ₗ.[ℂ] Lp F 2 (volume : Measure E)}
+    (hdom : ∀ u, u ∈ T.domain ↔
+      ∃ f : E → F, ContDiff ℝ ∞ f ∧ HasCompactSupport f ∧ u =ᵐ[volume] f)
+    (hact : ∀ (u : T.domain) (f : E → F), ContDiff ℝ ∞ f → HasCompactSupport f →
+      (u : Lp F 2 (volume : Measure E)) =ᵐ[volume] f →
+        T u =ᵐ[volume] fun x ↦ -(Δ f) x + (V x : ℂ) • f x) :
+    T.closure = schrodingerOperator F V := by
+  -- `T` is the restriction of `-Δ + V` to test functions.
+  have hT : T = (schrodingerOperator F V).domRestrict
+      (LinearMap.range (TestFunction.ambientToLp ℂ 2 (volume : Measure E) :
+        𝓓((⊤ : Opens E), F) →L[ℂ] Lp F 2 (volume : Measure E)).toLinearMap) := by
+    refine LinearPMap.ext (SetLike.ext fun u ↦ ?_) fun u hu hu' ↦ ?_
+    · rw [hdom, LinearPMap.domRestrict_domain, inf_eq_left.2 hcore.le_domain]
+      constructor
+      · rintro ⟨f, hf, hfc, huf⟩
+        exact ⟨⟨f, hf, hfc, fun _ _ ↦ mem_univ _⟩,
+          Lp.ext ((TestFunction.coeFn_ambientToLp _).trans huf.symm)⟩
+      · rintro ⟨φ, rfl⟩
+        exact ⟨φ, φ.contDiff, φ.hasCompactSupport, TestFunction.coeFn_ambientToLp _⟩
+    · obtain ⟨φ, rfl⟩ := (Submodule.mem_inf.1 hu').1
+      have hφ := hcore.le_domain ⟨φ, rfl⟩
+      have hr : (schrodingerOperator F V).domRestrict _ ⟨_, hu'⟩ =
+          schrodingerOperator F V ⟨_, hφ⟩ := LinearPMap.domRestrict_apply rfl
+      rw [hr]
+      refine Lp.ext ((hact _ φ φ.contDiff φ.hasCompactSupport
+        (TestFunction.coeFn_ambientToLp _)).trans ?_)
+      exact (coeFn_schrodingerOperator_ambientToLp φ hφ).symm
+  rw [hT, hcore.closure_eq]
 
 /-- Without a potential the Schrödinger operator is the free Hamiltonian. -/
 @[simp]
@@ -174,15 +247,10 @@ theorem mul_norm_sq_le_re_inner_schrodingerOperator {γ : ℝ} (hγ : ∀ᵐ x �
     ⟨u, Lp.mem_domain_maximalMultiplication.2 (mem_domain_schrodingerOperator_iff.1 hu).2⟩
   have h₂ : γ * ‖u‖ ^ 2 ≤
       (⟪Lp.maximalMultiplication 2 volume (fun x ↦ (V x : ℂ)) u₂, u⟫_ℂ).re := by
-    have h : (⟪Lp.maximalMultiplication 2 volume (fun x ↦ (V x : ℂ)) u₂, u⟫_ℂ).re =
-        ∫ x, V x * ‖u x‖ ^ 2 := Lp.re_inner_maximalMultiplication_self u₂
-    rw [h, ← inner_self_eq_norm_sq (𝕜 := ℂ) u, L2.inner_def,
-      ← integral_re (L2.integrable_inner _ _), ← integral_const_mul]
-    refine integral_mono_ae ((L2.integrable_inner u u).re.const_mul γ)
-      (Lp.integrable_mul_norm_sq_of_mem_domain_maximalMultiplication u₂) ?_
-    filter_upwards [hγ] with x hx
-    rw [inner_self_eq_norm_sq]
-    exact mul_le_mul_of_nonneg_right hx (sq_nonneg _)
+    rw [← RCLike.re_eq_complex_re]
+    refine L2.mul_norm_sq_le_re_inner_of_ae ?_
+    filter_upwards [hγ, Lp.re_inner_maximalMultiplication_self_ae u₂] with x hx hu₂
+    exact (mul_le_mul_of_nonneg_right hx (sq_nonneg _)).trans_eq hu₂.symm
   rw [schrodingerOperator_apply, inner_add_left, Complex.add_re]
   linarith [re_inner_freeHamiltonian_self_nonneg (by norm_num) u₁]
 

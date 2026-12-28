@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Process.SkorokhodSpace.LogSlope.Limit
 
 import TauCeti.Topology.Order.FiniteFamily
+import TauCeti.Topology.Order.Monotone.GeneralizedInverse
 
 /-!
 # Interpolating time changes on a finite grid
@@ -17,7 +18,9 @@ of vanishing log-slope that agree with them on the grid when they converge point
 identity. In particular, time changes converging pointwise to the identity admit such interpolants.
 Without monotonicity, targets fixing zero and converging pointwise to the identity on the grid admit
 time changes of vanishing log-slope that eventually agree with them there
-(`Finset.exists_tendsto_logSlope_eventually_eqOn`).
+(`Finset.exists_tendsto_logSlope_eventually_eqOn`). This applies to the infima of the upper level
+sets of monotone functions converging to a strictly increasing one
+(`Finset.exists_tendsto_logSlope_eventually_apply_eq_csInf`).
 
 The construction follows the finite grid argument of S. N. Ethier and T. G. Kurtz,
 *Markov Processes: Characterization and Convergence*, Wiley, 1986, Chapter 3, Proposition 5.3
@@ -128,3 +131,26 @@ theorem Finset.exists_tendsto_logSlope_eventually_eqOn {f : ι → ℝ≥0 → �
       · simp only [g, ite_eq_right hi, id_eq])
     fun t ht ↦ (hf t ht).congr' (hgf.mono fun _ hi ↦ (congrFun hi t).symm)
   exact ⟨m, hm, hgf.mono fun i hi ↦ hi ▸ hmg i⟩
+
+/-- Let monotone functions `z i` with values in a linear order converge to a strictly increasing `g`
+at the points of a dense set. On any finite set `F` of times, some time changes whose log-slopes
+tend to zero eventually send each nonzero `u ∈ F` to the infimum of the times `s` with
+`g u ≤ z i s`. The time `0` is excluded because time changes fix it, while that infimum may be
+positive for `u = 0`. -/
+theorem Finset.exists_tendsto_logSlope_eventually_apply_eq_csInf {Y : Type*} [LinearOrder Y]
+    [TopologicalSpace Y] [OrderClosedTopology Y] {z : ι → ℝ≥0 → Y} {g : ℝ≥0 → Y} {S : Set ℝ≥0}
+    (F : Finset ℝ≥0) (hz : ∀ᶠ i in l, Monotone (z i)) (hS : Dense S)
+    (hzg : ∀ t ∈ S, Tendsto (fun i ↦ z i t) l (𝓝 (g t))) (hg : StrictMono g) :
+    ∃ m : ι → ℝ≥0 ≃o ℝ≥0, Tendsto (fun i ↦ (m i).logSlope) l (𝓝 0) ∧
+      ∀ᶠ i in l, ∀ u ∈ F, u ≠ 0 → m i u = sInf {s | g u ≤ z i s} := by
+  let f (i : ι) (u : ℝ≥0) : ℝ≥0 := if u = 0 then 0 else sInf {s | g u ≤ z i s}
+  have hf (u : ℝ≥0) : Tendsto (fun i ↦ f i u) l (𝓝 u) := by
+    rcases eq_or_ne u 0 with rfl | hu
+    · simpa [f] using tendsto_const_nhds
+    simp only [f, hu, ite_false]
+    exact hS.tendsto_csInf_setOf_le hzg hz (fun s _ hs ↦ hg hs) (fun s _ hs ↦ hg hs)
+      fun h ↦ (not_isMax u h).elim
+  obtain ⟨m, hm, he⟩ := F.exists_tendsto_logSlope_eventually_eqOn (f := f) (l := l)
+    (.of_forall fun i ↦ by simp [f]) fun u _ ↦ hf u
+  refine ⟨m, hm, he.mono fun i hi u hu hu0 ↦ ?_⟩
+  simpa only [f, hu0, ite_false] using hi hu

@@ -32,6 +32,8 @@ sections, and this coproduct must exist in the universe of `F`.
 
 * `CategoryTheory.Subfunctor.IsDenseFor.isExtEquivFor`: the inclusion of a dense subfunctor induces
   bijections `Extⁿ(ℤ[Y], F) ≃ Extⁿ(ℤ[U], F)` for all `n`.
+* `CategoryTheory.Subfunctor.IsDenseFor.isExtEquivFor_whiskerRight_of_range`: so does a map of
+  functors injective at every object whose range is dense.
 * `CategoryTheory.isExtEquivFor_of_isDenseFor_annihilatorSubfunctor`: a map whose kernel and
   cokernel have only locally zero sections (with annihilators dense for `F`) is an equivalence.
 * `CategoryTheory.Subfunctor.IsDenseFor.preimage`, `CategoryTheory.Subfunctor.IsDenseFor.mono`,
@@ -181,11 +183,6 @@ private lemma LocalToGlobal.denseBelow_inf (hL : LocalToGlobal.{t} F n)
 /-- The corepresentable functor of `c` used to cover functors. -/
 private abbrev coyo (c : C) : C ⥤ Type (max u v w) := uliftCoyoneda.{max u w}.obj (Opposite.op c)
 
-/-- The corepresentation of `coyo c` by `c`. -/
-private noncomputable abbrev coyoRepr (c : C) : (coyo.{w} c).CorepresentableBy c :=
-  Functor.corepresentableByUliftFunctorEquiv.symm
-    (Functor.CorepresentableBy.coyoneda (Opposite.op c))
-
 /-- Given the local-to-global statement below `n`, the sections of `N` at `d` whose annihilator is
 dense below `n` form a subgroup. -/
 private def denseBelowSubgroup (hL : LocalToGlobal.{t} F n)
@@ -249,7 +246,8 @@ private lemma subsingleton_ext_of_cover (hL : LocalToGlobal.{t} F n)
   let Q (j : J) := cokernel (Functor.whiskerRight (U j).ι AddCommGrpCat.free)
   -- the map `ℤ[h_{c j}] / ℤ[U j] ⟶ N` sending the class of `𝟙` to `s j`
   let q (j : J) : Q j ⟶ N :=
-    cokernel.desc _ (((coyoRepr.{w} (c j)).freeHomAddEquiv N).symm (s j)) <| by
+    cokernel.desc _ (((Functor.CorepresentableBy.uliftCoyoneda.{max u w}
+      (Opposite.op (c j))).freeHomAddEquiv N).symm (s j)) <| by
       refine AddCommGrpCat.free_natTrans_ext fun d f ↦ ?_
       rw [Subfunctor.whiskerRight_ι_free_comp_app_freeMk,
         uliftCoyoneda_freeHomAddEquiv_symm_app_freeMk, NatTrans.app_zero, AddCommGrpCat.zero_apply]
@@ -257,7 +255,8 @@ private lemma subsingleton_ext_of_cover (hL : LocalToGlobal.{t} F n)
   let p : (∐ Q) ⟶ N := Sigma.desc q
   have hιq (j : J) : Sigma.ι Q j ≫ p = q j := Sigma.ι_comp_desc q j
   have hπq (j : J) :
-      cokernel.π _ ≫ q j = ((coyoRepr.{w} (c j)).freeHomAddEquiv N).symm (s j) :=
+      cokernel.π _ ≫ q j = ((Functor.CorepresentableBy.uliftCoyoneda.{max u w}
+        (Opposite.op (c j))).freeHomAddEquiv N).symm (s j) :=
     cokernel.π_desc _ _ _
   have hp_app (d : C) : Epi (p.app d) := by
     refine (AddCommGrpCat.epi_iff_surjective _).2 fun x ↦ ?_
@@ -320,6 +319,17 @@ theorem Subfunctor.IsDenseFor.isExtEquivFor {Y : C ⥤ Type (max u v w)} {U : Su
   (isExtEquivFor_iff_of_shortExact U.shortExact_free).2 fun k ↦
     (localToGlobal_and_subsingleton_ext (k + 1)).1 U
       ((isDenseFor_iff_forall_denseBelow U).1 h _) k k.lt_succ_self
+
+/-- If `ι : Y' ⟶ Y` is injective at every object and its range is dense for `F`, then
+`ℤ[ι] : ℤ[Y'] ⟶ ℤ[Y]` induces bijections on `Ext(-, F)`. -/
+theorem Subfunctor.IsDenseFor.isExtEquivFor_whiskerRight_of_range {Y' Y : C ⥤ Type (max u v w)}
+    (ι : Y' ⟶ Y) (hι : ∀ A, Function.Injective (ι.app A))
+    (h : (Subfunctor.range ι).IsDenseFor.{t} F) :
+    IsExtEquivFor.{t} F (Functor.whiskerRight ι AddCommGrpCat.free) := by
+  have (A : C) : Mono (ι.app A) := (mono_iff_injective _).2 (hι A)
+  have : Mono ι := NatTrans.mono_of_mono_app ι
+  exact (isExtEquivFor_map_iff_of_range_eq
+    ((Functor.whiskeringRight _ _ _).obj AddCommGrpCat.free) ι rfl).2 h.isExtEquivFor
 
 /-- If the annihilator of every section of `N` is dense for `F`, then `Extᵏ(N, F)` vanishes in
 every degree `k`. -/

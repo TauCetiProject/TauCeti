@@ -11,6 +11,8 @@ public import Mathlib.Analysis.Normed.Ring.Finite
 public import Mathlib.RingTheory.Polynomial.Cyclotomic.Eval
 public import Mathlib.Topology.Algebra.Valued.NormedValued
 
+import TauCeti.Analysis.Normed.Field.Ultra
+
 /-!
 # Distances from roots of unity to one
 
@@ -51,6 +53,8 @@ field it lies in the valuation ring (`TauCeti.mem_integer_of_sq_eq_neg_one`).
   `‖p‖ ≤ ‖ζ - 1‖ ^ (p - 1)` for every primitive root of order `n ≠ 1`.
 * `IsOfFinOrder.eq_one_of_norm_sub_one_pow_lt`: a root of unity with
   `‖ζ - 1‖ ^ (p - 1) < ‖p‖` is one.
+* `IsOfFinOrder.norm_sub_eq_one_iff`: if `p` is a prime with `‖p‖ < 1`, two roots of unity `x, y`
+  lie at distance `1` if and only if `x ^ p ^ u ≠ y ^ p ^ u` for all `u : ℕ`.
 * `TauCeti.norm_eq_one_of_sq_eq_neg_one`, `TauCeti.mem_integer_of_sq_eq_neg_one`: a square root
   of `-1` has norm one and lies in the valuation ring.
 
@@ -132,6 +136,35 @@ theorem IsOfFinOrder.eq_one_of_norm_sub_one_pow_lt {K : Type*} [NormedField K]
   by_contra hne
   exact ((IsPrimitiveRoot.orderOf ζ).norm_natCast_le_norm_sub_one_pow hp hpK
     (by rwa [Ne, orderOf_eq_one_iff])).not_gt h
+
+/-- If a prime `p` has norm less than one in a normed field `K`, then two roots of unity `x, y : K`
+lie at distance `1` if and only if `x ^ p ^ u ≠ y ^ p ^ u` for all `u : ℕ`. The condition on `p`
+makes `K` ultrametric.
+
+Adapted from `New.Selmer.norm_pow_sub_pow_eq_one` in
+`grh/src/New/Congruences/GaloisRepresentations/RowsAndColumnsFromLabels.lean` of
+[grh-lean](https://github.com/lsernau/grh-lean) at revision `72fead1`
+(Apache 2.0, Copyright 2026 Anthropic, PBC). -/
+theorem IsOfFinOrder.norm_sub_eq_one_iff {K : Type*} [NormedField K] {p : ℕ} (hp : p.Prime)
+    (hpK : ‖(p : K)‖ < 1) {x y : K} (hx : IsOfFinOrder x) (hy : IsOfFinOrder y) :
+    ‖x - y‖ = 1 ↔ ∀ u : ℕ, x ^ p ^ u ≠ y ^ p ^ u := by
+  have : IsUltrametricDist K :=
+    IsUltrametricDist.isUltrametricDist_of_norm_natCast_le_one hp.one_lt hpK.le
+  have hy0 : y ≠ 0 := hy.isUnit.ne_zero
+  have hpow (n : ℕ) : (x / y) ^ n = 1 ↔ x ^ n = y ^ n := by
+    rw [div_pow, div_eq_one_iff_eq (pow_ne_zero n hy0)]
+  have hnorm : ‖x / y - 1‖ = ‖x - y‖ := by
+    rw [div_sub_one hy0, norm_div, hy.norm_eq_one, div_one]
+  rw [← hnorm]
+  refine ⟨fun h1 u hu ↦ ?_, fun hne ↦ ?_⟩
+  · have h := TauCeti.norm_one_add_pow_prime_pow_sub_one (fun z n _ ↦ norm_pow z n) hp hpK h1.ge u
+    simp [(hpow _).2 hu, h1] at h
+  · have hyu : IsOfFinOrder hy.unit := Units.isOfFinOrder_val.1 hy
+    have hxy : IsOfFinOrder (x / y) := by
+      simpa [div_eq_mul_inv] using hx.mul (Units.isOfFinOrder_val.2 hyu.inv)
+    have : NeZero (orderOf (x / y)) := ⟨hxy.orderOf_pos.ne'⟩
+    exact (IsPrimitiveRoot.orderOf (x / y)).norm_sub_one_eq_one_of_ne_pow hp hpK fun u hu ↦
+      hne u ((hpow _).1 (hu ▸ pow_orderOf_eq_one (x / y)))
 
 namespace TauCeti
 

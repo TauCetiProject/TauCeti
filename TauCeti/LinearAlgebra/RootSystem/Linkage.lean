@@ -40,6 +40,8 @@ for the simple root `β` of `s`.
 
 ## Main results
 
+* `RootPairing.Base.StronglyLinked.exists_coroot'_apply_eq_add_intCast`: if `y ↑ x`, then the
+  values of the coroots on `y + ρ` are among the values on `x + ρ` up to integers.
 * `RootPairing.Base.StronglyLinked.rootConeLE`: if `y ↑ x`, then `x - y` is a nonnegative
   combination of the simple roots.
 * `RootPairing.Base.StronglyLinked.rootLE`: if `y ↑ x`, the pairing is crystallographic and `x + ρ`
@@ -135,20 +137,29 @@ theorem StronglyLinked.add_right {x y χ : M} (h : b.StronglyLinked r ρ y x)
     (hχ : ∀ i, P.coroot' i χ = 0) : b.StronglyLinked r ρ (y + χ) (x + χ) :=
   h.induction_on (.refl _) fun _ _ _ hyz ih ↦ (hyz.add_right hχ).stronglyLinked.trans ih
 
+/-- If `y` is strongly linked to `x`, then the value of every coroot on `y + ρ` differs by an
+integer from the value of some coroot on `x + ρ`. -/
+theorem StronglyLinked.exists_coroot'_apply_eq_add_intCast [P.IsCrystallographic]
+    {x y : M} (h : b.StronglyLinked r ρ y x) (i : ι) :
+    ∃ j, ∃ m : ℤ, P.coroot' i (y + ρ) = P.coroot' j (x + ρ) + m := by
+  revert i
+  refine h.induction_on (fun i ↦ ⟨i, 0, by simp⟩) fun y z _ hyz ih j ↦ ?_
+  obtain ⟨i, -, n, -, rfl⟩ := linkageStep_iff.mp hyz
+  obtain ⟨k, m, hm⟩ := ih (P.reflectionPerm i j)
+  have h := P.flip.root'_affineCoreflection_intCast i j (n * r i) (y + ρ)
+  rw [P.flip_affineCoreflection_apply, flip_root', flip_root'] at h
+  refine ⟨k, m + P.flip.pairingIn ℤ j i * (n * r i), ?_⟩
+  rw [sub_add_eq_add_sub, Int.cast_add, ← add_assoc, ← hm]
+  exact_mod_cast h
+
 /-- If `y` is strongly linked to `x` and `x + ρ` is integral on every coroot, then so is `y + ρ`.
 -/
 theorem StronglyLinked.exists_coroot'_apply_eq_intCast [P.IsCrystallographic] {x y : M}
     (h : b.StronglyLinked r ρ y x) (hx : ∀ i, ∃ m : ℤ, P.coroot' i (x + ρ) = m) (i : ι) :
     ∃ m : ℤ, P.coroot' i (y + ρ) = m := by
-  revert i
-  refine h.induction_on hx fun y z _ hyz ih j ↦ ?_
-  obtain ⟨i, -, n, -, rfl⟩ := hyz
-  obtain ⟨a, ha⟩ := ih (P.reflectionPerm i j)
-  have h := P.flip.root'_affineCoreflection_intCast i j (n * r i) (y + ρ)
-  rw [P.flip_affineCoreflection_apply, flip_root', flip_root'] at h
-  refine ⟨a + P.flip.pairingIn ℤ j i * (n * r i), ?_⟩
-  rw [sub_add_eq_add_sub, Int.cast_add, ← ha]
-  exact_mod_cast h
+  obtain ⟨j, m, hm⟩ := h.exists_coroot'_apply_eq_add_intCast i
+  obtain ⟨a, ha⟩ := hx j
+  exact ⟨a + m, by rw [hm, ha, Int.cast_add]⟩
 
 end Basic
 

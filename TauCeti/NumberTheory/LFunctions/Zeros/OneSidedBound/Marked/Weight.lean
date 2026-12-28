@@ -49,8 +49,7 @@ theorem sum_marked_weight_eq_sum_conj {p : ℕ} (Q : Ideal (𝓞 E)) [Q.IsPrime]
     {A : Type*} [AddCommMonoid A] (mark : Finset (Ideal (𝓞 E)))
     (F : ℕ → Ideal (𝓞 E) → A) :
     let v := InfinitePlace.mk (P.hostField s).val.toRingHom
-    let hv : v.IsRamified ℚ := InfinitePlace.isRamified_iff.mpr
-      ⟨IsTotallyComplex.isComplex _, IsTotallyReal.isReal _⟩
+    let hv : v.IsRamified ℚ := v.isRamified_of_isTotallyComplex ℚ
     let c := complexConjugationAt ℚ v hv
     let w : Φ → Ideal (𝓞 E) := fun σ ↦ φ σ⁻¹ • Q
     (∀ l ∈ mark, ∃ τ ∈ D.aPlaces, w τ = l) →

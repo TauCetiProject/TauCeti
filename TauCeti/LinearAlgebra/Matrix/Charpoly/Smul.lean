@@ -24,6 +24,9 @@ integral identity also yields `χ(c M) = cⁿ χ(M)(c⁻¹ X)`.
 
 * `Matrix.charpoly_smul_comp_C_mul_X`: `χ(c • M)(c X) = cⁿ χ(M)`.
 * `Matrix.charpoly_smul_eq_scaleRoots`: `χ(c • M) = χ(M).scaleRoots c` for every `c : R`.
+* `Matrix.charpoly_coeff_smul_mem_submodule`: if the `i`-th coefficients of the `χ(M_x)`, for a
+  family of matrices `M_x`, lie in a given `R`-module of functions of `x`, so do those of the
+  `χ(c • M_x)`, `c : R`.
 * `LinearMap.charpoly_smul_comp_C_mul_X`: the integral identity for an endomorphism of a finite
   free module, with `n` its rank.
 * `LinearMap.charpoly_smul_eq_scaleRoots`: `χ(c • f) = χ(f).scaleRoots c` for every `c : R`.
@@ -33,6 +36,16 @@ integral identity also yields `χ(c M) = cⁿ χ(M)(c⁻¹ X)`.
 * `LinearMap.charpoly_smul_one`, `LinearMap.aroots_charpoly_smul_one`: multiplication by `c` on a
   free module of rank `n` has characteristic polynomial `(X - c) ^ n`, so its only characteristic
   root is `c`, with multiplicity `n`.
+
+## Provenance
+
+`Matrix.charpoly_coeff_smul_mem_submodule` is adapted from the twisting step in the proof of
+`New.Patching.BaseLevel.charpoly_coeff_mem_heckeAlgebra` in
+`grh/src/New/Congruences/FirstOrder/TiedTraces.lean` of
+[grh-lean](https://github.com/lsernau/grh-lean) at revision `72fead1`
+(Apache 2.0, Copyright 2026 Anthropic, PBC), generalized from twists of Galois representations and
+an `ℓ`-adic Hecke algebra to scalar multiples of a family of matrices and an `R`-submodule of
+`S → A`.
 -/
 
 public section
@@ -70,6 +83,19 @@ theorem charpoly_smul_eq_scaleRoots (M : Matrix n n R) (c : R) :
     (TauCeti.Determinant.algHomDet (AlgHom.id R (Matrix n n R))) c M j
   simp only [TauCeti.Determinant.charpoly_algHomDet, AlgHom.id_apply] at h
   rw [h, coeff_scaleRoots, charpoly_natDegree_eq_dim, mul_comm]
+
+/-- Scaling a family of matrices `M : S → Matrix n n A` by a scalar `c : R` preserves membership
+of the `i`-th coefficient of the characteristic polynomial in any `R`-submodule of `S → A`: the
+coefficient is multiplied by the power `c ^ (Fintype.card n - i)`. -/
+theorem charpoly_coeff_smul_mem_submodule {R A S : Type*} [CommSemiring R] [CommRing A]
+    [Algebra R A] {𝕋 : Submodule R (S → A)} {M : S → Matrix n n A} {i : ℕ}
+    (hM : (fun x ↦ (M x).charpoly.coeff i) ∈ 𝕋) (c : R) :
+    (fun x ↦ (c • M x).charpoly.coeff i) ∈ 𝕋 := by
+  nontriviality A
+  convert 𝕋.smul_mem (c ^ (Fintype.card n - i)) hM using 1
+  funext x
+  rw [← algebraMap_smul A c (M x), charpoly_smul_eq_scaleRoots, coeff_scaleRoots,
+    charpoly_natDegree_eq_dim, Pi.smul_apply, Algebra.smul_def, map_pow, mul_comm]
 
 /-- Scaling matrices with the same characteristic polynomial by a common scalar preserves
 the equality of their characteristic polynomials. -/

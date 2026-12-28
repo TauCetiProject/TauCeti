@@ -7,9 +7,16 @@ module
 
 public import Mathlib.Data.ZMod.Defs
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.ExplicitFunctoriality
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.H1.Evaluation
 public import TauCeti.RepresentationTheory.OfGL
 import TauCeti.RepresentationTheory.Homological.ContCohomology.GroupCohomologyIso.Basic
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.SpecialLinearGroup.UnipotentDetection
+import Mathlib.Algebra.CharP.Algebra
+import Mathlib.Algebra.Field.ZMod
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.MapGL
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Perfect
+import TauCeti.RepresentationTheory.Irreducible
+import TauCeti.RepresentationTheory.OfGL.SpecialLinear
 
 /-!
 # Unipotent subgroups detect continuous adjoint classes of an image `SL(2, 𝔽_p)`
@@ -28,10 +35,20 @@ conjugate to `SL(2, 𝔽₅)`, the mod `5 ^ N` cyclotomic character `χ`, and th
 is the absolute Galois group of `L(μ_{5^N})`, for `L` the field cut out by `ρ`, and the theorem
 says that a class of `H¹(G_F, ad⁰ ρ)` vanishing on that group and unramified at `v` is zero.
 
+For `p ≥ 5` and coefficients in a field, a nonzero class unramified at `v` is moreover detected by
+a single element: for every `g ∈ G` there is `σ` with `χ σ = 1` and `ρ σ = ρ g` at which the class
+does not lie in `(σ - 1) ad⁰ ρ`
+(`TauCeti.ContCohomology.H1.exists_evalCoinvariants_ne_zero_of_range_eq_range_mapGL`). Such `σ`
+exist because `SL(2, 𝔽_p)` is perfect, so the kernel of `χ` meets every fibre of `ρ`; the class is
+detected because `ad⁰ ρ` is irreducible and `Ad(ρ σ) - 1` is never surjective on it. By
+Chebotarev's density theorem, Frobenius elements near `σ` then give the auxiliary primes of the
+Taylor–Wiles method.
+
 ## References
 
 * CaptainSude (pseudonymous), *Every elliptic curve over a CM number field is modular*,
-  GitHub release v1.0.0 (2026), Lemma 3.3.
+  GitHub release v1.0.0 (2026), Lemma 3.3, and the proof of Lemma 3.4 for the detection over every
+  fibre.
 -/
 
 public section
@@ -75,6 +92,51 @@ theorem eq_zero_of_explicitRes1_ker_inf_ker_eq_zero_of_range_eq_range_mapGL {G :
   rw [map_zero]
   exact groupCohomology.eq_zero_of_resNatTrans_app_ker_inf_ker_eq_zero_of_range_eq_range_mapGL hp2 ρ
     hf Q hρ χ hI hIu (hres _ hj) (hres I hIx)
+
+/-- **A class unramified on a unipotent subgroup is detected over every fibre of `ρ`.** Let
+`p ≥ 5` be prime, `k` a field and `ρ : G →* GL₂(k)` whose image is conjugate to `SL(2, 𝔽_p)` after
+a change of coefficients `f : k →+* K` to a field `K` of characteristic `p`. Let `M` be a
+topological `G`-module identified with `ad⁰ ρ` by an equivariant `k`-linear isomorphism `ψ`, `χ`
+an abelian character of `G` and `I` a subgroup on which `ρ` is nontrivial and unipotent. If
+`x ≠ 0` restricts to zero on `I`, then for every `g ∈ G` there is `σ` with `χ σ = 1` and
+`ρ σ = ρ g` such that `H1.evalCoinvariants σ x ≠ 0`, that is, no cocycle representing `x` takes a
+value in `(σ - 1) M` at `σ`. -/
+theorem H1.exists_evalCoinvariants_ne_zero_of_range_eq_range_mapGL {G : Type u} [Group G]
+    [TopologicalSpace G] {M : Type v} [AddCommGroup M] [DistribMulAction G M] [TopologicalSpace M]
+    [IsTopologicalAddGroup M] [ContinuousSMul G M] {k : Type u} [Field k] [Module k M] {p : ℕ}
+    [Fact p.Prime] {K : Type*} [Field K] [Algebra (ZMod p) K] (hp : 5 ≤ p)
+    (ρ : G →* GL (Fin 2) k) (f : k →+* K) (Q : GL (Fin 2) K)
+    (hρ : ((MulAut.conj Q).toMonoidHom.comp ((GeneralLinearGroup.map f).comp ρ)).range =
+      (SpecialLinearGroup.mapGL K : SL(2, ZMod p) →* GL (Fin 2) K).range)
+    (ψ : M ≃ₗ[k] LinearMap.ker (traceLinearMap (Fin 2) k k))
+    (hψ : ∀ (g : G) (m : M), ψ (g • m) = adZeroRepresentation ρ g (ψ m))
+    {C : Type*} [CommGroup C] (χ : G →* C) {I : Subgroup G}
+    (hI : I.map ρ ≠ ⊥) (hIu : ∀ g ∈ I, IsNilpotent ((ρ g : Matrix (Fin 2) (Fin 2) k) - 1))
+    {x : H1 G M} (hx : x ≠ 0) (hIx : explicitRes1 G M I x = 0) (g : G) :
+    ∃ σ, χ σ = 1 ∧ ρ σ = ρ g ∧ H1.evalCoinvariants σ x ≠ 0 := by
+  have : SMulCommClass G k M := ⟨fun g a m ↦ ψ.injective (by simp [hψ])⟩
+  have h2 : (2 : K) ≠ 0 := by
+    have : CharP K p := charP_of_injective_algebraMap (algebraMap (ZMod p) K).injective p
+    exact_mod_cast CharP.cast_ne_zero_of_ne_of_prime K Nat.prime_two (by omega : p ≠ 2)
+  have : (Representation.ofDistribMulAction k G M).IsIrreducible :=
+    Representation.isIrreducible_of_linearEquiv ψ.symm (fun g X ↦ ψ.injective (by simp [hψ]))
+      (isIrreducible_adZeroRepresentation_of_range_mapGL_le h2 hρ.ge)
+  -- The class survives on `ker ρ ∩ ker χ`, a normal subgroup acting trivially on `M`.
+  have hN : explicitRes1 G M (ρ.ker ⊓ χ.ker) x ≠ 0 := fun hj ↦ hx <|
+    eq_zero_of_explicitRes1_ker_inf_ker_eq_zero_of_range_eq_range_mapGL (by omega) ρ f.injective
+      Q hρ ψ.toAddEquiv hψ χ hI hIu hj hIx
+  -- Since `SL(2, 𝔽_p)` is perfect, some `σ ∈ ker χ` has `ρ σ = ρ g`.
+  have : Group.IsPerfect SL(2, ZMod p) := ⟨SpecialLinearGroup.commutator_eq_top_of_four_le_natCard
+    (by rw [Nat.card_zmod]; omega)⟩
+  obtain ⟨σ, hσ, hσg⟩ := exists_mem_ker_apply_eq_of_range_eq_range_mapGL f.injective hρ χ g
+  obtain ⟨n, hn, hne⟩ := H1.exists_evalCoinvariants_mul_ne_zero (k := k)
+    (N := ρ.ker ⊓ χ.ker) (g := σ)
+    (fun n ↦ smul_eq_self_of_mem_ker_of_adZeroRepresentation ψ.injective hψ n.property.1) hN
+    fun htop ↦ range_adZeroRepresentation_sub_one_ne_top ρ σ <| LinearMap.range_eq_top.2 fun X ↦ by
+      obtain ⟨m, hm⟩ := LinearMap.range_eq_top.1 htop (ψ.symm X)
+      exact ⟨ψ m, by simpa [hψ] using congrArg ψ hm⟩
+  exact ⟨n * σ, by simp [MonoidHom.mem_ker.1 hn.2, MonoidHom.mem_ker.1 hσ],
+    by simp [MonoidHom.mem_ker.1 hn.1, hσg], hne⟩
 
 end ContCohomology
 

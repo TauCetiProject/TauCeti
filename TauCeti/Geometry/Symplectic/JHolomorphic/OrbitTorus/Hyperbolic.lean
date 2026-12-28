@@ -650,9 +650,7 @@ private theorem eq_zero_of_conjWirtingerDeriv_add_eq_neg_mul_I {a b : ℝ} (hℓ
     linarith only [h']
   have hint : Integrable (fun p : ℝ × ℝ ↦ conjWirtingerDeriv u (p.1 * ℓ + p.2 * (d * I)) 1)
       (volume.restrict (Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1)) :=
-    ((hu.continuous_conjWirtingerDeriv_apply 1).comp
-      continuous_ofReal_fst_mul_add_ofReal_snd_mul).continuousOn.integrableOn_compact
-        (isCompact_Icc.prod isCompact_Icc)
+    (hu.continuous_conjWirtingerDeriv_apply 1).integrableOn_comp_ofReal_fst_mul_add_ofReal_snd_mul
   have him' := integral_im hint
   rw [h] at him'
   simp only [RCLike.im_to_complex, him, Complex.zero_im] at him'

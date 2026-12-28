@@ -7,6 +7,8 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne
 
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.AtOne
+
 /-!
 # Type-1 modules at `q = 1`
 
@@ -20,15 +22,19 @@ When the Cartan datum comes from a split reductive group, this motivates the wei
 then the conditions on an `X`-graded module over the hyperalgebra of the group, where
 `[K_y; 0 choose n]` becomes `binom(H_y, n)`. This file does not treat the group.
 
-The weight laws prescribe the action of `[K_y; c choose n]` for every integer `c`. At `q = 1` the
-case `c = 0` suffices, by the Pascal recurrence `specializedToralBinomial_add_one`.
+The integers `binom(⟨μ, y⟩, n)` and `binom(⟨μ, hᵢ⟩, n)` are values of Gaussian binomials at `v = 1`,
+by `laurentEval_one_signedLaurentQuantumBinomial`. The weight laws prescribe the action of
+`[K_y; c choose n]` for every integer `c`. At `q = 1` the case `c = 0` suffices, by
+`specializedToralBinomial_smul_of_zero`, which follows from the Pascal recurrence
+`specializedToralBinomial_add_one`.
 
 ## Main results
 
 * `TauCeti.QuantizedEnvelopingAlgebra.satisfiesWeightLaws_iff_of_laurentParameter_eq_one`: the
   weight laws at `q = 1`.
-* `TauCeti.QuantizedEnvelopingAlgebra.SatisfiesWeightLaws.specializedK_smul_eq_self`: on a type-1
-  module at `q = 1` every `K_y` acts as the identity.
+* `TauCeti.QuantizedEnvelopingAlgebra.SatisfiesWeightLaws.specializedK_smul_eq_self`: at `q = 1`
+  every `K_y` fixes every vector in the sum of the weight spaces. So `K_y` acts as the identity on a
+  type-1 module.
 
 ## References
 
@@ -52,40 +58,6 @@ variable {k : Type*} [Field k] [Algebra ℤ[T;T⁻¹] k] (hq : laurentParameter 
 
 variable {M : Type*} [AddCommGroup M] [Module k M] [Module (IntegralFormBaseChange D k) M]
   [IsScalarTower k (IntegralFormBaseChange D k) M]
-
-omit [Module k M] [IsScalarTower k (IntegralFormBaseChange D k) M] in
-include hq in
-/-- The Pascal recurrence at `q = 1` on a vector fixed by the torus. -/
-private theorem toralBinomial_add_one_smul {m : M} (hK : ∀ y, specializedK D k y • m = m) {y : Y}
-    {c : ℤ} {t : ℕ} {a : ℤ} (h : specializedToralBinomial D k y c t • m = a • m) :
-    specializedToralBinomial D k y (c + 1) (t + 1) • m =
-      specializedToralBinomial D k y c (t + 1) • m + a • m := by
-  simp only [specializedToralBinomial_add_one, algebraMap_T_eq_laurentParameter_zpow, hq, one_zpow,
-    one_smul, add_smul, mul_smul, h, smul_comm (specializedK D k (-y)) a m, hK]
-
-omit [Module k M] [IsScalarTower k (IntegralFormBaseChange D k) M] in
-include hq in
-/-- At `q = 1`, the action of the `[K_y; 0 choose n]` on a vector fixed by the torus determines the
-action of the `[K_y; c choose n]`. -/
-private theorem toralBinomial_smul_of_zero {m : M} (hK : ∀ y, specializedK D k y • m = m) {y : Y}
-    {N : ℤ} (h : ∀ n, specializedToralBinomial D k y 0 n • m = Ring.choose N n • m) (c : ℤ) :
-    ∀ n, specializedToralBinomial D k y c n • m = Ring.choose (N + c) n • m := by
-  induction c using Int.induction_on with
-  | zero => simpa using h
-  | succ c ih =>
-    rintro (_ | t)
-    · simp
-    · rw [toralBinomial_add_one_smul hq hK (ih t), ih, ← add_smul, ← add_assoc,
-        Ring.choose_succ_succ, add_comm (Ring.choose _ t)]
-  | pred c ih =>
-    intro n
-    induction n with
-    | zero => simp
-    | succ t iht =>
-      have h1 := toralBinomial_add_one_smul hq hK iht
-      rw [sub_add_cancel, ih, show N + -(c : ℤ) = N + (-(c : ℤ) - 1) + 1 by ring,
-        Ring.choose_succ_succ, add_smul, add_comm] at h1
-      exact (add_right_cancel h1).symm
 
 variable (D M) in
 include hq in
@@ -112,18 +84,19 @@ theorem satisfiesWeightLaws_iff_of_laurentParameter_eq_one (w : X → Submodule 
   · rw [h.simpleToralBinomial_smul hm, hv, one_pow, laurentEval_one_signedLaurentQuantumBinomial,
       Int.cast_smul_eq_zsmul]
   · rw [(h _ _ hm).1, hq, one_zpow, one_smul]
-  · rw [toralBinomial_smul_of_zero hq (h _ _ hm).1 ((h _ _ hm).2.1 y),
+  · rw [specializedToralBinomial_smul_of_zero ((laurentParameter_def k).symm.trans hq)
+        ((h _ _ hm).1 y) ((h _ _ hm).2.1 y),
       algebraMap_eq_laurentEval_laurentParameter, hv, laurentEval_one_signedLaurentQuantumBinomial,
       Int.cast_smul_eq_zsmul]
   · rw [(h _ _ hm).2.2.1, hv, one_pow, laurentEval_one_signedLaurentQuantumBinomial,
       Int.cast_smul_eq_zsmul]
 
 include hq in
-/-- On a type-1 module at `q = 1` every `K_y` acts as the identity. -/
+/-- At `q = 1` every `K_y` fixes every vector in the sum of the weight spaces. In particular `K_y`
+acts as the identity on a type-1 module. -/
 theorem SatisfiesWeightLaws.specializedK_smul_eq_self {w : X → Submodule k M}
-    (h : SatisfiesWeightLaws D M w) (hw : ⨆ μ, w μ = ⊤) (y : Y) (m : M) :
+    (h : SatisfiesWeightLaws D M w) {m : M} (hm : m ∈ ⨆ μ, w μ) (y : Y) :
     specializedK D k y • m = m := by
-  have hm : m ∈ ⨆ μ, w μ := hw ▸ Submodule.mem_top
   induction hm using Submodule.iSup_induction' with
   | mem μ m hm =>
     exact ((satisfiesWeightLaws_iff_of_laurentParameter_eq_one D hq M w).1 h μ m hm).1 y
