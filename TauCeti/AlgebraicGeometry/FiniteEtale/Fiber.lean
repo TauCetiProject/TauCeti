@@ -127,7 +127,7 @@ theorem pullback_map_hom (f : T ⟶ S) {X Y : FiniteEtaleScheme S} (g : X ⟶ Y)
 /-- The projection of the base change `X ×_S T` of a finite étale `S`-scheme `X` to `X`. -/
 -- The scheme underlying `(pullback f).obj X` is `Limits.pullback X.obj.hom f` only by unfolding
 -- `pullback` (see `pullback_obj_obj`). The projection is given a name, so that the unfolding is
--- confined to the next four statements.
+-- confined to this definition and the next three statements.
 noncomputable def pullbackFst (f : T ⟶ S) (X : FiniteEtaleScheme S) :
     ((pullback f).obj X).obj.left ⟶ X.obj.left :=
   Limits.pullback.fst X.obj.hom f
@@ -149,8 +149,8 @@ theorem pullback_map_fst (f : T ⟶ S) {X Y : FiniteEtaleScheme S} (α : X ⟶ Y
   -- By `pullback_map_hom` and `pullbackFst_def` this is the first component of `Over.pullback f`.
   Limits.pullback.lift_fst ..
 
-/-- The structure morphism of a finite étale `T`-scheme `Z` with a morphism to a base change
-`X ×_S T`, followed by `f : T ⟶ S`, is that of `X` on the projection to `X`. -/
+/-- For a morphism `α : Z ⟶ X ×_S T` of finite étale `T`-schemes to a base change, the composite of
+`α` with the projection to `X` lies over `f : T ⟶ S`. -/
 @[reassoc]
 theorem hom_left_pullbackFst_hom (f : T ⟶ S) {Z : FiniteEtaleScheme T} {X : FiniteEtaleScheme S}
     (α : Z ⟶ (pullback f).obj X) :

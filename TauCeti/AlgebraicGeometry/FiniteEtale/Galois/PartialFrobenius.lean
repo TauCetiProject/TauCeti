@@ -20,9 +20,9 @@ The étale fundamental group of `X ×_k Y` is in general not the product of thos
 instance `X ×_k Y` need not be connected. Drinfeld's lemma says that it becomes the product after
 adding a partial Frobenius: the finite étale covers of `X ×_k Y` equivariant for the partial
 Frobenius `id × Frob_Y` are equivalent to the finite sets with a continuous action of
-`π₁(X) × π₁(Y)` (`TauCeti.FiniteEtaleScheme.equivariantEquivContAction`). Under this equivalence the
-base change of a cover of `X` or of `Y` is its geometric fibre, with the action through the
-corresponding factor.
+`π₁(X) × π₁(Y)` (`TauCeti.FiniteEtaleScheme.equivariantEquivContAction`). This equivalence sends the
+base change of a cover of `X` or of `Y` to the geometric fibre of that cover, with the action
+through the corresponding factor.
 
 ## Proof
 
@@ -120,14 +120,16 @@ theorem isPullback_externalProduct :
     (isPullback_pullbackFst snd V).flip).paste_horiz
       ((isPullback_pullbackFst fst U).paste_vert h)
 
-/-- The structure morphism `U ×_k V ⟶ X ×_k Y` is that of `U` on the first factor. -/
+/-- The structure morphism `U ×_k V ⟶ X ×_k Y` lies over the structure morphism `U ⟶ X` under the
+projections to the first factors. -/
 @[reassoc]
 theorem externalProduct_hom_fst : (externalProduct h ha U V).cover.obj.hom ≫ fst =
     externalProductFst h ha U V ≫ U.obj.hom :=
   ((Category.assoc _ _ _).trans
     (hom_left_pullbackFst_hom fst (prod.fst : externalProduct h ha U V ⟶ _).hom)).symm
 
-/-- The structure morphism `U ×_k V ⟶ X ×_k Y` is that of `V` on the second factor. -/
+/-- The structure morphism `U ×_k V ⟶ X ×_k Y` lies over the structure morphism `V ⟶ Y` under the
+projections to the second factors. -/
 @[reassoc]
 theorem externalProduct_hom_snd : (externalProduct h ha U V).cover.obj.hom ≫ snd =
     externalProductSnd h ha U V ≫ V.obj.hom :=

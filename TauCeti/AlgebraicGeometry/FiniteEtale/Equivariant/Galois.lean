@@ -17,16 +17,16 @@ import TauCeti.CategoryTheory.NatTrans.IsoLocus
 # The Galois category of equivariant finite étale covers
 
 Let `φ : S ⟶ S` be an endomorphism of a scheme. The finite étale `S`-schemes equivariant for `φ`
-(`TauCeti.FiniteEtaleScheme.Equivariant φ`) form a `CategoryTheory.PreGaloisCategory`, with limits,
-finite coproducts and quotients by finite groups computed on underlying finite étale `S`-schemes. If
-the only open and closed subsets of `S` stable under `φ` are `∅` and `S`, the geometric fibre at any
-geometric point of `S` is a fibre functor. The scheme `S` itself need not be connected: the
-category plays the role of the finite étale covers of the quotient of `S` by `φ`.
+(`TauCeti.FiniteEtaleScheme.Equivariant φ`) form a `CategoryTheory.PreGaloisCategory`, with
+finite limits, finite coproducts and quotients by finite groups computed on underlying finite étale
+`S`-schemes. If the only open and closed subsets of `S` stable under `φ` are `∅` and `S`, the
+geometric fibre at any geometric point of `S` is a fibre functor. The scheme `S` itself need not be
+connected: the category plays the role of the finite étale covers of the quotient of `S` by `φ`.
 
 An equivariant scheme is a finite étale scheme `T` with an isomorphism `T ≅ φ^* T`, that is, an
 object of the inserter of the identity and base change along `φ` whose structure morphism is
-invertible. As base change along `φ` preserves finite limits, finite coproducts and quotients by
-finite groups, so do these objects have them.
+invertible. Base change along `φ` preserves finite limits, finite coproducts and quotients by finite
+groups, so these exist for equivariant schemes and are computed on finite étale `S`-schemes.
 
 ## Main definitions
 

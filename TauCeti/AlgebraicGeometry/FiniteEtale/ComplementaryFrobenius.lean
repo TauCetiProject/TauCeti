@@ -298,8 +298,8 @@ theorem pullbackEquivariantSndCompFiberIso_inv_app {Ω : Type u} [Field Ω] [IsS
       (pullbackCompFiberIso snd z).inv.app V :=
   (rfl)
 
-/-- The endomorphism of the base change of a finite étale `Y`-scheme `V` is the `q`-power Frobenius
-on `V`. -/
+/-- The endomorphism of the base change of a finite étale `Y`-scheme `V` lies over the `q`-power
+Frobenius of `V` under the projection to `V`. -/
 @[reassoc]
 theorem pullbackEquivariantSnd_obj_act_fst (V : FiniteEtaleScheme Y) :
     ((pullbackEquivariantSnd h ha).obj V).act ≫ pullbackFst snd V =
