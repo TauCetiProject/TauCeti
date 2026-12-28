@@ -13,8 +13,6 @@ public import TauCeti.Combinatorics.SimpleGraph.Perfect.Basic
 import Mathlib.Combinatorics.SimpleGraph.Coloring.Constructions
 import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
 import TauCeti.Combinatorics.SimpleGraph.Chordal.Basic
-import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
-import TauCeti.Combinatorics.SimpleGraph.Coloring.IndepNum
 import TauCeti.Combinatorics.SimpleGraph.CycleGraph
 import TauCeti.Combinatorics.SimpleGraph.Join
 import TauCeti.Combinatorics.SimpleGraph.Matching.Numbers
@@ -123,7 +121,7 @@ abbrev prism : SimpleGraph (Fin 6) :=
   (cycleGraph 6)ᶜ
 
 /-- The vertices `0, 2, 5, 3` of the prism span an induced 4-cycle. -/
-def prismSquare : cycleGraph 4 ↪g prism where
+private def prismSquare : cycleGraph 4 ↪g prism where
   toFun := ![0, 2, 5, 3]
   inj' := by decide
   map_rel_iff' := by decide
@@ -149,7 +147,7 @@ abbrev k23 : SimpleGraph (Fin 2 ⊕ Fin 3) :=
   completeBipartiteGraph (Fin 2) (Fin 3)
 
 /-- The vertices `inl 0, inr 0, inl 1, inr 1` of `K_(2, 3)` span an induced 4-cycle. -/
-def k23Square : cycleGraph 4 ↪g k23 where
+private def k23Square : cycleGraph 4 ↪g k23 where
   toFun := ![.inl 0, .inr 0, .inl 1, .inr 1]
   inj' := by decide
   map_rel_iff' := by decide
@@ -162,10 +160,10 @@ example : k23.IsComparabilityGraph ∧ ¬k23.IsChordal :=
 /-- `K_(2, 3)` has chromatic number and clique number two. -/
 example : k23.chromaticNumber = 2 ∧ k23.cliqueNum = 2 := by
   have hχ : k23.chromaticNumber = 2 := CompleteBipartiteGraph.chromaticNumber
-  have hadj : k23.Adj (.inl 0) (.inr 0) := by simp
-  have hle := cliqueNum_le_chromaticNumber (G := k23)
-  rw [hχ] at hle
-  exact ⟨hχ, le_antisymm (by exact_mod_cast hle) (Adj.two_le_cliqueNum hadj)⟩
+  have h :=
+    (IsBipartite.completeBipartiteGraph (Fin 2) (Fin 3)).isPerfect.chromaticNumber_eq_cliqueNum
+  rw [hχ] at h
+  exact ⟨hχ, by exact_mod_cast h.symm⟩
 
 /-- The complement of `K_(2, 3)` has chromatic number and clique number three. -/
 example : k23ᶜ.chromaticNumber = 3 ∧ k23ᶜ.cliqueNum = 3 := by
@@ -189,14 +187,10 @@ example : (cycleGraph 7)ᶜ.cliqueNum = 3 := by
 
 /-- The complement of the heptagon has chromatic number four. -/
 theorem chromaticNumber_compl_cycleGraph_seven : (cycleGraph 7)ᶜ.chromaticNumber = 4 := by
-  -- the heptagon is covered by the four cliques `{0, 1}`, `{2, 3}`, `{4, 5}` and `{6}`, and by no
-  -- three cliques, which have at most two vertices each
-  have hc : (cycleGraph 7)ᶜ.Colorable 4 := ⟨Coloring.mk (fun i ↦ ⟨i / 2, by omega⟩) (by decide)⟩
-  refine le_antisymm hc.chromaticNumber_le (le_chromaticNumber_iff_colorable.2 fun m hm ↦ ?_)
-  have := hm.card_le_mul_indepNum
-  rw [Fintype.card_fin, indepNum_compl, cliqueNum_cycleGraph] at this
-  norm_num at this
-  exact_mod_cast (by omega : 4 ≤ m)
+  rw [(isMinimalImperfect_cycleGraph_of_odd (by decide)
+    (by decide)).compl.chromaticNumber_eq_cliqueNum_add_one, cliqueNum_compl,
+    indepNum_cycleGraph (by decide)]
+  norm_num
 
 /-- The heptagon and its complement are both imperfect. -/
 example : ¬(cycleGraph 7).IsPerfect ∧ ¬(cycleGraph 7)ᶜ.IsPerfect :=
