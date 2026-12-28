@@ -81,6 +81,18 @@ theorem isInvariant_comap (Z : Substack X) : (Z.comap p).IsInvariant p :=
     rw [comap_prop_iff, comap_prop_iff]
     exact (Z.prop _).prop_iff_of_iso e
 
+/-- The largest substack is invariant under every morphism. -/
+@[simp]
+theorem isInvariant_top : (⊤ : Substack U).IsInvariant p := by
+  simpa only [comap_top] using isInvariant_comap p ⊤
+
+/-- Every substack is invariant under the identity. -/
+@[simp]
+theorem isInvariant_id (W : Substack U) :
+    W.IsInvariant (Pseudofunctor.StrongTrans.id U.toSchPseudofunctor) := by
+  simpa only [comap_id] using
+    isInvariant_comap (Pseudofunctor.StrongTrans.id U.toSchPseudofunctor) W
+
 /-- The inverse image of `kernMap` recovers exactly the invariant substacks. -/
 @[simp]
 theorem comap_kernMap_eq_iff (W : Substack U) :

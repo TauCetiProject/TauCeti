@@ -574,9 +574,8 @@ def kernMap (W : Substack Y) : Substack X where
       fun V b hb ↦ ?_
     -- Restrict the lift along the pulled-back sieve and use the composite arrow in R.
     exact h (b ≫ a.as.unop) hb (𝟙 _) _
-      (f.naturalityObjIso b.op.toLoc y ≪≫
-        (X.toSchPseudofunctor.map b.op.toLoc).toFunctor.mapIso e ≪≫
-        ((Cat.Hom.toNatIso (X.toSchPseudofunctor.mapComp a b.op.toLoc)).app x).symm ≪≫
+      (f.restrictImageIso (f := a.as.unop) b
+        ((X.toSchPseudofunctor.map b.op.toLoc).toFunctor.mapIso e) ≪≫
         ((Cat.Hom.toNatIso (X.toSchPseudofunctor.mapId _)).app _).symm)
 
 /-- Membership in `kernMap` tests lifts after arbitrary restriction. -/
@@ -601,6 +600,23 @@ theorem gc_comap_kernMap : GaloisConnection (comap f) (kernMap f) := by
     rw [comap_prop_iff] at hy
     exact (kernMap_prop_iff f W _).1 (h _ hy) (𝟙 _) y
       ((Cat.Hom.toNatIso (X.toSchPseudofunctor.mapId _)).app _).symm
+
+/-- Universal quantification along the identity leaves a substack unchanged. -/
+@[simp]
+theorem kernMap_id : Z.kernMap (Pseudofunctor.StrongTrans.id X.toSchPseudofunctor) = Z :=
+  (gc_comap_kernMap (Pseudofunctor.StrongTrans.id X.toSchPseudofunctor)).u_unique
+    GaloisConnection.id comap_id
+
+/-- Universal quantification preserves the largest substack. -/
+@[simp]
+theorem kernMap_top : (⊤ : Substack Y).kernMap f = ⊤ :=
+  (gc_comap_kernMap f).u_top
+
+/-- Quantifying over lifts along a composite amounts to quantifying in two stages. -/
+theorem kernMap_comp (g : Y'.Hom Y) (W : Substack Y') :
+    W.kernMap (Pseudofunctor.StrongTrans.vcomp g f) = (W.kernMap g).kernMap f :=
+  (gc_comap_kernMap (Pseudofunctor.StrongTrans.vcomp g f)).u_unique
+    ((gc_comap_kernMap f).compose (gc_comap_kernMap g)) (fun V ↦ comap_comp f V g)
 
 /-- The inverse image of `Z` under `f` is the range of the projection `Y ×_X Z ⟶ Y`. -/
 theorem range_twoFiberProduct_fst :
