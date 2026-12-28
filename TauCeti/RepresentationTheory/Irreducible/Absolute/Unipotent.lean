@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Irreducible.Absolute
+import TauCeti.LinearAlgebra.Eigenspace.Unipotent
 import TauCeti.RepresentationTheory.Irreducible.Absolute.RankOne
 import TauCeti.RepresentationTheory.Irreducible.Absolute.Restriction
 import TauCeti.RepresentationTheory.Irreducible.UnipotentRestriction
@@ -38,7 +39,6 @@ theorem IsIrreducible.isAbsolutelyIrreducible_comp_of_isNilpotent_sub_one
     (hn : (n : k) ≠ 0) : IsAbsolutelyIrreducible (ρ.comp f) := by
   have hirr := h.comp_subtype_of_isNilpotent_sub_one hV hu hne hg hn
   have : Nontrivial V := Module.nontrivial_of_finrank_eq_succ hV
-  have : FiniteDimensional k V := Module.finite_of_finrank_eq_succ hV
   have hunit : IsUnit (n : End k V) := by
     simpa using hn.isUnit.map (algebraMap k (End k V))
   have hpow : ρ g ^ n ≠ 1 := by
@@ -46,9 +46,9 @@ theorem IsIrreducible.isAbsolutelyIrreducible_comp_of_isNilpotent_sub_one
     apply hne
     ext x
     exact (hu.pow_smul_eq_self_iff hunit x).mp (by rw [he, one_smul])
-  have heig : End.HasEigenvalue (ρ g ^ n) 1 := by
-    rw [End.hasEigenvalue_iff_mem_spectrum, spectrum.mem_iff, map_one]
-    simpa only [neg_sub] using (hu.isNilpotent_pow_sub_one n).neg.not_isUnit
+  have hu' : LinearMap.GeneralLinearGroup.IsUnipotent (ρ.asGroupHom g) :=
+    (LinearMap.GeneralLinearGroup.isUnipotent_def _).mpr hu
+  have heig : End.HasEigenvalue (ρ g ^ n) 1 := (hu'.pow n).hasEigenvalue_one
   have habs : IsAbsolutelyIrreducible (ρ.comp f.range.subtype) := by
     refine isAbsolutelyIrreducible_of_hasEigenvalue_of_finrank_eq_two hirr hV
       (g := ⟨g ^ n, hg⟩) (a := 1) ?_ ?_
