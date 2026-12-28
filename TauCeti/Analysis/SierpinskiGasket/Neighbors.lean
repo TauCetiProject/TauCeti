@@ -35,7 +35,8 @@ four (`card_neighbors_of_notMem_vertices_zero`); in the language of `levelGraph`
 degrees (`degree_levelGraph_corner`, `degree_levelGraph_of_notMem_vertices_zero`), and
 `map_neighborFinset_levelGraph` identifies the neighbour finsets themselves. Counting the edges
 at each vertex then gives the number of vertices, `|V_m| = (3^(m+1) + 3) / 2` (`card_vertices`),
-from the edge count `3^(m+1)`. In each cell with a corner at `x` two sides end at `x`, so a
+from the edge count `3^(m+1)`, and the total weight `6 · 5^m` of the level network
+(`totalWeight_levelNetwork`). In each cell with a corner at `x` two sides end at `x`, so a
 non-corner vertex is a corner of exactly two cells and a corner of exactly one
 (`card_filter_wordMap_corner_eq_of_notMem_vertices_zero`, `card_filter_wordMap_corner_eq_corner`),
 which turns sums over the corners of all the cells into sums over the vertices
@@ -439,6 +440,22 @@ theorem sum_card_neighbors (m : ℕ) :
   rw [← map_edgeFinset_levelGraph, Finset.card_map,
     ← SimpleGraph.sum_degrees_eq_twice_card_edges, ← Finset.sum_coe_sort]
   exact Finset.sum_congr rfl fun x _ ↦ (degree_levelGraph x).symm
+
+/-- **The total weight of the level networks** is `6 · 5^m`: each of the `3^(m+1)` edges has
+conductance `(5/3)^m` and is counted from both its ends. -/
+theorem totalWeight_levelNetwork (m : ℕ) : (levelNetwork m).totalWeight = 6 * 5 ^ m := by
+  have hweight (x : ↥(vertices m)) :
+      (levelNetwork m).weight x = (5 / 3) ^ m * (neighbors m x).card := by
+    simp only [ElectricalNetwork.weight_eq_sum, levelNetwork_cond]
+    rw [← Finset.sum_filter, sum_filter_mem_edges_eq_sum_neighbors _ fun _ ↦ (5 / 3 : ℝ) ^ m,
+      Finset.sum_const, nsmul_eq_mul, mul_comm]
+  have hsum := sum_card_neighbors m
+  rw [card_edges, ← Finset.sum_coe_sort] at hsum
+  simp only [ElectricalNetwork.totalWeight_def, hweight, ← Finset.mul_sum]
+  rw [← Nat.cast_sum, hsum, div_pow]
+  push_cast
+  field_simp
+  ring
 
 /-- The vertex count in a form free of division: `2 |V_m| = 3^(m+1) + 3`. -/
 theorem two_mul_card_vertices (m : ℕ) : 2 * (vertices m).card = 3 ^ (m + 1) + 3 := by
