@@ -103,17 +103,14 @@ theorem lowerChainSign_comp_symm_lowerChainGridEquiv (j : ℕ) :
   ext i
   simp [lowerChainGridEquiv]
 
-/-- From the penultimate stage on, all signs of `Y_j` on `GridIndex false 0 j` are `+1`. -/
-theorem gridSign_zero_false_eq_one_of_le {j : ℕ} (hj : 2 ^ D.e - 1 ≤ j) :
-    D.gridSign false 0 0 j = 1 := by
-  rw [← D.lowerChainSign_comp_symm_lowerChainGridEquiv j, D.lowerChainSign_eq_one_of_le hj,
-    Pi.one_comp]
-
 /-- At the final stage `j = 2 ^ D.e`, the archimedean unitary group of `Y_m` is compact. -/
 instance compactSpace_infiniteAdelicUnitaryGroup_last [IsCMField (P.hostField (22 * D.e))] :
     CompactSpace (infiniteAdelicUnitaryGroup E (D.gridSign false 0 0 (2 ^ D.e))) := by
   have hs : D.gridSign false 0 0 (2 ^ D.e) = 1 :=
-    D.gridSign_zero_false_eq_one_of_le (Nat.sub_le (2 ^ D.e) 1)
+    ThetaLift.gridSign_eq_one_iff.2 (by
+      have := D.chainLength_le_rank
+      simp only [Bool.toNat_false, add_zero]
+      omega)
   rw [hs]
   infer_instance
 
