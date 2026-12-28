@@ -87,21 +87,6 @@ variable {E HM M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topologica
   [IsManifold I (⊤ : ℕ∞) M] {ω : SmoothTwoForm I M}
   {Ha Hb : Puncture → ℝ → M → ℝ} {q : Puncture} {L : ℝ}
 
-/-! ### The regions of the two pairs of pants inside the plumbed sphere -/
-
-/-- Far out on an end `r ≠ r'`, the signed longitudinal coordinate of `r'` is less than `L/2`. -/
-private theorem positiveEndChart_mem_endSign_mul_re_endCoord_lt {r r' : Puncture} (hr : r ≠ r')
-    (hL : 0 < L) {ζ : ℝ × ℝ} (hζ : 0 < ζ.1) :
-    positiveEndChart r ζ ∈ thricePuncturedSphereReal ∩
-      (fun z : ℝ × ℝ ↦ r'.endSign * (r'.endCoord (Complex.equivRealProdCLM.symm z)).re) ⁻¹'
-        Iio (L / 2) := by
-  refine ⟨positiveEndChart_mem_thricePuncturedSphereReal hζ, ?_⟩
-  have h : 0 < r.endSign *
-      (r.endCoord (Complex.equivRealProdCLM.symm (positiveEndChart r ζ))).re := by
-    rw [positiveEndChart_apply, re_endCoord_endChart]
-    simpa [← mul_assoc] using hζ
-  exact (endSign_mul_re_endCoord_nonpos hr h).trans_lt (half_pos hL)
-
 /-! ### Asymptotic orbits at the ends -/
 
 variable [FiniteDimensional ℝ E] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
@@ -155,28 +140,30 @@ theorem
         ∀ t, Tendsto (fun n ↦ u (endChart r (r.endSign * σ n, t))) atTop (𝓝 (y t)) := by
   -- The part `U` of `S` inside the circle `s_q = L/2` lies in `P`, and there the plumbed
   -- perturbation is the perturbation of `S`.
-  set U := thricePuncturedSphereReal ∩
-    (fun z : ℝ × ℝ ↦ q.endSign * (q.endCoord (Complex.equivRealProdCLM.symm z)).re) ⁻¹'
-      Iio (L / 2)
+  set U := thricePuncturedSphereReal ∩ (fun z ↦ (positiveEndCoord q z).1) ⁻¹' Iio (L / 2)
+  have hUo : IsOpen U := isOpen_fst_positiveEndCoord_lt q (L / 2)
+  have hUL : ∀ z ∈ U, q.endSign * (q.endCoord (Complex.equivRealProdCLM.symm z)).re < L / 2 :=
+    fun z hz ↦ (fst_positiveEndCoord q z).symm.trans_lt hz.2
   have hUP : ∀ z ∈ U, (Complex.equivRealProdCLM.symm z ≠ 0 ∧
       Complex.equivRealProdCLM.symm z ≠ 1) ∧
       Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1 := fun z hz ↦
     mem_plumbedSphere_of_endSign_mul_re_endCoord_le hq (by linarith)
-      (mem_thricePuncturedSphereReal_iff.1 hz.1) (le_of_lt hz.2)
+      (mem_thricePuncturedSphereReal_iff.1 hz.1) (hUL z hz).le
   have hK : ∀ z ∈ U, ∀ v, (fun x ↦ plumbedPerturbation Ha Hb q L
       (Complex.equivRealProdCLM.symm z) x v) =
       fun x ↦ pairOfPantsPerturbation Hb (Complex.equivRealProdCLM.symm z) x v := by
     intro z hz v
     funext x
-    have hzL : q.endSign * (q.endCoord (Complex.equivRealProdCLM.symm z)).re < L / 2 := hz.2
+    have hzL := hUL z hz
     rw [endSign_eq_one hq, one_mul] at hzL
     rw [plumbedPerturbation_of_re_endCoord_le hq hab (by linarith) x]
   refine hω.exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_of_isOpen r
     (fun w x hw ↦ pairOfPantsPerturbation_eq_smul_endAngularForm (H := Hb) hw x) (hHb r) (hHbs r)
-    he hB he_inj hde (isOpen_endSign_mul_re_endCoord_lt q (L / 2)) (hu.mono hUP)
+    he hB he_inj hde hUo (hu.mono hUP)
     (fun z hz ↦ huB z (hUP z hz)) J hc (fun z hz ↦ hJc z (hUP z hz)) (fun z hz ↦ ?_)
     (ne_top_of_le_ne_top hE ?_) (a := 0)
-    fun ζ hζ ↦ positiveEndChart_mem_endSign_mul_re_endCoord_lt hr (by linarith) hζ
+    fun ζ hζ ↦ (positiveEndChart_mem_and_fst_positiveEndCoord_nonpos hr hζ).imp_right
+      (·.trans_lt (by linarith))
   · rw [← ω.perturbedMFDeriv_congr_perturbation u
       (Ks := fun z x ↦ plumbedPerturbation Ha Hb q L (Complex.equivRealProdCLM.symm z) x 1)
       (Kt := fun z x ↦ plumbedPerturbation Ha Hb q L (Complex.equivRealProdCLM.symm z) x Complex.I)
@@ -187,7 +174,7 @@ theorem
   · -- The energy over `U` is the energy for the plumbed perturbation, which is at most that over
     -- `P`.
     refine le_of_eq_of_le (setLIntegral_congr_fun
-      (isOpen_endSign_mul_re_endCoord_lt q (L / 2)).measurableSet fun z hz ↦ ?_)
+      hUo.measurableSet fun z hz ↦ ?_)
       (lintegral_mono_set hUP)
     rw [ω.floerEnergyDensity_congr_perturbation u
       (Ks := fun z x ↦ plumbedPerturbation Ha Hb q L (Complex.equivRealProdCLM.symm z) x 1)
@@ -246,15 +233,16 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_plumbingMap_endChart_of_fl
   set ψ := realChart (q.plumbingMap L)
   -- The part `U` of `S'` outside the circle `s_∞ = -L/2` is mapped into `P` by `ψ`, and there the
   -- pullback of the plumbed perturbation along `ψ` is the perturbation of `S'`.
-  set U := thricePuncturedSphereReal ∩
-    (fun z : ℝ × ℝ ↦ inf.endSign * (inf.endCoord (Complex.equivRealProdCLM.symm z)).re) ⁻¹'
-      Iio (L / 2)
-  have hUo : IsOpen U := isOpen_endSign_mul_re_endCoord_lt inf (L / 2)
+  set U := thricePuncturedSphereReal ∩ (fun z ↦ (positiveEndCoord inf z).1) ⁻¹' Iio (L / 2)
+  have hUo : IsOpen U := isOpen_fst_positiveEndCoord_lt inf (L / 2)
+  have hUL : ∀ z ∈ U,
+      inf.endSign * (inf.endCoord (Complex.equivRealProdCLM.symm z)).re < L / 2 :=
+    fun z hz ↦ (fst_positiveEndCoord inf z).symm.trans_lt hz.2
   have hψ : ∀ z ∈ U, (Complex.equivRealProdCLM.symm (ψ z) ≠ 0 ∧
       Complex.equivRealProdCLM.symm (ψ z) ≠ 1) ∧
       Complex.equivRealProdCLM.symm (ψ z) ≠ q.plumbingMap L 1 := fun z hz ↦
     realChart_plumbingMap_mem_plumbedSphere hq (by linarith)
-      (mem_thricePuncturedSphereReal_iff.1 hz.1) hz.2.le
+      (mem_thricePuncturedSphereReal_iff.1 hz.1) (hUL z hz).le
   have hud : ∀ z ∈ U, MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u (ψ z) := fun z hz ↦
     (hu.contMDiffAt ((isOpen_plumbedSphere q L).mem_nhds (hψ z hz))).mdifferentiableAt
       one_ne_zero
@@ -265,11 +253,12 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_plumbingMap_endChart_of_fl
     (hu.comp (contDiff_realChart_plumbingMap q L).contMDiff.contMDiffOn hψ)
     (fun z hz ↦ huB _ (hψ z hz)) (fun z ↦ J (ψ z)) hc (fun z hz ↦ hJc _ (hψ z hz))
     (fun z hz ↦ ω.isComplexLinearMap_perturbedMFDeriv_comp_realChart_plumbingMap hq hHa hHb hHas
-      hHbs hab hL (mem_thricePuncturedSphereReal_iff.1 hz.1) (hz.2.le.trans (by linarith))
+      hHbs hab hL (mem_thricePuncturedSphereReal_iff.1 hz.1) ((hUL z hz).le.trans (by linarith))
       (hud z hz)
       (hfloer _ (hψ z hz)))
     (ne_top_of_le_ne_top hE ?_) (a := 0)
-    (fun ζ hζ ↦ positiveEndChart_mem_endSign_mul_re_endCoord_lt hr (by linarith) hζ) |>.imp
+    (fun ζ hζ ↦ (positiveEndChart_mem_and_fst_positiveEndCoord_nonpos hr hζ).imp_right
+      (·.trans_lt (by linarith))) |>.imp
       fun y ⟨hy, hyB, σ, hσ, hconv, hpt⟩ ↦ ⟨hy, hyB, σ, hσ, ?_, ?_⟩
   · -- The energy of `u ∘ ψ` over `U` is the energy of `u` over `ψ '' U ⊆ P`.
     rw [← lintegral_ofReal_image_eq_lintegral_ofReal_of_eq_abs_det_mul hUo.measurableSet
@@ -278,7 +267,7 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_plumbingMap_endChart_of_fl
       fun z hz ↦ by
         rw [abs_of_nonneg (det_fderiv_realChart_plumbingMap_nonneg q L z)]
         exact ω.floerEnergyDensity_comp_realChart_plumbingMap hq hHa hHb hHas hHbs hab hL
-          (mem_thricePuncturedSphereReal_iff.1 hz.1) (hz.2.le.trans (by linarith)) (hud z hz)]
+          (mem_thricePuncturedSphereReal_iff.1 hz.1) ((hUL z hz).le.trans (by linarith)) (hud z hz)]
     refine lintegral_mono_set ?_
     rintro _ ⟨z, hz, rfl⟩
     exact hψ z hz

@@ -160,7 +160,7 @@ private theorem isCubicalRepresentative_zero_of_hurewicz_eq_zero {X : BasedTopPa
   -- The sign acts through the ℤ-module structure, while map_zsmul uses the additive action.
   -- Casting the sign to ℤ exposes the bridge Int.cast_smul_eq_zsmul between these instances.
   rw [map_zero, ← ModuleCat.comp_apply, TopPair.singularCubicalHomologyIso_inv_naturality,
-    ModuleCat.comp_apply, hε, ← @Int.cast_id ((-1 : ℤ) ^ ((n + 1) * (n + 1 + 1) / 2)),
+    ModuleCat.comp_apply, hε, ← @Int.cast_id ((-1 : ℤ) ^ ((n + 1 + 1) * (n + 1 + 2) / 2)),
     Int.cast_smul_eq_zsmul ℤ, map_zsmul]
   exact (congrArg (_ • ·) hp).trans (zsmul_zero _)
 

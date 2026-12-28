@@ -10,7 +10,7 @@ import Mathlib.Logic.Small.List
 import Mathlib.RingTheory.Finiteness.Small
 import TauCeti.Analysis.CStarAlgebra.Representation.Compression
 import TauCeti.Analysis.InnerProductSpace.Small
-import TauCeti.Topology.Sequences.Small
+import TauCeti.Topology.Separation.Cardinality
 
 /-!
 # Covariant subrepresentations and the size of their Hilbert spaces

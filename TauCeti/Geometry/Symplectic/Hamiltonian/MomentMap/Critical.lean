@@ -50,6 +50,8 @@ so when `𝔤` is abelian, evaluating it at such a maximum shows that it vanishe
   critical point of `μ^Z`, with no nondegeneracy assumption.
 * `TauCeti.SmoothTwoForm.IsMomentMap.fixedPoints_subset_criticalPoints`: for a group action, every
   component `μ^ξ` is critical at the fixed points `M^G` of the whole group.
+* `TauCeti.SmoothTwoForm.IsMomentMap.mem_criticalPoints_iff_mem_ker`: `x` is a critical point of
+  `μ^Z` exactly when `Z_M x` is a null vector of `σ`, with no nondegeneracy assumption.
 * `TauCeti.SmoothTwoForm.IsMomentMap.mem_criticalPoints_iff`: at a point where `σ` is
   nondegenerate, `x` is a critical point of `μ^Z` exactly when `Z_M x = 0`.
 * `TauCeti.SmoothTwoForm.IsMomentMap.criticalPoints_eq`: for a nondegenerate `σ`, the critical set
@@ -104,13 +106,21 @@ theorem hasMFDerivAt_zero_of_eq_zero (h : σ.IsMomentMap a μ) {x : M} {Z : 𝔤
   have hd := (h.mdifferentiableAt Z x).hasMFDerivAt
   rwa [mem_criticalPoints_iff_mfderiv_eq_zero.1 (h.mem_criticalPoints_of_eq_zero hx)] at hd
 
+/-- **Critical points of a moment map component of a possibly degenerate form.** A point `x` is a
+critical point of the component `μ^Z = ⟨μ, Z⟩` exactly when `Z_M x` lies in the null space of `σ`
+at `x`. -/
+theorem mem_criticalPoints_iff_mem_ker (h : σ.IsMomentMap a μ) {x : M} (Z : 𝔤) :
+    x ∈ criticalPoints I (fun y ↦ μ y Z) ↔ a Z x ∈ LinearMap.ker (σ.bilinFormAt x) := by
+  rw [mem_criticalPoints, LinearMap.mem_ker, LinearMap.ext_iff, ContinuousLinearMap.ext_iff]
+  exact forall_congr' fun v ↦ by
+    rw [SmoothForm.bilinFormAt_apply, h.eval₂_apply, zero_apply, LinearMap.zero_apply]
+
 /-- **Critical points of a moment map component.** At a point `x` where `σ` is nondegenerate,
 `x` is a critical point of the component `μ^Z = ⟨μ, Z⟩` exactly when `Z_M` vanishes at `x`. -/
 theorem mem_criticalPoints_iff (h : σ.IsMomentMap a μ) {x : M}
     (hσ : (σ.bilinFormAt x).Nondegenerate) (Z : 𝔤) :
     x ∈ criticalPoints I (fun y ↦ μ y Z) ↔ a Z x = 0 := by
-  refine ⟨fun hx ↦ hσ.1 _ fun v ↦ ?_, h.mem_criticalPoints_of_eq_zero⟩
-  rw [SmoothForm.bilinFormAt_apply, h.eval₂_apply, mem_criticalPoints.1 hx, zero_apply]
+  rw [h.mem_criticalPoints_iff_mem_ker, hσ.ker_eq_bot, Submodule.mem_bot]
 
 /-- At a point where `σ` is nondegenerate, `x` is a critical point of `μ^Z` exactly when `Z`
 lies in the isotropy algebra `𝔤_x`. -/

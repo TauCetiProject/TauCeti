@@ -36,12 +36,17 @@ In rank one, the connection on `A` acts along `D` as `D + ω(D)` with `ω(D) = �
 * `TauCeti.ModuleConnection.pCurvature_eq_zero_iff_iteratedConnectionMatrix_eq`: `ψ(D) = 0` if
   and only if `Γ_p(D) = Γ(D^[p])`.
 * `TauCeti.ModuleConnection.pCurvature_eq_mulLeft`: the `p`-curvature of a connection on `A`
-  is multiplication by `ω(D) ^ p + D^[p - 1] (ω(D)) - ω(D^[p])`.
+  is multiplication by `ω(D) ^ p + D^[p - 1] (ω(D)) - ω(D^[p])` (Jacobson's identity,
+  Katz 1972, (7.1.2.3)).
+* `TauCeti.ModuleConnection.pCurvature_rankOneConnection_apply`: the specialization to
+  `Derivation.rankOneConnection`.
 
 ## References
 
 * N. M. Katz, *Nilpotent connections and the monodromy theorem: applications of a result of
   Turrittin*, Publ. Math. IHÉS **39** (1970), 175--232, §5.
+* N. M. Katz, *Algebraic solutions of differential equations (`p`-curvature and the Hodge
+  filtration)*, Invent. Math. **18** (1972), 1--118, §7.1.
 -/
 
 public section
@@ -141,6 +146,19 @@ theorem pCurvature_eq_mulLeft (p : ℕ) [Fact p.Prime] [CharP A p] (D : Derivati
     Derivation.rankOne_pCurvature_eq]
   ext b
   simp
+
+/-- In prime characteristic `p`, the `p`-curvature of
+`(KaehlerDifferential.D R A).rankOneConnection ω` along `D` is multiplication by
+`(ω D) ^ p + D^[p - 1] (ω D) - ω (D^[p])`, specializing `ModuleConnection.pCurvature_eq_mulLeft`
+(the Jacobson-type explicit formula, Katz 1972, (7.1.2.3)). -/
+theorem pCurvature_rankOneConnection_apply (p : ℕ) [Fact p.Prime] [CharP A p]
+    (ω : Ω[A⁄R]) (D : Derivation R A A) (a : A) :
+    ((KaehlerDifferential.D R A).rankOneConnection ω).pCurvature p D a =
+      (D.liftKaehlerDifferential ω ^ p + D^[p - 1] (D.liftKaehlerDifferential ω) -
+        (D.pPow p).liftKaehlerDifferential ω) * a := by
+  rw [pCurvature_eq_mulLeft]
+  simp only [evalDerivation_rankOneConnection, LinearMap.mulLeft_apply, LinearMap.add_apply,
+    Derivation.coeFn_coe, Derivation.map_one_eq_zero, zero_add, mul_one]
 
 end RankOne
 

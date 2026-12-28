@@ -335,13 +335,10 @@ private theorem exists_chartPoint_eq_of_mapAlgHom_fstHom_eq {A : CommAlgCat.{u} 
     {i : Spec (.of A) ⟶ X} (hi : i ≫ f = Spec.algebraMap K A) [IsOpenImmersion i] {a : A →ₐ[K] K}
     {y : Points (R := K[ε]) f} (hy : mapAlgHom (fstHom K K K) y = chartPoint f A i hi a) :
     ∃ b : A →ₐ[K] K[ε], (fstHom K K K).comp b = a ∧ chartPoint f A i hi b = y := by
-  have : Subsingleton (Spec (.of K[ε])) := Ring.KrullDimLE.subsingleton_primeSpectrum K[ε]
   obtain ⟨b, rfl⟩ : y ∈ Set.range (chartPoint f A i hi) := by
     have hmem := (mem_range_chartPoint_iff_closedPoint f A i hi _).mp ⟨a, rfl⟩
-    rw [← hy, mapAlgHom_val, Scheme.Hom.comp_apply (Spec.map (CommRingCat.ofHom
-      (fstHom K K K).toRingHom)) y.val (closedPoint K)] at hmem
-    rwa [mem_range_chartPoint_iff_closedPoint, Subsingleton.elim (closedPoint K[ε])
-      (Spec.map (CommRingCat.ofHom (fstHom K K K).toRingHom) (closedPoint K))]
+    rwa [← hy, mapAlgHom_fstHom_val_closedPoint,
+      ← mem_range_chartPoint_iff_closedPoint f A i hi] at hmem
   rw [mapAlgHom_chartPoint] at hy
   exact ⟨b, chartPoint_injective f A i hi hy, rfl⟩
 
@@ -471,15 +468,11 @@ theorem exists_openPartialHomeomorph_sectionValue {x : Points (R := K) f} {U : X
       (∀ z ∈ e.source, z.val (closedPoint K) ∈ U ∧ e z = z.val.sectionValue t) ∧
         ∀ w ∈ e.target, IsAnalyticFamilyAt e.symm w := by
   obtain ⟨y, rfl, hyt⟩ := ht
-  -- `y` factors through `U`, since the value of `t` at `y` is not the junk value `0`, so `x` does
-  have hyU : y.val ⁻¹ᵁ U = ⊤ := by
-    by_contra h
-    rw [Scheme.Hom.sectionValue_of_preimage_ne_top _ h] at hyt
-    exact hyt (snd_zero (R := K) (M := K))
+  -- `y` is supported in `U`, since the value of `t` at `y` is not the junk value `0`, so `x` is
   have hx : (mapAlgHom (fstHom K K K) y).val (closedPoint K) ∈ U := by
-    rw [mapAlgHom_val, Scheme.Hom.comp_apply (Spec.map (CommRingCat.ofHom
-      (fstHom K K K).toRingHom)) y.val (closedPoint K), ← Scheme.Hom.mem_preimage, hyU]
-    trivial
+    rw [mapAlgHom_fstHom_val_closedPoint]
+    exact Scheme.Hom.apply_closedPoint_mem_of_sectionValue_ne_zero _ fun h ↦
+      hyt (by rw [h, snd_zero])
   have : SmoothOfRelativeDimension (Nat.card Unit) (U.ι ≫ f) := by
     rw [Nat.card_unique, ← zero_add 1]
     infer_instance
