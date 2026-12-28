@@ -187,8 +187,8 @@ private theorem IsBadRoot.of_red_eq {f : BinaryQuadraticForm (ZMod (p ^ 2))}
       (r ^ 2 + f.b * r + f.a * f.c) + (s - r) * (2 * r + f.b) + (s - r) * (s - r) := by
     ring
   refine ⟨by rw [h₁, h.1, ht, mul_zero, add_zero], ?_⟩
-  rw [h₂, h.2, ZMod.mul_eq_zero_of_castHom_eq_zero p (sq p).symm dvd_rfl ht h.1,
-    ZMod.mul_eq_zero_of_castHom_eq_zero p (sq p).symm dvd_rfl ht ht, add_zero, add_zero]
+  rw [h₂, h.2, ZMod.mul_eq_zero_of_castHom_eq_zero (by rw [sq]) ht h.1,
+    ZMod.mul_eq_zero_of_castHom_eq_zero (by rw [sq]) ht ht, add_zero, add_zero]
 
 /-- A bad root is unique modulo `p`: if `r` and `s` are bad roots, then
 `(s - r)(2r + b + (s - r)) = 0`, and a unit `s - r` would force `p ∣ s - r`. -/
@@ -238,7 +238,7 @@ private theorem card_isBadRoot_of_red_eq_zero {r : ZMod (p ^ 2)} (hr : red p r =
     simp only [mem_filter, mem_univ, true_and] at hb
     rw [show r + b = 2 * r + b - r by ring, map_sub, hb, hr, sub_zero]
   rw [show r ^ 2 + b * r = r * (r + b) by ring,
-    ZMod.mul_eq_zero_of_castHom_eq_zero p (sq p).symm dvd_rfl hr hb, neg_zero]
+    ZMod.mul_eq_zero_of_castHom_eq_zero (by rw [sq]) hr hb, neg_zero]
 
 /-- For a bad root `r` that is a unit, `a c` is the unit `-(r² + b r)`, and there are
 `p (p² - p)` such forms. -/

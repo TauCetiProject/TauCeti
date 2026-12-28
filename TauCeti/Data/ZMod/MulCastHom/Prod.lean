@@ -87,7 +87,7 @@ theorem zmodProdMulCastHom_comp_zmodProdMulCastHom {n' k' : ℕ} (h' : n * k' = 
   MonoidHom.ext fun x ↦ by
     obtain ⟨⟨x, y⟩, rfl⟩ := Multiplicative.ofAdd.surjective x
     simp only [MonoidHom.comp_apply, zmodProdMulCastHom_ofAdd,
-      ZMod.mulCastHom_mulCastHom k h k' h' h'']
+      ZMod.mulCastHom_mulCastHom k h k' h']
 
 /-- For `n = m * k` with `m ≠ 0`, the elements of `(ℤ/nℤ)²` killed by `m` are the multiples of
 `k`. -/

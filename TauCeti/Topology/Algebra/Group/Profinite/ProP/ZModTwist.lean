@@ -308,8 +308,7 @@ be used. -/
 theorem mulPow_mulPow {k m : ℕ} (h : i + j = n) (h' : n + k = m) (h'' : i + (j + k) = m)
     (x : ZModTwist χ i) : mulPow χ h' (mulPow χ h x) = mulPow χ h'' x :=
   ZModTwist.ext <| by
-    rw [val_mulPow, val_mulPow, val_mulPow,
-      ZMod.mulCastHom_mulCastHom _ _ _ _ (by rw [← pow_add, ← pow_add, h''])]
+    rw [val_mulPow, val_mulPow, val_mulPow, ZMod.mulCastHom_mulCastHom]
     simp only [pow_add]
 
 /-- The reduction modulo `pʲ` kills the image of the multiplication by `pʲ`. -/
@@ -334,7 +333,7 @@ is `pʲ` times the reduction of `x` from level `i` to level `i'`, when `i + j = 
 theorem reduce_mulPow_eq_mulPow_reduce {i' n' : ℕ} (h : i + j = n) (h' : i' + j = n') (hi : i' ≤ i)
     (hn : n' ≤ n) (x : ZModTwist χ i) :
     reduce χ hn (mulPow χ h x) = mulPow χ h' (reduce χ hi x) :=
-  ZModTwist.ext (ZMod.castHom_mulCastHom_eq_mulCastHom_castHom _ _ _ _ _ x.val)
+  ZModTwist.ext (ZMod.castHom_mulCastHom_eq_mulCastHom_castHom _ _ _ _ x.val)
 
 /-- Two successive reductions compose to the reduction between the outer levels, as equivariant
 homomorphisms. -/

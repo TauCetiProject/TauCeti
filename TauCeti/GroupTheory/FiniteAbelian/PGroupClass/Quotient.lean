@@ -203,8 +203,7 @@ theorem exists_surjective_of_isVerticalStrip (p : ℕ)
   funext i
   rw [Pi.smul_apply, Pi.zero_apply, nsmul_eq_mul]
   -- A multiple of p^(b i) is killed by p since a i ≤ b i + 1.
-  obtain ⟨c, hc⟩ := (ZMod.castHom_eq_zero_iff_natCast_dvd (p ^ b i)
-    (pow_sub_mul_pow p (h.rowLen_le i)) (e x i)).mp (by
+  obtain ⟨c, hc⟩ := (ZMod.castHom_eq_zero_iff_natCast_dvd (hd i) (e x i)).mp (by
       simpa only [g, AddMonoidHom.piMap_apply, RingHom.toAddMonoidHom_eq_coe,
         AddMonoidHom.coe_ofClass, Pi.zero_apply] using congrFun he i)
   have hz : (p : ZMod (p ^ a i)) * ↑(p ^ b i) = 0 := by

@@ -150,8 +150,7 @@ theorem natCard_closure_range_eq_top_eq_jordanTotient (ι : Type*) [Finite ι] (
       Equiv.subtypeEquivRight fun y ↦ by
         simp [AddMonoidHom.mem_ker, funext_iff, hdvd, hdN, ← castHom_eq_zero_iff_dvd_val _ hdN]
     rw [← Fintype.card_subtype, ← Nat.card_eq_fintype_card, Nat.card_congr e,
-      natCard_ker_compLeft_castHom d h ι (Nat.pos_of_mem_divisors hd).ne',
-      Nat.card_eq_fintype_card, Nat.cast_pow]
+      natCard_ker_compLeft_castHom d h ι (Nat.pos_of_mem_divisors hd).ne', Nat.cast_pow]
   rw [Nat.card_eq_fintype_card, Fintype.card_subtype, jordanTotient_apply, card_filter]
   push_cast
   calc ∑ y : ι → ZMod N, (if AddSubgroup.closure (Set.range y) = ⊤ then 1 else 0 : ℤ)

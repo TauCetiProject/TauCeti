@@ -92,7 +92,8 @@ private theorem sum_filter_unitsMap_eq {r c : ℕ} [NeZero c] (hc : r * r = c)
     -- The kernel of the reduction modulo `r` squares to zero.
     have hsq : ((E : ZMod c) * x - 1) * ((E : ZMod c) * x - 1) = 0 := by
       have hmem := Ideal.mul_mem_mul hw hw
-      rwa [← sq, ZMod.ker_castHom_sq_eq_bot r hc dvd_rfl, Ideal.mem_bot] at hmem
+      rwa [← sq, (ZMod.ker_castHom_pow_eq_bot_iff hrc).mpr (by rw [← hc, sq]), Ideal.mem_bot] at
+        hmem
     have hxi : (x : ZMod c) * ((x⁻¹ : (ZMod c)ˣ) : ZMod c) = 1 := Units.mul_inv x
     have hE' : (E : ZMod c) * E = 1 := by rw [← Units.val_mul, hE, Units.val_one]
     -- From `(E x - 1)² = 0`, `E² = 1` and `x x⁻¹ = 1`: `x + x⁻¹ = 2 E`.

@@ -128,7 +128,7 @@ theorem sum_filter_unitsMap_div_sub_div {q M b : ℕ} [Fact q.Prime] [NeZero M]
       ((b * ((q : ZMod M)⁻¹ * t).val / M : ℕ) : ℤ) -
         (b * (-((q : ZMod M)⁻¹ * t)).val / M : ℕ) := by
     -- The only non-unit of the fibre is `q (q⁻¹ t)₀`.
-    rw [hF, filter_filter, filter_castHom_eq_and_not_isUnit q (mul_comm M q) hqM t,
+    rw [hF, filter_filter, filter_castHom_eq_and_not_isUnit q (mul_comm M q) hq hqM t,
       sum_singleton, hθ]
     simp only [← map_neg, val_mulCastHom, mul_left_comm b q, Nat.mul_div_mul_left _ _ hq.pos]
   have hfull := sum_filter_castHom_div_sub_div hb (t : ZMod M)
