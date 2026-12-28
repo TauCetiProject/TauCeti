@@ -9,7 +9,10 @@ public import TauCeti.AlgebraicGeometry.Sites.Big.Pushforward
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Pullback
 public import TauCeti.AlgebraicGeometry.Sites.EtaleSepClosed
 public import TauCeti.CategoryTheory.Sites.CoverLifting
+public import TauCeti.CategoryTheory.Functor.KanExtension.Flat
 public import TauCeti.CategoryTheory.Sites.Point.Corepresentable
+
+import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
 
 /-!
 # The comparison morphism from the big étale site of a scheme to its small étale site
@@ -26,6 +29,12 @@ Since the inclusion is fully faithful, continuous and cocontinuous, the unit `F 
 is an isomorphism (`CategoryTheory.Functor.isIso_sheafAdjunctionContinuous_unit`), so the inverse
 image is fully faithful (`AlgebraicGeometry.Scheme.fullyFaithfulPiXPullback`): on an étale
 `X`-scheme `V`, `π_X⁻¹ F (V) = F (V)`.
+
+Both functors of `π_X` are exact. The inclusion preserves finite limits, so the left Kan extension
+along it, and with it the inverse image, is left exact
+(`AlgebraicGeometry.Scheme.preservesFiniteLimits_piXPullback`). Restriction along the cocontinuous
+inclusion has a right adjoint, the right Kan extension, so the direct image is right exact
+(`AlgebraicGeometry.Scheme.preservesFiniteColimits_piXPushforward`).
 
 For a morphism `f : T ⟶ X`, the morphism `π` is compatible with base change: the direct images
 commute with the small étale direct image along `f` and the big direct image along `f`
@@ -56,6 +65,11 @@ is an fpqc sheaf (`CategoryTheory.Sheaf.isSheaf_piXPullback_comp_forget_fpqcTopo
 * `AlgebraicGeometry.Scheme.piXPushforward`, `AlgebraicGeometry.Scheme.piXPullback`,
   `AlgebraicGeometry.Scheme.piXAdjunction`: the morphism `π_X`.
 * `AlgebraicGeometry.Scheme.fullyFaithfulPiXPullback`: its inverse image is fully faithful.
+* `AlgebraicGeometry.Scheme.preservesFiniteLimits_piXPullback`,
+  `AlgebraicGeometry.Scheme.preservesFiniteColimits_piXPushforward`: both functors of `π_X` are
+  exact. The first is an instance of
+  `AlgebraicGeometry.Scheme.preservesFiniteLimits_etaleForget_sheafPullback`, left exactness of
+  the inverse image along the inclusion of étale `X`-schemes for any topology on `X`-schemes.
 * `AlgebraicGeometry.Scheme.piXPushforwardBaseChangeIso`,
   `AlgebraicGeometry.Scheme.piXPullbackBaseChangeIso`: compatibility with base change.
 * `AlgebraicGeometry.Scheme.piXPullbackRestrictIso`, `AlgebraicGeometry.Scheme.piXPullbackObjIso`:
@@ -117,7 +131,64 @@ example : IsIso (piXAdjunction X A).unit := inferInstance
 noncomputable def fullyFaithfulPiXPullback : (piXPullback X A).FullyFaithful :=
   (piXAdjunction X A).fullyFaithfulLOfIsIsoUnit
 
+/-- The inverse image of `π_X` is full. -/
+instance full_piXPullback : (piXPullback X A).Full := (fullyFaithfulPiXPullback X A).full
+
+/-- The inverse image of `π_X` is faithful. -/
+instance faithful_piXPullback : (piXPullback X A).Faithful :=
+  (fullyFaithfulPiXPullback X A).faithful
+
 end Pullback
+
+/-! ### Exactness of `π_X` -/
+
+section Exactness
+
+/-- For a topology `K` on `X`-schemes for which the inclusion of étale `X`-schemes is continuous,
+the inverse image of sheaves along this inclusion preserves finite limits for coefficients with
+finite limits, colimits of size `(u, u + 1)` and exact filtered colimits of that size, provided
+sheafification for `K` is left exact. The inclusion preserves finite limits, so the left Kan
+extension along it is left exact. No exactness or existence assumption on the left Kan extension is
+needed. This applies to the inverse images of `a_X` and of `π_X`. -/
+theorem preservesFiniteLimits_etaleForget_sheafPullback (K : GrothendieckTopology (Over X))
+    [(Etale.forget X).IsContinuous (smallEtaleTopology X) K]
+    [((Etale.forget X).sheafPushforwardContinuous A (smallEtaleTopology X) K).IsRightAdjoint]
+    [HasFiniteLimits A] [HasColimitsOfSize.{u, u + 1} A] [AB5OfSize.{u, u + 1} A]
+    [HasSheafify K A] :
+    PreservesFiniteLimits ((Etale.forget X).sheafPullback A (smallEtaleTopology X) K) := by
+  have : PreservesFiniteLimits
+      ((Etale.forget X).op.lan : (X.Etaleᵒᵖ ⥤ A) ⥤ (Over X)ᵒᵖ ⥤ A) :=
+    Functor.lanOp_preservesFiniteLimits_of_representablyFlat (Etale.forget X)
+  have : PreservesFiniteLimits
+      (Functor.sheafPullbackConstruction.sheafPullback (Etale.forget X) A
+        (smallEtaleTopology X) K) :=
+    comp_preservesFiniteLimits _ _
+  exact preservesFiniteLimits_of_natIso
+    (Functor.sheafPullbackConstruction.sheafPullbackIso (Etale.forget X) A
+      (smallEtaleTopology X) K).symm
+
+/-- **The inverse image of `π_X` is left exact**, for coefficients with finite limits, colimits of
+size `(u, u + 1)` and exact filtered colimits of that size, provided big étale sheafification is
+left exact. In particular this applies to `AddCommGrpCat.{u + 1}`. As for `a_X`, the left Kan
+extension along the inclusion of étale `X`-schemes, which preserves finite limits, is left exact
+(`AlgebraicGeometry.Scheme.preservesFiniteLimits_etaleForget_sheafPullback`). -/
+instance preservesFiniteLimits_piXPullback [(piXPushforward X A).IsRightAdjoint]
+    [HasFiniteLimits A] [HasColimitsOfSize.{u, u + 1} A] [AB5OfSize.{u, u + 1} A]
+    [HasSheafify (etaleTopology.over X) A] :
+    PreservesFiniteLimits (piXPullback X A) :=
+  preservesFiniteLimits_etaleForget_sheafPullback X A (etaleTopology.over X)
+
+/-- **The direct image of `π_X` is right exact**: as the inclusion of étale `X`-schemes among all
+`X`-schemes is cocontinuous, restriction of big étale sheaves to the small étale site is left
+adjoint to the right Kan extension along it, so it preserves colimits. -/
+instance preservesFiniteColimits_piXPushforward
+    [∀ F : X.Etaleᵒᵖ ⥤ A, (Etale.forget X).op.HasPointwiseRightKanExtension F] :
+    PreservesFiniteColimits (piXPushforward X A) := by
+  have := ((Etale.forget X).sheafAdjunctionCocontinuous A (smallEtaleTopology X)
+    (etaleTopology.over X)).leftAdjoint_preservesColimits
+  infer_instance
+
+end Exactness
 
 /-! ### Compatibility of `π` with base change -/
 

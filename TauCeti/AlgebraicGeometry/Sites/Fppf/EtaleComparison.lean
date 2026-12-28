@@ -10,11 +10,9 @@ public import Mathlib.CategoryTheory.Sites.Pullback
 public import TauCeti.AlgebraicGeometry.Sites.Etale.BigComparison
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Subcanonical
 public import TauCeti.AlgebraicGeometry.Sites.Fpqc
-public import TauCeti.CategoryTheory.Functor.KanExtension.Flat
 public import TauCeti.CategoryTheory.Sites.ComparableTopologies
 public import TauCeti.CategoryTheory.Sites.ConstantSheaf
 
-import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
 
 /-!
 # The comparison morphisms from fppf sheaves to étale sheaves
@@ -260,22 +258,12 @@ end AXPullback
 
 /-- The inverse image of `a_X` preserves finite limits for coefficients with finite limits,
 colimits of size `(u, u + 1)` and exact filtered colimits of that size, provided fppf
-sheafification is left exact. In particular this applies to `AddCommGrpCat.{u + 1}`.
-No exactness or existence assumption on the left Kan extension is needed. -/
+sheafification is left exact. In particular this applies to `AddCommGrpCat.{u + 1}`. -/
 instance preservesFiniteLimits_aXPullback [HasFiniteLimits A]
     [HasColimitsOfSize.{u, u + 1} A] [AB5OfSize.{u, u + 1} A]
     [HasSheafify (fppfTopology.over X) A] :
-    PreservesFiniteLimits (aXPullback X A) := by
-  have : PreservesFiniteLimits
-      ((Etale.forget X).op.lan : (X.Etaleᵒᵖ ⥤ A) ⥤ (Over X)ᵒᵖ ⥤ A) :=
-    Functor.lanOp_preservesFiniteLimits_of_representablyFlat (Etale.forget X)
-  have : PreservesFiniteLimits
-      (Functor.sheafPullbackConstruction.sheafPullback (Etale.forget X) A
-        (smallEtaleTopology X) (fppfTopology.over X)) :=
-    comp_preservesFiniteLimits _ _
-  exact preservesFiniteLimits_of_natIso
-    (Functor.sheafPullbackConstruction.sheafPullbackIso (Etale.forget X) A
-      (smallEtaleTopology X) (fppfTopology.over X)).symm
+    PreservesFiniteLimits (aXPullback X A) :=
+  preservesFiniteLimits_etaleForget_sheafPullback X A (fppfTopology.over X)
 
 /-! ### Compatibility of `a_X` with base change -/
 
