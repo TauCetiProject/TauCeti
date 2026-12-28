@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Analysis.Complex.Liouville
 import Mathlib.Analysis.Complex.LocallyUniformLimit
+import Mathlib.Analysis.SpecificLimits.Normed
 
 /-!
 # Algebra of Gevrey asymptotic functions
@@ -125,15 +126,13 @@ theorem IsGevrey.isGevreyAsymp_tsum [CompleteSpace E] {a : ℕ → E} (ha : IsGe
     have hq0 : 0 ≤ q := by positivity
     have hsum : Summable fun n : ℕ ↦ cexp (n * ζ) • a n :=
       .of_norm_bounded ((summable_geometric_of_lt_one hq0 (by linarith)).mul_left C) (hterm ζ)
-    -- The remainder is the tail `∑' n, exp ((n + N) ζ) • aₙ₊N`, at most `C qᴺ / (1 - q)`.
-    rw [← hsum.sum_add_tsum_nat_add N, add_sub_cancel_left]
-    have hg : HasSum (fun n : ℕ ↦ C * q ^ N * q ^ n) (C * q ^ N * (1 - q)⁻¹) :=
-      (hasSum_geometric_of_lt_one hq0 (by linarith)).mul_left _
-    refine (tsum_of_norm_bounded hg fun n ↦ (hterm ζ (n + N)).trans_eq (by ring)).trans ?_
     have h2 : (1 - q)⁻¹ ≤ 2 := by
       rw [inv_le_comm₀ (by linarith) two_pos]
       linarith
-    calc C * q ^ N * (1 - q)⁻¹ ≤ C * q ^ N * 2 := by gcongr
+    rw [norm_sub_rev]
+    calc _ ≤ C * q ^ N / (1 - q) :=
+          norm_sub_le_of_geometric_bound_of_hasSum (by linarith) (hterm ζ) hsum.hasSum N
+      _ ≤ C * q ^ N * 2 := by rw [div_eq_mul_inv]; gcongr
       _ = _ := by rw [Real.rpow_zero, Real.exp_natCast_mul, mul_pow]; ring
 
 end NormedSpace

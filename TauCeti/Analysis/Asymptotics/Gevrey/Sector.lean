@@ -52,7 +52,8 @@ and `exp(−A u) ≤ (N!)^s (s/A)^(sN) u^(−sN)` (`TauCeti.exp_neg_mul_le_facto
   functions of a given order on a sector form a vector space over `ℂ`, and the map to the series
   is linear; `TauCeti.isGevreyAsymp_of_le`: an empty sector imposes no condition.
 * `TauCeti.IsGevreyAsymp.mono_order`, `TauCeti.IsGevreyAsymp.mono_logSector`: a larger order, and
-  a smaller sector of positive radius (`TauCeti.logSector_subset_logSector`).
+  a smaller sector of positive radius (`TauCeti.logSector_subset_logSector`);
+  `TauCeti.IsGevreyAsymp.congr`: only the values on the sector matter.
 * `TauCeti.isOpen_logSector`, `TauCeti.convex_logSector`,
   `DifferentiableOn.eqOn_zero_logSector`: the half-strip `logSector` in the coordinate `ζ` is open
   and convex. A holomorphic function on it that vanishes near `x = 0` on one ray vanishes throughout
@@ -306,6 +307,18 @@ theorem IsGevreyAsymp.mono_logSector {s : ℝ} {a : ℕ → E} {f : ℂ → E} {
   ⟨hf.differentiableOn.mono (logSector_subset_logSector hα hβ hρ₁ hρ),
     fun _ _ _ hα' hβ' hρ' hρ'' ↦
       hf.exists_bound (hα.trans_lt hα') (hβ'.trans_le hβ) hρ' (hρ''.trans_le hρ)⟩
+
+/-- A function that agrees on the sector with a Gevrey asymptotic function is Gevrey asymptotic of
+the same order to the same series. -/
+theorem IsGevreyAsymp.congr {s : ℝ} {a : ℕ → E} {f g : ℂ → E} {α β ρ : ℝ}
+    (hf : IsGevreyAsymp s a f α β ρ) (h : EqOn f g (logSector α β ρ)) :
+    IsGevreyAsymp s a g α β ρ := by
+  refine ⟨hf.differentiableOn.congr h.symm, fun α' β' ρ' hα hβ hρ' hρ ↦ ?_⟩
+  obtain ⟨C, A, hCA⟩ := hf.exists_bound hα hβ hρ' hρ
+  refine ⟨C, A, fun N ζ hre him ↦ ?_⟩
+  rw [← h (mem_logSector.2 ⟨hre.trans_lt (Real.log_lt_log hρ' hρ), hα.trans_le him.1,
+    him.2.trans_lt hβ⟩)]
+  exact hCA N ζ hre him
 
 /-- Optimal truncation for `s ≤ 0`: then `⌊|x|^(−1/s)⌋` is bounded on a proper subsector, and so
 is the remainder. -/

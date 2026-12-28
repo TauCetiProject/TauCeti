@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Pow.Geometric
 import Mathlib.Data.Nat.Choose.Bounds
 import Mathlib.Data.Nat.Choose.Multinomial
+import TauCeti.Data.Nat.Factorial.Basic
 
 /-!
 # Real powers of factorial products
@@ -18,8 +19,9 @@ because the intervening binomial coefficient lies between `1` and `2 ^ n`. Likew
 of `(n + 1)!` is bounded by the power `s` of `n!` up to a geometric factor, since
 `1 ≤ n + 1 ≤ 2 ^ n`.
 
-For `m ≤ n`, the power `t` of `n!` is the power `t` of `m!` up to the geometric factor
-`(2 ^ |t|) ^ (n (n - m))`, since `n! / m!` lies between `1` and `n ^ (n - m)`. The power `t` of
+For `m ≤ n`, the power `t` of `n!` is at most `(2 ^ |t|) ^ (n (n - m))` times the power `t` of
+`m!`, since `n! / m!` lies between `1` and `n ^ (n - m)`; this factor is geometric in `n` when
+`n - m` is bounded. The power `t` of
 `(r n)!` is the power `r t` of `n!` up to the factor `(2 ^ |t|) ^ (r r n)`, in both directions,
 since the multinomial coefficient `(r n)! / (n!) ^ r` lies between `1` and `2 ^ (r r n)`. These are
 the comparisons between `(N!) ^ s` and `(M!) ^ (s / r)` for `M` near `r N` that the ramification
@@ -29,26 +31,6 @@ the comparisons between `(N!) ^ s` and `(M!) ^ (s / r)` for `M` near `r N` that 
 public section
 
 open scoped Nat
-
-namespace Nat
-
-/-- `(r n)! ≤ 2 ^ (r r n) (n!) ^ r`: the multinomial coefficient `(r n)! / (n!) ^ r` is at most
-`2 ^ (r r n)`. -/
-theorem factorial_mul_le_two_pow_mul_factorial_pow (r n : ℕ) :
-    (r * n)! ≤ 2 ^ (r * r * n) * n ! ^ r := by
-  induction r with
-  | zero => simp
-  | succ r ih =>
-    have hc := choose_le_two_pow (r * n + n) n
-    rw [show (r + 1) * n = r * n + n by ring, ← add_choose_mul_factorial_mul_factorial]
-    calc (r * n + n).choose n * (r * n)! * n ! ≤ 2 ^ (r * n + n) * (2 ^ (r * r * n) * n ! ^ r) *
-          n ! := by gcongr
-      _ = 2 ^ (r * n + n + r * r * n) * n ! ^ (r + 1) := by ring
-      _ ≤ 2 ^ ((r + 1) * (r + 1) * n) * n ! ^ (r + 1) := by
-          gcongr
-          nlinarith [Nat.zero_le (r * n)]
-
-end Nat
 
 namespace Real
 

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Order.Floor.Div
 public import TauCeti.Analysis.SpecialFunctions.Pow.Factorial
+import TauCeti.Algebra.Order.Floor.Div
 
 /-!
 # Gevrey series
@@ -123,9 +124,10 @@ theorem IsGevrey.comp_mul {r : ℕ} (hr : 0 < r) (h : IsGevrey (s / r) a) :
     _ = _ := by rw [mul_pow, ← pow_mul, ← pow_mul]; ring
 
 /-- **Ceiling reindexing.** If `a` is Gevrey of order `s`, the sequence `m ↦ a ⌈m / r⌉` is Gevrey
-of order `s / r`. This is the coefficient bound of the ramified series `∑ aₙ t^(r n)` truncated
-after `m` terms in `t`, which needs `⌈m / r⌉` terms of `∑ aₙ xⁿ`. For `r = 0` the sequence is the
-constant `a 0`, of order `s / 0 = 0`. -/
+of order `s / r`. It converts a bound on the remainder of `∑ aₙ xⁿ` after `N` terms into one on
+the remainder of `∑ aₙ t^(r n)` after `m` terms in `t`, which is the remainder after
+`N = ⌈m / r⌉` terms in `x`. For `r = 0` the sequence is the constant `a 0`, of order
+`s / 0 = 0`. -/
 theorem IsGevrey.comp_ceilDiv {r : ℕ} (h : IsGevrey s a) :
     IsGevrey (s / r) (fun m ↦ a (m ⌈/⌉ r)) := by
   obtain rfl | hr := Nat.eq_zero_or_pos r
@@ -139,8 +141,8 @@ theorem IsGevrey.comp_ceilDiv {r : ℕ} (h : IsGevrey s a) :
   set N := m ⌈/⌉ r
   have hmN : m ≤ r * N := (ceilDiv_le_iff_le_mul hr).1 le_rfl
   have hNm : r * N ≤ m + r := by
-    rw [show N = (m + r - 1) / r from Nat.ceilDiv_eq_add_pred_div m r]
-    exact (Nat.mul_div_le _ _).trans (by omega)
+    rw [mul_comm]
+    exact ((Nat.le_ceilDiv_iff_mul_lt hr).1 le_rfl).le
   have hN : N ≤ m + r := (Nat.le_mul_of_pos_left N hr).trans hNm
   -- `(N!)^s ≤ D^(r r N) ((r N)!)^(s / r) ≤ D^(r r N) D^(r N (r N - m)) (m!)^(s / r)`.
   have h₁ := Real.factorial_rpow_mul_le r N (s / r)

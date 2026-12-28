@@ -45,12 +45,14 @@ series are `k`-summable on every `k`-wide arc, with their sum as `k`-sum
 
 * `TauCeti.IsKSumOn.exists_eqOn`: two `k`-sums of a series on an arc agree on a sector containing
   the arc.
+* `TauCeti.IsKSumOn.congr`: a function that agrees with a `k`-sum on a sector containing the arc
+  is a `k`-sum.
 * `TauCeti.IsKSumOn.eq_coeff`: a function is a `k`-sum of at most one series.
 * `TauCeti.IsKSumOn.isGevrey`: a `k`-summable series is Gevrey of order `1 / k`.
 * `TauCeti.IsKSumOn.add`, `TauCeti.IsKSumOn.const_smul`, `TauCeti.IsKSumOn.mul`,
   `TauCeti.IsKSumOn.exp_neg_smul_deriv`: the `k`-sum of a sum, of a constant multiple, of a
-  Cauchy product and of the derivative; `TauCeti.IsKSummableOn.add` and its siblings state the
-  same for `k`-summability.
+  Cauchy product and of the derivative; `TauCeti.IsKSummableOn.add`, `TauCeti.IsKSummable.add`
+  and their siblings state the same for `k`-summability on an arc and in a direction.
 * `TauCeti.IsGevrey.isKSumOn_tsum`: a convergent series is `k`-summable on every `k`-wide arc,
   with its sum as `k`-sum.
 
@@ -157,6 +159,17 @@ theorem IsKSumOn.exists_eqOn (hf : IsKSumOn k α β a f) (hg : IsKSumOn k α β 
   exact ⟨α', β', ρ, hα, hβ, hρ,
     isGevreyAsymp_unique (by linarith [hf.pi_div_le]) hρ hf' hg'⟩
 
+/-- A function that agrees with a `k`-sum on some sector containing the arc is a `k`-sum of the same
+series. Conversely, two `k`-sums agree on such a sector (`IsKSumOn.exists_eqOn`). -/
+theorem IsKSumOn.congr {α' β' ρ : ℝ} (hf : IsKSumOn k α β a f)
+    (h : EqOn f g (logSector α' β' ρ)) (hα : α' < α) (hβ : β < β') (hρ : 0 < ρ) :
+    IsKSumOn k α β a g := by
+  obtain ⟨α₁, β₁, ρ₁, hα₁, hβ₁, hρ₁, hf'⟩ := hf.exists_isGevreyAsymp
+  have hρ₂ : 0 < min ρ₁ ρ := lt_min hρ₁ hρ
+  exact ((hf'.mono_logSector (le_max_left _ _) (min_le_left _ _) hρ₂ (min_le_left _ _)).congr
+    (h.mono (logSector_subset_logSector (le_max_right _ _) (min_le_right _ _) hρ₂
+      (min_le_right _ _)))).isKSumOn hf.pi_div_le (max_lt hα₁ hα) (lt_min hβ₁ hβ) hρ₂
+
 /-- A function is a `k`-sum of at most one series on a given arc, for `k ≥ 0`. -/
 theorem IsKSumOn.eq_coeff (hk : 0 ≤ k) (ha : IsKSumOn k α β a f) (hb : IsKSumOn k α β b f) :
     a = b := by
@@ -183,7 +196,7 @@ end Basic
 
 section Algebra
 
-variable {k α β : ℝ} {a b : ℕ → E} {f g : ℂ → E}
+variable {k α β θ : ℝ} {a b : ℕ → E} {f g : ℂ → E}
 
 /-- The zero function is a `k`-sum of the zero series on every `k`-wide arc. -/
 theorem isKSumOn_zero (hw : π / k ≤ β - α) : IsKSumOn k α β (0 : ℕ → E) 0 :=
@@ -245,6 +258,11 @@ theorem IsKSummableOn.mul (ha : IsKSummableOn k α β a) (hb : IsKSummableOn k �
   let ⟨_, hg⟩ := hb
   (hf.mul hg).isKSummableOn
 
+/-- The Cauchy product of two series `k`-summable in the direction `θ` is `k`-summable there. -/
+theorem IsKSummable.mul (ha : IsKSummable k θ a) (hb : IsKSummable k θ b) :
+    IsKSummable k θ (fun n ↦ ∑ i ∈ Finset.range (n + 1), a i * b (n - i)) :=
+  IsKSummableOn.mul ha hb
+
 end NormedAlgebra
 
 /-- The zero series is `k`-summable on every `k`-wide arc. -/
@@ -281,6 +299,34 @@ theorem IsKSummableOn.deriv [CompleteSpace E] (ha : IsKSummableOn k α β a) :
     IsKSummableOn k α β (fun n ↦ ((n : ℂ) + 1) • a (n + 1)) :=
   let ⟨_, hf⟩ := ha
   hf.exp_neg_smul_deriv.isKSummableOn
+
+/-- The zero series is `k`-summable in every direction. -/
+theorem isKSummable_zero : IsKSummable k θ (0 : ℕ → E) :=
+  isKSummableOn_zero (le_of_eq (by ring))
+
+/-- The sum of two series `k`-summable in the direction `θ` is `k`-summable there. -/
+theorem IsKSummable.add (ha : IsKSummable k θ a) (hb : IsKSummable k θ b) :
+    IsKSummable k θ (a + b) :=
+  IsKSummableOn.add ha hb
+
+/-- A constant multiple of a series `k`-summable in the direction `θ` is `k`-summable there. -/
+theorem IsKSummable.const_smul (ha : IsKSummable k θ a) (c : ℂ) : IsKSummable k θ (c • a) :=
+  IsKSummableOn.const_smul ha c
+
+/-- The negative of a series `k`-summable in the direction `θ` is `k`-summable there. -/
+theorem IsKSummable.neg (ha : IsKSummable k θ a) : IsKSummable k θ (-a) :=
+  IsKSummableOn.neg ha
+
+/-- The difference of two series `k`-summable in the direction `θ` is `k`-summable there. -/
+theorem IsKSummable.sub (ha : IsKSummable k θ a) (hb : IsKSummable k θ b) :
+    IsKSummable k θ (a - b) :=
+  IsKSummableOn.sub ha hb
+
+/-- The derivative `∑ (n + 1) aₙ₊₁ xⁿ` of a series `k`-summable in the direction `θ` is
+`k`-summable there. -/
+theorem IsKSummable.deriv [CompleteSpace E] (ha : IsKSummable k θ a) :
+    IsKSummable k θ (fun n ↦ ((n : ℂ) + 1) • a (n + 1)) :=
+  IsKSummableOn.deriv ha
 
 /-- A convergent series is `k`-summable on every `k`-wide arc, for `k ≥ 0`. -/
 theorem IsGevrey.isKSummableOn [CompleteSpace E] (ha : IsGevrey 0 a) (hk : 0 ≤ k)
