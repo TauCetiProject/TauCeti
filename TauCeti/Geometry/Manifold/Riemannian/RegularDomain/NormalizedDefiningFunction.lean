@@ -25,6 +25,8 @@ set `W₁ ⊆ W`; in the existence statement it is an open neighbourhood of `∂
   with `W₁ = E '' {|r| < ε₁}`. Such a radius exists
   (`TauCeti.Manifold.IsNormalTube.exists_isClosed_image`). If `∂D` is compact, both radii can be
   constant (`TauCeti.Manifold.IsNormalTube.exists_isNormalizedDefiningFunction_of_compactSpace`).
+* On normal segments in the inner tube, `ρ` returns the height
+  (`TauCeti.Manifold.IsNormalizedDefiningFunction.apply_riemannianExpAlong`).
 * A normalized defining function satisfies `D = {ρ ≥ 0}` and `N ∖ D = {ρ < 0}`
   (`TauCeti.Manifold.IsNormalizedDefiningFunction.nonneg_iff`,
   `TauCeti.Manifold.IsNormalizedDefiningFunction.neg_iff`). If `W₁` contains `∂D`, then
@@ -111,6 +113,14 @@ variable [FiniteDimensional ℝ V] [J.Boundaryless] [T2Space N] [IsManifold J �
 namespace IsNormalizedDefiningFunction
 
 variable {W₁ : Set N} {ρ : N → ℝ}
+
+omit [J.Boundaryless] [T2Space N] in
+/-- The defining function reads off the height of any tube point whose image lies in `W`. -/
+theorem apply_riemannianExpAlong {W : Set N}
+    (hρ : IsNormalizedDefiningFunction f a c W ρ) (h : IsNormalTube i ν ε c)
+    {p : M × ℝ} (hp : p ∈ c.source) (hW : riemannianExpAlong J i ν p ∈ W) :
+    ρ (riemannianExpAlong J i ν p) = p.2 :=
+  (hρ.eqOn hW).trans (h.coordinate_riemannianExpAlong hp)
 
 /-- A normalized defining function is negative outside the domain. -/
 theorem neg_of_lt (hρ : IsNormalizedDefiningFunction f a c W₁ ρ) (h : IsNormalTube i ν ε c)

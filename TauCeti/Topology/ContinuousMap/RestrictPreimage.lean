@@ -25,6 +25,9 @@ For a continuous map `p : E → B` and a subset `S` of `B`, the restriction `p�
 `S` is the fibre of `p` (`ContinuousMap.preimageSingletonHomeomorphFiber`). For subsets `A ⊆ A'` the
 restrictions over `A` and `A'` commute with the inclusions
 (`ContinuousMap.restrictPreimage_comp_inclusion`).
+
+A map `f` which restricts to maps `p⁻¹(b) → p₁⁻¹(r b)` of fibres forms a commutative square with
+`r`, that is, `p₁ ∘ f = r ∘ p` (`ContinuousMap.comp_eq_comp_of_fiber`).
 -/
 
 public section
@@ -96,6 +99,16 @@ theorem restrictPreimage_comp_inclusion (p : C(E, B)) {A A' : Set B} (h : A ⊆ 
     (p.restrictPreimage A').comp (.inclusion (Set.preimage_mono h)) =
       (inclusion h).comp (p.restrictPreimage A) :=
   rfl
+
+/-- **Squares from maps of fibres.** If `f : E → E₁` restricts to maps `φ b : p⁻¹(b) → p₁⁻¹(r b)` of
+fibres, for every `b`, then `p₁ ∘ f = r ∘ p`. -/
+theorem comp_eq_comp_of_fiber {E₁ B₁ : Type*} [TopologicalSpace E₁] [TopologicalSpace B₁]
+    {p : C(E, B)} {p₁ : C(E₁, B₁)} {f : C(E, E₁)} {r : C(B, B₁)}
+    {φ : ∀ b, C(p ⁻¹' {b}, p₁ ⁻¹' {r b})} (hφ : ∀ b x, (φ b x : E₁) = f x) :
+    p₁.comp f = r.comp p := by
+  ext e
+  have h : p₁ (φ (p e) ⟨e, rfl⟩) = r (p e) := (φ (p e) ⟨e, rfl⟩).property
+  rwa [hφ] at h
 
 /-- The fibre `p⁻¹(b)` is the fibre over `b` of the restriction `p⁻¹(S) → S`. -/
 def preimageSingletonHomeomorphFiber (p : C(E, B)) (hb : b ∈ S) :

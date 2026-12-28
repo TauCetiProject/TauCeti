@@ -8,6 +8,7 @@ module
 public import Mathlib.Order.Birkhoff
 public import TauCeti.Order.UpperLower.Finite
 import Mathlib.Order.Interval.Finset.Basic
+import Mathlib.Order.Interval.Set.OrderIso
 import TauCeti.Order.Sublattice
 
 /-!
@@ -24,7 +25,10 @@ lower sets (`TauCeti.finiteLowerSets`):
 * a distributive lattice `L` with a least element and finite principal ideals is isomorphic to the
   finite lower sets of its sup-irreducible elements, which again have finite principal ideals.
 
-Both finiteness hypotheses are needed: `WithTop ℕ` is a distributive lattice with a least element,
+Conversely, the existence of either isomorphism forces the corresponding finiteness hypothesis
+(`TauCeti.nonempty_orderIsoSupIrredFiniteLowerSets_iff` and
+`TauCeti.nonempty_orderIsoFiniteLowerSetsSupIrred_iff`), even without prescribing the map.
+For example, `WithTop ℕ` is a distributive lattice with a least element,
 but its principal ideal of `⊤` is infinite, and both statements fail for it.
 
 ## Main definitions
@@ -121,6 +125,14 @@ theorem finite_Iic_supIrred {L : Type*} [SemilatticeSup L] (hL : ∀ x : L, (Set
     (a : {a : L // SupIrred a}) : (Set.Iic a).Finite :=
   (hL a).preimage Subtype.val_injective.injOn
 
+/-- A partial order is isomorphic to the sup-irreducible elements of its lattice of finite lower
+sets exactly when every principal ideal is finite. -/
+theorem nonempty_orderIsoSupIrredFiniteLowerSets_iff {α : Type*} [PartialOrder α] :
+    Nonempty (α ≃o {s : finiteLowerSets α // SupIrred s}) ↔ ∀ a : α, (Set.Iic a).Finite := by
+  refine ⟨fun ⟨e⟩ a ↦ ?_, fun h ↦ ⟨orderIsoSupIrredFiniteLowerSets h⟩⟩
+  rw [← Set.finite_image_iff e.injective.injOn, e.image_Iic]
+  exact finite_Iic_supIrred finiteLowerSets.finite_Iic (e a)
+
 section DistribLattice
 
 variable {L : Type*} [DistribLattice L] [OrderBot L]
@@ -174,6 +186,14 @@ theorem coe_le_orderIsoFiniteLowerSetsSupIrred_symm_apply {hL : ∀ x : L, (Set.
     (a : L) ≤ (orderIsoFiniteLowerSetsSupIrred hL).symm s ↔
       a ∈ (s : LowerSet {a : L // SupIrred a}) := by
   rw [← mem_orderIsoFiniteLowerSetsSupIrred_apply (hL := hL), OrderIso.apply_symm_apply]
+
+/-- A distributive lattice with bottom is isomorphic to the finite lower sets of its
+sup-irreducible elements exactly when every principal ideal is finite. -/
+theorem nonempty_orderIsoFiniteLowerSetsSupIrred_iff :
+    Nonempty (L ≃o finiteLowerSets {a : L // SupIrred a}) ↔ ∀ x : L, (Set.Iic x).Finite := by
+  refine ⟨fun ⟨e⟩ x ↦ ?_, fun h ↦ ⟨orderIsoFiniteLowerSetsSupIrred h⟩⟩
+  rw [← Set.finite_image_iff e.injective.injOn, e.image_Iic]
+  exact finiteLowerSets.finite_Iic (e x)
 
 end DistribLattice
 

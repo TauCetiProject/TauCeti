@@ -256,7 +256,7 @@ theorem card_fixedPoints_eq_card_odd_colLen (hσ : σ * σ = 1) :
     simpa [map_ofFn, Function.comp_def, ← mul_apply, hσ] using h.symm
   have h := countP_fst_eq_snd_eq_card_odd_colLen (sortedLE_map_toLex_ofFn_prodMk σ) hsymm
   simp only [robinsonSchenstedKnuth_fst, map_ofFn, Function.comp_def] at h
-  rw [ofPartition_rsk_apply, ← h, countP_ofFn]
+  rw [ofPartition_rsk_apply, wordShape_def, ← h, countP_ofFn]
   simp [eq_comm]
 
 end Equiv.Perm

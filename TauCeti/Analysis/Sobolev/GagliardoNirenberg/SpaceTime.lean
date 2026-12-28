@@ -11,6 +11,7 @@ public import TauCeti.Data.ENNReal.Inv
 import TauCeti.Analysis.Sobolev.Ladyzhenskaya.Embedding
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.LpSeminorm.Restrict
 
 /-!
 # The embedding `H¹(E, F) → L^{2 + 4 / d}(E, F)` and the energy class

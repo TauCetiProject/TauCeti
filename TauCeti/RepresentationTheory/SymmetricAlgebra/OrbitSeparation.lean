@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.SymmetricAlgebra.Basic
 import Mathlib.LinearAlgebra.Dual.Lemmas
-import TauCeti.RingTheory.Invariant.OrbitSeparation
+import TauCeti.RingTheory.Invariant.Orbit.Separation
 
 /-!
 # Invariant polynomials of a finite linear group separate orbits

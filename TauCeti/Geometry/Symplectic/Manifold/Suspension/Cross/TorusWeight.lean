@@ -81,10 +81,6 @@ variable {E H M : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimens
   (hrep : ∀ y ∈ periodicPts φ, ∃! i, ∃ j, (⇑φ)^[j] (x i) = y)
   (hW : finrank ℝ (ℝ × (ℝ × E)) = 4) (hσc : σ.IsClosed) (hσn : σ.IsNondegenerate)
 
-private theorem finrank_eq_two (hW : finrank ℝ (ℝ × (ℝ × E)) = 4) : finrank ℝ E = 2 := by
-  simp only [finrank_prod, finrank_self] at hW
-  omega
-
 section AllPeriods
 
 variable (hφ : ∀ N, IsNondegenerateUpToPeriod I φ N)
@@ -119,7 +115,7 @@ theorem configurationCount_embeddedTorusWeight_circleCrossHom_eq_coeff_eulerProd
               then -1 else 1))).coeff c :=
   configurationCount_isEmbeddedPseudoholomorphicImage_circleCrossHom_eq_coeff_eulerProduct hJs hJV
     hJtame hxd hφ hd hmin hrep (fun i ↦ embeddedTorusWeight_range_orbitTorus_of_block hJs hJV hJtame
-      hW (hxd i) (hd i) (hmin i) (hJx i)) (finrank_eq_two hW) hσc hσn c
+      hW (hxd i) (hd i) (hmin i) (hJx i)) (finrank_eq_two_of_finrank_prod_prod hW) hσc hσn c
 
 include hJs hJtame hd hmin hrep hφ hJx hσc hσn in
 /-- **Taubes's count in the class `χ c`, with the weights of the normal operators, is a coefficient
@@ -140,7 +136,8 @@ theorem intCast_configurationCount_embeddedTorusWeight_circleCrossHom_eq_coeff_o
             fixedPointDerivative I (⇑φ)^[d i * n] ⟨x i, ((hxd i).mul_const n).eq⟩)))).coeff c :=
   intCast_configurationCount_isEmbeddedPseudoholomorphicImage_circleCrossHom_eq_coeff_orbitZeta hJs
     hJV hJtame hxd hφ hd hmin hrep (fun i ↦ embeddedTorusWeight_range_orbitTorus_of_block hJs hJV
-      hJtame hW (hxd i) (hd i) (hmin i) (hJx i)) (finrank_eq_two hW) hσc hσn K c
+      hJtame hW (hxd i) (hd i) (hmin i) (hJx i)) (finrank_eq_two_of_finrank_prod_prod hW) hσc hσn
+        K c
 
 end AllPeriods
 
@@ -193,7 +190,7 @@ theorem finsum_configurationCount_embeddedTorusWeight_circleCrossHom_eq_coeff_le
           {S | IsEmbeddedPseudoholomorphicImage J S} (circleCrossHom ψ c) : ℤ) : k) =
       PowerSeries.coeff a (f.lefschetzZeta k) :=
   finsum_configurationCount_isEmbeddedPseudoholomorphicImage_eq_coeff_lefschetzZeta_of_le hJs hJV
-    hJtame hxd hd hmin hrep (finrank_eq_two hW) hσc hσn k hf hψT (fun i hi ↦
+    hJtame hxd hd hmin hrep (finrank_eq_two_of_finrank_prod_prod hW) hσc hσn k hf hψT (fun i hi ↦
       embeddedTorusWeight_range_orbitTorus_of_block hJs hJV hJtame hW (hxd i) (hd i) (hmin i)
         (hJx i hi)) ha
 

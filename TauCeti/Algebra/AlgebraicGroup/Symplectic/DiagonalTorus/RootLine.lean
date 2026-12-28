@@ -61,6 +61,12 @@ theorem pairedCoordinateWeight_inr (i : Fin m) :
     pairedCoordinateWeight.{u} (Sum.inr i) = Finsupp.single (ULift.up i) (-1) :=
   (rfl)
 
+/-- The coordinate weights which index the entries of a type-C root line are the standard weights of
+the diagonal torus. -/
+theorem pairedCoordinateWeight_eq_diagonalTorusWeight (i : Fin m ⊕ Fin m) :
+    pairedCoordinateWeight.{u} i = diagonalTorusWeight i := by
+  cases i <;> simp [Finsupp.single_neg]
+
 /-- The root occupying a matrix position, with diagonal entries having weight zero. -/
 private def rootAtEntry : (Fin m ⊕ Fin m) → (Fin m ⊕ Fin m) → Option (RootSubgroupIndex m)
   | .inl a, .inl b => if h : a = b then none else some (.difference a b h)

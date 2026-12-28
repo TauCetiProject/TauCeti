@@ -47,7 +47,8 @@ of `x` exactly when `h ∘ π` is `C^n` at `x`. When the fibre is nonempty the p
 surjective, so a `C^n` map on the total space that is constant on the fibres descends uniquely to a
 `C^n` map on the base. These descent statements use neither smoothness of the coordinate changes
 nor `IsManifold` instances. For a principal bundle, a map on the total space invariant under the
-right action is constant on the fibres, because each fibre is a single orbit.
+right action is constant on the fibres, because each fibre is a single orbit
+(`TauCeti.ManifoldTotalSpace.exists_op_smul_eq_of_proj_eq`).
 
 ## Main definitions
 
@@ -109,7 +110,8 @@ right action is constant on the fibres, because each fibre is a single orbit.
 * `TauCeti.ManifoldTotalSpace.contMDiffAt_fiberCoord`: over the base set of a trivialization of
   the atlas, the fibre coordinate in it is `C^n`.
 * `TauCeti.ManifoldTotalSpace.mdifferentiableAt_trivializationAt_snd`: the fibre coordinate of a
-  section differentiable at `x`, in the preferred trivialization at `x`, is differentiable at `x`.
+  family differentiable at `x`, in the preferred trivialization at its base point, is
+  differentiable at `x`.
 * `TauCeti.ManifoldTotalSpace.contMDiffOn_trivialization` and `contMDiffOn_trivialization_symm`:
   the trivializations of the atlas are `C^n` with `C^n` inverses.
 * `TauCeti.ManifoldTotalSpace.contMDiffOn_totalSpaceMk_trivialization_symm`: over a subset of the
@@ -448,6 +450,49 @@ theorem homeomorph_symm_smul_eq {α : Type*} [∀ b, SMul α (E b)] (a : α)
 theorem proj_smul {α : Type*} [∀ b, SMul α (E b)] (a : α) (x : ManifoldTotalSpace F E) :
     proj F E (a • x) = proj F E x := by
   rw [proj, homeomorph_symm_smul_eq, TotalSpace.proj_smul]
+
+/-- If scalar multiplication is cancellative on each fibre, it is cancellative on the
+charted total space. In particular, a group acting freely on each fibre acts freely here. -/
+instance instIsCancelSMul {α : Type*} [∀ b, SMul α (E b)] [∀ b, IsCancelSMul α (E b)] :
+    IsCancelSMul α (ManifoldTotalSpace F E) where
+  left_cancel' a x y h := by
+    obtain ⟨⟨b, p⟩, rfl⟩ := (homeomorph F E).surjective x
+    obtain ⟨⟨c, q⟩, rfl⟩ := (homeomorph F E).surjective y
+    have hbc := congrArg (proj F E) h
+    simp only [proj_smul, proj_homeomorph] at hbc
+    subst hbc
+    rw [smul_homeomorph, smul_homeomorph, (homeomorph F E).injective.eq_iff,
+      TotalSpace.mk_inj] at h
+    rw [IsCancelSMul.left_cancel a p q h]
+  right_cancel' a b x h := by
+    obtain ⟨⟨c, p⟩, rfl⟩ := (homeomorph F E).surjective x
+    rw [smul_homeomorph, smul_homeomorph, (homeomorph F E).injective.eq_iff,
+      TotalSpace.mk_inj] at h
+    exact IsCancelSMul.right_cancel a b p h
+
+open MulOpposite in
+/-- If the right action is transitive on each fibre, any two points of the charted total space
+with the same projection differ by a right translation. -/
+theorem exists_op_smul_eq_of_proj_eq (α : Type*) [∀ b, SMul αᵐᵒᵖ (E b)]
+    [∀ b, MulAction.IsPretransitive αᵐᵒᵖ (E b)] {x y : ManifoldTotalSpace F E}
+    (h : proj F E x = proj F E y) : ∃ g : α, op g • x = y := by
+  obtain ⟨⟨b, p⟩, rfl⟩ := (homeomorph F E).surjective x
+  obtain ⟨⟨b', q⟩, rfl⟩ := (homeomorph F E).surjective y
+  simp only [proj_homeomorph] at h
+  subst h
+  obtain ⟨g, hg⟩ := MulAction.exists_smul_eq αᵐᵒᵖ p q
+  exact ⟨g.unop, by rw [op_unop, smul_homeomorph, hg]⟩
+
+open MulOpposite in
+/-- If the right action is transitive on each fibre and `s` lifts a surjection to the base,
+every point of the total space is a right translate of a value of `s`. -/
+theorem exists_op_smul_lift_eq (α : Type*) [∀ b, SMul αᵐᵒᵖ (E b)]
+    [∀ b, MulAction.IsPretransitive αᵐᵒᵖ (E b)] {X : Type*} {p : X → B}
+    {s : X → ManifoldTotalSpace F E} (hp : Function.Surjective p)
+    (hsp : ∀ e, proj F E (s e) = p e) (x : ManifoldTotalSpace F E) :
+    ∃ (e : X) (g : α), op g • s e = x := by
+  obtain ⟨e, he⟩ := hp (proj F E x)
+  exact ⟨e, exists_op_smul_eq_of_proj_eq α ((hsp e).trans he)⟩
 
 /-- A family of monoid actions on the fibres of a bundle induces a fibrewise monoid action on the
 charted total space. -/
@@ -918,15 +963,16 @@ theorem contMDiffAt_fiberCoord {b₀ : B} {x : ManifoldTotalSpace F E}
     (s := {y | ((homeomorph F E).symm y).proj ∈ (trivializationAt F E b₀).baseSet})
     contMDiffOn_id fun _ hy ↦ hy).contMDiffAt (eventually_mem_baseSet_trivializationAt hx)
 
-/-- The fibre coordinate of a section `s` differentiable at `x`, read in the preferred
-trivialization at `x`, is differentiable at `x`. -/
+/-- The fibre coordinate of a family `y ↦ s y` in the fibres over `g y`, differentiable at `x`,
+read in the preferred trivialization at `g x`, is differentiable at `x`. For a section, `g` is the
+identity. -/
 theorem mdifferentiableAt_trivializationAt_snd [ContMDiffFiberBundle 1 F E IB IF]
-    {s : ∀ y, E y} {x : B}
-    (hs : MDifferentiableAt IB (IB.prod IF) (fun y ↦ homeomorph F E ⟨y, s y⟩) x) :
-    MDifferentiableAt IB IF (fun y ↦ (trivializationAt F E x ⟨y, s y⟩).2) x := by
-  have h := (contMDiffAt_fiberCoord (n := 1) (IB := IB) (IF := IF) (b₀ := x)
-    (x := homeomorph F E ⟨x, s x⟩)
-    (by simpa using mem_baseSet_trivializationAt F E x)).mdifferentiableAt one_ne_zero
+    {g : M → B} {s : ∀ y, E (g y)} {x : M}
+    (hs : MDifferentiableAt IM (IB.prod IF) (fun y ↦ homeomorph F E ⟨g y, s y⟩) x) :
+    MDifferentiableAt IM IF (fun y ↦ (trivializationAt F E (g x) ⟨g y, s y⟩).2) x := by
+  have h := (contMDiffAt_fiberCoord (n := 1) (IB := IB) (IF := IF) (b₀ := g x)
+    (x := homeomorph F E ⟨g x, s x⟩)
+    (by simpa using mem_baseSet_trivializationAt F E (g x))).mdifferentiableAt one_ne_zero
   exact (h.comp x hs).congr_of_eventuallyEq (.of_forall fun y ↦ by simp)
 
 /-- The inverse of a trivialization of the atlas of a `C^n` fibre bundle is `C^n` on its target,

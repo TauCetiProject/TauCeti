@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Young.Partitions
-public import TauCeti.Combinatorics.Young.Schensted.Shape
+public import TauCeti.Combinatorics.Young.Schensted.WordShape
 public import TauCeti.Combinatorics.Young.StandardTableau.LatticeWord
 public import TauCeti.Combinatorics.Young.StandardTableau.Rows
 public import TauCeti.GroupTheory.Perm.List
@@ -237,9 +237,8 @@ theorem rowLens_ofPartition_rsk_apply {n : ℕ} (σ : Equiv.Perm (Fin n)) :
 /-- The diagram of the tableaux in `rsk n σ` is the shape of the insertion tableau of the word of
 `σ`. -/
 theorem ofPartition_rsk_apply {n : ℕ} (σ : Equiv.Perm (Fin n)) :
-    YoungDiagram.ofPartition (TauCeti.rsk n σ).1 =
-      (robinsonSchensted (List.ofFn σ)).1.tableauShape (isTableauRows_robinsonSchensted_fst _) :=
+    YoungDiagram.ofPartition (TauCeti.rsk n σ).1 = (List.ofFn σ).wordShape :=
   YoungDiagram.equivListRowLens.injective <| Subtype.ext <|
-    (rowLens_ofPartition_rsk_apply σ).trans (rowLens_tableauShape _ _).symm
+    (rowLens_ofPartition_rsk_apply σ).trans (rowLens_wordShape _).symm
 
 end Equiv.Perm
