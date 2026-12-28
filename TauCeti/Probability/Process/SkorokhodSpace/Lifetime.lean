@@ -239,8 +239,8 @@ theorem measurable_life : Measurable life := by
 
 /-! ### The lifetime after a shift -/
 
-/-- Before the lifetime of `w`, a time `t` is before the lifetime of the path seen from time `s`
-exactly when `s + t` is before the lifetime of `w`. -/
+/-- If `s` is before the lifetime of `w`, then a time `t` is before the lifetime of the path seen
+from time `s` exactly when `s + t` is before the lifetime of `w`. -/
 theorem coe_lt_life_shift_iff {s : ℝ≥0} (h : (s : ℝ≥0∞) < life w) (t : ℝ≥0) :
     (t : ℝ≥0∞) < life (shift s w) ↔ ((s + t : ℝ≥0) : ℝ≥0∞) < life w := by
   simp only [coe_lt_life_iff, shift_apply]
