@@ -30,10 +30,8 @@ from the classes of pure inner twists of `G` to the classes of inner twists.
 
 ## Main results
 
-* `TauCeti.GaloisPoints.map_surjective_of_faithfullyFlat`: a faithfully flat finite-type
-  coordinate morphism is surjective on points.
 * `TauCeti.GaloisPoints.isGroupExtension_centerHom`: the central extension above.
-* `TauCeti.GaloisPoints.map_centerQuotient_eq_map_iff`: the fibres of
+* `TauCeti.GaloisPoints.map_centerQuotientι_eq_map_iff`: the fibres of
   `H¹(Γ, G(L)) → H¹(Γ, (G/Z)(L))` are the orbits of `H¹(Γ, Z(L))`.
 
 ## References
@@ -120,7 +118,7 @@ variable {k : Type u} [Field k] (H : FiniteTypeCommHopfAlgCat.{u, u} k)
   (L : Type w) [CommRing L] [Algebra k L]
 
 /-- A point of `G(L)` is trivial in `(G/Z)(L)` exactly when it is universally central. -/
-theorem map_centerQuotient_eq_one_iff (g : GaloisPoints k H.obj L) :
+theorem map_centerQuotientι_eq_one_iff (g : GaloisPoints k H.obj L) :
     map L H.centerQuotientι.hom g = 1 ↔
       HopfAlgebra.IsCentralPoint ((equiv k H.obj L).symm g) := by
   obtain ⟨p, rfl⟩ := (equiv k H.obj L).surjective g
@@ -148,13 +146,14 @@ theorem isGroupExtension_centerHom [IsAlgClosed L] :
     refine AlgHom.FiniteType.of_comp_finiteType (f := Algebra.ofId k _) ?_
     rw [Subsingleton.elim (AlgHom.comp _ _) (Algebra.ofId k H.obj)]
     exact RingHom.finiteType_algebraMap.mpr H.finiteType
-  mulExact g := (map_centerQuotient_eq_one_iff H L g).trans (mem_range_centerHom_iff H.obj L g).symm
+  mulExact g :=
+    (map_centerQuotientι_eq_one_iff H L g).trans (mem_range_centerHom_iff H.obj L g).symm
 
 variable [IsAlgClosed L] [Algebra.IsIntegral k L]
 
 /-- **The fibres of `H¹(Γ, G(L)) → H¹(Γ, (G/Z)(L))`** are the orbits of `H¹(Γ, Z(L))`: two
 classes have the same image exactly when a class of the center carries one to the other. -/
-theorem map_centerQuotient_eq_map_iff
+theorem map_centerQuotientι_eq_map_iff
     {x y : NonabelianH1 (L ≃ₐ[k] L) (GaloisPoints k H.obj L)} :
     haveI : Algebra.FiniteType k H.obj := H.finiteType
     NonabelianH1.map (ContinuousMonoidHom.id _) (map L H.centerQuotientι.hom)
