@@ -23,11 +23,12 @@ If `G` is finite, objects of this centre are the finite-dimensional Yetter–Dri
 
 ## Main results
 
-* `FDRep.center_pivotalIsoApp_hom_f_hom_hom_hom`: the pivotal isomorphism is evaluation.
-* `FDRep.center_leftTrace_eq_smul`, `FDRep.center_rightTrace_eq_smul`: both traces are the linear
-  trace.
-* `FDRep.center_leftDim_eq_smul`, `FDRep.center_rightDim_eq_smul`: both dimensions are the dimension
-  of the underlying vector space.
+* `CategoryTheory.Center.fdRep_pivotalIsoApp_hom_f_hom_hom_hom`: the pivotal isomorphism is
+  evaluation.
+* `CategoryTheory.Center.fdRep_leftTrace_eq_smul`,
+  `CategoryTheory.Center.fdRep_rightTrace_eq_smul`: both traces are the linear trace.
+* `CategoryTheory.Center.fdRep_leftDim_eq_smul`, `CategoryTheory.Center.fdRep_rightDim_eq_smul`:
+  both dimensions are the dimension of the underlying vector space.
 
 ## References
 
@@ -38,7 +39,7 @@ public section
 
 open CategoryTheory MonoidalCategory Module TauCeti
 
-namespace FDRep
+namespace CategoryTheory.Center
 
 universe u v
 
@@ -46,35 +47,39 @@ variable {k : Type u} {G : Type v} [Field k] [Group G]
 
 /-- The pivotal isomorphism of an object of the Drinfeld centre of `FDRep k G` is, on underlying
 vector spaces, the evaluation map into the double dual. -/
-theorem center_pivotalIsoApp_hom_f_hom_hom_hom (Z : Center (FDRep k G)) :
+theorem fdRep_pivotalIsoApp_hom_f_hom_hom_hom (Z : Center (FDRep k G)) :
     (pivotalIsoApp Z).hom.f.hom.hom.hom = Dual.eval k Z.1 := by
   rw [Center.pivotalIsoApp_hom_f, pivotalIsoApp_eq_drinfeldIso]
-  exact drinfeldIso_hom_hom_hom_hom Z.1
+  exact FDRep.drinfeldIso_hom_hom_hom_hom Z.1
 
 /-- **The left trace in the Drinfeld centre** of `FDRep k G` is the linear trace. -/
-theorem center_leftTrace_eq_smul {Z : Center (FDRep k G)} (f : Z ⟶ Z) :
+@[simp]
+theorem fdRep_leftTrace_eq_smul {Z : Center (FDRep k G)} (f : Z ⟶ Z) :
     leftTrace f = LinearMap.trace k Z.1 f.f.hom.hom.hom • 𝟙 (𝟙_ (Center (FDRep k G))) := by
   ext : 1
-  rw [Center.leftTrace_f, ← trace_eq_leftTrace, trace_eq_smul, Center.smul_f, Center.id_f]
+  rw [Center.leftTrace_f, ← trace_eq_leftTrace, FDRep.trace_eq_smul, Center.smul_f, Center.id_f]
   -- The underlying object of the unit of the centre is the unit (`Center.tensorUnit_fst`).
   rfl
 
 /-- **The right trace in the Drinfeld centre** of `FDRep k G` is the linear trace. -/
-theorem center_rightTrace_eq_smul {Z : Center (FDRep k G)} (f : Z ⟶ Z) :
+@[simp]
+theorem fdRep_rightTrace_eq_smul {Z : Center (FDRep k G)} (f : Z ⟶ Z) :
     rightTrace f = LinearMap.trace k Z.1 f.f.hom.hom.hom • 𝟙 (𝟙_ (Center (FDRep k G))) := by
-  rw [← SphericalCategory.leftTrace_eq_rightTrace, center_leftTrace_eq_smul]
+  rw [← SphericalCategory.leftTrace_eq_rightTrace, fdRep_leftTrace_eq_smul]
 
 /-- **The left dimension in the Drinfeld centre** of `FDRep k G` is the dimension of the underlying
 vector space. -/
-theorem center_leftDim_eq_smul (Z : Center (FDRep k G)) :
+@[simp]
+theorem fdRep_leftDim_eq_smul (Z : Center (FDRep k G)) :
     leftDim Z = (finrank k Z.1 : k) • 𝟙 (𝟙_ (Center (FDRep k G))) := by
-  rw [← leftTrace_id, center_leftTrace_eq_smul, Center.id_f, Action.id_hom, FGModuleCat.hom_hom_id,
+  rw [← leftTrace_id, fdRep_leftTrace_eq_smul, Center.id_f, Action.id_hom, FGModuleCat.hom_hom_id,
     LinearMap.trace_id]
 
 /-- **The right dimension in the Drinfeld centre** of `FDRep k G` is the dimension of the underlying
 vector space. -/
-theorem center_rightDim_eq_smul (Z : Center (FDRep k G)) :
+@[simp]
+theorem fdRep_rightDim_eq_smul (Z : Center (FDRep k G)) :
     rightDim Z = (finrank k Z.1 : k) • 𝟙 (𝟙_ (Center (FDRep k G))) := by
-  rw [← leftDim_eq_rightDim, center_leftDim_eq_smul]
+  rw [← leftDim_eq_rightDim, fdRep_leftDim_eq_smul]
 
-end FDRep
+end CategoryTheory.Center
