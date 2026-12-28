@@ -136,7 +136,8 @@ theorem map_dehomogenize_homogenization :
 
 /-- Changing the coefficients of the homogenization of `J` along `φ` and then dehomogenizing gives
 the extension of `J` along `φ`. -/
-theorem map_dehomogenize_map_homogenization {S : Type*} [CommRing S] (φ : R →+* S) :
+@[simp]
+theorem map_dehomogenize_map_homogenization {S : Type*} [CommSemiring S] (φ : R →+* S) :
     ((J.homogenization i).toIdeal.map (MvPolynomial.map φ)).map
         (RingHomClass.toRingHom (dehomogenize (R := S) i)) =
       J.map (MvPolynomial.map φ) := by

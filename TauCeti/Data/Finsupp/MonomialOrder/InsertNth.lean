@@ -26,7 +26,8 @@ leading monomial becomes the leading monomial of the result (see
 graded orders, `m` need not be graded.
 
 The construction embeds the exponents into the lexicographic product of `m.syn` and `ℕ`; both
-factors are well ordered.
+factors are well ordered. It follows the construction of `MonomialOrder.weightRefinement`
+(`TauCeti.Data.Finsupp.MonomialOrder.Refinement`).
 
 ## References
 
@@ -45,20 +46,13 @@ namespace MonomialOrder
 
 variable {n : ℕ}
 
-/-- The exponents of the coordinates other than `i`, reindexed by `i.succAbove`. -/
-private noncomputable def restrictSuccAbove (i : Fin (n + 1)) :
-    (Fin (n + 1) →₀ ℕ) →+ (Fin n →₀ ℕ) where
-  toFun a := equivFunOnFinite.symm (a ∘ i.succAbove)
-  map_zero' := by ext; simp
-  map_add' a b := by ext; simp
-
 /-- The monomial order on `Fin (n + 1)` that compares the exponents of the coordinates
 `i.succAbove` by `m`, and then the exponent of the coordinate `i`. -/
 noncomputable def insertNth (m : MonomialOrder (Fin n)) (i : Fin (n + 1)) :
     MonomialOrder (Fin (n + 1)) := by
   let f : (Fin (n + 1) →₀ ℕ) →+ (m.syn ×ₗ ℕ) :=
     (toLexAddEquiv (m.syn × ℕ)).toAddMonoidHom.comp
-      ((m.toSyn.toAddMonoidHom.comp (restrictSuccAbove i)).prod
+      ((m.toSyn.toAddMonoidHom.comp (comapDomain.addMonoidHom i.succAbove_right_injective)).prod
         (FunLike.evalAddMonoidHom (Fin (n + 1) →₀ ℕ) i))
   exact
     { syn := AddMonoidHom.mrange f
@@ -69,18 +63,26 @@ noncomputable def insertNth (m : MonomialOrder (Fin n)) (i : Fin (n + 1)) :
         (g := fun x ↦ equivFunOnFinite.symm (i.insertNth (ofLex x).2 (m.toSyn.symm (ofLex x).1)))
         (fun a ↦ by
           ext j
-          refine Fin.succAboveCases i ?_ (fun l ↦ ?_) j <;> simp [f, restrictSuccAbove])
+          refine Fin.succAboveCases i ?_ (fun l ↦ ?_) j <;>
+            simp [f, comapDomain.addMonoidHom, comapDomain_apply])
       toSyn_monotone := by
         intro a b hab
         apply Prod.Lex.le_iff.2
-        have h :
-            equivFunOnFinite.symm (a ∘ i.succAbove) ≤ equivFunOnFinite.symm (b ∘ i.succAbove) :=
-          fun j ↦ by simpa using hab (i.succAbove j)
+        have h : comapDomain.addMonoidHom i.succAbove_right_injective a ≤
+            comapDomain.addMonoidHom i.succAbove_right_injective b :=
+          fun j ↦ by simpa [comapDomain.addMonoidHom] using hab (i.succAbove j)
         rcases (m.toSyn_monotone h).lt_or_eq with hlt | heq
         · exact Or.inl hlt
         · exact Or.inr ⟨heq, hab i⟩ }
 
 variable (m : MonomialOrder (Fin n)) (i : Fin (n + 1)) {a b : Fin (n + 1) →₀ ℕ}
+
+/-- Restricting along `i.succAbove` reindexes the exponents of the coordinates other than `i`. -/
+private theorem comapDomain_addMonoidHom_succAbove (c : Fin (n + 1) →₀ ℕ) :
+    comapDomain.addMonoidHom i.succAbove_right_injective c =
+      equivFunOnFinite.symm (c ∘ i.succAbove) := by
+  ext
+  simp [comapDomain.addMonoidHom]
 
 /-- The weak comparison in `MonomialOrder.insertNth`: the retained coordinates are compared by
 `m`, and ties are broken by the exponent of the coordinate `i`. -/
@@ -89,8 +91,8 @@ theorem insertNth_le_iff :
       equivFunOnFinite.symm (a ∘ i.succAbove) ≺[m] equivFunOnFinite.symm (b ∘ i.succAbove) ∨
         equivFunOnFinite.symm (a ∘ i.succAbove) = equivFunOnFinite.symm (b ∘ i.succAbove) ∧
           a i ≤ b i := by
-  refine Prod.Lex.le_iff.trans (or_congr Iff.rfl (and_congr ?_ Iff.rfl))
-  exact m.toSyn.injective.eq_iff
+  simp only [← comapDomain_addMonoidHom_succAbove]
+  exact Prod.Lex.le_iff.trans (or_congr Iff.rfl (and_congr m.toSyn.injective.eq_iff Iff.rfl))
 
 /-- The strict comparison in `MonomialOrder.insertNth`. -/
 theorem insertNth_lt_iff :
@@ -98,8 +100,8 @@ theorem insertNth_lt_iff :
       equivFunOnFinite.symm (a ∘ i.succAbove) ≺[m] equivFunOnFinite.symm (b ∘ i.succAbove) ∨
         equivFunOnFinite.symm (a ∘ i.succAbove) = equivFunOnFinite.symm (b ∘ i.succAbove) ∧
           a i < b i := by
-  refine Prod.Lex.lt_iff.trans (or_congr Iff.rfl (and_congr ?_ Iff.rfl))
-  exact m.toSyn.injective.eq_iff
+  simp only [← comapDomain_addMonoidHom_succAbove]
+  exact Prod.Lex.lt_iff.trans (or_congr Iff.rfl (and_congr m.toSyn.injective.eq_iff Iff.rfl))
 
 /-- A weak comparison in `MonomialOrder.insertNth` restricts to a weak comparison in `m` of the
 exponents of the retained coordinates. -/

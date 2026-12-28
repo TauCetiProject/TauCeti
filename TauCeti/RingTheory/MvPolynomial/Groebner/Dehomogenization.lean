@@ -9,7 +9,7 @@ public import TauCeti.Data.Finsupp.MonomialOrder.InsertNth
 public import TauCeti.RingTheory.MvPolynomial.Groebner.Reduced
 public import TauCeti.RingTheory.MvPolynomial.Homogenization
 import TauCeti.RingTheory.MvPolynomial.Groebner.Homogeneous
-import TauCeti.RingTheory.MvPolynomial.Homogeneous.Ideal
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.CoefficientMap
 
 /-!
 # Dehomogenizing Gröbner bases of homogeneous ideals
@@ -41,7 +41,7 @@ Gröbner basis of the original ideal.
   polynomial drops the `i`-th entry of its leading exponent and keeps its leading coefficient.
 * `MonomialOrder.IsGroebnerBasis.image_dehomogenize`: a Gröbner basis consisting of homogeneous
   polynomials dehomogenizes to a Gröbner basis of the dehomogenized ideal.
-* `MonomialOrder.IsReducedGroebnerBasis.isGroebnerBasis_image_dehomogenize_homogenization`: the
+* `MonomialOrder.IsReducedGroebnerBasis.isGroebnerBasis_image_dehomogenize_of_homogenization`: the
   reduced Gröbner basis of the extension of `Jʰ` along `φ` dehomogenizes to a Gröbner basis of the
   extension of `J` along `φ`, with leading coefficients one
   (`MonomialOrder.IsReducedGroebnerBasis.monic_dehomogenize`).
@@ -158,6 +158,8 @@ theorem IsReducedGroebnerBasis.monic_dehomogenize
     (hI : I.IsHomogeneous (homogeneousSubmodule _ R))
     (hG : (m.insertNth i).IsReducedGroebnerBasis G I) {g : MvPolynomial (Fin (n + 1)) R}
     (hg : g ∈ G) : m.Monic (dehomogenize i g) :=
+  -- `homogeneousSubmodule` is by definition `weightedHomogeneousSubmodule` for the weight `1`
+  -- (`weightedHomogeneousSubmodule_one`), so `hI` is the weighted homogeneity used here.
   (hG.monic g hg).dehomogenize_of_isHomogeneous (hG.isWeightedHomogeneous hI hg)
 
 /-- The reduced Gröbner basis of a homogeneous ideal `I` for the order `m.insertNth i`
@@ -167,6 +169,8 @@ theorem IsReducedGroebnerBasis.isGroebnerBasis_image_dehomogenize
     (hG : (m.insertNth i).IsReducedGroebnerBasis G I) :
     m.IsGroebnerBasis (dehomogenize i '' G)
       (I.map (RingHomClass.toRingHom (dehomogenize (R := R) i))) :=
+  -- `homogeneousSubmodule` is by definition `weightedHomogeneousSubmodule` for the weight `1`
+  -- (`weightedHomogeneousSubmodule_one`), so `hI` is the weighted homogeneity used here.
   hG.isGroebnerBasis.image_dehomogenize fun _ hg ↦ ⟨_, hG.isWeightedHomogeneous hI hg⟩
 
 /-- **Dehomogenizing the reduced basis of a homogenization.** Let `J` be an ideal of
@@ -175,7 +179,7 @@ Gröbner basis of the extension of `Jʰ` along `φ`, for the order `m.insertNth 
 a Gröbner basis for `m` of the extension of `J` along `φ`. Its members have leading coefficient one
 by `MonomialOrder.IsReducedGroebnerBasis.monic_dehomogenize`, since the extension of `Jʰ` is
 homogeneous (`Ideal.IsHomogeneous.map_mvPolynomialMap`). -/
-theorem IsReducedGroebnerBasis.isGroebnerBasis_image_dehomogenize_homogenization {A : Type*}
+theorem IsReducedGroebnerBasis.isGroebnerBasis_image_dehomogenize_of_homogenization {A : Type*}
     [CommRing A] (φ : A →+* R) {J : Ideal (MvPolynomial (Fin n) A)}
     (hG : (m.insertNth i).IsReducedGroebnerBasis G
       ((J.homogenization i).toIdeal.map (MvPolynomial.map φ))) :
