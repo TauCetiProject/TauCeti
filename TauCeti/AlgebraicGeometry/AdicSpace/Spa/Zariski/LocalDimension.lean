@@ -31,10 +31,12 @@ adic trace, and `exists_rational_affinoidLocalDim_eq_ringKrullDim` gives arbitra
 rational neighbourhoods attaining the minimum. The comparison uses the classical subdomain
 algebra representing the trace on maximal ideals, not a choice of norm on the ambient algebra.
 
-Along a surjection `A → B` of affinoid algebras, which exhibits `Spa(B, B°)` as a Zariski closed
-subset of `Spa(A, A°)`, the local dimension of `Spa(B, B°)` is computed on the primes of `A`
-minimal over the kernel (`affinoidLocalDim_eq_iSup_minimalPrimes_ker`), and it is at most the
-local dimension of `Spa(A, A°)` at any point below (`affinoidLocalDim_le_of_surjective`).
+Along a ring surjection `φ : A → B` of affinoid algebras, the local dimension of `Spa(B, B°)` at
+`y` is computed on the primes of `A` minimal over `ker φ` and contained in `φ⁻¹(supp y)`
+(`affinoidLocalDim_eq_iSup_minimalPrimes_ker`), and it is at most the local dimension of
+`Spa(A, A°)` at any point whose support contains `φ⁻¹(supp y)`
+(`affinoidLocalDim_le_of_surjective`). These are comparisons of supports only: no continuity of
+`φ` is assumed, so no map of adic spaces is involved.
 
 See B. Conrad, *Irreducible components of rigid spaces*, §2.1, and B. Bhatt and D. Hansen,
 *The six functors for Zariski-constructible sheaves in rigid geometry*, Proposition 2.9.
@@ -111,20 +113,22 @@ theorem upperSemicontinuous_affinoidLocalDim : UpperSemicontinuous (affinoidLoca
 
 section Surjective
 
-/-! ### Closed immersions of rigid affinoids
+/-! ### Local dimension along a ring surjection
 
-A surjection `φ : A → B` of affinoid algebras exhibits `Spa(B, B°)` as the Zariski closed subset
-`V(ker φ)` of `Spa(A, A°)`. A point `y` of `Spa(B, B°)` lies over the points of `Spa(A, A°)` with
-support `φ⁻¹(supp y)`, and its local dimension is computed on the components of `V(ker φ)`, that
-is on the primes of `A` minimal over `ker φ`. -/
+For a ring surjection `φ : A → B` of affinoid algebras, the local dimension of `Spa(B, B°)` at a
+point `y` depends only on the support `supp y`, and it is computed on the components of
+`V(ker φ) ⊆ Spec A`, that is on the primes of `A` minimal over `ker φ`. It is compared with the
+local dimension of `Spa(A, A°)` at every point whose support contains `φ⁻¹(supp y)`; this is a
+condition on supports, not on valuations, and is weaker than being the pullback of `y`. -/
 
 variable {B : Type*} [CommRing B] [TopologicalSpace B] [NonarchimedeanRing B] [Algebra K B]
   (hB : IsTopologicallyFiniteType (algebraMap K B)) {φ : A →+* B}
 
 omit [TopologicalSpace A] [NonarchimedeanRing A] [Algebra K A] in
 include hB in
-/-- Along a surjection `φ : A → B` of affinoid algebras, the local dimension of `Spa(B, B°)` at
-`y` is the largest dimension of a component of `V(ker φ) ⊆ Spec A` through `φ⁻¹(supp y)`. -/
+/-- Along a ring surjection `φ : A → B` of affinoid algebras, the local dimension of
+`Spa(B, B°)` at `y` is the largest dimension of a component of `V(ker φ) ⊆ Spec A` through
+`φ⁻¹(supp y)`. -/
 theorem affinoidLocalDim_eq_iSup_minimalPrimes_ker (hφ : Function.Surjective φ)
     (y : spa (powerBoundedSubring B)) :
     (affinoidLocalDim hB y : WithBot ℕ∞) =
@@ -137,20 +141,15 @@ theorem affinoidLocalDim_eq_iSup_minimalPrimes_ker (hφ : Function.Surjective φ
   have hdim (P : Ideal B) : ringKrullDim (A ⧸ P.comap φ) = ringKrullDim (B ⧸ P) :=
     (RingEquiv.ofBijective (Ideal.quotientMap P φ le_rfl)
       ⟨Ideal.quotientMap_injective, Ideal.quotientMap_surjective hφ⟩).ringKrullDim
-  rw [affinoidLocalDim_eq_iSup]
-  refine le_antisymm (iSup₂_le fun P hP ↦ ?_) (iSup₂_le fun P hP ↦ ?_)
-  · exact le_iSup₂_of_le (P.comap φ) ⟨hmin ▸ ⟨P, hP.1, rfl⟩, Ideal.comap_mono hP.2⟩
-      (hdim P).ge
-  · obtain ⟨P, hPmin, rfl⟩ := hmin ▸ hP.1
-    exact le_iSup₂_of_le P ⟨hPmin, (Ideal.comap_le_comap_iff_of_surjective φ hφ _ _).mp hP.2⟩
-      (hdim P).le
+  rw [affinoidLocalDim_eq_iSup, hmin]
+  simp_rw [Set.mem_sep_iff, iSup_and, iSup_image, Ideal.comap_le_comap_iff_of_surjective φ hφ, hdim]
 
 include hB in
-/-- **Local dimension does not grow along a closed immersion.** If `φ : A → B` is a surjection of
-affinoid algebras and `y ∈ Spa(B, B°)` lies over `x ∈ Spa(A, A°)` in the sense that
-`φ⁻¹(supp y) ≤ supp x`, then the local dimension of `Spa(B, B°)` at `y` is at most that of
-`Spa(A, A°)` at `x`. The hypothesis holds with equality when `x` is the pullback of `y` along `φ`.
--/
+/-- **Local dimension does not grow along a ring surjection.** If `φ : A → B` is a ring surjection
+of affinoid algebras, `y ∈ Spa(B, B°)` and `x ∈ Spa(A, A°)` satisfy `φ⁻¹(supp y) ≤ supp x`, then
+the local dimension of `Spa(B, B°)` at `y` is at most that of `Spa(A, A°)` at `x`. The hypothesis
+is a condition on supports only; it holds, with equality, whenever `x` has support `φ⁻¹(supp y)`,
+for instance when the valuation of `x` is that of `y` composed with `φ`. -/
 theorem affinoidLocalDim_le_of_surjective (hφ : Function.Surjective φ)
     {x : spa (powerBoundedSubring A)} {y : spa (powerBoundedSubring B)}
     (hxy : y.val.supp.comap φ ≤ x.val.supp) :
