@@ -484,6 +484,27 @@ private theorem fibrationComparison_eq_directHomotopy (M : BrownModel B b H R P 
   rw [← hproj]
   abel
 
+/-- The coefficient pairing cochain map is the graded cochain map of any linear map equal to the
+pairing, followed by the cubical identification. -/
+private theorem exists_coefficientPairingCochainMap_eq {G K : Type*} [Monoid G]
+    [TopologicalSpace G] [ContinuousMul G] {X Z : Type u} [TopologicalSpace X] [TopologicalSpace Z]
+    {Y : Type*} [TopologicalSpace Y] [MulAction Gᵐᵒᵖ X] [ContinuousSMul Gᵐᵒᵖ X] [MulAction G Y]
+    [ContinuousSMul G Y]
+    (m : RowFiniteTwistingCocycle (R := R) (A := normalizedCubicalChainAlgebra G R)
+      (cubicalChainGrading G R) (cubicalChainDifferential G R) P ind)
+    {c : P → cubicalChainModule Y K R}
+    (hdeg : ∀ x, c x ∈ cubicalChainModuleGrading Y K R (-ind x))
+    (hc : ∀ x, linearCombination (normalizedCubicalChainAlgebra G R) c (m.m x) =
+      cubicalChainModuleDifferential Y K R (c x)) {f : C(X × Y, Z)}
+    (hf : ∀ (g : G) (x : X) (y : Y), f (MulOpposite.op g • x, y) = f (x, g • y))
+    {L : (P →₀ cubicalChainModule X G R) →ₗ[R] cubicalChainModule Z K R}
+    (hL : L = coefficientPairing c f) :
+    ∃ hdegL hcommL, coefficientPairingCochainMap m hdeg hc hf =
+      gradedCochainComplexHom L hdegL hcommL ≫ (cubicalChainModuleCochainComplexIso Z K R).hom := by
+  subst hL
+  -- This is the definition of `coefficientPairingCochainMap`, read through its private graded hom.
+  exact ⟨_, _, rfl⟩
+
 /-- The direct map of a square followed by the fibration comparison of `N` to the chains on `E'` is
 the graded cochain map of the composite linear map, followed by the cubical identification. -/
 private theorem exists_fibrationDirectMap_comp_projFibrationComparisonCochainMap_eq
@@ -498,21 +519,24 @@ private theorem exists_fibrationDirectMap_comp_projFibrationComparisonCochainMap
           N.fibrationComparison p') ∘ₗ (ν.coefficientMap ∘ₗ mapRange.linearMap
             (cubicalChainModuleLinearMap R (Fiber.squareMap h φ hsq hb)))) hL hcommL ≫
         (cubicalChainModuleCochainComplexIso E' H R).hom := by
+  obtain ⟨hL, hcommL, e⟩ := exists_coefficientPairingCochainMap_eq N.cocycle N.comparison_mem
+    N.linearCombination_comparison_m
+    (fun a x y ↦ congrArg (proj p') (Fiber.appendFromMap_op_smul (p := p') a x y))
+    (L := cubicalChainModuleLinearMap R (proj p') ∘ₗ N.fibrationComparison p')
+    (LinearMap.ext fun u ↦ by
+      rw [LinearMap.comp_apply, fibrationComparison_def,
+        cubicalChainModuleLinearMap_coefficientPairing])
   refine ⟨?_, fun _ u ↦ ?_, ?_⟩
-  · simpa only [add_zero] using ((cubicalChainModuleLinearMap_isHomogeneous (proj p')).comp
-      (N.isHomogeneous_fibrationComparison p')).comp
-        (ν.isHomogeneous_coefficientMap_comp_mapRange_squareMap h hsq)
+  · simpa only [add_zero] using
+      hL.comp (ν.isHomogeneous_coefficientMap_comp_mapRange_squareMap h hsq)
   · simp only [LinearMap.comp_apply]
     rw [cubicalChainModuleDifferential_linearMap, ← N.fibrationComparison_coefficientDifferential,
       ν.coefficientMap_differential, mP.coefficientDifferential_map_mapRange_squareMap]
-  · rw [projFibrationComparisonCochainMap, coefficientPairingCochainMap, ← Category.assoc,
-      ν.fibrationDirectMap_eq_gradedCochainComplexHom]
-    unfold coefficientPairingGradedHom
-    refine congrArg (· ≫ _) ((gradedCochainComplexHom_comp _ _ _ _ _ _).symm.trans ?_)
-    congr 1
-    exact LinearMap.ext fun u ↦ by
-      simp only [LinearMap.comp_apply, fibrationComparison_def,
-        cubicalChainModuleLinearMap_coefficientPairing]
+  · rw [projFibrationComparisonCochainMap, ν.fibrationDirectMap_eq_gradedCochainComplexHom]
+    -- The coefficient complexes are graded cochain complexes only up to unfolding, which `rw` does
+    -- not see through, so the equations are composed as terms.
+    exact (whisker_eq _ e).trans <| (Category.assoc _ _ _).symm.trans <|
+      congrArg (· ≫ _) (gradedCochainComplexHom_comp _ _ _ _ _ _).symm
 
 /-- The fibration comparison of `M` to the chains on `E` followed by `h_*` is the graded cochain map
 of the composite linear map, followed by the cubical identification. -/
@@ -524,22 +548,10 @@ private theorem exists_projFibrationComparisonCochainMap_comp_extendMap_eq
       gradedCochainComplexHom (cubicalChainModuleLinearMap (G := H) (G' := H) R h ∘ₗ
           (cubicalChainModuleLinearMap (G := H) (G' := H) R (proj p) ∘ₗ M.fibrationComparison p))
         hL' hcommL' ≫ (cubicalChainModuleCochainComplexIso E' H R).hom := by
-  refine ⟨?_, fun _ u ↦ ?_, ?_⟩
-  · simpa only [add_zero] using (cubicalChainModuleLinearMap_isHomogeneous h).comp
-      ((cubicalChainModuleLinearMap_isHomogeneous (proj p)).comp
-        (M.isHomogeneous_fibrationComparison p))
-  · simp only [LinearMap.comp_apply]
-    rw [cubicalChainModuleDifferential_linearMap, cubicalChainModuleDifferential_linearMap,
-      ← M.fibrationComparison_coefficientDifferential]
-  · rw [projFibrationComparisonCochainMap, coefficientPairingCochainMap, Category.assoc,
-      ← cubicalChainModuleCochainComplexHom_comp_cubicalChainModuleCochainComplexIso_hom
-        (G := H) (G' := H), ← Category.assoc]
-    unfold coefficientPairingGradedHom
-    refine congrArg (· ≫ _) ((gradedCochainComplexHom_comp _ _ _ _ _ _).symm.trans ?_)
-    congr 1
-    exact LinearMap.ext fun u ↦ by
-      simp only [LinearMap.comp_apply, fibrationComparison_def,
-        cubicalChainModuleLinearMap_coefficientPairing]
+  rw [projFibrationComparisonCochainMap, coefficientPairingCochainMap_comp_extendMap]
+  exact exists_coefficientPairingCochainMap_eq _ _ _ _ <| LinearMap.ext fun u ↦ by
+    simp only [LinearMap.comp_apply, fibrationComparison_def,
+      cubicalChainModuleLinearMap_coefficientPairing]
 
 /-- **The direct map of a commutative square corresponds to the map of total spaces.** Let `M`
 and `N` be Brown models at `b` and `b'`, `φ : B → B'` a map with `φ b = b'`, and `ν` a continuation

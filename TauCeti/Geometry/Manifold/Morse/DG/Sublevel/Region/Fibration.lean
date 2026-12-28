@@ -114,7 +114,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {ind : criticalPoints 𝓘(ℝ, E) f → ℤ}
   {S : TwistingChainSystem ind (hX.morseBrokenTrajectorySpaceComp hc) R}
   (K : Type*) (Γ : CellChainSystem (hX.morseLatourCellComp hc) S)
-  {Z Z'' : Type u} [TopologicalSpace Z] [TopologicalSpace Z'']
+  {Z Z'' : Type*} [TopologicalSpace Z] [TopologicalSpace Z'']
 
 /-- **The fibration comparison of a saturated region** `W`, for a cell chain system `Γ` on the
 Latour cells and a map `p : Z → Y`: the map `C_*(F'_{y₀}) ⊗ ⟨Crit f ∩ W⟩ → C_*(W ×_Y Z')` from the
@@ -202,27 +202,14 @@ theorem regionFibrationComparison_mapRange {p : C(Z, Y)} {p'' : C(Z'', Y)} (g : 
     cubicalChainModuleLinearMap_coefficientPairing,
     MooreReplacementPullback.mapOver_comp_appendFromMap]
 
-omit [Fintype (criticalPoints 𝓘(ℝ, E) f)] [DecidablePred (· ∈ W)] in
-/-- When `θ` is the restriction of a map `θ'` of the whole manifold sending every critical point to
-`y₀`, the evaluation of the Latour cells of the region, forgetting the end point in `W`, is the
-evaluation of the Latour cells of the manifold. -/
-theorem toMoorePathFrom_regionCellEvaluation {θ' : C(M, Y)}
-    (hθ' : ∀ x : criticalPoints 𝓘(ℝ, E) f, θ' x = y₀) (hθθ' : ∀ m : W, θ m = θ' m)
-    (x : criticalPointsIn 𝓘(ℝ, E) f W) (v : hX.morseLatourCell c x) :
-    MoorePathPullback.toMoorePathFrom (hX.regionCellEvaluation hf hdense hW hc h hθ x v) =
-      hX.morseCellEvaluation h hf hc hdense hθ' x v := by
-  obtain rfl : θ = θ'.comp (.subtypeVal W) := ContinuousMap.ext hθθ'
-  refine MoorePathFrom.ext ?_
-  rw [MoorePathPullback.toMoorePathFrom_toMoorePath, path_regionCellEvaluation,
-    toMoorePath_morseCellEvaluation, ← MoorePath.map_map, map_subtypeVal_regionLatourPath]
-
 /-- **Compatibility with the fibration comparison of the manifold.** Let `θ` be the restriction to
 `W` of a map `θ'` of the whole manifold sending every critical point to `y₀`. Followed by the
 projection of the homotopy pullback to the total space `Z'` of the Moore-path replacement of `p`,
 the fibration comparison of `W` is the fibration comparison of the DG Morse complex of `M` on the
 vectors supported on the critical points in `W`. -/
-theorem cubicalChainModuleLinearMap_pullbackSnd_regionFibrationComparison {θ' : C(M, Y)}
-    (hθ' : ∀ x : criticalPoints 𝓘(ℝ, E) f, θ' x = y₀) (hθθ' : ∀ m : W, θ m = θ' m) (p : C(Z, Y))
+theorem cubicalChainModuleLinearMap_pullbackSnd_regionFibrationComparison {Z : Type u}
+    [TopologicalSpace Z] {θ' : C(M, Y)} (hθ' : ∀ x : criticalPoints 𝓘(ℝ, E) f, θ' x = y₀)
+    (hθθ' : ∀ m : W, θ m = θ' m) (p : C(Z, Y))
     (u : criticalPointsIn 𝓘(ℝ, E) f W →₀
       cubicalChainModule (MooreReplacement.Fiber p y₀) (MooreLoopSpace Y y₀) R) :
     cubicalChainModuleLinearMap R (ContinuousMap.pullbackSnd θ (MooreReplacement.endpoint p))

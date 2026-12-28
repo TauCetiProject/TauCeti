@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Morse.DG.CellEvaluation
 public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region
 public import TauCeti.Topology.PathSpace.Moore.Pullback
 
@@ -50,6 +51,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `coe_point_regionCellEvaluation`: the evaluation of a point `(y, w)` of a Latour cell lies over
   `y`.
+* `toMoorePathFrom_regionCellEvaluation`: when `θ` extends to `M`, the evaluation without its end
+  point is the evaluation `morseCellEvaluation` of the Latour cells of `M`.
 * `regionCellEvaluation_morseLatourCellComp`: the evaluation is equivariant along the composition
   maps of the Latour cells.
 * `linearCombination_evaluatedChain_regionCellEvaluation`: the evaluated chains solve the cocycle
@@ -164,6 +167,19 @@ theorem path_regionCellEvaluation (x : criticalPointsIn 𝓘(ℝ, E) f W)
     (hX.regionCellEvaluation hf hdense hW hc h hθ x v).path =
       (hX.regionLatourPath hf hdense hW hc h x v).map θ :=
   (MoorePathPullback.path_mk _ _ _).trans (MoorePathFrom.toMoorePath_mk _ _)
+
+/-- When `θ` is the restriction of a map `θ'` of the whole manifold sending every critical point to
+`y₀`, the evaluation of the Latour cells of the region, forgetting the end point in `W`, is the
+evaluation of the Latour cells of the manifold. -/
+theorem toMoorePathFrom_regionCellEvaluation {θ' : C(M, Y)}
+    (hθ' : ∀ x : criticalPoints 𝓘(ℝ, E) f, θ' x = y₀) (hθθ' : ∀ m : W, θ m = θ' m)
+    (x : criticalPointsIn 𝓘(ℝ, E) f W) (v : hX.morseLatourCell c x) :
+    MoorePathPullback.toMoorePathFrom (hX.regionCellEvaluation hf hdense hW hc h hθ x v) =
+      hX.morseCellEvaluation h hf hc hdense hθ' x v := by
+  obtain rfl : θ = θ'.comp (.subtypeVal W) := ContinuousMap.ext hθθ'
+  refine MoorePathFrom.ext ?_
+  rw [MoorePathPullback.toMoorePathFrom_toMoorePath, path_regionCellEvaluation,
+    toMoorePath_morseCellEvaluation, ← MoorePath.map_map, map_subtypeVal_regionLatourPath]
 
 /-- **The evaluation of the Latour cells of a saturated region is equivariant along their
 composition maps**: a broken trajectory put in front of a half-trajectory acts by its loop. -/

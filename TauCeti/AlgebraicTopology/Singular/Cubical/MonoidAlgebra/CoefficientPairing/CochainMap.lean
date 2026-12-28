@@ -59,17 +59,6 @@ open CategoryTheory HomologicalComplex MulOpposite
 
 namespace TauCeti
 
-/-- Pairing with chains `c x` of degree `-ind x` preserves degrees. -/
-theorem isHomogeneous_coefficientPairing {G K X Y Z R P : Type*} [TopologicalSpace X]
-    [TopologicalSpace Y] [TopologicalSpace Z] [CommRing R] {ind : P → ℤ}
-    {c : P → cubicalChainModule Y K R} (hdeg : ∀ x, c x ∈ cubicalChainModuleGrading Y K R (-ind x))
-    (f : C(X × Y, Z)) :
-    LinearMap.IsHomogeneous (coefficientPairing (G := G) c f)
-      (rowFiniteTotalGrading (cubicalChainModuleGrading X G R) ind)
-      (cubicalChainModuleGrading Z K R) 0 :=
-  LinearMap.isHomogeneous_def.mpr fun _ _ hu ↦
-    coefficientPairing_mem_cubicalChainModuleGrading (fun x ↦ by simpa using hdeg x) f hu
-
 universe u
 
 variable {G K : Type*} [Monoid G] [TopologicalSpace G] [ContinuousMul G] {X X' : Type u}
