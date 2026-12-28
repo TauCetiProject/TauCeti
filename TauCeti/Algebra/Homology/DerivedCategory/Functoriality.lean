@@ -329,8 +329,9 @@ theorem mapDerivedCategoryCompIso_hom_app_Q_obj_comp_mapDerivedCategoryFactors_h
     F G (𝟙 (F ⋙ G)) K ((F ⋙ G).mapDerivedCategoryFactors.hom.app K)
   simp only [NatTrans.mapDerivedCategory_id, NatTrans.id_app, Category.id_comp,
     NatTrans.mapHomologicalComplex_id, Iso.inv_hom_id_app, hQ] at h
-  exact h.trans (congrArg (_ ≫ ·) ((congrArg (_ ≫ ·) (Category.id_comp _)).trans
-    (Category.comp_id _)))
+  -- Normalize the termwise composite and the composite of termwise functors to the same complex.
+  dsimp only [Functor.mapHomologicalComplex, Functor.comp_obj, Functor.comp_map] at h ⊢
+  simpa only [Category.id_comp, Category.comp_id] using h
 
 /-- The composition comparison for exact derived functors is natural in the first functor. -/
 @[reassoc]

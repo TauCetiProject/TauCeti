@@ -145,9 +145,9 @@ theorem smallEtaleDerivedPullbackComp_id_left (f : X ⟶ Y) :
         (smallEtalePullbackCongr (Category.id_comp f) (ModuleCat.{u} Λ)).hom) (by
         apply NatTrans.ext
         funext K
-        simp only [NatTrans.comp_app, whiskerLeft_app, rightUnitor_hom_app]
-        exact (smallEtalePullbackComp_id_left_inv_app (ModuleCat.{u} Λ) f K).trans
-          (Category.comp_id _).symm)
+        simp only [NatTrans.comp_app, whiskerLeft_app, rightUnitor_hom_app, Functor.comp_obj,
+          Functor.id_obj, Category.comp_id]
+        exact smallEtalePullbackComp_id_left_inv_app (ModuleCat.{u} Λ) f K)
 
 /-- For `f ≫ 𝟙 Y = f`, the derived composition comparison agrees with the derived identity
 comparison and the left unitor. -/
@@ -164,9 +164,9 @@ theorem smallEtaleDerivedPullbackComp_id_right (f : X ⟶ Y) :
         (smallEtalePullbackCongr (Category.comp_id f) (ModuleCat.{u} Λ)).hom) (by
         apply NatTrans.ext
         funext K
-        simp only [NatTrans.comp_app, whiskerRight_app, leftUnitor_hom_app]
-        exact (smallEtalePullbackComp_id_right_inv_app (ModuleCat.{u} Λ) f K).trans
-          (Category.comp_id _).symm)
+        simp only [NatTrans.comp_app, whiskerRight_app, leftUnitor_hom_app, Functor.comp_obj,
+          Functor.id_obj, Category.comp_id]
+        exact smallEtalePullbackComp_id_right_inv_app (ModuleCat.{u} Λ) f K)
 
 end Unitality
 
