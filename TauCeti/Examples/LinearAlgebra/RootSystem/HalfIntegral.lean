@@ -37,7 +37,7 @@ open Matrix DynkinType
 
 /-- In type `A₁` the point with value `1/2` at the simple root has value `1/4` at the test
 weight. -/
-theorem halfIntegral_A_one :
+theorem cartanMatrix_mulVec_and_isTestNode_A_one :
     (A 1).cartanMatrix *ᵥ ![1] = ![2] ∧ (A 1).IsTestNode (0 : Fin 1) :=
   ⟨by
     rw [cartanMatrix_A]
@@ -45,7 +45,7 @@ theorem halfIntegral_A_one :
 
 /-- In type `B₃` a nonzero point is half-integral at the vector weight, which is not a test weight,
 and has value `1/4` at the spin weight, which is. -/
-theorem halfIntegral_B_three :
+theorem cartanMatrix_mulVec_and_not_isTestNode_and_isTestNode_B_three :
     (B 3).cartanMatrix *ᵥ ![2, 2, 1] = ![2, 0, 0] ∧
       ¬ (B 3).IsTestNode (0 : Fin 3) ∧ (B 3).IsTestNode (2 : Fin 3) :=
   ⟨by
@@ -54,7 +54,7 @@ theorem halfIntegral_B_three :
 
 /-- In type `D₄` a nonzero point is half-integral at the vector weight, of index `3`, and has value
 `1/4` at the half-spin weight of index `0`; both are test weights. -/
-theorem halfIntegral_D_four_vector :
+theorem cartanMatrix_mulVec_and_isTestNode_D_four_vector :
     (D 4).cartanMatrix *ᵥ ![1, 1, 2, 2] = ![0, 0, 0, 2] ∧
       (D 4).IsTestNode (0 : Fin 4) ∧ (D 4).IsTestNode (3 : Fin 4) :=
   ⟨by
@@ -63,7 +63,7 @@ theorem halfIntegral_D_four_vector :
 
 /-- In type `D₄` a nonzero point is half-integral at the half-spin weight of index `0` and has value
 `1/4` at the vector weight, of index `3`; both are test weights. -/
-theorem halfIntegral_D_four_halfSpin :
+theorem cartanMatrix_mulVec_and_isTestNode_D_four_halfSpin :
     (D 4).cartanMatrix *ᵥ ![2, 1, 2, 1] = ![2, 0, 0, 0] ∧
       (D 4).IsTestNode (0 : Fin 4) ∧ (D 4).IsTestNode (3 : Fin 4) :=
   ⟨by
@@ -71,7 +71,7 @@ theorem halfIntegral_D_four_halfSpin :
     exact (by decide : CartanMatrix.D 4 *ᵥ ![2, 1, 2, 1] = ![2, 0, 0, 0]), by simp, by simp⟩
 
 /-- In type `E₇` a nonzero point has value `3/4` at the test weight. -/
-theorem halfIntegral_E_seven :
+theorem cartanMatrix_mulVec_and_isTestNode_E7 :
     E7.cartanMatrix *ᵥ ![2, 3, 4, 6, 5, 4, 3] = ![0, 0, 0, 0, 0, 0, 2] ∧
       E7.IsTestNode (6 : Fin 7) :=
   ⟨by
