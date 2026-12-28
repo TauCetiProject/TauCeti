@@ -54,8 +54,10 @@ unit), which enters only with the morphisms it induces.
   and those of `δ¹₁` of `P` strictly increase a height `g`, then the coefficients of `P ⊠ N`
   strictly increase the height `(c + 1) h(x) + g(y)` on its generators `(y, x)`, with `c` the
   largest value of `g` (`TauCeti.TypeDAStructure.lt_of_boxCoeff_ne_zero`), and `P ⊠ N` is bounded
-  (`TauCeti.TypeDAStructure.isBounded_boxTypeD_of_lt`). It can then be paired in turn with type `A`
-  modules and type `DA` bimodules whose operations do not vanish from any arity on.
+  (`TauCeti.TypeDAStructure.isBounded_boxTypeD_of_lt`). More generally `P ⊠ N` is bounded when `P`
+  is left bounded and `N` is bounded (`TauCeti.TypeDAStructure.IsLeftBounded.isBounded_boxTypeD`, in
+  `TauCeti.LowDimTopology.Bordered.TypeA.Associativity`). It can then be paired in turn with type
+  `A` modules and type `DA` bimodules whose operations do not vanish from any arity on.
 * **Associativity.** The box tensor differential of the type `A` module `M ⊠ P` with `N`
   (`TauCeti.TypeDStructure.typeABoxDifferential`) is the box tensor differential
   `∂ φ = dM φ + φ ⬝ δ` of `M` with `P ⊠ N` (`TauCeti.TypeDStructure.boxDifferential`)
@@ -96,7 +98,7 @@ over the idempotents, which `P ⊠_I N` discards. The type `A` module `M ⊠ P` 
 differential module `M`; for a general `A∞` module `M`, when `P` is left bounded or the operations
 of `M` vanish from some arity on, it is `TauCeti.TypeDAStructure.typeABoxModule`, in
 `TauCeti.LowDimTopology.Bordered.TypeA.BoxTypeDA`, and the associativity `(M ⊠ P) ⊠ N = M ⊠ (P ⊠ N)`
-for a module whose operations vanish from some arity on is
+for such a module is
 `TauCeti.TypeDAStructure.typeABoxDifferential_typeABoxModule`, in
 `TauCeti.LowDimTopology.Bordered.TypeA.Associativity`.
 

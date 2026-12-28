@@ -97,6 +97,8 @@ orthogonal. Each generator `z` of `Q` lies on the left in the summand of its ide
   matching idempotents are closed under the operations of `P ⊠ Q`.
 * `TauCeti.TypeDAStructure.exists_forall_ge_boxTensorTypeDA_coeff_eq_zero`: the operations of
   `P ⊠_I Q` vanish from some arity on.
+* `TauCeti.TypeDAStructure.IsLeftBounded.boxTensorTypeDA`: `P ⊠_I Q` is left bounded when `P` and
+  `Q` are.
 * `TauCeti.TypeDAStructure.boxTypeDACoeff_identity`: the coefficients of `[I] ⊠ Q`.
 * `TauCeti.TypeDAStructure.boxTensorTypeDA_identity_idem`,
   `TauCeti.TypeDAStructure.boxTensorTypeDA_identity_coeff`: `[I] ⊠_I Q` is `Q`.
@@ -228,6 +230,16 @@ theorem boxTensorTypeDA_eq_restrict :
         rw [boxTypeDA_coeff]
         exact P.boxTypeDACoeff_eq_zero_of_isRightIdemCompatible Q hP hιA hdB hK n c hp hq :=
   (rfl)
+
+/-- **The box tensor product over the idempotents of left bounded type `DA` bimodules is left
+bounded**, as `P ⊠ Q` is (`TauCeti.TypeDAStructure.IsLeftBounded.boxTypeDA`). -/
+theorem IsLeftBounded.boxTensorTypeDA {P : TypeDAStructure dA dB ιB Y}
+    {Q : TypeDAStructure dC dA ιA Z} (hPl : P.IsLeftBounded) (hQl : Q.IsLeftBounded)
+    (hP : P.IsRightIdemCompatible ιA idemA) (hιA : ∀ s t, s ≠ t → ιA s * ιA t = 0)
+    (hdB : IsUngradedDGAlgebra dB) (hK : ∃ K, ∀ k, K ≤ k → P.coeff k = 0) :
+    (P.boxTensorTypeDA Q hP hιA hdB hK).IsLeftBounded := by
+  rw [boxTensorTypeDA_eq_restrict]
+  exact (hPl.boxTypeDA hQl hdB hK).restrict _
 
 /-- The operations of `P ⊠_I Q` vanish from some arity on when those of `P` and `Q` do, so that
 `P ⊠_I Q` can in turn be paired with type `D` structures (`TauCeti.TypeDAStructure.boxTypeD`) and
