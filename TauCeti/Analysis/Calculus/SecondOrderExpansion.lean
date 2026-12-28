@@ -14,7 +14,6 @@ import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.Calculus.LHopital
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.DistLEIntegral
 import TauCeti.Analysis.Calculus.Bilinear
-import TauCeti.Topology.Order.Interval.Basic
 
 /-!
 # Second-order Taylor expansions
@@ -58,8 +57,6 @@ convex function.
   Peano remainder `o(‖x' - x‖ ^ 2)`.
 * `Convex.isLittleO_sub_taylor_two` — the same expansion for a function of a real variable on a
   convex set, also at an end point of the set.
-* `HasDerivWithinAt.isLittleO_const_add_sub` — the first-order expansion at the left end point of
-  an interval, along positive increments.
 * `TauCeti.eq_of_isSymmetric_of_isLittleO` — the symmetric second-order term of a Taylor
   expansion is unique.
 -/
@@ -247,12 +244,5 @@ theorem _root_.Convex.isLittleO_sub_taylor_two {E : Type*} [NormedAddCommGroup E
     (by simpa using hasDerivWithinAt_iff_isLittleO.1 hv) (n := 1)).congr_left fun x ↦ ?_
   simp only [sub_self, zero_smul]
   module
-
-/-- The first order expansion at the left end point of an interval, along increments `h → 0⁺`. -/
-theorem _root_.HasDerivWithinAt.isLittleO_const_add_sub {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {f : ℝ → E} {v : E} {a b : ℝ} (hv : HasDerivWithinAt f v (Set.Icc a b) a)
-    (hab : a < b) : (fun h ↦ f (a + h) - f a - h • v) =o[𝓝[>] 0] fun h : ℝ ↦ h := by
-  simpa [Function.comp_def] using
-    (hasDerivWithinAt_iff_isLittleO.1 hv).comp_tendsto (tendsto_const_add_nhdsGT_nhdsWithin_Icc hab)
 
 end TauCeti

@@ -9,7 +9,7 @@ public import Mathlib.Analysis.ODE.Basic
 public import TauCeti.Analysis.ODE.Adaptive.Reliability
 public import TauCeti.Analysis.ODE.RungeKutta.Embedded
 import TauCeti.Analysis.Asymptotics.Lemmas
-import TauCeti.Analysis.Calculus.SecondOrderExpansion
+import TauCeti.Analysis.Calculus.Deriv.Basic
 import TauCeti.Analysis.ODE.Regularity
 import TauCeti.Topology.Algebra.Order.Group
 import TauCeti.Topology.Order.Interval.Basic
@@ -96,7 +96,7 @@ theorem tendsto_inv_sq_smul_sub_heunEulerPair_lowOutput (htb : t < b)
   rw [heunEulerPair_lowOutput, smul_sub _ _ ((h ^ 2 / 2) • v), smul_smul, div_eq_mul_inv,
     inv_mul_cancel_left₀ (by positivity), sub_add_cancel]
 
-/-- **Heun's step has a smaller error.** Let `y` solve `y' = f(t, y)` on `[t, b]`, let `y'` have a
+/-- **Heun's local error is `o(h²)`.** Let `y` solve `y' = f(t, y)` on `[t, b]`, let `y'` have a
 derivative at `t` within `[t, b]`, and let `f r` be `L`-Lipschitz on a neighbourhood `s` of `y t`
 for the times `r` shortly after `t`. Then the local error of the higher output of the
 Heun–Euler pair, divided by the square of the step size, tends to `0`. -/
