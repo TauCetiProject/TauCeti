@@ -10,9 +10,10 @@ import TauCeti.Algebra.AlgebraicGroup.Hopf.NormCentralizer
 /-!
 # Tests for the comparison of twisted centralizers with centralizers of norms
 
-These checks fix the conventions of `TauCeti.HopfAlgebra.tensorFixedSubgroupEquivCentralizer` for a
-cyclic Galois extension of fields `L / K` with generator `σ`: a point of the twisted centralizer
-satisfies `δ * σ x = x * δ`, and for `[L : K] = 2` the norm is `δ * σ δ`, in this order.
+These checks fix the conventions of
+`TauCeti.HopfAlgebra.twistedCentralizerBaseChangeEquivCentralizer` for a cyclic Galois extension of
+fields `L / K` with generator `σ`: a point of the twisted centralizer satisfies `δ * σ x = x * δ`,
+and for `[L : K] = 2` the norm is `δ * σ δ`, in this order.
 -/
 
 open Algebra.TensorProduct TauCeti TensorProduct WithConv
@@ -23,10 +24,11 @@ variable {K L H : Type*} [Field K] [Field L] [Algebra K L] [FiniteDimensional K 
 
 /-- *twisted_equation*: membership in the twisted centralizer is `δ * σ x = x * δ`. -/
 example (x : WithConv (H →ₐ[K] L ⊗[K] L)) :
-    x ∈ fixedSubgroup ((MulSemiringAction.toAlgHom K L σ).innerTwist L δ) ↔
-      mapValue includeRight δ * mapValue (map (.id K L) (MulSemiringAction.toAlgHom K L σ)) x =
+    x ∈ AlgHom.twistedCentralizerBaseChange (MulSemiringAction.toAlgHom K L σ) L δ ↔
+      mapValue (includeRight : L →ₐ[K] L ⊗[K] L) δ *
+          mapValue (map (.id K L) (MulSemiringAction.toAlgHom K L σ)) x =
         x * mapValue includeRight δ :=
-  AlgHom.mem_fixedSubgroup_innerTwist_iff
+  (AlgHom.mem_twistedCentralizerBaseChange_iff _).trans eq_comm
 
 /-- *norm_quadratic*: for a quadratic extension the norm is `δ * σ δ`. -/
 example (hσ : orderOf σ = 2) :
@@ -38,9 +40,10 @@ example (hσ : orderOf σ = 2) :
 /-- *galois_extension*: for a cyclic Galois extension of fields, the twisted centralizer over `L`
 is isomorphic to the centralizer of the norm in the group of `L`-valued points. -/
 noncomputable example (hσ : ∀ g, g ∈ Subgroup.zpowers σ) :
-    ↥(fixedSubgroup ((MulSemiringAction.toAlgHom K L σ).innerTwist L δ)) ≃*
+    ↥(AlgHom.twistedCentralizerBaseChange (MulSemiringAction.toAlgHom K L σ) L δ) ≃*
       ↥(Subgroup.centralizer
         {(mapValue (MulSemiringAction.toAlgHom K L σ)).twistedNorm (orderOf σ) δ}) :=
-  (TauCeti.HopfAlgebra.tensorFixedSubgroupEquivCentralizer L hσ δ).trans <| .subgroupCongr <| by
+  (TauCeti.HopfAlgebra.twistedCentralizerBaseChangeEquivCentralizer L hσ δ).trans <|
+    .subgroupCongr <| by
     rw [show IsScalarTower.toAlgHom K L L = .id K L from AlgHom.ext fun _ ↦ by simp,
       AlgHom.mapValue_id, MonoidHom.id_apply]

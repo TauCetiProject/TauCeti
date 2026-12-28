@@ -54,6 +54,8 @@ ring.
   space.
 * `TopCat.restrictScalarsHomologyMap_comp_map_singularCap`: the cap product commutes with the
   comparisons.
+* `TopCat.restrictScalarsChainMap_uliftUnit_comp_map_apply`: the values on simplices of a cochain
+  restricted along `ULift R → k`.
 * `TopCat.bijective_restrictScalarsCochainMap_f`: for `ULift R` and the map induced by `f`, the
   cochain comparison is bijective in each degree, so the cohomology comparison is an isomorphism.
 
@@ -318,7 +320,7 @@ theorem restrictScalarsHomologyMap_comp_map_singularCap (p q n : ℕ) (h : p + q
 variable {X} in
 /-- The restriction of a cochain `φ` over `k` along `ULift R → k` takes the value `φ(σ)` on the
 simplex `σ` with coefficient `⟨1⟩`. -/
-private lemma restrictScalarsChainMap_uliftUnit_comp_map_apply {p : ℕ}
+lemma restrictScalarsChainMap_uliftUnit_comp_map_apply {p : ℕ}
     (φ : ((toSSet.obj X).chainComplex (𝟙_ (ModuleCat.{w} k))).X p ⟶ 𝟙_ (ModuleCat.{w} k))
     (σ : (toSSet.obj X) _⦋p⦌) :
     ((X.restrictScalarsChainMap f (ModuleCat.uliftUnitToRestrictScalars f)).f p ≫

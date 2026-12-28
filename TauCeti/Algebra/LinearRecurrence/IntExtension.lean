@@ -75,7 +75,7 @@ theorem Polynomial.aeval_funLeft_succ_add_natCast (p : R[X]) (g : ℤ → M) (a 
     aeval (LinearMap.funLeft R M Nat.succ) p (fun k : ℕ ↦ g (a + k)) =
       fun k : ℕ ↦ aeval (LinearMap.funLeft R M fun j : ℤ ↦ j + 1) p g (a + k) := by
   have hF (h : ℤ → M) : LinearMap.funLeft R M (fun k : ℕ ↦ a + (k : ℤ)) h =
-      fun k : ℕ ↦ h (a + k) := funext fun k ↦ LinearMap.funLeft_apply R M _ h k
+      fun k : ℕ ↦ h (a + k) := _root_.funext fun k ↦ LinearMap.funLeft_apply R M _ h k
   -- Restriction to `a, a + 1, …` intertwines the two shifts.
   have h := Module.End.aeval_comp_of_comp_eq (g₂ := LinearMap.funLeft R M Nat.succ)
     (g := LinearMap.funLeft R M fun j : ℤ ↦ j + 1)

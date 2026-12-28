@@ -65,12 +65,8 @@ theorem mk_mul_mem_affineDeligneLusztigPoints_mul_iff (hι : ι.ker ≤ I)
       σ.twistedConjugate b (h * ι x) ∈ DoubleCoset.doubleCoset (ι w * τ) (I.map ι) (I.map ι) ↔
         σ'.twistedConjugate b' x ∈ DoubleCoset.doubleCoset w I I := by
     rw [MonoidHom.twistedConjugate_mul_map_eq hσ hb,
-      DoubleCoset.mul_mem_doubleCoset_mul_iff_of_mem_normalizer hτ]
-    -- As `ι.ker ≤ I`, the map `I \ G / I → ι(I) \ H / ι(I)` induced by `ι` is injective.
-    simpa only [DoubleCoset.quotientMap_apply_mk, DoubleCoset.eq, DoubleCoset.mem_doubleCoset,
-      SetLike.mem_coe] using (DoubleCoset.quotientMap_injective (H := I) (K := I)
-        (Subgroup.comap_map_eq_self hι) rfl).eq_iff (a := DoubleCoset.mk I I w)
-          (b := DoubleCoset.mk I I (σ'.twistedConjugate b' x))
+      DoubleCoset.mul_mem_doubleCoset_mul_iff_of_mem_normalizer hτ,
+      DoubleCoset.map_mem_doubleCoset_map_iff hι]
   rw [mem_affineDeligneLusztigPoints_iff, mem_affineDeligneLusztigPoints_iff]
   constructor
   · rintro ⟨h', hh', he⟩

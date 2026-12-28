@@ -10,13 +10,12 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.SymbolQuantization
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Topology
 public import TauCeti.Geometry.Manifold.Measure.SmoothDensity
 import TauCeti.Analysis.LocallyConvex.Polynormable
-import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
 import TauCeti.Analysis.Pseudodifferential.Manifold.Adjoint
 import TauCeti.Analysis.Pseudodifferential.Quantization.Continuity
 import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Complete
+import TauCeti.Analysis.Pseudodifferential.Symbol.Topology.ClosedGraph
 import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.Splitting
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
-import TauCeti.Topology.Algebra.OpenMapping.FSpace
 
 /-!
 # The topology of pseudodifferential operators on a manifold, and continuous quantization
@@ -299,18 +298,13 @@ theorem continuous_of_forall_continuous_apply {A : Type*} [AddCommGroup A] [Modu
     [T0Space A] [ContinuousSMul ℂ A]
     (L : A →ₗ[ℂ] classicalPseudodifferentialOperators (n := n) (M := M) m)
     (hL : ∀ f x, Continuous fun a ↦ (L a).val f x) : Continuous L := by
-  refine continuous_iff.2 fun e he φ ψ ↦ ?_
-  refine ((e.chartCompressionSymbol he φ ψ).comp L)
-    |>.continuous_of_seq_closed_graph_of_hasZeroSequenceOfUnits fun a a₀ b ha hb ↦ ?_
-  -- The quantization of the limit `b` of the symbols is the compression of `L a₀`.
-  refine ((chartCompressionSymbol_eq_iff he φ ψ).2 fun u x ↦ ?_).symm
-  have hq : Continuous fun a : ClassicalSymbol n ℂ ℂ m ↦
-      quantizeSchwartzValue a.toSymbol.coefficient u x :=
-    (Symbol.continuous_quantizeSchwartzValue_apply u x).comp ClassicalSymbol.continuous_toSymbol
-  refine tendsto_nhds_unique ((hq.tendsto b).comp hb) ?_
-  simp only [Function.comp_def, LinearMap.comp_apply, quantizeSchwartzValue_chartCompressionSymbol,
+  refine continuous_iff.2 fun e he φ ψ ↦
+    ClassicalSymbol.continuous_of_forall_continuous_quantizeSchwartzValue
+      ((e.chartCompressionSymbol he φ ψ).comp L) fun u _ x ↦ ?_
+  -- The quantization of the symbol of the compression of `L a` is that compression.
+  simp only [LinearMap.comp_apply, quantizeSchwartzValue_chartCompressionSymbol,
     complexChartCompression_apply]
-  exact (((hL _ _).const_smul (φ x)).tendsto a₀).comp ha
+  exact (hL _ _).const_smul (φ x)
 
 /-! ### Continuity is local -/
 

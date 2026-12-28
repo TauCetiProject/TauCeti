@@ -74,6 +74,8 @@ spatial data on `X_φ` given by a block structure pull back to deck-compatible t
   `TauCeti.SmoothMappingTorus.compatible_suspensionForm_iff_verticalFamily`: `J` is tamed by, or
   compatible with, `Ω` exactly when every member of its vertical family is tamed by, or compatible
   with, `σ`.
+* `TauCeti.SmoothMappingTorus.tames_suspensionForm_of_block`: a block structure whose vertical
+  restriction is tamed by the vertical form `ω_v` is tamed by `Ω`.
 
 ## References
 
@@ -470,6 +472,17 @@ theorem tames_suspensionForm_iff_verticalFamily :
     simpa only [mul_zero, sub_zero, zero_add] using hpos
   · rw [← suspensionAlmostComplexStructure_verticalFamily hJV hJs]
     exact tames_suspensionAlmostComplexStructure φ _ _ _ h
+
+include hJs hJV in
+/-- A block almost complex structure on `X_φ` whose restriction to the vertical subbundle is tamed
+by the vertical form `ω_v` is tamed by `Ω = ds ∧ dt + σ_v`. -/
+theorem tames_suspensionForm_of_block
+    (hJtame : ∀ q, ∀ v ∈ suspensionVerticalSubspace φ q, v ≠ 0 →
+      0 < SmoothBundleForm.eval₂ (SmoothForm.mpullback Prod.snd contMDiff_snd
+        (fiberForm φ σ hσ)) q v (J q v)) :
+    (suspensionForm φ σ hσ).Tames J :=
+  (tames_suspensionForm_iff_verticalFamily hJV hJs).2 fun p _ hv ↦
+    eval₂_verticalFamily_pos hJV hJtame p hv
 
 include hJs hJV in
 /-- A block almost complex structure on `X_φ` is compatible with `Ω = ds ∧ dt + σ_v` exactly when

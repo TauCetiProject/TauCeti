@@ -91,12 +91,9 @@ condition, every localization `R` of the ring of integers `𝒪` of `F` away fro
 theorem finiteEtale (h : TraceInversion F Δ) {𝒪 A R : Type*} [CommRing 𝒪] [Algebra 𝒪 F]
     [IsIntegralClosure 𝒪 ℤ F] [CommRing A] [Algebra ℤ A] [CommRing R] [Algebra 𝒪 R] [Algebra A R]
     [IsLocalization.Away Δ A] [IsLocalization.Away (algebraMap ℤ 𝒪 Δ) R] :
-    Module.Finite A R ∧ Algebra.Etale A R := by
-  refine ⟨?_, etale_localizationLocalization_of_discr_dvd F 𝒪 h.discr_dvd⟩
-  -- There is only one `ℤ`-algebra structure on `A`; use the canonical one.
-  obtain rfl : ‹Algebra ℤ A› = Ring.toIntAlgebra A := Subsingleton.elim _ _
-  have := IsIntegralClosure.finite ℤ ℚ F 𝒪
-  exact .of_isLocalization ℤ 𝒪 (.powers Δ)
+    Module.Finite A R ∧ Algebra.Etale A R :=
+  ⟨finite_localizationLocalization F 𝒪 Δ,
+    etale_localizationLocalization_of_discr_dvd F 𝒪 h.discr_dvd⟩
 
 end TraceInversion
 

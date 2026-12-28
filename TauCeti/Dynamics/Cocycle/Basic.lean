@@ -7,13 +7,15 @@ module
 
 public import Mathlib.Algebra.Group.Units.Defs
 public import Mathlib.Logic.Function.Iterate
+public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
 /-!
 # Multiplicative cocycles over a map
 
 The generator `A` assigns one factor to each step of an orbit of `T`. The cocycle multiplies
 later factors on the left, so when the factors are linear operators the first step acts first.
-The cocycle identity splits the product at any intermediate time.
+The cocycle identity splits the product at any intermediate time. A cocycle of invertible factors is
+invertible, and injective if the factors are linear operators.
 
 ## References
 
@@ -74,5 +76,11 @@ theorem isUnit_cocycle {A : Ω → M} {T : Ω → Ω} {n : ℕ} {x : Ω}
   | succ n ih =>
     rw [cocycle_succ]
     exact (hx n n.lt_succ_self).mul (ih fun j hj ↦ hx j (Nat.lt_succ_of_lt hj))
+
+/-- A cocycle of continuous linear operators is injective along an orbit of invertible factors. -/
+theorem injective_cocycle {R E : Type*} [Semiring R] [TopologicalSpace E] [AddCommMonoid E]
+    [Module R E] {A : Ω → E →L[R] E} {T : Ω → Ω} {n : ℕ} {x : Ω}
+    (hx : ∀ j < n, IsUnit (A (T^[j] x))) : Function.Injective ⇑(cocycle A T n x) :=
+  (ContinuousLinearMap.isHomeomorph_of_isUnit (isUnit_cocycle hx)).injective
 
 end TauCeti

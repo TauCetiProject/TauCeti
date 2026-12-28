@@ -7,8 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.FrameTorsor.Power
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
-public import TauCeti.AlgebraicGeometry.Frobenius.Basic
-public import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.PullHom
+public import TauCeti.AlgebraicGeometry.Frobenius.Iterate
+public import TauCeti.AlgebraicGeometry.LineBundle.FrameTorsor.Pullback
 public import TauCeti.CategoryTheory.Sites.Descent.PullHomMapObj
 import TauCeti.AlgebraicGeometry.Sites.Big.Sheafify
 
@@ -28,7 +28,8 @@ extension of that of `L` along the `p`-th power map, which is the frame torsor o
 * `AlgebraicGeometry.Scheme.Modules.frameTorsorFrobeniusIso`: the frame torsor of `F_S^* M` is the
   extension of that of `M` along the `p`-th power map of `𝔾_m`.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.pullback_frobenius`: `F_S^* L ≅ L^{⊗p}` for every line
-  bundle `L`.
+  bundle `L`, and `TauCeti.AlgebraicGeometry.LineBundleClass.pullback_iterateFrobenius`:
+  `(F_S^n)^* L ≅ L^{⊗pⁿ}` for its iterates.
 
 ## References
 
@@ -60,11 +61,8 @@ def frobeniusFrameHom (T : Over S)
     (e : (pullback T.hom).obj (𝟙_ S.Modules) ⟶ (pullback T.hom).obj M) :
     (pullback T.hom).obj (𝟙_ S.Modules) ⟶
       (pullback T.hom).obj ((pullback (S.frobenius p hS)).obj M) :=
-  (pullback T.hom).map (pullbackObjUnitIso (S.frobenius p hS)).inv ≫
-    Pseudofunctor.pullHomMapObj (F := modulesPseudofunctor) (M := (𝟙_ S.Modules : S.Modules))
-      (N := M) (f₁ := T.hom) (f₂ := T.hom) (S.frobenius p hS) e
-      (T.left.frobenius p (natCast_eq_zero_of_hom T.hom hS)) T.hom T.hom
-      (frobenius_naturality _ hS T.hom) (frobenius_naturality _ hS T.hom)
+  pullbackFrameHom (S.frobenius p hS) (T.left.frobenius p (natCast_eq_zero_of_hom T.hom hS))
+    (frobenius_naturality _ hS T.hom) e
 
 /-- `frobeniusFrameHom` is the identification `h^* 𝒪_S ≅ h^* F_S^* 𝒪_S`, then the pullback of `e`
 along `F_T`, read as a morphism `h^* F_S^* 𝒪_S ⟶ h^* F_S^* M`. -/
@@ -76,7 +74,8 @@ lemma frobeniusFrameHom_def (T : Over S)
           (N := M) (f₁ := T.hom) (f₂ := T.hom) (S.frobenius p hS) e
           (T.left.frobenius p (natCast_eq_zero_of_hom T.hom hS)) T.hom T.hom
           (frobenius_naturality _ hS T.hom) (frobenius_naturality _ hS T.hom) :=
-  (rfl)
+  pullbackFrameHom_def (S.frobenius p hS) (T.left.frobenius p (natCast_eq_zero_of_hom T.hom hS))
+    (frobenius_naturality _ hS T.hom) e
 
 /-- A frame `e : h^* 𝒪_S ≅ h^* M` over an `S`-scheme `h : T ⟶ S`, pulled back along the absolute
 Frobenius of `T`, as a frame of `F_S^* M` over `h`. -/
@@ -84,17 +83,15 @@ def frobeniusFrameIso (T : Over S)
     (e : (pullback T.hom).obj (𝟙_ S.Modules) ≅ (pullback T.hom).obj M) :
     (pullback T.hom).obj (𝟙_ S.Modules) ≅
       (pullback T.hom).obj ((pullback (S.frobenius p hS)).obj M) :=
-  (pullback T.hom).mapIso (pullbackObjUnitIso (S.frobenius p hS)).symm ≪≫
-    Pseudofunctor.pullHomMapObjIso (F := modulesPseudofunctor) (M := (𝟙_ S.Modules : S.Modules))
-      (N := M) (f₁ := T.hom) (f₂ := T.hom) (S.frobenius p hS) e
-      (T.left.frobenius p (natCast_eq_zero_of_hom T.hom hS)) T.hom T.hom
-      (frobenius_naturality _ hS T.hom) (frobenius_naturality _ hS T.hom)
+  pullbackFrameIso (S.frobenius p hS) (T.left.frobenius p (natCast_eq_zero_of_hom T.hom hS))
+    (frobenius_naturality _ hS T.hom) e
 
 @[simp]
 lemma frobeniusFrameIso_hom (T : Over S)
     (e : (pullback T.hom).obj (𝟙_ S.Modules) ≅ (pullback T.hom).obj M) :
     (frobeniusFrameIso hS M T e).hom = frobeniusFrameHom hS M T e.hom :=
-  (rfl)
+  pullbackFrameIso_hom (S.frobenius p hS) (T.left.frobenius p (natCast_eq_zero_of_hom T.hom hS))
+    (frobenius_naturality _ hS T.hom) e
 
 /-- `frobeniusFrameHom` commutes with restriction along morphisms of `S`-schemes. -/
 lemma pullHom_frobeniusFrameHom {T T' : Over S} (f : T' ⟶ T)
@@ -105,33 +102,20 @@ lemma pullHom_frobeniusFrameHom {T T' : Over S} (f : T' ⟶ T)
       frobeniusFrameHom hS M T' (pullHom (F := modulesPseudofunctor)
         (M₁ := (𝟙_ S.Modules : S.Modules)) (M₂ := M) (f₁ := T.hom) (f₂ := T.hom)
         e f.left T'.hom T'.hom (Over.w f) (Over.w f)) := by
-  -- Restrict the two factors separately. The second factors are both `e` restricted along a
-  -- morphism `T'.left ⟶ T.left`; these agree by naturality of the absolute Frobenius.
-  refine (Pseudofunctor.pullHom_comp (F := modulesPseudofunctor)
-    (M₁ := (𝟙_ S.Modules : S.Modules)) (M₂ := (pullback (S.frobenius p hS)).obj (𝟙_ S.Modules))
-    (M₃ := (pullback (S.frobenius p hS)).obj M) (f₁ := T.hom) (f₂ := T.hom) (f₃ := T.hom)
-    _ _ f.left T'.hom T'.hom T'.hom (Over.w f) (Over.w f) (Over.w f)).trans
-    (congrArg₂ (· ≫ ·) (Pseudofunctor.pullHom_map (F := modulesPseudofunctor) _ T.hom f.left
-      T'.hom (Over.w f)) ?_)
-  exact ((Pseudofunctor.pullHom_pullHomMapObj _ _ _ _ _ _ _ _ _ _ (Over.w f) (Over.w f)).trans
-    (by simp only [frobenius_naturality _ (natCast_eq_zero_of_hom T.hom hS) f.left])).trans
-    (Pseudofunctor.pullHomMapObj_pullHom _ _ _ _ _ _ _ _ _ _).symm
+  exact pullHom_pullbackFrameHom (S.frobenius p hS)
+    (T.left.frobenius p (natCast_eq_zero_of_hom T.hom hS)) (frobenius_naturality _ hS T.hom)
+    (T'.left.frobenius p (natCast_eq_zero_of_hom T'.hom hS)) (frobenius_naturality _ hS T'.hom)
+    f.left f.left (Over.w f) (Over.w f)
+    (frobenius_naturality _ (natCast_eq_zero_of_hom T.hom hS) f.left).symm e
 
 /-- `frobeniusFrameHom` turns multiplication by `r` into multiplication by `r ^ p`. -/
 lemma frobeniusFrameHom_globalSectionsSmul_comp (T : Over S) (r : Γ(T.left, ⊤))
     (e : (pullback T.hom).obj (𝟙_ S.Modules) ⟶ (pullback T.hom).obj M) :
     frobeniusFrameHom hS M T (globalSectionsSmul _ r ≫ e) =
       globalSectionsSmul _ (r ^ p) ≫ frobeniusFrameHom hS M T e := by
-  have key {A B C D : T.left.Modules} (a : A ⟶ B) (b : B ⟶ C) (c : C ⟶ D) (s : Γ(T.left, ⊤)) :
-      a ≫ (globalSectionsSmul B s ≫ b) ≫ c = globalSectionsSmul A s ≫ a ≫ b ≫ c := by
-    rw [Category.assoc, ← globalSectionsSmul_naturality_assoc]
-  rw [frobeniusFrameHom_def, frobeniusFrameHom_def,
-    ← frobenius_appTop_apply (natCast_eq_zero_of_hom T.hom hS)]
-  refine Eq.trans (congrArg (_ ≫ ·) ?_) (globalSectionsSmul_naturality_assoc _ _ _).symm
-  -- Multiplication by `r` restricts along `F_T` to multiplication by `F_T^♯ r = r ^ p`.
-  exact ((Pseudofunctor.pullHomMapObj_def _ _ _ _ _ _ _).trans
-    (congrArg (_ ≫ · ≫ _) (pullHom_globalSectionsSmul_comp r e _ _ _ _ _))).trans
-    ((key _ _ _ _).trans (congrArg (_ ≫ ·) (Pseudofunctor.pullHomMapObj_def _ _ _ _ _ _ _).symm))
+  rw [← frobenius_appTop_apply (natCast_eq_zero_of_hom T.hom hS)]
+  exact pullbackFrameHom_globalSectionsSmul_comp (S.frobenius p hS)
+    (T.left.frobenius p (natCast_eq_zero_of_hom T.hom hS)) (frobenius_naturality _ hS T.hom) r e
 
 section Torsor
 
@@ -248,5 +232,15 @@ theorem pullback_frobenius (a : LineBundleClass S) :
     Sheaf.NonabelianH1.mk_eq_mk_iff]
   -- The underlying sheaf of `(InvertibleSheaf.pullback F_S).obj L` is by definition `F_S^* L`.
   exact ⟨(frameTorsorFrobeniusIso hS L.obj _ le_rfl).symm ≪≫ frameTorsorPowIso _ le_rfl L p⟩
+
+/-- Pulling back along the `n`-fold absolute Frobenius is the `p ^ n`-th power on line bundles. -/
+@[simp]
+theorem pullback_iterateFrobenius (n : ℕ) (a : LineBundleClass S) :
+    pullback (S.iterateFrobenius p hS n) a = a ^ p ^ n := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [iterateFrobenius_succ, ← pullback_comp, pullback_frobenius, pullback_pow, ih, ← pow_mul,
+      ← pow_succ]
 
 end TauCeti.AlgebraicGeometry.LineBundleClass

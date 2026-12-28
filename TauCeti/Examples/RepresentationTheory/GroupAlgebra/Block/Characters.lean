@@ -10,6 +10,8 @@ public import TauCeti.Examples.RepresentationTheory.GroupAlgebra.Block.Basic
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Characters
 public import TauCeti.RepresentationTheory.Symmetric.Standard
 import TauCeti.Algebra.Ring.Invertible
+import TauCeti.RepresentationTheory.Irreducible
+import TauCeti.RepresentationTheory.Subrepresentation.Eigenvector
 
 /-!
 # Regression examples: the ordinary characters of the blocks of `S₃` at `p = 2`
@@ -20,6 +22,7 @@ idempotents `b₀ = (1 + ρ + ρ²)/3` and `b₁ = (2 - ρ - ρ²)/3 = 1 - b₀`
 idempotents for `O = ℤ₂`. With `TauCeti.blockCharacters`:
 
 * the trivial and the sign character belong to `b₀`, on which their value is `1`, and not to `b₁`;
+  they are the only two characters of `b₀`;
 * the standard character does not belong to `b₀`, on which its value is `(2 - 1 - 1)/3 = 0`, so it
   belongs to `b₁ = 1 - b₀`;
 * every irreducible character belongs to `1`, and none belongs to `0`.
@@ -27,7 +30,7 @@ idempotents for `O = ℤ₂`. With `TauCeti.blockCharacters`:
 
 public section
 
-open MonoidAlgebra TauCeti.GroupAlgebraBlockExamples
+open Module MonoidAlgebra TauCeti.GroupAlgebraBlockExamples
 
 namespace TauCeti.BlockCharactersExamples
 
@@ -97,6 +100,76 @@ theorem sign_mem_blockCharacters_b₀ :
   rw [mem_blockCharacters_iff_sum_ne_zero (isIdempotentElem_b₀ O)
     (MonoidHom.coe_mem_irreducibleCharacters _), sum_b₀]
   norm_num [sign_finRotate]
+
+omit [CharZero K] in
+/-- The `3`-cycle `ρ` acts trivially on a representation on which `b₀` acts as the identity, since
+`ρ b₀ = b₀`. -/
+theorem apply_ρ_eq_one_of_asAlgebraHom_b₀_eq_one {V : Type*} [AddCommGroup V] [Module K V]
+    {ψ : Representation K S₃ V}
+    (h : ψ.asAlgebraHom (mapRingHom S₃ (algebraMap O K) (b₀ O : MonoidAlgebra O S₃)) = 1) :
+    ψ ρ = 1 := by
+  have h2 : of O S₃ ρ * of O S₃ ρ = of O S₃ (ρ ^ 2) := by rw [← map_mul, pow_two]
+  have h3 : of O S₃ ρ * of O S₃ (ρ ^ 2) = 1 := by
+    rw [← map_mul, show ρ * ρ ^ 2 = 1 by decide, map_one]
+  have hb : of O S₃ ρ * (b₀ O : MonoidAlgebra O S₃) = b₀ O := by
+    rw [coe_b₀, mul_smul_comm]
+    congr 1
+    simp only [mul_add, mul_one, h2, h3]
+    abel
+  have hof : mapRingHom S₃ (algebraMap O K) (of O S₃ ρ) = of K S₃ ρ := by
+    rw [of_apply, mapRingHom_single, map_one, of_apply]
+  have := congrArg (fun x ↦ ψ.asAlgebraHom (mapRingHom S₃ (algebraMap O K) x)) hb
+  simpa only [map_mul, hof, h, mul_one, Representation.asAlgebraHom_of] using this
+
+/-- The characters of the block `b₀ = (1 + ρ + ρ²)/3` of `S₃` are the trivial character and the sign
+character. -/
+theorem blockCharacters_b₀ : blockCharacters K (b₀ O : MonoidAlgebra O S₃) =
+    {fun _ ↦ 1, fun g ↦ (signCharacter K g : K)} := by
+  refine Set.Subset.antisymm (fun χ hχ ↦ ?_) (Set.pair_subset one_mem_blockCharacters_b₀
+    sign_mem_blockCharacters_b₀)
+  obtain ⟨n, ψ, hψ, rfl, h⟩ := mem_blockCharacters_iff.1 hχ
+  have := hψ.nontrivial
+  have hρ := apply_ρ_eq_one_of_asAlgebraHom_b₀_eq_one h
+  have hs : ψ s * ψ s = 1 := by rw [← map_mul, show s * s = 1 by decide, map_one]
+  -- every element of `S₃` acts as `1` or as the transposition `s`, according to its sign
+  have hcases (g : S₃) : (ψ g = 1 ∧ Equiv.Perm.sign g = 1) ∨
+      (ψ g = ψ s ∧ Equiv.Perm.sign g = -1) := by
+    have hg : ∀ g : S₃, (g = 1 ∨ g = ρ ∨ g = ρ * ρ) ∨ g = s ∨ g = s * ρ ∨ g = s * (ρ * ρ) := by
+      decide
+    rcases hg g with (rfl | rfl | rfl) | rfl | rfl | rfl
+    · exact .inl ⟨map_one ψ, by decide⟩
+    · exact .inl ⟨hρ, by decide⟩
+    · exact .inl ⟨by rw [map_mul, hρ, one_mul], by decide⟩
+    · exact .inr ⟨rfl, by decide⟩
+    · exact .inr ⟨by rw [map_mul, hρ, mul_one], by decide⟩
+    · exact .inr ⟨by rw [map_mul, map_mul, hρ, one_mul, mul_one], by decide⟩
+  -- so `ψ s` commutes with the representation, and is `c = ±1` by Schur's lemma
+  obtain ⟨c, hc, hsc⟩ : ∃ c : K, (c = 1 ∨ c = -1) ∧ ψ s = c • 1 := by
+    rcases hψ.eq_one_or_eq_neg_one_of_commute_of_mul_self_eq_one (A := ψ s)
+      (fun g ↦ by rcases hcases g with ⟨hg, -⟩ | ⟨hg, -⟩ <;> simp [hg]) hs with h | h
+    · exact ⟨1, .inl rfl, by rw [h, one_smul]⟩
+    · exact ⟨-1, .inr rfl, LinearMap.ext fun v ↦ by simp [h]⟩
+  have hg (g : S₃) : ψ g = (if Equiv.Perm.sign g = 1 then 1 else c) • 1 := by
+    rcases hcases g with ⟨hg, hsg⟩ | ⟨hg, hsg⟩ <;> simp [hg, hsg, hsc]
+  obtain ⟨v, hv⟩ := exists_ne (0 : Fin n → K)
+  have h1 : finrank K (Fin n → K) = 1 :=
+    hψ.finrank_eq_one_of_forall_exists_apply_eq_smul hv fun g ↦
+      ⟨_, by rw [hg, LinearMap.smul_apply, one_apply_eq_self]⟩
+  have hchar (g : S₃) : ψ.character g = if Equiv.Perm.sign g = 1 then 1 else c := by
+    rw [Representation.character, hg, map_smul, LinearMap.trace_one, h1, Nat.cast_one, smul_eq_mul,
+      mul_one]
+  rcases hc with rfl | rfl
+  · exact .inl (funext fun g ↦ by rw [hchar, ite_self])
+  · refine .inr (funext fun g ↦ ?_)
+    rw [hchar]
+    rcases Int.units_eq_one_or (Equiv.Perm.sign g) with hg | hg <;> simp [hg]
+
+/-- The block `b₀` of `S₃` has two characters. -/
+theorem ncard_blockCharacters_b₀ : (blockCharacters K (b₀ O : MonoidAlgebra O S₃)).ncard = 2 := by
+  rw [blockCharacters_b₀]
+  refine Set.ncard_pair fun h ↦ ?_
+  have := congrFun h s
+  norm_num [show Equiv.Perm.sign s = -1 by decide] at this
 
 /-- The standard character of `S₃` is an irreducible character. -/
 theorem character_standard_mem_irreducibleCharacters :
