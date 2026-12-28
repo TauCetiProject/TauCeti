@@ -104,8 +104,7 @@ theorem sourceChartTangentHom_mfderiv (φ : OpenPartialHomeomorph X E) {u : X �
     φ.sourceChartTangentHom u (fun x ↦ mfderiv 𝓘(𝕜, E) I u x) z =
       mfderiv 𝓘(𝕜, E) I (u ∘ φ.symm) z ∘L
         (NormedSpace.fromTangentSpace (𝕜 := 𝕜) z).symm.toContinuousLinearMap := by
-  rw [sourceChartTangentHom_def, mfderiv_comp z hu hφ]
-  rfl
+  rw [sourceChartTangentHom_def, mfderiv_comp z hu hφ, ContinuousLinearMap.comp_assoc]
 
 end OpenPartialHomeomorph
 

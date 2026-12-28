@@ -12,8 +12,8 @@ import TauCeti.Geometry.Manifold.ExtChartAt.ExtendTrans
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.TangentHom
 import TauCeti.Geometry.Manifold.MFDeriv.Norm
 import TauCeti.Geometry.Manifold.Riemannian.Basic
-import TauCeti.Geometry.Manifold.Riemannian.DerivativeBound
 import TauCeti.Geometry.Manifold.Sobolev.Pseudoholomorphic.Regularity
+import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 
 /-!
 # Compactness of pseudoholomorphic maps into a manifold under gradient bounds
@@ -28,7 +28,7 @@ a subsequence converges locally uniformly to a map `v` of class `C^ℓ` which is
 pseudoholomorphic for the limiting data, and in every pair of preferred charts the derivatives of
 order at most `ℓ` converge locally uniformly on the part of the source chart that `v` maps into
 the target chart
-(`exists_subseq_forall_tendstoLocallyUniformlyOn_of_eLpNorm_sourceChartTangentHom_le`).
+(`exists_subseq_forall_tendstoLocallyUniformlyOn_of_isWeakPseudoholomorphicOn_of_eLpNorm_le`).
 
 This assembles the two steps of McDuff–Salamon's proof of their Theorem B.4.2 with Remark B.4.3
 for manifold targets: the `C⁰` step
@@ -37,13 +37,13 @@ to `C^ℓ` convergence in
 `isWeakPseudoholomorphic_of_tendstoLocallyUniformly_of_isWeakPseudoholomorphicOn` and
 `tendstoLocallyUniformlyOn_iteratedFDeriv_of_isWeakPseudoholomorphicOn`. The second step
 bounds the differentials read in a target chart; on a compact part of the chart these are
-controlled by the Riemannian norms (`exists_forall_eLpNorm_chartTangentHom_le`), which turns the
-`Lᵖ` bounds of the first step into those of the second
+controlled by the Riemannian norms (`IsCompact.exists_forall_eLpNorm_chartTangentHom_le`), which
+turns the `Lᵖ` bounds of the first step into those of the second
 (`exists_eventually_eLpNorm_chartTangentHom_le`).
 
 When the differentials are bounded pointwise rather than in `Lᵖ`, as in McDuff–Salamon's
 Theorem 4.1.1, the same conclusion holds
-(`exists_subseq_forall_tendstoLocallyUniformlyOn_of_norm_mfderiv_le`).
+(`exists_subseq_forall_tendstoLocallyUniformlyOn_of_isWeakPseudoholomorphicOn_of_norm_mfderiv_le`).
 
 ## References
 
@@ -61,40 +61,8 @@ noncomputable section
 
 namespace TauCeti
 
-section ChartNorm
-
-variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [MeasurableSpace F]
-  {X : Type*} [TopologicalSpace X] [ChartedSpace F X]
-  {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
-  [RiemannianBundle (fun y : M ↦ TangentSpace I y)]
-  [IsContinuousRiemannianBundle E (fun y : M ↦ TangentSpace I y)]
-
-/-- **From Riemannian norms to a target chart.** Let `K` be a compact subset of the target of the
-extended chart at `y`. There is a constant `C` such that, for every source chart `q`, every
-tangent-space homomorphism `du` along a map `u` and every measure `μ` for which `u ∘ q.symm` takes
-almost all points into the part of the chart at `y` over `K`, the `Lᵖ(μ)` norm of `du` read in `q`
-and in the chart at `y` is at most `C` times that of the Riemannian norm of `du` read in `q`. -/
-theorem exists_forall_eLpNorm_chartTangentHom_le {K : Set E} (hK : IsCompact K) (y : M)
-    (hKe : K ⊆ (extChartAt I y).target) (p : ℝ≥0∞) :
-    ∃ C : ℝ≥0, ∀ (q : OpenPartialHomeomorph X F) (u : X → M)
-      (du : ∀ x, TangentSpace 𝓘(ℝ, F) x →L[ℝ] TangentSpace I (u x)) (μ : Measure F),
-      AEStronglyMeasurable (chartTangentHom 𝓘(ℝ, F) I q (chartAt H y) u du) μ →
-      (∀ᵐ z ∂μ, u (q.symm z) ∈ (extChartAt I y).source ∩ extChartAt I y ⁻¹' K) →
-      eLpNorm (chartTangentHom 𝓘(ℝ, F) I q (chartAt H y) u du) p μ ≤
-        C * eLpNorm (fun z ↦ ‖q.sourceChartTangentHom u du z‖) p μ := by
-  obtain ⟨C, hC0, hC⟩ := hK.exists_pos_forall_norm_mvfderiv_extChartAt_le y hKe
-  refine ⟨C.toNNReal, fun q u du μ hmeas hμ ↦ ?_⟩
-  refine eLpNorm_le_mul_eLpNorm_of_ae_le_mul hmeas (hμ.mono fun z hz ↦ ?_) p
-  rw [chartTangentHom_eq_mvfderiv_comp_sourceChartTangentHom]
-  exact (ContinuousLinearMap.opNorm_comp_le _ _).trans
-    (mul_le_mul (hC _ hz) (Real.le_norm_self _) (norm_nonneg _) hC0.le)
-
-end ChartNorm
-
 variable {X : Type*} [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) ∞ X]
-  {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   {M : Type*} [UniformSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
   [RiemannianBundle (fun y : M ↦ TangentSpace I y)]
@@ -126,13 +94,11 @@ theorem exists_eventually_eLpNorm_chartTangentHom_le {u : ℕ → X → M}
       ∃ B : ℝ≥0, ∀ᶠ n in atTop,
         eLpNorm (chartTangentHom 𝓘(ℝ, ℂ) I q ψ (u n) (du n)) p (volume.restrict W) ≤ B := by
   intro q ψ e W hWc hWq K hK hKe hmaps
-  have hKe' : K ⊆ (extChartAt I y).target := fun z hz ↦ by
-    have h := hKe hz
-    simp only [e, OpenPartialHomeomorph.extendTrans_target', Homeomorph.refl_symm,
-      Homeomorph.refl_apply, preimage_id] at h
-    exact h
+  have he : e.toPartialEquiv = extChartAt I y := by
+    rw [extChartAt, ← OpenPartialHomeomorph.toPartialEquiv_extendTrans_refl]
+  have hKe' : K ⊆ (extChartAt I y).target := he ▸ hKe
   have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
-  obtain ⟨C, hC⟩ := exists_forall_eLpNorm_chartTangentHom_le (F := ℂ) (X := X) hK y hKe' p
+  obtain ⟨C, hC⟩ := hK.exists_forall_eLpNorm_chartTangentHom_le (F := ℂ) (X := X) y hKe'
   obtain ⟨B, hB⟩ := hGrad W hWc hWq
   have hQ : IsCompact (q.symm '' closure (W : Set ℂ)) :=
     hWc.image_of_continuousOn (q.continuousOn_symm.mono hWq)
@@ -140,11 +106,8 @@ theorem exists_eventually_eLpNorm_chartTangentHom_le {u : ℕ → X → M}
   filter_upwards [hmaps, hB, hU _ hQ] with n hn hBn hQn
   have hmem (z : ℂ) (hz : z ∈ (W : Set ℂ)) :
       u n (q.symm z) ∈ (extChartAt I y).source ∩ extChartAt I y ⁻¹' K := by
-    have h := hn (subset_closure hz)
-    simp only [e, comp_apply, OpenPartialHomeomorph.extendTrans_source,
-      OpenPartialHomeomorph.coe_extendTrans_refl] at h
-    rw [extChartAt_source]
-    exact h
+    rw [← he]
+    exact hn (subset_closure hz)
   -- The weak differential read in the two charts is locally integrable on a set containing `W`.
   have hmeas : AEStronglyMeasurable (chartTangentHom 𝓘(ℝ, ℂ) I q ψ (u n) (du n))
       (volume.restrict W) := by
@@ -156,9 +119,11 @@ theorem exists_eventually_eLpNorm_chartTangentHom_le {u : ℕ → X → M}
       extChartAt_source I y ▸ (hmem z hz).1⟩
   calc _ ≤ C * eLpNorm (fun z ↦ ‖q.sourceChartTangentHom (u n) (du n) z‖)
         p (volume.restrict W) :=
-        hC q _ _ _ hmeas (ae_restrict_of_forall_mem W.isOpen.measurableSet hmem)
+        hC p q _ _ _ hmeas (ae_restrict_of_forall_mem W.isOpen.measurableSet hmem)
     _ ≤ C * B := by gcongr
     _ = ((C * B : ℝ≥0) : ℝ≥0∞) := by rw [ENNReal.coe_mul]
+
+variable [FiniteDimensional ℝ E]
 
 /-- **Compactness of weak pseudoholomorphic maps into a manifold** (McDuff–Salamon, Theorem B.4.2
 with Remark B.4.3, interior case with manifold target, for data converging in `C^ℓ` and a fixed
@@ -182,7 +147,7 @@ the source chart target that `v` maps into the target chart.
 
 The bound on images is needed: the constant maps `u n = n` from `ℂ` to `ℂ`, for `J = i`, satisfy
 every other hypothesis and have no convergent subsequence. -/
-theorem exists_subseq_forall_tendstoLocallyUniformlyOn_of_eLpNorm_sourceChartTangentHom_le
+theorem exists_subseq_forall_tendstoLocallyUniformlyOn_of_isWeakPseudoholomorphicOn_of_eLpNorm_le
     [SecondCountableTopology X] [T2Space M] [(𝓤 M).IsCountablyGenerated]
     (hp : 2 < p) (hp' : p ≠ ⊤) (hℓ : 1 ≤ ℓ)
     {J : ℕ → ContMDiffAlmostComplexStructureFamily I M 𝓘(ℝ, ℂ) X ℓ}
@@ -243,19 +208,19 @@ theorem exists_subseq_forall_tendstoLocallyUniformlyOn_of_eLpNorm_sourceChartTan
   have h := tendstoLocallyUniformlyOn_iteratedFDeriv_of_isWeakPseudoholomorphicOn
     (J := fun n ↦ J (φ n)) (ν := fun n ↦ ν (φ n)) hp hp' hℓ hv hconv (fun n ↦ hOpen (φ n)) hU'
     (fun n ↦ hu (φ n)) (fun n ↦ hdu (φ n)) x y (hJt' x y) (hνt' x y) (hGrad' x y) k hk
-  simp only [OpenPartialHomeomorph.coe_extendTrans_refl] at h
-  exact h
+  simpa only [OpenPartialHomeomorph.coe_extendTrans_refl, extChartAt] using h
 
 /-- **Compactness under pointwise gradient bounds** (McDuff–Salamon, Theorem 4.1.1, for maps into
 a manifold whose images on compact sets stay in compact sets, and data converging in `C^ℓ`).
 This is
-`exists_subseq_forall_tendstoLocallyUniformlyOn_of_eLpNorm_sourceChartTangentHom_le`
+`exists_subseq_forall_tendstoLocallyUniformlyOn_of_isWeakPseudoholomorphicOn_of_eLpNorm_le`
 with its `Lᵖ` bound replaced by a pointwise one: in every preferred chart of `X`, the operator
 norms of the differentials of the chart expressions `u n ∘ (chartAt ℂ x).symm`, for the flat metric
 of `ℂ` and the Riemannian metric of `M`, are bounded on each compact subset of the chart target
 for all large `n` (`hBound`). The maps are then of class `C^ℓ` on `U n`, and their differentials
 serve as weak differentials. -/
-theorem exists_subseq_forall_tendstoLocallyUniformlyOn_of_norm_mfderiv_le
+theorem
+    exists_subseq_forall_tendstoLocallyUniformlyOn_of_isWeakPseudoholomorphicOn_of_norm_mfderiv_le
     [SecondCountableTopology X] [T2Space M] [(𝓤 M).IsCountablyGenerated]
     (hp : 2 < p) (hp' : p ≠ ⊤) (hℓ : 1 ≤ ℓ)
     {J : ℕ → ContMDiffAlmostComplexStructureFamily I M 𝓘(ℝ, ℂ) X ℓ}
@@ -292,7 +257,7 @@ theorem exists_subseq_forall_tendstoLocallyUniformlyOn_of_norm_mfderiv_le
         ((chartAt ℂ x).target ∩ (chartAt ℂ x).symm ⁻¹' (v ⁻¹' (chartAt H y).source)) := by
   have hreg (n : ℕ) : ContMDiffOn 𝓘(ℝ, ℂ) I ℓ (u n) (U n) := (hu n).contMDiffOn (hOpen n) hp
   have hℓ' : (1 : ℕ∞ω) ≤ (ℓ : ℕ∞ω) := by exact_mod_cast hℓ
-  refine exists_subseq_forall_tendstoLocallyUniformlyOn_of_eLpNorm_sourceChartTangentHom_le
+  refine exists_subseq_forall_tendstoLocallyUniformlyOn_of_isWeakPseudoholomorphicOn_of_eLpNorm_le
     hp hp' hℓ hOpen hU hu (fun n ↦ (hreg n).hasWeakMFDerivOn hℓ' (hOpen n)) hJt hνt hImage ?_
   intro x W hWc hWq
   let q := chartAt ℂ x
@@ -301,7 +266,9 @@ theorem exists_subseq_forall_tendstoLocallyUniformlyOn_of_norm_mfderiv_le
   obtain ⟨c, hc⟩ := hBound x _ hWc hWq
   have hQ : IsCompact (q.symm '' closure (W : Set ℂ)) :=
     hWc.image_of_continuousOn (q.continuousOn_symm.mono hWq)
-  refine ⟨(volume (closure (W : Set ℂ)) ^ p.toReal⁻¹ * ENNReal.ofReal c).toNNReal, ?_⟩
+  obtain ⟨B, hB⟩ := exists_eLpNorm_le_of_ae_norm_le (μ := volume) (F := ℝ) (p := p)
+    (s := (W : Set ℂ)) ((measure_mono subset_closure).trans_lt hWc.measure_lt_top).ne c
+  refine ⟨B, ?_⟩
   filter_upwards [hc, hU _ hQ] with n hn hQn
   -- On `closure W`, the source-chart reading of the differential has the norm of the differential
   -- of the chart expression, which is continuous there.
@@ -327,15 +294,8 @@ theorem exists_subseq_forall_tendstoLocallyUniformlyOn_of_norm_mfderiv_le
       ((ae_restrict_mem W.isOpen.measurableSet).mono fun z hz ↦ (heq z (subset_closure hz)).symm)
     exact ((hun z (subset_closure hz)).comp z
       (hq z (subset_closure hz))).continuousAt_norm_mfderiv.continuousWithinAt
-  calc _ ≤ (volume.restrict (W : Set ℂ)) univ ^ p.toReal⁻¹ * ENNReal.ofReal c :=
-        eLpNorm_le_of_ae_bound hmeas (ae_restrict_of_forall_mem W.isOpen.measurableSet
-          fun z hz ↦ (Real.norm_of_nonneg (ContinuousLinearMap.opNorm_nonneg _)).trans_le
-            ((heq z (subset_closure hz)).trans_le (hn z (subset_closure hz))))
-    _ ≤ volume (closure (W : Set ℂ)) ^ p.toReal⁻¹ * ENNReal.ofReal c := by
-        rw [Measure.restrict_apply_univ]
-        gcongr
-        exact subset_closure
-    _ = _ := (ENNReal.coe_toNNReal (ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg
-        (inv_nonneg.2 ENNReal.toReal_nonneg) hWc.measure_lt_top.ne) ENNReal.ofReal_ne_top)).symm
+  exact hB _ hmeas (ae_restrict_of_forall_mem W.isOpen.measurableSet fun z hz ↦
+    (Real.norm_of_nonneg (ContinuousLinearMap.opNorm_nonneg _)).trans_le
+      ((heq z (subset_closure hz)).trans_le (hn z (subset_closure hz))))
 
 end TauCeti
