@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import TauCeti.RingTheory.Robba.Evaluation
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import TauCeti.Analysis.Analytic.OfScalars
+import TauCeti.Analysis.Normed.Module.InfiniteSum
 
 /-!
 # Differentiating Laurent series at points of an annulus
@@ -34,11 +35,8 @@ variable {K L : Type*} [NormedField K] [NontriviallyNormedField L] [NormedAlgebr
 private theorem hasSum_zpow_of_derivative {a : ℤ → L} {x v : L} (hx : x ≠ 0)
     (h : HasSum (fun n : ℤ ↦ laurentDerivative L a n * x ^ n) v) :
     HasSum (fun n : ℤ ↦ (n : L) * a n * x ^ n) (v * x) := by
-  have hs := ((Equiv.subRight (1 : ℤ)).hasSum_iff.2 h).mul_right x
-  refine hs.congr_fun fun n ↦ ?_
-  simp only [Function.comp_apply, Equiv.subRight_apply, laurentDerivative_apply, sub_add_cancel,
-    zsmul_eq_mul, mul_assoc]
-  rw [← zpow_add_one₀ hx, sub_add_cancel]
+  simpa only [laurentDerivative_apply_sub_one, zsmul_eq_mul, zpow_one, mul_comm x v]
+    using hasSum_laurent_shift hx 1 h
 
 variable [IsUltrametricDist K] [CompleteSpace K] [IsUltrametricDist L] [CompleteSpace L]
   [Fact (I ∩ Set.Ioi 0).Nonempty]

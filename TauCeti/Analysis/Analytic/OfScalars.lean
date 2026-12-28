@@ -888,12 +888,9 @@ theorem hasDerivAt_tsum_mul_pow_of_ne_zero {L : Type*} [NontriviallyNormedField 
     (hr : ‖x‖ₑ < (FormalMultilinearSeries.ofScalars L a).radius) :
     HasDerivAt (fun z ↦ ∑' n, a n * z ^ n)
       ((∑' n : ℕ, (n : L) * a n * x ^ n) * x⁻¹) x := by
-  convert hasDerivAt_tsum_mul_pow a hr using 1
-  rw [← tsum_mul_right]
-  refine tsum_congr fun n ↦ ?_
-  cases n with
-  | zero => simp
-  | succ n => simp [pow_succ, hx, mul_assoc, mul_comm]
+  have hp := hasFPowerSeriesOnBall_tsum_mul_pow a (zero_le.trans_lt hr) le_rfl
+  rw [(hp.hasSum_mul_deriv_ofScalars hr).tsum_eq, mul_comm x, mul_inv_cancel_right₀ hx]
+  exact (hp.analyticAt_of_mem (mem_eball_zero_iff.mpr hr)).differentiableAt.hasDerivAt
 
 /-- **The iterated derivatives of the sum of a scalar power series.** Over a complete nontrivially
 normed field, inside the disc of convergence of `∑ cₙ zⁿ`, the `j`-th termwise derivative series
