@@ -11,6 +11,7 @@ public import TauCeti.Analysis.InnerProductSpace.Graph.Patch
 import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Calculus.FDeriv.ConstantDirection
 import TauCeti.Analysis.Normed.Module.InfDist
+import TauCeti.MeasureTheory.Measure.Haar.BallDensity
 
 /-!
 # Reifenberg-flat domains
@@ -39,20 +40,23 @@ This file proves two properties of these domains.
 
   (`Set.IsReifenbergFlat.ofReal_mul_measure_ball_le_measure_ball_inter`,
   `Set.IsReifenbergFlat.ofReal_mul_measure_ball_le_measure_ball_diff`). Every ball `B(z, r)` with
-  `z ∉ Ω` and `r ≤ 2 R`, centred on the frontier or not, has
+  `z` in the closure of `Ωᶜ` and `r ≤ 2 R`, centred on the frontier or not, has
   `((1 - δ) / 4)ⁿ μ(B(z, r)) ≤ μ(B(z, r) \ Ω)` when `0 ≤ δ < 1`
-  (`Set.IsReifenbergFlat.ofReal_mul_measure_ball_le_measure_ball_diff_of_notMem`, with the
-  real-valued form
-  `Set.IsReifenbergFlat.mul_measureReal_ball_le_measureReal_ball_diff_of_notMem`). This exterior
-  density condition is the geometric hypothesis of Meyers' higher integrability of the
+  (`Set.IsReifenbergFlat.ofReal_mul_measure_ball_le_measure_ball_diff_of_mem_closure_compl`, with
+  the real-valued form
+  `Set.IsReifenbergFlat.mul_measureReal_ball_le_measureReal_ball_diff_of_mem_closure_compl`).
+  This exterior density condition is the geometric hypothesis of Meyers' higher integrability of the
   gradient up to the boundary (in the namespace `TauCeti.PDE`,
   `exists_setLAverage_enorm_indicator_gradient_rpow_le_divergence`). Symmetrically, every ball
-  `B(z, r)` with `z ∈ Ω` and `r ≤ 2 R` has `((1 - δ) / 4)ⁿ μ(B(z, r)) ≤ μ(B(z, r) ∩ Ω)`
-  (`Set.IsReifenbergFlat.ofReal_mul_measure_ball_le_measure_ball_inter_of_mem`): `Ω` has density
-  at least `((1 - δ) / 4)ⁿ` at each of its points, the density hypothesis of the Byun–Wang
+  `B(z, r)` with `z` in the closure of `Ω` and `r ≤ 2 R` has
+  `((1 - δ) / 4)ⁿ μ(B(z, r)) ≤ μ(B(z, r) ∩ Ω)`
+  (`Set.IsReifenbergFlat.ofReal_mul_measure_ball_le_measure_ball_inter_of_mem_closure`): `Ω` has
+  density at least `((1 - δ) / 4)ⁿ` at each of its points, the density hypothesis of the Byun–Wang
   covering lemma `TauCeti.mul_measure_le_mul_measure_of_forall_ball` on `S = Ω`. For
-  `δ ≤ 1/2` this density is at least `8⁻ⁿ`, independently of `δ`
-  (`Set.IsReifenbergFlat.ofReal_mul_measure_ball_le_measure_ball_inter_of_mem_of_le_half`).
+  `δ ≤ 1/2` both densities are at least `8⁻ⁿ`, independently of `δ`
+  (`Set.IsReifenbergFlat.ofReal_mul_measure_ball_le_measure_ball_inter_of_mem_closure_of_le_half`
+  and, in the same namespace,
+  `mul_measureReal_ball_le_measureReal_ball_diff_of_mem_closure_compl_of_le_half`).
 * **`C¹` domains are Reifenberg flat with every `δ`.** If `Ω` has `C¹` graph boundary
   (`Set.HasC1GraphBoundary`) and compact frontier, then for every `δ > 0` it is `(δ, R)`-Reifenberg
   flat for some `R > 0` (`Set.HasC1GraphBoundary.exists_isReifenbergFlat`). Near a frontier point
@@ -167,26 +171,26 @@ theorem exists_ball_subset_ball_diff (h : Ω.IsReifenbergFlat δ R) {x : E} (hx 
   linarith [neg_abs_le (-⟪z - x, ν⟫_ℝ - (1 + δ) / 2 * r)]
 
 /-- **The exterior corkscrew condition away from the frontier.** For a `(δ, R)`-Reifenberg flat
-set with `0 ≤ δ`, every ball `B(z, r)` with `z ∉ Ω` and `0 < r ≤ 2 R` contains a ball of radius
-`(1 - δ) r / 4` disjoint from `Ω`. -/
-theorem exists_ball_subset_ball_diff_of_notMem (h : Ω.IsReifenbergFlat δ R) (hδ : 0 ≤ δ)
-    {z : E} (hz : z ∉ Ω) {r : ℝ} (hr : 0 < r) (hrR : r ≤ 2 * R) :
+set with `0 ≤ δ`, every ball `B(z, r)` centred in the closure of `Ωᶜ`, with `0 < r ≤ 2 R`, contains
+a ball of radius `(1 - δ) r / 4` disjoint from `Ω`. -/
+theorem exists_ball_subset_ball_diff_of_mem_closure_compl (h : Ω.IsReifenbergFlat δ R) (hδ : 0 ≤ δ)
+    {z : E} (hz : z ∈ closure Ωᶜ) {r : ℝ} (hr : 0 < r) (hrR : r ≤ 2 * R) :
     ∃ y, ball y ((1 - δ) / 4 * r) ⊆ ball z r \ Ω := by
   have := TauCeti.exists_ball_subset_inter_ball_of_mem_closure (s := Ωᶜ) (c := (1 - δ) / 2)
     (by linarith) (fun x hx ρ hρ hρR => by
       rw [frontier_compl] at hx
       simpa only [sdiff_eq] using h.exists_ball_subset_ball_diff hx hρ hρR)
-    (subset_closure hz) hr hrR
+    hz hr hrR
   rwa [div_div, show (2 : ℝ) * 2 = 4 by norm_num, ← sdiff_eq] at this
 
 /-- **The interior corkscrew condition away from the frontier.** For a `(δ, R)`-Reifenberg flat
-set with `0 ≤ δ`, every ball `B(z, r)` with `z ∈ Ω` and `0 < r ≤ 2 R` contains a ball of radius
-`(1 - δ) r / 4` lying in `Ω`. -/
-theorem exists_ball_subset_inter_ball_of_mem (h : Ω.IsReifenbergFlat δ R) (hδ : 0 ≤ δ)
-    {z : E} (hz : z ∈ Ω) {r : ℝ} (hr : 0 < r) (hrR : r ≤ 2 * R) :
+set with `0 ≤ δ`, every ball `B(z, r)` centred in the closure of `Ω`, with `0 < r ≤ 2 R`, contains
+a ball of radius `(1 - δ) r / 4` lying in `Ω`. -/
+theorem exists_ball_subset_inter_ball_of_mem_closure (h : Ω.IsReifenbergFlat δ R) (hδ : 0 ≤ δ)
+    {z : E} (hz : z ∈ closure Ω) {r : ℝ} (hr : 0 < r) (hrR : r ≤ 2 * R) :
     ∃ y, ball y ((1 - δ) / 4 * r) ⊆ ball z r ∩ Ω := by
   have := TauCeti.exists_ball_subset_inter_ball_of_mem_closure (c := (1 - δ) / 2) (by linarith)
-    (fun x hx ρ hρ hρR => h.exists_ball_subset_inter_ball hx hρ hρR) (subset_closure hz) hr hrR
+    (fun x hx ρ hρ hρR => h.exists_ball_subset_inter_ball hx hρ hρR) hz hr hrR
   rwa [div_div, show (2 : ℝ) * 2 = 4 by norm_num] at this
 
 section Measure
@@ -196,76 +200,85 @@ variable [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ E] (μ : Meas
 
 /-- **The measure density of a Reifenberg-flat set.** For a `(δ, R)`-Reifenberg flat set with
 `δ < 1`, an additive Haar measure `μ` on a space of dimension `n`, a frontier point `x` and
-`0 < r ≤ R`, `((1 - δ) / 2)ⁿ μ(B(x, r)) ≤ μ(B(x, r) ∩ Ω)`. -/
+`r ≤ R`, `((1 - δ) / 2)ⁿ μ(B(x, r)) ≤ μ(B(x, r) ∩ Ω)`. -/
 theorem ofReal_mul_measure_ball_le_measure_ball_inter (h : Ω.IsReifenbergFlat δ R) (hδ : δ < 1)
-    {x : E} (hx : x ∈ frontier Ω) {r : ℝ} (hr : 0 < r) (hrR : r ≤ R) :
-    ENNReal.ofReal (((1 - δ) / 2) ^ finrank ℝ E) * μ (ball x r) ≤ μ (ball x r ∩ Ω) := by
-  obtain ⟨y, hy⟩ := h.exists_ball_subset_inter_ball hx hr hrR
-  rw [Measure.addHaar_ball_center μ x, ← Measure.addHaar_ball_mul_of_pos μ y (by linarith)]
-  exact measure_mono hy
+    {x : E} (hx : x ∈ frontier Ω) {r : ℝ} (hrR : r ≤ R) :
+    ENNReal.ofReal (((1 - δ) / 2) ^ finrank ℝ E) * μ (ball x r) ≤ μ (ball x r ∩ Ω) :=
+  μ.ofReal_pow_mul_addHaar_ball_le (by linarith) fun hr => h.exists_ball_subset_inter_ball hx hr hrR
 
 /-- **The exterior measure density of a Reifenberg-flat set at its frontier.** For a
 `(δ, R)`-Reifenberg flat set with `δ < 1`, an additive Haar measure `μ` on a space of dimension
-`n`, a frontier point `x` and `0 < r ≤ R`, `((1 - δ) / 2)ⁿ μ(B(x, r)) ≤ μ(B(x, r) \ Ω)`. -/
+`n`, a frontier point `x` and `r ≤ R`, `((1 - δ) / 2)ⁿ μ(B(x, r)) ≤ μ(B(x, r) \ Ω)`. -/
 theorem ofReal_mul_measure_ball_le_measure_ball_diff (h : Ω.IsReifenbergFlat δ R) (hδ : δ < 1)
-    {x : E} (hx : x ∈ frontier Ω) {r : ℝ} (hr : 0 < r) (hrR : r ≤ R) :
-    ENNReal.ofReal (((1 - δ) / 2) ^ finrank ℝ E) * μ (ball x r) ≤ μ (ball x r \ Ω) := by
-  obtain ⟨y, hy⟩ := h.exists_ball_subset_ball_diff hx hr hrR
-  rw [Measure.addHaar_ball_center μ x, ← Measure.addHaar_ball_mul_of_pos μ y (by linarith)]
-  exact measure_mono hy
+    {x : E} (hx : x ∈ frontier Ω) {r : ℝ} (hrR : r ≤ R) :
+    ENNReal.ofReal (((1 - δ) / 2) ^ finrank ℝ E) * μ (ball x r) ≤ μ (ball x r \ Ω) :=
+  μ.ofReal_pow_mul_addHaar_ball_le (by linarith) fun hr => h.exists_ball_subset_ball_diff hx hr hrR
 
 /-- **The exterior measure density of a Reifenberg-flat set.** For a `(δ, R)`-Reifenberg flat set
 with `0 ≤ δ < 1` and an additive Haar measure `μ` on a space of dimension `n`, every ball `B(z, r)`
-with `z ∉ Ω` and `0 < r ≤ 2 R` satisfies `((1 - δ) / 4)ⁿ μ(B(z, r)) ≤ μ(B(z, r) \ Ω)`. -/
-theorem ofReal_mul_measure_ball_le_measure_ball_diff_of_notMem (h : Ω.IsReifenbergFlat δ R)
-    (hδ₀ : 0 ≤ δ) (hδ : δ < 1) {z : E} (hz : z ∉ Ω) {r : ℝ} (hr : 0 < r) (hrR : r ≤ 2 * R) :
-    ENNReal.ofReal (((1 - δ) / 4) ^ finrank ℝ E) * μ (ball z r) ≤ μ (ball z r \ Ω) := by
-  obtain ⟨y, hy⟩ := h.exists_ball_subset_ball_diff_of_notMem hδ₀ hz hr hrR
-  rw [Measure.addHaar_ball_center μ z, ← Measure.addHaar_ball_mul_of_pos μ y (by linarith)]
-  exact measure_mono hy
+with `z` in the closure of `Ωᶜ` and `r ≤ 2 R` satisfies
+`((1 - δ) / 4)ⁿ μ(B(z, r)) ≤ μ(B(z, r) \ Ω)`. -/
+theorem ofReal_mul_measure_ball_le_measure_ball_diff_of_mem_closure_compl
+    (h : Ω.IsReifenbergFlat δ R) (hδ₀ : 0 ≤ δ) (hδ : δ < 1) {z : E} (hz : z ∈ closure Ωᶜ) {r : ℝ}
+    (hrR : r ≤ 2 * R) :
+    ENNReal.ofReal (((1 - δ) / 4) ^ finrank ℝ E) * μ (ball z r) ≤ μ (ball z r \ Ω) :=
+  μ.ofReal_pow_mul_addHaar_ball_le (by linarith) fun hr =>
+    h.exists_ball_subset_ball_diff_of_mem_closure_compl hδ₀ hz hr hrR
 
-/-- **The measure density of a Reifenberg-flat set at its points.** For a `(δ, R)`-Reifenberg
+/-- **The measure density of a Reifenberg-flat set on its closure.** For a `(δ, R)`-Reifenberg
 flat set with `0 ≤ δ < 1` and an additive Haar measure `μ` on a space of dimension `n`, every ball
-`B(z, r)` with `z ∈ Ω` and `0 < r ≤ 2 R` satisfies `((1 - δ) / 4)ⁿ μ(B(z, r)) ≤ μ(B(z, r) ∩ Ω)`.
-This is the density hypothesis on `S = Ω` of the Byun–Wang covering lemma
+`B(z, r)` with `z` in the closure of `Ω` and `r ≤ 2 R` satisfies
+`((1 - δ) / 4)ⁿ μ(B(z, r)) ≤ μ(B(z, r) ∩ Ω)`. At the points of `Ω` this
+is the density hypothesis on `S = Ω` of the Byun–Wang covering lemma
 (`TauCeti.mul_measure_le_mul_measure_of_forall_ball`) and of the `Lᵖ` bound drawn from it
 (`TauCeti.setLIntegral_rpow_le_of_forall_ball`), with `c = ((1 - δ) / 4)ⁿ` at every scale
 up to `2 R`. -/
-theorem ofReal_mul_measure_ball_le_measure_ball_inter_of_mem (h : Ω.IsReifenbergFlat δ R)
-    (hδ₀ : 0 ≤ δ) (hδ : δ < 1) {z : E} (hz : z ∈ Ω) {r : ℝ} (hr : 0 < r) (hrR : r ≤ 2 * R) :
-    ENNReal.ofReal (((1 - δ) / 4) ^ finrank ℝ E) * μ (ball z r) ≤ μ (ball z r ∩ Ω) := by
-  obtain ⟨y, hy⟩ := h.exists_ball_subset_inter_ball_of_mem hδ₀ hz hr hrR
-  rw [Measure.addHaar_ball_center μ z, ← Measure.addHaar_ball_mul_of_pos μ y (by linarith)]
-  exact measure_mono hy
+theorem ofReal_mul_measure_ball_le_measure_ball_inter_of_mem_closure (h : Ω.IsReifenbergFlat δ R)
+    (hδ₀ : 0 ≤ δ) (hδ : δ < 1) {z : E} (hz : z ∈ closure Ω) {r : ℝ} (hrR : r ≤ 2 * R) :
+    ENNReal.ofReal (((1 - δ) / 4) ^ finrank ℝ E) * μ (ball z r) ≤ μ (ball z r ∩ Ω) :=
+  μ.ofReal_pow_mul_addHaar_ball_le (by linarith) fun hr =>
+    h.exists_ball_subset_inter_ball_of_mem_closure hδ₀ hz hr hrR
 
-/-- **The measure density of a Reifenberg-flat set at its points, uniformly in `δ ≤ 1/2`.** For a
-`(δ, R)`-Reifenberg flat set with `0 ≤ δ ≤ 1/2` and an additive Haar measure `μ` on a space of
-dimension `n`, every ball `B(z, r)` with `z ∈ Ω` and `0 < r ≤ 2 R` satisfies
+/-- **The measure density of a Reifenberg-flat set on its closure, uniformly in `δ ≤ 1/2`.** For a
+`(δ, R)`-Reifenberg flat set with `δ ≤ 1/2` and an additive Haar measure `μ` on a space of
+dimension `n`, every ball `B(z, r)` with `z` in the closure of `Ω` and `r ≤ 2 R` satisfies
 `8⁻ⁿ μ(B(z, r)) ≤ μ(B(z, r) ∩ Ω)`: the density constant `((1 - δ) / 4)ⁿ` of
-`Set.IsReifenbergFlat.ofReal_mul_measure_ball_le_measure_ball_inter_of_mem` is at least `8⁻ⁿ`,
-independently of `δ`. -/
-theorem ofReal_mul_measure_ball_le_measure_ball_inter_of_mem_of_le_half
-    (h : Ω.IsReifenbergFlat δ R) (hδ₀ : 0 ≤ δ) (hδ : δ ≤ 1 / 2) {z : E} (hz : z ∈ Ω) {r : ℝ}
-    (hr : 0 < r) (hrR : r ≤ 2 * R) :
+`Set.IsReifenbergFlat.ofReal_mul_measure_ball_le_measure_ball_inter_of_mem_closure` is at least
+`8⁻ⁿ`, independently of `δ`. -/
+theorem ofReal_mul_measure_ball_le_measure_ball_inter_of_mem_closure_of_le_half
+    (h : Ω.IsReifenbergFlat δ R) (hδ : δ ≤ 1 / 2) {z : E} (hz : z ∈ closure Ω) {r : ℝ}
+    (hrR : r ≤ 2 * R) :
     ENNReal.ofReal ((1 / 8) ^ finrank ℝ E) * μ (ball z r) ≤ μ (ball z r ∩ Ω) := by
-  refine le_trans ?_ (h.ofReal_mul_measure_ball_le_measure_ball_inter_of_mem μ hδ₀ (by linarith)
-    hz hr hrR)
-  gcongr ENNReal.ofReal (?_ ^ _) * _
-  linarith
+  have h' := (h.mono hδ le_rfl).ofReal_mul_measure_ball_le_measure_ball_inter_of_mem_closure μ
+    (by norm_num) (by norm_num) hz hrR
+  rwa [show ((1 : ℝ) - 1 / 2) / 4 = 1 / 8 by norm_num] at h'
 
 /-- **The exterior measure density of a Reifenberg-flat set, in real form.** For a
 `(δ, R)`-Reifenberg flat set with `0 ≤ δ < 1` and an additive Haar measure `μ` on a space of
-dimension `n`, every ball `B(z, r)` with `z ∉ Ω` and `0 < r ≤ 2 R` satisfies
-`((1 - δ) / 4)ⁿ μ(B(z, r)) ≤ μ(B(z, r) \ Ω)`, with real-valued measures. This is the exterior
-density hypothesis of Meyers' estimates up to the boundary, with `θ = ((1 - δ) / 4)ⁿ` and
-`r₀ = 2 R`. -/
-theorem mul_measureReal_ball_le_measureReal_ball_diff_of_notMem (h : Ω.IsReifenbergFlat δ R)
-    (hδ₀ : 0 ≤ δ) (hδ : δ < 1) {z : E} (hz : z ∉ Ω) {r : ℝ} (hr : 0 < r) (hrR : r ≤ 2 * R) :
+dimension `n`, every ball `B(z, r)` with `z` in the closure of `Ωᶜ` and `r ≤ 2 R` satisfies
+`((1 - δ) / 4)ⁿ μ(B(z, r)) ≤ μ(B(z, r) \ Ω)`, with real-valued measures. At the points
+outside `Ω` this is the exterior density hypothesis of Meyers' estimates up to the boundary,
+with `θ = ((1 - δ) / 4)ⁿ` and `r₀ = 2 R`. -/
+theorem mul_measureReal_ball_le_measureReal_ball_diff_of_mem_closure_compl
+    (h : Ω.IsReifenbergFlat δ R) (hδ₀ : 0 ≤ δ) (hδ : δ < 1) {z : E} (hz : z ∈ closure Ωᶜ) {r : ℝ}
+    (hrR : r ≤ 2 * R) :
     ((1 - δ) / 4) ^ finrank ℝ E * μ.real (ball z r) ≤ μ.real (ball z r \ Ω) := by
-  have hle := h.ofReal_mul_measure_ball_le_measure_ball_diff_of_notMem μ hδ₀ hδ hz hr hrR
+  have hle := h.ofReal_mul_measure_ball_le_measure_ball_diff_of_mem_closure_compl μ hδ₀ hδ hz hrR
   rw [measureReal_def, measureReal_def, ← ENNReal.toReal_ofReal (by positivity :
     (0 : ℝ) ≤ ((1 - δ) / 4) ^ finrank ℝ E), ← ENNReal.toReal_mul]
   exact ENNReal.toReal_mono ((measure_mono sdiff_subset).trans_lt measure_ball_lt_top).ne hle
+
+/-- **The exterior measure density of a Reifenberg-flat set, in real form and uniformly in
+`δ ≤ 1/2`.** For a `(δ, R)`-Reifenberg flat set with `δ ≤ 1/2` and an additive Haar measure `μ` on a
+space of dimension `n`, every ball `B(z, r)` with `z` in the closure of `Ωᶜ` and `r ≤ 2 R` satisfies
+`8⁻ⁿ μ(B(z, r)) ≤ μ(B(z, r) \ Ω)`, with real-valued measures. -/
+theorem mul_measureReal_ball_le_measureReal_ball_diff_of_mem_closure_compl_of_le_half
+    (h : Ω.IsReifenbergFlat δ R) (hδ : δ ≤ 1 / 2) {z : E} (hz : z ∈ closure Ωᶜ) {r : ℝ}
+    (hrR : r ≤ 2 * R) :
+    (1 / 8) ^ finrank ℝ E * μ.real (ball z r) ≤ μ.real (ball z r \ Ω) := by
+  have h' := (h.mono hδ le_rfl).mul_measureReal_ball_le_measureReal_ball_diff_of_mem_closure_compl μ
+    (by norm_num) (by norm_num) hz hrR
+  rwa [show ((1 : ℝ) - 1 / 2) / 4 = 1 / 8 by norm_num] at h'
 
 end Measure
 
