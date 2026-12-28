@@ -92,9 +92,9 @@ theorem UniformSpace.Completion.isBounded_coeRingHom {R : Type*} [SeminormedRing
 
 /-- Extension to a complete normed ring preserves the given bound on the norm. -/
 theorem UniformSpace.Completion.norm_extensionHom_le_mul {R S : Type*} [SeminormedRing R]
-    [NormedRing S] [CompleteSpace S] {f : R →+* S} (hf : Continuous f)
+    [NormedRing S] [CompleteSpace S] {f : R →+* S}
     {C : ℝ} (hC : ∀ a, ‖f a‖ ≤ C * ‖a‖) (x : Completion R) :
-    ‖Completion.extensionHom f hf x‖ ≤ C * ‖x‖ := by
+    ‖Completion.extensionHom f (AddMonoidHomClass.continuous_of_bound f C hC) x‖ ≤ C * ‖x‖ := by
   induction x using Completion.induction_on with
   | hp =>
     exact isClosed_le Completion.continuous_extension.norm (continuous_const.mul continuous_norm)
@@ -106,15 +106,14 @@ theorem UniformSpace.Completion.norm_extensionHom_le {R S : Type*} [SeminormedRi
     (hn : ∀ a, ‖f a‖ ≤ ‖a‖) (x : Completion R) :
     ‖Completion.extensionHom f (RingHom.continuous_of_norm_le hn) x‖ ≤ ‖x‖ := by
   simpa only [one_mul] using Completion.norm_extensionHom_le_mul
-    (RingHom.continuous_of_norm_le hn) (C := 1) (by simpa only [one_mul] using hn) x
+    (f := f) (C := 1) (by simpa only [one_mul] using hn) x
 
 /-- The extension of a bounded ring homomorphism to the completions is bounded. -/
 theorem UniformSpace.Completion.isBounded_mapRingHom {R S : Type*} [SeminormedRing R]
-    [SeminormedRing S] {f : R →+* S} (hf : f.IsBounded) (hc : Continuous f) :
-    (Completion.mapRingHom f hc).IsBounded := by
+    [SeminormedRing S] {f : R →+* S} (hf : f.IsBounded) :
+    (Completion.mapRingHom f hf.continuous).IsBounded := by
   obtain ⟨C, hC, hfC⟩ := hf
   refine ⟨C, hC, fun x => ?_⟩
   -- mapRingHom extends the composite with the norm-preserving inclusion.
   exact Completion.norm_extensionHom_le_mul (f := Completion.coeRingHom.comp f)
-    (Completion.continuous_coeRingHom.comp hc)
     (fun a => (Completion.norm_coe (f a)).le.trans (hfC a)) x
