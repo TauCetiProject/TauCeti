@@ -147,9 +147,8 @@ at the image object. -/
 lemma truncLECompIso_inv_app_map_truncLEι_app (X : C) :
     (F.truncLECompIso t₁ t₂ n).inv.app X ≫ F.map ((t₁.truncLEι n).app X) =
       (t₂.truncLEι n).app (F.obj X) := by
-  rw [← truncLECompIso_hom_app_truncLEι_app F t₁ t₂ n X,
-    ← Category.assoc, Iso.inv_hom_id_app]
-  exact Category.id_comp _
+  exact (Iso.inv_comp_eq ((F.truncLECompIso t₁ t₂ n).app X)).2
+    (truncLECompIso_hom_app_truncLEι_app F t₁ t₂ n X).symm
 
 /-- **t-exact functors commute with `τ^{≥ n}`.** The isomorphism is characterised by
 `map_truncGEπ_app_truncGECompIso_hom_app`. -/
@@ -176,9 +175,8 @@ lemma map_truncGEπ_app_truncGECompIso_hom_app (X : C) :
 lemma truncGEπ_app_truncGECompIso_inv_app (X : C) :
     (t₂.truncGEπ n).app (F.obj X) ≫ (F.truncGECompIso t₁ t₂ n).inv.app X =
       F.map ((t₁.truncGEπ n).app X) := by
-  rw [← map_truncGEπ_app_truncGECompIso_hom_app F t₁ t₂ n X,
-    Category.assoc, Iso.hom_inv_id_app]
-  exact Category.comp_id _
+  exact (Iso.comp_inv_eq ((F.truncGECompIso t₁ t₂ n).app X)).2
+    (map_truncGEπ_app_truncGECompIso_hom_app F t₁ t₂ n X).symm
 
 section Comp
 

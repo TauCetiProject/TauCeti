@@ -104,7 +104,7 @@ lemma truncLETransitionIso_id (t : TStructure C) (X : C) :
   have h (Y : C) : (Iso.refl (𝟭 C)).app Y = Iso.refl Y := Iso.ext (NatTrans.id_app _ _)
   rw [← h X]
   refine (truncLETransitionIso_of_iso_id n t (𝟭 C) (Iso.refl _) X).trans ?_
-  exact Iso.ext (NatTrans.id_app (𝟭 C) ((t.truncLE n).obj X))
+  exact h ((t.truncLE n).obj X)
 
 /-- A commuting square of transitions induces a commuting square on lower truncations. -/
 @[reassoc]
@@ -142,7 +142,7 @@ lemma truncGETransitionIso_id (t : TStructure C) (X : C) :
   have h (Y : C) : (Iso.refl (𝟭 C)).app Y = Iso.refl Y := Iso.ext (NatTrans.id_app _ _)
   rw [← h X]
   refine (truncGETransitionIso_of_iso_id n t (𝟭 C) (Iso.refl _) X).trans ?_
-  exact Iso.ext (NatTrans.id_app (𝟭 C) ((t.truncGE n).obj X))
+  exact h ((t.truncGE n).obj X)
 
 /-- A commuting square of transitions induces a commuting square on upper truncations. -/
 @[reassoc]
