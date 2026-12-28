@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Condensation.SumConditioning
 import TauCeti.Algebra.BigOperators.NatAntidiagonal
 import TauCeti.Analysis.SpecificLimits.ConsecutiveRatio
+import TauCeti.MeasureTheory.Group.Convolution.Nat
 import TauCeti.MeasureTheory.Measure.Interval
 import TauCeti.Order.Filter.AtTopBot
 
@@ -42,8 +43,12 @@ normalisation only for total mass `1`: a finite total mass `M` would call for `2
   definitions with the eventual positivity of the masses, which they imply, made explicit.
 * `TauCeti.Condensation.LongTailedMass.tendsto_add_div` and
   `TauCeti.Condensation.LongTailedMass.tendsto_sub_div`: the ratio for every fixed shift.
-* `TauCeti.Condensation.LongTailedMass.tendsto_sumMass_two_sub_sum_Ioo_div`: the contribution of the
-  two ends of the convolution at a fixed cutoff.
+* `TauCeti.Condensation.LongTailedMass.tendsto_conv_sub_sum_Ioo_div` and
+  `TauCeti.Condensation.LongTailedMass.tendsto_sumMass_two_sub_sum_Ioo_div`: the contribution of the
+  two ends of the convolution at a fixed cutoff, for two measures whose masses are comparable with
+  long-tailed masses, and for the long-tailed masses themselves.
+* `TauCeti.Condensation.LongTailedMass.tendsto_conv_div_of_forall_isLittleO`: the masses of the
+  convolution of two such finite measures, if its middle is negligible.
 * `TauCeti.Condensation.SubexponentialMass.isLittleO_sum_Ioo`: for a subexponential probability
   law, the middle of the convolution is negligible for every cutoff that tends to infinity.
 * `TauCeti.Condensation.LongTailedMass.subexponentialMass_iff_forall_isLittleO`: for a long-tailed
@@ -80,7 +85,7 @@ structure SubexponentialMass (μ : Measure ℕ) : Prop extends LongTailedMass μ
   /-- The mass of the sum of two letters is asymptotically twice the mass of one letter. -/
   tendsto_sumMass_two_div : Tendsto (fun k : ℕ ↦ sumMass μ 2 k / μ.real {k}) atTop (𝓝 2)
 
-variable {μ : Measure ℕ}
+variable {μ ν ρ : Measure ℕ} {a b : ℝ}
 
 /-- The masses of a long-tailed mass function are eventually positive. -/
 theorem LongTailedMass.eventually_pos (h : LongTailedMass μ) :
@@ -120,28 +125,80 @@ theorem tendsto_sub_div (h : LongTailedMass μ) (m : ℕ) :
   simpa using Filter.Tendsto.apply_sub_div_apply (u := fun k : ℕ ↦ μ.real {k})
     h.tendsto_succ_div one_ne_zero m
 
-/-- **The two ends of the convolution.** Let the masses be long-tailed and fix `H`. If the terms
-with `H < j < k - H` are removed from the convolution `∑_{j ≤ k} μ.real {j} * μ.real {k - j}`, the
-rest, divided by `μ.real {k}`, tends to `2 * μ.real {0, …, H}`. -/
+private theorem tendsto_sum_range_mul_div [SigmaFinite ν] (h : LongTailedMass μ)
+    (hρ : Tendsto (fun k : ℕ ↦ ρ.real {k} / μ.real {k}) atTop (𝓝 b)) (H : ℕ) :
+    Tendsto (fun k : ℕ ↦
+      (∑ j ∈ Finset.range (H + 1), ν.real {j} * ρ.real {k - j}) / μ.real {k}) atTop
+      (𝓝 (ν.real (Set.Iic H) * b)) := by
+  have hlim := Filter.Tendsto.sum_mul_apply_sub_div_apply_of_tendsto_div
+    (u := fun k : ℕ ↦ μ.real {k}) h.tendsto_succ_div one_ne_zero hρ
+    (fun j ↦ ν.real {j}) (Finset.range (H + 1))
+  have hIic : ∑ j ∈ Finset.range (H + 1), ν.real {j} = ν.real (Set.Iic H) := by
+    rw [sum_measureReal_singleton, Nat.range_succ_eq_Iic, Finset.coe_Iic]
+  simpa only [one_pow, div_one, ← Finset.sum_mul, hIic] using hlim
+
+/-- **The two ends of a convolution.** Let the masses of `μ` be long-tailed, let `ν` and `ρ` be
+σ-finite measures on `ℕ` whose masses, divided by those of `μ`, tend to `a` and `b`, and fix `H`. If
+the terms with `H < j < k - H` are removed from the convolution
+`(ν ∗ ρ).real {k} = ∑_{j ≤ k} ν.real {j} * ρ.real {k - j}`, the rest, divided by `μ.real {k}`, tends
+to `a * ρ.real {0, …, H} + ν.real {0, …, H} * b`. -/
+theorem tendsto_conv_sub_sum_Ioo_div [SigmaFinite ν] [SigmaFinite ρ] (h : LongTailedMass μ)
+    (hν : Tendsto (fun k : ℕ ↦ ν.real {k} / μ.real {k}) atTop (𝓝 a))
+    (hρ : Tendsto (fun k : ℕ ↦ ρ.real {k} / μ.real {k}) atTop (𝓝 b)) (H : ℕ) :
+    Tendsto (fun k : ℕ ↦ ((ν ∗ ρ).real {k} -
+        ∑ j ∈ Finset.Ioo H (k - H), ν.real {j} * ρ.real {k - j}) / μ.real {k}) atTop
+      (𝓝 (a * ρ.real (Set.Iic H) + ν.real (Set.Iic H) * b)) := by
+  rw [add_comm, mul_comm a]
+  refine ((h.tendsto_sum_range_mul_div hρ H).add (h.tendsto_sum_range_mul_div hν H)).congr' ?_
+  filter_upwards [eventually_gt_atTop (2 * H)] with k hk
+  have hmid : Finset.Ico (H + 1) (k + 1 - (H + 1)) = Finset.Ioo H (k - H) := by
+    rw [Nat.add_sub_add_right, Finset.Ico_add_one_left_eq_Ioo]
+  rw [Measure.conv_real_singleton_nat, ← Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk
+      (fun p : ℕ × ℕ ↦ ν.real {p.1} * ρ.real {p.2}) k,
+    Finset.Nat.sum_antidiagonal_eq_sum_range_add_sum_Ico_add_sum_range
+      (by omega : H + 1 + (H + 1) ≤ k + 1), hmid]
+  simp only [mul_comm (ν.real {k - _})]
+  ring
+
+/-- The two ends of the convolution of `μ` with itself. Let the masses be long-tailed and fix `H`.
+If the terms with `H < j < k - H` are removed from the convolution
+`∑_{j ≤ k} μ.real {j} * μ.real {k - j}`, the rest, divided by `μ.real {k}`, tends to
+`2 * μ.real {0, …, H}`. -/
 theorem tendsto_sumMass_two_sub_sum_Ioo_div [SigmaFinite μ] (h : LongTailedMass μ) (H : ℕ) :
     Tendsto (fun k : ℕ ↦
       (sumMass μ 2 k - ∑ j ∈ Finset.Ioo H (k - H), μ.real {j} * μ.real {k - j}) / μ.real {k})
       atTop (𝓝 (2 * μ.real (Set.Iic H))) := by
-  have hIic : ∑ j ∈ Finset.range (H + 1), μ.real {j} = μ.real (Set.Iic H) := by
-    rw [sum_measureReal_singleton, Nat.range_succ_eq_Iic, Finset.coe_Iic]
-  have hend := (Filter.Tendsto.sum_mul_apply_sub_div_apply (u := fun k : ℕ ↦ μ.real {k})
-    h.tendsto_succ_div one_ne_zero (fun j ↦ μ.real {j}) (Finset.range (H + 1))).const_mul 2
-  simp only [one_pow, div_one, hIic] at hend
-  refine hend.congr' ?_
-  filter_upwards [eventually_gt_atTop (2 * H)] with k hk
-  have hsum : sumMass μ 2 k = ∑ p ∈ Finset.antidiagonal k, μ.real {p.1} * μ.real {p.2} := by
-    simpa only [sumMass_one] using sumMass_add (μ := μ) 1 1 k
-  have hmid : Finset.Ico (H + 1) (k + 1 - (H + 1)) = Finset.Ioo H (k - H) := by
-    rw [Nat.add_sub_add_right, Finset.Ico_add_one_left_eq_Ioo]
-  rw [hsum, Finset.Nat.sum_antidiagonal_eq_sum_range_add_sum_Ico_add_sum_range
-    (by omega : H + 1 + (H + 1) ≤ k + 1), hmid, ← mul_div_assoc]
-  simp only [mul_comm (μ.real {k - _})]
-  ring
+  have hsum (k : ℕ) : sumMass μ 2 k = (μ ∗ μ).real {k} := by
+    rw [sumMass_def, iidSumLaw_succ μ 1, iidSumLaw_one]
+  simpa only [hsum, one_mul, mul_one, ← two_mul] using
+    h.tendsto_conv_sub_sum_Ioo_div (h.tendsto_add_div 0) (h.tendsto_add_div 0) H
+
+/-- **The convolution when its middle is negligible.** Let the masses of `μ` be long-tailed, and let
+`ν` and `ρ` be finite measures on `ℕ` whose masses, divided by those of `μ`, tend to `a` and `b`. If
+for every cutoff `h k → ∞` with `2 * h k < k` for large `k` the part `h k < j < k - h k` of the
+convolution `∑_{j ≤ k} ν.real {j} * ρ.real {k - j}` is negligible compared with `μ.real {k}`, then
+`(ν ∗ ρ).real {k} / μ.real {k}` tends to `a * ρ.real Set.univ + ν.real Set.univ * b`. -/
+theorem tendsto_conv_div_of_forall_isLittleO [IsFiniteMeasure ν] [IsFiniteMeasure ρ]
+    (hμ : LongTailedMass μ)
+    (hν : Tendsto (fun k : ℕ ↦ ν.real {k} / μ.real {k}) atTop (𝓝 a))
+    (hρ : Tendsto (fun k : ℕ ↦ ρ.real {k} / μ.real {k}) atTop (𝓝 b))
+    (hmid : ∀ h : ℕ → ℕ, Tendsto h atTop atTop → (∀ᶠ k in atTop, 2 * h k < k) →
+      (fun k ↦ ∑ j ∈ Finset.Ioo (h k) (k - h k), ν.real {j} * ρ.real {k - j}) =o[atTop]
+        fun k ↦ μ.real {k}) :
+    Tendsto (fun k : ℕ ↦ (ν ∗ ρ).real {k} / μ.real {k}) atTop
+      (𝓝 (a * ρ.real Set.univ + ν.real Set.univ * b)) := by
+  have hIic : Tendsto (fun H : ℕ ↦ a * ρ.real (Set.Iic H) + ν.real (Set.Iic H) * b) atTop
+      (𝓝 (a * ρ.real Set.univ + ν.real Set.univ * b)) :=
+    (ρ.tendsto_measureReal_Iic_atTop.const_mul a).add
+      (ν.tendsto_measureReal_Iic_atTop.mul_const b)
+  -- Let the cutoff `κ` tend to infinity so slowly that the limits at fixed cutoffs still apply.
+  obtain ⟨κ, hκ, hκP⟩ := exists_tendsto_atTop_of_forall_eventually fun H ↦
+    (eventually_gt_atTop (2 * H)).and (Metric.tendsto_nhds.1
+      (hμ.tendsto_conv_sub_sum_Ioo_div hν hρ H) (1 / ((H : ℝ) + 1)) (by positivity))
+  have hdist := squeeze_zero' (.of_forall fun _ ↦ dist_nonneg) (hκP.mono fun k hk ↦ hk.2.le)
+    (tendsto_one_div_add_atTop_nhds_zero_nat.comp hκ)
+  simpa [← add_div] using ((tendsto_iff_of_dist hdist).2 (hIic.comp hκ)).add
+    (hmid κ hκ (hκP.mono fun k hk ↦ hk.1)).tendsto_div_nhds_zero
 
 end LongTailedMass
 
@@ -179,16 +236,9 @@ theorem subexponentialMass_iff_forall_isLittleO [IsProbabilityMeasure μ] (hμ :
         (fun k ↦ ∑ j ∈ Finset.Ioo (h k) (k - h k), μ.real {j} * μ.real {k - j}) =o[atTop]
           fun k ↦ μ.real {k} := by
   refine ⟨fun hsub _ hh _ ↦ hsub.isLittleO_sum_Ioo hh, fun hmid ↦ ⟨hμ, ?_⟩⟩
-  have hIic : Tendsto (fun H : ℕ ↦ 2 * μ.real (Set.Iic H)) atTop (𝓝 2) := by
-    simpa using μ.tendsto_measureReal_Iic_atTop.const_mul 2
-  -- Let the cutoff `κ` tend to infinity so slowly that the limits at fixed cutoffs still apply.
-  obtain ⟨κ, hκ, hκP⟩ := exists_tendsto_atTop_of_forall_eventually fun H ↦
-    (eventually_gt_atTop (2 * H)).and (Metric.tendsto_nhds.1
-      (hμ.tendsto_sumMass_two_sub_sum_Ioo_div H) (1 / ((H : ℝ) + 1)) (by positivity))
-  have hdist := squeeze_zero' (.of_forall fun _ ↦ dist_nonneg) (hκP.mono fun k hk ↦ hk.2.le)
-    (tendsto_one_div_add_atTop_nhds_zero_nat.comp hκ)
-  simpa [← add_div] using ((tendsto_iff_of_dist hdist).2 (hIic.comp hκ)).add
-    (hmid κ hκ (hκP.mono fun k hk ↦ hk.1)).tendsto_div_nhds_zero
+  have h1 := hμ.tendsto_add_div 0
+  simpa [sumMass_def, iidSumLaw_succ μ 1, one_add_one_eq_two] using
+    hμ.tendsto_conv_div_of_forall_isLittleO h1 h1 hmid
 
 /-- **The dyadic criterion.** Let the masses of a probability law on `ℕ` be long-tailed. If there is
 `c > 0` such that for all large `k` the masses at `k < j ≤ 2 * k` are at least `c * μ.real {k}`,

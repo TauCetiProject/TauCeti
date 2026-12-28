@@ -13,8 +13,9 @@ public import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
 /-!
 # Convolution masses on the natural numbers
 
-Convolution on `ℕ` is a finite discrete convolution at every singleton. This formula
-allows renewal equations on integer time to be solved recursively.
+Convolution on `ℕ` is a finite discrete convolution at every singleton, for the masses and, if the
+measures are σ-finite, for the real masses. This formula allows renewal equations on integer time to
+be solved recursively.
 
 Weighting a measure on `ℕ` by the state, `μ ↦ μ.withDensity (fun n => n)` (size-biasing up to
 normalisation), obeys a Leibniz rule for convolution. For convolution powers this gives the
@@ -54,6 +55,16 @@ theorem conv_apply_singleton_nat (μ ν : Measure ℕ) [SFinite ν] (n : ℕ) :
     simp [this])]
   exact Finset.sum_congr rfl fun j hj ↦ by
     simp [Nat.le_of_lt_succ (Finset.mem_range.1 hj), mul_comm]
+
+/-- The real mass of a singleton under convolution of σ-finite measures on `ℕ` is a finite
+convolution sum of real masses. Without σ-finiteness an atom can have infinite mass, which
+`Measure.real` sends to `0`, and the formula can fail. -/
+theorem conv_real_singleton_nat (μ ν : Measure ℕ) [SigmaFinite μ] [SigmaFinite ν] (n : ℕ) :
+    (μ ∗ ν).real {n} = ∑ j ∈ Finset.range (n + 1), μ.real {j} * ν.real {n - j} := by
+  simp only [measureReal_def, conv_apply_singleton_nat]
+  rw [ENNReal.toReal_sum fun j _ ↦
+    ENNReal.mul_ne_top measure_singleton_lt_top.ne measure_singleton_lt_top.ne]
+  exact Finset.sum_congr rfl fun j _ ↦ ENNReal.toReal_mul
 
 /-- **Exponential tilting commutes with convolution powers on `ℕ`.** If the masses of `μ` are those
 of `ν` tilted by `c` and normalized by `d`, in the form `d * μ {k} = c ^ k * ν {k}` (so
