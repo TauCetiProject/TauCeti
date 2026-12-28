@@ -169,14 +169,18 @@ theorem IsFlow.le_percolationLaw_real_reachLevel (hθ : T.IsFlow θ) {p : I} {t 
     obtain ⟨y, hy, hpos⟩ := exists_ne_zero_of_sum_ne_zero (Set.mem_ofPred_eq.mp hω).ne'
     have hyω : ω ∈ {ω | y ∈ T.rootCluster ω} := Set.mem_of_indicator_ne_zero hpos
     exact mem_reachLevel.2 ⟨y, hyω, ((Set.Finite.mem_toFinset _).1 hy).2⟩
-  have hpz := one_sub_sq_mul_sq_integral_le_integral_sq_mul_measureReal_lt
+  -- the Paley–Zygmund inequality at level `0`, with the moments of the flow put in
+  have hmoment := one_sub_sq_mul_sq_integral_le_integral_sq_mul_measureReal_lt
     (μ := T.percolationLaw p) (Z := T.clusterFlow θ n) (θ := 0)
     (.of_forall fun ω ↦ sum_nonneg fun y _ ↦ Set.indicator_nonneg (fun _ _ ↦ (θ y).coe_nonneg) ω)
     (memLp_clusterFlow p n) prob_le_one le_rfl zero_le_one
-  simp only [zero_mul] at hpz
-  rw [hθ.integral_clusterFlow p hn, integral_clusterFlow_sq hp0, sub_zero, one_pow, one_mul,
-    mul_pow, mul_assoc] at hpz
-  have hpz := le_of_mul_le_mul_left hpz (by positivity)
+  simp only [zero_mul, hθ.integral_clusterFlow p hn, integral_clusterFlow_sq hp0] at hmoment
+  have hpz : s ^ 2 ≤ (∑ y ∈ (T.finite_setOf_isVertex_length n).toFinset,
+      ∑ y' ∈ (T.finite_setOf_isVertex_length n).toFinset,
+        (θ y : ℝ) * θ y' * (p : ℝ)⁻¹ ^ y.commonPrefixLength y') *
+      (T.percolationLaw p).real {ω | 0 < T.clusterFlow θ n ω} := by
+    refine le_of_mul_le_mul_left ?_ (show 0 < ((p : ℝ) ^ n) ^ 2 by positivity)
+    linear_combination hmoment
   have hpair := hθ.sum_sum_pow_commonPrefixLength_le_of_lt (inv_nonneg.2 hp.le) hpt hcap hn
   have hq : (p : ℝ)⁻¹ / (t - (p : ℝ)⁻¹) = (t * p - 1)⁻¹ := by
     have := sub_ne_zero.2 hpt.ne'

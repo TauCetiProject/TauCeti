@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Tree.Cutset
 public import TauCeti.Probability.Distributions.SetBernoulli
+public import TauCeti.Probability.Percolation.CriticalParameter
 public import TauCeti.Probability.StochasticOrder.UpperSets
 
 import TauCeti.Data.List.Prefix.Finset
@@ -20,11 +21,12 @@ non-root vertices of `T`. In Bernoulli(`p`) bond percolation each edge is open w
 independently: the configuration is Mathlib's Bernoulli random set of the non-root vertices.
 
 The open cluster of the root is the set of vertices all of whose non-root prefixes are open, and
-the percolation probability `θ_T(p)` is the probability that this cluster is infinite. These are
-the tree analogues of `TauCeti.bondPercolation` and `TauCeti.percolationProb` on `ℤ^d`. Since the
-open cluster is closed under prefixes, it is infinite exactly when it reaches every depth; this
-gives measurability of the event and the approximation of `θ_T(p)` by the probabilities of reaching
-depth `n`, which only depend on the generation `n` of `T`.
+the percolation probability `θ_T(p)` is the probability that this cluster is infinite. The critical
+probability `p_c(T)` is the supremum of the parameters with `θ_T(p) = 0`. These are the tree
+analogues of `TauCeti.bondPercolation`, `TauCeti.percolationProb` and `TauCeti.criticalProb` on
+`ℤ^d`. Since the open cluster is closed under prefixes, it is infinite exactly when it reaches every
+depth; this gives measurability of the event and the approximation of `θ_T(p)` by the probabilities
+of reaching depth `n`, which only depend on the generation `n` of `T`.
 
 ## Main definitions
 
@@ -34,6 +36,7 @@ depth `n`, which only depend on the generation `n` of `T`.
 * `TauCeti.LocallyFiniteTree.reachLevel T n`: the event that the open cluster of the root has a
   vertex of depth `n`.
 * `TauCeti.LocallyFiniteTree.percolationProb T p`: the percolation probability `θ_T(p)`.
+* `TauCeti.LocallyFiniteTree.criticalProb T`: the critical probability `p_c(T)`.
 
 ## Main statements
 
@@ -54,6 +57,9 @@ depth `n`, which only depend on the generation `n` of `T`.
   `θ_T(1) = 1` on an infinite one.
 * `TauCeti.LocallyFiniteTree.ofReal_percolationProb_le_tsum`: the first-moment bound
   `θ_T(p) ≤ ∑_{x ∈ C} p ^ |x|` for every cutset `C`.
+* `TauCeti.LocallyFiniteTree.percolationProb_eq_zero_of_lt_criticalProb`,
+  `TauCeti.LocallyFiniteTree.percolationProb_pos_of_criticalProb_lt`: `θ_T(p) = 0` below `p_c(T)`
+  and `0 < θ_T(p)` above it.
 
 ## References
 
@@ -384,5 +390,54 @@ theorem ofReal_percolationProb_le_tsum (p : I) {C : Set (List ℕ)} (hC : T.IsCu
   refine (measure_mono hsub).trans <| (measure_iUnion_le _).trans <|
     tsum_le_tsum fun x ↦ ?_
   rw [percolationLaw_setOf_mem_rootCluster p (hC.isVertex x.property)]
+
+/-! ### The critical probability -/
+
+variable (T) in
+/-- The critical probability `p_c(T)`: the supremum of the parameters `p ∈ [0, 1]` with
+`θ_T(p) = 0`. -/
+noncomputable def criticalProb : ℝ :=
+  criticalParam T.percolationProb
+
+variable (T) in
+theorem criticalProb_def :
+    T.criticalProb = sSup (Subtype.val '' {p : I | T.percolationProb p = 0}) :=
+  criticalParam_def _
+
+/-- Every parameter with `θ_T(p) = 0` is at most `p_c(T)`. -/
+theorem le_criticalProb {p : I} (hp : T.percolationProb p = 0) : (p : ℝ) ≤ T.criticalProb :=
+  le_criticalParam hp
+
+/-- `p_c(T)` is at most every bound on the parameters with `θ_T(p) = 0`. -/
+theorem criticalProb_le {a : ℝ} (h : ∀ p : I, T.percolationProb p = 0 → (p : ℝ) ≤ a) :
+    T.criticalProb ≤ a :=
+  criticalParam_le T.percolationProb_zero h
+
+variable (T) in
+/-- The critical probability is nonnegative. -/
+theorem criticalProb_nonneg : 0 ≤ T.criticalProb :=
+  criticalParam_nonneg _
+
+variable (T) in
+/-- The critical probability is at most one. -/
+theorem criticalProb_le_one : T.criticalProb ≤ 1 :=
+  criticalParam_le_one _
+
+/-- Below the critical probability the open cluster of the root is almost surely finite: if
+`p < p_c(T)` then `θ_T(p) = 0`. -/
+theorem percolationProb_eq_zero_of_lt_criticalProb {p : I} (hp : (p : ℝ) < T.criticalProb) :
+    T.percolationProb p = 0 :=
+  eq_zero_of_lt_criticalParam T.percolationProb_mono T.percolationProb_zero hp
+
+/-- Above the critical probability the open cluster of the root is infinite with positive
+probability: if `p_c(T) < p` then `0 < θ_T(p)`. -/
+theorem percolationProb_pos_of_criticalProb_lt {p : I} (hp : T.criticalProb < p) :
+    0 < T.percolationProb p :=
+  pos_of_criticalParam_lt T.percolationProb_mono T.percolationProb_zero hp
+
+/-- On a finite tree `θ_T` vanishes identically, so `p_c(T) = 1`. -/
+theorem criticalProb_eq_one_of_isFinite (hT : T.IsFinite) : T.criticalProb = 1 :=
+  T.criticalProb_le_one.antisymm <| by
+    simpa using le_criticalProb (percolationProb_eq_zero_of_isFinite hT 1)
 
 end TauCeti.LocallyFiniteTree

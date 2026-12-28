@@ -13,20 +13,17 @@ import TauCeti.Probability.Percolation.Tree.SecondMoment
 /-!
 # Lyons's theorem on percolation on trees
 
-The critical probability `p_c(T)` of a locally finite plane tree `T` is the supremum of the
-parameters `p` at which the open cluster of the root is almost surely finite in Bernoulli(`p`) bond
-percolation. Lyons's theorem computes it from the branching number `br T`: the root almost surely
-does not percolate when `p * br T < 1`, it percolates with positive probability when
-`1 < p * br T`, and so `p_c(T) = 1 / br T` on an infinite tree, with `1 / ∞ = 0`. The tree need not
-have bounded degrees. The behaviour at `p * br T = 1` depends on the tree and is not treated here.
+The critical probability `p_c(T)` of a locally finite plane tree `T`,
+`TauCeti.LocallyFiniteTree.criticalProb`, is the supremum of the parameters `p` at which the open
+cluster of the root is almost surely finite in Bernoulli(`p`) bond percolation. Lyons's theorem
+computes it from the branching number `br T`: the root almost surely does not percolate when
+`p * br T < 1`, it percolates with positive probability when `1 < p * br T`, and so
+`p_c(T) = 1 / br T` on an infinite tree, with `1 / ∞ = 0`. The tree need not have bounded degrees.
+The behaviour at `p * br T = 1` depends on the tree and is not treated here.
 
 Below the threshold the cutset sums `∑_{x ∈ C} p ^ |x|` have infimum `0`, and each of them bounds
 `θ_T(p)`. Above it `T` carries a flow of positive strength bounded by `(t ^ |x|)⁻¹` for some
 `t > 1 / p`, and the weighted second-moment bound applies.
-
-## Main definitions
-
-* `TauCeti.LocallyFiniteTree.criticalProb T`: the critical probability `p_c(T)`.
 
 ## Main statements
 
@@ -51,61 +48,7 @@ open scoped ENNReal NNReal
 
 namespace TauCeti.LocallyFiniteTree
 
-variable (T : LocallyFiniteTree)
-
-/-! ### The critical probability -/
-
-/-- The critical probability `p_c(T)`: the supremum of the parameters `p ∈ [0, 1]` with
-`θ_T(p) = 0`. -/
-noncomputable def criticalProb : ℝ :=
-  sSup (Subtype.val '' {p : I | T.percolationProb p = 0})
-
-theorem criticalProb_def :
-    T.criticalProb = sSup (Subtype.val '' {p : I | T.percolationProb p = 0}) :=
-  (rfl)
-
-variable {T}
-
-/-- Every parameter with `θ_T(p) = 0` is at most `p_c(T)`. -/
-theorem le_criticalProb {p : I} (hp : T.percolationProb p = 0) : (p : ℝ) ≤ T.criticalProb :=
-  le_csSup ⟨1, by rintro _ ⟨q, -, rfl⟩; exact unitInterval.le_one q⟩ ⟨p, hp, rfl⟩
-
-/-- `p_c(T)` is at most every bound on the parameters with `θ_T(p) = 0`. -/
-theorem criticalProb_le {a : ℝ} (h : ∀ p : I, T.percolationProb p = 0 → (p : ℝ) ≤ a) :
-    T.criticalProb ≤ a :=
-  csSup_le ⟨0, 0, T.percolationProb_zero, rfl⟩ (by rintro _ ⟨p, hp, rfl⟩; exact h p hp)
-
-variable (T) in
-/-- The critical probability is nonnegative. -/
-theorem criticalProb_nonneg : 0 ≤ T.criticalProb :=
-  le_criticalProb (p := 0) T.percolationProb_zero
-
-variable (T) in
-/-- The critical probability is at most one. -/
-theorem criticalProb_le_one : T.criticalProb ≤ 1 :=
-  criticalProb_le fun p _ ↦ unitInterval.le_one p
-
-/-- Below the critical probability the open cluster of the root is almost surely finite: if
-`p < p_c(T)` then `θ_T(p) = 0`. -/
-theorem percolationProb_eq_zero_of_lt_criticalProb {p : I} (hp : (p : ℝ) < T.criticalProb) :
-    T.percolationProb p = 0 := by
-  rw [criticalProb_def] at hp
-  obtain ⟨_, ⟨q, hq, rfl⟩, hpq⟩ :=
-    exists_lt_of_lt_csSup (.image _ ⟨0, T.percolationProb_zero⟩) hp
-  exact le_antisymm (hq ▸ T.percolationProb_mono hpq.le) (T.percolationProb_nonneg p)
-
-/-- Above the critical probability the open cluster of the root is infinite with positive
-probability: if `p_c(T) < p` then `0 < θ_T(p)`. -/
-theorem percolationProb_pos_of_criticalProb_lt {p : I} (hp : T.criticalProb < p) :
-    0 < T.percolationProb p :=
-  (T.percolationProb_nonneg p).lt_of_ne' fun h ↦ (le_criticalProb h).not_gt hp
-
-/-- On a finite tree `θ_T` vanishes identically, so `p_c(T) = 1`. -/
-theorem criticalProb_eq_one_of_isFinite (hT : T.IsFinite) : T.criticalProb = 1 :=
-  T.criticalProb_le_one.antisymm <| by
-    simpa using le_criticalProb (percolationProb_eq_zero_of_isFinite hT 1)
-
-/-! ### Lyons's theorem -/
+variable {T : LocallyFiniteTree}
 
 /-- **Lyons's theorem, the subcritical phase** (Lyons–Peres, Theorem 5.15): if `p * br T < 1`, then
 the open cluster of the root is almost surely finite. -/
@@ -120,10 +63,7 @@ theorem percolationProb_eq_zero_of_mul_branchingNumber_lt_one {p : I}
     rwa [← one_div, ENNReal.lt_div_iff_mul_lt (.inl hp0') (.inl ENNReal.ofReal_ne_top), mul_comm]
   have hinf : (⨅ (C : Set (List ℕ)) (_ : T.IsCutset C),
       ∑' x : C, ENNReal.ofReal p ^ (x : List ℕ).length) = 0 := by
-    by_contra h
-    rw [branchingNumber_def] at hbr
-    refine hbr.not_ge (le_sSup ?_)
-    simpa only [Set.mem_ofPred_eq, inv_inv] using pos_iff_ne_zero.2 h
+    simpa only [inv_inv] using iInf_isCutset_tsum_eq_zero_of_branchingNumber_lt hbr
   refine le_antisymm (ENNReal.ofReal_eq_zero.1 (nonpos_iff_eq_zero.1 ?_))
     (T.percolationProb_nonneg p)
   rw [← hinf, ← unitInterval.coe_toNNReal, ENNReal.ofReal_coe_nnreal]

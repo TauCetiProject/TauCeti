@@ -133,9 +133,14 @@ theorem percolationProb_prune_const (b : ℕ) (p : I) :
     filter_upwards [treePercolation_ae_le_kAryTree p] with G hG
     simp only [Set.mem_ofPred_eq, supp_connectedComponentMk_nil_eq hG, Set.mem_preimage, E]
   have hlaw := hasLaw_setOf_adj_treePercolation b p
-  rw [measureReal_congr hgraph, percolationProb_def, hplane, measureReal_def, measureReal_def,
-    ← Measure.map_apply hedge hE, ← Measure.map_apply_of_aemeasurable hlaw.aemeasurable hE,
-    hlaw.map_eq, percolationLaw_def, map_preimage_setBernoulli, huniv]
+  have hleft : (prune fun _ ↦ b).percolationProb p = setBer(Set.univ, p).real E := by
+    rw [percolationProb_def, hplane, ← map_measureReal_apply hedge hE, percolationLaw_def,
+      map_preimage_setBernoulli, huniv]
+  have hright : (treePercolation b p).real {G | (G.connectedComponentMk []).supp.Infinite} =
+      setBer(Set.univ, p).real E := by
+    rw [measureReal_congr hgraph, ← map_measureReal_apply_of_aemeasurable hlaw.aemeasurable hE,
+      hlaw.map_eq]
+  rw [hleft, hright]
 
 /-- The critical probability of the complete `b`-ary plane tree is `b⁻¹` for `b ≠ 0`. -/
 @[simp]
