@@ -58,23 +58,24 @@ end CategoryWithCofibrations
 
 namespace ModelCategory
 
-/-- Trivial fibrations are determined by the cofibrations. -/
-lemma trivialFibrations_eq (M₁ M₂ : ModelCategory C)
-    (hcof : (letI := M₁; cofibrations C) = (letI := M₂; cofibrations C)) :
-    (letI := M₁; trivialFibrations C) = (letI := M₂; trivialFibrations C) := by
-  calc
-    (letI := M₁; trivialFibrations C) = (letI := M₁; (cofibrations C).rlp) := by
-      let _ := M₁
-      exact (cofibrations_rlp C).symm
-    _ = (letI := M₂; (cofibrations C).rlp) := by rw [hcof]
-    _ = (letI := M₂; trivialFibrations C) := by
-      let _ := M₂
-      exact cofibrations_rlp C
+/-- If every cofibration of `M₂` is a cofibration of `M₁`, then every trivial fibration of `M₁` is a
+trivial fibration of `M₂`. -/
+lemma trivialFibrations_le_of_cofibrations_ge (M₁ M₂ : ModelCategory C)
+    (hcof : (letI := M₂; cofibrations C) ≤ (letI := M₁; cofibrations C)) :
+    (letI := M₁; trivialFibrations C) ≤ (letI := M₂; trivialFibrations C) := by
+  have h₁ : (letI := M₁; (cofibrations C).rlp) = (letI := M₁; trivialFibrations C) := by
+    let _ := M₁
+    exact cofibrations_rlp C
+  have h₂ : (letI := M₂; (cofibrations C).rlp) = (letI := M₂; trivialFibrations C) := by
+    let _ := M₂
+    exact cofibrations_rlp C
+  rw [← h₁, ← h₂]
+  exact antitone_rlp hcof
 
-/-- If two model structures have the same cofibrations and `Z` is fibrant in the first, then maps
-`X ⟶ Z` that are right homotopic in the first are right homotopic in the second. -/
-lemma rightHomotopyRel_of_cofibrations_eq (M₁ M₂ : ModelCategory C)
-    (hcof : (letI := M₁; cofibrations C) = (letI := M₂; cofibrations C))
+/-- If every cofibration of `M₂` is a cofibration of `M₁` and `Z` is fibrant in `M₁`, then maps
+`X ⟶ Z` that are right homotopic in `M₁` are right homotopic in `M₂`. -/
+lemma rightHomotopyRel_of_cofibrations_ge (M₁ M₂ : ModelCategory C)
+    (hcof : (letI := M₂; cofibrations C) ≤ (letI := M₁; cofibrations C))
     {X Z : C} (hZ : letI := M₁; IsFibrant Z)
     {f g : X ⟶ Z} (h : letI := M₁; RightHomotopyRel f g) :
     letI := M₂; RightHomotopyRel f g := by
@@ -83,8 +84,7 @@ lemma rightHomotopyRel_of_cofibrations_eq (M₁ M₂ : ModelCategory C)
   obtain ⟨P, hP, ⟨h⟩⟩ := h.exists_good_pathObject
   let _ : P.IsGood := hP
   -- The projection `P.p₀` is a trivial fibration for `M₁`, hence for `M₂`, and `P.ι` is a section.
-  have hp₀ := mem_trivialFibrations P.p₀
-  rw [trivialFibrations_eq M₁ M₂ hcof] at hp₀
+  have hp₀ := trivialFibrations_le_of_cofibrations_ge M₁ M₂ hcof _ (mem_trivialFibrations P.p₀)
   have hι : (letI := M₂; WeakEquivalence P.ι) := by
     let _ := M₂
     let _ : WeakEquivalence P.p₀ := ((mem_trivialFibrations_iff P.p₀).1 hp₀).2
@@ -103,8 +103,8 @@ def rightHomotopyClassEquivOfCofibrationsEq (M₁ M₂ : ModelCategory C)
     {X Z : C} (hZ₁ : letI := M₁; IsFibrant Z) (hZ₂ : letI := M₂; IsFibrant Z) :
     (letI := M₁; RightHomotopyClass X Z) ≃ (letI := M₂; RightHomotopyClass X Z) :=
   Quot.congrRight fun _ _ ↦
-    ⟨rightHomotopyRel_of_cofibrations_eq M₁ M₂ hcof hZ₁,
-      rightHomotopyRel_of_cofibrations_eq M₂ M₁ hcof.symm hZ₂⟩
+    ⟨rightHomotopyRel_of_cofibrations_ge M₁ M₂ hcof.ge hZ₁,
+      rightHomotopyRel_of_cofibrations_ge M₂ M₁ hcof.le hZ₂⟩
 
 @[simp]
 lemma rightHomotopyClassEquivOfCofibrationsEq_mk (M₁ M₂ : ModelCategory C)
@@ -202,9 +202,9 @@ lemma weakEquivalences_le_of_cofibrations_eq_of_fibrantObjects_ge (M₁ M₂ : M
   have hpY₁ : trivialFibrations C pY := mem_trivialFibrations pY
   have hf₀₂ := weakEquivalence_of_cofibrations_eq_of_fibrantObjects_ge_of_isCofibrant
     M₁ M₂ hcof hfib hX hY f₀ hf₀
-  have htf := trivialFibrations_eq M₁ M₂ hcof
-  have hpX₂ : (letI := M₂; trivialFibrations C pX) := by rw [← htf]; exact hpX₁
-  have hpY₂ : (letI := M₂; trivialFibrations C pY) := by rw [← htf]; exact hpY₁
+  have htf := trivialFibrations_le_of_cofibrations_ge M₁ M₂ hcof.ge
+  have hpX₂ : (letI := M₂; trivialFibrations C pX) := htf pX hpX₁
+  have hpY₂ : (letI := M₂; trivialFibrations C pY) := htf pY hpY₁
   let _ := M₂
   let _ : WeakEquivalence pX := ((mem_trivialFibrations_iff pX).1 hpX₂).2
   let _ : WeakEquivalence pY := ((mem_trivialFibrations_iff pY).1 hpY₂).2
