@@ -32,7 +32,7 @@ trace form `-½ tr (A_X A_Y)` of the orthogonal Lie algebra
 
 The same coordinates diagonalize `⋀² f` when `f` is diagonal in `b` with eigenvalues `μₚ`:
 `⟪(⋀² f) x, y⟫ = ½ ∑ₚ ∑_q μₚ μ_q ⟪x, bₚ ∧ b_q⟫ ⟪y, bₚ ∧ b_q⟫`
-(`OrthonormalBasis.inner_map_two_of_forall_apply_eq_smul`).
+(`OrthonormalBasis.inner_exteriorPower_map_two_of_forall_apply_eq_smul`).
 -/
 
 public section
@@ -109,7 +109,7 @@ theorem sum_sum_inner_ιMulti_two_mul_inner_ιMulti_two (b : OrthonormalBasis ι
 
 /-- **`⋀² f` in an eigenbasis.** If `f` is diagonal in the orthonormal basis `(bₚ)` with
 eigenvalues `μₚ`, then `⟪(⋀² f) x, y⟫ = ½ ∑ₚ ∑_q μₚ μ_q ⟪x, bₚ ∧ b_q⟫ ⟪y, bₚ ∧ b_q⟫`. -/
-theorem inner_map_two_of_forall_apply_eq_smul (b : OrthonormalBasis ι ℝ E)
+theorem inner_exteriorPower_map_two_of_forall_apply_eq_smul (b : OrthonormalBasis ι ℝ E)
     {f : Module.End ℝ E} {μ : ι → ℝ} (hf : ∀ p, f (b p) = μ p • b p) (x y : ⋀[ℝ]^2 E) :
     ⟪map 2 f x, y⟫ = (1 / 2 : ℝ) * ∑ p, ∑ q,
       μ p * μ q * (⟪x, ιMulti ℝ 2 ![b p, b q]⟫ * ⟪y, ιMulti ℝ 2 ![b p, b q]⟫) := by

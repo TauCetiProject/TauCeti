@@ -188,7 +188,7 @@ theorem inner_bivectorSharp_self_of_forall_apply_eq_smul {ι : Type*} [Fintype �
     ⟪bivectorSharp R R ω, η⟫ = (1 / 2 : ℝ) * ∑ p, ∑ q, μ p * μ q *
       (⟪ω, bivectorAd (ιMulti ℝ 2 ![φ p, φ q])⟫ * ⟪η, bivectorAd (ιMulti ℝ 2 ![φ p, φ q])⟫) := by
   rw [bivectorSharp_self, LinearMap.comp_apply, LinearMap.comp_apply,
-    ← LinearMap.adjoint_inner_right, φ.inner_map_two_of_forall_apply_eq_smul hR]
+    ← LinearMap.adjoint_inner_right, φ.inner_exteriorPower_map_two_of_forall_apply_eq_smul hR]
   simp only [LinearMap.adjoint_inner_left]
 
 /-- The inequality behind Hamilton's eigenvalue inequality for the sharp product. Let `c` be an
