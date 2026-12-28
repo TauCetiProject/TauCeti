@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Module.ProjectiveLattice
 public import TauCeti.RingTheory.Grassmannian.SMulTop
-import TauCeti.RingTheory.Ideal.Operations
 
 /-!
 # Sublattices from points of a Grassmannian
@@ -18,15 +17,10 @@ quotient of `Λ ⧸ ϖ Λ` which is finite projective of rank `k` over `B ⧸ (�
 Grassmannian, the kernel of the map from `Λ` to this quotient is again a finite projective lattice
 in `V`. It lies between `ϖ Λ` and `Λ`.
 
-For the standard lattice `Bᶥ ⊆ Kᶥ`, the quotient `Λ ⧸ ϖ Λ` is `(B ⧸ (ϖ))ᶥ`. This holds for every
-ideal in place of `(ϖ)`.
-
 ## Main definitions
 
 * `TauCeti.ProjectiveLattice.ofGrassmannian`: the sublattice of `Λ` which is the kernel of a finite
   projective quotient of `Λ ⧸ ϖ Λ`.
-* `TauCeti.ProjectiveLattice.standardQuotientEquiv`: the reduction of the standard lattice modulo an
-  ideal `I` is `(B ⧸ I)ᶥ`.
 -/
 
 public section
@@ -63,43 +57,5 @@ def ofGrassmannian : ProjectiveLattice B K V where
 theorem toSubmodule_ofGrassmannian :
     (ofGrassmannian hϖ hK Λ x).toSubmodule = x.comapMkQ.map Λ.toSubmodule.subtype :=
   (rfl)
-
-section Standard
-
-variable {B : Type*} (K : Type*) [CommRing B] [CommRing K] [Algebra B K] [FaithfulSMul B K]
-  (I : Ideal B) (ι : Type*) [Finite ι]
-
-/-- **The reduction of the standard lattice.** For an ideal `I` of `B`, the quotient of the standard
-lattice `Bᶥ ⊆ Kᶥ` by its multiple by `I` is `(B ⧸ I)ᶥ`. -/
-noncomputable def standardQuotientEquiv :
-    ((standard B K ι).toSubmodule ⧸ I • (⊤ : Submodule B (standard B K ι).toSubmodule)) ≃ₗ[B ⧸ I]
-      (ι → B ⧸ I) :=
-  let f : (standard B K ι).toSubmodule →ₗ[B] ι → B ⧸ I :=
-    (Algebra.linearMap B (B ⧸ I)).compLeft ι ∘ₗ (standardEquiv B K ι).symm.toLinearMap
-  have hf : Function.Surjective f := by
-    rw [LinearMap.coe_comp]
-    exact Ideal.Quotient.mk_surjective.comp_left.comp (standardEquiv B K ι).symm.surjective
-  have hker : I • (⊤ : Submodule B (standard B K ι).toSubmodule) = LinearMap.ker f := by
-    have h : I • (⊤ : Submodule B (standard B K ι).toSubmodule) =
-        (I • (⊤ : Submodule B (ι → B))).map (standardEquiv B K ι).toLinearMap := by
-      rw [Submodule.map_smul'', Submodule.map_top, LinearEquiv.range]
-    ext x
-    rw [h, Submodule.mem_map_equiv, Ideal.mem_smul_top_pi_iff]
-    simp [f, funext_iff, Ideal.Quotient.eq_zero_iff_mem]
-  ((Submodule.quotEquivOfEq _ _ hker).trans
-    (f.quotKerEquivOfSurjective hf)).extendScalarsOfSurjective Ideal.Quotient.mk_surjective
-
-/-- `standardQuotientEquiv` sends the class of the vector of the standard lattice with coordinates
-`x i` to the vector with coordinates `x i` modulo `I`. -/
-@[simp]
-theorem standardQuotientEquiv_mk_standardEquiv (x : ι → B) :
-    standardQuotientEquiv K I ι (Submodule.Quotient.mk (standardEquiv B K ι x)) =
-      fun i ↦ Ideal.Quotient.mk I (x i) := by
-  rw [standardQuotientEquiv, LinearEquiv.extendScalarsOfSurjective_apply, LinearEquiv.trans_apply,
-    Submodule.quotEquivOfEq_mk, LinearMap.quotKerEquivOfSurjective_apply_mk]
-  ext i
-  simp
-
-end Standard
 
 end TauCeti.ProjectiveLattice

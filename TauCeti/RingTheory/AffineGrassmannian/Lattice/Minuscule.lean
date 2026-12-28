@@ -8,7 +8,10 @@ module
 public import TauCeti.Algebra.Module.ProjectiveLattice.Minuscule
 public import TauCeti.RingTheory.AffineGrassmannian.Lattice.RelativePosition
 public import TauCeti.RingTheory.Grassmannian.CoordinateSubspace
+import TauCeti.Algebra.Notation.Indicator
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
+import TauCeti.RingTheory.Grassmannian.BaseChange
+import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
 # The Białynicki–Birula isomorphism for minuscule lattices
@@ -23,11 +26,15 @@ This file treats the minuscule case: the lattices `Λ` with `ξ Bⁿ ⊆ Λ ⊆ 
 finite projective of rank `k` over `B ⧸ (ξ)`. For these `Fil^m` is zero for `m < 0` and everything
 for `m ≥ 1`, and `Fil^0` is a direct summand with quotient of rank `k`. Sending `Λ` to `Fil^0` is a
 bijection onto the points of the Grassmannian of quotients of rank `k` of `(B ⧸ ξ)ⁿ`
-(`TauCeti.ProjectiveLattice.bialynickiBirulaEquiv`). It is equivariant for `GLₙ(B)` and compatible
-with base change along arbitrary maps `B → B'`.
+(`TauCeti.ProjectiveLattice.bialynickiBirulaEquiv`). It is equivariant for `GLₙ(B)`. If `K` is the
+localization of `B` at a submonoid `S`, it is also compatible with base change along maps `B → B'`,
+which need not be flat, to the localization `K'` of `B'` at the image of `S`, provided that
+`B' → K'` is injective.
 
 Over a local ring `B`, the lattices in question are the ones in relative
 position `μ` to `Bⁿ`, for the cocharacter `μ` with `k` entries `1` and all others `0`
+(`TauCeti.ProjectiveLattice.isMinusculeModification_standard_iff_hasRelativePosition`). If moreover
+`K` is a localization of `B`, the same holds with any lattice in place of `Bⁿ`
 (`TauCeti.ProjectiveLattice.isMinusculeModification_iff_hasRelativePosition`). So for `B = B_dR⁺(C)`
 the bijection is the Białynicki–Birula isomorphism on `C`-points, from the open Schubert cell of the
 minuscule cocharacter `μ` of `GLₙ` to a Grassmannian.
@@ -45,11 +52,15 @@ minuscule cocharacter `μ` of `GLₙ` to a Grassmannian.
   `TauCeti.ProjectiveLattice.IsMinusculeModification.latticeFiltration_eq_top`: the other steps.
 * `TauCeti.ProjectiveLattice.toSubmodule_bialynickiBirulaEquiv_smul`: equivariance for `GLₙ(B)`.
 * `TauCeti.ProjectiveLattice.toSubmodule_bialynickiBirulaEquiv_baseChange`: compatibility with base
-  change.
+  change of lattices, for `K` a localization of `B` and `K'` the corresponding localization of `B'`.
 * `TauCeti.ProjectiveLattice.coe_bialynickiBirulaEquiv_symm_coordinateSubspacePoint`: coordinate
   subspaces correspond to diagonal lattices.
-* `TauCeti.ProjectiveLattice.isMinusculeModification_iff_hasRelativePosition`: over a local ring,
-  minuscule modifications are the lattices of minuscule relative position.
+* `TauCeti.ProjectiveLattice.isMinusculeModification_standard_iff_hasRelativePosition`: over a local
+  ring `B`, the minuscule modifications of `Bⁿ` are the lattices of minuscule relative position to
+  `Bⁿ`.
+* `TauCeti.ProjectiveLattice.isMinusculeModification_iff_hasRelativePosition`: over a local ring `B`
+  of which `K` is a localization, the minuscule modifications of any lattice `Λ` are the lattices of
+  minuscule relative position to `Λ`.
 
 ## References
 
@@ -180,7 +191,7 @@ variable [Finite n] {k : ℕ} {B' K' : Type*} [CommRing B'] [CommRing K'] [Algeb
   [FaithfulSMul B' K']
 
 /-- The base change along `B → B'` of a minuscule modification of `Bⁿ` is a minuscule modification
-of `B'ⁿ`. -/
+of `B'ⁿ`, for `K` a localization of `B` and `K'` the corresponding localization of `B'`. -/
 theorem IsMinusculeModification.baseChange_standard {Λ : ProjectiveLattice B K (n → K)}
     (h : IsMinusculeModification ξ k (standard B K n) Λ) :
     IsMinusculeModification (algebraMap B B' ξ) k (standard B' K' n)
@@ -188,56 +199,36 @@ theorem IsMinusculeModification.baseChange_standard {Λ : ProjectiveLattice B K 
   rw [← ProjectiveLattice.baseChange_standard (K := K) S n]
   exact h.baseChange S _
 
-/-- **Base change.** For any map `B → B'`, the point attached to the base change of `Λ` is the span
-over `B' ⧸ (ξ)` of the image of the point attached to `Λ`. -/
+/-- **Base change.** Let `B → B'` be a map of commutative rings, `K` the localization of `B` at `S`
+and `K'` the localization of `B'` at the image of `S`, with `B' → K'` injective. The point attached
+to the base change of `Λ` is the span over `B' ⧸ (ξ)` of the image of the point attached to `Λ`. The
+map `B → B'` need not be flat. -/
 theorem toSubmodule_bialynickiBirulaEquiv_baseChange (hξ : IsUnit (algebraMap B K ξ))
-    (hξ' : IsUnit (algebraMap B' K' (algebraMap B B' ξ))) {Λ : ProjectiveLattice B K (n → K)}
-    (h : IsMinusculeModification ξ k (standard B K n) Λ) :
-    (bialynickiBirulaEquiv k hξ' ⟨_, h.baseChange_standard (B' := B') (K' := K') S⟩).toSubmodule =
+    {Λ : ProjectiveLattice B K (n → K)} (h : IsMinusculeModification ξ k (standard B K n) Λ) :
+    (bialynickiBirulaEquiv k (by
+        rw [← IsScalarTower.algebraMap_apply B B' K', IsScalarTower.algebraMap_apply B K K']
+        exact hξ.map (algebraMap K K'))
+      ⟨_, h.baseChange_standard (B' := B') (K' := K') S⟩).toSubmodule =
       Submodule.span (B' ⧸ Ideal.span {algebraMap B B' ξ})
         ((fun (y : n → B ⧸ Ideal.span {ξ}) i ↦ Ideal.quotientMap (Ideal.span {algebraMap B B' ξ})
             (algebraMap B B') (Ideal.span_singleton_le_iff_mem _ |>.2
               (Ideal.mem_span_singleton_self _)) (y i)) ''
           (bialynickiBirulaEquiv k hξ ⟨Λ, h⟩).toSubmodule) := by
-  refine le_antisymm (fun y hy ↦ ?_) (Submodule.span_le.2 ?_)
-  · obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective.comp_left y
-    have hx := (mk_mem_bialynickiBirulaEquiv_iff hξ').1 hy
-    rw [← mem_toSubmodule, toSubmodule_baseChange] at hx
-    set M : Submodule (B' ⧸ Ideal.span {algebraMap B B' ξ})
-      (n → B' ⧸ Ideal.span {algebraMap B B' ξ}) := Submodule.span _ _
-    -- Every vector in the span of the image of `Λ` has integral coordinates with reduction in `M`.
-    have key (v : n → K') (hv : v ∈ Submodule.span B'
-        ((Algebra.linearMap K K').compLeft n '' (Λ : Set (n → K)))) :
-        ∃ x' : n → B', (fun i ↦ algebraMap B' K' (x' i)) = v ∧
-          (fun i ↦ Ideal.Quotient.mk (Ideal.span {algebraMap B B' ξ}) (x' i)) ∈ M := by
-      induction hv using Submodule.span_induction with
-      | mem v hv =>
-        obtain ⟨v, hv, rfl⟩ := hv
-        choose x hx using mem_standard.1 (h.le hv)
-        obtain rfl : (fun i ↦ algebraMap B K (x i)) = v := funext hx
-        exact ⟨fun i ↦ algebraMap B B' (x i),
-          by ext i; simp [← IsScalarTower.algebraMap_apply], Submodule.subset_span
-            ⟨_, (mk_mem_bialynickiBirulaEquiv_iff hξ (Λ := ⟨Λ, h⟩)).2 hv, by ext i; simp⟩⟩
-      | zero => exact ⟨0, by ext; simp, M.zero_mem⟩
-      | add _ _ _ _ hv hw =>
-        obtain ⟨x, rfl, hx⟩ := hv
-        obtain ⟨y, rfl, hy⟩ := hw
-        exact ⟨x + y, by ext; simp, M.add_mem hx hy⟩
-      | smul b _ _ hv =>
-        obtain ⟨x, rfl, hx⟩ := hv
-        exact ⟨b • x, by ext; simp [Algebra.smul_def], M.smul_mem (Ideal.Quotient.mk _ b) hx⟩
-    obtain ⟨x', hx', h'⟩ := key _ hx
-    obtain rfl : x' = x := funext fun i ↦
-      FaithfulSMul.algebraMap_injective B' K' (congrFun hx' i)
-    exact h'
-  · rintro _ ⟨y, hy, rfl⟩
-    obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective.comp_left y
-    have hx := apply_mem_baseChange (B' := B') S (.finitePow n (.linearMap K K'))
-      ((mk_mem_bialynickiBirulaEquiv_iff hξ).1 hy)
-    refine (mk_mem_bialynickiBirulaEquiv_iff hξ' (x := fun i ↦ algebraMap B B' (x i))).2 ?_
-    convert hx using 1
-    ext i
-    simp [← IsScalarTower.algebraMap_apply]
+  let : Algebra (B ⧸ Ideal.span {ξ}) (B' ⧸ Ideal.span {algebraMap B B' ξ}) :=
+    (Ideal.quotientMap (Ideal.span {algebraMap B B' ξ}) (algebraMap B B')
+      (Ideal.span_singleton_le_iff_mem _ |>.2 (Ideal.mem_span_singleton_self _))).toAlgebra
+  -- Both points have quotients of rank `k`, so it suffices to compare the generators.
+  refine Grassmannian.toSubmodule_eq_span_of_span_le
+    (f := (Algebra.linearMap (B ⧸ Ideal.span {ξ}) (B' ⧸ Ideal.span {algebraMap B B' ξ})).compLeft n)
+    (IsBaseChange.finitePow n (.linearMap _ _)).liftBaseChange_bijective.2 (Submodule.span_le.2 ?_)
+  rintro _ ⟨y, hy, rfl⟩
+  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective.comp_left y
+  have hx := apply_mem_baseChange (B' := B') S (.finitePow n (.linearMap K K'))
+    ((mk_mem_bialynickiBirulaEquiv_iff hξ).1 hy)
+  refine (mk_mem_bialynickiBirulaEquiv_iff _ (x := fun i ↦ algebraMap B B' (x i))).2 ?_
+  convert hx using 1
+  ext i
+  simp [← IsScalarTower.algebraMap_apply]
 
 end BaseChange
 
@@ -249,6 +240,7 @@ variable [Fintype n] [DecidableEq n] {Λ Λ' : ProjectiveLattice B K (n → K)} 
 /-- **Coordinate subspaces and diagonal lattices.** The coordinate subspace of `(B ⧸ ξ)ⁿ` spanned by
 the `eᵢ` with `i ∈ S` corresponds to the diagonal lattice with entry `1` for `i ∈ S` and `ξ` for
 `i ∉ S`. -/
+@[simp]
 theorem coe_bialynickiBirulaEquiv_symm_coordinateSubspacePoint
     (hξ : IsUnit (algebraMap B K ξ)) (S : Finset n) :
     ((bialynickiBirulaEquiv (K := K) _ hξ).symm
@@ -270,13 +262,18 @@ theorem coe_bialynickiBirulaEquiv_symm_coordinateSubspacePoint
   obtain rfl : (fun i ↦ algebraMap B K (x i)) = v := funext hx
   exact ⟨x, rfl, (key x).2 hv⟩
 
-/-- A type with parts at most one is the indicator function of the complement of a set `S`. -/
-private theorem exists_finset_card_compl_eq (hμ : ∀ i, μ i ≤ 1) :
-    ∃ S : Finset n, #Sᶜ = #{i | 0 < μ i} ∧ μ = fun i ↦ if i ∈ S then 0 else 1 := by
-  refine ⟨({i | 0 < μ i} : Finset n)ᶜ, by rw [compl_compl], funext fun i ↦ ?_⟩
-  have := hμ i
-  simp only [mem_compl, mem_filter, mem_univ, true_and]
-  split_ifs <;> omega
+/-- If all entries of `μ` are `0` or `1`, the diagonal lattice of type `μ` corresponds to a
+coordinate subspace. -/
+private theorem exists_symm_coordinateSubspacePoint_eq_diagonal
+    (hξ : IsUnit (algebraMap B K ξ)) (hμ : ∀ i, μ i ≤ 1) :
+    ∃ S : Finset n, #Sᶜ = #{i | 0 < μ i} ∧ ((bialynickiBirulaEquiv (K := K) _ hξ).symm
+      (Grassmannian.coordinateSubspacePoint (B ⧸ Ideal.span {ξ}) S)).val =
+        diagonal (fun i ↦ (μ i : ℤ)) hξ := by
+  obtain ⟨T, rfl⟩ := Set.exists_finset_eq_indicator_one
+    fun i ↦ Nat.le_one_iff_eq_zero_or_eq_one.1 (hμ i)
+  refine ⟨Tᶜ, by simp [Set.indicator_apply, apply_ite (0 < ·)], ?_⟩
+  rw [coe_bialynickiBirulaEquiv_symm_coordinateSubspacePoint]
+  simp [Set.indicator_apply]
 
 /-- If all entries of `μ` are `0` or `1`, a lattice `Λ'` in relative position `μ` to `Λ` is a
 minuscule modification of `Λ`, of rank the number of entries equal to `1`. -/
@@ -284,31 +281,27 @@ theorem HasRelativePosition.isMinusculeModification
     (h : HasRelativePosition hξ (fun i ↦ (μ i : ℤ)) Λ Λ') (hμ : ∀ i, μ i ≤ 1) :
     IsMinusculeModification ξ #{i | 0 < μ i} Λ Λ' := by
   obtain ⟨g, rfl, rfl⟩ := hasRelativePosition_iff.1 h
-  obtain ⟨S, hS, hμS⟩ := exists_finset_card_compl_eq hμ
-  rw [isMinusculeModification_GL_smul_iff, ← hS, hμS,
-    ← coe_bialynickiBirulaEquiv_symm_coordinateSubspacePoint]
+  obtain ⟨S, hS, hSμ⟩ := exists_symm_coordinateSubspacePoint_eq_diagonal hξ hμ
+  rw [isMinusculeModification_GL_smul_iff, ← hS, ← hSμ]
   exact Subtype.property _
 
-/-- **Minuscule modifications and relative position.** Let `B` be a local ring and `K` a
-localization of `B`. If all entries of `μ` are `0` or `1`, the minuscule modifications of `Λ` of
-rank the number of entries equal to `1` are the lattices in relative position `μ` to `Λ`. -/
-theorem isMinusculeModification_iff_hasRelativePosition [IsLocalRing B] (T : Submonoid B)
-    [IsLocalization T K] (hμ : ∀ i, μ i ≤ 1) :
-    IsMinusculeModification ξ #{i | 0 < μ i} Λ Λ' ↔
-      HasRelativePosition hξ (fun i ↦ (μ i : ℤ)) Λ Λ' := by
+/-- **Minuscule modifications of the standard lattice and relative position.** Let `B` be a local
+ring and `B → K` injective. If all entries of `μ` are `0` or `1`, the minuscule modifications of
+`Bⁿ` of rank the number of entries equal to `1` are the lattices in relative position `μ` to
+`Bⁿ`. -/
+theorem isMinusculeModification_standard_iff_hasRelativePosition [IsLocalRing B]
+    (hμ : ∀ i, μ i ≤ 1) :
+    IsMinusculeModification ξ #{i | 0 < μ i} (standard B K n) Λ ↔
+      HasRelativePosition hξ (fun i ↦ (μ i : ℤ)) (standard B K n) Λ := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.isMinusculeModification hμ⟩
-  -- Reduce to `Λ = Bⁿ`, since `GL n K` acts transitively on the lattices.
-  obtain ⟨g, rfl⟩ := exists_GL_smul_standard_eq T Λ
-  obtain ⟨Λ', rfl⟩ := MulAction.surjective g Λ'
-  rw [isMinusculeModification_GL_smul_iff] at h
-  rw [hasRelativePosition_smul_iff, hasRelativePosition_standard_iff]
-  obtain ⟨S, hS, hμS⟩ := exists_finset_card_compl_eq hμ
+  rw [hasRelativePosition_standard_iff]
+  obtain ⟨S, hS, hSμ⟩ := exists_symm_coordinateSubspacePoint_eq_diagonal hξ hμ
   rw [← hS] at h
-  -- The point of the Grassmannian attached to `Λ'` is a translate of a coordinate subspace by an
+  -- The point of the Grassmannian attached to `Λ` is a translate of a coordinate subspace by an
   -- element of `GL n (B ⧸ ξ)`, which lifts to `GL n B`.
   obtain ⟨u, hu⟩ : ∃ u : GL n B, (Grassmannian.coordinateSubspacePoint (B ⧸ Ideal.span {ξ})
       S).toSubmodule.map ((u : Matrix n n B).map (Ideal.Quotient.mk (Ideal.span {ξ}))).mulVecLin =
-        (bialynickiBirulaEquiv _ hξ ⟨Λ', h⟩).toSubmodule := by
+        (bialynickiBirulaEquiv _ hξ ⟨Λ, h⟩).toSubmodule := by
     cases subsingleton_or_nontrivial (B ⧸ Ideal.span {ξ})
     · exact ⟨1, Subsingleton.elim _ _⟩
     have : IsLocalRing (B ⧸ Ideal.span {ξ}) :=
@@ -316,7 +309,7 @@ theorem isMinusculeModification_iff_hasRelativePosition [IsLocalRing B] (T : Sub
     have : IsLocalHom (Ideal.Quotient.mk (Ideal.span {ξ})) :=
       .of_surjective _ Ideal.Quotient.mk_surjective
     obtain ⟨u, hu⟩ := Grassmannian.exists_GL_map_coordinateSubspacePoint_eq S
-      (bialynickiBirulaEquiv _ hξ ⟨Λ', h⟩)
+      (bialynickiBirulaEquiv _ hξ ⟨Λ, h⟩)
     obtain ⟨u, rfl⟩ := GeneralLinearGroup.map_surjective (Ideal.Quotient.mk (Ideal.span {ξ}))
       Ideal.Quotient.mk_surjective u
     exact ⟨u, hu⟩
@@ -327,8 +320,21 @@ theorem isMinusculeModification_iff_hasRelativePosition [IsLocalRing B] (T : Sub
   rw [Subtype.coe_eta, hD, Equiv.apply_symm_apply] at h'
   have := (bialynickiBirulaEquiv (K := K) _ hξ).injective
     (Grassmannian.ext (h'.trans hu))
-  rw [hμS, ← coe_bialynickiBirulaEquiv_symm_coordinateSubspacePoint]
+  rw [← hSμ]
   exact congrArg Subtype.val this
+
+/-- **Minuscule modifications and relative position.** Let `B` be a local ring and `K` a
+localization of `B`. If all entries of `μ` are `0` or `1`, the minuscule modifications of `Λ` of
+rank the number of entries equal to `1` are the lattices in relative position `μ` to `Λ`. -/
+theorem isMinusculeModification_iff_hasRelativePosition [IsLocalRing B] (T : Submonoid B)
+    [IsLocalization T K] (hμ : ∀ i, μ i ≤ 1) :
+    IsMinusculeModification ξ #{i | 0 < μ i} Λ Λ' ↔
+      HasRelativePosition hξ (fun i ↦ (μ i : ℤ)) Λ Λ' := by
+  -- Reduce to `Λ = Bⁿ`, since `GL n K` acts transitively on the lattices.
+  obtain ⟨g, rfl⟩ := exists_GL_smul_standard_eq T Λ
+  obtain ⟨Λ', rfl⟩ := MulAction.surjective g Λ'
+  rw [isMinusculeModification_GL_smul_iff, hasRelativePosition_smul_iff,
+    isMinusculeModification_standard_iff_hasRelativePosition hμ]
 
 end RelativePosition
 

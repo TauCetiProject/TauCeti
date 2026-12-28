@@ -5,13 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Demazure.Resolution.Basic
+public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Perfect
+public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.SchubertBound
 public import TauCeti.RingTheory.AffineGrassmannian.Lattice.Minuscule
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.LocallyCorepresentable
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.Grassmannian
 import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
-import TauCeti.RingTheory.Grassmannian.BaseChange
-import TauCeti.RingTheory.WittVector.Quotient
+import TauCeti.RingTheory.Grassmannian.WittVector
 
 /-!
 # Minuscule Schubert cells in the Witt vector affine Grassmannian
@@ -111,65 +111,7 @@ noncomputable abbrev perfectAlgebraSchubertCellWittLattice :
       ObjectProperty.ιOfLE isPerfectFpAlgebra_le_isReducedFpAlgebra ⋙
         (schubertCellWittLatticeSubfunctor p n μ).toFunctor
 
-variable {k} (S : PerfectFpAlgCat.{u} p k) (d : ℕ)
-
-/-- For a perfect ring `S` with `p = 0`, the isomorphism `W(S) ⧸ (p) ≃ S`. -/
-private noncomputable def quotientPAlgEquiv :
-    (𝕎 S.obj ⧸ Ideal.span {(p : 𝕎 S.obj)}) ≃ₐ[ℤ] S.obj :=
-  have := (CommAlgCat.isPerfectFpAlgebra_iff.mp S.property).1
-  (WittVector.quotientPEquivOfNatCastEqZero S.property.natCast_eq_zero).toIntAlgEquiv
-
-private theorem quotientPAlgEquiv_mk (x : 𝕎 S.obj) :
-    quotientPAlgEquiv S (Ideal.Quotient.mk _ x) = x.coeff 0 := by
-  simp [quotientPAlgEquiv]
-
-/-- The points of the Grassmannian of `(W(S) ⧸ p)ⁿ` over `W(S) ⧸ (p)` are the points of the
-Grassmannian of `S ⊗ kⁿ` over `S`. As `W(S) ⧸ (p)` is not a `k`-algebra, the comparison is made on
-the extensions of scalars of `ℤⁿ`. -/
-private noncomputable def pointEquiv :
-    G(d, Fin n → 𝕎 S.obj ⧸ Ideal.span {(p : 𝕎 S.obj)}; 𝕎 S.obj ⧸ Ideal.span {(p : 𝕎 S.obj)}) ≃
-      G(d, S.obj ⊗[k] (Fin n → k); S.obj) :=
-  ((TensorProduct.piScalarRight ℤ _ _ (Fin n)).symm.grassmannianCongr.trans
-    (Grassmannian.mapEquiv (quotientPAlgEquiv S))).trans
-    ((IsBaseChange.finitePow (Fin n) (.linearMap ℤ k)).grassmannianEquiv S.obj).symm
-
-/-- The identification `A ⊗[k] kⁿ ≃ A ⊗[ℤ] ℤⁿ` is compatible with the coordinates in `Aⁿ`. -/
-private theorem piScalarRight_cancelBaseChange (A : Type*) [CommRing A] [Algebra k A]
-    (z : A ⊗[k] (Fin n → k)) :
-    TensorProduct.piScalarRight ℤ A A (Fin n)
-      ((IsBaseChange.finitePow (Fin n) (.linearMap ℤ k)).cancelBaseChange A A z) =
-        TensorProduct.piScalarRight k A A (Fin n) z := by
-  induction z using (IsBaseChange.finitePow (Fin n) (.linearMap ℤ k)).tensorProduct_induction A with
-  | tmul a m => ext; simp [Algebra.smul_def, mul_comm]
-  | add x y hx hy => rw [map_add, map_add, map_add, hx, hy]
-
-/-- `pointEquiv` is given by the coordinatewise reduction `W(S) → S`. -/
-private theorem mem_pointEquiv_iff
-    {N : G(d, Fin n → 𝕎 S.obj ⧸ Ideal.span {(p : 𝕎 S.obj)};
-      𝕎 S.obj ⧸ Ideal.span {(p : 𝕎 S.obj)})} {z : S.obj ⊗[k] (Fin n → k)} {x : Fin n → 𝕎 S.obj}
-    (hz : TensorProduct.piScalarRight k S.obj S.obj (Fin n) z = fun i ↦ (x i).coeff 0) :
-    z ∈ (pointEquiv S d N).toSubmodule ↔ (fun i ↦ Ideal.Quotient.mk _ (x i)) ∈ N.toSubmodule := by
-  let Q := 𝕎 S.obj ⧸ Ideal.span {(p : 𝕎 S.obj)}
-  let e := quotientPAlgEquiv S
-  let hf := IsBaseChange.finitePow (Fin n) (.linearMap ℤ k)
-  let N' := (TensorProduct.piScalarRight ℤ Q Q (Fin n)).symm.grassmannianCongr N
-  -- Under `S ⊗[k] kⁿ ≃ S ⊗[ℤ] ℤⁿ`, the point `pointEquiv S d N` is the base change of `N'` along
-  -- the isomorphism `e`.
-  have hN : hf.grassmannianEquiv S.obj (pointEquiv S d N) =
-      Grassmannian.map e.toAlgHom N' := by
-    rw [pointEquiv, Equiv.trans_apply, Equiv.apply_symm_apply, Equiv.trans_apply,
-      Grassmannian.mapEquiv_apply]
-  have hz' : hf.cancelBaseChange S.obj S.obj z = e.toAlgHom.toLinearMap.rTensor (Fin n → ℤ)
-      ((TensorProduct.piScalarRight ℤ Q Q (Fin n)).symm fun i ↦ Ideal.Quotient.mk _ (x i)) := by
-    apply (TensorProduct.piScalarRight ℤ S.obj S.obj (Fin n)).injective
-    rw [piScalarRight_cancelBaseChange, hz,
-      TensorProduct.piScalarRight_rTensor Q, LinearEquiv.apply_symm_apply]
-    exact funext fun i ↦ (quotientPAlgEquiv_mk S (x i)).symm
-  rw [← (hf.cancelBaseChange S.obj S.obj).symm_apply_apply z, ← Submodule.mem_map_equiv,
-    ← IsBaseChange.toSubmodule_grassmannianEquiv, hN, hz',
-    Grassmannian.rTensor_mem_map_iff_of_injective e.injective,
-    LinearEquiv.toSubmodule_grassmannianCongr_apply, Submodule.mem_map_equiv,
-    LinearEquiv.symm_symm, LinearEquiv.apply_symm_apply]
+variable {k} (S : PerfectFpAlgCat.{u} p k)
 
 variable (hμ : ∀ i, μ i ≤ 1)
 
@@ -184,7 +126,8 @@ private noncomputable def cellEquiv :
   ((Equiv.subtypeEquivRight fun _ ↦
     mem_schubertCellWittLatticeSubfunctor_iff_isMinusculeModification (A := A) hμ).trans
       (bialynickiBirulaEquiv (K := Localization.Away (p : 𝕎 S.obj)) _
-        (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 S.obj)))).trans (pointEquiv S _)
+        (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 S.obj)))).trans
+        (Grassmannian.wittReductionPiEquiv S.property.natCast_eq_zero)
 
 /-- `cellEquiv` sends a lattice to its reduction modulo `p`. -/
 private theorem mem_cellEquiv_iff
@@ -195,8 +138,8 @@ private theorem mem_cellEquiv_iff
       (fun i ↦ algebraMap (𝕎 S.obj) (Localization.Away (p : 𝕎 S.obj)) (x i)) ∈
         (Λ.val : ProjectiveLattice (𝕎 S.obj) (Localization.Away (p : 𝕎 S.obj))
           (Fin n → Localization.Away (p : 𝕎 S.obj))) := by
-  rw [cellEquiv, Equiv.trans_apply, mem_pointEquiv_iff S _ hz, Equiv.trans_apply,
-    mk_mem_bialynickiBirulaEquiv_iff]
+  rw [cellEquiv, Equiv.trans_apply, Grassmannian.mem_wittReductionPiEquiv_iff _ hz,
+    Equiv.trans_apply, mk_mem_bialynickiBirulaEquiv_iff]
   -- Both sides are membership in the lattice underlying `Λ`: `Equiv.subtypeEquivRight` keeps it.
   exact Iff.rfl
 
@@ -208,6 +151,32 @@ theorem coe_perfectAlgebraSchubertCellWittLattice_map {S T : PerfectFpAlgCat.{u}
       awayNatCastBaseChange (WittVector.map (f.hom.hom : S.obj →+* T.obj)) Λ.val :=
   (rfl)
 
+/-- `cellEquiv` commutes with base change along a map of perfect `k`-algebras. -/
+private theorem map_cellEquiv {S T : PerfectFpAlgCat.{u} p k} (f : S ⟶ T)
+    (Λ : (perfectAlgebraSchubertCellWittLattice p n μ k).obj S) :
+    Grassmannian.map f.hom.hom (cellEquiv S hμ Λ) =
+      cellEquiv T hμ ((perfectAlgebraSchubertCellWittLattice p n μ k).map f Λ) := by
+  -- Both sides are points of the same rank, so one containment suffices. It is checked on the
+  -- generators of the base change, which are the images of vectors with Witt vector lifts.
+  refine Grassmannian.eq_of_le ?_
+  rw [Grassmannian.map_toSubmodule_eq_span, Submodule.span_le]
+  rintro _ ⟨z, hz, rfl⟩
+  choose x hx using fun i ↦ WittVector.constantCoeff_surjective p
+    (TensorProduct.piScalarRight k S.obj S.obj (Fin n) z i)
+  have hx' : TensorProduct.piScalarRight k S.obj S.obj (Fin n) z = fun i ↦ (x i).coeff 0 :=
+    funext fun i ↦ (hx i).symm
+  refine (mem_cellEquiv_iff T hμ (x := fun i ↦ WittVector.map f.hom.hom (x i)) ?_).2 ?_
+  · refine (TensorProduct.piScalarRight_rTensor S.obj f.hom.hom.toLinearMap z).trans ?_
+    rw [hx']
+    exact funext fun i ↦ (WittVector.map_coeff _ _ 0).symm
+  · -- The image of the vector `x` of `Λ` is its coordinatewise image.
+    rw [coe_perfectAlgebraSchubertCellWittLattice_map,
+      show (fun i ↦ algebraMap (𝕎 T.obj) (Localization.Away (p : 𝕎 T.obj))
+          (WittVector.map f.hom.hom (x i))) =
+        (Localization.awayNatCastMap p (WittVector.map (f.hom.hom : S.obj →+* T.obj))).compLeft _
+          fun i ↦ algebraMap _ _ (x i) by ext; simp]
+    exact compLeft_mem_awayNatCastBaseChange _ ((mem_cellEquiv_iff S hμ hx').1 hz)
+
 variable (p n μ k) in
 /-- **Minuscule Schubert cells are perfected Grassmannians.** If all entries of `μ` are at most one,
 the Schubert cell of type `μ` in the Witt vector affine Grassmannian, on perfect `k`-algebras, is
@@ -218,28 +187,9 @@ noncomputable def schubertCellIsoGrassmannian :
     perfectAlgebraSchubertCellWittLattice p n μ k ≅
       (CommAlgCat.isPerfectFpAlgebra.{u} (R := k) p).ι ⋙
         Grassmannian.functor (R := k) (M := Fin n → k) #{i | 0 < μ i} :=
-  NatIso.ofComponents (fun S ↦ (cellEquiv S hμ).toIso) fun {S T} f ↦ by
-    apply ConcreteCategory.hom_ext
-    intro Λ
-    -- Both sides are points of the same rank, so one containment suffices. It is checked on the
-    -- generators of the base change, which are the images of vectors with Witt vector lifts.
-    refine (Grassmannian.eq_of_le ?_).symm
-    refine (Grassmannian.map_toSubmodule_eq_span ..).trans_le (Submodule.span_le.2 ?_)
-    rintro _ ⟨z, hz, rfl⟩
-    choose x hx using fun i ↦ WittVector.constantCoeff_surjective p
-      (TensorProduct.piScalarRight k S.obj S.obj (Fin n) z i)
-    have hx' : TensorProduct.piScalarRight k S.obj S.obj (Fin n) z = fun i ↦ (x i).coeff 0 :=
-      funext fun i ↦ (hx i).symm
-    refine (mem_cellEquiv_iff T hμ (x := fun i ↦ WittVector.map f.hom.hom (x i)) ?_).2 ?_
-    · refine (TensorProduct.piScalarRight_rTensor S.obj f.hom.hom.toLinearMap z).trans ?_
-      rw [hx']
-      exact funext fun i ↦ (WittVector.map_coeff _ _ 0).symm
-    · -- The image of the vector `x` of `Λ` is its coordinatewise image.
-      rw [show (fun i ↦ algebraMap (𝕎 T.obj) (Localization.Away (p : 𝕎 T.obj))
-          (WittVector.map f.hom.hom (x i))) =
-        (Localization.awayNatCastMap p (WittVector.map (f.hom.hom : S.obj →+* T.obj))).compLeft _
-          fun i ↦ algebraMap _ _ (x i) by ext; simp]
-      exact compLeft_mem_awayNatCastBaseChange _ ((mem_cellEquiv_iff S hμ hx').1 hz)
+  -- The Grassmannian functor acts on morphisms by `Grassmannian.map`, by definition.
+  NatIso.ofComponents (fun S ↦ (cellEquiv S hμ).toIso) fun f ↦
+    ConcreteCategory.hom_ext _ _ fun Λ ↦ (map_cellEquiv hμ f Λ).symm
 
 variable (k) in
 /-- The point of the Grassmannian attached to a lattice `Λ` over `S` is the reduction of `Λ` modulo
@@ -253,6 +203,8 @@ theorem mem_schubertCellIsoGrassmannian_hom_app_iff
       (fun i ↦ algebraMap (𝕎 S.obj) (Localization.Away (p : 𝕎 S.obj)) (x i)) ∈
         (Λ.val : ProjectiveLattice (𝕎 S.obj) (Localization.Away (p : 𝕎 S.obj))
           (Fin n → Localization.Away (p : 𝕎 S.obj))) :=
+  -- The component at `S` of `NatIso.ofComponents` is `cellEquiv S hμ`, and the value at `S` of the
+  -- Grassmannian functor is the set of points over `S`, both by definition.
   mem_cellEquiv_iff S hμ hz
 
 variable (k) in

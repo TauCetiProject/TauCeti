@@ -52,6 +52,8 @@ both legs, is computed in `A j ⊗[R] A j`.
   products `(x ⊗ 1)(1 ⊗ y)` and `(1 ⊗ y)(x ⊗ 1)` in `(∀ i, A i)^{⊗ 3}`.
 * `TauCeti.isPushout_pi`: pointwise pushouts of finitely many algebras along a common map give a
   pushout of the products, since base change commutes with finite products.
+* `IsBaseChange.piScalarRight_cancelBaseChange`: the coordinates `TensorProduct.piScalarRight` of a
+  vector of `P ⊗[R'] R'ᶥ = P ⊗[R] Rᶥ` over `R'` and over `R` agree.
 * `Algebra.IsPushout.isBaseChange_compLeft`: if `B' = B ⊗[R] R'`, then the power `B'ᶥ` is the base
   change of `Bᶥ` to `R'`.
 * `Algebra.IsPushout.piRightComm_cancelBaseChange`: the coordinates `TensorProduct.piRightComm` of
@@ -360,6 +362,23 @@ theorem isPushout_pi {ι : Type*} [_root_.Finite ι] {R R' : Type*} [CommSemirin
   exact this.symm
 
 end TauCeti
+
+namespace IsBaseChange
+
+/-- For `R → R' → A` and an `A`-module `P`, the identification `P ⊗[R'] R'ᶥ ≃ P ⊗[R] Rᶥ` is
+compatible with the coordinates of both sides in `Pᶥ`. -/
+theorem piScalarRight_cancelBaseChange {R R' A P ι : Type*} [CommSemiring R] [CommSemiring R']
+    [CommSemiring A] [AddCommMonoid P] [Algebra R R'] [Algebra R A] [Algebra R' A] [Module R P]
+    [Module R' P] [Module A P] [IsScalarTower R R' P] [IsScalarTower R A P] [IsScalarTower R' A P]
+    [Fintype ι] [DecidableEq ι] (z : P ⊗[R'] (ι → R')) :
+    TensorProduct.piScalarRight R A P ι
+        ((IsBaseChange.finitePow ι (.linearMap R R')).cancelBaseChange A P z) =
+      TensorProduct.piScalarRight R' A P ι z := by
+  induction z using (IsBaseChange.finitePow ι (.linearMap R R')).tensorProduct_induction P with
+  | tmul a m => ext; simp
+  | add x y hx hy => simp only [map_add, hx, hy]
+
+end IsBaseChange
 
 namespace Algebra.IsPushout
 

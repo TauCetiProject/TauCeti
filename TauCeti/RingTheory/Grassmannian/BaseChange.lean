@@ -116,15 +116,8 @@ theorem grassmannianCongr_lid_baseChange (P : G(k, M; R)) :
 /-- **Points along an isomorphism of coefficient algebras.** An isomorphism `f : A ≃ₐ[R] B`
 identifies the points of the Grassmannian of `M` over `A` with those over `B`, by base change along
 `f`. -/
-noncomputable def mapEquiv (f : A ≃ₐ[R] B) : G(k, A ⊗[R] M; A) ≃ G(k, B ⊗[R] M; B) where
-  toFun := map f.toAlgHom
-  invFun := map f.symm.toAlgHom
-  left_inv N := by
-    rw [← map_comp, show f.symm.toAlgHom.comp f.toAlgHom = .id R A from f.symm_comp]
-    exact map_id k (.of R A) N
-  right_inv N := by
-    rw [← map_comp, show f.toAlgHom.comp f.symm.toAlgHom = .id R B from f.comp_symm]
-    exact map_id k (.of R B) N
+noncomputable def mapEquiv (f : A ≃ₐ[R] B) : G(k, A ⊗[R] M; A) ≃ G(k, B ⊗[R] M; B) :=
+  ((functor (R := R) (M := M) k).mapIso (CommAlgCat.isoMk f)).toEquiv
 
 /-- The identification of points along `f` is base change along `f`. -/
 @[simp]

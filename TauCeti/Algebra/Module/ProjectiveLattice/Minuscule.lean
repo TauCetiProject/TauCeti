@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Module.ProjectiveLattice.Demazure
 public import TauCeti.Algebra.Module.ProjectiveLattice.Grassmannian
+public import TauCeti.Algebra.Module.ProjectiveLattice.Quotient
+public import TauCeti.RingTheory.Filtration.Demazure
 import TauCeti.Algebra.Module.Submodule.Quotient.Basic
+import TauCeti.RingTheory.Ideal.Colon
 
 /-!
 # Minuscule modifications of a lattice
@@ -41,7 +43,7 @@ corresponds to the image of `Λ'` in `Λ ⧸ ϖ Λ`, and a point of the Grassman
   at most one.
 * `TauCeti.ProjectiveLattice.isMinusculeModification_map_iff`,
   `TauCeti.ProjectiveLattice.IsMinusculeModification.baseChange`: compatibility with linear
-  equivalences and with base change along `B → B'`.
+  equivalences and, if `K` is a localization of `B`, with base change of lattices along `B → B'`.
 
 ## References
 
@@ -106,14 +108,9 @@ theorem isMinusculeModification_iff_nonempty_demazureFiltration {ι : Type*} [Fi
       Λ' ≤ Λ ∧ Nonempty ((Ideal.span {ϖ}).DemazureFiltration μ (RelQuotient Λ Λ')) := by
   have hsmul : Ideal.span {ϖ} • (⊤ : Submodule B (RelQuotient Λ Λ')) = ⊥ ↔
       ∀ v ∈ Λ, ϖ • v ∈ Λ' := by
-    rw [Submodule.ideal_span_singleton_smul, eq_bot_iff]
-    refine ⟨fun h v hv ↦ ?_, ?_⟩
-    · have h0 : (Submodule.Quotient.mk (ϖ • ⟨v, hv⟩) : RelQuotient Λ Λ') = 0 :=
-        h ⟨Submodule.Quotient.mk ⟨v, hv⟩, trivial, rfl⟩
-      exact (Submodule.Quotient.mk_eq_zero _ (x := ϖ • (⟨v, hv⟩ : Λ.toSubmodule))).1 h0
-    · rintro h _ ⟨x, -, rfl⟩
-      obtain ⟨⟨v, hv⟩, rfl⟩ := Submodule.Quotient.mk_surjective _ x
-      exact (Submodule.Quotient.mk_eq_zero _).2 (h v hv)
+    rw [← Submodule.le_annihilator_iff, Submodule.annihilator_top, Ideal.span_singleton_le_iff_mem,
+      Submodule.mem_annihilator_quotient_iff]
+    simp
   rw [Ideal.DemazureFiltration.nonempty_iff_of_forall_le_one hμ, hsmul]
   exact ⟨fun h ↦ ⟨h.le, h.smul_mem, inferInstance, h.projective, h.rankAtStalk_eq⟩,
     fun h ↦ ⟨h.1, h.2.1, h.2.2.2.1, h.2.2.2.2⟩⟩
@@ -225,9 +222,10 @@ variable [Algebra B B'] [Algebra K K'] [Algebra B K'] [IsScalarTower B K K']
 variable [Module B V'] [Module K V'] [IsScalarTower K K' V'] [IsScalarTower B K V']
   [IsScalarTower B B' V'] [IsScalarTower B K' V']
 
-/-- **Base change of minuscule modifications.** Base change of lattices along `B → B'` carries
-minuscule modifications with respect to `ϖ` to minuscule modifications of the same rank with respect
-to the image of `ϖ` in `B'`. The map `B → B'` need not be flat. -/
+/-- **Base change of minuscule modifications.** Let `K` be the localization of `B` at `S` and `K'`
+the localization of `B'` at the image of `S`, with `B' → K'` injective. Base change of lattices
+along `B → B'` carries minuscule modifications with respect to `ϖ` to minuscule modifications of the
+same rank with respect to the image of `ϖ` in `B'`. The map `B → B'` need not be flat. -/
 theorem IsMinusculeModification.baseChange (h : IsMinusculeModification ϖ k Λ Λ')
     (S : Submonoid B) [IsLocalization S K]
     [IsLocalization (Algebra.algebraMapSubmonoid B' S) K'] [FaithfulSMul B' K']
@@ -238,7 +236,9 @@ theorem IsMinusculeModification.baseChange (h : IsMinusculeModification ϖ k Λ 
   let A' := B' ⧸ Ideal.span {algebraMap B B' ϖ}
   let : Algebra A A' := (Ideal.quotientMap (Ideal.span {algebraMap B B' ϖ}) (algebraMap B B')
     (Ideal.span_singleton_le_iff_mem _ |>.2 (Ideal.mem_span_singleton_self _))).toAlgebra
-  have : IsScalarTower B A A' := .of_algebraMap_eq fun _ ↦ rfl
+  have : IsScalarTower B A A' := .of_algebraMap_eq fun b ↦ by
+    rw [RingHom.algebraMap_toAlgebra, Ideal.Quotient.algebraMap_eq, Ideal.quotientMap_mk,
+      IsScalarTower.algebraMap_apply B B' A', Ideal.Quotient.algebraMap_eq]
   -- The quotient of the base changed lattices is the base change of `Λ ⧸ Λ'`, so its reduction is
   -- the base change of the reduction of `Λ ⧸ Λ'` along `A → A'`.
   let e : A' ⊗[B'] RelQuotient (Λ.baseChange B' S hf) (Λ'.baseChange B' S hf) ≃ₗ[A']

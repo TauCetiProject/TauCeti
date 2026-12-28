@@ -7,7 +7,10 @@ module
 
 public import TauCeti.Algebra.Category.CommAlgCat.WittVector
 public import TauCeti.RingTheory.Grassmannian.SMulTop
+import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 import TauCeti.RingTheory.Grassmannian.BaseChange
+import TauCeti.RingTheory.TensorProduct.Pi
+import TauCeti.RingTheory.WittVector.Quotient
 
 /-!
 # Grassmannians of the reduction of a Witt vector module
@@ -30,6 +33,10 @@ it goes to the kernel of the base change of `g`
   `W(S) ⧸ p` as points of the Grassmannian of `Q` over `S`.
 * `TauCeti.Grassmannian.rTensor_mem_wittReductionEquiv_iff`: its description by kernels.
 * `TauCeti.Grassmannian.mem_span_rTensor_wittVector_image_iff`: base change of the kernels.
+* `TauCeti.Grassmannian.wittReductionPiEquiv`: for a perfect `R`-algebra `S` with `p = 0`, points of
+  the Grassmannian of `(W(S) ⧸ p)ᶥ` over `W(S) ⧸ p` as points of the Grassmannian of `Rᶥ` over `S`.
+* `TauCeti.Grassmannian.mem_wittReductionPiEquiv_iff`: its description by the coordinatewise
+  reduction `W(S) → S`.
 -/
 
 public section
@@ -135,5 +142,52 @@ theorem mem_span_rTensor_wittVector_image_iff {S T : PerfectFpAlgCat.{u} p R}
   rw [ker_constantCoeff_eq_map_span T.property, Ideal.map_span_natCast] at hy
   refine (Ideal.span_singleton_le_iff_mem _).2 ?_ hy
   exact map_natCast ((wittVector p R).map φ.hom).hom.toRingHom p ▸ Ideal.mem_map_of_mem _ hp
+
+section Pi
+
+variable {S : Type u} [CommRing S] [Algebra R S] [PerfectRing S p] (hS : (p : S) = 0)
+  {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+/-- **The Grassmannian modulo `p` of a power of the Witt vectors.** For a perfect ring `S` with
+`p = 0`, the points over `W(S) ⧸ p` of the Grassmannian of `(W(S) ⧸ p)ᶥ` are the points over `S` of
+the Grassmannian of `S ⊗ Rᶥ`, for any `R`-algebra structure on `S`. The comparison goes through the
+extensions of scalars of `ℤᶥ`, so the `R`-algebra structure of `S` need not be transported to
+`W(S) ⧸ p`. -/
+noncomputable def wittReductionPiEquiv :
+    G(k, ι → 𝕎 S ⧸ Ideal.span {(p : 𝕎 S)}; 𝕎 S ⧸ Ideal.span {(p : 𝕎 S)}) ≃
+      G(k, S ⊗[R] (ι → R); S) :=
+  ((TensorProduct.piScalarRight ℤ _ _ ι).symm.grassmannianCongr.trans
+    (mapEquiv (WittVector.quotientPEquivOfNatCastEqZero hS).toIntAlgEquiv)).trans
+    ((IsBaseChange.finitePow ι (.linearMap ℤ R)).grassmannianEquiv S).symm
+
+/-- `wittReductionPiEquiv` is given by the coordinatewise reduction `W(S) → S`. -/
+theorem mem_wittReductionPiEquiv_iff
+    {N : G(k, ι → 𝕎 S ⧸ Ideal.span {(p : 𝕎 S)}; 𝕎 S ⧸ Ideal.span {(p : 𝕎 S)})}
+    {z : S ⊗[R] (ι → R)} {x : ι → 𝕎 S}
+    (hz : TensorProduct.piScalarRight R S S ι z = fun i ↦ (x i).coeff 0) :
+    z ∈ (wittReductionPiEquiv hS N).toSubmodule ↔
+      (fun i ↦ Ideal.Quotient.mk _ (x i)) ∈ N.toSubmodule := by
+  let Q := 𝕎 S ⧸ Ideal.span {(p : 𝕎 S)}
+  let e : Q ≃ₐ[ℤ] S := (WittVector.quotientPEquivOfNatCastEqZero hS).toIntAlgEquiv
+  let hf := IsBaseChange.finitePow ι (.linearMap ℤ R)
+  let N' := (TensorProduct.piScalarRight ℤ Q Q ι).symm.grassmannianCongr N
+  -- Under `S ⊗[R] Rᶥ ≃ S ⊗[ℤ] ℤᶥ`, the point `wittReductionPiEquiv hS N` is the base change of `N'`
+  -- along the isomorphism `e`.
+  have hN : hf.grassmannianEquiv S (wittReductionPiEquiv hS N) = map e.toAlgHom N' := by
+    rw [wittReductionPiEquiv, Equiv.trans_apply, Equiv.apply_symm_apply, Equiv.trans_apply,
+      mapEquiv_apply]
+  have hz' : hf.cancelBaseChange S S z = e.toAlgHom.toLinearMap.rTensor (ι → ℤ)
+      ((TensorProduct.piScalarRight ℤ Q Q ι).symm fun i ↦ Ideal.Quotient.mk _ (x i)) := by
+    apply (TensorProduct.piScalarRight ℤ S S ι).injective
+    rw [IsBaseChange.piScalarRight_cancelBaseChange, hz,
+      TensorProduct.piScalarRight_rTensor Q, LinearEquiv.apply_symm_apply]
+    exact funext fun i ↦ (WittVector.quotientPEquivOfNatCastEqZero_mk hS (x i)).symm
+  rw [← (hf.cancelBaseChange S S).symm_apply_apply z, ← Submodule.mem_map_equiv,
+    ← IsBaseChange.toSubmodule_grassmannianEquiv, hN, hz',
+    rTensor_mem_map_iff_of_injective e.injective,
+    LinearEquiv.toSubmodule_grassmannianCongr_apply, Submodule.mem_map_equiv,
+    LinearEquiv.symm_symm, LinearEquiv.apply_symm_apply]
+
+end Pi
 
 end TauCeti.Grassmannian
