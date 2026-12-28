@@ -10,13 +10,9 @@ public import TauCeti.RepresentationTheory.Symmetric.Specht.Dominance
 /-!
 # Distinctness of Specht modules
 
-The rational Specht modules of two partitions of the same integer are isomorphic only when their
-shapes agree.  This is the irredundancy half of the classification of the irreducible
-representations of the symmetric group.
-
-Composing an isomorphism `S^μ ≅ S^ν` with the inclusion `S^ν ↪ M^ν` gives a nonzero intertwiner.
-By `TauCeti.dominates_of_intertwiningMap_ne_zero`, `μ` dominates `ν`. Applying the same argument
-to the inverse gives equality by antisymmetry.
+`TauCeti.spechtModule_iso_iff` states that the rational Specht modules of two partitions of the
+same integer are isomorphic if and only if the partitions are equal. This is the irredundancy
+half of the classification of the irreducible representations of the symmetric group.
 
 ## References
 
@@ -35,14 +31,22 @@ private theorem dominates_of_spechtModule_iso {n : ℕ} {μ ν : n.Partition}
     (i : spechtModule (R := ℚ) μ ≅ spechtModule (R := ℚ) ν) : μ.Dominates ν := by
   let toDiagram (D : YoungDiagram) :
       Representation.Equiv (spechtModule (R := ℚ) (shapePartition D)).ρ
-        (spechtSubrepresentation (R := ℚ) D).toRepresentation :=
-    spechtSubrepresentationCongr (ofPartition_shapePartition D)
-      (YoungDiagram.card_ofPartition (shapePartition D)).symm rfl
-  -- Write the target as a diagram to precompose its inclusion with the isomorphism.
+        (spechtSubrepresentation (R := ℚ) D).toRepresentation := by
+    have hid : (finCongr (rfl : D.card = D.card)).permCongrHom.toMonoidHom =
+        MonoidHom.id (Equiv.Perm (Fin D.card)) := by
+      ext σ x
+      simp only [MulEquiv.coe_toMonoidHom, Equiv.permCongrHom_coe, Equiv.permCongr_apply,
+        finCongr_refl, Equiv.refl_symm, Equiv.refl_apply, MonoidHom.id_apply]
+    simpa only [spechtModule, FDRep.of_ρ', hid, MonoidHom.comp_id] using
+      spechtSubrepresentationCongr (R := ℚ) (ofPartition_shapePartition D)
+        (YoungDiagram.card_ofPartition (shapePartition D)).symm rfl
+  -- Precomposing the inclusion `S^ν ↪ M^ν` with `i` gives a nonzero map and hence dominance.
+  -- Applying the same argument to the inverse gives the other direction.
   obtain ⟨f, hf⟩ : ∃ f : Representation.IntertwiningMap (spechtModule (R := ℚ) μ).ρ
       (permutationModule (R := ℚ) ν).ρ, f ≠ 0 := by
     obtain ⟨⟨D, rfl⟩, hD⟩ := YoungDiagram.equivPartition.surjective ν
-    obtain rfl := (toPartition_eq_shapePartition D).symm.trans hD
+    simp only [YoungDiagram.equivPartition, Equiv.coe_fn_mk, toPartition_eq_shapePartition] at hD
+    subst ν
     let e := (FDRep.isoToEquiv i).trans (toDiagram D)
     let precomp := (e.intertwiningMapCongr
       (.refl (permutationModule (R := ℚ) (shapePartition D)).ρ)).symm
@@ -50,7 +54,8 @@ private theorem dominates_of_spechtModule_iso {n : ℕ} {μ ν : n.Partition}
     exact (Subrepresentation.subtype_eq_zero_iff _).not.mpr (spechtSubrepresentation_ne_bot D)
   -- Dominance takes a diagram at the source and a partition at the target.
   obtain ⟨⟨D, rfl⟩, hD⟩ := YoungDiagram.equivPartition.surjective μ
-  obtain rfl := (toPartition_eq_shapePartition D).symm.trans hD
+  simp only [YoungDiagram.equivPartition, Equiv.coe_fn_mk, toPartition_eq_shapePartition] at hD
+  subst μ
   let e := (toDiagram D).intertwiningMapCongr (.refl (permutationModule (R := ℚ) ν).ρ)
   exact dominates_of_intertwiningMap_ne_zero (lam := D) ν (e.map_ne_zero_iff.mpr hf)
 
