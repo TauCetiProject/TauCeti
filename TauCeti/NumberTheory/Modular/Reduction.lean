@@ -13,8 +13,8 @@ import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ModularGroup
 /-!
 # Reduction and Euclidean induction in `SL₂(ℤ)`
 
-This file collects elementary reduction lemmas for matrices in `SL₂(ℤ)` with positive lower-left
-entry:
+This file collects positive-entry induction in `SL₂(ℤ)` and centered Euclidean reduction
+for integral matrices of any fixed determinant and either sign of the lower-left entry:
 
 * `Matrix.SpecialLinearGroup.exists_pos_odd_T_zpow_mul`: translating on the left by a nonnegative
   multiple of any natural divisor of the lower-left entry produces a positive odd upper-left entry.
@@ -140,26 +140,42 @@ end TauCeti
 
 open TauCeti
 
-namespace FixedDetMatrix
+namespace Int
 
 /-- Balanced division by a signed integer, using its absolute value as the divisor. -/
 def centeredQuotient (a c : ℤ) : ℤ := a.bdiv c.natAbs * c.sign
 
+/-- The signed balanced quotient uses the absolute divisor and its sign. -/
+theorem centeredQuotient_def (a c : ℤ) :
+    centeredQuotient a c = a.bdiv c.natAbs * c.sign := (rfl)
+
+end Int
+
+namespace FixedDetMatrix
+
+variable {D : ℤ}
+
 /-- One centered Euclidean matrix step, using balanced division in the construction of
 Mathlib's `FixedDetMatrices.reduceStep`. -/
-def centeredReduceStep (A : FixedDetMatrix (Fin 2) ℤ 1) :
-    FixedDetMatrix (Fin 2) ℤ 1 :=
-  S • (T ^ (-centeredQuotient (A.val 0 0) (A.val 1 0))) • A
+def centeredReduceStep (A : FixedDetMatrix (Fin 2) ℤ D) :
+    FixedDetMatrix (Fin 2) ℤ D :=
+  S • (T ^ (-Int.centeredQuotient (A.val 0 0) (A.val 1 0))) • A
+
+/-- The centered step acts by the balanced signed translation followed by inversion. -/
+theorem centeredReduceStep_def (A : FixedDetMatrix (Fin 2) ℤ D) :
+    centeredReduceStep A =
+      S • (T ^ (-Int.centeredQuotient (A.val 0 0) (A.val 1 0))) • A := (rfl)
 
 /-- The new lower-left entry is the balanced remainder of the entries of the first column. -/
-theorem centeredReduceStep_apply_one_zero (A : FixedDetMatrix (Fin 2) ℤ 1) :
+@[simp]
+theorem centeredReduceStep_apply_one_zero (A : FixedDetMatrix (Fin 2) ℤ D) :
     (centeredReduceStep A).val 1 0 = (A.val 0 0).bmod (A.val 1 0).natAbs := by
   rw [Int.bmod_eq_self_sub_bdiv_mul]
   simp [centeredReduceStep, FixedDetMatrices.smul_coe, coe_T_zpow, vecMul, vecHead, vecTail,
-    centeredQuotient, sub_eq_add_neg, mul_assoc, Int.sign_mul_self]
+    Int.centeredQuotient, sub_eq_add_neg, mul_assoc, Int.sign_mul_self]
 
-/-- A centered step halves the absolute lower-left entry. -/
-theorem two_mul_abs_centeredReduceStep_le (A : FixedDetMatrix (Fin 2) ℤ 1)
+/-- A centered step reduces a nonzero entry to at most half its absolute value. -/
+theorem two_mul_abs_centeredReduceStep_le (A : FixedDetMatrix (Fin 2) ℤ D)
     (h : A.val 1 0 ≠ 0) :
     2 * |(centeredReduceStep A).val 1 0| ≤ |A.val 1 0| := by
   rw [centeredReduceStep_apply_one_zero, Int.abs_eq_natAbs (A.val 1 0)]
@@ -170,8 +186,8 @@ theorem two_mul_abs_centeredReduceStep_le (A : FixedDetMatrix (Fin 2) ℤ 1)
   rw [Int.abs_eq_natAbs]
   omega
 
-/-- A centered step strictly decreases every nonzero lower-left entry. -/
-theorem abs_centeredReduceStep_lt (A : FixedDetMatrix (Fin 2) ℤ 1)
+/-- A centered step strictly decreases the absolute value of a nonzero lower-left entry. -/
+theorem abs_centeredReduceStep_lt (A : FixedDetMatrix (Fin 2) ℤ D)
     (h : A.val 1 0 ≠ 0) :
     |(centeredReduceStep A).val 1 0| < |A.val 1 0| := by
   have hhalf := two_mul_abs_centeredReduceStep_le A h
@@ -180,7 +196,7 @@ theorem abs_centeredReduceStep_lt (A : FixedDetMatrix (Fin 2) ℤ 1)
   linarith [hnew]
 
 /-- Natural-number form of the centered-step halving estimate. -/
-theorem two_mul_natAbs_centeredReduceStep_le (A : FixedDetMatrix (Fin 2) ℤ 1)
+theorem two_mul_natAbs_centeredReduceStep_le (A : FixedDetMatrix (Fin 2) ℤ D)
     (h : A.val 1 0 ≠ 0) :
     2 * Int.natAbs ((centeredReduceStep A).val 1 0) ≤ Int.natAbs (A.val 1 0) := by
   have hhalf := two_mul_abs_centeredReduceStep_le A h
@@ -191,9 +207,9 @@ theorem two_mul_natAbs_centeredReduceStep_le (A : FixedDetMatrix (Fin 2) ℤ 1)
 reduction steps. Like Mathlib's `FixedDetMatrices.reduce_rec`, this recurses on the
 lower-left entry, and retains the exponents produced along the way. -/
 noncomputable def modularEuclidQuotients :
-    FixedDetMatrix (Fin 2) ℤ 1 → List ℤ := fun A ↦
+    FixedDetMatrix (Fin 2) ℤ D → List ℤ := fun A ↦
   if _h : A.val 1 0 = 0 then []
-  else (-centeredQuotient (A.val 0 0) (A.val 1 0)) ::
+  else (-Int.centeredQuotient (A.val 0 0) (A.val 1 0)) ::
     modularEuclidQuotients (centeredReduceStep A)
 termination_by A => Int.natAbs (A.val 1 0)
 decreasing_by
@@ -202,15 +218,15 @@ decreasing_by
 
 @[simp]
 theorem modularEuclidQuotients_of_lowerLeft_eq_zero
-    (A : FixedDetMatrix (Fin 2) ℤ 1)
+    (A : FixedDetMatrix (Fin 2) ℤ D)
     (h : A.val 1 0 = 0) : modularEuclidQuotients A = [] := by
   rw [modularEuclidQuotients]
   simp [h]
 
 theorem modularEuclidQuotients_of_lowerLeft_ne_zero
-    (A : FixedDetMatrix (Fin 2) ℤ 1)
+    (A : FixedDetMatrix (Fin 2) ℤ D)
     (h : A.val 1 0 ≠ 0) :
-    modularEuclidQuotients A = (-centeredQuotient (A.val 0 0) (A.val 1 0)) ::
+    modularEuclidQuotients A = (-Int.centeredQuotient (A.val 0 0) (A.val 1 0)) ::
       modularEuclidQuotients (centeredReduceStep A) := by
   rw [modularEuclidQuotients]
   simp [h]
@@ -218,7 +234,7 @@ theorem modularEuclidQuotients_of_lowerLeft_ne_zero
 /-- The centered quotient list has logarithmic length: its power-of-two size is controlled by
 the original lower-left entry. -/
 theorem pow_length_modularEuclidQuotients_le
-    (A : FixedDetMatrix (Fin 2) ℤ 1) :
+    (A : FixedDetMatrix (Fin 2) ℤ D) :
     2 ^ (modularEuclidQuotients A).length ≤
       max 1 (2 * Int.natAbs (A.val 1 0)) := by
   by_cases h : A.val 1 0 = 0
@@ -244,8 +260,8 @@ decreasing_by
   exact abs_centeredReduceStep_lt _ h
 
 /-- Any fixed exponential block bound becomes polynomial after centered Euclidean reduction. -/
-theorem exists_pow_modularEuclidQuotients_length_le (B : ℝ) (hB : 1 ≤ B) :
-    ∃ m : ℕ, ∀ A : FixedDetMatrix (Fin 2) ℤ 1,
+theorem _root_.Real.exists_pow_modularEuclidQuotients_length_le (B : ℝ) (hB : 0 ≤ B) :
+    ∃ m : ℕ, ∀ A : FixedDetMatrix (Fin 2) ℤ D,
       B ^ (modularEuclidQuotients A).length ≤
         ((max 1 (2 * Int.natAbs (A.val 1 0)) : ℕ) : ℝ) ^ m := by
   obtain ⟨m, hm⟩ := pow_unbounded_of_one_lt B (by norm_num : (1 : ℝ) < 2)
@@ -265,35 +281,33 @@ theorem exists_pow_modularEuclidQuotients_length_le (B : ℝ) (hB : 1 ≤ B) :
 
 /-- The terminal matrix from balanced Euclidean reduction, the analogue of
 Mathlib's `FixedDetMatrices.reduce`. -/
-noncomputable def modularEuclidReduced :
-    FixedDetMatrix (Fin 2) ℤ 1 → FixedDetMatrix (Fin 2) ℤ 1 := fun A ↦
-  if _h : A.val 1 0 = 0 then A
-  else modularEuclidReduced (centeredReduceStep A)
-termination_by A => Int.natAbs (A.val 1 0)
-decreasing_by
-  zify
-  exact abs_centeredReduceStep_lt _ (by assumption)
+noncomputable def modularEuclidReduced (A : FixedDetMatrix (Fin 2) ℤ D) :
+    FixedDetMatrix (Fin 2) ℤ D :=
+  modularBlockWord (modularEuclidQuotients A).reverse • A
 
 @[simp]
 theorem modularEuclidReduced_of_lowerLeft_eq_zero
-    (A : FixedDetMatrix (Fin 2) ℤ 1) (h : A.val 1 0 = 0) :
+    (A : FixedDetMatrix (Fin 2) ℤ D) (h : A.val 1 0 = 0) :
     modularEuclidReduced A = A := by
   rw [modularEuclidReduced]
   simp [h]
 
 theorem modularEuclidReduced_of_lowerLeft_ne_zero
-    (A : FixedDetMatrix (Fin 2) ℤ 1) (h : A.val 1 0 ≠ 0) :
+    (A : FixedDetMatrix (Fin 2) ℤ D) (h : A.val 1 0 ≠ 0) :
     modularEuclidReduced A = modularEuclidReduced (centeredReduceStep A) := by
-  rw [modularEuclidReduced]
-  simp [h]
+  rw [modularEuclidReduced, modularEuclidQuotients_of_lowerLeft_ne_zero A h,
+    List.reverse_cons, modularBlockWord_append, modularBlockWord_cons, modularBlockWord_nil]
+  simp only [mul_one, mul_smul, modularEuclidReduced, centeredReduceStep]
 
 /-- Euclidean reduction always terminates at a matrix with zero lower-left entry. -/
+@[simp]
 theorem modularEuclidReduced_lowerLeft_eq_zero
-    (A : FixedDetMatrix (Fin 2) ℤ 1) : (modularEuclidReduced A).val 1 0 = 0 := by
-  rw [modularEuclidReduced]
-  split
-  · assumption
-  · apply modularEuclidReduced_lowerLeft_eq_zero
+    (A : FixedDetMatrix (Fin 2) ℤ D) : (modularEuclidReduced A).val 1 0 = 0 := by
+  by_cases h : A.val 1 0 = 0
+  · rw [modularEuclidReduced_of_lowerLeft_eq_zero A h]
+    exact h
+  · rw [modularEuclidReduced_of_lowerLeft_ne_zero A h]
+    exact modularEuclidReduced_lowerLeft_eq_zero (centeredReduceStep A)
 termination_by Int.natAbs (A.val 1 0)
 decreasing_by
   zify
@@ -301,22 +315,8 @@ decreasing_by
 
 /-- The reversed quotient block word carries the original matrix to its Euclidean reduction. -/
 theorem modularEuclidReduced_eq_blockWord_smul
-    (A : FixedDetMatrix (Fin 2) ℤ 1) :
-    modularEuclidReduced A = modularBlockWord (modularEuclidQuotients A).reverse • A := by
-  by_cases h : A.val 1 0 = 0
-  · rw [modularEuclidReduced_of_lowerLeft_eq_zero A h,
-      modularEuclidQuotients_of_lowerLeft_eq_zero A h]
-    simp [modularBlockWord]
-  · rw [modularEuclidReduced_of_lowerLeft_ne_zero A h,
-      modularEuclidQuotients_of_lowerLeft_ne_zero A h,
-      modularEuclidReduced_eq_blockWord_smul (centeredReduceStep A)]
-    simp only [List.reverse_cons, modularBlockWord_append, modularBlockWord_cons,
-      modularBlockWord_nil]
-    simp [centeredReduceStep, mul_smul]
-termination_by Int.natAbs (A.val 1 0)
-decreasing_by
-  zify
-  exact abs_centeredReduceStep_lt _ h
+    (A : FixedDetMatrix (Fin 2) ℤ D) :
+    modularEuclidReduced A = modularBlockWord (modularEuclidQuotients A).reverse • A := (rfl)
 
 /-- Regard a determinant-one fixed matrix as an element of the special linear group. -/
 def fixedDetOneToSL (A : FixedDetMatrix (Fin 2) ℤ 1) : SL(2, ℤ) :=
@@ -332,17 +332,34 @@ namespace Matrix.SpecialLinearGroup
 
 open FixedDetMatrix
 
+/-- The explicit fixed-determinant realization of a modular matrix. -/
+def toFixedDetMatrix (A : SL(2, ℤ)) : FixedDetMatrix (Fin 2) ℤ 1 :=
+  FixedDetMatrix.mk A.val A.property
+
+@[simp]
+theorem toFixedDetMatrix_val (A : SL(2, ℤ)) : A.toFixedDetMatrix.val = A.val := (rfl)
+
+/-- Left action on determinant-one matrices agrees with group multiplication. -/
+theorem fixedDetOneToSL_smul (B : SL(2, ℤ)) (A : FixedDetMatrix (Fin 2) ℤ 1) :
+    fixedDetOneToSL (B • A) = B * fixedDetOneToSL A := by
+  ext i j
+  rw [fixedDetOneToSL_apply]
+  have h : (B • A).val = (B * fixedDetOneToSL A).val := by
+    rw [FixedDetMatrices.smul_coe, coe_mul]
+    rfl
+  exact congrFun (congrFun h i) j
+
 /-- Solving the centered Euclidean reduction identity recovers the original modular matrix. -/
 theorem eq_blockWord_inv_mul_modularEuclidReduced (A : SL(2, ℤ)) :
-    A = (modularBlockWord (modularEuclidQuotients A).reverse)⁻¹ *
-      fixedDetOneToSL (modularEuclidReduced A) := by
-  let W := modularBlockWord (modularEuclidQuotients A).reverse
-  have h := modularEuclidReduced_eq_blockWord_smul A
-  have hgroup : fixedDetOneToSL (modularEuclidReduced A) = W * A := by
-    ext i j
-    exact congrArg (fun M : FixedDetMatrix (Fin 2) ℤ 1 ↦ M.val i j) h
+    A = (modularBlockWord (modularEuclidQuotients A.toFixedDetMatrix).reverse)⁻¹ *
+      fixedDetOneToSL (modularEuclidReduced A.toFixedDetMatrix) := by
+  let A₀ := A.toFixedDetMatrix
+  let W := modularBlockWord (modularEuclidQuotients A₀).reverse
+  have hgroup : fixedDetOneToSL (modularEuclidReduced A₀) = W * A := by
+    rw [modularEuclidReduced_eq_blockWord_smul, fixedDetOneToSL_smul]
+    rfl
   calc
     A = W⁻¹ * (W * A) := by simp
-    _ = W⁻¹ * fixedDetOneToSL (modularEuclidReduced A) := by rw [hgroup]
+    _ = W⁻¹ * fixedDetOneToSL (modularEuclidReduced A₀) := by rw [hgroup]
 
 end Matrix.SpecialLinearGroup

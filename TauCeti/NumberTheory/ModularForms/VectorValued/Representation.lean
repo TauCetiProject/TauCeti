@@ -6,12 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Polynomial.Basic
-public import Mathlib.Analysis.Normed.Operator.Basic
-public import Mathlib.LinearAlgebra.Basis.Basic
 public import Mathlib.LinearAlgebra.Eigenspace.Semisimple
 public import Mathlib.NumberTheory.Modular
 public import Mathlib.RepresentationTheory.Basic
-public import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.InjOn
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.LinearAlgebra.Eigenspace.Split
@@ -76,6 +73,8 @@ structure TranslationEigenbasis {d : ℕ} (ρ : FullModularGroupRepresentation d
   eigenvalue_norm : ∀ j, ‖eigenvalue j‖ = 1
   eigenvalue_eq_exp : ∀ j,
     eigenvalue j = Complex.exp (2 * Real.pi * shift j * Complex.I)
+
+attribute [simp] TranslationEigenbasis.eigenvalue_norm
 
 /-- Semisimplicity over `ℂ` and the spectral unit-circle condition produce an eigenbasis. -/
 theorem exists_translationEigenbasis {d : ℕ}
@@ -174,5 +173,15 @@ theorem TranslationEigenbasis.exists_opNorm_map_zpow_le {d : ℕ}
   refine ⟨C, hC, fun n ↦ ContinuousLinearMap.opNorm_le_bound _ hC ?_⟩
   intro v
   exact hbound n v
+
+/-- The representation norm is submultiplicative when read as continuous linear maps. -/
+theorem _root_.Representation.opNorm_mul_le {𝕜 G V : Type*}
+    [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+    [Monoid G] [NormedAddCommGroup V] [NormedSpace 𝕜 V] [FiniteDimensional 𝕜 V]
+    (ρ : Representation 𝕜 G V) (g h : G) :
+    ‖(ρ (g * h)).toContinuousLinearMap‖ ≤
+      ‖(ρ g).toContinuousLinearMap‖ * ‖(ρ h).toContinuousLinearMap‖ := by
+  rw [map_mul, Module.End.mul_eq_comp, LinearMap.toContinuousLinearMap_comp]
+  exact ContinuousLinearMap.opNorm_comp_le _ _
 
 end TauCeti

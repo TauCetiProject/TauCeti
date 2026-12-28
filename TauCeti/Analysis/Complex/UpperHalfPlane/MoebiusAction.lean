@@ -440,7 +440,7 @@ factor at `z` is `-r z + 1`. -/
 theorem denom_mapGL_STS_inv_pow (r : ℕ) (z : ℍ) :
     denom (mapGL ℝ ((S * T * S⁻¹ : SL(2, ℤ)) ^ r)) z = -(r : ℂ) * z + 1 := by
   let g : SL(2, ℤ) := (S * T * S⁻¹ : SL(2, ℤ)) ^ r
-  have hg : (S * T * S⁻¹ : SL(2, ℤ)) ^ r = g := rfl
+  have hg : (S * T * S⁻¹ : SL(2, ℤ)) ^ r = g := (rfl)
   have hp : g = S * T ^ r * S⁻¹ := by simp [g, conj_pow]
   have h10 : (g : Matrix (Fin 2) (Fin 2) ℤ) 1 0 = -(r : ℤ) := by
     rw [hp, ← zpow_natCast]

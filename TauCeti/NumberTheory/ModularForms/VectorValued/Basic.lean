@@ -7,8 +7,9 @@ module
 
 public import Mathlib.Analysis.Complex.UpperHalfPlane.FunctionsBoundedAtInfty
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Manifold
-public import Mathlib.NumberTheory.ModularForms.SlashActions
+public import TauCeti.Analysis.Complex.UpperHalfPlane.Growth
 public import TauCeti.NumberTheory.ModularForms.VectorValued.Representation
+import TauCeti.RepresentationTheory.FunLeft
 
 /-!
 # Holomorphic vector-valued modular forms
@@ -42,13 +43,17 @@ structure IsVectorValuedModularForm {d : ℕ} (ρ : FullModularGroupRepresentati
     F (γ • τ) = denom γ τ ^ k • ρ γ (F τ)
   isBoundedAtImInfty : IsBoundedAtImInfty F
 
-/-- A uniform cusp bound is in particular an exponential cusp bound with zero rate. -/
-theorem _root_.UpperHalfPlane.IsBoundedAtImInfty.exists_exponential_cusp_bound
-    {α : Type*} [Norm α] {F : ℍ → α} (hF : IsBoundedAtImInfty F) :
-    ∃ A C Y : ℝ, 0 ≤ C ∧
-      ∀ τ : ℍ, Y ≤ τ.im → ‖F τ‖ ≤ C * Real.exp (A * τ.im) := by
-  obtain ⟨M, Y, hM⟩ := UpperHalfPlane.isBoundedAtImInfty_iff.mp hF
-  refine ⟨0, max M 0, Y, le_max_right M 0, fun τ hτ ↦ ?_⟩
-  simpa using (hM τ hτ).trans (le_max_left M 0)
+
+/-- Forward translation covariance extends to every integral translation by subgroup closure. -/
+theorem seed_T_zpow_smul {d : ℕ} (ρ : FullModularGroupRepresentation d)
+    (seed : ℍ → Fin d → ℂ) (hT : ∀ τ, seed (T • τ) = ρ T (seed τ))
+    (n : ℤ) (τ : ℍ) : seed (T ^ n • τ) = ρ (T ^ n) (seed τ) := by
+  have hmem : T ∈ (ρ.funLeft ℍ).stabilizer seed := by
+    rw [Representation.mem_stabilizer]
+    funext z
+    rw [Representation.funLeft_apply, ← hT, smul_inv_smul]
+  have h := congrFun (Representation.mem_stabilizer.mp
+    (((ρ.funLeft ℍ).stabilizer seed).zpow_mem hmem n)) (T ^ n • τ)
+  simpa only [Representation.funLeft_apply, inv_smul_smul] using h.symm
 
 end TauCeti

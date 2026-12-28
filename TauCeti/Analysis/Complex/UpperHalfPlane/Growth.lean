@@ -125,3 +125,13 @@ theorem tendsto_coe_T_zpow_smul (m : ℤ) :
   exact tendsto_comap
 
 end TauCeti.UpperHalfPlane
+
+/-- A uniform cusp bound implies an exponential cusp bound. -/
+theorem _root_.UpperHalfPlane.IsBoundedAtImInfty.exists_exponential_cusp_bound
+    {α : Type*} [Norm α] {F : ℍ → α} (hF : IsBoundedAtImInfty F) :
+    ∃ A C Y : ℝ, 0 ≤ C ∧
+      ∀ τ : ℍ, Y ≤ τ.im → ‖F τ‖ ≤ C * Real.exp (A * τ.im) := by
+  obtain ⟨M, Y, hM⟩ := UpperHalfPlane.isBoundedAtImInfty_iff.mp hF
+  refine ⟨0, max M 0, Y, le_max_right M 0, fun τ hτ ↦ ?_⟩
+  simpa using (hM τ hτ).trans (le_max_left M 0)
+

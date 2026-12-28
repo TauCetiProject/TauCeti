@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.RealParameter
+
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Gauge
 public import TauCeti.NumberTheory.ModularForms.VectorValued.Basic
 import TauCeti.LinearAlgebra.Basis.Diagonal
@@ -90,11 +92,11 @@ theorem TranslationEigenbasis.exists_isBoundedAtImInfty_exponentGauge_repr {d : 
       ‖Complex.exp (-2 * Real.pi * (((E.shift j + n : ℝ) : ℂ)) *
         (τ : ℂ) * Complex.I)‖ =
         Real.exp (2 * Real.pi * (E.shift j + (n : ℝ)) * τ.im) := by
-    rw [Complex.norm_exp_mul_I]
-    congr 1
-    simp only [mul_im, ofReal_re, ofReal_im, UpperHalfPlane.coe_re,
-      UpperHalfPlane.coe_im]
-    norm_num
+    have hphase : -2 * Real.pi * (((E.shift j + n : ℝ) : ℂ)) * (τ : ℂ) * Complex.I =
+        -Complex.I * ((2 * Real.pi * (E.shift j + (n : ℝ)) : ℝ) : ℂ) * (τ : ℂ) := by
+      push_cast
+      ring
+    rw [hphase, TauCeti.norm_cexp_neg_I_mul, UpperHalfPlane.coe_im]
   rw [E.exponentGauge_repr_apply, norm_mul, hexpnorm]
   calc
     Real.exp (2 * Real.pi * (E.shift j + (n : ℝ)) * τ.im) *
@@ -145,7 +147,7 @@ structure SemisimpleCuspExpansion {d : ℕ} {ρ : FullModularGroupRepresentation
       ((E.basis.repr (F τ)) j)
 
 /-- Translation covariance makes each shifted eigen-coordinate periodic after gauging. -/
-private theorem TranslationEigenbasis.periodic_exponentGauge_repr {d : ℕ}
+theorem TranslationEigenbasis.periodic_exponentGauge_repr {d : ℕ}
     {ρ : FullModularGroupRepresentation d} (E : TranslationEigenbasis ρ)
     {F : ℍ → Fin d → ℂ} (hFT : ∀ τ, F (T • τ) = ρ T (F τ)) (j : Fin d) (n : ℤ) :
     Function.Periodic ((exponentGauge 1 ((E.shift j + n : ℝ) : ℂ)

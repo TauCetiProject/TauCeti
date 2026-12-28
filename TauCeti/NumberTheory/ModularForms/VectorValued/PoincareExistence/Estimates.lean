@@ -5,13 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Complex.Polynomial.Basic
+import TauCeti.Analysis.SpecialFunctions.Exp.Decay
+
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Manifold
-public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 public import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
-public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Vandermonde
-public import Mathlib.NumberTheory.ModularForms.SlashActions
 public import TauCeti.NumberTheory.ModularForms.VectorValued.Representation
 public import TauCeti.NumberTheory.Modular.PrimitiveBottomRow
 public import TauCeti.NumberTheory.Modular.Reduction
@@ -38,17 +36,9 @@ public noncomputable section
 
 open Complex FixedDetMatrix Matrix Matrix.SpecialLinearGroup MatrixGroups ModularGroup
   UpperHalfPlane
-open scoped Manifold MatrixGroups Topology
+open scoped Manifold MatrixGroups Topology ComplexOrder
 
 namespace TauCeti
-
-/-- The representation norm is submultiplicative when read as continuous linear maps. -/
-theorem representation_opNorm_mul_le {d : ℕ} (ρ : FullModularGroupRepresentation d)
-    (g h : SL(2, ℤ)) :
-    ‖(ρ (g * h)).toContinuousLinearMap‖ ≤
-      ‖(ρ g).toContinuousLinearMap‖ * ‖(ρ h).toContinuousLinearMap‖ := by
-  rw [map_mul, Module.End.mul_eq_comp, LinearMap.toContinuousLinearMap_comp]
-  exact ContinuousLinearMap.opNorm_comp_le _ _
 
 /-- Inverses of alternating modular words obey the same kind of exponential block bound. -/
 theorem TranslationEigenbasis.exists_opNorm_modularBlockWord_inv_le {d : ℕ}
@@ -71,14 +61,14 @@ theorem TranslationEigenbasis.exists_opNorm_modularBlockWord_inv_le {d : ℕ}
       have hblock : ‖(ρ (S * T ^ n)⁻¹).toContinuousLinearMap‖ ≤
           C * ‖(ρ S⁻¹).toContinuousLinearMap‖ := by
         rw [_root_.mul_inv_rev, ← _root_.zpow_neg]
-        exact (representation_opNorm_mul_le ρ (T ^ (-n)) S⁻¹).trans
+        exact (ρ.opNorm_mul_le (T ^ (-n)) S⁻¹).trans
           (mul_le_mul_of_nonneg_right (hT (-n)) (norm_nonneg _))
       calc
         ‖(ρ (modularBlockWord (n :: ns))⁻¹).toContinuousLinearMap‖ ≤
             ‖(ρ (modularBlockWord ns)⁻¹).toContinuousLinearMap‖ *
               ‖(ρ (S * T ^ n)⁻¹).toContinuousLinearMap‖ := by
                 simpa only [modularBlockWord_cons, _root_.mul_inv_rev] using
-                  representation_opNorm_mul_le ρ
+                  ρ.opNorm_mul_le
                   (modularBlockWord ns)⁻¹ (S * T ^ n)⁻¹
         _ ≤ B ^ ns.length * (C * ‖(ρ S⁻¹).toContinuousLinearMap‖) :=
           mul_le_mul ih hblock (norm_nonneg _) (pow_nonneg hB0 _)
@@ -99,7 +89,7 @@ theorem TranslationEigenbasis.exists_opNorm_terminal_le {d : ℕ}
   · rw [h]
     exact (hT _).trans (le_max_left _ _)
   · rw [h, neg_eq_neg_one_mul]
-    exact (representation_opNorm_mul_le ρ (-1) _).trans
+    exact (ρ.opNorm_mul_le (-1) _).trans
       ((mul_le_mul_of_nonneg_left (hT _) (norm_nonneg _)).trans (le_max_right _ _))
 
 /-- The representation norm has polynomial growth in the lower-left entry. -/
@@ -109,80 +99,69 @@ theorem TranslationEigenbasis.exists_opNorm_polynomial_lowerLeft_le {d : ℕ}
       ‖(ρ A).toContinuousLinearMap‖ ≤
         C * ((max 1 (2 * Int.natAbs (A 1 0)) : ℕ) : ℝ) ^ m := by
   obtain ⟨B, hB, hword⟩ := E.exists_opNorm_modularBlockWord_inv_le
-  obtain ⟨m, hpoly⟩ := exists_pow_modularEuclidQuotients_length_le B hB
+  obtain ⟨m, hpoly⟩ := Real.exists_pow_modularEuclidQuotients_length_le B (zero_le_one.trans hB)
   obtain ⟨C, hC, hterminal⟩ := E.exists_opNorm_terminal_le
   refine ⟨m, C, hC, fun A ↦ ?_⟩
-  let qs := modularEuclidQuotients A
-  let R := fixedDetOneToSL (modularEuclidReduced A)
+  let qs := modularEuclidQuotients A.toFixedDetMatrix
+  let R := fixedDetOneToSL (modularEuclidReduced A.toFixedDetMatrix)
   have hw : ‖(ρ (modularBlockWord qs.reverse)⁻¹).toContinuousLinearMap‖ ≤
       B ^ qs.length := by
     simpa [qs] using hword qs.reverse
   have hR : R 1 0 = 0 := by
-    simpa only [R, fixedDetOneToSL_apply] using modularEuclidReduced_lowerLeft_eq_zero A
+    simpa only [R, fixedDetOneToSL_apply] using
+      modularEuclidReduced_lowerLeft_eq_zero A.toFixedDetMatrix
   have ht : ‖(ρ R).toContinuousLinearMap‖ ≤ C := hterminal R hR
   have hp : B ^ qs.length ≤
       ((max 1 (2 * Int.natAbs (A 1 0)) : ℕ) : ℝ) ^ m := by
-    simpa [qs] using hpoly A
+    simpa [qs] using hpoly A.toFixedDetMatrix
   calc
     ‖(ρ A).toContinuousLinearMap‖ =
         ‖(ρ ((modularBlockWord qs.reverse)⁻¹ * R)).toContinuousLinearMap‖ := by
       rw [eq_blockWord_inv_mul_modularEuclidReduced A]
     _ ≤ ‖(ρ (modularBlockWord qs.reverse)⁻¹).toContinuousLinearMap‖ *
         ‖(ρ R).toContinuousLinearMap‖ :=
-      representation_opNorm_mul_le ρ _ _
+      ρ.opNorm_mul_le _ _
     _ ≤ B ^ qs.length * C := mul_le_mul hw ht (norm_nonneg _) (pow_nonneg (by linarith) _)
     _ ≤ ((max 1 (2 * Int.natAbs (A 1 0)) : ℕ) : ℝ) ^ m * C :=
       mul_le_mul_of_nonneg_right hp hC
     _ = C * ((max 1 (2 * Int.natAbs (A 1 0)) : ℕ) : ℝ) ^ m := mul_comm _ _
 
-/-- Canonical integral offsets make every frequency nonnegative and separate coordinates into
-disjoint intervals of width one. -/
-noncomputable def TranslationEigenbasis.canonicalOffset {d : ℕ}
-    {ρ : FullModularGroupRepresentation d} (E : TranslationEigenbasis ρ) (j : Fin d) : ℤ :=
-  ⌈-E.shift j⌉ + 2 * ((j : ℕ) : ℤ)
+/-- Representation-independent integral spacing for the canonical seed frequencies. -/
+def canonicalOffset {d : ℕ} (j : Fin d) : ℤ := 2 * ((j : ℕ) : ℤ)
 
-/-- The canonical offset consists of ceiling-normalization and the integer frequency spacing. -/
-theorem TranslationEigenbasis.canonicalOffset_eq {d : ℕ}
-    {ρ : FullModularGroupRepresentation d} (E : TranslationEigenbasis ρ) (j : Fin d) :
-    E.canonicalOffset j = ⌈-E.shift j⌉ + 2 * ((j : ℕ) : ℤ) := by rfl
+/-- The canonical offsets space adjacent frequency intervals by two. -/
+theorem canonicalOffset_eq {d : ℕ} (j : Fin d) :
+    canonicalOffset j = 2 * ((j : ℕ) : ℤ) := (rfl)
 
 /-- The effective frequency after applying the canonical integral offset. -/
 noncomputable def TranslationEigenbasis.canonicalFrequency {d : ℕ}
     {ρ : FullModularGroupRepresentation d} (E : TranslationEigenbasis ρ) (j : Fin d) : ℝ :=
-  E.shift j + (E.canonicalOffset j : ℝ)
+  E.shift j + (canonicalOffset j : ℝ)
 
 /-- The canonical frequency is the normalized shift plus the canonical offset. -/
 theorem TranslationEigenbasis.canonicalFrequency_eq {d : ℕ}
     {ρ : FullModularGroupRepresentation d} (E : TranslationEigenbasis ρ) (j : Fin d) :
-    E.canonicalFrequency j = E.shift j + (E.canonicalOffset j : ℝ) := by rfl
+    E.canonicalFrequency j = E.shift j + (canonicalOffset j : ℝ) := (rfl)
 
 /-- Every canonically shifted translation frequency is nonnegative. -/
 theorem TranslationEigenbasis.shift_add_canonicalOffset_nonneg {d : ℕ}
     {ρ : FullModularGroupRepresentation d} (E : TranslationEigenbasis ρ) (j : Fin d) :
-    0 ≤ E.shift j + (E.canonicalOffset j : ℝ) := by
-  have hceil : -E.shift j ≤ (⌈-E.shift j⌉ : ℤ) := Int.le_ceil _
-  rw [canonicalOffset, Int.cast_add, Int.cast_mul, Int.cast_ofNat, Int.cast_natCast]
-  have hj : 0 ≤ ((j : ℕ) : ℝ) := by positivity
-  linarith [hj]
+    0 ≤ E.shift j + (canonicalOffset j : ℝ) := by
+  exact add_nonneg (E.shift_nonneg j) (by dsimp [canonicalOffset]; positivity)
 
 /-- The canonical frequency for coordinate `j` lies at or above `2j`. -/
 theorem TranslationEigenbasis.two_mul_le_canonicalFrequency {d : ℕ}
     {ρ : FullModularGroupRepresentation d} (E : TranslationEigenbasis ρ) (j : Fin d) :
     2 * (j : ℕ) ≤ E.canonicalFrequency j := by
-  have hceil : -E.shift j ≤ (⌈-E.shift j⌉ : ℤ) := Int.le_ceil _
-  simp only [canonicalFrequency, canonicalOffset, Int.cast_add, Int.cast_mul,
-    Int.cast_ofNat, Int.cast_natCast]
-  linarith
+  simp only [canonicalFrequency, canonicalOffset, Int.cast_mul, Int.cast_ofNat, Int.cast_natCast]
+  linarith [E.shift_nonneg j]
 
 /-- The canonical frequency for coordinate `j` is strictly below `2j+1`. -/
 theorem TranslationEigenbasis.canonicalFrequency_lt_two_mul_add_one {d : ℕ}
     {ρ : FullModularGroupRepresentation d} (E : TranslationEigenbasis ρ) (j : Fin d) :
     E.canonicalFrequency j < 2 * (j : ℕ) + 1 := by
-  have hceil : ((⌈-E.shift j⌉ : ℤ) : ℝ) < -E.shift j + 1 :=
-    Int.ceil_lt_add_one _
-  simp only [canonicalFrequency, canonicalOffset, Int.cast_add, Int.cast_mul,
-    Int.cast_ofNat, Int.cast_natCast]
-  linarith
+  simp only [canonicalFrequency, canonicalOffset, Int.cast_mul, Int.cast_ofNat, Int.cast_natCast]
+  linarith [E.shift_lt_one j]
 
 /-- Canonical frequencies are strictly increasing, so repeated translation eigenvalues still
 produce distinct leading frequencies. -/
@@ -352,17 +331,11 @@ theorem poincareSeed_component_mdifferentiable {d : ℕ} (r : ℝ) (b : Fin d �
 /-- A seed with nonnegative frequency has norm at most the norm of its eigenvector. -/
 theorem norm_poincareSeed_le {d : ℕ} {r : ℝ} (hr : 0 ≤ r)
     (b : Fin d → ℂ) (τ : ℍ) : ‖poincareSeed r b τ‖ ≤ ‖b‖ := by
-  unfold poincareSeed
-  rw [norm_smul, Complex.norm_exp]
-  have hre : (2 * Real.pi * (r : ℂ) * (τ : ℂ) * Complex.I).re =
-      -(2 * Real.pi * r * τ.im) := by
-    simp [mul_re, mul_im]
-  rw [hre]
-  have hnonneg : 0 ≤ 2 * Real.pi * r * τ.im := by positivity
-  have hnonpos : -(2 * Real.pi * r * τ.im) ≤ 0 := neg_nonpos.mpr hnonneg
-  calc
-    Real.exp (-(2 * Real.pi * r * τ.im)) * ‖b‖ ≤ 1 * ‖b‖ :=
-      mul_le_mul_of_nonneg_right (Real.exp_le_one_iff.mpr hnonpos) (norm_nonneg b)
-    _ = ‖b‖ := one_mul _
+  rw [poincareSeed, norm_smul]
+  have hc : (0 : ℂ) ≤ ((2 * Real.pi : ℝ) : ℂ) := by
+    rw [Complex.nonneg_iff, Complex.ofReal_re, Complex.ofReal_im]
+    exact ⟨by positivity, rfl⟩
+  have h := Complex.norm_exp_mul_I_mul_ofReal_mul_le_one hc hr τ.im_pos.le
+  convert mul_le_mul_of_nonneg_right h (norm_nonneg b) using 1 <;> push_cast <;> ring
 
 end TauCeti

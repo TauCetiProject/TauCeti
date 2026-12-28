@@ -8,7 +8,6 @@ module
 public import Mathlib.GroupTheory.Index
 public import Mathlib.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup
 import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.FinTwo
-import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection
 import TauCeti.NumberTheory.Modular.Relations
 

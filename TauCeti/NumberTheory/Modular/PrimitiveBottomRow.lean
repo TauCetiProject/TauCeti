@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Complex.UpperHalfPlane.MoebiusAction
-public import Mathlib.Analysis.Normed.Group.Int
 public import Mathlib.NumberTheory.ModularForms.EisensteinSeries.Defs
 import TauCeti.NumberTheory.Modular.ConjugateTranslation
 
@@ -96,6 +94,8 @@ def PrimitiveBottomRow.rightMul (γ : SL(2, ℤ)) : PrimitiveBottomRow ≃ Primi
 @[simp]
 theorem PrimitiveBottomRow.rightMul_val (γ : SL(2, ℤ)) (cd : PrimitiveBottomRow) :
     (rightMul γ cd).val = cd.val ᵥ* (γ : Matrix (Fin 2) (Fin 2) ℤ) := by
+  simp only [rightMul, Equiv.trans_apply, Equiv.subtypeEquivRight_apply,
+    EisensteinSeries.gammaSet_one_equiv, Set.equivOfEq_apply]
   rfl
 
 @[simp]
