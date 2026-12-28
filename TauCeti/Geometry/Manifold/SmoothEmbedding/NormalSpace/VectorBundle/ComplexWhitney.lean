@@ -113,6 +113,7 @@ local instance : VectorBundle ℝ V (TangentSpace J : N → Type _) :=
 /-- A smoothly varying Hermitian metric on the native complex tangent bundle, expressed as an
 `i`-invariant real metric after restriction of scalars. -/
 class HermitianTangentBundle where
+  /-- The smoothly varying real Riemannian metric underlying the Hermitian metric. -/
   metric : ContMDiffRiemannianMetric (J.restrictScalars ℝ) ∞ V
     (TangentSpace J : N → Type _)
   inner_smul_I : ∀ y (v w : TangentSpace J y),
@@ -120,6 +121,7 @@ class HermitianTangentBundle where
 
 variable [HermitianTangentBundle (J := J) (N := N)]
 
+/-- The real Riemannian bundle underlying the chosen Hermitian tangent metric. -/
 local instance : RiemannianBundle (TangentSpace J : N → Type _) :=
   ⟨(HermitianTangentBundle.metric (J := J) (N := N)).toRiemannianMetric⟩
 
@@ -135,10 +137,12 @@ local instance : ContinuousFiberNorm V (TangentSpace J : N → Type _) :=
 
 -- Install the metric norm while fixing the inherited additive structure to the native tangent
 -- one. This specializes the no-diamond construction used by `RiemannianBundle`.
+/-- The normed additive structure induced by the chosen Hermitian tangent metric. -/
 local instance (y : N) : NormedAddCommGroup (TangentSpace J y) :=
   let h := (HermitianTangentBundle.metric (J := J) (N := N)).toRiemannianMetric
   (h.toCore y).toNormedAddCommGroupOfTopology (h.continuousAt y) (h.isVonNBounded y)
 
+/-- The complex inner product induced by the chosen Hermitian tangent metric. -/
 local instance (y : N) : InnerProductSpace ℂ (TangentSpace J y) :=
   (HermitianTangentBundle.metric (J := J) (N := N)).complexInnerProductSpace
     (HermitianTangentBundle.inner_smul_I (J := J) (N := N)) y
@@ -559,20 +563,6 @@ theorem contMDiff_complexTangentProdNormalEquiv_symm_restrictScalars
     (E₁ := (TangentSpace I : M → Type _) ×ᵇ fun x ↦ f.isImmersion.NormalSpace x hn)
     (E₂ := (f : M → N) *ᵖ (TangentSpace J))
     e he'
-
-omit [FiniteDimensional ℂ E] in
-/-- On total spaces, the Hermitian representative is a right inverse of the existing intrinsic
-normal quotient map. -/
-@[simp]
-theorem normalQuotientMap_complexNormalRepresentative
-    (f : SmoothEmbedding I J n M N) (hn : n ≠ 0) {K : Type*}
-    (p : TotalSpace K (fun x ↦ f.isImmersion.NormalSpace x hn)) :
-    f.normalQuotientMap (K := K) hn
-        (⟨p.proj, f.complexNormalRepresentative p.proj hn p.snd⟩ :
-          TotalSpace V ((f : M → N) *ᵖ (TangentSpace J))) = p := by
-  rw [normalQuotientMap_apply]
-  exact TotalSpace.ext rfl <|
-    heq_of_eq (f.normalClass_complexNormalRepresentative p.proj hn p.snd)
 
 /-- The Hermitian representative is continuous on the intrinsic normal total space.  The proof
 uses the quotient topology and the local complex tangent-range frames: on an ambient lift it is
