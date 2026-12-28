@@ -25,8 +25,10 @@ the first ball to its end, its partner runs from the end of the second ball to i
 neighbourhood of the removed centre on either side is replaced by the far end of the other ball.
 
 This is Kosinski's construction of the connected sum (*Differential Manifolds*, Chapter VI,
-Section 1), where the closed unit disc is used and `t u` is glued to `(1 - t) u`; the inversion of
-the whole space is the same gluing after rescaling the radial coordinate. Removing a point rather
+Section 1). He embeds the whole Euclidean space and glues the punctured images by a radial map
+given by an arbitrary orientation reversing diffeomorphism `α` of `(0, ∞)`; the inversion is the
+choice `α(r) = 1 / r`. In terms of the radial coordinate `t = r / (1 + r)`, it glues `t u` to
+`(1 - t) u` for unit vectors `u` and `0 < t < 1`. Removing a point rather
 than an open ball means that no boundary appears and no collar is needed, so the summands are glued
 along open subsets.
 
@@ -68,6 +70,9 @@ manifolds, is the disc theorem of Palais and is not part of this file.
 * `TauCeti.ConnectedSum.isOpenEmbedding_inl`, `TauCeti.ConnectedSum.isOpenEmbedding_inr`: each
   punctured summand is an open subspace.
 * `TauCeti.ConnectedSum.t1Space`: the connected sum of `T1` spaces is `T1`.
+* `TauCeti.ConnectedSum.neckMap` and `TauCeti.ConnectedSum.range_neckMap`: the overlap is the
+  image of the punctured coordinate space. With open coordinate embeddings, this parametrization
+  is itself an embedding.
 * `TauCeti.ConnectedSum.isOpenEmbedding_inlBall`, `TauCeti.ConnectedSum.isOpenEmbedding_inrBall`:
   balls of a summand which are open embeddings are open embeddings into the connected sum.
 * `TauCeti.ConnectedSum.inr_ne_inlBall_zero`, `TauCeti.ConnectedSum.inl_ne_inrBall_zero`: when a
@@ -223,11 +228,13 @@ instance : TopologicalSpace (ConnectedSum e₁ e₂) :=
 def mk : puncture e₁ ⊕ puncture e₂ → ConnectedSum e₁ e₂ :=
   Quot.mk _
 
-/-- The first punctured summand, as a subspace of the connected sum. -/
+/-- The map from the first punctured summand to the connected sum. It is an open embedding when the
+balls are open embeddings (`TauCeti.ConnectedSum.isOpenEmbedding_inl`). -/
 def inl (x : puncture e₁) : ConnectedSum e₁ e₂ :=
   mk e₁ e₂ (.inl x)
 
-/-- The second punctured summand, as a subspace of the connected sum. -/
+/-- The map from the second punctured summand to the connected sum. It is an open embedding when the
+balls are open embeddings (`TauCeti.ConnectedSum.isOpenEmbedding_inr`). -/
 def inr (y : puncture e₂) : ConnectedSum e₁ e₂ :=
   mk e₁ e₂ (.inr y)
 
@@ -405,8 +412,9 @@ theorem inr_injective (he₁ : Injective e₁) : Injective (inr e₁ e₂) := by
   rw [hΨ, hΨ] at this
   exact Subtype.ext (Option.some.inj this)
 
-/-- **The two punctured summands meet along the glued punctured balls**: `x` and `y` are
-identified exactly when `x = e₁ v` and `y = e₂ (inversion 0 1 v)` for some `v ≠ 0`. -/
+/-- **The two punctured summands meet along the glued punctured balls**: if the first ball is
+injective, `x` and `y` are identified exactly when `x = e₁ v` and `y = e₂ (inversion 0 1 v)` for
+some `v ≠ 0`. -/
 theorem inl_eq_inr_iff (he₁ : Injective e₁) {x : puncture e₁} {y : puncture e₂} :
     inl e₁ e₂ x = inr e₁ e₂ y ↔ ∃ v ≠ 0, e₁ v = x ∧ e₂ (inversion 0 1 v) = y := by
   refine ⟨fun h ↦ ?_, fun ⟨v, hv, hx, hy⟩ ↦ Quot.sound ⟨v, hv, hx, hy⟩⟩
@@ -435,8 +443,9 @@ theorem inl_inversion_eq_inr {w : E} (hx : e₁ (inversion 0 1 w) ∈ puncture e
     simpa [inversion_eq_center one_ne_zero] using ne_zero_of_apply_mem_puncture hy, rfl,
     by rw [inversion_inversion (0 : E) one_ne_zero]⟩
 
-/-- The quotient map of the connected sum is open: the saturation of an open set adds to it the
-points of the other summand glued to it, which form an open set. -/
+/-- When the balls are open embeddings, the quotient map of the connected sum is open: the
+saturation of an open set adds to it the points of the other summand glued to it, which form an open
+set. -/
 theorem isOpenQuotientMap_mk (h₁ : IsOpenEmbedding e₁) (h₂ : IsOpenEmbedding e₂) :
     IsOpenQuotientMap (mk e₁ e₂) := by
   refine ⟨mk_surjective e₁ e₂, continuous_mk e₁ e₂, fun U hU ↦ ?_⟩
@@ -493,22 +502,54 @@ theorem isOpenQuotientMap_mk (h₁ : IsOpenEmbedding e₁) (h₂ : IsOpenEmbeddi
         refine ⟨inversion 0 1 w, by simpa [inversion_eq_center one_ne_zero] using hw, hx.symm, ?_⟩
         rw [inversion_inversion (0 : E) one_ne_zero, hwy]
 
-/-- The first punctured summand is an open subspace of the connected sum. -/
+/-- When the balls are open embeddings, the first punctured summand is an open subspace of the
+connected sum. -/
 theorem isOpenEmbedding_inl (h₁ : IsOpenEmbedding e₁) (h₂ : IsOpenEmbedding e₂) :
     IsOpenEmbedding (inl e₁ e₂) :=
   .of_continuous_injective_isOpenMap (continuous_inl e₁ e₂)
     (inl_injective h₂.injective)
     ((isOpenQuotientMap_mk h₁ h₂).isOpenMap.comp isOpenMap_inl)
 
-/-- The second punctured summand is an open subspace of the connected sum. -/
+/-- When the balls are open embeddings, the second punctured summand is an open subspace of the
+connected sum. -/
 theorem isOpenEmbedding_inr (h₁ : IsOpenEmbedding e₁) (h₂ : IsOpenEmbedding e₂) :
     IsOpenEmbedding (inr e₁ e₂) :=
   .of_continuous_injective_isOpenMap (continuous_inr e₁ e₂)
     (inr_injective h₁.injective)
     ((isOpenQuotientMap_mk h₁ h₂).isOpenMap.comp isOpenMap_inr)
 
-/-- **The connected sum of `T1` spaces is `T1`**: each point lies in one of the two punctured
-summands, open subspaces which are `T1`. -/
+/-- The punctured coordinate-space map into the connected-sum neck, through its first summand. -/
+def neckMap (h₁ : Injective e₁) : ({0}ᶜ : Set E) → ConnectedSum e₁ e₂ :=
+  fun v ↦ inl e₁ e₂ ⟨e₁ v, mem_puncture.2 (h₁.ne v.property)⟩
+
+/-- In neck coordinates, the map sends a vector through the first summand inclusion. -/
+@[simp]
+theorem neckMap_apply (h₁ : Injective e₁) (v : ({0}ᶜ : Set E)) :
+    neckMap (e₂ := e₂) h₁ v = inl e₁ e₂ ⟨e₁ v, mem_puncture.2 (h₁.ne v.property)⟩ := by
+  simp only [neckMap]
+
+/-- The coordinate-space map into the neck is an embedding. -/
+theorem isEmbedding_neckMap (h₁ : IsOpenEmbedding e₁) (h₂ : IsOpenEmbedding e₂) :
+    IsEmbedding (neckMap (e₂ := e₂) h₁.injective) := by
+  have he : IsEmbedding (fun v : ({0}ᶜ : Set E) ↦
+      (⟨e₁ v, mem_puncture.2 (h₁.injective.ne v.property)⟩ : puncture e₁)) :=
+    IsEmbedding.subtypeVal.of_comp_iff.mp (h₁.isEmbedding.comp IsEmbedding.subtypeVal)
+  exact (isOpenEmbedding_inl h₁ h₂).isEmbedding.comp he
+
+/-- The neck is exactly the overlap of the two native punctured summand inclusions. -/
+theorem range_neckMap (h₁ : Injective e₁) (h₂ : Injective e₂) :
+    range (neckMap (e₂ := e₂) h₁) = range (inl e₁ e₂) ∩ range (inr e₁ e₂) := by
+  ext z
+  constructor
+  · rintro ⟨v, rfl⟩
+    exact ⟨⟨_, rfl⟩, ⟨⟨_, apply_inversion_mem_puncture h₂ v.property⟩,
+      (inl_eq_inr (v : E) _ _).symm⟩⟩
+  · rintro ⟨⟨x, rfl⟩, y, hy⟩
+    obtain ⟨v, hv, hvx, -⟩ := (inl_eq_inr_iff h₁).1 hy.symm
+    exact ⟨⟨v, hv⟩, congrArg (inl e₁ e₂) (Subtype.ext hvx)⟩
+
+/-- **The connected sum of `T1` spaces along open embeddings is `T1`**: each point lies in one of
+the two punctured summands, open subspaces which are `T1`. -/
 theorem t1Space (h₁ : IsOpenEmbedding e₁) (h₂ : IsOpenEmbedding e₂) :
     T1Space (ConnectedSum e₁ e₂) := by
   refine t1Space_iff_exists_open.2 fun p q hpq ↦ ?_
@@ -592,7 +633,8 @@ theorem isOpenEmbedding_inrBall (h₁ : IsOpenEmbedding e₁) (h₂ : IsOpenEmbe
 
 end Ball
 
-/-- The quotient map of the connected sum is a local homeomorphism: on each punctured summand, an
+/-- When the balls are open embeddings, the quotient map of the connected sum is a local
+homeomorphism: on each punctured summand, an
 open subset of the disjoint union, it restricts to an open embedding. -/
 theorem isLocalHomeomorph_mk (h₁ : IsOpenEmbedding e₁) (h₂ : IsOpenEmbedding e₂) :
     IsLocalHomeomorph (mk e₁ e₂) := by
@@ -612,8 +654,9 @@ theorem isLocalHomeomorph_mk (h₁ : IsOpenEmbedding e₁) (h₂ : IsOpenEmbeddi
     rintro _ ⟨y, rfl⟩ _ ⟨y', rfl⟩ h
     exact congrArg _ (inr_injective h₁.injective (by simpa using h))
 
-/-- A point of the first summand outside the first ball and a point of the second summand outside
-the second ball are separated by open sets: the complements of the images of the closed unit
+/-- When the balls are open embeddings of a proper space into Hausdorff spaces, a point of the first
+summand outside the first ball and a point of the second summand outside the second ball are
+separated by open sets: the complements of the images of the closed unit
 balls are disjoint once glued, since the inversion exchanges the inside and the outside of the
 unit sphere. -/
 private theorem separated_inl_inr [T2Space M] [T2Space N] [ProperSpace E]
@@ -639,8 +682,8 @@ private theorem separated_inl_inr [T2Space M] [T2Space N] [ProperSpace E]
     rw [Metric.mem_closedBall, dist_inversion_center, dist_zero_right]
     exact (div_le_one (by linarith)).2 (by linarith)
 
-/-- A point of the first summand lies in the second exactly when it is in the punctured first
-ball. -/
+/-- When the balls are open embeddings, a point of the first summand in the punctured first ball
+also lies in the second summand. -/
 private theorem inl_mem_range_inr_of_mem_range (h₁ : IsOpenEmbedding e₁)
     (h₂ : IsOpenEmbedding e₂) {x : puncture e₁} (hx : (x : M) ∈ range e₁) :
     inl e₁ e₂ x ∈ range (inr e₁ e₂) := by
@@ -652,8 +695,8 @@ private theorem inl_mem_range_inr_of_mem_range (h₁ : IsOpenEmbedding e₁)
   rw [eq_comm, inl_eq_inr_iff h₁.injective]
   exact ⟨v, hv0, hv, rfl⟩
 
-/-- A point of the second summand lies in the first exactly when it is in the punctured second
-ball. -/
+/-- When the first ball is an open embedding, a point of the second summand in the punctured second
+ball also lies in the first summand. -/
 private theorem inr_mem_range_inl_of_mem_range (h₁ : IsOpenEmbedding e₁)
     {y : puncture e₂} (hy : (y : N) ∈ range e₂) :
     inr e₁ e₂ y ∈ range (inl e₁ e₂) := by
@@ -666,8 +709,8 @@ private theorem inr_mem_range_inl_of_mem_range (h₁ : IsOpenEmbedding e₁)
   refine ⟨inversion 0 1 w, by simpa [inversion_eq_center one_ne_zero] using hw0, rfl, ?_⟩
   rw [inversion_inversion (0 : E) one_ne_zero, hw]
 
-/-- **The connected sum of Hausdorff spaces is Hausdorff**, for balls modelled on a
-finite-dimensional space. -/
+/-- **The connected sum of Hausdorff spaces is Hausdorff**, for balls which are open embeddings of a
+proper, that is finite-dimensional, space. -/
 theorem t2Space [T2Space M] [T2Space N] [ProperSpace E] (h₁ : IsOpenEmbedding e₁)
     (h₂ : IsOpenEmbedding e₂) : T2Space (ConnectedSum e₁ e₂) := by
   refine ⟨fun p q hpq ↦ ?_⟩

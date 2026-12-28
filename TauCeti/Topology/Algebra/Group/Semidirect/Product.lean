@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.SemidirectProduct
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.ContinuousOn
 import TauCeti.GroupTheory.SemidirectProduct
+import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
 # Topology of semidirect products
@@ -277,5 +278,31 @@ theorem isTopologicalGroup_comp_of_discrete {D : Type*} [MulOne D] [TopologicalS
   have hc : Continuous (fun p : D × N ↦ ψ p.1 p.2) :=
     continuous_prod_of_discrete_left.mpr hψ
   exact hc.comp (hf.prodMap continuous_id)
+
+/-- The normalizer, in a topological semidirect product, of a closed subgroup of the normal factor
+is closed. The subgroup itself need not be closed in the semidirect product, as the normal factor is
+closed only if the identity of the acting group is (`SemidirectProduct.isClosedEmbedding_inl_iff`).
+-/
+theorem isClosed_normalizer_map_inl [IsTopologicalGroup (N ⋊[φ] G)] {T : Subgroup N}
+    (hT : IsClosed (T : Set N)) :
+    IsClosed (Subgroup.normalizer ((T.map inl : Subgroup (N ⋊[φ] G)) : Set (N ⋊[φ] G)) :
+      Set (N ⋊[φ] G)) := by
+  -- The normalizer of `T` is that of its closure, whose intersection with the normal factor is `T`.
+  set S : Subgroup (N ⋊[φ] G) := T.map inl
+  have hS : S.topologicalClosure ⊓ (rightHom : N ⋊[φ] G →* G).ker = S := by
+    rw [← range_inl_eq_ker_rightHom]
+    refine le_antisymm ?_ (le_inf S.le_topologicalClosure (Subgroup.map_le_range _ _))
+    rintro _ ⟨hx, n, rfl⟩
+    refine Subgroup.mem_map_of_mem _ ?_
+    rwa [← SetLike.mem_coe, ← hT.closure_eq,
+      (isEmbedding_inl (φ := φ)).closure_eq_preimage_closure_image]
+  have h : Subgroup.normalizer (S : Set (N ⋊[φ] G)) =
+      Subgroup.normalizer (S.topologicalClosure : Set (N ⋊[φ] G)) := by
+    refine le_antisymm (Subgroup.normalizer_le_normalizer_topologicalClosure _) ?_
+    conv_rhs => rw [← hS]
+    exact (le_inf le_rfl Subgroup.le_normalizer_of_normal).trans
+      Subgroup.inf_normalizer_le_normalizer_inf
+  rw [h]
+  exact Subgroup.isClosed_normalizer S.isClosed_topologicalClosure
 
 end SemidirectProduct

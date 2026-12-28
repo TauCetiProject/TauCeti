@@ -1,0 +1,176 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Fourier.Torus.Projection
+import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.Analysis.Convolution.Commutator
+import TauCeti.Analysis.Fourier.Monomial
+import TauCeti.Analysis.Fourier.Torus.Decay
+import TauCeti.Analysis.Fourier.Torus.Uniqueness
+import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
+
+/-!
+# Commutators of periodic Fourier multipliers with Lipschitz functions
+
+Let `κ` be an integrable function on `ℝᵈ = EuclideanSpace ℝ d`, and let `π : ℝᵈ → 𝕋ᵈ` be the
+projection `TauCeti.UnitAddTorus.proj` onto the torus `𝕋ᵈ = UnitAddTorus d`. The periodic Fourier
+multiplier `T` with symbol `n ↦ 𝓕 κ(n)` averages the translates of a function against `κ`:
+
+`T f x = ∫ κ(y) f(x - π y) dy` for almost every `x`,
+
+for every integrable `f` on the torus with values in a complex Banach space
+(`TauCeti.UnitAddTorus.ae_eq_integral_smul_sub_proj`). Here the kernel lives on `ℝᵈ`, not on the
+torus. This matters for the commutator of `T` with multiplication by a function `a` on the torus
+whose lift `a ∘ π` to `ℝᵈ` is `K`-Lipschitz: in
+
+`T (a g) x - a(x) T g x = ∫ (a(x - π y) - a(x)) κ(y) g(x - π y) dy`
+
+the first factor is at most `K ‖y‖`, so the commutator estimate for a kernel acting through a map,
+`MeasureTheory.eLpNorm_integral_sub_comp_apply_smul_le`, gives, for `1 ≤ p ≤ ∞`,
+
+`‖T (a g) - a T g‖_p ≤ K (∫ ‖y‖ ‖κ y‖ dy) ‖g‖_p`
+
+(`TauCeti.UnitAddTorus.eLpNorm_sub_smul_le_of_mFourierCoeff_eq`). The first moment of the kernel on
+`ℝᵈ` scales like `ε` when `κ` is dilated to the scale `ε`, which is the gain of one derivative for
+a frequency localization at frequencies of size `ε⁻¹`. The constant is that of the estimate on
+`ℝᵈ`, `TemperedDistribution.eLpNorm_sub_smul_le_of_fourierMultiplierCLM_eq`.
+
+## Main declarations
+
+* `TauCeti.UnitAddTorus.mFourierCoeff_integral_smul_sub_proj`: the Fourier coefficients of
+  `x ↦ ∫ κ(y) f(x - π y) dy` are `𝓕 κ(n) f̂(n)`.
+* `TauCeti.UnitAddTorus.ae_eq_integral_smul_sub_proj`: an integrable function with the Fourier
+  coefficients `𝓕 κ(n) f̂(n)` is that average of translates of `f`.
+* `TauCeti.UnitAddTorus.eLpNorm_integral_sub_smul_smul_sub_proj_le`: the `Lᵖ` bound for the
+  commutator integral.
+* `TauCeti.UnitAddTorus.eLpNorm_sub_smul_le_of_mFourierCoeff_eq`: the commutator estimate for
+  periodic Fourier multipliers.
+
+## References
+
+* H. Bahouri, J.-Y. Chemin and R. Danchin, *Fourier Analysis and Nonlinear Partial Differential
+  Equations*, Grundlehren der mathematischen Wissenschaften 343, Springer, 2011, Lemma 2.97 (the
+  estimate on `ℝᵈ`).
+* E. M. Stein and G. Weiss, *Introduction to Fourier Analysis on Euclidean Spaces*, Princeton
+  University Press, 1971, Chapter VII, Section 3 (periodic multipliers with symbols on `ℝᵈ`).
+-/
+
+public section
+
+noncomputable section
+
+open MeasureTheory Measure Filter Function
+open scoped ENNReal NNReal FourierTransform RealInnerProductSpace
+
+namespace TauCeti.UnitAddTorus
+
+open _root_.UnitAddTorus
+
+variable {d : Type*} [Fintype d] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
+  {κ : EuclideanSpace ℝ d → ℂ}
+
+/-! ### Averages of translates over `ℝᵈ` -/
+
+/-- **Averaging translates over `ℝᵈ` is a periodic Fourier multiplier.** For integrable `κ` on
+`ℝᵈ` and `f` on the torus, the Fourier coefficients of `x ↦ ∫ κ(y) f(x - π y) dy` are
+`𝓕 κ(n) f̂(n)`. -/
+theorem mFourierCoeff_integral_smul_sub_proj [CompleteSpace F] (hκ : Integrable κ)
+    {f : UnitAddTorus d → F} (hf : Integrable f) (n : d → ℤ) :
+    mFourierCoeff (fun x ↦ ∫ y, κ y • f (x - proj y)) n =
+      𝓕 κ (latticePoint n) • mFourierCoeff f n := by
+  have hint : Integrable (uncurry fun (x : UnitAddTorus d) (y : EuclideanSpace ℝ d) ↦
+      mFourier (-n) x • κ y • f (x - proj y)) (volume.prod volume) :=
+    (hκ.smul_comp_sub_comp quasiMeasurePreserving_proj.aemeasurable hf).bdd_smul 1
+      ((mFourier (-n)).continuous.comp continuous_fst).aestronglyMeasurable
+      (.of_forall fun z ↦ (norm_mFourier_apply _ _).le)
+  rw [mFourierCoeff_eq_integral_volume]
+  simp_rw [← integral_smul]
+  rw [integral_integral_swap hint, Real.fourier_eq, ← integral_smul_const]
+  refine integral_congr_ae (.of_forall fun y ↦ ?_)
+  -- The inner integral is a Fourier coefficient of the translate of `f` by `-π y`.
+  have htr : ∫ x, mFourier (-n) x • f (x - proj y) =
+      (𝐞 (-⟪y, latticePoint n⟫) : ℂ) • mFourierCoeff f n := by
+    have h := mFourierCoeff_comp_add f (proj (-y)) n
+    rw [mFourierCoeff_eq_integral_volume, mFourier_proj, inner_neg_left, map_neg] at h
+    simpa only [← sub_eq_add_neg] using h
+  simp only [smul_comm _ (κ y), integral_smul, htr]
+  rw [smul_smul, Circle.smul_def, smul_eq_mul, mul_comm (κ y)]
+
+/-- **Periodic multipliers as averages of translates over `ℝᵈ`.** Let `κ` be integrable on `ℝᵈ` and
+`f` on the torus. An integrable function `u` with the Fourier coefficients `𝓕 κ(n) f̂(n)` is almost
+everywhere `x ↦ ∫ κ(y) f(x - π y) dy`. -/
+theorem ae_eq_integral_smul_sub_proj [CompleteSpace F] (hκ : Integrable κ)
+    {f u : UnitAddTorus d → F} (hf : Integrable f) (hu : Integrable u)
+    (h : ∀ n, mFourierCoeff u n = 𝓕 κ (latticePoint n) • mFourierCoeff f n) :
+    u =ᵐ[volume] fun x ↦ ∫ y, κ y • f (x - proj y) :=
+  hu.ae_eq_of_forall_mFourierCoeff_eq
+    (hκ.smul_comp_sub_comp quasiMeasurePreserving_proj.aemeasurable hf).integral_prod_left
+    fun n ↦ (h n).trans (mFourierCoeff_integral_smul_sub_proj hκ hf n).symm
+
+/-! ### The commutator estimate -/
+
+variable {a : UnitAddTorus d → ℂ} {K : ℝ≥0}
+
+/-- **The commutator integral on `Lᵖ` of the torus.** If the lift of `a : 𝕋ᵈ → ℂ` to `ℝᵈ` is
+`K`-Lipschitz, then for `1 ≤ p ≤ ∞`,
+`‖∫ (a(· - π y) - a(·)) κ(y) g(· - π y) dy‖_p ≤ K (∫ ‖y‖ ‖κ y‖ dy) ‖g‖_p`. This is the case of
+the projection `π` in `MeasureTheory.eLpNorm_integral_sub_comp_apply_smul_le`. -/
+theorem eLpNorm_integral_sub_smul_smul_sub_proj_le (ha : LipschitzWith K fun x ↦ a (proj x))
+    (hκ : AEStronglyMeasurable κ) {g : UnitAddTorus d → F} (hg : AEStronglyMeasurable g)
+    {p : ℝ≥0∞} (hp : 1 ≤ p) :
+    eLpNorm (fun x ↦ ∫ y, (a (x - proj y) - a x) • κ y • g (x - proj y)) p volume ≤
+      K * (∫⁻ y, ‖y‖ₑ * ‖κ y‖ₑ) * eLpNorm g p volume := by
+  -- Multiplication by `a` is the operator field `a • 1`.
+  have hac : Continuous fun x ↦ a x • ContinuousLinearMap.id ℂ F :=
+    (continuous_comp_proj_iff.1 ha.continuous).smul continuous_const
+  have ha' (x : UnitAddTorus d) (y : EuclideanSpace ℝ d) :
+      ‖a (x - proj y) • ContinuousLinearMap.id ℂ F - a x • ContinuousLinearMap.id ℂ F‖ₑ ≤
+        K * ‖y‖ₑ := by
+    rw [← sub_smul, eNorm_smul]
+    refine (mul_le_of_le_one_right' (eNorm_le_coe.2 ContinuousLinearMap.norm_id_le)).trans ?_
+    -- Translating `a` by `π y` changes it by at most `K ‖y‖`, since its lift is `K`-Lipschitz.
+    obtain ⟨x, rfl⟩ := proj_surjective x
+    simpa [eDist_eq_eNorm_sub] using ha.edist_le_mul (x - y) x
+  have h := eLpNorm_integral_sub_comp_apply_smul_le hac.aestronglyMeasurable ha'
+    (measurable_eNorm.const_mul _).aemeasurable quasiMeasurePreserving_proj.aemeasurable hκ hg hp
+  simp only [smul_apply, ContinuousLinearMap.id_apply, ← sub_smul, mul_assoc,
+    lintegral_const_mul' _ _ ENNReal.coe_ne_top] at h
+  simpa only [mul_assoc] using h
+
+/-- **The commutator of a periodic Fourier multiplier with a Lipschitz function.** Let `κ` be
+integrable on `ℝᵈ`, let `a : 𝕋ᵈ → ℂ` have a `K`-Lipschitz lift to `ℝᵈ`, and let `g` be integrable
+on the torus. If the integrable functions `u` and `w` represent `T g` and `T (a g)`, where `T` is
+the periodic Fourier multiplier with symbol `n ↦ 𝓕 κ(n)`, then for `1 ≤ p ≤ ∞`,
+`‖T (a g) - a T g‖_p ≤ K (∫ ‖y‖ ‖κ y‖ dy) ‖g‖_p`. -/
+theorem eLpNorm_sub_smul_le_of_mFourierCoeff_eq [CompleteSpace F]
+    (ha : LipschitzWith K fun x ↦ a (proj x)) (hκ : Integrable κ) {g u w : UnitAddTorus d → F}
+    (hg : Integrable g) (hu : Integrable u) (hw : Integrable w)
+    (hug : ∀ n, mFourierCoeff u n = 𝓕 κ (latticePoint n) • mFourierCoeff g n)
+    (hwg : ∀ n, mFourierCoeff w n =
+      𝓕 κ (latticePoint n) • mFourierCoeff (fun x ↦ a x • g x) n)
+    {p : ℝ≥0∞} (hp : 1 ≤ p) :
+    eLpNorm (fun x ↦ w x - a x • u x) p volume ≤
+      K * (∫⁻ y, ‖y‖ₑ * ‖κ y‖ₑ) * eLpNorm g p volume := by
+  -- The torus is compact, so the Lipschitz function `a` is bounded and `a g` is integrable.
+  have hac : Continuous a := continuous_comp_proj_iff.1 ha.continuous
+  obtain ⟨M, hM⟩ := isCompact_univ.exists_bound_of_continuousOn hac.continuousOn
+  have hag : Integrable fun x ↦ a x • g x :=
+    hg.bdd_smul M hac.aestronglyMeasurable (.of_forall fun x ↦ hM x (Set.mem_univ x))
+  refine (eLpNorm_congr_ae ?_).trans_le
+    (eLpNorm_integral_sub_smul_smul_sub_proj_le ha hκ.aestronglyMeasurable
+      hg.aestronglyMeasurable hp)
+  filter_upwards [ae_eq_integral_smul_sub_proj hκ hg hu hug,
+    ae_eq_integral_smul_sub_proj hκ hag hw hwg,
+    (hκ.smul_comp_sub_comp quasiMeasurePreserving_proj.aemeasurable hg).prod_right_ae,
+    (hκ.smul_comp_sub_comp quasiMeasurePreserving_proj.aemeasurable hag).prod_right_ae]
+    with x hux hwx hgx hagx
+  rw [hux, hwx, ← integral_smul]
+  refine (integral_sub hagx (hgx.smul (a x))).symm.trans
+    (integral_congr_ae (.of_forall fun y ↦ ?_))
+  simp only [Pi.smul_apply, sub_smul, smul_comm (κ y) (a _)]
+
+end TauCeti.UnitAddTorus

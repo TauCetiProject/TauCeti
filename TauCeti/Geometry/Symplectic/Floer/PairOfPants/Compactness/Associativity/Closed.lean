@@ -100,6 +100,26 @@ variable {E E' M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDi
   [NormedSpace ℝ F] {ω : SmoothTwoForm I M} {H : Fin 3 → ℝ → M → ℝ} {Hout G G' : ℝ → M → ℝ}
   {L : ℝ} {e : M → F}
 
+omit [I.Boundaryless] [CompactSpace M] in
+/-- For `C^(n+1)` Hamiltonians, each component `(τ, z) ↦ K_τ(z)(w)` of the associativity family is
+`C^(n+1)` jointly in the parameter, the point of the plane minus the input punctures at that
+parameter and the target point, so its Hamiltonian vector field is `C^n` in every chart, jointly in
+the parameter. -/
+theorem contDiffOn_hamiltonianVectorFieldInChartAt_associativityPerturbation
+    (hω : ω.IsNondegenerate) {n : ℕ∞} (hH : ∀ i, Periodic (H i) 1)
+    (hHs : ∀ i, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (n + 1) (uncurry (H i)))
+    (hHout : Periodic Hout 1) (hHouts : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (n + 1) (uncurry Hout))
+    (hG : Periodic G 1) (hGs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (n + 1) (uncurry G))
+    (hG' : Periodic G' 1) (hG's : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (n + 1) (uncurry G'))
+    (hL : 4 < L) (w : ℂ) (α : M) :
+    ContDiffOn ℝ n (ω.hamiltonianVectorFieldInChartAt α
+      (uncurry fun τ z x ↦ associativityPerturbation H Hout G G' L τ (equivRealProdCLM.symm z) x w))
+      ({q : ℝ × (ℝ × ℝ) | ∀ i, equivRealProdCLM.symm q.2 ≠
+        associativityCenter (Real.exp (-(2 * π * L)) / 4) q.1 i} ×ˢ (extChartAt I α).target) :=
+  hω.contDiffOn_hamiltonianVectorFieldInChartAt (fun _ hq x ↦
+    contMDiffAt_uncurry_associativityPerturbation_apply (n := n + 1) hH hHs hHout hHouts hG hGs hG'
+      hG's hL w hq x) α
+
 /-- **Solutions along the associativity family in a closed manifold converge off finitely many
 bubbling points, uniformly over a compact window of parameters.** Let `ω` be a nondegenerate
 two-form on a closed manifold `M`, let `H i`, `Hout`, `G` and `G'` be period-one `C³` Hamiltonians
@@ -206,12 +226,12 @@ exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset_assoc
         associativityPerturbation H Hout G G' L τ (equivRealProdCLM.symm z) x Complex.I)
       he he_inj (hW.inter hSo) hC hD hCDS
       (fun α ↦ (hJ α).mono (prod_mono inter_subset_left subset_rfl))
-      (fun α ↦ (hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2)
-        (fun q hq x ↦ contMDiffAt_uncurry_associativityPerturbation_apply hH hHs hHout hHouts hG
-          hGs hG' hG's hL 1 hq x) α).mono (prod_mono inter_subset_right subset_rfl))
-      (fun α ↦ (hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2)
-        (fun q hq x ↦ contMDiffAt_uncurry_associativityPerturbation_apply hH hHs hHout hHouts hG
-          hGs hG' hG's hL Complex.I hq x) α).mono (prod_mono inter_subset_right subset_rfl))
+      (fun α ↦ (hω.contDiffOn_hamiltonianVectorFieldInChartAt_associativityPerturbation (n := 2) hH
+        hHs hHout hHouts hG hGs hG' hG's hL 1 α).mono
+          (prod_mono inter_subset_right subset_rfl))
+      (fun α ↦ (hω.contDiffOn_hamiltonianVectorFieldInChartAt_associativityPerturbation (n := 2) hH
+        hHs hHout hHouts hG hGs hG' hG's hL Complex.I α).mono
+          (prod_mono inter_subset_right subset_rfl))
       (fun τ hτ z hz ↦ hJt τ hτ z (hDc τ hτ z hz)) hκ hJc hbs hbt
   refine ⟨δ, hδ, fun Ω τ u x xout A hΩ hΩD hτC hu hfl hx hxout hA hAtop ↦ ?_⟩
   -- The energy density of each solution is nonnegative, so it is integrable.

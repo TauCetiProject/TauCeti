@@ -5,10 +5,10 @@ Authors: Jin-Cheng Guu
 -/
 module
 
-public import Mathlib.Algebra.Category.ModuleCat.Biproducts
 public import Mathlib.LinearAlgebra.Dimension.Free
+public import TauCeti.Algebra.Category.ModuleCat.Biproducts
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Basic
-public import TauCeti.Geometry.Manifold.ConnectedSum.Topology
+public import TauCeti.Geometry.Manifold.ConnectedSum.Basic
 public import TauCeti.Geometry.Manifold.Instances.TopCatSphere
 
 /-!
@@ -21,8 +21,8 @@ dimension at least three; its first and second homology vanish, so the existing
 Mayer–Vietoris sum map is an isomorphism.
 No simple-connectivity, compactness, orientation, or precomputed splitting is assumed.
 
-This supplies the marked homology maps needed by FourManifolds §1.3. Intersection forms and
-isotopy independence are further comparisons, not conclusions of this module.
+The marked maps identify the summand classes used in comparing intersection forms of oriented
+closed four-manifolds.
 
 ## References
 
@@ -88,14 +88,14 @@ variable {E M N : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [TopologicalSpace M] [T1Space M] [TopologicalSpace N] [T1Space N]
   {e₁ : E → M} {e₂ : E → N}
 
-/-- The integral homology of the native neck vanishes in positive degrees below its sphere
- dimension. This is the same punctured coordinate-space overlap as for the fundamental group. -/
+/-- The integral homology of the native neck vanishes in every positive degree other than its
+sphere dimension. The fundamental group uses the same punctured coordinate-space overlap. -/
 theorem isZero_singularHomology_neck
     (h₁ : IsOpenEmbedding e₁) (h₂ : IsOpenEmbedding e₂) {k : ℕ}
-    (hk₀ : k ≠ 0) (hk : k + 1 < Module.finrank ℝ E) :
+    (hE : 0 < Module.finrank ℝ E) (hk₀ : k ≠ 0) (hk : k + 1 ≠ Module.finrank ℝ E) :
     IsZero (singularHomologyModule ℤ ℤ ↥(range (inl e₁ e₂) ∩ range (inr e₁ e₂)) k) := by
   let e := (isEmbedding_neckMap h₁ h₂).toHomeomorph.trans
-    (Homeomorph.setCongr (range_neckMap h₁ h₂))
+    (Homeomorph.setCongr (range_neckMap h₁.injective h₂.injective))
   let h := e.symm.toHomotopyEquiv.trans (complSingletonHomotopyEquivSphere (0 : E))
   have hd : Module.finrank ℝ E = (Module.finrank ℝ E - 1) + 1 := by omega
   exact h.isZero_singularHomology_of_sphere_of_ne (ModuleCat.of ℤ ℤ) hd hk₀ (by omega)
@@ -109,8 +109,8 @@ private theorem isIso_secondHomologyDesc_range (hE : 3 < Module.finrank ℝ E)
         (TopCat.ofHom (ContinuousMap.subtypeVal (range (inr e₁ e₂)))))) := by
   let U := range (inl e₁ e₂)
   let V := range (inr e₁ e₂)
-  have hn₂ := isZero_singularHomology_neck h₁ h₂ (k := 2) (by decide) (by omega)
-  have hn₁ := isZero_singularHomology_neck h₁ h₂ (k := 1) (by decide) (by omega)
+  have hn₂ := isZero_singularHomology_neck h₁ h₂ (k := 2) (by omega) (by decide) (by omega)
+  have hn₁ := isZero_singularHomology_neck h₁ h₂ (k := 1) (by omega) (by decide) (by omega)
   rw [singularHomologyModule, singularHomologyFunctor_obj_obj_eq_toSSet_homology] at hn₂ hn₁
   have hMV := TopCat.isIso_mayerVietorisFromBiprod_of_isZero
     (X := TopCat.of (TauCeti.ConnectedSum e₁ e₂)) (U := U) (V := V) (ModuleCat.of ℤ ℤ)
@@ -132,22 +132,15 @@ private theorem isIso_secondHomologyDesc (hE : 3 < Module.finrank ℝ E)
       (((singularHomologyFunctor (ModuleCat ℤ) 2).obj (ModuleCat.of ℤ ℤ)).map
       (TopCat.ofHom ⟨inr e₁ e₂, continuous_inr e₁ e₂⟩))) := by
   let F := (singularHomologyFunctor (ModuleCat ℤ) 2).obj (ModuleCat.of ℤ ℤ)
+  -- Fold the homology functor so the transport below applies to the stated inclusion maps.
   change IsIso (biprod.desc (F.map _) (F.map _))
   let U := range (inl e₁ e₂)
   let V := range (inr e₁ e₂)
   let l := (isOpenEmbedding_inl h₁ h₂).isEmbedding.toHomeomorph
   let r := (isOpenEmbedding_inr h₁ h₂).isEmbedding.toHomeomorph
   have := isIso_secondHomologyDesc_range hE h₁ h₂
-  have : IsIso (F.map (TopCat.ofHom l.toContinuousMap)) :=
-    by
-      have hh : IsIso (F.mapIso (TopCat.isoOfHomeo
-          (X := TopCat.of (puncture e₁)) (Y := TopCat.of U) l)).hom := inferInstance
-      simpa only [Functor.mapIso_hom, TopCat.isoOfHomeo] using hh
-  have : IsIso (F.map (TopCat.ofHom r.toContinuousMap)) :=
-    by
-      have hh : IsIso (F.mapIso (TopCat.isoOfHomeo
-          (X := TopCat.of (puncture e₂)) (Y := TopCat.of V) r)).hom := inferInstance
-      simpa only [Functor.mapIso_hom, TopCat.isoOfHomeo] using hh
+  let leftIso := F.mapIso (TopCat.isoOfHomeo (X := TopCat.of (puncture e₁)) (Y := TopCat.of U) l)
+  let rightIso := F.mapIso (TopCat.isoOfHomeo (X := TopCat.of (puncture e₂)) (Y := TopCat.of V) r)
   have hl : TopCat.ofHom l.toContinuousMap ≫ TopCat.ofHom (ContinuousMap.subtypeVal U) =
       TopCat.ofHom ⟨inl e₁ e₂, continuous_inl e₁ e₂⟩ := by
     ext x
@@ -157,10 +150,9 @@ private theorem isIso_secondHomologyDesc (hE : 3 < Module.finrank ℝ E)
     ext x
     exact (isOpenEmbedding_inr h₁ h₂).isEmbedding.toHomeomorph_apply_coe x
   have : IsIso (biprod.map (F.map (TopCat.ofHom l.toContinuousMap))
-      (F.map (TopCat.ofHom r.toContinuousMap))) :=
-    inferInstanceAs (IsIso (biprod.mapIso
-      (asIso (F.map (TopCat.ofHom l.toContinuousMap)))
-      (asIso (F.map (TopCat.ofHom r.toContinuousMap)))).hom)
+      (F.map (TopCat.ofHom r.toContinuousMap))) := by
+    simpa only [leftIso, rightIso, biprod.mapIso_hom, Functor.mapIso_hom, TopCat.isoOfHomeo]
+      using (biprod.mapIso leftIso rightIso).isIso_hom
   have hh : biprod.map (F.map (TopCat.ofHom l.toContinuousMap))
       (F.map (TopCat.ofHom r.toContinuousMap)) ≫
       biprod.desc (F.map (TopCat.ofHom (ContinuousMap.subtypeVal U)))
@@ -184,14 +176,12 @@ def puncturedSecondHomologyEquiv (hE : 3 < Module.finrank ℝ E)
     (F.obj (TopCat.of (puncture e₂)))).symm ≪≫
       asIso (biprod.desc (F.map (TopCat.ofHom ⟨inl e₁ e₂, continuous_inl e₁ e₂⟩))
         (F.map (TopCat.ofHom ⟨inr e₁ e₂, continuous_inr e₁ e₂⟩)))
-  let a : (singularHomologyModule ℤ ℤ (puncture e₁) 2 ×
-      singularHomologyModule ℤ ℤ (puncture e₂) 2) ≃+
-        singularHomologyModule ℤ ℤ (TauCeti.ConnectedSum e₁ e₂) 2 :=
-    { toFun := i.hom.hom
-      invFun := i.inv.hom
-      left_inv := ModuleCat.inv_hom_apply i
-      right_inv := ModuleCat.hom_inv_apply i
-      map_add' := i.hom.hom.map_add' }
+  -- The categorical product uses the componentwise ℤ action. Transfer the same additive
+  -- equivalence to the canonical ℤ action of the product in the statement.
+  let a :=
+    letI : Module ℤ (singularHomologyModule ℤ ℤ (puncture e₁) 2 ×
+        singularHomologyModule ℤ ℤ (puncture e₂) 2) := Prod.instModule
+    i.toLinearEquiv.toAddEquiv
   a.toIntLinearEquiv
 
 /-- On a pair of classes, the punctured splitting adds the two actual native inclusion maps. -/
@@ -204,12 +194,18 @@ theorem puncturedSecondHomologyEquiv_apply (hE : 3 < Module.finrank ℝ E)
         (TopCat.ofHom ⟨inl e₁ e₂, continuous_inl e₁ e₂⟩)).hom x +
         (((singularHomologyFunctor (ModuleCat ℤ) 2).obj (ModuleCat.of ℤ ℤ)).map
         (TopCat.ofHom ⟨inr e₁ e₂, continuous_inr e₁ e₂⟩)).hom y := by
-  simp only [puncturedSecondHomologyEquiv, AddEquiv.coe_toIntLinearEquiv]
-  change ((ModuleCat.biprodIsoProd _ _).inv ≫ biprod.desc _ _).hom (x, y) = _
-  rw [biprod.desc_eq, Preadditive.comp_add, ← Category.assoc, ← Category.assoc,
-    ModuleCat.biprodIsoProd_inv_comp_fst, ModuleCat.biprodIsoProd_inv_comp_snd]
-  simp only [ModuleCat.hom_add, LinearMap.add_apply, ModuleCat.hom_comp, LinearMap.comp_apply,
-    ModuleCat.hom_ofHom, LinearMap.fst_apply, LinearMap.snd_apply]
+  let F := (singularHomologyFunctor (ModuleCat ℤ) 2).obj (ModuleCat.of ℤ ℤ)
+  let := isIso_secondHomologyDesc hE h₁ h₂
+  let f := F.map (TopCat.ofHom ⟨inl e₁ e₂, continuous_inl e₁ e₂⟩)
+  let g := F.map (TopCat.ofHom ⟨inr e₁ e₂, continuous_inr e₁ e₂⟩)
+  let i := (ModuleCat.biprodIsoProd _ _).symm ≪≫ asIso (biprod.desc f g)
+  -- Transport of the ℤ action leaves the underlying function of the categorical iso unchanged.
+  change i.hom.hom (x, y) = _
+  dsimp only [i, Iso.trans_hom, Iso.symm_hom, asIso_hom]
+  rw [← ModuleCat.biprodIsoProd_hom_comp_ofHom_coprod, Iso.inv_hom_id_assoc]
+  let : Module ℤ (singularHomologyModule ℤ ℤ (puncture e₁) 2 ×
+      singularHomologyModule ℤ ℤ (puncture e₂) 2) := Prod.instModule
+  rw [ModuleCat.hom_ofHom, LinearMap.coprod_apply]
 
 /-- The marked integral H₂ splitting transports each summand class through the inverse of its
 actual puncture inclusion, then through the corresponding native connected-sum inclusion. -/
@@ -217,9 +213,15 @@ def secondHomologyEquiv (hE : 3 < Module.finrank ℝ E)
     (h₁ : IsOpenEmbedding e₁) (h₂ : IsOpenEmbedding e₂) :
     (singularHomologyModule ℤ ℤ M 2 × singularHomologyModule ℤ ℤ N 2) ≃ₗ[ℤ]
       singularHomologyModule ℤ ℤ (TauCeti.ConnectedSum e₁ e₂) 2 :=
-  (((secondHomologyPunctureEquiv hE h₁).symm.toAddEquiv.prodCongr
-    (secondHomologyPunctureEquiv hE h₂).symm.toAddEquiv).trans
-      (puncturedSecondHomologyEquiv hE h₁ h₂).toAddEquiv).toIntLinearEquiv
+  let e := (secondHomologyPunctureEquiv hE h₁).symm.prodCongr
+    (secondHomologyPunctureEquiv hE h₂).symm
+  let a :=
+    letI : Module ℤ (singularHomologyModule ℤ ℤ M 2 ×
+        singularHomologyModule ℤ ℤ N 2) := Prod.instModule
+    letI : Module ℤ (singularHomologyModule ℤ ℤ (puncture e₁) 2 ×
+        singularHomologyModule ℤ ℤ (puncture e₂) 2) := Prod.instModule
+    e.toAddEquiv
+  a.toIntLinearEquiv.trans (puncturedSecondHomologyEquiv hE h₁ h₂)
 
 /-- The marked splitting has the prescribed native formula for arbitrary summand classes. -/
 theorem secondHomologyEquiv_apply (hE : 3 < Module.finrank ℝ E)
@@ -232,6 +234,8 @@ theorem secondHomologyEquiv_apply (hE : 3 < Module.finrank ℝ E)
       (((singularHomologyFunctor (ModuleCat ℤ) 2).obj (ModuleCat.of ℤ ℤ)).map
         (TopCat.ofHom ⟨inr e₁ e₂, continuous_inr e₁ e₂⟩)).hom
         ((secondHomologyPunctureEquiv hE h₂).symm y) := by
+  rw [secondHomologyEquiv, LinearEquiv.trans_apply]
+  -- Both ℤ actions give the same coordinatewise application of the product equivalence.
   change puncturedSecondHomologyEquiv hE h₁ h₂
     ((secondHomologyPunctureEquiv hE h₁).symm x,
       (secondHomologyPunctureEquiv hE h₂).symm y) = _
@@ -301,11 +305,14 @@ def secondHomologySphereEquiv (hE : 3 < Module.finrank ℝ E)
     ModuleCat.subsingleton_of_isZero
       (isZero_singularHomologyFunctor_topCatSphere_of_ne (ModuleCat.of ℤ ℤ)
         (n := 4) (q := 1) (by decide))
-  letI : Unique (singularHomologyModule ℤ ℤ (TopCat.sphere 4) 2) :=
-    { default := 0, uniq := fun x ↦ Subsingleton.elim x 0 }
-  ((AddEquiv.prodUnique (M := singularHomologyModule ℤ ℤ M 2)
-    (N := singularHomologyModule ℤ ℤ (TopCat.sphere 4) 2)).symm.trans
-      (secondHomologyEquiv hE h₁ h₂).toAddEquiv).toIntLinearEquiv
+  letI : Unique (singularHomologyModule ℤ ℤ (TopCat.sphere 4) 2) := uniqueOfSubsingleton 0
+  let e := (LinearEquiv.prodUnique (R := ℤ) (M := singularHomologyModule ℤ ℤ M 2)
+    (M₂ := singularHomologyModule ℤ ℤ (TopCat.sphere 4) 2)).symm
+  let a :=
+    letI : Module ℤ (singularHomologyModule ℤ ℤ M 2 ×
+        singularHomologyModule ℤ ℤ (TopCat.sphere 4) 2) := Prod.instModule
+    e.toAddEquiv
+  a.toIntLinearEquiv.trans (secondHomologyEquiv hE h₁ h₂)
 
 /-- The four-sphere equivalence is induced by the actual left inclusion with inverse transport. -/
 @[simp]
@@ -316,10 +323,12 @@ theorem secondHomologySphereEquiv_apply (hE : 3 < Module.finrank ℝ E)
       (((singularHomologyFunctor (ModuleCat ℤ) 2).obj (ModuleCat.of ℤ ℤ)).map
         (TopCat.ofHom ⟨inl e₁ e₂, continuous_inl e₁ e₂⟩)).hom
           ((secondHomologyPunctureEquiv hE h₁).symm x) := by
+  rw [secondHomologySphereEquiv, LinearEquiv.trans_apply]
+  -- The reverse product equivalence inserts the chosen unique element, zero.
   change secondHomologyEquiv hE h₁ h₂ (x, 0) = _
   exact secondHomologyEquiv_apply_left hE h₁ h₂ x
 
-/-- There is an actual stereographic coordinate ball in the standard closed four-sphere for
+/-- There is an open coordinate embedding into the standard four-sphere for
 which the native connected sum has the same integral H₂ as the other summand. -/
 theorem exists_secondHomologyEquiv_sphere_four
     {e₁ : EuclideanSpace ℝ (Fin 4) → M} (h₁ : IsOpenEmbedding e₁) :

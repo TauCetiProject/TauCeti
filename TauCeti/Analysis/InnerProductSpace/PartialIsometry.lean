@@ -13,6 +13,7 @@ public import TauCeti.Analysis.InnerProductSpace.Compression
 public import TauCeti.Analysis.InnerProductSpace.Projection.LinearMap
 
 import Mathlib.FieldTheory.IsAlgClosed.Spectrum
+import TauCeti.Analysis.InnerProductSpace.LinearIsometry.OfFinrankEq
 
 /-!
 # Partial isometries between Hilbert spaces
@@ -513,15 +514,9 @@ theorem exists_star_mul_self_eq_starProjection_and_starProjection_mul_eq_zero
     (K : Submodule 𝕜 E) [FiniteDimensional 𝕜 K]
     (hK : (Module.finrank 𝕜 K : Cardinal) ≤ Module.rank 𝕜 Kᗮ) :
     ∃ u : E →L[𝕜] E, star u * u = K.starProjection ∧ K.starProjection * u = 0 := by
-  obtain ⟨v, hv⟩ := exists_linearIndependent_of_le_rank hK
-  let W : Submodule 𝕜 Kᗮ := span 𝕜 (Set.range v)
-  have : FiniteDimensional 𝕜 W := FiniteDimensional.span_of_finite 𝕜 (Set.finite_range v)
-  have hW : Module.finrank 𝕜 K = Module.finrank 𝕜 W := by
-    rw [finrank_span_eq_card hv, Fintype.card_fin]
-  -- An isometry from `K` onto the subspace `W` of `Kᗮ`, which has the same dimension.
-  let e : K ≃ₗᵢ[𝕜] W := (stdOrthonormalBasis 𝕜 K).equiv (stdOrthonormalBasis 𝕜 W) (finCongr hW)
-  let L : K →ₗᵢ[𝕜] E := Kᗮ.subtypeₗᵢ.comp (W.subtypeₗᵢ.comp e.toLinearIsometry)
-  have hLK : ∀ x, L x ∈ Kᗮ := fun x => ((e x : W) : Kᗮ).property
+  obtain ⟨L₀⟩ := TauCeti.nonempty_linearIsometry_of_finrank_le_rank hK
+  let L : K →ₗᵢ[𝕜] E := Kᗮ.subtypeₗᵢ.comp L₀
+  have hLK : ∀ x, L x ∈ Kᗮ := fun x => (L₀ x).property
   have hKK : ∀ z, K.starProjection (K.starProjection z) = K.starProjection z :=
     fun z => starProjection_eq_self_iff.mpr (K.orthogonalProjectionOnto z).property
   refine ⟨L.toContinuousLinearMap ∘L K.orthogonalProjectionOnto, ?_, ?_⟩

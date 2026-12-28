@@ -65,7 +65,7 @@ theorem isSimplyConnected_range_inl_inter_range_inr (h : 2 < Module.rank ℝ E)
   have : SimplyConnectedSpace ({0}ᶜ : Set E) := hs.simplyConnectedSpace
   have hUniv : IsSimplyConnected (univ : Set ({0}ᶜ : Set E)) :=
     (Homeomorph.Set.univ _).toHomotopyEquiv.simplyConnectedSpace_iff.2 inferInstance
-  rw [← range_neckMap h₁ h₂, ← image_univ]
+  rw [← range_neckMap h₁.injective h₂.injective, ← image_univ]
   exact (isEmbedding_neckMap h₁ h₂).isSimplyConnected_image.2 hUniv
 
 variable [ConnectedSpace M] [ConnectedSpace N] [LocallyPathConnectedSpace M]
