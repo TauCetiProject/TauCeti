@@ -36,65 +36,15 @@ namespace TauCeti.unitInterval
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
   {m n : ℕ}
 
-/-- The cancellative Haar coefficient of a vector on a dyadic cell. Any point of the
-cell can be used to read off the sign, which is zero for a disjoint Haar support. -/
-theorem haarCoeff_indicator_dyadicCell (hn : 0 < n) {x : I} (hx : x ∈ dyadicCell m) (z : E) :
-    haarCoeff ((dyadicCell m).indicator fun _ ↦ z) n =
-      if m < 2 * n then 0 else
-        (volume.real (dyadicCell m) / volume.real (dyadicCell n)) • (haarFun n x • z) := by
-  have hi := (integrable_const (μ := volume) z).indicator (measurableSet_dyadicCell m)
-  rw [haarCoeff_eq_integral hi.integrableOn hn, ← Set.indicator_smul,
-    integral_indicator (measurableSet_dyadicCell m), integral_smul_const]
-  split_ifs with h
-  · rw [setIntegral_haarFun_eq_zero hn le_rfl (measurableSet_dyadicFiltration_dyadicCell h),
-      zero_smul, smul_zero]
-  · have he : Set.EqOn (haarFun n) (fun _ ↦ haarFun n x) (dyadicCell m) :=
-      fun _ hy ↦ haarFun_eq_of_mem_dyadicCell (by omega) hy hx
-    rw [setIntegral_congr_fun (measurableSet_dyadicCell m) he, setIntegral_const,
-      smul_eq_mul, div_eq_inv_mul, smul_smul, smul_smul, mul_assoc]
-
-/-- At the parent of either child the coefficient is half the vector, with positive
-sign for the left child and negative sign for the right child. -/
-@[simp]
-theorem haarCoeff_indicator_dyadicCell_two_mul_add (hn : 0 < n) {e : ℕ} (he : e < 2) (z : E) :
-    haarCoeff ((dyadicCell (2 * n + e)).indicator fun _ ↦ z) n =
-      (-1 : ℝ) ^ e • ((2⁻¹ : ℝ) • z) := by
-  obtain ⟨x, hx⟩ := nonempty_of_measure_ne_zero
-    (volume_dyadicCell_ne_zero (show 0 < 2 * n + e by omega))
-  have hs : haarFun n x = (-1 : ℝ) ^ e := by
-    rcases (by omega : e = 0 ∨ e = 1) with rfl | rfl
-    · simpa using haarFun_eq_one hn hx
-    · simpa using haarFun_eq_neg_one hn hx
-  have hv : volume.real (dyadicCell n) ≠ 0 := by
-    rw [volume_real_dyadicCell hn]
-    positivity
-  rw [haarCoeff_indicator_dyadicCell hn hx, ite_eq_right (by omega), hs,
-    volume_real_dyadicCell_two_mul_add hn he, div_right_comm, div_self hv, one_div, smul_comm]
-
-/-- The last coefficient of a nonzero dyadic indicator is at its parent, with
-index zero (the mean) for the whole interval. -/
-theorem haarCoeff_indicator_dyadicCell_div_two_ne_zero (hm : 0 < m) {z : E} (hz : z ≠ 0) :
-    haarCoeff ((dyadicCell m).indicator fun _ ↦ z) (m / 2) ≠ 0 := by
-  by_cases h : m = 1
-  · subst m
-    simpa [dyadicCell_one] using hz
-  have he : m = 2 * (m / 2) + m % 2 := by omega
-  have hc := haarCoeff_indicator_dyadicCell_two_mul_add (n := m / 2) (e := m % 2)
-    (by omega) (by omega) z
-  rw [← he] at hc
-  rw [hc]
-  exact smul_ne_zero (pow_ne_zero _ (by norm_num)) (smul_ne_zero (by norm_num) hz)
-
 variable {𝕜 : Type*} [RCLike 𝕜] [NormedSpace 𝕜 E] {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-/-- The mean projection of a dyadic indicator is constant with value the cell's
-measure times the vector. -/
-theorem haarProjection_zero_indicatorConstLp_dyadicCell (m : ℕ) (z : E) :
-    haarProjection 𝕜 E p 0 (indicatorConstLp p (measurableSet_dyadicCell m)
-      (measure_ne_top volume _) z) =ᵐ[volume] fun _ ↦ volume.real (dyadicCell m) • z := by
+/-- The mean projection of a vector on a measurable set is constant with value
+the measure of the set times the vector. -/
+theorem haarProjection_zero_indicatorConstLp {s : Set I} (hs : MeasurableSet s) (z : E) :
+    haarProjection 𝕜 E p 0 (indicatorConstLp p hs (measure_ne_top volume _) z) =ᵐ[volume]
+      fun _ ↦ volume.real s • z := by
   refine (haarProjection_ae_eq _ _).trans ?_
-  rw [haarCoeff_congr_ae indicatorConstLp_coeFn, haarCoeff_zero,
-    integral_indicator_const z (measurableSet_dyadicCell m)]
+  rw [haarCoeff_zero, integral_indicatorConstLp]
   simp
 
 /-- The Haar projection at a split sends a vector on one child to opposite half-values
@@ -134,10 +84,7 @@ theorem haarProjectionFamily_partialSum_range_indicatorConstLp_eq_self_iff
     apply Lp.ext
     refine (haarProjectionFamily_partialSum_ae_eq _ _).trans
       ((sum_range_haarFun_smul_haarCoeff_ae_eq_condExp hf hN).trans ?_)
-    refine (condExp_congr_ae hrep).trans ?_
-    rw [condExp_of_stronglyMeasurable (dyadicFiltration.le N)
-      (stronglyMeasurable_const.indicator (measurableSet_dyadicFiltration_dyadicCell h))
-      (hf.congr hrep)]
-    exact hrep.symm
+    exact condExp_of_aestronglyMeasurable' (dyadicFiltration.le N)
+      ⟨_, stronglyMeasurable_const.indicator (measurableSet_dyadicFiltration_dyadicCell h), hrep⟩ hf
 
 end TauCeti.unitInterval
