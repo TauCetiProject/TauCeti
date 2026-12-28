@@ -125,6 +125,30 @@ noncomputable section
 open Metric
 open scoped ComplexConjugate
 
+namespace Complex
+
+/-- A complex number `Q ≠ ±1` of modulus one is `exp (± 2 φ i)` with `0 < φ < π / 2`. -/
+theorem exists_eq_exp_two_mul_I_of_norm_eq_one {Q : ℂ} (hQ : ‖Q‖ = 1)
+    (hQ₁ : Q ≠ 1) (hQ₂ : Q ≠ -1) :
+    ∃ φ θ : ℝ, 0 < φ ∧ φ < Real.pi / 2 ∧ (θ = φ ∨ θ = -φ) ∧
+      Q = Complex.exp (2 * Complex.I * θ) := by
+  have hexp : Complex.exp (Q.arg * Complex.I) = Q := by
+    simpa [hQ] using Complex.norm_mul_exp_arg_mul_I Q
+  have h₀ : Q.arg ≠ 0 := fun h ↦ hQ₁ (by rw [← hexp, h]; simp)
+  have hπ : Q.arg ≠ Real.pi := fun h ↦ hQ₂ (by rw [← hexp, h, Complex.exp_pi_mul_I])
+  refine ⟨|Q.arg / 2|, Q.arg / 2, abs_pos.2 (by simpa using h₀), ?_, ?_, ?_⟩
+  · have h₁ := (Complex.arg_le_pi Q).lt_of_ne hπ
+    have h₂ := Complex.neg_pi_lt_arg Q
+    rw [abs_lt]
+    constructor <;> linarith
+  · rcases abs_choice (Q.arg / 2) with h | h
+    · exact .inl h.symm
+    · exact .inr (by rw [h, neg_neg])
+  · push_cast
+    rw [show 2 * Complex.I * (Q.arg / 2 : ℂ) = Q.arg * Complex.I by ring, hexp]
+
+end Complex
+
 namespace Circle
 
 /-- The unit circle `Circle` is homeomorphic to the unit sphere `sphere (0 : ℂ) 1`, by the identity

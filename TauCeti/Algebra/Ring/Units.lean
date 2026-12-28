@@ -96,6 +96,12 @@ theorem val_mul_val_add_val_inv (q : Rˣ) :
     (q : R) * ((q : R) + ↑q⁻¹) = 1 + (q : R) ^ 2 := by
   rw [mul_add, q.mul_inv, sq, add_comm]
 
+/-- Multiplying numerator and denominator by the unit clears the inverse in the quotient. -/
+theorem add_val_inv_div_add_val_inv {K : Type*} [Field K] (q : Kˣ) (z : K) :
+    (z + ↑q⁻¹) / ((q : K) + ↑q⁻¹) = (1 + q * z) / (1 + (q : K) ^ 2) := by
+  rw [← q.val_mul_val_add_val_inv, ← mul_div_mul_left _ _ q.ne_zero,
+    mul_add, q.mul_inv, add_comm]
+
 /-- For any unit `q` in a ring, `q * (q - q⁻¹) = q ^ 2 - 1`. -/
 theorem val_mul_val_sub_val_inv (q : Rˣ) :
     (q : R) * ((q : R) - ↑q⁻¹) = (q : R) ^ 2 - 1 := by

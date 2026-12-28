@@ -116,6 +116,18 @@ theorem wenzlParam_neg_natCast (r : ℕ) (Q : K) :
 
 /-! ### The closed form and the value at `Q = 1` -/
 
+/-- If `η = (1 + s) / (1 + Q)` and `1 + s [k]_Q = 0`, then `k ≠ 0` and
+`η = a_(-k)(Q)`. -/
+theorem eq_wenzlParam_neg_of_one_add_mul_sum_eq_zero {Q s η : K} (hQ : 1 + Q ≠ 0)
+    (hs : 1 + s = (1 + Q) * η) {k : ℕ} (hk : 1 + s * ∑ j ∈ range k, Q ^ j = 0) :
+    k ≠ 0 ∧ η = wenzlParam (-(k : ℤ)) Q := by
+  have hS : ∑ j ∈ range k, Q ^ j ≠ 0 := fun hS ↦ by simp [hS] at hk
+  obtain ⟨k, rfl⟩ : ∃ m, k = m + 1 :=
+    Nat.exists_eq_succ_of_ne_zero (by rintro rfl; simp at hS)
+  refine ⟨k.succ_ne_zero, ?_⟩
+  rw [wenzlParam_neg_natCast, Nat.add_sub_cancel, eq_div_iff (mul_ne_zero hQ hS)]
+  linear_combination hk + geom_sum_succ (x := Q) (n := k) - (∑ j ∈ range (k + 1), Q ^ j) * hs
+
 /-- **The closed form** `a_d(Q) = (1 - Q ^ (d + 1)) / ((1 + Q) * (1 - Q ^ d))` for `Q ≠ 0, 1`. -/
 theorem wenzlParam_eq_div {Q : K} (hQ₀ : Q ≠ 0) (hQ₁ : Q ≠ 1) (d : ℤ) :
     wenzlParam d Q = (1 - Q ^ (d + 1)) / ((1 + Q) * (1 - Q ^ d)) := by

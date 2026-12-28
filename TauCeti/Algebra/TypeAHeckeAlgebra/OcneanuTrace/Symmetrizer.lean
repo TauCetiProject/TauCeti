@@ -12,7 +12,8 @@ public import TauCeti.Algebra.TypeAHeckeAlgebra.UnitaryStar
 public import TauCeti.Algebra.TypeAHeckeAlgebra.WenzlParam.Basic
 import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Algebra.Order.BigOperators.Ring.Finset
-import TauCeti.Analysis.StarAlgebra.CauchySchwarz
+import TauCeti.Algebra.Ring.Units
+import TauCeti.Analysis.StarAlgebra.GNS.Basic
 
 /-!
 # Markov traces of the q-symmetrizers and the necessity of Wenzl's positivity condition
@@ -46,8 +47,9 @@ At a parameter with `|q| = 1` and the unit-circle involution, `star q = q⁻¹` 
 still commutes with the involution, so the same computation for `a = q` gives
 `τ (star Zₙ * Zₙ) = conj (χ (Zₙ)) * τ (Zₙ)`. The scalar `χ (Zₙ) = ∏ k < n, [k + 1]_Q` is now complex
 and may vanish. If it does, `Zₙ` is a null vector for the positive trace, so `τ (Zₙ) = 0` by the
-Cauchy–Schwarz inequality. These two conditions on `z` are recorded here; the classification at
-unit-circle parameters is in `TauCeti.Algebra.TypeAHeckeAlgebra.OcneanuTrace.UnitCircle`.
+Cauchy–Schwarz inequality. These two conditions on `z` are recorded here. For necessity at
+unit-circle parameters and the equivalence away from `exp (± 2 π i / l)` with `l ≥ 4`, see
+`TauCeti.Algebra.TypeAHeckeAlgebra.OcneanuTrace.UnitCircle`.
 
 The elements `Zₙ` serve only the proofs in this file and are private.
 
@@ -254,6 +256,18 @@ private theorem IsMarkovTrace.map_mul_symmetrizer {z : R}
   rw [hτ.map_mul_comm, mul_eq_smul_of_mem_stage hχ (symmetrizer_mul_T ha n) hy, map_smul,
     smul_eq_mul]
 
+/-- The trace of the adjoint square of a symmetrizer is its trace times the adjoint
+of its character value, when the adjoint of the symmetrizer belongs to the same stage. -/
+private theorem IsMarkovTrace.map_star_symmetrizer_mul_self
+    [Star (InfiniteTypeAHeckeAlgebra R q)] [Star R] {z : R}
+    {τ : InfiniteTypeAHeckeAlgebra R q →ₗ[R] R} (hτ : IsMarkovTrace z τ)
+    (hχ : ∀ i, χ (T q i) = a) (hχs : ∀ x, χ (star x) = star (χ x))
+    (ha : a * a = ((q : R) - ↑q⁻¹) * a + 1) {n : ℕ}
+    (hn : star (symmetrizer q a n) ∈ stage R q n) :
+    τ (star (symmetrizer q a n) * symmetrizer q a n) =
+      star (χ (symmetrizer q a n)) * τ (symmetrizer q a n) := by
+  rw [hτ.map_mul_symmetrizer hχ ha hn, hχs]
+
 end Symmetrizer
 
 /-! ### Positivity forces the products to be nonnegative -/
@@ -283,7 +297,8 @@ private theorem prod_nonneg_of_ocneanuTrace_nonneg
     rw [map_symmetrizer hχ]
     norm_cast
   have h' := h (symmetrizer q (a : ℂ) n)
-  rw [hτ.map_mul_symmetrizer hχ ha (star_mem_stage_iff.2 (symmetrizer_mem_stage _ n)), hχs,
+  rw [hτ.map_star_symmetrizer_mul_self hχ hχs ha
+      (star_mem_stage_iff.2 (symmetrizer_mem_stage _ n)),
     hτ.map_symmetrizer hχ ha, hχZ, Complex.star_def, Complex.conj_ofReal] at h'
   exact le_of_mul_le_mul_left (by rwa [mul_zero]) (Complex.zero_lt_real.2 hpos)
 
@@ -295,28 +310,32 @@ namespace UnitCircle
 
 open scoped ComplexOrder
 
-variable {q : ℂˣ} [hq : Fact ((q : ℂ) ∈ unitary ℂ)] {z : ℂ}
+variable [StarRing R] [Fact ((q : R) ∈ unitary R)] {z : R}
 
 /-- At a unit-circle parameter, `τ (star Zₙ * Zₙ)` for the index symmetrizer `Zₙ`. -/
-private theorem ocneanuTrace_star_symmetrizer_mul_self (z : ℂ) (n : ℕ) :
-    ocneanuTrace ℂ q z (star (symmetrizer q (q : ℂ) n) * symmetrizer q (q : ℂ) n) =
-      ∏ k ∈ range n, star (∑ j ∈ range (k + 1), ((q : ℂ) ^ 2) ^ j) *
-        (1 + q * z * ∑ j ∈ range k, ((q : ℂ) ^ 2) ^ j) := by
+private theorem ocneanuTrace_star_symmetrizer_mul_self (z : R) (n : ℕ) :
+    ocneanuTrace R q z (star (symmetrizer q (q : R) n) * symmetrizer q (q : R) n) =
+      ∏ k ∈ range n, star (∑ j ∈ range (k + 1), ((q : R) ^ 2) ^ j) *
+        (1 + q * z * ∑ j ∈ range k, ((q : R) ^ 2) ^ j) := by
   have hτ := isMarkovTrace_ocneanuTrace (q := q) z
-  have ha : (q : ℂ) * q = ((q : ℂ) - ↑q⁻¹) * q + 1 := by simp [sub_mul]
-  rw [hτ.map_mul_symmetrizer indexCharacter_T ha (star_mem_stage_iff.2 (symmetrizer_mem_stage _ n)),
-    indexCharacter_star, map_symmetrizer indexCharacter_T, hτ.map_symmetrizer indexCharacter_T ha,
+  have ha : (q : R) * q = ((q : R) - ↑q⁻¹) * q + 1 := by simp [sub_mul]
+  rw [hτ.map_star_symmetrizer_mul_self indexCharacter_T indexCharacter_star ha
+      (star_mem_stage_iff.2 (symmetrizer_mem_stage _ n)),
+    map_symmetrizer indexCharacter_T, hτ.map_symmetrizer indexCharacter_T ha,
     star_prod, prod_mul_distrib]
 
-/-- **Positivity on the symmetrizers at a unit-circle parameter.** Let `|q| = 1`, `Q = q ^ 2` and
-`[k]_Q = ∑ j < k, Q ^ j`. If the Ocneanu trace with parameter `z` is positive for the unit-circle
-involution, then the products `∏ k < n, conj [k + 1]_Q * (1 + q * z * [k]_Q)`, its values on
-`star x * x` for `x` the index symmetrizer on `n` strands, are nonnegative. -/
-theorem prod_star_mul_nonneg_of_ocneanuTrace_nonneg
-    (h : ∀ x : InfiniteTypeAHeckeAlgebra ℂ q, 0 ≤ ocneanuTrace ℂ q z (star x * x)) (n : ℕ) :
-    0 ≤ ∏ k ∈ range n, star (∑ j ∈ range (k + 1), ((q : ℂ) ^ 2) ^ j) *
-      (1 + q * z * ∑ j ∈ range k, ((q : ℂ) ^ 2) ^ j) :=
+/-- **Positivity on the symmetrizers at a unit-circle parameter.** Let `q` be unitary,
+`Q = q ^ 2` and `[k]_Q = ∑ j < k, Q ^ j`. If the Ocneanu trace with parameter `z` is positive for
+the unit-circle involution, then the products
+`∏ k < n, star [k + 1]_Q * (1 + q * z * [k]_Q)` are nonnegative. These are its values on
+`star x * x` for `x` the index symmetrizer on `n` strands. -/
+theorem prod_star_mul_nonneg_of_ocneanuTrace_nonneg [PartialOrder R]
+    (h : ∀ x : InfiniteTypeAHeckeAlgebra R q, 0 ≤ ocneanuTrace R q z (star x * x)) (n : ℕ) :
+    0 ≤ ∏ k ∈ range n, star (∑ j ∈ range (k + 1), ((q : R) ^ 2) ^ j) *
+      (1 + q * z * ∑ j ∈ range k, ((q : R) ^ 2) ^ j) :=
   (h _).trans_eq (ocneanuTrace_star_symmetrizer_mul_self z n)
+
+variable {q : ℂˣ} [Fact ((q : ℂ) ∈ unitary ℂ)] {z : ℂ}
 
 /-- **Vanishing on the symmetrizers at a root of unity.** Let `|q| = 1`, `Q = q ^ 2` and
 `[k]_Q = ∑ j < k, Q ^ j`. If the Ocneanu trace with parameter `z` is positive for the unit-circle
@@ -333,11 +352,12 @@ theorem exists_one_add_mul_eq_zero_of_ocneanuTrace_nonneg
       (star (symmetrizer q (q : ℂ) (m + 1)) * symmetrizer q (q : ℂ) (m + 1)) = 0 := by
     rw [ocneanuTrace_star_symmetrizer_mul_self, prod_range_succ, hQ, star_zero, zero_mul,
       mul_zero]
-  have hcs := (ocneanuTrace ℂ q z).norm_map_star_mul_sq_le h 1 (symmetrizer q (q : ℂ) (m + 1))
-  rw [h0, norm_zero, mul_zero, star_one, one_mul,
-    (isMarkovTrace_ocneanuTrace z).map_symmetrizer indexCharacter_T ha] at hcs
-  obtain ⟨k, hk, hk0⟩ := prod_eq_zero_iff.1
-    (norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 (hcs.antisymm (sq_nonneg _))))
+  let τ : StarPositiveFunctional (InfiniteTypeAHeckeAlgebra ℂ q) := ⟨ocneanuTrace ℂ q z, h⟩
+  have htrace : ocneanuTrace ℂ q z (symmetrizer q (q : ℂ) (m + 1)) = 0 := by
+    simpa only [τ, StarPositiveFunctional.mk_apply, star_one, one_mul] using
+      (τ.apply_star_mul_self_eq_zero_iff _).mp h0 1
+  rw [(isMarkovTrace_ocneanuTrace z).map_symmetrizer indexCharacter_T ha] at htrace
+  obtain ⟨k, hk, hk0⟩ := prod_eq_zero_iff.1 htrace
   exact ⟨k, mem_range.1 hk, hk0⟩
 
 end UnitCircle
@@ -439,11 +459,9 @@ private theorem mem_positiveMarkovSet_of_prod_nonneg {Q s : ℝ} (hQ : 0 < Q)
       rw [wenzlParam_natCast, sum_range_succ, div_eq_div_iff (mul_ne_zero hQ₁ hS) hQ₁]
       linear_combination (1 + Q) * hk
   · -- `1 + s * [k]_Q = 0`: the parameter `a_(-k)(Q)`.
-    have hS : ∑ j ∈ range k, Q ^ j ≠ 0 := fun hS ↦ by simp [hS] at hk
-    obtain ⟨k, rfl⟩ : ∃ k', k = k' + 1 := Nat.exists_eq_succ_of_ne_zero (by rintro rfl; simp at hS)
-    refine mem_positiveMarkovSet.2 (Or.inr ⟨-((k + 1 : ℕ) : ℤ), by omega, ?_⟩)
-    rw [wenzlParam_neg_natCast, Nat.add_sub_cancel, div_eq_div_iff (mul_ne_zero hQ₁ hS) hQ₁]
-    linear_combination -(1 + Q) * hk - (1 + Q) * geom_sum_succ (x := Q) (n := k)
+    obtain ⟨hk₀, hη⟩ := eq_wenzlParam_neg_of_one_add_mul_sum_eq_zero hQ₁
+      ((div_eq_iff hQ₁).mp rfl |>.trans (mul_comm _ _)) hk
+    exact mem_positiveMarkovSet.2 (Or.inr ⟨-(k : ℤ), by omega, hη.symm⟩)
 
 end Real
 
@@ -498,14 +516,9 @@ theorem exists_mem_positiveMarkovSet_of_ocneanuTrace_nonneg (q : ℂˣ)
   refine ⟨(1 + sr) / (1 + r ^ 2), ?_, ?_⟩
   · rw [hr, ← Complex.ofReal_pow, Complex.ofReal_re]
     exact mem_positiveMarkovSet_of_prod_nonneg (by positivity) h₁ h₂
-  · have hden : (1 : ℂ) + (r : ℂ) ^ 2 ≠ 0 := by
-      exact_mod_cast (by positivity : (0 : ℝ) < 1 + r ^ 2).ne'
-    have hrr : (r : ℂ) * (r : ℂ)⁻¹ = 1 := mul_inv_cancel₀ hrC
-    have hsum : (r : ℂ) + (r : ℂ)⁻¹ ≠ 0 := fun h0 ↦ hden (by linear_combination (r : ℂ) * h0 - hrr)
-    rw [hqinv, hr]
+  · rw [q.add_val_inv_div_add_val_inv z, hr]
     push_cast
-    rw [← hs, div_eq_div_iff hsum hden]
-    linear_combination ((r : ℂ) - z) * hrr
+    rw [hs]
 
 end InfiniteTypeAHeckeAlgebra
 
