@@ -177,8 +177,9 @@ theorem variance_condExp_one_sub_eval_prod_uniformOn_univ
         MeasurableSpace.comap (fun z : Ω × ι => ∑ i, B i z.1) inferInstance]
       =ᵐ[P.prod (uniformOn Set.univ)] fun z => 1 - ∑ i, (Fintype.card ι : ℝ)⁻¹ * B i z.1 := by
     refine (condExp_sub (integrable_const 1) (integrable_eval_prod_uniformOn_univ hint) _).trans ?_
-    filter_upwards [condExp_eval_uniformOn_univ_ae_eq_sum_div_card hBm hint] with z hz
-    rw [Pi.sub_apply, hz, condExp_const hle, ← Finset.mul_sum, inv_mul_eq_div]
+    filter_upwards [condExp_eval_uniformOn_univ_ae_eq_inv_card_smul_sum
+      (fun i => (hBm i).stronglyMeasurable) hint] with z hz
+    rw [Pi.sub_apply, hz, condExp_const hle, ← Finset.mul_sum, smul_eq_mul]
   rw [variance_congr hcond, variance_const_sub
       ((Finset.aestronglyMeasurable_fun_sum _ fun i _ =>
         (hL i).aestronglyMeasurable.const_mul _).comp_fst),

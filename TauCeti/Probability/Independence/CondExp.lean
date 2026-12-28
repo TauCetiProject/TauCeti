@@ -56,8 +56,9 @@ module.
 * `TauCeti.Probability.condExp_eval_ae_eq_sum_of_indep`: for `Y` with finitely many values, the
   conditional expectation of `h (Y ω) ω`, with each branch `h y` known to `m`, is the average of
   the branches against the law of `Y`.
-* `TauCeti.Probability.condExp_eval_uniformOn_univ_ae_eq_sum_div_card`: given the sum of finitely
-  many variables, a uniformly chosen one of them has their average as conditional expectation.
+* `TauCeti.Probability.condExp_eval_uniformOn_univ_ae_eq_inv_card_smul_sum`: given the sum of
+  finitely many variables with values in a Banach space, a uniformly chosen one of them has their
+  average as conditional expectation.
 * `ProbabilityTheory.Indep.condExp_eq_of_le_of_stronglyMeasurable_sup`: extra information
   independent of the future does not change the conditional prediction of a past/future observable.
 * `ProbabilityTheory.Indep.condExp_sup_eq`: **adjoining independent information.** For
@@ -177,33 +178,39 @@ theorem condExp_eval_ae_eq_sum_of_indep [Fintype β] [MeasurableSingletonClass �
 
 /-- **A uniformly chosen summand.** Choose one of finitely many integrable variables `X i`
 uniformly at random and independently of them. Given the sum `∑ i, X i`, the chosen variable has
-conditional expectation the average `(∑ i, X i) / n`. The variables need not be exchangeable or
+conditional expectation the average `n⁻¹ • ∑ i, X i`. The variables need not be exchangeable or
 independent. -/
-theorem condExp_eval_uniformOn_univ_ae_eq_sum_div_card {Ω ι : Type*} [MeasurableSpace Ω]
-    {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [MeasurableSpace ι]
-    [MeasurableSingletonClass ι] {X : ι → Ω → ℝ} (hX : ∀ i, Measurable (X i))
-    (hint : ∀ i, Integrable (X i) P) :
-    (P.prod (uniformOn (Set.univ : Set ι)))[fun z ↦ X z.2 z.1 |
+theorem condExp_eval_uniformOn_univ_ae_eq_inv_card_smul_sum {ι : Type*} [Fintype ι]
+    [MeasurableSpace ι] [MeasurableSingletonClass ι] [MeasurableSpace E] [BorelSpace E]
+    {X : ι → Ω → E} (hX : ∀ i, StronglyMeasurable (X i)) (hint : ∀ i, Integrable (X i) μ) :
+    (μ.prod (uniformOn (Set.univ : Set ι)))[fun z ↦ X z.2 z.1 |
         MeasurableSpace.comap (fun z : Ω × ι ↦ ∑ i, X i z.1) inferInstance]
-      =ᵐ[P.prod (uniformOn (Set.univ : Set ι))] fun z ↦ (∑ i, X i z.1) / Fintype.card ι := by
+      =ᵐ[μ.prod (uniformOn (Set.univ : Set ι))]
+        fun z ↦ (Fintype.card ι : ℝ)⁻¹ • ∑ i, X i z.1 := by
   cases isEmpty_or_nonempty ι
   · exact .of_forall isEmptyElim
   -- given all the variables, only the index is averaged
-  have hfst : (P.prod (uniformOn (Set.univ : Set ι)))[fun z ↦ X z.2 z.1 |
+  have hfst : (μ.prod (uniformOn (Set.univ : Set ι)))[fun z ↦ X z.2 z.1 |
         MeasurableSpace.comap (Prod.fst : Ω × ι → Ω) inferInstance]
-      =ᵐ[P.prod (uniformOn (Set.univ : Set ι))] fun z ↦ (∑ i, X i z.1) / Fintype.card ι := by
-    simpa only [integral_uniformOn_univ, smul_eq_mul, inv_mul_eq_div] using
+      =ᵐ[μ.prod (uniformOn (Set.univ : Set ι))]
+        fun z ↦ (Fintype.card ι : ℝ)⁻¹ • ∑ i, X i z.1 := by
+    simpa only [integral_uniformOn_univ] using
       condExp_comap_fst_prod_ae_eq_integral (integrable_eval_prod_uniformOn_univ hint)
   -- the average is already a function of the sum
-  have hS : Measurable fun ω ↦ ∑ i, X i ω := Finset.measurable_fun_sum _ fun i _ ↦ hX i
+  have hS : StronglyMeasurable fun ω ↦ ∑ i, X i ω :=
+    Finset.stronglyMeasurable_fun_sum _ fun i _ ↦ hX i
   have hle : MeasurableSpace.comap (fun z : Ω × ι ↦ ∑ i, X i z.1) inferInstance ≤
       MeasurableSpace.comap (Prod.fst : Ω × ι → Ω) inferInstance :=
-    (hS.comp (comap_measurable Prod.fst)).comap_le
+    (hS.measurable.comp (comap_measurable Prod.fst)).comap_le
+  have hSm : StronglyMeasurable[MeasurableSpace.comap (fun z : Ω × ι ↦ ∑ i, X i z.1) inferInstance]
+      fun z : Ω × ι ↦ ∑ i, X i z.1 :=
+    stronglyMeasurable_iff_measurable_separable.2
+      ⟨comap_measurable _, hS.isSeparable_range.mono
+        (Set.range_comp_subset_range Prod.fst fun ω ↦ ∑ i, X i ω)⟩
   refine (condExp_condExp_of_le hle measurable_fst.comap_le).symm.trans
     ((condExp_congr_ae hfst).trans (.of_eq ?_))
-  exact condExp_of_stronglyMeasurable (hle.trans measurable_fst.comap_le)
-    ((comap_measurable fun z : Ω × ι ↦ ∑ i, X i z.1).div_const _).stronglyMeasurable
-    (((integrable_finsetSum _ fun i _ ↦ hint i).div_const _).comp_fst _)
+  exact condExp_of_stronglyMeasurable (hle.trans measurable_fst.comap_le) (hSm.const_smul _)
+    (((integrable_finsetSum _ fun i _ ↦ hint i).smul (Fintype.card ι : ℝ)⁻¹).comp_fst _)
 
 end TauCeti.Probability
 
