@@ -7,7 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Isogeny
 public import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
-import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.Criterion
+import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.ExactOrder.Basic
+import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.BaseChange
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Mono
 
 /-!
@@ -113,19 +114,14 @@ theorem exists_grpObj_isMonHom_kernelIdeal (f : E.toCommGrp ⟶ E'.toCommGrp) :
     ∃ _ : GrpObj (Over.mk ((kernelIdeal f).subschemeι ≫ E.structureMap)),
       IsMonHom (Over.homMk (kernelIdeal f).subschemeι :
         Over.mk ((kernelIdeal f).subschemeι ≫ E.structureMap) ⟶ Over.mk E.structureMap) := by
-  have hk : IsPullback (kernel.ι f.hom).hom.hom.left (kernel f.hom).X.hom f.hom.hom.hom.left
-      E'.zero := by
-    simpa only [one_left] using GroupScheme.isPullback_kernel_left f.hom
-  have : IsClosedImmersion (kernel.ι f.hom).hom.hom.left :=
-    MorphismProperty.of_isPullback hk.flip inferInstance
-  -- the structures on a closed subscheme depend on its ideal sheaf, so substitute the latter
-  suffices h : ∀ I : E.carrier.IdealSheafData, (kernel.ι f.hom).hom.hom.left.ker = I →
-      ∃ _ : GrpObj (Over.mk (I.subschemeι ≫ E.structureMap)), IsMonHom (Over.homMk I.subschemeι :
-        Over.mk (I.subschemeι ≫ E.structureMap) ⟶ Over.mk E.structureMap) from
-    h _ (by rw [kernelIdeal_def, ← Scheme.IdealSheafData.ker_eq_comap_of_isPullback _ hk])
-  rintro _ rfl
-  exact (GroupScheme.exists_grpObj_isMonHom_iff_ker_subschemeι (kernel.ι f.hom).hom.hom).mp
-    ⟨(kernel f.hom).grp, inferInstance⟩
+  -- the zero section of `E'` is a subgroup scheme, and the kernel is its inverse image under `f`
+  have h0 := (isOfExactOrder_iff_of_multiplesDivisor_eq (D := E'.zero.ker) (by simp)).mp
+    (isOfExactOrder_one_iff.mpr rfl)
+  exact GroupScheme.exists_grpObj_isMonHom_comap (f := 𝟙 S) (G := Over.mk E'.structureMap)
+    (G' := Over.mk E.structureMap) (g := f.hom.hom.hom.left)
+    (by rw [Category.comp_id, Over.w f.hom.hom.hom])
+    (by simpa only [Over.comp_left, Over.tensorHom_left] using
+      congrArg Over.Hom.left (IsMonHom.mul_hom f.hom.hom.hom)) E'.zero.ker h0
 
 /-- The kernel of the identity is the zero section. -/
 @[simp]

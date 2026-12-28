@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicGeometry.Sites.Fpqc
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.ExactOrder.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Torsion
 import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.Criterion
+import TauCeti.AlgebraicGeometry.GroupScheme.Rank
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.BaseChange.ClosedSubgroup.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.ExactOrder.Subgroup
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.GroupLaw
@@ -127,9 +128,7 @@ theorem IsCyclicSubgroup.pos [Nonempty S] (h : E.IsCyclicSubgroup I N) : 0 < N :
   obtain ⟨_, _⟩ := h.exists_grpObj_isMonHom
   have := h.isFinite
   have := h.flat
-  -- the unit section is a point of the subgroup over `s`
-  exact (Scheme.Hom.one_le_finrank_map (I.subschemeι ≫ E.structureMap)
-    (η[Over.mk (I.subschemeι ≫ E.structureMap)].left s)).trans_eq (h.finrank_eq _)
+  exact (GroupScheme.finrank_pos s).trans_eq (h.finrank_eq s)
 
 /-! ### Containment in the torsion subgroup -/
 

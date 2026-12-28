@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.Stalk
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Degree.Curve
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.ExactOrder.Subgroup
 import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.Criterion
+import TauCeti.AlgebraicGeometry.GroupScheme.Rank
 import TauCeti.AlgebraicGeometry.RationalPoint.Image
 
 /-!
@@ -89,19 +90,16 @@ theorem exists_forall_stalkIdeal_eq_stalkIdeal_ker_pow
   conv_lhs => rw [← hIt, Scheme.IdealSheafData.stalkIdeal_comap, h0]
   rw [← hzt, ← Scheme.IdealSheafData.comap_pow, Scheme.IdealSheafData.stalkIdeal_comap]
 
-/-- A subgroup scheme of rank `N` containing a rational point `P` has rank `N > 0` and `N P = 0`. -/
-private theorem pos_and_pow_eq_one_of_le_ker
+/-- A rational point `P` of a finite subgroup scheme of rank `N` satisfies `N P = 0`. -/
+private theorem pow_eq_one_of_le_ker
     (hI : ∃ _ : GrpObj (Over.mk (I.subschemeι ≫ E.structureMap)),
       IsMonHom (Over.homMk I.subschemeι :
         Over.mk (I.subschemeι ≫ E.structureMap) ⟶ Over.mk E.structureMap))
     [IsFinite (I.subschemeι ≫ E.structureMap)]
     (hrank : ∀ s, (I.subschemeι ≫ E.structureMap).finrank s = N)
     {P : 𝟙_ (Over (Spec (.of K))) ⟶ Over.mk E.structureMap} (hP : I ≤ P.left.ker) :
-    0 < N ∧ P ^ N = 1 := by
+    P ^ N = 1 := by
   have hl := IsClosedImmersion.lift_fac I.subschemeι P.left (by simpa using hP)
-  refine ⟨(Scheme.Hom.one_le_finrank_map (I.subschemeι ≫ E.structureMap)
-    (IsClosedImmersion.lift I.subschemeι P.left (by simpa using hP)
-      (IsLocalRing.closedPoint K))).trans_eq (hrank _), ?_⟩
   rw [← zpow_natCast, zpow_eq_one_iff_left_comp_mulBy_left, ← hl, Category.assoc,
     subschemeι_comp_mulBy_of_finrank hI inferInstance inferInstance hrank, reassoc_of% hl,
     left_comp_structureMap_assoc]
@@ -122,7 +120,10 @@ theorem eq_multiplesDivisor_of_forall_mem_zpowers [IsAlgClosed K]
     (h : ∀ x : 𝟙_ (Over (Spec (.of K))) ⟶ Over.mk E.structureMap,
       I ≤ x.left.ker → x ∈ Subgroup.zpowers P) :
     I = E.multiplesDivisor P N := by
-  obtain ⟨hN, hPN⟩ := pos_and_pow_eq_one_of_le_ker hI hrank hP
+  have hPN := pow_eq_one_of_le_ker hI hrank hP
+  have hN : 0 < N := by
+    obtain ⟨_, _⟩ := hI
+    exact (GroupScheme.finrank_pos (IsLocalRing.closedPoint K)).trans_eq (hrank _)
   obtain ⟨k, hk⟩ := exists_forall_stalkIdeal_eq_stalkIdeal_ker_pow hI
   have hfin : IsOfFinOrder P := isOfFinOrder_iff_pow_eq_one.mpr ⟨N, hN, hPN⟩
   -- it suffices that `V(I)` is `[P] + ⋯ + [nP]` counted `k` times, for `n` the order of `P`
