@@ -170,8 +170,8 @@ theorem isLocallyTrivialReduction_unitaryFrames_inter_sectionFrames
   have : FiniteDimensional ℝ F := Module.finite_of_finrank_pos (by omega)
   refine isLocallyTrivialReduction_of_forall_exists_section fun x ↦ ?_
   -- A continuous local unitary frame `τ` near `x`.
-  obtain ⟨t, hxt, -⟩ :=
-    exists_trivialization_unitaryFrames hJ hJ₂ hJ₀ finrank_euclideanSpace_fin hF x
+  obtain ⟨t, hxt, -⟩ := isLocallyTrivialReduction_iff.1
+    (isLocallyTrivialReduction_unitaryFrames hJ hJ₂ hJ₀ finrank_euclideanSpace_fin hF) x
   let τ : B → OrthonormalFrameBundle ℝ F E (EuclideanSpace ℝ (Fin 4)) := fun b ↦
     (t.toOpenPartialHomeomorph.symm (b, 1) : unitaryFrames F J J₀)
   have hτ : ContinuousOn τ t.baseSet :=

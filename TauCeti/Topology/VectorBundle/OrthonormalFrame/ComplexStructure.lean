@@ -29,7 +29,7 @@ such reductions (`TauCeti.OrthonormalFrameBundle.SMulMemIff`).
 
 In rank four, when `J` is continuous on the total space, the unitary frames are locally trivial
 with fibre `U(V, J₀)`, by trivializations equivariant for the action
-(`TauCeti.OrthonormalFrameBundle.exists_trivialization_unitaryFrames`). Over the base set of a
+(`TauCeti.OrthonormalFrameBundle.isLocallyTrivialReduction_unitaryFrames`). Over the base set of a
 linear trivialization of `E`, read `J` in the local Gram–Schmidt orthonormal frame `σ`: this gives
 a continuous family `K y = σ_y⁻¹ ∘ J y ∘ σ_y` of orthogonal complex structures on `V`. For a unit
 vector `a` and a vector `c` outside the complex line of `a`, the vectors
@@ -74,8 +74,9 @@ when `E`, its metric and `J` are smooth the bundle is smooth, which is proved in
 
 * `TauCeti.OrthonormalFrameBundle.smul_mem_unitaryFrames_iff`: an orthogonal transformation keeps
   a unitary frame unitary exactly when it commutes with `J₀`.
-* `TauCeti.OrthonormalFrameBundle.exists_trivialization_unitaryFrames`: in rank four the unitary
-  frames are locally trivial with fibre the centralizer of `J₀`, equivariantly for the action.
+* `TauCeti.OrthonormalFrameBundle.isLocallyTrivialReduction_unitaryFrames`: in rank four the
+  unitary frames are locally trivial with fibre the centralizer of `J₀`, equivariantly for the
+  action.
 * `TauCeti.OrthonormalFrameBundle.isInducing_unitaryFrameLift_toFrame`: the unitary frame bundle
   carries the topology induced from the orthonormal frame bundle.
 * `TauCeti.OrthonormalFrameBundle.continuous_unitaryFrameChange`,
@@ -305,8 +306,11 @@ theorem continuousOn_mk_frame_localUnitaryFrame
 
 end Trivialization
 
-/-- In rank four, the unitary frames of a continuous fibrewise orthogonal complex structure are a
-locally trivial reduction of the orthonormal frame bundle to the centralizer of `J₀`. -/
+/-- In rank four, the unitary frames of a continuous fibrewise orthogonal complex structure `J` are
+a locally trivial reduction of the orthonormal frame bundle of `E` from `O(4)` to the centralizer of
+`J₀` in the orthogonal group, the unitary group `U(V, J₀) ≅ U(2)`: they are locally trivial with
+fibre this group, by trivializations equivariant for its right action
+(`TauCeti.isLocallyTrivialReduction_iff`). -/
 theorem isLocallyTrivialReduction_unitaryFrames {B : Type*} [TopologicalSpace B] {F : Type*}
     [NormedAddCommGroup F] [NormedSpace ℝ F] {E : B → Type*} [∀ x, NormedAddCommGroup (E x)]
     [∀ x, InnerProductSpace ℝ (E x)] [TopologicalSpace (TotalSpace F E)] [FiberBundle F E]
@@ -330,29 +334,6 @@ theorem isLocallyTrivialReduction_unitaryFrames {B : Type*} [TopologicalSpace B]
   exact ⟨_, isOpen_unitaryFrameBaseSet _ cF β (β j) hJ, hx, _,
     fun y hy ↦ ⟨mk_frame_localUnitaryFrame_mem_unitaryFrames hJ₂ hJ₀ hβ₁ hβ₃ hy, rfl⟩,
     continuousOn_mk_frame_localUnitaryFrame hJ₂ hJ⟩
-
-/-- In rank four, the unitary frames of a continuous fibrewise orthogonal complex structure `J` are
-locally trivial with fibre the centralizer of `J₀` in the orthogonal group, the unitary group
-`U(V, J₀) ≅ U(2)`, by trivializations equivariant for its right action. This is the local
-triviality of the reduction of the orthonormal frame bundle of `E` from `O(4)` to `U(2)` given
-by `J`. -/
-theorem exists_trivialization_unitaryFrames {B : Type*} [TopologicalSpace B] {F : Type*}
-    [NormedAddCommGroup F] [NormedSpace ℝ F] {E : B → Type*} [∀ x, NormedAddCommGroup (E x)]
-    [∀ x, InnerProductSpace ℝ (E x)] [TopologicalSpace (TotalSpace F E)] [FiberBundle F E]
-    [VectorBundle ℝ F E] [ContinuousFiberNorm F E] {V : Type*} [NormedAddCommGroup V]
-    [InnerProductSpace ℝ V] [CompleteSpace V] {J : ∀ b, E b ≃ₗᵢ[ℝ] E b}
-    {J₀ : unitary (V →L[ℝ] V)}
-    (hJ : Continuous fun v : TotalSpace F E ↦ (⟨v.proj, J v.proj v.snd⟩ : TotalSpace F E))
-    (hJ₂ : ∀ b v, J b (J b v) = -v) (hJ₀ : ∀ v, (J₀ : V →L[ℝ] V) ((J₀ : V →L[ℝ] V) v) = -v)
-    (hV : finrank ℝ V = 4) (hF : finrank ℝ F = 4) (x : B) :
-    ∃ t : Trivialization (Subgroup.centralizer {J₀})
-        (fun p : unitaryFrames F J J₀ ↦ (p : OrthonormalFrameBundle ℝ F E V).proj),
-      x ∈ t.baseSet ∧ ∀ (g : Subgroup.centralizer {J₀}) (p : unitaryFrames F J J₀)
-        (hgp : op (g : unitary (V →L[ℝ] V)) • (p : OrthonormalFrameBundle ℝ F E V) ∈
-          unitaryFrames F J J₀),
-        (p : OrthonormalFrameBundle ℝ F E V).proj ∈ t.baseSet →
-          t ⟨_, hgp⟩ = ((t p).1, (t p).2 * g) :=
-  isLocallyTrivialReduction_iff.1 (isLocallyTrivialReduction_unitaryFrames hJ hJ₂ hJ₀ hV hF) x
 
 section Lift
 

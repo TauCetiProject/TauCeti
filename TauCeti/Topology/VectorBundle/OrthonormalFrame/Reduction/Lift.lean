@@ -20,8 +20,9 @@ which `H` preserves exactly (`TauCeti.OrthonormalFrameBundle.SMulMemIff H S`). T
 over each point form the fibres `TauCeti.OrthonormalFrameBundle.ReductionFiber S`, subtypes of the
 fibres `TauCeti.OrthonormalFrameBundle.Fiber` of the orthonormal frame bundle, from which they take
 their topology and the right action of `H` by precomposition. When `S` is locally trivial with fibre
-`H`, equivariantly (`TauCeti.IsLocallyTrivialReduction`, as `exists_trivialization_unitaryFrames`
-and `exists_trivialization_orientedFrames` provide), these fibres form a principal `H`-bundle
+`H`, equivariantly (`TauCeti.IsLocallyTrivialReduction`, as
+`isLocallyTrivialReduction_unitaryFrames` and `exists_trivialization_orientedFrames` provide), these
+fibres form a principal `H`-bundle
 (`TauCeti.OrthonormalFrameBundle.reductionFiberBundle`,
 `TauCeti.OrthonormalFrameBundle.principalBundle_reductionFiber`): this is the reduction of the
 structure group of the orthonormal frame bundle to `H`. Both come from the bundle of a locally
