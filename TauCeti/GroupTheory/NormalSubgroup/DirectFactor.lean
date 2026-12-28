@@ -44,10 +44,8 @@ theorem exists_mulEquiv_apply_eq_of_mulSingle_ne_one [DecidableEq ι] [IsSimpleG
     exact hx (h (Subgroup.mem_top x))
   obtain ⟨g, hg, -⟩ := (p.existsUnique_comp_eq_iff_ker_le f hf).mpr hle
   have hgf (y) : g (f y) = y i := DFunLike.congr_fun hg y
-  have hsurj : Function.Surjective g := by
-    intro a
-    obtain ⟨y, rfl⟩ := hp a
-    exact ⟨f y, hgf y⟩
+  have hsurj : Function.Surjective g :=
+    Function.Surjective.of_comp (g := f) (by change Function.Surjective (g.comp f); rwa [hg])
   have hinj : Function.Injective g := by
     apply g.ker_eq_bot_iff.mp
     refine g.normal_ker.eq_bot_or_eq_top.resolve_right fun htop ↦ ?_
