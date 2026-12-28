@@ -18,6 +18,8 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.Degree
 -- Proof-only: the determinant of `T_ℓ f` is the degree of `f`.
 import TauCeti.AlgebraicGeometry.EllipticCurve.TateModule.Determinant
 import Mathlib.LinearAlgebra.Charpoly.BaseChange
+-- Proof-only: the commutant of a non-scalar `2 × 2` matrix is commutative.
+import TauCeti.LinearAlgebra.Matrix.Commute
 -- Proof-only: the Tate module is free of rank two, and stays finite after base change.
 import TauCeti.AlgebraicGeometry.EllipticCurve.TateModule.Basic
 import Mathlib.RingTheory.TensorProduct.Finite
@@ -65,6 +67,10 @@ field, is induced from such an eigenline
 
 ## Main results
 
+* `WeierstrassCurve.tateModuleMap_mem_range_algebraMap_iff`: over a separably closed field in which
+  `ℓ` is invertible, `T_ℓ f` is a scalar exactly when `f` is an integer.
+* `WeierstrassCurve.commute_tateModuleGaloisRepresentation_of_galoisConj_eq_self`: the automorphisms
+  fixing an endomorphism which is not an integer commute on `T_ℓ (W⁄K)`.
 * `WeierstrassCurve.isCompl_eigenspace_baseChange_tateModuleMap`: if `X² - t X + deg f` has roots
   `μ` and `ν` in `L` and `μ - ν` is a unit, the `μ`- and `ν`-eigenspaces of `T_ℓ f` are
   complementary.
@@ -127,6 +133,63 @@ theorem isCompl_eigenspace_baseChange_tateModuleMap [CommRing L] [Algebra ℤ_[�
   ext x
   simp [Int.cast_smul_eq_zsmul, Nat.cast_smul_eq_nsmul]
 
+/-- **If `T_ℓ f` acts by a scalar `c` on `L ⊗ T_ℓ W`, then `2 c` is the trace of `f`**, for an
+endomorphism `f` of an elliptic curve `W` over a separably closed field in which `ℓ` is invertible
+and a commutative `ℤ_ℓ`-algebra `L`. -/
+theorem two_mul_eq_polar_of_baseChange_tateModuleMap_eq_smul [IsSepClosed K] [CommRing L]
+    [Algebra ℤ_[ℓ] L] (hℓ : (ℓ : K) ≠ 0) (f : Hom W.toAffine W.toAffine) {c : L}
+    (hf : (f.tateModuleMap ℓ).baseChange L = c • LinearMap.id) :
+    2 * c = (QuadraticMap.polar (fun h : Hom W.toAffine W.toAffine ↦ (h.degree : ℤ)) f 1 : ℤ) := by
+  nontriviality L
+  -- The rank of the Tate module is stated with classical decidable equality on `K`.
+  obtain rfl : ‹DecidableEq K› = fun a b ↦ Classical.propDecidable (a = b) := Subsingleton.elim _ _
+  classical
+  have := W.free_tateModule hℓ
+  have := W.finite_tateModule hℓ
+  have h2V : finrank L (TensorProduct ℤ_[ℓ] L (TateModule ℓ W.toAffine.Point)) = 2 := by
+    rw [finrank_baseChange, W.finrank_tateModule hℓ]
+  -- compare the determinants of `T_ℓ f` and `T_ℓ (f + 1)`
+  have hf1 : ((f + 1).tateModuleMap ℓ).baseChange L = (c + 1) • LinearMap.id := by
+    rw [Hom.tateModuleMap_add, Hom.one_def, Hom.tateModuleMap_id, LinearMap.baseChange_add, hf,
+      LinearMap.baseChange_id, add_smul, one_smul]
+  have hdet := congrArg LinearMap.det hf
+  have hdet1 := congrArg LinearMap.det hf1
+  rw [LinearMap.det_baseChange, Hom.det_tateModuleMap hℓ, LinearMap.det_smul, LinearMap.det_id,
+    h2V, map_natCast] at hdet hdet1
+  rw [QuadraticMap.polar, Hom.one_def, Hom.degree_id, ← Hom.one_def]
+  push_cast
+  linear_combination hdet - hdet1
+
+/-- **An endomorphism acts on the Tate module by a scalar exactly when it is an integer**, over a
+separably closed field in which `ℓ` is invertible. -/
+theorem tateModuleMap_mem_range_algebraMap_iff [IsSepClosed K] (hℓ : (ℓ : K) ≠ 0)
+    {f : Hom W.toAffine W.toAffine} :
+    f.tateModuleMap ℓ ∈
+        Set.range (algebraMap ℤ_[ℓ] (End ℤ_[ℓ] (TateModule ℓ W.toAffine.Point))) ↔
+      f ∈ Set.range ((↑) : ℤ → Hom W.toAffine W.toAffine) := by
+  constructor
+  · rintro ⟨c, hc⟩
+    have hf : (f.tateModuleMap ℓ).baseChange ℤ_[ℓ] = c • LinearMap.id := by
+      rw [← hc, Module.algebraMap_end_eq_smul_id, LinearMap.baseChange_smul,
+        LinearMap.baseChange_id]
+    have htr := two_mul_eq_polar_of_baseChange_tateModuleMap_eq_smul W ℓ hℓ f hf
+    -- the determinant of `T_ℓ f = c` gives `deg f = c²`, so `t² = 4 deg f`
+    have hdet : c ^ 2 = f.degree := by
+      -- The rank of the Tate module is stated with classical decidable equality on `K`.
+      obtain rfl : ‹DecidableEq K› = fun a b ↦ Classical.propDecidable (a = b) :=
+        Subsingleton.elim _ _
+      classical
+      have := W.free_tateModule hℓ
+      have := W.finite_tateModule hℓ
+      rw [← Hom.det_tateModuleMap hℓ, ← hc, Module.algebraMap_end_eq_smul_id, LinearMap.det_smul,
+        LinearMap.det_id, mul_one, W.finrank_tateModule hℓ]
+    refine Hom.sq_polar_degree_eq_four_mul_degree_iff.mp (Int.cast_injective (α := ℤ_[ℓ]) ?_)
+    push_cast at htr ⊢
+    rw [← hdet, ← htr]
+    ring
+  · rintro ⟨n, rfl⟩
+    exact ⟨n, by rw [← Hom.tateModuleMapRingHom_apply, _root_.map_intCast, _root_.map_intCast]⟩
+
 /-- **The eigenspaces of an endomorphism are lines**: if the characteristic polynomial
 `X² - t X + deg f` of an endomorphism `f` of an elliptic curve `W` over a separably closed field in
 which `ℓ` is invertible has distinct roots `μ` and `ν` in a field `L` over `ℤ_ℓ`, then the
@@ -144,23 +207,13 @@ theorem finrank_eigenspace_baseChange_tateModuleMap [IsSepClosed K] [Field L] [A
   have := W.finite_tateModule hℓ
   have h2V : finrank L (TensorProduct ℤ_[ℓ] L (TateModule ℓ W.toAffine.Point)) = 2 := by
     rw [finrank_baseChange, W.finrank_tateModule hℓ]
-  -- if `T_ℓ f` is a scalar `c`, the determinants of `T_ℓ f` and `T_ℓ (f + 1)` give `2c = t`
+  -- if `T_ℓ f` is a scalar `c`, then `2c = t = μ + ν`
   have hscalar {c : L} (hc : End.eigenspace ((f.tateModuleMap ℓ).baseChange L) c = ⊤) :
-      2 * c = μ + ν := by
-    have hf : (f.tateModuleMap ℓ).baseChange L = c • LinearMap.id :=
-      LinearMap.ext fun v ↦ End.mem_eigenspace_iff.mp (hc ▸ Submodule.mem_top)
-    have hf1 : ((f + 1).tateModuleMap ℓ).baseChange L = (c + 1) • LinearMap.id := by
-      rw [Hom.tateModuleMap_add, Hom.one_def, Hom.tateModuleMap_id, LinearMap.baseChange_add, hf,
-        LinearMap.baseChange_id, add_smul, one_smul]
-    have hdet := congrArg LinearMap.det hf
-    have hdet1 := congrArg LinearMap.det hf1
-    rw [LinearMap.det_baseChange, Hom.det_tateModuleMap hℓ, LinearMap.det_smul, LinearMap.det_id,
-      h2V, map_natCast] at hdet hdet1
-    have hpolar : ((f + 1).degree : L) = f.degree + 1 + (μ + ν) := by
-      rw [hadd, QuadraticMap.polar, Hom.one_def, Hom.degree_id]
-      push_cast
-      ring
-    linear_combination hdet - hdet1 + hpolar
+      2 * c = μ + ν :=
+    hadd ▸ two_mul_eq_polar_of_baseChange_tateModuleMap_eq_smul W ℓ hℓ f
+      (LinearMap.ext fun v ↦ by
+        rw [LinearMap.smul_apply, LinearMap.id_apply, ← End.mem_eigenspace_iff, hc]
+        exact Submodule.mem_top)
   have hadd' := Submodule.finrank_add_eq_of_isCompl
     (isCompl_eigenspace_baseChange_tateModuleMap W ℓ f hadd hmul (sub_ne_zero.mpr hne).isUnit)
   have hμ : End.eigenspace ((f.tateModuleMap ℓ).baseChange L) μ ≠ ⊤ := fun h ↦
@@ -186,10 +239,40 @@ private theorem commute_baseChange_tateModuleMap (f : Hom (W⁄K).toAffine (W⁄
     {σ : K ≃ₐ[F] K} (hσ : σ ∈ (Hom.galoisAction K W).ker) :
     Commute ((f.tateModuleMap ℓ).baseChange L)
       ((W.tateModuleGaloisRepresentation ℓ).baseChange L σ) := by
-  have h := Hom.tateModuleMap_comp_tateModuleGaloisRepresentation ℓ W W
+  have h := Hom.commute_tateModuleMap_tateModuleGaloisRepresentation ℓ W
     ((Hom.mem_ker_galoisAction W).mp hσ f)
-  rw [commute_iff_eq, Representation.baseChange_apply, End.mul_eq_comp, End.mul_eq_comp,
-    ← LinearMap.baseChange_comp, h, LinearMap.baseChange_comp]
+  rw [commute_iff_eq, Representation.baseChange_apply, ← LinearMap.baseChange_mul, h.eq,
+    LinearMap.baseChange_mul]
+
+end CommRing
+
+/-- **The automorphisms fixing an endomorphism which is not an integer commute on the Tate module**:
+if `f^σ = f` and `f^τ = f` for an endomorphism `f` of `W⁄K` which is not an integer, `K` is
+separably closed and `ℓ` is invertible in `K`, then `σ` and `τ` commute on `T_ℓ (W⁄K)`. -/
+theorem commute_tateModuleGaloisRepresentation_of_galoisConj_eq_self [IsSepClosed K]
+    (hℓ : (ℓ : K) ≠ 0) {f : Hom (W⁄K).toAffine (W⁄K).toAffine}
+    (hf : f ∉ Set.range ((↑) : ℤ → Hom (W⁄K).toAffine (W⁄K).toAffine)) {σ τ : K ≃ₐ[F] K}
+    (hσ : f.galoisConj W W σ = f) (hτ : f.galoisConj W W τ = f) :
+    Commute (W.tateModuleGaloisRepresentation ℓ σ) (W.tateModuleGaloisRepresentation ℓ τ) := by
+  -- The basis of the Tate module is stated with classical decidable equality on `K`.
+  obtain rfl : ‹DecidableEq K› = fun a b ↦ Classical.propDecidable (a = b) := Subsingleton.elim _ _
+  classical
+  -- both commute with `T_ℓ f`, whose matrix is not a scalar, so its commutant is commutative
+  obtain ⟨e⟩ := (W⁄K).nonempty_linearEquiv_tateModule hℓ
+  let m := LinearMap.toMatrixAlgEquiv (Basis.ofEquivFun e)
+  have hcomm {ρ : K ≃ₐ[F] K} (hρ : f.galoisConj W W ρ = f) :
+      Commute (m (f.tateModuleMap ℓ)) (m (W.tateModuleGaloisRepresentation ℓ ρ)) :=
+    (Hom.commute_tateModuleMap_tateModuleGaloisRepresentation ℓ W hρ).map m
+  refine Commute.of_map m.injective
+    (TauCeti.commute_of_commute_fin_two (fun ⟨c, hc⟩ ↦ hf ?_) (hcomm hσ) (hcomm hτ))
+  refine (tateModuleMap_mem_range_algebraMap_iff (W⁄K) ℓ hℓ).mp ⟨c, m.injective ?_⟩
+  rw [AlgEquiv.commutes, ← hc]
+  ext i j
+  simp [Matrix.algebraMap_matrix_apply, Matrix.diagonal_apply]
+
+section CommRing
+
+variable [CommRing L] [Algebra ℤ_[ℓ] L]
 
 /-- **The `μ`-eigenspace of `T_ℓ f` as a subrepresentation**: for an endomorphism `f` of `W⁄K`, the
 `μ`-eigenspace of `T_ℓ f` on `V = L ⊗ T_ℓ (W⁄K)`, with the action of the subgroup of automorphisms

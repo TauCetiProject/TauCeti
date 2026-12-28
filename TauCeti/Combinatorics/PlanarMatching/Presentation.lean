@@ -24,8 +24,10 @@ and centrality of the circle at the generator, there is therefore a strong monoi
 functor `TauCeti.CircleCentralSelfDualityCat.toTLDiagCat` sending the generator to `of 1`, the
 generating cup and cap to `TLDiagCat.cup` and `TLDiagCat.cap`, and the generating closed circle to
 `TLDiagCat.circle`. The presentation of the Temperley–Lieb diagram category is the statement that
-this functor is an equivalence. This file constructs it and proves that it is surjective on
-objects and that every endomorphism of the empty boundary, a power of the circle, is in its image.
+this functor is an equivalence, which is proved in
+`TauCeti.Algebra.TemperleyLieb.Category.UniversalProperty`. This file constructs it and proves that
+it is surjective on objects and that every endomorphism of the empty boundary, a power of the
+circle, is in its image.
 
 Conversely, centrality of the circle is forced on every interpretation of `TLDiagCat`: a strong
 monoidal functor `TLDiagCat ⥤ C` sending the generating self-duality to a self-duality of `V` makes

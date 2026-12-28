@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.Kernel.Matrix.Invariance
 public import TauCeti.Probability.MarkovChain.Examples.TwoState.AsymptoticVariance
-public import TauCeti.Probability.Process.MarkovChain
+public import TauCeti.Probability.Process.Markov.Chain
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.NormNum
 import TauCeti.Probability.MarkovChain.Primitive
