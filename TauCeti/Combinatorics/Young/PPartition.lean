@@ -63,7 +63,7 @@ variable {L σ : Type*}
 /-- A function on the skew cells that weakly increases along each row and strictly increases down
 each column is a P-partition, for every labelling `γ` of the cells that increases along each
 row. -/
-private theorem isPPartition_of_rows_cols [Preorder L] [Preorder σ]
+theorem isPPartition_of_rows_cols [Preorder L] [Preorder σ]
     {γ : ↥(outer.cells \ inner.cells) → L}
     (hrow : ∀ a b : ↥(outer.cells \ inner.cells), a.val.1 = b.val.1 → a.val.2 < b.val.2 →
       γ a < γ b)

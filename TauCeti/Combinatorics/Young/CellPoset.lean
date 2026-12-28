@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.Enumerative.PPartition
 public import TauCeti.Combinatorics.Young.SemistandardTableau
 public import TauCeti.Combinatorics.Young.StandardTableau.Descent
+import TauCeti.Combinatorics.Young.PPartition
 import TauCeti.Combinatorics.Young.StandardTableau.Order
 
 /-!
@@ -90,6 +91,23 @@ theorem bottomUpLabel_lt_of_lt {c d : ↥μ.cells} (hrow : c.val.1 < d.val.1) :
     bottomUpLabel d < bottomUpLabel c :=
   bottomUpLabel_lt_bottomUpLabel_iff.mpr (.inl hrow)
 
+/-- A filling of the cells that increases weakly along the rows and strictly down the columns is a
+P-partition, for a labelling that increases along each row. -/
+theorem isPPartition_of_rows_cols {L σ : Type*} [Preorder L] [Preorder σ] {γ : ↥μ.cells → L}
+    {f : ↥μ.cells → σ}
+    (hγ : ∀ c d : ↥μ.cells, c.val.1 = d.val.1 → c.val.2 < d.val.2 → γ c < γ d)
+    (hrow : ∀ c d : ↥μ.cells, c.val.1 = d.val.1 → c.val.2 < d.val.2 → f c ≤ f d)
+    (hcol : ∀ c d : ↥μ.cells, c.val.2 = d.val.2 → c.val.1 < d.val.1 → f c < f d) :
+    IsPPartition γ f := by
+  -- The cells of `μ` are those of the skew shape `μ / ⊥`.
+  let e (c : ↥(μ.cells \ (⊥ : YoungDiagram).cells)) : ↥μ.cells :=
+    ⟨c.val, (Finset.mem_sdiff.mp c.property).1⟩
+  have h : IsPPartition (γ ∘ e) (f ∘ e) :=
+    TauCeti.isPPartition_of_rows_cols (fun c d => hγ (e c) (e d)) (fun c d => hrow (e c) (e d))
+      fun c d => hcol (e c) (e d)
+  exact ⟨fun c d hcd => h.monotone (a := ⟨c.val, by simp⟩) (b := ⟨d.val, by simp⟩) hcd,
+    fun c d hcd => h.lt (s := ⟨c.val, by simp⟩) (t := ⟨d.val, by simp⟩) hcd⟩
+
 end YoungDiagram
 
 namespace TauCeti
@@ -104,14 +122,10 @@ variable {n : ℕ} {L : Type*} [Preorder L] {γ : ↥μ.cells → L}
 that increases along each row. -/
 private theorem isPPartition (T : BoundedSSYT n μ)
     (hrow : ∀ c d : ↥μ.cells, c.val.1 = d.val.1 → c.val.2 < d.val.2 → γ c < γ d) :
-    IsPPartition (σ := Fin n) γ fun c => ⟨T.val c.val.1 c.val.2, T.entry_lt c.property⟩ where
-  monotone _ d h := T.val.entry_le_of_le h.1 h.2 d.property
-  lt c d h hγ := by
-    have hlt : c.val.1 < d.val.1 := h.le.1.lt_of_ne fun heq =>
-      (hγ.trans (hrow c d heq ((Prod.lt_iff.mp h).resolve_left fun h' => h'.1.ne heq).2)).false
-    -- pass through the cell in the row of `c` and the column of `d`
-    exact (T.val.row_weak_of_le h.le.2 (μ.up_left_mem hlt.le le_rfl d.property)).trans_lt
-      (T.val.col_strict hlt d.property)
+    IsPPartition (σ := Fin n) γ fun c => ⟨T.val c.val.1 c.val.2, T.entry_lt c.property⟩ :=
+  YoungDiagram.isPPartition_of_rows_cols hrow
+    (fun _ d h h' => T.val.entry_le_of_le h.le h'.le d.property) fun c d h h' => by
+      simpa only [h, Fin.mk_lt_mk] using T.val.col_strict h' d.property
 
 /-- The semistandard tableau with the values of a P-partition of the cells as its entries, for a
 labelling that decreases down each column. -/
