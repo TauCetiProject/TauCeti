@@ -27,20 +27,11 @@ open TensorProduct
 namespace LinearMap
 
 variable {K L V : Type*} [CommRing K] [CommRing L] [Algebra K L]
-  [AddCommGroup V] [Module K V] {σ : K →+* K} {τ : L →+* L}
-  (B : V →ₛₗ[σ] V →ₗ[K] K) (h : ∀ k, τ (algebraMap K L k) = algebraMap K L (σ k))
 
-/-- Tensor distributivity is an isometry between the two orders of doubling and extending. -/
-theorem doubled_baseChangeSesq_prodRight (u v : L ⊗[K] (V × V)) :
-    (B.baseChangeSesq L τ h).doubled (prodRight K L L V V u) (prodRight K L L V V v) =
-      B.doubled.baseChangeSesq L τ h u v := by
-  let e := (prodRight K L L V V).toLinearMap
-  have he : (((B.baseChangeSesq L τ h).doubled.comp e).compl₂ e) =
-      B.doubled.baseChangeSesq L τ h := by
-    apply ext_one_tmul₂
-    intros
-    simp [e]
-  exact congr_fun₂ he u v
+section
+
+variable [AddCommMonoid V] [Module K V] {σ : K →+* K} {τ : L →+* L}
+  (B : V →ₛₗ[σ] V →ₗ[K] K) (h : ∀ k, τ (algebraMap K L k) = algebraMap K L (σ k))
 
 /-- Extend both isometries, identifying the extended opposite form with the opposite form
 on the extended space. -/
@@ -57,6 +48,23 @@ theorem doubledIsometryBaseChange_apply (p : B.isometryGroup × (-B).isometryGro
       (B.isometryGroupBaseChangeSesq h p.1,
         MulEquiv.subgroupCongr (congrArg isometryGroup (baseChangeSesq_neg h B))
           ((-B).isometryGroupBaseChangeSesq h p.2)) := (rfl)
+
+end
+
+variable [AddCommGroup V] [Module K V] {σ : K →+* K} {τ : L →+* L}
+  (B : V →ₛₗ[σ] V →ₗ[K] K) (h : ∀ k, τ (algebraMap K L k) = algebraMap K L (σ k))
+
+/-- Tensor distributivity is an isometry between the two orders of doubling and extending. -/
+theorem doubled_baseChangeSesq_prodRight (u v : L ⊗[K] (V × V)) :
+    (B.baseChangeSesq L τ h).doubled (prodRight K L L V V u) (prodRight K L L V V v) =
+      B.doubled.baseChangeSesq L τ h u v := by
+  let e := (prodRight K L L V V).toLinearMap
+  have he : (((B.baseChangeSesq L τ h).doubled.comp e).compl₂ e) =
+      B.doubled.baseChangeSesq L τ h := by
+    apply ext_one_tmul₂
+    intros
+    simp [e]
+  exact congr_fun₂ he u v
 
 /-- The isometry embedding intertwines scalar extension on the two factors and on the double. -/
 theorem prodRight_isometryGroupBaseChangeSesq_doubledIsometryHom
