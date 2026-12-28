@@ -18,7 +18,6 @@ import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.MeasureTheory.Function.Jacobian
 import TauCeti.Analysis.Calculus.Deriv.Mul
 import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
-import TauCeti.Data.Set.Function
 import TauCeti.Geometry.Manifold.Diffeomorph.Perturbation
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Topology.Algebra.Module.Determinant
@@ -76,55 +75,39 @@ variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 
 /-! ### The variation as a family of diffeomorphisms -/
 
-/-- For small `|t|` the maps `x ↦ x + t • ξ x` are diffeomorphisms of `E` with derivative within
-`1 / 2` of the identity. They are members of a family `Φ` indexed by all `t`, whose inverses are
-jointly continuous, are the identity at `t = 0`, and fix the zeros of `ξ`. -/
+/-- `LipschitzWith.exists_diffeomorph_family_add_smul` for a compactly supported `C¹` field `ξ`,
+with a range of `t` in which `t • ξ` is `1 / 2`-Lipschitz, and with the points fixed by the
+diffeomorphisms expressed through their inverses. -/
 private theorem exists_diffeomorph_family (hξ : ContDiff ℝ 1 ξ) (hξc : HasCompactSupport ξ) :
     ∃ ε > 0, ∃ Φ : ℝ → E ≃ₘ^1⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ E,
-      (∀ t, |t| < ε → ∀ x, Φ t x = x + t • ξ x ∧ ‖t • fderiv ℝ ξ x‖ ≤ 1 / 2) ∧
+      (∀ t : ℝ, |t| < ε → LipschitzWith (1 / 2) (t • ξ) ∧ ∀ x, Φ t x = x + t • ξ x) ∧
       (Continuous fun q : ℝ × E ↦ (Φ q.1).symm q.2) ∧ (∀ y, (Φ 0).symm y = y) ∧
       ∀ t y, ξ y = 0 → (Φ t).symm y = y := by
   obtain ⟨L, hL⟩ := hξ.lipschitzWith_of_hasCompactSupport hξc one_ne_zero
   set ε : ℝ≥0 := (2 * (L + 1))⁻¹
-  have hε : 0 < ε := by positivity
   have hLε : ε * L ≤ 1 / 2 := by
     rw [← div_eq_inv_mul, div_le_iff₀ (by positivity), ← mul_assoc]
     simp
-  -- For `|t| ≤ ε` the map `x ↦ x + t • ξ x` is a perturbation of the identity by the
-  -- `1 / 2`-Lipschitz map `(t / ε) • (ε • ξ)`; the ratio is clamped to `[-1, 1]` for other `t`.
-  have hlip : LipschitzWith (1 / 2) fun x ↦ (ε : ℝ) • ξ x :=
-    ((lipschitzWith_smul (ε : ℝ)).comp hL).weaken (by simpa using hLε)
-  let w (t : ℝ) : ℝ := projIcc (-1) 1 (by norm_num) (t / ε)
-  have hw (t : ℝ) : ‖w t‖ ≤ 1 := abs_le.2 (projIcc (-1 : ℝ) 1 (by norm_num) (t / ε)).property
-  have hwt {t : ℝ} (ht : |t| < ε) : w t = t / ε := by
-    have : t / ε ∈ Icc (-1 : ℝ) 1 := by
-      rw [mem_Icc, ← abs_le, abs_div, NNReal.abs_eq]
-      exact (div_le_one (by exact_mod_cast hε)).2 ht.le
-    simp only [w, projIcc_of_mem _ this]
-  have h2 : (1 / 2 : ℝ≥0) < 1 := by norm_num
-  let Φ (t : ℝ) := (hlip.const_smul_of_norm_le_one (hw t)).idAddDiffeomorph h2
-    (contDiff_const.smul (contDiff_const.smul hξ)) le_rfl
-  have hΦ (t : ℝ) (x : E) : Φ t x = x + w t • (ε : ℝ) • ξ x := by
-    simp only [Φ, LipschitzWith.coe_idAddDiffeomorph]
-  have hfix (t : ℝ) (y : E) (h : w t • (ε : ℝ) • ξ y = 0) : (Φ t).symm y = y := by
-    conv_lhs => rw [← add_zero y, ← h, ← hΦ t y, Diffeomorph.symm_apply_apply]
-  refine ⟨ε, hε, Φ, fun t ht x ↦ ⟨?_, ?_⟩, ?_, fun y ↦ hfix 0 y ?_, fun t y hy ↦ hfix t y ?_⟩
-  · rw [hΦ, hwt ht, smul_smul, div_mul_cancel₀ _ (by exact_mod_cast hε.ne')]
-  · rw [norm_smul, Real.norm_eq_abs]
-    calc |t| * ‖fderiv ℝ ξ x‖ ≤ ε * L := by
-          gcongr
-          exact norm_fderiv_le_of_lipschitz ℝ hL
-      _ ≤ 1 / 2 := by exact_mod_cast hLε
-  · simpa only [Φ, LipschitzWith.idAddDiffeomorph_symm_apply,
-      LipschitzWith.idAddSmulHomeomorph_def] using
-      hlip.continuous_idAddSmulHomeomorph_symm h2 (by fun_prop : Continuous w) hw
-  · rw [hwt (by simpa using hε), zero_div, zero_smul]
-  · rw [hy, smul_zero, smul_zero]
+  obtain ⟨Φ, hΦ, hΦc, hΦfix⟩ :=
+    hL.exists_diffeomorph_family_add_smul hξ le_rfl (hLε.trans_lt (by norm_num))
+  have hsymm {t : ℝ} {y : E} (h : Φ t y = y) : (Φ t).symm y = y := by
+    conv_lhs => rw [← h, Diffeomorph.symm_apply_apply]
+  refine ⟨ε, by positivity, Φ, fun t ht ↦ ⟨?_, hΦ t ht.le⟩, hΦc,
+    fun y ↦ hsymm (by simp [hΦ 0]), fun t y hy ↦ hsymm (hΦfix t y hy)⟩
+  refine ((lipschitzWith_smul t).comp hL).weaken (le_trans ?_ hLε)
+  gcongr
+  exact ht.le
 
 omit [FiniteDimensional ℝ E] in
 private theorem hasFDerivAt_id_add_smul (hξ : ContDiff ℝ 1 ξ) (t : ℝ) (x : E) :
     HasFDerivAt (fun x ↦ x + t • ξ x) (1 + t • fderiv ℝ ξ x) x :=
   (hasFDerivAt_id x).add ((hξ.differentiable one_ne_zero x).hasFDerivAt.const_smul t)
+
+omit [FiniteDimensional ℝ E] in
+private theorem norm_smul_fderiv_le (hξ : ContDiff ℝ 1 ξ) {t : ℝ}
+    (hlip : LipschitzWith (1 / 2) (t • ξ)) (x : E) : ‖t • fderiv ℝ ξ x‖ ≤ 1 / 2 := by
+  rw [← fderiv_const_smul (hξ.differentiable one_ne_zero x)]
+  simpa using norm_fderiv_le_of_lipschitz ℝ hlip (x₀ := x)
 
 /-- **The chain rule for inner variations.** For a compactly supported `C¹` vector field `ξ` and
 all small `t`, the derivative of `u ∘ Ψ_t`, where `Ψ_t x = x + t • ξ x`, is
@@ -137,7 +120,7 @@ theorem eventually_forall_fderiv_comp_innerVariation (hξ : ContDiff ℝ 1 ξ)
         (fderiv ℝ u (x + t • ξ x)).comp (1 + t • fderiv ℝ ξ x) := by
   obtain ⟨ε, hε, Φ, hΦ, -⟩ := exists_diffeomorph_family hξ hξc
   filter_upwards [Metric.ball_mem_nhds (0 : ℝ) hε] with t ht u x
-  have hcoe : ⇑(Φ t) = fun x ↦ x + t • ξ x := funext fun x ↦ (hΦ t (by simpa using ht) x).1
+  have hcoe : ⇑(Φ t) = fun x ↦ x + t • ξ x := funext fun x ↦ (hΦ t (by simpa using ht)).2 x
   have h := ((Φ t).isLocalDiffeomorph x).mfderiv_comp (I' := 𝓘(ℝ, G)) one_ne_zero u
   rwa [mfderiv_eq_fderiv, mfderiv_eq_fderiv, mfderiv_eq_fderiv, hcoe,
     (hasFDerivAt_id_add_smul hξ t x).fderiv] at h
@@ -218,24 +201,21 @@ variable [μ.IsAddHaarMeasure]
 /-- The change of variables `y = x + t • ξ x`, which preserves `D`. -/
 private theorem setIntegral_pullback_eq_setIntegral_density (hD : MeasurableSet D)
     (hξ : ContDiff ℝ 1 ξ) (hξD : support ξ ⊆ D) {t : ℝ} (Φ : E ≃ₘ^1⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ E)
-    (hΦ : ∀ x, Φ x = x + t • ξ x ∧ ‖t • fderiv ℝ ξ x‖ ≤ 1 / 2) :
+    (hlip : LipschitzWith (1 / 2) (t • ξ)) (hΦ : ∀ x, Φ x = x + t • ξ x) :
     ∫ x in D, F ((M (x + t • ξ x)).comp (1 + t • fderiv ℝ ξ x)) ∂μ =
       ∫ y in D, density F (M y) (t • fderiv ℝ ξ (Φ.symm y)) ∂μ := by
-  have hcoe : ⇑Φ = fun x ↦ x + t • ξ x := funext fun x ↦ (hΦ x).1
-  have hmem : ∀ x, Φ x ∈ D ↔ x ∈ D :=
-    (EquivLike.injective Φ).apply_mem_iff_of_eq_self (K := support ξ)
-      (fun x hx ↦ by simp [hcoe, notMem_support.1 hx]) hξD
-  have himage : Φ '' D = D :=
-    (image_subset_iff.2 fun x hx ↦ (hmem x).2 hx).antisymm fun y hy ↦
-      ⟨Φ.symm y, (hmem _).1 (by simpa using hy), Φ.apply_symm_apply y⟩
+  have hcoe : ⇑Φ = fun x ↦ x + t • ξ x := funext hΦ
+  have himage : Φ '' D = D := by
+    simpa only [hcoe, Pi.smul_apply] using hlip.image_id_add_eq_self ℝ (by norm_num)
+      ((support_const_smul_subset t ξ).trans hξD)
   conv_rhs => rw [← himage]
   rw [integral_image_eq_integral_abs_det_fderiv_smul μ hD (fun x _ ↦ by
     simpa only [hcoe] using (hasFDerivAt_id_add_smul hξ t x).hasFDerivWithinAt)
     (EquivLike.injective Φ).injOn]
   refine integral_congr_ae (Eventually.of_forall fun x ↦ ?_)
   have hdet : (1 + t • fderiv ℝ ξ x).det ≠ 0 :=
-    ContinuousLinearMap.det_one_add_ne_zero ((hΦ x).2.trans_lt (by norm_num))
-  simp only [density, Diffeomorph.symm_apply_apply, smul_eq_mul, ← (hΦ x).1]
+    ContinuousLinearMap.det_one_add_ne_zero ((norm_smul_fderiv_le hξ hlip x).trans_lt (by norm_num))
+  simp only [density, Diffeomorph.symm_apply_apply, smul_eq_mul, ← hΦ x]
   field_simp
 
 /-! ### The first inner variation -/
@@ -270,7 +250,8 @@ theorem hasDerivAt_integral_pullback_innerVariation (hD : MeasurableSet D) (hF :
     filter_upwards [hMK] with y hy t ht
     rw [hg0, sub_zero]
     by_cases hyξ : y ∈ tsupport ξ
-    · refine (hC _ _ (hy hyξ) (hΦ t (by simpa using ht) _).2).trans ?_
+    · refine (hC _ _ (hy hyξ)
+        (norm_smul_fderiv_le hξ (hΦ t (by simpa using ht)).1 _)).trans ?_
       rw [indicator_of_mem hyξ, norm_smul, mul_assoc, mul_comm S]
       gcongr
       exact hS _
@@ -301,7 +282,8 @@ theorem hasDerivAt_integral_pullback_innerVariation (hD : MeasurableSet D) (hF :
   · rw [ContinuousLinearMap.integral_apply hint']
     simp [g']
   · filter_upwards [Metric.ball_mem_nhds (0 : ℝ) hε] with t ht
-    exact setIntegral_pullback_eq_setIntegral_density hD hξ hξD (Φ t) (hΦ t (by simpa using ht))
+    have h := hΦ t (by simpa using ht)
+    exact setIntegral_pullback_eq_setIntegral_density hD hξ hξD (Φ t) h.1 h.2
 
 variable {u : E → G}
 
