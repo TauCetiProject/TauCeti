@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.ExteriorAlgebra.Power
 public import TauCeti.Algebra.Coalgebra.Comodule.SymmetricAlgebra.Basic
 public import TauCeti.RingTheory.KoszulComplex.SymmetricPower
 import TauCeti.Algebra.Coalgebra.Comodule.CodRestrictOfInjective
+import TauCeti.Algebra.DirectSum.Component
 import TauCeti.LinearAlgebra.ExteriorPower.TensorProduct
 
 /-!

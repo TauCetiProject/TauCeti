@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Algebra.DirectSum.Internal
 public import Mathlib.Algebra.GradedMonoid
+public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.LinearAlgebra.TensorProduct.Decomposition
 public import Mathlib.RingTheory.TensorProduct.Basic
-public import TauCeti.Algebra.DirectSum.Component
 
 /-!
 # Graded pieces of an algebra tensored on the right with an algebra
@@ -29,9 +29,8 @@ generators of degree one into the degree-one piece preserves every degree.
 
 * `TauCeti.DirectSum.tmul_mem_decomposeTensor`: a pure tensor with homogeneous left factor is
   homogeneous of the same degree.
-* `TauCeti.DirectSum.mem_decomposeTensor_iff_rTensor_homogeneousComponent`: for a decomposition `𝒜`
-  of `A`, the `i`-th piece consists of the elements fixed by the projection of `A` to `𝒜 i`,
-  tensored with `H`.
+* `TauCeti.DirectSum.mem_decomposeTensor_iff_rTensor_eq`: the `i`-th piece consists of the elements
+  fixed by a projection of `A` to `𝒜 i`, tensored with `H`.
 * `TauCeti.DirectSum.decomposeTensor.gradedOne` and
   `TauCeti.DirectSum.decomposeTensor.gradedMul`: tensoring preserves the unit and multiplication
   grading separately, without requiring a decomposition into a direct sum; the multiplicative
@@ -64,31 +63,32 @@ theorem tmul_mem_decomposeTensor {i : ι} {a : A} (ha : a ∈ 𝒜 i) (h : H) :
   rw [decomposeTensor_apply]
   exact ⟨⟨a, ha⟩ ⊗ₜ[R] h, LinearMap.rTensor_tmul _ _ _ _⟩
 
-section Decomposition
+section Projection
 
-variable [DecidableEq ι] (𝒜) [DirectSum.Decomposition 𝒜] {i : ι}
+variable {i : ι} {p : A →ₗ[R] A}
 
-/-- The projection of `A` to the `i`-th piece of a decomposition, tensored with `H`, takes values in
-the `i`-th piece of `A ⊗[R] H`. -/
-theorem rTensor_homogeneousComponent_mem_decomposeTensor (z : A ⊗[R] H) :
-    (homogeneousComponent 𝒜 i).rTensor H z ∈ decomposeTensor 𝒜 H i := by
-  have h : homogeneousComponent 𝒜 i = (𝒜 i).subtype ∘ₗ homogeneousProj 𝒜 i := by ext; simp
-  rw [decomposeTensor_apply, h, LinearMap.rTensor_comp_apply]
+/-- A linear map with values in `𝒜 i`, tensored with `H`, takes values in the `i`-th piece of
+`A ⊗[R] H`. -/
+theorem rTensor_mem_decomposeTensor (hp : ∀ a, p a ∈ 𝒜 i) (z : A ⊗[R] H) :
+    p.rTensor H z ∈ decomposeTensor 𝒜 H i := by
+  rw [decomposeTensor_apply, ← LinearMap.subtype_comp_codRestrict p (𝒜 i) hp,
+    LinearMap.rTensor_comp_apply]
   exact LinearMap.mem_range_self ..
 
-/-- An element of `A ⊗[R] H` lies in the `i`-th piece if and only if it is fixed by the projection
-of `A` to its `i`-th piece, tensored with `H`. -/
-theorem mem_decomposeTensor_iff_rTensor_homogeneousComponent {z : A ⊗[R] H} :
-    z ∈ decomposeTensor 𝒜 H i ↔ (homogeneousComponent 𝒜 i).rTensor H z = z := by
-  refine ⟨fun hz ↦ ?_, fun h ↦ h ▸ rTensor_homogeneousComponent_mem_decomposeTensor 𝒜 z⟩
+/-- Let `p` be a projection of `A` to `𝒜 i`, for example `GradedAlgebra.proj` for a graded algebra
+or `TauCeti.homogeneousComponent` for a decomposed module. An element of `A ⊗[R] H` lies in the
+`i`-th piece if and only if it is fixed by `p` tensored with `H`. -/
+theorem mem_decomposeTensor_iff_rTensor_eq (hp : LinearMap.IsProj (𝒜 i) p) {z : A ⊗[R] H} :
+    z ∈ decomposeTensor 𝒜 H i ↔ p.rTensor H z = z := by
+  refine ⟨fun hz ↦ ?_, fun h ↦ h ▸ rTensor_mem_decomposeTensor hp.map_mem z⟩
   rw [decomposeTensor_apply] at hz
   obtain ⟨y, rfl⟩ := hz
   rw [← LinearMap.rTensor_comp_apply]
   congr 2
   ext x
-  simp
+  exact hp.map_id x x.property
 
-end Decomposition
+end Projection
 
 end Module
 

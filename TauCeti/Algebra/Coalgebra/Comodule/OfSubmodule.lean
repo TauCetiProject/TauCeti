@@ -15,8 +15,8 @@ Let `M` be a right comodule over a coalgebra `C`, and `N` a submodule of `M` who
 their coaction in the image of `N ⊗ C` in `M ⊗ C`. If the inclusion of `N` stays injective after the
 tensor product with `C ⊗ C`, then `N` is a comodule in its own right and its inclusion into `M` is a
 morphism of comodules. The inclusion then also stays injective after the tensor product with `C`
-(`TauCeti.Coalgebra.injective_rTensor_of_injective_rTensor_tensorProduct`). If `N` is a direct summand of `M`,
-then the injectivity holds for every `C`, flat or not.
+(`TauCeti.Coalgebra.injective_rTensor_of_injective_rTensor_tensorProduct`). If `N` is a direct
+summand of `M`, then the injectivity holds for every `C`, flat or not.
 
 The examples are the homogeneous components of a comodule with a grading which the coaction
 preserves, see `TauCeti.Comodule.exteriorPower` and `TauCeti.Comodule.symmetricPower`, and the
