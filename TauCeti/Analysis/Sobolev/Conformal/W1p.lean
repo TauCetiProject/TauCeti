@@ -204,6 +204,14 @@ theorem orthonormalJet_smul (c : ℝ) (ξ : ℝ × ℝ → V) :
   funext z
   simp [orthonormalJet, fderiv_const_smul_field, smul_comm c]
 
+/-- The orthonormal jets of two maps which agree on an open set `U` agree almost everywhere for the
+area measure of `U`. -/
+theorem orthonormalJet_ae_eq_of_eqOn (hU : IsOpen U) (h : EqOn ξ η U) :
+    orthonormalJet ρ ξ =ᵐ[areaMeasure U ρ] orthonormalJet ρ η := by
+  filter_upwards [ae_areaMeasure_mem hU.measurableSet] with z hz
+  rw [orthonormalJet_apply, orthonormalJet_apply, h hz,
+    (eventuallyEq_of_mem (hU.mem_nhds hz) h).fderiv_eq]
+
 /-- The orthonormal jet of a map vanishes outside its topological support. -/
 theorem orthonormalJet_eq_zero_of_notMem_tsupport {z : ℝ × ℝ} (hz : z ∉ tsupport ξ) :
     orthonormalJet ρ ξ z = 0 := by

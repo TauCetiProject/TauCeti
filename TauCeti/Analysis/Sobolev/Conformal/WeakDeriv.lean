@@ -40,7 +40,9 @@ regularity. This is the conformal counterpart of
   has the continuous representative `TauCeti.ConformalSobolev.continuousValue p hρ x`, with the
   same weak derivative on `U`
   (`TauCeti.ConformalSobolev.hasWeakFDerivOn_continuousValue`), and it lies in `W^{1,p}_loc` of `U`
-  (`TauCeti.ConformalSobolev.memW1pLoc_continuousValue`).
+  (`TauCeti.ConformalSobolev.memW1pLoc_continuousValue`). If the representative is `C¹` on `U`,
+  then `x` is the class of its orthonormal jet
+  (`TauCeti.ConformalSobolev.ae_eq_orthonormalJet_continuousValue`).
 
 The nonlinear Floer section of a pair of pants or of a PSS plane is formed on increments in
 `W^{1,p}_0(U, V)`, `p > 2`; these weak derivatives are the passage from such increments to weak
@@ -287,6 +289,25 @@ theorem hasWeakFDerivOn_continuousValue (hρ : HasBoundedGeometry U ρ) (hp : 2 
   (hasWeakFDerivOn_of_mem_W1p hρ.isWeight x).congr_ae <|
     hρ.isWeight.volume_restrict_absolutelyContinuous.ae_le
       (fst_ae_eq_continuousValue hρ hp hpt x)
+
+/-- **An element with a `C¹` representative is its jet.** For a weight of bounded geometry on `U`
+and `2 < p < ∞`, if the continuous representative of `x ∈ W^{1,p}_0(U, V)` is of class `C¹` on `U`,
+then `x` is the class of the orthonormal jet of the representative. -/
+theorem ae_eq_orthonormalJet_continuousValue (hρ : HasBoundedGeometry U ρ) (hp : 2 < p)
+    (hpt : p ≠ ∞) (x : W1p V U ρ p) (hx : ContDiffOn ℝ 1 (continuousValue p hρ x) U) :
+    (x : Lp (V × V × V) p (areaMeasure U ρ)) =ᵐ[areaMeasure U ρ]
+      orthonormalJet ρ (continuousValue p hρ x) := by
+  have : (volume : Measure (ℝ × ℝ)).IsAddHaarMeasure := by
+    rw [Measure.volume_eq_prod]
+    infer_instance
+  have hD := (ContDiffOn.hasWeakFDerivOn_fderiv (μ := volume) (Ω := ⟨U, hρ.isWeight.isOpen⟩)
+    hx).ae_eq (hasWeakFDerivOn_continuousValue hρ hp hpt x)
+  filter_upwards [fst_ae_eq_continuousValue hρ hp hpt x,
+    (areaMeasure_absolutelyContinuous (U := U) (ρ := ρ)).ae_le hD,
+    ae_areaMeasure_mem (ρ := ρ) hρ.isWeight.isOpen.measurableSet] with z h₁ h₂ hz
+  have hs : √(ρ z) ≠ 0 := (Real.sqrt_pos.2 (hρ.isWeight.pos z hz)).ne'
+  rw [orthonormalJet_apply, h₂, ← h₁]
+  simp [smul_smul, inv_mul_cancel₀ hs]
 
 /-- **The continuous representative lies in `W^{1,p}_loc` of `U`.** For `2 < p < ∞` and a weight
 of bounded geometry, the continuous representative
