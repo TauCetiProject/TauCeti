@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.PushforwardContinuous
 public import TauCeti.CategoryTheory.Comma.Over.Pullback
-import Mathlib.CategoryTheory.Adjunction.Mates
 
 /-!
 # Base change for extension by zero on slice sites
@@ -28,7 +27,9 @@ public section
 
 open CategoryTheory Limits
 
-namespace SheafOfModules
+namespace CategoryTheory.Sheaf
+
+open SheafOfModules
 
 universe u v u₁ v₁
 
@@ -48,11 +49,32 @@ noncomputable def overMapOverPullbackIso (sq : IsPullback fst snd f g) :
     (pushforwardComp _ _).symm
   ext : 2
   funext U
+  -- pushforwardCompHom composes the coefficient maps. The identity maps on the two
+  -- restrictions reduce to identities only after unfolding pushforwardOverMapIso and
+  -- the composite sheaf pushforward, so we expose both composites before rewriting.
   change 𝟙 _ ≫ R.obj.map (pullback.fst (U.unop.hom ≫ f) g).op ≫
     R.obj.map (sq.overPullbackCompMapIso.hom.app U.unop).left.op =
       R.obj.map (pullback.fst U.unop.hom fst).op ≫ 𝟙 _
   rw [Category.id_comp, Category.comp_id, ← Functor.map_comp, ← op_comp,
     sq.overPullbackCompMapIso_hom_app_left_fst]
+
+@[simp]
+lemma overMapOverPullbackIso_hom_app_val_app (sq : IsPullback fst snd f g)
+    (M : SheafOfModules.{v} (R.over Y)) (U : (Over X)ᵒᵖ) (x : _) :
+    (ModuleCat.Hom.hom
+      (A := ((overPullback R fst).obj ((overMap R snd).obj M)).val.obj U)
+      (B := ((overMap R f).obj ((overPullback R g).obj M)).val.obj U)
+      (((overMapOverPullbackIso R sq).hom.app M).val.app U)) x =
+      M.val.map (sq.overPullbackCompMapIso.inv.app U.unop).op x := by rfl
+
+@[simp]
+lemma overMapOverPullbackIso_inv_app_val_app (sq : IsPullback fst snd f g)
+    (M : SheafOfModules.{v} (R.over Y)) (U : (Over X)ᵒᵖ) (x : _) :
+    (ModuleCat.Hom.hom
+      (A := ((overMap R f).obj ((overPullback R g).obj M)).val.obj U)
+      (B := ((overPullback R fst).obj ((overMap R snd).obj M)).val.obj U)
+      (((overMapOverPullbackIso R sq).inv.app M).val.app U)) x =
+      M.val.map (sq.overPullbackCompMapIso.hom.app U.unop).op x := by rfl
 
 variable {L : SheafOfModules.{v} (R.over X) ⥤ SheafOfModules.{v} (R.over Z)}
   {L' : SheafOfModules.{v} (R.over P) ⥤ SheafOfModules.{v} (R.over Y)}
@@ -77,4 +99,4 @@ theorem overMapExtensionByZeroIso_unit (sq : IsPullback fst snd f g)
   unit_conjugateEquiv_symm (a.comp (overMapPushforwardAdj R g))
     ((overMapPushforwardAdj R fst).comp b) (overMapOverPullbackIso R sq).inv M
 
-end SheafOfModules
+end CategoryTheory.Sheaf
