@@ -48,6 +48,8 @@ centre of `c • A` is `τ(P)`.
   subring is proper.
 * `ValuationSubring.IsCenteredAt.comap`: pulling back a valuation subring along a field map in a
   scalar tower preserves its centre.
+* `ValuationSubring.IsCenteredAt.liesOver_maximalIdeal`: the centre of `A` on an algebra over
+  `O = A ∩ K` lies over the maximal ideal of `O`.
 * `ValuationSubring.IsCenteredAt.le_of_le`,
   `ValuationSubring.IsCenteredAt.exists_isCenteredAt_of_le`: a coarsening `A ≤ A'` contains `B`
   as well, with a smaller centre.
@@ -318,6 +320,17 @@ theorem comap {K : Type*} [Field K] [Algebra B K] [Algebra K L] [IsScalarTower B
   algebraMap_mem_nonunits_iff b := by
     rw [mem_nonunits_comap, ← IsScalarTower.algebraMap_apply B K L]
     exact h.algebraMap_mem_nonunits_iff b
+
+/-- If a valuation subring `A` of `L` with `A ∩ K = O` is centred at an ideal `P` of an
+`O`-algebra `B`, then `P` lies over the maximal ideal of `O`. -/
+theorem liesOver_maximalIdeal {K : Type*} [Field K] [Algebra K L] {O : ValuationSubring K}
+    [Algebra O B] [IsScalarTower O B L] (h : A.IsCenteredAt P)
+    (hA : A.comap (algebraMap K L) = O) : P.LiesOver (IsLocalRing.maximalIdeal O) := by
+  subst hA
+  refine ⟨Ideal.ext fun o ↦ ?_⟩
+  rw [Ideal.mem_under, ← h.algebraMap_mem_nonunits_iff, ← IsScalarTower.algebraMap_apply,
+    IsScalarTower.algebraMap_apply _ K L, ← coe_mem_nonunits_iff, mem_nonunits_comap,
+    ValuationSubring.algebraMap_apply]
 
 /-- A valuation subring centred at a prime of `C` is centred at the prime of `B` below it, for a
 scalar tower `B → C → L`. -/

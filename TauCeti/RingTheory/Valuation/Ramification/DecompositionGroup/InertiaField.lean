@@ -98,20 +98,7 @@ theorem Algebra.IsUnramifiedAt.exists_mul_eq_pow_mul {R S : Type*} [CommRing R] 
 namespace ValuationSubring
 
 variable {K L : Type*} [Field K] [Field L] [Algebra K L]
-
-/-- If a valuation subring `B` of `L` with `B ∩ K = O` is centred at an ideal `P` of an
-`O`-algebra `C`, then `P` lies over the maximal ideal of `O`. -/
-theorem IsCenteredAt.liesOver_maximalIdeal {B : ValuationSubring L} {O : ValuationSubring K}
-    {C : Type*} [CommRing C] [Algebra C L] [Algebra O C] [IsScalarTower O C L] {P : Ideal C}
-    (h : B.IsCenteredAt P) (hB : B.comap (algebraMap K L) = O) :
-    P.LiesOver (maximalIdeal O) := by
-  subst hB
-  refine ⟨Ideal.ext fun o ↦ ?_⟩
-  rw [Ideal.mem_under, ← h.algebraMap_mem_nonunits_iff, ← IsScalarTower.algebraMap_apply,
-    IsScalarTower.algebraMap_apply _ K L, ← coe_mem_nonunits_iff, mem_nonunits_comap,
-    ValuationSubring.algebraMap_apply]
-
-variable {B : ValuationSubring L} {O : ValuationSubring K}
+  {B : ValuationSubring L} {O : ValuationSubring K}
 
 /-- **The inertia group of a place is the inertia group of its centre** on the integral closure of
 `O`. -/
@@ -255,8 +242,7 @@ theorem exists_valuation_eq_zpow_of_forall_mem_inertiaGroup [IsDiscreteValuation
     exact hx0 ((map_eq_zero B.valuation).1 (by rw [← hy, map_zero, map_zero]))
   obtain ⟨k, u, rfl⟩ := IsDiscreteValuationRing.exists_units_eq_smul_zpow_of_irreducible hϖ hy0
   have hu : B.valuation (algebraMap K L ((u : O) : K)) = 1 :=
-    (B.valuation_eq_one_iff ⟨_, mem_comap.1 (hB.ge u.val.property)⟩).1
-      (u.isUnit.map ((algebraMap K L).restrict O B fun _ h ↦ mem_comap.1 (hB.ge h)))
+    valuation_map_eq_one hB.ge (O.valuation_unit u)
   refine ⟨k, ?_⟩
   rw [← hy, Units.smul_def, Algebra.smul_def, map_mul, map_mul, map_zpow₀, map_zpow₀]
   exact (congrArg (· * _) hu).trans (one_mul _)

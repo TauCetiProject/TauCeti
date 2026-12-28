@@ -132,9 +132,8 @@ private theorem coe_toMul_kummerCocycle_mul {F : Type*} [Field F] {a : Fˣ}
     (hβ : β ^ n = Units.map (algebraMap F (SeparableClosure F)).toMonoidHom a)
     (g : AbsoluteGaloisGroup F) :
     (((kummerCocycle hβ g).toMul : (SeparableClosure F)ˣ) : SeparableClosure F) * β = g β := by
-  rw [toMul_kummerCocycle, ← Units.val_mul, inv_mul_cancel_right, AlgEquiv.smul_units_def]
-  -- the value of `Units.map g β` is `g β`
-  rfl
+  rw [toMul_kummerCocycle, ← Units.val_mul, inv_mul_cancel_right, AlgEquiv.smul_units_def,
+    Units.coe_map, MonoidHom.coe_ofClass]
 
 /-- **The Kummer cocycle of a unit reduces to the Kummer cocycle of its residue.** For a unit `u` of
 `O` and an `n`-th root `α` of its residue class in the separable closure of the residue field, there

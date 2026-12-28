@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import TauCeti.FieldTheory.GaloisCohomology.Kummer.Basic
 public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.InertiaSubgroup
+import TauCeti.Algebra.Algebra.Units.Action
 import TauCeti.FieldTheory.GaloisCohomology.Hilbert90
 import TauCeti.RingTheory.Valuation.Basic
 import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.InertiaField
@@ -68,17 +69,9 @@ theorem smul_kummerCoeff_eq_self_of_mem_inertiaGroup {n : ℕ} (hn : IsUnit (n :
 
 section TameCharacter
 
-/-- The value of `σ • x` in `Kˢ`, for a unit `x`. -/
-private theorem coe_toMul_smul (σ : AbsoluteGaloisGroup K) (x : UnitsCoeff K) :
-    (((σ • x).toMul : (SeparableClosure K)ˣ) : SeparableClosure K) =
-      σ ((x.toMul : (SeparableClosure K)ˣ) : SeparableClosure K) := by
-  rw [Additive.toMul_smul, AlgEquiv.smul_units_def]
-  -- the value of `Units.map σ x` is `σ x`
-  rfl
-
 private theorem smul_eq_self_iff {σ : AbsoluteGaloisGroup K} {x : UnitsCoeff K} :
     σ • x = x ↔ σ ((x.toMul : (SeparableClosure K)ˣ) : SeparableClosure K) = x.toMul := by
-  rw [← coe_toMul_smul, Units.val_inj, Additive.toMul.injective.eq_iff]
+  rw [← AlgEquiv.coe_toMul_smul, Units.val_inj, Additive.toMul.injective.eq_iff]
 
 private theorem valuation_kummerCoeffIncl {n : ℕ} [NeZero n] (ζ : KummerCoeff K n) :
     B.valuation (((kummerCoeffIncl K n ζ).toMul : (SeparableClosure K)ˣ) : SeparableClosure K) =
@@ -110,9 +103,8 @@ omit [IsDiscreteValuationRing O] in
 include ha hβ in
 private theorem valuation_root_pow :
     B.valuation (β : SeparableClosure K) ^ n = B.valuation (algebraMap K _ (ϖ : K)) := by
-  rw [← map_pow, ← Units.val_pow_eq_pow_val, hβ, ← ha]
-  -- the value of `Units.map f a` is `f a`
-  rfl
+  rw [← map_pow, ← Units.val_pow_eq_pow_val, hβ, ← ha, Units.coe_map, RingHom.toMonoidHom_eq_coe,
+    MonoidHom.coe_ofClass]
 
 include hB hϖ ha
 
