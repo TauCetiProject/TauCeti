@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.Order
 public import TauCeti.Algebra.TypeAHeckeAlgebra.OcneanuTrace.Basic
-public import TauCeti.Algebra.TypeAHeckeAlgebra.Star
+public import TauCeti.Algebra.TypeAHeckeAlgebra.Star.Basic
 public import TauCeti.Algebra.TypeAHeckeAlgebra.WenzlParam.Basic
 import TauCeti.Algebra.Ring.Units
 import TauCeti.Algebra.TypeAHeckeAlgebra.AtomicModel.Interval

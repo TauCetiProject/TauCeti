@@ -14,7 +14,7 @@ public import Mathlib.CategoryTheory.Monad.Limits
 public import Mathlib.CategoryTheory.Preadditive.Injective.Preserves
 public import Mathlib.RingTheory.Flat.CategoryTheory
 public import TauCeti.RingTheory.Almost.Hom
-public import TauCeti.RingTheory.Almost.Module
+public import TauCeti.RingTheory.Almost.Module.Basic
 import Mathlib.CategoryTheory.Localization.Bousfield
 
 /-!

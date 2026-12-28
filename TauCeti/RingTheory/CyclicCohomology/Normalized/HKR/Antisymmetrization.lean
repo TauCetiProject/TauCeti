@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.CyclicCohomology.Normalized.HKR.One
 public import TauCeti.RingTheory.Kaehler.AlternatingLift
+import TauCeti.Algebra.Homology.ModuleCat.Basic
 import TauCeti.RingTheory.CyclicCohomology.Normalized.Leibniz
 
 /-!
@@ -34,6 +35,7 @@ and in degree one it is the inverse of the HKR isomorphism `hkrOneEquiv`.
 * `TauCeti.normalizedHochschildChains.hkrAntisymmetrization_injective`: injectivity when `n!` is
   a unit.
 * `TauCeti.normalizedHochschildChains.hkrOneEquiv_hkrAntisymmetrization`: the degree-one case.
+* `TauCeti.normalizedHochschildChains.hkrZeroEquiv`: the isomorphism `HH₀(A/R) ≃ A`.
 
 ## References
 
@@ -138,5 +140,63 @@ theorem hkrAntisymmetrization_zero (a₀ : A) :
   rw [← hkrAntisymmetrization_smul_ιMulti]
   refine congrArg _ ((LinearEquiv.symm_apply_eq _).2 ?_)
   rw [map_smul, exteriorPower.zeroEquiv_ιMulti, smul_eq_mul, mul_one]
+
+/-- In degree zero the antisymmetrization map is also a left inverse of the HKR projection. -/
+@[simp]
+theorem hkrAntisymmetrization_hkrHomologyProjection_zero (x : (chainComplex R A).homology 0) :
+    hkrAntisymmetrization R A 0 (hkrHomologyProjection R A 0 x) = x := by
+  obtain ⟨z, rfl⟩ := (chainComplex R A).moduleCat_homologyπ_surjective 0 x
+  -- the chain underlying `z` is the pure tensor of an element `a₀`
+  obtain ⟨a₀, ha₀⟩ := (zeroEquiv R A).symm.surjective
+    ((chainComplexXIso R A 0).hom ((chainComplex R A).iCycles 0 z))
+  rw [zeroEquiv_symm_apply] at ha₀
+  rw [hkrHomologyProjection_homologyπ, ← ha₀, hkrProjection_tensor,
+    hkrAntisymmetrization_smul_ιMulti, antisymmetrizedClass_apply]
+  congr 1
+  refine cycles_ext R A ?_
+  rw [iCycles_antisymmetrizedCycle, antisymmetrizedChain_zero, ← ha₀]
+  congr 1
+  exact funext <| Fin.cases rfl fun i ↦ i.elim0
+
+/-- **The Hochschild–Kostant–Rosenberg theorem in degrees zero and one**: for `n ≤ 1`, the
+antisymmetrization map `ε_n` is bijective, with no hypothesis on the algebra. -/
+theorem hkrAntisymmetrization_bijective_of_le_one {n : ℕ} (hn : n ≤ 1) :
+    Bijective (hkrAntisymmetrization R A n) := by
+  obtain rfl | rfl := Nat.le_one_iff_eq_zero_or_eq_one.1 hn
+  · exact ⟨hkrAntisymmetrization_injective R A (by simp),
+      fun x ↦ ⟨_, hkrAntisymmetrization_hkrHomologyProjection_zero R A x⟩⟩
+  · refine (Bijective.of_comp_iff' (hkrOneEquiv R A).bijective _).1 ?_
+    rw [show hkrOneEquiv R A ∘ hkrAntisymmetrization R A 1 = exteriorPower.oneEquiv A (Ω[A⁄R]) from
+      funext (hkrOneEquiv_hkrAntisymmetrization R A)]
+    exact (exteriorPower.oneEquiv A (Ω[A⁄R])).bijective
+
+/-- **Hochschild homology of a commutative algebra in degree zero**: the `R`-linear isomorphism
+`HH₀(A/R) ≃ A` sending the class of the zero-chain `a₀` to `a₀`. -/
+def hkrZeroEquiv : (chainComplex R A).homology 0 ≃ₗ[R] A :=
+  .ofBijective ((exteriorPower.zeroEquiv A (Ω[A⁄R])).toLinearMap.restrictScalars R ∘ₗ
+      hkrHomologyProjection R A 0)
+    ⟨(exteriorPower.zeroEquiv A (Ω[A⁄R])).injective.comp
+        (LeftInverse.injective (hkrAntisymmetrization_hkrHomologyProjection_zero R A)),
+      (exteriorPower.zeroEquiv A (Ω[A⁄R])).surjective.comp fun ω ↦
+        ⟨hkrAntisymmetrization R A 0 ω, by simp⟩⟩
+
+/-- `hkrZeroEquiv` is the HKR projection in degree zero, under `Ω⁰ ≃ A`. -/
+theorem hkrZeroEquiv_apply (h : (chainComplex R A).homology 0) :
+    hkrZeroEquiv R A h = exteriorPower.zeroEquiv A (Ω[A⁄R]) (hkrHomologyProjection R A 0 h) :=
+  (rfl)
+
+/-- `hkrZeroEquiv` sends the class of the zero-chain `a₀` to `a₀`. -/
+@[simp]
+theorem hkrZeroEquiv_antisymmetrizedClass (a₀ : A) (a : Fin 0 → A) :
+    hkrZeroEquiv R A (antisymmetrizedClass R A 0 a₀ a) = a₀ := by
+  rw [Subsingleton.elim a Fin.elim0, ← hkrAntisymmetrization_zero, hkrZeroEquiv_apply,
+    hkrHomologyProjection_hkrAntisymmetrization, Nat.factorial_zero, one_smul,
+    LinearEquiv.apply_symm_apply]
+
+/-- The inverse of `hkrZeroEquiv` sends `a₀` to the class of the zero-chain `a₀`. -/
+@[simp]
+theorem hkrZeroEquiv_symm_apply (a₀ : A) :
+    (hkrZeroEquiv R A).symm a₀ = antisymmetrizedClass R A 0 a₀ Fin.elim0 := by
+  rw [LinearEquiv.symm_apply_eq, hkrZeroEquiv_antisymmetrizedClass]
 
 end TauCeti.normalizedHochschildChains

@@ -36,6 +36,9 @@ The main statements are:
 
 * `TauCeti.RBounded.familyBound_le_iff`: a finite constant bounds `familyBound` exactly when it
   passes every finite test, provided the input moments are finite.
+* `TauCeti.RBounded.familyBound_range_eq_iSup_finset`: the bound of an indexed family is the
+  supremum of the bounds of its finite subfamilies, for every coefficient law and pair of
+  moments.
 * `TauCeti.RBounded.eNorm_le_familyBound` and `TauCeti.RBounded.familyBound_singleton`: testing
   one coefficient gives `‖T‖ₑ ≤ familyBound ν p p S` for `T ∈ S` whenever the scalar `p`-moment of
   `ν` is finite and nonzero, and a single operator has equal-moment bound exactly `‖T‖ₑ`.
@@ -161,6 +164,19 @@ theorem familyBound_mono (h : S ⊆ S') : familyBound ν p q S ≤ familyBound �
   rw [familyBound_def]
   exact iSup_le fun _ ↦ iSup_le fun _ ↦ iSup_le fun hT ↦ iSup_le fun x ↦
     div_le_familyBound (fun i ↦ h (hT i)) x
+
+/-- The bound of an indexed operator family is the supremum of the bounds of its finite
+subfamilies. The coefficient law and both moments are arbitrary, and tests may repeat operators. -/
+theorem familyBound_range_eq_iSup_finset {ι : Type*} (f : ι → X →L[𝕜] Y) :
+    familyBound ν p q (Set.range f) =
+      ⨆ s : Finset ι, familyBound ν p q (f '' (s : Set ι)) := by
+  classical
+  refine le_antisymm ?_ (iSup_le fun s ↦ familyBound_mono (Set.image_subset_range _ _))
+  rw [familyBound_def]
+  refine iSup_le fun k ↦ iSup_le fun T ↦ iSup_le fun hT ↦ iSup_le fun x ↦ ?_
+  choose σ hσ using hT
+  exact le_iSup_of_le (Finset.univ.image σ)
+    (div_le_familyBound (S := f '' _) (fun j ↦ ⟨σ j, by simp, hσ j⟩) x)
 
 /-- The empty family has `familyBound` zero: only the empty tuple can be tested. -/
 @[simp]

@@ -49,9 +49,16 @@ and computes the image of a morphism between pullbacks along an identity transpo
 the target pseudofunctor are groupoids, every modification between strong transformations into it
 is invertible (`Pseudofunctor.StrongTrans.isGroupoid_of_isGroupoid`). An invertible modification
 into a discrete-valued pseudofunctor gives equality (`StrongTrans.eq_of_iso_of_isDiscrete`).
+Compatibility of whiskered modifications with a `2`-cell, and the restriction of a `2`-cell along a
+strong transformation, can be checked on components
+(`Pseudofunctor.StrongTrans.whiskerRight_comp_whiskerLeft_eq_iff`,
+`Pseudofunctor.StrongTrans.whiskerLeft_eq_iff`).
 
-Strong transformations into `Cat` whose component functors are equivalences are stable under
-composition (`StrongTrans.isEquivalence_comp_app`). A strong transformation into `Cat` is an
+Strong transformations into `Cat` whose component functors are equivalences contain the identities
+(`StrongTrans.isEquivalence_id_app`) and are stable under composition
+(`StrongTrans.isEquivalence_comp_app`). That the component at an object is an equivalence is
+invariant under invertible modifications (`StrongTrans.isEquivalence_app_of_iso`) and satisfies left
+cancellation (`StrongTrans.isEquivalence_app_of_comp_iso`). A strong transformation into `Cat` is an
 equivalence whenever its component functors are equivalences, for an arbitrary source bicategory.
 Specializing `StrongTrans.equivalenceMk` to the chosen component quasi-inverses, units, and counits
 gives `StrongTrans.equivalenceOfIsEquivalence`. Its inverse naturality satisfies compatibility with
@@ -405,6 +412,65 @@ theorem eq_of_iso_of_isDiscrete {B : Type u₁} [Bicategory.{w₁, v₁} B]
   apply Subsingleton.elim
 
 
+/-- Let `γ : p ≫ α ⟶ q ≫ β` be a modification. Modifications `m₁ : φ ≫ p ⟶ ψ ≫ p` and
+`m₂ : φ ≫ q ⟶ ψ ≫ q` are compatible with `γ` if and only if, for every object `k`, their components
+at `k` are compatible with the components of `γ` at `φ k` and `ψ k`. -/
+lemma whiskerRight_comp_whiskerLeft_eq_iff
+    {B : Type u₁} [Bicategory.{w₁, v₁} B] {F G H K L : B ⥤ᵖ Cat.{v, w}} {α : F ⟶ H} {β : G ⟶ H}
+    {p : L ⟶ F} {q : L ⟶ G} (γ : p ≫ α ⟶ q ≫ β) {φ ψ : K ⟶ L}
+    (m₁ : φ ≫ p ⟶ ψ ≫ p) (m₂ : φ ≫ q ⟶ ψ ≫ q) :
+    m₁ ▷ α ≫ (α_ _ _ _).hom ≫ ψ ◁ γ ≫ (α_ _ _ _).inv =
+        (α_ _ _ _).hom ≫ φ ◁ γ ≫ (α_ _ _ _).inv ≫ m₂ ▷ β ↔
+      ∀ (X : B) (k : K.obj X), (α.app X).toFunctor.map ((m₁.as.app X).toNatTrans.app k) ≫
+          (γ.as.app X).toNatTrans.app ((ψ.app X).toFunctor.obj k) =
+        (γ.as.app X).toNatTrans.app ((φ.app X).toFunctor.obj k) ≫
+          (β.app X).toFunctor.map ((m₂.as.app X).toNatTrans.app k) := by
+  -- The associators have identity components, and the component of a whiskered natural
+  -- transformation at `k` is its component at the image of `k`, by definition. So the terms of
+  -- `hl` and `hr` differ from the components of the two sides by identities, which live over
+  -- objects that agree with those of the components of `γ` by definition.
+  have hl (X : B) (k : K.obj X) :
+      ((m₁ ▷ α ≫ (α_ _ _ _).hom ≫ ψ ◁ γ ≫ (α_ _ _ _).inv).as.app X).toNatTrans.app k =
+        (α.app X).toFunctor.map ((m₁.as.app X).toNatTrans.app k) ≫
+          (γ.as.app X).toNatTrans.app ((ψ.app X).toFunctor.obj k) :=
+    congrArg (_ ≫ ·) ((Category.id_comp _).trans (Category.comp_id _))
+  have hr (X : B) (k : K.obj X) :
+      (((α_ _ _ _).hom ≫ φ ◁ γ ≫ (α_ _ _ _).inv ≫ m₂ ▷ β).as.app X).toNatTrans.app k =
+        (γ.as.app X).toNatTrans.app ((φ.app X).toFunctor.obj k) ≫
+          (β.app X).toFunctor.map ((m₂.as.app X).toNatTrans.app k) :=
+    (Category.id_comp _).trans (congrArg (_ ≫ ·) (Category.id_comp _))
+  refine ⟨fun w X k ↦ ?_, fun h ↦ ?_⟩
+  · rw [← hl, w, hr]
+  · ext X k
+    exact (hl X k).trans ((h X k).trans (hr X k).symm)
+
+/-- Let `γ : p ≫ α ⟶ q ≫ β` be a modification, and let `c₁ : l ≫ p ⟶ a` and `c₂ : b ⟶ l ≫ q`. Then
+the restriction of `γ` along `l` is the composite of `c₁`, `e : a ≫ α ⟶ b ≫ β` and `c₂` if and only
+if, for every object `k`, the component of `γ` at `l k` is the composite of the components of `c₁`,
+`e` and `c₂` at `k`. -/
+lemma whiskerLeft_eq_iff
+    {B : Type u₁} [Bicategory.{w₁, v₁} B] {F G H K L : B ⥤ᵖ Cat.{v, w}} {α : F ⟶ H} {β : G ⟶ H}
+    {p : L ⟶ F} {q : L ⟶ G} (γ : p ≫ α ⟶ q ≫ β) (l : K ⟶ L) {a : K ⟶ F} {b : K ⟶ G}
+    (c₁ : l ≫ p ⟶ a) (c₂ : b ⟶ l ≫ q) (e : a ≫ α ⟶ b ≫ β) :
+    l ◁ γ = (α_ _ _ _).inv ≫ c₁ ▷ α ≫ e ≫ c₂ ▷ β ≫ (α_ _ _ _).hom ↔
+      ∀ (X : B) (k : K.obj X), (γ.as.app X).toNatTrans.app ((l.app X).toFunctor.obj k) =
+        (α.app X).toFunctor.map ((c₁.as.app X).toNatTrans.app k) ≫
+          (e.as.app X).toNatTrans.app k ≫
+            (β.app X).toFunctor.map ((c₂.as.app X).toNatTrans.app k) := by
+  -- As in `whiskerRight_comp_whiskerLeft_eq_iff`, the associators have identity components, and the
+  -- components of whiskerings are those of the whiskered modifications, by definition.
+  have hr (X : B) (k : K.obj X) :
+      (((α_ _ _ _).inv ≫ c₁ ▷ α ≫ e ≫ c₂ ▷ β ≫ (α_ _ _ _).hom).as.app X).toNatTrans.app k =
+        (α.app X).toFunctor.map ((c₁.as.app X).toNatTrans.app k) ≫
+          (e.as.app X).toNatTrans.app k ≫
+            (β.app X).toFunctor.map ((c₂.as.app X).toNatTrans.app k) :=
+    (Category.id_comp _).trans (congrArg (_ ≫ _ ≫ ·) (Category.comp_id _))
+  refine ⟨fun w X k ↦ ?_, fun h ↦ ?_⟩
+  · rw [← hr, ← w]
+    rfl
+  · ext X k
+    exact (h X k).trans (hr X k).symm
+
 end Pseudofunctor.StrongTrans
 
 end CategoryTheory
@@ -418,6 +484,11 @@ open Bicategory
 
 variable {B : Type u₁} [Bicategory.{w₁, v₁} B] {F G : B ⥤ᵖ Cat.{v, w}}
 
+/-- The components of the identity strong transformation are equivalences. -/
+instance isEquivalence_id_app (a : B) : ((𝟙 F : F ⟶ F).app a).toFunctor.IsEquivalence := by
+  rw [categoryStruct_id_app, Cat.Hom.id_toFunctor]
+  infer_instance
+
 /-- If the components at `a` of two strong transformations into `Cat` are equivalences, so is the
 component at `a` of their composite. -/
 instance isEquivalence_comp_app {H : B ⥤ᵖ Cat.{v, w}} (η : F ⟶ G) (θ : G ⟶ H) (a : B)
@@ -425,6 +496,22 @@ instance isEquivalence_comp_app {H : B ⥤ᵖ Cat.{v, w}} (η : F ⟶ G) (θ : G
     ((η ≫ θ).app a).toFunctor.IsEquivalence := by
   rw [comp_app, Cat.Hom.comp_toFunctor]
   infer_instance
+
+/-- If two strong transformations are isomorphic and the component of one of them at `a` is an
+equivalence, so is that of the other. -/
+theorem isEquivalence_app_of_iso {η θ : F ⟶ G} (e : η ≅ θ) (a : B)
+    [(η.app a).toFunctor.IsEquivalence] : (θ.app a).toFunctor.IsEquivalence :=
+  Functor.isEquivalence_of_iso (Cat.Hom.toNatIso (isoApp e a))
+
+/-- **Left cancellation.** If `η ≫ θ` is isomorphic to `ζ` and the components of `θ` and `ζ` at `a`
+are equivalences, so is that of `η`. -/
+theorem isEquivalence_app_of_comp_iso {H : B ⥤ᵖ Cat.{v, w}} (η : F ⟶ G) (θ : G ⟶ H) {ζ : F ⟶ H}
+    (e : η ≫ θ ≅ ζ) (a : B)
+    [(θ.app a).toFunctor.IsEquivalence] [(ζ.app a).toFunctor.IsEquivalence] :
+    (η.app a).toFunctor.IsEquivalence := by
+  have h := isEquivalence_app_of_iso e.symm a
+  rw [comp_app, Cat.Hom.comp_toFunctor] at h
+  exact Functor.isEquivalence_of_comp_right _ (θ.app a).toFunctor
 
 variable (η : F ⟶ G) [∀ a, (η.app a).toFunctor.IsEquivalence]
 

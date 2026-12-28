@@ -85,6 +85,8 @@ range of degrees, for rings satisfying Bass's stable range condition, is in
 * `TauCeti.ColumnSystem.chainComplex_exactAt_of_exists_vecCons_mem`: exactness in degree `p` when
   every finite set of members with `p` columns has a vector prepending to each of them as a member,
   the cone on that vector contracting the cycles supported there.
+* `TauCeti.face_standardUnimodularFrame`: the faces of a standard frame are translates of a
+  standard frame by permutation matrices.
 * `TauCeti.affineFrameSystem_chainComplex_exactAt_one`: the frames in `Rᵐ + e_*` form a connected
   complex once `1 < card m`.
 
@@ -540,6 +542,42 @@ theorem coe_stabilizerStandardUnimodularFrameEquivAffineGroup_symm_apply (S : Ty
     ((stabilizerStandardUnimodularFrameEquivAffineGroup S h).symm M : GL (Fin n) S) =
       (finSubSumEquiv h).symm.reindexGL S M :=
   coe_stabilizerCastLEEquivAffineGroup_symm_apply h M
+
+/-- Under the identification of the stabiliser of the standard frame `(e₁, …, e_p)` with the affine
+group, the block matrix `(g 0; 0 1)` corresponds to `diag(1, g)`: the extension of `g` by the
+identity along the embedding `i ↦ p + i` of `Fin (n - p)` in `Fin n`. -/
+theorem coe_stabilizerStandardUnimodularFrameEquivAffineGroup_symm_affineInclusion
+    {S : Type*} [CommRing S] {p n : ℕ} (h : p ≤ n) (g : GL (Fin (n - p)) S) :
+    ((stabilizerStandardUnimodularFrameEquivAffineGroup S h).symm (affineInclusion S _ _ g) :
+        GL (Fin n) S) =
+      (Function.Embedding.inl.trans (finSubSumEquiv h).symm.toEmbedding).extendGL S g := by
+  rw [coe_stabilizerStandardUnimodularFrameEquivAffineGroup_symm_apply,
+    affineInclusion_eq_fromBlocksGL, Function.Embedding.extendGL_trans,
+    Function.Embedding.extendGL_toEmbedding, MonoidHom.comp_apply,
+    Function.Embedding.extendGL_inl_apply, MulEquiv.coe_toMonoidHom]
+
+/-- **The faces of the standard frame are translates of a standard frame.** The `i`-th face of
+`(e₁, …, e_(p+1))` is the translate of `(e₁, …, e_p)` by the matrix of the cyclic permutation
+`i ↦ i + 1 ↦ ⋯ ↦ p ↦ i` of the indices, which fixes every index after the first `p + 1`. -/
+theorem face_standardUnimodularFrame (S : Type*) [CommRing S] {p n : ℕ} (h : p + 1 ≤ n)
+    (i : Fin (p + 1)) :
+    (frameSystem S (Fin n)).face i (standardUnimodularFrame S h) =
+      permutationGL (k := S) (Fin.cycleIcc (i.castLE h) ⟨p, h⟩) •
+        standardUnimodularFrame S (Nat.le_of_succ_le h) := by
+  ext a j
+  have hσ : Fin.cycleIcc (i.castLE h) ⟨p, h⟩ (j.castLE (Nat.le_of_succ_le h)) =
+      (i.succAbove j).castLE h := by
+    rcases lt_or_ge j.castSucc i with hij | hij
+    · rw [Fin.succAbove_of_castSucc_lt _ _ hij,
+        Fin.cycleIcc_of_lt (by simpa [Fin.lt_def] using hij)]
+      rfl
+    · have : NeZero n := ⟨by omega⟩
+      rw [Fin.succAbove_of_le_castSucc _ _ hij, Fin.cycleIcc_of_ge_of_lt
+        (by simpa [Fin.le_def] using hij) (by simp [Fin.lt_def])]
+      ext
+      simpa using Fin.val_add_one_of_lt' (i := j.castLE (Nat.le_of_succ_le h)) (by simp; omega)
+  simp [Equiv.Perm.permMatrix, PEquiv.toMatrix_toPEquiv_mul, Matrix.one_apply, ← hσ,
+    Equiv.symm_apply_eq, Equiv.Perm.inv_def]
 
 variable (R m) in
 /-- The unimodular frames of `Rᵐ ⊕ R` whose vectors lie in the affine hyperplane `Rᵐ + e_*`, the

@@ -58,6 +58,8 @@ colimit of the groups `Hₙ(J_r X; M)`
   space, `π_N(J X, q)` is the colimit of the groups `π_N(J_s X, q)`.
 * `TauCeti.JamesReducedProduct.isColimitSingularHomologyFiltration`: if a neighbourhood of the
   basepoint deforms into it, `Hₙ(J X; M)` is the colimit of the groups `Hₙ(J_r X; M)`.
+* `TauCeti.JamesReducedProduct.exists_singularHomologyMap_subtypeVal_filtration_eq`: in that case
+  every homology class of `J X` comes from a stage.
 
 ## References
 
@@ -179,6 +181,18 @@ def isColimitSingularHomologyFiltration (hx₀ : Nonempty (NeighborhoodDeformati
     -- The transition map from `J_r X` to `J_s X` is by definition the inclusion, so `i` is its
     -- composite with the inclusion of `K`.
     exact he ▸ h.comp (.refl i)
+
+/-- **Every homology class of `J X` comes from a stage `J_r X` of the word-length filtration**, when
+a neighbourhood of the basepoint deforms into it. -/
+theorem exists_singularHomologyMap_subtypeVal_filtration_eq (k : Type u) [Ring k]
+    (hN : Nonempty (NeighborhoodDeformation ({x₀} : Set X))) (n : ℕ)
+    (c : ((singularChains k).obj (.of (JamesReducedProduct X x₀))).homology n) :
+    ∃ r y, ContinuousMap.singularHomologyMap k n (.subtypeVal (filtration X x₀ r)) y = c := by
+  have : PreservesFilteredColimitsOfSize.{0, 0} (forget (ModuleCat.{u} k)) :=
+    preservesSmallestFilteredColimits_of_preservesFilteredColimits _
+  -- The legs of the cocone are by definition the maps induced by `ContinuousMap.subtypeVal`.
+  exact Concrete.isColimit_exists_rep _
+    (isColimitSingularHomologyFiltration X x₀ hN (ModuleCat.of k k) n) c
 
 end Homology
 

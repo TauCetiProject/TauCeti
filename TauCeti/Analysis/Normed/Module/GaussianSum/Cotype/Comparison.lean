@@ -5,27 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Module.GaussianSum.Cotype.Basic
+public import TauCeti.Analysis.Normed.Module.GaussianSum.Cotype.LogarithmicComparison
 
-import TauCeti.Analysis.Normed.Module.GaussianSum.Truncation
-import TauCeti.Analysis.Normed.Operator.AbsolutelySumming.Gaussian
-import TauCeti.Analysis.Normed.Operator.AbsolutelySumming.Pietsch
-import TauCeti.Probability.Distributions.Gaussian.CoordinateTails
+import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.Probability.Distributions.Gaussian.Moments
 
 /-!
 # Gaussian-to-Rademacher comparison in cotype-2 spaces
 
 In a real normed space `Y` of Gaussian cotype `2` with constant `C`, the Gaussian second moment of
-every finite family `y` in `Y` is dominated by its Rademacher second moment. Applying the real
-`2`-summing bound (`ContinuousLinearMap.summingENorm_two_le_of_hasGaussianCotype`) and integrated
-Pietsch domination (`ContinuousLinearMap.integral_norm_apply_rpow_le_of_summingENorm_le`) to the
-canonical operator `gaussianSumCLM y : EuclideanSpace ℝ ι →L[ℝ] Y`, and splitting each standard
-Gaussian coordinate at a threshold `t` with `C * (𝔼[g² 1_{|g| > t}])^(1/2) ≤ 1 / 2`, bounds the
-truncated sum by `t * R₂(y)` (`TauCeti.integral_norm_sq_truncVec_le`) and the tail sum by
-`(1 / 2) * G₂(y)`. Absorption yields `G₂(y) ≤ 2 * t * R₂(y)` (Pisier, Lemma 3.8). We also
-record the tail threshold certificate `TauCeti.mul_sqrt_setIntegral_sq_tail_gaussianReal_le`
-derived from `TauCeti.Probability.sqrt_setIntegral_sq_tail_gaussianReal_le`.
+every finite family `y` in `Y` is dominated by its Rademacher second moment. The excess
+`max (|g| - t) 0` is bounded by the unshifted tail `|g| 1_{|g| > t}`, so the excess-threshold
+comparison `HasGaussianCotype.gaussianSecondMoment_le_of_excess` gives
+`G₂(y) ≤ 2 * t * R₂(y)` under Pisier's tail-moment condition
+`C * (𝔼[g² 1_{|g| > t}])^(1/2) ≤ 1 / 2` (Lemma 3.8). We also record the tail threshold
+certificate `TauCeti.mul_sqrt_setIntegral_sq_tail_gaussianReal_le` derived from
+`TauCeti.Probability.sqrt_setIntegral_sq_tail_gaussianReal_le`.
 
 ## Main declarations
 
@@ -62,29 +57,6 @@ theorem mul_sqrt_setIntegral_sq_tail_gaussianReal_le {C : ℝ≥0} {t : ℝ} (ht
     _ = (C : ℝ) * √3 / t := by ring
     _ ≤ 1 / 2 := hCt
 
-/-- Integrated Pietsch domination bounds the tail Gaussian sum using Proposition 3.7. -/
-private theorem integral_norm_sq_tailVec_le {ι Y : Type*} [Fintype ι]
-    [NormedAddCommGroup Y] [NormedSpace ℝ Y] {C : ℝ≥0} (hY : HasGaussianCotype Y 2 C)
-    (y : ι → Y) (t : ℝ) :
-    ∫ g, ‖∑ i, EuclideanSpace.tailVec t g i • y i‖ ^ 2 ∂stdGaussian (EuclideanSpace ℝ ι) ≤
-      ((C : ℝ) * gaussianSecondMoment y) ^ 2 *
-        ∫ r in {r : ℝ | t < |r|}, r ^ 2 ∂gaussianReal 0 1 := by
-  have hsum : (gaussianSumCLM y).summingENorm 2 ≤ ENNReal.ofReal (C * gaussianSecondMoment y) := by
-    simpa only [← Function.comp_def, gaussianSumCLM_basisFun] using
-      (gaussianSumCLM y).summingENorm_two_le_of_hasGaussianCotype (EuclideanSpace.basisFun ι ℝ) hY
-  have hCG : 0 ≤ (C : ℝ) * gaussianSecondMoment y :=
-    mul_nonneg C.val_nonneg (gaussianSecondMoment_nonneg y)
-  have hmem := TauCeti.Probability.memLp_tailVec (ι := ι) t (p := 2) (by simp)
-  have hs : MeasurableSet {r : ℝ | t < |r|} :=
-    measurableSet_lt measurable_const continuous_abs.measurable
-  have hpietsch := (gaussianSumCLM y).integral_norm_apply_rpow_le_of_summingENorm_le (p := 2)
-    (by simp) hCG hsum hmem (M := ∫ r in {r : ℝ | t < |r|}, r ^ 2 ∂gaussianReal 0 1) fun f hf ↦ by
-      simp only [ENNReal.toReal_ofNat, Real.rpow_two, Real.norm_eq_abs,
-        ContinuousLinearMap.integral_sq_apply_tailVec]
-      exact mul_le_of_le_one_left (setIntegral_nonneg hs fun _ _ ↦ sq_nonneg _)
-        (by nlinarith [norm_nonneg f])
-  simpa only [gaussianSumCLM_apply, ENNReal.toReal_ofNat, Real.rpow_two] using hpietsch
-
 /-- **Pisier's Gaussian-to-Rademacher comparison (threshold form).** If `Y` has Gaussian cotype `2`
 with constant `C` and `t` satisfies `C * √(∫_{|r| > t} r² dγ₁) ≤ 1 / 2`, then every finite family
 `y` in `Y` satisfies `G₂(y) ≤ 2 * t * R₂(y)`. -/
@@ -105,28 +77,34 @@ theorem gaussianSecondMoment_le_two_mul_rademacherSecondMoment
     have : Subsingleton Y := hY.subsingleton_of_lt_one hC1
     have hy : y = 0 := Subsingleton.elim _ _
     simp [hy]
-  · have htri := gaussianSecondMoment_le_truncVec_add_tailVec y t
-    have htrunc :
-        √(∫ g, ‖∑ i, EuclideanSpace.truncVec t g i • y i‖ ^ 2
-              ∂stdGaussian (EuclideanSpace ℝ ι)) ≤
-          t * rademacherSecondMoment y :=
-      Real.sqrt_le_iff.2 ⟨mul_nonneg ht0 (rademacherSecondMoment_nonneg y),
-        integral_norm_sq_truncVec_le y ht0⟩
-    have htail :
-        √(∫ g, ‖∑ i, EuclideanSpace.tailVec t g i • y i‖ ^ 2
-              ∂stdGaussian (EuclideanSpace ℝ ι)) ≤
-          (1 / 2) * gaussianSecondMoment y := calc
-      √(∫ g, ‖∑ i, EuclideanSpace.tailVec t g i • y i‖ ^ 2 ∂stdGaussian (EuclideanSpace ℝ ι))
-          ≤ √(((C : ℝ) * gaussianSecondMoment y) ^ 2 *
-              ∫ r in {r : ℝ | t < |r|}, r ^ 2 ∂gaussianReal 0 1) :=
-        Real.sqrt_le_sqrt (integral_norm_sq_tailVec_le hY y t)
-      _ = (C : ℝ) * √(∫ r in {r : ℝ | t < |r|}, r ^ 2 ∂gaussianReal 0 1) *
-            gaussianSecondMoment y := by
-        rw [Real.sqrt_mul (sq_nonneg _),
-          Real.sqrt_sq (mul_nonneg (NNReal.coe_nonneg C) (gaussianSecondMoment_nonneg y))]
-        ring
-      _ ≤ (1 / 2) * gaussianSecondMoment y :=
-        mul_le_mul_of_nonneg_right ht (gaussianSecondMoment_nonneg y)
-    linarith
+  · apply hY.gaussianSecondMoment_le_of_excess ht0
+    have hs : MeasurableSet {r : ℝ | t < |r|} :=
+      measurableSet_lt measurable_const continuous_abs.measurable
+    have hmem := (memLp_id_gaussianReal' (μ := 0) (v := 1) 2 (by norm_num)).restrict
+      (s := {r : ℝ | t < |r|})
+    have hbound : eLpNorm (fun r : ℝ ↦ max (|r| - t) 0) 2 (gaussianReal 0 1) ≤
+        ENNReal.ofReal √(∫ r in {r : ℝ | t < |r|}, r ^ 2 ∂gaussianReal 0 1) := by
+      calc
+        _ ≤ eLpNorm ({r : ℝ | t < |r|}.indicator id) 2 (gaussianReal 0 1) :=
+          eLpNorm_mono (by fun_prop) fun r ↦ by
+            by_cases hr : t < |r|
+            · rw [Set.indicator_of_mem (s := {r : ℝ | t < |r|}) hr]
+              simp only [id_eq, Real.norm_eq_abs, abs_of_nonneg (le_max_right (|r| - t) (0 : ℝ))]
+              exact max_le (sub_le_self _ ht0) (abs_nonneg _)
+            · rw [Set.indicator_of_notMem (s := {r : ℝ | t < |r|}) hr]
+              simp only [norm_zero, Real.norm_eq_abs,
+                abs_of_nonneg (le_max_right (|r| - t) (0 : ℝ))]
+              exact max_le (sub_nonpos.mpr (le_of_not_gt hr)) le_rfl
+        _ = _ := by
+          rw [eLpNorm_indicator_eq_eLpNorm_restrict hs.nullMeasurableSet,
+            hmem.eLpNorm_two_eq_ofReal_sqrt_integral]
+          simp only [id_eq, Real.norm_eq_abs, sq_abs]
+    calc
+      _ ≤ C * ENNReal.ofReal √(∫ r in {r : ℝ | t < |r|}, r ^ 2 ∂gaussianReal 0 1) :=
+        mul_le_mul' le_rfl hbound
+      _ ≤ _ := by
+        rw [← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul C.coe_nonneg]
+        simpa only [ENNReal.ofReal_div_of_pos (by norm_num : (0 : ℝ) < 2),
+          ENNReal.ofReal_one, ENNReal.ofReal_ofNat] using ENNReal.ofReal_le_ofReal ht
 
 end TauCeti

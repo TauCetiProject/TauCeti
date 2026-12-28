@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting
 public import TauCeti.LinearAlgebra.Matrix.PairsOppositeWeights
+import Mathlib.LinearAlgebra.Matrix.Kronecker
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import TauCeti.LinearAlgebra.Matrix.Congruence
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
@@ -29,10 +30,15 @@ an isotropic splitting of `A` over `A₀` (`TauCeti.GradeZeroPart.splitting`).
 * `TauCeti.GradeZeroPart`: a part of grade zero.
 * `TauCeti.GradeZeroPart.splitting`: the splitting of grade zero, along the indices of positive
   weight.
+* `TauCeti.GradeZeroPart.kronecker`: the Kronecker product of two parts of grade zero, a part of
+  grade zero of `A ⊗ₖ B` for the summed weights `(a, b) ↦ w a + v b`, when the weight-zero indices
+  of the product are exactly the pairs of weight-zero indices.
 
 ## Provenance
 
-Adapted from `New.Seesaw.GradeZeroPart` and `New.Seesaw.GradeZeroPart.splitting` in
+Adapted from `New.Seesaw.GradeZeroPart`, `New.Seesaw.GradeZeroPart.splitting` and (for
+`kronecker`, the matrix core of the inclusion `Z.incl ⊗ₖ inclMatrix …` of
+`New.Seesaw.GradeZeroPart.hom`) in
 `src/New/UpperBound/Seesaw/EdgePairEvaluation.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 Copyright 2026 Anthropic, PBC, descended from https://github.com/lsernau/grh-lean). The source
@@ -44,6 +50,7 @@ public section
 noncomputable section
 
 open Matrix
+open scoped Kronecker
 
 variable {R : Type*} [CommRing R] {n n₀ : Type*}
 
@@ -78,6 +85,42 @@ theorem ext {Z Z' : GradeZeroPart A A₀ w} (h : Z.ι = Z'.ι) : Z = Z' := by
   cases Z'
   cases h
   rfl
+
+section Kronecker
+
+variable {m m₀ : Type*} [Fintype m] {B : Matrix m m R} {B₀ : Matrix m₀ m₀ R} {v : m → ℤ}
+
+/-- The **Kronecker product of two parts of grade zero**: for `Z` over `A` and `Z'` over `B`,
+when the weight-zero indices of `A ⊗ₖ B` are exactly the pairs of weight-zero indices of `A` and
+`B` (`hzero`), the matrix `Z.ι ⊗ₖ Z'.ι` is a part of grade zero of `A ⊗ₖ B` for the summed weights
+`(a, b) ↦ w a + v b`, with weight-zero part `A₀ ⊗ₖ B₀`. -/
+def kronecker (Z : GradeZeroPart A A₀ w) (Z' : GradeZeroPart B B₀ v)
+    (hzero : ∀ (a : n) (b : m), w a + v b = 0 ↔ w a = 0 ∧ v b = 0) :
+    GradeZeroPart (A ⊗ₖ B) (A₀ ⊗ₖ B₀) (fun r : n × m ↦ w r.1 + v r.2) where
+  ι := Z.ι ⊗ₖ Z'.ι
+  nonempty_equiv := ⟨(Z.nonempty_equiv.some.prodCongr Z'.nonempty_equiv.some).trans
+    (Equiv.subtypeProdEquivProd.symm.trans
+      (Equiv.subtypeEquivRight fun c ↦ (hzero c.1 c.2).symm))⟩
+  ι_apply_eq_zero := by
+    rintro ⟨a₁, a₂⟩ ⟨b₁, b₂⟩ hne
+    change w a₁ + v a₂ ≠ 0 at hne
+    rw [kronecker_apply]
+    by_cases h : w a₁ = 0
+    · rw [Z'.ι_apply_eq_zero a₂ b₂ (by omega), mul_zero]
+    · rw [Z.ι_apply_eq_zero a₁ b₁ h, zero_mul]
+  gram_ιι := by
+    rw [conjTranspose_kronecker, ← mul_kronecker_mul, ← mul_kronecker_mul, Z.gram_ιι, Z'.gram_ιι]
+  pairsOppositeWeights := Z.pairsOppositeWeights.kronecker Z'.pairsOppositeWeights
+
+/-- The matrix of a Kronecker product of parts of grade zero is the Kronecker product of the
+matrices. -/
+@[simp]
+theorem kronecker_ι (Z : GradeZeroPart A A₀ w) (Z' : GradeZeroPart B B₀ v)
+    (hzero : ∀ (a : n) (b : m), w a + v b = 0 ↔ w a = 0 ∧ v b = 0) :
+    (Z.kronecker Z' hzero).ι = Z.ι ⊗ₖ Z'.ι :=
+  (rfl)
+
+end Kronecker
 
 variable [DecidableEq n] [Fintype n₀] [DecidableEq n₀] [Nontrivial R]
 

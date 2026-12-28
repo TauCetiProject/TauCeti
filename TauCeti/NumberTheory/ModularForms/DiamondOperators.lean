@@ -64,6 +64,8 @@ Hecke pair `(Γ₁(N), Δ₁(N))` from the same source file is not ported here.
 * `mem_modFormCharSpace_iff_nebentypus`/`mem_cuspFormCharSpace_iff_nebentypus`: membership in the
   character space is the classical nebentypus relation `f ∣[k] g = χ(d_g) • f` for all
   `g ∈ Γ₀(N)`.
+* `exists_mem_cuspFormCharSpace_coe_eq_pow`: for `n ≠ 0`, the `n`-th power of a cusp form in
+  `S_k(Γ₁(N), χ)` is a cusp form in `S_{n k}(Γ₁(N), χ ^ n)`.
 * `coe_mem_functionCharSpace_iff`, `coe_mem_functionCharSpace_iff_mem_cuspFormCharSpace`: a
   modular or cusp form has nebentypus `χ` exactly when its underlying function lies in
   `functionCharSpace k χ`.
@@ -477,6 +479,26 @@ theorem mem_cuspFormCharSpace_iff_nebentypus (k : ℤ) (χ₀ : (ZMod N)ˣ →* 
   · obtain ⟨g, hg⟩ := Gamma0Map_toHomUnits_surjective (N := N) d
     rw [diamondOpCuspHom_apply, diamondOpCusp_eq_diamondOpCuspAux k d g hg, ← hg]
     exact CuspForm.ext (congr_fun (h g))
+
+/-- **Powers of cusp forms with nebentypus.** For `n ≠ 0`, the `n`-th power of a cusp form
+`f ∈ S_k(Γ₁(N), χ)` is a cusp form in `S_{n k}(Γ₁(N), χ ^ n)`. -/
+theorem exists_mem_cuspFormCharSpace_coe_eq_pow {k : ℤ} {χ : (ZMod N)ˣ →* ℂˣ}
+    {f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k} (hf : f ∈ cuspFormCharSpace k χ) {n : ℕ}
+    (hn : n ≠ 0) :
+    ∃ g ∈ cuspFormCharSpace (n * k) (χ ^ n), ⇑g = ⇑f ^ n := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+  let g : CuspForm ((Gamma1 N).map (mapGL ℝ)) ((m + 1 : ℕ) * k) :=
+    CuspForm.mcast (by push_cast; ring)
+      (f.mulModularForm ((CuspForm.toModularFormₗ f).pow m))
+  have hg : ⇑g = ⇑f ^ (m + 1) := by
+    rw [show ⇑g = ⇑(f.mulModularForm _) from funext (CuspForm.mcast_apply _ _ rfl),
+      CuspForm.coe_mulModularForm, ModularForm.coe_pow, pow_succ',
+      show ⇑(CuspForm.toModularFormₗ f) = ⇑f from funext (CuspForm.toModularFormₗ_apply f)]
+  refine ⟨g, ?_, hg⟩
+  rw [mem_cuspFormCharSpace_iff_nebentypus] at hf ⊢
+  intro γ
+  rw [hg, ModularForm.pow_slash, hf γ, smul_pow]
+  simp
 
 /-- **The `χ`-invariant functions for `Γ₀(N)`**: those `f : ℍ → ℂ` with
 `f ∣[k] g = χ(d_g) • f` for every `g ∈ Γ₀(N)`.

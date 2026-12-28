@@ -49,6 +49,8 @@ Two families matter most:
 
 * `TauCeti.MilnorHopfAlgebra.mem_profileHopfIdeal_iff`: membership in the ideal in terms of
   coefficients.
+* `TauCeti.MilnorHopfAlgebra.forall_mem_profileHopfIdeal_eq_zero_iff`: a linear map vanishes on the
+  ideal exactly when it vanishes on the monomials in the ideal.
 * `TauCeti.MilnorHopfAlgebra.moduleFinite_quotient_profileHopfIdeal`,
   `TauCeti.MilnorHopfAlgebra.finrank_quotient_profileHopfIdeal`: finiteness and rank of the
   quotient.
@@ -272,6 +274,21 @@ theorem prod_xi_pow_mem_profileHopfIdeal_iff {h : ℕ → ℕ} (hh : IsProfile h
   refine ⟨fun H ↦ ?_, fun ⟨s, hs⟩ c' hc' hcc' ↦ (hc' s).not_ge (hcc' ▸ hs)⟩
   by_contra! hc
   exact H c hc rfl
+
+/-- A linear map vanishes on the Hopf ideal of `h` exactly when it vanishes on the monomials in
+which some `ξₛ` has exponent at least `p ^ h s`. -/
+theorem forall_mem_profileHopfIdeal_eq_zero_iff {h : ℕ → ℕ} (hh : IsProfile h) {M : Type*}
+    [AddCommMonoid M] [Module R M] (φ : MilnorHopfAlgebra R p →ₗ[R] M) :
+    (∀ x ∈ profileHopfIdeal R p hh, φ x = 0) ↔ ∀ c : ℕ →₀ ℕ, (∃ s, p ^ h (s + 1) ≤ c s) →
+      φ (c.prod fun s k ↦ xi (s + 1) ^ k) = 0 := by
+  refine ⟨fun H c hc ↦ H _ ((prod_xi_pow_mem_profileHopfIdeal_iff hh).mpr hc), fun H x hx ↦ ?_⟩
+  rw [mem_profileHopfIdeal_iff] at hx
+  rw [← (mvPolynomialEquiv R p).apply_symm_apply x,
+    ← MvPolynomial.support_sum_monomial_coeff ((mvPolynomialEquiv R p).symm x), map_sum, map_sum]
+  refine sum_eq_zero fun c hc ↦ ?_
+  rw [mvPolynomialEquiv_monomial, map_smul, H c, smul_zero]
+  by_contra! hbox
+  exact MvPolynomial.mem_support_iff.mp hc (hx c hbox)
 
 /-- The quotient of the Milnor Hopf algebra by a profile function is a free module. -/
 instance moduleFree_quotient_profileHopfIdeal {h : ℕ → ℕ} (hh : IsProfile h) :

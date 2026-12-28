@@ -9,6 +9,7 @@ public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import TauCeti.Analysis.Matrix.Sqrt
 import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
 import TauCeti.Analysis.Matrix.L2OpNorm
+import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Sqrt.Basic
 
 /-!
 # The energy norm of a matrix
@@ -61,8 +62,11 @@ unique (`Matrix.PosDef.existsUnique_forall_energyNorm_sub_le`).
   `‖A^{1/2} v‖`.
 * `Matrix.PosDef.energyNorm_mulVec_le`, `Matrix.PosDef.energyOpNorm_eq_l2_opNorm`: for positive
   definite `A`, `‖M v‖_A ≤ ‖M‖_A ‖v‖_A` and `‖M‖_A = ‖A^{1/2} M A^{-1/2}‖`.
-* `Matrix.PosDef.energyOpNorm_mul_le`, `Matrix.PosDef.energyOpNorm_add_le`: for positive definite
-  `A`, the energy operator norm is submultiplicative and satisfies the triangle inequality.
+* `Matrix.PosDef.energyOpNorm_mul_le`, `Matrix.PosDef.energyOpNorm_add_le`,
+  `Matrix.PosDef.energyOpNorm_pow_le`: for positive definite `A`, the energy operator norm is
+  submultiplicative, satisfies the triangle inequality and bounds powers.
+* `Matrix.PosDef.energyOpNorm_eq_l2_opNorm_of_commute`: for positive definite `A`, a matrix
+  commuting with `A` has energy operator norm equal to its spectral norm.
 * `Matrix.PosDef.isGreatest_energyOpNorm`: if `A` is positive definite and `A M` is Hermitian, then
   on a nonempty index type `‖M‖_A` is the largest modulus of an eigenvalue of `M`.
 * `Matrix.energyOpNorm_le_of_posSemidef`: if `0 ≤ c` and `-c A ≤ A M ≤ c A` in the Loewner order,
@@ -376,6 +380,13 @@ theorem PosDef.energyOpNorm_add_le {A : Matrix ι ι 𝕜} (hA : A.PosDef) (M N 
   exact (hA.posSemidef.energyNorm_add_le _ _).trans
     (add_le_add (hA.energyNorm_mulVec_le M v) (hA.energyNorm_mulVec_le N v))
 
+/-- For positive definite `A`, a matrix commuting with `A` has energy operator norm equal to its
+spectral norm. -/
+theorem PosDef.energyOpNorm_eq_l2_opNorm_of_commute {A M : Matrix ι ι 𝕜} (hA : A.PosDef)
+    (h : Commute A M) : energyOpNorm A M = ‖M‖ := by
+  rw [hA.energyOpNorm_eq_l2_opNorm, h.cfcSqrt.eq,
+    Matrix.mul_nonsing_inv_cancel_right _ _ hA.isUnit_det_sqrt]
+
 /-- For positive definite `A`, `‖M ^ k v‖_A ≤ ‖M‖_A ^ k ‖v‖_A`. -/
 theorem PosDef.energyNorm_pow_mulVec_le {A : Matrix ι ι 𝕜} (hA : A.PosDef) (M : Matrix ι ι 𝕜)
     (k : ℕ) (v : ι → 𝕜) :
@@ -386,6 +397,12 @@ theorem PosDef.energyNorm_pow_mulVec_le {A : Matrix ι ι 𝕜} (hA : A.PosDef) 
     rw [pow_succ', pow_succ', ← mulVec_mulVec, mul_assoc]
     exact (hA.energyNorm_mulVec_le M _).trans
       (mul_le_mul_of_nonneg_left ih (energyOpNorm_nonneg _ _))
+
+/-- The energy operator norm of a matrix power is at most the power of the energy operator norm,
+including for the zeroth power. -/
+theorem PosDef.energyOpNorm_pow_le {A : Matrix ι ι 𝕜} (hA : A.PosDef)
+    (M : Matrix ι ι 𝕜) (k : ℕ) : energyOpNorm A (M ^ k) ≤ energyOpNorm A M ^ k := by
+  exact energyOpNorm_le (pow_nonneg (energyOpNorm_nonneg _ _) k) (hA.energyNorm_pow_mulVec_le M k)
 
 /-- **The energy norm is the spectral radius.** If `A` is positive definite and `A * M` is
 Hermitian, that is, `M` is self-adjoint for the energy inner product, then on a nonempty index

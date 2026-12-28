@@ -18,6 +18,7 @@ vanish. Consequently, adding a random variable with that moment preserves any fi
 left-tail version. The convolution corollaries express the same fact for measures on the real
 line. For a finite measure and a positive exponent, the tail constant of `|X|` is
 also that of `|X - m|`. The left tail of a random variable that is bounded below is eventually zero.
+Normalized tails of a random variable and of its law have the same limits.
 
 These estimates transfer power-law tail constants from a large-jump component to its sum with a
 remainder having sufficiently many moments. In particular, a finite second moment suffices for
@@ -70,6 +71,22 @@ end MeasureTheory.Integrable
 namespace TauCeti
 
 variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+
+/-- The normalized right tail `x ^ α * μ {X > x}` of a random variable and that of its law have the
+same limits as `x → ∞`. -/
+theorem _root_.AEMeasurable.tendsto_rpow_mul_map_real_Ioi_iff {X : Ω → ℝ} (hX : AEMeasurable X μ)
+    {α : ℝ} {l : Filter ℝ} :
+    Tendsto (fun x : ℝ ↦ x ^ α * (μ.map X).real (Ioi x)) atTop l ↔
+      Tendsto (fun x : ℝ ↦ x ^ α * μ.real {ω | x < X ω}) atTop l := by
+  simp only [map_measureReal_apply_of_aemeasurable hX measurableSet_Ioi, preimage, mem_Ioi]
+
+/-- The normalized left tail `x ^ α * μ {X < -x}` of a random variable and that of its law have the
+same limits as `x → ∞`. -/
+theorem _root_.AEMeasurable.tendsto_rpow_mul_map_real_Iio_neg_iff {X : Ω → ℝ}
+    (hX : AEMeasurable X μ) {α : ℝ} {l : Filter ℝ} :
+    Tendsto (fun x : ℝ ↦ x ^ α * (μ.map X).real (Iio (-x))) atTop l ↔
+      Tendsto (fun x : ℝ ↦ x ^ α * μ.real {ω | X ω < -x}) atTop l := by
+  simp only [map_measureReal_apply_of_aemeasurable hX measurableSet_Iio, preimage, mem_Iio]
 
 /-- The left tail of a function that is almost everywhere bounded below is eventually zero. -/
 theorem measureReal_lt_neg_eventuallyEq_zero {Y : Ω → ℝ} {c : ℝ} (hc : ∀ᵐ ω ∂μ, c ≤ Y ω) :

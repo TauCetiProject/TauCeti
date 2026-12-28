@@ -25,6 +25,8 @@ set `W₁ ⊆ W`; in the existence statement it is an open neighbourhood of `∂
   with `W₁ = E '' {|r| < ε₁}`. Such a radius exists
   (`TauCeti.Manifold.IsNormalTube.exists_isClosed_image`). If `∂D` is compact, both radii can be
   constant (`TauCeti.Manifold.IsNormalTube.exists_isNormalizedDefiningFunction_of_compactSpace`).
+* On normal segments in the inner tube, `ρ` returns the height
+  (`TauCeti.Manifold.IsNormalizedDefiningFunction.apply_riemannianExpAlong`).
 * A normalized defining function satisfies `D = {ρ ≥ 0}` and `N ∖ D = {ρ < 0}`
   (`TauCeti.Manifold.IsNormalizedDefiningFunction.nonneg_iff`,
   `TauCeti.Manifold.IsNormalizedDefiningFunction.neg_iff`). If `W₁` contains `∂D`, then
@@ -111,6 +113,14 @@ variable [FiniteDimensional ℝ V] [J.Boundaryless] [T2Space N] [IsManifold J �
 namespace IsNormalizedDefiningFunction
 
 variable {W₁ : Set N} {ρ : N → ℝ}
+
+omit [J.Boundaryless] [T2Space N] in
+/-- The defining function reads off the height of any tube point whose image lies in `W`. -/
+theorem apply_riemannianExpAlong {W : Set N}
+    (hρ : IsNormalizedDefiningFunction f a c W ρ) (h : IsNormalTube i ν ε c)
+    {p : M × ℝ} (hp : p ∈ c.source) (hW : riemannianExpAlong J i ν p ∈ W) :
+    ρ (riemannianExpAlong J i ν p) = p.2 :=
+  (hρ.eqOn hW).trans (h.coordinate_riemannianExpAlong hp)
 
 /-- A normalized defining function is negative outside the domain. -/
 theorem neg_of_lt (hρ : IsNormalizedDefiningFunction f a c W₁ ρ) (h : IsNormalTube i ν ε c)
@@ -207,6 +217,7 @@ theorem isBoundaryDefiningFunctionOn [BoundarylessManifold I M] {n : ℕ}
 
 end IsNormalizedDefiningFunction
 
+omit [J.Boundaryless] in
 /-- **Existence of normalized defining functions.** Let `c` be a normal tube of radius `ε` around
 the boundary `f⁻¹(a)` of the domain `D = {f ≤ a}`, and let `0 < ε₁ < ε` be a continuous radius
 whose closed tube is closed in `N`. There is a normalized defining function of `D` which is the
@@ -265,6 +276,7 @@ theorem IsNormalTube.exists_isNormalizedDefiningFunction [SigmaCompactSpace N]
     fun y _ hya ↦ huIcc y 1 fun hy ↦ hs1 y hy hya,
     fun y _ hya ↦ huIcc y (-1) fun hy ↦ hs0 y hy hya⟩
 
+omit [J.Boundaryless] in
 /-- **Constant radii for a compact boundary.** If the hypersurface is compact, a normal tube `c` of
 it contains a normal tube `c'` of constant radius `δ`, and for every constant `0 < ε₁ < δ` the
 closed tube of radius `ε₁` is closed and there is a normalized defining function relative to `c'`

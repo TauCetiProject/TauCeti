@@ -30,7 +30,9 @@ when the complement in `A` of its submanifold locus is lower-dimensional
 A closed subset of a second-countable manifold with a finite stratification by submanifolds of
 dimension at most `d` satisfying `P`, in which the closure of a stratum meets other strata only in
 strictly smaller dimension (`TauCeti.IsSubmanifoldStratification`), is mostly a submanifold
-(`TauCeti.IsSubmanifoldStratification.isMostlySubmanifold`).
+(`TauCeti.IsSubmanifoldStratification.isMostlySubmanifold`). Only the closures which meet strata of
+dimension `d` matter (`TauCeti.isMostlySubmanifold_iUnion`): the strata of smaller dimension may
+accumulate on each other in any way, as the stable manifolds of a flow which is not Morse–Smale can.
 
 ## Main declarations
 
@@ -41,6 +43,8 @@ strictly smaller dimension (`TauCeti.IsSubmanifoldStratification`), is mostly a 
   finite-dimensional and its model has no boundary, these are the closed discrete subsets.
 * `TauCeti.IsMostlySubmanifold.interior_eq_empty`: for `d < dim M`, if the model of `M` has no
   boundary, they have empty interior.
+* `TauCeti.isMostlySubmanifold_iUnion`: a closed finite union of submanifolds of dimension at most
+  `d` whose `d`-dimensional members do not meet the closures of the others.
 * `TauCeti.IsSubmanifoldStratification.isMostlySubmanifold`: closed subsets of a second-countable
   manifold with a finite stratification by submanifolds of dimension at most `d`.
 
@@ -219,36 +223,40 @@ theorem IsMostlySubmanifold.interior_eq_empty [I.Boundaryless] [IsManifold I ∞
 
 /-! ### Stratified sets -/
 
-namespace IsSubmanifoldStratification
+section Strata
 
 variable {ι : Type*} {S : ι → Set M} {dim : ι → ℕ}
+
+/-- **Finite unions of submanifolds.** Let `A` be a closed subset of a second-countable manifold
+which is a finite union of embedded submanifolds with tangent spaces satisfying `P`, the nonempty
+ones of dimension at most `d`. If no `d`-dimensional member of the family meets the closure of
+another member, then `A` is mostly a submanifold of dimension `d`. The members of smaller dimension
+may accumulate on each other and intersect. -/
+theorem isMostlySubmanifold_iUnion [Finite ι] [SecondCountableTopology M]
+    (h : ∀ i, IsEmbeddedSubmanifoldWith I (dim i) P (S i)) (hA : IsClosed (⋃ i, S i))
+    (hd : ∀ i, (S i).Nonempty → dim i ≤ d)
+    (hdisj : ∀ i j, dim i = d → j ≠ i → Disjoint (closure (S j)) (S i)) :
+    IsMostlySubmanifold I d P (⋃ i, S i) := by
+  rw [isMostlySubmanifold_iff_isLowerDimensional]
+  refine ⟨hA, (isLowerDimensional_iUnion_iff.2 fun i : {i // dim i < d} ↦
+    (h i).isLowerDimensional i.property).mono ?_⟩
+  rintro x ⟨hxA, hx⟩
+  obtain ⟨i, hxi⟩ := mem_iUnion.1 hxA
+  refine mem_iUnion.2 ⟨⟨i, (hd i ⟨x, hxi⟩).lt_of_ne fun hid ↦ hx ?_⟩, hxi⟩
+  exact (hid ▸ h i).subset_submanifoldLocus_iUnion (fun j ↦ hdisj i j hid) hxi
 
 /-- **Stratified sets are mostly submanifolds.** Let `A` be a closed subset of a second-countable
 manifold with a finite stratification by submanifolds with tangent spaces satisfying `P`. If the
 nonempty strata have dimension at most `d`, then `A` is mostly a submanifold of dimension `d`. -/
-theorem isMostlySubmanifold [Finite ι] [SecondCountableTopology M]
+theorem IsSubmanifoldStratification.isMostlySubmanifold [Finite ι] [SecondCountableTopology M]
     (h : IsSubmanifoldStratification I P S dim A) (hA : IsClosed A)
     (hd : ∀ i, (S i).Nonempty → dim i ≤ d) : IsMostlySubmanifold I d P A := by
-  rw [isMostlySubmanifold_iff_isLowerDimensional]
-  refine ⟨hA, (isLowerDimensional_iUnion_iff.2 fun i : {i // dim i < d} ↦
-    (h.isEmbeddedSubmanifoldWith i).isLowerDimensional i.property).mono ?_⟩
-  rintro x ⟨hxA, hx⟩
-  obtain ⟨i, hxi⟩ := mem_iUnion.1 (h.iUnion_eq.superset hxA)
-  refine mem_iUnion.2 ⟨⟨i, (hd i ⟨x, hxi⟩).lt_of_ne fun hid ↦ hx ?_⟩, hxi⟩
-  subst hid
-  -- A stratum of top dimension is open in `A`: no other stratum accumulates at `x`.
-  have hU : IsOpen (⋂ j : {j // j ≠ i}, (closure (S j))ᶜ) :=
-    isOpen_iInter_of_finite fun j ↦ isClosed_closure.isOpen_compl
-  have hxU : x ∈ ⋂ j : {j // j ≠ i}, (closure (S j))ᶜ := mem_iInter.2 fun j hxj ↦
-    (h.dim_lt j.property ⟨x, hxj, hxi⟩).not_ge (hd j (closure_nonempty_iff.1 ⟨x, hxj⟩))
-  refine ((submanifoldLocus_inter_congr hU ?_).subset
-    ⟨(h.isEmbeddedSubmanifoldWith i).mem_submanifoldLocus hxi, hxU⟩).1
-  rw [← h.iUnion_eq, iUnion_inter]
-  refine (subset_iUnion (fun j ↦ S j ∩ _) i).antisymm (iUnion_subset fun j y hy ↦ ?_)
-  by_cases hji : j = i
-  · exact hji ▸ hy
-  · exact absurd (subset_closure hy.1) (mem_iInter.1 hy.2 ⟨j, hji⟩)
+  obtain rfl := h.iUnion_eq
+  refine isMostlySubmanifold_iUnion h.isEmbeddedSubmanifoldWith hA hd fun i j hi hji ↦ ?_
+  refine disjoint_left.2 fun x hxj hxi ↦ ?_
+  exact (h.dim_lt hji ⟨x, hxj, hxi⟩).not_ge
+    (hi ▸ hd j (closure_nonempty_iff.1 ⟨x, hxj⟩))
 
-end IsSubmanifoldStratification
+end Strata
 
 end TauCeti

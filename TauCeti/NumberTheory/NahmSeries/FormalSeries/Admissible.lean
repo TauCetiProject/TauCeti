@@ -72,29 +72,6 @@ section Domain
 
 variable {K : Type*} [CommRing K] [IsDomain K] [Algebra ℚ K]
 
-/-- **The logarithm of the root orbit.** If `ζ` is a primitive `m`-th root of unity and `m` divides
-`n_j`, then `log R_{e_j}(t, ζ)` and `log R_{e_j}(t ^ m, 1) / m` have the same coefficient at
-`t ^ n`. -/
-private theorem coeff_logOf_nahmShiftRatio_of_dvd {m : ℕ} (hm : m ≠ 0) {ζ : Kˣ}
-    (hζ : IsPrimitiveRoot (ζ : K) m) {j : ι} {n : ι →₀ ℕ} (hn : m ∣ n j) :
-    coeff n (logOf (hA.nahmShiftRatio ζ (Pi.single j 1))) =
-      (m : ℚ)⁻¹ • coeff n (expand m hm (logOf (hA.nahmShiftRatio (1 : Kˣ) (Pi.single j 1)))) := by
-  have h1 (q : Kˣ) := constantCoeff_nahmShiftRatio hA q (Pi.single j 1)
-  -- The shifts by `s e_j` multiply the coefficient of `t ^ n` by `ζ ^ (s n_j) = 1`.
-  have hshift (s : ℕ) (f : MvPowerSeries ι K) :
-      coeff n (torusScale ζ (s • Pi.single j 1) f) = coeff n f := by
-    induction s with
-    | zero => simp
-    | succ s ih =>
-      rw [succ_nsmul', ← torusScale_torusScale, coeff_torusScale_single,
-        (hζ.pow_eq_one_iff_dvd _).2 hn, one_mul, ih]
-  rw [← logOf_expand _ _ (h1 1), ← nahmShiftRatio_nsmul_eq_expand hA
-    (hζ.isRoot_cyclotomic (Nat.pos_of_ne_zero hm)) hm, nahmShiftRatio_nsmul,
-    logOf_prod fun s _ ↦ by rw [constantCoeff_torusScale, h1], map_sum,
-    sum_congr rfl fun s _ ↦ by
-      rw [torusScale_def, logOf_rescale _ (h1 ζ), ← torusScale_def, hshift],
-    sum_const, card_range, ← Nat.cast_smul_eq_nsmul ℚ, inv_smul_smul₀ (Nat.cast_ne_zero.2 hm)]
-
 /-- The logarithm of `R_{e_j}(t, ζ)` cancels against the terms `ψ_r (Log R_{e_j}) / r` for which the
 order `m` of `ζ` divides `r`, at the exponents `n` with `m ∣ n_j`. -/
 private theorem eval₂_coeff_logOf_sub_eq_zero {m : ℕ+} {ζ : Kˣ}
@@ -103,6 +80,7 @@ private theorem eval₂_coeff_logOf_sub_eq_zero {m : ℕ+} {ζ : Kˣ}
       (coeff n (logOf (hA.nahmShiftRatio (genericUnit ℚ) (Pi.single j 1))) -
         (m : ℚ)⁻¹ • coeff n (adamsExpand (expandMonoidHom ℚ) m
           (logOf (hA.nahmShiftRatio (genericUnit ℚ) (Pi.single j 1))))) = 0 := by
+  cases nonempty_fintype ι
   have hlog (u : Kˣ) : MvPowerSeries.map (LaurentPolynomial.eval₂ (algebraMap ℚ K) u)
       (logOf (hA.nahmShiftRatio (genericUnit ℚ) (Pi.single j 1))) =
         logOf (hA.nahmShiftRatio u (Pi.single j 1)) := by
@@ -113,7 +91,9 @@ private theorem eval₂_coeff_logOf_sub_eq_zero {m : ℕ+} {ζ : Kˣ}
     rw [RingHom.comp_apply, eval₂_expandMonoidHom, (IsPrimitiveRoot.coe_units_iff.1 hζ).pow_eq_one]
   rw [map_sub, map_rat_smul, ← coeff_map, ← coeff_map, hlog, adamsExpand_apply, map_expand,
     ← RingHom.comp_apply (MvPowerSeries.map (LaurentPolynomial.eval₂ (algebraMap ℚ K) ζ)),
-    ← map_comp, hcomp, hlog, coeff_logOf_nahmShiftRatio_of_dvd hA m.ne_zero hζ hn, sub_self]
+    ← map_comp, hcomp, hlog,
+    coeff_logOf_nahmShiftRatio_of_dvd hA (hζ.isRoot_cyclotomic m.pos) m.ne_zero
+      (by rwa [single_one_dotProduct, Int.natCast_dvd_natCast]), sub_self]
 
 /-- **Vanishing at roots of unity.** The coefficient of `t ^ n` in the plethystic logarithm of the
 shift ratio `R_{e_j}` vanishes at every root of unity `ζ ≠ 1` with `ζ ^ n_j = 1`. -/

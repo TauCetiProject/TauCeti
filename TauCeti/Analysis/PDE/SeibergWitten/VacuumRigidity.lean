@@ -91,14 +91,16 @@ label whose line has nonzero first Chern class, a nonzero torsion class included
   hypotheses give that `α` is parallel of unit length, that `∇` is flat, and that the integral
   Euler class of `V` for every orientation, in particular the first Chern class of `(V, J)`,
   vanishes. Here `F` is an arbitrary closed form, not assumed to be the curvature of `∇`.
-* `TauCeti.SeibergWitten.`
-`lineCurvatureForm_eq_zero_and_eulerClass_eq_zero_of_poincarePairing_kahlerTwoForm_nonpos`:
-  the same conclusions without the Kähler identity among the hypotheses, when `ω` is the closed
-  Kähler form of a compatible almost complex structure, `F` is the real curvature `i F_∇` of `∇`,
-  and `∇α` and `∂bar α` are measured in the Hilbert–Schmidt norm. The Kähler identity then holds
-  for every smooth section of the Hermitian line
+* `TauCeti.SeibergWitten.cov_eq_zero_and_norm_eq_one_of_poincarePairing_kahlerTwoForm_nonpos`:
+  `α` is parallel of unit length, and `β` and `∇β` vanish in norm, without the Kähler identity among
+  the hypotheses, when `ω` is the closed Kähler form of a compatible almost complex structure, `F`
+  is the real curvature `i F_∇` of `∇`, and `∇α` and `∂bar α` are measured in the Hilbert–Schmidt
+  norm. The Kähler identity then holds for every smooth section of the Hermitian line
   (`CovariantDerivative.IsHermitianLine.`
   `integral_innerCovariantDerivative_add_integral_eq_two_mul_integral`).
+* `TauCeti.SeibergWitten.`
+`lineCurvatureForm_eq_zero_and_eulerClass_eq_zero_of_poincarePairing_kahlerTwoForm_nonpos`:
+  under the same hypotheses, `∇` is moreover flat and the integral Euler class of `V` vanishes.
 * `TauCeti.SeibergWitten.eulerClass_eq_zero_of_poincarePairing_nonpos`: when `α` is a continuous
   section of an oriented Riemannian vector bundle `V`, such a solution makes the Euler class of `V`
   vanish integrally.
@@ -487,18 +489,16 @@ line `E` with its connection, with curvature form `f`, and let `F = -f` be the r
 * `|∂bar α| ≤ c (|∇β| + |β|)`;
 * `⟨ω, F⟩ / 2 = (r / 8) (1 - |α|² + |β|²)`,
 
-and that `⟨[F], [ω]⟩ ≤ 0`. Then `α` is parallel of unit length, `β` and `∇β` vanish in norm, `∇`
-is flat, and the Euler class of `V` for every orientation, in particular the first Chern class of
-the complex line `(V, J)`, vanishes in `H²(M; ℤ)`.
+and that `⟨[F], [ω]⟩ ≤ 0`. Then `α` is parallel of unit length, and `β` and `∇β` vanish in norm.
 
 Here the Kähler identity `∫ |∇α|² = 2 ∫ |∂bar α|² + ∫ ⟨ω, F⟩ |α|²`, a hypothesis of
 `TauCeti.SeibergWitten.`
-`cov_eq_zero_and_lineCurvatureForm_eq_zero_and_eulerClass_eq_zero_of_poincarePairing_nonpos`, is
-proved: it holds for every smooth section of a Hermitian line once `F` is the curvature of `∇`
-and `ω` is a closed Kähler form
+`norm_eq_zero_and_norm_eq_one_and_poincarePairing_eq_zero_of_poincarePairing_nonpos`, is proved: it
+holds for every smooth section of a Hermitian line once `F` is the curvature of `∇` and `ω` is a
+closed Kähler form
 (`CovariantDerivative.IsHermitianLine.`
 `integral_innerCovariantDerivative_add_integral_eq_two_mul_integral`). -/
-theorem lineCurvatureForm_eq_zero_and_eulerClass_eq_zero_of_poincarePairing_kahlerTwoForm_nonpos
+theorem cov_eq_zero_and_norm_eq_one_of_poincarePairing_kahlerTwoForm_nonpos
     {G : Type _} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
     {V : M → Type _} [TopologicalSpace (TotalSpace G V)]
     [∀ x, NormedAddCommGroup (V x)] [∀ x, InnerProductSpace ℝ (V x)]
@@ -508,7 +508,7 @@ theorem lineCurvatureForm_eq_zero_and_eulerClass_eq_zero_of_poincarePairing_kahl
     (hjo : j.IsCompatibleOrientation o) {cov : CovariantDerivative I G V}
     [CovariantDerivative.ContMDiffCovariantDerivative cov (⊤ : ℕ∞)]
     {J : Π x : M, V x →L[ℝ] V x} (hL : cov.IsHermitianLine J)
-    (oV : TauCeti.VectorBundleOrientation G V (Fin 2)) {F : SmoothForm I M ℝ 2}
+    {F : SmoothForm I M ℝ 2}
     {α : Π x : M, V x} {β : (x : M) → B x} {Dβ : (x : M) → F₂ x}
     (hr8 : 8 ≤ r) (hcr : 16 * c ≤ r) (hK : 0 ≤ K) (hrK : 2 * c ^ 2 * (16 * c ^ 2 + K) ≤ r)
     (hα : CMDiff (⊤ : ℕ∞) (T% α)) (hβ : ContMDiff I 𝓘(ℝ) 2 fun x ↦ ‖β x‖ ^ 2)
@@ -526,8 +526,7 @@ theorem lineCurvatureForm_eq_zero_and_eulerClass_eq_zero_of_poincarePairing_kahl
     (hpair : poincarePairing I M o (deRhamCohomology.mk I 2 ⟨F, (mem_closedForms I F).2 (by
         rw [hFf, mextDeriv_neg, hL.mextDeriv_lineCurvatureForm, neg_zero])⟩)
       (compactlySupportedDeRhamCohomology.mk I 2 ⟨_, hω⟩) ≤ 0) :
-    (∀ x, cov α x = 0 ∧ ‖α x‖ = 1 ∧ ‖Dβ x‖ = 0 ∧ ‖β x‖ = 0) ∧
-      cov.lineCurvatureForm J = 0 ∧ oV.eulerClass hL.finrank_eq_two = 0 := by
+    ∀ x, cov α x = 0 ∧ ‖α x‖ = 1 ∧ ‖Dβ x‖ = 0 ∧ ‖β x‖ = 0 := by
   set ω := j.kahlerTwoForm hjo.inner_apply_apply
   have hω' : ω ∈ SmoothForm.selfDualForms o :=
     SmoothForm.mem_selfDualForms.2 hjo.hodgeStar_kahlerTwoForm
@@ -559,15 +558,54 @@ theorem lineCurvatureForm_eq_zero_and_eulerClass_eq_zero_of_poincarePairing_kahl
       (fun x ↦ by simpa only [Real.norm_of_nonneg (Real.sqrt_nonneg _)] using hW x)
       (fun x ↦ by simpa only [Real.norm_of_nonneg (Real.sqrt_nonneg _)] using hdirac x)
       hω hω' _ hFω hkahler' hpair
-  have hcov (x : M) : cov α x = 0 := by
-    have h := (hvac x).1
-    rw [norm_eq_zero, Real.sqrt_eq_zero (cov.innerCovariantDerivative_self_nonneg α x)] at h
-    exact (cov.innerCovariantDerivative_self_eq_zero_iff α x).1 h
+  intro x
+  obtain ⟨h₁, h₂, h₃, h₄⟩ := hvac x
+  rw [norm_eq_zero, Real.sqrt_eq_zero (cov.innerCovariantDerivative_self_nonneg α x)] at h₁
+  exact ⟨(cov.innerCovariantDerivative_self_eq_zero_iff α x).1 h₁, h₄, h₂, h₃⟩
+
+/-- **Taubes's vacuum trivializes a Hermitian line over an almost Kähler four-manifold.** Under the
+hypotheses of
+`TauCeti.SeibergWitten.cov_eq_zero_and_norm_eq_one_of_poincarePairing_kahlerTwoForm_nonpos`, in
+particular `⟨[F], [ω]⟩ ≤ 0` for the real curvature `F = i F_∇` of the Hermitian line `(V, J, ∇)`,
+the section `α` is parallel of unit length and `β` and `∇β` vanish in norm. So `∇` is flat, and the
+Euler class of `V` for every orientation, in particular the first Chern class of the complex line
+`(V, J)`, vanishes in `H²(M; ℤ)`. -/
+theorem lineCurvatureForm_eq_zero_and_eulerClass_eq_zero_of_poincarePairing_kahlerTwoForm_nonpos
+    {G : Type _} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
+    {V : M → Type _} [TopologicalSpace (TotalSpace G V)]
+    [∀ x, NormedAddCommGroup (V x)] [∀ x, InnerProductSpace ℝ (V x)]
+    [FiberBundle G V] [VectorBundle ℝ G V] [ContMDiffVectorBundle (⊤ : ℕ∞) G V I]
+    [IsContMDiffRiemannianBundle I (⊤ : ℕ∞) G V]
+    (o : Manifold.Orientation I M (Fin (2 + 2))) {j : SmoothAlmostComplexStructure I M}
+    (hjo : j.IsCompatibleOrientation o) {cov : CovariantDerivative I G V}
+    [CovariantDerivative.ContMDiffCovariantDerivative cov (⊤ : ℕ∞)]
+    {J : Π x : M, V x →L[ℝ] V x} (hL : cov.IsHermitianLine J)
+    (oV : TauCeti.VectorBundleOrientation G V (Fin 2)) {F : SmoothForm I M ℝ 2}
+    {α : Π x : M, V x} {β : (x : M) → B x} {Dβ : (x : M) → F₂ x}
+    (hr8 : 8 ≤ r) (hcr : 16 * c ≤ r) (hK : 0 ≤ K) (hrK : 2 * c ^ 2 * (16 * c ^ 2 + K) ≤ r)
+    (hα : CMDiff (⊤ : ℕ∞) (T% α)) (hβ : ContMDiff I 𝓘(ℝ) 2 fun x ↦ ‖β x‖ ^ 2)
+    (hDβ : Continuous fun x ↦ ‖Dβ x‖ ^ 2) (hαK : ∀ x, ‖α x‖ ^ 2 ≤ 1 + K / r)
+    (hW : ∀ x, -laplaceBeltrami I (fun y ↦ ‖β y‖ ^ 2) x / 2 + ‖Dβ x‖ ^ 2 +
+        r / 4 * (‖α x‖ ^ 2 + ‖β x‖ ^ 2 + 1) * ‖β x‖ ^ 2 ≤
+          c * ‖β x‖ * (√(cov.innerCovariantDerivative α α x) + ‖β x‖))
+    (hdirac : ∀ x, √((cov.covariantDBar J j α x).hilbertSchmidtInner (cov.covariantDBar J j α x)) ≤
+      c * (‖Dβ x‖ + ‖β x‖))
+    (hω : j.kahlerTwoForm hjo.inner_apply_apply ∈ compactlySupportedClosedForms I M 2)
+    (hFf : F.val = -cov.lineCurvatureForm J)
+    (hFω : ∀ x, alternatingFormInner (TangentSpace I x) 2
+        ((j.kahlerTwoForm hjo.inner_apply_apply).val x) (F.val x) / 2 =
+      r / 8 * (1 - ‖α x‖ ^ 2 + ‖β x‖ ^ 2))
+    (hpair : poincarePairing I M o (deRhamCohomology.mk I 2 ⟨F, (mem_closedForms I F).2 (by
+        rw [hFf, mextDeriv_neg, hL.mextDeriv_lineCurvatureForm, neg_zero])⟩)
+      (compactlySupportedDeRhamCohomology.mk I 2 ⟨_, hω⟩) ≤ 0) :
+    (∀ x, cov α x = 0 ∧ ‖α x‖ = 1 ∧ ‖Dβ x‖ = 0 ∧ ‖β x‖ = 0) ∧
+      cov.lineCurvatureForm J = 0 ∧ oV.eulerClass hL.finrank_eq_two = 0 := by
+  have hvac := cov_eq_zero_and_norm_eq_one_of_poincarePairing_kahlerTwoForm_nonpos o hjo hL hr8 hcr
+    hK hrK hα hβ hDβ hαK hW hdirac hω hFf hFω hpair
   have hα₀ (x : M) : α x ≠ 0 := by
-    rw [← norm_ne_zero_iff, (hvac x).2.2.2]
+    rw [← norm_ne_zero_iff, (hvac x).2.1]
     exact one_ne_zero
-  exact ⟨fun x ↦ ⟨hcov x, (hvac x).2.2.2, (hvac x).2.1, (hvac x).2.2.1⟩,
-    hL.lineCurvatureForm_eq_zero_of_forall_cov_eq_zero hα hcov hα₀,
+  exact ⟨hvac, hL.lineCurvatureForm_eq_zero_of_forall_cov_eq_zero hα (fun x ↦ (hvac x).1) hα₀,
     oV.eulerClass_eq_zero_of_forall_ne_zero hL.finrank_eq_two hα.continuous hα₀⟩
 
 section EulerClass

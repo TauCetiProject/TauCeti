@@ -32,6 +32,7 @@ unit ball of `ℓ^q`. In `ℝ`, or pointwise in a space of functions, this least
 * `TauCeti.existsUnique_latticePower`: in a real Banach lattice every finite family has a unique
   lattice `ℓᵖ` sum, for every exponent `p`. Finite nets in the compact coefficient ball give finite
   suprema that differ by at most the mesh times `∑ i, |xᵢ|`, and these converge.
+* `TauCeti.LatticePower.le_add`: Minkowski's inequality in the order of the lattice.
 * `TauCeti.continuousMap_latticePower`: for `1 ≤ p`, a linear lattice homomorphism `J` from
   `C(S, ℝ)` sends the pointwise `ℓᵖ` norm `t ↦ ‖(fᵢ t)ᵢ‖ₚ` to the lattice `ℓᵖ` sum of the images
   `J fᵢ`.
@@ -101,7 +102,25 @@ theorem LatticePower.unique {y' : E} (h : LatticePower p x y) (h' : LatticePower
     y = y' :=
   IsLUB.unique h h'
 
+/-- **Minkowski's inequality for lattice `ℓᵖ` sums.** The lattice `ℓᵖ` sum of a sum of two finite
+families is at most the sum of their lattice `ℓᵖ` sums, for every exponent `p`. -/
+theorem LatticePower.le_add [IsOrderedAddMonoid E] {x' : ι → E} {y' s : E}
+    (hs : LatticePower p (x + x') s) (hx : LatticePower p x y) (hx' : LatticePower p x' y') :
+    s ≤ y + y' :=
+  hs.le_of_forall_sum_smul_le fun b hb ↦ by
+    simpa only [Pi.add_apply, smul_add, Finset.sum_add_distrib] using
+      add_le_add (hx.sum_smul_le hb) (hx'.sum_smul_le hb)
+
 end Defs
+
+/-- Negating a finite family does not change its lattice `ℓᵖ` sum. -/
+@[simp]
+theorem latticePower_neg_iff [AddCommGroup E] [Module ℝ E] [PartialOrder E] {p : ℝ≥0∞}
+    {x : ι → E} {y : E} : LatticePower p (-x) y ↔ LatticePower p x y := by
+  have h (u : E) : (∀ b : ι → ℝ, ‖WithLp.toLp p.conjExponent b‖ ≤ 1 → ∑ i, b i • (-x) i ≤ u) ↔
+      ∀ b : ι → ℝ, ‖WithLp.toLp p.conjExponent b‖ ≤ 1 → ∑ i, b i • x i ≤ u :=
+    (Equiv.neg _).forall_congr fun {b} ↦ by simp
+  simp only [latticePower_iff, h]
 
 /-- The absolute value of each coordinate is at most the lattice `ℓᵖ` sum. In particular, the
 coordinates belong to its principal order ideal. -/

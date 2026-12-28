@@ -552,6 +552,15 @@ theorem norm_bilinearComp_le (f : E →L[𝕜] F →L[𝕜] G) (g : E' →L[𝕜
         exacts [g.le_opNorm x, h.le_opNorm y]
       _ = ‖f‖ * ‖g‖ * ‖h‖ * ‖x‖ * ‖y‖ := by ring
 
+/-- Precomposing a continuous bilinear map with linear isometries does not increase its norm. -/
+theorem norm_bilinearComp_linearIsometry_le (f : E →L[𝕜] F →L[𝕜] G)
+    (e : E' →ₗᵢ[𝕜] E) (e' : F' →ₗᵢ[𝕜] F) :
+    ‖f.bilinearComp e.toContinuousLinearMap e'.toContinuousLinearMap‖ ≤ ‖f‖ := by
+  refine (f.norm_bilinearComp_le _ _).trans ?_
+  simpa only [mul_one] using
+    mul_le_mul (mul_le_mul_of_nonneg_left e.norm_toContinuousLinearMap_le (norm_nonneg f))
+      e'.norm_toContinuousLinearMap_le (norm_nonneg _) (mul_nonneg (norm_nonneg f) zero_le_one)
+
 /-- The bilinear map `(h, k) ↦ B h k • c` has norm at most `‖c‖ ‖B‖`. -/
 theorem norm_smulRightL_flip_comp_le (c : H) (B : E →L[𝕜] StrongDual 𝕜 E'') :
     ‖((StrongDual.smulRightL 𝕜 E'' H).flip c).comp B‖ ≤ ‖c‖ * ‖B‖ := by

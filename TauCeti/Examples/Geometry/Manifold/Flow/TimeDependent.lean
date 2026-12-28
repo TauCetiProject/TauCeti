@@ -60,7 +60,7 @@ time `s` is `x / (1 - (u - s) x)`. -/
 private theorem timeDependentFlowOf_sqField_of_mem_Ioo {s x u a b : ℝ}
     (hab : ∀ v ∈ Ioo a b, (v - s) * x < 1) (hs : s ∈ Ioo a b) (hu : u ∈ Ioo a b) :
     timeDependentFlowOf sqField s u x = x / (1 - (u - s) * x) := by
-  have h := timeDependentFlowOf_eq_of_hasMFDerivAt contMDiff_sqField
+  have h := timeDependentFlowOf_eq_of_hasMFDerivAt (fun _ _ ↦ contMDiff_sqField.contMDiffAt)
     (γ := fun u ↦ x / (1 - (u - s) * x)) (fun v hv ↦ hasMFDerivAt_sqSolution (hab v hv)) hs hu
   simpa using h
 
@@ -207,7 +207,8 @@ theorem timeDependentFlowDomain_clockField : timeDependentFlowDomain clockField 
 /-- **The flow of `X_t = t`** from time `s` to time `t` is `x ↦ x + (t² - s²) / 2`. -/
 theorem timeDependentFlowOf_clockField (s t x : ℝ) :
     timeDependentFlowOf clockField s t x = x + (t ^ 2 - s ^ 2) / 2 := by
-  simpa using timeDependentFlowOf_eq_of_forall_hasMFDerivAt contMDiff_clockField
+  simpa using timeDependentFlowOf_eq_of_forall_hasMFDerivAt
+    (fun _ ↦ contMDiff_clockField.contMDiffAt)
     (hasMFDerivAt_clockSolution s x) s t
 
 -- Flowing back from `t` to `s` undoes the flow from `s` to `t`.

@@ -182,7 +182,7 @@ theorem standardMonomials_lex_span_X_sq_add_X_sq {R : Type*} [CommSemiring R] [N
     exact single_lex_lt_single_of_lt Fin.zero_lt_one 2 two_ne_zero
   set f : MvPolynomial (Fin 2) R := X 0 ^ 2 + X 1 ^ 2
   have hf : lex.Monic f := (lex.monic_X_pow 0 2).add_of_lt hlt
-  have hG := lex.isGroebnerBasis_singleton_of_leadingCoeff_mem_nonZeroDivisors
+  have hG := lex.isGroebnerBasis_singleton
     hf.isUnit_leadingCoeff.mem_nonZeroDivisors
   have hd : lex.degree f = Finsupp.single 0 2 := by
     simp only [f, degree_add_of_lt hlt, degree_X_pow]
