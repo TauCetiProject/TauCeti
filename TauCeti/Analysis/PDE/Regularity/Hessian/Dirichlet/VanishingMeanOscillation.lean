@@ -372,23 +372,6 @@ private theorem exists_norm_le_mul_norm_lineMap_apply_add_norm_valueL (hp : 1 < 
   exact hD u _ (mem_firstOrderW1p0Submodule.1 hu0)
     (ae_traceCLM_comp_add_inner_add_mul_eq_lineMap_apply hT₀ hT₁ t u)
 
-/-- On a set `Ω` of finite measure, lowering the exponent of `u ∈ W^{2,q}(Ω)` to `p ≤ q` keeps
-the equation `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f` almost everywhere on `Ω`, for any function `f`. -/
-theorem ae_traceCLM_comp_ofExponentLEL_add_inner_add_mul_eq {q : ℝ≥0∞} [Fact (1 ≤ q)]
-    {Omega : Opens E} [IsFiniteMeasure (volume.restrict (Omega : Set E))] (hpq : p ≤ q)
-    {A : E → E →L[ℝ] E} {b : E → E} {c₀ : E → ℝ} {u : Wkp volume Omega q 2} {f : E → ℝ}
-    (heq : ∀ᵐ x ∂volume.restrict (Omega : Set E),
-      traceCLM ℝ E (A x ∘L iteratedGradient 1 u x) +
-        ⟪b x, iteratedGradient 0 (lowerOrder 1 u) x⟫_ℝ + c₀ x * value 2 u x = f x) :
-    ∀ᵐ x ∂volume.restrict (Omega : Set E),
-      traceCLM ℝ E (A x ∘L iteratedGradient 1 (ofExponentLEL hpq 2 u) x) +
-        ⟪b x, iteratedGradient 0 (lowerOrder 1 (ofExponentLEL hpq 2 u)) x⟫_ℝ +
-          c₀ x * value 2 (ofExponentLEL hpq 2 u) x = f x := by
-  filter_upwards [heq, iteratedGradient_ofExponentLEL_ae hpq 1 u,
-    iteratedGradient_lowerOrder_ofExponentLEL_ae hpq 0 u, value_ofExponentLEL_ae hpq 2 u]
-    with x h₁ h₂ h₃ h₄
-  rw [h₂, h₃, h₄, h₁]
-
 /-- Along the segment from the Laplacian `T₀` to `T₁ u = tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u`, each
 `(1 - t) T₀ + t T₁` maps `W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` onto the simple functions: such a datum lies in
 `L^q(Ω)` for an exponent `q ≥ p` above `n + 1`, where the problem is solvable, and lowering the
