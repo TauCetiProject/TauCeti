@@ -25,10 +25,12 @@ fibrewise homology of a complex, jump up only on closed subsets of `Spec R`.
 
 * If `M` is finite, `p ↦ dim κ(p) ⊗[R] M` is upper semicontinuous: the primes where it exceeds
   `k` form the zero locus of the Fitting ideal `Fitt_k(M)`.
+* If `M` is finite and `R → K`, `R → L` are homomorphisms to fields with
+  `ker (R → K) ⊆ ker (R → L)`, then `dim_K (K ⊗[R] M) ≤ dim_L (L ⊗[R] M)`.
 * If `M₁ → M₂ → M₃` is a complex with `M₂` finite and `M₃` projective, then the
   dimension of the homology of `κ(p) ⊗ M₁ → κ(p) ⊗ M₂ → κ(p) ⊗ M₃` is upper semicontinuous in `p`.
 
-The second statement is the algebraic core of the semicontinuity theorem for the cohomology of
+The last statement is the algebraic core of the semicontinuity theorem for the cohomology of
 the fibres of a proper morphism: once that cohomology is computed by a bounded complex of finite
 projective modules, upper semicontinuity of `s ↦ dim Hⁱ(X_s, F_s)` follows. At each prime, the
 dimension of the fibre homology at `M₂` plus `dim κ(p) ⊗ M₃` equals the sum of the fibre
@@ -46,6 +48,8 @@ reduced to this case, since `g` factors through a finite free summand.
   then so do the fibres of both cokernels.
 * `Module.upperSemicontinuous_finrank_fiber`: fibre dimensions of a finite module are upper
   semicontinuous on `Spec R`.
+* `Module.finrank_tensorProduct_le_of_ker_le`: the fibre dimension of a finite module at a
+  field-valued point does not drop under specialization.
 * `LinearMap.upperSemicontinuous_finrank_fiber_homology`: dimensions of the fibrewise homology of
   a complex `M₁ → M₂ → M₃` with `M₂` finite and `M₃` projective are upper semicontinuous.
 
@@ -76,6 +80,19 @@ theorem upperSemicontinuous_finrank_fiber [Module.Finite R M] :
     convert (PrimeSpectrum.isClosed_zeroLocus (TauCeti.fittingIdeal R M k : Set R)).isOpen_compl
     ext p
     simp [PrimeSpectrum.mem_zeroLocus]
+
+/-- **The fibre dimension of a finite module does not drop under specialization.** If the kernel of
+`R → K` is contained in the kernel of `R → L`, for fields `K` and `L`, then
+`dim_K (K ⊗[R] M) ≤ dim_L (L ⊗[R] M)`. -/
+theorem finrank_tensorProduct_le_of_ker_le [Module.Finite R M] {K L : Type*} [Field K] [Field L]
+    [Algebra R K] [Algebra R L]
+    (h : RingHom.ker (algebraMap R K) ≤ RingHom.ker (algebraMap R L)) :
+    finrank K (K ⊗[R] M) ≤ finrank L (L ⊗[R] M) := by
+  -- The Fitting ideal `Fitt_k(M)` lies in the kernel of a point exactly when the fibre there has
+  -- dimension greater than `k`.
+  refine le_of_forall_lt fun k hk ↦ ?_
+  rw [← TauCeti.fittingIdeal_map_eq_bot_iff_lt_finrank, Ideal.map_eq_bot_iff_le_ker] at hk ⊢
+  exact hk.trans h
 
 end Module
 

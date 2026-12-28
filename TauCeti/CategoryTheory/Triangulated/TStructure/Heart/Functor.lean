@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
+public import Mathlib.CategoryTheory.Shift.Adjunction
+public import Mathlib.CategoryTheory.Triangulated.Adjunction
 public import TauCeti.CategoryTheory.Adjunction.Triple
 public import TauCeti.CategoryTheory.Triangulated.TStructure.Homology.Basic
 public import TauCeti.CategoryTheory.Triangulated.TStructure.TExact
-import Mathlib.CategoryTheory.Triangulated.Adjunction
+import Mathlib.CategoryTheory.Monad.Adjunction
 
 /-!
 # The functor on hearts induced by a t-exact functor
@@ -363,28 +365,23 @@ noncomputable def standardRestriction :
   haveI := adj.commShift_of_rightAdjoint ℤ
   haveI := adj.isTriangulated_leftAdjoint
   haveI := (adj.rightTExact_iff_leftTExact t₁ t₂).2 inferInstance
-  (L.heartFunctorCompIsoOfRightTExact R t₁ t₂ t₁).symm ≪≫
-    (Functor.isoWhiskerLeft t₁.heart.ι
-      (Functor.isoWhiskerRight (asIso adj.unit) t₁.homologyZero)).symm ≪≫
-    t₁.heartιCompHomologyZeroIso
+  haveI := (adj.heartFunctor t₁ t₂).isIso_unit_of_iso
+    ((L.heartFunctorCompIsoOfRightTExact R t₁ t₂ t₁).symm ≪≫
+      (Functor.isoWhiskerLeft t₁.heart.ι
+        (Functor.isoWhiskerRight (asIso adj.unit) t₁.homologyZero)).symm ≪≫
+      t₁.heartιCompHomologyZeroIso)
+  (asIso (adj.heartFunctor t₁ t₂).unit).symm
 
-/-- The inverse standard restriction uses the unit of the left adjunction.
-Use this expansion explicitly to preserve the restriction isomorphism in simp normal forms. -/
-theorem standardRestriction_inv_app (A : t₁.heart.FullSubcategory) :
-    haveI := adj.isLE_obj_of_leftTExact t₁ t₂ A.obj 0
-    (adj.standardRestriction t₁ t₂).inv.app A =
-      ((t₁.heartιCompHomologyZeroIso.app A).inv ≫
-        t₁.homologyZero.map (adj.unit.app A.obj)) ≫
-        t₁.homologyZero.map (R.map (t₂.toHomologyZero (L.obj A.obj))) :=
-  letI := adj.leftAdjointCommShift ℤ
-  haveI := adj.commShift_of_rightAdjoint ℤ
-  haveI := adj.isTriangulated_leftAdjoint
-  haveI := (adj.rightTExact_iff_leftTExact t₁ t₂).2 inferInstance
-  -- The inverse of the composite reverses the factors. The whiskered unit at A
-  -- is definitionally its image under zeroth cohomology.
-  congrArg (((t₁.heartιCompHomologyZeroIso.app A).inv ≫
-    t₁.homologyZero.map (adj.unit.app A.obj)) ≫ ·)
-    (L.heartFunctorCompIsoOfRightTExact_hom_app R t₁ t₂ t₁ A)
+/-- The inverse restriction is the unit on hearts. Use this explicitly to keep the
+restriction isomorphism visible to the simplifier. -/
+theorem standardRestriction_inv :
+    letI := adj.leftAdjointCommShift ℤ
+    haveI := adj.commShift_of_rightAdjoint ℤ
+    haveI := adj.isTriangulated_leftAdjoint
+    haveI := (adj.rightTExact_iff_leftTExact t₁ t₂).2 inferInstance
+    (adj.standardRestriction t₁ t₂).inv = (adj.heartFunctor t₁ t₂).unit := by
+  unfold standardRestriction
+  rfl
 
 end
 
@@ -400,28 +397,19 @@ noncomputable def costandardRestriction :
   haveI := adj.commShift_of_leftAdjoint ℤ
   haveI := adj.isTriangulated_rightAdjoint
   haveI := (adj.rightTExact_iff_leftTExact t₁ t₂).1 inferInstance
-  R.heartFunctorCompIsoOfLeftTExact L t₂ t₁ t₂ ≪≫
-    Functor.isoWhiskerLeft t₂.heart.ι
-      (Functor.isoWhiskerRight (asIso adj.counit) t₂.homologyZero) ≪≫
-    t₂.heartιCompHomologyZeroIso
+  haveI := (adj.heartFunctor t₁ t₂).isIso_counit_of_iso
+    (R.heartFunctorCompIsoOfLeftTExact L t₂ t₁ t₂ ≪≫
+      Functor.isoWhiskerLeft t₂.heart.ι
+        (Functor.isoWhiskerRight (asIso adj.counit) t₂.homologyZero) ≪≫
+      t₂.heartιCompHomologyZeroIso)
+  asIso (adj.heartFunctor t₁ t₂).counit
 
-/-- The costandard restriction uses the counit of the right adjunction.
-Use this expansion explicitly so that simp can first reduce the restricted comparison. -/
-theorem costandardRestriction_hom_app (A : t₂.heart.FullSubcategory) :
-    haveI := adj.isGE_obj_of_rightTExact t₁ t₂ A.obj 0
-    (adj.costandardRestriction t₁ t₂).hom.app A =
-      t₂.homologyZero.map (L.map (t₁.fromHomologyZero (R.obj A.obj))) ≫
-        t₂.homologyZero.map (adj.counit.app A.obj) ≫
-        (t₂.heartιCompHomologyZeroIso.app A).hom :=
-  letI := adj.rightAdjointCommShift ℤ
-  haveI := adj.commShift_of_leftAdjoint ℤ
-  haveI := adj.isTriangulated_rightAdjoint
-  haveI := (adj.rightTExact_iff_leftTExact t₁ t₂).1 inferInstance
-  -- The forward composite evaluates componentwise, and the whiskered counit
-  -- at A is definitionally its image under zeroth cohomology.
-  congrArg (· ≫ t₂.homologyZero.map (adj.counit.app A.obj) ≫
-    (t₂.heartιCompHomologyZeroIso.app A).hom)
-    (R.heartFunctorCompIsoOfLeftTExact_hom_app L t₂ t₁ t₂ A)
+/-- The costandard restriction is the counit on hearts. Use this explicitly so that
+simp can first reduce the restricted comparison. -/
+theorem costandardRestriction_hom :
+    (adj.costandardRestriction t₁ t₂).hom = (adj.heartFunctor t₁ t₂).counit := by
+  unfold costandardRestriction
+  rfl
 
 end
 
@@ -453,37 +441,36 @@ restricts to the identity on the heart of `tU`. We write the map of the heart fu
 in its simp normal form. -/
 @[reassoc (attr := simp)]
 theorem heartFunctor_map_standardToCostandard_app_costandardRestriction_hom_app :
-    haveI := (T.fullyFaithfulEquiv (Functor.FullyFaithful.ofFullyFaithful F)).full
-    haveI := (T.fullyFaithfulEquiv (Functor.FullyFaithful.ofFullyFaithful F)).faithful
+    have := (T.fullyFaithfulEquiv (Functor.FullyFaithful.ofFullyFaithful F)).full
+    have := (T.fullyFaithfulEquiv (Functor.FullyFaithful.ofFullyFaithful F)).faithful
     tU.homologyZero.map (G.map ((T.standardToCostandard tU t).app A).hom) ≫
       (T.adj₂.costandardRestriction t tU).hom.app A =
         (T.adj₁.standardRestriction tU t).hom.app A := by
   have := (T.fullyFaithfulEquiv (Functor.FullyFaithful.ofFullyFaithful F)).full
   have := (T.fullyFaithfulEquiv (Functor.FullyFaithful.ofFullyFaithful F)).faithful
-  let f := T.leftToRight.app A.obj
-  have := T.adj₁.isLE_obj_of_leftTExact tU t A.obj 0
+  let := T.adj₁.leftAdjointCommShift ℤ
+  have := T.adj₁.commShift_of_rightAdjoint ℤ
+  have := T.adj₁.isTriangulated_leftAdjoint
+  have := (T.adj₁.rightTExact_iff_leftTExact tU t).2 inferInstance
+  have := F.isLE_obj tU t A.obj 0
   have := T.adj₂.isGE_obj_of_rightTExact t tU A.obj 0
-  have hf := t.toHomologyZero_map_fromHomologyZero f
-  let η : A.obj ⟶ G.obj (F.obj A.obj) := T.adj₁.unit.app A.obj
-  let ε : G.obj (H.obj A.obj) ⟶ A.obj := T.adj₂.counit.app A.obj
-  have hG : η ≫ G.map f ≫ ε = 𝟙 A.obj :=
-    T.adj₁_unit_app_map_leftToRight_app_adj₂_counit_app A.obj
+  have := G.isGE_obj t tU (t.homologyZero.obj (F.obj A.obj)).obj 0
+  have := G.isGE_obj t tU (t.homologyZero.obj (H.obj A.obj)).obj 0
+  have := G.isLE_obj t tU (t.homologyZero.obj (H.obj A.obj)).obj 0
   rw [← cancel_epi ((T.adj₁.standardRestriction tU t).inv.app A), Iso.inv_hom_id_app,
-    T.adj₁.standardRestriction_inv_app, T.adj₂.costandardRestriction_hom_app,
+    T.adj₁.standardRestriction_inv, T.adj₂.costandardRestriction_hom,
     standardToCostandard_app]
-  -- The identity functor on the heart and the composite with its inclusion
-  -- agree on underlying objects by definition. Specify the endomorphism type
-  -- so that map_id applies before transporting back along e.
-  let e := tU.heartιCompHomologyZeroIso.app A
-  have he : e.inv ≫ tU.homologyZero.map (η ≫ G.map f ≫ ε) ≫ e.hom = 𝟙 A := by
-    have hid : tU.homologyZero.map (η ≫ G.map f ≫ ε) = 𝟙 (tU.homologyZero.obj A.obj) :=
-      (congrArg (fun g : A.obj ⟶ A.obj ↦ tU.homologyZero.map g) hG).trans
-        (tU.homologyZero.map_id A.obj)
-    exact (congrArg (fun g ↦ e.inv ≫ g ≫ e.hom) hid).trans
-      ((congrArg (e.inv ≫ ·) (Category.id_comp e.hom)).trans e.inv_hom_id)
-  rw [← hf] at he
-  simp only [Functor.map_comp, Category.assoc] at he
-  simp only [Category.assoc]
-  exact he
+  apply ObjectProperty.hom_ext
+  simp only [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.id_hom]
+  -- Factor the ambient comparison through zeroth cohomology. The outer factors
+  -- then give the unit and counit on hearts.
+  have h := T.adj₁_unit_app_map_leftToRight_app_adj₂_counit_app A.obj
+  rw [← t.toHomologyZero_map_fromHomologyZero (T.leftToRight.app A.obj),
+    Functor.map_comp, Functor.map_comp, Category.assoc, Category.assoc,
+    ← T.adj₂.toHomologyZero_heartFunctor_counit_app_hom t tU A,
+    ← Category.assoc, ← T.adj₁.heartFunctor_unit_app_hom_fromHomologyZero tU t A,
+    Category.assoc, ← tU.fromHomologyZero_naturality_assoc,
+    tU.fromHomologyZero_toHomologyZero_assoc] at h
+  exact h
 
 end CategoryTheory.Adjunction.Triple

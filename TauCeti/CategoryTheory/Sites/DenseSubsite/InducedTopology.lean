@@ -33,6 +33,8 @@ assume stability under composition.
 
 ## Main results
 
+* `Functor.isCocontinuous_restrictedTopology`: a locally cover dense functor is cocontinuous for
+  the restricted topology.
 * `Coverage.comapOfRefineGenerators`: the comap coverage under generator refinements.
 * `Precoverage.functorPullback_mem_and_functorPushforward_mem_of_refinement`: a comap generator
   refining an ambient sieve gives covering pullback and pushforward.
@@ -49,6 +51,20 @@ gives the resulting cover detection criterion by pushforward of sieves.
 -/
 
 public section
+
+namespace CategoryTheory.Functor
+
+variable {C D : Type*} [Category* C] [Category* D] (F : C ⥤ D) (K : GrothendieckTopology D)
+
+/-- A locally cover dense functor is cocontinuous for the restricted topology. Mathlib's instance in
+`Mathlib.CategoryTheory.Sites.DenseSubsite.InducedTopology`, whose proof is used here, also assumes
+that the functor is locally full and locally faithful. -/
+instance isCocontinuous_restrictedTopology [F.LocallyCoverDense K] :
+    F.IsCocontinuous (F.restrictedTopology K) K where
+  cover_lift hS := F.mem_restrictedTopology_of_functorPushforward_mem
+    (LocallyCoverDense.functorPushforward_functorPullback_mem ⟨_, hS⟩)
+
+end CategoryTheory.Functor
 
 namespace CategoryTheory.Precoverage
 
