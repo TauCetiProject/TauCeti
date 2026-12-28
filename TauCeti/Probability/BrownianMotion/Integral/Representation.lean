@@ -313,10 +313,7 @@ theorem exists_isItoIntegral_ae_eq_integral_add (hW : IsPreBrownianReal W P)
     refine (memLp_indicator_iff_restrict hS.nullMeasurableSet).2 ?_
     rw [ℱ.predictableMeasure_restrict]
     exact (Lp.memLp f).mono_measure (ℱ.predictableMeasure_mono P (min_le_left T S))
-  -- Integrate against a version of `W` with continuous paths.
-  obtain ⟨V, -, hVB, hV, hVW⟩ := hF.exists_isStronglyPredictable_isBrownianReal_ae_eq
-  obtain ⟨I, hIV, -⟩ := hH.exists_isItoIntegral hV hVB.cont
-  have hI := hIV.congr_integrator hVW
+  obtain ⟨I, hI, -⟩ := hH.exists_isItoIntegral hF
   refine ⟨H, I, hH, fun t ht ↦ ?_, hI, ?_⟩
   · ext ω
     simp [H, ht.not_ge]

@@ -14,7 +14,7 @@ public import TauCeti.Analysis.InnerProductSpace.UnitVector
 Suppose two points `a` and `b` lie on a hyperplane with unit normal `ν`, at signed distance
 `u` from the origin. An exponential comparison between the normal distance, the length of
 `b`, and a strip radius `p` bounds the chord `a - b` when a larger radius `w` satisfies
-`w² - p² ≤ log 4` and `w² - ‖a‖² ≥ d > log 4`.
+`w² - p² ≤ log 4` and `w² - ‖a‖² ≥ d > log 4`. It also forces `d ≤ 2 log 4`.
 
 This is the geometric estimate used to exclude the exceptional large-gap case in the planar
 Gaussian width–perimeter argument. There `a = (x, y)` is a point of tangency and `b = (0, s)`
@@ -74,14 +74,16 @@ this bound if the strip-radius gap is at most `log 4`, the gap to the first poin
 `d > log 4`, and the displayed exponential comparison holds. In the planar Gaussian
 perimeter argument the points are the contact point and the vertical intercept of a tangent,
 and the exponential comparison is the density consequence of its supporting-half-plane bound.
+The hypotheses also force `d ≤ 2 log 4`, so the first radicand is nonnegative.
 The estimate holds in every real seminormed inner product space. -/
-theorem norm_sub_le_of_tangent_exp_comparison {E : Type*} [SeminormedAddCommGroup E]
+theorem le_and_norm_sub_le_of_tangent_exp_comparison {E : Type*} [SeminormedAddCommGroup E]
     [InnerProductSpace ℝ E] {a b ν : E} (hν : ‖ν‖ = 1)
     (hab : ⟪a, ν⟫ = ⟪b, ν⟫) {p w d : ℝ} (hd : log 4 < d)
     (hstrip : w ^ 2 ≤ p ^ 2 + log 4) (hgap : d ≤ w ^ 2 - ‖a‖ ^ 2)
     (hmix : 1 ≤ exp ((⟪a, ν⟫ ^ 2 - ‖b‖ ^ 2) / 2) / 2 +
       exp ((⟪a, ν⟫ ^ 2 - p ^ 2) / 2)) :
-    ‖a - b‖ ≤ sqrt (2 * log 4 - d) + sqrt (-2 * log (2 - 4 * exp (-d / 2))) := by
+    d ≤ 2 * log 4 ∧
+      ‖a - b‖ ≤ sqrt (2 * log 4 - d) + sqrt (-2 * log (2 - 4 * exp (-d / 2))) := by
   have ha := TauCeti.inner_sq_add_norm_sub_sq_eq_norm_sq a hν
   have hb := TauCeti.inner_sq_add_norm_sub_sq_eq_norm_sq b hν
   rw [← hab] at hb
@@ -89,6 +91,7 @@ theorem norm_sub_le_of_tangent_exp_comparison {E : Type*} [SeminormedAddCommGrou
   have hB : ⟪a, ν⟫ ^ 2 ≤ ‖b‖ ^ 2 := by nlinarith [sq_nonneg ‖b - ⟪a, ν⟫ • ν‖]
   have h₁ := normal_gap_le_of_exp_comparison hB hstrip hgap hmix
   have h₂ := intercept_gap_le_of_exp_comparison hd hA hstrip hgap hmix
+  refine ⟨by linarith, ?_⟩
   calc
     ‖a - b‖ = ‖(a - ⟪a, ν⟫ • ν) - (b - ⟪a, ν⟫ • ν)‖ := by rw [sub_sub_sub_cancel_right]
     _ ≤ ‖a - ⟪a, ν⟫ • ν‖ + ‖b - ⟪a, ν⟫ • ν‖ := norm_sub_le _ _
