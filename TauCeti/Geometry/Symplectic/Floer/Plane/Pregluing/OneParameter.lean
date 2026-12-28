@@ -214,15 +214,12 @@ theorem exists_eventually_exists_endConstraint_eq_zero_ae_floerConformal_preglue
     ω.contDiff_of_hasDerivAt_hamiltonianVectorField (n := 0) (hHs2.of_le (by norm_num)) hx
   have hw {R : ℝ} (hR : 1 ≤ R) := contDiff_preglueEnd (n := 1) hxc hxp hu hv1 hvp hR
   have hρ := hasBoundedGeometry_cylindricalWeight
-  obtain ⟨hJ'c, hG'c⟩ := ω.continuous_fderiv_structure_and_floerConformalZerothOrder
+  obtain ⟨hGc, hJ'c, hG'c⟩ := ω.continuous_fderiv_structure_and_floerConformalZerothOrder
     continuous_cylindricalWeight (fun z ↦ isWeight_cylindricalWeight.pos z (mem_univ _)) hJ1
     (hK2 1) (hK2 Complex.I) hJ hG
-  have hGc := ω.continuousOn_floerConformalZerothOrder hρ.isWeight.continuousOn hρ.isWeight.pos
-    (ω.contDiffOn_uncurry_floerZerothOrder (n := 1) isOpen_univ hJ1.contDiffOn
-      (hK2 1).contDiffOn (hK2 Complex.I).contDiffOn).continuousOn
   obtain ⟨C', r, ξ, hr, hξ⟩ := ω.exists_eventually_exists_apply_eq_zero_ae_floerConformal_add
     hρ (by simp) hκ ((eventually_ge_atTop 1).mono fun R hR ↦ (hw hR).continuous.continuousOn)
-    (hB'.mono fun R hR z _ ↦ hR z) hp hpt hCF hJℓ.continuous.continuousOn (fun _ ↦ hGc)
+    (hB'.mono fun R hR z _ ↦ hR z) hp hpt hCF hJℓ.continuous.continuousOn (fun _ ↦ hGc.continuousOn)
     hJ'c.continuousOn (fun _ ↦ hG'c.continuousOn) hJC hJ hJ'K hJ'L (fun _ ↦ hG) (fun _ ↦ hG'K)
     (fun _ ↦ hG'L) (fun _ ↦ ω.differentiable_hamiltonianVectorField_of_contDiff_uncurry (hK2 1))
     (fun _ ↦ ω.differentiable_hamiltonianVectorField_of_contDiff_uncurry (hK2 Complex.I)) hA

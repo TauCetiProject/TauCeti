@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SierpinskiGasket.Laplacian
 public import TauCeti.Analysis.SierpinskiGasket.TentFunction
+import TauCeti.Analysis.SierpinskiGasket.GaussGreen
 import TauCeti.Data.Set.UnionLift
 
 /-!
@@ -31,8 +32,10 @@ If `φ` is continuous on `K` and a solution `g` of all the level systems is cont
 `Δg = φ` on `K`
 (`isLaplacianOn_of_levelNetwork_laplacian_mulVec_eq_neg_integral`): the scaled level Laplacian
 at `x` is the mean of `φ` with respect to the weight `ψ_x^m`, which has total mass `(2/3) 3^(-m)`
-and is supported within `2^(-m)` of `x`. The solution constructed here is given on `V_*` only; its
-continuous extension to `K` is not treated in this file.
+and is supported within `2^(-m)` of `x`. Conversely, every solution of `Δg = φ` solves all the level
+systems (`IsLaplacianOn.levelNetwork_laplacian_mulVec_eq_neg_integral`), by the Gauss–Green formula
+for `ψ_x^m`. The solution constructed here is given on `V_*` only; its continuous extension to `K`
+is not treated in this file.
 
 ## Main results
 
@@ -40,18 +43,20 @@ continuous extension to `K` is not treated in this file.
   solutions of the level systems.
 * `TauCeti.SierpinskiGasket.isLaplacianOn_of_levelNetwork_laplacian_mulVec_eq_neg_integral`: a
   continuous solution of the level systems solves Poisson's equation.
+* `TauCeti.SierpinskiGasket.IsLaplacianOn.levelNetwork_laplacian_mulVec_eq_neg_integral`: a solution
+  of Poisson's equation solves the level systems.
 
 ## References
 
 * J. Kigami, *Harmonic calculus on p.c.f. self-similar sets*, Trans. Amer. Math. Soc. 335
-  (1993), 721–755, Definition 6.1, Theorem 5.8 (2) and Theorem 6.9.
+  (1993), 721–755, Definition 6.1, Theorem 5.8 (2), Lemma 6.8 and Theorem 6.9.
 -/
 
 public section
 
 noncomputable section
 
-open MeasureTheory Set
+open Filter MeasureTheory Set
 open scoped Matrix
 
 namespace TauCeti.SierpinskiGasket
@@ -169,5 +174,20 @@ theorem isLaplacianOn_of_levelNetwork_laplacian_mulVec_eq_neg_integral [IsProbab
         rw [abs_mul, abs_of_pos (by positivity)]
         exact mul_le_mul_of_nonneg_left key (by positivity)
     _ = ε := by rw [← mul_assoc, hc, one_mul]
+
+/-- **Solutions of Poisson's equation solve the level systems.** Let `μ` be the self-similar
+probability measure with weights `1/3`. If `Δg = φ` on the gasket, then
+`-(L_m g)(x) = ∫ ψ_x^m φ dμ` at every vertex `x` of every level `m` outside the corners. -/
+theorem IsLaplacianOn.levelNetwork_laplacian_mulVec_eq_neg_integral [IsProbabilityMeasure μ]
+    (hK : sierpinskiIFS.IsAttractor K)
+    (hμ : sierpinskiIFS.IsSelfSimilarMeasure (fun _ ↦ 3⁻¹) μ) {g : Plane → ℝ}
+    (hg : IsLaplacianOn K g φ) (x : ↥(vertices m)) (hx : (x : Plane) ∉ vertices 0) :
+    ((levelNetwork m).laplacian *ᵥ fun y ↦ g y) x = -∫ y, tentFunction m x y * φ y ∂μ := by
+  -- The level forms of `ψ_x^m` and `g` are constant from level `m` on.
+  have hlim := (tendsto_const_nhds (x := ((levelNetwork m).laplacian *ᵥ fun y ↦ g y) x)).congr'
+    ((eventually_ge_atTop m).mono fun n hn ↦ (energyForm_tentFunction_left hn x.property g).symm)
+  have h := tendsto_nhds_unique hlim
+    (hg.tendsto_energyForm hK hμ (continuousOn_tentFunction hK m x))
+  simpa [tentFunction_apply_corner hx, Measure.restrict_eq_self_of_ae_mem (hK.ae_mem hμ)] using h
 
 end TauCeti.SierpinskiGasket

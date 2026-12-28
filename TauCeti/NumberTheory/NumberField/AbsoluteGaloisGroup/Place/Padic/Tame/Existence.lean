@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.E
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Tame.Basic
 
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
-import TauCeti.RingTheory.RootsOfUnity.TateModule
 
 /-!
 # Existence of tame generators at the places of an algebraic closure
@@ -92,12 +91,8 @@ theorem exists_isTameGeneratorAt :
   obtain ⟨π, hπ⟩ := v.valuation_exists_uniformizer K
   obtain ⟨y, hy⟩ := IsAlgClosed.exists_pow_nat_eq (algebraMap K Ω π) (Nat.pos_of_ne_zero hm0)
   refine ⟨π, hπ, y, hy, ?_⟩
-  have hR (n : {n : ℕ // n ≠ 0 ∧ n.Coprime (ringChar 𝓀[Kᵥ])}) :
-      ∃ ζ : AlgebraicClosure Kᵥ, IsPrimitiveRoot ζ n :=
-    have : NeZero (n : ℕ) := ⟨n.property.1⟩
-    HasEnoughRootsOfUnity.exists_isPrimitiveRoot _ _
   have hprim := IsPrimitiveRoot.coe_units_iff.mpr
-    (PrimeToPTateModule.isPrimitiveRoot_proj_of_topologicalClosure_zpowers_eq_top hR htop m')
+    (isPrimitiveRoot_proj_inertiaTameCharacter htop m')
   -- the level-`m` component is `τ(α) / α` for an `m`-th root `α` of the uniformiser `π`
   rw [← IsPrimitiveRoot.map_iff_of_injective (algebraicClosureEquiv K e).injective,
     algebraicClosureEquiv_coe_proj_inertiaTameCharacter_apply K e m' hπ hy hτ] at hprim
