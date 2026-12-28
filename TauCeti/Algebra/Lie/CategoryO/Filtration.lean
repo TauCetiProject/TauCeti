@@ -53,6 +53,9 @@ No algebraic closedness of `K` is needed, and the argument does not use central 
 
 * J. E. Humphreys, *Representations of Semisimple Lie Algebras in the BGG Category `O`*, GSM 94,
   §1.1, Theorem 1.1, and §1.2, Corollary 1.2.
+* The `RelSeries` formulation of the filtration and its Noetherian induction follow Mathlib's
+  `IsNoetherianRing.exists_relSeries_isQuotientEquivQuotientPrime`
+  (`Mathlib.RingTheory.Ideal.AssociatedPrime.Finiteness`).
 -/
 
 public section
