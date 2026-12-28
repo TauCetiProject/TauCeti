@@ -35,7 +35,8 @@ particular, over any commutative principal ideal domain), this upgrades to a rin
 ## Main results
 
 * `TauCeti.FiniteProjectiveModules.splitK0_of_self`: `[R] = 1`.
-* `TauCeti.FiniteProjectiveModules.splitK0_of_fin`: `[Rⁿ] = n`.
+* `TauCeti.FiniteProjectiveModules.splitK0_of_fin`: `[Rⁿ] = n`, and the `CharZero` instance: for
+  `R` nontrivial these classes are distinct.
 * `TauCeti.FiniteProjectiveModules.splitK0_of_tensorProduct`: `[M ⊗[R] N] = [M] * [N]`.
 * `TauCeti.FiniteProjectiveModules.splitK0_of_eq_classOf_add`: `[M] = ([M] - n[R]) + n`.
 * `TauCeti.SplitK0.map_extendScalars_one`: extension of scalars sends `1 = [R]` to `1 = [S]`.
@@ -74,6 +75,12 @@ theorem splitK0_of_finiteProjectiveModulesRegular :
 /-- The class of the free module `Rⁿ` is the integer `n` in projective `K₀`. -/
 theorem splitK0_of_fin (n : ℕ) : SplitK0.of.{u} (freeProjective R n) = n := by
   rw [of_freeProjective, splitK0_of_finiteProjectiveModulesRegular, nsmul_one]
+
+/-- The projective `K₀` of a nontrivial commutative ring contains `ℤ`, as the classes of the free
+modules and their differences. -/
+instance [Nontrivial R] : CharZero (SplitK0.{u} (finiteProjectiveModules R).FullSubcategory) where
+  cast_injective m n h := Nat.cast_injective <|
+    zsmul_of_finiteProjectiveModulesRegular_injective R (by simpa using h)
 
 /-- If `R` is nontrivial and every finitely generated projective `R`-module is stably free, then
 the integer cast gives a ring isomorphism `K₀(proj R) ≃+* ℤ`. -/

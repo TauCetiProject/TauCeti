@@ -39,7 +39,8 @@ vanishes. Conversely, a class with `δ x = 0` is a quotient of classes that exte
 its determinant has winding number zero. Hence `β` has infinite order.
 
 Here `β` is a class in the algebraic `K₀` of the ring `C(CP¹, ℂ)`; no comparison with the
-topological K-theory of `CP¹` is made, and the relation `β² = 0` is not proved.
+topological K-theory of `CP¹` is made. The relation `β² = 0` and the ring `K₀(C(CP¹, ℂ))` are in
+`TauCeti.Topology.ComplexProjectiveSpace.Line.KZero`.
 
 ## Main definitions
 
@@ -152,6 +153,12 @@ def bottClass : KZero C(ComplexProjectiveSpace 1, ℂ) :=
 theorem bottClass_def : bottClass = (KZero.splitK0Equiv _).symm (FiniteProjectiveModules.classOf _
     (ContinuousSection ℂ (Fin 1 → ℂ) (tautologicalLine 1)) 1) :=
   (rfl)
+
+/-- Read through left modules, the Bott class is `[L] - 1`. -/
+theorem splitK0Equiv_bottClass :
+    KZero.splitK0Equiv _ bottClass = FiniteProjectiveModules.classOf _
+      (ContinuousSection ℂ (Fin 1 → ℂ) (tautologicalLine 1)) 1 := by
+  rw [bottClass_def, AddEquiv.apply_symm_apply]
 
 /-! ### The boundary homomorphism of the two discs -/
 
