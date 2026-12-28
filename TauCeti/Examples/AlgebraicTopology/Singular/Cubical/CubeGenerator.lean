@@ -102,15 +102,19 @@ example : TopPair.singularHomologyMap (cubeBoundaryPairToComplZero.{0} 2) (Modul
 /-- The increasing path `t ↦ 2 t - 1` through `0`. -/
 def increasingPath : C(I, ℝ) := ⟨fun t ↦ 2 * (t : ℝ) - 1, by fun_prop⟩
 
+/-- The increasing path has the value `2 t - 1` at time `t`. -/
+@[simp]
+theorem increasingPath_apply (t : I) : increasingPath t = 2 * (t : ℝ) - 1 :=
+  (rfl)
+
 /-- The local orientation of `ℝ` at `0` selected by the orientation in which `1` is positive is the
 class of the increasing path through `0`. -/
 theorem coe_realLocalOrientation_zero_eq_increasingPath :
     (realLocalOrientation 0).val =
       (cubeRelClass (ModuleCat.of ℤ (ULift.{0} ℤ)) ≫ TopPair.singularHomologyMap
         (pathPairHom (X := TopCat.of ℝ) (B := {0}ᶜ) increasingPath
-          (Set.mem_compl_singleton_iff.2 (by norm_num [increasingPath]))
-          (Set.mem_compl_singleton_iff.2 (by norm_num [increasingPath]))) _ 1).hom (ULift.up 1) :=
-  coe_realLocalOrientation_eq_pathPairHom increasingPath (by simp [increasingPath])
-    (by simp [increasingPath])
+          (Set.mem_compl_singleton_iff.2 (by norm_num))
+          (Set.mem_compl_singleton_iff.2 (by norm_num))) _ 1).hom (ULift.up 1) :=
+  coe_realLocalOrientation_eq_pathPairHom increasingPath (by simp) (by simp)
 
 end TauCeti.Examples

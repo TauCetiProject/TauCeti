@@ -18,9 +18,10 @@ at the origin of the cube. The identity cube with coefficient `a` is a relative 
 cubical chains of the cube pair `(Iᵐ⁺¹, ∂Iᵐ⁺¹)` with coefficients in `L`
 (`TopPair.twistedCubicalCycleOfCube`). Read in relative singular homology with local coefficients,
 its class is the image, under the identification
-`TauCeti.diskBoundaryPairToCube` of the Euclidean disk pair with the cube pair, of the generator of
-`Hₘ₊₁(Dᵐ⁺¹, Sᵐ; L) ≅ L(0)` (`TauCeti.twistedHomologyDiskBoundaryPairIso`) at the coefficient
-obtained by transporting `a` from the origin of the cube to the point over the centre of the disk
+`TauCeti.diskBoundaryPairToCube` of the Euclidean disk pair with the cube pair, of the class that
+corresponds under `Hₘ₊₁(Dᵐ⁺¹, Sᵐ; L) ≅ L(0)` (`TauCeti.twistedHomologyDiskBoundaryPairIso`) to the
+coefficient obtained by transporting `a` from the origin of the cube to the point over the centre of
+the disk
 (`TauCeti.twistedCubicalSingularHomologyIso_hom_homologyπ_upCube`).
 
 This is the form with local coefficients of the calibration of the identity cube against the
@@ -41,8 +42,8 @@ characteristic cube with a coefficient in the cellular chains with local coeffic
 ## Main results
 
 * `TauCeti.twistedCubicalSingularHomologyIso_hom_homologyπ_upCube`: the
-  identity cube with a coefficient is a generator of the relative homology with local
-  coefficients of the cube pair.
+  class of the identity cube with a coefficient corresponds, under the disk identification, to the
+  transported coefficient.
 
 ## References
 
@@ -146,7 +147,7 @@ private lemma twistedHomologyCoefficientMap_singularHomologyDiskBoundaryPairIso_
   exact (ConcreteCategory.comp_apply _ _ _).symm.trans (hnatη.trans
     ((ConcreteCategory.comp_apply _ _ _).trans (congrArg (L.map q) hη)))
 
-/-- **The identity cube with a coefficient is a generator.** Let `L` be a local coefficient
+/-- **The class of the identity cube with a coefficient.** Let `L` be a local coefficient
 system on the cube `Iᵐ⁺¹` and `a` a coefficient at the origin of the cube. Read in relative
 singular homology with local coefficients, the class of the identity cube with coefficient `a` is
 the image along `TauCeti.diskBoundaryPairToCube` of the class that
