@@ -44,13 +44,13 @@ section AccumulatingJumps
 `2^{-k}`. -/
 noncomputable def accumulatingJumps : Cadlag ℝ :=
   pureJumpPath (extend time (fun n ↦ (1 / 2) ^ (n + 2)) 0) fun _ ↦
-    (time_injective.summable_subtype_extend_zero _ _).2
+    (time_injective.injOn.summable_subtype_extend_zero _).2
       (((summable_nat_add_iff 2).2 summable_geometric_two).subtype _)
 
 /-- The value of the path at time `t` is `∑_{k ≥ 2} 2^{-k} 1_{[1 - 1 / k, ∞)}(t)`. -/
 theorem accumulatingJumps_apply (t : ℝ≥0) :
     accumulatingJumps t = ∑' n, (Ici (time n)).indicator (fun _ ↦ (1 / 2) ^ (n + 2)) t := by
-  rw [accumulatingJumps, pureJumpPath_apply, time_injective.tsum_subtype_extend_zero]
+  rw [accumulatingJumps, pureJumpPath_apply, time_injective.injOn.tsum_subtype_extend_zero]
   exact (tsum_subtype (time ⁻¹' Iic t) fun n ↦ (1 / 2 : ℝ) ^ (n + 2)).trans
     (tsum_congr fun n ↦ by simp [indicator])
 

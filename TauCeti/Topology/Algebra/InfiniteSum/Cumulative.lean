@@ -82,7 +82,7 @@ theorem Multipliable.tprod_Iio_mul_eq_tprod_Iic {ι M : Type*} [PartialOrder ι]
 factors are at least one, except possibly at a least element. -/
 @[to_additive /-- The cumulative sum of a family which is summable on every `Iic t` is monotone if
 its terms are nonnegative, except possibly at a least element. -/]
-theorem TauCeti.monotone_tprod_Iic {ι M : Type*} [Preorder ι] [CommMonoid M] [PartialOrder M]
+theorem TauCeti.monotone_tprod_Iic {ι M : Type*} [Preorder ι] [CommMonoid M] [Preorder M]
     [IsOrderedMonoid M] [TopologicalSpace M] [OrderClosedTopology M] {φ : ι → M}
     (hφ : ∀ t : ι, Multipliable fun s : Iic t ↦ φ s) (h : ∀ t, ¬IsBot t → 1 ≤ φ t) :
     Monotone fun t : ι ↦ ∏' s : Iic t, φ s := fun s t hst ↦

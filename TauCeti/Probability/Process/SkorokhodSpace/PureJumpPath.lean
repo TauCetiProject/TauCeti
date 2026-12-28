@@ -22,10 +22,10 @@ abelian group, such as a Banach space, and summable over each interval `[0, t]`.
 time `t > 0` is `φ t`. The jump times may accumulate, and may even be dense, unlike
 those of the counting path of a locally finite set (`TauCeti.Cadlag.countingPath`).
 
-The jump times of a càdlàg path form a countable set (`TauCeti.Cadlag.countable_setOf_jumpSize_pos`)
-which does not contain `0`. Conversely, every countable set of positive times is the set of jump
-times of a real càdlàg path, which can be chosen nondecreasing
-(`Set.Countable.exists_monotone_setOf_jumpSize_pos_eq`).
+The jump times of a càdlàg path with values in a pseudometric space form a countable set
+(`TauCeti.Cadlag.countable_setOf_jumpSize_pos`) which does not contain `0`. Conversely, every
+countable set of positive times is the set of jump times of a real càdlàg path, which can be chosen
+nondecreasing (`Set.Countable.exists_monotone_setOf_jumpSize_pos_eq`).
 
 ## Main declarations
 
@@ -90,7 +90,7 @@ variable {t}
     (hφ t).comp_injective (inclusion_injective Iio_subset_Iic_self)
 
 /-- The jump of the pure jump path of `φ` at a positive time `t` is `φ t`. -/
-theorem pureJumpPath_sub_leftLim (ht : 0 < t) :
+@[simp↓] theorem pureJumpPath_sub_leftLim (ht : 0 < t) :
     pureJumpPath φ hφ t - leftLim (pureJumpPath φ hφ) t = φ t := by
   have : (𝓝[<] t).NeBot := nhdsLT_neBot_of_exists_lt ⟨0, ht⟩
   rw [coe_pureJumpPath]
@@ -99,7 +99,7 @@ theorem pureJumpPath_sub_leftLim (ht : 0 < t) :
 
 /-- The pure jump path of `φ` is nondecreasing exactly when `φ t ≥ 0` at each positive time `t`. The
 initial value `φ 0` can be negative. -/
-@[simp] theorem monotone_pureJumpPath_iff [PartialOrder E] [IsOrderedAddMonoid E]
+@[simp] theorem monotone_pureJumpPath_iff [Preorder E] [IsOrderedAddMonoid E]
     [OrderClosedTopology E] : Monotone (pureJumpPath φ hφ) ↔ ∀ t, 0 < t → 0 ≤ φ t := by
   refine ⟨fun h t ht ↦ ?_, fun h ↦ ?_⟩
   · rw [← pureJumpPath_sub_leftLim hφ ht, sub_nonneg]
