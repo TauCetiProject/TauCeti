@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.BesselPotential.Inclusion
+public import TauCeti.Analysis.Sobolev.BesselPotential.Postcomp
 public import TauCeti.Analysis.Sobolev.BesselPotential.Schwartz
+import TauCeti.Analysis.Fourier.Postcomposition
+import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Lp
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.Norm
@@ -130,6 +133,22 @@ theorem aestronglyMeasurable_fourierFun (u : H^{s}(E, F)) :
     AEStronglyMeasurable u.fourierFun volume := by
   have hw : (fun x : E ↦ (((1 + ‖x‖ ^ 2) ^ (-s / 2) : ℝ) : ℂ)).HasTemperateGrowth := by fun_prop
   exact hw.1.continuous.aestronglyMeasurable.smul (Lp.aestronglyMeasurable _)
+
+/-- Above the Sobolev embedding threshold the Fourier transform is absolutely integrable. -/
+theorem integrable_fourierFun (hs : Module.finrank ℝ E < 2 * s) (u : H^{s}(E, F)) :
+    Integrable u.fourierFun := by
+  rw [← integrable_norm_iff u.aestronglyMeasurable_fourierFun]
+  simp_rw [u.norm_fourierFun]
+  exact (TauCeti.memLp_rpow_neg_one_add_norm_sq volume hs).integrable_mul
+    (Lp.memLp (𝓕 u.toLp)).norm
+
+/-- Taking the Fourier transform commutes almost everywhere with applying a continuous
+complex-linear map to the values of a Bessel potential function. -/
+theorem fourierFun_postcomp {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℂ G]
+    [CompleteSpace G] (L : F →L[ℂ] G) (u : H^{s}(E, F)) :
+    (postcomp E s 2 L u).fourierFun =ᵐ[volume] fun ξ ↦ L (u.fourierFun ξ) := by
+  filter_upwards [L.coeFn_compLp (𝓕 u.toLp)] with ξ hξ
+  rw [fourierFun_apply, toLp_postcomp, Lp.fourier_compLp, hξ, fourierFun_apply, map_smul]
 
 /-- The Fourier transform on `H^s` is additive, almost everywhere. -/
 theorem fourierFun_add (u v : H^{s}(E, F)) :

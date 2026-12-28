@@ -5,8 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Combinatorics.SimpleGraph.IsolatedCount
 public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Basic
+public import Mathlib.Analysis.Asymptotics.Theta
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.Analysis.SpecialFunctions.Exp.BinomialApproximation
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
+import TauCeti.Algebra.Order.Field.Power
 import TauCeti.Combinatorics.SimpleGraph.Basic
 import TauCeti.Combinatorics.SimpleGraph.NeighborSetWindow
 import TauCeti.MeasureTheory.Integral.Bochner.Finset
@@ -57,6 +62,18 @@ two counts is `D_I` plus the indicator that `I` is not isolated.
 * `SimpleGraph.integral_sum_indicator_isIsolated` and
   `SimpleGraph.variance_sum_indicator_isIsolated`: the mean and the variance of the number of
   isolated vertices;
+* `SimpleGraph.variance_isolatedCount` and `SimpleGraph.variance_isolatedCount_pos`: the factored
+  form of this variance on at least two vertices, stated for `SimpleGraph.isolatedCount`, and its
+  positivity for `0 < p < 1`;
+* `SimpleGraph.variance_isolatedCount_le` and
+  `SimpleGraph.exp_neg_one_mul_min_le_variance_isolatedCount`: for `n ≥ 2`, up to constant factors
+  this variance is the smaller of the mean `μ` and `n ^ 2 p`;
+* `SimpleGraph.tendsto_variance_isolatedCount_atTop_iff`: it tends to infinity exactly when both
+  `μ` and `n ^ 2 p` do;
+* `SimpleGraph.isTheta_variance_isolatedCount`: it is of order `n ^ (2 - α)` when `n ^ α p` tends
+  to a positive constant and `α ≥ 1`;
+* `SimpleGraph.card_sq_mul_le_variance_isolatedCount`: the lower bound
+  `n² p (1 - p) ^ (2 n - 3)` on this variance;
 * `SimpleGraph.integral_sum_indicator_neighborSet_eq_singleton` and
   `SimpleGraph.integral_sq_sum_indicator_neighborSet_eq_singleton`: the first two moments of the
   number of neighbours of degree one of a vertex;
@@ -71,8 +88,8 @@ two counts is `D_I` plus the indicator that `I` is not isolated.
 
 public section
 
-open MeasureTheory Measure ProbabilityTheory unitInterval
-open scoped Finset
+open MeasureTheory Measure ProbabilityTheory unitInterval Filter Asymptotics
+open scoped Finset Topology
 
 namespace SimpleGraph
 
@@ -322,6 +339,218 @@ theorem variance_sum_indicator_isIsolated :
     · rw [← pow_add, ← pow_succ, show n + 2 - 1 + (n + 2 - 1) = 2 * (n + 2) - 3 + 1 by omega,
         sub_self, mul_zero]
   linear_combination -key
+
+/-- **The variance of the isolated-vertex count**, factored: on `n ≥ 2` vertices, with mean
+`μ = n (1 - p) ^ (n - 1)`, the number of isolated vertices of `G(V, p)` has variance
+`μ (1 + (n p - 1) (1 - p) ^ (n - 2))`. -/
+theorem variance_isolatedCount [Nontrivial V] :
+    Var[fun G ↦ (G.isolatedCount : ℝ); G(V, p)] =
+      Fintype.card V * (1 - p : ℝ) ^ (Fintype.card V - 1) *
+        (1 + (Fintype.card V * p - 1) * (1 - p : ℝ) ^ (Fintype.card V - 2)) := by
+  simp_rw [isolatedCount_eq_sum_indicator]
+  rw [variance_sum_indicator_isIsolated]
+  obtain ⟨n, hn⟩ := Nat.exists_eq_add_of_le' (Fintype.one_lt_card (α := V))
+  rw [hn, show n + 2 - 1 = n + 1 by omega, show n + 2 - 2 = n by omega,
+    show 2 * (n + 2) - 3 = n + 1 + n by omega]
+  push_cast
+  ring
+
+/-- The number of isolated vertices of `G(V, p)` has positive variance when there are at least two
+vertices and `0 < p < 1`. -/
+theorem variance_isolatedCount_pos [Nontrivial V] (hp₀ : 0 < (p : ℝ)) (hp₁ : (p : ℝ) < 1) :
+    0 < Var[fun G ↦ (G.isolatedCount : ℝ); G(V, p)] := by
+  simp_rw [isolatedCount_eq_sum_indicator]
+  rw [variance_sum_indicator_isIsolated]
+  have hn : (1 : ℝ) < Fintype.card V := by exact_mod_cast Fintype.one_lt_card (α := V)
+  have hr : (1 - p : ℝ) ^ (Fintype.card V - 1) < 1 :=
+    pow_lt_one₀ (sub_nonneg.2 hp₁.le) (sub_lt_self 1 hp₀)
+      (Nat.sub_ne_zero_of_lt Fintype.one_lt_card)
+  have := sub_pos.2 hp₁
+  have := sub_pos.2 hn
+  have := sub_pos.2 hr
+  positivity
+
+/-- A lower bound on the variance of the number of isolated vertices of `G(V, p)` on `n ≥ 2`
+vertices: `n² p (1 - p) ^ (2 n - 3) ≤ Var X`. -/
+theorem card_sq_mul_le_variance_isolatedCount [Nontrivial V] :
+    (Fintype.card V : ℝ) ^ 2 * p * (1 - p : ℝ) ^ (2 * Fintype.card V - 3) ≤
+      Var[fun G ↦ (G.isolatedCount : ℝ); G(V, p)] := by
+  rw [variance_isolatedCount]
+  have hr₀ : 0 ≤ 1 - (p : ℝ) := one_sub_nonneg p
+  have hr : 0 ≤ 1 - (1 - p : ℝ) ^ (Fintype.card V - 2) :=
+    sub_nonneg.2 (pow_le_one₀ hr₀ (sub_le_self 1 (unitInterval.nonneg p)))
+  have hexp : 2 * Fintype.card V - 3 = Fintype.card V - 1 + (Fintype.card V - 2) := by
+    have := Fintype.one_lt_card (α := V)
+    omega
+  rw [hexp, pow_add]
+  have h : 0 ≤ (Fintype.card V : ℝ) * (1 - p : ℝ) ^ (Fintype.card V - 1) *
+      (1 - (1 - p : ℝ) ^ (Fintype.card V - 2)) := by positivity
+  linear_combination h
+
+/-- On at most one vertex there is only one graph, so the number of isolated vertices has variance
+zero. -/
+@[simp]
+theorem variance_isolatedCount_of_subsingleton [Subsingleton V] :
+    Var[fun G ↦ (G.isolatedCount : ℝ); G(V, p)] = 0 := by
+  rw [eq_const_of_subsingleton (fun G : SimpleGraph V ↦ (G.isolatedCount : ℝ)) ⊥,
+    ← Function.const_def, variance_eq_integral aemeasurable_const]
+  simp
+
+/-- The variance of the number of isolated vertices of `G(V, p)` is at most twice the mean
+`n (1 - p) ^ (n - 1)`, and at most twice `n ^ 2 p`. -/
+theorem variance_isolatedCount_le :
+    Var[fun G ↦ (G.isolatedCount : ℝ); G(V, p)] ≤
+      2 * min (Fintype.card V * (1 - p : ℝ) ^ (Fintype.card V - 1)) (Fintype.card V ^ 2 * p) := by
+  have hp₀ : (0 : ℝ) ≤ p := unitInterval.nonneg p
+  have hr₀ : (0 : ℝ) ≤ 1 - p := one_sub_nonneg p
+  rcases subsingleton_or_nontrivial V with hV | hV
+  · rw [variance_isolatedCount_of_subsingleton]
+    positivity
+  rw [variance_isolatedCount]
+  obtain ⟨m, hm⟩ := Nat.exists_eq_add_of_le' (Fintype.one_lt_card (α := V))
+  rw [hm, show m + 2 - 1 = m + 1 by omega, show m + 2 - 2 = m by omega]
+  push_cast
+  have hρ₀ : (0 : ℝ) ≤ (1 - p) ^ m := pow_nonneg hr₀ m
+  have hρ₁ : (1 - p : ℝ) ^ m ≤ 1 := pow_le_one₀ hr₀ (sub_le_self 1 hp₀)
+  have hμ₁ : (1 - p : ℝ) ^ (m + 1) ≤ 1 := pow_le_one₀ hr₀ (sub_le_self 1 hp₀)
+  have hone : ((m : ℝ) + 1) * p * (1 - p) ^ m ≤ 1 := by
+    simpa using TauCeti.natCast_mul_mul_one_sub_pow_le_one (unitInterval.le_one p) (m + 1)
+  have hbern : 1 - (m : ℝ) * p ≤ (1 - p) ^ m := by
+    have h := one_add_mul_le_pow (a := -(p : ℝ)) (by linarith [unitInterval.le_one p]) m
+    rw [← sub_eq_add_neg] at h
+    linarith
+  rw [mul_min_of_nonneg _ _ zero_le_two]
+  refine le_min ?_ ?_
+  · rw [mul_comm (2 : ℝ)]
+    refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+    nlinarith [mul_le_mul_of_nonneg_right (unitInterval.le_one p) hρ₀]
+  · calc ((m : ℝ) + 2) * (1 - p) ^ (m + 1) * (1 + ((m + 2) * p - 1) * (1 - p) ^ m)
+        ≤ ((m : ℝ) + 2) * 1 * (2 * ((m + 2) * p)) := by
+          have h2 : 1 + (((m : ℝ) + 2) * p - 1) * (1 - p) ^ m ≤ 2 * ((m + 2) * p) := by
+            nlinarith [mul_le_of_le_one_right (by positivity : 0 ≤ ((m : ℝ) + 2) * p) hρ₁]
+          have h0 : 0 ≤ 1 + (((m : ℝ) + 2) * p - 1) * (1 - p) ^ m := by
+            nlinarith [mul_nonneg (by positivity : 0 ≤ ((m : ℝ) + 2) * p) hρ₀]
+          gcongr
+      _ = 2 * (((m : ℝ) + 2) ^ 2 * p) := by ring
+
+/-- The variance of the number of isolated vertices of `G(V, p)` on `n ≥ 2` vertices is, up to the
+factor `exp (-1)`, at least the smaller of the mean `n (1 - p) ^ (n - 1)` and `n ^ 2 p`. Together
+with `SimpleGraph.variance_isolatedCount_le` this gives its order of magnitude for every `p`. -/
+theorem exp_neg_one_mul_min_le_variance_isolatedCount [Nontrivial V] :
+    Real.exp (-1) *
+        min (Fintype.card V * (1 - p : ℝ) ^ (Fintype.card V - 1)) (Fintype.card V ^ 2 * p) ≤
+      Var[fun G ↦ (G.isolatedCount : ℝ); G(V, p)] := by
+  have hp₀ : (0 : ℝ) ≤ p := unitInterval.nonneg p
+  have hr₀ : (0 : ℝ) ≤ 1 - p := one_sub_nonneg p
+  have hn : (2 : ℝ) ≤ Fintype.card V := by exact_mod_cast Fintype.one_lt_card (α := V)
+  have hρ₀ : (0 : ℝ) ≤ (1 - p) ^ (Fintype.card V - 2) := pow_nonneg hr₀ _
+  have hρ₁ : (1 - p : ℝ) ^ (Fintype.card V - 2) ≤ 1 := pow_le_one₀ hr₀ (sub_le_self 1 hp₀)
+  have hμ₀ : (0 : ℝ) ≤ Fintype.card V * (1 - p) ^ (Fintype.card V - 1) := by positivity
+  rw [variance_isolatedCount]
+  rcases le_total 1 ((Fintype.card V : ℝ) * p) with h | h
+  · -- for `n p ≥ 1` the variance is at least the mean
+    refine (mul_le_mul_of_nonneg_left (min_le_left _ _) (Real.exp_nonneg _)).trans ?_
+    rw [mul_comm]
+    refine mul_le_mul_of_nonneg_left ?_ hμ₀
+    exact (Real.exp_le_one_iff.2 (by norm_num)).trans
+      (le_add_of_nonneg_right (mul_nonneg (sub_nonneg.2 h) hρ₀))
+  · -- for `n p ≤ 1` it is at least `n p` times the mean, and `(1 - p) ^ (n - 1) ≥ exp (-1)`
+    have hp₁ : (p : ℝ) < 1 := by nlinarith
+    have hexp : Real.exp (-1) ≤ (1 - p : ℝ) ^ (Fintype.card V - 1) := by
+      refine le_trans (Real.exp_le_exp.2 (neg_le_neg ?_))
+        (Real.exp_neg_mul_div_one_sub_le_one_sub_pow hp₁ _)
+      rw [Nat.cast_sub (by exact_mod_cast hn.trans' one_le_two), Nat.cast_one, ← mul_div_assoc,
+        div_le_one (sub_pos.2 hp₁)]
+      linarith
+    calc _ ≤ Real.exp (-1) * (Fintype.card V ^ 2 * p) :=
+          mul_le_mul_of_nonneg_left (min_le_right _ _) (Real.exp_nonneg _)
+      _ ≤ (1 - p : ℝ) ^ (Fintype.card V - 1) * (Fintype.card V ^ 2 * p) := by gcongr
+      _ = Fintype.card V * (1 - p : ℝ) ^ (Fintype.card V - 1) * (Fintype.card V * p) := by ring
+      _ ≤ _ := by
+        refine mul_le_mul_of_nonneg_left ?_ hμ₀
+        nlinarith
+
+/-- **When the isolated-vertex count has large variance.** Along any filter, the variance of the
+number of isolated vertices of `G(V, p)` on `n` vertices tends to infinity exactly when both
+`n ^ 2 p` and the mean `n (1 - p) ^ (n - 1)` do. -/
+theorem tendsto_variance_isolatedCount_atTop_iff {ι : Type*} {l : Filter ι} {V : ι → Type*}
+    [∀ i, Fintype (V i)] {p : ι → I} :
+    Tendsto (fun i ↦ Var[fun G ↦ (G.isolatedCount : ℝ); G(V i, p i)]) l atTop ↔
+      Tendsto (fun i ↦ (Fintype.card (V i) : ℝ) ^ 2 * p i) l atTop ∧
+        Tendsto (fun i ↦ Fintype.card (V i) * (1 - p i : ℝ) ^ (Fintype.card (V i) - 1))
+          l atTop := by
+  constructor
+  · intro h
+    have h' := (tendsto_atTop_mono (fun i ↦ variance_isolatedCount_le (V := V i) (p i)) h)
+      |>.const_mul_atTop (r := 1 / 2) (by norm_num)
+    simp_rw [← mul_assoc, one_div, inv_mul_cancel₀ (two_ne_zero (α := ℝ)), one_mul] at h'
+    exact ⟨tendsto_atTop_mono (fun _ ↦ min_le_right _ _) h',
+      tendsto_atTop_mono (fun _ ↦ min_le_left _ _) h'⟩
+  · rintro ⟨h₁, h₂⟩
+    refine tendsto_atTop_mono' l ?_
+      ((tendsto_inf_atTop l h₂ h₁).const_mul_atTop (Real.exp_pos (-1)))
+    filter_upwards [h₁.eventually_gt_atTop 1] with i hi
+    -- `n ^ 2 p > 1` forces `n ≥ 2`
+    have : Nontrivial (V i) := by
+      rw [← Fintype.one_lt_card_iff_nontrivial]
+      by_contra! hc
+      have hc' : (Fintype.card (V i) : ℝ) ≤ 1 := by exact_mod_cast hc
+      exact hi.not_ge ((mul_le_of_le_one_left (unitInterval.nonneg (p i))
+        (pow_le_one₀ (Nat.cast_nonneg _) hc')).trans (unitInterval.le_one (p i)))
+    exact exp_neg_one_mul_min_le_variance_isolatedCount (p i)
+
+/-- **The variance of the isolated-vertex count at `p` of order `n ^ (-α)`.** If `n ^ α p` tends to
+a positive constant for some `α ≥ 1`, then the variance of the number of isolated vertices of
+`G(n, p)` is of order `n ^ (2 - α)`. In particular it tends to infinity when `α < 2`. -/
+theorem isTheta_variance_isolatedCount {α c : ℝ} (hα : 1 ≤ α) (hc : 0 < c) {p : ℕ → I}
+    (hp : Tendsto (fun n : ℕ ↦ (n : ℝ) ^ α * p n) atTop (𝓝 c)) :
+    (fun n : ℕ ↦ Var[fun G ↦ (G.isolatedCount : ℝ); G(Fin n, p n)]) =Θ[atTop]
+      fun n : ℕ ↦ (n : ℝ) ^ (2 - α) := by
+  have hsplit {n : ℕ} (hn : 0 < n) :
+      (n : ℝ) ^ 2 * p n = (n : ℝ) ^ (2 - α) * ((n : ℝ) ^ α * p n) := by
+    rw [← mul_assoc, ← Real.rpow_add (by exact_mod_cast hn), sub_add_cancel, Real.rpow_two]
+  have hub : ∀ᶠ n : ℕ in atTop, (n : ℝ) ^ α * p n < 2 * c := hp.eventually_lt_const (by linarith)
+  constructor
+  · refine .of_bound (4 * c) ?_
+    filter_upwards [hub, eventually_gt_atTop 0] with n hn hn₀
+    rw [Real.norm_of_nonneg (variance_nonneg _ _), Real.norm_of_nonneg (by positivity)]
+    have h := (variance_isolatedCount_le (V := Fin n) (p n)).trans
+      (mul_le_mul_of_nonneg_left (min_le_right _ _) zero_le_two)
+    rw [Fintype.card_fin, hsplit hn₀] at h
+    nlinarith [mul_le_mul_of_nonneg_left hn.le (by positivity : 0 ≤ (n : ℝ) ^ (2 - α))]
+  · set a : ℝ := min (Real.exp (-(4 * c))) (c / 2)
+    have _ : 0 < a := lt_min (Real.exp_pos _) (by linarith)
+    refine .of_bound (Real.exp (-1) * a)⁻¹ ?_
+    filter_upwards [hub, hp.eventually_const_lt (show c / 2 < c by linarith),
+      eventually_ge_atTop 2, eventually_ge_atTop ⌈4 * c⌉₊] with n hn hn' hn₂ hnc
+    have : Nontrivial (Fin n) := Fin.nontrivial_iff_two_le.2 hn₂
+    have hn₁ : (1 : ℝ) ≤ n := by exact_mod_cast one_le_two.trans hn₂
+    have _ : (0 : ℝ) < n := one_pos.trans_le hn₁
+    have hp₀ : (0 : ℝ) ≤ p n := unitInterval.nonneg (p n)
+    rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (variance_nonneg _ _),
+      ← div_eq_inv_mul, le_div_iff₀' (by positivity), mul_assoc]
+    refine le_trans ?_ (exp_neg_one_mul_min_le_variance_isolatedCount (V := Fin n) (p n))
+    rw [Fintype.card_fin]
+    refine mul_le_mul_of_nonneg_left (le_min ?_ ?_) (Real.exp_nonneg _)
+    · -- `n p ≤ 2 c`, so `(1 - p) ^ (n - 1)` stays away from `0`
+      have hnp : (n : ℝ) * p n ≤ 2 * c :=
+        (mul_le_mul_of_nonneg_right (Real.self_le_rpow_of_one_le hn₁ hα) hp₀).trans hn.le
+      have hp₂ : (p n : ℝ) ≤ 1 / 2 := by
+        have : 4 * c ≤ n := Nat.ceil_le.1 hnc
+        nlinarith
+      have hexp : Real.exp (-(4 * c)) ≤ (1 - p n : ℝ) ^ (n - 1) := by
+        refine le_trans (Real.exp_le_exp.2 (neg_le_neg ?_))
+          (Real.exp_neg_mul_div_one_sub_le_one_sub_pow (by linarith) _)
+        rw [← mul_div_assoc, div_le_iff₀ (by linarith), Nat.cast_sub (one_le_two.trans hn₂),
+          Nat.cast_one]
+        nlinarith
+      have hpow : (n : ℝ) ^ (2 - α) ≤ n := by
+        simpa using Real.rpow_le_rpow_of_exponent_le hn₁ (show 2 - α ≤ 1 by linarith)
+      rw [mul_comm (n : ℝ)]
+      exact mul_le_mul ((min_le_left _ _).trans hexp) hpow (by positivity)
+        ((Real.exp_nonneg _).trans hexp)
+    · rw [hsplit (by omega), mul_comm a]
+      exact mul_le_mul_of_nonneg_left ((min_le_right _ _).trans hn'.le) (by positivity)
 
 /-! ### Vertices of degree one -/
 

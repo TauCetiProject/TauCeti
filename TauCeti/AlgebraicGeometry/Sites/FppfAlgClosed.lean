@@ -5,17 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.Algebra.Category.CommAlgCat.Fppf
-public import TauCeti.AlgebraicGeometry.RationalPoint.Image
-import TauCeti.AlgebraicGeometry.Sites.Fppf.Covering
+import TauCeti.AlgebraicGeometry.Sites.Fppf.Field
 import TauCeti.CategoryTheory.Sites.Over.Basic
 
 /-!
 # Fppf covers of an algebraically closed field
 
-Let `K` be an algebraically closed field. Every fppf covering of `Spec K` has a section: some
-member `Y ⟶ Spec K` of the covering family is nonempty and locally of finite type, so it has a
-closed point, and by the Nullstellensatz that closed point is a `K`-rational point of `Y`. Hence
+Let `K` be an algebraically closed field. Every fppf covering of `Spec K` has a section: it is
+refined by a finite extension of `K`
+(`AlgebraicGeometry.Scheme.exists_finite_extension_of_mem_fppfTopology`), which is `K` itself. Hence
 the only fppf covering sieve of `Spec K` is the maximal sieve.
 
 The same holds on the affine fppf site `(CommAlgCat K)ᵒᵖ`, whose object `K` is `Spec K`. In
@@ -55,17 +55,15 @@ variable (K : Type u) [Field K] [IsAlgClosed K]
 `Spec K` is the maximal sieve. -/
 theorem eq_top_of_mem_fppfTopology_of_isAlgClosed (S : Sieve (Spec (.of K)))
     (hS : S ∈ fppfTopology (Spec (.of K))) : S = ⊤ := by
-  rw [Precoverage.mem_toGrothendieck_iff_of_isStableUnderComposition] at hS
-  obtain ⟨R, ⟨hsurj, hR⟩, hRS⟩ := hS
-  -- Some member `g : Y ⟶ Spec K` of the covering family has a point over the closed point.
-  obtain ⟨_, _, hg, y, -⟩ := hsurj (IsLocalRing.closedPoint K)
-  cases hg with
-  | @of Y g hg =>
-  have : LocallyOfFinitePresentation g := (hR hg).2
-  -- The nonempty scheme `Y` has a `K`-rational point, which is a section of `g`.
-  obtain ⟨p, hp, -⟩ := isClosed_univ.isLocallyClosed.exists_rationalPoint_mem g ⟨y, trivial⟩
-  rw [← Sieve.id_mem_iff_eq_top, ← hp]
-  exact S.downward_closed (hRS Y g hg) p
+  -- A finite extension of `K` is `K` itself, so the refinement of `S` by a finite extension is an
+  -- isomorphism.
+  obtain ⟨L, _, _, _, hL⟩ := exists_finite_extension_of_mem_fppfTopology K hS
+  have : IsIso (CommRingCat.ofHom (algebraMap K L)) :=
+    (ConcreteCategory.isIso_iff_bijective _).2
+      (IsAlgClosed.algebraMap_bijective_of_isIntegral (k := K) (K := L))
+  rw [← Sieve.id_mem_iff_eq_top,
+    ← IsIso.inv_hom_id (Spec.map (CommRingCat.ofHom (algebraMap K L)))]
+  exact S.downward_closed hL _
 
 /-- **Fppf covers of a geometric point split over any base.** For a morphism
 `g : Spec K ⟶ S` from the spectrum of an algebraically closed field, the only covering sieve of

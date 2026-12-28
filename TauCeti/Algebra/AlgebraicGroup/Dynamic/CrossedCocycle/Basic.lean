@@ -33,6 +33,8 @@ the limit is the projection of `c` to the Levi subgroup `Z(λ)`.
 * `MonoidHom.exists_levi_smul_eq_of_parabolic`: from parabolic gauge to Levi gauge.
 * `TauCeti.CrossedCocycle.exists_isCocharacterLimit`: the limit exists if the limit of each value
   exists.
+* `TauCeti.CrossedCocycle.exists_isCocharacterLimit_iff_of_closure_range_eq_top`: the limit exists
+  if the limits of the values at a family of generators of `Γ` exist.
 * `TauCeti.CrossedCocycle.isCocharacterLimit_iff_of_comp_eq`: limits along a cocharacter fixed by
   the action.
 
@@ -141,26 +143,60 @@ theorem IsCocharacterLimit.unique (h : IsCocharacterLimit l c d) (h' : IsCochara
     obtain ⟨F', hF', hd'⟩ := h' γ
     rw [← hd, ← hd', ofPolyPoint_injective A (hF.trans hF'.symm)]
 
+/-- The gauge transforms `λ(t) • c` form a crossed cocycle with values in the points over
+`A[T;T⁻¹]`. -/
+private theorem exists_forall_apply_eq (l : H →ₐc[k] LaurentPolynomial k)
+    (c : CrossedCocycle ((pointsAction ρ A).comp η)) :
+    ∃ e : CrossedCocycle ((pointsAction ρ (LaurentPolynomial A)).comp η),
+      ∀ γ, e γ = genericPoint A l * constPoint A (c γ) *
+        (pointsAction ρ (LaurentPolynomial A) (η γ) (genericPoint A l))⁻¹ :=
+  ⟨genericPoint A l • c.map (constPoint A) fun γ x ↦ by
+    simpa only [MonoidHom.comp_apply, AlgHom.mapValue_apply, constPoint_apply] using
+      mapValue_pointsAction ρ (IsScalarTower.toAlgHom k A (LaurentPolynomial A)) (η γ) x,
+    fun γ ↦ by rw [smul_apply, map_apply, MonoidHom.comp_apply]⟩
+
+private theorem ofPolyPoint_pointsAction (q : Q) (F : WithConv (H →ₐ[k] Polynomial A)) :
+    ofPolyPoint A (pointsAction ρ (Polynomial A) q F) =
+      pointsAction ρ (LaurentPolynomial A) q (ofPolyPoint A F) := by
+  rw [ofPolyPoint_def, mapValue_pointsAction]
+
 /-- The limit along a cocharacter exists if the limit of each value exists. -/
 theorem exists_isCocharacterLimit (h : ∀ γ, ∃ F : WithConv (H →ₐ[k] Polynomial A),
     ofPolyPoint A F = genericPoint A l * constPoint A (c γ) *
       (pointsAction ρ (LaurentPolynomial A) (η γ) (genericPoint A l))⁻¹) :
     ∃ d, IsCocharacterLimit l c d := by
+  obtain ⟨e, he⟩ := exists_forall_apply_eq l c
   choose F hF using h
   have hmul (γ δ : Γ) :
       F (γ * δ) = F γ * pointsAction ρ (Polynomial A) (η γ) (F δ) := by
     apply ofPolyPoint_injective A
-    have hconst : constPoint A (pointsAction ρ A (η γ) (c δ)) =
-        pointsAction ρ (LaurentPolynomial A) (η γ) (constPoint A (c δ)) := by
-      simpa only [AlgHom.mapValue_apply, constPoint_apply] using
-        mapValue_pointsAction ρ (IsScalarTower.toAlgHom k A (LaurentPolynomial A)) (η γ) (c δ)
-    have hpoly : ofPolyPoint A (pointsAction ρ (Polynomial A) (η γ) (F δ)) =
-        pointsAction ρ (LaurentPolynomial A) (η γ) (ofPolyPoint A (F δ)) := by
-      rw [ofPolyPoint_def, mapValue_pointsAction]
-    rw [map_mul, hpoly, hF, hF, hF, c.apply_mul, map_mul, MonoidHom.comp_apply, hconst]
-    simp [mul_assoc]
+    rw [map_mul, ofPolyPoint_pointsAction, hF, hF, hF, ← he, ← he, ← he, e.apply_mul,
+      MonoidHom.comp_apply]
   refine ⟨⟨fun γ ↦ evalZeroPoint A (F γ), fun γ δ ↦ ?_⟩, fun γ ↦ ⟨F γ, hF γ, rfl⟩⟩
   rw [hmul, map_mul, MonoidHom.comp_apply, evalZeroPoint_def, mapValue_pointsAction]
+
+/-- Let the family `x` generate the group `Γ`. A crossed cocycle has a limit along a cocharacter
+exactly when the limits of its values at the members of `x` exist. -/
+theorem exists_isCocharacterLimit_iff_of_closure_range_eq_top {Γ : Type*} [Group Γ] {η : Γ →* Q}
+    {c : CrossedCocycle ((pointsAction ρ A).comp η)} {ι : Type*} {x : ι → Γ}
+    (hx : Subgroup.closure (Set.range x) = ⊤) :
+    (∃ d, IsCocharacterLimit l c d) ↔ ∀ i, ∃ F : WithConv (H →ₐ[k] Polynomial A),
+      ofPolyPoint A F = genericPoint A l * constPoint A (c (x i)) *
+        (pointsAction ρ (LaurentPolynomial A) (η (x i)) (genericPoint A l))⁻¹ := by
+  refine ⟨fun ⟨_, hd⟩ i ↦ (isCocharacterLimit_iff.mp hd (x i)).imp fun _ ↦ And.left,
+    fun h ↦ exists_isCocharacterLimit fun γ ↦ ?_⟩
+  obtain ⟨e, he⟩ := exists_forall_apply_eq l c
+  simp only [← he, ← MonoidHom.mem_range] at h ⊢
+  have hact (q : Q) {y : WithConv (H →ₐ[k] LaurentPolynomial A)}
+      (hy : y ∈ (ofPolyPoint (R := k) (H := H) A).range) :
+      pointsAction ρ (LaurentPolynomial A) q y ∈ (ofPolyPoint (R := k) (H := H) A).range := by
+    obtain ⟨F, rfl⟩ := hy
+    exact ⟨_, ofPolyPoint_pointsAction q F⟩
+  induction hx ▸ Subgroup.mem_top γ using Subgroup.closure_induction with
+  | mem _ hγ => obtain ⟨i, rfl⟩ := hγ; exact h i
+  | one => rw [e.apply_one]; exact one_mem _
+  | mul γ δ _ _ hγ hδ => rw [e.apply_mul]; exact mul_mem hγ (hact (η γ) hδ)
+  | inv γ _ hγ => rw [e.apply_inv]; exact hact (η γ⁻¹) (inv_mem hγ)
 
 /-- **Limits along a cocharacter fixed by the action.** Such a limit exists exactly when the values
 of the crossed cocycle are in the dynamic parabolic subgroup `P(λ)`, and then it is the composition

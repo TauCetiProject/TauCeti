@@ -15,8 +15,11 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Thickening
 An *adic thickening system* is a sequence of schemes `X n` (`n : ℕ`) equipped with transition
 thickenings `ι n : X n ⟶ X (n + 1)` such that each `X n` is cut out inside `X (n + 1)` by the
 `(n + 1)`-st power of the ideal sheaf of `X 0` in `X (n + 1)`:
-`(ι n).ker = (levelMap X ι (n + 1)).ker ^ (n + 1)` (Stacks, Definition 87.9.9 (0AIF), retained as
-an explicit tower of infinitesimal levels rather than a colimit of sheaves).
+`(ι n).ker = (levelMap X ι (n + 1)).ker ^ (n + 1)`.
+
+Stacks, Definition 87.9.9 (0AIF), defines the formal spectrum of a weakly admissible
+topological ring as a colimit of affine schemes in fppf sheaves. Here we keep the tower
+itself, and its levels may be non-affine.
 
 Because the adic relation at level `n + 1` forces the `(n + 2)`-nd power of the ideal sheaf of
 `X 0` in `X (n + 1)` to vanish (`ker_levelMap_pow_succ_eq_bot`), every transition morphism `ι n`
@@ -102,7 +105,8 @@ theorem isThickening_levelMap {X : ℕ → Scheme.{u}} {ι : ∀ n, X n ⟶ X (n
 
 /-- A tower of thickenings in which each `X n` is cut out inside `X (n + 1)` by the `(n + 1)`-st
 power of the ideal sheaf of `X 0` in `X (n + 1)`.
-Stacks, Definition 87.9.9 (0AIF). -/
+The levels need not be affine. For the formal spectrum of a topological ring, formed as a
+colimit of affine schemes, see Stacks, Definition 87.9.9 (0AIF). -/
 @[stacks 0AIF]
 structure AdicThickeningSystem where
   /-- The `n`-th infinitesimal level `X n` of the system. -/

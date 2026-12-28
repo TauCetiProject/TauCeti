@@ -35,6 +35,7 @@ coaction, and is a weaker notion: its Adams operations need not be multiplicativ
 * `TauCeti.ArithmeticLambdaStructure A`: `Λ`-structures on the commutative ring `A`.
 * `TauCeti.ArithmeticLambdaStructure.adams`: the Adams operation `ψ_n : A →+* A`.
 * `TauCeti.ArithmeticLambdaHom Λ Λ'`: `Λ`-maps.
+* `TauCeti.ArithmeticLambdaHom.inverse`: the inverse of a bijective `Λ`-map.
 * `TauCeti.ArithmeticLambdaStructure.adamsHom`: the Adams operation `ψ_n` as a `Λ`-map.
 
 ## Main results
@@ -327,6 +328,38 @@ theorem comp_assoc (h : ArithmeticLambdaHom Λ'' Λ''') (g : ArithmeticLambdaHom
     (f : ArithmeticLambdaHom Λ Λ') : (h.comp g).comp f = h.comp (g.comp f) :=
   (rfl)
 
+/-- The inverse of a ring isomorphism whose underlying map is a `Λ`-map is a `Λ`-map. -/
+def inverse (f : ArithmeticLambdaHom Λ Λ') (e : A ≃+* B) (he : ∀ a, e a = f a) :
+    ArithmeticLambdaHom Λ' Λ where
+  __ := (e.symm : B →+* A)
+  map_coaction' b := by
+    obtain ⟨a, rfl⟩ := e.surjective b
+    have h : (e.symm : B →+* A).comp (f : A →+* B) = RingHom.id A := by
+      ext x
+      simp [← he]
+    -- The ring homomorphism of the `Λ`-map under construction is `e.symm`.
+    change map (e.symm : B →+* A) (Λ'.coaction (e a)) = Λ.coaction (e.symm (e a))
+    rw [e.symm_apply_apply, he, ← f.map_coaction, map_map, h, map_id, RingHom.id_apply]
+
+@[simp]
+theorem coe_inverse (f : ArithmeticLambdaHom Λ Λ') (e : A ≃+* B) (he : ∀ a, e a = f a) :
+    ⇑(f.inverse e he) = e.symm :=
+  (rfl)
+
+/-- The inverse of a bijective `Λ`-map composed with it is the identity of the source. -/
+@[simp]
+theorem inverse_comp_self (f : ArithmeticLambdaHom Λ Λ') (e : A ≃+* B) (he : ∀ a, e a = f a) :
+    (f.inverse e he).comp f = ArithmeticLambdaHom.id Λ := by
+  ext a
+  simp [← he]
+
+/-- A bijective `Λ`-map composed with its inverse is the identity of the target. -/
+@[simp]
+theorem self_comp_inverse (f : ArithmeticLambdaHom Λ Λ') (e : A ≃+* B) (he : ∀ a, e a = f a) :
+    f.comp (f.inverse e he) = ArithmeticLambdaHom.id Λ' := by
+  ext b
+  simp [← he]
+
 end ArithmeticLambdaHom
 
 /-- Every Adams operation is a `Λ`-map. -/
@@ -339,5 +372,11 @@ def ArithmeticLambdaStructure.adamsHom (Λ : ArithmeticLambdaStructure A) (n : �
 theorem ArithmeticLambdaStructure.coe_adamsHom (Λ : ArithmeticLambdaStructure A) (n : ℕ+) :
     ⇑(Λ.adamsHom n) = Λ.adams n :=
   (rfl)
+
+/-- The ring homomorphism underlying the `Λ`-map `ψ_n` is `ψ_n`. -/
+@[simp]
+theorem ArithmeticLambdaStructure.toRingHom_adamsHom (Λ : ArithmeticLambdaStructure A) (n : ℕ+) :
+    (Λ.adamsHom n : A →+* A) = Λ.adams n :=
+  RingHom.ext fun a ↦ congrFun (Λ.coe_adamsHom n) a
 
 end TauCeti
