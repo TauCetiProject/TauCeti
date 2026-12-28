@@ -181,8 +181,8 @@ inclusion `U' ⟶ U`, is the part of `D₊(e)` lying over `U'`. -/
 theorem basicOpen_res {U U' : S.Opens} (i : U' ⟶ U) (e : Γ(E, U)) :
     basicOpen S E U' (E.presheaf.map i.op e) = projection S E ⁻¹ᵁ U' ⊓ basicOpen S E U e := by
   rw [basicOpen_eq_relativeProjBasicOpen, basicOpen_eq_relativeProjBasicOpen,
-    Scheme.Modules.Hom.naturality_apply, ← CommMon.restrictGradedSections_of,
-    CommMon.relativeProjBasicOpen_restrictGradedSections, projection_def]
+    Scheme.Modules.Hom.naturality_apply, CommMon.relativeProjBasicOpen_of_presheaf_map,
+    projection_def]
   -- `symAlg S E` is the abbreviation of the graded algebra appearing in `projection_def`
   rfl
 

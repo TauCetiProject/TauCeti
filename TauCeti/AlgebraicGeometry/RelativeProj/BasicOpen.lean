@@ -52,7 +52,8 @@ of its section algebra.
   `CategoryTheory.CommMon.relativeProjBasicOpen_pow`: standard opens of `0`, `1`, products and
   positive powers.
 * `CategoryTheory.CommMon.relativeProjBasicOpen_restrictGradedSections`: for `U' ≤ U`, the standard
-  open of the restriction of `b` to `U'` is the part of `D₊(b)` over `U'`.
+  open of the restriction of `b` to `U'` is the part of `D₊(b)` over `U'`;
+  `CategoryTheory.CommMon.relativeProjBasicOpen_of_presheaf_map` is its form for homogeneous `b`.
 * `CategoryTheory.CommMon.relativeProjMap_preimage_relativeProjBasicOpen`: morphisms of relative
   `Proj`s pull standard opens back to standard opens.
 
@@ -262,6 +263,17 @@ theorem relativeProjBasicOpen_restrictGradedSections {U U' : X.Opens} (j : U' �
     rw [relativeProjCover_f_preimage_relativeProjBasicOpen b V (hV.trans (leOfHom j))] at hz
     refine (mem_relativeProjBasicOpen_iff _ _).mpr ⟨V, hV, z, ?_, rfl⟩
     rwa [restrictGradedSections_restrictGradedSections]
+
+/-- For an open `U' ≤ U`, the standard open of the restriction of a homogeneous section `a` to `U'`
+is the part of `D₊(a)` over `U'`. This is the simp normal form of
+`relativeProjBasicOpen_restrictGradedSections` for homogeneous sections, which `simp` first
+rewrites with `restrictGradedSections_of`. -/
+@[simp]
+theorem relativeProjBasicOpen_of_presheaf_map {U U' : X.Opens} (j : U' ⟶ U) {n : ℕ}
+    (a : Γ(A.X n, U)) :
+    A.relativeProjBasicOpen (DirectSum.of (fun n ↦ Γ(A.X n, U')) n ((A.X n).presheaf.map j.op a)) =
+      A.relativeProjToBase ⁻¹ᵁ U' ⊓ A.relativeProjBasicOpen (DirectSum.of _ n a) := by
+  rw [← restrictGradedSections_of, relativeProjBasicOpen_restrictGradedSections]
 
 section Map
 

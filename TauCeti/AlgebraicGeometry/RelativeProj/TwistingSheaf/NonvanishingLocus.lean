@@ -124,7 +124,7 @@ theorem nonvanishingLocus_relativeProjToTwistingSheaf_app {j : ℕ} {U : X.Opens
     -- sections `Γ(𝒪(j), π⁻¹ U)`, which agree only up to unfolding `Scheme.Modules.pushforward`
     erw [← hnat]
     rw [nonvanishingLocus_relativeProjToTwistingSheaf_app_of_isAffineOpen A h V,
-      ← relativeProjBasicOpen_restrictGradedSections (homOfLE hVU), restrictGradedSections_of]
+      relativeProjBasicOpen_of_presheaf_map]
   refine le_antisymm (fun x hx ↦ ?_) fun x hx ↦ ?_
   · obtain ⟨V, hVU, z, rfl⟩ := A.exists_relativeProjCover_f_eq_of_mem
       (Scheme.Modules.nonvanishingLocus_le (M := A.relativeProjTwistingSheaf j) s hx)
