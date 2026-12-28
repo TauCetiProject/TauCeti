@@ -7,10 +7,12 @@ module
 
 public import TauCeti.Analysis.Normed.Algebra.HolomorphicFunctionalCalculus.Riesz.Continuity
 public import TauCeti.Analysis.Normed.Algebra.HolomorphicFunctionalCalculus.Riesz.Eigenspace
+public import TauCeti.LinearAlgebra.Eigenspace.ClusterSpace
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Biproduct
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Pullback
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
+import TauCeti.Analysis.Normed.Algebra.HolomorphicFunctionalCalculus.Riesz.ClusterSpace
 import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Chart
 
 /-!
@@ -83,11 +85,12 @@ are not eigenvalues of `f'`. -/
 theorem fiberMap_apply_eq_zero_of_hasEigenvector {f : A ⟶ A} {f' : D ⟶ D} {g : A ⟶ D}
     (hg : f ≫ g = g ≫ f') {x : X} {μ : ℂ} {v : A.Fiber x} (hv : HasEigenvector (f.fiberMap x) μ v)
     (hμ : ¬HasEigenvalue (f'.fiberMap x) μ) : g.fiberMap x v = 0 := by
+  have h : f'.fiberMap x ∘ₗ g.fiberMap x = g.fiberMap x ∘ₗ f.fiberMap x := by
+    rw [← fiberMap_comp, ← hg, fiberMap_comp]
+  -- `g` maps eigenvectors of `f` to eigenvectors of `f'`, or to zero.
   by_contra hne
-  have h := LinearMap.congr_fun (congrArg (fun k : A ⟶ D ↦ k.fiberMap x) hg) v
-  simp only [fiberMap_comp, LinearMap.comp_apply, hv.apply_eq_smul, map_smul] at h
-  exact hμ (hasEigenvalue_of_hasEigenvector
-    (hasEigenvector_iff.2 ⟨mem_eigenspace_iff.2 h.symm, hne⟩))
+  exact hμ (hasEigenvalue_of_hasEigenvector (hasEigenvector_iff.2
+    ⟨map_genEigenspace_le _ h μ 1 (Submodule.mem_map_of_mem hv.1), hne⟩))
 
 /-- The endomorphism `f` has no spectral value in `Z` on any fibre. -/
 def SpectrumAvoids (f : A ⟶ A) (Z : Set ℂ) : Prop :=
@@ -120,6 +123,7 @@ theorem frontier_compl (h : SpectrumAvoids f (frontier U)) : SpectrumAvoids f (f
 theorem pullback (h : SpectrumAvoids f Z) {Y : Type*} [TopologicalSpace Y] (φ : C(Y, X)) :
     SpectrumAvoids (pullbackMap φ f) Z := fun y ↦ by
   rw [fiberCLM_pullbackMap]
+  -- The fibre of the pullback at `y` is literally the fibre at `φ y`.
   exact h (φ y)
 
 /-- If an injective bundle map `g` satisfies `f ≫ g = g ≫ f'`, every eigenvalue of `f` is an
@@ -195,6 +199,7 @@ noncomputable def spectralProjector (f : A ⟶ A) (U : Set ℂ) (h : SpectrumAvo
   continuous_totalSpaceMap := continuous_mk_rieszIdempotent h
 
 /-- On each fibre, the spectral projector is a Riesz idempotent. -/
+@[simp]
 theorem fiberCLM_spectralProjector (h : SpectrumAvoids f (frontier U)) (x : X) :
     (spectralProjector f U h).fiberCLM x =
       rieszIdempotent (f.fiberCLM x) (spectrumClopensOf (f.fiberCLM x) U) :=
@@ -210,7 +215,7 @@ theorem fiberMap_spectralProjector (h : SpectrumAvoids f (frontier U)) (x : X) :
 theorem spectralProjector_comp_self (h : SpectrumAvoids f (frontier U)) :
     spectralProjector f U h ≫ spectralProjector f U h = spectralProjector f U h :=
   hom_ext_fiberCLM fun x ↦ by
-    rw [fiberCLM_comp, fiberCLM_spectralProjector]
+    rw [fiberCLM_comp, fiberCLM_spectralProjector, ← ContinuousLinearMap.mul_def]
     exact (isIdempotentElem_rieszIdempotent _ _).eq
 
 /-- **Naturality of spectral projectors**: a bundle map that intertwines two endomorphisms
@@ -245,8 +250,9 @@ theorem spectralProjector_eq_id_iff (h : SpectrumAvoids f (frontier U)) :
   · have hx : rieszIdempotent (f.fiberCLM x) (spectrumClopensOf (f.fiberCLM x) U) = 1 := by
       rw [← fiberCLM_spectralProjector h, hP, fiberCLM_id, ContinuousLinearMap.one_def]
     rw [rieszIdempotent_eq_one_iff] at hx
-    exact (mem_spectrumClopensOf (h.disjoint x) (x := ⟨μ, hμ⟩)).1
-      (hx ▸ Set.mem_univ _)
+    rw [← mem_spectrumClopensOf (h.disjoint x) (x := ⟨μ, hμ⟩), hx, ← SetLike.mem_coe,
+      TopologicalSpace.Clopens.coe_top]
+    exact Set.mem_univ _
   · rw [fiberCLM_spectralProjector, fiberCLM_id, ← ContinuousLinearMap.one_def,
       rieszIdempotent_eq_one_iff]
     ext μ
@@ -261,22 +267,19 @@ theorem spectralProjector_eq_zero_iff (h : SpectrumAvoids f (frontier U)) :
 
 /-! ### Generalized eigenvectors -/
 
-/-- On each fibre, the range of the spectral projector is the sum of the generalized eigenspaces
-for the scalars in `U`. -/
+/-- On each fibre, the range of the spectral projector is the cluster space of `U`, the sum of the
+generalized eigenspaces for the scalars in `U`. -/
 theorem range_fiberMap_spectralProjector (h : SpectrumAvoids f (frontier U)) (x : X) :
-    ((spectralProjector f U h).fiberMap x).range =
-      ⨆ ν ∈ U, maxGenEigenspace (f.fiberMap x) ν := by
-  rw [fiberMap_spectralProjector, ← Hom.coe_fiberCLM]
-  exact ContinuousLinearMap.range_rieszIdempotent_spectrumClopensOf_eq_iSup_maxGenEigenspace _
-    (h.disjoint x)
+    ((spectralProjector f U h).fiberMap x).range = (f.fiberCLM x).clusterSpace U := by
+  rw [fiberMap_spectralProjector]
+  exact ContinuousLinearMap.range_rieszIdempotent_spectrumClopensOf_eq_clusterSpace (h.disjoint x)
 
-/-- On each fibre, the kernel of the spectral projector is the sum of the generalized eigenspaces
-for the scalars outside `U`. -/
+/-- On each fibre, the kernel of the spectral projector is the cluster space of `Uᶜ`, the sum of the
+generalized eigenspaces for the scalars outside `U`. -/
 theorem ker_fiberMap_spectralProjector (h : SpectrumAvoids f (frontier U)) (x : X) :
-    ((spectralProjector f U h).fiberMap x).ker =
-      ⨆ ν ∈ Uᶜ, maxGenEigenspace (f.fiberMap x) ν := by
-  rw [fiberMap_spectralProjector, ← Hom.coe_fiberCLM]
-  exact ContinuousLinearMap.ker_rieszIdempotent_spectrumClopensOf_eq_iSup_maxGenEigenspace _
+    ((spectralProjector f U h).fiberMap x).ker = (f.fiberCLM x).clusterSpace Uᶜ := by
+  rw [fiberMap_spectralProjector]
+  exact ContinuousLinearMap.ker_rieszIdempotent_spectrumClopensOf_eq_clusterSpace_compl
     (h.disjoint x)
 
 open ContinuousLinearMap in
@@ -294,8 +297,9 @@ theorem fiberMap_spectralProjector_apply_of_mem (h : SpectrumAvoids f (frontier 
     (hν : ν ∈ U) {v : A.Fiber x} (hv : v ∈ maxGenEigenspace (f.fiberMap x) ν) :
     (spectralProjector f U h).fiberMap x v = v := by
   have hv' : v ∈ ((spectralProjector f U h).fiberMap x).range := by
+    rw [← Hom.coe_fiberCLM] at hv
     rw [range_fiberMap_spectralProjector]
-    exact Submodule.mem_iSup_of_mem ν (Submodule.mem_iSup_of_mem hν hv)
+    exact ContinuousLinearMap.maxGenEigenspace_le_clusterSpace hν hv
   obtain ⟨w, rfl⟩ := hv'
   rw [← LinearMap.comp_apply, ← fiberMap_comp, spectralProjector_comp_self]
 
@@ -303,8 +307,9 @@ theorem fiberMap_spectralProjector_apply_of_mem (h : SpectrumAvoids f (frontier 
 theorem fiberMap_spectralProjector_apply_of_notMem (h : SpectrumAvoids f (frontier U)) {x : X}
     {ν : ℂ} (hν : ν ∉ U) {v : A.Fiber x} (hv : v ∈ maxGenEigenspace (f.fiberMap x) ν) :
     (spectralProjector f U h).fiberMap x v = 0 := by
+  rw [← Hom.coe_fiberCLM] at hv
   rw [← LinearMap.mem_ker, ker_fiberMap_spectralProjector]
-  exact Submodule.mem_iSup_of_mem ν (Submodule.mem_iSup_of_mem hν hv)
+  exact ContinuousLinearMap.maxGenEigenspace_le_clusterSpace hν hv
 
 /-- **Characterization of the spectral projector**: it is the only bundle map that is the identity
 on the generalized eigenvectors of `f` for scalars in `U` and zero on those for scalars outside

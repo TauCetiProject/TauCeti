@@ -37,10 +37,9 @@ sum of their dimensions, the algebraic multiplicities of these eigenvalues
 (`ContinuousLinearMap.finrank_range_rieszIdempotent_eq_finsum_finrank_maxGenEigenspace`). The
 trace of `T` on the range is the sum of the eigenvalues in `K`, counted with these multiplicities
 (`ContinuousLinearMap.trace_restrict_range_rieszIdempotent_eq_finsum_finrank_mul`).
-When `K` is the part of the spectrum in a set `U` of scalars whose frontier misses the spectrum,
-the sums can be taken over `U`
-(`ContinuousLinearMap.range_rieszIdempotent_spectrumClopensOf_eq_iSup_maxGenEigenspace`), and the
-kernel of `P` is described in the same way by the scalars outside `U`.
+When `K` is the part of the spectrum in a set `U` of scalars whose frontier misses the spectrum, the
+sum of the dimensions can be taken over `U`
+(`finrank_range_rieszIdempotent_spectrumClopensOf_eq_finsum_finrank_maxGenEigenspace`).
 
 No compactness of `T` is assumed. These facts turn statements about the rank of Riesz
 idempotents into statements about eigenvalues counted with algebraic multiplicity: this is how
@@ -184,33 +183,6 @@ theorem range_rieszIdempotent_eq_iSup_maxGenEigenspace :
       exact bot_le
   · rintro _ ⟨x, hx, rfl⟩
     exact maxGenEigenspace_le_range_rieszIdempotent T K fun y hy ↦ Subtype.ext hy ▸ hx
-
-/-- If the frontier of `U` misses the spectrum of `T` and the Riesz idempotent of the part of the
-spectrum in `U` has finite rank, its range is the sum of the generalized eigenspaces of `T` for the
-scalars in `U`. -/
-theorem range_rieszIdempotent_spectrumClopensOf_eq_iSup_maxGenEigenspace {U : Set ℂ}
-    (h : Disjoint (frontier U) (spectrum ℂ T))
-    [FiniteDimensional ℂ (rieszIdempotent T (spectrumClopensOf T U)).range] :
-    (rieszIdempotent T (spectrumClopensOf T U)).range =
-      ⨆ ν ∈ U, maxGenEigenspace (T : E →ₗ[ℂ] E) ν := by
-  refine le_antisymm ?_ (iSup₂_le fun ν hν ↦ maxGenEigenspace_le_range_rieszIdempotent T _
-    fun x hx ↦ (mem_spectrumClopensOf h).2 (hx ▸ hν))
-  rw [range_rieszIdempotent_eq_iSup_maxGenEigenspace, image_coe_spectrumClopensOf h]
-  exact biSup_mono fun _ hν ↦ hν.2
-
-/-- If the frontier of `U` misses the spectrum of `T` and the Riesz idempotent of the part of the
-spectrum in `U` has finite-dimensional kernel, its kernel is the sum of the generalized eigenspaces
-of `T` for the scalars outside `U`. -/
-theorem ker_rieszIdempotent_spectrumClopensOf_eq_iSup_maxGenEigenspace {U : Set ℂ}
-    (h : Disjoint (frontier U) (spectrum ℂ T))
-    [FiniteDimensional ℂ (rieszIdempotent T (spectrumClopensOf T U)).ker] :
-    (rieszIdempotent T (spectrumClopensOf T U)).ker =
-      ⨆ ν ∈ Uᶜ, maxGenEigenspace (T : E →ₗ[ℂ] E) ν := by
-  have hk := ker_rieszIdempotent T (spectrumClopensOf T U)
-  rw [← spectrumClopensOf_compl h] at hk
-  have : FiniteDimensional ℂ (rieszIdempotent T (spectrumClopensOf T Uᶜ)).range := hk ▸ ‹_›
-  rw [hk, range_rieszIdempotent_spectrumClopensOf_eq_iSup_maxGenEigenspace T
-    ((frontier_compl U).symm ▸ h)]
 
 /-- If the Riesz idempotent of the part `{μ}` of the spectrum of `T` has finite rank, its range is
 the generalized eigenspace of `T` for `μ`. -/

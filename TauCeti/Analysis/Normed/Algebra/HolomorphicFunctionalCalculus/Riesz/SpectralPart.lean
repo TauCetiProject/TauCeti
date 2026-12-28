@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Algebra.HolomorphicFunctionalCalculus.Riesz.Basic
 import Mathlib.Algebra.Algebra.Spectrum.Pi
+import Mathlib.Analysis.Normed.Operator.Prod
 import Mathlib.Topology.Compactification.OnePoint.Basic
 import Mathlib.Topology.ContinuousMap.Units
 import TauCeti.Analysis.Normed.Algebra.Spectrum
@@ -215,9 +216,11 @@ theorem comp_rieszIdempotent_spectrumClopensOf_of_comp_eq {T : E →L[ℂ] E} {T
   have h : Disjoint (frontier U) (spectrum ℂ (T, T')) := by
     rw [Prod.spectrum_eq]
     exact hT.sup_right hT'
+  have hφ : Continuous (prodMapAlgHom ℂ E F) :=
+    (prodMapL ℂ E E F F).continuous.congr fun p ↦ by rw [prodMapL_apply, prodMapAlgHom_apply]
   -- The two algebras are given explicitly, because unification finds their norms too slowly.
   have hP := AlgHom.map_rieszIdempotent_spectrumClopensOf (A := (E →L[ℂ] E) × (F →L[ℂ] F))
-    (B := E × F →L[ℂ] E × F) (prodMapAlgHom ℂ E F) continuous_prodMapAlgHom h
+    (B := E × F →L[ℂ] E × F) (prodMapAlgHom ℂ E F) hφ h
   have hNP := hN.rieszIdempotent_right (spectrumClopensOf (prodMapAlgHom ℂ E F (T, T')) U)
   rw [← hP, Prod.rieszIdempotent_spectrumClopensOf hT hT', prodMapAlgHom_apply] at hNP
   ext v
