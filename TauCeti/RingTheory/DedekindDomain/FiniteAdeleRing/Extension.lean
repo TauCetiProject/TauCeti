@@ -97,7 +97,7 @@ component of `a` at `v`. -/
 theorem finiteAdeleExtension_apply_of_liesOver (a : FiniteAdeleRing R K) (v : HeightOneSpectrum R)
     (w : HeightOneSpectrum B) [w.asIdeal.LiesOver v.asIdeal] :
     finiteAdeleExtension R K B L a w = v.adicCompletionExtension K L w (a v) := by
-  obtain rfl : v = w.under R := HeightOneSpectrum.asIdeal_injective (w.asIdeal.over_def v.asIdeal)
+  obtain rfl : v = w.under R := (HeightOneSpectrum.under_eq_iff_liesOver.mpr inferInstance).symm
   exact finiteAdeleExtension_apply a w
 
 /-- The extension map of finite adele rings is continuous. -/
@@ -191,7 +191,8 @@ theorem isClosedEmbedding_finiteAdeleExtension :
   -- Choose a prime `w v` over each `v`. Reading off the components of `g a` at the primes `w v`
   -- amounts to extending the components of `a` one by one, which is a closed embedding.
   choose w hw using HeightOneSpectrum.under_surjective R B
-  have hlies (v) : (w v).asIdeal.LiesOver v.asIdeal := ⟨congrArg _ (hw v).symm⟩
+  have hlies (v) : (w v).asIdeal.LiesOver v.asIdeal :=
+    HeightOneSpectrum.under_eq_iff_liesOver.mp (hw v)
   let q : FiniteAdeleRing B L → ∀ v : HeightOneSpectrum R, (w v).adicCompletion L :=
     fun b v ↦ b (w v)
   have hq : Continuous q := continuous_pi fun v ↦ RestrictedProduct.continuous_eval (w v)

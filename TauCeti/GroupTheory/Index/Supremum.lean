@@ -13,6 +13,7 @@ import Mathlib.Algebra.Group.Subgroup.Order
 import Mathlib.GroupTheory.FiniteAbelian.Basic
 import TauCeti.Algebra.Group.Subgroup.ZPowers
 import TauCeti.GroupTheory.Index.Basic
+import TauCeti.GroupTheory.QuotientGroup.Map
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Index
 
 /-!
@@ -129,9 +130,7 @@ private theorem relIndex_inf_fixedPoints_sup_ne_zero (hR : ∀ g : G, ∀ a ∈ 
   -- So `P / (P ⊓ M)` is finitely generated, as a quotient of the image of `p ↦ (g • p / p)_g`.
   have : IsMulFG (P ⧸ δ.ker) := .of_injective _ (QuotientGroup.kerLift_injective δ)
   have : IsMulFG (P ⧸ M.subgroupOf P) :=
-    .of_surjective (QuotientGroup.map _ _ (.id P) hker) <|
-      QuotientGroup.map_surjective_of_surjective _ _ _
-        (QuotientGroup.mk_surjective.comp Function.surjective_id) _
+    .of_surjective _ (TauCeti.QuotientGroup.mapOfLE_surjective hker)
   -- It is killed by the order of `G`: `p ^ #G` is the norm of `p` divided by an element of `W`.
   have : Finite (P ⧸ M.subgroupOf P) := by
     refine CommGroup.finite_of_fg_isMulTorsion _ fun q ↦ ?_
