@@ -649,6 +649,8 @@ instance isMonoidal_functorIsoOfLinearizeIso_hom {D : Type*} [Category D] [Pread
     have h := NatTrans.IsMonoidal.unit (τ := α.hom)
     simp only [Functor.LaxMonoidal.comp_ε, linearize_ε, CategoryTheory.Functor.map_id,
       Category.comp_id] at h
+    -- By definition `TLDiagCat.of (𝟙_ (TLCat R δ)).as` is `𝟙_ TLDiagCat`, and `linearize R δ` sends
+    -- it to `𝟙_ (TLCat R δ)`, so `h` is the goal up to unfolding these objects.
     exact h
   tensor X Y := by
     rw [functorIsoOfLinearizeIso_hom_app, functorIsoOfLinearizeIso_hom_app,
@@ -656,6 +658,9 @@ instance isMonoidal_functorIsoOfLinearizeIso_hom {D : Type*} [Category D] [Pread
     have h := NatTrans.IsMonoidal.tensor (τ := α.hom) (TLDiagCat.of X.as) (TLDiagCat.of Y.as)
     simp only [Functor.LaxMonoidal.comp_μ, linearize_μ, CategoryTheory.Functor.map_id,
       Category.comp_id] at h
+    -- By definition `TLDiagCat.of (X ⊗ Y).as` is `TLDiagCat.of X.as ⊗ TLDiagCat.of Y.as`, and
+    -- `(linearize R δ).obj (TLDiagCat.of Z.as)` is `Z` for `Z = X`, `Y` and `X ⊗ Y`, so `h` is the
+    -- goal up to unfolding these objects.
     exact h
 
 /-! ### Monoidal functors out of the Temperley–Lieb category -/

@@ -50,12 +50,13 @@ hypothesis on the closed circle is needed, unlike for the diagram category
 ## Implementation notes
 
 The functor `lift R δ V hδ` is the `R`-linear extension `TauCeti.TLCat.liftDiag` of the functor
-`TauCeti.TLDiagCat.lift` out of the diagram category given by the universal property of
-`TLDiagCat`. That functor evaluates each closed circle to `δ`, because adding a closed circle to a
-diagram composes it with the scalar action of the circle on its target. Uniqueness restricts a
-competing functor along the linearization `TauCeti.TLCat.linearize R δ` and applies uniqueness for
-`TLDiagCat`: a natural isomorphism between the restrictions of two additive `R`-linear functors out
-of `TLCat R δ` extends to one between the functors (`TauCeti.TLCat.functorIsoOfLinearizeIso`).
+`TauCeti.TLDiagCat.lift` out of the diagram category given by the universal property of `TLDiagCat`.
+That functor evaluates each closed circle to `δ`, because adding a closed circle to a diagram
+composes it with the scalar action of the circle on its target
+(`TauCeti.TLDiagCat.mk_succ_eq_comp_scalarRightHom`). Uniqueness restricts a competing functor along
+the linearization `TauCeti.TLCat.linearize R δ` and applies uniqueness for `TLDiagCat`: a natural
+isomorphism between the restrictions of two additive `R`-linear functors out of `TLCat R δ` extends
+to one between the functors (`TauCeti.TLCat.functorIsoOfLinearizeIso`).
 
 ## References
 
@@ -70,32 +71,9 @@ universe v u w
 
 namespace TauCeti
 
-/-! ### Closed circles as scalars in the diagram category -/
+/-! ### Closed circles evaluate to `δ` -/
 
 namespace TLDiagCat
-
-/-- The scalar action of the closed circle on `X` is the diagram with straight strands and one
-circle. -/
-private theorem scalarRightHom_circle (X : TLDiagCat) :
-    (scalarRightHom X (End.of circle)).asHom = Hom.mk ⟨PlanarMatching.nested X.as, 1⟩ := by
-  rw [scalarRightHom_apply_asHom]
-  ext : 1
-  simp only [rightUnitor_hom, rightUnitor_inv, diagram_comp, diagram_eqToHom, diagram_whiskerLeft,
-    diagram_circle]
-  ext : 1
-  · simp [TLDiagram.matching_tensor]
-  · simp
-
-/-- A diagram with one more closed circle is the diagram followed by the scalar action of the
-closed circle on its target. -/
-private theorem mk_succ_eq_comp_scalarRightHom {n m : ℕ} (x : PlanarMatching (n + m)) (c : ℕ) :
-    (Hom.mk ⟨x, c + 1⟩ : of n ⟶ of m) =
-      Hom.mk ⟨x, c⟩ ≫ (scalarRightHom (of m) (End.of circle)).asHom := by
-  rw [scalarRightHom_circle]
-  ext : 1
-  refine TLDiagram.ext ?_ ?_
-  · simp [PlanarMatching.glueMiddle_append_nested]
-  · simp [PlanarMatching.glueMiddleCircles_append_nested]
 
 variable {R : Type w} [Semiring R] {δ : R}
   {C : Type u} [Category.{v} C] [Preadditive C] [CategoryTheory.Linear R C] [MonoidalCategory C]
