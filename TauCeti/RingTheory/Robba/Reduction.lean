@@ -12,10 +12,10 @@ import TauCeti.Analysis.Normed.Group.Bounded
 /-!
 # Reduction of the Amice ring and of the Robba ring to formal Laurent series
 
-Reducing the coefficients of a two-sided series modulo an open ideal `I` of the coefficient ring
-`R` is a ring homomorphism from the Amice ring, and from the Robba ring, to `(R ⧸ I)⸨X⸩`
-(`TauCeti.IsConvolutionRing.reduction`), since the coefficients of their members tend to zero at
-`-∞`. This file describes its image and kernel.
+Reducing the coefficients of a two-sided series modulo an open two-sided ideal `I` of the
+coefficient ring `R` is a ring homomorphism from the Amice ring, and from the Robba ring, to
+`(R ⧸ I)⸨X⸩` (`TauCeti.IsConvolutionRing.reduction`), since the coefficients of their members tend
+to zero at `-∞`. This file describes its image and kernel.
 
 The main case is the valuation ring `𝒪[K]` of a complete nonarchimedean field `K`, over which the
 two rings are
@@ -56,10 +56,11 @@ namespace AmiceRing
 
 section Reduction
 
-variable {R : Type*} [NormedCommRing R] [IsUltrametricDist R] [CompleteSpace R] (I : Ideal R)
+variable {R : Type*} [NormedRing R] [IsUltrametricDist R] [CompleteSpace R] (I : Ideal R)
+  [I.IsTwoSided]
 
-/-- **Reduction of the Amice ring modulo an open ideal** of the coefficient ring: the formal
-Laurent series of the reduced coefficients. -/
+/-- **Reduction of the Amice ring modulo an open two-sided ideal** of the coefficient ring: the
+formal Laurent series of the reduced coefficients. -/
 abbrev reduction (hI : IsOpen (I : Set R)) : AmiceRing R →+* (R ⧸ I)⸨X⸩ :=
   IsConvolutionRing.reduction I hI fun _ h ↦ (mem_amiceCoeff.1 h).2
 
@@ -107,10 +108,11 @@ namespace RobbaRing
 
 section Reduction
 
-variable {R : Type*} [NormedCommRing R] [IsUltrametricDist R] [CompleteSpace R] (I : Ideal R)
+variable {R : Type*} [NormedRing R] [IsUltrametricDist R] [CompleteSpace R] (I : Ideal R)
+  [I.IsTwoSided]
 
-/-- **Reduction of the Robba ring modulo an open ideal** of the coefficient ring: the formal
-Laurent series of the reduced coefficients. -/
+/-- **Reduction of the Robba ring modulo an open two-sided ideal** of the coefficient ring: the
+formal Laurent series of the reduced coefficients. -/
 abbrev reduction (hI : IsOpen (I : Set R)) : RobbaRing R →+* (R ⧸ I)⸨X⸩ :=
   IsConvolutionRing.reduction I hI fun _ ↦ tendsto_atBot_of_mem_robbaCoeff
 

@@ -9,20 +9,22 @@ public import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 public import Mathlib.Topology.Algebra.UniformConvergence
 public import TauCeti.RingTheory.Robba.Reduction
+import Mathlib.RingTheory.AdicCompletion.Topology
 import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
 import TauCeti.Analysis.Normed.Group.Bounded
 
 /-!
 # The weak topology on the Amice ring
 
-Let `R` be a complete ultrametric normed commutative ring. The weak topology on the Amice ring over
-`R` is the topology of uniform convergence of the coefficients on every half-line `n < N`: a
-two-sided series is small if its coefficients below a large degree are small, whatever the other
-coefficients are. This file constructs it on the type synonym `WeakAmiceRing R`, because the Amice
-ring `AmiceRing R` is a submodule of `ℤ → R` and as such carries the topology of pointwise
-convergence.
+Let `R` be a seminormed ring. The weak topology on the Amice families over `R` is the topology of
+uniform convergence of the coefficients on every half-line `n < N`: a two-sided series is small if
+its coefficients below a large degree are small, whatever the other coefficients are. This file
+constructs it on the type synonym `WeakAmiceRing R`, because `AmiceRing R` is a submodule of `ℤ → R`
+and as such carries the topology of pointwise convergence. The weak topology is always compatible
+with addition and with the scalar action of `R`.
 
-If the norm of `R` is bounded, the weak topology makes the Amice ring a complete Hausdorff
+The Amice families form a ring if `R` is normed, complete and ultrametric. If moreover the norm of
+`R` is bounded, the weak topology makes the Amice ring a complete Hausdorff
 topological ring. The main example is `R = 𝒪[K]`, the valuation ring of a complete nonarchimedean
 field, for which `AmiceRing 𝒪[K]` is the integral Amice ring `O_E`
 (`TauCeti.AmiceRing.integralEquiv`). If the topology of `R` is `J`-adic, for instance if `K` is
@@ -72,7 +74,7 @@ open IsConvolutionRing
 
 /-- **The Amice ring with its weak topology**, the topology of uniform convergence of the
 coefficients on every half-line `n < N`. -/
-structure WeakAmiceRing (R : Type*) [NormedCommRing R] where
+structure WeakAmiceRing (R : Type*) [SeminormedRing R] where
   /-- View a series in the Amice ring as an element of the Amice ring with its weak topology. -/
   ofAmice ::
   /-- The underlying series in the Amice ring. -/
@@ -80,9 +82,9 @@ structure WeakAmiceRing (R : Type*) [NormedCommRing R] where
 
 namespace WeakAmiceRing
 
-section Algebra
+section Module
 
-variable {R : Type*} [NormedCommRing R]
+variable {R : Type*} [SeminormedRing R]
 
 private def equiv : WeakAmiceRing R ≃ AmiceRing R where
   toFun := toAmice
@@ -93,33 +95,32 @@ theorem ext {f g : WeakAmiceRing R}
     (h : ∀ n, (f.toAmice : ℤ → R) n = (g.toAmice : ℤ → R) n) : f = g :=
   equiv.injective (IsConvolutionRing.ext h)
 
-variable [IsUltrametricDist R] [CompleteSpace R]
+theorem toAmice_injective : Function.Injective (toAmice : WeakAmiceRing R → AmiceRing R) :=
+  equiv.injective
 
 @[no_expose]
-noncomputable instance : CommRing (WeakAmiceRing R) :=
-  Equiv.commRing equiv
+instance instAddCommGroup : AddCommGroup (WeakAmiceRing R) :=
+  Equiv.addCommGroup equiv
 
 @[no_expose]
-noncomputable instance : Algebra R (WeakAmiceRing R) :=
-  Equiv.algebra R equiv
+instance instModule : Module R (WeakAmiceRing R) :=
+  AddEquiv.module R (Equiv.addEquiv equiv)
 
 variable (R) in
-/-- The Amice ring with its weak topology is, as an algebra, the Amice ring. -/
-noncomputable def toAmiceAlgEquiv : WeakAmiceRing R ≃ₐ[R] AmiceRing R :=
-  Equiv.algEquiv R equiv
+/-- The Amice ring with its weak topology is, as a module, the Amice ring. -/
+def toAmiceLinearEquiv : WeakAmiceRing R ≃ₗ[R] AmiceRing R :=
+  AddEquiv.linearEquiv R (Equiv.addEquiv equiv)
 
 @[simp]
-theorem toAmiceAlgEquiv_apply (f : WeakAmiceRing R) : toAmiceAlgEquiv R f = f.toAmice := (rfl)
+theorem toAmiceLinearEquiv_apply (f : WeakAmiceRing R) :
+    toAmiceLinearEquiv R f = f.toAmice := (rfl)
 
 @[simp]
-theorem toAmiceAlgEquiv_symm_apply (f : AmiceRing R) :
-    (toAmiceAlgEquiv R).symm f = ofAmice f := (rfl)
+theorem toAmiceLinearEquiv_symm_apply (f : AmiceRing R) :
+    (toAmiceLinearEquiv R).symm f = ofAmice f := (rfl)
 
 @[simp]
 theorem toAmice_zero : (0 : WeakAmiceRing R).toAmice = 0 := (rfl)
-
-@[simp]
-theorem toAmice_one : (1 : WeakAmiceRing R).toAmice = 1 := (rfl)
 
 @[simp]
 theorem toAmice_add (f g : WeakAmiceRing R) : (f + g).toAmice = f.toAmice + g.toAmice := (rfl)
@@ -131,29 +132,15 @@ theorem toAmice_neg (f : WeakAmiceRing R) : (-f).toAmice = -f.toAmice := (rfl)
 theorem toAmice_sub (f g : WeakAmiceRing R) : (f - g).toAmice = f.toAmice - g.toAmice := (rfl)
 
 @[simp]
-theorem toAmice_mul (f g : WeakAmiceRing R) : (f * g).toAmice = f.toAmice * g.toAmice := (rfl)
-
-@[simp]
 theorem toAmice_smul (c : R) (f : WeakAmiceRing R) : (c • f).toAmice = c • f.toAmice := (rfl)
-
-@[simp]
-theorem toAmice_pow (f : WeakAmiceRing R) (k : ℕ) : (f ^ k).toAmice = f.toAmice ^ k :=
-  map_pow (toAmiceAlgEquiv R) f k
-
-@[simp]
-theorem toAmice_algebraMap (c : R) :
-    (algebraMap R (WeakAmiceRing R) c).toAmice = algebraMap R (AmiceRing R) c := (rfl)
 
 @[simp]
 theorem toAmice_sum {ι : Type*} (s : Finset ι) (f : ι → WeakAmiceRing R) :
     (∑ i ∈ s, f i).toAmice = ∑ i ∈ s, (f i).toAmice :=
-  map_sum (toAmiceAlgEquiv R) f s
+  map_sum (toAmiceLinearEquiv R) f s
 
 @[simp]
 theorem ofAmice_zero : (ofAmice 0 : WeakAmiceRing R) = 0 := (rfl)
-
-@[simp]
-theorem ofAmice_one : (ofAmice 1 : WeakAmiceRing R) = 1 := (rfl)
 
 @[simp]
 theorem ofAmice_add (f g : AmiceRing R) : ofAmice (f + g) = ofAmice f + ofAmice g := (rfl)
@@ -165,29 +152,113 @@ theorem ofAmice_neg (f : AmiceRing R) : ofAmice (-f) = -ofAmice f := (rfl)
 theorem ofAmice_sub (f g : AmiceRing R) : ofAmice (f - g) = ofAmice f - ofAmice g := (rfl)
 
 @[simp]
-theorem ofAmice_mul (f g : AmiceRing R) : ofAmice (f * g) = ofAmice f * ofAmice g := (rfl)
-
-@[simp]
 theorem ofAmice_smul (c : R) (f : AmiceRing R) : ofAmice (c • f) = c • ofAmice f := (rfl)
-
-@[simp]
-theorem ofAmice_pow (f : AmiceRing R) (k : ℕ) : ofAmice (f ^ k) = ofAmice f ^ k :=
-  map_pow (toAmiceAlgEquiv R).symm f k
-
-@[simp]
-theorem ofAmice_algebraMap (c : R) :
-    ofAmice (algebraMap R (AmiceRing R) c) = algebraMap R (WeakAmiceRing R) c := (rfl)
 
 @[simp]
 theorem ofAmice_sum {ι : Type*} (s : Finset ι) (f : ι → AmiceRing R) :
     ofAmice (∑ i ∈ s, f i) = ∑ i ∈ s, ofAmice (f i) :=
-  map_sum (toAmiceAlgEquiv R).symm f s
+  map_sum (toAmiceLinearEquiv R).symm f s
+
+end Module
+
+section Ring
+
+variable {R : Type*} [NormedRing R] [IsUltrametricDist R] [CompleteSpace R]
+
+instance instOne : One (WeakAmiceRing R) := ⟨ofAmice 1⟩
+
+noncomputable instance instMul : Mul (WeakAmiceRing R) :=
+  ⟨fun f g ↦ ofAmice (f.toAmice * g.toAmice)⟩
+
+@[simp]
+theorem toAmice_one : (1 : WeakAmiceRing R).toAmice = 1 := (rfl)
+
+@[simp]
+theorem toAmice_mul (f g : WeakAmiceRing R) : (f * g).toAmice = f.toAmice * g.toAmice := (rfl)
+
+/-- The ring structure extends `instAddCommGroup`. Transferring it separately with `Equiv.ring`
+would give a second additive structure, not visibly equal to the first one. -/
+noncomputable instance instRing : Ring (WeakAmiceRing R) where
+  mul_assoc f g h := toAmice_injective <| by simp only [toAmice_mul, mul_assoc]
+  one_mul f := toAmice_injective <| by rw [toAmice_mul, toAmice_one, one_mul]
+  mul_one f := toAmice_injective <| by rw [toAmice_mul, toAmice_one, mul_one]
+  zero_mul f := toAmice_injective <| by rw [toAmice_mul, toAmice_zero, zero_mul]
+  mul_zero f := toAmice_injective <| by rw [toAmice_mul, toAmice_zero, mul_zero]
+  left_distrib f g h := toAmice_injective <| by simp only [toAmice_mul, toAmice_add, mul_add]
+  right_distrib f g h := toAmice_injective <| by simp only [toAmice_mul, toAmice_add, add_mul]
+
+@[simp]
+theorem ofAmice_one : (ofAmice 1 : WeakAmiceRing R) = 1 := (rfl)
+
+@[simp]
+theorem ofAmice_mul (f g : AmiceRing R) : ofAmice (f * g) = ofAmice f * ofAmice g := (rfl)
+
+variable (R) in
+/-- The Amice ring with its weak topology is, as a ring, the Amice ring. -/
+noncomputable def toAmiceRingEquiv : WeakAmiceRing R ≃+* AmiceRing R where
+  __ := toAmiceLinearEquiv R
+  map_mul' := toAmice_mul
+
+@[simp]
+theorem toAmiceRingEquiv_apply (f : WeakAmiceRing R) : toAmiceRingEquiv R f = f.toAmice := (rfl)
+
+@[simp]
+theorem toAmiceRingEquiv_symm_apply (f : AmiceRing R) :
+    (toAmiceRingEquiv R).symm f = ofAmice f := (rfl)
+
+@[simp]
+theorem toAmice_pow (f : WeakAmiceRing R) (k : ℕ) : (f ^ k).toAmice = f.toAmice ^ k :=
+  map_pow (toAmiceRingEquiv R) f k
+
+@[simp]
+theorem ofAmice_pow (f : AmiceRing R) (k : ℕ) : ofAmice (f ^ k) = ofAmice f ^ k :=
+  map_pow (toAmiceRingEquiv R).symm f k
+
+end Ring
+
+section Algebra
+
+variable {R : Type*} [NormedCommRing R] [IsUltrametricDist R] [CompleteSpace R]
+
+noncomputable instance instCommRing : CommRing (WeakAmiceRing R) where
+  mul_comm f g := toAmice_injective <| by rw [toAmice_mul, toAmice_mul, mul_comm]
+
+noncomputable instance instAlgebra : Algebra R (WeakAmiceRing R) :=
+  .ofModule
+    (fun c f g ↦ toAmice_injective <| by
+      rw [toAmice_mul, toAmice_smul, toAmice_smul, toAmice_mul]
+      exact Algebra.smul_mul_assoc c f.toAmice g.toAmice)
+    fun c f g ↦ toAmice_injective <| by
+      rw [toAmice_mul, toAmice_smul, toAmice_smul, toAmice_mul]
+      exact Algebra.mul_smul_comm c f.toAmice g.toAmice
+
+variable (R) in
+/-- The Amice ring with its weak topology is, as an algebra, the Amice ring. -/
+noncomputable def toAmiceAlgEquiv : WeakAmiceRing R ≃ₐ[R] AmiceRing R :=
+  .ofLinearEquiv (toAmiceLinearEquiv R) toAmice_mul
+
+@[simp]
+theorem toAmiceAlgEquiv_apply (f : WeakAmiceRing R) : toAmiceAlgEquiv R f = f.toAmice := (rfl)
+
+@[simp]
+theorem toAmiceAlgEquiv_symm_apply (f : AmiceRing R) :
+    (toAmiceAlgEquiv R).symm f = ofAmice f := (rfl)
+
+@[simp]
+theorem toAmice_algebraMap (c : R) :
+    (algebraMap R (WeakAmiceRing R) c).toAmice = algebraMap R (AmiceRing R) c :=
+  (toAmiceAlgEquiv R).commutes c
+
+@[simp]
+theorem ofAmice_algebraMap (c : R) :
+    ofAmice (algebraMap R (AmiceRing R) c) = algebraMap R (WeakAmiceRing R) c :=
+  (toAmiceAlgEquiv R).symm.commutes c
 
 end Algebra
 
 section Topology
 
-variable {R : Type*} [NormedCommRing R] [IsUltrametricDist R] [CompleteSpace R]
+variable {R : Type*} [SeminormedRing R]
 
 /-- The coefficients as a map to the functions `ℤ → R` with uniform convergence on half-lines. -/
 private def coeffHom : WeakAmiceRing R →+ (ℤ →ᵤ[Set.range (Set.Iio : ℤ → Set ℤ)] R) where
@@ -211,7 +282,7 @@ private theorem coeffHom_injective : Function.Injective (coeffHom (R := R)) :=
 instance : IsUniformAddGroup (WeakAmiceRing R) :=
   IsUniformAddGroup.comap coeffHom
 
-instance : T2Space (WeakAmiceRing R) := by
+instance {R : Type*} [NormedRing R] : T2Space (WeakAmiceRing R) := by
   have := UniformOnFun.t2Space_of_covering (β := R)
     ((Set.sUnion_range (Set.Iio : ℤ → Set ℤ)).trans Set.iUnion_Iio)
   exact (IsUniformEmbedding.mk isUniformInducing_coeffHom coeffHom_injective).isEmbedding.t2Space
@@ -255,7 +326,8 @@ theorem hasBasis_nhds_zero :
 
 /-- If the topology of `R` is `J`-adic, the series whose coefficients in degrees `< N` all lie in
 `J ^ m` form a basis of weak neighbourhoods of zero. -/
-theorem hasBasis_nhds_zero_of_isAdic {J : Ideal R} (hJ : IsAdic J) :
+theorem hasBasis_nhds_zero_of_isAdic {R : Type*} [SeminormedCommRing R] {J : Ideal R}
+    (hJ : IsAdic J) :
     (𝓝 (0 : WeakAmiceRing R)).HasBasis (fun _ : ℤ × ℕ ↦ True)
       fun q ↦ {f | ∀ n < q.1, (f.toAmice : ℤ → R) n ∈ J ^ q.2} :=
   hasBasis_nhds_zero_of_basis hJ.hasBasis_nhds_zero
@@ -270,8 +342,9 @@ theorem tendsto_zero_iff {ι : Type*} {l : Filter ι} {f : ι → WeakAmiceRing 
 /-- **Weak convergence through reductions**: if the topology of `R` is `J`-adic, a family of series
 tends weakly to zero exactly when, for every `m`, the `X`-adic orders of its reductions in
 `(R ⧸ J ^ m)⸨X⸩` tend to infinity. -/
-theorem tendsto_zero_iff_orderTop_reduction {J : Ideal R} (hJ : IsAdic J) {ι : Type*}
-    {l : Filter ι} {f : ι → WeakAmiceRing R} :
+theorem tendsto_zero_iff_orderTop_reduction {R : Type*} [NormedCommRing R] [IsUltrametricDist R]
+    [CompleteSpace R] {J : Ideal R} (hJ : IsAdic J) {ι : Type*} {l : Filter ι}
+    {f : ι → WeakAmiceRing R} :
     Tendsto f l (𝓝 0) ↔ ∀ (m : ℕ) (N : ℤ), ∀ᶠ j in l,
       N ≤ (AmiceRing.reduction (J ^ m) ((isAdic_iff.1 hJ).1 m) (f j).toAmice).orderTop := by
   simp only [(hasBasis_nhds_zero_of_isAdic hJ).tendsto_right_iff, HahnSeries.le_orderTop_iff_forall,
@@ -289,16 +362,15 @@ theorem tendsto_zero_of_tendsto_laurentGaussNorm {ι : Type*} {l : Filter ι}
   tendsto_zero_iff.2 fun _ _ hε ↦ (h.eventually (gt_mem_nhds hε)).mono fun j hj n _ ↦
     (AmiceRing.norm_coe_apply_le_laurentGaussNorm (f j).toAmice n).trans_lt hj
 
-instance : NonarchimedeanAddGroup (WeakAmiceRing R) where
+instance [IsUltrametricDist R] : NonarchimedeanAddGroup (WeakAmiceRing R) where
   is_nonarchimedean U hU := by
-    obtain ⟨⟨N, ε⟩, hε, hU⟩ := hasBasis_nhds_zero.mem_iff.1 hU
+    have hb := hasBasis_nhds_zero_of_basis (R := R) Metric.nhds_basis_ball
+    obtain ⟨⟨N, ε⟩, hε, hU⟩ := hb.mem_iff.1 hU
     let V : AddSubgroup (WeakAmiceRing R) :=
-      { carrier := {f | ∀ n < N, ‖(f.toAmice : ℤ → R) n‖ < ε}
-        zero_mem' := fun n _ ↦ by simpa using hε
-        add_mem' := fun hf hg n hn ↦
-          (IsUltrametricDist.norm_add_le_max _ _).trans_lt (max_lt (hf n hn) (hg n hn))
-        neg_mem' := fun hf n hn ↦ by simpa using hf n hn }
-    exact ⟨⟨V, V.isOpen_of_mem_nhds (hasBasis_nhds_zero.mem_of_mem (i := (N, ε)) hε)⟩, hU⟩
+      (AddSubgroup.pi (Set.Iio N) fun _ ↦
+        (IsUltrametricDist.ball_openAddSubgroup R hε).toAddSubgroup).comap
+          ((amiceCoeff R).subtype ∘ₗ (toAmiceLinearEquiv R).toLinearMap).toAddMonoidHom
+    exact ⟨⟨V, V.isOpen_of_mem_nhds (hb.mem_of_mem (i := (N, ε)) hε)⟩, hU⟩
 
 /-- Scalar multiplication is jointly continuous for the weak topology. No bound on the norm of the
 coefficient ring is needed, because the coefficients of each series are bounded. -/
@@ -327,23 +399,11 @@ instance : ContinuousSMul R (WeakAmiceRing R) := by
 
 /-! ### Sums of monomials -/
 
-/-- Monomials of degrees tending to infinity tend weakly to zero, whatever their coefficients. -/
-theorem tendsto_monomial_atTop (c : ℤ → R) :
-    Tendsto (fun n ↦ (ofAmice (monomial n (c n)) : WeakAmiceRing R)) atTop (𝓝 0) := by
-  refine tendsto_zero_iff.2 fun N ε hε ↦ (eventually_ge_atTop N).mono fun k hk n hn ↦ ?_
-  simpa [Pi.single_eq_of_ne (hn.trans_le hk).ne] using hε
-
-/-- **The variable `t` is topologically nilpotent** for the weak topology, although all its powers
-have Gauss norm `‖1‖`. -/
-theorem isTopologicallyNilpotent_monomial_one_one :
-    IsTopologicallyNilpotent (ofAmice (monomial 1 1) : WeakAmiceRing R) := by
-  refine ((tendsto_monomial_atTop fun _ ↦ (1 : R)).comp tendsto_natCast_atTop_atTop).congr
-    fun n ↦ WeakAmiceRing.ext fun k ↦ ?_
-  simp
-
-/-- **Every series is the weak sum of its monomials**: `f = ∑_{n ∈ ℤ} aₙ tⁿ`. -/
-theorem hasSum_monomial (f : WeakAmiceRing R) :
-    HasSum (fun n ↦ (ofAmice (monomial n ((f.toAmice : ℤ → R) n)) : WeakAmiceRing R)) f := by
+/-- Every series is the weak sum of its terms, stated without the multiplication of the Amice ring,
+which exists only for complete ultrametric coefficients; see `hasSum_monomial`. -/
+private theorem hasSum_single (f : WeakAmiceRing R) :
+    HasSum (fun n ↦ (ofAmice ⟨Pi.single n ((f.toAmice : ℤ → R) n), single_mem_amiceCoeff n _⟩ :
+      WeakAmiceRing R)) f := by
   classical
   refine tendsto_sub_nhds_zero_iff.1 <| tendsto_zero_iff.2 fun N ε hε ↦ ?_
   -- The coefficients of degree at most `M` are small, and those between `M` and `N` are finitely
@@ -351,12 +411,8 @@ theorem hasSum_monomial (f : WeakAmiceRing R) :
   obtain ⟨M, hM⟩ := eventually_atBot.1 <| (mem_amiceCoeff.1 f.toAmice.property).2.eventually
     (Metric.ball_mem_nhds 0 hε)
   filter_upwards [eventually_ge_atTop (Finset.Ioo M N)] with s hs n hn
-  have hsum : (((∑ i ∈ s, (ofAmice (monomial i ((f.toAmice : ℤ → R) i)) : WeakAmiceRing R)) -
-      f).toAmice : ℤ → R) n = if n ∈ s then 0 else -(f.toAmice : ℤ → R) n := by
-    simp only [toAmice_sub, toAmice_sum, Submodule.coe_sub, Submodule.coe_sum, coe_monomial,
-      Pi.sub_apply, Finset.sum_apply, Finset.sum_pi_single]
-    split_ifs <;> simp
-  rw [hsum]
+  simp only [toAmice_sub, toAmice_sum, Submodule.coe_sub, Submodule.coe_sum, Pi.sub_apply,
+    Finset.sum_apply, Finset.sum_pi_single]
   split_ifs with hns
   · simpa using hε
   · have hnM : n ≤ M := not_lt.1 fun h ↦ hns (hs (Finset.mem_Ioo.2 ⟨h, hn⟩))
@@ -366,14 +422,40 @@ theorem hasSum_monomial (f : WeakAmiceRing R) :
 theorem dense_finite_support :
     Dense {f : WeakAmiceRing R | (Function.support (f.toAmice : ℤ → R)).Finite} := by
   classical
-  refine fun f ↦ mem_closure_of_tendsto (hasSum_monomial f) (.of_forall fun s ↦ ?_)
+  refine fun f ↦ mem_closure_of_tendsto (hasSum_single f) (.of_forall fun s ↦ ?_)
   refine s.finite_toSet.subset fun n hn ↦ ?_
   contrapose! hn
-  simp only [toAmice_sum, Submodule.coe_sum, coe_monomial, Function.mem_support, not_not,
-    Finset.sum_apply, Finset.sum_pi_single, ite_eq_right (Finset.mem_coe.not.1 hn)]
+  simp only [toAmice_sum, Submodule.coe_sum, Function.mem_support, not_not, Finset.sum_apply,
+    Finset.sum_pi_single, ite_eq_right (Finset.mem_coe.not.1 hn)]
+
+section Monomial
+
+variable [IsUltrametricDist R] [CompleteSpace R]
+
+/-- Monomials of degrees tending to infinity tend weakly to zero, whatever their coefficients. -/
+theorem tendsto_monomial_atTop (c : ℤ → R) :
+    Tendsto (fun n ↦ (ofAmice (monomial n (c n)) : WeakAmiceRing R)) atTop (𝓝 0) := by
+  refine tendsto_zero_iff.2 fun N ε hε ↦ (eventually_ge_atTop N).mono fun k hk n hn ↦ ?_
+  simpa [Pi.single_eq_of_ne (hn.trans_le hk).ne] using hε
+
+/-- **Every series is the weak sum of its monomials**: `f = ∑_{n ∈ ℤ} aₙ tⁿ`. -/
+theorem hasSum_monomial (f : WeakAmiceRing R) :
+    HasSum (fun n ↦ (ofAmice (monomial n ((f.toAmice : ℤ → R) n)) : WeakAmiceRing R)) f :=
+  (hasSum_single f).congr_fun fun n ↦ WeakAmiceRing.ext fun k ↦ by simp
+
+end Monomial
+
+/-- **The variable `t` is topologically nilpotent** for the weak topology, although all its powers
+have Gauss norm `‖1‖`. -/
+theorem isTopologicallyNilpotent_monomial_one_one {R : Type*} [NormedRing R] [IsUltrametricDist R]
+    [CompleteSpace R] : IsTopologicallyNilpotent (ofAmice (monomial 1 1) : WeakAmiceRing R) := by
+  refine ((tendsto_monomial_atTop fun _ ↦ (1 : R)).comp tendsto_natCast_atTop_atTop).congr
+    fun n ↦ WeakAmiceRing.ext fun k ↦ ?_
+  simp
 
 /-- **A continuous homomorphism is determined by its values on constants and on `t`.** -/
-theorem ringHom_ext {A : Type*} [Semiring A] [TopologicalSpace A] [T2Space A]
+theorem ringHom_ext {R : Type*} [NormedCommRing R] [IsUltrametricDist R] [CompleteSpace R]
+    {A : Type*} [Semiring A] [TopologicalSpace A] [T2Space A]
     {φ ψ : WeakAmiceRing R →+* A} (hφ : Continuous φ) (hψ : Continuous ψ)
     (hC : ∀ c : R, φ (algebraMap R _ c) = ψ (algebraMap R _ c))
     (ht : φ (ofAmice (monomial 1 1)) = ψ (ofAmice (monomial 1 1))) : φ = ψ := by
@@ -396,7 +478,9 @@ theorem ringHom_ext {A : Type*} [Semiring A] [TopologicalSpace A] [T2Space A]
 
 /-! ### Multiplication and completeness -/
 
-section Bounded
+section Mul
+
+variable {R : Type*} [NormedRing R] [IsUltrametricDist R] [CompleteSpace R]
 
 /-- The estimate behind continuity of multiplication: a product is small in degrees `< N` if one
 factor is small in degrees `< M` and the other in degrees `< N - M`. -/
@@ -421,18 +505,24 @@ instance : IsTopologicalRing (WeakAmiceRing R) := by
   have hlt {ε : ℝ} (hε : 0 < ε) : C * (ε / (2 * C)) < ε := by
     rw [show C * (ε / (2 * C)) = ε / 2 by field_simp]
     exact half_lt_self hε
-  have hleft (f : WeakAmiceRing R) : Tendsto (f * ·) (𝓝 0) (𝓝 0) := by
-    refine tendsto_zero_iff.2 fun N ε hε ↦ ?_
-    have hδ : 0 < ε / (2 * C) := by positivity
+  -- The coefficients of a fixed series are small below some degree.
+  have hsmall (f : WeakAmiceRing R) {δ : ℝ} (hδ : 0 < δ) :
+      ∃ M : ℤ, ∀ n < M, ‖(f.toAmice : ℤ → R) n‖ ≤ δ := by
     obtain ⟨M, hM⟩ := eventually_atBot.1 <| (mem_amiceCoeff.1 f.toAmice.property).2.eventually
       (Metric.ball_mem_nhds 0 hδ)
+    exact ⟨M, fun n hn ↦ (mem_ball_zero_iff.1 (hM n hn.le)).le⟩
+  refine .of_addGroup_of_nhds_zero ?_ (fun f ↦ ?_) fun f ↦ ?_ <;>
+    refine tendsto_zero_iff.2 fun N ε hε ↦ ?_ <;>
+    have hδ : 0 < ε / (2 * C) := by positivity
+  rotate_left
+  · obtain ⟨M, hM⟩ := hsmall f hδ
     filter_upwards [tendsto_zero_iff.1 tendsto_id (N - M) _ hδ] with g hg n hn
-    exact (norm_coe_mul_apply_le (f := f.toAmice) (g := g.toAmice) hδ.le hC
-      (fun k hk ↦ (mem_ball_zero_iff.1 (hM k hk.le)).le) (fun k hk ↦ (hg k hk).le) hn).trans_lt
-      (hlt hε)
-  refine .of_addGroup_of_nhds_zero ?_ hleft fun f ↦ by simpa only [mul_comm] using hleft f
-  refine tendsto_zero_iff.2 fun N ε hε ↦ ?_
-  have hδ : 0 < ε / (2 * C) := by positivity
+    exact (norm_coe_mul_apply_le (f := f.toAmice) (g := g.toAmice) hδ.le hC hM
+      (fun k hk ↦ (hg k hk).le) hn).trans_lt (hlt hε)
+  · obtain ⟨M, hM⟩ := hsmall f hδ
+    filter_upwards [tendsto_zero_iff.1 tendsto_id (N - M) _ hδ] with g hg n hn
+    exact (norm_coe_mul_apply_le (f := g.toAmice) (g := f.toAmice) hδ.le hC
+      (fun k hk ↦ (hg k hk).le) (by simpa using hM) hn).trans_lt (hlt hε)
   filter_upwards [(tendsto_zero_iff.1 tendsto_id 0 _ hδ).prod_mk
     (tendsto_zero_iff.1 tendsto_id N _ hδ)] with q hq n hn
   exact (norm_coe_mul_apply_le (f := q.1.toAmice) (g := q.2.toAmice) hδ.le hC
@@ -441,9 +531,11 @@ instance : IsTopologicalRing (WeakAmiceRing R) := by
 instance : NonarchimedeanRing (WeakAmiceRing R) where
   is_nonarchimedean := NonarchimedeanAddGroup.is_nonarchimedean
 
-/-- **The Amice ring is complete for the weak topology** when the norm of the coefficients is
-bounded. -/
-instance : CompleteSpace (WeakAmiceRing R) := by
+end Mul
+
+/-- **The Amice ring is complete for the weak topology** when the coefficients are complete and
+their norm is bounded. -/
+instance [CompleteSpace R] [BoundedSpace R] : CompleteSpace (WeakAmiceRing R) := by
   refine isUniformInducing_coeffHom.completeSpace (IsClosed.isComplete ?_)
   refine isClosed_iff_clusterPt.2 fun a ha ↦ ?_
   -- `a` is a limit, uniform on the negative half-line, of families tending to zero at `-∞`.
@@ -461,8 +553,6 @@ instance : CompleteSpace (WeakAmiceRing R) := by
   obtain ⟨C, -, hC⟩ := exists_pos_forall_norm_le R
   refine ⟨ofAmice ⟨_, mem_amiceCoeff.2 ⟨⟨C, Set.forall_mem_range.2 fun n ↦ hC _⟩, ha₀⟩⟩, ?_⟩
   exact (UniformOnFun.toFun _).injective (toFun_coeffHom _)
-
-end Bounded
 
 end Topology
 
@@ -510,11 +600,8 @@ theorem existsUnique_reduction_eq {J : Ideal R} (hJ : IsAdic J) (x : ∀ m : ℕ
     rw [← hle hmk (g k) (hg k), coeff_reduction, coeff_reduction, eq_comm,
       Ideal.Quotient.mk_eq_mk_iff_sub_mem]
     exact hk
-  refine ⟨f.toAmice, hfx, fun f' hf' ↦ IsConvolutionRing.ext fun n ↦ ?_⟩
-  -- The coefficients of `f' - f` lie in every power of `J`, hence in every neighbourhood of `0`.
-  refine sub_eq_zero.1 <| by_contra fun h ↦ ?_
-  obtain ⟨m, -, hm⟩ := hJ.hasBasis_nhds_zero.mem_iff.1 (compl_singleton_mem_nhds (Ne.symm h))
-  refine hm (Ideal.Quotient.eq.1 ?_) rfl
+  have : IsHausdorff J R := hJ.isHausdorff_iff.2 inferInstance
+  refine ⟨f.toAmice, hfx, fun f' hf' ↦ Subtype.ext <| IsHausdorff.funext' J fun m n ↦ ?_⟩
   simpa only [coeff_reduction] using
     congrArg (fun y : (R ⧸ J ^ m)⸨X⸩ ↦ y.coeff n) ((hf' m).trans (hfx m).symm)
 
