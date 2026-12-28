@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.Padics.GeneralLinearGroup.Iwahori.Normalizer
 public import TauCeti.RepresentationTheory.OfGL
 public import Mathlib.RepresentationTheory.Irreducible
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
+import TauCeti.RepresentationTheory.Intertwining.Conj
 import TauCeti.RepresentationTheory.Irreducible.Spanning
 
 /-!
@@ -37,8 +38,12 @@ such as a trivial action of `ℓ` is imposed. At `ℓ = 2` all Iwahori character
 (`TauCeti.iwahoriCharacter_two`), so the irreducibility criterion for `normalizerRep` never applies
 and the one-dimensional representations, on which `-2` acts by `a²`, are the relevant ones.
 
-Over an algebraic closure of `𝔽_ℓ`, these are all the irreducible smooth representations of
-`N(U₀(ℓ))` (BCDT, §1.3); that completeness statement is not proved here.
+Both families are classified up to isomorphism: the extension of `χ_{m,m}` is determined by `m`
+modulo `ℓ - 1` and by `a`, and `normalizerRep ℓ k m₁ m₂ a` up to equivalence by `a` and the
+unordered pair `{m₁, m₂}` modulo `ℓ - 1`. Over an algebraically closed field these are all the
+irreducible smooth representations of `N(U₀(ℓ))` (BCDT, §1.3); this is
+`Representation.IsIrreducible.exists_nonempty_equiv_normalizerCharacter_or_normalizerRep`, in
+`TauCeti.NumberTheory.Padics.GeneralLinearGroup.Iwahori.Classification`.
 
 ## Main definitions
 
@@ -58,6 +63,10 @@ Over an algebraic closure of `𝔽_ℓ`, these are all the irreducible smooth re
 * `TauCeti.GL2Iwahori.normalizerRep_atkinLehner_sq`: `-ℓ = w_ℓ²` acts on `normalizerRep` by `a`.
 * `TauCeti.GL2Iwahori.isIrreducible_ofGL_normalizerRep`: for `m₁ ≢ m₂` modulo `ℓ - 1`,
   `normalizerRep` is irreducible.
+* `TauCeti.GL2Iwahori.normalizerCharacter_eq_normalizerCharacter_iff`: the extensions of
+  `χ_{m,m}` up to equality.
+* `TauCeti.GL2Iwahori.nonempty_equiv_ofGL_normalizerRep_iff`: the representations `normalizerRep`
+  up to equivalence.
 
 ## References
 
@@ -114,6 +123,19 @@ theorem normalizerCharacter_atkinLehner {m : ℤ} {a : kˣ} :
 theorem normalizerCharacter_atkinLehner_sq {m : ℤ} {a : kˣ} :
     normalizerCharacter ℓ k m a (⟨atkinLehner ℓ, atkinLehner_mem_normalizer ℓ⟩ ^ 2) = a ^ 2 := by
   rw [map_pow, normalizerCharacter_atkinLehner]
+
+/-- **The extensions of `χ_{m,m}` up to equality**: the extensions of `χ_{m,m}` and `χ_{m',m'}`
+sending `w_ℓ` to `a` and `a'` coincide exactly when `m ≡ m'` modulo `ℓ - 1` and `a = a'`. -/
+theorem normalizerCharacter_eq_normalizerCharacter_iff {m m' : ℤ} {a a' : kˣ} :
+    normalizerCharacter ℓ k m a = normalizerCharacter ℓ k m' a' ↔
+      m ≡ m' [ZMOD (ℓ - 1 : ℕ)] ∧ a = a' := by
+  refine ⟨fun h ↦ ⟨?_, ?_⟩, fun ⟨hm, ha⟩ ↦ ?_⟩
+  · have : iwahoriCharacter ℓ k m m = iwahoriCharacter ℓ k m' m' := MonoidHom.ext fun γ ↦ by
+      simpa using congr($h (Subgroup.inclusion Subgroup.le_normalizer (mulEquiv ℓ γ)))
+    exact (iwahoriCharacter_eq_iwahoriCharacter_iff.mp this).1
+  · simpa using congr($h ⟨atkinLehner ℓ, atkinLehner_mem_normalizer ℓ⟩)
+  · subst ha
+    exact normalizer_hom_ext (fun u ↦ by simp [iwahoriCharacter_eq_of_modEq hm hm]) (by simp)
 
 variable (k) in
 /-- The matrix `!![0, a; 1, 0]` by which `w_ℓ` acts in `TauCeti.GL2Iwahori.normalizerRep`. -/
@@ -204,6 +226,96 @@ theorem normalizerRep_swap (m₁ m₂ : ℤ) (a : kˣ) (g : GL2IwahoriNormalizer
       eq_inv_mul_iff_mul_eq]
     ext i j
     rw [Units.val_mul, Units.val_mul, hM, coe_normalizerRep_atkinLehner]
+
+/-- `normalizerRep` only depends on the exponents modulo `ℓ - 1`. -/
+theorem normalizerRep_eq_of_modEq {m₁ m₂ m₁' m₂' : ℤ} (h₁ : m₁ ≡ m₁' [ZMOD (ℓ - 1 : ℕ)])
+    (h₂ : m₂ ≡ m₂' [ZMOD (ℓ - 1 : ℕ)]) (a : kˣ) :
+    normalizerRep ℓ k m₁ m₂ a = normalizerRep ℓ k m₁' m₂' a :=
+  normalizer_hom_ext (fun u ↦ Units.ext (by
+    rw [coe_normalizerRep_inclusion, coe_normalizerRep_inclusion,
+      iwahoriCharacter_eq_of_modEq h₁ h₂, iwahoriCharacter_eq_of_modEq h₂ h₁]))
+    (Units.ext (by rw [coe_normalizerRep_atkinLehner, coe_normalizerRep_atkinLehner]))
+
+/-- **Exchanging the exponents gives an equivalent representation**: the image `!![0, a; 1, 0]` of
+`w_ℓ` conjugates `normalizerRep ℓ k m₁ m₂ a` into `normalizerRep ℓ k m₂ m₁ a`
+(`TauCeti.GL2Iwahori.normalizerRep_swap`). -/
+theorem nonempty_equiv_ofGL_normalizerRep_swap (m₁ m₂ : ℤ) (a : kˣ) :
+    Nonempty ((Representation.ofGL (normalizerRep ℓ k m₁ m₂ a)).Equiv
+      (Representation.ofGL (normalizerRep ℓ k m₂ m₁ a))) := by
+  set M := normalizerRep ℓ k m₁ m₂ a ⟨atkinLehner ℓ, atkinLehner_mem_normalizer ℓ⟩
+  have hswap : (MulAut.conj M⁻¹).toMonoidHom.comp (normalizerRep ℓ k m₁ m₂ a) =
+      normalizerRep ℓ k m₂ m₁ a :=
+    MonoidHom.ext fun g ↦ by simp [M, normalizerRep_swap m₁ m₂ a g]
+  have e := (Representation.ofGL (MonoidHom.id (GL (Fin 2) k))).compConjEquiv
+    (normalizerRep ℓ k m₁ m₂ a) M⁻¹
+  rw [← Representation.ofGL_comp, ← Representation.ofGL_comp, MonoidHom.id_comp,
+    MonoidHom.id_comp, hswap] at e
+  exact ⟨e⟩
+
+/-- The Iwahori eigencharacters of `normalizerRep ℓ k m₁ m₂ a` are `χ_{m₁,m₂}` and `χ_{m₂,m₁}`: a
+nonzero vector on which `U₀(ℓ)` acts by a character `ψ` forces `ψ` to be one of them. -/
+theorem eq_or_eq_of_ofGL_normalizerRep_apply_eq_smul {m₁ m₂ : ℤ} {a : kˣ}
+    {ψ : iwahori (Fin 2) ℤ_[ℓ] →* kˣ} {x : Fin 2 → k} (hx : x ≠ 0)
+    (h : ∀ u : GL2Iwahori ℓ, Representation.ofGL (normalizerRep ℓ k m₁ m₂ a)
+      (Subgroup.inclusion Subgroup.le_normalizer u) x = (ψ ((mulEquiv ℓ).symm u) : k) • x) :
+    ψ = iwahoriCharacter ℓ k m₁ m₂ ∨ ψ = iwahoriCharacter ℓ k m₂ m₁ := by
+  -- Compare the coordinate `i` where `x` does not vanish.
+  have key (i : Fin 2) (hi : x i ≠ 0) (χ : iwahori (Fin 2) ℤ_[ℓ] →* kˣ)
+      (hχ : ∀ u, ![(iwahoriCharacter ℓ k m₁ m₂ ((mulEquiv ℓ).symm u) : k),
+        (iwahoriCharacter ℓ k m₂ m₁ ((mulEquiv ℓ).symm u) : k)] i =
+          χ ((mulEquiv ℓ).symm u)) : ψ = χ := MonoidHom.ext fun γ ↦ Units.ext <| by
+    have := congrFun (h (mulEquiv ℓ γ)) i
+    simp only [Representation.ofGL_apply, coe_normalizerRep_inclusion, Matrix.toLin'_apply',
+      Matrix.mulVecLin_apply, mulVec_diagonal, Pi.smul_apply, smul_eq_mul] at this
+    rw [hχ, MulEquiv.symm_apply_apply] at this
+    exact (mul_right_cancel₀ hi this).symm
+  obtain ⟨i, hi⟩ := Function.ne_iff.mp hx
+  fin_cases i
+  · exact .inl (key 0 hi _ fun u ↦ by simp)
+  · exact .inr (key 1 hi _ fun u ↦ by simp)
+
+/-- **The isomorphism classes of the representations `normalizerRep`**: `normalizerRep ℓ k m₁ m₂ a`
+and `normalizerRep ℓ k m₁' m₂' a'` are equivalent exactly when `a = a'` and the pairs `{m₁, m₂}`
+and `{m₁', m₂'}` agree modulo `ℓ - 1`. The scalar `a`, by which `-ℓ = w_ℓ²` acts, is recovered
+from the representation, as is the unordered pair of Iwahori eigencharacters. -/
+theorem nonempty_equiv_ofGL_normalizerRep_iff {m₁ m₂ m₁' m₂' : ℤ} {a a' : kˣ} :
+    Nonempty ((Representation.ofGL (normalizerRep ℓ k m₁ m₂ a)).Equiv
+      (Representation.ofGL (normalizerRep ℓ k m₁' m₂' a'))) ↔
+      a = a' ∧ (m₁ ≡ m₁' [ZMOD (ℓ - 1 : ℕ)] ∧ m₂ ≡ m₂' [ZMOD (ℓ - 1 : ℕ)] ∨
+        m₁ ≡ m₂' [ZMOD (ℓ - 1 : ℕ)] ∧ m₂ ≡ m₁' [ZMOD (ℓ - 1 : ℕ)]) := by
+  refine ⟨fun ⟨e⟩ ↦ ?_, ?_⟩
+  · have he (g : GL2IwahoriNormalizer ℓ) (y : Fin 2 → k) :
+        e (Representation.ofGL (normalizerRep ℓ k m₁ m₂ a) g y) =
+          Representation.ofGL (normalizerRep ℓ k m₁' m₂' a') g (e y) :=
+      Representation.IntertwiningMap.isIntertwining _ _ e.toIntertwiningMap g y
+    have hx : e (Pi.single 0 1) ≠ 0 :=
+      (map_ne_zero_iff e (EquivLike.injective e)).mpr (Pi.single_ne_zero_iff.mpr one_ne_zero)
+    refine ⟨Units.ext ?_, ?_⟩
+    · -- `-ℓ = w_ℓ²` acts by `a` and by `a'`.
+      have hs (c : k) (y : Fin 2 → k) : Matrix.scalar (Fin 2) c *ᵥ y = c • y := by
+        ext i
+        simp [Matrix.scalar_apply, mulVec_diagonal]
+      have := he (⟨atkinLehner ℓ, atkinLehner_mem_normalizer ℓ⟩ ^ 2) (Pi.single 0 1)
+      rw [Representation.ofGL_apply, Representation.ofGL_apply, normalizerRep_atkinLehner_sq,
+        normalizerRep_atkinLehner_sq, GeneralLinearGroup.coe_scalar,
+        GeneralLinearGroup.coe_scalar, Matrix.toLin'_apply', Matrix.toLin'_apply',
+        Matrix.mulVecLin_apply, Matrix.mulVecLin_apply, hs, hs, map_smul] at this
+      exact smul_left_injective k hx this
+    · -- `U₀(ℓ)` acts on `e (Pi.single 0 1)` by `χ_{m₁,m₂}`.
+      have hψ := eq_or_eq_of_ofGL_normalizerRep_apply_eq_smul (m₁ := m₁') (m₂ := m₂') (a := a')
+        (ψ := iwahoriCharacter ℓ k m₁ m₂) hx fun u ↦ by
+          rw [← he, ← map_smul]
+          congr 1
+          ext i
+          fin_cases i <;> simp [Matrix.toLin'_apply', mulVec_diagonal]
+      rcases hψ with hψ | hψ
+      · exact .inl (iwahoriCharacter_eq_iwahoriCharacter_iff.mp hψ)
+      · exact .inr (iwahoriCharacter_eq_iwahoriCharacter_iff.mp hψ)
+  · rintro ⟨rfl, ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩⟩
+    · rw [normalizerRep_eq_of_modEq h₁ h₂]
+      exact ⟨.refl _⟩
+    · rw [← normalizerRep_eq_of_modEq h₂ h₁]
+      exact nonempty_equiv_ofGL_normalizerRep_swap m₁ m₂ a
 
 /-- When `m₁ ≢ m₂` modulo `ℓ - 1`, some element of `U₀(ℓ)` separates `χ_{m₁,m₂}` and
 `χ_{m₂,m₁}`. -/
