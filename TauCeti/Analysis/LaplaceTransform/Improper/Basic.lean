@@ -11,6 +11,7 @@ import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.Calculus.HalfLinePrimitive
 import TauCeti.Analysis.Normed.Group.Bounded
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
+import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.Exp.Complex
 import TauCeti.MeasureTheory.Integral.Exp.Decay
@@ -55,6 +56,8 @@ convention, and they would converge.
   at every `s`, to its truncation at `T`.
 * `IntervalIntegrable.intervalIntegral_cexp_neg_mul_smul_eq_add`: the integration by parts that
   writes the truncated integral at `s` through `φ`.
+* `TauCeti.HasImproperLaplace.exists_norm_intervalIntegral_le_mul_exp`: convergence at `s₀` with
+  `Re s₀ > 0` bounds the primitive `∫₀^t f(u) du` by a constant times `e^{Re(s₀) t}`.
 * `MeasureTheory.LocallyIntegrableOn.exists_hasLaplace_primitive`: the representation of the
   improper transform at `s` through the absolutely convergent transform of `φ` at `s - s₀`, when
   `‖φ(t)‖ ≤ C e^{σt}` and `Re (s - s₀) > σ`.
@@ -340,6 +343,40 @@ theorem _root_.IntervalIntegrable.intervalIntegral_cexp_neg_mul_smul_eq_add {T :
   refine intervalIntegral.integral_congr fun t _ ↦ ?_
   have hexp_add : -(s - s₀) * t + -s₀ * t = -s * t := by ring
   simp only [smul_smul, ← Complex.exp_add, hexp_add]
+
+/-- If the improper Laplace integral of `f` converges at `s₀` with `Re s₀ > 0`, then the primitive
+`t ↦ ∫₀^t f(u) du` is at most a constant times `e^{Re(s₀) t}` on `[0, ∞)`. -/
+theorem HasImproperLaplace.exists_norm_intervalIntegral_le_mul_exp
+    (h : HasImproperLaplace f s₀ F) (hs₀ : 0 < s₀.re) :
+    ∃ C : ℝ, ∀ t : ℝ, 0 ≤ t → ‖∫ u in (0 : ℝ)..t, f u‖ ≤ C * Real.exp (s₀.re * t) := by
+  obtain ⟨C, hC⟩ := h.exists_norm_primitive_le
+  refine ⟨C + ‖s₀‖ * (C / s₀.re), fun t ht ↦ ?_⟩
+  have hC0 : 0 ≤ C := (norm_nonneg _).trans (hC 0 le_rfl)
+  have hexp (u : ℝ) : ‖Complex.exp (-(0 - s₀) * u)‖ = Real.exp (s₀.re * u) := by
+    simp [Complex.norm_exp]
+  have hparts := (h.locallyIntegrableOn.integrableOn_uIcc_of_Ici ht).intervalIntegrable
+    |>.intervalIntegral_cexp_neg_mul_smul_eq_add 0 s₀ ht
+  have hint : ‖∫ u in (0 : ℝ)..t, Complex.exp (-(0 - s₀) * u) •
+      ∫ v in (0 : ℝ)..u, Complex.exp (-s₀ * v) • f v‖ ≤ C / s₀.re * Real.exp (s₀.re * t) := by
+    calc _ ≤ ∫ u in (0 : ℝ)..t, C * Real.exp (s₀.re * u) :=
+          intervalIntegral.norm_integral_le_of_norm_le ht
+            (ae_of_all _ fun u hu ↦ by
+              rw [norm_smul, hexp, mul_comm]
+              gcongr
+              exact hC u hu.1.le)
+            ((by fun_prop : Continuous fun u ↦ C * Real.exp (s₀.re * u)).intervalIntegrable _ _)
+      _ = C / s₀.re * (Real.exp (s₀.re * t) - 1) := by
+          rw [intervalIntegral.integral_const_mul, integral_exp_mul hs₀.ne', mul_zero,
+            Real.exp_zero]
+          ring
+      _ ≤ _ := by gcongr; linarith
+  simp only [neg_zero, zero_mul, Complex.exp_zero, one_smul] at hparts
+  rw [hparts]
+  refine (norm_add_le _ _).trans ?_
+  rw [norm_smul, norm_smul, hexp, zero_sub, norm_neg, add_mul, mul_assoc ‖s₀‖, mul_comm C]
+  rw [zero_sub] at hint
+  gcongr
+  exact hC t ht
 
 /-- **The fundamental representation, under a growth bound.** If `f` is locally integrable on
 `[0, ∞)` and its primitive `φ(t) = ∫₀^t e^{-s₀u} f(u) du` satisfies `‖φ(t)‖ ≤ C e^{σt}` for
