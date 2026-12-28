@@ -12,8 +12,8 @@ import TauCeti.Analysis.Convex.Measure
 import TauCeti.Analysis.Normed.Module.FiniteDimension.EquivalentNorms
 import TauCeti.MeasureTheory.Function.L2Space.BilinForm
 import TauCeti.NumericalAnalysis.FiniteElement.CellwiseEnergy
-import TauCeti.NumericalAnalysis.FiniteElement.InverseEstimate
 import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Interpolation
+import TauCeti.NumericalAnalysis.FiniteElement.PolynomialNorm
 
 /-!
 # Lifting polynomial moments by cell bubbles
@@ -28,7 +28,7 @@ The weighted mass matrix is positive definite because the bubble is positive in 
 open cell. Pulling both sides of the moment equation back to the reference simplex
 cancels the volume factor. The cell estimate in `Affine.Simplex.exists_bubble_moment_lifting`
 is therefore independent of shape. On shape-regular meshes,
-`TauCeti.SimplicialMesh.exists_bubble_lifting_starProjection_eq` gives a uniform L² bound
+`TauCeti.SimplicialMesh.exists_lifting_starProjection_brokenPolyLp_eq` gives a uniform L² bound
 and a gradient estimate with one inverse cell diameter per cell. If `S q` is a smoothed
 pressure, adding the lift of `q - S q` to `S q` restores all the moments of `q`.
 
@@ -84,10 +84,9 @@ private theorem exists_bubble_moment_map (k : ℕ) :
   let B : P k →ₗ[ℝ] S :=
     ((LinearMap.mul ℝ (E → ℝ) b).comp (P k).subtype).codRestrict S fun q ↦
       mul_mem_polynomialsDegLE (K.bubble_mem_polynomialsDegLE _) q.property
-  have hm (q : S) : MemLp q.val 2 (volume.restrict K.closedInterior) :=
-    ContinuousOn.memLp_restrict_of_subset_isCompact
-      (contDiff_of_mem_polynomialsDegLE (n := 0) q.property).continuous.continuousOn
-      K.isCompact_closedInterior K.isClosed_closedInterior.measurableSet subset_rfl 2
+  have hm (q : S) : MemLp q.val 2 (volume.restrict K.closedInterior) := by
+    simpa only [EuclideanSpace.euclideanHausdorffMeasure_eq_volume] using
+      K.memLp_euclideanHausdorffMeasure_of_mem_polynomialsDegLE q.property 2
   let G := S.subtype.integralMulBilinForm hm
   let A : P k →ₗ[ℝ] Dual ℝ (P k) := G.compl₁₂ B J
   have hA (p q : P k) :
@@ -99,11 +98,10 @@ private theorem exists_bubble_moment_map (k : ℕ) :
     apply Subtype.ext
     apply K.eq_zero_of_setIntegral_bubble_mul_self_eq_zero p.property
     rw [← hA, hp, LinearMap.zero_apply]
-  have hsurj := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
-    (f := A) Subspace.dual_finrank_eq.symm).mp hinj
-  let e := LinearEquiv.ofBijective A ⟨hinj, hsurj⟩
+  let e := A.linearEquivOfInjective hinj Subspace.dual_finrank_eq.symm
   refine ⟨e.symm.toLinearMap.comp (G.compl₁₂ J J), fun w q ↦ ?_⟩
-  have he (y) : A (e.symm y) = y := e.apply_symm_apply y
+  have he (y) : A (e.symm y) = y := by
+    simpa only [e, LinearMap.linearEquivOfInjective_apply] using e.apply_symm_apply y
   rw [← hA, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, he]
   exact S.subtype.integralMulBilinForm_apply hm (J w) (J q)
 
@@ -114,10 +112,9 @@ private theorem exists_lpNorm_bubble_moment_map_le (k : ℕ) (p : ℝ≥0∞) [F
       ∀ w, lpNorm (T w).val p (volume.restrict K.closedInterior) ≤
         C * lpNorm w.val p (volume.restrict K.closedInterior) := by
   obtain ⟨T, hT⟩ := K.exists_bubble_moment_map k
-  have hm (w : P k) : MemLp w.val p (volume.restrict K.closedInterior) :=
-    ContinuousOn.memLp_restrict_of_subset_isCompact
-      (contDiff_of_mem_polynomialsDegLE (n := 0) w.property).continuous.continuousOn
-      K.isCompact_closedInterior K.isClosed_closedInterior.measurableSet subset_rfl p
+  have hm (w : P k) : MemLp w.val p (volume.restrict K.closedInterior) := by
+    simpa only [EuclideanSpace.euclideanHausdorffMeasure_eq_volume] using
+      K.memLp_euclideanHausdorffMeasure_of_mem_polynomialsDegLE w.property p
   let J : P k →ₗ[ℝ] Lp ℝ p (volume.restrict K.closedInterior) :=
     { toFun := fun w ↦ (hm w).toLp w.val
       map_add' := fun u v ↦ MemLp.toLp_add (hm u) (hm v)
@@ -152,12 +149,11 @@ theorem exists_bubble_moment_lifting (k : ℕ) (p : ℝ≥0∞) [Fact (1 ≤ p)]
   let e := AffineEquiv.ofBijective (K.cellMap_bijective
     (K.affineSpan_eq_top finrank_euclideanSpace_fin))
   let L := e.polynomialsDegLECongr k
-  let U := L.symm.toLinearMap ∘ₗ T ∘ₗ L.toLinearMap
+  let U := L.symm.conj T
   have hL (w : P k) : w.val ∘ K.cellMap = (L w).val :=
     (e.coe_polynomialsDegLECongr_apply k w).symm
   have hU (w : P k) : (U w).val ∘ K.cellMap = (T (L w)).val := by
-    rw [hL]
-    simp [U]
+    rw [hL, LinearEquiv.conj_apply_apply, LinearEquiv.symm_symm, LinearEquiv.apply_symm_apply]
   refine ⟨U, fun w q ↦ ?_, fun w ↦ ?_⟩
   · rw [K.setIntegral_closedInterior_eq, K.setIntegral_closedInterior_eq
       (fun x ↦ w.val x * q.val x)]
@@ -215,67 +211,7 @@ namespace TauCeti.SimplicialMesh
 
 variable {d : ℕ} [NeZero d] (M : SimplicialMesh d) (k : ℕ)
 
-local notation "E" => EuclideanSpace ℝ (Fin d)
-local notation "P" => polynomialsDegLE (Fin d)
-local notation "H" => W1p volume M.domainOpens 2
-local notation "H₀" => W1p0 volume M.domainOpens 2
-
-private theorem exists_cell_polynomial_map :
-    ∃ F : M.brokenPolyLp 2 k →ₗ[ℝ] (Fin M.numCells → P k),
-      ∀ (w : M.brokenPolyLp 2 k) i,
-        ⇑w.val =ᵐ[volume.restrict (M.cell i).closedInterior] (F w i).val := by
-  let e : M.brokenPoly k ≃ₗ[ℝ] M.brokenPolyLp 2 k :=
-    (Submodule.equivMapOfInjective (M.brokenPolyToLp 2) (M.brokenPolyToLp_injective 2)
-      (M.brokenPoly k)).trans (LinearEquiv.ofEq _ _ (M.brokenPolyLp_def k).symm)
-  let F (i : Fin M.numCells) := (polynomialEvalₗ (Fin d)) ∘ₗ
-    (LinearMap.proj i) ∘ₗ (M.brokenPoly k).subtype ∘ₗ e.symm.toLinearMap
-  have hF (i) (w) : F i w ∈ P k :=
-    (polynomialEvalₗ_mem_polynomialsDegLE_iff _ _ _).2
-      (M.mem_brokenPoly.mp (e.symm w).property i)
-  refine ⟨LinearMap.pi fun i ↦ (F i).codRestrict _ (hF i), fun w i ↦ ?_⟩
-  have hw : M.brokenPolyToLp 2 (e.symm w).val = w.val := by
-    simpa only [e, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
-      Submodule.coe_equivMapOfInjective_apply] using congrArg Subtype.val (e.apply_symm_apply w)
-  rw [← hw]
-  exact M.coeFn_brokenPolyToLp 2 (e.symm w).val i
-
-private theorem exists_cellBubble_mul_map :
-    ∃ A : (Fin M.numCells → P k) →ₗ[ℝ] H₀,
-      ∀ w i, W1p.value (A w : H) =ᵐ[volume.restrict (M.cell i).closedInterior]
-        (M.cell i).bubble (M.affineSpan_cell_eq_top i) * (w i).val := by
-  let B : (Fin M.numCells → P k) →ₗ[ℝ] (E → ℝ) :=
-    ∑ i, LinearMap.mul ℝ (E → ℝ) (M.cellBubble i) ∘ₗ (P k).subtype ∘ₗ LinearMap.proj i
-  have hB (w : Fin M.numCells → P k) (x : E) :
-      B w x = ∑ i, M.cellBubble i x * (w i).val x := by
-    simp [B, LinearMap.sum_apply, Finset.sum_apply]
-  have heq (w) (i) : EqOn (B w)
-      ((M.cell i).bubble (M.affineSpan_cell_eq_top i) * (w i).val)
-      (M.cell i).closedInterior := by
-    intro x hx
-    rw [hB, Finset.sum_eq_single_of_mem i (Finset.mem_univ i), M.cellBubble_of_mem hx,
-      Pi.mul_apply]
-    exact fun j _ hj ↦ by simp [M.eqOn_cellBubble_zero_of_ne hj hx]
-  have hmem (w) : B w ∈ M.lagrangeSpace (d + 1 + k) := by
-    refine M.mem_lagrangeSpace_iff.2 ⟨fun x hx ↦ ?_, fun i ↦
-      ⟨_, mul_mem_polynomialsDegLE ((M.cell i).bubble_mem_polynomialsDegLE _)
-        (w i).property, heq w i⟩⟩
-    rw [hB]
-    exact Finset.sum_eq_zero fun i _ ↦ by
-      rw [M.cellBubble_of_notMem (fun hi ↦ hx (M.closedInterior_subset_domain i hi)), zero_mul]
-  let L := (M.lagrangeEquivW1p (d + 1 + k) 2).toLinearMap ∘ₗ B.codRestrict _ hmem
-  have hzero (w) : (L w : H) ∈ w1p0Submodule volume M.domainOpens 2 := by
-    apply M.coe_lagrangeEquivW1p_mem_w1p0Submodule (by simp)
-    intro x hx
-    rw [LinearMap.codRestrict_apply, hB, Pi.zero_apply]
-    exact Finset.sum_eq_zero fun i _ ↦ by
-      rw [M.eqOn_zero_frontier_of_mem_bubbleSpace (M.cellBubble_mem_bubbleSpace i) hx,
-        Pi.zero_apply, zero_mul]
-  refine ⟨((M.lagrangeSubmoduleW1p _ _ _).subtype.comp L).codRestrict _ hzero, fun w i ↦ ?_⟩
-  have h := M.value_lagrangeEquivW1p_ae (p := 2) (B.codRestrict _ hmem w)
-  exact Filter.EventuallyEq.trans (M.ae_restrict_domainOpens_iff.mp h i)
-    ((ae_restrict_mem (M.cell i).isClosed_closedInterior.measurableSet).mono fun _ hx ↦ heq w i hx)
-
-private theorem exists_bubble_lifting_local (σ : ℝ) :
+private theorem exists_lifting_brokenPolyLp_local (σ : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ M : SimplicialMesh d,
       ∃ R : M.brokenPolyLp 2 k →ₗ[ℝ] W1p0 volume M.domainOpens 2,
         ∀ w : M.brokenPolyLp 2 k,
@@ -289,8 +225,8 @@ private theorem exists_bubble_lifting_local (σ : ℝ) :
   obtain ⟨C, hC, hT⟩ :=
     Affine.Simplex.exists_bubble_moment_lifting_norm_le (d := d) k (p := 2) σ
   refine ⟨C, hC, fun M ↦ ?_⟩
-  obtain ⟨F, hF⟩ := M.exists_cell_polynomial_map k
-  obtain ⟨A, hA⟩ := M.exists_cellBubble_mul_map k
+  obtain ⟨F, hF⟩ := M.exists_cell_polynomial_map 2 k
+  obtain ⟨A, hA⟩ := M.exists_cellBubble_mul_map k (p := 2) (by simp)
   choose T hm hb using fun i ↦ hT (M.cell i)
   let U := LinearMap.pi fun i ↦ T i ∘ₗ LinearMap.proj i ∘ₗ F
   refine ⟨A ∘ₗ U, fun w ↦ ⟨?_, fun i hi ↦ ?_⟩⟩
@@ -312,7 +248,7 @@ linear map from L² to H¹₀ that preserves the broken L² projection, with a u
 bound. On each cell the scaled H¹ norm of the lift is bounded by the local L² norm of
 the input. The global gradient bound keeps the individual cell diameters, so that
 the map can correct the residual of a smoothing operator on graded meshes. -/
-theorem exists_bubble_lifting_starProjection_eq (σ : ℝ) :
+theorem exists_lifting_starProjection_brokenPolyLp_eq (σ : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ M : SimplicialMesh d,
       (∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) →
       ∃ B : Lp ℝ 2 (volume.restrict M.domainOpens) →L[ℝ] W1p0 volume M.domainOpens 2,
@@ -327,15 +263,17 @@ theorem exists_bubble_lifting_starProjection_eq (σ : ℝ) :
           ‖W1p.gradient (B w : W1p volume M.domainOpens 2)‖ ^ 2 ≤
             C ^ 2 * ∑ i, (lpNorm w 2 (volume.restrict (M.cell i).closedInterior) /
               (M.cell i).cellDiam) ^ 2 := by
-  obtain ⟨C, hC, h⟩ := exists_bubble_lifting_local (d := d) k σ
+  obtain ⟨C, hC, h⟩ := exists_lifting_brokenPolyLp_local (d := d) k σ
   refine ⟨C, hC, fun M hM ↦ ?_⟩
   obtain ⟨R, hR⟩ := h M
   let Q := M.brokenPolyLp 2 k
   let B := R.toContinuousLinearMap.comp Q.orthogonalProjectionOnto
   refine ⟨B, fun w ↦ ?_⟩
   obtain ⟨hproj, hloc⟩ := hR (Q.orthogonalProjectionOnto w)
-  have hcell (i) := (hloc i (hM i)).trans
-    (mul_le_mul_of_nonneg_left (M.lpNorm_starProjection_brokenPolyLp_le k w i) hC)
+  have hcell (i) := by
+    have hle := M.lpNorm_starProjection_brokenPolyLp_le k w i
+    rw [Submodule.starProjection_apply] at hle
+    exact (hloc i (hM i)).trans (mul_le_mul_of_nonneg_left hle hC)
   refine ⟨?_, hcell, ?_, ?_⟩
   · rw [W1p0.valueL_apply, Submodule.starProjection_apply _ w]
     exact hproj

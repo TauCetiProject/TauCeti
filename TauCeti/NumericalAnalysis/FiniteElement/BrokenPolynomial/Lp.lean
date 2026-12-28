@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.Algebra.BigOperators.Group.Finset.Indicator
 import TauCeti.Analysis.Convex.Measure
 import TauCeti.Analysis.Convex.Combination
+import TauCeti.Analysis.InnerProductSpace.Coercive
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.L2Space.Integral
 
@@ -129,6 +130,27 @@ theorem mem_brokenPolyLp_iff {k : ℕ} {f : Lp ℝ p (volume.restrict (M.domainO
     M.brokenPolyToLp p q ∈ M.brokenPolyLp p k ↔ q ∈ M.brokenPoly k := by
   simp [brokenPolyLp_def, Submodule.mem_map, (M.brokenPolyToLp_injective p).eq_iff]
 
+/-- Extract the degree-bounded polynomial on each cell linearly from a broken Lᵖ
+function. Each polynomial agrees with the function almost everywhere on its cell. -/
+theorem exists_cell_polynomial_map (p : ℝ≥0∞) (k : ℕ) :
+    ∃ F : M.brokenPolyLp p k →ₗ[ℝ] (Fin M.numCells → polynomialsDegLE (Fin d) k),
+      ∀ (w : M.brokenPolyLp p k) i,
+        ⇑w.val =ᵐ[volume.restrict (M.cell i).closedInterior] (F w i).val := by
+  let e : M.brokenPoly k ≃ₗ[ℝ] M.brokenPolyLp p k :=
+    (Submodule.equivMapOfInjective (M.brokenPolyToLp p) (M.brokenPolyToLp_injective p)
+      (M.brokenPoly k)).trans (LinearEquiv.ofEq _ _ (M.brokenPolyLp_def k).symm)
+  let F (i : Fin M.numCells) := (polynomialEvalₗ (Fin d)) ∘ₗ
+    (LinearMap.proj i) ∘ₗ (M.brokenPoly k).subtype ∘ₗ e.symm.toLinearMap
+  have hF (i) (w) : F i w ∈ polynomialsDegLE (Fin d) k :=
+    (polynomialEvalₗ_mem_polynomialsDegLE_iff _ _ _).2
+      (M.mem_brokenPoly.mp (e.symm w).property i)
+  refine ⟨LinearMap.pi fun i ↦ (F i).codRestrict _ (hF i), fun w i ↦ ?_⟩
+  have hw : M.brokenPolyToLp p (e.symm w).val = w.val := by
+    simpa only [e, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
+      Submodule.coe_equivMapOfInjective_apply] using congrArg Subtype.val (e.apply_symm_apply w)
+  rw [← hw]
+  exact M.coeFn_brokenPolyToLp p (e.symm w).val i
+
 local notation "μ" => volume.restrict (M.domainOpens : Set E)
 
 /-- The squared L² norm of a broken polynomial is the sum of its squared cell norms. -/
@@ -238,12 +260,9 @@ theorem lpNorm_starProjection_brokenPolyLp_le (k : ℕ) (w : Lp ℝ 2 μ) (i : F
     rw [L2.inner_eq_integral_mul hq, L2.inner_eq_integral_mul hq]
     exact (integral_congr_ae (hw.coeFn_toLp.mul .rfl)).trans
       (hi.symm.trans (integral_congr_ae (hq.symm.mul .rfl)))
-  have h := real_inner_le_norm (hw.toLp w) (hv'.toLp v)
-  rw [hinner, real_inner_self_eq_norm_mul_norm] at h
-  suffices ‖hv'.toLp v‖ ≤ ‖hw.toLp w‖ by
-    simpa only [Lp.norm_toLp, toReal_eLpNorm] using this
-  rcases (norm_nonneg (hv'.toLp v)).eq_or_lt with hz | hz
-  · exact hz.ge.trans (norm_nonneg _)
-  exact le_of_mul_le_mul_right h hz
+  have h : 1 * ‖hv'.toLp v‖ ≤ ‖hw.toLp w‖ := by
+    apply mul_norm_le_norm_of_mul_norm_sq_le_re_inner (𝕜 := ℝ)
+    rw [one_mul, RCLike.re_to_real, hinner, real_inner_self_eq_norm_sq]
+  simpa only [one_mul, Lp.norm_toLp, toReal_eLpNorm] using h
 
 end TauCeti.SimplicialMesh

@@ -194,6 +194,46 @@ theorem mem_bubbleSpace_iff_exists_eq_sum :
     exact Submodule.sum_mem _ fun i _ ↦
       Submodule.smul_mem _ (c i) (M.cellBubble_mem_bubbleSpace i)
 
+/-- Multiplying each cell polynomial by its bubble gives a linear assembly into
+the zero-trace Sobolev space for every finite exponent `p ≥ 1`. The assembled value
+agrees almost everywhere on each cell with the corresponding product. -/
+theorem exists_cellBubble_mul_map (k : ℕ) {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ ∞) :
+    ∃ A : (Fin M.numCells → polynomialsDegLE (Fin d) k) →ₗ[ℝ] W1p0 volume M.domainOpens p,
+      ∀ w i, W1p.value (A w : W1p volume M.domainOpens p)
+        =ᵐ[volume.restrict (M.cell i).closedInterior]
+          (M.cell i).bubble (M.affineSpan_cell_eq_top i) * (w i).val := by
+  let B : (Fin M.numCells → polynomialsDegLE (Fin d) k) →ₗ[ℝ] (EuclideanSpace ℝ (Fin d) → ℝ) :=
+    ∑ i, LinearMap.mul ℝ _ (M.cellBubble i) ∘ₗ
+      (polynomialsDegLE (Fin d) k).subtype ∘ₗ LinearMap.proj i
+  have hB (w : Fin M.numCells → polynomialsDegLE (Fin d) k) (x : EuclideanSpace ℝ (Fin d)) :
+      B w x = ∑ i, M.cellBubble i x * (w i).val x := by
+    simp [B, LinearMap.sum_apply, Finset.sum_apply]
+  have heq (w) (i) : EqOn (B w)
+      ((M.cell i).bubble (M.affineSpan_cell_eq_top i) * (w i).val)
+      (M.cell i).closedInterior := by
+    intro x hx
+    simpa only [hB, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.mul_apply, mul_comm] using
+      M.eqOn_sum_smul_cellBubble (fun j ↦ (w j).val x) i hx
+  have hmem (w) : B w ∈ M.lagrangeSpace (d + 1 + k) := by
+    refine M.mem_lagrangeSpace_iff.2 ⟨fun x hx ↦ ?_, fun i ↦
+      ⟨_, mul_mem_polynomialsDegLE ((M.cell i).bubble_mem_polynomialsDegLE _)
+        (w i).property, heq w i⟩⟩
+    rw [hB]
+    exact Finset.sum_eq_zero fun i _ ↦ by
+      rw [M.cellBubble_of_notMem (fun hi ↦ hx (M.closedInterior_subset_domain i hi)), zero_mul]
+  let L := (M.lagrangeEquivW1p (d + 1 + k) p).toLinearMap ∘ₗ B.codRestrict _ hmem
+  have hzero (w) : (L w : W1p volume M.domainOpens p) ∈ w1p0Submodule volume M.domainOpens p := by
+    apply M.coe_lagrangeEquivW1p_mem_w1p0Submodule hp
+    intro x hx
+    rw [LinearMap.codRestrict_apply, hB, Pi.zero_apply]
+    exact Finset.sum_eq_zero fun i _ ↦ by
+      rw [M.eqOn_zero_frontier_of_mem_bubbleSpace (M.cellBubble_mem_bubbleSpace i) hx,
+        Pi.zero_apply, zero_mul]
+  refine ⟨((M.lagrangeSubmoduleW1p _ _ _).subtype.comp L).codRestrict _ hzero, fun w i ↦ ?_⟩
+  have h := M.value_lagrangeEquivW1p_ae (p := p) (B.codRestrict _ hmem w)
+  exact Filter.EventuallyEq.trans (M.ae_restrict_domainOpens_iff.mp h i)
+    ((heq w i).aeEq_restrict (M.cell i).isClosed_closedInterior.measurableSet)
+
 /-! ### Matching the cell means -/
 
 /-- The cell bubble with the same integral over every cell as `w`. -/
