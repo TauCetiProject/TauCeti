@@ -15,7 +15,9 @@ public import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 public import TauCeti.LinearAlgebra.Matrix.Trace.Hermitian
 public import TauCeti.Analysis.Matrix.Frobenius
 public import TauCeti.Algebra.BigOperators.Finset.Pairs
+import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.MeasureTheory.Function.SpecialFunctions.Complex
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
@@ -31,6 +33,8 @@ This file defines `TauCeti.wignerMatrix` and proves the structural facts consume
 and resolvent methods:
 
 * the entry formulas and `wignerMatrix_isHermitian`;
+* a matrix of size `n` has at most `n ^ 2` coordinates (`card_wignerCoordinateIndex_le`), which
+  embed into the coordinates of the infinite array (`wignerCoordinateIndex_injective`);
 * the finite-coordinate constructor is Hermitian (`wignerMatrixOfCoordinates_isHermitian`)
   and its Frobenius distance is controlled by the coordinate differences
   (`norm_wignerMatrixOfCoordinates_sub_sq`, `lipschitzWith_wignerMatrixOfCoordinates`);
@@ -112,6 +116,31 @@ noncomputable section
 
 /-- Coordinate labels for a finite Wigner matrix: upper-triangular entries and its diagonal. -/
 abbrev WignerCoordinateIndex (n : ℕ) := FinStrictUpper n ⊕ Fin n
+
+/-- A Wigner matrix of size `n` has at most `n ^ 2` coordinates. -/
+theorem card_wignerCoordinateIndex_le (n : ℕ) :
+    Fintype.card (WignerCoordinateIndex n) ≤ n ^ 2 := by
+  calc _ = (n + 1).choose 2 := by
+        rw [Fintype.card_sum, card_finStrictUpper, Fintype.card_fin, Nat.choose_succ_succ' n 1,
+          Nat.choose_one_right, add_comm]
+    _ ≤ n ^ 2 := Nat.choose_le_sub_pow (n + 1) 2
+
+/-- Finite coordinates embedded in the Wigner array. -/
+def wignerCoordinateIndex (n : ℕ) : WignerCoordinateIndex n → StrictUpper ⊕ ℕ :=
+  Sum.map FinStrictUpper.toStrictUpper Fin.val
+
+/-- A strict-upper coordinate maps to its upper array index. -/
+@[simp] theorem wignerCoordinateIndex_inl (n : ℕ) (p : FinStrictUpper n) :
+    wignerCoordinateIndex n (.inl p) = .inl p.toStrictUpper := by rfl
+
+/-- A diagonal coordinate maps to its diagonal array index. -/
+@[simp] theorem wignerCoordinateIndex_inr (n : ℕ) (i : Fin n) :
+    wignerCoordinateIndex n (.inr i) = .inr i.val := by rfl
+
+/-- Distinct finite coordinates are distinct coordinates of the Wigner array. -/
+theorem wignerCoordinateIndex_injective (n : ℕ) :
+    Function.Injective (wignerCoordinateIndex n) :=
+  FinStrictUpper.toStrictUpper_injective.sumMap Fin.val_injective
 
 /-- The value type of a Wigner coordinate, complex above the diagonal and real on the diagonal. -/
 abbrev WignerCoordinateType {n : ℕ} : WignerCoordinateIndex n → Type
@@ -329,15 +358,11 @@ theorem wignerMatrix_eq_add_diagonal (ξ : StrictUpper → Ω → ℂ) (η : ℕ
     simp [div_eq_mul_inv, mul_comm]
   · simp [wignerMatrix_apply_of_gt _ _ _ hij, Fin.ne_of_val_ne hij.ne']
 
-private theorem norm_inv_ofReal_sqrt_natCast (n : ℕ) :
-    ‖(Real.sqrt n : ℂ)⁻¹‖ = (Real.sqrt n)⁻¹ := by
-  rw [norm_inv, Complex.norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _)]
-
 /-- The squared absolute value of a diagonal entry is the corresponding diagonal
 coordinate's square divided by the matrix size. -/
 theorem norm_wignerMatrix_apply_self_sq (i : Fin n) :
     ‖wignerMatrix ξ η n ω i i‖ ^ 2 = (n : ℝ)⁻¹ * η i.val ω ^ 2 := by
-  simp only [wignerMatrix_apply_self, norm_mul, mul_pow, norm_inv_ofReal_sqrt_natCast, inv_pow,
+  simp only [wignerMatrix_apply_self, norm_mul, mul_pow, Complex.norm_inv_ofReal_sqrt, inv_pow,
     Real.sq_sqrt (Nat.cast_nonneg n), Complex.norm_real, Real.norm_eq_abs, sq_abs]
 
 /-- The norm of an off-diagonal Wigner entry is the norm of the corresponding upper
@@ -346,10 +371,10 @@ theorem norm_wignerMatrix_apply_of_ne {i j : Fin n} (h : i ≠ j) :
     ‖wignerMatrix ξ η n ω i j‖ = (Real.sqrt n)⁻¹ *
       ‖ξ ⟨(min i.val j.val, max i.val j.val), min_lt_max.mpr (Fin.val_ne_of_ne h)⟩ ω‖ := by
   rcases lt_or_gt_of_ne (Fin.val_ne_of_ne h) with hij | hij
-  · simp only [wignerMatrix_apply_of_lt _ _ _ hij, norm_mul, norm_inv_ofReal_sqrt_natCast,
+  · simp only [wignerMatrix_apply_of_lt _ _ _ hij, norm_mul, Complex.norm_inv_ofReal_sqrt,
       min_eq_left hij.le, max_eq_right hij.le]
   · simp only [wignerMatrix_apply_of_gt _ _ _ hij, norm_mul, norm_star,
-      norm_inv_ofReal_sqrt_natCast, min_eq_right hij.le, max_eq_left hij.le]
+      Complex.norm_inv_ofReal_sqrt, min_eq_right hij.le, max_eq_left hij.le]
 
 /-- An off-diagonal Wigner entry exceeds the normalized cutoff in norm exactly when
 its corresponding upper coordinate exceeds the unnormalized cutoff in norm. -/
@@ -547,15 +572,6 @@ private theorem wignerOfArray_comp (n : ℕ) :
     wignerOfArray n ∘ (fun ω k ↦ Sum.elim ξ (fun i ω ↦ (η i ω : ℂ)) k ω) = wignerMatrix ξ η n := by
   ext1 ω
   exact wignerMatrix_congr ω (fun _ _ ↦ rfl) (fun _ _ ↦ by simp)
-
-/-- The coordinates of the entry array `Sum.elim ξ (ofReal ∘ η)`, indexed by `StrictUpper ⊕ ℕ`,
-are a.e.-measurable when the entries `ξ` and `η` are. -/
-theorem aemeasurable_sumElim_ofReal {P : Measure Ω} (hξ : ∀ ij, AEMeasurable (ξ ij) P)
-    (hη : ∀ i, AEMeasurable (η i) P) (k : StrictUpper ⊕ ℕ) :
-    AEMeasurable (Sum.elim ξ (fun i ω ↦ (η i ω : ℂ)) k) P := by
-  cases k with
-  | inl ij => exact hξ ij
-  | inr i => exact Complex.measurable_ofReal.comp_aemeasurable (hη i)
 
 /-- A Wigner matrix of size `n` whose corner entries are measurable is a measurable random
 matrix. -/
@@ -865,7 +881,7 @@ theorem integral_norm_wignerMatrix_apply_pow_le {k n : ℕ} {B : ℝ}
     ∫ ω, ‖wignerMatrix ξ η n ω i j‖ ^ k ∂P ≤ (Real.sqrt n)⁻¹ ^ k * B := by
   by_cases h : i = j
   · subst j
-    simp only [wignerMatrix_apply_self, norm_mul, mul_pow, norm_inv_ofReal_sqrt_natCast,
+    simp only [wignerMatrix_apply_self, norm_mul, mul_pow, Complex.norm_inv_ofReal_sqrt,
       Complex.norm_real, integral_const_mul]
     exact mul_le_mul_of_nonneg_left (hη _ i.isLt) (by positivity)
   · simp only [norm_wignerMatrix_apply_of_ne _ _ _ h, mul_pow, integral_const_mul]

@@ -12,15 +12,15 @@ public import TauCeti.Algebra.Category.HopfModuleCat.Basic
 
 Let `g : H → H'` be a map of algebras over a commutative semiring `k`. Mathlib's restriction of
 scalars along `g` is a functor from all `H'`-modules to all `H`-modules. This file states it for
-`HopfModuleCat`, the category of left modules with carriers in the universe of `k`. If `k` is a
-field, the functor is `k`-linear. If `H` is a bialgebra over a field `k`, then `HopfModuleCat k H`
-has a tensor product over `k`, for which see `TauCeti.Algebra.Category.HopfModuleCat.Monoidal`.
+`HopfModuleCat`, the category of left modules with carriers in the universe of `k`.
+The functor is `k`-linear. If `H` is a bialgebra over a field `k`, then `HopfModuleCat k H` has a
+tensor product over `k`, for which see `TauCeti.Algebra.Category.HopfModuleCat.Monoidal`.
 
 ## Main definitions
 
 * `TauCeti.HopfModuleCat.restrictScalars`: the functor.
-* `TauCeti.HopfModuleCat.restrictScalarsEquiv`: the `k`-linear identification of the restriction of
-  `M` with `M`.
+* `TauCeti.HopfModuleCat.restrictScalarsEquiv`: when `k` is a field, the `k`-linear identification
+  of the restriction of `M` with `M`.
 -/
 
 public noncomputable section

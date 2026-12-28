@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Bialgebra.Hom.RingAut
 public import TauCeti.Algebra.Category.HopfModuleCat.RestrictScalars.Monoidal
 public import TauCeti.Algebra.Category.ModuleCat.Twist
-public import TauCeti.CategoryTheory.Monoidal.Action.TensorAction
+public import TauCeti.CategoryTheory.Monoidal.Action.TensorAction.Basic
 import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
 
 /-!

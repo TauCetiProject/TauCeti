@@ -421,6 +421,31 @@ theorem stabilizeX_X (newColumn newRow : Fin (n + 1)) (splitColumn : Fin n) :
       G.X.splitPoint newColumn newRow splitColumn :=
   (rfl)
 
+/-- A diagram with a row joining the `O` in one column to the `X` in the next is an
+`X`-stabilization of a smaller diagram if the other two endpoints lie in distinct rows. -/
+theorem exists_stabilizeX_castSucc_of_O_eq_X {G : GridDiagram (n + 1)} (s : Fin n)
+    (h : G.O s.castSucc = G.X s.succ) (hne : G.X s.castSucc ≠ G.O s.succ) :
+    ∃ H : GridDiagram n, H.stabilizeX s.castSucc (G.O s.castSucc) s = G := by
+  obtain ⟨o, ho⟩ := GridState.exists_insertPoint_eq (y := G.O) (newColumn := s.castSucc) rfl
+  obtain ⟨x, hx⟩ := GridState.exists_insertPoint_eq h.symm
+  rw [← GridState.splitPoint_castSucc_eq_insertPoint] at hx
+  have hd (i : Fin n) : o i ≠ x i := by
+    intro he
+    by_cases hi : i = s
+    · subst i
+      apply hne
+      rw [← ho, ← hx, GridState.splitPoint_apply_newColumn, ← Fin.succAbove_castSucc_self s,
+        GridState.insertPoint_apply_succAbove, he]
+    · apply G.disjoint (s.castSucc.succAbove i)
+      rw [← ho, ← hx, GridState.insertPoint_apply_succAbove, GridState.splitPoint_apply_succAbove,
+        ite_eq_right hi, he]
+  refine ⟨⟨o, x, hd⟩, ?_⟩
+  ext1
+  · rw [stabilizeX_O]
+    exact ho
+  · rw [stabilizeX_X]
+    exact hx
+
 /-- In the stabilization splitting the `X`-marking of column `s`, the row `(G.X s).castSucc`
 carries its `O`-marking only in the new column `s.castSucc`. -/
 theorem stabilizeX_O_eq_castSucc_iff (s : Fin n) (c : Fin (n + 1)) :
