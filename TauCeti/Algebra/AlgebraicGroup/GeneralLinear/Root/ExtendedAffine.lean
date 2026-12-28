@@ -10,9 +10,11 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.WeylGroup
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.ExtendedAffine
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Straight
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.KottwitzInvariant
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.AlcoveShift
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.NewtonPoint
 
+import TauCeti.Algebra.Group.Units.Hom
 import TauCeti.GroupTheory.Perm.PermCongr
 import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Straight.Basic
 
@@ -38,7 +40,10 @@ The coordinates also give:
   (`TauCeti.GeneralLinear.alcoveShift_diagonalExtendedAffineWeylGroupMulEquiv`);
 * the criterion for straight elements
   (`TauCeti.GeneralLinear.isStraight_diagonalExtendedAffineWeylGroupMulEquiv_iff`);
-* the lift of the group to monomial matrices (`TauCeti.GeneralLinear.iwahoriWeylLift`).
+* the lift of the group to monomial matrices (`TauCeti.GeneralLinear.iwahoriWeylLift`), the order
+  of its determinants (`TauCeti.GeneralLinear.ord_det_iwahoriWeylLift`), and its action on
+  transvections by conjugation
+  (`TauCeti.GeneralLinear.iwahoriWeylLift_inv_mul_transvectionUnit_mul_iwahoriWeylLift`).
 
 See I. G. Macdonald, *Affine Hecke Algebras and Orthogonal Polynomials* (2003), Chapters 1–2,
 for the affine root hyperplanes and the extended affine Weyl group.
@@ -146,6 +151,32 @@ theorem diagonalExtendedAffineWeylGroupMulEquiv_symm_apply_affineCoreflection
         swap p.val.1.down p.val.2.down⟩ := by
   apply (diagonalExtendedAffineWeylGroupMulEquiv n).symm_apply_eq.mpr
   exact Subtype.ext (coe_diagonalExtendedAffineWeylGroupMulEquiv_eq_affineCoreflection p c).symm
+
+/-- The transposition of the two coordinates of a root corresponds to the reflection in that root.
+This is not a simp lemma, because `diagonalExtendedAffineWeylGroupMulEquiv_inr` computes the image
+of every permutation. -/
+theorem diagonalExtendedAffineWeylGroupMulEquiv_inr_swap (p : DiagonalRootIndex.{u} n) :
+    diagonalExtendedAffineWeylGroupMulEquiv n
+        (SemidirectProduct.inr (swap p.val.1.down p.val.2.down)) =
+      (diagonalRootDatum n).weylGroupToExtendedAffine (RootPairing.weylGroup.ofIdx _ p) := by
+  refine Subtype.ext (.trans ?_
+    ((coe_diagonalExtendedAffineWeylGroupMulEquiv_eq_affineCoreflection p 0).trans ?_))
+  · congr 2
+    ext i <;> simp
+  · rw [RootPairing.affineCoreflection_zero, RootPairing.coe_weylGroupToExtendedAffine,
+      RootPairing.weylGroup.coe_ofIdx]
+    ext x
+    simp
+
+/-- The transposition of the coordinates `k` and `k + 1` corresponds to the reflection in the
+`k`-th simple root. -/
+theorem diagonalExtendedAffineWeylGroupMulEquiv_inr_swap_castSucc_succ (k : Fin n) :
+    diagonalExtendedAffineWeylGroupMulEquiv.{u} (n + 1)
+        (SemidirectProduct.inr (swap k.castSucc k.succ)) =
+      (diagonalRootDatum (n + 1)).weylGroupToExtendedAffine
+        (RootPairing.weylGroup.ofIdx _ (diagonalSimpleRootIndex n k)) := by
+  simpa only [diagonalSimpleRootIndex_fst, diagonalSimpleRootIndex_snd] using
+    diagonalExtendedAffineWeylGroupMulEquiv_inr_swap (diagonalSimpleRootIndex.{u} n k)
 
 /-- The linear part of an extended affine Weyl element acts by permuting coordinates. -/
 @[simp]
@@ -350,6 +381,37 @@ theorem coe_iwahoriWeylLift_mul_mul_inv_apply (u : kˣ)
       (u ^ ((g.left j).toAdd - (g.left i).toAdd) : kˣ) * x (g.right⁻¹ i) (g.right⁻¹ j) := by
   rw [iwahoriWeylLift_apply, coe_diagGL_mul_permutationGL_mul_mul_inv_apply, mul_right_comm,
     ← Units.val_mul, ← zpow_neg, neg_neg, ← zpow_add, neg_add_eq_sub]
+
+/-- The order of the determinant of the lift of `(a, σ)` is `-(∑ a i) ord u`. -/
+theorem ord_det_iwahoriWeylLift (v : Valuation k (WithZero (Multiplicative ℤ))) (u : kˣ)
+    (g : PermutationWreathProduct (Multiplicative ℤ) (Perm ι) ι) :
+    v.ord (iwahoriWeylLift u g).val.det = -(∑ i, (g.left i).toAdd) * v.ord (u : k) := by
+  have hσ : v ((Perm.sign g.right : ℤ) : k) = 1 := by
+    rcases Int.units_eq_one_or (Perm.sign g.right) with h | h <;> simp [h]
+  have hu (z : ℤ) : v.ord ((u ^ z : kˣ) : k) = z * v.ord (u : k) := by
+    simp [Valuation.ord_def, WithZero.log_zpow]
+  have hdet : (iwahoriWeylLift u g).val.det =
+      (∏ i, ((u ^ (-(g.left i).toAdd) : kˣ) : k)) * (Perm.sign g.right : ℤ) := by
+    rw [iwahoriWeylLift_apply, Units.val_mul, Matrix.det_mul, permutationGL_coe,
+      Matrix.det_permutation]
+    simp
+  rw [hdet, Valuation.ord_def, map_mul, hσ, mul_one, ← Valuation.ord_def,
+    v.ord_prod _ fun i _ ↦ ((u ^ _).isUnit.map v).ne_zero]
+  simp only [hu, ← Finset.sum_mul, Finset.sum_neg_distrib]
+
+/-- Conjugation by the inverse of the lift of `(a, σ)` sends the transvection `1 + c E_ij` to
+`1 + u ^ (a i - a j) c E_(σ⁻¹ i, σ⁻¹ j)`. -/
+theorem iwahoriWeylLift_inv_mul_transvectionUnit_mul_iwahoriWeylLift (u : kˣ)
+    (g : PermutationWreathProduct (Multiplicative ℤ) (Perm ι) ι) {i j : ι} (hij : i ≠ j) (c : k) :
+    (iwahoriWeylLift u g)⁻¹ * transvectionUnit hij c * iwahoriWeylLift u g =
+      transvectionUnit (g.right⁻¹.injective.ne hij)
+        ((u ^ ((g.left i).toAdd - (g.left j).toAdd) : kˣ) * c) := by
+  have h := diagGL_mul_transvectionUnit_mul_inv hij (fun i ↦ u ^ (g.left i).toAdd) c
+  rw [mul_right_comm, ← Units.val_mul, ← zpow_neg, ← zpow_add, ← sub_eq_add_neg] at h
+  rw [iwahoriWeylLift_apply, ← permutationGL_inv_mul_transvectionUnit_mul_permutationGL _ hij, ← h,
+    mul_inv_rev, ← map_inv Matrix.GeneralLinearGroup.diagonal,
+    ← map_inv Matrix.GeneralLinearGroup.diagonal]
+  simp only [Pi.inv_def, zpow_neg, inv_inv, mul_assoc]
 
 /-- A ring homomorphism sends the lift for `u` to the lift for the image of `u`. -/
 @[simp]
