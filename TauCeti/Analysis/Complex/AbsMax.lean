@@ -33,6 +33,9 @@ The rest of the file gives three consequences of the maximum modulus principle f
 The cofactor bound removes a factor `P` that is no smaller on the boundary than at the centre,
 such as a product of linear factors over zeros near `z₀`.
 
+A holomorphic map on a preconnected open set whose norm is at most `C`, and less than `C` at one
+point, has norm less than `C` everywhere: it maps the set into `ball 0 C`.
+
 The file then gives the maximum modulus principle on a closed disc with the bound read as the
 supremum of `‖f‖` over the boundary circle, and the boundedness of `‖f‖` on a sphere that makes
 this supremum usable with `le_ciSup`.
@@ -60,6 +63,7 @@ into a strip known only through the behaviour of its imaginary part at the front
 * `DiffContOnCl.ne_zero_of_forall_mem_sphere_norm_le_mul`
 * `DiffContOnCl.one_le_of_forall_mem_sphere_norm_le_mul`
 * `Complex.norm_le_of_forall_mem_sphere_norm_mul_le`
+* `Complex.mapsTo_ball_of_forall_norm_le`
 * `ContinuousOn.bddAbove_range_norm_sphere`
 * `DiffContOnCl.norm_le_iSup_norm_sphere_of_mem_closedBall`
 * `Complex.re_nonpos_of_forall_mem_frontier_sdiff_re_nonpos`
@@ -154,6 +158,23 @@ theorem DiffContOnCl.ne_zero_of_forall_mem_sphere_norm_le_mul {F : Type*} [Norme
     exact hfz (norm_eq_zero.mp (le_antisymm hbound (norm_nonneg _)))
   · have hzz : z = z₀ := dist_le_zero.mp ((mem_closedBall.mp hz).trans (le_of_not_gt hR))
     simpa only [hzz] using hfz
+
+/-- **Strict maximum modulus principle.** Let `f` be complex differentiable on a preconnected open
+set `U`, with `‖f z‖ ≤ C` on `U`. If `f` takes a value in the open ball `ball 0 C`, then it maps
+all of `U` into this ball: a value of norm `C` would be a maximum of `‖f‖`, and `‖f‖` would be
+constant. -/
+theorem Complex.mapsTo_ball_of_forall_norm_le {E F : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] [NormedAddCommGroup F] [NormedSpace ℂ F] {f : E → F} {U : Set E} {C : ℝ}
+    (hc : IsPreconnected U) (ho : IsOpen U) (hd : DifferentiableOn ℂ f U)
+    (hle : ∀ z ∈ U, ‖f z‖ ≤ C) {c : E} (hcU : c ∈ U) (hfc : f c ∈ ball (0 : F) C) :
+    MapsTo f U (ball (0 : F) C) := by
+  intro z hz
+  rw [mem_ball_zero_iff] at hfc ⊢
+  refine (hle z hz).lt_of_ne fun heq => ?_
+  have hmax : IsMaxOn (norm ∘ f) U z := fun w hw => by
+    simpa [Function.comp_def, heq] using hle w hw
+  have hconst := Complex.norm_eqOn_of_isPreconnected_of_isMaxOn hc ho hd hz hmax hcU
+  exact hfc.ne (hconst.trans heq)
 
 /-- The norm of a function that is continuous on a sphere of a proper space is bounded there:
 the family `w ↦ ‖f w‖` indexed by the sphere is bounded above. This is the hypothesis of

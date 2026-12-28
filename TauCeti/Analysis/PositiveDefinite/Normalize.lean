@@ -89,19 +89,12 @@ section Group
 
 variable {G : Type*} [AddGroup G] [StarAddMonoid G] {H : G → ℂ}
 
-/-- Under the negation involution, the normalized positive-definite function is bounded by `1` at
-every point. -/
+/-- At points satisfying `star a = -a`, the normalized positive-definite function is bounded by
+`1`. When the involution is negation, this is every point. -/
 theorem norm_normalize_apply_le_one_of_star_eq_neg (hH : IsPositiveDefinite H)
     (a : G) (hstar_a : star a = -a) :
     ‖(((H 0).re)⁻¹ : ℂ) * H a‖ ≤ 1 :=
   hH.norm_normalize_apply_le_one_of_add_star_eq_zero a (by rw [hstar_a, add_neg_cancel])
-
-/-- If the involution is negation everywhere, the normalized positive-definite function is
-uniformly bounded by `1`. -/
-theorem norm_normalize_apply_le_one_of_forall_star_eq_neg (hH : IsPositiveDefinite H)
-    (hstar : ∀ a : G, star a = -a) (a : G) :
-    ‖(((H 0).re)⁻¹ : ℂ) * H a‖ ≤ 1 :=
-  hH.norm_normalize_apply_le_one_of_star_eq_neg a (hstar a)
 
 end Group
 

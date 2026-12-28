@@ -6,17 +6,23 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.RingTheory.Coherent.Bezout
+import TauCeti.RingTheory.Perfectoid.FiniteFontaineTheta.Coherent
+import TauCeti.RingTheory.Perfectoid.Integral.AbsolutelyIntegrallyClosed
 import TauCeti.RingTheory.Perfectoid.PreTilt.ValuationRing
 import TauCeti.RingTheory.WittVector.Truncated.Coherent
 
 /-!
-# Checks for coherence of truncated Witt vectors of tilts
+# Checks for coherence of truncated Witt vectors of perfectoid valuation rings
 
 For a `p`-adically complete valuation ring `V`, such as the ring of integers `O_C` of a complete
 algebraically closed extension `C` of `ℚ_p`, the tilt `V♭` is a perfect valuation ring, so the
 instances `IsBezout.isCoherentRing` and `TruncatedWittVector.isCoherentRing` make every `W_r(V♭)`
 coherent. Concretely, a linear map between finite free `W_r(V♭)`-modules has finitely generated
 kernel, also in rank zero. At length one this is the coherence of `V♭` itself.
+
+If moreover the fraction field of `V` is algebraically closed, as for `O_C`, then `V` is integral
+perfectoid and the instance `TruncatedWittVector.isCoherentRing_of_valuationRing` makes every
+`W_r(V)` coherent as well (Bhatt–Morrow–Scholze, Proposition 3.24, for both coefficient rings).
 -/
 
 namespace TauCeti.WittVectorCoherentChecks
@@ -40,5 +46,26 @@ example (r m n : ℕ)
       (Fin n → TruncatedWittVector p r (PreTilt V p))) :
     (LinearMap.ker f).FG :=
   Module.Finite.iff_fg.mp inferInstance
+
+section AlgebraicallyClosed
+
+variable [IsAbsolutelyIntegrallyClosed V]
+
+/-- If the fraction field of `V` is algebraically closed, as for `O_C`, then every `W_r(V)` is a
+coherent ring. -/
+example (r : ℕ) : IsCoherentRing (TruncatedWittVector p r V) := inferInstance
+
+/-- Bhatt–Morrow–Scholze, Proposition 3.24, for both coefficient rings: over `W_r(V)` and over
+`W_r(V♭)`, the kernel of a linear map between finite free modules is finitely generated. -/
+example (r : ℕ) :
+    (∀ (m n : ℕ) (f : (Fin m → TruncatedWittVector p r V) →ₗ[TruncatedWittVector p r V]
+        (Fin n → TruncatedWittVector p r V)), (LinearMap.ker f).FG) ∧
+    (∀ (m n : ℕ) (f : (Fin m → TruncatedWittVector p r (PreTilt V p)) →ₗ[
+        TruncatedWittVector p r (PreTilt V p)] (Fin n → TruncatedWittVector p r (PreTilt V p))),
+      (LinearMap.ker f).FG) :=
+  ⟨fun _ _ _ ↦ Module.Finite.iff_fg.mp inferInstance,
+    fun _ _ _ ↦ Module.Finite.iff_fg.mp inferInstance⟩
+
+end AlgebraicallyClosed
 
 end TauCeti.WittVectorCoherentChecks

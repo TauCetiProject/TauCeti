@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Finsupp.Basic
 public import Mathlib.Data.Finsupp.Fin
 public import Mathlib.Data.Finsupp.Lex
+public import Mathlib.Logic.Equiv.Fin.Basic
 public import Mathlib.Order.Fin.Tuple
 import TauCeti.Order.Fin.Tuple
 
@@ -26,6 +28,10 @@ entries.
 
 Finally, `Finsupp.ext_iff_of_fin_three` says that a finitely supported function on `Fin 3` is
 determined by its values at any three distinct points, in whatever order they are listed.
+
+`Finsupp.blockExponent` joins a pair of exponent vectors on `Fin N` and `Fin M` into one on
+`Fin (N + M)`, as an additive equivalence. `Finsupp.equivMapDomain_symm_trans_sumComm_sumElim` moves
+such a joined vector to `Fin M ⊕ Fin N`, where the last block comes first.
 
 A finitely supported function on `ℕ` lives on an initial segment: when its support lies in
 `Finset.range n`, it is the extension by zero along `Fin.valEmbedding` of a function on `Fin n`
@@ -181,5 +187,72 @@ theorem mem_zero_single_single_add_single_of_fin_two_lt_two {c : Fin 2 →₀ �
   have h1' : c 1 = 0 ∨ c 1 = 1 := by omega
   rcases h0' with h0 | h0 <;> rcases h1' with h1 | h1 <;>
     simp_all [Set.mem_insert_iff, Set.mem_singleton_iff, Finsupp.ext_iff, Fin.forall_fin_two]
+
+section BlockExponent
+
+variable {N M : ℕ}
+
+/-- Two vectors `a` and `b` joined along `finSumFinEquiv`, and then moved along the equivalence
+`Fin (N + M) ≃ Fin M ⊕ Fin N` that puts the last block first, give `b` and `a` side by side. -/
+theorem equivMapDomain_symm_trans_sumComm_sumElim {R : Type*} [Zero R] (a : Fin N →₀ R)
+    (b : Fin M →₀ R) :
+    ((a.sumElim b).equivMapDomain finSumFinEquiv).equivMapDomain
+        (finSumFinEquiv.symm.trans (Equiv.sumComm (Fin N) (Fin M))) = b.sumElim a := by
+  ext (j | i) <;> simp [equivMapDomain_apply]
+
+variable {R : Type*} [AddCommMonoid R]
+
+/-- The exponent of the monomial `Xᵃ Yᵇ` in the variables `X₁, …, X_N, Y₁, …, Y_M`, as an additive
+equivalence in the pair `(a, b)`. -/
+noncomputable def blockExponent :
+    (Fin N →₀ R) × (Fin M →₀ R) ≃+ (Fin (N + M) →₀ R) :=
+  Finsupp.sumFinsuppAddEquivProdFinsupp.symm.trans (Finsupp.domCongr finSumFinEquiv)
+
+/-- The joined exponent is the pair of exponents on `Fin N ⊕ Fin M`, moved along
+`finSumFinEquiv`. -/
+theorem blockExponent_apply (p : (Fin N →₀ R) × (Fin M →₀ R)) :
+    blockExponent p = (p.1.sumElim p.2).equivMapDomain finSumFinEquiv := (rfl)
+
+/-- The joined exponent at a variable of the first block. -/
+@[simp]
+theorem blockExponent_castAdd (p : (Fin N →₀ R) × (Fin M →₀ R)) (i : Fin N) :
+    blockExponent p (Fin.castAdd M i) = p.1 i := by
+  simp [blockExponent]
+
+/-- The joined exponent at a variable of the last block. -/
+@[simp]
+theorem blockExponent_natAdd (p : (Fin N →₀ R) × (Fin M →₀ R)) (j : Fin M) :
+    blockExponent p (Fin.natAdd N j) = p.2 j := by
+  simp [blockExponent]
+
+/-- The first part of an exponent in `N + M` variables. -/
+@[simp]
+theorem fst_blockExponent_symm (ν : Fin (N + M) →₀ R) (i : Fin N) :
+    (blockExponent.symm ν).1 i = ν (Fin.castAdd M i) := by
+  rw [← blockExponent_castAdd, AddEquiv.apply_symm_apply]
+
+/-- The second part of an exponent in `N + M` variables. -/
+@[simp]
+theorem snd_blockExponent_symm (ν : Fin (N + M) →₀ R) (j : Fin M) :
+    (blockExponent.symm ν).2 j = ν (Fin.natAdd N j) := by
+  rw [← blockExponent_natAdd, AddEquiv.apply_symm_apply]
+
+/-- The exponent of a monomial in the first block of variables. -/
+theorem blockExponent_zero_right (a : Fin N →₀ R) :
+    blockExponent (a, (0 : Fin M →₀ R)) = a.embDomain (Fin.castAddEmb M) := by
+  rw [blockExponent_apply, ← embDomain_inl, equivMapDomain_eq_mapDomain]
+  rw [embDomain_eq_mapDomain, embDomain_eq_mapDomain, ← mapDomain_comp]
+  -- The composite embedding is definitionally the corresponding inclusion of the block.
+  exact rfl
+
+/-- The exponent of a monomial in the last block of variables. -/
+theorem blockExponent_zero_left (b : Fin M →₀ R) :
+    blockExponent ((0 : Fin N →₀ R), b) = b.embDomain (Fin.natAddEmb N) := by
+  rw [blockExponent_apply, ← embDomain_inr, equivMapDomain_eq_mapDomain]
+  rw [embDomain_eq_mapDomain, embDomain_eq_mapDomain, ← mapDomain_comp]
+  -- The composite embedding is definitionally the corresponding inclusion of the block.
+  exact rfl
+
+end BlockExponent
 
 end Finsupp

@@ -30,6 +30,9 @@ integrable for `ν` is integrable for `μ` (`MeasureTheory.Integrable.of_trim_le
 of a process `X - Y` are integrable, then an increment of `Y` is integrable as soon as the same
 increment of `X` is (`MeasureTheory.Integrable.sub_of_forall_integrable_sub`).
 
+Adding integrable offsets to two nonnegative summands preserves the criterion for
+integrability of their sum (`MeasureTheory.integrable_add_add_iff_of_nonneg`).
+
 Taking the absolute value of an almost everywhere measurable real coefficient does not change
 integrability of its scalar product with a real normed-space-valued function, even when that
 function is not measurable by itself. The equivalence permits signed Jacobians in oriented
@@ -171,6 +174,20 @@ theorem Integrable.sub_of_forall_integrable_sub {ι α E : Type*} [MeasurableSpa
     (hX : Integrable (fun a ↦ X t a - X s a) μ) (hXY : ∀ r, Integrable ((X - Y) r) μ) :
     Integrable (fun a ↦ Y t a - Y s a) μ :=
   (hX.sub ((hXY t).sub (hXY s))).congr (ae_of_all _ fun a ↦ by simp only [Pi.sub_apply]; abel)
+
+/-- The sum of two almost everywhere nonnegative terms with integrable offsets is integrable
+if and only if each offset term is integrable. Only one nonnegative term needs a separate
+measurability hypothesis. -/
+theorem integrable_add_add_iff_of_nonneg {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    {f g r s : α → ℝ} (hm : AEStronglyMeasurable f μ ∨ AEStronglyMeasurable g μ)
+    (hf₀ : 0 ≤ᵐ[μ] f) (hg₀ : 0 ≤ᵐ[μ] g) (hr : Integrable r μ) (hs : Integrable s μ) :
+    Integrable ((f + r) + (g + s)) μ ↔ Integrable (f + r) μ ∧ Integrable (g + s) μ := by
+  rw [add_add_add_comm, integrable_add_iff_integrable_left (hr.add hs),
+    integrable_add_iff_integrable_left hr, integrable_add_iff_integrable_left hs]
+  rcases hm with hf | hg
+  · exact integrable_add_iff_of_nonneg hf hf₀ hg₀
+  · rw [add_comm f g, and_comm]
+    exact integrable_add_iff_of_nonneg hg hg₀ hf₀
 
 /-- A multiplier bounded below by a positive constant can be removed from an integrable
 real-valued product. The measure can in particular be a restricted measure. -/

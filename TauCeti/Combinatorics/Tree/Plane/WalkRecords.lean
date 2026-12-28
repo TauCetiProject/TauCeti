@@ -37,7 +37,8 @@ path of a critical Bienaymé–Galton–Watson forest.
 
 ## Main declarations
 
-* `TauCeti.forestWalkInf`: the running minimum of the walk.
+* `TauCeti.forestWalkInf`: the running minimum of the walk, and
+  `TauCeti.forestWalkInf_eq_neg_partialSups`: it is minus the running maximum of the opposite walk.
 * `TauCeti.forestLadderTime`, `TauCeti.forestLadderShift`: the first weak record time and the
   offspring sequence after it.
 * `TauCeti.forestHeight_eq_weakRecordCount`, `TauCeti.forestWalk_sub_forestWalkInf`: the height
@@ -79,12 +80,35 @@ theorem forestWalkInf_def (x : ℕ → ℕ) (k : ℕ) :
 theorem forestWalkInf_le (x : ℕ → ℕ) {j : ℕ} (hj : j ≤ k) : forestWalkInf x k ≤ forestWalk x j :=
   le_forestWalkInf_iff.1 le_rfl j hj
 
+/-- The running minimum of the walk, read in an ordered ring `R`. -/
+theorem intCast_forestWalkInf {R : Type*} [Ring R] [LinearOrder R] [IsOrderedRing R]
+    (x : ℕ → ℕ) (k : ℕ) : (forestWalkInf x k : R) =
+      (range (k + 1)).inf' nonempty_range_add_one fun j ↦ (forestWalk x j : R) := by
+  rw [forestWalkInf_def]
+  exact apply_inf'_eq_inf'_comp _ (Int.cast : ℤ → R) fun _ _ ↦ Int.cast_mono.map_min
+
 @[simp] theorem forestWalkInf_zero (x : ℕ → ℕ) : forestWalkInf x 0 = 0 := by
   simp [forestWalkInf_def]
 
 theorem forestWalkInf_succ (x : ℕ → ℕ) (k : ℕ) :
     forestWalkInf x (k + 1) = min (forestWalkInf x k) (forestWalk x (k + 1)) :=
   eq_of_forall_le_iff fun a ↦ by simp [Nat.le_succ_iff, or_imp, forall_and]
+
+/-- The running minimum of the walk is minus the running maximum of the opposite of the walk. -/
+theorem forestWalkInf_eq_neg_partialSups (x : ℕ → ℕ) (k : ℕ) :
+    forestWalkInf x k = -partialSups (fun j ↦ -forestWalk x j) k :=
+  eq_of_forall_le_iff fun a ↦ by simp [le_neg (a := a)]
+
+/-- If the walk at time `m` is at most its earlier values, its running minimum from time `m` on is
+that of the walk of the offspring sequence starting at `m`, shifted by the value at `m`. -/
+theorem forestWalkInf_add_of_forall_le {m : ℕ} (h : ∀ j < m, forestWalk x m ≤ forestWalk x j)
+    (k : ℕ) :
+    forestWalkInf x (m + k) = forestWalk x m + forestWalkInf (fun j ↦ x (m + j)) k := by
+  refine eq_of_forall_le_iff fun a ↦ ?_
+  rw [← sub_le_iff_le_add', le_forestWalkInf_iff, le_forestWalkInf_iff]
+  simp only [sub_le_iff_le_add', ← forestWalk_add]
+  have hdual := partialSups_add_of_forall_lt_le (S := fun j ↦ OrderDual.toDual (forestWalk x j)) h k
+  simpa [partialSups_le_iff] using congrArg (· ≤ OrderDual.toDual a) hdual
 
 /-- The walk of the sequence with its first `k` entries reversed is the walk read backwards from
 time `k`. -/

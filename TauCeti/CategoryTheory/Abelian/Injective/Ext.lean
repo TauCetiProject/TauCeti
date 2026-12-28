@@ -30,7 +30,9 @@ identify `Extⁿ(X, Y)` with the cohomology of the complex `Hom(X, I)` in every 
 native homology. It sends the homology class of a cocycle to Mathlib's `extMk` class.
 The equivalence commutes with morphisms of resolutions and with precomposition in the
 first argument. It gives `CategoryTheory.rightDerivedLinearCoyonedaIsoExt`, the
-identification of derived covariant Hom with derived-category Ext, natural in both arguments.
+identification of derived covariant Hom with derived-category Ext, natural in both arguments; on
+a derived class computed by the chosen injective resolution it is `homologyLinearCoyonedaEquiv`
+(`CategoryTheory.rightDerivedLinearCoyonedaIsoExt_hom_app_isoRightDerivedObj_inv_apply`).
 
 Dually, for an injective object `E` the contravariant linear Hom functor `Hom(-, E)` preserves
 homology (`TauCeti.preservesHomology_linearYoneda_obj`), and so does its universe-lifted variant
@@ -47,6 +49,45 @@ namespace CategoryTheory.InjectiveResolution
 
 variable {C : Type u} [Category.{v} C] [Abelian C] [HasExt.{w} C] {X Y : C}
   (R : InjectiveResolution Y)
+
+omit [HasExt C] in
+/-- The degree-zero cocycle `R.ι.f 0` of the cochain complex `Hom(Y, R)`, as a morphism
+`Y ⟶ R` of complexes in the homotopy category, is the augmentation `R.ι'`. -/
+private lemma equivHomShift_symm_fromSingleMk_ι :
+    Cocycle.equivHomShift.symm (Cocycle.fromSingleMk
+      (R.ι.f 0 ≫ (R.cochainComplexXIso (0 : ℕ) 0 rfl).inv) (zero_add _) ((1 : ℕ) : ℤ) (by simp)
+        (by rw [R.cochainComplex_d _ _ 0 1 rfl rfl]
+            simp [reassoc_of% R.ι_f_zero_comp_complex_d])) =
+      ShiftedHom.mk₀ ((0 : ℕ) : ℤ) Nat.cast_zero R.ι' := by
+  apply Cocycle.equivHomShift.injective
+  rw [AddEquiv.apply_symm_apply]
+  ext p q hpq
+  by_cases hp : p = 0
+  · subst hp
+    obtain rfl : q = 0 := by lia
+    simp [Cocycle.equivHomShift_apply, ShiftedHom.mk₀, Cochain.fromSingleMk_v, ι'_f_zero,
+      Cochain.rightUnshift_v _ _ _ _ _ _ _ (add_zero _), shiftFunctorZero'_eq_shiftFunctorZero,
+      shiftFunctorZero_inv_app_f]
+  · exact (HomologicalComplex.isZero_single_obj_X _ _ _ _ hp).eq_of_src _ _
+
+/-- The class of the augmentation `Y ⟶ R⁰` of an injective resolution `R` of `Y`, a cocycle of
+degree zero, is the identity of `Y` in `Ext⁰(Y, Y)`. -/
+@[simp]
+lemma extMk_ι_f_zero :
+    R.extMk (R.ι.f 0) 1 rfl R.ι_f_zero_comp_complex_d = Ext.mk₀ (𝟙 Y) := by
+  have := HasDerivedCategory.standard C
+  ext
+  rw [extMk_hom, Ext.mk₀_hom, equivHomShift_symm_fromSingleMk_ι, ShiftedHom.map_mk₀,
+    ShiftedHom.mk₀_comp_mk₀, ShiftedHom.mk₀_comp_mk₀]
+  simp
+
+/-- Equal cocycles have equal classes. The cocycle condition is transported along the equality,
+so this applies where rewriting the cocycle inside `extMk` would not type-check. -/
+lemma extMk_congr {n : ℕ} {f g : X ⟶ R.cocomplex.X n} (h : f = g) (m : ℕ) (hm : n + 1 = m)
+    (hf : f ≫ R.cocomplex.d n m = 0) :
+    R.extMk f m hm hf = R.extMk g m hm (h ▸ hf) := by
+  subst h
+  rfl
 
 /-- The class of a degree-zero cocycle `f : X ⟶ I⁰` of an injective resolution in `Ext⁰` vanishes
 only if `f` is zero. This is the degree-zero counterpart of
@@ -233,6 +274,24 @@ lemma rightDerivedLinearCoyonedaIsoExt_hom_app (n : ℕ) (Y : C) :
         ModuleCat.ofHom ((injectiveResolution Y).homologyLinearCoyonedaEquiv
           (k := k) (X := X) n).toLinearMap :=
   (rfl)
+
+/-- The derived Hom comparison sends the derived class of a homology class `y` of `Hom(X, I)`, for
+the chosen injective resolution `I` of `Y`, to the `Ext` class of `y`. -/
+lemma rightDerivedLinearCoyonedaIsoExt_hom_app_isoRightDerivedObj_inv_apply (n : ℕ) (Y : C)
+    (y : ((((linearCoyoneda k C).obj (Opposite.op X)).mapHomologicalComplex _).obj
+      (injectiveResolution Y).cocomplex).homology n) :
+    (rightDerivedLinearCoyonedaIsoExt k X n).hom.app Y
+        (((injectiveResolution Y).isoRightDerivedObj
+          ((linearCoyoneda k C).obj (Opposite.op X)) n).inv y) =
+      (injectiveResolution Y).homologyLinearCoyonedaEquiv n y := by
+  rw [rightDerivedLinearCoyonedaIsoExt_hom_app]
+  -- Unbundle the composite with `ModuleCat.ofHom` of the linear equivalence: its intermediate
+  -- homology object is presented both natively and as `ModuleCat.of` of its carrier.
+  change (injectiveResolution Y).homologyLinearCoyonedaEquiv n
+    (((injectiveResolution Y).isoRightDerivedObj ((linearCoyoneda k C).obj (Opposite.op X)) n).hom
+      (((injectiveResolution Y).isoRightDerivedObj
+        ((linearCoyoneda k C).obj (Opposite.op X)) n).inv y)) = _
+  rw [Iso.inv_hom_id_apply]
 
 /-- The derived Hom-to-Ext comparison is natural in the contravariant Hom argument. -/
 @[reassoc]

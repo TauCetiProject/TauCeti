@@ -25,7 +25,8 @@ continuous maps, and under multiplication by the indicator of a predictable set,
 event known at the initial time. A continuous function vanishing at `0`, applied to the increments
 of a strongly predictable process from a time `a` on and restricted to `(a, b]`, gives a strongly
 predictable process (`MeasureTheory.IsStronglyPredictable.indicator_Ioc_comp_sub`). Moreover,
-processes constant in time with a value known at the initial time are strongly predictable. The
+processes constant in time with a value known at the initial time are strongly predictable, and the
+value of a strongly predictable process at a time `t` is known at time `t`. The
 sample coordinate is measurable from the predictable sigma-algebra to the initial one, and the
 section of a predictable set at a time `t` is known at time `t`. Truncating
 a strongly predictable process where its norm exceeds a level gives strongly predictable processes
@@ -304,6 +305,15 @@ theorem MeasureTheory.Filtration.measurable_prodMk_predictable {ι Ω : Type*}
   · rw [MeasurableSpace.map_def, mk_preimage_prod_right_eq_if]
     split_ifs with hi
     exacts [ℱ.mono (le_of_lt hi) _ hA, @MeasurableSet.empty _ (ℱ t)]
+
+/-- The value of a strongly predictable process at a time `t` is strongly measurable for `ℱ t`.
+Unlike `MeasureTheory.IsStronglyPredictable.stronglyAdapted`, this needs no topology on the time
+index, which can be any preorder with a least element. -/
+theorem MeasureTheory.IsStronglyPredictable.stronglyMeasurable_apply {ι Ω E : Type*}
+    {m : MeasurableSpace Ω} [Preorder ι] [OrderBot ι] {ℱ : Filtration ι m} [TopologicalSpace E]
+    {H : ι → Ω → E} (hH : IsStronglyPredictable ℱ H) (t : ι) : StronglyMeasurable[ℱ t] (H t) := by
+  have hH' : StronglyMeasurable[ℱ.predictable] (Function.uncurry H) := hH
+  exact hH'.comp_measurable (ℱ.measurable_prodMk_predictable t)
 
 /-- For an event `A` known at the initial time, the set `Iic i ×ˢ A` is predictable. -/
 theorem MeasureTheory.measurableSet_predictable_Iic_prod {ι Ω : Type*} {m : MeasurableSpace Ω}

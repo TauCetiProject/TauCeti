@@ -48,7 +48,7 @@ for checking computations on this example.
 The plumbing convention follows Némethi, [arXiv:0709.0841](https://arxiv.org/abs/0709.0841),
 Section 2. The correction term `d = 2` of the Poincaré homology sphere is computed in P. Ozsváth
 and Z. Szabó, *Absolutely graded Floer homologies and intersection forms for four-manifolds with
-boundary*, [arXiv:math/0110169](https://arxiv.org/abs/math/0110169).
+boundary*, [arXiv:math/0110170](https://arxiv.org/abs/math/0110170).
 -/
 
 public section

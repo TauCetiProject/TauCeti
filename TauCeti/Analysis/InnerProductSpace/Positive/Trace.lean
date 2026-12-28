@@ -18,7 +18,7 @@ orthonormal family sum to at most the real part of its trace, provided the real 
 quadratic form is nonnegative. Symmetry is not required. The real part of the quadratic form
 is bounded by the real part of the trace times the squared vector norm. For a positive
 endomorphism, which also satisfies symmetry, the operator norm is at most the real part of the
-trace.
+trace, that is, the sum of the diagonal entries in an orthonormal basis.
 
 Nonnegativity of the real part of the trace also holds without finite dimension, since the
 algebraic trace is totalized as zero there.
@@ -111,3 +111,15 @@ theorem IsPositive.norm_toContinuousLinearMap_le_re_trace [FiniteDimensional �
   simpa only [hx, one_pow, mul_one] using hquad
 
 end LinearMap
+
+open scoped InnerProductSpace in
+/-- The operator norm of a positive operator on a finite-dimensional inner product space is at most
+the sum of its diagonal entries in an orthonormal basis. -/
+theorem ContinuousLinearMap.IsPositive.norm_le_sum_re_inner {𝕜 E ι : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [FiniteDimensional 𝕜 E] [Fintype ι]
+    {A : E →L[𝕜] E} (hA : A.IsPositive) (b : OrthonormalBasis ι 𝕜 E) :
+    ‖A‖ ≤ ∑ i, RCLike.re ⟪A (b i), b i⟫_𝕜 := by
+  have hA' : (A : E →ₗ[𝕜] E).toContinuousLinearMap = A := by ext; simp
+  have h := hA.toLinearMap.norm_toContinuousLinearMap_le_re_trace
+  rw [hA', LinearMap.trace_eq_sum_inner _ b, map_sum] at h
+  simpa only [ContinuousLinearMap.coe_coe, inner_re_symm] using h

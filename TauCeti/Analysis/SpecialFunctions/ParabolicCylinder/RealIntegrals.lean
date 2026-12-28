@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.Analysis.SpecialFunctions.Gaussian.LaplaceIntegral
 import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.Connection
 import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.LaplaceForm
+import TauCeti.Analysis.SpecialFunctions.Pow.TwoDivPi
 
 /-!
 # Positivity and the cosine integral of the parabolic cylinder functions
@@ -153,8 +154,7 @@ theorem parabolicCylinderU_eq_integral_cos {a : ℂ} (ha : a.re < 1 / 2) (z : �
     (fun n hn => absurd (congrArg re hn) (by simp; linarith [(n.cast_nonneg : (0 : ℝ) ≤ n)]))
     z 1 (Or.inl rfl)
   have hs : (Real.sqrt (2 / π) : ℂ) * Real.sqrt (2 * π) = 2 := by
-    rw [← ofReal_mul, ← Real.sqrt_mul (by positivity), show 2 / π * (2 * π) = 2 ^ 2 by field_simp,
-      Real.sqrt_sq zero_le_two, ofReal_ofNat]
+    exact_mod_cast Real.sqrt_two_div_pi_mul_sqrt_two_mul_pi
   simp only [cpow_mul_cexp_mul_cos_eq]
   rw [integral_add ((integrableOn_laplace ha _).const_mul _)
     ((integrableOn_laplace ha _).const_mul _), integral_const_mul, integral_const_mul]

@@ -52,6 +52,8 @@ vector fields, through the Riesz representation for vector fields, is in
   convergence (Simon, 40.7(1)), and its consequences
   `Euclidean.hasLocallyBoundedFirstVariation_of_varifoldTendsto` and
   `Euclidean.IsStationary.of_varifoldTendsto`: limits of stationary varifolds are stationary.
+* `Euclidean.weight_le_liminf_of_varifoldTendsto`: lower semicontinuity of `‖V‖(U)` on open sets
+  under varifold convergence.
 * `Euclidean.limsup_weight_le_of_varifoldTendsto`: upper semicontinuity of `‖V‖(K)` on compact
   sets `K ⊆ W` under varifold convergence, and its consequence
   `Euclidean.firstVariationMass_ball_le_of_varifoldTendsto`: a bound `‖δV_j‖ ≤ Λ ‖V_j‖` on the
@@ -326,6 +328,15 @@ theorem limsup_weight_le_of_varifoldTendsto {V : ℕ → Measure (W × grassmann
     limsup (fun j ↦ weight (V j) K) atTop ≤ weight V₀ K := by
   simp only [weight_apply hK.measurableSet]
   exact h.limsup_measure_le (isCompact_setOf_coe_fst_mem hK hKW)
+
+/-- **Lower semicontinuity of the weight on open sets.** If `V_j → V` as varifolds, then
+`‖V‖(U) ≤ lim inf_j ‖V_j‖(U)` for every open `U`. -/
+theorem weight_le_liminf_of_varifoldTendsto {V : ℕ → Measure (W × grassmannian ℝ E k)}
+    {V₀ : Measure (W × grassmannian ℝ E k)} [IsFiniteMeasureOnCompacts V₀]
+    (h : TauCeti.VarifoldTendsto V V₀) {U : Set E} (hU : IsOpen U) :
+    weight V₀ U ≤ liminf (fun j ↦ weight (V j) U) atTop := by
+  simp only [weight_apply hU.measurableSet]
+  exact h.le_liminf_measure (hU.preimage (continuous_subtypeVal.comp continuous_fst))
 
 /-- **The bound `‖δV‖ ≤ Λ ‖V‖` on balls passes to varifold limits.** Let `V_j → V` and
 `B_t(y) ⊆ W`. If `‖δV_j‖(B_s(y)) ≤ Λ ‖V_j‖(B_s(y))` for every `j` and every `0 < s < t`, then

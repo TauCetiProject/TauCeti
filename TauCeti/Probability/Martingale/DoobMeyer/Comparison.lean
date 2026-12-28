@@ -184,11 +184,9 @@ theorem IsStronglyPredictable.ae_monotone_sub_iff_trim_doleansMeasureOfMono_le
     (hB_int : ∀ t, Integrable (fun ω ↦ B t ω - B ⊥ ω) P) :
     (∀ᵐ ω ∂P, Monotone fun t ↦ B t ω - A t ω) ↔
       (P.doleansMeasureOfMono A).trim 𝓕.predictable_le_prod
-        ≤ (P.doleansMeasureOfMono B).trim 𝓕.predictable_le_prod := by
-  have hA (t : ι) : Measurable (A t) := by
-    simpa using (hB t).sub ((hBA_pred.stronglyAdapted t).mono (𝓕.le t)).measurable
-  exact ⟨fun h ↦ trim_mono _ (Measure.doleansMeasureOfMono_le_of_ae_monotone_sub hA hA_mono
-      hA_rc hB hB_mono hB_rc h),
+        ≤ (P.doleansMeasureOfMono B).trim 𝓕.predictable_le_prod :=
+  ⟨fun h ↦ trim_mono _ (Measure.doleansMeasureOfMono_le_of_ae_monotone_sub hA_mono hA_rc hB hB_mono
+      hB_rc h),
     hBA_pred.ae_monotone_sub_of_trim_doleansMeasureOfMono_le hA_mono hA_rc hB hB_mono hB_rc hB_int⟩
 
 end Doleans

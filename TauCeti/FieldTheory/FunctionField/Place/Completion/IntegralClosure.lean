@@ -55,7 +55,7 @@ transfer provides the intrinsic-place counterpart of
   when `F' / F` is separable, completed elements of `F'` are separable over `F̂_P`, and when the
   residue extension is finite `F̂_{P'} / F̂_P` is separable (even if the residue extension is
   inseparable).
-* `TauCeti.Place.completionPlace_restrict` and `TauCeti.Place.relativeDegree_completionPlace`:
+* `TauCeti.Place.restrict_completionPlace` and `TauCeti.Place.relativeDegree_completionPlace`:
   over a common constant field and with finite residue extension, completion commutes with place
   restriction and preserves the full relative degree.
 
@@ -153,7 +153,8 @@ variable {k F F' : Type*} [Field k] [Field F] [Field F']
 
 /-- Over a common constant field `k`, the completed place `P'.completionPlace` restricts to
 `P.completionPlace` along the completed field extension. -/
-theorem completionPlace_restrict :
+@[simp]
+theorem restrict_completionPlace :
     letI := P.completionExtensionAlgebra P' hP
     letI := P.isScalarTower_completionExtensionAlgebra P' hP
     haveI : FiniteDimensional P.Completion P'.Completion := finiteDimensional_completion P P' hP
@@ -181,7 +182,7 @@ theorem relativeDegree_completionPlace :
   let Q := P'.completionPlace.restrict k P.Completion
   have hsub : Q.integers.toSubring = P.completionPlace.integers.toSubring :=
     congrArg (fun R : Place k P.Completion ↦ R.integers.toSubring)
-      (completionPlace_restrict P P' rfl)
+      (restrict_completionPlace P P' rfl)
   rw [relativeDegree_def, ← P'.finrank_residueField_completion (k := k) (F := F)]
   refine Algebra.finrank_eq_of_equiv_equiv (ResidueField.mapEquiv (RingEquiv.subringCongr hsub))
     (.refl _) ?_
