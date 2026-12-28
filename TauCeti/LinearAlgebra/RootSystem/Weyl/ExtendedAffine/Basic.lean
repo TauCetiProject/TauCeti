@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.SemidirectProduct
+public import TauCeti.LinearAlgebra.AffineSpace.AffineEquiv
 public import TauCeti.LinearAlgebra.RootSystem.CoweightLattice
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Affine.Basic
 
@@ -92,8 +93,11 @@ the relation of lying on the same side of each of them
   `W_aff ∩ W_ext`.
 * `RootPairing.exists_root'_apply_eq_add_intCast_of_mem_extendedAffineWeylGroup`: `W_ext`
   permutes the affine roots.
-* `RootPairing.exists_mul_affineCoreflection_mul_inv_eq`: conjugation by an element of `W_ext`
+* `RootPairing.mul_affineCoreflection_mul_inv_eq` and
+  `RootPairing.exists_mul_affineCoreflection_mul_inv_eq`: conjugation by an element of `W_ext`
   permutes the affine reflections.
+* `RootPairing.finite_stabilizer_extendedAffineWeylGroup`: the stabilizer of a point in `W_ext` is
+  finite if the Weyl group is.
 * `RootPairing.root'_apply_ne_intCast_of_mem_extendedAffineWeylGroup` and
   `RootPairing.intCast_lt_root'_apply_iff_of_mem_extendedAffineWeylGroup`: `W_ext` preserves the
   set of points lying on no affine root hyperplane, and the relation of lying on the same side of
@@ -168,6 +172,20 @@ theorem affineWeylGroup_le_extendedAffineWeylGroup [P.IsCrystallographic] :
   have hf := P.mem_affineWeylGroup_iff.mp hf
   P.mem_extendedAffineWeylGroup_iff.2 ⟨hf.1, P.corootSpan_le_coweightLattice hf.2⟩
 
+/-- **The stabilizer of a point in the extended affine Weyl group is finite** when the Weyl group
+is: an affine automorphism fixing a point is determined by its linear part. -/
+instance finite_stabilizer_extendedAffineWeylGroup [Finite P.weylGroup] (p : N) :
+    Finite (MulAction.stabilizer P.extendedAffineWeylGroup p) := by
+  let lin (g : MulAction.stabilizer P.extendedAffineWeylGroup p) :
+      Subgroup.closure (range P.coreflection) :=
+    ⟨g.val.val.linear, (P.mem_extendedAffineWeylGroup_iff.mp g.val.property).1⟩
+  refine Finite.of_injective lin fun g g' h ↦ Subtype.ext <| Subtype.ext <|
+    AffineEquiv.toAffineMap_injective <| AffineMap.ext_linear (p := p) ?_ ?_
+  · simpa [lin] using h
+  · have hg : g.val.val p = p := g.property
+    have hg' : g'.val.val p = p := g'.property
+    simp [hg, hg']
+
 /-- **The extended affine Weyl group permutes the affine roots.** An element `f` of the extended
 affine Weyl group carries each root functional `αⱼ` to an affine function `αⱼ ∘ f = αⱼ' + m` with
 `αⱼ'` a root functional and `m` an integer. -/
@@ -187,25 +205,39 @@ theorem root'_apply_ne_intCast_of_mem_extendedAffineWeylGroup {f : N ≃ᵃ[R] N
   P.root'_apply_ne_intCast_of_exists_root'_apply_eq_add_intCast
     (P.exists_root'_apply_eq_add_intCast_of_mem_extendedAffineWeylGroup hf) hx j m
 
+/-- An element `f` of the extended affine Weyl group which carries the affine root `αⱼ - d` to
+`αᵢ - c` conjugates the affine reflection `s_{αᵢ,c}` to `s_{αⱼ,d}`. -/
+theorem mul_affineCoreflection_mul_inv_eq {f : N ≃ᵃ[R] N} (hf : f ∈ P.extendedAffineWeylGroup)
+    {i j : ι} {c d : R} (h : ∀ x, P.root' j (f x) - d = P.root' i x - c) :
+    f * P.affineCoreflection i c * f⁻¹ = P.affineCoreflection j d := by
+  have h₀ := h 0
+  have hc : f.linear (P.coroot i) = P.coroot j :=
+    P.apply_coroot_eq_of_root'_apply_eq (P.mem_extendedAffineWeylGroup_iff.mp hf).1 fun x ↦ by
+      have := h x
+      rw [AffineEquiv.apply_eq_linear_add, map_add] at this
+      rw [map_zero (P.root' i)] at h₀
+      linear_combination this - h₀
+  ext x
+  have hx := h (f.symm x)
+  rw [f.apply_symm_apply] at hx
+  rw [f.mul_mul_inv_apply_of_apply_eq_sub_smul
+    ((P.root' i).toAffineMap - AffineMap.const R N c) (P.coroot i)
+    (fun y ↦ by simp [affineCoreflection_apply_eq_sub]), hc, affineCoreflection_apply_eq_sub, hx]
+  simp
+
 /-- **The extended affine Weyl group permutes the affine reflections by conjugation**: `f s f⁻¹` is
 an affine reflection for every affine reflection `s`. -/
 theorem exists_mul_affineCoreflection_mul_inv_eq {f : N ≃ᵃ[R] N}
     (hf : f ∈ P.extendedAffineWeylGroup) (i : ι) (k : ℤ) :
     ∃ (j : ι) (m : ℤ), f * P.affineCoreflection i k * f⁻¹ = P.affineCoreflection j m := by
-  rw [mem_extendedAffineWeylGroup_iff] at hf
-  obtain ⟨j, hj⟩ := P.exists_root'_apply_eq_of_mem_closure_range_coreflection (inv_mem hf.1) i
-  have hj' (x : N) : P.root' j (f.linear x) = P.root' i x := by
-    rw [← hj, ← mul_apply_eq_comp, inv_mul_cancel, one_apply_eq_self]
-  have hc := P.apply_coroot_eq_of_root'_apply_eq hf.1 hj'
-  obtain ⟨m, hm⟩ := P.mem_coweightLattice.mp hf.2 j
-  refine ⟨j, k + m, ?_⟩
-  ext x
-  have hx : P.root' i (f.symm x) + m = P.root' j x := by
-    rw [← hj', ← hm, ← map_add, ← AffineEquiv.apply_eq_linear_add, AffineEquiv.apply_symm_apply]
-  rw [f.mul_mul_inv_apply_of_apply_eq_sub_smul
-    ((P.root' i).toAffineMap - AffineMap.const R N (k : R)) (P.coroot i)
-    (fun y ↦ by simp [affineCoreflection_apply_eq_sub]), hc, affineCoreflection_apply_eq_sub, ← hx]
-  simp
+  obtain ⟨j, m, h⟩ :=
+    P.exists_root'_apply_eq_add_intCast_of_mem_extendedAffineWeylGroup (inv_mem hf) i
+  refine ⟨j, k - m, P.mul_affineCoreflection_mul_inv_eq hf fun x ↦ ?_⟩
+  have hx := h (f x)
+  rw [AffineEquiv.inv_def, f.symm_apply_apply] at hx
+  rw [hx]
+  push_cast
+  ring
 
 /-- Over an ordered ring, the extended affine Weyl group preserves the relation of lying on the
 same side of each affine root hyperplane `αⱼ = m`: if `x` and `y` are on the same side of every

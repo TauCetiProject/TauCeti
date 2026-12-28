@@ -132,6 +132,18 @@ theorem extendedAffineLength_inclusion_affineWeylGroup (w : P.affineWeylGroup) :
   rw [inclusion_affineWeylGroup_eq_mulEquiv_inl b, extendedAffineLength_mulEquiv,
     SemidirectProduct.left_inl]
 
+/-- Left multiplication by an element `w` of the affine Weyl group multiplies the affine factor by
+`w`. -/
+theorem extendedAffineLength_inclusion_affineWeylGroup_mul (w : P.affineWeylGroup)
+    (f : P.extendedAffineWeylGroup) :
+    b.extendedAffineLength
+      (Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup w * f) =
+      b.affineWeylCoxeterSystem.length
+        (w * ((P.extendedAffineWeylGroupMulEquiv b).symm f).left) := by
+  rw [extendedAffineLength_def, map_mul, inclusion_affineWeylGroup_eq_mulEquiv_inl b,
+    MulEquiv.symm_apply_apply]
+  simp
+
 /-- Length vanishes exactly on the stabilizer of the fundamental alcove. -/
 @[simp]
 theorem extendedAffineLength_eq_zero_iff (f : P.extendedAffineWeylGroup) :
@@ -457,6 +469,20 @@ theorem conjExtendedAffineWeylGroup_extendedAffineSimple {δ : P.Aut} (hδ : δ 
   rcases k with _ | i
   · simp [b.indexEquiv_highestRoot δ (mem_basedAut_iff_forall_mem_support.mp hδ)]
   · simp [← affineCoreflection_zero]
+
+omit [Archimedean R] in
+/-- An element `f` of the extended affine Weyl group which carries the affine simple root `aₗ` to
+`aₖ` conjugates the affine simple reflection at `k` to the one at `l`. -/
+theorem mul_extendedAffineSimple_mul_inv_eq {f : P.extendedAffineWeylGroup} {k l : Option b.support}
+    (h : ∀ x, b.affineSimpleRoot l ((f : N ≃ᵃ[R] N) x) = b.affineSimpleRoot k x) :
+    f * b.extendedAffineSimple k * f⁻¹ = b.extendedAffineSimple l := by
+  refine Subtype.ext ?_
+  rw [Subgroup.coe_mul, Subgroup.coe_mul, Subgroup.coe_inv, coe_extendedAffineSimple,
+    coe_extendedAffineSimple, affineSimpleReflection_eq_affineCoreflection,
+    affineSimpleReflection_eq_affineCoreflection]
+  refine P.mul_affineCoreflection_mul_inv_eq f.property fun x ↦ ?_
+  rw [sub_neg_eq_add, sub_neg_eq_add, ← affineSimpleRoot_eq_root'_add,
+    ← affineSimpleRoot_eq_root'_add, h]
 
 /-- An affine simple reflection has length one. -/
 @[simp]
