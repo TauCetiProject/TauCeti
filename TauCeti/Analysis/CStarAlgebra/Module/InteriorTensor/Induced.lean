@@ -41,8 +41,7 @@ makes `⟨t, (1 ⊗ R²) t⟩ = ⟨(1 ⊗ R) t, (1 ⊗ R) t⟩` positive.
   `‖S‖²` bound.
 * `TauCeti.InteriorTensorProduct.lTensor E hS : AdjointableMap A (E ⊗_B F) (E ⊗_B F')`, with
   `lTensor_ofTensor`, `lTensor_tmul`, `adjoint_lTensor`, `norm_lTensor_le`, `lTensor_comp`,
-  `lTensor_one`, `lTensor_id`, `lTensor_zero`, `lTensor_add`, `lTensor_neg`, `lTensor_sub`,
-  `lTensor_smul`.
+  `lTensor_one`, `lTensor_zero`, `lTensor_add`, `lTensor_neg`, `lTensor_sub`, `lTensor_smul`.
 * `TauCeti.InteriorTensorProduct.rTensorStarAlgHom`: the unital `⋆`-homomorphism
   `L_B(E) →⋆ₐ[ℂ] L_A(E ⊗_B F)`, `T ↦ T ⊗ 1`.
 
@@ -480,12 +479,6 @@ theorem lTensor_comp [CompleteSpace F''] {φ'' : B →⋆ₙₐ[ℂ] Adjointable
 /-- `1 ⊗ 1 = 1`. -/
 @[simp] theorem lTensor_one (h : ∀ b, (1 : AdjointableMap A F F).comp (φ b) = (φ b).comp 1) :
     lTensor E h = 1 :=
-  AdjointableMap.toContinuousLinearMap_injective <| ext fun x y => by simp
-
-/-- `1 ⊗ id = id`. -/
-@[simp] theorem lTensor_id
-    (h : ∀ b, (AdjointableMap.id A F).comp (φ b) = (φ b).comp (AdjointableMap.id A F)) :
-    lTensor E h = AdjointableMap.id A (InteriorTensorProduct E φ) :=
   AdjointableMap.toContinuousLinearMap_injective <| ext fun x y => by simp
 
 /-- `1 ⊗ 0 = 0`. -/
