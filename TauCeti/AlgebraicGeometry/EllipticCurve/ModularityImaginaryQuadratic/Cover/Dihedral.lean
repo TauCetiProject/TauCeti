@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Finra
 public import TauCeti.AlgebraicGeometry.EllipticCurve.ModularityImaginaryQuadratic.Cover.Symmetry
 public import TauCeti.FieldTheory.FunctionField.RiemannRoch.Genus
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Genus
+import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Map.ConstantExtension
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.XRatFunc
 import TauCeti.AlgebraicGeometry.EllipticCurve.ModularityImaginaryQuadratic.Cover.BaseChange
 import TauCeti.FieldTheory.FunctionField.Automorphism.Partition
@@ -16,7 +17,7 @@ import TauCeti.FieldTheory.FunctionField.RiemannRoch.Equiv
 import TauCeti.FieldTheory.FunctionField.RiemannRoch.RatFunc
 import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.FieldTheory.Galois.Restriction
-import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
+import TauCeti.FieldTheory.IntermediateField.Adjoin.BaseChange
 import TauCeti.FieldTheory.IntermediateField.FieldRange
 import TauCeti.FieldTheory.Kummer.Cyclic
 import Mathlib.NumberTheory.Cyclotomic.PrimitiveRoots
@@ -217,40 +218,27 @@ theorem two_mul_genus_fixedField_zpowers_coverReflection (hm : Odd m) (hmF : (m 
   classical
   have : NeZero m := ⟨ne_zero_of_pow_eq_coverFunction hy hS hR hnegR⟩
   have : NeZero (m : F) := ⟨hmF⟩
-  -- Extend the constants to `K = F(ζ)`, and let `E = K(W)(z)` with `z ^ m = f` be the function
-  -- field of the cover over `K`.
+  -- Extend the constants to `K = F(ζ)`, and let `E` be a compositum of `L` and `K(W)` over `F(W)`.
   let K := CyclotomicField m F
   have : IsGalois F K := IsCyclotomicExtension.isGalois {m} F K
-  let f : (W.map (algebraMap F K)).FunctionField :=
-    Affine.coverFunction (W.map (algebraMap F K)) n
-      (R.mapAlong (algebraMap F K) (algebraMap F K).injective)
-  obtain ⟨E, _, _, z, hgenz, hz⟩ : ∃ (E : Type _) (_ : Field E)
-      (_ : Algebra (W.map (algebraMap F K)).FunctionField E) (z : E),
-      (W.map (algebraMap F K)).FunctionField⟮z⟯ = ⊤ ∧ z ^ m = algebraMap _ E f := by
-    obtain ⟨z, hz⟩ := IsAlgClosed.exists_pow_nat_eq
-      (algebraMap _ (AlgebraicClosure (W.map (algebraMap F K)).FunctionField) f) (NeZero.pos m)
-    exact ⟨_, _, _, _, adjoin_adjoinSimple_gen_eq_top z, Subtype.ext (by simpa using hz)⟩
-  -- The function field `L` embeds in `E` by `y ↦ z`, over the embedding of `F(W)` in `K(W)`.
-  let : Algebra W.FunctionField E := ((algebraMap (W.map (algebraMap F K)).FunctionField E).comp
-    (FunctionField.map W (algebraMap F K))).toAlgebra
-  let φ : L →ₐ[W.FunctionField] E := kummerLift hy hgen
-    (finrank_eq_of_pow_eq_coverFunction hgen hy hS hR hnegR) z
-    (by rw [hz, RingHom.algebraMap_toAlgebra, RingHom.comp_apply, map_coe_coverFunction])
-  let : Algebra L E := φ.toAlgebra
+  let : Algebra W.FunctionField (W.map (algebraMap F K)).FunctionField :=
+    functionFieldBaseChangeAlgebra K W
+  obtain ⟨E, _, _, _, _, _, _, hE⟩ := TauCeti.IntermediateField.exists_field_adjoin_image_eq_top
+    W.FunctionField L (W.map (algebraMap F K)).FunctionField
   let : Algebra K E := Algebra.compHom E (algebraMap K (W.map (algebraMap F K)).FunctionField)
   let : Algebra F E := Algebra.compHom E (algebraMap F K)
   have : IsScalarTower K (W.map (algebraMap F K)).FunctionField E := .of_algebraMap_eq fun _ ↦ rfl
   have : IsScalarTower F K E := .of_algebraMap_eq fun _ ↦ rfl
   have hLE (g : W.FunctionField) : algebraMap L E (algebraMap W.FunctionField L g) =
-      algebraMap _ E (FunctionField.map W (algebraMap F K) g) :=
-    -- The algebra structures of `E` over `L` and `F(W)` are those defined above.
-    φ.commutes g
+      algebraMap _ E (FunctionField.map W (algebraMap F K) g) := by
+    rw [← IsScalarTower.algebraMap_apply W.FunctionField L E, IsScalarTower.algebraMap_apply
+      W.FunctionField (W.map (algebraMap F K)).FunctionField E, RingHom.algebraMap_toAlgebra]
   have : IsScalarTower F L E := .of_algebraMap_eq fun c ↦ by
     rw [IsScalarTower.algebraMap_apply F W.FunctionField L, hLE, FunctionField.map_algebraMap,
       IsScalarTower.algebraMap_apply F K E,
       IsScalarTower.algebraMap_apply K (W.map (algebraMap F K)).FunctionField E]
   have hgen' : (W.map (algebraMap F K)).FunctionField⟮algebraMap L E y⟯ = ⊤ := by
-    rwa [show algebraMap L E y = z from kummerLift_apply_gen ..]
+    simpa using hE {y} hgen
   rw [← genus_fixedField_zpowers_coverReflection_baseChange hLE hgen hy hS hR hnegR hgen' hmF]
   exact two_mul_genus_fixedField_zpowers_coverReflection_of_isPrimitiveRoot _ _ _ _ _
     (IsCyclotomicExtension.zeta_spec m F K) hm

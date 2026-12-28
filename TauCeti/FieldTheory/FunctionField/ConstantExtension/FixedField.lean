@@ -9,6 +9,7 @@ public import TauCeti.FieldTheory.FunctionField.ConstantExtension.Automorphism
 public import TauCeti.FieldTheory.FunctionField.RiemannRoch.Genus
 import TauCeti.FieldTheory.FunctionField.Automorphism.FixedField
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.Genus.Basic
+import TauCeti.FieldTheory.FunctionField.ConstantExtension.IntermediateField
 import TauCeti.FieldTheory.Galois.FixedField
 
 /-!
@@ -63,28 +64,18 @@ theorem fixedField_map_constantExtensionHom [Algebra.IsAlgebraic k K] [Finite H]
     rw [AlgEquiv.constantExtensionHom_apply, IsScalarTower.algebraMap_apply (fixedField H) F E,
       AlgEquiv.constantExtension_algebraMap, IntermediateField.algebraMap_apply,
       (mem_fixedField_iff H _).1 x.property σ hσ]
-  -- The index of `F ^ H · K` in `E = F · K` is at most that of `F ^ H` in `F`, which is `|H|`.
-  let : Algebra (fixedField H) C' := algebraAdjoinRange H
-  have : IsScalarTower (fixedField H) C' E := .of_algebraMap_eq fun _ ↦ rfl
+  -- A basis of `F` over `F ^ H` spans `E` over `F ^ H · K`, so `[E : F ^ H · K] ≤ [F : F ^ H]`.
   have : FiniteDimensional (fixedField H) F :=
     .of_finrank_pos (Subgroup.finrank_fixedField_eq_card H ▸ Nat.card_pos)
-  let M := (IsScalarTower.toAlgHom (fixedField H) F E).fieldRange
-  have hM : IntermediateField.adjoin C' (M : Set E) = ⊤ := by
-    rw [constantCompositum_eq_top_iff_adjoin_range_eq_top] at h
-    refine IntermediateField.restrictScalars_injective K (top_le_iff.1 (h ▸ ?_))
-    exact IntermediateField.adjoin_le_iff.2 fun x hx ↦ IntermediateField.subset_adjoin C' _ hx
-  let eM : F ≃ₐ[fixedField H] M := AlgEquiv.ofInjectiveField _
-  have : FiniteDimensional (fixedField H) M := .of_surjective eM.toLinearMap eM.surjective
-  have hrank : Module.rank C' E ≤ Module.rank (fixedField H) M := by
-    have := adjoin_rank_le_of_isAlgebraic_right C' M
-    rwa [hM, IntermediateField.rank_top'] at this
-  have hlt := Module.rank_lt_aleph0 (fixedField H) M
-  have : FiniteDimensional C' E := Module.rank_lt_aleph0_iff.1 (hrank.trans_lt hlt)
+  let b := Module.finBasis (fixedField H) F
+  have hspan := span_range_basis_of_constantCompositum_eq_top h (fixedField H) b
+  have : FiniteDimensional C' E :=
+    ⟨⟨(Set.finite_range _).toFinset, by rwa [Set.Finite.coe_toFinset]⟩⟩
+  have hrank := finrank_range_le_card (R := C') (algebraMap F E ∘ b)
+  rw [Set.finrank, hspan, finrank_top, Fintype.card_fin] at hrank
   refine (eq_of_le_of_finrank_le' hle ?_).symm
-  rw [Subgroup.finrank_fixedField_eq_card H', Subgroup.card_map_of_injective
-    (AlgEquiv.constantExtensionHom_injective hex h), ← Subgroup.finrank_fixedField_eq_card H,
-    eM.toLinearEquiv.finrank_eq]
-  exact Cardinal.toNat_le_toNat hrank hlt
+  rwa [Subgroup.finrank_fixedField_eq_card H', Subgroup.card_map_of_injective
+    (AlgEquiv.constantExtensionHom_injective hex h), ← Subgroup.finrank_fixedField_eq_card H]
 
 /-- **The genus of a quotient is unchanged by a separable extension of constants**: if a finite
 group `H` acts on a function field `F` with exact constant field `k`, the fixed field of `H` in
@@ -97,11 +88,8 @@ theorem genus_fixedField_map_constantExtensionHom [Algebra.IsSeparable k K] [Fin
   set C' := IntermediateField.adjoin K (Set.range (algebraMap (fixedField H) E))
   let : Algebra (fixedField H) C' := algebraAdjoinRange H
   have : IsScalarTower (fixedField H) C' E := .of_algebraMap_eq fun _ ↦ rfl
-  have : IsScalarTower k (fixedField H) C' := .of_algebraMap_eq fun c ↦ Subtype.ext <| by
-    rw [← IntermediateField.algebraMap_apply C', ← IntermediateField.algebraMap_apply C',
-      ← IsScalarTower.algebraMap_apply (fixedField H) C' E, IsScalarTower.algebraMap_apply k K C',
-      ← IsScalarTower.algebraMap_apply K C' E, ← IsScalarTower.algebraMap_apply k K E,
-      ← IsScalarTower.algebraMap_apply k (fixedField H) E]
+  have : IsScalarTower k C' E := .to₁₃₄ k K C' E
+  have : IsScalarTower k (fixedField H) C' := .to₁₂₃ k (fixedField H) C' E
   refine genus_eq_genus_of_constantCompositum_eq_top (hF.fixedField H)
     ((fixedField H).val.isIntegrallyClosedIn (fixedField H).val.injective hex) ?_
   -- `C'` is generated over `K` by the image of `F ^ H`, by definition.

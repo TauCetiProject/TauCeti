@@ -69,7 +69,6 @@ variable {F : Type u} [Field F] {W : Affine F} [W.IsElliptic] [DecidableEq F]
 /-- **The quotient `C_m / ⟨w⟩` of the cyclic cover by its reflection**: the regular proper curve
 over `F` whose function field is the field of invariants of the reflection of `L`. -/
 noncomputable def coverReflectionQuotient : RegularProperCurveCat F :=
-  haveI := finite_zpowers_coverReflection hgen hy hS hR hnegR
   fixedFieldQuotient (coverCurveFunctionFieldEquiv hgen hy hS hR hnegR)
     (Subgroup.zpowers (coverReflection hgen hy hS hR hnegR))
 
@@ -77,14 +76,12 @@ noncomputable def coverReflectionQuotient : RegularProperCurveCat F :=
 noncomputable def coverReflectionQuotientFunctionFieldEquiv :
     (coverReflectionQuotient hgen hy hS hR hnegR).toScheme.functionField ≃ₐ[F]
       fixedField (Subgroup.zpowers (coverReflection hgen hy hS hR hnegR)) :=
-  haveI := finite_zpowers_coverReflection hgen hy hS hR hnegR
   fixedFieldQuotientFunctionFieldEquiv ..
 
 /-- **The quotient morphism `C_m ⟶ C_m / ⟨w⟩`**, inducing the inclusion of the field of invariants
 in `L`. -/
 noncomputable def coverReflectionQuotientMap :
     coverCurve hgen hy hS hR hnegR ⟶ coverReflectionQuotient hgen hy hS hR hnegR :=
-  haveI := finite_zpowers_coverReflection hgen hy hS hR hnegR
   fixedFieldQuotientMap ..
 
 /-- The quotient morphism pulls functions back by the inclusion of the field of invariants. -/
@@ -94,7 +91,8 @@ theorem coverCurveFunctionFieldEquiv_functionFieldMap_coverReflectionQuotientMap
     coverCurveFunctionFieldEquiv hgen hy hS hR hnegR
         ((coverReflectionQuotientMap hgen hy hS hR hnegR).hom.functionFieldMap a) =
       coverReflectionQuotientFunctionFieldEquiv hgen hy hS hR hnegR a :=
-  haveI := finite_zpowers_coverReflection hgen hy hS hR hnegR
+  -- `coverReflectionQuotient`, its function field and its map are the `fixedFieldQuotient`
+  -- construction for `⟨w⟩`, by definition.
   apply_functionFieldMap_fixedFieldQuotientMap ..
 
 /-- **The quotient morphism is invariant under the reflection.** -/
@@ -102,7 +100,7 @@ theorem coverCurveFunctionFieldEquiv_functionFieldMap_coverReflectionQuotientMap
 theorem coverCurveReflection_coverReflectionQuotientMap :
     coverCurveReflection hgen hy hS hR hnegR ≫ coverReflectionQuotientMap hgen hy hS hR hnegR =
       coverReflectionQuotientMap hgen hy hS hR hnegR :=
-  haveI := finite_zpowers_coverReflection hgen hy hS hR hnegR
+  -- `coverReflectionQuotientMap` is `fixedFieldQuotientMap` for `⟨w⟩`, by definition.
   comp_fixedFieldQuotientMap _ _ (Subgroup.mem_zpowers _)
     (coverCurveFunctionFieldEquiv_functionFieldMap_coverCurveReflection hgen hy hS hR hnegR)
 
@@ -113,7 +111,7 @@ theorem existsUnique_coverReflectionQuotientMap_comp_eq {Z : RegularProperCurveC
     (hg : coverCurveReflection hgen hy hS hR hnegR ≫ g = g) :
     ∃! h : coverReflectionQuotient hgen hy hS hR hnegR ⟶ Z,
       coverReflectionQuotientMap hgen hy hS hR hnegR ≫ h = g := by
-  have := finite_zpowers_coverReflection hgen hy hS hR hnegR
+  -- `coverReflectionQuotientMap` is `fixedFieldQuotientMap` for `⟨w⟩`, by definition.
   refine existsUnique_fixedFieldQuotientMap_comp_eq _ _ g fun σ hσ a ↦ ?_
   have hw : coverReflection hgen hy hS hR hnegR
       (coverCurveFunctionFieldEquiv hgen hy hS hR hnegR (g.hom.functionFieldMap a)) =
@@ -132,9 +130,9 @@ variable [NeZero (m : F)]
 theorem two_mul_genus_coverReflectionQuotient (hm : Odd m) (h2 : (2 : F) ≠ 0)
     (hmn : (m : ℤ) ∣ n) :
     2 * (coverReflectionQuotient hgen hy hS hR hnegR).toScheme.genus F = m - 1 := by
-  have := finite_zpowers_coverReflection hgen hy hS hR hnegR
   rw [coverReflectionQuotient, genus_fixedFieldQuotient _ _
-      (isIntegrallyClosedIn_of_pow_eq_coverFunction hgen hy (NeZero.ne _) hS hR hnegR),
+      ((fixedField _).val.isIntegrallyClosedIn Subtype.val_injective
+        (isIntegrallyClosedIn_of_pow_eq_coverFunction hgen hy (NeZero.ne _) hS hR hnegR)),
     two_mul_genus_fixedField_zpowers_coverReflection hgen hy hS hR hnegR hm (NeZero.ne _) h2 hmn]
 
 /-- **The quotient of the cubic cover by its reflection is a curve of genus one**, if `3` divides
@@ -166,12 +164,13 @@ theorem coverReflectionQuotientOrigin_over : coverReflectionQuotientOrigin hgen 
 /-- **The quotient `C_m / ⟨w⟩` is geometrically integral** if `m` is invertible in `F`. -/
 instance [PerfectField F] : GeometricallyIntegral
     ((coverReflectionQuotient hgen hy hS hR hnegR).toScheme ↘ Spec (.of F)) :=
-  have := finite_zpowers_coverReflection hgen hy hS hR hnegR
   have := SmoothOfRelativeDimension.smooth 1
     ((coverReflectionQuotient hgen hy hS hR hnegR).toScheme ↘ Spec (.of F))
+  -- `coverReflectionQuotient` is `fixedFieldQuotient` for `⟨w⟩`, by definition.
   Scheme.geometricallyIntegral_of_isIntegrallyClosedIn_functionField _ <|
     isIntegrallyClosedIn_functionField_fixedFieldQuotient _ _ <|
-      isIntegrallyClosedIn_of_pow_eq_coverFunction hgen hy (NeZero.ne _) hS hR hnegR
+      (fixedField _).val.isIntegrallyClosedIn Subtype.val_injective <|
+        isIntegrallyClosedIn_of_pow_eq_coverFunction hgen hy (NeZero.ne _) hS hR hnegR
 
 end Genus
 

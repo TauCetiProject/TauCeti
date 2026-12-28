@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.ModularityImaginaryQuadratic.Cover.Symmetry
 public import TauCeti.FieldTheory.FunctionField.ConstantExtension.FixedField
-import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.GeneratedByY
+import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Map.ConstantExtension
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 
 /-!
@@ -22,10 +22,10 @@ is generated over `K(W)` by the image of `y`.
 
 This file takes an extension `E` of both `K(W)` and `L`, compatible with the embedding
 `F(W) → K(W)` and generated over `K(W)` by the image of `y`. Then `E` is the function field of the
-cover over `K`, and it is obtained from `L` by extending constants: `E = L · K`. For `K / F`
-algebraic, the reflection of `E` is the `K`-linear extension of the reflection of `L`. So for
-`K / F` separable the quotient of the cover by its reflection has the same genus over `K` as over
-`F`.
+cover over `K`, and it is obtained from `L` by extending constants: `E = L · K`. Suppose that `m` is
+invertible in `F`. For `K / F` algebraic, the reflection of `E` is the `K`-linear extension of the
+reflection of `L`. So for `K / F` separable the quotient of the cover by its reflection has the same
+genus over `K` as over `F`.
 
 ## Main results
 
@@ -62,7 +62,7 @@ omit [W.IsElliptic]
 variable {K : Type*} [Field K] [DecidableEq K] (σ : F →+* K)
 
 /-- The condition `n • R ≠ -(n • R)` is preserved by extension of the base field. -/
-theorem zsmul_mapAlong_ne_neg (hS : n • R ≠ -(n • R)) :
+theorem zsmul_mapAlong_ne_neg_self (hS : n • R ≠ -(n • R)) :
     n • R.mapAlong σ σ.injective ≠ -(n • R.mapAlong σ σ.injective) := by
   rw [← Point.mapAlong_zsmul, ← Point.mapAlong_neg]
   exact (Point.mapAlong_injective σ σ.injective).ne hS
@@ -74,7 +74,7 @@ theorem zsmul_mapAlong_ne_self (hR : n • R ≠ R) :
   exact (Point.mapAlong_injective σ σ.injective).ne hR
 
 /-- The condition `n • R ≠ -R` is preserved by extension of the base field. -/
-theorem zsmul_mapAlong_ne_neg_self (hnegR : n • R ≠ -R) :
+theorem zsmul_mapAlong_ne_neg_mapAlong (hnegR : n • R ≠ -R) :
     n • R.mapAlong σ σ.injective ≠ -R.mapAlong σ σ.injective := by
   rw [← Point.mapAlong_zsmul, ← Point.mapAlong_neg]
   exact (Point.mapAlong_injective σ σ.injective).ne hnegR
@@ -109,14 +109,17 @@ theorem constantCompositum_eq_top_of_adjoin_algebraMap_eq_top
   rw [constantCompositum_eq_top_iff_adjoin_range_eq_top]
   set M := IntermediateField.adjoin K (Set.range (algebraMap L E))
   have hLM (x : L) : algebraMap L E x ∈ M := subset_adjoin _ _ ⟨x, rfl⟩
-  -- `M` contains `K(W)`, which is generated over `K` by the coordinate functions of `F(W)`.
+  -- `M` contains `K(W)`, which is generated over `K` by `F(W)`.
+  have hW : IntermediateField.adjoin K (Set.range (FunctionField.map W (algebraMap F K))) = ⊤ := by
+    let := functionFieldBaseChangeAlgebra K W
+    have h := constantCompositum_functionField_eq_top K W
+    rwa [constantCompositum_eq_top_iff_adjoin_range_eq_top,
+      algebraMap_functionFieldBaseChangeAlgebra] at h
   have hK : (⊤ : IntermediateField K (W.map (algebraMap F K)).FunctionField) ≤
       M.comap (IsScalarTower.toAlgHom K (W.map (algebraMap F K)).FunctionField E) := by
-    rw [← Affine.adjoin_genericX_genericY_eq_top (W.map (algebraMap F K)), adjoin_le_iff,
-      Set.pair_subset_iff]
-    constructor
-    · simpa [hLE] using hLM (algebraMap W.FunctionField L W.genericX)
-    · simpa [hLE] using hLM (algebraMap W.FunctionField L W.genericY)
+    refine hW.ge.trans (adjoin_le_iff.2 ?_)
+    rintro _ ⟨g, rfl⟩
+    simpa [hLE] using hLM (algebraMap W.FunctionField L g)
   rw [eq_top_iff]
   rintro z -
   have hz : z ∈ (W.map (algebraMap F K)).FunctionField⟮algebraMap L E y⟯ := hgen' ▸ mem_top
@@ -135,17 +138,18 @@ variable [Algebra F L] [IsScalarTower F W.FunctionField L] [Algebra F E] [IsScal
   (hgen' : (W.map (algebraMap F K)).FunctionField⟮algebraMap L E y⟯ = ⊤)
 
 /-- **The reflection is compatible with extension of the base field**: the reflection of the cover
-over `K` is the `K`-linear extension of the reflection of the cover over `F`. -/
+over `K` is the `K`-linear extension of the reflection of the cover over `F`, for `K / F` algebraic
+and `m` invertible in `F`. -/
 theorem constantExtension_coverReflection [Algebra.IsAlgebraic F K] (hm : (m : F) ≠ 0) :
     (coverReflection hgen hy hS hR hnegR).constantExtension
         (isIntegrallyClosedIn_of_pow_eq_coverFunction hgen hy hm hS hR hnegR)
         (constantCompositum_eq_top_of_adjoin_algebraMap_eq_top hLE hgen') =
       coverReflection hgen' (algebraMap_pow_eq_coverFunction hLE hy)
-        (zsmul_mapAlong_ne_neg (algebraMap F K) hS) (zsmul_mapAlong_ne_self (algebraMap F K) hR)
-        (zsmul_mapAlong_ne_neg_self (algebraMap F K) hnegR) := by
+        (zsmul_mapAlong_ne_neg_self (algebraMap F K) hS) (zsmul_mapAlong_ne_self (algebraMap F K) hR)
+        (zsmul_mapAlong_ne_neg_mapAlong (algebraMap F K) hnegR) := by
   set w' := coverReflection hgen' (algebraMap_pow_eq_coverFunction hLE hy)
-    (zsmul_mapAlong_ne_neg (algebraMap F K) hS) (zsmul_mapAlong_ne_self (algebraMap F K) hR)
-    (zsmul_mapAlong_ne_neg_self (algebraMap F K) hnegR)
+    (zsmul_mapAlong_ne_neg_self (algebraMap F K) hS) (zsmul_mapAlong_ne_self (algebraMap F K) hR)
+    (zsmul_mapAlong_ne_neg_mapAlong (algebraMap F K) hnegR)
   have hw'K (g : (W.map (algebraMap F K)).FunctionField) : w' (algebraMap _ E g) =
       algebraMap _ E (Affine.negFunctionFieldEquiv (W.map (algebraMap F K)) g) :=
     coverReflection_algebraMap ..
@@ -164,10 +168,9 @@ theorem genus_fixedField_zpowers_coverReflection_baseChange [Algebra.IsSeparable
     (hm : (m : F) ≠ 0) :
     genus K (fixedField (Subgroup.zpowers (coverReflection hgen'
         (algebraMap_pow_eq_coverFunction hLE hy)
-        (zsmul_mapAlong_ne_neg (algebraMap F K) hS) (zsmul_mapAlong_ne_self (algebraMap F K) hR)
-        (zsmul_mapAlong_ne_neg_self (algebraMap F K) hnegR)))) =
+        (zsmul_mapAlong_ne_neg_self (algebraMap F K) hS) (zsmul_mapAlong_ne_self (algebraMap F K) hR)
+        (zsmul_mapAlong_ne_neg_mapAlong (algebraMap F K) hnegR)))) =
       genus F (fixedField (Subgroup.zpowers (coverReflection hgen hy hS hR hnegR))) := by
-  have := finite_zpowers_coverReflection hgen hy hS hR hnegR
   rw [← constantExtension_coverReflection hLE hgen hy hS hR hnegR hgen' hm,
     ← AlgEquiv.constantExtensionHom_apply, ← MonoidHom.map_zpowers,
     genus_fixedField_map_constantExtensionHom _ _ _

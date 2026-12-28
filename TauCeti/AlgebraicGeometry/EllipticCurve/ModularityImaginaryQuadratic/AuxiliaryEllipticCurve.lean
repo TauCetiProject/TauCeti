@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.EllipticCurve.ModularityImaginaryQuadratic.Cover.ReflectionQuotient
+public import TauCeti.AlgebraicGeometry.EllipticCurve.ModularityImaginaryQuadratic.Cover.Reflection.Quotient
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.PicZero
 import TauCeti.AlgebraicGeometry.Curves.Genus.One.Weierstrass
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Translation
