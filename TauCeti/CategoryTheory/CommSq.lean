@@ -62,7 +62,7 @@ namespace CategoryTheory.Functor
 
 /-- The image of a commutative square under a functor to a functor category commutes at each
 object `Z`. -/
-theorem map_app_comm_sq {B C D : Type*} [Category* B] [Category* C] [Category* D] (F : B ⥤ C ⥤ D)
+theorem map_commSq_app {B C D : Type*} [Category* B] [Category* C] [Category* D] (F : B ⥤ C ⥤ D)
     (Z : C) {W X Y V : B} {f : W ⟶ X} {g : W ⟶ Y} {h : X ⟶ V} {i : Y ⟶ V}
     (w : f ≫ h = g ≫ i) :
     (F.map f).app Z ≫ (F.map h).app Z = (F.map g).app Z ≫ (F.map i).app Z :=

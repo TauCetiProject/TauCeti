@@ -94,9 +94,9 @@ private theorem assocHom_naturality {M M' N N' : DeligneProduct k C Cᴹᵒᵖ} 
         ((twoSidedTensorFunctor k C).obj M').map
           (((twoSidedTensorFunctor k C).map g).app Z ≫
             ((twoSidedTensorFunctor k C).obj N').map h) := by
-  rw [Category.assoc, assocHom_naturality_right, tensorHom_def, Functor.map_comp,
-    NatTrans.comp_app, Category.assoc, reassoc_of% (assocHom_naturality_middle M' g Z),
-    reassoc_of% (assocHom_naturality_left f N Z), Functor.map_comp]
+  simp only [tensorHom_def, Functor.map_comp, NatTrans.comp_app, Category.assoc,
+    assocHom_naturality_right, reassoc_of% assocHom_naturality_middle,
+    reassoc_of% assocHom_naturality_left]
 
 section
 

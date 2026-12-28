@@ -294,7 +294,8 @@ private theorem isIso_desc_ofLeftDual (hS : IsSplitSimpleFamily k S) :
     convert ((ρ_ (ᘁ(S i) : C)).symm.homToEquiv.trans
       (tensorLeftHomEquiv (S j) (ᘁ(S i) : C) (S i) (𝟙_ C)).symm).bijective using 1
     ext h
-    simp [hφψ, tensorLeftHomEquiv, unitors_equal]
+    exact (hφψ h).trans <| (Equiv.eq_symm_apply _).2 <|
+      tensorLeftHomEquiv_whiskerLeft_comp_evaluation h
   have hψ : Function.Surjective ψ := fun g ↦ by
     obtain ⟨h, hh⟩ := hS.exists_map_id_tmul_comp_ι (fun l ↦ mop (ᘁ(S l) : C)) i (mop (S j)) g
     exact ⟨h.unmop, by simpa only [ψ, Quiver.Hom.mop_unmop] using hh⟩

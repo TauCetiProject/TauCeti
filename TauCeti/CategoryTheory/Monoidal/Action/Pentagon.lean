@@ -77,7 +77,7 @@ theorem ActionPentagon.comp_left {M M' N K : B} {Z : C} (h : F.ActionPentagon A 
         (F.map (α_ M N K).hom).app Z ≫ A M (N ⊗ K) Z ≫ (F.obj M).map (A N K Z) =
       (F.map (u ▷ N ▷ K)).app Z ≫ A (M ⊗ N) K Z ≫ A M N ((F.obj K).obj Z) := by
   rw [actionPentagon_iff] at h
-  have hα := F.map_app_comm_sq Z (associator_naturality_left u N K)
+  have hα := F.map_commSq_app Z (associator_naturality_left u N K)
   calc
     _ = ((F.map (α_ M' N K).hom).app Z ≫ A M' (N ⊗ K) Z ≫ (F.obj M').map (A N K Z)) ≫
           (F.map u).app _ := by
@@ -93,7 +93,7 @@ theorem ActionPentagon.comp_middle {M N N' K : B} {Z : C} (h : F.ActionPentagon 
         (F.map (α_ M N K).hom).app Z ≫ A M (N ⊗ K) Z ≫ (F.obj M).map (A N K Z) =
       (F.map ((M ◁ u) ▷ K)).app Z ≫ A (M ⊗ N) K Z ≫ A M N ((F.obj K).obj Z) := by
   rw [actionPentagon_iff] at h
-  have hα := F.map_app_comm_sq Z (associator_naturality_middle M u K)
+  have hα := F.map_commSq_app Z (associator_naturality_middle M u K)
   calc
     _ = ((F.map (α_ M N' K).hom).app Z ≫ A M (N' ⊗ K) Z ≫ (F.obj M).map (A N' K Z)) ≫
           (F.obj M).map ((F.map u).app _) := by
@@ -109,7 +109,7 @@ theorem ActionPentagon.comp_right {M N K K' : B} {Z : C} (h : F.ActionPentagon A
         (F.map (α_ M N K).hom).app Z ≫ A M (N ⊗ K) Z ≫ (F.obj M).map (A N K Z) =
       (F.map ((M ⊗ N) ◁ u)).app Z ≫ A (M ⊗ N) K Z ≫ A M N ((F.obj K).obj Z) := by
   rw [actionPentagon_iff] at h
-  have hα := F.map_app_comm_sq Z (associator_naturality_right M N u)
+  have hα := F.map_commSq_app Z (associator_naturality_right M N u)
   calc
     _ = ((F.map (α_ M N K').hom).app Z ≫ A M (N ⊗ K') Z ≫ (F.obj M).map (A N K' Z)) ≫
           (F.obj M).map ((F.obj N).map ((F.map u).app Z)) := by
