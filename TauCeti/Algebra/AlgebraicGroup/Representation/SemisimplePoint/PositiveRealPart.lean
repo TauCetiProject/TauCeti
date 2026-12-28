@@ -47,7 +47,7 @@ namespace TauCeti.HopfAlgebra
 section Semiring
 
 variable {H : Type*} [Semiring H] [_root_.HopfAlgebra ℂ H]
-  {s r r' : WithConv (H →ₐ[ℂ] ℂ)}
+  {s r : WithConv (H →ₐ[ℂ] ℂ)}
 
 /-- A point is a positive real part of `s` if it acts on each eigenspace of `s` by the norm of
 the corresponding eigenvalue in every finite-dimensional representation. -/
@@ -155,15 +155,34 @@ theorem IsPositiveRealPart.trace_eq_finsum_weightPattern (hr : IsPositiveRealPar
 
 end Semiring
 
-variable {H : Type} [CommRing H] [_root_.HopfAlgebra ℂ H]
-  {s r r' : WithConv (H →ₐ[ℂ] ℂ)}
+/-- Two positive real parts of a semisimple point agree, since the eigenspaces span each
+finite-dimensional representation. -/
+theorem IsPositiveRealPart.unique {H : Type} [Ring H] [_root_.HopfAlgebra ℂ H]
+    {s r r' : WithConv (H →ₐ[ℂ] ℂ)} (hr : IsPositiveRealPart s r) (hr' : IsPositiveRealPart s r')
+    (hs : IsSemisimplePoint s) : r = r' := by
+  apply Tannaka.fgPoint_ext_of_forall_ofLinearEquiv_pointsAction ℂ H ℂ
+  intro M
+  have h :
+      Comodule.basePointsRepresentation M r = Comodule.basePointsRepresentation M r' :=
+    Submodule.hom_ext_of_iSup_eq_top
+      (hs.isSemisimple_basePointsRepresentation (M := M)).iSup_eigenspace_eq_top
+      fun μ x hx ↦ (hr M μ x hx).trans (hr' M μ x hx).symm
+  rw [Comodule.basePointsRepresentation_eq_conj_endOfPoint,
+    Comodule.basePointsRepresentation_eq_conj_endOfPoint] at h
+  apply congrArg LinearMap.GeneralLinearGroup.ofLinearEquiv
+  apply LinearEquiv.toLinearMap_injective
+  simpa only [Comodule.pointsAction_toLinearMap] using (TensorProduct.lid ℂ M).conj.injective h
 
 /-- Simultaneously conjugating the original point and its positive real part preserves the
 eigenspace condition. -/
-theorem IsPositiveRealPart.conj (hr : IsPositiveRealPart s r) (g : WithConv (H →ₐ[ℂ] ℂ)) :
+theorem IsPositiveRealPart.conj {H : Type*} [CommSemiring H] [_root_.HopfAlgebra ℂ H]
+    {s r : WithConv (H →ₐ[ℂ] ℂ)} (hr : IsPositiveRealPart s r) (g : WithConv (H →ₐ[ℂ] ℂ)) :
     IsPositiveRealPart (g * s * g⁻¹) (g * r * g⁻¹) := by
   simpa only [mapDomain_pointConjugationBialgEquiv_self] using
     hr.mapDomain (pointConjugationBialgEquiv g).toBialgHom
+
+variable {H : Type} [CommRing H] [_root_.HopfAlgebra ℂ H]
+  {s r : WithConv (H →ₐ[ℂ] ℂ)}
 
 /-- The positive real part obtained by taking norms on the character group of the
 diagonalizable closure of the powers of `s`. -/
@@ -190,22 +209,15 @@ theorem IsSemisimplePoint.isPositiveRealPart_positiveRealPart (hs : IsSemisimple
     Units.smul_def, DiagonalizableGroup.charOfPoint_apply_coe]
   simp
 
-/-- Two positive real parts of a semisimple point agree, since the eigenspaces span each
-finite-dimensional representation. -/
-theorem IsPositiveRealPart.unique (hr : IsPositiveRealPart s r) (hr' : IsPositiveRealPart s r')
-    (hs : IsSemisimplePoint s) : r = r' := by
-  apply Tannaka.fgPoint_ext_of_forall_ofLinearEquiv_pointsAction ℂ H ℂ
-  intro M
-  have h :
-      Comodule.basePointsRepresentation M r = Comodule.basePointsRepresentation M r' :=
-    Submodule.hom_ext_of_iSup_eq_top
-      (hs.isSemisimple_basePointsRepresentation (M := M)).iSup_eigenspace_eq_top
-      fun μ x hx ↦ (hr M μ x hx).trans (hr' M μ x hx).symm
-  rw [Comodule.basePointsRepresentation_eq_conj_endOfPoint,
-    Comodule.basePointsRepresentation_eq_conj_endOfPoint] at h
-  apply congrArg LinearMap.GeneralLinearGroup.ofLinearEquiv
-  apply LinearEquiv.toLinearMap_injective
-  simpa only [Comodule.pointsAction_toLinearMap] using (TensorProduct.lid ℂ M).conj.injective h
+/-- A point satisfying the eigenspace condition is the constructed positive real part. -/
+theorem IsPositiveRealPart.eq_positiveRealPart (hr : IsPositiveRealPart s r)
+    (hs : IsSemisimplePoint s) : r = hs.positiveRealPart :=
+  hr.unique hs.isPositiveRealPart_positiveRealPart hs
+
+/-- For a semisimple point, the eigenspace condition characterizes its positive real part. -/
+theorem IsSemisimplePoint.isPositiveRealPart_iff_eq (hs : IsSemisimplePoint s) :
+    IsPositiveRealPart s r ↔ r = hs.positiveRealPart :=
+  ⟨fun hr ↦ hr.eq_positiveRealPart hs, fun h ↦ h ▸ hs.isPositiveRealPart_positiveRealPart⟩
 
 /-- The positive real part is semisimple. -/
 @[simp]
@@ -217,7 +229,7 @@ theorem IsSemisimplePoint.isSemisimplePoint_positiveRealPart (hs : IsSemisimpleP
 theorem existsUnique_positiveRealPart (hs : IsSemisimplePoint s) :
     ∃! r, IsPositiveRealPart s r :=
   ⟨hs.positiveRealPart, hs.isPositiveRealPart_positiveRealPart,
-    fun _ hr ↦ hr.unique hs.isPositiveRealPart_positiveRealPart hs⟩
+    fun _ hr ↦ hr.eq_positiveRealPart hs⟩
 
 /-- Taking the positive real part commutes with homomorphisms of affine groups. -/
 theorem IsSemisimplePoint.positiveRealPart_mapDomain {H' : Type} [CommRing H']
