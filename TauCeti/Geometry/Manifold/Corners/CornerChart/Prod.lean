@@ -77,16 +77,6 @@ theorem cornerCoordProdEquiv_symm_apply (p : ((ι₀ → ℝ) × F₀) × ((ι�
   rw [ContinuousLinearEquiv.symm_apply_eq, cornerCoordProdEquiv_apply]
   rfl
 
-/-- The depth coordinates of a pair at the indices of the first component. -/
-theorem cornerCoordProdEquiv_symm_apply_fst_inl (p : ((ι₀ → ℝ) × F₀) × ((ι₁ → ℝ) × F₁)) (i : ι₀) :
-    ((cornerCoordProdEquiv ι₀ ι₁ F₀ F₁).symm p).1 (Sum.inl i) = p.1.1 i := by
-  simp only [cornerCoordProdEquiv_symm_apply, Sum.elim_inl]
-
-/-- The depth coordinates of a pair at the indices of the second component. -/
-theorem cornerCoordProdEquiv_symm_apply_fst_inr (p : ((ι₀ → ℝ) × F₀) × ((ι₁ → ℝ) × F₁)) (i : ι₁) :
-    ((cornerCoordProdEquiv ι₀ ι₁ F₀ F₁).symm p).1 (Sum.inr i) = p.2.1 i := by
-  simp only [cornerCoordProdEquiv_symm_apply, Sum.elim_inr]
-
 /-- **The product of two corner balls of the same radius is a corner ball**, for the maximum norm on
 the product of the transverse directions. -/
 theorem cornerCoordProdEquiv_mem_prod_cornerBall {δ : ℝ} {q : (ι₀ ⊕ ι₁ → ℝ) × (F₀ × F₁)} :

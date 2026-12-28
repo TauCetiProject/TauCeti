@@ -256,8 +256,8 @@ private theorem IsCoordinates.prod {C₀ : L₀ → (ι₀ → ℝ) × F₀} {Λ
   · simp only [h₀.apply_self, h₁.apply_self]
     exact map_zero (cornerCoordProdEquiv ι₀ ι₁ F₀ F₁).symm
   · cases i with
-    | inl i => simpa only [cornerCoordProdEquiv_symm_apply_fst_inl] using h₀.nonneg _ hp.1 i
-    | inr i => simpa only [cornerCoordProdEquiv_symm_apply_fst_inr] using h₁.nonneg _ hp.2 i
+    | inl i => simpa only [cornerCoordProdEquiv_symm_apply, Sum.elim_inl] using h₀.nonneg _ hp.1 i
+    | inr i => simpa only [cornerCoordProdEquiv_symm_apply, Sum.elim_inr] using h₁.nonneg _ hp.2 i
   · filter_upwards [hq₀.eventually h₀.eventually, hq₁.eventually h₁.eventually] with q hq₀ hq₁
     exact ⟨⟨hq₀.1, hq₁.1⟩,
       by rw [hq₀.2, hq₁.2, Prod.mk.eta, ContinuousLinearEquiv.symm_apply_apply]⟩
@@ -366,10 +366,12 @@ theorem IsCornerChartAt.exists_homeomorph_cornerBall_fiberProduct [FiniteDimensi
       simp only [map_zero, Prod.fst_zero, Prod.snd_zero, h₀.extension_zero, h₁.extension_zero, hw,
         sub_self])) rfl)) hΨ1
   refine ⟨O, δ, χ, hO, hwO, hδ, fun p ↦ ⟨(hχ p).1.1, (hχ p).1.2, fun i ↦ ?_, fun i ↦ ?_⟩⟩
-  · exact (congrFun (hχ p).2 _).trans ((cornerCoordProdEquiv_symm_apply_fst_inl _ i).trans
-      (congrFun (congrArg Prod.fst (hχ₀ ⟨_, (hχ p).1.1⟩)) i))
-  · exact (congrFun (hχ p).2 _).trans ((cornerCoordProdEquiv_symm_apply_fst_inr _ i).trans
-      (congrFun (congrArg Prod.fst (hχ₁ ⟨_, (hχ p).1.2⟩)) i))
+  · exact (congrFun (hχ p).2 _).trans
+      ((congrFun (congrArg Prod.fst (cornerCoordProdEquiv_symm_apply _)) (.inl i)).trans
+        (congrFun (congrArg Prod.fst (hχ₀ ⟨_, (hχ p).1.1⟩)) i))
+  · exact (congrFun (hχ p).2 _).trans
+      ((congrFun (congrArg Prod.fst (cornerCoordProdEquiv_symm_apply _)) (.inr i)).trans
+        (congrFun (congrArg Prod.fst (hχ₁ ⟨_, (hχ p).1.2⟩)) i))
 
 end FiberProduct
 
