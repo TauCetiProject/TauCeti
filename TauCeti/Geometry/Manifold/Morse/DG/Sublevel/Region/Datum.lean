@@ -178,6 +178,26 @@ complexes are the DG Morse complexes of the datum. -/
   D.isAdapted.regionBarraudCorneaCocycle D.isMorse D.subset_closure_range_level
     D.isSublevelSaturated D.level_ne D.eval_eq D.chainSystem
 
+/-- The Barraud–Cornea cocycle of a DG Morse datum is the Barraud–Cornea cocycle of its saturated
+region. -/
+theorem cocycle_def :
+    D.cocycle =
+      D.isAdapted.regionBarraudCorneaCocycle D.isMorse D.subset_closure_range_level
+        D.isSublevelSaturated D.level_ne D.eval_eq D.chainSystem :=
+  (rfl)
+
+/-- The entry at `(x, y)` of the Barraud–Cornea cocycle of a DG Morse datum is the push-forward of
+the chain of the trajectory space from `x` to `y` along its evaluation into Moore loops. -/
+@[simp]
+theorem cocycle_m (x y : criticalPointsIn 𝓘(ℝ, E) D.morseFunction W) :
+    D.cocycle.m x y =
+      cubicalChainSumMap k (mooreLoopEvaluation
+        (D.isAdapted.source_regionLevelPath D.isMorse D.subset_closure_range_level
+          D.isSublevelSaturated)
+        (D.isAdapted.target_regionLevelPath D.isMorse D.subset_closure_range_level
+          D.isSublevelSaturated) D.eval_eq x y) (D.chainSystem.chain x y) :=
+  D.isAdapted.regionBarraudCorneaCocycle_m _ _ _ _ _ _ x y
+
 /-- The DG Morse complexes of a DG Morse datum are the twisted complexes of its Barraud–Cornea
 cocycle. -/
 theorem complexFunctor_eq_twistedCochainComplexFunctor :
