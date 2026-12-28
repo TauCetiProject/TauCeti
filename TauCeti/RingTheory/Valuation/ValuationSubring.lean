@@ -15,7 +15,9 @@ public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import Mathlib.Topology.Algebra.MulAction
 import Mathlib.RingTheory.Valuation.LocalSubring
 import TauCeti.GroupTheory.Divisible.Prime
+import TauCeti.RingTheory.LocalRing.MaximalIdeal.Finite
 import TauCeti.RingTheory.Valuation.Basic
+import TauCeti.RingTheory.Valuation.LocalSubring
 import TauCeti.RingTheory.Valuation.Surjective
 
 /-!
@@ -50,6 +52,8 @@ The units of the value group are divisible as soon as, for every prime `ℓ`, ev
 * `AddValuation.mem_toValuation_valuationSubring_iff`: additive valuation subring membership.
 
 * `ValuationSubring.comap_comap_algebraMap`: pullback along a tower of fields is transitive.
+* `Valuation.HasExtension.comap_valuationSubring_eq`: the valuation subring of an extension of `v`
+  restricts to that of `v`.
 * `ValuationSubring.mem_nonunits_comap`: nonunits of a pulled-back valuation subring.
 * `ValuationSubring.pow_mem_iff`, `ValuationSubring.pow_mem_nonunits_iff`: membership in a
   valuation subring and in its nonunits is detected by any nonzero power.
@@ -57,6 +61,8 @@ The units of the value group are divisible as soon as, for every prime `ℓ`, ev
   `1 - x` is a nonunit.
 * `ValuationSubring.valuation_eq_one_iff_mem_and_inv_mem`: a nonzero element has valuation `1`
   exactly when it and its inverse lie in the valuation subring.
+* `ValuationSubring.isIntegral_iff_forall_comap_eq`: the integral closure of `O` in `L` is the
+  intersection of the extensions of `O` to `L`.
 * `ValuationSubring.exists_mk0_valuation_eq` and `ValuationSubring.unitsMap_valuation_surjective`:
   every unit of the value group is the valuation of a nonzero element.
 * `ValuationSubring.surjective_pow_valueGroup_of_forall_prime_dvd`: every unit of the value group
@@ -632,6 +638,32 @@ theorem isIntegral_iff_forall_comap_le [Algebra K L] (A : ValuationSubring K) {x
     simp only [IsScalarTower.algebraMap_apply A K L, algebraMap_apply, ← mem_comap,
       Subtype.forall, IsMemLE.le_iff_mem_imp_mem]
 
+/-- **The integral closure is the intersection of the extensions.** An element of an extension `L`
+of `K`, algebraic or not, is integral over a valuation subring `O` of `K` exactly when it lies in
+every valuation subring of `L` restricting to `O`. -/
+theorem isIntegral_iff_forall_comap_eq [Algebra K L] (O : ValuationSubring K) {x : L} :
+    IsIntegral O x ↔ ∀ W : ValuationSubring L, W.comap (algebraMap K L) = O → x ∈ W := by
+  refine ⟨fun hx W hW ↦ (isIntegral_iff_forall_comap_le O).1 hx W hW.ge, fun h ↦ ?_⟩
+  by_contra hx
+  -- The integral closure `R` has a maximal ideal `M` containing the denominators of `x`, and `M`
+  -- contains the maximal ideal of `O`.
+  let R := (integralClosure O L).toSubring
+  let : Algebra O R := inferInstanceAs (Algebra O (integralClosure O L))
+  have : Algebra.IsIntegral O R := inferInstanceAs (Algebra.IsIntegral O (integralClosure O L))
+  have hden : Algebra.denIdeal L x ≠ (⊤ : Ideal R) := fun h1 ↦ hx <| by
+    obtain ⟨y, hy⟩ := (Algebra.mem_denIdeal_iff L).1 ((Ideal.eq_top_iff_one _).1 h1)
+    rw [map_one, one_mul] at hy
+    exact hy ▸ y.property
+  obtain ⟨M, hM, hdM⟩ := Ideal.exists_le_maximal _ hden
+  -- A valuation subring `W ⊇ R` with `x ∉ W` whose nonunits contain the maximal ideal of `O`
+  -- restricts to `O`.
+  obtain ⟨W, hRW, hxW, hW⟩ := Subring.exists_le_valuationSubring_notMem_valuation_lt_one R
+    (ne_top_of_le_ne_top hM.ne_top (sup_le hdM
+      (TauCeti.IsLocalRing.map_maximalIdeal_le_of_isMaximal (R := O) hM)))
+  exact hxW <| h W <| comap_eq_of_map_maximalIdeal_le (algebraMap O R) R.subtype le_rfl
+    (fun b ↦ hRW b.property) (fun b hb ↦ W.mem_nonunits_iff.2 (hW b hb)) (algebraMap K L)
+    fun _ ↦ rfl
+
 /-- Every valuation subring of `L` whose restriction to `K` contains `O` contains the integral
 closure of `O` in `L`. -/
 theorem algebraMap_integralClosure_mem [Algebra K L] {O : ValuationSubring K}
@@ -683,6 +715,13 @@ pullback of its valuation subring. -/
 theorem valuationSubring_comap {L : Type*} [Field L] (f : K →+* L) (w : Valuation L Γ₀) :
     (w.comap f).valuationSubring = w.valuationSubring.comap f :=
   rfl
+
+/-- The valuation subring of an extension `w` of `v` restricts to that of `v`. -/
+theorem HasExtension.comap_valuationSubring_eq {L Δ : Type*} [Field L]
+    [LinearOrderedCommGroupWithZero Δ] [Algebra K L]
+    (v : Valuation K Γ₀) (w : Valuation L Δ) [v.HasExtension w] :
+    w.valuationSubring.comap (algebraMap K L) = v.valuationSubring := by
+  rw [← valuationSubring_comap, ← (isEquiv_iff_valuationSubring v _).1 val_isEquiv_comap]
 
 /-- The extension of valuation rings inside a field extension is torsion-free. -/
 instance isTorsionFree_valuationSubring {L Δ : Type*} [Field L]

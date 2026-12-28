@@ -13,6 +13,7 @@ public import Mathlib.Probability.Independence.Process.HasIndepIncrements.Basic
 import Mathlib.MeasureTheory.Function.Floor
 import TauCeti.Probability.RandomMeasure.Cumulative
 import TauCeti.MeasureTheory.Measure.IntegerValued.Stieltjes
+import TauCeti.Order.Interval.Set.Subdivision
 
 /-!
 # Counts of temporal Poisson random measures
@@ -40,7 +41,7 @@ Cambridge University Press, 2018, Theorem 3.3 and Chapter 7.
 
 public section
 
-open Function MeasureTheory ProbabilityTheory Set
+open MeasureTheory ProbabilityTheory Set
 open scoped NNReal ENNReal
 
 namespace TauCeti.Probability
@@ -145,13 +146,9 @@ theorem hasIndepIncrements_nat_count [IsLocallyFiniteMeasure Λ]
     (h : IsPoissonRandomMeasure P M Λ) :
     HasIndepIncrements (fun t ω ↦ ⌊(M ω (Ioc 0 t)).toNNReal⌋₊) P := by
   intro n t ht
-  have hd : Pairwise (Disjoint on (fun i : Fin n ↦ Ioc (t i.castSucc) (t i.succ))) := by
-    intro i j hij
-    rcases lt_or_gt_of_ne hij with hij | hij
-    · exact Ioc_disjoint_Ioc_of_le (ht (by simpa using hij))
-    · exact (Ioc_disjoint_Ioc_of_le (ht (by simpa using hij))).symm
   have hi := h.iIndepFun (A := fun i : Fin n ↦ Ioc (t i.castSucc) (t i.succ))
-    (fun _ ↦ measurableSet_Ioc) (fun _ ↦ measure_Ioc_lt_top) hd
+    (fun _ ↦ measurableSet_Ioc) (fun _ ↦ measure_Ioc_lt_top)
+    ht.pairwise_disjoint_on_Ioc_castSucc_succ
   have hfloor := hi.comp (fun _ x ↦ ⌊x.toNNReal⌋₊) (fun _ ↦ by fun_prop)
   exact hfloor.congr fun i ↦ (h.ae_nat_count_sub_eq (ht i.castSucc_le_succ)).symm
 

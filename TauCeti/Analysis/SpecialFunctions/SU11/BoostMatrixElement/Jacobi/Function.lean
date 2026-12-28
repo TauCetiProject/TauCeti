@@ -25,9 +25,21 @@ with `λ = i(2τ + 1)`, so that `ρ = α + β + 1 = 1 − 2n`, `(ρ + iλ)/2 = �
 `φ_λ^{(α,β)} = Complex.jacobiFunction α β λ`, and the power `cosh^{−(m+n)}(t/2)` is the principal
 power of a positive real number.
 
+Since the Jacobi function is the Gauss function at `−sinh²` (DLMF 15.9.11), this is the
+`−sinh²` form of the matrix element (Vilenkin–Klimyk Vol. 1, §6.5.3 (1′)),
+
+`𝔓^τ_{mn}(cosh t) = (τ − m + 1)_k / k! · sinh^k(t/2) cosh^{−(m+n)}(t/2) ·
+F(−τ − n, τ − n + 1; k + 1; −sinh²(t/2))`,
+
+with the principal branch `F = Complex.gaussHypergeometric` of the Gauss function on the cut plane;
+the reflection `τ ↦ −τ − 1` of the degree exchanges its two upper parameters. At `n = 0` and
+`t ≥ 0` it is `(τ − k + 1)_k P^{-k}_τ(cosh t)`
+(`TauCeti.SU11.boostMatrixElement_natCast_zero_eq_associatedLegendreP`).
+
 ## Main results
 
 * `TauCeti.SU11.boostMatrixElement_eq_jacobiFunction`: the identity above.
+* `TauCeti.SU11.boostMatrixElement_eq_gaussHypergeometric_neg_sinh_sq`: the `−sinh²` form.
 * `Complex.jacobiFunction_zero_zero_eq_boostMatrixElement`: the zonal case `m = n = 0`,
   `φ_λ^{(0,0)}(t) = 𝔓^{−1/2+iλ/2}_{00}(cosh 2t)`.
 
@@ -41,6 +53,8 @@ Pochhammer prefactor.
 
 ## References
 
+* N. Ja. Vilenkin, A. U. Klimyk, *Representation of Lie Groups and Special Functions*, Vol. 1,
+  Kluwer, 1991, §6.5.3 (1′), p. 314.
 * N. Ja. Vilenkin, A. U. Klimyk, *Representation of Lie Groups and Special Functions*, Vol. 2,
   Kluwer, 1993, §11.4.1, (4)–(5), pp. 332–333.
 
@@ -111,6 +125,25 @@ theorem boostMatrixElement_eq_jacobiFunction (τ : ℂ) (n : ℝ) (k : ℕ) (t :
   generalize (Real.cosh (t / 2) : ℂ) ^ (-((2 * n + k : ℝ) : ℂ)) = P
   generalize ((Real.cosh (t / 2) : ℂ) * Real.cosh (t / 2)) ^ (-(-τ - n)) = Q
   field_simp
+
+/-- **The `−sinh²` form** (Vilenkin–Klimyk Vol. 1, §6.5.3 (1′)). For `τ ∈ ℂ`, real `n`,
+`m = n + k` with `k ∈ ℕ`, and real `t`,
+`𝔓^τ_{mn}(cosh t) = (τ − m + 1)_k / k! · sinh^k(t/2) cosh^{−(m+n)}(t/2)
+F(−τ − n, τ − n + 1; k + 1; −sinh²(t/2))`, with the Pochhammer polynomial `(x)_k` and the principal
+branch `F` of the Gauss function on the cut plane. -/
+theorem boostMatrixElement_eq_gaussHypergeometric_neg_sinh_sq (τ : ℂ) (n : ℝ) (k : ℕ) (t : ℝ) :
+    boostMatrixElement τ (n + k) n t =
+      (ascPochhammer ℂ k).eval (τ - (n + k : ℝ) + 1) / (k.factorial : ℂ) *
+        (Real.sinh (t / 2) : ℂ) ^ k * (Real.cosh (t / 2) : ℂ) ^ (-((2 * n + k : ℝ) : ℂ)) *
+        gaussHypergeometric (-τ - n) (τ - n + 1) ((k : ℂ) + 1) (-(Real.sinh (t / 2) : ℂ) ^ 2) := by
+  -- the upper parameters `(ρ ± iλ)/2` at `α = k`, `β = -(2n + k)`, `λ = i(2τ + 1)`
+  have ha : ((k : ℂ) + -((2 * n + k : ℝ) : ℂ) + 1 + I * (I * (2 * τ + 1))) / 2 = -τ - n := by
+    push_cast
+    linear_combination (τ + 1 / 2) * I_mul_I
+  have hb : ((k : ℂ) + -((2 * n + k : ℝ) : ℂ) + 1 - I * (I * (2 * τ + 1))) / 2 = τ - n + 1 := by
+    push_cast
+    linear_combination -(τ + 1 / 2) * I_mul_I
+  rw [boostMatrixElement_eq_jacobiFunction, jacobiFunction_eq_gaussHypergeometric, ha, hb]
 
 end TauCeti.SU11
 

@@ -13,6 +13,7 @@ import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Analysis.SpecialFunctions.Integrals.RationalMellin
 import TauCeti.Analysis.SpecialFunctions.Gamma.MellinBarnes.Basic
+import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 
 /-!
 # Euler's second beta integral with complex parameters
@@ -48,6 +49,9 @@ so the identity theorem extends it there.
   2.6.4).
 * `Complex.integrableOn_Ioo_sub_cpow_mul_sub_cpow`: absolute integrability on `(c, w)` of the
   complex beta kernel `(v - c) ^ (a - 1) * (w - v) ^ (b - 1)`.
+* `Complex.integrableOn_cpow_mul_abs_add_cpow`: absolute integrability on `(0, ∞)` of
+  `t ^ (a - 1) * |t + γ| ^ (-b)` for `0 < Re a < Re b < 1` and `γ ≠ 0`, where the shift may put
+  a weak singularity inside the half-line.
 * `Complex.integrable_beta_mul_profile`: product integrability on `(0, 1) × ℝ` of
   `t ^ (u y - 1) * (1 - t) ^ (v y - 1) * g y` when `Re (u y) = u₀ > 0`, `Re (v y) = v₀ > 0`,
   and `g` is integrable on `ℝ`.
@@ -140,6 +144,36 @@ theorem integrableOn_Ioo_sub_cpow_mul_sub_cpow {a b : ℂ} (ha : 0 < a.re) (hb :
   filter_upwards [ae_restrict_mem measurableSet_Ioo] with v hv
   rw [norm_mul, norm_cpow_eq_rpow_re_of_pos (sub_pos.2 hv.1),
     norm_cpow_eq_rpow_re_of_pos (sub_pos.2 hv.2), sub_re, sub_re, one_re]
+
+/-- For `0 < Re a < Re b < 1` and `γ ≠ 0`, the kernel `t ^ (a - 1) * |t + γ| ^ (-b)` is absolutely
+integrable on the positive half-line: `Re a > 0` controls the endpoint `0`, `Re b < 1` the
+singularity at `t = -γ` when `γ < 0`, and `Re a < Re b` the decay at infinity. -/
+theorem integrableOn_cpow_mul_abs_add_cpow {a b : ℂ} {γ : ℝ} (ha : 0 < a.re) (hab : a.re < b.re)
+    (hb : b.re < 1) (hγ : γ ≠ 0) :
+    IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ (a - 1) * ((|t + γ| : ℝ) : ℂ) ^ (-b)) (Ioi 0) := by
+  have hba : 0 < (b - a).re := by simpa using hab
+  have h1b : 0 < (1 - b).re := by simpa using hb
+  rcases hγ.lt_or_gt with hγ | hγ
+  · -- the singularity `t = -γ` lies inside the half-line: split there
+    set k := -γ with hk
+    have hk0 : 0 < k := by linarith
+    rw [← Ioo_union_Ici_eq_Ioi hk0]
+    refine IntegrableOn.union ?_ ?_
+    · refine (integrableOn_Ioo_sub_cpow_mul_sub_cpow ha h1b 0 k).congr_fun (fun t ht ↦ ?_)
+        measurableSet_Ioo
+      beta_reduce
+      rw [abs_of_neg (by linarith [ht.2] : t + γ < 0), sub_zero, show 1 - b - 1 = -b by ring,
+        show -(t + γ) = k - t by rw [hk]; ring]
+    · rw [integrableOn_Ici_iff_integrableOn_Ioi, ← zero_add k,
+        ← TauCeti.integrableOn_Ioi_comp_add_right_iff]
+      refine (integrableOn_cpow_mul_add_cpow h1b hba hk0).congr_fun (fun t (ht : 0 < t) ↦ ?_)
+        measurableSet_Ioi
+      beta_reduce
+      rw [show t + k + γ = t by rw [hk]; ring, abs_of_pos ht]
+      ring_nf
+  · refine (integrableOn_cpow_mul_add_cpow ha hba hγ).congr_fun (fun t (ht : 0 < t) ↦ ?_)
+      measurableSet_Ioi
+    rw [abs_of_pos (by linarith : 0 < t + γ), add_comm t γ, add_sub_cancel]
 
 /-- Product integrability on `(0, 1) × ℝ` of a Beta-weighted kernel
 `(t, y) ↦ t ^ (u y - 1) * (1 - t) ^ (v y - 1) * g y`, where `u, v : ℝ → ℂ` are measurable with

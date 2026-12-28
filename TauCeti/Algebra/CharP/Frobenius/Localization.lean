@@ -19,11 +19,11 @@ Frobenius of `R` sends the complement of `J` to itself, because `J` is its own p
 Frobenius (`Ideal.IsPrime.comap_frobenius`), and the induced endomorphism of `R_J` is Frobenius of
 `R_J`.
 
-More generally, for any localization `B` of a commutative `R`-semiring `A` at a submonoid `S` and
-any `p : ℕ`, inverting `s ∈ S` is the same as inverting `s ^ p`, which lies in
-`frobeniusImage R A p`, so the Frobenius image of `B` consists of the elements `a / s ^ p` with
-`a ∈ frobeniusImage R A p` and `s ∈ S` (`TauCeti.mem_frobeniusImage_iff_of_isLocalization`). This
-is what makes Cartier descent a Zariski-local statement (Katz, Theorem 5.1).
+For any localization `B` of a commutative `R`-algebra `A` at a submonoid `S` and any `p : ℕ`,
+the Frobenius image of `B` consists of the elements `a / s ^ p` with `a ∈ frobeniusImage R A p`
+and `s ∈ S` (`TauCeti.mem_frobeniusImage_iff_of_isLocalization`). For `p ≠ 0`, this reflects
+that inverting `s` is the same as inverting `s ^ p`, which lies in `frobeniusImage R A p`.
+This is what makes Cartier descent a Zariski-local statement (Katz, Theorem 5.1).
 
 ## Main results
 
