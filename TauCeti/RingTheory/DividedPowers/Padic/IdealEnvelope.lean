@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope
 public import Mathlib.RingTheory.Regular.RegularSequence
 import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.Universal
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.NumberTheory.Padics.FractionField
 import TauCeti.RingTheory.DividedPowers.DPMorphism
 import TauCeti.RingTheory.DividedPowers.Subring
@@ -187,18 +188,18 @@ theorem algebraMap_mem_augmentationIdeal {x : A} (hx : x ∈ I) :
 divided powers. -/
 theorem exists_sub_algebraMap_mem_augmentationIdeal (d : D) :
     ∃ a : A, d - algebraMap A D a ∈ augmentationIdeal p I := by
-  let s := ⋃ x : I, Set.range fun n : ℕ ↦ inclusion p I x (periodPDEnvelope.dp p A x n)
-  have hs : Algebra.adjoin A s = ⊤ := by
-    apply Subalgebra.map_injective (f := (periodPDEnvelopeOfIdeal p I).val) Subtype.val_injective
-    rw [AlgHom.map_adjoin, Algebra.map_top, Subalgebra.range_val]
-    conv_rhs => rw [periodPDEnvelopeOfIdeal_eq_adjoin]
-    simp only [s, Set.image_iUnion, ← Set.range_comp, Function.comp_def, Subalgebra.val_apply,
-      coe_inclusion, periodPDEnvelope.coe_dp]
+  let g : (Σ _ : I, ℕ) → D := fun ⟨x, n⟩ ↦ inclusion p I x (periodPDEnvelope.dp p A x n)
+  have hs : Algebra.adjoin A (Set.range g) = ⊤ := by
+    apply Algebra.adjoin_range_eq_top_of_adjoin_range_coe_eq
+    rw [Set.range_sigma_eq_iUnion_range]
+    simp only [g, coe_inclusion, periodPDEnvelope.coe_dp]
+    exact (periodPDEnvelopeOfIdeal_eq_adjoin p I).symm
   apply Ideal.exists_sub_mem_of_surjective_quotient_mk_comp (f := algebraMap A D) _ d
   rw [← RingHom.coe_comp, Ideal.Quotient.mk_comp_algebraMap]
   apply Ideal.surjective_algebraMap_quotient_of_adjoin_eq_top (augmentationIdeal p I) hs
   intro v hv
-  obtain ⟨x, n, rfl⟩ := Set.mem_iUnion.mp hv
+  obtain ⟨⟨x, n⟩, rfl⟩ := hv
+  dsimp only [g]
   by_cases hn : n = 0
   · exact ⟨1, by simp [hn]⟩
   · exact ⟨0, by rw [map_zero, Ideal.Quotient.eq_zero_iff_mem.mpr
