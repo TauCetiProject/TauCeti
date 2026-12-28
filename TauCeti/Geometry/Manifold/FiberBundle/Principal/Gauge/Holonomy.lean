@@ -12,6 +12,9 @@ import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Compa
 /-!
 # Connections with conjugate holonomies are gauge equivalent
 
+We assume a complete group model to reconstruct a gauge transformation. For the flat moduli
+spaces both models are boundaryless and the group model is finite-dimensional.
+
 Let `A` and `A'` be connection forms on a smooth principal `G`-bundle `P → B` over a connected
 Banach base without boundary, and fix a point `x₀` of the total space over `b₀`. A
 gauge function `u` changes the holonomy by conjugation with its value at `x₀`: the holonomy of
@@ -83,7 +86,7 @@ variable {B G : Type*}
   [TopologicalSpace B] [ChartedSpace HB B]
   {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [CompleteSpace EG]
   {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG}
-  [Group G] [TopologicalSpace G] [ChartedSpace HG G] [T2Space G]
+  [Group G] [TopologicalSpace G] [ChartedSpace HG G]
   {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
   [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]
@@ -99,15 +102,6 @@ variable (hA : IsConnectionForm A) (hA' : IsConnectionForm A')
     holonomy A' γ s t x₀ = g⁻¹ * holonomy A γ s t x₀ * g)
 
 include hA
-
-omit [PreconnectedSpace B] in
-/-- Gauge equivalence changes the holonomy by conjugation with the value of the gauge function. -/
-private theorem holonomy_eq_of_inv_smul_eq {u : gaugeGroup G P IB IG}
-    (hu : (u : ManifoldTotalSpace G P → G) x₀ = g) (huA : u⁻¹ • A = A') :
-    ∀ (γ : ℝ → B) (s t : ℝ), ContMDiff 𝓘(ℝ, ℝ) IB 2 γ → γ s = proj G P x₀ → γ t = γ s →
-      holonomy A' γ s t x₀ = g⁻¹ * holonomy A γ s t x₀ * g := by
-  intro γ s t hγ hs hts
-  rw [← huA, inv_smul_eq_mpullback, hA.holonomy_mpullback_gaugeMap u.property hγ hs.symm hts, hu]
 
 variable [CompleteSpace EB]
 
@@ -139,7 +133,8 @@ theorem IsConnectionForm.exists_apply_eq_and_inv_smul_eq_iff :
     (∃ u : gaugeGroup G P IB IG, (u : ManifoldTotalSpace G P → G) x₀ = g ∧ u⁻¹ • A = A') ↔
       ∀ (γ : ℝ → B) (s t : ℝ), ContMDiff 𝓘(ℝ, ℝ) IB 2 γ → γ s = proj G P x₀ → γ t = γ s →
         holonomy A' γ s t x₀ = g⁻¹ * holonomy A γ s t x₀ * g :=
-  ⟨fun ⟨_, hu, huA⟩ ↦ holonomy_eq_of_inv_smul_eq hA hu huA,
+  ⟨fun ⟨u, hu, huA⟩ γ s t _ _ _ ↦ by
+    rw [← huA, inv_smul_eq_mpullback, hA.holonomy_mpullback_gaugeMap u.property, hu],
     fun hhol ↦ hA.exists_apply_eq_and_inv_smul_eq_of_holonomy_eq hA' hhol⟩
 
 end Comparison
@@ -147,6 +142,8 @@ end Comparison
 /-! ### The moduli spaces of flat connections -/
 
 omit hA
+
+omit [CompleteSpace EG]
 
 variable [IB.Boundaryless] [FiniteDimensional ℝ EG] [IG.Boundaryless] {β : EG →L[ℝ] EG →L[ℝ] EG}
 
@@ -162,6 +159,7 @@ theorem flatModuli_mk_eq_mk_iff (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = 
           holonomy (A' : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) γ s t x₀ =
             g⁻¹ * holonomy (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) γ s t x₀ *
               g := by
+  have : CompleteSpace EG := FiniteDimensional.completeSpace ℝ EG
   have hA := ((mem_flatConnectionForms_iff hβ).mp A.property).1
   have hA' := ((mem_flatConnectionForms_iff hβ).mp A'.property).1
   rw [Quotient.eq'', MulAction.orbitRel_apply, MulAction.mem_orbit_iff]
@@ -185,6 +183,7 @@ theorem framedFlatModuli_mk_eq_mk_iff (hβ : ∀ a b : GroupLieAlgebra IG G, β 
       ∀ (γ : ℝ → B) (s t : ℝ), ContMDiff 𝓘(ℝ, ℝ) IB 2 γ → γ s = proj G P x₀ → γ t = γ s →
         holonomy (A' : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) γ s t x₀ =
           holonomy (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) γ s t x₀ := by
+  have : CompleteSpace EG := FiniteDimensional.completeSpace ℝ EG
   have hA := ((mem_flatConnectionForms_iff hβ).mp A.property).1
   have hA' := ((mem_flatConnectionForms_iff hβ).mp A'.property).1
   have hiff := hA.exists_apply_eq_and_inv_smul_eq_iff hA' (x₀ := x₀) (g := 1)

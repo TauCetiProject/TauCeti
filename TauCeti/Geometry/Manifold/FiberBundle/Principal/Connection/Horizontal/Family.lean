@@ -73,6 +73,8 @@ namespace TauCeti
 
 namespace PrincipalBundle
 
+attribute [local instance] ContMDiffMul.boundarylessManifold
+
 variable {B G : Type*}
   {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
   {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB}
@@ -141,14 +143,13 @@ theorem contMDiffOn_horizontalLift_param (hA : IsConnectionForm A) {n : ℕ∞} 
   rintro ⟨c, t⟩ ⟨hc, -⟩
   have hi := contDiff_prodMk_right (𝕜 := ℝ) (n := (n : ℕ∞ω) + 1) (F := ℝ) c
   have hσc := hσ.comp_contMDiff hi.contMDiff fun u ↦ ⟨hc, mem_univ u⟩
-  have hΓc := hΓ.comp_contMDiff hi.contMDiff fun u ↦ ⟨hc, mem_univ u⟩
   have hn₁ : (1 : ℕ∞ω) ≤ n := by exact_mod_cast hn
   have hSk : S c = op (k c) • σ (c, s) := by
     simp only [σ, k, ← hSΓ c hc, op_fiberCoord_smul_preferredSection
       ((hSΓ c hc).symm ▸ hΓe c hc s : proj G P (S c) ∈ (trivializationAt G P b₀).baseSet)]
   rw [hSk]
   exact congrFun (hA.horizontalLift_op_smul_eq_op_rightEvolution_smul (a := a c)
-    (hΓc.of_le (by rw [← one_add_one_eq_two]; gcongr)) (hσc.of_le le_add_self)
+    (hσc.mdifferentiable (by simp))
     (fun u ↦ proj_preferredSection (hΓe c hc u))
     ((hα.comp_contDiff (hi.of_le le_self_add) fun u ↦ ⟨hc, mem_univ u⟩).of_le hn₁)
     (fun _ ↦ rfl) s (k c)) t

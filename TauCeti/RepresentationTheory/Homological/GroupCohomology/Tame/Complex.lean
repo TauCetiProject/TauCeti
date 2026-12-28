@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Homology.LinearYoneda
 public import TauCeti.Algebra.Homology.ModuleCat.LengthTwo
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Resolution
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Tame.Resolution
+public import TauCeti.RingTheory.Flat.Pi
 import Mathlib.RingTheory.Finiteness.Prod
 
 /-!
@@ -130,6 +131,14 @@ instance [Module.Projective k A] (n : ℕ) : Module.Projective k ((tameComplex h
   | 0 | 2 => inferInstanceAs (Module.Projective k A)
   | 1 => inferInstanceAs (Module.Projective k (A × A))
   | _ + 3 => inferInstanceAs (Module.Projective k PUnit)
+
+/-- The terms of the tame complex of a flat module are flat. -/
+instance {k : Type u} [CommRing k] (A : Rep.{w} k Γ) [Module.Flat k A] (n : ℕ) :
+    Module.Flat k ((tameComplex h A).X n) :=
+  match n with
+  | 0 | 2 => inferInstanceAs (Module.Flat k A)
+  | 1 => inferInstanceAs (Module.Flat k (A × A))
+  | _ + 3 => inferInstanceAs (Module.Flat k PUnit)
 
 variable {A} {B : Rep.{w} k Γ} (φ : A ⟶ B)
 

@@ -8,6 +8,7 @@ module
 public import Mathlib.Order.RelSeries
 public import TauCeti.RingTheory.TwoSidedIdeal.Heredity.Basic
 public import TauCeti.RingTheory.TwoSidedIdeal.Quotient
+import TauCeti.RingTheory.Ideal.Idempotent.Reduction
 
 /-!
 # Finite heredity chains
@@ -58,6 +59,20 @@ theorem IsHeredityStep.lt (e : IsHeredityStep I J) : I < J := e.1
 /-- The layer of a heredity step is a left heredity ideal. -/
 theorem IsHeredityStep.isLeftHeredity_map_mk (e : IsHeredityStep I J) :
     (J.map (Quotient.mk I)).IsLeftHeredity := e.2
+
+/-- A heredity step survives reduction modulo the Jacobson radical. -/
+theorem IsHeredityStep.map_quotientMk_jacobson_lt (h : IsHeredityStep I J) :
+    I.asIdeal.map (Ideal.Quotient.mk (Ring.jacobson A)) <
+      J.asIdeal.map (Ideal.Quotient.mk (Ring.jacobson A)) := by
+  have hi := h.isLeftHeredity_map_mk.idempotent
+  have hr := h.isLeftHeredity_map_mk.radical
+  rw [Quotient.asIdeal_map_mk] at hi hr
+  have hlt : I.asIdeal < J.asIdeal := by
+    simpa only [lt_iff_le_not_ge, asIdeal_le_asIdeal] using h.lt
+  refine Ideal.map_quotientMk_lt_of_mul_self_eq_of_mul_mul_eq_bot hlt hi ?_
+  apply bot_unique
+  exact (Ideal.mul_mono_left (Ideal.mul_mono_right
+    (Ideal.map_le_iff_le_comap.mpr (Ring.le_comap_jacobson _)))).trans_eq hr
 
 /-- A full chain starts at zero and ends at the whole ring. -/
 theorem _root_.TauCeti.hasHeredityChain_iff :

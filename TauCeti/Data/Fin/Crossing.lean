@@ -5,7 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Fintype.Card
 public import Mathlib.Order.Fin.Basic
+import Mathlib.Combinatorics.Pigeonhole
+import Mathlib.Data.Finset.Max
+import Mathlib.Order.Interval.Finset.Fin
 
 /-!
 # Steps of a tuple across a value
@@ -23,6 +27,10 @@ a decreasing step or crosses `c` in exactly one step
 A nondecreasing path `0 = x₀ ≤ x₁ ≤ ⋯ ≤ xₖ = n` cuts a tuple `a₁, …, aₙ` into the consecutive,
 possibly empty, blocks between the `xⱼ`; these two statements say that each input lies in
 exactly one block.
+
+A monotone path in finitely many values that is long enough stays at one value along a window of
+any prescribed length (`Monotone.exists_forall_apply_add_eq`): a cut of `a₁, …, aₙ` into many blocks
+has a long run of empty ones.
 
 For a tuple in any type, a path whose values at two steps `i ≤ j` differ changes value at some
 step between them (`Fin.exists_le_castSucc_and_succ_le_and_ne`).
@@ -57,6 +65,28 @@ theorem Monotone.eq_of_castSucc_le_and_lt_succ {α : Type*} [Preorder α] {k : �
   rcases lt_or_gt_of_ne hne with hlt | hlt
   · exact lt_irrefl c ((h.2.trans_le (hf (Fin.succ_le_castSucc_iff.mpr hlt))).trans_le h'.1)
   · exact lt_irrefl c ((h'.2.trans_le (hf (Fin.succ_le_castSucc_iff.mpr hlt))).trans_le h.1)
+
+open Finset in
+/-- **A long monotone path is constant along a window.** A monotone path of length at least
+`card α * K` in a finite partial order `α` takes the same value at `K + 1` consecutive points. -/
+theorem Monotone.exists_forall_apply_add_eq {α : Type*} [PartialOrder α] [Fintype α] {k K : ℕ}
+    {f : Fin (k + 1) → α} (hf : Monotone f) (hk : Fintype.card α * K ≤ k) :
+    ∃ (s : ℕ) (hs : s + K ≤ k), ∀ (l : ℕ) (hl : l ≤ K),
+      f ⟨s + l, by omega⟩ = f ⟨s, by omega⟩ := by
+  classical
+  -- Some value is taken at more than `K` points, so the first and last of them are `K` apart.
+  obtain ⟨y, hy⟩ := Fintype.exists_lt_card_fiber_of_mul_lt_card f (n := K)
+    (by rw [Fintype.card_fin]; omega)
+  have hne : ({x | f x = y} : Finset _).Nonempty := card_pos.mp (by omega)
+  have hst := (card_le_card (t := Icc (min' _ hne) (max' _ hne)) fun x hx => mem_Icc.mpr
+    ⟨min'_le _ x hx, le_max' _ x hx⟩).trans_lt' hy
+  rw [Fin.card_Icc] at hst
+  have heq := (mem_filter.mp (min'_mem _ hne)).2.trans (mem_filter.mp (max'_mem _ hne)).2.symm
+  generalize min' _ hne = s, max' _ hne = t at hst heq
+  refine ⟨s, by omega, fun l hl =>
+    hf.eq_of_ge_of_le heq (Fin.le_def.mpr (Nat.le_add_right _ _)) (Fin.le_def.mpr ?_)⟩
+  simp only
+  omega
 
 namespace Fin
 

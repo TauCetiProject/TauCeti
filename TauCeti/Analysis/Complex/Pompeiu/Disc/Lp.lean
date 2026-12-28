@@ -14,7 +14,7 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
 /-!
 # Sharp global integrability for the disc indicator Cauchy integral
 
-For a nonzero disc the actual normalized Cauchy integral belongs to finite positive `Lp`
+For a nonzero disc and `p ≠ ∞`, the actual normalized Cauchy integral belongs to `Lp`
 exactly when `p>2`; its actual holomorphic Wirtinger derivative belongs exactly when `p>1`.
 The borderline divergence comes from the exact reciprocal and reciprocal square tails.
 
@@ -33,9 +33,9 @@ open scoped Real ENNReal Topology ComplexConjugate
 namespace TauCeti
 
 /-- On a nondegenerate disc the actual Cauchy integral is globally `Lp` exactly above exponent
-two. Exponent zero and infinity are deliberately excluded from this finite positive assertion. -/
+two. Exponent infinity is excluded. -/
 theorem memLp_pi_inv_mul_integral_sub_inv_ball_iff {r : ℝ} (hr : 0 < r) (c : ℂ)
-    {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp_top : p ≠ ∞) :
+    {p : ℝ≥0∞} (hp_top : p ≠ ∞) :
     MemLp (fun w => (π : ℂ)⁻¹ * ∫ z in ball c r, (w - z)⁻¹) p volume ↔ 2 < p.toReal := by
   have htrans := (MeasurableEquiv.addLeft c).memLp_map_measure_iff
     (g := fun w => (π : ℂ)⁻¹ * ∫ z in ball c r, (w - z)⁻¹) (p := p) (μ := volume)
@@ -72,18 +72,18 @@ theorem memLp_pi_inv_mul_integral_sub_inv_ball_iff {r : ℝ} (hr : 0 < r) (c : �
       simpa only [mem_compl_iff, mem_closedBall, dist_zero_right] using hw)]
   rw [memLp_congr_ae hfun]
   simpa using memLp_div_pow_compl_closedBall_iff
-    (pow_ne_zero 2 (Complex.ofReal_ne_zero.mpr hr.ne')) hr 1 hp0 hp_top
+    (pow_ne_zero 2 (Complex.ofReal_ne_zero.mpr hr.ne')) hr 1 hp_top
 
-/-- The actual holomorphic Wirtinger derivative has the sharp finite positive integrability
-range `p>1`, independently of any separately constructed Beurling realization. -/
+/-- The actual holomorphic Wirtinger derivative has the sharp integrability
+range `p>1` among `p ≠ ∞`, independently of any separately constructed Beurling realization. -/
 theorem memLp_wirtingerDeriv_pi_inv_mul_integral_sub_inv_ball_iff {r : ℝ} (hr : 0 < r) (c : ℂ)
-    {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp_top : p ≠ ∞) :
+    {p : ℝ≥0∞} (hp_top : p ≠ ∞) :
     MemLp (fun w => wirtingerDeriv
       (fun v => (π : ℂ)⁻¹ * ∫ z in ball c r, (v - z)⁻¹) w 1) p volume ↔ 1 < p.toReal := by
   rw [memLp_congr_ae (ae_wirtingerDeriv_pi_inv_mul_integral_sub_inv_ball hr.le c),
     memLp_indicator_iff_restrict measurableSet_closedBall.compl.nullMeasurableSet,
     memLp_div_sub_pow_compl_closedBall_iff
-      (neg_ne_zero.mpr (pow_ne_zero 2 (Complex.ofReal_ne_zero.mpr hr.ne'))) c hr 2 hp0 hp_top]
+      (neg_ne_zero.mpr (pow_ne_zero 2 (Complex.ofReal_ne_zero.mpr hr.ne'))) c hr 2 hp_top]
   norm_num
 
 /-- For `r ≤ 0` the ball is empty and the Cauchy integral is zero, hence belongs to every `Lp`,
@@ -149,7 +149,7 @@ theorem not_exists_L1_ae_eq_wirtingerDeriv_pi_inv_mul_integral_sub_inv_ball
   rintro ⟨g, hg⟩
   have hm := (memLp_congr_ae hg).mp (Lp.memLp g)
   have hp := (memLp_wirtingerDeriv_pi_inv_mul_integral_sub_inv_ball_iff hr c
-    one_ne_zero (by simp)).mp hm
+    (by simp)).mp hm
   norm_num at hp
 
 end TauCeti

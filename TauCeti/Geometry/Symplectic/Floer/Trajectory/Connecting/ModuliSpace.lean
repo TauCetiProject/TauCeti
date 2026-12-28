@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.ContinuousMap.SecondCountableSpace
 public import TauCeti.Dynamics.Flow.ConnectingOrbit
 public import TauCeti.Dynamics.Flow.Translation
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Basic
@@ -28,12 +29,16 @@ to the set `K` instead.
 * `TauCeti.SymplecticForm.ConnectingModuliSpace` is its quotient by the translations. Two
   trajectories have the same class when one is a translate of the other
   (`TauCeti.SymplecticForm.ConnectingModuliSpace.mk_eq_mk_iff`), and the projection is open
-  (`TauCeti.SymplecticForm.ConnectingModuliSpace.isOpenMap_mk`).
+  (`TauCeti.SymplecticForm.ConnectingModuliSpace.isOpenMap_mk`), so the quotient is second
+  countable.
 * **Translates.** Being near a given map after a fixed translation is an open condition on
   trajectories (`TauCeti.SymplecticForm.preimage_translationFlow_mem_nhds`), and if translates of
   trajectories converge in the compact-open topology to a `C¹` map, they converge to it in `C¹`,
   locally uniformly
   (`TauCeti.SymplecticForm.tendstoLocallyUniformly_of_tendsto_translationFlow`).
+* **Uniform closeness.** If `K` is compact, `ω` tames `J` on `K` and the one-periodic orbits in `K`
+  are nondegenerate, trajectories near `u` in the compact-open topology are uniformly close to `u`
+  (`TauCeti.SymplecticForm.eventually_nhds_connectingTrajectorySpace_forall_norm_sub_le`).
 * **The Hausdorff property.** If `K` is compact, `ω` tames `J` on `K`, the one-periodic orbits in
   `K` are nondegenerate and `x₀ ≠ x₁` are orbits, the moduli space is Hausdorff
   (`TauCeti.SymplecticForm.t2Space_connectingModuliSpace`).
@@ -109,6 +114,10 @@ theorem isOpenMap_mk :
       (Quotient.mk _ u : ω.ConnectingModuliSpace H J K x₀ x₁) :=
   Flow.isOpenMap_quotient_mk_orbitRelOn isInvariant_translationFlow_connectingTrajectorySpace
 
+/-- The moduli space of connecting trajectories is second countable. -/
+instance : SecondCountableTopology (ω.ConnectingModuliSpace H J K x₀ x₁) :=
+  TopologicalSpace.Quotient.secondCountableTopology isOpenMap_mk
+
 end ConnectingModuliSpace
 
 /-- Being near a given map after a translation is an open condition on trajectories. -/
@@ -148,6 +157,32 @@ theorem tendstoLocallyUniformly_of_tendsto_translationFlow
   exact ⟨h', IsConnectingTrajectory.tendstoLocallyUniformly_fderiv
     (fun k ↦ (isConnectingTrajectory_val (w k)).comp_add_right (c k)) hH hHper hJ hJper hK hJt hx₀
     hx₁ hf fun z ↦ TendstoLocallyUniformly.tendsto_at h' z⟩
+
+/-- **Nearby trajectories are uniformly close.** Let `K` be a compact set on which `ω` tames `J` and
+in which all one-periodic orbits are nondegenerate, for a Hamiltonian whose suspended vector field
+is globally Lipschitz, and let `x₀`, `x₁` be orbits. Then the connecting trajectories in `K` from
+`x₀` to `x₁` that are uniformly within `ε > 0` of one of them, `u`, form a neighbourhood of `u` in
+the compact-open topology. -/
+theorem eventually_nhds_connectingTrajectorySpace_forall_norm_sub_le
+    (hH : ContDiff ℝ 3 (uncurry H)) (hHper : Periodic H 1)
+    (hJ : ContDiff ℝ 2 (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
+    (hJper : Periodic J 1) (hK : IsCompact K) (hJt : ∀ t, ∀ x ∈ K, ω.Tames (J t x))
+    (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
+    (hnd : ∀ y : ℝ → V, Periodic y 1 →
+      (∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) → (∀ t, y t ∈ K) →
+      IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H hL 0 1) (y 0))
+    (hx₀ : ∀ t, HasDerivAt x₀ (ω.hamiltonianVectorField (H t) (x₀ t)) t)
+    (hx₁ : ∀ t, HasDerivAt x₁ (ω.hamiltonianVectorField (H t) (x₁ t)) t)
+    (u : ω.connectingTrajectorySpace H J K x₀ x₁) {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ v in 𝓝 u, ∀ z, ‖v.val z - u.val z‖ ≤ ε := by
+  by_contra hcon
+  obtain ⟨v, hv, hvε⟩ := exists_seq_forall_of_frequently (not_eventually.1 hcon)
+  have hlim := IsConnectingTrajectory.tendstoUniformly_of_tendstoLocallyUniformly hH hHper hJ hJper
+    hK hJt hL hnd hx₀ hx₁ (fun n ↦ isConnectingTrajectory_val (v n)) (isConnectingTrajectory_val u)
+    (ContinuousMap.tendsto_iff_tendstoLocallyUniformly.1
+      ((continuous_subtypeVal.tendsto u).comp hv))
+  obtain ⟨n, hn⟩ := (Metric.tendstoUniformly_iff.1 hlim ε hε).exists
+  exact hvε n fun z ↦ by simpa [dist_eq_norm'] using (hn z).le
 
 /-- **The moduli space of connecting trajectories is Hausdorff.** Let `K` be a compact set on which
 `ω` tames `J` and in which all one-periodic orbits are nondegenerate, for a Hamiltonian whose
