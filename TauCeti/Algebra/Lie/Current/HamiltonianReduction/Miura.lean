@@ -12,7 +12,6 @@ public import TauCeti.Algebra.Lie.Oper.Miura
 public import TauCeti.LinearAlgebra.BilinearForm.Basic
 import Mathlib.Algebra.CharZero.Infinite
 import TauCeti.Algebra.Lie.Current.HamiltonianReduction.Restriction
-import TauCeti.Algebra.Lie.Subalgebra.Complement
 
 /-!
 # The Miura transformation is Poisson
@@ -180,42 +179,29 @@ theorem isPoissonHom_hamiltonianMap_killingCartanProjection_comp_val_normalizer
         (levelIdeal c κ (positiveNilradical H b) (1 ⊗ₜ f)))
       (affinePoisson a (hκ.compl₁₂ H.incl) (hκs.compl₁₂ H.incl.toLinearMap))
       ((hamiltonianMap c a (killingCartanProjection H) (κ f)).comp (Subalgebra.val _)) := by
-  have hab : ∀ x ∈ H.toSubmodule, ∀ y ∈ H.toSubmodule, ⁅x, y⁆ = 0 :=
-    fun _ hx _ hy ↦ LieSubalgebra.lie_eq_zero_of_mem (H := H) hx hy
-  have hH : ∀ x ∈ H.toSubmodule, ∀ y ∈ negativeNilradical H b, ⁅x, y⁆ ∈ negativeNilradical H b :=
-    fun x hx y hy ↦ by
-      rw [mem_negativeNilradical] at hy ⊢
-      exact LieSubmodule.lie_mem _ (x := (⟨x, hx⟩ : H)) hy
-  -- The opposite Borel subalgebra `𝔭 = H ⊕ 𝔫₋`, whose brackets lie in `𝔫₋`.
-  let 𝔭 := LieSubalgebra.supOfLieMem H.toSubmodule (negativeNilradical H b) hab hH
-  have hcod : Codisjoint (positiveNilradical H b).toSubmodule 𝔭.toSubmodule := by
-    rw [codisjoint_iff, LieSubalgebra.toSubmodule_supOfLieMem, ← sup_assoc, sup_comm,
-      sup_comm (positiveNilradical H b).toSubmodule, ← borelSubalgebra_toSubmodule,
-      negativeNilradical_sup_borelSubalgebra_eq_top]
-  refine isPoissonHom_hamiltonianMap_comp_val_normalizer (𝔭 := 𝔭.toSubmodule) c a f hκ hκs _ _ hcod
+  -- The opposite Borel subalgebra `𝔭 = H ⊕ 𝔫₋` is the Borel subalgebra of the base `-b`.
+  let b' := b.map (RootPairing.Equiv.neg (rootSystem H))
+  have hcod : Codisjoint (positiveNilradical H b).toSubmodule (borelSubalgebra H b').toSubmodule :=
+    negativeNilradical_map_neg H b ▸ (isCompl_negativeNilradical_borelSubalgebra H b').codisjoint
+  have hlie {x y : 𝔤} (hx : x ∈ borelSubalgebra H b') (hy : y ∈ borelSubalgebra H b') :=
+    lie_mem_positiveNilradical_of_mem_borelSubalgebra_of_mem_borelSubalgebra H b' hx hy
+  refine isPoissonHom_hamiltonianMap_comp_val_normalizer c a f hκ hκs _ _ hcod
     (isCoisotropic_levelIdeal_positiveNilradical b c hκ hκs
       (LieFiltration.eigenspace_ad_le_ofEigenspaceAd_layer _ le_rfl (by simpa using hf)))
     (fun x hx ↦ killingCartanProjection_eq_zero_of_mem_positiveNilradical b hx)
     (fun x hx y hy ↦ ?_) (fun x hx y hy ↦ ?_)
     fun x hx y hy ↦ hκ.apply_eq_zero_of_mem_eigenspace_twoWeylVector_flip b (k := -1) (by decide)
-      (by simpa using hf) (LieSubalgebra.lie_mem_of_mem_supOfLieMem hab hH hx hy)
-  · rw [killingCartanProjection_eq_zero_of_mem_negativeNilradical b
-      (LieSubalgebra.lie_mem_of_mem_supOfLieMem hab hH hx hy)]
+      (by simpa using hf) (positiveNilradical_map_neg H b ▸ hlie hx hy)
+  · rw [killingCartanProjection_eq_zero_of_mem_positiveNilradical b' (hlie hx hy)]
     exact (trivial_lie_zero H H _ _).symm
-  · obtain ⟨x, hxH, m, hm, rfl⟩ := Submodule.mem_sup.1 ((LieSubalgebra.mem_supOfLieMem hab hH).1 hx)
-    -- `𝔫₋` is orthogonal to `𝔭`.
-    have hmy : κ m y = 0 := by
-      obtain ⟨y, hyH, n, hn, rfl⟩ :=
-        Submodule.mem_sup.1 ((LieSubalgebra.mem_supOfLieMem hab hH).1 hy)
-      rw [LieSubalgebra.mem_toSubmodule, mem_negativeNilradical] at hm hn
-      rw [map_add, hκ.apply_eq_zero_of_mem_rootSpaceSpan_of_mem_cartan hm hyH, zero_add]
-      exact hκ.apply_eq_zero_of_mem_rootSpaceSpan_of_neg_notMem hm hn fun _ hα ↦
-        Set.disjoint_left.1 (disjoint_posRoots_negRoots _ b) (neg_mem_posRoots_of_mem_negRoots b hα)
+  · rw [borelSubalgebra_toSubmodule] at hx
+    obtain ⟨x, hxH, m, hm, rfl⟩ := Submodule.mem_sup.1 hx
     lift x to H using hxH
     have hproj : killingCartanProjection H (x + m) = x := by
-      simp [killingCartanProjection_eq_zero_of_mem_negativeNilradical b hm]
+      simp [killingCartanProjection_eq_zero_of_mem_positiveNilradical b' hm]
     rw [hproj]
-    simp [hκ.apply_killingCartanProjection, hmy]
+    simp [hκ.apply_killingCartanProjection,
+      hκ.apply_eq_zero_of_mem_positiveNilradical_of_mem_borelSubalgebra b' hm hy]
 
 /-- **The Miura homomorphism in terms of invariant functions**: for a function `g` on the level set
 which is invariant under `𝔫((t))`, it sends the restriction of `g` to the slice `f + ker (ad e)` to
@@ -225,14 +211,10 @@ theorem miuraHom_restrictSlice {g : LaurentCoordinateAlgebra ι K}
       (levelIdeal c κ (positiveNilradical H b) (1 ⊗ₜ f))) :
     miuraHom c a hκb t p (restrictSlice c κ f (fun j ↦ (p j : 𝔤)) g) =
       hamiltonianMap c a (killingCartanProjection H) (κ f) g := by
-  have hext := extendSlice_mem_normalizer c hκ hκs hκb t p
-    (restrictSlice c κ f (fun j ↦ (p j : 𝔤)) g)
-  -- The invariant extension of the restriction of `g` agrees with `g` on the level set.
-  have h := (restrictSlice_eq_zero_iff c hκ hκs hκb t p (sub_mem hext hg)).1 (by
-    rw [map_sub, restrictSlice_extendSlice, sub_self])
-  have h' := RingHom.mem_ker.1 <| levelIdeal_le_ker_hamiltonianMap c a f
-    (fun x hx ↦ killingCartanProjection_eq_zero_of_mem_positiveNilradical b hx) h
-  exact sub_eq_zero.1 ((map_sub _ _ _).symm.trans h')
+  rw [miuraHom_apply]
+  exact (RingHom.sub_mem_ker_iff _).1 <| levelIdeal_le_ker_hamiltonianMap c a f
+    (fun x hx ↦ killingCartanProjection_eq_zero_of_mem_positiveNilradical b hx)
+    (extendSlice_restrictSlice_sub_mem_levelIdeal c hκ hκs hκb t p hg)
 
 /-- **The Miura transformation is Poisson**: the Miura homomorphism is a Poisson homomorphism from
 the functions on opers, with the Drinfeld–Sokolov bracket, to the functions on the connections for

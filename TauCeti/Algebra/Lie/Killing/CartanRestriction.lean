@@ -207,7 +207,9 @@ theorem _root_.LinearMap.BilinForm.lieInvariant.apply_killingCartanProjection
     {Φ : LinearMap.BilinForm K L} (hΦ : Φ.lieInvariant L) (h : H) (x : L) :
     Φ h (killingCartanProjection H x) = Φ h x := by
   -- `x - π x` lies in the Fitting complement of `H`, to which `H` is orthogonal.
-  obtain ⟨u, m, hm, rfl⟩ := H.exists_add_mem_posFittingComp_eq x
+  obtain ⟨u, m, hu, hm, rfl⟩ := Submodule.codisjoint_iff_exists_add_eq.1
+    H.isCompl_toSubmodule_posFittingComp.codisjoint x
+  lift u to H using hu
   simp [hΦ.apply_eq_zero_of_mem_posFittingComp h hm,
     killingCartanProjection_eq_zero_of_mem_posFittingComp hm]
 

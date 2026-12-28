@@ -141,8 +141,7 @@ theorem isPoissonHom_hamiltonianMap_comp_val_normalizer
   let r := hamiltonianMap c a q (κ f)
   have hr {g g' : LaurentCoordinateAlgebra ι k} (hg : g - g' ∈ levelIdeal c κ 𝔫 (1 ⊗ₜ f)) :
       r g = r g' :=
-    sub_eq_zero.1 <| (map_sub r g g').symm.trans <|
-      RingHom.mem_ker.1 (levelIdeal_le_ker_hamiltonianMap c a f hq𝔫 hg)
+    (RingHom.sub_mem_ker_iff _).1 (levelIdeal_le_ker_hamiltonianMap c a f hq𝔫 hg)
   refine PoissonBracket.isPoissonHom_iff.2 fun g₁ g₂ ↦ ?_
   obtain ⟨u₁, hu₁, hgu₁⟩ := exists_mem_closure_adjoin_sub_mem_levelIdeal c (κ := κ) f h g₁
   obtain ⟨u₂, hu₂, hgu₂⟩ := exists_mem_closure_adjoin_sub_mem_levelIdeal c (κ := κ) f h g₂

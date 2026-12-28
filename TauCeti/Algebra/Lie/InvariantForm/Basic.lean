@@ -314,10 +314,12 @@ theorem bijective_compl₁₂_incl {K L : Type*} [Field K] [LieRing L] [LieAlgeb
   have : FiniteDimensional K L :=
     Basis.linearEquiv_dual_iff_finiteDimensional.1 ⟨.ofBijective Φ hb⟩
   have hinj : Function.Injective (Φ.compl₁₂ H.incl.toLinearMap H.incl.toLinearMap) := by
-    refine (injective_iff_map_eq_zero _).2 fun h hh ↦ Subtype.ext <|
-      (injective_iff_map_eq_zero _).1 hb.injective _ <| LinearMap.ext fun x ↦ ?_
-    obtain ⟨u, m, hm, rfl⟩ := H.exists_add_mem_posFittingComp_eq x
-    simpa [hΦ.apply_eq_zero_of_mem_posFittingComp h hm] using LinearMap.congr_fun hh u
+    have hker := LinearMap.BilinForm.ker_restrict_eq_of_codisjoint
+      H.isCompl_toSubmodule_posFittingComp.codisjoint fun x hx m hm ↦
+        hΦ.apply_eq_zero_of_mem_posFittingComp ⟨x, hx⟩ hm
+    rw [LinearMap.ker_eq_bot.2 hb.injective, Submodule.comap_bot, Submodule.ker_subtype] at hker
+    -- The restriction of `Φ` to `H.toSubmodule` is by definition its composite with the inclusion.
+    exact LinearMap.ker_eq_bot.1 hker
   exact ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
     Subspace.dual_finrank_eq.symm).1 hinj⟩
 
