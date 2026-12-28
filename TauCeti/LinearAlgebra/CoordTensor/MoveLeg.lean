@@ -22,9 +22,9 @@ order of `Fin.divNat` and `Fin.modNat`.
 Moving the leg from a site `a` to a site `b ≠ a` costs at most a wire. The tensor with the leg at
 `b` is an integral restriction, for every absolute value, of the tensor with the leg at `a` times
 the wire `E_ab(q)`, the `q × q` identity matrix at `a` and `b` padded to the other sites
-(`TauCeti.CoordTensor.isIntegralRestriction_placeLeg`). The restriction equates the leg at `a` with
-the end of the wire at `a`, by a covector with entries `0` and `1`; the other end of the wire, at
-`b`, then carries the index of the leg. Exchanging `a` and `b` gives the converse.
+(`TauCeti.CoordTensor.isIntegralRestriction_placeLeg`). The proof uses a matrix with entries `0` and
+`1` at each site: at `a` it equates the leg with the end of the wire, and at `b` it reads the other
+end of the wire as the index of the leg. Exchanging `a` and `b` gives the converse.
 
 For a local price and `q ≠ 0` this bounds the cost of moving a leg by the value of the wire; see
 `TauCeti.IsLocalPrice.apply_placeLeg_le` in `TauCeti.LinearAlgebra.CoordTensor.WidthFunction`, which
@@ -232,9 +232,7 @@ private theorem coeff_moveLegIndex (x : ∀ s, Fin ((placeLeg ⟨b, hb⟩ d q f)
 /-- **Moving a leg along a wire.** Let `a ≠ b` be sites of `S`. The tensor with an extra leg of
 dimension `q` placed at `b` is an integral restriction, for every absolute value, of the tensor
 with that leg placed at `a` times the wire `E_ab(q)`, the `q × q` identity matrix at `a` and `b`
-padded to `S`. The restriction equates the leg at `a` with the end of the wire at `a`, by a
-covector with entries `0` and `1`, and keeps the index of the other end of the wire, at `b`, as the
-index of the leg. -/
+padded to `S`. -/
 theorem isIntegralRestriction_placeLeg (v : AbsoluteValue K ℝ) :
     IsIntegralRestriction v (placeLeg ⟨b, hb⟩ d q f)
       (placeLeg ⟨a, ha⟩ d q f *
