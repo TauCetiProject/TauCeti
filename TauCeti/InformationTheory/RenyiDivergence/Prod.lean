@@ -26,6 +26,8 @@ it `∞`, and the divergence of the product is `∞` together with one of the su
 
 ## Main results
 
+* `TauCeti.renyiDiv_eq_add_of_hellingerIntegral_eq_mul`: the Rényi divergence is additive whenever
+  the Hellinger integral is multiplicative.
 * `TauCeti.renyiDiv_prod`: additivity over binary products.
 * `TauCeti.renyiDiv_pi`: additivity over finite products, for dependent products.
 
@@ -72,7 +74,7 @@ private lemma renyiDiv_eq_top_of_hellingerIntegral_eq_mul {P Q : Measure X} {P�
 /-- If the Hellinger integral of order `α` of a pair `P`, `Q` is the product of the Hellinger
 integrals of two pairs of probability measures, then the Rényi divergence of `P` from `Q` is the
 sum of their Rényi divergences, for every real `α`. -/
-private lemma renyiDiv_eq_add_of_hellingerIntegral_eq_mul {P Q : Measure X} {P₁ Q₁ : Measure Y}
+theorem renyiDiv_eq_add_of_hellingerIntegral_eq_mul {P Q : Measure X} {P₁ Q₁ : Measure Y}
     {P₂ Q₂ : Measure Z} [IsProbabilityMeasure P₁] [IsProbabilityMeasure Q₁]
     [IsProbabilityMeasure P₂] [IsProbabilityMeasure Q₂] {α : ℝ}
     (h : hellingerIntegral α P Q = hellingerIntegral α P₁ Q₁ * hellingerIntegral α P₂ Q₂) :
