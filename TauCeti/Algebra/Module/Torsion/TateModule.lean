@@ -49,6 +49,7 @@ introducing an elliptic-curve-specific copy of the inverse-limit machinery.
 * `TauCeti.TateModule.proj_succ`: consecutive components satisfy `p • x_(n+1) = x_n`.
 * `TauCeti.TateModule.proj_smul`: projection is semilinear for reduction
   `ℤ_p → ZMod (p ^ n)`.
+* `TauCeti.TateModule.map_commSq`: commuting squares of homomorphisms induce commuting squares.
 * `TauCeti.TateModule.exact_map`: Tate modules are left exact. An exact sequence
   `0 → A → B → C` induces an exact sequence `0 → T_p A → T_p B → T_p C`
   (`TauCeti.TateModule.mapLinearMap_injective`, `TauCeti.TateModule.range_mapLinearMap_eq_ker`).
@@ -267,6 +268,15 @@ theorem map_comp {C : Type*} [AddCommGroup C] (g : B →+ C) (f : A →+ B) :
     map (p := p) (g.comp f) = (map (p := p) g).comp (map (p := p) f) := by
   ext x n
   rfl
+
+/-- A commuting square of additive homomorphisms induces one on Tate modules. -/
+theorem map_commSq {C D : Type*} [AddCommGroup C] [AddCommGroup D]
+    {f : A →+ B} {g : B →+ D} {h : A →+ C} {k : C →+ D}
+    (comm : ∀ a, g (f a) = k (h a)) (x : TateModule p A) :
+    map g (map f x) = map k (map h x) := by
+  have heq : g.comp f = k.comp h := AddMonoidHom.ext comm
+  simpa only [map_comp, AddMonoidHom.comp_apply] using
+    DFunLike.congr_fun (congrArg (map (p := p)) heq) x
 
 /-- A map injective on every torsion level induces an injective map on Tate modules. -/
 theorem map_injective (f : A →+ B)
