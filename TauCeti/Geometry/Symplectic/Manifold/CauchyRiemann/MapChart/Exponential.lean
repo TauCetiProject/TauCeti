@@ -20,13 +20,15 @@ and `p > 2`, the result is that the pseudoholomorphic curves near a smooth map `
 exponential chart, the zeros of a smooth map from an open subset of the Banach space
 `W^{1,p}(u^* TN)` to the Banach space `L^p(Hom(TM, u^* TN))`.
 
-The connection on `u^* TN` is arbitrary and `J` need not be compatible with the metric. On the
-source of the chart the map does not depend on the connection
+The connection on `u^* TN` is an arbitrary smooth connection, and `J` need not be compatible with
+the metric. On the source of the chart the map does not depend on the connection
 (`TauCeti.SobolevSection.cauchyRiemannExpChart_eq`): its value at `ξ` is represented by
 `P ∘ ½ (Df + J(f) ∘ Df ∘ j)` for the weak differential `Df` of `f = exp_u ξ`, and the vertical part
 `P` is there the inverse of the fibre derivative of the chart
 (`CovariantDerivative.fiberwiseChartVertical_eq`). The connection only enters how the map is
-written, as `∇ξ − H(ξ)`, which is what makes its smoothness visible.
+written: as the coefficient `TauCeti.cauchyRiemannMapChartCoeff` along `ξ`, the endomorphism
+`α ↦ ½ (α + P J L ∘ α ∘ j)` for the fibre derivative `L` of the chart, applied to `∇ξ − H(ξ)`. This
+is what makes its smoothness visible.
 
 As explained in the module `TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.MapChart.Basic`, the
 values of this map lie in the image under `P` of the `(0, 1)`-forms along `f`, so it is not the map

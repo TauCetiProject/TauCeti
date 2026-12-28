@@ -14,8 +14,8 @@ import TauCeti.Geometry.Manifold.VectorBundle.FirstJet.Basic
 /-!
 # The weak differential of a section of a vector bundle
 
-Let `s` be a continuous section of a vector bundle `V → M` with a weak differential `Ds`, as a map
-from `M` to the total space of `V`; by `TauCeti.isSobolevMap_mk_iff_exists_represents` and
+Let `s` be a section of a vector bundle `V → M` with a weak differential `Ds`, as a map from `M` to
+the total space of `V`; by `TauCeti.isSobolevMap_mk_iff_exists_represents` and
 `TauCeti.IsSobolevMap.exists_hasWeakMFDerivMap` this is the case for the continuous representatives
 of the elements of `W^{1,p}(V)`. This file shows that at almost every point `x` there is a section
 `t`, differentiable at `x` in the classical sense, with the same value and the same differential at
@@ -29,8 +29,8 @@ derivative of a section differentiable at a point holds almost everywhere for So
 
 * `TauCeti.HasWeakMFDerivMap.chartTangentHom_mk_ae`: in a bundle chart, the weak differential of a
   section with reading `u` is `(id, Du)`.
-* `TauCeti.ae_exists_section_mfderiv_eq`: almost everywhere, the weak differential of a section is
-  the differential of a section differentiable at the point.
+* `TauCeti.ae_exists_section_mfderiv_eq`: almost everywhere, the value and the weak differential of
+  a section are the value and the differential of a section differentiable at the point.
 -/
 
 public section
@@ -56,12 +56,13 @@ variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensio
 local notation "IE" => 𝓘(ℝ, E)
 local notation "IV" => ModelWithCorners.prod 𝓘(ℝ, E) 𝓘(ℝ, F)
 
+omit [IsManifold 𝓘(ℝ, E) 1 M] [∀ x, Module ℝ (V x)] [VectorBundle ℝ F V]
+  [ContMDiffVectorBundle 1 F V 𝓘(ℝ, E)] in
 /-- **The weak differential of a section in a bundle chart.** In chart `i`, the weak differential of
-a continuous section whose reading has the weak derivative `Du`, as a map to the total space, is
-`(id, Du)` almost everywhere. For the classical differential this is
+a section whose reading has the weak derivative `Du`, as a map to the total space, is `(id, Du)`
+almost everywhere. For the classical differential this is
 `TauCeti.FiniteBundleAtlas.chartTangentHom_mfderiv_mk`. -/
 theorem HasWeakMFDerivMap.chartTangentHom_mk_ae {s : ∀ x, V x}
-    (hc : Continuous fun x ↦ TotalSpace.mk' F x (s x))
     {Ds : (x : M) → TangentSpace IE x →L[ℝ] TangentSpace IV (TotalSpace.mk' F x (s x))}
     (hDs : HasWeakMFDerivMap IE IV (fun x ↦ TotalSpace.mk' F x (s x)) Ds)
     (i : Fin A.n) {Du : E → E →L[ℝ] F}
@@ -69,13 +70,19 @@ theorem HasWeakMFDerivMap.chartTangentHom_mk_ae {s : ∀ x, V x}
     ∀ᵐ y ∂volume.restrict (A.image i : Set E), chartTangentHom IE IV (A.chart i)
       (chartAt (ModelProd E F) (⟨A.center i, 0⟩ : TotalSpace F V))
         (fun x ↦ TotalSpace.mk' F x (s x)) Ds y = (ContinuousLinearMap.id ℝ E).prod (Du y) := by
-  have : IsManifold IV 1 (TotalSpace F V) := Bundle.TotalSpace.isManifold (IB := IE) F V
-  have hw₁ := (hDs.hasWeakFDerivOn_extend_comp_extend_symm hc
-    (IsManifold.chart_mem_maximalAtlas (A.center i))
-    (IsManifold.chart_mem_maximalAtlas (⟨A.center i, 0⟩ : TotalSpace F V))).mono
-      (Ω' := A.image i) (interior_maximal (fun y hy ↦
-        ⟨by simpa only [mfld_simps] using (A.image_subset_target_inter_preimage_baseSet i hy).1,
-          A.mk_extend_symm_mem_chartAt_source hy s⟩) (A.image i).isOpen)
+  -- The preferred chart of the total space at the value of `s` over the centre of chart `i` is the
+  -- chart at the zero vector there, since it depends only on the base point.
+  have hch : chartAt (ModelProd E F) (TotalSpace.mk' F (A.center i) (s (A.center i))) =
+      chartAt (ModelProd E F) (⟨A.center i, 0⟩ : TotalSpace F V) := by
+    rw [FiberBundle.chartedSpace_chartAt, FiberBundle.chartedSpace_chartAt]
+  have hsub : (A.image i : Set E) ⊆
+      chartDomain IE IV (fun x ↦ TotalSpace.mk' F x (s x)) (A.center i) := by
+    rw [coe_chartDomain, extChartAt_source, hch]
+    refine interior_maximal (fun y hy ↦ ⟨?_, A.mk_extend_symm_mem_chartAt_source hy s⟩)
+      (A.image i).isOpen
+    simpa only [mfld_simps] using (A.image_subset_target_inter_preimage_baseSet i hy).1
+  have hw₁ := (hasWeakMFDerivMap_iff.1 hDs (A.center i)).mono (Ω' := A.image i) hsub
+  rw [writtenInExtChartAt, extChartAt, extChartAt, hch] at hw₁
   have hid := hasWeakFDerivOn_of_eqOn_continuousLinearMap (μ := volume) (Ω := A.image i)
     (u := id) (A := .id ℝ E) fun _ _ ↦ rfl
   exact (hw₁.congr_ae ((ae_restrict_iff' (A.image i).isOpen.measurableSet).2
@@ -129,7 +136,7 @@ private theorem exists_section_mfderiv_eq {s : ∀ x, V x}
   have hσ : chartTangentHom IE IV (A.chart i) (chartAt (ModelProd E F)
       (⟨A.center i, 0⟩ : TotalSpace F V)) σ (fun x ↦ mfderiv IE IV σ x) y =
         (ContinuousLinearMap.id ℝ E).prod D :=
-    A.chartTangentHom_mfderiv_mk hy ht (hG.congr_of_eventuallyEq hcoord)
+    A.chartTangentHom_mfderiv_mk hy (hG.congr_of_eventuallyEq hcoord)
   have hmap := chartTangentHom_congr_map (J := IE) (I := IV) (φ := A.chart i)
     (ψ := chartAt (ModelProd E F) (⟨A.center i, 0⟩ : TotalSpace F V)) (z := y)
     (du' := fun x ↦ (tangentSpaceCast IV (σ x)
@@ -140,13 +147,12 @@ private theorem exists_section_mfderiv_eq {s : ∀ x, V x}
   rw [hex] at heq
   exact fun v ↦ DFunLike.congr_fun heq v -- `tangentSpaceCast` is the identity on `E × F`
 
-/-- **Weak differentials of sections are almost everywhere classical.** Let `s` be a continuous
-section of `V` with a weak differential `Ds`, as a map to the total space, and let `Du` be a weak
+/-- **Weak first jets of sections are almost everywhere classical first jets.** Let `s` be a section
+of `V` with a weak differential `Ds`, as a map to the total space, and let `Du` be a weak
 derivative of its reading in chart `i`. At almost every point `y` of the chart image there is a
 section `t`, differentiable at the point `x` with coordinate `y`, with the same value at `x` as `s`,
 with differential `Ds x` at `x`, and whose reading has the derivative `Du y` at `y`. -/
 theorem ae_exists_section_mfderiv_eq {s : ∀ x, V x}
-    (hc : Continuous fun x ↦ TotalSpace.mk' F x (s x))
     {Ds : (x : M) → TangentSpace 𝓘(ℝ, E) x →L[ℝ]
       TangentSpace (𝓘(ℝ, E).prod 𝓘(ℝ, F)) (TotalSpace.mk' F x (s x))}
     (hDs : HasWeakMFDerivMap 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) (fun x ↦ TotalSpace.mk' F x (s x)) Ds)
@@ -159,7 +165,7 @@ theorem ae_exists_section_mfderiv_eq {s : ∀ x, V x}
       (∀ v : E, (mfderiv 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) (fun x ↦ TotalSpace.mk' F x (t x))
         ((A.chart i).symm y) v : E × F) = Ds ((A.chart i).symm y) v) ∧
       fderiv ℝ (A.coord i t) y = Du y := by
-  filter_upwards [hDs.chartTangentHom_mk_ae A hc i hDu,
+  filter_upwards [hDs.chartTangentHom_mk_ae A i hDu,
     ae_restrict_mem (A.image i).isOpen.measurableSet] with y hyD hy
   exact exists_section_mfderiv_eq A hy hyD
 

@@ -226,7 +226,8 @@ variable {Φ : PartialDiffeomorph (𝓘(ℝ, E).prod 𝓘(ℝ, F)) (𝓘(ℝ, E)
 
 /-- **The Cauchy–Riemann section is smooth.** In a chart of the space of maps, the Cauchy–Riemann
 section is a smooth map from an open subset of the Banach space `W^{1,p}(V)` to the Banach space
-`L^p(Hom(TM, V))`. The domain is open by `isOpen_mapChart_source`. -/
+`L^p(Hom(TM, V))`. The domain is open by
+`TauCeti.SobolevSection.isOpen_setOfPred_forall_mk_toSection_mem`, applied to `Φ.open_source`. -/
 theorem contDiffOn_cauchyRiemannMapChart (hproj : ∀ z ∈ Φ.source, (Φ z).1 = z.proj) :
     ContDiffOn ℝ ∞ (cauchyRiemannMapChart j J cov hp Φ : SobolevSection A μ p 1 → _)
       {ξ | ∀ x, TotalSpace.mk' F x (toSection ξ x) ∈ Φ.source} := by

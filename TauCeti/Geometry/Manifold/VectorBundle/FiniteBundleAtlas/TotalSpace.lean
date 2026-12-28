@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import TauCeti.Geometry.Manifold.FiberBundle.ChartedSpaceProd
 public import TauCeti.Geometry.Manifold.MFDeriv.Chart.TangentHom
 public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.Basic
+import Mathlib.Geometry.Manifold.VectorBundle.MDifferentiable
 import TauCeti.Geometry.Manifold.IsManifold.Prod
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 
@@ -215,15 +216,13 @@ theorem extend_chartAt_comp_mk_comp_extend_symm {i : Fin A.n} {y : E} (hy : y �
     modelWithCornersSelf_coe_symm, id_eq] using A.extend_chartAt_mk_chart_symm s i hyt hyb
 
 /-- **The differential of a section in a bundle chart.** In chart `i`, the differential of a section
-`s`, as a map to the total space, that is differentiable at the point with coordinate `y` and whose
-reading has the derivative `D` at `y`, is `(id, D)`. -/
+`s`, as a map to the total space, at the point with coordinate `y`, where its reading has the
+derivative `D`, is `(id, D)`. In particular the section is differentiable at that point. -/
 theorem chartTangentHom_mfderiv_mk [IsManifold 𝓘(ℝ, E) 1 M] {V : M → Type*}
     [TopologicalSpace (TotalSpace F V)] [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
     [∀ x, TopologicalSpace (V x)] [FiberBundle F V] [VectorBundle ℝ F V]
     [ContMDiffVectorBundle 1 F V 𝓘(ℝ, E)] (A : FiniteBundleAtlas E M F V) {i : Fin A.n} {y : E}
-    (hy : y ∈ A.image i) {s : ∀ x, V x}
-    (hs : MDifferentiableAt 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) (fun x ↦ TotalSpace.mk' F x (s x))
-      ((A.chart i).symm y)) {D : E →L[ℝ] F} (hD : HasFDerivAt (A.coord i s) D y) :
+    (hy : y ∈ A.image i) {s : ∀ x, V x} {D : E →L[ℝ] F} (hD : HasFDerivAt (A.coord i s) D y) :
     chartTangentHom 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) (A.chart i)
       (chartAt (ModelProd E F) (⟨A.center i, 0⟩ : TotalSpace F V))
         (fun x ↦ TotalSpace.mk' F x (s x))
@@ -235,6 +234,19 @@ theorem chartTangentHom_mfderiv_mk [IsManifold 𝓘(ℝ, E) 1 M] {V : M → Type
     simpa only [mfld_simps] using (A.image_subset_target_inter_preimage_baseSet i hy).1
   have hex : ((A.chart i).extend 𝓘(ℝ, E)).symm y = (A.chart i).symm y := by
     simp only [mfld_simps]
+  -- The section is differentiable at the point: near it, its reading in the trivialization of
+  -- chart `i` is the reading `A.coord i s` composed with the chart.
+  have hx := A.symm_mem_dom hy
+  have hs : MDifferentiableAt 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) (fun x ↦ TotalSpace.mk' F x (s x))
+      ((A.chart i).symm y) := by
+    refine ((A.triv i).mdifferentiableAt_section_iff 𝓘(ℝ, E) s (A.dom_subset_baseSet i hx)).2 ?_
+    have hc : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, F) (A.coord i s ∘ A.chart i) ((A.chart i).symm y) :=
+      hD.differentiableAt.mdifferentiableAt.comp_of_eq _
+        (mdifferentiableAt_atlas (chart_mem_atlas E (A.center i))
+          (A.dom_subset_chart_source i hx))
+        ((A.chart i).right_inv (A.image_subset_target_inter_preimage_baseSet i hy).1)
+    refine hc.congr_of_eventuallyEq ?_
+    filter_upwards [(A.isOpen_dom i).mem_nhds hx] with z hz using (A.coord_chart s hz).symm
   rw [chartTangentHom_mfderiv (IsManifold.chart_mem_maximalAtlas (A.center i))
     (IsManifold.chart_mem_maximalAtlas (⟨A.center i, 0⟩ : TotalSpace F V))
     (mem_interior_iff_mem_nhds.2 (((A.chart i).isOpen_extend_target (I := 𝓘(ℝ, E))).mem_nhds hyt'))

@@ -189,7 +189,7 @@ private theorem ae_exists_section_covariantDerivative_eq
       (hg.continuousOn.comp_continuous hs.continuous hsΦ) hDf
         (hDs.contMDiffOn_comp hs.continuous hg (by simp) Φ.open_source hsΦ))
     (IsManifold.chart_mem_maximalAtlas (A.center i)) (volume : Measure E)
-  filter_upwards [ae_exists_section_mfderiv_eq A hs.continuous hDs i hDu, ae_restrict_of_ae hae,
+  filter_upwards [ae_exists_section_mfderiv_eq A hDs i hDu, ae_restrict_of_ae hae,
     ae_restrict_mem (A.image i).isOpen.measurableSet] with y ⟨t, ht, htv, htD, htu⟩ hy hyi
   refine ⟨t, ht, htv, htu, ?_⟩
   have hy' := hy (by simpa only [mfld_simps] using
