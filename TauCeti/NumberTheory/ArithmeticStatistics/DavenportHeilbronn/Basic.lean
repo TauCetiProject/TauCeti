@@ -209,7 +209,6 @@ theorem mem_davenportHeilbronnResidues_iff_a_ne_zero {P : Cubic (ZMod (p ^ 2))}
     P ∈ davenportHeilbronnResidues p ↔ P.a ≠ 0 := by
   set π := ZMod.castHom (dvd_pow_self p two_ne_zero) (ZMod p)
   have hπb : π P.b = 0 := by rwa [← Cubic.map_b]
-  have hsq : p * p = p ^ 2 := (sq p).symm
   rw [mem_davenportHeilbronnResidues_iff]
   refine ⟨fun h ha₀ ↦ h.2 1 ⟨by rwa [one_smul], by rw [one_smul, ← ZMod.castHom_apply]; exact hπb⟩,
     fun ha₀ ↦ ⟨hP, fun g ⟨hga, hgb⟩ ↦ ha₀ ?_⟩⟩
@@ -225,8 +224,8 @@ theorem mem_davenportHeilbronnResidues_iff_a_ne_zero {P : Cubic (ZMod (p ^ 2))}
   have h00 : IsUnit (g 0 0) := by
     refine IsUnit.of_map π _ (Ne.isUnit fun h00 ↦ gp.det_ne_zero ?_)
     simp only [det_fin_two, gp, GeneralLinearGroup.map_apply, h00, h01, zero_mul, sub_zero]
-  have hb01 : P.b * g 0 1 = 0 := ZMod.mul_eq_zero_of_castHom_eq_zero p hsq dvd_rfl hπb h01
-  have h0101 : g 0 1 * g 0 1 = 0 := ZMod.mul_eq_zero_of_castHom_eq_zero p hsq dvd_rfl h01 h01
+  have hb01 : P.b * g 0 1 = 0 := ZMod.mul_eq_zero_of_castHom_eq_zero (by rw [sq]) hπb h01
+  have h0101 : g 0 1 * g 0 1 = 0 := ZMod.mul_eq_zero_of_castHom_eq_zero (by rw [sq]) h01 h01
   rw [Cubic.smul_a, Units.mul_right_eq_zero] at hga
   have hga' : P.a * g 0 0 ^ 3 = 0 := by
     linear_combination hga - g 0 0 ^ 2 * hb01 - (P.c * g 0 0 + P.d * g 0 1) * h0101

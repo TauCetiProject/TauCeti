@@ -279,8 +279,9 @@ private theorem mem_reduceKer {v : σ → ZMod (p ^ (k + 1))} : v ∈ reduceKer 
     Function.comp_apply, RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass, Pi.zero_apply]
 
 private theorem natCard_reduceKer [Fintype σ] [Fact p.Prime] :
-    Nat.card (reduceKer σ p k) = p ^ Fintype.card σ :=
-  ZMod.natCard_ker_compLeft_castHom (p ^ k) (pow_succ' p k).symm σ
+    Nat.card (reduceKer σ p k) = p ^ Fintype.card σ := by
+  rw [← Nat.card_eq_fintype_card]
+  exact ZMod.natCard_ker_compLeft_castHom (p ^ k) (pow_succ' p k).symm σ
     (pow_ne_zero k (Fact.out : p.Prime).ne_zero)
 
 /-- The linear form `v ↦ ∑ⱼ ∂ⱼQ(y) vⱼ` given by the gradient of `Q` at `y`. -/
@@ -301,8 +302,9 @@ private theorem aeval_add_of_mem_reduceKer [Fintype σ] (hk : k ≠ 0) (y : σ �
     aeval (y + v) Q = aeval y Q + Q.gradientPairing y v := by
   set I := RingHom.ker (reduceHom p k)
   have hI : I * I = ⊥ := by
-    rw [← pow_two]
-    exact ZMod.ker_castHom_sq_eq_bot (p ^ k) (pow_succ' p k).symm (dvd_pow_self p hk)
+    rw [← pow_two, ZMod.ker_castHom_pow_eq_bot_iff]
+    rw [← pow_mul]
+    exact pow_dvd_pow p (by omega)
   have hvI (i : σ) : v i ∈ I := RingHom.mem_ker.mpr (mem_reduceKer.mp hv i)
   have h := eval_sub_eval_sub_sum_pderiv_mem_mul (Q.map (Int.castRingHom _)) (I := I) (J := I)
     (t := y) (x := y) (x' := y + v) (fun i ↦ by simp) (fun i ↦ by simpa using hvI i)
@@ -421,7 +423,6 @@ theorem natCard_zeroLifts_of_isSingularMod [Fintype σ] [Fact p.Prime] (hk : k �
     {x : σ → ZMod (p ^ k)} (hsing : Q.IsSingularMod p x) (hlift : (Q.zeroLifts p k x).Nonempty) :
     Nat.card (Q.zeroLifts p k x) = p ^ Fintype.card σ := by
   obtain ⟨y₀, rfl, hQy₀⟩ := hlift
-  have hp : p.Prime := Fact.out
   rw [Q.isSingularMod_castHom_comp_iff hk,
     Q.isSingularMod_iff_castHom (dvd_pow_self p (Nat.add_one_ne_zero k))] at hsing
   rw [Q.natCard_zeroLifts_eq hk y₀, hQy₀, neg_zero, ← natCard_reduceKer (k := k)]
@@ -431,10 +432,8 @@ theorem natCard_zeroLifts_of_isSingularMod [Fintype σ] [Fact p.Prime] (hk : k �
     simp only [AddMonoidHom.coe_comp, AddSubgroup.coe_subtype, Function.comp_apply,
       gradientPairing_apply]
     refine Finset.sum_eq_zero fun j _ ↦ ?_
-    obtain ⟨c, hc⟩ := (ZMod.castHom_eq_zero_iff_natCast_dvd p (pow_succ p k).symm _).mp (hsing j)
-    have hv := (ZMod.natCast_mul_eq_zero_iff (p ^ k) (pow_succ' p k).symm hp.ne_zero _).mpr
+    exact ZMod.mul_eq_zero_of_castHom_eq_zero (by rw [pow_succ']) (hsing j)
       (mem_reduceKer.mp v.property j)
-    rw [hc, mul_right_comm, hv, zero_mul]
   exact Nat.card_congr (Equiv.subtypeUnivEquiv hzero)
 
 /-- **The singular zeros sorted by their reductions.** For `k ≥ 1`, the singular zeros of `Q` modulo

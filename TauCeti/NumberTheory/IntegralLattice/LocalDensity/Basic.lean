@@ -380,7 +380,8 @@ private theorem natCard_setOf_mem_isometryMatrices_map_eq_one {A : Matrix n n �
       1 + μ Z ∈ isometryMatrices (A.map (PadicInt.toZModPow (k + j))) ↔
         Z ∈ (tangentHom (A.map (PadicInt.toZModPow j))).ker := by
     rw [one_add_mem_isometryMatrices_iff (B := A.map (PadicInt.toZModPow (k + j))) (D := μ Z)
-      (ZMod.ker_castHom_sq_eq_bot (p ^ k) hjkr (pow_dvd_pow p hjk)) (by rw [← transpose_map, hA])
+      ((ZMod.ker_castHom_pow_eq_bot_iff _).mpr (by rw [← pow_mul]; exact pow_dvd_pow p (by omega)))
+      (by rw [← transpose_map, hA])
       fun i l => RingHom.mem_ker.mpr (ZMod.castHom_mulCastHom _ hjkr _)]
     rw [AddMonoidHom.mem_ker, AddMonoidHom.mem_ker, tangentHom_mapMatrix_mulCastHom,
       map_castHom_map_toZModPow (by omega), map_eq_zero_iff _ hμ]

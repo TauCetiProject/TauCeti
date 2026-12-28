@@ -317,7 +317,7 @@ theorem card_filter_mul_eq_zero_prime_sq (p : ℕ) [Fact p.Prime] :
         · exact Or.inr (Or.inr ⟨((hunit _).2 h2).mul_left_eq_zero.1 h, (hunit _).2 h2⟩)
       · exact Or.inr (Or.inl ⟨(hunit _).2 h1, ((hunit _).2 h1).mul_right_eq_zero.1 h⟩)
     · rintro (⟨h1, h2⟩ | ⟨-, h⟩ | ⟨h, -⟩)
-      · exact mul_eq_zero_of_castHom_eq_zero p (sq p).symm dvd_rfl h1 h2
+      · exact mul_eq_zero_of_castHom_eq_zero (by rw [sq]) h1 h2
       · simp [h]
       · simp [h]
   -- the multiples of `p`, the units and zero

@@ -45,31 +45,35 @@ characters.
   is `k` times the value of `a` modulo `m`.
 * `ZMod.exact_mulCastHom_castHom`: exactness of `ZMod m → ZMod n → ZMod k`.
 * `ZMod.mulCastHom_mulCastHom`: two successive multiplications compose to one.
+* `ZMod.castHom_mulCastHom_eq_mul`: reducing `mulCastHom k h a` back to `ZMod m` is `a * k`.
 * `ZMod.castHom_mulCastHom_eq_mulCastHom_castHom`: the reductions commute with the
   multiplications.
 * `ZMod.natCard_ker_castHom`: for `k ≠ 0` the kernel of the reduction `ZMod n → ZMod k` has
   `Nat.card` equal to `m`; for `m ≠ 0` it has `m` elements.
 * `ZMod.ncard_setOf_castHom_eq`: for `k ≠ 0` every fibre of the reduction `ZMod n → ZMod k` has
   `Set.ncard` equal to `m`; for `m ≠ 0` it has `m` elements.
-* `ZMod.natCard_ker_compLeft_castHom`: the kernel of the coordinatewise reduction
-  `(ZMod n)^σ → (ZMod k)^σ` has `Nat.card` equal to `m ^ |σ|`.
-* `ZMod.castHom_eq_zero_iff_natCast_dvd`: that kernel consists of the multiples of `k`.
+* `ZMod.natCard_ker_compLeft_castHom`: for a finite type `σ`, the kernel of the coordinatewise
+  reduction `(ZMod n)^σ → (ZMod k)^σ` has `Nat.card` equal to `m ^ Nat.card σ`.
 * `ZMod.natCast_mul_eq_zero_iff`: for `m ≠ 0` that kernel is the annihilator of `m`, so that
   multiplying by `m` and reducing modulo `k` detect the same classes.
-* `ZMod.ker_castHom_sq_eq_bot`: for `m ∣ k` that kernel is a square-zero ideal, so that
-  `ZMod n → ZMod k` is a square-zero extension; for `pʳ⁺¹ → pʳ` with `r ≥ 1` this is the step
-  in which Hensel-type lifting arguments over `ℤ/pʳ` take place.
-* `ZMod.mul_eq_zero_of_castHom_eq_zero`: for `m ∣ k`, two residues modulo `n` that vanish modulo
-  `k` have product zero.
+* `ZMod.setOf_castHom_eq_and_not_isUnit`, `ZMod.filter_castHom_eq_and_not_isUnit`: for a prime
+  `k` coprime to `m`, the only non-unit modulo `n = m * k` reducing to a unit `t` modulo `m` is
+  `k (k⁻¹ t)`.
+* `ZMod.castHom_eq_zero_iff_natCast_dvd`: for `k ∣ n`, the kernel of `ZMod n → ZMod k` consists
+  of the multiples of `k`.
 * `ZMod.exact_nsmul_castHom`: for `d ∣ n`, the kernel of the reduction `ZMod n → ZMod d` is
   `d • ZMod n`.
-* `ZMod.filter_castHom_eq_and_not_isUnit`: for a prime `k` not dividing `m`, the only non-unit
-  modulo `n` reducing to a unit `t` modulo `m` is `k (k⁻¹ t)`.
+* `ZMod.ker_castHom_pow_eq_bot_iff`: for `k ∣ n`, the `r`-th power of the kernel of
+  `ZMod n → ZMod k` vanishes if and only if `n ∣ k ^ r`.
+* `ZMod.mul_eq_zero_of_castHom_eq_zero`: for `k₁ ∣ n`, `k₂ ∣ n` with `n ∣ k₁ * k₂`, residues
+  modulo `n` vanishing modulo `k₁` and `k₂` respectively have product zero.
 -/
 
 public section
 
 namespace ZMod
+
+section MulCastHom
 
 variable {m n : ℕ} (k : ℕ) (h : m * k = n)
 
@@ -83,6 +87,16 @@ def mulCastHom : ZMod m →+ ZMod n :=
 @[simp]
 theorem mulCastHom_intCast (a : ℤ) : mulCastHom k h (a : ZMod m) = (a : ZMod n) * k := by
   rw [mulCastHom, lift_coe, zmultiplesHom_apply, zsmul_eq_mul]
+
+/-- Multiplication by `k` on the class of a natural number `a` is the class of `a * k`. -/
+@[simp]
+theorem mulCastHom_natCast (a : ℕ) : mulCastHom k h (a : ZMod m) = (a : ZMod n) * k := by
+  simpa only [Int.cast_natCast] using mulCastHom_intCast k h a
+
+/-- Multiplication by `k` sends `1` to `k`. -/
+@[simp]
+theorem mulCastHom_apply_one : mulCastHom k h 1 = k := by
+  simpa only [Nat.cast_one, one_mul] using mulCastHom_natCast k h 1
 
 /-- Multiplication by `k` sends a class to `k` times its cast, for any representative. -/
 theorem mulCastHom_apply (a : ZMod m) : mulCastHom k h a = (a.cast : ZMod n) * k := by
@@ -136,6 +150,13 @@ theorem val_intCast_natCast_mul (a : ℤ) :
     (((k : ℤ) * a : ℤ) : ZMod n).val = k * (a : ZMod m).val := by
   rw [intCast_natCast_mul_eq_mulCastHom k h, val_mulCastHom]
 
+/-- Multiplication by `0` is the zero homomorphism. -/
+@[simp]
+theorem mulCastHom_zero (h : m * 0 = n) : mulCastHom 0 h = 0 :=
+  AddMonoidHom.ext fun a ↦ by
+    obtain ⟨a, rfl⟩ := intCast_surjective a
+    simp
+
 /-- Multiplication by `1` is the identity. -/
 @[simp]
 theorem mulCastHom_one : mulCastHom 1 (mul_one m) = AddMonoidHom.id (ZMod m) :=
@@ -144,10 +165,10 @@ theorem mulCastHom_one : mulCastHom 1 (mul_one m) = AddMonoidHom.id (ZMod m) :=
     rw [mulCastHom_intCast, Nat.cast_one, mul_one, AddMonoidHom.id_apply]
 
 /-- Two successive multiplications, by `k` and then by `k₂`, compose to the multiplication by
-`k * k₂`. The index equation of the composite is taken as a hypothesis, so that any proof of it
-may be used. -/
-theorem mulCastHom_mulCastHom {n₂ : ℕ} (k₂ : ℕ) (h₂ : n * k₂ = n₂) (h₁₂ : m * (k * k₂) = n₂)
-    (a : ZMod m) : mulCastHom k₂ h₂ (mulCastHom k h a) = mulCastHom (k * k₂) h₁₂ a := by
+`k * k₂`. -/
+theorem mulCastHom_mulCastHom {n₂ : ℕ} (k₂ : ℕ) (h₂ : n * k₂ = n₂) (a : ZMod m) :
+    mulCastHom k₂ h₂ (mulCastHom k h a) =
+      mulCastHom (k * k₂) ((mul_assoc m k k₂).symm.trans (h ▸ h₂)) a := by
   obtain ⟨a, rfl⟩ := intCast_surjective a
   rw [mulCastHom_intCast, ← Int.cast_natCast k, ← Int.cast_mul, mulCastHom_intCast,
     mulCastHom_intCast, Int.cast_mul, Int.cast_natCast, Nat.cast_mul, mul_assoc]
@@ -177,6 +198,13 @@ theorem castHom_mulCastHom (a : ZMod m) :
 theorem cast_mulCastHom (a : ZMod m) : ((mulCastHom k h a).cast : ZMod k) = 0 := by
   rw [← castHom_apply (h := Dvd.intro_left m h), castHom_mulCastHom]
 
+/-- Reducing a multiple `k a` from `ZMod (m * k)` back to `ZMod m` is multiplication by `k` in
+`ZMod m`. -/
+theorem castHom_mulCastHom_eq_mul (a : ZMod m) :
+    castHom (Dvd.intro k h) (ZMod m) (mulCastHom k h a) = a * k := by
+  obtain ⟨a, rfl⟩ := intCast_surjective a
+  rw [mulCastHom_intCast, map_mul, map_intCast, map_natCast]
+
 /-- **Exactness of `ZMod m → ZMod n → ZMod k`**: the classes modulo `n = m * k` killed by the
 reduction modulo `k` are exactly the multiples of `k`. -/
 theorem exact_mulCastHom_castHom :
@@ -197,11 +225,11 @@ theorem exact_mulCastHom_castHom :
     simpa using (hk.trans hx').add (dvd_mul_right (k : ℤ) a)
 
 /-- The reductions commute with the multiplications: reducing `k * a` modulo `n'` is `k` times the
-reduction of `a` modulo `m'`, for `m' * k = n'`. Both divisibilities are hypotheses, so that any
-proofs of them may be used. -/
+reduction of `a` modulo `m'`, for `m' * k = n'` and `m' ∣ m`. -/
 theorem castHom_mulCastHom_eq_mulCastHom_castHom {m' n' : ℕ} (h' : m' * k = n') (hm : m' ∣ m)
-    (hn : n' ∣ n) (a : ZMod m) :
-    castHom hn (ZMod n') (mulCastHom k h a) = mulCastHom k h' (castHom hm (ZMod m') a) := by
+    (a : ZMod m) :
+    castHom (h' ▸ h ▸ mul_dvd_mul_right hm k) (ZMod n') (mulCastHom k h a) =
+      mulCastHom k h' (castHom hm (ZMod m') a) := by
   obtain ⟨a, rfl⟩ := intCast_surjective a
   rw [mulCastHom_intCast, map_mul, map_intCast, map_natCast, map_intCast, mulCastHom_intCast]
 
@@ -216,44 +244,18 @@ theorem natCard_ker_castHom (hk : k ≠ 0) :
   rw [RingHom.mem_ker]
   exact ((exact_mulCastHom_castHom k h) y).symm
 
-/-- **The coordinatewise reduction `(ZMod n)^σ → (ZMod k)^σ` has `m ^ |σ|` elements in its
-kernel** for `n = m * k` and `k ≠ 0`: its kernel is the product of `|σ|` copies of the kernel of
-the reduction `ZMod n → ZMod k`. -/
-theorem natCard_ker_compLeft_castHom (σ : Type*) [Fintype σ] (hk : k ≠ 0) :
+/-- **The coordinatewise reduction `(ZMod n)^σ → (ZMod k)^σ` has kernel of `Nat.card` equal to
+`m ^ Nat.card σ`** for `n = m * k`, `k ≠ 0`, and a finite index type `σ`. -/
+theorem natCard_ker_compLeft_castHom (σ : Type*) [Finite σ] (hk : k ≠ 0) :
     Nat.card ((castHom (Dvd.intro_left m h) (ZMod k)).toAddMonoidHom.compLeft σ).ker =
-      m ^ Fintype.card σ := by
+      m ^ Nat.card σ := by
   have e : ((castHom (Dvd.intro_left m h) (ZMod k)).toAddMonoidHom.compLeft σ).ker ≃
       (σ → RingHom.ker (castHom (Dvd.intro_left m h) (ZMod k))) :=
     (Equiv.subtypeEquivRight fun v ↦ by
       simp only [AddMonoidHom.mem_ker, funext_iff, AddMonoidHom.compLeft_apply,
         Function.comp_apply, RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass, Pi.zero_apply,
         RingHom.mem_ker]).trans Equiv.subtypePiEquivPi
-  rw [Nat.card_congr e, Nat.card_fun, Nat.card_eq_fintype_card (α := σ),
-    natCard_ker_castHom k h hk]
-
-/-- **The kernel of the reduction `ZMod n → ZMod k` consists of the multiples of `k`** for
-`n = m * k`: a class reduces to zero modulo `k` exactly when `k` divides it in `ZMod n`. -/
-theorem castHom_eq_zero_iff_natCast_dvd (z : ZMod n) :
-    castHom (Dvd.intro_left m h) (ZMod k) z = 0 ↔ (k : ZMod n) ∣ z := by
-  constructor
-  · intro hz
-    obtain ⟨a, rfl⟩ := ((exact_mulCastHom_castHom k h) z).mp hz
-    exact ⟨a.cast, by rw [mulCastHom_apply, mul_comm]⟩
-  · rintro ⟨c, rfl⟩
-    rw [map_mul, map_natCast, natCast_self, zero_mul]
-
-/-- **The kernel of the reduction `ZMod n → ZMod d` is `d • ZMod n`** for `d ∣ n`: the sequence
-`ZMod n → ZMod n → ZMod d` of multiplication by `d` and the reduction is exact. -/
-theorem exact_nsmul_castHom {d : ℕ} (hd : d ∣ n) :
-    Function.Exact (d • AddMonoidHom.id (ZMod n)) (castHom hd (ZMod d)) := by
-  obtain ⟨m, rfl⟩ := hd
-  intro x
-  rw [Set.mem_range]
-  refine (castHom_eq_zero_iff_natCast_dvd d (mul_comm m d) x).trans
-    ⟨fun ⟨y, hy⟩ ↦ ⟨y, ?_⟩, fun ⟨y, hy⟩ ↦ ⟨y, ?_⟩⟩
-  · simp [hy, nsmul_eq_mul]
-  · rw [← hy]
-    simp [nsmul_eq_mul]
+  rw [Nat.card_congr e, Nat.card_fun, natCard_ker_castHom k h hk]
 
 /-- **The kernel of the reduction `ZMod n → ZMod k` is the annihilator of `m`** for `n = m * k`
 and `m ≠ 0`: `m * z` vanishes modulo `m * k` exactly when `z` vanishes modulo `k`. -/
@@ -263,28 +265,6 @@ theorem natCast_mul_eq_zero_iff (hm : m ≠ 0) (z : ZMod n) :
   rw [map_intCast, ← Int.cast_natCast, ← Int.cast_mul, intCast_zmod_eq_zero_iff_dvd,
     intCast_zmod_eq_zero_iff_dvd, ← h, Nat.cast_mul,
     mul_dvd_mul_iff_left (Int.natCast_ne_zero.mpr hm)]
-
-/-- **The kernel of the reduction `ZMod n → ZMod k` squares to zero** for `n = m * k` with
-`m ∣ k`: the product of two multiples of `k` is a multiple of `k * k`, which `n` divides. -/
-theorem ker_castHom_sq_eq_bot (hmk : m ∣ k) :
-    RingHom.ker (castHom (Dvd.intro_left m h) (ZMod k)) ^ 2 = ⊥ := by
-  rw [eq_bot_iff, pow_two, Ideal.mul_le]
-  intro x hx y hy
-  obtain ⟨a, rfl⟩ := ((exact_mulCastHom_castHom k h) x).mp hx
-  obtain ⟨b, rfl⟩ := ((exact_mulCastHom_castHom k h) y).mp hy
-  have hkk : ((k * k : ℕ) : ZMod n) = 0 := by
-    rw [natCast_eq_zero_iff, ← h]
-    exact mul_dvd_mul_right hmk k
-  rw [Ideal.mem_bot, mulCastHom_apply, mulCastHom_apply, mul_mul_mul_comm, ← Nat.cast_mul, hkk,
-    mul_zero]
-
-/-- Two residues modulo `n = m * k` with `m ∣ k` that both reduce to zero modulo `k` have product
-zero. -/
-theorem mul_eq_zero_of_castHom_eq_zero (hmk : m ∣ k) {x y : ZMod n}
-    (hx : castHom (Dvd.intro_left m h) (ZMod k) x = 0)
-    (hy : castHom (Dvd.intro_left m h) (ZMod k) y = 0) : x * y = 0 := by
-  rw [← Ideal.mem_bot, ← ker_castHom_sq_eq_bot k h hmk, pow_two]
-  exact Ideal.mul_mem_mul (RingHom.mem_ker.2 hx) (RingHom.mem_ker.2 hy)
 
 /-- For `n = m * k` and `k ≠ 0`, every fibre of the reduction `ZMod n → ZMod k` has `Set.ncard`
 equal to `m`: it is a translate of the kernel. For `m ≠ 0` it therefore has exactly `m` elements;
@@ -303,38 +283,98 @@ theorem ncard_setOf_castHom_eq (hk : k ≠ 0) (y : ZMod k) :
     rw [AddMonoidHom.mem_ker, RingHom.mem_ker, AddMonoidHom.coe_ofClass])).trans
     (natCard_ker_castHom k h hk)
 
-/-- **The non-unit in a fibre over a unit.** For a prime `k` not dividing `m`, `n = m * k` and a
-unit `t` modulo `m`, exactly one residue modulo `n` reducing to `t` modulo `m` is not a unit: the
-multiple `mulCastHom k h (k⁻¹ t)` of `k`, where `k⁻¹` is the inverse of `k` in `ZMod m`. -/
-theorem filter_castHom_eq_and_not_isUnit [Fact k.Prime] [NeZero m] [NeZero n]
-    (hkm : k.Coprime m) (t : (ZMod m)ˣ) :
-    ({y : ZMod n | castHom (Dvd.intro k h) (ZMod m) y = t ∧ ¬IsUnit y} : Finset _) =
+/-- **The non-unit in a fibre over a unit.** For a prime `k` coprime to `m`, `n = m * k`, and a
+unit `t` modulo `m`, the unique non-unit modulo `n` reducing to `t` modulo `m` is the multiple
+`mulCastHom k h (k⁻¹ * t)` of `k`, where `k⁻¹` is the inverse of `k` in `ZMod m`. -/
+theorem setOf_castHom_eq_and_not_isUnit (hk : k.Prime) (hkm : k.Coprime m) (t : (ZMod m)ˣ) :
+    {y : ZMod n | castHom (Dvd.intro k h) (ZMod m) y = t ∧ ¬IsUnit y} =
       {mulCastHom k h ((k : ZMod m)⁻¹ * (t : ZMod m))} := by
   subst h
-  have hk : k.Prime := Fact.out
-  have hcm (a : ZMod m) :
-      castHom (Dvd.intro k rfl) (ZMod m) (mulCastHom k rfl a) = a * k := by
-    rw [mulCastHom_apply, map_mul, map_natCast, castHom_apply,
-      cast_cast_zmod_of_le (Nat.le_mul_of_pos_right m hk.pos)]
+  have : Fact k.Prime := ⟨hk⟩
+  have hm : m ≠ 0 := by
+    rintro rfl
+    exact hk.ne_one (by simpa using hkm)
+  have : NeZero m := ⟨hm⟩
+  have : NeZero (m * k) := ⟨mul_ne_zero hm hk.ne_zero⟩
   have hinv : (k : ZMod m) * (k : ZMod m)⁻¹ = 1 := coe_mul_inv_eq_one k hkm
-  refine Finset.eq_singleton_iff_unique_mem.2 ⟨?_, fun y hy ↦ ?_⟩
-  · refine Finset.mem_filter.2 ⟨Finset.mem_univ _, ?_, fun hu ↦ ?_⟩
-    · rw [hcm, mul_comm, ← mul_assoc, hinv, one_mul]
+  ext y
+  simp only [Set.mem_ofPred_eq, Set.mem_singleton_iff]
+  constructor
+  · rintro ⟨hyt, hyu⟩
+    have hym : y.val.Coprime m := by
+      rw [← isUnit_iff_coprime, ← cast_eq_val, ← castHom_apply (h := Dvd.intro k rfl), hyt]
+      exact t.isUnit
+    have hky : castHom (Dvd.intro_left m rfl) (ZMod k) y = 0 := by
+      rw [castHom_apply, cast_eq_val, natCast_eq_zero_iff]
+      by_contra hnd
+      refine hyu ?_
+      rw [← natCast_zmod_val y, isUnit_iff_coprime]
+      exact Nat.Coprime.mul_right hym (hk.coprime_iff_not_dvd.2 hnd).symm
+    obtain ⟨a, rfl⟩ := (exact_mulCastHom_castHom k rfl y).1 hky
+    rw [castHom_mulCastHom_eq_mul] at hyt
+    rw [← hyt, mul_comm (k : ZMod m)⁻¹, mul_assoc, hinv, mul_one]
+  · rintro rfl
+    refine ⟨?_, fun hu ↦ ?_⟩
+    · rw [castHom_mulCastHom_eq_mul, mul_comm, ← mul_assoc, hinv, one_mul]
     · have h0 := castHom_mulCastHom k rfl ((k : ZMod m)⁻¹ * (t : ZMod m))
       exact not_isUnit_zero (h0 ▸ hu.map (castHom (Dvd.intro_left m rfl) (ZMod k)))
-  obtain ⟨-, hyt, hyu⟩ := Finset.mem_filter.1 hy
-  -- The representative of `y` is prime to `m`, so it is divisible by `k`.
-  have hym : y.val.Coprime m := by
-    rw [← isUnit_iff_coprime, ← cast_eq_val, ← castHom_apply (h := Dvd.intro k rfl), hyt]
-    exact t.isUnit
-  have hky : castHom (Dvd.intro_left m rfl) (ZMod k) y = 0 := by
-    rw [castHom_apply, cast_eq_val, natCast_eq_zero_iff]
-    by_contra hnd
-    refine hyu ?_
-    rw [← natCast_zmod_val y, isUnit_iff_coprime]
-    exact Nat.Coprime.mul_right hym (hk.coprime_iff_not_dvd.2 hnd).symm
-  obtain ⟨a, rfl⟩ := (exact_mulCastHom_castHom k rfl y).1 hky
-  rw [hcm] at hyt
-  rw [← hyt, mul_comm (k : ZMod m)⁻¹, mul_assoc, hinv, mul_one]
+
+/-- **The non-unit in a fibre over a unit** (`Finset` form). For a prime `k` coprime to `m`,
+`n = m * k`, and a unit `t` modulo `m`, the unique non-unit modulo `n` reducing to `t` modulo `m`
+is `mulCastHom k h (k⁻¹ * t)`. -/
+theorem filter_castHom_eq_and_not_isUnit [NeZero n] (hk : k.Prime) (hkm : k.Coprime m)
+    (t : (ZMod m)ˣ) :
+    ({y : ZMod n | castHom (Dvd.intro k h) (ZMod m) y = t ∧ ¬IsUnit y} : Finset _) =
+      {mulCastHom k h ((k : ZMod m)⁻¹ * (t : ZMod m))} :=
+  Finset.coe_injective <| by
+    simpa only [Finset.coe_filter_univ, Finset.coe_singleton] using
+      setOf_castHom_eq_and_not_isUnit k h hk hkm t
+
+end MulCastHom
+
+section KerCastHom
+
+variable {n : ℕ}
+
+/-- **The kernel of the reduction `ZMod n → ZMod k` consists of the multiples of `k`** for
+`k ∣ n`: a class reduces to zero modulo `k` exactly when `k` divides it in `ZMod n`. -/
+theorem castHom_eq_zero_iff_natCast_dvd {k : ℕ} (hk : k ∣ n) (z : ZMod n) :
+    castHom hk (ZMod k) z = 0 ↔ (k : ZMod n) ∣ z := by
+  obtain ⟨m, rfl⟩ := hk
+  constructor
+  · intro hz
+    obtain ⟨a, rfl⟩ := (exact_mulCastHom_castHom k (mul_comm m k) z).mp hz
+    exact ⟨a.cast, by rw [mulCastHom_apply, mul_comm (k : ZMod (k * m))]⟩
+  · rintro ⟨c, rfl⟩
+    rw [map_mul, map_natCast, natCast_self, zero_mul]
+
+/-- **The kernel of the reduction `ZMod n → ZMod d` is `d • ZMod n`** for `d ∣ n`: the sequence
+`ZMod n → ZMod n → ZMod d` of multiplication by `d` and the reduction is exact. -/
+theorem exact_nsmul_castHom {d : ℕ} (hd : d ∣ n) :
+    Function.Exact (d • AddMonoidHom.id (ZMod n)) (castHom hd (ZMod d)) := fun x ↦ by
+  rw [Set.mem_range, castHom_eq_zero_iff_natCast_dvd hd]
+  exact ⟨fun ⟨y, hy⟩ ↦ ⟨y, by simp [hy, nsmul_eq_mul]⟩,
+    fun ⟨y, hy⟩ ↦ ⟨y, by simp [← hy, nsmul_eq_mul]⟩⟩
+
+/-- **Nilpotency of the reduction kernel.** For `k ∣ n`, the `r`-th power of the kernel of the
+reduction `ZMod n → ZMod k` vanishes if and only if `n ∣ k ^ r`. -/
+theorem ker_castHom_pow_eq_bot_iff {k r : ℕ} (hk : k ∣ n) :
+    RingHom.ker (castHom hk (ZMod k)) ^ r = ⊥ ↔ n ∣ k ^ r := by
+  have hker : RingHom.ker (castHom hk (ZMod k)) = Ideal.span {(k : ZMod n)} := by
+    ext z
+    rw [RingHom.mem_ker, Ideal.mem_span_singleton, castHom_eq_zero_iff_natCast_dvd hk]
+  rw [hker, Ideal.span_singleton_pow, Ideal.span_singleton_eq_bot, ← Nat.cast_pow,
+    natCast_eq_zero_iff]
+
+/-- Two residues modulo `n` that vanish modulo divisors `k₁` and `k₂` of `n` with `n ∣ k₁ * k₂`
+have product zero. -/
+theorem mul_eq_zero_of_castHom_eq_zero {k₁ k₂ : ℕ} {hk₁ : k₁ ∣ n} {hk₂ : k₂ ∣ n}
+    (hn : n ∣ k₁ * k₂) {x y : ZMod n}
+    (hx : castHom hk₁ (ZMod k₁) x = 0) (hy : castHom hk₂ (ZMod k₂) y = 0) : x * y = 0 := by
+  obtain ⟨a, rfl⟩ := (castHom_eq_zero_iff_natCast_dvd hk₁ x).mp hx
+  obtain ⟨b, rfl⟩ := (castHom_eq_zero_iff_natCast_dvd hk₂ y).mp hy
+  rw [mul_mul_mul_comm, ← Nat.cast_mul, (natCast_eq_zero_iff _ _).mpr hn, zero_mul]
+
+end KerCastHom
 
 end ZMod
