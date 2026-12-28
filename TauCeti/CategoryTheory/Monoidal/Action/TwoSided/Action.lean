@@ -55,6 +55,11 @@ section Naturality
 
 variable {k C}
 
+-- The source and the target of `twoSidedTensorAssocNatIso` are composites of functors. On objects
+-- and morphisms they reduce to the expressions in `twoSidedTensorFunctor` used below, so the
+-- naturality statements for `assocHom` are components of the naturality of
+-- `twoSidedTensorAssocNatIso`.
+
 /-- The components of the comparison `twoSidedTensorAssocNatIso`. -/
 private noncomputable abbrev assocHom (M N : DeligneProduct k C Cᴹᵒᵖ) (Z : C) :
     ((twoSidedTensorFunctor k C).obj (M ⊗ N)).obj Z ⟶
@@ -103,6 +108,11 @@ private theorem pentagon_embedding (P Q R : LinearTensor k C Cᴹᵒᵖ) (Z : C)
       ((Mat_.embedding _).obj P) ((Mat_.embedding _).obj Q) ((Mat_.embedding _).obj R) Z :=
   Functor.actionPentagon_of_restriction assocHom_naturality_left assocHom_naturality_middle
     (Mat_.embedding _)
+    -- The action `twoSidedLinearTensorAction` is defined by `twoSidedLinearTensorFunctor`, the
+    -- target of `tensorEmbeddingIso`: its `P ⊙ₗ Z`, `f ⊵ₗ Z` and `P ⊴ₗ h` reduce to
+    -- `(F.obj P).obj Z`, `(F.map f).app Z` and `(F.obj P).map h` for this functor `F`. So the next
+    -- three arguments are the components of `tensorEmbeddingIso` and their naturality in the pair
+    -- and in the object.
     (fun P Z ↦ ((tensorEmbeddingIso k C).app P).app Z)
     (fun f Z ↦ congr(($((tensorEmbeddingIso k C).hom.naturality f)).app Z))
     (fun P _ _ h ↦ ((tensorEmbeddingIso k C).hom.app P).naturality h)

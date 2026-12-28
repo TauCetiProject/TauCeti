@@ -124,22 +124,36 @@ theorem eval_eq : eval k C = MonoidalLeftAction.internalHomEval (Adjunction.ofIs
     (MonoidalLeftAction.actionRight (DeligneProduct k C Cᴹᵒᵖ) (𝟙_ C))) (𝟙_ C) :=
   (rfl)
 
+/-- The unit of the canonical algebra is the internal identity. The algebra structure of
+`canonicalAlgebra` is by definition `internalEndMonObj`. -/
+private theorem one_eq : η[canonicalAlgebra k C] =
+    MonoidalLeftAction.internalEndOne (Adjunction.ofIsLeftAdjoint
+      (MonoidalLeftAction.actionRight (DeligneProduct k C Cᴹᵒᵖ) (𝟙_ C))) :=
+  MonoidalLeftAction.internalEndMonObj_one _
+
+/-- The multiplication of the canonical algebra is the internal composition. The algebra
+structure of `canonicalAlgebra` is by definition `internalEndMonObj`. -/
+private theorem mul_eq : μ[canonicalAlgebra k C] =
+    MonoidalLeftAction.internalHomComp
+      (Adjunction.ofIsLeftAdjoint
+        (MonoidalLeftAction.actionRight (DeligneProduct k C Cᴹᵒᵖ) (𝟙_ C)))
+      (Adjunction.ofIsLeftAdjoint
+        (MonoidalLeftAction.actionRight (DeligneProduct k C Cᴹᵒᵖ) (𝟙_ C))) (𝟙_ C) :=
+  MonoidalLeftAction.internalEndMonObj_mul _
+
 /-- Evaluation after the unit of the canonical algebra is the unitor of the action. -/
 @[reassoc (attr := simp)]
 theorem one_eval : η[canonicalAlgebra k C] ⊵ₗ 𝟙_ C ≫ eval k C = (λₗ (𝟙_ C)).hom := by
-  rw [eval_eq]
-  exact (congrArg (· ⊵ₗ 𝟙_ C ≫ MonoidalLeftAction.internalHomEval _ _)
-    (MonoidalLeftAction.internalEndMonObj_one _)).trans (MonoidalLeftAction.internalEndOne_eval _)
+  rw [eval_eq, one_eq]
+  exact MonoidalLeftAction.internalEndOne_eval _
 
 /-- Evaluation after the multiplication of the canonical algebra is evaluating twice. -/
 @[reassoc (attr := simp)]
 theorem mul_eval : μ[canonicalAlgebra k C] ⊵ₗ 𝟙_ C ≫ eval k C =
     (αₗ (canonicalAlgebra k C) (canonicalAlgebra k C) (𝟙_ C)).hom ≫
       canonicalAlgebra k C ⊴ₗ eval k C ≫ eval k C := by
-  rw [eval_eq]
-  exact (congrArg (· ⊵ₗ 𝟙_ C ≫ MonoidalLeftAction.internalHomEval _ _)
-    (MonoidalLeftAction.internalEndMonObj_mul _)).trans
-      (MonoidalLeftAction.internalHomComp_eval _ _ _)
+  rw [eval_eq, mul_eq]
+  exact MonoidalLeftAction.internalHomComp_eval _ _ _
 
 /-- **The universal property of the canonical algebra**: morphisms from `M` to the canonical algebra
 are the morphisms `M ⊙ 𝟙_ C ⟶ 𝟙_ C`. -/
@@ -160,6 +174,8 @@ theorem homEquiv_apply {M : DeligneProduct k C Cᴹᵒᵖ} (f : M ⟶ canonicalA
     (MonoidalLeftAction.actionRight (DeligneProduct k C Cᴹᵒᵖ) (𝟙_ C))
   have := adj.right_adjoint_linear k
   rw [eval_eq, MonoidalLeftAction.internalHomEval_eq_counit_app]
+  -- `homEquiv` is defined as the inverse of `adj.homLinearEquiv`, and `canonicalAlgebra k C` as the
+  -- value at `𝟙_ C` of the right adjoint.
   exact (adj.homLinearEquiv_symm_apply k M (𝟙_ C) f).trans (adj.homEquiv_counit _ _ _)
 
 /-- The defining property of the morphism to the canonical algebra corresponding to `g`. -/
