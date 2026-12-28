@@ -110,9 +110,13 @@ theorem HasBlockSlopes.isBaseChange_decentFiber_subtype_iff (h : Φ.HasBlockSlop
       (x := q) (y := {t : ℚ | t.den ∣ r}) hd
     simp only [Set.mem_ofPred_eq, htop, disjoint_top] at hdis
     obtain ⟨e, he⟩ := h.exists_basis_iterate_den hσπ
-    let i : Σ t : S, Fin (t : ℚ).den := ⟨⟨q, ⟨0, Multiset.count_pos.mpr hq⟩⟩, ⟨0, q.den_pos⟩⟩
+    let i : Σ t : S, Fin (t : ℚ).den :=
+      ⟨S.mkToType q ⟨0, Multiset.count_pos.mpr hq⟩, ⟨0, Rat.den_pos _⟩⟩
+    have hiq : (i.1 : ℚ) = q := Multiset.coe_mk
+    have hei := he i
+    rw [hiq] at hei
     have hi : e i ∈ Φ.slopeSpace π q :=
-      mem_slopeSpace_of_iterate_eq q.den_pos (by rw [mul_comm, Rat.mul_den_eq_num]) (he i)
+      mem_slopeSpace_of_iterate_eq q.den_pos (by rw [mul_comm, Rat.mul_den_eq_num]) hei
     exact e.ne_zero i (by simpa only [hdis, Submodule.mem_bot] using hi)
   · intro hd
     obtain ⟨e, he⟩ := h.exists_basis_iterate_of_den_dvd hσπ hd
