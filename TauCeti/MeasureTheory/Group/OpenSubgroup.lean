@@ -11,7 +11,7 @@ public import TauCeti.MeasureTheory.Group.ModularCharacter
 public import TauCeti.MeasureTheory.Integral.ComapSubtype
 public import TauCeti.MeasureTheory.Integral.PeakFunction
 public import TauCeti.MeasureTheory.Measure.Regular
-public import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
+import TauCeti.MeasureTheory.Measure.Subtype
 public import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 import TauCeti.Topology.Algebra.Group.LocallyConstant
 
@@ -147,13 +147,11 @@ instance instOuterRegularComap [OpensMeasurableSpace G] [μ.OuterRegular] :
 `μ.comap ((↑) : H → G)` is σ-finite. -/
 @[to_additive /-- If `H` is σ-compact and `μ` is finite on compact sets, the restricted measure
 `μ.comap ((↑) : H → G)` is σ-finite. -/]
-theorem sigmaFinite_comap [OpensMeasurableSpace G] [IsFiniteMeasureOnCompacts μ]
+theorem sigmaFinite_comap [IsFiniteMeasureOnCompacts μ]
     (hH : IsSigmaCompact (H : Set G)) : SigmaFinite (μ.comap ((↑) : H → G)) :=
-  hH.sigmaFinite_comap_subtype H.isOpen.measurableSet
+  hH.sigmaFinite_comap
 
 end Instances
-
-
 
 section AmbientAgreement
 

@@ -15,6 +15,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 public import Mathlib.MeasureTheory.Measure.OpenPos
 public import Mathlib.Topology.Sets.Opens
 public import TauCeti.MeasureTheory.Function.Lp.Basic
+public import TauCeti.MeasureTheory.Function.LpSeminorm.Restrict
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 public import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Integral.Bochner.Set
@@ -98,9 +99,8 @@ bounds.
   `MeasureTheory.Lp.norm_eq_lpNorm_of_restrict_coe_opens_top`: an element of `Lᵖ` over the whole
   space, written as the top open set, is an `Lᵖ` function for the measure itself, with the same
   norm.
-* `MeasureTheory.eLpNorm_restrict_coe_opens_top` and
-  `MeasureTheory.integral_restrict_coe_opens_top`: the `eLpNorm` and the integral of a function for
-  the restriction of a measure to the top open set are those for the measure itself.
+* `MeasureTheory.integral_restrict_coe_opens_top`: the integral of a function for the restriction of
+  a measure to the top open set is the integral for the measure itself.
 * `MeasureTheory.lpNorm_le_norm_of_ae_eq_of_le`: for `ν ≤ ν'`, the `Lᵖ(ν)` norm of a
   representative of an element of `Lᵖ(ν')` is at most its norm.
 * `MeasureTheory.Lp.ae_norm_le_norm_top`: an `L∞` function is bounded almost everywhere by its
@@ -433,16 +433,6 @@ theorem Lp.norm_eq_lpNorm_of_restrict_coe_opens_top {alpha F : Type*} [Measurabl
   (Lp.norm_eq_lpNorm_of_ae_eq EventuallyEq.rfl).trans
     (congrArg (lpNorm f p) (Measure.restrict_coe_opens_top ν))
 
-/-- The `eLpNorm` of a function for the restriction of a measure to the whole space, written as the
-top open set, is its `eLpNorm` for the measure itself. Unlike a rewrite with
-`Measure.restrict_coe_opens_top`, rewriting with this changes the measure only in the `eLpNorm`,
-not in the types of `Lᵖ` classes that the function mentions. -/
-theorem eLpNorm_restrict_coe_opens_top {alpha F : Type*} [MeasurableSpace alpha]
-    [TopologicalSpace alpha] [NormedAddCommGroup F] (ν : Measure alpha) {f : alpha → F}
-    {p : ℝ≥0∞} :
-    eLpNorm f p (ν.restrict ((⊤ : TopologicalSpace.Opens alpha) : Set alpha)) = eLpNorm f p ν := by
-  rw [Measure.restrict_coe_opens_top]
-
 /-- The integral of a function for the restriction of a measure to the whole space, written as the
 top open set, is its integral for the measure itself. As for `eLpNorm_restrict_coe_opens_top`,
 rewriting with this does not change the measure in the types of `Lᵖ` classes that the integrand
@@ -690,7 +680,6 @@ theorem MemLp.inner_toLp_indicator_self {X 𝕜 F : Type*} [MeasurableSpace X] [
   by_cases hx : x ∈ s
   · simp only [Set.indicator_of_mem hx]
   · simp only [Set.indicator_of_notMem hx, norm_zero, zero_pow two_ne_zero]
-
 
 /-- The integral of a nonnegative power of the pointwise norm of an a.e. strongly measurable
 function is the real part of the lower integral of the corresponding extended norm power. -/
