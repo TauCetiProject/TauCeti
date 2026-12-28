@@ -354,16 +354,6 @@ private theorem auxG_eq_and_auxF_eq {z : ℂ} (hz : 0 < z.re) :
   · linear_combination -I * (h1 - h2) / 2 +
       (sinIntegralAuxF z - ∫ t in Ioi (0 : ℝ), cexp (-(z * t)) / (t ^ 2 + 1)) * I_sq
 
-/-- Extension to the boundary: if `F = G` on the open right half-plane, `F` is continuous at a point
-`z` of the closed half-plane and `G` is continuous on the closed half-plane at `z`, then
-`F z = G z`. -/
-private theorem eq_of_eq_of_re_pos {F G : ℂ → ℂ} {z : ℂ} (hz : 0 ≤ z.re) (hF : ContinuousAt F z)
-    (hG : ContinuousWithinAt G {w | 0 ≤ w.re} z) (h : ∀ w : ℂ, 0 < w.re → F w = G w) :
-    F z = G z := by
-  have := nhdsWithin_setOfPred_lt_re_neBot hz
-  exact tendsto_nhds_unique_of_eventuallyEq (l := 𝓝[{w | 0 < w.re}] z) hF.continuousWithinAt
-    (hG.mono (ofPred_subset_ofPred.2 fun _ ↦ le_of_lt)) (eventually_mem_nhdsWithin.mono h)
-
 /-- **DLMF 6.7.13**, second integral: `f(z) = ∫₀^∞ e^{−zt}/(t² + 1) dt` for `Re z ≥ 0`. -/
 theorem sinIntegralAuxF_eq_integral {z : ℂ} (hz : 0 ≤ z.re) :
     sinIntegralAuxF z = ∫ t in Ioi (0 : ℝ), cexp (-(z * t)) / (t ^ 2 + 1) := by
@@ -379,9 +369,10 @@ theorem sinIntegralAuxF_eq_integral {z : ℂ} (hz : 0 ≤ z.re) :
       {w | 0 ≤ w.re} := by
     simpa only [smul_eq_mul, neg_mul, div_eq_mul_inv] using
       continuousOn_setIntegral_cexp_neg_mul_smul hq
-  exact eq_of_eq_of_re_pos hz
-    (hasDerivAt_sinIntegralAuxF (mem_slitPlane_of_re_nonneg_of_ne_zero hz hz0)).continuousAt
-    (hF z hz) fun _ hw ↦ (auxG_eq_and_auxF_eq hw).2
+  exact eq_of_eqOn_lt_re hz
+    (hasDerivAt_sinIntegralAuxF
+      (mem_slitPlane_of_re_nonneg_of_ne_zero hz hz0)).continuousAt.continuousWithinAt
+    (hF z hz) fun {_} hw ↦ (auxG_eq_and_auxF_eq hw).2
 
 /-- **DLMF 6.7.14**, second integral: `g(z) = ∫₀^∞ t e^{−zt}/(t² + 1) dt` for `Re z > 0`, where the
 integral converges absolutely. For `Re z = 0`, `z ≠ 0`, see
@@ -474,9 +465,10 @@ theorem tendsto_integral_mul_exp_neg_mul_div_sq_add_one_sinIntegralAuxG {z : ℂ
       (fun w : ℂ ↦ ∫ t in Ioi (0 : ℝ), cexp (-(w * t)) * ((1 - t ^ 2) / (t ^ 2 + 1) ^ 2))
       {w | 0 ≤ w.re} := by
     simpa only [smul_eq_mul, neg_mul] using continuousOn_setIntegral_cexp_neg_mul_smul hq
-  refine eq_of_eq_of_re_pos hz
-    (hasDerivAt_sinIntegralAuxG (mem_slitPlane_of_re_nonneg_of_ne_zero hz hz0)).continuousAt
-    ((continuousAt_inv₀ hz0).continuousWithinAt.mul (hF z hz)) fun w hw ↦ ?_
+  refine eq_of_eqOn_lt_re hz
+    (hasDerivAt_sinIntegralAuxG
+      (mem_slitPlane_of_re_nonneg_of_ne_zero hz hz0)).continuousAt.continuousWithinAt
+    ((continuousAt_inv₀ hz0).continuousWithinAt.mul (hF z hz)) fun {w} hw ↦ ?_
   rw [sinIntegralAuxG_eq_integral hw]
   exact tendsto_nhds_unique (intervalIntegral_tendsto_integral_Ioi 0
     (integrableOn_mul_exp_neg_mul_div_sq_add_one hw) tendsto_id)
