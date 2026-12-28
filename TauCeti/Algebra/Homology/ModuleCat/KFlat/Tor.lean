@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Homology.DerivedCategory.HomologySequence
 public import Mathlib.CategoryTheory.Monoidal.Tor
 public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 public import TauCeti.Algebra.Homology.ModuleCat.KFlat.BaseChange
-import Mathlib.Algebra.Homology.DerivedCategory.FullyFaithful
 import Mathlib.Algebra.Homology.DerivedCategory.TStructure
 import Mathlib.CategoryTheory.Abelian.Projective.Extend
 import TauCeti.Algebra.Category.ModuleCat.Monoidal.Tor.ChangeOfRings
@@ -123,30 +122,6 @@ open TauCeti DerivedCategory
 variable {R S : Type u} [CommRing R] [CommRing S] (f : R →+* S)
   [HasDerivedCategory.{w} (ModuleCat.{u} R)] [HasDerivedCategory.{w'} (ModuleCat.{u} S)]
   (M : ModuleCat.{u} R)
-
-/-- The comparison from derived to ordinary extension of scalars induces a bijection on maps
-into any module placed in the same degree as the input. -/
-lemma bijective_precomp_derivedExtendScalarsSingleHom_app (n : ℤ) (N : ModuleCat.{u} S) :
-    Function.Bijective (fun g : (singleFunctor _ n).obj ((ModuleCat.extendScalars f).obj M) ⟶
-        (singleFunctor _ n).obj N ↦
-      (f.derivedExtendScalarsSingleHom.{u, w, w'} n).app M ≫ g) := by
-  let e := (ModuleCat.restrictScalars.{u} f).mapDerivedCategorySingleFunctor n
-  let a := ModuleCat.extendRestrictScalarsAdj.{u, u, u} f
-  let b := derivedExtendScalarsAdj.{u, w, w'} f
-  let H := Functor.FullyFaithful.ofFullyFaithful (singleFunctor (ModuleCat.{u} R) n)
-  let K := Functor.FullyFaithful.ofFullyFaithful (singleFunctor (ModuleCat.{u} S) n)
-  rw [← Function.Bijective.of_comp_iff' (b.homEquiv _ _).bijective,
-    ← Function.Bijective.of_comp_iff _ (K.map_bijective _ _)]
-  have h (g : (ModuleCat.extendScalars f).obj M ⟶ N) :
-      b.homEquiv _ _ ((f.derivedExtendScalarsSingleHom n).app M ≫ (singleFunctor _ n).map g) =
-        (singleFunctor _ n).map (a.homEquiv _ _ g) ≫ e.inv.app N := by
-    rw [Adjunction.homEquiv_unit, Adjunction.homEquiv_unit, Functor.map_comp, Functor.map_comp,
-      Category.assoc,
-      f.derivedExtendScalarsAdj_unit_app_comp_derivedExtendScalarsSingleHom_app_assoc]
-    exact congrArg (_ ≫ ·) (e.inv.naturality g).symm
-  simp only [Function.comp_def, h]
-  exact (e.symm.app N).homToEquiv.bijective.comp
-    ((H.map_bijective _ _).comp (a.homEquiv M N).bijective)
 
 /-- Derived extension of scalars agrees with ordinary extension on a module exactly when all its
 positive Tor groups with the target ring vanish. The map tested here is the canonical comparison. -/

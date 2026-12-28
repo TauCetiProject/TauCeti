@@ -98,7 +98,7 @@ variable [HasDerivedCategory.{w} (ModuleCat.{u} (WittVector p (PreTilt R p)))]
 include hR hS in
 /-- The canonical comparison from the derived Fontaine base change to the ordinary tensor
 product is an isomorphism. -/
-theorem isIso_derivedExtendScalarsSingleHom_fontaineTheta :
+theorem isIso_derivedExtendScalarsSingleHom_app_fontaineTheta :
     IsIso (((algebraMap Aᵣ R).derivedExtendScalarsSingleHom.{u, w, w'} 0).app
       (ModuleCat.of Aᵣ Aₛ)) := by
   rw [RingHom.isIso_derivedExtendScalarsSingleHom_app_iff]
@@ -115,7 +115,7 @@ def derivedTensorWittVectorIso :
     (derivedExtendScalars.{u, w, w'} (algebraMap Aᵣ R)).obj
         ((singleFunctor _ 0).obj (ModuleCat.of Aᵣ Aₛ)) ≅
       (singleFunctor _ 0).obj (ModuleCat.of R S) :=
-  have := isIso_derivedExtendScalarsSingleHom_fontaineTheta.{w, w'} hR hS
+  have := isIso_derivedExtendScalarsSingleHom_app_fontaineTheta.{w, w'} hR hS
   asIso (((algebraMap Aᵣ R).derivedExtendScalarsSingleHom 0).app (ModuleCat.of Aᵣ Aₛ)) ≪≫
     (singleFunctor _ 0).mapIso (ModuleCat.extendScalarsAlgebraMapIso (ModuleCat.of Aᵣ Aₛ) ≪≫
       (tensorWittVectorEquiv p R S hR hS).toLinearEquiv.toModuleIso)
