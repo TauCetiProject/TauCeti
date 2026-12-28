@@ -22,13 +22,13 @@ For a family of residues `y : X' → P → ZMod N`, the **residue translation**
 `ν · conj (y_j / N)` in the row of the last source vector, `- conj (y_j / N)` in the row of the
 last target vector and `0` in every other row (`y_j / N = TauCeti.residueOverN P N (y j)` is the
 finite adele that is `(y_j)_w / N` at each place `w` of `P` and `0` elsewhere). The entries of a
-column are thus supported at the places conjugate to those of `P`, that is, above `N`.
+column are thus supported within the places conjugate to those of `P`, which lie above `N`.
 
-These translations represent the neighbour lattice of
-`TauCeti.ThetaLift.neighborMatrix` modulo its integral points; here only the matrix, its entries
-and the support of its columns are treated. In the application `ν` is a unit of norm `-1`, so that
-`neighborTranslation X X'' ν y` is a difference of translates of the standard lattice, but the
-matrix and the lemmas below do not need that condition.
+In the intended application — a split prime `N` with `P` holding one place of each conjugate pair
+above `N`, and `ν` a unit of norm `-1` — these translation vectors represent the cosets of the
+neighbour lattice of `TauCeti.ThetaLift.neighborMatrix` modulo its integral points. Here only the
+matrix, its entries and the support of its columns are treated, and the lemmas below do not need
+that condition.
 
 ## Main definitions
 
@@ -37,11 +37,13 @@ matrix and the lemmas below do not need that condition.
 ## Main results
 
 * `TauCeti.ThetaLift.neighborTranslation_apply_lastSource`,
-  `TauCeti.ThetaLift.neighborTranslation_apply_lastTarget`: its two nonzero rows.
+  `TauCeti.ThetaLift.neighborTranslation_apply_lastTarget`: its two marked, potentially nonzero
+  rows.
 * `TauCeti.ThetaLift.neighborTranslation_apply_eq_zero_of_conjPlace_notMem`: each entry vanishes
-  at the places that are not conjugate to a place of `P`, that is, away from `N`.
-* `TauCeti.ThetaLift.star_neighborTranslation_dotProduct_eq_zero`: the conjugate of a column is
-  orthogonal to every vector that vanishes at the places of `P`.
+  at a place whose conjugate is not in `P`.
+* `TauCeti.ThetaLift.star_neighborTranslation_dotProduct_eq_zero`: the conjugate of the matrix,
+  viewed as a vector indexed by row-column pairs, is orthogonal to every such vector that vanishes
+  at the places of `P`.
 
 ## Provenance
 
@@ -80,6 +82,7 @@ variable (X X'' : Type*)
 
 /-- The entry of `neighborTranslation X X'' ν y` in the row of the last source vector and column
 `j` is `ν · conj (y_j / N)`. -/
+@[simp]
 theorem neighborTranslation_apply_lastSource (ν : 𝔸ᶠ[E]) (y : X' → P → ZMod N) (j : X') :
     neighborTranslation X X'' ν y (PairIndex.lastSource, j) =
       ν * star (residueOverN P N (y j)) :=
@@ -87,6 +90,7 @@ theorem neighborTranslation_apply_lastSource (ν : 𝔸ᶠ[E]) (y : X' → P →
 
 /-- The entry of `neighborTranslation X X'' ν y` in the row of the last target vector and column
 `j` is `- conj (y_j / N)`. -/
+@[simp]
 theorem neighborTranslation_apply_lastTarget (ν : 𝔸ᶠ[E]) (y : X' → P → ZMod N) (j : X') :
     neighborTranslation X X'' ν y (PairIndex.lastTarget, j) =
       -star (residueOverN P N (y j)) :=
@@ -111,6 +115,7 @@ variable {X X''}
 /-- Every entry of `neighborTranslation X X'' ν y` vanishes at a place `w` whose conjugate is not
 in `P`: the nonzero entries are multiples of `conj (y_j / N)`, which is supported at the places
 conjugate to those of `P`. -/
+@[simp]
 theorem neighborTranslation_apply_eq_zero_of_conjPlace_notMem (ν : 𝔸ᶠ[E]) (y : X' → P → ZMod N)
     (i : PairIndex X X'' × X') {w : HeightOneSpectrum (𝓞 E)} (hw : w.conjPlace ∉ P) :
     neighborTranslation X X'' ν y i w = 0 := by
@@ -124,25 +129,22 @@ theorem neighborTranslation_apply_eq_zero_of_conjPlace_notMem (ν : 𝔸ᶠ[E]) 
       star_residueOverN_apply_of_notMem _ hw, neg_zero]
 
 /-- The conjugate of each entry of `neighborTranslation X X'' ν y` vanishes at a place `w` outside
-`P`: conjugation sends `conj (y_j / N)`, supported at the conjugates of `P`, back to `y_j / N`,
-supported at `P`. -/
+`P`: conjugation transports the support of the entry at `w.conjPlace`, which lies in the
+conjugates of `P`, so vanishing there is vanishing of the conjugate at `w`. -/
+@[simp]
 theorem star_neighborTranslation_apply_eq_zero_of_notMem (ν : 𝔸ᶠ[E]) (y : X' → P → ZMod N)
     (i : PairIndex X X'' × X') {w : HeightOneSpectrum (𝓞 E)} (hw : w ∉ P) :
     star (neighborTranslation X X'' ν y i) w = 0 := by
-  obtain ⟨i₁, j⟩ := i
-  rcases i₁ with (x | u) | (x | u)
-  · rw [neighborTranslation_apply_inl_inl, star_zero, FiniteAdeleRing.zero_apply]
-  · rw [neighborTranslation_apply_lastSource, star_mul, star_star, FiniteAdeleRing.mul_apply,
-      residueOverN_apply_of_notMem _ hw, zero_mul]
-  · rw [neighborTranslation_apply_inr_inl, star_zero, FiniteAdeleRing.zero_apply]
-  · rw [neighborTranslation_apply_lastTarget, star_neg, star_star, FiniteAdeleRing.neg_apply,
-      residueOverN_apply_of_notMem _ hw, neg_zero]
+  rw [FiniteAdeleRing.star_apply_eq_adicCompletionCongr (w := w.conjPlace)
+      (HeightOneSpectrum.valuation_complexConj w),
+    neighborTranslation_apply_eq_zero_of_conjPlace_notMem ν y i
+      (by rwa [HeightOneSpectrum.conjPlace_conjPlace]), map_zero]
 
 variable [Fintype X] [Fintype X'] [Fintype X'']
 
-/-- The conjugate of a column of `neighborTranslation X X'' ν y` is orthogonal to every vector `x`
-that vanishes at the places of `P`: the conjugate entries are supported at `P`, where `x`
-vanishes. -/
+/-- The conjugate of `neighborTranslation X X'' ν y`, viewed as a vector indexed by row-column
+pairs, is orthogonal to every such vector `x` that vanishes at the places of `P`: the conjugate
+entries are supported within `P`, where `x` vanishes. -/
 theorem star_neighborTranslation_dotProduct_eq_zero (ν : 𝔸ᶠ[E]) (y : X' → P → ZMod N)
     {x : PairIndex X X'' × X' → 𝔸ᶠ[E]} (hx : ∀ i, ∀ w ∈ P, x i w = 0) :
     star (neighborTranslation X X'' ν y) ⬝ᵥ x = 0 := by
