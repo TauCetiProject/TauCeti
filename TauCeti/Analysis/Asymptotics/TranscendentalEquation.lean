@@ -54,7 +54,8 @@ such that `g y` is eventually a root of `f(x) = y` in `[a, ∞)` satisfies `g(y)
 theorem MonotoneOn.root_isEquivalent {f : ℝ → ℝ} {a : ℝ} (hmono : MonotoneOn f (Ici a))
     (hfx : f ~[atTop] id) {g : ℝ → ℝ} (hg : ∀ᶠ y in atTop, a ≤ g y ∧ f (g y) = y) :
     g ~[atTop] id := by
-  have hgt := hmono.tendsto_atTop_of_eventually_apply_eq hg
+  have hgt := hmono.tendsto_atTop_of_tendsto_comp
+    (hg.mono fun _ h ↦ h.1) (tendsto_id.congr' (hg.mono fun _ h ↦ h.2.symm))
   have h := hfx.comp_tendsto hgt
   refine (IsEquivalent.congr_left h ?_).symm
   filter_upwards [hg] with y hy

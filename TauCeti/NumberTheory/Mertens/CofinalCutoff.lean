@@ -14,7 +14,7 @@ import TauCeti.Order.Filter.AtTopBot
 /-!
 # Ordered prime sums and products along slowly growing cutoffs
 
-Let `B : ℕ → ℕ` be a monotone sequence of cutoffs tending to infinity with
+Let `B : ℕ → ℕ` be a sequence of cutoffs tending to infinity with
 `log B (k + 1) / log B k → 1`, for instance `B k = 2 ^ k` or `B k = k ^ 2`. Mertens' interval
 estimate `∑_{y < p ≤ x} 1 / p = log (log x / log y) + O(1 / log y)`
 (`TauCeti.exists_abs_sum_sdiff_primesLE_inv_sub_log_div_le`) bounds the reciprocal prime sum over
@@ -107,11 +107,10 @@ theorem exists_abs_sum_sdiff_primesLE_sq_inv_sub_log_two_le :
 
 section Comparison
 
-variable (hBm : Monotone B) (hB : Tendsto B atTop atTop)
+variable (hB : Tendsto B atTop atTop)
   (hlog : Tendsto (fun k ↦ Real.log (B (k + 1)) / Real.log (B k)) atTop (𝓝 1))
-include hBm hB hlog
+include hB hlog
 
-omit hBm in
 /-- For `n ≥ B 0` in the block `B (κ n) ≤ n < B (κ n + 1)`, the reciprocal prime sum over
 `(B (κ n), n]` tends to zero as `n → ∞`, provided `κ n` tends to infinity. -/
 private theorem tendsto_sum_sdiff_primesLE_block_inv {κ : ℕ → ℕ} (hκ : Tendsto κ atTop atTop)
@@ -125,15 +124,15 @@ private theorem tendsto_sum_sdiff_primesLE_block_inv {κ : ℕ → ℕ} (hκ : T
     fun _ _ _ ↦ by positivity
 
 /-- **Ordered prime sums along slowly growing cutoffs.** Let `‖f p‖ ≤ C / p` at every prime `p`,
-and let the cutoffs `B k` be monotone, tend to infinity and satisfy
-`log B (k + 1) / log B k → 1`. Then the sums of `f` over the primes `p ≤ B k` converge exactly
-when the ordered sums over the primes `p ≤ n` do. -/
+and let the cutoffs `B k` tend to infinity and satisfy `log B (k + 1) / log B k → 1`. Then the sums
+of `f` over the primes `p ≤ B k` converge exactly when the ordered sums over the primes `p ≤ n` do.
+-/
 theorem tendsto_sum_primesLE_comp_iff_of_tendsto_log_div {E : Type*} [SeminormedAddCommGroup E]
     {f : ℕ → E} {C : ℝ} (hf : ∀ p, p.Prime → ‖f p‖ ≤ C / p) {L : E} :
     Tendsto (fun k ↦ ∑ p ∈ Nat.primesLE (B k), f p) atTop (𝓝 L) ↔
       Tendsto (fun n ↦ ∑ p ∈ Nat.primesLE n, f p) atTop (𝓝 L) := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.comp hB⟩
-  obtain ⟨κ, hκ, hblock⟩ := exists_tendsto_atTop_le_lt_succ hBm hB
+  obtain ⟨κ, hκ, hblock⟩ := hB.exists_tendsto_atTop_le_lt_succ
   have hS := (tendsto_sum_sdiff_primesLE_block_inv hB hlog hκ hblock).const_mul C
   rw [mul_zero] at hS
   have hdiff : Tendsto (fun n ↦ ∑ p ∈ Nat.primesLE n, f p - ∑ p ∈ Nat.primesLE (B (κ n)), f p)
@@ -146,15 +145,15 @@ theorem tendsto_sum_primesLE_comp_iff_of_tendsto_log_div {E : Type*} [Seminormed
   simpa using (h.comp hκ).add hdiff
 
 /-- **Ordered prime products along slowly growing cutoffs.** Let `‖g p - 1‖ ≤ C / p` at every
-prime `p`, and let the cutoffs `B k` be monotone, tend to infinity and satisfy
-`log B (k + 1) / log B k → 1`. Then the products of `g` over the primes `p ≤ B k` converge exactly
-when the ordered products over the primes `p ≤ n` do. -/
+prime `p`, and let the cutoffs `B k` tend to infinity and satisfy `log B (k + 1) / log B k → 1`.
+Then the products of `g` over the primes `p ≤ B k` converge exactly when the ordered products over
+the primes `p ≤ n` do. -/
 theorem tendsto_prod_primesLE_comp_iff_of_tendsto_log_div {R : Type*} [NormedCommRing R]
     [NormOneClass R] {g : ℕ → R} {C : ℝ} (hg : ∀ p, p.Prime → ‖g p - 1‖ ≤ C / p) {L : R} :
     Tendsto (fun k ↦ ∏ p ∈ Nat.primesLE (B k), g p) atTop (𝓝 L) ↔
       Tendsto (fun n ↦ ∏ p ∈ Nat.primesLE n, g p) atTop (𝓝 L) := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.comp hB⟩
-  obtain ⟨κ, hκ, hblock⟩ := exists_tendsto_atTop_le_lt_succ hBm hB
+  obtain ⟨κ, hκ, hblock⟩ := hB.exists_tendsto_atTop_le_lt_succ
   have hS := (tendsto_sum_sdiff_primesLE_block_inv hB hlog hκ hblock).const_mul C
   rw [mul_zero] at hS
   replace hS := (Real.continuous_exp.tendsto 0).comp hS

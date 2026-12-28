@@ -122,7 +122,8 @@ private theorem integrable_intervalExit_of_mem_Icc {a b : ℝ} (h0 : (0 : ℝ) �
     (.of_forall fun ω _ _ hmn ↦ ENNReal.ofReal_le_ofReal
       (NNReal.coe_le_coe.mpr ((τ ω).monotone_untopA_min_coe (Nat.mono_cast hmn))))
     (hfin_ae.mono fun ω hfin ↦ tendsto_nhds_of_eventually_eq
-      ((WithTop.eventually_min_natCast_eq hfin).mono fun _ hn ↦ by dsimp only [u, τ]; rw [hn]))
+      ((tendsto_natCast_atTop_atTop.eventually_inf_coe_eq hfin).mono fun _ hn ↦ by
+        dsimp only [u, τ]; rw [hn]))
   have hlin_le (n : ℕ) : ∫⁻ ω, ENNReal.ofReal (u n ω) ∂P ≤ ENNReal.ofReal (C ^ 2) := by
     rw [← ofReal_integral_eq_lintegral_ofReal (integrable_untopA_const_min hτ_meas.aemeasurable
         (n : ℝ≥0)) (.of_forall fun _ ↦ NNReal.coe_nonneg _),
@@ -162,7 +163,7 @@ private theorem integral_intervalExit_eq_of_mem_Icc {a b : ℝ} (h0 : (0 : ℝ) 
     (integrable_intervalExit_of_mem_Icc hW hWm hWc hW0 h0)
     (.of_forall fun ω ↦ NNReal.coe_mono.comp ((τ ω).monotone_untopA_min_coe.comp Nat.mono_cast))
     (hfin_ae.mono fun ω hfin ↦ tendsto_nhds_of_eventually_eq
-      ((WithTop.eventually_min_natCast_eq hfin).mono fun _ hn ↦ by rw [hn]))
+      ((tendsto_natCast_atTop_atTop.eventually_inf_coe_eq hfin).mono fun _ hn ↦ by rw [hn]))
   have hlim_sq := tendsto_integral_of_dominated_convergence
     (F := fun n ω ↦ stoppedProcess W τ (n : ℝ≥0) ω ^ 2) (f := fun ω ↦ stoppedValue W τ ω ^ 2)
     (fun _ ↦ max |a| |b| ^ 2)
@@ -174,7 +175,7 @@ private theorem integral_intervalExit_eq_of_mem_Icc {a b : ℝ} (h0 : (0 : ℝ) 
       rw [Real.norm_of_nonneg (sq_nonneg _), ← sq_abs]
       exact pow_le_pow_left₀ (abs_nonneg _) (abs_le_max_abs_abs hmem.1 hmem.2) 2)
     (hfin_ae.mono fun ω hfin ↦ tendsto_nhds_of_eventually_eq
-      ((WithTop.eventually_min_natCast_eq hfin).mono fun _ hn ↦ by
+      ((tendsto_natCast_atTop_atTop.eventually_inf_coe_eq hfin).mono fun _ hn ↦ by
         simp only [stoppedProcess_eq_stoppedValue_apply, stoppedValue, τ, hn]))
   have hpoly : (fun ω ↦ stoppedValue W τ ω ^ 2) =ᵐ[P]
       fun ω ↦ -a * b + (a + b) * stoppedValue W τ ω := hfin_ae.mono fun ω hfin ↦ by

@@ -5,84 +5,109 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Monoid
 public import Mathlib.Algebra.Order.Archimedean.Defs
-public import Mathlib.Algebra.Order.Floor.Semiring
-public import Mathlib.Data.Nat.Find
+public import Mathlib.Algebra.Order.Floor.Defs
+public import Mathlib.Basic.Countable.Defs
+public import Mathlib.Basic.Finite.Defs
+public import Mathlib.Data.Finset.Defs
 public import Mathlib.Order.Filter.AtTopBot.Basic
-public import Mathlib.Order.Filter.Finite
+public import Mathlib.Order.SuccPred.Basic
 public import Mathlib.Order.WithBot
 
+import Mathlib.Basic.Countable.Basic
+import Mathlib.Data.Nat.Find
 import Mathlib.Order.Filter.AtTopBot.Archimedean
-import Mathlib.Order.SuccPred.Nat
+import Mathlib.Order.Filter.Finite
 import TauCeti.Order.SuccPred.IntermediateValue
 
 /-!
-# Diagonal indices and floor cutoffs along `atTop`
+# Diagonal indices, extractions, and cutoffs along `atTop`
 
-If for every `k` a property `P k n` holds for all large `n`, then an index `κ n` tending to
-infinity can be chosen so slowly that `P (κ n) n` holds for all large `n`
-(`TauCeti.exists_tendsto_atTop_of_forall_eventually`). This is the diagonal step of constructions
-that must meet countably many eventual requirements at once with a single sequence, such as a
-recovery sequence built from a countable neighbourhood basis. It complements Mathlib's
-`Filter.extraction_forall_of_eventually`, which meets the requirements along a subsequence
-instead.
+This file collects general utilities for `Filter.atTop` (and duals along `Filter.atBot`):
 
-The second statement is diagonal extraction for countably many properties of extractions
-(`TauCeti.extraction_forall`): if every extraction has, for each `j`, a further extraction with
-the property `P j`, then one extraction is, for every `j`, eventually a subsequence of an
-extraction with the property `P j`. When the properties concern the filter `map ψ atTop` and pass
-to finer filters, one extraction has all of them (`TauCeti.extraction_forall_of_antitone`). In
-particular, a single subsequence makes countably many sequences converge at once when every
-subsequence of each of them has a convergent further subsequence
-(`TauCeti.extraction_forall_exists_tendsto`). This is the compactness step of the Arzelà–Ascoli
-theorem. For finitely many properties of extractions, each preserved by further
-extraction, the same holds one property at a time (`TauCeti.extraction_forall_mem_finset`,
-and `TauCeti.extraction_forall_of_finite` for properties indexed by a finite type).
-
-Finally, a sequence converges along `atTop` exactly when it does so along real (or other floor
-semiring) cutoffs `x ↦ u ⌊x⌋₊` (`TauCeti.tendsto_comp_natFloor_iff`). This compares limits of
-partial sums `∑ n ≤ x` taken over real and over natural cutoffs. More generally, a reindexing
-`g : ℕ → ℕ` that tends to infinity and eventually never increases by more than one at a time
-takes every large value, so `map g atTop = atTop` (`TauCeti.map_atTop_eq_of_le_add_one`) and
-`u ∘ g` converges exactly when `u` does (`TauCeti.tendsto_comp_iff_of_le_add_one`). For instance,
-a partial product over the primes `p ≤ n` is a function of the prime count `π n`, which moves in
-steps of at most one. For monotone cutoffs `B k` tending to infinity, the index of the block
-`B k ≤ x < B (k + 1)` containing `x` can be chosen to tend to infinity with `x`
-(`TauCeti.exists_tendsto_atTop_le_lt_succ`), which compares a sequence with its values at the
-cutoffs. Likewise, for `n : ℕ → ℕ` tending to infinity and `f` monotone, a bound `S k < f (n j)`
-for every `k` in each large block `n j < k ≤ n (j + 1)` gives `S m < f m` for every large `m`
-(`TauCeti.eventually_lt_of_eventually_forall_mem_Ioc_lt`).
-
-In a ring of characteristic zero without zero divisors, `a + k * b` vanishes for all large natural
-numbers `k` exactly when `a = b = 0`, and otherwise it is nonzero for all large `k`
-(`TauCeti.eventually_add_mul_eq_zero_iff`): it vanishes for at most one `k` unless `b = 0`. In an
-Archimedean ordered semiring, truncating a finite `WithTop` element at natural casts eventually
-stabilizes (`WithTop.eventually_min_natCast_eq`). For any integer `m`, `min 0 (m - n)` tends to
-`-∞` as `n : ℕ` tends to `∞` (`TauCeti.tendsto_min_zero_sub_nat`), and every real `r` eventually
-lies in `Set.Icc (-(n : ℝ)) n` (`TauCeti.eventually_mem_Icc_neg_natCast`).
-
-An eventual right inverse of a map monotone on a final interval tends to `atTop`
-(`MonotoneOn.tendsto_atTop_of_eventually_apply_eq`).
+- **Monotone right-composition:** if `f` is monotone on `[a, ∞)`, `g` eventually takes values in
+  `[a, ∞)` along `l`, and `f ∘ g` tends to `+∞` along `l`, then `g` tends to `+∞` along `l`
+  (`MonotoneOn.tendsto_atTop_of_tendsto_comp`, with dual
+  `MonotoneOn.tendsto_atBot_of_tendsto_comp`).
+- **Slowly growing diagonal indices:** if `φ : α → ℕ` tends to infinity along `l` and for every `k`
+  a property `P k x` holds eventually along `l`, then an index `κ x` tending to infinity along `l`
+  can be chosen so slowly that `P (κ x) x` holds eventually along `l`
+  (`Filter.Tendsto.exists_tendsto_atTop_of_forall_eventually`, specialized to `atTop : Filter ℕ` in
+  `TauCeti.exists_tendsto_atTop_of_forall_eventually`). This complements Mathlib's
+  `Filter.extraction_forall_of_eventually`, which meets the requirements along a subsequence
+  instead.
+- **Diagonal and finite extractions:** `TauCeti.extraction_forall` gives a single extraction
+  eventually contained in an extraction with each property `P j`, transferring properties via
+  `TauCeti.exists_tendsto_eventuallyEq_comp_of_eq_apply_of_le` and
+  `TauCeti.eventually_of_eq_apply_of_le`. For countably many properties of filters on `ℕ` stable
+  under refinement, one extraction has all of them (`TauCeti.extraction_forall_of_antitone`); in
+  particular, one subsequence makes countably many sequences converge at once
+  (`TauCeti.extraction_forall_exists_tendsto`). For finitely many properties preserved by further
+  extraction, `TauCeti.extraction_forall_mem_finset` and `TauCeti.extraction_forall_of_finite`
+  extract one property at a time.
+- **Floor cutoffs and step-bounded reindexings:** in any floor semiring, `Nat.floor` pushes
+  `atTop` forward to `atTop` (`TauCeti.map_natFloor_atTop`), so a sequence converges along `atTop`
+  exactly when it does along floor cutoffs `x ↦ u ⌊x⌋₊` (`TauCeti.tendsto_comp_natFloor_iff`).
+  More generally, any sequence `g : ℕ → α` into a partially ordered successor order that tends to
+  infinity and eventually increases by at most one successor at each step satisfies
+  `map g atTop = atTop` (`Filter.Tendsto.map_atTop_eq_of_le_succ`), so `u ∘ g` converges exactly
+  when `u` does (`Filter.Tendsto.tendsto_comp_iff_of_le_succ`).
+- **Block location along unbounded sequences:** for `B : ℕ → α` tending to infinity, the index of
+  a block `B k ≤ x < B (k + 1)` containing `x` tends to infinity with `x`
+  (`Filter.Tendsto.exists_tendsto_atTop_le_lt_succ`). Likewise, every sufficiently large `m` lies
+  in a block `(n j, n (j + 1)]` with `j ≥ J` (`Filter.Tendsto.eventually_exists_ge_mem_Ioc_succ`),
+  turning a bound `S k < f (n j)` on large blocks into `S m < f m` for all large `m` when `f` is
+  monotone (`Filter.Tendsto.eventually_lt_of_eventually_forall_mem_Ioc_lt`).
+- **Eventual vanishing, Archimedean intervals, and `WithTop` truncation:** in a torsion-free
+  monoid, `a * b ^ k = 1` holds for all large `k : ℕ` exactly when `a = 1 ∧ b = 1`
+  (`TauCeti.eventually_mul_pow_eq_one_iff`, with additive version
+  `TauCeti.eventually_add_nsmul_eq_zero_iff` and semiring version
+  `TauCeti.eventually_add_mul_eq_zero_iff`). In an archimedean partially ordered ring, every
+  element eventually lies in `[-n, n]` (`TauCeti.eventually_mem_Icc_neg_natCast`). Truncating a
+  finite `WithTop` element at a function tending to `+∞` eventually leaves it unchanged
+  (`Filter.Tendsto.eventually_inf_coe_eq`, with dual `Filter.Tendsto.eventually_sup_coe_eq` on
+  `WithBot`).
 -/
 
 public section
 
 open Filter
 
-/-- An eventual right inverse of a function monotone on `[a, ∞)` tends to `+∞` if its
-values eventually lie in `[a, ∞)`. -/
-theorem MonotoneOn.tendsto_atTop_of_eventually_apply_eq {α β : Type*}
-    [LinearOrder α] [LinearOrder β] [NoMaxOrder β] {f : α → β} {a : α}
-    (hmono : MonotoneOn f (Set.Ici a)) {g : β → α}
-    (hg : ∀ᶠ y in atTop, a ≤ g y ∧ f (g y) = y) : Tendsto g atTop atTop := by
-  refine tendsto_atTop.mpr fun M => ?_
-  set M' := max M a
-  filter_upwards [hg, eventually_gt_atTop (f M')] with y hy hyM
-  by_contra hlt
-  push Not at hlt
-  have h1 : f (g y) ≤ f M' := hmono (Set.mem_Ici.mpr hy.1)
-    (Set.mem_Ici.mpr (le_max_right M a)) (hlt.le.trans (le_max_left M a))
-  exact hyM.not_ge (hy.2 ▸ h1)
+/-! ### Monotone right-composition -/
+
+/-- If `f` is monotone on `[a, ∞)`, `g` eventually takes values in `[a, ∞)` along `l`, and
+`f ∘ g` tends to `+∞` along `l`, then `g` tends to `+∞` along `l`. -/
+@[to_dual
+/-- If `f` is monotone on `(-∞, a]`, `g` eventually takes values in `(-∞, a]` along `l`, and
+`f ∘ g` tends to `-∞` along `l`, then `g` tends to `-∞` along `l`. -/]
+theorem MonotoneOn.tendsto_atTop_of_tendsto_comp {α β γ : Type*}
+    [LinearOrder α] [Preorder β] [NoTopOrder β] {f : α → β} {a : α}
+    (hmono : MonotoneOn f (Set.Ici a)) {g : γ → α} {l : Filter γ}
+    (hga : ∀ᶠ x in l, a ≤ g x) (hfg : Tendsto (f ∘ g) l atTop) : Tendsto g l atTop := by
+  refine tendsto_atTop.2 fun M ↦ ?_
+  obtain ⟨c, hc⟩ := exists_not_le (f (max M a))
+  filter_upwards [hga, hfg.eventually_ge_atTop c] with x hax hcx
+  by_contra! hlt
+  exact hc (hcx.trans (hmono hax (le_max_right M a) (hlt.le.trans (le_max_left M a))))
+
+/-! ### Diagonal indices -/
+
+/-- If `φ : α → ℕ` tends to infinity along `l` and for every `k` the property `P k x` holds
+eventually along `l`, then there is an index `κ x` tending to infinity along `l` with `P (κ x) x`
+eventually along `l`. -/
+theorem Filter.Tendsto.exists_tendsto_atTop_of_forall_eventually {α : Type*} {l : Filter α}
+    {φ : α → ℕ} (hφ : Tendsto φ l atTop) {P : ℕ → α → Prop} (h : ∀ k, ∀ᶠ x in l, P k x) :
+    ∃ κ : α → ℕ, Tendsto κ l atTop ∧ ∀ᶠ x in l, P (κ x) x := by
+  classical
+  -- `κ x` is the largest `k ≤ φ x` such that `P j x` holds for every `j ≤ k`.
+  refine ⟨fun x ↦ Nat.findGreatest (fun k ↦ ∀ j ≤ k, P j x) (φ x), tendsto_atTop.2 fun k ↦ ?_, ?_⟩
+  · filter_upwards [hφ.eventually_ge_atTop k, (eventually_all_finset (Finset.range (k + 1))).2
+      fun j _ ↦ h j] with x hkx hx
+    exact Nat.le_findGreatest hkx fun j hj ↦ hx j (Finset.mem_range.2 (Nat.lt_succ_of_le hj))
+  · filter_upwards [h 0] with x hx
+    exact Nat.findGreatest_spec (P := fun k ↦ ∀ j ≤ k, P j x) (Nat.zero_le (φ x))
+      (fun j hj ↦ Nat.le_zero.1 hj ▸ hx) _ le_rfl
 
 namespace TauCeti
 
@@ -90,18 +115,10 @@ namespace TauCeti
 tending to infinity with `P (κ n) n` for all large `n`. -/
 theorem exists_tendsto_atTop_of_forall_eventually {P : ℕ → ℕ → Prop}
     (h : ∀ k, ∀ᶠ n in atTop, P k n) :
-    ∃ κ : ℕ → ℕ, Tendsto κ atTop atTop ∧ ∀ᶠ n in atTop, P (κ n) n := by
-  classical
-  choose N hN using fun k ↦ eventually_atTop.1 (h k)
-  -- `κ n` is the largest `k ≤ n` such that `N j ≤ n` for every `j ≤ k`.
-  refine ⟨fun n ↦ Nat.findGreatest (fun k ↦ ∀ j ≤ k, N j ≤ n) n, tendsto_atTop.2 fun k ↦ ?_, ?_⟩
-  · filter_upwards [eventually_ge_atTop k, (eventually_all_finset (Finset.range (k + 1))).2
-      fun j _ ↦ eventually_ge_atTop (N j)] with n hkn hn
-    exact Nat.le_findGreatest hkn fun j hj ↦ hn j (Finset.mem_range.2 (Nat.lt_succ_of_le hj))
-  · filter_upwards [eventually_ge_atTop (N 0)] with n hn
-    refine hN _ _ (Nat.findGreatest_spec (P := fun k ↦ ∀ j ≤ k, N j ≤ n) (Nat.zero_le n)
-      (fun j hj ↦ ?_) _ le_rfl)
-    rwa [Nat.le_zero.1 hj]
+    ∃ κ : ℕ → ℕ, Tendsto κ atTop atTop ∧ ∀ᶠ n in atTop, P (κ n) n :=
+  tendsto_id.exists_tendsto_atTop_of_forall_eventually h
+
+/-! ### Diagonal and finite extractions -/
 
 /-- **Diagonal extraction for countably many properties.** Let `P j` be properties of extractions
 `ψ : ℕ → ℕ`, for `j ∈ ℕ`. If every extraction has, for each `j`, a further extraction with property
@@ -139,58 +156,60 @@ theorem extraction_forall {P : ℕ → (ℕ → ℕ) → Prop}
   rw [hθsucc]
   exact (θ n).property.monotone ((hψ' _ _ _).id_le _) |>.trans_lt' ((θ n).property n.lt_succ_self)
 
-/-- A sequence `D` whose terms from some index on are terms `ψ k` with `k ≥ n` is eventually the
+/-- A family `D` whose terms from some index `m` on are terms `ψ k` with `n ≤ k` is eventually the
 reindexing `ψ ∘ f` of `ψ` along a map `f` tending to infinity. This is how the properties of the
 extractions given by `TauCeti.extraction_forall` pass to the diagonal. -/
-theorem exists_tendsto_eventuallyEq_comp_of_eq_apply_of_le {ψ D : ℕ → ℕ} {m : ℕ}
-    (hD : ∀ n, m ≤ n → ∃ k, n ≤ k ∧ D n = ψ k) :
-    ∃ f : ℕ → ℕ, Tendsto f atTop atTop ∧ D =ᶠ[atTop] ψ ∘ f := by
+theorem exists_tendsto_eventuallyEq_comp_of_eq_apply_of_le {ι α : Type*} [Preorder ι]
+    {ψ D : ι → α} {m : ι} (hD : ∀ n, m ≤ n → ∃ k, n ≤ k ∧ D n = ψ k) :
+    ∃ f : ι → ι, Tendsto f atTop atTop ∧ D =ᶠ[atTop] ψ ∘ f := by
+  have : Nonempty ι := ⟨m⟩
   choose! f hf using hD
   have hev : ∀ᶠ n in atTop, n ≤ f n ∧ D n = ψ (f n) := (eventually_ge_atTop m).mono hf
   exact ⟨f, tendsto_atTop_mono' atTop (hev.mono fun _ h ↦ h.1) tendsto_id, hev.mono fun _ h ↦ h.2⟩
 
-/-- **Diagonal extraction for properties stable under refinement.** Let `P j` be properties of
-filters on `ℕ` that pass from a filter to every finer one. If every extraction has, for each `j`, a
-further extraction `ψ` with `P j (map ψ atTop)`, then one extraction `D` has `P j (map D atTop)` for
-every `j`. -/
-theorem extraction_forall_of_antitone {P : ℕ → Filter ℕ → Prop}
+/-- **Diagonal extraction for properties stable under refinement.** Let `P j` be countably many
+properties of filters on `ℕ` that pass from a filter to every finer one. If every extraction has,
+for each `j`, a further extraction `ψ` with `P j (map ψ atTop)`, then one extraction `D` has
+`P j (map D atTop)` for every `j`. -/
+theorem extraction_forall_of_antitone {ι : Type*} [Countable ι] {P : ι → Filter ℕ → Prop}
     (hP : ∀ j ⦃l l' : Filter ℕ⦄, l' ≤ l → P j l → P j l')
     (h : ∀ j (ψ : ℕ → ℕ), StrictMono ψ →
       ∃ ψ' : ℕ → ℕ, StrictMono ψ' ∧ P j (map (ψ ∘ ψ') atTop)) :
     ∃ D : ℕ → ℕ, StrictMono D ∧ ∀ j, P j (map D atTop) := by
-  obtain ⟨D, hD, hDP⟩ := extraction_forall (P := fun j ψ ↦ P j (map ψ atTop)) h
+  rcases isEmpty_or_nonempty ι with _ | _
+  · exact ⟨id, strictMono_id, isEmptyElim⟩
+  obtain ⟨e, he⟩ := exists_surjective_nat ι
+  obtain ⟨D, hD, hDP⟩ := extraction_forall (P := fun k ψ ↦ P (e k) (map ψ atTop)) fun k ↦ h (e k)
   refine ⟨D, hD, fun j ↦ ?_⟩
-  obtain ⟨ψ, hψ, hDψ⟩ := hDP j
+  obtain ⟨k, rfl⟩ := he j
+  obtain ⟨ψ, hψ, hDψ⟩ := hDP k
   -- `D` is eventually a reindexing `ψ ∘ f` of `ψ`, so `map D atTop` refines `map ψ atTop`.
   obtain ⟨f, hf, hDf⟩ := exists_tendsto_eventuallyEq_comp_of_eq_apply_of_le hDψ
-  refine hP j ?_ hψ
+  refine hP (e k) ?_ hψ
   rw [map_congr hDf, ← map_map]
   exact map_mono hf
 
-/-- A property eventually true along a sequence `ψ` is eventually true along a sequence `D` whose
-terms from some index on are terms `ψ k` with `k ≥ n`. -/
-theorem eventually_of_eq_apply_of_le {p : ℕ → Prop} {ψ D : ℕ → ℕ} {m : ℕ}
-    (hD : ∀ n, m ≤ n → ∃ k, n ≤ k ∧ D n = ψ k) (h : ∀ᶠ k in atTop, p (ψ k)) :
+/-- A property eventually true along a family `ψ` is eventually true along a family `D` whose terms
+from some index `m` on are terms `ψ k` with `n ≤ k`. -/
+theorem eventually_of_eq_apply_of_le {ι α : Type*} [Preorder ι] {p : α → Prop} {ψ D : ι → α}
+    {m : ι} (hD : ∀ n, m ≤ n → ∃ k, n ≤ k ∧ D n = ψ k) (h : ∀ᶠ k in atTop, p (ψ k)) :
     ∀ᶠ n in atTop, p (D n) := by
   obtain ⟨f, hf, hDf⟩ := exists_tendsto_eventuallyEq_comp_of_eq_apply_of_le hD
   filter_upwards [hDf, hf.eventually h] with n hn hp
   rwa [hn]
 
-/-- **Diagonal extraction.** Let `x j : ℕ → X` be countably many sequences and `l y` the filter of
-a convergence to `y` on `X`. If every subsequence of every `x j` has a further subsequence
-converging to some point, then one subsequence makes every `x j` converge. -/
-theorem extraction_forall_exists_tendsto {X : Type*} {l : X → Filter X} {x : ℕ → ℕ → X}
+/-- **Diagonal extraction.** Let `x j : ℕ → X` be countably many sequences and `l y` a family of
+target filters on `X`. If every subsequence of every `x j` has a further subsequence converging to
+some `l y`, then one subsequence makes every `x j` converge to some `l y`. -/
+theorem extraction_forall_exists_tendsto {ι X Y : Type*} [Countable ι] {l : Y → Filter X}
+    {x : ι → ℕ → X}
     (h : ∀ j (ψ : ℕ → ℕ), StrictMono ψ →
       ∃ y, ∃ ψ' : ℕ → ℕ, StrictMono ψ' ∧ Tendsto (fun n ↦ x j (ψ (ψ' n))) atTop (l y)) :
     ∃ ψ : ℕ → ℕ, StrictMono ψ ∧ ∀ j, ∃ y, Tendsto (fun n ↦ x j (ψ n)) atTop (l y) := by
-  obtain ⟨D, hD, hP⟩ := extraction_forall
-    (P := fun j ψ ↦ ∃ y, Tendsto (fun n ↦ x j (ψ n)) atTop (l y)) fun j ψ hψ ↦ by
-      obtain ⟨y, ψ', hψ', hy⟩ := h j ψ hψ
-      exact ⟨ψ', hψ', y, hy⟩
-  refine ⟨D, hD, fun j ↦ ?_⟩
-  obtain ⟨ψ, ⟨z, hz⟩, hψD⟩ := hP j
-  obtain ⟨f, hf, hDf⟩ := exists_tendsto_eventuallyEq_comp_of_eq_apply_of_le hψD
-  exact ⟨z, (hz.comp hf).congr' (hDf.fun_comp (x j)).symm⟩
+  refine extraction_forall_of_antitone (P := fun j L ↦ ∃ y, Tendsto (x j) L (l y))
+    (fun _ _ _ hle ⟨y, hy⟩ ↦ ⟨y, hy.mono_left hle⟩) fun j ψ hψ ↦ ?_
+  obtain ⟨y, ψ', hψ', hy⟩ := h j ψ hψ
+  exact ⟨ψ', hψ', y, tendsto_map'_iff.2 hy⟩
 
 /-- **Common extraction for finitely many properties.** Let `P i` be properties of extractions
 `ψ : ℕ → ℕ`, for `i` in a finite set `s`, each preserved by passing to a further extraction. If
@@ -222,45 +241,65 @@ theorem extraction_forall_of_finite {ι : Type*} [Finite ι] {P : ι → (ℕ �
   (extraction_forall_mem_finset (s := Finset.univ) (fun i _ ↦ h i) fun i _ ↦ hP i).imp
     fun _ h ↦ ⟨h.1, fun i ↦ h.2 i (Finset.mem_univ i)⟩
 
+/-! ### Floor cutoffs and step-bounded reindexings -/
+
+/-- In a floor semiring, `Nat.floor` pushes `atTop` forward to `atTop`. -/
+@[simp]
+theorem map_natFloor_atTop {R : Type*} [Semiring R] [PartialOrder R] [FloorSemiring R] :
+    map (Nat.floor : R → ℕ) atTop = atTop := by
+  refine le_antisymm
+    (tendsto_atTop.2 fun n ↦ (eventually_ge_atTop (n : R)).mono fun _ ↦ Nat.le_floor) ?_
+  have hcast : Tendsto (Nat.cast : ℕ → R) atTop atTop :=
+    tendsto_atTop.2 fun x ↦ (eventually_ge_atTop ⌈x⌉₊).mono fun _ ↦ Nat.ceil_le.1
+  have hcomp : (Nat.floor : R → ℕ) ∘ (Nat.cast : ℕ → R) = id := funext fun n ↦
+    eq_of_forall_le_iff fun a ↦ by
+      rw [Function.comp_apply, id_eq, Nat.le_floor_iff (FloorSemiring.natCast_nonneg n),
+        FloorSemiring.natCast_le_iff]
+  calc atTop = map ((Nat.floor : R → ℕ) ∘ Nat.cast) atTop := by rw [hcomp, map_id]
+    _ = map Nat.floor (map Nat.cast atTop) := map_map.symm
+    _ ≤ map Nat.floor atTop := map_mono hcast
+
 /-- A sequence `u` converges along `atTop` if and only if its values `u ⌊x⌋₊` at the natural
 floors of `x` converge as `x → ∞` in a floor semiring such as `ℝ`. -/
-theorem tendsto_comp_natFloor_iff {R X : Type*} [Semiring R] [LinearOrder R]
+theorem tendsto_comp_natFloor_iff {R X : Type*} [Semiring R] [PartialOrder R]
     [FloorSemiring R] {u : ℕ → X} {l : Filter X} :
     Tendsto (fun x : R ↦ u ⌊x⌋₊) atTop l ↔ Tendsto u atTop l := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h.comp ?_⟩
-  · have hcast : Tendsto (fun n : ℕ ↦ (n : R)) atTop atTop :=
-      tendsto_atTop_atTop.2 fun x ↦
-        ⟨⌈x⌉₊, fun n hn ↦ Nat.le_of_ceil_le hn⟩
-    simpa [Function.comp_def] using h.comp hcast
-  · exact tendsto_atTop_atTop.2 fun n ↦ ⟨n, fun x hx ↦ Nat.le_floor hx⟩
+  rw [← Function.comp_def u Nat.floor, ← tendsto_map'_iff, map_natFloor_atTop]
 
-/-- A map `g : ℕ → ℕ` that tends to infinity and eventually increases by at most one at each step
-takes every large value, so it pushes `atTop` forward to `atTop`. -/
-theorem map_atTop_eq_of_le_add_one {g : ℕ → ℕ} (hg : Tendsto g atTop atTop)
-    (hle : ∀ᶠ n in atTop, g (n + 1) ≤ g n + 1) : map g atTop = atTop := by
+end TauCeti
+
+/-- A sequence `g : ℕ → α` into a partially ordered successor order that tends to infinity and
+eventually increases by at most one successor at each step takes every large value, so it pushes
+`atTop` forward to `atTop`. -/
+theorem Filter.Tendsto.map_atTop_eq_of_le_succ {α : Type*} [PartialOrder α] [SuccOrder α]
+    {g : ℕ → α} (hg : Tendsto g atTop atTop) (hle : ∀ᶠ n in atTop, g (n + 1) ≤ Order.succ (g n)) :
+    map g atTop = atTop := by
+  have : Nonempty α := ⟨g 0⟩
+  have : (atTop : Filter α).NeBot := hg.neBot
+  have : IsDirectedOrder α := ⟨fun a b ↦
+    ((eventually_ge_atTop a).and (eventually_ge_atTop b)).exists⟩
   refine le_antisymm hg (le_map fun s hs ↦ ?_)
   obtain ⟨K, hK⟩ := eventually_atTop.1 ((eventually_mem_set.2 hs).and hle)
-  -- Every value `m ≥ g K` is attained at some index `n ≥ K`.
-  suffices h : ∀ m, g K ≤ m → ∃ n, K ≤ n ∧ g n = m from mem_atTop_sets.2 ⟨g K, fun m hm ↦ by
-    obtain ⟨n, hn, rfl⟩ := h m hm
-    exact ⟨n, (hK n hn).1, rfl⟩⟩
-  intro m hm
+  refine mem_atTop_sets.2 ⟨g K, fun m hm ↦ ?_⟩
   obtain ⟨A, hA⟩ := (hg.eventually_ge_atTop m).exists_forall_of_atTop
   obtain ⟨n, hn, hgn⟩ := Nat.exists_mem_Icc_eq_of_le_succ (le_max_left K A)
     (fun i hKi _ ↦ (hK i hKi).2) hm (hA (max K A) (le_max_right K A))
-  exact ⟨n, hn.1, hgn⟩
+  exact ⟨n, (hK n hn.1).1, hgn⟩
 
-/-- If `g : ℕ → ℕ` tends to infinity and eventually increases by at most one at each step, then
-`u ∘ g` converges along `atTop` exactly when `u` does. -/
-theorem tendsto_comp_iff_of_le_add_one {X : Type*} {g : ℕ → ℕ} (hg : Tendsto g atTop atTop)
-    (hle : ∀ᶠ n in atTop, g (n + 1) ≤ g n + 1) {u : ℕ → X} {l : Filter X} :
-    Tendsto (u ∘ g) atTop l ↔ Tendsto u atTop l := by
-  rw [← tendsto_map'_iff, map_atTop_eq_of_le_add_one hg hle]
+/-- If `g : ℕ → α` tends to infinity in a partially ordered successor order and eventually increases
+by at most one successor at each step, then `u ∘ g` converges along `atTop` exactly when `u` does.
+-/
+theorem Filter.Tendsto.tendsto_comp_iff_of_le_succ {α X : Type*} [PartialOrder α] [SuccOrder α]
+    {g : ℕ → α} (hg : Tendsto g atTop atTop) (hle : ∀ᶠ n in atTop, g (n + 1) ≤ Order.succ (g n))
+    {u : α → X} {l : Filter X} : Tendsto (u ∘ g) atTop l ↔ Tendsto u atTop l := by
+  rw [← tendsto_map'_iff, hg.map_atTop_eq_of_le_succ hle]
 
-/-- Let `B : ℕ → α` be monotone and tend to infinity. Every `x ≥ B 0` lies in a block
-`B k ≤ x < B (k + 1)`, and the index `κ x` of such a block tends to infinity with `x`. -/
-theorem exists_tendsto_atTop_le_lt_succ {α : Type*} [LinearOrder α] [NoMaxOrder α] {B : ℕ → α}
-    (hBm : Monotone B) (hB : Tendsto B atTop atTop) :
+/-! ### Block location along unbounded sequences -/
+
+/-- If `B : ℕ → α` tends to infinity, then every `x ≥ B 0` lies in a block `B k ≤ x < B (k + 1)`,
+and the index `κ x` of such a block tends to infinity with `x`. -/
+theorem Filter.Tendsto.exists_tendsto_atTop_le_lt_succ {α : Type*} [LinearOrder α] [NoMaxOrder α]
+    {B : ℕ → α} (hB : Tendsto B atTop atTop) :
     ∃ κ : α → ℕ, Tendsto κ atTop atTop ∧ ∀ x, B 0 ≤ x → B (κ x) ≤ x ∧ x < B (κ x + 1) := by
   have h (x : α) : ∃ k, B 0 ≤ x → B k ≤ x ∧ x < B (k + 1) := by
     by_cases hx : B 0 ≤ x
@@ -269,50 +308,74 @@ theorem exists_tendsto_atTop_le_lt_succ {α : Type*} [LinearOrder α] [NoMaxOrde
     · exact ⟨0, fun h ↦ absurd h hx⟩
   choose κ hκ using h
   refine ⟨κ, tendsto_atTop.2 fun a ↦ ?_, hκ⟩
-  filter_upwards [eventually_ge_atTop (B a)] with x hx
+  filter_upwards [(eventually_all_finset (Finset.range (a + 1))).2 fun j _ ↦
+    eventually_ge_atTop (B j)] with x hx
   by_contra! hlt
-  exact (hκ x ((hBm (Nat.zero_le a)).trans hx)).2.not_ge ((hBm (Nat.succ_le_of_lt hlt)).trans hx)
+  have h0 : B 0 ≤ x := hx 0 (Finset.mem_range.2 (Nat.succ_pos a))
+  exact (hκ x h0).2.not_ge (hx (κ x + 1) (Finset.mem_range.2 (Nat.succ_lt_succ hlt)))
 
-/-- Let `n : ℕ → ℕ` tend to infinity and `f` be monotone. If, for all large `j`, every `S k` with
-`n j < k ≤ n (j + 1)` is below `f (n j)`, then `S m < f m` for all large `m`: such an `m` lies in a
-block `n j < m ≤ n (j + 1)` with `j` large, and `f (n j) ≤ f m`. This turns a bound along blocks
-into a bound at every large index, as in Kolmogorov's proof of the law of the iterated
-logarithm. -/
-theorem eventually_lt_of_eventually_forall_mem_Ioc_lt {α : Type*} [Preorder α] {n : ℕ → ℕ}
-    (hn : Tendsto n atTop atTop) {f S : ℕ → α} (hf : Monotone f)
-    (h : ∀ᶠ j in atTop, ∀ k ∈ Set.Ioc (n j) (n (j + 1)), S k < f (n j)) :
-    ∀ᶠ m in atTop, S m < f m := by
-  obtain ⟨J, hJ⟩ := eventually_atTop.1 h
+/-- If `n : ℕ → β` tends to infinity, then every sufficiently large `m : β` lies in a block
+`(n j, n (j + 1)]` with `j ≥ J`. -/
+theorem Filter.Tendsto.eventually_exists_ge_mem_Ioc_succ {β : Type*} [LinearOrder β] [NoMaxOrder β]
+    {n : ℕ → β} (hn : Tendsto n atTop atTop) (J : ℕ) :
+    ∀ᶠ m in atTop, ∃ j ≥ J, m ∈ Set.Ioc (n j) (n (j + 1)) := by
+  classical
   filter_upwards [eventually_all.2 fun i : Fin (J + 1) ↦ eventually_gt_atTop (n i)] with m hm
   -- The first index `i` with `m ≤ n i` exceeds `J`, so it is `j + 1` for some `j ≥ J`.
   have hex : ∃ i, m ≤ n i := (hn.eventually_ge_atTop m).exists
   have hJi : J < Nat.find hex := not_le.1 fun hi ↦
     (Nat.find_spec hex).not_gt (hm ⟨_, Nat.lt_succ_of_le hi⟩)
-  obtain ⟨j, hj⟩ : ∃ j, Nat.find hex = j + 1 := Nat.exists_eq_add_one.2 (J.zero_le.trans_lt hJi)
-  have hjm : n j < m := not_le.1 (Nat.find_min hex (by omega))
-  exact (hJ j (by omega) m ⟨hjm, hj ▸ Nat.find_spec hex⟩).trans_le (hf hjm.le)
+  obtain ⟨j, hj⟩ := Nat.exists_eq_add_one.2 (J.zero_le.trans_lt hJi)
+  exact ⟨j, by omega, not_le.1 (Nat.find_min hex (by omega)), hj ▸ Nat.find_spec hex⟩
 
-/-- In a ring of characteristic zero without zero divisors, `a + k * b` vanishes for all large
-natural numbers `k` exactly when `a = b = 0`, and otherwise it is nonzero for all large `k`. -/
-theorem eventually_add_mul_eq_zero_iff {R : Type*} [Ring R] [NoZeroDivisors R] [CharZero R]
-    (a b : R) : ∀ᶠ k : ℕ in atTop, (a + k * b = 0 ↔ a = 0 ∧ b = 0) := by
-  by_cases h : ∃ k₀ : ℕ, a + k₀ * b = 0
+/-- Let `n : ℕ → β` tend to infinity and `f` be monotone. If, for all large `j`, every `S k` with
+`n j < k ≤ n (j + 1)` is below `f (n j)`, then `S m < f m` for all large `m`: such an `m` lies in a
+block `n j < m ≤ n (j + 1)` with `j` large, and `f (n j) ≤ f m`. This turns a bound along blocks
+into a bound at every large index, as in Kolmogorov's proof of the law of the iterated
+logarithm. -/
+theorem Filter.Tendsto.eventually_lt_of_eventually_forall_mem_Ioc_lt {α β : Type*} [Preorder α]
+    [LinearOrder β] [NoMaxOrder β] {n : ℕ → β} (hn : Tendsto n atTop atTop) {f S : β → α}
+    (hf : Monotone f) (h : ∀ᶠ j in atTop, ∀ k ∈ Set.Ioc (n j) (n (j + 1)), S k < f (n j)) :
+    ∀ᶠ m in atTop, S m < f m := by
+  obtain ⟨J, hJ⟩ := eventually_atTop.1 h
+  filter_upwards [hn.eventually_exists_ge_mem_Ioc_succ J] with m ⟨j, hjJ, hm⟩
+  exact (hJ j hjJ m hm).trans_le (hf hm.1.le)
+
+/-! ### Eventual vanishing and `WithTop` truncation -/
+
+namespace TauCeti
+
+/-- In a torsion-free monoid, `a * b ^ k = 1` holds for all large natural numbers `k` exactly when
+`a = 1` and `b = 1`, and otherwise it is not `1` for all large `k`. -/
+@[to_additive
+/-- In a torsion-free additive monoid, `a + k • b` vanishes for all large natural numbers `k`
+exactly when `a = 0` and `b = 0`, and otherwise it is nonzero for all large `k`. -/]
+theorem eventually_mul_pow_eq_one_iff {M : Type*} [Monoid M] [IsMulTorsionFree M] (a b : M) :
+    ∀ᶠ k : ℕ in atTop, (a * b ^ k = 1 ↔ a = 1 ∧ b = 1) := by
+  by_cases h : ∃ k₀ : ℕ, a * b ^ k₀ = 1
   · obtain ⟨k₀, hk₀⟩ := h
     filter_upwards [eventually_gt_atTop k₀] with k hk
     refine ⟨fun hk' ↦ ?_, fun ⟨ha, hb⟩ ↦ by simp [ha, hb]⟩
-    -- Two vanishing values `k₀ < k` force `(k - k₀) * b = 0`, hence `b = 0`.
-    have hb : b = 0 := by
-      have : ((k : R) - k₀) * b = 0 := by
-        rw [sub_mul, ← add_sub_add_left_eq_sub _ _ a, hk', hk₀, sub_zero]
-      exact (mul_eq_zero.1 this).resolve_left (sub_ne_zero.2 (Nat.cast_injective.ne hk.ne'))
+    -- Two solutions `k₀ < k` force `b ^ (k - k₀) = 1`, hence `b = 1`.
+    have hb : b = 1 := by
+      have hpow : b ^ (k - k₀) = 1 := by
+        calc b ^ (k - k₀)
+            = 1 * b ^ (k - k₀) := (one_mul _).symm
+          _ = (a * b ^ k₀) * b ^ (k - k₀) := by rw [hk₀]
+          _ = a * b ^ (k₀ + (k - k₀)) := by rw [mul_assoc, pow_add]
+          _ = a * b ^ k := by rw [Nat.add_sub_of_le hk.le]
+          _ = 1 := hk'
+      exact eq_of_pow_eq_pow_of_commute (Nat.sub_ne_zero_of_lt hk) (Commute.one_right b)
+        (by simpa using hpow)
     exact ⟨by simpa [hb] using hk', hb⟩
   · push Not at h
     exact .of_forall fun k ↦ iff_of_false (h k) fun ⟨ha, hb⟩ ↦ h 0 (by simp [ha, hb])
 
-/-- For any fixed integer `m`, `min 0 (m - n)` tends to `-∞` as `n : ℕ` tends to `∞`. -/
-theorem tendsto_min_zero_sub_nat (m : ℤ) :
-    Tendsto (fun n : ℕ ↦ min (0 : ℤ) (m - n)) atTop atBot :=
-  tendsto_atBot.2 fun N ↦ eventually_atTop.2 ⟨(m - N).toNat, fun n hn ↦ by omega⟩
+/-- In an additively torsion-free semiring, `a + k * b` vanishes for all large natural numbers `k`
+exactly when `a = 0` and `b = 0`, and otherwise it is nonzero for all large `k`. -/
+theorem eventually_add_mul_eq_zero_iff {R : Type*} [NonAssocSemiring R] [IsAddTorsionFree R]
+    (a b : R) : ∀ᶠ k : ℕ in atTop, (a + k * b = 0 ↔ a = 0 ∧ b = 0) := by
+  simpa only [← nsmul_eq_mul] using eventually_add_nsmul_eq_zero_iff a b
 
 /-- Every element `r` of an archimedean partially ordered ring eventually lies in the symmetric
 interval `[-n, n]`. -/
@@ -325,17 +388,16 @@ theorem eventually_mem_Icc_neg_natCast {α : Type*} [Ring α] [PartialOrder α] 
 
 end TauCeti
 
-namespace WithTop
-
-/-- Truncating a finite extended element at `(n : ι)` eventually leaves it unchanged. -/
-theorem eventually_min_natCast_eq {ι : Type*} [Semiring ι] [LinearOrder ι] [IsOrderedRing ι]
-    [Archimedean ι] {τ : WithTop ι} (hfin : τ ≠ ⊤) :
-    ∀ᶠ n : ℕ in atTop, min ((n : ι) : WithTop ι) τ = τ := by
+/-- If `f` tends to `+∞` along `l`, then truncating a finite element of `WithTop ι` at `f x`
+eventually leaves it unchanged. -/
+@[to_dual
+/-- If `f` tends to `-∞` along `l`, then taking the supremum of a non-bottom element of
+`WithBot ι` with `f x` eventually leaves it unchanged. -/]
+theorem Filter.Tendsto.eventually_inf_coe_eq {α ι : Type*} [SemilatticeInf ι] {f : α → ι}
+    {l : Filter α} (hf : Tendsto f l atTop) {τ : WithTop ι} (hfin : τ ≠ ⊤) :
+    ∀ᶠ x in l, (f x : WithTop ι) ⊓ τ = τ := by
   cases τ with
   | top => exact absurd rfl hfin
   | coe s =>
-    obtain ⟨N, hN⟩ := exists_nat_ge s
-    filter_upwards [eventually_ge_atTop N] with n hn
-    exact min_eq_right (WithTop.coe_le_coe.mpr (hN.trans (Nat.mono_cast hn)))
-
-end WithTop
+    filter_upwards [hf.eventually_ge_atTop s] with x hx
+    exact inf_eq_right.mpr (WithTop.coe_le_coe.mpr hx)

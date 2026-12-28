@@ -49,7 +49,7 @@ at `s = 1` is asserted.
   Euler products in both directions, multiplying the limit by `∏ p ∈ S, (1 - c p / p)`;
   `TauCeti.LSeries.tendsto_prod_primesLE_filter_notMem_inv_congr_iff` changes one finite set of
   deleted primes into another.
-* `TauCeti.LSeries.tendsto_prod_primesLE_inv_comp_iff_of_tendsto_log_div`: along monotone cofinal
+* `TauCeti.LSeries.tendsto_prod_primesLE_inv_comp_iff_of_tendsto_log_div`: along cofinal
   cutoffs `B k` with `log B (k + 1) / log B k → 1`, the finite Euler products converge exactly
   when the ordered ones do; `TauCeti.LSeries.tendsto_prod_primesLE_pow_inv_iff` is the special
   case of the cutoffs `b ^ k`.
@@ -157,19 +157,19 @@ end Comparison
 
 section Cutoff
 
-variable {B : ℕ → ℕ} (hBm : Monotone B) (hB : Tendsto B atTop atTop)
+variable {B : ℕ → ℕ} (hB : Tendsto B atTop atTop)
   (hlog : Tendsto (fun k ↦ Real.log (B (k + 1)) / Real.log (B k)) atTop (𝓝 1))
-include hBm hB hlog
+include hB hlog
 
 /-- **Ordered Euler products along slowly growing cutoffs.** Let `‖c p‖ ≤ 1` at every prime `p`,
-and let the cutoffs `B k` be monotone, tend to infinity and satisfy
-`log B (k + 1) / log B k → 1`. Then the Euler products `∏ p ≤ B k, (1 - c p / p)⁻¹` converge
-exactly when the ordered Euler products `∏ p ≤ n, (1 - c p / p)⁻¹` do. -/
+and let the cutoffs `B k` tend to infinity and satisfy `log B (k + 1) / log B k → 1`. Then the
+Euler products `∏ p ≤ B k, (1 - c p / p)⁻¹` converge exactly when the ordered Euler products
+`∏ p ≤ n, (1 - c p / p)⁻¹` do. -/
 theorem tendsto_prod_primesLE_inv_comp_iff_of_tendsto_log_div
     (hc : ∀ p, p.Prime → ‖c p‖ ≤ 1) {L : ℂ} :
     Tendsto (fun k ↦ ∏ p ∈ Nat.primesLE (B k), (1 - c p / p)⁻¹) atTop (𝓝 L) ↔
       Tendsto (fun n ↦ ∏ p ∈ Nat.primesLE n, (1 - c p / p)⁻¹) atTop (𝓝 L) := by
-  refine tendsto_prod_primesLE_comp_iff_of_tendsto_log_div hBm hB hlog (C := 2) fun p hp ↦ ?_
+  refine tendsto_prod_primesLE_comp_iff_of_tendsto_log_div hB hlog (C := 2) fun p hp ↦ ?_
   -- With `w = c p / p` of norm at most `1 / 2`, `(1 - w)⁻¹ - 1 = w / (1 - w)` has norm at most
   -- `2 ‖w‖ ≤ 2 / p`.
   have hp2 : (2 : ℝ) ≤ p := by exact_mod_cast hp.two_le
@@ -200,7 +200,7 @@ theorem tendsto_prod_primesLE_pow_inv_iff {b : ℕ} (hb : 2 ≤ b)
     Tendsto (fun k ↦ ∏ p ∈ Nat.primesLE (b ^ k), (1 - c p / p)⁻¹) atTop (𝓝 L) ↔
       Tendsto (fun n ↦ ∏ p ∈ Nat.primesLE n, (1 - c p / p)⁻¹) atTop (𝓝 L) := by
   refine tendsto_prod_primesLE_inv_comp_iff_of_tendsto_log_div
-    (pow_right_monotone (by omega)) (tendsto_pow_atTop_atTop_of_one_lt (by omega)) ?_ hc
+    (tendsto_pow_atTop_atTop_of_one_lt (by omega)) ?_ hc
   -- `log (b ^ (k + 1)) / log (b ^ k) = 1 + 1 / k` for `k ≥ 1`.
   have hlogb : 0 < Real.log b := Real.log_pos (by exact_mod_cast hb)
   refine (by simpa using (tendsto_one_div_atTop_nhds_zero_nat (𝕜 := ℝ)).const_add 1 :
