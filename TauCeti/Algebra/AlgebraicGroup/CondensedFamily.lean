@@ -195,10 +195,11 @@ theorem coe_fgContinuousPointsEquiv_symm_apply [IsTopologicalRing R] (S : Type*)
 end Algebra
 
 /-- **The pointwise product of two families of points whose coordinates are FG-continuous on compact
-subsets has this property too.** The points are those of an affine monoid over a commutative ring `k`
-with values in a commutative algebra `A` over `k` and over `R`, and the continuity is over `R`. -/
-theorem fgContinuousOnCompacts_mul_apply [IsTopologicalRing R] {k : Type*} [CommRing k] [Bialgebra k H]
-    [Algebra k A] {x y : X → WithConv (H →ₐ[k] A)}
+subsets has this property too.** The points are those of an affine monoid over a commutative ring
+`k` with values in a commutative algebra `A` over `k` and over `R`, and the continuity is over
+`R`. -/
+theorem fgContinuousOnCompacts_mul_apply [IsTopologicalRing R] {k : Type*} [CommRing k]
+    [Bialgebra k H] [Algebra k A] {x y : X → WithConv (H →ₐ[k] A)}
     (hx : ∀ h, FGContinuousOnCompacts R fun t ↦ (x t).ofConv h)
     (hy : ∀ h, FGContinuousOnCompacts R fun t ↦ (y t).ofConv h) (h : H) :
     FGContinuousOnCompacts R fun t ↦ (x t * y t).ofConv h := by
