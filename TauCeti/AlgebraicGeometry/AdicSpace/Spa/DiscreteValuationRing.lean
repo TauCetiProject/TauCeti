@@ -105,6 +105,36 @@ theorem not_trivialSection_top_specializes_ofValuation_intValuation :
   fun h ↦ ofValuation_intValuation_ne_trivialSection_top
     (ofValuation_intValuation_specializes_trivialSection_top.antisymm h).eq
 
+/-- Every point of the valuation pair is the adic valuation or the trivial valuation at the
+maximal ideal. -/
+theorem eq_or_eq_of_eq_pair {S : Set (Spv R)}
+    (hS : S = {ofValuation (_root_.IsDiscreteValuationRing.maximalIdeal R).intValuation,
+      trivialSection (⊤ : PrimeSpectrum R)}) (x : S) :
+    x = ⟨ofValuation (_root_.IsDiscreteValuationRing.maximalIdeal R).intValuation,
+      by rw [hS]; simp⟩ ∨ x = ⟨trivialSection (⊤ : PrimeSpectrum R), by rw [hS]; simp⟩ :=
+  (Set.mem_insert_iff.mp ((Set.ext_iff.mp hS x.val).mp x.property)).imp
+    Subtype.ext (fun h ↦ Subtype.ext (Set.mem_singleton_iff.mp h))
+
+/-- In the valuation pair, the adic valuation specializes to the trivial valuation at the
+maximal ideal. -/
+theorem specializes_of_eq_pair {S : Set (Spv R)}
+    (hS : S = {ofValuation (_root_.IsDiscreteValuationRing.maximalIdeal R).intValuation,
+      trivialSection (⊤ : PrimeSpectrum R)}) :
+    (⟨ofValuation (_root_.IsDiscreteValuationRing.maximalIdeal R).intValuation,
+      by rw [hS]; simp⟩ : S) ⤳ ⟨trivialSection (⊤ : PrimeSpectrum R), by rw [hS]; simp⟩ :=
+  (subtype_specializes_iff _ _).mpr ofValuation_intValuation_specializes_trivialSection_top
+
+/-- In the valuation pair, the trivial valuation at the maximal ideal does not specialize to
+the adic valuation. -/
+theorem not_specializes_of_eq_pair {S : Set (Spv R)}
+    (hS : S = {ofValuation (_root_.IsDiscreteValuationRing.maximalIdeal R).intValuation,
+      trivialSection (⊤ : PrimeSpectrum R)}) :
+    ¬ (⟨trivialSection (⊤ : PrimeSpectrum R), by rw [hS]; simp⟩ : S) ⤳
+      ⟨ofValuation (_root_.IsDiscreteValuationRing.maximalIdeal R).intValuation,
+        by rw [hS]; simp⟩ :=
+  fun h ↦ not_trivialSection_top_specializes_ofValuation_intValuation
+    ((subtype_specializes_iff _ _).mp h)
+
 /-- On the subspace consisting of the adic valuation and the trivial valuation at the
 maximal ideal, the only nonempty proper open is the singleton of the adic valuation. -/
 theorem isOpen_iff_of_eq_pair {S : Set (Spv R)}
@@ -112,15 +142,9 @@ theorem isOpen_iff_of_eq_pair {S : Set (Spv R)}
       trivialSection (⊤ : PrimeSpectrum R)}) (U : Set S) :
     IsOpen U ↔ U = ∅ ∨
       U = {⟨ofValuation (_root_.IsDiscreteValuationRing.maximalIdeal R).intValuation,
-        by rw [hS]; simp⟩} ∨ U = Set.univ := by
-  let s : S := ⟨trivialSection (⊤ : PrimeSpectrum R), by rw [hS]; simp⟩
-  refine TauCeti.isOpen_iff_of_two_points (s := s) ?_ ?_ ?_ U
-  · intro x
-    exact (Set.mem_insert_iff.mp ((Set.ext_iff.mp hS x.val).mp x.property)).imp
-      Subtype.ext (fun h ↦ Subtype.ext (Set.mem_singleton_iff.mp h))
-  · exact (subtype_specializes_iff _ _).mpr ofValuation_intValuation_specializes_trivialSection_top
-  · exact fun h ↦ not_trivialSection_top_specializes_ofValuation_intValuation
-      ((subtype_specializes_iff _ _).mp h)
+        by rw [hS]; simp⟩} ∨ U = Set.univ :=
+  TauCeti.isOpen_iff_of_two_points (eq_or_eq_of_eq_pair hS) (specializes_of_eq_pair hS)
+    (not_specializes_of_eq_pair hS) U
 
 variable [TopologicalSpace R]
 

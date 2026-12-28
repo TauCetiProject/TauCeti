@@ -55,22 +55,18 @@ theorem spaPadicIntClosedPoint_val :
 
 /-- Every point of `Spa(ℤ_p, ℤ_p)` is either its generic point or its closed point. -/
 theorem eq_spaPadicIntGenericPoint_or_eq_spaPadicIntClosedPoint (x : spaPadicInt p) :
-    x = spaPadicIntGenericPoint p ∨ x = spaPadicIntClosedPoint p := by
-  have hx := (Set.ext_iff.mp (spa_padicInt (powerBoundedSubring ℤ_[p])) x.val).mp x.property
-  exact (Set.mem_insert_iff.mp hx).imp Subtype.ext
-    (fun h ↦ Subtype.ext (Set.mem_singleton_iff.mp h))
+    x = spaPadicIntGenericPoint p ∨ x = spaPadicIntClosedPoint p :=
+  IsDiscreteValuationRing.eq_or_eq_of_eq_pair (spa_padicInt (powerBoundedSubring ℤ_[p])) x
 
 /-- The generic point specializes to the closed point. -/
 theorem spaPadicIntGenericPoint_specializes_spaPadicIntClosedPoint :
     spaPadicIntGenericPoint p ⤳ spaPadicIntClosedPoint p :=
-  (subtype_specializes_iff _ _).mpr
-    IsDiscreteValuationRing.ofValuation_intValuation_specializes_trivialSection_top
+  IsDiscreteValuationRing.specializes_of_eq_pair (spa_padicInt (powerBoundedSubring ℤ_[p]))
 
 /-- The closed point does not specialize to the generic point. -/
 theorem not_spaPadicIntClosedPoint_specializes_spaPadicIntGenericPoint :
     ¬ spaPadicIntClosedPoint p ⤳ spaPadicIntGenericPoint p :=
-  fun h ↦ IsDiscreteValuationRing.not_trivialSection_top_specializes_ofValuation_intValuation
-    ((subtype_specializes_iff _ _).mp h)
+  IsDiscreteValuationRing.not_specializes_of_eq_pair (spa_padicInt (powerBoundedSubring ℤ_[p]))
 
 /-- The only nonempty proper open of `Spa(ℤ_p, ℤ_p)` is the singleton of its generic point. -/
 theorem isOpen_spaPadicInt_iff (U : Set (spaPadicInt p)) :
