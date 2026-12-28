@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.MarkovDiffusion.SubMarkov
+public import TauCeti.MarkovDiffusionOperators.Basic
 import TauCeti.MeasureTheory.Function.Lp.MonotoneConvergence
 
 /-!
@@ -40,19 +41,15 @@ variable (T) in
 almost everywhere to `1`, `P_t uₖ → 1` almost everywhere for every `t`.
 The exhaustion can equivalently be arbitrary (`conservative_iff_forall_exhaustion`). -/
 def Conservative : Prop :=
-  ∃ u : ℕ → T.A₀,
-    (∀ᵐ x ∂T.μ, Monotone (fun n ↦ (u n : E → ℝ) x) ∧
-      Tendsto (fun n ↦ (u n : E → ℝ) x) atTop (𝓝 1)) ∧
+  ∃ (u : ℕ → E → ℝ) (hu : T.μ.IsExhaustion T.A₀ u),
     ∀ t : ℝ≥0, ∀ᵐ x ∂T.μ,
-      Tendsto (fun n ↦ T.semigroup t (T.toL2 (u n)) x) atTop (𝓝 1)
+      Tendsto (fun n ↦ T.semigroup t (T.toL2 ⟨u n, hu.mem n⟩) x) atTop (𝓝 1)
 
 /-- Conservativeness is witnessed by a single test exhaustion, valid at every time. -/
 theorem conservative_iff :
-    T.Conservative ↔ ∃ u : ℕ → T.A₀,
-      (∀ᵐ x ∂T.μ, Monotone (fun n ↦ (u n : E → ℝ) x) ∧
-        Tendsto (fun n ↦ (u n : E → ℝ) x) atTop (𝓝 1)) ∧
+    T.Conservative ↔ ∃ (u : ℕ → E → ℝ) (hu : T.μ.IsExhaustion T.A₀ u),
       ∀ t : ℝ≥0, ∀ᵐ x ∂T.μ,
-        Tendsto (fun n ↦ T.semigroup t (T.toL2 (u n)) x) atTop (𝓝 1) :=
+        Tendsto (fun n ↦ T.semigroup t (T.toL2 ⟨u n, hu.mem n⟩) x) atTop (𝓝 1) :=
   Iff.rfl
 
 /-- **Independence of the exhaustion.** On a conservative triple, the semigroup sends every
@@ -63,36 +60,33 @@ theorem Conservative.tendsto_semigroup (hT : T.Conservative) (t : ℝ≥0)
       Tendsto (fun n ↦ v n x) atTop (𝓝 1)) :
     ∀ᵐ x ∂T.μ, Tendsto (fun n ↦ T.semigroup t (v n) x) atTop (𝓝 1) := by
   obtain ⟨u, hu, hPu⟩ := hT
-  have hule : ∀ n, ∀ᵐ x ∂T.μ, T.toL2 (u n) x ≤ 1 := by
+  have hule : ∀ n, ∀ᵐ x ∂T.μ, T.toL2 ⟨u n, hu.mem n⟩ x ≤ 1 := by
     intro n
-    filter_upwards [hu, coeFn_toL2 (u n)] with x hx hux
+    filter_upwards [hu.ae_monotone_tendsto, coeFn_toL2 ⟨u n, hu.mem n⟩] with x hx hux
     rw [hux]
     exact hx.1.ge_of_tendsto hx.2 n
-  exact Lp.ae_tendsto_one_of_exhaustion ENNReal.ofNat_ne_top
+  exact ae_tendsto_one_of_Lp_exhaustion ENNReal.ofNat_ne_top
     (T.semigroup t).continuous (T.semigroup_mono t) hule hv
     (fun n ↦ ae_semigroup_le t zero_le_one
       (hv.mono fun x hx ↦ hx.1.ge_of_tendsto hx.2 n)) (hPu t)
 
 /-- Conservativeness can be tested on every test exhaustion, rather than a chosen one. -/
 theorem conservative_iff_forall_exhaustion :
-    T.Conservative ↔ ∀ u : ℕ → T.A₀,
-      (∀ᵐ x ∂T.μ, Monotone (fun n ↦ (u n : E → ℝ) x) ∧
-        Tendsto (fun n ↦ (u n : E → ℝ) x) atTop (𝓝 1)) →
+    T.Conservative ↔ ∀ (u : ℕ → E → ℝ) (hu : T.μ.IsExhaustion T.A₀ u),
       ∀ t : ℝ≥0, ∀ᵐ x ∂T.μ,
-        Tendsto (fun n ↦ T.semigroup t (T.toL2 (u n)) x) atTop (𝓝 1) := by
+        Tendsto (fun n ↦ T.semigroup t (T.toL2 ⟨u n, hu.mem n⟩) x) atTop (𝓝 1) := by
   constructor
   · intro hT u hu t
     apply hT.tendsto_semigroup t
-    filter_upwards [hu, ae_all_iff.2 (fun n ↦ coeFn_toL2 (u n))] with x hx hxu
+    filter_upwards [hu.ae_monotone_tendsto,
+      ae_all_iff.2 (fun n ↦ coeFn_toL2 ⟨u n, hu.mem n⟩)] with x hx hxu
     simpa only [hxu] using hx
   · intro h
     obtain ⟨u, humem, humono, hulim⟩ := T.exists_exhaustion
-    let v : ℕ → T.A₀ := fun n ↦ ⟨u n, humem n⟩
-    have hv : ∀ᵐ x ∂T.μ, Monotone (fun n ↦ (v n : E → ℝ) x) ∧
-        Tendsto (fun n ↦ (v n : E → ℝ) x) atTop (𝓝 1) := by
+    have hu : T.μ.IsExhaustion T.A₀ u := ⟨humem, by
       filter_upwards [ae_all_iff.2 humono, hulim] with x hx hlim
-      exact ⟨monotone_nat_of_le_succ hx, hlim⟩
-    exact ⟨v, hv, h v hv⟩
+      exact ⟨monotone_nat_of_le_succ hx, hlim⟩⟩
+    exact ⟨u, hu, h u hu⟩
 
 /-- **Finite-measure characterization.** A diffusion triple with finite measure is conservative
 exactly when its semigroup fixes the constant `1` at every time. -/
@@ -111,22 +105,19 @@ theorem conservative_iff_semigroup_const_one [IsFiniteMeasure T.μ] :
   · intro h1
     apply conservative_iff_forall_exhaustion.2
     intro u hu t
-    have hv : ∀ᵐ x ∂T.μ, Monotone (fun n ↦ T.toL2 (u n) x) ∧
-        Tendsto (fun n ↦ T.toL2 (u n) x) atTop (𝓝 (Lp.const 2 T.μ (1 : ℝ) x)) := by
-      filter_upwards [hu, ae_all_iff.2 (fun n ↦ coeFn_toL2 (u n)),
-        Lp.coeFn_const 2 T.μ (1 : ℝ)] with x hx hxu hc
-      simpa only [hxu, hc, Function.const_apply] using hx
-    have hnorm := (T.semigroup t).continuous.tendsto _ |>.comp
-      (Lp.tendsto_of_ae_monotone_tendsto ENNReal.ofNat_ne_top hv)
-    rw [h1 t] at hnorm
-    have hmono : ∀ᵐ x ∂T.μ, Monotone (fun n ↦ T.semigroup t (T.toL2 (u n)) x) := by
-      simp only [Monotone, ae_all_iff]
-      intro i j hij
-      apply (Lp.coeFn_le _ _).2
-      apply T.semigroup_mono t
-      exact (Lp.coeFn_le _ _).1 (hv.mono fun x hx ↦ hx.1 hij)
-    filter_upwards [Lp.ae_tendsto_of_ae_monotone_of_tendsto hmono hnorm,
-      Lp.coeFn_const 2 T.μ (1 : ℝ)] with x hx hc
-    simpa only [hc, Function.const_apply] using hx
+    have hv : ∀ᵐ x ∂T.μ, Monotone (fun n ↦ T.toL2 ⟨u n, hu.mem n⟩ x) ∧
+        Tendsto (fun n ↦ T.toL2 ⟨u n, hu.mem n⟩ x) atTop (𝓝 1) := by
+      filter_upwards [hu.ae_monotone_tendsto,
+        ae_all_iff.2 (fun n ↦ coeFn_toL2 ⟨u n, hu.mem n⟩)] with x hx hxu
+      simpa only [hxu] using hx
+    apply ae_tendsto_one_of_Lp_exhaustion ENNReal.ofNat_ne_top
+      (T.semigroup t).continuous (T.semigroup_mono t)
+      (u := fun _ ↦ Lp.const 2 T.μ (1 : ℝ))
+      (fun _ ↦ (Lp.coeFn_const 2 T.μ (1 : ℝ)).mono fun x hx ↦ hx.le) hv
+      (fun n ↦ ae_semigroup_le t zero_le_one
+        (hv.mono fun x hx ↦ hx.1.ge_of_tendsto hx.2 n))
+    filter_upwards [Lp.coeFn_const 2 T.μ (1 : ℝ)] with x hx
+    simpa only [h1 t, hx, Function.const_apply] using
+      (tendsto_const_nhds : Tendsto (fun _ : ℕ ↦ (1 : ℝ)) atTop (𝓝 1))
 
 end TauCeti.DiffusionTriple

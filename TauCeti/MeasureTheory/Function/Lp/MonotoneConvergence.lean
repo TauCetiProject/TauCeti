@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.LpOrder
+import TauCeti.MeasureTheory.Function.AEEqFun
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 
 /-!
@@ -55,19 +56,25 @@ theorem tendsto_inf_of_ae_monotone_tendsto (hp : p ≠ ∞) (u : Lp ℝ p μ)
   have := le_abs_self (u x - v 0 x)
   grind
 
+end MeasureTheory.Lp
+
+namespace TauCeti
+
+variable {α : Type*} [MeasurableSpace α] {μ : Measure α} {p : ℝ≥0∞} [Fact (1 ≤ p)]
+
 /-- An increasing sequence converging almost everywhere to an `Lᵖ` function converges in
 `Lᵖ`, for finite `p`. -/
-theorem tendsto_of_ae_monotone_tendsto (hp : p ≠ ∞) {u : ℕ → Lp ℝ p μ} {f : Lp ℝ p μ}
+theorem tendsto_Lp_of_ae_monotone_tendsto (hp : p ≠ ∞) {u : ℕ → Lp ℝ p μ} {f : Lp ℝ p μ}
     (hu : ∀ᵐ x ∂μ, Monotone (fun n ↦ u n x) ∧
       Tendsto (fun n ↦ u n x) atTop (𝓝 (f x))) : Tendsto u atTop (𝓝 f) := by
-  have hle : ∀ n, u n ≤ f := fun n ↦ (coeFn_le _ _).1
+  have hle : ∀ n, u n ≤ f := fun n ↦ (Lp.coeFn_le _ _).1
     (hu.mono fun x hx ↦ hx.1.ge_of_tendsto hx.2 n)
   simpa only [inf_eq_right.2 (hle _)] using
-    tendsto_inf_of_ae_monotone_tendsto hp f u hu (.of_forall fun _ ↦ le_rfl)
+    Lp.tendsto_inf_of_ae_monotone_tendsto hp f u hu (.of_forall fun _ ↦ le_rfl)
 
 /-- For an almost everywhere increasing sequence, convergence in `Lᵖ` implies almost
 everywhere convergence of the entire sequence. -/
-theorem ae_tendsto_of_ae_monotone_of_tendsto {u : ℕ → Lp ℝ p μ} {f : Lp ℝ p μ}
+theorem ae_tendsto_of_ae_monotone_of_tendsto_Lp {u : ℕ → Lp ℝ p μ} {f : Lp ℝ p μ}
     (hu : ∀ᵐ x ∂μ, Monotone (fun n ↦ u n x)) (h : Tendsto u atTop (𝓝 f)) :
     ∀ᵐ x ∂μ, Tendsto (fun n ↦ u n x) atTop (𝓝 (f x)) := by
   obtain ⟨s, hs, hlim⟩ := (tendstoInMeasure_of_tendsto_Lp h).exists_seq_tendsto_ae
@@ -78,7 +85,7 @@ theorem ae_tendsto_of_ae_monotone_of_tendsto {u : ℕ → Lp ℝ p μ} {f : Lp �
 sends a sequence bounded above by `1` to a sequence converging almost everywhere to `1`, it does
 the same for any increasing exhaustion whose images are bounded above by `1`.
 No integrability of `1` is needed. -/
-theorem ae_tendsto_one_of_exhaustion (hp : p ≠ ∞) {P : Lp ℝ p μ → Lp ℝ p μ}
+theorem ae_tendsto_one_of_Lp_exhaustion (hp : p ≠ ∞) {P : Lp ℝ p μ → Lp ℝ p μ}
     (hPc : Continuous P) (hPm : Monotone P) {u v : ℕ → Lp ℝ p μ}
     (hu : ∀ n, ∀ᵐ x ∂μ, u n x ≤ 1)
     (hv : ∀ᵐ x ∂μ, Monotone (fun n ↦ v n x) ∧
@@ -86,11 +93,11 @@ theorem ae_tendsto_one_of_exhaustion (hp : p ≠ ∞) {P : Lp ℝ p μ → Lp �
     (hPv : ∀ n, ∀ᵐ x ∂μ, P (v n) x ≤ 1)
     (hPu : ∀ᵐ x ∂μ, Tendsto (fun n ↦ P (u n) x) atTop (𝓝 1)) :
     ∀ᵐ x ∂μ, Tendsto (fun n ↦ P (v n) x) atTop (𝓝 1) := by
-  have hvm : Monotone v := fun i j hij ↦ (coeFn_le _ _).1
+  have hvm : Monotone v := fun i j hij ↦ (Lp.coeFn_le _ _).1
     (hv.mono fun x hx ↦ hx.1 hij)
-  have hmono : ∀ᵐ x ∂μ, Monotone (fun n ↦ P (v n) x) := by
-    simp only [Monotone, ae_all_iff]
-    exact fun i j hij ↦ (coeFn_le _ _).2 (hPm (hvm hij))
+  have hmono : ∀ᵐ x ∂μ, Monotone (fun n ↦ P (v n) x) :=
+    AEEqFun.ae_monotone_coeFn (f := fun n ↦ (P (v n)).val)
+      (fun _ _ hij ↦ hPm (hvm hij))
   let g : α → ℝ := fun x ↦ ⨆ n, P (v n) x
   have hlim : ∀ᵐ x ∂μ, Tendsto (fun n ↦ P (v n) x) atTop (𝓝 (g x)) := by
     filter_upwards [hmono, ae_all_iff.2 hPv] with x hx hxb
@@ -98,10 +105,10 @@ theorem ae_tendsto_one_of_exhaustion (hp : p ≠ ∞) {P : Lp ℝ p μ → Lp �
   have hle : ∀ k, ∀ᵐ x ∂μ, P (u k) x ≤ g x := by
     intro k
     have ht := hPc.tendsto (u k) |>.comp
-      (tendsto_inf_of_ae_monotone_tendsto hp (u k) v hv (hu k))
+      (Lp.tendsto_inf_of_ae_monotone_tendsto hp (u k) v hv (hu k))
     obtain ⟨s, hs, hsub⟩ := (tendstoInMeasure_of_tendsto_Lp ht).exists_seq_tendsto_ae
     have hcomp : ∀ n, P (u k ⊓ v n) ≤ᵐ[μ] P (v n) :=
-      fun n ↦ (coeFn_le _ _).2 (hPm inf_le_right)
+      fun n ↦ (Lp.coeFn_le _ _).2 (hPm inf_le_right)
     filter_upwards [hsub, hlim, ae_all_iff.2 hcomp] with x hx hxg hxc
     exact le_of_tendsto_of_tendsto hx (hxg.comp hs.tendsto_atTop)
       (.of_forall fun n ↦ hxc (s n))
@@ -109,4 +116,4 @@ theorem ae_tendsto_one_of_exhaustion (hp : p ≠ ∞) {P : Lp ℝ p μ → Lp �
   have hg1 : g x = 1 := le_antisymm (le_of_tendsto' hx hxb) (le_of_tendsto' hxu hxle)
   rwa [hg1] at hx
 
-end MeasureTheory.Lp
+end TauCeti
