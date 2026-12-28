@@ -49,9 +49,13 @@ private theorem exists_prodDirection_eq_smul (x : E) (y : F) (r : ℝ) :
     refine ⟨1, one_pos, ?_⟩
     simp only [h.1, h.2, prodDirection_def, smul_zero]
     exact normalize_zero_eq_zero
-  have hu := (norm_prodDirection_eq_one_iff (x, y, r)).mpr h
-  rw [prodDirection_def, norm_normalize_eq_one_iff] at hu
-  have hp := norm_pos_iff.mpr hu
+  have hp : 0 < ‖(x, Real.exp r • y)‖ := by
+    apply norm_pos_iff.mpr
+    intro he
+    rcases h with hx | hy
+    · exact hx (congrArg Prod.fst he)
+    · exact hy ((smul_eq_zero.mp (show Real.exp r • y = 0 from congrArg Prod.snd he)).resolve_left
+        (Real.exp_ne_zero r))
   refine ⟨_, inv_pos.mpr hp, ?_⟩
   rw [prodDirection_def, NormedSpace.normalize, Prod.smul_mk]
 
@@ -88,7 +92,8 @@ private theorem exists_prodDirection_eq_smul (x : E) (y : F) (r : ℝ) :
   · subst x
     have he : NormedSpace.normalize ((0 : E), y) = (0, NormedSpace.normalize y) := by
       simp [NormedSpace.normalize, Prod.norm_def]
-    simpa [prodDirection, he] using normalize_normalize ((0 : E), y)
+    rw [prodDirection_def, normalize_zero_eq_zero, norm_zero, div_zero, log_zero,
+      Real.exp_zero, one_smul, ← he, normalize_normalize]
   have hx' := norm_pos_iff.mpr hx
   have he : Real.exp (log (‖y‖ / ‖x‖)) • NormedSpace.normalize y = ‖x‖⁻¹ • y := by
     by_cases hy : y = 0
