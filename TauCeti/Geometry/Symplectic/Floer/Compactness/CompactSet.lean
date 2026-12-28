@@ -887,14 +887,16 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_fins
   obtain ⟨ψ, hψ, v, hv, hvQ, hconv, hpt⟩ := hω.exists_strictMono_tendstoLocallyUniformlyOn_comp
     hQ he he_inj (hΩ.sdiff Z.finite_toSet.isClosed)
     (u := fun n ↦ u (ψ₀ (φ n))) (Ks := fun n ↦ Ks (p (ψ₀ (φ n))))
-    (Kt := fun n ↦ Kt (p (ψ₀ (φ n)))) (fun n z ↦ J (p (ψ₀ (φ n))) z (u (ψ₀ (φ n)) z)) hc
+    (Kt := fun n ↦ Kt (p (ψ₀ (φ n)))) (fun n z ↦ J (p (ψ₀ (φ n))) z (u (ψ₀ (φ n)) z))
     (fun n z hz ↦ ((hu _).mdifferentiableOn (by norm_num)).mdifferentiableAt
       (hΩ.mem_nhds (hΩZ hz)))
     (fun _ ↦ (huQ _).mono_left hΩZ)
-    (fun n z hz ↦ hJc _ (hpC _) z (hΩD (hΩZ hz)) _ (huQ _ (hΩZ hz)))
-    (fun n z hz ↦ hBs _ (hpC _) z (hΩD (hΩZ hz)) _ (huQ _ (hΩZ hz)))
-    (fun n z hz ↦ hBt _ (hpC _) z (hΩD (hΩZ hz)) _ (huQ _ (hΩZ hz)))
-    (fun n z hz ↦ hfl _ z (hΩZ hz)) fun L hL hLΩ ↦ (hbd L hL hLΩ).imp fun A hA n ↦ hA n
+    (fun n z hz ↦ hfl _ z (hΩZ hz)) fun L hL hLΩ ↦
+      have ⟨A, hA⟩ := hbd L hL hLΩ
+      ⟨c, hc, B, A, fun n z hz ↦
+        have hzΩ := hΩZ (hLΩ hz)
+        ⟨hJc _ (hpC _) z (hΩD hzΩ) _ (huQ _ hzΩ), hBs _ (hpC _) z (hΩD hzΩ) _ (huQ _ hzΩ),
+          hBt _ (hpC _) z (hΩD hzΩ) _ (huQ _ hzΩ), hA n z hz⟩⟩
   refine ⟨ψ₀ ∘ φ ∘ ψ, hψ₀.comp (hφ.comp hψ), p₀, hp₀,
     hlim₀.comp (hφ.comp hψ).tendsto_atTop, Z, hZΩ, hcard,
     fun z hz ε hε ↦ hψ.tendsto_atTop.eventually (hZ z hz ε hε),

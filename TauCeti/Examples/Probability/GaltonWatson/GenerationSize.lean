@@ -65,16 +65,16 @@ theorem pgf_offspringLaw (s : ℝ) : pgf id offspringLaw s = 1 / 4 + s / 4 + s ^
     smul_eq_mul]
   ring
 
-/-- The BGW tree of `¼ δ₀ + ¼ δ₁ + ½ δ₂` is finite with probability `½`. -/
-example : (bgwLaw offspringLaw).real {T : LocallyFiniteTree | T.IsFinite} = 1 / 2 := by
-  rw [bgwLaw_isFinite]
-  refine isLeast_extinctionProb.unique ⟨⟨by norm_num, by norm_num, ?_⟩, fun s ⟨_, _, hs⟩ ↦ ?_⟩
+/-- The extinction probability of `¼ δ₀ + ¼ δ₁ + ½ δ₂` is `½`. -/
+theorem extinctionProb_offspringLaw : offspringLaw.extinctionProb = 1 / 2 := by
+  refine (eq_extinctionProb_of_pgf_eq_self ?_ (by norm_num) (by norm_num) ?_).symm
+  · simp [offspringLaw_def]
   · rw [pgf_offspringLaw]
     norm_num
-  · -- The equation is `(2 s - 1) (s - 1) = 0`.
-    rw [pgf_offspringLaw] at hs
-    by_contra! hlt
-    nlinarith
+
+/-- The BGW tree of `¼ δ₀ + ¼ δ₁ + ½ δ₂` is finite with probability `½`. -/
+example : (bgwLaw offspringLaw).real {T : LocallyFiniteTree | T.IsFinite} = 1 / 2 := by
+  rw [bgwLaw_isFinite, extinctionProb_offspringLaw]
 
 /-- The first generation of the BGW tree of `¼ δ₀ + ¼ δ₁ + ½ δ₂` has two vertices with
 probability `½`. -/

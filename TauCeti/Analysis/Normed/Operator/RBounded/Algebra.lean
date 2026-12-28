@@ -18,6 +18,9 @@ family `S` of bounded operators, with output moment `p` and input moment `q`.
 
 * `TauCeti.RBounded.familyBound_add_le`: the pointwise sum `S + S'` has bound at most the sum of
   the two bounds, for every coefficient law and `1 ≤ p`.
+* `TauCeti.RBounded.familyBound_le_eNorm_add_familyBound_image_sub`: a family has
+  equal-moment bound at most `‖L‖ₑ` plus the bound of its translate by `-L`, for every coefficient
+  law and `1 ≤ p`.
 * `TauCeti.RBounded.familyBound_smul`: scaling a family by `c` multiplies its bound by `‖c‖ₑ`,
   for every coefficient law and pair of moments.
 * `TauCeti.RBounded.familyBound_singleton_zero`: the family consisting of the zero operator has
@@ -82,6 +85,17 @@ theorem familyBound_add_le (hp : 1 ≤ p) :
       ENNReal.div_le_div_right (lawNorm_add_le hp _ _) _
     _ = _ := ENNReal.add_div
     _ ≤ _ := add_le_add (div_le_familyBound hA x) (div_le_familyBound hB x)
+
+/-- A family of operators has equal-moment bound at most `‖L‖ₑ` plus the bound of the family of
+differences `T - L`, for every fixed operator `L`, every coefficient law and every moment
+`1 ≤ p`. -/
+theorem familyBound_le_eNorm_add_familyBound_image_sub (hp : 1 ≤ p) (L : X →L[𝕜] Y) :
+    familyBound ν p p S ≤ ‖L‖ₑ + familyBound ν p p ((· - L) '' S) :=
+  calc familyBound ν p p S ≤ familyBound ν p p ({L} + (· - L) '' S) :=
+        familyBound_mono fun T hT ↦
+          Set.mem_add.2 ⟨L, rfl, T - L, Set.mem_image_of_mem _ hT, add_sub_cancel L T⟩
+    _ ≤ ‖L‖ₑ + familyBound ν p p ((· - L) '' S) :=
+        (familyBound_add_le hp).trans (add_le_add_left (familyBound_singleton_le L) _)
 
 /-- Scaling every operator of a family by `c` multiplies its bound by at most `‖c‖ₑ`. -/
 private theorem familyBound_smul_le (c : 𝕜) :

@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.RingTheory.LocalRing.Pullback
-import TauCeti.Algebra.DualNumber.Polynomial
+public import TauCeti.Algebra.DualNumber.Polynomial
 import TauCeti.NumberTheory.NumericalSemigroup.TwoGenerator
 import TauCeti.RingTheory.MonomialCurve.TwoGenerator
 
@@ -16,6 +16,8 @@ import TauCeti.RingTheory.MonomialCurve.TwoGenerator
 # The conductor square of the cusp
 
 The subalgebra `R[X², X³]` consists of polynomials with zero linear coefficient.
+It is the equalizer of evaluation at ε and at zero in the dual numbers
+(`Polynomial.eqLocus_aeval_eps_zero`).
 Reduction modulo `X²` therefore identifies it with the pullback of `R[X]` and `R`
 over the dual numbers. This gives a Milnor square with just one surjective leg
 when `R` is nontrivial, used to compute the projective `K₀` of the cusp.
@@ -50,6 +52,21 @@ theorem Polynomial.mem_adjoin_X_sq_X_pow_three_iff {R : Type*} [CommSemiring R] 
       rwa [hc] at h
   rw [← semigroupSubalgebra_closure_pair, mem_semigroupSubalgebra_iff]
   simp [hS]
+
+/-- Evaluation at ε and at zero in the dual numbers agree exactly on the cusp subring. -/
+theorem Polynomial.eqLocus_aeval_eps_zero (R : Type*) [CommRing R] :
+    (aeval (R := R) (DualNumber.eps : DualNumber R)).toRingHom.eqLocus
+      (aeval (R := R) (0 : DualNumber R)).toRingHom =
+    (Algebra.adjoin R {(X : R[X]) ^ 2, X ^ 3}).toSubring := by
+  ext p
+  rw [RingHom.mem_eqLocus, Subalgebra.mem_toSubring, mem_adjoin_X_sq_X_pow_three_iff]
+  simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
+  rw [DualNumber.aeval_eps, ← coeff_zero_eq_aeval_zero', TrivSqZeroExt.algebraMap_eq_inl]
+  constructor
+  · intro h
+    simpa using congrArg TrivSqZeroExt.snd h
+  · intro h
+    ext <;> simp [h]
 
 example {R : Type*} [CommSemiring R] [Nontrivial R] :
     (X : R[X]) ∉ Algebra.adjoin R {(X : R[X]) ^ 2, X ^ 3} := by

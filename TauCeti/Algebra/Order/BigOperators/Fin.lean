@@ -61,6 +61,8 @@ of the squared consecutive gaps it crosses when the vertices are ordered by valu
 * `Fin.partialProd_castSucc_mul_le`, `Fin.partialSum_castSucc_add_le`: for entries at least `1`
   (nonnegative entries), the partial product (sum) through the `i`-th entry is at most the full
   product (sum).
+* `Fin.partialSumFin`, `Fin.monotone_partialSumFin`: the partial sums of a sequence of natural
+  numbers with total `n`, as monotone indices in `Fin (n + 1)`.
 * `Fin.mul_pow_le_last_of_mul_le_succ`, `Fin.add_nsmul_le_last_of_add_le_succ`: if each step of
   `m : Fin (n + 1) → M` multiplies by (adds) at least `a`, then `m 0 * a ^ n ≤ m (last n)`
   (`m 0 + n • a ≤ m (last n)`).
@@ -186,6 +188,24 @@ theorem partialProd_castSucc_mul_le {M : Type*} [Monoid M] [Preorder M] [MulLeft
     partialProd f i.castSucc * f i ≤ partialProd f (last n) := by
   rw [← partialProd_succ]
   exact monotone_partialProd hf (le_last _)
+
+/-- The partial sums of a sequence `j₀, …, j_{k-1}` of natural numbers with total `n`, as indices
+in `Fin (n + 1)`: the points `0 = c₀ ≤ c₁ ≤ ⋯ ≤ c_k = n` that cut a sequence of length `n` into
+consecutive blocks of lengths `j₀, …, j_{k-1}`. -/
+def partialSumFin {k n : ℕ} (j : Fin k → ℕ) (hn : partialSum j (last k) = n) (t : Fin (k + 1)) :
+    Fin (n + 1) :=
+  ⟨partialSum j t, Nat.lt_succ_of_le (hn ▸ monotone_partialSum (fun _ ↦ Nat.zero_le _) (le_last t))⟩
+
+@[simp]
+theorem val_partialSumFin {k n : ℕ} (j : Fin k → ℕ) (hn : partialSum j (last k) = n)
+    (t : Fin (k + 1)) : (partialSumFin j hn t : ℕ) = partialSum j t := by
+  rw [partialSumFin]
+
+/-- The partial sums of a sequence of natural numbers, as indices, are monotone. -/
+theorem monotone_partialSumFin {k n : ℕ} (j : Fin k → ℕ) (hn : partialSum j (last k) = n) :
+    Monotone (partialSumFin j hn) := fun _ _ h ↦ by
+  rw [le_def, val_partialSumFin, val_partialSumFin]
+  exact monotone_partialSum (fun _ ↦ Nat.zero_le _) h
 
 /-- If each step of a sequence `m : Fin (n + 1) → M` multiplies it by at least `a`, then its last
 term is at least `m 0 * a ^ n`. -/

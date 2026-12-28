@@ -35,6 +35,8 @@ and the algebraic comparison `LinearMap.cokerEquivOfRegularity` applies.
 * `ContinuousLinearMap.IsFredholm.range_sup_range_eq_top`: the range of a Fredholm operator and a
   dense subspace together span the target, so the cokernel is represented by elements of any
   dense subspace.
+* `ContinuousLinearMap.IsFredholm.finiteDimensional_coker_of_regularity`: the cokernel of `T'` is
+  finite-dimensional.
 * `ContinuousLinearMap.IsFredholm.index_eq_of_regularity`: the indices of `T'` and `T` agree.
 * `ContinuousLinearMap.IsFredholm.of_regularity`: between real or complex Banach spaces, `T'` is
   Fredholm.
@@ -70,6 +72,18 @@ theorem IsFredholm.range_sup_range_eq_top (hT : IsFredholm T) (hj : DenseRange j
   have := hT.finite_coker
   Submodule.sup_eq_top_of_dense hT.isClosed_range (by rwa [LinearMap.coe_range])
 
+/-- **The cokernel at another regularity level is finite-dimensional.** Let `T` be Fredholm and
+`T (i x) = j (T' x)` with `j` injective of dense range, and `T x = j y` only when `x` is in the
+range of `i`. Then the range of the linear map `T'` has finite codimension. No topology on the
+spaces of `T'` is involved. -/
+theorem IsFredholm.finiteDimensional_coker_of_regularity {T' : E' →ₗ[𝕜] F'} (hT : IsFredholm T)
+    (hcomm : ∀ x, T (i x) = j (T' x)) (hj : Function.Injective j) (hjd : DenseRange j)
+    (hreg : ∀ x y, T x = j y → ∃ x', i x' = x) :
+    FiniteDimensional 𝕜 (F' ⧸ LinearMap.range T') :=
+  have : FiniteDimensional 𝕜 (F ⧸ LinearMap.range (T : E →ₗ[𝕜] F)) := hT.finite_coker
+  (LinearMap.cokerEquivOfRegularity hcomm hj hreg
+    (hT.range_sup_range_eq_top hjd)).symm.finiteDimensional
+
 /-- **Independence of the index from the regularity level.** Let `T` be Fredholm and
 `T (i x) = j (T' x)` with `i` and `j` injective, `j` of dense range, and `T x = j y` only when `x`
 is in the range of `i`. Then `T'` has the same index as `T`. -/
@@ -99,10 +113,8 @@ theorem IsFredholm.of_regularity (hT : IsFredholm T)
     (hjd : DenseRange j) (hreg : ∀ x y, T x = j y → ∃ x', i x' = x) :
     IsFredholm T' :=
   have := hT.finite_ker
-  have : FiniteDimensional 𝕜 (F ⧸ LinearMap.range (T : E →ₗ[𝕜] F)) := hT.finite_coker
   .of_finite_ker_coker T' (LinearMap.kerEquivOfRegularity hcomm hi hj hreg).symm.finiteDimensional
-    (LinearMap.cokerEquivOfRegularity hcomm hj hreg
-      (hT.range_sup_range_eq_top hjd)).symm.finiteDimensional
+    (hT.finiteDimensional_coker_of_regularity hcomm hj hjd hreg)
 
 end Banach
 
