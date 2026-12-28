@@ -265,8 +265,11 @@ theorem mk_nilradical_comp_includeLeft_eq_comp_includeRight_semigroupSubalgebra
   let _ := TauCeti.isReduced_quotient_nilradical (R[X] ⊗[A] R[X])
   apply ringHom_ext_of_eqOn_semigroupSubalgebra hS
   intro p hp
-  exact congrArg q (Algebra.TensorProduct.tmul_one_eq_one_tmul
-    (A := R[X]) (B := R[X]) (⟨p, hp⟩ : A))
+  simp only [RingHom.comp_apply, Algebra.TensorProduct.includeLeftRingHom_apply,
+    AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, Algebra.TensorProduct.includeRight_apply]
+  simpa only [Subalgebra.algebraMap_def, Algebra.algebraMap_self_apply] using
+    congrArg q (Algebra.TensorProduct.tmul_one_eq_one_tmul
+      (A := R[X]) (B := R[X]) (⟨p, hp⟩ : A))
 
 end Ring
 
