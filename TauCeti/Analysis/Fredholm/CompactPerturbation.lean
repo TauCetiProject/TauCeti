@@ -247,18 +247,22 @@ theorem _root_.ContinuousLinearMap.IsFredholm.of_comp_eq_one_add_add {K R : E �
     (T.finiteDimensional_ker_of_comp_eq_one_add_add hST hK hR)
     (T.cofg_range_of_comp_eq_one_add_add hTS hK' hR')
 
-omit [CompleteSpace E] [CompleteSpace F] in
 /-- A Fredholm operator has a two-sided parametrix modulo compact operators: any continuous
 quasi-inverse, which inverts it modulo operators of finite rank, will do. -/
 theorem _root_.ContinuousLinearMap.IsFredholm.exists_isCompactOperator_comp_sub_one
-    (hT : ContinuousLinearMap.IsFredholm T) :
+    {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [LocallyCompactSpace 𝕜]
+    [TopologicalSpace E] [AddCommGroup E] [Module 𝕜 E] [IsTopologicalAddGroup E]
+    [ContinuousSMul 𝕜 E]
+    [TopologicalSpace F] [AddCommGroup F] [Module 𝕜 F] [IsTopologicalAddGroup F]
+    [ContinuousSMul 𝕜 F]
+    {T : E →L[𝕜] F} (hT : ContinuousLinearMap.IsFredholm T) :
     ∃ S : F →L[𝕜] E, IsCompactOperator (S.comp T - 1 : E →L[𝕜] E) ∧
       IsCompactOperator (T.comp S - 1 : F →L[𝕜] F) := by
-  have : LocallyCompactSpace 𝕜 := by
-    let _i := IsRCLikeNormedField.rclike 𝕜
-    infer_instance
-  obtain ⟨S, hS⟩ := hT.exists_isQuasiInverse
-  refine ⟨S, ?_, ?_⟩ <;> apply LinearMap.HasFiniteRange.isCompactOperator
+  have : CompleteSpace 𝕜 :=
+    IsLeftUniformAddGroup.completeSpace_of_weaklyLocallyCompactSpace 𝕜
+  obtain ⟨pkg⟩ := hT.nonempty_fredholmPackage
+  have hS := pkg.isQuasiInverse
+  refine ⟨pkg.quasiInverse, ?_, ?_⟩ <;> apply LinearMap.HasFiniteRange.isCompactOperator
   · simpa only [ContinuousLinearMap.toLinearMap_sub, ContinuousLinearMap.toLinearMap_comp,
       ContinuousLinearMap.toLinearMap_one, Module.End.one_eq_id] using
       LinearMap.FiniteRangeSetoid.equiv_iff_hasFiniteRange.mp hS.1
@@ -272,6 +276,7 @@ theorem isFredholm_iff_exists_isCompactOperator_comp_sub_one :
     ContinuousLinearMap.IsFredholm T ↔ ∃ S : F →L[𝕜] E,
       IsCompactOperator (S.comp T - 1 : E →L[𝕜] E) ∧
         IsCompactOperator (T.comp S - 1 : F →L[𝕜] F) :=
+  let := IsRCLikeNormedField.rclike 𝕜
   ⟨fun hT ↦ hT.exists_isCompactOperator_comp_sub_one,
     fun ⟨_, hST, hTS⟩ ↦ .of_isCompactOperator_comp_sub_one hST hTS⟩
 
@@ -280,6 +285,7 @@ parametrix of `T` modulo compact operators is also one of `T + C`. -/
 theorem _root_.ContinuousLinearMap.IsFredholm.add_of_isCompactOperator
     (hT : ContinuousLinearMap.IsFredholm T) (hC : IsCompactOperator C) :
     ContinuousLinearMap.IsFredholm (T + C) := by
+  let := IsRCLikeNormedField.rclike 𝕜
   obtain ⟨S, hST, hTS⟩ := hT.exists_isCompactOperator_comp_sub_one
   refine .of_isCompactOperator_comp_sub_one (S := S) ?_ ?_
   · have hrw : S.comp (T + C) - 1 = (S.comp T - 1) + S.comp C := by
