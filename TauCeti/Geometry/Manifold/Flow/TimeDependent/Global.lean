@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
 /-!
 # Time-dependent flows with complete suspension
 
-Let `X` be a jointly `C¹` time-dependent vector field on a boundaryless manifold `M` whose
+Let `X` be a jointly `C¹` time-dependent vector field on a Hausdorff manifold `M` whose
 suspension is complete, so that its time-dependent flow `φ_{s, t}` is defined at all times. This
 file records consequences of the composition law `φ_{s, t} ∘ φ_{r, s} = φ_{r, t}`
 (`TauCeti.timeDependentFlowOf_trans`) for the individual time maps and for maps moved by the flow.
@@ -18,8 +18,9 @@ file records consequences of the composition law `φ_{s, t} ∘ φ_{r, s} = φ_{
 * Flowing from `s` to `t` and back is the identity
   (`TauCeti.timeDependentFlowOf_symm`), so every time map is injective
   (`TauCeti.timeDependentFlowOf_injective`). These are the complete-suspension forms of
-  `TauCeti.timeDependentFlowOf_symm_of_mem`.
-* For a `C^n` field, `1 ≤ n`, and a `C^n` time function `τ`, moving a map `v` by the flow,
+  `TauCeti.timeDependentFlowOf_symm_of_mem`, valid even on manifolds with boundary.
+* Suppose also that `M` is boundaryless and its model space is complete. For a `C^n` field,
+  `1 ≤ n`, and a `C^n` time function `τ`, moving a map `v` by the flow,
   `z ↦ φ_{r, τ z} (v z)`, preserves and reflects `C^n` regularity
   (`TauCeti.contMDiff_timeDependentFlowOf_comp_iff`).
 
@@ -48,6 +49,8 @@ variable (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
     (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)))
 include hX
 
+omit [BoundarylessManifold I M]
+
 /-- **Flowing back undoes the flow.** If the suspension is complete, flowing from time `s` to
 time `t` and then from `t` back to `s` is the identity. -/
 theorem timeDependentFlowOf_symm (s t : ℝ) (x : M) :
@@ -61,7 +64,7 @@ theorem timeDependentFlowOf_injective (s t : ℝ) : Injective (timeDependentFlow
 end Inverse
 
 /-- **Moving a map by the flow.** If the suspension of a `C^n` time-dependent field, `1 ≤ n`, on a
-manifold modelled on a complete normed space is complete, and `τ` is a `C^n` time function, then
+boundaryless Banach manifold is complete, and `τ` is a `C^n` time function, then
 moving a map `v` by the flow, `z ↦ φ_{r, τ z} (v z)`, preserves and reflects `C^n` regularity:
 `v` is recovered by flowing back from `τ z` to `r`. -/
 theorem contMDiff_timeDependentFlowOf_comp_iff [CompleteSpace E] {n : ℕ∞} (hn : 1 ≤ n)

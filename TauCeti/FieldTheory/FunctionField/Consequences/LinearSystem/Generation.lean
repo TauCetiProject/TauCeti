@@ -118,16 +118,8 @@ theorem adjoin_div_riemannRochSpace_eq_top (hF : IsFunctionField k F)
     (hex : IsIntegrallyClosedIn k F) {D : Divisor k F}
     (hdeg : 2 * (genus k F : ℤ) + 1 ≤ degree D) {h : F} (hh0 : h ≠ 0) :
     adjoin k ((· / h) '' (riemannRochSpace D : Set F)) = ⊤ := by
-  set u : Fˣ := Units.mk0 h hh0
-  set D' := D + principal hF u
-  have hdegD' : degree D' = degree D := by
-    rw [map_add, degree_principal, add_zero]
-  refine top_le_iff.mp ((adjoin_riemannRochSpace_eq_top hF hex
-    (by rwa [hdegD'] : 2 * (genus k F : ℤ) + 1 ≤ degree D')).ge.trans ?_)
-  refine adjoin_le_iff.mpr fun v hv ↦ ?_
-  refine subset_adjoin k _ ⟨h * v, ?_, by simp [hh0]⟩
-  have := mul_mem_riemannRochSpace_sub_principal hF u hv
-  rwa [add_sub_cancel_right] at this
+  rw [← Units.val_mk0 hh0, image_div_riemannRochSpace hF]
+  exact adjoin_riemannRochSpace_eq_top hF hex (by rwa [map_add, degree_principal, add_zero])
 
 end Divisor
 

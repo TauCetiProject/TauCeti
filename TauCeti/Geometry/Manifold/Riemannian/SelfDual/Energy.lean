@@ -50,7 +50,10 @@ four-manifold a one-form `a` with `(da)⁺ = 0` is closed.
   self-dual, or anti-self-dual, forms.
 * `TauCeti.SmoothForm.eq_zero_of_selfDualPart_eq_zero`,
   `TauCeti.SmoothForm.eq_zero_of_antiSelfDualPart_eq_zero`: a compactly supported exact form with
-  vanishing self-dual, or anti-self-dual, part is zero.
+  vanishing self-dual, or anti-self-dual, part is zero; in particular a compactly supported
+  exact form that is self-dual, or anti-self-dual, is zero
+  (`TauCeti.SmoothForm.eq_zero_of_mem_exactForms_of_mem_selfDualForms`,
+  `TauCeti.SmoothForm.eq_zero_of_mem_exactForms_of_mem_antiSelfDualForms`).
 * `TauCeti.SmoothForm.integralTopForm_inner_smul_riemannianVolumeForm_eq_poincarePairing`: for a
   closed form `φ` and a compactly supported closed self-dual form `γ`, `∫_M ⟨φ, γ⟩ vol` is the
   Poincaré pairing of their de Rham classes, so it depends only on the class of `φ`.
@@ -236,6 +239,20 @@ theorem eq_zero_of_antiSelfDualPart_eq_zero
     {β : SmoothForm I M ℝ k} (hβ : β ∈ exactForms I M k)
     (hc : β ∈ compactlySupportedForms I M k) (h : antiSelfDualPart o β = 0) : β = 0 :=
   eq_zero_of_selfDualPart_eq_zero (-o) hβ hc (by rwa [selfDualPart_neg_orientation])
+
+/-- On an oriented boundaryless Riemannian manifold of dimension `k + k`, a compactly
+supported exact self-dual `k`-form is zero. -/
+theorem eq_zero_of_mem_exactForms_of_mem_selfDualForms
+    {β : SmoothForm I M ℝ k} (hβ : β ∈ exactForms I M k)
+    (hc : β ∈ compactlySupportedForms I M k) (h : β ∈ selfDualForms o) : β = 0 :=
+  eq_zero_of_antiSelfDualPart_eq_zero o hβ hc (antiSelfDualPart_eq_zero_of_mem_selfDualForms o h)
+
+/-- On an oriented boundaryless Riemannian manifold of dimension `k + k`, a compactly
+supported exact anti-self-dual `k`-form is zero. -/
+theorem eq_zero_of_mem_exactForms_of_mem_antiSelfDualForms
+    {β : SmoothForm I M ℝ k} (hβ : β ∈ exactForms I M k)
+    (hc : β ∈ compactlySupportedForms I M k) (h : β ∈ antiSelfDualForms o) : β = 0 :=
+  eq_zero_of_selfDualPart_eq_zero o hβ hc (selfDualPart_eq_zero_of_mem_antiSelfDualForms o h)
 
 /-- **The self-dual part of an exact form is orthogonal to the closed self-dual forms**: on an
 oriented boundaryless Riemannian manifold of dimension `k + k`, for an exact

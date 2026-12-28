@@ -44,7 +44,8 @@ It also records a perturbation bound for quotients, `|x / a - y / b| ≤ 2 (e + 
 profiles `2 t / (t² + ρ²)` of two scales `t` and `r` outside the radius `r`, and the clearing
 bound `a * b ≤ 1` from `a ≤ (1 + b)⁻¹` for `0 ≤ b`, the identity `min 1 y * max 1 y⁻¹ = 1` for
 `0 < y`, and an error-budget bound: if `0 ≤ ε`, `0 < K` and `K` dominates `a + b` then
-`ε / (2 K) * a + b * (ε / (2 K)) ≤ ε / 2`. It also records the absorption bound
+`ε / (2 K) * a + b * (ε / (2 K)) ≤ ε / 2`, with its consequence `a x ≤ r / 2` for
+`x ≤ r / (2 (a + 1))`. It also records the absorption bound
 `C (K₀ + N) ≤ 2 C (1 + γ) (K + N)` from `K₀ + N = K + γ N + 2 β e H`, `H ≤ C (K₀ + N)` and
 `2 C β e H ≤ H / 2`, together with the bookkeeping bound
 `C (M + N P + N) ≤ C (1 + P) (M + N)` for nonnegative `C`, `M` and `P`.
@@ -94,8 +95,11 @@ For `0 < ε` and a natural number `n` there is a radius `0 < r ≤ ε` with `n r
 `r = ε / (n + 1)`; with `n` the dimension, this picks a cube of side `2 r` inside a ball of
 radius `ε`.
 
+An entrywise bound `|A| ≤ C` gives the weighted Young bound `|A * u * v| ≤ C / 2 * (u² + v²)`.
+
 ## Main results
 
+* `TauCeti.abs_mul_mul_le_half_mul_add_sq_of_abs_le`: weighted Young's inequality.
 * `TauCeti.mul_le_iff_bounds`: characterize `a * t ≤ b` by the lower or upper bound on `t`
   determined by the sign of `a`, including the zero-coefficient case.
 * `TauCeti.le_of_forall_mem_Ioc_mul_le`: if `a ≤ m + ε * C` for every `ε ∈ (0, δ₀]`, then
@@ -108,6 +112,8 @@ radius `ε`.
   `f + εw` to `f` when `w` is bounded above.
 * `TauCeti.one_div_add_one_div_le_two_div`: for `0 < b ≤ c`, the sum `1 / b + 1 / c` is at most
   `2 / b`.
+* `TauCeti.lt_add_div_two_iff_sub_add_sub_pos`: a midpoint `(a + b) / 2` exceeds `θ` exactly when
+  `(a - θ) + (b - θ)` is positive.
 * `TauCeti.le_of_sq_div_sub_sq_div_le`: an upper bound on `a` from `a ≤ R + b` and an upper bound
   on `b² / (2τ) - a² / (2τ₀)`, for `0 < τ < τ₀`.
 * `TauCeti.pos_of_mem_Ioo_neg_one_div`: if `t ∈ (-1 / s, 1 / s)` then `0 < s`.
@@ -131,6 +137,8 @@ radius `ε`.
 * `TauCeti.nonneg_of_le_div_pow`: `0 ≤ A` from `0 ≤ a` and `a ≤ A / t ^ k` with `0 < t`.
 * `TauCeti.div_mul_add_mul_div_le_half`: `ε / (2 K) * a + b * (ε / (2 K)) ≤ ε / 2` when
   `0 ≤ ε`, `0 < K` and `a + b ≤ K`.
+* `TauCeti.mul_le_half_of_le_div`: `a * x ≤ r / 2` for `0 ≤ a`, `0 ≤ r` and
+  `x ≤ r / (2 (a + 1))`.
 * `TauCeti.inv_sub_le_two_div`: `(b - a)⁻¹ ≤ 2 / b` for `0 < b` and `2 a < b`.
 * `TauCeti.div_sub_mul_le_two_mul_div_sq`: `a / ((b - a) b) ≤ 2 a / b²` for `0 ≤ a` and
   `2 a < b`.
@@ -180,6 +188,30 @@ It records that if `P * q` is a positive natural number, then `1 / P ≤ q`
 public section
 
 namespace TauCeti
+
+/-- Translating by `a⁻¹ - 1` and scaling by a positive `a` preserves the strict unit bound. -/
+theorem mul_add_inv_sub_one_lt_one_iff {R : Type*} [Field R] [LinearOrder R]
+    [IsStrictOrderedRing R] {a : R} (ha : 0 < a) (t : R) :
+    a * (t + (a⁻¹ - 1)) < 1 ↔ t < 1 := by
+  have hscale : a * (t + (a⁻¹ - 1)) = a * (t - 1) + 1 := by
+    field_simp
+    ring
+  rw [hscale, add_lt_iff_neg_right, ← mul_zero a, mul_lt_mul_iff_right₀ ha, sub_neg]
+
+/-- A bound on a coefficient gives a quadratic bound on the absolute value of its product
+with two scalars. -/
+theorem abs_mul_mul_le_half_mul_add_sq_of_abs_le {R : Type*} [Field R] [LinearOrder R]
+    [IsStrictOrderedRing R] {A C : R} (u v : R) (hA : |A| ≤ C) :
+    |A * u * v| ≤ C / 2 * (u ^ 2 + v ^ 2) := by
+  have hquad : |u * v| ≤ (u ^ 2 + v ^ 2) / 2 := by
+    rw [abs_mul]
+    linarith only [two_mul_le_add_sq |u| |v|, sq_abs u, sq_abs v]
+  calc
+    _ = |A| * |u * v| := by rw [mul_assoc, abs_mul]
+    _ ≤ C * |u * v| := mul_le_mul_of_nonneg_right hA (abs_nonneg _)
+    _ ≤ C * ((u ^ 2 + v ^ 2) / 2) :=
+      mul_le_mul_of_nonneg_left hquad ((abs_nonneg A).trans hA)
+    _ = _ := by ring
 
 /-- For `0 < p ≤ q` and `2 ≤ q²`, the ratio `q / (q² - 1)` is at most `2 / p`. -/
 theorem div_sq_sub_one_le_two_div {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
@@ -403,6 +435,12 @@ theorem sub_mul_mul_one_add_sq_neg_of_lt {α : Type*} [Field α] [LinearOrder α
     mul_le_mul_of_nonneg_left (le_mul_of_one_le_left (by positivity) hc) hε.le
   nlinarith [mul_le_mul_of_nonneg_left h3 hε.le]
 
+/-- The midpoint `(a + b) / 2` exceeds `θ` exactly when the deviations `a - θ` and `b - θ` have a
+positive sum. -/
+theorem lt_add_div_two_iff_sub_add_sub_pos {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] {a b θ : K} : θ < (a + b) / 2 ↔ 0 < a - θ + (b - θ) := by
+  constructor <;> intro h <;> linarith
+
 /-- The normalized position `(c - a) / (b - a)` of a point `c ∈ [a, b]` lies in `[0, 1]`. For a
 degenerate interval `a = b` it is `0`. -/
 theorem sub_div_sub_mem_Icc {α : Type*} [Field α] [LinearOrder α] [IsStrictOrderedRing α]
@@ -468,6 +506,15 @@ theorem div_mul_add_mul_div_le_half {α : Type*} [Field α] [LinearOrder α]
     _ ≤ ε / (2 * K) * K :=
         mul_le_mul_of_nonneg_left (by linarith) (by positivity)
     _ = ε / 2 := by field_simp
+
+/-- If `x ≤ r / (2 (a + 1))` then `a x ≤ r / 2`, for `a, r ≥ 0`: a choice of `x` that absorbs an
+error term `a x` into half of the budget `r`. -/
+theorem mul_le_half_of_le_div {α : Type*} [Field α] [LinearOrder α] [IsStrictOrderedRing α]
+    {a r x : α} (ha : 0 ≤ a) (hr : 0 ≤ r) (hx : x ≤ r / (2 * (a + 1))) : a * x ≤ r / 2 := by
+  have h := div_mul_add_mul_div_le_half (a := 0) (b := a) (K := a + 1) hr (by positivity)
+    (by linarith)
+  rw [mul_zero, zero_add] at h
+  exact (mul_le_mul_of_nonneg_left hx ha).trans h
 
 /-- Beyond twice `a`, where `b - a ≥ b / 2`, the inverse `(b - a)⁻¹` is at most `2 / b`. -/
 theorem inv_sub_le_two_div {α : Type*} [Field α] [LinearOrder α] [IsStrictOrderedRing α]

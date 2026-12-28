@@ -118,10 +118,9 @@ theorem exists_restrict_eq_and_adjoin_simple_eq_top [IsAlgClosed k]
     simp only at hPa
     simp [hPa, ha₀, ha₁]
   -- Every place of `F` has degree one, hence relative degree one over `k(t)`.
-  have hf : Place.relativeDegree k (RatFunc k) P = 1 := by
-    have h := Place.degree_eq_degree_restrict_mul_relativeDegree k (RatFunc k) P
-    rw [P.degree_eq_one_of_isAlgClosed_of_isFunctionField hF] at h
-    exact Nat.eq_one_of_mul_eq_one_left h.symm
+  have hf : Place.relativeDegree k (RatFunc k) P = 1 :=
+    Place.relativeDegree_eq_one_of_degree_eq_one k (RatFunc k)
+      (P.degree_eq_one_of_isAlgClosed_of_isFunctionField hF)
   obtain ⟨z, hz⟩ := h.exists_ord_neg_and_adjoin_simple_eq_top hP hf
   exact ⟨P, z, hPa, hz⟩
 
@@ -164,10 +163,8 @@ theorem existsUnique_laurentCoeff_eq_one_and_adjoin_simple_eq_top (h : IsAlgebra
     (P.ord_le_of_laurentCoeff_ne_zero hP ht (h1 ▸ one_ne_zero)).trans_lt (by omega)
   have hunmarked : P.restrict k (RatFunc k) ∉ Place.zeroOneInfty k := by simp [hPa, ha₀, ha₁]
   -- A rational place over the rational place `t = a` has relative degree one.
-  have hf : Place.relativeDegree k (RatFunc k) P = 1 := by
-    have hdeg := Place.degree_eq_degree_restrict_mul_relativeDegree k (RatFunc k) P
-    rw [hP] at hdeg
-    exact Nat.eq_one_of_mul_eq_one_left hdeg.symm
+  have hf : Place.relativeDegree k (RatFunc k) P = 1 :=
+    Place.relativeDegree_eq_one_of_degree_eq_one k (RatFunc k) hP
   exact Place.adjoin_simple_eq_top_of_forall_ne_ord_nonneg (IsFunctionField.ratFunc k)
     (h.ramificationIdx_eq_one hunmarked) hf hord hreg
 

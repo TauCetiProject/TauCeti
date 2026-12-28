@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
-public import TauCeti.Topology.VectorBundle.Section
+public import TauCeti.Topology.VectorBundle.Section.Basic
 
 /-!
 # Reconstructing sections in a vector-bundle frame

@@ -144,6 +144,24 @@ private theorem sum_mul_repr_mem_integers [DecidableEq C] {κ : Type*} (b : Modu
     simpa only [Subring.smul_def, Pi.smul_apply, smul_eq_mul, mul_assoc, ← Finset.mul_sum] using
       mul_mem a.property h
 
+/-- Let `L` be the `ℤ`-span of a basis `b` of `ℚ^C`. If a vector integral at `ι` has coordinates
+`∑ⱼ aⱼ rⱼ`, with complex `aⱼ` and rational vectors `rⱼ`, then `∑ⱼ aⱼ (b.repr rⱼ k)`, its `k`th
+coordinate in the basis `b`, is integral at `ι`. -/
+theorem sum_mul_repr_mem_integers_of_mem_integralVectors {κ n : Type*} [Fintype n]
+    (b : Module.Basis κ ℚ (C → ℚ)) (hb : span ℤ (Set.range b) = L) {ι : PrimePadicIso} {x : V}
+    (hx : x ∈ (ofLattice lift coord G hpos hinner L hL).integralVectors ι) {a : n → ℂ}
+    {r : n → C → ℚ} (hxr : coord (lift x) = ∑ j, a j • fun c ↦ (r j c : ℂ)) (k : κ) :
+    ∑ j, a j * (b.repr (r j) k : ℂ) ∈ ι.integers := by
+  classical
+  rw [mem_integralVectors_ofLattice_iff, hxr, ← hb] at hx
+  -- The coordinate of `∑ⱼ aⱼ rⱼ` is the combination of the coordinates of the `rⱼ`.
+  have hsum : ∑ i, (∑ j, a j • fun c ↦ (r j c : ℂ)) i * (b.repr (Pi.single i 1) k : ℂ) =
+      ∑ j, a j * (b.repr (r j) k : ℂ) := by
+    simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Finset.sum_mul, mul_assoc]
+    rw [Finset.sum_comm]
+    exact Finset.sum_congr rfl fun j _ ↦ by rw [← Finset.mul_sum, sum_ratCast_mul_repr]
+  exact hsum ▸ sum_mul_repr_mem_integers b ι k hx
+
 /-- If `L` is the `ℤ`-span of a basis of `ℚ^C`, a vector with rational coordinates is integral at
 every pair exactly when its coordinates lie in `L`. -/
 theorem forall_mem_integralVectors_ofLattice_iff {κ : Type*} (b : Module.Basis κ ℚ (C → ℚ))

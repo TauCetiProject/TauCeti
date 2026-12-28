@@ -50,7 +50,7 @@ infinity, to a smooth map of the Riemann sphere, pseudoholomorphic for the froze
 whose class in `π₂(M)` has symplectic area between the quantum and the mass lost at its bubbling
 point (`exists_pos_forall_exists_sphereIntegral_mem_Icc_cappedComparison_longNeck`, in the same
 namespace, from
-`IsNondegenerate.exists_rescale_sphereIntegral_mem_Icc_of_mul_norm_mvfderiv_sq_le` in
+`IsNondegenerate.exists_rescale_sphereIntegral_mem_Icc_of_forall_eq` in
 `TauCeti.SmoothTwoForm`).
 
 ## Main results
@@ -665,15 +665,14 @@ theorem exists_pos_forall_exists_sphereIntegral_mem_Icc_cappedComparison_longNec
     hsum, hbub, hbub'⟩ := h hΩ hΩD hΩ' hΩ'D hΩ'q hR2 hRT hu hfl hA harea
   refine ⟨φ, Z, Z', v, v', m, m', hφ, hZ, hconc, hvC, hv, hvp, hvd, hvfl, hvint, hδm, hm, hcap,
     hsum, fun z hz ↦ ?_, fun q z hz ↦ ?_⟩
-  -- Each bubble is holomorphic for a frozen capped structure, smooth and uniformly tamed by `ω`.
-  · exact hω.exists_rescale_sphereIntegral_mem_Icc_of_mul_norm_mvfderiv_sq_le hωc
+  -- Each bubble is holomorphic for a frozen capped structure, smooth and tamed by `ω`.
+  · exact hω.exists_rescale_sphereIntegral_mem_Icc_of_forall_eq hωc
       (fun x ↦ hω.tames_iff.1 (h₀.tames_cappedAlmostComplex J hJ 1 T _) x)
-      (h₀.cappedAlmostComplex J hJ 1 T _).almostComplexStructureAt_apply he he_inj hc
-      (hJcT z (hΩD (hZ hz))) (hκ z) (u := fun n ↦ u (φ n)) (k := (⊤ : ℕ∞)) (by simp) (hbub z hz)
-  · exact hω.exists_rescale_sphereIntegral_mem_Icc_of_mul_norm_mvfderiv_sq_le hωc
+      (h₀.cappedAlmostComplex J hJ 1 T _).almostComplexStructureAt_apply (hκ z)
+      (u := fun n ↦ u (φ n)) (k := (⊤ : ℕ∞)) (by simp) (hbub z hz)
+  · exact hω.exists_rescale_sphereIntegral_mem_Icc_of_forall_eq hωc
       (fun x ↦ hω.tames_iff.1 (h₀.tames_cappedAlmostComplex J hJ 1 0 _) x)
-      (h₀.cappedAlmostComplex J hJ 1 0 _).almostComplexStructureAt_apply he he_inj hc
-      (hJc q z (hΩ'D q ((hcap q).1 hz))) (hκ' q z)
+      (h₀.cappedAlmostComplex J hJ 1 0 _).almostComplexStructureAt_apply (hκ' q z)
       (u := fun n ↦ u (φ n) ∘ realChart (q.endShift (R (φ n) - 1))) (k := (⊤ : ℕ∞)) (by simp)
       (hbub' q z hz)
 

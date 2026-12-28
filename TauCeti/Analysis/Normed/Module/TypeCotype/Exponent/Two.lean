@@ -189,6 +189,20 @@ theorem cotypeAt_two_two_le (hν : MemLp id 2 ν) (h0 : ∫ z, z ∂ν = 0) :
   · simp [hx]
   · simpa using (ENNReal.mul_div_mul_right 1 _ hx ENNReal.ofReal_ne_top).le
 
+/-- At exponent and moment two, an inner product space has uniform type constant at most
+the scalar `L²` norm of a centered law. The zero space is allowed. -/
+theorem tau_two_two_le (hν : MemLp id 2 ν) (h0 : ∫ z, z ∂ν = 0) :
+    tau H ν 2 2 ≤ eLpNorm id 2 ν := by
+  rw [tau_def]
+  exact iSup_le fun _ ↦ typeAt_two_two_le hν h0
+
+/-- At exponent and moment two, an inner product space has uniform cotype constant at most
+the reciprocal scalar `L²` norm of a centered law. The zero space is allowed. -/
+theorem cot_two_two_le (hν : MemLp id 2 ν) (h0 : ∫ z, z ∂ν = 0) :
+    cot H ν 2 2 ≤ (eLpNorm id 2 ν)⁻¹ := by
+  rw [cot_def]
+  exact iSup_le fun _ ↦ cotypeAt_two_two_le hν h0
+
 /-- On a nonzero inner product space, the fixed-length type constant at exponent and moment two
 is the `L²` norm `eLpNorm id 2 ν` of a centered law, at every positive length. -/
 theorem typeAt_two_two [Nontrivial H] (hν : MemLp id 2 ν) (h0 : ∫ z, z ∂ν = 0) (hn : n ≠ 0) :
@@ -208,17 +222,13 @@ theorem cotypeAt_two_two [Nontrivial H] (hν : MemLp id 2 ν) (h0 : ∫ z, z ∂
 exponent and moment two is the `L²` norm `eLpNorm id 2 ν` of a centered law. -/
 theorem tau_two_two [Nontrivial H] (hν : MemLp id 2 ν) (h0 : ∫ z, z ∂ν = 0) :
     tau H ν 2 2 = eLpNorm id 2 ν := by
-  refine le_antisymm ?_ (eLpNorm_le_tau two_ne_zero)
-  rw [tau_def]
-  exact iSup_le fun _ ↦ typeAt_two_two_le hν h0
+  exact le_antisymm (tau_two_two_le hν h0) (eLpNorm_le_tau two_ne_zero)
 
 /-- **Hilbert cotype constant.** On a nonzero inner product space, the optimal cotype constant at
 exponent and moment two is the reciprocal of the `L²` norm `eLpNorm id 2 ν` of a centered law. -/
 theorem cot_two_two [Nontrivial H] (hν : MemLp id 2 ν) (h0 : ∫ z, z ∂ν = 0) :
     cot H ν 2 2 = (eLpNorm id 2 ν)⁻¹ := by
-  refine le_antisymm ?_ (inv_eLpNorm_le_cot two_ne_zero)
-  rw [cot_def]
-  exact iSup_le fun _ ↦ cotypeAt_two_two_le hν h0
+  exact le_antisymm (cot_two_two_le hν h0) (inv_eLpNorm_le_cot two_ne_zero)
 
 end Hilbert
 

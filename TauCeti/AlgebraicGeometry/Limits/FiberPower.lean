@@ -11,6 +11,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.TensorPow
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
+import TauCeti.AlgebraicGeometry.Geometrically.Integral.Over
 import TauCeti.AlgebraicGeometry.Morphisms.OverTensorUnit
 
 /-!
@@ -153,7 +154,7 @@ instance geometricallyIntegral_tensorPow_hom {S : Scheme.{u}} {X : Over S}
     rw [tensorPow_zero]
     exact geometricallyIntegral_tensorUnit_hom S
   | succ n ih =>
-    rw [tensorPow_succ, Over.tensorObj_hom]
-    exact GeometricallyIntegral.pullback_fst_comp X.hom (tensorPow X n).hom
+    rw [tensorPow_succ]
+    infer_instance
 
 end TauCeti.AlgebraicGeometry

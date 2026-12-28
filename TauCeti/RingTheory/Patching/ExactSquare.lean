@@ -41,6 +41,7 @@ Neither `R → R₁` nor `R → R₂` is assumed to be flat.
 ## Main results
 
 * `TauCeti.exactSquare_self`: the identity square of a ring is exact.
+* `TauCeti.ExactSquare.symm`: the two sides of an exact square can be exchanged.
 * `TauCeti.exactSquare_of_isCoprime`: for coprime `f g : R`, the Zariski square
   `R → R[1/f]`, `R[1/g] → R[1/(fg)]` is exact. This is the sheaf condition of the structure
   sheaf for the cover of `Spec R` by `D(f)` and `D(g)`.
@@ -60,7 +61,7 @@ Neither `R → R₁` nor `R → R₂` is assumed to be flat.
 
 * K. S. Kedlaya, R. Liu, *Relative p-adic Hodge theory: foundations*, Astérisque 371 (2015),
   Definition 1.3.7 ([arXiv:1301.0792](https://arxiv.org/abs/1301.0792)).
-* [The Stacks Project, Section 15.92](https://stacks.math.columbia.edu/tag/0BNI), glueing pairs.
+* [The Stacks Project, Tag 0BNI](https://stacks.math.columbia.edu/tag/0BNI), glueing pairs.
 -/
 
 public section
@@ -104,6 +105,17 @@ theorem ExactSquare.exists_algebraMap_eq_iff (h : ExactSquare R R₁ R₂ L) (a 
       algebraMap R₁ L a = algebraMap R₂ L b := by
   rw [← sub_eq_zero, h.exact (a, b)]
   simp [Prod.ext_iff]
+
+/-- The two sides of an exact square can be exchanged. -/
+protected theorem ExactSquare.symm (h : ExactSquare R R₁ R₂ L) : ExactSquare R R₂ R₁ L where
+  injective := Prod.swap_injective.comp h.injective
+  exact x := by
+    simp only [Set.mem_range, Prod.ext_iff, sub_eq_zero]
+    rw [eq_comm, ← h.exists_algebraMap_eq_iff x.2 x.1]
+    simp only [and_comm]
+  surjective y := by
+    obtain ⟨x, hx⟩ := h.surjective (-y)
+    exact ⟨x.swap, by simpa using congr_arg Neg.neg hx⟩
 
 variable (R) in
 /-- The identity square of a commutative ring is exact. -/
@@ -274,7 +286,7 @@ variable {R R' R₂ L : Type*} [CommRing R] [CommRing R'] [CommRing R₂] [CommR
   {f : R} [IsLocalization.Away f R₂] (M : Type*) [AddCommGroup M] [Module R M]
 
 /-- Over an exact square `R → R'`, `R_f → L`, every `f`-power torsion element `t` of
-`R' ⊗[R] M` is `1 ⊗ m` for an `f`-power torsion element `m` of `M` (Stacks, Lemma 15.92.10).
+`R' ⊗[R] M` is `1 ⊗ m` for an `f`-power torsion element `m` of `M` (Stacks, Tag 0BNW).
 For a glueing pair the overlap `L` is a localization `R'_f`. -/
 theorem ExactSquare.surjOn_torsion' (h : ExactSquare R R' R₂ L) :
     Set.SurjOn (TensorProduct.mk R R' M 1) (Submodule.torsion' R M (Submonoid.powers f))

@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Group.Action.Pointwise.Set.Basic
 public import Mathlib.Data.Fintype.Prod
 public import Mathlib.GroupTheory.FreeGroup.Orbit
 public import TauCeti.GroupTheory.FreeGroup.Reduce
+import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
+import Mathlib.Logic.Equiv.Bool
 
 /-!
 # Free group elements sorted by the first letter of their reduced word
@@ -50,6 +53,9 @@ in a product of powers of two distinct generators.
 * `FreeGroup.iUnion_startsWith`: the sets `startsWith w` cover exactly the nontrivial elements.
 * `FreeGroup.card_filter_head?_toWord_eq`: exactly one letter has its inverse at the start of a
   nontrivial element, and none for `1`.
+* `FreeGroup.sum_apply_norm_mk_singleton_mul`, `FreeGroup.sum_apply_norm_mul_mk_singleton`: of the
+  `2 |α|` neighbours of `g ≠ 1` one is shorter by one and the others longer by one, summed against
+  any function of the word length.
 * `FreeGroup.mk_singleton_mul_mem_startsWith_iff`: `w * g` starts with `w` exactly when `g` does
   not start with `w⁻¹`.
 * `FreeGroup.mk_singleton_smul_startsWith`: `w • startsWith w⁻¹` is the complement of
@@ -143,6 +149,49 @@ theorem card_filter_head?_toWord_eq [Fintype α] (g : FreeGroup α) :
     refine ⟨fun hx ↦ ?_, fun hx ↦ by simpa [hx] using hw⟩
     have h := not_imp_comm.1 startsWith.disjoint_iff_ne.2 (Set.not_disjoint_iff.2 ⟨g, hx, hw⟩)
     simp [← h]
+
+open Finset in
+/-- **Word lengths of the neighbours, multiplying on the left.** Of the `2 |α|` neighbours
+`mk [x] * g` of `g` in the Cayley tree, for `g ≠ 1` exactly one is shorter than `g` by one and the
+other `2 |α| - 1` are longer by one, while all `2 |α|` neighbours of `1` have length one. So the sum
+of any function of the word length over the neighbours is determined by `norm g` and whether
+`g = 1`. -/
+theorem sum_apply_norm_mk_singleton_mul [Fintype α] {M : Type*} [AddCommMonoid M] (f : ℕ → M)
+    (g : FreeGroup α) :
+    ∑ x : α × Bool, f (norm (mk [x] * g)) =
+      if g = 1 then (2 * Fintype.card α) • f 1
+      else f (norm g - 1) + (2 * Fintype.card α - 1) • f (norm g + 1) := by
+  simp_rw [norm_mk_singleton_mul, apply_ite f]
+  rw [Finset.sum_ite, sum_const, sum_const, card_filter_head?_toWord_eq]
+  have h := card_filter_add_card_filter_not (s := (univ : Finset (α × Bool)))
+    (fun x ↦ g.toWord.head? = some (x.1, !x.2))
+  rw [card_filter_head?_toWord_eq, card_univ, Fintype.card_prod, Fintype.card_bool] at h
+  split_ifs at h ⊢ with hg
+  · subst hg
+    rw [zero_nsmul, zero_add, norm_one]
+    congr 1
+    omega
+  · rw [one_nsmul]
+    congr 2
+    omega
+
+open Finset in
+/-- **Word lengths of the neighbours, multiplying on the right.** Of the `2 |α|` neighbours
+`g * mk [x]` of `g`, for `g ≠ 1` exactly one is shorter than `g` by one and the other `2 |α| - 1`
+are longer by one, while all `2 |α|` neighbours of `1` have length one. This is the step of the
+random walk on the free group that multiplies its position on the right by a uniform letter. -/
+theorem sum_apply_norm_mul_mk_singleton [Fintype α] {M : Type*} [AddCommMonoid M] (f : ℕ → M)
+    (g : FreeGroup α) :
+    ∑ x : α × Bool, f (norm (g * mk [x])) =
+      if g = 1 then (2 * Fintype.card α) • f 1
+      else f (norm g - 1) + (2 * Fintype.card α - 1) • f (norm g + 1) := by
+  have key (x : α × Bool) : norm (g * mk [x]) = norm (mk [(x.1, !x.2)] * g⁻¹) := by
+    rw [← norm_inv_eq, mul_inv_rev, inv_mk_singleton]
+  simp_rw [key]
+  rw [Fintype.sum_equiv (.prodCongr (.refl α) Equiv.boolNot)
+    (fun x ↦ f (norm (mk [(x.1, !x.2)] * g⁻¹))) (fun x ↦ f (norm (mk [x] * g⁻¹)))
+    fun _ ↦ by simp [Prod.map_apply', Equiv.boolNot_apply], sum_apply_norm_mk_singleton_mul]
+  simp only [inv_eq_one, norm_inv_eq]
 
 end Partition
 

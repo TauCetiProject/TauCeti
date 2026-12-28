@@ -5,13 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.DegreeWeight
 public import TauCeti.QuantumGroups.HalfAlgebra.InverseBraiding
 public import TauCeti.QuantumGroups.HalfAlgebra.Serre.Antipode
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Grading
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.InverseHalves
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Kashiwara.Basic
 
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
-import TauCeti.LinearAlgebra.Finsupp.LinearCombination
+import TauCeti.Data.Finsupp.Weight
+import TauCeti.LinearAlgebra.Finsupp.LinearCombination.NatCast
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Decomposition
 
 /-!
@@ -38,6 +40,10 @@ which fixes every `θᵢ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.kashiwaraEquiv_negativeHalf_of_mem_halfGradedPiece`,
   `TauCeti.QuantizedEnvelopingAlgebra.kashiwaraEquiv_positiveHalf_of_mem_halfGradedPiece`: the
   automorphism `Eᵢ ↦ Kᵢ⁻¹ Eᵢ`, `Fᵢ ↦ Fᵢ Kᵢ` on the homogeneous elements of the two halves.
+* `TauCeti.QuantizedEnvelopingAlgebra.kashiwaraEquiv_negativeHalfInv`: this automorphism sends `x⁻`
+  to `κ(x)`, where `x⁻` is written with `negativeHalfInv` on the source of `κ`.
+* `TauCeti.QuantizedEnvelopingAlgebra.kashiwaraEquiv_mem_range_kashiwaraEmbedding_iff`: this
+  automorphism sends exactly the elements of `U⁻` into the image of `κ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.kashiwaraEmbedding_of_mem_halfGradedPiece`: the degree
   formula.
 * `TauCeti.QuantizedEnvelopingAlgebra.kashiwaraEmbedding_injective`: `κ` is injective.
@@ -82,15 +88,14 @@ lemma kashiwaraExponent_zero : D.kashiwaraExponent 0 = 0 := by
 /-- The exponent of a sum: `c(μ + ν) = c(μ) + c(ν) - (μ, ν)`. -/
 lemma kashiwaraExponent_add (μ ν : ι →₀ ℕ) :
     D.kashiwaraExponent (μ + ν) = D.kashiwaraExponent μ + D.kashiwaraExponent ν -
-      D.pairing (Finsupp.linearCombination ℤ D.root
-        (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) μ)) (D.degreeTorus ν) := by
+      D.pairing (D.degreeWeight μ) (D.degreeTorus ν) := by
   have hμ := D.toSymmetrizableDatum.two_dvd_braidedAntipodeSquareExponent
     (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) μ)
   have hν := D.toSymmetrizableDatum.two_dvd_braidedAntipodeSquareExponent
     (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν)
-  rw [kashiwaraExponent_def, kashiwaraExponent_def, kashiwaraExponent_def, map_add,
+  simp only [kashiwaraExponent_def, map_add,
     D.toSymmetrizableDatum.braidedAntipodeSquareExponent_add,
-    D.pairing_linearCombination_root_degreeTorus]
+    ← D.linearCombination_root_mapRange_natCast, D.pairing_linearCombination_root_degreeTorus]
   omega
 
 /-- Adding a simple root changes the exponent by `c(αᵢ + ν) = c(ν) - (αᵢ, ν)`. -/
@@ -105,22 +110,17 @@ lemma kashiwaraExponent_single_add (i : ι) (ν : ι →₀ ℕ) :
 lemma two_mul_kashiwaraExponent (ν : ι →₀ ℕ) :
     2 * D.kashiwaraExponent ν =
       2 * Finsupp.linearCombination ℕ (fun i => (D.symmetrizer i : ℤ)) ν -
-        D.pairing (Finsupp.linearCombination ℤ D.root
-          (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν)) (D.degreeTorus ν) := by
+        D.pairing (D.degreeWeight ν) (D.degreeTorus ν) := by
   have hdvd := D.toSymmetrizableDatum.two_dvd_braidedAntipodeSquareExponent
     (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν)
-  rw [kashiwaraExponent_def, mul_neg, Int.mul_ediv_cancel' hdvd,
-    SymmetrizableDatum.braidedAntipodeSquareExponent_def,
-    D.pairing_linearCombination_root_degreeTorus, toSymmetrizableDatum_symmetrizer]
-  have hmap : Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν =
-      ν.mapRange (algebraMap ℕ ℤ) (map_zero _) := by
-    ext
-    simp
+  rw [kashiwaraExponent_def, mul_neg, Int.mul_ediv_cancel' hdvd]
+  simp only [SymmetrizableDatum.braidedAntipodeSquareExponent_def,
+    ← D.linearCombination_root_mapRange_natCast, D.pairing_linearCombination_root_degreeTorus,
+    toSymmetrizableDatum_symmetrizer]
   have hwt : Finsupp.weight (fun i => (D.symmetrizer i : ℤ))
       (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν) =
       Finsupp.linearCombination ℕ (fun i => (D.symmetrizer i : ℤ)) ν := by
-    rw [hmap, Finsupp.weight_apply, ← Finsupp.linearCombination_apply,
-      Finsupp.linearCombination_mapRange_algebraMap]
+    rw [Finsupp.weight_eq_linearCombination, Finsupp.linearCombination_mapRange_natCast]
   rw [hwt]
   ring
 
@@ -168,7 +168,7 @@ theorem kashiwaraEquiv_negativeHalf_of_mem_halfGradedPiece {ν : ι →₀ ℕ}
       exact GradedAlgebra.prod_mem_wordSpan _ _ l
     have hk := k_mul_of_mem_gradedPiece (D.simpleTorus i) (negativeHalf_mem_gradedPiece hx)
     rw [map_neg, map_neg, LinearMap.neg_apply,
-      D.pairing_linearCombination_root_simpleTorus] at hk
+      D.linearCombination_root_mapRange_natCast, D.pairing_degreeWeight_simpleTorus] at hk
     simp only [map_mul, ih, negativeHalf_generator, kashiwaraEquiv_f, normalizedF_def,
       D.kashiwaraExponent_single_add, D.degreeTorus_add, D.degreeTorus_single, one_smul,
       k_add, simpleK_def, sub_eq_add_neg, zpow_add₀ hq]
@@ -252,6 +252,28 @@ theorem kashiwaraEmbedding_apply (hq : q ≠ 0)
     kashiwaraEmbedding D hq x = kashiwaraEquiv D q (negativeHalf D q
       ((halfEquivInv (cartanBraiding_symm D q) (cartanBraiding_symm D q⁻¹)
         (cartanBraiding_inv_mul_cancel D hq)).symm x)) := (rfl)
+
+/-- The automorphism `Eᵢ ↦ Kᵢ⁻¹ Eᵢ`, `Fᵢ ↦ Fᵢ Kᵢ` sends `x⁻` to `κ(x)`, where `x ↦ x⁻` is the map
+`θᵢ ↦ Fᵢ` on the half algebra of the bicharacter `q^(-(αᵢ, αⱼ))`. -/
+@[simp]
+theorem kashiwaraEquiv_negativeHalfInv (hq : q ≠ 0)
+    (x : Half (cartanBraiding D q⁻¹) (cartanBraiding_symm D q⁻¹)) :
+    kashiwaraEquiv D q (negativeHalfInv D hq x) = kashiwaraEmbedding D hq x := by
+  rw [kashiwaraEmbedding_apply, negativeHalfInv_apply]
+
+/-- The automorphism `Eᵢ ↦ Kᵢ⁻¹ Eᵢ`, `Fᵢ ↦ Fᵢ Kᵢ` sends `u` into the image of `κ` if and only if
+`u` is in the image `U⁻` of the half algebra under `θᵢ ↦ Fᵢ`. -/
+theorem kashiwaraEquiv_mem_range_kashiwaraEmbedding_iff (hq : q ≠ 0)
+    {u : QuantizedEnvelopingAlgebra D q} :
+    kashiwaraEquiv D q u ∈ (kashiwaraEmbedding D hq).range ↔ u ∈ (negativeHalf D q).range := by
+  rw [AlgHom.mem_range, AlgHom.mem_range]
+  constructor
+  · rintro ⟨x, hx⟩
+    exact ⟨_, (kashiwaraEquiv D q).injective ((kashiwaraEmbedding_apply D hq x).symm.trans hx)⟩
+  · rintro ⟨x, rfl⟩
+    exact ⟨halfEquivInv (cartanBraiding_symm D q) (cartanBraiding_symm D q⁻¹)
+      (cartanBraiding_inv_mul_cancel D hq) x, by
+        rw [kashiwaraEmbedding_apply, AlgEquiv.symm_apply_apply]⟩
 
 @[simp]
 theorem kashiwaraEmbedding_generator (hq : q ≠ 0) (i : ι) :

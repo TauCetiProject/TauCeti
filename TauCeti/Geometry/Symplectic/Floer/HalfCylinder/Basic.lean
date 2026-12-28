@@ -45,7 +45,9 @@ half-cylinder is bounded by `(1 + M²) / c` times the energy
   the actions of loops with vanishing defect converge to the action of their limit
   (`TauCeti.SymplecticForm.tendsto_hamiltonianAction_of_tendsto_integral_norm_sq_sliceDefect`);
 * the energy of `u` over `[b, ∞) × [0, 1]` is then `A_H(x) - A_H(u(b, ·))`
-  (`TauCeti.SymplecticForm.setLIntegral_floerEnergyDensity_Ici_eq_of_tendsto_hamiltonianAction`).
+  (`TauCeti.SymplecticForm.setLIntegral_floerEnergyDensity_Ici_eq_of_tendsto_hamiltonianAction`),
+  so an energy bound `E ≥ 0` confines all actions `A_H(u(s, ·))` to `[A_H(x) - E, A_H(x)]`
+  (`TauCeti.SymplecticForm.hamiltonianAction_mem_Icc_of_tendsto_hamiltonianAction`).
 
 The same holds at the negative end of a `C²` solution on the half-cylinder `s < a`, with
 `s → -∞`
@@ -195,6 +197,32 @@ theorem setLIntegral_floerEnergyDensity_Ici_eq_of_tendsto_hamiltonianAction
   ω.setLIntegral_floerEnergyDensity_Ici_eq_of_tendsto_hamiltonianAction_of_integral_eq hH hu
     (fun _ _ hs₁ h ↦ ω.integral_symplecticForm_deriv_eq_of_eqOn h fun s hs ↦ by
       simpa using hper s (hs₁.trans_le hs.1) 0) hJ hfloer hb hL
+
+/-- **The action window of a Floer half-cylinder.** Let `u` be a `C²` solution of the Floer equation
+on `(a, ∞) × [0, 1]` with `1`-periodic loops and tame almost complex structures, with energy at most
+`E` there. If the actions `A_H(u(s, ·))` tend to `L` as `s → ∞`, then for every `s > a` they lie in
+`[L - max E 0, L]`: the action increases with `s`, by at most the energy. -/
+theorem hamiltonianAction_mem_Icc_of_tendsto_hamiltonianAction
+    (hH : ContDiff ℝ 1 (uncurry H)) (hu : ContDiffOn ℝ 2 u (Ioi a ×ˢ univ))
+    (hper : ∀ s, a < s → Periodic (fun t ↦ u (s, t)) 1)
+    (hJ : ∀ z ∈ Ioi a ×ˢ Icc 0 1, ω.Tames (J z))
+    (hfloer : ∀ z ∈ Ioi a ×ˢ Icc 0 1, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
+      (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z : ℝ × ℝ →ₗ[ℝ] V))
+    {E L : ℝ} (hE : ∫⁻ z in Ioi a ×ˢ Icc 0 1,
+      ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) ≤ ENNReal.ofReal E)
+    (hL : Tendsto (fun s ↦ ω.hamiltonianAction H (fun t ↦ u (s, t))) atTop (𝓝 L))
+    {s : ℝ} (hs : a < s) :
+    ω.hamiltonianAction H (fun t ↦ u (s, t)) ∈ Icc (L - max E 0) L := by
+  have hmono := ω.monotoneOn_hamiltonianAction_of_floer isOpen_Ioi hH hu hper hJ hfloer
+  refine ⟨?_, ge_of_tendsto hL ((eventually_ge_atTop s).mono fun s' h ↦
+    hmono hs (hs.trans_le h) h)⟩
+  -- The energy over `[s, ∞) × [0, 1]` is the difference of the limit and the action at `s`.
+  have hle := (setLIntegral_floerEnergyDensity_Ici_eq_of_tendsto_hamiltonianAction hH hu hper hJ
+    hfloer hs hL).symm.le.trans
+      ((lintegral_mono_set (prod_mono (Ici_subset_Ioi.2 hs) subset_rfl)).trans hE)
+  rcases ENNReal.ofReal_le_ofReal_iff'.1 hle with h | h
+  · linarith [le_max_left E 0]
+  · linarith [le_max_right E 0]
 
 /-- **The action along loops with vanishing defect.** Let `H` be a `C¹` Hamiltonian and let `u` be
 `C¹` on the half-cylinder `s > a`, with loops in a compact set `K`. If the loops at `s_i > a`

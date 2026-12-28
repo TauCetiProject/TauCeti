@@ -42,11 +42,9 @@ theorem nonempty_iso_indecInjRep_src_simpleRep_kronecker :
   · exact h
   · obtain ⟨e⟩ := h
     have h := congrFun (dimVector_eq_of_iso e) tgt
-    rw [dimVector_indecInjRep, dimVector_simpleRep] at h
     simp at h
   · obtain ⟨e⟩ := h
     have h := congrFun (dimVector_eq_of_iso e) tgt
-    rw [dimVector_indecInjRep, dimVector_indecProjRep] at h
     simp at h
 
 /-- For the one-arrow quiver, the injective at the target is the source projective. -/
@@ -58,11 +56,9 @@ theorem nonempty_iso_indecInjRep_tgt_indecProjRep_kronecker :
     (indecomposable_indecInjRep_of_isAcyclic Quiver.Kronecker.isAcyclic tgt) with h | h | h
   · obtain ⟨e⟩ := h
     have h := congrFun (dimVector_eq_of_iso e) tgt
-    rw [dimVector_indecInjRep, dimVector_simpleRep] at h
     simp at h
   · obtain ⟨e⟩ := h
     have h := congrFun (dimVector_eq_of_iso e) src
-    rw [dimVector_indecInjRep, dimVector_simpleRep] at h
     simp at h
   · exact h
 

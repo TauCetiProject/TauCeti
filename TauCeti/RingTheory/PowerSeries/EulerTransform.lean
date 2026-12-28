@@ -70,6 +70,8 @@ calculation in these proofs uses the existing `PowerSeries.coeff_expand` and
 * `PowerSeries.hasProd_expand_invOneSubPow_one` and
   `PowerSeries.hasProd_expand_invOneSubPow_zpow_natCard_fiber`: the Euler product counting
   assignments of a given total weight, before and after grouping equal weights.
+* `PowerSeries.hasProd_invOfUnit_one_sub_X_pow_natCard_weight`: the same product written as
+  `∏ i, (1 - X ^ d i)⁻¹`, counting the `e : ι →₀ ℕ` of each weight for weights `d`.
 * `PowerSeries.multipliable_expand_invOneSubPow_zpow`: the integral Euler product exists
   for every exponent sequence.
 * `PowerSeries.hasProd_expand_invOneSubPow_zpow_iff`: an integral Euler product converges to `f`
@@ -171,6 +173,27 @@ theorem hasProd_expand_invOneSubPow_one (hm : ∀ n : ℕ, {c | (m c : ℕ) ≤ 
       (mk fun n ↦ (#((hm n).toFinset.weightedFinsuppAntidiag m n) : R)) := by
   simpa [coeff_prod_expand] using hasProd_expand hm (f := fun _ ↦ (↑(invOneSubPow R 1) : R⟦X⟧))
     (fun _ ↦ by rw [← coeff_zero_eq_constantCoeff_apply, coeff_invOneSubPow_one])
+
+/-- **Counting solutions of `∑ i, e i * d i = n` for infinitely many weights.** If the weights
+`d i` are positive and only finitely many of them are at most `n`, for each `n`, then the series
+whose `n`-th coefficient is the number of `e : ι →₀ ℕ` of weight `n` is the convergent product
+`∏ i, (1 - X ^ d i)⁻¹`. This restates `PowerSeries.hasProd_expand_invOneSubPow_one` with
+natural-number weights and `Nat.card` counts. -/
+theorem hasProd_invOfUnit_one_sub_X_pow_natCard_weight {d : ι → ℕ} (hd : ∀ i, d i ≠ 0)
+    (hfin : ∀ n, {i | d i ≤ n}.Finite) :
+    HasProd (fun i ↦ invOfUnit (1 - X ^ d i : R⟦X⟧) 1)
+      (mk fun n ↦ (Nat.card {e : ι →₀ ℕ // Finsupp.weight d e = n} : R)) := by
+  let w : ι → ℕ+ := fun i ↦ ⟨d i, Nat.pos_of_ne_zero (hd i)⟩
+  -- `(w i : ℕ)` is `d i` by the definition of `w`.
+  have hw (n : ℕ) : {i | (w i : ℕ) ≤ n}.Finite := hfin n
+  convert hasProd_expand_invOneSubPow_one (R := R) hw using 2 with i n
+  · have h := expand_invOneSubPow_zpow_natCast (R := R) (w i) (w i).ne_zero 1
+    rw [Nat.cast_one, zpow_one, pow_one] at h
+    exact h.symm
+  · funext n
+    rw [← Nat.card_eq_finsetCard]
+    exact congrArg _ (Nat.card_congr (Equiv.subtypeEquivRight fun e ↦
+      (mem_weightedFinsuppAntidiag_iff_weight_eq (m := w) fun i hi ↦ by simpa using hi).symm))
 
 /-- Grouping the geometric factors by weight gives the Euler product whose exponent at `r`
 is the number of indices of weight `r`. -/

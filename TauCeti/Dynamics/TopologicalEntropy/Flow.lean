@@ -9,7 +9,6 @@ public import Mathlib.Dynamics.Flow
 public import Mathlib.Dynamics.TopologicalEntropy.CoverEntropy
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 public import TauCeti.Dynamics.Flow.Basic
-import Mathlib.Topology.UniformSpace.HeineCantor
 import TauCeti.Data.EReal.Operations
 import TauCeti.Dynamics.Entropy.Equicontinuous
 import TauCeti.Dynamics.TopologicalEntropy.Inverse
@@ -44,8 +43,6 @@ time `0` is the identity, of entropy `0`.
 * `Flow.flowBowenEntourage_subset_dynEntourage` and
   `Flow.dynEntourage_subset_flowBowenEntourage`: comparison over the window `[0, n * r]` with `n`
   steps of the time-`r` map.
-* `TauCeti.exists_mem_uniformity_forall_mem_flow_mem_of_isCompact`: uniform equicontinuity of the
-  time-`u` maps for `u` in a compact set of times.
 * `TauCeti.dynEntourage_flow_subset`: the comparison of dynamical entourages of `ϕ s` and `ϕ t`.
 * `TauCeti.coverEntropy_flow_le`, `TauCeti.coverEntropyInf_flow_le`: for `0 < s` and `0 < t`, the
   entropy of `ϕ t` on any set is at most `t / s` times that of `ϕ s`.
@@ -87,21 +84,15 @@ theorem dynEntourage_flow_subset (ϕ : Flow ℝ X) {s t : ℝ} (ht : 0 < t) {U V
   intro j hj
   have hjt : (j : ℝ) * t < N * s :=
     (mul_lt_mul_of_pos_right (by exact_mod_cast hj) ht).trans_le hmN
-  have hs : 0 < s :=
-    pos_of_mul_pos_right ((by positivity : (0 : ℝ) ≤ j * t).trans_lt hjt) N.cast_nonneg
-  have hjt₀ : 0 ≤ (j : ℝ) * t / s := by positivity
-  set k := ⌊(j : ℝ) * t / s⌋₊
-  have hkN : k < N := (Nat.floor_lt hjt₀).2 ((div_lt_iff₀ hs).2 hjt)
-  have hks : (k : ℝ) * s ≤ j * t := (le_div_iff₀ hs).1 (Nat.floor_le hjt₀)
-  have hks' : (j : ℝ) * t < (k + 1) * s := (div_lt_iff₀ hs).1 (Nat.lt_floor_add_one _)
-  have hu : (j : ℝ) * t - k * s ∈ Icc 0 s := ⟨by linarith, by linarith⟩
-  have key : ∀ z, (ϕ t)^[j] z = ϕ (j * t - k * s) ((ϕ s)^[k] z) := by
-    intro z
-    rw [← ϕ.map_nsmul, ← ϕ.map_nsmul, nsmul_eq_mul, nsmul_eq_mul, ← ϕ.map_add]
-    congr 1
-    ring
-  rw [key, key]
-  exact hV _ _ (hxy k hkN) _ hu
+  have hjt₀ : (0 : ℝ) ≤ j * t := by positivity
+  have hs : 0 < s := pos_of_mul_pos_right (hjt₀.trans_lt hjt) N.cast_nonneg
+  obtain ⟨k, -, u, hu, hku, key⟩ :=
+    ϕ.exists_apply_eq_apply_iterate hs (N := 0) (t := j * t) (by simpa using hjt₀)
+  rw [nsmul_eq_mul] at hku
+  have hkN : k < N := by
+    exact_mod_cast lt_of_mul_lt_mul_right (by linarith [hu.1] : (k : ℝ) * s < N * s) hs.le
+  rw [← ϕ.map_nsmul, nsmul_eq_mul, key, key]
+  exact hV _ _ (hxy k hkN) _ (Ico_subset_Icc_self hu)
 
 /-- Minimal covers for `ϕ t` at `m` steps are no larger than those for `ϕ s` at `N` steps, under
 the hypotheses of `dynEntourage_flow_subset`. -/
@@ -158,31 +149,12 @@ section Compact
 
 variable [UniformSpace X] [CompactSpace X] (ϕ : Flow ℝ X)
 
-/-- On a compact uniform space, the time-`u` maps of a real flow for `u` in a compact set `K` of
-times are uniformly equicontinuous: every entourage `U` has an entourage `V` whose pairs stay in
-`U` under all of them. -/
-theorem exists_mem_uniformity_forall_mem_flow_mem_of_isCompact {K : Set ℝ} (hK : IsCompact K)
-    {U : SetRel X X} (hU : U ∈ 𝓤 X) :
-    ∃ V ∈ 𝓤 X, ∀ x y, (x, y) ∈ V → ∀ u ∈ K, (ϕ u x, ϕ u y) ∈ U := by
-  -- `(u, x) ↦ ϕ u x` is uniformly continuous on the compact set `K ×ˢ univ`.
-  have hc := (hK.prod isCompact_univ).uniformContinuousOn_of_continuous ϕ.cont'.continuousOn
-  -- Unfolding `UniformContinuousOn`: the pairs of points of `K ×ˢ univ` with `U`-close images
-  -- contain the trace on `K ×ˢ univ` of an entourage of `ℝ × X`, and that entourage contains the
-  -- (coordinate-reordered) product of an entourage `A` of `ℝ` and an entourage `B` of `X`.
-  have h := hc hU
-  rw [mem_map, mem_inf_principal, uniformity_prod_eq_prod, mem_map, mem_prod_iff] at h
-  obtain ⟨A, hA, B, hB, hAB⟩ := h
-  -- For `(x, y) ∈ B` and `u ∈ K`, the pair `((u, x), (u, y))` lies in that product,
-  -- because `(u, u) ∈ A`.
-  refine ⟨B, hB, fun x y hxy u hu ↦ ?_⟩
-  exact hAB (mk_mem_prod (refl_mem_uniformity hA) hxy) ⟨⟨hu, mem_univ x⟩, ⟨hu, mem_univ y⟩⟩
-
 /-- For a continuous flow on a compact uniform space and `0 < s`, `0 < t`, the topological entropy
 of `ϕ t` on any set is at most `t / s` times that of `ϕ s`. -/
 theorem coverEntropy_flow_le {s t : ℝ} (hs : 0 < s) (ht : 0 < t) (F : Set X) :
     coverEntropy (ϕ t) F ≤ ((t / s : ℝ) : EReal) * coverEntropy (ϕ s) F := by
   refine iSup₂_le fun U hU ↦ ?_
-  obtain ⟨V, hV, hVU⟩ := exists_mem_uniformity_forall_mem_flow_mem_of_isCompact ϕ
+  obtain ⟨V, hV, hVU⟩ := ϕ.exists_mem_uniformity_forall_mem_flow_mem_of_isCompact
     (isCompact_Icc : IsCompact (Icc 0 s)) hU
   exact (coverEntropyEntourage_flow_le ϕ hs ht hVU F).trans <|
     mul_le_mul_of_nonneg_left (coverEntropyEntourage_le_coverEntropy _ F hV)
@@ -193,7 +165,7 @@ topological entropy of `ϕ t` on any set is at most `t / s` times that of `ϕ s`
 theorem coverEntropyInf_flow_le {s t : ℝ} (hs : 0 < s) (ht : 0 < t) (F : Set X) :
     coverEntropyInf (ϕ t) F ≤ ((t / s : ℝ) : EReal) * coverEntropyInf (ϕ s) F := by
   refine iSup₂_le fun U hU ↦ ?_
-  obtain ⟨V, hV, hVU⟩ := exists_mem_uniformity_forall_mem_flow_mem_of_isCompact ϕ
+  obtain ⟨V, hV, hVU⟩ := ϕ.exists_mem_uniformity_forall_mem_flow_mem_of_isCompact
     (isCompact_Icc : IsCompact (Icc 0 s)) hU
   exact (coverEntropyInfEntourage_flow_le ϕ hs ht hVU F).trans <|
     mul_le_mul_of_nonneg_left (coverEntropyInfEntourage_le_coverEntropyInf _ F hV)

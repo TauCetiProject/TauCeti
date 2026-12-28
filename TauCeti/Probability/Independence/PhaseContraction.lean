@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.IdentDistribIndep
 import TauCeti.MeasureTheory.Function.LpSeminorm.PhaseContraction
+import TauCeti.Probability.IdentDistrib.Basic
 import TauCeti.Probability.Independence.Integration
 
 /-!
@@ -50,7 +51,6 @@ theorem iIndepFun.eLpNorm_sum_smul_eq_of_phase_invariant_except_one
     (hs : ∀ i, i ≠ j → ∀ a : 𝕜, ‖a‖ = 1 → IdentDistrib (fun ω ↦ a • Z i ω) (Z i) μ μ)
     {u : ι → 𝕜} (hu : ∀ i, ‖u i‖ = 1) (p : ℝ≥0∞) :
     eLpNorm (fun ω ↦ ∑ i, u i • Z i ω) p μ = eLpNorm (fun ω ↦ ∑ i, Z i ω) p μ := by
-  have := hind.isProbabilityMeasure
   have huj : u j ≠ 0 := by intro h; simpa [h] using hu j
   let v : ι → 𝕜 := fun i ↦ (u j)⁻¹ * u i
   have hid (i : ι) : IdentDistrib (Z i) (fun ω ↦ v i • Z i ω) μ μ := by
@@ -60,15 +60,7 @@ theorem iIndepFun.eLpNorm_sum_smul_eq_of_phase_invariant_except_one
     exact (hs i hij (v i) (by simp [v, norm_mul, norm_inv, hu])).symm
   have hjoint := IdentDistrib.pi hid hind
     (hind.comp _ fun i ↦ (continuous_const_smul (v i)).measurable)
-  -- Summation need only be measurable for the joint law; the ambient space may be
-  -- nonseparable. The identity map is strongly measurable for each marginal law.
-  have hsum : AEStronglyMeasurable (fun z : ι → E ↦ ∑ i, z i)
-      (μ.map fun ω i ↦ Z i ω) := by
-    rw [hind.map_fun_eq_pi_map (fun i ↦ (hZ i).aemeasurable)]
-    exact Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦
-      (hZ i).aestronglyMeasurable_id_map.comp_quasiMeasurePreserving
-        (measurePreserving_eval (fun i ↦ μ.map (Z i)) i).quasiMeasurePreserving
-  have heq := (hjoint.comp_of_aemeasurable hsum.aemeasurable).eLpNorm_eq p
+  have heq := (hjoint.finsetSum Finset.univ fun i _ ↦ hZ i).eLpNorm_eq p
   have hfactor : (fun ω ↦ ∑ i, u i • Z i ω) =
       u j • (fun ω ↦ ∑ i, v i • Z i ω) := by
     ext ω

@@ -121,7 +121,8 @@ private lemma nonempty_iso_twistingSheaf_iff_intersectionNumber {I : X.IdealShea
       LineBundleClass.intersectionNumber κ (e.hom ≫ I.subschemeι)
         (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹ = -1 := by
   rw [projectiveLine.nonempty_iso_twistingSheaf_iff, LineBundleClass.intersectionNumber_def,
-    LineBundleClass.pullback_inv, LineBundleClass.pullback_mk, projectiveLine.eulerDegree_inv,
+    LineBundleClass.pullback_inv, LineBundleClass.pullback_mk,
+    LineBundleClass.eulerDegree_inv_of_isIntegral κ,
     LineBundleClass.eulerDegree_mk, neg_inj]
 
 /-- **Exceptional curves of the first kind by their self-intersection.** The closed subscheme `E`

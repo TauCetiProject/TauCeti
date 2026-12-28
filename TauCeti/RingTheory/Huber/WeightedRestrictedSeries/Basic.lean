@@ -531,6 +531,13 @@ theorem mem_weightedSubring [NonarchimedeanRing A] {T : Fin k → Set A} {hT : I
     {R : Subring A} {f : weightedRestrictedSubring T hT} :
     f ∈ weightedSubring T hT R ↔ f ∈ weightedNhd T hT R.toAddSubgroup := (Iff.rfl)
 
+/-- The additive subgroup of `R⟨X⟩_T` consists of the series with the `R` bound on every
+coefficient. -/
+@[simp]
+theorem toAddSubgroup_weightedSubring [NonarchimedeanRing A] {T : Fin k → Set A}
+    {hT : IsWeightFamily T} {R : Subring A} :
+    (weightedSubring T hT R).toAddSubgroup = weightedNhd T hT R.toAddSubgroup := (rfl)
+
 /-- `R⟨X⟩_T` is monotone in `R`. -/
 theorem weightedSubring_mono [NonarchimedeanRing A] {T : Fin k → Set A} {hT : IsWeightFamily T}
     {R S : Subring A} (h : R ≤ S) : weightedSubring T hT R ≤ weightedSubring T hT S :=
@@ -652,6 +659,35 @@ theorem isOpen_weightedSubring [NonarchimedeanRing A] {T : Fin k → Set A} (hT 
     {R : Subring A} (hR : IsOpen (R : Set A)) :
     IsOpen (weightedSubring T hT R : Set (weightedRestrictedSubring T hT)) :=
   isOpen_weightedNhd hT (U := R.toAddSubgroup) hR
+
+/-- A weighted restricted power series is the sum of its monomials. -/
+theorem weightedRestrictedSubring.hasSum_of_monomials_self [NonarchimedeanRing A]
+    {T : Fin k → Set A} {hT : IsWeightFamily T} (f : weightedRestrictedSubring T hT) :
+    HasSum (fun ν ↦ algebraMap A (weightedRestrictedSubring T hT)
+      (MvPowerSeries.coeff ν (f : MvPowerSeries (Fin k) A)) * ∏ i, weightedX T hT i ^ ν i) f := by
+  set a := fun ν ↦ MvPowerSeries.coeff ν (f : MvPowerSeries (Fin k) A) with ha
+  set t := fun ν ↦ algebraMap A (weightedRestrictedSubring T hT) (a ν) *
+    ∏ i, weightedX T hT i ^ ν i with ht
+  have hcoe (ν) : (t ν : MvPowerSeries (Fin k) A) = MvPowerSeries.monomial ν (a ν) := by
+    rw [MvPowerSeries.monomial_eq', Finsupp.prod_pow]
+    simp [ht, algebraMap_weightedRestrictedSubring]
+  rw [HasSum, SummationFilter.unconditional_filter, ← tendsto_sub_nhds_zero_iff]
+  refine (hasBasis_nhds_zero_weightedTopology hT).tendsto_right_iff.mpr fun U _ ↦ ?_
+  have hfin := (mem_weightedRestrictedSubring.mp f.property).finite_coeff_notMem U
+  filter_upwards [Filter.eventually_ge_atTop hfin.toFinset] with S hS
+  refine mem_weightedNhd.mpr fun μ ↦ ?_
+  have hsum : MvPowerSeries.coeff μ ((∑ ν ∈ S, t ν - f : weightedRestrictedSubring T hT) :
+      MvPowerSeries (Fin k) A) = (if μ ∈ S then a μ else 0) - a μ := by
+    classical
+    rw [AddSubgroupClass.coe_sub, AddSubmonoidClass.coe_finsetSum, map_sub, map_sum]
+    simp [hcoe, MvPowerSeries.coeff_monomial, ha]
+  rw [hsum]
+  split_ifs with hμ
+  · simp
+  · rw [zero_sub]
+    refine neg_mem ?_
+    by_contra h
+    exact hμ (hS (hfin.mem_toFinset.mpr h))
 
 /-- The constant-series embedding `A → A⟨X⟩_T` is continuous.
 

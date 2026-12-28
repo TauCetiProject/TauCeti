@@ -123,19 +123,8 @@ theorem rationalComponentMap_eq_one_iff (I : HopfIdeal k H)
         CommHopfAlgCat.quotientPointsSubgroup H.obj I.identityComponent (CommAlgCat.of k k) := by
   rw [HopfIdeal.rationalComponentMap_apply,
     FiniteTypeCommHopfAlgCat.rationalComponentMap_eq_one_iff,
-    CommHopfAlgCat.mem_quotientPointsSubgroup_iff (quotient H I).obj,
-    CommHopfAlgCat.mem_quotientPointsSubgroup_iff H.obj I.identityComponent]
-  -- `N°` is cut out in `G` by the functions whose restriction to `N` vanishes on `N°`.
-  constructor
-  · intro h x hx
-    have hx' := h _ ((mem_identityComponent I x).mp hx)
-    rwa [CommHopfAlgCat.mkQuotient_apply, Ideal.Quotient.mkₐ_eq_mk,
-      CommHopfAlgCat.liftQuotientPoint_mk] at hx'
-  · intro h y hy
-    obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective y
-    rw [CommHopfAlgCat.liftQuotientPoint_mk]
-    exact h x ((mem_identityComponent I x).mpr
-      (by rwa [CommHopfAlgCat.mkQuotient_apply, Ideal.Quotient.mkₐ_eq_mk]))
+    ← quotientPointsHom_mem_quotientPointsSubgroup_identityComponent_iff,
+    CommHopfAlgCat.quotientPointsHom_liftQuotientPoint]
 
 /-- The kernel of the component map of `N` consists of the rational points of `N°`. -/
 theorem ker_rationalComponentMap (I : HopfIdeal k H) :

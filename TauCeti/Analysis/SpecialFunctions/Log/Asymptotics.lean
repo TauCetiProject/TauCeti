@@ -41,9 +41,13 @@ tends to infinity, `log √(x log x) ∼ log x / 2`.
 * `TauCeti.Real.tendsto_div_log_atTop` — `x / log x → ∞` as `x → ∞`.
 * `TauCeti.Real.tendsto_sqrt_mul_log_atTop`, `TauCeti.Real.tendsto_log_sqrt_mul_log_div_log` — as
   `x → ∞`, `√(x * log x) → ∞` and `log √(x * log x) / log x → 1 / 2`.
+* `TauCeti.Real.tendsto_sub_mul_log_mul` — if `f → ∞` and `f * g → c`, then
+  `(f - a * log f) * g → c` for every real `a`.
 * `TauCeti.Real.eventually_log_bounds_of_log_mul_log_add_log_le_log` — the scale separation
   `log Y * (log m + log Y) ≤ log U` eventually bounds `log m` by `δ * log U` and
   `max 1 D * log Y` by `log U`.
+* `Real.isEquivalent_log_add_mul_log_log_add` — for real `a` and `b`,
+  `log x + a * log (log x) + b ∼ log x` as `x → +∞`.
 * `TauCeti.Real.isEquivalent_log_of_tendsto_div`,
   `TauCeti.Real.isEquivalent_log_log_of_tendsto_div`,
   `TauCeti.Real.tendsto_log_log_div_log_log_of_tendsto_div` — if `f / g` tends to a positive
@@ -233,6 +237,19 @@ theorem tendsto_div_log_log_div_div_log_log_of_tendsto_div {α : Type*} {l : Fil
   rw [div_one] at h
   exact h.congr fun x ↦ div_div_div_comm ..
 
+/-- A logarithmic shift of a factor that tends to infinity does not change the limit of a product:
+if `f → ∞` and `f * g → c`, then `(f - a * log f) * g → c` for every real `a`. -/
+theorem tendsto_sub_mul_log_mul {α : Type*} {l : Filter α} {f g : α → ℝ} {c : ℝ}
+    (hf : Tendsto f l atTop) (hfg : Tendsto (fun x ↦ f x * g x) l (𝓝 c)) (a : ℝ) :
+    Tendsto (fun x ↦ (f x - a * Real.log (f x)) * g x) l (𝓝 c) := by
+  have hlog : Tendsto (fun x ↦ Real.log (f x) / f x) l (𝓝 0) :=
+    Real.isLittleO_log_id_atTop.tendsto_div_nhds_zero.comp hf
+  have h := hfg.sub ((hlog.mul hfg).const_mul a)
+  rw [zero_mul, mul_zero, sub_zero] at h
+  refine h.congr' ?_
+  filter_upwards [hf.eventually_ne_atTop 0] with x hx
+  field_simp
+
 end TauCeti.Real
 
 namespace Real
@@ -255,6 +272,13 @@ theorem eventually_mul_log_add_one_pow_lt (a : ℝ) (m : ℕ) :
     _ < 2 * ((|a| + 1) * Real.log n) ^ m := by
       linarith [pow_pos (by positivity : 0 < (|a| + 1) * Real.log n) m]
     _ ≤ n := h1
+
+/-- For all real `a` and `b`, `log x + a * log (log x) + b` is asymptotically equivalent to `log x`
+as `x → +∞`. -/
+theorem isEquivalent_log_add_mul_log_log_add (a b : ℝ) :
+    (fun x : ℝ ↦ Real.log x + a * Real.log (Real.log x) + b) ~[atTop] Real.log :=
+  (IsEquivalent.refl.add_isLittleO ((Real.isLittleO_log_id_atTop.comp_tendsto
+    Real.tendsto_log_atTop).const_mul_left a)).add_isLittleO Real.isLittleO_const_log_atTop
 
 end Real
 

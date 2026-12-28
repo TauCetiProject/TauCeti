@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Graded.Quadratic.Restriction.Orthogonal
-import TauCeti.LinearAlgebra.Quotient.Basic
+public import TauCeti.LinearAlgebra.Quotient.MapQ
 
 /-!
 # Truncation of the quadratic dual in degree two
@@ -101,9 +101,8 @@ theorem ker_truncate_of_le
     (h : orthogonal (L.comap (incl e V R i j)) ≤
       (orthogonal L).map (proj e (reverseDual R V) R j i)) :
     LinearMap.ker (truncate e i j L) = excludedClasses e i j L := by
-  rw [truncate, Submodule.ker_mapQ, ← (map_proj_orthogonal_le e i j L).antisymm h,
-    Submodule.comap_map_eq, ker_proj, Submodule.map_sup, Submodule.mkQ_map_self,
-    bot_sup_eq, excludedClasses]
+  rw [truncate, Submodule.ker_mapQ_of_map_eq ((map_proj_orthogonal_le e i j L).antisymm h),
+    ker_proj, excludedClasses]
 
 section Lifting
 
@@ -117,22 +116,24 @@ def truncationEquivOfLE :
       excludedClasses e i j L) ≃ₗ[R]
         (Square R (reverseDual R (restrictArrows e V)) j i ⧸
           orthogonal (L.comap (incl e V R i j))) :=
-  (Submodule.quotEquivOfEq _ _ (ker_truncate_of_le e i j L h).symm).trans
-    ((truncate e i j L).quotKerEquivOfSurjective (truncate_surjective e i j L))
+  Submodule.mapQEquivOfSurjective ((map_proj_orthogonal_le e i j L).antisymm h)
+    (proj_surjective e (reverseDual R V) R j i) (ker_proj e (reverseDual R V) R j i)
 
 @[simp]
 theorem truncationEquivOfLE_mk (t : Square R (reverseDual R V) (e j) (e i) ⧸ orthogonal L) :
-    truncationEquivOfLE e i j L h (Submodule.Quotient.mk t) = truncate e i j L t := by
-  rw [truncationEquivOfLE, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
-    LinearMap.quotKerEquivOfSurjective_apply_mk]
+    truncationEquivOfLE e i j L h (Submodule.Quotient.mk t) = truncate e i j L t :=
+  Submodule.mapQEquivOfSurjective_mk ((map_proj_orthogonal_le e i j L).antisymm h)
+    (proj_surjective e (reverseDual R V) R j i) (ker_proj e (reverseDual R V) R j i) t
 
 /-- The inverse comparison sends a restricted representative to its included class. -/
 @[simp]
 theorem truncationEquivOfLE_symm_mk
     (w : Square R (reverseDual R (restrictArrows e V)) j i) :
     (truncationEquivOfLE e i j L h).symm (Submodule.Quotient.mk w) =
-      Submodule.Quotient.mk (Submodule.Quotient.mk (incl e (reverseDual R V) R j i w)) := by
-  rw [LinearEquiv.symm_apply_eq, truncationEquivOfLE_mk, truncate_mk, proj_incl]
+      Submodule.Quotient.mk (Submodule.Quotient.mk (incl e (reverseDual R V) R j i w)) :=
+  Submodule.mapQEquivOfSurjective_symm_mk ((map_proj_orthogonal_le e i j L).antisymm h)
+    (proj_surjective e (reverseDual R V) R j i) (ker_proj e (reverseDual R V) R j i)
+    (proj_incl e (reverseDual R V) R j i w)
 
 end Lifting
 

@@ -26,7 +26,13 @@ squared pushforward records both. For a measure carried by the nonnegative
 half-line, squaring and `Real.sqrt` induce mutually inverse pushforwards, so either pushforward
 determines the measure outright.
 
+Some member of a nonempty finite pairwise disjoint family of measurable sets has real measure
+at most the total mass divided by the size of the family.
+
 ## Main results
+
+* `MeasureTheory.Measure.exists_measureReal_le_div_card_of_pairwise_disjoint` bounds the real
+  measure of one member of a finite disjoint family by the average mass.
 
 * `MeasureTheory.Measure.bddAbove_abs_measureReal_sub` — the absolute differences of two finite
   measures on any family of sets are bounded above;
@@ -40,6 +46,9 @@ determines the measure outright.
   mass of a set is the sum of the masses of its points;
 * `MeasureTheory.sum_measureReal_preimage_singleton_inter` — the measurable fibres of a map into
   a finite type split the mass of every set of finite measure;
+* `MeasureTheory.measureReal_preimage_singleton_eq_inv_card` — a random element of a finite set
+  that takes all values with the same probability takes each with probability one over their
+  number;
 * `MeasureTheory.measureReal_pos_iff` — a set of finite measure has positive real measure exactly
   when it has positive measure;
 * `MeasureTheory.sum_sq_mul_measureReal_singleton_pos` — on a finite space, a nonzero function
@@ -71,6 +80,26 @@ determines the measure outright.
 -/
 
 public section
+
+open MeasureTheory Set in
+/-- Some member of a nonempty finite disjoint family has measure at most the total mass
+divided by the size of the family. -/
+theorem MeasureTheory.Measure.exists_measureReal_le_div_card_of_pairwise_disjoint
+    {X ι : Type*} [MeasurableSpace X] [Fintype ι] [Nonempty ι]
+    (μ : Measure X) [IsFiniteMeasure μ] {D : ι → Set X} (hD : ∀ i, MeasurableSet (D i))
+    (hdis : Pairwise (fun i j ↦ Disjoint (D i) (D j))) :
+    ∃ i, μ.real (D i) ≤ μ.real univ / Fintype.card ι := by
+  classical
+  have hsum : ∑ i, μ.real (D i) ≤ μ.real univ :=
+    sum_measureReal_le_measureReal_univ (fun i _ ↦ hD i) (fun i _ j _ hij ↦ hdis hij)
+  have hcard : (Fintype.card ι : ℝ) ≠ 0 := by
+    exact_mod_cast Fintype.card_ne_zero
+  obtain ⟨i, _, hi⟩ : ∃ i ∈ (Finset.univ : Finset ι),
+      μ.real (D i) ≤ μ.real univ / Fintype.card ι := by
+    refine Finset.exists_le_of_sum_le Finset.univ_nonempty ?_
+    rw [Finset.sum_const, nsmul_eq_mul, Finset.card_univ, mul_div_cancel₀ _ hcard]
+    exact hsum
+  exact ⟨i, hi⟩
 
 open MeasureTheory Set
 open scoped Pointwise ENNReal
@@ -289,6 +318,19 @@ mass one. -/
 theorem sum_measureReal_preimage_singleton_eq_one [IsProbabilityMeasure μ] {X : Ω → A}
     (hX : ∀ a, MeasurableSet (X ⁻¹' {a})) : ∑ a, μ.real (X ⁻¹' {a}) = 1 := by
   simpa using sum_measureReal_preimage_singleton_inter (μ := μ) hX univ
+
+omit [Fintype A] in
+/-- If a random element almost surely lies in a finite set and takes every value in that set with
+the same probability as `y`, then this probability is one over the number of values. -/
+theorem measureReal_preimage_singleton_eq_inv_card [IsProbabilityMeasure μ] {X : Ω → A}
+    {s : Finset A} {y : A} (hX : ∀ a ∈ s, MeasurableSet (X ⁻¹' {a})) (hs : ∀ᵐ ω ∂μ, X ω ∈ s)
+    (h : ∀ a ∈ s, μ.real (X ⁻¹' {a}) = μ.real (X ⁻¹' {y})) :
+    μ.real (X ⁻¹' {y}) = (s.card : ℝ)⁻¹ := by
+  have hsum := sum_measureReal_preimage_singleton (μ := μ) s hX
+  have hone : μ.real (X ⁻¹' s) = 1 :=
+    (measureReal_congr (Filter.eventuallyEqSet_univ.2 hs)).trans probReal_univ
+  rw [Finset.sum_congr rfl h, Finset.sum_const, nsmul_eq_mul, hone] at hsum
+  exact eq_inv_of_mul_eq_one_right hsum
 
 omit [Fintype A] in
 /-- **Countable additivity of the real measure.** The real measure of a countable disjoint union

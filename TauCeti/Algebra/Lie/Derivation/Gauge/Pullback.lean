@@ -115,6 +115,19 @@ theorem gradedPullback_one_tmul_self (σ : B →ₐ[K] B') (v : B'ˣ) :
     gradedPullback hρ σ v (1 ⊗ₜ ρ) = 1 ⊗ₜ ρ := by
   simp [gradedPullback_apply]
 
+/-- On `B ⊗ 𝔤_j` the graded pullback is `v ^ j` times the extension of `σ`. -/
+theorem gradedPullback_of_mem_baseChange_eigenspace (σ : B →ₐ[K] B') (v : B'ˣ) {j : ℤ}
+    {z : B ⊗[K] 𝔤} (hz : z ∈ ((ad K 𝔤 ρ).eigenspace (j : K)).baseChange B) :
+    gradedPullback hρ σ v z = ((v ^ j : B'ˣ) : B') • ExtendScalars.map σ LieHom.id z := by
+  rw [Submodule.baseChange_eq_span] at hz
+  induction hz using Submodule.span_induction with
+  | mem z hz =>
+    obtain ⟨x, hx, rfl⟩ := hz
+    simpa [TensorProduct.smul_tmul'] using gradedPullback_tmul_of_mem hρ σ v hx 1
+  | zero => simp only [map_zero, smul_zero]
+  | add y z _ _ hy hz => simp only [map_add, hy, hz, smul_add]
+  | smul b z _ hz => rw [gradedPullback_smul, hz, ExtendScalars.map_smulₛₗ, smul_comm]
+
 /-- For `v = 1` the graded pullback is the extension of `σ`. -/
 @[simp]
 theorem gradedPullback_one_right (σ : B →ₐ[K] B') :
@@ -127,9 +140,8 @@ theorem gradedPullback_gradedPullback (σ : B →ₐ[K] B') (v : B'ˣ) (τ : B' 
     (z : B ⊗[K] 𝔤) : gradedPullback hρ τ w (gradedPullback hρ σ v z) =
       gradedPullback hρ (τ.comp σ) (Units.map (τ : B' →* B'') v * w) z := by
   rw [gradedPullback_apply, gradedPullback_apply, gradedPullback_apply,
-    ExtendScalars.map_gradingAut hρ, ← gradingAut_mul_apply, mul_comm]
-  simp only [ExtendScalars.map_apply, TensorProduct.map_map, ← AlgHom.comp_toLinearMap,
-    ← LieHom.toLinearMap_comp, LieHom.comp_id]
+    ExtendScalars.map_gradingAut hρ, ← gradingAut_mul_apply, mul_comm, ExtendScalars.map_map,
+    LieHom.comp_id]
 
 /-- **Naturality of the graded pullback in the coefficients.** -/
 theorem map_gradedPullback {C C' : Type*} [CommRing C] [Algebra K C] [CommRing C'] [Algebra K C']
@@ -137,8 +149,8 @@ theorem map_gradedPullback {C C' : Type*} [CommRing C] [Algebra K C] [CommRing C
     (hg : g'.comp σ = τ.comp g) (v : B'ˣ) (z : B ⊗[K] 𝔤) :
     ExtendScalars.map g' LieHom.id (gradedPullback hρ σ v z) =
       gradedPullback hρ τ (Units.map (g' : B' →* C') v) (ExtendScalars.map g LieHom.id z) := by
-  rw [gradedPullback_apply, gradedPullback_apply, ExtendScalars.map_gradingAut hρ]
-  simp only [ExtendScalars.map_apply, TensorProduct.map_map, ← AlgHom.comp_toLinearMap, hg]
+  rw [gradedPullback_apply, gradedPullback_apply, ExtendScalars.map_gradingAut hρ,
+    ExtendScalars.map_map, ExtendScalars.map_map, hg]
 
 /-- The graded pullback preserves the extensions of scalars of a submodule that is stable under
 `ad ρ`, if the base ring contains `ℚ`. -/
@@ -178,20 +190,13 @@ theorem gradedPullback_mem_baseChange_layer {K 𝔤 B B' : Type*} [Field K] [Lie
 theorem isNilpotent_ad_gradedPullback (σ : B →ₐ[K] B') (v : B'ˣ) {x : B ⊗[K] 𝔤}
     (hx : IsNilpotent (ad K (B ⊗[K] 𝔤) x)) :
     IsNilpotent (ad K (B' ⊗[K] 𝔤) (gradedPullback hρ σ v x)) := by
-  obtain ⟨N, hN⟩ := hx
-  refine ⟨N, LinearMap.ext fun z ↦ ?_⟩
-  -- `z` is a `B'`-linear combination of elements `1 ⊗ y`, multiples of values of the pullback.
-  induction z using TensorProduct.inductionOn_iSup hρ.submodule_iSup_eq_top with
-  | zero => simp only [map_zero]
-  | add y z hy hz => simp only [map_add, hy, hz]
-  | tmul j b y hy =>
-    have hb : b ⊗ₜ[K] y = (b * ((v ^ (-j) : B'ˣ) : B')) • gradedPullback hρ σ v (1 ⊗ₜ y) := by
-      rw [gradedPullback_tmul_of_mem hρ σ v hy, TensorProduct.smul_tmul']
-      congr 1
-      simp [mul_assoc]
-    -- The powers of `ad` are linear over `B'`.
-    rw [hb, ad_pow_apply_eq_ad_pow_apply K B', map_smul, ad_pow_apply_eq_ad_pow_apply B' K,
-      ← LieHom.map_ad_pow, hN, LinearMap.zero_apply, map_zero, smul_zero, LinearMap.zero_apply]
+  let e := gradingAut (isInternal_eigenspace_ad_one_tmul_intCast B' hρ) v
+  have he (z : B' ⊗[K] 𝔤) : e.toLieHom.restrictScalars K z = e z := by
+    rw [LieHom.restrictScalars_apply, LieEquiv.coe_toLieHom]
+  rw [gradedPullback_apply, ← he]
+  exact LieHom.isNilpotent_ad_of_surjective _
+    (fun z ↦ ⟨e.symm z, by rw [he, LieEquiv.apply_symm_apply]⟩)
+    (by simpa using ExtendScalars.isNilpotent_ad_smul_map σ hx 1)
 
 /-- **The chain rule for the graded pullback.** If `δ' (σ b) = v σ(δ b)`, then
 `δ' (T z) = v T(δ z) + (δ' v / v) ⁅ρ, T z⁆` for the graded pullback `T` along `(σ, v)`. -/

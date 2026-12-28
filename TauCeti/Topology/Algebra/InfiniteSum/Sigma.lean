@@ -8,7 +8,9 @@ module
 public import Mathlib.Algebra.Order.Antidiag.Prod
 public import Mathlib.SetTheory.Cardinal.Finite
 public import Mathlib.Topology.Algebra.InfiniteSum.Basic
+public import Mathlib.Topology.Algebra.InfiniteSum.Order
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
+import TauCeti.Algebra.Order.Antidiag.Prod
 import TauCeti.Data.Nat.DiffMin
 import TauCeti.Order.Filter.AtTopBot.Finset
 
@@ -18,7 +20,8 @@ import TauCeti.Order.Filter.AtTopBot.Finset
 Mathlib's `HasSum.sigma` regroups a series over a sigma type into the sums of its fibres, which
 needs a regular topology and continuous addition to take the fibre sums. When every fibre is
 finite the fibre sums are finite sums, and the regrouping holds in any topological additive monoid.
-In particular a series over `A × A` can be regrouped along the antidiagonals `i + j = n`.
+In particular a series over `A × A` can be regrouped along the antidiagonals `i + j = n`, or by the
+total over the pairs `(m, N - m)` with `m ≤ N`.
 
 ## Main results
 
@@ -26,6 +29,10 @@ In particular a series over `A × A` can be regrouped along the antidiagonals `i
   when grouped by `b`.
 * `HasSum.sum_antidiagonal`: a series over `A × A` sums to the same value when grouped along the
   antidiagonals.
+* `HasSum.sum_Iic`: a series over `A × A` sums to the same value when grouped by the total, along
+  the pairs `(m, N - m)` with `m ≤ N`.
+* `tsum_tsum_eq_tsum_sum_Iic`: a double sum in a complete lattice such as `[0, ∞]` is the sum over
+  the totals `N` of the sums over the pairs `(N - m, m)` with `m ≤ N`.
 * `HasSum.sum_fiberwise_of_finite`: regroup along the finite fibres of a map.
 * `HasSum.sum_fiberwise_nat_pair_gap`: regroup a double series by the gap and smaller index.
 * `HasProd.pow_natCard_fiber`: a product of factors `F (g c)` depending only on `g c`, for a map
@@ -56,6 +63,33 @@ theorem HasProd.prod_antidiagonal {α A : Type*} [CommMonoid α] [TopologicalSpa
     HasProd (fun n ↦ ∏ q ∈ antidiagonal n, f q) a := by
   simpa [prod_attach] using
     (HasAntidiagonal.sigmaAntidiagonalEquivProd.hasProd_iff.2 ha).sigma_of_finite
+
+/-- **Regrouping by the total.** If a family over `A × A` has product `a`, for a canonically ordered
+`A` with ordered subtraction, then so does the family of its products `∏_{m ≤ N} f (m, N - m)` over
+the pairs with total `N`. This applies to `A = ι → ℕ`, which has no `Finset.HasAntidiagonal`
+instance. -/
+@[to_additive /-- **Regrouping by the total.** If a family over `A × A` sums to `a`, for a
+canonically ordered `A` with ordered subtraction, then so does the family of its sums
+`∑_{m ≤ N} f (m, N - m)` over the pairs with total `N`. This applies to `A = ι → ℕ`, which has no
+`Finset.HasAntidiagonal` instance. -/]
+theorem HasProd.prod_Iic {α A : Type*} [CommMonoid α] [TopologicalSpace α] [AddCommSemigroup A]
+    [PartialOrder A] [CanonicallyOrderedAdd A] [Sub A] [OrderedSub A] [AddLeftReflectLE A]
+    [LocallyFiniteOrderBot A] {f : A × A → α} {a : α} (ha : HasProd f a) :
+    HasProd (fun N ↦ ∏ m ∈ Iic N, f (m, N - m)) a := by
+  refine (sigmaIicEquivProd.hasProd_iff.2 ha).sigma_of_finite.congr_fun fun N ↦ ?_
+  simp only [Function.comp_apply, sigmaIicEquivProd_apply]
+  exact (prod_coe_sort (Iic N) fun m ↦ f (m, N - m)).symm
+
+/-- **Regrouping a double sum by the total.** In a complete lattice such as `[0, ∞]`, where every
+sum exists, a double sum is the sum over the totals `N` of the finite sums over the pairs
+`(N - m, m)` with `m ≤ N`. -/
+theorem tsum_tsum_eq_tsum_sum_Iic {α A : Type*} [AddCommMonoid α] [CompleteLattice α]
+    [CanonicallyOrderedAdd α] [TopologicalSpace α] [SupConvergenceClass α] [ContinuousAdd α]
+    [T3Space α] [AddCommSemigroup A] [PartialOrder A] [CanonicallyOrderedAdd A] [Sub A]
+    [OrderedSub A] [AddLeftReflectLE A] [LocallyFiniteOrderBot A] (f : A → A → α) :
+    ∑' (a : A) (b : A), f a b = ∑' N : A, ∑ m ∈ Iic N, f (N - m) m := by
+  rw [tsum_comm, ← tsum_prod (f := fun m n ↦ f n m)]
+  exact (HasSum.sum_Iic CompleteLattice.summable.hasSum).tsum_eq.symm
 
 /-- Regroup a convergent product along the finite fibres of a map, without separation or
 continuity assumptions on multiplication. -/

@@ -87,8 +87,7 @@ theorem totalDim_bigradedSimplyBlockedHomologyPoincareSeries :
   classical
   have := hG.finite_restrictScalars_simplyBlockedHomology R i
   rw [Bigraded.totalDim_apply, ← finsum_finrank_eq_finrank_of_isInternal
-    (hG.toOddComponentGridDiagram.isInternal_bigradedHatHomologyPiece R i)
-    (hG.finite_bigradedHatHomologyPiece_ne_bot R i)]
+    (hG.toOddComponentGridDiagram.isInternal_bigradedHatHomologyPiece R i)]
   rw [finsum_eq_sum_of_support_subset _ (s :=
     (hG.bigradedSimplyBlockedHomologyPoincareSeries R i).coeff.support) (by
       intro g hg

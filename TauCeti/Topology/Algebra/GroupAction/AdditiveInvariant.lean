@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Module.PUnit
 public import Mathlib.GroupTheory.PGroup
 public import Mathlib.Topology.Algebra.MulAction
 public import TauCeti.Topology.Algebra.GroupAction.QuotientAddGroup
+import TauCeti.Topology.Algebra.MulAction.Discrete
 
 /-!
 # Additive invariants of finite discrete monoid actions
@@ -72,7 +73,6 @@ theorem invariant_eq_of_equiv {A B : Type u}
     [DistribMulAction G B] [ContinuousSMul G B] [Finite B]
     (hA : IsAddPGroup p A) (e : A ≃+ B) (he : ∀ (g : G) (a : A), e (g • a) = g • e a) :
     I A hA = I B (hA.of_equiv e) := by
-  have _ : ContinuousSMul G PUnit.{u + 1} := ⟨continuous_of_const fun _ _ ↦ rfl⟩
   -- Both `A` and `B` are extensions of the zero module by `A`, through `id` and through `e`.
   have hZ := IsAddPGroup.of_subsingleton p PUnit.{u + 1}
   have hid := hExact hA hA hZ (AddMonoidHom.id A) 0 (fun _ _ ↦ rfl)
