@@ -28,6 +28,10 @@ type.
 * `TauCeti.hilbertSum.ampliationStarAlgHom A ι E`: the ampliation `T ↦ ⊕_{i : ι} T` of the
   adjointable endomorphisms of a module to the Hilbert direct sum of copies of it, as a unital star
   homomorphism.
+* `TauCeti.hilbertSum.extendByZero A E hf`: extension by zero along an injection `f : κ → ι` of
+  index sets, an adjointable isometry whose adjoint is restriction along `f`. Injections with
+  disjoint ranges give isometries with orthogonal ranges
+  (`TauCeti.hilbertSum.adjoint_extendByZero_comp_extendByZero_of_disjoint`).
 * `TauCeti.hilbertSum.shift A E`: for a sequence of modules, the shift
   `(x₀, x₁, …) ↦ (0, x₀, x₁, …)`, an adjointable isometry whose adjoint deletes the first
   coordinate. Its range is the orthogonal complement of the first summand
@@ -344,6 +348,126 @@ theorem ampliationStarAlgHom_single [DecidableEq ι] (T : AdjointableMap A E E) 
 
 end Ampliation
 
+/-! ### Extension by zero -/
+
+section ExtendByZero
+
+variable {κ : Type*} {E : ι → Type*} [∀ i, NormedAddCommGroup (E i)] [∀ i, NormedSpace ℂ (E i)]
+  [∀ i, SMul A (E i)] [∀ i, CStarModule A (E i)] {f : κ → ι}
+
+open Classical in
+/-- The family with entry `x k` at `f k` and `0` outside the range of `f`. -/
+private noncomputable def extend (f : κ → ι) (x : ∀ k, E (f k)) (i : ι) : E i :=
+  if h : ∃ k, f k = i then h.choose_spec ▸ x h.choose else 0
+
+omit [∀ i, NormedSpace ℂ (E i)] in
+private theorem extend_apply (hf : Function.Injective f) (x : ∀ k, E (f k)) (k : κ) :
+    extend f x (f k) = x k := by
+  have h : ∃ l, f l = f k := ⟨k, rfl⟩
+  have key (l : κ) (hl : f l = f k) : (hl ▸ x l : E (f k)) = x k := by
+    obtain rfl := hf hl
+    rfl
+  rw [extend, dite_eq_left h]
+  exact key _ h.choose_spec
+
+omit [∀ i, NormedSpace ℂ (E i)] in
+private theorem extend_apply_of_notMem_range (x : ∀ k, E (f k)) {i : ι} (hi : i ∉ Set.range f) :
+    extend f x i = 0 :=
+  dite_eq_right hi
+
+private theorem extend_mem (hf : Function.Injective f) (x : hilbertSum A fun k ↦ E (f k)) :
+    ((extend f x : ∀ i, E i) : HilbertSumCarrier E) ∈ hilbertSum A E := by
+  refine mem_hilbertSum_iff.mpr ((hf.summable_iff fun i hi ↦ ?_).mp ?_)
+  · simp [extend_apply_of_notMem_range _ hi]
+  · simpa [Function.comp_def, extend_apply hf] using summable_inner_self x
+
+private theorem inner_extend (hf : Function.Injective f) (x : hilbertSum A fun k ↦ E (f k))
+    (y : hilbertSum A E) :
+    ⟪(⟨_, extend_mem hf x⟩ : hilbertSum A E), y⟫_A =
+      ⟪x, (⟨fun k ↦ y (f k), mem_hilbertSum_iff.mpr <| (summable_inner_self y).comp_injective hf⟩ :
+        hilbertSum A fun k ↦ E (f k))⟫_A := by
+  rw [inner_def, inner_def, ← hf.tsum_eq fun i hi ↦ ?_]
+  · simp [extend_apply hf]
+  · by_contra h
+    exact hi (by simp [extend_apply_of_notMem_range _ h])
+
+private theorem exists_extendByZero (hf : Function.Injective f) :
+    ∃ V : AdjointableMap A (hilbertSum A fun k ↦ E (f k)) (hilbertSum A E),
+      ∀ x, V x = ⟨_, extend_mem hf x⟩ := by
+  -- Linearity is automatic for a map with an adjoint.
+  let T : (hilbertSum A fun k ↦ E (f k)) →L[ℂ] hilbertSum A E :=
+    (isAdjointPair_inner_iff.mpr (inner_extend hf)).toLinearMapCStarModule.mkContinuous 1 fun x ↦ by
+      rw [one_mul, LinearMap.IsAdjointPair.toLinearMapCStarModule_apply]
+      refine (CStarModule.norm_eq_of_inner_self_eq (A := A) ((inner_extend hf x _).trans ?_)).le
+      exact congrArg _ (ext fun k ↦ by simp [extend_apply hf])
+  obtain ⟨V, hV⟩ := (AdjointableMap.mem_range_toContinuousLinearMap_iff (A := A) (T := T)).mpr
+    ⟨_, fun x y ↦ (congrArg (⟪·, y⟫_A) (by simp [T])).trans (inner_extend hf x y)⟩
+  exact ⟨V, fun x ↦ (DFunLike.congr_fun hV x).trans (by simp [T])⟩
+
+variable (A E) in
+/-- **Extension by zero** along an injection `f : κ → ι` of index sets: the adjointable isometry
+from the Hilbert direct sum of the modules `E (f k)` to that of the modules `E i` which puts `x k`
+in the coordinate `f k` and `0` in the coordinates outside the range of `f`. Its adjoint is
+restriction along `f` (`TauCeti.hilbertSum.adjoint_extendByZero_apply`). -/
+noncomputable def extendByZero (hf : Function.Injective f) :
+    AdjointableMap A (hilbertSum A fun k ↦ E (f k)) (hilbertSum A E) :=
+  (exists_extendByZero hf).choose
+
+private theorem extendByZero_eq (hf : Function.Injective f) (x : hilbertSum A fun k ↦ E (f k)) :
+    extendByZero A E hf x = ⟨_, extend_mem hf x⟩ :=
+  (exists_extendByZero hf).choose_spec x
+
+variable (hf : Function.Injective f)
+
+/-- The coordinate of `extendByZero A E hf x` at `f k` is `x k`. -/
+@[simp]
+theorem extendByZero_apply (x : hilbertSum A fun k ↦ E (f k)) (k : κ) :
+    extendByZero A E hf x (f k) = x k := by
+  simp [extendByZero_eq, extend_apply hf]
+
+/-- The coordinates of `extendByZero A E hf x` outside the range of `f` vanish. -/
+theorem extendByZero_apply_of_notMem_range (x : hilbertSum A fun k ↦ E (f k)) {i : ι}
+    (hi : i ∉ Set.range f) : extendByZero A E hf x i = 0 := by
+  simp [extendByZero_eq, extend_apply_of_notMem_range _ hi]
+
+/-- The adjoint of extension by zero along `f` is restriction along `f`. -/
+@[simp]
+theorem adjoint_extendByZero_apply (y : hilbertSum A E) (k : κ) :
+    (extendByZero A E hf).adjoint y k = y (f k) := by
+  have h : (extendByZero A E hf).adjoint y = ⟨fun k ↦ y (f k), mem_hilbertSum_iff.mpr <|
+      (summable_inner_self y).comp_injective hf⟩ := CStarModule.ext_inner_left (A := A) fun x ↦ by
+    rw [AdjointableMap.adjoint_inner_right, extendByZero_eq, inner_extend hf]
+  simp [h]
+
+/-- Extension by zero is an isometry: its adjoint is a left inverse. -/
+@[simp]
+theorem adjoint_extendByZero_comp_extendByZero :
+    (extendByZero A E hf).adjoint.comp (extendByZero A E hf) = .id A _ := by
+  ext x
+  simp
+
+/-- Extension by zero maps the `k`-th summand to the summand with index `f k`. -/
+@[simp]
+theorem extendByZero_single [DecidableEq κ] [DecidableEq ι] (k : κ) (x : E (f k)) :
+    extendByZero A E hf (single A (fun k ↦ E (f k)) k x) = single A E (f k) x := by
+  ext i
+  by_cases hi : i ∈ Set.range f
+  · obtain ⟨l, rfl⟩ := hi
+    rcases eq_or_ne l k with rfl | hl
+    · simp
+    · simp [Pi.single_eq_of_ne hl, Pi.single_eq_of_ne (hf.ne hl)]
+  · have hik : i ≠ f k := fun h ↦ hi ⟨k, h.symm⟩
+    simp [extendByZero_apply_of_notMem_range hf _ hi, Pi.single_eq_of_ne hik]
+
+/-- Extensions by zero along maps with disjoint ranges have orthogonal ranges. -/
+theorem adjoint_extendByZero_comp_extendByZero_of_disjoint {μ : Type*} {g : μ → ι}
+    (hg : Function.Injective g) (h : Disjoint (Set.range f) (Set.range g)) :
+    (extendByZero A E hf).adjoint.comp (extendByZero A E hg) = 0 := by
+  ext x k
+  simp [extendByZero_apply_of_notMem_range hg x (h.notMem_of_mem_left ⟨k, rfl⟩)]
+
+end ExtendByZero
+
 /-! ### The shift -/
 
 section Shift
@@ -351,57 +475,23 @@ section Shift
 variable {E : ℕ → Type*} [∀ n, NormedAddCommGroup (E n)] [∀ n, NormedSpace ℂ (E n)]
   [∀ n, SMul A (E n)] [∀ n, CStarModule A (E n)]
 
-/-- The sequence `(0, x₀, x₁, …)`. -/
-private noncomputable def cons (x : hilbertSum A fun n ↦ E (n + 1)) : hilbertSum A E :=
-  ⟨fun n ↦ Nat.casesOn n 0 fun n ↦ x n, mem_hilbertSum_iff.mpr <|
-    (summable_nat_add_iff 1).mp (summable_inner_self x)⟩
-
-/-- The sequence `(y₁, y₂, …)`. -/
-private noncomputable def tail (y : hilbertSum A E) : hilbertSum A fun n ↦ E (n + 1) :=
-  ⟨fun n ↦ y (n + 1), mem_hilbertSum_iff.mpr <|
-    (summable_nat_add_iff 1).mpr (summable_inner_self y)⟩
-
-private theorem inner_cons (x : hilbertSum A fun n ↦ E (n + 1)) (y : hilbertSum A E) :
-    ⟪cons x, y⟫_A = ⟪x, tail y⟫_A := by
-  rw [inner_def, inner_def, (summable_inner (cons x) y).tsum_eq_zero_add]
-  simp [cons, tail]
-
-private theorem tail_cons (x : hilbertSum A fun n ↦ E (n + 1)) : tail (cons x) = x :=
-  ext fun _ ↦ by simp [cons, tail]
-
-private theorem exists_shift : ∃ V : AdjointableMap A (hilbertSum A fun n ↦ E (n + 1))
-    (hilbertSum A E), ⇑V = cons := by
-  have hn (x : hilbertSum A fun n ↦ E (n + 1)) : ‖cons x‖ = ‖x‖ :=
-    CStarModule.norm_eq_of_inner_self_eq (A := A) (by rw [inner_cons, tail_cons])
-  let T : (hilbertSum A fun n ↦ E (n + 1)) →L[ℂ] hilbertSum A E := LinearMap.mkContinuous
-    { toFun := cons
-      map_add' x y := ext fun n ↦ by cases n <;> simp [cons]
-      map_smul' c x := ext fun n ↦ by cases n <;> simp [cons] } 1 fun x ↦
-    (hn x).trans_le (one_mul ‖x‖).ge
-  obtain ⟨V, hV⟩ := (AdjointableMap.mem_range_toContinuousLinearMap_iff (A := A) (T := T)).mpr
-    ⟨tail, inner_cons⟩
-  exact ⟨V, congrArg DFunLike.coe hV⟩
-
 variable (A E) in
 /-- The shift `(x₀, x₁, …) ↦ (0, x₀, x₁, …)` of a Hilbert direct sum of a sequence of modules, as
-an adjointable isometry. Its adjoint deletes the first coordinate
-(`TauCeti.hilbertSum.adjoint_shift_apply`). -/
+an adjointable isometry: extension by zero along `n ↦ n + 1`. Its adjoint deletes the first
+coordinate (`TauCeti.hilbertSum.adjoint_shift_apply`). -/
 noncomputable def shift : AdjointableMap A (hilbertSum A fun n ↦ E (n + 1)) (hilbertSum A E) :=
-  exists_shift.choose
-
-private theorem shift_eq_cons (x : hilbertSum A fun n ↦ E (n + 1)) : shift A E x = cons x := by
-  rw [shift, exists_shift.choose_spec]
+  extendByZero A E (add_left_injective 1)
 
 /-- The first coordinate of a shifted sequence is `0`. -/
 @[simp]
-theorem shift_apply_zero (x : hilbertSum A fun n ↦ E (n + 1)) : shift A E x 0 = 0 := by
-  simp [shift_eq_cons, cons]
+theorem shift_apply_zero (x : hilbertSum A fun n ↦ E (n + 1)) : shift A E x 0 = 0 :=
+  extendByZero_apply_of_notMem_range _ x (by simp)
 
 /-- The coordinates of a shifted sequence after the first are those of the sequence. -/
 @[simp]
 theorem shift_apply_succ (x : hilbertSum A fun n ↦ E (n + 1)) (n : ℕ) :
-    shift A E x (n + 1) = x n := by
-  simp [shift_eq_cons, cons]
+    shift A E x (n + 1) = x n :=
+  extendByZero_apply (add_left_injective 1) x n
 
 /-- The shift maps the `n`-th summand to the summand with index `n + 1`. -/
 @[simp]
@@ -417,10 +507,8 @@ theorem shift_single (n : ℕ) (x : E (n + 1)) :
 /-- The adjoint of the shift deletes the first coordinate. -/
 @[simp]
 theorem adjoint_shift_apply (y : hilbertSum A E) (n : ℕ) :
-    (shift A E).adjoint y n = y (n + 1) := by
-  have h : (shift A E).adjoint y = tail y := CStarModule.ext_inner_left (A := A) fun x ↦ by
-    rw [AdjointableMap.adjoint_inner_right, shift_eq_cons, inner_cons]
-  simp [h, tail]
+    (shift A E).adjoint y n = y (n + 1) :=
+  adjoint_extendByZero_apply (add_left_injective 1) y n
 
 /-- The adjoint of the shift vanishes on the first summand. -/
 @[simp]
@@ -439,9 +527,8 @@ theorem adjoint_shift_single_succ (n : ℕ) (x : E (n + 1)) :
 
 /-- The shift is an isometry: its adjoint is a left inverse. -/
 @[simp]
-theorem adjoint_shift_comp_shift : (shift A E).adjoint.comp (shift A E) = .id A _ := by
-  ext x
-  simp
+theorem adjoint_shift_comp_shift : (shift A E).adjoint.comp (shift A E) = .id A _ :=
+  adjoint_extendByZero_comp_extendByZero (add_left_injective 1)
 
 /-- The range of the shift is orthogonal to the first summand. -/
 @[simp]
