@@ -378,10 +378,9 @@ theorem IsEquiangular.hasEigenvalue_seidelMatrix_neg_inv (hx : IsEquiangular ℝ
   rw [hbot, finrank_bot] at this
   omega
 
-/-- If the Seidel matrix `S` of the sign graph of an equiangular family with more members than
-the dimension of its span has exactly two eigenvalues, `-1/α` and `ρ`, then
-`(S + α⁻¹ I)(S - ρ I) = 0`, which makes the Gram matrix `G = I + α S` a multiple of an
-idempotent: `G * G = (1 + α ρ) • G`. -/
+/-- If the Seidel matrix of the sign graph of an equiangular family with more members than the
+dimension of its span has exactly two eigenvalues, then there exists a real scalar `c` such that
+its Gram matrix `G` satisfies `G * G = c • G`. -/
 theorem IsEquiangular.exists_gram_mul_gram_eq_smul (hx : IsEquiangular ℝ x α)
     (h : finrank ℝ (Submodule.span ℝ (Set.range x)) < Fintype.card ι)
     (h2 : {θ : ℝ | Module.End.HasEigenvalue

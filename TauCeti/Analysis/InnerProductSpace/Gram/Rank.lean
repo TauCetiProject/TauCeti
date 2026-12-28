@@ -48,6 +48,16 @@ open Module
 
 open scoped InnerProductSpace
 
+/-- A nonempty finite family of unit vectors in a seminormed vector space over a
+characteristic-zero division ring spans a subspace whose dimension is nonzero in `𝕜`. -/
+theorem TauCeti.finrank_span_range_ne_zero_of_norm_eq_one {𝕜 E n : Type*} [DivisionRing 𝕜]
+    [CharZero 𝕜] [SeminormedAddCommGroup E] [Module 𝕜 E] [Finite n] [Nonempty n] {v : n → E}
+    (hv : ∀ i, ‖v i‖ = 1) :
+    (finrank 𝕜 (Submodule.span 𝕜 (Set.range v)) : 𝕜) ≠ 0 := by
+  obtain ⟨i⟩ := ‹Nonempty n›
+  have hne : v i ≠ 0 := fun h ↦ by simpa [h] using hv i
+  exact Nat.cast_ne_zero.mpr (TauCeti.finrank_span_range_pos_of_ne_zero hne).ne'
+
 namespace Matrix
 
 variable {𝕜 E n : Type*} [RCLike 𝕜]
@@ -125,15 +135,6 @@ theorem mul_finrank_span_eq_sum_norm_sq_of_gram_mul_gram {v : n → E} {c : 𝕜
   have htrace : (gram 𝕜 v).trace = ((∑ i, ‖v i‖ ^ 2 : ℝ) : 𝕜) := by
     simp [trace, gram_apply, inner_self_eq_norm_sq_to_K]
   exact htr.symm.trans htrace
-
-omit [Fintype n] in
-/-- A nonempty finite family of unit vectors spans a subspace whose dimension is nonzero in `𝕜`. -/
-theorem _root_.TauCeti.finrank_span_range_ne_zero_of_norm_eq_one [Finite n] [Nonempty n] {v : n → E}
-    (hv : ∀ i, ‖v i‖ = 1) :
-    (finrank 𝕜 (Submodule.span 𝕜 (Set.range v)) : 𝕜) ≠ 0 := by
-  obtain ⟨i⟩ := ‹Nonempty n›
-  have hne : v i ≠ 0 := fun h ↦ by simpa [h] using hv i
-  exact Nat.cast_ne_zero.mpr (TauCeti.finrank_span_range_pos_of_ne_zero hne).ne'
 
 /-- If the Gram matrix of a finite family `v` of unit vectors satisfies `G * G = c • G`, then
 `card n = c * finrank (span v)`. -/

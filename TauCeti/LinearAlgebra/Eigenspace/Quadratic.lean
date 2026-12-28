@@ -59,6 +59,19 @@ public section
 
 namespace TauCeti
 
+/-- The factors `(a - ρ₁ • 1)` and `(a - ρ₂ • 1)` commute in an `R`-algebra. -/
+theorem sub_smul_one_mul_sub_smul_one_comm {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A]
+    (a : A) (ρ₁ ρ₂ : R) :
+    (a - ρ₁ • 1) * (a - ρ₂ • 1) = (a - ρ₂ • 1) * (a - ρ₁ • 1) := by
+  have hcomm (r : R) : Commute a (r • (1 : A)) := by
+    rw [Algebra.smul_def, mul_one]
+    exact (Algebra.commutes r a).symm
+  have hscalar (r s : R) : Commute (r • (1 : A)) (s • (1 : A)) := by
+    rw [Algebra.smul_def, Algebra.smul_def, mul_one, mul_one]
+    exact Algebra.commutes r (algebraMap R A s)
+  exact ((Commute.refl a).sub_right (hcomm ρ₂)).sub_left
+    ((hcomm ρ₁).symm.sub_right (hscalar ρ₁ ρ₂))
+
 variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
 
 /-- Expansion of `(a - ρ₁ • 1) * (a - ρ₂ • 1)` in an `R`-algebra. -/
@@ -66,11 +79,6 @@ theorem sub_smul_one_mul_sub_smul_one (a : A) (ρ₁ ρ₂ : R) :
     (a - ρ₁ • 1) * (a - ρ₂ • 1) = a * a - (ρ₁ + ρ₂) • a + (ρ₁ * ρ₂) • 1 := by
   simp only [sub_mul, mul_sub, smul_mul_assoc, mul_smul_comm, one_mul, mul_one]
   module
-
-/-- The factors `(a - ρ₁ • 1)` and `(a - ρ₂ • 1)` commute in an `R`-algebra. -/
-theorem sub_smul_one_mul_sub_smul_one_comm (a : A) (ρ₁ ρ₂ : R) :
-    (a - ρ₁ • 1) * (a - ρ₂ • 1) = (a - ρ₂ • 1) * (a - ρ₁ • 1) := by
-  rw [sub_smul_one_mul_sub_smul_one, sub_smul_one_mul_sub_smul_one, add_comm ρ₁ ρ₂, mul_comm ρ₁ ρ₂]
 
 /-- Changing the first root of `(a - t • 1) * (a - d • 1)` to `c` in an `R`-algebra costs the
 multiple `(c - t) • (a - d • 1)`. -/
