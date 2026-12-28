@@ -79,6 +79,13 @@ variable {p : ℕ} [Fact p.Prime]
 
 local notation "𝕎" => WittVector p
 
+/-- The inclusion of `W(S)^ι` in `W(S)[1/p]^ι` in coordinates. -/
+private theorem linearMap_compLeft_apply {S ι : Type*} [CommRing S] (w : ι → 𝕎 S) :
+    (Algebra.linearMap (𝕎 S) (Localization.Away (p : 𝕎 S))).compLeft ι w =
+      fun i ↦ algebraMap (𝕎 S) (Localization.Away (p : 𝕎 S)) (w i) := by
+  ext i
+  simp
+
 variable {S ι : Type*} [CommRing S] [Fintype ι]
   [FaithfulSMul (WittVector p S) (Localization.Away (p : WittVector p S))] {μ : ι → ℕ}
   (x : DemazureSublattice (Ideal.span {(p : WittVector p S)}) μ
@@ -178,6 +185,7 @@ theorem wittFirstStep_bijective (hμ : ∀ j, μ j ≤ 1) :
   let y : DemazureSublattice (Ideal.span {(p : 𝕎 S)}) (fun j ↦ min (μ j) 0)
     (standard (𝕎 S) (Localization.Away (p : 𝕎 S)) ι) := default
   let e := LinearEquiv.ofEq _ _ (y.step_eq_of_forall_le fun j ↦ (Nat.min_zero _).le).symm
+  have he (v) : (e v : ι → Localization.Away (p : 𝕎 S)) = v := LinearEquiv.coe_ofEq_apply _ v
   refine (Function.bijective_iff_existsUnique _).mpr fun N ↦ ?_
   refine (existsUnique_congr fun x ↦ ?_).mp <|
     DemazureSublattice.existsUnique_truncate_eq_and_mem_step_iff p_mem_nonZeroDivisors
@@ -189,15 +197,14 @@ theorem wittFirstStep_bijective (hμ : ∀ j, μ j ≤ 1) :
     have hw : (fun i ↦ algebraMap (𝕎 S) (Localization.Away (p : 𝕎 S)) (teichmuller p (u i))) ∈
         y.step 0 := by simp
     have := h (e.symm ⟨_, hw⟩)
-    rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, e.apply_symm_apply,
+    rw [← he, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, e.apply_symm_apply,
       stepZeroReduction_mk] at this
     simp only [teichmuller_coeff_zero] at this
     exact mem_wittFirstStep_iff.trans this
   · rintro rfl v
     obtain ⟨w, hw, hv⟩ := exists_eq_algebraMap y (e v)
-    rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hv, stepZeroReduction_mk,
+    rw [← he, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hv, stepZeroReduction_mk,
       coeff_zero_mem_wittFirstStep_iff]
-    exact iff_of_eq (congrArg (· ∈ x.step 1) (congrArg Subtype.val hv))
 
 /-- The first step only depends on the truncation at a positive index. -/
 @[simp]
@@ -230,6 +237,7 @@ theorem toSubmodule_wittFirstStep_awayNatCastBaseChange {T : Type*} [CommRing T]
       exact ⟨fun i ↦ WittVector.map f (w i), mem_coeffZeroPreimage.mpr <| Submodule.subset_span
         ⟨_, coeff_zero_mem_wittFirstStep_iff.mpr hw, by ext; simp⟩, by ext; simp⟩
     obtain ⟨w, hw, hwu⟩ := h hu
+    rw [linearMap_compLeft_apply] at hwu
     obtain rfl : w = fun i ↦ teichmuller p (u i) := funext fun i ↦
       FaithfulSMul.algebraMap_injective (𝕎 T) (Localization.Away (p : 𝕎 T)) (congrFun hwu i)
     simpa using mem_coeffZeroPreimage.mp hw
@@ -261,10 +269,11 @@ private noncomputable def coeffZeroPreimageEquiv :
       ext v
       refine ⟨?_, fun hv ↦ ?_⟩
       · rintro ⟨w, hw, rfl⟩
+        rw [linearMap_compLeft_apply]
         exact coeff_zero_mem_wittFirstStep_iff.mp (mem_coeffZeroPreimage.mp hw)
       · obtain ⟨w, hw, h⟩ := exists_eq_algebraMap x ⟨v, hv⟩
         exact ⟨w, mem_coeffZeroPreimage.mpr (coeff_zero_mem_wittFirstStep_iff.mpr hw),
-          (congrArg Subtype.val h).symm⟩
+          (linearMap_compLeft_apply w).trans (congrArg Subtype.val h).symm⟩
 
 /-- `coeffZeroPreimageEquiv` is the inclusion of `W(S)^ι` in `W(S)[1/p]^ι`. -/
 private theorem coe_coeffZeroPreimageEquiv_apply
@@ -272,9 +281,7 @@ private theorem coe_coeffZeroPreimageEquiv_apply
     (coeffZeroPreimageEquiv x w : ι → Localization.Away (p : 𝕎 S)) =
       fun i ↦ algebraMap (𝕎 S) (Localization.Away (p : 𝕎 S)) (w.val i) := by
   rw [coeffZeroPreimageEquiv, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
-    Submodule.coe_equivMapOfInjective_apply]
-  ext i
-  simp
+    Submodule.coe_equivMapOfInjective_apply, linearMap_compLeft_apply]
 
 variable [Module.Invertible S (wittFirstStep x).toSubmodule]
 

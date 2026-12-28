@@ -239,9 +239,8 @@ theorem exists_mem_comapMkQ_iff_apply_mem (hσ : Function.Surjective σ) (hI : R
     (x.toSubmodule.mkQ_surjective.comp hψ : Function.Surjective f)).symm.baseChange
       S (A ⧸ I) _ _).trans
         (AlgebraTensorModule.cancelBaseChange A S (A ⧸ I) (A ⧸ I) (M ⧸ LinearMap.ker f))
-  have hP : I • ⊤ ≤ LinearMap.ker f := Submodule.smul_le.mpr fun a ha v _ ↦ (hf _).mpr <| by
-    rw [map_smulₛₗ, RingHom.mem_ker.mp (hI.ge ha), zero_smul]
-    exact zero_mem _
+  have hP : I • ⊤ ≤ LinearMap.ker f := fun v hv ↦
+    f.map_eq_zero_of_mem_ker_smul_top (hI.symm ▸ hv)
   refine ⟨.ofSMulTopLE _ hP (.equiv c) (.of_equiv c) fun 𝔭 ↦ ?_, fun v ↦ ?_⟩
   · rw [← rankAtStalk_eq_of_equiv c, rankAtStalk_baseChange, x.rankAtStalk_eq]
   · rw [comapMkQ_ofSMulTopLE, hf]

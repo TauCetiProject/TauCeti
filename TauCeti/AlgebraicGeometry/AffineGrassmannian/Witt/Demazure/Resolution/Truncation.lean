@@ -262,14 +262,14 @@ section Reduction
 variable {M : Type u} [AddCommGroup M] [Module S.obj M]
   {ψ : y.lattice.toSubmodule →ₛₗ[(WittVector.constantCoeff : WittVector p S.obj →+* S.obj)] M}
   (hψ : Function.Surjective ψ)
-  (hker : LinearMap.ker ψ = Ideal.span {(p : WittVector p S.obj)} • ⊤)
+  (hker : LinearMap.ker ψ ≤ Ideal.span {(p : WittVector p S.obj)} • ⊤)
 
 /-- The Grassmannian functor of the lattice `Λ` of `y` is the Grassmannian functor of the `S`-module
 `M ≅ Λ ⧸ p Λ`. -/
 noncomputable def wittDemazureResolutionFiberIso :
     wittDemazureResolutionFiber μ m y ≅ Grassmannian.perfectFunctor p M #{j | m < μ j} :=
   Functor.isoWhiskerLeft _ (Grassmannian.restrictScalarsFunctorIso
-    (WittVector.constantCoeff_surjective p) hψ (hker.trans (congrArg (· • ⊤)
+    (WittVector.constantCoeff_surjective p) hψ (hker.trans_eq (congrArg (· • ⊤)
       (WittVector.ker_constantCoeff_of_natCast_eq_zero S.property.natCast_eq_zero).symm)) _)
 
 /-- A point `g` of the Grassmannian of `T ⊗ M` corresponds to the preimage of its kernel under
@@ -279,7 +279,7 @@ theorem mem_wittDemazureResolutionFiberIso_inv_iff {T : PerfectFpAlgCat.{u} p S.
     {z : (CommAlgCat.restrictScalars (WittVector.constantCoeff : 𝕎 S.obj →+* S.obj)).obj T.obj
       ⊗[𝕎 S.obj] y.lattice.toSubmodule} :
     z ∈ ((wittDemazureResolutionFiberIso y hψ hker).inv.app T g).toSubmodule ↔
-      Grassmannian.restrictScalarsTensorMap ψ T.obj z ∈ g.toSubmodule := by
+      ψ.restrictScalarsTensorMap T.obj z ∈ g.toSubmodule := by
   rw [wittDemazureResolutionFiberIso, Functor.isoWhiskerLeft_inv, Functor.whiskerLeft_app]
   exact Grassmannian.mem_restrictScalarsFunctorIso_inv_iff _ hψ _
 
@@ -303,7 +303,7 @@ theorem mem_step_wittDemazureResolutionReductionFiberMap_iff {T : PerfectFpAlgCa
         (Λ₀ := standard (𝕎 T.obj) (Localization.Away (p : 𝕎 T.obj)) (Fin n))
         ((wittDemazureResolutionReductionFiberMap hμ y hψ hker).app T g) i ↔
       ∃ z : (wittVector p S.obj).obj T.obj ⊗[𝕎 S.obj] y.lattice.toSubmodule,
-        Grassmannian.restrictScalarsTensorMap ψ T.obj
+        ψ.restrictScalarsTensorMap T.obj
           (((wittVectorConstantCoeff p S.obj).app T.obj).hom.toLinearMap.rTensor _ z) ∈
             g.toSubmodule ∧
           (y.lattice.awayNatCastBaseChangeEquiv (B' := 𝕎 T.obj)
