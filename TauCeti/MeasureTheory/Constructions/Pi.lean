@@ -250,6 +250,8 @@ product volumes `volume ⊗ volume` on the factors `α i × β i`, combining Mat
 * `MeasureTheory.Measure.pi_apply_eq_lintegral_piEquivPiSubtypeProd_symm` — the product measure
   of a set is the integral of the measures of its fibres over the coordinates satisfying a
   predicate;
+* `MeasureTheory.Measure.map_pi_prod` — a finite product of binary products of σ-finite measures
+  rearranges into the binary product of the finite products;
 * `MeasureTheory.volume_pi_prod_eq_pi` — the volume on a finite product of pairs is the product of
   the product volumes;
 * `MeasureTheory.volume_preserving_sumFinOne` — combining two scalar coordinates and an `ι`-indexed
@@ -1293,6 +1295,26 @@ theorem pi_apply_eq_lintegral_piEquivPiSubtypeProd_symm {ι : Type*} [Fintype ι
   rw [← (measurePreserving_piEquivPiSubtypeProd μ p).symm.measure_preimage hs.nullMeasurableSet,
     Measure.prod_apply_symm ((MeasurableEquiv.piEquivPiSubtypeProd α p).symm.measurable hs)]
   rfl
+
+/-- A finite product of binary products of σ-finite measures rearranges into the binary product of
+the two finite products. This is `MeasureTheory.measurePreserving_arrowProdEquivProdArrow` for
+spaces that may depend on the index. -/
+theorem map_pi_prod {ι : Type*} [Fintype ι] {α β : ι → Type*} [∀ i, MeasurableSpace (α i)]
+    [∀ i, MeasurableSpace (β i)] (μ : ∀ i, Measure (α i)) (ν : ∀ i, Measure (β i))
+    [∀ i, SigmaFinite (μ i)] [∀ i, SigmaFinite (ν i)] :
+    (Measure.pi fun i ↦ (μ i).prod (ν i)).map (fun x ↦ (fun i ↦ (x i).1, fun i ↦ (x i).2)) =
+      (Measure.pi μ).prod (Measure.pi ν) := by
+  refine (prod_eq_generateFrom generateFrom_pi generateFrom_pi isPiSystem_pi isPiSystem_pi
+    (FiniteSpanningSetsIn.pi fun i ↦ (μ i).toFiniteSpanningSetsIn)
+    (FiniteSpanningSetsIn.pi fun i ↦ (ν i).toFiniteSpanningSetsIn) ?_).symm
+  rintro _ ⟨s, hs, rfl⟩ _ ⟨t, ht, rfl⟩
+  have hpre : (fun x : ∀ i, α i × β i ↦ (fun i ↦ (x i).1, fun i ↦ (x i).2)) ⁻¹'
+      (univ.pi s ×ˢ univ.pi t) = univ.pi fun i ↦ s i ×ˢ t i := by
+    ext
+    simp [Set.mem_pi, forall_and]
+  rw [Measure.map_apply (by fun_prop) ((MeasurableSet.univ_pi fun i ↦ hs i trivial).prod
+    (MeasurableSet.univ_pi fun i ↦ ht i trivial)), hpre]
+  simp_rw [Measure.pi_pi, Measure.prod_prod, Finset.prod_mul_distrib]
 
 end MeasureTheory.Measure
 
