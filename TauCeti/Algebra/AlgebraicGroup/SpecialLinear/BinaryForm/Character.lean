@@ -11,7 +11,6 @@ public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.DiagonalTorus.Standar
 public import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.Character
 public import TauCeti.Algebra.Coalgebra.Comodule.SymmetricAlgebra.Weight
 import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.Exact
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.Points
 
 /-!
 # Torus weights and formal characters of binary forms
