@@ -30,7 +30,8 @@ namespace Filter.TendstoCofinite
 
 variable (R : Type*) [Semiring R] {α β : Type*} (f : α → β) [TendstoCofinite f] (d : α → ℕ)
 
-/-- Weighted pullback of finitely supported semiring coefficients along a map with finite fibres. -/
+/-- The linear map that sends `x` to the finitely supported family with coefficient
+`(d a : R) * x (f a)` at each `a`. Finite fibres of `f` ensure finite support. -/
 noncomputable def weightedPullback : (β →₀ R) →ₗ[R] α →₀ R :=
   Finsupp.linearCombination R (mapDomain f fun a ↦ Finsupp.single a (d a : R))
 
@@ -90,7 +91,8 @@ theorem sum_weightedPullback {n : ℕ} (hn : ∀ b, mapDomain f d b = n) (x : β
   rw [Finsupp.degree_mapDomain, map_nsmul, nsmul_eq_mul] at h
   simpa only [Finsupp.degree_apply, Finsupp.sum] using h
 
-/-- Positive fibre sums make weighted pullback injective, even when they vary. -/
+/-- If multiplication by each positive natural number is injective on `R`, then positive
+fibre sums make weighted pullback injective. The sums can vary with the fibre. -/
 theorem weightedPullback_injective [HasUniqueDiv R] (hn : ∀ b, 0 < mapDomain f d b) :
     Function.Injective (weightedPullback R f d) := by
   intro x y he
