@@ -10,7 +10,6 @@ public import TauCeti.Probability.PointProcess.Poisson.PointProcess
 public import TauCeti.Probability.RandomMeasure.FactorialMoment
 
 import Mathlib.MeasureTheory.Constructions.Pi
-import TauCeti.Data.Nat.Factorial.Basic
 import TauCeti.Probability.Distributions.Poisson.Basic
 
 /-!
@@ -33,10 +32,10 @@ the statistic `N(W)(N(W) - 1)/|W|²` is an unbiased estimator of `λ²`.
 
 ## Main results
 
-* `TauCeti.integral_intensityEstimator`: the mean of the estimator is `Λ(W)/|W|`.
-* `TauCeti.variance_intensityEstimator`: its variance is `(Λ(W) + α₂(W × W) - Λ(W)²)/|W|²`.
-* `TauCeti.intensityEstimator_mean_variance`: for constant intensity `λ` and second product density
-  `λ² g`, the estimator has mean `λ` and variance `λ/|W| + λ²/|W|² ∫∫_{W×W} (g - 1)`.
+* `AEMeasurable.integral_intensityEstimator`: the mean of the estimator is `Λ(W)/|W|`.
+* `AEMeasurable.variance_intensityEstimator`: its variance is `(Λ(W) + α₂(W × W) - Λ(W)²)/|W|²`.
+* `AEMeasurable.intensityEstimator_mean_variance`: for constant intensity `λ` and second product
+  density `λ² g`, the estimator has mean `λ` and variance `λ/|W| + λ²/|W|² ∫∫_{W×W} (g - 1)`.
 * `TauCeti.Probability.IsPoissonPointProcess.integral_toNat_count_mul_sub_one_div_sq`: for a
   Poisson process of intensity `λ μ`, `N(W)(N(W) - 1)/|W|²` is an unbiased estimator of `λ²`.
 
@@ -86,23 +85,15 @@ theorem measurable_intensityEstimator (μ : Measure S) (hW : MeasurableSet W) :
 
 end MeasureTheory.Measure
 
-namespace TauCeti
-
-private theorem integrable_real_mass (hN : AEMeasurable N P) (hW : MeasurableSet W)
-    (hfin : intensity P (fun ω ↦ (N ω : Measure S)) W ≠ ∞) :
-    Integrable (fun ω ↦ ((N ω : Measure S) W).toReal) P := by
-  have hN' : AEMeasurable (fun ω ↦ (N ω : Measure S)) P :=
-    PointMeasure.measurable_toMeasure.comp_aemeasurable hN
-  rw [intensity_apply hN' hW] at hfin
-  exact integrable_toReal_of_lintegral_ne_top ((Measure.measurable_coe hW).comp_aemeasurable hN')
-    hfin
+namespace AEMeasurable
 
 /-- Finite intensity on a measurable window gives an integrable intensity estimator. -/
 theorem integrable_intensityEstimator (hN : AEMeasurable N P) (μ : Measure S)
     (hW : MeasurableSet W) (hfin : intensity P (fun ω ↦ (N ω : Measure S)) W ≠ ∞) :
     Integrable (fun ω ↦ μ.intensityEstimator W (N ω)) P := by
   simp_rw [intensityEstimator_eq_toReal_div]
-  exact (integrable_real_mass hN hW hfin).div_const _
+  have hN' := PointMeasure.measurable_toMeasure.comp_aemeasurable hN
+  exact (hN'.integrable_real_mass hW hfin).div_const _
 
 /-- **Mean of the intensity estimator.** If the intensity measure `Λ` of an almost everywhere
 measurable point process is finite on the measurable window `W`, the estimator has mean
@@ -114,7 +105,11 @@ theorem integral_intensityEstimator (hN : AEMeasurable N P) (μ : Measure S)
   have hN' : AEMeasurable (fun ω ↦ (N ω : Measure S)) P :=
     PointMeasure.measurable_toMeasure.comp_aemeasurable hN
   simp_rw [intensityEstimator_eq_toReal_div]
-  rw [integral_div, toReal_intensity_apply hN' hW hfin]
+  rw [integral_div, hN'.toReal_intensity_apply hW hfin]
+
+end AEMeasurable
+
+namespace TauCeti
 
 /-- **Unbiased estimation of `λ²` for a Poisson process.** For a Poisson process with intensity
 `λ μ`, `λ ≥ 0`, and a measurable window with `0 < μ(W) < ∞`, the statistic `N(W)(N(W) - 1)/μ(W)²`
@@ -139,94 +134,19 @@ theorem Probability.IsPoissonPointProcess.integral_toNat_count_mul_sub_one_div_s
   simp [ENNReal.coe_toNNReal_eq_toReal, smul_apply, hlam]
   field_simp
 
+end TauCeti
+
+namespace AEMeasurable
+
 variable [StandardBorelSpace S] [R1Space S] [SigmaCompactSpace S] [OpensMeasurableSpace S]
 
--- Exhaust the window by relatively compact pieces so the natural counts are exact.
-private theorem intensity_ne_top_of_factorialMomentMeasure [IsProbabilityMeasure P]
-    (hN : AEMeasurable N P) (hW : MeasurableSet W)
-    (hfin₂ : P.factorialMomentMeasure (fun ω ↦ (N ω : Measure S)) 2 (univ.pi fun _ ↦ W) ≠ ∞) :
-    intensity P (fun ω ↦ (N ω : Measure S)) W ≠ ∞ := by
-  let B (k : ℕ) := W ∩ closure (compactCovering S k)
-  have hB : Monotone B := fun _ _ h ↦ inter_subset_inter_right _ <|
-    closure_mono (compactCovering_subset S h)
-  have hU : ⋃ k, B k = W := by simp [B, ← inter_iUnion, iUnion_closure_compactCovering]
-  rw [← hU, hB.measure_iUnion]
-  refine ne_top_of_le_ne_top (ENNReal.add_ne_top.mpr ⟨ENNReal.one_ne_top, hfin₂⟩) ?_
-  refine iSup_le fun k ↦ ?_
-  have hK : IsCompact (closure (B k)) :=
-    (isCompact_compactCovering S k).closure.of_isClosed_subset isClosed_closure
-      (closure_minimal inter_subset_right isClosed_closure)
-  have hm : MeasurableSet (B k) := hW.inter isClosed_closure.measurableSet
-  have hf (ω : Ω) : (N ω : Measure S) (B k) ≠ ∞ :=
-    (measure_mono subset_closure).trans_lt hK.measure_lt_top |>.ne
-  have he := factorialMomentMeasure_pi_eq_lintegral_factorialCountMoment hN
-    (B := fun _ : Unit ↦ B k) (fun _ ↦ hm) (fun _ ↦ .of_forall hf)
-    Subsingleton.pairwise (fun _ : Fin 2 ↦ ())
-  simp only [PointMeasure.factorialCountMoment_const, Fintype.card_fin] at he
-  refine le_trans ?_ (add_le_add_right (measure_mono
-    (pi_mono fun _ _ ↦ show B k ⊆ W from inter_subset_left)) 1)
-  have hN' : AEMeasurable (fun ω ↦ (N ω : Measure S)) P :=
-    PointMeasure.measurable_toMeasure.comp_aemeasurable hN
-  rw [he, intensity_apply hN' hm]
-  have hone : (1 : ℝ≥0∞) = ∫⁻ _ : Ω, 1 ∂P := by simp
-  rw [hone, ← lintegral_add_left measurable_const]
-  refine lintegral_mono fun ω ↦ ?_
-  rw [← PointMeasure.coe_count, ← (N ω).natCast_toNat_count hK]
-  suffices ∀ n : ℕ, n ≤ 1 + n.descFactorial 2 by exact_mod_cast this ((N ω).count (B k)).toNat
-  intro n
-  cases n with
-  | zero => simp
-  | succ n => nlinarith [Nat.sq_eq_descFactorial_two_add (n + 1)]
-
-private theorem real_mass_second_moment [IsProbabilityMeasure P] (hN : AEMeasurable N P)
-    (hW : MeasurableSet W)
-    (hfin₂ : P.factorialMomentMeasure (fun ω ↦ (N ω : Measure S)) 2 (univ.pi fun _ ↦ W) ≠ ∞) :
-    MemLp (fun ω ↦ ((N ω : Measure S) W).toReal) 2 P ∧
-      (∫ ω, ((N ω : Measure S) W).toReal ^ 2 ∂P) =
-        (P.factorialMomentMeasure (fun ω ↦ (N ω : Measure S)) 2 (univ.pi fun _ ↦ W)).toReal +
-        (intensity P (fun ω ↦ (N ω : Measure S)) W).toReal := by
-  have hfin := intensity_ne_top_of_factorialMomentMeasure hN hW hfin₂
-  set D : Ω → ℝ≥0∞ := fun ω ↦ (((N ω).count W).toNat.descFactorial 2 : ℝ≥0∞) with hD
-  have hN' : AEMeasurable (fun ω ↦ (N ω : Measure S)) P :=
-    PointMeasure.measurable_toMeasure.comp_aemeasurable hN
-  have hNW : AEMeasurable (fun ω ↦ (N ω : Measure S) W) P :=
-    (Measure.measurable_coe hW).comp_aemeasurable hN'
-  have hNWint : ∫⁻ ω, (N ω : Measure S) W ∂P ≠ ∞ := intensity_apply hN' hW ▸ hfin
-  have hNWfin : ∀ᵐ ω ∂P, (N ω : Measure S) W ≠ ∞ :=
-    (ae_lt_top' hNW hNWint).mono fun _ h ↦ h.ne
-  -- The second factorial moment measure of the box `W × W` is `𝔼 N(W)(N(W) - 1)`.
-  have hDint : ∫⁻ ω, D ω ∂P =
-      P.factorialMomentMeasure (fun ω ↦ (N ω : Measure S)) 2 (univ.pi fun _ ↦ W) := by
-    have := Measure.factorialMomentMeasure_pi_eq_lintegral_factorialCountMoment hN
-      (B := fun _ : Unit ↦ W) (fun _ ↦ hW) (fun _ ↦ hNWfin) (Subsingleton.pairwise)
-      (fun _ : Fin 2 ↦ ())
-    simpa only [PointMeasure.factorialCountMoment_const, Fintype.card_fin] using this.symm
-  have hDm : AEMeasurable D P :=
-    (PointMeasure.measurable_comp_toNat_count hW
-      fun k ↦ (k.descFactorial 2 : ℝ≥0∞)).comp_aemeasurable hN
-  have hXint := integrable_real_mass hN hW hfin
-  have hDreal := integrable_toReal_of_lintegral_ne_top hDm (hDint ▸ hfin₂)
-  -- Pointwise, `N(W)² = N(W)(N(W) - 1) + N(W)`.
-  have hsq (ω : Ω) : ((N ω : Measure S) W).toReal ^ 2 =
-      (D ω).toReal + ((N ω : Measure S) W).toReal := by
-    rw [← PointMeasure.natCast_toNat_count_eq_toReal, hD, ENNReal.toReal_natCast]
-    exact_mod_cast Nat.sq_eq_descFactorial_two_add ((N ω).count W).toNat
-  have hmem : MemLp (fun ω ↦ ((N ω : Measure S) W).toReal) 2 P := by
-    refine (memLp_two_iff_integrable_sq hXint.aestronglyMeasurable).2 ?_
-    simp only [hsq]
-    exact hDreal.add hXint
-  refine ⟨hmem, ?_⟩
-  simp only [hsq]
-  rw [integral_add hDreal hXint, integral_toReal hDm (.of_forall fun _ ↦ ENNReal.natCast_lt_top _),
-    hDint, ← toReal_intensity_apply hN' hW hfin]
-
 /-- A finite second factorial moment on the window gives a square-integrable estimator. -/
-theorem memLp_two_intensityEstimator [IsProbabilityMeasure P] (hN : AEMeasurable N P)
+theorem memLp_two_intensityEstimator [IsFiniteMeasure P] (hN : AEMeasurable N P)
     (μ : Measure S) (hW : MeasurableSet W)
     (hfin₂ : P.factorialMomentMeasure (fun ω ↦ (N ω : Measure S)) 2 (univ.pi fun _ ↦ W) ≠ ∞) :
     MemLp (fun ω ↦ μ.intensityEstimator W (N ω)) 2 P := by
   simp_rw [intensityEstimator_eq_toReal_div, div_eq_mul_inv]
-  exact (real_mass_second_moment hN hW hfin₂).1.mul_const _
+  exact (hN.real_mass_second_moment hW hfin₂).1.mul_const _
 
 /-- **Variance of the intensity estimator.** If the second factorial moment measure
 `α₂` is finite on `W × W`, then `Var λ̂ = (Λ(W) + α₂(W × W) - Λ(W)²)/μ(W)²` in `ℝ`. -/
@@ -237,14 +157,14 @@ theorem variance_intensityEstimator [IsProbabilityMeasure P] (hN : AEMeasurable 
       ((intensity P (fun ω ↦ (N ω : Measure S)) W).toReal +
           (P.factorialMomentMeasure (fun ω ↦ (N ω : Measure S)) 2 (univ.pi fun _ ↦ W)).toReal -
           (intensity P (fun ω ↦ (N ω : Measure S)) W).toReal ^ 2) / (μ W).toReal ^ 2 := by
-  obtain ⟨hmem, hsq⟩ := real_mass_second_moment hN hW hfin₂
-  have hfin := intensity_ne_top_of_factorialMomentMeasure hN hW hfin₂
+  obtain ⟨hmem, hsq⟩ := hN.real_mass_second_moment hW hfin₂
+  have hfin := hN.intensity_ne_top_of_factorialMomentMeasure hW hfin₂
   simp_rw [intensityEstimator_eq_toReal_div, div_eq_mul_inv _ (μ W).toReal]
   rw [variance_mul_const, variance_eq_sub hmem]
   simp only [Pi.pow_apply, hsq]
   have hN' : AEMeasurable (fun ω ↦ (N ω : Measure S)) P :=
     PointMeasure.measurable_toMeasure.comp_aemeasurable hN
-  rw [← toReal_intensity_apply hN' hW hfin]
+  rw [← hN'.toReal_intensity_apply hW hfin]
   ring
 
 /-- **Mean and variance of the intensity estimator.** For an almost everywhere measurable point
@@ -283,14 +203,14 @@ theorem intensityEstimator_mean_variance [IsProbabilityMeasure P] {μ : Measure 
       MeasurableEquiv.finTwoArrow.measurableEmbedding
         (fun z : S × S ↦ ENNReal.ofReal (lam ^ 2 * g z.1 z.2))
   refine ⟨?_, ?_⟩
-  · rw [integral_intensityEstimator hN μ hW hΛfin, hΛr, mul_div_assoc, div_self ha, mul_one]
+  · rw [hN.integral_intensityEstimator μ hW hΛfin, hΛr, mul_div_assoc, div_self ha, mul_one]
   · have hone : ∫ _ in W ×ˢ W, (1 : ℝ) ∂(μ.prod μ) = (μ W).toReal ^ 2 := by
       simp [Measure.real, Measure.prod_prod, sq]
-    rw [variance_intensityEstimator hN μ hW (hα ▸ ENNReal.ofReal_ne_top), hΛr, hα,
+    rw [hN.variance_intensityEstimator μ hW (hα ▸ ENNReal.ofReal_ne_top), hΛr, hα,
       integral_sub hg (integrableOn_const (by simp [Measure.prod_prod, ENNReal.mul_ne_top, hWf])),
       hone, ENNReal.toReal_ofReal
         (mul_nonneg (sq_nonneg lam) (setIntegral_nonneg_of_ae_restrict hg0))]
     field_simp
     ring
 
-end TauCeti
+end AEMeasurable
