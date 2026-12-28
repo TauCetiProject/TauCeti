@@ -12,7 +12,6 @@ import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 import Mathlib.Algebra.Module.Shrink
 import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Tor
 import TauCeti.CategoryTheory.Preadditive.ModCat.Tor.LongExact
-import TauCeti.LinearAlgebra.TensorProduct.Balanced.Opposite.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Balanced.SingleObj
 import TauCeti.RingTheory.Flat.Balanced.Closure
 import TauCeti.RingTheory.Flat.Balanced.SingleObj
@@ -33,9 +32,8 @@ For a left module `M` over a ring `A`, the following are equivalent
 
 A flat module also has `Tor_{n+1}^A(N, M) = 0` for all `n`
 (`TauCeti.Module.BalancedFlat.isZero_balancedTor_succ`). The implication (1) ⇒ (3) holds for
-modules in any universes (`TauCeti.Module.BalancedFlat.injective_rTensor`), as does its counterpart
-for `M ⊗_A -` with `M` a flat right module (`TauCeti.Module.BalancedFlat.injective_lTensor`). The
-cyclic test (5) ⇒ (1) holds in every module universe `v` with `A` small in `v`, testing against
+modules in any universes (`TauCeti.Module.BalancedFlat.injective_rTensor`). The cyclic test
+(5) ⇒ (1) holds in every module universe `v` with `A` small in `v`, testing against
 `Shrink.{v} (A ⧸ I)` (`TauCeti.Module.balancedFlat_of_isZero_balancedTor_one_shrink_quotient`). The
 `Tor` statements hold for `BalancedTor R A` over any commutative ring `R` with `A` an `R`-algebra,
 since the vanishing of `BalancedTor R A` does not depend on `R`.
@@ -94,26 +92,6 @@ theorem BalancedFlat.injective_rTensor {M : Type v₃} [AddCommGroup M] [Module 
   have := small_max.{max v₁ v₂ v₃} A
   exact (rTensor_ulift_injective_iff.{max u v₁ v₂ v₃} i).mp <| injective_rTensor_of_small <|
     ULift.moduleEquiv.symm.injective.comp (hi.comp ULift.moduleEquiv.injective)
-
-/-- Tensoring with a flat right module preserves injectivity of maps of left modules. The modules
-may lie in any universes. -/
-theorem BalancedFlat.injective_lTensor {M : Type v₃} [AddCommGroup M] [Module Aᵐᵒᵖ M]
-    [BalancedFlat Aᵐᵒᵖ M] {P : Type v₁} {Q : Type v₂} [AddCommGroup P] [Module A P]
-    [AddCommGroup Q] [Module A Q] {i : P →ₗ[A] Q} (hi : Function.Injective i) :
-    Function.Injective (lTensor ℤ M i) := by
-  -- Reversing the factors turns `M ⊗_A i` into `i ⊗_{Aᵐᵒᵖ} M`, for the right `Aᵐᵒᵖ`-modules
-  -- `P` and `Q`, on which `op (op a)` acts by definition as `a`.
-  let := opOpModule A P
-  let := opOpModule A Q
-  let i' : P →ₗ[Aᵐᵒᵖᵐᵒᵖ] Q := { i with map_smul' := fun a x ↦ i.map_smul a.unop.unop x }
-  let eP := reverseEquiv ℤ A (V := M) (W := P) fun _ _ ↦ rfl
-  let eQ := reverseEquiv ℤ A (V := M) (W := Q) fun _ _ ↦ rfl
-  have h (z) : eQ (lTensor ℤ M i z) = rTensor ℤ M i' (eP z) := by
-    rw [lTensor_eq_map, rTensor_eq_map]
-    exact reverseEquiv_map ℤ A _ _ _ _ _ _ z
-  refine .of_comp (f := eQ) ?_
-  simpa only [Function.comp_def, h] using (BalancedFlat.injective_rTensor (i := i') hi).comp
-    eP.injective
 
 variable {M : Type u} [AddCommGroup M] [Module A M]
 

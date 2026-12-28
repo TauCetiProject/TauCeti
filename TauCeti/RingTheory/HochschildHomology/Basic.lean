@@ -598,10 +598,14 @@ theorem hochschildChainComplex_homologyπ_zero_eq_zero_iff [SMulCommClass A Aᵐ
     (hochschildChainComplex k A M).homologyπ 0 z = 0 ↔
       hochschildChainsZeroEquiv k A M ((hochschildChainComplex k A M).iCycles 0 z) ∈
         bimoduleCommutator k A M := by
+  have h (x : hochschildChains k A M 0) : (∃ y, hochschildBoundary k A M 0 y = x) ↔
+      hochschildChainsZeroEquiv k A M x ∈ bimoduleCommutator k A M := by
+    rw [← map_hochschildChainsZeroEquiv_range_hochschildBoundary_zero, Submodule.mem_map_equiv,
+      LinearEquiv.symm_apply_apply, LinearMap.mem_range]
   rw [← map_zero ((hochschildChainComplex k A M).homologyπ 0).hom]
   refine (hochschildChainComplex_homologyπ_eq_iff z 0).trans ?_
-  rw [← map_hochschildChainsZeroEquiv_range_hochschildBoundary_zero, map_zero, sub_zero]
-  exact ((hochschildChainsZeroEquiv k A M).injective.mem_set_image (s := Set.range _)).symm
+  rw [map_zero, sub_zero]
+  exact h _
 
 /-- For a symmetric bimodule, one whose right action agrees with its left action, the Hochschild
 boundary out of degree one vanishes: `b(m ⊗ a) = m a - a m = 0`. This applies to a commutative

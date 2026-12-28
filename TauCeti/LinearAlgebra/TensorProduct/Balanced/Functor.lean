@@ -13,7 +13,6 @@ public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 public import TauCeti.CategoryTheory.Linear.FunctorCategory
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.ChangeBase
-import Mathlib.Algebra.Category.Grp.EpiMono
 
 /-!
 # The balanced tensor product as a bifunctor on module categories
@@ -324,18 +323,6 @@ theorem tensorObjForgetIntIso_hom_naturality {M M' : ModuleCat.{v} Aᵐᵒᵖ} {
   rw [CategoryTheory.comp_apply, CategoryTheory.comp_apply, forget₂_map_tensorHom_tmul,
     tensorObjForgetIntIso_hom_tmul, tensorObjForgetIntIso_hom_tmul]
   exact (map_tmul (A := A) (f.hom.restrictScalars ℤ) (g.hom.restrictScalars ℤ) _ _ m n).symm
-
-/-- The map `f ⊗_A g` formed over `R` is a monomorphism exactly when the one formed over `ℤ` is
-injective. -/
-theorem mono_tensorHom_iff {M M' : ModuleCat.{v} Aᵐᵒᵖ} {N N' : ModuleCat.{v} A} (f : M ⟶ M')
-    (g : N ⟶ N') : Mono (tensorHom R f g) ↔ Function.Injective
-      (map (f.hom.restrictScalars ℤ) (g.hom.restrictScalars ℤ)
-        (fun a m ↦ f.hom.map_smul (op a) m) (fun a n ↦ g.hom.map_smul a n)) := by
-  rw [← (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v}).mono_map_iff_mono,
-    ← mono_comp_iff_of_mono _ (tensorObjForgetIntIso R M' N').hom,
-    tensorObjForgetIntIso_hom_naturality, mono_comp_iff_of_isIso, AddCommGrpCat.mono_iff_injective]
-  -- The function underlying `AddCommGrpCat.ofHom f.toAddMonoidHom` is that of `f`.
-  exact Iff.rfl
 
 variable (A) in
 /-- The balanced tensor product `M ⊗_A N` as a bifunctor

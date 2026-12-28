@@ -61,6 +61,8 @@ degeneracies only through `φ 1 = 1`.
   `n`-chains is `f ⊗ A^{⊗n}`.
 * `TauCeti.hochschildChainComplexMap_comm`: commuting squares of algebra homomorphisms and of
   coefficient maps induce a commuting square of chain maps.
+* `TauCeti.hochschildChainsZeroEquiv_iCycles_cyclesMap`: in degree zero, the map on cycles is the
+  map of coefficients.
 * `TauCeti.hochschildHomologyMap_homologyπ_zero_eq_zero_iff`: when the image of a class of degree
   zero vanishes, in terms of commutators.
 * `TauCeti.quasiIso_hochschildChainComplexMap_iff`: the chain map is a quasi-isomorphism exactly
@@ -525,6 +527,19 @@ theorem hochschildHomologyMap_smul (φ : A →ₐ[k] B) (c : k) (f : M →ₗ[k]
   simp only [hochschildHomologyMap_def, hochschildChainComplexMap_smul φ c f hlf hrf,
     HomologicalComplex.homologyMap_smul, ModuleCat.hom_smul]
 
+/-- Under `C₀(A, M) ≃ M`, the map induced on cycles of degree zero is `f`. -/
+theorem hochschildChainsZeroEquiv_iCycles_cyclesMap (φ : A →ₐ[k] B) (f : M →ₗ[k] N)
+    (hl : ∀ (a : A) (m : M), f (a • m) = φ a • f m)
+    (hr : ∀ (a : A) (m : M), f (op a • m) = op (φ a) • f m)
+    (z : (hochschildChainComplex k A M).cycles 0) :
+    hochschildChainsZeroEquiv k B N ((hochschildChainComplex k B N).iCycles 0
+        (HomologicalComplex.cyclesMap (hochschildChainComplexMap φ f hl hr) 0 z)) =
+      f (hochschildChainsZeroEquiv k A M ((hochschildChainComplex k A M).iCycles 0 z)) := by
+  rw [HomologicalComplex.moduleCat_iCycles_cyclesMap_apply]
+  exact (congrArg (hochschildChainsZeroEquiv k B N)
+    (LinearMap.congr_fun (hochschildChainComplexMap_f_hom φ f hl hr 0) _)).trans
+      (hochschildChainsZeroEquiv_hochschildChainsMap φ f _)
+
 /-- The image in `HH₀(B, N)` of the class of a cycle over `A` vanishes exactly when the image under
 `f` of the cycle, as an element of `M`, lies in the submodule `[B, N]` spanned by the
 commutators. -/
@@ -536,11 +551,7 @@ theorem hochschildHomologyMap_homologyπ_zero_eq_zero_iff (φ : A →ₐ[k] B) (
       f (hochschildChainsZeroEquiv k A M ((hochschildChainComplex k A M).iCycles 0 z)) ∈
         bimoduleCommutator k B N := by
   rw [hochschildHomologyMap_homologyπ, hochschildChainComplex_homologyπ_zero_eq_zero_iff,
-    HomologicalComplex.moduleCat_iCycles_cyclesMap_apply]
-  exact iff_of_eq (congrArg (· ∈ bimoduleCommutator k B N)
-    ((congrArg (hochschildChainsZeroEquiv k B N)
-      (LinearMap.congr_fun (hochschildChainComplexMap_f_hom φ f hl hr 0) _)).trans
-        (hochschildChainsZeroEquiv_hochschildChainsMap φ f _)))
+    hochschildChainsZeroEquiv_iCycles_cyclesMap]
 
 /-- The chain map induced by `φ` and `f` is a quasi-isomorphism exactly when the maps it induces on
 Hochschild homology are bijective. -/
