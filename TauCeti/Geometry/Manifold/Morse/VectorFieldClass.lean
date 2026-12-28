@@ -40,6 +40,8 @@ are given, and the dependence of the class on them is not studied.
 
 * `TauCeti.CancellingBalls.exists_continuous_ne_zero`: such vector fields exist.
 * `TauCeti.CancellingBalls.vectorFieldClass_eq_mk`: they all have the same class.
+* `TauCeti.CancellingBalls.nonvanishingHomotopicOn_compl`: vector fields without zeros which agree
+  with the gradient outside two systems of balls are homotopic there through such fields.
 
 ## References
 
@@ -90,6 +92,22 @@ variable {I} {f : M → ℝ} {d : ℕ} {ι : Type*} (B : CancellingBalls I f d �
 def support : Set M := ⋃ i, B.toFun i '' ball 0 1
 
 theorem support_def : B.support = ⋃ i, B.toFun i '' ball 0 1 := (rfl)
+
+/-- **Two modifications of a Morse gradient are homotopic outside the balls.** Let `V` and `W` be
+vector fields which agree with the gradient of `f` outside the open balls of two systems `B` and
+`B'` of cancelling balls, with `V` continuous and nowhere vanishing outside these balls. Then `V`
+and `W` agree outside the union of these balls, and so are homotopic there through sections without
+zeros. -/
+theorem nonvanishingHomotopicOn_compl [IsManifold I 1 M] [FiniteDimensional ℝ E]
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)] {ι' : Type*} (B' : CancellingBalls I f d ι')
+    {V W : ∀ x : M, TangentSpace I x}
+    (hV : ContinuousOn (fun x ↦ (V x : TangentBundle I M)) (B.support ∪ B'.support)ᶜ)
+    (hV₀ : ∀ x ∈ (B.support ∪ B'.support)ᶜ, V x ≠ 0)
+    (h : ∀ x ∉ B.support, V x = Manifold.mgradient I f x)
+    (h' : ∀ x ∉ B'.support, W x = Manifold.mgradient I f x) :
+    NonvanishingHomotopicOn E (B.support ∪ B'.support)ᶜ V W :=
+  (NonvanishingHomotopicOn.refl hV hV₀).congr (fun _ _ ↦ rfl) fun x hx ↦
+    (h x fun hB ↦ hx (.inl hB)).trans (h' x fun hB ↦ hx (.inr hB)).symm
 
 variable [I.Boundaryless] [FiniteDimensional ℝ E] [T2Space M] [IsManifold I 2 M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]

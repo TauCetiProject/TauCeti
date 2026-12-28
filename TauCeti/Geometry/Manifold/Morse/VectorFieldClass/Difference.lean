@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.VectorFieldClass
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Torsor.Turaev.Localization
-public import TauCeti.Geometry.Manifold.Riemannian.Basic
 
 /-!
 # The difference of two cancellations of a Morse gradient
@@ -16,8 +15,8 @@ Let `f` be a Morse function on a closed oriented Riemannian three-manifold `M`. 
 `B'` of cancelling balls (`TauCeti.CancellingBalls`), which may pair the critical points of `f` in
 different ways, give two classes of nowhere vanishing vector fields
 (`TauCeti.CancellingBalls.vectorFieldClass`). Both are represented by fields which agree with the
-gradient of `f` outside the balls. So the two representatives agree outside the balls of `B` and
-`B'`, and the Poincaré dual in `H₁(M; ℤ)` of the difference of the two classes is carried by every
+gradient of `f` outside the balls. So the two representatives agree, and are homotopic, outside the
+balls of `B` and `B'` (`TauCeti.CancellingBalls.nonvanishingHomotopicOn_compl`), and the Poincaré dual in `H₁(M; ℤ)` of the difference of the two classes is carried by every
 open neighbourhood of the closure of the union of these balls
 (`TauCeti.CancellingBalls.poincareDual_vectorFieldClass_vsub_mem_range`).
 
@@ -29,8 +28,6 @@ through `x`, `y` and the basepoint.
 
 ## Main results
 
-* `TauCeti.CancellingBalls.nonvanishingHomotopicOn_compl`: vector fields without zeros which agree
-  with the gradient outside two systems of balls are homotopic there through such fields.
 * `TauCeti.CancellingBalls.poincareDual_vectorFieldClass_vsub_mem_range`: the Poincaré dual of the
   difference of the two classes is carried by the neighbourhoods of the balls.
 
@@ -54,25 +51,9 @@ attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianB
 variable {E : Type} {H : Type*} {M : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   [FiniteDimensional ℝ E] [IsManifold I ∞ M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  {f : M → ℝ} {ι ι' : Type*}
-
-/-- **Two modifications of a Morse gradient are homotopic outside the balls.** Let `V` and `W` be
-vector fields which agree with the gradient of `f` outside the open balls of two systems `B` and
-`B'` of cancelling balls, with `V` continuous and nowhere vanishing. Then `V` and `W` agree outside
-the closure of the union of these balls, and so are homotopic there through sections without
-zeros. -/
-theorem nonvanishingHomotopicOn_compl {d : ℕ} (B : CancellingBalls I f d ι)
-    (B' : CancellingBalls I f d ι') {V W : ∀ x : M, TangentSpace I x}
-    (hV : Continuous fun x ↦ (V x : TangentBundle I M)) (hV₀ : ∀ x, V x ≠ 0)
-    (h : ∀ x ∉ B.support, V x = Manifold.mgradient I f x)
-    (h' : ∀ x ∉ B'.support, W x = Manifold.mgradient I f x) :
-    NonvanishingHomotopicOn E (closure (B.support ∪ B'.support))ᶜ V W :=
-  (NonvanishingHomotopicOn.refl hV.continuousOn fun x _ ↦ hV₀ x).congr (fun _ _ ↦ rfl) fun x hx ↦
-    have hx' := notMem_subset subset_closure hx
-    (h x fun hB ↦ hx' (.inl hB)).trans (h' x fun hB ↦ hx' (.inr hB)).symm
-
-variable [I.Boundaryless] [T2Space M] [CompactSpace M] [SecondCountableTopology M]
-  [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] [Finite ι] [Finite ι']
+  {f : M → ℝ} {ι ι' : Type*} [I.Boundaryless] [T2Space M] [CompactSpace M]
+  [SecondCountableTopology M] [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
+  [Finite ι] [Finite ι']
 
 /-- **The classes of two cancellations of a Morse gradient differ near the balls.** Let `B` and `B'`
 be two systems of cancelling balls for a Morse function `f` on a closed oriented Riemannian
@@ -96,7 +77,8 @@ theorem poincareDual_vectorFieldClass_vsub_mem_range [ChartedSpace E M]
   obtain ⟨V, hV, hV₀, h⟩ := B.exists_continuous_ne_zero le_rfl hf
   obtain ⟨W, hW, hW₀, h'⟩ := B'.exists_continuous_ne_zero le_rfl hf
   rw [B.vectorFieldClass_eq_mk hf hV hV₀ h, B'.vectorFieldClass_eq_mk hf hW hW₀ h']
-  exact VectorFieldClass.poincareDual_vsub_mem_range I s o hE hE oM isClosed_closure
-    (B.nonvanishingHomotopicOn_compl B' hV hV₀ h h') N hN
+  exact VectorFieldClass.poincareDual_vsub_mem_range s o I hE hE oM isClosed_closure
+    ((B.nonvanishingHomotopicOn_compl B' hV.continuousOn (fun x _ ↦ hV₀ x) h h').mono
+      (compl_subset_compl.2 subset_closure)) N hN
 
 end TauCeti.CancellingBalls
