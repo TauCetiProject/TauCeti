@@ -10,7 +10,14 @@ public import TauCeti.Analysis.PDE.SeibergWitten.VacuumRigidity
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.HermitianLine.Trivial
 
 /-!
-# Rigidity of the projected Seiberg–Witten equations on the trivial line
+# Rigidity of the projected Seiberg–Witten equations
+
+This file proves that at large `r` the projected Seiberg–Witten equations have only the vacuum
+solution, for a Hermitian line of nonpositive area in terms of the inequality for `|β|²`
+(`TauCeti.SeibergWitten.norm_eq_zero_and_norm_eq_one_of_norm_covariantDBar_le`), and on the trivial
+line in terms of the equations themselves.
+
+## The trivial line
 
 Let `(M, g, j)` be a compact Riemannian four-manifold with an orthogonal almost complex structure
 whose Kähler form `ω` is closed, `V → M` a Euclidean bundle with a metric connection `∇` and a
@@ -32,11 +39,18 @@ and the dimension, then the solution is the vacuum: `β = 0`, `|α| = 1` and `�
 (`TauCeti.SeibergWitten.eq_zero_and_norm_eq_one_of_roughLaplacian_add_eq_zero`).
 
 The curvature `-dθ` of the trivial line is exact, so its pairing with `[ω]` vanishes, and the
-rigidity theorem
-`TauCeti.SeibergWitten.`
-`cov_eq_zero_and_norm_eq_one_of_poincarePairing_kahlerTwoForm_nonpos`
-applies to it. The differential inequality for `|β|²` among its hypotheses is
+rigidity theorem for lines of nonpositive area applies to it. The differential inequality for
+`|β|²` among its hypotheses is
 `neg_laplaceBeltrami_norm_sq_div_two_add_le_complement_of_roughLaplacian_add_eq_zero`.
+
+For a nontrivial line see `TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Projected.Label`.
+
+## Main results
+
+* `TauCeti.SeibergWitten.norm_eq_zero_and_norm_eq_one_of_norm_covariantDBar_le`: rigidity on a
+  Hermitian line of nonpositive area.
+* `TauCeti.SeibergWitten.eq_zero_and_norm_eq_one_of_roughLaplacian_add_eq_zero`: rigidity on the
+  trivial line.
 
 ## References
 
@@ -74,24 +88,51 @@ local notation "∇ₗ[" θ "]" =>
     (smulRightOneForm θ (Trivial.complexStructure M))
 
 omit [∀ x, InnerProductSpace ℝ (V x)] in
-/-- **Rigidity of the vacuum on the trivial line**: the large-parameter rigidity theorem for the
-connection `d + i θ` on the trivial complex line, whose curvature is exact. -/
-private theorem norm_eq_zero_and_norm_eq_one_of_trivial
+/-- **Rigidity of the vacuum on a Hermitian line, in operator norms.** Let `(M, g, j)` be a compact
+Riemannian four-manifold with an orthogonal almost complex structure, compatible with the
+orientation `o`, whose Kähler form `ω` is closed, and `(L, J', ∇)` a Hermitian line with real
+curvature `F = i F_∇` and `⟨[F], [ω]⟩ ≤ 0`. Let `α` be a smooth section of `L`, `β` a field of
+vectors and `Dβ` a function, standing for `|∇β|`, such that
+
+* `|α|² ≤ 1 + K₁ / r`;
+* `-Δ|β|² / 2 + |∇β|² + (r / 4) (|α|² + |β|² + 1) |β|² ≤ c |β| (|∇α| + |β|)`;
+* `|∂bar α| ≤ |∇β|`;
+* `⟨ω, F⟩ / 2 = (r / 8) (1 - |α|² + |β|²)`,
+
+with operator norms on the right of the second line and in the third, and let `r` be large against
+`c ≥ dim(M)` and `K₁`. Then `β = 0`, `|α| = 1` and `∇α = 0` everywhere. This is
+`TauCeti.SeibergWitten.cov_eq_zero_and_norm_eq_one_of_poincarePairing_kahlerTwoForm_nonpos`, whose
+hypotheses are stated in Hilbert–Schmidt norms and with further lower bounds on `r`. -/
+theorem norm_eq_zero_and_norm_eq_one_of_norm_covariantDBar_le
+    {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
+    {L : M → Type*} [TopologicalSpace (TotalSpace G L)]
+    [∀ x, NormedAddCommGroup (L x)] [∀ x, InnerProductSpace ℝ (L x)]
+    [FiberBundle G L] [VectorBundle ℝ G L] [ContMDiffVectorBundle ∞ G L I]
+    [IsContMDiffRiemannianBundle I ∞ G L]
+    {covL : _root_.CovariantDerivative I G L} [ContMDiffCovariantDerivative covL ∞]
+    {J' : Π x : M, L x →L[ℝ] L x} (hL : covL.IsHermitianLine J') {G₂ : SmoothForm I M ℝ 2}
+    (hG₂ : G₂.val = -covL.lineCurvatureForm J')
     (o : Manifold.Orientation I M (Fin (2 + 2))) {j : SmoothAlmostComplexStructure I M}
     (hjo : j.IsCompatibleOrientation o)
     (hω : (j.kahlerTwoForm hjo.inner_apply_apply).IsClosed)
     (hcE : finrank ℝ E ≤ c) (hK₁ : 0 ≤ K₁)
-    (hrK : 2 * c ^ 2 * (16 * c ^ 2 + K₁) ≤ r) {α : M → ℂ} (hα : ContMDiff I 𝓘(ℝ, ℂ) ∞ α)
+    (hrK : 2 * c ^ 2 * (16 * c ^ 2 + K₁) ≤ r) {α : Π x : M, L x} (hα : CMDiff ∞ (T% α))
     (hβ : ContMDiff I 𝓘(ℝ) 2 fun x ↦ ‖β x‖ ^ 2) {Dβ : M → ℝ} (hDβ : Continuous Dβ)
     (hsup : ∀ x, ‖α x‖ ^ 2 ≤ 1 + K₁ / r)
     (hW : ∀ x, -laplaceBeltrami I (fun y ↦ ‖β y‖ ^ 2) x / 2 + Dβ x ^ 2 +
       r / 4 * (‖α x‖ ^ 2 + ‖β x‖ ^ 2 + 1) * ‖β x‖ ^ 2 ≤
-        c * ‖β x‖ * (‖(∇ₗ[θ]) α x‖ + ‖β x‖))
-    (hdirac : ∀ x, ‖(∇ₗ[θ]).covariantDBar (Trivial.complexStructure M) j α x‖ ≤ Dβ x)
+        c * ‖β x‖ * (‖covL α x‖ + ‖β x‖))
+    (hdirac : ∀ x, ‖covL.covariantDBar J' j α x‖ ≤ Dβ x)
     (hcurv : ∀ x, alternatingFormInner (TangentSpace I x) 2
-        ((j.kahlerTwoForm hjo.inner_apply_apply).val x) (-mextDeriv θ.val x) / 2 =
-      r / 8 * (1 - ‖α x‖ ^ 2 + ‖β x‖ ^ 2)) (x : M) :
-    ‖β x‖ = 0 ∧ ‖α x‖ = 1 ∧ (∇ₗ[θ]) α x = 0 := by
+        ((j.kahlerTwoForm hjo.inner_apply_apply).val x) (G₂.val x) / 2 =
+      r / 8 * (1 - ‖α x‖ ^ 2 + ‖β x‖ ^ 2))
+    (hpair : poincarePairing I M o (deRhamCohomology.mk I 2 ⟨G₂, (mem_closedForms I G₂).2 (by
+        rw [hG₂, mextDeriv_neg, hL.mextDeriv_lineCurvatureForm, neg_zero])⟩)
+      (compactlySupportedDeRhamCohomology.mk I 2 ⟨j.kahlerTwoForm hjo.inner_apply_apply,
+        (mem_compactlySupportedClosedForms I).2
+          ⟨(mem_compactlySupportedForms I).2 (HasCompactSupport.of_compactSpace _),
+            (mem_closedForms I _).2 ((SmoothForm.isClosed_def _).1 hω)⟩⟩) ≤ 0) (x : M) :
+    ‖β x‖ = 0 ∧ ‖α x‖ = 1 ∧ covL α x = 0 := by
   let _ : MeasurableSpace M := borel M
   have : BorelSpace M := ⟨rfl⟩
   -- `c ≥ dim M = 4`, so the bound on `r` gives `r ≥ 32 c⁴`, above `8` and `16 c`.
@@ -101,21 +142,16 @@ private theorem norm_eq_zero_and_norm_eq_one_of_trivial
     exact_mod_cast hcE
   have hc3 : 64 ≤ c ^ 3 := by nlinarith [pow_le_pow_left₀ (by norm_num) hc4 3]
   have hr4 : 2048 * c ≤ r := by nlinarith [mul_nonneg (sq_nonneg c) hK₁]
-  -- `F = -dθ` is exact, so its pairing with `[ω]` vanishes.
-  set G : SmoothForm I M ℝ 2 := mextDerivₗ I 1 (-θ)
-  have hGe : G ∈ exactForms I M 2 := by rw [exactForms_succ]; exact ⟨_, rfl⟩
-  have hGv : G.val = -mextDeriv θ.val := by ext1 y; simp [G, mextDerivₗ_apply]
   -- The hypotheses bound operator norms, and the rigidity theorem reads Hilbert–Schmidt norms.
   have hW' (y : M) : -laplaceBeltrami I (fun y ↦ ‖β y‖ ^ 2) y / 2 + ‖Dβ y‖ ^ 2 +
       r / 4 * (‖α y‖ ^ 2 + ‖β y‖ ^ 2 + 1) * ‖β y‖ ^ 2 ≤
-        c * ‖β y‖ * (√((∇ₗ[θ]).innerCovariantDerivative α α y) + ‖β y‖) := by
+        c * ‖β y‖ * (√(covL.innerCovariantDerivative α α y) + ‖β y‖) := by
     rw [Real.norm_eq_abs, sq_abs]
     refine (hW y).trans ?_
     gcongr
     exact norm_le_sqrt_innerCovariantDerivative _ _ _
-  have hdirac' (y : M) : √(((∇ₗ[θ]).covariantDBar (Trivial.complexStructure M) j α y
-      ).hilbertSchmidtInner ((∇ₗ[θ]).covariantDBar (Trivial.complexStructure M) j α y)) ≤
-        c * (‖Dβ y‖ + ‖β y‖) := by
+  have hdirac' (y : M) : √((covL.covariantDBar J' j α y).hilbertSchmidtInner
+      (covL.covariantDBar J' j α y)) ≤ c * (‖Dβ y‖ + ‖β y‖) := by
     rw [ContinuousLinearMap.hilbertSchmidtInner_self_eq_sq_hilbertSchmidtNorm,
       Real.sqrt_sq (ContinuousLinearMap.hilbertSchmidtNorm_nonneg _)]
     refine (ContinuousLinearMap.hilbertSchmidtNorm_le_sqrt_finrank_mul_norm
@@ -123,14 +159,8 @@ private theorem norm_eq_zero_and_norm_eq_one_of_trivial
     · exact (Real.sqrt_le_self_iff.2 (by exact_mod_cast Nat.eq_zero_or_pos _)).trans hcE
     · exact (hdirac y).trans ((le_abs_self _).trans (le_add_of_nonneg_right (norm_nonneg _)))
   obtain ⟨h₁, h₂, -, h₃⟩ := cov_eq_zero_and_norm_eq_one_of_poincarePairing_kahlerTwoForm_nonpos
-    (F := G) o hjo (isHermitianLine_trivial_addOneForm_smulRightOneForm θ) (by linarith)
-    (by linarith) hK₁ hrK (Trivial.contMDiff_mk_iff.2 ⟨contMDiff_id, hα⟩) hβ (hDβ.norm.pow 2) hsup
-    hW' hdirac' ((mem_compactlySupportedClosedForms I).2
-      ⟨(mem_compactlySupportedForms I).2 (HasCompactSupport.of_compactSpace _),
-        (mem_closedForms I _).2 ((SmoothForm.isClosed_def _).1 hω)⟩)
-    (by rw [lineCurvatureForm_trivial_addOneForm_smulRightOneForm, hGv])
-    (fun y ↦ by rw [hGv]; exact hcurv y)
-    (by rw [(deRhamCohomology.mk_eq_zero_iff I 2 _).2 hGe]; simp) x
+    o hjo hL (by linarith) (by linarith) hK₁ hrK hα hβ (hDβ.norm.pow 2) hsup hW' hdirac' _ hG₂
+    hcurv hpair x
   exact ⟨h₃, h₂, h₁⟩
 
 /-- **Rigidity of the projected Seiberg–Witten equations on the trivial line.** Let `(M, g, j)` be a
@@ -198,15 +228,23 @@ theorem eq_zero_and_norm_eq_one_of_roughLaplacian_add_eq_zero
       θ hcov hJs hJpar hJskew hu hf hg hβ (hJJ y) (hRJ y) (hu₁ y) (huβ y) (hJuβ y) (hc₀ y) (hR y)
       (hcan y) (heq y) (hL y)).trans
       (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hc (norm_nonneg _)) (by positivity))
-  obtain ⟨h₁, h₂, h₃⟩ := norm_eq_zero_and_norm_eq_one_of_trivial θ o hjo hω hcE hK₁ hrK hα
-    (β := β) (by simpa only [real_inner_self_eq_norm_sq] using
+  -- `F = -dθ` is exact, so its pairing with `[ω]` vanishes.
+  set G : SmoothForm I M ℝ 2 := mextDerivₗ I 1 (-θ)
+  have hGe : G ∈ exactForms I M 2 := by rw [exactForms_succ]; exact ⟨_, rfl⟩
+  have hGv : G.val = -mextDeriv θ.val := by ext1 y; simp [G, mextDerivₗ_apply]
+  obtain ⟨h₁, h₂, h₃⟩ := norm_eq_zero_and_norm_eq_one_of_norm_covariantDBar_le (β := β)
+    (isHermitianLine_trivial_addOneForm_smulRightOneForm θ)
+    (by rw [lineCurvatureForm_trivial_addOneForm_smulRightOneForm, hGv]) o hjo hω hcE hK₁ hrK
+    (Trivial.contMDiff_mk_iff.2 ⟨contMDiff_id, hα⟩)
+    (by simpa only [real_inner_self_eq_norm_sq] using
       (ContMDiff.inner_bundle hβ hβ).of_le (by simp))
     (contMDiff_innerCovariantDerivative (cov.addOneForm (smulRightOneForm θ J)) hβ hβ
       ).continuous.sqrt
     (fun y ↦ by rw [hαn]; exact hsup y)
     (fun y ↦ by
       rw [Real.sq_sqrt (innerCovariantDerivative_self_nonneg _ β y), hαn]; exact hW y)
-    hdirac (fun y ↦ by rw [hαn]; exact hcurv y) x
+    hdirac (fun y ↦ by rw [hαn, hGv]; exact hcurv y)
+    (by rw [(deRhamCohomology.mk_eq_zero_iff I 2 _).2 hGe]; simp) x
   exact ⟨norm_eq_zero.1 h₁, by rw [← hαn, h₂, one_pow], h₃⟩
 
 end TauCeti.SeibergWitten
