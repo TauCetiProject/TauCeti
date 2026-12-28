@@ -57,22 +57,21 @@ private def SmoothingBound (hΩ : IsBounded (Ω : Set (EuclideanSpace ℝ (Fin d
       Wkp.value s w = W1p.value ((iteratedDeriv l u t : W1p0 volume Ω 2) : W1p volume Ω 2) ∧
         ‖w‖ ≤ K * t ^ (-(s / 2 + l : ℝ)) * ‖v‖
 
-variable [NeZero d] {hΩ : IsBounded (Ω : Set (EuclideanSpace ℝ (Fin d)))}
+variable {hΩ : IsBounded (Ω : Set (EuclideanSpace ℝ (Fin d)))}
 
 /-- A further time derivative costs a factor `t⁻¹`: restart at time `t / 2`. -/
 private theorem SmoothingBound.succ {s l : ℕ} {K : ℝ} (hK : 0 ≤ K)
     (h : SmoothingBound hΩ s l K) :
     SmoothingBound hΩ s (l + 1) (2 ^ (s / 2 + l + 1 : ℝ) * K) := by
-  have hU := (dirichletLaplacianFormPair hΩ).isSolutionMap_top_formSolutionMap
-    (isCoercive_dirichletLaplacianFormPair_form hΩ)
-  have hpos := energy_dirichletLaplacianFormPair_nonneg hΩ
   intro v u hu hv t ht
   have ht2 : 0 < t / 2 := half_pos ht
-  obtain ⟨hy, hyv⟩ := (hu.deriv hU hpos hv).restart ht2
+  obtain ⟨hy, hyv⟩ := hu.deriv.restart ht2
   obtain ⟨w, hw, hwn⟩ := h _ _ hy hyv (t / 2) ht2
   refine ⟨w, ?_, hwn.trans ?_⟩
   · simp only [hw, iteratedDeriv_comp_const_add, add_halves, iteratedDeriv_succ']
-  · have hd := hu.norm_inclusion_deriv_le hU hpos hv ht2
+  · have hd := hu.norm_inclusion_deriv_le
+      (by simpa only [dirichletLaplacianFormPair_form] using dirichletFormH1L0_comm)
+      (by simpa only [dirichletLaplacianFormPair_form] using dirichletFormH1L0_self_nonneg) hv ht2
     have hpow : (t / 2) ^ (-(s / 2 + l : ℝ)) / (t / 2) =
         2 ^ (s / 2 + l + 1 : ℝ) * t ^ (-(s / 2 + (l + 1 : ℕ) : ℝ)) := by
       rw [← Real.rpow_sub_one ht2.ne', Real.div_rpow ht.le two_pos.le, div_eq_mul_inv,
@@ -84,27 +83,30 @@ private theorem SmoothingBound.succ {s l : ℕ} {K : ℝ} (hK : 0 ≤ K)
       _ = K * ((t / 2) ^ (-(s / 2 + l : ℝ)) / (t / 2)) * ‖v‖ := by ring
       _ = _ := by rw [hpow]; ring
 
+variable [NeZero d]
+
 /-- The smoothing bounds of orders zero and one are contractivity and the energy bound. -/
 private theorem exists_smoothingBound_zero_one
     (hΩ : IsBounded (Ω : Set (EuclideanSpace ℝ (Fin d)))) :
     (∃ K, 0 ≤ K ∧ SmoothingBound hΩ 0 0 K) ∧ ∃ K, 0 ≤ K ∧ SmoothingBound hΩ 1 0 K := by
-  have hU := (dirichletLaplacianFormPair hΩ).isSolutionMap_top_formSolutionMap
-    (isCoercive_dirichletLaplacianFormPair_form hΩ)
-  have hpos := energy_dirichletLaplacianFormPair_nonneg hΩ
+  have hpos (z : W1p0 volume Ω 2) : 0 ≤ (dirichletLaplacianFormPair hΩ).form z z := by
+    simpa only [dirichletLaplacianFormPair_form] using dirichletFormH1L0_self_nonneg z
   obtain ⟨α, hα, hcoer⟩ := isCoercive_dirichletFormH1L0 hΩ
   refine ⟨⟨1, zero_le_one, fun v u hu hv t ht ↦ ?_⟩,
     ⟨(√α)⁻¹, by positivity, fun v u hu hv t ht ↦ ?_⟩⟩
   · refine ⟨W1p.value (u t : W1p volume Ω 2), by simp, ?_⟩
-    simpa using hu.norm_inclusion_le hU hpos hv ht
+    simpa using hu.norm_inclusion_le hpos hv ht
   · refine ⟨(u t : W1p volume Ω 2), (Wkp.value_one _).trans (by rw [iteratedDeriv_zero]), ?_⟩
-    have h := hu.energy_le hU hpos hv ht
-    rw [CompactFormPair.energy_def, dirichletLaplacianFormPair_form, RCLike.re_to_real] at h
+    have h := (hu.apply_self_le
+      (by simpa only [dirichletLaplacianFormPair_form] using dirichletFormH1L0_comm) hpos hv
+        ht).trans (div_le_div_of_nonneg_left (sq_nonneg _) ht (le_mul_of_one_le_left ht.le
+          one_le_two))
+    rw [dirichletLaplacianFormPair_form] at h
     have h' : ‖u t‖ ^ 2 ≤ ((√α)⁻¹ * (√t)⁻¹ * ‖v‖) ^ 2 := by
-      rw [mul_pow, mul_pow, inv_pow, inv_pow, Real.sq_sqrt hα.le, Real.sq_sqrt ht.le,
-        mul_assoc, ← div_eq_inv_mul, le_div_iff₀' hα]
+      simp only [mul_pow, inv_pow, Real.sq_sqrt hα.le, Real.sq_sqrt ht.le]
       calc
-        α * ‖u t‖ ^ 2 = α * ‖u t‖ * ‖u t‖ := by ring
-        _ ≤ ‖v‖ ^ 2 / t := (hcoer (u t)).trans h
+        ‖u t‖ ^ 2 = α⁻¹ * (α * ‖u t‖ * ‖u t‖) := by field_simp
+        _ ≤ α⁻¹ * (‖v‖ ^ 2 / t) := by gcongr; exact (hcoer (u t)).trans h
         _ = _ := by ring
     have hsqrt : t ^ (-((1 : ℕ) / 2 + (0 : ℕ) : ℝ)) = (√t)⁻¹ := by
       rw [Real.rpow_neg ht.le, Real.sqrt_eq_rpow]
@@ -126,10 +128,10 @@ private theorem SmoothingBound.add_two {r s : ℕ} {C K : ℝ}
   have hz : IsWeakSolutionDirichlet (fun _ ↦ (1 : Matrix (Fin d) (Fin d) ℝ)) 0 0
       (Wkp.value s (-g)) (u t) := (isWeakSolutionDirichlet_iff_inner _ _).2 fun z ↦ by
     have he := hu.equation t ht z
-    rw [derivWithin_of_isOpen isOpen_Ioi ht, dirichletLaplacianFormPair_form,
+    simp only [derivWithin_of_isOpen isOpen_Ioi (mem_Ioi.2 ht), dirichletLaplacianFormPair_form,
       dirichletFormH1L0_apply, dirichletLaplacianFormPair_inclusion, W1p0.valueL_apply,
-      W1p0.valueL_apply, Pi.zero_apply, inner_zero_left] at he
-    rw [← Wkp.valueL_apply, map_neg, Wkp.valueL_apply, hg, iteratedDeriv_one, inner_neg_left]
+      Pi.zero_apply, inner_zero_left] at he
+    simp only [Wkp.value_neg, hg, iteratedDeriv_one, inner_neg_left]
     exact eq_neg_of_add_eq_zero_right he
   obtain ⟨w, hw, hwn⟩ := hMb s hs (-g) (u t) hz
   refine ⟨w, by rw [← Wkp.value_firstOrder, hw, iteratedDeriv_zero], hwn.trans ?_⟩

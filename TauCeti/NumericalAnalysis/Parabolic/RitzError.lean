@@ -39,7 +39,7 @@ approximated at order `2`. No bound on `Ω` is needed, because only seminorms ap
   passes to larger constants, to smaller orders and to larger trial spaces; its gradient part is
   `TauCeti.HasApproximationOrder.exists_mul_norm_gradient_sub_le`.
 * `TauCeti.HasApproximationOrder.norm_valueL_sub_le_of_isPivotProjection`: the `L²` projection
-  onto `S h` has error of order `h^s` for `w ∈ H^s(Ω)`.
+  onto `S h` has error of order `h^s` for `w ∈ H¹₀(Ω) ∩ H^s(Ω)`, `1 ≤ s ≤ r`.
 * `TauCeti.IsRitzProjection.norm_gradient_sub_le`: Céa's lemma for the Dirichlet form,
   `‖∇(R w - w)‖ ≤ ‖∇(w - χ)‖` for every `χ ∈ S`.
 * `TauCeti.exists_ritz_error_le`: the Ritz projection error estimate.

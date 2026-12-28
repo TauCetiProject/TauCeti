@@ -63,6 +63,8 @@ nonzero eigenvalue, which is the form the eigenvalue problem of an elliptic oper
   specialization of the preceding result.
 * `ContinuousLinearMap.exists_hilbertBasis_apply_eq_ofReal_smul`: a Hilbert eigenbasis with
   real eigenvalues for a compact symmetric operator, including a basis of its kernel.
+* `ContinuousLinearMap.IsPositive.exists_hilbertBasis_apply_eq_nnreal_smul`: for a positive compact
+  operator the eigenvalues are nonnegative.
 * `ContinuousLinearMap.exists_hilbertBasis_forall_hasEigenvector_ne_zero`: for an injective compact
   symmetric operator, every vector of that basis has a nonzero eigenvalue.
 * `ContinuousLinearMap.exists_hilbertBasis_apply_eq_smul_of_isCompactOperator`: an operator
@@ -199,6 +201,17 @@ theorem exists_hilbertBasis_apply_eq_ofReal_smul (hT : IsCompactOperator T)
   rw [hb, RCLike.conj_eq_iff_re.mp (hT'.conj_eigenvalue_eq_self
     (Module.End.hasEigenvalue_of_hasEigenvector (hev i)))]
   exact (hev i).apply_eq_smul
+
+/-- A positive compact operator admits a Hilbert eigenbasis with nonnegative real eigenvalues,
+including a basis for its kernel. -/
+theorem IsPositive.exists_hilbertBasis_apply_eq_nnreal_smul (hT' : T.IsPositive)
+    (hT : IsCompactOperator T) :
+    ∃ (s : Set E) (b : HilbertBasis s 𝕜 E) (μ : s → NNReal),
+      ∀ i, T (b i) = ((μ i : ℝ) : 𝕜) • b i := by
+  obtain ⟨s, b, μ, hμ⟩ := exists_hilbertBasis_apply_eq_ofReal_smul hT hT'.isSymmetric
+  have hnonneg (i : s) : 0 ≤ μ i := by
+    simpa [hμ i, inner_smul_right, b.orthonormal.1 i] using hT'.re_inner_nonneg_right (b i)
+  exact ⟨s, b, fun i ↦ ⟨μ i, hnonneg i⟩, hμ⟩
 
 /-- **An injective operator whose eigenspaces are mutually orthogonal and have dense span has an
 orthonormal basis of eigenvectors with nonzero eigenvalues.** -/

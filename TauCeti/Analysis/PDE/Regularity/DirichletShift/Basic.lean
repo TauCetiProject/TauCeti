@@ -18,7 +18,8 @@ problem `-div(a ∇z) = g` in `Ω`, `z = 0` on `∂Ω`, is the family of shift e
 
 for the seminorm `|·|_{H^s}` of the derivatives of order `s`. It is a property of `Ω` and `a`:
 error estimates of order `h^r` for finite element methods take it as a hypothesis. It holds on
-bounded open sets with `C^r` boundary, see
+bounded open sets with `C^r` boundary when `a` is uniformly elliptic with entries of class `C^{r-1}`
+on a neighbourhood of the closure of `Ω`, see
 `TauCeti.Analysis.PDE.Regularity.DirichletShift.SmoothBoundary`.
 
 ## Main definitions
@@ -123,10 +124,9 @@ theorem HasDirichletRegularity.exists_norm_le {r : ℕ} {C : ℝ}
       rw [← Wkp.seminorm_toOrderL le_rfl hj, hww]
       exact hw'.trans (mul_le_mul (le_max_right _ _) (Wkp.norm_toOrderL_le _ g)
         (norm_nonneg _) hM)
-  refine ⟨w, hwz, (Wkp.norm_le_sum_seminorm (s + 2) w).trans ?_⟩
-  calc
-    _ ≤ ∑ _j : Fin (s + 2 + 1), M * ‖g‖ := Finset.sum_le_sum fun j _ ↦ hsemi j j.is_le
-    _ = ((s + 2 : ℕ) + 1) * M * ‖g‖ := by simp [mul_assoc]
-    _ ≤ (r + 1) * M * ‖g‖ := by gcongr
+  refine ⟨w, hwz, (Wkp.norm_le_of_forall_pow_mul_seminorm_le w one_pos
+    fun j hj ↦ by simpa only [one_pow, one_mul] using hsemi j hj).trans ?_⟩
+  simp only [inv_one, max_self, one_pow, mul_one, ← mul_assoc]
+  gcongr
 
 end TauCeti.PDE

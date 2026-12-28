@@ -79,22 +79,18 @@ private theorem abs_inner_semidiscrete_sub_le [FiniteDimensional ℝ S]
   have hThc : IsCompactOperator Th := P.isCompactOperator.comp_clm Uh
   have hTp := hU.isPositive_inclusion_comp (fun z _ ↦ hpos z)
   have hThp := hUh.isPositive_inclusion_comp (fun z _ ↦ hpos z)
-  obtain ⟨p, hp, -⟩ := PDE.existsUnique_isPivotProjection
-    (ι := (P.inclusion : V →ₗ[ℝ] H)) (S := S) P.injective.injOn w
-  obtain ⟨yh, hy0, hyh, -⟩ := exists_isSemidiscreteSolution_uniqueOn (A := P.form)
-    (P.injective.injOn (s := S)) (f := 0) (by simpa only [Pi.zero_apply, map_zero] using
-      continuousOn_const) hp.mem
+  obtain ⟨yh, hyh, hp⟩ := exists_isSemidiscreteSolution_isPivotProjection (S := S) P.form
+    P.injective.injOn w
   let y := P.inclusion ∘ yh
   obtain ⟨hyc, hyd, hye⟩ := hyh.continuousOn_and_apply_deriv_add_eq hUh
   simp only [Pi.zero_apply, map_zero] at hye
   have htest : ⟪P.inclusion (uh t), w⟫_ℝ = ⟪x 0, y t⟫_ℝ :=
     PDE.inner_semidiscrete_eq_of_isPivotProjection
-      (fun u _ v _ ↦ by simpa only [star_trivial] using P.hermitian u v) huh hyh hπ
-      (hy0.symm ▸ hp) ht.le
+      (fun u _ v _ ↦ by simpa only [star_trivial] using P.hermitian u v) huh hyh hπ hp ht.le
   have hcross := abs_inner_sub_inner_endpoints_le_of_apply_deriv_add_eq_zero
     hTc hTp hThc hThp hxc hxd hxe hyc hyd hye ht
   have hyNorm : ‖y 0‖ ≤ ‖w‖ := by
-    simpa only [y, Function.comp_apply, hy0, ContinuousLinearMap.coe_coe] using
+    simpa only [y, Function.comp_apply, ContinuousLinearMap.coe_coe] using
       PDE.norm_le_of_isPivotProjection hp
   have hdx : ‖deriv x t‖ ≤ ‖x 0‖ / t := by
     simpa [iteratedDeriv_one, div_eq_inv_mul] using
@@ -106,7 +102,6 @@ private theorem abs_inner_semidiscrete_sub_le [FiniteDimensional ℝ S]
   have hxt : x t = -T (deriv x t) := eq_neg_of_add_eq_zero_right (hxe t ht)
   have hdef' : |⟪x t, y 0 - w⟫_ℝ| ≤ ‖T - Th‖ * (‖x 0‖ / t) * (2 * ‖w‖) := by
     rw [hxt, inner_neg_left, abs_neg]
-    simp only [y, Function.comp_apply, hy0]
     exact hdef.trans (by gcongr)
   rw [inner_sub_left, htest]
   calc

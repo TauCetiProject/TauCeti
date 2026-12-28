@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.DirichletProblem
 public import TauCeti.Analysis.PDE.Regularity.DirichletShift.Basic
-public import TauCeti.Analysis.Sobolev.Wkp.Seminorm
 import TauCeti.Analysis.PDE.EnergyForm.Poincare
 import TauCeti.Analysis.Normed.Operator.Coercive
 import TauCeti.Analysis.PDE.EnergyForm.Garding
@@ -451,13 +449,22 @@ theorem HasAdjointH2Regularity.mono {Creg Creg' : ℝ} (h : HasAdjointH2Regulari
     obtain ⟨z, hz, w, hwz, hw⟩ := hasAdjointH2Regularity_iff.1 h g
     exact ⟨z, hz, w, hwz, hw.trans (mul_le_mul_of_nonneg_right hle (norm_nonneg g))⟩
 
+/-- Regularity of order two of the Dirichlet problem for the transposed coefficient is `H²`
+regularity of the adjoint problem, with the same constant. -/
+theorem PDE.hasDirichletRegularity_two_iff {Creg : ℝ} :
+    HasDirichletRegularity mu Omega (fun x => (a x)ᵀ) 2 Creg ↔
+      HasAdjointH2Regularity mu Omega a Creg := by
+  rw [hasDirichletRegularity_iff, hasAdjointH2Regularity_iff]
+  refine ⟨fun h g => by simpa only [Wkp.value_zero] using h 0 le_rfl g, fun h s hs g => ?_⟩
+  obtain rfl : s = 0 := by omega
+  simpa only [Wkp.value_zero] using h g
+
 /-- Regularity of order `r ≥ 2` of the Dirichlet problem for the transposed coefficient contains
 `H²` regularity of the adjoint problem, with the same constant. -/
 theorem PDE.HasDirichletRegularity.hasAdjointH2Regularity {r : ℕ} {Creg : ℝ}
     (h : HasDirichletRegularity mu Omega (fun x => (a x)ᵀ) r Creg) (hr : 2 ≤ r) :
     HasAdjointH2Regularity mu Omega a Creg :=
-  hasAdjointH2Regularity_iff.2 fun g => by
-    simpa only [Wkp.value_zero] using hasDirichletRegularity_iff.1 h 0 hr g
+  hasDirichletRegularity_two_iff.1 (h.mono_order hr)
 
 /-- **The Aubin–Nitsche estimate for an energy-orthogonal error under `H²` regularity of the adjoint
 problem.** Let the principal coefficient `a` satisfy `|ηᵀ a(x) ξ| ≤ Λ ‖η‖ ‖ξ‖` on `Ω`, let the

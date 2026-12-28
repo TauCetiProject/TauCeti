@@ -40,18 +40,6 @@ namespace ContinuousLinearMap
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
   {T : H →L[ℝ] H} {x : ℝ → H}
 
-/-- A symmetric positive semidefinite compact operator has a Hilbert eigenbasis with eigenvalues
-written as the inverses of nonnegative rates, the rate zero standing for the kernel. -/
-private theorem exists_hilbertBasis_apply_eq_inv_smul [CompleteSpace H]
-    (hTc : IsCompactOperator T) (hT : T.IsPositive) :
-    ∃ (s : Set H) (b : HilbertBasis s ℝ H) (m : s → ℝ≥0), ∀ i, T (b i) = ((m i : ℝ)⁻¹) • b i := by
-  obtain ⟨s, b, μ, hb, hev⟩ := T.exists_hilbertBasis_forall_hasEigenvector hTc hT.isSymmetric
-  have hμ (i : s) : 0 ≤ μ i :=
-    eigenvalue_nonneg_of_nonneg (hasEigenvalue_of_hasEigenvector (hev i)) hT.re_inner_nonneg_right
-  refine ⟨s, b, fun i ↦ NNReal.mk (μ i)⁻¹ (inv_nonneg.mpr (hμ i)), fun i ↦ ?_⟩
-  have hi := mem_eigenspace_iff.mp (hev i).1
-  simpa only [NNReal.coe_mk, inv_inv, hb, ContinuousLinearMap.coe_coe] using hi
-
 /-- The coefficients of a continuous curve on nonnegative times satisfying `T x' + x = 0`
 at positive times evolve by the ℓ² multiplication semigroup in a Hilbert eigenbasis of a
 symmetric positive semidefinite compact `T`. For a prescribed eigenbasis, use
@@ -63,8 +51,11 @@ theorem exists_hilbertBasis_repr_eq_ofLpMultiplication [CompleteSpace H]
       (∀ i, T (b i) = ((m i : ℝ)⁻¹) • b i) ∧
       ∀ t > 0, b.repr (x t) = (ContractionSemigroup.ofLpMultiplication
         (p := 2) (by norm_num) m).toStronglyContinuousSemigroup.realOperator t (b.repr (x 0)) := by
-  obtain ⟨s, b, m, hTm⟩ := exists_hilbertBasis_apply_eq_inv_smul hTc hT
-  exact ⟨s, b, m, hTm, fun t ht ↦ b.repr_eq_ofLpMultiplication m hTm hc hx he ht⟩
+  obtain ⟨s, b, μ, hTμ⟩ := hT.exists_hilbertBasis_apply_eq_nnreal_smul hTc
+  -- The rates are the inverses of the eigenvalues, the rate zero standing for the kernel.
+  have hTm (i : s) : T (b i) = (((μ i)⁻¹ : ℝ≥0) : ℝ)⁻¹ • b i := by simpa using hTμ i
+  exact ⟨s, b, fun i ↦ (μ i)⁻¹, hTm,
+    fun t ht ↦ b.repr_eq_ofLpMultiplication _ hTm hc hx he ht⟩
 
 /-- For a symmetric positive semidefinite compact `T`, every vector `v` orthogonal to the kernel
 of `T` is the initial value of a continuous curve on nonnegative times solving `T x' + x = 0` at
@@ -75,7 +66,9 @@ theorem exists_continuousOn_apply_deriv_add_eq_zero [CompleteSpace H]
     (hv : v ∈ (LinearMap.ker (T : H →ₗ[ℝ] H))ᗮ) :
     ∃ x : ℝ → H, x 0 = v ∧ ContinuousOn x (Ici 0) ∧ (∀ s > 0, DifferentiableAt ℝ x s) ∧
       ∀ s > 0, T (deriv x s) + x s = 0 := by
-  obtain ⟨s, b, m, hTm⟩ := exists_hilbertBasis_apply_eq_inv_smul hTc hT
+  obtain ⟨s, b, μ, hTμ⟩ := hT.exists_hilbertBasis_apply_eq_nnreal_smul hTc
+  let m := fun i ↦ (μ i)⁻¹
+  have hTm (i : s) : T (b i) = (m i : ℝ)⁻¹ • b i := by simpa [m] using hTμ i
   have hp : (2 : ENNReal) ≠ ⊤ := by norm_num
   let M := (ContractionSemigroup.ofLpMultiplication hp m).toStronglyContinuousSemigroup
   let L := b.repr.symm.toContinuousLinearEquiv
@@ -102,8 +95,8 @@ theorem exists_continuousOn_apply_deriv_add_eq_zero [CompleteSpace H]
       simp only [L, M, LinearIsometryEquiv.coe_toContinuousLinearEquiv,
         LinearIsometryEquiv.apply_symm_apply]
       exact ContractionSemigroup.ofLpMultiplication_realOperator_apply_apply hp m ht.le _ i
-    rw [map_add, map_zero, FunLike.coe_add, Pi.add_apply, hT', hM, hyi, FunLike.coe_zero,
-      Pi.zero_apply]
+    simp only [map_add, map_zero, FunLike.coe_add, FunLike.coe_zero, Pi.add_apply, Pi.zero_apply,
+      hT', hM, hyi]
     by_cases hm : (m i : ℝ) = 0
     · have hker : b i ∈ LinearMap.ker (T : H →ₗ[ℝ] H) := by simp [hTm, hm]
       rw [b.repr_apply_apply, (Submodule.mem_orthogonal _ _).1 hv _ hker]

@@ -14,6 +14,7 @@ import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.Calculus.TangentCone.Real
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Analysis.ODE.Gronwall.InnerDeriv
+import TauCeti.Analysis.Calculus.Deriv.Comp.Translation
 import TauCeti.Analysis.Calculus.Deriv.ContinuousLinearMap
 import TauCeti.Analysis.Calculus.FDeriv.Submodule
 import TauCeti.Analysis.Normed.Operator.Basic
@@ -42,6 +43,9 @@ on nonnegative time it is the semidiscrete problem with the whole space as trial
 under a restart at a later time (`TauCeti.PDE.IsSemidiscreteSolution.comp_const_add`,
 `TauCeti.PDE.IsStrongSolution.comp_const_add`).
 
+Homogeneous semidiscrete solutions initialized by the pivot projection of any pivot vector exist
+on a finite-dimensional trial space with injective pivot map
+(`TauCeti.PDE.exists_isSemidiscreteSolution_isPivotProjection`).
 For a form symmetric on the trial space, homogeneous semidiscrete solutions initialized by
 pivot projection satisfy the reciprocity `⟪ι uₕ(t), w⟫ = ⟪v, ι yₕ(t)⟫`
 (`TauCeti.PDE.inner_semidiscrete_eq_of_isPivotProjection`).
@@ -293,6 +297,17 @@ variable {V H : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
   [NormedAddCommGroup H] [InnerProductSpace ℝ H]
   {ι : V →L[ℝ] H} {A : V →L[ℝ] StrongDual ℝ V} {S : Submodule ℝ V}
 
+/-- If the pivot map is injective on a finite-dimensional trial space, every pivot vector `g` has a
+homogeneous semidiscrete evolution that starts at the pivot projection of `g`. -/
+theorem exists_isSemidiscreteSolution_isPivotProjection [FiniteDimensional ℝ S]
+    (A : V →L[ℝ] StrongDual ℝ V) (hι : InjOn ι S) (g : H) :
+    ∃ uh : ℝ → V, IsSemidiscreteSolution ι A S 0 uh ∧
+      IsPivotProjection (ι : V →ₗ[ℝ] H) S g (uh 0) := by
+  obtain ⟨p, hp, -⟩ := existsUnique_isPivotProjection (ι := (ι : V →ₗ[ℝ] H)) hι g
+  obtain ⟨uh, h0, huh, -⟩ := exists_isSemidiscreteSolution_uniqueOn (A := A) hι (f := 0)
+    (by simpa only [Pi.zero_apply, map_zero] using continuousOn_const) hp.mem
+  exact ⟨uh, huh, h0 ▸ hp⟩
+
 /-- Reciprocity for homogeneous semidiscrete solutions initialized by pivot projection, for a
 form symmetric on the trial space: if `uₕ` starts at the projection of `v` and `yₕ` at the
 projection of `w`, then `⟪ι uₕ(t), w⟫ = ⟪v, ι yₕ(t)⟫` for `t ≥ 0`. -/
@@ -406,11 +421,8 @@ theorem comp_const_add (hu : IsSemidiscreteSolution ι A S f u) {τ : ℝ} (hτ 
   have hmaps : MapsTo (τ + ·) (Ici (0 : ℝ)) (Ici 0) := fun _ hs ↦ add_nonneg hτ hs
   refine ⟨fun t ht ↦ hu.mem_trial _ (hmaps ht), hu.differentiableOn.comp
     (differentiableOn_id.const_add τ) hmaps, fun t ht v hv ↦ ?_⟩
-  have hd : HasDerivWithinAt (fun s ↦ u (τ + s)) (derivWithin u (Ici 0) (τ + t)) (Ici 0) t := by
-    simpa only [Function.comp_def, one_smul, id] using
-      (hu.differentiableOn _ (hmaps ht)).hasDerivWithinAt.scomp t
-        ((hasDerivWithinAt_id t _).const_add τ) hmaps
-  rw [hd.derivWithin (uniqueDiffOn_Ici 0 t ht)]
+  rw [derivWithin_comp_const_add_of_mapsTo (hu.differentiableOn _ (hmaps ht))
+    (uniqueDiffOn_Ici 0 t ht) hmaps]
   exact hu.equation _ (hmaps ht) v hv
 
 end TauCeti.PDE.IsSemidiscreteSolution
@@ -469,11 +481,7 @@ theorem comp_const_add {J : Set ℝ} (hu : IsStrongSolution ι A f I u) (τ : �
     (hJ : UniqueDiffOn ℝ J) (hmaps : MapsTo (τ + ·) J I) :
     IsStrongSolution ι A (fun s ↦ f (τ + s)) J (fun s ↦ u (τ + s)) := by
   refine ⟨hu.differentiableOn.comp (differentiableOn_id.const_add τ) hmaps, fun t ht v ↦ ?_⟩
-  have hd : HasDerivWithinAt (fun s ↦ u (τ + s)) (derivWithin u I (τ + t)) J t := by
-    simpa only [Function.comp_def, one_smul, id] using
-      (hu.differentiableOn _ (hmaps ht)).hasDerivWithinAt.scomp t
-        ((hasDerivWithinAt_id t _).const_add τ) hmaps
-  rw [hd.derivWithin (hJ t ht)]
+  rw [derivWithin_comp_const_add_of_mapsTo (hu.differentiableOn _ (hmaps ht)) (hJ t ht) hmaps]
   exact hu.equation _ (hmaps ht) v
 
 end TauCeti.PDE.IsStrongSolution

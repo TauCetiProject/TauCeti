@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.Regularity.DirichletShift.Basic
 public import TauCeti.NumericalAnalysis.Parabolic.RitzError
 public import TauCeti.Analysis.PDE.Parabolic.Galerkin.Semidiscrete
 
+import TauCeti.Analysis.Calculus.Deriv.Comp.Translation
 import TauCeti.Analysis.PDE.Parabolic.SobolevSmoothing
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.NumericalAnalysis.Parabolic.HeatEquation
 import TauCeti.NumericalAnalysis.Parabolic.Semidiscrete.Doubling
 import TauCeti.NumericalAnalysis.Parabolic.Semidiscrete.NonsmoothError
@@ -55,14 +56,6 @@ attribute [local instance] W1p0.instNormedAddCommGroup W1p0.instInnerProductSpac
 
 variable {d : ℕ} {Ω : Opens (EuclideanSpace ℝ (Fin d))}
 
-/-- `(h / √t)^k = h^k t^{-k/2}`. -/
-private theorem div_sqrt_pow (h : ℝ) {t : ℝ} (ht : 0 < t) (k : ℕ) :
-    (h / √t) ^ k = h ^ k * t ^ (-(k / 2) : ℝ) := by
-  rw [div_pow, Real.sqrt_eq_rpow, ← Real.rpow_mul_natCast ht.le, div_eq_mul_inv,
-    ← Real.rpow_neg ht.le]
-  congr 2
-  ring
-
 /-- The semidiscrete error of order `k` in `h / √t` for square-integrable data. -/
 private def NonsmoothBound (hΩ : IsBounded (Ω : Set (EuclideanSpace ℝ (Fin d))))
     (S : ℝ → Submodule ℝ (W1p0 volume Ω 2)) (k : ℕ) (C : ℝ) : Prop :=
@@ -103,7 +96,7 @@ private theorem ofReal_mul_add_lintegral_le {c A B τ : ℝ} (hc : 0 ≤ c) (hA 
     ENNReal.ofReal c * (ENNReal.ofReal a + ENNReal.ofReal b +
       ∫⁻ s in Icc 0 τ, ENNReal.ofReal (f s)) ≤ ENNReal.ofReal (c * (2 * A + B * τ)) := by
   have hint : ∫⁻ s in Icc 0 τ, ENNReal.ofReal (f s) ≤ ENNReal.ofReal (B * τ) := by
-    refine (setLIntegral_mono' measurableSet_Icc fun s hs ↦
+    refine (setLIntegral_mono measurable_const fun s hs ↦
       ENNReal.ofReal_le_ofReal (hf s hs)).trans_eq ?_
     rw [setLIntegral_const, Real.volume_Icc, sub_zero, ENNReal.ofReal_mul hB]
   rw [ENNReal.ofReal_mul hc, two_mul, ENNReal.ofReal_add (by positivity) (by positivity),
@@ -158,13 +151,13 @@ private theorem exists_restartBound {r : ℕ} (hr : 2 ≤ r) {C Creg : ℝ}
   simp only [dirichletLaplacianFormPair_inclusion, dirichletLaplacianFormPair_form] at *
   have hh0 := hh.1.le
   obtain ⟨ur, urt, hl⟩ := hlift v u hu hv τ hτ
+  have hmaps : MapsTo (τ + ·) (Ici (0 : ℝ)) (Ioi 0) := fun s hs ↦ add_pos_of_pos_of_nonneg hτ hs
   have hd (s : ℝ) (hs : s ∈ Ici (0 : ℝ)) :
-      derivWithin (fun s ↦ u (τ + s)) (Ici 0) s = deriv u (τ + s) :=
-    (((hu.differentiableOn _ (add_pos_of_pos_of_nonneg hτ hs)).differentiableAt
-      (Ioi_mem_nhds (add_pos_of_pos_of_nonneg hτ hs))).hasDerivAt.comp_const_add τ s
-        ).hasDerivWithinAt.derivWithin (uniqueDiffOn_Ici 0 s hs)
+      derivWithin (fun s ↦ u (τ + s)) (Ici 0) s = deriv u (τ + s) := by
+    rw [derivWithin_comp_const_add_of_mapsTo (hu.differentiableOn _ (hmaps hs))
+      (uniqueDiffOn_Ici 0 s hs) hmaps, derivWithin_of_isOpen isOpen_Ioi (hmaps hs)]
   have hbound := herr h hh 0 (fun s ↦ u (τ + s)) yh ur urt
-    (hu.comp_const_add τ (uniqueDiffOn_Ici 0) fun s hs ↦ add_pos_of_pos_of_nonneg hτ hs) hyh
+    (hu.comp_const_add τ (uniqueDiffOn_Ici 0) hmaps) hyh
     (fun s hs ↦ (hl s hs).1.1) (fun s hs ↦ by simpa only [hd s hs] using (hl s hs).2.1) τ hτ.le
   set A := K * τ ^ (-(r / 2) : ℝ) * ‖v‖ with hA_def
   set B := K * τ ^ (-(r / 2 + 1) : ℝ) * ‖v‖ with hB_def
@@ -185,9 +178,10 @@ private theorem exists_restartBound {r : ℕ} (hr : 2 ≤ r) {C Creg : ℝ}
     rw [hA_def, hB_def, neg_add, Real.rpow_add hτ, Real.rpow_neg_one]
     field_simp
   refine hreal.trans_eq ?_
-  rw [hBτ, hA_def, div_sqrt_pow h hτ r]
+  rw [hBτ, hA_def, ← neg_div, ← Real.inv_sqrt_pow_eq_rpow hτ.le, div_eq_mul_inv h, mul_pow]
   ring
 
+omit [NeZero d] in
 /-- **Improving the order.** A bound of order `k ≥ 1` and the restarted bound of order `r > k` give
 a bound of order `k + 1`. -/
 private theorem NonsmoothBound.succ {k r : ℕ} (hk : 1 ≤ k) (hkr : k < r) {C₀ C₁ C₂ : ℝ}
@@ -206,10 +200,7 @@ private theorem NonsmoothBound.succ {k r : ℕ} (hk : 1 ≤ k) (hkr : k < r) {C�
   have hmain : ‖(dirichletLaplacianFormPair hΩ).inclusion (uh t - u t)‖ ≤
       (C₀ + 2 * C₂ + C₁ ^ 2) * ε ^ (k + 1) * ‖v‖ := by
     rcases le_total ε 1 with hε1 | hε1
-    · have hdouble := norm_semidiscrete_sub_le_two_mul_add_sq
-        ((dirichletLaplacianFormPair hΩ).isSolutionMap_top_formSolutionMap
-          (isCoercive_dirichletLaplacianFormPair_form hΩ))
-        (energy_dirichletLaplacianFormPair_nonneg hΩ) hτ (h₁ h hh τ hτ) (h₂ h hh τ hτ)
+    · have hdouble := norm_semidiscrete_sub_le_two_mul_add_sq hτ (h₁ h hh τ hτ) (h₂ h hh τ hτ)
         hu hv huh hπ
       rw [hτ_def, add_halves] at hdouble
       refine hdouble.trans (mul_le_mul_of_nonneg_right ?_ (norm_nonneg v))
@@ -281,7 +272,7 @@ theorem exists_higher_order_nonsmooth_error_le
     refine ⟨C', hC', fun h' hh v u uh hu hv huh hπ t ht ↦ ?_⟩
     have := h h' hh t ht v u uh
     simp only [dirichletLaplacianFormPair_inclusion, dirichletLaplacianFormPair_form] at this
-    rw [mul_assoc C', ← div_sqrt_pow h' ht r]
+    rw [mul_assoc C', ← neg_div, ← Real.inv_sqrt_pow_eq_rpow ht.le, ← mul_pow, ← div_eq_mul_inv]
     exact this hu hv huh hπ
   -- Raise the order one step at a time from two to `r`.
   suffices h : ∀ k, 2 ≤ k → k ≤ r → ∃ C', 0 ≤ C' ∧ NonsmoothBound hΩ S k C' from h r hr le_rfl
