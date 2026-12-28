@@ -8,8 +8,8 @@ module
 public import Mathlib.MeasureTheory.Measure.HasOuterApproxClosed
 public import Mathlib.MeasureTheory.Measure.OpenPos
 public import Mathlib.MeasureTheory.Measure.Prod
-import Mathlib.MeasureTheory.Function.AEEqOfLIntegral
 import TauCeti.MeasureTheory.Integral.Lebesgue.DominatedConvergence
+import TauCeti.MeasureTheory.Measure.Disintegration.Continuous
 
 /-!
 # Pointwise uniqueness of disintegrations into weighted laws
@@ -24,10 +24,10 @@ determines it for almost every `b` only. If `W b ω` and `Φ b ω` depend contin
 weights are dominated, the fibres depend continuously on `b`, so two such representations of the
 same measure have the same fibre over every `b`.
 
-The fibres are finite measures, so they are compared through bounded continuous functions. Unlike
-`TauCeti.eq_of_continuous_lintegral_of_disintegration`, which treats regular fibres of possibly
-infinite mass by compactly supported functions, this needs no local compactness: `X` may be any
-pseudometrizable space, for instance an infinite-dimensional Banach space.
+The fibres are finite measures, so this is a case of
+`TauCeti.eq_of_continuous_lintegral_of_disintegration_of_isFiniteMeasure`, and it needs no local
+compactness: `X` may be any pseudometrizable space, for instance an infinite-dimensional Banach
+space.
 
 ## Main results
 
@@ -62,18 +62,6 @@ private theorem isFiniteMeasure_fiberMeasure {b : B} (h : ∫⁻ ω, W b ω ∂P
   have : IsFiniteMeasure (P.withDensity (W b)) := isFiniteMeasure_withDensity h
   unfold fiberMeasure
   infer_instance
-
-/-- The integral of `h` over the part of `ρ` above `s`, from the integration formula. -/
-private theorem lintegral_indicator_mul_eq_setLIntegral_fiberMeasure [MeasurableSpace B]
-    {μ : Measure B} {ρ : Measure (B × X)} (hW : ∀ b, AEMeasurable (W b) P)
-    (hΦ : ∀ b, AEMeasurable (Φ b) P)
-    (hρ : ∀ H : B × X → ℝ≥0∞, Measurable H →
-      ∫⁻ z, H z ∂ρ = ∫⁻ b, ∫⁻ ω, W b ω * H (b, Φ b ω) ∂P ∂μ)
-    {s : Set B} (hs : MeasurableSet s) {h : X → ℝ≥0∞} (hh : Measurable h) :
-    ∫⁻ z, s.indicator 1 z.1 * h z.2 ∂ρ = ∫⁻ b in s, ∫⁻ x, h x ∂fiberMeasure P W Φ b ∂μ := by
-  rw [hρ _ (by fun_prop), ← lintegral_indicator hs]
-  refine lintegral_congr fun b ↦ ?_
-  by_cases hb : b ∈ s <;> simp [hb, lintegral_fiberMeasure (hW b) (hΦ b) hh]
 
 variable [TopologicalSpace B] [FirstCountableTopology B] [TopologicalSpace X] [BorelSpace X]
 
@@ -119,17 +107,14 @@ theorem lintegral_mul_comp_eq_of_disintegration {Ω' : Type*} [MeasurableSpace �
     ∫⁻ ω, W b ω * h (Φ b ω) ∂P = ∫⁻ ω, W' b ω * h (Φ' b ω) ∂P' := by
   have (b : B) : IsFiniteMeasure (fiberMeasure P W Φ b) :=
     isFiniteMeasure_fiberMeasure ((lintegral_mono_ae (hWg b)).trans_lt hg.lt_top).ne
-  have (b : B) : IsFiniteMeasure (fiberMeasure P' W' Φ' b) :=
-    isFiniteMeasure_fiberMeasure ((lintegral_mono_ae (hWg' b)).trans_lt hg'.lt_top).ne
-  have key : fiberMeasure P W Φ b = fiberMeasure P' W' Φ' b := by
-    refine ext_of_forall_lintegral_eq_of_IsFiniteMeasure fun f ↦ ?_
-    have hf : Measurable fun x ↦ (f x : ℝ≥0∞) := f.continuous.measurable.coe_nnreal_ennreal
-    have hc := continuous_lintegral_fiberMeasure hW hWg hg hWc hΦ hΦc f
-    have hc' := continuous_lintegral_fiberMeasure hW' hWg' hg' hWc' hΦ' hΦc' f
-    refine congrFun (Measure.eq_of_ae_eq (μ := μ) (ae_eq_of_forall_setLIntegral_eq_of_sigmaFinite
-      hc.measurable hc'.measurable fun s hs _ ↦ ?_) hc hc') b
-    rw [← lintegral_indicator_mul_eq_setLIntegral_fiberMeasure hW hΦ hρ hs hf,
-      lintegral_indicator_mul_eq_setLIntegral_fiberMeasure hW' hΦ' hρ' hs hf]
+  have key : fiberMeasure P W Φ = fiberMeasure P' W' Φ' :=
+    eq_of_continuous_lintegral_of_disintegration_of_isFiniteMeasure (ν := μ) (ρ := ρ)
+      (continuous_lintegral_fiberMeasure hW hWg hg hWc hΦ hΦc)
+      (continuous_lintegral_fiberMeasure hW' hWg' hg' hWc' hΦ' hΦc')
+      (fun H hH ↦ (hρ H hH).trans <| lintegral_congr fun b ↦
+        (lintegral_fiberMeasure (hW b) (hΦ b) (hH.comp measurable_prodMk_left)).symm)
+      (fun H hH ↦ (hρ' H hH).trans <| lintegral_congr fun b ↦
+        (lintegral_fiberMeasure (hW' b) (hΦ' b) (hH.comp measurable_prodMk_left)).symm)
   rw [← lintegral_fiberMeasure (hW b) (hΦ b) hh, key, lintegral_fiberMeasure (hW' b) (hΦ' b) hh]
 
 end TauCeti
