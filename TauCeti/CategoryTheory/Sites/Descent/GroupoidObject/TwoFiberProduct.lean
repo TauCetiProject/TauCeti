@@ -19,7 +19,8 @@ Let `G = (X, R, s, t, e, c, i)` be a groupoid object in presheaves of sets on a 
 tautological arrow define a comparison `R ⟶ X ×_H X`. It is fibrewise an equivalence if `ψ` has
 fully faithful components: then an isomorphism between the images of `x` and `y` in `H` is an arrow
 from `x` to `y`. For the projection to the quotient stack this is Stacks, Lemma 78.22.2 (04M9).
-For the identity of `(X, R)` it follows that `R` is a sheaf if `X` is one and `(X, R)` is a prestack.
+For the identity of `(X, R)` it follows that `R` is a sheaf if `X` is one and `(X, R)` is a
+prestack.
 
 ## Main declarations
 
