@@ -61,9 +61,10 @@ two-square is invertible at `X`, also when `G` is not full.
 
 ## Main declarations
 
-* `CategoryTheory.isIso_iterated_mateEquiv` for an invertible square of left adjoints;
-* `CategoryTheory.iterated_mateEquiv_vcomp` for two vertically adjacent squares of left adjoints;
-* `CategoryTheory.iterated_mateEquiv_hcomp` for two adjacent squares of left adjoints;
+* `CategoryTheory.Adjunction.isIso_iterated_mateEquiv` for an invertible square of left adjoints;
+* `CategoryTheory.Adjunction.iterated_mateEquiv_vcomp` for two vertically adjacent squares
+  of left adjoints;
+* `CategoryTheory.Adjunction.iterated_mateEquiv_hcomp` for two adjacent squares of left adjoints;
 
 * `CategoryTheory.mateEquiv_adjunction_id`;
 * `CategoryTheory.Adjunction.map_comp_mateEquiv_app_bijective`: for a fully faithful `H` and a
@@ -267,6 +268,8 @@ end Adjunction
 
 end MateCoherence
 
+namespace Adjunction
+
 section IteratedMate
 
 open TwoSquare
@@ -326,6 +329,8 @@ theorem iterated_mateEquiv_vcomp (α : TwoSquare F₁ L₁ L₂ F₂)
   rw [mateEquiv_vcomp adj₁ adj₂ adj₅, mateEquiv_hcomp adj₄ adj₃ adj₇ adj₆]
 
 end IteratedMateVertical
+
+end Adjunction
 
 section Equivalence
 
