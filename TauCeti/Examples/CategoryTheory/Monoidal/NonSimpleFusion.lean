@@ -11,6 +11,7 @@ public import TauCeti.CategoryTheory.GradedObject.VecTwisted.Homogeneous
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Basic
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Extraction
 public import TauCeti.CategoryTheory.Preadditive.BiproductEnd
+import TauCeti.CategoryTheory.Monoidal.Cofan
 
 /-!
 # Fusion data on an object that is not simple
@@ -162,13 +163,10 @@ private theorem tensor_hom_ext {Y : V} {f f' : S ⊗ S ⟶ Y}
       (biprod.inr ⊗ₘ biprod.inl) ≫ f')
     (h₂₂ : ((biprod.inr : line (g * g) ⟶ S) ⊗ₘ (biprod.inr : line (g * g) ⟶ S)) ≫ f =
       (biprod.inr ⊗ₘ biprod.inr) ≫ f') : f = f' := by
-  have hid : 𝟙 (S ⊗ S) =
-      ((biprod.fst ≫ biprod.inl + biprod.snd ≫ biprod.inr : S ⟶ S) ⊗ₘ
-        (biprod.fst ≫ biprod.inl + biprod.snd ≫ biprod.inr : S ⟶ S)) := by
-    rw [biprod.total, id_tensorHom_id]
-  rw [← Category.id_comp f, ← Category.id_comp f', hid]
-  simp only [MonoidalPreadditive.tensor_add, MonoidalPreadditive.add_tensor, Preadditive.add_comp,
-    ← tensorHom_comp_tensorHom, Category.assoc, h₁₁, h₁₂, h₂₁, h₂₂]
+  refine Cofan.tensor_hom_ext (BinaryBiproduct.isColimit (line g) (line (g * g)))
+    (BinaryBiproduct.isColimit (line g) (line (g * g))) ?_
+  rintro (_ | _) (_ | _)
+  exacts [h₁₁, h₁₂, h₂₁, h₂₂]
 
 private theorem inl_tensor_inl_comp_φ_comp_snd :
     ((biprod.inl : line g ⟶ S) ⊗ₘ (biprod.inl : line g ⟶ S)) ≫ φ ≫ biprod.snd =
