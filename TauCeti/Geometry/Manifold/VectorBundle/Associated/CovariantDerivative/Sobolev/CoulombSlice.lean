@@ -18,8 +18,8 @@ import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Exponential
 /-!
 # The nonlinear Coulomb slice at a principal connection of Sobolev class
 
-Let `P → M` be a principal `G`-bundle over a compact Riemannian manifold modelled on `ℝⁿ`, `Θ` a
-smooth connection form on `P`, and `n < 2 s`. Connections of class `H^s` on `P` are the `Θ + a` for
+Let `P → M` be a principal `G`-bundle over a compact Riemannian manifold, `Θ` a smooth connection
+form on `P`, and `dim M < 2 s`. Connections of class `H^s` on `P` are the `Θ + a` for
 `a ∈ H^s(T*M ⊗ ad P)`. The exponential of an infinitesimal gauge transformation
 `ξ ∈ H^(s + 1)(ad P)` acts on them by `Θ + a ↦ Θ + exp(ξ) · a`, where `a ↦ exp(ξ) · a` is the
 time-one flow of `a ↦ d_{Θ + a} ξ = d_Θ ξ + [a, ξ]` (`CovariantDerivative.sobolevGaugeExp`).
@@ -82,8 +82,7 @@ open PrincipalBundle
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
 variable {ι κ : Type*} [Fintype ι] [Fintype κ]
-  {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
-  [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
+  {M : Type*} [TopologicalSpace M]
   {EG : Type*} [NormedAddCommGroup EG] {HG : Type*} [TopologicalSpace HG]
   {G : Type*} [Group G] [TopologicalSpace G] [ChartedSpace HG G]
   {P : M → Type*} [TopologicalSpace (TotalSpace G P)] [∀ x, TopologicalSpace (P x)]
@@ -110,43 +109,43 @@ private theorem hasSum_map_affineExp_sub {V V' W F : Type*} [NormedAddCommGroup 
     Function.Semiconj.iterate_right (f := J) (ga := T) (gb := q) (fun w ↦ (hq w).symm) k _
   rw [map_smul, hk, hq, ← map_add, map_add T, add_assoc]
 
-local notation "I₀" => 𝓘(ℝ, CoordinateSpace n)
-
 section Fibre
 
-variable [NormedSpace ℝ EG] [FiniteDimensional ℝ EG] {IG : ModelWithCorners ℝ EG HG}
-  [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P 𝓘(ℝ, CoordinateSpace n) IG]
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [ChartedSpace E M]
+  [IsManifold 𝓘(ℝ, E) ∞ M]
+  [NormedSpace ℝ EG] [FiniteDimensional ℝ EG] {IG : ModelWithCorners ℝ EG HG}
+  [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P 𝓘(ℝ, E) IG]
+
+local notation "I₀" => 𝓘(ℝ, E)
 
 omit [∀ x, MulAction Gᵐᵒᵖ (P x)] [PrincipalBundle G P] [FiniteDimensional ℝ EG] in
 /-- The values of the local potential of `φ` at a vector `X` of the model space, which is the
 tangent space of `M` at `x`, in terms of the derivative of the preferred section. -/
 private theorem localPotential_apply_model
-    (φ : SmoothForm (𝓘(ℝ, CoordinateSpace n).prod IG) (ManifoldTotalSpace G P) EG 1) (x : M)
-    (X : CoordinateSpace n) :
+    (φ : SmoothForm (𝓘(ℝ, E).prod IG) (ManifoldTotalSpace G P) EG 1) (x : M) (X : E) :
     localPotential φ x X = φ.val (preferredSection G P x x)
-      ![mfderiv I₀ (𝓘(ℝ, CoordinateSpace n).prod IG) (preferredSection G P x) x X] :=
+      ![mfderiv I₀ (𝓘(ℝ, E).prod IG) (preferredSection G P x) x X] :=
   (localPotential_apply φ x X).trans (mpullback_apply_one _ _ x X)
 
 variable (P IG) in
 /-- Linear maps from the tangent space of `M` at `x` to the Lie algebra, read as maps to the fibre
 of `ad(P)` in the frame `p` of the preferred local section of `P` at `x`: `w ↦ (X ↦ [p, w X])`. -/
-private def inFrame [∀ x, Nonempty (P x)] (x : M) : (CoordinateSpace n →L[ℝ] EG) →L[ℝ]
+private def inFrame [∀ x, Nonempty (P x)] (x : M) : (E →L[ℝ] EG) →L[ℝ]
     (TangentSpace I₀ x →L[ℝ] AdjointBundle IG G P x) :=
   ContinuousLinearMap.postcomp (TangentSpace I₀ x)
     (((AdjointModule.of (I := IG) (G := G)).trans (mkContinuousLinearEquiv ℝ G
       ((trivializationAt G P x).symm x 1)) : GroupLieAlgebra IG G →L[ℝ] AdjointBundle IG G P x))
 
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
-  [ContMDiffFiberBundle ∞ G P 𝓘(ℝ, CoordinateSpace n) IG] in
-private theorem inFrame_apply [∀ x, Nonempty (P x)] (x : M) (w : CoordinateSpace n →L[ℝ] EG)
+omit [IsManifold 𝓘(ℝ, E) ∞ M] [ContMDiffFiberBundle ∞ G P 𝓘(ℝ, E) IG] in
+private theorem inFrame_apply [∀ x, Nonempty (P x)] (x : M) (w : E →L[ℝ] EG)
     (X : TangentSpace I₀ x) :
     inFrame P IG x w X = mk G ((trivializationAt G P x).symm x 1)
       (AdjointModule.of (I := IG) (G := G) (w X)) :=
   -- `ContinuousLinearMap.postcomp_apply` does not rewrite here, not even with `simp`: `inFrame`
-  -- postcomposes maps out of the type synonym `TangentSpace I₀ x`, while `w` is a map out of
-  -- `CoordinateSpace n`, so the instances in the lemma and in the goal do not match. By
-  -- definition the left side is `mkContinuousLinearEquiv ℝ G p (AdjointModule.of (w X))` for the
-  -- point `p = (trivializationAt G P x).symm x 1`.
+  -- postcomposes maps out of the type synonym `TangentSpace I₀ x`, while `w` is a map out of `E`,
+  -- so the instances in the lemma and in the goal do not match. By definition the left side is
+  -- `mkContinuousLinearEquiv ℝ G p (AdjointModule.of (w X))` for the point
+  -- `p = (trivializationAt G P x).symm x 1`.
   mkContinuousLinearEquiv_apply _ _
 
 /-- The one-form on `M` of a tensorial one-form `α` is `X ↦ [p, α(ds X)]` at `x`, for the preferred
@@ -161,12 +160,13 @@ private theorem adTensorialOneFormsEquivSection_apply_eq [∀ x, Nonempty (P x)]
 
 /-- The action of `ad(P)`-valued one-forms on the section of `ξ` is, in the frame `p`, the bracket
 with `ξ(p)`. -/
-private theorem oneFormAction_inFrame [∀ x, Nonempty (P x)] {β : EG →L[ℝ] EG →L[ℝ] EG}
+private theorem oneFormAction_inFrame [FiniteDimensional ℝ E] [∀ x, Nonempty (P x)]
+    {β : EG →L[ℝ] EG →L[ℝ] EG}
     (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
-    (ξ : adTensorialForms G P I₀ IG 0) (x : M) (w : CoordinateSpace n →L[ℝ] EG) :
+    (ξ : adTensorialForms G P I₀ IG 0) (x : M) (w : E →L[ℝ] EG) :
     oneFormAction I₀ IG P (AdjointModule IG G) x (inFrame P IG x w)
         (adTensorialZeroFormsEquivSection ξ x) =
-      inFrame P IG x (ContinuousLinearMap.compL ℝ (CoordinateSpace n) EG EG
+      inFrame P IG x (ContinuousLinearMap.compL ℝ E EG EG
         (β.flip (ξ.val.val (preferredSection G P x x) 0)) w) := by
   refine ContinuousLinearMap.ext fun X ↦ ?_
   rw [adTensorialZeroFormsEquivSection_apply_eq_mk ξ ((trivializationAt G P x).symm x 1)]
@@ -174,12 +174,12 @@ private theorem oneFormAction_inFrame [∀ x, Nonempty (P x)] {β : EG →L[ℝ]
   rw [inFrame_apply, inFrame_apply, preferredSection_def, ContinuousLinearMap.compL_apply]
   -- `ContinuousLinearMap.comp_apply` does not rewrite `(β.flip z ∘ w) X`, not even with `simp`,
   -- since `X` lies in the type synonym `TangentSpace I₀ x` while `w` is a map out of
-  -- `CoordinateSpace n`. By definition this value is `β (w X) z`.
+  -- `E`. By definition this value is `β (w X) z`.
   exact (infinitesimalAction_mk _ _ _).trans
     (congrArg (mk G _) (AdjointModule.fundamentalLinearMap_of hβ _ _))
 
 variable [IG.Boundaryless]
-  {Θ : SmoothForm (𝓘(ℝ, CoordinateSpace n).prod IG) (ManifoldTotalSpace G P) EG 1}
+  {Θ : SmoothForm (𝓘(ℝ, E).prod IG) (ManifoldTotalSpace G P) EG 1}
 
 /-- **The gauge transform of `Θ + η` by `exp ξ`, seen from the connection form `Θ`**: the tensorial
 one-form `Φ_{exp ξ}^* (Θ + η) - Θ`, for a section `ξ` of the adjoint bundle and a tensorial one-form
@@ -233,14 +233,14 @@ theorem add_coe_expGaugeTransform_eq_inv_smul (hΘ : IsConnectionForm Θ)
   exact add_coe_expGaugeTransform hΘ ξ η
 
 /-- In the frame `p`, the covariant derivative of the section of `ξ` is `dξ + [Θ, ξ(p)]`. -/
-private theorem smoothCovariantDerivative_eq_inFrame [∀ x, Nonempty (P x)]
+private theorem smoothCovariantDerivative_eq_inFrame [FiniteDimensional ℝ E] [∀ x, Nonempty (P x)]
     {β : EG →L[ℝ] EG →L[ℝ] EG} (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
     (hΘ : IsConnectionForm Θ) (ξ : adTensorialForms G P I₀ IG 0) (x : M) :
     haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
     (covariantDerivative (F := AdjointModule IG G) Θ).smoothCovariantDerivative
         (adTensorialZeroFormsEquivSection ξ) x =
-      inFrame P IG x (localPotential (mextDerivₗ (𝓘(ℝ, CoordinateSpace n).prod IG) 0 ξ.val) x +
-        ContinuousLinearMap.compL ℝ (CoordinateSpace n) EG EG
+      inFrame P IG x (localPotential (mextDerivₗ (𝓘(ℝ, E).prod IG) 0 ξ.val) x +
+        ContinuousLinearMap.compL ℝ E EG EG
           (β.flip (ξ.val.val (preferredSection G P x x) 0)) (localPotential Θ x)) := by
   have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
   rw [smoothCovariantDerivative_adTensorialZeroFormsEquivSection hβ hΘ,
@@ -257,9 +257,9 @@ private theorem localPotential_expGaugeTransform
     (hΘ : IsConnectionForm Θ) (ξ : adTensorialForms G P I₀ IG 0)
     (η : adTensorialForms G P I₀ IG 1) (x : M) :
     localPotential (expGaugeTransform hΘ ξ η).val x =
-      ContinuousLinearMap.affineExp (ContinuousLinearMap.compL ℝ (CoordinateSpace n) EG EG
+      ContinuousLinearMap.affineExp (ContinuousLinearMap.compL ℝ E EG EG
           (β.flip (ξ.val.val (preferredSection G P x x) 0)))
-        (localPotential (mextDerivₗ (𝓘(ℝ, CoordinateSpace n).prod IG) 0 ξ.val) x)
+        (localPotential (mextDerivₗ (𝓘(ℝ, E).prod IG) 0 ξ.val) x)
         (localPotential Θ x + localPotential η.val x) - localPotential Θ x := by
   have : T2Space G := IG.t2Space_of_lieGroup ∞
   have : CompleteSpace EG := FiniteDimensional.completeSpace ℝ EG
@@ -267,14 +267,14 @@ private theorem localPotential_expGaugeTransform
   have h := (hΘ.add_isAdTensorialForm (mem_adTensorialForms.1 η.property)
     ).mpullback_gaugeMap_mulInvariantExp_apply hβ (mem_adTensorialForms.1 ξ.property)
       (preferredSection G P x x)
-      (mfderiv I₀ (𝓘(ℝ, CoordinateSpace n).prod IG) (preferredSection G P x) x X)
+      (mfderiv I₀ (𝓘(ℝ, E).prod IG) (preferredSection G P x) x X)
   have hX := ContinuousLinearMap.map_affineExp (ContinuousLinearMap.apply ℝ EG X)
-    (T := ContinuousLinearMap.compL ℝ (CoordinateSpace n) EG EG (β.flip (ξ.val.val
+    (T := ContinuousLinearMap.compL ℝ E EG EG (β.flip (ξ.val.val
       (preferredSection G P x x) 0)))
     (T' := β.flip (ξ.val.val (preferredSection G P x x) 0))
     (fun _ ↦ by simp only [ContinuousLinearMap.apply_apply, ContinuousLinearMap.compL_apply,
       ContinuousLinearMap.comp_apply])
-    (localPotential (mextDerivₗ (𝓘(ℝ, CoordinateSpace n).prod IG) 0 ξ.val) x)
+    (localPotential (mextDerivₗ (𝓘(ℝ, E).prod IG) 0 ξ.val) x)
     (localPotential Θ x + localPotential η.val x)
   simp only [ContinuousLinearMap.apply_apply, add_apply, localPotential_apply_model,
     mextDerivₗ_apply] at hX
@@ -286,25 +286,25 @@ private theorem localPotential_expGaugeTransform
 omit [IG.Boundaryless] in
 /-- The power series of the exponential of the affine vector field `w ↦ b + [w, ξ(p)]`, carried to
 `ad(P)`-valued one-forms at `x` by the frame `p`. -/
-private theorem hasSum_inFrame [∀ x, Nonempty (P x)]
+private theorem hasSum_inFrame [FiniteDimensional ℝ E] [∀ x, Nonempty (P x)]
     {β : EG →L[ℝ] EG →L[ℝ] EG} (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
-    (ξ : adTensorialForms G P I₀ IG 0) (x : M) (b c a : CoordinateSpace n →L[ℝ] EG) :
+    (ξ : adTensorialForms G P I₀ IG 0) (x : M) (b c a : E →L[ℝ] EG) :
     HasSum (fun k : ℕ ↦ ((k + 1).factorial : ℝ)⁻¹ •
       ((fun b ↦ oneFormAction I₀ IG P (AdjointModule IG G) x b
         (adTensorialZeroFormsEquivSection ξ x))^[k]
-        (inFrame P IG x (b + ContinuousLinearMap.compL ℝ (CoordinateSpace n) EG EG
+        (inFrame P IG x (b + ContinuousLinearMap.compL ℝ E EG EG
             (β.flip (ξ.val.val (preferredSection G P x x) 0)) c) +
           oneFormAction I₀ IG P (AdjointModule IG G) x (inFrame P IG x a)
             (adTensorialZeroFormsEquivSection ξ x))))
       (inFrame P IG x (ContinuousLinearMap.affineExp (ContinuousLinearMap.compL ℝ
-          (CoordinateSpace n) EG EG (β.flip (ξ.val.val (preferredSection G P x x) 0)))
+          E EG EG (β.flip (ξ.val.val (preferredSection G P x x) 0)))
             b (c + a) - c) - inFrame P IG x a) :=
   haveI : CompleteSpace EG := FiniteDimensional.completeSpace ℝ EG
   hasSum_map_affineExp_sub (inFrame P IG x) _ _ (fun w ↦ oneFormAction_inFrame hβ ξ x w) b c a
 
 /-- The difference of `Φ_{exp ξ}^* (Θ + η) - Θ` and `η`, as an `ad(P)`-valued one-form, is given at
 every point by the power series of the exponential of the affine vector field `b ↦ ∇ξ + [b, ξ]`. -/
-private theorem hasSum_expGaugeTransform (hΘ : IsConnectionForm Θ)
+private theorem hasSum_expGaugeTransform [FiniteDimensional ℝ E] (hΘ : IsConnectionForm Θ)
     (ξ : adTensorialForms G P I₀ IG 0) (η : adTensorialForms G P I₀ IG 1) (x : M) :
     haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
     HasSum (fun k : ℕ ↦ ((k + 1).factorial : ℝ)⁻¹ •
@@ -322,14 +322,14 @@ private theorem hasSum_expGaugeTransform (hΘ : IsConnectionForm Θ)
     adTensorialOneFormsEquivSection_apply_eq, localPotential_expGaugeTransform hβ hΘ]
   exact hasSum_inFrame hβ ξ x _ _ _
 
-variable [T2Space M] [CompactSpace M]
-  [ContMDiffVectorBundle ∞ (AdjointModule IG G) (AdjointBundle IG G P) 𝓘(ℝ, CoordinateSpace n)]
-  (A : SquareChartPartition ι 𝓘(ℝ, CoordinateSpace n) (AdjointModule IG G →L[ℝ] ℝ)
-    (fun x ↦ AdjointBundle IG G P x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x))
-  (B : SquareChartPartition κ 𝓘(ℝ, CoordinateSpace n)
-    ((CoordinateSpace n →L[ℝ] AdjointModule IG G) →L[ℝ] ℝ)
-    (fun x : M ↦ (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] AdjointBundle IG G P x) →L[ℝ]
-      DensityBundle 𝓘(ℝ, CoordinateSpace n) M x)) {s : ℝ}
+variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [T2Space M] [CompactSpace M]
+  [ContMDiffVectorBundle ∞ (AdjointModule IG G) (AdjointBundle IG G P) 𝓘(ℝ, E)]
+  (A : SquareChartPartition ι 𝓘(ℝ, E) (AdjointModule IG G →L[ℝ] ℝ)
+    (fun x ↦ AdjointBundle IG G P x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x))
+  (B : SquareChartPartition κ 𝓘(ℝ, E)
+    ((E →L[ℝ] AdjointModule IG G) →L[ℝ] ℝ)
+    (fun x : M ↦ (TangentSpace 𝓘(ℝ, E) x →L[ℝ] AdjointBundle IG G P x) →L[ℝ]
+      DensityBundle 𝓘(ℝ, E) M x)) {s : ℝ}
 
 /-- **Smooth gauge transformations.** Let `Θ` be a connection form, `ξ` a smooth section of `ad P`
 and `η` a smooth one-form with values in `ad P`. Then `exp(ξ) · η`, the exponential of the
@@ -337,7 +337,7 @@ infinitesimal gauge transformation `ξ` on the Sobolev space of one-forms
 (`CovariantDerivative.sobolevGaugeExp`), is the class of `Φ_{exp ξ}^* (Θ + η) - Θ`: the gauge
 transform of the connection `Θ + η` by `exp ξ`, seen from the base connection `Θ`. -/
 theorem sobolevGaugeExp_ofContMDiffSection_eq_expGaugeTransform (hΘ : IsConnectionForm Θ)
-    (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (ξ : adTensorialForms G P I₀ IG 0)
+    (hs : finrank ℝ E < 2 * s) (ξ : adTensorialForms G P I₀ IG 0)
     (η : adTensorialForms G P I₀ IG 1) :
     haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
     (covariantDerivative (F := AdjointModule IG G) Θ).sobolevGaugeExp A B
@@ -353,7 +353,8 @@ end Fibre
 
 section Slice
 
-variable [InnerProductSpace ℝ EG] [FiniteDimensional ℝ EG] {IG : ModelWithCorners ℝ EG HG}
+variable {n : ℕ} [ChartedSpace (CoordinateSpace n) M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
+  [InnerProductSpace ℝ EG] [FiniteDimensional ℝ EG] {IG : ModelWithCorners ℝ EG HG}
   [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P 𝓘(ℝ, CoordinateSpace n) IG] [T2Space M]
   [CompactSpace M] [IsIsometricSMul G (AdjointModule IG G)]
   [ContMDiffVectorBundle ∞ (AdjointModule IG G) (AdjointBundle IG G P) 𝓘(ℝ, CoordinateSpace n)]
@@ -367,6 +368,8 @@ variable [InnerProductSpace ℝ EG] [FiniteDimensional ℝ EG] {IG : ModelWithCo
   [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
   [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
     (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
+
+local notation "I₀" => 𝓘(ℝ, CoordinateSpace n)
 
 /-- **The nonlinear Coulomb slice at a principal connection of class `H^s`.** Let `Θ` be a smooth
 connection form on a principal `G`-bundle `P` over a compact Riemannian manifold `M`, with an

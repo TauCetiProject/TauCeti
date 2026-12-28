@@ -64,6 +64,8 @@ section (`TauCeti.HolderSection.toSection`), which is continuous, and differenti
 * `TauCeti.HolderSection.mdifferentiableAt_toSection`: for `k ≥ 1` the underlying section is
   differentiable.
 * `TauCeti.HolderSection.norm_coord_toSection_le`: the readings are bounded by the norm.
+* `TauCeti.HolderSection.continuous_uncurry_toSection`: `(w, x) ↦ toSection w x` is jointly
+  continuous.
 * `TauCeti.HolderSection.continuous_coord_toSection`: the readings at a point depend continuously
   on the element.
 * `TauCeti.HolderSection.continuous_of_continuous_coord_chart`: a linear map from a Banach space
@@ -85,8 +87,8 @@ public section
 
 noncomputable section
 
-open Bundle Set TopologicalSpace
-open scoped Manifold NNReal
+open Bundle Filter Set TopologicalSpace
+open scoped Manifold NNReal Topology
 
 universe u
 
@@ -285,6 +287,29 @@ theorem norm_coord_toSection_le (w : HolderSection A k α) (i : Fin A.n) (y : A.
     ‖A.coord i (toSection w) y‖ ≤ ‖w‖ := by
   rw [coord_toSection]
   exact (CkHolderSpaceOn.norm_apply_le _ y).trans (norm_component_le w i)
+
+/-- **Joint continuity.** The value `toSection w x` depends jointly continuously on the element `w`
+of `C^{k,α}(V)` and the point `x`: in a chart, the readings of `w` and `w₀` differ by at most
+`‖w - w₀‖`. -/
+theorem continuous_uncurry_toSection :
+    Continuous fun p : HolderSection A k α × M ↦ TotalSpace.mk' F p.2 (toSection p.1 p.2) := by
+  refine continuous_iff_continuousAt.2 fun ⟨w₀, x₀⟩ ↦ ?_
+  obtain ⟨i, hi⟩ := A.exists_mem_dom x₀
+  have hs : TotalSpace.mk' F x₀ (toSection w₀ x₀) ∈ (A.triv i).source :=
+    (A.triv i).mem_source.2 (A.dom_subset_baseSet i hi)
+  refine ((A.triv i).tendsto_nhds_iff hs).2 ⟨continuous_snd.continuousAt, ?_⟩
+  -- The reading of `w` differs from that of `w₀` by at most `‖w - w₀‖`, uniformly in the point.
+  have h₀ := (((A.triv i).tendsto_nhds_iff hs).1 (continuous_toSection w₀).continuousAt).2.comp
+    (continuous_snd (X := HolderSection A k α).tendsto (w₀, x₀))
+  have h₁ : Tendsto (fun p : HolderSection A k α × M ↦ ‖p.1 - w₀‖) (𝓝 (w₀, x₀)) (𝓝 0) := by
+    have h := (continuous_fst (X := HolderSection A k α) (Y := M)).tendsto (w₀, x₀)
+    simpa using (h.sub_const w₀).norm
+  refine h₀.congr_dist (squeeze_zero' (.of_forall fun _ ↦ dist_nonneg) ?_ h₁)
+  filter_upwards [continuous_snd.continuousAt.eventually ((A.isOpen_dom i).mem_nhds hi)] with p hp
+  have hy := A.mem_image.2 ⟨p.2, hp, rfl⟩
+  have h := norm_coord_toSection_le (p.1 - w₀) i ⟨_, hy⟩
+  rwa [map_sub, A.coord_sub i _ _ hy, A.coord_chart _ hp, A.coord_chart _ hp, ← dist_eq_norm,
+    dist_comm] at h
 
 /-- The reading of the underlying section of an element of `C^{k,α}(V)` at a point of the image of
 a chart depends continuously on the element. -/
