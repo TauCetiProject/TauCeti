@@ -53,6 +53,10 @@ tend to `1` lies strictly within distance one of `1`.
 In an ultrametric ring with multiplicative seminorm, if `‖x + y‖ ≤ 1` and `‖x y‖ > 1`, then
 `‖x‖ = ‖y‖`, so a norm above one is the square root of `‖x y‖`.
 
+For a multiplicative norm, `TauCeti.norm_mul_pow_le_norm_sum` bounds each term of an expansion
+by the norm of the sum under the hypotheses of `TauCeti.pairwise_norm_mul_pow_ne` on its
+nonzero terms.
+
 ## Main results
 
 * `IsUltrametricDist.norm_le_one_of_isIntegral`: algebraic integers lie in the closed unit ball of
@@ -503,6 +507,26 @@ theorem RingHom.mem_integralScalarSubring_of_isIntegral {A : Type*} [Ring A] {K 
     IsUltrametricDist.norm_le_one_of_isIntegral hK (ha.map place.toIntAlgHom)
 
 namespace TauCeti
+
+/-- For an ultrametric multiplicative norm and `0 < c`, `c ≠ 1`, if `‖π‖ ^ (d * e) = c⁻¹` and
+the nonzero coefficients have `d`-th powers of their norms in `c ^ ℤ`, each term with `i < e`
+is bounded by the sum over `j < e`. -/
+theorem norm_mul_pow_le_norm_sum {L : Type*} [SeminormedRing L] [NormMulClass L]
+    [NormOneClass L] [IsUltrametricDist L] {c : ℝ} (hc0 : 0 < c) (hc : c ≠ 1)
+    {π : L} {d e : ℕ} (hπ : ‖π‖ ^ (d * e) = c⁻¹) {b : ℕ → L}
+    (hb : ∀ j < e, b j = 0 ∨ ∃ k : ℤ, ‖b j‖ ^ d = c ^ k) {i : ℕ} (hi : i < e) :
+    ‖b i * π ^ i‖ ≤ ‖∑ j ∈ Finset.range e, b j * π ^ j‖ := by
+  classical
+  by_cases h : b i * π ^ i = 0
+  · simp [h]
+  have hi' : i ∈ {j ∈ Finset.range e | b j * π ^ j ≠ 0} :=
+    Finset.mem_filter.2 ⟨Finset.mem_range.2 hi, h⟩
+  rw [← Finset.sum_filter_ne_zero, IsUltrametricDist.norm_sum_eq_sup'_of_pairwise_ne ⟨i, hi'⟩
+    (pairwise_norm_mul_pow_ne hc0 hc hπ fun j hj ↦ ?_)]
+  · exact Finset.le_sup' (fun j ↦ ‖b j * π ^ j‖) hi'
+  obtain ⟨hj, hj0⟩ := Finset.mem_filter.1 hj
+  have hj' := Finset.mem_range.1 hj
+  exact ⟨hj', (hb j hj').resolve_left fun h0 ↦ hj0 (by rw [h0, zero_mul])⟩
 
 /-- An element strictly smaller than one does not change the norm of one when subtracted. -/
 @[simp]
