@@ -8,8 +8,7 @@ module
 public import Mathlib.MeasureTheory.Constructions.SimpleGraph
 public import TauCeti.Combinatorics.SimpleGraph.KAryTree
 public import TauCeti.Probability.Distributions.SetBernoulli
-public import TauCeti.Probability.GaltonWatson.Extinction
-public import TauCeti.Probability.GaltonWatson.Thinning
+public import TauCeti.Probability.GaltonWatson.Survival.Binomial
 import Mathlib.Data.Set.Finite.List
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 import TauCeti.MeasureTheory.MeasurableSpace.SetTrace
@@ -37,7 +36,9 @@ Hence the generation sizes form a Galton–Watson process with offspring law `Bi
 generation is finite, and a word is only reached through its ancestors, so the cluster is
 infinite exactly when no generation is empty. The extinction criterion
 (`MeasureTheory.Measure.extinctionProb_eq_one_iff`) then locates the phase transition at
-`b p = 1`, and the critical probability of the tree is `1 / b` for `b ≥ 2`.
+`b p = 1`, and the critical probability of the tree is `1 / b` for `b ≥ 2`. Above it, the
+probability `ζ` of an infinite cluster is the root in `(0, 1]` of `1 - ζ = (1 - p ζ) ^ b`
+(`TauCeti.Probability.mem_Ioc_and_one_sub_eq_pow_iff`), which is explicit for `b = 2` and `b = 3`.
 
 The proof works with the set of pairs `(u, i)` whose edge from `u` to `u ++ [i]` is open: it is a
 Bernoulli random set of parameter `p`, and Bernoulli random sets have independent traces on
@@ -64,6 +65,9 @@ from the root to `w` lies in `ω`) are defined in `TauCeti.Combinatorics.SimpleG
   positive exactly when `b p > 1`, or `b = 1` and `p = 1`.
 * `TauCeti.Probability.treePercolation_real_setOf_supp_infinite_pos_iff_inv_lt`: for `b ≥ 2` it is
   positive exactly when `p > 1 / b`.
+* `TauCeti.Probability.treePercolation_two_real_setOf_supp_infinite`,
+  `TauCeti.Probability.treePercolation_three_real_setOf_supp_infinite`: from the critical value on,
+  it is `(2 p - 1) / p ^ 2` for `b = 2` and `(3 - √(4 / p - 3)) / (2 p)` for `b = 3`.
 
 ## References
 
@@ -436,18 +440,8 @@ with positive probability exactly when `b p > 1`, or `b = 1` and `p = 1`. -/
 theorem treePercolation_real_setOf_supp_infinite_pos_iff (b : ℕ) (p : I) :
     0 < (treePercolation b p).real {G | (G.connectedComponentMk []).supp.Infinite} ↔
       1 < (b : ℝ) * p ∨ (b = 1 ∧ p = 1) := by
-  -- The three inputs: the mean of `Bin(b, p)`, and when it is the point mass at `1`.
-  have hmean : (binomial b p).offspringMean ≤ 1 ↔ (b : ℝ) * p ≤ 1 := by
-    rw [offspringMean_binomial, ← ENNReal.ofReal_natCast,
-      ← ENNReal.ofReal_mul (Nat.cast_nonneg b), ENNReal.ofReal_le_one]
-  have hone : binomial b p {1} = 1 ↔ b = 1 ∧ p = 1 := by
-    rw [binomial_singleton_eq_one_iff]
-    simp [eq_comm (a := 1)]
-  -- The extinction criterion: the cluster survives exactly when extinction is not certain.
   rw [treePercolation_real_setOf_supp_infinite_eq_one_sub_extinctionProb, sub_pos,
-    (Measure.extinctionProb_le_one (ν := binomial b p)).lt_iff_ne, ne_eq,
-    Measure.extinctionProb_eq_one_iff, hmean, ne_eq, hone]
-  grind
+    extinctionProb_binomial_lt_one_iff]
 
 /-- **The critical probability of the `b`-ary tree is `1 / b`.** For `b ≥ 2`, the open cluster
 of the root is infinite with positive probability exactly when `p > 1 / b`. -/
@@ -457,6 +451,27 @@ theorem treePercolation_real_setOf_supp_infinite_pos_iff_inv_lt {b : ℕ} (hb : 
   have hb0 : (0 : ℝ) < b := by exact_mod_cast (by omega : 0 < b)
   rw [treePercolation_real_setOf_supp_infinite_pos_iff, inv_lt_iff_one_lt_mul₀' hb0]
   exact or_iff_left fun h ↦ by omega
+
+/-- **Percolation on the binary tree.** For `p ≥ 1 / 2`, the open cluster of the root of the binary
+tree is infinite with probability `(2 p - 1) / p ^ 2`. For `p ≤ 1 / 2` this probability is `0`, by
+`treePercolation_real_setOf_supp_infinite_pos_iff`. -/
+theorem treePercolation_two_real_setOf_supp_infinite {p : I} (hp : 1 / 2 ≤ (p : ℝ)) :
+    (treePercolation 2 p).real {G | (G.connectedComponentMk []).supp.Infinite} =
+      (2 * p - 1) / p ^ 2 := by
+  have hp0 : (p : ℝ) ≠ 0 := by linarith
+  rw [treePercolation_real_setOf_supp_infinite_eq_one_sub_extinctionProb,
+    extinctionProb_binomial_two hp]
+  field_simp
+  ring
+
+/-- **Percolation on the ternary tree.** For `p ≥ 1 / 3`, the open cluster of the root of the
+ternary tree is infinite with probability `(3 - √(4 / p - 3)) / (2 p)`. For `p ≤ 1 / 3` this
+probability is `0`, by `treePercolation_real_setOf_supp_infinite_pos_iff`. -/
+theorem treePercolation_three_real_setOf_supp_infinite {p : I} (hp : 1 / 3 ≤ (p : ℝ)) :
+    (treePercolation 3 p).real {G | (G.connectedComponentMk []).supp.Infinite} =
+      (3 - √(4 / p - 3)) / (2 * p) := by
+  rw [treePercolation_real_setOf_supp_infinite_eq_one_sub_extinctionProb,
+    extinctionProb_binomial_three hp, sub_sub_cancel]
 
 /-! ### Checks -/
 
@@ -483,6 +498,28 @@ example (p : I) (hp : p < 1) :
   · rw [Nat.cast_one, one_mul] at h
     exact absurd h (not_lt.2 p.property.2)
   · exact lt_irrefl _ hp
+
+/-- For `b ≥ 2` and `p ≤ 1 / b`, critical value included, the open cluster of the root is finite
+almost surely. -/
+example {b : ℕ} (hb : 2 ≤ b) (p : I) (hp : (p : ℝ) ≤ (b : ℝ)⁻¹) :
+    (treePercolation b p).real {G | (G.connectedComponentMk []).supp.Infinite} = 0 :=
+  le_antisymm (not_lt.1 fun h ↦
+    ((treePercolation_real_setOf_supp_infinite_pos_iff_inv_lt hb p).1 h).not_ge hp)
+    measureReal_nonneg
+
+/-- On the binary tree with `p = 2 / 3`, the open cluster of the root is infinite with probability
+`3 / 4`. -/
+example (p : I) (hp : (p : ℝ) = 2 / 3) :
+    (treePercolation 2 p).real {G | (G.connectedComponentMk []).supp.Infinite} = 3 / 4 := by
+  rw [treePercolation_two_real_setOf_supp_infinite (by rw [hp]; norm_num), hp]
+  norm_num
+
+/-- On the ternary tree with `p = 1 / 2`, the open cluster of the root is infinite with probability
+`3 - √5`. -/
+example (p : I) (hp : (p : ℝ) = 1 / 2) :
+    (treePercolation 3 p).real {G | (G.connectedComponentMk []).supp.Infinite} = 3 - √5 := by
+  rw [treePercolation_three_real_setOf_supp_infinite (by rw [hp]; norm_num), hp]
+  norm_num
 
 end Checks
 

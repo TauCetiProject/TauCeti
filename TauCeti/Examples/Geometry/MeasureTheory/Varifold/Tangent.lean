@@ -5,17 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.MeasureTheory.Varifold.Tangent.Basic
+public import TauCeti.Geometry.MeasureTheory.Varifold.Tangent.Space
+import TauCeti.Examples.Geometry.MeasureTheory.Varifold.Rectifiable
 import TauCeti.Geometry.MeasureTheory.Varifold.StationaryExamples
 import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 
 /-!
-# Checks for varifold tangents
+# Checks for varifold tangents and tangent spaces
 
 Examples of `1`-varifolds on a finite-dimensional real inner product space `E` whose varifold
-tangents are computed. For a unit vector `u`, the line `x + ℝu` and the half-line `x + (0, ∞) u`,
-with a constant plane `P`, are the varifolds `Euclidean.lineVarifold x u P` and
-`Euclidean.halfLineVarifold x u P`.
+tangents, and tangent spaces with multiplicity, are computed. For a unit vector `u`, the line
+`x + ℝu` and the half-line `x + (0, ∞) u`, with a constant plane `P`, are the varifolds
+`Euclidean.lineVarifold x u P` and `Euclidean.halfLineVarifold x u P`.
 
 * *Crossing lines.* The only varifold tangent at `0` of the sum of two lines through `0` is the sum
   itself, and its density there is `2` (`isVarifoldTangent_crossing_iff`, `hasDensity_crossing`).
@@ -38,16 +39,21 @@ with a constant plane `P`, are the varifolds `Euclidean.lineVarifold x u P` and
   (`isVarifoldTangent_add_verticalLift_iff`, `firstVariationMass_add_verticalLift_ball`,
   `Euclidean.isStationary_lineVarifold`,
   `Euclidean.not_exists_abs_firstVariation_verticalLift_le`).
+* *Tangent spaces.* Two lines through `0` carrying different planes have no tangent space at `0`
+  (`not_hasTangentSpace_crossing`), and Lebesgue measure with a constant line has none anywhere
+  (`not_hasTangentSpace_volume`). The vertical lift of a line `ℝu` through `0` along a vector
+  orthogonal to `u` has no tangent space at `0` (`not_hasTangentSpace_verticalLift`), although its
+  weight has the approximate tangent space `ℝu` there (`hasApproxTangentSpace_weight_verticalLift`).
 
 ## References
 
-* L. Simon, *Lectures on Geometric Measure Theory*, §42.
+* L. Simon, *Lectures on Geometric Measure Theory*, §38 and §42.
 -/
 
 public section
 
 open MeasureTheory Set TopologicalSpace Metric Euclidean Filter Module Topology
-open scoped ENNReal InnerProductSpace
+open scoped ENNReal NNReal InnerProductSpace
 
 namespace TauCeti.Examples.VarifoldTangent
 
@@ -235,5 +241,71 @@ theorem firstVariationMass_add_verticalLift_ball (hu : u ≠ 0) (hw : w ≠ 0)
         ENNReal.ofReal_zero]
   refine nonpos_iff_eq_zero.1 ((firstVariationMass_add_le _).trans_eq ?_)
   rw [(isStationary_lineVarifold 0 hu).firstVariationMass_eq_zero, hlift, add_zero]
+
+/-! ### Tangent spaces -/
+
+section TangentSpace
+
+variable {T : grassmannian ℝ E 1} {θ : ℝ≥0}
+
+/-- If almost every plane of a line varifold is `T`, then its plane is `T`. -/
+private theorem eq_of_ae_lineVarifold {a : E} {P : grassmannian ℝ E 1}
+    (h : ∀ᵐ p ∂lineVarifold a u P, p.2 = T) : P = T := by
+  have := ae_neBot.2 (lineVarifold_ne_zero a u P)
+  obtain ⟨p, hT, hP⟩ := (h.and (ae_snd_eq_lineVarifold a u P)).exists
+  exact hP.symm.trans hT
+
+/-- **Crossing lines have no tangent space at the crossing.** The sum of two lines through `0`
+carrying different planes is its own varifold tangent at `0`, and it is not of the form
+`θ v(T, 1)`. -/
+theorem not_hasTangentSpace_crossing (hu : u ≠ 0) (hv : v ≠ 0) {P Q : grassmannian ℝ E 1}
+    (hPQ : P ≠ Q) : ¬ HasTangentSpace (lineVarifold 0 u P + lineVarifold 0 v Q) 0 T θ := by
+  intro h
+  have hC := h.isVarifoldTangent_iff.1 ((isVarifoldTangent_crossing_iff hu hv P Q).2 rfl)
+  have h0 := Measure.ae_smul_measure (ae_snd_eq_rectifiableVarifold_range (W := ⊤) T) θ
+  rw [← hC, ae_add_measure_iff] at h0
+  exact hPQ ((eq_of_ae_lineVarifold h0.1).trans (eq_of_ae_lineVarifold h0.2).symm)
+
+/-- **Lebesgue measure with a constant line has no tangent space**, on a space of dimension at least
+two: its only varifold tangent is `0`. -/
+theorem not_hasTangentSpace_volume (hE : 1 < finrank ℝ E) (P : grassmannian ℝ E 1) (x : E) :
+    ¬ HasTangentSpace
+      (((volume : Measure E).comap ((↑) : (⊤ : Opens E) → E)).map fun y ↦ (y, P)) x T θ :=
+  fun h ↦ smul_rectifiableVarifold_range_ne_zero h.ne_zero
+    (h.isVarifoldTangent_iff.1 ((isVarifoldTangent_volume_iff hE P x).2 rfl)).symm
+
+/-- The weight of the vertical lift of a line `ℝu` through `0`, for a unit vector `u`, has
+approximate tangent space `ℝu` with multiplicity `1` at `0`. -/
+theorem hasApproxTangentSpace_weight_verticalLift (hu : ‖u‖ = 1) (hw : w ≠ 0) :
+    (weight (verticalLift 0 u w hw)).HasApproxTangentSpace 0 (ℝ ∙ u) 1 := by
+  have h := (ℝ ∙ u).toAffineSubspace.hasApproxTangentSpace_smul_euclideanHausdorffMeasure_restrict
+    (x := 0) (by simp) one_ne_zero
+  rw [one_smul, Submodule.toAffineSubspace_direction, Submodule.coe_toAffineSubspace,
+    finrank_span_singleton (norm_ne_zero_iff.1 (hu.symm ▸ one_ne_zero)),
+    Submodule.span_singleton_eq_range] at h
+  rw [verticalLift_def, weight_lineVarifold_eq_restrict hu]
+  simpa using h
+
+/-- **A tangent space of the varifold is more than one of its weight.** The vertical lift of a line
+`ℝu` through `0` along a vector `w ≠ 0` orthogonal to `u` has no tangent space at `0`, although its
+weight has an approximate tangent space there (`hasApproxTangentSpace_weight_verticalLift`). -/
+theorem not_hasTangentSpace_verticalLift (hu : u ≠ 0) (hw : w ≠ 0) (huw : ⟪u, w⟫_ℝ = 0) :
+    ¬ HasTangentSpace (verticalLift 0 u w hw) 0 T θ := by
+  intro h
+  have hC := h.isVarifoldTangent_iff.1 ((isVarifoldTangent_verticalLift_iff hu hw).2 rfl)
+  -- `θ v(T, 1)` is rectifiable, but the vertical lift is not.
+  have hrect : IsRectifiable (verticalLift 0 u w hw) := by
+    rw [hC, ENNReal.smul_def]
+    exact (isRectifiable_rectifiableVarifold (grassmannian.countablyRectifiable_range T)
+      (grassmannian.nullMeasurableSet_range T) aemeasurable_const).smul _
+  -- Pass to the unit vector `u / ‖u‖`, which only multiplies the lift by a constant.
+  have hunit : IsRectifiable (verticalLift 0 (‖u‖⁻¹ • u) w hw) := by
+    rw [verticalLift_def, lineVarifold_smul_direction 0 u _ (inv_ne_zero (norm_ne_zero_iff.2 hu)),
+      ← verticalLift_def]
+    exact hrect.smul _
+  exact VarifoldRectifiable.not_isRectifiable_verticalLift (norm_smul_inv_norm (𝕜 := ℝ) hu) hw
+    (by rw [real_inner_smul_right, real_inner_comm, huw, mul_zero]) hunit
+
+end TangentSpace
 
 end TauCeti.Examples.VarifoldTangent

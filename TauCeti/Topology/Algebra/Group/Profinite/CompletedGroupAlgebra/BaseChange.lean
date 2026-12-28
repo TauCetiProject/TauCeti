@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
 public import Mathlib.RingTheory.TensorProduct.Basic
-public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.Basic
+public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.Map
 
 /-!
 # Change of coefficients for the completed group algebra
@@ -175,6 +175,13 @@ theorem mapAddMonoidHom_comp (g : S →+ T) (f : R →+ S) :
     mapAddMonoidHom Γ (g.comp f) = (mapAddMonoidHom Γ g).comp (mapAddMonoidHom Γ f) :=
   AddMonoidHom.ext fun x ↦ ext fun U ↦ by simp
 
+/-- Additive coefficient change commutes with pushforward along a continuous group homomorphism. -/
+theorem mapAddMonoidHom_map {Δ : Type*} [Group Δ] [TopologicalSpace Δ] (φ : R →+ S)
+    (f : Γ →* Δ) (hf : Continuous f) (x : completedGroupAlgebra R Γ) :
+    mapAddMonoidHom Δ φ (map R f hf x) = map S f hf (mapAddMonoidHom Γ φ x) :=
+  ext fun V ↦ by rw [proj_mapAddMonoidHom, proj_map, proj_map, proj_mapAddMonoidHom,
+    MonoidAlgebra.map_mapDomain]
+
 /-- Additive coefficient change along an injective additive homomorphism is injective. -/
 theorem mapAddMonoidHom_injective {f : R →+ S} (hf : Function.Injective f) :
     Function.Injective (mapAddMonoidHom Γ f) := fun x y h ↦
@@ -250,6 +257,13 @@ theorem mapRingHom_id :
 theorem mapRingHom_comp (g : S →+* T) (f : R →+* S) :
     mapRingHom Γ (g.comp f) = (mapRingHom Γ g).comp (mapRingHom Γ f) :=
   RingHom.ext fun x ↦ ext fun U ↦ by simp
+
+/-- Coefficient change commutes with pushforward along a continuous group homomorphism. -/
+theorem mapRingHom_map {Δ : Type*} [Group Δ] [TopologicalSpace Δ] (φ : R →+* S)
+    (f : Γ →* Δ) (hf : Continuous f) (x : completedGroupAlgebra R Γ) :
+    mapRingHom Δ φ (map R f hf x) = map S f hf (mapRingHom Γ φ x) := by
+  simpa only [mapAddMonoidHom_toAddMonoidHom, AddMonoidHom.coe_ofClass] using
+    mapAddMonoidHom_map (φ : R →+ S) f hf x
 
 /-- Coefficient change along an injective ring homomorphism is injective. -/
 theorem mapRingHom_injective {f : R →+* S} (hf : Function.Injective f) :
@@ -341,6 +355,29 @@ variable {R S Γ}
 theorem baseChange_tmul (s : S) (x : completedGroupAlgebra R Γ) :
     baseChange R S Γ (s ⊗ₜ[R] x) = s • mapRingHom Γ (algebraMap R S) x :=
   (rfl)
+
+/-- Scalar extension is natural in the group. For a subgroup inclusion this identifies
+the scalar extension of the inclusion map with the inclusion over the new coefficients. -/
+theorem baseChange_map {Δ : Type*} [Group Δ] [TopologicalSpace Δ] (f : Γ →* Δ)
+    (hf : Continuous f) (z : S ⊗[R] completedGroupAlgebra R Γ) :
+    baseChange R S Δ (Algebra.TensorProduct.map (AlgHom.id R S) (map R f hf) z) =
+      map S f hf (baseChange R S Γ z) := by
+  induction z using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul a x => simp [mapRingHom_map]
+
+/-- The scalar extension square also commutes with a further change of coefficients. -/
+theorem mapRingHom_baseChange {T : Type*} [CommRing T] [Algebra R T] (φ : S →ₐ[R] T)
+    (z : S ⊗[R] completedGroupAlgebra R Γ) :
+    mapRingHom Γ (φ : S →+* T) (baseChange R S Γ z) =
+      baseChange R T Γ (Algebra.TensorProduct.map φ (AlgHom.id R _) z) := by
+  induction z using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul a x =>
+    simp only [Algebra.TensorProduct.map_tmul, AlgHom.id_apply, baseChange_tmul,
+      Algebra.smul_def, map_mul, mapRingHom_algebraMap]
+    rw [← RingHom.comp_apply (mapRingHom Γ (φ : S →+* T)), ← mapRingHom_comp,
+      φ.comp_algebraMap, AlgHom.coe_toRingHom]
 
 section FiniteFree
 

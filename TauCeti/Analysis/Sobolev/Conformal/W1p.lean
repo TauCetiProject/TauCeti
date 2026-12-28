@@ -41,8 +41,11 @@ the quasilinear section `TauCeti.quasilinearSection` of the nonlinear Floer oper
   above and below by positive constants, so every function in `Lᵖ(U, ρ ds dt)` is locally `Lᵖ` on
   `U` for Lebesgue measure (`TauCeti.ConformalSobolev.memLpLoc_of_memLp_areaMeasure`), Lebesgue
   measure on `U` is absolutely continuous with respect to the area measure
-  (`TauCeti.ConformalSobolev.IsWeight.volume_restrict_absolutelyContinuous`), multiplication by
-  `√ρ` carries `L²(U, ρ ds dt)` norms to `L²(U)` norms
+  (`TauCeti.ConformalSobolev.IsWeight.volume_restrict_absolutelyContinuous`), so a function `η`
+  with `√ρ η` vanishing almost everywhere on a subset of full measure in `U` vanishes almost
+  everywhere for the area measure
+  (`TauCeti.ConformalSobolev.IsWeight.ae_eq_zero_of_sqrt_smul_ae_restrict_eq_zero`),
+  multiplication by `√ρ` carries `L²(U, ρ ds dt)` norms to `L²(U)` norms
   (`TauCeti.ConformalSobolev.eLpNorm_eq_of_eqOn_sqrt_smul`), and the Lebesgue
   integral of a function vanishing off `U` is the area integral of its product with `ρ⁻¹`
   (`TauCeti.ConformalSobolev.integral_inv_smul_areaMeasure`, with the scalar forms
@@ -76,14 +79,20 @@ the quasilinear section `TauCeti.quasilinearSection` of the nonlinear Floer oper
   `TauCeti.ConformalSobolev.eLpNorm_fderiv_volume_restrict_le_mul_eLpNorm_orthonormalJet`),
   and the powers of `ρ z` cancel. So the constant depends only on `p` and on the constants `c`
   and `C` of bounded geometry
-  (`TauCeti.ConformalSobolev.exists_enorm_le_mul_eLpNorm_orthonormalJet_of_ball`).
+  (`TauCeti.ConformalSobolev.exists_enorm_le_mul_eLpNorm_orthonormalJet_of_ball`). Hence
+  maps `w_k` whose differences `w_k - v` tend to zero in the `W^{1,p}` norm converge to `v`
+  uniformly on `U` (`tendstoUniformlyOn_of_tendsto_eLpNorm_orthonormalJet_sub`, in the namespace
+  `TauCeti.ConformalSobolev.HasBoundedGeometry`).
 * **The Sobolev embedding.** Consequently the inclusion of the test sections into the bounded
   continuous functions extends to a continuous linear map
   `TauCeti.ConformalSobolev.continuousValue p hρ : W^{1,p}_0(U, V) →L[ℝ] (ℝ × ℝ →ᵇ V)` for
   `2 < p < ∞` (`TauCeti.ConformalSobolev.continuousValue_toW1p`), and it is the continuous
   representative of the value of every element: the first component of its `Lᵖ` jet agrees with
   it almost everywhere (`TauCeti.ConformalSobolev.fst_ae_eq_continuousValue`). So convergence in
-  `W^{1,p}` implies uniform convergence of the continuous representatives. The construction
+  `W^{1,p}` implies uniform convergence of the continuous representatives. If the value of an
+  element agrees almost everywhere with a map continuous on `U`, for instance when the element is
+  the class of the orthonormal jet of that map, the representative is that map at every point of
+  `U` (`TauCeti.ConformalSobolev.eqOn_continuousValue_of_ae_eq`). The construction
   follows that of the cylinder, `TauCeti.CylinderSobolev.continuousValue` and
   `TauCeti.CylinderSobolev.fst_ae_eq_continuousValue`, and the passage to the continuous
   representative is `TauCeti.ae_comp_eq_of_denseRange`. The norm of the embedding is bounded by
@@ -366,6 +375,21 @@ theorem IsWeight.volume_restrict_absolutelyContinuous (hρ : IsWeight U ρ) :
     (hρ.continuousOn.aemeasurable hρ.isOpen.measurableSet)
     ((ae_restrict_iff' hρ.isOpen.measurableSet).2 (Eventually.of_forall hρ.pos))
 
+/-- **Vanishing on a set of full measure, for the area measure.** Let `ρ` be a conformal weight on
+`U` and let `U \ Ω` be a null set. If `√ρ η` vanishes almost everywhere on `Ω` for Lebesgue
+measure, then `η` vanishes almost everywhere for the area measure `ρ ds dt`. This is how unique
+continuation on a connected open set of full measure, such as the complement of finitely many
+points, gives vanishing in the `Lᵖ` spaces of the area measure. -/
+theorem IsWeight.ae_eq_zero_of_sqrt_smul_ae_restrict_eq_zero (hρ : IsWeight U ρ)
+    {Ω : Set (ℝ × ℝ)} (hUΩ : volume (U \ Ω) = 0) {E : Type*} [AddCommGroup E] [Module ℝ E]
+    {η : ℝ × ℝ → E} (h : (fun z ↦ √(ρ z) • η z) =ᵐ[volume.restrict Ω] 0) :
+    η =ᵐ[areaMeasure U ρ] 0 := by
+  have hUae : volume.restrict U ≤ volume.restrict Ω :=
+    Measure.restrict_mono_ae ((ae_subset (μ := volume)).2 hUΩ)
+  filter_upwards [areaMeasure_absolutelyContinuous.ae_le (ae_mono hUae h),
+    ae_areaMeasure_mem hρ.isOpen.measurableSet] with z hz hzU
+  exact (smul_eq_zero_iff_right (Real.sqrt_pos.2 (hρ.pos z hzU)).ne').1 hz
+
 /-- Multiplication by `√ρ` carries the `L²(U, ρ ds dt)` norm to the `L²(U)` norm. -/
 theorem eLpNorm_eq_of_eqOn_sqrt_smul (hρ : IsWeight U ρ) {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] {f g : ℝ × ℝ → E} (hg : AEStronglyMeasurable g (areaMeasure U ρ))
@@ -577,7 +601,7 @@ at every point `z` of `U`,
 
 the `W^{1,p}` norm of `ξ` in the metric `ρ (ds² + dt²)`. The constant `K` depends on `c`, `C` and
 `p` only, so it is uniform over a family of weights of bounded geometry with common constants. -/
-theorem exists_enorm_le_mul_eLpNorm_orthonormalJet_of_ball [CompleteSpace V] {p : ℝ≥0}
+theorem exists_enorm_le_mul_eLpNorm_orthonormalJet_of_ball {p : ℝ≥0}
     (hp : 2 < p) {c : ℝ} (hc : 0 < c) (C : ℝ) :
     ∃ K : ℝ≥0, ∀ {U : Set (ℝ × ℝ)} {ρ : ℝ × ℝ → ℝ}, IsWeight U ρ →
       (∀ z ∈ U, ∀ y ∈ ball z (c / √(ρ z)), y ∈ U ∧ ρ y ≤ C * ρ z ∧ ρ z ≤ C * ρ y) →
@@ -639,13 +663,29 @@ constant `K` such that every map `ξ` that is `C¹` on `U` satisfies, at every p
 
 the `W^{1,p}` norm of `ξ` in the metric `ρ (ds² + dt²)`. The constant `K` is uniform in `ξ` and
 in `z`. -/
-theorem HasBoundedGeometry.exists_enorm_le_mul_eLpNorm_orthonormalJet [CompleteSpace V]
+theorem HasBoundedGeometry.exists_enorm_le_mul_eLpNorm_orthonormalJet
     (hρ : HasBoundedGeometry U ρ) {p : ℝ≥0} (hp : 2 < p) :
     ∃ K : ℝ≥0, ∀ ξ : ℝ × ℝ → V, ContDiffOn ℝ 1 ξ U → ∀ z ∈ U,
       ‖ξ z‖ₑ ≤ K * eLpNorm (orthonormalJet ρ ξ) p (areaMeasure U ρ) := by
   obtain ⟨c, hc, C, hC⟩ := hρ.exists_ball
   obtain ⟨K, hK⟩ := exists_enorm_le_mul_eLpNorm_orthonormalJet_of_ball (V := V) hp hc C
   exact ⟨K, hK hρ.isWeight hC⟩
+
+/-- **Convergence in `W^{1,p}` is uniform, for `p > 2`.** Let `ρ` be a weight of bounded geometry on
+`U`. If the differences `w_k - v` are eventually `C¹` on `U` and their orthonormal jets tend to zero
+in `Lᵖ(ρ ds dt)`, then `w_k` converges to `v` uniformly on `U`, by Morrey's estimate. -/
+theorem HasBoundedGeometry.tendstoUniformlyOn_of_tendsto_eLpNorm_orthonormalJet_sub
+    (hρ : HasBoundedGeometry U ρ) {p : ℝ≥0} (hp : 2 < p) {ι : Type*} {l : Filter ι}
+    {w : ι → ℝ × ℝ → V} {v : ℝ × ℝ → V} (hwv : ∀ᶠ k in l, ContDiffOn ℝ 1 (w k - v) U)
+    (h : Tendsto (fun k ↦ eLpNorm (orthonormalJet ρ (w k - v)) p (areaMeasure U ρ)) l (𝓝 0)) :
+    TendstoUniformlyOn w v l U := by
+  obtain ⟨K, hK⟩ := hρ.exists_enorm_le_mul_eLpNorm_orthonormalJet (V := V) hp
+  refine EMetric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_
+  have h0 := ENNReal.Tendsto.const_mul h (.inr (ENNReal.coe_ne_top (r := K)))
+  rw [mul_zero] at h0
+  filter_upwards [hwv, h0.eventually (Iio_mem_nhds hε)] with k hk hlt z hz
+  rw [edist_comm, eDist_eq_eNorm_sub]
+  exact (hK (w k - v) hk z hz).trans_lt hlt
 
 /-! ### The Sobolev space -/
 
@@ -762,9 +802,8 @@ theorem coe_testSectionToBCF (ξ : testSection V U) :
     ⇑(testSectionToBCF ξ) = (ξ : ℝ × ℝ → V) :=
   (rfl)
 
-variable [CompleteSpace V] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-omit [CompleteSpace V] in
 /-- Morrey's estimate with a constant `K` bounds the supremum norm of a test section by `K` times
 its `W^{1,p}` norm. -/
 private theorem norm_testSectionToBCF_le_of_forall_enorm_le (hρ : IsWeight U ρ) {K : ℝ≥0}
@@ -792,6 +831,8 @@ theorem HasBoundedGeometry.exists_norm_testSectionToBCF_le (hρ : HasBoundedGeom
   obtain ⟨K, hK⟩ := hρ.exists_enorm_le_mul_eLpNorm_orthonormalJet (V := V) (p := p)
     (by exact_mod_cast hp)
   exact ⟨K, norm_testSectionToBCF_le_of_forall_enorm_le hρ.isWeight hK⟩
+
+variable [CompleteSpace V]
 
 variable (p) in
 /-- **The Sobolev embedding `W^{1,p} ⊂ C⁰_b`** of a conformal metric of bounded geometry, for
@@ -854,6 +895,22 @@ theorem fst_ae_eq_continuousValue (hρ : HasBoundedGeometry U ρ) (hp : 2 < p) (
     (continuousValue p hρ).continuous.eval_const continuous_fst (fun ξ ↦ ?_) x
   filter_upwards [coeFn_jetLp p hρ.isWeight ξ] with z hz
   simp only [coe_toW1p, hz, orthonormalJet_apply, coe_continuousValue_toW1p hρ hp hpt]
+
+/-- **The continuous representative of a map in `W^{1,p}_0`.** For a weight of bounded geometry
+and `2 < p < ∞`, if the value of an element `x` of `W^{1,p}_0(U, V)`, the first component of its
+`Lᵖ` jet, agrees almost everywhere with a map `ξ` continuous on `U`, then the Sobolev embedding
+sends `x` to a function that agrees with `ξ` at every point of `U`. This applies to the class of
+the orthonormal jet of `ξ`, whose first component is `ξ`
+(`TauCeti.ConformalSobolev.orthonormalJet_apply`). -/
+theorem eqOn_continuousValue_of_ae_eq (hρ : HasBoundedGeometry U ρ) (hp : 2 < p)
+    (hpt : p ≠ ∞) {ξ : ℝ × ℝ → V} (hξ : ContinuousOn ξ U) {x : W1p V U ρ p}
+    (hx : ∀ᵐ z ∂areaMeasure U ρ, ((x : Lp (V × V × V) p (areaMeasure U ρ)) z).1 = ξ z) :
+    EqOn (continuousValue p hρ x) ξ U := by
+  refine Measure.eqOn_open_of_ae_eq (μ := volume)
+    (hρ.isWeight.volume_restrict_absolutelyContinuous.ae_le ?_) hρ.isWeight.isOpen
+    (continuousValue p hρ x).continuous.continuousOn hξ
+  filter_upwards [fst_ae_eq_continuousValue hρ hp hpt x, hx] with z h₁ h₂
+  rw [← h₁, h₂]
 
 end Embedding
 

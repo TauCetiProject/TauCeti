@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Closed
 public import Mathlib.CategoryTheory.Monoidal.Closed.Braided
 public import Mathlib.RingTheory.Regular.IsSMulRegular
 public import TauCeti.Algebra.Homology.ModuleCat.Decalage.Basic
-public import TauCeti.Algebra.Homology.ModuleCat.Tensor
+public import TauCeti.Algebra.Homology.ModuleCat.Tensor.Basic
 public import TauCeti.Algebra.Homology.Monoidal.Braiding
 
 /-!

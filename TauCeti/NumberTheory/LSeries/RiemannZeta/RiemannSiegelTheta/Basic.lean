@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Gamma.Deligne
-public import TauCeti.Analysis.SpecialFunctions.Gamma.Log
+public import TauCeti.Analysis.SpecialFunctions.Gamma.Archimedean
 import TauCeti.Analysis.SpecialFunctions.Gamma.Digamma.Basic
 import TauCeti.Analysis.Contour.Argument.Lift
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Polar
@@ -150,18 +149,10 @@ theorem Gammaℝ_half_add_mul_I_eq_norm_mul_exp_riemannSiegelTheta (t : ℝ) :
     Gammaℝ (1 / 2 + t * I) = ‖Gammaℝ (1 / 2 + t * I)‖ * exp (riemannSiegelTheta t * I) := by
   set z : ℂ := 1 / 4 + (t : ℂ) / 2 * I
   have hz : (1 / 2 + t * I) / 2 = z := by simp only [z]; ring
-  have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
-  -- `Γℝ(1/2 + it) = π^(-z) Γ(z) = exp w` with `w = log Γ(z) - z log π`.
+  -- `Γℝ(1/2 + it) = exp w` with `w = log Γ(z) - z log π`.
   set w : ℂ := logGamma z - z * (Real.log π : ℂ) with hw_def
-  have hp_pow : ((π : ℂ) ^ (-z)) = exp (-z * (Real.log π : ℂ)) := by
-    rw [cpow_def_of_ne_zero hπ, ← ofReal_log Real.pi_pos.le]
-    congr 1
-    ring
   have hG : Gammaℝ (1 / 2 + t * I) = exp w := by
-    rw [Gammaℝ_def, neg_div, hz, hp_pow,
-      ← exp_logGamma (Complex.mem_slitPlane_iff.mpr (Or.inl (by simp [z]))), ← exp_add, hw_def]
-    congr 1
-    ring
+    rw [Gammaℝ_eq_exp_logGamma_sub (Complex.mem_slitPlane_iff.mpr (Or.inl (by simp))), hz, hw_def]
   have hw : w.im = riemannSiegelTheta t := by
     rw [riemannSiegelTheta_eq_im_logGamma_sub]
     simp [w, z]

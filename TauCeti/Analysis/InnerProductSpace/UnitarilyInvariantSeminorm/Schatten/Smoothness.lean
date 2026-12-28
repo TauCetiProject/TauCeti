@@ -22,7 +22,7 @@ inequalities that express the smoothness of the Schatten seminorm `‖·‖_p` o
 
 * For `p ≤ 2`, Clarkson's inequality `‖A + B‖_p ^ p + ‖A - B‖_p ^ p ≤ 2 (‖A‖_p ^ p + ‖B‖_p ^ p)`
   (`TauCeti.UnitarilyInvariantSeminorm.schatten_add_rpow_add_schatten_sub_rpow_le`). It holds for
-  all exponents `0 < p ≤ 2` as an inequality between sums of powers of singular values
+  all exponents `0 ≤ p ≤ 2` as an inequality between sums of powers of singular values
   (`LinearMap.sum_singularValues_add_rpow_add_sum_singularValues_sub_rpow_le`).
 * For `2 ≤ p < ∞`, there are additive functionals `Λ A` with `Λ A A = ‖A‖_p ^ p` and the
   one-sided directional estimate
@@ -175,7 +175,7 @@ theorem schatten_add_rpow_add_schatten_sub_rpow_le (hp : p ≤ 2) (A B : E →�
   have hp' : p ≠ ∞ := ne_top_of_le_ne_top ENNReal.ofNat_ne_top hp
   simp only [schatten_apply_rpow hp' _ rfl]
   exact A.sum_singularValues_add_rpow_add_sum_singularValues_sub_rpow_le B rfl
-    (ENNReal.toReal_pos (one_pos.trans_le Fact.out).ne' hp')
+    ENNReal.toReal_nonneg
     (by simpa using ENNReal.toReal_mono ENNReal.ofNat_ne_top hp)
 
 /-- Hölder's inequality for the weights `|aᵢ| ^ (p - 2)` and the values of a linear map on an
