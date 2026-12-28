@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Semisimple.FrobeniusPerron
 public import TauCeti.RingTheory.BasedRing.Basic
+import TauCeti.LinearAlgebra.Basis.Basic
 
 /-!
 # The Grothendieck ring of a fusion category is a fusion ring
@@ -23,7 +24,8 @@ objects.
 * `TauCeti.SplitK0.isBasedRing_simpleBasis`: the Grothendieck ring is a unital based ring.
 * `TauCeti.SplitK0.frobeniusPerronChar_isBasedRing_simpleBasis`: the two Frobenius–Perron characters
   agree.
-* `TauCeti.SplitK0.globalDim_isBasedRing_simpleBasis`: the two Frobenius–Perron dimensions agree.
+* `TauCeti.SplitK0.frobeniusPerronGlobalDim_isBasedRing_simpleBasis`: the two Frobenius–Perron
+  dimensions agree.
 
 ## References
 
@@ -57,14 +59,11 @@ theorem isBasedRing_simpleBasis :
     exact Nat.cast_ite _ _ _
   have hdual (x : SplitK0 C) (S : SimpleClasses C) :
       (simpleBasis C).repr (dual x) S.dual = (simpleBasis C).repr x S := by
-    have h := (simpleBasis C).ext
-      (f₁ := (simpleBasis C).coord S.dual ∘ₗ (dual : SplitK0 C →+ SplitK0 C).toIntLinearMap)
-      (f₂ := (simpleBasis C).coord S) fun T ↦ by
-        rw [LinearMap.comp_apply, AddMonoidHom.coe_toIntLinearMap, dual_simpleBasis,
-          Module.Basis.coord_apply, Module.Basis.coord_apply, Module.Basis.repr_self,
-          Module.Basis.repr_self, Finsupp.single_apply, Finsupp.single_apply]
-        simp only [SimpleClasses.dual_involutive.injective.eq_iff]
-    simpa using LinearMap.congr_fun h x
+    have h := (simpleBasis C).repr_map_eq_of_map_basis
+      ((simpleBasis C).reindex SimpleClasses.dual_involutive.toPerm)
+      (dual : SplitK0 C →+ SplitK0 C).toIntLinearMap (by simp) x
+    rw [← h]
+    simp
   refine ⟨one_eq_simpleBasis.symm, simpleBasis_repr_simpleBasis_mul_simpleBasis_nonneg,
     fun S T U ↦ ?_, fun S ↦ ?_, fun S T hT ↦ ?_⟩
   · rw [← dual_simpleBasis, ← dual_simpleBasis, ← dual_mul, hdual]
@@ -81,9 +80,9 @@ theorem frobeniusPerronChar_isBasedRing_simpleBasis [Finite (SimpleClasses C)] :
 
 /-- The Frobenius–Perron dimension of the Grothendieck ring of a fusion category, as a fusion ring,
 is the Frobenius–Perron dimension of the category. -/
-theorem globalDim_isBasedRing_simpleBasis [Fintype (SimpleClasses C)] :
-    (isBasedRing_simpleBasis k C).globalDim = frobeniusPerronGlobalDim k C := by
-  rw [Module.Basis.IsBasedRing.globalDim_def, frobeniusPerronGlobalDim_def]
+theorem frobeniusPerronGlobalDim_isBasedRing_simpleBasis [Fintype (SimpleClasses C)] :
+    (isBasedRing_simpleBasis k C).frobeniusPerronGlobalDim = frobeniusPerronGlobalDim k C := by
+  rw [Module.Basis.IsBasedRing.frobeniusPerronGlobalDim_def, frobeniusPerronGlobalDim_def]
   refine Finset.sum_congr rfl fun S _ ↦ ?_
   rw [frobeniusPerronChar_isBasedRing_simpleBasis k C, simpleBasis_apply, frobeniusPerronChar_of]
 

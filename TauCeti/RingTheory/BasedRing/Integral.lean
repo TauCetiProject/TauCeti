@@ -13,7 +13,7 @@ public import TauCeti.RingTheory.BasedRing.Basic
 import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 import Mathlib.RingTheory.Polynomial.RationalRoot
 import Mathlib.RingTheory.UniqueFactorizationDomain.Nat
-import TauCeti.Data.Fin.Tuple.Enumeration
+import TauCeti.Data.Fin.Tuple.Sort
 import TauCeti.NumberTheory.EgyptianFraction.SquareDenominators
 
 /-!
@@ -131,7 +131,7 @@ theorem isIntegralDim_iff [Fintype ι] {d : ι → ℕ} :
   · have := h.frobeniusPerronChar_unit
     rw [hd e] at this
     exact_mod_cast this
-  · have := h.frobeniusPerronChar_mul i j
+  · have := h.frobeniusPerronChar_mul_frobeniusPerronChar_eq_sum i j
     simp only [hd _] at this
     exact_mod_cast this
 
@@ -166,6 +166,17 @@ protected theorem unique {d' : ι → ℕ} (hd' : h.IsIntegralDim d') : d = d' :
 theorem apply_unit : d e = 1 :=
   have := Fintype.ofFinite ι
   (h.isIntegralDim_iff.1 hd).1
+
+/-- If `d i * t i = s` for all `i`, then the quotient `t e` of `s` by the dimension of the unit is
+`s`. -/
+theorem apply_unit_eq_of_mul_eq {s : ℕ} {t : ι → ℕ} (ht : ∀ i, d i * t i = s) : t e = s := by
+  rw [← ht e, hd.apply_unit, one_mul]
+
+/-- If `d i * t i = s` for all `i`, then all the quotients `t i` divide the quotient `t e` of the
+unit. -/
+theorem dvd_apply_unit_of_mul_eq {s : ℕ} {t : ι → ℕ} (ht : ∀ i, d i * t i = s) (i : ι) :
+    t i ∣ t e :=
+  hd.apply_unit_eq_of_mul_eq ht ▸ Dvd.intro_left _ (ht i)
 
 /-- The product of two dimensions, expanded in the structure constants. -/
 theorem mul_eq_sum [Fintype ι] (i j : ι) :
@@ -278,8 +289,8 @@ section HalfFrobenius
 
 /-- The Frobenius–Perron dimension of an integral fusion ring is the sum of the squares of the
 dimensions. -/
-theorem globalDim_eq : h.globalDim = (∑ i, d i ^ 2 : ℕ) := by
-  rw [h.globalDim_def]
+theorem frobeniusPerronGlobalDim_eq : h.frobeniusPerronGlobalDim = (∑ i, d i ^ 2 : ℕ) := by
+  rw [h.frobeniusPerronGlobalDim_def]
   push_cast
   exact Finset.sum_congr rfl fun i _ ↦ by rw [hd i]
 
@@ -290,11 +301,11 @@ theorem isHalfFrobenius_iff : h.IsHalfFrobenius ↔ ∀ i, d i ^ 2 ∣ ∑ j, d 
   refine forall_congr' fun i ↦ ?_
   have hi : (d i ^ 2 : ℚ) ≠ 0 := pow_ne_zero 2 (Nat.cast_ne_zero.2 (hd.pos i).ne')
   -- The quotient is a rational number, which is an algebraic integer exactly when it is an integer.
-  have hcast : h.globalDim / h.frobeniusPerronChar (b i) ^ 2 =
+  have hcast : h.frobeniusPerronGlobalDim / h.frobeniusPerronChar (b i) ^ 2 =
       ((((∑ j, d j ^ 2 : ℕ) : ℚ) / (d i ^ 2 : ℚ) : ℚ) : ℝ) := by
-    rw [hd.globalDim_eq, hd i]
+    rw [hd.frobeniusPerronGlobalDim_eq, hd i]
     push_cast
-    rfl
+    ring
   rw [hcast, isIntegral_ratCast_iff, IsIntegrallyClosed.isIntegral_iff, ← Int.natCast_dvd_natCast]
   refine exists_congr fun y ↦ ?_
   rw [eq_intCast, eq_div_iff hi, eq_comm, mul_comm]
@@ -331,15 +342,14 @@ theorem sum_one_div_div_sq_eq (hh : h.IsHalfFrobenius) {q s : ℕ} (hq : Squaref
     ∑ i, (1 : ℚ) / (s / d i : ℕ) ^ 2 = q :=
   (TauCeti.dvd_and_sum_one_div_div_sq_eq hq hs (hd.isHalfFrobenius_iff.1 hh) hsum).2
 
-/-- The denominators `t i`, where `d i * t i = s`, all divide the denominator `t e = s` of the unit,
-and can be listed in decreasing order starting with it. -/
+/-- The denominators `t i`, where `d i * t i = s`, can be listed in decreasing order starting with
+the denominator of the unit. -/
 theorem exists_equiv_antitone {s : ℕ} (hs : s ≠ 0) {t : ι → ℕ} (ht : ∀ i, d i * t i = s) {n : ℕ}
     (hn : Fintype.card ι = n + 1) :
-    t e = s ∧ (∀ i, t i ∣ s) ∧ ∃ σ : Fin (n + 1) ≃ ι, Antitone (t ∘ σ) ∧ σ 0 = e := by
-  have he : t e = s := by rw [← ht e, hd.apply_unit, one_mul]
-  have hdvd (i : ι) : t i ∣ s := Dvd.intro_left _ (ht i)
-  exact ⟨he, hdvd, TauCeti.exists_equiv_antitone_apply_zero_eq hn t fun i ↦
-    he ▸ Nat.le_of_dvd (Nat.pos_of_ne_zero hs) (hdvd i)⟩
+    ∃ σ : Fin (n + 1) ≃ ι, Antitone (t ∘ σ) ∧ σ 0 = e :=
+  TauCeti.exists_equiv_antitone_apply_zero_eq hn t fun i ↦
+    Nat.le_of_dvd (Nat.pos_of_ne_zero (hd.apply_unit_eq_of_mul_eq ht ▸ hs))
+      (hd.dvd_apply_unit_of_mul_eq ht i)
 
 /-- With `∑ i, d i ^ 2 = q * s ^ 2` and `q` squarefree, the basis elements of dimension `s` of a
 half-Frobenius integral fusion ring are those with denominator `s / d i = 1`. -/
@@ -381,7 +391,7 @@ variable (G : Type*) [Group G]
 /-- The integral group ring of a finite group is an integral fusion ring, with all dimensions equal
 to `1`. -/
 theorem isIntegralDim_basis [Finite G] : (isBasedRing_basis G).IsIntegralDim fun _ ↦ 1 := fun g ↦ by
-  rw [frobeniusPerronChar_basis, Nat.cast_one]
+  simp
 
 /-- The integral group ring of a finite group is half-Frobenius. -/
 theorem isHalfFrobenius_basis [Fintype G] : (isBasedRing_basis G).IsHalfFrobenius :=

@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.MonoidAlgebra.Module
 public import Mathlib.RingTheory.RingInvo
 public import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Character
+import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Basis.NonnegRepr.Map
 
 /-!
@@ -39,7 +40,7 @@ algebraic integer. This holds for the Grothendieck ring of a modular fusion cate
 * `Module.Basis.IsBasedRing`: a basis makes a ring a unital based ring.
 * `Module.Basis.IsBasedRing.ringInvo`: the anti-involution `b i ↦ b i*`.
 * `Module.Basis.IsBasedRing.frobeniusPerronChar`: the Frobenius–Perron character.
-* `Module.Basis.IsBasedRing.globalDim`: the sum of the squares of the dimensions.
+* `Module.Basis.IsBasedRing.frobeniusPerronGlobalDim`: the sum of the squares of the dimensions.
 * `Module.Basis.IsBasedRing.IsHalfFrobenius`: the half-Frobenius property.
 
 ## Main results
@@ -87,6 +88,15 @@ structure IsBasedRing (b : Basis ι ℤ R) (e : ι) (dual : ι → ι) : Prop wh
 
 namespace IsBasedRing
 
+/-- The linear map sending the basis element `b i` to `b (dual i)`, which underlies
+`Module.Basis.IsBasedRing.ringInvo`. -/
+private def dualMap (b : Basis ι ℤ R) (dual : ι → ι) : R →ₗ[ℤ] R :=
+  b.constr ℤ (b ∘ dual)
+
+private theorem dualMap_apply (b : Basis ι ℤ R) (dual : ι → ι) (i : ι) :
+    dualMap b dual (b i) = b (dual i) :=
+  b.constr_basis ℤ _ i
+
 variable {b : Basis ι ℤ R} {e : ι} {dual : ι → ι} (h : b.IsBasedRing e dual)
 
 include h
@@ -123,13 +133,11 @@ theorem dual_eq_unit_iff {i : ι} : dual i = e ↔ i = e := by
 /-- The **anti-involution** of a unital based ring: the ring involution `R ≃+* Rᵐᵒᵖ` sending the
 basis element `b i` to `b i*`. -/
 def ringInvo : RingInvo R :=
-  let φ : R →ₗ[ℤ] R := b.constr ℤ (b ∘ dual)
-  have hφ (i : ι) : φ (b i) = b (dual i) := b.constr_basis ℤ _ i
+  let φ : R →ₗ[ℤ] R := dualMap b dual
+  have hφ (i : ι) : φ (b i) = b (dual i) := dualMap_apply b dual i
   have hrepr (x : R) (k : ι) : b.repr (φ x) (dual k) = b.repr x k := by
-    have := LinearMap.congr_fun (b.ext (f₁ := b.coord (dual k) ∘ₗ φ) (f₂ := b.coord k) fun i ↦ by
-      classical
-      simp [hφ, Finsupp.single_apply, h.dual_involutive.injective.eq_iff]) x
-    simpa using this
+    rw [← b.repr_map_eq_of_map_basis (b.reindex h.dual_involutive.toPerm) φ (by simp [hφ]) x]
+    simp
   have hmul (x y : R) : φ (x * y) = φ y * φ x := by
     have : (LinearMap.mul ℤ R).compr₂ φ = (LinearMap.mul ℤ R).flip.compl₁₂ φ φ :=
       b.ext fun i ↦ b.ext fun j ↦ b.ext_elem fun k ↦ by
@@ -148,8 +156,10 @@ def ringInvo : RingInvo R :=
 
 /-- The anti-involution sends a basis element to the dual basis element. -/
 @[simp]
-theorem ringInvo_apply (i : ι) : h.ringInvo (b i) = .op (b (dual i)) :=
-  congrArg MulOpposite.op (b.constr_basis ℤ _ i)
+theorem ringInvo_apply (i : ι) : h.ringInvo (b i) = .op (b (dual i)) := by
+  -- The underlying function of `RingInvo.mk'` is by definition the given ring homomorphism.
+  change MulOpposite.op (dualMap b dual (b i)) = _
+  rw [dualMap_apply]
 
 /-- `b l` occurs in `b j * (b j* * b l)`, hence in `b j * b k` for some `k`. -/
 theorem repr_mul_dual_mul_pos (j l : ι) : 0 < b.repr (b j * (b (dual j) * b l)) l := by
@@ -208,6 +218,7 @@ theorem eq_frobeniusPerronChar {χ : R →+* ℝ} (hχ : ∀ i, 0 ≤ χ (b i)) 
   h.existsUnique_ringHom_nonneg.unique hχ h.frobeniusPerronChar_nonneg
 
 /-- The dimension of the unit is `1`. -/
+@[simp]
 theorem frobeniusPerronChar_unit : h.frobeniusPerronChar (b e) = 1 := by
   rw [h.apply_unit, map_one]
 
@@ -219,12 +230,12 @@ theorem frobeniusPerronChar_dual (i : ι) :
   -- on the basis.
   let χ : R →+* ℝ := (RingEquiv.toOpposite ℝ).symm.toRingHom.comp
     (h.frobeniusPerronChar.op.comp h.ringInvo.toRingEquiv.toRingHom)
-  have hχ (j : ι) : χ (b j) = h.frobeniusPerronChar (b (dual j)) :=
-    congrArg (fun x ↦ h.frobeniusPerronChar x.unop) (h.ringInvo_apply j)
+  have hχ (j : ι) : χ (b j) = h.frobeniusPerronChar (b (dual j)) := by
+    simp [χ, RingInvo.toRingEquiv_apply]
   rw [← hχ, h.eq_frobeniusPerronChar (χ := χ) fun j ↦ hχ j ▸ h.frobeniusPerronChar_nonneg _]
 
 /-- The product of two dimensions, expanded in the structure constants. -/
-theorem frobeniusPerronChar_mul [Fintype ι] (i j : ι) :
+theorem frobeniusPerronChar_mul_frobeniusPerronChar_eq_sum [Fintype ι] (i j : ι) :
     h.frobeniusPerronChar (b i) * h.frobeniusPerronChar (b j) =
       ∑ k, (b.repr (b i * b j) k : ℝ) * h.frobeniusPerronChar (b k) := by
   rw [← map_mul, b.apply_eq_sum_repr_zsmul h.frobeniusPerronChar]
@@ -240,8 +251,9 @@ theorem frobeniusPerronChar_sq [Fintype ι] [DecidableEq ι] (i : ι) :
       = h.frobeniusPerronChar (b i) * h.frobeniusPerronChar (b (dual i)) := by
         rw [h.frobeniusPerronChar_dual, sq]
     _ = _ := by
-      rw [h.frobeniusPerronChar_mul, ← Finset.add_sum_erase _ _ (Finset.mem_univ e),
-        h.repr_mul_dual_unit, h.frobeniusPerronChar_unit, Int.cast_one, one_mul]
+      rw [h.frobeniusPerronChar_mul_frobeniusPerronChar_eq_sum,
+        ← Finset.add_sum_erase _ _ (Finset.mem_univ e), h.repr_mul_dual_unit,
+        h.frobeniusPerronChar_unit, Int.cast_one, one_mul]
 
 /-- Every dimension of a fusion ring is at least `1`. -/
 theorem one_le_frobeniusPerronChar (i : ι) : 1 ≤ h.frobeniusPerronChar (b i) := by
@@ -264,16 +276,17 @@ variable [Fintype ι]
 
 /-- The **Frobenius–Perron dimension** of a fusion ring: the sum of the squares of the dimensions of
 its basis elements. -/
-def globalDim : ℝ :=
+def frobeniusPerronGlobalDim : ℝ :=
   ∑ i, h.frobeniusPerronChar (b i) ^ 2
 
-/-- The defining formula of `Module.Basis.IsBasedRing.globalDim`. -/
-theorem globalDim_def : h.globalDim = ∑ i, h.frobeniusPerronChar (b i) ^ 2 :=
+/-- The defining formula of `Module.Basis.IsBasedRing.frobeniusPerronGlobalDim`. -/
+theorem frobeniusPerronGlobalDim_def :
+    h.frobeniusPerronGlobalDim = ∑ i, h.frobeniusPerronChar (b i) ^ 2 :=
   (rfl)
 
 /-- The Frobenius–Perron dimension of a fusion ring is at least `1`. -/
-theorem one_le_globalDim : 1 ≤ h.globalDim := by
-  rw [globalDim_def]
+theorem one_le_frobeniusPerronGlobalDim : 1 ≤ h.frobeniusPerronGlobalDim := by
+  rw [frobeniusPerronGlobalDim_def]
   refine le_trans ?_ (Finset.single_le_sum (fun i _ ↦ sq_nonneg _) (Finset.mem_univ e))
   rw [h.frobeniusPerronChar_unit, one_pow]
 
@@ -281,11 +294,12 @@ theorem one_le_globalDim : 1 ≤ h.globalDim := by
 square of the dimension of each basis element is an algebraic integer; equivalently, the square root
 of the Frobenius–Perron dimension is divisible by every dimension in the algebraic integers. -/
 def IsHalfFrobenius : Prop :=
-  ∀ i, IsIntegral ℤ (h.globalDim / h.frobeniusPerronChar (b i) ^ 2)
+  ∀ i, IsIntegral ℤ (h.frobeniusPerronGlobalDim / h.frobeniusPerronChar (b i) ^ 2)
 
 /-- The defining property of `Module.Basis.IsBasedRing.IsHalfFrobenius`. -/
 theorem isHalfFrobenius_iff :
-    h.IsHalfFrobenius ↔ ∀ i, IsIntegral ℤ (h.globalDim / h.frobeniusPerronChar (b i) ^ 2) :=
+    h.IsHalfFrobenius ↔
+      ∀ i, IsIntegral ℤ (h.frobeniusPerronGlobalDim / h.frobeniusPerronChar (b i) ^ 2) :=
   Iff.rfl
 
 end GlobalDim
@@ -317,9 +331,10 @@ theorem isBasedRing_basis : (MonoidAlgebra.basis G ℤ).IsBasedRing 1 fun g ↦ 
   · rw [hrepr, ite_eq_right (mt eq_inv_of_mul_eq_one_right hij)]
 
 /-- The Frobenius–Perron character of the integral group ring of a finite group is the
-augmentation: every group element has dimension `1`. -/
-theorem frobeniusPerronChar_basis [Finite G] (g : G) :
-    (isBasedRing_basis G).frobeniusPerronChar (MonoidAlgebra.basis G ℤ g) = 1 := by
+augmentation: it sends `n • g` to `n`, so every group element has dimension `1`. -/
+@[simp]
+theorem frobeniusPerronChar_single [Finite G] (g : G) (n : ℤ) :
+    (isBasedRing_basis G).frobeniusPerronChar (single g n) = n := by
   have h : ((MonoidAlgebra.lift ℤ ℝ G (1 : G →* ℝ)).toRingHom : MonoidAlgebra ℤ G →+* ℝ) =
       (isBasedRing_basis G).frobeniusPerronChar :=
     (isBasedRing_basis G).eq_frobeniusPerronChar fun g ↦ by simp
@@ -328,8 +343,9 @@ theorem frobeniusPerronChar_basis [Finite G] (g : G) :
 
 /-- The Frobenius–Perron dimension of the integral group ring of a finite group is the order of the
 group. -/
-theorem globalDim_basis [Fintype G] : (isBasedRing_basis G).globalDim = Fintype.card G := by
-  simp_rw [Module.Basis.IsBasedRing.globalDim_def, frobeniusPerronChar_basis]
-  simp
+@[simp]
+theorem frobeniusPerronGlobalDim_basis [Fintype G] :
+    (isBasedRing_basis G).frobeniusPerronGlobalDim = Fintype.card G := by
+  simp [Module.Basis.IsBasedRing.frobeniusPerronGlobalDim_def]
 
 end MonoidAlgebra
