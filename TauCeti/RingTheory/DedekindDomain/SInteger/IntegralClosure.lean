@@ -181,10 +181,12 @@ theorem map_mem_unit_primesAbove_iff {x : Kˣ} :
   -- An element and its inverse are integral on both sides at once.
   have toK (y : Kˣ) (hy : Units.map (algebraMap K L : K →* L) y ∈ (primesAbove R B S).unit L) :
       (y : K) ∈ S.integer K :=
-    (algebraMap_mem_integer_primesAbove_iff (B := B) L S).mp fun w hw ↦ (hy w hw).le
+    (algebraMap_mem_integer_primesAbove_iff (B := B) L S).mp <| (Set.mem_integer_iff L _).mpr
+      fun w hw ↦ by simpa using ((Set.mem_unit_iff _ L).mp hy w hw).le
   have toL (y : Kˣ) (hy : y ∈ S.unit K) :
       ((Units.map (algebraMap K L : K →* L) y : Lˣ) : L) ∈ (primesAbove R B S).integer L :=
-    (algebraMap_mem_integer_primesAbove_iff (B := B) L S).mpr fun v hv ↦ (hy v hv).le
+    (algebraMap_mem_integer_primesAbove_iff (B := B) L S).mpr <| (Set.mem_integer_iff K S).mpr
+      fun v hv ↦ ((Set.mem_unit_iff S K).mp hy v hv).le
   refine ⟨fun hx ↦ Set.mem_unit_of_mul_mem_unit S (toK x hx) (y := x⁻¹)
     (toK _ (by simpa using inv_mem hx)) (by simp), fun hx ↦ ?_⟩
   refine Set.mem_unit_of_mul_mem_unit _ (toL x hx)

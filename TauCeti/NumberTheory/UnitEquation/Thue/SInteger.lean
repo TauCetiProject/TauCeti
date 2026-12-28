@@ -85,11 +85,6 @@ private theorem exists_algebraMap_eval_homogenize_eq_mul_prod {g : K[X]} {d : �
   -- `d - natDegree g` copies of `X₁`.
   set f : L → L × L := fun α ↦ (1, -α)
   set s : Multiset (L × L) := gL.roots.map f + Multiset.replicate (d - g.natDegree) (0, 1)
-  have hmem : ∀ ℓ ∈ s, (∃ α, ℓ = f α) ∨ ℓ = (0, 1) := fun ℓ hℓ ↦ by
-    rcases Multiset.mem_add.1 hℓ with h | h
-    · obtain ⟨α, -, rfl⟩ := Multiset.mem_map.1 h
-      exact Or.inl ⟨α, rfl⟩
-    · exact Or.inr (Multiset.eq_of_mem_replicate h)
   refine ⟨s.toFinset, s.count, gL.leadingCoeff, ?_, ?_, fun ℓ hℓ ↦ ?_, fun x y ↦ ?_⟩
   · -- The distinct roots of `g` in `L` correspond to those in an algebraic closure.
     have hf : Function.Injective f := fun α β h ↦ neg_injective (Prod.ext_iff.1 h).2
@@ -107,17 +102,12 @@ private theorem exists_algebraMap_eval_homogenize_eq_mul_prod {g : K[X]} {d : �
     rw [Multiset.toFinset_add, card_union_of_disjoint hdisj, Multiset.toFinset_map,
       card_image_of_injective _ hf, Multiset.toFinset_replicate]
     split_ifs at hg ⊢ with h1 h2 h2 <;> simp <;> omega
-  · intro ℓ hℓ ℓ' hℓ' hne
-    rcases hmem ℓ (Multiset.mem_toFinset.1 hℓ) with ⟨α, rfl⟩ | rfl <;>
-      rcases hmem ℓ' (Multiset.mem_toFinset.1 hℓ') with ⟨β, rfl⟩ | rfl
-    · intro h
-      exact hne (by rw [show α = β by simp [f] at h; linear_combination h])
-    all_goals simp_all [f]
+  · exact (pairwise_det_ne_zero_map_add_replicate gL.roots _).mono
+      fun ℓ hℓ ↦ Multiset.mem_toFinset.1 hℓ
   · exact Multiset.count_ne_zero.mpr (Multiset.mem_toFinset.1 hℓ)
   · rw [← Finset.prod_multiset_map_count, MvPolynomial.map_eval, ← homogenize_map,
-      homogenize_eq_C_mul_X_pow_mul_prod (hdeg ▸ hd) hroots, hdeg]
-    simp [s, f, map_multiset_prod, Multiset.map_map, Function.comp_def, sub_eq_add_neg]
-    ring
+      homogenize_eq_C_mul_multiset_prod (hdeg ▸ hd) hroots, hdeg]
+    simp [s, f, map_multiset_prod, Multiset.map_map, Function.comp_def]
 
 open Classical in
 /-- The homogenization of `g` in degree `d`, read over the splitting field of `g`, as a
