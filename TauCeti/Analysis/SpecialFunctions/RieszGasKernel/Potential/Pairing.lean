@@ -5,7 +5,7 @@ Authors: Bora Basa
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.RieszGasKernel.Potential.Base
+public import TauCeti.Analysis.SpecialFunctions.RieszGasKernel.Potential.Basic
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Group.Integral
 

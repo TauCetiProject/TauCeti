@@ -112,7 +112,7 @@ including at the pole where both sides vanish. -/
 @[simp, simp↓] theorem gasKernelExtension_zero_snd {E : Type*} [SeminormedAddGroup E]
     (s : ℝ) (x : E) : gasKernelExtension s (x, 0) = (gasKernel s x).toReal := by
   by_cases hx : x = 0
-  · rw [hx, Prod.mk_zero_zero, gasKernelExtension_apply_zero, gasKernel_apply_zero_toReal]
+  · rw [hx, Prod.mk_zero_zero, gasKernelExtension_apply_zero, toReal_gasKernel_apply_zero]
   · rw [← coe_gasKernelExtension_zero_snd s hx, EReal.toReal_coe]
 
 private theorem hasDerivAt_gasProfile {E : Type*} [NormedAddGroup E] (s : ℝ) {x : E} {y : ℝ}

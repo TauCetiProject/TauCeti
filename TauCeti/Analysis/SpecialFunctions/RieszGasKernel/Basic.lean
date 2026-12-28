@@ -95,12 +95,12 @@ theorem gasKernel_of_ne_zero {s : ℝ} (hs : s ≠ 0) {x : E} (hx : x ≠ 0) :
   rw [gasKernel, ite_eq_right fun h => hx h.2, ite_eq_right hs]
 
 /-- The real representative of the logarithmic kernel, including its value at zero. -/
-@[simp] theorem gasKernel_zero_toReal (x : E) :
+@[simp] theorem toReal_gasKernel_zero (x : E) :
     (gasKernel 0 x).toReal = -Real.log ‖x‖ := by
   by_cases hx : x = 0 <;> simp [hx]
 
 /-- The real representative of the power kernel at every point. -/
-@[simp] theorem gasKernel_toReal_of_ne_zero {s : ℝ} (hs : s ≠ 0) (x : E) :
+@[simp] theorem toReal_gasKernel_of_ne_zero {s : ℝ} (hs : s ≠ 0) (x : E) :
     (gasKernel s x).toReal = ‖x‖ ^ (-s) / s := by
   by_cases hx : x = 0
   · rcases lt_or_ge s 0 with hn | hn
@@ -109,7 +109,7 @@ theorem gasKernel_of_ne_zero {s : ℝ} (hs : s ≠ 0) {x : E} (hx : x ≠ 0) :
   · simp [gasKernel_of_ne_zero hs hx]
 
 /-- The real representative vanishes at the pole for every exponent. -/
-@[simp] theorem gasKernel_apply_zero_toReal (s : ℝ) :
+@[simp] theorem toReal_gasKernel_apply_zero (s : ℝ) :
     (gasKernel s (0 : E)).toReal = 0 := by
   rcases lt_or_ge s 0 with hs | hs
   · simp [gasKernel_of_neg hs, Real.zero_rpow (neg_ne_zero.mpr hs.ne)]
@@ -137,11 +137,11 @@ theorem exists_norm_gasKernel_toReal_le_mul_rpow {s β : ℝ}
   · subst s
     have hpos := hlog rfl
     refine ⟨β⁻¹, by positivity, fun z hz ↦ ?_⟩
-    rw [gasKernel_zero_toReal, norm_neg, Real.norm_of_nonneg (Real.log_nonneg hz),
+    rw [toReal_gasKernel_zero, norm_neg, Real.norm_of_nonneg (Real.log_nonneg hz),
       inv_mul_eq_div]
     exact Real.log_le_rpow_div (norm_nonneg z) hpos
   · refine ⟨|s|⁻¹, by positivity, fun z hz ↦ ?_⟩
-    rw [gasKernel_toReal_of_ne_zero hs0, norm_div, Real.norm_eq_abs s,
+    rw [toReal_gasKernel_of_ne_zero hs0, norm_div, Real.norm_eq_abs s,
       Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg z) _), inv_mul_eq_div]
     exact div_le_div_of_nonneg_right (Real.rpow_le_rpow_of_exponent_le hz hβ) (abs_nonneg _)
 
