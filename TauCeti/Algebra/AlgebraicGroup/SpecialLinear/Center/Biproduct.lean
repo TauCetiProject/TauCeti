@@ -7,7 +7,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Center.Grading
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Smooth
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.InternalDirectSum
-import TauCeti.RingTheory.Finiteness.DirectSum
 
 /-!
 # A representation of `SLₙ` as the biproduct of its parts for the characters of the centre
@@ -44,7 +43,8 @@ omit [NeZero n] in
 finitely generated. -/
 instance instFiniteCentralCharacterSubcomodule (x : Multiplicative (ZMod n)) :
     Module.Finite R (centralCharacterSubcomodule R W x) :=
-  (isInternal_centralCharacterSubcomodule W).finite_submodule x
+  (Module.Finite.equiv_iff (centralCharacterSubcomodule R W x).toSubmoduleEquiv).mpr <|
+    (isInternal_centralCharacterSubcomodule W).finite_submodule x
 
 variable (R n W) in
 /-- **A finitely generated representation of `SLₙ`, for `0 < n`, is the biproduct of the
