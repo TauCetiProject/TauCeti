@@ -106,6 +106,52 @@ theorem classicalPseudodifferentialOperators_inf_eq_smoothingPseudodifferentialO
   · rintro (_ | _) - <;> simpa
   · simp
 
+variable {l r : ℝ}
+  {P Q : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
+    C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
+
+/-- If the exponent class of `P` differs from those of both `Q` and `P + Q`, then `P`
+is smoothing. -/
+theorem mem_smoothingPseudodifferentialOperators_of_add_mem_of_fract_ne
+    (hP : P ∈ classicalPseudodifferentialOperators m)
+    (hQ : Q ∈ classicalPseudodifferentialOperators l)
+    (h : P + Q ∈ classicalPseudodifferentialOperators r)
+    (hl : Int.fract m ≠ Int.fract l) (hr : Int.fract m ≠ Int.fract r) :
+    P ∈ smoothingPseudodifferentialOperators := by
+  obtain ⟨hprop, hP⟩ := mem_classicalPseudodifferentialOperators_iff.mp hP
+  refine (mem_smoothingPseudodifferentialOperators_iff_isSmoothing m).mpr
+    ⟨hprop, fun e he φ ψ ↦ ?_⟩
+  obtain ⟨a, ha⟩ := hP e he φ ψ
+  obtain ⟨b, hb⟩ := (mem_classicalPseudodifferentialOperators_iff.mp hQ).2 e he φ ψ
+  obtain ⟨c, hc⟩ := (mem_classicalPseudodifferentialOperators_iff.mp h).2 e he φ ψ
+  refine ⟨a.toSymbol, ClassicalSymbol.isSmoothing_of_add_eq_of_fract_ne
+    (b := b) (c := c) ?_ hl hr, ha⟩
+  -- Put the full symbols in a common real order for Fourier injectivity.
+  let s := Symbol.inclusion (le_max_left m l) a.toSymbol +
+    Symbol.inclusion (le_max_right m l) b.toSymbol
+  have hs : s.coefficient = a.toSymbol.coefficient + b.toSymbol.coefficient := by simp [s]
+  rw [← hs]
+  refine Symbol.coefficient_eq_of_forall_quantizeSchwartzValue_eq fun u _ ↦ funext fun x ↦ ?_
+  rw [hs, Symbol.quantizeSchwartzValue_coefficient_add, ha, hb, hc]
+  simp
+
+/-- For distinct exponent classes, membership of a sum at any prescribed classical order
+is equivalent to membership of the two summands separately. -/
+theorem add_mem_classicalPseudodifferentialOperators_iff_of_fract_ne
+    (hP : P ∈ classicalPseudodifferentialOperators m)
+    (hQ : Q ∈ classicalPseudodifferentialOperators l) (hl : Int.fract m ≠ Int.fract l) :
+    P + Q ∈ classicalPseudodifferentialOperators r ↔
+      P ∈ classicalPseudodifferentialOperators r ∧ Q ∈ classicalPseudodifferentialOperators r := by
+  refine ⟨fun h ↦ ?_, fun ⟨hp, hq⟩ ↦ add_mem hp hq⟩
+  by_cases hr : Int.fract m = Int.fract r
+  · have hq := smoothingPseudodifferentialOperators_le_classicalPseudodifferentialOperators r
+      (mem_smoothingPseudodifferentialOperators_of_add_mem_of_fract_ne hQ hP
+        (by rwa [add_comm]) hl.symm (by grind))
+    exact ⟨by simpa using sub_mem h hq, hq⟩
+  · have hp := smoothingPseudodifferentialOperators_le_classicalPseudodifferentialOperators r
+      (mem_smoothingPseudodifferentialOperators_of_add_mem_of_fract_ne hP hQ h hl hr)
+    exact ⟨hp, by simpa using sub_mem h hp⟩
+
 variable [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
 
 /-- **An operator with a nonzero principal symbol only has the orders above its own.** If a
