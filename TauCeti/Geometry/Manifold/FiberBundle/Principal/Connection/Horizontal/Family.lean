@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Horizontal.Lift
+import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne.Velocity
 
@@ -20,9 +21,9 @@ horizontal lift `TauCeti.PrincipalBundle.horizontalLift A γ s p₀`. For `1 ≤
 a family of paths `Γ c` jointly `C^(n + 1)` in the time and a parameter `c` in an open subset of a
 Banach space `F`, with starting points `S c` over `Γ c s` depending `C^n` on `c`, the transports
 `horizontalLift A (Γ c) s (S c) t` are jointly `C^n` in `(c, t)`
-(`TauCeti.PrincipalBundle.IsConnectionForm.contMDiffOn_horizontalLift_param`). The statement is
-local in the base: the paths stay in the base set of one trivialization, which is how it is used to
-build smooth local sections by transport along short paths. At an interior point of a Banach
+(`TauCeti.PrincipalBundle.IsConnectionForm.contMDiffOn_horizontalLift_param`). The paths are
+arbitrary: they need not stay in the base set of one trivialization. Transport along short paths
+then gives smooth local sections. At an interior point of a Banach
 manifold, each point `y₀` above it lies on a local section, smooth at the base point, whose
 values are transports of `y₀` along smooth paths from its base point that rest at their
 endpoints (`TauCeti.PrincipalBundle.IsConnectionForm.exists_contMDiffAt_section_eq_horizontalLift`).
@@ -31,7 +32,8 @@ The paths can be chosen independently of the bundle and the connection, as the c
 (`TauCeti.PrincipalBundle.IsConnectionForm.contMDiffAt_horizontalLift_chartSegment`), so that
 transports of two connections along the same paths are smooth together.
 
-The proof follows the existence proof of horizontal lifts. Over the base set of any atlas
+The proof first treats paths which stay in the base set of one trivialization, following the
+existence proof of horizontal lifts. Over the base set of any atlas
 trivialization `e`, write `σ (c, t)` for the point over `Γ c t` with coordinate `1`.
 A curve `t ↦ σ (c, t) · g t` is horizontal exactly when `g` solves the group equation
 `g' = dR_g (a (c, t))` with coefficient `a (c, t) = -A (∂ₜ σ (c, t))`
@@ -41,6 +43,10 @@ This coefficient is jointly `C^n` in `(c, t)`
 (`TauCeti.SmoothForm.contDiffOn_apply_mfderiv_param`). Applying smooth dependence of right
 evolution (`TauCeti.contMDiff_rightEvolution_param`) directly on the open parameter manifold
 gives joint `C^n` regularity of the solutions of the group equation.
+For arbitrary paths, a change of time which is the identity near a time `t₁` and takes values close
+to `t₁` puts the paths with parameter near a given `c₀` into one trivialization, without changing
+transport between times near `t₁`. So the times `t` at which the transports are `C^n` in the
+parameter near `c₀` form an open and closed set, which contains the initial time.
 
 ## Main results
 
@@ -91,14 +97,10 @@ namespace IsConnectionForm
 
 variable {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
 
-/-- **Parallel transport depends smoothly on the path.** Let `Γ c` be a family of paths of the
-base, indexed by the points `c` of an open subset `W` of a Banach space `F`. Assume the family is
-jointly `C^(n + 1)` in `(c, t)`, `1 ≤ n`, and stays in the base set of one atlas trivialization
-`e`. Let `S c` be `C^n` starting points over `Γ c s`. Then the
-parallel transport `horizontalLift A (Γ c) s (S c) t` of `S c` along `Γ c` from time `s` to time
-`t` is jointly `C^n` in `(c, t)`. -/
-theorem contMDiffOn_horizontalLift_param (hA : IsConnectionForm A) {n : ℕ∞} (hn : 1 ≤ n)
-    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
+/-- Parallel transport depends smoothly on the path, for paths `Γ c` which stay in the base set of
+one atlas trivialization `e`. The general case is `contMDiffOn_horizontalLift_param`. -/
+private theorem contMDiffOn_horizontalLift_param_of_mem_baseSet (hA : IsConnectionForm A)
+    {n : ℕ∞} (hn : 1 ≤ n) {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
     {Γ : F → ℝ → B} {W : Set F} (hW : IsOpen W)
     (e : Trivialization G (π G P)) [MemTrivializationAtlas e]
     (hΓ : ContMDiffOn 𝓘(ℝ, F × ℝ) IB (n + 1) (fun z : F × ℝ ↦ Γ z.1 z.2) (W ×ˢ univ))
@@ -157,6 +159,113 @@ theorem contMDiffOn_horizontalLift_param (hA : IsConnectionForm A) {n : ℕ∞} 
     ((hα.comp_contDiff (hi.of_le le_self_add) fun u ↦ ⟨hc, mem_univ u⟩).of_le hn₁)
     (fun _ ↦ rfl) s (k c)) t
 
+section Family
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {Γ : F → ℝ → B} {W : Set F} {s : ℝ}
+  {S : F → ManifoldTotalSpace G P} {n : ℕ∞}
+
+omit [IsManifold IB ∞ B] in
+/-- The members of a jointly `C^(n + 1)` family of paths are `C²`, for `1 ≤ n`. -/
+private theorem contMDiff_two_of_contMDiffOn_param (hn : 1 ≤ n)
+    (hΓ : ContMDiffOn 𝓘(ℝ, F × ℝ) IB (n + 1) (fun z : F × ℝ ↦ Γ z.1 z.2) (W ×ˢ univ)) {c : F}
+    (hc : c ∈ W) : ContMDiff 𝓘(ℝ, ℝ) IB 2 (Γ c) := by
+  have hslice : ContMDiff 𝓘(ℝ, ℝ) 𝓘(ℝ, F × ℝ) (n + 1) fun u : ℝ ↦ (c, u) :=
+    contMDiff_iff_contDiff.2 (contDiff_const.prodMk contDiff_id)
+  have h2 : ((1 : ℕ∞) : ℕ∞ω) + 1 ≤ (n : ℕ∞ω) + 1 := by gcongr
+  exact (hΓ.comp_contMDiff hslice fun u ↦ ⟨hc, mem_univ u⟩).of_le h2
+
+/-- **Propagation of smoothness in the parameter.** Every time `t₁` has a neighbourhood such that,
+if the transports to one of its times are `C^n` in the parameter near `c₀`, then the transports to
+all its times are jointly `C^n` in the parameter near `c₀` and in the time. -/
+private theorem exists_contMDiffOn_horizontalLift_ball (hA : IsConnectionForm A)
+    [CompleteSpace F] (hn : 1 ≤ n) (hW : IsOpen W)
+    (hΓ : ContMDiffOn 𝓘(ℝ, F × ℝ) IB (n + 1) (fun z : F × ℝ ↦ Γ z.1 z.2) (W ×ˢ univ))
+    (hSΓ : ∀ c ∈ W, proj G P (S c) = Γ c s) {c₀ : F} (hc₀ : c₀ ∈ W) (t₁ : ℝ) :
+    ∃ ε > 0, ∀ t' ∈ ball t₁ ε, ∀ W' : Set F, IsOpen W' → c₀ ∈ W' → W' ⊆ W →
+      ContMDiffOn 𝓘(ℝ, F) (IB.prod IG) n (fun c ↦ horizontalLift A (Γ c) s (S c) t') W' →
+      ∃ W'' : Set F, IsOpen W'' ∧ c₀ ∈ W'' ∧ W'' ⊆ W ∧
+        ContMDiffOn 𝓘(ℝ, F × ℝ) (IB.prod IG) n
+          (fun z : F × ℝ ↦ horizontalLift A (Γ z.1) s (S z.1) z.2) (W'' ×ˢ ball t₁ ε) := by
+  have hmem : (c₀, t₁) ∈ W ×ˢ (univ : Set ℝ) := ⟨hc₀, mem_univ _⟩
+  -- Paths with parameter near `c₀` are at times near `t₁` in the base set at `Γ c₀ t₁`.
+  have hN : (fun z : F × ℝ ↦ Γ z.1 z.2) ⁻¹' (trivializationAt G P (Γ c₀ t₁)).baseSet ∈
+      𝓝 (c₀, t₁) :=
+    ((hΓ _ hmem).contMDiffAt ((hW.prod isOpen_univ).mem_nhds hmem)).continuousAt.preimage_mem_nhds
+      ((trivializationAt G P (Γ c₀ t₁)).open_baseSet.mem_nhds
+        (mem_baseSet_trivializationAt G P (Γ c₀ t₁)))
+  obtain ⟨⟨r, R⟩, ⟨hr, hR⟩, hrR⟩ :=
+    ((nhds_basis_ball (x := c₀)).prod_nhds (nhds_basis_ball (x := t₁))).mem_iff.1 hN
+  -- The change of time `κ` is the identity near `t₁` and takes its values in `ball t₁ R`.
+  have hR2 : 0 < R / 2 := half_pos hR
+  obtain ⟨κ, hκ, hκR, hκid', -⟩ := exists_contDiff_cutoff_self t₁ hR2 (half_lt_self hR)
+  have hκid : ∀ t ∈ ball t₁ (R / 2), κ t = t := fun t ht ↦ hκid' t (ball_subset_closedBall ht)
+  refine ⟨R / 2, hR2, fun t' ht' W' hW' hc₀' hW'W hS' ↦ ⟨W' ∩ ball c₀ r, hW'.inter isOpen_ball,
+    ⟨hc₀', mem_ball_self hr⟩, fun c hc ↦ hW'W hc.1, ?_⟩⟩
+  have hproj : ∀ c ∈ W, ∀ t, proj G P (horizontalLift A (Γ c) s (S c) t) = Γ c t := fun c hc ↦
+    hA.proj_horizontalLift (contMDiff_two_of_contMDiffOn_param hn hΓ hc) (hSΓ c hc)
+  have hκ₂ : ContMDiff 𝓘(ℝ, F × ℝ) 𝓘(ℝ, F × ℝ) (n + 1) fun z : F × ℝ ↦ (z.1, κ z.2) :=
+    contMDiff_iff_contDiff.2 (contDiff_fst.prodMk
+      ((hκ.of_le (by exact_mod_cast le_top)).comp contDiff_snd))
+  have hκΓ : ContMDiffOn 𝓘(ℝ, F × ℝ) IB (n + 1) (fun z : F × ℝ ↦ (Γ z.1 ∘ κ) z.2)
+      ((W' ∩ ball c₀ r) ×ˢ univ) := by
+    have h := hΓ.comp (hκ₂.contMDiffOn (s := (W' ∩ ball c₀ r) ×ˢ univ))
+      fun z hz ↦ ⟨hW'W hz.1.1, mem_univ _⟩
+    exact h
+  have hL := hA.contMDiffOn_horizontalLift_param_of_mem_baseSet hn (Γ := fun c ↦ Γ c ∘ κ) (s := t')
+    (S := fun c ↦ horizontalLift A (Γ c) s (S c) t') (hW'.inter isOpen_ball)
+    (trivializationAt G P (Γ c₀ t₁)) hκΓ
+    (fun c hc t ↦ hrR (⟨hc.2, hκR t⟩ : (c, κ t) ∈ ball c₀ r ×ˢ ball t₁ R))
+    (hS'.mono inter_subset_left)
+    (fun c hc ↦ by rw [comp_apply, hκid t' ht', hproj c (hW'W hc.1)])
+  refine (hL.mono (prod_mono_right (subset_univ _))).congr ?_
+  rintro ⟨c, t⟩ ⟨hc, ht⟩
+  have hcW := hW'W hc.1
+  have hΓc := contMDiff_two_of_contMDiffOn_param hn hΓ hcW
+  dsimp only
+  rw [hA.horizontalLift_comp hΓc (hκ.differentiable (by simp)), comp_apply, hκid t' ht',
+    hκid t ht, hA.horizontalLift_horizontalLift (hSΓ c hcW)]
+
+/-- **Parallel transport depends smoothly on the path.** Let `Γ c` be a family of paths of the
+base, indexed by the points `c` of an open subset `W` of a Banach space `F` and jointly `C^(n + 1)`
+in `(c, t)`, `1 ≤ n`, and let `S c` be `C^n` starting points over `Γ c s`. Then the parallel
+transport `horizontalLift A (Γ c) s (S c) t` of `S c` along `Γ c` from time `s` to time `t` is
+jointly `C^n` in `(c, t)`. -/
+theorem contMDiffOn_horizontalLift_param (hA : IsConnectionForm A)
+    [CompleteSpace F] (hn : 1 ≤ n) (hW : IsOpen W)
+    (hΓ : ContMDiffOn 𝓘(ℝ, F × ℝ) IB (n + 1) (fun z : F × ℝ ↦ Γ z.1 z.2) (W ×ˢ univ))
+    (hS : ContMDiffOn 𝓘(ℝ, F) (IB.prod IG) n S W) (hSΓ : ∀ c ∈ W, proj G P (S c) = Γ c s) :
+    ContMDiffOn 𝓘(ℝ, F × ℝ) (IB.prod IG) n
+      (fun z : F × ℝ ↦ horizontalLift A (Γ z.1) s (S z.1) z.2) (W ×ˢ univ) := by
+  rintro ⟨c₀, t₀⟩ ⟨hc₀, -⟩
+  -- The times to which transport is smooth in the parameter near `c₀`.
+  set T : Set ℝ := {t | ∃ W' : Set F, IsOpen W' ∧ c₀ ∈ W' ∧ W' ⊆ W ∧
+    ContMDiffOn 𝓘(ℝ, F) (IB.prod IG) n (fun c ↦ horizontalLift A (Γ c) s (S c) t) W'}
+  have hstep (t₁ : ℝ) : ∃ ε > 0, ∀ t' ∈ ball t₁ ε, t' ∈ T → ball t₁ ε ⊆ T := by
+    obtain ⟨ε, hε, h⟩ := hA.exists_contMDiffOn_horizontalLift_ball hn hW hΓ hSΓ hc₀ t₁
+    refine ⟨ε, hε, fun t' ht' ⟨W', hW', hc₀', hW'W, hS'⟩ t ht ↦ ?_⟩
+    obtain ⟨W'', hW'', hc₀'', hW''W, hL⟩ := h t' ht' W' hW' hc₀' hW'W hS'
+    have hslice : ContMDiff 𝓘(ℝ, F) 𝓘(ℝ, F × ℝ) n fun c : F ↦ (c, t) :=
+      contMDiff_iff_contDiff.2 (contDiff_id.prodMk contDiff_const)
+    have hLt := hL.comp (hslice.contMDiffOn (s := W'')) fun c hc ↦ ⟨hc, ht⟩
+    exact ⟨W'', hW'', hc₀'', hW''W, hLt⟩
+  have hTo : IsOpen T := Metric.isOpen_iff.2 fun t₁ ht₁ ↦ by
+    obtain ⟨ε, hε, h⟩ := hstep t₁
+    exact ⟨ε, hε, h t₁ (mem_ball_self hε) ht₁⟩
+  have hTc : IsClosed T := isOpen_compl_iff.1 <| Metric.isOpen_iff.2 fun t₁ ht₁ ↦ by
+    obtain ⟨ε, hε, h⟩ := hstep t₁
+    exact ⟨ε, hε, fun t' ht' ht'T ↦ ht₁ (h t' ht' ht'T (mem_ball_self hε))⟩
+  have hsT : s ∈ T := ⟨W, hW, hc₀, Subset.rfl, hS.congr fun c _ ↦
+    horizontalLift_self A (Γ c) s (S c)⟩
+  obtain ⟨W', hW', hc₀', hW'W, hS'⟩ : t₀ ∈ T := by
+    rw [IsClopen.eq_univ ⟨hTc, hTo⟩ ⟨s, hsT⟩]
+    exact mem_univ t₀
+  obtain ⟨ε, hε, h⟩ := hA.exists_contMDiffOn_horizontalLift_ball hn hW hΓ hSΓ hc₀ t₀
+  obtain ⟨W'', hW'', hc₀'', -, hL⟩ := h t₀ (mem_ball_self hε) W' hW' hc₀' hW'W hS'
+  have hmem : (c₀, t₀) ∈ W'' ×ˢ ball t₀ ε := ⟨hc₀'', mem_ball_self hε⟩
+  exact ((hL _ hmem).contMDiffAt ((hW''.prod isOpen_ball).mem_nhds hmem)).contMDiffWithinAt
+
+end Family
+
 end IsConnectionForm
 
 /-- **Parallel transport along chart segments is smooth.** Let `A` be a connection form over
@@ -170,12 +279,9 @@ theorem IsConnectionForm.contMDiffAt_horizontalLift_chartSegment [CompleteSpace 
     ContMDiffAt IB (IB.prod IG) ∞ (fun b ↦ horizontalLift A (chartSegment IB b₀ b) 0 y₀ 1) b₀ := by
   set φ := extChartAt IB b₀
   set c₀ := φ b₀
-  -- A ball around `c₀` whose points are charts of points of the base set of `P` at `b₀`.
-  have ht : φ.target ∈ 𝓝 c₀ := mem_interior_iff_mem_nhds.mp (IB.isInteriorPoint_iff.mp hb₀)
-  have hV : φ.symm ⁻¹' (trivializationAt G P b₀).baseSet ∈ 𝓝 c₀ :=
-    extChartAt_preimage_mem_nhds (I := IB)
-      ((trivializationAt G P b₀).open_baseSet.mem_nhds (mem_baseSet_trivializationAt G P b₀))
-  obtain ⟨r, hr, hrV⟩ := Metric.mem_nhds_iff.mp (inter_mem ht hV)
+  -- A ball around `c₀` in the target of the chart.
+  obtain ⟨r, hr, hrV⟩ := Metric.mem_nhds_iff.mp
+    (mem_interior_iff_mem_nhds.mp (IB.isInteriorPoint_iff.mp hb₀))
   -- The chart segments from `c₀` to `c`, run with a smooth transition, stay in the ball.
   have hseg (c : EB) (hc : c ∈ ball c₀ r) (t : ℝ) :
       c₀ + Real.smoothTransition t • (c - c₀) ∈ ball c₀ r :=
@@ -186,10 +292,9 @@ theorem IsConnectionForm.contMDiffAt_horizontalLift_chartSegment [CompleteSpace 
     (contMDiffOn_extChartAt_symm b₀).comp
       (contDiff_const.add ((Real.smoothTransition.contDiff.comp contDiff_snd).smul
         (contDiff_fst.sub contDiff_const))).contMDiff.contMDiffOn
-      fun z hz ↦ (hrV (hseg z.1 hz.1 z.2)).1
+      fun z hz ↦ hrV (hseg z.1 hz.1 z.2)
   have hF := hA.contMDiffOn_horizontalLift_param (n := ⊤) le_top isOpen_ball
-    (trivializationAt G P b₀) (hΓ.of_le (by exact_mod_cast le_top))
-    (fun c hc t ↦ (hrV (hseg c hc t)).2) (s := 0) contMDiffOn_const
+    (hΓ.of_le (by exact_mod_cast le_top)) (s := 0) contMDiffOn_const
     (fun c _ ↦ by simpa [Γ, φ, c₀] using hy₀)
   have hmem : (c₀, (1 : ℝ)) ∈ ball c₀ r ×ˢ (univ : Set ℝ) := ⟨mem_ball_self hr, mem_univ _⟩
   -- The chart segment from `b₀` to `b` is the path `Γ` at the chart point of `b`.
