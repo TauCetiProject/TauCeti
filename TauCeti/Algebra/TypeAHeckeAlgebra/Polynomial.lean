@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Finite
-public import TauCeti.RingTheory.MvPolynomial.Demazure.Laurent
+public import TauCeti.RingTheory.MvPolynomial.Demazure.Laurent.Basic
 public import TauCeti.GroupTheory.SpecificGroups.Braid.Basic
 import TauCeti.Algebra.Algebra.Basic
+import TauCeti.Algebra.Algebra.Bilinear
 
 /-!
 # The polynomial representation of the type-A Hecke algebra
@@ -152,11 +153,63 @@ theorem laurentRepresentation_T_mul_of_rename_eq (r : Fin (n - 1))
   rw [laurentRepresentation_T, LinearMap.smul_apply, LinearMap.smul_apply,
     LaurentRing.demazureLusztig_mul_of_rename_eq _ _ hp, mul_smul_comm]
 
+/-- The whole Hecke algebra acts linearly over Laurent polynomials fixed by every
+adjacent transposition. -/
+theorem laurentRepresentation_mul_of_rename_eq (a : TypeAHeckeAlgebra R q n)
+    {p : LaurentRing R (Fin n)} (hp : ∀ i : Fin (n - 1), LaurentRing.rename (transposition i) p = p)
+    (f : LaurentRing R (Fin n)) :
+    laurentRepresentation R q n a (p * f) = p * laurentRepresentation R q n a f := by
+  have ha : laurentRepresentation R q n a ∈ (laurentRepresentation R q n).range := ⟨a, rfl⟩
+  rw [← Algebra.adjoin_image_eq_range _ adjoin_range_T, ← Set.range_comp] at ha
+  have hc : Commute (LinearMap.mulLeft R p) (laurentRepresentation R q n a) := by
+    refine Algebra.commute_of_mem_adjoin_of_forall_mem_commute ha ?_
+    rintro _ ⟨i, rfl⟩
+    exact (LinearMap.ext fun g ↦ (laurentRepresentation_T_mul_of_rename_eq i (hp i) g).symm)
+  simpa only [mul_apply_eq_comp, LinearMap.mulLeft_apply] using LinearMap.congr_fun hc.symm.eq f
+
+/-- The whole Hecke algebra acts linearly over polynomials fixed by every adjacent
+transposition. -/
+theorem polynomialRepresentation_mul_of_rename_eq (a : TypeAHeckeAlgebra R q n)
+    {p : MvPolynomial (Fin n) R} (hp : ∀ i : Fin (n - 1), rename (transposition i) p = p)
+    (f : MvPolynomial (Fin n) R) :
+    polynomialRepresentation R q n a (p * f) = p * polynomialRepresentation R q n a f := by
+  apply toLaurent_injective
+  simp only [← laurentRepresentation_toLaurent, map_mul]
+  exact laurentRepresentation_mul_of_rename_eq a
+    (fun i ↦ by rw [LaurentRing.rename_toLaurent, hp]) _
+
 /-- At `q = 1` the generator `T i` acts on Laurent polynomials by exchanging the variables `X i`
 and `X (i + 1)`. -/
 theorem laurentRepresentation_one_T (r : Fin (n - 1)) :
     laurentRepresentation R 1 n (T 1 r) =
       (LaurentRing.rename (R := R) (transposition r)).toLinearMap := by
   simp [transposition_eq_swap, LaurentRing.demazureLusztig_one_eq_rename]
+
+variable (R q n)
+
+/-- The operators of the finite Hecke algebra and the multiplications by Laurent polynomials
+together generate the algebra of operators of the affine Hecke action at `t = q ^ 2`. -/
+theorem range_laurentRepresentation_sup_range_lmul :
+    (laurentRepresentation R q n).range ⊔ (Algebra.lmul R (LaurentRing R (Fin n))).range =
+      LaurentRing.demazureLusztigSubalgebra ((q : R) ^ 2) n := by
+  have hT (i : Fin (n - 1)) : laurentRepresentation R q n (T q i) =
+      (↑q⁻¹ : R) • LaurentRing.adjDemazureLusztig ((q : R) ^ 2) n i := by
+    rw [laurentRepresentation_T, LaurentRing.adjDemazureLusztig_def]
+    congr 1
+    exact LaurentRing.demazureLusztig_congr _ (Fin.ext (val_strand i))
+      (Fin.ext (val_strandSucc i)) _ _
+  refine le_antisymm (sup_le ?_ ?_) (LaurentRing.demazureLusztigSubalgebra_le_iff.mpr
+    ⟨fun i ↦ Algebra.mem_sup_left ⟨(q : R) • T q i, ?_⟩, fun p ↦
+      Algebra.mem_sup_right ⟨p, by
+        rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, Algebra.lmul_eq_mulLeft]⟩⟩)
+  · rw [← Algebra.adjoin_image_eq_range _ adjoin_range_T, Algebra.adjoin_le_iff]
+    rintro _ ⟨_, ⟨i, rfl⟩, rfl⟩
+    rw [SetLike.mem_coe, hT]
+    exact Subalgebra.smul_mem _ (by simp) _
+  · rintro _ ⟨p, rfl⟩
+    rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, Algebra.lmul_eq_mulLeft]
+    exact LaurentRing.mulLeft_mem_demazureLusztigSubalgebra _ p
+  · simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, map_smul, hT, smul_smul, Units.mul_inv,
+      one_smul]
 
 end TauCeti.TypeAHeckeAlgebra

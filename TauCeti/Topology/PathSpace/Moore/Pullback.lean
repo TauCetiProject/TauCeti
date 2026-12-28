@@ -37,7 +37,8 @@ A map `g : D' → D` of parameter spaces induces a loop-equivariant map `paramMa
 pullback along `f ∘ g` to the pullback along `f`, an open embedding when `g` is one. For a
 disjoint union of disks, it includes the pullback over a single disk into the pullback over all
 of them. The pullback along `f ∘ g` is the pullback along `g` of the pullback along `f`
-(`homeomorphPullbackProj`).
+(`homeomorphPullbackProj`), so a lift `s` of `g` to the pullback along `f` trivializes the latter
+over `g` up to homotopy, by `(d, ω) ↦ (d, ω • s d)` (`liftFiberHomotopyEquiv`).
 
 The part of the pullback over a subset `S` of the parameter space is the pullback along the
 restriction of `f` to `S` (`restrictHomeomorph`). Over a contractible parameter space the
@@ -311,6 +312,18 @@ theorem snd_homeomorphPullbackProj (x : MoorePathPullback (f.comp g) b) :
     (homeomorphPullbackProj g x).val.2 = paramMap g x :=
   (rfl)
 
+/-- The inverse of `TauCeti.MoorePathPullback.homeomorphPullbackProj` keeps the parameter. -/
+@[simp]
+theorem point_homeomorphPullbackProj_symm
+    (z : {z : D' × MoorePathPullback f b // g z.1 = proj f b z.2}) :
+    ((homeomorphPullbackProj g).symm z).point = z.val.1 := (rfl)
+
+/-- The inverse of `TauCeti.MoorePathPullback.homeomorphPullbackProj` keeps the path. -/
+@[simp]
+theorem path_homeomorphPullbackProj_symm
+    (z : {z : D' × MoorePathPullback f b // g z.1 = proj f b z.2}) :
+    ((homeomorphPullbackProj g).symm z).path = z.val.2.path := (rfl)
+
 end ParamMap
 
 /-- The parameter of a point of the pullback lying over `S` belongs to `S`. -/
@@ -512,6 +525,60 @@ def loopHomotopyEquiv [ContractibleSpace D] (τ : C(D, MoorePath X)) (h₀ : ∀
 theorem loopHomotopyEquiv_apply [ContractibleSpace D] (x : MoorePathPullback f b) :
     loopHomotopyEquiv τ h₀ h₁ x = (trivializationInverse τ h₀ h₁ x).2 := by
   simp [loopHomotopyEquiv, HomotopyEquiv.trans_apply]
+
+section Lift
+
+variable {D' : Type*} [TopologicalSpace D'] (g : C(D', D))
+  (s : C(D', MoorePathPullback f b)) (hs : ∀ d, (s d).point = g d)
+
+/-- **A lift trivializes the pulled-back path fibration.** Let `s` lift `g : D' → D` to the
+pullback of the based path fibration along `f : D → X`. Then the pullback along `g` of this
+fibration over `D` is fibre homotopy equivalent over `D'` to the product with the loops at `b`, by
+`(d, ω) ↦ (d, ω • s d)`. -/
+def liftFiberHomotopyEquiv :
+    FiberHomotopyEquiv (ContinuousMap.fst : C(D' × MooreLoopSpace X b, D'))
+      (⟨fun z ↦ z.val.1, by fun_prop⟩ :
+        C({z : D' × MoorePathPullback f b // g z.1 = proj f b z.2}, D')) :=
+  (fiberHomotopyEquiv (f := f.comp g) ⟨fun d ↦ (s d).path, by fun_prop⟩ (fun d ↦ source_path _)
+    fun d ↦ by simp [hs]).trans
+      (FiberHomotopyEquiv.ofHomeomorph (homeomorphPullbackProj (f := f) (b := b) g)
+        (ContinuousMap.ext fun _ ↦ rfl))
+
+/-- The trivialization by a lift `s` sends `(d, ω)` to `(d, ω • s d)`. -/
+@[simp]
+theorem coe_liftFiberHomotopyEquiv_toFun_apply (z : D' × MooreLoopSpace X b) :
+    ((liftFiberHomotopyEquiv g s hs).toFun z : D' × MoorePathPullback f b) =
+      (z.1, z.2 • s z.1) := by
+  rw [liftFiberHomotopyEquiv, FiberHomotopyEquiv.trans_toFun, FiberHomotopyEquiv.ofHomeomorph_toFun,
+    fiberHomotopyEquiv_toFun, ContinuousMap.comp_apply]
+  refine Prod.ext (fst_homeomorphPullbackProj g _)
+    ((snd_homeomorphPullbackProj g _).trans (ext ?_ ?_))
+  · simpa [smul_eq_leftAct] using (hs z.1).symm
+  · simp [smul_eq_leftAct]
+
+/-- The inverse of the trivialization by a lift `s` keeps the parameter. -/
+@[simp]
+theorem liftFiberHomotopyEquiv_invFun_apply_fst
+    (z : {z : D' × MoorePathPullback f b // g z.1 = proj f b z.2}) :
+    ((liftFiberHomotopyEquiv g s hs).invFun z).1 = z.val.1 := by
+  rw [liftFiberHomotopyEquiv, FiberHomotopyEquiv.trans_invFun,
+    FiberHomotopyEquiv.ofHomeomorph_invFun, fiberHomotopyEquiv_invFun, ContinuousMap.comp_apply,
+    trivializationInverse_fst, Homeomorph.coe_toContinuousMap, point_homeomorphPullbackProj_symm]
+
+/-- The inverse of the trivialization by a lift `s` sends a path `γ` over `d` to the loop
+`γ ⋆ (s d)⁻¹`. -/
+@[simp]
+theorem toMoorePath_liftFiberHomotopyEquiv_invFun_apply_snd
+    (z : {z : D' × MoorePathPullback f b // g z.1 = proj f b z.2}) :
+    ((liftFiberHomotopyEquiv g s hs).invFun z).2.toMoorePath =
+      z.val.2.path.trans (s z.val.1).path.symm (by simp [hs, z.property]) := by
+  rw [liftFiberHomotopyEquiv, FiberHomotopyEquiv.trans_invFun,
+    FiberHomotopyEquiv.ofHomeomorph_invFun, fiberHomotopyEquiv_invFun, ContinuousMap.comp_apply,
+    toMoorePath_trivializationInverse_snd]
+  simp only [Homeomorph.coe_toContinuousMap, point_homeomorphPullbackProj_symm,
+    path_homeomorphPullbackProj_symm, ContinuousMap.coe_mk]
+
+end Lift
 
 section Preimage
 

@@ -66,6 +66,8 @@ level-by-level solution of Poisson's equation.
 * `TauCeti.SierpinskiGasket.energyForm_succ`: the self-similar identity for the level forms.
 * `TauCeti.SierpinskiGasket.energyForm_succ_of_rule`: `E_(m+1)(u, v) = E_m(u, v)` when `v`
   follows the `(2/5, 2/5, 1/5)` rule from level `m` to level `m + 1`.
+* `TauCeti.SierpinskiGasket.energy_succ_add_of_rule`: `E_(m+1)(v + g) = E_m(v) + E_(m+1)(g)` for
+  such a `v` and every `g` vanishing on `V_m`.
 * `TauCeti.SierpinskiGasket.levelNetwork_laplacian_mulVec_succ_of_rule_of_mem` and
   `TauCeti.SierpinskiGasket.levelNetwork_laplacian_mulVec_succ_of_rule_of_notMem`: the Laplacian
   of such a function at the old and at the new vertices.
@@ -268,6 +270,16 @@ from level `m` to level `m + 1`, then `E_(m+1)(v, u) = E_m(v, u)` for every `u`.
 theorem energyForm_succ_of_rule_left (u : Plane → ℝ) :
     energyForm (m + 1) v u = energyForm m v u := by
   rw [energyForm_comm, energyForm_succ_of_rule hv, energyForm_comm]
+
+/-- **The energy added by leaving the rule at the new vertices.** If `v` follows the
+`(2/5, 2/5, 1/5)` rule from level `m` to level `m + 1` and `g` vanishes on `V_m`, then
+`E_(m+1)(v + g) = E_m(v) + E_(m+1)(g)`: `v` and `g` are orthogonal for the level form of level
+`m + 1`. -/
+theorem energy_succ_add_of_rule {g : Plane → ℝ} (hg : Set.EqOn g 0 (vertices m)) :
+    energy (m + 1) (v + g) = energy m v + energy (m + 1) g := by
+  rw [energy_add, ← energyForm_eq_sum_edges, (energy_succ_eq_iff m v).2 hv,
+    energyForm_succ_of_rule_left hv, energyForm_congr (Set.eqOn_refl v _) hg, map_zero, mul_zero,
+    add_zero]
 
 /-- **The rule preserves the Laplacian at the old vertices.** If `v` follows the
 `(2/5, 2/5, 1/5)` rule from level `m` to level `m + 1`, then at every vertex `x` of level `m` its
