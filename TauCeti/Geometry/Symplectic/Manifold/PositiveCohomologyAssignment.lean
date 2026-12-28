@@ -168,6 +168,8 @@ built.
 
 * C. H. Taubes, *SW ⇒ Gr: from the Seiberg–Witten equations to pseudo-holomorphic curves*,
   J. Amer. Math. Soc. 9 (1996), 845–918, Section 6.
+* L. Bonthrone and W. Zhang, *J-holomorphic curves from closed J-anti-invariant forms*,
+  arXiv:1808.09356, Definition 3.1 (a restatement of the axioms of Taubes).
 -/
 
 public section
@@ -188,7 +190,12 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {H : Type*} [Top
 an integer `charge σ h` for every continuous disc `σ : 𝔻 → Y` with compact preimage `σ⁻¹(Z)`,
 which vanishes on discs missing `Z`, is invariant under homotopies with compact total preimage of
 `Z`, multiplies by the degree under proper reparametrizations, is additive over disjoint round
-subdiscs containing `σ⁻¹(Z)`, and is positive on nonconstant `J`-holomorphic discs meeting `Z`. -/
+subdiscs containing `σ⁻¹(Z)`, and is positive on nonconstant `J`-holomorphic discs meeting `Z`.
+
+The positivity axiom is formally stronger than the one of Taubes (Section 6.1(a), as restated in
+Bonthrone and Zhang, Definition 3.1), which asks for it only when the `J`-holomorphic disc is an
+embedding. That the axioms of Taubes imply positivity on all nonconstant `J`-holomorphic discs
+meeting `Z` is not proved here. -/
 structure PositiveCohomologyAssignment (J : SmoothAlmostComplexStructure I Y) (Z : Set Y) where
   /-- The integer assigned to a disc whose preimage of `Z` is compact. -/
   charge (σ : C(𝔻, Y)) : IsCompact (σ ⁻¹' Z) → ℤ

@@ -337,7 +337,11 @@ variable (H) in
 /-- The minus differential of a Heegaard diagram with region Euler characteristics `χ`: the
 `(ZMod 2)[X]`-linear endomorphism of the free `(ZMod 2)[X]`-module on generators whose coefficient
 from `x` to `y` is the sum of `U ^ n_z(D)`, with `U = X`, over the nonnegative domains `D` of
-Maslov index one from `x` to `y` (`TauCeti.HeegaardRegionSystem.minusCoefficient`). -/
+Maslov index one from `x` to `y` (`TauCeti.HeegaardRegionSystem.minusCoefficient`).
+
+Each such domain is counted once. The differential of Ozsváth and Szabó counts holomorphic disks
+instead, so a domain can contribute zero to it, and the two maps differ in general. That `∂ ∘ ∂ = 0`
+is not proved for the map defined here. -/
 noncomputable def minusDifferential (χ : Region → ℤ) :
     (H.Generator →₀ (ZMod 2)[X]) →ₗ[(ZMod 2)[X]] H.Generator →₀ (ZMod 2)[X] :=
   Finsupp.linearCombination (ZMod 2)[X] fun x =>
