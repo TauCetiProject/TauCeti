@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Topology.Homotopy.Basic
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Basic
-import Mathlib.Analysis.Convex.PathConnected
 import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.Topology.EMetricSpace.Paracompact
 import Mathlib.Topology.Homotopy.Affine
@@ -107,13 +106,6 @@ private theorem toLp_mem_coordNhd (K : AbstractSimplicialComplex ι) (y : Realiz
   refine ⟨h0, y.val.support, support_mem K y, _, half_pos (norm_pos_iff.2 h0), fun w hw ↦ ?_⟩
   rw [Finsupp.toLp_apply, Finsupp.notMem_support_iff.1 hw, abs_zero, zero_add]
 
-private theorem continuous_toLp (K : AbstractSimplicialComplex ι) :
-    Continuous fun y : Realization K ↦ Finsupp.toLp ∞ y.val := by
-  classical
-  refine (K.continuous_linearExtension fun v ↦ lp.single ∞ v (1 : ℝ)).congr fun y ↦ ?_
-  rw [linearExtension_apply, Finsupp.linearCombination_apply, Finsupp.toLp_eq_sum_single]
-  simp only [Finsupp.sum, ← lp.single_smul, smul_eq_mul, mul_one]
-
 /-- **A polyhedron is dominated by an open subset of a normed space.** For every abstract simplicial
 complex `K` there are an open subset `U` of a real normed space and maps `i : |K| → U` and
 `r : U → |K|` with `r ∘ i ≃ id`. -/
@@ -153,7 +145,7 @@ theorem _root_.AbstractSimplicialComplex.exists_isOpen_homotopic_id
     linarith [h w hws, (hρ x w).1 hw]
   classical
   let i : C(Realization K, coordNhd K) := ⟨fun y ↦ ⟨_, toLp_mem_coordNhd K y⟩,
-    (continuous_toLp K).subtype_mk _⟩
+    (K.continuous_toLp_val ∞).subtype_mk _⟩
   have hi (y : Realization K) (w : ι) : (i y).val w = y.val w := Finsupp.toLp_apply ∞ y.val w
   refine ⟨BoundedFn ι, inferInstance, inferInstance, coordNhd K, isOpen_coordNhd K, i,
     ρ.toRealization hK, ⟨affineHomotopy _ _ fun y ↦ ?_⟩⟩

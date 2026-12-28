@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.AffineSpace.Independent
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Basic
+public import TauCeti.Analysis.Normed.Lp.Finsupp
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Dimension.Finite
 import TauCeti.Analysis.Convex.Combination
@@ -61,6 +62,8 @@ such as the canonical homeomorphism of a subdivision.
   linear extension on the polyhedron of a subcomplex is, read on that subcomplex, its linear
   extension there.
 * `AbstractSimplicialComplex.continuous_linearExtension`: the extension is continuous.
+* `AbstractSimplicialComplex.continuous_toLp_val`: the barycentric coordinates define a continuous
+  map from the realization to `ℓᵖ`.
 * `AbstractSimplicialComplex.secantMap_linearExtension`: taking the secant map fixes linear
   extensions.
 * `AbstractSimplicialComplex.eq_secantMap`: a map that is linear in barycentric coordinates on
@@ -172,6 +175,16 @@ theorem continuous_linearExtension [TopologicalSpace E] [ContinuousAdd E] [Conti
     (continuous_apply a).comp continuous_induced_dom
   simp_rw [comp_def, linearExtension_faceInclusion]
   exact continuous_finsetSum _ fun a _ => (hcoord a).smul continuous_const
+
+variable (K) in
+/-- The barycentric coordinates define a continuous map from the realization, with the weak
+topology, to `ℓᵖ` on the vertices, for every `1 ≤ p ≤ ∞`. -/
+theorem continuous_toLp_val (p : ENNReal) [Fact (1 ≤ p)] :
+    Continuous fun x : Realization K ↦ Finsupp.toLp p x.val := by
+  classical
+  refine (K.continuous_linearExtension fun v ↦ lp.single p v (1 : ℝ)).congr fun x ↦ ?_
+  rw [linearExtension_apply, Finsupp.linearCombination_apply, Finsupp.toLp_eq_sum_single]
+  simp only [Finsupp.sum, ← lp.single_smul, smul_eq_mul, mul_one]
 
 /-- The map from the closed simplex on `σ` to the closed simplex on `τ` which is linear in
 barycentric coordinates and takes the value `p a` at the vertex `a ∈ σ`. -/
