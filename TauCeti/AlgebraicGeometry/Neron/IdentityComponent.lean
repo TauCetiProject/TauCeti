@@ -33,7 +33,8 @@ the Néron model of `B`, compatibly with identities, composition and the marking
 
 * `TauCeti.AlgebraicGeometry.Neron.NeronModel.identityComponentAt`: the identity component at the
   closed point `s`, with its inclusion `NeronModel.identityComponentAtι`.
-* `NeronModel.identityComponentAtGenericIso`: the marking of the identity component at `s`.
+* `NeronModel.identityComponentAtGenericIso`: the marking of the identity component at `s`, a
+  homomorphism by `NeronModel.isMonHom_identityComponentAtGenericIso_hom`.
 * `CategoryTheory.Grp.identityComponentAtFiberIso`: the fibre over `s` of the identity component at
   `s` is the identity component of the fibre of the model.
 * `NeronModel.identityComponentAtMap`: the extension of a homomorphism, restricted to the identity
@@ -52,7 +53,7 @@ public section
 noncomputable section
 
 open CategoryTheory Limits AlgebraicGeometry
-open scoped MonObj
+open scoped MonObj Obj
 
 namespace TauCeti.AlgebraicGeometry
 
@@ -105,6 +106,13 @@ theorem identityComponentAtGenericIso_hom (hj : s ∉ Set.range j) :
     (M.identityComponentAtGenericIso hs hj).hom =
       (Over.pullback j).map (M.identityComponentAtι hs).hom.hom ≫ M.genericIso.hom :=
   (rfl)
+
+/-- The marking of the identity component at the closed point `s` is a homomorphism from the base
+change of its group law to the group law of `A`. -/
+instance isMonHom_identityComponentAtGenericIso_hom (hj : s ∉ Set.range j) :
+    IsMonHom (M.identityComponentAtGenericIso hs hj).hom := by
+  rw [identityComponentAtGenericIso_hom]
+  infer_instance
 
 /-- The restriction to the identity components at the closed point `s` of the extension to Néron
 models of a homomorphism `φ : A ⟶ B`. -/

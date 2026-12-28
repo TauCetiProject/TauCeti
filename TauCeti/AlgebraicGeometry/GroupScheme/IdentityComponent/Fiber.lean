@@ -354,6 +354,16 @@ theorem identityComponentAtFiberIso_hom_identityComponentι :
   rw [identityComponentAtFiberIso, asIso_hom]
   exact Grp.identityComponentLift_identityComponentι (k := S.residueField s) _ _
 
+/-- The inverse of `identityComponentAtFiberIso` identifies the inclusion of the identity component
+of the fibre with the base change of the inclusion of `G.identityComponentAt hs`. -/
+@[reassoc (attr := simp)]
+theorem identityComponentAtFiberIso_inv_map_identityComponentAtι :
+    (G.identityComponentAtFiberIso hs).inv ≫
+        (Over.pullback (S.fromSpecResidueField s)).mapGrp.map (G.identityComponentAtι hs) =
+      Grp.identityComponentι (k := S.residueField s)
+        ((Over.pullback (S.fromSpecResidueField s)).mapGrp.obj G) := by
+  rw [Iso.inv_comp_eq, identityComponentAtFiberIso_hom_identityComponentι]
+
 end BaseChange
 
 /-- If the fibre of `G` over `s` is preconnected, then `G.identityComponentAt hs` is all of `G`.
