@@ -15,11 +15,11 @@ import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Dual
 /-!
 # The parameter scheme for the multiplicative group is not quasi-compact
 
-Let `K` be a nonarchimedean local field of characteristic zero and residue characteristic `p`, and
-let `k` be a nontrivial ring in which `p` is invertible. For the trivial action of the discretized
-Weil group on the multiplicative group over `k`, the parameter scheme has infinitely many nonempty
-finite-wild strata, so it is not quasi-compact. Its points with values in `B` are the locally
-constant characters with values in `Bˣ`.
+Let `K` be a nonarchimedean local field of residue characteristic `p`, and let `k` be a nontrivial
+ring in which `p` is invertible. For the trivial action of the discretized Weil group on the
+multiplicative group over `k`, the parameter scheme has infinitely many nonempty finite-wild strata,
+so it is not quasi-compact. Its points with values in `B` are the locally constant characters with
+values in `Bˣ`.
 
 If the parameter scheme were quasi-compact, then one open subgroup `N` of wild inertia would lie in
 the kernel of all these characters. Every character of the absolute Galois group `G_K` with open
@@ -76,7 +76,7 @@ private theorem exists_isLocallyConstant_mem_ker_iff [Nontrivial k]
   exact Set.ext hc
 
 /-- **The parameter scheme for `𝔾ₘ` is not quasi-compact.** -/
-theorem not_compactSpace_parameterScheme_multiplicativeGroup [CharZero K] [Nontrivial k]
+theorem not_compactSpace_parameterScheme_multiplicativeGroup [Nontrivial k]
     (hp : IsUnit (ringChar 𝓀[K] : k)) :
     ¬ CompactSpace ↥(parameterScheme (Δ := Δ)
       (1 : WeilDiscretization Δ →* Aut (_root_.CommHopfAlgCat.of k k[T;T⁻¹])) hp).left := by
