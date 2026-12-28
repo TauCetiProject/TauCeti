@@ -730,7 +730,7 @@ This is `TauCeti.exists_eLpNorm_restrict_le_and_integral_inner_gradient_eq` appl
 outside `B`. -/
 theorem exists_eLpNorm_restrict_ball_le_and_setIntegral_inner_gradient_eq [FiniteDimensional ℝ E]
     [BorelSpace E] [Nontrivial E] (μ : Measure E) [μ.IsAddHaarMeasure] {x₀ : E} {r : ℝ}
-    (hr : 0 ≤ r) {f : E → ℝ} (hf : IntegrableOn f (ball x₀ r) μ) :
+    {f : E → ℝ} (hf : IntegrableOn f (ball x₀ r) μ) :
     ∃ H : E → E, AEStronglyMeasurable H μ ∧
       (∀ {p : ℝ≥0∞}, 1 ≤ p → eLpNorm H p (μ.restrict (ball x₀ r)) ≤
         ENNReal.ofReal (finrank ℝ E * (2 * r)) * eLpNorm f p (μ.restrict (ball x₀ r))) ∧
@@ -744,7 +744,9 @@ theorem exists_eLpNorm_restrict_ball_le_and_setIntegral_inner_gradient_eq [Finit
       indicator_of_notMem (fun hxB => hx (ball_subset_closedBall hxB)) f
   obtain ⟨H, hHm, hHle, hHeq⟩ := exists_eLpNorm_restrict_le_and_integral_inner_gradient_eq μ hhi hhc
   refine ⟨H, hHm, fun {p} hp => ?_, fun φ hφ1 hφs => ?_⟩
-  · refine (hHle isBounded_ball (fun x hx => indicator_of_notMem hx f) hp).trans ?_
+  · rcases lt_or_ge r 0 with hr | hr
+    · simp [ball_eq_empty.2 hr.le]
+    refine (hHle isBounded_ball (fun x hx => indicator_of_notMem hx f) hp).trans ?_
     rw [eLpNorm_congr_ae (indicator_ae_eq_restrict measurableSet_ball.nullMeasurableSet)]
     gcongr
     exact diam_ball hr

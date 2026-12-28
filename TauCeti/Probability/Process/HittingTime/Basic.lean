@@ -54,6 +54,8 @@ It is a stopping time once the entrance events after `n` are measurable at their
   visit since the start.
 * `Function.hittingAfter_lt_iff_exists`: a first hit is before a possibly infinite time exactly when
   some hit is.
+* `Function.hittingAfter_eq_coe_of_forall_mem_iff`: on a densely ordered time axis without a
+  greatest element, a path that is in the target exactly after the time `t` enters it at `t`.
 * `Function.hittingAfter_singleton_eq_iff_of_le_succ`: a sequence that starts at or below `y` and
   increases by at most one successor at each step first hits `y` when it is at `y` with all its
   values since the start below `y`.
@@ -114,6 +116,17 @@ theorem Function.hittingAfter_lt_iff_exists {ι α : Type*} [ConditionallyComple
   rw [← not_le, le_hittingAfter_iff]
   simp only [not_forall, not_le, exists_prop]
   exact exists_congr fun _ ↦ and_congr_right fun _ ↦ and_comm
+
+/-- On a densely ordered time axis without a greatest element, a path that from `t₀` on is in
+the target exactly at the times after `t ≥ t₀` first hits it from time `t₀` at `t`. -/
+theorem Function.hittingAfter_eq_coe_of_forall_mem_iff {ι α : Type*}
+    [ConditionallyCompleteLinearOrder ι] [DenselyOrdered ι] [NoMaxOrder ι] {f : ι → α} {A : Set α}
+    {t₀ t : ι} (ht : t₀ ≤ t) (h : ∀ u ≥ t₀, f u ∈ A ↔ t < u) : hittingAfter f A t₀ = t := by
+  refine le_antisymm (le_of_forall_gt_imp_ge_of_dense fun τ hτ ↦ ?_)
+    (le_hittingAfter fun u hu huA ↦ WithTop.coe_le_coe.2 ((h u hu).1 huA).le)
+  obtain ⟨u, htu, huτ⟩ := WithTop.lt_iff_exists_coe_btwn.1 hτ
+  have htu := WithTop.coe_lt_coe.1 htu
+  exact (hittingAfter_le_of_mem (ht.trans htu.le) ((h u (ht.trans htu.le)).2 htu)).trans huτ.le
 
 /-- A sequence that is at or below `y` at time `t₀` and from then on increases by at most one
 successor at each step first hits `y` after `t₀` at time `t` exactly when `t₀ ≤ t`, it is at `y` at

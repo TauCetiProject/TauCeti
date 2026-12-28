@@ -12,6 +12,7 @@ import Mathlib.Analysis.Calculus.SmoothSeries
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 import TauCeti.Algebra.Order.Field.Basic
+import TauCeti.Analysis.Calculus.BumpFunction.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Cutoff
 import TauCeti.Geometry.Manifold.Algebra.SmoothFunctions
 import TauCeti.Analysis.Normed.Module.Ball
@@ -275,29 +276,24 @@ section Cutoff
 
 variable [FiniteDimensional ℝ E]
 
-/-- A smooth bump equal to `1` on the closed ball of radius `1 / 2` and supported in the closed unit
-ball. -/
-private noncomputable def unitBump : ContDiffBump (0 : E) := ⟨1 / 2, 1, by norm_num, by norm_num⟩
-
-omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] in
-private theorem unitBump_rIn : (unitBump : ContDiffBump (0 : E)).rIn = 1 / 2 := rfl
-
 /-- The smooth function `z ↦ χ (ε⁻¹ • (z - y)) • u z` localizing `u` to `closedBall y ε`, for the
-bump `χ = unitBump`. -/
+bump `χ = TauCeti.ballBump 0 two_pos`, equal to `1` on the closed ball of radius `1 / 2` and
+supported in the closed unit ball. -/
 private noncomputable def cutoff (y : E) (ε : ℝ) (u : C^∞⟮𝓘(ℝ, E), E; 𝓘(ℝ, F), F⟯) :
     C^∞⟮𝓘(ℝ, E), E; 𝓘(ℝ, F), F⟯ :=
-  ⟨fun z ↦ (unitBump : ContDiffBump (0 : E)) (ε⁻¹ • (z - y)) • u z,
-    ((unitBump.contDiff.comp (by fun_prop)).smul u.contMDiff.contDiff).contMDiff⟩
+  ⟨fun z ↦ TauCeti.ballBump (0 : E) two_pos (ε⁻¹ • (z - y)) • u z,
+    (((TauCeti.ballBump (0 : E) two_pos).contDiff.comp (by fun_prop)).smul
+      u.contMDiff.contDiff).contMDiff⟩
 
 private theorem coe_cutoff (y : E) (ε : ℝ) (u : C^∞⟮𝓘(ℝ, E), E; 𝓘(ℝ, F), F⟯) :
-    (cutoff y ε u : E → F) = fun z ↦ (unitBump : ContDiffBump (0 : E)) (ε⁻¹ • (z - y)) • u z :=
+    (cutoff y ε u : E → F) = fun z ↦ TauCeti.ballBump (0 : E) two_pos (ε⁻¹ • (z - y)) • u z :=
   rfl
 
 private theorem tsupport_cutoff_subset_closedBall {y : E} {ε : ℝ} (hε : 0 < ε)
     (u : C^∞⟮𝓘(ℝ, E), E; 𝓘(ℝ, F), F⟯) : tsupport (cutoff y ε u : E → F) ⊆ closedBall y ε := by
   rw [coe_cutoff]
   have h := TauCeti.tsupport_comp_inv_smul_sub_subset_closedBall (r := 1)
-    (unitBump : ContDiffBump (0 : E)).tsupport_eq.subset hε y
+    ((TauCeti.ballBump (0 : E) two_pos).tsupport_eq.subset.trans_eq (by simp)) hε y
   rw [mul_one] at h
   exact (tsupport_smul_subset_left _ _).trans h
 
@@ -311,17 +307,24 @@ private theorem cutoff_eventuallyEq {y : E} {ε : ℝ} (hε : 0 < ε)
   filter_upwards [ball_mem_nhds y (half_pos hε)] with z hz
   rw [coe_cutoff]
   dsimp only
-  rw [unitBump.one_of_mem_closedBall, one_smul]
-  rw [unitBump_rIn, TauCeti.inv_smul_sub_mem_closedBall_zero_iff hε]
-  exact ball_subset_closedBall (by rwa [mul_one_div])
+  rw [(TauCeti.ballBump (0 : E) two_pos).one_of_mem_closedBall, one_smul]
+  rw [TauCeti.ballBump_rIn, TauCeti.inv_smul_sub_mem_closedBall_zero_iff hε]
+  exact ball_subset_closedBall (by convert hz using 2; ring)
 
 /-- The cut-offs of a function that is flat to order `r` at `y` are `O(ε)` in `C^r`. -/
 private theorem exists_norm_iteratedFDeriv_cutoff_le {u : C^∞⟮𝓘(ℝ, E), E; 𝓘(ℝ, F), F⟯} {y : E}
     {r : ℕ} (hflat : ∀ i ≤ r, iteratedFDeriv ℝ i u y = 0) :
     ∃ K, ∀ ε : ℝ, 0 < ε → ε ≤ 1 → ∀ i ≤ r, ∀ z,
       ‖iteratedFDeriv ℝ i (cutoff y ε u) z‖ ≤ K * ε :=
-  TauCeti.exists_norm_iteratedFDeriv_smul_le_mul unitBump.contDiff unitBump.tsupport_eq.subset
-    (u.contMDiff.contDiff.of_le (by exact_mod_cast le_top)) hflat
+  have hu : ContDiff ℝ (r + 1 : ℕ) u := u.contMDiff.contDiff.of_le (by exact_mod_cast le_top)
+  let ⟨M, hM⟩ := (isCompact_closedBall y 1).exists_bound_of_continuousOn
+    (hu.continuous_iteratedFDeriv le_rfl).continuousOn
+  let ⟨C, hC, hCu⟩ := TauCeti.exists_norm_iteratedFDeriv_smul_le_mul (F := F) (r := r)
+    (TauCeti.ballBump (0 : E) two_pos).contDiff
+    ((TauCeti.ballBump (0 : E) two_pos).tsupport_eq.subset.trans_eq (by simp))
+  have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM y (mem_closedBall_self zero_le_one))
+  ⟨C * M, fun ε hε hε1 i hi z ↦ (hCu hu hflat hM ε hε hε1 i hi z).trans <|
+    mul_le_mul_of_nonneg_left (pow_le_of_le_one hε.le hε1 (by omega)) (mul_nonneg hC hM0)⟩
 
 /-- Localizing `u` at `y ∈ U` does not change `(P u) y`. -/
 private theorem apply_cutoff (P : C^∞⟮𝓘(ℝ, E), E; 𝓘(ℝ, F), F⟯ →ₗ[ℝ] E → G)

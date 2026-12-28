@@ -6,16 +6,23 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.MonoidScheme.Pullback
+public import TauCeti.AlgebraicGeometry.Geometrically.Integral.Over
+public import TauCeti.AlgebraicGeometry.Morphisms.Proper.Over
+public import Mathlib.Algebra.Category.Grp.CartesianMonoidal
+public import Mathlib.CategoryTheory.Monoidal.Cartesian.FunctorCategory
 import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Kernel
+import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.ResidueFiber
 
 /-!
 # Translation-invariant rigidified Picard classes on products
 
 Restriction to the two axes of a product of monoid schemes admits a natural section:
 tensor product of the two projection pullbacks. These operations are inverse on a
-class whose Mumford class on the whole family is trivial. In particular they give an
-equivalence on geometric points. The fibrewise condition alone is not used to infer
-triviality of the Mumford class over an arbitrary test scheme.
+class whose Mumford class on the whole family is trivial, and hence on geometric points
+over any base. Over a field, for proper geometrically integral factors, the cube criterion
+shows that fibrewise triviality of the Mumford class implies triviality on the whole family.
+The two maps are therefore inverse on every test scheme, including disconnected and
+nonreduced schemes.
 
 ## References
 
@@ -185,6 +192,128 @@ theorem rigidifiedPicardZeroGeometricProductMulEquiv_symm_apply {Ω : Type u} [F
       rigidifiedPicardZeroProductPullback G H _ a := by
   unfold rigidifiedPicardZeroGeometricProductMulEquiv
   rfl
+
+section Field
+
+variable {K : Type u} [Field K] {A B : Over (Spec (.of K))} [MonObj A] [MonObj B]
+  [IsProper A.hom] [GeometricallyIntegral A.hom]
+  [IsProper B.hom] [GeometricallyIntegral B.hom]
+
+variable (A B)
+
+/-- Tensoring the two projection pullbacks recovers the original `Pic⁰` class on every
+test scheme over the field. -/
+@[simp]
+theorem rigidifiedPicardZeroProductPullback_restrict_of_isProper
+    (T : (Over (Spec (.of K)))ᵒᵖ) (a : (rigidifiedPicardZeroFunctor (A ⊗ B)).obj T) :
+    rigidifiedPicardZeroProductPullback A B T (rigidifiedPicardZeroProductRestrict A B T a) = a :=
+  rigidifiedPicardZeroProductPullback_restrict_of_mumfordClass_eq_one A B T a
+    (mem_rigidifiedPicardZeroSubgroup_iff_mumfordClass_eq_one.mp
+      (rigidifiedPicardZeroFunctorι_app_mem (A ⊗ B) a))
+
+/-- The product formula for translation-invariant rigidified Picard classes on an arbitrary
+test scheme over the field. The forward map restricts to the axes and the inverse tensors the
+projection pullbacks. -/
+def rigidifiedPicardZeroProductMulEquiv (T : (Over (Spec (.of K)))ᵒᵖ) :
+    (rigidifiedPicardZeroFunctor (A ⊗ B)).obj T ≃*
+      (rigidifiedPicardZeroFunctor A).obj T × (rigidifiedPicardZeroFunctor B).obj T where
+  toFun := rigidifiedPicardZeroProductRestrict A B T
+  invFun := rigidifiedPicardZeroProductPullback A B T
+  left_inv := rigidifiedPicardZeroProductPullback_restrict_of_isProper A B T
+  right_inv := rigidifiedPicardZeroProductRestrict_pullback A B T
+  map_mul' := (rigidifiedPicardZeroProductRestrict A B T).map_mul
+
+/-- The product equivalence restricts the class to both axes. -/
+@[simp]
+theorem rigidifiedPicardZeroProductMulEquiv_apply (T : (Over (Spec (.of K)))ᵒᵖ)
+    (a : (rigidifiedPicardZeroFunctor (A ⊗ B)).obj T) :
+    rigidifiedPicardZeroProductMulEquiv A B T a = rigidifiedPicardZeroProductRestrict A B T a := by
+  unfold rigidifiedPicardZeroProductMulEquiv
+  rfl
+
+/-- The inverse product equivalence tensors the two projection pullbacks. -/
+@[simp]
+theorem rigidifiedPicardZeroProductMulEquiv_symm_apply (T : (Over (Spec (.of K)))ᵒᵖ)
+    (a : (rigidifiedPicardZeroFunctor A).obj T × (rigidifiedPicardZeroFunctor B).obj T) :
+    (rigidifiedPicardZeroProductMulEquiv A B T).symm a =
+      rigidifiedPicardZeroProductPullback A B T a := by
+  unfold rigidifiedPicardZeroProductMulEquiv
+  rfl
+
+/-- Over a field, `Pic⁰` of a product of proper geometrically integral monoid schemes is
+naturally isomorphic to the pointwise product of the `Pic⁰` functors of the two factors. -/
+def rigidifiedPicardZeroProductIso :
+    rigidifiedPicardZeroFunctor (A ⊗ B) ≅
+      rigidifiedPicardZeroFunctor A ⊗ rigidifiedPicardZeroFunctor B :=
+  NatIso.ofComponents (fun T ↦ (rigidifiedPicardZeroProductMulEquiv A B T).toCommGrpIso)
+    (fun {X Y} φ ↦ by
+      -- Express the pointwise tensor map in `CommGrpCat` before projecting it.
+      change _ ≫ (rigidifiedPicardZeroProductMulEquiv A B Y).toCommGrpIso.hom =
+        (rigidifiedPicardZeroProductMulEquiv A B X).toCommGrpIso.hom ≫
+          ((rigidifiedPicardZeroFunctor A).map φ ⊗ₘ (rigidifiedPicardZeroFunctor B).map φ)
+      apply CartesianMonoidalCategory.hom_ext
+      · simp only [Category.assoc, tensorHom_fst]
+        apply ConcreteCategory.hom_ext
+        intro a
+        -- The group isomorphism acts by its multiplicative equivalence on elements.
+        change (rigidifiedPicardZeroProductMulEquiv A B _
+            ((rigidifiedPicardZeroFunctor (A ⊗ B)).map φ a)).1 =
+          (rigidifiedPicardZeroFunctor A).map φ (rigidifiedPicardZeroProductMulEquiv A B _ a).1
+        simpa only [rigidifiedPicardZeroProductMulEquiv_apply] using
+          congrArg Prod.fst (rigidifiedPicardZeroProductRestrict_naturality A B φ a)
+      · simp only [Category.assoc, tensorHom_snd]
+        apply ConcreteCategory.hom_ext
+        intro a
+        -- The group isomorphism acts by its multiplicative equivalence on elements.
+        change (rigidifiedPicardZeroProductMulEquiv A B _
+            ((rigidifiedPicardZeroFunctor (A ⊗ B)).map φ a)).2 =
+          (rigidifiedPicardZeroFunctor B).map φ (rigidifiedPicardZeroProductMulEquiv A B _ a).2
+        simpa only [rigidifiedPicardZeroProductMulEquiv_apply] using
+          congrArg Prod.snd (rigidifiedPicardZeroProductRestrict_naturality A B φ a))
+
+/-- The product comparison followed by the first projection restricts to the first axis. -/
+@[reassoc (attr := simp)]
+theorem rigidifiedPicardZeroProductIso_hom_fst :
+    (rigidifiedPicardZeroProductIso A B).hom ≫ fst _ _ =
+      (lift (𝟙 A) (1 : A ⟶ B)).rigidifiedPicardZeroFunctorPullback := by
+  ext T a
+  -- Evaluate the component group isomorphism and the first product projection.
+  change (rigidifiedPicardZeroProductMulEquiv A B T a).1 =
+    ((lift (𝟙 A) (1 : A ⟶ B)).rigidifiedPicardZeroFunctorPullback.app T) a
+  rw [rigidifiedPicardZeroProductMulEquiv_apply, rigidifiedPicardZeroProductRestrict_apply]
+
+/-- The product comparison followed by the second projection restricts to the second axis. -/
+@[reassoc (attr := simp)]
+theorem rigidifiedPicardZeroProductIso_hom_snd :
+    (rigidifiedPicardZeroProductIso A B).hom ≫ snd _ _ =
+      (lift (1 : B ⟶ A) (𝟙 B)).rigidifiedPicardZeroFunctorPullback := by
+  ext T a
+  -- Evaluate the component group isomorphism and the second product projection.
+  change (rigidifiedPicardZeroProductMulEquiv A B T a).2 =
+    ((lift (1 : B ⟶ A) (𝟙 B)).rigidifiedPicardZeroFunctorPullback.app T) a
+  rw [rigidifiedPicardZeroProductMulEquiv_apply, rigidifiedPicardZeroProductRestrict_apply]
+
+/-- The inverse comparison tensors the two projection pullbacks on each test scheme. -/
+@[simp↓]
+theorem rigidifiedPicardZeroProductIso_inv_app (T : (Over (Spec (.of K)))ᵒᵖ)
+    (a : (rigidifiedPicardZeroFunctor A ⊗ rigidifiedPicardZeroFunctor B).obj T) :
+    (rigidifiedPicardZeroProductIso A B).inv.app T a =
+      rigidifiedPicardZeroProductPullback A B T a := by
+  -- The inverse component group isomorphism acts by the inverse multiplicative equivalence.
+  change (rigidifiedPicardZeroProductMulEquiv A B T).symm a = _
+  exact rigidifiedPicardZeroProductMulEquiv_symm_apply A B T a
+
+/-- The inverse comparison on a pair after `Monoidal.tensorObj_obj` simplifies the source. -/
+@[simp]
+theorem rigidifiedPicardZeroProductIso_inv_app_tensorObj (T : (Over (Spec (.of K)))ᵒᵖ)
+    (a : (rigidifiedPicardZeroFunctor A).obj T × (rigidifiedPicardZeroFunctor B).obj T) :
+    ConcreteCategory.hom
+        (X := (rigidifiedPicardZeroFunctor A).obj T ⊗ (rigidifiedPicardZeroFunctor B).obj T)
+        ((rigidifiedPicardZeroProductIso A B).inv.app T) a =
+      rigidifiedPicardZeroProductPullback A B T a :=
+  rigidifiedPicardZeroProductIso_inv_app A B T a
+
+end Field
 
 end
 

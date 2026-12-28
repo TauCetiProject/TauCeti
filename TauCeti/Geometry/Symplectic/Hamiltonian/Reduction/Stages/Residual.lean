@@ -54,8 +54,8 @@ inclusion and `R = G ⧸ N` with the projection.
 The moment map `μ₁` is obtained by descending `μ` along `π₁`, as a moment map of `G` acting on
 `Q₁` through `p` (`IsEquivariantMomentMap.existsUnique_comp_eq_and_isEquivariantMomentMap`), and
 then along `p`: a moment map of an action through a surjective homomorphism with surjective
-differential which factors through `dp` is one of the target group
-(`TauCeti.SmoothTwoForm.isEquivariantMomentMap_comp_monoidHom_iff`).
+differential descends to the target group when it vanishes on `ker dp`
+(`IsEquivariantMomentMap.existsUnique_isEquivariantMomentMap_and_comp_groupLieAlgebraMap_eq`).
 
 ## References
 
@@ -263,23 +263,18 @@ theorem existsUnique_comp_groupLieAlgebraMap_eq_and_isEquivariantMomentMap
       exact ⟨⟨k, by simp⟩, Subtype.ext hk⟩)
     (fun k z ↦ hμ.apply_smul_eq_of_mem_levelSubMulAction_comp_monoidHom hι hsmul hpι hker
       (k : K) z.property)
-  -- Each value of `ν` factors through `dp`; this defines `μ₁`.
-  have hfac (q : Q₁) : ∃ ν₁ : Module.Dual ℝ (GroupLieAlgebra IR R),
-      ν q = ν₁.comp (p.groupLieAlgebraMap I IR).toLinearMap := by
-    obtain ⟨z, rfl⟩ := hπ₁surj q
-    rw [← comp_apply (f := ν), hνπ]
-    exact (hμ.mem_levelSubMulAction_comp_monoidHom_iff hι hsmul hpι hker).1 z.property
-  choose μ₁ hμ₁ using hfac
-  have hμ₁fun : (fun q ↦ (μ₁ q).comp (p.groupLieAlgebraMap I IR).toLinearMap) = ν :=
-    funext fun q ↦ (hμ₁ q).symm
-  refine ⟨μ₁, ⟨fun z ↦ (hμ₁ (π₁ z)).symm.trans (congrFun hνπ z), ?_⟩,
-    fun μ₁' ⟨hμ₁', _⟩ ↦ funext fun q ↦ ?_⟩
-  · rw [← isEquivariantMomentMap_comp_monoidHom_iff p hp1 (MulAction.compHom_smul_def p) hps hdp,
-      hμ₁fun]
-    exact hν
-  · -- Two such maps agree on the image of `π₁`, after composing with the surjection `dp`.
-    obtain ⟨z, rfl⟩ := hπ₁surj q
-    exact (LinearMap.cancel_right hdp).1 ((hμ₁' z).trans
-      ((hμ₁ (π₁ z)).symm.trans (congrFun hνπ z)).symm)
+  -- Each value of `ν` factors through `dp`, so it vanishes on `ker dp` and `ν` descends along `p`.
+  obtain ⟨μ₁, ⟨hμ₁, hμ₁ν⟩, huniq⟩ :=
+    hν.existsUnique_isEquivariantMomentMap_and_comp_groupLieAlgebraMap_eq p hp1
+      (MulAction.compHom_smul_def p) hps hdp fun q ξ hξ ↦ by
+        obtain ⟨z, rfl⟩ := hπ₁surj q
+        obtain ⟨ν₁, hν₁⟩ := (hμ.mem_levelSubMulAction_comp_monoidHom_iff hι hsmul hpι hker).1
+          z.property
+        rw [← comp_apply (f := ν), hνπ, comp_apply, hν₁, LinearMap.comp_apply,
+          ContinuousLinearMap.coe_coe, hξ, map_zero]
+  refine ⟨μ₁, ⟨fun z ↦ (hμ₁ν (π₁ z)).trans (congrFun hνπ z), hμ₁⟩,
+    fun μ₁' ⟨hμ₁', hμ₁'m⟩ ↦ huniq μ₁' ⟨hμ₁'m, fun q ↦ ?_⟩⟩
+  obtain ⟨z, rfl⟩ := hπ₁surj q
+  exact (hμ₁' z).trans (congrFun hνπ z).symm
 
 end TauCeti.SmoothTwoForm.IsEquivariantMomentMap

@@ -80,18 +80,6 @@ namespace HeckeRing.GL2
 
 variable {N p : ℕ} (k : ℤ) (χ : (ZMod N)ˣ →* ℂˣ)
 
-/-- The double coset of the chosen representative of `diagCosetGamma0 N ![1, p]` is that of
-`diag(1, p)`: `HeckeCoset.toSet_eq_doubleCoset_rep` read against `diagCosetGamma0_toSet`. Kept
-private: the public decompositions of `Gamma0/Diagonal/PrimeCosets.lean` are stated at
-`diag(1, p)` itself, and this is only the adaptor to the representative the twisted slash sums
-carry. -/
-private theorem doubleCoset_out_diagCosetGamma0 (p : ℕ) :
-    doubleCoset ((diagCosetGamma0 N ![1, p] fun _ ↦ Nat.coprime_one_left N).out :
-        GL (Fin 2) ℚ) ((Gamma0 N).map (mapGL ℚ)) ((Gamma0 N).map (mapGL ℚ)) =
-      doubleCoset (natDiagGL 2 ![1, p]) ((Gamma0 N).map (mapGL ℚ)) ((Gamma0 N).map (mapGL ℚ)) := by
-  rw [← HeckeCoset.rep_def]
-  exact (HeckeCoset.toSet_eq_doubleCoset_rep _).symm.trans (diagCosetGamma0_toSet N _ _)
-
 /-- **The twisted slash sum of `diag(1, p)` at a prime `p ∤ N`, on a function with nebentypus
 `χ`**: `Uₚ f + χ(p) • (f ∣[k] diag(p, 1))`, the classical `Tₚ` formula. -/
 theorem twistedHeckeSlashSum_diagCosetGamma0_of_prime [NeZero N] (hp : p.Prime)
@@ -100,7 +88,8 @@ theorem twistedHeckeSlashSum_diagCosetGamma0_of_prime [NeZero N] (hp : p.Prime)
       heckeSlashUpperTri k p F + (χ (ZMod.unitOfCoprime p h) : ℂ) • (F ∣[k] scaleRep p) := by
   have : NeZero p := ⟨hp.ne_zero⟩
   rw [twistedHeckeSlashSum_eq_sum_of_rightCosets k χ _ (primeRep (gamma0Twist N p h) p)
-      ((doubleCoset_out_diagCosetGamma0 p).trans
+      ((doubleCoset_out_diagCosetGamma0_eq_doubleCoset_natDiagGL N ![1, p]
+        fun _ ↦ Nat.coprime_one_left N).trans
         (doubleCoset_natDiagGL_Gamma0_eq_iUnion_rightCosets_of_prime hp
           (gamma0Twist_apply_one_zero h) (gamma0Twist_apply_one_one h)))
       (op_primeRep_smul_injective (G := Gamma0 N) hp.one_lt) F hF,
@@ -126,7 +115,8 @@ theorem twistedHeckeSlashSum_diagCosetGamma0_of_dvd [NeZero N] (hp : p.Prime) (h
       heckeSlashUpperTri k p F := by
   have : NeZero p := ⟨hp.ne_zero⟩
   rw [twistedHeckeSlashSum_eq_sum_of_rightCosets k χ _ (upperTriRep p)
-      ((doubleCoset_out_diagCosetGamma0 p).trans
+      ((doubleCoset_out_diagCosetGamma0_eq_doubleCoset_natDiagGL N ![1, p]
+        fun _ ↦ Nat.coprime_one_left N).trans
         (doubleCoset_natDiagGL_Gamma0_eq_iUnion_rightCosets_of_dvd hp hpN))
       (op_upperTriRep_smul_injective (G := Gamma0 N)) F hF, heckeSlashUpperTri_def]
   simp only [delta0NebentypusChar_apply, Delta0UpperUnit_upperTriRep, map_one, Units.val_one,

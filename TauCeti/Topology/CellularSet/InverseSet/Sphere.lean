@@ -8,9 +8,9 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import TauCeti.Topology.CellularSet.Basic
 import Mathlib.Geometry.Manifold.Instances.Sphere
-import Mathlib.Topology.Separation.Connected
 import TauCeti.AlgebraicTopology.Singular.JordanBrouwer
 import TauCeti.Analysis.Normed.Module.Ball.Homeomorph
+import TauCeti.Analysis.Normed.Module.Sphere
 import TauCeti.Topology.CellularSet.InverseSet.Normed
 import TauCeti.Topology.Separation.InvFunOn
 import TauCeti.Topology.Sphere.Shrink
@@ -230,9 +230,7 @@ theorem isCellularSet_preimage_singleton_of_injOn (hn : 1 ≤ finrank ℝ E)
     have hF : 1 < Module.rank ℝ F := by
       rw [← finrank_eq_rank]
       exact_mod_cast (by omega : 1 < finrank ℝ F)
-    have : Infinite (sphere (0 : F) 1) := Set.Infinite.to_subtype <|
-      IsPreconnected.infinite_of_nontrivial (isPreconnected_sphere hF 0 1)
-        ⟨p, p.property, q, q.property, Subtype.coe_injective.ne hpq⟩
+    have := (Metric.infinite_sphere hF (0 : F) one_pos).to_subtype
     exact (Set.toFinite _).infinite_compl.nonempty
   obtain ⟨w, rfl⟩ := hgs z
   -- The cell `Q`: a large closed ball in the stereographic chart from `w`, read on `E`. It

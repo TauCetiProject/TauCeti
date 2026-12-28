@@ -92,7 +92,8 @@ which statements about absolute Galois groups transport between isomorphic field
   `Field.absoluteGaloisGroup.map f` is restriction along some embedding of algebraic closures that
   extends `f`.
 * `TauCeti.exists_absoluteGaloisGroupMap_eq_map`: read on separable closures, Mathlib's map is
-  `absoluteGaloisGroupMap τ` for an embedding `τ : Kˢ →ₐ[K] Lˢ`.
+  `absoluteGaloisGroupMap τ` for an embedding `τ : Kˢ →ₐ[K] Lˢ`, and
+  `TauCeti.exists_conj_absoluteGaloisGroupMap`: it is conjugate to the map along every such `τ`.
 * `TauCeti.exists_absoluteGaloisGroup_map_eq_conj`: Mathlib's map `Field.absoluteGaloisGroup.map f`,
   which chooses an embedding of algebraic closures, is conjugate to the map along any other
   embedding, and `TauCeti.exists_absoluteGaloisGroup_map_comp_eq_conj`: the map along a composite
@@ -574,6 +575,34 @@ theorem exists_absoluteGaloisGroupMap_eq_map :
       commutes' := fun c ↦ (hιK c).trans (IsScalarTower.algebraMap_apply K L _ c).symm }
   exact ⟨ιK.restrictSeparableClosure, fun g ↦
     ((absoluteGaloisGroupMap_restrictSeparableClosure_eq_iff ιK).2 fun x ↦ (hι g x).symm).symm⟩
+
+/-- **Mathlib's map of absolute Galois groups is conjugate to the map along any embedding of
+separable closures**: for every embedding `τ : Kˢ →ₐ[K] Lˢ`, the map `φ : G_L → G_K` that
+corresponds to `absoluteGaloisGroupMap τ` under restriction to the separable closures is conjugate
+to `Field.absoluteGaloisGroup.map (algebraMap K L)` by a fixed element of `G_K`. -/
+theorem exists_conj_absoluteGaloisGroupMap
+    (τ : SeparableClosure K →ₐ[K] SeparableClosure L) :
+    ∃ (φ : Field.absoluteGaloisGroup L →ₜ* Field.absoluteGaloisGroup K)
+      (h : Field.absoluteGaloisGroup K),
+      (∀ g, absoluteGaloisGroupRestrictEquiv K (φ g) =
+        absoluteGaloisGroupMap τ (absoluteGaloisGroupRestrictEquiv L g)) ∧
+      ∀ g, Field.absoluteGaloisGroup.map (algebraMap K L) g = h⁻¹ * φ g * h := by
+  -- `φ` is the map `G_L → G_K` that corresponds to `absoluteGaloisGroupMap τ`.
+  obtain ⟨φ, hφ⟩ : ∃ φ : Field.absoluteGaloisGroup L →ₜ* Field.absoluteGaloisGroup K,
+      ∀ g, absoluteGaloisGroupRestrictEquiv K (φ g) =
+        absoluteGaloisGroupMap τ (absoluteGaloisGroupRestrictEquiv L g) :=
+    ⟨((absoluteGaloisGroupRestrictEquiv K).symm.toContinuousMonoidHom.comp
+        (absoluteGaloisGroupMap τ)).comp
+          (absoluteGaloisGroupRestrictEquiv L).toContinuousMonoidHom,
+      fun g ↦ (absoluteGaloisGroupRestrictEquiv K).apply_symm_apply
+        (absoluteGaloisGroupMap τ (absoluteGaloisGroupRestrictEquiv L g))⟩
+  -- Mathlib's map is realized by an embedding `τ ∘ h`, so it is conjugate to `φ`.
+  obtain ⟨τ₀, hτ₀⟩ := exists_absoluteGaloisGroupMap_eq_map K L
+  obtain ⟨h, rfl⟩ := τ.exists_comp_eq_of_normal τ₀
+  refine ⟨φ, (absoluteGaloisGroupRestrictEquiv K).symm h, hφ, fun g ↦
+    (absoluteGaloisGroupRestrictEquiv K).injective ?_⟩
+  rw [hτ₀, absoluteGaloisGroupMap_comp, map_mul, map_mul, map_inv, hφ,
+    ContinuousMulEquiv.apply_symm_apply]
 
 section Conjugate
 

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Adjugate
 public import Mathlib.LinearAlgebra.Matrix.Trace
+public import TauCeti.Data.Matrix.Basic
 public import TauCeti.LinearAlgebra.Matrix.Module
 import Mathlib.LinearAlgebra.Matrix.Block
 import Mathlib.Tactic.LinearCombination
@@ -450,13 +451,6 @@ theorem range_adjugate_mulVecLin_le_ker {n : Type*} [Fintype n] [DecidableEq n]
 end Matrix
 
 namespace Matrix
-
-/-- Mapping a scalar multiple of the identity matrix along a ring homomorphism `f : R →+* S`
-gives `(f a) • 1`. -/
-theorem map_smul_one {n R S : Type*} [DecidableEq n]
-    [NonAssocSemiring R] [NonAssocSemiring S] (f : R →+* S) (a : R) :
-    (a • (1 : Matrix n n R)).map f = f a • (1 : Matrix n n S) := by
-  rw [Matrix.map_smul' _ _ _ (map_mul f), Matrix.map_one _ (map_zero f) (map_one f)]
 
 /-- Mapping both factors of `M * J = a • 1` along a ring homomorphism `f : R →+* S` gives
 `M.map f * J.map f = f a • 1`, including for rectangular factors. -/

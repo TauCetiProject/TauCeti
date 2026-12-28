@@ -32,6 +32,8 @@ every partial equivalence preserves quantifier-free formulas.
 * `FirstOrder.Language.PartialEquiv.comp_le_comp`: composition is monotone in both arguments.
 * `FirstOrder.Language.PartialEquiv.realize_boundedFormula_of_isQF`: every partial isomorphism
   preserves quantifier-free formulas with parameters in its domain.
+* `FirstOrder.Language.PartialEquiv.exists_le_and_subset_dom_of_finite`: in a family closed
+  under forth extensions, every member extends to cover any finite set.
 * `FirstOrder.Language.FGEquiv.exists_le_and_le_dom_of_fg`: in a family of finitely generated
   partial equivalences closed under forth extensions, every member extends to cover any finitely
   generated substructure.
@@ -131,6 +133,18 @@ theorem realize_boundedFormula_of_isQF (f : M ≃ₚ[L] N) {α : Type*} {n : ℕ
       φ.Realize (f.toEmbedding ∘ v) (f.toEmbedding ∘ xs) :=
   (hφ.realize_embedding f.dom.subtype).trans (hφ.realize_embedding f.toEmbedding).symm
 
+/-- In a family of partial equivalences closed under forth extensions, every member extends
+within the family to one whose domain contains a given finite set. -/
+theorem exists_le_and_subset_dom_of_finite {F : Set (M ≃ₚ[L] N)}
+    (forth : ∀ f ∈ F, ∀ m : M, ∃ g ∈ F, f ≤ g ∧ m ∈ g.dom) {f : M ≃ₚ[L] N} (hf : f ∈ F)
+    {s : Set M} (hs : s.Finite) : ∃ g ∈ F, f ≤ g ∧ s ⊆ g.dom := by
+  induction s, hs using Set.Finite.induction_on with
+  | empty => exact ⟨f, hf, le_rfl, Set.empty_subset _⟩
+  | @insert x s _ _ ih =>
+    obtain ⟨g, hg, hfg, hs⟩ := ih
+    obtain ⟨g', hg', hgg', hx⟩ := forth g hg x
+    exact ⟨g', hg', hfg.trans hgg', Set.insert_subset hx (hs.trans (dom_le_dom hgg'))⟩
+
 end FirstOrder.Language.PartialEquiv
 
 namespace FirstOrder.Language
@@ -181,18 +195,14 @@ substructure. -/
 theorem FGEquiv.exists_le_and_le_dom_of_fg {T : Set (L.FGEquiv M N)}
     (hT : ∀ g ∈ T, ∀ m : M, ∃ g' ∈ T, m ∈ g'.val.dom ∧ g ≤ g') {g : L.FGEquiv M N} (hg : g ∈ T)
     {A : L.Substructure M} (hA : A.FG) : ∃ g' ∈ T, A ≤ g'.val.dom ∧ g ≤ g' := by
-  classical
   obtain ⟨s, rfl⟩ := hA
-  -- Extend one generator at a time.
-  suffices ∃ g' ∈ T, (s : Set M) ⊆ g'.val.dom ∧ g ≤ g' from
-    let ⟨g', hg', hs, hgg'⟩ := this; ⟨g', hg', Substructure.closure_le.2 hs, hgg'⟩
-  induction s using Finset.induction_on with
-  | empty => exact ⟨g, hg, by simp, le_rfl⟩
-  | insert a s _ ih =>
-    obtain ⟨g₁, hg₁, hs, hgg₁⟩ := ih
-    obtain ⟨g₂, hg₂, ha, hg₁g₂⟩ := hT g₁ hg₁ a
-    refine ⟨g₂, hg₂, ?_, hgg₁.trans hg₁g₂⟩
-    rw [Finset.coe_insert, Set.insert_subset_iff]
-    exact ⟨ha, hs.trans (dom_le_dom hg₁g₂)⟩
+  have forth : ∀ f ∈ Subtype.val '' T, ∀ m : M,
+      ∃ f' ∈ Subtype.val '' T, f ≤ f' ∧ m ∈ f'.dom := by
+    rintro _ ⟨f, hf, rfl⟩ m
+    obtain ⟨f', hf', hm, hff'⟩ := hT f hf m
+    exact ⟨f'.val, Set.mem_image_of_mem _ hf', hff', hm⟩
+  obtain ⟨_, ⟨g', hg', rfl⟩, hgg', hs⟩ :=
+    exists_le_and_subset_dom_of_finite forth (Set.mem_image_of_mem _ hg) s.finite_toSet
+  exact ⟨g', hg', Substructure.closure_le.2 hs, hgg'⟩
 
 end FirstOrder.Language

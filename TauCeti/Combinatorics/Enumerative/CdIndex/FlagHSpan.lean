@@ -125,6 +125,14 @@ theorem apply_eq_zero_of_mem_eulerianFlagHVectors (hv : v ∈ eulerianFlagHVecto
   obtain ⟨P, _, _, _, _, _, _, -, -, rfl⟩ := mem_eulerianFlagHVectors_iff.1 hv
   simp [hS]
 
+/-- Linear combinations of Eulerian flag h-vectors vanish outside the interior rank sets. -/
+theorem apply_eq_zero_of_mem_span_eulerianFlagHVectors
+    (hv : v ∈ Submodule.span ℚ (eulerianFlagHVectors n))
+    {S : Finset ℕ} (hS : ¬S ⊆ Ioo 0 n) : v S = 0 := by
+  exact LinearMap.eqOn_span
+    (f := LinearMap.proj (R := ℚ) (φ := fun _ : Finset ℕ => ℚ) S) (g := 0)
+    (fun _ hu => apply_eq_zero_of_mem_eulerianFlagHVectors hu hS) hv
+
 /-- The flag h-vector of an Eulerian poset of rank `n` has the value `β({1, …, n - 1}) = 1` at the
 largest set of grades. This is `(-1)^n μ(⊥, ⊤)`. -/
 theorem apply_Ioo_of_mem_eulerianFlagHVectors (hv : v ∈ eulerianFlagHVectors n) :

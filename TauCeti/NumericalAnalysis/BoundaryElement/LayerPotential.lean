@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import TauCeti.Analysis.InnerProductSpace.Laplacian.ParametricIntegral
 public import TauCeti.Analysis.PDE.FundamentalSolution.InnerProductSpace.Basic
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
+import TauCeti.Analysis.Calculus.Gradient.ParametricIntegral
 import TauCeti.Analysis.InnerProductSpace.Harmonic.Basic
 import TauCeti.MeasureTheory.Integral.DistRpow
 import TauCeti.MeasureTheory.Integral.Kernel.Potential
@@ -54,9 +56,11 @@ is a uniform limit of continuous potentials.
   `TauCeti.adjointDoubleLayer`: the adjoint double-layer operator, with the transposed kernel.
 * `TauCeti.harmonicOnNhd_singleLayerPotential`, `TauCeti.harmonicOnNhd_doubleLayerPotential`:
   the potentials are harmonic off a compact set carrying the measure.
-* `TauCeti.hasGradientAt_singleLayerPotential`, `TauCeti.inner_gradient_singleLayerPotential`:
-  the gradient of the single-layer potential there; its component in a direction `n` is the adjoint
-  double-layer operator for the constant field `n`.
+* `TauCeti.hasGradientAt_singleLayerPotential`: off such a set the gradient of the single-layer
+  potential is `-∫ G(x - y) φ y dσ(y)`, and `TauCeti.integrable_smul_divergenceKernel_sub`: its
+  integrand is integrable off every closed set carrying the measure.
+* `TauCeti.inner_gradient_singleLayerPotential`: the component of that gradient in a direction `n`
+  is the adjoint double-layer operator for the constant field `n`.
 * `TauCeti.integrable_laplaceFundamentalSolution_sub_mul`: under a growth bound on the measure
   the single-layer integrand is integrable at every point, including points of the carrier.
 * `TauCeti.continuous_singleLayerPotential`: under the same bound the single-layer potential is
@@ -200,10 +204,11 @@ kernel is the transpose of the kernel of `TauCeti.doubleLayerPotential`, of whic
 adjoint. Kress's operator `K'` has an additional factor `2`, so this operator is `K' / 2`.
 
 It is meant for the surface measure `σ` and the outer unit normal `ν` of a compact `C²` boundary.
-In that setting Kress, Theorem 6.19, shows that the normal derivative of the single-layer
-potential of a continuous density `φ` has the limits `adjointDoubleLayer σ ν φ - φ / 2` from the
-outside and `adjointDoubleLayer σ ν φ + φ / 2` from the inside. This jump relation is not proved
-here. -/
+For a bounded `C²` domain in the plane or in space, the normal derivative of the single-layer
+potential of a density `φ` continuous on the boundary has the limits
+`adjointDoubleLayer σ ν φ - φ / 2` along the outer normal and `adjointDoubleLayer σ ν φ + φ / 2`
+along the inner normal (Kress, Theorem 6.19;
+`Set.IsC2Domain.tendsto_normalDerivative_singleLayerPotential`). -/
 def adjointDoubleLayer (σ : Measure F) (ν : F → F) (φ : F → ℝ) (x : F) : ℝ :=
   ∫ y, doubleLayerKernel ν y x * φ y ∂σ
 
@@ -238,72 +243,6 @@ theorem harmonicOnNhd_singleLayerPotential (hF : finrank ℝ F = 2 ∨ finrank �
     HarmonicOnNhd (singleLayerPotential σ φ) Kᶜ :=
   harmonicOnNhd_integral_comp_sub_mul (fun _ hz ↦ harmonicAt_laplaceFundamentalSolution hF hz)
     hK hσ hφ
-
-/-- For a measure `σ` carried by a closed set `K` and an integrable density `φ`, the field
-`y ↦ φ y G(x - y)`, `G = TauCeti.divergenceKernel volume`, is integrable for `x` off `K`, in every
-dimension. In the plane and in space, and for `K` compact, its integral is the negative of the
-gradient of the single-layer potential (`TauCeti.hasGradientAt_singleLayerPotential`). -/
-theorem integrable_smul_divergenceKernel_sub (hK : IsClosed K) (hσ : σ Kᶜ = 0) {φ : F → ℝ}
-    (hφ : Integrable φ σ) {x : F} (hx : x ∉ K) :
-    Integrable (fun y ↦ φ y • divergenceKernel volume (x - y)) σ := by
-  obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.1 hK.isOpen_compl x hx
-  -- On `K` the kernel is bounded, because `|x - y| ≥ r`.
-  refine hφ.smul_bdd ((finrank ℝ F * volume.real (ball (0 : F) 1))⁻¹ * r ^ (1 - finrank ℝ F : ℝ))
-    ((measurable_divergenceKernel _).comp (by fun_prop)).aestronglyMeasurable ?_
-  filter_upwards [measure_eq_zero_iff_ae_notMem.1 hσ] with y hy
-  have hry : r ≤ ‖x - y‖ := by
-    by_contra! h
-    exact hy (hball (by rwa [mem_ball, dist_comm, dist_eq_norm]))
-  have : Nontrivial F := ⟨x, y, sub_ne_zero.1 (norm_pos_iff.1 (hr.trans_le hry))⟩
-  have hd : (1 : ℝ) ≤ finrank ℝ F := Nat.one_le_cast.2 finrank_pos
-  exact (norm_divergenceKernel_le _ _).trans (mul_le_mul_of_nonneg_left
-    (Real.rpow_le_rpow_of_nonpos hr hry (by linarith)) (by positivity))
-
-/-- **The gradient of the single-layer potential** off the boundary, in the plane and in space: for
-a measure `σ` carried by a compact set `K` and an integrable density `φ`,
-`∇ S φ (x) = -∫ φ y G(x - y) dσ(y)` for `x` off `K`, where `G = TauCeti.divergenceKernel volume`. -/
-theorem hasGradientAt_singleLayerPotential (hF : finrank ℝ F = 2 ∨ finrank ℝ F = 3)
-    (hK : IsCompact K) (hσ : σ Kᶜ = 0) {φ : F → ℝ} (hφ : Integrable φ σ) {x : F} (hx : x ∉ K) :
-    HasGradientAt (singleLayerPotential σ φ)
-      (-∫ y, φ y • divergenceKernel volume (x - y) ∂σ) x := by
-  have h := hasFDerivAt_integral_smul_comp_sub hK hσ hφ (k := laplaceFundamentalSolution F)
-    (fun z hz ↦ ((harmonicAt_laplaceFundamentalSolution hF hz).1.of_le
-      one_le_two).contDiffWithinAt) hx
-  have hS : singleLayerPotential σ φ =
-      fun x ↦ ∫ y, φ y • laplaceFundamentalSolution F (x - y) ∂σ := by
-    ext x
-    simp only [singleLayerPotential_def, smul_eq_mul, mul_comm]
-  -- On `K` the derivative of `Φ(· - y)` at `x` is `-⟪G(x - y), ·⟫`.
-  have hae : ∀ᵐ y ∂σ, φ y • fderiv ℝ (laplaceFundamentalSolution F) (x - y) =
-      -innerSL ℝ (φ y • divergenceKernel volume (x - y)) := by
-    filter_upwards [measure_eq_zero_iff_ae_notMem.1 hσ] with y hy
-    have hxy : x - y ≠ 0 := sub_ne_zero.2 fun h ↦ hy (h ▸ hx)
-    rw [(hasFDerivAt_laplaceFundamentalSolution hF hxy).fderiv]
-    ext w
-    simp
-  have hdual (v : F) : toDual ℝ F v = innerSL ℝ v := by
-    ext
-    simp
-  have hint := integrable_smul_divergenceKernel_sub hK.isClosed hσ hφ hx
-  rw [hasGradientAt_iff_hasFDerivAt, hS, hdual, map_neg, ← (innerSL ℝ).integral_comp_comm hint,
-    ← integral_neg, ← integral_congr_ae hae]
-  exact h
-
-/-- **The directional derivative of the single-layer potential** off the boundary, in the plane and
-in space: `⟪n, ∇ S φ (x)⟫ = ∫ ∂Φ(x - y)/∂n φ y dσ(y)` for `x` off the compact carrier of `σ`, the
-adjoint double-layer operator for the constant field `n`. -/
-theorem inner_gradient_singleLayerPotential (hF : finrank ℝ F = 2 ∨ finrank ℝ F = 3)
-    (hK : IsCompact K) (hσ : σ Kᶜ = 0) {φ : F → ℝ} (hφ : Integrable φ σ) {x : F} (hx : x ∉ K)
-    (n : F) :
-    ⟪n, ∇ (singleLayerPotential σ φ) x⟫ = adjointDoubleLayer σ (fun _ ↦ n) φ x := by
-  have hint := integrable_smul_divergenceKernel_sub hK.isClosed hσ hφ hx
-  rw [(hasGradientAt_singleLayerPotential hF hK hσ hφ hx).gradient, inner_neg_right,
-    ← innerSL_apply_apply ℝ, ← (innerSL ℝ n).integral_comp_comm hint, adjointDoubleLayer_def,
-    ← integral_neg]
-  refine integral_congr_ae (.of_forall fun y ↦ ?_)
-  simp only [doubleLayerKernel_def, innerSL_apply_apply]
-  rw [← neg_sub x y, divergenceKernel_neg, inner_neg_right, inner_smul_right]
-  ring
 
 /-- The double-layer kernel against a density, expanded in an orthonormal basis `b` into dipoles
 in the fixed directions `b i`: `∂Φ(x - y)/∂ν(y) φ y = ∑ᵢ ∂Φ(x - y)/∂bᵢ ⟪b i, φ y • ν y⟫`. -/
@@ -348,6 +287,108 @@ theorem harmonicOnNhd_doubleLayerPotential (hK : IsCompact K) (hσ : σ Kᶜ = 0
     (hK.isClosed.isOpen_compl.mem_nhds hx))).2 (hsum x hx)
 
 end Harmonic
+
+/-! ### The gradient off the carrier -/
+
+section Gradient
+
+variable [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F] {σ : Measure F} {K : Set F}
+
+/-- Near a point `z` off a closed set `K`, the kernel `G(x - y)` with `y ∈ K` is bounded, and its
+argument does not vanish. -/
+private theorem exists_norm_divergenceKernel_sub_le (hF : 1 ≤ finrank ℝ F) (hK : IsClosed K)
+    {z : F} (hz : z ∉ K) :
+    ∃ ε > 0, ∃ c : ℝ, ∀ y ∈ K, ∀ x ∈ ball z ε,
+      ‖divergenceKernel volume (x - y)‖ ≤ c ∧ x - y ≠ 0 := by
+  -- The points of a ball about `z` are at distance at least `ε` from `K`.
+  obtain ⟨δ, hδ, hδK⟩ := Metric.mem_nhds_iff.1 (hK.isOpen_compl.mem_nhds hz)
+  have hball : ∀ y ∈ K, ∀ x ∈ ball z (δ / 2), δ / 2 ≤ ‖x - y‖ := fun y hy x hx ↦ by
+    have hyz : δ ≤ dist y z := not_lt.1 fun h ↦ hδK h hy
+    rw [mem_ball] at hx
+    rw [← dist_eq_norm]
+    linarith [dist_triangle y x z, dist_comm x y]
+  refine ⟨δ / 2, half_pos hδ, ((finrank ℝ F : ℝ) * volume.real (ball (0 : F) 1))⁻¹ *
+    (δ / 2) ^ (1 - finrank ℝ F : ℝ), fun y hy x hx ↦ ⟨?_, ?_⟩⟩
+  · refine (norm_divergenceKernel_le volume (x - y)).trans <| mul_le_mul_of_nonneg_left
+      (Real.rpow_le_rpow_of_nonpos (half_pos hδ) (hball y hy x hx) ?_) (by positivity)
+    simpa using (Nat.one_le_cast (α := ℝ)).2 hF
+  · exact norm_pos_iff.1 ((half_pos hδ).trans_le (hball y hy x hx))
+
+/-- **The integrand of the gradient of the single-layer potential** is integrable off the carrier:
+for a measure `σ` carried by a closed set `K`, an integrable density `φ` and a point `z` off `K`,
+`y ↦ φ y G(z - y)` is integrable, where `G = TauCeti.divergenceKernel volume`, because `G(z - ·)`
+is bounded on `K`. -/
+theorem integrable_smul_divergenceKernel_sub (hK : IsClosed K) (hσ : σ Kᶜ = 0) {φ : F → ℝ}
+    (hφ : Integrable φ σ) {z : F} (hz : z ∉ K) :
+    Integrable (fun y ↦ φ y • divergenceKernel volume (z - y)) σ := by
+  rcases Nat.eq_zero_or_pos (finrank ℝ F) with hF | hF
+  · -- In dimension `0` the integrand vanishes.
+    have : Subsingleton F := finrank_zero_iff.1 hF
+    exact (integrable_zero _ _ _).congr (.of_forall fun _ ↦ Subsingleton.elim _ _)
+  have hKae : ∀ᵐ y ∂σ, y ∈ K := by
+    simpa using measure_eq_zero_iff_ae_notMem.1 hσ
+  obtain ⟨ε, hε, c, hG⟩ := exists_norm_divergenceKernel_sub_le hF hK hz
+  exact Integrable.mono' (hφ.norm.mul_const c)
+    (hφ.aestronglyMeasurable.smul ((measurable_divergenceKernel volume).comp
+      (continuous_sub_left z).measurable).aestronglyMeasurable)
+    (hKae.mono fun y hy ↦ by
+      rw [norm_smul]
+      exact mul_le_mul_of_nonneg_left (hG y hy z (mem_ball_self hε)).1 (norm_nonneg _))
+
+/-- **The gradient of the single-layer potential off the boundary** in the plane and in space: for
+a measure `σ` carried by a compact set `K` and an integrable density `φ`, at a point `z` off `K`
+the single-layer potential has the gradient `∇ S φ z = -∫ φ y G(z - y) dσ(y)`, where
+`G = TauCeti.divergenceKernel volume = -∇Φ`. -/
+theorem hasGradientAt_singleLayerPotential (hF : finrank ℝ F = 2 ∨ finrank ℝ F = 3)
+    (hK : IsCompact K) (hσ : σ Kᶜ = 0) {φ : F → ℝ} (hφ : Integrable φ σ) {z : F} (hz : z ∉ K) :
+    HasGradientAt (singleLayerPotential σ φ)
+      (-∫ y, φ y • divergenceKernel volume (z - y) ∂σ) z := by
+  have hKae : ∀ᵐ y ∂σ, y ∈ K := by
+    simpa using measure_eq_zero_iff_ae_notMem.1 hσ
+  obtain ⟨ε, hε, c, hG⟩ := exists_norm_divergenceKernel_sub_le
+    (by rcases hF with hF | hF <;> omega) hK.isClosed hz
+  -- On `K`, the integrand has gradient `-φ y G(x - y)` near `z`.
+  have hderiv : ∀ y ∈ K, ∀ x ∈ ball z ε,
+      HasGradientAt (fun x ↦ laplaceFundamentalSolution F (x - y) * φ y)
+        (-(φ y • divergenceKernel volume (x - y))) x := fun y hy x hx ↦ by
+    have h : HasFDerivAt (fun x ↦ laplaceFundamentalSolution F (x - y) * φ y)
+        (φ y • -innerSL ℝ (divergenceKernel volume (x - y))) x := by
+      simpa using ((hasFDerivAt_laplaceFundamentalSolution hF (hG y hy x hx).2).comp x
+        ((hasFDerivAt_id x).sub_const y)).mul_const (φ y)
+    rw [hasGradientAt_iff_hasFDerivAt]
+    convert h using 1
+    ext v
+    simp [toDual_apply_apply]
+  rw [← integral_neg, show singleLayerPotential σ φ = _ from funext (singleLayerPotential_def σ φ)]
+  -- The gradients of the integrands are dominated by `c |φ|`.
+  exact hasGradientAt_integral_of_dominated_of_gradient_le (ball_mem_nhds z hε)
+    (.of_forall fun x ↦ ((measurable_laplaceFundamentalSolution.comp
+      (continuous_sub_left x).measurable).aestronglyMeasurable.mul hφ.aestronglyMeasurable))
+    (hφ.integrable_comp_sub_mul_of_continuousAt
+      (fun w hw ↦ (hasFDerivAt_laplaceFundamentalSolution hF hw).continuousAt) hK hσ hz)
+    (integrable_smul_divergenceKernel_sub hK.isClosed hσ hφ hz).neg.aestronglyMeasurable
+    (hKae.mono fun y hy x hx ↦ by
+      rw [norm_neg, norm_smul]
+      exact mul_le_mul_of_nonneg_left (hG y hy x hx).1 (norm_nonneg _))
+    (hφ.norm.mul_const c) (hKae.mono fun y hy x hx ↦ hderiv y hy x hx)
+
+/-- **The directional derivative of the single-layer potential** off the boundary, in the plane and
+in space: `⟪n, ∇ S φ (x)⟫ = ∫ ∂Φ(x - y)/∂n φ y dσ(y)` for `x` off the compact carrier of `σ`, the
+adjoint double-layer operator for the constant field `n`. -/
+theorem inner_gradient_singleLayerPotential (hF : finrank ℝ F = 2 ∨ finrank ℝ F = 3)
+    (hK : IsCompact K) (hσ : σ Kᶜ = 0) {φ : F → ℝ} (hφ : Integrable φ σ) {x : F} (hx : x ∉ K)
+    (n : F) :
+    ⟪n, ∇ (singleLayerPotential σ φ) x⟫ = adjointDoubleLayer σ (fun _ ↦ n) φ x := by
+  have hint := integrable_smul_divergenceKernel_sub hK.isClosed hσ hφ hx
+  rw [(hasGradientAt_singleLayerPotential hF hK hσ hφ hx).gradient, inner_neg_right,
+    ← innerSL_apply_apply ℝ, ← (innerSL ℝ n).integral_comp_comm hint, adjointDoubleLayer_def,
+    ← integral_neg]
+  refine integral_congr_ae (.of_forall fun y ↦ ?_)
+  simp only [doubleLayerKernel_def, innerSL_apply_apply]
+  rw [← neg_sub x y, divergenceKernel_neg, inner_neg_right, inner_smul_right]
+  ring
+
+end Gradient
 
 /-! ### Continuity of the single-layer potential -/
 

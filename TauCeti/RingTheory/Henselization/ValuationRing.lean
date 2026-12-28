@@ -30,7 +30,7 @@ The comparison of the value groups of `R` and `Rʰ` is not made here.
 
 ## References
 
-* [Stacks Project, Lemma 15.125.6](https://stacks.math.columbia.edu/tag/0ASK)
+* [Stacks Project, Lemma 15.127.6](https://stacks.math.columbia.edu/tag/0ASK)
 -/
 
 public section

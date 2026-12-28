@@ -9,6 +9,7 @@ public import Mathlib.Combinatorics.SimpleGraph.AdjMatrix
 public import Mathlib.Combinatorics.SimpleGraph.Sum
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.Matrix.Rank
+public import TauCeti.Combinatorics.SimpleGraph.Spectrum.StarSet
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Rank
 import TauCeti.Combinatorics.SimpleGraph.Finite
@@ -21,8 +22,10 @@ import TauCeti.LinearAlgebra.Matrix.Rank.Hadamard
 
 Let `G` be a finite simple graph on `n` vertices with adjacency matrix `A`, let `θ` be a real
 number with `θ ≠ 0` and `θ ≠ -1`, and let `t` be the rank of `θ I - A`. Then `2 n ≤ t (t + 1)`,
-unless `θ = 1` and `G` is `K₂` or `K₂ ⊕ K₂`. Since `t` is the size of the complement of a star
-set for `θ`, this is the bound of Bell and Rowlinson on star complements.
+unless `θ = 1` and `G` is `K₂` or `K₂ ⊕ K₂`. Since `t` is the number of vertices of the star
+complement of every star set for `θ`, this is the bound of Bell and Rowlinson on star
+complements: a star complement on `t` vertices for `θ ∉ {0, -1}` forces `n ≤ t (t + 1) / 2`, with
+the same two exceptions.
 
 The proof is a strong induction on `n`. If the linear map `α ↦ (θ I - A) diag(α) (θ I - A)` is
 injective, `Matrix.two_mul_card_le_rank_mul_of_mul_diagonal_mul_transpose` gives
@@ -35,6 +38,8 @@ force `θ = 1` and an edge `ab` such that `a` and `b` have no other neighbours; 
 
 * `SimpleGraph.two_mul_card_le_rank_mul_or_nonempty_iso`: the bound `2 n ≤ t (t + 1)` with its
   two exceptions.
+* `SimpleGraph.IsStarSet.two_mul_card_le_card_compl_mul_or_nonempty_iso`: the same bound for
+  the number `t` of vertices of a star complement.
 
 ## References
 
@@ -266,5 +271,17 @@ theorem two_mul_card_le_rank_mul_or_nonempty_iso {V : Type*} [Fintype V] [Decida
       simp
     rw [ht, hcard, hs, hc]
     nlinarith
+
+/-- **The star complement bound of Bell and Rowlinson.** If `θ ∉ {0, -1}` and `X` is a star set
+for `θ` whose star complement has `t` vertices, then `2 n ≤ t (t + 1)`, unless `θ = 1` and `G` is
+`K₂` or `K₂ ⊕ K₂`. -/
+theorem IsStarSet.two_mul_card_le_card_compl_mul_or_nonempty_iso {V : Type*} [Fintype V]
+    [DecidableEq V] {G : SimpleGraph V} [DecidableRel G.Adj] {θ : ℝ} {X : Finset V}
+    (hX : G.IsStarSet θ X) (hθ0 : θ ≠ 0) (hθ : θ ≠ -1) :
+    2 * Fintype.card V ≤ #Xᶜ * (#Xᶜ + 1) ∨
+      (θ = 1 ∧ (Nonempty (G ≃g (⊤ : SimpleGraph (Fin 2))) ∨
+        Nonempty (G ≃g (⊤ : SimpleGraph (Fin 2)) ⊕g (⊤ : SimpleGraph (Fin 2))))) := by
+  rw [hX.card_compl_eq_rank]
+  exact G.two_mul_card_le_rank_mul_or_nonempty_iso hθ0 hθ
 
 end SimpleGraph

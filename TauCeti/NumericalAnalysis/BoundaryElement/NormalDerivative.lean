@@ -31,7 +31,8 @@ jump**: it converges to `K' φ (x) + K φ (x)`, the sum of the adjoint double-la
 (`TauCeti.adjointDoubleLayer`) and the double-layer operator (`TauCeti.doubleLayerPotential` at the
 boundary point `x`), at the rate `C |t| ‖φ‖_∞` with `C` independent of `x` and `φ`. The jump
 relation of either potential therefore follows from that of the other, with the opposite jump. This
-is the step from the double-layer to the single-layer potential in Kress, Theorem 6.19.
+is the step from the double-layer to the single-layer potential in Kress, Theorem 6.19, which is
+completed in `Set.IsC2Domain.tendsto_normalDerivative_singleLayerPotential` for bounded domains.
 
 In the plane and in space the normal derivative of `S φ` at `z = x + t ν(x)`, `t ≠ 0` small, is the
 integral `∫ ∂Φ(z - y)/∂ν(x) φ y dσ(y)`, the adjoint double-layer operator for the constant field
@@ -393,8 +394,7 @@ private theorem exists_lintegral_enorm_doubleLayerKernel_add_sub_le (hΩ : Ω.Is
           (doubleLayerKernel Ω.outerUnitNormal y x + doubleLayerKernel Ω.outerUnitNormal x y)‖ₑ
         ∂boundaryMeasure Ω ≤ ENNReal.ofReal (C * |t|) := by
   obtain ⟨L, hL⟩ := hΩ.exists_abs_inner_outerUnitNormal_le_of_isCompact_frontier hc
-  obtain ⟨δ, hδ, hdist⟩ :=
-    hΩ.exists_norm_sq_div_two_add_sq_le_norm_add_smul_outerUnitNormal_sub_sq hc
+  obtain ⟨δ, hδ, hdist⟩ := hΩ.exists_norm_sub_le_two_mul_norm_add_smul_sub hc
   obtain ⟨C, hC0, hC⟩ := exists_lintegral_kernelBound_le hΩ hc
   have hdim : finrank ℝ (WithLp 2 (ℝ × E)) = finrank ℝ E + 1 := by simp [Nat.add_comm]
   have hω := roundSphereVolume_pos (finrank ℝ (WithLp 2 (ℝ × E)) - 1)
@@ -413,13 +413,11 @@ private theorem exists_lintegral_enorm_doubleLayerKernel_add_sub_le (hΩ : Ω.Is
   rw [← ENNReal.ofReal_mul hM, Real.eNorm_eq_ofReal_abs, ← hdim]
   refine ENNReal.ofReal_le_ofReal (abs_doubleLayerKernel_add_sub_le (abs_nonneg L)
     (hΩ.norm_outerUnitNormal hx) (hΩ.norm_outerUnitNormal hy)
-    (hLL (by positivity) (hL x hx y hy).1) (hLL (by positivity) ?_) ?_ ?_)
+    (hLL (by positivity) (hL x hx y hy).1) (hLL (by positivity) ?_) ?_ (hdist x hx y hy t ht))
   · rw [← neg_sub, inner_neg_right, abs_neg, norm_neg]
     exact (hL y hy x hx).1
   · rw [norm_sub_rev]
     exact hLL (by positivity) (hL x hx y hy).2
-  · refine (sq_le_sq₀ (by positivity) (by positivity)).1 ?_
-    nlinarith [hdist x hx y hy t ht, sq_nonneg t, sq_nonneg ‖x + t • Ω.outerUnitNormal x - y‖]
 
 end Boundary
 

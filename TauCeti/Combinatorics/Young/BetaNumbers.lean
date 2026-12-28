@@ -95,6 +95,14 @@ theorem betaNumber_lt_betaNumber (μ : YoungDiagram) (hij : i < j) (hj : j < r) 
 -- what makes `grind` derive `βᵢ ≠ βⱼ` and `βᵢ - βⱼ ≠ 0` on its own.
 grind_pattern betaNumber_lt_betaNumber => μ.betaNumber r i, μ.betaNumber r j
 
+/-- The beta-numbers of a diagram relative to any `r` are weakly decreasing over all rows,
+including those beyond the bound. -/
+theorem antitone_betaNumber (μ : YoungDiagram) (r : ℕ) : Antitone (μ.betaNumber r) := by
+  intro i j hij
+  have := μ.rowLen_anti i j hij
+  simp only [betaNumber_def]
+  omega
+
 /-- The beta-numbers of the rows inside the bound strictly decrease. -/
 theorem strictAntiOn_betaNumber (μ : YoungDiagram) (r : ℕ) :
     StrictAntiOn (μ.betaNumber r) (Set.Iio r) :=

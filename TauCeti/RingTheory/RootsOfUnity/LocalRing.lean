@@ -11,19 +11,23 @@ public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 public import TauCeti.RingTheory.RootsOfUnity.Basic
 import Mathlib.FieldTheory.Separable
 import Mathlib.GroupTheory.OrderOfElement
+import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Separable
 
 /-!
 # Roots of unity in a local ring and its residue field
 
 Reduction modulo the maximal ideal maps the roots of unity of a local ring to those of its
-residue field. This map is injective when the order is invertible in the ring.
+residue field. This map is injective when the order is invertible in the ring and bijective when
+the local ring also has enough roots of unity of that order.
 
 ## Main results
 
 * `TauCeti.rootsOfUnityResidue`: the reduction homomorphism on roots of unity.
 * `TauCeti.rootsOfUnityResidue_injective`: reduction is injective on roots of unity of invertible
   order.
+* `TauCeti.rootsOfUnityResidue_bijective_of_hasEnoughRootsOfUnity`: reduction is bijective given
+  enough roots of unity of invertible order.
 * `TauCeti.eq_of_residue_eq_of_pow_eq_one`, `IsPrimitiveRoot.map_residue`,
   `IsPrimitiveRoot.le_natCard_residueField`: the same statement for elements of the ring, its
   consequence that reduction preserves primitive roots of unity of invertible order, and the
@@ -164,3 +168,18 @@ theorem le_natCard_residueField [Finite (ResidueField R)] {n : ℕ} {ζ : R}
   (hζ.map_residue hn).eq_orderOf.le.trans orderOf_le_card
 
 end IsPrimitiveRoot
+
+namespace TauCeti
+
+/-- If `n` is invertible in the local ring `R` and `R` has enough `n`-th roots of unity
+(a primitive `n`-th root and a cyclic group of `n`-th roots), reduction is bijective on
+the `n`-th roots of unity. -/
+theorem rootsOfUnityResidue_bijective_of_hasEnoughRootsOfUnity
+    {R : Type*} [CommRing R] [IsLocalRing R] {n : ℕ} [HasEnoughRootsOfUnity R n]
+    (hn : IsUnit (n : R)) : Function.Bijective (rootsOfUnityResidue (R := R) n) := by
+  have : NeZero n := ⟨by rintro rfl; simp at hn⟩
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot R n
+  apply (rootsOfUnityResidue_injective hn).bijective_of_nat_card_le
+  rw [(hζ.map_residue hn).card_rootsOfUnity, HasEnoughRootsOfUnity.natCard_rootsOfUnity R n]
+
+end TauCeti

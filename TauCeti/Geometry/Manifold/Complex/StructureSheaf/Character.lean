@@ -56,6 +56,10 @@ exhaust the characters of `𝒪_E(E \ {p})` (`not_surjective_sectionEvalAlgHom_c
   `TauCeti.holomorphicStructureSheaf.existsUnique_eq_sectionEvalAlgHom_of_opens_complex`: on every
   open subset `U : Opens ℂ` (including `ℂ \ {0}` and `⊥`), every character of `𝒪_ℂ(U)` is
   evaluation at a unique point of `U`.
+* `TauCeti.holomorphicStructureSheaf.evalTopAlgHom_bijective_of_precompTopAlgHom_surjective`: the
+  character theorem descends along a holomorphic injection into a complex manifold for which it
+  holds, for instance a finite-dimensional complex normed space, when pullback is surjective and its
+  kernel separates points off the image.
 * `TauCeti.holomorphicStructureSheaf.not_surjective_sectionEvalAlgHom_compl_singleton`: when
   `2 ≤ Module.finrank ℂ E`, point evaluations on `E \ {p}` are not surjective onto the characters
   of `𝒪_E(E \ {p})`.
@@ -155,6 +159,37 @@ theorem evalTopAlgHom_evalTopAlgHomEquiv_symm {E : Type} [NormedAddCommGroup E] 
   (evalTopAlgHomEquiv E).apply_symm_apply φ
 
 end NormedSpace
+
+/-- The character theorem descends along a holomorphic injection `f : X → Y` into a complex manifold
+`Y` for which it holds, if every global section on `X` is a pullback and the kernel of pullback
+separates points outside the image from the image. When `Y` is a finite-dimensional complex normed
+space, the hypothesis `hY` is `evalTopAlgHom_bijective`. -/
+theorem evalTopAlgHom_bijective_of_precompTopAlgHom_surjective
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {H : Type*} [TopologicalSpace H] (I : ModelWithCorners ℂ E H)
+    {X : Type} [TopologicalSpace X] [ChartedSpace H X]
+    {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℂ E']
+    {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners ℂ E' H'}
+    {Y : Type} [TopologicalSpace Y] [ChartedSpace H' Y]
+    (hY : Function.Bijective (evalTopAlgHom J Y))
+    {f : X → Y} (hf : ContMDiff I J ω f) (hinj : Function.Injective f)
+    (hres : Function.Surjective (precompTopAlgHom I X f hf))
+    (hsep : ∀ a ∉ range f, ∃ s, precompTopAlgHom I X f hf s = 0 ∧ evalTopAlgHom J Y a s ≠ 0) :
+    Function.Bijective (evalTopAlgHom I X) := by
+  have hcomp (x : X) : (evalTopAlgHom I X x).comp (precompTopAlgHom I X f hf) =
+      evalTopAlgHom J Y (f x) := AlgHom.ext fun s ↦ by
+    rw [AlgHom.comp_apply, precompTopAlgHom_apply]
+    exact RingHom.congr_fun (evalTopAlgHom_toRingHom_comp_precompTop I X f hf x) s
+  refine ⟨fun x y hxy ↦ hinj (hY.1 ?_), fun φ ↦ ?_⟩
+  · rw [← hcomp x, hxy, hcomp]
+  · obtain ⟨a, ha⟩ := hY.2 (φ.comp (precompTopAlgHom I X f hf))
+    have hmem : a ∈ range f := by
+      by_contra hout
+      obtain ⟨s, hs, hne⟩ := hsep a hout
+      exact hne (by rw [ha, AlgHom.comp_apply, hs, map_zero])
+    obtain ⟨x, rfl⟩ := hmem
+    refine ⟨x, (AlgHom.cancel_right hres).1 ?_⟩
+    rw [hcomp, ha]
 
 section PlanarAndPunctured
 
