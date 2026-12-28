@@ -66,6 +66,9 @@ stopping times give the same class (`TauCeti.isClassD_iff_uniformIntegrable_fini
 * `TauCeti.HasIntegrableSup.isClassDL`, `TauCeti.HasLocallyIntegrableSup.locally_isClassDL`: a
   progressive process with integrable supremum is of class DL, and a locally progressive process
   with locally integrable supremum is locally of class DL.
+* `TauCeti.IsClassDL.tendsto_eLpNorm_stoppedValue`: the values of a process of class DL with
+  almost surely right-continuous paths, at stopping times bounded by `T` which tend to `τ` and are
+  eventually above it, converge in `L¹` to its value at `τ`.
 * `TauCeti.isClassD_of_uniformIntegrable_countable_range`,
   `TauCeti.isClassDL_of_uniformIntegrable_countable_range`: for a process indexed by a
   second-countable linear order, with almost surely right-continuous paths, the stopping times with
@@ -529,6 +532,27 @@ private theorem BoundedStoppingTime.exists_seq_countable_range_ae_tendsto
     ae_tendsto_stoppedValue_of_tendsto_of_le
       (.of_forall fun ω ↦ ne_top_of_le_ne_top WithTop.coe_ne_top (τ.property.2 ω))
       (.of_forall hlim) (.of_forall fun ω ↦ .of_forall fun n ↦ hle n ω) hcont⟩
+
+omit [SecondCountableTopology ι] in
+/-- Let `X` be of class DL with almost surely right-continuous paths. If stopping times `ρ a ≤ T`
+almost surely tend to `τ` and are eventually above it, then `X_{ρ a}` converges to `X_τ` in `L¹`.
+The limit `τ` need not be a stopping time. -/
+theorem IsClassDL.tendsto_eLpNorm_stoppedValue {κ : Type*} [IsFiniteMeasure μ] {X : ι → Ω → E}
+    {l : Filter κ} [l.IsCountablyGenerated] {T : ι} {ρ : κ → Ω → WithTop ι} {τ : Ω → WithTop ι}
+    (hD : IsClassDL X ℱ μ) (hX : ∀ᵐ ω ∂μ, IsRightContinuous (X · ω))
+    (hρ : ∀ a, IsStoppingTime ℱ (ρ a)) (hρT : ∀ a ω, ρ a ω ≤ T)
+    (hlim : ∀ᵐ ω ∂μ, Tendsto (ρ · ω) l (𝓝 (τ ω))) (hle : ∀ᵐ ω ∂μ, ∀ᶠ a in l, τ ω ≤ ρ a ω) :
+    Tendsto (fun a ↦ eLpNorm (stoppedValue X (ρ a) - stoppedValue X τ) 1 μ) l (𝓝 0) := by
+  refine tendsto_of_seq_tendsto fun u hu ↦ ?_
+  have hle' : ∀ᵐ ω ∂μ, ∀ᶠ n in atTop, τ ω ≤ ρ (u n) ω := hle.mono fun ω h ↦ hu.eventually h
+  have hτ : ∀ᵐ ω ∂μ, τ ω ≠ ⊤ := hle'.mono fun ω h ↦
+    let ⟨n, hn⟩ := h.exists
+    ne_top_of_le_ne_top WithTop.coe_ne_top (hn.trans (hρT (u n) ω))
+  have hae := ae_tendsto_stoppedValue_of_tendsto_of_le hτ (hlim.mono fun ω h ↦ h.comp hu) hle' hX
+  have hui := (hD.uniformIntegrable T).comp fun n ↦
+    (⟨ρ (u n), hρ (u n), hρT (u n)⟩ : BoundedStoppingTime ℱ T)
+  exact tendsto_Lp_finite_of_tendsto_ae le_rfl ENNReal.one_ne_top hui.aestronglyMeasurable
+    (hui.memLp_of_ae_tendsto hae one_ne_zero) hui.unifIntegrable hae
 
 /-- A process with almost surely right-continuous paths is of class DL as soon as, for every horizon
 `T`, its values at the countable-range stopping times bounded by `T` are uniformly integrable. -/
