@@ -11,6 +11,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ContinuousMult
 import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.FiberNorm
 import TauCeti.Geometry.Manifold.VectorBundle.Holder.Atlas
 import TauCeti.Geometry.Manifold.VectorBundle.Holder.CovariantDerivative
+import TauCeti.Geometry.Manifold.VectorBundle.Holder.FiberNorm
 import TauCeti.Topology.VectorBundle.Riemannian.ContinuousMultilinearMap
 
 /-!
@@ -25,7 +26,9 @@ manifold without boundary modelled on `E`, and let `∇ᵀ` and `∇` be smooth 
 that for `α ≤ 1` it maps sections of class `C^{k+j,α}` to sections of class `C^{k,α}`
 (`CovariantDerivative.memHolderSection_iteratedCovariantDerivative`), and that conversely a `Cʲ`
 section whose `j`-th covariant derivative is of class `C^{k,α}` is of class `C^{k+j,α}`
-(`CovariantDerivative.memHolderSection_iteratedCovariantDerivative_iff`).
+(`CovariantDerivative.memHolderSection_iteratedCovariantDerivative_iff`). The `j`-th covariant
+derivative is moreover a bounded operator from `C^{k+j,α}(V)` to `C^{k,α}(Mult^j(TM, V))`
+(`CovariantDerivative.iteratedCovariantDerivativeHolderL`).
 
 Taking `k = 0` above, a `Cʲ` section `s` is of class `C^{j,α}` exactly when `∇ʲs` is of class
 `C^{0,α}`. Combined with the characterization of `C^{0,α}` by parallel transport for `0 < α ≤ 1`
@@ -45,9 +48,9 @@ derivative of `B` for the connection induced on `Mult^j(TM, V)`, followed by the
 preserves `C^{k,α}` readings, so the statement follows from the one for a single connection
 (`IsCovariantDerivativeOn.memHolderSection_tangentHom`), and the converse and the norm bounds from
 `IsCovariantDerivativeOn.memHolderSection_tangentHom_iff` and
-`IsCovariantDerivativeOn.exists_norm_le_mul_add_norm_holderL`, by induction on `j`. The first and
-the last need an atlas with convex chart images, which may be assumed since the space and its norm,
-up to equivalence, do not depend on the atlas (`TauCeti.HolderSection.exists_norm_atlasEquiv_le`).
+`IsCovariantDerivativeOn.exists_norm_le_mul_add_norm_holderL`, by induction on `j`. The norm bounds
+need an atlas with convex chart images, which may be assumed since the space and its norm, up to
+equivalence, do not depend on the atlas (`TauCeti.HolderSection.exists_norm_atlasEquiv_le`).
 
 The induction on `j`, the reduction to `C^{0,α}` for `Mult^j(TM, V)` and the independence of the
 connections follow the arguments for little Hölder sections in
@@ -58,6 +61,13 @@ corresponding statements are
 `TauCeti.HolderSection.mem_littleHolder_iff_forall_exists_hasParallelIncrementLE` and
 `TauCeti.HolderSection.forall_exists_hasParallelIncrementLE_iff_of_connections`.
 
+## Main definitions
+
+* `CovariantDerivative.totalCovariantDerivativeHolderL`: the total covariant derivative as a
+  bounded operator from `C^{k+1,α}` to `C^{k,α}` tensor fields.
+* `CovariantDerivative.iteratedCovariantDerivativeHolderL`: the `j`-th covariant derivative as a
+  bounded operator from `C^{k+j,α}` sections to `C^{k,α}` tensor fields.
+
 ## Main results
 
 * `CovariantDerivative.memHolderSection_totalCovariantDerivative`: the total covariant derivative
@@ -66,7 +76,18 @@ corresponding statements are
   derivative maps `C^{k+j,α}` sections to `C^{k,α}` tensor fields.
 * `CovariantDerivative.memHolderSection_totalCovariantDerivative_iff` and
   `CovariantDerivative.memHolderSection_iteratedCovariantDerivative_iff`: these derivatives detect
-  Hölder regularity.
+  Hölder regularity. In `CovariantDerivative.memHolderSection_succ_iff_totalCovariantDerivative` and
+  `CovariantDerivative.memHolderSection_add_iff_iteratedCovariantDerivative` the differentiability
+  of the section is part of the characterization instead of a hypothesis.
+* `CovariantDerivative.iteratedCovariantDerivativeHolderL_succ` and
+  `CovariantDerivative.norm_iteratedCovariantDerivativeHolderL_zero`: the recursion of the bounded
+  operators, which starts with an isometry.
+* `CovariantDerivative.norm_eq_norm_of_toSection_eq_totalCovariantDerivative`: the covariant
+  derivative of a tensor field for the induced connection has the norm of its total covariant
+  derivative.
+* `CovariantDerivative.exists_norm_le_mul_add_norm_totalCovariantDerivativeHolderL`: the norm of a
+  `C^{k+1,α}` tensor field is bounded by its fibre norms and the norm of its total covariant
+  derivative.
 * `CovariantDerivative.exists_norm_le_mul_norm_of_toSection_eq_iteratedCovariantDerivative`: the
   `j`-th covariant derivative is bounded from `C^{k+j,α}` to `C^{k,α}`.
 * `TauCeti.FiniteBundleAtlas.memHolderSection_iff_contMDiff_and_exists_hasParallelIncrementLE`:
@@ -113,29 +134,93 @@ variable [FiniteDimensional ℝ F] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)]
 
 variable {A}
 
-/-- The case of an atlas with convex chart images of
-`CovariantDerivative.memHolderSection_totalCovariantDerivative`. -/
-private theorem memHolderSection_totalCovariantDerivative_of_convex
-    (hconv : ∀ i, Convex ℝ (A.image i : Set E)) (hα : α ≤ 1)
-    {B : ∀ x : M, ContinuousMultilinearMap ℝ (fun _ : Fin j ↦ TangentSpace 𝓘(ℝ, E) x) (V x)}
-    (hB : (A.tangentMultilinear j).MemHolderSection (k + 1) α B) :
-    (A.tangentMultilinear (j + 1)).MemHolderSection k α
-      (totalCovariantDerivative covT cov j B) := by
+omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)]
+  [ContMDiffCovariantDerivative covT ∞] [ContMDiffCovariantDerivative cov ∞] in
+/-- The chart images of the atlas of `Mult^j(TM, V)`-valued one-forms are those of the atlas of
+`Mult^(j+1)(TM, V)`. -/
+private theorem image_tangentHom_tangentMultilinear (i : Fin A.n) :
+    (A.tangentMultilinear j).tangentHom.image i = (A.tangentMultilinear (j + 1)).image i := by
+  simp [(A.tangentMultilinear j).image_tangentHom i]
+
+omit [FiniteDimensional ℝ F] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)]
+  [ContMDiffCovariantDerivative covT ∞] [ContMDiffCovariantDerivative cov ∞] in
+/-- In each chart, the reading of the covariant derivative `∇B` of a section `B` of
+`Mult^j(TM, V)`, for the induced connection, is the reading of the total covariant derivative of
+`B` curried in the first variable. -/
+private theorem coord_continuousMultilinearMap_eq
+    (B : ∀ x : M, ContinuousMultilinearMap ℝ (fun _ : Fin j ↦ TangentSpace 𝓘(ℝ, E) x) (V x))
+    (i : Fin A.n) {y : E} (hy : y ∈ (A.tangentMultilinear j).tangentHom.image i) :
+    (A.tangentMultilinear j).tangentHom.coord i (covT.continuousMultilinearMap (Fin j) cov B) y =
+      continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin (j + 1) ↦ E) F
+        ((A.tangentMultilinear (j + 1)).coord i (totalCovariantDerivative covT cov j B) y) := by
+  have hy' : y ∈ A.image i := by simpa [(A.tangentMultilinear j).image_tangentHom i] using hy
+  rw [coord_totalCovariantDerivative covT cov A B i hy', LinearIsometryEquiv.apply_symm_apply]
+
+omit [FiniteDimensional ℝ F] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)]
+  [ContMDiffCovariantDerivative covT ∞] [ContMDiffCovariantDerivative cov ∞] in
+/-- The curried and the uncurried total covariant derivative have the same Hölder regularity: they
+differ by a constant isometry in every chart. -/
+private theorem memHolderSection_tangentHom_iff_totalCovariantDerivative
+    {B : ∀ x : M, ContinuousMultilinearMap ℝ (fun _ : Fin j ↦ TangentSpace 𝓘(ℝ, E) x) (V x)} :
+    (A.tangentMultilinear j).tangentHom.MemHolderSection k α
+        (covT.continuousMultilinearMap (Fin j) cov B) ↔
+      (A.tangentMultilinear (j + 1)).MemHolderSection k α
+        (totalCovariantDerivative covT cov j B) := by
+  have himage := image_tangentHom_tangentMultilinear (A := A) (j := j)
+  set e := continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin (j + 1) ↦ E) F
+  refine ⟨fun h ↦ h.of_coord_eq_clm_apply (A := (A.tangentMultilinear j).tangentHom)
+    (B := A.tangentMultilinear (j + 1)) (fun i : Fin A.n ↦ i)
+    (fun i ↦ (himage i).ge)
+    (fun _ ↦ (e.symm : (E →L[ℝ] ContinuousMultilinearMap ℝ (fun _ : Fin j ↦ E) F) →L[ℝ]
+      ContinuousMultilinearMap ℝ (fun _ : Fin (j + 1) ↦ E) F)) fun i y hy ↦ ?_,
+    fun h ↦ h.of_coord_eq_clm_apply (A := A.tangentMultilinear (j + 1))
+    (B := (A.tangentMultilinear j).tangentHom) (fun i : Fin A.n ↦ i)
+    (fun i ↦ (himage i).le)
+    (fun _ ↦ (e : ContinuousMultilinearMap ℝ (fun _ : Fin (j + 1) ↦ E) F →L[ℝ]
+      E →L[ℝ] ContinuousMultilinearMap ℝ (fun _ : Fin j ↦ E) F))
+    fun i y hy ↦ coord_continuousMultilinearMap_eq covT cov B i hy⟩
+  rw [coord_continuousMultilinearMap_eq covT cov B i ((himage i).ge hy)]
+  exact (e.symm_apply_apply _).symm
+
+omit [FiniteDimensional ℝ F] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)]
+  [ContMDiffCovariantDerivative covT ∞] [ContMDiffCovariantDerivative cov ∞] in
+/-- The zeroth covariant derivative `∇⁰s` has the Hölder regularity of `s`: in every chart their
+readings differ by a constant isometry. -/
+private theorem memHolderSection_iteratedCovariantDerivative_zero_iff {s : ∀ x, V x} :
+    (A.tangentMultilinear 0).MemHolderSection k α (iteratedCovariantDerivative covT cov 0 s) ↔
+      A.MemHolderSection k α s := by
+  set e := continuousMultilinearCurryFin0 ℝ E F
+  refine ⟨fun h ↦ h.of_coord_eq_clm_apply (A := A.tangentMultilinear 0) (B := A)
+    (fun i : Fin A.n ↦ i)
+    (fun i ↦ (A.image_tangentMultilinear 0 i).ge)
+    (fun _ ↦ (e : ContinuousMultilinearMap ℝ (fun _ : Fin 0 ↦ E) F →L[ℝ] F)) fun i y hy ↦ ?_,
+    fun h ↦ h.of_coord_eq_clm_apply (A := A) (B := A.tangentMultilinear 0)
+    (fun i : Fin A.n ↦ i)
+    (fun i ↦ (A.image_tangentMultilinear 0 i).le)
+    (fun _ ↦ (e.symm : F →L[ℝ] ContinuousMultilinearMap ℝ (fun _ : Fin 0 ↦ E) F)) fun i y hy ↦
+      coord_iteratedCovariantDerivative_zero covT cov A s i
+        ((A.image_tangentMultilinear 0 i).le hy)⟩
+  rw [coord_iteratedCovariantDerivative_zero covT cov A s i hy]
+  exact (e.apply_symm_apply _).symm
+
+/-- **Hölder regularity is detected by the total covariant derivative.** For smooth connections and
+`α ≤ 1`, a section `B` of `Mult^j(TM, V)` has `C^{k+1,α}` readings if and only if it is
+differentiable and its total covariant derivative has `C^{k,α}` readings. -/
+theorem memHolderSection_succ_iff_totalCovariantDerivative (hα : α ≤ 1)
+    {B : ∀ x : M, ContinuousMultilinearMap ℝ (fun _ : Fin j ↦ TangentSpace 𝓘(ℝ, E) x) (V x)} :
+    (A.tangentMultilinear j).MemHolderSection (k + 1) α B ↔
+      MDifferentiable 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, ContinuousMultilinearMap ℝ (fun _ : Fin j ↦ E) F))
+        (fun x ↦ TotalSpace.mk' (ContinuousMultilinearMap ℝ (fun _ : Fin j ↦ E) F)
+          (E := fun y ↦ ContinuousMultilinearMap ℝ (fun _ : Fin j ↦ TangentSpace 𝓘(ℝ, E) y) (V y))
+          x (B x)) ∧
+        (A.tangentMultilinear (j + 1)).MemHolderSection k α
+          (totalCovariantDerivative covT cov j B) := by
   have := A.t2Space
   have hs : ContMDiffCovariantDerivative (covT.continuousMultilinearMap (Fin j) cov) (k + 1) :=
     mod_cast contMDiffCovariantDerivative_continuousMultilinearMap covT cov (k + 1)
-  have h := (covT.continuousMultilinearMap (Fin j) cov).isCovariantDerivativeOnUniv
-    |>.memHolderSection_tangentHom hs.contMDiff (A.tangentMultilinear j)
-      (fun i : Fin A.n ↦ by simpa only [image_tangentMultilinear] using hconv i) hα hB
-  -- The charts of both tensor atlases are those of `A`, so their index types are `Fin A.n`.
-  exact h.of_coord_eq_clm_apply (A := (A.tangentMultilinear j).tangentHom)
-    (B := A.tangentMultilinear (j + 1)) (fun i : Fin A.n ↦ i)
-    (fun i : Fin A.n ↦ by simp [(A.tangentMultilinear j).image_tangentHom i])
-    (fun _ ↦ ((continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin (j + 1) ↦ E) F).symm :
-      (E →L[ℝ] ContinuousMultilinearMap ℝ (fun _ : Fin j ↦ E) F) →L[ℝ]
-        ContinuousMultilinearMap ℝ (fun _ : Fin (j + 1) ↦ E) F))
-    fun i y hy ↦ coord_totalCovariantDerivative covT cov A B i
-      ((A.image_tangentMultilinear (j + 1) i).le hy)
+  rw [← memHolderSection_tangentHom_iff_totalCovariantDerivative]
+  exact (covT.continuousMultilinearMap (Fin j) cov).isCovariantDerivativeOnUniv
+    |>.memHolderSection_succ_iff hs.contMDiff (A.tangentMultilinear j) hα
 
 /-- **Hölder regularity of the total covariant derivative.** For smooth connections and `α ≤ 1`,
 the total covariant derivative maps sections of `Mult^j(TM, V)` with `C^{k+1,α}` readings to
@@ -144,15 +229,8 @@ theorem memHolderSection_totalCovariantDerivative (hα : α ≤ 1)
     {B : ∀ x : M, ContinuousMultilinearMap ℝ (fun _ : Fin j ↦ TangentSpace 𝓘(ℝ, E) x) (V x)}
     (hB : (A.tangentMultilinear j).MemHolderSection (k + 1) α B) :
     (A.tangentMultilinear (j + 1)).MemHolderSection k α
-      (totalCovariantDerivative covT cov j B) := by
-  -- Pass to an atlas with convex chart images.
-  have := A.t2Space
-  have := A.compactSpace
-  have := FiniteDimensional.proper_real E
-  obtain ⟨A', hconv⟩ :=
-    FiniteBundleAtlas.exists_forall_convex_image (E := E) (M := M) (F := F) (V := V)
-  exact (memHolderSection_totalCovariantDerivative_of_convex covT cov hconv hα
-    (hB.of_atlas _ (n := ∞) hα (mod_cast le_top))).of_atlas _ (n := ∞) hα (mod_cast le_top)
+      (totalCovariantDerivative covT cov j B) :=
+  ((memHolderSection_succ_iff_totalCovariantDerivative covT cov hα).1 hB).2
 
 /-- **Hölder regularity of the iterated covariant derivatives.** For smooth connections and
 `α ≤ 1`, the `j`-th covariant derivative of a section of `V` with `C^{k+j,α}` readings is a section
@@ -161,13 +239,7 @@ theorem memHolderSection_iteratedCovariantDerivative (hα : α ≤ 1) {s : ∀ x
     (hs : A.MemHolderSection (k + j) α s) :
     (A.tangentMultilinear j).MemHolderSection k α (iteratedCovariantDerivative covT cov j s) := by
   induction j generalizing k with
-  | zero =>
-    exact hs.of_coord_eq_clm_apply (A := A) (B := A.tangentMultilinear 0) (fun i : Fin A.n ↦ i)
-      (fun i ↦ (A.image_tangentMultilinear 0 i).le)
-      (fun _ ↦ ((continuousMultilinearCurryFin0 ℝ E F).symm :
-        F →L[ℝ] ContinuousMultilinearMap ℝ (fun _ : Fin 0 ↦ E) F))
-      fun i y hy ↦ coord_iteratedCovariantDerivative_zero covT cov A s i
-        ((A.image_tangentMultilinear 0 i).le hy)
+  | zero => exact (memHolderSection_iteratedCovariantDerivative_zero_iff covT cov).2 hs
   | succ j ih =>
     rw [iteratedCovariantDerivative_succ]
     exact memHolderSection_totalCovariantDerivative covT cov hα
@@ -183,22 +255,8 @@ theorem memHolderSection_totalCovariantDerivative_iff (hα : α ≤ 1)
       fun x ↦ TotalSpace.mk' (ContinuousMultilinearMap ℝ (fun _ : Fin j ↦ E) F) x (B x)) :
     (A.tangentMultilinear (j + 1)).MemHolderSection k α (totalCovariantDerivative covT cov j B) ↔
       (A.tangentMultilinear j).MemHolderSection (k + 1) α B := by
-  refine ⟨fun h ↦ ?_, memHolderSection_totalCovariantDerivative covT cov hα⟩
-  have := A.t2Space
-  have hs : ContMDiffCovariantDerivative (covT.continuousMultilinearMap (Fin j) cov) (k + 1) :=
-    mod_cast contMDiffCovariantDerivative_continuousMultilinearMap covT cov (k + 1)
-  refine ((covT.continuousMultilinearMap (Fin j) cov).isCovariantDerivativeOnUniv
-    |>.memHolderSection_tangentHom_iff hs.contMDiff (A.tangentMultilinear j) hα hB).1 ?_
-  -- The charts of both tensor atlases are those of `A`, so their index types are `Fin A.n`.
-  have hi (i : Fin A.n) : (A.tangentMultilinear j).tangentHom.image i = A.image i := by
-    simp [(A.tangentMultilinear j).image_tangentHom i]
-  exact h.of_coord_eq_clm_apply (A := A.tangentMultilinear (j + 1))
-    (B := (A.tangentMultilinear j).tangentHom) (fun i : Fin A.n ↦ i)
-    (fun i : Fin A.n ↦ by simp [(A.tangentMultilinear j).image_tangentHom i])
-    (fun _ ↦ ((continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin (j + 1) ↦ E) F) :
-        ContinuousMultilinearMap ℝ (fun _ : Fin (j + 1) ↦ E) F →L[ℝ]
-      (E →L[ℝ] ContinuousMultilinearMap ℝ (fun _ : Fin j ↦ E) F)))
-    fun (i : Fin A.n) y hy ↦ by simp [coord_totalCovariantDerivative covT cov A B i ((hi i).le hy)]
+  refine ⟨fun h ↦ (memHolderSection_succ_iff_totalCovariantDerivative covT cov hα).2 ⟨hB, h⟩,
+    memHolderSection_totalCovariantDerivative covT cov hα⟩
 
 /-- **The iterated covariant derivatives detect Hölder regularity.** For smooth connections and
 `α ≤ 1`, a `Cʲ` section of `V` is of class `C^{k+j,α}` if and only if its `j`-th covariant
@@ -209,12 +267,7 @@ theorem memHolderSection_iteratedCovariantDerivative_iff (hα : α ≤ 1) {s : �
       A.MemHolderSection (k + j) α s := by
   refine ⟨fun h ↦ ?_, memHolderSection_iteratedCovariantDerivative covT cov hα⟩
   induction j generalizing k with
-  | zero =>
-    exact h.of_coord_eq_clm_apply (A := A.tangentMultilinear 0) (B := A) (fun i : Fin A.n ↦ i)
-      (fun i ↦ (A.image_tangentMultilinear 0 i).ge)
-      (fun _ ↦ (continuousMultilinearCurryFin0 ℝ E F :
-        ContinuousMultilinearMap ℝ (fun _ : Fin 0 ↦ E) F →L[ℝ] F))
-      fun i y hy ↦ by simp [coord_iteratedCovariantDerivative_zero covT cov A s i hy]
+  | zero => exact (memHolderSection_iteratedCovariantDerivative_zero_iff covT cov).1 h
   | succ j ih =>
     have hn (l : ℕ) : (l : WithTop ℕ∞) ≤ (∞ : WithTop ℕ∞) := mod_cast le_top
     -- The `j`-th covariant derivative of the `C^{j+1}` section `s` is `C¹`.
@@ -230,6 +283,23 @@ theorem memHolderSection_iteratedCovariantDerivative_iff (hα : α ≤ 1) {s : �
         (hj'.mdifferentiable one_ne_zero)).1 h)
     rwa [add_right_comm, add_assoc] at this
 
+/-- **Hölder regularity is detected by the iterated covariant derivatives.** For smooth connections
+and `α ≤ 1`, a section `s` of `V` has `C^{k+j,α}` readings if and only if it is `Cʲ` and its `j`-th
+covariant derivative has `C^{k,α}` readings. This is
+`CovariantDerivative.memHolderSection_iteratedCovariantDerivative_iff` with the regularity `Cʲ` of
+`s` as part of the characterization. -/
+theorem memHolderSection_add_iff_iteratedCovariantDerivative (hα : α ≤ 1) {s : ∀ x, V x} :
+    A.MemHolderSection (k + j) α s ↔
+      ContMDiff 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) j (fun x ↦ TotalSpace.mk' F x (s x)) ∧
+        (A.tangentMultilinear j).MemHolderSection k α
+          (iteratedCovariantDerivative covT cov j s) := by
+  refine ⟨fun hs ↦ ⟨?_, memHolderSection_iteratedCovariantDerivative covT cov hα hs⟩,
+    fun ⟨hj, h⟩ ↦ (memHolderSection_iteratedCovariantDerivative_iff covT cov hα hj).1 h⟩
+  have hn : ((k + j : ℕ) : WithTop ℕ∞) ≤ ∞ := mod_cast le_top
+  have := IsManifold.of_le (I := 𝓘(ℝ, E)) (M := M) hn
+  have := ContMDiffVectorBundle.of_le (F := F) (E := V) (IB := 𝓘(ℝ, E)) hn
+  exact hs.contMDiff.of_le (mod_cast j.le_add_left k)
+
 /-! ### Norms -/
 
 open TauCeti.HolderSection
@@ -239,7 +309,7 @@ omit [FiniteDimensional ℝ F] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)]
 /-- The total covariant derivative of a tensor field `B` and the covariant derivative of `B` for
 the induced connection have the same Hölder norm: their readings correspond under the isometry which
 uncurries the first variable. -/
-private theorem norm_eq_norm_of_toSection_eq_totalCovariantDerivative
+theorem norm_eq_norm_of_toSection_eq_totalCovariantDerivative
     {B : ∀ x : M, ContinuousMultilinearMap ℝ (fun _ : Fin j ↦ TangentSpace 𝓘(ℝ, E) x) (V x)}
     {u : HolderSection (A.tangentMultilinear j).tangentHom k α}
     {v : HolderSection (A.tangentMultilinear (j + 1)) k α}
@@ -254,6 +324,20 @@ private theorem norm_eq_norm_of_toSection_eq_totalCovariantDerivative
       rw [hv, hu]
       exact coord_totalCovariantDerivative covT cov A B i
         ((A.image_tangentMultilinear (j + 1) i).le hy)).symm
+
+omit [FiniteDimensional ℝ F] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)]
+  [ContMDiffCovariantDerivative covT ∞] [ContMDiffCovariantDerivative cov ∞] in
+/-- The zeroth covariant derivative preserves the Hölder norm: in every chart the readings differ by
+a constant isometry. -/
+private theorem norm_eq_of_toSection_eq_iteratedCovariantDerivative_zero
+    {v : HolderSection A k α} {w : HolderSection (A.tangentMultilinear 0) k α}
+    (h : toSection w = iteratedCovariantDerivative covT cov 0 (toSection v)) : ‖w‖ = ‖v‖ :=
+  norm_eq_of_coord_eq_linearIsometryEquiv_apply (A := A) (B := A.tangentMultilinear 0)
+    (σ := fun i : Fin A.n ↦ i) Function.surjective_id (A.image_tangentMultilinear 0)
+    (fun _ ↦ (continuousMultilinearCurryFin0 ℝ E F).symm) fun i y hy ↦ by
+      rw [h]
+      exact coord_iteratedCovariantDerivative_zero covT cov A _ i
+        ((A.image_tangentMultilinear 0 i).le hy)
 
 /-- For an atlas with convex chart images, the norm of a `C^{k+1,α}` tensor field is equivalent to
 the supremum of its readings plus the norm of its total covariant derivative. -/
@@ -300,13 +384,7 @@ private theorem exists_norm_le_mul_add_of_iteratedCovariantDerivative_of_convex
   | zero =>
     subst hm
     refine ⟨1, fun w v hv ↦ ?_⟩
-    have h : ‖v‖ = ‖w‖ := norm_eq_of_coord_eq_linearIsometryEquiv_apply (A := A)
-      (B := A.tangentMultilinear 0) (σ := fun i : Fin A.n ↦ i) Function.surjective_id
-      (A.image_tangentMultilinear 0)
-      (fun _ ↦ (continuousMultilinearCurryFin0 ℝ E F).symm) fun i y hy ↦ by
-        rw [hv]
-        exact coord_iteratedCovariantDerivative_zero covT cov A _ i
-          ((A.image_tangentMultilinear 0 i).le hy)
+    have h : ‖v‖ = ‖w‖ := norm_eq_of_toSection_eq_iteratedCovariantDerivative_zero covT cov hv
     exact ⟨by rw [h, NNReal.coe_one, one_mul], fun B hB _ ↦ by
       rw [← h, NNReal.coe_one, one_mul]
       exact le_add_of_nonneg_left hB⟩
@@ -359,6 +437,126 @@ theorem exists_norm_le_mul_norm_of_toSection_eq_iteratedCovariantDerivative (hα
     _ ≤ _ := by
       gcongr
       exact h.trans (by gcongr; exact e.toContinuousLinearMap.le_opNorm w)
+
+/-! ### The iterated covariant derivatives as bounded operators -/
+
+/-- The total covariant derivative as a linear map `C^{k+1,α} → C^{k,α}`;
+`totalCovariantDerivativeHolderL` is its bounded form. -/
+private noncomputable def totalCovariantDerivativeHolder (hα : α ≤ 1) :
+    HolderSection (A.tangentMultilinear j) (k + 1) α →ₗ[ℝ]
+      HolderSection (A.tangentMultilinear (j + 1)) k α where
+  toFun w := HolderSection.ofSection
+    (totalCovariantDerivative covT cov j (HolderSection.toSection w))
+    (memHolderSection_totalCovariantDerivative covT cov hα (memHolderSection_toSection w))
+  map_add' w w' := HolderSection.ext <| funext fun x ↦ by
+    ext u
+    simp [(covT.continuousMultilinearMap (Fin j) cov).isCovariantDerivativeOnUniv.add
+      (HolderSection.mdifferentiableAt_toSection w x)
+      (HolderSection.mdifferentiableAt_toSection w' x)]
+  map_smul' c w := HolderSection.ext <| funext fun x ↦ by
+    ext u
+    simp [(covT.continuousMultilinearMap (Fin j) cov).isCovariantDerivativeOnUniv.smul_const c
+      (HolderSection.mdifferentiableAt_toSection w x)]
+
+private theorem toSection_totalCovariantDerivativeHolder (hα : α ≤ 1)
+    (w : HolderSection (A.tangentMultilinear j) (k + 1) α) :
+    HolderSection.toSection (totalCovariantDerivativeHolder covT cov hα w) =
+      totalCovariantDerivative covT cov j (HolderSection.toSection w) :=
+  HolderSection.toSection_ofSection _ _
+
+/-- **The total covariant derivative** as a bounded operator
+`C^{k+1,α}(Mult^j(TM, V)) → C^{k,α}(Mult^(j+1)(TM, V))`, for smooth connections and `α ≤ 1`. It
+sends an element to the total covariant derivative of its underlying section
+(`CovariantDerivative.toSection_totalCovariantDerivativeHolderL`). -/
+noncomputable def totalCovariantDerivativeHolderL (hα : α ≤ 1) :
+    HolderSection (A.tangentMultilinear j) (k + 1) α →L[ℝ]
+      HolderSection (A.tangentMultilinear (j + 1)) k α where
+  toLinearMap := totalCovariantDerivativeHolder covT cov hα
+  -- By the closed graph theorem it suffices that the readings at a point depend continuously on the
+  -- element. In a chart they are `d Bᵢ + Zᵢ Bᵢ`, up to a constant isometry.
+  cont := by
+    have := FiniteDimensional.completeSpace ℝ F
+    refine HolderSection.continuous_of_continuous_coord_chart (A := A.tangentMultilinear (j + 1))
+      (totalCovariantDerivativeHolder covT cov hα) fun i x hx ↦ ?_
+    have hy := (A.image_tangentMultilinear (j + 1) i).le
+      ((A.tangentMultilinear (j + 1)).mem_image.2 ⟨x, hx, rfl⟩)
+    have hy' := (A.image_tangentMultilinear j i).ge hy
+    have hcov := (covT.continuousMultilinearMap (Fin j) cov).isCovariantDerivativeOnUniv.mono
+      (subset_univ ((A.tangentMultilinear j).triv i).baseSet)
+    simp_rw [toSection_totalCovariantDerivativeHolder,
+      coord_totalCovariantDerivative covT cov A _ i hy,
+      hcov.coord_tangentHom_eq_fderiv_add_chartZeroOrder hy'
+        (HolderSection.mdifferentiableAt_toSection _ _)]
+    exact (LinearIsometryEquiv.continuous _).comp
+      ((HolderSection.continuous_fderiv_coord_toSection hy').add
+        ((ContinuousLinearMap.continuous _).comp (HolderSection.continuous_coord_toSection hy')))
+
+/-- The bounded operator is the total covariant derivative on the underlying sections. -/
+@[simp]
+theorem toSection_totalCovariantDerivativeHolderL (hα : α ≤ 1)
+    (w : HolderSection (A.tangentMultilinear j) (k + 1) α) :
+    HolderSection.toSection (totalCovariantDerivativeHolderL covT cov hα w) =
+      totalCovariantDerivative covT cov j (HolderSection.toSection w) :=
+  toSection_totalCovariantDerivativeHolder covT cov hα w
+
+/-- The `j`-th covariant derivative is a bounded operator on Hölder sections. -/
+private theorem exists_forall_toSection_eq_iteratedCovariantDerivative (hα : α ≤ 1) {m : ℕ}
+    (hm : m = k + j) :
+    ∃ T : HolderSection A m α →L[ℝ] HolderSection (A.tangentMultilinear j) k α,
+      ∀ w, HolderSection.toSection (T w) =
+        iteratedCovariantDerivative covT cov j (HolderSection.toSection w) := by
+  induction j generalizing k with
+  | zero =>
+    subst hm
+    let T : HolderSection A m α →ₗ[ℝ] HolderSection (A.tangentMultilinear 0) m α :=
+      { toFun w := HolderSection.ofSection
+          (iteratedCovariantDerivative covT cov 0 (HolderSection.toSection w))
+          (memHolderSection_iteratedCovariantDerivative covT cov hα (memHolderSection_toSection w))
+        map_add' w w' := HolderSection.ext <| funext fun x ↦ by ext u; simp
+        map_smul' c w := HolderSection.ext <| funext fun x ↦ by ext u; simp }
+    refine ⟨T.mkContinuous 1 fun w ↦ ?_, fun w ↦ HolderSection.toSection_ofSection _ _⟩
+    rw [one_mul]
+    exact (norm_eq_of_toSection_eq_iteratedCovariantDerivative_zero covT cov
+      (HolderSection.toSection_ofSection _ _)).le
+  | succ j ih =>
+    obtain ⟨T, hT⟩ := ih (k := k + 1) (by omega)
+    exact ⟨totalCovariantDerivativeHolderL covT cov hα ∘L T, fun w ↦ by
+      rw [ContinuousLinearMap.comp_apply, toSection_totalCovariantDerivativeHolderL, hT,
+        iteratedCovariantDerivative_succ]⟩
+
+/-- **The `j`-th covariant derivative** as a bounded operator
+`C^{m,α}(V) → C^{k,α}(Mult^j(TM, V))` for `m = k + j`, smooth connections and `α ≤ 1`. It sends an
+element to the `j`-th covariant derivative of its underlying section
+(`CovariantDerivative.toSection_iteratedCovariantDerivativeHolderL`), which determines it. The order
+`m` is a variable, so that it need not be written as a sum. -/
+noncomputable def iteratedCovariantDerivativeHolderL (hα : α ≤ 1) {m : ℕ} (hm : m = k + j) :
+    HolderSection A m α →L[ℝ] HolderSection (A.tangentMultilinear j) k α :=
+  (exists_forall_toSection_eq_iteratedCovariantDerivative covT cov hα hm).choose
+
+/-- The bounded operator is the `j`-th covariant derivative on the underlying sections. -/
+@[simp]
+theorem toSection_iteratedCovariantDerivativeHolderL (hα : α ≤ 1) {m : ℕ} (hm : m = k + j)
+    (w : HolderSection A m α) :
+    HolderSection.toSection (iteratedCovariantDerivativeHolderL covT cov hα hm w) =
+      iteratedCovariantDerivative covT cov j (HolderSection.toSection w) :=
+  (exists_forall_toSection_eq_iteratedCovariantDerivative covT cov hα hm).choose_spec w
+
+-- High priority: otherwise `Submodule.norm_coe` first rewrites the norm to that of the coercion.
+/-- The zeroth covariant derivative preserves the norm: it only reads a section as the rank-`0`
+tensor field of its values. -/
+@[simp high]
+theorem norm_iteratedCovariantDerivativeHolderL_zero (hα : α ≤ 1) {m : ℕ} (hm : m = k + 0)
+    (w : HolderSection A m α) : ‖iteratedCovariantDerivativeHolderL covT cov hα hm w‖ = ‖w‖ := by
+  cases hm
+  exact norm_eq_of_toSection_eq_iteratedCovariantDerivative_zero covT cov
+    (toSection_iteratedCovariantDerivativeHolderL covT cov hα rfl w)
+
+/-- The `(j+1)`-th covariant derivative is the total covariant derivative of the `j`-th. -/
+theorem iteratedCovariantDerivativeHolderL_succ (hα : α ≤ 1) {m : ℕ} (hm : m = k + (j + 1)) :
+    iteratedCovariantDerivativeHolderL (A := A) covT cov hα hm =
+      totalCovariantDerivativeHolderL covT cov hα ∘L
+        iteratedCovariantDerivativeHolderL covT cov hα (hm.trans (by omega) : m = k + 1 + j) :=
+  ContinuousLinearMap.ext fun w ↦ HolderSection.ext (by simp [iteratedCovariantDerivative_succ])
 
 end CovariantDerivative
 
@@ -479,14 +677,14 @@ theorem exists_forall_norm_iteratedCovariantDerivative_le_and_hasParallelIncreme
     have hj : (j : ℕ) ≤ k := Nat.lt_succ_iff.1 j.isLt
     obtain ⟨C₁, h₁⟩ := exists_norm_le_mul_norm_of_toSection_eq_iteratedCovariantDerivative
       (A := A) (j := j) (k := k - j) covT cov hα (Nat.sub_add_cancel hj).symm
-    obtain ⟨C₂, -, h₂⟩ := FiniteBundleAtlas.exists_forall_norm_coord_le_and_norm_le
+    obtain ⟨C₂, h₂⟩ := exists_forall_norm_toSection_le (k := k - j) (α := α)
       (F := ContinuousMultilinearMap ℝ (fun _ : Fin j ↦ E) F)
       (V := fun x ↦ ContinuousMultilinearMap ℝ (fun _ : Fin j ↦ TangentSpace 𝓘(ℝ, E) x) (V x))
-      (A.tangentMultilinear j)
+      (A := A.tangentMultilinear j)
     refine ⟨C₂ * C₁, fun w x ↦ ?_⟩
     obtain ⟨v, hv⟩ := hv j hj w
     rw [← hv, NNReal.coe_mul, mul_assoc]
-    exact h₂ _ _ (fun i y hy ↦ (norm_coord_toSection_le v i ⟨y, hy⟩).trans (h₁ w v hv)) x
+    exact (h₂ v x).trans (by gcongr; exact h₁ w v hv)
   choose C hC using hb
   obtain ⟨C', hC'⟩ := Finite.exists_le C
   obtain ⟨C₁, h₁⟩ := exists_norm_le_mul_norm_of_toSection_eq_iteratedCovariantDerivative
@@ -508,6 +706,52 @@ theorem exists_forall_norm_iteratedCovariantDerivative_le_and_hasParallelIncreme
     have := mul_le_mul_of_nonneg_left (h₁ w v hv) C₂.coe_nonneg
     have h0 : 0 ≤ C' * ‖w‖ := by positivity
     linarith
+
+/-- **One descending step.** For smooth connections and `α ≤ 1` there is `C` with
+`‖w‖_{C^{k+1,α}} ≤ C (S + ‖∇w‖_{C^{k,α}})` for every `C^{k+1,α}` section `w` of `Mult^j(TM, V)` with
+`‖w x‖ ≤ S` for all `x`, where `∇w` is the total covariant derivative. -/
+theorem _root_.CovariantDerivative.exists_norm_le_mul_add_norm_totalCovariantDerivativeHolderL
+    (covT : CovariantDerivative 𝓘(ℝ, E) E (TangentSpace 𝓘(ℝ, E) : M → Type _))
+    (cov : CovariantDerivative 𝓘(ℝ, E) F V)
+    [ContMDiffCovariantDerivative covT ∞] [ContMDiffCovariantDerivative cov ∞] {j : ℕ}
+    (hα : α ≤ 1) :
+    ∃ C : ℝ≥0, ∀ (w : HolderSection (A.tangentMultilinear j) (k + 1) α) (S : ℝ≥0),
+      (∀ x, ‖toSection w x‖ ≤ S) →
+        ‖w‖ ≤ C * (S + ‖totalCovariantDerivativeHolderL covT cov hα w‖) := by
+  -- Pass to an atlas with convex chart images, which leaves the underlying sections unchanged.
+  have := A.t2Space
+  have := A.compactSpace
+  have := FiniteDimensional.proper_real E
+  obtain ⟨A', hconv⟩ :=
+    FiniteBundleAtlas.exists_forall_convex_image (E := E) (M := M) (F := F) (V := V)
+  have hn (l : ℕ) : (l : WithTop ℕ∞) + 1 ≤ (∞ : WithTop ℕ∞) := mod_cast le_top
+  obtain ⟨C₀, h₀⟩ := exists_norm_atlasEquiv_le (A := A.tangentMultilinear j)
+    (B := A'.tangentMultilinear j) (k := k + 1) (n := ∞) hα (hn (k + 1))
+  obtain ⟨C₁, h₁⟩ := exists_norm_le_mul_add_of_totalCovariantDerivative_of_convex
+    (A := A') (j := j) (k := k) covT cov hconv hα
+  obtain ⟨c, hc, -⟩ := FiniteBundleAtlas.exists_forall_norm_coord_le_and_norm_le
+    (F := ContinuousMultilinearMap ℝ (fun _ : Fin j ↦ E) F)
+    (V := fun x ↦ ContinuousMultilinearMap ℝ (fun _ : Fin j ↦ TangentSpace 𝓘(ℝ, E) x) (V x))
+    (A'.tangentMultilinear j)
+  let e := atlasEquiv (A.tangentMultilinear (j + 1)) (A'.tangentMultilinear (j + 1)) k α hα (hn k)
+  refine ⟨C₀.toNNReal * (C₁ * (c + ‖e.toContinuousLinearMap‖₊)), fun w S hS ↦ ?_⟩
+  set v := totalCovariantDerivativeHolderL covT cov hα w
+  set w' := atlasEquiv (A.tangentMultilinear j) (A'.tangentMultilinear j) (k + 1) α hα
+    (n := ∞) (hn (k + 1)) w
+  have hw' : toSection w' = toSection w := toSection_atlasEquiv _ _ w
+  have hwn : ‖w'‖ ≤ C₁ * (c * S + ‖e v‖) :=
+    (h₁ w' (e v) (by
+      rw [toSection_atlasEquiv, hw', toSection_totalCovariantDerivativeHolderL])).2
+      (c * S) (by positivity) (hw' ▸ hc _ S hS)
+  have hev : ‖e v‖ ≤ ‖e.toContinuousLinearMap‖ * ‖v‖ := e.toContinuousLinearMap.le_opNorm v
+  push_cast
+  rw [mul_assoc]
+  refine (h₀ w).2.trans (mul_le_mul (Real.le_coe_toNNReal C₀) (hwn.trans ?_) (norm_nonneg _)
+    NNReal.zero_le_coe)
+  rw [mul_assoc]
+  gcongr
+  nlinarith [mul_nonneg c.coe_nonneg (norm_nonneg v), mul_nonneg (norm_nonneg
+    e.toContinuousLinearMap) S.coe_nonneg]
 
 /-- **The chart norm through the top covariant derivative.** For smooth connections `covT` and `cov`
 and `α ≤ 1`, there is `C` with `‖w‖_{C^{m,α}} ≤ C (B + ‖∇ʲw‖_{C^{k,α}})` for every `w ∈ C^{m,α}(V)`
