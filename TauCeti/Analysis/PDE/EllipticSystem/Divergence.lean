@@ -6,13 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.EllipticSystem.EnergyForm
+public import TauCeti.Analysis.Sobolev.W1p.Divergence.Basic
 import TauCeti.Analysis.Sobolev.W1p.Symmetry
-import TauCeti.MeasureTheory.Function.L2Space.Integral
 
 /-!
-# Divergence of a field of Sobolev functions
+# Divergence bound for zero-boundary Sobolev fields
 
-The trace of the gradient matrix defines a bounded map from componentwise W¹ᵖ to Lᵖ.
 For zero-boundary velocities the L² norm of the divergence is bounded by the gradient
 seminorm with constant one, independently of the dimension. This is the continuity
 bound for the pressure term in the Stokes equations.
@@ -24,55 +23,15 @@ derivative directions in the integrated products of diagonal entries.
 
 public section
 
-noncomputable section
-
 open MeasureTheory TopologicalSpace
-open scoped ENNReal RealInnerProductSpace
+open scoped RealInnerProductSpace
 
 namespace TauCeti.W1p
 
 open PDE
 
 variable {ι : Type*} [Fintype ι] {μ : Measure (EuclideanSpace ℝ ι)} [μ.IsAddHaarMeasure]
-  {Ω : Opens (EuclideanSpace ℝ ι)} {p : ℝ≥0∞} [Fact (1 ≤ p)]
-
-/-- Divergence as a continuous linear map on fields with components in W¹ᵖ. -/
-def divergenceL : (ι → W1p μ Ω p) →L[ℝ] Lp ℝ p (μ.restrict Ω) :=
-  ∑ i, (directionalGradientL (EuclideanSpace.basisFun ι ℝ i)).comp
-    (ContinuousLinearMap.proj i)
-
-/-- The divergence is the sum of the diagonal directional derivatives in Lᵖ. -/
-theorem divergenceL_apply (v : ι → W1p μ Ω p) :
-    divergenceL v = ∑ i, directionalGradientL (EuclideanSpace.basisFun ι ℝ i) (v i) := by
-  simp [divergenceL]
-
-/-- Almost everywhere the divergence is the trace of the gradient matrix. -/
-theorem coeFn_divergenceL (v : ι → W1p μ Ω p) :
-    ⇑(divergenceL v) =ᵐ[μ.restrict Ω] fun x ↦ ∑ i, gradient (v i) x i := by
-  rw [divergenceL_apply]
-  refine (Lp.coeFn_fun_finsetSum _ _).trans ?_
-  filter_upwards [ae_all_iff.2 fun i ↦ gradMatrix_ae_eq_directionalGradientL v (i, i)]
-    with x hx
-  exact Finset.sum_congr rfl fun i _ ↦ by simpa only [gradMatrix_apply] using (hx i).symm
-
-/-- Pairing a pressure with the divergence in L² gives the integral of their product. -/
-theorem inner_divergenceL (v : ι → W1p μ Ω 2)
-    (f : Lp ℝ 2 (μ.restrict (Ω : Set (EuclideanSpace ℝ ι)))) :
-    ⟪f, divergenceL v⟫ = ∫ x in Ω, (∑ i, gradient (v i) x i) * f x ∂μ := by
-  rw [L2.inner_eq_integral_mul (coeFn_divergenceL v)]
-  simp only [mul_comm]
-
-/-- The squared L² norms of the entries of the gradient matrix sum to the squared
-gradient seminorm of the field. -/
-theorem sum_norm_directionalGradientL_sq {κ : Type*} [Fintype κ]
-    (v : κ → W1p μ Ω 2) :
-    ∑ i, ∑ j, ‖directionalGradientL (EuclideanSpace.basisFun ι ℝ j) (v i)‖ ^ 2 =
-      ∑ i, ‖gradient (v i)‖ ^ 2 := by
-  rw [← setIntegral_sum_sq_gradMatrix v, integral_finsetSum, Fintype.sum_prod_type]
-  · simp only [sq, setIntegral_gradMatrix_mul_gradMatrix, real_inner_self_eq_norm_mul_norm]
-  · intro q _
-    simp only [sq]
-    exact integrableOn_gradMatrix_mul_gradMatrix v v q q
+  {Ω : Opens (EuclideanSpace ℝ ι)}
 
 /-- **Divergence bound for zero-boundary fields.** On any open set, the H¹ seminorm
 of a field in H¹₀ bounds the L² norm of its divergence with constant one. -/

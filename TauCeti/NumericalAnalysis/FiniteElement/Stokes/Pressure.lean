@@ -5,15 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.EllipticSystem.Divergence
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Projection
-import TauCeti.Analysis.InnerProductSpace.ObliqueProjection
+public import TauCeti.NumericalAnalysis.Galerkin.Stokes
 
 /-!
 # Pressure error for the Stokes equations
 
 For a conforming velocity test space and a continuous Lagrange pressure space with
-discrete inf-sup constant `0 < β ≤ 1`, the momentum error equation gives
+discrete inf-sup constant `0 < β ≤ 1`, assume the exact and discrete pressures have the
+same integral. Typically both are normalized to have zero mean. The momentum error
+equation then gives
 
 `β ‖p - pₕ‖₂ ≤ C h^r |p|_{Hʳ} + |ν| ‖∇(u - uₕ)‖₂`,
 
@@ -21,11 +22,10 @@ where `ν` is the viscosity. The result separates the approximation of the press
 the velocity error. It applies to both MINI (`r = 1`) and Taylor–Hood (`r = 2`) as soon
 as their respective stability and velocity estimates are available.
 
-Only the difference between the L² projection of the pressure and the discrete pressure
-needs a velocity lift. This difference has zero integral because the Lagrange projection
-preserves the integral. Using its orthogonality to the projection error lets us apply
-`TauCeti.mul_norm_le_norm_sub_add_of_inner_le`, the residual version of Kato's length
-exchange, without an extra copy of the best approximation error.
+The Lagrange L² projection `q` of `p` preserves its integral. Hence `q - pₕ` has zero
+integral and the discrete inf-sup condition supplies a velocity lift for this difference.
+Applying `TauCeti.mul_norm_sub_le_of_stokes_lift` with this lift counts the best
+approximation error only once.
 
 ## References
 
@@ -37,55 +37,12 @@ exchange, without an extra copy of the best approximation error.
 
 public section
 
-open MeasureTheory TopologicalSpace
+open MeasureTheory
 open scoped RealInnerProductSpace
 
 namespace TauCeti
 
 open PDE
-
-section Comparison
-
-variable {ι : Type*} [Fintype ι] {μ : Measure (EuclideanSpace ℝ ι)} [μ.IsAddHaarMeasure]
-  {Ω : Opens (EuclideanSpace ℝ ι)}
-
-/-- **Stokes pressure comparison.** Let `q` be the L² projection of the exact pressure `p`
-onto the trial space containing `ph`. A single zero-boundary velocity `v` lifting `q - ph`
-suffices to control the pressure error by the projection error and the gradient seminorm
-of the velocity error `e`. Only the momentum error equation tested at `v` is required. -/
-theorem mul_norm_sub_le_of_stokes_lift {Q : Submodule ℝ (W1p μ Ω 2)}
-    {p : Lp ℝ 2 (μ.restrict (Ω : Set (EuclideanSpace ℝ ι)))} {q ph : W1p μ Ω 2}
-    (hq : IsPivotProjection W1p.value.toLinearMap Q p q) (hph : ph ∈ Q)
-    {β ν : ℝ} (hβ : β ≤ 1) {e v : ι → W1p μ Ω 2} (hv : ∀ i, v i ∈ w1p0Submodule μ Ω 2)
-    (hn : √(∑ i, ‖W1p.gradient (v i)‖ ^ 2) ≤ ‖W1p.value (q - ph)‖)
-    (hl : β * ‖W1p.value (q - ph)‖ ^ 2 ≤ ⟪W1p.value (q - ph), W1p.divergenceL v⟫)
-    (hgal : ⟪p - W1p.value ph, W1p.divergenceL v⟫ =
-      ν * ∑ i, ⟪W1p.gradient (e i), W1p.gradient (v i)⟫) :
-    β * ‖p - W1p.value ph‖ ≤
-      ‖p - W1p.value q‖ + |ν| * √(∑ i, ‖W1p.gradient (e i)‖ ^ 2) := by
-  -- The discrete pressure difference is the pivot projection of the full error.
-  have hm : ‖W1p.value (q - ph)‖ ≤ ‖p - W1p.value ph‖ := by
-    apply norm_le_of_isPivotProjection (ι := W1p.value.toLinearMap) (S := Q)
-    refine ⟨Q.sub_mem hq.mem hph, fun {χ} hχ ↦ ?_⟩
-    simp only [map_sub, inner_sub_left, hq.inner_eq hχ]
-    rw [ContinuousLinearMap.coe_coe]
-  have hsum : |∑ i, ⟪W1p.gradient (e i), W1p.gradient (v i)⟫| ≤
-      √(∑ i, ‖W1p.gradient (e i)‖ ^ 2) * ‖W1p.value (q - ph)‖ := by
-    refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
-    refine (Finset.sum_le_sum fun i _ ↦ abs_real_inner_le_norm _ _).trans ?_
-    exact (Real.sum_mul_le_sqrt_mul_sqrt _ _ _).trans
-      (mul_le_mul_of_nonneg_left hn (Real.sqrt_nonneg _))
-  have hr : ⟪p - W1p.value ph, W1p.divergenceL v⟫ ≤
-      |ν| * √(∑ i, ‖W1p.gradient (e i)‖ ^ 2) * ‖W1p.value (q - ph)‖ := by
-    rw [hgal, mul_assoc]
-    refine (le_abs_self _).trans ?_
-    rw [abs_mul]
-    exact mul_le_mul_of_nonneg_left hsum (abs_nonneg _)
-  have h := mul_norm_le_norm_sub_add_of_inner_le (𝕜 := ℝ) hβ (by positivity) hm
-    ((W1p.norm_divergenceL_le hv).trans hn) hl hr
-  rwa [map_sub, sub_sub_sub_cancel_right] at h
-
-end Comparison
 
 namespace SimplicialMesh
 
@@ -127,7 +84,8 @@ theorem exists_mul_norm_sub_le_of_stokes_infSup (σ : ℝ) (s : ℕ) :
     simpa only [W1p.integralL_apply] using
       (M.setIntegral_value_eq_of_isPivotProjection hq).trans hmean
   obtain ⟨v, hv, hn, hl⟩ := hstable (q - ph) (Submodule.sub_mem _ hq.mem hph) hz
-  refine (mul_norm_sub_le_of_stokes_lift hq hph (min_le_right β 1)
+  rw [map_sub] at hn hl
+  refine (mul_norm_sub_le_of_stokes_lift (min_le_right β 1)
     (fun i ↦ (v i).property) hn ?_ (hgal v hv)).trans
       (add_le_add_left (happ M hσ hM k hk hs p q hq) _)
   rw [W1p.inner_divergenceL]

@@ -15,8 +15,8 @@ import TauCeti.NumericalAnalysis.FiniteElement.SobolevSeminorm
 /-!
 # L² projection onto continuous Lagrange functions
 
-The Stokes pressure has zero integral. Its best L² approximation in the entire continuous
-Lagrange space already satisfies this constraint, since constants are valid tests. We use
+When the Stokes pressure is normalized to zero mean, its best L² approximation in the
+entire continuous Lagrange space also has zero mean, since constants are valid tests. We use
 `TauCeti.PDE.IsPivotProjection` with the value map so the projected pressure remains available
 as a Sobolev function, as required for the discrete inf-sup condition.
 

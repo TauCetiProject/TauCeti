@@ -68,19 +68,31 @@ theorem norm_div_smul_add_div_smul {a b : E} (ha : a ≠ 0) (hb : b ≠ 0) :
   field_simp
   ring
 
-/-- **A residual bound using a single test vector.** Suppose `m` is no longer than the
-error `e` (for example, its orthogonal projection). If `‖z‖ ≤ ‖m‖`,
+/-- **A residual bound using a single test vector.** If `‖z‖ ≤ ‖m‖`,
 `β ‖m‖² ≤ Re ⟪m, z⟫` with `β ≤ 1` and `Re ⟪e, z⟫ ≤ δ ‖m‖` with `δ ≥ 0`, then
 `β ‖e‖ ≤ ‖e - m‖ + δ`. This version of the length exchange in Kato's principle allows
 a nonzero Galerkin residual. -/
 theorem mul_norm_le_norm_sub_add_of_inner_le {e m z : E} {β δ : ℝ}
-    (hβ : β ≤ 1) (hδ : 0 ≤ δ) (hm : ‖m‖ ≤ ‖e‖) (hz : ‖z‖ ≤ ‖m‖)
+    (hβ : β ≤ 1) (hδ : 0 ≤ δ) (hz : ‖z‖ ≤ ‖m‖)
     (hl : β * ‖m‖ ^ 2 ≤ re ⟪m, z⟫_𝕜) (hr : re ⟪e, z⟫_𝕜 ≤ δ * ‖m‖) :
     β * ‖e‖ ≤ ‖e - m‖ + δ := by
   by_cases hm0 : m = 0
   · rw [hm0, sub_zero]
     exact (mul_le_of_le_one_left (norm_nonneg _) hβ).trans (le_add_of_nonneg_right hδ)
   have hm' := norm_pos_iff.mpr hm0
+  rcases le_total ‖e‖ ‖m‖ with hme | hm
+  · rcases le_total β 0 with hβ₀ | hβ₀
+    · exact (mul_nonpos_of_nonpos_of_nonneg hβ₀ (norm_nonneg _)).trans (by positivity)
+    have h := (re_inner_le_norm (𝕜 := 𝕜) (m - e) z).trans
+      (mul_le_mul_of_nonneg_left hz (norm_nonneg _))
+    rw [inner_sub_left, map_sub, norm_sub_rev m e] at h
+    apply le_of_mul_le_mul_right _ hm'
+    rw [add_mul]
+    calc
+      β * ‖e‖ * ‖m‖ ≤ β * ‖m‖ ^ 2 := by rw [sq, ← mul_assoc]; gcongr
+      _ ≤ re ⟪m, z⟫_𝕜 := hl
+      _ ≤ ‖e - m‖ * ‖m‖ + δ * ‖m‖ :=
+        (sub_le_iff_le_add.mp h).trans (add_le_add_right hr _)
   have he := hm'.trans_le hm
   let a := ‖e‖ / ‖m‖
   let b := ‖m‖ / ‖e‖
