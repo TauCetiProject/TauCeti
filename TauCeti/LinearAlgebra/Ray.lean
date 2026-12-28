@@ -215,16 +215,15 @@ theorem Module.Ray.ite_neg_one_pow_smul_eq_self [IsDomain R] [IsTorsionFree R M]
 `(1 - t) • v + t • w` of the segment from `v` to `w`, with `t ∈ [0, 1]`, vanishes. -/
 theorem TauCeti.sameRay_neg_of_one_sub_smul_add_smul_eq_zero {v w : M} {t : R}
     (ht : t ∈ Set.Icc 0 1) (h : (1 - t) • v + t • w = 0) : SameRay R v (-w) := by
-  have h' : (1 - t) • v = t • -w := by rw [smul_neg, ← sub_eq_zero, sub_neg_eq_add, h]
-  rcases ht.1.eq_or_lt with rfl | ht₀
-  · -- For `t = 0` the hypothesis says `v = 0`.
-    simp only [sub_zero, one_smul, zero_smul] at h'
-    exact h' ▸ .zero_left _
-  rcases (sub_nonneg.2 ht.2).eq_or_lt with ht₁ | ht₁
-  · -- For `t = 1` the hypothesis says `-w = 0`.
-    rw [← ht₁, zero_smul, ← sub_eq_zero.1 ht₁.symm, one_smul] at h'
-    exact h' ▸ .zero_right _
-  · exact .inr (.inr ⟨1 - t, t, ht₁, ht₀, h'⟩)
+  -- Both `-v` and `w` are nonnegative multiples of `w - v`, as in Mathlib's
+  -- `sameRay_of_mem_segment`.
+  have hv : t • (w - v) = -v := by
+    rw [smul_sub, ← add_eq_zero_iff_eq_neg, ← h, sub_smul, one_smul]; abel
+  have hw : (1 - t) • (w - v) = w := by rw [sub_smul, one_smul, hv, sub_neg_eq_add, sub_add_cancel]
+  have := (SameRay.sameRay_nonneg_smul_left (R := R) (w - v) ht.1).nonneg_smul_right
+    (sub_nonneg.2 ht.2)
+  rw [hv, hw] at this
+  exact sameRay_neg_swap.1 this
 
 end Neg
 

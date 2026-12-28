@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.IsManifold.Basic
 public import TauCeti.Topology.VectorBundle.Section.Turaev
+import TauCeti.Analysis.Normed.Group.BallSphere
 import TauCeti.Geometry.Manifold.CoordinateBall
 
 /-!

@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.Instances.Real
 public import TauCeti.Geometry.Manifold.Morse.PoincareHopf
 public import TauCeti.Topology.VectorBundle.Section.Turaev
+import TauCeti.Analysis.Normed.Group.BallSphere
 import TauCeti.Geometry.Diffeomorphism.Diffeotopy.FiniteSubsetBall
 import TauCeti.Geometry.Manifold.VectorField.Zero.Removal
 
@@ -147,9 +148,8 @@ private theorem exists_ball_subset_inter (hd : 2 ≤ d) (i : ι) {U K : Set M} (
       IsLocalDiffeomorph (𝓡 d) (𝓡 d) 1 φ ∧ Injective φ ∧
         range φ ⊆ ball 0 1 ∩ B.toFun i ⁻¹' U ∧
           B.toFun i ⁻¹' criticalPoints I f ∩ ball 0 1 ⊆ φ '' ball 0 1 := by
-  have hdim : 1 < Module.rank ℝ (EuclideanSpace ℝ (Fin d)) := by
-    rw [← finrank_eq_rank, finrank_euclideanSpace_fin]
-    exact_mod_cast hd
+  have hdim : 1 < Module.rank ℝ (EuclideanSpace ℝ (Fin d)) :=
+    Module.one_lt_rank_of_one_lt_finrank (by rw [finrank_euclideanSpace_fin]; exact hd)
   set κ := B.toFun i
   have hκ : IsOpenEmbedding κ := B.isOpenEmbedding_toFun i
   obtain ⟨x, y, hxy, -⟩ := B.exists_inter_criticalPoints i

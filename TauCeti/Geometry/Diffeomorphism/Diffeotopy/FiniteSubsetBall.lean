@@ -61,9 +61,8 @@ theorem exists_isLocalDiffeomorph_subset_image_ball_of_isPreconnected {n : ℕ�
   have : IsManifold 𝓘(ℝ, E) m M := .of_le (le_self_add.trans hmn)
   -- An embedding `ψ` of the model space in `U`, sending `0` to some point of `U`.
   obtain ⟨x₀, hx₀⟩ := hU₀
-  obtain ⟨W, -, Θ, hWU, -⟩ := exists_diffeomorph_modelSpace_of_isInteriorPoint
-    (I := 𝓘(ℝ, E)) (n := m) (mod_cast le_top) BoundarylessManifold.isInteriorPoint
-    (hU.mem_nhds hx₀)
+  obtain ⟨W, -, Θ, hWU, -⟩ := exists_diffeomorph_modelSpace (I := 𝓘(ℝ, E)) (n := m)
+    (mod_cast le_top) x₀ (hU.mem_nhds hx₀)
   let ψ : E → M := Subtype.val ∘ Θ.symm
   have hψ : IsLocalDiffeomorph 𝓘(ℝ, E) 𝓘(ℝ, E) m ψ :=
     fun z ↦ (Θ.symm.isLocalDiffeomorph z).comp (hg := isLocalDiffeomorph_subtype_val _)

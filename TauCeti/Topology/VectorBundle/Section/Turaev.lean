@@ -55,8 +55,6 @@ three-ball.
 
 ## Main results
 
-* `TauCeti.image_restrict_closedBall`: the open ball, seen inside the closed ball, has the same
-  image under the restriction of a map to the closed ball as under the map itself.
 * `TauCeti.VectorFieldClass.mk_eq_mk_iff`: equality of classes is the equivalence relation generated
   by `TauCeti.HomologousOffBall`.
 * `TauCeti.VectorFieldClass.mk_eq_mk_of_forall_notMem_iUnion_ball`: sections which agree outside
@@ -90,18 +88,6 @@ namespace TauCeti
 
 /-- The Euclidean space `ℝ³`. -/
 local notation "ℝ³" => EuclideanSpace ℝ (Fin 3)
-
-/-- The image of the open ball of radius `r` around `0`, written as a subset of the closed ball of
-radius `r` as in `TauCeti.HomologousOffBall`, under the restriction of a map `g` to the closed ball
-is the image of the open ball under `g`. -/
-theorem image_restrict_closedBall {G X : Type*} [SeminormedAddCommGroup G] (g : G → X) (r : ℝ) :
-    (fun z : closedBall (0 : G) r ↦ g z) '' {z | ‖(z : G)‖ < r} = g '' ball 0 r := by
-  ext x
-  constructor
-  · rintro ⟨z, hz, rfl⟩
-    exact ⟨z, mem_ball_zero_iff.2 hz, rfl⟩
-  · rintro ⟨z, hz, rfl⟩
-    exact ⟨⟨z, ball_subset_closedBall hz⟩, mem_ball_zero_iff.1 hz, rfl⟩
 
 section Relation
 
