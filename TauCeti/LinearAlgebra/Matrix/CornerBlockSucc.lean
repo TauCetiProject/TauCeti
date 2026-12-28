@@ -30,6 +30,10 @@ embedding `U(1) × U(m) → U(m + 1)`.
 
 ## Main results
 
+* `Matrix.fromBlocksFinSucc_zero_mul_fromBlocksFinSucc_zero`: with zeros in the rest of
+  the first row and column, `Matrix.fromBlocksFinSucc` multiplies blockwise, for rectangular
+  trailing blocks. `Matrix.cornerBlockSucc_eq_fromBlocksFinSucc`: `diag(c, B)` is the case of a
+  square block.
 * `Matrix.cornerBlockSucc_inj`: `diag(c, B)` determines `c` and `B`;
   `Matrix.submatrix_succ_succ_cornerBlockSucc`: removing its first row and column leaves `B`.
 * `Matrix.cornerBlockSucc_mul_cornerBlockSucc`, `Matrix.cornerBlockSucc_one`,
@@ -79,6 +83,16 @@ theorem fromBlocksFinSucc_succ_succ (i : Fin m) (j : Fin n) :
     fromBlocksFinSucc a row col A i.succ j.succ = A i j :=
   (rfl)
 
+/-- Block-diagonal matrices with a corner entry and a rectangular trailing block multiply
+blockwise. -/
+@[simp]
+theorem fromBlocksFinSucc_zero_mul_fromBlocksFinSucc_zero [NonUnitalNonAssocSemiring α]
+    {l : ℕ} (a b : α) (A : Matrix (Fin l) (Fin m) α) (B : Matrix (Fin m) (Fin n) α) :
+    fromBlocksFinSucc a 0 0 A * fromBlocksFinSucc b 0 0 B =
+      fromBlocksFinSucc (a * b) 0 0 (A * B) := by
+  refine ext_fin_succ ?_ (fun j ↦ ?_) (fun i ↦ ?_) (fun i j ↦ ?_) <;>
+    simp [Matrix.mul_apply, Fin.sum_univ_succ]
+
 end FromBlocksFinSucc
 
 variable {α : Type*} {m : ℕ}
@@ -92,6 +106,12 @@ and `B` on the indices `Fin.succ`. -/
 def cornerBlockSucc (c : α) (B : Matrix (Fin m) (Fin m) α) :
     Matrix (Fin (m + 1)) (Fin (m + 1)) α :=
   fromBlocksFinSucc c 0 0 B
+
+/-- `diag(c, B)` is the matrix assembled from the corner entry `c`, zeros in the rest of its first
+row and column, and the trailing block `B`. -/
+theorem cornerBlockSucc_eq_fromBlocksFinSucc (c : α) (B : Matrix (Fin m) (Fin m) α) :
+    cornerBlockSucc c B = fromBlocksFinSucc c 0 0 B :=
+  (rfl)
 
 /-- Defining formula for `Matrix.cornerBlockSucc` in terms of `Fin.cons`. -/
 theorem cornerBlockSucc_def (c : α) (B : Matrix (Fin m) (Fin m) α) :
@@ -140,8 +160,8 @@ end Zero
 theorem cornerBlockSucc_mul_cornerBlockSucc [NonUnitalNonAssocSemiring α] (c c' : α)
     (B B' : Matrix (Fin m) (Fin m) α) :
     cornerBlockSucc c B * cornerBlockSucc c' B' = cornerBlockSucc (c * c') (B * B') := by
-  refine ext_fin_succ ?_ (fun j ↦ ?_) (fun i ↦ ?_) (fun i j ↦ ?_) <;>
-    simp [Matrix.mul_apply, Fin.sum_univ_succ]
+  simp only [cornerBlockSucc_eq_fromBlocksFinSucc,
+    fromBlocksFinSucc_zero_mul_fromBlocksFinSucc_zero]
 
 /-- The block-diagonal matrix `diag(1, 1)` is the identity matrix. -/
 @[simp]

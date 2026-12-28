@@ -27,6 +27,15 @@ public section
 
 namespace ContinuousAlgHom
 
+/-- Coercing a continuous algebra homomorphism to a ring homomorphism through its
+underlying algebra homomorphism agrees with the direct coercion. -/
+@[simp, norm_cast]
+theorem toAlgHom_toRingHom {R A B : Type*} [CommSemiring R] [Semiring A] [TopologicalSpace A]
+    [Semiring B] [TopologicalSpace B] [Algebra R A] [Algebra R B] (f : A →A[R] B) :
+    ((f : A →ₐ[R] B) : A →+* B) = (f : A →+* B) := by
+  ext x
+  simp only [RingHom.coe_coe, ContinuousAlgHom.coe_coe]
+
 /-- The kernel of a continuous algebra homomorphism into a `T₁` space is closed. -/
 instance isClosed_ker {R A B : Type*} [CommSemiring R] [Semiring A] [TopologicalSpace A]
     [Semiring B] [TopologicalSpace B] [T1Space B] [Algebra R A] [Algebra R B] (f : A →A[R] B) :

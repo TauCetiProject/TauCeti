@@ -9,8 +9,7 @@ public import Mathlib.Probability.Distributions.Bernoulli
 public import TauCeti.Probability.Approximation.Poisson.LocalDependence
 import TauCeti.Data.Fin.PrefixCount
 import TauCeti.MeasureTheory.Constructions.Pi.Real
-import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
-import TauCeti.Probability.Distributions.Poisson.Basic
+import TauCeti.Probability.Approximation.Poisson.Zero
 import TauCeti.MeasureTheory.Constructions.Cylinder.Events
 import TauCeti.Probability.Independence.DisjointBlocks
 import TauCeti.Probability.Independence.Map
@@ -34,6 +33,9 @@ of `k` heads is close to `e^(-λ)`.
 
 * `TauCeti.Probability.headRunCount_eq_zero_iff`: there is no run exactly when no `k`
   consecutive tosses are heads.
+* `TauCeti.Probability.headRunCount_const_true`, `TauCeti.Probability.headRunCount_self`: the
+  count is `1` when all of `n ≥ 1` tosses are heads and `k ≤ n`, and for `k = n ≥ 1` it is the
+  indicator that all tosses are heads.
 * `TauCeti.Probability.tvDist_headRunCount_le`: the law of `W` is within
   `2 (1 - e^(-λ)) (λ (2k + 1) / (n - k + 1) + p^k)` of `Po(λ)` in `MeasureTheory.tvDist`.
 * `TauCeti.Probability.abs_measureReal_headRunCount_eq_zero_sub_exp_le`: the probability that no
@@ -131,6 +133,34 @@ theorem headRunCount_eq_zero_iff {k : ℕ} {y : Fin n → Bool} :
     obtain ⟨j, h1, h2, hj⟩ := h i hik
     rw [hy j h1 h2] at hj
     exact Bool.true_eq_false.mp hj
+
+/-- If all of `n ≥ 1` tosses are heads, they form one run, counted once for every `k ≤ n`. -/
+@[simp]
+theorem headRunCount_const_true [NeZero n] {k : ℕ} (hkn : k ≤ n) :
+    headRunCount k (fun _ : Fin n ↦ true) = 1 := by
+  rw [headRunCount_def, Finset.card_eq_one]
+  refine ⟨0, Finset.ext fun i ↦ ?_⟩
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton,
+    isHeadRunStart_iff, implies_true, Bool.true_eq_false, imp_false]
+  constructor
+  · rintro ⟨-, hi⟩
+    by_contra h0
+    have : (i : ℕ) ≠ 0 := fun h ↦ h0 (Fin.ext (by simpa using h))
+    exact hi ⟨(i : ℕ) - 1, by omega⟩ (by simp only; omega)
+  · rintro rfl
+    exact ⟨by simpa using hkn, fun j ↦ by simp⟩
+
+/-- In `n ≥ 1` tosses there is a run of at least `n` heads exactly when all tosses are heads, and
+then there is only one. -/
+@[simp]
+theorem headRunCount_self [NeZero n] (y : Fin n → Bool) :
+    headRunCount n y = if ∀ i, y i = true then 1 else 0 := by
+  split_ifs with h
+  · rw [funext h, headRunCount_const_true le_rfl]
+  · rw [headRunCount_eq_zero_iff]
+    intro i hi
+    obtain ⟨j, hj⟩ := not_forall.1 h
+    exact ⟨j, by omega, by omega, Bool.not_eq_true _ ▸ hj⟩
 
 /-! ### The run-start indicators -/
 
@@ -419,12 +449,8 @@ theorem abs_measureReal_headRunCount_eq_zero_sub_exp_le {k : ℕ} (hk : 1 ≤ k)
     |(Measure.pi fun _ : Fin n ↦ bernoulliMeasure true false p).real {y | headRunCount k y = 0} -
         Real.exp (-lam)| ≤
       (1 - Real.exp (-lam)) * (lam * (2 * k + 1) / (n - k + 1) + p ^ k) := by
-  set P := Measure.pi fun _ : Fin n ↦ bernoulliMeasure true false p
-  have h := abs_measureReal_sub_le_tvDist_div_two
-    (μ := P.map (headRunCount k)) (ν := poissonMeasure lam) (by simp) {0}
-  rw [map_measureReal_apply (measurable_of_finite _) (measurableSet_singleton 0),
-    poissonMeasure_real_singleton_zero] at h
-  refine h.trans ?_
+  refine (abs_measureReal_eq_zero_sub_exp_le_tvDist_div_two
+    (measurable_of_finite _).aemeasurable lam).trans ?_
   linarith [tvDist_headRunCount_le hk hkn p hlam]
 
 end TauCeti.Probability

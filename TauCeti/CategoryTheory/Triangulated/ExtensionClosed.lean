@@ -43,6 +43,20 @@ open Limits Pretriangulated ZeroObject
 variable {C : Type*} [Category* C] [HasZeroObject C] [HasShift C ℤ] [Preadditive C]
   [∀ n : ℤ, (shiftFunctor C n).Additive] [Pretriangulated C] (P : ObjectProperty C)
 
+/-- Extensions of objects of a nonempty class of zero objects by objects of `P` give
+exactly the isomorphism closure of `P`. -/
+theorem extensionProduct_of_le_isZero {Q : ObjectProperty C} [Q.Nonempty] (h : Q ≤ IsZero) :
+    P.extensionProduct Q = P.isoClosure := by
+  refine le_antisymm ?_ ?_
+  · intro X hX
+    obtain ⟨S, L, a, b, c, hT, hS, hL⟩ := (P.extensionProduct_iff Q X).1 hX
+    have : IsIso a := (Triangle.isZero₃_iff_isIso₁ _ hT).mp (h L hL)
+    exact prop_isoClosure hS a
+  · obtain ⟨Z, hZ⟩ := Q.exists_prop_of_nonempty
+    have : Q.ContainsZero := ⟨Z, h Z hZ, hZ⟩
+    rw [isoClosure_le_iff]
+    exact le_extensionProduct_left Q
+
 /-- A property of objects closed under extensions and isomorphisms is closed under binary
 products. -/
 instance (priority := 100) isClosedUnderBinaryProducts_of_isTriangulatedClosed₂

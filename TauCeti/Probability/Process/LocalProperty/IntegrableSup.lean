@@ -29,8 +29,7 @@ being càdlàg, these times form a localizing sequence as `n` runs through `ℕ`
 of a strongly progressive process is jointly measurable, so the bound gives its integrability.
 
 By right continuity and Fatou's lemma, a bound on `E‖X_ρ‖` over the stopping times `ρ ≤ t` with
-finitely many values holds for all stopping times `ρ ≤ t`. This covers processes, such as
-submartingales, for which only stopping times with countably many values are easily handled.
+finitely many values holds for all stopping times `ρ ≤ t`, so it is enough to have such a bound.
 
 ## Main statements
 

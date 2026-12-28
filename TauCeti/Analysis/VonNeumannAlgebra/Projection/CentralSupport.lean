@@ -81,6 +81,11 @@ theorem centralSupport_mem_commutant (M : VonNeumannAlgebra H) (a : H →L[ℂ] 
     M.centralSupport a ∈ M.commutant :=
   (mem_inf.1 (M.centralSupportProjection a).coe_mem).2
 
+/-- The central support of any operator in `M.commutant` lies in `M`. -/
+theorem centralSupport_commutant_mem (M : VonNeumannAlgebra H) (a : H →L[ℂ] H) :
+    M.commutant.centralSupport a ∈ M := by
+  simpa using M.commutant.centralSupport_mem_commutant a
+
 /-- The central support of any operator is a central projection of `M`. -/
 @[simp]
 theorem isCentralProjection_centralSupport (M : VonNeumannAlgebra H) (a : H →L[ℂ] H) :
@@ -191,6 +196,12 @@ theorem centralSupportProjection_eq_bot_iff {M : VonNeumannAlgebra H} {a : H →
 theorem centralSupport_eq_zero_iff {M : VonNeumannAlgebra H} {a : H →L[ℂ] H} :
     M.centralSupport a = 0 ↔ a = 0 :=
   ⟨fun h => by rw [← M.centralSupport_mul_self a, h, zero_mul], fun h => by simp [h]⟩
+
+/-- In a factor, every nonzero operator has central support `1`. -/
+theorem IsFactor.centralSupport_eq_one {M : VonNeumannAlgebra H} (hM : M.IsFactor)
+    {a : H →L[ℂ] H} (ha : a ≠ 0) : M.centralSupport a = 1 :=
+  (hM.isCentralProjection_iff.1 (M.isCentralProjection_centralSupport a)).resolve_left
+    (centralSupport_eq_zero_iff.not.2 ha)
 
 @[simp]
 theorem centralSupport_one (M : VonNeumannAlgebra H) : M.centralSupport 1 = 1 :=
