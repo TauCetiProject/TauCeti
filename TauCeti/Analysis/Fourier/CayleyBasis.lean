@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Distributions.Cauchy.CayleyAngle
 import TauCeti.Analysis.Complex.Coordinates
+import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.Fourier.Uniqueness
 import TauCeti.Probability.Distributions.Cauchy.Basic
 
@@ -62,22 +63,17 @@ theorem cayleyRational_def (n : ℤ) (x : ℝ) :
     cayleyRational n x = (√π : ℂ)⁻¹ * ((1 + I * x) ^ n / (1 - I * x) ^ (n + 1)) :=
   (rfl)
 
-private theorem one_add_I_mul_ne_zero (x : ℝ) : 1 + I * x ≠ 0 := by
-  simpa [mul_comm] using ofReal_add_mul_I_ne_zero one_ne_zero x
-
-private theorem one_sub_I_mul_ne_zero (x : ℝ) : 1 - I * x ≠ 0 := by
-  simpa [mul_comm] using ofReal_sub_mul_I_ne_zero one_ne_zero x
-
 /-- The functions `φ_n` are continuous: their denominators do not vanish on the line. -/
 @[fun_prop]
 theorem continuous_cayleyRational (n : ℤ) : Continuous (cayleyRational n) := by
   have h : cayleyRational n = fun x : ℝ ↦
       (√π : ℂ)⁻¹ * ((1 + I * x) ^ n / (1 - I * x) ^ (n + 1)) := funext (cayleyRational_def n)
+  have hsub (x : ℝ) : 1 - I * x ≠ 0 := ne_zero_of_re_pos (by simp)
   rw [h]
   refine continuous_const.mul (Continuous.div₀ ?_ ?_ fun x ↦
-    zpow_ne_zero _ (one_sub_I_mul_ne_zero x))
-  · exact Continuous.zpow₀ (by fun_prop) n fun x ↦ .inl (one_add_I_mul_ne_zero x)
-  · exact Continuous.zpow₀ (by fun_prop) (n + 1) fun x ↦ .inl (one_sub_I_mul_ne_zero x)
+    zpow_ne_zero _ (hsub x))
+  · exact Continuous.zpow₀ (by fun_prop) n fun x ↦ .inl (ne_zero_of_re_pos (by simp))
+  · exact Continuous.zpow₀ (by fun_prop) (n + 1) fun x ↦ .inl (hsub x)
 
 /-- Conjugation exchanges the functions of index `n` and `-n - 1`. -/
 theorem conj_cayleyRational (n : ℤ) (x : ℝ) :
@@ -98,16 +94,14 @@ theorem cayleyRational_eq_fourier (n : ℤ) (x : ℝ) :
         ((-1) ^ n * AddCircle.fourier n (cayleyAngle x : AddCircle (2 * π)) * (1 - I * x)⁻¹) := by
   have hexp : AddCircle.fourier n (cayleyAngle x : AddCircle (2 * π)) =
       (((x : ℂ) - I) / ((x : ℂ) + I)) ^ n := by
-    rw [AddCircle.fourier_coe_apply, ← exp_cayleyAngle_mul_I, ← exp_intCast_mul]
-    congr 1
-    push_cast
-    field_simp
-  have hxI : (x : ℂ) + I ≠ 0 := fun h ↦ by simpa using congrArg im h
+    rw [AddCircle.fourier_coe_two_pi, mul_assoc, Complex.exp_intCast_mul, exp_cayleyAngle_mul_I]
+  have hxI : (x : ℂ) + I ≠ 0 := add_I_ne_zero_of_im_nonneg (by simp)
+  have hsub : 1 - I * x ≠ 0 := ne_zero_of_re_pos (by simp)
   have hbase : -1 * (((x : ℂ) - I) / ((x : ℂ) + I)) = (1 + I * x) / (1 - I * x) := by
-    rw [← mul_div_assoc, div_eq_div_iff hxI (one_sub_I_mul_ne_zero x)]
+    rw [← mul_div_assoc, div_eq_div_iff hxI hsub]
     linear_combination (-2 * (x : ℂ)) * I_sq
   rw [cayleyRational_def, hexp, ← mul_zpow, hbase, div_zpow,
-    zpow_add_one₀ (one_sub_I_mul_ne_zero x), div_mul_eq_div_div, ← div_eq_mul_inv]
+    zpow_add_one₀ hsub, div_mul_eq_div_div, ← div_eq_mul_inv]
 
 /-- The squared modulus of `φ_n` is the density `1 / (π (1 + x ^ 2))` of the standard Cauchy
 distribution, for every `n`. -/
@@ -147,7 +141,7 @@ private theorem cauchyPDFReal_smul_fourier_mul (n : ℤ) (x : ℝ) (z : ℂ) :
   have hone : ((-1 : ℂ) ^ n) * (-1) ^ n = 1 := by
     rw [← mul_zpow, neg_one_mul, neg_neg, one_zpow]
   have hsq : (1 + I * x) * (1 - I * x) = 1 + (x : ℂ) ^ 2 := by
-    linear_combination (-(x : ℂ) ^ 2) * I_sq
+    simpa [mul_comm I] using Complex.ofReal_add_mul_I_mul_sub_mul_I 1 x
   have hconj : conj (cayleyRational n x) = (√π : ℂ)⁻¹ * ((-1) ^ n *
       AddCircle.fourier (-n) (cayleyAngle x : AddCircle (2 * π)) * (1 + I * x)⁻¹) := by
     simp only [cayleyRational_eq_fourier, AddCircle.fourier_neg, map_mul, map_inv₀, map_zpow₀,
@@ -157,14 +151,14 @@ private theorem cauchyPDFReal_smul_fourier_mul (n : ℤ) (x : ℝ) (z : ℂ) :
     push_cast
     simp [add_comm]
   rw [RCLike.inner_apply, hconj, real_smul, hpdf, mul_inv, ← hπ]
-  have h := one_sub_I_mul_ne_zero x
+  have h : 1 - I * x ≠ 0 := ne_zero_of_re_pos (by simp)
   linear_combination ((√π : ℂ)⁻¹ * (√π : ℂ)⁻¹ * (1 + I * x)⁻¹ *
     AddCircle.fourier (-n) (cayleyAngle x : AddCircle (2 * π)) * z) * (inv_mul_cancel₀ h - hone)
 
 /-- If `G` on the circle is read on the line, through the Cayley angle, as `(1 - i x) f(x)`, then up
 to the factor `π ^ (-1/2) (-1) ^ n` its Fourier coefficient of index `n` is the inner product of
 `φ_n` with `f` in `L²(ℝ)`. -/
-private theorem fourierCoeff_eq_inner_cayleyRationalLp (f : Lp ℂ 2 (volume : Measure ℝ))
+theorem fourierCoeff_eq_inner_cayleyRationalLp (f : Lp ℂ 2 (volume : Measure ℝ))
     {G : AddCircle (2 * π) → ℂ}
     (hG : ∀ᵐ x : ℝ, G (cayleyAngle x) = (1 - I * x) * f x) (n : ℤ) :
     AddCircle.fourierCoeff G n = (√π : ℂ)⁻¹ * (-1) ^ n * ⟪cayleyRationalLp n, f⟫_ℂ := by
@@ -186,9 +180,10 @@ theorem orthonormal_cayleyRationalLp : Orthonormal ℂ cayleyRationalLp := by
     (G := ((√π : ℂ)⁻¹ * (-1) ^ n) • ⇑(AddCircle.fourier n)) (by
       filter_upwards [coeFn_cayleyRationalLp n] with x hx
       rw [hx, cayleyRational_eq_fourier, Pi.smul_apply, smul_eq_mul]
+      have hsub : 1 - I * x ≠ 0 := ne_zero_of_re_pos (by simp)
       linear_combination (-((√π : ℂ)⁻¹ * (-1) ^ n *
         AddCircle.fourier n (cayleyAngle x : AddCircle (2 * π)))) *
-          mul_inv_cancel₀ (one_sub_I_mul_ne_zero x)) m
+          mul_inv_cancel₀ hsub) m
   rw [AddCircle.fourierCoeff_const_smul, AddCircle.fourierCoeff_fourier, Pi.single_apply,
     smul_eq_mul] at h
   split_ifs at h ⊢ with hmn
@@ -224,7 +219,7 @@ theorem span_cayleyRationalLp_closure_eq_top :
       (.of_forall fun x ↦ (ENNReal.ofReal_pos.2 (cauchyPDF_pos 0 one_ne_zero x)).ne')
   refine (Lp.eq_zero_iff_ae_eq_zero).2 ?_
   filter_upwards [hac (measurePreserving_coe_cayleyAngle.quasiMeasurePreserving.ae hzero)] with x hx
-  exact (mul_eq_zero.1 ((hG x).symm.trans hx)).resolve_left (one_sub_I_mul_ne_zero x)
+  exact (mul_eq_zero.1 ((hG x).symm.trans hx)).resolve_left (ne_zero_of_re_pos (by simp))
 
 /-- **The rational Hilbert basis of `L²(ℝ)`**, whose member of index `n : ℤ` is the class of
 `π ^ (-1/2) (1 + i x) ^ n / (1 - i x) ^ (n + 1)`. -/
