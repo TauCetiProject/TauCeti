@@ -60,6 +60,7 @@ that the extended coordinates of `c.adicBasis` take their values in `S_B`, and t
 * `TauCeti.Perfectoid.Chart.map_mem_SB`: the criterion for taking values in `S_B`.
 * `TauCeti.Perfectoid.Chart.extendToBMaxPlus_apply_mul_of_mem_SB`: the extensions are
   `S_B`-linear.
+* `TauCeti.Perfectoid.Chart.isRegular_algebraMap_E`: the image of `E` in `B⁺_max` is regular.
 * `TauCeti.Perfectoid.Chart.exists_frobenius_extendToBMaxPlus_eq`: the extension of
   `φ⁻¹ g φ` is the Frobenius conjugate of the extension of `g`.
 * `TauCeti.Perfectoid.Chart.extendedCoord_oneIndex_eq_self`: the extended retraction onto `S` is
@@ -387,6 +388,16 @@ theorem extendToBMaxPlus_mem_SB {g : Module.End c.S (WittVector p (PreTilt A p))
   c.map_extendToBMaxPlus_mem_SB hξ hE (AddMonoidHom.id _) (Set.mapsTo_id _)
     (fun a ↦ c.algebraMap_mem_SB ε (hg a)) y
 
+include hξ hE in
+/-- The image of `E` in `B⁺_max` is regular. -/
+theorem isRegular_algebraMap_E :
+    IsRegular (algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε) c.E) := by
+  obtain ⟨u, hu⟩ := hE
+  have h := isRegular_iff_mem_nonZeroDivisors.mpr
+    (BMaxPlus.algebraMap_xi_mem_nonZeroDivisors p ε hξ)
+  rw [← hu, map_mul] at h
+  exact (isRegular_mul_iff.mp h).1
+
 include hE in
 /-- The image of `φ(E)` in `A_max` is `p` times a unit. -/
 theorem associated_natCast_frobenius_E :
@@ -418,11 +429,12 @@ theorem inv_frobenius_E_mem_SB :
   exact c.algebraMap_mem_SB ε (c.frobenius_mem_S c.E_mem_S)
 
 /-- **Frobenius conjugates of an extension.** Every `S`-linear endomorphism `g` of `A_inf` has a
-Frobenius conjugate `g' = φ⁻¹ g φ`, again `S`-linear, whose extension to `B⁺_max` satisfies
-`φ ∘ g' = g ∘ φ`. -/
+Frobenius conjugate `g' = φ⁻¹ g φ`, again `S`-linear, and the extensions `ĝ`, `ĝ'` of `g`, `g'` to
+`B⁺_max` satisfy `φ ∘ ĝ' = ĝ ∘ φ`. -/
 theorem exists_frobenius_extendToBMaxPlus_eq (g : Module.End c.S (WittVector p (PreTilt A p))) :
-    ∃ g' : Module.End c.S (WittVector p (PreTilt A p)), ∀ y : BMaxPlus p ε,
-      BMaxPlus.frobenius p ε (c.extendToBMaxPlus hξ hE g' y) =
+    ∃ g' : Module.End c.S (WittVector p (PreTilt A p)),
+      (∀ a, frobeniusEquiv p (PreTilt A p) (g' a) = g (frobeniusEquiv p (PreTilt A p) a)) ∧
+      ∀ y : BMaxPlus p ε, BMaxPlus.frobenius p ε (c.extendToBMaxPlus hξ hE g' y) =
         c.extendToBMaxPlus hξ hE g (BMaxPlus.frobenius p ε y) := by
   let φ := frobeniusEquiv p (PreTilt A p)
   have hφ (s : c.S) (a : WittVector p (PreTilt A p)) : φ (s • a) = c.frobenius s • φ a := by
@@ -436,7 +448,7 @@ theorem exists_frobenius_extendToBMaxPlus_eq (g : Module.End c.S (WittVector p (
           RingEquiv.apply_symm_apply] }
   have hg' (a : WittVector p (PreTilt A p)) : φ (g' a) = g (φ a) := φ.apply_symm_apply _
   -- the difference of the two sides is additive, keeps `A_max` and vanishes on `A_inf`
-  refine ⟨g', fun y ↦ sub_eq_zero.mp (DFunLike.congr_fun
+  refine ⟨g', hg', fun y ↦ sub_eq_zero.mp (DFunLike.congr_fun
     (BMaxPlus.eq_zero_of_mapsTo_of_forall_algebraMap_eq_zero p ε
       (H := (BMaxPlus.frobenius p ε).toAddMonoidHom.comp
           (c.extendToBMaxPlus hξ hE g').toAddMonoidHom -

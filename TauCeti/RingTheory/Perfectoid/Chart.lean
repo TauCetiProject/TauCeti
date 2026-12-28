@@ -51,8 +51,11 @@ chart need not require `z` to be a nonunit, as this follows from the other condi
 
 * `TauCeti.Perfectoid.Chart.ext`: a chart is determined by its map, `e` and `A(X)`.
 * `TauCeti.Perfectoid.Chart.ker_fontaineTheta_eq_span_E`: `E` generates the kernel of `θ`, and
-  `TauCeti.Perfectoid.Chart.associated_E_xi_of_ker`: if `ξ` generates it too, `E` is a unit multiple
-  of `ξ`; `TauCeti.Perfectoid.Chart.associated_E_xi` is the case `A = O_C`.
+  `TauCeti.Perfectoid.Chart.associated_E_of_isDistinguished`: `E` is a unit multiple of every
+  distinguished element of the kernel.
+* `TauCeti.Perfectoid.Chart.associated_E_xi_of_fontaineTheta_xi_eq_zero`: if `θ(ξ) = 0`, then `E` is
+  a unit multiple of `ξ`; `TauCeti.Perfectoid.Chart.associated_E_xi` is the case of a primitive
+  `p`-th root of unity in a domain `A`, such as `O_C`.
 * `TauCeti.Perfectoid.Chart.associated_E_mul_frobeniusEquiv_symm_mu`: then `E φ⁻¹(μ)` is a unit
   multiple of `μ`.
 * `TauCeti.Perfectoid.Chart.ker_fontaineThetaShifted_eq_span_frobeniusEquiv_pow_E`,
@@ -445,10 +448,31 @@ theorem seriesMapS_surjective : Function.Surjective c.seriesMapS :=
 theorem seriesMapS_X : c.seriesMapS X = ⟨c.z, c.z_mem_S⟩ :=
   Subtype.ext c.seriesMap_X_eq_z
 
-/-- If `ξ` generates the kernel of Fontaine's map, then `E` is a unit multiple of `ξ`. -/
-theorem associated_E_xi_of_ker [IsDomain (PreTilt A p)] {ε : PreTilt A p}
-    (hker : RingHom.ker (fontaineTheta A p) = Ideal.span {xi p ε}) : Associated c.E (xi p ε) := by
-  rw [← Ideal.span_singleton_eq_span_singleton, ← c.ker_fontaineTheta_eq_span_E, hker]
+/-- `E` is a unit multiple of every distinguished element of the kernel of Fontaine's map. -/
+theorem associated_E_of_isDistinguished {x : WittVector p (PreTilt A p)}
+    (hx : fontaineTheta A p x = 0) (hd : x.IsDistinguished) : Associated c.E x := by
+  have hE : c.E ∈ RingHom.ker (fontaineTheta A p) :=
+    c.ker_fontaineTheta_eq_span_E ▸ Ideal.mem_span_singleton_self c.E
+  rw [← RingHom.mem_ker, c.ker_fontaineTheta_eq_span_E] at hx
+  obtain ⟨y, rfl⟩ := Ideal.mem_span_singleton'.mp hx
+  exact associated_unit_mul_right _ _ ((isDistinguished_mul_iff_of_coeff_zero_mem_jacobson
+    (coeff_zero_mem_jacobson_of_mem_ker_fontaineTheta hE) y).mp hd).1
+
+/-- If Fontaine's map kills `ξ`, then `E` is a unit multiple of `ξ`. -/
+theorem associated_E_xi_of_fontaineTheta_xi_eq_zero {ε : PreTilt A p}
+    (hξ : fontaineTheta A p (xi p ε) = 0) : Associated c.E (xi p ε) :=
+  c.associated_E_of_isDistinguished hξ <| ε.isDistinguished_xi <| by
+    simpa using (PreTilt.untilt_iterate_frobeniusEquiv_symm_pow ε 1).trans
+      (PreTilt.untilt_eq_one_of_fontaineTheta_xi_eq_zero hξ)
+
+/-- **`E` is a unit multiple of `ξ`.** For a domain `A`, for instance the valuation ring `O_C` of a
+complete perfectoid nonarchimedean field, and `ε ∈ A♭` such that the untilt of `ε ^ (1 / p)` is a
+primitive `p`-th root of unity, the element `E` of a chart is a unit multiple of the period `ξ`
+attached to `ε`. -/
+theorem associated_E_xi [IsDomain A] (ε : PreTilt A p)
+    (hε : IsPrimitiveRoot (PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt A p) p).symm ε)) p) :
+    Associated c.E (xi p ε) :=
+  c.associated_E_xi_of_fontaineTheta_xi_eq_zero (PreTilt.fontaineTheta_xi_eq_zero ε hε)
 
 /-- If `E` is a unit multiple of `ξ`, then `E φ⁻¹(μ)` is a unit multiple of `μ = ξ φ⁻¹(μ)`. -/
 theorem associated_E_mul_frobeniusEquiv_symm_mu {ε : PreTilt A p}
@@ -460,24 +484,5 @@ theorem associated_E_mul_frobeniusEquiv_symm_mu {ε : PreTilt A p}
 end Chart
 
 end Chart
-
-section PerfectoidField
-
-open scoped _root_.NormedField Valued
-
-variable {p : ℕ} [Fact p.Prime] {C : Type*} [NontriviallyNormedField C] [IsUltrametricDist C]
-  [CompleteSpace C] [IsPerfectoidTateRing p C] [Fact ¬IsUnit (p : 𝒪[C])]
-  [IsAdicComplete (Ideal.span {(p : 𝒪[C])}) 𝒪[C]] {f : ℕ}
-
-/-- **`E` is a unit multiple of `ξ`.** For the valuation ring `O_C` of a complete perfectoid
-nonarchimedean field and `ε ∈ O_C♭` such that the untilt of `ε ^ (1 / p)` is a primitive `p`-th
-root of unity, the element `E` of a chart is a unit multiple of the period `ξ` attached to `ε`. -/
-theorem Chart.associated_E_xi (c : Chart p 𝒪[C] f) (ε : PreTilt 𝒪[C] p)
-    (hε : IsPrimitiveRoot
-      (PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt 𝒪[C] p) p).symm ε)) p) :
-    Associated c.E (xi p ε) :=
-  (PreTilt.ker_fontaineTheta_eq_span_iff_associated_xi ε hε).mp c.ker_fontaineTheta_eq_span_E
-
-end PerfectoidField
 
 end TauCeti.Perfectoid

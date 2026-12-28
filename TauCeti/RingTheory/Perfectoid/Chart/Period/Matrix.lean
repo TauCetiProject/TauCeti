@@ -27,7 +27,10 @@ import TauCeti.RingTheory.Regular.Pair
 Let `c` be a chart in `A_inf = W(A♭)` (`TauCeti.Perfectoid.Chart`) with ring `S = c.S`, `z = c.z`
 and `E = c.E`, let `ε ∈ A♭` with `μ = [ε] - 1` and `τ = φ⁻¹(μ)`, and let `S_B ⊆ B⁺_max` be the ring
 `c.SB ε`. Let a monoid `G` act on `A` by ring endomorphisms; in the main example `A` is the ring of
-integers of `ℂ_p` and `G = Gal(PadicAlgCl p / ℚ_[p])`.
+integers of `ℂ_p` and `G = Gal(PadicAlgCl p / ℚ_[p])`. The results suppose that `ξ = xi p ε` is
+regular modulo `p` and that `E` is a unit multiple of `ξ`; both hold if `p ≠ 0` in `A` and `ξ`
+generates the kernel of `θ : A_inf → A` (`PreTilt.isSMulRegular_xi_of_ker`,
+`TauCeti.Perfectoid.Chart.associated_E_xi_of_fontaineTheta_xi_eq_zero`).
 
 A *period matrix* of height `h` is a square matrix `U` over `B⁺_max` that divides `(E τ) ^ h`, whose
 Frobenius is `v U F` with a unit `v` of `A_inf` and a matrix `F` over `S_B` that is left invertible
@@ -37,10 +40,11 @@ endomorphism of `A_inf` is applied to the coordinates of `y`. Such matrices aris
 invariant periods of crystalline lattices, and the vectors `x` over `A_inf` with `U y = E ^ h x` for
 some `y` over `S_B` are the candidates for the elements of the Breuil–Kisin module of the lattice.
 
-The main result is that these vectors form a free `S`-module whose rank is the size of `U`: there
-are a matrix `Q` over `A_inf` with `det Q ≠ 0` and a matrix `Z` over `S_B` with `U Z = E ^ h Q` such
-that the vectors in question are the `Q s` with `s` over `S`. Moreover `Q` controls the
-divisibility of the solutions `x` for which `y` is only defined over `B⁺_max`.
+The main result is that, if `A` is a valuation ring of rank one with `p ≠ 0` and `ξ` generates
+`ker θ`, these vectors form a free `S`-module whose rank is the size of `U`: there are a matrix `Q`
+over `A_inf` with `det Q ≠ 0` and a matrix `Z` over `S_B` with `U Z = E ^ h Q` such that the vectors
+in question are the `Q s` with `s` over `S`. Moreover `Q` controls the divisibility of the solutions
+`x` for which `y` is only defined over `B⁺_max`.
 
 For the proof, the solutions `w` of `U y = E ^ h w` obtained from solutions over `A_inf` by applying
 extended endomorphisms have bounded denominators: this holds in `A_max` because `U` divides a power
@@ -58,10 +62,13 @@ every `x`, so `l = 0`.
 
 ## Main results
 
-* `TauCeti.Perfectoid.Chart.IsPeriodMatrix.mulVec_injective`: a period matrix is injective on
-  vectors over `B⁺_max`.
-* `TauCeti.Perfectoid.Chart.IsPeriodMatrix.exists_isPeriodBasis`: every period matrix over a
-  `p`-adically complete valuation ring of rank one has a basis.
+* `TauCeti.Perfectoid.Chart.IsPeriodMatrix.mulVec_injective`: if `ξ` is regular modulo `p` and
+  `E` is a unit multiple of `ξ`, a period matrix is injective on vectors over `B⁺_max`.
+* `TauCeti.Perfectoid.Chart.IsPeriodMatrix.dvd_mulVec_extendToBMaxPlus_comp`: under the same
+  hypotheses, `E ^ h ∣ U y` implies `E ^ h ∣ U ĝ(y)` for the extension `ĝ` of an `S`-linear
+  endomorphism `g` of `A_inf`.
+* `TauCeti.Perfectoid.Chart.IsPeriodMatrix.exists_isPeriodBasis`: if `ξ` generates `ker θ`, every
+  period matrix over a `p`-adically complete valuation ring of rank one with `p ≠ 0` has a basis.
 * `TauCeti.Perfectoid.Chart.IsPeriodMatrix.exists_isPeriodBasis_padicComplexInt`: the case of
   `𝓞_ℂ_[p]` with the action of `Gal(PadicAlgCl p / ℚ_[p])`.
 
@@ -167,15 +174,6 @@ variable {c} {U : Matrix d d (BMaxPlus p ε)} {h : ℕ}
     Ideal.span {(p : WittVector p (PreTilt A p))}) (xi p ε))
   (hE : Associated c.E (xi p ε))
 
-include hξ hE in
-/-- The image of `E` in `B⁺_max` is regular. -/
-private theorem isRegular_algebraMap_E : IsRegular (ι c.E) := by
-  obtain ⟨u, hu⟩ := hE
-  have h1 := isRegular_iff_mem_nonZeroDivisors.mpr
-    (BMaxPlus.algebraMap_xi_mem_nonZeroDivisors p ε hξ)
-  rw [← hu, map_mul] at h1
-  exact (isRegular_mul_iff.mp h1).1
-
 namespace IsPeriodMatrix
 
 variable [DecidableEq d] {G : Type*} [Monoid G] [MulSemiringAction G A]
@@ -184,12 +182,22 @@ variable [DecidableEq d] {G : Type*} [Monoid G] [MulSemiringAction G A]
 
 include hU hξ hE
 
-/-- A period matrix is injective on vectors over `B⁺_max`. -/
+/-- If `E ^ h` divides `U y` for a period matrix `U` of height `h`, then it divides `U ĝ(y)` for the
+extension `ĝ` to `B⁺_max` of an `S`-linear endomorphism `g` of `A_inf`, applied to each
+coordinate. -/
+theorem dvd_mulVec_extendToBMaxPlus_comp (g : Module.End c.S (WittVector p (PreTilt A p)))
+    {y : d → BMaxPlus p ε} (hy : ∀ i, ι c.E ^ h ∣ (U *ᵥ y) i) (i : d) :
+    ι c.E ^ h ∣ (U *ᵥ (c.extendToBMaxPlus hξ hE g ∘ y)) i :=
+  hU.dvd_mulVec_comp g _ (c.extendToBMaxPlus_mapsTo hξ hE g) (c.extendToBMaxPlus_apply hξ hE g)
+    y hy i
+
+/-- If `ξ` is regular modulo `p` and `E` is a unit multiple of `ξ`, then a period matrix is
+injective on vectors over `B⁺_max`. -/
 theorem mulVec_injective : Function.Injective U.mulVec := by
   obtain ⟨W, hW⟩ := hU.exists_mul_eq
   refine mulVec_injective_of_mul_eq_smul_one (IsRegular.pow h ?_).left hW
   rw [map_mul]
-  exact (isRegular_algebraMap_E hξ hE).mul (isRegular_iff_mem_nonZeroDivisors.mpr
+  exact (c.isRegular_algebraMap_E hξ hE).mul (isRegular_iff_mem_nonZeroDivisors.mpr
     (BMaxPlus.algebraMap_frobeniusEquiv_symm_mu_mem_nonZeroDivisors p ε hξ))
 
 /-- One power `p ^ m` puts into the image of `A_max` all `w` with `U ĝ(y) = E ^ h w`, where `y`
@@ -264,9 +272,9 @@ private theorem exists_frobenius_preimage [IsDomain (PreTilt A p)]
     (fun b hb ↦ hτ b (by rwa [← map_pow]))
     (pow_mem (BMaxPlus.algebraMap_frobeniusEquiv_symm_mu_mem_nonZeroDivisors p ε hξ) h)
     (hU.mulVec_frobenius_eq_smul hξ hE hUF hx' hy hWx)
-  obtain ⟨g', hg'⟩ := c.exists_frobenius_extendToBMaxPlus_eq hξ hE g
-  choose w' hw' using hU.dvd_mulVec_comp g' _ (c.extendToBMaxPlus_mapsTo hξ hE g')
-    (c.extendToBMaxPlus_apply hξ hE g') y' fun i ↦ ⟨ι (x' i), by simp [hy']⟩
+  obtain ⟨g', -, hg'⟩ := c.exists_frobenius_extendToBMaxPlus_eq hξ hE g
+  choose w' hw' using hU.dvd_mulVec_extendToBMaxPlus_comp hξ hE g' (y := y')
+    fun i ↦ ⟨ι (x' i), by simp [hy']⟩
   refine ⟨x', y', w', g', hy', funext hw', fun i ↦ ?_⟩
   -- `ĝ` is linear over `S_B`, which contains the entries of `F` and `φ(E)`
   have hφE : BMaxPlus.frobenius p ε (ι c.E ^ h) ∈ c.SB ε := by
@@ -386,7 +394,7 @@ private theorem rank_solutions_le
     exact mul_left_comm _ _ _
   rw [← hinj.eq_iff, hsum, mulVec_zero]
   refine ⟨fun h0 ↦ funext fun k ↦ BMaxPlus.algebraMap_wittVector_injective p ε hξ
-    (((isRegular_algebraMap_E hξ hE).pow h).left ?_), fun h0 ↦ by rw [h0]; ext; simp⟩
+    (((c.isRegular_algebraMap_E hξ hE).pow h).left ?_), fun h0 ↦ by rw [h0]; ext; simp⟩
   simpa using congrFun h0 k
 
 /-- The solutions are saturated for `p`, so `z` is regular on the module of solutions modulo
@@ -492,9 +500,9 @@ private theorem exists_extendedCoord_span (hϖ : c.uniformizer ≠ 0)
     ∃ s : d → WittVector p (PreTilt A p), (p : BMaxPlus p ε) ^ N •
       (U *ᵥ (c.extendedCoord hξ hE hϖ i ∘ y)) = ι c.E ^ h • (ι ∘ (Q *ᵥ s)) := by
   rw [extendedCoord_def]
-  choose w hw using hU.dvd_mulVec_comp _ _ (c.extendToBMaxPlus_mapsTo hξ hE
-    (Algebra.linearMap c.S (WittVector p (PreTilt A p)) ∘ₗ (c.adicBasis hϖ).coord i))
-    (c.extendToBMaxPlus_apply hξ hE _) y fun j ↦ ⟨ι (x j), by simp [hy]⟩
+  choose w hw using hU.dvd_mulVec_extendToBMaxPlus_comp hξ hE
+    (Algebra.linearMap c.S (WittVector p (PreTilt A p)) ∘ₗ (c.adicBasis hϖ).coord i) (y := y)
+    fun j ↦ ⟨ι (x j), by simp [hy]⟩
   choose x' hx' using hN hy (funext hw)
   have hUx' : U *ᵥ ((p : BMaxPlus p ε) ^ N • (c.extendedCoord hξ hE hϖ i ∘ y)) =
       ι c.E ^ h • (ι ∘ x') := by
@@ -601,8 +609,8 @@ theorem IsPeriodMatrix.exists_isPeriodBasis (hU : c.IsPeriodMatrix hG U h v)
     (hker : RingHom.ker (fontaineTheta V p) = Ideal.span {xi p ε}) :
     ∃ Q Z, c.IsPeriodBasis U h Q Z := by
   have hξ := PreTilt.isSMulRegular_xi_of_ker hp hker
-  have hE := c.associated_E_xi_of_ker hker
   have hθξ := PreTilt.fontaineTheta_xi_eq_zero_of_ker hker
+  have hE := c.associated_E_xi_of_fontaineTheta_xi_eq_zero hθξ
   have hε : PreTilt.IsPrimitiveRootSystem ε :=
     ⟨PreTilt.untilt_eq_one_of_fontaineTheta_xi_eq_zero hθξ,
       PreTilt.untilt_frobeniusEquiv_symm_ne_one_of_ker hp hker⟩
