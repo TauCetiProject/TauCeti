@@ -98,23 +98,16 @@ theorem hom_app_app_smul (c : Connection D M) (V : S.Opens) (s : Γ(S, V)) (m : 
 end Relative
 
 variable (D) in
-/-- The derivation `D` as a map of sheaves of abelian groups. The sections of the unit module
-are the functions, on which `D` is defined. -/
-private def derivationHom : (𝟙_ X.Modules).presheaf ⟶ Ω.presheaf where
-  app U := AddCommGrpCat.ofHom (D.d (X := U))
-  naturality _ _ i := by
-    ext a
-    exact D.d_map i a
-
-variable (D) in
 /-- The map `a ↦ da ⊗ 1` of sheaves of abelian groups. -/
 private def unitHom : (𝟙_ X.Modules).presheaf ⟶ (Ω ⊗ 𝟙_ X.Modules).presheaf :=
-  derivationHom D ≫ (ρ_ Ω).inv.mapPresheaf
+  D.toPresheafHom ≫ (ρ_ Ω).inv.mapPresheaf
 
 private theorem unitHom_app (U : X.Opens) (a : Γ(X, U)) :
     (unitHom D).app (op U) a =
-      tmulRight Ω (L := 𝟙_ X.Modules) (1 : Γ(X, U)) (D.d (X := op U) a) :=
-  rightUnitor_inv_app_eq_tmulRight Ω _
+      tmulRight Ω (L := 𝟙_ X.Modules) (1 : Γ(X, U)) (D.d (X := op U) a) := by
+  change ((ρ_ Ω).inv.mapPresheaf.app (op U)) (D.toPresheafHom.app (op U) a) = _
+  rw [Derivation'.toPresheafHom_app]
+  exact rightUnitor_inv_app_eq_tmulRight Ω _
 
 variable (D) in
 /-- The connection `a ↦ da ⊗ 1` on the structure sheaf. -/

@@ -50,6 +50,8 @@ base scheme uses `AlgebraicGeometry.Scheme.Hom.relativeDifferentials` in
   `(Ω_{X/R} ⟶ M) ≃ M.Derivation R`, with `AlgebraicGeometry.Scheme.relativeDifferentials_hom_ext`
   the corresponding uniqueness statement.
 
+* `PresheafOfModulesOfCommRing.Derivation'.toPresheafHom`: the underlying additive map
+  from the structure sheaf.
 * `TauCeti.AlgebraicGeometry.globalDerivation R A`: the global
   component of a derivation on `Spec A`, viewed as an `R`-derivation of `A`.
 
@@ -209,6 +211,30 @@ lemma _root_.AlgebraicGeometry.Scheme.Modules.Hom.isoOfPreservesDifferentials_in
   hg U a
 
 end IsoOfPreservesDifferentials
+
+section
+
+open MonoidalCategory _root_.PresheafOfModulesOfCommRing
+
+variable {X : Scheme.{u}} {M : X.Modules} {F : X.Opensᵒᵖ ⥤ CommRingCat.{u}} {φ : F ⟶ X.presheaf}
+  (D : Derivation' (R := X.presheaf) M.val φ)
+
+/-- A derivation as an additive map from the underlying presheaf of the unit module. -/
+def _root_.PresheafOfModulesOfCommRing.Derivation'.toPresheafHom :
+    (𝟙_ X.Modules).presheaf ⟶ M.presheaf where
+  app U := AddCommGrpCat.ofHom (D.d (X := U))
+  naturality _ _ i := by
+    ext a
+    exact D.d_map i a
+
+/-- The additive map associated to a derivation acts on sections by that derivation. -/
+@[simp]
+lemma _root_.PresheafOfModulesOfCommRing.Derivation'.toPresheafHom_app
+    (U : X.Opensᵒᵖ) (a : X.presheaf.obj U) :
+    D.toPresheafHom.app U a = D.d a :=
+  (rfl)
+
+end
 
 open _root_.PresheafOfModulesOfCommRing in
 /-- Pull back the argument of a derivation to obtain a derivation into a pushforward

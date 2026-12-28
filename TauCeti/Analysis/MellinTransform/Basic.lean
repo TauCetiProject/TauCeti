@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.MellinTransform
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Topology.Instances.Real.TSupport
 
 /-!
@@ -33,6 +34,7 @@ substitution rescales the parameter, and multiplying the kernel by a complex pow
 
 ## Main results
 
+* `Complex.mellin_zero`: the Mellin transform of the zero function vanishes at every exponent.
 * `HasMellin.finsetSum`: finite sums preserve absolute convergence and transform term by term.
 * `HasMellin.comp_rpow`, `HasMellin.cpow_smul`: power substitutions and power weights transport
   both convergence and the value of the transform; `HasMellin.comp_sq` is the substitution
@@ -100,6 +102,8 @@ substitution rescales the parameter, and multiplying the kernel by a complex pow
   `(0, ∞)` with compact positive closed support `tsupport f ∩ Ioi 0` is Mellin convergent at every
   exponent, and the Mellin transform of any function with compact positive closed support is
   entire.
+* `IsCompact.exists_norm_mellin_le_mul_exp_of_tsupport_inter_Ioi`: compactness of
+  `tsupport f ∩ Ioi 0` gives a bound `C * exp (A * |Re s|)` for the Mellin transform at every `s`.
 * `ContinuousLinearMap.map_mellin`: continuous linear maps commute with convergent Mellin
   transforms.
 * `TauCeti.mellinConvergent_ofReal_of_support_inter_Ioi_subset_Icc`: a real function vanishing on
@@ -158,6 +162,11 @@ theorem HasMellin.cpow_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ 
 namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+
+/-- The Mellin transform of the zero function vanishes at every exponent. -/
+@[simp, to_fun (attr := simp) _root_.Complex.mellin_fun_zero]
+theorem _root_.Complex.mellin_zero (s : ℂ) : mellin (0 : ℝ → E) s = 0 := by
+  simp [mellin]
 
 /-- Functions that agree almost everywhere on `(0, ∞)` have the same Mellin transform,
 with the same convergence. -/
@@ -804,6 +813,37 @@ theorem IsCompact.differentiable_mellin_of_tsupport_inter_Ioi
   · rw [show mellin f = 0 from funext fun s ↦ integral_undef fun h ↦
       hf (MellinConvergent.locallyIntegrableOn (s := s) h)]
     exact differentiable_const 0
+
+/-- The Mellin transform of a function with compact positive closed support grows at most
+exponentially in `|Re s|`, uniformly in `Im s`. The bound holds even when the defining integral
+diverges, in which case its value is zero. -/
+theorem IsCompact.exists_norm_mellin_le_mul_exp_of_tsupport_inter_Ioi
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {f : ℝ → E}
+    (hc : IsCompact (tsupport f ∩ Ioi 0)) :
+    ∃ A C : ℝ, 0 ≤ A ∧ 1 ≤ C ∧ ∀ s : ℂ, ‖mellin f s‖ ≤ C * Real.exp (A * |s.re|) := by
+  obtain ⟨A, hA⟩ := hc.exists_bound_of_continuousOn
+    (Real.continuousOn_log.mono fun _ hx ↦ mem_compl_singleton_iff.mpr (mem_Ioi.mp hx.2).ne')
+  let C := ∫ u : ℝ, ‖f (Real.exp (-u))‖
+  refine ⟨|A|, max 1 C, abs_nonneg _, le_max_left _ _, fun s ↦ ?_⟩
+  by_cases hi : MellinConvergent f s
+  · have hi₀ := hi.locallyIntegrableOn.mellinConvergent_of_isCompact_tsupport_inter_Ioi hc 0
+    have hint : Integrable (fun u : ℝ ↦ f (Real.exp (-u))) := by
+      simpa using (TauCeti.mellinConvergent_iff_integrable_exp_smul f 0).mp hi₀
+    rw [TauCeti.mellin_eq_integral_exp_smul]
+    refine (norm_integral_smul_le_of_support_subset (K := Real.exp (|A| * |s.re|)) hint
+      Subset.rfl fun u hu ↦ ?_).trans ?_
+    · have hlog := hA _ ⟨subset_tsupport f (Function.mem_support.mpr hu),
+        mem_Ioi.mpr (Real.exp_pos (-u))⟩
+      rw [Real.log_exp, norm_neg, Real.norm_eq_abs] at hlog
+      rw [Complex.norm_exp, re_mul_ofReal, neg_re]
+      refine Real.exp_le_exp.mpr ((le_abs_self _).trans ?_)
+      rw [abs_mul, abs_neg, mul_comm]
+      exact mul_le_mul_of_nonneg_right (hlog.trans (le_abs_self A)) (abs_nonneg _)
+    · rw [mul_comm]
+      exact mul_le_mul_of_nonneg_right (le_max_right 1 C) (Real.exp_pos _).le
+  · rw [MellinConvergent, IntegrableOn] at hi
+    rw [mellin, integral_undef hi, norm_zero]
+    positivity
 
 /-- A continuous linear map commutes with the Mellin transform of a function whose Mellin
 transform converges. -/

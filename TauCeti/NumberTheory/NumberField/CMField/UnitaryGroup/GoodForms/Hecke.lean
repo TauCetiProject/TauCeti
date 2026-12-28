@@ -72,6 +72,20 @@ theorem commute_heckeAlgebraAwayFromLevel_residue_asAlgebraHom
   refine ((ρ j).commute_restrict_sphericalAction hpres (fun d ↦ ?_) a).symm
   exact (commute_of_mem_supportedOn_of_disjoint disjoint_compl_right hg d.property).map (ρ j)
 
+include hτ hw hconj in
+/-- The image of a residue group algebra element is stable under the simultaneous Hecke algebra
+away from the chosen places. -/
+theorem heckeAlgebraAwayFromLevel_apply_mem_range
+    (e : MonoidAlgebra R (∀ i, GL I (ResidueField ((w i).adicCompletionIntegers E))))
+    (T : (residueLevel E I w ⊥).heckeAlgebraAwayFromLevel
+      (supportedOn E I (⋃ i, {w i, (w i).conjPlace})ᶜ) ρ)
+    {y : invariants ((ρ j).comp (residueLevel E I w ⊥).subtype)}
+    (hy : y ∈ LinearMap.range (τ.asAlgebraHom e)) :
+    T.val j y ∈ LinearMap.range (τ.asAlgebraHom e) := by
+  obtain ⟨v, rfl⟩ := hy
+  rw [(commute_heckeAlgebraAwayFromLevel_residue_asAlgebraHom ρ τ hτ hw hconj T e).apply_apply]
+  exact LinearMap.mem_range_self _ _
+
 /-- The restriction of the simultaneous Hecke algebra to the image of a residue group algebra
 element on one of the level spaces. For a good-label idempotent, this acts on the good forms. -/
 noncomputable def heckeAlgebraAwayFromLevelOnResidueImage
@@ -84,11 +98,8 @@ noncomputable def heckeAlgebraAwayFromLevelOnResidueImage
     ((residueLevel E I w ⊥).heckeAlgebraAwayFromLevel
       (supportedOn E I (⋃ i, {w i, (w i).conjPlace})ᶜ) ρ).val).restrictEnd
     (LinearMap.range (τ.asAlgebraHom e)) fun T _ hx ↦ by
-      obtain ⟨v, rfl⟩ := hx
-      have h := commute_heckeAlgebraAwayFromLevel_residue_asAlgebraHom ρ τ hτ hw hconj T e
       simp only [AlgHom.comp_apply, Pi.evalAlgHom_apply, Subalgebra.val_apply]
-      rw [h.apply_apply]
-      exact LinearMap.mem_range_self _ _
+      exact heckeAlgebraAwayFromLevel_apply_mem_range ρ τ hτ hw hconj e T hx
 
 /-- The Hecke action on the image agrees with the action on the ambient level space. -/
 @[simp] theorem coe_heckeAlgebraAwayFromLevelOnResidueImage_apply

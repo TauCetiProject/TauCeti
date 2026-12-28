@@ -16,6 +16,9 @@ For a domain `R`, if the order of the period is coprime to `n`, every class kill
 `R⸨X⸩ˣ / q^ℤ` has a unique representative among the constant `n`-th roots of unity. This applies
 to every positive index for a uniformizer. Constant units inject whenever the period has nonzero
 order, and more generally whenever the period is trivial or nonconstant.
+
+For the period `X ^ M`, a monomial `a X ^ n` is trivial in the quotient exactly when `a = 1` and
+`M ∣ n`.
 -/
 
 public section
@@ -107,3 +110,28 @@ theorem pow_eq_one_iff_existsUnique_rootsOfUnity_periodQuotientConstants_eq
     rw [← map_pow, (mem_rootsOfUnity _ _).mp ζ.property, map_one]
 
 end Units
+
+namespace TauCeti.LaurentSeries
+
+variable {R : Type*} [CommSemiring R]
+
+/-- A monomial `a X ^ n` is a power of `X ^ M` exactly when `a = 1` and `M ∣ n`. -/
+theorem map_algebraMap_mul_unitX_zpow_mem_zpowers_iff [Nontrivial R] {M : ℕ} {a : Rˣ} {n : ℤ} :
+    Units.map (algebraMap R R⸨X⸩ : R →* R⸨X⸩) a * unitX ^ n ∈
+      Subgroup.zpowers (unitX ^ M : R⸨X⸩ˣ) ↔ a = 1 ∧ (M : ℤ) ∣ n := by
+  rw [Subgroup.mem_zpowers_iff]
+  constructor
+  · rintro ⟨k, hk⟩
+    replace hk : HahnSeries.single (M * k : ℤ) (1 : R) = HahnSeries.single n (a : R) := by
+      simpa [← zpow_natCast, ← zpow_mul, algebraMap_eq_C, -Units.val_zpow_eq_zpow_val]
+        using congrArg Units.val hk
+    have hn : (M : ℤ) * k = n := by
+      by_contra hne
+      have := congrArg (fun f ↦ HahnSeries.coeff f (M * k)) hk
+      simp [HahnSeries.coeff_single_of_ne hne] at this
+    subst hn
+    exact ⟨Units.ext (HahnSeries.single_injective _ hk).symm, dvd_mul_right _ _⟩
+  · rintro ⟨rfl, k, rfl⟩
+    exact ⟨k, by rw [map_one, one_mul, ← zpow_natCast, ← zpow_mul]⟩
+
+end TauCeti.LaurentSeries

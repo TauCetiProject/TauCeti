@@ -45,6 +45,8 @@ vertex, so statements on the vertex visited at a given step need the addresses.
   `TauCeti.PlaneTree.idxOf_contourAddresses_getD_vertices` and
   `TauCeti.PlaneTree.contour_getD_two_mul_sub` state this with the height function `H`: the first
   visit of the `i`-th vertex is at the step `2 * i - H_i`, where the contour equals `H_i`.
+* `TauCeti.PlaneTree.even_length_contourAddr_iff`: during the walk, the depth has the parity of the
+  number of steps.
 * `TauCeti.PlaneTree.isLeast_contour_Icc`: between two steps at which the walk visits `u` and `v`,
   the least value of the contour is the length of the longest common prefix of `u` and `v`, which
   is the depth of their most recent common ancestor.
@@ -92,6 +94,15 @@ namespace PlaneForest
       t.contourAddresses.map (i :: ·) ++ [] :: childContourAddresses ts (i + 1) := by
   rw [childContourAddresses]
 
+/-- Numbering the trees of a forest from `i + 1` instead of `i` adds `1` to the first letter of
+each nonroot address visited by the walk. -/
+theorem childContourAddresses_add_one (ts : PlaneForest α) (i : ℕ) :
+    childContourAddresses ts (i + 1) =
+      (childContourAddresses ts i).map (List.modifyHead (· + 1)) := by
+  induction ts generalizing i with
+  | nil => simp
+  | cons t ts ih => simp [ih (i + 1), Function.comp_def]
+
 end PlaneForest
 
 namespace PlaneTree
@@ -99,6 +110,13 @@ namespace PlaneTree
 @[simp] theorem contourAddresses_node (a : α) (ts : PlaneForest α) :
     (node a ts).contourAddresses = [] :: PlaneForest.childContourAddresses ts 1 := by
   rw [contourAddresses]
+
+/-- The walk around `node a (t :: ts)` starts at the root, goes around the first child `t`, and then
+goes around `node a ts`, whose children are numbered from `2` instead of `1`. -/
+theorem contourAddresses_node_cons (a : α) (t : PlaneTree α) (ts : PlaneForest α) :
+    (node a (t :: ts)).contourAddresses = [] :: t.contourAddresses.map (1 :: ·) ++
+      (node a ts).contourAddresses.map (List.modifyHead (· + 1)) := by
+  simp [PlaneForest.childContourAddresses_add_one ts 1]
 
 /-- The walk around a tree with one vertex stays at the root. -/
 @[simp] theorem contourAddresses_leaf (a : α) : (leaf a).contourAddresses = [[]] := by
@@ -333,6 +351,17 @@ theorem exists_sym2_contourAddr_eq (t : PlaneTree α) (i : ℕ) :
 theorem contourAddr_ne_contourAddr_add_one (t : PlaneTree α) {i : ℕ}
     (hi : i < 2 * (t.size - 1)) : t.contourAddr i ≠ t.contourAddr (i + 1) := by
   obtain ⟨j, hj⟩ | ⟨j, hj⟩ := t.contourAddr_add_one hi <;> simp [hj]
+
+/-- During the walk, the depth has the parity of the number of steps. The bound is needed: after its
+end, the walk stays at the root, also at odd steps. -/
+theorem even_length_contourAddr_iff (t : PlaneTree α) {i : ℕ} (hi : i ≤ 2 * (t.size - 1)) :
+    Even (t.contourAddr i).length ↔ Even i := by
+  induction i with
+  | zero => simp
+  | succ i ih =>
+    rw [Nat.even_add_one, ← ih (by omega)]
+    rcases t.length_contourAddr_add_one (i := i) (by omega) with h | h <;> rw [h] <;>
+      simp [Nat.even_add_one]
 
 /-- The walk around a tree with `n` edges visits the addresses `t.contourAddr i` for `i ≤ 2 * n`. -/
 theorem ofFn_contourAddr {t : PlaneTree α} {n : ℕ} (ht : t.size = n + 1) :
