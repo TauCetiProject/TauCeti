@@ -164,6 +164,15 @@ theorem mono {J' : Subgroup (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))} (hJ : J' ≤
   mul_ofFinite x u := h.mul_ofFinite x (Subgroup.inclusion hJ u)
   apply_ofReal := h.apply_ofReal
 
+/-- An adelic lift for the level `J` and the character `η` is an adelic lift with trivial character
+for every subgroup `J'` of `J` on which `η` is trivial. -/
+theorem mono_of_forall_eq_one {J' : Subgroup (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))} (hJ : J' ≤ J)
+    (hη : ∀ u : J, (u : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) ∈ J' → η u = 1)
+    (h : IsAdelicLift J η k f φ) : IsAdelicLift J' 1 k f φ := by
+  have h' := h.mono hJ
+  rwa [show η.comp (Subgroup.inclusion hJ) = 1 from
+    MonoidHom.ext fun u ↦ hη (Subgroup.inclusion hJ u) u.property] at h'
+
 /-- **A function with an adelic lift has level `J` and character `η`.** The covariance under `Γ_J`
 follows from the invariance of the lift under `GL₂(ℚ)` and its covariance under `J`. -/
 theorem mem_levelFunctions (h : IsAdelicLift J η k f φ) : f ∈ levelFunctions J η k := by

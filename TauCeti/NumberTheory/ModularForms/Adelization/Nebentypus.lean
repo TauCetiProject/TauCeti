@@ -36,6 +36,8 @@ trivial on `ℝ_{>0}`.
 
 * `TauCeti.AdelicGL2.mem_levelFunctions_iff_of_componentGroup_eq_map`: the functions of level `J`
   when the rational intersection of `J` is the image of a subgroup `Γ` of `SL₂(ℤ)`.
+* `TauCeti.AdelicGL2.lowerRightZMod_map_mapGL`: the lower-right character of `K₀(N)` at the finite
+  part of a matrix in `Γ₀(N)`.
 * `TauCeti.AdelicGL2.levelFunctions_level0`: the functions of level `K₀(N)` and character
   `levelCharacter N χ` are `functionCharSpace k χ`.
 * `TauCeti.AdelicGL2.mem_levelFunctions_level1_iff`: the functions of level `K₁(N)` and trivial
@@ -79,6 +81,17 @@ theorem levelCharacter_eq_one_of_mem_level1 (χ : (ZMod N)ˣ →* ℂˣ)
     levelCharacter N χ u = 1 := by
   rw [levelCharacter_apply, lowerRightZMod_eq_one_iff.mpr hu, map_one, inv_one]
 
+/-- At the finite part of a matrix `γ ∈ Γ₀(N)` the lower-right character of `K₀(N)` is the
+lower-right entry of `γ` modulo `N`. -/
+theorem lowerRightZMod_map_mapGL (γ : Gamma0 N)
+    (h : GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing ℤ ℚ))
+      (mapGL ℚ (γ : SL(2, ℤ))) ∈ level0 ℚ (Ideal.span {(N : ℤ)})) :
+    lowerRightZMod N ⟨_, h⟩ = (Gamma0Map N).toHomUnits γ := by
+  refine Units.ext ?_
+  rw [val_lowerRightZMod_of_eq_map N (γ := (γ : SL(2, ℤ)).toGL)
+    (by ext; simp [mapGL_coe_matrix]), MonoidHom.coe_toHomUnits, Gamma0Map_apply]
+  simp
+
 /-! ### Functions of level `K₀(N)` and `K₁(N)` -/
 
 section ComponentGroup
@@ -116,12 +129,7 @@ theorem levelFunctions_level0 (k : ℤ) (χ : (ZMod N)ˣ →* ℂˣ) :
   have hχ (δ : Gamma0 N) (h : GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing ℤ ℚ))
       (mapGL ℚ (δ : SL(2, ℤ))) ∈ level0 ℚ (Ideal.span {(N : ℤ)})) :
       ((levelCharacter N χ ⟨_, h⟩ : ℂˣ) : ℂ)⁻¹ = χ ((Gamma0Map N).toHomUnits δ) := by
-    have hd : lowerRightZMod N ⟨_, h⟩ = (Gamma0Map N).toHomUnits δ := by
-      refine Units.ext ?_
-      rw [val_lowerRightZMod_of_eq_map N (γ := (δ : SL(2, ℤ)).toGL)
-        (by ext; simp [mapGL_coe_matrix]), MonoidHom.coe_toHomUnits, Gamma0Map_apply]
-      simp
-    rw [levelCharacter_apply, hd, Units.val_inv_eq_inv_val, inv_inv]
+    rw [levelCharacter_apply, lowerRightZMod_map_mapGL, Units.val_inv_eq_inv_val, inv_inv]
   ext f
   rw [mem_levelFunctions_iff_of_componentGroup_eq_map (AdelicExamples.GL2.componentGroup_level0 N),
     mem_functionCharSpace_iff, Subtype.forall]
