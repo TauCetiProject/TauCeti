@@ -83,7 +83,8 @@ the equation `g' = g` for `𝔾ₘ` has no solution with `g(0) = 1`.
 * `TauCeti.HopfAlgebra.isIsomorphic_objEquiv_powerSeries`: over a `ℚ`-algebra, any two connections
   on the disc are isomorphic.
 * `TauCeti.HopfAlgebra.relativeLaurentSeriesDerivation_pointGauge_single_smul_mapValue`: the gauge
-  action of positive loops on connections with a pole, in terms of power series.
+  action of positive loops on connections with a pole, in terms of power series; the case without a
+  pole is `TauCeti.HopfAlgebra.relativeLaurentSeriesDerivation_pointGauge_mapValue`.
 * `TauCeti.HopfAlgebra.existsUnique_mapValue_eq_and_pointGauge_eq`: a gauge transformation over
   the punctured disc between regular connections extends uniquely to the disc.
 * `TauCeti.HopfAlgebra.isIsomorphic_objEquiv_mapValue_ofPowerSeriesAlg` and
@@ -272,6 +273,29 @@ theorem relativeLaurentSeriesDerivation_pointGauge_single_smul_mapValue (s : ℕ
   rw [_root_.smul_apply, _root_.smul_apply, smul_eq_mul, smul_eq_mul, map_mul,
     relativeLaurentSeriesDerivation_ofPowerSeriesAlg, Derivation.restrictScalars_apply]
 
+/-- The gauge action over the punctured disc extends the gauge action over the disc. -/
+theorem relativeLaurentSeriesDerivation_pointGauge_mapValue
+    (g : WithConv (H →ₐ[k] R⟦X⟧)) (A : Derivation k H (Bialgebra.CounitAlgebra k H R⟦X⟧)) :
+    (relativeLaurentSeriesDerivation k R).pointGauge
+        (AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) g)
+        (Derivation.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) A) =
+      Derivation.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k)
+        ((d⁄dX.restrictScalars k : Derivation k R⟦X⟧ R⟦X⟧).pointGauge g A) :=
+  (Derivation.mapValue_pointGauge _ _ _
+    (relativeLaurentSeriesDerivation_ofPowerSeriesAlg k R) g A).symm
+
+/-- Restriction of tangent vectors from the disc to the punctured disc commutes with change of
+coefficients along a `k`-algebra map `φ : R → S`. -/
+theorem mapValue_mapAlgHom_mapValue_ofPowerSeriesAlg {k H R S : Type*} [CommSemiring k]
+    [CommSemiring H] [_root_.Bialgebra k H] [Semiring R] [Algebra k R] [Semiring S] [Algebra k S]
+    (φ : R →ₐ[k] S) (A : Derivation k H (Bialgebra.CounitAlgebra k H R⟦X⟧)) :
+    Derivation.mapValue (HahnSeries.mapAlgHom φ)
+        (Derivation.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) A) =
+      Derivation.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k)
+        (Derivation.mapValue (PowerSeries.mapAlgHom φ) A) := by
+  rw [Derivation.mapValue_mapValue, HahnSeries.mapAlgHom_comp_ofPowerSeriesAlg,
+    Derivation.mapValue_mapValue]
+
 /-- The case of a `ℚ`-algebra in `exists_mapValue_eq_of_pointGauge_mapValue_eq`. -/
 private theorem exists_mapValue_eq_of_pointGauge_mapValue_eq_of_rat [Algebra ℚ R]
     {A A' : Derivation k H (Bialgebra.CounitAlgebra k H R⟦X⟧)} {g : WithConv (H →ₐ[k] R⸨X⸩)}
@@ -286,8 +310,7 @@ private theorem exists_mapValue_eq_of_pointGauge_mapValue_eq_of_rat [Algebra ℚ
   obtain ⟨u', hu', -⟩ := exists_pointGauge_eq_zero_and_positiveLoopEvalZero_eq A' 1
   have key {B} {v : WithConv (H →ₐ[k] R⟦X⟧)} (hv : (d⁄dX.restrictScalars k).pointGauge v B = 0) :
       D.pointGauge (AlgHom.mapValue ι v) (Derivation.mapValue ι B) = 0 := by
-    rw [← Derivation.mapValue_pointGauge (d⁄dX.restrictScalars k) ι D
-      (relativeLaurentSeriesDerivation_ofPowerSeriesAlg k R), hv, map_zero]
+    rw [relativeLaurentSeriesDerivation_pointGauge_mapValue, hv, map_zero]
   -- Between the horizontal trivialisations of `A` and `A'`, the loop `g` becomes constant.
   have hs : AlgHom.mapValue ι u' * g * (AlgHom.mapValue ι u)⁻¹ ∈
       D.pointGaugeStabilizer (H := H) 0 :=
@@ -314,16 +337,10 @@ private theorem exists_mapValue_eq_of_pointGauge_mapValue_eq [HasUniqueDiv R]
   let φ : R →ₐ[k] R ⊗[ℤ] ℚ := Algebra.TensorProduct.includeLeft
   have hφ : Function.Injective φ :=
     Algebra.TensorProduct.includeLeft_injective (algebraMap ℤ ℚ).injective_int
-  have hφι (B : Derivation k H (Bialgebra.CounitAlgebra k H R⟦X⟧)) :
-      Derivation.mapValue (HahnSeries.mapAlgHom φ)
-          (Derivation.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) B) =
-        Derivation.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k)
-          (Derivation.mapValue (PowerSeries.mapAlgHom φ) B) := by
-    rw [Derivation.mapValue_mapValue, HahnSeries.mapAlgHom_comp_ofPowerSeriesAlg,
-      Derivation.mapValue_mapValue]
   have hS := congrArg (Derivation.mapValue (HahnSeries.mapAlgHom φ)) hg
-  rw [Derivation.mapValue_pointGauge _ _ _ (relativeLaurentSeriesDerivation_mapAlgHom φ), hφι,
-    hφι] at hS
+  rw [Derivation.mapValue_pointGauge _ _ _ (relativeLaurentSeriesDerivation_mapAlgHom φ),
+    mapValue_mapAlgHom_mapValue_ofPowerSeriesAlg,
+    mapValue_mapAlgHom_mapValue_ofPowerSeriesAlg] at hS
   obtain ⟨q, hq⟩ := exists_mapValue_eq_of_pointGauge_mapValue_eq_of_rat hS
   obtain ⟨p, hp⟩ := (map_mem_range_positiveLoopToLoop_app_iff (f := CommAlgCat.ofHom φ) hφ).1
     ⟨q, (positiveLoopToLoop_app_apply k H (.of k (R ⊗[ℤ] ℚ)) q).trans
@@ -345,11 +362,9 @@ theorem existsUnique_mapValue_eq_and_pointGauge_eq [HasUniqueDiv R]
   obtain ⟨p, rfl⟩ := exists_mapValue_eq_of_pointGauge_mapValue_eq hg
   refine ⟨p, ⟨rfl, ?_⟩, fun q hq ↦
     AlgHom.mapValue_injective HahnSeries.ofPowerSeries_injective hq.1⟩
-  refine Derivation.eq_of_forall_mapValue_eq
-    (fun _ : Unit ↦ (HahnSeries.ofPowerSeriesAlg ℤ k : R⟦X⟧ →ₐ[k] R⸨X⸩))
-    (fun x y h ↦ HahnSeries.ofPowerSeries_injective (h ())) fun _ ↦ ?_
-  rw [Derivation.mapValue_pointGauge _ _ _ (relativeLaurentSeriesDerivation_ofPowerSeriesAlg k R),
-    hg]
+  refine Derivation.mapValue_injective (phi := HahnSeries.ofPowerSeriesAlg ℤ k)
+    HahnSeries.ofPowerSeries_injective ?_
+  rw [← relativeLaurentSeriesDerivation_pointGauge_mapValue, hg]
 
 end Punctured
 
@@ -655,6 +670,44 @@ theorem puncturedPullbackEquivalence_functor_map_snd [Algebra ℚ R]
     {x y : (F ⋙ regularToPuncturedGaugeGroupoid k H R) ⊡
       (F' ⋙ regularToPuncturedGaugeGroupoid k H R)} (f : x ⟶ y) :
     ((puncturedPullbackEquivalence F F').functor.map f).snd = f.snd :=
+  (rfl)
+
+/-- The inverse equivalence keeps the first component. -/
+@[simp]
+theorem puncturedPullbackEquivalence_inverse_obj_fst [Algebra ℚ R]
+    (y : (F ⋙ regularGaugeGroupoidFiber k H R) ⊡ (F' ⋙ regularGaugeGroupoidFiber k H R)) :
+    ((puncturedPullbackEquivalence F F').inverse.obj y).fst = y.fst :=
+  (rfl)
+
+/-- The inverse equivalence keeps the second component. -/
+@[simp]
+theorem puncturedPullbackEquivalence_inverse_obj_snd [Algebra ℚ R]
+    (y : (F ⋙ regularGaugeGroupoidFiber k H R) ⊡ (F' ⋙ regularGaugeGroupoidFiber k H R)) :
+    ((puncturedPullbackEquivalence F F').inverse.obj y).snd = y.snd :=
+  (rfl)
+
+/-- The inverse equivalence sends an element `g ∈ G(R)` to the isomorphism over the punctured disc
+given by `TauCeti.HopfAlgebra.puncturedIsoEquiv`: its extension to the disc has the value `g` at
+`t = 0`. -/
+@[simp]
+theorem puncturedPullbackEquivalence_inverse_obj_iso [Algebra ℚ R]
+    (y : (F ⋙ regularGaugeGroupoidFiber k H R) ⊡ (F' ⋙ regularGaugeGroupoidFiber k H R)) :
+    ((puncturedPullbackEquivalence F F').inverse.obj y).iso =
+      (puncturedIsoEquiv (F.obj y.fst) (F'.obj y.snd)).symm y.iso.hom :=
+  Iso.ext (rfl)
+
+/-- The inverse equivalence keeps the first component of a morphism. -/
+@[simp]
+theorem puncturedPullbackEquivalence_inverse_map_fst [Algebra ℚ R]
+    {x y : (F ⋙ regularGaugeGroupoidFiber k H R) ⊡ (F' ⋙ regularGaugeGroupoidFiber k H R)}
+    (f : x ⟶ y) : ((puncturedPullbackEquivalence F F').inverse.map f).fst = f.fst :=
+  (rfl)
+
+/-- The inverse equivalence keeps the second component of a morphism. -/
+@[simp]
+theorem puncturedPullbackEquivalence_inverse_map_snd [Algebra ℚ R]
+    {x y : (F ⋙ regularGaugeGroupoidFiber k H R) ⊡ (F' ⋙ regularGaugeGroupoidFiber k H R)}
+    (f : x ⟶ y) : ((puncturedPullbackEquivalence F F').inverse.map f).snd = f.snd :=
   (rfl)
 
 end Pullback

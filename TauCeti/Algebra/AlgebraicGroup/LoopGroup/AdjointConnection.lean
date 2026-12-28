@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.RegularConnection
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.Infinitesimal
 import TauCeti.Algebra.AlgebraicGroup.LoopGroup.LieAlgebra
-import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Basic
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Adjoint.Points
 import TauCeti.RingTheory.PowerSeries.Primitive
 import Mathlib.RingTheory.Flat.TorsionFree
 
@@ -34,16 +34,17 @@ of tangent vectors, for which the statements are about the coefficients of singl
 
 ## Main definitions
 
-* `TauCeti.HopfAlgebra.kerAdConnectionEquiv A`: the horizontal sections of `∇_ad` on the disc are
-  the elements of `Lie(G)(R)`, by evaluation at `t = 0`.
+* `Derivation.kerAdConnectionEquiv A`: over a `ℚ`-algebra `R`, the horizontal sections of `∇_ad` on
+  the disc are the elements of `Lie(G)(R)`, by evaluation at `t = 0`.
 
 ## Main results
 
-* `TauCeti.HopfAlgebra.existsUnique_adConnection_eq_and_mapValue_constantCoeff_eq`: the equation
-  `∇_ad x = y` with given initial value.
-* `TauCeti.HopfAlgebra.adConnection_derivative_surjective`: `∇_ad` is surjective on the disc.
+* `Derivation.existsUnique_adConnection_eq_and_mapValue_constantCoeff_eq`: over a `ℚ`-algebra, the
+  equation `∇_ad x = y` has exactly one solution with given initial value.
+* `Derivation.adConnection_derivative_surjective`: over a `ℚ`-algebra, `∇_ad` is surjective on the
+  disc.
 * `TauCeti.HopfAlgebra.adConnection_mem_range_mapValue_ofPowerSeriesAlg_iff`: over the punctured
-  disc, `∇_ad x` is regular exactly when `x` is.
+  disc, when `R` has no additive torsion, `∇_ad x` is regular exactly when `x` is.
 
 ## References
 
@@ -54,7 +55,7 @@ of tangent vectors, for which the statements are about the coefficients of singl
 
 public section
 
-open PowerSeries WithConv
+open TauCeti TauCeti.HopfAlgebra PowerSeries WithConv
 open scoped LaurentSeries TensorProduct
 
 universe u v w
@@ -62,25 +63,10 @@ universe u v w
 -- The coefficientwise `k`-algebra structure on Laurent series, as in `CommAlgCat.laurentSeries`.
 attribute [local instance 1100] HahnSeries.instAlgebra
 
-namespace TauCeti.HopfAlgebra
-
 variable {k : Type u} [CommRing k] {H : Type v} [CommRing H] [_root_.HopfAlgebra k H]
   {R : Type w} [CommRing R] [Algebra k R]
 
-section Disc
-
-/-- The adjoint action of a loop `u` intertwines the adjoint connections of `A` and of its gauge
-transform, here for `u` carrying `A` to the trivial connection. -/
-private theorem tangentDeriv_adRepresentation_of_pointGauge_eq_zero {B : Type*} [CommRing B]
-    [Algebra k B] (D : Derivation k B B) {A : Derivation k H (Bialgebra.CounitAlgebra k H B)}
-    {u : WithConv (H →ₐ[k] B)} (hu : D.pointGauge u A = 0)
-    (x : Derivation k H (Bialgebra.CounitAlgebra k H B)) :
-    D.tangentDeriv (Derivation.adRepresentation B
-        ((Bialgebra.CounitAlgebra.pointsMulEquiv k H B).symm u) x) =
-      Derivation.adRepresentation B ((Bialgebra.CounitAlgebra.pointsMulEquiv k H B).symm u)
-        (D.adConnection A x) := by
-  rw [Derivation.adRepresentation_apply, Derivation.adRepresentation_apply,
-    ← D.adConnection_pointGauge_adDerivation, hu, D.adConnection_zero]
+namespace Derivation
 
 /-- The case `A = 0` of `existsUnique_adConnection_eq_and_mapValue_constantCoeff_eq`. -/
 private theorem existsUnique_tangentDeriv_eq [Algebra ℚ R]
@@ -98,11 +84,13 @@ private theorem existsUnique_tangentDeriv_eq [Algebra ℚ R]
       ← (Bialgebra.CounitAlgebra.algEquivSelf k H R⟦X⟧).injective.eq_iff,
       ← (Bialgebra.CounitAlgebra.algEquivSelf k H R).injective.eq_iff, ← forall_and]
     refine forall_congr' fun h ↦ ?_
-    rw [_root_.add_apply, map_add, Derivation.algEquivSelf_tangentDeriv_apply,
-      Derivation.algEquivSelf_mapValueLinear_apply, Derivation.mapValue_apply,
-      Derivation.mapValue_apply, Bialgebra.CounitAlgebra.algEquivSelf_map,
-      Bialgebra.CounitAlgebra.algEquivSelf_map, constantCoeffAlgHom_apply]
-    exact (eq_C_add_primitive_iff (R := R)).symm
+    simp only [_root_.add_apply, map_add, algEquivSelf_tangentDeriv_apply,
+      algEquivSelf_mapValueLinear_apply]
+    simp only [mapValue_apply, Bialgebra.CounitAlgebra.algEquivSelf_map]
+    -- Both sides are about the values at `h` in `R⟦X⟧` and `R`, and the inclusion of `R` is `C`.
+    simp only [constantCoeffAlgHom_apply, IsScalarTower.coe_toAlgHom', PowerSeries.algebraMap_eq,
+      restrictScalars_apply, LinearMap.coe_restrictScalars]
+    exact eq_C_add_primitive_iff.symm
   exact ⟨_, (key _).mpr rfl, fun x hx ↦ (key x).mp hx⟩
 
 /-- **The adjoint connection on the disc is solvable, uniquely with given initial value.** Over a
@@ -121,19 +109,15 @@ theorem existsUnique_adConnection_eq_and_mapValue_constantCoeff_eq [Algebra ℚ 
     rw [ofConv_positiveLoopEvalZero_apply, AlgHom.mapValue_apply, ofConv_toConv,
       AlgHom.comp_apply, constantCoeffAlgHom_apply]
   -- `Ad u` turns the equation into `z′ = Ad u y`, and does not change the value at `t = 0`.
-  let v := (Bialgebra.CounitAlgebra.pointsMulEquiv k H R⟦X⟧).symm u
-  let E : Derivation k H (Bialgebra.CounitAlgebra k H R⟦X⟧) ≃
-      Derivation k H (Bialgebra.CounitAlgebra k H R⟦X⟧) :=
-    (Derivation.adDerivationLieEquiv R⟦X⟧ v).toLinearEquiv.toEquiv
-  have hE (x) : E x = Derivation.adRepresentation R⟦X⟧ v x :=
-    (Derivation.adDerivationLieEquiv_apply v x).trans (Derivation.adRepresentation_apply ..).symm
-  have h₀ (x) : Derivation.mapValue (constantCoeffAlgHom k) (E x) =
-      Derivation.mapValue (constantCoeffAlgHom k) x := by
-    rw [hE, Derivation.adRepresentation_apply, Derivation.mapValue_adDerivation,
-      Bialgebra.CounitAlgebra.mapValue_pointsMulEquiv_symm_apply, hu₁, map_one,
-      ← Derivation.adRepresentation_apply, map_one, one_apply_eq_self]
-  refine (E.existsUnique_congr fun x ↦ ?_).mpr (existsUnique_tangentDeriv_eq (E y) x₀)
-  rw [h₀, hE, tangentDeriv_adRepresentation_of_pointGauge_eq_zero D hu, ← hE, E.injective.eq_iff]
+  let ρ := adjointRepresentation k H R⟦X⟧ u
+  have hρ : Function.Bijective ρ := (adjointRepresentation k H R⟦X⟧).apply_bijective u
+  have h₀ (x) : mapValue (constantCoeffAlgHom k) (ρ x) = mapValue (constantCoeffAlgHom k) x := by
+    rw [mapValue_adjointRepresentation, hu₁, map_one, one_apply_eq_self]
+  refine ((Equiv.ofBijective ρ hρ).existsUnique_congr fun x ↦ ?_).mpr
+    (existsUnique_tangentDeriv_eq (ρ y) x₀)
+  rw [Equiv.ofBijective_apply, h₀, ← adDerivation_pointsMulEquiv_symm,
+    D.tangentDeriv_adDerivation_of_pointGauge_eq_zero hu, adDerivation_pointsMulEquiv_symm,
+    hρ.injective.eq_iff]
 
 /-- **The adjoint connection on the disc is surjective**, for a `ℚ`-algebra `R`. -/
 theorem adConnection_derivative_surjective [Algebra ℚ R]
@@ -165,9 +149,17 @@ theorem kerAdConnectionEquiv_apply [Algebra ℚ R]
     kerAdConnectionEquiv A x = Derivation.mapValue (constantCoeffAlgHom k) x.val :=
   (rfl)
 
-end Disc
+/-- The horizontal section attached to `x₀ ∈ Lie(G)(R)` has the value `x₀` at `t = 0`. -/
+@[simp]
+theorem mapValue_constantCoeff_kerAdConnectionEquiv_symm_apply [Algebra ℚ R]
+    (A : Derivation k H (Bialgebra.CounitAlgebra k H R⟦X⟧))
+    (x₀ : Derivation k H (Bialgebra.CounitAlgebra k H R)) :
+    mapValue (constantCoeffAlgHom k) ((kerAdConnectionEquiv A).symm x₀).val = x₀ :=
+  (kerAdConnectionEquiv_apply A _).symm.trans ((kerAdConnectionEquiv A).apply_symm_apply x₀)
 
-section Punctured
+end Derivation
+
+namespace TauCeti.HopfAlgebra
 
 /-- The case `A = 0` of `adConnection_mem_range_mapValue_ofPowerSeriesAlg_iff`: a Laurent series
 whose derivative is a power series is a power series. -/
@@ -196,23 +188,19 @@ private theorem mem_range_mapValue_of_adConnection_mem_of_rat [Algebra ℚ R]
   set ι : R⟦X⟧ →ₐ[k] R⸨X⸩ := HahnSeries.ofPowerSeriesAlg ℤ k
   obtain ⟨u, hu, -⟩ := exists_pointGauge_eq_zero_and_positiveLoopEvalZero_eq A 1
   have huι : D.pointGauge (AlgHom.mapValue ι u) (Derivation.mapValue ι A) = 0 := by
-    rw [← Derivation.mapValue_pointGauge (d⁄dX.restrictScalars k) ι D
-      (relativeLaurentSeriesDerivation_ofPowerSeriesAlg k R), hu, map_zero]
+    rw [relativeLaurentSeriesDerivation_pointGauge_mapValue, hu, map_zero]
   -- The adjoint action of a positive loop preserves the regular tangent vectors.
   have hAd (p : WithConv (H →ₐ[k] R⟦X⟧)) {z : Derivation k H (Bialgebra.CounitAlgebra k H R⸨X⸩)}
       (hz : z ∈ LinearMap.range (Derivation.mapValue ι)) :
-      Derivation.adRepresentation R⸨X⸩
-        ((Bialgebra.CounitAlgebra.pointsMulEquiv k H R⸨X⸩).symm (AlgHom.mapValue ι p)) z ∈
-          LinearMap.range (Derivation.mapValue ι) := by
+      Derivation.adjointRepresentation k H R⸨X⸩ (AlgHom.mapValue ι p) z ∈
+        LinearMap.range (Derivation.mapValue ι) := by
     obtain ⟨z, rfl⟩ := hz
-    exact ⟨Derivation.adRepresentation R⟦X⟧
-      ((Bialgebra.CounitAlgebra.pointsMulEquiv k H R⟦X⟧).symm p) z, by
-        rw [Derivation.adRepresentation_apply, Derivation.mapValue_adDerivation,
-          Bialgebra.CounitAlgebra.mapValue_pointsMulEquiv_symm_apply,
-          Derivation.adRepresentation_apply]⟩
+    exact ⟨_, Derivation.mapValue_adjointRepresentation ι p z⟩
   -- `Ad u x` has a regular derivative, so it is regular.
   have hz := hAd u hx
-  rw [← tangentDeriv_adRepresentation_of_pointGauge_eq_zero D huι] at hz
+  rw [← Derivation.adDerivation_pointsMulEquiv_symm,
+    ← D.tangentDeriv_adDerivation_of_pointGauge_eq_zero huι,
+    Derivation.adDerivation_pointsMulEquiv_symm] at hz
   simpa only [map_inv, Representation.inv_self_apply] using
     hAd u⁻¹ (mem_range_mapValue_of_tangentDeriv_mem hz)
 
@@ -233,21 +221,12 @@ theorem adConnection_mem_range_mapValue_ofPowerSeriesAlg_iff [HasUniqueDiv R]
     let φ : R →ₐ[k] R ⊗[ℤ] ℚ := Algebra.TensorProduct.includeLeft
     have hφ : Function.Injective φ :=
       Algebra.TensorProduct.includeLeft_injective (algebraMap ℤ ℚ).injective_int
-    have hφι (B : Derivation k H (Bialgebra.CounitAlgebra k H R⟦X⟧)) :
-        Derivation.mapValue (HahnSeries.mapAlgHom φ)
-            (Derivation.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) B) =
-          Derivation.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k)
-            (Derivation.mapValue (PowerSeries.mapAlgHom φ) B) := by
-      rw [Derivation.mapValue_mapValue, HahnSeries.mapAlgHom_comp_ofPowerSeriesAlg,
-        Derivation.mapValue_mapValue]
     rw [← mapValue_mapAlgHom_mem_range_mapValue_ofPowerSeriesAlg_iff hφ] at hx ⊢
     rw [Derivation.mapValue_adConnection _ _ _ (relativeLaurentSeriesDerivation_mapAlgHom φ),
-      hφι] at hx
+      mapValue_mapAlgHom_mapValue_ofPowerSeriesAlg] at hx
     exact mem_range_mapValue_of_adConnection_mem_of_rat hx
   · rintro ⟨y, rfl⟩
     exact ⟨_, Derivation.mapValue_adConnection (d⁄dX.restrictScalars k) _ _
       (relativeLaurentSeriesDerivation_ofPowerSeriesAlg k R) A y⟩
-
-end Punctured
 
 end TauCeti.HopfAlgebra

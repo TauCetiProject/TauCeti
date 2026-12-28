@@ -110,12 +110,10 @@ attribute [local instance 1100] HahnSeries.instAlgebra
 
 namespace TauCeti.HopfAlgebra
 
-variable (k : Type u) [CommRing k] (H : Type v) [CommRing H] [_root_.HopfAlgebra k H]
-  (R : Type w) [CommRing R] [Algebra k R]
-
 section Regular
 
-variable {k H R}
+variable {k : Type u} [CommSemiring k] {H : Type v} [CommSemiring H] [_root_.Bialgebra k H]
+  {R : Type w} [Semiring R] [Algebra k R]
 
 /-- **Regularity of tangent vectors over Laurent series.** A tangent vector of `G` with values in
 `R⸨t⸩` comes from one with values in `R⟦t⟧` exactly when its values have no polar part. This is the
@@ -144,7 +142,7 @@ theorem mem_range_mapValue_ofPowerSeriesAlg_iff
     simp [ρ]
 
 /-- **Regularity of tangent vectors descends along injective maps** `f : R → S` of coefficients. -/
-theorem mapValue_mapAlgHom_mem_range_mapValue_ofPowerSeriesAlg_iff {S : Type*} [CommRing S]
+theorem mapValue_mapAlgHom_mem_range_mapValue_ofPowerSeriesAlg_iff {S : Type*} [Semiring S]
     [Algebra k S] {f : R →ₐ[k] S} (hf : Function.Injective f)
     {x : Derivation k H (Bialgebra.CounitAlgebra k H R⸨X⸩)} :
     Derivation.mapValue (HahnSeries.mapAlgHom f) x ∈
@@ -157,6 +155,9 @@ theorem mapValue_mapAlgHom_mem_range_mapValue_ofPowerSeriesAlg_iff {S : Type*} [
   exact map_eq_zero_iff f hf
 
 end Regular
+
+variable (k : Type u) [CommRing k] (H : Type v) [CommRing H] [_root_.HopfAlgebra k H]
+  (R : Type w) [CommRing R] [Algebra k R]
 
 /-- The **tangent kernel** of the formal loop group at `R`: the loops over the dual numbers `R[ε]`,
 points of `G(R[ε]⸨t⸩)`, that are the identity modulo `ε`. This is the kernel of the reduction

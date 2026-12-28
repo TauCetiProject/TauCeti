@@ -39,6 +39,7 @@ Together, these statements make the valuewise representations in
 * `Derivation.mapValue_derivationComp`: change of coefficient algebra commutes with the
   differential of a homomorphism of affine groups.
 * `Derivation.mapValue_smul`: postcomposition with `φ` is semilinear over `φ`.
+* `Derivation.mapValue_injective`: postcomposition with an injective homomorphism is injective.
 * `Derivation.mapValue_adDerivation`: the adjoint action commutes with
   change of coefficient algebra.
 
@@ -210,6 +211,12 @@ theorem eq_of_forall_mapValue_eq {ι : Type*} {C : ι → Type*} [∀ i, Semirin
   rw [mapValue_apply, mapValue_apply] at hi
   -- `hi` is stated in the counit-algebra synonym of `C i`, the codomain of `phi i`.
   exact hi
+
+/-- Change of coefficients along an injective algebra homomorphism is injective on counit-valued
+derivations. -/
+theorem mapValue_injective {phi : B →ₐ[R] C} (hphi : Function.Injective phi) :
+    Function.Injective (mapValue (A := A) phi) := fun _ _ h ↦
+  eq_of_forall_mapValue_eq (fun _ : Unit ↦ phi) (fun _ _ h ↦ hphi (h ())) fun _ ↦ h
 
 open TrivSqZeroExt in
 /-- The counit coefficient of the constant dual-number lift of `e` is `e`. -/

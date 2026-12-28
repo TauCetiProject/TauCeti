@@ -33,10 +33,12 @@ an isomorphism is given by its value in `G(S)` at `t = 0`, so by
 gives a `G`-torsor over `S`, the fibre at `t = 0`; here all torsors are trivial, and in place of the
 stack `BG` there is the one-object groupoid of `G(S)`.
 
-For an adjoint root datum in characteristic zero, opers on the disc have no nontrivial automorphisms
-and are classified by their Drinfeld–Sokolov coordinates. So the regular isomonodromy groupoid is
-equivalent to the set of triples `(q, q', g)`, with `q` and `q'` tuples of coordinates in `S⟦t⟧` and
-`g ∈ G(S)`.
+Let the base ring be a field of characteristic zero, `G` of finite type and the root datum adjoint,
+and suppose that `(2ρ^∨, e₀, ∑ᵢ fᵢ)` is an `sl₂`-triple in `Lie(G)` for some `e₀`, where `2ρ^∨`
+stands for its differential. Then opers on the disc have no nontrivial automorphisms and are
+classified by their Drinfeld–Sokolov coordinates. So the regular isomonodromy groupoid is equivalent
+to the set of triples `(q, q', g)`, with `q` and `q'` tuples of coordinates in `S⟦t⟧`
+and `g ∈ G(S)`.
 
 ## Main definitions
 
@@ -44,12 +46,14 @@ equivalent to the set of triples `(q, q', g)`, with `q` and `q'` tuples of coord
   `TauCeti.HopfAlgebra.regularToPuncturedOperGroupoid e S`: restriction of opers to the punctured
   disc.
 * `TauCeti.HopfAlgebra.regularOperConnection e S`: the functor `Op(D) → Loc(D^×)`.
-* `IsSl2Triple.regularIsomEquivalence`: the description of `Op(D) ×_{Loc(D^×)} Op(D)` by triples.
+* `IsSl2Triple.regularIsomEquivalence`: the description of `Op(D) ×_{Loc(D^×)} Op(D)` by triples,
+  under the hypotheses above.
 
 ## Main results
 
 * `TauCeti.HopfAlgebra.full_regularToPuncturedOperIsomonodromyGroupoid`: the isomonodromy groupoid
-  of opers on the disc is a full subgroupoid of that on the punctured disc.
+  of opers on the disc is a full subgroupoid of that on the punctured disc, when `S` has no additive
+  torsion.
 * `TauCeti.HopfAlgebra.regularToPuncturedOperGroupoid_comp_toGaugeGroupoid`: the functor
   `Op(D) → Loc(D^×)` is also restriction of opers followed by their connection.
 
@@ -101,6 +105,24 @@ noncomputable def regularToPuncturedOperGroupoid :
     (relativeLaurentSeriesDerivation_ofPowerSeriesAlg R S)
 
 variable {S}
+
+/-- The restriction functor of isomonodromy groupoids is base change along `S⟦t⟧ → S⸨t⸩`. -/
+theorem regularToPuncturedOperIsomonodromyGroupoid_eq_map :
+    regularToPuncturedOperIsomonodromyGroupoid e S =
+      Derivation.IsomonodromyGroupoid.map (HahnSeries.ofPowerSeriesAlg ℤ R)
+        (relativeLaurentSeriesDerivation_ofPowerSeriesAlg R S)
+        (fun A : {A // Derivation.IsOper e A} ↦
+          (⟨Derivation.mapValue (HahnSeries.ofPowerSeriesAlg ℤ R) A.val, A.property.mapValue _⟩ :
+            {A // Derivation.IsOper e A}))
+        fun A ↦ (rfl : Derivation.mapValue _ A.val = Derivation.mapValue _ A.val) :=
+  (rfl)
+
+/-- The restriction functor of groupoids of opers is base change along `S⟦t⟧ → S⸨t⸩`. -/
+theorem regularToPuncturedOperGroupoid_eq_map :
+    regularToPuncturedOperGroupoid e S =
+      Derivation.OperGroupoid.map (HahnSeries.ofPowerSeriesAlg ℤ R)
+        (relativeLaurentSeriesDerivation_ofPowerSeriesAlg R S) :=
+  (rfl)
 
 /-- The functor restricts the connection of an oper on the disc. -/
 @[simp]
@@ -204,34 +226,40 @@ variable {k H : Type u} {ι : Type v} {M : Type w} {N : Type x} [Field k] [CharZ
     e₀ (∑ i, (e i 1 : Module.Dual k (Bialgebra.CotangentSpace k H))))
   (hspan : P.rootSpan ℤ = ⊤) {κ : Type*} [Fintype κ]
   (p : Module.Basis κ k (LieAlgebra.ad k (Module.Dual k (Bialgebra.CotangentSpace k H)) e₀).ker)
-  (S : Type y) [CommRing S] [Algebra k S] [Algebra ℚ S]
+  (S : Type y) [CommRing S] [Algebra k S]
 
-/-- **The regular isomonodromy groupoid of opers.** For an adjoint root datum and a `ℚ`-algebra `S`,
-the groupoid of pairs of opers on the disc with an isomorphism of their connections over the
-punctured disc is equivalent to the discrete category on the triples `(q, q', g)`, where `q` and
-`q'` are tuples of coordinates in `S⟦t⟧` and `g ∈ G(S)`. The triple corresponds to the opers
+/-- **The regular isomonodromy groupoid of opers.** Let `k` be a field of characteristic zero, `G`
+of finite type over `k` and the root datum adjoint, and let `(2ρ^∨, e₀, ∑ᵢ fᵢ)` be an `sl₂`-triple
+in `Lie(G)`, where `2ρ^∨` stands for its differential. For a commutative `k`-algebra `S`, the
+groupoid of pairs of opers on the disc with an isomorphism of their connections over the punctured
+disc is equivalent to the discrete category on the triples `(q, q', g)`, where `q` and `q'` are
+tuples of coordinates in `S⟦t⟧` and `g ∈ G(S)`. The triple corresponds to the opers
 `∑ᵢ fᵢ + ∑ⱼ qⱼ pⱼ` and `∑ᵢ fᵢ + ∑ⱼ q'ⱼ pⱼ` and to the isomorphism whose extension to the disc has
 the value `g` at `t = 0`. -/
 noncomputable def regularIsomEquivalence :
     Discrete ((κ → S⟦X⟧) × (κ → S⟦X⟧) × WithConv (H →ₐ[k] S)) ≌
       (regularOperConnection e S) ⊡ (regularOperConnection e S) :=
+  let : Algebra ℚ S := ((algebraMap k S).comp (algebraMap ℚ k)).toAlgebra
   let F : Discrete (κ → S⟦X⟧) ⥤ (d⁄dX.restrictScalars k : Derivation k S⟦X⟧ S⟦X⟧).OperGroupoid e :=
     t.operOfCoordsFunctor _ p
   have : F.IsEquivalence := t.isEquivalence_operOfCoordsFunctor hspan _ p
   CategoricalPullback.discreteEquivalence F F _ _ fun _ _ ↦ puncturedIsoEquiv _ _
 
 /-- The equivalence sends `(q, q', g)` to the opers with coordinates `q` and `q'` and to the
-isomorphism over the punctured disc with value `g` at `t = 0`. -/
+isomorphism over the punctured disc with value `g` at `t = 0`. The `ℚ`-algebra structure on `S`,
+which is unique, is needed to state the latter. -/
 @[simp]
-theorem regularIsomEquivalence_functor :
+theorem regularIsomEquivalence_functor [Algebra ℚ S] :
     (t.regularIsomEquivalence hspan p S).functor =
       CategoricalPullback.ofDiscrete
         (t.operOfCoordsFunctor (d⁄dX.restrictScalars k : Derivation k S⟦X⟧ S⟦X⟧) p)
         (t.operOfCoordsFunctor (d⁄dX.restrictScalars k : Derivation k S⟦X⟧ S⟦X⟧) p)
         (regularOperConnection e S) (regularOperConnection e S)
-        fun _ _ ↦ puncturedIsoEquiv _ _ :=
+        fun _ _ ↦ puncturedIsoEquiv _ _ := by
   have := t.isEquivalence_operOfCoordsFunctor hspan
     (d⁄dX.restrictScalars k : Derivation k S⟦X⟧ S⟦X⟧) p
-  CategoricalPullback.discreteEquivalence_functor ..
+  obtain rfl :=
+    Subsingleton.elim ((algebraMap k S).comp (algebraMap ℚ k)).toAlgebra ‹Algebra ℚ S›
+  exact CategoricalPullback.discreteEquivalence_functor ..
 
 end IsSl2Triple

@@ -95,6 +95,8 @@ action of the loop group on the affine Kac–Moody algebra.
   `∇_ad x = 0`.
 * `Derivation.mapValue_adConnection`: the adjoint connection is natural in the coefficient algebra.
 * `Derivation.adConnection_pointGauge_adDerivation`: gauge covariance of the adjoint connection.
+* `Derivation.tangentDeriv_adDerivation_of_pointGauge_eq_zero`: `(Ad g x)′ = Ad g (∇_ad x)` when `g`
+  carries `D + A` to the trivial connection.
 * `Derivation.tangentDeriv_adDerivation`: `(Ad g x)′ = Ad g x′ + [dlog g, Ad g x]`.
 
 ## References
@@ -547,6 +549,17 @@ theorem adConnection_pointGauge_adDerivation (g : WithConv (H →ₐ[R] B))
     simp only [toConv_ofConv, mul_add, add_mul, mul_sub, sub_mul, mul_neg, mul_assoc, hGiG]
     abel
   exact toConv_algEquivSelf_comp_injective key
+
+/-- When `g ∈ G(B)` carries the connection `D + A` to the trivial connection `D`, the adjoint action
+of `g` carries the adjoint connection `∇_ad` of `D + A` to the derivative of tangent vectors:
+`(Ad g x)′ = Ad g (∇_ad x)`. -/
+theorem tangentDeriv_adDerivation_of_pointGauge_eq_zero {g : WithConv (H →ₐ[R] B)}
+    {A : Derivation R H (Bialgebra.CounitAlgebra R H B)} (hg : D.pointGauge g A = 0)
+    (x : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
+    D.tangentDeriv (adDerivation B ((Bialgebra.CounitAlgebra.pointsMulEquiv R H B).symm g) x) =
+      adDerivation B ((Bialgebra.CounitAlgebra.pointsMulEquiv R H B).symm g)
+        (D.adConnection A x) := by
+  rw [← D.adConnection_pointGauge_adDerivation, hg, D.adConnection_zero]
 
 /-- **The derivative of an adjoint transform.** For a point `g ∈ G(B)` and a tangent vector `x`,
 `(Ad g x)′ = Ad g x′ + [dlog g, Ad g x]`: the adjoint action fails to commute with `D` by the

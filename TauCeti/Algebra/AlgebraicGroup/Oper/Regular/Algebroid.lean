@@ -18,10 +18,11 @@ first-order deformations of the oper, the cokernel of `∇_ad : 𝔫 ⊗ S⟦t�
 computes the kernel and the image of the anchor over the disc, and compares both modules with those
 of the restriction of `D + A` to the punctured disc `Spec S⸨t⸩`.
 
-**On the disc** connections have no nontrivial deformations, and the infinitesimal automorphisms of
-each are `Lie(G)(S)`, by evaluation at `t = 0`. So over a `ℚ`-algebra `S` the anchor is surjective,
-and its kernel is the image of `Lie(G)(S)`. For an oper, when `∑ᵢ fᵢ` belongs to an `sl₂`-triple
-whose neutral element is the differential of `2ρ^∨`, this gives a short exact sequence
+**On the disc**, over a `ℚ`-algebra `S`, connections have no nontrivial deformations, and the
+infinitesimal automorphisms of each are `Lie(G)(S)`, by evaluation at `t = 0`. So the anchor is
+surjective, and its kernel is the image of `Lie(G)(S)`. For an oper over a base field of
+characteristic zero, when `∑ᵢ fᵢ` belongs to an `sl₂`-triple whose neutral element is the
+differential of `2ρ^∨`, this gives a short exact sequence
 
 ```text
 0 → Lie(G)(S) → ker (∇_ad on (𝔤/𝔫) ⊗ S⟦t⟧) → coker (∇_ad : 𝔫 ⊗ S⟦t⟧ → 𝔟 ⊗ S⟦t⟧) → 0.
@@ -39,19 +40,21 @@ whose anchor is tangent to the regular ones.
 
 ## Main definitions
 
-* `Derivation.HasOperSymbol.regularIsotropyMap`: the map from `Lie(G)(S)` to the algebroid fibre.
+* `Derivation.HasOperSymbol.regularIsotropyMap`: the map from `Lie(G)(S)` to the algebroid fibre,
+  for a `ℚ`-algebra `S`.
 
 ## Main results
 
 * `Derivation.HasOperSymbol.operAnchor_powerSeries_surjective`: the anchor is surjective on the
-  disc.
+  disc, for a `ℚ`-algebra `S`.
 * `Derivation.HasOperSymbol.exact_regularIsotropyMap_operAnchor`,
-  `IsSl2Triple.regularIsotropyMap_injective`: exactness of the sequence.
+  `IsSl2Triple.regularIsotropyMap_injective`: exactness of the sequence, the second for an
+  `sl₂`-triple as above.
 * `Derivation.HasOperSymbol.algebroidMap_ofPowerSeriesAlg_injective`,
   `Derivation.HasOperSymbol.deformationMap_ofPowerSeriesAlg_injective`: injectivity of the
-  restriction to the punctured disc.
+  restriction to the punctured disc, on deformations when `S` has no additive torsion.
 * `Derivation.HasOperSymbol.mem_range_algebroidMap_ofPowerSeriesAlg_iff`: the algebroid fibre on
-  the disc as a fibre product.
+  the disc as a fibre product, when `S` has no additive torsion.
 
 ## References
 
@@ -95,21 +98,30 @@ variable [Algebra ℚ S]
 of the oper `D + A` with constant symbol do not deform its connection. -/
 theorem operAnchor_powerSeries_surjective :
     Function.Surjective (h.operAnchor (d⁄dX.restrictScalars R) hodd) :=
-  h.operAnchor_surjective _ hodd (HopfAlgebra.adConnection_derivative_surjective A)
+  h.operAnchor_surjective _ hodd (Derivation.adConnection_derivative_surjective A)
 
 /-- The map from `Lie(G)(S)` to the algebroid fibre at `D + A` that sends `x₀` to the class of the
 horizontal section `x` of `∇_ad` over the disc with `x(0) = x₀`. -/
 noncomputable def regularIsotropyMap :
     Derivation R H (Bialgebra.CounitAlgebra R H S) →ₗ[R]
       LinearMap.ker (h.quotientAdConnection (d⁄dX.restrictScalars R) hodd) :=
-  h.isotropyMap _ hodd ∘ₗ (HopfAlgebra.kerAdConnectionEquiv A).symm
+  h.isotropyMap _ hodd ∘ₗ (Derivation.kerAdConnectionEquiv A).symm
+
+/-- The map from `Lie(G)(S)` sends `x₀` to the class of the horizontal section with value `x₀` at
+`t = 0`. -/
+@[simp]
+theorem coe_regularIsotropyMap_apply (x₀ : Derivation R H (Bialgebra.CounitAlgebra R H S)) :
+    (h.regularIsotropyMap hodd x₀).val =
+      Submodule.Quotient.mk ((Derivation.kerAdConnectionEquiv A).symm x₀).val :=
+  h.coe_isotropyMap_apply _ hodd _
 
 /-- The map from `Lie(G)(S)` sends the value at `t = 0` of a horizontal section to its class. -/
+@[simp]
 theorem regularIsotropyMap_mapValue
     (x : LinearMap.ker ((d⁄dX.restrictScalars R : Derivation R S⟦X⟧ S⟦X⟧).adConnection A)) :
     h.regularIsotropyMap hodd (Derivation.mapValue (constantCoeffAlgHom R) x.val) =
       h.isotropyMap _ hodd x := by
-  rw [← HopfAlgebra.kerAdConnectionEquiv_apply, regularIsotropyMap, LinearMap.comp_apply,
+  rw [← Derivation.kerAdConnectionEquiv_apply, regularIsotropyMap, LinearMap.comp_apply,
     LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
 
 /-- **The kernel of the anchor on the disc** is the image of `Lie(G)(S)`. -/
@@ -182,6 +194,6 @@ theorem regularIsotropyMap_injective (h : HasOperSymbol e A fun i ↦ ψ i)
       DiagonalizableGroup.pairing χ (P.twoWeylCocharacter b) = -1 →
         Derivation.adjointWeightSpace π χ = ⊥) :
     Function.Injective (h.regularIsotropyMap hodd) :=
-  (t.isotropyMap_injective _ h hodd).comp (HopfAlgebra.kerAdConnectionEquiv A).symm.injective
+  (t.isotropyMap_injective _ h hodd).comp (Derivation.kerAdConnectionEquiv A).symm.injective
 
 end IsSl2Triple
