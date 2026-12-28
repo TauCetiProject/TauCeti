@@ -116,9 +116,10 @@ theorem natCast_pow_mul_apply_of_iteratedDenominator_mul_eq {α n : ℕ} {x y : 
     (hy : iteratedDenominator p q n * y = iteratedNumerator p q b x n ^ α) :
     (p : D) ^ (∑ i ∈ range n, p ^ i) * π y = (π x ^ α) ^ p ^ n := by
   have h := congrArg π hy
-  rwa [map_mul, map_iteratedDenominator, H.proj_eq_one, iteratedDenominator_at_one, map_pow,
-    map_iteratedNumerator_of_map_eq_one hab H.proj_eq_one, ← pow_mul, mul_comm (p ^ n),
-    pow_mul] at h
+  simp only [map_mul, map_iteratedDenominator, H.proj_eq_one, iteratedDenominator_at_one, map_pow,
+    map_iteratedNumerator_of_map_eq_one hab H.proj_eq_one] at h
+  rw [h]
+  ring
 
 end Lift
 

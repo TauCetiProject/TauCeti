@@ -9,7 +9,6 @@ public import Mathlib.Algebra.GradedMonoid
 public import Mathlib.RingTheory.DividedPowers.RatAlgebra
 public import Mathlib.RingTheory.DividedPowers.SubDPIdeal
 public import TauCeti.RingTheory.FilteredAlgebra.Adjoin
-import Mathlib.Algebra.DirectSum.Internal
 import Mathlib.NumberTheory.Padics.PadicVal.Basic
 import TauCeti.RingTheory.DividedPowers.DPMorphism
 import TauCeti.RingTheory.DividedPowers.SubDPIdeal

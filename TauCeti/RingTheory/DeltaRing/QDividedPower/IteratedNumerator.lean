@@ -110,11 +110,11 @@ theorem iteratedDenominator_one [Fact p.Prime] : iteratedDenominator p q 1 = qIn
   simp [iteratedDenominator_def]
 
 @[simp]
-theorem map_iteratedDenominator {E : Type*} [CommRing E] (f : D →+* E) (n : ℕ) :
-    f (iteratedDenominator p q n) = iteratedDenominator p (f q) n := by
+theorem map_iteratedDenominator {E G : Type*} [CommRing E] [FunLike G D E] [RingHomClass G D E]
+    (f : G) (n : ℕ) : f (iteratedDenominator p q n) = iteratedDenominator p (f q) n := by
   simp only [iteratedDenominator_def, map_prod, map_pow]
   refine prod_congr rfl fun i _ ↦ ?_
-  rw [← map_cyclotomic _ f, eval_map_apply]
+  rw [← map_cyclotomic _ (f : D →+* E), ← RingHom.coe_coe f, eval_map_apply]
 
 @[simp]
 theorem iteratedDenominator_at_one [Fact p.Prime] (n : ℕ) :
@@ -149,9 +149,7 @@ theorem isSMulRegular_quotient_iteratedDenominator_of_flat
     exact cyclotomic.monic _ _
   have h := hmonic.isSMulRegular_quotient_span_aeval_of_flat hq (r := (p : ℤ))
     (IsLeftCancelMulZero.mul_left_cancel_of_ne_zero (by exact_mod_cast hp))
-  have hD : aeval q (iteratedDenominator p (X : ℤ[X]) n) = iteratedDenominator p q n := by
-    rw [← RingHom.coe_coe (aeval q), map_iteratedDenominator, RingHom.coe_coe, aeval_X]
-  rwa [hD, map_natCast] at h
+  rwa [map_iteratedDenominator, aeval_X, map_natCast] at h
 
 end Denominator
 
@@ -234,6 +232,7 @@ theorem iteratedNumerator_pow_mem {α : ℕ} (hα : α ≠ 1) {F : AlgFiltration
   refine AlgFiltration.adjoin_pair_ideal_le_of_pow_mem hx hq _ ?_
   obtain rfl | hα' : α = 0 ∨ 2 ≤ α := by lia
   · simp
+  rw [← smul_eq_mul]
   exact SetLike.pow_mem_graded α (iteratedNumerator_mem hab hα'
     (AlgFiltration.mem_adjoin_ideal ![1, α] ![x, q - 1] 1)
     (AlgFiltration.mem_adjoin_ideal ![1, α] ![x, q - 1] 0) n)
@@ -248,8 +247,8 @@ theorem eval_cyclotomic_prime_pow_succ_dvd_frobenius (hq : delta p q = 0)
     (cyclotomic (p ^ (i + 1)) D).eval q ∣ frobenius p D ((cyclotomic (p ^ i) D).eval q) := by
   have hp := (Fact.out : p.Prime)
   have h := cyclotomic_dvd_expand_cyclotomic D (p ^ (i + 1)) p
-  rw [Nat.gcd_eq_right (dvd_pow_self p i.succ_ne_zero), pow_succ, Nat.mul_div_cancel _ hp.pos,
-    ← pow_succ] at h
+  have hdiv : p ^ (i + 1) / p = p ^ i := by rw [pow_succ, Nat.mul_div_cancel _ hp.pos]
+  rw [Nat.gcd_eq_right (dvd_pow_self p i.succ_ne_zero), hdiv] at h
   have h' := map_dvd (evalRingHom q) h
   rwa [coe_evalRingHom, expand_eval, ← frobenius_apply_of_delta_eq_zero hq,
     ← map_cyclotomic (p ^ i) (frobenius p D), eval_map_apply] at h'
@@ -365,6 +364,7 @@ private theorem exists_pow_dvd_natCast_pow_mul_iteratedNumerator_pow (hq : delta
     exact ⟨0, ((isUnit_of_dvd_one (by simpa using hxi)).pow _).dvd⟩
   obtain ⟨k, hk⟩ := mem_saturatedFiltration_ideal.1 (SetLike.pow_mem_graded α
     (iteratedNumerator_mem_saturatedFiltration (x := x) hab hq hα' (Nat.succ_le_of_lt hin)))
+  rw [smul_eq_mul] at hk
   refine ⟨k, ?_⟩
   have h := AlgFiltration.adjoin_pair_ideal_le_of_pow_mem
     (G := (Ideal.span {(cyclotomic (p ^ (i + 1)) D).eval q}).algFiltration)
