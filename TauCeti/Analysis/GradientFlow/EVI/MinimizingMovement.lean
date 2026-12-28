@@ -130,9 +130,9 @@ variable {X : Type*} [PseudoMetricSpace X] {m : ℝ} {φ : X → EReal} {τ : �
 `⌈t / τ k⌉₊` of the piecewise constant interpolants passes to their metric limit, for `s > 0`. Then
 `⌈s / τ k⌉₊ ≥ 1`, so all the base points used are resolvent steps, at which `φ ≠ ⊤`. -/
 private theorem apply_le_of_forall_mem_moreauYosidaResolvent (hφ : LowerSemicontinuous φ)
-    (hτ : ∀ k, 0 < τ k) (hτ0 : Tendsto τ atTop (𝓝 0))
+    (hτ : ∀ᶠ k in atTop, 0 < τ k) (hτ0 : Tendsto τ atTop (𝓝 0))
     (hconv : ∀ᶠ k in atTop, ∀ n, φ (U k n) ≠ ⊤ → PenalizedConvexAt m (τ k) φ (U k n))
-    (hU : ∀ k n, U k (n + 1) ∈ moreauYosidaResolvent φ (τ k) (U k n))
+    (hU : ∀ᶠ k in atTop, ∀ n, U k (n + 1) ∈ moreauYosidaResolvent φ (τ k) (U k n))
     (hlim : ∀ t : ℝ, 0 < t → Tendsto (fun k ↦ U k ⌈t / τ k⌉₊) atTop (𝓝 (u t)))
     {y : X} (hy : φ y ≠ ⊤) {s t : ℝ} (hs : 0 < s) (hst : s < t) :
     φ (u t) ≤ φ y + (((dist (u s) y ^ 2 - exp (m * (t - s)) * dist (u t) y ^ 2) /
@@ -145,7 +145,7 @@ private theorem apply_le_of_forall_mem_moreauYosidaResolvent (hφ : LowerSemicon
   set L : ℕ → ℕ := fun k ↦ N k - M k
   have hMN k : M k ≤ N k := Nat.ceil_mono (div_le_div_of_nonneg_right hst.le (τ k).val_nonneg)
   have hL : Tendsto (fun k ↦ (L k : ℝ) * τ k) atTop (𝓝 (t - s)) :=
-    tendsto_ceil_div_sub_ceil_div_mul hs.le hst.le (.of_forall fun k ↦ NNReal.coe_pos.2 (hτ k)) hτr
+    tendsto_ceil_div_sub_ceil_div_mul hs.le hst.le (hτ.mono fun _ h ↦ NNReal.coe_pos.2 h) hτr
   -- The regularization terms `C k` of the discrete estimates converge to that of the limit.
   set C : ℕ → ℝ := fun k ↦ (dist (U k (M k)) y ^ 2 - (1 + m * τ k) ^ L k * dist (U k (N k)) y ^ 2) /
     (2 * τ k * ∑ n ∈ Finset.range (L k), (1 + m * τ k) ^ n)
@@ -167,16 +167,16 @@ private theorem apply_le_of_forall_mem_moreauYosidaResolvent (hφ : LowerSemicon
   have hLpos : ∀ᶠ k in atTop, 0 < L k := (hL.eventually (lt_mem_nhds (sub_pos.2 hst))).mono
     fun k hk ↦ Nat.cast_pos.1 (pos_of_mul_pos_left hk (τ k).val_nonneg)
   have hreg : ∀ᶠ k in atTop, φ (U k (N k)) ≤ φ y + ((C k : ℝ) : EReal) := by
-    filter_upwards [hconv, hmτ, hLpos] with k hk hmτk hLk
+    filter_upwards [hconv, hmτ, hLpos, hτ, hU] with k hk hmτk hLk hτk hUk
     -- The indices `M k + n` are positive, so `U k (M k + n)` is a resolvent step.
     have hfin n : φ (U k (M k + n)) ≠ ⊤ := by
-      have hM : 0 < M k := Nat.ceil_pos.2 (div_pos hs (NNReal.coe_pos.2 (hτ k)))
+      have hM : 0 < M k := Nat.ceil_pos.2 (div_pos hs (NNReal.coe_pos.2 hτk))
       obtain ⟨j, hj⟩ := Nat.exists_eq_add_one_of_ne_zero (Nat.add_pos_left hM n).ne'
       rw [hj]
-      exact apply_ne_top_of_mem_moreauYosidaResolvent (hU k j)
-        (moreauYosida_ne_top (hτ k) (edist_ne_top _ y) hy)
+      exact apply_ne_top_of_mem_moreauYosidaResolvent (hUk j)
+        (moreauYosida_ne_top hτk (edist_ne_top _ y) hy)
     have := apply_le_of_penalizedConvexAt (U := fun n ↦ U k (M k + n)) (fun n _ ↦ hk _ (hfin n))
-      (v := y) (hτ k) hmτk (fun n _ ↦ hU k (M k + n)) hLk
+      (v := y) hτk hmτk (fun n _ ↦ hUk (M k + n)) hLk
     simpa only [add_zero, L, Nat.add_sub_cancel' (hMN k)] using this
   calc φ (u t)
       ≤ liminf (fun k ↦ φ (U k (N k))) atTop :=
@@ -189,17 +189,17 @@ private theorem apply_le_of_forall_mem_moreauYosidaResolvent (hφ : LowerSemicon
     _ = _ := by rw [hC.limsup_eq, limsup_const]
 
 /-- **Limits of minimizing movements are `EVI_m` solutions.** Let `φ` be lower semicontinuous, and
-let `U k` be minimizing movement sequences with positive time steps `τ k → 0`. For all but finitely
-many `k`, let `φ` be penalized convex with parameter `m` and time step `τ k` at every base point
+let `τ k → 0`. For all but finitely many `k`, let `τ k > 0`, let `U k` be a minimizing movement
+sequence with time step `τ k`, and let `φ` be penalized convex with parameter `m` and time step `τ k` at every base point
 `U k n` with `φ (U k n) ≠ ⊤`. Suppose that the piecewise constant interpolants `t ↦ U k ⌈t / τ k⌉₊`
 converge in the metric at every time `t > 0` to a curve `u` that is continuous on `[0, ∞)`. If `φ`
 is not identically `⊤` and never takes the value `⊥` along `u` at positive times, then `u` is an
 `EVI_m` solution for `φ`. This identifies the limit in Ambrosio–Gigli–Savaré, Theorem 4.0.4, which
 also proves that the interpolants converge. -/
 theorem isEVISolution_of_forall_mem_moreauYosidaResolvent (hφ : LowerSemicontinuous φ)
-    (hτ : ∀ k, 0 < τ k) (hτ0 : Tendsto τ atTop (𝓝 0))
+    (hτ : ∀ᶠ k in atTop, 0 < τ k) (hτ0 : Tendsto τ atTop (𝓝 0))
     (hconv : ∀ᶠ k in atTop, ∀ n, φ (U k n) ≠ ⊤ → PenalizedConvexAt m (τ k) φ (U k n))
-    (hU : ∀ k n, U k (n + 1) ∈ moreauYosidaResolvent φ (τ k) (U k n))
+    (hU : ∀ᶠ k in atTop, ∀ n, U k (n + 1) ∈ moreauYosidaResolvent φ (τ k) (U k n))
     (hlim : ∀ t : ℝ, 0 < t → Tendsto (fun k ↦ U k ⌈t / τ k⌉₊) atTop (𝓝 (u t)))
     (hu : ContinuousOn u (Ici 0)) (hdom : ∃ y, φ y ≠ ⊤) (hbot : ∀ t > 0, φ (u t) ≠ ⊥) :
     IsEVISolution m φ u :=
@@ -222,8 +222,8 @@ theorem IsGeneralizedMinimizingMovement.isEVISolution {x₀ : X}
   have hcont := h.continuousOn (fun _ _ _ _ hv hw ↦ (hv.edist hw).liminf_eq.ge) (hτ 0) h₀
   have hconv' : ∀ᶠ k in atTop, ∀ w, φ w ≠ ⊤ → PenalizedConvexAt m (τ k) φ w :=
     (tendsto_nhdsWithin_iff.2 ⟨hτ0, Eventually.of_forall hτ⟩).eventually hconv
-  exact isEVISolution_of_forall_mem_moreauYosidaResolvent hφ hτ hτ0
-    (hconv'.mono fun _ h _ ↦ h _) hU (fun t ht ↦ hlim t ht.le) hcont
+  exact isEVISolution_of_forall_mem_moreauYosidaResolvent hφ (.of_forall hτ) hτ0
+    (hconv'.mono fun _ h _ ↦ h _) (.of_forall hU) (fun t ht ↦ hlim t ht.le) hcont
     ⟨U 0 0, ne_top_of_le_ne_top (EReal.coe_ne_top S) (hS 0)⟩
     fun t _ ↦ hbot (u t)
 
@@ -743,8 +743,8 @@ private lemma isEVISolution_of_tendsto_ceil
       (by simpa only [hJc0] using (tendsto_const_nhds : Tendsto (fun _ : ℕ ↦ x₀) atTop (𝓝 x₀)))
       hS (fun t ht ↦ hu_lim t ht.1) hT
     exact uIcc_of_le hT ▸ hAC.continuousOn'
-  exact isEVISolution_of_forall_mem_moreauYosidaResolvent hφ hτc hτc0
-    (.of_forall fun j _ ↦ hconv (τc j) (hτc j) (hτcτ₁ j) _) hJc
+  exact isEVISolution_of_forall_mem_moreauYosidaResolvent hφ (.of_forall hτc) hτc0
+    (.of_forall fun j _ ↦ hconv (τc j) (hτc j) (hτcτ₁ j) _) (.of_forall hJc)
     (fun t ht ↦ hu_lim t ht.le) hu_cont ⟨x₀, hx₀⟩ fun t _ ↦ hbot (u t)
 
 /-- A time step `τ'` below two given ones, with `|lam| τ' ≤ 1 / 4`. -/

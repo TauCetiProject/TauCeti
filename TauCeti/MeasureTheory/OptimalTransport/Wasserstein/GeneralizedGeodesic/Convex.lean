@@ -69,8 +69,7 @@ satisfy the discrete variational inequality of `TauCeti.Analysis.GradientFlow.Mo
 * `TauCeti.GeneralizedGeodesicallyConvex.add_edist_sq_div` and
   `TauCeti.GeneralizedGeodesicallyConvex.penalizedConvexAt`: `(m + 1 / τ)`-convexity of the JKO
   penalized functional along generalized geodesics, with the plan cost and in the metric sense.
-* `TauCeti.GeneralizedGeodesicallyConvex.eq_of_mem_moreauYosidaResolvent` and
-  `TauCeti.GeneralizedGeodesicallyConvex.subsingleton_moreauYosidaResolvent`: uniqueness of the
+* `TauCeti.GeneralizedGeodesicallyConvex.subsingleton_moreauYosidaResolvent`: uniqueness of the
   JKO step when `1 + m τ > 0`.
 * `TauCeti.GeneralizedGeodesicallyConvex.moreauYosida_ne_bot`,
   `TauCeti.GeneralizedGeodesicallyConvex.moreauYosida_ne_bot_of_forall_ne_bot`,
@@ -263,51 +262,6 @@ theorem GeneralizedGeodesicallyConvex.add_edist_sq_div (h : GeneralizedGeodesica
           add_add_add_comm, ← EReal.coe_mul, ← EReal.coe_mul, ← EReal.coe_add, EReal.coe_sub,
           ← add_sub_assoc]
 
-/-- **Uniqueness of the JKO step.** Let `φ` be `m`-convex along generalized geodesics based at `μ`,
-and let `τ > 0` be a time step with `1 + m τ > 0`. Two minimizers `ν₀` and `ν₁` of
-`ν ↦ φ ν + W₂ (μ, ν) ^ 2 / (2τ)`, the first of finite energy, are equal. -/
-theorem GeneralizedGeodesicallyConvex.eq_of_mem_moreauYosidaResolvent
-    (h : GeneralizedGeodesicallyConvex m φ μ) (hτ : 0 < τ) (hmτ : 0 < 1 + m * τ)
-    {ν₀ ν₁ : WassersteinSpace 2 E} (h₀ : ν₀ ∈ moreauYosidaResolvent φ τ μ)
-    (h₁ : ν₁ ∈ moreauYosidaResolvent φ τ μ) (htop : φ ν₀ ≠ ⊤) (hbot : φ ν₀ ≠ ⊥) : ν₀ = ν₁ := by
-  rw [mem_moreauYosidaResolvent_iff_isMinOn, isMinOn_univ_iff] at h₀ h₁
-  have hψ₁ := le_antisymm (h₁ ν₀) (h₀ ν₁)
-  have hψ₀ : φ ν₀ + ((edist μ ν₀ ^ 2 / (2 * τ) : ℝ≥0∞) : EReal) ≠ ⊤ := by
-    rw [coe_edist_sq_div_eq_coe_dist_sq_div hτ]
-    exact EReal.add_ne_top htop (EReal.coe_ne_top _)
-  -- The penalized functional is `(m + 1 / τ)`-convex along a generalized geodesic joining the two
-  -- minimizers; at its midpoint it would fall below the minimum unless the plan has zero cost.
-  obtain ⟨γ, hγ, hconv⟩ := h.add_edist_sq_div hτ hψ₀ (hψ₁ ▸ hψ₀)
-  obtain ⟨ν, hν⟩ := exists_coe_eq_generalizedGeodesic hγ.isCoupling_snd (1 / 2)
-  have hle := (h₀ ν).trans (hconv (1 / 2) ⟨by norm_num, by norm_num⟩ ν hν)
-  beta_reduce at hle
-  rw [hψ₁] at hle
-  simp only [coe_edist_sq_div_eq_coe_dist_sq_div hτ] at hle
-  lift φ ν₀ to ℝ using ⟨htop, hbot⟩ with a
-  simp only [← EReal.coe_add, ← EReal.coe_mul, ← EReal.coe_sub, EReal.coe_le_coe_iff] at hle
-  have hpos : 0 < m + (τ : ℝ)⁻¹ := by
-    have : m + (τ : ℝ)⁻¹ = (1 + m * τ) / τ := by field_simp; ring
-    rw [this]
-    positivity
-  have hI : ∫ z, ‖z.1 - z.2‖ ^ 2 ∂γ.snd ≤ 0 := by nlinarith
-  have hd := WassersteinSpace.dist_sq_le_integral hγ.isCoupling_snd
-  exact dist_le_zero.1 (by nlinarith [dist_nonneg (x := ν₀) (y := ν₁)])
-
-/-- **Uniqueness of the JKO step.** Let `φ` be an energy on `P₂(E)` that never takes the value `⊥`
-and is finite somewhere, and that is `m`-convex along generalized geodesics based at `μ`. Then for
-every time step `τ > 0` with `1 + m τ > 0`, the JKO step from `μ`, that is, the set of minimizers of
-`ν ↦ φ ν + W₂ (μ, ν) ^ 2 / (2τ)`, has at most one element. -/
-theorem GeneralizedGeodesicallyConvex.subsingleton_moreauYosidaResolvent
-    (h : GeneralizedGeodesicallyConvex m φ μ) (hτ : 0 < τ) (hmτ : 0 < 1 + m * τ)
-    (hbot : ∀ ν, φ ν ≠ ⊥) (hdom : ∃ ν, φ ν ≠ ⊤) : (moreauYosidaResolvent φ τ μ).Subsingleton := by
-  obtain ⟨ν', hν'⟩ := hdom
-  intro ν₀ h₀ ν₁ h₁
-  refine h.eq_of_mem_moreauYosidaResolvent hτ hmτ h₀ h₁
-    (apply_ne_top_of_mem_moreauYosidaResolvent h₀ ?_) (hbot ν₀)
-  refine ne_top_of_le_ne_top ?_ (moreauYosida_le φ τ (edist_ne_top μ ν'))
-  rw [coe_edist_sq_div_eq_coe_dist_sq_div hτ]
-  exact EReal.add_ne_top hν' (EReal.coe_ne_top _)
-
 /-- **Convexity along generalized geodesics gives penalized convexity.** If `φ` is `m`-convex along
 generalized geodesics based at `μ` and `τ > 0` satisfies `1 + m τ ≥ 0`, then `φ` is penalized convex
 at `μ` with parameter `m` and time step `τ`: any two laws `ν₀` and `ν₁` with `φ ν₀ ≠ ⊤` and
@@ -341,6 +295,15 @@ theorem GeneralizedGeodesicallyConvex.penalizedConvexAt
     exact mul_nonneg (mul_nonneg (div_nonneg (hm ▸ div_nonneg hmτ (NNReal.coe_nonneg τ))
       zero_le_two) ht.1) (sub_nonneg.2 ht.2)
   exact mul_le_mul_of_nonneg_left (WassersteinSpace.dist_sq_le_integral hπ) hk
+
+/-- **Uniqueness of the JKO step.** Let `φ` be an energy on `P₂(E)` that never takes the value `⊥`
+and is finite somewhere, and that is `m`-convex along generalized geodesics based at `μ`. Then for
+every time step `τ > 0` with `1 + m τ > 0`, the JKO step from `μ`, that is, the set of minimizers of
+`ν ↦ φ ν + W₂ (μ, ν) ^ 2 / (2τ)`, has at most one element. -/
+theorem GeneralizedGeodesicallyConvex.subsingleton_moreauYosidaResolvent
+    (h : GeneralizedGeodesicallyConvex m φ μ) (hτ : 0 < τ) (hmτ : 0 < 1 + m * τ)
+    (hbot : ∀ ν, φ ν ≠ ⊥) (hdom : ∃ ν, φ ν ≠ ⊤) : (moreauYosidaResolvent φ τ μ).Subsingleton :=
+  (h.penalizedConvexAt hτ hmτ.le).subsingleton_moreauYosidaResolvent hτ hmτ hbot hdom
 
 /-- **Coercivity of energies convex along generalized geodesics** (Ambrosio–Gigli–Savaré,
 Lemma 2.4.8 and §9.2). Let `φ` be `m`-convex along generalized geodesics based at `μ`, and lower
@@ -407,13 +370,9 @@ theorem GeneralizedGeodesicallyConvex.existsUnique_mem_moreauYosidaResolvent
     {ν₀ : WassersteinSpace 2 E} (hφ : LowerSemicontinuous φ)
     (h : GeneralizedGeodesicallyConvex m φ μ) (hτ : 0 < τ) (hmτ : 0 < 1 + m * τ)
     (hν₀top : φ ν₀ ≠ ⊤) (hν₀bot : φ ν₀ ≠ ⊥) :
-    ∃! ν, ν ∈ moreauYosidaResolvent φ τ μ := by
-  have hmoreau := h.moreauYosida_ne_bot (hφ.lowerSemicontinuousAt ν₀) hν₀top hν₀bot hmτ μ
-  have hbot : ∀ z, φ z ≠ ⊥ := fun z ↦
-    apply_ne_bot_of_moreauYosida_ne_bot (edist_ne_top μ z) hmoreau
-  obtain ⟨ν, hν⟩ := h.moreauYosidaResolvent_nonempty hφ hmτ hbot
-  exact ⟨ν, hν,
-    fun ν' hν' ↦ h.subsingleton_moreauYosidaResolvent hτ hmτ hbot ⟨ν₀, hν₀top⟩ hν' hν⟩
+    ∃! ν, ν ∈ moreauYosidaResolvent φ τ μ :=
+  (h.penalizedConvexAt hτ hmτ.le).existsUnique_mem_moreauYosidaResolvent hφ hτ hmτ
+    (h.moreauYosida_ne_bot (hφ.lowerSemicontinuousAt ν₀) hν₀top hν₀bot hmτ μ) ⟨ν₀, hν₀top⟩
 
 /-- **Existence of JKO sequences without compactness.** Let `φ` be lower semicontinuous on `P₂(E)`,
 never equal to `⊥`, and `m`-convex along generalized geodesics based at the initial law `μ` and at

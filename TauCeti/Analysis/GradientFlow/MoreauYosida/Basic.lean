@@ -234,15 +234,10 @@ private theorem edist_le_edist_and_apply_le_apply (hτ : 0 < τ) (hτσ : τ < �
   have hd₀ := edist_ne_top_of_mem_moreauYosidaResolvent hy₀
   have hd₁ := edist_ne_top_of_mem_moreauYosidaResolvent hy₁
   have hφy₁ := apply_ne_bot_of_mem_moreauYosidaResolvent hy₀ hφy₀ hd₁
-  have h₁ := hy₁.2 y hd₀
   obtain ⟨a₀, ha₀⟩ : ∃ a : ℝ, φ y = a := ⟨_, (EReal.coe_toReal hφy₀' hφy₀).symm⟩
-  rw [ha₀] at h₁ ⊢
-  -- `φ y₁ = ⊤` would make the left side of `h₁` infinite and its right side finite.
-  have hφy₁' : φ y₁ ≠ ⊤ := by
-    rintro h
-    rw [h, EReal.top_add_of_ne_bot (EReal.coe_ennreal_ne_bot _), top_le_iff] at h₁
-    exact (EReal.add_lt_top (EReal.coe_ne_top a₀)
-      (EReal.coe_ennreal_eq_top_iff.not.2 (by finiteness))).ne h₁
+  rw [ha₀]
+  have hφy₁' : φ y₁ ≠ ⊤ :=
+    apply_ne_top_of_mem_moreauYosidaResolvent hy₁ (moreauYosida_ne_top hσ hd₀ hφy₀')
   obtain ⟨a₁, ha₁⟩ : ∃ a : ℝ, φ y₁ = a := ⟨_, (EReal.coe_toReal hφy₁' hφy₁).symm⟩
   rw [ha₁]
   have hτ' := NNReal.coe_pos.2 hτ

@@ -327,11 +327,7 @@ theorem tendsto_moreauYosida_nhdsGT_zero (hφ : LowerSemicontinuousAt φ x) {σ 
   obtain ⟨b, hb⟩ : ∃ b : ℝ, φ z = b := ⟨_, (EReal.coe_toReal htop hzbot).symm⟩
   have hpen (ρ : ℝ≥0) (hρ : 0 < ρ) : edist x z ^ 2 / (2 * ρ) ≠ ∞ :=
     ENNReal.div_ne_top (by finiteness) (by simp [hρ.ne'])
-  have hmtop : moreauYosida φ σ x ≠ ⊤ := by
-    intro hm
-    rw [hm, hb, top_le_iff] at h
-    exact (EReal.add_lt_top (EReal.coe_ne_top b)
-      (EReal.coe_ennreal_eq_top_iff.not.2 (hpen σ hσ))).ne h
+  have hmtop : moreauYosida φ σ x ≠ ⊤ := moreauYosida_ne_top hσ hz htop
   rw [← EReal.coe_toReal hmtop hσ', hb, EReal.coe_le_coe_add_coe_ennreal_iff (hpen σ hσ)] at h
   rw [hb, EReal.coe_le_coe_add_coe_ennreal_iff (hpen τ hτ)]
   simp only [ENNReal.toReal_div, ENNReal.toReal_pow, ENNReal.toReal_mul, ENNReal.toReal_ofNat,
