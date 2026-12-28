@@ -22,14 +22,15 @@ Let `T` be the number of triangles of the binomial random graph `G(V, p)` on `n`
   Poisson law of mean `λ`, multiplied by `n`, tends to `6 c² (1 - e^(-c³ / 6))`. So it is of order
   `1 / n`.
 
-The graphs live on finite vertex types `V i` indexed along any filter.
+The graphs live on finite vertex types `V i` indexed along any filter. The limit of the bound is a
+statement about numbers only, for `n i : ℕ` and `p i : ℝ`.
 
 ## Main results
 
 * `SimpleGraph.tendsto_integral_triangleCount_nhds` and
   `SimpleGraph.tendsto_variance_triangleCount_nhds`: the limits of the mean and the variance;
-* `SimpleGraph.tendsto_card_mul_two_mul_one_sub_exp_mul`: the order of the Poisson approximation
-  bound.
+* `TauCeti.tendsto_natCast_mul_two_mul_one_sub_exp_mul_pow_three_add`: the order of the Poisson
+  approximation bound, for real sequences `p` and natural sequences `n`.
 
 ## References
 
@@ -44,6 +45,44 @@ public section
 open Filter MeasureTheory ProbabilityTheory unitInterval
 open scoped Topology
 
+namespace TauCeti
+
+variable {ι : Type*} {l : Filter ι} {n : ι → ℕ} {p : ι → ℝ} {c : ℝ} (hn : Tendsto n l atTop)
+  (h : Tendsto (fun i ↦ (n i : ℝ) * p i) l (𝓝 c))
+
+include hn h
+
+/-- If `n → ∞` and `n p` converges, then `p → 0`. -/
+private theorem tendsto_nhds_zero_of_natCast_mul : Tendsto p l (𝓝 0) :=
+  tendsto_zero_of_isBoundedUnder_smul_of_tendsto_cobounded
+    (f := fun i ↦ (n i : ℝ)) h.norm.isBoundedUnder_le (tendsto_natCast_atTop_cobounded.comp hn)
+
+/-- If `n → ∞` and `n p → c`, then `C(n, k) p ^ k → c ^ k / k!`. -/
+private theorem tendsto_choose_mul_pow_of_natCast_mul (k : ℕ) :
+    Tendsto (fun i ↦ ((n i).choose k : ℝ) * p i ^ k) l (𝓝 (c ^ k / k.factorial)) := by
+  simpa using tendsto_choose_div_pow_of_tendsto_div (a := n) (b := fun i ↦ (p i)⁻¹)
+    (by simpa using h) (by simpa using tendsto_nhds_zero_of_natCast_mul hn h) k
+
+/-- **The Poisson approximation bound at the threshold is of order `1 / n`.** For the number `T` of
+triangles of `G(n, p)`, with mean `λ = C(n, 3) p³`, the quantity
+`2 (1 - e^(-λ)) (p³ + 3 (n - 3) p² (1 - p))` is the bound of
+`TauCeti.Probability.tvDist_triangleCount_le` for the distance to the Poisson law of mean `λ`. If
+`n → ∞` and `n p → c`, its product with `n` tends to `6 c² (1 - e^(-c³ / 6))`. -/
+theorem tendsto_natCast_mul_two_mul_one_sub_exp_mul_pow_three_add :
+    Tendsto (fun i ↦ (n i : ℝ) * (2 * (1 - Real.exp (-((n i).choose 3 * p i ^ 3))) *
+        (p i ^ 3 + 3 * ((n i : ℝ) - 3) * p i ^ 2 * (1 - p i)))) l
+      (𝓝 (6 * c ^ 2 * (1 - Real.exp (-(c ^ 3 / 6))))) := by
+  have hp := tendsto_nhds_zero_of_natCast_mul hn h
+  have hμ := tendsto_choose_mul_pow_of_natCast_mul hn h 3
+  -- `n (p³ + 3 (n - 3) p² (1 - p)) = n p · p² + 3 n p (n p - 3 p) (1 - p)`
+  have hlim := (((hμ.neg.rexp).const_sub 1).const_mul 2).mul ((h.mul (hp.pow 2)).add
+    (((h.const_mul 3).mul (h.sub (hp.const_mul 3))).mul (hp.const_sub 1)))
+  refine (hlim.congr fun i ↦ by ring).trans_eq ?_
+  norm_num [Nat.factorial]
+  ring
+
+end TauCeti
+
 namespace SimpleGraph
 
 variable {ι : Type*} {l : Filter ι} {V : ι → Type*} [∀ i, Fintype (V i)] {p : ι → I}
@@ -52,25 +91,18 @@ variable {ι : Type*} {l : Filter ι} {V : ι → Type*} [∀ i, Fintype (V i)] 
 
 include hV h
 
-/-- If `n → ∞` and `n p` converges, then `p → 0`. -/
-private theorem tendsto_coe_nhds_zero : Tendsto (fun i ↦ (p i : ℝ)) l (𝓝 0) :=
-  tendsto_zero_of_isBoundedUnder_smul_of_tendsto_cobounded
-    (f := fun i ↦ (Fintype.card (V i) : ℝ)) h.norm.isBoundedUnder_le
-    (tendsto_natCast_atTop_cobounded.comp hV)
-
 /-- **The mean number of triangles at the threshold.** If `n → ∞` and `n p → c`, the mean number of
 triangles of `G(V, p)` tends to `c³ / 6`. -/
 theorem tendsto_integral_triangleCount_nhds :
     Tendsto (fun i ↦ ∫ G, (G.triangleCount : ℝ) ∂G(V i, p i)) l (𝓝 (c ^ 3 / 6)) := by
-  have hlim := TauCeti.tendsto_choose_div_pow_of_tendsto_div (a := fun i ↦ Fintype.card (V i))
-    (b := fun i ↦ (p i : ℝ)⁻¹) (by simpa using h) (by simpa using tendsto_coe_nhds_zero hV h) 3
-  simpa [integral_triangleCount, Nat.factorial] using hlim
+  simpa [integral_triangleCount, Nat.factorial] using
+    TauCeti.tendsto_choose_mul_pow_of_natCast_mul hV h 3
 
 /-- **The variance of the number of triangles at the threshold.** If `n → ∞` and `n p → c`, the
 variance of the number of triangles of `G(V, p)` tends to `c³ / 6`, the limit of the mean. -/
 theorem tendsto_variance_triangleCount_nhds :
     Tendsto (fun i ↦ Var[fun G ↦ (G.triangleCount : ℝ); G(V i, p i)]) l (𝓝 (c ^ 3 / 6)) := by
-  have hp := tendsto_coe_nhds_zero hV h
+  have hp := TauCeti.tendsto_nhds_zero_of_natCast_mul hV h
   -- `3 (n - 3) p² (1 - p) = 3 (n p - 3 p) p (1 - p)`
   have hlim := (tendsto_integral_triangleCount_nhds hV h).mul
     (((hp.pow 3).const_sub 1).add ((((h.sub (hp.const_mul 3)).const_mul 3).mul hp).mul
@@ -79,26 +111,6 @@ theorem tendsto_variance_triangleCount_nhds :
     mul_one] at hlim
   refine hlim.congr fun i ↦ ?_
   rw [variance_triangleCount, integral_triangleCount]
-  ring
-
-/-- **The Poisson approximation bound at the threshold is of order `1 / n`.** For the number `T` of
-triangles of `G(V, p)`, with mean `λ = C(n, 3) p³`, the quantity
-`2 (1 - e^(-λ)) (p³ + 3 (n - 3) p² (1 - p))` is the bound of
-`TauCeti.Probability.tvDist_triangleCount_le` for the distance to the Poisson law of mean `λ`. If
-`n → ∞` and `n p → c`, its product with `n` tends to `6 c² (1 - e^(-c³ / 6))`. -/
-theorem tendsto_card_mul_two_mul_one_sub_exp_mul :
-    Tendsto (fun i ↦ (Fintype.card (V i) : ℝ) *
-      (2 * (1 - Real.exp (-((Fintype.card (V i)).choose 3 * (p i : ℝ) ^ 3))) *
-        ((p i : ℝ) ^ 3 + 3 * ((Fintype.card (V i) : ℝ) - 3) * (p i : ℝ) ^ 2 * (1 - p i)))) l
-      (𝓝 (6 * c ^ 2 * (1 - Real.exp (-(c ^ 3 / 6))))) := by
-  have hp := tendsto_coe_nhds_zero hV h
-  have hμ := tendsto_integral_triangleCount_nhds hV h
-  simp only [integral_triangleCount] at hμ
-  -- `n (p³ + 3 (n - 3) p² (1 - p)) = n p · p² + 3 n p (n p - 3 p) (1 - p)`
-  have hlim := (((hμ.neg.rexp).const_sub 1).const_mul 2).mul ((h.mul (hp.pow 2)).add
-    (((h.const_mul 3).mul (h.sub (hp.const_mul 3))).mul (hp.const_sub 1)))
-  refine (hlim.congr fun i ↦ by ring).trans_eq ?_
-  congr 1
   ring
 
 end SimpleGraph
