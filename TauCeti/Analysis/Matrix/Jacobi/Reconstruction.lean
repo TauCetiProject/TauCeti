@@ -165,11 +165,14 @@ private theorem subdiagonal_pos_gramSchmidt {lam q : Fin (n + 1) → ℝ}
           (gramSchmidt_mem_orthogonal_span_Iio w k.succ), mul_zero]
     linarith [inner_sub_right (𝕜 := ℝ) (e k.succ) (w k.succ) (T (gramSchmidt ℝ w k.castSucc))]
   have hstep2 : ⟪e k.succ, w k.succ⟫ = ‖gramSchmidt ℝ w k.succ‖ := by
-    exact InnerProductSpace.inner_gramSchmidtNormed_eq_norm (𝕜 := ℝ) w k.succ
+    simpa only [RCLike.ofReal_real_eq_id, id_eq] using
+      InnerProductSpace.inner_gramSchmidtNormed_eq_norm (𝕜 := ℝ) w k.succ
   have hval : ⟪e k.succ, T (e k.castSucc)⟫ =
       ‖gramSchmidt ℝ w k.castSucc‖⁻¹ * ‖gramSchmidt ℝ w k.succ‖ := by
-    rw [show e k.castSucc =
-      ‖gramSchmidt ℝ w k.castSucc‖⁻¹ • gramSchmidt ℝ w k.castSucc from rfl]
+    have heq : e k.castSucc =
+        ‖gramSchmidt ℝ w k.castSucc‖⁻¹ • gramSchmidt ℝ w k.castSucc := by
+      simp only [e, gramSchmidtNormed, RCLike.ofReal_real_eq_id, id_eq]
+    rw [heq]
     rw [map_smul, inner_smul_right, hstep1, hstep2]
   rw [hval]
   exact mul_pos (inv_pos.mpr (norm_pos_iff.mpr hgne)) (norm_pos_iff.mpr hgne')
@@ -230,8 +233,8 @@ private theorem spectralGramSchmidtMatrix_orthogonal {lam q : Fin (n + 1) → �
       (EuclideanSpace.basisFun (Fin (n + 1)) ℝ).toBasis.toMatrix eB =
         Matrix.of (fun k i => e i k) := by
     ext k i
-    simp only [Module.Basis.toMatrix_apply, Matrix.of_apply]
-    exact congrArg (fun v : EuclideanSpace ℝ (Fin (n + 1)) => v k) (he i)
+    simp [Module.Basis.toMatrix_apply, OrthonormalBasis.coe_toBasis_repr_apply,
+      EuclideanSpace.basisFun_repr, he]
   have h := OrthonormalBasis.toMatrix_orthonormalBasis_conjTranspose_mul_self
     (EuclideanSpace.basisFun (Fin (n + 1)) ℝ) eB
   rw [hQ_basisMatrix, Matrix.conjTranspose_eq_transpose_of_trivial] at h

@@ -46,7 +46,7 @@ there.
 
 * `TauCeti.jacobiEigenvalues_apply`, `TauCeti.charpoly_symmJacobi`, and
   `TauCeti.exists_mulVec_eq_smul_jacobiEigenvalues`: spectral descriptions of the Jacobi matrix.
-* `TauCeti.strictAnti_jacobiEigenvalues`: a real Jacobi matrix with nonzero subdiagonal entries
+* `TauCeti.jacobiEigenvalues_strictAnti`: a real Jacobi matrix with nonzero subdiagonal entries
   has strictly decreasing eigenvalues.
 * `TauCeti.jacobiSpectralWeight_eq_sq_eigenvector`: on the nonvanishing-subdiagonal locus, the
   Lagrange spectral weight equals `(v 0) ^ 2` for any unit eigenvector `v` of that eigenvalue.
@@ -134,7 +134,7 @@ theorem charpoly_symmJacobi (a : Fin (n + 1) → ℝ) (b : Fin n → ℝ) :
       (fun k => Polynomial.X - Polynomial.C ((isHermitian_symmJacobi a b).eigenvalues₀ k))).symm
 
 /-- The ordered eigenvalues of `symmJacobi a b` are antitone. -/
-theorem antitone_jacobiEigenvalues (a : Fin (n + 1) → ℝ) (b : Fin n → ℝ) :
+theorem jacobiEigenvalues_antitone (a : Fin (n + 1) → ℝ) (b : Fin n → ℝ) :
     Antitone (jacobiEigenvalues a b) :=
   selfAdjoint.orderedEigenvalues_antitone ⟨symmJacobi a b, isHermitian_symmJacobi a b⟩
 
@@ -176,7 +176,7 @@ theorem exists_mulVec_eq_smul_jacobiEigenvalues (a : Fin (n + 1) → ℝ)
     mulVec_jacobiEigenvectorBasis a b k⟩
 
 /-- A real Jacobi matrix with nonzero subdiagonal entries has strictly decreasing eigenvalues. -/
-theorem strictAnti_jacobiEigenvalues {a : Fin (n + 1) → ℝ} {b : Fin n → ℝ} (hb : ∀ k, b k ≠ 0) :
+theorem jacobiEigenvalues_strictAnti {a : Fin (n + 1) → ℝ} {b : Fin n → ℝ} (hb : ∀ k, b k ≠ 0) :
     StrictAnti (jacobiEigenvalues a b) := by
   obtain ⟨a', b', hb', hmatrix⟩ := exists_symmJacobi_eq_jacobiMatrix hb
   -- Generalize the matrix before substituting because the Hermitian proof depends on it.
@@ -224,7 +224,7 @@ theorem jacobiEigenvalues_smul {s : ℝ} (hs : 0 ≤ s) (a : Fin (n + 1) → ℝ
   ext k
   simpa [Pi.smul_apply, smul_eq_mul] using
     congrFun (jacobiEigenvalues_eq_of_charpoly_eq
-      (fun _ _ hij => mul_le_mul_of_nonneg_left (antitone_jacobiEigenvalues a b hij) hs) hchar) k
+      (fun _ _ hij => mul_le_mul_of_nonneg_left (jacobiEigenvalues_antitone a b hij) hs) hchar) k
 
 /-- The sum of the squares of the Jacobi eigenvalues is
 `∑ i, a i ^ 2 + 2 * ∑ k, b k ^ 2`. -/
@@ -333,7 +333,7 @@ private theorem jacobiSpectralWeight_eq_sq_basis {a : Fin (n + 1) → ℝ} {b : 
     (hb : ∀ j, b j ≠ 0) (k : Fin (n + 1)) :
     jacobiSpectralWeight a b k = (jacobiEigenvectorBasis a b k 0) ^ 2 := by
   let lam := jacobiEigenvalues a b
-  have hstrict : StrictAnti lam := strictAnti_jacobiEigenvalues hb
+  have hstrict : StrictAnti lam := jacobiEigenvalues_strictAnti hb
   have hInjective : Set.InjOn lam (↑(Finset.univ : Finset (Fin (n + 1)))) :=
     fun i _ j _ hij => hstrict.injective hij
   rw [jacobiSpectralWeight, aeval_symmJacobi_zero_zero, Finset.sum_eq_single k]
@@ -454,7 +454,7 @@ theorem continuousOn_jacobiSpectralWeight :
   exact (continuous_jacobiSpectralWeight_num k).continuousOn.div
     (continuous_jacobiSpectralWeight_den k).continuousOn fun p hp =>
       Finset.prod_ne_zero_iff.mpr fun j hj =>
-        sub_ne_zero.mpr ((strictAnti_jacobiEigenvalues hp).injective.ne
+        sub_ne_zero.mpr ((jacobiEigenvalues_strictAnti hp).injective.ne
           (Finset.ne_of_mem_erase hj).symm)
 
 /-! ### The Dumitriu–Edelman Vandermonde–weight identity -/
@@ -530,7 +530,7 @@ theorem prod_pow_eq_prod_sqrt_jacobiSpectralWeight_mul_vandermonde {a : Fin (n +
     refine Finset.prod_congr rfl fun i _ => ?_
     rw [Finset.abs_prod]
     refine Finset.prod_congr rfl fun j hj => ?_
-    have hlt := strictAnti_jacobiEigenvalues (a := a) hbne (Finset.mem_Ioi.mp hj)
+    have hlt := jacobiEigenvalues_strictAnti (a := a) hbne (Finset.mem_Ioi.mp hj)
     rw [abs_sub_comm, abs_of_pos (sub_pos.mpr hlt)]
 
 end Spectral

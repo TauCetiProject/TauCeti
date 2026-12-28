@@ -471,7 +471,8 @@ theorem isSymm_jacobiMatrix_iff {n : ℕ} :
         h _ (by omega) i.isLt, h₁, Nat.add_sub_cancel]
     · rw [jacobiMatrix_apply_eq_zero _ _ _ h₁.symm, jacobiMatrix_apply_eq_zero _ _ _ h₁]
 
-/-- Jacobi matrices commute with ring homomorphisms applied to their entries. -/
+/-- Applying a zero-preserving map to the entries of a Jacobi matrix gives the Jacobi matrix of
+the mapped coefficient sequences. -/
 @[simp]
 theorem jacobiMatrix_map {R S F : Type*} [Zero R] [Zero S] [FunLike F R S]
     [ZeroHomClass F R S] (a b c : ℕ → R) (f : F) (n : ℕ) :

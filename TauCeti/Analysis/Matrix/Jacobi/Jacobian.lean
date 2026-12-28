@@ -507,7 +507,7 @@ private theorem jacobi_div_spectral_jacobian {n : ℕ} {a : Fin (n + 1) → ℝ}
   have hprod_v : (∏ i : Fin (n + 1), ∏ j ∈ Finset.Ioi i,
       (jacobiEigenvalues a b i - jacobiEigenvalues a b j) ^ 4) ≠ 0 :=
     Finset.prod_ne_zero_iff.mpr fun i _ => Finset.prod_ne_zero_iff.mpr fun j hj =>
-      pow_ne_zero 4 (sub_ne_zero.mpr (strictAnti_jacobiEigenvalues hbne (Finset.mem_Ioi.mp hj)).ne')
+      pow_ne_zero 4 (sub_ne_zero.mpr (jacobiEigenvalues_strictAnti hbne (Finset.mem_Ioi.mp hj)).ne')
   rw [div_eq_div_iff (mul_ne_zero hprod_q hprod_v) hprod_b]
   calc (2 ^ n * ∏ j : Fin n, b j ^ (4 * (n - j.val) - 1)) * (∏ j : Fin n, b j)
       = 2 ^ n * ((∏ j : Fin n, b j ^ (4 * (n - j.val) - 1)) * ∏ j : Fin n, b j) := by ring

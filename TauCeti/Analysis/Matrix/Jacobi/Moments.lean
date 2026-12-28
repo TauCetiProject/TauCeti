@@ -781,7 +781,7 @@ theorem image_jacobiSpectralChart_jacobiDomain (n : ℕ) :
         (fun j : {i : Fin (n + 1) // i ≠ Fin.last n} => jacobiSpectralWeight a b j.val) = q' :=
       congrArg Prod.snd h
     have hbne : ∀ j, b j ≠ 0 := fun j => (hb j).ne'
-    refine ⟨hlam ▸ strictAnti_jacobiEigenvalues hbne, ?_⟩
+    refine ⟨hlam ▸ jacobiEigenvalues_strictAnti hbne, ?_⟩
     have hfull : WithLp.toLp 2 (jacobiSpectralWeight a b) ∈
         dirichletChart (Fin.last n) '' dirichletChartRegion (Fin.last n) := by
       rw [dirichletChart_image_region]
