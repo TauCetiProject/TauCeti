@@ -7,7 +7,8 @@ module
 
 public import TauCeti.CategoryTheory.Semisimple.GrothendieckRing
 public import TauCeti.RepresentationTheory.CharacterTable.Dixon.Cyclotomic.AlternatingFour
-public import TauCeti.RepresentationTheory.CharacterTable.Dixon.TensorMultiplicity
+public import TauCeti.RepresentationTheory.CharacterTable.Dixon.ClassData.TensorMultiplicity
+public import TauCeti.RepresentationTheory.Induction.Clifford.Alternating.Standard
 
 /-!
 # The fusion rules of the alternating group of degree four
@@ -32,11 +33,13 @@ with multiplicities: `Hom(3 ⊗ 3, 3)` is two-dimensional.
 
 * `TauCeti.finrank_tensor_hom_alternatingGroupFour`: representations whose characters are rows
   `i`, `j`, `l` of the character table have the tabulated multiplicity.
-* `TauCeti.exists_simple_finrank_eq_three_alternatingGroupFour`: `A₄` has a simple representation
-  of dimension three, unique up to isomorphism by
-  `TauCeti.nonempty_iso_of_finrank_eq_three_alternatingGroupFour`.
-* `TauCeti.finrank_tensor_hom_self_alternatingGroupFour`,
+* `FDRep.nonempty_iso_of_finrank_eq_three_alternatingGroupFour`: the simple representation of
+  dimension three, constructed in `TauCeti.alternatingGroupFourStandard`, is unique up to
+  isomorphism.
+* `FDRep.finrank_tensor_hom_self_alternatingGroupFour`,
   `TauCeti.fusionCoeff_self_alternatingGroupFour`: its multiplicity in its own tensor square is two.
+* `TauCeti.finrank_tensor_hom_self_alternatingGroupFourStandard`: the same for the constructed
+  representation.
 
 ## References
 
@@ -52,12 +55,23 @@ namespace TauCeti
 /-- The multiplicity of the simple representation `l` of `A₄` in `i ⊗ j`, where `0`, `1`, `2` are
 the one-dimensional representations and `3` is the three-dimensional one, in the order of the rows
 of `TauCeti.alternatingGroupFourExactCharacterTable`. -/
-@[expose] def alternatingGroupFourFusionCoeff (i j l : AlternatingGroupFourClassIndex) : ℕ :=
+def alternatingGroupFourFusionCoeff (i j l : AlternatingGroupFourClassIndex) : ℕ :=
   (![!![1, 0, 0, 0; 0, 1, 0, 0; 0, 0, 1, 0; 0, 0, 0, 1],
      !![0, 1, 0, 0; 0, 0, 1, 0; 1, 0, 0, 0; 0, 0, 0, 1],
      !![0, 0, 1, 0; 1, 0, 0, 0; 0, 1, 0, 0; 0, 0, 0, 1],
      !![0, 0, 0, 1; 0, 0, 0, 1; 0, 0, 0, 1; 1, 1, 1, 2]] :
     Fin 4 → Matrix (Fin 4) (Fin 4) ℕ) i j l
+
+/-- The entries of the table of multiplicities. -/
+@[simp]
+theorem alternatingGroupFourFusionCoeff_apply (i j l : AlternatingGroupFourClassIndex) :
+    alternatingGroupFourFusionCoeff i j l =
+      (![!![1, 0, 0, 0; 0, 1, 0, 0; 0, 0, 1, 0; 0, 0, 0, 1],
+         !![0, 1, 0, 0; 0, 0, 1, 0; 1, 0, 0, 0; 0, 0, 0, 1],
+         !![0, 0, 1, 0; 1, 0, 0, 0; 0, 1, 0, 0; 0, 0, 0, 1],
+         !![0, 0, 0, 1; 0, 0, 0, 1; 0, 0, 0, 1; 1, 1, 1, 2]] :
+        Fin 4 → Matrix (Fin 4) (Fin 4) ℕ) i j l :=
+  (rfl)
 
 /-- The class-size weighted sums of products of rows of the exact character table of `A₄`, checked
 by computation in the sixth cyclotomic ring. -/
@@ -87,6 +101,12 @@ theorem finrank_tensor_hom_alternatingGroupFour {X Y Z : FDRep ℂ (alternatingG
   rw [← Nat.card_eq_fintype_card, natCard_alternatingGroup_four]
   exact alternatingGroupFour_sum_eq i j l
 
+end TauCeti
+
+namespace FDRep
+
+open TauCeti
+
 /-- A simple representation of `A₄` of dimension three has the last row of the character table as
 its character. -/
 theorem character_of_finrank_eq_three_alternatingGroupFour
@@ -97,26 +117,13 @@ theorem character_of_finrank_eq_three_alternatingGroupFour
   obtain ⟨i, hi, -⟩ :=
     isCyclotomicCharacterTableSpec_alternatingGroupFour.existsUnique_character_eq
       Cyclotomic.complexEmbedding Cyclotomic.complexEmbedding_star X
-  have hdeg : alternatingGroupFourCharacterDegrees i = 3 := by
-    have h1 := hi 1
-    rw [FDRep.char_one, hX, isCyclotomicCharacterTableSpec_alternatingGroupFour.table_index_one,
-      map_natCast] at h1
-    exact_mod_cast h1.symm
+  have hdeg : alternatingGroupFourCharacterDegrees i = 3 :=
+    (isCyclotomicCharacterTableSpec_alternatingGroupFour.finrank_eq_degree
+      Cyclotomic.complexEmbedding hi).symm.trans hX
   have hlast : ∀ i : Fin 4, ![1, 1, 1, 3] i = 3 → i = 3 := by decide
   obtain rfl : i = ⟨3, by simp⟩ :=
     hlast i ((alternatingGroupFourCharacterDegrees_apply i).symm.trans hdeg)
   exact hi g
-
-/-- `A₄` has a simple complex representation of dimension three. -/
-theorem exists_simple_finrank_eq_three_alternatingGroupFour :
-    ∃ X : FDRep ℂ (alternatingGroup (Fin 4)), Simple X ∧ Module.finrank ℂ X = 3 := by
-  obtain ⟨X, hX, hχ⟩ := isCyclotomicCharacterTableSpec_alternatingGroupFour.exists_simple_fdRep
-    Cyclotomic.complexEmbedding Cyclotomic.complexEmbedding_star ⟨3, by simp⟩
-  refine ⟨X, hX, ?_⟩
-  have h1 := hχ 1
-  rw [FDRep.char_one, isCyclotomicCharacterTableSpec_alternatingGroupFour.table_index_one,
-    map_natCast, alternatingGroupFourCharacterDegrees_apply] at h1
-  exact Nat.cast_injective (R := ℂ) h1
 
 /-- Any two simple complex representations of `A₄` of dimension three are isomorphic. -/
 theorem nonempty_iso_of_finrank_eq_three_alternatingGroupFour
@@ -124,7 +131,7 @@ theorem nonempty_iso_of_finrank_eq_three_alternatingGroupFour
     (hX : Module.finrank ℂ X = 3) (hY : Module.finrank ℂ Y = 3) : Nonempty (X ≅ Y) := by
   let _ : Invertible (Nat.card (alternatingGroup (Fin 4)) : ℂ) :=
     invertibleOfNonzero (Nat.cast_ne_zero.mpr Nat.card_pos.ne')
-  refine FDRep.nonempty_iso_of_character_eq_of_simple X Y (funext fun g ↦ ?_)
+  refine nonempty_iso_of_character_eq_of_simple X Y (funext fun g ↦ ?_)
   rw [character_of_finrank_eq_three_alternatingGroupFour X hX,
     character_of_finrank_eq_three_alternatingGroupFour Y hY]
 
@@ -135,11 +142,22 @@ theorem finrank_tensor_hom_self_alternatingGroupFour
   have h := character_of_finrank_eq_three_alternatingGroupFour X hX
   (finrank_tensor_hom_alternatingGroupFour h h h).trans (by decide)
 
+end FDRep
+
+namespace TauCeti
+
 /-- **`N_{33}^3 = 2` for `FDRep ℂ A₄`**: the fusion coefficient of the class of three-dimensional
 simple representations with itself is two. -/
 theorem fusionCoeff_self_alternatingGroupFour
     (S : SimpleClasses (FDRep ℂ (alternatingGroup (Fin 4)))) (hS : Module.finrank ℂ S.repr = 3) :
     fusionCoeff ℂ S S S = 2 := by
-  rw [fusionCoeff_def, finrank_tensor_hom_self_alternatingGroupFour S.repr hS]
+  rw [fusionCoeff_def, S.repr.finrank_tensor_hom_self_alternatingGroupFour hS]
+
+/-- The standard representation of `S₄`, restricted to `A₄`, occurs twice in its tensor square. -/
+theorem finrank_tensor_hom_self_alternatingGroupFourStandard :
+    Module.finrank ℂ (alternatingGroupFourStandard ℂ ⊗ alternatingGroupFourStandard ℂ ⟶
+      alternatingGroupFourStandard ℂ) = 2 :=
+  have := simple_alternatingGroupFourStandard ℂ
+  FDRep.finrank_tensor_hom_self_alternatingGroupFour _ (finrank_alternatingGroupFourStandard ℂ)
 
 end TauCeti
