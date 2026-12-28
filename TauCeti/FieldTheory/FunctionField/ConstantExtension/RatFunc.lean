@@ -11,6 +11,10 @@ public import TauCeti.FieldTheory.FunctionField.Place.Extension.Unramified
 public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
 public import TauCeti.FieldTheory.RatFunc.Map
 import Mathlib.FieldTheory.RatFunc.IntermediateField
+import TauCeti.FieldTheory.FunctionField.ConstantExtension.Basis
+import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
+import TauCeti.FieldTheory.IntermediateField.Adjoin.BaseChange
+import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # Constant field extensions of the rational function field
@@ -36,12 +40,16 @@ single place.
 * `TauCeti.constantCompositum_eq_top_of_X_mem`: a compositum `F · k'` inside `k'(X)` containing
   `X` is all of `k'(X)`.
 * `TauCeti.constantCompositum_ratFunc_eq_top`: `k'(X)` is the compositum of `k(X)` and `k'`.
+* `TauCeti.normal_ratFunc`: `k'(X) / k(X)` is normal if `k' / k` is.
+* `TauCeti.finrank_ratFunc_eq_finrank`: `[k'(X) : k(X)] = [k' : k]`.
 * `TauCeti.constantCompositum_eq_top_of_algebraMap_X_mem`: a compositum inside an extension `E`
   of `k'(X)` containing `X` and a generator of `E / k'(X)` is all of `E`.
 * `TauCeti.constantCompositum_adjoin_simple_ratFunc_eq_top`: if `z` generates `E` over `k'(X)`,
   then `E` is the compositum of `k(X)(z)` and `k'`.
 * `TauCeti.Place.restrict_ratFunc_eq_infty_iff`: a place of `k'(X)` lies over the place at
   infinity of `k(X)` exactly when it is the place at infinity of `k'(X)`.
+* `TauCeti.Place.integers_infty_eq_of_comap_eq`: the valuation ring at infinity of `k'(X)` is the
+  only valuation ring of `k'(X)` over that of `k(X)`, for `k' / k` algebraic.
 * `TauCeti.Place.restrict_adicOfIrreducible_eq_iff`: the finite place of `q'` lies over the
   finite place of `q` exactly when `q'` divides `q` in `k'[X]`.
 * `TauCeti.Place.restrict_eq_adicOfIrreducible_iff`: the places over the finite place of `q` are
@@ -92,6 +100,15 @@ theorem constantCompositum_ratFunc_eq_top [Algebra (RatFunc k) (RatFunc k')]
     (hX : algebraMap (RatFunc k) (RatFunc k') RatFunc.X = RatFunc.X) :
     constantCompositum (RatFunc k) k' (RatFunc k') = ⊤ :=
   constantCompositum_eq_top_of_X_mem (hX ▸ IntermediateField.algebraMap_mem _ RatFunc.X)
+
+/-- **`k'(X) / k(X)` is normal if `k' / k` is normal**, for any `k(X)`-algebra structure on `k'(X)`
+that is compatible with `k → k'` and sends `X` to `X`. -/
+theorem normal_ratFunc [Algebra k k'] [Algebra (RatFunc k) (RatFunc k')]
+    [IsScalarTower k (RatFunc k) (RatFunc k')] [Normal k k']
+    (hX : algebraMap (RatFunc k) (RatFunc k') RatFunc.X = RatFunc.X) :
+    Normal (RatFunc k) (RatFunc k') :=
+  IntermediateField.normal_of_adjoin_image_eq_top (K := k) (K₁ := k') (s := Set.univ) (by
+    rw [Set.image_univ, ← constantCompositum_def, constantCompositum_ratFunc_eq_top hX])
 
 section AdjoinSimple
 
@@ -170,6 +187,26 @@ theorem restrict_ratFunc_eq_infty_iff
     (constantCompositum_ratFunc_eq_top hX)
   rw [← X_notMem_integers_iff_eq_infty, ← X_notMem_integers_iff_eq_infty,
     mem_integers_restrict_iff, hX]
+
+omit [FiniteDimensional k k'] in
+/-- **The valuation ring at infinity of `k'(X)` is the only one over that of `k(X)`**, for an
+algebraic extension `k' / k` and any `k(X)`-algebra structure on `k'(X)` that is compatible with
+`k → k'` and sends `X` to `X`. -/
+theorem integers_infty_eq_of_comap_eq [Algebra.IsAlgebraic k k']
+    (hX : algebraMap (RatFunc k) (RatFunc k') RatFunc.X = RatFunc.X)
+    {A : ValuationSubring (RatFunc k')}
+    (hA : A.comap (algebraMap (RatFunc k) (RatFunc k')) = (infty k).integers) :
+    (infty k').integers = A := by
+  have hk (c : k') : algebraMap k' (RatFunc k') c ∈ A :=
+    A.mem_of_isAlgebraic (k := k) (fun c ↦ by
+      rw [IsScalarTower.algebraMap_apply k (RatFunc k), ← ValuationSubring.mem_comap, hA]
+      exact (infty k).algebraMap_mem_integers c) (Algebra.IsAlgebraic.isAlgebraic c).algebraMap
+  have hXA : RatFunc.X ∉ A := by
+    rw [← hX, ← ValuationSubring.mem_comap, hA]
+    exact X_notMem_integers_iff_eq_infty.2 rfl
+  have : A.valuation.IsTrivialOn k' := .of_le_one _ fun c ↦ (A.valuation_le_one_iff _).2 (hk c)
+  rw [← valuationSubring_eq_integers_infty_of_one_lt_valuation_X (w := A.valuation)
+    (not_le.1 fun h ↦ hXA ((A.valuation_le_one_iff _).1 h)), A.valuationSubring_valuation]
 
 end Place
 
@@ -311,6 +348,25 @@ theorem relativeDegree_adicOfIrreducible_X_sub_C_algebraMap
     (adicOfIrreducible (irreducible_X_sub_C (algebraMap k k' c)))
   rwa [restrict_adicOfIrreducible_X_sub_C_algebraMap hX, degree_adicOfIrreducible_X_sub_C,
     degree_adicOfIrreducible_X_sub_C, mul_one, mul_one, eq_comm] at h
+
+omit [Algebra.IsIntegral (RatFunc k) (RatFunc k')] in
+/-- **The degree of a constant extension of `k(X)`**: `[k'(X) : k(X)] = [k' : k]` for every
+extension `k' / k`, with `finrank = 0` if it is infinite, and any `k(X)`-algebra structure on
+`k'(X)` that is compatible with `k → k'` and sends `X` to `X`. For the structure
+`RatFunc.liftAlgebra` and an algebraic `k' / k` this is Mathlib's
+`RatFunc.finrank_ratFunc_ratFunc`. -/
+theorem _root_.TauCeti.finrank_ratFunc_eq_finrank
+    (hX : algebraMap (RatFunc k) (RatFunc k') RatFunc.X = RatFunc.X) :
+    Module.finrank (RatFunc k) (RatFunc k') = Module.finrank k k' := by
+  by_cases hfin : FiniteDimensional (RatFunc k) (RatFunc k')
+  · -- The relative degree at the place of `X` is `[k' : k]`.
+    have hf := relativeDegree_adicOfIrreducible_X_sub_C_algebraMap hX 0
+    have : FiniteDimensional k k' := .of_finrank_pos (hf ▸ one_le_relativeDegree ..)
+    exact le_antisymm (finrank_le_finrank_of_constantCompositum_eq_top
+      (constantCompositum_ratFunc_eq_top hX)) (hf ▸ relativeDegree_le_finrank k (RatFunc k) _)
+  · rw [Module.finrank_of_not_finite hfin, Module.finrank_of_not_finite fun _ ↦ hfin <|
+      finiteDimensional_of_constantCompositum_eq_top (k := k)
+        (constantCompositum_ratFunc_eq_top hX)]
 
 /-- **A rational finite place of `k(X)` is unramified in `k'(X)` exactly when `k' / k` is
 separable**, when `k(X)` is embedded in `k'(X)` by `X ↦ X`. For `c ∈ k`, the only place above the
