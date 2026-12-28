@@ -64,15 +64,17 @@ variable {R : Type u} [CommRing R] {δ : R} {n : ℕ}
 units. -/
 theorem isLeftNegligible_smul_jonesWenzlHom_iff (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R δ k))
     {r : R} : IsLeftNegligible (r • jonesWenzlHom δ n) ↔ r * qInt R δ (n + 1) = 0 := by
-  -- The trace of `f_n` is `[n + 1]`.
-  have htr : trace (jonesWenzlHom δ n) = qInt R δ (n + 1) • 𝟙 (𝟙_ (TLCat R δ)) := by
-    rw [← asHom_toTLAlg_jonesWenzl, trace_asHom]
-    exact congrArg (· • _) (isMarkovTrace_trace_comp_toTLAlg.map_jonesWenzl n h)
-  refine ⟨fun hf ↦ ?_, fun h0 ↦ isLeftNegligible_iff.2 fun g ↦ ?_⟩
-  · have ht := hf.leftTrace_eq_zero
-    rwa [leftTrace_smul, ← trace_eq_leftTrace, htr, smul_smul, smul_id_eq_zero_iff] at ht
-  · rw [Linear.smul_comp, jonesWenzlHom_comp h, leftTrace_smul, leftTrace_smul,
-      ← trace_eq_leftTrace, htr, smul_comm r, smul_smul r, h0, zero_smul, smul_zero]
+  -- The trace of `r • f_n` is `r * [n + 1]`.
+  have htr : r • leftTrace (jonesWenzlHom δ n) = 0 ↔ r * qInt R δ (n + 1) = 0 := by
+    have hn : trace (jonesWenzlHom δ n) = qInt R δ (n + 1) • 𝟙 (𝟙_ (TLCat R δ)) := by
+      rw [← asHom_toTLAlg_jonesWenzl, trace_asHom]
+      exact congrArg (· • _) (isMarkovTrace_trace_comp_toTLAlg.map_jonesWenzl n h)
+    rw [← trace_eq_leftTrace, hn, smul_smul, smul_id_eq_zero_iff]
+  refine ⟨fun hf ↦ htr.1 ((leftTrace_smul _ _).symm.trans hf.leftTrace_eq_zero), fun h0 ↦
+    isLeftNegligible_iff.2 fun g ↦ ?_⟩
+  -- `(r • f_n) ≫ g` is a multiple of `r • f_n`.
+  rw [Linear.smul_comp, jonesWenzlHom_comp h, smul_comm, leftTrace_smul, leftTrace_smul,
+    htr.2 h0, smul_zero]
 
 /-- **The projection `f_n` is negligible exactly when `[n + 1] = 0`**, when `[1], …, [n]` are
 units. -/
