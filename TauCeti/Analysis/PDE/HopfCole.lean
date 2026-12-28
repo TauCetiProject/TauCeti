@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
 
 /-!
 # The Hopf–Cole transform
@@ -22,7 +22,7 @@ with a forcing `ζ` into the linear heat equation
 For a forcing that is a function the two equations are equivalent, point by point
 (`TauCeti.deriv_exp_mul_div_eq_iff`). For a space-time white noise `ζ` the first equation is the
 Kardar–Parisi–Zhang equation, in which the square `(∂_x h)²` has no classical meaning, and the
-second equation is used to define its solutions, see `TauCeti.IsLineHopfColeSolution`.
+second equation is used to define its solutions, see `TauCeti.IsHopfColeSolution`.
 
 ## Main results
 
@@ -43,28 +43,6 @@ open Real
 
 namespace TauCeti
 
-/-- The derivative of `exp (c f)` is `c exp (c f) f'`. The function `f` need not be differentiable:
-otherwise both sides are zero by convention. -/
-private theorem deriv_exp_const_mul (c : ℝ) (f : ℝ → ℝ) (x : ℝ) :
-    deriv (fun y ↦ exp (c * f y)) x = c * exp (c * f x) * deriv f x := by
-  rcases eq_or_ne c 0 with rfl | hc
-  · simp
-  by_cases hf : DifferentiableAt ℝ f x
-  · rw [(hf.hasDerivAt.const_mul c).exp.deriv]
-    ring
-  · rw [deriv_zero_of_not_differentiableAt hf, mul_zero]
-    refine deriv_zero_of_not_differentiableAt fun h ↦ hf ?_
-    simpa [hc] using (h.log (exp_pos _).ne').const_mul c⁻¹
-
-/-- The second derivative of `exp (c f)` is `c exp (c f) (f'' + c f'²)`. -/
-private theorem deriv_deriv_exp_const_mul (c : ℝ) {f : ℝ → ℝ} {x : ℝ}
-    (hf : DifferentiableAt ℝ f x) (hf' : DifferentiableAt ℝ (deriv f) x) :
-    deriv (deriv fun y ↦ exp (c * f y)) x =
-      c * exp (c * f x) * (deriv (deriv f) x + c * deriv f x ^ 2) := by
-  rw [funext (deriv_exp_const_mul c f)]
-  refine (((hf.hasDerivAt.const_mul c).exp.const_mul c).fun_mul hf'.hasDerivAt).deriv.trans ?_
-  ring
-
 /-- **The Hopf–Cole transform.** Let `κ, λ ≠ 0`, and let `h(t, ·)` be twice differentiable at `x`.
 Then `Z = exp (λ h / κ)` satisfies `∂_t Z = (κ/2) ∂²_x Z + (λ σ / κ) Z ζ` at `(t, x)` if and only if
 `h` satisfies `∂_t h = (κ/2) ∂²_x h + (λ/2) (∂_x h)² + σ ζ` there, where `ζ` is the value of the
@@ -77,9 +55,12 @@ theorem deriv_exp_mul_div_eq_iff {κ lam : ℝ} (hκ : κ ≠ 0) (hlam : lam ≠
           lam * σ / κ * exp (lam * h t x / κ) * ζ ↔
       deriv (fun s ↦ h s x) t =
         κ / 2 * deriv (deriv (h t)) x + lam / 2 * deriv (h t) x ^ 2 + σ * ζ := by
+  have hd : deriv (fun y ↦ lam / κ * h t y) = fun y ↦ lam / κ * deriv (h t) y :=
+    funext fun _ ↦ deriv_const_mul_field _
   simp only [mul_div_right_comm lam]
-  rw [deriv_exp_const_mul, deriv_deriv_exp_const_mul _ hx hx',
-    ← mul_right_inj' (mul_ne_zero (div_ne_zero hlam hκ) (exp_pos (lam / κ * h t x)).ne')
+  rw [deriv_exp_comp, deriv_deriv_exp_comp (hx.const_mul _) (hd ▸ hx'.const_mul _), hd,
+    deriv_const_mul_field, deriv_const_mul_field, ← mul_assoc,
+    ← mul_right_inj' (mul_ne_zero (exp_pos (lam / κ * h t x)).ne' (div_ne_zero hlam hκ))
       (b := deriv (fun s ↦ h s x) t)]
   refine Eq.congr_right ?_
   field_simp

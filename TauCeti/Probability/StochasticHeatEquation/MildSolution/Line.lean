@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.PDE.HeatKernel.GaussWeierstrass
 public import TauCeti.Probability.StochasticHeatEquation.MildSolution.Basic
-import TauCeti.Analysis.PDE.HeatKernel.CauchyPotential.Gaussian
 import TauCeti.Analysis.SpecialFunctions.Integrals.Sqrt.Quadratic
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
@@ -239,7 +238,8 @@ theorem lintegral_enorm_heatKernel_mul_heatKernel_sq_timeMeasure (κ : ℝ) (r :
     have hr : (0 : ℝ) < r := hu.trans hur
     have := sub_pos.2 hur
     have hsum : κ * u / 2 + κ * (r - u) / 2 = κ * r / 2 := by ring
-    rw [lintegral_enorm_heatKernel_real_sub_mul_heatKernel_sub_sq, hsum,
+    rw [lintegral_enorm_heatKernel_sub_mul_heatKernel_sub_sq (by positivity) (by positivity), hsum,
+      heatKernel_real_zero,
       ← ENNReal.ofReal_mul (by positivity), one_div, ← mul_inv, ← sqrt_mul (by positivity)]
     congr 4
     field_simp

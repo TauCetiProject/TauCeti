@@ -171,7 +171,8 @@ theorem gaussWeierstrass_smul_measure (C : ℝ≥0) (ν : Measure E) (t : ℝ) (
 theorem gaussWeierstrass_nonneg (ht : 0 ≤ t) (x : E) : 0 ≤ gaussWeierstrass ν t x :=
   integral_nonneg fun _ ↦ by rw [heatKernel_apply]; positivity
 
-/-- The Gauss–Weierstrass integral of a nonzero measure is positive wherever it converges. -/
+/-- For `t > 0`, the Gauss–Weierstrass integral of a nonzero measure is positive at every point
+where it converges. -/
 theorem gaussWeierstrass_pos (hν₀ : ν ≠ 0) (ht : 0 < t) {x : E}
     (hν : Integrable (fun y ↦ heatKernel t (x - y)) ν) : 0 < gaussWeierstrass ν t x := by
   rw [gaussWeierstrass_def, integral_pos_iff_support_of_nonneg
