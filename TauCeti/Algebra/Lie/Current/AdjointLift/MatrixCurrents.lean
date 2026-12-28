@@ -78,7 +78,8 @@ local notation "𝔤" => Module.Dual R (Bialgebra.CotangentSpace R (coordinateHo
 local notation "σ" => cotangentDualLieEquivSl (R := R) n
 
 omit [Algebra ℚ R] in
-/-- The pullback of an invariant form on `sl n R` to the Lie algebra of the Hopf algebra. -/
+/-- The pullback of an invariant form on `sl n R` to the Lie algebra of the coordinate Hopf algebra,
+along `cotangentDualLieEquivSl`, is invariant. -/
 theorem lieInvariant_compl₁₂_cotangentDualLieEquivSl (hΦ : Φ.lieInvariant (sl (Fin n) R)) :
     LinearMap.BilinForm.lieInvariant 𝔤
       (Φ.compl₁₂ (σ : 𝔤 →ₗ[R] sl (Fin n) R) (σ : 𝔤 →ₗ[R] sl (Fin n) R)) :=

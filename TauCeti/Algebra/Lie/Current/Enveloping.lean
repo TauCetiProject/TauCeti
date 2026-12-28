@@ -522,6 +522,18 @@ theorem envelopingMap_comp {L'' : Type*} [LieRing L''] [LieAlgebra R L'']
       (envelopingMap hΨ hΨs hΘ hΘs a g hg).comp (envelopingMap hΦ hΦs hΨ hΨs a f hf) :=
   algHom_ext_envelopingι cΦ a fun u ↦ by simp [LieHom.baseChange_comp]
 
+/-- If `g ∘ f` is the identity, then so is the composite of the induced morphisms. -/
+private theorem envelopingMap_comp_eq_id (f : L →ₗ⁅R⁆ L')
+    (hf : Ψ.compl₁₂ (f : L →ₗ[R] L') (f : L →ₗ[R] L') = Φ) (g : L' →ₗ⁅R⁆ L)
+    (hg : Φ.compl₁₂ (g : L' →ₗ[R] L) (g : L' →ₗ[R] L) = Ψ) (hgf : g.comp f = LieHom.id) :
+    (envelopingMap hΨ hΨs hΦ hΦs a g hg).comp (envelopingMap hΦ hΦs hΨ hΨs a f hf) =
+      AlgHom.id R _ := by
+  have h : Φ.compl₁₂ (g.comp f : L →ₗ[R] L) (g.comp f : L →ₗ[R] L) = Φ := by
+    ext x y
+    simp [hgf]
+  rw [← envelopingMap_comp hΦ hΦs hΨ hΨs a hΦ hΦs f hf g hg h]
+  simp only [hgf, envelopingMap_id]
+
 variable (e : L ≃ₗ⁅R⁆ L') (h : Ψ.compl₁₂ (e : L →ₗ[R] L') (e : L →ₗ[R] L') = Φ)
 
 include h in
@@ -545,16 +557,8 @@ def envelopingCongr :
     CentralQuotient R (centralElement cΦ) a ≃ₐ[R] CentralQuotient R (centralElement cΨ) a :=
   AlgEquiv.ofAlgHom (envelopingMap hΦ hΦs hΨ hΨs a e.toLieHom (compl₁₂_toLieHom e h))
     (envelopingMap hΨ hΨs hΦ hΦs a e.symm.toLieHom (compl₁₂_symm_toLieHom e h))
-    (algHom_ext_envelopingι cΨ a fun u ↦ by
-      rw [AlgHom.comp_apply, envelopingMap_envelopingι, envelopingMap_envelopingι,
-        ← LieEquiv.toLieHom_baseChange, ← LieEquiv.toLieHom_baseChange,
-        ← LieEquiv.baseChange_symm, LieEquiv.coe_coe, LieEquiv.coe_coe,
-        LieEquiv.apply_symm_apply, AlgHom.id_apply])
-    (algHom_ext_envelopingι cΦ a fun u ↦ by
-      rw [AlgHom.comp_apply, envelopingMap_envelopingι, envelopingMap_envelopingι,
-        ← LieEquiv.toLieHom_baseChange, ← LieEquiv.toLieHom_baseChange,
-        ← LieEquiv.baseChange_symm, LieEquiv.coe_coe, LieEquiv.coe_coe,
-        LieEquiv.symm_apply_apply, AlgHom.id_apply])
+    (envelopingMap_comp_eq_id hΨ hΨs hΦ hΦs a _ _ _ _ (by ext; simp))
+    (envelopingMap_comp_eq_id hΦ hΦs hΨ hΨs a _ _ _ _ (by ext; simp))
 
 /-- The transport applies `e` to the coefficients of the currents. -/
 @[simp]

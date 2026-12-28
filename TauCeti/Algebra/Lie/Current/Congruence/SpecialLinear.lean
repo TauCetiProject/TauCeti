@@ -33,13 +33,21 @@ fibre of `sl₂` at every Laurent series `q`. There the action is the one of the
 
 ## Main results
 
-* `TauCeti.CurrentAlgebra.congruenceInvariant_matrixLoop_of_discreteModules_of_finite`: finitely
-  generated discrete `Û`-modules are congruence invariant.
+The results are in the namespace `TauCeti.CurrentAlgebra`.
+
+* `congruenceInvariant_matrixLoop_of_discreteModules_of_finite`: finitely generated discrete
+  `Û`-modules are congruence invariant.
+* `isObjectwiseCongruenceInvariant_isFG_matrixLoop_of_le_discreteModules`: for every property of
+  discrete `Û`-modules stable under twisting, the category of its finitely generated modules is
+  objectwise congruence invariant.
 * `isObjectwiseCongruenceInvariant_isFG_matrixLoop_discreteCentralCharacterModules`: the category of
   finitely generated discrete modules with a fixed central character is objectwise congruence
   invariant.
-* `TauCeti.CurrentAlgebra.isObjectwiseCongruenceInvariant_isFG_slTwoCriticalModules`: the case of
-  the critical fibres of `sl₂`.
+* `isObjectwiseCongruenceInvariant_isFG_slTwoCriticalModules`: the case of the critical fibres of
+  `sl₂`, for the action `slTwoCriticalMonoidalLeftAction` by twisting.
+* `congruenceInvariant_slTwoCriticalPseudofunctor_of_finite`: finitely generated modules in a
+  critical fibre of `sl₂` are congruence invariant for the action read off the pseudofunctor
+  `slTwoCriticalPseudofunctor`.
 
 ## References
 

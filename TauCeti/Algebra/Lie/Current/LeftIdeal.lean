@@ -59,7 +59,9 @@ corresponding left ideal carry the whole left ideal there
 (`TauCeti.CurrentAlgebra.orderLeftIdeal_le_comap`). In particular the level comparison
 `TauCeti.CurrentAlgebra.levelEnvelopingEquiv` matches the left ideals of the two levels
 (`TauCeti.CurrentAlgebra.levelEnvelopingEquiv_mem_orderLeftIdeal_iff`), for every level including
-zero.
+zero, and the transport `TauCeti.CurrentAlgebra.envelopingCongr` along an isomorphism of Lie
+algebras matches the left ideals of the two Lie algebras
+(`TauCeti.CurrentAlgebra.envelopingCongr_mem_orderLeftIdeal_iff`).
 
 Over a field the left ideals separate: `⋂_N I_N = 0`
 (`TauCeti.CurrentAlgebra.iInf_orderLeftIdeal`), for every value of `a`, including `a = 0`, and

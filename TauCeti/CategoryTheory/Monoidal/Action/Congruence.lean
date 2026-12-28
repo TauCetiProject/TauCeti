@@ -19,10 +19,14 @@ object, allowing the bound to depend on the object.
 
 Equivariant functors preserve this property, and fully faithful equivariant functors
 reflect it. Consequently it is invariant under equivariant equivalence and restricts
-to invariant full subcategories. It also passes to the restriction of the action along a
-homomorphism of groups which carries, for every positive `N`, some `K' N'` with `0 < N'` into `K N`
-(`congruenceInvariant_of_forall_exists_iso`). Equivariance uses Mathlib's `Functor.LeftLinear`;
+to invariant full subcategories. Equivariance uses Mathlib's `Functor.LeftLinear`;
 restriction uses the native full-subcategory action.
+
+Congruence invariance of an object also passes to an action of another group `H'` on `C`, with
+subgroups `K'`, if for every positive `N` there is a positive `N'` such that each element of `K' N'`
+moves the object, up to isomorphism, as some element of `K N` does
+(`congruenceInvariant_of_forall_exists_iso`). Restriction of the action along a homomorphism
+`H' →* H` which carries some such `K' N'` into each `K N` is a special case.
 
 The fixing isomorphisms are only required to exist separately for each group element.
 They carry no multiplication coherence or rational integration data. No normality or
