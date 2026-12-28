@@ -55,7 +55,7 @@ theorem isUnit_aeval_padeDen_of_lt_padeRadius {𝔸 : Type*} [Ring 𝔸] [Algebr
   apply isUnit_aeval_padeDen_of_forall_ne_zero
   intro z hz he
   exact hz (spectrum.mem_resolventSet_of_spectralRadius_lt
-    (h.trans_le (padeRadius_le_enorm_of_eval_padeDen_eq_zero he)))
+    (h.trans_le (padeRadius_le_eNorm_of_eval_padeDen_eq_zero he)))
 
 variable {𝔸 : Type*} [NormedRing 𝔸] [NormedAlgebra ℂ 𝔸]
 
@@ -83,7 +83,7 @@ theorem hasSum_padeResidualCoeff {m : ℕ} {x : 𝔸}
       exact mul_le_mul_of_nonneg_left
         (spectrum.norm_le_norm_of_mem (spectrum.pow_mem_pow x i hz)) (norm_nonneg _)
     exact (lt_padeRadius_of_summable (r := ‖z‖₊) hzsum).not_ge
-      (padeRadius_le_enorm_of_eval_padeDen_eq_zero he)
+      (padeRadius_le_eNorm_of_eval_padeDen_eq_zero he)
   have hc : Commute x (aeval x (padeDen m m)) :=
     Algebra.commute_of_mem_adjoin_singleton_of_commute (aeval_mem_adjoin_singleton ℂ _)
       (Commute.refl x)

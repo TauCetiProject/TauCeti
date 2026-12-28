@@ -184,7 +184,7 @@ theorem padeRadius_def (m : ℕ) :
     padeRadius m = ⨅ z ∈ (padeDen m m).roots, (‖z‖₊ : ℝ≥0∞) := (rfl)
 
 /-- Each zero of the diagonal Padé denominator bounds the pole radius from above. -/
-theorem padeRadius_le_enorm_of_eval_padeDen_eq_zero {m : ℕ} {z : ℂ}
+theorem padeRadius_le_eNorm_of_eval_padeDen_eq_zero {m : ℕ} {z : ℂ}
     (hz : (padeDen m m).eval z = 0) : padeRadius m ≤ ‖z‖ₑ := by
   rw [padeRadius_def]
   exact iInf₂_le z ((Polynomial.mem_roots (padeDen_ne_zero m m)).mpr hz)
@@ -193,7 +193,7 @@ theorem padeRadius_le_enorm_of_eval_padeDen_eq_zero {m : ℕ} {z : ℂ}
 bounds the modulus of every denominator root from below. -/
 theorem le_padeRadius_iff {m : ℕ} {r : ℝ≥0∞} :
     r ≤ padeRadius m ↔ ∀ z : ℂ, (padeDen m m).eval z = 0 → r ≤ ‖z‖ₑ := by
-  refine ⟨fun h _ hz ↦ h.trans (padeRadius_le_enorm_of_eval_padeDen_eq_zero hz), ?_⟩
+  refine ⟨fun h _ hz ↦ h.trans (padeRadius_le_eNorm_of_eval_padeDen_eq_zero hz), ?_⟩
   intro h
   rw [padeRadius_def]
   exact le_iInf₂ fun z hz ↦ h z ((Polynomial.mem_roots (padeDen_ne_zero m m)).mp hz)
