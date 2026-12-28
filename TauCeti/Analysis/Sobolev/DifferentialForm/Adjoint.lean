@@ -26,8 +26,9 @@ Dually, the adjoint of the maximal exterior derivative is the minimal codifferen
 consists of the pairs for which `(⋆w, (-1) ^ (k + 1) ⋆u)` lies on the graph of the minimal
 exterior derivative, so that `⋆w` has zero boundary values
 (`Orientation.mem_graph_adjoint_weakExtDerivPMap_iff_mem_graph`). This follows from the first
-identification, since the closed minimal exterior derivative is its own double adjoint. Thus the
-dual of each L² de Rham complex is the codifferential complex of the other.
+identification, since the closed minimal exterior derivative is its own double adjoint. Together
+the two identifications describe the L² adjoint of each realization of `d` as the codifferential
+carrying the other boundary condition.
 
 ## References
 
@@ -74,6 +75,13 @@ theorem dense_domain_adjoint_weakExtDerivPMap₀ :
     Dense ((weakExtDerivPMap₀ μ Ω 2 k)†.domain :
       Set (Lp (Covector V (k + 1)) 2 (μ.restrict Ω))) :=
   LinearPMap.dense_adjoint_domain isClosed_weakExtDerivPMap₀.isClosable
+
+/-- The adjoint of the maximal exterior derivative is densely defined, since the maximal
+exterior derivative is closed. -/
+theorem dense_domain_adjoint_weakExtDerivPMap :
+    Dense ((weakExtDerivPMap μ Ω 2 k)†.domain :
+      Set (Lp (Covector V (k + 1)) 2 (μ.restrict Ω))) :=
+  LinearPMap.dense_adjoint_domain isClosed_weakExtDerivPMap.isClosable
 
 /-- The adjoint of the minimal exterior derivative is the maximal weak codifferential,
 expressed by exterior differentiation of the Hodge star. -/
@@ -128,8 +136,8 @@ variable {n k l : ℕ} {Ω : Opens (EuclideanSpace ℝ (Fin n))}
   (o : Orientation ℝ (EuclideanSpace ℝ (Fin n)) (Fin n))
   {w : LpForm Ω 2 (k + 1)} {u : LpForm Ω 2 k}
 
-/-- In L² coordinates the adjoint graph is the maximal graph in complementary degree,
-transported by the Hodge stars with the codifferential sign. -/
+/-- In L² coordinates the adjoint graph of the minimal exterior derivative is the maximal graph
+in complementary degree, transported by the Hodge stars with the codifferential sign. -/
 theorem mem_graph_adjoint_weakExtDerivPMap₀_iff_mem_graph (hkl : k + 1 + l = n) :
     (w, u) ∈ (weakExtDerivPMap₀ volume Ω 2 k)†.graph ↔
       (o.lpFormHodgeStar hkl w,
@@ -145,8 +153,8 @@ theorem mem_graph_adjoint_weakExtDerivPMap₀_iff_mem_graph (hkl : k + 1 + l = n
   exact ⟨fun h ↦ (h.congr_ae hd.symm).congr_ae_deriv hu.symm,
     fun h ↦ (h.congr_ae hd).congr_ae_deriv hu⟩
 
-/-- A form belongs to the adjoint domain exactly when its Hodge star belongs to the
-maximal Sobolev domain. -/
+/-- A form belongs to the adjoint domain of the minimal exterior derivative exactly when its
+Hodge star belongs to the maximal Sobolev domain. -/
 theorem mem_domain_adjoint_weakExtDerivPMap₀_iff (hkl : k + 1 + l = n) :
     w ∈ (weakExtDerivPMap₀ volume Ω 2 k)†.domain ↔
       o.lpFormHodgeStar hkl w ∈ (weakExtDerivPMap volume Ω 2 l).domain := by
