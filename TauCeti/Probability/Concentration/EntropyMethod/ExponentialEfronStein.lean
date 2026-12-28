@@ -9,12 +9,14 @@ public import Mathlib.MeasureTheory.Constructions.Pi
 public import TauCeti.MeasureTheory.Integral.Entropy.Basic
 public import TauCeti.Probability.Moments.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.QuadraticBound
-import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Function.BoundedSupportExponential
 import TauCeti.MeasureTheory.Integral.Bochner.Fatou
 import TauCeti.MeasureTheory.Integral.Entropy.Duality
+import TauCeti.MeasureTheory.Integral.Entropy.Exponential
 import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.Probability.Concentration.EntropyMethod.Herbst
 import TauCeti.Probability.Concentration.EntropyMethod.ModifiedLogSobolev
+import TauCeti.Probability.Moments.IntegrableExpMul
 
 /-!
 # The exponential Efron–Stein inequality
@@ -72,10 +74,9 @@ theorem entropy_exp_le_of_resampling (hf : AEMeasurable f (Measure.pi P)) {s : �
   have hu (i : ι) : AEMeasurable (fun q : (∀ j, α j) × α i ↦ f (Function.update q.1 i q.2))
       ((Measure.pi P).prod (P i)) :=
     hf.comp_quasiMeasurePreserving (measurePreserving_update_prod_pi P i).quasiMeasurePreserving
-  have hφ : Measurable fun p : ℝ × ℝ ↦ ENNReal.ofReal (exp (s * p.1) *
-      (exp (-max (s * p.1 - s * p.2) 0) + max (s * p.1 - s * p.2) 0 - 1)) := by fun_prop
   rw [← lintegral_finsetSum' _ (fun i _ ↦ by
-    exact (hφ.comp_aemeasurable (hf.comp_fst.prodMk (hu i))).lintegral_prod_right')]
+    have hd := (hf.comp_fst.const_mul s).dropLoss ((hu i).const_mul s)
+    simpa only [dropLoss_def] using hd.ennreal_ofReal.lintegral_prod_right')]
   refine lintegral_mono_ae ?_
   filter_upwards [hle] with x hx
   rw [mul_comm (V x), mul_left_comm, ENNReal.ofReal_mul (exp_nonneg _),
@@ -103,13 +104,10 @@ theorem integrable_of_resampling (hf : AEMeasurable f (Measure.pi P))
       ENNReal.ofReal (max (f x - f (Function.update x i y)) 0 ^ 2) ∂(P i) ≤ ENNReal.ofReal (V x))
     {a : ℝ} (ha0 : 0 < a) (hVi : Integrable (fun x ↦ exp (a * V x)) (Measure.pi P)) :
     Integrable V (Measure.pi P) ∧ Integrable f (Measure.pi P) := by
-  have hW : Integrable (fun x ↦ a * V x) (Measure.pi P) := by
-    refine hVi.mono' ?_ ?_
-    · simpa only [log_exp] using hVi.aemeasurable.log.aestronglyMeasurable
-    · filter_upwards [hV] with x hx
-      rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg ha0.le hx)]
-      exact le_trans (le_add_of_nonneg_right zero_le_one) (add_one_le_exp _)
-  have hi := (integrable_const_mul_iff (isUnit_iff_ne_zero.2 ha0.ne') V).1 hW
+  have hi : Integrable V (Measure.pi P) := by
+    by_contra hn
+    exact not_integrable_exp_mul_of_not_integrable_pow 1 hV (by simpa only [pow_one] using hn)
+      ha0 hVi
   refine ⟨hi, integrable_of_integrable_update_drop hf ?_⟩
   intro i
   have hu : AEMeasurable (fun q : (∀ j, α j) × α i ↦ f (Function.update q.1 i q.2))
@@ -140,17 +138,13 @@ private theorem entropy_exp_le_of_resampling_of_bddAbove
       s ^ 2 * (log (mgf V (Measure.pi P) a) / (a - t ^ 2 / 2)) / 2 * mgf f (Measure.pi P) s := by
   have hW := hVi'.const_mul a
   have he := integrable_exp_mul_of_le (μ := Measure.pi P) s b hs.le hi.aemeasurable (.of_forall hb)
-  have hbound : ∀ᵐ x ∂(Measure.pi P), ‖exp (s * f x)‖ ≤ exp (s * b) :=
-    .of_forall fun x ↦ by
-      rw [Real.norm_of_nonneg (exp_nonneg _)]
-      exact exp_le_exp.2 (mul_le_mul_of_nonneg_left (hb x) hs.le)
-  have hfe := hi.mul_bdd he.aestronglyMeasurable hbound
-  have hVe := hVi'.mul_bdd he.aestronglyMeasurable hbound
+  have hfe := hi.mul_exp_of_ae_le hi.aemeasurable (.of_forall hb) hs.le
+  have hVe := hVi'.mul_exp_of_ae_le hi.aemeasurable (.of_forall hb) hs.le
   have hent := entropy_exp_le_of_resampling hi.aemeasurable hs.le hV hle hVe
   have hdual := (Measure.pi P).integral_mul_le_entropy_add_mul_log_integral_exp
     (.of_forall fun x ↦ exp_nonneg _) he
     ((hfe.const_mul s).congr (.of_forall fun x ↦ by simp only [log_exp]; ring))
-    hVi (hW.mul_bdd he.aestronglyMeasurable hbound)
+    hVi (hW.mul_exp_of_ae_le hi.aemeasurable (.of_forall hb) hs.le)
   simp_rw [mul_assoc a, integral_const_mul] at hdual
   have hn := integral_nonneg_of_ae (μ := Measure.pi P) (f := fun x ↦ V x * exp (s * f x))
     (hV.mono fun x hx ↦ mul_nonneg hx (exp_nonneg _))
