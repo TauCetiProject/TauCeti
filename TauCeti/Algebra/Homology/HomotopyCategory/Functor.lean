@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.HomotopyCategory
+public import Mathlib.Algebra.Homology.HomotopyCategory.Shift
+import TauCeti.CategoryTheory.Shift.CommShift.Basic
 
 /-!
 # Functors induced on homotopy categories
@@ -37,6 +39,13 @@ and the file also records its components on the class of a complex.
 * `CategoryTheory.Functor.mapHomotopyCategoryCompIso_hom_app_quotient_obj`,
   `CategoryTheory.Functor.mapHomotopyCategoryCompIso_inv_app_quotient_obj`: on the class of a
   complex, the comparison and its inverse are the classes of the homological-complex comparisons.
+* `CategoryTheory.NatTrans.mapHomotopyCategory_app_quotient_obj`: on the class of a complex `K`,
+  the transformation induced by `τ : F ⟶ G` is the class of `τ` applied termwise to `K`, and
+  `CategoryTheory.NatIso.mapHomotopyCategory_hom`: the forward transformation of the isomorphism
+  induced by `e : F ≅ G` is the transformation induced by `e.hom`.
+* `CategoryTheory.NatTrans.mapHomotopyCategory_commShift`: for cochain complexes indexed by `ℤ`,
+  the transformation `CategoryTheory.NatTrans.mapHomotopyCategory τ` induced by `τ : F ⟶ G`
+  commutes with the shifts.
 -/
 
 public section
@@ -99,3 +108,53 @@ lemma mapHomotopyCategoryCompIso_inv_app_quotient_obj (K : HomologicalComplex V 
   Quotient.natTransLift_app _ _ _ _ K
 
 end CategoryTheory.Functor
+
+namespace CategoryTheory.NatTrans
+
+variable {ι : Type*} {V W : Type*} [Category* V] [Category* W] [Preadditive V] [Preadditive W]
+  {F G : V ⥤ W} [F.Additive] [G.Additive]
+
+/-- On the class of a complex `K`, the transformation induced by `τ : F ⟶ G` on homotopy
+categories is the class of `τ` applied termwise to `K`. -/
+lemma mapHomotopyCategory_app_quotient_obj (τ : F ⟶ G) {c : ComplexShape ι}
+    (K : HomologicalComplex V c) :
+    (NatTrans.mapHomotopyCategory τ c).app ((HomotopyCategory.quotient V c).obj K) =
+      (HomotopyCategory.quotient W c).map ((τ.mapHomologicalComplex c).app K) :=
+  Quotient.natTransLift_app _ _ _ _ K
+
+/-- The transformation induced by `τ : F ⟶ G` on homotopy categories of cochain complexes
+indexed by `ℤ` commutes with the shifts. -/
+instance mapHomotopyCategory_commShift (τ : F ⟶ G) :
+    NatTrans.CommShift (NatTrans.mapHomotopyCategory τ (.up ℤ)) ℤ := by
+  have h : Functor.whiskerLeft (HomotopyCategory.quotient V (.up ℤ))
+      (NatTrans.mapHomotopyCategory τ (.up ℤ)) =
+      (F.mapHomotopyCategoryFactors _).hom ≫
+        Functor.whiskerRight (τ.mapHomologicalComplex (.up ℤ)) _ ≫
+        (G.mapHomotopyCategoryFactors _).inv := by
+    ext K
+    rw [NatTrans.comp_app, NatTrans.comp_app, Functor.whiskerLeft_app, Functor.whiskerRight_app,
+      mapHomotopyCategory_app_quotient_obj, Functor.mapHomotopyCategoryFactors_hom_app,
+      Functor.mapHomotopyCategoryFactors_inv_app, Category.id_comp]
+    -- The identity is that of `G.mapHomotopyCategory` applied to the class of `K`.
+    exact (Category.comp_id _).symm
+  -- The quotient functor is essentially surjective, so it suffices to check on complexes.
+  have : NatTrans.CommShift (Functor.whiskerLeft (HomotopyCategory.quotient V (.up ℤ))
+      (NatTrans.mapHomotopyCategory τ (.up ℤ))) ℤ := by
+    rw [h]
+    infer_instance
+  exact TauCeti.natTrans_commShift_of_whiskerLeft (HomotopyCategory.quotient V (.up ℤ))
+
+end CategoryTheory.NatTrans
+
+namespace CategoryTheory.NatIso
+
+variable {ι : Type*} {V W : Type*} [Category* V] [Category* W] [Preadditive V] [Preadditive W]
+  {F G : V ⥤ W} [F.Additive] [G.Additive]
+
+/-- The forward transformation of the isomorphism induced by `e : F ≅ G` on homotopy categories
+is the transformation induced by `e.hom`. -/
+lemma mapHomotopyCategory_hom (e : F ≅ G) (c : ComplexShape ι) :
+    (NatIso.mapHomotopyCategory e c).hom = NatTrans.mapHomotopyCategory e.hom c :=
+  rfl
+
+end CategoryTheory.NatIso
