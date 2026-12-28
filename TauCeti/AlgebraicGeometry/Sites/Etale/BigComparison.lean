@@ -183,7 +183,7 @@ instance preservesFiniteColimits_piXPushforward
 
 section WeakSerre
 
-variable [Abelian A] [HasSheafify (smallEtaleTopology X) A] [HasSheafify (etaleTopology.over X) A]
+variable [Abelian A] [HasSheafify (etaleTopology.over X) A]
   [HasColimitsOfSize.{u, u + 1} A] [AB5OfSize.{u, u + 1} A]
   [∀ F : X.Etaleᵒᵖ ⥤ A, (Etale.forget X).op.HasPointwiseRightKanExtension F]
   [(piXPushforward X A).IsRightAdjoint]
@@ -192,7 +192,8 @@ variable [Abelian A] [HasSheafify (smallEtaleTopology X) A] [HasSheafify (etaleT
 essential image `A'_X` is closed under kernels and cokernels, by
 `CategoryTheory.Functor.isClosedUnderKernels_essImage` and
 `CategoryTheory.Functor.isClosedUnderCokernels_essImage`. -/
-example : (piXPullback X A).essImage.IsClosedUnderKernels ∧
+example [HasSheafify (smallEtaleTopology X) A] :
+    (piXPullback X A).essImage.IsClosedUnderKernels ∧
     (piXPullback X A).essImage.IsClosedUnderCokernels :=
   ⟨inferInstance, inferInstance⟩
 
