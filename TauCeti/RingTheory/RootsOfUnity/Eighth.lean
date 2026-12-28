@@ -7,6 +7,8 @@ module
 
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 import Mathlib.Tactic.LinearCombination
+import TauCeti.RingTheory.RootsOfUnity.CompatibleRoots
+import TauCeti.RingTheory.RootsOfUnity.FourthAndSixth
 
 /-!
 # A primitive eighth root of unity from square roots of `-1` and `-2`
@@ -26,7 +28,7 @@ public section
 namespace TauCeti
 
 /-- In a field where `2 ≠ 0`, if `x² = -1` and `s² = -2`, then `(1 + x)/s` is a primitive eighth
-root of unity: its square is `-x`, so its fourth power is `-1 ≠ 1`. -/
+root of unity: its square `-x` is a primitive fourth root of unity. -/
 theorem isPrimitiveRoot_one_add_div_of_sq_eq_neg_one_of_sq_eq_neg_two {F : Type*} [Field F]
     [NeZero (2 : F)] {x s : F} (hx : x ^ 2 = -1) (hs : s ^ 2 = -2) :
     IsPrimitiveRoot ((1 + x) / s) 8 := by
@@ -36,10 +38,9 @@ theorem isPrimitiveRoot_one_add_div_of_sq_eq_neg_one_of_sq_eq_neg_two {F : Type*
   have h2 : ((1 + x) / s) ^ 2 = -x := by
     rw [div_pow, div_eq_iff (pow_ne_zero 2 hs0)]
     linear_combination hx + x * hs
-  have h4 : ((1 + x) / s) ^ 2 ^ 2 = -1 := by
-    linear_combination (((1 + x) / s) ^ 2 - x) * h2 + hx
-  refine IsPrimitiveRoot.iff_orderOf.2 (orderOf_eq_prime_pow (p := 2) (n := 2) ?_ ?_)
-  · exact fun he ↦ NeZero.ne (2 : F) (by linear_combination h4 - he)
-  · linear_combination (((1 + x) / s) ^ 2 ^ 2 - 1) * h4
+  have h4 : IsPrimitiveRoot (((1 + x) / s) ^ 2) (2 ^ 2) := by
+    rw [h2]
+    exact isPrimitiveRoot_four_of_sq_eq_neg_one (by rw [neg_sq, hx])
+  exact .of_pow two_ne_zero h4
 
 end TauCeti

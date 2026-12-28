@@ -39,6 +39,9 @@ irreducible over `K`. That converse and Mathlib's forward direction give the equ
 * `IsCyclotomicExtension.le_of_forall_not_isPrimitiveRoot`: if a `p ^ k`-th cyclotomic extension
   has no primitive `p ^ (a + 1)`-th root of unity, then `k ≤ a`.
 * `IsCyclotomicExtension.isSquare_neg_one`: `-1` is a square in a fourth cyclotomic extension.
+* `IsCyclotomicExtension.finrank_eq_one_iff_exists_isPrimitiveRoot`: an `n`-th cyclotomic
+  extension of `F`, for `n ≠ 0`, has degree `1` if and only if `F` contains a primitive `n`-th root
+  of unity.
 * `IsCyclotomicExtension.finrank_prime_pow_eq_pow_sub`: a `p ^ ν`-th cyclotomic extension of a
   field whose `p`-power roots of unity have maximal order `p ^ a` has degree `p ^ (ν - a)`, where
   `a ≥ 1`, and `a ≥ 2` if `p = 2`.
@@ -46,9 +49,6 @@ irreducible over `K`. That converse and Mathlib's forward direction give the equ
   `p = 2`, a `p ^ ν`-th cyclotomic extension of `F` has degree `[E : F] * p ^ (ν - a)`, where
   `E = F(μ_{p ^ k})` and `p ^ a` is the maximal order of its `p`-power roots of unity; here `ν - a`
   is read as `0` for `ν ≤ a`.
-* `IsCyclotomicExtension.finrank_eq_one_iff_exists_isPrimitiveRoot`: an `n`-th cyclotomic
-  extension of `F`, for `n ≠ 0`, has degree `1` if and only if `F` contains a primitive `n`-th root
-  of unity.
 * `IsCyclotomicExtension.finrank_four_eq_one_iff`, `IsCyclotomicExtension.finrank_four_eq_two`: a
   fourth cyclotomic extension of `F` has degree `1` if `-1` is a square in `F`, and `2` otherwise.
 * `irreducible_cyclotomic_of_coprime_finrank`: irreducibility is preserved by a base change
@@ -167,6 +167,18 @@ theorem two_le_of_forall_not_isPrimitiveRoot (A : Type*) {B : Type*} [CommRing A
   have : IsCyclotomicExtension {2 ^ 2} A B := by rwa [show 2 ^ 2 = 4 by norm_num]
   exact le_of_forall_not_isPrimitiveRoot A hmax
 
+/-- An `n`-th cyclotomic extension of `F`, for `n ≠ 0`, has degree `1` exactly when `F` contains a
+primitive `n`-th root of unity. -/
+theorem finrank_eq_one_iff_exists_isPrimitiveRoot {n : ℕ} [NeZero n] (F E : Type*) [Field F]
+    [Field E] [Algebra F E] [IsCyclotomicExtension {n} F E] :
+    Module.finrank F E = 1 ↔ ∃ ζ : F, IsPrimitiveRoot ζ n := by
+  have hζ := zeta_spec n F E
+  refine ⟨fun h ↦ ?_, fun ⟨ξ, hξ⟩ ↦ ?_⟩
+  · obtain ⟨ξ, hξ⟩ := (Algebra.finrank_eq_one_iff_bijective_algebraMap.1 h).2 (zeta n F E)
+    exact ⟨ξ, IsPrimitiveRoot.of_map_of_injective (hξ ▸ hζ) (algebraMap F E).injective⟩
+  · rw [(hξ.map_of_injective (algebraMap F E).injective).finrank_eq_natDegree_minpoly,
+      minpoly.eq_X_sub_C, natDegree_X_sub_C]
+
 /-- **Degrees in the `p`-power cyclotomic tower.** Let `p` be a prime and `K` a field with a
 primitive `p ^ a`-th but no primitive `p ^ (a + 1)`-th root of unity, where `a ≥ 1`, and `a ≥ 2` if
 `p = 2`. Then a `p ^ ν`-th cyclotomic extension of `K` has degree `p ^ (ν - a)`, which is `1` for
@@ -182,9 +194,8 @@ theorem finrank_prime_pow_eq_pow_sub {p : ℕ} (hp : p.Prime) {a ν : ℕ} {K : 
   -- A `p`-th root of `ζ` would be a primitive `p ^ (a + 1)`-th root of unity.
   have hroot (b : K) : b ^ p ≠ ζ := fun hb ↦ hmax b (.of_pow ha (hb ▸ hζ))
   obtain h | ⟨m, rfl⟩ := (le_total ν a).imp_right Nat.exists_eq_add_of_le
-  · have hξ := (hζ.pow (pow_pos hp.pos a) (pow_sub_mul_pow p h).symm).map_of_injective hinj
-    rw [hξ.finrank_eq_natDegree_minpoly, minpoly.eq_X_sub_C, natDegree_X_sub_C,
-      Nat.sub_eq_zero_of_le h, pow_zero]
+  · rw [Nat.sub_eq_zero_of_le h, pow_zero, finrank_eq_one_iff_exists_isPrimitiveRoot (n := p ^ ν)]
+    exact ⟨_, hζ.pow (pow_pos hp.pos a) (pow_sub_mul_pow p h).symm⟩
   · -- Some primitive `p ^ (a + m)`-th root of unity `η` of `L` is a `p ^ m`-th root of `ζ`.
     have hζL := hζ.map_of_injective hinj
     have hz := zeta_spec (p ^ (a + m)) K L
@@ -232,18 +243,6 @@ theorem isSquare_neg_one (A B : Type*) [CommRing A] [CommRing B] [NoZeroDivisors
     [IsCyclotomicExtension {4} A B] : IsSquare (-1 : B) := by
   obtain ⟨ζ, hζ⟩ := exists_isPrimitiveRoot A B (Set.mem_singleton 4) four_ne_zero
   exact ⟨ζ, by rw [← sq, hζ.sq_eq_neg_one]⟩
-
-/-- An `n`-th cyclotomic extension of `F`, for `n ≠ 0`, has degree `1` exactly when `F` contains a
-primitive `n`-th root of unity. -/
-theorem finrank_eq_one_iff_exists_isPrimitiveRoot {n : ℕ} [NeZero n] (F E : Type*) [Field F]
-    [Field E] [Algebra F E] [IsCyclotomicExtension {n} F E] :
-    Module.finrank F E = 1 ↔ ∃ ζ : F, IsPrimitiveRoot ζ n := by
-  have hζ := zeta_spec n F E
-  refine ⟨fun h ↦ ?_, fun ⟨ξ, hξ⟩ ↦ ?_⟩
-  · obtain ⟨ξ, hξ⟩ := (Algebra.finrank_eq_one_iff_bijective_algebraMap.1 h).2 (zeta n F E)
-    exact ⟨ξ, IsPrimitiveRoot.of_map_of_injective (hξ ▸ hζ) (algebraMap F E).injective⟩
-  · rw [(hξ.map_of_injective (algebraMap F E).injective).finrank_eq_natDegree_minpoly,
-      minpoly.eq_X_sub_C, natDegree_X_sub_C]
 
 /-- The fourth roots of unity lie in `F` exactly when `-1` is a square there: a fourth cyclotomic
 extension of `F` has degree `1` exactly when `-1` is a square in `F`. -/
