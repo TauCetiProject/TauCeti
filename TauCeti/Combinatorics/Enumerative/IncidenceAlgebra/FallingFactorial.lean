@@ -71,9 +71,10 @@ open Finset IncidenceAlgebra Polynomial TauCeti
 
 /-! ### Möbius inversion of an expansion in falling factorials
 
-The next three lemmas hold in any order with a function `c` such that
-`X ^ c x = ∑_{y ≥ x} X (X - 1) ⋯ (X - c y + 1)`. They are applied to equivalence relations with the
-number of classes, and to finite partitions with the number of parts. -/
+The next three lemmas are about a locally finite order with a greatest element and a function `c` on
+it such that `X ^ c x = ∑_{y ≥ x} X (X - 1) ⋯ (X - c y + 1)`. The third one also assumes that `c` is
+antitone and has positive values. They are applied to equivalence relations with the number of
+classes, and to finite partitions with the number of parts. -/
 
 section Inversion
 
@@ -162,13 +163,12 @@ end Setoid
 
 namespace Finpartition
 
-variable {R α : Type*} [Ring R] [Lattice α] [OrderBot α] [IsModularLattice α] [DecidableEq α]
-  {a : α} [LocallyFiniteOrder (Finpartition a)]
+variable {R α : Type*} [Ring R] [Lattice α] [OrderBot α] [IsModularLattice α] {a : α}
 
 /-- For a finite partition `σ` of an element of a modular lattice, for instance of a finite set,
 `X ^ #σ` is the sum of the falling factorials `X (X - 1) ⋯ (X - #π + 1)` over the partitions
 `π ≥ σ`, where `#` is the number of parts. -/
-theorem sum_Ici_descPochhammer (σ : Finpartition a) :
+theorem sum_Ici_descPochhammer [LocallyFiniteOrderTop (Finpartition a)] (σ : Finpartition a) :
     ∑ π ∈ Ici σ, descPochhammer R #π.parts = X ^ #σ.parts := by
   classical
   let : LocallyFiniteOrder (Setoid σ.parts) :=
@@ -183,7 +183,7 @@ theorem sum_Ici_descPochhammer (σ : Finpartition a) :
     exact ⟨equivSetoidCoe σ.parts ρ, by simp, by simp⟩
   · rw [card_parts_coarsen, card_parts_equivSetoidCoe_symm]
 
-variable [DecidableEq (Finpartition a)]
+variable [Decidable (a = ⊥)] [LocallyFiniteOrder (Finpartition a)] [DecidableEq (Finpartition a)]
 
 /-- For a finite partition `σ` of an element of a modular lattice, for instance of a finite set, the
 sum of `μ(σ, π) X ^ #π` over the partitions `π ≥ σ` is the falling factorial
