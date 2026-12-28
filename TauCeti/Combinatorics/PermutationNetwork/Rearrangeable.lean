@@ -68,7 +68,7 @@ private theorem exists_toggle_halving_mapsTo_range {Y : Type*} [Finite Y] {ι : 
       exact hq₀ ⟨x, (toggle z).injective hq⟩
     exact ⟨l, r, key hl, key hr, h⟩
   · push Not at h
-    obtain ⟨l, r, hlr⟩ := exists_toggle_mul_mul_toggle_mem_fiberSubgroup (π.viaEmbedding ι)
+    obtain ⟨l, r, hlr⟩ := (π.viaEmbedding ι).exists_toggle_mul_mul_toggle_mem_fiberSubgroup
     exact ⟨l, r, fun _ => h _, fun _ => h _, hlr⟩
 
 /-- Halving the permutations of a finite set `X` with at most `2 m` points. There are a layer `Λ`

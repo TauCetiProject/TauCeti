@@ -123,7 +123,7 @@ theorem isLayer_fiberUnion {Λ : ∀ b, Finset (Finset {x // κ x = b})} (hΛ : 
     refine Finset.disjoint_left.mpr fun x hx hx' => hne ?_
     obtain ⟨⟨x, rfl⟩, hxt, rfl⟩ := Finset.mem_map.mp hx
     obtain ⟨⟨y, rfl⟩, hyt, hxy⟩ := Finset.mem_map.mp hx'
-    obtain rfl : y = x := hxy
+    obtain rfl : y = x := by simpa using hxy
     rw [(hΛ (κ y)).eq_of_mem ht ht' hxt hyt]
 
 /-- The settings of a union of layers over the fibres of `κ` are the permutations that keep every

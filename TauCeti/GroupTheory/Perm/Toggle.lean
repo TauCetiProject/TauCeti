@@ -20,9 +20,9 @@ first coordinate (`TauCeti.range_toggleHom`).
 
 When `Y` is finite, every permutation `p` of `Y × ZMod 2` can be *halved*: there are toggles
 before and after `p` such that the product keeps the second coordinate
-(`TauCeti.exists_toggle_mul_mul_toggle_mem_fiberSubgroup`), so that
+(`Equiv.Perm.exists_toggle_mul_mul_toggle_mem_fiberSubgroup`), so that
 `p = toggle r * c * toggle l`, where `c` acts on the two copies `Y × {0}` and `Y × {1}` of `Y`
-separately (`TauCeti.exists_eq_toggle_mul_prodCongrLeft_mul_toggle`). When `p` fixes a point over
+separately (`Equiv.Perm.exists_eq_toggle_mul_prodCongrLeft_mul_toggle`). When `p` fixes a point over
 `y₀`, both toggles can be chosen to fix the two points over `y₀`
 (`TauCeti.exists_toggle_mul_mul_toggle_mem_fiberSubgroup_of_apply_eq`). This is the recursive step
 in the construction of rearrangeable switching networks. The proof chooses a perfect matching, by
@@ -148,7 +148,7 @@ private theorem exists_perm_fst_apply_eq (p : Perm (Y × ZMod 2)) :
 
 /-- **Halving a permutation.** For `Y` finite and every permutation `p` of `Y × ZMod 2` there are
 toggles before and after `p` such that the product keeps the second coordinate. -/
-theorem exists_toggle_mul_mul_toggle_mem_fiberSubgroup (p : Perm (Y × ZMod 2)) :
+theorem _root_.Equiv.Perm.exists_toggle_mul_mul_toggle_mem_fiberSubgroup (p : Perm (Y × ZMod 2)) :
     ∃ l r : Y → ZMod 2, toggle r * p * toggle l ∈ fiberSubgroup Prod.snd := by
   obtain ⟨g, l, hg⟩ := exists_perm_fst_apply_eq p
   let r (y : Y) : ZMod 2 := (p (g.symm y, l (g.symm y))).2
@@ -172,7 +172,7 @@ theorem exists_toggle_mul_mul_toggle_mem_fiberSubgroup_of_apply_eq {p : Perm (Y 
     {q₀ : Y × ZMod 2} (hp : p q₀ = q₀) :
     ∃ l r : Y → ZMod 2, l q₀.1 = 0 ∧ r q₀.1 = 0 ∧
       toggle r * p * toggle l ∈ fiberSubgroup Prod.snd := by
-  obtain ⟨l, r, h⟩ := exists_toggle_mul_mul_toggle_mem_fiberSubgroup p
+  obtain ⟨l, r, h⟩ := p.exists_toggle_mul_mul_toggle_mem_fiberSubgroup
   have hlr := eq_of_toggle_mul_mul_toggle_mem_fiberSubgroup h hp
   obtain h0 | h1 : l q₀.1 = 0 ∨ l q₀.1 = 1 := by generalize l q₀.1 = a; revert a; decide
   · exact ⟨l, r, h0, hlr ▸ h0, h⟩
@@ -181,10 +181,10 @@ theorem exists_toggle_mul_mul_toggle_mem_fiberSubgroup_of_apply_eq {p : Perm (Y 
 
 /-- For `Y` finite, every permutation of `Y × ZMod 2` is a toggle, followed by a permutation of
 each of the two copies of `Y`, followed by a toggle. -/
-theorem exists_eq_toggle_mul_prodCongrLeft_mul_toggle (p : Perm (Y × ZMod 2)) :
+theorem _root_.Equiv.Perm.exists_eq_toggle_mul_prodCongrLeft_mul_toggle (p : Perm (Y × ZMod 2)) :
     ∃ (l r : Y → ZMod 2) (c : ZMod 2 → Perm Y),
       p = toggle r * Equiv.prodCongrLeft c * toggle l := by
-  obtain ⟨l, r, h⟩ := exists_toggle_mul_mul_toggle_mem_fiberSubgroup p
+  obtain ⟨l, r, h⟩ := p.exists_toggle_mul_mul_toggle_mem_fiberSubgroup
   obtain ⟨c, hc⟩ := (toggle r * p * toggle l).exists_prodCongrLeft_eq (mem_fiberSubgroup.mp h)
   refine ⟨l, r, c, ?_⟩
   rw [hc, mul_assoc, mul_assoc, toggle_mul_self, mul_one, ← mul_assoc, toggle_mul_self, one_mul]
