@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Probability.StochasticApproximation.Asynchronous
 import Mathlib.Analysis.PSeries
+import TauCeti.Analysis.PSeries.Shifted
+import TauCeti.Data.Nat.Cast.Order.Field
 
 /-!
 # Checks for asynchronous stochastic approximation
@@ -28,19 +30,6 @@ open Filter Finset MeasureTheory Topology
 
 namespace TauCeti.Examples.AsyncSA
 
-/-- The steps `1 / (t + 1)` have a divergent sum. -/
-theorem not_summable_step : ¬Summable fun t : ℕ ↦ (1 / (t + 1) : ℝ) := by
-  exact_mod_cast (summable_nat_add_iff 1).not.2 Real.not_summable_one_div_natCast
-
-/-- The squared steps `1 / (t + 1)` are summable. -/
-theorem summable_step_sq : Summable fun t : ℕ ↦ (1 / (t + 1) : ℝ) ^ 2 := by
-  have h := (summable_nat_add_iff 1).2 (Real.summable_one_div_nat_pow.2 one_lt_two)
-  simpa only [one_div, inv_pow, Nat.cast_add, Nat.cast_one] using h
-
-/-- The steps `1 / (t + 1)` lie in `[0, 1]`. -/
-theorem step_mem (t : ℕ) : (1 / (t + 1) : ℝ) ∈ Set.Icc (0 : ℝ) 1 :=
-  ⟨by positivity, div_le_one_of_le₀ (by linarith [(t.cast_nonneg : (0 : ℝ) ≤ t)]) (by positivity)⟩
-
 /-- **The growth factor `1` does not give boundedness.** For the map `F y = y + 1`, which satisfies
 the growth bound with the factor `1` and the constant `1`, there is an asynchronous stochastic
 approximation without noise and delays whose iterates are unbounded on every path. -/
@@ -55,9 +44,11 @@ example : ∃ x α w : ℕ → Unit → Unit → ℝ,
   · exact
       { adapted_x := fun _ ↦ measurable_const
         adapted_step := fun _ ↦ measurable_const
-        step_mem := fun t _ _ ↦ step_mem t
-        step_not_summable := fun _ ↦ .of_forall fun _ ↦ not_summable_step
-        step_sq_summable := fun _ ↦ .of_forall fun _ ↦ summable_step_sq
+        step_mem := fun t _ _ ↦ by simpa using Nat.cast_div_mem_Icc (α := ℝ) (Nat.succ_pos t)
+        step_not_summable := fun _ ↦ .of_forall fun _ ↦
+          Real.not_summable_div_natCast_add one_ne_zero 1
+        step_sq_summable := fun _ ↦ .of_forall fun _ ↦ by
+          simpa [div_pow] using (Real.summable_one_div_nat_add_pow_iff 1).2 one_lt_two
         delay_le := fun _ _ _ _ ↦ le_rfl
         delay_tendsto := fun _ _ ↦ .of_forall fun _ ↦ tendsto_id
         measurable_noise := fun _ ↦ measurable_const

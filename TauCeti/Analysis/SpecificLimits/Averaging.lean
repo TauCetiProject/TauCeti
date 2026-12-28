@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Topology.Algebra.InfiniteSum.Real
+import TauCeti.Analysis.Convex.Segment.Basic
 import TauCeti.Analysis.Normed.Ring.InfiniteProd.Basic
 import TauCeti.Analysis.PSeries.Shifted
 
@@ -33,9 +34,13 @@ approximation the series is a martingale transform whose convergence comes from 
 convergence theorem.
 
 A noise that grows with the iterates is of the form `G t • w t` with a nondecreasing scale `G`, for
-instance the running maximum of the norms of `z`. If the partial sums of `∑ α t • w t` stay within
-`δ` of a point, then the noise contributes at most `2 * (G t * δ)` to `z (t + 1)`. This is how one
-shows that such iterations are bounded.
+instance the running maximum of the norms of `z`. If the steps lie in `[0, 1]` and the partial sums
+of `∑ α t • w t` stay within `δ` of a point, then the noise contributes at most `2 * (G t * δ)` to
+the bound of `z (t + 1)`. For a fixed `δ` this alone does not bound `z`, since `G` may grow with
+`z`. In asynchronous stochastic approximation the normalized series `∑ α t • w t` converges, so that
+`δ` is as small as desired from a late time on, and the inputs are at most a factor `β < 1` times
+the running maximum plus a constant. For small `δ` this factor absorbs the error `2 * (G t * δ)`,
+and the iterates are bounded.
 
 The steps `(1 + b) / (n + 1 + θ)` arise from recursions with a forcing and a noise,
 
@@ -190,11 +195,8 @@ theorem norm_succ_le_add_of_norm_sum_range_smul_sub_le {α G : ℕ → ℝ} {z g
     have hgs : ‖g s - G s • R s‖ ≤ c + G s * δ :=
       (norm_sub_le _ _).trans (add_le_add (hg s hs) (hGR s s hs (by omega)))
     rw [heq]
-    refine (norm_add_le _ _).trans ?_
-    rw [norm_smul, norm_smul, Real.norm_of_nonneg (sub_nonneg.2 (h1 s hs)),
-      Real.norm_of_nonneg (h0 s hs)]
-    linarith [mul_le_mul_of_nonneg_left hzs (sub_nonneg.2 (h1 s hs)),
-      mul_le_mul_of_nonneg_left hgs (h0 s hs)]
+    simpa only [AffineMap.lineMap_apply_module] using
+      norm_lineMap_le_of_norm_le hzs hgs (t := α s) ⟨h0 s hs, h1 s hs⟩
   -- Raising the scale from `G s` to `G (s + 1)` costs at most `(G (s + 1) - G s) * δ`.
   have key (s : ℕ) (hs : s ≤ t) : ‖z s - G s • R s‖ ≤ c + G s * δ := by
     induction s with
