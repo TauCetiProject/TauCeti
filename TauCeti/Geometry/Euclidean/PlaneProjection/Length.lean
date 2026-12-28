@@ -235,9 +235,8 @@ private theorem setLIntegral_inv_volume_image_planeLineProj_le_of_isCompact
   set k : ℕ → ℝ → EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2) → ℝ≥0∞ := fun n θ p =>
     ENNReal.ofReal (w n - |planeLineProj θ p.1 - planeLineProj θ p.2|)
   have hk (n : ℕ) : Measurable (uncurry (k n)) := by
-    have : Continuous fun q : ℝ × EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2) =>
-        w n - |planeLineProj q.1 q.2.1 - planeLineProj q.1 q.2.2| := by fun_prop
-    exact this.measurable.ennreal_ofReal
+    simp only [k, uncurry_def]
+    fun_prop
   calc ∫⁻ θ in Ico 0 π, (volume (planeLineProj θ '' K))⁻¹
       ≤ ∫⁻ θ in Ico 0 π, liminf (fun n => (ENNReal.ofReal (w n) ^ 2)⁻¹ *
           ∫⁻ p, k n θ p ∂(μ.prod μ)) atTop := by
@@ -249,7 +248,7 @@ private theorem setLIntegral_inv_volume_image_planeLineProj_le_of_isCompact
           inv_volume_cthickening_image_planeLineProj_le hK μ hμ θ (hw n))
     _ ≤ liminf (fun n => ∫⁻ θ in Ico 0 π, (ENNReal.ofReal (w n) ^ 2)⁻¹ *
           ∫⁻ p, k n θ p ∂(μ.prod μ)) atTop :=
-        lintegral_liminf_le fun n => (hk n).lintegral_prod_right'.const_mul _
+        lintegral_liminf_le fun n => (hk n).lintegral_prod_right.const_mul _
     _ = liminf (fun n => ∫⁻ p, ((ENNReal.ofReal (w n) ^ 2)⁻¹ *
           ∫⁻ θ in Ico 0 π, k n θ p) ∂(μ.prod μ)) atTop := by
         congr 1 with n
@@ -261,7 +260,7 @@ private theorem setLIntegral_inv_volume_image_planeLineProj_le_of_isCompact
     _ ≤ ∫⁻ p, limsup (fun n => (ENNReal.ofReal (w n) ^ 2)⁻¹ *
           ∫⁻ θ in Ico 0 π, k n θ p) atTop ∂(μ.prod μ) := by
         refine limsup_lintegral_le (fun p => ENNReal.ofReal (π / 2) * edist p.1 p.2 ^ (-1 : ℝ))
-          (fun n => (hk n).lintegral_prod_left'.const_mul _)
+          (fun n => (hk n).lintegral_prod_left.const_mul _)
           (fun n => .of_forall fun p => setLIntegral_kernel_le p.1 p.2 (hw n)) ?_
         rw [lintegral_const_mul _ (measurable_edist.pow_const _), henergy]
         exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top hE

@@ -105,11 +105,16 @@ theorem sq_ofReal_mul_measure_univ_le_volume_cthickening_mul (ν : Measure ℝ) 
       ∫⁻ p, ENNReal.ofReal (w - |p.1 - p.2|) ∂(ν.prod ν) := by
   set F : ℝ → ℝ → ℝ≥0∞ := fun t a => (Icc (a - w) a).indicator 1 t with hF
   have hFm : Measurable (Function.uncurry F) := by
+    have hF' : Function.uncurry F =
+        {q : ℝ × ℝ | q.2 - w ≤ q.1 ∧ q.1 ≤ q.2}.indicator 1 := by
+      ext q
+      simp only [hF, Function.uncurry_def, indicator_apply, mem_Icc, mem_ofPred_eq, Pi.one_apply]
     have hs : MeasurableSet {q : ℝ × ℝ | q.2 - w ≤ q.1 ∧ q.1 ≤ q.2} :=
       (measurableSet_le (measurable_snd.sub_const w) measurable_fst).inter
         (measurableSet_le measurable_fst measurable_snd)
+    rw [hF']
     exact measurable_one.indicator hs
-  have hFa (t : ℝ) : Measurable (F t) := hFm.comp measurable_prodMk_left
+  have hFa (t : ℝ) : Measurable (F t) := hFm.of_uncurry_left
   -- the smoothed measure `∫⁻ a, F t a ∂ν = ν [t, t + w]` has total mass `w * ν univ`
   have h1 : ∫⁻ t, ∫⁻ a, F t a ∂ν = ENNReal.ofReal w * ν univ := by
     rw [lintegral_lintegral_swap hFm.aemeasurable]
@@ -119,6 +124,7 @@ theorem sq_ofReal_mul_measure_univ_le_volume_cthickening_mul (ν : Measure ℝ) 
     by_contra hmem
     refine ht (lintegral_eq_zero_of_ae_eq_zero ?_)
     filter_upwards [measure_eq_zero_iff_ae_notMem.1 hJ] with a ha
+    rw [hF]
     refine indicator_of_notMem (fun hta => hmem ?_) _
     refine Metric.mem_cthickening_of_dist_le t a w J (not_notMem.1 ha) ?_
     rw [Real.dist_eq, abs_le]
@@ -138,8 +144,7 @@ theorem sq_ofReal_mul_measure_univ_le_volume_cthickening_mul (ν : Measure ℝ) 
       have := volume_Icc_max_min_add_add (p.1 - w) (p.2 - w) w
       rw [sub_add_cancel, sub_add_cancel, sub_sub_sub_cancel_right] at this
       rw [hoverlap, lintegral_indicator_one measurableSet_Icc, this]
-    · exact ((hFm.comp (f := fun q : ℝ × ℝ × ℝ => (q.1, q.2.1)) (by fun_prop)).mul
-        (hFm.comp (f := fun q : ℝ × ℝ × ℝ => (q.1, q.2.2)) (by fun_prop))).aemeasurable
+    · fun_prop
   rw [← h1, ← h3]
   exact sq_lintegral_le_mul_lintegral_sq_of_ae_support_subset (.of_forall h2) le_rfl
 
