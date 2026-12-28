@@ -14,8 +14,8 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal
 
 Let `P → B` be a smooth principal `G`-bundle, `p : E → B` a surjective map, for instance a covering
 projection, and `s : E → P` a lift of `p` to the total space. Every point of `P` is of the form
-`s e · g` (`TauCeti.PrincipalBundle.exists_op_smul_lift_eq`). When `p` is a local diffeomorphism and
-`s` is smooth, `e` and `g` can be chosen near every point of `P` to depend smoothly on the point,
+`s e · g` (`TauCeti.ManifoldTotalSpace.exists_op_smul_lift_eq`). When `p` is a local diffeomorphism
+and `s` is smooth, `e` and `g` can be chosen locally on `P` to depend smoothly on the point,
 through a local inverse of `p` (`TauCeti.PrincipalBundle.exists_localInverse_op_smul_eq`).
 
 If `p` is the quotient by a covering action of a group `Γ`, a lift `s` may be equivariant for a map
@@ -27,8 +27,6 @@ provides such a lift of the universal cover of `B`, with `ρ` its holonomy repre
 
 ## Main results
 
-* `TauCeti.PrincipalBundle.exists_op_smul_lift_eq`: every point of the total space is a right
-  translate of a value of the lift.
 * `TauCeti.PrincipalBundle.exists_localInverse_op_smul_eq`: near every point of `P`, smooth
   coordinates `x = s (ψ (π x)) · h x` relative to a smooth lift `s` of a local diffeomorphism.
 * `TauCeti.PrincipalBundle.exists_equivariant_map_of_smul_eq`: a map of principal bundles from
@@ -60,14 +58,6 @@ variable {𝕜 B G E : Type*} [NontriviallyNormedField 𝕜] {n : ℕ∞ω}
   {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
   {p : E → B} {s : E → ManifoldTotalSpace G P}
-
-/-- If `s` is a lift of a surjective map `p : E → B` to the total space, then every point of the
-total space is `s e · g` for some `e : E` and `g : G`. -/
-theorem exists_op_smul_lift_eq (hp : Surjective p)
-    (hsp : ∀ e, ManifoldTotalSpace.proj G P (s e) = p e) (x : ManifoldTotalSpace G P) :
-    ∃ (e : E) (g : G), op g • s e = x := by
-  obtain ⟨e, he⟩ := hp (ManifoldTotalSpace.proj G P x)
-  exact ⟨e, exists_op_smul_eq_of_proj_eq ((hsp e).trans he)⟩
 
 variable {EE : Type*} [NormedAddCommGroup EE] [NormedSpace 𝕜 EE]
   {HE : Type*} [TopologicalSpace HE] {IE : ModelWithCorners 𝕜 EE HE}
@@ -131,7 +121,7 @@ theorem exists_equivariant_map_of_smul_eq {Γ : Type*} [Group Γ] [MulAction Γ 
       (∀ (g : G) x, Ψ (op g • x) = op g • Ψ x) ∧
       (∀ x, ManifoldTotalSpace.proj G Q (Ψ x) = ManifoldTotalSpace.proj G P x) ∧
       ∀ e, Ψ (s e) = t e := by
-  choose e g heg using exists_op_smul_lift_eq hp.surjective hsp
+  choose e g heg using ManifoldTotalSpace.exists_op_smul_lift_eq G hp.surjective hsp
   set Ψ : ManifoldTotalSpace G P → ManifoldTotalSpace G Q := fun x ↦ op (g x) • t (e x)
   -- The value of `Ψ` at `s a · k` does not depend on the choices.
   have key (k : G) (a : E) : Ψ (op k • s a) = op k • t a := by

@@ -57,7 +57,7 @@ itself.
 
 As in `TauCeti.coxeterFunctor` and `TauCeti.exists_vertexPreReflectionList_pow_apply_neg`, the
 sink-admissible ordering is an explicit argument of the supporting results rather than a chosen
-one: the Coxeter functor and the transformation it realizes both depend on the ordering. Every
+one, because the Coxeter functor and the transformation it realizes are written along it. Every
 finite acyclic quiver has one, by `TauCeti.Quiver.IsAcyclic.exists_isSinkAdmissible`; the final
 theorem chooses one itself.
 

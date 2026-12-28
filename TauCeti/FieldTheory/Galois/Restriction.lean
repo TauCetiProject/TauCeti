@@ -11,7 +11,6 @@ public import Mathlib.FieldTheory.Galois.Infinite
 public import Mathlib.FieldTheory.Galois.Profinite
 public import Mathlib.FieldTheory.SeparableDegree
 public import Mathlib.GroupTheory.IsPerfect
-public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import TauCeti.Algebra.Algebra.Equiv
 public import TauCeti.Algebra.GroupAction.AlgHom
 import TauCeti.Algebra.Group.Subgroup.Ker

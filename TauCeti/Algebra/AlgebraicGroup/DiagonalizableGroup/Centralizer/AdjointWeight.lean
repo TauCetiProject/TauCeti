@@ -173,8 +173,8 @@ theorem inv_mul_mem_closure_nontrivialAdjointWeights
     by_contra hne
     have hle : DiagonalizableGroup.weightSpace V π.toCoalgHom w ≤
         DiagonalizableGroup.weightSpace V πQ.toCoalgHom (q w) := by
-      rw [BialgHom.comp_toCoalgHom, DiagonalizableGroup.weightSpace_mapDomainBialgHom_comp]
-      exact le_iSup₂_of_le w rfl le_rfl
+      rw [BialgHom.comp_toCoalgHom]
+      exact DiagonalizableGroup.weightSpace_le_weightSpace_mapDomainBialgHom_comp V _ q w
     exact hw (le_bot_iff.mp
       (hle.trans_eq (DiagonalizableGroup.weightSpace_eq_bot_of_eq_top hz hne)))
   exact QuotientGroup.eq.mp ((hclass hx).trans (hclass hy).symm)

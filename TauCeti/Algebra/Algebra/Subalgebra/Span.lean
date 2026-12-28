@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Subalgebra.Tower
 -- `Ideal.span` occurs in `Algebra.mem_map_linearMap_span_singleton_iff`.
 public import Mathlib.RingTheory.Ideal.Span
+public import Mathlib.Order.Filter.Basic
 
 /-!
 # Spans over a subalgebra
@@ -23,6 +24,8 @@ the image of the ideal `rR` in `K` consists of the `y` with `r⁻¹ y` in the im
 
 * `Subalgebra.mem_span_singleton_iff_inv_mul_mem`: `x ∈ S ∙ δ ↔ δ⁻¹ x ∈ S` for a unit `δ`.
 * `Subalgebra.restrictScalars_span_singleton`: the underlying `R`-submodule of `S ∙ x` is `x S`.
+* `Submodule.eventually_mem_span_subalgebra`: if the subalgebras `S i` exhaust `A`, then their spans
+  of a set exhaust its `A`-span; here `A` need not be commutative.
 * `Algebra.mem_map_linearMap_span_singleton_iff`: `y ∈ rR ⊆ K ↔ r⁻¹ y ∈ R`.
 -/
 
@@ -74,3 +77,18 @@ theorem mem_map_linearMap_span_singleton_iff {r : R} (hr : algebraMap R K r ≠ 
     rw [linearMap_apply, map_mul, ha, mul_comm, mul_inv_cancel_left₀ hr]
 
 end Algebra
+
+/-- Let `S i` be subalgebras of `A` such that every element of `A` lies in `S i` for all large `i`,
+with respect to a filter. Then an element of the `A`-span of a set lies in its `S i`-span for all
+large `i`. -/
+theorem Submodule.eventually_mem_span_subalgebra {R A M ι : Type*} [CommSemiring R] [Semiring A]
+    [Algebra R A] [AddCommMonoid M] [Module A M] {l : Filter ι} {S : ι → Subalgebra R A}
+    (hS : ∀ a, ∀ᶠ i in l, a ∈ S i) {s : Set M} {x : M} (hx : x ∈ span A s) :
+    ∀ᶠ i in l, x ∈ span (S i) s := by
+  induction hx using span_induction with
+  | mem x hx => exact .of_forall fun i ↦ subset_span hx
+  | zero => simp
+  | add x y _ _ hx hy => filter_upwards [hx, hy] with i hx hy using add_mem hx hy
+  | smul a x _ hx =>
+    filter_upwards [hx, hS a] with i hx ha
+    exact smul_mem _ (⟨a, ha⟩ : S i) hx

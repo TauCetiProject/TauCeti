@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Expand
-public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Naturality
+public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Expand.Int
+import Mathlib.RingTheory.PowerSeries.Inverse
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Factorial.Taylor
-import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Laurent
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Expand
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Roots
 
@@ -26,6 +25,12 @@ The order condition cannot be dropped. Every ring map from the integral order-tw
 neither `q ↦ q ^ 2` nor the exponent-zero substitution `q ↦ 1` extends to an endomorphism of
 `ℤ[q]^{2}`, continuous or not: after evaluation at `-1` both would send `q` to `1`.
 
+The involution `q ↦ q⁻¹` needs no order condition and exists on `ℤ[q]^{2}` too. The element
+`F(q⁻¹)` takes at `q = i` the value `F(-i) = 8 + 3i`, its Taylor expansion at `q = 1` begins
+`1 + X + X ^ 2`, against `1 - X + 2 X ^ 2` for `F`, and it is the sum of the series
+`∑ (-1) ^ n q ^ (-n (n + 1) / 2) P_n`. At a unit root `ζ` the expansion of `q⁻¹` begins
+`ζ⁻¹ - ζ⁻² X`.
+
 Complex conjugation, an automorphism exchanging the primitive fourth roots of unity, carries the
 value of an integral completed element at `i` to its value at `-i`. Coefficient change from `ℤ`
 to `ℚ` carries the Taylor expansion at the integral root `-1` to the expansion at its image.
@@ -34,6 +39,7 @@ to `ℚ` carries the Taylor expansion at the integral root `-1` to the expansion
 public section
 
 open Polynomial
+open scoped PowerSeries
 
 namespace TauCeti.Examples
 
@@ -130,6 +136,88 @@ example : ¬∃ ψ : CycloCompletion ℤ {2} →ₐ[ℤ] CycloCompletion ℤ {2}
   have h := ringHom_cycloCompletion_two_fromPoly_X_eq_neg_one
     ((evalRoot (Set.mem_singleton 2) (-1 : ℤ) (by simp)).comp ψ).toRingHom
   simp [hX] at h
+
+/-- The involution `q ↦ q⁻¹` exists on the integral order-two completion, where `q ↦ q ^ 2` does
+not, and evaluation at `-1 = (-1)⁻¹` does not see it. -/
+example (x : CycloCompletion ℤ {2}) :
+    evalRoot (Set.mem_singleton 2) (-1 : ℤ) (by simp) (invert ℤ {2} x) =
+      evalRoot (Set.mem_singleton 2) (-1 : ℤ) (by simp) x := by
+  simpa using evalRoot_invert (ζ := (-1 : ℤˣ)) (Set.mem_singleton 2) (Set.mem_singleton 2)
+    (by simp) (by simp) x
+
+/-- `F(q⁻¹)` takes at `q = i` the value `F(-i) = 8 + 3i`. -/
+example : evalRoot (n := 4) (by simp) Complex.I Complex.isPrimitiveRoot_I.aeval_cyclotomic
+    (invert ℤ {n | 0 < n} (kontsevich ℤ)) = 8 + 3 * Complex.I := by
+  have h := evalRoot_invert (S := {n | 0 < n}) (m := 4) (n := 4)
+    (ζ := Units.mk0 _ Complex.I_ne_zero) (by simp) (by simp)
+    Complex.isPrimitiveRoot_I.aeval_cyclotomic
+    (by simpa using Complex.isPrimitiveRoot_neg_I.aeval_cyclotomic) (kontsevich ℤ)
+  rw [evalRoot_kontsevich_of_cyclotomic_four] at h
+  simpa using h
+
+/-- `F(q⁻¹)` is the sum of the series `∑ (-1) ^ n q ^ (-n (n + 1) / 2) P_n`. -/
+example : HasSum (fun n ↦ (-1) ^ n *
+      (↑(unitX ℤ {n | 0 < n})⁻¹ : CycloCompletion ℤ {n | 0 < n}) ^ (n * (n + 1) / 2) *
+        fromPoly ℤ {n | 0 < n} (factorialPoly ℤ n))
+    (invert ℤ {n | 0 < n} (kontsevich ℤ)) := by
+  simpa [Function.comp_def, invert_fromPoly_factorialPoly, kontsevich_def, -invert_fromPoly] using
+    (hasSum_factorialSeries fun _ ↦ (1 : ℤ[X])).map (invert ℤ {n | 0 < n}) continuous_invert
+
+/-- At a unit root `ζ`, the Taylor expansion of `q⁻¹` begins `ζ⁻¹ - ζ⁻² X`. -/
+example {B : Type*} [CommRing B] {S : Set ℕ} {n : ℕ} (hn : n ∈ S) (ζ : Bˣ)
+    (hζ : aeval (ζ : B) (cyclotomic n ℤ) = 0) :
+    PowerSeries.coeff 0 (taylorAt hn (ζ : B) hζ (invert ℤ S (fromPoly ℤ S X))) = ↑ζ⁻¹ ∧
+      PowerSeries.coeff 1 (taylorAt hn (ζ : B) hζ (invert ℤ S (fromPoly ℤ S X))) =
+        -(↑ζ⁻¹ : B) ^ 2 := by
+  have h : taylorAt hn (ζ : B) hζ (invert ℤ S (fromPoly ℤ S X)) *
+      (PowerSeries.X + PowerSeries.C (ζ : B)) = 1 := by
+    simpa using (map_mul (taylorAt hn (ζ : B) hζ) (↑(unitX ℤ S)⁻¹ : CycloCompletion ℤ S)
+      ↑(unitX ℤ S)).symm.trans (by simp)
+  have h₀ := congrArg (PowerSeries.coeff 0) h
+  have h₁ := congrArg (PowerSeries.coeff 1) h
+  simp only [mul_add, map_add, PowerSeries.coeff_zero_mul_X, PowerSeries.coeff_mul_C, zero_add,
+    PowerSeries.coeff_succ_mul_X, PowerSeries.coeff_one, ite_true, one_ne_zero, ite_false] at h₀ h₁
+  have h₀' := Units.eq_inv_of_mul_eq_one_right h₀
+  refine ⟨h₀', ?_⟩
+  rw [h₀'] at h₁
+  linear_combination (↑ζ⁻¹ : B) * h₁ - PowerSeries.coeff 1 (taylorAt hn (ζ : B) hζ
+    (invert ℤ S (fromPoly ℤ S X))) * ζ.mul_inv
+
+/-- The Taylor expansion of `F(q⁻¹)` at `q = 1` begins `1 + X + X ^ 2`: this is the expansion
+`1 - X + 2 X ^ 2 - ⋯` of `F` with `(1 + X)⁻¹ - 1` substituted for its variable. -/
+example : ∃ g : ℤ⟦X⟧, taylorAt (n := 1) (by simp) (1 : ℤ) (by simp)
+    (invert ℤ {n | 0 < n} (kontsevich ℤ)) =
+      1 + PowerSeries.X + PowerSeries.X ^ 2 + PowerSeries.X ^ 3 * g := by
+  have h1 : aeval (1 : ℤ) (cyclotomic 1 ℤ) = 0 := by simp
+  -- `V` is the unit `1 + X`, and `u = V⁻¹ - 1` is the substituted series.
+  obtain ⟨V, hV⟩ : IsUnit (PowerSeries.X + PowerSeries.C ((1 : ℤˣ) : ℤ)) :=
+    PowerSeries.isUnit_iff_constantCoeff.mpr (by simp)
+  have hVu := V.mul_inv
+  rw [hV, Units.val_one, map_one] at hVu
+  set u : ℤ⟦X⟧ := (↑V⁻¹ : ℤ⟦X⟧) - PowerSeries.C 1 with hu
+  have hu' : (PowerSeries.X + 1) * (1 + u) = 1 := by simpa [hu] using hVu
+  have hs : PowerSeries.HasSubst u := by
+    refine PowerSeries.HasSubst.of_constantCoeff_zero' ?_
+    simpa using congrArg PowerSeries.constantCoeff hu'
+  have hF : PowerSeries.X ^ 3 ∣ taylorAt (S := {n | 0 < n}) (n := 1) (by simp) (1 : ℤ) h1
+      (kontsevich ℤ) - (1 - PowerSeries.X + 2 * PowerSeries.X ^ 2) := by
+    rw [PowerSeries.X_pow_dvd_iff]
+    intro k hk
+    rw [map_sub, coeff_taylorAt_one_kontsevich (by omega)]
+    interval_cases k <;> simp [two_mul, PowerSeries.coeff_X, PowerSeries.coeff_one,
+      PowerSeries.coeff_X_pow]
+  obtain ⟨g, hg⟩ := hF
+  have h := taylorAt_invert (S := {n | 0 < n}) (m := 1) (n := 1) (ζ := (1 : ℤˣ)) (by simp)
+    (by simp) hV (by simp) (by simp) (kontsevich ℤ)
+  simp only [inv_one, Units.val_one, ← hu, sub_eq_iff_eq_add.mp hg] at h
+  refine ⟨-(1 + u) - 2 * (1 + u) ^ 2 - (1 + u) ^ 3 * PowerSeries.substAlgHom hs g, ?_⟩
+  rw [h, ← PowerSeries.coe_substAlgHom hs]
+  simp only [map_add, map_sub, map_mul, map_pow, map_one, map_ofNat, PowerSeries.substAlgHom_X]
+  have hux : u = -(PowerSeries.X * (1 + u)) := by linear_combination hu'
+  generalize PowerSeries.substAlgHom hs g = G
+  generalize 1 + u = w at hu' hux ⊢
+  rw [hux]
+  linear_combination (PowerSeries.X + PowerSeries.X ^ 2 + 2 * PowerSeries.X ^ 2 * w) * hu'
 
 /-- Order restriction keeps the Taylor expansion of `F` at `q = 1`. -/
 example (h : ({1} : Set ℕ) ⊆ {n | 0 < n}) :
