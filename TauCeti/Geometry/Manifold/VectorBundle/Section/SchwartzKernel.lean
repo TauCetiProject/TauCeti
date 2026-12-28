@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.ExternalTensor
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Tensor
 import TauCeti.Analysis.Distribution.SchwartzKernel.Basic
-import TauCeti.Analysis.LocallyConvex.Barrelled
+import TauCeti.Analysis.LocallyConvex.Barrelled.Basic
 import TauCeti.Analysis.Distribution.TestFunction.TensorDensity
 import TauCeti.Geometry.Manifold.VectorBundle.Section.ChartCutoffs
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial

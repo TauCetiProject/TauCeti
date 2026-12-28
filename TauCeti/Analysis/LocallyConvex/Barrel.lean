@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecificLimits.RCLike
 public import TauCeti.Analysis.Convex.Gauge.Basic
-public import TauCeti.Analysis.LocallyConvex.Barrelled
+public import TauCeti.Analysis.LocallyConvex.Barrelled.Basic
 public import TauCeti.Analysis.LocallyConvex.Bipolar
 
 /-!

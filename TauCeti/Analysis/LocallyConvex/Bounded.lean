@@ -52,14 +52,12 @@ theorem Balanced.absorbs_iff_exists_smul (hs : Balanced K s) :
     obtain ⟨a, ha, ha₀⟩ := (h.eventually.and (eventually_ne_cobounded 0)).exists
     exact ⟨a, ha₀, ha⟩
   · rintro ⟨a, -, ha⟩
-    rw [absorbs_iff_eventually_cobounded_mapsTo]
-    filter_upwards [eventually_cobounded_le_norm ‖a‖] with b hb x hx
-    obtain ⟨y, hy, rfl⟩ := ha hx
-    dsimp only
-    rw [← mul_smul]
-    refine hs.smul_mem ?_ hy
-    rw [norm_mul, norm_inv, ← div_eq_inv_mul]
-    exact div_le_one_of_le₀ hb (norm_nonneg _)
+    refine absorbs_iff_norm.2 ⟨‖a‖, fun b hb ↦ ha.trans ?_⟩
+    have h : a ∈ b • Metric.closedBall (0 : K) 1 :=
+      balanced_closedBall_zero.smul_mono hb ⟨1, by simp, mul_one a⟩
+    obtain ⟨c, hc, rfl⟩ := h
+    rw [smul_assoc]
+    exact smul_set_mono (hs c (mem_closedBall_zero_iff.mp hc))
 
 namespace Bornology
 

@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Distribution.ContDiffMapSupportedIn
 public import Mathlib.Analysis.Distribution.TestFunction
 public import Mathlib.Topology.Baire.CompleteMetrizable
 import TauCeti.Analysis.Calculus.ContDiff.FTaylorSeries
-import TauCeti.Analysis.LocallyConvex.Barrelled
+import TauCeti.Analysis.LocallyConvex.Barrelled.Basic
 import TauCeti.Analysis.LocallyConvex.Multilinear
 
 /-!
