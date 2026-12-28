@@ -52,7 +52,9 @@ finitely many indices where `b i = 0`, both the rescaled variable and the summan
 
 * R. Durrett, *Probability: Theory and Examples*, 5th edition, Exercise 2.5.4, and Theorem 2.5.11
   for identically distributed variables.
-* N. Moshayedi, *Lectures on Probability Theory*, arXiv:2010.16280, Proposition 8.17.
+* N. Moshayedi, *Lectures on Probability Theory*, arXiv:2010.16280, Lemma 8.16
+  (Kronecker) and Proposition 8.17 (the case `b n = n`; independence is needed but not stated
+  there).
 -/
 
 public section

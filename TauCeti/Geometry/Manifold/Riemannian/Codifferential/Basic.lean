@@ -47,7 +47,7 @@ formal adjointness, positivity, and the characterization of harmonic forms are i
 * `TauCeti.SmoothForm.codifferential`: the codifferential `d* = (-1) ^ (m (k + 2) + 1) ⋆ d ⋆` of
   smooth `(k + 1)`-forms.
 * `TauCeti.SmoothForm.laplacian`: the Laplacian `δD + Dδ` of a family of differentials `D` and
-  codifferentials `δ`.
+  codifferentials `δ`, linear over any scalars acting on the coefficients.
 * `TauCeti.SmoothForm.hodgeLaplacian`: the Hodge Laplacian `Δ = d*d + dd*` of smooth `k`-forms.
 * `TauCeti.compactlySupportedForms.codifferential`,
   `TauCeti.compactlySupportedForms.hodgeLaplacian`: their restrictions to compactly supported
@@ -68,9 +68,9 @@ formal adjointness, positivity, and the characterization of harmonic forms are i
   `d*σ = -div σ♯`.
 * `TauCeti.SmoothForm.laplacian_add_smul`: the Laplacian of `(D + t D', δ + t δ')` is a quadratic
   polynomial in `t`.
-* `TauCeti.SmoothForm.hodgeStar_laplacian`: the Hodge star intertwines two Laplacians when it
-  intertwines their halves `δD` and `Dδ`, and `TauCeti.SmoothForm.hodgeStar_hodgeLaplacian`:
-  `⋆Δ = Δ⋆`.
+* `TauCeti.SmoothForm.map_laplacian`: a family of additive maps to forms of complementary
+  degree, such as the Hodge star, intertwines two Laplacians when it intertwines their halves
+  `δD` and `Dδ`, and `TauCeti.SmoothForm.hodgeStar_hodgeLaplacian`: `⋆Δ = Δ⋆`.
 * `TauCeti.SmoothForm.hodgeLaplacian_eq_ofFunction_neg_laplaceBeltrami`: on functions,
   `Δf = -div grad f`.
 
@@ -247,19 +247,23 @@ end Codifferential
 
 section Laplacian
 
-variable [IsManifold I ∞ M] {m k l : ℕ}
-  (D : ∀ k, SmoothForm I M ℝ k →ₗ[ℝ] SmoothForm I M ℝ (k + 1))
-  (δ : ∀ {k l : ℕ}, k + 1 + l = m → SmoothForm I M ℝ (k + 1) →ₗ[ℝ] SmoothForm I M ℝ k)
+variable [IsManifold I 1 M] {m k l : ℕ} {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {S : Type*} [Semiring S] [Module S F] [ContinuousConstSMul S F] [SMulCommClass ℝ S F]
+  (D : ∀ k, SmoothForm I M F k →ₗ[S] SmoothForm I M F (k + 1))
+  (δ : ∀ {k l : ℕ}, k + 1 + l = m → SmoothForm I M F (k + 1) →ₗ[S] SmoothForm I M F k)
 
-/-- The Laplacian `δD + Dδ` of smooth `k`-forms on a manifold of dimension `m = k + l`, built from
-a family of differentials `D : Ω^k → Ω^(k+1)` and a family of codifferentials
-`δ : Ω^(k+1) → Ω^k`. In degree `0` only `δD` is present, and in the top degree `k = m` only `Dδ`
-is present; on a zero-dimensional manifold it is zero. The Hodge Laplacian
-(`TauCeti.SmoothForm.hodgeLaplacian`) is the case `D = d`, `δ = d*`. When `δ` is the formal
-adjoint of `D`, this Laplacian is formally self-adjoint and nonnegative
+/-- The Laplacian `δD + Dδ` of smooth `F`-valued `k`-forms on a manifold of dimension `m = k + l`,
+built from a family of `S`-linear differentials `D : Ω^k → Ω^(k+1)` and a family of `S`-linear
+codifferentials `δ : Ω^(k+1) → Ω^k`, for scalars `S` acting on the coefficients. In degree `0`
+only `δD` is present, and in the top degree `k = m` only `Dδ` is present; on a zero-dimensional
+manifold it is zero. The Hodge Laplacian (`TauCeti.SmoothForm.hodgeLaplacian`) is the real case
+`D = d`, `δ = d*`, and the Dolbeault Laplacian
+(`TauCeti.SmoothAlmostComplexStructure.delBarLaplacian`) is the complex case `D = ∂bar`,
+`δ = ∂bar*`. For real-valued forms, when `δ` is the formal adjoint of `D`, this Laplacian is
+formally self-adjoint and nonnegative
 (`TauCeti.SmoothForm.integralTopForm_inner_laplacian_eq_inner_laplacian`,
 `TauCeti.SmoothForm.integralTopForm_inner_laplacian_self_nonneg`). -/
-def laplacian : ∀ {k l : ℕ}, k + l = m → SmoothForm I M ℝ k →ₗ[ℝ] SmoothForm I M ℝ k
+def laplacian : ∀ {k l : ℕ}, k + l = m → SmoothForm I M F k →ₗ[S] SmoothForm I M F k
   | 0, 0, _ => 0
   | 0, l + 1, hkl => δ (show 0 + 1 + l = m by omega) ∘ₗ D 0
   | k + 1, 0, hkl => D k ∘ₗ δ hkl
@@ -267,32 +271,35 @@ def laplacian : ∀ {k l : ℕ}, k + l = m → SmoothForm I M ℝ k →ₗ[ℝ] 
 
 /-- On a zero-dimensional manifold the Laplacian of functions is zero. -/
 @[simp]
-theorem laplacian_zero_zero (hkl : 0 + 0 = m) (f : SmoothForm I M ℝ 0) :
+theorem laplacian_zero_zero (hkl : 0 + 0 = m) (f : SmoothForm I M F 0) :
     laplacian D δ hkl f = 0 :=
   (rfl)
 
 /-- In positive dimension the Laplacian of functions is `δDf`. -/
 theorem laplacian_zero_add_one (hkl : 0 + (l + 1) = m) (hkl' : 0 + 1 + l = m)
-    (f : SmoothForm I M ℝ 0) : laplacian D δ hkl f = δ hkl' (D 0 f) :=
+    (f : SmoothForm I M F 0) : laplacian D δ hkl f = δ hkl' (D 0 f) :=
   (rfl)
 
 /-- In the top degree the Laplacian is `Dδα`. -/
-theorem laplacian_add_one_zero (hkl : k + 1 + 0 = m) (α : SmoothForm I M ℝ (k + 1)) :
+theorem laplacian_add_one_zero (hkl : k + 1 + 0 = m) (α : SmoothForm I M F (k + 1)) :
     laplacian D δ hkl α = D k (δ hkl α) :=
   (rfl)
 
 /-- Strictly between degree `0` and the top degree the Laplacian is `δDα + Dδα`. -/
 theorem laplacian_add_one_add_one (hkl : k + 1 + (l + 1) = m) (hkl' : k + 1 + 1 + l = m)
-    (α : SmoothForm I M ℝ (k + 1)) :
+    (α : SmoothForm I M F (k + 1)) :
     laplacian D δ hkl α = δ hkl' (D (k + 1) α) + D k (δ hkl α) :=
   (rfl)
 
 /-- **The Laplacian of a deformed pair.** For the differentials `D + t D'` and the
 codifferentials `δ + t δ'`, the Laplacian is the quadratic polynomial
 `(δD + Dδ) + t ((δ'D + Dδ') + (δD' + D'δ)) + t² (δ'D' + D'δ')` in `t`, in every degree. -/
-theorem laplacian_add_smul (D' : ∀ k, SmoothForm I M ℝ k →ₗ[ℝ] SmoothForm I M ℝ (k + 1))
-    (δ' : ∀ {k l : ℕ}, k + 1 + l = m → SmoothForm I M ℝ (k + 1) →ₗ[ℝ] SmoothForm I M ℝ k)
-    (t : ℝ) (hkl : k + l = m) :
+theorem laplacian_add_smul {R : Type*} [CommSemiring R] [Module R F] [ContinuousConstSMul R F]
+    [SMulCommClass ℝ R F] (D : ∀ k, SmoothForm I M F k →ₗ[R] SmoothForm I M F (k + 1))
+    (δ : ∀ {k l : ℕ}, k + 1 + l = m → SmoothForm I M F (k + 1) →ₗ[R] SmoothForm I M F k)
+    (D' : ∀ k, SmoothForm I M F k →ₗ[R] SmoothForm I M F (k + 1))
+    (δ' : ∀ {k l : ℕ}, k + 1 + l = m → SmoothForm I M F (k + 1) →ₗ[R] SmoothForm I M F k)
+    (t : R) (hkl : k + l = m) :
     laplacian (fun k ↦ D k + t • D' k) (fun hkl ↦ δ hkl + t • δ' hkl) hkl =
       laplacian D δ hkl + t • (laplacian D δ' hkl + laplacian D' δ hkl) +
         t ^ 2 • laplacian D' δ' hkl := by
@@ -301,22 +308,22 @@ theorem laplacian_add_smul (D' : ∀ k, SmoothForm I M ℝ k →ₗ[ℝ] SmoothF
   · simp
   · have h : 0 + 1 + l = m := by omega
     simp only [LinearMap.add_apply, LinearMap.smul_apply, laplacian_zero_add_one _ _ hkl h,
-      map_add, map_smul]
-    module
+      map_add, map_smul, smul_add, pow_two, mul_smul]
+    abel
   · simp only [LinearMap.add_apply, LinearMap.smul_apply, laplacian_add_one_zero _ _ hkl,
-      map_add, map_smul]
-    module
+      map_add, map_smul, smul_add, pow_two, mul_smul]
+    abel
   · have h : k + 1 + 1 + l = m := by omega
     simp only [LinearMap.add_apply, LinearMap.smul_apply, laplacian_add_one_add_one _ _ hkl h,
-      map_add, map_smul]
-    module
+      map_add, map_smul, smul_add, pow_two, mul_smul]
+    abel
 
 variable {D δ}
 
 /-- **The Laplacian commutes with a square-zero differential**: if `D ∘ D = 0`, then
 `Δ(Dα) = D(Δα)`, both sides being `DδDα`. -/
-theorem laplacian_D (hD : ∀ k (α : SmoothForm I M ℝ k), D (k + 1) (D k α) = 0)
-    (hkl : k + 1 + l = m) (hkl' : k + (l + 1) = m) (α : SmoothForm I M ℝ k) :
+theorem laplacian_D (hD : ∀ k (α : SmoothForm I M F k), D (k + 1) (D k α) = 0)
+    (hkl : k + 1 + l = m) (hkl' : k + (l + 1) = m) (α : SmoothForm I M F k) :
     laplacian D δ hkl (D k α) = D k (laplacian D δ hkl' α) := by
   rcases k with _ | k <;> rcases l with _ | l
   · rw [laplacian_add_one_zero D δ hkl, laplacian_zero_add_one D δ hkl' (by omega)]
@@ -332,8 +339,8 @@ theorem laplacian_D (hD : ∀ k (α : SmoothForm I M ℝ k), D (k + 1) (D k α) 
 `Δ(δβ) = δ(Δβ)`, both sides being `δDδβ`. -/
 theorem laplacian_δ
     (hδ : ∀ {k l l' : ℕ} (hkl : k + 1 + l = m) (hkl' : k + 1 + 1 + l' = m)
-      (β : SmoothForm I M ℝ (k + 1 + 1)), δ hkl (δ hkl' β) = 0)
-    (hkl : k + 1 + l = m) (hkl' : k + (l + 1) = m) (β : SmoothForm I M ℝ (k + 1)) :
+      (β : SmoothForm I M F (k + 1 + 1)), δ hkl (δ hkl' β) = 0)
+    (hkl : k + 1 + l = m) (hkl' : k + (l + 1) = m) (β : SmoothForm I M F (k + 1)) :
     laplacian D δ hkl' (δ hkl β) = δ hkl (laplacian D δ hkl β) := by
   rcases k with _ | k <;> rcases l with _ | l
   · rw [laplacian_zero_add_one D δ hkl' (by omega), laplacian_add_one_zero D δ hkl]
@@ -344,6 +351,65 @@ theorem laplacian_δ
   · rw [laplacian_add_one_add_one D δ hkl' (by omega),
       laplacian_add_one_add_one D δ hkl (by omega)]
     simp [hδ]
+
+/-- If `D` and `δ` do not enlarge supports, then neither does their Laplacian. -/
+theorem tsupport_laplacian_subset
+    (hD : ∀ {k : ℕ} (α : SmoothForm I M F k),
+      _root_.tsupport (α := E [⋀^Fin (k + 1)]→L[ℝ] F) (D k α).val ⊆
+        _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] F) α.val)
+    (hδ : ∀ {k l : ℕ} (hkl : k + 1 + l = m) (β : SmoothForm I M F (k + 1)),
+      _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] F) (δ hkl β).val ⊆
+        _root_.tsupport (α := E [⋀^Fin (k + 1)]→L[ℝ] F) β.val)
+    (hkl : k + l = m) (α : SmoothForm I M F k) :
+    _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] F) (laplacian D δ hkl α).val ⊆
+      _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] F) α.val := by
+  -- Both `δD` and `Dδ` do not enlarge supports.
+  rcases k with _ | k <;> rcases l with _ | l
+  · rw [laplacian_zero_zero D δ, ← zero_smul ℝ α, Submodule.coe_smul]
+    exact RoughForm.tsupport_smul_subset (F := F) _ _
+  · exact (hδ _ _).trans (hD α)
+  · exact (hD _).trans (hδ hkl α)
+  · rw [laplacian_add_one_add_one D δ hkl (by omega), Submodule.coe_add]
+    exact (tsupport_add _ _).trans
+      (union_subset ((hδ _ _).trans (hD α)) ((hD _).trans (hδ hkl α)))
+
+/-- **A map to forms of complementary degree intertwines two Laplacians** `δD + Dδ` and
+`δ'D' + D'δ'` as soon as it intertwines their two halves: if a family `T` of additive maps
+from `k`-forms to `l`-forms, `k + l = m`, satisfies `TδDα = D'δ'Tα` and `TDδβ = δ'D'Tβ` in all
+degrees, then `TΔα = Δ'Tα`. The Hodge star with `D = D' = d`, `δ = δ' = d*` is such a family
+(`TauCeti.SmoothForm.hodgeStar_hodgeLaplacian`), and so are the complex-linear and the conjugate
+Hodge stars for the Dolbeault Laplacians
+(`TauCeti.SmoothAlmostComplexStructure.complexHodgeStar_delBarLaplacian`). -/
+theorem map_laplacian {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F'] {S' : Type*}
+    [Semiring S'] [Module S' F'] [ContinuousConstSMul S' F'] [SMulCommClass ℝ S' F']
+    (T : ∀ {k l : ℕ}, k + l = m → SmoothForm I M F k →+ SmoothForm I M F' l)
+    (D' : ∀ k, SmoothForm I M F' k →ₗ[S'] SmoothForm I M F' (k + 1))
+    (δ' : ∀ {k l : ℕ}, k + 1 + l = m → SmoothForm I M F' (k + 1) →ₗ[S'] SmoothForm I M F' k)
+    (hup : ∀ {k l : ℕ} (hkl : k + 1 + l = m) (hkl' : k + (l + 1) = m) (hlk : l + 1 + k = m)
+      (α : SmoothForm I M F k), T hkl' (δ hkl (D k α)) = D' l (δ' hlk (T hkl' α)))
+    (hdown : ∀ {k l : ℕ} (hkl : k + 1 + l = m) (hlk : l + 1 + k = m)
+      (β : SmoothForm I M F (k + 1)), T hkl (D k (δ hkl β)) = δ' hlk (D' l (T hkl β)))
+    (hkl : k + l = m) (hlk : l + k = m) (α : SmoothForm I M F k) :
+    T hkl (laplacian D δ hkl α) = laplacian D' δ' hlk (T hkl α) := by
+  rcases k with _ | k <;> rcases l with _ | l
+  · simp
+  · rw [laplacian_zero_add_one D δ hkl (by omega), laplacian_add_one_zero,
+      hup (by omega) hkl hlk]
+  · rw [laplacian_add_one_zero, laplacian_zero_add_one D' δ' hlk (by omega),
+      hdown (l := 0) hkl (by omega)]
+  · rw [laplacian_add_one_add_one D δ hkl (by omega),
+      laplacian_add_one_add_one D' δ' hlk (by omega), map_add,
+      hup (k := k + 1) (l := l) (by omega) (by omega) (by omega),
+      hdown (k := k) (l := l + 1) (by omega) (by omega)]
+    exact add_comm _ _
+
+end Laplacian
+
+section CompactSupport
+
+variable [IsManifold I 1 M] {m k l : ℕ}
+  {D : ∀ k, SmoothForm I M ℝ k →ₗ[ℝ] SmoothForm I M ℝ (k + 1)}
+  {δ : ∀ {k l : ℕ}, k + 1 + l = m → SmoothForm I M ℝ (k + 1) →ₗ[ℝ] SmoothForm I M ℝ k}
 
 /-- If `D` and `δ` preserve compact support, then so does their Laplacian. -/
 theorem laplacian_mem_compactlySupportedForms
@@ -359,28 +425,7 @@ theorem laplacian_mem_compactlySupportedForms
   · exact hD (hδ hkl hα)
   · exact add_mem (hδ _ (hD hα)) (hD (hδ hkl hα))
 
-/-- If `D` and `δ` do not enlarge supports, then neither does their Laplacian. -/
-theorem tsupport_laplacian_subset
-    (hD : ∀ {k : ℕ} (α : SmoothForm I M ℝ k),
-      _root_.tsupport (α := E [⋀^Fin (k + 1)]→L[ℝ] ℝ) (D k α).val ⊆
-        _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) α.val)
-    (hδ : ∀ {k l : ℕ} (hkl : k + 1 + l = m) (β : SmoothForm I M ℝ (k + 1)),
-      _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) (δ hkl β).val ⊆
-        _root_.tsupport (α := E [⋀^Fin (k + 1)]→L[ℝ] ℝ) β.val)
-    (hkl : k + l = m) (α : SmoothForm I M ℝ k) :
-    _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) (laplacian D δ hkl α).val ⊆
-      _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) α.val := by
-  -- Both `δD` and `Dδ` do not enlarge supports.
-  rcases k with _ | k <;> rcases l with _ | l
-  · rw [laplacian_zero_zero, ← zero_smul ℝ α, Submodule.coe_smul]
-    exact RoughForm.tsupport_smul_subset _ _
-  · exact (hδ _ _).trans (hD α)
-  · exact (hD _).trans (hδ hkl α)
-  · rw [laplacian_add_one_add_one D δ hkl (by omega), Submodule.coe_add]
-    exact (tsupport_add _ _).trans
-      (union_subset ((hδ _ _).trans (hD α)) ((hD _).trans (hδ hkl α)))
-
-end Laplacian
+end CompactSupport
 
 /-! ### The Hodge Laplacian -/
 
@@ -489,43 +534,17 @@ theorem hodgeLaplacian_mem_compactlySupportedForms (o : Manifold.Orientation I M
   (mem_compactlySupportedForms I).2 (((mem_compactlySupportedForms I).1 hα).of_isClosed_subset
     (_root_.isClosed_tsupport _) (tsupport_hodgeLaplacian_subset o hkl α))
 
-/-- **The Hodge star intertwines two Laplacians** `δD + Dδ` and `δ'D' + D'δ'` as soon as it
-intertwines their two halves: if `⋆δDα = D'δ'⋆α` and `⋆Dδβ = δ'D'⋆β` in all degrees, then
-`⋆Δα = Δ'⋆α`. The Hodge Laplacian is the case `D = D' = d`, `δ = δ' = d*`
-(`TauCeti.SmoothForm.hodgeStar_hodgeLaplacian`). -/
-theorem hodgeStar_laplacian (o : Manifold.Orientation I M (Fin m))
-    (D D' : ∀ k, SmoothForm I M ℝ k →ₗ[ℝ] SmoothForm I M ℝ (k + 1))
-    (δ δ' : ∀ {k l : ℕ}, k + 1 + l = m → SmoothForm I M ℝ (k + 1) →ₗ[ℝ] SmoothForm I M ℝ k)
-    (hup : ∀ {k l : ℕ} (hkl : k + 1 + l = m) (hkl' : k + (l + 1) = m) (hlk : l + 1 + k = m)
-      (α : SmoothForm I M ℝ k),
-      hodgeStar o hkl' (δ hkl (D k α)) = D' l (δ' hlk (hodgeStar o hkl' α)))
-    (hdown : ∀ {k l : ℕ} (hkl : k + 1 + l = m) (hlk : l + 1 + k = m)
-      (α : SmoothForm I M ℝ (k + 1)),
-      hodgeStar o hkl (D k (δ hkl α)) = δ' hlk (D' l (hodgeStar o hkl α)))
-    (hkl : k + l = m) (hlk : l + k = m) (α : SmoothForm I M ℝ k) :
-    hodgeStar o hkl (laplacian D δ hkl α) = laplacian D' δ' hlk (hodgeStar o hkl α) := by
-  rcases k with _ | k <;> rcases l with _ | l
-  · simp
-  · rw [laplacian_zero_add_one D δ hkl (by omega), laplacian_add_one_zero,
-      hup (by omega) hkl hlk]
-  · rw [laplacian_add_one_zero, laplacian_zero_add_one D' δ' hlk (by omega),
-      hdown (l := 0) hkl (by omega)]
-  · rw [laplacian_add_one_add_one D δ hkl (by omega),
-      laplacian_add_one_add_one D' δ' hlk (by omega), map_add,
-      hup (k := k + 1) (l := l) (by omega) (by omega) (by omega),
-      hdown (k := k) (l := l + 1) (by omega) (by omega)]
-    exact add_comm _ _
-
 /-- **The Hodge star commutes with the Hodge Laplacian**: `⋆Δα = Δ⋆α`. -/
 theorem hodgeStar_hodgeLaplacian (o : Manifold.Orientation I M (Fin m)) (hkl : k + l = m)
     (hlk : l + k = m) (α : SmoothForm I M ℝ k) :
     hodgeStar o hkl (hodgeLaplacian o hkl α) = hodgeLaplacian o hlk (hodgeStar o hkl α) := by
   -- `⋆d*d = dd*⋆` and `⋆dd* = d*d⋆`, by the sign identities for `⋆d` and `⋆d*`.
-  refine hodgeStar_laplacian o _ _ _ _ (fun hkl hkl' hlk α ↦ ?_) (fun hkl hlk α ↦ ?_) hkl hlk α
-  · rw [hodgeStar_codifferential o hkl hkl', hodgeStar_mextDeriv o hkl' hlk hkl, map_smul,
-      neg_one_pow_smul_neg_one_pow_smul]
-  · rw [hodgeStar_mextDeriv o (by omega) hlk hkl, hodgeStar_codifferential o hkl (by omega),
-      map_smul, neg_one_pow_smul_neg_one_pow_smul]
+  refine map_laplacian (fun hkl ↦ (hodgeStar o hkl).toAddMonoidHom) _ _ (fun hkl hkl' hlk α ↦ ?_)
+    (fun hkl hlk α ↦ ?_) hkl hlk α
+  · rw [LinearMap.toAddMonoidHom_coe, hodgeStar_codifferential o hkl hkl',
+      hodgeStar_mextDeriv o hkl' hlk hkl, map_smul, neg_one_pow_smul_neg_one_pow_smul]
+  · rw [LinearMap.toAddMonoidHom_coe, hodgeStar_mextDeriv o (by omega) hlk hkl,
+      hodgeStar_codifferential o hkl (by omega), map_smul, neg_one_pow_smul_neg_one_pow_smul]
 
 /-! ### Functions -/
 

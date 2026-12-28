@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Category.FilteredFrobeniusModule.Generators
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.LinearAlgebra.Matrix.Basis
 import Mathlib.Algebra.Algebra.Tower
-import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import TauCeti.LinearAlgebra.Basis.Filtration
 import TauCeti.LinearAlgebra.Basis.ToMatrix
 
@@ -80,10 +79,8 @@ basis weights is invertible. This direction needs no surjectivity of `W → k`. 
 theorem IsGenerating.isUnit_toMatrix_phi {ι : Type*} [Fintype ι] [DecidableEq ι]
     (h : M.IsGenerating) (b : Basis ι k M) {w : ι → ℤ}
     (hfil : ∀ i, M.fil i = span W (b '' {t | i ≤ w t})) :
-    IsUnit (b.toMatrix fun t => M.phi (w t) ⟨b t, mem_fil_of_fil_eq_span hfil t⟩) := by
-  have htop := span_eq_top_of_span_eq_top W k _ ((isGenerating_iff_of_fil_eq_span hfil).mp h)
-  rw [← Matrix.mulVec_surjective_iff_isUnit, ← Matrix.coe_mulVecLin,
-    ← LinearMap.range_eq_top, b.range_mulVecLin_toMatrix, htop, Submodule.map_top]
-  exact LinearMap.range_eq_top.mpr b.equivFun.surjective
+    IsUnit (b.toMatrix fun t => M.phi (w t) ⟨b t, mem_fil_of_fil_eq_span hfil t⟩) :=
+  (b.isUnit_toMatrix_iff_span_eq_top _).mpr <|
+    span_eq_top_of_span_eq_top W k _ ((isGenerating_iff_of_fil_eq_span hfil).mp h)
 
 end TauCeti.FilteredFrobeniusModule

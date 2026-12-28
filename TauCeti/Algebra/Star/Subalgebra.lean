@@ -70,7 +70,7 @@ end RangeRestrict
 section Factor
 
 variable {R A B C : Type*} [CommSemiring R]
-  [NonUnitalSemiring A] [Module R A] [Star A]
+  [NonUnitalNonAssocSemiring A] [Module R A] [Star A]
   [NonUnitalSemiring B] [Module R B] [Star B]
   [NonUnitalSemiring C] [Module R C] [Star C]
 

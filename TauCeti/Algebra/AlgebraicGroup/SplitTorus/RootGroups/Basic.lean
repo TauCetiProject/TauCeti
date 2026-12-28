@@ -38,6 +38,8 @@ exponential maps of a choice of paired generators of the root spaces of `α_i` a
 * `TauCeti.SplitMaximalTorus.RootGroups.corootPoints_mul_rootPoints`: the case of a coroot.
 * `TauCeti.SplitMaximalTorus.RootGroups.rootPoints_mul_opposite`: the relation between opposite root
   groups, for algebras in any universe.
+* `TauCeti.SplitMaximalTorus.RootGroups.opposite_mul_rootPoints`: the same relation in the other
+  order.
 
 ## References
 
@@ -177,6 +179,15 @@ theorem rootPoints_mul_opposite (i : ι) (a b : A) (c : Aˣ) (hc : (c : A) = 1 +
     rw [← rootPoints_ofAdd, mapValue_rootPoints]
   simpa only [map_mul, hx, mapValue_corootPoints, hφ, hu, hinv,
     MvPolynomial.aeval_X, Matrix.cons_val_zero, Matrix.cons_val_one] using h
+
+/-- **Opposite root groups, in the other order.** If `1 + ab` is a unit `c`, then
+`x_{-i}(b) x_i(a) = x_i(a / c) α_i^∨(c)⁻¹ x_{-i}(b / c)`. -/
+theorem opposite_mul_rootPoints (i : ι) (a b : A) (c : Aˣ) (hc : (c : A) = 1 + a * b) :
+    D.rootPoints (P.reflectionPerm i i) (.ofAdd b) * D.rootPoints i (.ofAdd a) =
+      D.rootPoints i (.ofAdd (↑c⁻¹ * a)) * (T.corootPoints P i c)⁻¹ *
+        D.rootPoints (P.reflectionPerm i i) (.ofAdd (↑c⁻¹ * b)) := by
+  have h := congrArg (·⁻¹) <| D.rootPoints_mul_opposite i (-a) (-b) c (by rw [hc]; ring)
+  simpa only [mul_inv_rev, ← map_inv, ← ofAdd_neg, neg_neg, mul_neg, mul_assoc] using h
 
 end RootGroups
 

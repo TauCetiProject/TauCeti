@@ -41,6 +41,7 @@ and on `V ∩ F r`, for `r = 0` and for arbitrarily large `r`, and for all the e
 
 * `TauCeti.ADLV.LangSurjOn.of_forall_step`: Lang's theorem for a complete filtered group follows
   from its graded pieces.
+* `TauCeti.ADLV.IsIwahoriFiltration.map`: the image of an Iwahori filtration under a homomorphism.
 * `TauCeti.ADLV.IsIwahoriFiltration.exists_mul_mul_eq`: exact Iwahori factorization.
 * `TauCeti.ADLV.IsIwahoriFiltration.exists_twistedConjugate_mem`: descent of twisted conjugation.
 
@@ -173,6 +174,31 @@ theorem symm (hF : IsIwahoriFiltration F M U V) : IsIwahoriFiltration F M V U wh
     exact this ▸ hF.conj_mem _ _ huav _ (inv_mem h)
   le_normalizer_left := hF.le_normalizer_right
   le_normalizer_right := hF.le_normalizer_left
+
+/-- The image under a homomorphism `f` of an Iwahori filtration with respect to the preimages of
+`M`, `U` and `V` is an Iwahori filtration with respect to `M`, `U` and `V`, if `M` normalizes `U`
+and `V`. For instance, `f` can be the map from the integral points of a group to its rational
+points. -/
+theorem map {G : Type*} [Group G] {F : ℕ → Subgroup G} {f : G →* H}
+    (hF : IsIwahoriFiltration F (M.comap f) (U.comap f) (V.comap f)) (hU : M ≤ normalizer U)
+    (hV : M ≤ normalizer V) : IsIwahoriFiltration (fun r ↦ (F r).map f) M U V where
+  antitone := fun _ _ h ↦ Subgroup.map_mono (hF.antitone h)
+  conj_mem := by
+    rintro r _ ⟨g, hg, rfl⟩ _ ⟨x, hx, rfl⟩
+    exact ⟨_, hF.conj_mem r g hg x hx, by simp⟩
+  commutator_left_mem := by
+    rintro r _ ⟨hu, u, hu₀, rfl⟩ _ ⟨x, hx, rfl⟩
+    exact ⟨_, hF.commutator_left_mem r u ⟨hu, hu₀⟩ x hx, by simp [commutatorElement_def]⟩
+  commutator_right_mem := by
+    rintro r _ ⟨hv, v, hv₀, rfl⟩ _ ⟨x, hx, rfl⟩
+    exact ⟨_, hF.commutator_right_mem r v ⟨hv, hv₀⟩ x hx, by simp [commutatorElement_def]⟩
+  exists_inv_mul_mem := by
+    rintro r _ ⟨x, hx, rfl⟩
+    obtain ⟨u, hu, a, ha, v, hv, h⟩ := hF.exists_inv_mul_mem r x hx
+    exact ⟨f u, ⟨hu.1, u, hu.2, rfl⟩, f a, ⟨ha.1, a, ha.2, rfl⟩, f v, ⟨hv.1, v, hv.2, rfl⟩,
+      _, h, by simp⟩
+  le_normalizer_left := hU
+  le_normalizer_right := hV
 
 section Step
 
