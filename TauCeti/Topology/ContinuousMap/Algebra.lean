@@ -171,7 +171,7 @@ end ConstRingHom
 /-- For any space `X` and topological ring `A`, possibly nonunital and nonassociative,
 `C(X, A)` is a topological ring in the compact-open topology. Mathlib supplies the additive
 structure for any source. This instance adds continuity of multiplication.
-The lower priority leaves the locally compact case to Mathlib. -/
+For locally compact sources and associative ring targets, Mathlib’s instance takes priority. -/
 instance (priority := 100) isTopologicalRing {X A : Type*} [TopologicalSpace X]
     [NonUnitalNonAssocRing A] [TopologicalSpace A] [IsTopologicalRing A] :
     IsTopologicalRing C(X, A) where
