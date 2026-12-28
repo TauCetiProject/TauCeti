@@ -27,7 +27,8 @@ rational over the base field.
 
 * `TauCeti.CurveX3SubX.curve_a₁` and its siblings: the coefficients of `y² = x³ - x`.
 * `TauCeti.CurveX3SubX.Δ_curve`: the discriminant of `y² = x³ - x` is `64`.
-* `TauCeti.CurveX3SubX.map_curve`: `y² = x³ - x` is preserved by every ring homomorphism.
+* `TauCeti.CurveX3SubX.map_curve` and `TauCeti.CurveX3SubX.baseChange_curve`: `y² = x³ - x` is
+  preserved by every ring homomorphism and every base change.
 * `TauCeti.CurveX3SubX.pointZero_eq_some` and its siblings: the coordinates of `T₀`, `T₁` and `T₋₁`.
 * `TauCeti.CurveX3SubX.pointZero_ne_pointOne` and its siblings: `O`, `T₀`, `T₁` and `T₋₁` are
   pairwise distinct.
@@ -90,6 +91,12 @@ theorem Δ_curve (R : Type*) [CommRing R] : (curve R).Δ = 64 := by
 theorem map_curve {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) :
     (curve R).map f = curve S := by
   ext <;> simp
+
+/-- The base change of `y² = x³ - x` along an algebra is `y² = x³ - x`. -/
+@[simp]
+theorem baseChange_curve (R S : Type*) [CommRing R] [CommRing S] [Algebra R S] :
+    (curve R).baseChange S = curve S :=
+  map_curve _
 
 /-- The affine points of `y² = x³ - x` are the solutions of `y² = x³ - x`. -/
 @[simp]

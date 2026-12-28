@@ -12,9 +12,9 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Aut
 public import TauCeti.AlgebraicGeometry.EllipticCurve.CurveX3SubX
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Supersingular
 import TauCeti.Algebra.Group.Units.Basic
+import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 import Mathlib.AlgebraicGeometry.EllipticCurve.IsomOfJ
 import Mathlib.NumberTheory.LegendreSymbol.AddCharacter
-import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 
 /-!
 # The curve `y² = x³ - x` in characteristic three
@@ -329,12 +329,8 @@ end Dicyclic
 /-- **Over `𝔽₉` the curve `y² = x³ - x` has twelve automorphisms**: `𝔽₉` has characteristic three
 and contains a square root of `-1`, since `9 ≡ 1 mod 4`. -/
 theorem card_autGroup_curve_galoisField_three_two :
-    Nat.card (curve (GaloisField 3 2)).autGroup = 12 := by
-  have : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
-  let _ := Fintype.ofFinite (GaloisField 3 2)
-  refine card_autGroup_curve_of_char_three (FiniteField.isSquare_neg_one_iff.mpr ?_)
-  rw [← Nat.card_eq_fintype_card, GaloisField.card 3 2 (by norm_num)]
-  norm_num
+    Nat.card (curve (GaloisField 3 2)).autGroup = 12 :=
+  card_autGroup_curve_of_char_three FiniteField.isSquare_neg_one_galoisField_three_two
 
 /-! ### Ellipticity and the `j`-invariant -/
 
