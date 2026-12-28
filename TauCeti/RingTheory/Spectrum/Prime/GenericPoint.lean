@@ -20,8 +20,10 @@ For a domain that is not a field and whose primes form a chain,
 `TauCeti.PrimeSpectrum.isOpen_singleton_bot_iff_exists_height_eq_one` characterizes openness of the
 singleton generic point by the existence of a prime of height one.
 
-The theorem `TauCeti.PrimeSpectrum.basicOpen_eq_singleton_bot_of_height_eq_one`
-identifies the principal open for each nonzero element of a height-one prime.
+For every nonfield domain, `TauCeti.PrimeSpectrum.exists_height_eq_one_of_isOpen_singleton_bot`
+gives the forward implication. If a height-one prime is comparable with every prime,
+`TauCeti.PrimeSpectrum.basicOpen_eq_singleton_bot_of_height_eq_one` shows that the principal
+open of each of its nonzero elements is the singleton generic point.
 
 ## References
 
