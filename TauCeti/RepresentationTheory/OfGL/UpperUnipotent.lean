@@ -57,25 +57,23 @@ theorem adRepresentation_apply_of_upperRightHom {t : k} (hu : ρ g = upperRightH
   fin_cases i <;> fin_cases j <;>
     simp [Matrix.mul_apply, vecMul, dotProduct, Fin.sum_univ_two] <;> ring
 
-/-- If `U` acts by the standard upper transvection and `U D = D U²`, then two is a unit
-and the adjoint action of `D` doubles the lower-left entry. -/
-theorem isUnit_two_and_adRepresentation_apply_of_sq {U D : G}
-    (hu : ρ U = upperRightHom 1) (he : U * D = D * (U * U)) :
-    IsUnit (2 : k) ∧ ∀ X : Matrix (Fin 2) (Fin 2) k, adRepresentation ρ D X 1 0 = 2 * X 1 0 := by
+/-- If `U` acts by the standard upper transvection and `U D = D Uⁿ`, the adjoint action
+of `D` multiplies the lower-left entry by `n`. -/
+theorem adRepresentation_apply_one_zero_of_mul_eq_mul_pow {U D : G} {n : ℕ}
+    (hu : ρ U = upperRightHom 1) (he : U * D = D * U ^ n) (X : Matrix (Fin 2) (Fin 2) k) :
+    adRepresentation ρ D X 1 0 = n * X 1 0 := by
   have h := congrArg ρ he
-  rw [map_mul, map_mul, map_mul, hu, ← AddChar.map_add_eq_mul, one_add_one_eq_two] at h
+  rw [map_mul, map_mul, map_pow, hu, ← AddChar.map_nsmul_eq_pow, nsmul_eq_mul, mul_one] at h
   have h10 : ρ D 1 0 = 0 := by
     simpa [Matrix.mul_apply, Fin.sum_univ_two] using
       congrArg (fun g : GL (Fin 2) k ↦ g 0 0) h
-  have hd : ρ D 1 1 = 2 * ρ D 0 0 := by
+  have hd : ρ D 1 1 = n * ρ D 0 0 := by
     apply add_left_cancel (a := ρ D 0 1)
-    rw [add_comm (ρ D 0 1) (2 * _)]
+    rw [add_comm (ρ D 0 1) ((n : k) * _)]
     simpa [Matrix.mul_apply, Fin.sum_univ_two, mul_comm] using
       congrArg (fun g : GL (Fin 2) k ↦ g 0 1) h
   have hdet := Matrix.isUnits_det_units (ρ D)
-  rw [det_fin_two, h10, mul_zero, sub_zero, hd, IsUnit.mul_iff, IsUnit.mul_iff] at hdet
-  refine ⟨hdet.2.1, ?_⟩
-  intro X
+  rw [det_fin_two, h10, mul_zero, sub_zero, hd, IsUnit.mul_iff] at hdet
   have hx : adRepresentation ρ D X * (ρ D : Matrix (Fin 2) (Fin 2) k) =
       (ρ D : Matrix (Fin 2) (Fin 2) k) * X := by
     rw [adRepresentation_apply, mul_assoc, Units.inv_mul, mul_one]
