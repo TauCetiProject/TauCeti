@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Monoidal.Rigid.Functor
 public import TauCeti.AlgebraicGeometry.DifferenceConnection.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.LocalLattice.Dual
+public import TauCeti.CategoryTheory.Functor.LiftFaithful
 
 /-!
 # Dual rational difference connections
@@ -127,6 +128,9 @@ def dualHom (f : E ⟶ F) :
     (toWithRationalHom σ).obj F.dual ⟶ (toWithRationalHom σ).obj E.dual :=
   InducedCategory.homMk ((F.dualComparison).hom ≫ (f.hom)ᘁ ≫ (E.dualComparison).inv)
 
+@[simp] theorem dualHom_hom (f : E ⟶ F) :
+    (dualHom f).hom = F.dualComparison.hom ≫ (f.hom)ᘁ ≫ E.dualComparison.inv := (rfl)
+
 variable (σ) in
 /-- The categorical dual of the generic difference module, contravariant in the connection. -/
 -- The components of dualNatIso are typed by the categorical right dual.
@@ -147,49 +151,55 @@ variable (σ) in
 -- Expose the object projection for the map formula on dual connections.
 @[expose]
 def dualFunctor : (WithRationalHom σ)ᵒᵖ ⥤ WithRationalHom σ :=
-  let modelDualFunctor := (genericDualFunctor σ).copyObj
-    (fun E ↦ (genericFiberFunctor σ).obj ((toWithRationalHom σ).obj E.unop.dual))
-    (fun E ↦ E.unop.dualComparison.symm)
-  Functor.Faithful.div modelDualFunctor (genericFiberFunctor σ)
-    (fun E ↦ (toWithRationalHom σ).obj E.unop.dual) (fun _ ↦ rfl)
-    -- After taking generic fibers, dualHom and copyObj both send f to
-    -- dualComparison.hom ≫ (f.unop.hom)ᘁ ≫ dualComparison.inv.
-    (fun f ↦ dualHom f.unop) (by intros; rfl)
+  Functor.liftOfFaithful (genericDualFunctor σ) (genericFiberFunctor σ)
+    (fun E ↦ (toWithRationalHom σ).obj E.unop.dual) (fun E ↦ E.unop.dualComparison)
+    (fun _ _ f ↦ ⟨dualHom f.unop, dualHom_hom f.unop⟩)
 
 variable (σ) in
 /-- Generic fiber commutes with the dual functor. -/
 def dualNatIso : dualFunctor σ ⋙ genericFiberFunctor σ ≅ genericDualFunctor σ :=
-  -- Faithful.div retains the given object and map functions. After applying genericFiberFunctor
-  -- these are definitionally those of copyObj, with maps dualComparison.hom ≫ fᘁ ≫
-  -- dualComparison.inv, so isoCopyObj gives the comparison without an equality transport.
-  ((genericDualFunctor σ).isoCopyObj
-    (fun E ↦ (genericFiberFunctor σ).obj ((toWithRationalHom σ).obj E.unop.dual))
-    (fun E ↦ E.unop.dualComparison.symm)).symm
+  Functor.liftOfFaithfulCompIso (genericDualFunctor σ) (genericFiberFunctor σ)
+    (fun E ↦ (toWithRationalHom σ).obj E.unop.dual) (fun E ↦ E.unop.dualComparison)
+    (fun _ _ f ↦ ⟨dualHom f.unop, dualHom_hom f.unop⟩)
 
 @[simp] theorem dualFunctor_obj (E : (WithRationalHom σ)ᵒᵖ) :
     (dualFunctor σ).obj E = (toWithRationalHom σ).obj E.unop.dual := rfl
 
 @[simp] theorem dualFunctor_map {E F : (WithRationalHom σ)ᵒᵖ} (f : E ⟶ F) :
-    (dualFunctor σ).map f = dualHom f.unop := rfl
+    (dualFunctor σ).map f = dualHom f.unop := by
+  unfold dualFunctor
+  apply Functor.liftOfFaithful_map_eq
+  exact dualHom_hom f.unop
 
-@[simp] theorem dualHom_id (E : WithRationalHom σ) : dualHom (𝟙 E) = 𝟙 _ :=
-  (dualFunctor σ).map_id (Opposite.op E)
+@[simp] theorem dualHom_id (E : WithRationalHom σ) : dualHom (𝟙 E) = 𝟙 _ := by
+  have h := (dualFunctor σ).map_id (Opposite.op E)
+  rw [dualFunctor_map] at h
+  exact h
 
 @[simp] theorem dualHom_comp {G : WithRationalHom σ} (f : E ⟶ F) (g : F ⟶ G) :
-    dualHom (f ≫ g) = dualHom g ≫ dualHom f :=
-  (dualFunctor σ).map_comp g.op f.op
+    dualHom (f ≫ g) = dualHom g ≫ dualHom f := by
+  have h := (dualFunctor σ).map_comp g.op f.op
+  rw [dualFunctor_map, dualFunctor_map, dualFunctor_map] at h
+  exact h
 
 @[simp] theorem dualNatIso_hom_app (E : (WithRationalHom σ)ᵒᵖ) :
-    (dualNatIso σ).hom.app E = E.unop.dualComparison.hom := (rfl)
+    (dualNatIso σ).hom.app E = E.unop.dualComparison.hom := by
+  unfold dualNatIso
+  exact Functor.liftOfFaithfulCompIso_hom_app _ _ _ _ _ E
 
 @[simp] theorem dualNatIso_inv_app (E : (WithRationalHom σ)ᵒᵖ) :
-    (dualNatIso σ).inv.app E = E.unop.dualComparison.inv := (rfl)
+    (dualNatIso σ).inv.app E = E.unop.dualComparison.inv := by
+  unfold dualNatIso
+  exact Functor.liftOfFaithfulCompIso_inv_app _ _ _ _ _ E
 
 /-- The comparison is natural in rational horizontal maps. -/
 @[reassoc] theorem dualComparison_naturality (f : E ⟶ F) :
     (genericFiberFunctor σ).map (dualHom f) ≫ E.dualComparison.hom =
       F.dualComparison.hom ≫ ((genericFiberFunctor σ).map f)ᘁ := by
-  exact (dualNatIso σ).hom.naturality f.op
+  have h := (dualNatIso σ).hom.naturality f.op
+  rw [Functor.comp_map, dualFunctor_map, dualNatIso_hom_app, dualNatIso_hom_app,
+    genericDualFunctor_map] at h
+  exact h
 
 @[simp] theorem dualComparison_hom_hom_hom_f (E : WithRationalHom σ) :
     E.dualComparison.hom.hom.hom.f = E.bundle.dualGenericFiberEquiv.toModuleIso.hom := by
@@ -258,7 +268,9 @@ variable (σ) in
 def dualFunctor : (RationalDifferenceConnection σ)ᵒᵖ ⥤ RationalDifferenceConnection σ :=
   Functor.Faithful.div ((toWithRationalHom σ).op ⋙ WithRationalHom.dualFunctor σ)
     (toWithRationalHom σ) (fun E ↦ E.unop.dual) (fun _ ↦ rfl)
-    (fun f ↦ dualHom f.unop) (fun {_ _ f} ↦ heq_of_eq (toWithRationalHom_map_dualHom f.unop))
+    (fun f ↦ dualHom f.unop) (fun {_ _ f} ↦ heq_of_eq <| by
+      rw [Functor.comp_map, WithRationalHom.dualFunctor_map, toWithRationalHom_map_dualHom]
+      rfl)
 
 @[simp] theorem dualFunctor_obj (E : (RationalDifferenceConnection σ)ᵒᵖ) :
     (dualFunctor σ).obj E = E.unop.dual := rfl
