@@ -79,7 +79,7 @@ reversing the time of a loop negates its action for the reversed Hamiltonian
 the Conley–Zehnder index of a loop for `H'_q` is `±` the index, for `H_q`, of the loop read with
 the time `±t` (`TauCeti.SymplecticForm.orbitConleyZehnderIndex_positiveEndHamiltonian`), by the
 reflection identity `TauCeti.SymplecticForm.orbitConleyZehnderIndex_comp_neg` on the output end.
-The orbits of `H'_q` are nondegenerate when those of `H_q` are
+An orbit of `H'_q` is nondegenerate when the corresponding orbit of `H_q` is
 (`isNondegenerateFixedPt_timeDependentHamiltonianFlow_positiveEndHamiltonian`, in the same
 namespace).
 Read back in the end chart `φ_q`, this gives, for each end `q`:
@@ -221,32 +221,27 @@ theorem lipschitzWith_timeDependentHamiltonianSuspension_positiveEndHamiltonian 
   · rw [positiveEndHamiltonian_of_endSign_eq_neg_one H h]
     exact ω.lipschitzWith_timeDependentHamiltonianSuspension_reverse hL
 
-/-- **Nondegeneracy in the positive end chart.** If the orbits in `B` of a one-periodic Hamiltonian
-`H_q` are nondegenerate, so are the orbits in `B` of the positive end Hamiltonian `H'_q`, which are
-those of `H_q` read with the time `±t` of the end. -/
+/-- **Nondegeneracy in the positive end chart.** Let `y` be a one-periodic orbit of the positive end
+Hamiltonian `H'_q`, so that `t ↦ y(±t)` is an orbit of the one-periodic Hamiltonian `H_q` with the
+same initial point. If `y 0` is a nondegenerate fixed point of the time-one map of `H_q`, it is one
+of the time-one map of `H'_q`. -/
 theorem isNondegenerateFixedPt_timeDependentHamiltonianFlow_positiveEndHamiltonian {q : Puncture}
     (hHs : ContDiff ℝ 2 (uncurry (H q))) (hH : Periodic (H q) 1) {L : ℝ≥0}
-    (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension (H q))) {B : Set V}
-    (hnd : ∀ y : ℝ → V, Periodic y 1 →
-      (∀ t, HasDerivAt y (ω.hamiltonianVectorField (H q t) (y t)) t) → (∀ t, y t ∈ B) →
-      IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow (H q) hL 0 1) (y 0))
+    (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension (H q)))
     {y : ℝ → V} (hyp : Periodic y 1)
     (hy : ∀ t, HasDerivAt y (ω.hamiltonianVectorField (positiveEndHamiltonian H q t) (y t)) t)
-    (hyB : ∀ t, y t ∈ B) :
+    (hnd : IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow (H q) hL 0 1) (y 0)) :
     IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow (positiveEndHamiltonian H q)
       (lipschitzWith_timeDependentHamiltonianSuspension_positiveEndHamiltonian hL) 0 1) (y 0) := by
-  have h₀ := hnd _ (periodic_comp_endSign_mul (q := q) hyp) (hasDerivAt_comp_endSign_mul hy)
-    fun t ↦ hyB _
-  rw [mul_zero] at h₀
   -- The flow takes the Lipschitz bound as an argument, so generalize it to rewrite `H'_q`.
   generalize_proofs hL'
   revert hL' hy
   rcases q.endSign_eq_one_or_eq_neg_one with h | h
   · rw [positiveEndHamiltonian_of_endSign_eq_one H h]
-    exact fun _ _ ↦ h₀
+    exact fun _ _ ↦ hnd
   · rw [positiveEndHamiltonian_of_endSign_eq_neg_one H h]
     exact fun hy _ ↦
-      ω.isNondegenerateFixedPt_timeDependentHamiltonianFlow_reverse hL _ hHs hH hyp hy h₀
+      ω.isNondegenerateFixedPt_timeDependentHamiltonianFlow_reverse hL _ hHs hH hyp hy hnd
 
 /-! ### The ends of a Floer pair of pants as Floer half-cylinders -/
 

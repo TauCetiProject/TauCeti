@@ -13,6 +13,7 @@ public import Mathlib.LinearAlgebra.Matrix.Kronecker
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ConleyZehnder.FloerPairsOfPants
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Curvature.Cylindrical
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Rigid.Index
+import TauCeti.Geometry.Symplectic.Floer.Sobolev.Reflection
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
 
@@ -29,6 +30,11 @@ orbits `x` and `y` at the inputs `0` and `1` and to an orbit `z` at the output `
 counts into a bilinear product on chains, and proves what they give without a gluing theorem. The
 data are called *regular* below if the linearized operators of all pairs of pants in `B`, and of all
 nonstationary connecting trajectories in `B` at the three ends, are surjective.
+
+**Standing assumptions.** The index, finiteness and Leibniz results below assume moreover that `K`
+and `J` are smooth on `S × F`, and that the suspended Hamiltonian vector fields
+`(t, x) ↦ (1, X_{H_q(t)}(x))` are globally Lipschitz, so that the evolutions of the `H_q` are
+defined for all times. This excludes, for example, Hamiltonians of superquadratic growth.
 
 **The role of `B`.** Only solutions with values in `B` are counted. As for the Floer differential
 (`TauCeti.SymplecticForm.floerMatrix`), the counts are meant for data satisfying an a priori bound:
@@ -48,7 +54,7 @@ rule. No result of this file assumes the bound.
 * **Product.** The entry of `TauCeti.SymplecticForm.pairOfPantsMatrix` at `(z, (x, y))` is the
   number of these solutions modulo two if `deg x + deg y = deg z + n`, and zero otherwise.
   `TauCeti.SymplecticForm.pairOfPantsProduct` is the bilinear map on chains with this matrix.
-* **Action.** If the integrated curvature is at least `-C` for all maps into `B`, the product of
+* **Action.** If the integrated curvature is at least `-C` along the solutions, the product of
   chains supported on orbits of action at most `α` and `β` is supported on orbits of action at most
   `α + β + C` (`TauCeti.SymplecticForm.pairOfPantsProduct_apply_eq_zero`).
 * **Leibniz rule.** For regular data and `deg x + deg y = deg z + n + 1`, the coefficient at
@@ -85,57 +91,16 @@ open scoped Kronecker NNReal Manifold
 
 namespace TauCeti.SymplecticForm
 
-/-! ### Matrices acting on tensor products of vectors -/
-
-section Matrix
-
-variable {l m n R : Type*} [CommSemiring R]
-
-/-- The tensor product of two standard basis vectors is a standard basis vector. -/
-private theorem single_mul_single [DecidableEq m] [DecidableEq n] (i : m) (j : n) :
-    (fun p : m × n ↦ (Pi.single i 1 : m → R) p.1 * (Pi.single j 1 : n → R) p.2) =
-      Pi.single (i, j) 1 := by
-  ext ⟨i', j'⟩
-  simp only [Pi.single_apply, Prod.mk.injEq]
-  split_ifs <;> simp_all
-
-variable [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
-
-/-- A product with matrix `N` satisfies the Leibniz rule for the operators `A`, `A₀` and `A₁` if and
-only if `A * N = N * (A₀ ⊗ 1 + 1 ⊗ A₁)`. -/
-private theorem forall_mulVec_mulVec_eq_iff [Fintype l] {A : Matrix l l R} {A₀ : Matrix m m R}
-    {A₁ : Matrix n n R} {N : Matrix l (m × n) R} :
-    (∀ (a : m → R) (b : n → R), A *ᵥ N *ᵥ (fun p ↦ a p.1 * b p.2) =
-      N *ᵥ (fun p ↦ (A₀ *ᵥ a) p.1 * b p.2) + N *ᵥ (fun p ↦ a p.1 * (A₁ *ᵥ b) p.2)) ↔
-      A * N = N * (A₀ ⊗ₖ 1 + 1 ⊗ₖ A₁) := by
-  -- The right side of the Leibniz rule is a matrix applied to `a ⊗ b`.
-  have hr (a : m → R) (b : n → R) : N *ᵥ (fun p ↦ (A₀ *ᵥ a) p.1 * b p.2) +
-      N *ᵥ (fun p ↦ a p.1 * (A₁ *ᵥ b) p.2) =
-        (N * (A₀ ⊗ₖ 1 + 1 ⊗ₖ A₁)) *ᵥ fun p ↦ a p.1 * b p.2 := by
-    simp only [← mulVec_mulVec, add_mulVec, mulVec_add, kronecker_mulVec_mul, one_mulVec]
-  simp only [hr, mulVec_mulVec]
-  refine ⟨fun h ↦ Matrix.ext_col fun p ↦ ?_, fun h a b ↦ by rw [h]⟩
-  simpa only [single_mul_single, mulVec_single_one] using h (Pi.single p.1 1) (Pi.single p.2 1)
-
-/-- The entries of `N * (A₀ ⊗ 1 + 1 ⊗ A₁)`. -/
-private theorem mul_kronecker_add_apply {A₀ : Matrix m m R} {A₁ : Matrix n n R}
-    {N : Matrix l (m × n) R} {k : l} {i : m} {j : n} :
-    (N * (A₀ ⊗ₖ 1 + 1 ⊗ₖ A₁) : Matrix l (m × n) R) k (i, j) =
-      ∑ i', N k (i', j) * A₀ i' i + ∑ j', N k (i, j') * A₁ j' j := by
-  simp [Matrix.mul_apply, Fintype.sum_prod_type, Matrix.one_apply, mul_add, Finset.sum_add_distrib]
-
 /-- The product of two numbers which are counted only under the conditions `p` and `q` is the
 product of the numbers, if `p` and `q` hold whenever neither number is zero. -/
-private theorem ite_mul_ite_eq_natCast_mul {p q : Prop} [Decidable p] [Decidable q] {m n : ℕ}
-    (h : m ≠ 0 → n ≠ 0 → p ∧ q) :
+private theorem ite_mul_ite_eq_natCast_mul {R : Type*} [Semiring R] {p q : Prop} [Decidable p]
+    [Decidable q] {m n : ℕ} (h : m ≠ 0 → n ≠ 0 → p ∧ q) :
     (if p then (m : R) else 0) * (if q then (n : R) else 0) = (m * n : ℕ) := by
   by_cases hm : m = 0
   · simp [hm]
   by_cases hn : n = 0
   · simp [hn]
   rw [ite_eq_left (h hm hn).1, ite_eq_left (h hm hn).2, Nat.cast_mul]
-
-end Matrix
 
 section Defs
 
@@ -283,7 +248,8 @@ theorem pairOfPantsProduct_single_single [DecidableEq (ω.periodicOrbitsIn (H ze
     [DecidableEq (ω.periodicOrbitsIn (H one) B)] :
     ω.pairOfPantsProduct K J B hH (Pi.single x 1) (Pi.single y 1) z =
       ω.pairOfPantsMatrix K J hH z (x, y) := by
-  rw [pairOfPantsProduct_apply, single_mul_single, mulVec_single_one, col_apply]
+  rw [pairOfPantsProduct_apply, Pi.single_mul_single_prod, mul_one, mulVec_single_one,
+    col_apply]
 
 variable {Je : Puncture → ℝ → V → AlmostComplexStructure V}
   [Fintype (ω.periodicOrbitsIn (H inf) B)] [DecidableEq (ω.periodicOrbitsIn (H zero) B)]
@@ -394,13 +360,13 @@ theorem hamiltonianAction_le_of_mem_floerPairsOfPantsWithEnds {C : ℝ}
   linarith
 
 /-- **The product respects the action filtrations up to the curvature.** Suppose that the integrated
-curvature of `K` is at least `-C` along every map into `B`. If the chains `a` and `b` are supported
-on orbits of action at most `α` and `β`, then their product is supported on orbits of action at most
-`α + β + C`. For compact `B` there is such a constant, by
+curvature of `K` is at least `-C` along every Floer pair of pants in `B`. If the chains `a` and `b`
+are supported on orbits of action at most `α` and `β`, then their product is supported on orbits of
+action at most `α + β + C`. For compact `B` there is a constant that works for all maps into `B`, by
 `TauCeti.SymplecticForm.exists_abs_setIntegral_hamiltonianCurvature_le_of_eq_smul_endAngularForm`,
 and `C = 0` is allowed if the curvature is nonnegative. -/
 theorem pairOfPantsProduct_apply_eq_zero {C : ℝ}
-    (hC : ∀ u : ℝ × ℝ → V, MapsTo u thricePuncturedSphereReal B →
+    (hC : ∀ x : ∀ r, ω.periodicOrbitsIn (H r) B, ∀ u ∈ ω.floerPairsOfPantsWithEnds K J x,
       -C ≤ ∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
         (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z))
@@ -416,11 +382,10 @@ theorem pairOfPantsProduct_apply_eq_zero {C : ℝ}
   refine Finset.sum_eq_zero fun ⟨x, y⟩ _ ↦ by_contra fun hne ↦ hz.not_ge ?_
   obtain ⟨u, hu⟩ := nonempty_floerPairsOfPantsWithEnds_of_pairOfPantsMatrix_ne_zero
     (left_ne_zero_of_mul hne)
-  obtain ⟨E, hE⟩ := (mem_floerPairsOfPantsWithEnds.1 hu).1
   have h : ω.hamiltonianAction (H inf) z ≤
       ω.hamiltonianAction (H zero) x + ω.hamiltonianAction (H one) y + C :=
     hamiltonianAction_le_of_mem_floerPairsOfPantsWithEnds hKH hH hJt hKs hKt hJ hu
-      (hC u (mapsTo_of_mem_floerPairsOfPants hE))
+      (hC _ u hu)
   have hx := not_lt.1 (mt (ha x) (left_ne_zero_of_mul (right_ne_zero_of_mul hne)))
   have hy := not_lt.1 (mt (hb y) (right_ne_zero_of_mul (right_ne_zero_of_mul hne)))
   linarith
@@ -458,6 +423,43 @@ private theorem sum_orbitConleyZehnderIndex_eq (hHs : ∀ q, ContDiff ℝ 2 (unc
         (funext fun t ↦ by simp only [Function.comp_apply, endSign_mul_endSign_mul])]
   simp only [Puncture.sum_univ, h, endSign_zero, endSign_one, endSign_inf]
   ring
+
+/-- If the orbits in `B` of `H_q` are nondegenerate, so are the orbits in `B` of the positive end
+Hamiltonian `H'_q`. -/
+private theorem isNondegenerateFixedPt_positiveEnd {q : Puncture} {L : ℝ≥0}
+    (hHs : ContDiff ℝ 2 (uncurry (H q))) (hH : Periodic (H q) 1)
+    (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension (H q)))
+    (hnd : ∀ y : ℝ → F, Periodic y 1 →
+      (∀ t, HasDerivAt y (ω.hamiltonianVectorField (H q t) (y t)) t) → (∀ t, y t ∈ B) →
+      IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow (H q) hL 0 1) (y 0))
+    {y : ℝ → F} (hyp : Periodic y 1)
+    (hy : ∀ t, HasDerivAt y (ω.hamiltonianVectorField (positiveEndHamiltonian H q t) (y t)) t)
+    (hyB : ∀ t, y t ∈ B) :
+    IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow (positiveEndHamiltonian H q)
+      (lipschitzWith_timeDependentHamiltonianSuspension_positiveEndHamiltonian hL) 0 1) (y 0) :=
+  isNondegenerateFixedPt_timeDependentHamiltonianFlow_positiveEndHamiltonian hHs hH hL hyp hy <| by
+    simpa using hnd _ (periodic_comp_endSign_mul (q := q) hyp) (hasDerivAt_comp_endSign_mul hy)
+      fun t ↦ hyB _
+
+/-- If the nonstationary connecting trajectories in `B` of `(H_q, J_q)` are regular, so are those of
+the end data read in the positive end chart: on the output end, they are the reflections of the
+former. -/
+private theorem surjective_floerSobolevOperator_positiveEnd {q : Puncture}
+    {Jq : ℝ → F → AlmostComplexStructure F} (hH : Periodic (H q) 1) (hJq : Periodic Jq 1)
+    (hreg : ∀ y₀ y₁ v, ω.IsConnectingTrajectory (H q) Jq B y₀ y₁ v →
+      (∃ s t, v (s, t) ≠ v (0, t)) → Surjective (ω.floerSobolevOperator 2
+        (fun w y ↦ (Jq w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+        (fun w ↦ H q w.2) v)) (y₀ y₁ : ℝ → F) (v : ℝ × ℝ → F)
+    (hv : ω.IsConnectingTrajectory (positiveEndHamiltonian H q) (fun t ↦ Jq (q.endSign * t)) B
+      y₀ y₁ v) (hns : ∃ s t, v (s, t) ≠ v (0, t)) :
+    Surjective (ω.floerSobolevOperator 2
+      (fun w y ↦ (Jq (q.endSign * w.2) y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+      (fun w ↦ positiveEndHamiltonian H q w.2) v) := by
+  rcases q.endSign_eq_one_or_eq_neg_one with h | h
+  · simp only [positiveEndHamiltonian_of_endSign_eq_one H h, h, one_mul] at hv ⊢
+    exact hreg _ _ _ hv hns
+  · simp only [positiveEndHamiltonian_of_endSign_eq_neg_one H h, h, neg_one_mul] at hv ⊢
+    exact hv.surjective_floerSobolevOperator_of_neg_comp_neg hns hH hJq hreg
 
 /-- The end structures of `J` have period one, are of class `C²` and compatible with `ω`. -/
 private theorem endStructure
@@ -507,8 +509,9 @@ include hω hKH hH hB hJeq hnd hKs hKt hJ hJc
 
 /-- **The index of a pair of pants is given by the degrees of its ends.** Let `K` be equal to
 `H_q(t) dt` beyond `T₀` on each end `q`, and let the structures `J(z, x)` be `J_q(t, x)` there, read
-in the end chart `φ_q`. Suppose that the perturbation and `J` are smooth, that `J` is compatible
-with `ω`, and that the one-periodic orbits in `B` of the `H_q` are nondegenerate. Then the
+in the end chart `φ_q`. Suppose that `B` is compact, that the perturbation and `J` are smooth, that
+`J` is compatible with `ω`, that the suspended Hamiltonian vector fields of the `H_q` are globally
+Lipschitz (`hL`), and that the one-periodic orbits in `B` of the `H_q` are nondegenerate. Then the
 linearized operator on `W^{1,2}` of a Floer pair of pants with inputs `x_0` and `x_1` and output
 `x_∞` is Fredholm of index `deg x_0 + deg x_1 - deg x_∞ - dim_ℂ F`. -/
 theorem isFredholm_and_index_eq_of_mem_floerPairsOfPantsWithEnds
@@ -529,17 +532,17 @@ theorem isFredholm_and_index_eq_of_mem_floerPairsOfPantsWithEnds
     isFredholm_and_index_eq_sum_orbitConleyZehnderIndex_sub_of_mem_floerPairsOfPants hω hKH hH hHs
       hB (Je := fun r t ↦ Je r (r.endSign * t)) hJeq
       (fun r ↦ lipschitzWith_timeDependentHamiltonianSuspension_positiveEndHamiltonian (hL r))
-      (fun r _ ↦ isNondegenerateFixedPt_timeDependentHamiltonianFlow_positiveEndHamiltonian
-        (hHs r) (hH r) (hL r) (hnd r)) hKs hKt hJ hJc hE
+      (fun r _ ↦ isNondegenerateFixedPt_positiveEnd (hHs r) (hH r) (hL r) (hnd r)) hKs hKt hJ hJc hE
       (fun r ↦ hasDerivAt_comp_endSign_mul_positiveEndHamiltonian
         (periodicOrbitsIn.hasDerivAt (x r))) hux
   refine ⟨hf, ?_⟩
   rw [sum_orbitConleyZehnderIndex_eq hHs hH hL hnd] at hi
   exact_mod_cast hi
 
-/-- **The degrees of the ends of a regular pair of pants.** If the linearized operator of a Floer
-pair of pants with inputs `x_0` and `x_1` and output `x_∞` is surjective, then its index is
-nonnegative: `deg x_∞ + dim_ℂ F ≤ deg x_0 + deg x_1`. -/
+/-- **The degrees of the ends of a regular pair of pants.** Under the assumptions of
+`TauCeti.SymplecticForm.isFredholm_and_index_eq_of_mem_floerPairsOfPantsWithEnds`, if the
+linearized operator of a Floer pair of pants with inputs `x_0` and `x_1` and output `x_∞` is
+surjective, then its index is nonnegative: `deg x_∞ + dim_ℂ F ≤ deg x_0 + deg x_1`. -/
 theorem floerDegree_add_finrank_le_of_mem_floerPairsOfPantsWithEnds
     {x : ∀ r, ω.periodicOrbitsIn (H r) B} {u : ℝ × ℝ → F}
     (hu : u ∈ ω.floerPairsOfPantsWithEnds K J x)
@@ -560,20 +563,23 @@ variable (hreg : ∀ E b, ∀ u ∈ ω.floerPairsOfPants K J H B E b, Surjective
     (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
     (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u))
 
+variable (hregC : ∀ r y₀ y₁ v, ω.IsConnectingTrajectory (H r) (Je r) B y₀ y₁ v →
+    (∃ s t, v (s, t) ≠ v (0, t)) → Surjective (ω.floerSobolevOperator 2
+      (fun w y ↦ (Je r w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+      (fun w ↦ H r w.2) v))
+
 include hreg
 
-/-- **Rigid pairs of pants are finite in number**, without a bound on the energy. Suppose that the
-data are regular: the linearized operator of every finite-energy Floer pair of pants in `B` is
-surjective (`hreg`), and so is that of every nonstationary connecting trajectory in `B` of the end
-data, read in the positive end charts (`hregEnd`). If `deg x_0 + deg x_1 = deg x_∞ + dim_ℂ F`, there
+include hregC in
+/-- **Rigid pairs of pants are finite in number**, without a bound on the energy. In addition to
+the assumptions of
+`TauCeti.SymplecticForm.isFredholm_and_index_eq_of_mem_floerPairsOfPantsWithEnds`, suppose
+that the data are regular: the linearized operator of every finite-energy Floer pair of pants in
+`B` is surjective (`hreg`), and so is that of every nonstationary connecting trajectory in `B` for
+`(H_q, J_q)`, at every end `q` (`hregC`). If `deg x_0 + deg x_1 = deg x_∞ + dim_ℂ F`, there
 are only finitely many Floer pairs of pants in `B` with inputs `x_0` and `x_1` and output `x_∞`. So
 the entries of `TauCeti.SymplecticForm.pairOfPantsMatrix` are true counts for regular data. -/
 theorem finite_image_domRestrict_floerPairsOfPantsWithEnds
-    (hregEnd : ∀ r y₀ y₁ v, ω.IsConnectingTrajectory (positiveEndHamiltonian H r)
-      (fun t ↦ Je r (r.endSign * t)) B y₀ y₁ v → (∃ s t, v (s, t) ≠ v (0, t)) →
-      Surjective (ω.floerSobolevOperator 2
-        (fun w y ↦ (Je r (r.endSign * w.2) y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-        (fun w ↦ positiveEndHamiltonian H r w.2) v))
     {x : ∀ r, ω.periodicOrbitsIn (H r) B}
     (hdeg : floerDegree (hHs zero) (x zero) + floerDegree (hHs one) (x one) =
       floerDegree (hHs inf) (x inf) + Module.finrank ℂ F) :
@@ -589,10 +595,11 @@ theorem finite_image_domRestrict_floerPairsOfPantsWithEnds
   refine (finite_image_domRestrict_floerPairsOfPants_of_sum_orbitConleyZehnderIndex_eq hω hKH hH
     hHs hB (Je := fun r t ↦ Je r (r.endSign * t)) hJeq
     (fun r ↦ lipschitzWith_timeDependentHamiltonianSuspension_positiveEndHamiltonian (hL r))
-    (fun r _ ↦ isNondegenerateFixedPt_timeDependentHamiltonianFlow_positiveEndHamiltonian
-      (hHs r) (hH r) (hL r) (hnd r)) hKs hKt hJ hJc
+    (fun r _ ↦ isNondegenerateFixedPt_positiveEnd (hHs r) (hH r) (hL r) (hnd r)) hKs hKt hJ hJc
     (E := ω.hamiltonianAction (H zero) (x zero) + ω.hamiltonianAction (H one) (x one) -
-      ω.hamiltonianAction (H inf) (x inf) + C) (hreg _) hregEnd hx ?_).subset
+      ω.hamiltonianAction (H inf) (x inf) + C) (hreg _)
+    (fun r ↦ surjective_floerSobolevOperator_positiveEnd (hH r) (endStructure hJeq hJ hJc r).1
+      (hregC r)) hx ?_).subset
         (image_mono fun u hu ↦ ⟨?_, (mem_floerPairsOfPantsWithEnds.1 hu).2⟩)
   · rw [sum_orbitConleyZehnderIndex_eq hHs hH hL hnd, sub_eq_iff_eq_add']
     exact_mod_cast hdeg
@@ -608,11 +615,6 @@ theorem finite_image_domRestrict_floerPairsOfPantsWithEnds
       isOpen_thricePuncturedSphereReal.measurableSet fun w hw ↦ ω.floerEnergyDensity_nonneg
         (hJt w hw _ (huB hw)) (isComplexLinearMap_of_mem_floerPairsOfPants hE hw)), hen]
     exact ENNReal.ofReal_le_ofReal (by linarith [neg_le_of_abs_le (hC u huB)])
-
-variable (hregC : ∀ r y₀ y₁ v, ω.IsConnectingTrajectory (H r) (Je r) B y₀ y₁ v →
-    (∃ s t, v (s, t) ≠ v (0, t)) → Surjective (ω.floerSobolevOperator 2
-      (fun w y ↦ (Je r w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-      (fun w ↦ H r w.2) v))
 
 omit hreg in
 include hregC in
@@ -644,13 +646,15 @@ variable [∀ r, Fintype (ω.periodicOrbitsIn (H r) B)]
 
 include hregC
 
-/-- **The failure of the Leibniz rule counts once-broken pairs of pants.** Suppose that the data are
-regular: the linearized operator of every finite-energy Floer pair of pants in `B` is surjective
-(`hreg`), and so is that of every nonstationary connecting trajectory in `B` for `(H_q, J_q)`, at
-every end `q` (`hregC`). Let `M_q` be the matrix of the Floer differential of `(H_q, J_q)` and `N`
-that of the pair-of-pants product. If `deg x + deg y = deg z + dim_ℂ F + 1`, the entry at
-`(z, (x, y))` of `M_∞ N + N (M_0 ⊗ 1 + 1 ⊗ M_1)` is the number modulo two of once-broken pairs of
-pants in `B` with inputs `x` and `y` and output `z`. -/
+/-- **The failure of the Leibniz rule counts once-broken pairs of pants.** In addition to the
+assumptions of
+`TauCeti.SymplecticForm.isFredholm_and_index_eq_of_mem_floerPairsOfPantsWithEnds`, suppose
+that the data are regular: the linearized operator of every finite-energy Floer pair of pants in
+`B` is surjective (`hreg`), and so is that of every nonstationary connecting trajectory in `B` for
+`(H_q, J_q)`, at every end `q` (`hregC`). Let `M_q` be the matrix of the Floer differential of
+`(H_q, J_q)` and `N` that of the pair-of-pants product. If `deg x + deg y = deg z + dim_ℂ F + 1`,
+the entry at `(z, (x, y))` of `M_∞ N + N (M_0 ⊗ 1 + 1 ⊗ M_1)` is the number modulo two of
+once-broken pairs of pants in `B` with inputs `x` and `y` and output `z`. -/
 theorem floerMatrix_mul_pairOfPantsMatrix_add_apply
     {x : ω.periodicOrbitsIn (H zero) B} {y : ω.periodicOrbitsIn (H one) B}
     {z : ω.periodicOrbitsIn (H inf) B}
@@ -667,7 +671,8 @@ theorem floerMatrix_mul_pairOfPantsMatrix_add_apply
       hregC hxy
   have hN {x y z} := floerDegree_add_finrank_le_of_pairOfPantsCount_ne_zero (hHs := hHs)
     (x := x) (y := y) (z := z) hω hKH hH hB hJeq hL hnd hKs hKt hJ hJc hreg
-  rw [Matrix.add_apply, Matrix.mul_apply, mul_kronecker_add_apply, brokenPairOfPantsCount]
+  rw [Matrix.add_apply, Matrix.mul_apply, mul_kronecker_one_add_one_kronecker_apply,
+    brokenPairOfPantsCount]
   simp only [Nat.cast_add, Nat.cast_sum, Finset.sum_filter]
   refine congr_arg₂ _ (Finset.sum_congr rfl fun z' _ ↦ ?_) (congr_arg₂ _
     (Finset.sum_congr rfl fun x' _ ↦ ?_) (Finset.sum_congr rfl fun y' _ ↦ ?_))
@@ -696,7 +701,9 @@ theorem floerMatrix_mul_pairOfPantsMatrix_add_apply
       dsimp only at h₃ ⊢
       omega
 
-/-- **The Leibniz rule reduces to a parity of once-broken pairs of pants.** For regular data, the
+/-- **The Leibniz rule reduces to a parity of once-broken pairs of pants.** For regular data
+satisfying the assumptions of
+`TauCeti.SymplecticForm.isFredholm_and_index_eq_of_mem_floerPairsOfPantsWithEnds`, the
 Leibniz rule `∂ m(a, b) = m(∂a, b) + m(a, ∂b)` holds for all chains `a` and `b` on the orbits in `B`
 exactly when, for all orbits with `deg x + deg y = deg z + dim_ℂ F + 1`, the number of once-broken
 pairs of pants in `B` with inputs `x` and `y` and output `z` is even. For an arbitrary compact set
@@ -715,7 +722,7 @@ theorem forall_floerMatrix_mulVec_pairOfPantsProduct_eq_iff :
   have key {x y z} := floerMatrix_mul_pairOfPantsMatrix_add_apply (hHs := hHs) (x := x) (y := y)
     (z := z) hω hKH hH hB hJeq hL hnd hKs hKt hJ hJc hreg hregC
   simp only [pairOfPantsProduct_apply]
-  rw [forall_mulVec_mulVec_eq_iff]
+  rw [forall_mulVec_mul_eq_iff_mul_eq_mul_kronecker]
   simp_rw [← ZMod.natCast_eq_zero_iff_even]
   refine ⟨fun h0 x y z h ↦ ?_, fun h0 ↦ Matrix.ext fun z ⟨x, y⟩ ↦ ?_⟩
   · rw [← key h, h0, Matrix.add_apply, CharTwo.add_self_eq_zero]
@@ -723,8 +730,8 @@ theorem forall_floerMatrix_mulVec_pairOfPantsProduct_eq_iff :
       floerDegree (hHs inf) z + Module.finrank ℂ F + 1
   · rw [← CharTwo.add_eq_zero, ← Matrix.add_apply, key h, h0 x y z h]
   · -- In the other degrees both sides vanish.
-    rw [mul_kronecker_add_apply, Matrix.mul_apply, Finset.sum_eq_zero, Finset.sum_eq_zero,
-      Finset.sum_eq_zero, add_zero]
+    rw [mul_kronecker_one_add_one_kronecker_apply, Matrix.mul_apply, Finset.sum_eq_zero,
+      Finset.sum_eq_zero, Finset.sum_eq_zero, add_zero]
     iterate 2
       refine fun w _ ↦ by_contra fun hne ↦ h ?_
       have h₁ := floerDegree_eq_add_one_of_floerMatrix_ne_zero (right_ne_zero_of_mul hne)

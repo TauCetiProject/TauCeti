@@ -10,6 +10,7 @@ import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
+import TauCeti.Analysis.Complex.OperatorNorm
 import TauCeti.Analysis.Complex.RealChart
 import TauCeti.Analysis.Complex.ThricePuncturedSphere.End.Shift
 import Mathlib.MeasureTheory.Function.Floor
@@ -928,11 +929,9 @@ theorem contDiffAt_uncurry_perturbation {X : Type*} [NormedAddCommGroup X] [Norm
     (isOpen_thricePuncturedSphereReal.prod isOpen_univ).mem_nhds ⟨hz, mem_univ x⟩
   have hv : (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x v) = fun p ↦
       v.re • (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1) p +
-        v.im • (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) p := by
-    funext p
-    simp only [uncurry, ← map_smul, ← map_add]
-    congr 1
-    simp
+        v.im • (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) p :=
+    funext fun p ↦
+      (K (Complex.equivRealProdCLM.symm p.1) p.2).apply_eq_re_smul_one_add_im_smul_I v
   rw [hv]
   exact ((hKs.contDiffAt hn).const_smul _).add ((hKt.contDiffAt hn).const_smul _)
 

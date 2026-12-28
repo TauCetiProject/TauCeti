@@ -6,10 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Conformal.Reflection
+public import TauCeti.Analysis.Sobolev.Cylinder.Reflection
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal
+public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Basic
 public import TauCeti.Analysis.Fredholm.Basic
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
+import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Analysis.Calculus.FDeriv.Add
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Reflection
 
 /-!
 # The linearized Floer operator under a point reflection of the domain
@@ -44,6 +48,15 @@ For the pair of pants `ℂ ∖ {0, 1}` and `c = (1, 0)`, `r` is the exchange `w 
 input punctures, which identifies the pair-of-pants product with exchanged inputs with the end of
 the input-exchange family.
 
+**The cylinder.** For `r(s, t) = (a - s, 1 - t)`, which maps the strip `ℝ × [0, 1]` onto itself, the
+same holds for the realizations `D_u : W^{1,p}(ℝ × S¹, V) → Lᵖ(ℝ × S¹, V)`
+(`TauCeti.SymplecticForm.floerSobolevOperator`): `D_{u ∘ r} = -R ∘ D_u ∘ R⁻¹`
+(`TauCeti.SymplecticForm.floerSobolevOperator_comp_const_sub`), so one is onto exactly when the
+other is (`TauCeti.SymplecticForm.surjective_floerSobolevOperator_comp_const_sub_iff`). Hence, if
+the nonstationary connecting trajectories of one-periodic data `(H, J)` are regular, so are those
+of the reversed data `(-H_{-t}, J_{-t})`, which are their reflections
+(`TauCeti.SymplecticForm.IsConnectingTrajectory.surjective_floerSobolevOperator_of_neg_comp_neg`).
+
 ## References
 
 * D. McDuff and D. Salamon, *J-holomorphic curves and symplectic topology*, 2nd ed., Section 3.1,
@@ -56,7 +69,7 @@ public section
 
 noncomputable section
 
-open MeasureTheory Set Function ContinuousLinearMap TauCeti.ConformalSobolev
+open Filter MeasureTheory Set Function ContinuousLinearMap TauCeti.ConformalSobolev
 
 namespace TauCeti.SymplecticForm
 
@@ -173,5 +186,125 @@ theorem surjective_floerConformalSobolevOperator_comp_const_sub_iff (hρ : IsWei
   rw [floerConformalSobolevOperator_comp_const_sub ω c hρ hU hρc]
   simp only [coe_comp, ContinuousLinearEquiv.coe_coe, EquivLike.comp_surjective,
     EquivLike.surjective_comp]
+
+/-! ### The reflected operator on the cylinder -/
+
+section Cylinder
+
+open CylinderSobolev (W1p const_sub_mem_univ_prod_Icc_iff)
+open StripSobolev (stripMeasure)
+
+variable (p : ENNReal) [Fact (1 ≤ p)] (a : ℝ)
+
+/-- **The linearized operator on the cylinder intertwines the point reflections.** For
+`r(s, t) = (a - s, 1 - t)`, the realization on `W^{1,p}(ℝ × S¹, V)` of the linearized operator of
+the pulled-back data `(J ∘ r, -K_s ∘ r, -K_t ∘ r)` along `u ∘ r`, applied to the reflection of `x`,
+is minus the reflection of the original operator applied to `x`. -/
+theorem floerSobolevOperator_comp_const_sub_reflection (J : ℝ × ℝ → V → V →L[ℝ] V)
+    (Ks Kt : ℝ × ℝ → V → ℝ) (u : ℝ × ℝ → V) (x : W1p V p) :
+    ω.floerSobolevOperator p (fun z ↦ J ((a, 1) - z)) (fun z ↦ -Ks ((a, 1) - z))
+        (fun z ↦ -Kt ((a, 1) - z)) (fun z ↦ u ((a, 1) - z)) (CylinderSobolev.reflection V p a x) =
+      -volume.reflectLp p (a, 1) (const_sub_mem_univ_prod_Icc_iff a)
+        (ω.floerSobolevOperator p J Ks Kt u x) := by
+  set M' := ω.floerJetCoeff (fun z ↦ J ((a, 1) - z)) (fun z ↦ -Ks ((a, 1) - z))
+    (fun z ↦ -Kt ((a, 1) - z)) (fun z ↦ u ((a, 1) - z))
+  have h := jetOperator_reflectionJetLp (a, 1) (p := p) (const_sub_mem_univ_prod_Icc_iff a)
+    (M := ω.floerJetCoeff J Ks Kt u) (M' := -M') (fun z x ↦ by
+      rw [Pi.neg_apply, neg_apply, floerJetCoeff_apply, floerJetCoeff_apply,
+        floerLinearizationCoeff_comp_const_sub]
+      simp only [jetReflection_apply, map_neg, neg_apply]
+      abel) x
+  rw [jetOperator_neg, neg_apply] at h
+  simp only [floerSobolevOperator_def, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
+    CylinderSobolev.coe_reflection]
+  rw [← h, neg_neg]
+
+/-- **The reflected linearized operator on the cylinder is conjugate to the original one**:
+`D_{u ∘ r} = (-R) ∘ D_u ∘ R⁻¹` for `r(s, t) = (a - s, 1 - t)`, where `R` are the point reflections
+of `Lᵖ(ℝ × S¹, V)` and of `W^{1,p}(ℝ × S¹, V)`. -/
+theorem floerSobolevOperator_comp_const_sub (J : ℝ × ℝ → V → V →L[ℝ] V)
+    (Ks Kt : ℝ × ℝ → V → ℝ) (u : ℝ × ℝ → V) :
+    ω.floerSobolevOperator p (fun z ↦ J ((a, 1) - z)) (fun z ↦ -Ks ((a, 1) - z))
+        (fun z ↦ -Kt ((a, 1) - z)) (fun z ↦ u ((a, 1) - z)) =
+      (((volume.reflectLp (F := V) p (a, 1)
+          (const_sub_mem_univ_prod_Icc_iff a)).toContinuousLinearEquiv.trans (.neg ℝ) :
+            _ →L[ℝ] _).comp
+        ((ω.floerSobolevOperator p J Ks Kt u).comp
+          ((CylinderSobolev.reflection V p a).symm.toContinuousLinearEquiv : _ →L[ℝ] _))) := by
+  ext1 x
+  rw [← (CylinderSobolev.reflection V p a).apply_symm_apply x,
+    floerSobolevOperator_comp_const_sub_reflection]
+  simp
+
+/-- **Regularity on the cylinder is invariant under the point reflection.** For
+`r(s, t) = (a - s, 1 - t)`, the linearized operator of the pulled-back data
+`(J ∘ r, -K_s ∘ r, -K_t ∘ r)` along `u ∘ r` is onto exactly when the original operator along `u`
+is. -/
+theorem surjective_floerSobolevOperator_comp_const_sub_iff (J : ℝ × ℝ → V → V →L[ℝ] V)
+    (Ks Kt : ℝ × ℝ → V → ℝ) (u : ℝ × ℝ → V) :
+    Surjective (ω.floerSobolevOperator p (fun z ↦ J ((a, 1) - z)) (fun z ↦ -Ks ((a, 1) - z))
+        (fun z ↦ -Kt ((a, 1) - z)) (fun z ↦ u ((a, 1) - z))) ↔
+      Surjective (ω.floerSobolevOperator p J Ks Kt u) := by
+  rw [floerSobolevOperator_comp_const_sub]
+  simp only [coe_comp, ContinuousLinearEquiv.coe_coe, EquivLike.comp_surjective,
+    EquivLike.surjective_comp]
+
+variable {ω p}
+
+/-- The reflection `z ↦ v (-z)` of a connecting trajectory of the reversed data `(-H_{-t}, J_{-t})`
+is a connecting trajectory of `(H, J)`, with the two ends exchanged and read backwards. -/
+private theorem isConnectingTrajectory_comp_neg_of_reversed {H : ℝ → V → ℝ}
+    {J : ℝ → V → AlmostComplexStructure V} {B : Set V} {y₀ y₁ : ℝ → V} {v : ℝ × ℝ → V}
+    (hv : ω.IsConnectingTrajectory (fun t x ↦ -H (-t) x) (fun t ↦ J (-t)) B y₀ y₁ v)
+    (hH : Periodic H 1) :
+    ω.IsConnectingTrajectory H J B (fun t ↦ y₁ (-t)) (fun t ↦ y₀ (-t)) fun z ↦ v (-z) where
+  contDiff := hv.contDiff.comp contDiff_neg
+  periodic s := Periodic.comp_neg (hv.periodic (-s))
+  mem _ := hv.mem _
+  isComplexLinearMap z := by
+    have hz := hv.isComplexLinearMap (-z)
+    rw [← toLinearMap_perturbedMFDeriv_constSmooth] at hz ⊢
+    have h := (ω.constSmooth.isComplexLinearMap_perturbedMFDeriv_comp_neg_iff
+      (Kt' := fun w ↦ H w.2) v z _ (fun _ _ ↦ neg_zero.symm) fun _ _ ↦ by simp).2 hz
+    simp only [Prod.snd_neg, neg_neg] at h
+    exact h
+  lintegral_floerEnergyDensity_ne_top := by
+    have hE := ω.constSmooth.setLIntegral_floerEnergyDensity_comp_neg_univ_prod_Icc
+      (Ks := fun _ _ ↦ 0) (Ks' := fun _ _ ↦ 0) (Kt := fun w x ↦ -H (-w.2) x)
+      (Kt' := fun w ↦ H w.2) v (fun _ _ ↦ by simp) (fun _ _ ↦ by simp) hv.periodic
+      (fun _ _ ↦ rfl) fun _ ↦ (Periodic.comp_neg hH).comp Neg.neg
+    simp only [floerEnergyDensity_constSmooth] at hE
+    exact hE.trans_ne hv.lintegral_floerEnergyDensity_ne_top
+  tendstoUniformly_atBot U hU := (tendsto_neg_atBot_atTop.eventually
+    (hv.tendstoUniformly_atTop U hU)).mono fun _ hs t ↦ hs (-t)
+  tendstoUniformly_atTop U hU := (tendsto_neg_atTop_atBot.eventually
+    (hv.tendstoUniformly_atBot U hU)).mono fun _ hs t ↦ hs (-t)
+
+/-- **Regularity of the reversed data.** Let `H` and `J` have period one in time, and suppose that
+the linearized operator of every nonstationary connecting trajectory of `(H, J)` in `B` is onto.
+Then so is that of every nonstationary connecting trajectory in `B` of the reversed data
+`(-H_{-t}, J_{-t})`, since its reflection `z ↦ v (-z)` is a connecting trajectory of `(H, J)`. -/
+theorem IsConnectingTrajectory.surjective_floerSobolevOperator_of_neg_comp_neg {H : ℝ → V → ℝ}
+    {J : ℝ → V → AlmostComplexStructure V} {B : Set V} {y₀ y₁ : ℝ → V} {v : ℝ × ℝ → V}
+    (hv : ω.IsConnectingTrajectory (fun t x ↦ -H (-t) x) (fun t ↦ J (-t)) B y₀ y₁ v)
+    (hns : ∃ s t, v (s, t) ≠ v (0, t)) (hH : Periodic H 1) (hJ : Periodic J 1)
+    (hreg : ∀ y₀ y₁ v, ω.IsConnectingTrajectory H J B y₀ y₁ v → (∃ s t, v (s, t) ≠ v (0, t)) →
+      Surjective (ω.floerSobolevOperator p
+        (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+        (fun w ↦ H w.2) v)) :
+    Surjective (ω.floerSobolevOperator p
+      (fun w y ↦ (J (-w.2) y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+      (fun w x ↦ -H (-w.2) x) v) := by
+  obtain ⟨s, t, hst⟩ := hns
+  have h := (surjective_floerSobolevOperator_comp_const_sub_iff ω p 0 _ _ _ _).2
+    (hreg _ _ _ (isConnectingTrajectory_comp_neg_of_reversed hv hH) ⟨-s, -t, by simpa using hst⟩)
+  -- By periodicity, the reflection `(s, t) ↦ (-s, 1 - t)` acts on the data as `(s, t) ↦ (-s, -t)`.
+  have hsub (t : ℝ) : 1 - t = -t + 1 := by ring
+  have hvp : (fun z : ℝ × ℝ ↦ v (-((0, 1) - z))) = v := funext fun ⟨s, t⟩ ↦ by
+    simpa using (hv.periodic s).sub_eq t
+  have hzero : -(fun _ : V ↦ (0 : ℝ)) = fun _ ↦ 0 := neg_zero
+  simp only [Prod.snd_sub, hsub, hJ _, hH _, hvp, hzero] at h
+  exact h
+end Cylinder
 
 end TauCeti.SymplecticForm
