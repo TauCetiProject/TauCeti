@@ -63,6 +63,15 @@ theorem contDiff_hamiltonianVectorField_uncurry (ω : SymplecticForm V)
     ContDiff ℝ n (fun w : P × V ↦ ω.hamiltonianVectorField (K w.1) w.2) :=
   contDiff_iff_contDiffAt.2 fun _ ↦ ω.contDiffAt_hamiltonianVectorField_uncurry hK.contDiffAt
 
+/-- If a Hamiltonian family `K` is jointly `C²` on `U × V`, for a set `U` of parameters, then the
+Hamiltonian vector field of each `K p`, `p ∈ U`, is differentiable. -/
+theorem differentiable_hamiltonianVectorField_of_contDiffOn (ω : SymplecticForm V)
+    {K : P → V → ℝ} {U : Set P} (hK : ContDiffOn ℝ 2 (Function.uncurry K) (U ×ˢ Set.univ)) {p : P}
+    (hp : p ∈ U) : Differentiable ℝ (ω.hamiltonianVectorField (K p)) := by
+  have hKp : ContDiff ℝ 2 (K p) := contDiffOn_univ.1
+    (hK.comp (contDiff_prodMk_right p).contDiffOn fun y _ ↦ ⟨hp, Set.mem_univ y⟩)
+  exact (ω.contDiff_hamiltonianVectorField (n := 1) hKp).differentiable one_ne_zero
+
 /-- **A uniform Lipschitz bound.** For a jointly `C²`, `1`-periodic Hamiltonian family `H`, the
 vector fields `X_{H_t}` are Lipschitz on every bounded set `s`, with a constant independent of
 `t`. -/
