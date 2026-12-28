@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Approximation.ApproximationScheme.ApproxError
 public import TauCeti.Analysis.Normed.Module.Bases.Temlyakov
 public import TauCeti.Analysis.Normed.Module.Bases.Basic
 import Mathlib.Analysis.MeanInequalitiesPow
+import Mathlib.Analysis.Normed.Module.Ball.Pointwise
 import TauCeti.Analysis.Approximation.Stechkin
 import TauCeti.Analysis.MeanInequalities
 
@@ -141,6 +142,12 @@ theorem nTermError_nonneg : 0 ≤ nTermError 𝕜 e N f :=
 theorem nTermError_le_norm_sub (hg : g ∈ nTermSet 𝕜 e N) : nTermError 𝕜 e N f ≤ ‖f - g‖ :=
   (infDist_le_dist_of_mem hg).trans_eq (dist_eq_norm f g)
 
+/-- A lower bound on the best error is equivalent to the same bound for every approximant. -/
+theorem le_nTermError_iff {r : ℝ} :
+    r ≤ nTermError 𝕜 e N f ↔ ∀ g ∈ nTermSet 𝕜 e N, r ≤ ‖f - g‖ := by
+  rw [nTermError_def, le_infDist nTermSet_nonempty]
+  simp only [dist_eq_norm]
+
 /-- The error of best approximation by no terms is the norm. -/
 @[simp]
 theorem nTermError_zero_left : nTermError 𝕜 e 0 f = ‖f‖ := by
@@ -155,7 +162,49 @@ theorem nTermError_eq_zero_of_mem (hg : g ∈ nTermSet 𝕜 e N) : nTermError �
 theorem nTermError_zero_right : nTermError 𝕜 e N 0 = 0 :=
   nTermError_eq_zero_of_mem zero_mem_nTermSet
 
+variable (𝕜 e) in
+/-- Best approximation errors are subadditive when the term budgets are added. -/
+theorem nTermError_add_le (M N : ℕ) (f g : E) :
+    nTermError 𝕜 e (M + N) (f + g) ≤ nTermError 𝕜 e M f + nTermError 𝕜 e N g := by
+  rw [← sub_le_iff_le_add, le_nTermError_iff]
+  intro x hx
+  rw [sub_le_iff_le_add, ← sub_le_iff_le_add', le_nTermError_iff]
+  intro y hy
+  rw [sub_le_iff_le_add']
+  refine (nTermError_le_norm_sub (add_mem_nTermSet hx hy)).trans ?_
+  rw [add_sub_add_comm]
+  exact norm_add_le _ _
+
 end NTermError
+
+section
+
+variable {ι E : Type*} [SeminormedAddCommGroup E]
+
+/-- Negation preserves best approximation error. -/
+@[simp]
+theorem nTermError_neg (𝕜 : Type*) [Ring 𝕜] [Module 𝕜 E] (e : ι → E) (N : ℕ) (f : E) :
+    nTermError 𝕜 e N (-f) = nTermError 𝕜 e N f := by
+  have h (x : E) : nTermError 𝕜 e N (-x) ≤ nTermError 𝕜 e N x := by
+    refine le_nTermError_iff.2 fun g hg ↦ ?_
+    have hneg := nTermError_le_norm_sub (f := -x) (smul_mem_nTermSet (-1 : 𝕜) hg)
+    rwa [neg_one_smul, neg_sub_neg, norm_sub_rev] at hneg
+  exact le_antisymm (h f) (by simpa using h (-f))
+
+open scoped Pointwise in
+/-- Best approximation error is absolutely homogeneous. -/
+@[simp]
+theorem nTermError_smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜 E] [NormSMulClass 𝕜 E]
+    (e : ι → E) (N : ℕ) (c : 𝕜) (f : E) :
+    nTermError 𝕜 e N (c • f) = ‖c‖ * nTermError 𝕜 e N f := by
+  by_cases hc : c = 0
+  · simp [hc]
+  have hs : c • nTermSet 𝕜 e N = nTermSet 𝕜 e N :=
+    Set.Subset.antisymm (Set.smul_set_subset_iff.2 fun _ hg ↦ smul_mem_nTermSet c hg)
+      fun g hg ↦ ⟨c⁻¹ • g, smul_mem_nTermSet _ hg, smul_inv_smul₀ hc g⟩
+  rw [nTermError_def, nTermError_def, ← infDist_smul₀, hs]
+
+end
 
 section Scheme
 
@@ -193,35 +242,6 @@ theorem ofReal_nTermError (N : ℕ) (f : E) :
       (by simp [QuasiENorm.mem_finiteSubmodule])).approxError N f := by
   rw [ApproximationScheme.approxError_ofENorm, QuasiENorm.nTermScheme_level, nTermError_def,
     infDist, ENNReal.ofReal_toReal (infEDist_ne_top nTermSet_nonempty)]
-
-variable {𝕜}
-
-/-- Best approximation error is absolutely homogeneous. -/
-@[simp]
-theorem nTermError_smul (N : ℕ) (c : 𝕜) (f : E) :
-    nTermError 𝕜 e N (c • f) = ‖c‖ * nTermError 𝕜 e N f := by
-  rw [← ENNReal.ofReal_eq_ofReal_iff nTermError_nonneg
-      (mul_nonneg (norm_nonneg _) nTermError_nonneg),
-    ENNReal.ofReal_mul (norm_nonneg _), ofReal_nTermError, ofReal_nTermError,
-    ApproximationScheme.approxError_smul, ofReal_norm]
-
-variable (𝕜)
-
-/-- Negation preserves best approximation error. -/
-@[simp]
-theorem nTermError_neg (N : ℕ) (f : E) : nTermError 𝕜 e N (-f) = nTermError 𝕜 e N f := by
-  rw [← ENNReal.ofReal_eq_ofReal_iff nTermError_nonneg nTermError_nonneg,
-    ofReal_nTermError, ofReal_nTermError, ApproximationScheme.approxError_neg]
-
-/-- Best approximation errors are subadditive when the term budgets are added. -/
-theorem nTermError_add_le (M N : ℕ) (f g : E) :
-    nTermError 𝕜 e (M + N) (f + g) ≤ nTermError 𝕜 e M f + nTermError 𝕜 e N g := by
-  rw [← ENNReal.ofReal_le_ofReal_iff (add_nonneg nTermError_nonneg nTermError_nonneg),
-    ENNReal.ofReal_add nTermError_nonneg nTermError_nonneg, ofReal_nTermError,
-    ofReal_nTermError, ofReal_nTermError]
-  simpa only [QuasiENorm.K_ofENorm, ENNReal.coe_one, one_mul] using
-    ((QuasiENorm.ofENorm 𝕜 E).nTermScheme e
-      (by simp [QuasiENorm.mem_finiteSubmodule])).approxError_add_le M N f g
 
 end Scheme
 

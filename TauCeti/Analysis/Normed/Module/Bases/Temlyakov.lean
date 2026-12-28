@@ -139,27 +139,6 @@ theorem isTemlyakov_iff_upper_and_lower :
   rintro ⟨⟨C₂, _, hu⟩, ⟨C₁, hC₁, hl⟩⟩
   exact ⟨C₁, C₂, hC₁, fun Λ a M ↦ ⟨hu Λ a M, hl Λ a M⟩⟩
 
-/-- The bound of one dyadic level: if `m / 2 ≤ ‖a i‖ ≤ m` on `Λ`, the upper Temlyakov bound
-becomes a bound by the `τ`-th powers of the coefficients. -/
-private theorem mul_card_rpow_le_of_half_le {C m : ℝ} (hC : 0 ≤ C) (hm : 0 ≤ m) (hτ : 0 ≤ τ)
-    (hp : 0 ≤ p) {Λ : Finset ι} {a : ι → 𝕜} (ha : ∀ i ∈ Λ, m / 2 ≤ ‖a i‖) :
-    C * m * (#Λ : ℝ) ^ (1 / p) ≤
-      C * 2 ^ (τ / p) * m ^ (1 - τ / p) * (∑ i ∈ Λ, ‖a i‖ ^ τ) ^ (1 / p) := by
-  have hS : 0 ≤ ∑ i ∈ Λ, ‖a i‖ ^ τ := sum_nonneg fun _ _ ↦ by positivity
-  obtain rfl | hm := hm.eq_or_lt
-  · rw [mul_zero, zero_mul]
-    positivity
-  have hcard := mul_card_rpow_le_sum_rpow (by positivity : 0 ≤ m / 2) hτ
-    (by positivity : 0 ≤ 1 / p) ha
-  rw [← div_eq_mul_one_div] at hcard
-  calc C * m * (#Λ : ℝ) ^ (1 / p)
-      = C * 2 ^ (τ / p) * m ^ (1 - τ / p) * ((m / 2) ^ (τ / p) * (#Λ : ℝ) ^ (1 / p)) := by
-        have h2 : (2 : ℝ) ^ (τ / p) ≠ 0 := by positivity
-        have hm' : m ^ (τ / p) ≠ 0 := by positivity
-        rw [Real.rpow_sub hm, Real.rpow_one, Real.div_rpow hm.le zero_le_two]
-        field_simp
-    _ ≤ _ := by gcongr
-
 /-- For a family with the upper Temlyakov bound, the coefficients of norm zero can be discarded. -/
 private theorem HasUpperTemlyakovBound.norm_sum_le_norm_sum_filter
     (hT : HasUpperTemlyakovBound 𝕜 e p) (Λ : Finset ι)
@@ -205,7 +184,8 @@ theorem HasUpperTemlyakovBound.exists_norm_sum_le
           h _ a _ fun k hk ↦ (hJ' k hk).2
       _ ≤ C * 2 ^ (τ / p) * (t * (1 / 2) ^ j) ^ (1 - τ / p) *
             (∑ k ∈ A with J k = j, ‖a k‖ ^ τ) ^ (1 / p) :=
-          mul_card_rpow_le_of_half_le hC.le (by positivity) hτ hp.le fun k hk ↦ (hJ' k hk).1.le
+          mul_card_rpow_le_of_half_le hC.le (by positivity) hτ hp.le
+            fun k hk ↦ (hJ' k hk).1.le
       _ ≤ C * 2 ^ (τ / p) * (t * (1 / 2) ^ j) ^ (1 - τ / p) * S ^ (1 / p) := by
           gcongr
           · exact sum_nonneg fun _ _ ↦ by positivity
