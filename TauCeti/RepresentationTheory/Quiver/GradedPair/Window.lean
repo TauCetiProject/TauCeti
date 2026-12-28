@@ -133,6 +133,7 @@ def windowInterval (a : ℤ) (d : StepDirection) (v w : LineQuiver n) : Nonempty
 
 /-- Membership in the degree interval of two window vertices compares with the smaller and the
 larger of their degrees. -/
+@[simp]
 theorem mem_windowInterval_iff (a : ℤ) (d : StepDirection) (v w : LineQuiver n) (b : ℤ) :
     b ∈ windowInterval a d v w ↔
       min (v.windowDegree a d) (w.windowDegree a d) ≤ b ∧
@@ -413,8 +414,8 @@ theorem coe_representation_map_apply (P : WindowPair a n d) {v w : LineQuiver n}
         ((P.representation.map e.toPath).hom x) =
       P.pair.operator (Subtype.val (α := P.space.Carrier) (p := (· ∈ P.vertexGrade v)) x) := by
   rw [Paths.lift_toPath]
-  -- The arrow now acts by `ModuleCat.ofHom (P.arrowMap e)`, the restriction of the operator.
-  rfl
+  -- The prefunctor field `map` reduces to `ModuleCat.ofHom (P.arrowMap e)`.
+  exact P.coe_arrowMap_apply e x
 
 
 /-- All vertex spaces of the restricted representation are finite-dimensional. -/

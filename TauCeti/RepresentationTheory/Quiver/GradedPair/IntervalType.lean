@@ -201,6 +201,29 @@ private theorem intervalProjection_app (i : Fin m.card) (v : LineQuiver n) :
     (intervalProjection hm hI i).app v = intervalProjectionApp hm i v :=
   rfl
 
+private theorem intervalInclusion_comp_intervalProjection_app_apply (i j : Fin m.card)
+    (v : LineQuiver n) (x : (intervalRep ℂ (lo i) (hi i)).obj v) :
+    ((intervalInclusion hm hI i ≫ intervalProjection hm hI j).app v).hom x =
+      standardCoord m j (v.windowDegree a d)
+          (intervalRepCoord ℂ (lo i) (hi i) v x • standardVector m i (v.windowDegree a d)) •
+        intervalRepGenerator ℂ (lo j) (hi j) v := by
+  rw [NatTrans.comp_app, intervalInclusion_app, intervalProjection_app, ModuleCat.hom_comp,
+    LinearMap.comp_apply, intervalProjectionApp_apply, coe_intervalInclusionApp_apply]
+
+private theorem coe_intervalProjection_comp_intervalInclusion_app_apply (i : Fin m.card)
+    (v : LineQuiver n) (x : (standardWindowPair d hm).representation.obj v) :
+    Subtype.val (α := (standardSpace m).Carrier)
+        (p := (· ∈ (standardWindowPair d hm).vertexGrade v))
+        (((intervalProjection hm hI i ≫ intervalInclusion hm hI i).app v).hom x) =
+      intervalRepCoord ℂ (lo i) (hi i) v
+          (standardCoord m i (v.windowDegree a d)
+              (Subtype.val (α := (standardSpace m).Carrier)
+                (p := (· ∈ (standardWindowPair d hm).vertexGrade v)) x) •
+            intervalRepGenerator ℂ (lo i) (hi i) v) •
+        standardVector m i (v.windowDegree a d) := by
+  rw [NatTrans.comp_app, intervalInclusion_app, intervalProjection_app, ModuleCat.hom_comp,
+    LinearMap.comp_apply, coe_intervalInclusionApp_apply, intervalProjectionApp_apply]
+
 private theorem intervalProjection_intervalInclusion_self (i : Fin m.card) (v : LineQuiver n)
     (x : (intervalRep ℂ (lo i) (hi i)).obj v) :
     standardCoord m i (v.windowDegree a d)
@@ -240,22 +263,15 @@ private noncomputable def intervalBicone :
   ι_π i j := by
     apply NatTrans.ext
     funext v
-    rw [NatTrans.comp_app]
+    apply ModuleCat.hom_ext
+    apply LinearMap.ext
+    intro x
+    rw [intervalInclusion_comp_intervalProjection_app_apply]
     split_ifs with h
     · subst h
-      rw [eqToHom_refl, NatTrans.id_app]
-      apply ModuleCat.hom_ext
-      apply LinearMap.ext
-      intro x
-      rw [intervalInclusion_app, intervalProjection_app, ModuleCat.hom_comp, LinearMap.comp_apply,
-        intervalProjectionApp_apply, coe_intervalInclusionApp_apply]
+      rw [eqToHom_refl, NatTrans.id_app, ModuleCat.hom_id, LinearMap.id_apply]
       exact intervalProjection_intervalInclusion_self hI i v x
-    · rw [NatTrans.app_zero]
-      apply ModuleCat.hom_ext
-      apply LinearMap.ext
-      intro x
-      rw [intervalInclusion_app, intervalProjection_app, ModuleCat.hom_comp, LinearMap.comp_apply,
-        intervalProjectionApp_apply, coe_intervalInclusionApp_apply]
+    · rw [NatTrans.app_zero, ModuleCat.hom_zero, LinearMap.zero_apply]
       exact intervalProjection_intervalInclusion_of_ne h v _
 
 /-- The projections onto the interval summands followed by the inclusions add up to the
@@ -277,8 +293,7 @@ private theorem sum_intervalProjection_comp_intervalInclusion :
     Finset.univ).trans ?_
   refine (Finset.sum_congr rfl fun i _ ↦ ?_).trans
     (sum_standardCoord_smul_standardVector x.property)
-  rw [NatTrans.comp_app, intervalInclusion_app, intervalProjection_app, ModuleCat.hom_comp,
-    LinearMap.comp_apply, coe_intervalInclusionApp_apply, intervalProjectionApp_apply]
+  rw [coe_intervalProjection_comp_intervalInclusion_app_apply]
   exact intervalRepCoord_smul_intervalRepGenerator_smul hI i v _
 
 omit hI in
