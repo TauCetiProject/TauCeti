@@ -39,7 +39,8 @@ of the base change of `G` to `A` on the big affine fppf site of `A`.
 * `flatCohomologyBaseChangeIso`: the natural isomorphism `Hⁿ(-, G_S) ≅ Hⁿ(-, G)` of functors on
   `S`-algebras, with its degree-zero description
   `flatCohomologyZeroAddEquiv_flatCohomologyBaseChangeIso_inv`;
-* `flatCohomologyObjIsoBaseChange`: the isomorphism `Hⁿ(A, G) ≅ Hⁿ(A, G_A)`.
+* `flatCohomologyObjIsoBaseChange`: the isomorphism `Hⁿ(A, G) ≅ Hⁿ(A, G_A)`, with its degree-zero
+  description `flatCohomologyZeroAddEquiv_flatCohomologyObjIsoBaseChange_hom`.
 
 ## References
 
@@ -74,8 +75,8 @@ noncomputable def pointsAddFunctorBaseChangeIso :
       exact congrArg Additive.ofMul (CommHopfAlgCat.baseChangeIsoPointsMulEquiv_mapPoints _ χ
         (Additive.toMul x))
 
-/-- The point of `G` attached to a point `x` of `G_S` evaluates a coordinate function `h` of `G`
-at `1 ⊗ h`. -/
+/-- The point of `G` attached to a point `x` of `G_S` sends a coordinate function `h` of `G` to the
+value of `x` at `1 ⊗ h`, transported along `coordinateHopfAlgebraBaseChangeIso S G`. -/
 lemma pointsAddFunctorBaseChangeIso_hom_app_apply (A : CommAlgCat.{u} S)
     (x : (pointsAddFunctor ((baseChangeFunctor R S).obj G)).obj A)
     (h : coordinateHopfAlgebra R G) :
@@ -123,9 +124,14 @@ lemma coefficientSheafBaseChangeIso_inv_hom_comp_coefficientSheafIso_hom :
     (coefficientSheafBaseChangeIso S G).inv.hom ≫ (coefficientSheafIso _).hom =
       Functor.whiskerLeft (restrictScalars (algebraMap R S)).op.op (coefficientSheafIso G).hom ≫
         (pointsAddPresheafBaseChangeIso S G).inv := by
-  rw [show (coefficientSheafBaseChangeIso S G).inv.hom = _ from
-    (fullyFaithfulSheafToPresheaf _ _).map_preimage _]
-  simp only [Iso.trans_inv, Category.assoc, Iso.inv_hom_id, Category.comp_id]
+  rw [coefficientSheafBaseChangeIso, Functor.FullyFaithful.preimageIso_inv, ← ObjectProperty.ι_map,
+    Functor.FullyFaithful.map_preimage]
+  ext U : 2
+  simp only [Iso.trans_inv, Iso.symm_inv, Iso.app_inv, Category.assoc, Iso.inv_hom_id,
+    Category.comp_id, NatTrans.comp_app,
+    Functor.sheafPushforwardContinuousCompSheafToPresheafIso_hom_app_app]
+  -- The component of `sheafPushforwardContinuousCompSheafToPresheafIso` is the identity, on an
+  -- object that `simp` does not match against `Category.id_comp` syntactically.
   exact Category.id_comp _
 
 /-- The sectionwise form of `coefficientSheafBaseChangeIso_inv_hom_comp_coefficientSheafIso_hom`
@@ -244,6 +250,42 @@ noncomputable def flatCohomologyObjIsoBaseChange (n : ℕ) :
   (flatCohomology G n).mapIso
       (isoRestrictScalarsObjOfHom (algebraMap R A) A (RingHom.id A) (RingHom.id_comp _)) ≪≫
     ((flatCohomologyBaseChangeIso A G n).app (CommAlgCat.of A A)).symm
+
+/-- `flatCohomologyObjIsoBaseChange` transports a class along the identification of `A` with the
+restriction of scalars of the `A`-algebra `A`, and then applies the inverse of
+`flatCohomologyBaseChangeIso`. -/
+lemma flatCohomologyObjIsoBaseChange_hom (n : ℕ) :
+    (flatCohomologyObjIsoBaseChange G A n).hom =
+      (flatCohomology G n).map
+          (isoRestrictScalarsObjOfHom (algebraMap R A) A (RingHom.id A) (RingHom.id_comp _)).hom ≫
+        (flatCohomologyBaseChangeIso A G n).inv.app (CommAlgCat.of A A) :=
+  (rfl)
+
+/-- The inverse of `flatCohomologyObjIsoBaseChange` applies `flatCohomologyBaseChangeIso` and then
+transports a class back along the identification of `A` with the restriction of scalars of the
+`A`-algebra `A`. -/
+lemma flatCohomologyObjIsoBaseChange_inv (n : ℕ) :
+    (flatCohomologyObjIsoBaseChange G A n).inv =
+      (flatCohomologyBaseChangeIso A G n).hom.app (CommAlgCat.of A A) ≫
+        (flatCohomology G n).map
+          (isoRestrictScalarsObjOfHom (algebraMap R A) A (RingHom.id A) (RingHom.id_comp _)).inv :=
+  (rfl)
+
+/-- In degree zero, where flat cohomology is the group of points (`flatCohomologyZeroAddEquiv`),
+`flatCohomologyObjIsoBaseChange` sends a point of `G` in `A` to the corresponding point of the base
+change `G_A` in the `A`-algebra `A`. -/
+@[simp]
+lemma flatCohomologyZeroAddEquiv_flatCohomologyObjIsoBaseChange_hom
+    (y : (flatCohomology G 0).obj A) :
+    flatCohomologyZeroAddEquiv _ (CommAlgCat.of A A)
+        ((flatCohomologyObjIsoBaseChange G A 0).hom y) =
+      ULift.up ((pointsAddFunctorBaseChangeIso A G).inv.app (CommAlgCat.of A A)
+        ((pointsAddFunctor G).map
+          (isoRestrictScalarsObjOfHom (algebraMap R A) A (RingHom.id A) (RingHom.id_comp _)).hom
+            (flatCohomologyZeroAddEquiv G A y).down)) := by
+  rw [flatCohomologyObjIsoBaseChange_hom, ConcreteCategory.comp_apply,
+    flatCohomologyZeroAddEquiv_flatCohomologyBaseChangeIso_inv,
+    flatCohomologyZeroAddEquiv_naturality]
 
 end FiniteLocallyFreeCommAffineGroupSchemeCat
 
