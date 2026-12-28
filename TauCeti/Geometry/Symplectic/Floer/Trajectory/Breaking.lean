@@ -135,10 +135,8 @@ private theorem exists_subseq_isLevelGap (hH : ContDiff ℝ 1 (uncurry H)) (hHpe
       IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J k z)
         (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k) z : ℝ × ℝ →ₗ[ℝ] V))
     (hL : ∀ k, LipschitzWith L (u k)) {σ σ' : ℕ → ℝ} {b b' : ℝ}
-    (hb : b ∉ ω.hamiltonianAction H '' {x : ℝ → V | Periodic x 1 ∧
-      (∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) ∧ ∀ t, x t ∈ K})
-    (hb' : b' ∉ ω.hamiltonianAction H '' {x : ℝ → V | Periodic x 1 ∧
-      (∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) ∧ ∀ t, x t ∈ K})
+    (hb : b ∉ ω.hamiltonianAction H '' ω.periodicOrbitsIn H K)
+    (hb' : b' ∉ ω.hamiltonianAction H '' ω.periodicOrbitsIn H K)
     (hσ : ∀ k, ω.hamiltonianAction H (fun t ↦ u k (σ k, t)) = b)
     (hσ' : ∀ k, ω.hamiltonianAction H (fun t ↦ u k (σ' k, t)) = b')
     (hσσ' : ∀ k, σ k ≤ σ' k) :
@@ -153,9 +151,8 @@ private theorem exists_subseq_isLevelGap (hH : ContDiff ℝ 1 (uncurry H)) (hHpe
         hper huK hc hJc hJM hfloer hL hgap (tendsto_const_nhds.congr fun k ↦ (hσ k).symm)
         (tendsto_const_nhds.congr fun k ↦ (hσ' k).symm)
     -- Neither endpoint is the action of an orbit.
-    have hxΛ : ω.hamiltonianAction H x ∈ ω.hamiltonianAction H '' {x : ℝ → V | Periodic x 1 ∧
-        (∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) ∧ ∀ t, x t ∈ K} :=
-      ⟨x, ⟨hxper, hxd, hxK⟩, rfl⟩
+    have hxΛ : ω.hamiltonianAction H x ∈ ω.hamiltonianAction H '' ω.periodicOrbitsIn H K :=
+      ⟨x, mem_periodicOrbitsIn.2 ⟨hxper, hxd, hxK⟩, rfl⟩
     exact ⟨φ, hφ, Or.inr ⟨hgap.comp hφ.tendsto_atTop, τ, x, hxper, hxd, hxK,
       ⟨hle.lt_of_ne fun h ↦ hb (h ▸ hxΛ), hge.lt_of_ne fun h ↦ hb' (h ▸ hxΛ)⟩, hτσ, hσ'τ, hux⟩⟩
   · exact ⟨φ, hφ, Or.inl ⟨δ, hδ⟩⟩
@@ -185,8 +182,7 @@ theorem exists_subseq_forall_tendstoLocallyUniformly_comp_add_of_hamiltonianActi
       IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J k z)
         (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k) z : ℝ × ℝ →ₗ[ℝ] V))
     (hL : ∀ k, LipschitzWith L (u k)) {m : ℕ} {b : Fin (m + 1) → ℝ} (hb : StrictMono b)
-    (hbreg : ∀ i, b i ∉ ω.hamiltonianAction H '' {x : ℝ → V | Periodic x 1 ∧
-      (∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) ∧ ∀ t, x t ∈ K})
+    (hbreg : ∀ i, b i ∉ ω.hamiltonianAction H '' ω.periodicOrbitsIn H K)
     {σ : Fin (m + 1) → ℕ → ℝ}
     (hσ : ∀ i k, ω.hamiltonianAction H (fun t ↦ u k (σ i k, t)) = b i) :
     ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ g : Fin (m + 1) → ℝ × ℝ → V,
@@ -258,8 +254,7 @@ only one in `[b m, a₁]`, and each `[b i, b (i + 1)]` contains exactly one; and
 level for each gap between consecutive orbit actions in `[a₀, a₁]`. -/
 theorem exists_subseq_forall_hamiltonianAction_eq_of_floer (hH : ContDiff ℝ 1 (uncurry H))
     (hHper : Periodic H 1) (hK : IsCompact K)
-    (hfin : (ω.hamiltonianAction H '' {x : ℝ → V | Periodic x 1 ∧
-      (∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) ∧ ∀ t, x t ∈ K}).Finite)
+    (hfin : (ω.hamiltonianAction H '' ω.periodicOrbitsIn H K).Finite)
     {u : ℕ → ℝ × ℝ → V} (hu : ∀ k, ContDiff ℝ 2 (u k))
     (hper : ∀ k s, Periodic (fun t ↦ u k (s, t)) 1) (huK : ∀ k z, u k z ∈ K) (hc : 0 < c)
     (hJc : ∀ k, ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, ∀ v, c * ‖v‖ ^ 2 ≤ ω v (J k z v))
@@ -272,16 +267,12 @@ theorem exists_subseq_forall_hamiltonianAction_eq_of_floer (hH : ContDiff ℝ 1 
       (∀ n, Tendsto (fun s ↦ ω.hamiltonianAction H (fun t ↦ u (φ n) (s, t))) atBot (𝓝 a₀) ∧
         Tendsto (fun s ↦ ω.hamiltonianAction H (fun t ↦ u (φ n) (s, t))) atTop (𝓝 a₁)) ∧
       ∃ m : ℕ, ∃ b : Fin (m + 1) → ℝ, StrictMono b ∧
-        (∀ i, b i ∉ ω.hamiltonianAction H '' {x : ℝ → V | Periodic x 1 ∧
-          (∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) ∧ ∀ t, x t ∈ K}) ∧
-        ω.hamiltonianAction H '' {x : ℝ → V | Periodic x 1 ∧
-          (∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) ∧ ∀ t, x t ∈ K} ∩
+        (∀ i, b i ∉ ω.hamiltonianAction H '' ω.periodicOrbitsIn H K) ∧
+        ω.hamiltonianAction H '' ω.periodicOrbitsIn H K ∩
             Icc a₀ (b 0) = {a₀} ∧
-        ω.hamiltonianAction H '' {x : ℝ → V | Periodic x 1 ∧
-          (∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) ∧ ∀ t, x t ∈ K} ∩
+        ω.hamiltonianAction H '' ω.periodicOrbitsIn H K ∩
             Icc (b (Fin.last m)) a₁ = {a₁} ∧
-        (∀ i : Fin m, ∃ c', ω.hamiltonianAction H '' {x : ℝ → V | Periodic x 1 ∧
-          (∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) ∧ ∀ t, x t ∈ K} ∩
+        (∀ i : Fin m, ∃ c', ω.hamiltonianAction H '' ω.periodicOrbitsIn H K ∩
             Icc (b i.castSucc) (b i.succ) = {c'}) ∧
         ∃ σ : Fin (m + 1) → ℕ → ℝ,
           ∀ i n, ω.hamiltonianAction H (fun t ↦ u (φ n) (σ i n, t)) = b i := by
@@ -290,8 +281,7 @@ theorem exists_subseq_forall_hamiltonianAction_eq_of_floer (hH : ContDiff ℝ 1 
     hHper hK hfin (hu k) (hper k) (huK k) hc (hJc k) (hJM k) (hfloer k) (hL k) (hns k)
   -- The pairs of end actions range over a finite set, so one pair `(A₀, A₁)` occurs infinitely
   -- often.
-  set Λ := ω.hamiltonianAction H '' {x : ℝ → V | Periodic x 1 ∧
-    (∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) ∧ ∀ t, x t ∈ K}
+  set Λ := ω.hamiltonianAction H '' ω.periodicOrbitsIn H K
   have := (hfin.prod hfin).to_subtype
   obtain ⟨⟨⟨A₀, A₁⟩, hA₀, hA₁⟩, hp⟩ := Finite.exists_infinite_fiber fun k ↦
     (⟨(a₀ k, a₁ k), ha₀ k, ha₁ k⟩ : ↥(Λ ×ˢ Λ))

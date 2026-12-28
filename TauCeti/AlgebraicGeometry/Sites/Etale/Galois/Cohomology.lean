@@ -39,6 +39,8 @@ the étale cohomology of the base change of `X` to an algebraic closure of `k`.
   the coefficient sheaf and compatibility with connecting homomorphisms.
 * `TauCeti.smallEtaleAbsoluteGaloisAction k toBase F n`: the action of
   `Field.absoluteGaloisGroup k` on `Hⁿ(X_{k^sep}, pr⁻¹ F)` through restriction to `k^sep`.
+* `TauCeti.smallEtaleGaloisStabilizer`, `TauCeti.smallEtaleAbsoluteGaloisStabilizer`: the
+  stabiliser subgroups of a class for these two actions.
 
 ## References
 
@@ -111,6 +113,26 @@ theorem smallEtaleGaloisAction_δ (σ : Ω ≃ₐ[R] Ω)
   simp only [smallEtaleGaloisAction_apply]
   exact Scheme.Hom.smallEtaleCoverAction_δ _ _ _ hS n₀ n₁ h x
 
+/-- **The stabiliser of a class under the Galois action.** The subgroup of the `R`-algebra
+automorphisms `σ` of `Ω` with `ρ(σ) x = x`, for a class `x` of `Hⁿ(X_Ω, pr⁻¹ F)`: the stabiliser
+`MulAction.stabilizer` of `x` for the action of `Aut_R(Ω)` through
+`TauCeti.smallEtaleGaloisAction`. -/
+def smallEtaleGaloisStabilizer {n : ℕ}
+    (x : Sheaf.H (((genericFiberι R Ω toBase).smallEtalePullback AddCommGrpCat.{u}).obj F) n) :
+    Subgroup (Ω ≃ₐ[R] Ω) :=
+  letI := MulAction.compHom
+    (Sheaf.H (((genericFiberι R Ω toBase).smallEtalePullback AddCommGrpCat.{u}).obj F) n)
+    (smallEtaleGaloisAction R Ω toBase F n)
+  MulAction.stabilizer (Ω ≃ₐ[R] Ω) x
+
+/-- `σ` stabilises `x` exactly when `ρ(σ) x = x`. -/
+@[simp]
+lemma mem_smallEtaleGaloisStabilizer_iff {n : ℕ}
+    {x : Sheaf.H (((genericFiberι R Ω toBase).smallEtalePullback AddCommGrpCat.{u}).obj F) n}
+    {σ : Ω ≃ₐ[R] Ω} :
+    σ ∈ smallEtaleGaloisStabilizer R Ω toBase F x ↔ smallEtaleGaloisAction R Ω toBase F n σ x = x :=
+  Iff.rfl
+
 end General
 
 section AbsoluteGaloisGroup
@@ -140,6 +162,40 @@ lemma smallEtaleAbsoluteGaloisAction_apply {n : ℕ} (σ : Field.absoluteGaloisG
       smallEtaleGaloisAction k (SeparableClosure k) toBase F n
         (absoluteGaloisGroupRestrictEquiv k σ) x :=
   (rfl)
+
+/-- **The stabiliser of a class under the action of `G_k`.** The subgroup of the
+`σ ∈ Field.absoluteGaloisGroup k` with `ρ(σ) x = x`, for a class `x` of `Hⁿ(X_{k^sep}, pr⁻¹ F)`:
+the stabiliser `MulAction.stabilizer` of `x` for the action of `G_k` through
+`TauCeti.smallEtaleAbsoluteGaloisAction`. -/
+def smallEtaleAbsoluteGaloisStabilizer {n : ℕ}
+    (x : Sheaf.H (((genericFiberι k (SeparableClosure k) toBase).smallEtalePullback
+      AddCommGrpCat.{u}).obj F) n) :
+    Subgroup (Field.absoluteGaloisGroup k) :=
+  letI := MulAction.compHom
+    (Sheaf.H (((genericFiberι k (SeparableClosure k) toBase).smallEtalePullback
+      AddCommGrpCat.{u}).obj F) n)
+    (smallEtaleAbsoluteGaloisAction k toBase F n)
+  MulAction.stabilizer (Field.absoluteGaloisGroup k) x
+
+/-- `σ ∈ G_k` stabilises `x` exactly when `ρ(σ) x = x`. -/
+@[simp]
+lemma mem_smallEtaleAbsoluteGaloisStabilizer_iff {n : ℕ}
+    {x : Sheaf.H (((genericFiberι k (SeparableClosure k) toBase).smallEtalePullback
+      AddCommGrpCat.{u}).obj F) n} {σ : Field.absoluteGaloisGroup k} :
+    σ ∈ smallEtaleAbsoluteGaloisStabilizer k toBase F x ↔
+      smallEtaleAbsoluteGaloisAction k toBase F n σ x = x :=
+  Iff.rfl
+
+/-- The stabiliser of `x` in `G_k` is the preimage of its stabiliser in `Gal(k^sep/k)` under
+restriction to `k^sep`. -/
+lemma smallEtaleAbsoluteGaloisStabilizer_eq_comap {n : ℕ}
+    (x : Sheaf.H (((genericFiberι k (SeparableClosure k) toBase).smallEtalePullback
+      AddCommGrpCat.{u}).obj F) n) :
+    smallEtaleAbsoluteGaloisStabilizer k toBase F x =
+      (smallEtaleGaloisStabilizer k (SeparableClosure k) toBase F x).comap
+        (absoluteGaloisGroupRestrictEquiv k).toMonoidHom := by
+  ext σ
+  simp [smallEtaleAbsoluteGaloisAction]
 
 end AbsoluteGaloisGroup
 

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.MellinTransform
 public import Mathlib.MeasureTheory.Function.L2Space
+public import TauCeti.MeasureTheory.Measure.Haar.MultHaar
 import TauCeti.Analysis.MellinTransform.Plancherel
 import TauCeti.Analysis.MellinTransform.StripBounds
 import TauCeti.MeasureTheory.Function.L2Space.Integral
@@ -37,6 +38,10 @@ space.
   `x ^ (c - 1/2) f(x)`.
 * `TauCeti.memLp_mellinL2Measure_iff`: `f ∈ X²_c` if and only if `x ^ (c - 1/2) f(x)` is in
   `L²(0, ∞)`.
+* `TauCeti.eLpNorm_mellinL2Measure_eq_multHaar`, `TauCeti.memLp_mellinL2Measure_iff_multHaar`:
+  multiplication by `x ^ c` is isometric from `X²_c` to `L²(dx / x)`.
+* `TauCeti.eLpNorm_rpow_neg_smul_comp_log_mellinL2Measure`: `u ↦ x ^ (-c) u(log x)` is isometric
+  from `L²(ℝ)` to `X²_c`.
 * `MellinConvergent.integral_norm_sq_mul_rpow_eq`: square integrability of the transform on the line
   and Plancherel's identity.
 * `MellinConvergent.integral_rpow_smul_inner_eq`: the polarized identity, for inner products.
@@ -57,7 +62,7 @@ public section
 
 noncomputable section
 
-open MeasureTheory Set
+open Filter MeasureTheory Set
 open Complex (I)
 open scoped InnerProductSpace Real
 
@@ -76,6 +81,11 @@ theorem mellinL2Measure_def (c : ℝ) : mellinL2Measure c =
 instance (c : ℝ) : SigmaFinite (mellinL2Measure c) := by
   rw [mellinL2Measure_def]
   infer_instance
+
+/-- At `c = 0` the Mellin weight gives multiplicative Haar measure `dx / x`. -/
+@[simp]
+theorem mellinL2Measure_zero : mellinL2Measure 0 = multHaar := by
+  simp [mellinL2Measure_def, multHaar_def, Real.rpow_neg_one]
 
 /-- For `c = 1/2` the measure `x ^ (2c - 1) dx` is Lebesgue measure on `(0, ∞)`. -/
 @[simp]
@@ -139,6 +149,32 @@ theorem memLp_mellinL2Measure_iff {E : Type*} [NormedAddCommGroup E] [NormedSpac
     MemLp f 2 (mellinL2Measure c) ↔
       MemLp (fun x => x ^ (c - 1 / 2) • f x) 2 (volume.restrict (Ioi 0)) := by
   simp only [memLp_iff_eLpNorm_of_ne_zero two_ne_zero, eLpNorm_mellinL2Measure]
+
+/-- The `L²` norm for `x ^ (2c - 1) dx` of `f` is the `L²(dx / x)` norm of `x ^ c f(x)`. -/
+theorem eLpNorm_mellinL2Measure_eq_multHaar {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (c : ℝ) (f : ℝ → E) :
+    eLpNorm f 2 (mellinL2Measure c) = eLpNorm (fun x ↦ x ^ c • f x) 2 multHaar := by
+  rw [← mellinL2Measure_zero, eLpNorm_mellinL2Measure, eLpNorm_mellinL2Measure]
+  refine eLpNorm_congr_ae ?_
+  filter_upwards [ae_restrict_mem measurableSet_Ioi] with x (hx : 0 < x)
+  rw [smul_smul, ← Real.rpow_add hx, zero_sub, neg_add_eq_sub]
+
+/-- A function is square integrable for `x ^ (2c - 1) dx` if and only if `x ^ c f(x)` is square
+integrable for `dx / x`. -/
+theorem memLp_mellinL2Measure_iff_multHaar {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {c : ℝ} {f : ℝ → E} :
+    MemLp f 2 (mellinL2Measure c) ↔ MemLp (fun x ↦ x ^ c • f x) 2 multHaar := by
+  simp only [memLp_iff_eLpNorm_of_ne_zero two_ne_zero, eLpNorm_mellinL2Measure_eq_multHaar]
+
+/-- In the variable `u = log x`, the weight `x ^ (-c)` turns the `L²` norm of a function of `u` for
+Lebesgue measure on `ℝ` into the `L²` norm for `x ^ (2c - 1) dx` on `(0, ∞)`. -/
+theorem eLpNorm_rpow_neg_smul_comp_log_mellinL2Measure {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] (c : ℝ) (u : ℝ → E) :
+    eLpNorm (fun x ↦ x ^ (-c) • u (Real.log x)) 2 (mellinL2Measure c) = eLpNorm u 2 volume := by
+  rw [eLpNorm_mellinL2Measure_eq_multHaar, ← eLpNorm_comp_log_multHaar]
+  refine eLpNorm_congr_ae ?_
+  filter_upwards [ae_pos_multHaar] with x hx
+  rw [smul_smul, ← Real.rpow_add hx, add_neg_cancel, Real.rpow_zero, one_smul]
 
 end TauCeti
 
@@ -205,7 +241,7 @@ theorem integral_rpow_smul_inner_eq (hf : MellinConvergent f c)
     rw [integral_mellinL2Measure, ← (hh.integral_norm_sq_mul_rpow_eq hh₂).2]
     simp only [smul_eq_mul, mul_comm]
   have hline {h : ℝ → E} (hh : MellinConvergent h c) (τ : ℝ) : MellinConvergent h (c + τ * I) :=
-    hh.of_re_mem_Icc hh (by simp)
+    hh.of_re_eq (by simp)
   have hI := hg.const_smul (RCLike.I : ℂ)
   have hI₂ := hg₂.const_smul (RCLike.I : ℂ)
   have hmI (τ : ℝ) : mellin (fun x => (RCLike.I : ℂ) • g x) (c + τ * I) =

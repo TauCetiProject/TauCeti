@@ -9,6 +9,8 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 public import Mathlib.Data.ZMod.ValMinAbs
 public import Mathlib.NumberTheory.Harmonic.Defs
 public import Mathlib.RingTheory.RootsOfUnity.Complex
+public import Mathlib.Topology.Algebra.ContinuousMonoidHom
+public import Mathlib.Topology.Instances.ZMod
 public import TauCeti.Algebra.Group.AddChar.Prod
 public import TauCeti.Data.ZMod.MulCastHom
 
@@ -25,7 +27,10 @@ import TauCeti.Data.ZMod.FinEquiv
 
 Mathlib's `ZMod.toCircle` sends `j : ZMod N` to `exp (2πij/N)`. At level `2n` it sends `n`
 to `exp (πi) = -1`, giving conversions between products of `{±1}`-signs and `ZMod (2 * n)`
-half-level shifts under `ZMod.stdAddChar`. The distance from `1` to a character value is bounded
+half-level shifts under `ZMod.stdAddChar`. Since `ZMod N` is discrete, `ZMod.toCircle` is also a
+continuous character of `Multiplicative (ZMod N)` (`ZMod.toCircleContinuousMonoidHom`), the form in
+which it acts on lines of characters; for `N = 2` it is the sign character `ℤ/2 → {±1} ⊆ U(1)`.
+The distance from `1` to a character value is bounded
 below using the distance of the corresponding residue to zero around the circle. The resulting
 reciprocal-chord and geometric-sum bounds give `N` times the harmonic number `H_{N-1}`, and hence a
 logarithmic estimate, after summing over nonzero frequencies.
@@ -35,6 +40,9 @@ logarithmic estimate, after summing over nonzero frequencies.
 * `ZMod.coe_toCircle_natCast_self`: `ZMod.toCircle (n : ZMod (2n)) = -1`.
 * `ZMod.stdAddChar_natCast_self`: `ZMod.stdAddChar (n : ZMod (2n)) = -1`.
 * `ZMod.stdAddChar_one_zmod_two`: `ZMod.stdAddChar (1 : ZMod 2) = -1`.
+* `ZMod.toCircleContinuousMonoidHom`: `ZMod.toCircle` as a continuous character of
+  `Multiplicative (ZMod N)`; for `N = 2` it sends the generator to
+  `ZMod.toCircle 1 = -1` (`ZMod.toCircle_one_zmod_two`).
 * `ZMod.stdAddChar_natCast_sq`: `ZMod.stdAddChar (r²) = exp (2πi r²/N)` for a natural number `r`.
 * `ZMod.sum_stdAddChar_sq`, `ZMod.sum_stdAddChar_neg_sq`: the sum of `ZMod.stdAddChar (±t²)` over
   `ZMod N` is the sum of `exp (±2πi r²/N)` over `r < N`.
@@ -107,6 +115,25 @@ theorem stdAddChar_natCast_self (n : ℕ) [NeZero n] :
 @[simp]
 theorem stdAddChar_one_zmod_two : stdAddChar (1 : ZMod 2) = -1 := by
   simpa using stdAddChar_natCast_self 1
+
+/-- The standard circle character of `ZMod N` as a continuous character of the discrete group
+`Multiplicative (ZMod N)`: `ofAdd j ↦ exp (2πij/N)`. For `N = 2` it is the sign character, sending
+the generator to `-1` (`ZMod.toCircle_one_zmod_two`). -/
+noncomputable def toCircleContinuousMonoidHom (N : ℕ) [NeZero N] :
+    Multiplicative (ZMod N) →ₜ* Circle where
+  toMonoidHom := (toCircle (N := N)).toMonoidHom
+  continuous_toFun := continuous_of_discreteTopology
+
+/-- The continuous character `ZMod.toCircleContinuousMonoidHom N` is `ZMod.toCircle`. -/
+@[simp]
+theorem toCircleContinuousMonoidHom_ofAdd {N : ℕ} [NeZero N] (j : ZMod N) :
+    toCircleContinuousMonoidHom N (Multiplicative.ofAdd j) = toCircle j :=
+  (rfl)
+
+/-- The standard circle character of `ZMod 2` sends `1` to `-1`. -/
+@[simp]
+theorem toCircle_one_zmod_two : toCircle (1 : ZMod 2) = -1 :=
+  Subtype.ext <| by rw [← stdAddChar_apply, stdAddChar_one_zmod_two, Circle.coe_neg, Circle.coe_one]
 
 /-- The standard additive character at the square of a natural number `r` is `exp (2πi r²/N)`. -/
 theorem stdAddChar_natCast_sq {N : ℕ} [NeZero N] (r : ℕ) :
