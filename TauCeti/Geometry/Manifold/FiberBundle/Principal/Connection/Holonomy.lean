@@ -31,8 +31,10 @@ transport makes it change by conjugation under change of the point of the fibre,
 through the same point of the base, the holonomies over consecutive time intervals multiply in
 the order `hol_[s,u] = hol_[t,u] hol_[s,t]`
 (`TauCeti.PrincipalBundle.IsConnectionForm.holonomy_trans`), the holonomy of the later interval
-written on the left. For a complete group model this agrees with the law for concatenating
-`C¹` loops resting at their junction
+written on the left. This agrees with the law for concatenating loops resting at their junction
+whose lifts project to them
+(`TauCeti.PrincipalBundle.IsConnectionForm.holonomy_curveConcat_of_proj`), as the lifts of `C¹`
+loops do for a complete group model
 (`TauCeti.PrincipalBundle.IsConnectionForm.holonomy_curveConcat`). Under the same completeness
 assumption, for two `C¹` paths with the same endpoints resting at their common destination,
 transport along one differs from transport along the other by the holonomy of the loop out and back
@@ -86,6 +88,8 @@ in the stabilizer of `A` takes at every point `p` a value commuting with every h
 * `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_op_smul`: `hol_(p g) = g⁻¹ hol_p g`.
 * `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_trans`,
   `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_symm`: composition and inversion.
+* `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_curveConcat_of_proj`: the holonomy of a
+  concatenation of loops resting at the junction whose lifts project to them.
 * `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_curveConcat`: the holonomy of a concatenation
   of `C¹` loops resting at the junction when the group model is complete.
 * `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_comp_one_sub`: reversal inverts holonomy.
@@ -173,7 +177,7 @@ theorem holonomy_eq_one_of_not_exists
 /-- The set of **based holonomies** of `A` at a point `x₀` of the total space: the holonomies
 `hol_(x₀)(γ)` (`TauCeti.PrincipalBundle.holonomy`) of `A` along the `C¹` loops `γ` of the base at
 the base point of `x₀`, from any time `s` to any time `t` with `γ t = γ s`. For a connection form
-on a principal bundle with complete group model this is a subgroup of `G`, the holonomy group
+on a principal bundle this is a subgroup of `G`, the holonomy group
 `TauCeti.PrincipalBundle.holonomyGroup A x₀`
 (`TauCeti.PrincipalBundle.IsConnectionForm.coe_holonomyGroup`). -/
 def holonomySet (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1)
@@ -374,30 +378,79 @@ theorem holonomy_comp_one_sub (hA : IsConnectionForm A) :
   apply holonomy_congr
   rw [hA.horizontalLift_comp_one_sub, sub_zero, sub_self]
 
+omit [CompleteSpace EG] in
+/-- If the lift of a loop `γ` through `p` at time `s` projects to `γ`, so does the lift through `p`
+at any other time `t` at which `γ` passes through the same point. -/
+theorem proj_horizontalLift_of_eq (hA : IsConnectionForm A) (hts : γ t = γ s)
+    (h : ∀ u, proj G P (horizontalLift A γ s p u) = γ u) (u : ℝ) :
+    proj G P (horizontalLift A γ t p u) = γ u := by
+  have hp : proj G P p = γ s := by simpa only [horizontalLift_self] using h s
+  have hr := congrFun (hA.horizontalLift_horizontalLift hp t) u
+  rw [horizontalLift_eq_op_holonomy_smul hts, hA.horizontalLift_op_smul] at hr
+  rw [← h u, ← hr, ManifoldTotalSpace.proj_smul]
+
+section Concatenation
+
+variable {γ₁ γ₂ : ℝ → B} {b : B}
+
+omit [CompleteSpace EG] in
+/-- The lift of a loop `γ₁` at `b` ends at a right translate of `p`, so a loop at `b` whose lift
+through `p` projects to it also has a lift through that end which projects to it. -/
+private theorem proj_horizontalLift_horizontalLift_one (hA : IsConnectionForm A)
+    (h₁₀ : γ₁ 0 = b) (h₁₁ : γ₁ 1 = b) (hπ₂ : ∀ u, proj G P (horizontalLift A γ₂ 0 p u) = γ₂ u)
+    (u : ℝ) : proj G P (horizontalLift A γ₂ 0 (horizontalLift A γ₁ 0 p 1) u) = γ₂ u := by
+  rw [horizontalLift_eq_op_holonomy_smul (h₁₁.trans h₁₀.symm), hA.horizontalLift_op_smul,
+    ManifoldTotalSpace.proj_smul, hπ₂]
+
+omit [CompleteSpace EG] in
+/-- Let `γ₁` and `γ₂` be loops at `b` which rest at their junction, and whose horizontal lifts
+through `p` project to them. Then the horizontal lift through `p` of their concatenation projects to
+it. -/
+theorem proj_horizontalLift_curveConcat_of_proj_of_eq (hA : IsConnectionForm A)
+    (h₁ : ∀ t, 1 ≤ t → γ₁ t = b) (h₂ : ∀ t ≤ 0, γ₂ t = b) (h₁₀ : γ₁ 0 = b)
+    (hπ₁ : ∀ u, proj G P (horizontalLift A γ₁ 0 p u) = γ₁ u)
+    (hπ₂ : ∀ u, proj G P (horizontalLift A γ₂ 0 p u) = γ₂ u) (u : ℝ) :
+    proj G P (horizontalLift A (curveConcat γ₁ γ₂) 0 p u) = curveConcat γ₁ γ₂ u :=
+  hA.proj_horizontalLift_curveConcat_of_proj h₁ h₂ hπ₁
+    (hA.proj_horizontalLift_horizontalLift_one h₁₀ (h₁ 1 le_rfl) hπ₂) u
+
+omit [CompleteSpace EG] in
+/-- **Holonomy of a concatenation of loops whose lifts exist.** Let `γ₁` and `γ₂` be loops at `b`,
+with `γ₁` resting at `b` from time `1` on and `γ₂` resting there up to time `0`, whose horizontal
+lifts through `p` project to them. The holonomy of their concatenation `TauCeti.curveConcat γ₁ γ₂`
+from time `0` to time `1`, based at `p`, is the product `hol_p(γ₂) hol_p(γ₁)`. -/
+theorem holonomy_curveConcat_of_proj (hA : IsConnectionForm A)
+    (h₁ : ∀ t, 1 ≤ t → γ₁ t = b) (h₂ : ∀ t ≤ 0, γ₂ t = b) (h₁₀ : γ₁ 0 = b) (h₂₁ : γ₂ 1 = b)
+    (hπ₁ : ∀ u, proj G P (horizontalLift A γ₁ 0 p u) = γ₁ u)
+    (hπ₂ : ∀ u, proj G P (horizontalLift A γ₂ 0 p u) = γ₂ u) :
+    holonomy A (curveConcat γ₁ γ₂) 0 1 p = holonomy A γ₂ 0 1 p * holonomy A γ₁ 0 1 p := by
+  apply holonomy_eq_of_horizontalLift_eq
+  rw [hA.horizontalLift_curveConcat_of_proj h₁ h₂ hπ₁
+      (hA.proj_horizontalLift_horizontalLift_one h₁₀ (h₁ 1 le_rfl) hπ₂), curveConcat_one,
+    horizontalLift_eq_op_holonomy_smul ((h₁ 1 le_rfl).trans h₁₀.symm), hA.horizontalLift_op_smul]
+  beta_reduce
+  rw [horizontalLift_eq_op_holonomy_smul (h₂₁.trans (h₂ 0 le_rfl).symm), smul_smul, ← op_mul]
+
 /-- **Holonomy of a concatenation of loops.** Suppose the group model is complete.
 Let `γ₁` and `γ₂` be `C¹` loops at `b`, with `γ₁` resting at `b` from time `1` on
 and `γ₂` resting there up to time `0`. The holonomy of their
 concatenation `TauCeti.curveConcat γ₁ γ₂` from time `0` to time `1`, based at `p`, is the product
 `hol_p(γ₂) hol_p(γ₁)`, in the order of Mathlib's convention `p * q = q.trans p` for loops. -/
-theorem holonomy_curveConcat (hA : IsConnectionForm A) {γ₁ γ₂ : ℝ → B} {b : B}
+theorem holonomy_curveConcat (hA : IsConnectionForm A)
     (hγ₁ : ContMDiff 𝓘(ℝ, ℝ) IB 1 γ₁) (hγ₂ : ContMDiff 𝓘(ℝ, ℝ) IB 1 γ₂)
     (h₁ : ∀ t, 1 ≤ t → γ₁ t = b) (h₂ : ∀ t ≤ 0, γ₂ t = b)
     (h₁₀ : γ₁ 0 = b) (h₂₁ : γ₂ 1 = b) :
     holonomy A (curveConcat γ₁ γ₂) 0 1 p = holonomy A γ₂ 0 1 p * holonomy A γ₁ 0 1 p := by
   by_cases hp : proj G P p = b
-  case neg =>
-    have h₀ : curveConcat γ₁ γ₂ 0 = b := curveConcat_zero.trans h₁₀
+  · exact hA.holonomy_curveConcat_of_proj h₁ h₂ h₁₀ h₂₁
+      (hA.proj_horizontalLift hγ₁ (hp.trans h₁₀.symm))
+      (hA.proj_horizontalLift hγ₂ (hp.trans (h₂ 0 le_rfl).symm))
+  · have h₀ : curveConcat γ₁ γ₂ 0 = b := curveConcat_zero.trans h₁₀
     have hne {u : B} (hu : u = b) : proj G P p ≠ u := fun h ↦ hp (h.trans hu)
     rw [holonomy_eq_one_of_proj_ne (hne h₀), holonomy_eq_one_of_proj_ne (hne (h₂ 0 le_rfl)),
       holonomy_eq_one_of_proj_ne (hne h₁₀), one_mul]
-  rw [holonomy_eq_iff (γ := curveConcat γ₁ γ₂) (s := 0) (t := 1)
-      (by rw [curveConcat_one, curveConcat_zero, h₁₀, h₂₁]),
-    hA.horizontalLift_curveConcat hγ₁ hγ₂ h₁ h₂ (hp.trans h₁₀.symm),
-    horizontalLift_eq_op_holonomy_smul ((h₁ 1 le_rfl).trans h₁₀.symm),
-    hA.horizontalLift_op_smul]
-  beta_reduce
-  rw [horizontalLift_eq_op_holonomy_smul (h₂₁.trans (h₂ 0 le_rfl).symm),
-    smul_smul, ← op_mul]
+
+end Concatenation
 
 omit [CompleteSpace EG] in
 /-- The holonomy along a constant path is trivial. -/

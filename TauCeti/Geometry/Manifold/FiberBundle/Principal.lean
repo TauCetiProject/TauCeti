@@ -104,6 +104,8 @@ which is its dimension when that model space is finite-dimensional
 * `TauCeti.PrincipalBundle.contMDiffOn_trivializationOfSection` and
   `TauCeti.PrincipalBundle.contMDiffOn_trivializationOfSection_symm`: a `C^n` local section
   determines a `C^n` equivariant trivialization with `C^n` inverse.
+* `ContMDiff.exists_contMDiffOn_proj_eq`: a `C^n` map into the base has local `C^n` lifts to the
+  total space.
 * `TauCeti.PrincipalBundle.ker_mfderiv_proj_eq_range_mfderiv_totalSpaceMk_smul`: the kernel of the
   derivative of the projection at `p • g₀` is the image of the derivative at `g₀` of the orbit map
   of `p`.
@@ -433,6 +435,20 @@ theorem contMDiffOn_preferredSection [ContMDiffFiberBundle n G P IB IG] (x : B) 
   rw [preferredSection_def]
   exact ManifoldTotalSpace.contMDiffOn_totalSpaceMk_trivialization_symm _ contMDiffOn_const
     subset_rfl
+
+omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] in
+/-- **Local lifts of `C^n` maps.** Near every point `x₀`, a `C^n` map `f` into the base of a `C^k`
+bundle, `n ≤ k`, has a `C^n` lift to the total space: compose `f` with the preferred section at
+`f x₀`. -/
+theorem _root_.ContMDiff.exists_contMDiffOn_proj_eq {k : ℕ∞ω} [ContMDiffFiberBundle k G P IB IG]
+    {f : M → B} (hf : ContMDiff IM IB n f) (hn : n ≤ k) (x₀ : M) :
+    ∃ V : Set M, IsOpen V ∧ x₀ ∈ V ∧ ∃ σ : M → ManifoldTotalSpace G P,
+      ContMDiffOn IM (IB.prod IG) n σ V ∧ ∀ x ∈ V, ManifoldTotalSpace.proj G P (σ x) = f x :=
+  ⟨f ⁻¹' (trivializationAt G P (f x₀)).baseSet,
+    (trivializationAt G P (f x₀)).open_baseSet.preimage hf.continuous,
+    mem_baseSet_trivializationAt G P (f x₀), fun x ↦ preferredSection G P (f x₀) (f x),
+    ((contMDiffOn_preferredSection (n := k) (f x₀)).of_le hn).comp hf.contMDiffOn fun _ h ↦ h,
+    fun _ hx ↦ proj_preferredSection hx⟩
 
 omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] in
 /-- Over the base set of the preferred trivialization at `x`, the preferred section at `x` is a
