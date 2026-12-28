@@ -463,35 +463,24 @@ private lemma hasIndepIncrements_levyGaussianPart_prodMk (hX : IsLevyProcess X P
     {B : Fin k → Set ℝ} (hB : ∀ i, MeasurableSet (B i)) (hB0 : ∀ i, ∀ᶠ r in 𝓝 0, r ∉ B i) :
     HasIndepIncrements (fun t ω ↦ (levyGaussianPart X T.levyMeasure t ω,
       fun i ↦ (levyJumpMeasure X ω).real (Ioc 0 t ×ˢ B i))) P := by
-  have hF (a b : ℝ≥0) : ∃ F : (Icc a b → ℝ) → ℝ × (Fin k → ℝ), Measurable F ∧ (a ≤ b →
-      (fun ω ↦ (levyGaussianPart X T.levyMeasure b ω,
-          fun i ↦ (levyJumpMeasure X ω).real (Ioc 0 b ×ˢ B i)) -
-        (levyGaussianPart X T.levyMeasure a ω,
-          fun i ↦ (levyJumpMeasure X ω).real (Ioc 0 a ×ˢ B i))) =ᵐ[P]
-        fun ω ↦ F fun s ↦ X s ω - X a ω) := by
-    by_cases hab : a ≤ b
-    swap
-    · exact ⟨0, measurable_zero, fun h ↦ absurd h hab⟩
-    choose Φ hΦm hΦ using fun n ↦ exists_stronglyMeasurable_setIntegral_levyJumpMeasure_eq (Ω := Ω)
-      (measurable_cutoff n).stronglyMeasurable (eventually_cutoff_eq_zero n) hab
-    choose Ψ hΨm hΨ using fun i ↦
-      exists_measurable_measureReal_levyJumpMeasure_eq (Ω := Ω) (hB i) (hB0 i) hab
-    let D : ℕ → (Icc a b → ℝ) → ℝ := fun n z ↦ z ⟨b, right_mem_Icc.2 hab⟩ - Φ n z +
-      (b - a : ℝ≥0) * ∫ r in smallJumpShell n, r ∂T.levyMeasure
-    have hD (n : ℕ) : StronglyMeasurable (D n) := by
-      have := (hΦm n).measurable
-      exact Measurable.stronglyMeasurable (by fun_prop)
-    refine ⟨fun z ↦ (limUnder atTop (D · z), fun i ↦ Ψ i z),
-      (StronglyMeasurable.limUnder hD).measurable.prodMk
-        (Measurable.of_eval hΨm), fun _ ↦ ?_⟩
-    filter_upwards [hX.ae_tendsto_compensatedShellSum hc hT] with ω hω
-    refine Prod.ext ?_ (funext fun i ↦ ?_)
-    · refine (((tendsto_cutoffIncrement hω hab).congr fun n ↦ ?_).limUnder_eq).symm
-      rw [cutoffIncrement, hΦ n X ω (hc ω)]
-    · exact (measureReal_Ioc_prod_sub_measureReal_Ioc_prod (hB i) hab
-        (levyJumpMeasure_Ioc_prod_lt_top X ω (hB i) (hB0 i) 0 b)).trans (hΨ i X ω (hc ω))
-  choose F hFm hF using hF
-  exact hX.hasIndepIncrements.of_ae_sub_eq_window hX.measurable F (fun a b _ ↦ hFm a b) hF
+  refine hX.hasIndepIncrements.of_exists_measurable_window_ae_eq hX.measurable fun a b hab ↦ ?_
+  choose Φ hΦm hΦ using fun n ↦ exists_stronglyMeasurable_setIntegral_levyJumpMeasure_eq (Ω := Ω)
+    (measurable_cutoff n).stronglyMeasurable (eventually_cutoff_eq_zero n) hab
+  choose Ψ hΨm hΨ using fun i ↦
+    exists_measurable_measureReal_levyJumpMeasure_eq (Ω := Ω) (hB i) (hB0 i) hab
+  let D : ℕ → (Icc a b → ℝ) → ℝ := fun n z ↦ z ⟨b, right_mem_Icc.2 hab⟩ - Φ n z +
+    (b - a : ℝ≥0) * ∫ r in smallJumpShell n, r ∂T.levyMeasure
+  have hD (n : ℕ) : StronglyMeasurable (D n) := by
+    have := (hΦm n).measurable
+    exact Measurable.stronglyMeasurable (by fun_prop)
+  refine ⟨_, ((StronglyMeasurable.limUnder (l := atTop) hD).measurable.prodMk
+    (Measurable.of_eval hΨm)).comp (comap_measurable _), ?_⟩
+  filter_upwards [hX.ae_tendsto_compensatedShellSum hc hT] with ω hω
+  refine Prod.ext ?_ (funext fun i ↦ ?_)
+  · refine (((tendsto_cutoffIncrement hω hab).congr fun n ↦ ?_).limUnder_eq).symm
+    rw [cutoffIncrement, hΦ n X ω (hc ω)]
+  · exact (measureReal_Ioc_prod_sub_measureReal_Ioc_prod (hB i) hab
+      (levyJumpMeasure_Ioc_prod_lt_top X ω (hB i) (hB0 i) 0 b)).trans (hΨ i X ω (hc ω))
 
 /-- The path of the Gaussian part is independent of the numbers of jumps with sizes in given
 sets. -/

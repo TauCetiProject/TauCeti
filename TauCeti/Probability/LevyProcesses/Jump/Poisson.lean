@@ -187,20 +187,13 @@ private lemma IsLevyProcess.hasIndepIncrements_levyJumpMeasure (hX : IsLevyProce
     (hB0 : ∀ i, ∀ᶠ r in 𝓝 0, r ∉ B i) :
     HasIndepIncrements (fun t ω i ↦ (levyJumpMeasure X ω).real (Ioc 0 t ×ˢ B i)) P := by
   -- The number of jumps in a window is a measurable function of the path in the window.
-  have hΦ (i : Fin k) (a b : ℝ≥0) : ∃ Φ : (Icc a b → ℝ) → ℝ, Measurable Φ ∧
-      (a ≤ b → ∀ ω, (levyJumpMeasure X ω).real (Ioc a b ×ˢ B i) = Φ fun s ↦ X s ω - X a ω) := by
-    by_cases hab : a ≤ b
-    · obtain ⟨Φ, hΦ, h⟩ :=
-        exists_measurable_measureReal_levyJumpMeasure_eq (Ω := Ω) (hB i) (hB0 i) hab
-      exact ⟨Φ, hΦ, fun _ ω ↦ h X ω (hc ω)⟩
-    · exact ⟨0, measurable_zero, fun h ↦ absurd h hab⟩
-  choose Φ hΦm hΦ using hΦ
-  refine hX.hasIndepIncrements.of_ae_sub_eq_window hX.measurable (fun a b z i ↦ Φ i a b z)
-    (fun a b _ ↦ Measurable.of_eval fun i ↦ hΦm i a b) fun a b hab ↦ ae_of_all _ fun ω ↦ ?_
-  funext i
-  refine Eq.trans ?_ (hΦ i a b hab ω)
-  exact measureReal_Ioc_prod_sub_measureReal_Ioc_prod (hB i) hab
-    (levyJumpMeasure_Ioc_prod_lt_top X ω (hB i) (hB0 i) 0 b)
+  refine hX.hasIndepIncrements.of_exists_measurable_window_ae_eq hX.measurable fun a b hab ↦ ?_
+  choose Φ hΦm hΦ using fun i ↦
+    exists_measurable_measureReal_levyJumpMeasure_eq (Ω := Ω) (hB i) (hB0 i) hab
+  refine ⟨_, (Measurable.of_eval hΦm).comp (comap_measurable _),
+    ae_of_all _ fun ω ↦ funext fun i ↦ ?_⟩
+  exact (measureReal_Ioc_prod_sub_measureReal_Ioc_prod (hB i) hab
+    (levyJumpMeasure_Ioc_prod_lt_top X ω (hB i) (hB0 i) 0 b)).trans (hΦ i X ω (hc ω))
 
 /-- The numbers of points in the sets `(0, t] × B i`, as processes in `t`, have the same law. -/
 private lemma IsLevyProcess.identDistrib_levyJumpMeasure_real (hX : IsLevyProcess X P)
