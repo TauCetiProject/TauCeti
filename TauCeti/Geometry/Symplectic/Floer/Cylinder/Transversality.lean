@@ -16,10 +16,10 @@ import TauCeti.Topology.Algebra.Order.Floor
 
 Let `M` be a manifold with a nondegenerate two-form `σ`, for example a symplectic manifold, and let
 `u` be a map of the cylinder `ℝ × S¹` into `M` which converges at the ends to nondegenerate
-contractible one-periodic orbits. The almost complex structures and the Hamiltonian perturbation on
-the cylinder may depend on both coordinates, as they do for the cylinders which define continuation
-maps. Read in a unitary frame, the linearized Floer operator along `u` is a Fredholm operator
-`D_u : W^{1,p}(ℝ × S¹, F) → Lᵖ(ℝ × S¹, F)` for `2 ≤ p < ∞`
+one-periodic orbits, not necessarily contractible. The almost complex structures and the
+Hamiltonian perturbation on the cylinder may depend on both coordinates, as they do for the
+cylinders which define continuation maps. Read in a unitary frame, the linearized Floer operator
+along `u` is a Fredholm operator `D_u : W^{1,p}(ℝ × S¹, F) → Lᵖ(ℝ × S¹, F)` for `2 ≤ p < ∞`
 (`TauCeti.Floer.IsUnitaryCylinderFrame.isFredholm_jetOperator_floerFrameConformalJetCoeff`). It need
 not be onto. For data depending on `s`, transversality is achieved by varying the perturbation on a
 compact part of the cylinder.
@@ -148,17 +148,17 @@ variable {E H' M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDime
   {u : ℝ × ℝ → M} {χ : ∀ z, F ≃L[ℝ] TangentSpace I (u z)} {H₀ H₁ : ℝ → M → ℝ}
   {J₀ J₁ : ℝ → ∀ y : M, AlmostComplexStructure (TangentSpace I y)}
   {Θ₀ Θ₁ : ℝ → ∀ y : M, F →L[ℝ] TangentSpace I y} {Ψ₀ Ψ₁ : ℝ → F →L[ℝ] E}
-  {x₀ : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H₀ t)) 1}
-  {x₁ : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H₁ t)) 1}
+  {x₀ : periodicSolutions (fun t ↦ σ.hamiltonianVectorField (H₀ t)) 1}
+  {x₁ : periodicSolutions (fun t ↦ σ.hamiltonianVectorField (H₁ t)) 1}
 
 /-- **Finitely many Hamiltonian variations make the linearized operator of a Floer cylinder in a
 manifold onto.** Let `σ` be a nondegenerate two-form on `M`, let the almost complex structures `J`
 and the perturbation `Ks ds + Kt dt` on the cylinder be one-periodic in `t`, with `J` of class `C¹`
 and `Ks`, `Kt` of class `C²` near the graph of a map `u`, and let `χ` be a unitary frame along `u`.
-Suppose that `u`, with this frame, converges at the ends `s → -∞` and `s → ∞` to contractible
-one-periodic orbits `x₀` and `x₁` of `C³` Hamiltonians, nondegenerate as fixed points of the
-time-one maps (`TauCeti.Floer.IsUnitaryOrbitEnd`). The data may depend on `s`, as for continuation
-maps.
+Suppose that `u`, with this frame, converges at the ends `s → -∞` and `s → ∞` to one-periodic
+orbits `x₀` and `x₁`, not necessarily contractible, of `C³` Hamiltonians, nondegenerate as fixed
+points of the time-one maps (`TauCeti.Floer.IsUnitaryOrbitEnd`). The data may depend on `s`, as for
+continuation maps.
 
 Let `2 ≤ p < ∞`, and let `D_u : W^{1,p}(ℝ × S¹, F) → Lᵖ(ℝ × S¹, F)` be the linearized Floer operator
 along `u` for a torsion-free connection, read in the frame `χ`. Then for every nonempty open subset

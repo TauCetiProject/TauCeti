@@ -62,9 +62,9 @@ gradings.
 The declarations are in the namespace `TauCeti.Floer.IsUnitaryCylinderFrame`.
 
 * `memLp_top_floerFrameConformalJetCoeff`: the coefficient field of the linearized operator is
-  essentially bounded, for orbits which need not be nondegenerate.
+  essentially bounded, for orbits which need be neither contractible nor nondegenerate.
 * `isFredholm_jetOperator_floerFrameConformalJetCoeff`: the linearized operator is Fredholm. This
-  needs `σ` only nondegenerate, not closed.
+  needs `σ` only nondegenerate, not closed, and the orbits need not be contractible.
 * `index_jetOperator_floerFrameConformalJetCoeff`: its index, for arbitrary caps.
 * `index_jetOperator_floerFrameConformalJetCoeff_transportAlong`: its index, for matched caps.
 
@@ -152,7 +152,7 @@ private theorem tendsto_path_floerFrameCoeff
     {l : Filter ℝ} (hl : ∀ s ∈ l, interior s ∈ l) {H : ℝ → M → ℝ}
     {J' : ℝ → ∀ y : M, AlmostComplexStructure (TangentSpace I y)}
     {Θ : ℝ → ∀ y : M, F →L[ℝ] TangentSpace I y} {Ψ : ℝ → F →L[ℝ] E}
-    {x : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1}
+    {x : periodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1}
     (h : IsUnitaryOrbitEnd σ J Ks Kt u χ l H J' x.val Θ Ψ) (hu : MDifferentiable 𝓘(ℝ, ℝ × ℝ) I u)
     (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 2
       (fun p : ℝ × M ↦ (⟨p.2, σ.hamiltonianVectorField (H p.1) p.2⟩ : TangentBundle I M)))
@@ -186,8 +186,6 @@ variable {M : Type*} [TopologicalSpace M] [ChartedSpace H' M]
   {u : ℝ × ℝ → M} {χ : ∀ z, F ≃L[ℝ] TangentSpace I (u z)} {H₀ H₁ : ℝ → M → ℝ}
   {J₀ J₁ : ℝ → ∀ y : M, AlmostComplexStructure (TangentSpace I y)}
   {Θ₀ Θ₁ : ℝ → ∀ y : M, F →L[ℝ] TangentSpace I y} {Ψ₀ Ψ₁ : ℝ → F →L[ℝ] E}
-  {x₀ : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H₀ t)) 1}
-  {x₁ : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H₁ t)) 1}
 
 variable (hχ : IsUnitaryCylinderFrame σ J u χ)
   (hσ : σ.IsNondegenerate) (cov : CovariantDerivative I E (TangentSpace I : M → Type _))
@@ -202,13 +200,20 @@ variable (hχ : IsUnitaryCylinderFrame σ J u χ)
   (hKtp : ∀ z, Kt (z + (0, 1)) = Kt z)
   (hH₀ : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ) 3 (uncurry H₀))
   (hH₁ : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ) 3 (uncurry H₁))
-  (hx₀ : IsNondegenerateFixedPt I
+include hχ hσ htor hJ hKs hKt hJp hKsp hKtp hH₀ hH₁
+
+section PeriodicOrbit
+
+variable {x₀ : periodicSolutions (fun t ↦ σ.hamiltonianVectorField (H₀ t)) 1}
+  {x₁ : periodicSolutions (fun t ↦ σ.hamiltonianVectorField (H₁ t)) 1}
+
+variable (hx₀ : IsNondegenerateFixedPt I
     (timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H₀ t)) 0 1) (x₀.val 0))
   (hx₁ : IsNondegenerateFixedPt I
     (timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H₁ t)) 0 1) (x₁.val 0))
   (h₀ : IsUnitaryOrbitEnd σ J Ks Kt u χ atBot H₀ J₀ x₀.val Θ₀ Ψ₀)
   (h₁ : IsUnitaryOrbitEnd σ J Ks Kt u χ atTop H₁ J₁ x₁.val Θ₁ Ψ₁)
-include hχ hσ htor hJ hKs hKt hJp hKsp hKtp hH₀ hH₁ hx₀ hx₁ h₀ h₁
+include hx₀ hx₁ h₀ h₁
 
 omit hx₀ hx₁ in
 /-- The coefficient field of the linearized operator along a cylinder between two periodic orbits,
@@ -231,10 +236,10 @@ private theorem exists_path_forall_apply_eq :
     hσ.contMDiff_hamiltonianVectorField_uncurry (by simp)
       (by simpa [two_add_one_eq_three] using hH)
   obtain ⟨S, hS⟩ := exists_path_floerFrameCoeff hσ cov hJ hKs hKt hJp hKsp hKtp hχ
-  obtain ⟨S₀, hS₀⟩ := h₀.isUnitaryOrbitFrame.exists_loop_trivializedCoeff hσ
-    (periodic_of_eventually_eq hKtp h₀.perturbation_snd_eq) ((hX hH₀).of_le one_le_two)
-  obtain ⟨S₁, hS₁⟩ := h₁.isUnitaryOrbitFrame.exists_loop_trivializedCoeff hσ
-    (periodic_of_eventually_eq hKtp h₁.perturbation_snd_eq) ((hX hH₁).of_le one_le_two)
+  obtain ⟨S₀, hS₀⟩ := h₀.isUnitaryOrbitFrame.exists_loop_trivializedCoeff
+    ((hX hH₀).of_le one_le_two) (periodic_of_eventually_eq hKtp h₀.perturbation_snd_eq) hσ
+  obtain ⟨S₁, hS₁⟩ := h₁.isUnitaryOrbitFrame.exists_loop_trivializedCoeff
+    ((hX hH₁).of_le one_le_two) (periodic_of_eventually_eq hKtp h₁.perturbation_snd_eq) hσ
   have hu : MDifferentiable 𝓘(ℝ, ℝ × ℝ) I u := hχ.contMDiff_map.mdifferentiable one_ne_zero
   refine ⟨S, S₀, S₁, S.continuous,
     tendsto_path_floerFrameCoeff cov htor (fun _ ↦ interior_mem_atBot.2) h₀ hu (hX hH₀) hS hS₀.1,
@@ -245,10 +250,10 @@ private theorem exists_path_forall_apply_eq :
 
 omit hx₀ hx₁ in
 /-- **The coefficient field of the linearized Floer operator along a cylinder is bounded.** For a
-cylinder which converges at the ends to contractible one-periodic orbits, as in
+cylinder which converges at the ends to one-periodic orbits, as in
 `isFredholm_jetOperator_floerFrameConformalJetCoeff`, the coefficient field on jets of the
 linearized Floer operator, read in a unitary frame, is essentially bounded on the strip. The orbits
-need not be nondegenerate. -/
+need be neither contractible nor nondegenerate. -/
 theorem memLp_top_floerFrameConformalJetCoeff :
     MemLp (σ.floerFrameConformalJetCoeff cov (fun _ ↦ 1)
       (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u
@@ -261,11 +266,10 @@ theorem memLp_top_floerFrameConformalJetCoeff :
 two-form on `M`, not necessarily closed, let the almost complex structures `J` and the perturbation
 `Ks ds + Kt dt` on the cylinder be one-periodic in `t`, with `J` of class `C¹` and `Ks`, `Kt` of
 class `C²` near the graph of a map `u`, and let `χ` be a unitary frame along `u`. Suppose that `u`,
-with this frame, converges at the ends `s → -∞` and `s → ∞` to contractible one-periodic orbits `x₀`
-and `x₁` of `C³` Hamiltonians, nondegenerate as fixed points of the time-one maps
-(`TauCeti.Floer.IsUnitaryOrbitEnd`). Then the linearized Floer operator along `u` for a torsion-free
-connection, read in the frame `χ`, is a
-Fredholm operator
+with this frame, converges at the ends `s → -∞` and `s → ∞` to one-periodic orbits `x₀` and `x₁`,
+not necessarily contractible, of `C³` Hamiltonians, nondegenerate as fixed points of the time-one
+maps (`TauCeti.Floer.IsUnitaryOrbitEnd`). Then the linearized Floer operator along `u` for a
+torsion-free connection, read in the frame `χ`, is a Fredholm operator
 `W^{1,p}(ℝ × S¹, F) → L^p(ℝ × S¹, F)` for `2 ≤ p < ∞`.
 
 The operator is given by its coefficient field on jets for the weight `1`, that is, by
@@ -286,6 +290,21 @@ theorem isFredholm_jetOperator_floerFrameConformalJetCoeff
     hSω₀ hSω₁ (hS₀ ▸ h₀.isUnitaryOrbitFrame.not_hasEigenvalue_dysonSeriesLeft_trivializedCoeff hx₀)
     (hS₁ ▸ h₁.isUnitaryOrbitFrame.not_hasEigenvalue_dysonSeriesLeft_trivializedCoeff hx₁)
     (.of_forall hM) hp2 hpt
+
+end PeriodicOrbit
+
+section ContractibleOrbit
+
+variable {x₀ : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H₀ t)) 1}
+  {x₁ : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H₁ t)) 1}
+
+variable (hx₀ : IsNondegenerateFixedPt I
+    (timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H₀ t)) 0 1) (x₀.val 0))
+  (hx₁ : IsNondegenerateFixedPt I
+    (timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H₁ t)) 0 1) (x₁.val 0))
+  (h₀ : IsUnitaryOrbitEnd σ J Ks Kt u χ atBot H₀ J₀ x₀.val Θ₀ Ψ₀)
+  (h₁ : IsUnitaryOrbitEnd σ J Ks Kt u χ atTop H₁ J₁ x₁.val Θ₁ Ψ₁)
+include hx₀ hx₁ h₀ h₁
 
 /-- The index of the linearized Floer operator along a cylinder, in the frames
 `ρ = dφ_{0,t}(x(0)) ∘ Ψ_t` along the orbits: the difference of the Conley–Zehnder indices of the
@@ -315,7 +334,10 @@ private theorem index_eq_frameConleyZehnderIndex_sub
           (continuous_orbitLinearizedFlow hX₀ x₀) hσ₀ := by
   have : CompleteSpace F := FiniteDimensional.completeSpace ℂ F
   obtain ⟨S, S₀, S₁, hSc, hbot, htop, ⟨hS₀, hSω₀⟩, ⟨hS₁, hSω₁⟩, hM⟩ :=
-    hχ.exists_path_forall_apply_eq hσ cov htor hJ hKs hKt hJp hKsp hKtp hH₀ hH₁ h₀ h₁
+    hχ.exists_path_forall_apply_eq
+      (x₀ := ⟨x₀.val, contractiblePeriodicSolutions_subset x₀.property⟩)
+      (x₁ := ⟨x₁.val, contractiblePeriodicSolutions_subset x₁.property⟩)
+      hσ cov htor hJ hKs hKt hJp hKsp hKtp hH₀ hH₁ h₀ h₁
   have hc₀ : Continuous fun t : ℝ ↦ S₀ t := TauCeti.AddCircle.continuous_comp_coe S₀
   have hc₁ : Continuous fun t : ℝ ↦ S₁ t := TauCeti.AddCircle.continuous_comp_coe S₁
   rw [index_jetOperator_comp_subtypeL_eq_conleyZehnderIndex_sub hSc hbot htop hSω₀ hSω₁
@@ -334,6 +356,8 @@ private theorem index_eq_frameConleyZehnderIndex_sub
       (fun t ↦ hSω₀ t) ?_
     rw [hS₀]
     exact h₀.isUnitaryOrbitFrame.apply_dysonSeriesLeft_eq_orbitLinearizedFlow hρΨ₀
+
+end ContractibleOrbit
 
 end Fredholm
 

@@ -204,12 +204,16 @@ theorem tendsto_frame (h : IsUnitaryOrbitEnd σ J Ks Kt u χ l H J' x.val Θ Ψ)
     exact (key _ _ (hx.trans (orbitLoop_apply x t).symm)).trans
       (congrArg (TotalSpace.mk' E (orbitLoop x t)) (orbitLinearizedFlow_apply hX x t _).symm)
 
+end Orbit
+
 /-- **The coefficient at an end converging to an orbit.** At an end converging to an orbit, along a
 filter `l` which contains the interiors of its sets, such as `atTop` and `atBot`
 (`TauCeti.interior_mem_atTop`, `TauCeti.interior_mem_atBot`), the zeroth-order coefficient of the
 linearized Floer operator in the frame converges, uniformly in `t ∈ [0, 1]`, to `-i S_t` with
-`S_t = -Ψ_t⁻¹ Ψ'_t`, the coefficient of the stationary operator `∂s + i (∂t - S_t)` of the orbit. -/
+`S_t = -Ψ_t⁻¹ Ψ'_t`, the coefficient of the stationary operator `∂s + i (∂t - S_t)` of the orbit.
+The orbit need not be contractible. -/
 theorem tendstoUniformlyOn_floerFrameCoeff [FiniteDimensional ℂ F]
+    {x : periodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1}
     (h : IsUnitaryOrbitEnd σ J Ks Kt u χ l H J' x.val Θ Ψ) (hl : ∀ s ∈ l, interior s ∈ l)
     (cov : CovariantDerivative I E (TangentSpace I : M → Type _))
     [ContMDiffCovariantDerivative cov (⊤ : ℕ∞)] (htor : cov.IsTorsionFree)
@@ -220,7 +224,7 @@ theorem tendstoUniformlyOn_floerFrameCoeff [FiniteDimensional ℂ F]
         (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u
         (fun z ↦ (χ z : F →L[ℝ] TangentSpace I (u z))) (s, t))
       (fun t ↦ -(Complex.I • trivializedCoeff Ψ (fun _ ↦ 0) t)) l (Icc 0 1) := by
-  have hγ := (mem_periodicSolutions.1 (contractiblePeriodicSolutions_subset x.property)).1
+  have hγ := (mem_periodicSolutions.1 x.property).1
   have hx (t : ℝ) := timeDependentFlowOf_eq_of_forall_hasMFDerivAt
     (fun _ ↦ (hX.of_le one_le_two).contMDiffAt) hγ 0 t
   have hΘ := h.isUnitaryOrbitFrame
@@ -240,8 +244,6 @@ theorem tendstoUniformlyOn_floerFrameCoeff [FiniteDimensional ℂ F]
     rw [hJ]
   · filter_upwards [(isOpen_interior.preimage continuous_fst).mem_nhds hχ] with w hw
     exact ContinuousLinearMap.ext (interior_subset hw w.2)
-
-end Orbit
 
 end IsUnitaryOrbitEnd
 
