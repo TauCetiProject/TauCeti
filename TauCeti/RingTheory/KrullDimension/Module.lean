@@ -13,7 +13,6 @@ public import Mathlib.RingTheory.Localization.AtPrime.Basic
 import Mathlib.RingTheory.Ideal.AssociatedPrime.Localization
 import Mathlib.RingTheory.KrullDimension.Field
 import TauCeti.Data.ENat.Monoid
-import TauCeti.RingTheory.KrullDimension.IdealChain
 import TauCeti.RingTheory.KrullDimension.Quotient
 import TauCeti.RingTheory.Localization.Annihilator
 

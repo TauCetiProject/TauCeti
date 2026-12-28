@@ -17,6 +17,7 @@ import TauCeti.RingTheory.Catenary
 import TauCeti.RingTheory.Ideal.Height
 import TauCeti.RingTheory.Ideal.LiesOver
 import TauCeti.RingTheory.Ideal.MinimalPrime.Finite
+import TauCeti.RingTheory.KrullDimension.Basic
 import TauCeti.Order.KrullDimension
 import TauCeti.Topology.KrullDimension.ClosedCover
 
@@ -95,6 +96,8 @@ many.
   `q`, `ringKrullDim (R ⧸ q) + 1 ≤ ringKrullDim (R ⧸ p)`.
 * `TauCeti.ringKrullDim_quotient_add_one_le_of_ne_bot`: in a domain, quotienting by a nonzero
   ideal lowers the dimension by at least one.
+* `Ideal.mem_minimalPrimes_of_forall_ringKrullDim_quotient_le`: a prime `p ⊇ I` of finite
+  dimension at least that of every prime between `I` and `p` is a minimal prime of `I`.
 * `Ideal.height_comap_map_quotientMk_of_surjective`: contracting both ideals along a
   surjection preserves the height of one modulo the other.
 * `Ideal.height_map_quotientMk_nilradical`: reduction preserves the height of a prime ideal.
@@ -297,6 +300,27 @@ end TauCeti
 namespace Ideal
 
 variable {R : Type*} [CommRing R]
+
+/-- A prime ideal `p ⊇ I` whose finite dimension is at least that of every prime `q` with
+`I ≤ q ≤ p` is a minimal prime of `I`: a prime `q ⊊ p` would have larger dimension. -/
+theorem mem_minimalPrimes_of_forall_ringKrullDim_quotient_le {I p : Ideal R} [p.IsPrime]
+    (hIp : I ≤ p) (hfin : ringKrullDim (R ⧸ p) ≠ ⊤)
+    (hmax : ∀ q : Ideal R, q.IsPrime → I ≤ q → q ≤ p →
+      ringKrullDim (R ⧸ q) ≤ ringKrullDim (R ⧸ p)) :
+    p ∈ I.minimalPrimes := by
+  refine ⟨⟨inferInstance, hIp⟩, fun q ⟨hq, hIq⟩ hqp ↦ ?_⟩
+  by_contra hpq
+  have hlt := TauCeti.ringKrullDim_quotient_add_one_le_of_lt (lt_of_le_not_ge hqp hpq)
+  have hle := hmax q hq hIq hqp
+  obtain ⟨k, hk⟩ :=
+    WithBot.ne_bot_iff_exists.mp (TauCeti.ringKrullDim_ne_bot_of_nontrivial (R ⧸ p))
+  rw [← hk] at hlt hle hfin
+  induction k using ENat.recTopCoe with
+  | top => exact hfin rfl
+  | coe k =>
+    have := hlt.trans hle
+    norm_cast at this
+    omega
 
 /-- For a surjection `f : R → S`, the height of the image of `q` modulo `p` is unchanged
 when both ideals are pulled back to `R`. -/

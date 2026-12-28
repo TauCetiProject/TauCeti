@@ -44,20 +44,20 @@ an algebraically closed field, this says that `I` lies in the translate `τ_g⁻
 vanishing on `Z(p) ∩ G` lies in `p`, since its product with `Y` vanishes on `Z(p)`
 (`MvPolynomial.mem_of_forall_aeval_eq_zero_of_notMem`).
 
-Now let `p` be a prime with `Y ∉ p` whose dimension is at least that of every prime `q ⊇ I` with
-`Y ∉ q`. For `g ∈ G` with `I ≤ τ_g⁻¹ p`, the translate `τ_g⁻¹ p` is again such a prime, of the
-same dimension as `p`, so it is a minimal prime of `I`
+Now let `K` have characteristic zero and let `p` be a prime with `Y ∉ p` whose dimension is at
+least that of every prime `q ⊇ I` with `Y ∉ q`. For `g ∈ G` with `I ≤ τ_g⁻¹ p`, the translate
+`τ_g⁻¹ p` is again such a prime, of the same dimension as `p`, so it is a minimal prime of `I`
 (`Ideal.mem_minimalPrimes_of_forall_ringKrullDim_quotient_le`). There are finitely many of them,
 and two points give the same translate exactly when they differ by an element of the stabilizer
 `G_V = U × μ_N` of `p` (`Ideal.waldschmidtStabilizerDirections`,
 `Ideal.waldschmidtTorusStabilizer`, `TauCeti.comap_waldschmidtGroupTranslate_eq_iff`). Hence these
 points `g` form finitely many cosets `σ · G_V`
-(`Ideal.exists_finite_le_comap_waldschmidtGroupTranslate_iff`), and the zeros in `G` of
-`J = (τ_v I : v ∈ V)` are the points of `G` in the zero loci of finitely many coset ideals of
-`U × μ_N` (`Submodule.waldschmidtCosetIdeal`;
+(`Ideal.exists_finite_le_comap_waldschmidtGroupTranslate_iff`). When `K` is moreover
+algebraically closed, the zeros in `G` of `J = (τ_v I : v ∈ V)` are therefore the points of `G` in
+the zero loci of finitely many coset ideals of `U × μ_N` (`Submodule.waldschmidtCosetIdeal`;
 `Ideal.exists_finite_zeroLocus_waldschmidtTranslateSup_inter`). As the quotient by a coset ideal
 has dimension `dim G_V` (`Submodule.ringKrullDim_quotient_waldschmidtCosetIdeal`), every
-prime `q ⊇ J` with `Y ∉ q` has dimension at most `dim G_V`
+prime `q ⊇ J` with `Y ∉ q` then has dimension at most `dim G_V`
 (`Ideal.ringKrullDim_quotient_le_of_waldschmidtTranslateSup_le`). This is the dimension part of
 Philippon's Lemma 5.1: in `G`, `J` defines finitely many translates of `G_V`. For the
 differential-translation ideals,
@@ -75,22 +75,33 @@ The degree comparison for `J` (the inequality of Philippon's Lemma 5.1, through 
 
 ## Main results
 
+Over a commutative ring, or a field:
+
 * `Ideal.waldschmidtTranslateSup_le_iff`: the universal property of `(τ_v I : v ∈ V)`.
 * `Ideal.waldschmidtTranslateSup_bot`, `Ideal.waldschmidtTranslateSup_empty`: the translates of the
   zero ideal, and the translates by no points, generate the zero ideal.
 * `Ideal.waldschmidtTranslateSup_le_ker_eval_iff`,
   `Ideal.mem_zeroLocus_waldschmidtTranslateSup_iff`: the zeros of `(τ_v I : v ∈ V)`.
+* `TauCeti.exists_isPrime_waldschmidtDifferentialTranslateIdeal_le`: the choice of the step `r`
+  and of the component `p`.
+
+Over a field `K` of characteristic zero:
+
+* `Ideal.exists_finite_le_comap_waldschmidtGroupTranslate_iff`: for `p` of largest dimension, the
+  points `g` of `G` with `I ≤ τ_g⁻¹ p` form finitely many cosets of the stabilizer of `p`.
+
+Over an algebraically closed field `K`:
+
 * `Ideal.waldschmidtTranslateSup_le_ker_eval_iff_le_comap`,
   `Ideal.mem_zeroLocus_waldschmidtTranslateSup_iff_le_comap`: for `V = Z(p) ∩ G`, a point `g` is a
   zero exactly when `I ≤ τ_g⁻¹ p`.
-* `Ideal.exists_finite_le_comap_waldschmidtGroupTranslate_iff`: for `p` of largest dimension, the
-  points `g` of `G` with `I ≤ τ_g⁻¹ p` form finitely many cosets of the stabilizer of `p`.
+
+Over an algebraically closed field `K` of characteristic zero:
+
 * `Ideal.exists_finite_zeroLocus_waldschmidtTranslateSup_inter`: the zeros in `G` of
   `(τ_v I : v ∈ Z(p) ∩ G)` are finitely many cosets of the stabilizer of `p`.
 * `Ideal.ringKrullDim_quotient_le_of_waldschmidtTranslateSup_le`: the primes over
   `(τ_v I : v ∈ Z(p) ∩ G)` meeting `G` have dimension at most that of the stabilizer of `p`.
-* `TauCeti.exists_isPrime_waldschmidtDifferentialTranslateIdeal_le`: the choice of the step `r`
-  and of the component `p`.
 * `TauCeti.exists_finite_zeroLocus_waldschmidtTranslateSup_differentialTranslateIdeal_inter`: all
   of this for the differential-translation ideals.
 

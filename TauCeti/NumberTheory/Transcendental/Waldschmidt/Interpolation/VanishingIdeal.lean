@@ -9,8 +9,6 @@ public import Mathlib.RingTheory.KrullDimension.Basic
 public import Mathlib.RingTheory.Nullstellensatz
 public import TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.HilbertFunction
 import Mathlib.FieldTheory.Separable
-import Mathlib.RingTheory.KrullDimension.Field
-import Mathlib.RingTheory.KrullDimension.Polynomial
 import Mathlib.RingTheory.Polynomial.UniqueFactorization
 import TauCeti.Algebra.Squarefree
 import TauCeti.RingTheory.KrullDimension.FiniteType
@@ -64,7 +62,8 @@ As the ring map of this change of coordinates is onto, the quotient by the coset
 `K[x₁, …, xₑ, Y] ⧸ (Y^N - a^N)`, over any field. It has the dimension of `U × μ_N`
 (`Submodule.ringKrullDim_quotient_waldschmidtCosetIdeal`): `e + 1` for `N = 0`, where
 `Y^0 - a^0 = 0`, and `e` for `N ≥ 1`, where `Y^N - a^N` is nonzero and lowers the dimension, while
-setting `Y = a` maps the quotient onto `K[x₁, …, xₑ]`.
+setting `Y = a` maps the quotient onto `K[x₁, …, xₑ]`
+(`MvPolynomial.ringKrullDim_quotient_span_X_none_pow_sub_C`).
 
 ## Main results
 
@@ -169,38 +168,8 @@ theorem ringKrullDim_quotient_waldschmidtCosetIdeal (U : Submodule K (Fin (n + 1
       ((Ideal.Quotient.mk I).comp (Ψ : MvPolynomial (Option (Fin (n + 1))) K →+* S)) =
       U.waldschmidtCosetIdeal N u a := by
     rw [hJ, ← RingHom.comap_ker, Ideal.mk_ker]
-  rw [← hker, ringKrullDim_eq_of_ringEquiv (RingHom.quotientKerEquivOfSurjective hsurj')]
-  have hS : ringKrullDim S = (Module.finrank K U + 1 : ℕ) := by
-    rw [MvPolynomial.ringKrullDim_of_isNoetherianRing_of_finite, ringKrullDim_eq_zero_of_field,
-      zero_add, Nat.card_eq_fintype_card, Fintype.card_option, Fintype.card_fin]
-  split_ifs with hN
-  · -- For `N = 0` the polynomial `Y^0 - a^0` is zero.
-    have hI : I = ⊥ := by simp [I, hN]
-    rw [hI, ringKrullDim_eq_of_ringEquiv (RingEquiv.quotientBot S), hS]
-  -- For `N ≥ 1` the polynomial `Y^N - a^N` is nonzero, so it lowers the dimension.
-  have hne : (X none ^ N - C (a ^ N) : S) ≠ 0 := by
-    rw [← (optionEquivLeft K _).injective.ne_iff, optionEquivLeft_X_none_pow_sub_C, map_zero]
-    exact Polynomial.X_pow_sub_C_ne_zero (Nat.pos_of_ne_zero hN) _
-  have hlt := MvPolynomial.ringKrullDim_quotient_lt_natCard_of_ne_bot
-    (mt Ideal.span_singleton_eq_bot.mp hne : I ≠ ⊥)
-  rw [Finite.card_option, Nat.card_fin, Nat.cast_add_one, ENat.WithBot.lt_add_one_iff] at hlt
-  rw [add_zero]
-  refine le_antisymm hlt ?_
-  -- Setting `Y = a` maps the quotient onto `K[x₁, …, xₑ]`, as `Y - a` divides `Y^N - a^N`.
-  let φ : S →+* MvPolynomial (Fin (Module.finrank K U)) K :=
-    (Polynomial.evalRingHom (C a)).comp (optionEquivLeft K (Fin (Module.finrank K U))).toRingHom
-  have hφ : Function.Surjective φ := fun f ↦
-    ⟨(optionEquivLeft K _).symm (Polynomial.C f), by simp [φ]⟩
-  have hφI (P : S) (hP : P ∈ I) : φ P = 0 := by
-    obtain ⟨Q, rfl⟩ := Ideal.mem_span_singleton'.mp hP
-    refine (map_mul φ _ _).trans (mul_eq_zero_of_right _ ?_)
-    change Polynomial.eval (C a) (optionEquivLeft K _ (X none ^ N - C (a ^ N))) = 0
-    rw [optionEquivLeft_X_none_pow_sub_C]
-    simp
-  have hdim :=
-    ringKrullDim_le_of_surjective _ (Ideal.Quotient.lift_surjective_of_surjective I hφI hφ)
-  rwa [MvPolynomial.ringKrullDim_of_isNoetherianRing_of_finite, ringKrullDim_eq_zero_of_field,
-    zero_add, Nat.card_eq_fintype_card, Fintype.card_fin] at hdim
+  rw [← hker, ringKrullDim_eq_of_ringEquiv (RingHom.quotientKerEquivOfSurjective hsurj'),
+    MvPolynomial.ringKrullDim_quotient_span_X_none_pow_sub_C, Nat.card_fin]
 
 variable [IsAlgClosed K]
 

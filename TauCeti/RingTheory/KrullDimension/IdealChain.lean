@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Ideal.MinimalPrime.Basic
 public import Mathlib.RingTheory.KrullDimension.Basic
 import TauCeti.RingTheory.KrullDimension.Basic
-import TauCeti.RingTheory.KrullDimension.Quotient
 
 /-!
 # Components of largest dimension along a chain of ideals
@@ -30,14 +28,13 @@ primes over `Iᵣ` would be smaller than `N - r`, and there would be no prime ov
 Geometrically, for an increasing chain, `V(p)` is an irreducible component of largest dimension of
 `V(Iᵣ) ∩ D(f)` which lies in `V(I_{r+1})`. A prime `p ⊇ I` of finite dimension that is at least
 that of every prime `q` with `I ⊆ q ⊆ p` is a minimal prime of `I`
-(`Ideal.mem_minimalPrimes_of_forall_ringKrullDim_quotient_le`); this applies in particular to a
+(`Ideal.mem_minimalPrimes_of_forall_ringKrullDim_quotient_le` in
+`TauCeti.RingTheory.KrullDimension.Quotient`); this applies in particular to a
 prime of largest dimension among the primes `q ⊇ I` with `P q`, when `P` passes to smaller
 primes.
 
 ## Main results
 
-* `Ideal.mem_minimalPrimes_of_forall_ringKrullDim_quotient_le`: a prime `p ⊇ I` of finite
-  dimension at least that of every prime between `I` and `p` is a minimal prime of `I`.
 * `Ideal.exists_isPrime_forall_ringKrullDim_quotient_le`: along a sequence of ideals, some prime
   `p ⊇ I_{r+1}` with `P p` has dimension at least that of every prime `q ⊇ Iᵣ` with `P q`. For an
   increasing chain of finite dimension, `p` is then a minimal prime of `Iᵣ`, so that `V(I_{r+1})`
@@ -58,26 +55,6 @@ open TauCeti
 namespace Ideal
 
 variable {R : Type*} [CommRing R]
-
-/-- A prime ideal `p ⊇ I` whose finite dimension is at least that of every prime `q` with
-`I ≤ q ≤ p` is a minimal prime of `I`: a prime `q ⊊ p` would have larger dimension. -/
-theorem mem_minimalPrimes_of_forall_ringKrullDim_quotient_le {I p : Ideal R} [p.IsPrime]
-    (hIp : I ≤ p) (hfin : ringKrullDim (R ⧸ p) ≠ ⊤)
-    (hmax : ∀ q : Ideal R, q.IsPrime → I ≤ q → q ≤ p →
-      ringKrullDim (R ⧸ q) ≤ ringKrullDim (R ⧸ p)) :
-    p ∈ I.minimalPrimes := by
-  refine ⟨⟨inferInstance, hIp⟩, fun q ⟨hq, hIq⟩ hqp ↦ ?_⟩
-  by_contra hpq
-  have hlt := TauCeti.ringKrullDim_quotient_add_one_le_of_lt (lt_of_le_not_ge hqp hpq)
-  have hle := hmax q hq hIq hqp
-  obtain ⟨k, hk⟩ := WithBot.ne_bot_iff_exists.mp (ringKrullDim_ne_bot_of_nontrivial (R ⧸ p))
-  rw [← hk] at hlt hle hfin
-  induction k using ENat.recTopCoe with
-  | top => exact hfin rfl
-  | coe k =>
-    have := hlt.trans hle
-    norm_cast at this
-    omega
 
 /-- **A common component of largest dimension along a chain of ideals** (Philippon, §5). Let `P`
 be a property of prime ideals and `I₀, I₁, …` a sequence of ideals, in the application an
