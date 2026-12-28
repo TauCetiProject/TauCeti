@@ -27,14 +27,20 @@ coordinate change from `X_I` to `X_J` at `ψ_JK x` with class `o`, followed by t
   `TauCeti.localHomologySdiffCross`. It is linear in each factor
   (`TauCeti.localHomologySdiffCross_add_left`, `TauCeti.localHomologySdiffCross_zsmul_right`, and
   their siblings). If `o'` and `o` are orientations, so is `o' × o`
-  (`TauCeti.IsLocalOrientation.localHomologySdiffCross`).
+  (`TauCeti.IsLocalOrientation.localHomologySdiffCross`). For `I ⊆ J ⊆ K ⊆ L` the product is
+  associative, `o'' × (o' × o) = (o'' × o') × o`, up to the degree identification
+  `t + (s + r) = t + s + r` (`TauCeti.localHomologySdiffCross_assoc`), and it commutes with
+  identifications of the degrees of its factors (`TauCeti.localHomologySdiffCross_eqToHom_left`,
+  `TauCeti.localHomologySdiffCross_eqToHom_right`).
 * **Geometry.** By the cocycle condition of the footprint maps, `ψ_JK` restricts to a map
   `Z_IK → Z_IJ` near `x`, through which `s_(J ∖ I)` on `X_J` becomes the `E_(J ∖ I)` component of
   `s_(K ∖ I)` on `X_K` (`TauCeti.ImplicitAtlas.Core.kuranishiSdiff_footprintMap`). So the cross
   product with `o` in `X_J` can be computed in `Z_JK`
   (`OpenPartialHomeomorph.localHomologySliceCross_comp_localHomologyIso_hom`).
-* **Associativity.** Crossing with `o` in `Z_JK` and with `o'` in `X_K` is crossing with `o' × o`
-  (`OpenPartialHomeomorph.localHomologySliceCross_comp_localHomologySliceCross`).
+* **Associativity of the slice crosses.** Crossing with `o` in `Z_JK` and with `o'` in `X_K` is
+  crossing with `o' × o`
+  (`OpenPartialHomeomorph.localHomologySliceCross_comp_localHomologySliceCross`). This is distinct
+  from the associativity of the product of normal classes above.
 
 The base points `ψ_IJ (ψ_JK x)` and `ψ_IK x`, and the degrees `s + (r + k)` and `(s + r) + k`, are
 equal but not definitionally so; the statement compares them by `eqToHom`. The local constancy of
