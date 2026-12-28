@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.ModularCurve.CoarseModuli.Basic
 public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.InvariantDescent
 import Mathlib.CategoryTheory.Sites.Hypercover.Subcanonical
-import TauCeti.AlgebraicGeometry.Sites.FppfAlgClosed
 
 /-!
 # Coarse moduli schemes from an atlas
@@ -91,19 +90,8 @@ include h
 /-- Over an algebraically closed field, every level structure is a pullback of `s`. -/
 theorem exists_map_eq_of_isAlgClosed {K : Type u} [Field K] [IsAlgClosed K]
     {b : Spec (.of K) ⟶ B} {E : EllipticCurveGeom (Spec (.of K))} (α : P.obj (op ⟨_, b, E⟩)) :
-    ∃ r : (⟨_, b, E⟩ : EllObj B) ⟶ V, P.map r.op s = α := by
-  let X : EllObj B := ⟨_, b, E⟩
-  obtain ⟨𝒰, h𝒰⟩ := (isFppfLocallyPullback_iff s α).mp (h.isFppfLocallyPullback X α)
-  obtain ⟨i, x, hx⟩ := Scheme.Cover.exists_comp_eq_id_of_isAlgClosed 𝒰
-  obtain ⟨k, hk⟩ := h𝒰 i
-  let p := X.baseChangeFunctorHom (Over.mk (𝒰.f i))
-  -- the base of `X.baseChangeFunctor.obj T` is `T.left`, by definition of `baseChangeFunctor`
-  let a : X ⟶ _ := EllObj.Hom.lift p (𝟙 X) x
-    ((congrArg (x ≫ ·) (EllObj.baseChangeFunctorHom_base _)).trans hx)
-  have ha : a ≫ p = 𝟙 X := EllObj.Hom.lift_comp _ _ _ _
-  refine ⟨a ≫ k, ?_⟩
-  rw [op_comp, Functor.map_comp_apply, hk, ← Functor.map_comp_apply, ← op_comp, ha, op_id,
-    Functor.map_id_apply]
+    ∃ r : (⟨_, b, E⟩ : EllObj B) ⟶ V, P.map r.op s = α :=
+  (h.isFppfLocallyPullback _ α).exists_map_eq_of_isAlgClosed
 
 /-- The classifying morphism of a level structure `α` on `X`, descended from the composites with `q`
 of the morphisms to `V.base` along which `α` is fppf locally a pullback of `s`. -/

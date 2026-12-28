@@ -30,9 +30,10 @@ constructions below are compared through this description.
   (`ModuliProblem.RelRepData.repBaseChange_eq_universalMap_base`), and it is functorial in `f`.
 * A morphism `φ : 𝒫 ⟶ 𝒫'` of relatively representable problems induces morphisms
   `𝒫_{E/S} ⟶ 𝒫'_{E/S}` over `S` (`ModuliProblem.RelRepData.mapRep`), functorially and compatibly
-  with the previous ones. Every compatible family of morphisms of representing schemes comes from
-  exactly one morphism of moduli problems (`ModuliProblem.RelRepData.homOfRep`,
-  `ModuliProblem.RelRepData.hom_ext_mapRep`).
+  with the previous ones, so that `𝒫_{E'/S'} ⟶ 𝒫'_{E'/S'}` is a base change of `𝒫_{E/S} ⟶ 𝒫'_{E/S}`
+  (`ModuliProblem.RelRepData.isPullback_mapRep_left`). Every compatible family of morphisms of
+  representing schemes comes from exactly one morphism of moduli problems
+  (`ModuliProblem.RelRepData.homOfRep`, `ModuliProblem.RelRepData.hom_ext_mapRep`).
 * An action of a monoid on `𝒫` induces actions on the schemes `𝒫_{E/S}`
   (`ModuliProblem.RelRepData.repAction`, `ModuliProblem.RelRepData.schemeAction`), with trivial
   inertia groups if the action of a group on `𝒫` is free
@@ -112,6 +113,25 @@ theorem hom_ext_universal {a b : Z ⟶ X.baseChangeFunctor.obj (D.rep X)}
     (h' : P.map a.op (D.universal X) = P.map b.op (D.universal X)) : a = b :=
   (D.pairRepresentableBy X).homEquiv.injective <| by
     rw [pairRepresentableBy, tensorRepresentableBy_homEquiv, tensorRepresentableBy_homEquiv, h', h]
+
+/-- Base change along a morphism `t : T ⟶ T'` over the base of `X` pulls the structure classified by
+`k : T' ⟶ D.rep X` back to the structure classified by `t ≫ k`. -/
+theorem map_baseChangeFunctor_map_homEquiv {T T' : Over X.base} (t : T ⟶ T') (k : T' ⟶ D.rep X) :
+    P.map (X.baseChangeFunctor.map t).op ((D.representableBy X).homEquiv k) =
+      (D.representableBy X).homEquiv (t ≫ k) := by
+  rw [← map_baseChangeFunctor_map_universal, ← map_baseChangeFunctor_map_universal,
+    ← Functor.map_comp_apply, ← op_comp, ← Functor.map_comp]
+
+include D in
+/-- If `t : T ⟶ T'` is an epimorphism of schemes over the base of `X = (E/S)`, a `𝒫`-structure on
+the base change of `E` to `T'` is determined by its pull-back to `T`. -/
+theorem map_baseChangeFunctor_map_injective {T T' : Over X.base} (t : T ⟶ T') [Epi t] :
+    Function.Injective (P.map (X.baseChangeFunctor.map t).op) := by
+  intro a b h
+  obtain ⟨k, rfl⟩ := (D.representableBy X).homEquiv.surjective a
+  obtain ⟨l, rfl⟩ := (D.representableBy X).homEquiv.surjective b
+  rw [map_baseChangeFunctor_map_homEquiv, map_baseChangeFunctor_map_homEquiv] at h
+  rw [(cancel_epi t).1 ((D.representableBy X).homEquiv.injective h)]
 
 /-! ### Functoriality in the object of `Ell/B` -/
 
@@ -275,6 +295,35 @@ theorem repBaseChange_mapRep_left (φ : P ⟶ P') (f : X ⟶ Y) :
     D.repBaseChange f ≫ (mapRep D D' φ Y).left = (mapRep D D' φ X).left ≫ D'.repBaseChange f := by
   rw [← universalMap_comp_map_base, universalMap_comp_baseChangeFunctor_map_mapRep,
     map_comp_universalMap_base]
+
+/-- **The morphisms of representing schemes induced by a morphism of moduli problems commute with
+base change**: for an arrow `f : (E'/S') ⟶ (E/S)` of `Ell/B`, the morphism `𝒫_{E'/S'} ⟶ 𝒫'_{E'/S'}`
+is the base change of `𝒫_{E/S} ⟶ 𝒫'_{E/S}` along `𝒫'_{E'/S'} ⟶ 𝒫'_{E/S}`. -/
+theorem isPullback_mapRep_left (φ : P ⟶ P') (f : X ⟶ Y) :
+    IsPullback (D.repBaseChange f) (mapRep D D' φ X).left (mapRep D D' φ Y).left
+      (D'.repBaseChange f) :=
+  .of_bot (by simpa using D.isPullback f) (repBaseChange_mapRep_left φ f) (D'.isPullback f)
+
+/-- **Properties of the morphisms `𝒫_{E/S} ⟶ 𝒫'_{E/S}` are detected by a rigidifier.** Let `𝒬` be a
+moduli problem represented by `U`, with representing morphisms `𝒬_{E/S} ⟶ S` in `W'`. A property `W`
+of morphisms of schemes which is stable under base change and descends along `W'` holds for all the
+morphisms induced by `φ : 𝒫 ⟶ 𝒫'` as soon as it holds for `𝒫_U ⟶ 𝒫'_U`. -/
+theorem forall_mapRep_left_iff_of_representableBy {W W' : MorphismProperty Scheme.{u}}
+    [W.IsStableUnderBaseChange] [W'.IsStableUnderBaseChange] [W.DescendsAlong W'] (φ : P ⟶ P')
+    {U : EllObj B} (R : P''.RepresentableBy U) (hQ : D''.HasProperty W') :
+    (∀ X, W (mapRep D D' φ X).left) ↔ W (mapRep D D' φ U).left := by
+  refine ⟨fun h ↦ h U, fun h X ↦ ?_⟩
+  have sq {Y Z : EllObj B} (f : Y ⟶ Z) := (isPullback_mapRep_left (D := D) (D' := D') φ f).flip
+  -- the universal `𝒬`-structure gives an arrow to `U` from the base change of `X` to `𝒬_X`
+  refine MorphismProperty.of_isPullback_of_descendsAlong (Q := W')
+    (sq (X.baseChangeFunctorHom (D''.rep X))) (W'.of_isPullback (D'.isPullback _).flip ?_)
+    (W.of_isPullback (sq (R.homEquiv.symm (D''.universal X))).flip h)
+  rw [EllObj.baseChangeFunctorHom_base]
+  exact D''.hasProperty_iff.mp hQ X
+
+/-- An isomorphism of moduli problems induces isomorphisms of representing schemes. -/
+instance isIso_mapRep (φ : P ⟶ P') [IsIso φ] (X : EllObj B) : IsIso (mapRep D D' φ X) :=
+  ⟨mapRep D' D (inv φ) X, by simp, by simp⟩
 
 /-- A morphism of relatively representable moduli problems is determined by the morphisms of
 representing schemes which it induces. -/

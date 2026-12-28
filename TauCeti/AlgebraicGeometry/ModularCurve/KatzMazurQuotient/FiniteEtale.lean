@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.FiniteEtale.Quotient
 public import TauCeti.AlgebraicGeometry.ModularCurve.KatzMazurQuotient.Basic
 import Mathlib.CategoryTheory.Sites.SubcanonicalOver
 import TauCeti.AlgebraicGeometry.ModularCurve.Ell.Descent
+import TauCeti.AlgebraicGeometry.ModularCurve.KatzMazurQuotient.UniversalProperty
 import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Descent
 import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Lifts
 import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Sheaf
@@ -385,8 +386,7 @@ include h D in
 relatively representable moduli problem factors uniquely through `ψ : 𝒫 ⟶ 𝒬`. -/
 theorem existsUnique_comp_eq {P'' : ModuliProblem B} (D'' : P''.RelRepData) (φ : P ⟶ P'')
     (hφ : ∀ g : G, (ρ g).asIso.hom ≫ φ = φ) : ∃! χ : Q ⟶ P'', ψ ≫ χ = φ :=
-  existsUnique_comp_eq_of_isCategoricalQuotient_mapRep
-    (D.isCategoricalQuotient_mapRep_fppfQuotient h) D'' φ hφ
+  (h.katzMazurQuotientData D).existsUnique_desc D'' φ hφ
 
 include h D in
 /-- **Structures of the quotient lift after a finite étale covering.** If `𝒬` is the fppf quotient

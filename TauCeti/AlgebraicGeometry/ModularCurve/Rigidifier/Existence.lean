@@ -13,8 +13,8 @@ import TauCeti.CategoryTheory.Yoneda
 /-!
 # Rigidifiers over an arbitrary base
 
-Over every scheme `B` there is a moduli problem over `Ell/B` which is representable, and étale and
-surjective over `Ell/B`
+Over every scheme `B` there is a moduli problem over `Ell/B` which is representable, and étale,
+surjective and quasi-compact over `Ell/B`
 (`TauCeti.AlgebraicGeometry.ModuliProblem.exists_representableBy_etale_surjective`). The naive
 problem `[Γ(N)]` with `N ≥ 3` is such a problem if `N` is invertible on `B`. In general, the problem
 represented by the disjoint union of the moduli schemes of `[Γ(3)]` and `[Γ(4)]` is, since at every
@@ -42,10 +42,10 @@ namespace TauCeti.AlgebraicGeometry.ModuliProblem
 variable (B : Scheme.{u})
 
 /-- **Rigidifiers exist over every base**: there is a moduli problem over `Ell/B` which is
-representable, and étale and surjective over `Ell/B`. -/
+representable, and étale, surjective and quasi-compact over `Ell/B`. -/
 theorem exists_representableBy_etale_surjective :
     ∃ (Q : ModuliProblem B) (U : EllObj B) (D : Q.RelRepData), Nonempty (Q.RepresentableBy U) ∧
-      D.HasProperty @Etale ∧ D.HasProperty @Surjective := by
+      D.HasProperty @Etale ∧ D.HasProperty @Surjective ∧ D.HasProperty @QuasiCompact := by
   let N (i : ULift.{u} Bool) : ℕ := if i.down then 3 else 4
   have h3 (i) : 3 ≤ N i := by dsimp only [N]; split <;> norm_num
   have hN (i) : NeZero (N i) := ⟨by have := h3 i; omega⟩
@@ -54,7 +54,10 @@ theorem exists_representableBy_etale_surjective :
   let R (i) := gammaNaiveRepresentableBy B (h3 i)
   refine ⟨_, _, RelRepData.sigma D R, ⟨.uliftYoneda _⟩,
     RelRepData.hasProperty_sigma R fun _ ↦ hasProperty_etale_gammaNaiveRelRepData,
-    RelRepData.hasProperty_surjective_sigma R fun X s ↦ ?_⟩
+    RelRepData.hasProperty_surjective_sigma R fun X s ↦ ?_,
+    RelRepData.hasProperty_quasiCompact_sigma R fun _ ↦
+      hasProperty_isAffineHom_gammaNaiveRelRepData.mono fun _ _ f (_ : IsAffineHom f) ↦
+        inferInstance⟩
   -- a field in which `3` and `4` both vanish is trivial
   obtain ⟨i, hi⟩ : ∃ i, (N i : X.base.residueField s) ≠ 0 := by
     by_contra! h
