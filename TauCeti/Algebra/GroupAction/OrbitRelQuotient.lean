@@ -69,7 +69,9 @@ equivariant maps and invariant subsets live in
   (`TauCeti.MulAction.map_of_le_orbitRelQuotientSMulEquiv`), and commutes with each action that
   commutes with the action of `G` (`TauCeti.MulAction.orbitRelQuotientSMulEquiv_smul`).
 * `TauCeti.MulAction.orbitRelQuotientLift`: a `G`-invariant map descends to the orbit space,
-  uniquely (`TauCeti.MulAction.eq_orbitRelQuotientLift_iff`). A surjection invariant under a
+  uniquely (`TauCeti.MulAction.eq_orbitRelQuotientLift_iff`). A surjection whose fibres are the
+  orbits identifies the orbit space with its target
+  (`TauCeti.MulAction.exists_equiv_orbitRelQuotient`). A surjection invariant under a
   generating set bounds the number of orbits from below on a finite type
   (`TauCeti.MulAction.card_le_card_orbitRelQuotient_closure_of_surjective`).
 * `TauCeti.MulAction.orbitRelQuotientRec`: a `G`-invariant section of the pullback of a family
@@ -703,6 +705,17 @@ theorem MulAction.orbitRelQuotientLift_prodMk {f' : X → Z}
         (fun g x ↦ Prod.ext (hf g x) (hf' g x)) =
       fun q ↦ (MulAction.orbitRelQuotientLift f hf q, MulAction.orbitRelQuotientLift f' hf' q) :=
   funext fun q ↦ Quotient.inductionOn q fun _ ↦ rfl
+
+/-- If a surjective map `f` identifies the same elements as the orbits of an action, the orbits
+are identified with the target of `f`. -/
+@[to_additive AddAction.exists_equiv_orbitRelQuotient
+  /-- If a surjective map `f` identifies the same elements as the orbits of an additive action, the
+orbits are identified with the target of `f`. -/]
+theorem MulAction.exists_equiv_orbitRelQuotient
+    (hf : ∀ x y, MulAction.orbitRel G X x y ↔ f x = f y) (hsurj : Function.Surjective f) :
+    ∃ e : MulAction.orbitRel.Quotient G X ≃ Y, ∀ x, e (Quotient.mk _ x) = f x :=
+  ⟨(Quotient.congrRight fun x y ↦ (hf x y).trans Setoid.ker_def.symm).trans
+    (Setoid.quotientKerEquivOfSurjective f hsurj), fun _ ↦ rfl⟩
 
 /-- **Counting orbits by an invariant surjection.** If a surjection `f : X → Y` is invariant under
 each element of a set `S ⊆ G`, then `Y` has at most as many points as `X` has orbits under the

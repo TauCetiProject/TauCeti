@@ -139,6 +139,7 @@ theorem card_parts_fibrePartition (f : α → ι) :
 
 /-- A map has the partition into singletons as its fibre partition exactly when it is
 injective. -/
+@[simp]
 theorem fibrePartition_eq_bot_iff {f : α → ι} : fibrePartition f = ⊥ ↔ Function.Injective f := by
   refine ⟨fun h a b hab => ?_, fun hf => Finpartition.ext_of_part fun a ha => ?_⟩
   · have hb : b ∈ (fibrePartition f).part a := by
