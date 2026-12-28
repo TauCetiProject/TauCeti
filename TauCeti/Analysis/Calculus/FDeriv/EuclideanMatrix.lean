@@ -50,7 +50,7 @@ Jacobian enters coefficient formulas after a change of variables.
   (`TauCeti.derivMatrix_zero_of_not_differentiableAt`).
 * `TauCeti.det_derivMatrix`: the determinant of `derivMatrix F t` equals `(fderiv ℝ F t).det`.
 * `TauCeti.det_fderiv_toLp_sum_mul`: the Jacobian determinant of a map whose components are linear
-  combinations `∑ k, a i k * φ i k s` of differentiable functions.
+  combinations of differentiable functions.
 * `TauCeti.fderiv_derivMatrix_symm`: symmetry of the mixed partials of `F`: the derivative of
   `fun y => derivMatrix F y r j₁` in direction `j₂` equals that of
   `fun y => derivMatrix F y r j₂` in direction `j₁`.
@@ -173,9 +173,9 @@ theorem det_derivMatrix (F : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (
     (Matrix.of (derivMatrix F t)).det = (fderiv ℝ F t).det := by
   rw [of_derivMatrix_eq_toMatrix, LinearMap.det_toMatrix]
 
-/-- The Jacobian determinant of the map `s ↦ (∑ k, a i k * φ i k s)ᵢ` at a point `t` where the
-functions `φ i k` are differentiable: the determinant of the matrix `(∑ k, a i k * ∂ⱼ φ i k (t))ᵢⱼ`.
-The number of functions may depend on the row `i`. -/
+/-- The Jacobian determinant of a map whose `i`-th component is the linear combination
+`∑ k, a i k * φ i k` of functions differentiable at `t` is the determinant of the matrix with
+entries `∑ k, a i k * ∂ⱼ φ i k (t)`. -/
 theorem det_fderiv_toLp_sum_mul {ι : Fin n → Type*} [∀ i, Fintype (ι i)]
     {φ : ∀ i, ι i → EuclideanSpace ℝ (Fin n) → ℝ} {t : EuclideanSpace ℝ (Fin n)}
     (hφ : ∀ i k, DifferentiableAt ℝ (φ i k) t) (a : ∀ i, ι i → ℝ) :

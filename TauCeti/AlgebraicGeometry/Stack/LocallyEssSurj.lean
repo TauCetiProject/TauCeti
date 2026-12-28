@@ -71,18 +71,15 @@ private lemma exists_fiber_of_surjective (g : Y' ⟶ Y)
   let q : Spec (CommRingCat.of (T.residueField t)) ⟶ T := T.fromSpecResidueField t
   let x : Y.FieldValuedObject :=
     ⟨T.residueField t, (Y.map q.op.toLoc).toFunctor.obj z⟩
-  obtain ⟨p, hp⟩ := hs x.toPoint
-  obtain ⟨x', rfl⟩ := FieldValuedObject.toPoint_surjective _ p
-  rw [pointSetMap_toPoint, FieldValuedObject.toPoint_eq_iff] at hp
-  obtain ⟨L, _, i, j, ⟨e⟩⟩ := FieldValuedObject.related_iff.1 hp
+  obtain ⟨L, _, j, x', ⟨e⟩⟩ :=
+    (toPoint_mem_range_pointSetMap_iff_exists_essImage g x).mp (hs x.toPoint)
   let ℓ : Spec (CommRingCat.of L) ⟶ T := Spec.map (CommRingCat.ofHom j) ≫ q
   -- An object of the 2-fibre product over `Spec L` is by definition one of a categorical pullback.
-  refine ⟨L, inferInstance, ℓ, ⟨⟨⟨ℓ⟩⟩, x'.restrict i, ?_⟩, rfl, ?_⟩
+  refine ⟨L, inferInstance, ℓ, ⟨⟨⟨ℓ⟩⟩, x', ?_⟩, rfl, ?_⟩
   · -- The morphism `h_T ⟶ Y` given by `z` sends `ℓ` to the pullback of `z` along `ℓ`.
     rw [Pseudofunctor.yonedaPullbackObj_app]
     exact eqToIso (Pseudofunctor.yonedaPullbackApp_toFunctor_obj _ _ _ _ _) ≪≫
-      Y.compIso q.op (Spec.map (CommRingCat.ofHom j)).op ℓ.op rfl z ≪≫ e.symm ≪≫
-        (g.naturalityObjIso (Spec.map (CommRingCat.ofHom i)).op.toLoc x'.obj).symm
+      Y.compIso q.op (Spec.map (CommRingCat.ofHom j)).op ℓ.op rfl z ≪≫ e.symm
   · have h : ℓ default ∈ Set.range q := ⟨_, (Scheme.Hom.comp_apply _ _ _).symm⟩
     rw [T.range_fromSpecResidueField] at h
     rw [Set.range_unique, Set.mem_singleton_iff.1 h]

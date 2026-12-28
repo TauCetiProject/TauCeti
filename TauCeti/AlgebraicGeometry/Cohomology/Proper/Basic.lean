@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Cohomology.Proper.Induction
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import TauCeti.AlgebraicGeometry.Cohomology.Module.Base
 public import TauCeti.AlgebraicGeometry.LineBundle.Basic
+public import TauCeti.AlgebraicGeometry.Modules.Linear
 public import TauCeti.AlgebraicGeometry.Restrict
 import TauCeti.AlgebraicGeometry.Chow
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.RelativeProjective
@@ -40,6 +41,8 @@ comparisons for Noetherian induction.
   finite-dimensional, and the arithmetic genus `X.genus K = dim_K H¹(X, 𝒪_X)` is defined.
 * `AlgebraicGeometry.Scheme.Modules.finite_baseRingToGlobalSections_of_isProper`: in degree zero,
   the ring of global functions of such a scheme is finite over the base ring.
+* `AlgebraicGeometry.Scheme.Modules.moduleFinite_hom_of_isProper`: the morphisms between two
+  coherent sheaves form a finite module over the base ring.
 * `AlgebraicGeometry.Scheme.Modules.finite_hom_of_isProper`: over a finite ring, there are finitely
   many morphisms between two coherent sheaves.
 * `AlgebraicGeometry.Scheme.Modules.finrank_cohomology_zero_pos_iff_of_isProper`: over a field, a
@@ -132,18 +135,21 @@ theorem finite_baseRingToGlobalSections_of_isProper :
   rwa [RingHom.algebraMap_toAlgebra, Scheme.baseRingToStructurePresheaf_app_top,
     CommRingCat.hom_ofHom] at hfin
 
-/-- **Finite Hom sets.** On a scheme proper over a finite ring, for instance over a finite field,
-there are only finitely many morphisms between two coherent sheaves: they are the global sections of
-the coherent sheaf `𝓗om(M, N)`. -/
-theorem finite_hom_of_isProper (R : Type u) [CommRing R] [Finite R] {X : Scheme.{u}}
-    [X.Over (Spec (.of R))] [IsProper (X ↘ Spec (.of R))] (M N : X.Modules)
-    [M.IsFinitePresentation] [N.IsFinitePresentation] : Finite (M ⟶ N) := by
+/-- The morphisms between two coherent sheaves on a proper scheme over a Noetherian ring `R` form a
+finite `R`-module: they are the global sections of the coherent sheaf `𝓗om(M, N)`. -/
+theorem moduleFinite_hom_of_isProper (M N : X.Modules) [M.IsFinitePresentation]
+    [N.IsFinitePresentation] : Module.Finite R (M ⟶ N) := by
   have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of R))
   have := finite_cohomology_of_isProper R ((ihom M).obj N) 0
-  have : Finite (Cohomology ((ihom M).obj N) 0) := Module.finite_of_finite R
-  exact Finite.of_equiv _ ((cohomologyZeroEquiv _).toEquiv.trans
-    (((ihom M).obj N).unitHomEquivTop.symm.trans
-      (MonoidalClosed.curryHomEquiv' (C := X.Modules) (X := M) (Y := N)).symm))
+  exact Module.Finite.equiv (homLinearEquivCohomologyZeroIhom R M N).symm
+
+/-- **Finite Hom sets.** On a scheme proper over a finite ring, for instance over a finite field,
+there are only finitely many morphisms between two coherent sheaves. -/
+theorem finite_hom_of_isProper (R : Type u) [CommRing R] [Finite R] {X : Scheme.{u}}
+    [X.Over (Spec (.of R))] [IsProper (X ↘ Spec (.of R))] (M N : X.Modules)
+    [M.IsFinitePresentation] [N.IsFinitePresentation] : Finite (M ⟶ N) :=
+  have := moduleFinite_hom_of_isProper R M N
+  Module.finite_of_finite R
 
 /-- On a scheme proper over a field `K`, a coherent module has positive-dimensional zeroth
 cohomology over `K` exactly when it has a nonzero global section. -/

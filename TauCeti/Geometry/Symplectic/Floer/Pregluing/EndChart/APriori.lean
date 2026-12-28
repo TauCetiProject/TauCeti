@@ -96,8 +96,7 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
 /-- The decay of Floer necks of small energy near an orbit `y`
 (`exists_pos_forall_norm_sub_add_norm_fderiv_sub_smulRight_le_mul_exp_min`) for maps `w_k` which
 solve the Floer equation of `(J, H)` beyond the height `R₁`, on every window `[a, b]` beyond `R₁`.
-The bound is stated at every rate `κ' ≤ κ` and every distance `0 ≤ d ≤ min (s - a) (b - s)`, with
-a nonnegative constant. -/
+The bound is stated at every distance `d ≤ min (s - a) (b - s)`. -/
 private theorem exists_pos_forall_norm_sub_add_le_mul_exp_of_halfCylinder {ι : Type*}
     (hH : ContDiff ℝ 3 (uncurry H)) (hHper : Periodic H 1) (hW : IsOpen W)
     (hJ : ContDiffOn ℝ 2 (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap) W)
@@ -111,26 +110,24 @@ private theorem exists_pos_forall_norm_sub_add_le_mul_exp_of_halfCylinder {ι : 
     (hwK : ∀ k, ∀ ζ : ℝ × ℝ, R₁ < ζ.1 → w k ζ ∈ K)
     (hwF : ∀ k, ∀ ζ : ℝ × ℝ, R₁ < ζ.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
       (J ζ.2 (w k ζ)) (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun z ↦ H z.2) (w k) ζ : ℝ × ℝ →ₗ[ℝ] V)) :
-    ∃ δ > 0, ∃ ρ > 0, ∃ κ > 0, ∃ C ≥ 0, ∀ k a b, R₁ < a →
+    ∃ δ > 0, ∃ ρ > 0, ∃ κ > 0, ∃ C, ∀ k a b, R₁ < a →
       (∀ z ∈ Icc a b ×ˢ Icc 0 1, ‖w k z - y z.2‖ ≤ δ) →
       ∫ z in Icc a b ×ˢ Icc 0 1,
         ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) (w k) z ≤ δ →
-      ∀ s ∈ Icc (a + ρ) (b - ρ), ∀ κ' ≤ κ, ∀ d, 0 ≤ d → d ≤ min (s - a) (b - s) →
+      ∀ s ∈ Icc (a + ρ) (b - ρ), ∀ d ≤ min (s - a) (b - s),
         ∀ t ∈ Icc (0 : ℝ) 1, ‖w k (s, t) - y t‖ +
           ‖fderiv ℝ (w k) (s, t) -
             (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (y t))‖ ≤
-              C * exp (-(κ' * d)) := by
+              C * exp (-(κ * d)) := by
   obtain ⟨δ, hδ, ρ, hρ, κ, hκ, C, hdec⟩ :=
     exists_pos_forall_norm_sub_add_norm_fderiv_sub_smulRight_le_mul_exp_min hH hHper hW hJ hJper
       hK hKW hJt hy hy1 hnd
-  refine ⟨δ, hδ, ρ, hρ, κ, hκ, max C 0, le_max_right _ _,
-    fun k a b ha hclose hE s hs κ' hκ' d hd₀ hd t ht ↦ ?_⟩
-  refine (hdec (isOpen_lt continuous_const continuous_fst) (hw k)
+  refine ⟨δ, hδ, ρ, hρ, κ, hκ, max C 0, fun k a b ha hclose hE s hs d hd t ht ↦ ?_⟩
+  exact (hdec (isOpen_lt continuous_const continuous_fst) (hw k)
     (fun ζ hζ ↦ ha.trans_le hζ.1.1) (fun σ hσ ↦ hwper k σ (ha.trans_le hσ.1))
     (fun σ hσ τ ↦ hwK k (σ, τ) (ha.trans_le hσ.1))
-    (fun z hz ↦ hwF k z (ha.trans_le hz.1.1)) hclose hE s hs t ht).trans ?_
-  exact mul_le_mul (le_max_left _ _)
-    (exp_le_exp.2 (neg_le_neg (mul_le_mul hκ' hd hd₀ hκ.le))) (exp_pos _).le (le_max_right _ _)
+    (fun z hz ↦ hwF k z (ha.trans_le hz.1.1)) hclose hE s hs t ht).trans
+    (mul_exp_neg_mul_le_max_mul_exp_neg_mul hκ.le hd)
 
 /-- **Uniform bounds along an end.** Let `H` be a `C³` Hamiltonian of period one in time and
 `J_t(y)` a family of almost complex structures of period one, `C²` on an open set `W ⊇ ℝ × K` and
@@ -169,7 +166,7 @@ theorem exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_halfC
         ‖fderiv ℝ (w k) (s, t) -
           (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (y t))‖ ≤
             C * exp (-(κ * (s - c k))) := by
-  obtain ⟨δ, hδ, ρ, hρ, κ, hκ, C, -, hdec⟩ :=
+  obtain ⟨δ, hδ, ρ, hρ, κ, hκ, C, hdec⟩ :=
     exists_pos_forall_norm_sub_add_le_mul_exp_of_halfCylinder hH hHper hW hJ hJper hK hKW hJt hy
       hy1 hnd hw hwper hwK hwF
   obtain ⟨T, hT, hTR⟩ := ((hend δ hδ).and (eventually_gt_atTop (max R₁ 0))).exists
@@ -180,7 +177,7 @@ theorem exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_halfC
   -- ends.
   filter_upwards [hT, hc] with k hk hck s hs t ht
   have h := hdec k _ _ (by linarith) (hk (2 * s - (c k + T))).1 (hk _).2 s
-    ⟨by linarith, by linarith⟩ κ le_rfl (s - c k - T) (by linarith)
+    ⟨by linarith, by linarith⟩ (s - c k - T)
     (le_min (by linarith) (by linarith)) t ht
   rwa [exp_neg_mul_sub, ← mul_assoc] at h
 
@@ -236,33 +233,30 @@ theorem exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_halfC
           ‖fderiv ℝ (w k) (s, t) -
             (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (xp t))‖ ≤
               C * exp (-(κ * (s - 2 * R k)))) := by
-  -- The decay of necks of small energy near `x` on windows of the end, and the bound beyond the
-  -- neck from the end bound with offset `2 R_k`.
-  obtain ⟨δx, hδx, ρx, hρx, κx, hκx, Cx, -, hdx⟩ :=
-    exists_pos_forall_norm_sub_add_le_mul_exp_of_halfCylinder hH hHper hW hJ hJper hK hKW hJt hx
-      hx1 hnd hw hwper hwK hwF
+  -- The bound on the neck from thinness on the windows `[T, 2 R_k - T]` beyond `R₁`, and the bound
+  -- beyond the neck from the end bound with offset `2 R_k`.
+  obtain ⟨Cx, κx, hκx, ρx, hρx, hnear⟩ :=
+    exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_thin hH hHper hW hJ hJper hK
+      hKW hJt hx hx1 hnd (c := R) (R := R) (fun _ ↦ isOpen_Ioi (a := R₁))
+      (.of_forall fun k ↦ (hw k).mono fun _ hζ ↦ hζ.1) (.of_forall hwper)
+      (.of_forall fun k s hs t ↦ hwK k (s, t) hs) (.of_forall fun k z hz ↦ hwF k z hz.1)
+      fun δ hδ ↦ by
+        obtain ⟨T, hT, hTR⟩ := ((hneck δ hδ).and (eventually_gt_atTop R₁)).exists
+        refine ⟨T, hT.mono fun k hk ↦ ?_⟩
+        simp only [sub_sub_cancel, ← add_sub_assoc, ← two_mul]
+        exact ⟨fun σ hσ ↦ hTR.trans_le hσ.1, hk⟩
   obtain ⟨Cp, κp, hκp, ρp, hρp, hfar⟩ :=
     exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_halfCylinder_end
       hH hHper hW hJ hJper hK hKW hJt hxp hxp1 hndp (hR.mono fun k hk ↦ by linarith) hw hwper
       hwK hwF hendp
-  obtain ⟨Tx, hTx, hTxR⟩ := ((hneck δx hδx).and (eventually_gt_atTop (max R₁ 0))).exists
-  have hR₁ := le_max_left R₁ 0
-  have h₀ := le_max_right R₁ 0
-  set κ := min κx κp
-  set C := max (Cx * exp (κ * Tx)) (max Cp 0)
-  refine ⟨C, κ, lt_min hκx hκp, max (Tx + ρx) ρp, le_max_of_le_left (by linarith), ?_, ?_⟩
-  · -- On the neck, the window `[T, 2 R_k - T]`, at distance `R_k - |s - R_k| - T` from `s`.
-    filter_upwards [hTx] with k ⟨hclose, hE⟩ s hs t ht
-    have hρ := le_max_left (Tx + ρx) ρp
-    have habs₁ := neg_abs_le (s - R k)
-    have habs₂ := le_abs_self (s - R k)
-    have h := hdx k _ _ (by linarith) hclose hE s ⟨by linarith, by linarith⟩ κ (min_le_left _ _)
-      (R k - |s - R k| - Tx) (by linarith) (le_min (by linarith) (by linarith)) t ht
-    rw [exp_neg_mul_sub, ← mul_assoc] at h
-    exact h.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (exp_pos _).le)
-  · -- Beyond the neck, at the smaller rate and the larger constant.
-    filter_upwards [hfar] with k hk s hs t ht
-    have hρ := le_max_right (Tx + ρx) ρp
+  -- Both hold at the smaller rate and with the larger constant.
+  refine ⟨max Cx (max Cp 0), min κx κp, lt_min hκx hκp, max ρx ρp, le_max_of_le_left hρx, ?_, ?_⟩
+  · filter_upwards [hnear] with k hk s hs t ht
+    have hρ := le_max_left ρx ρp
+    exact (hk s (by linarith) t ht).trans (mul_exp_neg_mul_le_mul_exp_neg_mul (le_max_left _ _)
+      ((le_max_right _ _).trans (le_max_right _ _)) (min_le_left _ _) (by linarith))
+  · filter_upwards [hfar] with k hk s hs t ht
+    have hρ := le_max_right ρx ρp
     exact (hk s (by linarith) t ht).trans (mul_exp_neg_mul_le_mul_exp_neg_mul
       ((le_max_left _ _).trans (le_max_right _ _)) ((le_max_right _ _).trans (le_max_right _ _))
       (min_le_right _ _) (by linarith))

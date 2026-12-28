@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Enumerative.TransitionCount
 public import TauCeti.Probability.ConditionalProbability
-public import TauCeti.Probability.Process.MarkovChain
+public import TauCeti.Probability.Process.Markov.Chain
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 -- Non-public: null-measurability of a prefix event is used only inside a proof.
 import TauCeti.Probability.Process.Cylinder
