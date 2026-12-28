@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.CStarAlgebra.Classes
 public import Mathlib.Topology.ContinuousMap.ZeroAtInftyUnitization
 public import TauCeti.Analysis.Matrix.BottProjection
 public import TauCeti.LinearAlgebra.Matrix.ProjectionMonoid.Unitization.Basic
-public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Star
 import TauCeti.LinearAlgebra.Matrix.ProjectionMonoid.Order
 
 /-!
