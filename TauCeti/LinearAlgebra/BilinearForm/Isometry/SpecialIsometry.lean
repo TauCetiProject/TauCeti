@@ -13,6 +13,7 @@ import TauCeti.GroupTheory.Subgroup.InvertingInvolution
 import TauCeti.LinearAlgebra.Charpoly.FinrankTwo
 import TauCeti.LinearAlgebra.Charpoly.Trace
 import TauCeti.LinearAlgebra.Determinant.Basic
+import TauCeti.LinearAlgebra.End.Adjugate
 import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Polar.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Reflection
 import TauCeti.LinearAlgebra.QuadraticForm.Radical
@@ -151,11 +152,8 @@ theorem mul_self_eq_one_of_finrank_eq_two (h2 : (2 : K) ≠ 0) (hnd : B.Nondegen
     rw [mul_one, mul_one, trace_one, hdet, htr, hV] at this
     push_cast at this
     exact (mul_eq_zero_iff_left h2).mp (by linear_combination -this)
-  have hCH := aeval_self_charpoly f
-  rw [charpoly_of_finrank_eq_two hV, ht, hdet] at hCH
   have hff : f * f = 1 := by
-    rw [← sub_eq_zero]
-    simpa [sq, sub_eq_add_neg] using hCH
+    simpa [ht, hdet] using trace_smul_one_sub_mul_self_of_finrank_eq_two hV f
   exact Subtype.ext (LinearEquiv.ext fun x ↦ LinearMap.congr_fun hff x)
 
 omit [FiniteDimensional K V] in
