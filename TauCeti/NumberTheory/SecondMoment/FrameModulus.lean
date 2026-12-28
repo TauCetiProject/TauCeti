@@ -187,24 +187,34 @@ theorem genIndex_algebraMap_le_discriminantBound_sq {x : E}
     _ = (S.b ^ (2 * (ϱ + 1) ^ 3)) ^ Fintype.card (InfinitePlace E) := by
         rw [Finset.prod_const, Finset.card_univ]
 
+/-- Shared archimedean estimate for the modulus index bounds: if `x ∈ E` satisfies
+`v x ≤ b ^ (270 (ϱ + 1) ^ 2)` at every infinite place `v`, then the generalised index of `M · x`
+is at most `S.discriminantBound ^ 2 = b ^ (2 (ϱ + 1) ^ 3 f)`. -/
+private theorem genIndex_algebraMap_M_mul_le_discriminantBound_sq_of_le {x : E}
+    (hx : ∀ v : InfinitePlace E, v x ≤ S.b ^ (270 * (ϱ + 1) ^ 2)) :
+    (genIndex E (algebraMap E 𝔸ᶠ[E] ((S.M : E) * x)) : ℝ) ≤ S.discriminantBound ^ 2 := by
+  have hb : 1 ≤ S.b := by linarith [S.thousand_le_b]
+  have hexp : 23 * 2 + 270 * (ϱ + 1) ^ 2 * 2 ≤ 2 * (ϱ + 1) ^ 3 := by
+    have hϱ := S.ten_pow_five_le
+    nlinarith [pow_pos (Nat.succ_pos ϱ) 2]
+  refine S.genIndex_algebraMap_le_discriminantBound_sq fun v ↦ ?_
+  calc v ((S.M : E) * x) ^ 2
+      = (S.M : ℝ) ^ 2 * v x ^ 2 := by simp [map_mul, mul_pow]
+    _ ≤ (S.b ^ 23) ^ 2 * (S.b ^ (270 * (ϱ + 1) ^ 2)) ^ 2 :=
+        mul_le_mul (pow_le_pow_left₀ (Nat.cast_nonneg _) S.M_mem_Icc.2 2)
+          (pow_le_pow_left₀ (apply_nonneg v x) (hx v) 2) (sq_nonneg _) (by positivity)
+    _ ≤ S.b ^ (2 * (ϱ + 1) ^ 3) := by
+        rw [← pow_mul, ← pow_mul, ← pow_add]
+        exact pow_le_pow_right₀ hb hexp
+
 /-- If `δ ∈ E` satisfies `v δ ^ 2 ≤ b ^ (270 (ϱ + 1) ^ 2)` at every infinite place `v`, then the
 generalised index of `M · δ` is at most `S.discriminantBound ^ 2 = b ^ (2 (ϱ + 1) ^ 3 f)`. -/
 theorem genIndex_algebraMap_M_mul_le_discriminantBound_sq {δ : E}
     (hδ : ∀ v : InfinitePlace E, v δ ^ 2 ≤ S.b ^ (270 * (ϱ + 1) ^ 2)) :
     (genIndex E (algebraMap E 𝔸ᶠ[E] ((S.M : E) * δ)) : ℝ) ≤ S.discriminantBound ^ 2 := by
   have hb : 1 ≤ S.b := by linarith [S.thousand_le_b]
-  have hexp : 23 * 2 + 270 * (ϱ + 1) ^ 2 ≤ 2 * (ϱ + 1) ^ 3 := by
-    have hϱ := S.ten_pow_five_le
-    nlinarith [pow_pos (Nat.succ_pos ϱ) 2]
-  refine S.genIndex_algebraMap_le_discriminantBound_sq fun v ↦ ?_
-  calc v ((S.M : E) * δ) ^ 2
-      = (S.M : ℝ) ^ 2 * v δ ^ 2 := by simp [map_mul, mul_pow]
-    _ ≤ (S.b ^ 23) ^ 2 * S.b ^ (270 * (ϱ + 1) ^ 2) :=
-        mul_le_mul (pow_le_pow_left₀ (Nat.cast_nonneg _) S.M_mem_Icc.2 2) (hδ v)
-          (sq_nonneg _) (by positivity)
-    _ ≤ S.b ^ (2 * (ϱ + 1) ^ 3) := by
-        rw [← pow_mul, ← pow_add]
-        exact pow_le_pow_right₀ hb hexp
+  refine S.genIndex_algebraMap_M_mul_le_discriminantBound_sq_of_le fun v ↦ ?_
+  nlinarith [hδ v, sq_nonneg (v δ - 1), one_le_pow₀ hb (n := 270 * (ϱ + 1) ^ 2)]
 
 /-- If the `j`-th leading principal minor `δ` of `Z` satisfies `v δ ^ 2 ≤ b ^ (270 (ϱ + 1) ^ 2)`
 at every infinite place `v`, then the generalised index of `S.frameModulus j Z` is at most
@@ -214,23 +224,13 @@ theorem genIndex_algebraMap_frameModulus_le_discriminantBound_sq {j : Fin (ϱ + 
     (hminor : ∀ v : InfinitePlace E,
       v (Z.leadingBlock j j.is_le).det ^ 2 ≤ S.b ^ (270 * (ϱ + 1) ^ 2)) :
     (genIndex E (algebraMap E 𝔸ᶠ[E] (S.frameModulus j Z)) : ℝ) ≤ S.discriminantBound ^ 2 := by
-  have hb : 1 ≤ S.b := by linarith [S.thousand_le_b]
-  have hexp : 23 * 2 + 270 * (ϱ + 1) ^ 2 * 2 ≤ 2 * (ϱ + 1) ^ 3 := by
-    have hϱ := S.ten_pow_five_le
-    nlinarith [pow_pos (Nat.succ_pos ϱ) 2]
-  refine S.genIndex_algebraMap_le_discriminantBound_sq fun v ↦ ?_
   rw [frameModulus_eq_mul_mul_star]
   set δ := (Z.leadingBlock j j.is_le).det
-  have hv : v ((S.M : E) * (δ * star δ)) = (S.M : ℝ) * v δ ^ 2 := by
+  refine S.genIndex_algebraMap_M_mul_le_discriminantBound_sq_of_le fun v ↦ ?_
+  have hv : v (δ * star δ) = v δ ^ 2 := by
     simp [map_mul, sq, IsCMField.infinitePlace_complexConj, IsCMField.star_eq_complexConj]
-  calc v ((S.M : E) * (δ * star δ)) ^ 2
-      = ((S.M : ℝ) * v δ ^ 2) ^ 2 := by rw [hv]
-    _ ≤ (S.b ^ 23 * S.b ^ (270 * (ϱ + 1) ^ 2)) ^ 2 :=
-        pow_le_pow_left₀ (by positivity)
-          (mul_le_mul S.M_mem_Icc.2 (hminor v) (sq_nonneg _) (by positivity)) 2
-    _ ≤ S.b ^ (2 * (ϱ + 1) ^ 3) := by
-        rw [mul_pow, ← pow_mul, ← pow_mul, ← pow_add]
-        exact pow_le_pow_right₀ hb hexp
+  rw [hv]
+  exact hminor v
 
 /-! ### Counting bounds for integral matrices and the three-round budget -/
 
