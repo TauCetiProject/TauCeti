@@ -53,8 +53,12 @@ smooth differential forms:
   `SmoothAlmostComplexStructure.alternatingFormEquiv_symm_neg_realAlternatingDerivation_two`:
   fibrewise bivector formulas for `J.kahlerTwoForm` and
   `-J.toEndomorphism.realAlternatingDerivation`.
+* `TauCeti.SmoothAlmostComplexStructure.kahlerTwoForm_ne_zero`: the Kähler two-form is nonzero on
+  a nonempty manifold modelled on a nonzero space.
 * `TauCeti.SmoothAlmostComplexStructure.inner_almostComplexStructureAt_almostComplexStructureAt`:
   fibrewise orthogonality of `J.almostComplexStructureAt x` for an orthogonal `J`.
+* `TauCeti.SmoothAlmostComplexStructure.norm_apply`: an orthogonal `J` preserves the norms of
+  tangent vectors.
 * `TauCeti.SmoothAlmostComplexStructure.IsCompatibleOrientation.exists_frame` and
   `TauCeti.SmoothAlmostComplexStructure.IsCompatibleOrientation.inner_apply_apply`: fibrewise
   unitary frames and orthogonality for metric- and orientation-compatible smooth almost complex
@@ -267,6 +271,18 @@ theorem kahlerTwoForm_apply_two (J : SmoothAlmostComplexStructure I M)
   rw [kahlerTwoForm_apply, alternatingFormEquiv_apply,
     AlmostComplexStructure.inner_kahlerForm_ιMulti hJ', almostComplexStructureAt_apply]
 
+/-- **The Kähler two-form is nonzero** on a nonempty manifold modelled on a nonzero space, since
+`ω_x(u, J_x u) = ‖u‖²`. -/
+theorem kahlerTwoForm_ne_zero [Nonempty M] [Nontrivial E] (J : SmoothAlmostComplexStructure I M)
+    (hJ : ∀ (x : M) (u w : TangentSpace I x), ⟪J x u, J x w⟫ = ⟪u, w⟫) :
+    J.kahlerTwoForm hJ ≠ 0 := by
+  obtain ⟨x⟩ := ‹Nonempty M›
+  obtain ⟨u, hu⟩ := exists_ne (0 : E)
+  intro h
+  have hω := (J.kahlerTwoForm_apply_two hJ x u (J x u)).trans (hJ x u u)
+  rw [h, ZeroMemClass.coe_zero, Pi.zero_apply, zero_apply] at hω
+  exact (inner_self_ne_zero (𝕜 := ℝ) (E := TangentSpace I x)).2 hu hω.symm
+
 end SmoothKahler
 
 section Isometry
@@ -286,6 +302,15 @@ theorem tangentLinearIsometryEquiv_apply (J : SmoothAlmostComplexStructure I M)
     (hJ : ∀ (x : M) (u v : TangentSpace I x), ⟪J x u, J x v⟫ = ⟪u, v⟫) (x : M)
     (v : TangentSpace I x) : J.tangentLinearIsometryEquiv hJ x v = J x v := by
   simp [tangentLinearIsometryEquiv]
+
+omit [FiniteDimensional ℝ E] in
+/-- A fibrewise orthogonal smooth almost complex structure preserves the norms of tangent
+vectors. -/
+@[simp]
+theorem norm_apply (J : SmoothAlmostComplexStructure I M)
+    (hJ : ∀ (x : M) (u v : TangentSpace I x), ⟪J x u, J x v⟫ = ⟪u, v⟫) (x : M)
+    (v : TangentSpace I x) : ‖J x v‖ = ‖v‖ := by
+  simpa using (J.tangentLinearIsometryEquiv hJ x).norm_map v
 
 omit [FiniteDimensional ℝ E] in
 /-- The isometries of an orthogonal almost complex structure square to `-1`. -/

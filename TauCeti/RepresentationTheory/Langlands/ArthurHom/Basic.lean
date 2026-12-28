@@ -451,10 +451,10 @@ theorem cocharacter_comp {W' : Type*} [Monoid W'] (ψ : ArthurHom W H) (f : W' �
 /-- The cocharacter of an Arthur homomorphism trivial on `SL₂` is trivial. -/
 @[simp]
 theorem cocharacter_ofWeil (φ : W →* WithConv (H →ₐ[k] k)) :
-    (ofWeil φ).cocharacter = (Bialgebra.unitBialgHom k _).comp (Bialgebra.counitBialgHom k H) := by
+    (ofWeil φ).cocharacter = trivialCocharacter k H := by
   refine BialgHom.ext fun x ↦ ?_
-  rw [cocharacter_def, sl2_ofWeil, CommHopfAlgCat.hom_ofHom, BialgHom.comp_apply,
-    BialgHom.comp_apply, BialgHom.comp_apply, Bialgebra.unitBialgHom_apply,
+  rw [cocharacter_def, sl2_ofWeil, CommHopfAlgCat.hom_ofHom, trivialCocharacter_def,
+    BialgHom.comp_apply, BialgHom.comp_apply, BialgHom.comp_apply, Bialgebra.unitBialgHom_apply,
     Bialgebra.unitBialgHom_apply, AlgHomClass.commutes]
 
 /-- The cocharacter of the Arthur homomorphism of `s : SL₂ → G` is the restriction of `s`. -/

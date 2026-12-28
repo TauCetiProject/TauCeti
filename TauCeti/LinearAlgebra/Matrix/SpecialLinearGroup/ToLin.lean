@@ -5,13 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.SpecialLinearGroup
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Diagonal.Basic
 
 /-!
 # The action of the special linear group on vectors
 
 Mathlib's `Matrix.SpecialLinearGroup.toLin'` lets `SL_n(R)` act on `n → R` by linear automorphisms.
-This file records how that action changes under a ring homomorphism `R → S`, and that on `R²`
+Mathlib's `Matrix.SpecialLinearGroup.toLin'_equiv` identifies `SL_n(R)` with the special linear
+group of the module `n → R`, and this file records that it is the same action by multiplication of
+vectors. It also records how the action changes under a ring homomorphism `R → S`, and that on `R²`
 the endomorphism `Matrix.SpecialLinearGroup.conjDiagonal d` of `SL₂(R)` becomes conjugation by the
 linear automorphism `diag(1, d)`.
 
@@ -25,6 +28,7 @@ linear automorphism `diag(1, d)`.
   action on vectors.
 * `Matrix.SpecialLinearGroup.generalLinearEquiv_toLin_toGL`: the action of `SL_n(R)` on vectors is
   that of its image in `GL_n(R)`.
+* `Matrix.SpecialLinearGroup.toLin'_equiv_apply`: `toLin'_equiv A` is the map `v ↦ A *ᵥ v`.
 * `Matrix.SpecialLinearGroup.toLin'_conjDiagonal`: `conjDiagonal d` is conjugation by `diag(1, d)`.
 -/
 
@@ -50,6 +54,13 @@ theorem generalLinearEquiv_toLin_toGL {R : Type*} [CommRing R] {n : Type*} [Fint
   LinearEquiv.toLinearMap_injective <| by
     rw [toLin'_to_linearMap, LinearMap.GeneralLinearGroup.generalLinearEquiv_to_linearMap,
       GeneralLinearGroup.coe_toLin, coe_GL_coe_matrix]
+
+/-- The isomorphism from `SL(n, R)` to the special linear group of `n → R` sends `A` to the map
+`v ↦ A *ᵥ v`. -/
+@[simp]
+theorem toLin'_equiv_apply {R : Type*} [CommRing R] {n : Type*} [Fintype n] [DecidableEq n]
+    (A : SpecialLinearGroup n R) (v : n → R) : toLin'_equiv A v = A.val *ᵥ v :=
+  toLin'_apply A v
 
 end Matrix.SpecialLinearGroup
 

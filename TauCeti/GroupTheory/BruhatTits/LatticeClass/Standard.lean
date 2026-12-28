@@ -310,7 +310,7 @@ theorem exists_det_eq_one_smul_eq_of_adj {x y z : LatticeClass O K (Fin 2 → K)
   refine ⟨h * SpecialLinearGroup.toLin' (SpecialLinearGroup.map (algebraMap O K) g) * h⁻¹,
     ?_, ?_, ?_⟩
   · rw [← LinearEquiv.coe_det, map_mul, map_mul, map_inv, mul_inv_cancel_comm, LinearEquiv.coe_det,
-      SpecialLinearGroup.toLin'_to_linearMap, det_mulVecLin, SpecialLinearGroup.det_coe]
+      SpecialLinearGroup.toLin'_to_linearMap, det_mulVecLin, Matrix.SpecialLinearGroup.det_coe]
   · rw [mul_smul, mul_smul, inv_smul_smul, toLin'_smul_mk_stdLattice_eq_iff.2 ⟨g, rfl⟩]
   · rw [mul_smul, mul_smul, hg, smul_inv_smul]
 

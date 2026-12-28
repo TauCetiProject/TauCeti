@@ -47,15 +47,15 @@ is imposed. For symbols vanishing outside a fixed compact set the corresponding 
 * `TauCeti.Symbol.exists_norm_mixedDeriv_uniformAdjointRemainder_le`: every constant of the
   estimates of order `m - N` of `R_N(a)` is bounded by finitely many constants of `a`, linearly.
   The case `N = 0` is `TauCeti.Symbol.exists_norm_mixedDeriv_uniformAdjoint_le`, for `a*`.
-* `TauCeti.Symbol.eventually_norm_mixedDeriv_uniformAdjointRemainder_sub_le` and
-  `TauCeti.Symbol.eventually_norm_mixedDeriv_uniformAdjoint_sub_le`: if `a t → a₀` in all these
-  constants, then `R_N(a t) → R_N(a₀)` and `(a t)* → a₀*`.
+
+The resulting continuity of `a ↦ a*` and `a ↦ R_N(a)` for the Fréchet topology of the uniform
+symbols is in `TauCeti.Analysis.Pseudodifferential.Adjoint.Uniform.Continuity`.
 
 The remainder estimates hold with common constants for every family of symbols whose estimates have
 common constants (`TauCeti.Symbol.exists_forall_norm_mixedDeriv_sub_sum_adjointTerm_le`). If no
 finite set of constants of `a` controlled a given constant of `R_N(a)`, then a sequence of symbols,
 rescaled to have more and more constants at most `1`, would be such a family and violate this
-(`TauCeti.Symbol.exists_finset_forall_le_of_forall_seq_isUniform`).
+(`TauCeti.Symbol.exists_finset_forall_le_of_forall_seq_isUniformFamily`).
 
 ## References
 
@@ -395,8 +395,7 @@ theorem exists_norm_mixedDeriv_uniformAdjointRemainder_le (N : ℕ) (α β : Lis
           A * (1 + ‖ξ‖ ^ 2) ^ ((m - i.2.length) / 2)) →
         ∀ x ξ, ‖mixedDeriv α β (a.uniformAdjointRemainder ha N).coefficient x ξ‖ ≤
           C * A * (1 + ‖ξ‖ ^ 2) ^ ((m - N - β.length) / 2) := by
-  classical
-  obtain ⟨s, C, hC0, hC⟩ := exists_finset_forall_le_of_forall_seq_isUniform
+  obtain ⟨s, C, hC0, hC⟩ := exists_finset_forall_le_of_forall_seq_isUniformFamily
     (fun (a : Symbol n V W m) ha (q : CoordinateSpace n × CoordinateSpace n) ↦
       ‖mixedDeriv α β (a.uniformAdjointRemainder ha N).coefficient q.1 q.2‖)
     (fun q ↦ (1 + ‖q.2‖ ^ 2) ^ ((m - N - β.length) / 2)) (fun _ ↦ by positivity)
@@ -404,25 +403,12 @@ theorem exists_norm_mixedDeriv_uniformAdjointRemainder_le (N : ℕ) (α β : Lis
       rw [uniformAdjointRemainder_smul _ ha, coefficient_smul, Complex.conj_ofReal,
         mixedDeriv_const_smul, norm_smul, Complex.norm_real,
         Real.norm_of_nonneg hc.le])
-    (fun a ha hbd ↦ by
-      obtain ⟨C, hC⟩ := exists_forall_norm_mixedDeriv_sub_sum_adjointTerm_le ha hbd
-        (fun k ↦ isUniform_uniformAdjoint (a k) (ha k)) (fun k u v _ _ ↦
-          integral_inner_quantizeUniformCLM_uniformAdjoint (a k) (ha k) u v) N α β
+    (fun a ha ↦ by
+      obtain ⟨C, hC⟩ := exists_forall_norm_mixedDeriv_sub_sum_adjointTerm_le ha
+        (fun k ↦ isUniform_uniformAdjoint (a k) (ha.isUniform k)) (fun k u v _ _ ↦
+          integral_inner_quantizeUniformCLM_uniformAdjoint (a k) (ha.isUniform k) u v) N α β
       exact ⟨C, fun k q ↦ by simpa only [coefficient_uniformAdjointRemainder] using hC k q.1 q.2⟩)
-  -- The bounds with `A > 0` extend to `A = 0` by continuity.
-  refine ⟨insert ([], []) s, C, hC0, fun a ha A hA x ξ ↦ ?_⟩
-  have hA0 : 0 ≤ A := by
-    simpa using (norm_nonneg _).trans (hA ([], []) (Finset.mem_insert_self _ _) 0 0)
-  have ht : Filter.Tendsto (fun ε ↦ C * (A + ε) * (1 + ‖ξ‖ ^ 2) ^ ((m - N - β.length) / 2))
-      (nhdsWithin 0 (Set.Ioi 0)) (nhds (C * A * (1 + ‖ξ‖ ^ 2) ^ ((m - N - β.length) / 2))) :=
-    ((by fun_prop : Continuous fun ε ↦ C * (A + ε) *
-      (1 + ‖ξ‖ ^ 2) ^ ((m - N - β.length) / 2)).tendsto' 0 _ (by simp)).mono_left
-        nhdsWithin_le_nhds
-  refine ge_of_tendsto ht (Filter.eventually_of_mem self_mem_nhdsWithin fun ε (hε : 0 < ε) ↦ ?_)
-  refine hC a ha (A + ε) (by positivity) (fun i hi x ξ ↦ ?_) (x, ξ)
-  refine (hA i (Finset.mem_insert_of_mem hi) x ξ).trans ?_
-  gcongr
-  exact le_add_of_nonneg_right hε.le
+  exact ⟨s, C, hC0, fun a ha A hA x ξ ↦ hC a ha A hA (x, ξ)⟩
 
 /-- **Estimates of the adjoint symbol.** For all words `α`, `β` there are finitely many pairs of
 words `(αᵢ, βᵢ)` and a constant `C` such that, for every uniform symbol `a` of order `m` and every
@@ -436,40 +422,6 @@ theorem exists_norm_mixedDeriv_uniformAdjoint_le (α β : List (Fin n)) :
         ∀ x ξ, ‖mixedDeriv α β (a.uniformAdjoint ha).coefficient x ξ‖ ≤
           C * A * (1 + ‖ξ‖ ^ 2) ^ ((m - β.length) / 2) := by
   simpa using exists_norm_mixedDeriv_uniformAdjointRemainder_le (V := V) (W := W) (m := m) 0 α β
-
-/-- **Continuity of the remainders of the adjoint expansion.** If the uniform symbols `a t` of order
-`m` converge to the uniform symbol `a₀` along a filter, in the sense that every constant of the
-symbol estimates of `a t - a₀` tends to `0`, then for every `N` the remainders `R_N(a t)` converge
-to `R_N(a₀)` in the same sense, as symbols of order `m - N`. -/
-theorem eventually_norm_mixedDeriv_uniformAdjointRemainder_sub_le {X : Type*} {l : Filter X}
-    {a : X → Symbol n V W m} (ha : ∀ t, (a t).IsUniform) {a₀ : Symbol n V W m} (ha₀ : a₀.IsUniform)
-    (h : ∀ (α β : List (Fin n)) (ε : ℝ), 0 < ε → ∀ᶠ t in l, ∀ x ξ,
-      ‖mixedDeriv α β (a t - a₀).coefficient x ξ‖ ≤ ε * (1 + ‖ξ‖ ^ 2) ^ ((m - β.length) / 2))
-    (N : ℕ) (α β : List (Fin n)) {ε : ℝ} (hε : 0 < ε) : ∀ᶠ t in l, ∀ x ξ,
-      ‖mixedDeriv α β ((a t).uniformAdjointRemainder (ha t) N -
-        a₀.uniformAdjointRemainder ha₀ N).coefficient x ξ‖ ≤
-          ε * (1 + ‖ξ‖ ^ 2) ^ ((m - N - β.length) / 2) := by
-  obtain ⟨s, C, hC0, hC⟩ :=
-    exists_norm_mixedDeriv_uniformAdjointRemainder_le (V := V) (W := W) (m := m) N α β
-  filter_upwards [(Filter.eventually_all_finset s).2 fun i _ ↦
-    h i.1 i.2 (ε / (C + 1)) (by positivity)] with t ht x ξ
-  rw [← uniformAdjointRemainder_sub]
-  refine (hC _ ((ha t).sub ha₀) _ ht x ξ).trans ?_
-  gcongr
-  rw [mul_div_assoc', div_le_iff₀ (by positivity)]
-  nlinarith
-
-/-- **Continuity of the adjoint symbol.** If the uniform symbols `a t` of order `m` converge to the
-uniform symbol `a₀` along a filter, in the sense that every constant of the symbol estimates of
-`a t - a₀` tends to `0`, then the adjoint symbols `(a t)*` converge to `a₀*` in the same sense. -/
-theorem eventually_norm_mixedDeriv_uniformAdjoint_sub_le {X : Type*} {l : Filter X}
-    {a : X → Symbol n V W m} (ha : ∀ t, (a t).IsUniform) {a₀ : Symbol n V W m} (ha₀ : a₀.IsUniform)
-    (h : ∀ (α β : List (Fin n)) (ε : ℝ), 0 < ε → ∀ᶠ t in l, ∀ x ξ,
-      ‖mixedDeriv α β (a t - a₀).coefficient x ξ‖ ≤ ε * (1 + ‖ξ‖ ^ 2) ^ ((m - β.length) / 2))
-    (α β : List (Fin n)) {ε : ℝ} (hε : 0 < ε) : ∀ᶠ t in l, ∀ x ξ,
-      ‖mixedDeriv α β ((a t).uniformAdjoint (ha t) - a₀.uniformAdjoint ha₀).coefficient x ξ‖ ≤
-        ε * (1 + ‖ξ‖ ^ 2) ^ ((m - β.length) / 2) := by
-  simpa using eventually_norm_mixedDeriv_uniformAdjointRemainder_sub_le ha ha₀ h 0 α β hε
 
 end Symbol
 

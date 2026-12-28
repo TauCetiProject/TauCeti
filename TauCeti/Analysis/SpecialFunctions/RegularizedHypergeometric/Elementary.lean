@@ -65,7 +65,7 @@ theorem regularizedGaussHGFun_eq_one_sub_cpow_neg_div_Gamma (a b : ℂ) {z : ℂ
   funext n
   rw [coeff_regularizedGaussHGFunSeries,
     TauCeti.Ring.multichoose_eq_inv_factorial_mul_eval_ascPochhammer,
-    div_eq_mul_inv _ (Gamma b), inv_Gamma_eq_ascPochhammer_eval_mul_inv_Gamma_add_natCast b n]
+    div_eq_mul_inv _ (Gamma b), inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add b n]
   ring
 
 /-- The leading factor `(k + 1)(c + k)` of the Gauss coefficient recurrence is nonzero when

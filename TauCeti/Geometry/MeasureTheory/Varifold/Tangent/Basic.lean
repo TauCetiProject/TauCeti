@@ -144,14 +144,8 @@ theorem isVarifoldTangent_restrict_iff {U : Set E} (hU : U ∈ 𝓝 x) :
 `V`. -/
 theorem isVarifoldTangent_restrictOpens_iff {W' : Opens E} (h : W' ≤ W) (hx : x ∈ W') :
     IsVarifoldTangent (restrictOpens V h) x C ↔ IsVarifoldTangent V x C := by
-  have hblow (s : ℝ) : Euclidean.blowUp (restrictOpens V h) x s =
-      Euclidean.blowUp (V.restrict (Prod.fst ⁻¹' (Subtype.val ⁻¹' (W' : Set E)))) x s := by
-    rw [blowUp_def, blowUp_def, ← map_restrictOpens h, Measure.map_map (by fun_prop)
-      (measurableEmbedding_inclusion_prodMap h).measurable]
-    -- `inclusion h` does not change the underlying point, so both dilation maps agree.
-    simp [Function.comp_def]
   rw [← isVarifoldTangent_restrict_iff (V := V) (W'.isOpen.mem_nhds hx)]
-  simp only [isVarifoldTangent_iff, hblow]
+  simp only [isVarifoldTangent_iff, blowUp_restrictOpens]
 
 /-! ### Masses of balls -/
 
