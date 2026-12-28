@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.BalancedTor.Basic
 public import TauCeti.Algebra.SteenrodAlgebra.ModTwo.Singer.Coinvariants
+import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 import TauCeti.Algebra.Homology.BalancedTor.LongExact
 import TauCeti.Algebra.Module.SnakeLemma
 import TauCeti.Algebra.SteenrodAlgebra.ModTwo.Singer.Flat
@@ -140,9 +141,8 @@ theorem isIso_balancedTor_map_augmentation_restrictScalars_counit
     IsIso (((BalancedTor.{v} R ModTwoSteenrodAlgebra n).obj
       ((ModuleCat.restrictScalars counit.toRingHom.op).obj V)).map
         (ModuleCat.ofHom (augmentation (M := M)))) :=
-  isIso_balancedTor_map_augmentation R (fun a ha x ↦ by
-    have h : counit.toRingHom.op (op a) = 0 := by simp [mem_augmentationIdeal_iff.1 ha]
-    rw [ModuleCat.restrictScalars.smul_def, h]
-    exact zero_smul _ _) M n
+  isIso_balancedTor_map_augmentation R
+    (fun _ ha ↦ ModuleCat.restrictScalars.smul_eq_zero_of_map_eq_zero
+      (by simp [mem_augmentationIdeal_iff.1 ha])) M n
 
 end TauCeti.SingerModule.ModTwo

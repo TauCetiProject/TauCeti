@@ -29,6 +29,8 @@ block bounds, the commutator estimate and the Besov estimates.
 * `ContDiffBump.integral_norm_pow_mul_norm_fourierInv_inhomogeneousLittlewoodPaley_succ` and
   `ContDiffBump.exists_integral_norm_pow_mul_norm_fourierInv_inhomogeneousLittlewoodPaley_le`: the
   `k`-th moments of the kernels `𝓕⁻ ψⱼ` are `O(2^{-jk})`.
+* `ContDiffBump.exists_ofReal_integral_norm_mul_norm_fourierInv_inhomogeneousLittlewoodPaley_le`:
+  the first moments, in `ℝ≥0∞`, are `O(2^{-j})`.
 * `ContDiffBump.integral_norm_rpow_mul_norm_fourierInv_inhomogeneousLittlewoodPaley_succ`: the
   totalized Bochner integrals with weight `‖x‖ ^ s` scale by `2^{-js}`. They are finite moments
   when the weighted kernel norm is integrable, and zero by convention otherwise.
@@ -184,6 +186,22 @@ theorem exists_integral_norm_pow_mul_norm_fourierInv_inhomogeneousLittlewoodPale
           rw [pow_succ, mul_pow, mul_inv, mul_assoc, inv_mul_cancel_left₀ (by positivity)]
           exact φ.integral_norm_pow_mul_norm_fourierInv_inhomogeneousLittlewoodPaley_succ k j
       _ ≤ _ := by gcongr; exact le_max_right _ _
+
+open scoped NNReal ENNReal in
+/-- **The first moments of the kernels `𝓕⁻ ψⱼ` are `O(2^{-j})`**, in `ℝ≥0∞`. There is `C`,
+depending only on `φ`, with `ENNReal.ofReal (∫ ‖x‖ ‖𝓕⁻ ψⱼ x‖) ≤ C 2^{-j}` for every `j`. This is the
+`k = 1` case of
+`ContDiffBump.exists_integral_norm_pow_mul_norm_fourierInv_inhomogeneousLittlewoodPaley_le`, in the
+form in which the commutator estimates use it. -/
+theorem exists_ofReal_integral_norm_mul_norm_fourierInv_inhomogeneousLittlewoodPaley_le :
+    ∃ C : ℝ≥0, ∀ j : ℕ,
+      ENNReal.ofReal (∫ x, ‖x‖ * ‖𝓕⁻ (fun ξ ↦ (φ.inhomogeneousLittlewoodPaley j ξ : ℂ)) x‖) ≤
+        C * (2 ^ j)⁻¹ := by
+  obtain ⟨C, hC⟩ := φ.exists_integral_norm_pow_mul_norm_fourierInv_inhomogeneousLittlewoodPaley_le 1
+  simp only [pow_one] at hC
+  refine ⟨C, fun j ↦ (ENNReal.ofReal_le_ofReal (hC j)).trans_eq ?_⟩
+  rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_inv_of_pos (by positivity),
+    ENNReal.ofReal_pow zero_le_two, ENNReal.ofReal_ofNat, ENNReal.ofReal_coe_nnreal, mul_comm]
 
 open MeasureTheory in
 /-- **The moments of order `α ≥ 0` of the kernels `𝓕⁻ ψⱼ` are `O(2^{-jα})`.** There is `C`,
