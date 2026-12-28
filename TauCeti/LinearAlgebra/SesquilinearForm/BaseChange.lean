@@ -97,4 +97,14 @@ theorem toMatrix₂_baseChangeSesq {ι : Type*} [Fintype ι] [DecidableEq ι] (b
   ext i j
   simp [toMatrix₂_apply, Basis.baseChange_apply]
 
+/-- Scalar extension of the opposite form is the opposite of the scalar extension. -/
+@[simp]
+theorem baseChangeSesq_neg {R A M : Type*} [CommRing R] [CommRing A] [Algebra R A]
+    [AddCommMonoid M] [Module R M] {ι : R →+* R} {κ : A →+* A}
+    (h : ∀ r, κ (algebraMap R A r) = algebraMap R A (ι r)) (C : M →ₛₗ[ι] M →ₗ[R] R) :
+    (-C).baseChangeSesq A κ h = -(C.baseChangeSesq A κ h) := by
+  apply ext_one_tmul₂
+  intros
+  simp
+
 end LinearMap
