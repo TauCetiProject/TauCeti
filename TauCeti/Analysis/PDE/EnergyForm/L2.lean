@@ -42,6 +42,15 @@ theorem energyFormL2_apply (u v : Lp (EuclideanSpace ℝ ι) 2 μ) :
     (memLp_top_matrixBilinearForm ha hbd)] with x hx
   rw [hx]
 
+/-- An almost everywhere symmetric coefficient makes the L² energy form symmetric. -/
+theorem energyFormL2_comm_of_isSymm_ae (hsymm : ∀ᵐ x ∂μ, (a x).IsSymm)
+    (u v : Lp (EuclideanSpace ℝ ι) 2 μ) :
+    energyFormL2 ha hbd u v = energyFormL2 ha hbd v u := by
+  rw [energyFormL2_apply, energyFormL2_apply]
+  refine integral_congr_ae ?_
+  filter_upwards [hsymm] with x hx
+  rw [← matrixBilinearForm_transpose_apply, hx.eq]
+
 /-- The essential bound on the matrix forms controls the operator norm on L². -/
 theorem norm_energyFormL2_le : ‖energyFormL2 ha hbd‖ ≤ |Lam| := by
   rw [energyFormL2, ContinuousLinearMap.opNorm_flip]

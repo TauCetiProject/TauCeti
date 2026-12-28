@@ -114,10 +114,10 @@ private theorem galerkin_orthogonality
   rw [map_sub, sub_apply, energyFormL2_apply, energyFormL2_apply, h.flux_eq_inner hv, he,
     inner_sub_right, L2.inner_eq_integral_mul (d := r) (Filter.EventuallyEq.refl _ _)]
 
-/-- **Flux comparison for symmetric compliance.** For every conforming comparison
-with divergence equal to the projected load, the flux error is bounded by its L²
-approximation error times the square root of the ellipticity ratio. No discrete
-inf-sup constant enters this bound. -/
+/-- **Flux comparison for symmetric compliance.** For every field `v` in the global
+Raviart–Thomas space of degree `k` whose divergence equals the projected load, the L²
+flux error is at most `√(Lam / lam)` times the L² error of `v`. No discrete inf-sup
+constant enters this bound. -/
 theorem norm_sub_flux_le {lam : ℝ} (hC : UniformlyEllipticOn Ω C lam Lam)
     (hsymm : ∀ᵐ x ∂μ, (C x).IsSymm) {v : V}
     (hv : (v, (M.brokenPolyLp 2 k).starProjection (h.memLp.toLp g)) ∈ M.rtDivergenceGraph k) :
@@ -130,12 +130,7 @@ theorem norm_sub_flux_le {lam : ℝ} (hC : UniformlyEllipticOn Ω C lam Lam)
   have hcoer := mul_norm_sq_le_energyFormL2 hmeas hb
     (ae_restrict_of_forall_mem M.domainOpens.isOpen.measurableSet fun _ hx ↦ hC.lower_bound hx)
   rw [abs_of_nonneg hC.upper_nonneg] at hA
-  have hsym (u w : V) : A u w = A w u := by
-    rw [energyFormL2_apply, energyFormL2_apply]
-    refine integral_congr_ae ?_
-    filter_upwards [hsymm] with x hx
-    exact (matrixBilinearForm_transpose_apply (C x) (u x) (w x)).symm.trans
-      (by rw [hx.eq])
+  have hsym := energyFormL2_comm_of_isSymm_ae hmeas hb hsymm
   -- Translate the affine constraint by the computed flux.
   let X := (M.rtDivergenceGraph k).comap (LinearMap.inl ℝ V W)
   have hdiff : v - M.brokenPolyFieldToL2 σ ∈ X := by
@@ -157,10 +152,11 @@ theorem norm_sub_flux_le {lam : ℝ} (hC : UniformlyEllipticOn Ω C lam Lam)
   have hlam := hC.pos
   exact hest.trans (by gcongr; exact Metric.infDist_nonneg)
 
-/-- **Pressure comparison.** A discrete lift of the difference between the projected
-pressure and the computed pressure, with norm bounded by `D` times that difference,
-controls the pressure error. The best approximation term has coefficient one in
-squared norms. Only an essential upper bound is required on the measurable compliance. -/
+/-- **Pressure comparison.** Suppose the projected pressure minus the computed pressure
+has a discrete divergence lift of L² norm at most `D` times the L² norm of that difference.
+Then the squared L² pressure error is at most the squared L² projection error of the exact
+pressure plus `(Lam * D) ^ 2` times the squared L² flux error. Only an essential upper bound
+is required on the measurable compliance. -/
 theorem norm_sub_pressure_sq_le (hb : ∀ᵐ x ∂μ, ‖matrixBilinearForm (C x)‖ ≤ Lam)
     {v : V} {D : ℝ}
     (hv : (v, (M.brokenPolyLp 2 k).starProjection r - M.brokenPolyToLp 2 p) ∈
