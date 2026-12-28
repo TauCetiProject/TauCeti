@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Liouville.CylindricalSet
+public import TauCeti.Geometry.Symplectic.Liouville.CylindricalSet.Basic
 public import TauCeti.Geometry.Symplectic.Liouville.IdealBoundary.Basic
 
 /-!
