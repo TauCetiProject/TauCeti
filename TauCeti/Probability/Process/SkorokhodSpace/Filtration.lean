@@ -95,7 +95,7 @@ theorem _root_.MeasureTheory.Adapted.measurable_cadlag_stop [SecondCountableTopo
     (hY : Adapted ℱ fun t ω ↦ Y ω t) (t : ℝ≥0) : Measurable[ℱ t] fun ω ↦ stop t (Y ω) := by
   let _ : MeasurableSpace Ω := ℱ t
   refine measurable_iff_eval.2 fun s ↦ ?_
-  simpa only [stop_apply] using (hY (min s t)).mono (ℱ.mono (min_le_right s t)) le_rfl
+  simpa only [stop_apply] using hY.measurable_le (min_le_right s t)
 
 /-- If the coordinate process has independent increments and starts at `0` almost surely, then its
 increment over `[s, t]` is independent of the canonical filtration at time `s`. -/

@@ -450,8 +450,8 @@ theorem _root_.MeasureTheory.Adapted.cadlag_runningInf (hY : Adapted ℱ fun t �
 
 /-- The reflected path of an adapted random càdlàg path is adapted. -/
 theorem _root_.MeasureTheory.Adapted.cadlag_reflected (hY : Adapted ℱ fun t ω ↦ Y ω t) :
-    Adapted ℱ fun t ω ↦ reflected (Y ω) t := fun t ↦ by
-  simpa only [reflected_apply, Pi.sub_def] using (hY t).sub (hY.cadlag_runningInf t)
+    Adapted ℱ fun t ω ↦ reflected (Y ω) t :=
+  hY.sub hY.cadlag_runningInf
 
 end Adapted
 
