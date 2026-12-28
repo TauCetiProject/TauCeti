@@ -170,7 +170,7 @@ private theorem monodromy_δ_eq {v v' : 𝔻*}
     {x : p ⁻¹' {(y : ThricePuncturedSphere)}} (hx : φ v = x) :
     (hp.monodromy (.mk (δ.map continuous_subtypeVal)) x : E) = φ v' := by
   have hmem (t : unitInterval) : exp (2 * π * I * t / e) * v ∈ ball (0 : ℂ) 1 \ {0} := by
-    refine mul_mem_puncturedDisc_of_norm_eq_one ?_ v
+    refine mul_mem_ball_zero_sdiff_singleton_of_norm_eq_one ?_ v
     rw [show 2 * π * I * t / e = ((2 * π * t / e : ℝ) : ℂ) * I by push_cast; ring]
     exact norm_exp_ofReal_mul_I _
   -- The arc `t ↦ exp (2πit/e) * v` lifts `δ`.
@@ -315,7 +315,7 @@ private theorem chartAt_center_symm_mul_mem_iff_of (hp : IsCoveringMap p)
   -- Off the centre, both points lie in `E`, on the filling chart.
   obtain ⟨w, rfl⟩ : ∃ w : 𝔻*, inclusion sdiff_subset w = d :=
     ⟨⟨d, d.property, fun h ↦ hd (Subtype.ext h)⟩, rfl⟩
-  let w' : 𝔻* := ⟨_, mul_mem_puncturedDisc_of_norm_eq_one hζ w⟩
+  let w' : 𝔻* := ⟨_, mul_mem_ball_zero_sdiff_singleton_of_norm_eq_one hζ w⟩
   have hw' : ζ * ((inclusion sdiff_subset w : ball (0 : ℂ) 1) : ℂ) =
       ((inclusion sdiff_subset w' : ball (0 : ℂ) 1) : ℂ) := by
     simp [w']
@@ -503,7 +503,7 @@ private theorem exists_mk_eq_σinf (hp : IsCoveringMap p) (ν : p ⁻¹' {basePt
   -- of `w'`, and it carries `v` to the end of the lift of `αPlus` from the sheet `σinf m`.
   have hζ := (isPrimitiveRoot_exp _ he).norm'_eq_one he
   let rot : C(𝔻*, 𝔻*) :=
-    ⟨fun u ↦ ⟨_, mul_mem_puncturedDisc_of_norm_eq_one hζ u⟩, by fun_prop⟩
+    ⟨fun u ↦ ⟨_, mul_mem_ball_zero_sdiff_singleton_of_norm_eq_one hζ u⟩, by fun_prop⟩
   have hrot (u : 𝔻*) : ((rot u : 𝔻*) : ℂ) ^ degree p (overInf p b) = (u : ℂ) ^ _ :=
     Complex.exp_two_pi_mul_I_div_mul_pow _ u
   obtain rfl : w' = rot w := Subtype.ext hw'

@@ -151,7 +151,7 @@ noncomputable instance puncturedDiscSMul [NeZero e] :
     SMul (rootsOfUnity e ℂ) ↥(ball (0 : ℂ) 1 \ {0}) where
   smul ζ z := ⟨ζ • (z : ℂ), by
     rw [rootsOfUnity.smul_eq_mul]
-    exact mul_mem_puncturedDisc_of_norm_eq_one
+    exact mul_mem_ball_zero_sdiff_singleton_of_norm_eq_one
       (Complex.norm_eq_one_of_mem_rootsOfUnity ζ.property) z⟩
 
 /-- The action of the `e`-th roots of unity on the punctured disc is rotation. -/

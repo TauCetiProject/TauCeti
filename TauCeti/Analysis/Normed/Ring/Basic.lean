@@ -54,7 +54,7 @@ and `‖a * c - b * d‖ₑ ≤ ‖a - b‖ₑ + ‖c - d‖ₑ` for `‖b‖ �
 (`TauCeti.eNorm_mul_sub_mul_le`), which bounds the change of a product of two factors.
 
 Under a multiplicative norm, multiplication by an element of norm `1` maps each punctured ball
-about `0` to itself (`TauCeti.mul_mem_puncturedDisc_of_norm_eq_one`).
+about `0` to itself (`TauCeti.mul_mem_ball_zero_sdiff_singleton_of_norm_eq_one`).
 
 Multiplying by elements of norm at most one on the left, on the right or on both sides does not
 increase the norm (`TauCeti.norm_mul_le_of_norm_le_one_left`,
@@ -76,7 +76,8 @@ namespace TauCeti
 
 /-- In a non-unital normed ring with multiplicative norm, multiplication by an element of norm `1`
 maps each punctured ball about `0` to itself. -/
-theorem mul_mem_puncturedDisc_of_norm_eq_one {𝕜 : Type*} [NonUnitalNormedRing 𝕜] [NormMulClass 𝕜]
+theorem mul_mem_ball_zero_sdiff_singleton_of_norm_eq_one {𝕜 : Type*} [NonUnitalNormedRing 𝕜]
+    [NormMulClass 𝕜]
     {r : ℝ} {ζ : 𝕜} (hζ : ‖ζ‖ = 1) (w : ↥(Metric.ball (0 : 𝕜) r \ {0})) :
     ζ * w ∈ Metric.ball (0 : 𝕜) r \ {0} := by
   have h : ‖ζ * w‖ = ‖(w : 𝕜)‖ := by rw [norm_mul, hζ, one_mul]
