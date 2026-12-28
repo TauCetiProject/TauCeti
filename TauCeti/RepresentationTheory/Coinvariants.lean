@@ -67,7 +67,7 @@ the identity of `B` induces the natural map `Rep.coinvariantsCoresNatTrans f : (
 
 * `Representation.augmentationSpan_top`: for the whole module this span is the coinvariant kernel.
 * `Representation.augmentationSpan_induction`: a predicate on this span follows from its values
-  on the generators and zero and closure under addition.
+  on the generators and closure under addition.
 * `Representation.IntertwiningMap.augmentationSpan_le_comap`: an intertwining map carrying one
   submodule into another carries the corresponding spans into one another.
 * `Representation.augmentationSpan_le_ker_norm`: for a finite group the norm vanishes on the span.
@@ -188,12 +188,13 @@ theorem sub_mem_augmentationSpan (g : G) {w : V} (hw : w ∈ W) :
 
 variable {ρ W} in
 /-- To prove a predicate on the relative span, it suffices to prove it on the generators
-and zero and to show that it is preserved by addition. -/
+and to show that it is preserved by addition. -/
 @[elab_as_elim]
 theorem augmentationSpan_induction {p : V → Prop} {x : V} (hx : x ∈ ρ.augmentationSpan W)
-    (hgen : ∀ g, ∀ w ∈ W, p (ρ g w - w)) (hzero : p 0)
+    (hgen : ∀ g, ∀ w ∈ W, p (ρ g w - w))
     (hadd : ∀ x y, p x → p y → p (x + y)) : p x := by
   rw [augmentationSpan_def] at hx
+  have hzero : p 0 := by simpa only [map_zero, sub_zero] using hgen 1 0 W.zero_mem
   refine Submodule.iSup_induction _ (motive := p) hx ?_ hzero hadd
   rintro g _ ⟨w, hw, rfl⟩
   rw [LinearMap.sub_apply, LinearMap.id_apply]
