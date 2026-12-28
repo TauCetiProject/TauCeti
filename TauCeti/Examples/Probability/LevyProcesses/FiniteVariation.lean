@@ -129,8 +129,9 @@ example (hX : IsLevyProcess X P) {α β m : ℝ} {s : ℝ≥0} (hs : s ≠ 0)
 example : ∃ T : LevyTriplet, HasLevyTriplet (cauchyMeasure 0 1) T ∧ T.gaussVar = 0 ∧
     T.levyMeasure = volume.withDensity (fun x ↦ ENNReal.ofReal (1 / (Real.pi * x ^ 2))) ∧
     ∫⁻ x, ENNReal.ofReal (min 1 |x|) ∂T.levyMeasure = ∞ := by
-  obtain ⟨T, hT, -, hσ, hν⟩ := exists_hasLevyTriplet_cauchyMeasure 0 1
-  exact ⟨T, hT, hσ, by simpa using hν, hT.lintegral_min_one_abs_of_cauchyMeasure one_ne_zero⟩
+  obtain ⟨T, hT⟩ := exists_hasLevyTriplet_cauchyMeasure 0 1
+  exact ⟨T, hT, hT.gaussVar_of_cauchyMeasure, by simpa using hT.levyMeasure_of_cauchyMeasure,
+    hT.lintegral_min_one_abs_eq_top_of_cauchyMeasure one_ne_zero⟩
 
 /-- **The Cauchy process.** There is a Lévy process, the coordinate process under a law on the
 Skorokhod space, whose value at time `1` is standard Cauchy. Although `σ² = 0`, almost every path
@@ -139,9 +140,9 @@ cannot be dropped. -/
 example : ∃ Q : Measure (Cadlag ℝ), IsLevyProcess (fun t (x : Cadlag ℝ) ↦ x t) Q ∧
     Q.map (fun x ↦ x 1) = cauchyMeasure 0 1 ∧
     ∀ᵐ x : Cadlag ℝ ∂Q, ∀ s t : ℝ≥0, s < t → ¬ BoundedVariationOn (fun u ↦ x u) (Icc s t) := by
-  obtain ⟨T, hT, -⟩ := exists_hasLevyTriplet_cauchyMeasure 0 1
+  obtain ⟨T, hT⟩ := exists_hasLevyTriplet_cauchyMeasure 0 1
   obtain ⟨Q, ⟨hQ, hQ1⟩, -⟩ := hT.isInfinitelyDivisible.existsUnique_levyLaw
   exact ⟨Q, hQ, hQ1, hQ.ae_forall_not_boundedVariationOn (hQ1 ▸ hT) fun h ↦
-    h.2.ne (hT.lintegral_min_one_abs_of_cauchyMeasure one_ne_zero)⟩
+    h.2.ne (hT.lintegral_min_one_abs_eq_top_of_cauchyMeasure one_ne_zero)⟩
 
 end TauCeti.Examples.FiniteVariation
