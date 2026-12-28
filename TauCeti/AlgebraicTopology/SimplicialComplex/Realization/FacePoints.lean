@@ -60,7 +60,7 @@ theorem facePoints_subset_facePoints_iff : facePoints L ⊆ facePoints L' ↔ L 
   refine ⟨fun h σ hσ ↦ ?_, fun h x hx ↦ h hx⟩
   -- the barycenter of `σ` is supported on `σ`
   obtain ⟨x, hx⟩ := exists_support_eq (K := (⊤ : AbstractSimplicialComplex ι)) (σ := σ)
-    (L.isRelLowerSet_faces.prop_of_mem hσ)
+    (AbstractSimplicialComplex.mem_top_iff.mpr (L.isRelLowerSet_faces.prop_of_mem hσ))
   have hxL : x ∈ facePoints L := mem_facePoints.2 (hx.symm ▸ hσ)
   exact hx ▸ mem_facePoints.1 (h hxL)
 
@@ -83,11 +83,10 @@ theorem facePoints_bot : facePoints (⊥ : PreAbstractSimplicialComplex ι) = �
 
 /-- Every point of the realization of the full simplex lies in a face of `⊤`. -/
 @[simp]
-theorem facePoints_top : facePoints (⊤ : PreAbstractSimplicialComplex ι) = Set.univ :=
-  Set.eq_univ_of_forall fun x ↦
-    facePoints_mono (PreAbstractSimplicialComplex.le_top
-      (⊤ : AbstractSimplicialComplex ι).toPreAbstractSimplicialComplex)
-      (mem_facePoints.mpr (mem_toPreAbstractSimplicialComplex.mpr (support_mem _ x)))
+theorem facePoints_top : facePoints (⊤ : PreAbstractSimplicialComplex ι) = Set.univ := by
+  rw [← _root_.AbstractSimplicialComplex.top_toPreAbstractSimplicialComplex]
+  exact Set.eq_univ_of_forall fun x ↦
+    mem_facePoints.mpr (mem_toPreAbstractSimplicialComplex.mpr (support_mem _ x))
 
 /-- The points of `L ⊔ L'` are those of `L` together with those of `L'`. -/
 @[simp]

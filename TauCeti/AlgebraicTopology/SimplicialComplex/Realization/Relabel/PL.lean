@@ -240,16 +240,6 @@ theorem PLHomeomorphic.exists_homeomorph_realization
     rw [← hy, heinv]
     rfl
 
-/-- The coordinates of the underlying precomplex are precisely the barycentric coordinates
-of points in the realization of the complex. -/
-theorem realizedCoords_toPreAbstractSimplicialComplex {γ : Type*}
-    (K : AbstractSimplicialComplex γ) :
-    realizedCoords K.toPreAbstractSimplicialComplex =
-      range fun x : Realization K => (x.val : γ → ℝ) := by
-  rw [realizedCoords, ← K.realizationHomeomorphSetOfSupportMem.surjective.range_comp]
-  exact congrArg range (funext fun x => by
-    rw [Function.comp_apply, realizationHomeomorphSetOfSupportMem_val])
-
 /-- A homeomorphism of full realizations with PL coordinate formulas in both directions is a
 `PLHomeomorphic` relation between the underlying precomplexes: the converse of
 `PLHomeomorphic.exists_homeomorph_realization`. The realizations are identified with the

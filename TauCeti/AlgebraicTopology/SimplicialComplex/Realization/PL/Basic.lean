@@ -30,6 +30,22 @@ abbrev realizedCoords (A : PreAbstractSimplicialComplex ι) : Set (ι → ℝ) :
   range fun x : {x : Realization (⊤ : AbstractSimplicialComplex ι) // x.val.support ∈ A} =>
     (x.val.val : ι → ℝ)
 
+/-- The coordinates of the underlying precomplex are precisely the barycentric coordinates
+of points in the realization of the complex. -/
+theorem realizedCoords_toPreAbstractSimplicialComplex {γ : Type*}
+    (K : AbstractSimplicialComplex γ) :
+    realizedCoords K.toPreAbstractSimplicialComplex =
+      range fun x : Realization K => (x.val : γ → ℝ) := by
+  classical
+  apply Set.Subset.antisymm
+  · rintro _ ⟨⟨x, hx⟩, rfl⟩
+    refine ⟨⟨x.val, mem_realization_iff.mpr ⟨_, mem_toPreAbstractSimplicialComplex.mp hx, ?_⟩⟩, rfl⟩
+    rw [← carrier_val _ x]
+    exact mem_convexHull_carrier _ x
+  · rintro _ ⟨x, rfl⟩
+    exact ⟨⟨⟨x.val, standardGeometricComplex_space_mono le_top x.property⟩,
+      mem_toPreAbstractSimplicialComplex.mpr (support_mem K x)⟩, rfl⟩
+
 /-- `A` and `B` have homeomorphic weak polyhedra via some `e` such that `e` and `e.symm` extend to
 maps between their ambient coordinate spaces that are piecewise linear on the respective
 coordinate images. The complexes may have different vertex types. -/

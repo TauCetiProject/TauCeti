@@ -192,7 +192,7 @@ theorem rankInv_le_rankInv_of_factorization (h : s ≤ t) (h' : s' ≤ t')
     (a : V.obj s ⟶ W.obj s') (b : W.obj t' ⟶ V.obj t)
     (hcomp : V.map (homOfLE h) = a ≫ W.map (homOfLE h') ≫ b) :
     rankInv V s t ≤ rankInv W s' t' := by
-  rw [rankInv_of_le _ h, rankInv_of_le _ h', hcomp]
+  rw [rankInv_of_le _ h, rankInv_of_le _ h', hcomp, ModuleCat.hom_comp, ModuleCat.hom_comp]
   exact OrderHomClass.mono _ ((LinearMap.rank_comp_le_left _ _).trans
     (LinearMap.rank_comp_le_right _ _))
 
