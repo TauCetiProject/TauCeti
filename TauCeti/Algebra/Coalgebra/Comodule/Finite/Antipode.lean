@@ -9,7 +9,11 @@ public import Mathlib.RingTheory.SimpleModule.InjectiveProjective
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.RightRigid
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Dual
 public import TauCeti.Algebra.HopfAlgebra.InverseAntipode
+import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Dualizable
+import TauCeti.Algebra.Coalgebra.Comodule.Finite.FiberFunctor
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.MatrixCoefficient
+import TauCeti.CategoryTheory.Monoidal.Rigid.Functor
+import TauCeti.RingTheory.SimpleModule.InjectiveProjective
 
 /-!
 # Detecting bijectivity of the antipode by left duals
@@ -18,11 +22,13 @@ In an exact pairing of finitely generated comodules, the coefficient space of th
 member is the antipode image of that of the left member. This gives the inverse-antipode
 formula for the coefficients of any left dual when the antipode is bijective.
 
-Over a semisimple commutative ring, if every finitely generated right comodule has a left
-dual, the antipode is bijective. Every element is a matrix coefficient, so the formula
-immediately gives surjectivity. For injectivity we apply left duality to a subcomodule
-of the ordinary right dual, the kernel of a coefficient map. Its inclusion transposes to
-a comodule morphism that detects vanishing of the original coefficient.
+Over a commutative ring, if every finitely generated right comodule has a left dual, the
+antipode is bijective. In particular, quotients by maximal ideals with the trivial coaction
+have left duals, so they are projective and the base ring is semisimple. Every element of
+the Hopf algebra is then a matrix coefficient, so the formula gives surjectivity.
+For injectivity we apply left duality to the kernel of a coefficient map on the ordinary
+right dual. Its inclusion transposes to a comodule morphism that detects vanishing of
+the original coefficient.
 
 We use the right dual and the coefficient identity of
 `TauCeti.Comodule.matrixCoefficient_dual_eval`. For one-sided duals and the antipode see
@@ -70,18 +76,18 @@ theorem CategoryTheory.ExactPairing.matrixCoefficientSubmodule_left (p : ExactPa
     Comodule.matrixCoefficientSubmodule (R := k) (C := H) (M := M) =
       (Comodule.matrixCoefficientSubmodule (R := k) (C := H) (M := N)).map
         (TauCeti.HopfAlgebra.inverseAntipode hS) := by
-  let e : H ≃ₗ[k] H := ⟨antipode k, TauCeti.HopfAlgebra.inverseAntipode hS,
-    TauCeti.HopfAlgebra.inverseAntipode_antipode hS,
-    TauCeti.HopfAlgebra.antipode_inverseAntipode hS⟩
-  exact ((Submodule.map_symm_eq_iff e).mpr p.matrixCoefficientSubmodule_right.symm).symm
+  have h : Function.LeftInverse (TauCeti.HopfAlgebra.inverseAntipode hS) (antipode k) :=
+    TauCeti.HopfAlgebra.inverseAntipode_antipode hS
+  rw [p.matrixCoefficientSubmodule_right, SetLike.ext'_iff, Submodule.map_coe,
+    Submodule.map_coe, h.image_image]
 
 end Pairing
 
 namespace TauCeti.FGComoduleCat
 
-variable {k H : Type u} [CommRing k] [IsSemisimpleRing k] [Semiring H] [HopfAlgebra k H]
+variable {k H : Type u} [CommRing k] [Semiring H] [HopfAlgebra k H]
 
-private theorem matrixCoefficient_eq_zero_of_antipode_eq_zero
+private theorem matrixCoefficient_eq_zero_of_antipode_eq_zero [IsSemisimpleRing k]
     (h : ∀ X : FGComoduleCat.{u, u, u} k H, HasLeftDual X)
     (M : FGComoduleCat.{u, u, u} k H) (φ : Module.Dual k M) (m : M)
     (hm : antipode k (Comodule.matrixCoefficient (C := H) φ m) = 0) :
@@ -126,11 +132,18 @@ private theorem matrixCoefficient_eq_zero_of_antipode_eq_zero
   exact (congrArg (Comodule.matrixCoefficient (C := H) ψ) hg).trans
     (Comodule.matrixCoefficient_zero ψ)
 
-/-- Over a semisimple commutative ring, if every finitely generated right comodule has a left
-dual, the antipode is bijective. The Hopf algebra need not be finite as a module. -/
+/-- Over a commutative ring, if every finitely generated right comodule has a left dual,
+the antipode is bijective. The Hopf algebra need not be finite as a module. -/
 theorem antipode_bijective_of_hasLeftDual
     (h : ∀ X : FGComoduleCat.{u, u, u} k H, HasLeftDual X) :
     Function.Bijective (antipode k : H →ₗ[k] H) := by
+  have : IsSemisimpleRing k := by
+    refine isSemisimpleRing_of_forall_isMaximal_projective_quotient fun I _ ↦ ?_
+    let : Comodule k H (k ⧸ I) := Comodule.trivial
+    let X := of (R := k) (C := H) (k ⧸ I)
+    let := h X
+    let := (moduleFiberFunctor k H).mapHasLeftDual X
+    exact (ModuleCat.finite_projective_of_hasLeftDual ((moduleFiberFunctor k H).obj X)).2
   let : AddCommGroup H := Module.addCommMonoidToAddCommGroup k
   have : Module.Projective k H := Module.projective_of_isSemisimpleRing k H
   constructor
