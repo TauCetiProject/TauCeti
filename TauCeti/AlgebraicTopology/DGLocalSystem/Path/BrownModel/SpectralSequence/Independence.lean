@@ -50,10 +50,14 @@ condition on the indices of its critical points, apply these results to its Brow
 `(hX.morseBrownModel h hf hc hdense hθ K Γ hε).exists_forall_isIso_hom_serreSpectralSequence`
 applied to `τ hW hp`, and likewise for the cubical version. The hypothesis `hε` of
 `TauCeti.IsAdaptedPseudoGradient.morseBrownModel`, that the path-loop augmentation of the evaluated
-Latour cells is a quasi-isomorphism, holds when `θ` is a weak homotopy equivalence and the chains
-represent the fundamental classes, over a commutative ring whose only unit is `1`
-(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.exists_brownModel_cocycle_eq`); it is not discharged
-in general.
+Latour cells is a quasi-isomorphism, holds over every commutative ring when `θ` is a weak homotopy
+equivalence and the chains of the cell chain system `Γ` represent fundamental classes of the Latour
+cells (in the namespace `TauCeti.IsAdaptedPseudoGradient`,
+`exists_rowFiniteTwistedDifferential_eq_and_linearCombination_add_eq_of_isRepresenting`). When
+`1` is the only unit of the ring, such a `Γ` exists over every chain system `S` representing the
+fundamental classes of the trajectory spaces, so the Barraud–Cornea cocycle of `S` is the cocycle of
+a Brown model
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.exists_brownModel_cocycle_eq`).
 
 ## Main results
 

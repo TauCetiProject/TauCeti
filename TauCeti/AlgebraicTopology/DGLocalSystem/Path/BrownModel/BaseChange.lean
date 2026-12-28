@@ -173,41 +173,22 @@ theorem cubicalChainModuleLinearMap_proj_fibrationComparison_map_mapRange
         (f' := (proj p).comp (Fiber.appendFromMap p b)) (h := Fiber.squareMap h φ hsq hb)
         (h' := MoorePathFrom.map φ hb) (fun _ _ ↦ by simp)]
 
-/-- The morphism of DG local systems induced by a square, read as a morphism into the unbundled
-restriction of scalars of the DG local system of `p`. -/
-private def squareMapRestrict (φ : C(W, B)) (hb : φ w = b) {p' : C(E', W)} {p : C(E, B)}
-    (h : C(E', E)) (hsq : p.comp h = φ.comp p') :
-    DGRightModuleHom (cubicalChainModule_isDGRightModule (Fiber p' w) (MooreLoopSpace W w) R)
-      ((cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R).restrictScalars
-        (loopChainMap R φ hb)) :=
-  fibrationLocalSystemSquareMap R h φ hsq hb ≫
-    (DGRightModuleCat.restrictScalarsObjIso (loopChainMap R φ hb) (fibrationLocalSystem R p b)).hom
-
-/-- On underlying elements, `squareMapRestrict` is the push-forward along the map of fibres. -/
-private theorem val_squareMapRestrict_apply (φ : C(W, B)) (hb : φ w = b) {p' : C(E', W)}
-    {p : C(E, B)} (h : C(E', E)) (hsq : p.comp h = φ.comp p')
-    (x : cubicalChainModule (Fiber p' w) (MooreLoopSpace W w) R) :
-    (squareMapRestrict (R := R) φ hb h hsq x).val =
-      cubicalChainModuleLinearMap R (Fiber.squareMap h φ hsq hb) x := by
-  unfold squareMapRestrict
-  rw [DGRightModuleCat.comp_apply, DGRightModuleCat.restrictScalarsObjIso_hom_apply]
-  exact restrictScalarsEquiv_fibrationLocalSystemSquareMap_apply R h φ hsq hb x
-
 /-- Under the identification of `P →₀ φ^* C_*(F'_p)` with `P →₀ C_*(F'_p)`, the coefficientwise
-image under `squareMapRestrict` is the push-forward along the map of fibres. -/
+image under `TauCeti.fibrationLocalSystemSquareMapRestrict` is the push-forward along the map of
+fibres. -/
 private theorem mapRange_linearEquiv_mapRange_squareMapRestrict (φ : C(W, B)) (hb : φ w = b)
     {p' : C(E', W)} {p : C(E, B)} (h : C(E', E)) (hsq : p.comp h = φ.comp p')
     (u : P →₀ cubicalChainModule (Fiber p' w) (MooreLoopSpace W w) R) :
     Finsupp.mapRange.linearEquiv (DGRightModule.RestrictScalars.linearEquiv (loopChainMap R φ hb)
         (cubicalChainModule (Fiber p b) (MooreLoopSpace B b) R))
       (Finsupp.mapRange.linearMap
-        ((squareMapRestrict (R := R) φ hb h hsq).toLinearMap.restrictScalars R) u) =
+        ((fibrationLocalSystemSquareMapRestrict R h φ hsq hb).toLinearMap.restrictScalars R) u) =
       Finsupp.mapRange.linearMap (cubicalChainModuleLinearMap R (Fiber.squareMap h φ hsq hb)) u :=
   Finsupp.ext fun x ↦ by
     simp only [Finsupp.mapRange.linearEquiv_apply, Finsupp.mapRange_apply,
       Finsupp.mapRange.linearMap_apply, DGRightModule.RestrictScalars.linearEquiv_apply,
       LinearMap.restrictScalars_apply]
-    exact val_squareMapRestrict_apply φ hb h hsq (u x)
+    exact val_fibrationLocalSystemSquareMapRestrict_apply R h φ hsq hb (u x)
 
 /-- The coefficientwise push-forward along the map of fibres of a square commutes with the twisted
 differentials of a Brown model and of its push-forward. -/
@@ -264,16 +245,14 @@ theorem exists_coefficientDifferential_eq_and_mapRange_squareMap_add_eq
           (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R) (e k) := by
     rw [map_cocycle]
     exact M.cocycle.mapRange_linearEquiv_coefficientDifferential_restrictScalars _ _ k
-  have hq : (squareMapRestrict (R := R) φ hb h hsq).IsQuasiIso := by
-    unfold squareMapRestrict
-    exact hF.comp (DGRightModuleCat.isQuasiIso_of_isIso _)
   obtain ⟨u', v', hu', huv'⟩ := M.cocycle.exists_coefficientDifferential_eq_of_forall_exists
     (cubicalChainModule_isDGRightModule (Fiber p' w) (MooreLoopSpace W w) R)
     ((cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R).restrictScalars
       (loopChainMap R φ hb))
-    M.wellFounded (squareMapRestrict φ hb h hsq)
-    ((DGRightModuleHom.isQuasiIso_iff_forall_exists _).1 hq) (g := u) (k := e.symm v) hu
-    (e.injective (by
+    M.wellFounded (fibrationLocalSystemSquareMapRestrict R h φ hsq hb)
+    ((DGRightModuleHom.isQuasiIso_iff_forall_exists _).1
+      (isQuasiIso_fibrationLocalSystemSquareMapRestrict R h φ hsq hb hF)) (g := u) (k := e.symm v)
+    hu (e.injective (by
       rw [mapRange_linearEquiv_mapRange_squareMapRestrict, hD, LinearEquiv.apply_symm_apply, huv]))
   refine ⟨u', e v', hu', ?_⟩
   rw [← hD, ← mapRange_linearEquiv_mapRange_squareMapRestrict, ← map_add, huv',

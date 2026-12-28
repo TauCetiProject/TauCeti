@@ -75,32 +75,25 @@ theorem Fiber.isWeakHomotopyEquivalence_squareMap {E E' B B' : Type u} [Topologi
     (squareMap h g hsq hb).IsWeakHomotopyEquivalence := by
   subst hb
   -- The map of total spaces of the replacements, over `g` and compatible with the projections.
-  let F : C(MooreReplacement p, MooreReplacement p') :=
-    ⟨fun x ↦ .mk (h x.point) (x.path.map g)
-      (((MoorePath.source_map g _).trans (congrArg g (source_path _))).trans
-        (DFunLike.congr_fun hsq _).symm),
-      continuous_mk (h.continuous.comp continuous_point)
-        ((MoorePath.continuous_map g).comp continuous_path) _⟩
-  have hF : F.IsWeakHomotopyEquivalence := by
-    refine (isWeakHomotopyEquivalence_proj p').of_postcomp ?_
-    have hc : (MooreReplacement.proj p').comp F = h.comp (MooreReplacement.proj p) :=
-      ContinuousMap.ext fun x ↦ by simp [F]
-    exact hc ▸ hh.comp (isWeakHomotopyEquivalence_proj p)
-  let sq : CommSq (_root_.TopCat.ofHom F) (_root_.TopCat.ofHom (endpoint p))
-      (_root_.TopCat.ofHom (endpoint p')) (_root_.TopCat.ofHom g) :=
-    ⟨_root_.TopCat.hom_ext (ContinuousMap.ext fun x ↦ by simp [F])⟩
-  -- On fibres it is `squareMap`, through the identifications with the fibres of the end point maps.
+  have hF : (MooreReplacement.squareMap h g hsq).IsWeakHomotopyEquivalence :=
+    (isWeakHomotopyEquivalence_proj p').of_postcomp
+      (proj_comp_squareMap h g hsq ▸ hh.comp (isWeakHomotopyEquivalence_proj p))
+  let sq : CommSq (_root_.TopCat.ofHom (MooreReplacement.squareMap h g hsq))
+      (_root_.TopCat.ofHom (endpoint p)) (_root_.TopCat.ofHom (endpoint p'))
+      (_root_.TopCat.ofHom g) :=
+    ⟨_root_.TopCat.hom_ext (endpoint_comp_squareMap h g hsq)⟩
+  -- On fibres it is `Fiber.squareMap`, through the identifications with the fibres of the end point
+  -- maps.
   have key := TopCat.isWeakHomotopyEquivalence_fiberMap (mem_serreFibrations_endpoint p)
     (mem_serreFibrations_endpoint p') sq hF hg b
   convert (Homeomorph.isWeakHomotopyEquivalence_comp_comp_iff (homeomorphEndpointFiber p b)
     (homeomorphEndpointFiber p' (g b)).symm (sq.fiberMap b).hom).2 key using 1
   ext x : 1
-  have hx : (squareMap h g hsq rfl x).val = F x.val :=
-    MooreReplacement.ext (by simp [F]) (by simp [F])
   have hy := sq.fiberMap_apply_coe b (homeomorphEndpointFiber p b x)
   rw [coe_homeomorphEndpointFiber_apply] at hy
-  exact Fiber.ext (hx.trans (hy.symm.trans (val_homeomorphEndpointFiber_symm_apply p' (g b)
-    (sq.fiberMap b (homeomorphEndpointFiber p b x))).symm))
+  exact Fiber.ext ((val_squareMap h g hsq rfl x).trans (hy.symm.trans
+    (val_homeomorphEndpointFiber_symm_apply p' (g b)
+      (sq.fiberMap b (homeomorphEndpointFiber p b x))).symm))
 
 end TauCeti.MooreReplacement
 

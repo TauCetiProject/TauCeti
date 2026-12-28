@@ -59,11 +59,6 @@ variable {R : Type uR} {A : Type uA} {B : Type uB} {M N : Type uM}
   (hM : IsDGRightModule hB ℳ dM) (hN : IsDGRightModule hB 𝒩 dN)
   (hm : ∀ x y, ind x ≤ ind y → m.m x y = 0)
 
-include hm in
-/-- The image of a one-sided cocycle under a morphism of DG algebras is one-sided. -/
-theorem map_m_eq_zero_of_le (x y : P) (h : ind x ≤ ind y) : (m.map f).m x y = 0 := by
-  rw [map_m_apply, hm x y h, map_zero]
-
 /-- The identification of the twisted complex of a restricted module with the twisted complex of
 the image cocycle carries each stage of the index filtration into the corresponding stage. -/
 theorem factors_indexSubobject_restrictScalarsIso_hom (p : ℤ) :

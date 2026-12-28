@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Fibration
-public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.HomotopyInvariance
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.WeakHomotopyEquivalence
 public import TauCeti.Topology.Category.TopCat.Pullback
 public import TauCeti.Topology.PathSpace.Moore.Replacement.Equiv
@@ -47,6 +46,8 @@ approximation of the base.
 
 * `TauCeti.fibrationLocalSystemSquareMap R h g hsq hg`: the morphism
   `C_*(F'_p) → g^* C_*(F'_{p'})` induced by a commutative square.
+* `TauCeti.fibrationLocalSystemSquareMapRestrict R h g hsq hg`: the same morphism, into the
+  unbundled restriction of scalars of `C_*(F'_{p'})`.
 * `TauCeti.fibrationLocalSystemPullbackSndMap R p' g hg`: the morphism induced by the base change
   square of `p'` along `g`.
 
@@ -119,6 +120,40 @@ theorem restrictScalarsEquiv_fibrationLocalSystemSquareMap_apply (h : C(E, E')) 
         (MooreReplacement.Fiber.squareMap h g hsq hg) x := by
   rw [fibrationLocalSystemSquareMap,
     DGRightModuleCat.restrictScalarsEquiv_restrictScalarsHomMk_apply]
+
+/-- The morphism `TauCeti.fibrationLocalSystemSquareMap` of DG local systems induced by a
+commutative square, read as a morphism of DG right modules into the unbundled restriction of
+scalars of the DG local system of `p'`, the form in which twisted complexes take coefficients. -/
+def fibrationLocalSystemSquareMapRestrict (h : C(E, E')) (g : C(B, B'))
+    (hsq : p'.comp h = g.comp p) (hg : g b = b') :
+    DGRightModuleHom
+      (cubicalChainModule_isDGRightModule (MooreReplacement.Fiber p b) (MooreLoopSpace B b) R)
+      ((cubicalChainModule_isDGRightModule (MooreReplacement.Fiber p' b')
+        (MooreLoopSpace B' b') R).restrictScalars (loopChainMap R g hg)) :=
+  fibrationLocalSystemSquareMap R h g hsq hg ≫
+    (DGRightModuleCat.restrictScalarsObjIso (loopChainMap R g hg)
+      (fibrationLocalSystem R p' b')).hom
+
+/-- On underlying elements, `TauCeti.fibrationLocalSystemSquareMapRestrict` is the push-forward of
+chains along the map of fibres. -/
+@[simp]
+theorem val_fibrationLocalSystemSquareMapRestrict_apply (h : C(E, E')) (g : C(B, B'))
+    (hsq : p'.comp h = g.comp p) (hg : g b = b')
+    (x : cubicalChainModule (MooreReplacement.Fiber p b) (MooreLoopSpace B b) R) :
+    (fibrationLocalSystemSquareMapRestrict R h g hsq hg x).val =
+      cubicalChainModuleLinearMap R (MooreReplacement.Fiber.squareMap h g hsq hg) x := by
+  unfold fibrationLocalSystemSquareMapRestrict
+  rw [DGRightModuleCat.comp_apply, DGRightModuleCat.restrictScalarsObjIso_hom_apply]
+  exact restrictScalarsEquiv_fibrationLocalSystemSquareMap_apply R h g hsq hg x
+
+/-- `TauCeti.fibrationLocalSystemSquareMapRestrict` is a quasi-isomorphism when the morphism
+`TauCeti.fibrationLocalSystemSquareMap` of DG local systems is one. -/
+theorem isQuasiIso_fibrationLocalSystemSquareMapRestrict (h : C(E, E')) (g : C(B, B'))
+    (hsq : p'.comp h = g.comp p) (hg : g b = b')
+    (hF : DGRightModuleCat.IsQuasiIso (fibrationLocalSystemSquareMap R h g hsq hg)) :
+    (fibrationLocalSystemSquareMapRestrict R h g hsq hg).IsQuasiIso := by
+  unfold fibrationLocalSystemSquareMapRestrict
+  exact hF.comp (DGRightModuleCat.isQuasiIso_of_isIso _)
 
 /-- **Over the identity of the base**, the morphism induced by a commutative square is the
 morphism `TauCeti.fibrationLocalSystemMap` of a map over `B`, read through the identification of
@@ -268,10 +303,10 @@ theorem isQuasiIso_fibrationLocalSystemSquareMap (hp : IsHurewiczFibration.{u} p
     (hsq : p'.comp h = g.comp p) (hg : g b = b') (e : {x // p x = b} ≃ₕ {x // p' x = b'})
     (he : ∀ x, (e x : E') = h x) :
     DGRightModuleCat.IsQuasiIso (fibrationLocalSystemSquareMap R h g hsq hg) :=
-  isQuasiIso_restrictScalars_of_apply_eq R _ _
-    (MooreReplacement.Fiber.squareMapHomotopyEquiv hp hp' h g hsq hg e he) fun x ↦ by
-      rw [MooreReplacement.Fiber.squareMapHomotopyEquiv_toFun]
-      exact restrictScalarsEquiv_fibrationLocalSystemSquareMap_apply R h g hsq hg x
+  (MooreReplacement.Fiber.squareMapHomotopyEquiv_toFun hp hp' h g hsq hg e he ▸
+    (MooreReplacement.Fiber.squareMapHomotopyEquiv hp hp' h g hsq hg e
+      he).isWeakHomotopyEquivalence).isQuasiIso_restrictScalars_of_apply_eq _ _
+    (restrictScalarsEquiv_fibrationLocalSystemSquareMap_apply R h g hsq hg)
 
 /-- **The DG local system of a base change is the pullback of the DG local system.** For a
 Hurewicz fibration `p' : E' → B'` and any map `g : B → B'` with `g b = b'`, the morphism from the
@@ -294,23 +329,10 @@ a weak homotopy equivalence (`TauCeti.MooreReplacement.Fiber.isWeakHomotopyEquiv
 theorem isQuasiIso_fibrationLocalSystemSquareMap_of_isWeakHomotopyEquivalence {h : C(E, E')}
     {g : C(B, B')} (hh : h.IsWeakHomotopyEquivalence) (hgw : g.IsWeakHomotopyEquivalence)
     (hsq : p'.comp h = g.comp p) (hg : g b = b') :
-    DGRightModuleCat.IsQuasiIso (fibrationLocalSystemSquareMap R h g hsq hg) := by
-  refine (DGRightModuleHom.isQuasiIso_iff_forall_exists _).2 fun x y hx hxy ↦ ?_
-  set ε := DGRightModuleCat.restrictScalarsEquiv (loopChainMap R g hg)
-    (fibrationLocalSystem R p' b')
-  have hd (z) : ε (((DGLocalSystem.pullback R g hg).obj
-      (fibrationLocalSystem R p' b')).differential z) =
-        cubicalChainModuleDifferential _ (MooreLoopSpace B' b') R (ε z) :=
-    DGRightModuleCat.restrictScalarsEquiv_differential _ _ z
-  have hε (z) : ε (fibrationLocalSystemSquareMap R h g hsq hg z) = _ :=
-    restrictScalarsEquiv_fibrationLocalSystemSquareMap_apply R h g hsq hg z
-  obtain ⟨u, v, hu, huv⟩ :=
-    (MooreReplacement.Fiber.isWeakHomotopyEquivalence_squareMap hh hgw hsq
-      hg).exists_cubicalChainModuleDifferential_eq_and_linearMap_add_eq hx
-      ((hε x).symm.trans ((congrArg ε hxy).trans (hd y)))
-  refine ⟨u, ε.symm v, hu, ε.injective ?_⟩
-  exact (map_add ε _ _).trans ((congrArg₂ (· + ·) (hε u)
-    ((hd _).trans (by rw [LinearEquiv.apply_symm_apply]))).trans huv)
+    DGRightModuleCat.IsQuasiIso (fibrationLocalSystemSquareMap R h g hsq hg) :=
+  (MooreReplacement.Fiber.isWeakHomotopyEquivalence_squareMap hh hgw hsq
+    hg).isQuasiIso_restrictScalars_of_apply_eq _ _
+    (restrictScalarsEquiv_fibrationLocalSystemSquareMap_apply R h g hsq hg)
 
 end QuasiIso
 

@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Homology.SpectralObject.Naturality
 public import TauCeti.Algebra.Homology.SpectralObject.SpectralSequenceMap
 public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.Convergence
 public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.Page
+import TauCeti.CategoryTheory.Subobject.FactorThru
 
 /-!
 # Naturality of the spectral object and spectral sequence of a filtered complex
@@ -241,11 +242,9 @@ lemma spectralSequenceMap_filtrationFunctorMap_comm {L' : CochainComplex C ℤ}
           (spectralObjectMap (filtrationFunctorMap hF hG' f' hf')) ≫
         spectralSequenceMap coreE₂Cohomological
           (spectralObjectMap (filtrationFunctorMap hG' hH g' hg')) := by
-  have hfg (n : ℤ) : (H n).Factors ((F n).arrow ≫ f ≫ g) := by
-    rw [← Category.assoc, ← (G n).factorThru_arrow _ (hf n), Category.assoc]
-    exact Subobject.factors_of_factors_right _ (hg n)
   simp only [← spectralSequenceMap_comp, ← spectralObjectMap_comp]
-  rw [← filtrationFunctorMap_comp f g hf hg hfg, filtrationFunctorMap_congr w,
+  rw [← filtrationFunctorMap_comp f g hf hg fun n ↦ Subobject.factors_comp_of_factors (hf n) (hg n),
+    filtrationFunctorMap_congr w,
     filtrationFunctorMap_comp f' g' hf' hg']
 
 variable (hF hG) in
@@ -274,6 +273,7 @@ noncomputable def filtrationSpectralSequenceIso (e : K ≅ L)
 
 /-- The isomorphism `filtrationSpectralSequenceIso e he he'` is the morphism of spectral sequences
 induced by `e.hom`. -/
+@[simp]
 lemma filtrationSpectralSequenceIso_hom (e : K ≅ L)
     (he : ∀ n, (G n).Factors ((F n).arrow ≫ e.hom))
     (he' : ∀ n, (F n).Factors ((G n).arrow ≫ e.inv)) :
@@ -284,6 +284,7 @@ lemma filtrationSpectralSequenceIso_hom (e : K ≅ L)
 
 /-- The inverse of `filtrationSpectralSequenceIso e he he'` is the morphism of spectral sequences
 induced by `e.inv`. -/
+@[simp]
 lemma filtrationSpectralSequenceIso_inv (e : K ≅ L)
     (he : ∀ n, (G n).Factors ((F n).arrow ≫ e.hom))
     (he' : ∀ n, (F n).Factors ((G n).arrow ≫ e.inv)) :

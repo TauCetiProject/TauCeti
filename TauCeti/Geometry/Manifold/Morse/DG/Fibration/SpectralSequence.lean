@@ -10,10 +10,6 @@ public import TauCeti.Algebra.Homology.DG.Twisted.SpectralSequence
 public import TauCeti.Geometry.Manifold.Morse.DG.Fibration.Homology
 import TauCeti.Algebra.Homology.DG.Twisted.SpectralSequence.RowFinite
 import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.SpectralSequence.PathConnected
-import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Levels
-import TauCeti.Geometry.Manifold.Morse.DG.CriticalLevel.Representing
-import TauCeti.Geometry.Manifold.Morse.Stable.Existence
-import TauCeti.Topology.Homotopy.Extension.Finite
 
 /-!
 # The index spectral sequence of the DG Morse complex is the Serre spectral sequence
@@ -25,14 +21,16 @@ classes of the trajectory spaces. For a Serre fibration `p : Z → Y`, the DG Mo
 coefficients in the chains `C_*(F')` on the fibre at `y₀` of the Moore-path replacement of `p`
 computes the homology of `Z`
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.exists_dgMorseFibrationHomologyIso_naturality`).
-Filtering it by the Morse index gives the index spectral sequence, and filtering the chains of `Z`
-by the skeleta of a CW approximation of `Y` gives the Serre spectral sequence of `p`
+Filtering it by the Morse index gives the index spectral sequence, and filtering the chains of the
+pullback `ΓY ×_Y Z` of `p` to a CW approximation `ΓY` of `Y` by the preimages of the skeleta of `ΓY`
+gives the Serre spectral sequence of `p`
 (`TopCat.Hom.arbitraryBaseSerreSpectralSequence`). This file proves that the two are isomorphic
 from the second page on, page `3` in Mathlib's numbering, over a commutative ring whose only unit
 is `1`, such as `ZMod 2` (in the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`,
 `exists_forall_isIso_hom_arbitraryBaseSerreSpectralSequence`). For a closed connected manifold `M`,
 the case `Y = M` and `θ` homotopic to the identity, all the data exist for every Morse function
-(`TauCeti.IsMorse.exists_forall_isIso_hom_arbitraryBaseSerreSpectralSequence`).
+(`TauCeti.IsMorse.exists_isMorseSmale_representsFundamentalClasses`,
+`TauCeti.IsMorse.exists_forall_isIso_hom_arbitraryBaseSerreSpectralSequence`).
 
 The first pages differ in general: that of the index spectral sequence is a sum over the critical
 points of `f`, that of the Serre spectral sequence a sum over the cells of the CW approximation.
@@ -42,7 +40,8 @@ Barraud–Cornea cocycle of `S`
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.exists_brownModel_cocycle_eq`), so the result is the
 one for every Brown model over a path-connected base (in the namespace `TauCeti.BrownModel`,
 `exists_forall_isIso_hom_arbitraryBaseSerreSpectralSequence`). The isomorphism is not claimed to be
-induced by a filtered map from the DG Morse complex to the chains of `Z`, nor to be natural in `p`.
+induced by a filtered map from the DG Morse complex to the chains of the pullback `ΓY ×_Y Z`, nor to
+be natural in `p`.
 
 ## Main results
 
@@ -58,6 +57,8 @@ induced by a filtered map from the DG Morse complex to the chains of `Z`, nor to
 * J.-P. Serre, *Homologie singulière des espaces fibrés. Applications*, Ann. of Math. 54 (1951),
   425–505, Chapter II.
 * E. H. Brown, *Twisted tensor products, I*, Ann. of Math. (2) 69 (1959), 223–246.
+* J.-F. Barraud, O. Cornea, *Lagrangian intersections and the Serre spectral sequence*, Ann. of
+  Math. (2) 166 (2007), 657–722.
 * J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Morse homology with differential graded
   coefficients*, Progress in Mathematics 360, Birkhäuser, 2025, Chapter 7 (Theorem 7.2.1).
 -/
@@ -144,12 +145,9 @@ theorem IsMorse.exists_forall_isIso_hom_arbitraryBaseSerreSpectralSequence
           ∀ (r : ℤ) (hr : 3 ≤ r), IsIso (φ.hom r) := by
   have := ChartedSpace.locallyPathConnectedSpace E M
   have := pathConnectedSpace_iff_connectedSpace.2 ‹ConnectedSpace M›
-  obtain ⟨X, hX, h⟩ := hf.exists_isMorseSmale
-  obtain ⟨c, hc, hdense⟩ := hf.exists_levels
-  obtain ⟨θ, hθ, hθm⟩ := hf.finite_criticalPoints.exists_homotopic_forall_eq E
-    (ContinuousMap.id M) (y := fun _ ↦ m₀) fun x _ ↦ PathConnectedSpace.joined x m₀
-  obtain ⟨S, hS⟩ := h.exists_representsFundamentalClasses hf hc hdense k
-  exact ⟨X, hX, ℕ, inferInstance, c, hc, hdense, θ, fun x ↦ hθm x x.property, S, h, hθ, hS,
+  obtain ⟨X, hX, ι, hι, c, hc, hdense, θ, hθm, S, h, hθ, hS⟩ :=
+    hf.exists_isMorseSmale_representsFundamentalClasses m₀ k
+  exact ⟨X, hX, ι, hι, c, hc, hdense, θ, hθm, S, h, hθ, hS,
     fun _ _ _ hp ↦ h.exists_forall_isIso_hom_arbitraryBaseSerreSpectralSequence hf hdense _ hc hS
       (.of_homotopic .id hθ) hp⟩
 
