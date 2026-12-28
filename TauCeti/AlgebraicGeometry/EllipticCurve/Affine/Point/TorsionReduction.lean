@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.FormalGroup.Point.Torsion.
 public import TauCeti.AlgebraicGeometry.EllipticCurve.FormalGroup.Point.Division
 import TauCeti.Algebra.Module.Torsion.Map
 import TauCeti.RingTheory.Henselian.Basic
+import Mathlib.RingTheory.Valuation.Integral
 import TauCeti.AlgebraicGeometry.EllipticCurve.IntegralModel
 -- Proof-only: carrying points of `W` to the completion.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.MapAlong
@@ -18,6 +19,10 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.MapAlong
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Singular
 -- Proof-only: integers outside `u` are nonzero in the residue field.
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField.Basic
+-- Proof-only: the abscissa of an `n`-torsion point is a root of `ΨSqₙ`, whose top coefficient `n²`
+-- is a unit when `n` is.
+import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Integral
+import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.ZSMul
 
 /-!
 # Torsion and reduction
@@ -70,6 +75,12 @@ at infinity, for every `n ∉ u`.
 
 Unless indicated otherwise, the results are in `WeierstrassCurve.Affine.Point`.
 
+* `valuation_xCoord_le_one_of_zsmul_eq_zero`: at an arbitrary valuation `v` and for an integral
+  model of `W`, a point of `W(F)` killed by an integer `n` with `v n = 1` has integral
+  `x`-coordinate: it is a root of `ΨSqₙ`, whose top coefficient `n²` is a unit.
+* `eq_zero_of_reductionHom_eq_zero_of_zsmul_eq_zero` and
+  `injOn_reductionHom_torsionBy_of_valuation_eq_one`: at good reduction at an arbitrary valuation
+  `v`, reduction is injective on `W(F)[n]` for `v n = 1`.
 * `valuation_xCoord_le_one_and_valuation_yCoord_le_one_of_nsmul_eq_zero`: a nonzero point of
   `W(F)` killed by an integer `n ∉ u` has coordinates integral at `u`.
 * `eq_zero_of_reductionHom_eq_zero_of_nsmul_eq_zero`: at good reduction, a point of order prime to
@@ -122,6 +133,52 @@ public section
 namespace WeierstrassCurve.Affine.Point
 
 open IsDedekindDomain IsLocalRing
+
+section Valuation
+
+variable {F Γ₀ : Type*} [Field F] [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation F Γ₀)
+  {W : Affine F} [IsIntegral v.valuationSubring W] [DecidableEq F]
+
+/-- **Torsion of order prime to the residue characteristic is integral**, at an arbitrary valuation
+`v`: if `v n = 1`, every point of `W(F)` killed by `n` has integral `x`-coordinate, for any integral
+model of `W`. -/
+theorem valuation_xCoord_le_one_of_zsmul_eq_zero {n : ℤ} (hn : v n = 1)
+    {P : W.Point} (h : n • P = 0) : v P.xCoord ≤ 1 := by
+  rcases P with _ | ⟨x, y, hxy⟩
+  · simp [← zero_def]
+  have hunit : IsUnit (n : v.valuationSubring) :=
+    (Valuation.integer.integers v).isUnit_of_one' (by simpa using hn)
+  have := (isIntegrallyClosed_iff_isIntegrallyClosedIn (R := v.valuationSubring) F).mp
+    (Valuation.integer.integers v).isIntegrallyClosed
+  have hroot : (((integralModel v.valuationSubring W).baseChange F).ΨSq n).eval x = 0 := by
+    rw [baseChange_integralModel_eq, eval_ΨSq_eq_zero_iff_zsmul_eq_zero W hxy,
+      zsmul_fromAffine_eq_zero_iff_zsmul_eq_zero, h]
+  obtain ⟨a, ha⟩ := isInteger_of_eval_ΨSq_eq_zero _ hunit hroot
+  rw [xCoord_some, ← ha]
+  exact a.property
+
+variable [(integralModel v.valuationSubring W).IsElliptic]
+  [DecidableEq (ResidueField v.valuationSubring)]
+
+/-- **At good reduction, reduction has no torsion prime to the residue characteristic in its
+kernel** (Silverman AEC VII.3.1(b)), at an arbitrary valuation `v`: if `v n = 1`, a point killed by
+`n` that reduces to the point at infinity is the point at infinity. -/
+theorem eq_zero_of_reductionHom_eq_zero_of_zsmul_eq_zero {n : ℤ} (hn : v n = 1) {P : W.Point}
+    (hP : reductionHom v P = 0) (h : n • P = 0) : P = 0 :=
+  ((reductionHom_eq_zero_iff v P).mp hP).resolve_right
+    (valuation_xCoord_le_one_of_zsmul_eq_zero v hn h).not_gt
+
+/-- **At good reduction, reduction is injective on torsion prime to the residue characteristic**
+(Silverman AEC VII.3.1(b)), at an arbitrary valuation `v`: if `v n = 1`, reduction of points is
+injective on the `n`-torsion `W(F)[n]`. -/
+theorem injOn_reductionHom_torsionBy_of_valuation_eq_one {n : ℤ} (hn : v n = 1) :
+    Set.InjOn (reductionHom v (W := W)) (AddSubgroup.torsionBy W.Point n) := by
+  intro P hP Q hQ hPQ
+  rw [← sub_eq_zero]
+  exact eq_zero_of_reductionHom_eq_zero_of_zsmul_eq_zero v hn (by rw [map_sub, hPQ, sub_self])
+    (sub_mem hP hQ)
+
+end Valuation
 
 variable {A : Type*} [CommRing A] [IsDedekindDomain A]
   {F : Type*} [Field F] [Algebra A F] [IsFractionRing A F]
@@ -201,15 +258,10 @@ VII.3.1(b)): a point killed by an integer `n ∉ u` that reduces to the point at
 point at infinity. -/
 theorem eq_zero_of_reductionHom_eq_zero_of_nsmul_eq_zero {n : ℕ} (hn : (n : A) ∉ u.asIdeal)
     {P : W.Point} (hP : reductionHom (u.valuation F) P = 0) (h : n • P = 0) : P = 0 := by
-  -- good reduction makes `W` itself elliptic
-  have : W.IsElliptic := by
-    rw [← baseChange_integralModel_eq (u.valuation F).valuationSubring W]
-    exact inferInstanceAs ((integralModel _ W).map (algebraMap _ F)).IsElliptic
-  by_contra hP0
-  rcases (reductionHom_eq_zero_iff _ P).mp hP with hP' | hx
-  · exact hP0 hP'
-  · exact hx.not_ge
-      (valuation_xCoord_le_one_and_valuation_yCoord_le_one_of_nsmul_eq_zero u hn hP0 h).1
+  have hv : u.valuation F (algebraMap A F n) = 1 :=
+    (u.valuation_le_one _).eq_of_not_lt (mt (u.valuation_lt_one_iff_mem _).mp hn)
+  exact eq_zero_of_reductionHom_eq_zero_of_zsmul_eq_zero (u.valuation F) (n := n)
+    (by simpa using hv) hP (by rwa [natCast_zsmul])
 
 /-- **At good reduction, reduction is injective on torsion prime to `u`** (Silverman AEC
 VII.3.1(b)): for `n ∉ u`, reduction of points is injective on the `n`-torsion `W(F)[n]`. -/

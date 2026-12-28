@@ -59,6 +59,8 @@ of functions on divisors requires.
 
 * `TauCeti.Isogeny.algebraMap_weilPairing`: `e_N(S, T) = τ_S g / g` for every `g` with divisor
   `[N]^* (T) - [N]^* (O)`.
+* `TauCeti.Isogeny.weilPairing_mul_eq_of_valuation_sub_lt_one`: `e_N(S, T) = g(P + S) / g(P)`, in
+  terms of the values of such a `g` at two points.
 * `TauCeti.Isogeny.weilPairing_eq_zero_iff`: `e_N(S, T) = 1` exactly when translation by `S` fixes
   a function with divisor `[N]^* (T) - [N]^* (O)`.
 * `TauCeti.Isogeny.eq_zero_of_forall_weilPairing_eq_zero`: the pairing is nondegenerate in its
@@ -243,6 +245,34 @@ theorem algebraMap_weilPairing {S T : Submodule.torsionBy ℤ W.toAffine.Point (
   exact algebraMap_kummerCharacter
     (pow_mem_fieldRange_of_principal_eq_weilPairingDivisor W N hN hg)
     (Multiplicative.ofAdd (torsionToKer W N hN S))
+
+/-- **The Weil pairing as a ratio of values** `e_N(S, T) = g(P + S) / g(P)`: let `g` be a function
+with divisor `[N]^* (T) - [N]^* (O)` that takes the finite values `c` at a point `P` and `c'` at
+`P + S`. Then `e_N(S, T) c = c'`. -/
+theorem weilPairing_mul_eq_of_valuation_sub_lt_one
+    {S T : Submodule.torsionBy ℤ W.toAffine.Point (N : ℤ)}
+    {g : W.toAffine.FunctionFieldˣ} {hψ : psiFunctionField W N ≠ 0}
+    (hg : Divisor.principal W.toAffine.isFunctionField g = weilPairingDivisor W hψ T)
+    {P : W.toAffine.Point} {c c' : F}
+    (hc : (pointEquivDegreeOnePlace W.toAffine P).val.valuation
+      (g - algebraMap F W.toAffine.FunctionField c) < 1)
+    (hc' : (pointEquivDegreeOnePlace W.toAffine (P + S)).val.valuation
+      (g - algebraMap F W.toAffine.FunctionField c') < 1) :
+    (((weilPairing W N hN S T).toMul : Fˣ) : F) * c = c' := by
+  set e := (((weilPairing W N hN S T).toMul : Fˣ) : F)
+  have he : algebraMap F W.toAffine.FunctionField e * g =
+      translation W.toAffine (Point.equivBaseChangeSelf W.toAffine S) g := by
+    rw [algebraMap_weilPairing W N hN hg, div_mul_cancel₀ _ g.ne_zero]
+  -- `τ_S g` takes at `P` the value of `g` at `P + S`, and also `e_N(S, T)` times that at `P`
+  refine (pointEquivDegreeOnePlace W.toAffine P).val.eq_of_valuation_sub_lt_one
+    (f := translation W.toAffine (Point.equivBaseChangeSelf W.toAffine S) g) ?_ ?_
+  · rw [← he, map_mul, ← mul_sub, map_mul]
+    exact (mul_le_of_le_one_left' (Valuation.IsTrivialOn.valuation_algebraMap_le_one _ e)).trans_lt
+      hc
+  · rwa [← add_sub_cancel_right P (S : W.toAffine.Point),
+      ← translation_smul_pointEquivDegreeOnePlace,
+      ← (translation W.toAffine (Point.equivBaseChangeSelf W.toAffine S)).commutes c', ← map_sub,
+      Place.valuation_smul_apply]
 
 /-- **The vanishing criterion for the Weil pairing**: `e_N(S, T) = 1` exactly when translation by
 `S` fixes a function `g` with divisor `[N]^* (T) - [N]^* (O)`. -/

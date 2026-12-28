@@ -182,6 +182,21 @@ section MapAlong
 variable {F : Type*} [Field F] [DecidableEq F] [DecidableEq K] (W : WeierstrassCurve F)
   [W.IsElliptic] (f : F →+* K)
 
+/-- **There are at most `N²` points of order dividing `N`** over any field in which `N` is
+invertible: they embed into the `N²` points of order dividing `N` over a separable closure. -/
+theorem natCard_torsionBy_le_natAbs_sq {N : ℤ} (hN : (N : F) ≠ 0) :
+    Nat.card (Submodule.torsionBy ℤ W.toAffine.Point N) ≤ N.natAbs ^ 2 := by
+  classical
+  let g : F →+* SeparableClosure F := algebraMap F (SeparableClosure F)
+  have hFs : Nat.card (Submodule.torsionBy ℤ (W.map g).toAffine.Point N) = N.natAbs ^ 2 := by
+    convert (W.map g).natCard_torsionBy
+      (by rwa [← map_intCast g, map_ne_zero] : (N : SeparableClosure F) ≠ 0) with P
+    simp only [Submodule.mem_torsionBy_iff, AddSubgroup.torsionBy, Submodule.mem_toAddSubgroup]
+    convert Iff.rfl
+  have : Finite (Submodule.torsionBy ℤ (W.map g).toAffine.Point N) :=
+    (W.map g).finite_torsionBy (by rintro rfl; exact hN Int.cast_zero)
+  exact hFs ▸ Nat.card_le_card_of_injective _ (W.torsionMapAlong_injective g N)
+
 omit [IsSepClosed K] in
 /-- **`E[N](F) → E[N](K)` is bijective once `E(F)` has `N²` points of order dividing `N`**: for
 `N` invertible, the map is injective and `E[N](K)` has at most `N²` elements, as it embeds into the
@@ -189,24 +204,11 @@ omit [IsSepClosed K] in
 theorem torsionMapAlong_bijective_of_natCard {N : ℤ} (hN : (N : F) ≠ 0)
     (hF : Nat.card (AddSubgroup.torsionBy W.toAffine.Point N) = N.natAbs ^ 2) :
     Function.Bijective (W.torsionMapAlong f N) := by
-  classical
   have hNK : (N : K) ≠ 0 := by rwa [← map_intCast f, map_ne_zero]
-  let g : K →+* SeparableClosure K := algebraMap K (SeparableClosure K)
-  -- the torsion over a separable closure of `K` has `N²` elements
-  have hKs : Nat.card (Submodule.torsionBy ℤ ((W.map f).map g).toAffine.Point N) =
-      N.natAbs ^ 2 := by
-    convert ((W.map f).map g).natCard_torsionBy
-      (by rwa [← map_intCast g, map_ne_zero] : (N : SeparableClosure K) ≠ 0) with P
-    simp only [Submodule.mem_torsionBy_iff, AddSubgroup.torsionBy, Submodule.mem_toAddSubgroup]
-    convert Iff.rfl
-  have hN₀ : N ≠ 0 := by rintro rfl; exact hN Int.cast_zero
-  have : Finite (Submodule.torsionBy ℤ ((W.map f).map g).toAffine.Point N) :=
-    ((W.map f).map g).finite_torsionBy hN₀
-  have hK : Nat.card (Submodule.torsionBy ℤ (W.map f).toAffine.Point N) ≤ N.natAbs ^ 2 :=
-    hKs ▸ Nat.card_le_card_of_injective _ ((W.map f).torsionMapAlong_injective g N)
   have : Finite (Submodule.torsionBy ℤ (W.map f).toAffine.Point N) :=
-    (W.map f).finite_torsionBy hN₀
-  exact (W.torsionMapAlong_injective f N).bijective_of_nat_card_le (hK.trans_eq hF.symm)
+    (W.map f).finite_torsionBy (by rintro rfl; exact hN Int.cast_zero)
+  exact (W.torsionMapAlong_injective f N).bijective_of_nat_card_le
+    (((W.map f).natCard_torsionBy_le_natAbs_sq hNK).trans_eq hF.symm)
 
 omit [IsSepClosed K] in
 /-- **The `N`-torsion does not grow from a separably closed field `F` to any field `K`**: for `N`
