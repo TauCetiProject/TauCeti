@@ -70,53 +70,50 @@ namespace TauCeti.CurrentAlgebra
 
 section General
 
-variable {K L : Type*} [Field K] [CharZero K] [LieRing L] [LieAlgebra K L] [FiniteDimensional K L]
-  [LieAlgebra.IsKilling K L] [Nontrivial L]
+variable {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L] [FiniteDimensional K L]
+  [LieAlgebra.IsKilling K L]
   {Φ : LinearMap.BilinForm K L} {hΦ : Φ.lieInvariant L} {hΦs : Φ.IsSymm} {a : K}
   (h : (2 * a) • Φ = killingForm K L)
-  (hs : Function.Surjective (sugawaraCenterHom (hΦ := hΦ) (hΦs := hΦs) h))
 
 local notation "Û" => CompletedEnveloping Φ hΦ hΦs a
 local notation "Z" => Subalgebra.center K Û
 
 /-! ### The functions on opers and the critical center -/
 
-omit [CharZero K] in
-/-- The inverse of `TauCeti.CurrentAlgebra.sugawaraCenterEquiv` sends the critical Segal--Sugawara
-mode `Sₙ` to the coordinate `q_{-n-2}`. -/
-@[simp]
-theorem sugawaraCenterEquiv_symm_criticalSugawaraMode (n : ℤ) :
-    (sugawaraCenterEquiv h hs).symm (criticalSugawaraMode hΦ hΦs h n) = coord () (-n - 2) := by
-  rw [criticalSugawaraMode_def, sugawaraCenterEquiv_symm_sugawaraMode]
-
 /-- The scalar `6 / dim L` as a unit of `K`. -/
-private def operScale (K L : Type*) [Field K] [CharZero K] [LieRing L] [LieAlgebra K L]
-    [FiniteDimensional K L] [Nontrivial L] : Kˣ :=
-  Units.mk0 (6 / Module.finrank K L : K)
-    (div_ne_zero (by norm_num) (Nat.cast_ne_zero.2 Module.finrank_pos.ne'))
+private def operScale (h6 : (6 : K) ≠ 0) (hL : (Module.finrank K L : K) ≠ 0) : Kˣ :=
+  Units.mk0 (6 / Module.finrank K L : K) (div_ne_zero h6 hL)
 
 /-- The homomorphism `TauCeti.CurrentAlgebra.sugawaraOperHom` is
 `TauCeti.CurrentAlgebra.sugawaraCenterHom` after rescaling the coordinates by `6 / dim L`. -/
-private theorem sugawaraCenterHom_scaleEquiv (x : LaurentCoordinateAlgebra Unit K) :
-    sugawaraCenterHom h (scaleEquiv (operScale K L) x) = sugawaraOperHom hΦ hΦs h x := by
+private theorem sugawaraCenterHom_scaleEquiv (h6 : (6 : K) ≠ 0)
+    (hL : (Module.finrank K L : K) ≠ 0) (x : LaurentCoordinateAlgebra Unit K) :
+    sugawaraCenterHom h (scaleEquiv (operScale h6 hL) x) = sugawaraOperHom hΦ hΦs h x := by
   refine DFunLike.congr_fun
-    (f := (sugawaraCenterHom h).comp (scaleEquiv (operScale K L)).toAlgEquiv.toAlgHom)
+    (f := (sugawaraCenterHom h).comp (scaleEquiv (operScale h6 hL)).toAlgEquiv.toAlgHom)
     (algHom_ext_of_continuous ((continuous_sugawaraCenterHom h).comp (scaleEquiv _).continuous)
       (continuous_sugawaraOperHom hΦ hΦs h) fun () j ↦ ?_) x
   simp [operScale]
 
 /-- The image of `x` in the critical center vanishes in `U / I_N` exactly when the projection of `x`
-to the polynomial ring `K[q_j : j ≥ -2 N]` is zero. -/
-theorem sugawaraOperHom_mem_centerOrderIdeal_iff {N : ℕ} {x : LaurentCoordinateAlgebra Unit K} :
+to the polynomial ring `K[q_j : j ≥ -2 N]` is zero, if `6` and `dim L` are nonzero in `K`. -/
+theorem sugawaraOperHom_mem_centerOrderIdeal_iff (h6 : (6 : K) ≠ 0)
+    (hL : (Module.finrank K L : K) ≠ 0) {N : ℕ} {x : LaurentCoordinateAlgebra Unit K} :
     sugawaraOperHom hΦ hΦs h x ∈ centerOrderIdeal Φ hΦ hΦs a N ↔ proj (2 * N) x = 0 := by
-  rw [← sugawaraCenterHom_scaleEquiv h, sugawaraCenterHom_mem_centerOrderIdeal_iff,
+  have : Nontrivial L := Module.nontrivial_of_finrank_pos (R := K) <|
+    Nat.pos_of_ne_zero fun h0 ↦ hL (by simp [h0])
+  rw [← sugawaraCenterHom_scaleEquiv h h6 hL, sugawaraCenterHom_mem_centerOrderIdeal_iff,
     proj_scaleEquiv_eq_zero_iff]
+
+variable [CharZero K] [Nontrivial L]
+  (hs : Function.Surjective (sugawaraCenterHom (hΦ := hΦ) (hΦs := hΦs) h))
 
 /-- **The functions on `PGL₂`-opers are the critical center**, if the Segal--Sugawara modes
 topologically generate it: the isomorphism of topological algebras
 `TauCeti.CurrentAlgebra.sugawaraOperHom`, `q_j ↦ (6 / dim L) S_{-j-2}`. -/
 def sugawaraOperEquiv : LaurentCoordinateAlgebra Unit K ≃A[K] Z :=
-  (scaleEquiv (operScale K L)).trans (sugawaraCenterEquiv h hs)
+  (scaleEquiv (operScale (L := L) (by norm_num)
+    (Nat.cast_ne_zero.2 Module.finrank_pos.ne'))).trans (sugawaraCenterEquiv h hs)
 
 /-- The isomorphism is given by `TauCeti.CurrentAlgebra.sugawaraOperHom`. -/
 @[simp]

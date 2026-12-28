@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Tangent.Basic
-import TauCeti.Algebra.Lie.GeneralLinear.Finrank
 
 /-!
 # The cotangent-dual Lie algebra of the special linear group

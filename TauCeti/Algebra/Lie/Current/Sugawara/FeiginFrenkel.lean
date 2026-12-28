@@ -10,7 +10,6 @@ public import TauCeti.Algebra.Lie.Killing.SymmetricAlgebra
 public import TauCeti.Algebra.Lie.Sl2.Killing
 public import TauCeti.RingTheory.JetAlgebra.Derivation
 import TauCeti.Algebra.Lie.Current.Sugawara.Symbol
-import TauCeti.Algebra.Lie.GeneralLinear.Finrank
 import TauCeti.Algebra.Lie.Killing.ArcCasimir
 import TauCeti.Algebra.Lie.SpecialLinear.ArcInvariants
 import TauCeti.Algebra.Lie.UniversalEnveloping.Induced.Symbol
@@ -189,7 +188,7 @@ theorem sugawaraCenterHom_surjective_of_lieEquiv_slTwo [CharZero K]
     (e : L ≃ₗ⁅K⁆ LieAlgebra.SpecialLinear.sl (Fin 2) K) (h : (2 * a) • Φ = killingForm K L) :
     Function.Surjective (sugawaraCenterHom (hΦ := hΦ) (hΦs := hΦs) h) :=
   sugawaraCenterHom_surjective_of_currentInvariants_le h <|
-    currentInvariants_le_adjoin_jetCoord_symmetricCasimir_of_lieEquiv e
+    e.currentInvariants_le_adjoin_jetCoord_symmetricCasimir
       (currentInvariants_sl_two_eq_adjoin K).le
 
 end Generation
@@ -241,6 +240,13 @@ theorem slTwoSugawaraMode_mem_center [IsKilling K (sl (Fin 2) K)] (n : ℤ) :
   slTwoSugawaraMode_eq_two_smul (Φ := Φ) n ▸
     Subalgebra.smul_mem _ (sugawaraMode_mem_center h n) 2
 
+/-- The standard modes of `sl₂` are twice the critical modes for the Killing form, as elements of
+the center. -/
+theorem two_smul_criticalSugawaraMode [IsKilling K (sl (Fin 2) K)] (n : ℤ) :
+    (2 : K) • criticalSugawaraMode hΦ hΦs h n =
+      ⟨slTwoSugawaraMode Φ hΦ hΦs a n, slTwoSugawaraMode_mem_center h n⟩ :=
+  Subtype.ext (by simp [slTwoSugawaraMode_eq_two_smul])
+
 variable [CharZero K]
 
 /-- **The Feigin--Frenkel theorem for `sl₂`**: at the critical level the homomorphism
@@ -259,19 +265,22 @@ critical center to the coordinate algebra of Laurent series `q = ∑ⱼ q_j tʲ`
 def slTwoFeiginFrenkelEquiv : Z ≃A[K] LaurentCoordinateAlgebra Unit K :=
   (sugawaraOperEquiv h (sugawaraCenterHom_slTwo_bijective h).2).symm
 
+/-- The Feigin--Frenkel isomorphism for `sl₂` is the inverse of
+`TauCeti.CurrentAlgebra.sugawaraOperEquiv`. -/
+theorem slTwoFeiginFrenkelEquiv_def : slTwoFeiginFrenkelEquiv (hΦ := hΦ) (hΦs := hΦs) h =
+    (sugawaraOperEquiv h (sugawaraCenterHom_slTwo_bijective h).2).symm :=
+  (rfl)
+
 /-- **The generator law**: `Sₙ ↦ q_{-n-2}`. -/
 @[simp]
 theorem slTwoFeiginFrenkelEquiv_slTwoSugawaraMode (n : ℤ) :
     slTwoFeiginFrenkelEquiv (hΦ := hΦ) (hΦs := hΦs) h
         ⟨slTwoSugawaraMode Φ hΦ hΦs a n, slTwoSugawaraMode_mem_center h n⟩ =
       LaurentCoordinateAlgebra.coord () (-n - 2) := by
-  have hS : (⟨slTwoSugawaraMode Φ hΦ hΦs a n, slTwoSugawaraMode_mem_center h n⟩ : Z) =
-      (2 : K) • criticalSugawaraMode hΦ hΦs h n :=
-    Subtype.ext (by simp [slTwoSugawaraMode_eq_two_smul])
   -- the instance search for `map_smul` times out here, so the scalar moves as `algebraMap K Z 2`
-  rw [slTwoFeiginFrenkelEquiv, hS, Algebra.smul_def, map_mul, AlgHomClass.commutes,
-    ← Algebra.smul_def, sugawaraOperEquiv_symm_criticalSugawaraMode, finrank_sl, Fintype.card_fin,
-    smul_smul]
+  rw [slTwoFeiginFrenkelEquiv_def, ← two_smul_criticalSugawaraMode h, Algebra.smul_def, map_mul,
+    AlgHomClass.commutes, ← Algebra.smul_def, sugawaraOperEquiv_symm_criticalSugawaraMode,
+    finrank_sl, Fintype.card_fin, smul_smul]
   norm_num
 
 /-- The coordinate `q_j` comes from the mode `S_{-j-2}`. -/
@@ -303,8 +312,9 @@ theorem proj_slTwoFeiginFrenkelEquiv_eq_zero_iff {N : ℕ} {z : Z} :
     LaurentCoordinateAlgebra.proj (2 * N) (slTwoFeiginFrenkelEquiv h z) = 0 ↔
       z ∈ centerOrderIdeal Φ hΦ hΦs a N := by
   obtain ⟨x, rfl⟩ := (sugawaraOperEquiv h (sugawaraCenterHom_slTwo_bijective h).2).surjective z
-  rw [slTwoFeiginFrenkelEquiv, ContinuousAlgEquiv.symm_apply_apply, sugawaraOperEquiv_apply,
-    sugawaraOperHom_mem_centerOrderIdeal_iff]
+  rw [slTwoFeiginFrenkelEquiv_def, ContinuousAlgEquiv.symm_apply_apply, sugawaraOperEquiv_apply,
+    sugawaraOperHom_mem_centerOrderIdeal_iff h (by norm_num)
+      (Nat.cast_ne_zero.2 Module.finrank_pos.ne')]
 
 /-! ### Central characters -/
 
@@ -334,7 +344,7 @@ theorem slTwoCentralCharacterEquiv_apply_apply (q : LaurentSeries R) (z : Z) :
       LaurentCoordinateAlgebra.eval (fun _ ↦ q) (LaurentCoordinateAlgebra.exists_isPoleBound _)
         (slTwoFeiginFrenkelEquiv h z) := by
   rw [coe_slTwoCentralCharacterEquiv_eq_operCentralCharacter, operCentralCharacter_apply,
-    slTwoFeiginFrenkelEquiv]
+    slTwoFeiginFrenkelEquiv_def]
 
 /-- The central character attached to `q` sends `Sₙ` to the coefficient of `q` in degree
 `-n - 2`. -/

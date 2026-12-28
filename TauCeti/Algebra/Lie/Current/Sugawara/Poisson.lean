@@ -97,6 +97,15 @@ theorem sugawaraCenterHom_coord (j : ℤ) :
     sugawaraCenterHom h (coord () j) = criticalSugawaraMode hΦ hΦs h (-j - 2) :=
   Subtype.ext (by rw [coe_sugawaraCenterHom_coord, coe_criticalSugawaraMode])
 
+variable {hΦ hΦs} in
+/-- The inverse of `TauCeti.CurrentAlgebra.sugawaraCenterEquiv` sends the critical Segal--Sugawara
+mode `Sₙ` to the coordinate `q_{-n-2}`. -/
+@[simp]
+theorem sugawaraCenterEquiv_symm_criticalSugawaraMode [Nontrivial L]
+    (hs : Function.Surjective (sugawaraCenterHom (hΦ := hΦ) (hΦs := hΦs) h)) (n : ℤ) :
+    (sugawaraCenterEquiv h hs).symm (criticalSugawaraMode hΦ hΦs h n) = coord () (-n - 2) := by
+  rw [criticalSugawaraMode_def, sugawaraCenterEquiv_symm_sugawaraMode]
+
 /-- The normalized modes `(6 / dim L) S_{-j-2}` tend to zero in the center as `j → -∞`. -/
 private theorem exists_smul_criticalSugawaraMode_mem (V : Set Z) (hV : V ∈ 𝓝 0) :
     ∃ N : ℕ, ∀ _ : Unit, ∀ j < -(N : ℤ),

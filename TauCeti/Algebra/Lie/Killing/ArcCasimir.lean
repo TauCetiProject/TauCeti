@@ -33,8 +33,8 @@ Whether the coordinates `Ω⁽ᵏ⁾` generate all invariants depends only on th
 
 * `TauCeti.algebraicIndependent_jetCoord_symmetricCasimir`: the jet coordinates of the quadratic
   Casimir element are algebraically independent.
-* `TauCeti.currentInvariants_le_adjoin_jetCoord_symmetricCasimir_of_lieEquiv`: if they generate the
-  invariants on arcs for `L'`, they do so for every Lie algebra isomorphic to `L'`.
+* `LieEquiv.currentInvariants_le_adjoin_jetCoord_symmetricCasimir`: if they generate the invariants
+  on arcs for `L'`, they do so for every Lie algebra isomorphic to `L'`.
 
 ## References
 
@@ -82,8 +82,9 @@ theorem algebraicIndependent_jetCoord_symmetricCasimir [NeZero (2 : K)] [Nontriv
 variable {K L} in
 /-- If the jet coordinates of the quadratic Casimir element generate the invariants on arcs for one
 Lie algebra, then they do so for every isomorphic one. -/
-theorem currentInvariants_le_adjoin_jetCoord_symmetricCasimir_of_lieEquiv {L' : Type*} [LieRing L']
-    [LieAlgebra K L'] [FiniteDimensional K L'] [LieAlgebra.IsKilling K L'] (e : L ≃ₗ⁅K⁆ L')
+theorem _root_.LieEquiv.currentInvariants_le_adjoin_jetCoord_symmetricCasimir {L' : Type*}
+    [LieRing L'] [LieAlgebra K L'] [FiniteDimensional K L'] [LieAlgebra.IsKilling K L']
+    (e : L ≃ₗ⁅K⁆ L')
     (h : currentInvariants (lieModuleDerivation K L' L') ≤
       Algebra.adjoin K (Set.range (jetCoord K ⊤ (symmetricCasimir K L')))) :
     currentInvariants (lieModuleDerivation K L L) ≤
@@ -94,7 +95,7 @@ theorem currentInvariants_le_adjoin_jetCoord_symmetricCasimir_of_lieEquiv {L' : 
       (g := e.symm.toLieHom.toLinearMap) e.symm_apply_apply
   have hrange : Set.range (jetCoord K ⊤ (symmetricCasimir K L')) =
       HasseSchmidtAlgebra.map φ '' Set.range (jetCoord K ⊤ (symmetricCasimir K L)) := by
-    rw [← Set.range_comp, ← map_symmetricCasimir e]
+    rw [← Set.range_comp, ← e.map_symmetricCasimir]
     exact congrArg Set.range (funext fun k ↦ (map_jetCoord φ _ k).symm)
   intro G hG
   have hmem := h <| (currentInvariants_comp_of_surjective _ e.surjective).le <|

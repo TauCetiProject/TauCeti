@@ -186,7 +186,6 @@ def sugawaraCenterHom (h : (2 * a) • Φ = killingForm K L) :
 variable (h : (2 * a) • Φ = killingForm K L)
 
 /-- The coordinate `q_j` goes to the Segal--Sugawara mode `S_{-j-2}`. -/
-@[simp]
 theorem coe_sugawaraCenterHom_coord (j : ℤ) :
     (sugawaraCenterHom (hΦ := hΦ) (hΦs := hΦs) h (LaurentCoordinateAlgebra.coord () j) : Û) =
       sugawaraMode Φ hΦ hΦs a (-j - 2) :=
@@ -312,7 +311,7 @@ theorem algebraicIndependent_sugawaraMode :
   convert ((LaurentCoordinateAlgebra.algebraicIndependent_coord Unit K).map'
     (sugawaraCenterHom_injective (hΦ := hΦ) (hΦs := hΦs) h)).comp (fun n : ℤ ↦ ((), -n - 2))
     (fun m n hmn ↦ by have := congrArg Prod.snd hmn; dsimp only at this; omega) using 1
-  exact funext fun n ↦ Subtype.ext (by simp)
+  exact funext fun n ↦ Subtype.ext (by simp [coe_sugawaraCenterHom_coord])
 
 end Critical
 

@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.LinearlyReductive.Bas
 public import TauCeti.Algebra.Lie.Current.AdjointLift.SpecialLinear
 public import TauCeti.Algebra.Lie.Current.CompletedModules.CentralCharacter.ActionCategory
 public import TauCeti.Algebra.Lie.Current.Sugawara.FeiginFrenkel
-import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Tangent.Cotangent
 
 /-!
 # The critical categories over the space of `PGL₂`-opers
@@ -57,6 +56,9 @@ covariance isomorphism `T_φ ∘ T_g ≅ T_(φ • g) ∘ T_φ`
 
 ## Main results
 
+* `TauCeti.CurrentAlgebra.sugawaraMode_smul_of_operCentralCharacter`: on modules with central
+  character `χ_q`, for any `L` whose modes generate the critical center, `Sₙ` acts by the scalar
+  `(dim L / 6) q_{-n-2}`.
 * `TauCeti.CurrentAlgebra.specialLinearTwoOperCharacter_smul`: the coordinate character equation.
 * `TauCeti.CurrentAlgebra.sugawaraMode_smul_of_specialLinearTwoOperCharacter`: on modules with
   central character `χ_q`, the Segal--Sugawara mode `Sₙ` acts by the scalar `q_{-n-2} / 2`.
@@ -91,6 +93,21 @@ attribute [local instance] operCoordMulAction loopSemidirectMulAction
 
 universe v
 
+/-- On a module with the central character `χ_q` of the `PGL₂`-oper with coordinate `q`, the
+Segal--Sugawara mode `Sₙ` acts by the scalar `(dim L / 6) q_{-n-2}`. -/
+theorem sugawaraMode_smul_of_operCentralCharacter {K L : Type*} [Field K] [CharZero K] [LieRing L]
+    [LieAlgebra K L] [FiniteDimensional K L] [LieAlgebra.IsKilling K L] [Nontrivial L]
+    {Φ : LinearMap.BilinForm K L} {hΦ : Φ.lieInvariant L} {hΦs : Φ.IsSymm} {a : K}
+    (h : (2 * a) • Φ = killingForm K L)
+    (hs : Function.Surjective (sugawaraCenterHom (hΦ := hΦ) (hΦs := hΦs) h)) {q : K⸨X⸩}
+    {M : ModuleCat.{v} (CompletedEnveloping Φ hΦ hΦs a)}
+    (hM : centralCharacterModules (operCentralCharacter h hs q) M) (n : ℤ) (m : M) :
+    sugawaraMode Φ hΦ hΦs a n • m =
+      algebraMap K (CompletedEnveloping Φ hΦ hΦs a)
+        (Module.finrank K L / 6 * q.coeff (-n - 2)) • m := by
+  rw [← smul_eq_mul, ← operCentralCharacter_sugawaraMode h hs]
+  exact (centralCharacterModules_iff _ M).1 hM ⟨_, sugawaraMode_mem_center h n⟩ m
+
 variable {K : Type*} [Field K] [CharZero K] {Φ : LinearMap.BilinForm K
     (Module.Dual K (Bialgebra.CotangentSpace K (coordinateHopfAlgebra K 2)))}
   {hΦ : Φ.lieInvariant (Module.Dual K (Bialgebra.CotangentSpace K (coordinateHopfAlgebra K 2)))}
@@ -107,14 +124,14 @@ local notation "LS" =>
 
 /-- The Segal--Sugawara modes topologically generate the critical center for the Lie algebra of the
 affine group `SL₂`. -/
-theorem sugawaraCenterHom_surjective_specialLinear_two :
+theorem sugawaraCenterHom_specialLinearTwo_surjective :
     Function.Surjective (sugawaraCenterHom (hΦ := hΦ) (hΦs := hΦs) h) :=
   sugawaraCenterHom_surjective_of_lieEquiv_slTwo (cotangentDualLieEquivSl 2) h
 
 /-- **The central character `χ_q` of the `PGL₂`-oper with coordinate `q`**, for the Lie algebra of
 the affine group `SL₂` at the critical level. -/
 abbrev specialLinearTwoOperCharacter (q : K⸨X⸩) : Z →ₐ[K] K :=
-  operCentralCharacter h (sugawaraCenterHom_surjective_specialLinear_two h) q
+  operCentralCharacter h (sugawaraCenterHom_specialLinearTwo_surjective h) q
 
 /-- The central character of the oper with coordinate `q` sends `Sₙ` to `q_{-n-2} / 2`. -/
 theorem specialLinearTwoOperCharacter_sugawaraMode (q : K⸨X⸩) (n : ℤ) :
@@ -128,8 +145,8 @@ theorem specialLinearTwoOperCharacter_sugawaraMode (q : K⸨X⸩) (n : ℤ) :
 theorem sugawaraMode_smul_of_specialLinearTwoOperCharacter {q : K⸨X⸩} {M : ModuleCat.{v} Û}
     (hM : centralCharacterModules (specialLinearTwoOperCharacter h q) M) (n : ℤ) (m : M) :
     sugawaraMode Φ hΦ hΦs a n • m = algebraMap K Û (2⁻¹ * q.coeff (-n - 2)) • m := by
-  rw [← specialLinearTwoOperCharacter_sugawaraMode (hΦ := hΦ) (hΦs := hΦs) h]
-  exact (centralCharacterModules_iff _ M).1 hM ⟨_, sugawaraMode_mem_center h n⟩ m
+  rw [sugawaraMode_smul_of_operCentralCharacter h _ hM, finrank_dual_cotangentSpace]
+  norm_num
 
 variable [Invertible (2 : K)]
 
