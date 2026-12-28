@@ -217,7 +217,7 @@ theorem exists_metric_eq_toNondegenerateMetric
     ∃ G : ContMDiffNondegenerateMetricFamily I M IP P,
       ∀ p, G.metric p = (r p).toNondegenerateMetric := by
   let G := ofContMDiff (fun q : P × M ↦ (r q.1).toNondegenerateMetric q.2)
-    (by simpa only [ContMDiffRiemannianMetric.toNondegenerateMetric_eq_inner] using hr)
+    (by simpa using hr)
     (fun q ↦ (r q.1).toNondegenerateMetric.symm q.2)
     (fun q ↦ (r q.1).toNondegenerateMetric.nondegenerate q.2)
   refine ⟨G, fun p ↦ ?_⟩

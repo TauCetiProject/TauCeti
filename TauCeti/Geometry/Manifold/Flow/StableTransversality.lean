@@ -57,7 +57,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 variable (I) in
 /-- A real flow on a manifold **has transverse stable sets** if, at each point `y` whose orbit runs
 from `p` to `q`, the tangent spaces at `y` of the unstable set of `p` and of the stable set of `q`
-span the tangent space of the manifold. The points `p` and `q` are then rest points of the flow. -/
+span the tangent space of the manifold. On a Hausdorff manifold, the points `p` and `q` are then
+rest points of the flow. -/
 def HasTransverseStableSets (φ : Flow ℝ M) : Prop :=
   ∀ ⦃p q y : M⦄, y ∈ φ.unstableSet p → y ∈ φ.stableSet q →
     Submodule.span ℝ (mtangentConeAt I (φ.unstableSet p) y) ⊔

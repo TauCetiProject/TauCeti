@@ -677,7 +677,6 @@ def toNondegenerateMetric
       exact (g.pos x v hv0).ne' (hv v)
 
 /-- Viewing a Riemannian metric as a nondegenerate metric preserves its pointwise pairing. -/
-@[simp]
 theorem toNondegenerateMetric_apply
     (g : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x))
     (x : M) (v w : TangentSpace I x) :
@@ -686,6 +685,7 @@ theorem toNondegenerateMetric_apply
 
 /-- Viewing a Riemannian metric as a nondegenerate metric preserves the bilinear form on each
 tangent space. -/
+@[simp]
 theorem toNondegenerateMetric_eq_inner
     (g : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x)) (x : M) :
     g.toNondegenerateMetric x = g.inner x :=

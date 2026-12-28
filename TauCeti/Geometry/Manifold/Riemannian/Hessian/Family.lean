@@ -62,7 +62,7 @@ theorem contMDiffOn_hessian_family
     (cov := fun p ↦ (g p).leviCivitaConnection)
     (fun p ↦ (g p).isLeviCivitaConnection_toNondegenerateMetric_leviCivitaConnection (by simp))
     (n := 0) (by simp) hU
-    (by simpa [ContMDiffRiemannianMetric.toNondegenerateMetric_eq_inner] using hg)
+    (by simpa using hg)
     (by simpa using hY)
   have hXP : ContMDiffOn (IP.prod I) I.tangent 0
       (fun p : P × M ↦ TotalSpace.mk' E p.2 (X p.2)) (univ ×ˢ U) :=
