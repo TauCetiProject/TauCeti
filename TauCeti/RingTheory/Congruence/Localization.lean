@@ -231,13 +231,15 @@ theorem ringConOrderIso_symm_apply
   (rfl)
 
 variable {M} {P : Type*} (Q : Type*) [CommSemiring P] [CommSemiring Q] [Algebra P Q] (g : R →+* P)
-  [IsLocalization (M.map g) Q]
+  {T : Submonoid P} [IsLocalization T Q]
 
 /-- The kernel congruence of the map `S → Q` induced by `g : R → P`, from the localization of `R`
-at `M` to the localization of `P` at the image of `M`, is the localization of the kernel
+at `M` to the localization of `P` at the image `T` of `M`, is the localization of the kernel
 congruence of `g`. This is the congruence form of `IsLocalization.ker_map`. -/
-theorem ringConKer_map :
-    RingCon.ker (map Q g M.le_comap_map : S →+* Q) = (RingCon.ker g).localization M S := by
+theorem ringConKer_map (hT : M.map g = T) :
+    RingCon.ker (map Q g (hT.symm ▸ M.le_comap_map) : S →+* Q) =
+      (RingCon.ker g).localization M S := by
+  subst hT
   set φ : S →+* Q := map Q g M.le_comap_map
   ext x y
   rw [RingCon.ker_apply, RingCon.localization_apply]
@@ -288,7 +290,9 @@ theorem algebraMap_quotient_localization_coe (a : R) :
 
 /-- The map between the quotients is compatible with the `R`-algebra structures. -/
 instance : IsScalarTower R c.Quotient (c.localization M S).Quotient :=
-  .of_algebraMap_eq fun _ ↦ rfl
+  .of_algebraMap_eq fun a ↦ by
+    rw [← c.coe_algebraMap, Algebra.algebraMap_self, RingHom.id_apply,
+      algebraMap_quotient_localization_coe, coe_algebraMap]
 
 /-- The quotient of `S` by the localization of `c` is the localization of the quotient of `R` by
 `c` at the image of `M`. -/
@@ -300,7 +304,9 @@ instance isLocalization_quotient_localization :
   · obtain ⟨x, rfl⟩ := (c.localization M S).mk'_surjective z
     obtain ⟨⟨a, m⟩, h⟩ := IsLocalization.surj M x
     refine ⟨⟨(a : c.Quotient), ⟨_, m, m.property, rfl⟩⟩, ?_⟩
-    simpa [← IsScalarTower.algebraMap_apply] using congrArg (c.localization M S).mk' h
+    dsimp only at h ⊢
+    rw [← IsScalarTower.algebraMap_apply, ← (c.localization M S).coe_algebraMap, coe_mk',
+      ← coe_mul, h, algebraMap_quotient_localization_coe]
   · obtain ⟨a, rfl⟩ := c.mk'_surjective x
     obtain ⟨b, rfl⟩ := c.mk'_surjective y
     simp only [coe_mk', algebraMap_quotient_localization_coe, RingCon.eq,

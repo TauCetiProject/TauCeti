@@ -16,9 +16,10 @@ public import Mathlib.RingTheory.Congruence.Basic
 A congruence `c` on a semiring `R` is a subsemiring `c.subsemiring` of `R × R`: the set of pairs
 `(x, y)` with `c x y`. This is the ring analogue of Mathlib's `Con.submonoid`. For the kernel
 congruence `RingCon.ker f` of a semiring map `f`, it carries the kernel pair of `f`, the pullback
-of `f` along itself. For an `R`-algebra, this subsemiring contains the diagonal, so it is an
-`R`-subalgebra `c.subalgebra R`; its underlying `R`-submodule of `R × R` is the module of pairs that
-is localized along with `c`.
+of `f` along itself. For a congruence `c` on an `R`-algebra `A`, `c.subsemiring` contains the
+image of `R` in the diagonal, so it is an `R`-subalgebra `c.subalgebra R` of `A × A`. For `A = R`,
+its underlying `R`-submodule of `R × R` is what `Submodule.localized'` localizes in
+`RingCon.toSubmodule_subalgebra_localization`.
 -/
 
 public section
