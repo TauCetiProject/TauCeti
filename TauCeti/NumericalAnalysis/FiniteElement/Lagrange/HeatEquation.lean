@@ -18,13 +18,14 @@ and let `u` be a strong solution of the heat equation `u' - Δu = f` with zero b
 file bounds the `L²` error of three methods whose trial space is the space of Lagrange functions of
 degree `k ≥ 1` with zero boundary values on a mesh of `Ω` of mesh size `h`:
 
-* the spatially semidiscrete method, with error of order `h^(k+1)`;
-* the backward Euler method with step `τ`, with error of order `h^(k+1) + τ`;
-* the Crank–Nicolson method with step `τ`, with error of order `h^s + τ²` for `1 ≤ s ≤ k + 1`.
+* the spatially semidiscrete method, with error of order `h^s`;
+* the backward Euler method with step `τ`, with error of order `h^s + τ`;
+* the Crank–Nicolson method with step `τ`, with error of order `h^s + τ²`.
 
-The orders are for initial values of the same accuracy and smooth `u`; the theorems state the bounds
-with the initial error and the norms of `u` written out. The constant is the same for all meshes of
-`Ω` with connected stars and a common shape bound, of any mesh size. No quasi-uniformity is assumed.
+Here `1 ≤ s ≤ k + 1`, and `u(t)` and `u'(t)` lie in `H^s(Ω)`. The orders are for initial values of
+the same accuracy and `u` sufficiently smooth in time; the theorems state the bounds with the
+initial error and the norms of `u` written out. The constant is the same for all meshes of `Ω` with
+connected stars and a common shape bound, of any mesh size. No quasi-uniformity is assumed.
 
 ## Main results
 
@@ -58,82 +59,84 @@ private theorem eNorm_valueL_eq_zero_of_meshSize_eq_zero {M : SimplicialMesh d}
 
 /-- **Lagrange elements for the semidiscrete heat equation.** Under `H²` regularity of the Dirichlet
 problem on `Ω`, for positive degree `k` and shape bound `σ`, there is `C` such that on every mesh
-`M` of `Ω` with connected stars and `h_K ≤ σ ρ_K` on each cell the following holds, with `h` the
-mesh size. Every strong solution `u` of the heat equation whose values `u(t)` and derivatives
-`u'(t)` lie in `H^{k+1}(Ω)` (through `ur t` and `urt t`), and every semidiscrete solution `uh` in
-the Lagrange space of degree `k` with zero boundary values and the same forcing, satisfy
-`‖uh(t) - u(t)‖ ≤ ‖uh(0) - u(0)‖ + C h^{k+1} (|u(0)|_{k+1} + |u(t)|_{k+1} + ∫₀ᵗ |u'|_{k+1})` for
+`M` of `Ω` with connected stars and `h_K ≤ σ ρ_K` on each cell the following holds for
+`1 ≤ s ≤ k + 1`, with `h` the mesh size. Every strong solution `u` of the heat equation whose values
+`u(t)` and derivatives `u'(t)` lie in `H^s(Ω)` (through `us t` and `ust t`), and every semidiscrete
+solution `uh` in the Lagrange space of degree `k` with zero boundary values and the same forcing,
+satisfy `‖uh(t) - u(t)‖ ≤ ‖uh(0) - u(0)‖ + C h^s (|u(0)|_s + |u(t)|_s + ∫₀ᵗ |u'|_s)` for
 `t ≥ 0`. -/
 theorem exists_lagrange_semidiscrete_error_le {k : ℕ} (hk : 0 < k) (σ : ℝ) {Creg : ℝ}
     (hreg : HasAdjointH2Regularity volume Ω (fun _ ↦ (1 : Matrix (Fin d) (Fin d) ℝ)) Creg) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ M : SimplicialMesh d, M.domainOpens = Ω →
       (∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) → M.HasConnectedStars →
+      ∀ s, 1 ≤ s → s ≤ k + 1 →
       ∀ (f : ℝ → Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))))
-        (u uh : ℝ → W1p0 volume Ω 2) (ur urt : ℝ → Wkp volume Ω 2 (k + 1)),
+        (u uh : ℝ → W1p0 volume Ω 2) (us ust : ℝ → Wkp volume Ω 2 s),
       IsStrongSolution W1p0.valueL (dirichletFormH1L0 Ω) f (Ici 0) u →
       IsSemidiscreteSolution W1p0.valueL (dirichletFormH1L0 Ω) (M.lagrangeSubmoduleW1p0 k Ω 2)
         f uh →
-      (∀ t ∈ Ici (0 : ℝ), Wkp.value (k + 1) (ur t) = W1p.value (u t : W1p volume Ω 2)) →
-      (∀ t ∈ Ici (0 : ℝ), Wkp.value (k + 1) (urt t) =
+      (∀ t ∈ Ici (0 : ℝ), Wkp.value s (us t) = W1p.value (u t : W1p volume Ω 2)) →
+      (∀ t ∈ Ici (0 : ℝ), Wkp.value s (ust t) =
         W1p.value ((derivWithin u (Ici 0) t : W1p0 volume Ω 2) : W1p volume Ω 2)) →
       ∀ t ∈ Ici (0 : ℝ), ‖W1p0.valueL (uh t - u t)‖ₑ ≤ ‖W1p0.valueL (uh 0 - u 0)‖ₑ +
-        ENNReal.ofReal (C * M.meshSize ^ (k + 1)) *
-          (ENNReal.ofReal (Wkp.seminorm (k + 1) (k + 1) le_rfl (ur 0)) +
-            ENNReal.ofReal (Wkp.seminorm (k + 1) (k + 1) le_rfl (ur t)) +
-            ∫⁻ s in Icc 0 t, ENNReal.ofReal (Wkp.seminorm (k + 1) (k + 1) le_rfl (urt s))) := by
+        ENNReal.ofReal (C * M.meshSize ^ s) *
+          (ENNReal.ofReal (Wkp.seminorm s s le_rfl (us 0)) +
+            ENNReal.ofReal (Wkp.seminorm s s le_rfl (us t)) +
+            ∫⁻ r in Icc 0 t, ENNReal.ofReal (Wkp.seminorm s s le_rfl (ust r))) := by
   obtain ⟨C, -, hS⟩ := exists_hasApproximationOrder_and_eq_lagrangeSubmoduleW1p0 hk σ Ω
   obtain ⟨C', hC', hrate⟩ := exists_semidiscrete_error_le (by omega : 2 ≤ k + 1) C hreg
-  refine ⟨C', hC', fun M hΩ hσ hM f u uh ur urt hu huh hur hurt t ht ↦ ?_⟩
+  refine ⟨C', hC', fun M hΩ hσ hM s hs1 hsk f u uh us ust hu huh hus hust t ht ↦ ?_⟩
   obtain h0 | hpos := M.meshSize_nonneg.eq_or_lt
   · exact (eNorm_valueL_eq_zero_of_meshSize_eq_zero hΩ h0.symm _).trans_le zero_le
   obtain ⟨S, hSo, h, hh, hhM, hSh⟩ := hS M hΩ hσ hM hpos
   have hh0 := hh.1.le
   rw [← hSh] at huh
-  refine (hrate S hSo h hh (hSh ▸ inferInstance) f u uh ur urt hu huh hur hurt t ht).trans ?_
+  refine (hrate S hSo h hh (hSh ▸ inferInstance) s hs1 hsk f u uh us ust hu huh hus hust
+    t ht).trans ?_
   gcongr
 
 /-- **Lagrange elements with backward Euler steps for the heat equation.** Under `H²` regularity of
 the Dirichlet problem on `Ω`, for positive degree `k` and shape bound `σ`, there is `C` such that on
 every mesh `M` of `Ω` with connected stars and `h_K ≤ σ ρ_K` on each cell the following holds for
-every step `τ ≥ 0`, with `h` the mesh size. Let `u` be a strong solution of the heat equation whose
-values `u(t)` and derivatives `u'(t)` lie in `H^{k+1}(Ω)` (through `ur t` and `urt t`) and whose
-second time derivative in `L²(Ω)` is `u2`. Then every solution `U` of the backward Euler method in
-the Lagrange space of degree `k` with zero boundary values and the same forcing satisfies
-`‖U n - u(nτ)‖ ≤ ‖U 0 - u(0)‖ + C h^{k+1} (|u(0)|_{k+1} + |u(nτ)|_{k+1} + ∫₀^{nτ} |u'|_{k+1})`
-`+ τ ∫₀^{nτ} ‖u2‖`. -/
+`1 ≤ s ≤ k + 1` and every step `τ ≥ 0`, with `h` the mesh size. Let `u` be a strong solution of the
+heat equation whose values `u(t)` and derivatives `u'(t)` lie in `H^s(Ω)` (through `us t` and
+`ust t`) and whose second time derivative in `L²(Ω)` is `u2`. Then every solution `U` of the
+backward Euler method in the Lagrange space of degree `k` with zero boundary values and the same
+forcing satisfies
+`‖U n - u(nτ)‖ ≤ ‖U 0 - u(0)‖ + C h^s (|u(0)|_s + |u(nτ)|_s + ∫₀^{nτ} |u'|_s) + τ ∫₀^{nτ} ‖u2‖`. -/
 theorem exists_lagrange_backwardEuler_error_le {k : ℕ} (hk : 0 < k) (σ : ℝ) {Creg : ℝ}
     (hreg : HasAdjointH2Regularity volume Ω (fun _ ↦ (1 : Matrix (Fin d) (Fin d) ℝ)) Creg) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ M : SimplicialMesh d, M.domainOpens = Ω →
       (∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) → M.HasConnectedStars →
-      ∀ τ : ℝ, 0 ≤ τ →
+      ∀ s, 1 ≤ s → s ≤ k + 1 → ∀ τ : ℝ, 0 ≤ τ →
       ∀ (f : ℝ → Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))))
         (u : ℝ → W1p0 volume Ω 2) (U : ℕ → W1p0 volume Ω 2)
         (u2 : ℝ → Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))))
-        (ur urt : ℝ → Wkp volume Ω 2 (k + 1)),
+        (us ust : ℝ → Wkp volume Ω 2 s),
       IsStrongSolution W1p0.valueL (dirichletFormH1L0 Ω) f (Ici 0) u →
       (∀ t ∈ Ici (0 : ℝ),
-        HasDerivWithinAt (fun s ↦ W1p0.valueL (derivWithin u (Ici 0) s)) (u2 t) (Ici 0) t) →
+        HasDerivWithinAt (fun r ↦ W1p0.valueL (derivWithin u (Ici 0) r)) (u2 t) (Ici 0) t) →
       IsThetaSchemeSolution W1p0.valueL (dirichletFormH1L0 Ω) (M.lagrangeSubmoduleW1p0 k Ω 2) 1 τ
         (fun n ↦ f ((n + 1) * τ)) U →
-      (∀ t ∈ Ici (0 : ℝ), Wkp.value (k + 1) (ur t) = W1p.value (u t : W1p volume Ω 2)) →
-      (∀ t ∈ Ici (0 : ℝ), Wkp.value (k + 1) (urt t) =
+      (∀ t ∈ Ici (0 : ℝ), Wkp.value s (us t) = W1p.value (u t : W1p volume Ω 2)) →
+      (∀ t ∈ Ici (0 : ℝ), Wkp.value s (ust t) =
         W1p.value ((derivWithin u (Ici 0) t : W1p0 volume Ω 2) : W1p volume Ω 2)) →
       ∀ n : ℕ, ‖W1p0.valueL (U n - u (n * τ))‖ₑ ≤ ‖W1p0.valueL (U 0 - u 0)‖ₑ +
-        ENNReal.ofReal (C * M.meshSize ^ (k + 1)) *
-          (ENNReal.ofReal (Wkp.seminorm (k + 1) (k + 1) le_rfl (ur 0)) +
-            ENNReal.ofReal (Wkp.seminorm (k + 1) (k + 1) le_rfl (ur (n * τ))) +
-            ∫⁻ s in Icc 0 (n * τ),
-              ENNReal.ofReal (Wkp.seminorm (k + 1) (k + 1) le_rfl (urt s))) +
-        ENNReal.ofReal τ * ∫⁻ s in Icc 0 (n * τ), ‖u2 s‖ₑ := by
+        ENNReal.ofReal (C * M.meshSize ^ s) *
+          (ENNReal.ofReal (Wkp.seminorm s s le_rfl (us 0)) +
+            ENNReal.ofReal (Wkp.seminorm s s le_rfl (us (n * τ))) +
+            ∫⁻ r in Icc 0 (n * τ), ENNReal.ofReal (Wkp.seminorm s s le_rfl (ust r))) +
+        ENNReal.ofReal τ * ∫⁻ r in Icc 0 (n * τ), ‖u2 r‖ₑ := by
   obtain ⟨C, -, hS⟩ := exists_hasApproximationOrder_and_eq_lagrangeSubmoduleW1p0 hk σ Ω
   obtain ⟨C', hC', hrate⟩ := exists_backwardEuler_error_le (by omega : 2 ≤ k + 1) C hreg
-  refine ⟨C', hC', fun M hΩ hσ hM τ hτ f u U u2 ur urt hu hu2 hU hur hurt n ↦ ?_⟩
+  refine ⟨C', hC', fun M hΩ hσ hM s hs1 hsk τ hτ f u U u2 us ust hu hu2 hU hus hust n ↦ ?_⟩
   obtain h0 | hpos := M.meshSize_nonneg.eq_or_lt
   · exact (eNorm_valueL_eq_zero_of_meshSize_eq_zero hΩ h0.symm _).trans_le zero_le
   obtain ⟨S, hSo, h, hh, hhM, hSh⟩ := hS M hΩ hσ hM hpos
   have hh0 := hh.1.le
   rw [← hSh] at hU
-  refine (hrate S hSo h hh (hSh ▸ inferInstance) τ hτ f u U u2 ur urt hu hu2 hU hur hurt n).trans ?_
+  refine (hrate S hSo h hh (hSh ▸ inferInstance) s hs1 hsk τ hτ f u U u2 us ust hu hu2 hU hus
+    hust n).trans ?_
   gcongr
 
 /-- **Lagrange elements with Crank–Nicolson steps for the heat equation.** Under `H²` regularity of
