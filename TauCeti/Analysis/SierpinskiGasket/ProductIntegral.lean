@@ -41,8 +41,9 @@ the average over these cells of the same expression in the corner values on the 
 (`FollowsRuleFrom.integral_mul_eq`). The first term is the quadrature sum of `g h` whose weight at
 a vertex `x` is the integral of the tent function of level `m` at `x`; so the error of this
 quadrature is exactly `(4/45) 5^(-m)` times the level form of `g` and `h`. Products of the tent
-functions of level `m` with a piecewise harmonic right-hand side `φ` are of this kind, and their
-integrals are the right-hand sides of the level-`m` systems for `Δf = φ`.
+functions of level `m` with a continuous right-hand side `φ` that is piecewise harmonic from level
+`m` are of this kind, and their integrals are the right-hand sides of the level-`m` systems for
+`Δf = φ`.
 
 ## References
 

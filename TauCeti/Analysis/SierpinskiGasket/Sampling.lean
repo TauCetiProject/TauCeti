@@ -24,9 +24,11 @@ value at `x` gives the *sampled* system
 
 which is the discretisation of `Δs = φ` by the difference operators defining `Δ`. This file computes
 exactly what sampling changes when `φ` is piecewise harmonic, that is, follows the
-`(2/5, 2/5, 1/5)` rule from level `m`.
+`(2/5, 2/5, 1/5)` rule from level `m`. This rule constrains `φ` only at the vertices of the levels,
+so the statements about integrals of `φ` also assume that `φ` is continuous on the gasket.
 
-The integral differs from the sample by a multiple of the Laplacian of `φ` itself:
+For such a continuous `φ`, the integral differs from the sample by a multiple of the Laplacian of
+`φ` itself:
 
 `∫ ψ_x^m φ dμ = (2/3) 3^(-m) φ(x) - (4/45) 5^(-m) (L_m φ)(x)`
 
@@ -39,18 +41,22 @@ on `V_m`,
 where `h` has the corner values of `φ` and is harmonic in the level-`m` network outside the corners,
 for example the harmonic function with these corner values
 (`FollowsRuleFrom.eqOn_sub_smul_of_sampled`). This applies to the solutions `g` of `Δg = φ`
-(`IsLaplacianOn.eqOn_sub_smul_of_sampled`). In particular the two right-hand sides, and the two
-solutions, coincide when `φ` is harmonic (`IsHarmonic.integral_tentFunction_mul`). Conversely, the
-correction depends on the level `m`, so if the sampled solutions of two levels agree on the
-vertices of the lower one, then `φ` is harmonic (`FollowsRuleFrom.eqOn_sampled_iff_isHarmonic`):
-for every other piecewise harmonic `φ` the integrals cannot be replaced by samples.
+(`IsLaplacianOn.eqOn_sub_smul_of_sampled`), where `φ` is continuous on the gasket by the definition
+of `Δ`. In particular the two right-hand sides, and the two solutions, coincide when `φ` is harmonic
+and continuous on the gasket (`IsHarmonic.integral_tentFunction_mul`).
+
+The sampled systems involve only the values of `φ` at the vertices, and the comparison of two of
+them needs no continuity: for `φ` piecewise harmonic from level `m`, the sampled solutions of level
+`m` and of a higher level with the same corner values agree on the vertices of level `m` exactly
+when `φ` is harmonic (`FollowsRuleFrom.eqOn_sampled_iff_isHarmonic`). So the integrals
+cannot be replaced by samples when `φ` is continuous and piecewise harmonic, but not harmonic.
 
 ## Main results
 
 * `TauCeti.SierpinskiGasket.FollowsRuleFrom.integral_tentFunction_mul`: the integral of a tent
-  function against a piecewise harmonic function.
-* `TauCeti.SierpinskiGasket.IsHarmonic.integral_tentFunction_mul`: for a harmonic function it is the
-  sample.
+  function against a continuous piecewise harmonic function.
+* `TauCeti.SierpinskiGasket.IsHarmonic.integral_tentFunction_mul`: for a continuous harmonic
+  function it is the sample.
 * `TauCeti.SierpinskiGasket.FollowsRuleFrom.eqOn_sub_smul_of_sampled`: the solution of the sampled
   system in terms of the solution of the system of the same level with integrated right-hand side.
 * `TauCeti.SierpinskiGasket.IsLaplacianOn.eqOn_sub_smul_of_sampled`: the solution of the sampled
