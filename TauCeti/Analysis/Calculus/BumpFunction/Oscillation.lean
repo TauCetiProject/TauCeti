@@ -9,10 +9,10 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
-import Mathlib.Analysis.Calculus.BumpFunction.Normed
 import Mathlib.Analysis.Calculus.ContDiff.Convolution
 import Mathlib.Analysis.Normed.Operator.NormedSpace
 import Mathlib.MeasureTheory.Measure.Haar.OfBasis
+import TauCeti.Analysis.Calculus.BumpFunction.Normed
 import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
 import TauCeti.Analysis.Convolution.Basic
 
@@ -92,12 +92,11 @@ private theorem exists_contDiff_norm_sub_le_and_norm_fderiv_le_of_dist_lt_one :
   borelize E
   set μ : Measure E := Measure.addHaar
   -- A smooth nonnegative kernel of integral `1` whose closed support lies in `ball 0 1`.
-  let φ : ContDiffBump (0 : E) := ⟨1 / 4, 1 / 2, by norm_num, by norm_num⟩
+  set φ := ballBump (0 : E) one_pos
   set ψ : E → ℝ := φ.normed μ
   have hψd : ContDiff ℝ ∞ ψ := φ.contDiff_normed
   have hψc : HasCompactSupport ψ := φ.hasCompactSupport_normed
-  have hψs : tsupport ψ ⊆ ball 0 1 :=
-    φ.tsupport_normed_eq.trans_subset (closedBall_subset_ball (by norm_num))
+  have hψs : tsupport ψ ⊆ ball 0 1 := tsupport_normed_ballBump_subset_ball μ 0 one_pos
   have hψ1 : ContDiff ℝ ∞ (fderiv ℝ ψ) := hψd.fderiv_right le_rfl
   have hψ1c : HasCompactSupport (fderiv ℝ ψ) := hψc.fderiv (𝕜 := ℝ)
   have hψ2c : HasCompactSupport (fderiv ℝ (fderiv ℝ ψ)) := hψ1c.fderiv (𝕜 := ℝ)
@@ -124,7 +123,7 @@ private theorem exists_contDiff_norm_sub_le_and_norm_fderiv_le_of_dist_lt_one :
     fun x ↦ ?_⟩
   · rw [← dist_eq_norm]
     exact dist_convolution_le hw0
-      (φ.support_normed_eq.trans_subset (ball_subset_ball (by norm_num))) φ.nonneg_normed
+      ((subset_tsupport ψ).trans hψs) φ.nonneg_normed
       φ.integral_normed hg.aestronglyMeasurable (hosc x)
   · rw [hD]
     refine (norm_convolution_le_of_integral_eq_zero L₁

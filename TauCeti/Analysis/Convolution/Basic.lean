@@ -934,9 +934,9 @@ end BallIntegral
 
 section ZeroIntegral
 
-variable {𝕜 G E E' F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-  [NormedSpace ℝ E] [CompleteSpace E] [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
-  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedSpace ℝ F] [SeminormedAddCommGroup G]
+variable {𝕜 G E E' F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E]
+  [NormedSpace 𝕜 E] [NormedSpace ℝ E] [CompleteSpace E] [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedSpace ℝ F] [SeminormedAddGroup G]
   [MeasurableSpace G] {μ : Measure G}
 
 /-- **Convolution with a kernel of integral zero.** If `f` is integrable with `∫ f = 0` and
@@ -950,17 +950,18 @@ theorem norm_convolution_le_of_integral_eq_zero (L : E →L[𝕜] E' →L[𝕜] 
     (hg : ∀ x ∈ Metric.ball x₀ R, dist (g x) z₀ ≤ w) :
     ‖(f ⋆[L, μ] g) x₀‖ ≤ (‖L‖ * ∫ t, ‖f t‖ ∂μ) * w := by
   rw [convolution_def]
-  rw [← ((L.flip z₀).restrictScalars ℝ).integral_sub_comp_of_integral_eq_zero hif hf0
+  rw [← (((L.flip z₀ : E →+ F)).toRealLinearMap
+    (L.flip z₀).continuous).integral_sub_comp_of_integral_eq_zero hif hf0
     (fun t ↦ L (f t) (g (x₀ - t)))]
-  simp only [ContinuousLinearMap.coe_restrictScalars', ContinuousLinearMap.flip_apply, ← map_sub]
+  simp only [AddMonoidHom.coe_toRealLinearMap, AddMonoidHom.coe_ofClass,
+    ContinuousLinearMap.flip_apply, ← map_sub]
   rw [← integral_const_mul, ← integral_mul_const]
   refine norm_integral_le_of_norm_le ((hif.norm.const_mul _).mul_const _) (.of_forall fun t ↦ ?_)
   by_cases ht : f t = 0
   · simp [ht]
-  have hmem : x₀ - t ∈ Metric.ball x₀ R := by simpa [dist_eq_norm] using hf ht
-  refine (L.le_opNorm₂ _ _).trans (mul_le_mul_of_nonneg_left ?_ (by positivity))
-  rw [← dist_eq_norm]
-  exact hg _ hmem
+  have hmem : x₀ - t ∈ Metric.ball x₀ R := by
+    simpa [dist_comm _ x₀, dist_eq_norm_neg_add, sub_eq_add_neg] using hf ht
+  exact L.le_of_opNorm₂_le_of_le le_rfl le_rfl ((dist_eq_norm _ _).symm.trans_le (hg _ hmem))
 
 end ZeroIntegral
 
