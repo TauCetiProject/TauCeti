@@ -28,9 +28,10 @@ of the bubble correction gives, on every cell with `h_K ≤ σ ρ_K`,
 
 `‖∇(v - u₁)‖_{Lᵖ(K)} ≤ C h_K⁻¹ ‖u - u₁‖_{Lᵖ(K)}`.
 
-The approximation `u₁` is arbitrary here. If it is the Scott–Zhang interpolant of `u`, the errors
-`h_K⁻¹ ‖u - u₁‖_{Lᵖ(K)}` and `‖∇(u - u₁)‖_{Lᵖ(K)}` are summable over the mesh with a bound by
-`‖∇u‖_{Lᵖ}`. This gives `‖∇v‖_{Lᵖ} ≤ C ‖∇u‖_{Lᵖ}`, with `C` independent of the mesh size.
+The approximation `u₁` is arbitrary here. If it is the Scott–Zhang interpolant of `u`, the `ℓᵖ`
+norms over the cells of the errors `h_K⁻¹ ‖u - u₁‖_{Lᵖ(K)}` and `‖∇(u - u₁)‖_{Lᵖ(K)}` are at most
+`C ‖∇u‖_{Lᵖ}`, with `C` independent of the mesh. This gives `‖∇v‖_{Lᵖ} ≤ C ‖∇u‖_{Lᵖ}`, again
+uniformly in the mesh.
 
 ## Main results
 

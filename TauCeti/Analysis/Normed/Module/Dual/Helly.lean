@@ -24,8 +24,7 @@ would be a point of the closed unit ball where `f` attains its norm.
 
 Classically the lemma is stated without the bidual: prescribed values `cᵢ` of the functionals
 `fᵢ` are attained by vectors of norm less than `M + ε` for every `ε > 0` if and only if
-`‖∑ aᵢ cᵢ‖ ≤ M ‖∑ aᵢ fᵢ‖` for all scalars `aᵢ`. In a reflexive space no tolerance is needed, and
-the criterion holds for infinitely many functionals.
+`‖∑ aᵢ cᵢ‖ ≤ M ‖∑ aᵢ fᵢ‖` for all scalars `aᵢ`.
 
 These finite interpolation statements are the basic finite-system tool behind the principle of
 local reflexivity, which upgrades them to linear maps from finite-dimensional subspaces of the
@@ -41,8 +40,6 @@ bidual into `E`. This is unrelated to Helly's intersection theorem for convex se
 * `StrongDual.norm_sum_apply_comp_single_le`: a coordinatewise bound for functionals on a finite
   product `κ → E`, paired with bidual vectors of norm at most one.
 * `TauCeti.exists_norm_lt_and_forall_apply_eq_iff`: Helly's criterion for prescribed values.
-* `TauCeti.exists_norm_le_and_forall_apply_eq_iff`: the criterion without tolerance, for an
-  arbitrary family of functionals on a reflexive space.
 
 ## References
 
@@ -185,19 +182,5 @@ theorem exists_norm_lt_and_forall_apply_eq_iff {ι : Type*} [Fintype ι]
       simpa [Finsupp.linearCombination_apply, Finsupp.sum_fintype] using h a
     obtain ⟨x, hx, hfx⟩ := φ.exists_norm_lt_and_forall_apply_eq f hε
     exact ⟨x, hx.trans_le (by gcongr), fun i ↦ (hfx i).trans (hφ i)⟩
-
-/-- **Helly's criterion in a reflexive space.** Let `f i` be continuous linear functionals on a
-reflexive space `E`, indexed by an arbitrary type, let `c i` be scalars and let `0 ≤ M`. Some
-`x : E` with `‖x‖ ≤ M` satisfies `f i x = c i` for every `i` if and only if
-`‖∑ i, a i * c i‖ ≤ M * ‖∑ i, a i • f i‖` for all finitely supported scalars `a`. -/
-theorem exists_norm_le_and_forall_apply_eq_iff {ι : Type*}
-    (hE : Function.Surjective (NormedSpace.inclusionInDoubleDual 𝕜 E))
-    (f : ι → StrongDual 𝕜 E) (c : ι → 𝕜) {M : ℝ} (hM : 0 ≤ M) :
-    (∃ x : E, ‖x‖ ≤ M ∧ ∀ i, f i x = c i) ↔
-      ∀ a : ι →₀ 𝕜, ‖Finsupp.linearCombination 𝕜 c a‖ ≤
-        M * ‖Finsupp.linearCombination 𝕜 f a‖ := by
-  rw [← exists_strongDual_norm_le_and_forall_apply_eq_iff f c hM, hE.exists]
-  refine exists_congr fun x ↦ and_congr ?_ Iff.rfl
-  exact ((NormedSpace.inclusionInDoubleDualLi 𝕜 (E := E)).norm_map x).symm ▸ Iff.rfl
 
 end TauCeti

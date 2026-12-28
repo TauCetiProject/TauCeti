@@ -9,13 +9,14 @@ public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Conformity
 import Mathlib.Algebra.Order.Chebyshev
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.Measure
+import TauCeti.Analysis.InnerProductSpace.Lions
 import TauCeti.Analysis.Sobolev.W1p.IntegrationByParts
+import TauCeti.MeasureTheory.Function.Holder
+import TauCeti.MeasureTheory.Function.Lp.FamilyTrace
 import TauCeti.MeasureTheory.Function.Lp.Norm
-import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Basic
 import TauCeti.NumericalAnalysis.FiniteElement.AffineScaling
 import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.ScottZhang.Approximation
 import TauCeti.NumericalAnalysis.FiniteElement.SobolevSeminorm
-import TauCeti.NumericalAnalysis.Galerkin.FortinOperator
 
 /-!
 # Stability of the Taylor–Hood element
@@ -45,9 +46,10 @@ integration by parts turns `∫ (div v) q` into a sum over cells of
 
 For the Fortin operator, let `e = u - I u` be the error of quadratic Scott–Zhang interpolation.
 Integration by parts and `∑_K h_K⁻² ‖e‖²_{L²(K)} ≤ C ‖∇u‖²` give `|∫ (div e) q| ≤ C ‖∇u‖ |q|_h`.
-By the stability with respect to `|q|_h` and duality in the finite-dimensional space of velocities,
-some quadratic velocity `w` with `‖∇w‖ ≤ C ‖∇u‖` has the same divergence as `e` against every
-pressure, and `v = I u + w`.
+By the stability with respect to `|q|_h` and Lions' representation theorem
+(`LinearMap.exists_forall_apply_eq_and_norm_le_of_coercive`) in the finite-dimensional space of
+velocity gradients, some quadratic velocity `w` with `‖∇w‖ ≤ C ‖∇u‖` has the same divergence as `e`
+against every pressure, and `v = I u + w`.
 
 ## Main results
 
@@ -358,95 +360,34 @@ theorem exists_taylorHood_lift [NeZero d] (σ : ℝ) :
   rw [Finset.sum_comm]
   exact Finset.sum_le_sum fun i _ ↦ hcell i
 
-end SimplicialMesh
-
 /-! ### The Fortin operator -/
 
-/-- The pairing `(f, g) ↦ ∫ (∑ₗ (gₗ)ₗ) f` of a function with a family of vector fields. For the
-gradients `gₗ` of the components of a velocity `v` it is `∫ (div v) f`. -/
-private def divPairing (μ : Measure (EuclideanSpace ℝ (Fin d))) : Lp ℝ 2 μ →ₗ[ℝ]
-    StrongDual ℝ (PiLp 2 fun _ : Fin d ↦ Lp (EuclideanSpace ℝ (Fin d)) 2 μ) where
-  toFun f := ∑ l, (innerSL ℝ ((ContinuousLinearMap.toSpanSingleton ℝ
-    (EuclideanSpace.single l (1 : ℝ))).compLpL 2 μ f)).comp (PiLp.proj 2 _ l)
-  map_add' f g := by simp only [map_add, ContinuousLinearMap.add_comp, Finset.sum_add_distrib]
-  map_smul' c f := by
-    simp only [map_smul, ContinuousLinearMap.smul_comp, Finset.smul_sum, RingHom.id_apply]
+/-- The gradients of the components of a velocity, as an element of a Hilbert space. -/
+private def velocityGradient : (Fin d → W1p0 volume M.domainOpens 2) →ₗ[ℝ]
+    PiLp 2 fun _ : Fin d ↦ Lp (EuclideanSpace ℝ (Fin d)) 2
+      (volume.restrict (M.domainOpens : Set (EuclideanSpace ℝ (Fin d)))) :=
+  (WithLp.linearEquiv 2 ℝ _).symm.toLinearMap ∘ₗ LinearMap.pi fun l ↦
+    W1p.gradient.toLinearMap ∘ₗ (W1p0 volume M.domainOpens 2).subtype ∘ₗ LinearMap.proj l
 
-private theorem divPairing_apply {μ : Measure (EuclideanSpace ℝ (Fin d))} (f : Lp ℝ 2 μ)
-    (g : PiLp 2 fun _ : Fin d ↦ Lp (EuclideanSpace ℝ (Fin d)) 2 μ) :
-    divPairing μ f g = ∫ x, (∑ l, g l x l) * f x ∂μ := by
-  let S (l : Fin d) : ℝ →L[ℝ] EuclideanSpace ℝ (Fin d) :=
-    ContinuousLinearMap.toSpanSingleton ℝ (EuclideanSpace.single l (1 : ℝ))
-  have hl (l : Fin d) : ∀ᵐ x ∂μ, ⟪(S l).compLpL 2 μ f x, g l x⟫_ℝ = g l x l * f x :=
-    ((S l).coeFn_compLpL f).mono fun x hx ↦ by
-      rw [hx]
-      simp [S, inner_smul_left, EuclideanSpace.inner_single_left, mul_comm]
-  have hint (l : Fin d) : Integrable (fun x ↦ g l x l * f x) μ :=
-    (L2.integrable_inner _ _).congr (hl l)
-  have hsum : divPairing μ f g = ∑ l, ⟪(S l).compLpL 2 μ f, g l⟫_ℝ := by
-    simp [divPairing, S, _root_.sum_apply]
-  simp only [hsum, Finset.sum_mul]
-  rw [integral_finsetSum _ fun l _ ↦ hint l]
-  exact Finset.sum_congr rfl fun l _ ↦ (L2.inner_def _ _).trans (integral_congr_ae (hl l))
+/-- The divergence functionals of the pressures, on families of vector fields: the pairing of the
+value of the pressure with the trace of the family. -/
+private def pressureFunctional : W1p volume M.domainOpens 2 →ₗ[ℝ]
+    StrongDual ℝ (PiLp 2 fun _ : Fin d ↦ Lp (EuclideanSpace ℝ (Fin d)) 2
+      (volume.restrict (M.domainOpens : Set (EuclideanSpace ℝ (Fin d))))) :=
+  (Lp.familyTraceL.precomp ℝ ∘L (ContinuousLinearMap.mul ℝ ℝ).lpPairing _ 2 2 ∘L
+    W1p.value).toLinearMap
 
-/-- A correction by elements of a finite-dimensional space, from a lift that is stable for a
-function `N`. -/
-private theorem exists_norm_le_and_forall_apply_eq_of_lift {Q X H : Type*} [AddCommMonoid Q]
-    [Module ℝ Q] [AddCommMonoid X] [Module ℝ X] [Module.Finite ℝ X] [NormedAddCommGroup H]
-    [NormedSpace ℝ H] (A : Q →ₗ[ℝ] StrongDual ℝ H) (G : X →ₗ[ℝ] H) {N : Q → ℝ} {β c : ℝ}
-    (hβ : 0 < β) (hc : 0 ≤ c)
-    (hlift : ∀ q, ∃ x, ‖G x‖ ≤ N q ∧ β * N q ^ 2 ≤ A q (G x)) {w : H}
-    (hw : ∀ q, ‖A q w‖ ≤ c * N q) :
-    ∃ x, ‖G x‖ ≤ c / β ∧ ∀ q, A q (G x) = A q w := by
-  have hstab (q : Q) : β * N q ≤ ‖(A q).comp G.range.subtypeL‖ := by
-    obtain ⟨x, hxN, hx⟩ := hlift q
-    obtain h0 | h0 := ((norm_nonneg _).trans hxN).eq_or_lt
-    · rw [← h0, mul_zero]
-      exact norm_nonneg ((A q).comp G.range.subtypeL)
-    refine le_of_mul_le_mul_right ?_ h0
-    calc β * N q * N q = β * N q ^ 2 := by ring
-      _ ≤ ‖(A q).comp G.range.subtypeL ⟨G x, x, rfl⟩‖ := hx.trans (le_abs_self _)
-      _ ≤ ‖(A q).comp G.range.subtypeL‖ * ‖G x‖ := ContinuousLinearMap.le_opNorm _ _
-      _ ≤ _ := by gcongr
-  obtain ⟨_, ⟨x, rfl⟩, hx⟩ := A.exists_mem_norm_le_and_forall_apply_eq
-    surjective_inclusionInDoubleDual_of_finiteDimensional hβ hc hstab hw
-  exact ⟨x, hx⟩
+private theorem pressureFunctional_velocityGradient (q : W1p volume M.domainOpens 2)
+    (v : Fin d → W1p0 volume M.domainOpens 2) :
+    M.pressureFunctional q (M.velocityGradient v) = ∫ x in M.domainOpens,
+      (∑ l, W1p.gradient (v l : W1p volume M.domainOpens 2) x l) * W1p.value q x := by
+  refine (ContinuousLinearMap.lpPairing_mul_eq_integral _ _).trans (integral_congr_ae ?_)
+  filter_upwards [Lp.coeFn_familyTraceL (M.velocityGradient v)] with x hx
+  exact (congrArg (W1p.value q x * ·) hx).trans (mul_comm _ _)
 
-namespace SimplicialMesh
-
-variable (M : SimplicialMesh d)
-
-/-- The Cauchy–Schwarz inequality on a cell for a component of a gradient and a value. -/
-private theorem abs_setIntegral_gradient_mul_value_le (q e : W1p volume M.domainOpens 2)
-    (i : Fin M.numCells) (l : Fin d) :
-    |∫ x in (M.cell i).closedInterior, W1p.gradient q x l * W1p.value e x| ≤
-      ‖W1p.gradient (W1p.restrictL (M.cellOpen_le_domainOpens i) q)‖ *
-        ‖W1p.value (W1p.restrictL (M.cellOpen_le_domainOpens i) e)‖ := by
-  set q' := W1p.restrictL (M.cellOpen_le_domainOpens i) q
-  set e' := W1p.restrictL (M.cellOpen_le_domainOpens i) e
-  set D := W1p.directionalGradientL (EuclideanSpace.single l (1 : ℝ)) q'
-  have hD : ∀ᵐ x ∂volume.restrict ((M.cell i).cellOpen : Set _), D x = W1p.gradient q' x l :=
-    (W1p.coeFn_directionalGradientL (EuclideanSpace.single l (1 : ℝ)) q').mono fun x hx ↦ by
-      rw [hx]
-      simp [EuclideanSpace.inner_single_left]
-  have hint : ∫ x in (M.cell i).closedInterior, W1p.gradient q x l * W1p.value e x =
-      ⟪W1p.value e', D⟫_ℝ := by
-    rw [(M.cell i).convex_closedInterior.restrict_eq_restrict_interior volume,
-      ← (M.cell i).coe_cellOpen, L2.inner_def]
-    refine integral_congr_ae ?_
-    filter_upwards [hD, W1p.gradient_restrictL_ae (M.cellOpen_le_domainOpens i) q,
-      W1p.value_restrictL_ae (M.cellOpen_le_domainOpens i) e] with x h₁ h₂ h₃
-    rw [h₁, h₂, h₃]
-    simp
-  have hnorm : ‖D‖ ≤ ‖W1p.gradient q'‖ := Lp.norm_le_norm_of_ae_le <| hD.mono fun x hx ↦ by
-    rw [hx]
-    exact PiLp.norm_apply_le _ l
-  rw [hint, mul_comm]
-  exact (abs_real_inner_le_norm _ _).trans (by gcongr)
-
-/-- If the values of `e` are small relative to the cell diameters, the pairing of its divergence
-with `q` is controlled by the mesh-weighted seminorm of `q`. -/
-private theorem abs_setIntegral_div_mul_value_le [NeZero d] (q : W1p volume M.domainOpens 2)
+/-- `TauCeti.SimplicialMesh.abs_setIntegral_div_mul_value_le` for `p = 2`, with the mesh-weighted
+seminorm written as in the stability estimate. -/
+private theorem abs_setIntegral_div_mul_value_le_sqrt (q : W1p volume M.domainOpens 2)
     (e : Fin d → W1p0 volume M.domainOpens 2) {B : Fin d → ℝ} (hB : ∀ l, 0 ≤ B l)
     (he : ∀ l, ∑ i, ((M.cell i).cellDiam⁻¹ * ‖W1p.value (W1p.restrictL
       (M.cellOpen_le_domainOpens i) (e l : W1p volume M.domainOpens 2))‖) ^ 2 ≤ B l ^ 2) :
@@ -459,45 +400,8 @@ private theorem abs_setIntegral_div_mul_value_le [NeZero d] (q : W1p volume M.do
     rw [Lp.norm_sq_eq_integral_of_ae_eq (W1p.gradient_restrictL_ae _ q),
       (M.cell i).convex_closedInterior.restrict_eq_restrict_interior volume,
       ← (M.cell i).coe_cellOpen]
-  have hint (l : Fin d) : Integrable (fun x ↦ W1p.gradient q x l *
-      W1p.value (e l : W1p volume M.domainOpens 2) x) (volume.restrict M.domainOpens) := by
-    simpa [EuclideanSpace.inner_single_right] using W1p.integrable_inner_gradient_mul_value q
-      (e l : W1p volume M.domainOpens 2) (EuclideanSpace.single l (1 : ℝ))
-  simp only [hq, ← mul_pow]
-  rw [W1p.setIntegral_sum_gradient_mul_value_eq_neg, abs_neg,
-    integral_finsetSum _ fun l _ ↦ hint l, Finset.sum_mul]
-  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun l _ ↦ ?_)
-  rw [M.setIntegral_domainOpens_eq_sum (hint l), mul_comm (B l)]
-  refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
-  calc _ ≤ ∑ i, (M.cell i).cellDiam *
-          ‖W1p.gradient (W1p.restrictL (M.cellOpen_le_domainOpens i) q)‖ *
-        ((M.cell i).cellDiam⁻¹ * ‖W1p.value (W1p.restrictL (M.cellOpen_le_domainOpens i)
-          (e l : W1p volume M.domainOpens 2))‖) := Finset.sum_le_sum fun i _ ↦
-        (M.abs_setIntegral_gradient_mul_value_le q _ i l).trans_eq <| by
-          have := (M.cell i).cellDiam_pos.ne'
-          field_simp
-    _ ≤ _ := Real.sum_mul_le_sqrt_mul_sqrt _ _ _
-    _ ≤ _ := by gcongr; exact Real.sqrt_le_iff.2 ⟨hB l, he l⟩
-
-/-- The gradients of the components of a velocity, as an element of a Hilbert space. -/
-private def velocityGradient : (Fin d → W1p0 volume M.domainOpens 2) →ₗ[ℝ]
-    PiLp 2 fun _ : Fin d ↦ Lp (EuclideanSpace ℝ (Fin d)) 2
-      (volume.restrict (M.domainOpens : Set (EuclideanSpace ℝ (Fin d)))) :=
-  (WithLp.linearEquiv 2 ℝ _).symm.toLinearMap ∘ₗ LinearMap.pi fun l ↦
-    W1p.gradient.toLinearMap ∘ₗ (W1p0 volume M.domainOpens 2).subtype ∘ₗ LinearMap.proj l
-
-/-- The divergence functionals of the pressures, on families of vector fields. -/
-private def pressureFunctional : W1p volume M.domainOpens 2 →ₗ[ℝ]
-    StrongDual ℝ (PiLp 2 fun _ : Fin d ↦ Lp (EuclideanSpace ℝ (Fin d)) 2
-      (volume.restrict (M.domainOpens : Set (EuclideanSpace ℝ (Fin d))))) :=
-  divPairing (volume.restrict (M.domainOpens : Set (EuclideanSpace ℝ (Fin d)))) ∘ₗ
-    (W1p.value (mu := volume) (Omega := M.domainOpens) (p := 2)).toLinearMap
-
-private theorem pressureFunctional_velocityGradient (q : W1p volume M.domainOpens 2)
-    (v : Fin d → W1p0 volume M.domainOpens 2) :
-    M.pressureFunctional q (M.velocityGradient v) = ∫ x in M.domainOpens,
-      (∑ l, W1p.gradient (v l : W1p volume M.domainOpens 2) x l) * W1p.value q x :=
-  divPairing_apply _ _
+  have h := M.abs_setIntegral_div_mul_value_le (by simp) (by simp) q e hB (by simpa using he)
+  simpa only [ENNReal.toReal_ofNat, Real.rpow_ofNat, ← Real.sqrt_eq_rpow, mul_pow, hq] using h
 
 /-- The quadratic velocity that corrects a velocity `e` with small values: it has the same
 divergence against every pressure. -/
@@ -520,61 +424,40 @@ private theorem exists_taylorHood_correction [NeZero d] (σ : ℝ) :
   refine ⟨β⁻¹, by positivity, fun M hσ hE e B hB he ↦ ?_⟩
   let N (q : M.lagrangeSubmoduleW1p 1 M.domainOpens 2) : ℝ := √(∑ i, (M.cell i).cellDiam ^ 2 *
     ∫ x in (M.cell i).closedInterior, ‖W1p.gradient (q : W1p volume M.domainOpens 2) x‖ ^ 2)
-  let A := M.pressureFunctional ∘ₗ (M.lagrangeSubmoduleW1p 1 M.domainOpens 2).subtype
-  let G := M.velocityGradient ∘ₗ
-    (M.lagrangeSubmoduleW1p0 2 M.domainOpens 2).subtype.compLeft (Fin d)
+  obtain ⟨A, hA⟩ : ∃ A : M.lagrangeSubmoduleW1p 1 M.domainOpens 2 →ₗ[ℝ]
+      StrongDual ℝ (PiLp 2 fun _ : Fin d ↦ Lp (EuclideanSpace ℝ (Fin d)) 2
+        (volume.restrict (M.domainOpens : Set (EuclideanSpace ℝ (Fin d))))),
+      ∀ q, A q = M.pressureFunctional q :=
+    ⟨M.pressureFunctional ∘ₗ Submodule.subtype _, fun _ ↦ rfl⟩
+  obtain ⟨G, hG⟩ : ∃ G : (Fin d → M.lagrangeSubmoduleW1p0 2 M.domainOpens 2) →ₗ[ℝ]
+      PiLp 2 fun _ : Fin d ↦ Lp (EuclideanSpace ℝ (Fin d)) 2
+        (volume.restrict (M.domainOpens : Set (EuclideanSpace ℝ (Fin d)))),
+      ∀ v, G v = M.velocityGradient fun l ↦ v l :=
+    ⟨M.velocityGradient ∘ₗ (Submodule.subtype _).compLeft (Fin d), fun _ ↦ rfl⟩
   have hlift' (q) : ∃ v, ‖G v‖ ≤ N q ∧ β * N q ^ 2 ≤ A q (G v) := by
     obtain ⟨v, hv, hvn, hvq⟩ := hlift M hσ hE q q.property
     refine ⟨fun l ↦ ⟨v l, hv l⟩, Real.le_sqrt_of_sq_le ?_, ?_⟩
-    · exact (PiLp.norm_sq_eq_of_L2 _ _).trans_le hvn
-    · rw [Real.sq_sqrt (Finset.sum_nonneg fun i _ ↦ by positivity)]
-      exact hvq.trans_eq (M.pressureFunctional_velocityGradient _ v).symm
-  have he' (q) : ‖A q (M.velocityGradient e)‖ ≤ (∑ l, B l) * N q :=
-    (congrArg _ (M.pressureFunctional_velocityGradient _ e)).trans_le
-      (M.abs_setIntegral_div_mul_value_le _ e hB he)
-  have : FiniteDimensional ℝ (Fin d → M.lagrangeSubmoduleW1p0 2 M.domainOpens 2) := inferInstance
-  obtain ⟨v, hvn, hvq⟩ := exists_norm_le_and_forall_apply_eq_of_lift
-    (Q := M.lagrangeSubmoduleW1p 1 M.domainOpens 2)
-    (X := Fin d → M.lagrangeSubmoduleW1p0 2 M.domainOpens 2)
-    (H := PiLp 2 fun _ : Fin d ↦ Lp (EuclideanSpace ℝ (Fin d)) 2
-      (volume.restrict (M.domainOpens : Set (EuclideanSpace ℝ (Fin d)))))
-    A G (N := N) hβ (Finset.sum_nonneg fun l _ ↦ hB l) hlift' he'
+    · rw [hG]
+      exact (PiLp.norm_sq_eq_of_L2 _ _).trans_le hvn
+    · rw [Real.sq_sqrt (Finset.sum_nonneg fun i _ ↦ by positivity), hA, hG,
+        pressureFunctional_velocityGradient]
+      exact hvq
+  choose y hyn hyq using hlift'
+  have he' (q) : |A q (M.velocityGradient e)| ≤ (∑ l, B l) * N q := by
+    rw [hA, pressureFunctional_velocityGradient]
+    exact M.abs_setIntegral_div_mul_value_le_sqrt _ e hB he
+  have : CompleteSpace G.range := FiniteDimensional.completeSpace ℝ G.range
+  obtain ⟨⟨_, v, rfl⟩, hvq, hvn⟩ := LinearMap.exists_forall_apply_eq_and_norm_le_of_coercive
+    ((G.range.subtypeL.precomp ℝ).toLinearMap ∘ₗ A) (fun q ↦ ⟨G (y q), y q, rfl⟩) N
+    ((ContinuousLinearMap.apply ℝ ℝ (M.velocityGradient e)).toLinearMap ∘ₗ A) hβ
+    (Finset.sum_nonneg fun l _ ↦ hB l) hyq hyn he'
   refine ⟨fun l ↦ v l, fun l ↦ (v l).property, fun q hq ↦ ?_, fun l ↦ ?_⟩
-  · exact (M.pressureFunctional_velocityGradient q _).symm.trans
-      ((hvq ⟨q, hq⟩).trans (M.pressureFunctional_velocityGradient q e))
-  · rw [inv_mul_eq_div]
-    exact (PiLp.norm_apply_le (M.velocityGradient fun l ↦ v l) l).trans hvn
-
-/-- Bounds of each entry of a family by the sum of a second family bound its sum of squares. -/
-private theorem sum_sq_le_of_le_mul_sum {ι : Type*} [Fintype ι] {x y : ι → ℝ} {K : ℝ}
-    (hx : ∀ l, 0 ≤ x l) (h : ∀ l, x l ≤ K * ∑ m, y m) :
-    ∑ l, x l ^ 2 ≤ (Fintype.card ι * K) ^ 2 * ∑ l, y l ^ 2 :=
-  calc ∑ l, x l ^ 2 ≤ ∑ _l : ι, (K * ∑ m, y m) ^ 2 :=
-        Finset.sum_le_sum fun l _ ↦ pow_le_pow_left₀ (hx l) (h l) 2
-    _ = Fintype.card ι * K ^ 2 * (∑ m, y m) ^ 2 := by simp; ring
-    _ ≤ Fintype.card ι * K ^ 2 * (Fintype.card ι * ∑ m, y m ^ 2) := by
-        gcongr
-        simpa using sq_sum_le_card_mul_sum_sq (s := Finset.univ) (f := y)
-    _ = _ := by ring
-
-/-- Summed over the cells, an error bound relative to `‖∇u‖` bounds the gradient of the
-approximation `w` of `u`. -/
-private theorem norm_gradient_le_of_sum_rpow_le [NeZero d] {u w : W1p volume M.domainOpens 2}
-    {C : ℝ} (hC : 0 ≤ C) (h : ∑ i, ((M.cell i).cellDiam⁻¹ *
-        ‖W1p.value (W1p.restrictL (M.cellOpen_le_domainOpens i) (u - w))‖ +
-      ‖W1p.gradient (W1p.restrictL (M.cellOpen_le_domainOpens i) (u - w))‖) ^ (2 : ℝ≥0∞).toReal ≤
-        (C * ‖W1p.gradient u‖) ^ (2 : ℝ≥0∞).toReal) :
-    ‖W1p.gradient w‖ ≤ (C + 1) * ‖W1p.gradient u‖ := by
-  have hi (i : Fin M.numCells) : 0 ≤ (M.cell i).cellDiam⁻¹ *
-      ‖W1p.value (W1p.restrictL (M.cellOpen_le_domainOpens i) (u - w))‖ :=
-    mul_nonneg (inv_nonneg.2 (M.cell i).cellDiam_nonneg) (norm_nonneg _)
-  have h := M.norm_le_mul_of_norm_le_mul_of_sum_rpow_le two_ne_zero (by simp) zero_le_one
-    (mul_nonneg hC (norm_nonneg _)) _ _
-    (fun i ↦ W1p.gradient_restrictL_ae (M.cellOpen_le_domainOpens i) (u - w))
-    (fun i ↦ (le_add_of_nonneg_left (hi i)).trans_eq (one_mul _).symm) h
-  rw [map_sub, one_mul] at h
-  calc _ ≤ ‖W1p.gradient u‖ + ‖W1p.gradient u - W1p.gradient w‖ := norm_le_norm_add_norm_sub _ _
-    _ ≤ _ := by linarith
+  · have h : A ⟨q, hq⟩ (G v) = A ⟨q, hq⟩ (M.velocityGradient e) := hvq ⟨q, hq⟩
+    rwa [hA, hG, pressureFunctional_velocityGradient, pressureFunctional_velocityGradient] at h
+  · have h : ‖G v‖ ≤ (∑ m, B m) / β := hvn
+    rw [hG] at h
+    rw [inv_mul_eq_div]
+    exact (PiLp.norm_apply_le (M.velocityGradient fun l ↦ v l) l).trans h
 
 /-- **Fortin operator of the Taylor–Hood element.** For every real `σ` there is `C ≥ 0` such that on
 every mesh of `ℝᵈ`, `d ≥ 1`, with connected stars, whose cells satisfy `h_K ≤ σ ρ_K` and have
@@ -630,13 +513,19 @@ theorem exists_taylorHood_fortin [NeZero d] (σ : ℝ) :
     have hle (l : Fin (n + 1)) : ‖W1p.gradient ((Iu + v) l : W1p volume M.domainOpens 2)‖ ≤
         (C₁ * C₀ + C₀ + 1) * ∑ m, U m := by
       have h₁ : U l ≤ ∑ m, U m := Finset.single_le_sum (fun m _ ↦ hU m) (Finset.mem_univ l)
-      have h₂ := M.norm_gradient_le_of_sum_rpow_le hC₀ (hstab (u l : W1p volume M.domainOpens 2))
+      have h₂ := M.norm_gradient_le_of_sum_rpow_le (by simp) hC₀ (hstab (u l))
       have h₃ := hvn l
       have h₄ := mul_le_mul_of_nonneg_left h₁ (add_nonneg hC₀ zero_le_one)
       rw [← Finset.mul_sum] at h₃
       refine (congrArg norm (map_add W1p.gradient _ _)).trans_le ((norm_add_le _ _).trans ?_)
       exact (add_le_add (h₂.trans h₄) h₃).trans_eq (by ring)
-    simpa using sum_sq_le_of_le_mul_sum (fun l ↦ norm_nonneg _) hle
+    calc _ ≤ ∑ _l : Fin (n + 1), ((C₁ * C₀ + C₀ + 1) * ∑ m, U m) ^ 2 :=
+          Finset.sum_le_sum fun l _ ↦ pow_le_pow_left₀ (norm_nonneg _) (hle l) 2
+      _ = (n + 1 : ℕ) * (C₁ * C₀ + C₀ + 1) ^ 2 * (∑ m, U m) ^ 2 := by simp; ring
+      _ ≤ (n + 1 : ℕ) * (C₁ * C₀ + C₀ + 1) ^ 2 * ((n + 1 : ℕ) * ∑ m, U m ^ 2) := by
+          gcongr
+          simpa using sq_sum_le_card_mul_sum_sq (s := Finset.univ) (f := U)
+      _ = _ := by ring
 
 end SimplicialMesh
 
