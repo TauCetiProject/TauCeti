@@ -105,11 +105,13 @@ def reducedPowerIndices (p : ℕ) : List (ℕ × Fin 2) → List ℕ
 
 @[simp] theorem primitiveIndices_nil : primitiveIndices [] = [] := (rfl)
 
+@[simp]
 theorem primitiveIndices_cons (x : ℕ × Fin 2) (l : List (ℕ × Fin 2)) :
     primitiveIndices (x :: l) = (List.replicate x.2 0 ++ primitiveIndices l).map (· + 1) := (rfl)
 
 @[simp] theorem reducedPowerIndices_nil : reducedPowerIndices p [] = [] := (rfl)
 
+@[simp]
 theorem reducedPowerIndices_cons (x : ℕ × Fin 2) (l : List (ℕ × Fin 2)) :
     reducedPowerIndices p (x :: l) =
       (x.1 - ((List.replicate x.2 0 ++ primitiveIndices l).map (p ^ ·)).sum) ::
@@ -119,12 +121,11 @@ theorem reducedPowerIndices_cons (x : ℕ × Fin 2) (l : List (ℕ × Fin 2)) :
 theorem sum_map_pow_primitiveIndices_cons (x : ℕ × Fin 2) (l : List (ℕ × Fin 2)) :
     ((primitiveIndices (x :: l)).map (p ^ ·)).sum =
       p * ((List.replicate x.2 0 ++ primitiveIndices l).map (p ^ ·)).sum := by
-  simp [primitiveIndices_cons, Function.comp_def, pow_succ', List.sum_map_mul_left, mul_add,
-    mul_comm]
+  simp [Function.comp_def, pow_succ', List.sum_map_mul_left, mul_add, mul_comm]
 
 /-- Every factor `Qₛ` obtained from `P^i₁ β^ε₁ ⋯ P^iₖ β^εₖ` has crossed a reduced power. -/
 theorem zero_notMem_primitiveIndices (l : List (ℕ × Fin 2)) : 0 ∉ primitiveIndices l := by
-  cases l <;> simp [primitiveIndices_cons]
+  cases l <;> simp
 
 /-- The indices of the factors `Qₛ` obtained from `β^ε P^i₁ β^ε₁ ⋯ P^iₖ β^εₖ` are increasing. -/
 theorem pairwise_replicate_append_primitiveIndices (e : Fin 2) (l : List (ℕ × Fin 2)) :
@@ -136,6 +137,7 @@ theorem pairwise_replicate_append_primitiveIndices (e : Fin 2) (l : List (ℕ ×
       rw [primitiveIndices_cons, List.pairwise_map]
       simpa only [Nat.add_lt_add_iff_right] using ih x.2
     have := zero_notMem_primitiveIndices (x :: l)
+    generalize primitiveIndices (x :: l) = m at h this ⊢
     fin_cases e
     · simpa using h
     · simpa [h] using fun a ha ↦ Nat.pos_of_ne_zero (ne_of_mem_of_not_mem ha this)
@@ -174,7 +176,7 @@ theorem isChain_reducedPowerIndices {l : List (ℕ × Fin 2)}
   | cons x l ih =>
     obtain ⟨-, h₁, h₂⟩ := isAdmissibleBocksteinSequence_cons.1 h
     cases l with
-    | nil => simp [reducedPowerIndices_cons]
+    | nil => simp
     | cons y l =>
       have ih := ih h₂
       have hs := sum_map_pow_primitiveIndices_cons (p := p) y l
@@ -207,7 +209,7 @@ theorem eq_and_eq_of_indices_eq (hp : p ≠ 0) {e e' : Fin 2} {l l' : List (ℕ 
       (reducedPowerIndices p (y :: l)).filter (· ≠ 0) ≠ [] := by
     have hy := (isAdmissibleBocksteinSequence_cons.1 hl).1
     rw [primitiveIndices_cons, List.map_eq_nil_iff] at h₁
-    simp [reducedPowerIndices_cons, h₁, hy]
+    simp [h₁, hy]
   -- If the first power of a sequence with `iⱼ ≥ p iⱼ₊₁` vanishes, then all of them do.
   have hnull {i : ℕ} {l : List ℕ} (hl : (i :: l).IsChain fun i j ↦ p * j ≤ i) (hi : i = 0) :
       l.filter (· ≠ 0) = [] := by
