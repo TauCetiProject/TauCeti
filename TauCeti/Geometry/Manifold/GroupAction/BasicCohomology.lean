@@ -445,9 +445,13 @@ theorem equivOfDiffeomorph_symm_apply (e : M ≃ₘ⟮I', J⟯ N) (he : ∀ (g :
 /-- The identity diffeomorphism induces the identity on basic cohomology. -/
 @[simp]
 theorem equivOfDiffeomorph_refl (k : ℕ) :
-    equivOfDiffeomorph (I := I) (G := G) (Diffeomorph.refl I' M ∞) (fun _ _ ↦ rfl) k =
+    equivOfDiffeomorph (I := I) (G := G) (Diffeomorph.refl I' M ∞) (fun _ _ ↦ by simp) k =
       LinearEquiv.refl ℝ (basicCohomology I G I' M k) :=
-  LinearEquiv.toLinearMap_injective (map_id I G I' M k)
+  LinearEquiv.ext fun c ↦ by
+    -- Pullback along the identity diffeomorphism is pullback along `id`, which is the identity.
+    rw [equivOfDiffeomorph_apply,
+      map_congr _ contMDiff_id _ contMDiff_id (Diffeomorph.coe_refl I' M ∞) _ (fun _ _ ↦ rfl),
+      map_id, LinearMap.id_apply, LinearEquiv.refl_apply]
 
 /-- The inverse of an equivariant diffeomorphism induces the inverse isomorphism. -/
 theorem equivOfDiffeomorph_symm (e : M ≃ₘ⟮I', J⟯ N) (he : ∀ (g : G) x, e (g • x) = g • e x)
@@ -465,10 +469,16 @@ variable {F₃ : Type*} [NormedAddCommGroup F₃] [NormedSpace ℝ F₃] [Comple
 reverse order. -/
 theorem equivOfDiffeomorph_trans (e : M ≃ₘ⟮I', J⟯ N) (he : ∀ (g : G) x, e (g • x) = g • e x)
     (e' : N ≃ₘ⟮J, J₃⟯ P) (he' : ∀ (g : G) y, e' (g • y) = g • e' y) (k : ℕ) :
-    equivOfDiffeomorph (I := I) (e.trans e') (fun g ↦ Function.Semiconj.trans (he g) (he' g)) k =
+    equivOfDiffeomorph (I := I) (e.trans e') (fun g x ↦ by simp [he, he']) k =
       (equivOfDiffeomorph (I := I) e' he' k).trans (equivOfDiffeomorph e he k) :=
-  LinearEquiv.toLinearMap_injective
-    (map_comp contMDiff_id contMDiff_id e e.contMDiff he e' e'.contMDiff he' k)
+  LinearEquiv.ext fun c ↦ by
+    -- Pullback along `e.trans e' = e' ∘ e` is pullback along `e'` followed by pullback along `e`.
+    rw [LinearEquiv.trans_apply, equivOfDiffeomorph_apply, equivOfDiffeomorph_apply,
+      equivOfDiffeomorph_apply,
+      map_congr _ (contMDiff_id.comp contMDiff_id) _ (e'.contMDiff.comp e.contMDiff)
+        (Diffeomorph.coe_trans e e') _ (fun g x ↦ by simp [he, he']),
+      map_comp contMDiff_id contMDiff_id e e.contMDiff he e' e'.contMDiff he' k,
+      LinearMap.comp_apply]
 
 end Diffeomorph
 
