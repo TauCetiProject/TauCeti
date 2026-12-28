@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.QuasiIso
+public import TauCeti.Algebra.Homology.Bifunctor.Homotopy
 public import TauCeti.Algebra.Homology.Homotopy.JointlyEpi
 public import TauCeti.AlgebraicTopology.SimplicialObject.Shuffle
 public import TauCeti.AlgebraicTopology.SimplicialSet.EilenbergZilber
@@ -40,6 +41,8 @@ since they are natural in the simplicial sets and in the coefficients.
   `SimplicialObject.evalChains_tensorHom_evalChains_f_shuffleAlexanderWhitneyHomotopy_hom`.
 * `CategoryTheory.SimplicialObject.eilenbergZilberHomotopyEquiv`: the Eilenberg–Zilber theorem.
 * `CategoryTheory.SimplicialObject.quasiIso_shuffle`: the shuffle map is a quasi-isomorphism.
+* `CategoryTheory.SimplicialObject.quasiIso_whiskerLeft_alexanderWhitney`: so is the
+  Alexander–Whitney map tensored with a complex on the left.
 * `SimplicialObject.homologyMap_shuffle_comp_homologyMap_alexanderWhitney`: on homology, the shuffle
   map followed by the Alexander–Whitney map is the identity.
 
@@ -280,6 +283,15 @@ instance quasiIso_shuffle [CategoryWithHomology C] : QuasiIso (shuffle A B) := b
 /-- The Alexander–Whitney map of simplicial objects is a quasi-isomorphism. -/
 instance quasiIso_alexanderWhitney [CategoryWithHomology C] : QuasiIso (alexanderWhitney A B) := by
   rw [← eilenbergZilberHomotopyEquiv_hom]
+  infer_instance
+
+/-- The Alexander–Whitney map, tensored with a complex on the left, is a quasi-isomorphism. -/
+instance quasiIso_whiskerLeft_alexanderWhitney [CategoryWithHomology C] (K : ChainComplex C ℕ) :
+    QuasiIso (K ◁ alexanderWhitney A B) := by
+  let e := HomotopyEquiv.mapBifunctor (curriedTensor C) (ComplexShape.down ℕ)
+    (HomotopyEquiv.refl K) (eilenbergZilberHomotopyEquiv A B)
+  have he : e.hom = K ◁ alexanderWhitney A B := by simp [e, whiskerLeft_eq_mapBifunctorMap]
+  rw [← he]
   infer_instance
 
 /-- On homology, the shuffle map followed by the Alexander–Whitney map is the identity. -/

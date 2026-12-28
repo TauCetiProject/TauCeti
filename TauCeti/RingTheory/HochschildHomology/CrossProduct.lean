@@ -103,8 +103,7 @@ private theorem hochschildHomologyCross_eq {p q n : ℕ} (h : p + q = n)
     rw [hochschildShuffle_def]
     exact homologyMap_comp _ _ _
   rw [hochschildHomologyCross, hs, SimplicialObject.homologyCross_def, Category.assoc]
-  -- the two sides are the values of a curried map and of the map itself
-  rfl
+  exact TensorProduct.curry_apply _ a b
 
 /-- The map induced by an algebra homomorphism, on the level of simplicial modules. -/
 private theorem algHom_hochschildHomologyMap_eq (φ : A →ₐ[k] B) (n : ℕ) :
@@ -125,9 +124,9 @@ private theorem hochschildHomologyMap_hochschildHomologyCross_eq {C : Type u} [R
           hochschildSimplicialMap χ χ.toLinearMap (map_mul χ) (fun x y ↦ map_mul χ y x)) n).hom
           (a ⊗ₜ[k] b) := by
   rw [hochschildHomologyCross_eq, algHom_hochschildHomologyMap_eq, simplicialHomologyMap,
-    simplicialHomologyMap, simplicialHomologyMap, Functor.map_comp, homologyMap_comp]
-  -- the value of a composite is the composite of the values
-  rfl
+    simplicialHomologyMap, simplicialHomologyMap, Functor.map_comp, homologyMap_comp,
+    ← Category.assoc]
+  exact (LinearMap.comp_apply _ _ (a ⊗ₜ[k] b)).symm
 
 /-- **Naturality of the external product** in both algebras. -/
 theorem hochschildHomologyMap_hochschildHomologyCross {A' B' : Type u} [Ring A'] [Algebra k A']
@@ -140,9 +139,11 @@ theorem hochschildHomologyMap_hochschildHomologyCross {A' B' : Type u} [Ring A']
   rw [hochschildHomologyMap_hochschildHomologyCross_eq, hochschildHomologyCross_eq,
     algHom_hochschildHomologyMap_eq, algHom_hochschildHomologyMap_eq,
     ← hochschildSimplicialTensorIso_hom_naturality, simplicialHomologyMap, Functor.map_comp,
-    homologyMap_comp, ← SimplicialObject.homologyCross_naturality_assoc]
-  -- the value of a tensor product of maps at a pure tensor is the tensor product of the values
-  rfl
+    homologyMap_comp, ← SimplicialObject.homologyCross_naturality_assoc, ModuleCat.hom_comp,
+    LinearMap.comp_apply]
+  -- not a rewrite, since the Hochschild homology modules are the homology of the simplicial modules
+  -- only by definition
+  exact congrArg _ (ModuleCat.MonoidalCategory.tensorHom_tmul _ _ a b)
 
 variable (A B) in
 /-- Associativity of the external product, on the level of simplicial modules. -/
@@ -189,9 +190,15 @@ theorem hochschildHomologyMap_assoc_hochschildHomologyCross {D : Type u} [Ring D
         (hochschildHomologyCross k B D q r qr hqr b d) := by
   rw [hochschildHomologyMap_hochschildHomologyCross_eq, hochschildHomologyCross_eq (h := hpq),
     hochschildHomologyCross_eq (h := hn'), hochschildHomologyCross_eq (h := hqr)]
-  -- the value of a composite is the composite of the values, and the associator of modules regroups
-  -- pure tensors
-  exact congr($(homologyCross_assoc_aux A B D hpq hqr hn hn').hom ((a ⊗ₜ[k] b) ⊗ₜ[k] d))
+  have key := LinearMap.congr_fun (congrArg ModuleCat.Hom.hom
+    (homologyCross_assoc_aux A B D hpq hqr hn hn')) ((a ⊗ₜ[k] b) ⊗ₜ[k] d)
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply] at key ⊢
+  -- by definition, the whiskerings of maps of modules and the associator are evaluated at pure
+  -- tensors as in `ModuleCat.MonoidalCategory.whiskerRight_apply`,
+  -- `ModuleCat.MonoidalCategory.whiskerLeft_apply` and
+  -- `ModuleCat.MonoidalCategory.associator_hom_apply`; these are not rewrites, for the reason given
+  -- in the proof of naturality
+  exact key
 
 /-- **Graded commutativity of the external product**: the interchange `A ⊗[k] B ≃ B ⊗[k] A` sends
 `a × b` to `(-1)^(p q) b × a`. -/
@@ -206,8 +213,7 @@ theorem hochschildHomologyMap_comm_hochschildHomologyCross {p q n : ℕ} (h : p 
     SimplicialObject.homologyCross_comp_homologyMap_braiding_assoc, Preadditive.zsmul_comp,
     Category.assoc, ModuleCat.hom_zsmul, LinearMap.smul_apply, ModuleCat.hom_comp,
     LinearMap.comp_apply]
-  -- not a rewrite, since the Hochschild homology modules are the homology of the simplicial modules
-  -- only by definition
+  -- not a rewrite, as in the proof of naturality
   exact congrArg ((-1 : ℤ) ^ (p * q) • ·)
     (congrArg _ (ModuleCat.MonoidalCategory.braiding_hom_apply a b))
 
@@ -248,9 +254,7 @@ theorem hochschildHomologyCross_hochschildHomologyZeroMk_right {n : ℕ}
     ← hochschildHomologyMap_comp (hl := fun _ _ ↦ by simp) (hr := fun _ _ ↦ by simp)] at h
   have hb : (Algebra.TensorProduct.comm k B A).toAlgHom.toLinearMap ∘ₗ TensorProduct.mk k B A b =
       (TensorProduct.mk k A B).flip b := by ext; simp
-  have hi : (Algebra.TensorProduct.comm k B A).toAlgHom.comp Algebra.TensorProduct.includeRight =
-      (Algebra.TensorProduct.includeLeft : A →ₐ[k] A ⊗[k] B) := by ext; simp
-  simp only [hb, hi] at h
+  simp only [hb, Algebra.TensorProduct.comm_comp_includeRight] at h
   exact h.symm
 
 end TauCeti

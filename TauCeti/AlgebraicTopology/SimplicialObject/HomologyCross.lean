@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.Bifunctor.Homotopy
 public import TauCeti.Algebra.Homology.Monoidal.Homology.Associativity
 public import TauCeti.Algebra.Homology.Monoidal.Homology.Braiding
 public import TauCeti.AlgebraicTopology.SimplicialObject.EilenbergZilber
@@ -124,19 +123,6 @@ lemma homologyCross_comp_homologyMap_alexanderWhitney (p q n : ℕ) (h : p + q =
   -- the monoidal tensor product of complexes is `HomologicalComplex.tensorObj` by definition
   exact Category.comp_id _
 
-omit [∀ X : C, PreservesColimitsOfShape WalkingParallelPair (tensorLeft X)]
-  [∀ X : C, PreservesColimitsOfShape WalkingParallelPair (tensorRight X)] in
-/-- The Alexander–Whitney map of `B` and `D`, tensored with the complex of `A`, induces an
-isomorphism on homology. -/
-private lemma isIso_homologyMap_whiskerLeft_alexanderWhitney (n : ℕ) :
-    IsIso (homologyMap ((alternatingFaceMapComplex C).obj A ◁ alexanderWhitney B D) n) := by
-  let e := HomotopyEquiv.mapBifunctor (curriedTensor C) (ComplexShape.down ℕ)
-    (HomotopyEquiv.refl ((alternatingFaceMapComplex C).obj A)) (eilenbergZilberHomotopyEquiv B D)
-  have he : e.hom = (alternatingFaceMapComplex C).obj A ◁ alexanderWhitney B D := by
-    simp [e, whiskerLeft_eq_mapBifunctorMap]
-  rw [← he]
-  exact (e.toHomologyIso n).isIso_hom
-
 /-- **Associativity of the homology cross product**: the associator `(A ⊗ B) ⊗ D ⟶ A ⊗ (B ⊗ D)`
 sends `(a × b) × d` to `a × (b × d)`, with no sign. -/
 @[reassoc]
@@ -147,7 +133,6 @@ lemma homologyCross_assoc (p q r pq qr n : ℕ) (hpq : p + q = pq) (hqr : q + r 
           homologyMap ((alternatingFaceMapComplex C).map (α_ A B D).hom) n =
       (α_ _ _ _).hom ≫ ((alternatingFaceMapComplex C).obj A).homology p ◁
           homologyCross B D q r qr hqr ≫ homologyCross A (B ⊗ D) p qr n hn' := by
-  have := isIso_homologyMap_whiskerLeft_alexanderWhitney A B D n
   -- by the Eilenberg–Zilber theorem it is enough to compare the images under Alexander–Whitney maps
   rw [← cancel_mono (homologyMap (alexanderWhitney A (B ⊗ D)) n),
     ← cancel_mono (homologyMap ((alternatingFaceMapComplex C).obj A ◁ alexanderWhitney B D) n)]

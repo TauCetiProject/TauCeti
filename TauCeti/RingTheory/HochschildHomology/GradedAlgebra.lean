@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.Monoidal.GradedRing
 public import TauCeti.RingTheory.HochschildHomology.Commutative
 public import TauCeti.RingTheory.HochschildHomology.CrossProduct
+import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # The graded algebra structure on the Hochschild homology of a commutative algebra
@@ -93,7 +94,8 @@ theorem hochschildHomologyMap_hochschildHomologyMul {B : Type u} [CommRing B] [A
       hochschildHomologyMul k B p q n h (φ.hochschildHomologyMap p x)
         (φ.hochschildHomologyMap q y) := by
   have hφ : φ.comp (Algebra.TensorProduct.lmul' k) =
-      (Algebra.TensorProduct.lmul' k).comp (Algebra.TensorProduct.map φ φ) := by ext <;> simp
+      (Algebra.TensorProduct.lmul' k).comp (Algebra.TensorProduct.map φ φ) :=
+    AlgHom.ext fun x ↦ (Algebra.TensorProduct.lmul'_map_self φ x).symm
   rw [hochschildHomologyMul_apply, hochschildHomologyMul_apply,
     ← hochschildHomologyMap_hochschildHomologyCross, ← AlgHom.hochschildHomologyMap_comp_apply,
     ← AlgHom.hochschildHomologyMap_comp_apply, hφ]
@@ -218,6 +220,8 @@ private theorem hochschildHomologyUnit_one :
 /-- **The graded ring structure on the Hochschild homology of a commutative algebra.** The product
 is `TauCeti.hochschildHomologyMul` and the unit is the class of `1 : A`. -/
 instance hochschildHomologyGRing : DirectSum.GRing fun n ↦ hochschildHomology k A A n :=
+  -- the maps are `hochschildHomologyUnit` and `hochschildHomologyMulHom`, written out because the
+  -- body of an instance is public and cannot mention private declarations
   ModuleCat.gRingOfHomogeneous _
     (ModuleCat.ofHom (hochschildHomologyZeroMk k A A ∘ₗ Algebra.linearMap k A))
     (fun p q ↦ ModuleCat.ofHom (TensorProduct.lift (hochschildHomologyMul k A p q (p + q) rfl)))
@@ -351,9 +355,7 @@ theorem _root_.AlgHom.gradedHochschildHomologyMap_of (φ : A →ₐ[k] B) {n : �
     φ.gradedHochschildHomologyMap (DirectSum.of (fun n ↦ hochschildHomology k A A n) n x) =
       DirectSum.of (fun n ↦ hochschildHomology k B B n) n (φ.hochschildHomologyMap n x) := by
   rw [AlgHom.gradedHochschildHomologyMap, DirectSum.toAlgebra_apply]
-  -- `DirectSum.toSemiring` is `DirectSum.toAddMonoid` on elements, by definition
-  exact DirectSum.toAddMonoid_of (fun n ↦ (DirectSum.lof k ℕ (fun n ↦ hochschildHomology k B B n) n
-    ∘ₗ φ.hochschildHomologyMap n).toAddMonoidHom) n x
+  exact DirectSum.toSemiring_of (A := fun n ↦ hochschildHomology k A A n) _ _ _ n x
 
 /-- The identity of `A` induces the identity of its Hochschild homology algebra. -/
 @[simp]
