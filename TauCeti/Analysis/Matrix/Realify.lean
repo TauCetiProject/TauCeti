@@ -23,10 +23,14 @@ For an arbitrary `𝕜`-matrix `A`, we also record that `A.realify` has twice th
 norm (`Matrix.sum_sq_realify`) and the same Euclidean `ℓ²` operator norm
 (`Matrix.l2_opNorm_realify`) as `A`.
 
-The induced row-sum infinity norm of a rectangular matrix over an `RCLike` field lies
-between the original norm and `√2` times that norm after realification
-(`Matrix.linfty_opNorm_le_linfty_opNorm_realify`,
-`Matrix.linfty_opNorm_realify_le_sqrt_two_mul`).
+After realification, the induced row-sum infinity norm of a rectangular matrix over an `RCLike`
+field is the largest row sum of absolute real and imaginary parts of the original matrix
+(`Matrix.linfty_opNNNorm_realify`, taken in `ℝ≥0` so that an empty row index type is covered, and
+its real-valued form `Matrix.linfty_opNorm_realify`). It therefore lies between the original norm
+and `√2` times that norm (`Matrix.linfty_opNorm_le_linfty_opNorm_realify`,
+`Matrix.linfty_opNorm_realify_le_sqrt_two_mul`, with the `ℝ≥0` counterparts
+`Matrix.linfty_opNNNorm_le_linfty_opNNNorm_realify` and
+`Matrix.linfty_opNNNorm_realify_le_sqrt_two_mul`).
 
 A square matrix and its realification have the same real spectrum (`Matrix.spectrum_realify`),
 since realification preserves and reflects invertibility. As realification is a continuous
@@ -247,44 +251,70 @@ section LinftyRealify
 
 open scoped Matrix.Norms.Operator
 
-/-- The induced row-sum infinity norm does not decrease under rectangular realification. -/
-theorem linfty_opNorm_le_linfty_opNorm_realify
+/-- The induced row-sum infinity norm of a realification, as the largest row sum of absolute real
+and imaginary parts of the original matrix. The supremum is taken in `ℝ≥0`, so the formula also
+covers an empty row index type, where both sides are `0`. -/
+theorem linfty_opNNNorm_realify
     {𝕜 m n : Type*} [RCLike 𝕜] [Fintype m] [Fintype n] (A : Matrix m n 𝕜) :
-    ‖A‖ ≤ ‖A.realify‖ := by
-  refine linfty_opNorm_le_of_sum_norm_le (norm_nonneg _) fun i ↦ ?_
-  calc
-    (∑ j, ‖A i j‖) ≤ ∑ j, (|RCLike.re (A i j)| + |RCLike.im (A i j)|) :=
-      Finset.sum_le_sum fun j _ ↦ RCLike.norm_le_abs_re_add_abs_im (A i j)
-    _ = ∑ q, ‖A.realify (Sum.inl i) q‖ := by
-      simp only [Fintype.sum_sum_type, realify_apply_inl_inl, realify_apply_inl_inr,
-        Real.norm_eq_abs, abs_neg, Finset.sum_add_distrib]
-    _ ≤ ‖A.realify‖ := sum_norm_le_linfty_opNorm _ _
+    ‖A.realify‖₊ =
+      Finset.univ.sup fun i : m ↦ ∑ j, (‖RCLike.re (A i j)‖₊ + ‖RCLike.im (A i j)‖₊) := by
+  have hinl (i : m) : (∑ q, ‖A.realify (Sum.inl i) q‖₊) =
+      ∑ j, (‖RCLike.re (A i j)‖₊ + ‖RCLike.im (A i j)‖₊) := by
+    simp [Fintype.sum_sum_type, Finset.sum_add_distrib]
+  have hinr (i : m) : (∑ q, ‖A.realify (Sum.inr i) q‖₊) =
+      ∑ j, (‖RCLike.re (A i j)‖₊ + ‖RCLike.im (A i j)‖₊) := by
+    simp [Fintype.sum_sum_type, Finset.sum_add_distrib, add_comm]
+  rw [linfty_opNNNorm_def, ← Finset.univ_disjSum_univ, Finset.sup_disjSum]
+  simp only [hinl, hinr, sup_idem]
+
+/-- The induced row-sum infinity norm of a realification, in `ℝ`. -/
+theorem linfty_opNorm_realify
+    {𝕜 m n : Type*} [RCLike 𝕜] [Fintype m] [Fintype n] (A : Matrix m n 𝕜) :
+    ‖A.realify‖ =
+      ↑(Finset.univ.sup fun i : m ↦ ∑ j, (‖RCLike.re (A i j)‖₊ + ‖RCLike.im (A i j)‖₊)) := by
+  rw [← coe_nnNorm, linfty_opNNNorm_realify]
 
 /-- The nonnegative row-sum operator norm does not decrease under realification. -/
 theorem linfty_opNNNorm_le_linfty_opNNNorm_realify
     {𝕜 m n : Type*} [RCLike 𝕜] [Fintype m] [Fintype n] (A : Matrix m n 𝕜) :
     ‖A‖₊ ≤ ‖A.realify‖₊ := by
-  exact_mod_cast linfty_opNorm_le_linfty_opNorm_realify A
+  rw [linfty_opNNNorm_def, linfty_opNNNorm_realify]
+  refine Finset.sup_mono_fun fun i _ ↦ Finset.sum_le_sum fun j _ ↦ ?_
+  have := RCLike.norm_le_abs_re_add_abs_im (A i j)
+  simpa only [← NNReal.coe_le_coe, NNReal.coe_add, coe_nnNorm, Real.norm_eq_abs] using this
+
+/-- The induced row-sum infinity norm does not decrease under rectangular realification. -/
+theorem linfty_opNorm_le_linfty_opNorm_realify
+    {𝕜 m n : Type*} [RCLike 𝕜] [Fintype m] [Fintype n] (A : Matrix m n 𝕜) :
+    ‖A‖ ≤ ‖A.realify‖ := by
+  exact_mod_cast linfty_opNNNorm_le_linfty_opNNNorm_realify A
+
+/-- Rectangular realification increases the nonnegative induced infinity norm by at most a factor
+of `√2`. -/
+theorem linfty_opNNNorm_realify_le_sqrt_two_mul
+    {𝕜 m n : Type*} [RCLike 𝕜] [Fintype m] [Fintype n] (A : Matrix m n 𝕜) :
+    ‖A.realify‖₊ ≤ NNReal.sqrt 2 * ‖A‖₊ := by
+  rw [linfty_opNNNorm_realify]
+  refine Finset.sup_le fun i _ ↦ ?_
+  calc
+    (∑ j, (‖RCLike.re (A i j)‖₊ + ‖RCLike.im (A i j)‖₊))
+        ≤ ∑ j, NNReal.sqrt 2 * ‖A i j‖₊ := Finset.sum_le_sum fun j _ ↦ by
+      have := RCLike.abs_re_add_abs_im_le_sqrt_two_mul_norm (A i j)
+      simpa only [← NNReal.coe_le_coe, NNReal.coe_add, NNReal.coe_mul, Real.coe_sqrt,
+        NNReal.coe_ofNat, coe_nnNorm, Real.norm_eq_abs] using this
+    _ = NNReal.sqrt 2 * ∑ j, ‖A i j‖₊ := (Finset.mul_sum _ _ _).symm
+    _ ≤ NNReal.sqrt 2 * ‖A‖₊ := by
+      gcongr
+      rw [linfty_opNNNorm_def]
+      exact Finset.le_sup (f := fun i ↦ ∑ j, ‖A i j‖₊) (Finset.mem_univ i)
 
 /-- Rectangular realification increases the induced infinity norm by at most a factor of `√2`:
 `‖A.realify‖ ≤ √2 * ‖A‖`. -/
 theorem linfty_opNorm_realify_le_sqrt_two_mul
     {𝕜 m n : Type*} [RCLike 𝕜] [Fintype m] [Fintype n] (A : Matrix m n 𝕜) :
     ‖A.realify‖ ≤ Real.sqrt 2 * ‖A‖ := by
-  have hrow (i : m) :
-      (∑ j, (|RCLike.re (A i j)| + |RCLike.im (A i j)|)) ≤ Real.sqrt 2 * ‖A‖ := by
-    calc
-      _ ≤ ∑ j, Real.sqrt 2 * ‖A i j‖ := Finset.sum_le_sum fun j _ ↦
-        RCLike.abs_re_add_abs_im_le_sqrt_two_mul_norm (A i j)
-      _ = Real.sqrt 2 * ∑ j, ‖A i j‖ := (Finset.mul_sum _ _ _).symm
-      _ ≤ Real.sqrt 2 * ‖A‖ :=
-        mul_le_mul_of_nonneg_left (sum_norm_le_linfty_opNorm A i) (Real.sqrt_nonneg _)
-  refine linfty_opNorm_le_of_sum_norm_le (by positivity) fun p ↦ ?_
-  rcases p with i | i
-  · simpa only [Fintype.sum_sum_type, realify_apply_inl_inl, realify_apply_inl_inr,
-      Real.norm_eq_abs, abs_neg, Finset.sum_add_distrib] using hrow i
-  · simpa only [Fintype.sum_sum_type, realify_apply_inr_inl, realify_apply_inr_inr,
-      Real.norm_eq_abs, Finset.sum_add_distrib, add_comm] using hrow i
+  have := NNReal.coe_le_coe.mpr (linfty_opNNNorm_realify_le_sqrt_two_mul A)
+  simpa only [NNReal.coe_mul, Real.coe_sqrt, NNReal.coe_ofNat, coe_nnNorm] using this
 
 end LinftyRealify
 
