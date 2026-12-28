@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Normed.Module.Seminorm.Basic
 public import Mathlib.Analysis.Normed.Operator.Basic
 
 /-!
-# Comparison of seminorms with a norm under composition
+# Comparison of seminorms with a norm
 
 Comparisons of seminorms, and of other real-valued functions, with the norm of a normed space: how
 they are transported through changes of coordinates, and bounds that hold uniformly in a continuous
@@ -127,9 +127,9 @@ theorem _root_.ContinuousAt.exists_eventually_forall_seminorm_le_mul_norm
     refine (hlt (hrV (mem_ball_zero_iff.2 hvr))).le.trans ?_
     rwa [mul_assoc, ← div_eq_inv_mul, one_le_div hr, ← div_le_iff₀' (one_pos.trans hc)]
 
-/-- Let `p x` be seminorms on a proper normed space `E` that depend continuously on `x` near `x₀`.
-If `p x₀` vanishes only on vectors of norm zero, then the norm of `v` is bounded by a constant
-multiple of `p x v`, for all `x` near `x₀`. -/
+/-- Let `p x` be seminorms on a proper normed space `E` such that `p x v` is continuous in `(x, v)`
+at `(x₀, v)` for every `v`. If `p x₀` vanishes only on vectors of norm zero, then the norm of `v` is
+bounded by a constant multiple of `p x v`, for all `x` near `x₀`. -/
 theorem exists_eventually_forall_norm_le_mul_seminorm [ProperSpace E]
     (hp : ∀ v, ContinuousAt (fun w : X × E ↦ p w.1 w.2) (x₀, v))
     (hp₀ : ∀ v, p x₀ v = 0 → ‖v‖ = 0) :

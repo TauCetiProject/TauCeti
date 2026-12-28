@@ -40,7 +40,8 @@ and so do composition and inversion of isomorphisms
 (`CategoryTheory.Iso.FiniteRankAtlasHomotopic.hcomp`,
 `CategoryTheory.Iso.FiniteRankAtlasHomotopic.symm₂`).
 The straight line between two bundle maps `f g : A ⟶ D` is a bundle map over `X × [0, 1]`
-(`TauCeti.FiniteRankAtlas.lineMapHom`); it gives such a homotopy when it is bijective on fibres.
+(`TauCeti.FiniteRankAtlas.lineMapHom`); it gives such a homotopy when it is bijective on fibres
+(`CategoryTheory.Iso.FiniteRankAtlasHomotopic.of_bijective_lineMapHom`).
 
 If `T` is contractible and `X × T` is paracompact and R₁, every bundle over `X × T` is pulled back
 from `X` (`TauCeti.FiniteRankAtlas.essSurj_pullbackFunctor_fst`). For every `T`, the pullbacks of an
@@ -204,6 +205,16 @@ theorem FiniteRankAtlasHomotopic.symm₂ {σ₀ σ₁ : A ≅ D}
     exact congrArg (σ.inv.fiberMap (x, t)) <| ((LinearMap.congr_fun hτ _).trans
       (τ.finiteRankAtlas_fiberMap_inv_hom_id_apply x v)).symm
   exact ⟨σ.symm, fun x ↦ ⟨key σ₀ x 0 (hσ x).1, key σ₁ x 1 (hσ x).2⟩⟩
+
+/-- Two isomorphisms are homotopic through isomorphisms when the straight line between them is
+bijective on every fibre. -/
+theorem FiniteRankAtlasHomotopic.of_bijective_lineMapHom [NormedAlgebra ℝ 𝕜] {σ₀ σ₁ : A ≅ D}
+    (h : ∀ w, Function.Bijective ((FiniteRankAtlas.lineMapHom σ₀.hom σ₁.hom).fiberMap w)) :
+    σ₀.FiniteRankAtlasHomotopic σ₁ :=
+  have := (FiniteRankAtlas.isIso_iff_bijective _).2 h
+  ⟨asIso (FiniteRankAtlas.lineMapHom σ₀.hom σ₁.hom), fun x ↦
+    ⟨FiniteRankAtlas.fiberMap_lineMapHom_zero σ₀.hom σ₁.hom x,
+      FiniteRankAtlas.fiberMap_lineMapHom_one σ₀.hom σ₁.hom x⟩⟩
 
 end CategoryTheory.Iso
 

@@ -51,10 +51,12 @@ theorem continuousAt_seminorm_chartSymmCLM
 multiple of the norm of the coordinates in the chart at `z`. -/
 theorem exists_eventually_seminorm_chartSymmCLM_le
     (hp : Continuous fun e : TotalSpace Unit A.Fiber ↦ p e.proj e.snd) (z : X) :
-    ∃ C : ℝ, 0 < C ∧ ∀ᶠ x in 𝓝 z, ∀ v, p x (A.chartSymmCLM z x v) ≤ C * ‖v‖ :=
-  ContinuousAt.exists_eventually_forall_seminorm_le_mul_norm
-    (p := fun x ↦ (p x).comp (A.chartSymmCLM z x).toLinearMap)
-    (continuousAt_seminorm_chartSymmCLM hp z 0)
+    ∃ C : ℝ, 0 < C ∧ ∀ᶠ x in 𝓝 z, ∀ v, p x (A.chartSymmCLM z x v) ≤ C * ‖v‖ := by
+  simpa only [Seminorm.comp_apply, ContinuousLinearMap.coe_coe] using
+    ContinuousAt.exists_eventually_forall_seminorm_le_mul_norm
+      (p := fun x ↦ (p x).comp (A.chartSymmCLM z x).toLinearMap) <| by
+        simpa only [Seminorm.comp_apply, ContinuousLinearMap.coe_coe] using
+          continuousAt_seminorm_chartSymmCLM hp z 0
 
 /-- Near `z`, the norm of the coordinates in the chart at `z` is bounded by a constant multiple of
 any continuous family of seminorms on the fibres that is a norm over `z`. -/
@@ -64,9 +66,13 @@ theorem exists_eventually_norm_chartCLM_le [ProperSpace 𝕜]
     ∃ C : ℝ, 0 < C ∧ ∀ᶠ x in 𝓝 z, ∀ v, ‖A.chartCLM z x v‖ ≤ C * p x v := by
   obtain ⟨C, hC, h⟩ := exists_eventually_forall_norm_le_mul_seminorm
     (p := fun x ↦ (p x).comp (A.chartSymmCLM z x).toLinearMap)
-    (continuousAt_seminorm_chartSymmCLM hp z) fun v hv ↦ norm_eq_zero.2 <|
-      (isInvertible_chartSymmCLM (A.mem_chartBaseSet_self z)).bijective.injective <|
-        (hp₀ _ hv).trans (map_zero _).symm
+    (by simpa only [Seminorm.comp_apply, ContinuousLinearMap.coe_coe] using
+      continuousAt_seminorm_chartSymmCLM hp z) fun v hv ↦ by
+      rw [Seminorm.comp_apply, ContinuousLinearMap.coe_coe] at hv
+      exact norm_eq_zero.2 <|
+        (isInvertible_chartSymmCLM (A.mem_chartBaseSet_self z)).bijective.injective <|
+          (hp₀ _ hv).trans (map_zero _).symm
+  simp only [Seminorm.comp_apply, ContinuousLinearMap.coe_coe] at h
   refine ⟨C, hC, ?_⟩
   filter_upwards [h, (A.isOpen_chartBaseSet z).mem_nhds (A.mem_chartBaseSet_self z)] with x hx hxz v
   exact (hx (A.chartCLM z x v)).trans_eq <| congrArg (C * p x ·) <|

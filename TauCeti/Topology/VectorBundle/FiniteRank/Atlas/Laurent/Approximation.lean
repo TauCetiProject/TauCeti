@@ -42,6 +42,13 @@ over `X × S²` is clutched from such an isomorphism, and only its homotopy clas
 * `TauCeti.FiniteRankAtlas.exists_isIso_laurentHom_of_finiteRankAtlasHomotopic`: homotopic Laurent
   polynomials are joined by a homotopy of Laurent polynomials.
 
+## Implementation notes
+
+As in `TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Laurent.Basic`, the fibre over `(x, z)` of the
+pullback of `A` to `X × S¹` is that of `A` over `x` only after unfolding `pullback`. Proofs that
+compare fibre maps over `X × S¹` with fibre maps over `X` therefore apply lemmas by unification, as
+terms, rather than by `rw`.
+
 ## References
 
 * M. F. Atiyah and R. Bott, *On the periodicity theorem for complex vector bundles*, Acta Math.
@@ -254,6 +261,7 @@ theorem exists_laurentHom_finiteRankAtlasHomotopic
       have hline (P Q : A.Fiber x →ₗ[ℂ] D.Fiber x) (c : ℂ) :
           AffineMap.lineMap P Q c = P - c • (P - Q) := by
         rw [AffineMap.lineMap_apply_module']; module
+      -- The fibres over `((x, z), t)` are those over `x` by unfolding `pullback`.
       refine (fiberMap_lineMapHom _ _ (x, z) t).trans <| (hline _ _ _).trans ?_
       simp only [f, map_sub, fiberMap_sub, fiberMap_smul, fiberMap_sliceHom, algebraMap_apply,
         Algebra.algebraMap_self, RingHom.id_apply]
@@ -267,11 +275,10 @@ theorem exists_laurentHom_finiteRankAtlasHomotopic
         (mul_le_of_le_one_left (norm_nonneg _) ht).trans (hb z)).bijective
     rw [hf]
     exact (congrArg Function.Bijective (funext (Hom.fiberCLM_apply f x))).mp hM
-  have := (isIso_iff_bijective (lineMapHom φ.hom (laurentHom b))).2 fun w ↦ h w.1.1 w.1.2 w.2
   have := (isIso_iff_bijective (laurentHom b)).2 fun w ↦
     fiberMap_lineMapHom_one φ.hom (laurentHom b) w ▸ h w.1 w.2 1
-  exact ⟨b, hb, asIso (laurentHom b), rfl, asIso (lineMapHom φ.hom (laurentHom b)), fun w ↦
-    ⟨fiberMap_lineMapHom_zero φ.hom _ w, fiberMap_lineMapHom_one φ.hom _ w⟩⟩
+  exact ⟨b, hb, asIso (laurentHom b), rfl,
+    .of_bijective_lineMapHom fun w ↦ h w.1.1 w.1.2 w.2⟩
 
 /-- **Homotopies between Laurent polynomials can be made Laurent.** Let `A` and `D` be complex
 bundles over a compact space `X`, and let two Laurent polynomials with coefficients `a₀` and `a₁`
@@ -304,7 +311,8 @@ theorem exists_isIso_laurentHom_of_finiteRankAtlasHomotopic {a₀ a₁ : ℤ →
     rw [ha, fiberMap_lineMapHom_zero]
   have ha₁ (k x) : (a k).fiberMap (x, 1) = (a₁ k).fiberMap x := by
     rw [ha, fiberMap_lineMapHom_one]
-  -- Over `(x, t)` the family `laurentHom a` is that of coefficients agreeing with `a` at `t`.
+  -- Over `(x, t)` the family `laurentHom a` is that of coefficients agreeing with `a` at `t`. The
+  -- fibres over `((x, t), z)`, `(x, t)` and `(x, z)` are those over `x` by unfolding `pullback`.
   have hL {t : unitInterval} {c : ℤ →₀ (A ⟶ D)}
       (hc : ∀ k x, (a k).fiberMap (x, t) = (c k).fiberMap x) (x z) :
       (laurentHom a).fiberMap ((x, t), z) = (laurentHom c).fiberMap (x, z) :=

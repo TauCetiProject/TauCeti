@@ -568,6 +568,8 @@ theorem continuousOn_inChartCoordinates_of_pullback {A D : FiniteRankAtlas 𝕜 
       (t := f ⁻¹' (A.chartBaseSet z ∩ D.chartBaseSet z)) fun _ hx ↦ hx.1
   have hD : Continuous fun x : ↥(f ⁻¹' (A.chartBaseSet z ∩ D.chartBaseSet z)) ↦
       (⟨f x, φ x (A.chartSymmCLM z (f x) (Pi.single k 1))⟩ : TotalSpace Unit D.Fiber) :=
+    -- The fibres of the pullbacks over `x` are those of `A` and `D` over `f x` only by unfolding
+    -- `pullback`, so the two lemmas are applied by unification.
     ((D.continuous_pullbackLift f).comp (a.continuous_totalSpaceMap.comp hA)).congr fun x ↦
       (D.pullbackLift_mk f x _).trans <|
         congrArg (TotalSpace.mk (f x)) (LinearMap.congr_fun (ha x) _)

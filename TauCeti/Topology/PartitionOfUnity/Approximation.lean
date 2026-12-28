@@ -9,7 +9,7 @@ public import Mathlib.Topology.ContinuousMap.CompactlySupported
 public import Mathlib.Topology.PartitionOfUnity
 
 /-!
-# Approximation by partitions of unity adapted to a dense set
+# Finite partitions of unity with small supports and approximation
 
 A compactly supported continuous function `f` with values in a pseudometric space with a
 distinguished zero (for instance a normed space) admits, for every
