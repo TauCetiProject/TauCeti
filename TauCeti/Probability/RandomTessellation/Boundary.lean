@@ -161,12 +161,8 @@ theorem _root_.MeasureTheory.Measure.cellMeasureBoundary_map_shift
     (μ : Measure (NonemptyCompacts E)) (x : E) :
     (μ.map fun K ↦ NonemptyCompacts.shift (x, K)).cellMeasureBoundary =
       μ.cellMeasureBoundary.preimage (Homeomorph.addRight x).symm.continuous := by
-  have hshift : (fun K ↦ NonemptyCompacts.shift (x, K)) =
-      NonemptyCompacts.map (Homeomorph.addRight x) (Homeomorph.addRight x).continuous := by
-    funext K
-    exact NonemptyCompacts.ext (by
-      rw [NonemptyCompacts.coe_shift, NonemptyCompacts.coe_map, Homeomorph.coe_addRight])
-  rw [hshift, μ.cellMeasureBoundary_map]
+  simpa only [NonemptyCompacts.shift_def, Homeomorph.coe_addRight] using
+    μ.cellMeasureBoundary_map (Homeomorph.addRight x)
 
 end ClosedBoundary
 
@@ -231,13 +227,8 @@ theorem _root_.Set.tessellationBoundary_image_shift (T : Set (NonemptyCompacts E
       T.tessellationBoundary.preimage (Homeomorph.addRight x).symm.continuous := by
   have := LocallyCompactSpace.of_finiteDimensional_of_complete ℝ E
   have : SecondCountableTopology E := .of_locallyCompact_module ℝ E
-  have he : (ContinuousAffineEquiv.constVAdd ℝ E x).toHomeomorph = Homeomorph.addRight x := by
-    ext y
-    -- The forward maps are left and right addition by x, respectively.
-    exact add_comm x y
-  simp_rw [NonemptyCompacts.shift_eq_map_constVAdd ℝ]
-  rw [← he]
-  exact T.tessellationBoundary_image_map (ContinuousAffineEquiv.constVAdd ℝ E x)
+  rw [Set.tessellationBoundary_def, faceMeasure_image_shift,
+    Measure.cellMeasureBoundary_map_shift, T.tessellationBoundary_def]
 
 variable [FiniteDimensional ℝ E] in
 /-- The boundary of a random tessellation is a random closed set. -/
