@@ -78,10 +78,8 @@ theorem IsFiberwiseInjective.isDrinfeldBasis
     simpa [IsMonHom.monoidHom_apply, comp_mulBy] using range_le_ker_mulBy φ ⟨a, rfl⟩
   rw [isDrinfeldBasis_iff, ← ker_torsionι_left]
   exact (Scheme.IdealSheafData.eq_of_le_of_finrank_eq hle E.structureMap (by
-    rw [← Scheme.Hom.finrank_comp_left_of_isIso i.toImage,
-      subschemeι_ker_torsionι_left_structureMap, IsIso.hom_inv_id_assoc]
     funext s
-    simp [E.finrank_torsion_hom hn, sq])).symm
+    simp [i, E.finrank_ker_torsionι_left hn, sq])).symm
 
 /-- **A Drinfeld basis of `E[N]` is injective on every fibre where `N` is invertible.** If `φ` is a
 Drinfeld basis of `E[N]` and `N` is invertible in the residue field at `s`, then for every `a ≠ 1`

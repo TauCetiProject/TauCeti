@@ -53,6 +53,8 @@ calculations: in orthonormal eigenbases, for instance, it turns the coordinate f
 * `TauCeti.UnitarilyInvariantSeminorm.frobenius`: the Frobenius seminorm.
 * `TauCeti.UnitarilyInvariantSeminorm.frobenius_apply`: `‖A‖_F = √(∑ᵢ ‖A bᵢ‖²)` for every
   orthonormal basis `(bᵢ)`.
+* `TauCeti.UnitarilyInvariantSeminorm.frobenius_apply_eq_zero_iff`: `‖A‖_F = 0 ↔ A = 0`.
+* `LinearIsometry.sq_frobenius_toLinearMap`: `‖V‖_F² = dim E` for a linear isometry `V`.
 * `TauCeti.UnitarilyInvariantSeminorm.frobenius_le_frobenius_of_norm_le`: pointwise domination
   `‖A x‖ ≤ ‖B x‖` gives `‖A‖_F ≤ ‖B‖_F`.
 * `TauCeti.UnitarilyInvariantSeminorm.sq_frobenius_apply_eq_sum_norm_inner_sq`:
@@ -69,6 +71,10 @@ calculations: in orthonormal eigenbases, for instance, it turns the coordinate f
   Frobenius normalization `‖A‖_F⁻¹ A`, which are `σᵢ(A) / ‖A‖_F`
   (`LinearMap.singularValues_frobenius_inv_smul`), are at most `1`.
 * `TauCeti.UnitarilyInvariantSeminorm.frobenius_rankOne`: `‖u ⊗ v‖_F = ‖u‖ ‖v‖`.
+* `TauCeti.UnitarilyInvariantSeminorm.frobenius_id` and
+  `TauCeti.UnitarilyInvariantSeminorm.frobenius_one`: the identity of `E` has `‖1‖_F = √(dim E)`.
+* `TauCeti.UnitarilyInvariantSeminorm.sum_sq_frobenius_le_of_sum_sq_frobenius_sub_one_le`: a bound
+  for `∑ i, ‖B i‖_F²` from a bound for `∑ i, ‖B i - 1‖_F²`.
 * `TauCeti.UnitarilyInvariantSeminorm.sq_frobenius_add` and
   `TauCeti.UnitarilyInvariantSeminorm.sq_frobenius_add_of_re_trace_adjoint_comp_eq_zero`:
   expansion of `‖A + B‖_F²` via the trace pairing `re tr(A† B)` and the Frobenius Pythagorean
@@ -170,6 +176,22 @@ theorem sq_frobenius_apply (b : OrthonormalBasis ι 𝕜 E) (A : E →ₗ[𝕜] 
     frobenius 𝕜 E F A ^ 2 = ∑ i, ‖A (b i)‖ ^ 2 := by
   rw [frobenius_apply b, Real.sq_sqrt (by positivity)]
 
+/-- The Frobenius seminorm is a norm: `‖A‖_F = 0` only for `A = 0`. This is a pre-order simp lemma
+so that it fires before `frobenius 𝕜 E F A` is unfolded into singular values. -/
+@[simp↓]
+theorem frobenius_apply_eq_zero_iff {A : E →ₗ[𝕜] F} : frobenius 𝕜 E F A = 0 ↔ A = 0 := by
+  refine ⟨fun h ↦ (stdOrthonormalBasis 𝕜 E).toBasis.ext fun i ↦ ?_, fun h ↦ h ▸ map_zero _⟩
+  have hsum := sq_frobenius_apply (stdOrthonormalBasis 𝕜 E) A
+  rw [h, zero_pow two_ne_zero, eq_comm, Finset.sum_eq_zero_iff_of_nonneg fun _ _ ↦ sq_nonneg _]
+    at hsum
+  simpa using hsum i (Finset.mem_univ i)
+
+/-- The squared Frobenius seminorm of a linear isometry is the dimension of its source. -/
+theorem _root_.LinearIsometry.sq_frobenius_toLinearMap (V : E →ₗᵢ[𝕜] F) :
+    frobenius 𝕜 E F V.toLinearMap ^ 2 = finrank 𝕜 E := by
+  rw [sq_frobenius_apply (stdOrthonormalBasis 𝕜 E)]
+  simp
+
 /-- **Domination of Frobenius seminorms.** If `‖A x‖ ≤ ‖B x‖` for every `x`, then
 `‖A‖_F ≤ ‖B‖_F`. -/
 theorem frobenius_le_frobenius_of_norm_le {G : Type*} [NormedAddCommGroup G]
@@ -203,6 +225,56 @@ theorem frobenius_rankOne (u : F) (v : E) :
     rw [norm_inner_symm]
   simp only [ContinuousLinearMap.coe_coe, hsum, ← mul_pow,
     Real.sqrt_sq (mul_nonneg (norm_nonneg u) (norm_nonneg v))]
+
+-- The priority puts this rule before `frobenius_apply_eq_sqrt_sum_sq_singularValues`, a simp lemma
+-- that rewrites every `frobenius` as a sum over singular values.
+variable (𝕜 E) in
+/-- The Frobenius seminorm of the identity map of `E` is `√(dim E)`. -/
+@[simp high]
+theorem frobenius_id : frobenius 𝕜 E E .id = √(finrank 𝕜 E : ℝ) := by
+  rw [frobenius_apply (stdOrthonormalBasis 𝕜 E)]
+  simp
+
+variable (𝕜 E) in
+/-- The Frobenius seminorm of the identity of `E`, as the unit `1` of its endomorphism ring, is
+`√(dim E)`. -/
+@[simp high]
+theorem frobenius_one : frobenius 𝕜 E E 1 = √(finrank 𝕜 E : ℝ) := by
+  rw [Module.End.one_eq_id, frobenius_id]
+
+section Family
+
+variable {κ : Type*} [Fintype κ] {W : κ → Type*}
+  [∀ i, NormedAddCommGroup (W i)] [∀ i, InnerProductSpace 𝕜 (W i)] [∀ i, FiniteDimensional 𝕜 (W i)]
+
+/-- Let `d i = dim (W i)`. If endomorphisms `B i` satisfy `∑ i, ‖B i - 1‖_F² ≤ e ∑ i, d i`, then
+`∑ i, ‖B i‖_F² ≤ (1 + √e)² ∑ i, d i`. -/
+theorem sum_sq_frobenius_le_of_sum_sq_frobenius_sub_one_le (B : ∀ i, Module.End 𝕜 (W i)) {e : ℝ}
+    (h : (∑ i, frobenius 𝕜 (W i) (W i) (B i - 1) ^ 2) ≤ e * ∑ i, (finrank 𝕜 (W i) : ℝ)) :
+    ∑ i, frobenius 𝕜 (W i) (W i) (B i) ^ 2 ≤
+      (1 + √e) ^ 2 * ∑ i, (finrank 𝕜 (W i) : ℝ) := by
+  set d := fun i ↦ (finrank 𝕜 (W i) : ℝ)
+  set g := fun i ↦ frobenius 𝕜 (W i) (W i) (B i - 1)
+  have hd (i : κ) : 0 ≤ d i := Nat.cast_nonneg _
+  have hR : 0 ≤ ∑ i, d i := Finset.sum_nonneg fun i _ ↦ hd i
+  have htri (i : κ) : frobenius 𝕜 (W i) (W i) (B i) ≤ g i + √(d i) := by
+    have h' := map_add_le_add (frobenius 𝕜 (W i) (W i)) (B i - 1) 1
+    rwa [sub_add_cancel, frobenius_one 𝕜 (W i)] at h'
+  have hg : ∑ i, g i ^ 2 ≤ √e ^ 2 * ∑ i, d i :=
+    h.trans (mul_le_mul_of_nonneg_right (by rw [Real.sq_sqrt']; exact le_max_left _ _) hR)
+  have hcross : ∑ i, g i * √(d i) ≤ √e * ∑ i, d i := by
+    refine (Real.sum_mul_le_sqrt_mul_sqrt _ _ _).trans ?_
+    simp only [Real.sq_sqrt (hd _)]
+    refine (mul_le_mul_of_nonneg_right (Real.sqrt_le_sqrt hg) (Real.sqrt_nonneg _)).trans_eq ?_
+    rw [Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (Real.sqrt_nonneg _), mul_assoc,
+      Real.mul_self_sqrt hR]
+  refine (Finset.sum_le_sum fun i _ ↦ pow_le_pow_left₀ (apply_nonneg ..) (htri i) 2).trans ?_
+  simp only [add_sq, Real.sq_sqrt (hd _), Finset.sum_add_distrib, mul_assoc, ← Finset.mul_sum]
+  have hsquare : (1 + √e) ^ 2 * ∑ i, d i =
+      √e ^ 2 * ∑ i, d i + 2 * (√e * ∑ i, d i) + ∑ i, d i := by ring
+  linarith only [hsquare, hg, hcross]
+
+end Family
 
 end TauCeti.UnitarilyInvariantSeminorm
 
@@ -391,16 +463,14 @@ theorem singularValues_le_frobenius (A : E →ₗ[𝕜] F) (i : ℕ) :
 /-- The singular values of the Frobenius normalization `‖A‖_F⁻¹ A` are `σᵢ(A) / ‖A‖_F`. -/
 theorem singularValues_frobenius_inv_smul (A : E →ₗ[𝕜] F) (i : ℕ) :
     ((((TauCeti.UnitarilyInvariantSeminorm.frobenius 𝕜 E F A)⁻¹ : ℝ) : 𝕜) • A).singularValues i =
-      A.singularValues i / TauCeti.UnitarilyInvariantSeminorm.frobenius 𝕜 E F A := by
-  rw [singularValues_smul, smul_apply, smul_eq_mul, RCLike.norm_ofReal,
-    abs_of_nonneg (inv_nonneg.2 (apply_nonneg _ A)), inv_mul_eq_div]
+      A.singularValues i / TauCeti.UnitarilyInvariantSeminorm.frobenius 𝕜 E F A :=
+  singularValues_ofReal_inv_smul (apply_nonneg _ A) A i
 
 /-- The singular values of the Frobenius normalization `‖A‖_F⁻¹ A` are at most `1`. -/
 theorem singularValues_frobenius_inv_smul_le_one (A : E →ₗ[𝕜] F) (i : ℕ) :
     ((((TauCeti.UnitarilyInvariantSeminorm.frobenius 𝕜 E F A)⁻¹ : ℝ) : 𝕜) • A).singularValues i ≤
-      1 := by
-  rw [singularValues_frobenius_inv_smul]
-  exact div_le_one_of_le₀ (A.singularValues_le_frobenius i) (apply_nonneg _ A)
+      1 :=
+  singularValues_ofReal_inv_smul_le_one A.singularValues_le_frobenius i
 
 end LinearMap
 

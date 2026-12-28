@@ -15,11 +15,14 @@ Mathlib characterizes open images under the canonical inclusion `X → OnePoint 
 isolated in `OnePoint X` if and only if it is isolated in `X` (`OnePoint.isOpen_singleton_coe`).
 For a discrete space `X`, a map into `OnePoint X` is continuous exactly when its fibres over the
 points of `X` are clopen (`OnePoint.continuous_iff_isClopen_preimage_coe`).
+
+The one-point compactification of a weakly locally compact `R₁` space is an `R₁` space
+(`OnePoint.instR1Space`). Mathlib records that it is normal, which does not imply this.
 -/
 
 public section
 
-open Set
+open Filter Set Topology
 
 namespace OnePoint
 
@@ -62,5 +65,22 @@ theorem continuous_iff_isClopen_preimage_coe {X W : Type*} [TopologicalSpace X]
       | coe y => exact ⟨fun hy ↦ ⟨y, hy, rfl⟩, fun ⟨x, hx, h⟩ ↦ coe_injective h ▸ hx⟩
     rw [hpre]
     exact isOpen_biUnion fun x _ ↦ (h x).isOpen
+
+/-- The one-point compactification of a weakly locally compact `R₁` space is an `R₁` space. Being
+compact, it is then also regular. -/
+instance instR1Space {X : Type*} [TopologicalSpace X] [WeaklyLocallyCompactSpace X] [R1Space X] :
+    R1Space (OnePoint X) := by
+  -- This is the first step of Mathlib's proof that `OnePoint X` is normal, not exported there.
+  have hinf (x : X) : Disjoint (𝓝 (x : OnePoint X)) (𝓝 ∞) := by
+    rw [nhds_infty_eq, disjoint_sup_right, nhds_coe_eq, coclosedCompact_eq_cocompact,
+      disjoint_map coe_injective, ← principal_singleton, disjoint_principal_right, compl_infty]
+    exact ⟨disjoint_nhds_cocompact x, range_mem_map⟩
+  refine ⟨fun x y ↦ ?_⟩
+  induction x using OnePoint.rec <;> induction y using OnePoint.rec
+  · exact .inl specializes_rfl
+  · exact .inr (hinf _).symm
+  · exact .inr (hinf _)
+  · rw [nhds_coe_eq, nhds_coe_eq, disjoint_map coe_injective, specializes_coe]
+    exact specializes_or_disjoint_nhds _ _
 
 end OnePoint

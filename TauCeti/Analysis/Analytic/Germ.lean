@@ -20,7 +20,8 @@ import Mathlib.Analysis.Analytic.Uniqueness
 # Rings of analytic function germs
 
 `TauCeti.analyticGerms 𝕜 a` is the subring of function germs at `a` represented by functions
-analytic at `a`. Equality is ordinary equality of germs, so restriction to smaller neighborhoods
+analytic at `a`, the germs of the subring `TauCeti.analyticAtSubring 𝕜 a` of functions analytic at
+`a`. Equality is ordinary equality of germs, so restriction to smaller neighborhoods
 requires no additional identifications. Analytic maps induce ring homomorphisms by pullback.
 These rings allow operations on local analytic functions to be compared independently of the
 representatives and neighborhoods used to construct them. Locally inverse analytic maps give
@@ -47,6 +48,23 @@ namespace TauCeti
 variable (𝕜 : Type*) [NontriviallyNormedField 𝕜]
   {E F : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+
+/-- The functions analytic at `a`, as a subring of all scalar functions. Their germs form
+`TauCeti.analyticGerms 𝕜 a`. -/
+def analyticAtSubring (a : E) : Subring (E → 𝕜) where
+  carrier := {f | AnalyticAt 𝕜 f a}
+  zero_mem' := analyticAt_const
+  one_mem' := analyticAt_const
+  add_mem' hf hg := hf.add hg
+  mul_mem' hf hg := hf.mul hg
+  neg_mem' hf := hf.neg
+
+variable {𝕜} in
+/-- Membership in the subring of functions analytic at `a` means analyticity at `a`. -/
+@[simp]
+theorem mem_analyticAtSubring {a : E} {f : E → 𝕜} :
+    f ∈ analyticAtSubring 𝕜 a ↔ AnalyticAt 𝕜 f a :=
+  Iff.rfl
 
 /-- The ring of scalar analytic germs at `a`, inside the ring of all function germs. -/
 def analyticGerms (a : E) : Subring (Germ (𝓝 a) 𝕜) where
@@ -181,6 +199,23 @@ theorem exists_ofAnalyticAt (φ : analyticGerms 𝕜 a) :
     ∃ (f : E → 𝕜) (hf : AnalyticAt 𝕜 f a), ofAnalyticAt f hf = φ := by
   obtain ⟨f, hf, hφ⟩ := mem_analyticGerms_iff.1 φ.property
   exact ⟨f, hf, Subtype.ext (by rw [coe_ofAnalyticAt, hφ])⟩
+
+/-- A scalar analytic germ is a unit if and only if its value is nonzero. -/
+@[simp]
+theorem isUnit_ofAnalyticAt_iff {f : E → 𝕜} (hf : AnalyticAt 𝕜 f a) :
+    IsUnit (ofAnalyticAt f hf) ↔ f a ≠ 0 := by
+  rw [isUnit_iff_exists_inv]
+  constructor
+  · rintro ⟨F, hF⟩
+    obtain ⟨g, hg, rfl⟩ := exists_ofAnalyticAt F
+    rw [← ofAnalyticAt_mul, ← ofAnalyticAt_one] at hF
+    exact left_ne_zero_of_mul_eq_one (ofAnalyticAt_eq_ofAnalyticAt_iff.mp hF).self_of_nhds
+  · intro hn
+    refine ⟨ofAnalyticAt _ (hf.inv hn), ?_⟩
+    rw [← ofAnalyticAt_mul, ← ofAnalyticAt_one]
+    apply ofAnalyticAt_congr
+    filter_upwards [hf.continuousAt.eventually_ne hn] with x hx
+    exact mul_inv_cancel₀ hx
 
 /-- Pullback along the identity fixes each analytic germ. -/
 @[simp]

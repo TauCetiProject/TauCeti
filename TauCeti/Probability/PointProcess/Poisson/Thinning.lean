@@ -9,11 +9,11 @@ public import Mathlib.Probability.Distributions.Bernoulli
 public import TauCeti.MeasureTheory.Measure.NNReal
 public import TauCeti.Probability.PointProcess.Poisson.Independence
 public import TauCeti.Probability.PointProcess.Poisson.Marking
-import Mathlib.Probability.Independence.InfinitePi
 import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 import TauCeti.MeasureTheory.Measure.Measurability
 import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.Probability.Distributions.Bernoulli.Measurability
+import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Probability.Independence.Map
 import TauCeti.Probability.Kernel.Composition.MeasureCompProd
 import TauCeti.Probability.PointProcess.Poisson.IntegerValued
@@ -129,16 +129,19 @@ theorem IsPoissonRandomMeasure.exists_categorical_thinning {ι : Type*} [Countab
     (fun i : ι ↦ measurableSet_singleton i) (fun _ _ hij ↦ Set.disjoint_singleton.mpr hij)
   have hcoord (i : ι) : Measurable (fun z : Ω × (ι → Measure X) ↦ z.2 i) :=
     (measurable_pi_apply i).comp measurable_snd
+  have hd : IdentDistrib
+      (fun (w : Ω × Measure (X × ι)) (i : ι) ↦ (w.2.restrict (univ ×ˢ {i})).map Prod.fst)
+      (fun z i ↦ z.2 i) (P ⊗ₘ η₀.comap N hN.measurable)
+      (P ⊗ₘ (η₀.map sliceFamily).comap N hN.measurable) := by
+    refine ⟨(Measurable.of_eval fun i ↦ (hslice i).measurable).aemeasurable,
+      (Measurable.of_eval hcoord).aemeasurable, ?_⟩
+    rw [hmap, Measure.map_map (Measurable.of_eval hcoord) hΦ]
+    -- The coordinates of `sliceFamily` are by definition the projected slices.
+    rfl
   -- Push the marked Poisson law, slice independence, and ground recovery forward via `hmap`.
-  refine ⟨η₀.map sliceFamily, hη, fun i ↦ ?_, ?_, ?_⟩
-  · refine (hslice i).of_identDistrib (hcoord i)
-      ⟨(hslice i).measurable.aemeasurable, (hcoord i).aemeasurable, ?_⟩
-    rw [hmap, Measure.map_map (hcoord i) hΦ]
-    simp only [Function.comp_def, Prod.map_snd, sliceFamily]
-  · refine (iIndepFun_iff_map_fun_eq_infinitePi_map hcoord).2 ?_
-    rw [hmap, Measure.map_map (measurable_pi_iff.2 hcoord) hΦ]
-    simp_rw [Measure.map_map (hcoord _) hΦ]
-    exact hind₀.map_fun_eq_infinitePi_map fun i ↦ (hslice i).measurable
+  refine ⟨η₀.map sliceFamily, hη,
+    fun i ↦ (hslice i).of_identDistrib (hcoord i) (hd.comp (measurable_pi_apply i)),
+    hind₀.of_identDistrib hd, ?_⟩
   · refine (hN.compProd_fst _).ae_eq_of_forall_ae_eq fun A hA ↦ ?_
     have hEA : MeasurableSet {z : Ω × (ι → Measure X) | Measure.sum z.2 A = N z.1 A} :=
       measurableSet_eq_fun

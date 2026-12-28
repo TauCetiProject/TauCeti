@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Order.Filter.TendstoCofinite
 public import TauCeti.Data.Rat.SquarefreePart
 public import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.Basic
+import TauCeti.Algebra.Group.Even
 
 /-!
 # The fundamental discriminant of a squarefree radicand
@@ -94,6 +96,10 @@ theorem fundamentalDiscriminant_injective : Function.Injective fundamentalDiscri
   rw [fundamentalDiscriminant_def, fundamentalDiscriminant_def] at h
   split_ifs at h <;> omega
 
+/-- The preimage of a finite set under `fundamentalDiscriminant` is finite. -/
+instance : Filter.TendstoCofinite fundamentalDiscriminant :=
+  Filter.tendstoCofinite_of_injective fundamentalDiscriminant_injective
+
 /-- `fundamentalDiscriminant` is injective, stated as an equality equivalence for `simp`. -/
 @[simp] theorem fundamentalDiscriminant_inj {d₁ d₂ : ℤ} :
     fundamentalDiscriminant d₁ = fundamentalDiscriminant d₂ ↔ d₁ = d₂ :=
@@ -121,6 +127,16 @@ theorem exists_sq_mul_eq_fundamentalDiscriminant (d : ℤ) :
   rcases fundamentalDiscriminant_eq_self_or_four_mul d with h | h
   · exact ⟨1, Or.inl rfl, by rw [h]; ring⟩
   · exact ⟨2, Or.inr rfl, by rw [h]; ring⟩
+
+/-- In a field of characteristic different from two, replacing the numerator `d` by
+`fundamentalDiscriminant d` (either `d` or `4 * d`) preserves squareness of a quotient.
+The replacement is a fundamental discriminant exactly when `d` is squarefree. -/
+theorem isSquare_fundamentalDiscriminant_div_iff {K : Type*} [Field K] [NeZero (2 : K)]
+    (d : ℤ) (a : K) :
+    IsSquare ((fundamentalDiscriminant d : K) / a) ↔ IsSquare ((d : K) / a) := by
+  obtain ⟨c, hc, he⟩ := exists_sq_mul_eq_fundamentalDiscriminant d
+  have hc0 : (c : K) ≠ 0 := by rcases hc with rfl | rfl <;> simp [NeZero.ne]
+  rw [← he, Int.cast_mul, Int.cast_pow, mul_div_assoc, hc0.isUnit.isSquare_sq_mul_iff]
 
 /-- `|d| ≤ |fundamentalDiscriminant d|`: the fundamental discriminant is `d` or `4 * d`. -/
 theorem abs_le_abs_fundamentalDiscriminant (d : ℤ) : |d| ≤ |fundamentalDiscriminant d| := by

@@ -9,7 +9,9 @@ public import TauCeti.NumberTheory.WeilPolynomial.Basic
 public import TauCeti.NumberTheory.WeilPolynomial.Symmetric
 import TauCeti.Algebra.BigOperators.Multiset.DivStable
 import TauCeti.Algebra.Polynomial.Map.Multiplicity
+import TauCeti.Algebra.Star.Basic
 import TauCeti.Analysis.Complex.Polynomial.Conjugation
+import TauCeti.NumberTheory.WeilPolynomial.RealWeil.Roots
 import TauCeti.NumberTheory.WeilPolynomial.Reciprocal
 import Mathlib.FieldTheory.KummerPolynomial
 import Mathlib.Algebra.GCDMonoid.IntegrallyClosed
@@ -118,19 +120,13 @@ theorem coeff_zero_eq_of_aroots_map_div (hP0 : P.coeff 0 ≠ 0)
   linear_combination ((Real.sqrt q : ℂ) ^ P.natDegree * (P.leadingCoeff : ℂ)) * hsign
 
 /-- The complex roots of a Weil `q`-polynomial are stable under `α ↦ q / α`, counted with
-multiplicity: for `0 < q`, `q / α` is the complex conjugate of `α`, and complex conjugation permutes
-the roots; for `q = 0` every root is `0 = 0 / 0`. -/
+multiplicity: `q / α` is the complex conjugate of `α`, and complex conjugation permutes the
+roots. -/
 theorem IsWeilPolynomial.aroots_map_div (hP : IsWeilPolynomial q P) :
     (P.aroots ℂ).map ((q : ℂ) / ·) = P.aroots ℂ := by
-  rcases Nat.eq_zero_or_pos q with rfl | hq
-  · obtain ⟨n, rfl⟩ := isWeilPolynomial_zero_iff_exists_eq_X_pow.1 hP
-    simp [Multiset.map_nsmul]
   have hconj : (P.aroots ℂ).map ((q : ℂ) / ·) = (P.aroots ℂ).map (starRingEnd ℂ) := by
     refine Multiset.map_congr rfl fun z hz ↦ ?_
-    have hz0 : z ≠ 0 := hP.ne_zero_of_mem_aroots hq hz
-    rw [div_eq_iff hz0, mul_comm, Complex.mul_conj', hP.norm_eq_of_mem_aroots hz]
-    norm_cast
-    exact (Real.sq_sqrt (Nat.cast_nonneg q)).symm
+    rw [starRingEnd_apply, star_eq_div_of_star_mul_self_eq (hP.star_mul_self_of_mem_aroots hz)]
   have h := map_conj_aroots (P.map (algebraMap ℤ ℝ))
   rw [aroots_map] at h
   rw [hconj, h]
@@ -146,42 +142,20 @@ theorem IsWeilPolynomial.coeff_zero_eq (hP : IsWeilPolynomial q P) :
     rcases Nat.eq_zero_or_pos n with rfl | hn
     · simp
     · simp [coeff_X_pow, hn.ne, zero_pow hn.ne']
-  have hP0 : P.coeff 0 ≠ 0 := fun h ↦ by
-    have := hP.coeff_zero_sq
-    rw [h, zero_pow two_ne_zero] at this
-    exact pow_ne_zero _ (by exact_mod_cast hq.ne' : (q : ℤ) ≠ 0) this.symm
+  have hP0 : P.coeff 0 ≠ 0 := hP.coeff_zero_ne_zero hq.ne'
   rw [coeff_zero_eq_of_aroots_map_div hP0 hP.aroots_map_div, hP.monic.leadingCoeff,
     Int.cast_one, mul_one]
 
 /-- In a `q`-symmetric polynomial with `0 < q`, the real root `√q` has even multiplicity. (For
 `q = 0` this fails: `X ^ 4 + X` is `0`-symmetric of genus `2` with the simple root `0`.) -/
 theorem IsWeilSymmetric.even_count_aroots_sqrt (hq : 0 < q) {g : ℕ} (hP : IsWeilSymmetric q g P) :
-    Even ((P.aroots ℝ).count (Real.sqrt q)) := by
-  rcases eq_or_ne P 0 with rfl | hP0
-  · simp
-  have hlc : P.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.2 hP0
-  have hq0 : (q : ℤ) ^ g ≠ 0 := pow_ne_zero _ (by exact_mod_cast hq.ne')
-  have hc := coeff_zero_eq_of_aroots_map_div (hP.coeff_zero_eq ▸ mul_ne_zero hq0 hlc)
-    (hP.aroots_map_div (by exact_mod_cast hq.ne'))
-  rw [hP.coeff_zero_eq, hP.natDegree_eq, pow_mul, Real.sq_sqrt (Nat.cast_nonneg q)] at hc
-  push_cast at hc
-  refine (neg_one_pow_eq_one_iff_even (by norm_num : (-1 : ℝ) ≠ 1)).1 ?_
-  have hne : (q : ℝ) ^ g * (P.leadingCoeff : ℝ) ≠ 0 := by exact_mod_cast mul_ne_zero hq0 hlc
-  exact (mul_eq_right₀ hne).1 (by linear_combination -hc)
+    Even ((P.aroots ℝ).count (Real.sqrt q)) :=
+  ⟨_, (hP.count_aroots_sqrt hq).trans (two_mul _)⟩
 
 /-- In a `q`-symmetric polynomial with `0 < q`, the real root `-√q` has even multiplicity. -/
 theorem IsWeilSymmetric.even_count_aroots_neg_sqrt (hq : 0 < q) {g : ℕ}
-    (hP : IsWeilSymmetric q g P) : Even ((P.aroots ℝ).count (-Real.sqrt q)) := by
-  rcases eq_or_ne P 0 with rfl | hP0
-  · simp
-  have hq0 : (q : ℤ) ^ g ≠ 0 := pow_ne_zero _ (by exact_mod_cast hq.ne')
-  have hpar := (prod_aroots_eq_and_even_of_aroots_map_div
-    (hP.coeff_zero_eq ▸ mul_ne_zero hq0 (leadingCoeff_ne_zero.2 hP0))
-    (hP.aroots_map_div (by exact_mod_cast hq.ne'))).2
-  rw [hP.natDegree_eq] at hpar
-  obtain ⟨k, hk⟩ := hP.even_count_aroots_sqrt hq
-  obtain ⟨l, hl⟩ := hpar
-  exact ⟨(P.aroots ℝ).count (-Real.sqrt q) / 2, by omega⟩
+    (hP : IsWeilSymmetric q g P) : Even ((P.aroots ℝ).count (-Real.sqrt q)) :=
+  ⟨_, (hP.count_aroots_neg_sqrt hq).trans (two_mul _)⟩
 
 /-- **Symmetry of a Weil polynomial is decided by its real roots.** A Weil `q`-polynomial is
 `q`-symmetric of genus `g` exactly when it has degree `2 g` and its real root `√q` has even

@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.DerivedCategory.HomologyEpiIsoAbove
+public import TauCeti.Algebra.Homology.DerivedCategory.Homology.EpiIsoAbove
 public import TauCeti.AlgebraicGeometry.Modules.Perfect.Basic
 public import TauCeti.AlgebraicGeometry.Modules.PseudoCoherent.Complex
+public import TauCeti.CategoryTheory.Triangulated.ExtensionClosed
 
 /-!
 # `m`-pseudo-coherent objects on a scheme
@@ -40,6 +41,8 @@ step of the triangle rule, are adapted from those for perfect objects in
   into `X`.
 * `isPseudoCoherentGE_iff_exists_isStrictlyGE`: the local strictly perfect complexes may be taken
   to be concentrated in degrees `≥ m`, by `exists_isStrictlyGE_of_homologyEpiIsoAbove`.
+* `exists_isLE_derivedRestrict_of_isPseudoCoherentGE`: an `m`-pseudo-coherent object is locally
+  bounded above in cohomology.
 * `isPseudoCoherentGE_derivedRestrict`, `isPseudoCoherentGE_iff_of_isOpenCover`:
   `m`-pseudo-coherence is preserved by restriction to opens and is local on `X`.
 * `isPseudoCoherentGE_mono`: an `m`-pseudo-coherent object is `n`-pseudo-coherent for `m ≤ n`.
@@ -258,6 +261,19 @@ theorem isPseudoCoherentGE_iff_exists_isStrictlyGE (m : ℤ) (E : DerivedCategor
   · obtain ⟨U, hx, P, hP, -, hf⟩ := h x
     exact ⟨U, hx, P, hP, hf⟩
 
+/-- An `m`-pseudo-coherent object is locally bounded above in cohomology. -/
+theorem exists_isLE_derivedRestrict_of_isPseudoCoherentGE {m : ℤ} {F : DerivedCategory X.Modules}
+    (hF : isPseudoCoherentGE X m F) (x : X) : ∃ U : X.Opens, x ∈ U ∧
+      letI := HasDerivedCategory.standard U.toScheme.Modules
+      ∃ b : ℤ, (U.ι.derivedRestrict.obj F).IsLE b := by
+  obtain ⟨U, hx, P, hP, f, hf⟩ := (isPseudoCoherentGE_iff m F).1 hF x
+  let := HasDerivedCategory.standard U.toScheme.Modules
+  obtain ⟨_, b, _, _⟩ := (CochainComplex.bounded_iff _ P).1 ((isStrictlyPerfect_iff P).1 hP).1
+  refine ⟨U, hx, max m b, (isLE_iff _ _).2 fun i hi ↦ ?_⟩
+  obtain ⟨hm, hb⟩ := max_lt_iff.mp hi
+  have := ((homologyEpiIsoAbove_iff f).1 hf).2 i hm
+  exact IsZero.of_epi ((homologyFunctor _ i).map f) ((Q.obj P).isZero_of_isLE b i hb)
+
 section Triangle
 
 open Pretriangulated
@@ -331,8 +347,9 @@ theorem isPseudoCoherentGE_obj₃ {T : Triangle (DerivedCategory X.Modules)}
         ((restrictFunctor j).homologyEpiIsoAbove_mapDerivedCategory_map hg₂)))
     c hu
   refine ⟨W, j' ≫ j ≫ U.ι, inferInstance, Scheme.Hom.mem_opensRange.mpr ⟨w, by simp [hw, hy]⟩,
-    _, isStrictlyPerfect_mappingCone c (isStrictlyPerfect_restrict j' (isStrictlyPerfect_restrict j
-      hR)) (isStrictlyPerfect_restrict j' (isStrictlyPerfect_restrict j hQ₂)), _,
+    _, (isStrictlyPerfect _).prop_mappingCone c
+      (isStrictlyPerfect_restrict j' (isStrictlyPerfect_restrict j hR))
+      (isStrictlyPerfect_restrict j' (isStrictlyPerfect_restrict j hQ₂)), _,
     MorphismProperty.RespectsIso.postcomp _ (j'.derivedRestrict.map
       ((Scheme.Hom.derivedRestrictComp j U.ι _ rfl).hom.app T.obj₃) ≫
         (Scheme.Hom.derivedRestrictComp j' (j ≫ U.ι) _ rfl).hom.app T.obj₃) f₃ hf₃⟩
@@ -345,6 +362,10 @@ theorem isPseudoCoherentGE_obj₂ {T : Triangle (DerivedCategory X.Modules)}
     (h₃ : isPseudoCoherentGE X m T.obj₃) : isPseudoCoherentGE X m T.obj₂ :=
   isPseudoCoherentGE_obj₃ (inv_rot_of_distTriang _ hT)
     ((isPseudoCoherentGE_shift_iff T.obj₃ (-1) m (m + 1) (by omega)).2 h₃) h₁
+
+/-- At each fixed level, pseudo-coherence is closed under extensions, hence finite sums. -/
+instance {m : ℤ} : (isPseudoCoherentGE X m).IsTriangulatedClosed₂ :=
+  .mk' fun _ hT h₁ h₃ ↦ isPseudoCoherentGE_obj₂ hT h₁ h₃
 
 /-- **Triangles of `m`-pseudo-coherent objects** (Stacks, Section 20.47). In a
 distinguished triangle `K ⟶ L ⟶ M ⟶ K[1]` of `D(𝒪_X)`, if `L` is `(m + 1)`-pseudo-coherent and

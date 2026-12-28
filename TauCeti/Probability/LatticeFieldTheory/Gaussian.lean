@@ -43,6 +43,8 @@ matrix is `μ² - Δ` with `Δ` the Dirichlet Laplacian of the box: these are th
   covariance `(2 |b| I - J⁰)⁻¹`, and `integral_mul_gibbsMeasure_phi4Measure_zero_left` is its
   two-point function. That the mean is zero, for every `b` and `J`, is the case `ρ = γ_b` of
   `TauCeti.LatticeFieldTheory.integral_eval_gibbsMeasure`.
+* `memLp_eval_gibbsMeasure_phi4Measure_zero_left`: the spins of a Gaussian lattice field have
+  moments of all orders.
 
 ## References
 
@@ -88,7 +90,7 @@ omit [DecidableEq V] in
 private theorem pi_phi4Measure_zero_left (b : ℝ) :
     Measure.pi (fun _ : V ↦ phi4Measure 0 b) = volume.tilted fun φ ↦ ∑ x, b * φ x ^ 2 := by
   simp only [phi4Measure_def, neg_zero, zero_mul, zero_add]
-  rw [Measure.pi_tilted _ fun _ ↦ by fun_prop, volume_pi]
+  rw [Measure.pi_tilted, volume_pi]
 
 omit [DecidableEq V] in
 /-- The weight of the product of the Gaussian single-site measures is integrable. -/
@@ -174,5 +176,22 @@ theorem integral_mul_gibbsMeasure_phi4Measure_zero_left (hb : b < 0) {J : Sym2 V
   · simp only [Pi.mul_apply]
   · exact (EuclideanSpace.proj (𝕜 := ℝ) x).comp_memLp' IsGaussian.memLp_two_id
   · exact (EuclideanSpace.proj (𝕜 := ℝ) y).comp_memLp' IsGaussian.memLp_two_id
+
+/-- The spins of a Gaussian lattice field have moments of all orders. This needs no stability: for
+an unstable coupling, and for `b ≥ 0`, the Gibbs measure is zero. -/
+theorem memLp_eval_gibbsMeasure_phi4Measure_zero_left (b : ℝ) (J : Sym2 V → ℝ) (x : V) {p : ℝ≥0∞}
+    (hp : p ≠ ∞) : MemLp (fun φ : V → ℝ ↦ φ x) p (gibbsMeasure J (phi4Measure 0 b)) := by
+  by_cases hZ : partitionFunction J (phi4Measure 0 b) = ∞
+  · simp [gibbsMeasure_of_partitionFunction_eq_top hZ]
+  rcases le_or_gt 0 b with hb | hb
+  · have : Measure.pi (fun _ : V ↦ phi4Measure 0 b) = 0 :=
+      Measure.pi_eq_zero_of_eq_zero (k := x) (phi4Measure_eq_zero_iff.mpr (.inr ⟨rfl, hb⟩))
+    simp [gibbsMeasure_def, this]
+  have hJ := (partitionFunction_phi4Measure_zero_left_ne_top_iff hb).mp hZ
+  rw [gibbsMeasure_phi4Measure_zero_left hb hJ]
+  refine (memLp_map_measure_iff (g := fun φ : V → ℝ ↦ φ x)
+    (measurable_pi_apply x).aestronglyMeasurable (by fun_prop)).mpr ?_
+  simpa only [EuclideanSpace.coe_proj, Function.comp_def, id_eq] using
+    (EuclideanSpace.proj (𝕜 := ℝ) x).comp_memLp' (IsGaussian.memLp_id _ p hp)
 
 end TauCeti.LatticeFieldTheory

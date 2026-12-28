@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Idempotents
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Convolution
+public import TauCeti.Topology.Algebra.Group.LocallyConstant.CompactSupport.Involution
 
 /-!
 # Normalized compact open Hecke idempotents
@@ -24,6 +25,9 @@ in `TauCeti.HeckeAlgebra` is `TauCeti.HaarMeasureWithValues.convolution`.
 `TauCeti.HeckeAlgebra.mem_corner_normalizedIndicator_iff` characterizes membership in
 `Subsemigroup.corner` for this idempotent. The corner `e_U * H * e_U` consists of the
 `U`-bi-invariant functions, which form the finite-level Hecke algebra at `U`.
+
+If the volume of the subgroup is self-adjoint, the idempotent is fixed by the involution
+`f^*(x) = star (f x⁻¹)` (`TauCeti.HeckeAlgebra.involution_normalizedIndicator`).
 
 ## References
 
@@ -100,6 +104,25 @@ theorem integral_normalizedIndicator [T2Space G] {μ : HaarMeasureWithValues A G
     μ.integral (normalizedIndicator μ U hU h).toCompactlySupported = 1 := by
   rw [normalizedIndicator_eq_smul, toCompactlySupported_smul, map_smul]
   simp
+
+/-- The normalized indicator is fixed by the involution `f^*(x) = star (f x⁻¹)` when the volume of
+the subgroup is self-adjoint. -/
+theorem involution_normalizedIndicator [StarRing A] [ContinuousInv G]
+    {μ : HaarMeasureWithValues A G} {U : OpenSubgroup G} {hU : IsCompact (U : Set G)}
+    (h : IsUnit (μ (U.toCompactOpens hU))) (hs : IsSelfAdjoint (μ (U.toCompactOpens hU))) :
+    compactlySupported.involution A G (normalizedIndicator μ U hU h).toCompactlySupported =
+      (normalizedIndicator μ U hU h).toCompactlySupported := by
+  have hu : star h.unit⁻¹ = h.unit⁻¹ := by
+    rw [star_inv, Units.ext (by rw [Units.coe_star, h.unit_spec, hs.star_eq] :
+      ((star h.unit : Aˣ) : A) = h.unit)]
+  ext x
+  rw [compactlySupported.involution_apply, normalizedIndicator_apply, normalizedIndicator_apply]
+  by_cases hx : x ∈ (U : Set G)
+  · rw [Set.indicator_of_mem hx, Set.indicator_of_mem (show x⁻¹ ∈ (U : Set G) from U.inv_mem hx),
+      starRingEnd_apply, ← Units.coe_star, hu]
+  · rw [Set.indicator_of_notMem hx,
+      Set.indicator_of_notMem (show x⁻¹ ∉ (U : Set G) from mt (U : Subgroup G).inv_mem_iff.1 hx),
+      map_zero]
 
 end Indicator
 
@@ -228,6 +251,14 @@ theorem normalizedIndicator_mul_normalizedIndicator_of_le {W : OpenSubgroup G}
 theorem isIdempotentElem_normalizedIndicator :
     IsIdempotentElem (normalizedIndicator μ U hU h) :=
   normalizedIndicator_mul_normalizedIndicator_of_le h h le_rfl
+
+/-- The normalized indicator is idempotent for the convolution of functions: `e_U ⋆ e_U = e_U`. -/
+@[simp]
+theorem convolution_normalizedIndicator_self :
+    μ.convolution (normalizedIndicator μ U hU h).toCompactlySupported
+        (normalizedIndicator μ U hU h).toCompactlySupported =
+      (normalizedIndicator μ U hU h).toCompactlySupported := by
+  rw [← toCompactlySupported_mul, (isIdempotentElem_normalizedIndicator h).eq]
 
 /-- The corner cut out by the normalized indicator consists of the bi-invariant functions. -/
 theorem mem_corner_normalizedIndicator_iff (f : HeckeAlgebra μ) :

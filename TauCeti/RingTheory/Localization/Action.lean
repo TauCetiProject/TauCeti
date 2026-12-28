@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Hom
+public import Mathlib.Algebra.Ring.Action.End
 public import Mathlib.RingTheory.Localization.Defs
 public import Mathlib.RingTheory.Localization.FractionRing
 import TauCeti.Algebra.Algebra.Basic
@@ -29,6 +30,8 @@ fraction `a / s` through its numerator.
 
 * `TauCeti.IsLocalization.localizationRingEnd B hU`: the action of `G` on a localization `B` of `A`
   at a submonoid `S`, given that `g • s` becomes a unit in `B` for every `g : G` and `s ∈ S`.
+* `TauCeti.IsLocalization.localizationRingAut B hU`: for a group `G`, the same action by ring
+  automorphisms.
 * `TauCeti.Localization.instMulSemiringActionLocalization`: for `[SMulCommClass G R A]` and a
   submonoid `M` of `R`, the instance `MulSemiringAction G (Localization (Algebra.algebraMapSubmonoid
   A M))` given by `localizationRingEnd`.
@@ -43,9 +46,6 @@ fraction `a / s` through its numerator.
   `g • a = (g • s) v` in `B`, and `TauCeti.IsLocalization.localizationRingEnd_mk'`:
   `g • (a / s) = (g • a) / (g • s)` when `g • s` is again a denominator.
 * `TauCeti.Localization.smul_mk'`: `g • (a / s) = (g • a) / s` on `M⁻¹A`.
-* `TauCeti.IsFractionRing.div_mem_fixedPoints_iff`: for any action on a fraction field `L` of a
-  domain `B` extending the action on `B`, the fraction `b / c` is invariant if and only if
-  `(g • b) * c = b * (g • c)` for all `g`.
 * `TauCeti.IsFractionRing.ringEquivOfRingEquiv_toRingEquiv`: for a group action on a total ring of
   fractions `L` of `B` extending the action on `B`, Mathlib's `IsFractionRing.ringEquivOfRingEquiv`
   of the automorphism `g` of `B` is the automorphism `g` of `L`.
@@ -106,6 +106,35 @@ theorem localizationRingEnd_mk' (g : G) (a : A) (s : S) (hs : g • (s : A) ∈ 
     (IsLocalization.mk'_spec' B (g • a) ⟨g • s, hs⟩).symm
 
 end Localization
+
+section Group
+
+variable {G A : Type*} [Group G] [CommSemiring A] [MulSemiringAction G A] {S : Submonoid A}
+  (B : Type*) [CommSemiring B] [Algebra A B] [IsLocalization S B]
+  (hU : ∀ (g : G) (s : S), IsUnit (algebraMap A B (g • (s : A))))
+
+/-- For a group `G`, the action `localizationRingEnd B hU` of `G` on a localization `B` of `A` is by
+ring automorphisms. -/
+noncomputable def localizationRingAut : G →* B ≃+* B :=
+  letI := MulSemiringAction.compHom B (localizationRingEnd B hU)
+  MulSemiringAction.toRingAut G B
+
+@[simp]
+theorem localizationRingAut_apply (g : G) (b : B) :
+    localizationRingAut B hU g b = localizationRingEnd B hU g b :=
+  (rfl)
+
+@[simp]
+theorem localizationRingAut_symm_apply (g : G) (b : B) :
+    (localizationRingAut B hU g).symm b = localizationRingEnd B hU g⁻¹ b := by
+  rw [← localizationRingAut_apply, map_inv, RingAut.inv_apply]
+
+/-- `localizationRingAut B hU g` extends the action of `g` on `A`. -/
+theorem localizationRingAut_algebraMap (g : G) (a : A) :
+    localizationRingAut B hU g (algebraMap A B a) = algebraMap A B (g • a) := by
+  simp
+
+end Group
 
 variable {R : Type*} [CommSemiring R] [Algebra R A] [SMulCommClass G R A] {M : Submonoid R}
 
@@ -178,26 +207,6 @@ theorem smul_mk' (g : G) (a : A) (s : Algebra.algebraMapSubmonoid A M) :
   exact congrArg _ <| Subtype.ext <| Algebra.smul_eq_of_mem_algebraMapSubmonoid g s.property
 
 end TauCeti.Localization
-
-namespace TauCeti.IsFractionRing
-
-variable {G B : Type*} [Monoid G] [CommRing B] [MulSemiringAction G B] (L : Type*) [Field L]
-  [Algebra B L] [IsFractionRing B L] [MulSemiringAction G L] [SMulDistribClass G B L]
-
-/-- For an action on a fraction field `L` of `B` extending the action on `B`, the fraction
-`b / c` is invariant exactly when `(g • b) * c = b * (g • c)` for all `g`. -/
-theorem div_mem_fixedPoints_iff (b : B) {c : B} (hc : c ≠ 0) :
-    algebraMap B L b / algebraMap B L c ∈ MulAction.fixedPoints G L ↔
-      ∀ g : G, (g • b) * c = b * (g • c) := by
-  have hc' : algebraMap B L c ≠ 0 := (map_ne_zero_iff _ (IsFractionRing.injective B L)).2 hc
-  refine forall_congr' fun g ↦ ?_
-  have hgc : g • algebraMap B L c ≠ 0 := (map_ne_zero (MulSemiringAction.toRingHom G L g)).2 hc'
-  rw [show g • (algebraMap B L b / algebraMap B L c) = g • algebraMap B L b / g • algebraMap B L c
-      from map_div₀ (MulSemiringAction.toRingHom G L g) _ _, div_eq_div_iff hgc hc',
-    ← algebraMap.smul', ← algebraMap.smul', ← map_mul, ← map_mul,
-    (IsFractionRing.injective B L).eq_iff]
-
-end TauCeti.IsFractionRing
 
 namespace TauCeti.IsFractionRing
 

@@ -531,7 +531,6 @@ over the `ε`-classes. -/
 theorem isInternal_minusHomologySummand : DirectSum.IsInternal (H.minusHomologySummand hd) := by
   have := Fintype.ofFinite H.EpsilonClass
   exact LinearMap.isInternal_range_homologyMap Finset.univ
-    (fun c => LinearMap.ext (epsilonProjection_epsilonProjection c))
     (fun _ _ h => LinearMap.ext (epsilonProjection_epsilonProjection_of_ne h))
     sum_epsilonProjection_eq_id
 
@@ -541,7 +540,6 @@ theorem isInternal_infinityHomologySummand :
     DirectSum.IsInternal (H.infinityHomologySummand hd) := by
   have := Fintype.ofFinite H.EpsilonClass
   exact LinearMap.isInternal_range_homologyMap Finset.univ
-    (fun c => LinearMap.ext (epsilonProjection_epsilonProjection c))
     (fun _ _ h => LinearMap.ext (epsilonProjection_epsilonProjection_of_ne h))
     sum_epsilonProjection_eq_id
 
@@ -585,7 +583,6 @@ identity. -/
 theorem isInternal_plusHomologySummand : DirectSum.IsInternal (H.plusHomologySummand hd) := by
   have := Fintype.ofFinite H.EpsilonClass
   exact LinearMap.isInternal_range_homologyMap Finset.univ
-    (fun c => LinearMap.ext (plusEpsilonProjection_plusEpsilonProjection c))
     (fun _ _ h => LinearMap.ext (plusEpsilonProjection_plusEpsilonProjection_of_ne h))
     sum_plusEpsilonProjection_eq_id
 

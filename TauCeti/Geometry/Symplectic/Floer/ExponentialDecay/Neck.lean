@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.ExponentialDecay
+import TauCeti.Analysis.SpecialFunctions.Exp.Shift
 import TauCeti.Analysis.SpecificLimits.ShiftDoubling
 import TauCeti.Geometry.Symplectic.AlmostComplex.Topology
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
@@ -99,6 +100,9 @@ its ends, an estimate used in comparing solutions near a broken trajectory with 
 * `TauCeti.SymplecticForm.exists_pos_forall_norm_sub_add_norm_fderiv_sub_smulRight_le_mul_exp_min`:
   a neck of small energy converges to the stationary cylinder over the orbit exponentially fast
   in `C¹`.
+* `TauCeti.SymplecticForm.exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_thin`:
+  a family of necks `[c_k - (R_k - T), c_k + (R_k - T)]` that are thin converges to the stationary
+  cylinder over the orbit exponentially fast in `C¹`, uniformly in `k`.
 
 ## References
 
@@ -618,5 +622,58 @@ theorem exists_pos_forall_norm_sub_add_norm_fderiv_sub_smulRight_le_mul_exp_min
     _ ≤ (1 + Lx) * (max C₂ 0 * Real.exp (-(κ * d))) +
         (1 + max M 0) * (L * Real.exp (-(κ * d))) := by gcongr
     _ = _ := by ring
+
+/-- **A family of thin necks converges to the orbit uniformly.** Let `H`, `J`, `K` and the orbit `x`
+be as in
+`TauCeti.SymplecticForm.exists_pos_forall_norm_sub_add_norm_fderiv_sub_smulRight_le_mul_exp_min`.
+Let `U_k` be open sets of heights and `w_k` maps, for large `k` `C³` with loops of period one in `K`
+on `U_k × ℝ`, which solve the Floer equation on `U_k × [0, 1]`, and let `c_k` and `R_k` be such that
+for every `δ > 0` there is `T` for which, for all large `k`, the neck
+`[c_k - (R_k - T), c_k + (R_k - T)]` lies in `U_k`, and there `w_k` is `δ`-close to `x` and has
+energy at most `δ`. Then there are `C`, `κ > 0` and `ρ ≥ 0` such that, for all large `k`, the
+distance of `w_k`, in values and derivatives, to the stationary cylinder over `x` is at most
+`C e^{-κ (R_k - |s - c_k|)}` for `|s - c_k| ≤ R_k - ρ` and `t ∈ [0, 1]`. The necks `[T, 2R_k - T]`
+are the case `c_k = R_k`, and the necks `[-(R_k - T), R_k - T]` the case `c_k = 0`. -/
+theorem exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_thin
+    {ι : Type*} {l : Filter ι} (hH : ContDiff ℝ 3 (uncurry H)) (hHper : Periodic H 1)
+    (hW : IsOpen W)
+    (hJ : ContDiffOn ℝ 2 (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap) W)
+    (hJper : Periodic J 1) (hK : IsCompact K) (hKW : univ ×ˢ K ⊆ W)
+    (hJt : ∀ t, ∀ x ∈ K, ω.Tames (J t x))
+    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) (hx1 : x 1 = x 0)
+    (hnd : ∀ v, dysonSeriesLeft (fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (H t)) (x t)) 1 v = v →
+      v = 0)
+    {w : ι → ℝ × ℝ → V} {c R : ι → ℝ} {U : ι → Set ℝ} (hU : ∀ k, IsOpen (U k))
+    (hw : ∀ᶠ k in l, ContDiffOn ℝ 3 (w k) (U k ×ˢ univ))
+    (hwper : ∀ᶠ k in l, ∀ s ∈ U k, Periodic (fun t ↦ w k (s, t)) 1)
+    (hwK : ∀ᶠ k in l, ∀ s ∈ U k, ∀ t, w k (s, t) ∈ K)
+    (hwF : ∀ᶠ k in l, ∀ z ∈ U k ×ˢ Icc 0 1, IsComplexLinearMap
+      (AlmostComplexStructure.product ℝ) (J z.2 (w k z))
+      (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun z ↦ H z.2) (w k) z : ℝ × ℝ →ₗ[ℝ] V))
+    (hneck : ∀ δ > 0, ∃ T, ∀ᶠ k in l, Icc (c k - (R k - T)) (c k + (R k - T)) ⊆ U k ∧
+      (∀ z ∈ Icc (c k - (R k - T)) (c k + (R k - T)) ×ˢ Icc 0 1, ‖w k z - x z.2‖ ≤ δ) ∧
+      ∫ z in Icc (c k - (R k - T)) (c k + (R k - T)) ×ˢ Icc 0 1,
+        ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) (w k) z ≤ δ) :
+    ∃ C, ∃ κ > 0, ∃ ρ ≥ 0, ∀ᶠ k in l, ∀ s, |s - c k| ≤ R k - ρ → ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖w k (s, t) - x t‖ + ‖fderiv ℝ (w k) (s, t) -
+        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))‖ ≤
+          C * Real.exp (-(κ * (R k - |s - c k|))) := by
+  obtain ⟨δ, hδ, ρ, -, κ, hκ, C, hdecay⟩ :=
+    exists_pos_forall_norm_sub_add_norm_fderiv_sub_smulRight_le_mul_exp_min hH hHper hW hJ hJper hK
+      hKW hJt hx hx1 hnd
+  obtain ⟨T, hT⟩ := hneck δ hδ
+  refine ⟨max C 0 * Real.exp (κ * T), κ, hκ, max (T + ρ) 0, le_max_right _ _, ?_⟩
+  -- On the window `[c_k - (R_k - T), c_k + (R_k - T)]`, whose ends are at distance at least
+  -- `R_k - |s - c_k| - T` from `s`.
+  filter_upwards [hT, hw, hwper, hwK, hwF] with k ⟨hsub, hclose, hE⟩ hwk hwperk hwKk hwFk s hs t ht
+  have hρ := le_max_left (T + ρ) 0
+  have habs₁ := neg_abs_le (s - c k)
+  have habs₂ := le_abs_self (s - c k)
+  have h := (hdecay ((hU k).prod isOpen_univ) hwk (prod_mono_left hsub)
+    (fun σ hσ ↦ hwperk σ (hsub hσ)) (fun σ hσ ↦ hwKk σ (hsub hσ))
+    (fun z hz ↦ hwFk z ⟨hsub hz.1, hz.2⟩) hclose hE s ⟨by linarith, by linarith⟩ t ht).trans
+    (mul_exp_neg_mul_le_max_mul_exp_neg_mul hκ.le (d := R k - |s - c k| - T)
+      (le_min (by linarith) (by linarith)))
+  rwa [exp_neg_mul_sub, ← mul_assoc] at h
 
 end TauCeti.SymplecticForm

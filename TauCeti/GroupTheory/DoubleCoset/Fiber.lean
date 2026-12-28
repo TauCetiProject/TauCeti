@@ -23,8 +23,10 @@ of `H`-orbits is at most the number of `K`-orbits times the relative index.
 When the stabilizer of the representative acts trivially on the coset space, distinct
 cosets give distinct `H`-orbits. The resulting equivalence counts the fibre by the
 subgroup index, with no finite-index assumption. For an infinite index, both `Nat.card`
-and the index are zero. In particular, for an action with trivial stabilizers every `K`-orbit
-consists of exactly `[K : H]` orbits of `H` (`TauCeti.natCard_preimage_map_of_le_orbitRel`). When
+and the index are zero. In particular, a `K`-orbit such that `H` contains the stabilizers in
+`K` of its points consists of exactly `[K : H]` orbits of `H`
+(`TauCeti.natCard_preimage_map_of_le_orbitRel_of_stabilizer_le`); this holds for an action with
+trivial stabilizers (`TauCeti.natCard_preimage_map_of_le_orbitRel`). When
 the stabilizers act trivially at every point, the number of `H`-orbits is the number of
 `K`-orbits times the relative index (`TauCeti.natCard_orbitRelQuotient_eq_relIndex_mul`).
 
@@ -124,17 +126,22 @@ theorem finite_fiber_orbitRel_map_of_isFiniteRelIndex {H K : Subgroup G}
     exact Finite.of_surjective (cosetToOrbitRelMapFiber h x)
       (cosetToOrbitRelMapFiber_surjective h x)
 
+/-- A finite-index subgroup of a subgroup with finitely many orbits has finitely many orbits:
+the fibres of the map between the orbit spaces are finite. -/
+theorem finite_orbitRelQuotient_of_le {H K : Subgroup G} (h : H ≤ K) [H.IsFiniteRelIndex K]
+    [Finite (orbitRel.Quotient K X)] : Finite (orbitRel.Quotient H X) :=
+  have := finite_fiber_orbitRel_map_of_isFiniteRelIndex (X := X) h
+  Finite.of_equiv _ (Equiv.sigmaFiberEquiv
+    (Setoid.map_of_le (TauCeti.MulAction.orbitRel_le_of_subgroup_le (X := X) h)))
+
 /-- `J` has finitely many orbits when it has finite relative index in `K` and `K` has finitely
 many orbits. The inclusion `J ≤ K` is not needed. -/
 theorem finite_orbitRelQuotient_of_isFiniteRelIndex (J K : Subgroup G) [J.IsFiniteRelIndex K]
     [Finite (orbitRel.Quotient K X)] : Finite (orbitRel.Quotient J X) := by
   have : (J ⊓ K).IsFiniteRelIndex K :=
     ⟨by rw [Subgroup.inf_relIndex_right]; exact Subgroup.relIndex_ne_zero⟩
-  -- the fibres of the map from the orbits of `J ⊓ K` to the orbits of `K` are finite
-  have := finite_fiber_orbitRel_map_of_isFiniteRelIndex (X := X) (inf_le_right : J ⊓ K ≤ K)
   have : Finite (orbitRel.Quotient (J ⊓ K : Subgroup G) X) :=
-    .of_equiv _ (Equiv.sigmaFiberEquiv (Setoid.map_of_le
-      (TauCeti.MulAction.orbitRel_le_of_subgroup_le (X := X) (inf_le_right : J ⊓ K ≤ K))))
+    finite_orbitRelQuotient_of_le (X := X) (inf_le_right : J ⊓ K ≤ K)
   exact .of_surjective _ (Setoid.map_of_le_surjective
     (TauCeti.MulAction.orbitRel_le_of_subgroup_le (X := X) (inf_le_left : J ⊓ K ≤ J)))
 
@@ -266,21 +273,31 @@ theorem card_fiber_orbitRel_map_of_stabilizer_le_normalCore {H K : Subgroup G} (
   rw [← Nat.card_congr (cosetsEquivOrbitRelMapFiber h x hx)]
   exact (H.subgroupOf K).index_eq_card.symm
 
-/-- **Each `K`-orbit consists of `[K : H]` orbits of `H`.** For an action with trivial
-stabilizers and `H ≤ K`, the fibres of the map from `H`-orbits to `K`-orbits have `[K : H]`
-elements: the stabilizers are trivial, so they lie in the normal core. -/
-theorem natCard_preimage_map_of_le_orbitRel [IsCancelSMul G X] {H K : Subgroup G} (h : H ≤ K)
-    (ω : orbitRel.Quotient K X) :
+/-- **A `K`-orbit consists of `[K : H]` orbits of `H` when `H` contains the stabilizers.** For
+`H ≤ K`, if `H` contains the stabilizers in `K` of the points of a `K`-orbit `ω`, then the fibre
+over `ω` of the map from `H`-orbits to `K`-orbits has `[K : H]` elements. Both sides are `0` when
+the index is infinite. -/
+theorem natCard_preimage_map_of_le_orbitRel_of_stabilizer_le {H K : Subgroup G} (h : H ≤ K)
+    (ω : orbitRel.Quotient K X) (hstab : ∀ x ∈ ω.orbit, stabilizer K x ≤ H.subgroupOf K) :
     Nat.card (Setoid.map_of_le (TauCeti.MulAction.orbitRel_le_of_subgroup_le (X := X) h) ⁻¹'
       {ω}) = H.relIndex K := by
   induction ω using Quotient.inductionOn with
   | h x =>
-    have hx : stabilizer K x ≤ (H.subgroupOf K).normalCore := by
-      rw [IsCancelSMul.stabilizer_eq_bot]
-      exact bot_le
     exact (Nat.card_congr (Equiv.subtypeEquivRight fun _ ↦
       Set.mem_preimage.trans Set.mem_singleton_iff)).trans
-        (card_fiber_orbitRel_map_of_stabilizer_le_normalCore h x hx)
+        (card_fiber_orbitRel_map_of_stabilizer_le_normalCore h x
+          (TauCeti.MulAction.stabilizer_le_normalCore_iff.2 fun k ↦
+            hstab (k • x) (by simp)))
+
+/-- **Each `K`-orbit consists of `[K : H]` orbits of `H`.** For `H ≤ K` and an action whose
+stabilizers in `K` are trivial, the fibres of the map from `H`-orbits to `K`-orbits have `[K : H]`
+elements. -/
+theorem natCard_preimage_map_of_le_orbitRel {H K : Subgroup G} [IsCancelSMul K X] (h : H ≤ K)
+    (ω : orbitRel.Quotient K X) :
+    Nat.card (Setoid.map_of_le (TauCeti.MulAction.orbitRel_le_of_subgroup_le (X := X) h) ⁻¹'
+      {ω}) = H.relIndex K :=
+  natCard_preimage_map_of_le_orbitRel_of_stabilizer_le h ω
+    fun x _ ↦ (IsCancelSMul.stabilizer_eq_bot x).trans_le bot_le
 
 /-- **Counting orbits through the fibres.** If `H ≤ K` has finite index, then for any
 representatives `c q` of the `K`-orbits `q`, the number of `H`-orbits is the sum over `q` of the

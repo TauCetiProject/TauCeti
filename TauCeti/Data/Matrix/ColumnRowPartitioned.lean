@@ -21,6 +21,9 @@ products with a vector are read off with `Fin.append`, `Fin.castAdd` and `Fin.na
 
 ## Main results
 
+* `Matrix.mulVec_fromCols_mulVec_of_mul_eq_zero`: after a map killing the first block of
+  columns, only the second block contributes to the matrix-vector product.
+
 * `Matrix.reindex_fromRows_mulVec`: stacking the rows of `A₁` above those of `A₂` stacks the
   products `A₁ v` and `A₂ v`.
 * `Matrix.reindex_fromCols_mulVec`: placing the columns of `B₁` before those of `B₂` sends `v` to
@@ -39,6 +42,11 @@ and `Matrix.fromCols` is regrouped as a block matrix on `l ⊕ (m ⊕ n)` along 
 
 * `Matrix.fromBlocks_fromBlocks_submatrix_sumAssoc_symm`: the regrouped blocks.
 
+If a matrix `T` acts on the columns `V` and on dual rows `Ψ` by the same matrix `W`, it is block
+diagonal in the coordinates given by a complement of `V`.
+
+* `Matrix.fromRows_mul_mul_fromCols_eq_fromBlocks`: the block diagonal matrix.
+
 Taking blocks of rows or columns commutes with `Matrix.map` (`Matrix.toCols₁_map` and its
 variants).
 -/
@@ -48,6 +56,13 @@ public section
 namespace Matrix
 
 variable {R : Type*}
+
+/-- When `B` kills the first block of columns, only the second block contributes. -/
+theorem mulVec_fromCols_mulVec_of_mul_eq_zero [Semiring R] {m n p q : Type*}
+    [Fintype m] [Fintype n] [Fintype q] {A : Matrix n m R} {B : Matrix p n R} {C : Matrix n q R}
+    (h : B * A = 0) (v : m ⊕ q → R) :
+    B *ᵥ (fromCols A C *ᵥ v) = (B * C) *ᵥ (v ∘ Sum.inr) := by
+  rw [fromCols_mulVec, mulVec_add, mulVec_mulVec, h, zero_mulVec, zero_add, mulVec_mulVec]
 
 /-- Stacking the rows of `A₁` above those of `A₂`, indexed by `Fin (m₁ + m₂)`, stacks the products
 of `A₁` and `A₂` with a vector. -/
@@ -90,6 +105,19 @@ theorem reindex_fromBlocks_zero_zero_mulVec_append [NonUnitalNonAssocSemiring R]
       Fin.append (A *ᵥ x) (D *ᵥ y) := by
   rw [reindex_fromBlocks_mulVec, zero_mulVec, zero_mulVec, add_zero, zero_add]
   simp only [Function.comp_def, Fin.append_left, Fin.append_right]
+
+/-- If `T` acts on the columns `V` and on the dual rows `Ψ` by the matrix `W`, then in the
+coordinates given by the columns `V`, `U` and the rows `Ψ`, `Φ` it is block diagonal. -/
+theorem fromRows_mul_mul_fromCols_eq_fromBlocks [Semiring R] {n l κ κ' : Type*} [Fintype n]
+    [Fintype l] [DecidableEq l] {T : Matrix n n R} {V : Matrix n l R} {U : Matrix n κ R}
+    {Ψ : Matrix l n R} {Φ : Matrix κ' n R} {W : Matrix l l R} (hΨV : Ψ * V = 1) (hΨU : Ψ * U = 0)
+    (hΦV : Φ * V = 0) (hTV : T * V = V * W) (hΨT : Ψ * T = W * Ψ) :
+    fromRows Ψ Φ * T * fromCols V U = fromBlocks W 0 0 (Φ * T * U) := by
+  have h1 : Ψ * T * U = 0 := by rw [hΨT, Matrix.mul_assoc, hΨU, Matrix.mul_zero]
+  have h2 : Φ * T * V = 0 := by
+    rw [Matrix.mul_assoc, hTV, ← Matrix.mul_assoc, hΦV, Matrix.zero_mul]
+  rw [fromRows_mul, fromRows_mul_fromCols, h1, h2, Matrix.mul_assoc Ψ, hTV, ← Matrix.mul_assoc,
+    hΨV, Matrix.one_mul]
 
 /-- Reassociating the row index type `(l ⊕ m) ⊕ n` and the column index type `(l' ⊕ m') ⊕ n'`
 of a `3 × 3` block matrix to `l ⊕ (m ⊕ n)` and `l' ⊕ (m' ⊕ n')` regroups its nine blocks. -/

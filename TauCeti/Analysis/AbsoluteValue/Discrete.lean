@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.AbsoluteValue.ValuationSubring
+public import TauCeti.RingTheory.Valuation.Approximation
 public import TauCeti.Topology.Algebra.GroupWithZero.Order
 import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 import Mathlib.Topology.Algebra.Order.ArchimedeanDiscrete
 import TauCeti.Algebra.GroupWithZero.Range
+import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
 
 /-!
 # Discreteness of an absolute value
@@ -25,6 +27,10 @@ group too, but its valuation ring is the whole field.
 
 `AbsoluteValue.exists_uniformizer_of_forall_eq_zpow` gives a uniformizer of a nontrivial absolute
 value whose nonzero values are powers of one nonzero real number.
+
+The real absolute value of a `ℤᵐ⁰`-valued valuation is discrete
+(`Valuation.isDiscrete_toRealAbsoluteValue`), because such a valuation takes no value strictly
+between `exp (-1)` and `1`.
 -/
 
 public section
@@ -146,3 +152,21 @@ theorem isDiscrete_iff_isDiscreteValuationRing (hv : IsNonarchimedean v) (hnt : 
     infer_instance
 
 end AbsoluteValue
+
+namespace Valuation
+
+open scoped NNReal WithZero
+
+/-- The real absolute value of a `ℤᵐ⁰`-valued valuation is discrete: the valuation takes no value
+strictly between `exp (-1)` and `1`. -/
+theorem isDiscrete_toRealAbsoluteValue {K : Type*} [DivisionRing K] (v : Valuation K ℤᵐ⁰) :
+    v.toRealAbsoluteValue.IsDiscrete := by
+  have h2 : (1 : ℝ≥0) < 2 := one_lt_two
+  refine ⟨WithZeroMulInt.toNNReal h2.ne_zero (WithZero.exp (-1)), ?_, fun x hx ↦ ?_⟩
+  · exact_mod_cast (WithZeroMulInt.toNNReal_lt_one_iff h2).mpr
+      (TauCeti.lt_one_iff_le_exp_neg_one.mpr le_rfl)
+  · rw [toRealAbsoluteValue_apply]
+    exact_mod_cast (WithZeroMulInt.toNNReal_strictMono h2).monotone
+      (TauCeti.lt_one_iff_le_exp_neg_one.mp ((toRealAbsoluteValue_lt_one_iff v).mp hx))
+
+end Valuation

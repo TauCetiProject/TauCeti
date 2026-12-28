@@ -313,6 +313,17 @@ theorem directSum.ι_desc {ι : Type t} [DecidableEq ι]
     directSum.ι.{t, v} X i ≫ directSum.desc.{t, v} f = f i :=
   EquivariantModuleCat.hom_ext <| LinearMap.ext fun x ↦ directSum.desc_hom_lof f i x
 
+variable (A Γ) in
+/-- Forget the action of `Γ`, retaining the underlying `A`-module and linear maps. -/
+-- Keep the carrier visible so that maps into and out of the underlying module apply to elements.
+@[expose, simps obj map]
+def forget : EquivariantModuleCat.{v} A Γ ⥤ ModuleCat.{v} A where
+  obj X := ModuleCat.of A X
+  map f := ModuleCat.ofHom f.hom
+
+instance : (forget.{v} A Γ).Faithful where
+  map_injective h := hom_ext (congrArg ModuleCat.Hom.hom h)
+
 /-! ### Equivariant modules as modules over the skew monoid algebra -/
 
 /-- An equivariant module is a left module over the skew monoid algebra `A ⋊ Γ`, with
@@ -490,6 +501,48 @@ theorem counitIso_inv_hom_apply (M : ModuleCat.{v} (SkewMonoidAlgebra A Γ)) (m 
   (rfl)
 
 variable (A Γ) in
+/-- The round trip from equivariant modules through modules over `A ⋊ Γ` is the identity functor,
+up to the natural isomorphism with components `TauCeti.EquivariantModuleCat.unitIso`. -/
+def unitNatIso :
+    𝟭 (EquivariantModuleCat.{v} A Γ) ≅
+      toModuleSkewMonoidAlgebra A Γ ⋙ ofModuleSkewMonoidAlgebra A Γ :=
+  NatIso.ofComponents unitIso fun _ ↦ by exact rfl
+
+/-- The components of `unitNatIso` are those of `unitIso`. -/
+@[simp]
+theorem unitNatIso_hom_app (X : EquivariantModuleCat.{v} A Γ) :
+    (unitNatIso A Γ).hom.app X = (unitIso X).hom :=
+  (rfl)
+
+/-- The inverse components of `unitNatIso` are those of `unitIso`. -/
+@[simp]
+theorem unitNatIso_inv_app (X : EquivariantModuleCat.{v} A Γ) :
+    (unitNatIso A Γ).inv.app X = (unitIso X).inv :=
+  (rfl)
+
+variable (A Γ) in
+/-- The round trip from modules over `A ⋊ Γ` through equivariant modules is the identity functor,
+up to the natural isomorphism with components `TauCeti.EquivariantModuleCat.counitIso`. -/
+def counitNatIso :
+    ofModuleSkewMonoidAlgebra.{v} A Γ ⋙ toModuleSkewMonoidAlgebra A Γ ≅
+      𝟭 (ModuleCat.{v} (SkewMonoidAlgebra A Γ)) :=
+  NatIso.ofComponents counitIso fun _ ↦ by exact rfl
+
+open TauCeti TauCeti.EquivariantModuleCat in
+/-- The components of `counitNatIso` are those of `counitIso`. -/
+@[simp]
+theorem _root_.ModuleCat.counitNatIso_hom_app (M : ModuleCat.{v} (SkewMonoidAlgebra A Γ)) :
+    (counitNatIso A Γ).hom.app M = (counitIso M).hom :=
+  (rfl)
+
+open TauCeti TauCeti.EquivariantModuleCat in
+/-- The inverse components of `counitNatIso` are those of `counitIso`. -/
+@[simp]
+theorem _root_.ModuleCat.counitNatIso_inv_app (M : ModuleCat.{v} (SkewMonoidAlgebra A Γ)) :
+    (counitNatIso A Γ).inv.app M = (counitIso M).inv :=
+  (rfl)
+
+variable (A Γ) in
 /-- **Equivariant modules are modules over the skew monoid algebra.** The category of
 `Γ`-equivariant `A`-modules is equivalent to the category of left modules over `A ⋊ Γ`: an
 equivariant module becomes an `A ⋊ Γ`-module by `single g a • x = a • g • x`, and an
@@ -498,9 +551,9 @@ def equivalenceModuleSkewMonoidAlgebra :
     EquivariantModuleCat.{v} A Γ ≌ ModuleCat.{v} (SkewMonoidAlgebra A Γ) where
   functor := toModuleSkewMonoidAlgebra A Γ
   inverse := ofModuleSkewMonoidAlgebra A Γ
-  unitIso := NatIso.ofComponents unitIso fun _ ↦ rfl
-  counitIso := NatIso.ofComponents counitIso fun _ ↦ rfl
-  functor_unitIso_comp _ := rfl
+  unitIso := unitNatIso A Γ
+  counitIso := counitNatIso A Γ
+  functor_unitIso_comp _ := by exact rfl
 
 @[simp]
 theorem equivalenceModuleSkewMonoidAlgebra_functor :
@@ -530,11 +583,33 @@ def adjunctionModuleSkewMonoidAlgebra :
     (adjunctionModuleSkewMonoidAlgebra A Γ).counit.app M = (counitIso M).hom :=
   (rfl)
 
-instance : (toModuleSkewMonoidAlgebra.{v} A Γ).IsEquivalence :=
-  (equivalenceModuleSkewMonoidAlgebra A Γ).isEquivalence_functor
+variable (A Γ) in
+/-- The skew monoid algebra comparison as an adjunction in the other direction: a module over
+`A ⋊ Γ` as an equivariant module is also the left adjoint. -/
+def adjunctionOfModuleSkewMonoidAlgebra :
+    ofModuleSkewMonoidAlgebra.{v} A Γ ⊣ toModuleSkewMonoidAlgebra.{v} A Γ :=
+  (equivalenceModuleSkewMonoidAlgebra A Γ).symm.toAdjunction
 
-instance : (ofModuleSkewMonoidAlgebra.{v} A Γ).IsEquivalence :=
-  (equivalenceModuleSkewMonoidAlgebra A Γ).isEquivalence_inverse
+open TauCeti TauCeti.EquivariantModuleCat in
+/-- The unit of this adjunction is the inverse of the canonical round-trip comparison. -/
+@[simp] theorem _root_.ModuleCat.adjunctionOfModuleSkewMonoidAlgebra_unit_app
+    (M : ModuleCat.{v} (SkewMonoidAlgebra A Γ)) :
+    (adjunctionOfModuleSkewMonoidAlgebra A Γ).unit.app M = (counitIso M).inv :=
+  (rfl)
+
+/-- The counit of this adjunction is the inverse of the canonical round-trip comparison. -/
+@[simp] theorem adjunctionOfModuleSkewMonoidAlgebra_counit_app
+    (X : EquivariantModuleCat.{v} A Γ) :
+    (adjunctionOfModuleSkewMonoidAlgebra A Γ).counit.app X = (unitIso X).inv :=
+  (rfl)
+
+instance : (toModuleSkewMonoidAlgebra.{v} A Γ).IsEquivalence := by
+  rw [← equivalenceModuleSkewMonoidAlgebra_functor]
+  exact (equivalenceModuleSkewMonoidAlgebra A Γ).isEquivalence_functor
+
+instance : (ofModuleSkewMonoidAlgebra.{v} A Γ).IsEquivalence := by
+  rw [← equivalenceModuleSkewMonoidAlgebra_inverse]
+  exact (equivalenceModuleSkewMonoidAlgebra A Γ).isEquivalence_inverse
 
 end EquivariantModuleCat
 

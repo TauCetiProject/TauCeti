@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Foliation.GoodCover
-public import TauCeti.Geometry.Manifold.Foliation.Sliding
+public import TauCeti.Geometry.Manifold.Foliation.Sliding.Basic
 
 /-!
 # Plaque chains in a good cover
@@ -73,7 +73,7 @@ theorem exists_transitionChain_of_isSliding (hm : m ≠ 0) (hs : F.IsSliding ι�
     (hi : ι₀ z₀ ∈ (φ i).source) (hj : ι₁ (f z₀) ∈ (φ j).source) :
     ∃ l, ∀ᶠ z in 𝓝 z₀, (φ i (ι₀ z)).2 ∈ (h.transitionChain i j l).source ∧
       h.transitionChain i j l (φ i (ι₀ z)).2 = (φ j (ι₁ (f z))).2 := by
-  -- As in the uniqueness proof in Foliation.Holonomy, propagate a locally constant property
+  -- As in the uniqueness proof in Foliation.Holonomy.Basic, propagate a locally constant property
   -- of times. Here the property is the existence of a chain to the final chart.
   let A (t : unitInterval) (a : α) :=
     ∃ l, ∀ᶠ z in 𝓝 z₀, (φ a (Γ z t)).2 ∈ (h.transitionChain a j l).source ∧

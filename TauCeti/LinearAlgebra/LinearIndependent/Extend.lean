@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
+import Mathlib.LinearAlgebra.Basis.VectorSpace
 
 /-!
 # Extending a linearly independent family by members of a spanning family
@@ -25,6 +26,9 @@ Extending the empty family instead gives `TauCeti.exists_linearIndepOn_span_imag
 `v` has a linearly independent subfamily, indexed by a set `s`, spanning the same subspace as `v`.
 This is Mathlib's `exists_linearIndependent'` with the subfamily indexed by a set of the original
 indices rather than by a new type.
+
+As linear maps extend from subspaces, a linear map can be prescribed arbitrarily on a linearly
+independent family (`LinearIndependent.exists_linearMap_forall_apply_eq`).
 -/
 
 public section
@@ -61,6 +65,16 @@ theorem exists_linearIndependent_sumElim {f : τ → V} (hf : LinearIndependent 
     refine eq_top_iff.mpr (he ▸ span_le.mpr ?_)
     rintro _ ⟨j, rfl⟩
     exact span_mono hsub (hspan ⟨Sum.inr j, trivial, rfl⟩)
+
+/-- A linear map with prescribed values on a linearly independent family exists. -/
+theorem exists_linearMap_forall_apply_eq {W : Type*} [AddCommGroup W] [Module K W] {v : ι → V}
+    (hv : LinearIndependent K v) (w : ι → W) : ∃ f : V →ₗ[K] W, ∀ i, f (v i) = w i := by
+  obtain ⟨f, hf⟩ := LinearMap.exists_extend ((Finsupp.linearCombination K w).comp hv.repr)
+  refine ⟨f, fun i ↦ ?_⟩
+  have h := LinearMap.congr_fun hf ⟨v i, subset_span ⟨i, rfl⟩⟩
+  rw [LinearMap.comp_apply, Submodule.subtype_apply] at h
+  rw [h, LinearMap.comp_apply, hv.repr_eq_single i _ rfl]
+  simp
 
 end LinearIndependent
 

@@ -41,6 +41,40 @@ open scoped ENNReal NNReal
 
 namespace TauCeti
 
+/-- Every coefficient below the scalar sharp bound fails on unit scalar lines in any
+two real or complex seminormed spaces with nonzero seminorm. The witnesses retain the
+scalar amplitudes and unit phases, so their line realizations can also be represented
+by rank-one operator transforms. Completeness is unnecessary. -/
+theorem exists_mul_eLpNorm_paleyWalshCube_smul_lt_of_lt_max_conjExponent_sub_one
+    (𝕜 H K : Type*) [RCLike 𝕜]
+    [SeminormedAddCommGroup H] [NormedSpace 𝕜 H] [NontrivialTopology H]
+    [SeminormedAddCommGroup K] [NormedSpace 𝕜 K] [NontrivialTopology K]
+    {p : ℝ} (hp : 1 < p) {C : ℝ≥0} (hC : (C : ℝ) < max p (Real.conjExponent p) - 1) :
+    ∃ (n : ℕ) (x : H) (y : K) (a : (k : ℕ) → (Fin k → Bool) → 𝕜) (c : ℕ → 𝕜),
+      ‖x‖ = 1 ∧ ‖y‖ = 1 ∧ (∀ k, ‖c k‖ = 1) ∧
+      C * eLpNorm (paleyWalshCube 0 (fun k e ↦ a k e • x) n)
+          (.ofReal p) (uniformOn Set.univ) <
+        eLpNorm (paleyWalshCube 0 (fun k e ↦ (c k • a k e) • y) n)
+          (.ofReal p) (uniformOn Set.univ) := by
+  let : NormedSpace ℝ H := NormedSpace.restrictScalars ℝ 𝕜 H
+  let : NormedSpace ℝ K := NormedSpace.restrictScalars ℝ 𝕜 K
+  have hnot : ¬ UMD.CubeBound 𝕜 𝕜 (.ofReal p) C :=
+    fun h ↦ (not_le_of_gt hC) (h.max_conjExponent_sub_one_le hp)
+  rw [UMD.cubeBound_iff] at hnot
+  push Not at hnot
+  obtain ⟨n, a, c, hc, hlt⟩ := hnot
+  obtain ⟨x, hx⟩ := exists_norm_eq H (zero_le_one : (0 : ℝ) ≤ 1)
+  obtain ⟨y, hy⟩ := exists_norm_eq K (zero_le_one : (0 : ℝ) ≤ 1)
+  let A := LinearIsometry.toSpanSingleton 𝕜 H hx
+  let B := LinearIsometry.toSpanSingleton 𝕜 K hy
+  refine ⟨n, x, y, a, c, hx, hy, hc, ?_⟩
+  have hleft := A.eLpNorm_comp (paleyWalshCube 0 a n) (.ofReal p) (uniformOn Set.univ)
+  have hright := B.eLpNorm_comp (paleyWalshCube 0 (fun k e ↦ c k • a k e) n)
+    (.ofReal p) (uniformOn Set.univ)
+  simp only [map_paleyWalshCube, map_zero, A, B, LinearIsometry.toSpanSingleton_apply]
+    at hleft hright
+  rwa [hleft, hright]
+
 /-- For `p > 1`, every coefficient below `max p (Real.conjExponent p) - 1` fails
 on a zero-start uniform binary cube pair with identical amplitude norms in any two real
 seminormed spaces with nonzero seminorm. Thus even equality of jump norms does not
@@ -54,24 +88,10 @@ theorem exists_mul_eLpNorm_paleyWalshCube_lt_of_lt_max_conjExponent_sub_one
       (∀ k e, ‖w k e‖ = ‖v k e‖) ∧
       C * eLpNorm (paleyWalshCube 0 v n) (.ofReal p) (uniformOn Set.univ) <
         eLpNorm (paleyWalshCube 0 w n) (.ofReal p) (uniformOn Set.univ) := by
-  have hnot : ¬ UMD.CubeBound ℝ ℝ (.ofReal p) C :=
-    fun h ↦ (not_le_of_gt hC) (h.max_conjExponent_sub_one_le hp)
-  rw [UMD.cubeBound_iff] at hnot
-  push Not at hnot
-  obtain ⟨n, a, c, hc, hlt⟩ := hnot
-  obtain ⟨x, hx⟩ := exists_norm_eq H (zero_le_one : (0 : ℝ) ≤ 1)
-  obtain ⟨y, hy⟩ := exists_norm_eq K (zero_le_one : (0 : ℝ) ≤ 1)
-  let T := LinearIsometry.toSpanSingleton ℝ H hx
-  let S := LinearIsometry.toSpanSingleton ℝ K hy
-  refine ⟨n, fun k e ↦ T (a k e), fun k e ↦ S (c k • a k e), ?_, ?_⟩
-  · intro k e
-    simp [hc k]
-  · have hleft := T.eLpNorm_comp (paleyWalshCube 0 a n)
-      (.ofReal p) (uniformOn Set.univ)
-    have hright := S.eLpNorm_comp (paleyWalshCube 0 (fun k e ↦ c k • a k e) n)
-      (.ofReal p) (uniformOn Set.univ)
-    simp only [map_paleyWalshCube, map_zero] at hleft hright
-    rwa [hleft, hright]
+  obtain ⟨n, x, y, a, c, hx, hy, hc, hlt⟩ :=
+    exists_mul_eLpNorm_paleyWalshCube_smul_lt_of_lt_max_conjExponent_sub_one ℝ H K hp hC
+  exact ⟨n, fun k e ↦ a k e • x, fun k e ↦ (c k • a k e) • y,
+    fun k e ↦ by simp [norm_smul, hc k, hx, hy], hlt⟩
 
 /-- For `p > 1` and two nontrivial real Banach fibres, a finite depth suffices to
 violate every coefficient below `max p (Real.conjExponent p) - 1`. Any realization of
